@@ -1133,7 +1133,26 @@
     <dt>{% translate "畑の色（作柄）" %}</dt>
     <dd>{% translate "地図の畑の色は、その農場の作柄（収穫に実際に掛かる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。" %}</dd>
     <dt>{% translate "品不足の知らせ" %}</dt>
-    <dd>{% blocktranslate with share=shortage.share turns=shortage.turns %}市場で買いたい量の {{ share }}% 以上が買えないターンが {{ turns }} ターン続くと、ターンログで知らせます。{% endblocktranslate %}</dd>
+    <dd>
+      <ul>
+        <li>{% blocktranslate with share=shortage.share %}品目ごとに、買いたい量より売りに出た量が足りない分が、買いたい量の {{ share }}% 以上あるターンを、品不足のターンと数えます。{% endblocktranslate %}</li>
+        <li>{% translate "売りが残っているのに買えなかった分は数えません。売り手の値段が買い手の指値より高くて取引がまとまらなかった分で、物自体はあるためです。" %}</li>
+      </ul>
+    </dd>
+    <dt>{% translate "知らせの出方" %}</dt>
+    <dd>
+      <ul>
+        <li>{% blocktranslate with turns=shortage.turns %}品不足のターンが {{ turns }} ターン続くと、ターンログで知らせます。知らせには、買いたい量のうち買えた割合も出ます。{% endblocktranslate %}</li>
+        <li>{% translate "知らせは、品不足が続いている間は1度だけです。途中で品不足でないターンがあると、続いたターンの数えは初めからになります。" %}</li>
+      </ul>
+    </dd>
+    <dt>{% translate "品不足の品目を見る" %}</dt>
+    <dd>
+      <ul>
+        <li>{% translate "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とそのわけも見られます。" %}</li>
+        <li>{% translate "島の「やること」にも、知らせる長さ以上に品不足が続いている品目が出ます。" %}</li>
+      </ul>
+    </dd>
     <dt>{% translate "サービスと店" %}</dt>
     <dd>
       <ul>
