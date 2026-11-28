@@ -107,6 +107,22 @@ def test_world_trade_shows_blocs_ports_and_routes(client, world):
     assert len(routes) == 2 and not any("cargo" in r for r in routes)
 
 
+def test_world_trade_route_load_counts_each_good_by_its_own_scale(client, world):
+    """航路のまとめ表示のトン数は、便ごとの一覧と同じ重さで数える（Q.1009）。
+
+    自動車120台の荷（重さ1.5トン/台＝180トン）は 180.0 と出ること。
+    財を混ぜた合計を一括換算していた頃は 25 倍の 4500.0 になっていた。
+    """
+    own, second, third = _trading_world(client)
+    w = m.World.objects.get()
+    shipment = _shipment(201, second.id, third.id, "automobile", 120, w.turn)
+    shipment["load"] = 180_000  # 120台 × 1.5トン（1000分の1トン単位）
+    w.ext["trade"]["shipments"] = [shipment]
+    w.save()
+    routes = {(r["from"], r["to"]): r for r in client.get("/api/world/trade").json()["routes"]}
+    assert routes[(second.id, third.id)]["load"] == 180.0
+
+
 def test_world_page_renders(client, world):
     _trading_world(client)
     html = client.get("/world/").content.decode()
