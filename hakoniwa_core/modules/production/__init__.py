@@ -253,12 +253,15 @@ class Production(IslandStage):
     def _fall_back(island: IslandState, f: Facility, ctx: StageContext) -> None:
         """電子機器を使う作り方（automated・digital。MI-43）で、電子機器が手元にないまま
         automation.grace_turns ターンたったら、基本の作り方に戻す。国営は市場の見直しで戻らず、
-        人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが遅い。"""
+        人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが遅い。
+
+        猶予の数え始めは、作り方を替えたターンと工事が終わったターンの遅い方。建てた時点で
+        この作り方になっている施設は替えた記録がないので、完成したターンから数える（Q.1007）。"""
         if f.recipe not in OPTIONAL_RECIPES or not f.built:
             return
-        if ctx.turn - f.ext.get(fac.RECIPE_CHANGED, -(10**9)) < ctx.config.get(
-            "automation.grace_turns"
-        ):
+        never = -(10**9)
+        started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
+        if ctx.turn - started < ctx.config.get("automation.grace_turns"):
             return
         if stock.total(f.stock, ELECTRONICS) > 0:
             return

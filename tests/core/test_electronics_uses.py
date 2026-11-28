@@ -105,3 +105,61 @@ def test_automated_factory_falls_back_when_electronics_never_arrive(game):
     ctx.turn = 40
     Production._fall_back(island, f, ctx)
     assert f.recipe == AUTOMATED
+
+
+def _ctx(game, turn):
+    from hakoniwa_core.turn.context import StageContext
+
+    return StageContext(
+        defs=game.defs,
+        config=game.config,
+        registry=game.registry,
+        formulas=game.engine.formulas,
+        turn=turn,
+        seed=0,
+        stage="test",
+        before=None,
+    )
+
+
+def test_automated_factory_built_that_way_counts_grace_from_completion(game):
+    """建てた時点で自動化の作り方の施設は、替えた記録がなくても完成したターンから
+    猶予を数える（Q.1007）。完成から3ターンは戻らず、電子機器が無いままなら
+    4ターン目に戻る。"""
+    from hakoniwa_core.modules.production import Production
+
+    island = make_island(game)
+    home(game, island, 5, 6, 6000)
+    with_economy(game, island)
+    f = add(island, "steel_mill", 9, 9, recipe=AUTOMATED)
+    f.ext[fac.FINISHED] = 10  # 工事が終わったターン（construction の _complete が付ける）
+    grace = game.config.get("automation.grace_turns")
+    ctx = _ctx(game, 10)
+    for turn in (10, 11, 10 + grace - 1):  # 完成から3ターン
+        ctx.turn = turn
+        Production._fall_back(island, f, ctx)
+        assert f.recipe == AUTOMATED
+    ctx.turn = 10 + grace  # 4ターン目
+    Production._fall_back(island, f, ctx)
+    assert f.recipe == "default"
+    assert island.log[-1].kind == "recipe_fell_back"
+
+
+def test_automated_factory_switched_by_order_counts_grace_from_the_switch(game):
+    """命令で作り方を替えた場合は今のまま。完成が昔でも、替えたターンから猶予を数える。"""
+    from hakoniwa_core.modules.production import Production
+
+    island = make_island(game)
+    home(game, island, 5, 6, 6000)
+    with_economy(game, island)
+    f = add(island, "steel_mill", 9, 9)
+    f.ext[fac.FINISHED] = 1  # 完成は昔
+    fac.switch_recipe(game.defs, f, AUTOMATED, 20)
+    grace = game.config.get("automation.grace_turns")
+    ctx = _ctx(game, 20 + grace - 1)
+    Production._fall_back(island, f, ctx)
+    assert f.recipe == AUTOMATED  # 替えてから grace ターンは戻らない
+    ctx.turn = 20 + grace
+    Production._fall_back(island, f, ctx)
+    assert f.recipe == "default"
+    assert island.log[-1].kind == "recipe_fell_back"
