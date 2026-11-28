@@ -33,7 +33,7 @@ from hakoniwa_core.units import BASIS
 
 OFFICIAL = "official"  # world.ext["rankings"]: ターン → 公式の係数表
 # 保存しておく公式の表のターン数。画面が使うのは今と前のターンだけなので、古い表は捨てる
-#（毎ターン国の数だけの係数が世界の拡張欄に積もり続けないように）
+# （毎ターン国の数だけの係数が世界の拡張欄に積もり続けないように）
 OFFICIAL_KEEP = 12
 ANCHOR = "anchor"  # world.ext["rankings"]: 基準の通貨と継続の数
 TURNOVER = "turnover"  # world.ext["rankings"]: 窓のターンの取引量（古い順）
