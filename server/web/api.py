@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import string
 from collections import Counter
 from collections.abc import Mapping
@@ -28,6 +29,7 @@ from hakoniwa_core.military import army
 from hakoniwa_core.modules import production
 from hakoniwa_core.naming import default_place_style, place_of, place_styles
 from hakoniwa_core.orders import OrderCheck, check_order
+from hakoniwa_core.trade import ships as trade_ships
 from hakoniwa_core.units import from_milli, to_basis
 from server import jsonbody
 from server.accounts import keys
@@ -405,6 +407,9 @@ def island_map(request, island_id: int):
     # 部隊の印は、見ている国に見えるものだけ（自分の部隊と、見える範囲に入った相手の部隊。
     # 陣地と占領は誰にでも見える）
     data["units"] = military_views.island_units(island, letter_services.own_island(request.user))
+    # 港に停泊中の商船（案6）と、母港に繋留中の艦隊（W-100）。地図に船を浮かべるための材料
+    data["sea_traffic"] = _sea_traffic(island)
+    data["harbor_fleets"] = military_views.harbor_fleets(island, viewer)
     facilities = [
         {
             "number": f.number,
@@ -446,6 +451,15 @@ def island_map(request, island_id: int):
             **data,
         }
     )
+
+
+def _sea_traffic(island: m.Island) -> int:
+    """島の俯瞰図の沖に浮かべる商船の隻数（案6）: この島から出た荷とこの島へ向かう荷の、
+    航海中の重さを船の数に直して切り上げた数（世界地図の航路の船の数と同じ換算。公開の情報）。"""
+    config = get_game().config
+    shipments = trade_views.world_state(island.world)["shipments"]
+    load = sum(s["load"] for s in shipments if island.id in (s["from"], s["to"]))
+    return math.ceil(trade_ships.ships_of_load(config, load) / trade_ships.MILLI)
 
 
 def _freight(island: m.Island) -> dict[str, Any]:

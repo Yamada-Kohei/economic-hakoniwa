@@ -53,6 +53,10 @@ function environment({ failedUrl, failedDraw = false } = {}) {
     GLOW_SECONDS: 2.4, glowAlpha: () => 0,
     readSmokeShown: () => false, writeSmokeShown() {},
     readLightMode: () => true, writeLightMode() {},
+    placeShips: () => new Map(),
+    shipCounts: () => ({ merchantKnown: false, merchantTotal: 0, merchantPlaced: 0, fleetTotal: 0, fleetPlaced: 0 }),
+    readMerchantShown: () => true, writeMerchantShown() {},
+    readFleetShown: () => true, writeFleetShown() {},
     loadSprites: async () => new Map(),
     spritePriorityKeys: () => new Set(),
   };
