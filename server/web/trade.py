@@ -309,8 +309,9 @@ def routes(
     groups: dict[tuple[int, int], dict[str, Any]] = {}
     for s in sorted(shipments, key=lambda s: s["id"]):
         key = (s["from"], s["to"])
-        group = groups.setdefault(key, {"load": 0, "count": 0, "cargo": {}})
+        group = groups.setdefault(key, {"load": 0, "count": 0, "cargo": {}, "by_good": {}})
         group["load"] += s["load"]
+        group["by_good"][s["good"]] = group["by_good"].get(s["good"], 0) + s["load"]
         group["count"] += 1
         if s["from"] in own or s["to"] in own:
             cargo = group["cargo"].setdefault(s["good"], {"qty": 0, "arrive": s["arrive"]})
@@ -324,7 +325,11 @@ def routes(
             "to": target,
             "to_name": _name(islands, target),
             "shipments": group["count"],
-            "load": display.tons(group["load"]),  # 見せるトン
+            # 見せるトン: 財ごとに換算してから合計する（便ごとの一覧と同じ重さ。
+            # 財を混ぜた合計を一括で換算すると、1つずつ数える財が25倍に出る）
+            "load": round(
+                sum(display.tons(load, good) for good, load in group["by_good"].items()), 1
+            ),
             "ships": round(from_milli(ships.ships_of_load(config, group["load"])), 2),
         }
         if source in own or target in own:
