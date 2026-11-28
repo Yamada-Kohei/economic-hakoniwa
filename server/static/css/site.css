@@ -344,6 +344,11 @@ table.ranking-table td:nth-child(2), table.ranking-table th:nth-child(2),
 table.titles-table td:nth-child(-n+4), table.titles-table th:nth-child(-n+4),
 table.foreign-bonds-table td:nth-child(2), table.foreign-bonds-table th:nth-child(2) { text-align: left; }
 table.ranking-table td:nth-child(3), table.titles-table th, table.titles-table td { white-space: nowrap; }
+/* 順位の表: 値の欄の長い文（為替レートがなく直せない等）に押されて国名の欄が潰れないよう最小幅を持たせ、
+   国旗は国名の最初の行にそろえる（スマホ 375px で国名が1文字ずつ割れる問題の直し） */
+table.ranking-table td:nth-child(2), table.ranking-table th:nth-child(2) { min-width: 6em; }
+table.ranking-table .country-link { align-items: flex-start; }
+table.ranking-table .table-flag { margin-top: 0.2em; }
 /* 国名の横の小さな推移グラフ（人口・GDP・1人あたり所得の直近2年） */
 .trend-lines { vertical-align: middle; margin-left: 6px; }
 .plain-list { padding-left: 1.2em; margin: 4px 0; }
