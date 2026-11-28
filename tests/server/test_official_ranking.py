@@ -8,7 +8,10 @@
 
 from __future__ import annotations
 
+from importlib import import_module
+
 import pytest
+from django.apps import apps as django_apps
 
 from server.turns.services import run_turn
 from server.web import rankings
@@ -131,3 +134,24 @@ def test_turn_finalization_saves_official_table(world):
     }
     assert anchor == max(sorted(populations), key=lambda i: populations[i])
     assert rates[anchor] == 1.0
+
+
+def test_rankings_page_says_population_when_anchor_is_a_fallback(client, world):
+    """人口で仮に決めた基準は、「いちばん流通している通貨」と言わない。"""
+    w, (a, b, c) = _world_with_gdp()
+    _set_official(w, 1, a.id, {a.id: 1.0, b.id: 10.0, c.id: 10.0})
+    w.ext["rankings"]["official"]["1"]["by_population"] = True
+    w.save(update_fields=["ext"])
+    html = client.get("/rankings/").content.decode()
+    assert "人口のいちばん多い国の通貨" in html and "いちばん流通している通貨" not in html
+
+
+def test_seed_migration_runs_on_a_world(world):
+    """公式順位を入れる移し: 世界があって基準がまだないとき、取引が足りなければ何も変えない。"""
+    migration = import_module("server.world.migrations.0008_official_anchor_seed")
+    _world_with_gdp()
+    w = m.World.objects.get()
+    w.ext.pop("rankings", None)
+    w.save(update_fields=["ext"])
+    migration.forward(django_apps, None)
+    assert (m.World.objects.get().ext or {}).get("rankings", {}).get("anchor") is None

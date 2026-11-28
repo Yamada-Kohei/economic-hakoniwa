@@ -7,7 +7,8 @@
 <p class="muted">{% translate "世界がまだありません。" %}</p>
 {% else %}
 <p>{% blocktranslate with t=data.turn|turn_date %}{{ t }}の統計です。{% endblocktranslate %}
-  {% if data.official %}{% blocktranslate with c=data.official.anchor_name w=data.official.window %}順位は公式の基準で決まります。基準の通貨は「{{ c }}」（直近{{ w }}ターンでいちばん流通している通貨）です。比べる通貨を替えても、順位は変わりません。{% endblocktranslate %}
+  {% if data.official.by_population %}{% blocktranslate with c=data.official.anchor_name %}順位は公式の基準で決まります。基準の通貨は「{{ c }}」です（為替の取引がまだ少ないので、人口のいちばん多い国の通貨）。比べる通貨を替えても、順位は変わりません。{% endblocktranslate %}
+  {% elif data.official %}{% blocktranslate with c=data.official.anchor_name w=data.official.window %}順位は公式の基準で決まります。基準の通貨は「{{ c }}」（直近{{ w }}ターンでいちばん流通している通貨）です。比べる通貨を替えても、順位は変わりません。{% endblocktranslate %}
   {% elif data.base_name %}{% blocktranslate with c=data.base_name %}お金の額は、今の為替レートで「{{ c }}」に直して比べています。{% endblocktranslate %}{% endif %}</p>
 <p class="hint">{% translate "国名の横の小さな線は、直近2年の人口（青）・GDP（赤）・1人あたり所得（緑）の推移です。線は国ごとに、期間内の最大と最小に合わせて伸縮しています。" %}</p>
 {% if data.currencies|length > 1 %}
