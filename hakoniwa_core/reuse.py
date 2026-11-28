@@ -44,6 +44,24 @@ BEAT_SECONDS = 30.0  # 回している間、札の時刻を新しくする間隔
 RUN_LIMIT_SECONDS = 6 * 3600.0  # 置き場を使う batch は、これより長く回る組を固まったとみて止める
 _KEY = re.compile(r"^[0-9a-f]{64}-py")  # 置き場の中の、版ごとのフォルダの名前
 _sleep = time.sleep  # 試験が time.sleep を差し替えても、置き換えのやり直しは本当に待つ
+
+
+def _replace_file(source: Path, target: Path) -> None:
+    """os.replace を、少し待ってやり直しながら行う。
+
+    Windows では、置き先や元のファイルをほかの処理（ウイルス対策の走査など）が一瞬開いて
+    いるだけで置き換えが PermissionError になる。Linux では起きないので、待ちは短くてよい。
+    """
+    for attempt in range(8):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == 7:
+                raise
+            _sleep(0.05 * (attempt + 1))
+
+
 _STORE_SUFFIXES = {"json": "json", "jsonl": "jsonl", "snap": "snap.json.gz"}
 
 # 数えないファイル（Python が作る写し）
@@ -171,14 +189,7 @@ class Store:
     @staticmethod
     def _replace(source: Path, target: Path) -> None:
         """os.replace。Windows では、置き先をほかの処理が開いている間は失敗するので少し待つ。"""
-        for attempt in range(5):
-            try:
-                os.replace(source, target)
-                return
-            except PermissionError:
-                if attempt == 4:
-                    raise
-                _sleep(0.05 * (attempt + 1))
+        _replace_file(source, target)
 
     @staticmethod
     def _cleanup(paths: Iterable[Path]) -> None:
@@ -304,9 +315,9 @@ class Store:
             temporary.append(log)
             log.write_text(f"使い回し: {self.folder}\n", encoding="utf-8")
             if series:
-                os.replace(timeline, out_dir / f"{name}.jsonl")
-            os.replace(result, out_dir / f"{name}.json")
-            os.replace(log, out_dir / f"{name}.log")
+                self._replace(timeline, out_dir / f"{name}.jsonl")
+            self._replace(result, out_dir / f"{name}.json")
+            self._replace(log, out_dir / f"{name}.log")
         except (OSError, ValueError, KeyError) as exc:
             return False, f"置き場から写せない（{exc}）"
         finally:
@@ -464,7 +475,17 @@ class Store:
             "token": token,
         }
         path = self.folder / f"{name}.lock"
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+        # Windows では、消したばかりの同じ名前のファイルが「削除の途中」の間は、ファイルが
+        # ないのに PermissionError になる。少し待ってやり直す（FileExistsError は札がある印
+        # なので、そのまま上げる）
+        for attempt in range(8):
+            try:
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                _sleep(0.05 * (attempt + 1))
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(data, stream, ensure_ascii=False)
         self._tokens[name] = token
@@ -474,7 +495,10 @@ class Store:
         try:
             self._create_lock(name)
             return True, ""
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
+            # Windows では、札のファイルをほかの処理が一瞬開いていると、札があるのに
+            # PermissionError になる。札がある扱いにして、古さの確かめに進む（ここで
+            # あきらめると、batch が古い札を引き継げないまま待ち続ける）
             if not self.free(name):
                 return False, self._description(name)
         except OSError:
@@ -482,13 +506,16 @@ class Store:
         path = self.folder / f"{name}.lock"
         stale = path.with_name(f"{path.name}.stale-{uuid4().hex}")
         try:
-            os.replace(path, stale)
+            self._replace(path, stale)
             if time.time() - stale.stat().st_mtime <= self.stale_seconds:
                 # 古いと見た後に、ほかの batch が引き継いで作った新しい札だった: 戻して待つ
                 try:
                     os.link(stale, path)
                 except OSError:
-                    pass
+                    try:
+                        self._replace(stale, path)  # リンクで戻せなければ、名前ごと戻す
+                    except OSError:
+                        pass
                 return False, self._description(name)
             stale.unlink()
             self._create_lock(name)
@@ -541,7 +568,15 @@ def prune(root: Path, days: float) -> list[str]:
         except OSError:
             continue
         if now - used > days * 86400:
-            shutil.rmtree(folder, ignore_errors=True)
+            # Windows では、中のファイルをほかの処理が開いている間は消せない。少し待って
+            # やり直し、消えなかった物は「消した」と言わない
+            for attempt in range(3):
+                shutil.rmtree(folder, ignore_errors=True)
+                if not folder.exists():
+                    break
+                _sleep(0.1 * (attempt + 1))
+            if folder.exists():
+                continue
             removed.append(folder.name)
             continue
         for path in folder.iterdir():  # 落ちた batch が残した一時のファイル

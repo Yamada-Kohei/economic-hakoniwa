@@ -978,7 +978,9 @@ def batch(
                         except (OSError, ValueError):
                             ok = False
                     if not ok:
-                        (out_dir / f"{name}.log").replace(out_dir / f"{name}.resume.log")
+                        # Windows では、閉じたばかりのファイルをほかの処理が開いていると
+                        # 置き換えが失敗するので、置き場と同じく待ってやり直す
+                        reuse._replace_file(out_dir / f"{name}.log", out_dir / f"{name}.resume.log")
                         for suffix in ("json", "jsonl", "snap.json.gz"):
                             (out_dir / f"{name}.{suffix}").unlink(missing_ok=True)
                         retried.add(name)
