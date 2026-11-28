@@ -62,6 +62,7 @@ HEADLINES = (
     "embargo_set",
     "aid_sent",
     "fx_peg_broken",
+    "anchor_changed",
     "settlement_grew",
     "anniversary_founding",
     "milestone_population",

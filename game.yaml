@@ -52,6 +52,16 @@ calendar:
   name: 箱庭暦          # 暦の名前
   first_year: 1         # ターン1 の年（1 以上）
 
+# 公式順位（C-2。会議 #1260・#6870・#6878）: 基準の通貨の自動決定の数字。基準は直近の確定ターンの
+# 為替の取引の片側シェアが最大の通貨で、今の基準より margin_points 以上大きい状態が
+# streak_turns 続いたときだけ切り替える。窓の中に取引のあったターンが min_trade_turns 未満なら
+# 判定できない（継続の数は 0 に戻し、基準が無ければ人口の最大の国の通貨にする）。
+rankings:
+  anchor_window_turns: 30   # 基準の判定に使う、直近の確定ターンの数
+  anchor_margin_points: 5   # 切り替えに要るシェアの差（ポイント）
+  anchor_streak_turns: 10   # 差が続いたら切り替えるターン数
+  anchor_min_trade_turns: 5 # 窓の中で取引のあったターンがこれ未満なら判定できない
+
 orders:
   # 行政力 = 1ターンに実行できる命令の数。中央省庁で働く公務員の数で決まり（施設の定義の admin_power）、
   # 最低 base_admin_power、最大 max_admin_power。命令ごとの消費は orders.yaml の admin_cost。
