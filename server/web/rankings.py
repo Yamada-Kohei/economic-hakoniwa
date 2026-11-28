@@ -123,6 +123,21 @@ def official_snapshot(
     return entry["anchor"], {int(c): float(r) for c, r in entry["rates"].items()}
 
 
+def _official_view(
+    world: m.World, snap: tuple[int, dict[int, float]] | None, islands: dict[int, dict[str, Any]]
+) -> dict[str, Any] | None:
+    """画面に出す公式の基準の説明。人口で仮に決めた基準（by_population）は説明を分ける。"""
+    if snap is None:
+        return None
+    entry = ((world.ext or {}).get("rankings") or {}).get("official", {}).get(str(world.turn), {})
+    return {
+        "anchor": snap[0],
+        "anchor_name": islands.get(snap[0], {}).get("currency", ""),
+        "window": get_game().config.get("rankings.anchor_window_turns"),
+        "by_population": bool(entry.get("by_population")),
+    }
+
+
 def _factors_for(
     world: m.World, base: int | None
 ) -> tuple[int | None, dict[int, float], tuple[int, dict[int, float]] | None]:
@@ -208,15 +223,7 @@ def ranking_data(world: m.World, base: int | None) -> dict[str, Any]:
         "turn": world.turn,
         "base": base,
         "base_name": islands.get(base, {}).get("currency", "") if base is not None else "",
-        "official": (
-            {
-                "anchor": snap[0],
-                "anchor_name": islands.get(snap[0], {}).get("currency", ""),
-                "window": get_game().config.get("rankings.anchor_window_turns"),
-            }
-            if snap is not None
-            else None
-        ),
+        "official": _official_view(world, snap, islands),
         "currencies": [
             {"id": i, "name": islands[i]["currency"]} for i in sorted(trading_islands(world))
         ],
@@ -239,15 +246,7 @@ def top_data(
     base, factors, snap = _factors_for(world, base)
     prev_factors = _previous_display_factors(world, snap, base) if snap is not None else None
     return {
-        "official": (
-            {
-                "anchor": snap[0],
-                "anchor_name": islands.get(snap[0], {}).get("currency", ""),
-                "window": get_game().config.get("rankings.anchor_window_turns"),
-            }
-            if snap is not None
-            else None
-        ),
+        "official": _official_view(world, snap, islands),
         "table": island_table(world, base, islands, stats, factors),
         "world_summary": world_summary(world, base, islands, stats, factors, prev_factors),
         "fx": fx_table(world, base, islands, factors, snap),
