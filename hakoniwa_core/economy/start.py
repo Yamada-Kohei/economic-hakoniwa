@@ -408,8 +408,15 @@ def fund_facility(
 
 
 def invest(island: IslandState, owner: str, target: str, amount: int) -> None:
-    """持ち主 owner が target（施設・銀行）に出資する（お金を払い、出資の持ち物を作る）。"""
+    """持ち主 owner が target（施設・銀行）に出資する（お金を払い、出資の持ち物を作る）。
+
+    国が出資するときは、funds.pay と同じ払い道にする: 国庫で足りない分は、市中銀行の政府の
+    預金から戻してから払う。参入の段（商社・土木業者の開業、政府引き取りの不足分など）は
+    使えるお金を預金込みで確かめてから invest で払っていたので、国庫だけが空のときに出資の
+    額だけ国庫がマイナスになっていた（島23 の国庫マイナス）。"""
     if amount <= 0:
         return
+    if owner == ledger.GOV:  # 国庫で足りない分は、市中銀行の政府の預金から戻して払う
+        funds.recall(island, amount - ledger.money(island, ledger.GOV))
     ledger.pay(island, owner, target, amount, "capital_injection")
     ledger.create(island, owner, ledger.EQUITY, target, amount, "capital_injection")

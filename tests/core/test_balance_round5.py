@@ -8,7 +8,7 @@ import pytest
 
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import Payer, funds
-from tests.core.test_finance import context, island_of
+from tests.core.test_finance import books_ok, context, island_of, open_books
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
 
@@ -241,6 +241,31 @@ def test_treasury_surplus_is_deposited_at_banks_and_drawn_back(game, warmed):
     # 国庫が残す額に足りなければ、預け入れのかわりに引き出す
     assert funds.deposit_surplus(island, 5_000_000, {bank: 1}) == -5_000_000
     assert ledger.money(island, ledger.GOV) == 5_000_000
+
+
+def test_government_invest_recalls_deposits_when_treasury_is_empty(game, warmed):
+    """国庫が 0 でも政府の預金があれば、国の出資（資本注入）は預金を取り崩して払え、国庫は
+    マイナスにならず帳簿が通る（島23 の国庫マイナス: 参入の段で国営の商社を開く出資が、
+    取り崩しを挟まず国庫から払われていた）。"""
+    from hakoniwa_core.economy import banks, facility_entity
+    from hakoniwa_core.economy.start import invest
+
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    bank = banks.active_banks(island)[0]
+    _treasury(island, 10_000_000)
+    assert funds.deposit_surplus(island, 0, {bank: 1}) == 10_000_000
+    assert ledger.money(island, ledger.GOV) == 0
+    assert funds.deposited(island)[bank] == 10_000_000
+    target = facility_entity(island.facilities[0].id)
+    before = ledger.money(island, target)
+    open_books(island)
+    invest(island, ledger.GOV, target, 4_000_000)
+    assert ledger.money(island, target) == before + 4_000_000
+    assert ledger.money(island, ledger.GOV) == 0  # 預金から戻して払うので、国庫はマイナスにならない
+    assert funds.deposited(island)[bank] == 6_000_000
+    assert funds.government_money(island) == 6_000_000
+    books_ok(game, island)
 
 
 # --- 中央銀行の独立（回5 のカード「両方」） ---------------------------------------------------
