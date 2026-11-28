@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 
 import pytest
 
@@ -129,7 +130,9 @@ _GOOD_ONLY_ORDERS = {"set_tariff", "set_subsidy", "set_embargo", "review_officia
 
 def _walk(schema, path=""):
     """命令の中身の形（JSON Schema）の、入れ子も含む項目を (パス, 名前) で挙げる。"""
-    if not isinstance(schema, dict):
+    # スキーマは mappingproxy（dict ではない Mapping）で来るので、dict で判定すると
+    # 1 件も拾えずに素通りしてしまう。Mapping で判定して辿る。
+    if not isinstance(schema, Mapping):
         return
     for name, sub in (schema.get("properties") or {}).items():
         yield f"{path}{name}", name
@@ -141,8 +144,12 @@ def _walk(schema, path=""):
 def test_every_order_with_a_quantity_or_a_price_is_in_the_unit_list():
     defs = get_game().defs
     missing = []
+    covered = 0
     for kind, order in defs.orders.items():
-        names = {name for _, name in _walk(order["payload"])}
+        entries = list(_walk(order["payload"]))
+        if entries:
+            covered += 1
+        names = {name for _, name in entries}
         has_goods = bool(names & {"good", "fixed_good"})
         if not (names & _UNIT_KEYS or has_goods):
             continue
@@ -151,6 +158,12 @@ def test_every_order_with_a_quantity_or_a_price_is_in_the_unit_list():
             continue
         if not display.order_has_units(kind):
             missing.append(kind)
+    # _walk が何も拾えないと対象ゼロのまま通ってしまう（mappingproxy の件）。
+    # 拾えた命令の数が、命令の総数に近い数あることを確かめて素通りを防ぐ。
+    # （項目を持たない命令が数件あるので、総数の 9 割を下限にする。）
+    assert covered >= len(defs.orders) * 0.9, (
+        f"_walk が項目を拾えた命令が {covered} 件しかない（全 {len(defs.orders)} 件）"
+    )
     assert missing == [], (
         f"見せる単位で受け取る命令の一覧（display.ORDER_UNITS ほか）にない: {missing}"
     )
