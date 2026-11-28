@@ -2339,6 +2339,32 @@ def fishing_port(s: Side) -> list[Prim]:
     ]
 
 
+def container_ship(s: Side, wz: float) -> list[Prim]:
+    """港に横付けしたコンテナ船（港の絵と、海に浮かべる商船の絵 tools/sprites/ship_sprites.py で
+    同じ形を使う）。黒い船体に赤い船底の線、甲板にコンテナ、後ろに白い船橋と煙突。"""
+    return [
+        # 船: 黒い船体に赤い船底の線、甲板にコンテナ、後ろに白い船橋
+        s.ship(0.78, 0.14, 0.96, 0.9, wz, 2, 0.14, RED, along="v"),
+        s.ship(0.78, 0.14, 0.96, 0.9, wz + 2, 5, 0.14, HULL_DARK, "#7c8794", along="v"),
+        # 船尾の船橋: 白い居住区の上に窓の帯と張り出した操舵室、後ろに煙突
+        s.box(0.8, 0.15, 0.94, 0.25, wz + 7, 6, WHITE),
+        s.box(0.795, 0.145, 0.945, 0.255, wz + 13, 2, "#3e5a73", WHITE),
+        s.box(0.79, 0.17, 0.95, 0.23, wz + 15, 1, WHITE),
+        s.box(0.84, 0.15, 0.9, 0.19, wz + 13, 5, RED, COAL),
+        *[
+            s.box(0.81, v, 0.93, v + 0.1, wz + 7 + 3.5 * k, 3.5, col)
+            for v, k, col in (
+                (0.3, 0, CONTAINER_BLUE),
+                (0.42, 0, RED),
+                (0.42, 1, YELLOW),
+                (0.54, 0, COPPER),
+                (0.66, 0, CONTAINER_BLUE),
+                (0.66, 1, RED),
+            )
+        ],
+    ]
+
+
 def port(s: Side) -> list[Prim]:
     # 岸壁（コンクリートの床）、横付けしたコンテナ船、赤いコンテナクレーン、積んだコンテナ、
     # 倉庫、係船柱
@@ -2361,25 +2387,7 @@ def port(s: Side) -> list[Prim]:
                 (0.42, 0.82, 0, YELLOW),
             )
         ],
-        # 船: 黒い船体に赤い船底の線、甲板にコンテナ、後ろに白い船橋
-        s.ship(0.78, 0.14, 0.96, 0.9, wz, 2, 0.14, RED, along="v"),
-        s.ship(0.78, 0.14, 0.96, 0.9, wz + 2, 5, 0.14, HULL_DARK, "#7c8794", along="v"),
-        # 船尾の船橋: 白い居住区の上に窓の帯と張り出した操舵室、後ろに煙突
-        s.box(0.8, 0.15, 0.94, 0.25, wz + 7, 6, WHITE),
-        s.box(0.795, 0.145, 0.945, 0.255, wz + 13, 2, "#3e5a73", WHITE),
-        s.box(0.79, 0.17, 0.95, 0.23, wz + 15, 1, WHITE),
-        s.box(0.84, 0.15, 0.9, 0.19, wz + 13, 5, RED, COAL),
-        *[
-            s.box(0.81, v, 0.93, v + 0.1, wz + 7 + 3.5 * k, 3.5, col)
-            for v, k, col in (
-                (0.3, 0, CONTAINER_BLUE),
-                (0.42, 0, RED),
-                (0.42, 1, YELLOW),
-                (0.54, 0, COPPER),
-                (0.66, 0, CONTAINER_BLUE),
-                (0.66, 1, RED),
-            )
-        ],
+        *container_ship(s, wz),
         # クレーン: 4 本の脚の上に、船の上まで張り出す腕。腕の根元に機械室、柱から腕の両端へ控え
         *[s.box(u, v, u + 0.04, v + 0.04, 4, 24, RED) for u in (0.48, 0.66) for v in (0.34, 0.5)],
         *tiered(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import string
 from collections import Counter
 from collections.abc import Mapping
@@ -22,7 +23,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stops
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import freight, is_stopped
+from hakoniwa_core.economy import freight
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
 from hakoniwa_core.modules import production
@@ -407,7 +408,7 @@ def island_map(request, island_id: int):
     # 陣地と占領は誰にでも見える）
     data["units"] = military_views.island_units(island, letter_services.own_island(request.user))
     # 港に停泊中の商船（案6）と、母港に繋留中の艦隊（W-100）。地図に船を浮かべるための材料
-    data["port_ships"] = _port_ships(island)
+    data["sea_traffic"] = _sea_traffic(island)
     data["harbor_fleets"] = military_views.harbor_fleets(island, viewer)
     facilities = [
         {
@@ -452,26 +453,13 @@ def island_map(request, island_id: int):
     )
 
 
-def _port_ships(island: m.Island) -> dict[str, Any] | None:
-    """港に停泊中の商船の隻数（案6）。動いている港（コアの port_of と同じ選び方: 建っていて
-    止まっていない港のうち番号が最小）と、海運業の船団のうち港にいる分（船団の総数から、
-    航海中の重さを使っている船の数に換算して引く。換算はコアの ships_of_load と同じ）。
-    港か海運業がなければ None。隻数は整数分だけ（端数は航海の途中の分とみる）。"""
+def _sea_traffic(island: m.Island) -> int:
+    """島の俯瞰図の沖に浮かべる商船の隻数（案6）: この島から出た荷とこの島へ向かう荷の、
+    航海中の重さを船の数に直して切り上げた数（世界地図の航路の船の数と同じ換算。公開の情報）。"""
     config = get_game().config
-    rows = list(island.facilities.all())
-    ports = [
-        f
-        for f in rows
-        if f.kind == config.get("trade.port_facility") and f.built and not is_stopped(f)
-    ]
-    shippers = [f for f in rows if f.kind == config.get("trade.shipping_facility")]
-    if not ports or not shippers:
-        return None
-    port = min(ports, key=lambda f: f.number)
-    shipper = min(shippers, key=lambda f: f.number)
-    at_sea = trade_ships.ships_of_load(config, trade_ships.busy(shipper))
-    count = max(0, trade_ships.fleet(shipper) - at_sea) // trade_ships.MILLI
-    return {"x": port.x, "y": port.y, "count": count}
+    shipments = trade_views.world_state(island.world)["shipments"]
+    load = sum(s["load"] for s in shipments if island.id in (s["from"], s["to"]))
+    return math.ceil(trade_ships.ships_of_load(config, load) / trade_ships.MILLI)
 
 
 def _freight(island: m.Island) -> dict[str, Any]:

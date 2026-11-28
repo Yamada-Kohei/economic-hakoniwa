@@ -2,14 +2,12 @@
 // 描画そのものは renderer.js（drawShips）。置き場所は座標だけで決める（乱数は使わない）。
 // 商船と艦隊は描画を共用し、凡例と切替は分ける（掲示板 #5806 の決め）。
 //
-// 置き方の決め（掲示板 #6140・#6144、11-29 に本人の指摘で岸壁への横付けに直した）:
-// - 船は施設に接する海マスの、施設側の辺（岸壁）に沿って横付けする。1 マスに
-//   縦 2 隻 × 2 列の 4 隻まで。手前の辺（y が大きい側、次に x が大きい側）を先に使う。
-// - 割り当ては docked の艦（実データで確定している隻数）を先にし、商船はそのあと
-//   （確定している方を、換算の入る商船で隠さない）。
-// - 接する海マスが尽きたら描くのはそこまで（凡例に「空きマスが足りない船は省略」と添える）。
+// 置き方（11-29 本人「港の周辺にあってもしょうがない。いろんなとこにあってほしい」「貿易量によって」）:
+// - 商船は島のまわりの海（陸から 2〜5 マス）にばらばらに浮かべる。隻数はこの島を出入りする
+//   航海中の荷の量（API の sea_traffic）。
+// - 母港に繋留中の艦隊は、軍港の沖（陸から 1 マス以上、軍港から 2〜4 マス）に浮かべる。
+// - 場所は座標と島の番号から決める（乱数なし。同じ地図なら同じ所）。船どうしは離す。
 // - 艦隊の複数艦種は、大きい艦種から順に割り当てる。
-// - 表示の切り替えのたびに割り当ては計算し直す（main.js が描き直しのたびに呼ぶ）。
 
 export const MERCHANT_KEY = "hakoniwa:map-ships-merchant";
 export const FLEET_KEY = "hakoniwa:map-ships-fleet";
@@ -48,103 +46,122 @@ export function writeFleetShown(storage, shown) {
   writeShown(storage, FLEET_KEY, shown);
 }
 
-export const MERCHANT_CAP = 4; // 商船を描く隻数の上限
+export const MERCHANT_CAP = 12; // 商船を描く隻数の上限
 export const FLEET_SHIP_CAP = 4; // 1 つの艦隊で描く隻数の上限
 export const FLEET_CAP = 12; // 艦隊の船を描く合計の上限
+export const MERCHANT_SPACING = 3; // 商船どうしを離すマス数
+export const FLEET_SPACING = 2; // 艦隊の船どうしを離すマス数
 
-// 艦種の大きさ（絵の船体の長さ。tools/sprites/ship_sprites.py の置き方の比）。
-// 艦隊は大きい艦種から順にマスへ割り当てる（掲示板 #6140）
-const SHIP_LENGTH = { transport: 42, frigate: 42, submarine: 38, corvette: 34 };
+// 艦種の大きさ（絵の船体の長さの順）。艦隊は大きい艦種から順に置く
+const SHIP_LENGTH = { transport: 4, frigate: 3, submarine: 2, corvette: 1 };
 
-// 施設に辺で接するマス（使う順）と、そのマスの中で岸壁に沿って横付けする位置。
-// x が増えると画面の右下、y が増えると左下。船の絵は右下向き（x 軸に沿う）で、
-// y 軸に沿う辺では左右を反転する。位置は海マスの真ん中からの画面上のずれ（ピクセル）
-const ALONG = [0.894, 0.447]; // 岸壁に沿う向き（x 軸）
-function slots(mid, out, along) {
-  const at = (o, a) => ({
-    dx: Math.round(mid[0] + out[0] * o + along[0] * a),
-    dy: Math.round(mid[1] + out[1] * o + along[1] * a),
-  });
-  return [at(6, -11), at(6, 11), at(16, -9), at(16, 11)];
+const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+function hash(x, y, seed) {
+  let h = (x * 374761393 + y * 668265263 + seed * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
 }
-const QUAYS = [
-  { d: [0, 1], flip: false, slots: slots([16, -8], [-0.894, 0.447], ALONG) },
-  { d: [1, 0], flip: true, slots: slots([-16, -8], [0.894, 0.447], [-ALONG[0], ALONG[1]]) },
-  { d: [0, -1], flip: false, slots: slots([-16, 8], [0.894, -0.447], ALONG) },
-  { d: [-1, 0], flip: true, slots: slots([16, 8], [-0.894, -0.447], [-ALONG[0], ALONG[1]]) },
-];
 
-/** 施設 (fx, fy) に辺で接する海マスを、使う順で返す（それぞれの横付けの位置つき）。 */
-export function berthCells(map, defs, fx, fy) {
+/** 海のマスと、いちばん近い陸までのマス数（斜めも 1 と数える）。陸がなければ Infinity。 */
+export function seaCells(map, defs) {
   const n = map.size;
+  const isLand = (i) => Boolean(defs.terrain[map.terrain[i]]?.land);
+  const dist = new Array(n * n).fill(Infinity);
+  let frontier = [];
+  for (let i = 0; i < n * n; i++) if (isLand(i)) {
+    dist[i] = 0;
+    frontier.push(i);
+  }
+  for (let d = 1; frontier.length; d++) {
+    const next = [];
+    for (const i of frontier) {
+      const x = i % n;
+      const y = (i - x) / n;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+        const j = ny * n + nx;
+        if (dist[j] <= d) continue;
+        dist[j] = d;
+        next.push(j);
+      }
+    }
+    frontier = next;
+  }
   const out = [];
-  for (const q of QUAYS) {
-    const x = fx + q.d[0];
-    const y = fy + q.d[1];
-    if (x < 0 || y < 0 || x >= n || y >= n) continue;
-    if (defs.terrain[map.terrain[y * n + x]]?.land) continue;
-    out.push({ x, y, flip: q.flip, slots: q.slots });
+  for (let i = 0; i < n * n; i++) if (dist[i] > 0) out.push({ x: i % n, y: Math.floor(i / n), land: dist[i] });
+  return out;
+}
+
+/** 候補のマスを島ごとに決まった順に並べ、置いた船から離れたマスを count 個まで選ぶ。 */
+function scatter(candidates, count, spacing, taken, seed) {
+  const order = [...candidates].sort((a, b) => hash(a.x, a.y, seed) - hash(b.x, b.y, seed));
+  const out = [];
+  for (const c of order) {
+    if (out.length >= count) break;
+    if (taken.some((t) => cheb(t, c) < spacing)) continue;
+    taken.push(c);
+    out.push(c);
   }
   return out;
 }
 
 /**
- * 停泊させる船の割り当てを決める。placed は "x,y" → [{ name, dx, dy, flip, fleet }] の Map
- * （1 マス 4 隻まで。奥の船から順）。凡例に出す隻数の集計も一緒に返す。
- * データは地図の API の port_ships（港にいる商船の隻数）と
- * harbor_fleets（母港に繋留中の艦隊）。
+ * 船の置き場所を決める。placed は "x,y" → [{ name, dx, dy, flip, fleet }] の Map
+ * （1 マス 1 隻）。凡例に出す隻数の集計も一緒に返す。
  */
 function plan(map, defs, shown) {
   const placed = new Map();
-  const put = (cells, name, fleet) => {
-    for (const c of cells) {
-      const k = `${c.x},${c.y}`;
-      const here = placed.get(k) || [];
-      if (here.length >= c.slots.length) continue;
-      const { dx, dy } = c.slots[here.length];
-      placed.set(k, [...here, { name, dx, dy, flip: c.flip, fleet }].sort((a, b) => a.dy - b.dy));
-      return true;
-    }
-    return false;
+  const taken = [];
+  const seed = map.id ?? 0;
+  const sea = seaCells(map, defs);
+  const put = (cell, name, fleet) => {
+    placed.set(`${cell.x},${cell.y}`, [
+      { name, dx: 0, dy: 0, flip: hash(cell.x, cell.y, seed + 1) % 2 === 1, fleet },
+    ]);
   };
 
-  // 艦隊が先（docked は実データで確定）。艦隊ごとに母港（軍港）へ割り当て、
-  // 軍港の数より艦隊が多いときは、残りを全部の軍港の停泊マスの寄せ集めへ流す
+  // 艦隊が先（母港にいるのは確定した隻数）。軍港の沖に艦種ごとに置く
   let fleetTotal = 0;
   let fleetPlaced = 0;
   if (shown.fleet && (map.harbor_fleets || []).length) {
     const bases = (map.facilities || []).filter((f) => f.kind === "naval_base" && f.built);
-    const baseCells = bases.map((f) => berthCells(map, defs, f.x, f.y));
-    const pooled = [...new Map(baseCells.flat().map((c) => [`${c.x},${c.y}`, c])).values()];
     const fleets = [...map.harbor_fleets].sort(
       (a, b) => (SHIP_LENGTH[b.army] ?? 0) - (SHIP_LENGTH[a.army] ?? 0),
     );
     fleets.forEach((f, i) => {
-      const cells = baseCells[i] ?? pooled;
-      const count = Math.min(f.ships ?? 1, FLEET_SHIP_CAP);
-      for (let j = 0; j < count && fleetTotal < FLEET_CAP; j++) {
-        fleetTotal++;
-        if (put(cells, `ship/${f.army}`, true)) fleetPlaced++;
+      const count = Math.min(f.ships ?? 1, FLEET_SHIP_CAP, FLEET_CAP - fleetTotal);
+      if (count <= 0) return;
+      fleetTotal += count;
+      const base = bases[i % Math.max(bases.length, 1)];
+      if (!base) return;
+      const near = sea.filter((c) => c.land >= 1 && cheb(c, base) >= 2 && cheb(c, base) <= 4);
+      for (const c of scatter(near, count, FLEET_SPACING, taken, seed + i)) {
+        put(c, `ship/${f.army}`, true);
+        fleetPlaced++;
       }
     });
   }
 
-  // 商船はあと。港に接する海マスへ座標順に 1 隻ずつ、尽きたらそこまで
-  const merchantKnown = Boolean(map.port_ships);
+  // 商船はあと。島のまわりの海にばらばらに
+  const traffic = map.sea_traffic;
+  const merchantKnown = Number.isFinite(traffic);
   let merchantTotal = 0;
   let merchantPlaced = 0;
-  if (shown.merchant && map.port_ships && map.port_ships.count > 0) {
-    merchantTotal = map.port_ships.count;
-    const cells = berthCells(map, defs, map.port_ships.x, map.port_ships.y);
-    const total = Math.min(merchantTotal, MERCHANT_CAP);
-    for (let i = 0; i < total; i++) {
-      if (put(cells, "ship/merchant", false)) merchantPlaced++;
+  if (shown.merchant && merchantKnown && traffic > 0) {
+    merchantTotal = Math.min(traffic, MERCHANT_CAP);
+    const around = sea.filter((c) => c.land >= 2 && c.land <= 5);
+    for (const c of scatter(around, merchantTotal, MERCHANT_SPACING, taken, seed)) {
+      put(c, "ship/merchant", false);
+      merchantPlaced++;
     }
   }
   return { placed, merchantKnown, merchantTotal, merchantPlaced, fleetTotal, fleetPlaced };
 }
 
-/** 停泊中の船の置き場所。"x,y" → [{ name, dx, dy, flip, fleet }] の Map。 */
+/** 船の置き場所。"x,y" → [{ name, dx, dy, flip, fleet }] の Map。 */
 export function placeShips(map, defs, shown) {
   return plan(map, defs, shown).placed;
 }
