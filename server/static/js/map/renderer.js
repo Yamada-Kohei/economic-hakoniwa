@@ -253,13 +253,20 @@ function drawShips(ctx, ships, px, top, theme, sprites) {
   const cy = top + theme.tile_height / 2;
   for (const s of ships) {
     const sprite = sprites.get(s.name);
-    if (sprite) {
+    if (sprite && s.flip) {
+      // 左下向きの辺（y 軸）に横付けするときは左右を反転する
+      ctx.save();
+      ctx.translate(2 * (px + s.dx), 0);
+      ctx.scale(-1, 1);
+      drawSprite(ctx, sprite, px + s.dx, cy + s.dy);
+      ctx.restore();
+    } else if (sprite) {
       drawSprite(ctx, sprite, px + s.dx, cy + s.dy);
     } else {
       ctx.save();
       ctx.fillStyle = s.fleet ? "#7e8a94" : "#9c4a2f";
       ctx.beginPath();
-      ctx.ellipse(px + s.dx, cy + s.dy, theme.tile_width / 5, theme.tile_height / 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(px + s.dx, cy + s.dy, theme.tile_width / 8, theme.tile_height / 8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

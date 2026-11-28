@@ -1,6 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="44" height="29" viewBox="0 0 44 29">
-<polygon points="6.2,3.1 11.9,2.9 30.6,12.3 38.9,19.9 41.8,25.4 35.7,26.4 24.6,24.3 5.9,15.0 2.6,10.3" fill="#dcebf0"/>
-<polygon points="7.0,8.0 12.5,5.1 36.6,17.2 39.2,24.1 32.1,26.2 8.0,14.1" fill="#414e59"/>
-<polygon points="10.4,7.7 37.4,21.2 35.8,24.4 8.8,10.9" fill="#4f5d68"/>
-<polygon points="24.8,14.2 29.0,16.3 26.9,20.6 22.7,18.5" fill="#39434d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="23" height="15" viewBox="0 0 23 15">
+<polygon points="4.5,5.5 6.0,6.6 13.5,10.3 17.2,11.6 20.3,12.1 19.2,10.6 16.7,8.8 9.2,5.0 7.0,4.2" fill="#163f6e" opacity="0.55"/>
+<polygon points="3.1,4.8 4.6,5.9 4.3,4.8 2.9,3.7" fill="#323d47"/>
+<polyline points="3.1,4.8 4.6,5.9" fill="none" stroke="#1b2228" stroke-width="0.77" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="4.6,5.9 12.1,9.6 11.8,8.6 4.3,4.8" fill="#323d47"/>
+<polyline points="4.6,5.9 12.1,9.6" fill="none" stroke="#1b2228" stroke-width="0.77" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="12.1,9.6 15.8,10.9 15.7,9.8 11.8,8.6" fill="#323d47"/>
+<polyline points="12.1,9.6 15.8,10.9" fill="none" stroke="#1b2228" stroke-width="0.77" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="15.8,10.9 18.9,11.4 20.6,11.1 15.7,9.8" fill="#323d47"/>
+<polyline points="15.8,10.9 18.9,11.4" fill="none" stroke="#1b2228" stroke-width="0.77" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="2.9,3.7 4.3,4.8 11.8,8.6 15.7,9.8 20.6,11.1 18.0,8.6 15.5,6.7 8.0,3.0 5.8,2.2" fill="#47545f"/>
+<polyline points="2.9,3.7 4.3,4.8 11.8,8.6 15.7,9.8 20.6,11.1 18.0,8.6 15.5,6.7 8.0,3.0 5.8,2.2 2.9,3.7" fill="none" stroke="#323d47" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="15.0,11.0 19.3,11.8 20.6,11.9" fill="none" stroke="#e8f4fa" stroke-width="0.58" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+<polyline points="5.6,3.5 18.4,9.9" fill="none" stroke="#66737e" stroke-width="0.52" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="10.4,6.8 12.9,8.1 12.9,5.4 10.4,4.1" fill="#3f4b55"/>
+<polygon points="14.5,7.2 12.9,8.1 12.9,5.4 14.5,4.6" fill="#303a43"/>
+<polygon points="12.0,3.3 14.5,4.6 12.9,5.4 10.4,4.1" fill="#55636f"/>
+<polyline points="12.1,4.2 12.1,2.3" fill="none" stroke="#3c444d" stroke-width="0.58" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12.8,4.5 12.8,3.3" fill="none" stroke="#3c444d" stroke-width="0.58" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
