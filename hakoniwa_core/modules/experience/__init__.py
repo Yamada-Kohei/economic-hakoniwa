@@ -4,13 +4,16 @@
 産業ごとの1位の島を ``world.ext["rankings"]["titles"]``（産業 → 島の番号）に書き、称号を得た島と
 失った島のログに知らせます。島ごとの統計には、持っている称号の数（titles）と、産業ごとの世界の順位
 （experience_rank.<産業>。1 が1位）を残します。統計の画面と、ほかの国から見た島の画面に出します。
+
+あわせて、公式順位の係数表を保存します（C-2。hakoniwa_core/economy/official.py）。為替の処理は
+この段より前に全部済んでいるので、ターン終了時点のレートをそのまま残せます。
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from hakoniwa_core.economy import experience
+from hakoniwa_core.economy import experience, official
 from hakoniwa_core.registry import Registry, WorldStage
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
 from hakoniwa_core.turn.context import StageContext
@@ -49,6 +52,7 @@ def update(world: WorldState, ctx: StageContext) -> None:
                 world.islands[old].log.append(LogEntry("title_lost_any", {"industry": industry}))
     state["titles"] = titles
     state["turn"] = ctx.turn
+    official.update(world, ctx.config, ctx.turn)  # 公式順位の係数表（C-2）
     ranks = _ranks(world)
     for island_id in world.island_ids():
         island = world.islands[island_id]

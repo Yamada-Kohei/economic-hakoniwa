@@ -747,12 +747,72 @@ def test_contract_change_form_on_an_active_contract(client, world):
     assert res.status_code == 200, res.content.decode()
     assert res.json()["warnings"] == []
     order = Order.objects.get(island=own, kind="propose_contract_change", status="pending")
-    assert order.payload == {"contract": 1, "quantity": 3, "price": 600}
+    # API は見せる単位で受け取る（石炭は 25 倍）: 量 3・値段 600 は計算の単位に直って保存される
+    assert order.payload == {"contract": 1, "quantity": 0.12, "price": 15000}
 
     run_turn(force=True)
     [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
     [change] = contract["changes"]
-    assert change["mine"] is True and change["quantity"] == 75.0 and change["price"] == 24
+    assert change["mine"] is True and change["quantity"] == 3.0 and change["price"] == 600
+
+
+def test_contract_change_from_the_screen_keeps_its_values_and_can_be_accepted(client, world):
+    """画面の欄から送る変更の申し込み（G-1）: 欄の値は文字列で、trade.js が形を直してから
+    1 件ずつの入り口へ送る。見せる単位（石炭は 25 倍）の量 400・値段 33,000 がずれない値で
+    保存され、相手の変更を受ける命令が列に入り、受けた変更が契約に効くところまでを通す。"""
+    own, second, _ = _trading_world(client)
+    body = {"orders": [{"kind": "accept_contract", "payload": {"contract": 1}}]}
+    res = client.put(f"/api/islands/{own.id}/orders", body, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    run_turn(force=True)
+
+    items = f"/api/islands/{own.id}/orders/items"
+    res = client.post(
+        items,
+        {
+            "kind": "propose_contract_change",
+            "payload": {"contract": 1, "quantity": 400, "price": 33000},
+        },
+        content_type="application/json",
+    )
+    assert res.status_code == 200, res.content.decode()
+    order = Order.objects.get(island=own, kind="propose_contract_change", status="pending")
+    # 財は契約（石炭）から引き、計算の単位に直って保存される（量は 25 分の 1、値段は 25 倍）
+    assert order.payload == {"contract": 1, "quantity": 16.0, "price": 825000}
+
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    [change] = contract["changes"]
+    assert change["mine"] is True and change["quantity"] == 400 and change["price"] == 33000
+
+    # 相手（売り手）が自分の変更を出す（core へは計算の単位のまま: 量 8・値段 500,000）
+    Order.objects.create(
+        island=second,
+        seq=1,
+        kind="propose_contract_change",
+        payload={"contract": 1, "quantity": 8, "price": 500000},
+    )
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    [theirs] = [c for c in contract["changes"] if not c["mine"]]
+    assert theirs["quantity"] == 200 and theirs["price"] == 20000
+
+    # 受ける命令: 変更の番号は整数で送る（文字列のままだと reason_invalid_payload で 400 になり、
+    # 命令が列に入らなかった）
+    res = client.post(
+        items,
+        {"kind": "accept_contract_change", "payload": {"change": theirs["id"]}},
+        content_type="application/json",
+    )
+    assert res.status_code == 200, res.content.decode()
+    assert Order.objects.filter(
+        island=own, kind="accept_contract_change", status="pending"
+    ).exists()
+
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    assert contract["quantity"] == 200 and contract["price"] == 20000
+    assert contract["changes"] == []
 
 
 def test_help_explains_the_export_plan_and_shop_prices(client, world):

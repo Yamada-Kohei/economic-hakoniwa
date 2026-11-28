@@ -1089,6 +1089,11 @@ ORDER_UNITS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "set_price_floor": ("good", (), ("price",)),
     "load_supplies": ("good", ("quantity",), ()),
 }
+# 財の項目を持たず、番号で引く契約から財が決まる命令（G-1）。種類 → (契約の番号の項目, 量の項目,
+# 値段の項目)。条件の変更の申し込みの中身には財が無いので、変換には契約の財が要る
+ORDER_UNITS_BY_CONTRACT: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
+    "propose_contract_change": ("contract", ("quantity",), ("price",)),
+}
 # 項目の下の配列の各要素に、同じ形で量と値段を持つ命令（W-182）。種類 → (配列の項目, 要素の形)。
 # 条約の条項のうち契約だけが財を持つ（財のない条項は、財の項目が文字列でないので素通りする）
 CLAUSE_UNITS = ("good", ("quantity",), ("price",))
@@ -1121,7 +1126,12 @@ ORDER_CAUTIONS = {
 
 def order_has_units(kind: str) -> bool:
     """命令の中身に、見せる単位で受け取る量か値段があるか。"""
-    return kind in ORDER_UNITS or kind in ORDER_NESTED_UNITS or kind in ORDER_GOOD_MAPS
+    return (
+        kind in ORDER_UNITS
+        or kind in ORDER_UNITS_BY_CONTRACT
+        or kind in ORDER_NESTED_UNITS
+        or kind in ORDER_GOOD_MAPS
+    )
 
 
 def _plain_number(value: float) -> float:
@@ -1165,21 +1175,56 @@ def shown_clause(clause: dict[str, Any]) -> dict[str, Any]:
     return _flat_units(clause, CLAUSE_UNITS, to_game=False)
 
 
+def _contract_good(contract_id: int) -> str | None:
+    """契約の番号から、その契約の財を引く（世界の貿易の状態から）。見つからなければ None。"""
+    world = m.World.objects.order_by("id").only("ext").first()
+    if world is None:
+        return None
+    state = (world.ext or {}).get(TRADE_KEY) or {}
+    for contract in state.get("contracts", []):
+        if isinstance(contract, dict) and contract.get("id") == contract_id:
+            good = contract.get("good")
+            return good if isinstance(good, str) else None
+    return None
+
+
+def _contract_units(
+    payload: Any, spec: tuple[str, tuple[str, ...], tuple[str, ...]], to_game: bool
+) -> Any:
+    """財の項目を持たない中身を、契約から財を引いて直す（G-1）。契約が引けない中身はそのまま返し、
+    確かめ（check_order）に任せる。"""
+    if not isinstance(payload, dict):
+        return payload
+    key, qty_keys, price_keys = spec
+    contract_id = payload.get(key)
+    if not isinstance(contract_id, int) or isinstance(contract_id, bool):
+        return payload
+    good = _contract_good(contract_id)
+    if good is None:
+        return payload
+    out = _flat_units({**payload, "good": good}, ("good", qty_keys, price_keys), to_game)
+    if "good" not in payload and isinstance(out, dict):
+        out.pop("good", None)
+    return out
+
+
 def order_payload(kind: Any, payload: Any, to_game: bool) -> Any:
     """命令の中身の量と値段を、見せる単位と計算の単位のあいだで直す（API の出入り口。W-30・W-182）。
 
     to_game なら打ち込まれた中身（見せる単位）を計算の単位に、そうでなければ計算の単位の中身を見せる
     単位に。丸めないので、命令の列を読んでそのまま送り返しても同じ命令になる（値段は計算の単位の
     整数に丸めて受け取る。倍率 1 の財でも）。形の違う中身はそのまま返し、確かめ（check_order）に
-    任せる。どの命令のどの項目を直すかは ORDER_UNITS・ORDER_NESTED_UNITS・ORDER_GOOD_MAPS
-    （一覧に載っていない命令は直さないので、量か値段を持つ命令を足したら一覧にも足す。
-    tests/server/test_display_units.py が見つける）。
+    任せる。どの命令のどの項目を直すかは ORDER_UNITS・ORDER_UNITS_BY_CONTRACT・
+    ORDER_NESTED_UNITS・ORDER_GOOD_MAPS（一覧に載っていない命令は直さないので、量か値段を持つ
+    命令を足したら一覧にも足す。tests/server/test_display_units.py が見つける）。
     """
     if not isinstance(kind, str) or not isinstance(payload, dict):
         return payload
     out = payload
     if kind in ORDER_UNITS:
         out = _flat_units(out, ORDER_UNITS[kind], to_game)
+    if kind in ORDER_UNITS_BY_CONTRACT:
+        out = _contract_units(out, ORDER_UNITS_BY_CONTRACT[kind], to_game)
     if kind in ORDER_NESTED_UNITS:
         key, spec = ORDER_NESTED_UNITS[kind]
         if isinstance(out.get(key), list):
