@@ -60,6 +60,9 @@ def top(request):
     context.update(top_page.site_notes())
     if world is not None:
         base = rankings.default_base(world, own)
+        snap = rankings.official_snapshot(world)
+        if snap is not None and (base is None or base not in snap[1]):
+            base = snap[0]  # 公式の表に無い通貨では見せられないので、基準の通貨で見せる（C-2）
         islands = trade.directory(world)
         context.update(
             rankings.top_data(world, base, islands),
