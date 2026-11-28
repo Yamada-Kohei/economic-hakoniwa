@@ -1,0 +1,80 @@
+{
+ "name": "bond-c6b-probe-b-1126",
+ "commit": "07177d00e603a1a09665098cc5baaea6bc4e2f54",
+ "pool": "any",
+ "files": [
+  "bond_c3_run.py",
+  "bond_c_probe.py"
+ ],
+ "patches": [
+  "bonds-ca-on.diff"
+ ],
+ "runs": [
+  {
+   "name": "c6b-ind-s3",
+   "args": [
+    "probe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--pricing",
+    "--crisis",
+    "--exchange",
+    "--out",
+    "c6b-ind-s3.jsonl.gz"
+   ],
+   "summary": [
+    "c6b-ind-s3.jsonl.gz",
+    "c6b-ind-s3.gate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6b-ind-s4",
+   "args": [
+    "probe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--pricing",
+    "--crisis",
+    "--exchange",
+    "--out",
+    "c6b-ind-s4.jsonl.gz"
+   ],
+   "summary": [
+    "c6b-ind-s4.jsonl.gz",
+    "c6b-ind-s4.gate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6b-ind-s5",
+   "args": [
+    "probe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--pricing",
+    "--crisis",
+    "--exchange",
+    "--out",
+    "c6b-ind-s5.jsonl.gz"
+   ],
+   "summary": [
+    "c6b-ind-s5.jsonl.gz",
+    "c6b-ind-s5.gate.json"
+   ],
+   "large": []
+  }
+ ]
+}
