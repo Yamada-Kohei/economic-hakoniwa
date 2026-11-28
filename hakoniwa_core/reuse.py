@@ -44,6 +44,20 @@ BEAT_SECONDS = 30.0  # 回している間、札の時刻を新しくする間隔
 RUN_LIMIT_SECONDS = 6 * 3600.0  # 置き場を使う batch は、これより長く回る組を固まったとみて止める
 _KEY = re.compile(r"^[0-9a-f]{64}-py")  # 置き場の中の、版ごとのフォルダの名前
 _sleep = time.sleep  # 試験が time.sleep を差し替えても、置き換えのやり直しは本当に待つ
+
+
+def _temp_token() -> str:
+    """一時ファイルの名前の末尾に付ける乱数。短く保つ。
+
+    置き場のフォルダ名は指紋 64 字と版の並びで元々長く、末尾に 32 字の乱数を足すと、
+    Windows のパスの長さの上限（260 字）を超えてしまう（X870 実機で 264〜269 字になり、
+    Errno 2 / WinError 3 で置けない・古い札の退避ができないことを確認した。退避できないと
+    札を引き継げず、batch が待ち続ける）。一時名は同じフォルダの中で一瞬だけ重ならなければ
+    よいので、8 字で足りる。
+    """
+    return uuid4().hex[:8]
+
+
 _STORE_SUFFIXES = {"json": "json", "jsonl": "jsonl", "snap": "snap.json.gz"}
 
 # 数えないファイル（Python が作る写し）
@@ -166,7 +180,7 @@ class Store:
 
     @staticmethod
     def _temporary(path: Path) -> Path:
-        return path.with_name(f"{path.name}.tmp-{uuid4().hex}")
+        return path.with_name(f"{path.name}.tmp-{_temp_token()}")
 
     @staticmethod
     def _replace(source: Path, target: Path) -> None:
@@ -480,7 +494,7 @@ class Store:
         except OSError:
             return False, self._description(name)
         path = self.folder / f"{name}.lock"
-        stale = path.with_name(f"{path.name}.stale-{uuid4().hex}")
+        stale = path.with_name(f"{path.name}.stale-{_temp_token()}")
         try:
             os.replace(path, stale)
             if time.time() - stale.stat().st_mtime <= self.stale_seconds:
