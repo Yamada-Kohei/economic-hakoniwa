@@ -90,7 +90,7 @@ def test_fallback_to_largest_population_without_trades():
     world, config = _world()
     _turn(world, config, 1, {}, populations={1: 100.0, 2: 300.0, 3: 200.0})
     assert _anchor(world) == 2
-    assert _table(world, 1) == {"anchor": 2, "rates": {"2": 1.0}}
+    assert _table(world, 1) == {"anchor": 2, "rates": {"2": 1.0}, "by_population": True}
 
 
 def test_adopts_share_leader_once_judgeable():
@@ -230,3 +230,28 @@ def test_old_tables_are_dropped_after_keep_turns():
     kept = sorted(int(k) for k in world.ext["rankings"]["official"])
     last = official.OFFICIAL_KEEP + 5
     assert kept == list(range(last - official.OFFICIAL_KEEP + 1, last + 1))
+
+
+def test_population_fallback_switches_to_share_leader_once_judgeable():
+    """人口で仮に決めた基準は、判定できるようになったら続くのを待たずにシェア最大の通貨へ替える。"""
+    world, config = _world(anchor_min_trade_turns=2, anchor_streak_turns=10)
+    _par(world)
+    _turn(world, config, 1, {}, populations={1: 900.0, 2: 100.0, 3: 100.0})
+    assert _anchor(world) == 1 and _table(world, 1)["by_population"] is True
+    _turn(world, config, 2, {(3, 2): 1000.0})  # 取引のあるターンは 1 つ → まだ判定できない
+    assert _anchor(world) == 1
+    _turn(world, config, 3, {(3, 2): 1000.0})
+    assert _anchor(world) == 2
+    assert "by_population" not in _table(world, 3)
+
+
+def test_seed_from_past_statistics():
+    """過去の取引の統計から、いちばん流通している通貨を初めの基準にする。足りなければ None。"""
+    factors = {1: 1.0, 2: 2.0, 3: 0.5}
+    # 島 1 と島 3 の板で通貨 2 が取引される（板の国の通貨にも同じ額が数えられる）
+    rows = [(board, turn, 2, 100.0) for turn in range(1, 8) for board in (1, 3)]
+    seeded = official.seed(rows, factors, window=5, min_trade_turns=3)
+    assert seeded["anchor"]["current"] == 2 and seeded["anchor"]["source"] == "share"
+    assert [e["turn"] for e in seeded["turnover"]] == [3, 4, 5, 6, 7]
+    assert seeded["turnover"][-1]["values"]["2"] == 200.0  # 基準の通貨 2 の単位に直した額
+    assert official.seed(rows[:4], factors, window=5, min_trade_turns=3) is None

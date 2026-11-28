@@ -13,6 +13,9 @@
   大きい状態が ``rankings.anchor_streak_turns`` ターン続いたときだけ（ふらつき止め）。
 - 窓の中に取引のあったターンが ``rankings.anchor_min_trade_turns`` 未満なら判定できない。
   判定できないターンでは継続の数を 0 に戻し、基準がまだ無ければ人口の最大の国の通貨にする。
+  人口で仮に決めた基準は、判定できるようになったターンに、続くのを待たずにシェア最大の通貨へ
+  替える（仮の物なので、ふらつき止めは要らない）。基準の決め方（share か population）は
+  ``anchor`` の ``source`` に残し、画面の説明を分ける。
 - 今の基準の通貨が無くなった（国が消えた・経済が無くなった）ときは、続くのを待たずに
   すぐ選び直す。シェアが同率なら通貨の番号の小さい方にする。
 
@@ -110,6 +113,43 @@ def largest_population(world: WorldState) -> int | None:
     return best[0] if best is not None else None
 
 
+def seed(
+    rows: list[tuple[int, int, int, float]],
+    factors: dict[int, float],
+    window: int,
+    min_trade_turns: int,
+) -> dict[str, Any] | None:
+    """公式順位を入れる前に動いていた世界の、基準の初めの状態を過去の統計から作る。
+
+    rows は (板のある島, ターン, 通貨, 取引量)。factors はどれか 1 つの通貨の単位の係数表
+    （過去のターンにも今の係数を当てる近似）。判定できる取引がなければ None（何もしない）。
+    返すのは {"anchor": anchor の状態, "turnover": 窓の取引量の列}。"""
+    by_turn: dict[int, dict[int, float]] = {}
+    for board, turn, currency, volume in rows:
+        if volume <= 0 or board not in factors or currency not in factors:
+            continue
+        values = by_turn.setdefault(turn, {})
+        value = volume * factors[currency]
+        values[currency] = values.get(currency, 0.0) + value
+        values[board] = values.get(board, 0.0) + value
+    turns = sorted(by_turn)[-window:]
+    if len(turns) < min_trade_turns:
+        return None
+    totals: dict[int, float] = {}
+    for turn in turns:
+        for currency, value in by_turn[turn].items():
+            totals[currency] = totals.get(currency, 0.0) + value
+    window_shares = shares(totals)
+    leader = min(window_shares, key=lambda c: (-window_shares[c], c))
+    scale = 1.0 / factors[leader]
+    turnover = [
+        {"turn": t, "values": {str(c): v * scale for c, v in sorted(by_turn[t].items())}}
+        for t in turns
+    ]
+    anchor = {"current": leader, "streak_currency": None, "streak": 0, "source": "share"}
+    return {"anchor": anchor, "turnover": turnover}
+
+
 def update(world: WorldState, config: GameConfig, turn: int) -> None:
     """ターン確定のときの、基準の見直しと公式の係数表の保存（世界の段 rankings から呼ぶ）。"""
     state = world.ext.setdefault("rankings", {})
@@ -151,10 +191,12 @@ def update(world: WorldState, config: GameConfig, turn: int) -> None:
     candidate = min(window_shares, key=lambda c: (-window_shares[c], c)) if window_shares else None
 
     previous = current
-    if gone or current is None:
-        # 基準が無い・消えたときは、続くのを待たずにその場で決める（#6878）。
+    fallback = anchor_state.get("source") == "population"
+    if gone or current is None or (fallback and judgeable):
+        # 基準が無い・消えた・人口で仮に決めた物は、続くのを待たずにその場で決める（#6878）。
         # 判定できなければ人口の最大の国の通貨（provisional）のまま。
         anchor_state["current"] = candidate if judgeable else provisional
+        anchor_state["source"] = "share" if judgeable else "population"
         anchor_state["streak_currency"] = None
         anchor_state["streak"] = 0
     elif not judgeable:
@@ -172,6 +214,7 @@ def update(world: WorldState, config: GameConfig, turn: int) -> None:
             anchor_state["streak"] = 1
         if anchor_state["streak"] >= streak_turns:
             anchor_state["current"] = candidate
+            anchor_state["source"] = "share"
             anchor_state["streak_currency"] = None
             anchor_state["streak"] = 0
     else:
@@ -201,6 +244,8 @@ def update(world: WorldState, config: GameConfig, turn: int) -> None:
         "anchor": anchor,
         "rates": {str(c): factors[c] for c in sorted(factors)},
     }
+    if anchor_state.get("source") == "population":
+        official[str(turn)]["by_population"] = True
     for key in [k for k in official if int(k) <= turn - OFFICIAL_KEEP]:
         del official[key]
     if previous is not None and anchor != previous and anchor in world.islands:

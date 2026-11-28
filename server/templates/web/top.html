@@ -38,7 +38,8 @@
 
 <h2 class="retro-h" id="islands">{% translate "島の一覧" %}</h2>
 <p class="retro-note">{% translate "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで直して比べています）。" %}{{ table_note }}。
-  {% if official %}{% blocktranslate with c=official.anchor_name %}お金の額は、公式の基準（基準の通貨は「{{ c }}」）の係数で直しています。順位は公式の基準で決まります。{% endblocktranslate %}
+  {% if official.by_population %}{% blocktranslate with c=official.anchor_name %}お金の額は、公式の基準（基準の通貨は「{{ c }}」。為替の取引がまだ少ないので、人口のいちばん多い国の通貨）の係数で直しています。順位は公式の基準で決まります。{% endblocktranslate %}
+  {% elif official %}{% blocktranslate with c=official.anchor_name %}お金の額は、公式の基準（基準の通貨は「{{ c }}」）の係数で直しています。順位は公式の基準で決まります。{% endblocktranslate %}
   {% elif base_name %}{% blocktranslate with c=base_name %}お金の額は、今の為替レートで「{{ c }}」に直しています。{% endblocktranslate %}{% endif %}
   {% translate "国名の横の小さな線は、直近2年の人口（青）・GDP（赤）・1人あたり所得（緑）の推移です。線は国ごとに、期間内の最大と最小に合わせて伸縮しています。" %}
   <a href="{% url 'rankings' %}">{% translate "部門別の順位と称号" %}</a></p>
