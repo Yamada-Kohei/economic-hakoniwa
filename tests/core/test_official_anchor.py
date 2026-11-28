@@ -220,3 +220,13 @@ def test_tie_breaks_to_smaller_currency_number():
     )
     assert window[2] == window[3] > window[1]
     assert _anchor(world) == 2
+
+
+def test_old_tables_are_dropped_after_keep_turns():
+    """公式の表は直近 OFFICIAL_KEEP ターン分だけ残す（世界の拡張欄に積もり続けない）。"""
+    world, config = _world()
+    for turn in range(1, official.OFFICIAL_KEEP + 6):
+        _turn(world, config, turn, {}, populations={1: 100.0, 2: 300.0, 3: 200.0})
+    kept = sorted(int(k) for k in world.ext["rankings"]["official"])
+    last = official.OFFICIAL_KEEP + 5
+    assert kept == list(range(last - official.OFFICIAL_KEEP + 1, last + 1))
