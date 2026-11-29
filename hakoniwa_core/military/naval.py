@@ -243,6 +243,9 @@ def shipment_outcome(
     carrier = s.get("carrier", victim)
 
     def hit(attacker: int) -> str:
+        if s.get("foreign"):  # 外国の船（FX-88）は、中立の船を沈める命令の国だけが沈める
+            owner = world.islands.get(attacker)
+            return SUNK if owner is not None and owner.policy.sink_neutral_ships else TURNED
         if carrier == victim or war.fighting(world, attacker, carrier, turn):
             return SUNK
         owner = world.islands.get(attacker)
