@@ -37,6 +37,15 @@ class SignupRecord(models.Model):
         return f"{self.ip_hash[:12]}… {self.created_at:%Y-%m-%d %H:%M}"
 
 
+class SignupQuotaLock(models.Model):
+    """複数のワーカーが登録の数を同時に確かめないように、共通の行を使う。"""
+
+    name = models.CharField(max_length=24, unique=True)
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class ApiKey(models.Model):
     """AI 用の鍵（server/accounts/keys.py）。AI にパスワードを渡さずに、このアカウントとして API と
     MCP を使わせるためのもの。

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.mail import mail_admins
-from django.db import OperationalError, connection, transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from hakoniwa_core import ledger
@@ -20,7 +20,7 @@ from hakoniwa_core.modules.trade import check as trade_check
 from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
 from server.game import get_game
-from server.orders.models import Order
+from server.orders.models import Order, OrderQueueLock
 from server.turns.models import Backup, TurnLog
 from server.world import models as m
 from server.world.bulk import update_rows
@@ -63,10 +63,10 @@ LOCK_GRACE = timedelta(minutes=2)
 def update_is_stale(world: m.World, now: datetime | None = None) -> bool:
     """更新中の印が、強制終了などで残ったままの古いものか。
 
-    更新は世界の行の鎖を取ったまま走るので、鎖を取れた側が印を見つけたなら、更新していた側は
-    もういない。鎖を使えない DB（SQLite）では見分けられないので、
+    更新の本体は世界と各島の命令の鎖を取ったまま走る。更新や巻き戻しは世界の鎖、命令の編集は
+    自分の島の命令の鎖を取ってから印を調べる。鎖を使えない DB（SQLite）では見分けられないので、
     HAKONIWA_UPDATE_STALE_MINUTES より古い印を残りものとみなす。ターンの計算がそれより長くかかる
-    世界では、その分だけ大きくする。鎖を取れた側（select_for_update の後）か、取れない DB で呼ぶ。
+    世界では、その分だけ大きくする。
     """
     since = world.updating_since
     if since is None:
@@ -79,19 +79,31 @@ def update_is_stale(world: m.World, now: datetime | None = None) -> bool:
     return (now or timezone.now()) - since > limit
 
 
-def update_running() -> bool:
-    """今、更新が走っているか（残りものの印は数えない）。命令の書き換えを断るかどうかに使う。
-
-    呼ぶ側のトランザクションの中で呼ぶ。世界の行の鎖を、待たずに取りにいく。取れなければ更新が
-    走っている。取れたら、そのトランザクションが終わるまで更新は始まらない（始まる側が待つ）ので、
-    その間に命令を書き換えても更新が読んだ命令とぶつからない。
-    """
-    try:
-        with transaction.atomic():  # 鎖が取れない失敗で呼び出し側のトランザクションを壊さない
-            world = m.World.objects.select_for_update(nowait=True).get(pk=get_world().pk)
-    except OperationalError:
-        return True
+def order_write_blocked(island: m.Island) -> bool:
+    """書き換えのトランザクション内で、対象の島の命令の鎖だけを待たずに取る。"""
+    if connection.features.has_select_for_update_skip_locked:
+        # 鎖の行がない島（信号を通らずに作られた場合）は作る。ないと命令がずっと断られる
+        OrderQueueLock.objects.get_or_create(island_id=island.pk)
+        locked = list(
+            OrderQueueLock.objects.select_for_update(skip_locked=True)
+            .filter(pk=island.pk)
+            .values_list("pk", flat=True)
+        )
+        if not locked:  # 更新・巻き戻し、または同じ島の別の編集
+            return True
+    world = m.World.objects.only("updating_since").get(pk=island.world_id)
     return world.updating_since is not None and not update_is_stale(world)
+
+
+def _lock_order_queues(world: m.World) -> None:
+    """世界の鎖を取った後、進行中の編集を待ち、命令を読む前に各島の命令の鎖を取る。"""
+    if connection.features.has_select_for_update:
+        list(
+            OrderQueueLock.objects.filter(island_id__in=world.islands.values("pk"))
+            .order_by("pk")
+            .select_for_update()
+            .values_list("pk", flat=True)
+        )
 
 
 def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
@@ -99,20 +111,20 @@ def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
 
     短い間隔で何度呼んでも二重に進まない。force=True なら時刻と一時停止を無視する。
     """
-    now = now or timezone.now()
     game = get_game()
 
     # 1. 更新中の印を立てる（同時に2つ走らないように）
     cleared: str | None = None
     with transaction.atomic():
         world = m.World.objects.select_for_update().get(pk=get_world().pk)
-        if world.updating_since is not None and update_is_stale(world, now):
+        started_at = now if now is not None else timezone.now()
+        if world.updating_since is not None and update_is_stale(world, started_at):
             # 外すのはその場で保存する（一時停止中などで更新を始めずに戻っても、印を残さない）
             logger.warning("更新中の印が残っていたので外します（%s から）", world.updating_since)
             cleared = f"{world.updating_since} に始まった更新が終わらないまま止まっていました"
             world.updating_since = None
             world.save(update_fields=["updating_since"])
-        result = _begin_update(world, force, now)
+        result = _begin_update(world, force, started_at)
     if cleared:  # メールは保存の後に。送れなくても更新は止めない
         try:
             mail_admins(
@@ -123,7 +135,7 @@ def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
             logger.exception("更新中の印を外したことのメールを送れませんでした")
     if result is not None:
         return result
-    return _run_update(world, game, now)
+    return _run_update(world, game, started_at, orders_until=now)
 
 
 def _begin_update(world: m.World, force: bool, now: datetime) -> TurnResult | None:
@@ -139,19 +151,24 @@ def _begin_update(world: m.World, force: bool, now: datetime) -> TurnResult | No
     return None
 
 
-def _run_update(world: m.World, game, now: datetime) -> TurnResult:
+def _run_update(
+    world: m.World, game, started_at: datetime, *, orders_until: datetime | None
+) -> TurnResult:
     started = timezone.now()
     try:
         # 2. 読み込み → バックアップ → 計算 → 書き戻しを1つのトランザクションで行う。
         #    途中で失敗したら何も書かれず、ターンも進まない。
         with transaction.atomic():
             world = m.World.objects.select_for_update().get(pk=world.pk)
-            if world.updating_since != now:
+            if world.updating_since != started_at:
                 # 古い印とみなされて外され、別の更新が印を取り直した。その更新に任せる
                 text = "別の更新が始まっていたので、この更新はやめました"
                 return TurnResult(False, text, world.turn)
+            _lock_order_queues(world)
+            # 更新に先立って受け付けた編集は、鎖を待つ間に保存されたものもこのターンで読む。
+            cutoff = orders_until if orders_until is not None else timezone.now()
             repo = WorldRepository(world)
-            state = repo.load(orders_until=now)
+            state = repo.load(orders_until=cutoff)
             _check_defs_cover(state)
             _make_backup(world, state)
             _start_economies(state)
@@ -159,11 +176,11 @@ def _run_update(world: m.World, game, now: datetime) -> TurnResult:
             logger.info("ターン %s の段ごとの時間（秒）: %s", report.turn, report.seconds)
             repo.save(state)
             world.packs = game.defs.pack_versions()
-            world.next_turn_at = _next_turn_time(world.next_turn_at, now)
+            world.next_turn_at = _next_turn_time(world.next_turn_at, started_at)
             world.updating_since = None
             world.save(update_fields=["packs", "next_turn_at", "updating_since"])
     except Exception as e:
-        m.World.objects.filter(pk=world.pk).update(updating_since=None)
+        m.World.objects.filter(pk=world.pk, updating_since=started_at).update(updating_since=None)
         logger.exception("ターン更新に失敗しました")
         mail_admins("ターン更新に失敗しました", f"ターン {world.turn} → {world.turn + 1}: {e!r}")
         raise
@@ -251,6 +268,7 @@ def rollback(to_turn: int) -> WorldState:
     if backup is None:
         turns = list(Backup.objects.filter(world=world).values_list("turn", flat=True))
         raise TurnError(f"ターン {to_turn} のバックアップがありません（あるもの: {turns}）")
+    _lock_order_queues(world)
     state = load_backup(backup)
 
     existing = set(m.Island.objects.filter(world=world).values_list("id", flat=True))
