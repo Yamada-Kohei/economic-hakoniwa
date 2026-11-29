@@ -453,6 +453,10 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
         construction = defs.facilities[f.kind]["construction"]
         label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
         materials, turns = construction.get("materials", {}), construction["turns"]
+        size = fac.size_of(f) + fac.pending_expansions(island, f)
+        factor = fac.expansion_factor(defs, f.kind, size)
+        if factor != 1:
+            materials = {g: round(q * factor) for g, q in materials.items()}
     problem = fac.expansion_problem(defs, island, f)
     return {
         "facility": f.kind,

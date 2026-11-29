@@ -59,7 +59,7 @@
         {% endwith %}
         {% with p=trade.fleet.port %}
         {% if p %}
-        <tr><th>{% translate "港" %}</th><td><a href="{% url 'island' island.id %}?x={{ p.x }}&amp;y={{ p.y }}">{{ p.name }}</a> <small class="muted">({{ p.x }}, {{ p.y }})</small></td></tr>
+        <tr><th>{% translate "港" %}</th><td><a href="{% url 'island' island.id %}?x={{ p.x }}&amp;y={{ p.y }}">{{ p.name }}</a> <small class="muted">({{ p.x }}, {{ p.y }})</small>{% if p.others %} <small class="muted">{% blocktranslate with n=p.others %}ほか {{ n }} 港{% endblocktranslate %}</small>{% endif %} <small class="muted">{% blocktranslate with s=p.size %}規模の合計 {{ s }}{% endblocktranslate %}</small></td></tr>
         <tr><th>{% translate "港の使用料" %}</th><td>{% blocktranslate with currency=currency|currency_prefix f=p.fee|floatformat:"-1g" %}荷 1 トンあたり {{ currency }}{{ f }}{% endblocktranslate %}</td></tr>
         <tr><th>{% translate "積み下ろした荷（1ターン）" %}</th><td>{% blocktranslate with h=p.handled|default:0|floatformat:"-1g" c=p.capacity %}{{ h }} トン（1ターンに {{ c }} トンまで）{% endblocktranslate %}</td></tr>
         {% else %}
