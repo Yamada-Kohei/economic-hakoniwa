@@ -369,8 +369,9 @@ def test_old_aluminium_recipe_moves_to_assembly(game, base):
 
 
 def test_standard_plan_builds_assembly_and_parts_plants_together(game, base):
-    """標準の計画は、部品を島で作っていなくても、部品の材料が手元にあれば自動車工場を建て、次に部品
-    工場を余裕がなくても1つ目だけ建てる（どちらも相手を待って建たなかった。回7 後半の測り）。"""
+    """標準の計画は、部品を島で作っていなくても、部品の材料が手元にあれば部品工場を先に建て、部品工場が
+    （工事中でも）あれば自動車工場を建てる（W-300。前は自動車工場を先に建て、工事の資材を取り合って
+    部品工場が遅れた。どちらも相手を待って建たないことはない。回7 後半の測り）。"""
     world = copy.deepcopy(base)
     defs, config = game.defs, game.config
     inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]
@@ -397,11 +398,11 @@ def test_standard_plan_builds_assembly_and_parts_plants_together(game, base):
     island.markets.append(MarketRecord("automobile", 1, 0, 100_000, 0))
     turn = world.turn
     planned = list(autoplan._candidates(island, defs, config, turn))
-    assert ("automobile_plant", "default") in planned
-    assert not any(k == "auto_parts_plant" for k, _ in planned)  # 部品はまだ誰も使わない
-    island.facilities.append(Facility(id=999, kind="automobile_plant", x=0, y=0))
+    assert any(k == "auto_parts_plant" for k, _ in planned)  # 部品工場が先
+    assert ("automobile_plant", "default") not in planned
+    island.facilities.append(Facility(id=999, kind="auto_parts_plant", x=0, y=0))  # 工事中
     planned = list(autoplan._candidates(island, defs, config, turn))
-    assert any(k == "auto_parts_plant" for k, _ in planned)
+    assert ("automobile_plant", "default") in planned
 
 
 # --- 銀行の経費の切り詰めと合併 -------------------------------------------------------------

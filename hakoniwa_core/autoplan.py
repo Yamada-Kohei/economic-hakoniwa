@@ -1125,11 +1125,13 @@ def _candidates(
                 # 建てると、工事の鋼鉄と機械を作る施設まで国が建て始め、公共事業費が足りずにどの
                 # 工事も止まった。フェーズ3-2）
                 durable = defs.goods[good].get("need") == needs.DURABLE
-                yield from (
-                    c
-                    for c in _producers(defs, config, island, good)
-                    if (first or spare(*c)) and (not durable or ready(*c))
-                )
+                for c in _producers(defs, config, island, good):
+                    if not (first or spare(*c)) or (durable and not ready(*c)):
+                        continue
+                    if durable:  # 自動車など、部品の工場を先に（W-300）
+                        yield from _supply_first(island, defs, config, *c, at_hand)
+                    else:
+                        yield c
 
     # 海運業が輸送船を買えずにいて、島に造船所がなければ、造船所を1つ（回6。どの世界も造船所を
     # 建てず、初めに配った船が寿命になると貿易が止まった）
@@ -1190,6 +1192,42 @@ def _candidates(
             if _feasible(defs, island, kind, rname) and spare(kind, rname):
                 yield (kind, rname)
                 break
+
+
+def _supply_first(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    kind: str,
+    rname: str,
+    at_hand: set[str] | frozenset[str],
+) -> Iterator[tuple[str, str]]:
+    """耐久消費財（自動車）の工場 kind を建てる前に、島のどこでも作っておらず（工事中を含む）
+    貿易でも手に入らない投入財があれば、それを作る施設を先に（W-300。2026-11-18 の会議で決定:
+    種 1 の 1 島で自動車工場が部品工場より先にでき、工事の資材を取り合って部品工場が 36 ターン
+    遅れ、部品が初めの 4.9 倍になった。11-30 の main でも、標準の計画の 39 島中 14 島で自動車工場が
+    先にできた）。島の手元の投入財で作る施設を動かせない投入財があるときは、今までどおり工場を
+    建てる（足りない投入財は、使う施設ができてから作る施設が候補に挙がる）。現実では、組み立ての
+    工場は部品の調達の目処が立ってから建てる。"""
+    power = config.get("power.good")
+    lacking = [
+        g
+        for g in defs.facilities[kind]["recipes"][rname]["inputs"]
+        if g != power and g not in at_hand
+    ]
+    suppliers = [
+        [
+            p
+            for p in _producers(defs, config, island, g)
+            if _inputs_at_hand(defs, config, *p, at_hand)
+        ]
+        for g in lacking
+    ]
+    if lacking and all(suppliers):
+        for found in suppliers:
+            yield from found
+        return
+    yield (kind, rname)
 
 
 def _inputs_at_hand(
