@@ -17,14 +17,15 @@ from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from server.accounts import keys
 from server.accounts.clientip import client_ip
 from server.accounts.forms import ReleaseForm, RenameForm, SignupForm
-from server.accounts.models import ApiKey, SignupRecord
+from server.accounts.models import ApiKey, SignupQuotaLock, SignupRecord
 from server.game import get_game
 from server.world.models import Island
 from server.world.services import release_by_owner, release_problem
@@ -36,42 +37,57 @@ def ip_hash(ip: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), ip.encode(), hashlib.sha256).hexdigest()
 
 
-def signup_blocked(request) -> bool:
-    """この接続元から登録できる数に達しているか。接続元が分からないときは止めない（全員を同じ
-    接続元として数えて、誰も登録できなくなるのを避ける。読む場所の設定違いはログに残す）。"""
-    config = get_game().config
-    limit = config.get("accounts.signups_per_ip")
-    if limit <= 0:
+def _signup_blocked(ip_key: str, limit: int) -> bool:
+    """この接続元から登録できる数に達しているか。接続元が分からないときは止めない。"""
+    if limit <= 0 or not ip_key:
         return False
-    ip = client_ip(request)
-    if not ip:
-        logger.warning(
-            "接続元の IP が読めないので、登録の数を数えません（HAKONIWA_CLIENT_IP_HEADER=%s）",
-            settings.HAKONIWA_CLIENT_IP_HEADER,
-        )
-        return False
-    mine = SignupRecord.objects.filter(ip_hash=ip_hash(ip))
-    allowed = limit + (mine.aggregate(total=Sum("extra"))["total"] or 0)  # 管理者が認めた分
-    return mine.filter(created_at__gte=_since()).count() >= allowed
+    counts = SignupRecord.objects.filter(ip_hash=ip_key).aggregate(
+        extra=Sum("extra"),
+        recent=Count("pk", filter=Q(created_at__gte=_since())),
+    )
+    return counts["recent"] >= limit + (counts["extra"] or 0)
+
+
+def _lock_signup_quota() -> None:
+    # 初回も同じ行を使う。取引の最初に書くことで、PostgreSQL は行、SQLite は書き込みの鎖を取る。
+    SignupQuotaLock.objects.bulk_create(
+        [SignupQuotaLock(name="signup")],
+        update_conflicts=True,
+        update_fields=["name"],
+        unique_fields=["name"],
+    )
 
 
 def _since():
     return timezone.now() - timedelta(days=get_game().config.get("accounts.remember_days"))
 
 
-def signup(request):
-    if request.method == "POST":  # 古い記録は、登録を受けるときにまとめて消す
+def signup(request: HttpRequest) -> HttpResponse:
+    is_post = request.method == "POST"
+    if is_post:  # 古い記録は、登録を受けるときにまとめて消す
         SignupRecord.objects.filter(created_at__lt=_since(), extra=0).delete()
-    blocked = signup_blocked(request)
+    limit = get_game().config.get("accounts.signups_per_ip")
+    ip = client_ip(request) if limit > 0 or is_post else ""
+    if limit > 0 and not ip:
+        logger.warning(
+            "接続元の IP が読めないので、登録の数を数えません（HAKONIWA_CLIENT_IP_HEADER=%s）",
+            settings.HAKONIWA_CLIENT_IP_HEADER,
+        )
+    ip_key = ip_hash(ip) if ip else ""
+    blocked = _signup_blocked(ip_key, limit)
     form = SignupForm(request.POST or None)
-    if request.method == "POST" and not blocked and form.is_valid():
+    if is_post and not blocked and form.is_valid():
         with transaction.atomic():
-            user = form.save()
-            ip = client_ip(request)
-            if ip:
-                SignupRecord.objects.create(ip_hash=ip_hash(ip), user=user)
-        login(request, user)
-        return redirect("found")
+            if limit > 0 and ip_key:
+                _lock_signup_quota()
+                blocked = _signup_blocked(ip_key, limit)
+            if not blocked:
+                user = form.save()
+                if ip_key:
+                    SignupRecord.objects.create(ip_hash=ip_key, user=user)
+        if not blocked:
+            login(request, user)
+            return redirect("found")
     return render(request, "accounts/signup.html", {"form": form, "blocked": blocked})
 
 

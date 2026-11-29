@@ -35,6 +35,7 @@ def test_phase1_fixes_migration():
     apps = executor.loader.project_state(executor.loader.graph.leaf_nodes()).apps
     island = apps.get_model("world", "Island").objects.get(pk=island.pk)
     assert apps.get_model("world", "Tile").objects.get(island=island).population == 3000
+    assert apps.get_model("orders", "OrderQueueLock").objects.filter(island_id=island.pk).exists()
     assert island.ext["place_style"] == "japanese"
     assert island.ext["places"][1] == "旧都"  # (10, 3) は 8 マス四方の区画の 2 つ目
 

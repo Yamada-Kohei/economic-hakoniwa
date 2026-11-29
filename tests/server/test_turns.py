@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
 
@@ -8,12 +9,14 @@ import pytest
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.db import connection, transaction
+from django.test import Client
 from django.utils import timezone
 
 from server.game import get_game
-from server.orders.models import Order
+from server.orders.models import Order, OrderQueueLock
+from server.turns import services
 from server.turns.models import Backup, TurnLog
-from server.turns.services import LOCK_GRACE, TurnError, rollback, run_turn, update_running
+from server.turns.services import LOCK_GRACE, TurnError, order_write_blocked, rollback, run_turn
 from server.world.models import Island, StatRecord, Stock, Tile, World
 
 pytestmark = pytest.mark.django_db
@@ -30,6 +33,7 @@ def _own_island(client) -> Island:
 
 def test_sample_world_has_full_islands(world):
     assert world.islands.count() == 3
+    assert OrderQueueLock.objects.filter(island__world=world).count() == 3
     size = get_game().config.get("island.size")
     for island in world.islands.all():
         assert island.tiles.count() == size * size
@@ -125,6 +129,28 @@ def test_orders_arriving_during_update_wait_for_next_turn(world):
     assert Order.objects.get().status == "pending"
     run_turn(force=True)
     assert Order.objects.get().status == "done"
+
+
+def test_orders_saved_while_waiting_for_the_queue_lock_run_this_turn(world, monkeypatch):
+    island = Island.objects.first()
+    old = Order.objects.create(island=island, seq=1, kind="rename_island", payload={"name": "元"})
+    clock = timezone.now()
+    monkeypatch.setattr(timezone, "now", lambda: clock)
+    lock_queues = services._lock_order_queues
+
+    def wait_for_edit(world: World) -> None:
+        # 更新の印を立てた後、鎖を待っている間に先行の編集が保存される状況を再現する。
+        nonlocal clock
+        clock += timedelta(seconds=1)
+        old.delete()
+        Order.objects.create(island=island, seq=1, kind="rename_island", payload={"name": "変更"})
+        lock_queues(world)
+
+    monkeypatch.setattr(services, "_lock_order_queues", wait_for_edit)
+    assert run_turn(force=True).ran
+    island.refresh_from_db()
+    assert island.name == "変更"
+    assert Order.objects.get().executed_turn == 1
 
 
 def test_failed_turn_writes_nothing(world, monkeypatch):
@@ -248,15 +274,17 @@ def test_orders_are_refused_while_an_update_is_running(client, world, settings):
 
 @pytest.mark.django_db(transaction=True)
 def test_row_lock_tells_a_running_update_from_a_leftover_mark(world):
-    """PostgreSQL では、更新が世界の行の鎖を持つ間だけ「更新中」（鎖のない DB では飛ばす）。"""
+    """命令の鎖で、古い印だけが残った場合と、更新が続いている場合を見分ける。"""
     if connection.vendor != "postgresql":
         pytest.skip("行の鎖は PostgreSQL だけ")
+    island = world.islands.first()
     holding, release, errors = threading.Event(), threading.Event(), []
 
     def update():  # 更新の本体（run_turn の 2 つ目のトランザクション）の鎖の持ち方
         try:
             with transaction.atomic():
                 World.objects.select_for_update().get(pk=world.pk)
+                services._lock_order_queues(world)
                 holding.set()
                 release.wait(10)
         except Exception as e:  # noqa: BLE001
@@ -271,17 +299,50 @@ def test_row_lock_tells_a_running_update_from_a_leftover_mark(world):
     assert holding.wait(10) and not errors
     try:
         with transaction.atomic():
-            assert update_running()  # 鎖を持つ更新がいる間は、印が古くても更新中
+            assert order_write_blocked(island)  # 鎖を持つ更新がいる間は、印が古くても更新中
+            # 命令と無関係な島の書き込みに使う、島本体の行の鎖は取れる。
+            assert Island.objects.select_for_update(skip_locked=True).filter(pk=island.pk).exists()
     finally:
         release.set()
         thread.join(10)
     with transaction.atomic():
-        assert not update_running()  # 更新がいなくなって 2 分以上たった印は残りもの
+        assert not order_write_blocked(island)  # 更新がいなくなって 2 分以上たった印は残りもの
     _mark_updating(world, 0.5)
     with transaction.atomic():
-        assert update_running()  # 印を立てた直後（まだ鎖を取る前かもしれない）は更新中
+        assert order_write_blocked(island)  # 印を立てた直後（まだ鎖を取る前かもしれない）は更新中
     _mark_updating(world, 10)
     assert run_turn().ran and World.objects.get().updating_since is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_order_writes_on_different_islands_can_overlap(client, world):
+    if connection.vendor != "postgresql":
+        pytest.skip("行の鎖は PostgreSQL だけ")
+    first = _own_island(client)
+    other = world.islands.exclude(pk=first.pk).first()
+    other.owner = User.objects.create_user("other_owner")
+    other.save(update_fields=["owner"])
+    other_client = Client()
+    other_client.force_login(other.owner)
+    body = {"orders": [{"kind": "rename_island", "payload": {"name": "新島"}}]}
+
+    def put(browser: Client, island: Island) -> int:
+        return browser.put(
+            f"/api/islands/{island.pk}/orders", body, content_type="application/json"
+        ).status_code
+
+    def overlapping_writes() -> tuple[int, int]:
+        try:
+            return put(client, first), put(other_client, other)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            assert put(client, first) == 200
+            # 最初の書き換えをコミットする前に、同じ島は 409、別の島は保存できる。
+            assert pool.submit(overlapping_writes).result(timeout=10) == (409, 200)
+    assert Order.objects.filter(status="pending").count() == 2
 
 
 def test_stale_mark_is_cleared_even_when_the_update_does_not_start(world, settings):
@@ -306,8 +367,6 @@ def test_stale_mark_mail_failure_does_not_block_the_update(world, settings, monk
 
 def test_update_stops_if_its_mark_was_taken_over(world, monkeypatch):
     """古い印とみなされて外され、別の更新が印を取り直していたら、遅れてきた更新は何もしない。"""
-    from server.turns import services
-
     real = services._begin_update
 
     def begin_then_steal(world, force, now):
