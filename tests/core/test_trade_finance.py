@@ -22,12 +22,13 @@ from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import banking as banking_stage
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.state.model import WorldState
+from hakoniwa_core.trade import blocs, contracts, island_state, swap, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import setup as trade_setup
-from hakoniwa_core.trade import traders, traders_of
 from hakoniwa_core.turn.context import StageContext
-from hakoniwa_core.units import money_of, part, to_basis
+from hakoniwa_core.units import BASIS, money_of, part, to_basis
 
 from .test_trade import run
 
@@ -64,6 +65,59 @@ def _round(game, world):
     for i in r.ids:
         r.found[i] = traders.prospects(world.islands[i], game.defs, game.config)
     return r
+
+
+def test_island_order_does_not_change_fx_lending(game, monkeypatch):
+    """為替の板で買った外貨は、板寄せが終わってから融通に使える。"""
+    world = generate_world(1, 3, game.config, game.defs)
+    lender, borrower, issuer = world.islands.values()
+    currency = issuer.id
+    amount = 50_000
+    monkeypatch.setitem(game.config.get("fx"), "swap_issuer_share", 0)
+    for island in world.islands.values():
+        island_state(island)["since"] = 0
+        island.economy.gdp_history = [1_000_000]
+    blocs.create(world, issuer, "試験の圏", True, 0)
+    (bloc,) = blocs.blocs(world)
+    for island in (lender, borrower):
+        fxrates.rates(island)[str(currency)] = BASIS
+        assert blocs.join(world, island, bloc) is None
+
+    fxmoney.transfer(
+        world, currency, (currency, ledger.CB), (lender.id, ledger.GOV), amount, "trade"
+    )
+    lender.policy.fx_intervention[str(currency)] = amount
+    ledger.pay(borrower, ledger.CB, ledger.GOV, 10 * amount, "trade")
+    payload = {
+        "partner": currency,
+        "side": "buy",
+        "good": "coal",
+        "quantity": 1,
+        "price": amount,
+        "currency": currency,
+        "turns": 1,
+    }
+    assert contracts.propose(world, borrower, payload, 0) is None
+    (contract,) = contracts.contracts(world)
+    assert contracts.accept(world, issuer, contract, 0) is None
+
+    forward, backward = copy.deepcopy(world), copy.deepcopy(world)
+    _round(game, forward)._fx()
+    with monkeypatch.context() as patch:
+        patch.setattr(WorldState, "island_ids", lambda w: sorted(w.islands, reverse=True))
+        _round(game, backward)._fx()
+
+    def result(settled):
+        return (
+            fxmoney.holding(settled.islands[lender.id], ledger.CB, currency),
+            fxmoney.holding(settled.islands[borrower.id], ledger.GOV, currency),
+            swap.debt_in(settled.islands[borrower.id], currency),
+        )
+
+    assert result(forward) == result(backward) == (amount, 0, 0)
+    assert forward == backward
+    for settled in (forward, backward):
+        assert trade_stage.check(settled) == []
 
 
 def _importer(game, world, foreign=True):
