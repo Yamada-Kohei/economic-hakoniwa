@@ -763,7 +763,22 @@ class _Round:
         width = fxrates.band_width(self.config)
         keep = self.config.get("fx.keep_turns")
         active = contracts.active(self.world, self.turn)
-        for i in self.ids:
+        dues: dict[int, dict[int, int]] = {}
+        for contract in active:
+            buyer, currency = contract["buyer"], contract["currency"]
+            if buyer != currency:
+                due = dues.setdefault(buyer, {})
+                due[currency] = due.get(currency, 0) + money_of(contract["price"], contract["qty"])
+        ids = sorted(self.ids)
+        # 全島で契約の支払いに使う外貨を先に確保し、残りから板寄せ中の融通の枠を決める。
+        for i in ids:
+            for currency, amount in sorted(dues.get(i, {}).items()):
+                self.contract_fx[(i, currency)] = self._from_reserve(
+                    self.world.islands[i], currency, amount
+                )
+        lending = swap.LendingLimits(self.world, self.config)
+        # 貸し手の外貨や発行枠が競合したときは、島番号順に決済して枠から引く。
+        for i in ids:
             island = self.world.islands[i]
             # 主体 → 通貨 → [(要る額, 払ってよい一番高いレート。None は値幅の上端)]
             needs: dict[str, dict[int, list[tuple[int, int | None]]]] = {}
@@ -800,14 +815,9 @@ class _Round:
                 caps[entity], short_of_money = self._fx_caps(island, entity, full, step, spendable)
                 if short_of_money:
                     limited.add(entity)
-            due: dict[int, int] = {}  # 通貨 → このターンに契約で払う額（政府）
-            for c in active:
-                if c["buyer"] == i and c["currency"] != i:
-                    amount = money_of(c["price"], c["qty"])
-                    due[c["currency"]] = due.get(c["currency"], 0) + amount
+            due = dues.get(i, {})
             gov_need: dict[int, list[tuple[int, int | None]]] = {}
             for currency, amount in sorted(due.items()):
-                self.contract_fx[(i, currency)] = self._from_reserve(island, currency, amount)
                 # 次のターンからの払いも中央銀行の外貨から先に受け取るので、前もって買うのは
                 # 中央銀行に残っている外貨で足りない分だけ
                 ahead = amount * (keep - 1) - fxmoney.holding(island, ledger.CB, currency)
@@ -850,8 +860,10 @@ class _Round:
                     peg_band=fxrates.peg_band(self.config),
                     reserve_room=room,
                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
-                    borrow_room=swap.available(self.world, self.config, i, currency),
-                    borrow=partial(swap.draw, self.world, self.config, i, currency),
+                    borrow_room=swap.available(
+                        self.world, self.config, i, currency, limits=lending
+                    ),
+                    borrow=partial(swap.draw, self.world, self.config, i, currency, limits=lending),
                 )
                 reference = fxrates.rate(island, currency)
                 for entity in sorted(payers):
@@ -877,6 +889,7 @@ class _Round:
                     continue
                 before = fxmoney.holding(island, ledger.GOV, currency)
                 price, volume, _, _ = fxrates.clear(self.world, island, currency, book, width)
+                lending.use_reserves(i, currency, book.reserves_sold)
                 island.stats[f"fx.volume.{currency}"] = volume
                 record = self.contract_fx.get((i, currency))
                 if record is not None:  # このターンの契約の払いのために、政府が板で買えた分

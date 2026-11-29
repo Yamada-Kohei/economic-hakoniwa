@@ -153,6 +153,7 @@ class Book:
     borrow: Callable[[int], int] | None = None
     peg_band: int = 100  # 固定相場の幅（1万分の1。fx.peg_band）
     intervening: bool = False  # 中央銀行が介入している（受け身の注文を出さない）
+    reserves_sold: int = 0  # 約定で中央銀行が売った外貨。融通に回せる外貨から引く。
 
 
 def add_buy(
@@ -294,8 +295,10 @@ def clear(
                 dealt += qty
         else:
             funds.pay(island, buyer_payer, seller, own, kind)
-            if seller == ledger.CB and kind == "fx_exchange":
-                dealt -= qty
+            if seller == ledger.CB:
+                book.reserves_sold += qty
+                if kind == "fx_exchange":
+                    dealt -= qty
         cost = fxmoney.transfer(
             world, currency, (island.id, seller), (island.id, buyer), qty, kind, own, values=values
         )

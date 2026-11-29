@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 
 import pytest
@@ -113,3 +114,8 @@ def test_meter_levels():
     assert server_status.Meter("CPU", 85, "%", "", 80, 95).level == "serious"
     assert server_status.Meter("CPU", 99, "%", "", 80, 95).level == "critical"
     assert server_status.Meter("CPU", None, "%", "", 80, 95).level_text == "読めない"
+
+
+def test_load_text_when_getloadavg_is_unavailable(monkeypatch):
+    monkeypatch.delattr(os, "getloadavg", raising=False)
+    assert server_status.load_text() == "読めません"
