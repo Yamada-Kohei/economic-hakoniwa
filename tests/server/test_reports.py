@@ -274,6 +274,21 @@ def test_fiscal_page_balance_excludes_bonds(client, world):
     assert "education" in [b["item"] for b in fiscal["budget"]]
 
 
+def test_fiscal_page_explains_the_bond_issue_cut_when_recorded(client, world):
+    island = _own_island(client)
+    path = f"/islands/{island.id}/fiscal/"
+    label = "新規国債の発行枠により減らした翌月の支出・備えの見込み"
+    assert label not in client.get(path).content.decode()
+
+    _stats(island, 1, {"bonds.deficit_cut": 1_234})
+    response = client.get(path)
+    row = next(r for r in response.context["fiscal"]["position"] if r["key"] == "bonds.deficit_cut")
+    assert "1,234" in row["text"]
+    assert label in response.content.decode()
+    api_rows = client.get(f"/api/islands/{island.id}/fiscal").json()["fiscal"]["position"]
+    assert row in api_rows
+
+
 def test_island_page_links_to_reports(client, world):
     """経済の入口の画面から、統計の画面へ 1 回で行ける（入口の帯と、経済の中のタブ。UI-71）。"""
     island = m.Island.objects.order_by("id").first()

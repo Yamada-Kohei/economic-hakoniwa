@@ -686,6 +686,10 @@ bonds:
   kappa: 0.5            # 物価上昇率が目標を超えた分の上乗せの係数 κ
   max_yield: 0.2        # 利回りの上限
   buffer_turns: 1       # 国庫に残す額（支出のターン数分）
+  deficit_rule:         # 政策支出のための国債の新規発行枠（借り換えと利払いは別）
+    enabled: false
+    window_turns: 12
+    max_ratio: 0.10     # 同じ期間に受け取った税収の1割まで
   default_premium: 0.15 # 債務不履行の上乗せ δ（不履行の直後。default_decay_turns ターンかけて 0 に減る）
   default_decay_turns: 120
   default_exclusion_turns: 36  # 債務不履行からこのターン数は、銀行が国債を買わない（入札で売れず、

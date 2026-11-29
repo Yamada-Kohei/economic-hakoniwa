@@ -118,6 +118,11 @@ _EXTRA_STATS = [
     ("bonds.cb_bought", "中央銀行が買った国債（1ターン）", "money"),
     ("bonds.cb_sold", "中央銀行が売った国債（1ターン）", "money"),
     ("bonds.central_bank", "中央銀行が持つ国債（刷ったお金）", "money"),
+    (
+        "bonds.deficit_cut",
+        gettext_lazy("新規国債の発行枠により減らした翌月の支出・備えの見込み"),
+        "money",
+    ),
     ("inequality", "格差（資本家階級と労働者階級の1人あたりの所得の比）", "ratio"),
     ("profit", "事業所の損益合計（1ターン）", "money"),
     ("freight.surcharge", "運賃の割り増し（運送業の人手不足）", "ratio"),
@@ -307,7 +312,8 @@ PER_PERSON = ".income_per_person"
 def stat_label(name: str) -> tuple[str, str]:
     """統計の名前の表示名と単位（単位は display.stat_text と同じ）。知らない名前はそのまま。"""
     if name in _STATS:
-        return _STATS[name]
+        label, unit = _STATS[name]
+        return str(label), unit
     defs = get_game().defs
     for prefix, (template, unit) in _GOODS_STATS.items():
         good = name.removeprefix(prefix)
@@ -1497,7 +1503,14 @@ def fiscal_view(
         "taxes": stat_rows_policy(policy, currency, display.dismissal_view(island)),
         "position": stat_rows(
             stats,
-            ["treasury", "debt", "bonds.central_bank", "net_public_debt", "debt_ratio"],
+            [
+                "treasury",
+                "debt",
+                "bonds.central_bank",
+                "net_public_debt",
+                "debt_ratio",
+                "bonds.deficit_cut",
+            ],
             currency,
         ),
         # 公共事業の人手（W-270）: 直営の作業員・土木業者が届けた工事・業者の単価

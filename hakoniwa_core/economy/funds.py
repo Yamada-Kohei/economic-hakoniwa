@@ -68,7 +68,19 @@ def open_treasury(
     （端数は組の最後の項目に）。"""
     state = fiscal_state(island)
     left = max(0, spendable(island))  # 市中銀行の政府の預金も使える（払うときに戻す）
-    state["reserved"] = {}
+    state["reserved"] = allocate(estimates, order, caps, left)
+    state["used"] = {item: 0 for item in items(order)}
+    state["caps"] = dict(caps)
+
+
+def allocate(
+    estimates: Mapping[str, int],
+    order: Sequence[str | Sequence[str]],
+    caps: Mapping[str, int],
+    left: int,
+) -> dict[str, int]:
+    """使える額を支払い順に配る。同順位の組は必要額に比例して分ける。"""
+    reserved = {}
     for group in groups(order):
         wants = {}
         for item in group:
@@ -78,18 +90,17 @@ def open_treasury(
             wants[item] = want
         whole = sum(wants.values())
         if whole <= left:
-            state["reserved"].update(wants)
+            reserved.update(wants)
             left -= whole
             continue
         given = 0
         for i, item in enumerate(group):
             share = left - given if i == len(group) - 1 else wants[item] * left // whole
             share = min(share, wants[item])
-            state["reserved"][item] = share
+            reserved[item] = share
             given += share
         left -= given
-    state["used"] = {item: 0 for item in items(order)}
-    state["caps"] = dict(caps)
+    return reserved
 
 
 def available(island: IslandState, payer: Payer, capped: bool = True) -> int:

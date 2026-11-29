@@ -55,7 +55,7 @@ from typing import Any
 from hakoniwa_core import ledger
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import credit
-from hakoniwa_core.economy import BONDS, Payer, banks, books, debt, funds
+from hakoniwa_core.economy import BONDS, Payer, banks, books, debt, deficit, funds
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
@@ -294,9 +294,50 @@ class Bonds(WorldStage):
         ために払えなくならないように）。そのときの spent は救済の前の額にする（1度きりの救済を、次の
         ターンにも出す支出に数えない）。
         """
+        if deficit.enabled(ctx.config):
+            self._top_up_with_rule(island, ctx, spent if spent is not None else funds.spent(island))
+            return
         need = self.treasury_need(island, ctx, spent) - ledger.money(island, ledger.GOV)
         if need > 0:
             self.raise_funds(island, ctx, need)
+
+    def _top_up_with_rule(
+        self, island: IslandState, ctx: StageContext, spent: dict[str, int]
+    ) -> None:
+        interest = self._reserve_next_interest(island, ctx)
+        buffer = 1 + ctx.config.get("bonds.buffer_turns")
+        estimates = {item: amount * buffer for item, amount in spent.items() if item != BONDS}
+        owed = planning.owed_total(island)
+        if owed:
+            item = planning.PRICE_SUBSIDY
+            estimates[item] = estimates.get(item, 0) + owed
+        cash = max(0, funds.spendable(island) - interest)
+        total = sum(estimates.values())
+        limit = cash + deficit.remaining(island, ctx)
+        if total > limit:
+            order = ctx.config.get("fiscal.payment_order")
+            other = sorted(estimates.keys() - set(funds.items(order)))
+            allocated = funds.allocate(estimates, [*order, *other], {}, limit)
+            island.scratch[deficit.CUT] = {
+                item: amount - allocated[item]
+                for item, amount in estimates.items()
+                if amount > allocated[item]
+            }
+            total = sum(allocated.values())
+        else:
+            island.scratch.pop(deficit.CUT, None)
+        need = interest + total - ledger.money(island, ledger.GOV)
+        if need > 0:
+            self.raise_funds(island, ctx, need)
+
+    def _reserve_next_interest(self, island: IslandState, ctx: StageContext) -> int:
+        """すでに約束した翌月の利払いを枠外で先に確保する。"""
+        interest = debt.due(island, ctx.turn + 1, redemptions=False)
+        short = interest - ledger.money(island, ledger.GOV)
+        if short > 0:
+            # 借り換えの入札で集まらない分は中央銀行が引き受ける。
+            self.raise_funds(island, ctx, short, "bonds_refinanced")
+        return interest
 
     @staticmethod
     def treasury_need(
@@ -478,6 +519,8 @@ class Bonds(WorldStage):
         市中銀行に政府の預金があれば、発行する前に先に引き出す（回5）。"""
         recalled = funds.recall(island, amount)
         amount -= recalled
+        if kind != "bonds_refinanced" and deficit.enabled(ctx.config):
+            amount = min(amount, deficit.remaining(island, ctx))
         if amount <= 0:
             return recalled
         shares = sorted(island.policy.bond_terms.items()) or [
@@ -494,6 +537,10 @@ class Bonds(WorldStage):
 
     def issue(self, island: IslandState, ctx: StageContext, face: int, term: str, kind: str) -> int:
         """期間 term の国債 face を入札で出す。売れた額（中央銀行の引き受けを含む）を返す。"""
+        refinancing = kind == "bonds_refinanced"
+        limited = not refinancing and deficit.enabled(ctx.config)
+        if limited:
+            face = min(face, deficit.remaining(island, ctx))
         if face <= 0:
             return 0
         turns = ctx.defs.bond_terms()[term]["turns"]
@@ -509,7 +556,6 @@ class Bonds(WorldStage):
         policy = island.policy
         underwrite = 0
         by_policy = policy.bond_unsold == UNDERWRITE and not policy.cb_independent
-        refinancing = kind == "bonds_refinanced"
         if sold < face and (by_policy or refinancing):
             # 借り換えの売れ残りは、政策によらず中央銀行が買い支える（借り換えだけで不履行にしない）
             underwrite = face - sold
@@ -567,6 +613,8 @@ class Bonds(WorldStage):
                     unsold_kind, {"amount": face - sold - underwrite, "term": term, **unsold_args}
                 )
             )
+        if limited:
+            deficit.count_issue(island, sold + underwrite)
         return sold + underwrite
 
     def _foreign_bids(self) -> list[tuple[int, str, int]]:
@@ -646,6 +694,11 @@ class Bonds(WorldStage):
         """命令で決めた追加の発行と、中央銀行の直接引き受け（このターンだけ）。"""
         finance = island.economy.finance
         extra = finance.pop("extra_issue", None)
+        limited = deficit.enabled(ctx.config)
+        if limited and (
+            extra or (finance.get("underwrite_order") and not island.policy.cb_independent)
+        ):
+            self._reserve_next_interest(island, ctx)
         if extra:
             self.issue(island, ctx, extra["amount"], extra["term"], "bonds_issued")
         direct = finance.pop("underwrite_order", None)
@@ -653,15 +706,20 @@ class Bonds(WorldStage):
             term = direct["term"]
             turns = ctx.defs.bond_terms()[term]["turns"]
             rate = ctx.formula("bond_yield")(island, turns, ctx)
-            bond = debt.underwrite(island, direct["amount"], turns, rate, ctx.turn)
+            amount = direct["amount"]
+            if limited:
+                amount = min(amount, deficit.remaining(island, ctx))
+            bond = debt.underwrite(island, amount, turns, rate, ctx.turn)
             if bond is not None:
-                _add_flow(island, ledger.CB, direct["amount"])
+                if limited:
+                    deficit.count_issue(island, amount)
+                _add_flow(island, ledger.CB, amount)
                 stats = island.scratch.setdefault("bond_stats", {})
-                stats["underwritten"] = stats.get("underwritten", 0) + direct["amount"]
+                stats["underwritten"] = stats.get("underwritten", 0) + amount
                 island.log.append(
                     LogEntry(
                         "bonds_underwritten",
-                        {"amount": direct["amount"], "term": term, "rate": rate * 100 / BASIS},
+                        {"amount": amount, "term": term, "rate": rate * 100 / BASIS},
                     )
                 )
 

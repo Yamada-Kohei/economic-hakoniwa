@@ -23,6 +23,7 @@ from hakoniwa_core.economy import (
     banks,
     books,
     debt,
+    deficit,
     funds,
     household,
     is_public_service,
@@ -242,6 +243,8 @@ class Records(IslandStage):
         )
         history = economy.finance.get(debt.REVENUE, [])
         economy.finance[debt.REVENUE] = [*history, revenue][-TURNS_PER_YEAR:]
+        if deficit.enabled(config):
+            deficit.record(island, ctx)
         stats["bonds.burden"] = debt.burden(island)
         # 予算の項目ごとにこのターンに使った額（公共事業費・教育費など）
         for item, amount in sorted(funds.spent(island).items()):
