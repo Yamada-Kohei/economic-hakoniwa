@@ -35,7 +35,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import books
 from hakoniwa_core.state import Facility, IslandState, LogEntry
-from hakoniwa_core.trade import port_of, shipping_of
+from hakoniwa_core.trade import ports_of, shipping_of
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money, to_milli
 
 MILLI = QUANTITY_SCALE
@@ -337,11 +337,26 @@ def fee_for(island: IslandState, config: GameConfig, load: int) -> int:
 
 def port_room(island: IslandState, config: GameConfig, scratch: dict[str, Any]) -> int:
     """港でこのターンにまだ積み下ろしできる重さ（1000 分の 1 トン）。港がなければ 0。"""
-    port = port_of(island, config)
-    if port is None:
+    capacity = island_capacity(island, config)
+    if not capacity:
         return 0
     used = scratch.get("port_used", {}).get(island.id, 0)
-    return max(0, port_capacity(config, port) * MILLI - used)
+    return max(0, capacity * MILLI - used)
+
+
+def island_capacity(island: IslandState, config: GameConfig) -> int:
+    """島の動いている港を合わせた、1 ターンに積み下ろしできる重さ（トン。W-310）。"""
+    return sum(port_capacity(config, p) for p in ports_of(island, config))
+
+
+def split_by_capacity(
+    config: GameConfig, ports: list[Facility], amount: int
+) -> list[tuple[Facility, int]]:
+    """荷の量や使用料 amount を港の扱える量で分ける（端数は番号の一番小さい港）。"""
+    total = sum(port_capacity(config, p) for p in ports)
+    shares = [amount * port_capacity(config, p) // total for p in ports]
+    shares[0] += amount - sum(shares)
+    return list(zip(ports, shares, strict=True))
 
 
 def port_capacity(config: GameConfig, port: Facility) -> int:
@@ -355,12 +370,14 @@ def use_port(island: IslandState, scratch: dict[str, Any], load: int) -> None:
 
 
 def close_port(island: IslandState, config: GameConfig, handled: int) -> None:
-    """港の扱った量（1000 分の 1 トン）の記録を足す（働く人の数をここから決める）。"""
-    f = port_of(island, config)
-    if f is None:
+    """港の扱った量（1000 分の 1 トン）の記録を足す（働く人の数をここから決める）。港が 2 つあれば
+    扱える量で分ける。"""
+    ports = ports_of(island, config)
+    if not ports:
         return
     keep = config.get("trade.cost_turns")
-    f.economy["handled"] = [*f.economy.get("handled", []), handled][-keep:]
+    for f, share in split_by_capacity(config, ports, handled):
+        f.economy["handled"] = [*f.economy.get("handled", []), share][-keep:]
 
 
 def port_workers(config: GameConfig, defs: Defs, f: Facility) -> int:

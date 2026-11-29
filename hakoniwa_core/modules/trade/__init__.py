@@ -63,6 +63,7 @@ from hakoniwa_core.trade import (
     one_way_turns,
     policy,
     port_of,
+    ports_of,
     send_to_market,
     shipping_of,
     ships,
@@ -413,7 +414,7 @@ class _Round:
             here = self.islands[s["to"]]
             port = port_of(island, self.config)
             if port is not None:  # 港がなくなった（戦争で失うなど）島には、混み具合を見ずに下ろす
-                room = ships.port_capacity(self.config, port) * QUANTITY_SCALE - here.port_used
+                room = ships.island_capacity(island, self.config) * QUANTITY_SCALE - here.port_used
                 if s["load"] > room and here.port_used > 0:
                     waiting.append(s)  # 港が混んでいる。次のターンに下ろす
                     continue
@@ -510,8 +511,27 @@ class _Round:
         f: Facility | None,
     ) -> int:
         """港の使用料を払う（払えるだけ）。払った額を返す。政府が国庫直轄の港に払うときは、お金は
-        動かず、帳簿（港の売上と政府の運賃）にだけ残す。"""
+        動かず、帳簿（港の売上と政府の運賃）にだけ残す。港が 2 つあれば扱える量で分けて払う
+        （W-310）。"""
         if port is None or amount <= 0:
+            return 0
+        ports = ports_of(island, self.config)
+        if len(ports) > 1:
+            paid = 0
+            for each, share in ships.split_by_capacity(self.config, ports, amount):
+                paid += self._pay_one_port(island, payer, each, share, f)
+            return paid
+        return self._pay_one_port(island, payer, port, amount, f)
+
+    def _pay_one_port(
+        self,
+        island: IslandState,
+        payer: Payer,
+        port: Facility,
+        amount: int,
+        f: Facility | None,
+    ) -> int:
+        if amount <= 0:
             return 0
         payee = entity_of(self.config, port)
         if payer.entity != payee:
@@ -1517,7 +1537,7 @@ class _Round:
         unit = unit_weight(self.defs, good)
         if unit <= 0:
             return 10**15
-        room = ships.port_capacity(self.config, port) * QUANTITY_SCALE
+        room = ships.island_capacity(island, self.config) * QUANTITY_SCALE
         room -= self.islands[island.id].port_used
         return max(0, room) * QUANTITY_SCALE // unit
 

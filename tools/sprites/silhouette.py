@@ -2365,39 +2365,60 @@ def container_ship(s: Side, wz: float) -> list[Prim]:
     ]
 
 
-def port(s: Side) -> list[Prim]:
+def container_crane(s: Side, v: float) -> list[Prim]:
+    """岸のコンテナクレーン: 4 本の脚の上に、船の上まで張り出す腕。腕の根元に機械室、柱から腕の
+    両端へ控え。v は手前側の脚の位置。"""
+    return [
+        *[s.box(u, w, u + 0.04, w + 0.04, 4, 24, RED) for u in (0.48, 0.66) for w in (v, v + 0.16)],
+        *tiered(
+            2,
+            s.box(0.28, v + 0.02, 1.0, v + 0.18, 28, 3, RED),
+            s.box(0.3, v + 0.04, 0.44, v + 0.16, 31, 6, WHITE),
+            s.box(0.57, v + 0.08, 0.61, v + 0.12, 31, 11, RED),
+            s.strut((0.59, v + 0.1, 42), (0.98, v + 0.1, 31)),
+            s.strut((0.59, v + 0.1, 42), (0.44, v + 0.1, 37)),
+        ),
+    ]
+
+
+def port(s: Side, tier: int = 1) -> list[Prim]:
     # 岸壁（コンクリートの床）、横付けしたコンテナ船、赤いコンテナクレーン、積んだコンテナ、
-    # 倉庫、係船柱
+    # 倉庫、係船柱。建て増すと（段 2）クレーンが岸の両端の 2 基になり、コンテナが高く積まれ、
+    # 事務所が建つ（ST-26・W-310。船と水際は変えない）
     wz = s.water_z
+    stacks = [
+        (0.1, 0.56, 0, RED),
+        (0.1, 0.56, 1, CONTAINER_BLUE),
+        (0.1, 0.66, 0, YELLOW),
+        (0.1, 0.76, 0, CONTAINER_BLUE),
+        (0.1, 0.76, 1, COPPER),
+        (0.1, 0.86, 0, RED),
+    ]
+    if tier == 1:
+        stacks += [(0.42, 0.72, 0, COPPER), (0.42, 0.82, 0, YELLOW)]
+        cranes = container_crane(s, 0.34)
+        office = []
+    else:
+        stacks += [
+            (0.1, 0.56, 2, YELLOW),
+            (0.1, 0.66, 1, RED),
+            (0.1, 0.76, 2, CONTAINER_BLUE),
+            (0.1, 0.86, 1, YELLOW),
+        ]
+        cranes = [*container_crane(s, 0.1), *container_crane(s, 0.68)]
+        office = [
+            s.box(0.1, 0.42, 0.3, 0.52, 4, 13, WHITE),
+            s.box(0.09, 0.41, 0.31, 0.53, 17, 1.5, ROOF_STEEL),
+        ]
     return [
         *basin(s, 0.26),
         *tiered(0, s.box(0.06, 0.06, 0.74, 0.94, 0, 4, CONCRETE, PAVEMENT)),
         s.box(0.1, 0.1, 0.36, 0.38, 4, 9, WALL),
         s.gable(0.1, 0.1, 0.36, 0.38, 13, 5, "u", ROOF_STEEL, WALL),
-        *[
-            s.box(u, v, u + 0.22, v + 0.08, 4 + 4 * k, 4, col)
-            for u, v, k, col in (
-                (0.1, 0.56, 0, RED),
-                (0.1, 0.56, 1, CONTAINER_BLUE),
-                (0.1, 0.66, 0, YELLOW),
-                (0.1, 0.76, 0, CONTAINER_BLUE),
-                (0.1, 0.76, 1, COPPER),
-                (0.1, 0.86, 0, RED),
-                (0.42, 0.72, 0, COPPER),
-                (0.42, 0.82, 0, YELLOW),
-            )
-        ],
+        *office,
+        *[s.box(u, v, u + 0.22, v + 0.08, 4 + 4 * k, 4, col) for u, v, k, col in stacks],
         *container_ship(s, wz),
-        # クレーン: 4 本の脚の上に、船の上まで張り出す腕。腕の根元に機械室、柱から腕の両端へ控え
-        *[s.box(u, v, u + 0.04, v + 0.04, 4, 24, RED) for u in (0.48, 0.66) for v in (0.34, 0.5)],
-        *tiered(
-            2,
-            s.box(0.28, 0.36, 1.0, 0.52, 28, 3, RED),
-            s.box(0.3, 0.38, 0.44, 0.5, 31, 6, WHITE),
-            s.box(0.57, 0.42, 0.61, 0.46, 31, 11, RED),
-            s.strut((0.59, 0.44, 42), (0.98, 0.44, 31)),
-            s.strut((0.59, 0.44, 42), (0.44, 0.44, 37)),
-        ),
+        *cranes,
         *[s.cylinder(0.71, v, 0.02, 4, 2.5, c=IRON) for v in (0.14, 0.42, 0.66, 0.88)],
     ]
 
@@ -2569,12 +2590,14 @@ for _name, _shape in (
         SHAPES[f"facility/{_name}{_suffix}"] = _shape(Side(_side))
 
 # 海沿い施設の規模段（グラフィック強化 案17・案A）: 向き×段の組み合わせ。
-# 段絵は施設ごとに足す（ここでは造船所と軍港。港はそれぞれの変更で足す）
+# 段絵は施設ごとに足す（造船所と軍港は 4 段まで。港は規模 3 までなので 2 段目だけ。W-310）
 for _t in (2, 3, 4):
     for _side in SIDES:
         _suffix = "" if _side == "se" else f"@{_side}"
         SHAPES[f"facility/shipyard{_suffix}@s{_t}"] = shipyard(Side(_side), _t)
         SHAPES[f"facility/naval_base{_suffix}@s{_t}"] = naval_base(Side(_side), _t)
+        if _t == 2:
+            SHAPES[f"facility/port{_suffix}@s{_t}"] = port(Side(_side), _t)
 
 
 # --- 軍事のサンプル（第1部。theme.yaml への登録は施設の実装時に行う）----------------------
