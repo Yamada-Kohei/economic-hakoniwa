@@ -1,4 +1,4 @@
-{% extends "web/trade_layout.html" %}{% load i18n static calendar_tags display_tags %}
+{% extends "web/trade_layout.html" %}{% load i18n l10n static calendar_tags display_tags %}
 {% block layout_class %}{% if mine %} with-orders{% endif %}{% endblock %}
 {% block orders %}{% if mine %}
   <aside id="orders" class="panel report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
@@ -20,7 +20,7 @@
             {% for c in trade.contracts %}
             <tr>
               <td>{% if c.can_propose_change %}<a href="#contract-change-{{ c.id }}" title="{% translate "変更の申し込みの欄へ" %}">{{ c.id }}</a>{% else %}{{ c.id }}{% endif %}</td>
-              <td>{{ c.state_name }}{% if c.aid %}<br><small class="muted">{% translate "物の援助" %}</small>{% endif %}{% if c.state == "proposed" %}<br><small class="muted">{% if c.proposed_by_me %}{% translate "相手の返事待ち" %}{% else %}{% translate "相手からの申し込み" %}{% endif %}</small>{% endif %}</td>
+              <td>{{ c.state_name }}{% if c.aid %}<br><small class="muted">{% translate "物の援助" %}</small>{% endif %}{% if c.tender %}<br><small class="muted">{% blocktranslate with n=c.tender %}入札 {{ n }}番で結んだ{% endblocktranslate %}</small>{% endif %}{% if c.state == "proposed" %}<br><small class="muted">{% if c.proposed_by_me %}{% translate "相手の返事待ち" %}{% else %}{% translate "相手からの申し込み" %}{% endif %}</small>{% endif %}</td>
               <td><a href="{% url 'island_trade' c.partner %}">{{ c.partner_name }}</a></td>
               <td>{{ c.side_name }}</td>
               <td>{{ c.good_name }}</td>
@@ -42,7 +42,7 @@
           </tbody>
         </table>
       </div>
-      <p class="hint">{% blocktranslate with t=trade.cancel_turns %}売る国は国の倉庫から出し（足りなければ島の市場で優先して買い）、買う国は国庫から払って国の倉庫に受け取ります。届いた物は、買う国が決めたとおり、売り切れるまで島の市場の値段で売りに出すか、国の倉庫に置いておきます（傷みやすい物はどちらでもすぐ市場に出します）。相手の国の通貨で払う契約は、中央銀行が持っているその通貨から先に払い、足りない分を政府が為替の市場で買います（1ターンに買えるのは値幅の上端までに売りに出た分だけなので、為替介入で中央銀行に買わせておくと足ります）。資源・通貨・外貨・輸送船の積載量・港の積み下ろし荷が足りないターンは届けられるだけ届け、不足をログに残します。「送り出した量」は売る国の港で積んで代金を払った量の合計で、まだ海の上の荷を含みます（買う国の倉庫や市場に入るのは船が着いてから）。やめる命令から {{ t }} ターン後に終わります。無期限の契約は満期がなく、どちらかがやめる命令を出すまで続きます。有効な契約は、このページの下の「二国間契約の変更」の欄から量・値段・期間（または無期限）の変更を相手に申し込めます（表の契約番号を押すと、その契約の変更の欄へ飛べます。変える項目だけ入れます。何も入れずに送ると、自分の変更の申し込みを取り下げます）。変更は相手が受けるまで効かず、今の条件のまま続きます。変更の申し込み・変更の受け入れ・受け取り方の切り替えは、それぞれ行政力 1 を使います。{% endblocktranslate %}</p>
+      <p class="hint">{% blocktranslate with t=trade.cancel_turns %}売る国は国の倉庫から出し（足りなければ島の市場の通常の売買の後に買い）、買う国は国庫から払って国の倉庫に受け取ります。届いた物は、買う国が決めたとおり、売り切れるまで島の市場の値段で売りに出すか、国の倉庫に置いておきます（傷みやすい物はどちらでもすぐ市場に出します）。相手の国の通貨で払う契約は、中央銀行が持っているその通貨から先に払い、足りない分を政府が為替の市場で買います（1ターンに買えるのは値幅の上端までに売りに出た分だけなので、為替介入で中央銀行に買わせておくと足ります）。資源・通貨・外貨・輸送船の積載量・港の積み下ろし荷が足りないターンは届けられるだけ届け、不足をログに残します。「送り出した量」は売る国の港で積んで代金を払った量の合計で、まだ海の上の荷を含みます（買う国の倉庫や市場に入るのは船が着いてから）。やめる命令から {{ t }} ターン後に終わります。無期限の契約は満期がなく、どちらかがやめる命令を出すまで続きます。条件を変更できる契約は、このページの下の「二国間契約の変更」の欄から量・値段・期間（または無期限）の変更を相手に申し込めます（表の契約番号を押すと、その契約の変更の欄へ飛べます。変える項目だけ入れます。何も入れずに送ると、自分の変更の申し込みを取り下げます）。変更は相手が受けるまで効かず、今の条件のまま続きます。変更の申し込み・変更の受け入れ・受け取り方の切り替えは、それぞれ行政力 1 を使います。{% endblocktranslate %}</p>
       {% else %}
       <p class="muted">{% translate "契約はありません。" %}</p>
       {% endif %}
@@ -69,6 +69,84 @@
     </section>
     {% endif %}
 
+    {% endif %}
+
+    {% with td=trade.tenders %}
+    <section class="panel" id="tenders">
+      <h2>{% translate "入札" %}</h2>
+      {% if td.barred %}<p class="warning">{% translate "未払いの入札の罰金があるため、払い終わるまで入札を出すことも札を入れることもできません。" %}</p>{% endif %}
+      {% if td.open %}
+      <div class="table-scroll">
+        <table class="goods tenders-table">
+          <thead><tr>
+            <th>{% translate "番号" %}</th><th>{% translate "出した国" %}</th><th>{% translate "資源" %}</th><th>{% translate "1ターンの量" %}</th>
+            <th>{% translate "期間" %}</th><th>{% translate "上限（1単位）" %}</th><th>{% translate "札の下限" %}</th><th>{% translate "締め切り" %}</th>{% if mine %}<th>{% translate "こちらの札" %}</th><th></th>{% endif %}
+          </tr></thead>
+          <tbody>
+            {% for t in td.open %}
+            <tr>
+              <td>{{ t.id }}</td>
+              <td>{% if t.mine %}{% translate "自国" %}{% if t.delivery_name %}<br><small class="muted">{{ t.delivery_name }}</small>{% endif %}{% else %}<a href="{% url 'island_trade' t.buyer %}">{{ t.buyer_name }}</a>{% endif %}</td>
+              <td>{{ t.good_name }}</td>
+              <td>{{ t.quantity|floatformat:"-3g" }} {{ t.unit }}</td>
+              <td>{% blocktranslate with n=t.turns %}{{ n }} ターン{% endblocktranslate %}</td>
+              <td>{{ t.currency_symbol|currency_prefix }}{{ t.cap|floatformat:"-3g" }}<br><small class="muted">{{ t.currency_name }}</small></td>
+              <td>{{ t.currency_symbol|currency_prefix }}{{ t.floor|floatformat:"-3g" }}</td>
+              <td>{{ t.deadline|turn_date }}</td>
+              {% if mine %}<td>{% if t.my_bid is not None %}{{ t.currency_symbol|currency_prefix }}{{ t.my_bid|floatformat:"-3g" }}{% else %}-{% endif %}</td>
+              <td>
+                {% if t.can_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><input name="price" type="number" min="{{ t.floor|unlocalize }}" max="{{ t.cap|unlocalize }}" step="any" required aria-label="{% translate "札の値段（1単位）" %}"> <button type="submit">{% if t.my_bid is not None %}{% translate "出し直す" %}{% else %}{% translate "札を入れる" %}{% endif %}</button></form>{% endif %}{% if t.can_withdraw_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><button type="submit">{% translate "札を取り下げる" %}</button></form>{% endif %}
+                {% if t.can_withdraw %}<form class="inline" data-order="cancel_tender"><input type="hidden" name="tender" value="{{ t.id }}"><button type="submit">{% translate "取り下げる" %}</button></form>{% endif %}
+              </td>{% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">{% translate "受付中の入札はありません。" %}</p>
+      {% endif %}
+      {% if td.results %}
+      <h3>{% translate "締め切った入札" %}</h3>
+      <ul class="plain">
+        {% for t in td.results %}<li>{% blocktranslate with id=t.id buyer=t.buyer_name good=t.good_name state=t.state_name when=t.closed|turn_date %}{{ when }} {{ id }}番（{{ buyer }}の{{ good }}）: {{ state }}{% endblocktranslate %}{% if t.winner %}{% blocktranslate with w=t.winner_name s=t.currency_symbol|currency_prefix p=t.price|floatformat:"-3g" u=t.unit c=t.contract %} — {{ w }}が 1{{ u }} {{ s }}{{ p }} で落とし、契約 {{ c }}番{% endblocktranslate %}{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if td.claims_to_decide %}
+      <h3>{% translate "罰金を決める" %}</h3>
+      <ul class="plain">
+        {% for g in td.claims_to_decide %}<li>{% blocktranslate with c=g.contract p=g.partner_name good=g.good_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:"・" t=g.collect_turn|turn_date %}契約 {{ c }}番（{{ p }}・{{ good }}）: {{ p }}に {{ s }}{{ a }} の罰金を請求できます（{{ whys }}）。決めないと{{ t }}から順に取ります。{% endblocktranslate %}
+          <form class="inline" data-order="settle_tender_default"><input type="hidden" name="contract" value="{{ g.contract }}"><select name="choice" aria-label="{% translate "罰金をどうするか" %}"><option value="collect">{% translate "取る" %}</option><option value="forgive">{% translate "許す" %}</option><option value="terminate">{% translate "取ったうえで契約をやめる" %}</option></select> <button type="submit">{% translate "決める" %}</button></form></li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if td.claims_against or td.debts or td.credits %}
+      <h3>{% translate "罰金と未払い" %}</h3>
+      <ul class="plain">
+        {% for g in td.claims_against %}<li>{% blocktranslate with c=g.contract p=g.partner_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:"・" t=g.collect_turn|turn_date %}契約 {{ c }}番: {{ p }}がこちらに {{ s }}{{ a }} の罰金を請求できます（{{ whys }}。{{ p }}が決めないと{{ t }}から順に取られます）{% endblocktranslate %}</li>{% endfor %}
+        {% for d in td.debts %}<li{% if d.late %} class="warning"{% endif %}>{% blocktranslate with c=d.contract p=d.partner_name s=d.currency_symbol|currency_prefix a=d.amount|floatformat:"0g" %}契約 {{ c }}番: {{ p }}へ払う罰金 {{ s }}{{ a }}{% endblocktranslate %}{% if d.late %}{% translate "（未払い。払い終わるまで入札に加われません）" %}{% else %}{% blocktranslate with t=d.due|turn_date %}（{{ t }}に払います）{% endblocktranslate %}{% endif %}</li>{% endfor %}
+        {% for d in td.credits %}<li>{% blocktranslate with c=d.contract p=d.partner_name s=d.currency_symbol|currency_prefix a=d.amount|floatformat:"0g" %}契約 {{ c }}番: {{ p }}から受け取る罰金 {{ s }}{{ a }}{% endblocktranslate %}{% if d.late %}{% translate "（相手の未払い）" %}{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if mine and trade.started and not td.barred and td.goods %}
+      <form class="actions" data-order="open_tender">
+        <strong>{% translate "入札を出す（こちらが買う）" %}</strong>
+        <label>{% translate "資源" %} <select name="good" required>
+          {% for g in td.goods %}<option value="{{ g.good }}">{% if g.home_price %}{% blocktranslate with name=g.name unit=g.unit currency=currency|currency_prefix p=g.home_price|floatformat:"-1g" %}{{ name }}（{{ unit }}・島の値段 {{ currency }}{{ p }}）{% endblocktranslate %}{% else %}{% blocktranslate with name=g.name unit=g.unit %}{{ name }}（{{ unit }}）{% endblocktranslate %}{% endif %}</option>{% endfor %}
+        </select></label>
+        <label>{% translate "1ターンの量" %} <input name="quantity" type="number" min="0" step="any" required></label>
+        <label>{% translate "期間（ターン）" %} <input name="turns" type="number" min="1" max="600" step="1" value="12" required></label>
+        <label>{% translate "上限の値段（1単位、自国の通貨）" %} <input name="cap" type="number" min="0" step="any" required></label>
+        <label>{% translate "締め切り（何ターン後）" %} <input name="deadline" type="number" min="1" max="{{ td.max_open_turns }}" step="1" value="1" required></label>
+        <label>{% translate "届いた物" %} <select name="delivery"><option value="market">{% translate "市場に出す" %}</option><option value="warehouse">{% translate "国の倉庫に置く" %}</option></select></label>
+        <button type="submit">{% translate "命令に追加" %}</button>
+      </form>
+      {% endif %}
+      <p class="hint">{% translate "札は自国にだけ見えます。締め切りのターンにいちばん安い有効な札が落札し、落札した国と単価が公開されます。" %} <a href="{% url 'help' %}#trade-tenders">{% translate "入札と罰金の決まり" %}</a></p>
+      <p class="trade-notice" aria-live="polite"></p>
+    </section>
+    {% endwith %}
+
+    {% if mine %}
     <details class="panel trade-back" id="trade-policy">
       <summary><h2>{% translate "産業政策と援助" %}</h2> <small class="muted">{% translate "関税・輸出補助・輸入の割り当て・禁輸・援助（開くと出ます）" %}</small></summary>
       {% with p=trade.policy %}
@@ -144,10 +222,5 @@
       {% endif %}
       <p class="trade-notice" aria-live="polite"></p>
     </details>
-    {% else %}
-    <section class="panel">
-      <p class="muted">{% translate "このタブの中身は島の持ち主だけが見られます。" %}</p>
-      <p><a href="{% url 'island_trade' island.id %}">{% translate "貿易の概要へ" %}</a></p>
-    </section>
     {% endif %}
 {% endblock %}

@@ -165,3 +165,9 @@ def test_crane_raises_the_port_capacity_once(game, traded):  # noqa: F811
     assert site not in island.facilities
     assert ships.port_capacity(game.config, port) == round(before * 1.25)
     assert fac.size_of(port) == 1
+
+
+def test_crane_materials_use_the_same_units_as_construction(game):  # noqa: F811
+    """公開世界 #31/21: クレーンの資材が 1000 分の 1 のまま（機械 0.1 台・鋼鉄 0.2 トン）だった。"""
+    crane = game.defs.facilities["port"]["crane"]["materials"]
+    assert crane == {"machinery": 2000, "steel": 8000}

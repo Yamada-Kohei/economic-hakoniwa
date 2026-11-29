@@ -221,7 +221,11 @@ REPORTS = {
     "trade": "貿易（概要 overview（入っている貿易圏・輸出入と収支、持ち主には運ぶ途中の荷の重さと"
     "契約の数）・相手国ごとの輸出・輸入 partner_stats（集計ターンと直近1年の額と主な品目。"
     "貿易圏の市場の分も実際の相手の国ごとに出し、各行に経路ごとの直近1年の内訳 routes"
-    "（圏の市場・二国間契約・海外の商人）、海外の商人は1行）・輸出入・貿易圏。持ち主には、"
+    "（圏の市場・二国間契約・海外の商人）、海外の商人は1行）・輸出入・貿易圏。"
+    "入札 tenders の受付中の一覧 open と落札結果 results は公開。持ち主には自国の札 my_bid と、"
+    "取るか決めていない罰金 claims_to_decide・claims_against、支払い debts・credits、"
+    "指名停止 barred も出る。入札の操作は add_order または set_orders で、"
+    "open_tender・bid_tender・cancel_tender・settle_tender_default を出す。持ち主には、"
     "いますべきこと todo（summary の todo の貿易の行）・"
     "貿易の命令の待っている列と前のターンの結果 orders・契約（送り出した量 shipped・"
     "まだ海の上の量 at_sea と"
@@ -1447,7 +1451,7 @@ SCREENS: dict[str, tuple[str, ...]] = {
     "island_finance": ("report",),
     "island_trade": ("report",),  # 概要（overview）と、いますべきこと（todo）・貿易の命令（orders）
     # 貿易のタブ（契約・貿易圏・船と港・海外の商人）は、どれも report の page=trade の一部
-    "trade_contracts": ("report",),
+    "trade_contracts": ("report", "add_order", "set_orders"),
     "trade_blocs": ("report",),
     "trade_fleet": ("report",),
     "trade_merchant": ("report",),

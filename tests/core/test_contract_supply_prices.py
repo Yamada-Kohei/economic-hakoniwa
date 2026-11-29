@@ -17,7 +17,7 @@ from hakoniwa_core.modules.market import (
     Market,
     Party,
 )
-from hakoniwa_core.trade import traders
+from hakoniwa_core.trade import tenders, traders
 from hakoniwa_core.units import money_of
 from tests.core.test_recession_round1 import context
 from tests.core.test_rules import game as game  # noqa: F401
@@ -91,6 +91,28 @@ def test_goods_aid_is_bought_at_home_again(game):
     books = {"coal": _book((10000, 5000))}
     Market()._contract_orders(island, context(game), books)
     assert _contract_orders(books, Payer(ledger.GOV, traders.CONTRACT_SUPPLY)) == [(1000, 11000)]
+
+
+def test_contract_orders_leave_due_penalties_reserved(game):
+    island = island_for(game)
+    island.economy.prices.update(coal=10000, iron_ore=10000)
+    state = trade.island_state(island)
+    state["since"] = 1
+    state["contracts"] = [_contract(island, 9000), _contract(island, 9000, good="iron_ore")]
+    state[tenders.DUE] = 4000
+    cash = 15000
+    ledger.pay(island, ledger.GOV, ledger.CB, ledger.money(island, ledger.GOV) - cash, "test")
+    Budget().run_island(island, context(game))
+
+    payer = Payer(ledger.GOV, traders.CONTRACT_SUPPLY)
+    assert funds.available(island, payer) == cash
+    books = {"coal": _book(), "iron_ore": _book()}
+    Market()._contract_orders(island, context(game), books)
+
+    for book in books.values():
+        ((order, party),) = book.buys
+        assert party.payer == payer and order.quantity == 500
+    assert funds.available(island, payer) == 4000
 
 
 def test_home_users_are_served_before_the_contract(game, monkeypatch):

@@ -97,6 +97,11 @@
   <ul class="plain-list">{% for s in settings %}<li>{{ s }}</li>{% endfor %}</ul>
   {% endif %}
 
+  {% if facility.works %}
+  <h3>{{ facility.works_label }}</h3>
+  <ul class="plain-list">{% for w in facility.works %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% endif %}
+
   {% if facility.crane and not facility.crane.installed %}
   <form class="actions facility-action" data-order="build">
     <h3>{% translate "荷役のクレーンを入れる" %}</h3>

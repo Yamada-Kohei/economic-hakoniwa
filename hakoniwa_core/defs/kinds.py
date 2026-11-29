@@ -49,6 +49,8 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
     construction = dict(entry["construction"])
     construction["materials"] = _milli_map(construction.get("materials", {}))
     entry["construction"] = construction
+    if "crane" in entry:  # 港の荷役のクレーン（W-310）の資材もほかの工事と同じ単位に
+        entry["crane"] = {**entry["crane"], "materials": _milli_map(entry["crane"]["materials"])}
     entry["recipes"] = {
         name: {
             **recipe,
@@ -179,6 +181,8 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
             yield ("facilities", fid, ("terrain", i), f"地形 {terrain} は定義されていません")
     materials = entry["construction"].get("materials", {})
     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
+    crane = entry.get("crane", {}).get("materials", {})
+    yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
     for rname, recipe in entry["recipes"].items():
         for side in ("inputs", "outputs"):
             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)
