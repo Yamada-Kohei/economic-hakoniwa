@@ -131,9 +131,10 @@ def test_printing_money_raises_prices(game, base, control):
     # 物価は農場の作物の波や飢饉で 1〜2 割上下に揺れ、使っていない設備の多い島では物価より先に
     # 生産が増えるので、1つの島では向きがそろわない（回4 の種 1 の島は 0.95 倍、種 2・3 は
     # 1.15・1.11 倍。前は種 1 だけで比べていて、上がって見えたのは食べ物の値段の揺れだった）。
-    # 揺さぶりの後の全部のターンの平均を、種 1〜3 の島の平均で比べる
+    # 揺さぶりの後の全部のターンの平均を、種 1〜6 の島の平均で比べる（3 つでは道筋の違いで平均が
+    # 線をまたいだ。相場のない品の初値 MK-49 を入れたとき、種 1〜8 の平均は入 1.08・切 1.09）
     ratios = [ratio(base, control)]
-    for seed in (2, 3):
+    for seed in (2, 3, 4, 5, 6):
         world = generate_world(seed, 3, game.config, game.defs)
         drive(game, world, START)
         usual = history(game, only(world, "market"), AFTER, skip=("set_budget",))

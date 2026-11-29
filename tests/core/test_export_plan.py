@@ -39,6 +39,12 @@ def base(game):
     """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
     world = generate_world(1, 6, game.config, game.defs)
     run(game, world, BASE_TURNS)
+    for _ in range(12):  # 輸出の余りのある財がそのターンにない道筋もあるので、出るまで少し回す
+        try:
+            exportable(world, game)
+            break
+        except AssertionError:
+            run(game, world, 1)
     return world
 
 
