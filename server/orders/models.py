@@ -3,8 +3,27 @@
 from __future__ import annotations
 
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 from server.world.models import Island
+
+
+class OrderQueueLock(models.Model):
+    """命令の列を守る鎖。島の行を使う公電などの保存とは独立させる。"""
+
+    island = models.OneToOneField(Island, primary_key=True, on_delete=models.CASCADE)
+
+    def __str__(self) -> str:
+        return str(self.island_id)
+
+
+@receiver(post_save, sender=Island)
+def _create_order_queue_lock(
+    sender: type[Island], instance: Island, created: bool, raw: bool, using: str, **kwargs: object
+) -> None:
+    if created and not raw:
+        OrderQueueLock.objects.using(using).create(island_id=instance.pk)
 
 
 class Order(models.Model):
