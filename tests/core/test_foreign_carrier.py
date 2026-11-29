@@ -28,8 +28,8 @@ def _no_ships(game, world):  # noqa: F811
         _empty(game, world, i)
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.foreign_carrier.enabled") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.foreign_carrier.enabled") is True
 
 
 def test_leftover_cargo_goes_to_the_foreign_carrier(game, foreign_on, traded):  # noqa: F811
