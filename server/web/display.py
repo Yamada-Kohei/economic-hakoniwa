@@ -326,6 +326,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         work = next((w for w in pub.works_pending(island) if (w["x"], w["y"]) == pos), None)
         if work is not None:
             info["housing_work"] = work["floor"]
+            why = housing_work_why(island, f)
+            if why:
+                info["housing_work_why"] = why
         if here is not None and population > 0 and here.want > 0:
             info["space"] = round(here.floor / population, 1)
             info["space_wanted"] = round(here.want / population, 1)
@@ -597,6 +600,24 @@ def works_why(island_economy: dict[str, Any]) -> str:
     """インフラの工事が止まっているわけ（公共事業費・人手・資材）の文。進んでいれば ""。"""
     why = (island_economy or {}).get("infra", {}).get("why")
     return message(f"infrastructure_stalled_{why}") if why else ""
+
+
+def housing_work_why(island: IslandState, f: Facility) -> str:
+    """国の住宅の工事が止まっているわけ（W-302。印を読むだけで、計算はしない）。
+
+    上下水道の印（町の ext["water_short"]。育つのに要る整備度、1000 分の 1）と、
+    資材不足の印（島の ext["housing_short"]。買えなかった資材の並び）を読む。
+    どちらの印もなければ ""。
+    """
+    parts = []
+    need = f.ext.get("water_short")
+    if need:
+        parts.append(message("housing_work_water_short", need=need / 10))
+    goods = get_game().defs.goods
+    short = [g for g in (island.ext or {}).get("housing_short") or [] if g in goods]
+    if short:
+        parts.append(message("housing_work_goods_short", goods=short))
+    return "。".join(parts)
 
 
 # お金が足りないだけの確かめの失敗（命令は出せて、出したときに「国庫が足りません」と知らせる）

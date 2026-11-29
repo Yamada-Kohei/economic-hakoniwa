@@ -156,3 +156,42 @@ def test_help_explains_goods_and_climate(client, world):
     page = client.get("/help/").content.decode()
     assert "品目と自然条件" in page
     assert "寒冷" in page and "肥沃度" in page and "トラック" in page
+
+
+def test_tile_panel_tells_why_public_housing_work_waits(client, world):
+    """国の住宅の工事が待っている町の欄に、止まっているわけを出す（W-302）。
+
+    わけは今ある印を読むだけ: 上下水道の印（町の ext の water_short、育つのに要る
+    整備度）と、資材不足の印（島の ext の housing_short、買えなかった資材）。
+    印がなければわけは出ない。"""
+    from hakoniwa_core import facilities as fac
+
+    island = _own_island(client)
+    kind = fac.housing_kind(get_game().config)
+    row = island.facilities.filter(kind=kind).order_by("number").first()
+    assert row is not None
+    economy = island.economy or {}
+    public = economy.setdefault("housing", {}).setdefault("public", {})
+    public["works"] = [{"x": row.x, "y": row.y, "floor": 15000}]
+    island.economy = economy
+    island.save()
+
+    def panel() -> dict:
+        data = client.get(f"/api/islands/{island.id}/tiles/{row.x},{row.y}").json()
+        return data["facility"]
+
+    info = panel()
+    assert info["housing_work"] == 15000
+    assert "housing_work_why" not in info  # 印がなければわけは出ない
+
+    row.ext = {**(row.ext or {}), "water_short": 500}
+    row.save()
+    info = panel()
+    assert info["housing_work_why"] == "上下水道の整備が足りません（50%まで上げると進みます）"
+
+    island.ext = {**(island.ext or {}), "housing_short": ["building_materials"]}
+    island.save()
+    info = panel()
+    assert info["housing_work_why"] == (
+        "上下水道の整備が足りません（50%まで上げると進みます）。資材の建材が足りません"
+    )

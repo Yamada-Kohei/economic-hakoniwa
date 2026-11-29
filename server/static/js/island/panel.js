@@ -184,7 +184,10 @@ export class TilePanel {
       if (f.space != null) rows.push(["1人あたりの広さ", `${f.space} ㎡（住む人の望みは ${f.space_wanted} ㎡）`]);
       // 国の床（公営住宅。W-190・W-202）と、命令の工事の目標
       if (f.public_floor) rows.push(["国の床", `${(f.public_floor * f.floor_m2 / f.capacity).toLocaleString()} ㎡（家賃を国庫に払います）`]);
-      if (f.housing_work) rows.push(["国の住宅の工事", `目標の床 ${f.housing_work.toLocaleString()} 人分まで、資材が買えた分だけ少しずつ足します`]);
+      if (f.housing_work) {
+        const why = f.housing_work_why ? `。${f.housing_work_why}` : "";
+        rows.push(["国の住宅の工事", `目標の床 ${f.housing_work.toLocaleString()} 人分まで、資材が買えた分だけ少しずつ足します${why}`]);
+      }
       // 町の商店（回7）: 町の段階ごとに建てられる数が決まる
       if (f.shop_slots != null) rows.push(["商店", `${(f.shops || 0).toLocaleString()} / ${f.shop_slots.toLocaleString()} 軒`]);
       if (f.next_level_name) {
