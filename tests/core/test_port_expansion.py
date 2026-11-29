@@ -142,3 +142,26 @@ def test_shared_room_is_the_same_for_a_bigger_port_and_two_ports(game, traded): 
             port.ext[fac.SIZE] = 2
         results.append(_unloaded(world, game, island, pool * 6 // 10, pool * 2 // 10))
     assert results[0] == results[1] == ([103], [])
+
+
+def test_crane_raises_the_port_capacity_once(game, traded):  # noqa: F811
+    """荷役のクレーン（W-310）: 1 つの港に 1 回。済むと扱える量が 1.25 倍。規模の建て増しには
+    数えない。"""
+    from hakoniwa_core.modules.construction import _merge_expansion
+
+    world, island = _island(game, traded)
+    port = _port(island, game.config)
+    ctx = _context(game, world)
+    before = ships.port_capacity(game.config, port)
+    assert fac.crane_problem(game.defs, island, port.x, port.y) is None
+    site = start_expansion(island, ctx, port, crane=True)
+    spec = game.defs.facilities[port.kind]["crane"]
+    assert fac.materials_of(game.defs, site) == spec["materials"]
+    assert fac.construction_labor(game.defs, site) == spec["labor"]
+    assert fac.pending_expansions(island, port) == 0
+    assert fac.crane_problem(game.defs, island, port.x, port.y)[0] == "reason_crane_done"
+    site.built = True
+    _merge_expansion(island, site, ctx)
+    assert site not in island.facilities
+    assert ships.port_capacity(game.config, port) == round(before * 1.25)
+    assert fac.size_of(port) == 1

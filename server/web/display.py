@@ -347,6 +347,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         expand = expand_info(defs, island, f)
         if expand is not None:
             info["expand"] = expand
+        crane = crane_info(defs, island, f)
+        if crane is not None:
+            info["crane"] = crane
     # 会計方式の変更の命令を出せる施設には、変えた先を添える（マスの欄はそのときだけ入力欄を出す）
     target = accounting_target(island, f) if mine else None
     if target is not None:
@@ -432,6 +435,25 @@ def contract_info(island: IslandState, f: Facility) -> dict[str, Any]:
         out["price"] = contracts.price_of(island, config, f)
         out["ceiling"] = contracts.ceiling(island, config)
     return out
+
+
+def crane_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None:
+    """港の荷役のクレーンを入れる工事の欄（資材・工期・できないわけ）。入っていれば installed。"""
+    spec = defs.facilities[f.kind].get("crane")
+    if spec is None:
+        return None
+    if f.ext.get(fac.CRANE):
+        return {"installed": True, "note": message("crane_note")}
+    problem = fac.crane_problem(defs, island, f.x, f.y)
+    return {
+        "installed": False,
+        "facility": f.kind,
+        "materials": goods_list(spec["materials"]),
+        "turns": spec["turns"],
+        "problem": message(problem[0], **problem[1]) if problem is not None else "",
+        "label": message("crane_label"),
+        "button": message("crane_button"),
+    }
 
 
 def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None:

@@ -167,7 +167,7 @@ def _actions(info: dict[str, Any], f: Any, capital: Any) -> list[str]:
     if not fac.on_map(f):
         return []
     can = {
-        "build": "expand" in info,
+        "build": "expand" in info or "crane" in info,
         "set_priority": info.get("priority") is not None,
         "change_recipe": bool(info.get("recipe_choices")),
         "set_accounting": "accounting_target" in info,

@@ -97,7 +97,19 @@
   <ul class="plain-list">{% for s in settings %}<li>{{ s }}</li>{% endfor %}</ul>
   {% endif %}
 
-  {% if "build" in actions %}
+  {% if facility.crane and not facility.crane.installed %}
+  <form class="actions facility-action" data-order="build">
+    <h3>{% translate "荷役のクレーンを入れる" %}</h3>
+    <input type="hidden" name="facility" value="{{ facility.crane.facility }}">
+    <input type="hidden" name="crane" value="true" data-bool>
+    <p class="hint">{% translate "資材" %} {% for g in facility.crane.materials %}{{ g.name }} {{ g.amount }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %} / {% endif %}{% endfor %} / {% blocktranslate with turns=facility.crane.turns %}工期 {{ turns }} ターン{% endblocktranslate %}</p>
+    {% if facility.crane.problem %}<p class="warning">{% translate "現状では建設できません" %}: {{ facility.crane.problem }}</p>{% endif %}
+    <button type="submit">{% translate "命令に追加" %}</button>
+  </form>
+  {% elif facility.crane.installed %}
+  <p class="hint">{% translate "荷役のクレーンが入っています（扱える量は 1.25 倍）" %}</p>
+  {% endif %}
+  {% if "build" in actions and facility.expand %}
   <form class="actions facility-action" data-order="build">
     <h3>{{ facility.expand.label }}</h3>
     <input type="hidden" name="facility" value="{{ facility.expand.facility }}">

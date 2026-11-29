@@ -360,8 +360,12 @@ def split_by_capacity(
 
 
 def port_capacity(config: GameConfig, port: Facility) -> int:
-    """港が 1 ターンに積み下ろしできる重さ（トン）。建て増した港は規模の分だけ多い（段6 A3）。"""
-    return config.get("trade.port_capacity") * fac.size_of(port)
+    """港が 1 ターンに積み下ろしできる重さ（トン）。建て増した港は規模の分だけ多く（段6 A3）、
+    荷役のクレーンがあれば trade.port_crane 倍（W-310）。"""
+    capacity = config.get("trade.port_capacity") * fac.size_of(port)
+    if port.ext.get(fac.CRANE):
+        capacity = round(capacity * config.get("trade.port_crane"))
+    return capacity
 
 
 def use_port(island: IslandState, scratch: dict[str, Any], load: int) -> None:
