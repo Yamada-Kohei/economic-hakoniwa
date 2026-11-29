@@ -256,6 +256,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         "operating_rate": f.operating_rate / fac.FULL,
         "size": fac.size_of(f),  # 規模（段6 A3。建て増した数 + 1）
         "expanding": fac.pending_expansions(island, f),
+        "works": pending_works(defs, island, f),
+        "works_label": message("works_label"),
         "priority": fac.priority_of(defs, config, f) if fdef else None,
         "priority_hint": priority_hint(island),
         "priority_changed": f.priority is not None,
@@ -441,6 +443,19 @@ def contract_info(island: IslandState, f: Facility) -> dict[str, Any]:
     if not contracts.treasury(f) and island.has_economy:
         out["price"] = contracts.price_of(island, config, f)
         out["ceiling"] = contracts.ceiling(island, config)
+    return out
+
+
+def pending_works(defs, island: IslandState, f: Facility) -> list[str]:
+    """施設 f の建て増し・クレーンの工事の進み（あと何ターンと、今の状態。公開世界 #31/21）。"""
+    out = []
+    for w in island.facilities:
+        if w.ext.get(fac.EXPANDS) != f.id or w.built:
+            continue
+        work = message("work_crane" if w.ext.get(fac.CRANE) else "work_expand")
+        left = max(0, fac.total_progress(defs, w) - w.progress)
+        turns = -(-left // fac.FULL)
+        out.append(message("work_progress", work=work, turns=turns, status=status_text(w)))
     return out
 
 
@@ -1387,6 +1402,11 @@ def describe_order(
         where = f"{label.text} {where}"
     if kind == "build":
         facility = _build_label(defs, payload.get("facility", ""), payload.get("recipe"))
+        here = labels.get((payload.get("x"), payload.get("y"))) if labels else None
+        if payload.get("crane"):  # 同じマスへの建て増しと見分ける（公開世界 #31/21）
+            facility = message("order_crane", facility=facility)
+        elif here and here.kind == payload.get("facility"):
+            facility = message("order_expand", facility=facility)
         return f"{name}: {facility} {where}"
     if kind == "explore":
         return f"{name}: {defs.name('goods', payload.get('resource', ''))} {where}"
