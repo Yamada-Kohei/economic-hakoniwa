@@ -118,4 +118,3 @@ def test_home_users_are_served_before_the_contract(game, monkeypatch):
     assert result.demand == 1800 and result.volume == 1000
     assert len(settled) == 2
     assert settled[1].price == result.price  # 上端でなく市場の値段で買う
-
