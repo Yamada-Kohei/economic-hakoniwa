@@ -412,6 +412,9 @@ def bailout(island: IslandState, ctx: StageContext, bank: str) -> None:
     国庫に出せる額（rescue_room）と国債で集めた額で債務超過を埋めきれなければ、残りは預金の
     切り捨てで埋める（債務超過のまま残して、次のターンにまた破綻しないように）。
     """
+    if ctx.config.get("banking.bail_in"):  # 国は資本を入れず、損を順に負わせる（W-315）
+        resolve_in_place(island, ctx, bank)
+        return
     f = banks.facility_of(island, bank)
     assert f is not None
     config = ctx.config

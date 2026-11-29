@@ -150,7 +150,10 @@ LAST_SHORTFALL = "last_shortfall"  # economy.finance: 最後に不履行（切�
 
 def yield_cap(config: GameConfig) -> int:
     """利回りの上限（1万分の1）。bonds.rollover_pricing と bonds.rollover_crisis がどちらも入なら
-    上限を外す（買い手が消えることで止まる。B）、それ以外は bonds.max_yield。"""
+    上限を外す（買い手が消えることで止まる。B）、それ以外は bonds.max_yield。bonds.uncapped_yield が
+    入なら、それだけで上限を外す（W-315）。"""
+    if config.get("bonds.uncapped_yield"):
+        return NO_CAP
     if config.get("bonds.rollover_pricing") and config.get("bonds.rollover_crisis"):
         return NO_CAP
     return to_basis(config.get("bonds.max_yield"))
@@ -224,6 +227,25 @@ def holding_cap(island: IslandState, ctx: StageContext, bank: str) -> int | None
     worth = banks.net_worth(island, ctx.config, bank, ctx.turn)
     spare = max(0, worth - int(banks.regulatory(ctx.config) * banks.loans_of(island, bank)))
     return int(spare / (ctx.config.get("bonds.haircut") * u))
+
+
+def purchase_limit(island: IslandState, ctx: StageContext, bank: str) -> int | None:
+    """銀行がこの国の国債を新しく買ってよい持ち高の上限（W-315。会議 2026-11-29）: 総資産の
+    bonds.holding_share と、自己資本の余り（自己資本 − 規制の比率 × 融資）÷ bonds.holding_stress の
+    小さい方。どちらも 0（切）なら None。今の持ち高が超えていても売らせない（満期まで持てる）。
+    計画経済の国営銀行は国に貸すのが仕事なので掛けない。"""
+    share = ctx.config.get("bonds.holding_share")
+    stress = ctx.config.get("bonds.holding_stress")
+    if (share <= 0 and stress <= 0) or is_planned(ctx.defs, island):
+        return None
+    limits = []
+    if share > 0:
+        limits.append(int(share * max(0, bond_assets(island, bank))))
+    if stress > 0:
+        worth = banks.net_worth(island, ctx.config, bank, ctx.turn)
+        line = int(banks.regulatory(ctx.config) * banks.loans_of(island, bank))
+        limits.append(int(max(0, worth - line) / stress))
+    return min(limits)
 
 
 def capped_cut(capital_before: int, line_at: Any, holdings: int, intended: int) -> int:
@@ -1221,6 +1243,9 @@ class Bonds(WorldStage):
             cap = holding_cap(island, ctx, bank)
             if cap is not None:  # 見込みの損が自己資本の余りを超える分は買わない（B）
                 budget = min(budget, max(0, cap - held))
+            limit = purchase_limit(island, ctx, bank)
+            if limit is not None:  # 持ちすぎになる分は新しく買わない（W-315）
+                budget = min(budget, max(0, limit - held))
             amount = budget // steps
             for step in range(1, steps + 1):
                 if amount <= 0:
@@ -1337,6 +1362,9 @@ class Bonds(WorldStage):
                         sellers[k].append((Order(qty, min(top, asks[k] + premium)), bank))
             elif total < target * 9 // 10 and not closed:
                 room = auction_budget(island, ctx, bank)
+                limit = purchase_limit(island, ctx, bank)
+                if limit is not None:  # 買い増しは歯止めの持ち高まで（W-315）
+                    room = min(room, max(0, limit - total))
                 qty = min(target - total, room) // count
                 if qty > 0:
                     for k in range(count):
