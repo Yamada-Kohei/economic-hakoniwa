@@ -78,6 +78,7 @@ from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import Payer, books, facility_entity, funds, owner_entity
+from hakoniwa_core.log import LogEntry
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, MarketRecord
 from hakoniwa_core.trade import fx as fxrates
@@ -93,7 +94,15 @@ from hakoniwa_core.trade import (
 )
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.merchant import BLOCKADE as BLOCKADE_KEY
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, round_money, to_basis
+from hakoniwa_core.units import (
+    BASIS,
+    QUANTITY_SCALE,
+    from_milli,
+    money_of,
+    part,
+    round_money,
+    to_basis,
+)
 
 EXPORT = "x"
 IMPORT = "m"
@@ -414,6 +423,20 @@ class HomeOrder:
     clearance: bool = False
 
 
+def _dispose_price(config: GameConfig, item: dict[str, Any], price: int, held: int) -> int | None:
+    """狙う量が 0 で売れ残り続ける荷の値下げの値段（trade.dispose。#25/119）。値下げを始めたときの
+    島の値段を基準にする。値下げの段に届かなければ None。"""
+    factor = None
+    if held > 0 and not item.get("x") and not item.get("m"):
+        for turns, value in config.get("trade.dispose"):
+            if item.get("age", 0) >= turns:
+                factor = value
+    if factor is None:
+        item.pop("dispose_ref", None)
+        return None
+    return max(1, round_money(item.setdefault("dispose_ref", price) * factor))
+
+
 def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> list[HomeOrder]:
     """島の市場の段で、商社が出す注文（輸出する物を買う・輸入した物を売る）。止まっている商社は
     出さない（W-159）。"""
@@ -436,6 +459,13 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
         for good, item in sorted(goods_of(f).items()):
             held = stock.total(f.stock, good)
             low, high = auction.band(prices.get(good, 1), width)
+            cheap = None if planned else _dispose_price(config, item, prices.get(good, 1), held)
+            if cheap is not None and item.get("dir") != EXPORT:
+                held -= min(held, item.get(REEXPORT, 0))
+                if held > 0:  # ふだんの売り（値幅の下端まで）と、残りを値下げする売り
+                    out.append(HomeOrder(f, good, "sell", held, low))
+                    out.append(HomeOrder(f, good, "sell", held, min(low, cheap), clearance=True))
+                continue
             if item.get("dir") == IMPORT:
                 # 輸出の荷に替えた分（FX-64）は港に置いて圏で売る
                 held -= min(held, item.get(REEXPORT, 0))
@@ -462,7 +492,11 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                 continue
             if item.get("dir") == EXPORT and held > 0 and item["age"] >= 2 * clearance:
                 # 圏で長く売れ残った輸出の荷は、島の市場に戻して売る（お金を寝かせないように）
-                out.append(HomeOrder(f, good, "sell", held, None))
+                if cheap is None:
+                    out.append(HomeOrder(f, good, "sell", held, None))
+                else:  # 狙う量が 0 で長く残る荷は値下げもする（アウトレットはふだんの指値が要る）
+                    out.append(HomeOrder(f, good, "sell", held, low))
+                    out.append(HomeOrder(f, good, "sell", held, min(low, cheap), clearance=True))
                 continue
             p = found.get(good)
             if planned:  # 売れ残った物を公定価格で買って輸出する（値段の差によらず）
@@ -888,8 +922,33 @@ def update_targets(
                 item["age"] += 1
             else:
                 item["age"] = 0
+            if not planned and _write_off(island, config, f, good, item):
+                held = 0
             if not item["x"] and not item["m"] and held <= 0 and item["transit"] <= 0:
                 goods_of(f).pop(good, None)
+
+
+def _write_off(
+    island: IslandState, config: GameConfig, f: Facility, good: str, item: dict[str, Any]
+) -> bool:
+    """狙う量が 0 のまま trade.dispose_write_off ターン売れ残った荷は廃棄して、帳簿の損にする
+    （棚卸資産の除却。値下げしても買い手のない品が、扱う重さと向きの見直しを塞がないように。
+    #25/119）。廃棄したら True。"""
+    total = stock.total(f.stock, good)
+    if (
+        total <= 0
+        or item["x"]
+        or item["m"]
+        or item["transit"] > 0
+        or item["age"] < config.get("trade.dispose_write_off")
+    ):
+        return False
+    amount = stock.take(f.stock, good, total)
+    books.stock_moved(island, f.id, good, -amount)
+    item.update(held=[0, 0], age=0)
+    item.pop("dispose_ref", None)
+    island.log.append(LogEntry("trader_written_off", {"good": good, "amount": from_milli(amount)}))
+    return True
 
 
 def surplus(item: dict[str, Any]) -> bool:

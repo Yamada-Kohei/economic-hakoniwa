@@ -264,6 +264,7 @@ infrastructure_stalled_workers: "インフラの工事が、雇える失業者�
 infrastructure_stalled_staff_plan: "計画の画面の「人員計画」で、人を抱えた施設や店の人数の枠を下げると、空いた人を公共事業が雇えます。公共事業の優先度を上げると、空いた人を先に雇えます"
 infrastructure_stalled_materials: "インフラの工事が、資材が手に入らないため進んでいません"
 goods_spoiled: "{good} {amount:g} {unit}が劣化により廃棄されました"
+trader_written_off: "商社の{good} {amount:g} {unit}は、3年買い手がつかなかったので廃棄しました（帳簿の損）"
 
 # 銀行・国債・企業（フェーズ2-2）
 bonds_unsold: "{term} {amount:,} が入札で売れ残りました（その分の支出を減らします）"
