@@ -60,6 +60,8 @@
     "limit_by_resources": {"type": "boolean", "description": "真なら、1つの国が持てる数は max_per_island と、島が持つ鉱業資源のうち作り方で使えるものの数の大きい方（FM-66）"},
     "max_size": {"type": "integer", "minimum": 1, "description": "1 マスに建て増せる規模の上限（段6 A3）。書かなければ hakoniwa_core/facilities.py の DEFAULT_MAX_SIZE。1 は建て増せない"},
     "expandable": {"type": "boolean", "description": "真なら、max_per_island のある施設でも max_size まで建て増せる（港。W-310）"},
+    "crane": {"type": "object", "required": ["turns", "labor", "materials"], "additionalProperties": false, "description": "荷役のクレーンを入れる工事（港。W-310）。扱える量の倍率は game.yaml の trade.port_crane",
+      "properties": {"turns": {"type": "integer", "minimum": 1}, "labor": {"type": "integer", "minimum": 0}, "materials": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}}},
     "expansion_factors": {"type": "array", "items": {"type": "number", "minimum": 1}, "minItems": 1, "description": "建て増しの何回目かごとの資材と人手の倍率（書かなければ 1。足りない回は最後の値）"},
     "buildable": {"type": "boolean", "description": "命令で建てられるか。false は自動で建つもの（町など）。書かなければ true"},
     "zone": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "このマスの指定（office など）があるマスにだけ建つ"},
