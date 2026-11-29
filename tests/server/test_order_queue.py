@@ -8,7 +8,9 @@ import pytest
 
 from server.game import get_game
 from server.orders.models import Order
+from server.turns import services as turn_services
 from server.web.templatetags.order_tags import bar_text
+from server.world.models import Island
 from tests.server.test_ai_parity import _call, _tool
 from tests.server.test_ai_parity import played as played  # noqa: F401
 from tests.server.test_phase1 import _login, _own_island
@@ -58,6 +60,20 @@ def test_add_one_keeps_orders_added_elsewhere_and_checks_like_the_list(client, w
     assert _post(client, _url(island, "/items"), RENAME).status_code == 400
     _login(client, "other")
     assert _post(client, _url(island, "/items"), RENAME).status_code == 403
+
+
+def test_add_one_rechecks_queue_limit_after_lock(client, world, monkeypatch):
+    island = _own_island(client)
+    monkeypatch.setitem(get_game().config.raw["orders"], "max_queue", 1)
+    lock_queue = turn_services.order_write_blocked
+
+    def lock_after_another_append(island: Island) -> bool:
+        Order.objects.create(island=island, seq=1, kind=RENAME["kind"], payload=RENAME["payload"])
+        return lock_queue(island)
+
+    monkeypatch.setattr(turn_services, "order_write_blocked", lock_after_another_append)
+    assert _post(client, _url(island, "/items"), RENAME).status_code == 400
+    assert island.orders.filter(status="pending").count() == 1
 
 
 def test_remove_and_reorder_one_at_a_time(client, world):

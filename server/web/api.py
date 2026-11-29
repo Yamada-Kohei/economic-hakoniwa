@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
@@ -1013,7 +1013,7 @@ def orders(request, island_id: int):
                 status=order_confirm.CONFIRM_STATUS,
             )
     with transaction.atomic():
-        if turn_services.update_running():
+        if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
         stale = _stale(island, body.get("version"))
         if stale is not None:
@@ -1098,8 +1098,10 @@ def order_items(request, island_id: int):
     if not isinstance(body, dict) or not isinstance(body.get("payload", {}), dict):
         return HttpResponseBadRequest("命令は1つずつ {kind, payload} の形で送ってください")
     limit = get_game().config.get("orders.max_queue")
-    if island.orders.filter(status="pending").count() >= limit:
-        return _json({"error": f"命令は {limit} 個まで並べられます"}, status=400)
+    full = {"error": f"命令は {limit} 個まで並べられます"}
+    pending = island.orders.filter(status="pending")
+    if pending.count() >= limit:
+        return _json(full, status=400)
     state = load_island(island)
     kind = body.get("kind")
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
@@ -1120,9 +1122,12 @@ def order_items(request, island_id: int):
                 status=order_confirm.CONFIRM_STATUS,
             )
     with transaction.atomic():
-        if turn_services.update_running():
+        if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
-        top = island.orders.filter(status="pending").aggregate(top=Max("seq"))["top"] or 0
+        queue = pending.aggregate(count=Count("pk"), top=Max("seq"))
+        if queue["count"] >= limit:
+            return _json(full, status=400)
+        top = queue["top"] or 0
         order = Order.objects.create(island=island, seq=top + 1, kind=kind, payload=payload)
     return _changed(island, state, added=order.id, warning=warning)
 
@@ -1135,7 +1140,7 @@ def order_item(request, island_id: int, order_id: int):
     if refused is not None:
         return refused
     with transaction.atomic():
-        if turn_services.update_running():
+        if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
         deleted, _ = island.orders.filter(pk=order_id, status="pending").delete()
     if not deleted:
@@ -1163,7 +1168,7 @@ def order_sequence(request, island_id: int):
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest("ids に命令の番号の一覧を JSON で送ってください")
     with transaction.atomic():
-        if turn_services.update_running():
+        if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
         stale = _stale(island, body.get("version"))
         if stale is not None:
