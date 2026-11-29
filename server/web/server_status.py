@@ -189,7 +189,7 @@ def uptime_text() -> str:
 def load_text() -> str:
     try:
         one, five, fifteen = os.getloadavg()
-    except OSError:
+    except (AttributeError, OSError):
         return gettext("読めません")
     return gettext("{load}（1・5・15 分の平均、コア {cores}）").format(
         load=f"{one:.2f} / {five:.2f} / {fifteen:.2f}", cores=os.cpu_count()
