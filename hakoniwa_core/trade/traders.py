@@ -78,9 +78,8 @@ from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import Payer, books, facility_entity, funds, owner_entity
-from hakoniwa_core.log import LogEntry
 from hakoniwa_core.market import auction
-from hakoniwa_core.state import Facility, IslandState, MarketRecord
+from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import (
     fx_priority,
