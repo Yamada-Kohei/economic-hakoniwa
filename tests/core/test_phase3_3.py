@@ -707,6 +707,34 @@ def test_swap_borrowing_stops_at_the_quota(game, base):
     )
 
 
+def test_fx_lending_limits_are_shared_between_borrowers(game, monkeypatch):
+    """加盟国の余りを使い切ってから発行枠を使い、貸した外貨と発行枠は次の借り手と重複しない。"""
+    world = generate_world(1, 6, game.config, game.defs)
+    lender_ids = (1, 2, 3)
+    first, second, currency = 4, 5, 6
+    issuer = world.islands[currency]
+    monkeypatch.setitem(game.config.get("fx"), "swap_issuer_share", 0.0002)
+    blocs.create(world, issuer, "試験の圏", True, 0)
+    (bloc,) = blocs.blocs(world)
+    for island in world.islands.values():
+        island.economy.gdp_history = [100]
+        if island.id != currency:
+            assert blocs.join(world, island, bloc) is None
+    for i in lender_ids:
+        _give_fx(world, world.islands[i], ledger.CB, currency, 1)
+    limits = swap.LendingLimits(world, game.config)
+    assert swap.issuer_room(world, issuer, game.config) == 1
+
+    assert swap.draw(world, game.config, first, currency, 2, limits=limits) == 2
+    assert swap.issued(issuer) == 0  # 各島の取り分を切り捨てても、余りから 2 を貸せる。
+    for i in lender_ids:  # 板寄せを始めた後に外貨が増えても、最初の余りの残りは 1。
+        _give_fx(world, world.islands[i], ledger.CB, currency, 1)
+    assert swap.draw(world, game.config, second, currency, 3, limits=limits) == 2
+    assert swap.issued(issuer) == 1
+    assert swap.available(world, game.config, first, currency, limits=limits) == 0
+    assert check(world) == []
+
+
 def test_swap_interest_is_paid_and_the_issuer_is_repaid_first(game, base):
     """利子は発行した国の政策金利 + fx.swap_spread で毎ターン払い（払えない分は借りた額に足す）、
     手元に置く分より多く持ったら、発行した国から先に返す。"""
@@ -734,6 +762,37 @@ def test_swap_interest_is_paid_and_the_issuer_is_repaid_first(game, base):
     assert swap.issued(issuer) == 0
     assert fxmoney.holding(lender, ledger.CB, c) > lender_before  # 加盟国にも利子と返済
     assert swap.reconcile(world) == [] and check(world) == []
+
+
+def test_island_order_does_not_change_swap_service(game, monkeypatch):
+    """利子と元本は支払いの初めの手持ちから払い、受け取った分はこの処理が終わってから使える。"""
+    world = generate_world(1, 3, game.config, game.defs)
+    c, amount = 3, 120_000
+    world.islands[c].policy.policy_rate = 600
+    due = ledger.interest(amount, swap.rate(world, game.config, c))
+    for i in (1, 2):
+        fxrates.rates(world.islands[i])[str(c)] = BASIS
+    # 島 2 が発行国から借りる前に島 1 へ貸していた。今、島 1 には返す分があり、島 2 にはない。
+    swap._book(world, 2, 1, c, amount)
+    swap._book(world, c, 2, c, amount)
+    _give_fx(world, world.islands[1], ledger.CB, c, amount + due)
+    assert fxmoney.holding(world.islands[2], ledger.CB, c) == 0
+
+    forward, backward = copy.deepcopy(world), copy.deepcopy(world)
+    swap.service(forward, game.config)
+    with monkeypatch.context() as patch:
+        patch.setattr(WorldState, "island_ids", lambda w: sorted(w.islands, reverse=True))
+        swap.service(backward, game.config)
+
+    def result(serviced):
+        island = serviced.islands[2]
+        return swap.debt_in(island, c), fxmoney.holding(island, ledger.CB, c)
+
+    assert result(forward) == result(backward) == (amount + due, amount + due)
+    assert forward == backward
+    for serviced in (forward, backward):
+        assert swap.debt_in(serviced.islands[1], c) == 0
+        assert check(serviced) == []
 
 
 def test_issuer_central_bank_no_longer_hoards_member_currencies(game, base):
