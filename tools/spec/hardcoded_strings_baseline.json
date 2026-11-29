@@ -22,8 +22,8 @@
    "server/orders": 24,
    "server/settings.py": 6,
    "server/turns": 75,
-   "server/web": 1488,
-   "server/world": 144
+   "server/web": 1452,
+   "server/world": 146
   },
   "template": {
    "accounts": 1,
@@ -31,11 +31,11 @@
    "board": 1,
    "hall": 5,
    "letters": 1,
-   "web": 54,
+   "web": 52,
    "（直下）": 1
   }
  },
- "base_commit": "84d6bcea",
+ "base_commit": "",
  "files": {
   "js": {
    "server/static/js/board.js": 10,
@@ -218,7 +218,6 @@
    "server/web/politics.py": 25,
    "server/web/rankings.py": 32,
    "server/web/reports.py": 316,
-   "server/web/server_status.py": 36,
    "server/web/slowdown.py": 31,
    "server/web/templatetags/order_tags.py": 2,
    "server/web/todo.py": 48,
@@ -229,13 +228,13 @@
    "server/world/apps.py": 1,
    "server/world/management/commands/check_defs.py": 3,
    "server/world/management/commands/create_sample_world.py": 5,
-   "server/world/management/commands/setup_dev.py": 3,
+   "server/world/management/commands/setup_dev.py": 4,
    "server/world/migrations/0001_initial.py": 23,
    "server/world/migrations/0002_phase1.py": 33,
    "server/world/migrations/0004_phase2.py": 3,
    "server/world/models.py": 55,
    "server/world/repository.py": 1,
-   "server/world/services.py": 3
+   "server/world/services.py": 4
   },
   "template": {
    "server/templates/accounts/account.html": 1,
@@ -254,7 +253,7 @@
    "server/templates/web/facilities.html": 2,
    "server/templates/web/facility.html": 5,
    "server/templates/web/finance.html": 1,
-   "server/templates/web/help.html": 4,
+   "server/templates/web/help.html": 3,
    "server/templates/web/help_hakoniwa.html": 2,
    "server/templates/web/island.html": 1,
    "server/templates/web/island_head.html": 2,
@@ -266,7 +265,7 @@
    "server/templates/web/report_header.html": 1,
    "server/templates/web/todo_rows.html": 1,
    "server/templates/web/top.html": 2,
-   "server/templates/web/trade.html": 6,
+   "server/templates/web/trade.html": 5,
    "server/templates/web/trade_blocs.html": 2,
    "server/templates/web/trade_fleet.html": 1,
    "server/templates/web/trade_layout.html": 1,
@@ -274,10 +273,10 @@
   }
  },
  "totals": {
-  "all": 3490,
+  "all": 3454,
   "js": 528,
-  "python": 2851,
-  "template": 111
+  "python": 2817,
+  "template": 109
  },
  "version": 1
 }

@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 
 from hakoniwa_core import ledger
+from hakoniwa_core.trade import unit_weight
 from server.economy.models import Account
 from server.game import get_game
 from server.orders.models import Order
@@ -116,7 +117,7 @@ def test_world_trade_route_load_counts_each_good_by_its_own_scale(client, world)
     own, second, third = _trading_world(client)
     w = m.World.objects.get()
     shipment = _shipment(201, second.id, third.id, "automobile", 120, w.turn)
-    shipment["load"] = 180_000  # 120台 × 1.5トン（1000分の1トン単位）
+    shipment["load"] = 120 * unit_weight(get_game().defs, "automobile")  # 120台 × 1.5トン
     w.ext["trade"]["shipments"] = [shipment]
     w.save()
     routes = {(r["from"], r["to"]): r for r in client.get("/api/world/trade").json()["routes"]}

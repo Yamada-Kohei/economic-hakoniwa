@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from hakoniwa_core import ledger
 from hakoniwa_core.diplomacy import war
 from hakoniwa_core.economy import Payer, books, funds
@@ -16,6 +18,12 @@ from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import money as fxmoney
 from tests.core.test_trade import _context, game, traded  # noqa: F401
 from tests.core.test_trade import run as run_world
+
+
+@pytest.fixture(autouse=True)
+def no_foreign_carrier(game, monkeypatch):  # noqa: F811
+    """ここは圏の中の傭船（FX-56）の試験。外国の船の受け皿（FX-88）は切って確かめる。"""
+    monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "enabled", False)
 
 
 def _round(game, world):  # noqa: F811

@@ -110,6 +110,34 @@ def transfer(
     return spent
 
 
+def spend_abroad(
+    world: WorldState,
+    currency: int,
+    source: tuple[int, str],
+    amount: int,
+    kind: str,
+    payer: Payer | None = None,
+) -> int:
+    """通貨 currency で source（島, 主体）が島の外の相手（外国の船。FX-88）へ amount 払う。お金は
+    通貨を出した島の中央銀行が受け取って消える（海外の商人への支払いと同じ）。返すのは transfer と
+    同じく、外貨で払ったときは払った分の帳簿の値打ち、自国通貨なら amount。"""
+    if amount <= 0:
+        return 0
+    issuer = world.islands[currency]
+    name = _name(currency, *source)
+    spent = amount
+    if source[0] != currency:
+        here = world.islands[source[0]]
+        spent = cost_of(here, source[1], currency, amount)
+        _add(here, source[1], currency, -amount, -spent)
+    if payer is not None and source[0] == currency:
+        funds.pay(issuer, payer, ledger.CB, amount, kind)
+    else:
+        ledger.pay(issuer, name, ledger.CB, amount, kind)
+    balance.foreign_carrier(world, currency, source[0], amount)
+    return spent
+
+
 def _name(currency: int, island_id: int, entity: str) -> str:
     """通貨 currency の島の帳簿での、島 island_id の主体 entity の名前。"""
     return entity if island_id == currency else ledger.nonresident(island_id, entity)

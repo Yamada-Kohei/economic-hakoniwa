@@ -113,6 +113,8 @@ def test_lookups_match_the_sorted_search_on_shuffled_facilities(game, traded):  
 
 
 def test_a_round_looks_for_the_port_and_shipping_once_per_island(game, traded, monkeypatch):  # noqa: F811
+    # 受け皿（FX-88）があると船の空きを探さずに済むので、切って自分の船を探させる
+    monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "enabled", False)
     world, island = _island(game, traded)
     [bloc] = blocs.blocs(world)
     calls = {"port": 0, "shipping": 0}
