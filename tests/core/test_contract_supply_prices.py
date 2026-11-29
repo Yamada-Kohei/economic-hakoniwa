@@ -91,3 +91,31 @@ def test_goods_aid_is_bought_at_home_again(game):
     books = {"coal": _book((10000, 5000))}
     Market()._contract_orders(island, context(game), books)
     assert _contract_orders(books, Payer(ledger.GOV, traders.CONTRACT_SUPPLY)) == [(1000, 11000)]
+
+
+def test_home_users_are_served_before_the_contract(game, monkeypatch):
+    """W-309: 石炭の輸出契約の不足分が、国内の使い手より高い上端の指値と順位で先に石炭を取って
+    いた。ほかの注文の板寄せの後で、売れ残りから買う。"""
+    island = island_for(game)
+    island.economy.prices["coal"] = 10000
+    trade.island_state(island)["since"] = 1
+    trade.island_state(island)["contracts"] = [_contract(island, 9000, qty=1000)]
+    Budget().run_island(island, context(game))
+    market = Market()
+    books = {"coal": _book((10000, 1000), buys=((800, 10500),))}
+    market._contract_orders(island, context(game), books)
+    settled = []
+    monkeypatch.setattr(
+        Market, "_settle", lambda self, i, c, g, book, result, *a: settled.append(result) or {}
+    )
+    from hakoniwa_core.modules.market import CLEARING
+
+    island.scratch[CLEARING] = (None, None)
+    results = {}
+    market._clear(island, context(game), "coal", books, {}, {}, results, {})
+    result = results["coal"]
+    assert result.bought == [800, 200]
+    assert result.demand == 1800 and result.volume == 1000
+    assert len(settled) == 2
+    assert settled[1].price == result.price  # 上端でなく市場の値段で買う
+
