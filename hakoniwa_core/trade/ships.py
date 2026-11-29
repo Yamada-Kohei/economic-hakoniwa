@@ -275,11 +275,33 @@ def _full_use(config: GameConfig) -> float:
 
 def _rate(config: GameConfig, run_cost: float, wear: float, use: float) -> int:
     """運賃 =（1 + 上乗せ）×（運航費 + 資本費 × min(1, 2u)）÷ 1 隻を全部使ったときに運ぶ量
-    （FX-74）。船が余れば運航費まで下がり、半分より多く使えば船の傷みまで回収する全部の費用で止まる（足りない
-    ときの割増は付けない。2026-11-12 の X870 の比べで、割増が輸入を減らし、使った船の数で決める
-    買い替えが減って船が細る回り道に入った）。"""
+    （FX-74）。船が余れば運航費まで下がり、半分より多く使えば船の傷みまで回収する全部の費用で止まる。
+    混み具合の割増（FX-89）は、外国の船の上限が付く _market_rate で別に掛ける。"""
     cost = run_cost + wear * min(1.0, 2 * max(0.0, use))
     return max(1, round_money(cost / _full_use(config) * (1 + config.get("trade.cost_markup"))))
+
+
+def _market_rate(
+    island: IslandState, config: GameConfig, run_cost: float, wear: float, use: float
+) -> int:
+    """実績から決める運賃（FX-74）に、混み具合の割増を足す（FX-89、trade.scarcity_rate）:
+    船の使われ方 u が from を超えると、資本費の倍率が 1 から満杯（u = 1）の top 倍まで段差なく
+    上がる。外国の船の受け皿（FX-88）があれば、外国の船の運賃（この島の満船時の運賃 × rate）を
+    超えない（混んでいても、外の船より高くは貸せない）。"""
+    rate = _rate(config, run_cost, wear, use)
+    if not config.get("trade.scarcity_rate.enabled"):
+        return rate
+    start = config.get("trade.scarcity_rate.from")
+    over = (min(1.0, use) - start) / (1.0 - start)
+    if over <= 0:
+        return rate
+    factor = 1.0 + over * (config.get("trade.scarcity_rate.top") - 1.0)
+    cost = run_cost + wear * factor
+    high = max(1, round_money(cost / _full_use(config) * (1 + config.get("trade.cost_markup"))))
+    if config.get("trade.foreign_carrier.enabled"):
+        ceiling = round(full_rate(island, config) * config.get("trade.foreign_carrier.rate"))
+        high = min(high, ceiling)
+    return max(rate, high)
 
 
 def _ship_run_cost(island: IslandState, config: GameConfig) -> float:
@@ -323,8 +345,8 @@ def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value
         return
     # 運んだ量も船団を全部使ったときの量も 1000 分の 1（トン × 区画）で数える
     use = sum(loads) / (sum(fleets) * _full_use(config))
-    f.economy["rate"] = _rate(
-        config, _ship_run_cost(island, config), sum(capital) / ship_turns, use
+    f.economy["rate"] = _market_rate(
+        island, config, _ship_run_cost(island, config), sum(capital) / ship_turns, use
     )
 
 
