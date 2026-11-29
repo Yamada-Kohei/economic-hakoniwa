@@ -1029,6 +1029,9 @@ planning:
     # 分で、利子と 1 年を超えた元本を中央銀行に回して払う（払う順: 燃料・主食の最低限 → 利子 → 1 年超の元本 → 残り。
     # 掲示板 #3308。会議 W-299 の 2（#3858・#4102）で既定を入に決めた）
     debt_service: true
+    # W-311: 融通を借りている計画の島は、1 ターンの利子と 1 年を超えた元本の draw_turns 分の 1 も稼ぐ額に入れて
+    # 輸出を計画する（返せない借りが利子で膨らむ島。比べの後に既定を決める）
+    debt_earn: false
 
 # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
 diplomacy:

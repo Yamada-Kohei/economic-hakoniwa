@@ -402,13 +402,16 @@ def update(
     reserve_turns = config.get("planning.export.reserve_turns")
     draw = max(1, config.get("planning.export.draw_turns"))
     short_gap = bool(island.scratch.get(traders.PRICE_GAP_SHORT))
+    service = _debt_service(world, island, config, draw)
+    for c in service:
+        needs.setdefault(c, 0)
     earn: dict[str, int] = {}
     reserve: dict[str, int] = {}
     for c, need in sorted(needs.items()):
         reserve[c] = round_money(need * reserve_turns)
         history = state.get("unsold", {}).get(c, [])
         unsold = sum(history) // len(history) if history else 0
-        value = need + (reserve[c] - held.get(c, 0)) // draw - unsold
+        value = need + service.get(c, 0) + (reserve[c] - held.get(c, 0)) // draw - unsold
         if short_gap:  # 補給金を払いきれなかった: 前のターンの計画の分の稼ぎより上げない
             value = min(value, state.get("planned", {}).get(c, 0))
         earn[c] = max(0, value)
@@ -462,6 +465,29 @@ def update(
     island.stats["plan.export_earn"] = sum(
         fxrates.to_own(island, int(c), v) for c, v in earn.items()
     )
+
+
+def _debt_service(
+    world: WorldState, island: IslandState, config: GameConfig, draw: int
+) -> dict[str, int]:
+    """W-311（planning.export.debt_earn）: 融通の債務を払う外貨も稼ぐ額に入れる（通貨 → 額）。
+
+    1 ターンの利子（swap.service と同じ金利）と、1 年を超えた元本（swap.overdue）の draw_turns 分の 1。
+    中央銀行が持っている分は引く。切りなら空。"""
+    if not config.get("planning.export.debt_earn"):
+        return {}
+    from hakoniwa_core.trade import swap  # swap は economy を読むので、ここで読む
+
+    out: dict[str, int] = {}
+    for key, rows in sorted(swap.owed(island).items(), key=lambda kv: int(kv[0])):
+        currency = int(key)
+        annual = swap.rate(world, config, currency)
+        due = sum(ledger.interest(v, annual) for v in rows.values())
+        due += swap.overdue(world, island, currency) // draw
+        due -= fxmoney.holding(island, ledger.CB, currency)
+        if due > 0:
+            out[key] = due
+    return out
 
 
 def _forget(state: dict[str, Any]) -> None:
