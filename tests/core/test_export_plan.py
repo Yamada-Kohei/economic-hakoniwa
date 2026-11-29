@@ -530,3 +530,44 @@ def test_old_swap_principal_stops_new_borrowing_and_debt_service_pays_from_the_t
     # 中央銀行は手元に置く分を残さずに返す
     swap.service(world, game.config)
     assert swap.debt_in(island, currency) < debt
+
+
+def test_debt_earn_adds_interest_and_old_principal_to_the_export_target(game, base, monkeypatch):
+    """W-311（planning.export.debt_earn）: 融通を借りている計画の島は、1 ターンの利子と 1 年を超えた
+    元本の draw_turns 分の 1（中央銀行が持つ分を引く）を、輸出で稼ぐ額に足す。既定は切り。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.dates import TURNS_PER_YEAR
+    from hakoniwa_core.trade import swap
+
+    exp = game.config.raw["planning"]["export"]
+    assert exp["debt_earn"] is False
+    world = copy.deepcopy(base)
+    island = planned_islands(world)[0]
+    [bloc] = blocs.member_of(world, island.id)
+    currency = bloc["currency"]
+    if currency == island.id:
+        pytest.skip("自国の通貨の圏")
+    export_plan.withdraw_deposits(world, island)
+    export_plan.state_of(island).pop(export_plan.DEPOSIT, None)
+    entity = export_plan._entities(island, game.config)[0]
+    room = swap.available(world, game.config, island.id, currency)
+    if room <= 4:
+        pytest.skip("借りられる余地がない")
+    draw = game.config.get("planning.export.draw_turns")
+    assert export_plan._debt_service(world, island, game.config, draw) == {}  # 切りなら足さない
+    monkeypatch.setitem(exp, "debt_earn", True)
+    got, _ = export_plan.borrow_for_imports(world, island, game.config, entity, currency, room // 2)
+    assert got > 0
+    fxmoney.holdings(island).get(ledger.CB, {}).pop(str(currency), None)
+    annual = swap.rate(world, game.config, currency)
+    interest = sum(ledger.interest(v, annual) for v in swap.owed(island)[str(currency)].values())
+    fresh = export_plan._debt_service(world, island, game.config, draw)
+    assert fresh.get(str(currency), 0) == interest  # 借りたばかりは利子だけ
+    world.turn += TURNS_PER_YEAR
+    old = swap.overdue(world, island, currency)
+    assert old > 0
+    late = export_plan._debt_service(world, island, game.config, draw)
+    assert late[str(currency)] == interest + old // draw
+    # 中央銀行が持っている分は引く
+    fxmoney.holdings(island).setdefault(ledger.CB, {})[str(currency)] = [late[str(currency)], 1]
+    assert export_plan._debt_service(world, island, game.config, draw) == {}
