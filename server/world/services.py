@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 from django.db import transaction
 
 from hakoniwa_core import scale
+from hakoniwa_core.autoplan import BLOC_NAMES
+from hakoniwa_core.defs import Defs
 from hakoniwa_core.founding import FoundingError, FoundingPlan, found_island, open_for_business
 from hakoniwa_core.nature import zone_of
-from hakoniwa_core.state.generate import generate_island, world_grid_size
+from hakoniwa_core.state.generate import (
+    generate_island,
+    generate_land,
+    random_plan,
+    world_grid_size,
+)
+from hakoniwa_core.trade import blocs
 from server.game import get_game
 from server.world import models as m
-from server.world.repository import create_island
+from server.world.repository import WorldRepository, create_island
 
 
 def get_or_create_world(seed: int | None = None) -> m.World:
@@ -40,7 +49,9 @@ def free_cells(world: m.World) -> list[tuple[int, int]]:
 
 
 @transaction.atomic
-def create_sample_island(world: m.World, name: str, rng: random.Random, owner=None) -> m.Island:
+def create_sample_island(
+    world: m.World, name: str, rng: random.Random, owner=None, *, industrial: bool = False
+) -> m.Island:
     """空いている区画に、ランダムな形・資源・体制で建国した島を作る（開発・試験用）。"""
     game = get_game()
     cells = free_cells(world)
@@ -48,10 +59,63 @@ def create_sample_island(world: m.World, name: str, rng: random.Random, owner=No
         raise ValueError("世界マップに空いている区画がありません")
     wx, wy = rng.choice(cells)
     climate = zone_of(wy, grid_size(world), game.config)
-    island = generate_island(rng, 0, name, wx, wy, game.config, game.defs, climate=climate)
+    if industrial:
+        config = game.config
+        land = generate_land(
+            rng,
+            config.get("island.size"),
+            config.get("island.land_min"),
+            config.get("island.land_max"),
+        )
+        plan = random_plan(rng, name, config, game.defs, land, fixed={"economy": "planned"})
+        plan.resources = ["coal", "iron_ore"]
+        island = found_island(
+            _industrial_start(game.defs), config, plan, 0, wx, wy, climate=climate
+        )
+    else:
+        island = generate_island(rng, 0, name, wx, wy, game.config, game.defs, climate=climate)
     island.ext["founded_turn"] = world.turn
     open_for_business(island, game.defs, game.config, world.turn)
     return create_island(world, island, owner=owner)
+
+
+def _industrial_start(defs: Defs) -> Defs:
+    """綿花から衣料、自動車部品から自動車まで作る島の初期施設。"""
+    extra = [
+        {"kind": "farm", "recipe": "cotton"},
+        {"kind": "textile_mill"},
+        {"kind": "mine", "recipe": "iron_ore"},
+        {"kind": "steel_mill"},
+        {"kind": "refinery"},
+        {"kind": "auto_parts_plant"},
+        {"kind": "automobile_plant"},
+    ]
+    starts = {
+        name: {**start, "facilities": [*start["facilities"], *extra]}
+        for name, start in defs.start_island.items()
+    }
+    return replace(defs, tables={**defs.tables, "start_island": starts})
+
+
+@transaction.atomic
+def create_dev_sample_world() -> m.World | None:
+    """開発用の空の DB に、3 島が同じ貿易圏に入った世界を作る。"""
+    if m.World.objects.exists():
+        return None
+    world = get_or_create_world(seed=1)
+    rng = random.Random(world.seed)
+    for number in range(1, 4):
+        create_sample_island(world, f"サンプル島{number}", rng, industrial=number == 3)
+
+    repo = WorldRepository(world)
+    state = repo.load()
+    first, representative, industrial = (state.islands[i] for i in state.island_ids())
+    blocs.create(state, representative, BLOC_NAMES[0], open_=True, turn=state.turn)
+    [bloc] = blocs.blocs(state)
+    for island in (first, industrial):
+        blocs.join(state, island, bloc)
+    repo.save(state)
+    return world
 
 
 @transaction.atomic
