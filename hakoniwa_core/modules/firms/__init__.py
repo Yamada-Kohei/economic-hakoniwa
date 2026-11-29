@@ -2577,12 +2577,16 @@ def _supply(finance: dict[str, Any], good: str) -> float:
 
 def _users_demand(island: IslandState, defs: Defs, power: str) -> dict[str, float]:
     """原料にしか使わない財ごとの、島の使う工場が 1 ターンに使える量（1000 分の 1。W-269）: その財を
-    使う建った施設の全力の量の合計と、施設の作る物の直近の買いたい量の平均をその原料に直した量の
-    小さい方。工場が原料不足で操業目標を下げて注文が細っても、使える大きさは変わらないので、原料の
-    作物を選ぶ判断に使う。"""
-    demand = island.economy.finance.get("demand", {})
+    使う建った施設の全力の量の合計。施設の作る物が足りていれば（直近の売りに出た量が買いたい量
+    以上）、買いたい量をその原料に直した量まで。足りないときに買いたい量で抑えないのは、品切れで
+    値段が上がった物の注文の量は小さく出るので、作れば売れる大きさより小さく見えるから。工場が
+    原料不足で操業目標を下げて注文が細っても、使える大きさは変わらないので、原料の作物を選ぶ判断に
+    使う。"""
+    finance = island.economy.finance
+    demand = finance.get("demand", {})
     full: dict[str, float] = {}
     downstream: dict[str, dict[str, float]] = {}
+    short: set[str] = set()
     for f in island.facilities:
         if not f.built or is_stopped(f):
             continue
@@ -2596,7 +2600,11 @@ def _users_demand(island: IslandState, defs: Defs, power: str) -> dict[str, floa
                 wanted = demand.get(out, [])
                 if wanted:
                     downstream.setdefault(good, {})[out] = sum(wanted) / len(wanted) * qty / made
-    return {g: min(q, sum(downstream.get(g, {}).values())) for g, q in full.items()}
+                    if _spare(finance, out) < 0:
+                        short.add(good)
+    return {
+        g: q if g in short else min(q, sum(downstream.get(g, {}).values())) for g, q in full.items()
+    }
 
 
 def _spare(finance: dict[str, Any], good: str) -> float:
