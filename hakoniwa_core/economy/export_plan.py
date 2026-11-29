@@ -472,8 +472,8 @@ def _debt_service(
 ) -> dict[str, int]:
     """W-311（planning.export.debt_earn）: 融通の債務を払う外貨も稼ぐ額に入れる（通貨 → 額）。
 
-    1 ターンの利子（swap.service と同じ金利）と、1 年を超えた元本（swap.overdue）の draw_turns 分の 1。
-    中央銀行が持っている分は引く。切りなら空。"""
+    1 ターンの利子（swap.service と同じ金利）と、1 年を超えた元本（swap.overdue）の draw_turns
+    分の 1。中央銀行が持っている分は引く。切りなら空。"""
     if not config.get("planning.export.debt_earn"):
         return {}
     from hakoniwa_core.trade import swap  # swap は economy を読むので、ここで読む
