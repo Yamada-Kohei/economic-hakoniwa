@@ -46,6 +46,7 @@ from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
 from hakoniwa_core.modules.records import LedgerCheckFailed
+from hakoniwa_core.modules.trade import tenders as tender_stage
 from hakoniwa_core.orders import defer, fail_deferred, take_deferred
 from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
 from hakoniwa_core.state import Facility, IslandState, LogEntry, WorldState
@@ -246,6 +247,9 @@ class _Round:
             if world.islands[i].has_economy and started(world.islands[i])
         ]
         self.islands = {i: _IslandTurn() for i in self.ids}
+        self.tenders = tender_stage.TenderRound(
+            world, self.defs, self.config, self.turn, self.islands.keys()
+        )
         self.quota_left: dict[tuple[int, str], int] = {}  # (島, 財) → 輸入の割り当ての残り
         self.cargo = self.state.setdefault("cargo", {"loaded": {}, "unloaded": {}})
         # (島, 通貨) → このターンに政府が外貨建ての契約の払いに用意した外貨
@@ -283,6 +287,7 @@ class _Round:
             island = self.world.islands[i]
             ships.scrap(island, self.config, self.turn)
             ships.commission(island, self.defs, self.config, self.turn)
+        self.tenders.pay_penalties()
         self._requests()
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
@@ -291,6 +296,7 @@ class _Round:
         bloc_unmet, bloc_sellers = self._blocs()
         blocs.settle_leaves(self.world)
         contracts.close(self.world, self.turn)
+        self.tenders.close()
         self._close(bloc_unmet, bloc_sellers)
         self._merchant_blockade()
 
@@ -591,11 +597,17 @@ class _Round:
     def _requests(self) -> None:
         cancel_wait = self.config.get("trade.contract_cancel_turns")
         voided = self._mutual_change_accepts()
-        for i in self.world.island_ids():
+        taken = {i: take_deferred(self.world.islands[i], REQUESTS) for i in self.world.island_ids()}
+        self.tenders.before_requests(taken)
+        for i, requests in taken.items():
             island = self.world.islands[i]
             policy.write_notes(self.world, island)
-            for req, order_id in take_deferred(island, REQUESTS):
+            for req, order_id in requests:
                 kind = req["kind"]
+                if kind in tender_stage.ORDERS:
+                    if not tender_stage.is_withdrawal(req):
+                        self.tenders.request(island, req, order_id)
+                    continue
                 reason = None
                 if i not in self.islands:
                     reason = "reason_trade_not_ready"
@@ -620,6 +632,8 @@ class _Round:
                         )
                     else:
                         reason = contracts.cancel(self.world, island, c, self.turn, cancel_wait)
+                        if reason is None:
+                            self.tenders.note_cancel(c, i)
                 elif kind == "set_contract_delivery":
                     c = contracts.find(self.world, req["contract"])
                     if c is None:
@@ -649,6 +663,7 @@ class _Round:
                     island.log.append(
                         LogEntry("trade_request_failed", {"order": kind, "reason": reason})
                     )
+        self.tenders.finish_requests(cancel_wait)
 
     def _mutual_change_accepts(self) -> set[int]:
         """同じターンに両方の国が相手の変更の申し込みを受けた契約では、どちらの申し込みも
@@ -1224,6 +1239,8 @@ class _Round:
                 # 禁輸（フェーズ3-3）: その国との契約は届けない（止まったターンに1度だけ知らせる）
                 c["short"] = c["qty"]
                 c["short_why"], c["short_turn"] = "embargo", self.turn
+                if c.get("tender"):
+                    self.tenders.record_embargo(c)
                 if not c.get("embargoed"):
                     c["embargoed"] = True
                     args = contracts.short_args(self.world, c, c["qty"], "embargo")
@@ -1248,10 +1265,17 @@ class _Round:
                 limits["fx" if held + spare >= want else "money"] = held
         # 封鎖に止められた船出は、船が足りないのと分けて数える（契約の荷も物の援助の荷も船で
         # 運ぶので、封鎖の島の出入りは止まる。MI-34・W-187）
-        if unit_weight(self.defs, good) > 0 and naval.blocked(
-            self.world, self.defs, self.config, self.turn, buyer.id, seller.id, good
-        ):  # 重さのない財は船が自分で航海して届くので封鎖に止められない
-            limits["blockade"] = 0
+        blockade_by = None
+        if unit_weight(self.defs, good) > 0:
+            if c.get("tender"):
+                blockade_by = self.tenders.blockade_by(c)
+                blocked = blockade_by is not None
+            else:
+                blocked = naval.blocked(
+                    self.world, self.defs, self.config, self.turn, buyer.id, seller.id, good
+                )
+            if blocked:
+                limits["blockade"] = 0
         limits["ships"] = self._ship_room(buyer, seller, good)
         own_room = self._own_room(buyer, seller, good) if self._foreign_on() else None
         limits["port"] = self._port_room(seller, good)
@@ -1273,6 +1297,8 @@ class _Round:
             seller.log.append(LogEntry("contract_short", args))
             buyer.log.append(LogEntry("contract_short", args))
             c["short_why"], c["short_turn"] = why, self.turn  # 条約の契約の条項の見張りが読む
+            if c.get("tender"):
+                self.tenders.record_short(c, want, limits, blockade_by)
         c["short"] = want - qty
         if qty <= 0:
             return
@@ -2897,7 +2923,7 @@ class _Round:
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
     """島に見せる契約（次のターンの市場の段で、売る国の政府が足りない分を買う。画面にも出す）。"""
     selling = c["seller"] == island_id
-    return {
+    view = {
         "id": c["id"],
         "side": "sell" if selling else "buy",
         "partner": c["buyer"] if selling else c["seller"],
@@ -2918,6 +2944,9 @@ def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any
         # 外貨が足りずに届かなかったターンに、買う国がその通貨をどこからいくら用意できたか
         "fx": None if selling else c.get("fx"),
     }
+    if c.get("tender") is not None:
+        view["tender"] = c["tender"]
+    return view
 
 
 # --- 貿易の確かめ ------------------------------------------------------------------------
@@ -3077,7 +3106,8 @@ def check_aid(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
 def _forward(kind: str):
     def execute(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
         request(island, kind, dict(payload))
-        island.log.append(LogEntry("trade_request_sent", {"order": kind}))
+        if kind != "bid_tender":  # 札を入れたことも公開のログには残さない（FX-71）
+            island.log.append(LogEntry("trade_request_sent", {"order": kind}))
 
     return execute
 
@@ -3096,6 +3126,7 @@ ORDERS = {
     "propose_contract_change": check_contract_change,
     "accept_contract_change": check_contract_change_ref,
     "send_aid": check_aid,
+    **tender_stage.ORDERS,
 }
 
 

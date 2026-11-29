@@ -9,9 +9,11 @@ from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.trade import contracts, tradable_goods
+from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.accounts import keys
 from server.country import png as flag_png
 from server.country import services as country_services
@@ -342,7 +344,13 @@ def trade_page(request, island_id: int):
 
 def trade_contracts_page(request, island_id: int):
     """貿易のタブ「契約」: 二国間契約の一覧と、奥に畳んだ産業政策と援助（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_contracts", "二国間契約", "web/trade_contracts.html")
+    return _trade(
+        request,
+        island_id,
+        "trade_contracts",
+        gettext("二国間契約と入札"),
+        "web/trade_contracts.html",
+    )
 
 
 def trade_blocs_page(request, island_id: int):
@@ -1107,6 +1115,11 @@ def _trade_help(game) -> dict:
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
         "cancel_turns": config.get("trade.contract_cancel_turns"),
         "proposal_turns": contracts.KEEP_ENDED,
+        # 入札（W-268）: 締め切りの上限・札の下限（上限の %）・罰金の割合（%）
+        "tender_max_open_turns": config.get("trade.tender.max_open_turns"),
+        "tender_floor_percent": f"{config.get('trade.tender.floor') * 100:g}",
+        "tender_penalty_percent": f"{config.get('trade.tender.penalty_rate') * 100:g}",
+        "tender_claim_turns": CLAIM_TURNS,
         "fx_band": f"{config.get('fx.band') * 100:g}",
         "merchant_turns": settings["turns"],
         "merchant_taper_from": settings["taper_from"],

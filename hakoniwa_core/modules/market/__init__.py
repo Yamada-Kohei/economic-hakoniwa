@@ -133,7 +133,7 @@ from hakoniwa_core.state import (
     TradeRecord,
 )
 from hakoniwa_core.state.model import PRICE_CARRY, PRICE_QUOTE, PRICE_TRADE
-from hakoniwa_core.trade import balance, food_merchant, merchant, offtake, ships, traders
+from hakoniwa_core.trade import balance, food_merchant, merchant, offtake, ships, tenders, traders
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
@@ -4664,7 +4664,10 @@ class Market(IslandStage):
         site = trade.site_of(island, config)
         payer = Payer(ledger.GOV, traders.CONTRACT_SUPPLY)
         plan = traders.contract_supply_plan(island, config)
-        affordable = self._afford(island, payer, plan, 0, 0)
+        # 貿易の段で先に払う罰金は、同じ契約の項目に取り置いたままにする（FX-72）。
+        due = tenders.budget_due(island)
+        cap = max(0, funds.available(island, payer) - due) if due else None
+        affordable = self._afford(island, payer, plan, 0, 0, cap=cap)
         for good, (want, _) in sorted(plan.items()):
             placed_qty = affordable.get(good, (0, 0))[0]
             if placed_qty < want:
