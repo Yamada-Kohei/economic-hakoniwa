@@ -385,9 +385,11 @@ class Production(IslandStage):
     ) -> dict[int, int]:
         """送電網ごとに電力を板寄せし、電力にかかわる施設の稼働率（施設の番号ごと）を返す。
 
-        住宅のマスには、住民が受け取れた電力の割合を ext["power"] に書く。送電網に買えなかった
-        買い手がいるのに1つも売れなかった発電所は、unsold に理由 power_price（電気料金が発電の
-        費用に届かない）を書く。要る分だけ買えなかった施設は、short にわけを書く（_short_power）。
+        住宅のマスには、住民が受け取れた電力の割合を ext["power"] に書く。送電網に買い注文が
+        あるのに1つも売れなかった発電所は、unsold に理由 power_price（電気料金が発電の費用に
+        届かない）を書く。需要がほかの安い発電所で埋まって売れ残った場合もこれになる（買い
+        注文が1つもない網では、既定の no_demand のまま）。要る分だけ買えなかった施設は、
+        short にわけを書く（_short_power）。
         """
         defs, config = ctx.defs, ctx.config
         grid_of = self._grids(island, defs)
@@ -575,7 +577,7 @@ class Production(IslandStage):
                 offered = fac.scale(out, run.rate)
                 # 全量売れたときは、産出量を整数にした分で元の稼働率を下げない。
                 rates[run.f.id] = run.rate if sold == offered else fac.ratio(sold, out)
-                if sold <= 0 < offered and result.unfilled_demand > 0:
+                if sold <= 0 < offered and result.demand > 0:
                     unsold[run.f.id] = stops.POWER_PRICE
             home_got = sum(got_of[i] for i, b in enumerate(buyers) if b.layer)
             self._note_homes(notice, layer_got, buyers, owners, buy_orders, got_of, result)
