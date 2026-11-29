@@ -799,8 +799,8 @@ def update_targets(
             held = item["held"][0]
             # 島で買い手のいない物は輸入せず、島の売り手が売りに出していない物は輸出しない（海外の
             # 商人の売れ残りや、商社が輸入した物を輸出し直さない）。戻りの道を入れている間は、島に
-            # 売りが無くても exportable なら輸出に向けられる（W-307 別件。#4731。売りが消えた島では、
-            # 差が戻ってもこの条件で閉じたまま戻れなかった）
+            # 売りが無くても exportable なら輸出に向けられる（W-307 別件。#4731。
+            # 売りが消えた島では、差が戻ってもこの条件で閉じたまま戻れなかった）
             can_export = exportable(p, home) and (supply > 0 or reentry_on)
             can_import = importable(p) and record is not None and record.demand > 0
             if planned:  # 計画経済: 行列のある物を輸入し、島の売り手の売れ残った物を輸出する
@@ -812,8 +812,8 @@ def update_targets(
                 )
             direction = item.get("dir")
             if reentry_on:
-                # 抜けの粘り（W-307 別件。#4731）: 輸出の差（圏で払える上限 − 島の値段）が負のターンが
-                # 続いた数を数える。差が戻れば 0 に戻す
+                # 抜けの粘り（W-307 別件。#4731）: 輸出の差（圏で払える上限 − 島の値段）が
+                # 負のターンが続いた数を数える。差が戻れば 0 に戻す
                 if exportable(p, home):
                     item["xneg"] = 0
                 elif direction == EXPORT:
