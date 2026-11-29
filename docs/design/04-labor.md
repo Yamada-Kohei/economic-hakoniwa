@@ -50,7 +50,7 @@
 | LB-28 | 建国のとき、働く層と資本家階級に1人あたりの預金を置き、一般の労働者の決めた割合を技術者にする。働く層の預金は家計が持っていたい額「(1 − c1) ÷ c2 × 建国の使う額」（c1 は初めの預金金利の分を下げた値。タブ 2 PO-15）。初めの賃金が値段の基準になる | 決定 | `household.layers.general.c1`, `household.c1_rate_effect`, `banking.deposit_rate`, `household.c2`, `household.base_income`, `founding.money.owner_deposit`, `labor.initial_wage`, `education.engineer_share` | tests/server/test_economy.py::test_sample_world_starts_with_money, tests/core/test_recession_round1.py::test_founding_deposit_is_the_desired_holding |
 | LB-29 | 財「サービス」はその場で作ってその場で使い、持ち越せず島の外へ運べない。島に1つの商業・サービス業（マスを持たない施設）が出し、倒産と撤退はせず、持ち主は経済体制の既定 | 作り直し予定（回7） | `services.good`, `services.facility` | tests/core/test_balance_round4.py::test_every_money_island_has_one_services_firm_owned_by_regime |
 | LB-30 | 家計は必需品を買った残りのうち所得に応じた割合をサービスに使う。実質の使う額が倍になるごとに増え、半分になるごとに減る。消費税はかかり、運賃はかからない | 決定（回7 でも残す） | `household.services.share`, `household.services.rise`, `household.services.floor`, `household.services.max`, `household.targets.services` | tests/core/test_balance_round4.py::test_services_share_rises_with_income |
-| LB-31 | 店の場所は通勤圏でいちばん人の多い集落で、雇う人数は場所ごとに買いに来る住民で割り振る。店はほかの施設が雇った後に残った失業者を雇い、引き抜かず、ほかの施設は賃金にかかわらず店から引き抜ける | 仮 | `labor.commute_radius` | tests/core/test_balance_round4.py::test_shops_hire_and_the_price_covers_wages |
+| LB-31 | 店の場所は通勤圏でいちばん人の多い集落で、雇う人数は場所ごとに買いに来る住民で割り振る。店はほかの施設が雇った後に残った失業者を雇い、引き抜かず、ほかの施設は店の賃金以上を払うときに店から引き抜ける（2026-11-30、W-312: 完全雇用の島で賃金の高い店から低い工場へ流れ続けた。`services.poach_needs_wage`） | 仮 | `labor.commute_radius`, `services.poach_needs_wage` | tests/core/test_balance_round4.py::test_shops_hire_and_the_price_covers_wages |
 | LB-32 | 店の雇う人数の目安は直近の売上（買えなかった分も足す）× 人件費の割合 ÷ 賃金で、前のターンから少しずつ近づける。1人が1ターンに出す量は決まっていて、値段は希望価格と板寄せで決まる。計画経済は公定価格での需要に上乗せした分を雇う | 作り直し予定（回7） | `services.labor_share`, `services.per_worker`, `market.sales_smoothing`, `planning.target_markup` | tests/core/test_balance_round4.py::test_shops_hire_and_the_price_covers_wages |
 | LB-33 | 店の運転資金は銀行から借り（審査は目安の人数での売上 − 賃金）、借りられなければ持ち主が出資する | 決定 |  | （未確認） |
 | LB-34 | 店は企業の施設として作り直す: 賃金で人を取り合い、電力・食料・消費財を少し使い、建設費と減価償却があり、民営は採算で参入・撤退・倒産する。小さな店は町の中、大きな店は商業地のマス。仕事のない人は失業手当より稼げると見込めば自営の小商いを始める | 決定（自営は、商業・サービス業が店で買いきれない品物を割高に売る屋台の席で表した。手当と比べて自分で始める形は W-79） | `retail.direct_premium` | tests/core/test_balance_round7.py::test_households_buy_retail_from_shops_then_direct |
@@ -75,7 +75,7 @@
 | --- | --- | --- |
 | LB-05 の `labor.max_cut`（賃金を下げない） | 失業の受け皿（サービス業・企業）がない間、失業の多い島で賃金と物価が下がり続けないための歯止め。本来は失業の多さに応じて賃金が動き、物価の上がった分を賃金が追う形 | 回5（賃金を物価に追わせるとき） |
 | LB-23（消費財をいつもの値段の一番上の段までしか買わない） | 家計の物価の見通し（物価が上がると見れば先に買う）を指値に足す仕組み。段がいつもの値段に縛られるので、お金が増えても物価が上がらない | 回5 |
-| LB-31（店が最後に雇う。ほかの施設は賃金にかかわらず店から引き抜ける） | 店が賃金で人を取り合い、採算で参入と撤退をする仕組みと、仕事のない人の自営の小商い | 回7 |
+| LB-31（店が最後に雇う。ほかの施設は店以上の賃金なら店から引き抜ける） | 店が賃金で人を取り合い、採算で参入と撤退をする仕組みと、仕事のない人の自営の小商い | 回7 |
 
 ## 仕組み
 
@@ -250,7 +250,7 @@
 
 - 品目と施設: 財「サービス」（`services.good`）はその場で作ってその場で使い、持ち越せず、島の外へ運べません。島に1つの商業・サービス業（`services.facility`。マスを持たない施設）が出し、多くの小さな店の集まりとして倒産と撤退はしません。持ち主は経済体制の既定（市場経済と混合経済は民営、計画経済は国営）です。働く人1人が1ターンに `services.per_worker` を出し、初めの値段は賃金 ÷ 1人の量に `market.initial_prices.markup` を上乗せした額です。
 - 買い方: 家計の層は、必需品（食料・衣料）を買った残りのうち `household.services.share` をサービスに使います。実質の所得が `household.base_income` の倍になるごとに `household.services.rise` ずつ増え、半分になるごとに減ります（`household.services.floor`〜`household.services.max`）。所得の低い国では食べ物に、高い国ではサービスに多く使います。消費税がかかり、運賃はかかりません。
-- 店の場所と雇い方（仮）: 住民は通勤圏の中でいちばん人の多い集落（同じなら近い方）でサービスを買い、そこが店の場所です。雇う人数は場所ごとに買いに来る住民の数で割り振り、村の人は近くの町へ買いに行くので町に店が集まります。店は、場所の通勤圏から前のターンの人を雇い続けてから、ほかの施設が雇った後に残った失業者を近いマスの順に雇います。店はほかの施設から引き抜かず、ほかの施設は賃金にかかわらず店から引き抜けます。村の自給の農家も雇われます（町の仕事に移る人の流れ）。店で雇いきれなかった席は、人手の足りない施設と同じく人を呼び、町を育てます（タブ 2）。
+- 店の場所と雇い方（仮）: 住民は通勤圏の中でいちばん人の多い集落（同じなら近い方）でサービスを買い、そこが店の場所です。雇う人数は場所ごとに買いに来る住民の数で割り振り、村の人は近くの町へ買いに行くので町に店が集まります。店は、場所の通勤圏から前のターンの人を雇い続けてから、ほかの施設が雇った後に残った失業者を近いマスの順に雇います。店はほかの施設から引き抜かず、ほかの施設は店以上の賃金なら店から引き抜けます。村の自給の農家も雇われます（町の仕事に移る人の流れ）。店で雇いきれなかった席は、人手の足りない施設と同じく人を呼び、町を育てます（タブ 2）。
 - 値段と雇う人数: 値段はほかの施設と同じく店の希望価格を売れ行きで上げ下げし、板寄せで決まります。売れ残りはそのターンのうちに消えます。雇う人数の目安は、直近の売上（その値段で買えなかった分も足す）× `services.labor_share` ÷ 賃金で、前のターンから `market.sales_smoothing` の割合だけ近づけます。計画経済の島では、公定価格での需要（買えなかった分を含む）に `planning.target_markup` を上乗せした分を雇います。賃金は今の決まり方で、上げる上限は値段 × 1人の量です。
 - 資金: 運転資金は銀行から借ります。審査は目安の人数を雇ったときの売上 − 賃金で見ます。借りられなければ持ち主が出資します。
 - 統計と画面: 統計にサービスで働く人と売上、施設の画面に店の場所ごとの人数を出します（タブ 11）。
