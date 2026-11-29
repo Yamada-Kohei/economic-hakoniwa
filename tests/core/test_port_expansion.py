@@ -86,3 +86,59 @@ def test_a_stopped_port_gives_no_room(game, traded):  # noqa: F811
     for f in ports_of(island_copy, game.config):
         f.built = False
     assert ships.port_room(island_copy, game.config, {}) == 0
+
+
+def _cargo(island, ids, load, turn):
+    """island に今のターンに着く、重さ load の石炭の荷（国の倉庫に下ろす）。"""
+    return [
+        {
+            "id": i,
+            "kind": "market",
+            "ref": 0,
+            "from": island.id,
+            "to": island.id,
+            "facility": None,
+            "good": "coal",
+            "batches": [[turn, QUANTITY_SCALE]],
+            "load": load,
+            "loaded": turn,
+            "arrive": turn,
+            "ship": False,
+            "oneway": 1,
+        }
+        for i in ids
+    ]
+
+
+def _unloaded(world, game, island, loaded, cargo_loads):  # noqa: F811
+    """先に loaded を積んだ後で、荷 cargo_loads を下ろすターンと、次のターン。下ろせずに残った荷の
+    番号をターンごとに返す。"""
+    from hakoniwa_core.modules import trade as trade_stage
+
+    ctx = _context(game, world)
+    first = trade_stage._Round(world, ctx)
+    first.state["shipments"] = _cargo(island, [101, 102, 103], cargo_loads, ctx.turn)
+    first.islands[island.id].port_used = loaded
+    first._unload()
+    left_first = [s["id"] for s in first.state["shipments"]]
+    second = trade_stage._Round(world, ctx)
+    second._unload()
+    return left_first, [s["id"] for s in second.state["shipments"]]
+
+
+def test_shared_room_is_the_same_for_a_bigger_port_and_two_ports(game, traded):  # noqa: F811
+    """会議の表: 枠の 6 割を積んだ後に、枠の 2 割ずつの荷を 3 つ下ろすと、2 つが下りて 1 つは次の
+    ターンに 1 回だけ下りる。規模 2 の 1 港でも、規模 1 の 2 港でも同じ。"""
+    one = game.config.get("trade.port_capacity") * ships.MILLI
+    pool = 2 * one
+    results = []
+    for two_ports in (False, True):
+        world, island = _island(game, copy.deepcopy(traded))
+        port = _port(island, game.config)
+        if two_ports:
+            (other,) = _more(island, port, 1)
+            other.x += 1
+        else:
+            port.ext[fac.SIZE] = 2
+        results.append(_unloaded(world, game, island, pool * 6 // 10, pool * 2 // 10))
+    assert results[0] == results[1] == ([103], [])
