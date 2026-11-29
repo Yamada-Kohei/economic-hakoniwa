@@ -497,3 +497,13 @@ def test_spare_engineers_in_unpaid_seats_get_wage_arrears(game):
     assert ledger.money(island, entity) == 0
     owed = ledger.account(household(ENGINEERS), arrears.WAGE_ARREARS, entity)
     assert island.accounts.get(owed, 0) == 300
+
+
+def test_better_paying_shops_are_not_raided(game, warmed):
+    """公開世界 W-312: 完全雇用の島で、店より賃金の低い施設が店の働き手を引き抜き続けた。"""
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    f = services.facility_of(island, game.config)
+    f.economy["wage"] = 10**7  # どの施設よりも高い賃金の店
+    run(game, world, 1)
+    assert f.economy.get("poached", 0) == 0

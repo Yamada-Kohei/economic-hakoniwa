@@ -486,6 +486,7 @@ def test_island_price_does_not_climb_while_the_outlet_fills_the_shortage(
     _short_of(island, f, good)
     held = 0
     for _ in range(4):
+        _short_of(island, f, good)  # 毎ターン品薄にする（ほかの売り手の出し方は道筋で変わる）
         _force_clearance(game, world, island, f, good)
         # ふだんの売りの希望価格は島の値段のまま（品薄で売り手が指値を上げた分は見ない）
         rate = freight_rates.facility_rates(island, game.defs, game.config).get(f.id, 0)
