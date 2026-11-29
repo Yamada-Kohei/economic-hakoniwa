@@ -144,6 +144,24 @@ def merchant_export(island: IslandState, amount: int) -> None:
     add(island, "assets.merchant", amount)
 
 
+def foreign_carrier(world: WorldState, currency: int, island_id: int, amount: int) -> None:
+    """外国の船（FX-88）に通貨 currency で amount 払った流れ。お金は島の外へ出て消える。払った島は
+    サービス収支の支払い。自国通貨なら海外の商人と同じく負債（liabilities.merchant）に、外貨なら
+    外貨の持ち高の減りに入れる。外貨を出した島は、非居住者の預金が減った分を同じ額で打ち消す。"""
+    island = world.islands[island_id]
+    value = value_of(world, island, currency, amount)
+    add(island, "services", -value)
+    if currency == island_id:
+        add(island, "liabilities.merchant", value)
+        return
+    add(island, "assets.fx", -value)
+    moved = island.scratch.setdefault(MOVED, {})
+    moved[str(currency)] = moved.get(str(currency), 0) - amount
+    issuer = world.islands[currency]
+    add(issuer, "liabilities.deposits", -amount)
+    add(issuer, "liabilities.merchant", amount)
+
+
 def goods_aid(donor: IslandState, recipient: IslandState, donor_value: int, value: int) -> None:
     """物の援助: 送った国は輸出と移転の支払い、受け取った国は輸入と移転の受け取り（どちらもその国の
     通貨の値。値段 0 の契約なのでお金は動かない）。"""

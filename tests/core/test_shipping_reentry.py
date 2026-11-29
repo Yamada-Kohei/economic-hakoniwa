@@ -339,10 +339,12 @@ def test_successor_needs_leftover_demand(game, warmed, on):  # noqa: F811
     assert shipping_of(island, game.config) is None
 
 
-def test_short_load_comes_only_from_what_could_not_be_carried(game, on):  # noqa: F811
+def test_short_load_comes_only_from_what_could_not_be_carried(game, on, monkeypatch):  # noqa: F811
     """残荷の作られ方（#5507・#5529・#5535）: 船腹が注文の一部しか積めないターンでは、残荷は
     （需要 − 実際に運んだ分）から作られ、運んだ分は含まれない。全量運べたターンは残荷が 0 で、
     次のターンの判定（前のターンの分）にも何も残らない。"""
+    # 受け皿（FX-88）は切る（契約の荷が船の数で残る形を作るため）
+    monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "enabled", False)
     world = generate_world(7, 4, game.config, game.defs)
     trade_run(game, world, 3)
     seller, buyer = world.islands[1], world.islands[2]

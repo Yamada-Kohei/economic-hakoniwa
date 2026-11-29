@@ -64,6 +64,7 @@ TRADE_GOODS = "trade_goods"
 # "merchant"。圏の市場の約定も、清算で決まった実際の相手の島で記録する（#5605）
 TRADE_PARTNERS = "trade_partners"
 PARTNER_MERCHANT = "merchant"
+PARTNER_FOREIGN_CARRIER = "foreign_carrier"  # 外国の船（FX-88）
 # TRADE の相手ごとの経路の内訳（#5605）。項目: <相手>.exports.<経路>・<相手>.imports.<経路>。
 # 経路は圏の市場（bloc）・二国間契約（contract）・海外の商人（merchant）
 TRADE_PARTNER_ROUTES = "trade_partner_routes"
