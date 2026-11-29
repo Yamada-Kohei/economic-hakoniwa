@@ -41,6 +41,7 @@ def world_state(world: WorldState) -> dict[str, Any]:
     state.setdefault("seq", {"bloc": 0, "contract": 0, "shipment": 0})
     state.setdefault("blocs", [])
     state.setdefault("contracts", [])
+    state.setdefault("contract_changes", [])
     state.setdefault("shipments", [])
     return state
 
@@ -124,18 +125,36 @@ def is_trade_facility(config: GameConfig, f: Facility) -> bool:
 
 
 def port_of(island: IslandState, config: GameConfig) -> Facility | None:
-    """動いている港（建っていて、閉鎖中・差し押さえ中でない。なければ None）。"""
-    for f in sorted(island.facilities, key=lambda f: f.id):
-        if is_port(config, f) and f.built and not is_stopped(f):
-            return f
-    return None
+    """動いている港（建っていて、閉鎖中・差し押さえ中でない。なければ None）。いくつもあれば番号の
+    一番小さい港。施設を並べ替えずに 1 回なめて選ぶ（W-236 K-1。貿易の段が 1 ターンに何万回も
+    呼ぶ）。"""
+    kind = config.get("trade.port_facility")
+    best: Facility | None = None
+    for f in island.facilities:
+        if f.kind == kind and f.built and not is_stopped(f) and (best is None or f.id < best.id):
+            best = f
+    return best
+
+
+def ports_of(island: IslandState, config: GameConfig) -> list[Facility]:
+    """動いている港の全部（番号の順）。扱える量はこの全部を合わせた 1 つの枠（W-310）。
+    荷の出入り口のマスは port_of の 1 つ。"""
+    kind = config.get("trade.port_facility")
+    return sorted(
+        (f for f in island.facilities if f.kind == kind and f.built and not is_stopped(f)),
+        key=lambda f: f.id,
+    )
 
 
 def shipping_of(island: IslandState, config: GameConfig) -> Facility | None:
-    for f in sorted(island.facilities, key=lambda f: f.id):
-        if is_shipping(config, f):
-            return f
-    return None
+    """海運業（種類だけで選ぶ。港と違い、建っているか・止まっているかは見ない。なければ None）。
+    いくつもあれば番号の一番小さい物を、並べ替えずに 1 回なめて選ぶ（W-236 K-1）。"""
+    kind = config.get("trade.shipping_facility")
+    best: Facility | None = None
+    for f in island.facilities:
+        if f.kind == kind and (best is None or f.id < best.id):
+            best = f
+    return best
 
 
 def traders_of(island: IslandState, config: GameConfig, turn: int | None = None) -> list[Facility]:

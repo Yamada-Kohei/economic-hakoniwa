@@ -54,6 +54,7 @@ build:  # 国営の施設が建つマスに同じ施設を建てると、建て�
       name: {type: string, maxLength: 32}
       note: {type: string, maxLength: 81}   # 記念碑の碑文に足す文（2 行まで。1 行 40 字まで）
       hidden: {type: boolean}               # true で地下に造る（ミサイル基地と核施設だけ。工期と資材が増え、ほかの国には見えない）
+      crane: {type: boolean}                # true で (x, y) の港に荷役のクレーンを入れる工事（W-310）
 
 explore:  # 探鉱（MI-68）: 島がまだ持っていない鉱業資源を 1 つ選び、それを掘る施設の建つ地形のマスに探鉱隊を置く
   admin_cost: 1
@@ -77,6 +78,19 @@ build_housing:
       y: {type: integer, minimum: 0}
       floors: {type: integer, minimum: 1}   # 足す床の数（最低の広さで住める人数）。level と、どちらか1つを書く
       level: {type: string}                 # 床を届かせる段階の名前（その段階の上限まで。settlements.yaml）
+
+force_relocate:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [x, y, to_x, to_y, count]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}        # 出る所（過密の町か、住宅地のないマス）
+      y: {type: integer, minimum: 0}
+      to_x: {type: integer, minimum: 0}     # 着く所（今ある町）
+      to_y: {type: integer, minimum: 0}
+      count: {type: integer, minimum: 1}    # 移す人数（過密の分まで）
 
 demolish:
   admin_cost: 1
@@ -555,6 +569,43 @@ cancel_contract:
     additionalProperties: false
     properties:
       contract: {type: integer, minimum: 1}
+
+# 受け取り方の切り替え（FX-69）: 買い手だけが、相手の承諾なしにすぐ替えられる。海の上の荷の
+# 行き先も書き換わる。条約の契約は替えられない
+set_contract_delivery:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [contract, delivery]
+    additionalProperties: false
+    properties:
+      contract: {type: integer, minimum: 1}
+      delivery: {enum: [market, warehouse]}
+
+# 条件の変更の申し込み（FX-70）: 量・値段・期間のうち変えたい物だけ書く（書かない物は今のまま）。
+# 何も書かずに出すと自分の申し込みの取り下げ。相手が accept_contract_change で受けるまで、
+# 前の条件が続く。量を 0 にはできない（やめる命令を使う）。物の援助・条約の契約は変えられない
+propose_contract_change:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [contract]
+    additionalProperties: false
+    properties:
+      contract: {type: integer, minimum: 1}
+      quantity: {type: number, exclusiveMinimum: 0}  # 1ターンの量
+      price: {type: integer, minimum: 0}             # 1 単位の値段（契約の通貨）
+      turns: {type: integer, minimum: 1, maximum: 600}  # 効くターンから数え直す期間
+      indefinite: {const: true}                     # 無期限に変える（turns とはどちらか一方）
+
+accept_contract_change:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [change]
+    additionalProperties: false
+    properties:
+      change: {type: integer, minimum: 1}  # 相手の変更の申し込みの番号
 
 # --- 産業政策と国際金融（フェーズ3-3） ---------------------------------------------------
 set_tariff:

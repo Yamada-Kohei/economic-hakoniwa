@@ -185,6 +185,7 @@ export class TilePanel {
       // 国の床（公営住宅。W-190・W-202）と、命令の工事の目標
       if (f.public_floor) rows.push(["国の床", `${(f.public_floor * f.floor_m2 / f.capacity).toLocaleString()} ㎡（家賃を国庫に払います）`]);
       if (f.housing_work) rows.push(["国の住宅の工事", `目標の床 ${f.housing_work.toLocaleString()} 人分まで、資材が買えた分だけ少しずつ足します`]);
+      if (f.housing_work_why) rows.push(["工事が待つわけ", f.housing_work_why]);
       // 町の商店（回7）: 町の段階ごとに建てられる数が決まる
       if (f.shop_slots != null) rows.push(["商店", `${(f.shops || 0).toLocaleString()} / ${f.shop_slots.toLocaleString()} 軒`]);
       if (f.next_level_name) {
@@ -220,8 +221,12 @@ export class TilePanel {
       rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
       if (water) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
-      // 設備の傷み（回6）: 傷んだ分は作れない
-      if (f.equipment != null) rows.push(["設備", `${Math.round(f.equipment * 100)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
+      // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
+      // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
+      if (f.equipment != null) {
+        const pct = f.equipment * 100;
+        rows.push(["設備", `${pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
+      }
       if (f.wage != null) rows.push(["賃金（1人1ターン）", f.wage.toLocaleString()]);
       // 土木業者（W-270）: 受けた工事・届けた工事・全力（直営の作業員の人数に直した単位）と単価
       if (f.contract) {
@@ -370,6 +375,7 @@ export class TilePanel {
     const isHousing = f.kind === this.defs.housing;
     const parts = [];
     if (isHousing) parts.push(this.housingForm(f));
+    if (isHousing && f.relocate && f.crowded > 0) parts.push(this.relocateForm(f));
     if (isHousing && f.shop_slots) {
       // 町の商店（回7）: 町のマスを選んで建てる。入る数は町の段階で決まる
       const full = (f.shops || 0) >= f.shop_slots;
@@ -394,6 +400,19 @@ export class TilePanel {
           <button type="submit">命令に追加</button>
         </form>`);
     }
+    if (f.crane && !f.crane.installed) {
+      const c = f.crane;
+      parts.push(`
+        <form class="actions" data-form="crane">
+          <h4>${escapeHtml(c.label)}</h4>
+          <input type="hidden" name="facility" value="${escapeHtml(c.facility)}">
+          <p class="hint">${escapeHtml(`${goodsText(c.materials)} / ${c.turns}`)}</p>
+          ${c.problem ? `<p class="warning">${escapeHtml(c.problem)}</p>` : ""}
+          <button type="submit">${escapeHtml(c.button)}</button>
+        </form>`);
+    } else if (f.crane?.installed) {
+      parts.push(`<p class="hint">${escapeHtml(f.crane.note)}</p>`);
+    }
     if (isHousing && !t.capital) {
       // 町（住宅地）は施設のページを持たないので、撤去は地図に残す（UI-77）
       parts.push(`<p class="actions"><button type="button" data-action="demolish">撤去（命令に追加）</button></p>`);
@@ -411,6 +430,23 @@ export class TilePanel {
         <h4>${heading}</h4>
         <p class="hint">国が住宅費の予算で資材を市場で買い、毎月少しずつ床を足します。住む人は国の床の家賃を国庫に払います。通勤圏に空いた平地があっても、高層の段階まで育てられます。</p>
         <label>足す床（最低の広さで住める人数） <input name="floors" type="number" min="1" step="1" required></label>
+        <button type="submit">命令に追加</button>
+      </form>`;
+  }
+
+  /** 強制移住（命令 force_relocate。W-286）。権威主義・全体主義の国で、過密の町の人を指した町へ移す。 */
+  relocateForm(f) {
+    const towns = (this.map.facilities || [])
+      .filter((g) => g.kind === this.defs.housing && !(g.x === this.tile.x && g.y === this.tile.y))
+      .map((g) => `<option value="${g.x},${g.y}">${escapeHtml(this.defs.settlements?.[g.level]?.name || "町")} (${g.x}, ${g.y})</option>`)
+      .join("");
+    if (!towns) return "";
+    return `
+      <form class="actions" data-form="relocate">
+        <h4>強制移住（住める数を超えた ${f.crowded.toLocaleString()} 人まで）</h4>
+        <p class="hint">国が運ぶ費用を国庫から運送業に払い、指した町へ移します。移る月は働かず、1 年のあいだ政情の目標が下がります。着いた町が住める数を超えれば、そこが過密になります。空きのある町へは、命じなくても人が自分で移ります。</p>
+        <label>移す先 <select name="target">${towns}</select></label>
+        <label>人数 <input name="count" type="number" min="1" max="${f.crowded}" step="1" value="${f.crowded}" required></label>
         <button type="submit">命令に追加</button>
       </form>`;
   }
@@ -644,12 +680,17 @@ export class TilePanel {
       this.addOrder("explore", { resource: data.get("resource"), x, y });
     } else if (form.dataset.form === "expand") {
       this.addOrder("build", { facility: data.get("facility"), x, y });
+    } else if (form.dataset.form === "crane") {
+      this.addOrder("build", { facility: data.get("facility"), x, y, crane: true });
     } else if (form.dataset.form === "shop") {
       const payload = { facility: "shop", x, y };
       if (name) payload.name = name;
       this.addOrder("build", payload);
     } else if (form.dataset.form === "place") {
       if (name) this.addOrder("rename_place", { x, y, name });
+    } else if (form.dataset.form === "relocate") {
+      const [toX, toY] = String(data.get("target")).split(",").map(Number);
+      this.addOrder("force_relocate", { x, y, to_x: toX, to_y: toY, count: Math.round(Number(data.get("count"))) });
     } else if (form.dataset.form === "housing") {
       this.addOrder("build_housing", { x, y, floors: Math.round(Number(data.get("floors"))) });
     }

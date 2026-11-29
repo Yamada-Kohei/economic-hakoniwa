@@ -17,6 +17,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, monuments, stock, stops
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
     CONSTRUCTION,
@@ -37,7 +38,7 @@ from hakoniwa_core.economy import (
     retail,
 )
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.economy.prices import site_material_cost
+from hakoniwa_core.economy.prices import plan_own_materials, site_material_cost
 from hakoniwa_core.economy.start import fund_facility, init_facility, operating_capital
 from hakoniwa_core.modules import infrastructure
 from hakoniwa_core.naming import assign_serial
@@ -50,6 +51,11 @@ from hakoniwa_core.units import part, to_basis
 
 def check_build(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
     kind = payload["facility"]
+    if payload.get("crane"):  # 港の荷役のクレーン（W-310）
+        problem = fac.crane_problem(defs, island, payload["x"], payload["y"])
+        if problem is not None:
+            raise OrderFailed(problem[0], **problem[1])
+        return
     if kind in defs.facilities and defs.facilities[kind].get("buildable") is False:
         raise OrderFailed("reason_not_buildable", facility=kind)
     problem = fac.placement_problem(
@@ -75,6 +81,13 @@ def check_build(island: IslandState, payload: dict[str, Any], defs: Defs) -> Non
 
 def build(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     kind, x, y = payload["facility"], payload["x"], payload["y"]
+    if payload.get("crane"):  # 港の荷役のクレーン（W-310）
+        problem = fac.crane_problem(ctx.defs, island, x, y)
+        if problem is not None:
+            raise OrderFailed(problem[0], **problem[1])
+        name = payload.get("name", "")
+        start_expansion(island, ctx, island.facility_at(x, y), name, crane=True)
+        return
     target = fac.expansion_target(island, kind, x, y)
     if target is not None:  # 同じ施設の建っているマスには建て増す（段6 A3）
         problem = fac.expansion_problem(ctx.defs, island, target)
@@ -124,13 +137,18 @@ def build(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> No
         monuments.stamp(ctx.defs, island, f, ctx.turn, payload.get("note", ""))
     assign_serial(island, f)
     if island.has_economy:
+        plan_own_materials(island, ctx.defs, ctx.config, f)  # 資材をその場で作るか（W-289）
         f.ext["material_estimate"] = site_material_cost(island, ctx.defs, ctx.config, f)
     island.facilities.append(f)
     island.log.append(LogEntry("construction_started", {"facility": kind, "x": x, "y": y}))
 
 
 def start_expansion(
-    island: IslandState, ctx: StageContext, target: Facility, name: str = ""
+    island: IslandState,
+    ctx: StageContext,
+    target: Facility,
+    name: str = "",
+    crane: bool = False,
 ) -> Facility:
     """施設 target の建て増しの工事を始める（段6 A3）。工事は町の中の店と同じくマスを取らない負の
     位置に置き、働く場所（SITE）を target のマスにする。資材・人手・お金の出どころは新しく建てる
@@ -151,16 +169,27 @@ def start_expansion(
     )
     turns = ctx.defs.facilities[target.kind]["construction"]["turns"]
     steps = fac.grade_steps(ctx.defs, target.kind)
+    size = fac.size_of(target) + fac.pending_expansions(island, target)
+    factor = 1 if crane else fac.expansion_factor(ctx.defs, target.kind, size)
+    if crane:  # クレーンの工事は資材・人手・工期がクレーンのもの（W-310）
+        f.ext[fac.CRANE] = True
+        turns = ctx.defs.facilities[target.kind]["crane"]["turns"]
+    if factor != 1:  # 良い場所を使い切った後の建て増しは、資材も人手も多く要る（W-310）
+        f.ext["materials_factor"] = factor
+        f.ext["labor_factor"] = factor
     if steps:  # 農場は規模でなく段階を上げる工事（W-190）。工期と資材はその段階のもの
         step = steps[fac.grade_of(target)]
         f.ext[fac.GRADE_TO] = step["grade"]
         turns = step["turns"]
     factor = planning.build_factor(island, ctx.defs)
-    if factor != 1.0 or steps:
+    if factor != 1.0 or steps or crane:
         f.ext["build_total"] = max(fac.FULL, round(turns * factor * fac.FULL))
     if island.has_economy:
         f.ext["material_estimate"] = site_material_cost(island, ctx.defs, ctx.config, f)
     island.facilities.append(f)
+    if crane:
+        island.log.append(LogEntry("crane_started", {"x": target.x, "y": target.y}))
+        return f
     if steps:
         island.log.append(
             LogEntry(
@@ -372,8 +401,12 @@ class Construction(IslandStage):
             "short_wages",
             "build_total",
             "materials_factor",
+            "labor_factor",
             fac.SITE_WORK,
+            fac.OWN_MATERIALS,
             fac.GRADE_BUILD,
+            "site_short",  # 民営の工事の買い負けと指値（W-292。market の SITE_SHORT・SITE_BIDS）
+            "site_bids",
         ):
             f.ext.pop(key, None)
         for key in ("no_materials_turns", "no_workers_turns", "stalled_turns"):
@@ -406,6 +439,20 @@ class Construction(IslandStage):
             fund_facility(island, ctx.defs, ctx.config, f, Payer(ledger.GOV, CONSTRUCTION))
 
 
+def rescale_target(defs: Defs, config: GameConfig, f: Facility, size: int) -> None:
+    """建て増しで規模が size になった施設 f の操業目標を割り直す（段6 A3）。
+
+    操業目標は全力に対する割合なので、規模が増えた分だけ割り直す（作る量を一度に跳ねさせず、
+    売れ行きを見ながら上げる。W-186 回3）。割り直すのは、市場の段の終わりに売れ行きで目標を
+    上げ直す施設（電気のほかの物を作る施設）だけ。物を作らない施設（学校・大学・警察・軍の施設）は
+    上げ直す道がないので割り直さず、建て増した分の人を予算の許す分だけすぐ雇う。発電所は毎ターン
+    電気の需要から目標を決め直す（power_target）ので割り直さない。"""
+    power = config.get("power.good")
+    outputs = fac.recipe_of(defs, f)["outputs"]
+    if "target" in f.economy and any(g != power for g in outputs):
+        f.economy["target"] = f.economy["target"] * (size - 1) // size
+
+
 def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> None:
     """建て増しの工事が済んだ（段6 A3）: 建て増す施設の規模を 1 つ上げ、工事にかかった設備の額と
     新品の設備を足し、工事の残りの資材を国の倉庫に移して、工事を取り除く。建て増す施設がもうない
@@ -416,7 +463,8 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     target = island.facility(old or -1)
     x, y = fac.position(site)
     if target is None or not (target.built or target.ext.get("repair")):
-        if fac.GRADE_TO in site.ext:  # 段階の工事は新しい農場にならない。資材を倉庫に戻してやめる
+        # 段階やクレーンの工事は新しい施設にならない。資材を倉庫に戻してやめる
+        if fac.GRADE_TO in site.ext or site.ext.get(fac.CRANE):
             _drop_expansion(island, site, ctx)
             return
         site.ext.pop(fac.EXPANDS, None)
@@ -437,14 +485,19 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         _drop_expansion(island, site, ctx)
         return
     stock.move_to_warehouse(site.stock, island.warehouse, ctx.turn, defs.goods)
+    if site.ext.get(fac.CRANE):  # クレーンは規模を変えず、港に印を付ける（W-310）
+        target.ext[fac.CRANE] = True
+        island.facilities.remove(site)
+        island.log.append(LogEntry("crane_installed", {"x": x, "y": y}))
+        if island.has_economy:
+            paid = site.economy.get("capital", 0)
+            target.economy["capital"] = target.economy.get("capital", 0) + paid
+        return
     grade = site.ext.get(fac.GRADE_TO)
     if grade is None:
         size = fac.size_of(target) + 1
         target.ext[fac.SIZE] = size
-        if "target" in target.economy:
-            # 操業目標は全力に対する割合なので、規模が増えた分だけ割り直す（作る量を一度に
-            # 跳ねさせず、売れ行きを見ながら上げる。W-186 回3）
-            target.economy["target"] = target.economy["target"] * (size - 1) // size
+        rescale_target(defs, ctx.config, target, size)
     else:  # 農場の段階を上げる工事（W-190）
         size = fac.size_of(target)
         _raise_grade(island, defs, target, int(grade))

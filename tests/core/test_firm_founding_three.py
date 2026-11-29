@@ -62,6 +62,20 @@ def _pledged(island):
     )
 
 
+def _clear_pledges(island):
+    """資本家階級の株を担保にした今の借入を、政府から渡したお金で返して 0 にする（世界の道筋で
+    前のターンまでに借りた分が大口融資の規制の残りを使い、試験の借入が入らないことがある）。"""
+    owners = household(OWNERS)
+    for loan in banks.loans_by_borrower(island, owners):
+        if loan.purpose != banks.PLEDGE:
+            continue
+        left = banks.outstanding(island, loan)
+        ledger.pay(island, ledger.GOV, owners, left, "grant")
+        banks.repay(island, loan, left)
+    banks.drop_settled(island)
+    assert _pledged(island) == 0
+
+
 def _set_owners(island, amount):
     """資本家階級の預金を amount にする（政府とのやり取りで）。"""
     owners = household(OWNERS)
@@ -160,6 +174,7 @@ def test_capitalists_borrow_on_their_shares_to_found_a_firm(game, base):
     config = game.config
     amount = 2_000_000
     equity = round_money(amount * config.get("firms.startup_equity_share"))
+    _clear_pledges(island)
     _set_owners(island, equity // 4)
     firm = co.entity(number)
     ledger.pay(island, firm, ledger.GOV, co.spare(island, number), "subsidy")
@@ -189,7 +204,9 @@ def test_no_pledge_when_the_owners_have_enough(game, base):
     """預金で出せるなら株を担保に借りない。誰も出せなければ、借りられる額をわけに書く。"""
     world, island, ctx, f, number, other = _setup(game, base)
     amount = 2_000_000
-    _set_owners(island, amount)
+    # 出資に回せるのは暮らしの分（FM-58）を残した預金なので、その分を足して置く（暮らしの分は
+    # 食べ物の値段で変わる。LB-20 の献立で穀物寄りの食べ方になり、2,000,000 では足りなくなった）
+    _set_owners(island, amount + living_keep(island, game.defs, game.config))
     plan = EntryExit()._finance(island, ctx, amount, 10**12, other)
     assert isinstance(plan, list) and island.scratch[ENTRY_PLEDGE] == []
     reason, args = EntryExit()._finance(island, ctx, 10**15, 10**15, other)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import string
 from collections import Counter
 from collections.abc import Mapping
@@ -28,6 +29,7 @@ from hakoniwa_core.military import army
 from hakoniwa_core.modules import production
 from hakoniwa_core.naming import default_place_style, place_of, place_styles
 from hakoniwa_core.orders import OrderCheck, check_order
+from hakoniwa_core.trade import ships as trade_ships
 from hakoniwa_core.units import from_milli, to_basis
 from server import jsonbody
 from server.accounts import keys
@@ -37,6 +39,7 @@ from server.orders.models import Order
 from server.turns import services as turn_services
 from server.web import budget_guide, display, order_confirm, overview, rankings, reports
 from server.web import chain as chain_views
+from server.web import changes as changes_views
 from server.web import country as country_views
 from server.web import diplomacy as diplomacy_views
 from server.web import facility_page as facility_views
@@ -347,6 +350,7 @@ def island_map(request, island_id: int):
     infra は種類ごとの整備度（%）の並び、infra_queue はインフラの工事の列（[種類, x, y]）。
     ?freight=1 のときだけ、陸のマスごとの拠点までの運賃の率（freight、1万分の1。海は null）も返す
     （計算が重いので、重ね表示で選んだときだけ読む）。
+    ?changes=1 のときだけ、持ち主に、前のターンから変わったマス（changed）も返す。
     """
     island = get_object_or_404(m.Island, pk=island_id)
     columns = ["terrain", "population", "zone", "infra", "pollution", "ext"]
@@ -396,9 +400,16 @@ def island_map(request, island_id: int):
     data["infra_why"] = display.works_why(island.economy)
     if request.GET.get("freight"):
         data.update(_freight(island))
+    if request.GET.get("changes") and mine:
+        # 前のターンから変わったマスの印（案3 の静止版）。前のターンの写しと比べるので、
+        # 切り替えたときだけ読む。持ち主の地図だけに出す（他国の施設の変化は見せない）
+        data["changed"] = changes_views.changed_cells(island)
     # 部隊の印は、見ている国に見えるものだけ（自分の部隊と、見える範囲に入った相手の部隊。
     # 陣地と占領は誰にでも見える）
     data["units"] = military_views.island_units(island, letter_services.own_island(request.user))
+    # 港に停泊中の商船（案6）と、母港に繋留中の艦隊（W-100）。地図に船を浮かべるための材料
+    data["sea_traffic"] = _sea_traffic(island)
+    data["harbor_fleets"] = military_views.harbor_fleets(island, viewer)
     facilities = [
         {
             "number": f.number,
@@ -440,6 +451,15 @@ def island_map(request, island_id: int):
             **data,
         }
     )
+
+
+def _sea_traffic(island: m.Island) -> int:
+    """島の俯瞰図の沖に浮かべる商船の隻数（案6）: この島から出た荷とこの島へ向かう荷の、
+    航海中の重さを船の数に直して切り上げた数（世界地図の航路の船の数と同じ換算。公開の情報）。"""
+    config = get_game().config
+    shipments = trade_views.world_state(island.world)["shipments"]
+    load = sum(s["load"] for s in shipments if island.id in (s["from"], s["to"]))
+    return math.ceil(trade_ships.ships_of_load(config, load) / trade_ships.MILLI)
 
 
 def _freight(island: m.Island) -> dict[str, Any]:

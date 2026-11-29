@@ -3,13 +3,17 @@
 // ほかのマスを押すとそのマスの情報だけに替わる。地図を動かすと窓もマスに付いて動く。
 
 import { attachControls } from "./controls.js";
+import { GLOW_SECONDS, glowAlpha, readLightMode, readSmokeShown, writeLightMode, writeSmokeShown } from "./anim.js";
+import { changeMarks, readChangesShown, writeChangesShown } from "./changes.js";
+import { readFlagShown, writeFlagShown } from "./flagtoggle.js";
 import { drawMinimap, minimapTile } from "./minimap.js";
 import { BARS, FILL, overlayLegend, readOverlayMode, writeOverlayMode } from "./overlays/bars.js";
 import { overlayList } from "./overlays/index.js";
 import { lift, tileToWorld, worldToTile } from "./projection.js";
 import { drawIsland } from "./renderer.js";
 import { drawRuler, readRulerShown, writeRulerShown } from "./ruler.js";
-import { loadSprites } from "./sprites.js";
+import { placeShips, readFleetShown, readMerchantShown, shipCounts, writeFleetShown, writeMerchantShown } from "./ships.js";
+import { loadFlag, loadSprites, spritePriorityKeys } from "./sprites.js";
 import { OrderQueue } from "../island/orders.js";
 import { TilePanel } from "../island/panel.js";
 import { MissileTarget } from "../island/missiles.js";
@@ -52,10 +56,22 @@ const storage = (() => {
     return null; // 覚えられない窓では毎回棒に戻る
   }
 })();
+/** 軽量モードの既定（#6050）: 画面が狭い（幅760px以下）ときだけ入。 */
+function lightDefault() {
+  return narrow.matches;
+}
 const state = {
   selected: null, marked: new Set(), overlay: null, overlayMode: readOverlayMode(storage),
-  sprites: new Map(), undergroundLabel: words().hidden,
+  sprites: new Map(), flag: null, undergroundLabel: words().hidden,
   ruler: readRulerShown(storage), // 縁の目盛りと座標（UI-85）。既定は出さない
+  changes: readChangesShown(storage), changeMarks: null, // 前のターンから変わったマスの印（案3）。既定は出さない
+  flagShown: readFlagShown(storage), // 首都の旗（案23）を出すか。既定は出す
+  // 第2波の表示（anim.js）: 煙（案1。既定は出す）、軽量モード（案47。
+  // 既定は画面が狭いときだけ入。#6050）
+  smoke: readSmokeShown(storage),
+  light: readLightMode(storage, lightDefault()), animTime: 0, glow: 0,
+  merchantShown: readMerchantShown(storage), // 港の商船（案6）を出すか。既定は出す
+  fleetShown: readFleetShown(storage), // 母港の艦隊（W-100）を出すか。既定は出す
 };
 let pending = false;
 
@@ -69,7 +85,13 @@ function redraw() {
   requestAnimationFrame(() => {
     pending = false;
     try {
-      drawIsland(ctx, map, defs, view, state);
+      const shipsShown = { merchant: state.merchantShown, fleet: state.fleetShown };
+      drawIsland(ctx, map, defs, view, {
+        ...state,
+        flag: state.flagShown ? state.flag : null,
+        ships: placeShips(map, defs, shipsShown),
+      });
+      refreshShipsLegend(shipCounts(map, defs, shipsShown));
       if (state.ruler) drawRuler(ctx, map, view, theme);
       if (minimap) drawMinimap(minimap, map, defs, state.selected);
       placePopover();
@@ -79,6 +101,46 @@ function redraw() {
       showLoadFailure();
     }
   });
+}
+
+// 動きの駆動（第2波）: 煙と変化マスの光に要るときだけ、約100ミリ秒に1回描き直す。
+// 軽量モードでは駆動しない（煙は静止した姿で描かれる）。光は初回表示で一度だけ。
+let animFrame = null;
+let lastAnimDraw = 0;
+let glowStartMs = null;
+let glowPending = false;
+
+function animNeeded() {
+  return !state.light && (state.smoke || glowPending || glowStartMs !== null);
+}
+
+function animStep(now) {
+  animFrame = null;
+  if (glowPending) {
+    glowPending = false;
+    glowStartMs = now;
+  }
+  if (glowStartMs !== null) {
+    state.glow = glowAlpha((now - glowStartMs) / 1000);
+    if (now - glowStartMs >= GLOW_SECONDS * 1000) {
+      glowStartMs = null;
+      state.glow = 0;
+    }
+  }
+  if (now - lastAnimDraw >= 100) {
+    lastAnimDraw = now;
+    state.animTime = now / 1000;
+    redraw();
+  }
+  if (animNeeded()) animFrame = requestAnimationFrame(animStep);
+}
+
+function syncAnim() {
+  if (animNeeded() && animFrame === null) animFrame = requestAnimationFrame(animStep);
+  if (!animNeeded() && animFrame !== null) {
+    cancelAnimationFrame(animFrame);
+    animFrame = null;
+  }
 }
 
 /** マスの中ほどの、地図の上の位置（CSS ピクセル）。 */
@@ -285,6 +347,137 @@ if (overlaySelect) {
   overlaySelect.addEventListener("change", () => showOverlay(overlaySelect.value));
 }
 
+// 前のターンから変わったマスの印（案3 の静止版）。材料は初めて出したときに地図の API から読む。
+// 出すかどうかは覚え、次に開いたときも使う（座標の目盛りと同じ流儀）
+const changesToggle = document.getElementById("map-changes");
+const changesLegend = document.getElementById("changes-legend");
+async function applyChanges() {
+  if (changesLegend) changesLegend.hidden = !state.changes;
+  if (state.changes && map.changed === undefined) {
+    try {
+      const extra = await fetch(`${canvas.dataset.api}?changes=1`).then((r) => r.json());
+      map.changed = extra.changed || [];
+    } catch {
+      map.changed = [];
+    }
+  }
+  state.changeMarks = state.changes ? changeMarks(map) : null;
+  // 初回表示で一度だけ光らせる（第2波）。軽量モードでは光らせない
+  if (state.changes && state.changeMarks?.size && !state.light) glowPending = true;
+  syncAnim();
+  redraw();
+}
+if (changesToggle) {
+  changesToggle.checked = state.changes;
+  changesToggle.addEventListener("change", () => {
+    state.changes = changesToggle.checked;
+    writeChangesShown(storage, state.changes);
+    applyChanges();
+  });
+  if (state.changes) applyChanges();
+}
+
+// 首都の旗（案23）の表示の切り替え（案44 の旗の分）。出すかどうかは覚え、
+// 次に開いたときも使う（変わったマスと同じ流儀）
+const flagToggle = document.getElementById("map-flag");
+if (flagToggle) {
+  flagToggle.checked = state.flagShown;
+  flagToggle.addEventListener("change", () => {
+    state.flagShown = flagToggle.checked;
+    writeFlagShown(storage, state.flagShown);
+    redraw();
+  });
+}
+
+// 煙（案1）と軽量モード（案47）の切り替え（第2波、案44 の表示の切り替え）。
+// 出すかどうかは覚え、次に開いたときも使う（変わったマスと同じ流儀）
+const smokeToggle = document.getElementById("map-smoke");
+const smokeLegend = document.getElementById("smoke-legend");
+function applySmoke() {
+  if (smokeLegend) smokeLegend.hidden = !state.smoke;
+  syncAnim();
+  redraw();
+}
+if (smokeToggle) {
+  smokeToggle.checked = state.smoke;
+  smokeToggle.addEventListener("change", () => {
+    state.smoke = smokeToggle.checked;
+    writeSmokeShown(storage, state.smoke);
+    applySmoke();
+  });
+}
+applySmoke();
+
+const lightToggle = document.getElementById("map-light");
+if (lightToggle) {
+  lightToggle.checked = state.light;
+  lightToggle.addEventListener("change", () => {
+    state.light = lightToggle.checked;
+    writeLightMode(storage, state.light);
+    if (state.light) {
+      glowPending = false;
+      glowStartMs = null;
+      state.glow = 0;
+    }
+    syncAnim();
+    redraw();
+  });
+}
+// 沖の商船（案6。貿易の荷の量に応じた隻数）と母港の艦隊（W-100）の表示の切り替え。出すかどうかは別々に覚え、
+// 次に開いたときも使う（首都の旗と同じ流儀）。凡例は、材料のある側だけを出す。
+// 商船の隻数は「停泊中の商船（推計）N隻／地図にM隻」の形で、データの隻数と
+// 地図に描けた隻数を分けて出す（掲示板 #6148）。描き直しのたびに割り当てを
+// 計算し直すので、凡例の隻数も描き直しのたびに更新する（refreshShipsLegend）
+const shipsMerchantToggle = document.getElementById("map-ships-merchant");
+const shipsFleetToggle = document.getElementById("map-ships-fleet");
+const shipsLegend = document.getElementById("ships-legend");
+const shipsMerchantPart = document.getElementById("ships-merchant-part");
+const shipsMerchantTotal = document.getElementById("ships-merchant-total");
+const shipsMerchantPlaced = document.getElementById("ships-merchant-placed");
+const shipsFleetPart = document.getElementById("ships-fleet-part");
+const shipsOmitNote = document.getElementById("ships-omit-note");
+let lastShipCounts = null;
+function refreshShipsLegend(counts) {
+  lastShipCounts = counts;
+  if (!shipsLegend) return;
+  const merchantVisible = state.merchantShown && counts.merchantKnown;
+  const fleetVisible = state.fleetShown && counts.fleetTotal > 0;
+  if (shipsMerchantPart) shipsMerchantPart.hidden = !merchantVisible;
+  if (shipsFleetPart) shipsFleetPart.hidden = !fleetVisible;
+  if (shipsMerchantTotal) shipsMerchantTotal.textContent = String(counts.merchantTotal);
+  if (shipsMerchantPlaced) shipsMerchantPlaced.textContent = String(counts.merchantPlaced);
+  if (shipsOmitNote) {
+    shipsOmitNote.hidden = !(
+      counts.merchantPlaced < counts.merchantTotal || counts.fleetPlaced < counts.fleetTotal
+    );
+  }
+  shipsLegend.hidden = !(merchantVisible || fleetVisible);
+}
+function applyShipsLegend() {
+  // 地図を読み終わるまでは隻数が分からないので、その間は隠したままにする
+  if (lastShipCounts) refreshShipsLegend(lastShipCounts);
+  else if (shipsLegend) shipsLegend.hidden = true;
+}
+if (shipsMerchantToggle) {
+  shipsMerchantToggle.checked = state.merchantShown;
+  shipsMerchantToggle.addEventListener("change", () => {
+    state.merchantShown = shipsMerchantToggle.checked;
+    writeMerchantShown(storage, state.merchantShown);
+    applyShipsLegend();
+    redraw();
+  });
+}
+if (shipsFleetToggle) {
+  shipsFleetToggle.checked = state.fleetShown;
+  shipsFleetToggle.addEventListener("change", () => {
+    state.fleetShown = shipsFleetToggle.checked;
+    writeFleetShown(storage, state.fleetShown);
+    applyShipsLegend();
+    redraw();
+  });
+}
+applyShipsLegend();
+
 // 棒と塗り分けの切り替え（UI-79）。選んだ表し方は覚え、次に開いたときも使う
 if (barsToggle) {
   barsToggle.checked = state.overlayMode === BARS;
@@ -342,11 +535,12 @@ if (map.mine) {
   });
 }
 
-// 絵は読み込めたら描き直す（読み込むまでは色の箱で描く）
-loadSprites(theme).then((sprites) => {
-  state.sprites = sprites;
-  redraw();
-});
+// 絵は 1 枚読めるごとに描き直す（読み込むまでは色の箱で描く）。この島で使う絵を先に読み、
+// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない
+loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+
+// 首都のマスに立てる旗（その国の旗の画像）。読めたら描き直す
+if (canvas.dataset.flag) loadFlag(canvas.dataset.flag, (flag) => { state.flag = flag; redraw(); });
 
 // ターンログのリンクなどから ?x=..&y=.. で来たら、そのマスを選ぶ
 const params = new URLSearchParams(location.search);

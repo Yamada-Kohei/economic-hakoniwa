@@ -245,7 +245,10 @@ thermal_power_plant:
   industry: energy
   terrain: [plain]
   construction: {turns: 5, labor: 600, materials: {building_materials: 25, steel: 10, machinery: 5}}
-  workers: {general: 550, engineer: 50}
+  # 働き手は電力会社 1 社分として数える（PW-xx）: 発電所の運転員・保守員（一般 16・技術者 8）に、
+  # 送電線と変電所の保守・配電・検針と料金の分（1 単位の電気あたり約 1.2 人。一般 24・技術者 12）を足す。
+  # ゲームには送配電と電気の販売をする施設がないので、ここで数える
+  workers: {general: 40, engineer: 20}
   priority: 8
   pollution: {amount: 6, radius: 2}
   factors: {infra: 0.4, education: 0.3}
@@ -269,7 +272,9 @@ hydro_power_plant:
   industry: energy
   terrain: [mountain]
   construction: {turns: 8, labor: 1000, materials: {building_materials: 60, steel: 10, machinery: 5}}
-  workers: {general: 270, engineer: 30}
+  # 電力会社 1 社分（火力と同じ数え方）: 発電所は遠隔で動かし、燃料も灰もないので見回りと保守の班だけ
+  # （一般 3・技術者 3）。送配電と販売の分（一般 15・技術者 9）は作る電気に比例し、火力と同じだけ要る
+  workers: {general: 18, engineer: 12}
   priority: 8
   factors: {infra: 0.2, education: 0.3, water: 1}
   water:
@@ -723,14 +728,21 @@ contractor:
   recipes:
     default: {}
 
-# 港（フェーズ3-1）。島の外との物の出入りはすべて港を通ります。国が建て（民営では建たない）、島に1つ。
+# 港（フェーズ3-1）。島の外との物の出入りはすべて港を通ります。国が建て（民営では建たない）、島に2つ
+# まで。1 つの港は規模 3 まで建て増せる（2 回目の建て増しは良い岸を使い切った後なので 1.5 倍。W-310）。
+# 扱える量は島の港を合わせた 1 つの枠。
 # 荷の積み下ろしは 1 ターンに game.yaml の trade.port_capacity トンまで。働く人は扱った荷の量に合わせて
 # 雇い（trade.port_labor）、荷 1 トンごとに使用料を受け取ります。
 port:
   category: transport
   terrain: [plain]
   coastal: true
-  max_per_island: 1
+  max_per_island: 2
+  expandable: true
+  max_size: 3
+  expansion_factors: [1, 1.5]   # 1回目・2回目の建て増しの資材と人手の倍率
+  # 荷役のクレーン（W-310。会議 2026-11-29）: 1 つの港に 1 回。済むとその港の扱える量が capacity 倍
+  crane: {turns: 3, labor: 300, materials: {machinery: 2, steel: 8}}
   construction: {turns: 6, labor: 500, materials: {building_materials: 30, steel: 10, machinery: 1}}
   workers: 300
   priority: 7

@@ -7,7 +7,10 @@
 <p class="muted">{% translate "世界がまだありません。" %}</p>
 {% else %}
 <p>{% blocktranslate with t=data.turn|turn_date %}{{ t }}の統計です。{% endblocktranslate %}
-  {% if data.base_name %}{% blocktranslate with c=data.base_name %}お金の額は、今の為替レートで「{{ c }}」に直して比べています。{% endblocktranslate %}{% endif %}</p>
+  {% if data.official.by_population %}{% blocktranslate with c=data.official.anchor_name %}順位は公式の基準で決まります。基準の通貨は「{{ c }}」です（為替の取引がまだ少ないので、人口のいちばん多い国の通貨）。比べる通貨を替えても、順位は変わりません。{% endblocktranslate %}
+  {% elif data.official %}{% blocktranslate with c=data.official.anchor_name w=data.official.window %}順位は公式の基準で決まります。基準の通貨は「{{ c }}」（直近{{ w }}ターンでいちばん流通している通貨）です。比べる通貨を替えても、順位は変わりません。{% endblocktranslate %}
+  {% elif data.base_name %}{% blocktranslate with c=data.base_name %}お金の額は、今の為替レートで「{{ c }}」に直して比べています。{% endblocktranslate %}{% endif %}</p>
+<p class="hint">{% translate "国名の横の小さな線は、直近2年の人口（青）・GDP（赤）・1人あたり所得（緑）の推移です。線は国ごとに、期間内の最大と最小に合わせて伸縮しています。" %}</p>
 {% if data.currencies|length > 1 %}
 <form method="get" class="actions">
   <label>{% translate "比べる通貨" %} <select name="base">
@@ -27,7 +30,7 @@
       <thead><tr><th>{% translate "順位" %}</th><th>{% translate "国" %}</th><th>{% translate "値" %}</th></tr></thead>
       <tbody>
         {% for r in c.rows %}
-        <tr data-ranked="{{ r.rank|yesno:'1,0' }}"><td>{% if r.rank %}{{ r.rank }}{% else %}-{% endif %}</td><td><a href="{% url 'island_economy' r.island %}">{{ r.name }}</a></td><td>{% if r.rank %}{{ r.text }}{% else %}<span class="muted">{% translate "為替レートがなく直せない" %}</span>{% endif %}</td></tr>
+        <tr data-ranked="{{ r.rank|yesno:'1,0' }}"><td>{% if r.rank %}{{ r.rank }}{% else %}-{% endif %}</td><td><a class="country-link" href="{% url 'island_economy' r.island %}"><img class="table-flag" src="{% url 'island_flag' r.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ r.name }}</span></a>{% include "web/trend_lines.html" with trends=r.trends %}</td><td>{% if r.rank %}{{ r.text }}{% else %}<span class="muted">{% translate "為替レートがなく直せない" %}</span>{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -48,12 +51,26 @@
         {% for i in data.industries %}
         <tr>
           <td>{{ i.name }}</td><td>{{ i.title }}</td>
-          <td>{% if i.holder %}<a href="{% url 'island_economy' i.holder %}">{{ i.holder_name }}</a>{% else %}<span class="muted">{% translate "まだいない" %}</span>{% endif %}</td>
-          <td>{% for t in i.top %}{{ t.rank }}. <a href="{% url 'island_economy' t.island %}">{{ t.name }}</a> <small class="muted">{% blocktranslate with n=t.turns|floatformat:"-1g" %}{{ n }} ターン分{% endblocktranslate %}</small>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">-</span>{% endfor %}</td>
+          <td>{% if i.holder %}<a class="country-link" href="{% url 'island_economy' i.holder %}"><img class="table-flag" src="{% url 'island_flag' i.holder %}" alt="" width="24" height="16" loading="lazy"><span>{{ i.holder_name }}</span></a>{% else %}<span class="muted">{% translate "まだいない" %}</span>{% endif %}</td>
+          <td>{% for t in i.top %}{{ t.rank }}. <a class="country-link" href="{% url 'island_economy' t.island %}"><img class="table-flag" src="{% url 'island_flag' t.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ t.name }}</span></a> <small class="muted">{% blocktranslate with n=t.turns|floatformat:"-1g" %}{{ n }} ターン分{% endblocktranslate %}</small>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">-</span>{% endfor %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+</section>
+
+<section class="panel" id="awards">
+  <h2>{% translate "世界の賞と受賞国" %}</h2>
+  <p class="hint">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% url 'help' %}#country-pages">{% translate "賞の手引き" %}</a></p>
+  <div class="award-grid">
+    {% translate "繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "超繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "究極繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "平和賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "平穏賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "災難賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
+    {% translate "ターン杯" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
   </div>
 </section>
 
@@ -68,7 +85,7 @@
         {% for f in data.firms %}
         <tr>
           <td>{{ f.rank }}</td><td>{{ f.name }}</td>
-          <td><a href="{% url 'island_facilities' f.island %}">{{ f.island_name }}</a></td>
+          <td><a class="country-link" href="{% url 'island_facilities' f.island %}"><img class="table-flag" src="{% url 'island_flag' f.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ f.island_name }}</span></a></td>
           <td>{{ f.owner_name }}</td>
           <td>{{ f.count }}<br><small class="muted">{{ f.kinds }}</small></td>
           <td class="num">{{ f.workers }}</td>

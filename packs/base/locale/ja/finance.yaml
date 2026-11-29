@@ -4,8 +4,10 @@ equity_return: 出資の払い戻し
 sale: 代金
 ship_order: 船の前注文の代金
 ship_order_refund: 船の前注文の返金
+ship_purchase: 倉庫の船の買い取り
 electricity: 電気代
 freight: 運賃
+relocation_freight: 強制移住の運賃
 contract: 公共事業の請負の代金
 wage: 賃金
 unemployment_benefit: 失業手当
@@ -76,6 +78,8 @@ migrant_deposits: 移民の持ち出した預金
 emigrant_seized: 出国した人の預金の引き取り
 fx_swap: 中央銀行どうしの融通
 swap_interest: 中央銀行どうしの融通の利子
+fx_deposit: 外貨の預け入れと引き出し（計画経済）
+fx_plan_loan: 融通で借りた外貨の受け渡し（計画経済）
 bond_1y: 1年国債
 bond_5y: 5年国債
 bond_10y: 10年国債

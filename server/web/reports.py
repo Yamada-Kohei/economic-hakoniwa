@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from django.db.models import Max, Q
+from django.utils.translation import gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stops
@@ -196,6 +197,7 @@ _EXTRA_STATS = [
     ("fx.reserves", "外貨準備（政府と中央銀行の外貨と外国の国債、融通で貸した外貨）", "money"),
     ("fx.swap.borrowed", "中央銀行が融通で借りている額（自国通貨に直す）", "money"),
     ("fx.swap.lent", "中央銀行が融通で貸している額（自国通貨に直す）", "money"),
+    ("fx.swap.waived", "融通の貸しで免除した利子の累計（自国通貨に直す）", "money"),
     ("foreign_bonds.gov", "政府が持つ外国の国債（時価）", "money"),
     ("foreign_bonds.cb", "中央銀行が持つ外国の国債（時価）", "money"),
     ("foreign_bonds.banks", "市中銀行が持つ外国の国債（時価）", "money"),
@@ -280,6 +282,7 @@ _EXTRA_STATS = [
     ("population.overcrowded", "過密居住者数（住宅の上限を超えて住む人）", "人"),
     ("export.freight", "輸出・他国に貸した船の運賃", "money"),
     ("import.freight", "輸入・他国の船を借りた運賃", "money"),
+    ("import.cloth", gettext_lazy("輸入・布地"), "money"),
 ]
 _STATS = {key: (label, unit) for key, label, unit in [*display.SUMMARY_STATS, *_EXTRA_STATS]}
 # 名前の頭が財のもの（後ろに財の名前が続く）
@@ -1085,7 +1088,8 @@ def short_facilities(
 
 def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
     """自国の施設（町を除く。民営と工事中を含む）の一覧: 状態・人手・直近のターンの損益・直近の
-    数ターンの損益の合計・預金・借入。帳簿の turn は直近の決算のターン。"""
+    数ターンの損益の合計・預金・借入。帳簿の turn は直近の決算のターン。
+    並びは種別（定義の順）→生産方式（定義の順）→建てた順（番号）。"""
     game = get_game()
     defs, config = game.defs, game.config
     state = display.island_for_naming(island)
@@ -1097,10 +1101,11 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             island=island, turn__gt=last - display.BOOK_TURNS
         ).order_by("-turn"):
             recent[b.facility].append(b)
-    rows = []
+    keyed: list[tuple[tuple[int, int, int], dict[str, Any]]] = []
     total = 0
     shops: list[dict[str, Any]] = []
     facts = slowdown.Facts(island, state)  # 生産調整中のわけ（W-250）に使う数
+    kind_order = {kind: i for i, kind in enumerate(defs.facilities)}  # 種別の並びは定義の順
     for row in island.facilities.exclude(kind=housing).order_by("number"):
         f = facility_from_row(row)
         fdef = defs.facilities.get(f.kind, {})
@@ -1164,7 +1169,13 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
         if books_of:
             profits = sum(b.items.get(books.PROFIT, 0) for b in books_of)
             item["profit_total"] = display.money_text(profits, currency)
-        rows.append(item)
+        # 並びは種別→生産方式→建てた順（台帳 P2、倭国さん #34 の 7）
+        recipes = defs.facilities.get(f.kind, {}).get("recipes", {})
+        effective = f.recipe or ("default" if "default" in recipes else None)
+        recipe_order = list(recipes).index(effective) if effective in recipes else len(recipes)
+        key = (kind_order.get(f.kind, len(kind_order)), recipe_order, f.id)
+        keyed.append((key, item))
+    rows = [item for _, item in sorted(keyed, key=lambda kv: kv[0])]
     return {
         "turn": last,
         "book_turns": display.BOOK_TURNS,

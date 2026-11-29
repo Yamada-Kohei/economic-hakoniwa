@@ -10,6 +10,7 @@ from hakoniwa_core import ledger, stock
 from hakoniwa_core.log import format_log
 from hakoniwa_core.modules.trade import check
 from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import contracts, swap, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
@@ -131,6 +132,33 @@ def test_contract_short_of_foreign_currency_tells_where_it_came_from(game, trade
     assert fxmoney.holding(buyer, ledger.CB, seller.id) <= fx["market"] + sum(returned)
     assert buyer.stats[f"fx.dealt.{seller.id}"] <= -reserve
     assert check(world) == []
+
+
+def test_contract_short_fx_advice_is_omitted_when_nothing_was_bought(game):
+    """市場で買えた量が 0（売り手がいない）ときは、為替介入を勧める一文を出さない（Q.1010）。
+
+    介入は市場の売りを中央銀行が買う仕組みなので、売り手がいなければ介入でも買えない。
+    買えた量が 0 より大きいときは今までどおり助言の文にする。
+    """
+    world = generate_world(7, 2, game.config, game.defs)
+    seller, buyer = world.islands[1], world.islands[2]
+    c = {
+        "id": 1,
+        "seller": seller.id,
+        "buyer": buyer.id,
+        "good": "steel",
+        "qty": 1000,
+        "price": 500,
+        "currency": seller.id,
+    }
+    base = {"need": 1000, "had": 100, "reserve": 200, "short": 700}
+    none_bought = contracts.short_args(world, c, 500, "fx", {**base, "market": 0})
+    assert none_bought["reason"] == "contract_short_fx_bought_no_market"
+    text = format_log(game.defs, "contract_short", none_bought)
+    assert "為替介入" not in text and "足りません" in text
+    some_bought = contracts.short_args(world, c, 500, "fx", {**base, "market": 300})
+    assert some_bought["reason"] == "contract_short_fx_bought"
+    assert "為替介入" in format_log(game.defs, "contract_short", some_bought)
 
 
 # --- 海外の商人から買った額と輸入 -----------------------------------------------------------

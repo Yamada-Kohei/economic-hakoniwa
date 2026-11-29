@@ -7,6 +7,7 @@
 
 GDP（生産の側）= 施設の付加価値（売上 − 仕入れ − 電気代 − 払った運賃 + 在庫の増減）
                ＋ 工事の作業員の賃金 ＋ 公務員の賃金
+               ＋ 自給の農家が作って市場で売った物（家計の生産。PO-63）
 GDP（支出の側）= 家計の消費（食料・消費財・電気・運賃）＋ 住宅の資材
                ＋ 工事（資材・運賃・作業員の賃金・土木業者への請負の代金）＋ 施設の在庫の増減
                ＋ 国の倉庫の買い入れ − 売り渡し ＋ 公務員の賃金
@@ -54,9 +55,21 @@ GOVERNMENT = "government"  # 項目: wages（公務員）、goods・freight（�
 # valuation（国債のまだ売っていない評価損益の増減）
 CENTRAL_BANK = "central_bank"
 TRADE = "trade"  # 項目: exports（輸出）、imports（輸入）。フェーズ3-1
+SUBSISTENCE = "subsistence"  # 項目: sales（自給の農家が作って市場で売った穀物。PO-63）
 # TRADE の品目ごとの内訳（W-72）。項目: exports.<財>・imports.<財>。他国の船を借りた運賃の収入は
 # 財でないので exports.freight
 TRADE_GOODS = "trade_goods"
+# TRADE の相手ごとの内訳（#5455）。項目: <相手>.exports・<相手>.imports と、その品目ごとの
+# <相手>.exports.<財>・<相手>.imports.<財>。<相手> は相手の島の番号か、海外の商人は
+# "merchant"。圏の市場の約定も、清算で決まった実際の相手の島で記録する（#5605）
+TRADE_PARTNERS = "trade_partners"
+PARTNER_MERCHANT = "merchant"
+# TRADE の相手ごとの経路の内訳（#5605）。項目: <相手>.exports.<経路>・<相手>.imports.<経路>。
+# 経路は圏の市場（bloc）・二国間契約（contract）・海外の商人（merchant）
+TRADE_PARTNER_ROUTES = "trade_partner_routes"
+ROUTE_BLOC = "bloc"
+ROUTE_CONTRACT = "contract"
+ROUTE_MERCHANT = "merchant"
 FREIGHT_ITEM = "freight"
 FX_REALIZED = "fx_realized"  # 施設の外貨を売った損益（為替の実現損益。フェーズ3-1）
 
@@ -82,6 +95,24 @@ def add_trade(island: IslandState, item: str, good: str, amount: int) -> None:
     """貿易（TRADE）の項目 item（exports・imports）と、その品目ごとの内訳（TRADE_GOODS）に足す。"""
     add_sector(island, TRADE, item, amount)
     add_sector(island, TRADE_GOODS, f"{item}.{good}", amount)
+
+
+def add_partner_trade(
+    island: IslandState,
+    partner: str,
+    item: str,
+    good: str,
+    amount: int,
+    route: str | None = None,
+) -> None:
+    """貿易の相手ごとの内訳（TRADE_PARTNERS）に足す（#5455）。add_trade と同じ額を、相手と
+    品目ごとに分けて記録するだけで、計算は変えない。route を渡すと、経路ごとの内訳
+    （TRADE_PARTNER_ROUTES）にも同じ額を足す（#5605）。"""
+    if amount:
+        add_sector(island, TRADE_PARTNERS, f"{partner}.{item}", amount)
+        add_sector(island, TRADE_PARTNERS, f"{partner}.{item}.{good}", amount)
+        if route is not None:
+            add_sector(island, TRADE_PARTNER_ROUTES, f"{partner}.{item}.{route}", amount)
 
 
 def stock_moved(island: IslandState, facility: int, good: str, qty: int) -> None:
@@ -147,6 +178,7 @@ def gdp(island: IslandState, inventory: Mapping[int, int]) -> tuple[int, int]:
     gov = sector(island, GOVERNMENT)
     trade = sector(island, TRADE)
     production += site.get("wages", 0) + gov.get("wages", 0)
+    production += sector(island, SUBSISTENCE).get("sales", 0)  # 家計が作って売った分
     spending = (
         hh.get("goods", 0)
         + hh.get("electricity", 0)

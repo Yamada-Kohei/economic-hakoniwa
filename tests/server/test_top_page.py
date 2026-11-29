@@ -221,11 +221,21 @@ def test_banner_and_its_html(world):
 
 
 def test_rank_move_from_previous_turn(client, world):
-    """前回比は、前のターンの GDP（今のレートで直す）の順位からの上下。"""
+    """前回比は、前のターンの GDP（前のターンの公式の表で直す）の順位からの上下（C-2）。"""
     run_turn(force=True)
     run_turn(force=True)
     w = m.World.objects.get()
     a, b, c = m.Island.objects.order_by("id")
+    # 公式の表（両ターンとも全通貨 1.0）: 前の順位はこの表で比べる
+    ext = w.ext or {}
+    tables = ext.setdefault("rankings", {}).setdefault("official", {})
+    for turn in (w.turn - 1, w.turn):
+        tables[str(turn)] = {
+            "anchor": a.id,
+            "rates": {str(a.id): 1.0, str(b.id): 1.0, str(c.id): 1.0},
+        }
+    w.ext = ext
+    w.save(update_fields=["ext"])
     factors = {a.id: 1.0, b.id: 1.0, c.id: 1.0}
     gdp = {a.id: (100.0, 300.0), b.id: (200.0, 200.0), c.id: (300.0, 100.0)}
     for island_id, (before, now) in gdp.items():
@@ -279,7 +289,7 @@ def test_world_summary_totals(client, world):
 
 
 def test_fx_table_rates_and_change(client, world):
-    """相場表は、通貨 1 が基準の通貨でいくらか。直接の相場は前のターンの統計からの上下も出す。"""
+    """相場表は、通貨 1 が公式の基準の通貨でいくらか。上下も公式の表で比べる（C-2）。"""
     run_turn(force=True)
     run_turn(force=True)
     w = m.World.objects.get()
@@ -287,7 +297,13 @@ def test_fx_table_rates_and_change(client, world):
     ext = a.ext
     ext["trade"]["rates"] = {str(b.id): 2 * BASIS}
     m.Island.objects.filter(pk=a.id).update(ext=ext)
-    m.StatRecord.objects.create(island=a, turn=w.turn - 1, name=f"fx.{b.id}", value=1.6)
+    # 公式の表: 前のターンは通貨 b = 1.6、今のターンは 2.0（基準は通貨 a）
+    wext = w.ext or {}
+    tables = wext.setdefault("rankings", {}).setdefault("official", {})
+    tables[str(w.turn - 1)] = {"anchor": a.id, "rates": {str(a.id): 1.0, str(b.id): 1.6}}
+    tables[str(w.turn)] = {"anchor": a.id, "rates": {str(a.id): 1.0, str(b.id): 2.0}}
+    w.ext = wext
+    w.save(update_fields=["ext"])
     rows = client.get("/").context["fx"]
     assert [r["currency"] for r in rows] == [b.id]  # c は直せない
     assert rows[0]["rate"] == 2.0 and rows[0]["direct"] and rows[0]["change"] == 25.0
@@ -391,19 +407,33 @@ def test_updates_come_from_commit_lines():
 
 def test_sync_copies_once_and_keeps_admin_edits(client, world, monkeypatch):
     SiteUpdate.objects.all().delete()
-    found = [{"key": "git:aaa:2", "date": "2026-10-19", "text": "表にしました。"}]
+    # 日付は top.yaml の updates（本番に入った日付の分）より後に置く
+    found = [{"key": "git:aaa:2", "date": "2099-10-19", "text": "表にしました。"}]
     monkeypatch.setattr(top, "git_updates", lambda: list(found))
     assert top.sync_updates() > 0  # コミットの行と top.yaml の昔の分
     row = SiteUpdate.objects.get(key="git:aaa:2")
     row.text = "トップを表にしました。"  # 管理画面で直す
     row.save()
     assert top.sync_updates() == 0  # 直した行を作り直さない
-    SiteUpdate.objects.create(date=date(2026, 10, 20), text="管理画面で足したお知らせ")
-    SiteUpdate.objects.create(date=date(2026, 10, 21), text="隠した行", hidden=True)
+    SiteUpdate.objects.create(date=date(2099, 10, 20), text="管理画面で足したお知らせ")
+    SiteUpdate.objects.create(date=date(2099, 10, 21), text="隠した行", hidden=True)
     texts = [u["text"] for u in client.get("/").context["updates"]]
     assert texts[:2] == ["管理画面で足したお知らせ", "トップを表にしました。"]
     assert "隠した行" not in texts and "表にしました。" not in texts
     assert [u["text"] for u in client.get("/api/world").json()["updates"]] == texts
+
+
+def test_new_lines_after_the_first_sync_are_dated_the_deploy_day(monkeypatch):
+    """後から写した行は、コミットの日ではなく写した日（本番に入った日）にする。初めは昔の日のまま。"""
+    SiteUpdate.objects.all().delete()
+    monkeypatch.setattr(top, "_yaml", lambda: {})
+    found = [{"key": "git:aaa:2", "date": "2026-11-01", "text": "昔の行です。"}]
+    monkeypatch.setattr(top, "git_updates", lambda: list(found))
+    assert top.sync_updates() == 1
+    assert SiteUpdate.objects.get(key="git:aaa:2").date == date(2026, 11, 1)
+    found.append({"key": "git:bbb:2", "date": "2026-11-02", "text": "後から入った行です。"})
+    assert top.sync_updates() == 1
+    assert SiteUpdate.objects.get(key="git:bbb:2").date == timezone.localdate()
 
 
 def test_updates_without_git(monkeypatch):
