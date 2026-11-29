@@ -52,7 +52,8 @@ def test_every_guide_and_the_island_chain_screen_lead_to_the_chain_guide(client,
         page = client.get(url).content.decode()
         assert 'class="help-guides"' in page, url
         assert 'href="/help/chain/"' in page, url
-        assert ('class="help-chain-banner" href="/help/chain/"' in page) == (url == "/help/start/"), url
+        banner = 'class="help-chain-banner" href="/help/chain/"' in page
+        assert banner == (url == "/help/start/"), url
     from server.web.context import SCREEN_HELP
 
     assert SCREEN_HELP["island_chain"] == ("help_chain", "")
