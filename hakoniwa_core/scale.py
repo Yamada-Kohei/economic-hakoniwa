@@ -148,6 +148,10 @@ def _facility(entry: dict[str, Any], k: float) -> None:
     for key in ("labor", "materials"):
         if key in construction:
             construction[key] = _times(construction[key], k)
+    crane = entry.get("crane") or {}  # 港の荷役のクレーン（W-310）も港と同じ大きさに
+    for key in ("labor", "materials"):
+        if key in crane:
+            crane[key] = _times(crane[key], k)
     for recipe in (entry.get("recipes") or {}).values():
         for key in ("inputs", "outputs"):
             if key in recipe:

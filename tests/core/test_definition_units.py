@@ -1,0 +1,103 @@
+"""定義データの量の単位と桁の見張り（2026-11-30。本人「不具合を作り込まないように」）。
+
+自動車の荷の重さが 25 倍（#25/123）、港のクレーンの資材が 1000 分の 1（#31/21）と、単位と桁の
+ずれが続いた。定義に書いた量が読み込みで 1000 分の 1 単位に直っているか（直し忘れ）と、工事の資材と
+工期が現実の目安の桁に収まっているか（桁の書き間違い）を見る。量の重さは見せるトンで数える
+（見せる量 × freight_weight。重さを決めていない財は 1 トンと数える）。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from hakoniwa_core.game import load_game
+from hakoniwa_core.units import to_milli
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "packs" / "base" / "data"
+DEFS = load_game().defs  # 試験は国の大きさの倍 1（tests/conftest.py）
+# 遊ぶ世界の国の大きさの倍（施設の資材とインフラの資材はこの倍で大きくなる。hakoniwa_core/scale.py）
+PEOPLE = yaml.safe_load((ROOT / "game.yaml").read_text(encoding="utf-8"))["scale"]["people"]
+
+
+def raw(name: str) -> dict:
+    return yaml.safe_load((DATA / f"{name}.yaml").read_text(encoding="utf-8")) or {}
+
+
+def milli(amounts: dict) -> dict:
+    return {good: to_milli(qty) for good, qty in (amounts or {}).items()}
+
+
+def shown_tons(amounts: dict) -> float:
+    """遊ぶ世界（国の大きさの倍）での見せるトン。"""
+    total = 0.0
+    for good, qty in amounts.items():
+        weight = DEFS.goods.get(good, {}).get("freight_weight") or 1
+        total += qty / 1000 * DEFS.display_scale(good) * weight
+    return total * PEOPLE
+
+
+FACILITIES = raw("facilities")
+
+
+@pytest.mark.parametrize("fid", sorted(FACILITIES))
+def test_facility_amounts_are_converted_when_loaded(fid):
+    """書いた量（台・トン）が読み込みで 1000 分の 1 単位に直っている（直し忘れは 1000 倍）。"""
+    spec, loaded = FACILITIES[fid], DEFS.facilities[fid]
+    construction = spec.get("construction", {})
+    assert loaded["construction"].get("materials", {}) == milli(construction.get("materials"))
+    if "crane" in spec:
+        assert loaded["crane"]["materials"] == milli(spec["crane"]["materials"])
+    for name, recipe in spec.get("recipes", {}).items():
+        assert loaded["recipes"][name]["inputs"] == milli(recipe.get("inputs")), name
+        assert loaded["recipes"][name]["outputs"] == milli(recipe.get("outputs")), name
+    for step, grade in zip(loaded.get("grade_steps", []), spec.get("grades", []), strict=True):
+        assert step["materials"] == milli(grade["construction"]["materials"])
+
+
+def works():
+    """工事ごとの (名前, 資材, 工期)。"""
+    for fid, f in sorted(DEFS.facilities.items()):
+        yield f"facility:{fid}", f["construction"].get("materials", {}), f["construction"]["turns"]
+        if "crane" in f:
+            yield f"crane:{fid}", f["crane"]["materials"], f["crane"]["turns"]
+        for step in f.get("grade_steps", []):
+            yield f"grade:{fid}:{step['name']}", step["materials"], step["turns"]
+
+
+@pytest.mark.parametrize(("name", "materials", "turns"), list(works()))
+def test_works_are_on_a_real_scale(name, materials, turns):
+    """施設の工事の資材は数百〜数万トン（商店 250 トン〜原子力 7 万トン）、工期は 1〜2 年。"""
+    assert 1 <= turns <= 24, name
+    if materials:
+        assert 100 <= shown_tons(materials) <= 200_000, (name, shown_tons(materials))
+
+
+@pytest.mark.parametrize("iid", sorted(DEFS.infrastructure))
+def test_infrastructure_materials_are_on_a_real_scale(iid):
+    """インフラ 1 マスの資材は数百〜数万トン（送電線 600 トン、道路 1,500 トン）。"""
+    spec = DEFS.infrastructure[iid]
+    assert spec.get("materials", {}) == milli(raw("infrastructure")[iid].get("materials"))
+    if spec.get("materials"):
+        assert 100 <= shown_tons(spec["materials"]) <= 100_000, iid
+
+
+def test_crane_grows_with_the_country_like_the_port():
+    """クレーンの資材と人手も、港の工事と同じく国の大きさの倍で大きくなる（倍 1 の定義のまま）。"""
+    from hakoniwa_core import scale
+
+    tables = {
+        "facilities": {
+            "port": {
+                "workers": 1,
+                "construction": {"materials": {"steel": 10}},
+                "crane": {"labor": 300, "materials": {"steel": 8}},
+            }
+        }
+    }
+    scale.apply_defs(tables, 20)
+    port = tables["facilities"]["port"]
+    assert port["crane"]["materials"] == {"steel": 160} and port["crane"]["labor"] == 6000
