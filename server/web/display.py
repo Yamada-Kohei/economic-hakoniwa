@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 from django.db.models import Q, Sum
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, politics, stops
@@ -125,9 +126,12 @@ def shown(good: str, value: float) -> float:
     return round(get_game().defs.shown_amount(good, value), 1)
 
 
-def price(good: str, value: float) -> float:
+def price(good: str, value: float, *, rounded: bool = True) -> float:
     """財 good の 1 単位あたりの値段を、見せる単位 1 つあたりの値段に。"""
-    return get_game().defs.shown_price(good, value)
+    defs = get_game().defs
+    if rounded:
+        return defs.shown_price(good, value)
+    return _unit_value(value, defs.display_scale(good), is_price=True, to_game=False)
 
 
 def price_text(good: str, value: float, currency: str = "") -> str:
@@ -1142,6 +1146,8 @@ ORDER_UNITS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "warehouse_trade": ("good", ("quantity",), ("limit",)),
     "set_warehouse_standing": ("good", ("quantity",), ("limit", "release")),
     "propose_contract": ("good", ("quantity",), ("price",)),
+    "open_tender": ("good", ("quantity",), ("cap",)),  # 入札（W-268）
+    "bid_tender": ("good", (), ("price",)),
     "set_export_subsidy": ("good", (), ("amount",)),
     "set_import_quota": ("good", ("quantity",), ()),
     "send_aid": ("good", ("quantity",), ()),
@@ -1616,7 +1622,55 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
         return f"{name}: 契約 {payload.get('contract')} 番（{detail}）"
     if kind == "accept_contract_change":
         return f"{name}: 変更 {payload.get('change')} 番"
-    return _describe_policy(kind, payload, name)
+    return _describe_tender(kind, payload, name) or _describe_policy(kind, payload, name)
+
+
+TENDER_CHOICES = {
+    "collect": gettext_lazy("取る"),
+    "forgive": gettext_lazy("許す"),
+    "terminate": gettext_lazy("取ったうえで契約をやめる"),
+}
+
+
+def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
+    """入札の命令（W-268）の説明。ほかの命令は ""。"""
+    if kind == "cancel_tender":
+        return gettext("{name}: 入札 {tender} 番").format(name=name, tender=payload.get("tender"))
+    if kind == "settle_tender_default":
+        return gettext("{name}: 契約 {contract} 番の罰金を{choice}").format(
+            name=name,
+            contract=payload.get("contract"),
+            choice=TENDER_CHOICES.get(payload.get("choice"), ""),
+        )
+    if kind == "bid_tender" and payload.get("price") is None:
+        return gettext("{name}: 入札 {tender} 番の札を取り下げる").format(
+            name=name, tender=payload.get("tender")
+        )
+    if kind not in ("open_tender", "bid_tender"):
+        return ""
+    defs = get_game().defs
+    good = payload.get("good", "")
+    unit = defs.unit_name(good) if good in defs.goods else ""
+    if kind == "bid_tender":
+        return gettext("{name}: 入札 {tender} 番に 1{unit} {price:,}").format(
+            name=name, tender=payload.get("tender"), unit=unit, price=payload["price"]
+        )
+    text = gettext(
+        "{name}: {good}を毎ターン {quantity:g} {unit}、{turns} ターン"
+        "（上限 1{unit} {cap:,}・{deadline} ターン後に締め切り）"
+    ).format(
+        name=name,
+        good=defs.name("goods", good) if good in defs.goods else good,
+        quantity=payload.get("quantity", 0),
+        unit=unit,
+        turns=payload.get("turns", 0),
+        cap=payload.get("cap", 0),
+        deadline=payload.get("deadline", 0),
+    )
+    delivery = DELIVERIES.get(payload.get("delivery"), "")
+    return (
+        gettext("{text}（{delivery}）").format(text=text, delivery=delivery) if delivery else text
+    )
 
 
 def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
@@ -1751,7 +1805,10 @@ HOLDERS = {"gov": "政府", "cb": "中央銀行"}
 
 SIDES = {"sell": "売る", "buy": "買う"}
 # 契約で届いた物の行き先（hakoniwa_core/trade/contracts.py）
-DELIVERIES = {"market": "届いた物は市場に出す", "warehouse": "届いた物は国の倉庫に置く"}
+DELIVERIES = {
+    "market": gettext_lazy("届いた物は市場に出す"),
+    "warehouse": gettext_lazy("届いた物は国の倉庫に置く"),
+}
 
 
 def _bloc_name(bloc_id: Any) -> str:
@@ -2089,13 +2146,14 @@ def visible_pollution(pollution: int, ext: dict, visible: set[str], mine: bool) 
 
 
 def visible_logs(logs, mine: bool, island=None):
-    """ターンログの行のうち、見る人に見せるもの。軍の行（MI-55）と届いた公電の行（W-39）は持ち主だけ。隠した施設のマス
-    （MI-62）の行も持ち主だけ。"""
+    """軍（MI-55）・公電（W-39）・入札の札（W-268）・隠した施設（MI-62）のログは持ち主だけ。"""
     if mine:
         return logs
     from hakoniwa_core.economy.standing import PRIVATE_LOGS as STANDING_LOGS
+    from hakoniwa_core.trade.tenders import PRIVATE_LOGS as TENDER_LOGS
 
-    logs = logs.exclude(kind__in=(*PRIVATE_LOGS, *STANDING_LOGS, LETTER_LOG))
+    logs = logs.exclude(kind__in=(*PRIVATE_LOGS, *STANDING_LOGS, *TENDER_LOGS, LETTER_LOG))
+    logs = logs.exclude(Q(args__has_key="order", args__order="bid_tender"))
     if island is not None:
         for place in hidden_places(island):
             # x・y のキーが無い行は残す（キー無しは NULL になり、単純な exclude では消えてしまう）

@@ -6,7 +6,7 @@
     <section class="next-steps home-todo trade-todo" id="todo" aria-labelledby="todo-title">
       <h2 id="todo-title">{% translate "いますべきこと" %} <small>{% translate "急ぐ順" %}</small></h2>
       {% include "web/todo_rows.html" with rows=trade.todo %}
-      <p class="hint">{% translate "ホームの「今月すべきこと」のうち、貿易の行です（申し込まれた契約・海外の商人・貿易圏への加盟の申し込み・どの貿易圏にも入っていないこと）。" %}</p>
+      <p class="hint">{% translate "ホームの「今月すべきこと」のうち、貿易の行です（申し込まれた契約・入札の罰金・海外の商人・貿易圏への加盟の申し込み・どの貿易圏にも入っていないこと）。" %}</p>
     </section>
     {% endif %}
 
@@ -35,6 +35,10 @@
             <a href="{% url 'trade_contracts' island.id %}#contracts">{% translate "契約の一覧" %}</a></td></tr>
         {% endwith %}
         {% endif %}
+        <tr><th>{% translate "入札" %}</th>
+          <td>{% blocktranslate with n=trade.tenders.open|length %}受付中 {{ n }} 件{% endblocktranslate %}
+            {% if mine %}{% if o.tenders.bid %}{% blocktranslate with n=o.tenders.bid %}・札を入れた入札 {{ n }} 件{% endblocktranslate %}{% endif %}{% if o.tenders.to_decide %} <strong class="warning">{% blocktranslate with n=o.tenders.to_decide %}罰金を決める契約 {{ n }} 件{% endblocktranslate %}</strong>{% endif %}{% endif %}
+            <a href="{% url 'trade_contracts' island.id %}#tenders">{% translate "入札の一覧" %}</a></td></tr>
         {% for row in stats %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
       </table>
       {% endwith %}
