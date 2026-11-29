@@ -327,11 +327,7 @@ def routes(
             "to": target,
             "to_name": _name(islands, target),
             "shipments": group["count"],
-            # 見せるトン: 財ごとに換算してから合計する（便ごとの一覧と同じ重さ。
-            # 財を混ぜた合計を一括で換算すると、1つずつ数える財が25倍に出る）
-            "load": round(
-                sum(display.tons(load, good) for good, load in group["by_good"].items()), 1
-            ),
+            "load": display.tons(group["load"]),
             "ships": round(from_milli(ships.ships_of_load(config, group["load"])), 2),
         }
         if source in own or target in own:
@@ -1066,7 +1062,7 @@ def shipment_rows(
                 "name": defs.name("goods", s["good"]),
                 "unit": defs.unit_name(s["good"]),
                 "amount": display.amount(sum(q for _, q in s["batches"]), s["good"]),
-                "load": display.tons(s["load"], s["good"]),
+                "load": display.tons(s["load"]),
                 "loaded": s["loaded"],
                 "arrive": s["arrive"],
             }

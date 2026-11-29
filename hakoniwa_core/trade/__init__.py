@@ -30,7 +30,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import is_stopped
 from hakoniwa_core.state import Facility, IslandState, WorldState
-from hakoniwa_core.units import QUANTITY_SCALE, to_milli
+from hakoniwa_core.units import QUANTITY_SCALE
 
 KEY = "trade"
 
@@ -213,22 +213,45 @@ def contract_goods(defs: Defs) -> list[str]:
     return sorted(g for g in defs.goods if tradable(defs, g))
 
 
+def _milli_per_unit(defs: Defs, good: str) -> float:
+    """計算の量 1 の荷の重さ（1000 分の 1 トン）。
+
+    freight_weight は見せる 1 単位（トンの財は 1 トン、自動車は 1 台）の実際の重さ。計算の量 1 は
+    見せる量 display_scale ぶん、計算の重さ 1 は見せる重さ weight_scale ぶん（トンの財の
+    display_scale）なので、その比を掛ける。掛けないと 1 台ずつ数える品が 25 倍の荷になり、
+    港と船を使い切って運賃も 25 倍になった（公開世界 #25/123）。"""
+    raw = defs.goods[good].get("freight_weight", 0)
+    if raw <= 0:
+        return 0.0
+    return raw * defs.display_scale(good) / defs.weight_scale() * QUANTITY_SCALE
+
+
 def unit_weight(defs: Defs, good: str) -> int:
-    """財 1 単位の重さ（1000 分の 1 トン）。"""
-    return to_milli(defs.goods[good].get("freight_weight", 0))
+    """財 1 単位（計算の量）の重さ（1000 分の 1 トン。重さがあれば 1 以上）。
+
+    量の多い計算は weight と qty_of_weight を使う（軽い品は丸めで重くなる）。"""
+    value = _milli_per_unit(defs, good)
+    return max(1, round(value)) if value > 0 else 0
 
 
 def weight(defs: Defs, good: str, qty: int) -> int:
     """量 qty（1000 分の 1 単位）の重さ（1000 分の 1 トン。切り上げ）。"""
-    return -(-qty * unit_weight(defs, good) // QUANTITY_SCALE)
+    value = _milli_per_unit(defs, good)
+    unit = round(value)
+    if abs(value - unit) < 1e-6:  # トンの財と多くの品は整数で数える
+        return -(-qty * unit // QUANTITY_SCALE)
+    return math.ceil(qty * value / QUANTITY_SCALE - 1e-9)
 
 
 def qty_of_weight(defs: Defs, good: str, load: int) -> int:
     """重さ load（1000 分の 1 トン）で運べる量（1000 分の 1 単位。重さのない財は限りなし）。"""
-    unit = unit_weight(defs, good)
-    if unit <= 0:
+    value = _milli_per_unit(defs, good)
+    if value <= 0:
         return 10**15
-    return load * QUANTITY_SCALE // unit
+    unit = round(value)
+    if abs(value - unit) < 1e-6:
+        return load * QUANTITY_SCALE // unit
+    return int(load * QUANTITY_SCALE / value + 1e-9)
 
 
 # --- 距離と航海 --------------------------------------------------------------------
