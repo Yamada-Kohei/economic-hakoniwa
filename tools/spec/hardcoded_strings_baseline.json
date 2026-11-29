@@ -3,7 +3,7 @@
   "js": {
    "chart": 9,
    "founding": 19,
-   "island": 302,
+   "island": 303,
    "map": 34,
    "reports": 54,
    "world": 15,
@@ -48,7 +48,7 @@
    "server/static/js/help-chain.js": 62,
    "server/static/js/island/api.js": 2,
    "server/static/js/island/orders.js": 92,
-   "server/static/js/island/panel.js": 200,
+   "server/static/js/island/panel.js": 201,
    "server/static/js/island/recent-changes.js": 3,
    "server/static/js/island/recipes.js": 1,
    "server/static/js/island/slowdown.js": 4,
@@ -274,8 +274,8 @@
   }
  },
  "totals": {
-  "all": 3489,
-  "js": 527,
+  "all": 3490,
+  "js": 528,
   "python": 2851,
   "template": 111
  },
