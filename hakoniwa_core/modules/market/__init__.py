@@ -1376,6 +1376,104 @@ class Market(IslandStage):
     ) -> None:
         """財 good の板寄せをして、約定を払い物を移す。
 
+        二国間契約で売る分の政府の買い（FX-24）は、ほかの注文の板寄せの後で、売れ残りから買う
+        （_contract_round。W-309）。公定価格の財は割り当ての順位（PL-62）で分けるので分けない。
+        """
+        book = books_by_good[good]
+        held = (
+            []
+            if official.get(good)
+            else [
+                k
+                for k, (o, p) in enumerate(book.buys)
+                if p.kind == STORE and o.priority == CONTRACT_PRIORITY
+            ]
+        )
+        args = (island, ctx, good, books_by_good, official, persons, results, stale)
+        if not held:
+            self._clear_book(*args)
+            return
+        keep = [k for k in range(len(book.buys)) if k not in held]
+        books_by_good[good] = Book([book.buys[k] for k in keep], book.sells)
+        self._clear_book(*args)
+        books_by_good[good] = book
+        self._contract_round(island, ctx, good, book, keep, held, results, stale)
+
+    def _contract_round(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        good: str,
+        book: Book,
+        keep: list[int],
+        held: list[int],
+        results: dict[str, auction.Result],
+        stale: dict[str, dict[int, int]],
+    ) -> None:
+        """二国間契約で売る分の政府の買い（book.buys の held 番目）を、国内などの注文（keep 番目）の
+        板寄せで売れ残った売りから買う（W-309。前は一緒に板寄せし、上端の指値と高い順位で、国内の
+        火力発電の石炭まで先に取った）。指値と国庫の取り置きは同じ。島の値段は前の回のまま（契約の
+        買いは値段を押し上げない）。結果は1つにまとめる（買いと売りの並びは book のまま。買いの量に
+        契約の分も足すので、買えなかった量は品薄の記録に入る）。"""
+        first = results[good]
+        reference = island.economy.prices.get(good, 1)
+        low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
+        left = [
+            (j, replace(o, quantity=o.quantity - first.sold[j]), p)
+            for j, (o, p) in enumerate(book.sells)
+            if o.quantity > first.sold[j]
+        ]
+        second = Book([book.buys[k] for k in held], [(o, p) for _, o, p in left])
+        top = max(auction.buy_limit(o, first.high) for o, _ in second.buys)
+        asks = [replace(o, limit=min(low, top)) if o.limit is None else o for o, _ in second.sells]
+        # 支払う値段は市場の値段（売れ残りの指値がそれより上なら指値）までで、上端まで払わない
+        ceiling = max([first.price, *(o.limit for o in asks if o.limit <= top)])
+        late = auction.clear(
+            [o for o, _ in second.buys],
+            asks,
+            reference,
+            bounds=(1, max(1, min(top, ceiling))),
+        )
+        here = {keep[j]: qty for j, qty in stale.get(good, {}).items()}
+        if late.volume > 0:
+            transport, routes = island.scratch[CLEARING]
+            bought: dict[str, int] = island.scratch.setdefault("household_bought", {})
+            spoiled = self._settle(island, ctx, good, second, late, transport, bought, routes)
+            for j, qty in spoiled.items():
+                here[held[j]] = here.get(held[j], 0) + qty
+        stale[good] = here
+        filled = [0] * len(book.buys)
+        for j, k in enumerate(keep):
+            filled[k] = first.bought[j]
+        for j, k in enumerate(held):
+            filled[k] = late.bought[j]
+        sold = list(first.sold)
+        for n, (j, _, _) in enumerate(left):
+            sold[j] += late.sold[n]
+        results[good] = auction.Result(
+            price=first.price,
+            volume=first.volume + late.volume,
+            demand=first.demand + sum(book.buys[k][0].quantity for k in held),
+            supply=first.supply,
+            low=first.low,
+            high=max(first.high, top),
+            bought=filled,
+            sold=sold,
+        )
+
+    def _clear_book(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        good: str,
+        books_by_good: dict[str, Book],
+        official: dict[str, int],
+        persons: dict[str, int],
+        results: dict[str, auction.Result],
+        stale: dict[str, dict[int, int]],
+    ) -> None:
+        """注文の板（books_by_good[good]）1つ分の板寄せと支払い。
+
         売れ残りの値引き（MK-41）の売りがあれば、それを除いてふだんの板寄せ（1回目）をし、その後に
         1回目で買えなかった買い注文の残りと値引きの売りだけで2回目の板寄せ（アウトレット）をする
         （_outlet）。値引きの売りがなければ1回だけ。"""
