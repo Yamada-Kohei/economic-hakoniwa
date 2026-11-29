@@ -12,6 +12,7 @@ from collections.abc import Mapping
 import pytest
 
 from hakoniwa_core.military import army
+from hakoniwa_core.trade import unit_weight
 from server.game import get_game
 from server.turns.services import run_turn
 from server.web import display
@@ -296,20 +297,18 @@ def test_military_api_shows_reserve_cargo_and_capacity_in_shown_units(client, wo
 
 
 def test_cargo_weight_is_shown_per_good(world):
-    """船荷の見せる重さ = 見せる量 × freight_weight。トンで数える財は見せる量のトンと
-    一致し、1 つずつ数える財（自動車など）は 25 倍されない。財を特定できない表示
-    （合計・船団の積める量など）は今までどおりトンで数える財の倍率。"""
+    """船荷の重さ = 見せる量 × freight_weight。トンで数える財は見せる量のトンと一致し、1 つずつ
+    数える財（自動車など）は 25 倍されない（計算の重さそのものを直した。公開世界 #25/123）。"""
     defs = get_game().defs
     for good, spec in defs.goods.items():
         weight = spec.get("freight_weight")
-        if weight is None:
+        if not weight:
             continue
-        milli = round(weight * 1000)  # その財 1 単位ぶんの荷の重さ（1000 分の 1 トン）
-        expected = round(defs.shown_amount(good, 1) * weight, 1)
-        assert display.tons(milli, good) == pytest.approx(expected, abs=1e-9), good
-    assert display.tons(1500, "automobile") == 1.5  # 自動車 1 台（25 倍だと 37.5 トン）
-    assert display.tons(1000, "grain") == 25.0  # 穀物 1 単位 = 見せる量 25 トン
-    assert display.tons(1000) == 25.0  # 財を渡さなければ今までどおり
+        load = unit_weight(defs, good)  # 計算の量 1 の荷の重さ
+        expected = defs.shown_amount(good, 1) * weight
+        assert display.tons(load) == pytest.approx(expected, abs=0.06), good
+    assert display.tons(unit_weight(defs, "automobile")) == 1.5  # 自動車 1 台
+    assert display.tons(unit_weight(defs, "grain")) == 25.0  # 穀物 1 単位 = 見せる量 25 トン
 
 
 def test_shipment_row_load_uses_the_goods_own_scale(world):
@@ -323,7 +322,7 @@ def test_shipment_row_load_uses_the_goods_own_scale(world):
         "kind": "contract",
         "good": "automobile",
         "batches": [[0, 10000]],
-        "load": 15000,
+        "load": 10 * unit_weight(get_game().defs, "automobile"),
         "loaded": 1,
         "arrive": 3,
     }

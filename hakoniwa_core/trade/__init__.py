@@ -214,8 +214,16 @@ def contract_goods(defs: Defs) -> list[str]:
 
 
 def unit_weight(defs: Defs, good: str) -> int:
-    """財 1 単位の重さ（1000 分の 1 トン）。"""
-    return to_milli(defs.goods[good].get("freight_weight", 0))
+    """財 1 単位（計算の量）の重さ（1000 分の 1 トン）。
+
+    freight_weight は見せる 1 単位（トンの財は 1 トン、自動車は 1 台）の実際の重さ。計算の量 1 は
+    見せる量 display_scale ぶんで、計算の重さ 1 は見せる重さ weight_scale ぶん（トンの財の
+    display_scale）なので、その比を掛ける。掛けないと 1 台ずつ数える自動車が 25 倍（37.5 トン）の
+    荷になり、港と船を使い切って運賃も 25 倍になった（公開世界 #25/123）。"""
+    raw = defs.goods[good].get("freight_weight", 0)
+    if raw <= 0:
+        return 0
+    return max(1, to_milli(raw * defs.display_scale(good) / defs.weight_scale()))
 
 
 def weight(defs: Defs, good: str, qty: int) -> int:
