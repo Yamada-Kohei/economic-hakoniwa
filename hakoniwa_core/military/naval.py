@@ -24,6 +24,7 @@ MI-56・MI-57）。
 from __future__ import annotations
 
 import random
+from collections.abc import Iterator
 from typing import Any
 
 from hakoniwa_core import monuments
@@ -124,9 +125,22 @@ def blocked(
 ) -> bool:
     """買い手の船が seller の荷を運ぶ船出が、封鎖に止められるか（どちらかの島が封鎖されている。
     封鎖する国の船は止めない）。"""
+    return next(blocking_owners(world, defs, config, turn, buyer, seller, key), None) is not None
+
+
+def blocking_owners(
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    buyer: int,
+    seller: int,
+    key: str,
+) -> Iterator[int]:
+    """買い手の船出を実際に止める封鎖の持ち主（入札の契約では罰金のわけになる）。"""
     groups = blockades(world, defs, config, turn)
     if not groups:
-        return False
+        return
     for island_id in (buyer, seller):
         island = world.islands.get(island_id)
         if island is None:
@@ -136,8 +150,7 @@ def blocked(
                 continue
             rng = random.Random(f"{world.seed}:{turn}:blockade:{buyer}:{seller}:{key}")
             if rng.random() < blockade_share(config, ships):
-                return True
-    return False
+                yield owner
 
 
 # --- 貿易の船の位置と、襲われるか --------------------------------------------------------

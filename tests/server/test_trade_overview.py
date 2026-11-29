@@ -25,7 +25,7 @@ from tests.server.test_reports import _stats
 
 pytestmark = pytest.mark.django_db
 
-TABS = ["概要", "契約", "貿易圏", "船と港", "海外の商人", "為替"]
+TABS = ["概要", "契約・入札", "貿易圏", "船と港", "海外の商人", "為替"]
 
 
 @pytest.fixture(autouse=True)
@@ -221,15 +221,21 @@ def test_contract_offer_in_the_action_box_and_policy_folded_away(world):
 
 
 def test_tabs_for_the_owner_and_for_others(world):
-    """貿易の入口のタブ。中身が持ち主だけのタブ（契約・船と港・海外の商人）はほかの国の人に出さず、
-    URL で開いたときは持ち主だけと書く。"""
-    (owner, other_owner, _), (island, _, _) = _players(world)
+    """入札は公開のタブに出し、契約の明細と船・商人のタブは持ち主だけに見せる。"""
+    owner, island, _, other_owner = _world_with_offer(world)
     page = _client(owner).get(f"/islands/{island.id}/trade/").content.decode()
     assert _tabs(page) == TABS
     visitor = _client(other_owner)
     page = visitor.get(f"/islands/{island.id}/trade/").content.decode()
-    assert _tabs(page) == ["概要", "貿易圏", "為替"]
-    for tab in ("contracts", "fleet", "merchant"):
+    assert _tabs(page) == ["概要", "契約・入札", "貿易圏", "為替"]
+
+    res = visitor.get(f"/islands/{island.id}/trade/contracts/")
+    html = res.content.decode()
+    assert res.status_code == 200 and 'id="tenders"' in html
+    assert 'id="contracts"' not in html and 'id="trade-policy"' not in html
+    assert "data-order=" not in html and 'id="orders"' not in html
+
+    for tab in ("fleet", "merchant"):
         res = visitor.get(f"/islands/{island.id}/trade/{tab}/")
         html = res.content.decode()
         assert res.status_code == 200 and "このタブの中身は島の持ち主だけが見られます" in html
