@@ -655,20 +655,27 @@ class EntryExit(IslandStage):
         made = fac.field_goods(defs, f)  # 畑を作り替えている途中の前の作物も、作っている物と見る
         wage = f.economy.get("wage", 0)
         sole = _sole_food(island, defs, f)
+        used = {}
+        if config.get("firms.crop_users") and fac.grow_turns(defs, f.kind, f.recipe):
+            used = _users_demand(island, defs, power)
         out = {}
         for name, recipe in sorted(defs.facilities[f.kind]["recipes"].items()):
             if name != f.recipe and (
                 sole - set(recipe["outputs"])
                 or fac.switch_problem(defs, island, f, name)
                 or set(recipe["inputs"]) - supplied
-                or not all(g == power or any(demand.get(g, [])) for g in recipe["outputs"])
+                or not all(
+                    g == power or any(demand.get(g, [])) or used.get(g, 0) > 0
+                    for g in recipe["outputs"]
+                )
                 or any(
                     _spare(finance, g) < qty * size - now.get(g, 0)
                     for g, qty in recipe["inputs"].items()
                     if g != power and qty * size > now.get(g, 0)
                 )
                 or any(
-                    -_spare(finance, g) < qty * size * gap
+                    max(-_spare(finance, g), used.get(g, 0) - _supply(finance, g))
+                    < qty * size * gap
                     for g, qty in recipe["outputs"].items()
                     if g != power and g not in made and g not in (missing or ())
                 )
@@ -2562,6 +2569,36 @@ def _missing(finance: dict[str, Any]) -> set[str]:
     }
 
 
+def _supply(finance: dict[str, Any], good: str) -> float:
+    """直近の、島の市場に売りに出た量の平均（1000 分の 1）。"""
+    supply = finance.get("supply", {}).get(good, [])
+    return sum(supply) / len(supply) if supply else 0.0
+
+
+def _users_demand(island: IslandState, defs: Defs, power: str) -> dict[str, float]:
+    """原料にしか使わない財ごとの、島の使う工場が 1 ターンに使える量（1000 分の 1。W-269）: その財を
+    使う建った施設の全力の量の合計と、施設の作る物の直近の買いたい量の平均をその原料に直した量の
+    小さい方。工場が原料不足で操業目標を下げて注文が細っても、使える大きさは変わらないので、原料の
+    作物を選ぶ判断に使う。"""
+    demand = island.economy.finance.get("demand", {})
+    full: dict[str, float] = {}
+    downstream: dict[str, dict[str, float]] = {}
+    for f in island.facilities:
+        if not f.built or is_stopped(f):
+            continue
+        recipe = fac.recipe_of(defs, f)
+        outputs = {g: q for g, q in recipe["outputs"].items() if g != power and q > 0}
+        for good, qty in recipe["inputs"].items():
+            if good == power or defs.goods[good].get("consumer"):
+                continue
+            full[good] = full.get(good, 0.0) + qty * fac.size_of(f)
+            for out, made in outputs.items():
+                wanted = demand.get(out, [])
+                if wanted:
+                    downstream.setdefault(good, {})[out] = sum(wanted) / len(wanted) * qty / made
+    return {g: min(q, sum(downstream.get(g, {}).values())) for g, q in full.items()}
+
+
 def _spare(finance: dict[str, Any], good: str) -> float:
     """直近の、島の市場に売りに出た量の平均 − 買いたい量の平均（1000 分の 1）。"""
     supply = finance.get("supply", {}).get(good, [])
@@ -3132,6 +3169,68 @@ def _sole_food(island: IslandState, defs: Defs, f: Facility) -> set[str]:
 STAPLE = "grain"  # 主食（国営の農場の見直しが、足りないときに離れない作物）
 
 
+def _planned_input_crop(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
+) -> list[tuple[Facility, str]]:
+    """計画経済の島の標準の計画が、国の農場 1 つを、島の工場の使える原料の作物に替える（W-269）。
+    使える量から、売りに出ている量と国の倉庫の分を引いた残りが、農場の全力の産出の
+    firms.entry_gap 倍以上のときだけ。唯一の食料の畑と、食べ物の足りない島の主食の畑、作り替えた
+    ばかりの畑は替えない。"""
+    if not config.get("planning.crop_inputs") or not island.has_economy:
+        return []
+    power = config.get("power.good")
+    used = _users_demand(island, defs, power)
+    if not used:
+        return []
+    recent = turn - config.get("firms.price_turns")
+    gap = config.get("firms.entry_gap")
+    finance = island.economy.finance
+    ratio = island.stats.get("food.ratio")
+    short = (ratio is not None and ratio < 1) or STAPLE in _missing(finance)
+    farms = [
+        f
+        for f in sorted(island.facilities, key=lambda f: f.id)
+        if f.owner == OWNER_STATE
+        and f.built
+        and fac.on_map(f)
+        and not is_stopped(f)
+        and fac.grow_turns(defs, f.kind, f.recipe)
+        and fac.RECIPE_NEXT not in f.ext
+    ]
+    switching = {
+        g
+        for f in farms
+        if fac.FIELDS in f.economy or f.ext.get(fac.CROP_READY, -(10**9)) > recent
+        for g in fac.recipe_of(defs, f)["outputs"]
+    }
+    # 主食の畑より先に、ほかの作物の畑を替える
+    farms.sort(key=lambda f: STAPLE in fac.recipe_of(defs, f)["outputs"])
+    for f in farms:
+        if fac.FIELDS in f.economy or f.ext.get(fac.CROP_READY, -(10**9)) > recent:
+            continue
+        now = fac.recipe_of(defs, f)["outputs"]
+        if short and STAPLE in now:
+            continue
+        sole = _sole_food(island, defs, f)
+        size = fac.size_of(f)
+        for name, recipe in sorted(defs.facilities[f.kind]["recipes"].items()):
+            if (
+                name == f.recipe
+                or not fac.grow_turns(defs, f.kind, name)
+                or sole - set(recipe["outputs"])
+                or fac.switch_problem(defs, island, f, name)
+                or recipe["inputs"]
+            ):
+                continue
+            for good, qty in recipe["outputs"].items():
+                if good in now or good in switching or used.get(good, 0) <= 0:
+                    continue
+                left = used[good] - _supply(finance, good) - stock.total(island.warehouse, good)
+                if left >= qty * size * gap:
+                    return [(f, name)]
+    return []
+
+
 def state_crop_choices(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> list[tuple[Facility, str]]:
@@ -3151,7 +3250,7 @@ def state_crop_choices(
       農場は見直さない（作物の周期に合わせる）。1ターンに替えるのは国営の農場1つまで。民営の
       見直しと同じく、ほかの施設が替えたばかりの作物は選ばない（_switched_into）。"""
     if is_planned(defs, island):
-        return []
+        return _planned_input_crop(island, defs, config, turn)
     ctx = StageContext(
         defs=defs,
         config=config,
