@@ -741,6 +741,8 @@ port:
   expandable: true
   max_size: 3
   expansion_factors: [1, 1.5]   # 1回目・2回目の建て増しの資材と人手の倍率
+  # 荷役のクレーン（W-310。会議 2026-11-29）: 1 つの港に 1 回。済むとその港の扱える量が capacity 倍
+  crane: {turns: 3, labor: 300, materials: {machinery: 2, steel: 8}}
   construction: {turns: 6, labor: 500, materials: {building_materials: 30, steel: 10, machinery: 1}}
   workers: 300
   priority: 7

@@ -32,6 +32,7 @@ function facilityPayload(form, box) {
     const value = el.value.trim();
     if (value === "" && !("keepEmpty" in el.dataset)) continue;
     if ("int" in el.dataset) payload[el.name] = Math.round(Number(value));
+    else if ("bool" in el.dataset) payload[el.name] = value === "true";
     else if (el.type === "number") payload[el.name] = Number(value);
     else payload[el.name] = value;
   }
