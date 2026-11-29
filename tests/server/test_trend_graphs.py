@@ -52,7 +52,12 @@ def _stats(island: m.Island, turn: int, **values: float) -> None:
 
 
 def _fill(island: m.Island) -> None:
-    """ターン 0〜2 の人口・GDP・層の所得と人数（ターンごとに増える）。"""
+    """ターン 0〜2 の人口・GDP・層の所得と人数（ターンごとに増える）。
+
+    見本の世界は作るときにターン 0 の統計を書くので、先に消す。残すと同じターン・名前の行が
+    2 本になり、どちらが読まれるかが DB の並びしだいになる（postgres で落ちた、11-30）。
+    """
+    m.StatRecord.objects.filter(island=island).delete()
     for turn in range(3):
         _stats(
             island,
