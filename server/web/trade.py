@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Sum
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
@@ -327,11 +327,7 @@ def routes(
             "to": target,
             "to_name": _name(islands, target),
             "shipments": group["count"],
-            # 見せるトン: 財ごとに換算してから合計する（便ごとの一覧と同じ重さ。
-            # 財を混ぜた合計を一括で換算すると、1つずつ数える財が25倍に出る）
-            "load": round(
-                sum(display.tons(load, good) for good, load in group["by_good"].items()), 1
-            ),
+            "load": display.tons(group["load"]),
             "ships": round(from_milli(ships.ships_of_load(config, group["load"])), 2),
         }
         if source in own or target in own:
@@ -521,7 +517,11 @@ def overview(data: dict[str, Any], stats: dict[str, float], currency: str) -> di
 
 # 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
 # 残る（新しい記録では圏の市場の分も実際の相手の国ごとに出る。12 ターンで消える）
-PARTNER_LABELS = {"bloc": "圏の市場（相手は混ざる）", "merchant": "海外の商人"}
+PARTNER_LABELS = {
+    "bloc": "圏の市場（相手は混ざる）",
+    "merchant": "海外の商人",
+    "foreign_carrier": gettext_lazy("外国の船"),  # FX-88
+}
 # 経路の表示名（#5605）
 ROUTE_LABELS = {"bloc": "圏の市場", "contract": "二国間契約", "merchant": "海外の商人"}
 
@@ -629,8 +629,11 @@ def partner_rows(
         out.append(
             {
                 "partner": partner,
-                "name": PARTNER_LABELS.get(partner)
-                or (_name(islands, int(partner)) if partner.isdigit() else partner),
+                # str(): 訳を後で引く形（gettext_lazy）は JSON にそのまま入らない
+                "name": str(
+                    PARTNER_LABELS.get(partner)
+                    or (_name(islands, int(partner)) if partner.isdigit() else partner)
+                ),
                 "exports_turn": display.stat_text(
                     "trade.exports", entry.get("exports_turn", 0.0), "money", currency
                 ),
@@ -1047,7 +1050,9 @@ def shipment_rows(
                 "partner_name": _name(islands, partner),
                 # ほかの国から借りた船で運ぶ荷は、その船の国（貸した船の行と自分の船の荷は空）
                 "carrier": carrier if carrier not in (s["to"], island_id) else None,
-                "carrier_name": _name(islands, carrier)
+                "carrier_name": gettext("外国")  # 外国の船（FX-88）
+                if s.get("foreign")
+                else _name(islands, carrier)
                 if carrier not in (s["to"], island_id)
                 else "",
                 "kind": s["kind"],
@@ -1057,7 +1062,7 @@ def shipment_rows(
                 "name": defs.name("goods", s["good"]),
                 "unit": defs.unit_name(s["good"]),
                 "amount": display.amount(sum(q for _, q in s["batches"]), s["good"]),
-                "load": display.tons(s["load"], s["good"]),
+                "load": display.tons(s["load"]),
                 "loaded": s["loaded"],
                 "arrive": s["arrive"],
             }

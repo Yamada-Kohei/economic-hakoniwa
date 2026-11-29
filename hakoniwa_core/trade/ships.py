@@ -261,6 +261,12 @@ def _estimate(island: IslandState, config: GameConfig, f: Facility) -> int:
     return _rate(config, _ship_run_cost(island, config), wear, 0.5)
 
 
+def full_rate(island: IslandState, config: GameConfig) -> int:
+    """満船時の運賃（荷 1 トン × 区画 1 つあたり。島の自国通貨）: 船を半分より多く使ったときの、
+    運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。"""
+    return _rate(config, _ship_run_cost(island, config), _ship_wear(island, config), 1.0)
+
+
 def _full_use(config: GameConfig) -> float:
     """1 隻を 1 ターン全部使ったときに運ぶ量（トン × 区画）。往復で片道の 2 倍走るので、速さの
     半分。"""

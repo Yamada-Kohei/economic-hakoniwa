@@ -205,8 +205,35 @@ def _keep(island: IslandState, currency: int, turns: int) -> int:
     return fxrates.turnover(island, currency) * turns
 
 
+class LendingLimits:
+    """為替の板寄せを始める時点の外貨準備と発行枠。使った分だけ減らす。"""
+
+    def __init__(self, world: WorldState, config: GameConfig) -> None:
+        self.reserves = {
+            (island.id, int(key)): amount
+            for island in world.islands.values()
+            if island.has_economy
+            for key, (amount, _) in fxmoney.holdings(island).get(ledger.CB, {}).items()
+        }
+        self.issuers = {
+            island.id: issuer_room(world, island, config)
+            for island in world.islands.values()
+            if island.has_economy
+        }
+
+    def use_reserves(self, island: int, currency: int, amount: int) -> None:
+        key = (island, currency)
+        if amount > 0 and key in self.reserves:
+            self.reserves[key] = max(0, self.reserves[key] - amount)
+
+
 def lenders(
-    world: WorldState, config: GameConfig, borrower: int, currency: int
+    world: WorldState,
+    config: GameConfig,
+    borrower: int,
+    currency: int,
+    *,
+    limits: LendingLimits | None = None,
 ) -> list[tuple[int, int]]:
     """通貨 currency を貸せる加盟国の中央銀行と、貸せる額（手元に置く分の余り）。同じ圏で currency
     を決済通貨にしている国と、通貨融通の条約を結んだ国だけ（発行した国と借り手、currency を借りて
@@ -223,13 +250,23 @@ def lenders(
         island = world.islands.get(i)
         if island is None or not island.has_economy or debt_in(island, currency) > 0:
             continue
-        spare = fxmoney.holding(island, ledger.CB, currency) - _keep(island, currency, turns)
+        have = fxmoney.holding(island, ledger.CB, currency)
+        if limits is not None:
+            have = min(have, limits.reserves.get((i, currency), 0))
+        spare = have - _keep(island, currency, turns)
         if spare > 0:
             out.append((i, spare))
     return out
 
 
-def available(world: WorldState, config: GameConfig, borrower: int, currency: int) -> int:
+def available(
+    world: WorldState,
+    config: GameConfig,
+    borrower: int,
+    currency: int,
+    *,
+    limits: LendingLimits | None = None,
+) -> int:
     """借り手の中央銀行が、このターンにまだ借りられる通貨 currency の量。"""
     island = world.islands[borrower]
     issuer = world.islands.get(currency)
@@ -237,37 +274,51 @@ def available(world: WorldState, config: GameConfig, borrower: int, currency: in
         return 0
     room = quota_room(island, config)
     quota = None if room is None else fxrates.to_foreign(island, currency, room)
-    supply = sum(spare for _, spare in lenders(world, config, borrower, currency))
+    supply = sum(spare for _, spare in lenders(world, config, borrower, currency, limits=limits))
     if issuer.has_economy:
-        made = issuer_room(world, issuer, config)
+        made = issuer_room(world, issuer, config) if limits is None else limits.issuers[currency]
         supply = None if made is None else supply + made
     if quota is None:
         return supply if supply is not None else 0
     return quota if supply is None else min(quota, supply)
 
 
-def draw(world: WorldState, config: GameConfig, borrower: int, currency: int, amount: int) -> int:
+def draw(
+    world: WorldState,
+    config: GameConfig,
+    borrower: int,
+    currency: int,
+    amount: int,
+    *,
+    limits: LendingLimits | None = None,
+) -> int:
     """借り手の中央銀行が通貨 currency を amount まで借りる（加盟国の余りに比例して、足りない分は
     発行した国から）。借りた量を返す。"""
-    amount = min(amount, available(world, config, borrower, currency))
+    amount = min(amount, available(world, config, borrower, currency, limits=limits))
     if amount <= 0:
         return 0
     got = 0
-    pool = lenders(world, config, borrower, currency)
+    pool = lenders(world, config, borrower, currency, limits=limits)
     spare = sum(s for _, s in pool)
     from_pool = min(amount, spare)
     left = from_pool
-    for n, (lender, s) in enumerate(pool):
-        take = left if n == len(pool) - 1 else min(left, from_pool * s // spare)
-        take = min(take, s)
+    remaining = spare
+    for lender, s in pool:
+        remaining -= s
+        # 切り捨てた端数が後の貸し手の余りに収まらなければ、ここで引き受ける。
+        take = min(left, max(from_pool * s // spare, left - remaining))
         if take <= 0:
             continue
         _lend(world, lender, borrower, currency, take)
+        if limits is not None:
+            limits.use_reserves(lender, currency, take)
         left -= take
         got += take
     rest = amount - got
     if rest > 0 and world.islands[currency].has_economy:
         _lend(world, currency, borrower, currency, rest)
+        if limits is not None and (room := limits.issuers[currency]) is not None:
+            limits.issuers[currency] = room - rest
         got += rest
     return got
 
@@ -295,17 +346,22 @@ def rate(world: WorldState, config: GameConfig, currency: int) -> int:
 
 
 def service(world: WorldState, config: GameConfig) -> None:
-    """毎ターンの利払いと返済（貿易の段の為替の後）。島の番号の順、通貨の番号の順、貸し手は発行した
-    国から、加盟国は番号の順。"""
-    for b in world.island_ids():
+    """為替の後の利払いと返済。支払いには、この処理を始める前の持ち高を使う。"""
+    opening = {
+        (b, int(key)): fxmoney.holding(world.islands[b], ledger.CB, int(key))
+        for b in sorted(world.islands)
+        for key in sorted(owed(world.islands[b]), key=int)
+    }
+    # 決済の順もそろえる。受け取りと支払いは外貨の平均簿価に響く。
+    for (b, currency), have in opening.items():
         island = world.islands[b]
-        for key in sorted(owed(island), key=int):
-            currency = int(key)
-            _interest(world, config, island, currency)
-            _repay(world, config, island, currency)
+        left = _interest(world, config, island, currency, have)
+        _repay(world, config, island, currency, left)
 
 
-def _interest(world: WorldState, config: GameConfig, island: IslandState, currency: int) -> None:
+def _interest(
+    world: WorldState, config: GameConfig, island: IslandState, currency: int, have: int
+) -> int:
     annual = rate(world, config, currency)
     # 払えない利子を借りに足せるのは、借り手の枠の残りまで（同じ時点の通貨 currency の値。FX-82）
     room = quota_room(island, config)
@@ -315,7 +371,6 @@ def _interest(world: WorldState, config: GameConfig, island: IslandState, curren
         due = ledger.interest(principal, annual)
         if due <= 0 or lender not in world.islands:
             continue
-        have = fxmoney.holding(island, ledger.CB, currency)
         paid = min(due, have)
         if paid > 0:
             fxmoney.transfer(
@@ -329,6 +384,7 @@ def _interest(world: WorldState, config: GameConfig, island: IslandState, curren
                 if lender != currency
                 else None,
             )
+            have -= paid
         unpaid = due - paid
         if unpaid <= 0:
             continue
@@ -343,13 +399,16 @@ def _interest(world: WorldState, config: GameConfig, island: IslandState, curren
         if unpaid > added:  # 枠を超える分は免除する（貸し手の利子の収入にしない。記録だけ残す）
             row = waived(world.islands[lender]).setdefault(str(currency), {})
             row[str(island.id)] = row.get(str(island.id), 0) + unpaid - added
+    return have
 
 
-def _repay(world: WorldState, config: GameConfig, island: IslandState, currency: int) -> None:
+def _repay(
+    world: WorldState, config: GameConfig, island: IslandState, currency: int, have: int
+) -> None:
     # 計画経済の中央銀行は為替の受け身の注文を出さないので、債務の支払い
     # （planning.export.debt_service。FX-86 の案 2）を入れているときは、手元に置く分を残さずに返す
     turns = 0 if config.get("planning.export.debt_service") and _planned(island) else 1
-    spare = fxmoney.holding(island, ledger.CB, currency) - _keep(island, currency, turns)
+    spare = have - _keep(island, currency, turns)
     if spare <= 0:
         return
     loans = owed(island).get(str(currency), {})
