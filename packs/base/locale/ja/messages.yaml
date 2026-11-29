@@ -21,6 +21,8 @@ facility_renamed: "({x}, {y}) の{facility}の名称を「{new}」に変更し�
 construction_started: "({x}, {y}) で{facility}の建設を開始しました"
 expansion_started: "({x}, {y}) の{facility}の建て増しを始めました（済むと規模 {size}）"
 facility_demolished: "({x}, {y}) の{facility}を撤去しました"
+crane_started: "({x}, {y}) の港にクレーンを入れる工事を始めました"
+crane_installed: "({x}, {y}) の港の荷役のクレーンが入りました（扱える量が増えます）"
 power_line_built: "送電線を {count} マス敷設しました"
 power_line_removed: "({x}, {y}) の送電線を撤去しました"
 infrastructure_ordered: "{infra}の工事を {count} マス分、工事の列に並べました"
@@ -113,6 +115,11 @@ reason_cannot_expand: "{facility}は建て増せません（マスの土地や�
 reason_expand_unbuilt: "{facility}は工事が済んでから建て増せます"
 reason_private_expand: "民営の{facility}は国の命令では建て増せません"
 reason_expand_full: "{facility}はこのマスでは規模 {max} までです"
+reason_crane_no_port: "クレーンは港にだけ入れられます"
+crane_label: "荷役のクレーンを入れる"
+crane_button: "命令に追加"
+crane_note: "荷役のクレーンが入っています（扱える量は 1.25 倍）"
+reason_crane_done: "この{facility}にはもうクレーンがあります（工事中も含みます）"
 reason_not_coastal: "{facility}は海に面したマスにのみ建設できます"
 reason_far_from_capital: "{facility}は首都から {distance} マス以内にのみ建設できます"
 reason_too_many: "{facility}は1国につき {max} か所までです（建設中を含む）"
@@ -343,6 +350,11 @@ ship_order_placed: "海運業が ({x}, {y}) の造船所に輸送船を {count:g
 ship_order_delivered: "({x}, {y}) の造船所が、注文の輸送船 {count:g} 隻を海運業に引き渡しました"
 ship_order_cancelled: "({x}, {y}) の造船所が期限を過ぎても注文の輸送船 {count:g} 隻を作れず、注文を取り消しました（前払いは造船所が返します。海運業は市場で船を買います）"
 ship_order_defaulted: "海運業が倒産したか代金を払えず、({x}, {y}) の造船所への輸送船 {count:g} 隻の注文を取り消しました（前払いは返りません。作った船は造船所が市場で売ります）"
+shipping_transferred: "海運業（施設 {facility} 番）が、船団ごと新しい持ち主に引き継がれました"
+shipping_state_takeover: "({x}, {y}) の{facility}を政府が {price:,} で引き取り、船団ごと引き継ぎました"
+shipping_fleet_to_warehouse: "取り壊された海運業（施設 {facility} 番）の船団を、国の倉庫へ移して市場に出しました"
+shipping_reentry_blocked: "海運業の後継を置く元手が {short:,} 足りず、後継の会社はまだ開けませんでした"
+shipping_successor: "海運業の後継の会社（施設 {facility} 番）が開業しました"
 cargo_arrived: "{good} {amount:g} {unit}が船で港に着きました"
 cargo_to_warehouse: "受け取る商社がないため、船で着いた{good}を国の倉庫に入れました"
 cargo_to_market: "国の倉庫に着いた{good} {amount:g} {unit}は傷みやすいので、売り切れるまで島の市場に売りに出します"
@@ -378,6 +390,8 @@ contract_short_money: "買う国の払うお金が足りません"
 contract_short_fx: "買う国が決済の通貨を必要なだけ買えませんでした（1ターンに為替の市場で買える量を超えています）"
 # 2026-10-20 から（国の契約の払いは中央銀行の外貨から先に使う）。上の contract_short_fx は前のターンのログのために残す
 contract_short_fx_bought: "買う国が{currency}を必要なだけ用意できませんでした。このターンの{currency}建ての契約の払い {need:,} のうち、政府の手持ち {had:,}・中央銀行の外貨から {reserve:,}・為替の市場で {market:,} を用意し、{short:,} 足りません。為替の市場で1ターンに買えるのは、値幅の上端までに売りに出た分だけです。国の契約の払いには中央銀行の外貨を先に使うので、為替介入で中央銀行に{currency}を買わせておくと足りるようになります"
+# 市場で買えた量が 0（売り手がいない）とき用: 介入でも買えないので、介入を勧める一文を出さない
+contract_short_fx_bought_no_market: "買う国が{currency}を必要なだけ用意できませんでした。このターンの{currency}建ての契約の払い {need:,} のうち、政府の手持ち {had:,}・中央銀行の外貨から {reserve:,}・為替の市場で {market:,} を用意し、{short:,} 足りません。為替の市場で1ターンに買えるのは、値幅の上端までに売りに出た分だけです"
 contract_short_ships: "空いた輸送船が足りません"
 contract_short_blockade: "戦争の相手の艦隊に港が封鎖され、船出を止められました（封鎖は契約と物の援助の荷も止めます）"
 contract_short_port: "港の扱える量が足りません"
@@ -388,8 +402,12 @@ trade_request_failed: "命令「{order}」を貿易の処理で行えません�
 experience_faded: "{industry}の生産がこの1年ほとんどなく、経験が薄れはじめています"
 # 称号の文の {title} は、表示のときにサーバーが下の title_name_<産業> から足す（2026-10-19、史実のあだ名）
 title_gained: "「{title}」の称号を得ました（{industry}の経験が世界一）"
+# 賞を取った瞬間（国のページの年表。賞は記録を持たないので、サーバーが統計とターンログから到達ターンを導いて出す）
+award_gained: "「{award}」を取りました（{detail}）"
 title_lost: "「{title}」の称号を失いました（{industry}の経験で{country}に抜かれました）"
 title_lost_any: "「{title}」の称号を失いました（{industry}）"
+# 公式順位の基準の通貨（C-2。基準が切り替わったターンに、新しい基準の国に残す）
+anchor_changed: "世界の公式順位の基準の通貨が「{currency}」になりました"
 # 称号の名前（産業ごとの史実のあだ名。付くのは経験が世界一の国だけ）
 title_name_agriculture: "世界の穀倉"
 title_name_mining: "アイアン・レンジ"
@@ -470,7 +488,10 @@ happiness_weights_changed_goods: "幸福度の決め方が変わります。こ�
 happiness_weights_changed_housing: "幸福度の決め方が変わります。これから {turns} ターンかけて、住まいの広さ（1人あたりの床が住む人の望む広さに届く割合。{housing} 点）が加わり、基礎の点は {base_from} 点から {base} 点に下がります。所得が伸びると望む広さも広がるので、町に床を足せるよう住宅の資材（建材・鋼鉄など）を用意すると、幸福度を保てます"
 settlement_needs_water: "({x}, {y}) の町は、上下水道の整備度が {water:g}% で、育つのに要る {need:g}% に届きません"
 housing_short: "資源（{goods}）が不足し、町の形成・発展が止まっています"
+housing_work_water_short: "上下水道の整備（{need:g}%まで上げる）"
+housing_work_goods_short: "{goods}の不足"
 residents_left: "居住地が不足し、{count} 人が国外へ移住しました"
+farming_restored: "自給の農業に戻った人が {count} 人いました"
 famine_flight: "食べ物が買えず、町の {count} 人が村へ移りました（村で自分の食べる分を作ります）"
 famine_flight_jobless: "食べ物が買えず、町の {count} 人（うち仕事のない人とその家族 {jobless} 人）が村へ移りました（村で自分の食べる分を作り、失業者には数えません）"
 # 国をまたぐ移民（バランス調整の回3）
@@ -510,6 +531,11 @@ rain_dry: "今年は雨が少なく（平年の {percent}%）、水力発電所�
 # 建国
 island_founded: "{name}が建国されました"
 economy_started: "中央銀行と銀行が開業し、通貨と市場による経済が始まりました"
+
+# 節目（建国記念日・人口・GDP。hakoniwa_core/milestones.py）
+anniversary_founding: "建国{years}年の記念日を迎えました"
+milestone_population: "人口が{count:,}人に達しました"
+milestone_gdp: "GDP（1ターン）が{amount:,}に達しました"
 
 # お金と国債
 bonds_issued: "{term}を {amount:,} 発行しました（利回り {rate:.2f}%）"
@@ -576,7 +602,7 @@ stop_target: "生産停止中（買い注文不足）"
 stop_target_closed: "生産停止中（閉鎖・差し押さえ）"
 status_engineers: "技術者不足"
 status_equipment: "設備の傷み"
-status_recipe_change: "生産方式の切り替え中"
+status_recipe_change: "生産方式の切り替えで稼働半分"
 status_cargo: "扱う荷に合わせて操業"
 status_orders: "受けた工事に合わせて操業"
 status_business: "預金と融資の大きさに合わせて操業"

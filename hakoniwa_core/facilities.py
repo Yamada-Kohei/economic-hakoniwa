@@ -43,6 +43,7 @@ FINISHED = "finished"  # 工事が終わったターン（ext。回6）
 # 働く場所（SITE）と建て増す施設の番号（EXPANDS）を ext に持つ。済むと建て増す施設に合わせる
 SIZE = "size"
 EXPANDS = "expands"
+CRANE = "crane"  # 港の荷役のクレーン（工事の札にも、入った港にも付く。W-310）
 # 農場の段階（W-190。FM-50・FM-51）: ext の GRADE は段階（書いていなければ 0 = 手作業）。段階を
 # 上げる工事は建て増しと同じくマスを取らない工事で、上げる先の段階（GRADE_TO）を ext に持つ。
 # 機械の設備の割合（MACHINES。economy。1000 分の 1）が下がった分だけ、その割合の畑が手作業で動く
@@ -99,14 +100,42 @@ def max_size(defs: Defs, kind: str) -> int:
     fdef = defs.facilities[kind]
     if fdef.get("tileless") or fdef.get("buildable") is False or fdef.get("monument"):
         return 1
-    if fdef.get("max_per_island"):  # 島に決めた数までの施設（鉱山・核施設）は数の決まりを保つ
+    # 数の決まった施設（鉱山・核施設）は建て増さない。港は数も建て増しも決まりがある（W-310）
+    if fdef.get("max_per_island") and not fdef.get("expandable"):
         return 1
     return int(fdef.get("max_size", DEFAULT_MAX_SIZE))
 
 
+def expansion_factor(defs: Defs, kind: str, size: int) -> float:
+    """規模 size（工事中の建て増しも数える）の施設をもう 1 つ建て増すときの、資材と人手の倍率。"""
+    factors = defs.facilities[kind].get("expansion_factors")
+    if not factors:
+        return 1
+    return factors[min(size - 1, len(factors) - 1)]
+
+
 def pending_expansions(island: IslandState, target: Facility) -> int:
-    """施設 target を建て増している工事の数。"""
-    return sum(1 for f in island.facilities if f.ext.get(EXPANDS) == target.id)
+    """施設 target を建て増している工事の数（クレーンの工事は規模を上げないので数えない）。"""
+    return sum(
+        1 for f in island.facilities if f.ext.get(EXPANDS) == target.id and not f.ext.get(CRANE)
+    )
+
+
+def crane_problem(
+    defs: Defs, island: IslandState, x: int, y: int
+) -> tuple[str, dict[str, Any]] | None:
+    """(x, y) の港に荷役のクレーンを入れる工事を始められないときは (理由, 引数)。"""
+    target = island.facility_at(x, y)
+    if target is None or "crane" not in defs.facilities[target.kind]:
+        return ("reason_crane_no_port", {})
+    if not target.built or target.ext.get("repair"):
+        return ("reason_expand_unbuilt", {"facility": target.kind})
+    if target.owner != OWNER_STATE:
+        return ("reason_private_expand", {"facility": target.kind})
+    pending = any(f.ext.get(EXPANDS) == target.id and f.ext.get(CRANE) for f in island.facilities)
+    if target.ext.get(CRANE) or pending:
+        return ("reason_crane_done", {"facility": target.kind})
+    return None
 
 
 def grade_of(f: Facility) -> int:
@@ -772,7 +801,9 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     """工事 f の資材の合計。隠して建てる施設（ext["materials_factor"]。MI-62）は定義より多い。
     空き地の工場（FM-61）は造成の資材（ext["site_work"]）を足す。"""
     materials = defs.facilities[f.kind]["construction"].get("materials", {})
-    if GRADE_TO in f.ext:  # 農場の段階を上げる工事（W-190）は、その段階の資材
+    if f.ext.get(CRANE) and EXPANDS in f.ext:  # クレーンを入れる工事（W-310）
+        materials = defs.facilities[f.kind]["crane"]["materials"]
+    elif GRADE_TO in f.ext:  # 農場の段階を上げる工事（W-190）は、その段階の資材
         materials = grade_steps(defs, f.kind)[int(f.ext[GRADE_TO]) - 1]["materials"]
     elif GRADE_BUILD in f.ext and not f.built and not f.ext.get("repair"):
         # 段階の作り方で新しく建てる農場（W-257）は、その段階までの工事の資材も足す
@@ -828,8 +859,15 @@ def own_material_labor(
 
 
 def construction_labor(defs: Defs, f: Facility) -> int:
-    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61）。"""
-    return defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f) + site_labor(f)
+    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
+    は labor_factor 倍。W-310）。"""
+    labor = defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f)
+    if f.ext.get(CRANE) and EXPANDS in f.ext:
+        labor = defs.facilities[f.kind]["crane"]["labor"]
+    factor = f.ext.get("labor_factor", 1)
+    if factor != 1:
+        labor = round(labor * factor)
+    return labor + site_labor(f)
 
 
 def step_materials(defs: Defs, f: Facility, progress: int | None = None) -> dict[str, int]:

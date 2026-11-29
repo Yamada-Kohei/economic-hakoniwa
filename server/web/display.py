@@ -326,6 +326,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         work = next((w for w in pub.works_pending(island) if (w["x"], w["y"]) == pos), None)
         if work is not None:
             info["housing_work"] = work["floor"]
+            why = housing_work_why(island, f)
+            if why:
+                info["housing_work_why"] = why
         if here is not None and population > 0 and here.want > 0:
             info["space"] = round(here.floor / population, 1)
             info["space_wanted"] = round(here.want / population, 1)
@@ -347,6 +350,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         expand = expand_info(defs, island, f)
         if expand is not None:
             info["expand"] = expand
+        crane = crane_info(defs, island, f)
+        if crane is not None:
+            info["crane"] = crane
     # 会計方式の変更の命令を出せる施設には、変えた先を添える（マスの欄はそのときだけ入力欄を出す）
     target = accounting_target(island, f) if mine else None
     if target is not None:
@@ -434,6 +440,25 @@ def contract_info(island: IslandState, f: Facility) -> dict[str, Any]:
     return out
 
 
+def crane_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None:
+    """港の荷役のクレーンを入れる工事の欄（資材・工期・できないわけ）。入っていれば installed。"""
+    spec = defs.facilities[f.kind].get("crane")
+    if spec is None:
+        return None
+    if f.ext.get(fac.CRANE):
+        return {"installed": True, "note": message("crane_note")}
+    problem = fac.crane_problem(defs, island, f.x, f.y)
+    return {
+        "installed": False,
+        "facility": f.kind,
+        "materials": goods_list(spec["materials"]),
+        "turns": spec["turns"],
+        "problem": message(problem[0], **problem[1]) if problem is not None else "",
+        "label": message("crane_label"),
+        "button": message("crane_button"),
+    }
+
+
 def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None:
     """同じマスに同じ施設を建てる命令（build）で始まる工事: 農場なら次の段階への工事（W-190）、
     ほかは規模を 1 つ上げる建て増し（段6 A3）。建て増せない種類と、いちばん上の段階の農場は None。
@@ -453,6 +478,10 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
         construction = defs.facilities[f.kind]["construction"]
         label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
         materials, turns = construction.get("materials", {}), construction["turns"]
+        size = fac.size_of(f) + fac.pending_expansions(island, f)
+        factor = fac.expansion_factor(defs, f.kind, size)
+        if factor != 1:
+            materials = {g: round(q * factor) for g, q in materials.items()}
     problem = fac.expansion_problem(defs, island, f)
     return {
         "facility": f.kind,
@@ -593,6 +622,24 @@ def works_why(island_economy: dict[str, Any]) -> str:
     """インフラの工事が止まっているわけ（公共事業費・人手・資材）の文。進んでいれば ""。"""
     why = (island_economy or {}).get("infra", {}).get("why")
     return message(f"infrastructure_stalled_{why}") if why else ""
+
+
+def housing_work_why(island: IslandState, f: Facility) -> str:
+    """国の住宅の工事が止まっているわけ（W-302。印を読むだけで、計算はしない）。
+
+    上下水道の印（町の ext["water_short"]。育つのに要る整備度、1000 分の 1）と、
+    資材不足の印（島の ext["housing_short"]。買えなかった資材の並び）を読む。
+    どちらの印もなければ ""。
+    """
+    parts = []
+    need = f.ext.get("water_short")
+    if need:
+        parts.append(message("housing_work_water_short", need=need / 10))
+    goods = get_game().defs.goods
+    short = [g for g in (island.ext or {}).get("housing_short") or [] if g in goods]
+    if short:
+        parts.append(message("housing_work_goods_short", goods=short))
+    return "、".join(parts)
 
 
 # お金が足りないだけの確かめの失敗（命令は出せて、出したときに「国庫が足りません」と知らせる）
@@ -985,6 +1032,7 @@ STATUS_HINTS = {
     "input_price": (
         "原料の「値段の上限（公共料金など）の変更」を見直すか、"
         "「二国間契約の申し込み」で原料を輸入できます。"
+        "製品が高く売れるようになれば、採算が合って戻ることもあります。"
     ),
     "funds": (
         "「補助金の変更」で生産補助を出すか、"
@@ -1089,6 +1137,11 @@ ORDER_UNITS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "set_price_floor": ("good", (), ("price",)),
     "load_supplies": ("good", ("quantity",), ()),
 }
+# 財の項目を持たず、番号で引く契約から財が決まる命令（G-1）。種類 → (契約の番号の項目, 量の項目,
+# 値段の項目)。条件の変更の申し込みの中身には財が無いので、変換には契約の財が要る
+ORDER_UNITS_BY_CONTRACT: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
+    "propose_contract_change": ("contract", ("quantity",), ("price",)),
+}
 # 項目の下の配列の各要素に、同じ形で量と値段を持つ命令（W-182）。種類 → (配列の項目, 要素の形)。
 # 条約の条項のうち契約だけが財を持つ（財のない条項は、財の項目が文字列でないので素通りする）
 CLAUSE_UNITS = ("good", ("quantity",), ("price",))
@@ -1121,7 +1174,12 @@ ORDER_CAUTIONS = {
 
 def order_has_units(kind: str) -> bool:
     """命令の中身に、見せる単位で受け取る量か値段があるか。"""
-    return kind in ORDER_UNITS or kind in ORDER_NESTED_UNITS or kind in ORDER_GOOD_MAPS
+    return (
+        kind in ORDER_UNITS
+        or kind in ORDER_UNITS_BY_CONTRACT
+        or kind in ORDER_NESTED_UNITS
+        or kind in ORDER_GOOD_MAPS
+    )
 
 
 def _plain_number(value: float) -> float:
@@ -1165,21 +1223,56 @@ def shown_clause(clause: dict[str, Any]) -> dict[str, Any]:
     return _flat_units(clause, CLAUSE_UNITS, to_game=False)
 
 
+def _contract_good(contract_id: int) -> str | None:
+    """契約の番号から、その契約の財を引く（世界の貿易の状態から）。見つからなければ None。"""
+    world = m.World.objects.order_by("id").only("ext").first()
+    if world is None:
+        return None
+    state = (world.ext or {}).get(TRADE_KEY) or {}
+    for contract in state.get("contracts", []):
+        if isinstance(contract, dict) and contract.get("id") == contract_id:
+            good = contract.get("good")
+            return good if isinstance(good, str) else None
+    return None
+
+
+def _contract_units(
+    payload: Any, spec: tuple[str, tuple[str, ...], tuple[str, ...]], to_game: bool
+) -> Any:
+    """財の項目を持たない中身を、契約から財を引いて直す（G-1）。契約が引けない中身はそのまま返し、
+    確かめ（check_order）に任せる。"""
+    if not isinstance(payload, dict):
+        return payload
+    key, qty_keys, price_keys = spec
+    contract_id = payload.get(key)
+    if not isinstance(contract_id, int) or isinstance(contract_id, bool):
+        return payload
+    good = _contract_good(contract_id)
+    if good is None:
+        return payload
+    out = _flat_units({**payload, "good": good}, ("good", qty_keys, price_keys), to_game)
+    if "good" not in payload and isinstance(out, dict):
+        out.pop("good", None)
+    return out
+
+
 def order_payload(kind: Any, payload: Any, to_game: bool) -> Any:
     """命令の中身の量と値段を、見せる単位と計算の単位のあいだで直す（API の出入り口。W-30・W-182）。
 
     to_game なら打ち込まれた中身（見せる単位）を計算の単位に、そうでなければ計算の単位の中身を見せる
     単位に。丸めないので、命令の列を読んでそのまま送り返しても同じ命令になる（値段は計算の単位の
     整数に丸めて受け取る。倍率 1 の財でも）。形の違う中身はそのまま返し、確かめ（check_order）に
-    任せる。どの命令のどの項目を直すかは ORDER_UNITS・ORDER_NESTED_UNITS・ORDER_GOOD_MAPS
-    （一覧に載っていない命令は直さないので、量か値段を持つ命令を足したら一覧にも足す。
-    tests/server/test_display_units.py が見つける）。
+    任せる。どの命令のどの項目を直すかは ORDER_UNITS・ORDER_UNITS_BY_CONTRACT・
+    ORDER_NESTED_UNITS・ORDER_GOOD_MAPS（一覧に載っていない命令は直さないので、量か値段を持つ
+    命令を足したら一覧にも足す。tests/server/test_display_units.py が見つける）。
     """
     if not isinstance(kind, str) or not isinstance(payload, dict):
         return payload
     out = payload
     if kind in ORDER_UNITS:
         out = _flat_units(out, ORDER_UNITS[kind], to_game)
+    if kind in ORDER_UNITS_BY_CONTRACT:
+        out = _contract_units(out, ORDER_UNITS_BY_CONTRACT[kind], to_game)
     if kind in ORDER_NESTED_UNITS:
         key, spec = ORDER_NESTED_UNITS[kind]
         if isinstance(out.get(key), list):

@@ -65,6 +65,7 @@ from hakoniwa_core.trade import (
     one_way_turns,
     policy,
     port_of,
+    ports_of,
     send_to_market,
     shipping_of,
     ships,
@@ -415,7 +416,7 @@ class _Round:
             here = self.islands[s["to"]]
             port = port_of(island, self.config)
             if port is not None:  # 港がなくなった（戦争で失うなど）島には、混み具合を見ずに下ろす
-                room = ships.port_capacity(self.config, port) * QUANTITY_SCALE - here.port_used
+                room = ships.island_capacity(island, self.config) * QUANTITY_SCALE - here.port_used
                 if s["load"] > room and here.port_used > 0:
                     waiting.append(s)  # 港が混んでいる。次のターンに下ろす
                     continue
@@ -512,8 +513,27 @@ class _Round:
         f: Facility | None,
     ) -> int:
         """港の使用料を払う（払えるだけ）。払った額を返す。政府が国庫直轄の港に払うときは、お金は
-        動かず、帳簿（港の売上と政府の運賃）にだけ残す。"""
+        動かず、帳簿（港の売上と政府の運賃）にだけ残す。港が 2 つあれば扱える量で分けて払う
+        （W-310）。"""
         if port is None or amount <= 0:
+            return 0
+        ports = ports_of(island, self.config)
+        if len(ports) > 1:
+            paid = 0
+            for each, share in ships.split_by_capacity(self.config, ports, amount):
+                paid += self._pay_one_port(island, payer, each, share, f)
+            return paid
+        return self._pay_one_port(island, payer, port, amount, f)
+
+    def _pay_one_port(
+        self,
+        island: IslandState,
+        payer: Payer,
+        port: Facility,
+        amount: int,
+        f: Facility | None,
+    ) -> int:
+        if amount <= 0:
             return 0
         payee = entity_of(self.config, port)
         if payer.entity != payee:
@@ -1246,8 +1266,14 @@ class _Round:
         )
         books.add_sector(seller, books.WAREHOUSE, "sales", value)
         books.add_trade(seller, "exports", good, value)
+        books.add_partner_trade(
+            seller, str(buyer.id), "exports", good, value, route=books.ROUTE_CONTRACT
+        )
         books.add_sector(buyer, books.WAREHOUSE, "purchases", cost)
         books.add_trade(buyer, "imports", good, cost)
+        books.add_partner_trade(
+            buyer, str(seller.id), "imports", good, cost, route=books.ROUTE_CONTRACT
+        )
         self.islands[seller.id].exports += value
         self.islands[buyer.id].imports += cost
         self.islands[seller.id].settled(currency, amount)
@@ -1448,10 +1474,12 @@ class _Round:
         f: Facility | None,
         freight: int,
         currency: int,
+        route: str = books.ROUTE_BLOC,
     ) -> int:
         """S1: 借りたほかの国の船の運賃を、決済通貨で運んだ国の海運業に払う（払えるだけ。
         サービスの輸入と輸出。国際収支の shipping_freight）。払った額（買い手の自国通貨。外貨は
-        帳簿の値打ち）を返す。"""
+        帳簿の値打ち）を返す。相手ごとの内訳の経路は、呼び元の荷の経路（route）をそのまま使う
+        （圏の市場の荷か二国間契約の荷かで内訳がずれないように。#6188）。"""
         if freight <= 0:
             return 0
         amount = freight
@@ -1484,6 +1512,9 @@ class _Round:
         )
         books.add(carrier, shipping.id, books.SALES, value)
         books.add_trade(carrier, "exports", books.FREIGHT_ITEM, value)
+        books.add_partner_trade(
+            carrier, str(buyer.id), "exports", books.FREIGHT_ITEM, value, route=route
+        )
         # 貸した船の運賃の収入（船の国の通貨）と、借りた船に払った運賃（買い手の通貨）
         carrier.stats["trade.charter_income"] = carrier.stats.get("trade.charter_income", 0) + value
         buyer.stats["trade.charter_paid"] = buyer.stats.get("trade.charter_paid", 0) + cost
@@ -1493,6 +1524,9 @@ class _Round:
         else:
             books.add_sector(buyer, books.GOVERNMENT, "freight", cost)
         books.add_trade(buyer, "imports", books.FREIGHT_ITEM, cost)
+        books.add_partner_trade(
+            buyer, str(carrier.id), "imports", books.FREIGHT_ITEM, cost, route=route
+        )
         self.islands[carrier.id].settled(currency, amount)
         self.islands[buyer.id].settled(currency, amount)
         return cost
@@ -1505,7 +1539,7 @@ class _Round:
         unit = unit_weight(self.defs, good)
         if unit <= 0:
             return 10**15
-        room = ships.port_capacity(self.config, port) * QUANTITY_SCALE
+        room = ships.island_capacity(island, self.config) * QUANTITY_SCALE
         room -= self.islands[island.id].port_used
         return max(0, room) * QUANTITY_SCALE // unit
 
@@ -1563,8 +1597,12 @@ class _Round:
                 payer = Payer(entity) if f is not None else gov_payer()
                 paid = self._pay_freight(buyer, payer, freight, f)
             else:
-                assert currency is not None  # 借りた船は圏の市場の荷だけ
-                paid = self._pay_carrier(buyer, carrier, shipping, entity, f, freight, currency)
+                assert currency is not None  # 借りた船の運賃は決済通貨で払う
+                # 運賃の相手ごとの内訳の経路は、この荷の経路（圏の市場か二国間契約か）を渡す
+                route = books.ROUTE_CONTRACT if kind == "contract" else books.ROUTE_BLOC
+                paid = self._pay_carrier(
+                    buyer, carrier, shipping, entity, f, freight, currency, route=route
+                )
             if f is not None:
                 traders.add_cost(f, good, paid)
         self.state["shipments"].append(
@@ -2476,6 +2514,10 @@ class _Round:
             books.stock_moved(seller, sf.id, good, -moved)
             books.add(seller, sf.id, books.SALES, value)
             books.add_trade(seller, "exports", good, value)
+            # 相手ごとの内訳は、清算で決まった実際の相手の島で記録する（#5605。計算は変えない）
+            books.add_partner_trade(
+                seller, str(buyer.id), "exports", good, value, route=books.ROUTE_BLOC
+            )
             sold_item = traders.entry(sf, good)
             taken = traders.take_cost(sold_item, moved)
             traders.cover_price_gap(seller, sf, ask.entity, taken, value)
@@ -2495,6 +2537,9 @@ class _Round:
             # 買い手: 仕入れと輸入に数え、運ぶ途中の荷も在庫に数える
             books.add(buyer, bf.id, books.PURCHASES, cost)
             books.add_trade(buyer, "imports", good, cost)
+            books.add_partner_trade(
+                buyer, str(seller.id), "imports", good, cost, route=books.ROUTE_BLOC
+            )
             books.stock_moved(buyer, bf.id, good, moved)
             item = traders.entry(bf, good)
             item["held"][0] += moved
@@ -2611,6 +2656,13 @@ class _Round:
                 shipping.economy["ships_short"] = history[-keep:]
                 loads = [*shipping.economy.get(ship_orders.SHORT_LOAD, []), here.ship_short_load]
                 shipping.economy[ship_orders.SHORT_LOAD] = loads[-keep:]
+            if self.config.get("trade.shipping_reentry"):
+                # 海運の再参入（W-308 の 2）の需要: このターンに船がなくて運べなかった荷（要る船の
+                # 重さ。商社の需要から、自分の船・借りた船・外国の商人で運べた分を引いた残り）を
+                # 残し、参入と撤退の段は前のターンの分で判定する。海運業がない島では施設の記録に
+                # 残らないので、貿易の状態に書く
+                state["reentry_short_prev"] = state.get("reentry_short_load", 0)
+                state["reentry_short_load"] = here.ship_short_load
             self._stats(island, here)
 
     def _keep_charter(self, island: IslandState, here: _IslandTurn) -> None:

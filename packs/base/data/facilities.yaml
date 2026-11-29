@@ -728,14 +728,21 @@ contractor:
   recipes:
     default: {}
 
-# 港（フェーズ3-1）。島の外との物の出入りはすべて港を通ります。国が建て（民営では建たない）、島に1つ。
+# 港（フェーズ3-1）。島の外との物の出入りはすべて港を通ります。国が建て（民営では建たない）、島に2つ
+# まで。1 つの港は規模 3 まで建て増せる（2 回目の建て増しは良い岸を使い切った後なので 1.5 倍。W-310）。
+# 扱える量は島の港を合わせた 1 つの枠。
 # 荷の積み下ろしは 1 ターンに game.yaml の trade.port_capacity トンまで。働く人は扱った荷の量に合わせて
 # 雇い（trade.port_labor）、荷 1 トンごとに使用料を受け取ります。
 port:
   category: transport
   terrain: [plain]
   coastal: true
-  max_per_island: 1
+  max_per_island: 2
+  expandable: true
+  max_size: 3
+  expansion_factors: [1, 1.5]   # 1回目・2回目の建て増しの資材と人手の倍率
+  # 荷役のクレーン（W-310。会議 2026-11-29）: 1 つの港に 1 回。済むとその港の扱える量が capacity 倍
+  crane: {turns: 3, labor: 300, materials: {machinery: 2, steel: 8}}
   construction: {turns: 6, labor: 500, materials: {building_materials: 30, steel: 10, machinery: 1}}
   workers: 300
   priority: 7

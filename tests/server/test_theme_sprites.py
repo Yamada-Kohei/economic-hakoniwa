@@ -113,8 +113,18 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
             }
     return (
         {f"terrain/{t}" for t in d.terrain}
+        # 地形の差分絵（docs/map-art.md）: terrain/<地形>@v<番号>、番号は 2 から @v3 まで
+        | {f"terrain/{t}@v{v}" for t in d.terrain for v in (2, 3)}
         | {f"facility/{s}" for s in sprites}
         | {f"facility/{s}@{side}" for s in coastal for side in ("sw", "ne", "nw")}
+        # 海沿いの施設の規模段は向きと組み合わせる（facility/<名>@sw@s3。
+        # 海が右下の向きは sized の facility/<名>@s<段> がそのまま段絵になる）
+        | {
+            f"facility/{s}@{side}@s{t}"
+            for s in coastal
+            for side in ("sw", "ne", "nw")
+            for t in tiers
+        }
         | graded
         | looks
         | sized
@@ -135,6 +145,8 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
         }
         | {f"unit/{a}" for a, spec in d.army.items() if spec["arm"] == "land"}
         | {f"fleet/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}
+        | {"ship/merchant"}  # 島の俯瞰図に停泊させる商船（案6）
+        | {f"ship/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}  # 同じく艦隊（W-100）
     )
 
 

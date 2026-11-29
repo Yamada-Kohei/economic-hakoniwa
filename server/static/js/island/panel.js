@@ -185,6 +185,7 @@ export class TilePanel {
       // 国の床（公営住宅。W-190・W-202）と、命令の工事の目標
       if (f.public_floor) rows.push(["国の床", `${(f.public_floor * f.floor_m2 / f.capacity).toLocaleString()} ㎡（家賃を国庫に払います）`]);
       if (f.housing_work) rows.push(["国の住宅の工事", `目標の床 ${f.housing_work.toLocaleString()} 人分まで、資材が買えた分だけ少しずつ足します`]);
+      if (f.housing_work_why) rows.push(["工事が待つわけ", f.housing_work_why]);
       // 町の商店（回7）: 町の段階ごとに建てられる数が決まる
       if (f.shop_slots != null) rows.push(["商店", `${(f.shops || 0).toLocaleString()} / ${f.shop_slots.toLocaleString()} 軒`]);
       if (f.next_level_name) {
@@ -398,6 +399,19 @@ export class TilePanel {
           ${e.problem ? `<p class="warning">現状では建設できません: ${escapeHtml(e.problem)}</p>` : ""}
           <button type="submit">命令に追加</button>
         </form>`);
+    }
+    if (f.crane && !f.crane.installed) {
+      const c = f.crane;
+      parts.push(`
+        <form class="actions" data-form="crane">
+          <h4>${escapeHtml(c.label)}</h4>
+          <input type="hidden" name="facility" value="${escapeHtml(c.facility)}">
+          <p class="hint">${escapeHtml(`${goodsText(c.materials)} / ${c.turns}`)}</p>
+          ${c.problem ? `<p class="warning">${escapeHtml(c.problem)}</p>` : ""}
+          <button type="submit">${escapeHtml(c.button)}</button>
+        </form>`);
+    } else if (f.crane?.installed) {
+      parts.push(`<p class="hint">${escapeHtml(f.crane.note)}</p>`);
     }
     if (isHousing && !t.capital) {
       // 町（住宅地）は施設のページを持たないので、撤去は地図に残す（UI-77）
@@ -666,6 +680,8 @@ export class TilePanel {
       this.addOrder("explore", { resource: data.get("resource"), x, y });
     } else if (form.dataset.form === "expand") {
       this.addOrder("build", { facility: data.get("facility"), x, y });
+    } else if (form.dataset.form === "crane") {
+      this.addOrder("build", { facility: data.get("facility"), x, y, crane: true });
     } else if (form.dataset.form === "shop") {
       const payload = { facility: "shop", x, y };
       if (name) payload.name = name;

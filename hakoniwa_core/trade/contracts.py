@@ -504,9 +504,16 @@ def short_args(
 ) -> dict[str, Any]:
     """不足のログの引数。外貨を買えなかった（why が fx）ときは、fx（このターンの契約の通貨の払い
     に要った額 need・政府の手持ち had・中央銀行から受け取った分 reserve・為替の市場で買えた分
-    market・足りない分 short）をわけの文に入れる（文の種類 contract_short_fx_bought）。"""
+    market・足りない分 short）をわけの文に入れる（文の種類 contract_short_fx_bought）。
+    市場で買えた分が 0 のとき（売り手がいない）は、為替介入を勧める一文のない文にする
+    （contract_short_fx_bought_no_market。介入は市場の売りを買う仕組みなので、売り手が
+    いなければ介入でも買えない）。"""
     args = {**_args(world, c), "missing": from_milli(missing), "reason": f"contract_short_{why}"}
     if why == "fx" and fx is not None:
-        args["reason"] = "contract_short_fx_bought"
+        args["reason"] = (
+            "contract_short_fx_bought_no_market"
+            if fx.get("market", 0) == 0
+            else "contract_short_fx_bought"
+        )
         args["reason_args"] = {"currency": currency_label(world, c["currency"]), **fx}
     return args

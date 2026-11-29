@@ -92,6 +92,7 @@ size_tiers: [2, 5, 8]
 # 例: terrain/plain: sprites/terrain/plain.svg
 #     facility/steel_mill: {file: sprites/facility/steel_mill.svg, anchor: [32, 80]}
 #     facility/bank: {file: sprites/facility/bank.png, scale: 0.5}   # 2倍の大きさで描いた PNG
+#     flag_anchor: [x, y] は首都の旗の竿の下端の位置（絵の左上からのピクセル。首都の建物の絵にだけ付ける）
 sprite_scale: 1         # 画像の 1 ピクセルを何ピクセルとして描くか（項目の scale がなければこれ）
 sprites:
   # 海沿いの施設（coastal）は、海のある向きごとに描き分ける。名前のままの絵は海が右下（x + 1）、
@@ -102,6 +103,13 @@ sprites:
   terrain/plain: sprites/terrain/plain.svg
   terrain/forest: sprites/terrain/forest.svg
   terrain/mountain: sprites/terrain/mountain.svg
+  # 地形の差分絵（@v<番号>、番号は 2 から @v3 まで）。地図はマスの座標から決定的に選ぶ
+  terrain/plain@v2: sprites/terrain/plain@v2.svg
+  terrain/plain@v3: sprites/terrain/plain@v3.svg
+  terrain/forest@v2: sprites/terrain/forest@v2.svg
+  terrain/forest@v3: sprites/terrain/forest@v3.svg
+  terrain/mountain@v2: sprites/terrain/mountain@v2.svg
+  terrain/mountain@v3: sprites/terrain/mountain@v3.svg
   facility/aluminium_smelter: sprites/facility/aluminium_smelter.svg
   facility/auto_parts_plant: sprites/facility/auto_parts_plant.svg
   facility/automobile_plant: sprites/facility/automobile_plant.svg
@@ -123,7 +131,7 @@ sprites:
   facility/fishing_port@ne: sprites/facility/fishing_port@ne.svg
   facility/fishing_port@nw: sprites/facility/fishing_port@nw.svg
   facility/food_factory: sprites/facility/food_factory.svg
-  facility/government_office: sprites/facility/government_office.svg
+  facility/government_office: {file: sprites/facility/government_office.svg, flag_anchor: [32, 3]}
   facility/hydro_power_plant: sprites/facility/hydro_power_plant.svg
   facility/lumber_camp: sprites/facility/lumber_camp.svg
   facility/machinery_plant: sprites/facility/machinery_plant.svg
@@ -134,6 +142,9 @@ sprites:
   facility/mine+uranium_ore: sprites/facility/mine+uranium_ore.svg
   facility/oil_well: sprites/facility/oil_well.svg
   facility/police: sprites/facility/police.svg
+  facility/police@s2: sprites/facility/police@s2.svg
+  facility/police@s3: sprites/facility/police@s3.svg
+  facility/police@s4: sprites/facility/police@s4.svg
   facility/monument_monolith: sprites/facility/monument_monolith.svg
   facility/monument_custom: sprites/facility/monument_custom.svg
   facility/monument_founding: sprites/facility/monument_founding.svg
@@ -153,16 +164,34 @@ sprites:
   facility/ranch: sprites/facility/ranch.svg
   facility/refinery: sprites/facility/refinery.svg
   facility/school: sprites/facility/school.svg
+  facility/school@s2: sprites/facility/school@s2.svg
+  facility/school@s3: sprites/facility/school@s3.svg
+  facility/school@s4: sprites/facility/school@s4.svg
   facility/shipyard: {file: sprites/facility/shipyard.svg, anchor: [32, 65]}
   facility/shipyard@sw: {file: sprites/facility/shipyard@sw.svg, anchor: [32, 65]}
   facility/shipyard@ne: sprites/facility/shipyard@ne.svg
   facility/shipyard@nw: sprites/facility/shipyard@nw.svg
+  facility/shipyard@s2: {file: sprites/facility/shipyard@s2.svg, anchor: [32, 65]}
+  facility/shipyard@s3: {file: sprites/facility/shipyard@s3.svg, anchor: [32, 65]}
+  facility/shipyard@s4: {file: sprites/facility/shipyard@s4.svg, anchor: [32, 71]}
+  facility/shipyard@sw@s2: {file: sprites/facility/shipyard@sw@s2.svg, anchor: [32, 65]}
+  facility/shipyard@sw@s3: {file: sprites/facility/shipyard@sw@s3.svg, anchor: [32, 65]}
+  facility/shipyard@sw@s4: {file: sprites/facility/shipyard@sw@s4.svg, anchor: [32, 71]}
+  facility/shipyard@ne@s2: sprites/facility/shipyard@ne@s2.svg
+  facility/shipyard@ne@s3: sprites/facility/shipyard@ne@s3.svg
+  facility/shipyard@ne@s4: sprites/facility/shipyard@ne@s4.svg
+  facility/shipyard@nw@s2: sprites/facility/shipyard@nw@s2.svg
+  facility/shipyard@nw@s3: sprites/facility/shipyard@nw@s3.svg
+  facility/shipyard@nw@s4: sprites/facility/shipyard@nw@s4.svg
   facility/steel_mill: sprites/facility/steel_mill.svg
   facility/textile_mill: sprites/facility/textile_mill.svg
   facility/thermal_power_plant: sprites/facility/thermal_power_plant.svg
   facility/thermal_power_plant+fuel: sprites/facility/thermal_power_plant+fuel.svg
   facility/trading: sprites/facility/trading.svg
   facility/university: sprites/facility/university.svg
+  facility/university@s2: sprites/facility/university@s2.svg
+  facility/university@s3: sprites/facility/university@s3.svg
+  facility/university@s4: sprites/facility/university@s4.svg
   housing/city: sprites/housing/city.svg
   housing/high_rise: sprites/housing/high_rise.svg
   housing/skyscraper: sprites/housing/skyscraper.svg
@@ -170,18 +199,34 @@ sprites:
   housing/town: sprites/housing/town.svg
   housing/village: sprites/housing/village.svg
   # 首都の官庁は、体制で決まる建物（政治の仕組み-元首の形）の組み合わせの絵で描く
-  capital/parliament-palace: sprites/capital/parliament-palace.svg
-  capital/parliament-presidential_office: sprites/capital/parliament-presidential_office.svg
-  capital/official_residence-palace: sprites/capital/official_residence-palace.svg
-  capital/official_residence-presidential_office: sprites/capital/official_residence-presidential_office.svg
-  capital/party_headquarters-palace: sprites/capital/party_headquarters-palace.svg
-  capital/party_headquarters-presidential_office: sprites/capital/party_headquarters-presidential_office.svg
+  capital/parliament-palace: {file: sprites/capital/parliament-palace.svg, flag_anchor: [27, 4]}
+  capital/parliament-presidential_office: {file: sprites/capital/parliament-presidential_office.svg, flag_anchor: [34, 4]}
+  capital/official_residence-palace: {file: sprites/capital/official_residence-palace.svg, flag_anchor: [40, 4]}
+  capital/official_residence-presidential_office: {file: sprites/capital/official_residence-presidential_office.svg, flag_anchor: [32, 4]}
+  capital/party_headquarters-palace: {file: sprites/capital/party_headquarters-palace.svg, flag_anchor: [40, 5]}
+  capital/party_headquarters-presidential_office: {file: sprites/capital/party_headquarters-presidential_office.svg, flag_anchor: [35, 5]}
   # 軍事（フェーズ4-2）。部隊の印と陣地は島の俯瞰図、fleet/ は世界マップの船（横から見た絵）
   facility/barracks: sprites/facility/barracks.svg
   facility/naval_base: {file: sprites/facility/naval_base.svg, anchor: [32, 49]}
   facility/naval_base@sw: {file: sprites/facility/naval_base@sw.svg, anchor: [32, 49]}
   facility/naval_base@ne: sprites/facility/naval_base@ne.svg
   facility/naval_base@nw: sprites/facility/naval_base@nw.svg
+  facility/port@s2: {file: sprites/facility/port@s2.svg, anchor: [32, 63]}
+  facility/port@sw@s2: {file: sprites/facility/port@sw@s2.svg, anchor: [32, 63]}
+  facility/port@ne@s2: sprites/facility/port@ne@s2.svg
+  facility/port@nw@s2: sprites/facility/port@nw@s2.svg
+  facility/naval_base@s2: {file: sprites/facility/naval_base@s2.svg, anchor: [32, 51]}
+  facility/naval_base@s3: {file: sprites/facility/naval_base@s3.svg, anchor: [32, 54]}
+  facility/naval_base@s4: {file: sprites/facility/naval_base@s4.svg, anchor: [32, 56]}
+  facility/naval_base@sw@s2: {file: sprites/facility/naval_base@sw@s2.svg, anchor: [32, 51]}
+  facility/naval_base@sw@s3: {file: sprites/facility/naval_base@sw@s3.svg, anchor: [32, 54]}
+  facility/naval_base@sw@s4: {file: sprites/facility/naval_base@sw@s4.svg, anchor: [32, 56]}
+  facility/naval_base@ne@s2: sprites/facility/naval_base@ne@s2.svg
+  facility/naval_base@ne@s3: sprites/facility/naval_base@ne@s3.svg
+  facility/naval_base@ne@s4: sprites/facility/naval_base@ne@s4.svg
+  facility/naval_base@nw@s2: sprites/facility/naval_base@nw@s2.svg
+  facility/naval_base@nw@s3: sprites/facility/naval_base@nw@s3.svg
+  facility/naval_base@nw@s4: sprites/facility/naval_base@nw@s4.svg
   facility/radar: sprites/facility/radar.svg
   overlay/trench_back: sprites/overlay/trench_back.svg
   overlay/trench_front: sprites/overlay/trench_front.svg
@@ -202,16 +247,31 @@ sprites:
   facility/copper_smelter: sprites/facility/copper_smelter.svg
   facility/electronics_plant: sprites/facility/electronics_plant.svg
   facility/fortress: sprites/facility/fortress.svg
+  facility/fortress@s2: sprites/facility/fortress@s2.svg
+  facility/fortress@s3: sprites/facility/fortress@s3.svg
+  facility/fortress@s4: sprites/facility/fortress@s4.svg
   facility/missile_plant: sprites/facility/missile_plant.svg
   facility/nuclear_facility: sprites/facility/nuclear_facility.svg
   facility/missile_base: sprites/facility/missile_base.svg
+  facility/missile_base@s2: sprites/facility/missile_base@s2.svg
+  facility/missile_base@s3: sprites/facility/missile_base@s3.svg
+  facility/missile_base@s4: sprites/facility/missile_base@s4.svg
   facility/air_defense: sprites/facility/air_defense.svg
   unit/armor: {file: sprites/unit/armor.svg, anchor: [14, 28]}
   unit/rebels: {file: sprites/unit/rebels.svg, anchor: [14, 28]}
   fleet/corvette: {file: sprites/fleet/corvette.svg, anchor: [10, 9]}
   fleet/submarine: {file: sprites/fleet/submarine.svg, anchor: [11, 7]}
   fleet/transport: {file: sprites/fleet/transport.svg, anchor: [12, 10]}
+  # 島の俯瞰図の船（案6・W-100。斜め上から見た絵で、世界マップの fleet/ とは別。基準点は絵の真ん中）
+  ship/merchant: {file: sprites/ship/merchant.svg, anchor: [43, 26]}
+  ship/transport: {file: sprites/ship/transport.svg, anchor: [43, 26]}
+  ship/frigate: {file: sprites/ship/frigate.svg, anchor: [44, 21]}
+  ship/corvette: {file: sprites/ship/corvette.svg, anchor: [44, 21]}
+  ship/submarine: {file: sprites/ship/submarine.svg, anchor: [44, 21]}
   # 建て増しの規模の絵（FM-47。size_tiers）
+  facility/air_defense@s2: sprites/facility/air_defense@s2.svg
+  facility/air_defense@s3: sprites/facility/air_defense@s3.svg
+  facility/air_defense@s4: sprites/facility/air_defense@s4.svg
   facility/aluminium_smelter@s2: sprites/facility/aluminium_smelter@s2.svg
   facility/aluminium_smelter@s3: sprites/facility/aluminium_smelter@s3.svg
   facility/aluminium_smelter@s4: sprites/facility/aluminium_smelter@s4.svg
@@ -224,6 +284,9 @@ sprites:
   facility/automobile_plant@s2: sprites/facility/automobile_plant@s2.svg
   facility/automobile_plant@s3: sprites/facility/automobile_plant@s3.svg
   facility/automobile_plant@s4: sprites/facility/automobile_plant@s4.svg
+  facility/barracks@s2: sprites/facility/barracks@s2.svg
+  facility/barracks@s3: sprites/facility/barracks@s3.svg
+  facility/barracks@s4: sprites/facility/barracks@s4.svg
   facility/building_materials_plant@s2: sprites/facility/building_materials_plant@s2.svg
   facility/building_materials_plant@s3: sprites/facility/building_materials_plant@s3.svg
   facility/building_materials_plant@s4: sprites/facility/building_materials_plant@s4.svg
@@ -233,6 +296,9 @@ sprites:
   facility/copper_smelter@s2: sprites/facility/copper_smelter@s2.svg
   facility/copper_smelter@s3: sprites/facility/copper_smelter@s3.svg
   facility/copper_smelter@s4: sprites/facility/copper_smelter@s4.svg
+  facility/department_store@s2: sprites/facility/department_store@s2.svg
+  facility/department_store@s3: sprites/facility/department_store@s3.svg
+  facility/department_store@s4: sprites/facility/department_store@s4.svg
   facility/electronics_plant@s2: sprites/facility/electronics_plant@s2.svg
   facility/electronics_plant@s3: sprites/facility/electronics_plant@s3.svg
   facility/electronics_plant@s4: sprites/facility/electronics_plant@s4.svg
@@ -245,6 +311,9 @@ sprites:
   facility/missile_plant@s2: sprites/facility/missile_plant@s2.svg
   facility/missile_plant@s3: sprites/facility/missile_plant@s3.svg
   facility/missile_plant@s4: sprites/facility/missile_plant@s4.svg
+  facility/radar@s2: sprites/facility/radar@s2.svg
+  facility/radar@s3: sprites/facility/radar@s3.svg
+  facility/radar@s4: sprites/facility/radar@s4.svg
   facility/refinery@s2: sprites/facility/refinery@s2.svg
   facility/refinery@s3: sprites/facility/refinery@s3.svg
   facility/refinery@s4: sprites/facility/refinery@s4.svg

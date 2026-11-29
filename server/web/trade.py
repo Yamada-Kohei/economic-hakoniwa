@@ -16,7 +16,9 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Sum
+from django.utils.translation import gettext
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import is_stopped
 from hakoniwa_core.modules import trade as trade_stage
@@ -36,6 +38,7 @@ from hakoniwa_core.trade import (
     merchant,
     policy,
     port_of,
+    ports_of,
     shipping_of,
     ships,
     started,
@@ -308,8 +311,9 @@ def routes(
     groups: dict[tuple[int, int], dict[str, Any]] = {}
     for s in sorted(shipments, key=lambda s: s["id"]):
         key = (s["from"], s["to"])
-        group = groups.setdefault(key, {"load": 0, "count": 0, "cargo": {}})
+        group = groups.setdefault(key, {"load": 0, "count": 0, "cargo": {}, "by_good": {}})
         group["load"] += s["load"]
+        group["by_good"][s["good"]] = group["by_good"].get(s["good"], 0) + s["load"]
         group["count"] += 1
         if s["from"] in own or s["to"] in own:
             cargo = group["cargo"].setdefault(s["good"], {"qty": 0, "arrive": s["arrive"]})
@@ -323,7 +327,11 @@ def routes(
             "to": target,
             "to_name": _name(islands, target),
             "shipments": group["count"],
-            "load": display.tons(group["load"]),  # 見せるトン
+            # 見せるトン: 財ごとに換算してから合計する（便ごとの一覧と同じ重さ。
+            # 財を混ぜた合計を一括で換算すると、1つずつ数える財が25倍に出る）
+            "load": round(
+                sum(display.tons(load, good) for good, load in group["by_good"].items()), 1
+            ),
             "ships": round(from_milli(ships.ships_of_load(config, group["load"])), 2),
         }
         if source in own or target in own:
@@ -397,6 +405,7 @@ def trade_data(
         **reports.stats_part(stats, TRADE_STATS if mine else PUBLIC_TRADE_STATS),
         "blocs": [bloc_view(b, islands, goods=False) for b in member],
     }
+    data["partner_stats"] = partner_rows(island, islands, currency)
     if not mine:
         data["overview"] = overview(data, stats, currency)
         return data
@@ -507,6 +516,143 @@ def overview(data: dict[str, Any], stats: dict[str, float], currency: str) -> di
         "export_tons": round(sum(s["load"] for s in moving if s["direction"] == traders.EXPORT), 1),
         "import_tons": round(sum(s["load"] for s in moving if s["direction"] == traders.IMPORT), 1),
     }
+    return out
+
+
+# 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
+# 残る（新しい記録では圏の市場の分も実際の相手の国ごとに出る。12 ターンで消える）
+PARTNER_LABELS = {"bloc": "圏の市場（相手は混ざる）", "merchant": "海外の商人"}
+# 経路の表示名（#5605）
+ROUTE_LABELS = {"bloc": "圏の市場", "contract": "二国間契約", "merchant": "海外の商人"}
+
+
+def _partner_route_parts(name: str) -> tuple[str, str, str]:
+    """統計名 partner_route.<相手>.<輸出入>.<経路> を (相手, 輸出入, 経路) に分ける。形の違う
+    名前は記録側（books.add_partner_trade）の不具合なので、黙って捨てずに ValueError にして
+    試験で気づけるようにする（#6188）。"""
+    parts = name.split(".")
+    if len(parts) != 4:
+        raise ValueError(
+            gettext("partner_route の統計名の形が違います: {name}").format(name=repr(name))
+        )
+    return parts[1], parts[2], parts[3]
+
+
+def partner_rows(
+    island: m.Island, islands: dict[int, dict[str, Any]], currency: str
+) -> list[dict[str, Any]]:
+    """貿易の相手ごとの輸出・輸入（#5455）: 統計 partner.* を集計ターンと直近 1 年（12 ターン）
+    で足し上げた表。相手は島の番号か海外の商人（merchant）。圏の市場の分も、清算で決まった
+    実際の相手の国ごとに分かれる（#5605）。各行には経路（圏の市場・二国間契約・海外の商人）
+    ごとの直近 1 年の内訳 routes を添える。表では経路の注を金額の欄の 2 行目に小さく出す
+    ので、輸出・輸入の片側ずつの route_exports・route_imports も添える。主な品目は直近
+    1 年の額の大きい順に 3 つまで。
+    記録が無い相手は行に出ない。"""
+    turn, _ = display.latest_stats(island)
+    if turn is None:
+        return []
+    rows = island.stats.filter(turn__gt=turn - 12, name__startswith="partner.").values_list(
+        "turn", "name", "value"
+    )
+    totals: dict[str, dict[str, float]] = {}
+    goods: dict[str, dict[str, float]] = {}
+    for row_turn, name, value in rows:
+        parts = name.split(".")
+        if len(parts) < 3:
+            continue
+        partner, side = parts[1], parts[2]
+        entry = totals.setdefault(partner, {"exports": 0.0, "imports": 0.0})
+        if len(parts) == 3:
+            entry[side] += value
+            if row_turn == turn:
+                entry[f"{side}_turn"] = entry.get(f"{side}_turn", 0.0) + value
+        else:
+            good = ".".join(parts[3:])
+            by_good = goods.setdefault(partner, {})
+            by_good[good] = by_good.get(good, 0.0) + value
+    route_rows = island.stats.filter(
+        turn__gt=turn - 12, name__startswith="partner_route."
+    ).values_list("name", "value")
+    routes: dict[str, dict[str, dict[str, float]]] = {}
+    for name, value in route_rows:
+        partner, side, route = _partner_route_parts(name)
+        by_route = routes.setdefault(partner, {}).setdefault(
+            route, {"exports": 0.0, "imports": 0.0}
+        )
+        by_route[side] += value
+    defs = get_game().defs
+
+    def good_name(good: str) -> str:
+        return "運賃" if good == "freight" else defs.name("goods", good)
+
+    def route_entries(partner: str) -> list[dict[str, Any]]:
+        entries = [
+            {
+                "route": route,
+                "label": ROUTE_LABELS.get(route, route),
+                "exports": display.stat_text(
+                    "trade.exports", amounts["exports"], "money", currency
+                ),
+                "imports": display.stat_text(
+                    "trade.imports", amounts["imports"], "money", currency
+                ),
+                "_total": amounts["exports"] + amounts["imports"],
+            }
+            for route, amounts in routes.get(partner, {}).items()
+            if amounts["exports"] or amounts["imports"]
+        ]
+        entries.sort(key=lambda entry: -entry["_total"])
+        for entry in entries:
+            del entry["_total"]
+        return entries
+
+    def route_side_entries(partner: str, side: str) -> list[dict[str, Any]]:
+        """経路の内訳を輸出・輸入の片側だけに絞ったもの。相手国の表では、経路の注を
+        直近 1 年の金額の欄の 2 行目に小さく出すので、欄ごとにその側の額だけを並べる。"""
+        entries = [
+            {
+                "label": ROUTE_LABELS.get(route, route),
+                "amount": display.stat_text(f"trade.{side}", amounts[side], "money", currency),
+                "_total": amounts[side],
+            }
+            for route, amounts in routes.get(partner, {}).items()
+            if amounts[side]
+        ]
+        entries.sort(key=lambda entry: -entry["_total"])
+        for entry in entries:
+            del entry["_total"]
+        return entries
+
+    out = []
+    for partner, entry in totals.items():
+        top = sorted(goods.get(partner, {}).items(), key=lambda kv: -kv[1])[:3]
+        out.append(
+            {
+                "partner": partner,
+                "name": PARTNER_LABELS.get(partner)
+                or (_name(islands, int(partner)) if partner.isdigit() else partner),
+                "exports_turn": display.stat_text(
+                    "trade.exports", entry.get("exports_turn", 0.0), "money", currency
+                ),
+                "imports_turn": display.stat_text(
+                    "trade.imports", entry.get("imports_turn", 0.0), "money", currency
+                ),
+                "exports_year": display.stat_text(
+                    "trade.exports", entry["exports"], "money", currency
+                ),
+                "imports_year": display.stat_text(
+                    "trade.imports", entry["imports"], "money", currency
+                ),
+                "goods": [{"good": g, "name": good_name(g)} for g, _ in top],
+                "routes": route_entries(partner),
+                "route_exports": route_side_entries(partner, "exports"),
+                "route_imports": route_side_entries(partner, "imports"),
+                "_total": entry["exports"] + entry["imports"],
+            }
+        )
+    out.sort(key=lambda row: -row["_total"])
+    for row in out:
+        del row["_total"]
     return out
 
 
@@ -857,7 +1003,10 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
             "x": port.x,
             "y": port.y,
             "fee": display.weight_price(ships.port_fee(here, config)),  # 荷 1 トンあたり
-            "capacity": ships.port_capacity(config, port) * weight,  # 1ターンに積み下ろせるトン
+            # 1ターンに積み下ろせるトン（島の港を合わせた量。W-310）
+            "capacity": ships.island_capacity(here, config) * weight,
+            "size": sum(fac.size_of(p) for p in ports_of(here, config)),
+            "others": len(ports_of(here, config)) - 1,
             "handled": display.stat_value("port.handled", stats.get("port.handled"), " トン"),
             "workers": port.workers,
         }

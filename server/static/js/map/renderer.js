@@ -1,16 +1,25 @@
 // 描画: 奥のマスから手前のマスへ（x + y の小さい順に）描き、高いものが奥を自然に隠すようにする。
 // 重ね表示の棒（UI-79）は島を描いたあとにもう一度奥から手前へ描き、建物に隠れず、半透明で奥の棒も透けて見える。
 
+import { detailLevel, isSmokeSource, phaseFor, SMOKE_CYCLE, SMOKE_PEAK_ALPHA, SMOKE_RGB, smokePuffs } from "./anim.js";
 import { barPixels, barsBackToFront, drawsBars, solidColor } from "./overlays/bars.js";
+import { CHANGE_COLORS } from "./changes.js";
 import { lift, tileToWorld } from "./projection.js";
 import { drawSprite } from "./sprites.js";
 
 /**
  * 島を描く。
  * options: selected（選んだマス {x, y}）、marked（印を付けるマスの Set "x,y"）、
+ *          changeMarks（前のターンから変わったマスの Map "x,y" → 種類。changes.js）、
  *          overlay（重ねて表示する情報。overlays/ のモジュール）、
  *          overlayMode（"bars" で量のある重ね表示を棒にする。ほかは塗り分け。UI-79）、
- *          sprites（sprites.js の loadSprites が返す絵。ないものは色の箱で描く）
+ *          sprites（sprites.js の loadSprites が返す絵。ないものは色の箱で描く）、
+ *          flag（その国の旗の画像 { img, w, h }。sprites.js の loadFlag が返す。
+ *                あれば首都のマスに小さく立てる）、
+ *          smoke（煙を出すか。案1）、animTime（アニメの時刻（秒）。anim.js）、
+ *          light（軽量モード。煙を静止した姿で出す。案47）、
+ *          glow（変化マスの光の強さ 0〜1。初回表示で一度だけ。案3 の動き）
+ *          ships（停泊中の船の置き場所。ships.js の placeShips が返す "x,y" → 船の並び）
  */
 export function drawIsland(ctx, map, defs, view, options = {}) {
   const theme = defs.theme;
@@ -44,7 +53,7 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       const top = py - h;
       const f = facilityAt.get(i);
       // 施設のあるマスは地形の絵（木や山）を描かず、上面の色だけにする。施設の絵と重ならないように
-      drawBlock(ctx, px, py, h, colors, theme, f ? null : sprites.get(`terrain/${terrain}`));
+      drawBlock(ctx, px, py, h, colors, theme, f ? null : terrainSprite(sprites, terrain, x, y));
       drawFallout(ctx, map.fallout?.[i], sprites.get("overlay/contaminated"), px, top, theme);
       if (fill) {
         const color = fill.color(map, i, defs);
@@ -58,10 +67,21 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       // 区域の指定（工業団地・オフィス街・商業地）: まだ何も建っていないマスに柵と看板（docs/map-art.md）
       if (!f && ZONE_LOTS.has(map.zone?.[i])) drawOverlay(ctx, sprites.get(`overlay/zone_${map.zone[i]}`), px, top, theme);
       if (map.power_line?.[i] && !facilityAt.has(i)) drawPowerLine(ctx, map, x, y, px, top, theme, facilityAt);
+      const shipsHere = options.ships?.get(`${x},${y}`);
+      if (shipsHere) drawShips(ctx, shipsHere, px, top, theme, sprites);
       // 陣地（塹壕）: 奥の2辺を施設・住宅より先に、手前の2辺をあとに描く（docs/map-art.md）
       const trench = map.trench?.[i];
       if (trench) drawOverlay(ctx, sprites.get("overlay/trench_back"), px, top, theme);
-      if (f) drawFacility(ctx, f, map, defs, px, top, theme, sprites);
+      if (f) drawFacility(ctx, f, map, defs, px, top, theme, sprites, options.flag);
+      // 首都のマスに建物がないときは、地面に直接旗を立てる
+      if (!f && options.flag && map.capital && map.capital[0] === x && map.capital[1] === y) {
+        drawCapitalFlag(ctx, options.flag, px, top + theme.tile_height / 2, theme);
+      }
+      // 煙は施設と同じ奥行きの位置で描く。島を描き終えてからまとめて描くと、
+      // 手前の建物の上にも煙がかぶって見えた（重なり順の直し）
+      if (options.smoke && f && isSmokeSource(f, defs)) {
+        drawFacilitySmoke(ctx, f, map, defs, view, options, px, py - h);
+      }
       if (f?.hidden && map.mine) drawUnderground(ctx, px, top, theme, options.undergroundLabel || "");
       if (trench) drawOverlay(ctx, sprites.get("overlay/trench_front"), px, top, theme);
       if (map.occupied?.[i]) {
@@ -74,6 +94,10 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
         else outlineTop(ctx, px, top, theme, "#c34b38");
       }
       if (unitsAt.has(i)) drawUnits(ctx, unitsAt.get(i), px, top, theme, sprites);
+      const changeKind = options.changeMarks?.get(`${x},${y}`);
+      if (changeKind) {
+        drawChangeMark(ctx, changeKind, px, top, theme, options.glow || 0, detailLevel(view.scale));
+      }
       if (options.marked?.has(`${x},${y}`)) outlineTop(ctx, px, top, theme, "#ff5722");
       if (options.selected && options.selected.x === x && options.selected.y === y) {
         outlineTop(ctx, px, top, theme, "#ffeb3b");
@@ -206,6 +230,49 @@ function drawUnits(ctx, units, px, top, theme, sprites) {
   });
 }
 
+/**
+ * 地形の絵。差分絵（terrain/plain@v2 のように @v<番号> の付いた絵）があれば、マスの座標から
+ * 決定的に 1 つ選ぶ（同じマスはいつも同じ絵で、再描画や読み込み直しで変わらない）。
+ * 差分絵がなければ名前のままの絵。座標の散らしは単純な整数の混ぜ合わせで、乱数は使わない。
+ */
+function terrainSprite(sprites, terrain, x, y) {
+  const base = `terrain/${terrain}`;
+  let count = 1;
+  while (sprites.has(`${base}@v${count + 1}`)) count++;
+  if (count === 1) return sprites.get(base);
+  const hash = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  const pick = hash % count;
+  return sprites.get(pick === 0 ? base : `${base}@v${pick + 1}`);
+}
+
+/**
+ * 停泊中の船（案6 の商船・W-100 の艦隊）: 海マスの真ん中に船の絵（ship/）を浮かべる。
+ * 絵がない種類は色の楕円（商船は錆び色、艦隊は灰色）で描く。
+ */
+function drawShips(ctx, ships, px, top, theme, sprites) {
+  const cy = top + theme.tile_height / 2;
+  for (const s of ships) {
+    const sprite = sprites.get(s.name);
+    if (sprite && s.flip) {
+      // 左下向きの辺（y 軸）に横付けするときは左右を反転する
+      ctx.save();
+      ctx.translate(2 * (px + s.dx), 0);
+      ctx.scale(-1, 1);
+      drawSprite(ctx, sprite, px + s.dx, cy + s.dy);
+      ctx.restore();
+    } else if (sprite) {
+      drawSprite(ctx, sprite, px + s.dx, cy + s.dy);
+    } else {
+      ctx.save();
+      ctx.fillStyle = s.fleet ? "#7e8a94" : "#9c4a2f";
+      ctx.beginPath();
+      ctx.ellipse(px + s.dx, cy + s.dy, theme.tile_width / 8, theme.tile_height / 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
 function drawBlock(ctx, px, py, h, colors, theme, sprite) {
   const hw = theme.tile_width / 2;
   const hh = theme.tile_height / 2;
@@ -238,7 +305,7 @@ function facilitySprite(f, defs, map, isCapital, sprites, theme) {
   }
   const name = defs.facilities[f.kind]?.sprite || f.kind;
   if (!isCapital) {
-    return coastalSprite(f, defs, map, name, sprites) || lookSprite(f, defs, theme, name, sprites)
+    return coastalSprite(f, defs, map, name, sprites, theme) || lookSprite(f, defs, theme, name, sprites)
       || sprites.get(`facility/${name}`);
   }
   const buildings = defs.facilities[f.kind]?.category === "admin" ? map.capital_buildings || [] : [];
@@ -276,28 +343,52 @@ function lookSprite(f, defs, theme, name, sprites) {
 // 海が手前（右下・左下）の絵は水面と岸壁が見えるので先に選ぶ
 const SEA_SIDES = [["", 1, 0], ["@sw", 0, 1], ["@ne", 0, -1], ["@nw", -1, 0]];
 
-/** 海沿いの施設（coastal）は、隣の海のある向きの絵（facility/port@sw など）。なければ null。 */
-function coastalSprite(f, defs, map, name, sprites) {
+/**
+ * 海沿いの施設（coastal）は、隣の海のある向きの絵（facility/port@sw など）。なければ null。
+ * 向きは SEA_SIDES の優先順で先に決め（基本絵のある最初の向き）、建て増しの規模の段は
+ * その向きの中でだけ探す（facility/port@sw@s3。海が右下なら facility/port@s3）。
+ * 優先した向きの段絵が無ければその向きの基本絵に落ち、別の向きの段絵には回らない
+ * （段絵の有無で向きが変わらないようにするため。グラフィック強化 案17・案A）。
+ */
+function coastalSprite(f, defs, map, name, sprites, theme) {
   if (!defs.facilities[f.kind]?.coastal) return null;
   const n = map.size;
+  const tier = 1 + (theme?.size_tiers || []).filter((t) => (f.size || 1) >= t).length;
   for (const [suffix, dx, dy] of SEA_SIDES) {
     const x = f.x + dx;
     const y = f.y + dy;
     if (x < 0 || y < 0 || x >= n || y >= n) continue;
     if (defs.terrain[map.terrain[y * n + x]]?.land) continue;
-    const sprite = sprites.get(`facility/${name}${suffix}`);
-    if (sprite) return sprite;
+    const base = sprites.get(`facility/${name}${suffix}`);
+    if (!base) continue;
+    if (tier > 1) {
+      const tiered = sprites.get(`facility/${name}${suffix}@s${tier}`);
+      if (tiered) return tiered;
+    }
+    return base;
   }
   return null;
 }
 
-/** 施設: 絵があれば絵、なければ色付きの箱。住宅の高さは住宅地の段階、工事中は枠だけ。 */
-function drawFacility(ctx, f, map, defs, px, ground, theme, sprites) {
+/** 施設: 絵があれば絵、なければ色付きの箱。住宅の高さは住宅地の段階、工事中は枠だけ。
+ * 首都の建物が建っていて旗の画像（flag）があれば、建物の上に旗を立てる。 */
+function drawFacility(ctx, f, map, defs, px, ground, theme, sprites, flag) {
   const isCapital = map.capital && map.capital[0] === f.x && map.capital[1] === f.y;
   const sprite = facilitySprite(f, defs, map, isCapital, sprites, theme);
   if (sprite) {
     drawSprite(ctx, sprite, px, ground + theme.tile_height);
     if (f.built) drawStopped(ctx, f, defs, px, ground, theme.tile_height / 2);
+    if (isCapital && f.built && flag) {
+      if (sprite.flagAnchor) {
+        // 首都の建物の絵ごとに決めた旗の位置（theme.yaml の flag_anchor）: 建物の頂点に
+        // 竿の下端を合わせる。描く位置は絵の基準点（ax, ay）から数える
+        drawCapitalFlag(ctx, flag, px - sprite.ax + sprite.flagAnchor.x,
+          ground + theme.tile_height - sprite.ay + sprite.flagAnchor.y, theme);
+      } else {
+        // 絵の上の余白ぶん、竿の下端を屋根に少し沈める
+        drawCapitalFlag(ctx, flag, px, ground + theme.tile_height - sprite.h + FLAG_SINK, theme);
+      }
+    }
     return;
   }
   const style = theme.facilities?.[f.kind] || theme.facility_fallback;
@@ -334,6 +425,204 @@ function drawFacility(ctx, f, map, defs, px, ground, theme, sprites) {
   diamondPath(ctx, px, top, hw, hh);
   ctx.fill();
   drawStopped(ctx, f, defs, px, top, hh);
+  if (isCapital && flag) drawCapitalFlag(ctx, flag, px, top + hh, theme);
+}
+
+// 首都の旗の竿の下端を、建物のてっぺんに少し沈める量（ピクセル）
+const FLAG_SINK = 3;
+
+/**
+ * 首都の旗を描くときの大きさ。建物の屋根に立つ小旗として、幅はマスの幅の 8 分の 1、縦は画像の縦横比どおり。
+ * 背の高い画像はマスの高さの 4 分の 1 までに収め、幅もそれに合わせて縮める。
+ * （11-26 本人「もっとずっと小さく」: 最初の版はマスの半分の幅で、建物より目立っていた）
+ */
+export function capitalFlagSize(flag, theme) {
+  let w = theme.tile_width / 8;
+  let h = (w * flag.h) / flag.w;
+  if (h > theme.tile_height / 4) {
+    h = theme.tile_height / 4;
+    w = (h * flag.w) / flag.h;
+  }
+  return { w, h };
+}
+
+/**
+ * 首都の旗: (x, base) を竿の下端として竿を立て、竿の上から右へ旗を広げる（静止画）。
+ * 旗の上下の辺は場面のひし形の右の辺と同じ傾き（右へ行くほどマスの高さ÷幅だけ下がる）にし、
+ * 平らな四角のまま貼ったときの、場面から浮いた感じを無くす。旗の後ろに縁は置かない。
+ */
+export function drawCapitalFlag(ctx, flag, x, base, theme) {
+  if (!flag || !flag.w || !flag.h) return;
+  const { w, h } = capitalFlagSize(flag, theme);
+  const poleTop = base - h - 3;
+  ctx.save();
+  ctx.translate(x, poleTop);
+  ctx.transform(1, theme.tile_height / theme.tile_width, 0, 1, 0, 0);
+  ctx.drawImage(flag.img, 0, 0, w, h);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = "#4a3520";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, base);
+  ctx.lineTo(x, poleTop);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * 前のターンから変わったマスの印（案3）: 種類の色の静止枠と、上の頂点に色丸＋白い記号。
+ * 記号は 建設=＋、撤去=×、段階=◆。色は changes.js の CHANGE_COLORS（凡例と同じ色）。
+ * top はマスの上面の上の頂点。丸は枠の角に重ね、白い縁を付けて建物や地形の絵に埋もれないようにする。
+ * 止まった施設の赤い点（マスの真ん中）とは置く場所を分け、重なっても両方読めるようにする。
+ * glow（0〜1、第2波の動き）がある間は、静止枠の外に広がる光の枠を重ねる。
+ * 遠く（detail が "far"）では丸と記号を省き、枠だけにする（案46 のズーム別の詳しさ）。
+ */
+function drawChangeMark(ctx, kind, px, top, theme, glow = 0, detail = "near") {
+  const color = CHANGE_COLORS[kind];
+  if (!color) return;
+  const hw = theme.tile_width / 2;
+  const hh = theme.tile_height / 2;
+  if (glow > 0) {
+    ctx.save();
+    ctx.globalAlpha = glow * 0.55;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    diamondPath(ctx, px, top - glow * hh * 0.5, hw + glow * hw * 0.45, hh + glow * hh * 0.45);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  diamondPath(ctx, px, top, hw, hh);
+  ctx.stroke();
+  if (detail === "far") return;
+  const r = Math.max(5, hh * 0.42);
+  ctx.beginPath();
+  ctx.arc(px, top, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const g = r * 0.52;
+  ctx.save();
+  ctx.strokeStyle = "#fff";
+  ctx.fillStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  if (kind === "built") {
+    ctx.moveTo(px - g, top);
+    ctx.lineTo(px + g, top);
+    ctx.moveTo(px, top - g);
+    ctx.lineTo(px, top + g);
+    ctx.stroke();
+  } else if (kind === "removed") {
+    ctx.moveTo(px - g, top - g);
+    ctx.lineTo(px + g, top + g);
+    ctx.moveTo(px + g, top - g);
+    ctx.lineTo(px - g, top + g);
+    ctx.stroke();
+  } else {
+    ctx.moveTo(px, top - g);
+    ctx.lineTo(px + g, top);
+    ctx.lineTo(px, top + g);
+    ctx.lineTo(px - g, top);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * 建物のてっぺんの y（地図の座標）。絵があれば絵の上端、なければ色の箱の上面。
+ * drawFacility の置き方に合わせた近似で、煙の出る位置を決めるためだけに使う。
+ */
+function facilityTopY(f, defs, map, ground, theme, sprites) {
+  const isCapital = map.capital && map.capital[0] === f.x && map.capital[1] === f.y;
+  const sprite = facilitySprite(f, defs, map, isCapital, sprites, theme);
+  if (sprite) return ground + theme.tile_height - sprite.h;
+  const style = theme.facilities?.[f.kind] || theme.facility_fallback;
+  const base = ground + (theme.tile_height / 2) * (1 - 0.8);
+  return base - style.height * theme.facility_unit;
+}
+
+// 煙の粒の絵: 濃さの段ごとに、最初に1枚ずつだけ描いておいて使い回す。
+// 粒ごとに放射グラデーションを塗ると重い（実測 #6192: 煙源約40件で1コマ
+// 約33ms が粒の塗り）。絵が作れない環境（テスト用の疑似キャンバス等）では
+// null を返し、呼び出し側が従来どおり粒ごとに塗る。
+const SMOKE_SPRITE_SIZE = 128;
+const SMOKE_ALPHA_STEPS = 16;
+let smokeSpriteCache = null;
+
+function smokeSprites() {
+  if (smokeSpriteCache) return smokeSpriteCache;
+  const makeCanvas = () => {
+    if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(SMOKE_SPRITE_SIZE, SMOKE_SPRITE_SIZE);
+    if (typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = SMOKE_SPRITE_SIZE;
+      c.height = SMOKE_SPRITE_SIZE;
+      return c;
+    }
+    return null;
+  };
+  const half = SMOKE_SPRITE_SIZE / 2;
+  const sprites = [];
+  for (let k = 0; k < SMOKE_ALPHA_STEPS; k++) {
+    const canvas = makeCanvas();
+    if (!canvas) return null;
+    const g = canvas.getContext("2d");
+    if (!g) return null;
+    const a = (SMOKE_PEAK_ALPHA * k) / (SMOKE_ALPHA_STEPS - 1);
+    const grad = g.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, `rgba(${SMOKE_RGB}, ${a})`);
+    grad.addColorStop(0.5, `rgba(${SMOKE_RGB}, ${a * 0.72})`);
+    grad.addColorStop(1, `rgba(${SMOKE_RGB}, 0)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, SMOKE_SPRITE_SIZE, SMOKE_SPRITE_SIZE);
+    sprites.push(canvas);
+  }
+  smokeSpriteCache = sprites;
+  return sprites;
+}
+
+/**
+ * 煙（案1）: 稼働中の工場・火力発電所の煙突から、粒がもくもくと湧き出して
+ * 昇り、広がりながら薄れていく。粒の決め方は anim.js（位相・詳しさ）。
+ * 色は一段濃い灰色（anim.js の SMOKE_RGB）。粒の絵は濃さの段ごとに作った
+ * ものを drawImage で使い回す（上の smokeSprites）。
+ * 描く位置は島の奥から手前への流れの中（drawIsland の施設の直後）で、
+ * 手前の建物が煙を隠すようにする。
+ * 軽量モード（options.light）では時刻を位相ぶんだけ進めて止め、静止した姿にする。
+ */
+function drawFacilitySmoke(ctx, f, map, defs, view, options, px, ground) {
+  const theme = defs.theme;
+  const sprites = options.sprites || new Map();
+  const detail = detailLevel(view.scale);
+  const topY = facilityTopY(f, defs, map, ground, theme, sprites);
+  const t = options.light ? phaseFor(f.x, f.y) * SMOKE_CYCLE : options.animTime || 0;
+  const puffSprites = smokeSprites();
+  for (const puff of smokePuffs(f, t, detail)) {
+    const cx = px + puff.dx * theme.tile_width;
+    const cy = topY + puff.dy * theme.tile_height;
+    const r = Math.max(1.5, puff.r * theme.tile_width);
+    if (puffSprites) {
+      const k = Math.round((puff.alpha / SMOKE_PEAK_ALPHA) * (SMOKE_ALPHA_STEPS - 1));
+      const img = puffSprites[Math.max(0, Math.min(SMOKE_ALPHA_STEPS - 1, k))];
+      ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+    } else {
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grad.addColorStop(0, `rgba(${SMOKE_RGB}, ${puff.alpha})`);
+      grad.addColorStop(0.5, `rgba(${SMOKE_RGB}, ${puff.alpha * 0.72})`);
+      grad.addColorStop(1, `rgba(${SMOKE_RGB}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
 
 /** 止まっている施設には赤い印（絵の上にも描く）。top は印を置くひし形の上の頂点。

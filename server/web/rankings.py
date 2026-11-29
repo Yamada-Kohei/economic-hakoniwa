@@ -1,9 +1,12 @@
 """統計の順位の画面（フェーズ3-3）と、島の得意産業と称号の組み立て。
 
 部門ごとの順位（GDP・1人あたり GDP・人口・幸福度・輸出額）は、どの島の直近のターンの統計からも
-誰にでも見せる。お金の額は島ごとの通貨なので、見る人が選んだ通貨（決めなければ見る人の国、国が
-なければ貿易を始めた一番番号の小さい国の通貨）に今のレートで直して比べる。レートのない通貨
-（共通の通貨を通しても計算できない）の国は、直せないので順位から外して最後に並べる。
+誰にでも見せる。お金の額は島ごとの通貨なので、見る人が選んだ通貨に直して比べる。順位は公式の
+基準で決める（C-2。会議 #1260）: ターン確定のときに保存した係数表（hakoniwa_core/economy/
+official.py）を使い、順位は丸める前の基準の通貨での額で決まる。見る人が比べる通貨を替えても、
+額の見え方だけが変わって順位は変わらない。係数のない通貨の国は、直せないので順位から外して
+最後に並べる。公式の表がまだ保存されていないターン（導入より前）は旧基準として、今のレートで
+直して比べる。
 
 得意産業と称号は、各産業の経験の累積（Island.ext["experience"]）と、世界の段 rankings が書いた
 称号（World.ext["rankings"]["titles"]）から作る。誰にでも見せる。
@@ -23,7 +26,7 @@ from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS, from_milli
 from server.accounts import keys
 from server.game import get_game
-from server.web import awards, display
+from server.web import awards, display, trends
 from server.web.trade import directory, trading_islands, world_state
 from server.world import models as m
 from server.world.repository import island_from_row
@@ -108,6 +111,65 @@ def _factors(
     return out
 
 
+def official_snapshot(
+    world: m.World, turn: int | None = None
+) -> tuple[int, dict[int, float]] | None:
+    """保存した公式の係数表（基準の通貨, 通貨 → 1 単位が基準の通貨でいくらか。基準自身は 1.0）。
+    turn を決めなければ世界の今のターン。保存がなければ None（旧基準）。"""
+    tables = ((world.ext or {}).get("rankings") or {}).get("official") or {}
+    entry = tables.get(str(world.turn if turn is None else turn))
+    if not entry:
+        return None
+    return entry["anchor"], {int(c): float(r) for c, r in entry["rates"].items()}
+
+
+def _official_view(
+    world: m.World, snap: tuple[int, dict[int, float]] | None, islands: dict[int, dict[str, Any]]
+) -> dict[str, Any] | None:
+    """画面に出す公式の基準の説明。人口で仮に決めた基準（by_population）は説明を分ける。"""
+    if snap is None:
+        return None
+    entry = ((world.ext or {}).get("rankings") or {}).get("official", {}).get(str(world.turn), {})
+    return {
+        "anchor": snap[0],
+        "anchor_name": islands.get(snap[0], {}).get("currency", ""),
+        "window": get_game().config.get("rankings.anchor_window_turns"),
+        "by_population": bool(entry.get("by_population")),
+    }
+
+
+def _factors_for(
+    world: m.World, base: int | None
+) -> tuple[int | None, dict[int, float], tuple[int, dict[int, float]] | None]:
+    """（実効の base, 係数, 公式の表）: 公式の表が保存してあれば、その係数を base の単位に
+    直して使う（base は見せる通貨。base が表に無ければ基準の通貨で見せる）。無ければ今の
+    レートで作る（旧基準）。"""
+    snap = official_snapshot(world)
+    if snap is None:
+        return base, _factors(world, base), None
+    anchor, rates = snap
+    if base is None or base not in rates:
+        base = anchor
+    return base, {i: rates[i] / rates[base] for i in rates}, snap
+
+
+def _previous_display_factors(
+    world: m.World, snap: tuple[int, dict[int, float]], base: int | None
+) -> dict[int, float] | None:
+    """前のターンの公式の表を、今の表の base の単位に直した係数（世界の合計と相場表の、
+    前のターンとの比べ用）。前のターンの表が無ければ None。"""
+    if world.turn <= 0 or base is None:
+        return None
+    prev = official_snapshot(world, world.turn - 1)
+    if prev is None:
+        return None
+    _, rates = snap
+    prev_anchor, prev_rates = prev
+    if prev_anchor not in rates or base not in rates:
+        return None
+    return {c: r * rates[prev_anchor] / rates[base] for c, r in prev_rates.items()}
+
+
 def comparable_counts(world: m.World) -> dict[int, int]:
     """貿易を始めた島の番号 → その島の通貨を基準にしたとき、お金の額を直せる島の数
     （自分を含む）。"""
@@ -131,7 +193,9 @@ def ranking_data(world: m.World, base: int | None) -> dict[str, Any]:
     """部門ごとの順位と、産業ごとの称号と上位の国。"""
     islands = directory(world)
     stats = _latest(world)
-    factors = _factors(world, base)
+    base, factors, snap = _factors_for(world, base)
+    prev_factors = _previous_display_factors(world, snap, base) if snap is not None else None
+    trend_map = trends.trend_data(world, factors)
     symbol = islands.get(base, {}).get("symbol", "") if base is not None else ""
     categories = []
     for name, label, unit in CATEGORIES:
@@ -143,13 +207,15 @@ def ranking_data(world: m.World, base: int | None) -> dict[str, Any]:
             if name in MONEY:
                 factor = factors.get(island_id)
                 if factor is None:
-                    unranked.append(_row(islands, island_id, None, "直せない"))
+                    unranked.append(
+                        _row(islands, island_id, None, "直せない", trend_map.get(island_id))
+                    )
                     continue
                 value *= factor
             ranked.append((value, island_id))
         ranked.sort(key=lambda r: (-r[0], r[1]))
         rows = [
-            _row(islands, i, rank, display.stat_text(name, v, unit, symbol))
+            _row(islands, i, rank, display.stat_text(name, v, unit, symbol), trend_map.get(i))
             for rank, (v, i) in enumerate(ranked, start=1)
         ]
         categories.append({"name": name, "label": label, "rows": rows + unranked})
@@ -157,36 +223,50 @@ def ranking_data(world: m.World, base: int | None) -> dict[str, Any]:
         "turn": world.turn,
         "base": base,
         "base_name": islands.get(base, {}).get("currency", "") if base is not None else "",
+        "official": _official_view(world, snap, islands),
         "currencies": [
             {"id": i, "name": islands[i]["currency"]} for i in sorted(trading_islands(world))
         ],
         "categories": categories,
         "industries": industry_rows(world, islands),
         "firms": world_firms(world, islands),
-        "table": island_table(world, base, islands, stats, factors),
+        "table": island_table(world, base, islands, stats, factors, trend_map),
         "records": records(world, islands),
-        "world_summary": world_summary(world, base, islands, stats, factors),
-        "fx": fx_table(world, base, islands, factors),
+        "world_summary": world_summary(world, base, islands, stats, factors, prev_factors),
+        "fx": fx_table(world, base, islands, factors, snap),
     }
 
 
 def top_data(
     world: m.World, base: int | None, islands: dict[int, dict[str, Any]]
 ) -> dict[str, Any]:
-    """トップの画面の、島の一覧の表・世界の様子・為替の相場表（/api/rankings の同じ名前の中身）。"""
+    """トップの画面の、島の一覧の表・世界の様子・為替の相場表（/api/rankings の同じ名前の中身）。
+    ランキングの画面と同じ公式の表を使う（C-2）。"""
     stats = _latest(world)
-    factors = _factors(world, base)
+    base, factors, snap = _factors_for(world, base)
+    prev_factors = _previous_display_factors(world, snap, base) if snap is not None else None
     return {
+        "official": _official_view(world, snap, islands),
         "table": island_table(world, base, islands, stats, factors),
-        "world_summary": world_summary(world, base, islands, stats, factors),
-        "fx": fx_table(world, base, islands, factors),
+        "world_summary": world_summary(world, base, islands, stats, factors, prev_factors),
+        "fx": fx_table(world, base, islands, factors, snap),
     }
 
 
 def _row(
-    islands: dict[int, dict[str, Any]], island_id: int, rank: int | None, text: str
+    islands: dict[int, dict[str, Any]],
+    island_id: int,
+    rank: int | None,
+    text: str,
+    series: dict[str, list[float | None]] | None = None,
 ) -> dict[str, Any]:
-    return {"rank": rank, "island": island_id, "name": islands[island_id]["name"], "text": text}
+    return {
+        "rank": rank,
+        "island": island_id,
+        "name": islands[island_id]["name"],
+        "text": text,
+        "trends": trends.trend_lines(series),
+    }
 
 
 def _experience(world: m.World) -> dict[str, list[tuple[int, int]]]:
@@ -311,6 +391,7 @@ def island_table(
     islands: dict[int, dict[str, Any]] | None = None,
     stats: dict[int, dict[str, float]] | None = None,
     factors: dict[int, float] | None = None,
+    trend_map: dict[int, dict[str, list[float | None]]] | None = None,
 ) -> list[dict[str, Any]]:
     """島の一覧の表（GDP の多い順）。1行に島の名前・体制・直近の統計・称号。
 
@@ -320,6 +401,7 @@ def island_table(
     islands = islands if islands is not None else directory(world)
     stats = stats if stats is not None else _latest(world)
     factors = factors if factors is not None else _factors(world, base)
+    trend_map = trend_map if trend_map is not None else trends.trend_data(world, factors)
     symbol = islands.get(base, {}).get("symbol", "") if base is not None else ""
     titles = ((world.ext or {}).get(experience.RANKINGS) or {}).get("titles", {})
     held: dict[int, list[str]] = {}
@@ -357,6 +439,7 @@ def island_table(
                     if regime.get(axis) in defs.regimes
                 ),
                 "columns": columns,
+                "trends": trends.trend_lines(trend_map.get(island.id)),
                 "titles": held.get(island.id, []),
                 "flag": reverse("island_flag", args=[island.id]),
                 "awards": [a["name"] for a in prizes.get(island.id, [])],
@@ -384,10 +467,14 @@ def _order(gdp: float | None, population: float | None, island_id: int) -> tuple
 
 
 def _previous_ranks(world: m.World, factors: dict[int, float]) -> dict[int, int]:
-    """前のターンの島の一覧の順位（島の番号 → 順位）。前のターンの GDP も今のレートで直して比べる
+    """前のターンの島の一覧の順位（島の番号 → 順位）。前のターンの公式の表が保存してあれば
+    その表で比べる（昔のターンの表は、残した基準のまま。C-2）。無ければ今の係数で直して比べる
     （昔のレートは直接の相場の分しか残っていないので、全部の国を同じ物差しにするため）。"""
     if world.turn <= 0:
         return {}
+    prev = official_snapshot(world, world.turn - 1)
+    if prev is not None:
+        factors = prev[1]
     previous = _latest(world, world.turn - 1)
     order = []
     for island_id, values in previous.items():
@@ -455,22 +542,25 @@ def world_summary(
     islands: dict[int, dict[str, Any]] | None = None,
     stats: dict[int, dict[str, float]] | None = None,
     factors: dict[int, float] | None = None,
+    prev_factors: dict[int, float] | None = None,
 ) -> dict[str, Any]:
     """世界の様子: 国の数・世界の人口・世界の GDP と輸出額（基準の通貨に直した合計）と、前のターン
-    からの増え方（% 。GDP と輸出額は前のターンの分も今のレートで直して比べる）、貿易圏・二国間の
-    契約・運んでいる船荷の数。直せない国は合計に入れず、その数を unconverted に返す。"""
+    からの増え方（% 。GDP と輸出額は、前のターンの分は prev_factors があればその係数で、無ければ
+    今の係数で直して比べる）、貿易圏・二国間の契約・運んでいる船荷の数。直せない国は合計に入れず、
+    その数を unconverted に返す。"""
     islands = islands if islands is not None else directory(world)
     stats = stats if stats is not None else _latest(world)
     factors = factors if factors is not None else _factors(world, base)
+    prev_factors = prev_factors if prev_factors is not None else factors
     previous = _latest(world, world.turn - 1) if world.turn > 0 else {}
     symbol = islands.get(base, {}).get("symbol", "") if base is not None else ""
 
-    def total(source: dict[int, dict[str, float]], name: str) -> float:
+    def total(source: dict[int, dict[str, float]], name: str, use: dict[int, float]) -> float:
         out = 0.0
         for island_id, values in source.items():
             value = values.get(name, 0.0)
             if name in MONEY_TOTALS:
-                factor = factors.get(island_id)
+                factor = use.get(island_id)
                 value = 0.0 if factor is None else value * factor
             out += value
         return out
@@ -483,7 +573,7 @@ def world_summary(
         "totals": [],
     }
     for name, label, unit in WORLD_TOTALS:
-        now, before = total(stats, name), total(previous, name)
+        now, before = total(stats, name, factors), total(previous, name, prev_factors)
         out["totals"].append(
             {
                 "name": name,
@@ -505,28 +595,39 @@ def fx_table(
     base: int | None,
     islands: dict[int, dict[str, Any]] | None = None,
     factors: dict[int, float] | None = None,
+    official: tuple[int, dict[int, float]] | None = None,
 ) -> list[dict[str, Any]]:
-    """為替の相場表: 貿易を始めた国の通貨 1 が、基準の通貨でいくらか（今のレート）と、前のターン
-    からの上下（% 。基準の国が直接の相場を持つ通貨だけ。ほかの通貨を通した目安は前の値がない）。"""
+    """為替の相場表: 貿易を始めた国の通貨 1 が、基準の通貨でいくらかと、前のターンからの上下（%）。
+    公式の表（official）があればそのレートで、前のターンとの比べも前のターンの公式の表を
+    今の単位に直して比べる。無ければ今のレートで、前の値は基準の国が直接の相場を持つ通貨だけ
+    （ほかの通貨を通した目安は前の値がない）。"""
     if base is None:
         return []
     islands = islands if islands is not None else directory(world)
     factors = factors if factors is not None else _factors(world, base)
     symbol = islands.get(base, {}).get("symbol", "")
-    previous: dict[str, float] = {}
-    if world.turn > 0:
+    previous: dict[int, float] = {}
+    if official is not None:
+        prev = _previous_display_factors(world, official, base)
+        if prev is not None:
+            previous = prev
+    elif world.turn > 0:
         rows = m.StatRecord.objects.filter(
             island_id=base, turn=world.turn - 1, name__startswith="fx."
         ).values_list("name", "value")
-        previous = {name: value for name, value in rows if name.removeprefix("fx.").isdigit()}
+        previous = {
+            int(name.removeprefix("fx.")): value
+            for name, value in rows
+            if name.removeprefix("fx.").isdigit()
+        }
     here = trading_islands(world).get(base)
     out = []
     for other in sorted(factors):
         if other == base or other not in islands:
             continue
         rate = factors[other]
-        direct = here is not None and fxrates.has_rate(here, other)
-        before = previous.get(f"fx.{other}") if direct else None
+        direct = official is not None or (here is not None and fxrates.has_rate(here, other))
+        before = previous.get(other) if direct else None
         out.append(
             {
                 "currency": other,

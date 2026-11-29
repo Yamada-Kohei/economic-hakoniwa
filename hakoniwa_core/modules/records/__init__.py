@@ -14,7 +14,7 @@ import math
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, stock
+from hakoniwa_core import ledger, milestones, stock
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
@@ -103,6 +103,8 @@ class Records(IslandStage):
         if island.has_economy:
             self._economy(island, ctx)
             self._check(island, ctx)
+        # 節目（建国記念日・人口・GDP。案27）: 統計がそろったので、迎えた節目をログに残す
+        milestones.celebrate(island, ctx.turn)
 
     # --- 人と物 -------------------------------------------------------------------
 
@@ -216,6 +218,15 @@ class Records(IslandStage):
         for item, amount in books.sector(island, books.TRADE_GOODS).items():
             side, _, good = item.partition(".")
             stats[f"{side.removesuffix('s')}.{good}"] = amount
+        # 相手ごとの輸出と輸入の額（#5455。partner.<相手>.exports・partner.<相手>.imports と
+        # 品目ごとの partner.<相手>.exports.<財>・partner.<相手>.imports.<財>。0 は書かない。
+        # 合計は trade.exports・trade.imports に合う）
+        for item, amount in books.sector(island, books.TRADE_PARTNERS).items():
+            stats[f"partner.{item}"] = amount
+        # 相手ごとの経路の内訳（#5605。partner_route.<相手>.exports.<経路>・
+        # partner_route.<相手>.imports.<経路>。相手ごとの合計は partner.* の額に合う）
+        for item, amount in books.sector(island, books.TRADE_PARTNER_ROUTES).items():
+            stats[f"partner_route.{item}"] = amount
         balance.write_stats(island)  # 経常収支と金融収支（フェーズ3-3）
         stats.update(_finances(island))
         stats.update(_banking(island, ctx))

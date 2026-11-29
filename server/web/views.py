@@ -20,6 +20,7 @@ from server.game import get_game
 from server.letters.services import own_island
 from server.turns.models import TurnLog
 from server.web import (
+    awards,
     chain,
     chain_map,
     counter,
@@ -59,6 +60,9 @@ def top(request):
     context.update(top_page.site_notes())
     if world is not None:
         base = rankings.default_base(world, own)
+        snap = rankings.official_snapshot(world)
+        if snap is not None and (base is None or base not in snap[1]):
+            base = snap[0]  # 公式の表に無い通貨では見せられないので、基準の通貨で見せる（C-2）
         islands = trade.directory(world)
         context.update(
             rankings.top_data(world, base, islands),
@@ -114,6 +118,8 @@ def _island_context(request, island_id: int, page: str) -> dict:
         # 建国から1年、持ち主に出す「次にすること」（国の要約の next_steps と同じ）
         "next_steps": next_steps,
         "strengths": rankings.island_strengths(island, stats),
+        # 賞（国の公開ページと同じ並び。ホームの国勢の欄に出す）
+        "awards": awards.holders(island.world, only=island.id).get(island.id, []),
         "goods": display.goods_table(stats, display.latest_markets(island, turn), currency),
         "regime": regime,
         "resources": [defs.name("goods", g) for g in island.resources or []],
@@ -688,7 +694,11 @@ STATUS_HELP = (
     ("workers", "通える範囲に働き手が足りません。町の近くに建てるか、町が育つのを待ちます。"),
     ("engineers", "技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"),
     ("input", "原料が品切れで買えません。原料を作る施設を建てるか、輸入します。"),
-    ("input_price", "原料が高くて採算が合いません。原料の供給が増えると戻ります。"),
+    (
+        "input_price",
+        "製品の値段に対して原料と賃金が高く、作ると赤字になるので止まっています。"
+        "原料が安くなるか、製品が高く売れるようになると戻ります。",
+    ),
     ("funds", "施設のお金が足りず原料を買えません。独立採算の施設は預金と融資を見ます。"),
     ("wages", "賃金を払うお金が足りません。売上と賃金・仕入れの釣り合いを見ます。"),
     ("power", "発電量が足りません。発電所の燃料か、発電所の数を見ます。"),
@@ -706,12 +716,24 @@ STATUS_HELP = (
     ("budget", "国庫の同じ項目の年の予算が足りません。予算を増やすか、優先度を上げます。"),
     ("staff_plan", "人員計画で決めた人数の枠で人が足りません。計画の画面で枠を見直します。"),
     ("equipment", "設備が傷んで作れる量が減っています。国営なら公共事業費で直します。"),
-    ("halted", "災害で一時止まっています。時間がたつと戻ります。"),
+    ("halted", "災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"),
     ("public_price", "学校・大学の教材が高く、教育費で買えません。教育費を見直します。"),
     ("no_demand", "発電所の送電網に電気を使う所がありません。送電線で町や施設につなぎます。"),
-    ("power_price", "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。"),
-    ("recipe_change", "生産方式を切り替えている間です。終わると新しい方式で動きます。"),
-    ("cargo", "運送業・海運業が、運ぶ荷の量に合わせて動いています。不具合ではありません。"),
+    (
+        "power_price",
+        "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。"
+        "ほかの安い発電所で需要が埋まって売れ残ったときも出ます。",
+    ),
+    (
+        "recipe_change",
+        "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。"
+        "次のターンからは通常どおり動きます。",
+    ),
+    (
+        "cargo",
+        "港と商社は扱った荷の量に、海運業は航海中の船の数に合わせて動いています。"
+        "不具合ではありません。",
+    ),
     ("business", "銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"),
     ("orders", "土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"),
     ("riot", "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"),
