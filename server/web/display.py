@@ -969,6 +969,11 @@ def priority_hint(island: IslandState) -> str:
     )
 
 
+def _goods_names(keys: Any) -> str:
+    """品の名前を「・」でつなぐ。"""
+    return "・".join(get_game().defs.name("goods", g) for g in keys)
+
+
 def status_text(f: Facility) -> str:
     if not f.built:
         # 民営の工事でお金が足りないのは、公共事業費ではなく会社の資金
@@ -976,7 +981,7 @@ def status_text(f: Facility) -> str:
         if f.ext.get("waiting"):  # 資材が足りない（市場に売りに出ていない、お金が足りないなど）
             price_wait = f.ext.get("material_price_wait", {})
             if not f.ext.get("short_funds") and price_wait:
-                goods = "・".join(get_game().defs.name("goods", g) for g in sorted(price_wait))
+                goods = _goods_names(sorted(price_wait))
                 left = max(price_wait.values())
                 retry = f"積算し直しまであと {left} ターン" if left else "積算し直し済み"
                 return f"建設中（{goods}の買い値が売り値に届かない。{retry}）"
@@ -1001,6 +1006,14 @@ def status_text(f: Facility) -> str:
         from server.web import slowdown  # slowdown は display を使うので、ここで読み込む
 
         return slowdown.stop_text(f) or message("status_target")
+    elif row.key == stops.INPUT_PRICE and good:
+        # 製品と原料の両方を出す（どちらが原因かは決めつけない。2026-11-14、倭国さんの案 2）。電力の
+        # 行は input_price_power で別
+        defs = get_game().defs
+        products = _goods_names(sorted(fac.recipe_of(defs, f)["outputs"]))
+        material = defs.name("goods", good)
+        detail = message("status_input_price_items", products=products, material=material)
+        return message(row.text_key) + detail
     else:
         text = message(row.text_key)
     if row.on_power:  # 電力の行は文に電力が入っている
@@ -1033,6 +1046,7 @@ STATUS_HINTS = {
         "原料の「値段の上限（公共料金など）の変更」を見直すか、"
         "「二国間契約の申し込み」で原料を輸入できます。"
         "製品が高く売れるようになれば、採算が合って戻ることもあります。"
+        "売り値の側は「補助金の変更」で生産補助を出す手もあります。"
     ),
     "funds": (
         "「補助金の変更」で生産補助を出すか、"
