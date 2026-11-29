@@ -32,7 +32,7 @@ facilities.engineer_cap）。3 の後に余った技術者は、まだ埋まら�
 港・海運業・商社（フェーズ3-1）は、扱った荷の量と船の数に合わせて雇います（hakoniwa_core/trade）。
 商業・サービス業（バランス調整）は、売上で決めた人数を、住民がサービスを買いに行く集落（中心）ごとに
 割り振り、1 で中心の通勤圏の人を雇い続け、ほかの施設が 2 と 3 で雇った後に、中心の通勤圏に残った
-失業者を雇います。店は引き抜かず、ほかの施設は賃金にかかわらず店から引き抜けます（多くの小さな店は、
+失業者を雇います。店は引き抜かず、ほかの施設は店以上の賃金を払えば店から引き抜けます（多くの小さな店は、
 ほかに仕事のない人の受け皿になる。economy/services.py）。
 計画経済の島では、店が雇った後に通勤圏に残った失業者を、人を抱える国営の施設の空いた席に国が決めた
 賃金で配ります（雇用の保障。LB-46。_guarantee）。
@@ -316,6 +316,7 @@ class Employment(IslandStage):
         poached: dict[int, int] = {}
         limit = config.get("labor.poach_limit")
         gap = config.get("labor.poach_gap")
+        poach_needs_wage = config.get("services.poach_needs_wage")
         by_id = {f.id: (f, wage) for f, wage in plans}
         shop_ids = [fid for _, fid in sorted((w, f.id) for f, w in plans if f.id in shops)]
         hire_works = self._works_hirer(
@@ -400,7 +401,7 @@ class Employment(IslandStage):
                     for other, other_wage in plans
                     if other.id != f.id
                     and (
-                        other.id in shops
+                        (other.id in shops and (wage >= other_wage or not poach_needs_wage))
                         or (
                             other_wage <= wage * (1 - gap)
                             and (not planned or mine >= fac.priority_of(defs, config, other))
