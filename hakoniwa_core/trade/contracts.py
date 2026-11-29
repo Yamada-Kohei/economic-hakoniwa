@@ -1,18 +1,18 @@
 """二国間契約（フェーズ3-1）。
 
 一方の政府が命令で「相手・財・1ターンの量・値段・通貨（どちらかの国の通貨）・期間」を示し、相手が
-命令で受けると、次のターンから効きます。売り手の国は国の倉庫から出し（足りなければ島の市場で優先して
-買う）、買い手の国は国庫から契約の通貨で払い、届いた物は国の倉庫に入ります。届いた物の行き先は買い手
+命令で受けると、次のターンから効きます。売り手の国は国の倉庫から出し（足りなければ、ほかの注文の後に
+島の市場で買う）、買い手の国は国庫から契約の通貨で払い、届いた物は国の倉庫に入ります。届いた物の行き先は買い手
 が契約ごとに決めます（delivery。2026-10-15 セビーリャさんの決定「契約で選ぶ」）: market（既定）は
 売り切れるまで毎ターン島の市場の値段で売りに出し、warehouse は国の倉庫に置いたまま（命令
 warehouse_trade で売るか使う）にします。傷みやすい物はどちらでもすぐ市場に出します。買い手が申し込む
 ときは申し込みの命令で、売り手が申し込んだ契約は受ける命令で決めます。外貨が要るときは、政府
 が中央銀行の持っている外貨から先に受け取り、足りない分を為替の市場で買います（2026-10-20
 セビーリャさんの決定「国の契約だけ」。modules/trade の _from_reserve）。物かお金が足りないターンは
-払える分だけ履行し、不足を両方のログと契約の記録に残します（罰はない。外貨が足りなかったときは、
-どこからいくら用意できたかを fx に残す）。どちらからでも命令でやめられ、やめるのは
-trade.contract_cancel_turns ターン後です。期間の代わりに無期限（indefinite。FX-68、W-266）を
-選んだ契約は満期がなく、やめる命令から同じターン数の後か、当事者の島が世界から消えたら終わります。
+払える分だけ履行し、不足を両方のログと契約の記録に残します。入札の契約には罰金がかかります。
+外貨が足りなかったときは、どこからいくら用意できたかを fx に残します。どちらからでも命令でやめられ、
+やめるのは trade.contract_cancel_turns ターン後です。無期限の契約（indefinite。FX-68、W-266）は
+満期がなく、やめる命令から同じターン数の後か、当事者の島が世界から消えたら終わります。
 
 契約は ``world.ext["trade"]["contracts"]`` に辞書で持ちます: id・seller・buyer（島）・proposer・
 good・qty（1ターンの量。1000 分の 1 単位）・price（1 単位の値段。契約の通貨）・currency・
@@ -22,7 +22,8 @@ state（proposed・active・ended）・start・end（このターンの前まで
 delivered・paid・short（直近の不足の量）・delivery（届いた物の行き先。ない契約は market）・
 aid（物の援助。フェーズ3-3。値段 0 で、相手の承諾なしに次のターンから効く）・
 treaty（条約の契約の条項から始まった契約の、条約の番号。フェーズ4-1 の②。条約が効いたターンの次の
-ターンから効く）・
+ターンから効く）・tender（入札で結んだ契約の、入札の番号。W-268。届かない分に罰金がかかる。tenders.py）・
+terminated_by（入札の契約を、損をした国が罰金を取ったうえで終えたとき、その国）・
 cancelled_by（解約を申し入れた島）・short_why・short_turn（直近の不足のわけと、不足したターン。
 条約の見張りが読む）・fx（直近のターンに
 外貨が足りず届かなかったとき、買い手の政府がその通貨をどこからいくら用意できたか。turn・need・
@@ -36,7 +37,7 @@ id・contract・proposer（申し込んだ島）・
 qty・price・turns・indefinite（変えない項目は None）・created（申し込んだターン）・accepted
 （受けたターンの番号。受けていなければ None）。契約ごとに国ごとに 1 つで、出し直すと置き換わり、
 何も書かずに出すと取り下げます。受けた変更は、受けたターンの履行が前の条件で済んだ後、
-contracts.close の満期を見る前に効かせます。受けなければ 12 ターンで消えます。物の援助・条約の
+contracts.close の満期を見る前に効かせます。受けなければ 12 ターンで消えます。物の援助・条約・入札の
 契約は条件を変えられません。やめる命令を出した契約（cancelled_by がある契約）は変更を申し込めず
 受けられず、申し込み中の変更も消えます。
 """
@@ -185,12 +186,17 @@ def accept(
     contract["state"] = ACTIVE
     contract["start"] = turn + 1
     contract["end"] = _end_after(turn, contract)
-    for side in ("seller", "buyer"):
-        other = world.islands[contract[side]]
-        if other.id != contract["currency"]:
-            fxrates.ensure(world, other, contract["currency"])
-        other.log.append(LogEntry("contract_started", _args(world, contract)))
+    _log_started(world, contract)
     return None
+
+
+def _log_started(world: WorldState, contract: dict[str, Any]) -> None:
+    args = _args(world, contract)
+    for side in ("seller", "buyer"):
+        island = world.islands[contract[side]]
+        if island.id != contract["currency"]:
+            fxrates.ensure(world, island, contract["currency"])
+        island.log.append(LogEntry("contract_started", args))
 
 
 def cancel(
@@ -267,8 +273,12 @@ def drop_changes(world: WorldState, contract_id: int) -> None:
 
 
 def _changeable(contract: dict[str, Any]) -> bool:
-    """条件を変えられる契約か（物の援助・条約の契約は変えられない。FX-70）。"""
-    return not contract.get("aid") and contract.get("treaty") is None
+    """条件を変えられる契約か（物の援助・条約・入札の契約は変えられない。FX-70）。"""
+    return (
+        not contract.get("aid")
+        and contract.get("treaty") is None
+        and contract.get("tender") is None
+    )
 
 
 def propose_change(
@@ -334,7 +344,11 @@ def accept_change(
         return "reason_contract_unknown"
     if island.id not in (contract["seller"], contract["buyer"]) or island.id == change["proposer"]:
         return "reason_contract_party"
-    if contract["state"] != ACTIVE or contract.get("cancelled_by") is not None:
+    if (
+        contract["state"] != ACTIVE
+        or not _changeable(contract)
+        or contract.get("cancelled_by") is not None
+    ):
         return "reason_contract_change"
     change["accepted"] = turn
     kept = [
@@ -434,11 +448,38 @@ def start_from_treaty(
         "treaty": treaty["id"],
     }
     contracts(world).append(contract)
-    for side in ("seller", "buyer"):
-        island = world.islands[contract[side]]
-        if island.id != contract["currency"]:
-            fxrates.ensure(world, island, contract["currency"])
-        island.log.append(LogEntry("contract_started", _args(world, contract)))
+    _log_started(world, contract)
+    return contract
+
+
+def start_from_tender(
+    world: WorldState, tender: dict[str, Any], seller: int, price: int, turn: int
+) -> dict[str, Any]:
+    """入札（W-268、FX-71）を落とした国と、その値段で契約を始める（出した国が買い手、通貨は出した
+    国の通貨。次のターンから効く）。条件は変えられない（FX-70）。"""
+    contract = {
+        "id": next_id(world_state(world), "contract"),
+        "seller": seller,
+        "buyer": tender["buyer"],
+        "proposer": tender["buyer"],
+        "good": tender["good"],
+        "qty": tender["qty"],
+        "price": price,
+        "currency": tender["buyer"],
+        "turns": tender["turns"],
+        "indefinite": False,
+        "state": ACTIVE,
+        "created": turn,
+        "start": turn + 1,
+        "end": turn + 1 + tender["turns"],
+        "delivered": 0,
+        "paid": 0,
+        "short": 0,
+        "delivery": tender.get("delivery") or MARKET,
+        "tender": tender["id"],
+    }
+    contracts(world).append(contract)
+    _log_started(world, contract)
     return contract
 
 
@@ -452,7 +493,7 @@ def close(world: WorldState, turn: int) -> None:
         contract = find(world, ch["contract"])
         kept = [x for x in changes(world) if x["id"] != ch["id"]]
         world_state(world)["contract_changes"] = kept
-        if contract is not None and contract["state"] == ACTIVE:
+        if contract is not None and contract["state"] == ACTIVE and _changeable(contract):
             _apply_change(world, contract, ch, turn)
     # 受けられなかった変更の申し込みは 12 ターンか契約の終わりで消す（FX-70）
     live = {c["id"] for c in contracts(world) if c["state"] == ACTIVE}

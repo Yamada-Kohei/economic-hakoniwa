@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import Any
 
 from django.urls import reverse
+from django.utils.functional import Promise
+from django.utils.translation import gettext_lazy
 
 # (入口の名前, [(page, URL の名前, タブの名前), ...])。タブの名前が None のものは計画の画面で、
 # 体制で名前が変わる（politics.page_label）。日誌と OWNER_ONLY のタブは持ち主だけ
-GROUPS: list[tuple[str, list[tuple[str, str, str | None]]]] = [
+GROUPS: list[tuple[str, list[tuple[str, str, str | Promise | None]]]] = [
     ("ホーム", [("home", "home", "ホーム")]),
     ("地図", [("island", "island", "地図")]),
     (
@@ -24,7 +26,7 @@ GROUPS: list[tuple[str, list[tuple[str, str, str | None]]]] = [
         "貿易",
         [
             ("trade", "island_trade", "概要"),
-            ("trade_contracts", "trade_contracts", "契約"),
+            ("trade_contracts", "trade_contracts", gettext_lazy("契約・入札")),
             ("trade_blocs", "trade_blocs", "貿易圏"),
             ("trade_fleet", "trade_fleet", "船と港"),
             ("trade_merchant", "trade_merchant", "海外の商人"),
@@ -56,7 +58,7 @@ GROUPS: list[tuple[str, list[tuple[str, str, str | None]]]] = [
 
 # 持ち主にだけ出す貿易のタブ（中身が持ち主だけ。UI-03）。他国の人が URL で開いたときは、
 # そのタブだけ出す
-OWNER_ONLY = {"trade_contracts", "trade_fleet", "trade_merchant"}
+OWNER_ONLY = {"trade_fleet", "trade_merchant"}
 
 
 def nav(island_id: int, page: str, plan_label: str = "", mine: bool = False) -> dict[str, Any]:
@@ -76,7 +78,7 @@ def nav(island_id: int, page: str, plan_label: str = "", mine: bool = False) -> 
                 {
                     "page": key,
                     "url": reverse(url_name, args=[island_id]),
-                    "name": label or plan_label,
+                    "name": str(label) if label else plan_label,
                     "current": key == page,
                 }
             )
