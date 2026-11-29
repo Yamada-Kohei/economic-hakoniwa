@@ -7,9 +7,11 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import User
+from django.db import connection
 from django.utils import timezone
 
 from hakoniwa_core.state.serialize import world_to_dict
+from server.accounts import views as account_views
 from server.accounts.models import SignupRecord
 from server.accounts.views import ip_hash
 from server.game import get_game
@@ -262,6 +264,24 @@ def test_signup_is_limited_per_ip(client, db):
     assert res.status_code == 200 and "すでに登録されています" in res.content.decode()
     assert not User.objects.filter(username="second").exists()
     assert _signup(client, "third", "10.0.0.2")["Location"] == "/found/"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_signup_rechecks_quota_under_lock(client, monkeypatch) -> None:
+    ip = "192.0.2.1"
+    lock = account_views._lock_signup_quota
+
+    def lock_with_new_record() -> None:
+        assert connection.in_atomic_block
+        lock()
+        # 画面用の確認の後、鎖を取った時点で先の登録が見える場合を作る。
+        SignupRecord.objects.create(ip_hash=ip_hash(ip))
+
+    monkeypatch.setattr(account_views, "_lock_signup_quota", lock_with_new_record)
+    response = _signup(client, "newcomer", ip)
+    assert response.status_code == 200 and response.context["blocked"]
+    assert not User.objects.filter(username="newcomer").exists()
+    assert SignupRecord.objects.filter(ip_hash=ip_hash(ip)).count() == 1
 
 
 def test_pages_render(client, world):
