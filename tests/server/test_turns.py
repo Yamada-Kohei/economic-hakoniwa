@@ -14,7 +14,7 @@ from server.game import get_game
 from server.orders.models import Order
 from server.turns.models import Backup, TurnLog
 from server.turns.services import LOCK_GRACE, TurnError, rollback, run_turn, update_running
-from server.world.models import Island, Tile, World
+from server.world.models import Island, StatRecord, Stock, Tile, World
 
 pytestmark = pytest.mark.django_db
 
@@ -33,6 +33,49 @@ def test_sample_world_has_full_islands(world):
     size = get_game().config.get("island.size")
     for island in world.islands.all():
         assert island.tiles.count() == size * size
+
+
+def test_setup_dev_sample_produces_and_trades_new_goods() -> None:
+    call_command("setup_dev", stdout=StringIO())
+    world = World.objects.get()
+    island_ids = set(world.islands.values_list("id", flat=True))
+    start_turn = world.turn
+    turns = 36
+    goods = ("automobile", "clothing")
+    # 完成品の初期在庫なしで始め、更新で生産した品が圏の市場で別の島へ渡ることを見る。
+    assert not Stock.objects.filter(island__world=world, good__in=goods, quantity__gt=0).exists()
+    shipped_to: dict[str, set[int]] = {good: set() for good in goods}
+    for _ in range(turns):
+        assert run_turn(force=True).ran
+        world.refresh_from_db()
+        for shipment in world.ext.get("trade", {}).get("shipments", []):
+            good = shipment["good"]
+            if (
+                good in shipped_to
+                and shipment["kind"] == "bloc"
+                and shipment["from"] != shipment["to"]
+                and sum(quantity for _, quantity in shipment["batches"]) > 0
+            ):
+                shipped_to[good].add(shipment["to"])
+
+    assert world.turn == start_turn + turns
+    assert any(len(bloc["members"]) >= 2 for bloc in world.ext.get("trade", {}).get("blocs", []))
+    for good in goods:
+        assert StatRecord.objects.filter(
+            island__world=world, name=f"production.{good}", turn__gt=start_turn, value__gt=0
+        ).exists(), good
+        assert shipped_to[good], good
+        assert TurnLog.objects.filter(
+            island_id__in=shipped_to[good],
+            kind="cargo_arrived",
+            turn__gt=start_turn,
+            args__good=good,
+        ).exists(), good
+
+    call_command("setup_dev", stdout=StringIO())
+    existing = World.objects.get()
+    assert existing.pk == world.pk and existing.turn == world.turn and existing.ext == world.ext
+    assert set(existing.islands.values_list("id", flat=True)) == island_ids
 
 
 def test_run_turn_advances_once_per_interval(world):
