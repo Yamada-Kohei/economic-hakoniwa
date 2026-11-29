@@ -1,0 +1,28 @@
+{
+ "name": "uketsuke-asks-check-1130",
+ "commit": "bae314ec9eb1ab689b0b42ef6dbce71936d87d9b",
+ "pool": "any",
+ "files": [
+  "w300_probe.py"
+ ],
+ "runs": [
+  {
+   "name": "small-s2-t30",
+   "args": [
+    "probe",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "30",
+    "--out",
+    "small-s2-t30.json"
+   ],
+   "summary": [
+    "small-s2-t30.json"
+   ],
+   "large": []
+  }
+ ]
+}
