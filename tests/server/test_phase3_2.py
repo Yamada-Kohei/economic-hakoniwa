@@ -187,11 +187,9 @@ def test_tile_panel_tells_why_public_housing_work_waits(client, world):
     row.ext = {**(row.ext or {}), "water_short": 500}
     row.save()
     info = panel()
-    assert info["housing_work_why"] == "上下水道の整備が足りません（50%まで上げると進みます）"
+    assert info["housing_work_why"] == "上下水道の整備（50%まで上げる）"
 
     island.ext = {**(island.ext or {}), "housing_short": ["building_materials"]}
     island.save()
     info = panel()
-    assert info["housing_work_why"] == (
-        "上下水道の整備が足りません（50%まで上げると進みます）。資材の建材が足りません"
-    )
+    assert info["housing_work_why"] == "上下水道の整備（50%まで上げる）、建材の不足"

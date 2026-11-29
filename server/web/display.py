@@ -617,7 +617,7 @@ def housing_work_why(island: IslandState, f: Facility) -> str:
     short = [g for g in (island.ext or {}).get("housing_short") or [] if g in goods]
     if short:
         parts.append(message("housing_work_goods_short", goods=short))
-    return "。".join(parts)
+    return "、".join(parts)
 
 
 # お金が足りないだけの確かめの失敗（命令は出せて、出したときに「国庫が足りません」と知らせる）
