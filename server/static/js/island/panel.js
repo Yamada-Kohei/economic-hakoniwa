@@ -198,6 +198,8 @@ export class TilePanel {
     if (f.firm_name) rows.push(["企業", f.firm_name]);
     // 規模（段6 A3）: 同じマスに同じ施設を建てると建て増しの工事になり、済むと規模が 1 つ上がる
     if (f.size > 1 || f.expanding) rows.push(["規模", `${f.size}${f.expanding ? `（建て増しの工事 ${f.expanding} 件）` : ""}`]);
+    // 建て増し・クレーンの工事の進み（公開世界 #31/21）
+    if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
     // 農場の段階（W-190）: 手作業・機械化・近代化。同じマスに農場を建てると次の段階への工事になる
     if (f.grade_name) {
       rows.push(["段階", f.grade_name]);
