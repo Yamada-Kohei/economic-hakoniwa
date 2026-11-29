@@ -211,6 +211,10 @@ sprites:
   facility/naval_base@sw: {file: sprites/facility/naval_base@sw.svg, anchor: [32, 49]}
   facility/naval_base@ne: sprites/facility/naval_base@ne.svg
   facility/naval_base@nw: sprites/facility/naval_base@nw.svg
+  facility/port@s2: {file: sprites/facility/port@s2.svg, anchor: [32, 63]}
+  facility/port@sw@s2: {file: sprites/facility/port@sw@s2.svg, anchor: [32, 63]}
+  facility/port@ne@s2: sprites/facility/port@ne@s2.svg
+  facility/port@nw@s2: sprites/facility/port@nw@s2.svg
   facility/naval_base@s2: {file: sprites/facility/naval_base@s2.svg, anchor: [32, 51]}
   facility/naval_base@s3: {file: sprites/facility/naval_base@s3.svg, anchor: [32, 54]}
   facility/naval_base@s4: {file: sprites/facility/naval_base@s4.svg, anchor: [32, 56]}

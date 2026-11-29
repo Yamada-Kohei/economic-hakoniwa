@@ -136,6 +136,16 @@ def port_of(island: IslandState, config: GameConfig) -> Facility | None:
     return best
 
 
+def ports_of(island: IslandState, config: GameConfig) -> list[Facility]:
+    """動いている港の全部（番号の順）。扱える量はこの全部を合わせた 1 つの枠（W-310）。
+    荷の出入り口のマスは port_of の 1 つ。"""
+    kind = config.get("trade.port_facility")
+    return sorted(
+        (f for f in island.facilities if f.kind == kind and f.built and not is_stopped(f)),
+        key=lambda f: f.id,
+    )
+
+
 def shipping_of(island: IslandState, config: GameConfig) -> Facility | None:
     """海運業（種類だけで選ぶ。港と違い、建っているか・止まっているかは見ない。なければ None）。
     いくつもあれば番号の一番小さい物を、並べ替えずに 1 回なめて選ぶ（W-236 K-1）。"""

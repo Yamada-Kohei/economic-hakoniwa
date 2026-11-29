@@ -99,9 +99,18 @@ def max_size(defs: Defs, kind: str) -> int:
     fdef = defs.facilities[kind]
     if fdef.get("tileless") or fdef.get("buildable") is False or fdef.get("monument"):
         return 1
-    if fdef.get("max_per_island"):  # 島に決めた数までの施設（鉱山・核施設）は数の決まりを保つ
+    # 数の決まった施設（鉱山・核施設）は建て増さない。港は数も建て増しも決まりがある（W-310）
+    if fdef.get("max_per_island") and not fdef.get("expandable"):
         return 1
     return int(fdef.get("max_size", DEFAULT_MAX_SIZE))
+
+
+def expansion_factor(defs: Defs, kind: str, size: int) -> float:
+    """規模 size（工事中の建て増しも数える）の施設をもう 1 つ建て増すときの、資材と人手の倍率。"""
+    factors = defs.facilities[kind].get("expansion_factors")
+    if not factors:
+        return 1
+    return factors[min(size - 1, len(factors) - 1)]
 
 
 def pending_expansions(island: IslandState, target: Facility) -> int:
@@ -828,8 +837,13 @@ def own_material_labor(
 
 
 def construction_labor(defs: Defs, f: Facility) -> int:
-    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61）。"""
-    return defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f) + site_labor(f)
+    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
+    は labor_factor 倍。W-310）。"""
+    labor = defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f)
+    factor = f.ext.get("labor_factor", 1)
+    if factor != 1:
+        labor = round(labor * factor)
+    return labor + site_labor(f)
 
 
 def step_materials(defs: Defs, f: Facility, progress: int | None = None) -> dict[str, int]:

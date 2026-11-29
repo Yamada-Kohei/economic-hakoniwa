@@ -153,6 +153,11 @@ def start_expansion(
     )
     turns = ctx.defs.facilities[target.kind]["construction"]["turns"]
     steps = fac.grade_steps(ctx.defs, target.kind)
+    size = fac.size_of(target) + fac.pending_expansions(island, target)
+    factor = fac.expansion_factor(ctx.defs, target.kind, size)
+    if factor != 1:  # 良い場所を使い切った後の建て増しは、資材も人手も多く要る（W-310）
+        f.ext["materials_factor"] = factor
+        f.ext["labor_factor"] = factor
     if steps:  # 農場は規模でなく段階を上げる工事（W-190）。工期と資材はその段階のもの
         step = steps[fac.grade_of(target)]
         f.ext[fac.GRADE_TO] = step["grade"]
@@ -374,6 +379,7 @@ class Construction(IslandStage):
             "short_wages",
             "build_total",
             "materials_factor",
+            "labor_factor",
             fac.SITE_WORK,
             fac.OWN_MATERIALS,
             fac.GRADE_BUILD,

@@ -18,6 +18,7 @@ from typing import Any
 from django.db.models import Sum
 from django.utils.translation import gettext
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import is_stopped
 from hakoniwa_core.modules import trade as trade_stage
@@ -37,6 +38,7 @@ from hakoniwa_core.trade import (
     merchant,
     policy,
     port_of,
+    ports_of,
     shipping_of,
     ships,
     started,
@@ -1001,7 +1003,10 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
             "x": port.x,
             "y": port.y,
             "fee": display.weight_price(ships.port_fee(here, config)),  # 荷 1 トンあたり
-            "capacity": ships.port_capacity(config, port) * weight,  # 1ターンに積み下ろせるトン
+            # 1ターンに積み下ろせるトン（島の港を合わせた量。W-310）
+            "capacity": ships.island_capacity(here, config) * weight,
+            "size": sum(fac.size_of(p) for p in ports_of(here, config)),
+            "others": len(ports_of(here, config)) - 1,
             "handled": display.stat_value("port.handled", stats.get("port.handled"), " トン"),
             "workers": port.workers,
         }
