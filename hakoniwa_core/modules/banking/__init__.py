@@ -65,7 +65,6 @@ from hakoniwa_core.trade import is_trader, traders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
 
-
 # 銀行の段で払いきれなかった資本家階級の株担保の借入の返済（融資の番号 → 残りの額。W-238）
 PLEDGE_LATER = "pledge_later"
 
@@ -238,7 +237,8 @@ class Banking(IslandStage):
     def _pay_pledge_now(
         self, island: IslandState, loan: Loan, interest: int, principal: int
     ) -> None:
-        """W-238（loans.pledge_after_dividends）: 資本家階級の株担保の借入は、銀行の段で払えるだけ払い、
+        """W-238（loans.pledge_after_dividends）: 資本家階級の株担保の借入は、銀行の段で払えるだけ
+        払い、
         足りない分は遅れにせず、配当の入った後（参入と退出の段の初め、settle_pledge_later）に払う。
         配当は銀行の段より後に入るので、ターンの終わりには足りるのに、銀行の段で預金が足りずに遅れ、
         3 回続いて焦げ付いていた（9 ターン目に半分ほどの島。担保の株は借入の数十倍あった）。
