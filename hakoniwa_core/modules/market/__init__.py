@@ -211,6 +211,13 @@ FOOD_MERCHANT = "food_merchant"
 
 
 @dataclass
+class _StateBidBudget:
+    """予算を割り振られた施設が、原料の指値の引き上げに使える残り。"""
+
+    remaining: int
+
+
+@dataclass
 class Party:
     """注文を出した者。"""
 
@@ -231,6 +238,8 @@ class Party:
     fuel_reserve: bool = False  # 火力発電所の燃料の買い足し（需要・品不足・買い上がりから除く）
     # 計画経済の商社の輸出の計画の分の買い（PL-62。配る順は国営施設と同じ、生産目標の需要から除く）
     export_plan: bool = False
+    state_bid_limit: int = 0  # 国庫直轄の原料の指値を売りに合わせる上限（板の値段。0 は対象外）
+    state_bid_budget: _StateBidBudget | None = None  # 割り振りがある施設は原料の注文間で共有する
 
 
 @dataclass
@@ -1394,8 +1403,11 @@ class Market(IslandStage):
             self._clear_book(*args)
             return
         keep = [k for k in range(len(book.buys)) if k not in held]
-        books_by_good[good] = Book([book.buys[k] for k in keep], book.sells)
+        domestic = Book([book.buys[k] for k in keep], book.sells)
+        books_by_good[good] = domestic
         self._clear_book(*args)
+        for k, buy in zip(keep, domestic.buys, strict=True):
+            book.buys[k] = buy
         books_by_good[good] = book
         self._contract_round(island, ctx, good, book, keep, held, results, stale)
 
@@ -1488,6 +1500,10 @@ class Market(IslandStage):
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
         default = min(low, bounds[1])
         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
+        if sells and ctx.config.get("market").get("state_bid_match", False):
+            ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
+            if ask is not None and bounds[0] <= ask <= bounds[1]:
+                self._match_state_bids(island, good, first, ask)
         if ctx.defs.goods[good].get("food"):
             # 前のターンの値段で約定できた量（W-285 の 1-C の見張り）: 前の値段以上の指値の買いと、
             # 前の値段以下の指値の売りの小さいほう
@@ -1516,6 +1532,39 @@ class Market(IslandStage):
         if outlet:
             result = self._outlet(island, ctx, good, book, result, shop, outlet, allocate, stale)
         results[good] = result
+
+    @staticmethod
+    def _match_state_bids(island: IslandState, good: str, book: Book, ask: int) -> None:
+        """売りと同じ板の値段に指値を合わせ、量を保ったまま代金と運賃の差額を取り置く。"""
+        for i, (order, party) in enumerate(book.buys):
+            if order.limit is None or not order.limit < ask <= party.state_bid_limit:
+                continue
+            spare = funds.available(island, party.payer)
+            budget = party.state_bid_budget
+            if budget is not None:
+                spare = min(spare, budget.remaining)
+            maximum = party.reserved + spare
+            limit = ask
+            if gross_cost(ask, order.quantity, party.freight, party.tax) > maximum:
+                # 量はそのままで、端数も含めて取り置ける一番高い指値を探す。
+                low, high = order.limit, ask
+                while low + 1 < high:
+                    mid = (low + high) // 2
+                    if gross_cost(mid, order.quantity, party.freight, party.tax) <= maximum:
+                        low = mid
+                    else:
+                        high = mid
+                limit = low
+            if limit <= order.limit:
+                continue
+            extra = gross_cost(limit, order.quantity, party.freight, party.tax) - party.reserved
+            funds.commit(island, party.payer, extra)
+            party.reserved += extra
+            if budget is not None:
+                budget.remaining -= extra
+            book.buys[i] = (replace(order, limit=limit), party)
+            assert party.facility is not None
+            party.facility.economy[BIDS]["limits"][good] = limit
 
     def _outlet(
         self,
@@ -2280,6 +2329,7 @@ class Market(IslandStage):
         caps = island.policy.price_cap if controlled else {}
         floors = island.policy.price_floor if controlled else {}
         holds = island.scratch.pop(FACILITY_HOLDS, {})
+        match_state = config.get("market").get("state_bid_match", False)
         shelf = retail.good_of(config)
         stall = self._direct_unit(island, config)
         for f in sorted(island.facilities, key=lambda f: f.id):
@@ -2416,13 +2466,29 @@ class Market(IslandStage):
                 "limits": {g: lim for g, (_, lim) in sorted(plan.items())},
             }
             priority = fac.priority_of(defs, config, f)
+            public = is_public_service(defs, f)
+            match_bid = (
+                match_state
+                and payer.entity == ledger.GOV
+                and not public
+                and not is_self_supporting(f)
+            )
+            budget = None
+            if match_bid and cap is not None:
+                # 板寄せで財を一つずつ扱っても、雇用の段で施設に分けた枠を超えない。
+                cost = sum(gross_cost(lim, q, rate, 0) for q, lim in plan.values())
+                budget = _StateBidBudget(cap - cost)
             for good, (qty, limit) in sorted(plan.items()):
                 if limit <= 0:  # どの値段でも採算が合わない原料は注文しない（指値 0 の買いが気配を
                     # 押し下げ、売りのある財の値段が毎ターン値幅ずつ下がり続けた。2026-10-31）
                     f.economy.setdefault("short", {})[good] = "price"
                     continue
                 party = Party(FACILITY, name, payer, rate, 0, f)
-                party.public = is_public_service(defs, f)
+                party.public = public
+                if match_bid and good not in official:
+                    _, high = auction.band(prices.get(good, 0), width)
+                    party.state_bid_limit = max(high, net_limit(bids[good][1], rate, 0))
+                    party.state_bid_budget = budget
                 party.reserved = gross_cost(limit, qty, rate, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)

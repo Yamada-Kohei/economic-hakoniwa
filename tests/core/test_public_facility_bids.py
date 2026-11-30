@@ -2,19 +2,40 @@
 
 import pytest
 
-from hakoniwa_core.economy import funds
+from hakoniwa_core import stock
+from hakoniwa_core.economy import STATE_FACILITIES, funds, payer_of
+from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.economy.prices import input_limit
 from hakoniwa_core.market import auction
-from hakoniwa_core.modules.market import MERCHANT, Market, Party, net_limit
+from hakoniwa_core.modules.market import (
+    CLEARING,
+    FACILITY_HOLDS,
+    MERCHANT,
+    Market,
+    Party,
+    gross_cost,
+    net_limit,
+)
 from hakoniwa_core.state import ACCOUNTING_SELF, Facility
-from hakoniwa_core.units import part, to_basis
+from hakoniwa_core.units import money_of, part, to_basis
 from tests.core.test_recession_round1 import context
 from tests.core.test_rules import add, home, make_island, with_economy
 from tests.core.test_rules import game as game  # noqa: F401
 
 
+def clear_good(market, island, ctx, books, good):
+    island.scratch[CLEARING] = (market._transport_entity(island, ctx), Routes(island, ctx.defs))
+    results, stale = {}, {}
+    market._clear(island, ctx, good, books, {}, {}, results, stale)
+    return results[good], stale
+
+
+@pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("freight", [0, 250, 3333])
-def test_public_facility_alone_does_not_raise_the_price_every_turn(game, monkeypatch, freight):
+def test_public_facility_alone_does_not_raise_the_price_every_turn(
+    game, monkeypatch, freight, enabled
+):
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", enabled)
     island = make_island(game)
     home(game, island, 5, 5, 6000)
     mill = add(island, "steel_mill", 9, 9)
@@ -38,18 +59,157 @@ def test_public_facility_alone_does_not_raise_the_price_every_turn(game, monkeyp
         low, _ = auction.band(prices["coal"], width)
         merchant = Party(MERCHANT, "merchant", book.buys[0][1].payer)
         book.sells.append((auction.Order(1000, low), merchant))  # 輸入の売りが少しだけ出る。
-        result = auction.clear(
-            [o for o, _ in book.buys], [o for o, _ in book.sells], prices["coal"], width
-        )
+        result, stale = clear_good(market, island, ctx, books, "coal")
         assert result.volume == 1000
         assert result.price == 1000
         # 量が足りなかった場合も、通常の不足判定を通して次のターンに渡す。
-        market._record_shortages(books, {"coal": result}, {})
+        market._record_shortages(books, {"coal": result}, stale)
         for _, party in book.buys:
             funds.release(island, party.payer, party.reserved)
         market._record(island, ctx, books, {"coal": result}, {})
         market._update_prices(island, ctx, books, {"coal": result})
         assert prices["coal"] == 1000
+
+
+@pytest.mark.parametrize(
+    ("enabled", "sell", "budget_limit", "limit", "volume"),
+    [
+        pytest.param(True, True, None, 1036, 1000, id="match"),
+        pytest.param(False, True, None, 1000, 0, id="disabled"),
+        pytest.param(True, False, None, 1000, 0, id="no-seller"),
+        pytest.param(True, True, 1010, 1010, 0, id="budget-limited"),
+    ],
+)
+def test_public_facility_matches_current_ask_with_freight(
+    game, monkeypatch, enabled, sell, budget_limit, limit, volume
+):
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", enabled)
+    island = make_island(game)
+    home(game, island, 5, 5, 6000)
+    good = "auto_parts"
+    demand = 10_000
+    car = add(island, "automobile_plant", 9, 9)
+    parts = add(island, "auto_parts_plant", 10, 9, stock={good: 1000} if sell else {})
+    with_economy(game, island)
+    island.regime["economy"] = "market"
+    prices = island.economy.prices
+    prices.update(
+        auto_parts=1000, automobile=0, steel=0, chemicals=0, clothing=0, machinery=0, electricity=0
+    )
+    car.economy["wage"] = parts.economy["wage"] = 0
+    parts.economy["ask"][good] = 1010  # 売り手の運賃 2.5% を引いた後にほしい値段。
+    buyer_rate, seller_rate = 3333, 250
+    if budget_limit is not None:
+        cap = gross_cost(budget_limit, demand, buyer_rate, 0)
+        funds.open_treasury(island, {}, [], {STATE_FACILITIES: cap})
+    monkeypatch.setattr(
+        Market,
+        "_input_needs",
+        staticmethod(lambda _ctx, f, *_: [(good, demand)] if f is car else []),
+    )
+    market, ctx = Market(), context(game)
+    books = {}
+    market._facility_orders(island, ctx, books, {car.id: buyer_rate, parts.id: seller_rate})
+    book = books[good]
+    assert book.buys[0][0].limit == 1000
+    if sell:
+        assert book.sells[0][0].limit == 1036
+
+    result, _ = clear_good(market, island, ctx, books, good)
+    order, buyer = book.buys[0]
+    assert result.volume == volume
+    assert order.limit == limit
+    assert order.quantity == result.demand == demand
+    assert stock.total(car.stock, good) == volume
+    assert stock.total(parts.stock, good) == (1000 if sell else 0) - volume
+    if volume:
+        assert result.price == 1036
+        assert island.trades[-1].amount == money_of(1036, volume)
+        assert island.economy.freight["paid"] == part(1036, buyer_rate) + part(1036, seller_rate)
+    else:
+        assert result.price == ((1036 + limit) // 2 if sell else 1000)
+    paid = gross_cost(result.price, volume, buyer_rate, 0)
+    assert buyer.reserved == gross_cost(limit, demand, buyer_rate, 0) - paid
+    assert funds.spent(island)[STATE_FACILITIES] == paid + buyer.reserved
+    funds.release(island, buyer.payer, buyer.reserved)
+    assert funds.spent(island).get(STATE_FACILITIES, 0) == paid
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("automobile_price", [0, 2000])
+def test_public_facility_matches_above_band_only_with_enough_profit(
+    game, monkeypatch, enabled, automobile_price
+):
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", enabled)
+    island = make_island(game)
+    home(game, island, 5, 5, 6000)
+    good = "auto_parts"
+    car = add(island, "automobile_plant", 9, 9)
+    with_economy(game, island)
+    island.regime["economy"] = "market"
+    island.economy.prices.update(
+        auto_parts=1000, automobile=automobile_price, steel=0, chemicals=0, electricity=0
+    )
+    car.economy["wage"] = 0
+    monkeypatch.setattr(
+        Market, "_input_needs", staticmethod(lambda _ctx, f, *_: [(good, 1000)] if f is car else [])
+    )
+    island.warehouse[good] = [[0, 1000]]
+    # 施設の売りは値幅で止まるので、値幅を超える指値は国の倉庫から出す。
+    island.economy.ext["warehouse_orders"] = [
+        {"good": good, "side": "sell", "quantity": 1000, "limit": 1200}
+    ]
+    market, ctx = Market(), context(game)
+    books = {}
+    market._warehouse_orders(island, ctx, books)
+    market._facility_orders(island, ctx, books, {})
+
+    result, _ = clear_good(market, island, ctx, books, good)
+    volume = 1000 if enabled and automobile_price else 0
+    assert result.volume == volume
+    assert books[good].buys[0][0].limit == (1200 if volume else 1000)
+    assert result.price == (1200 if volume else 1100)
+
+
+def test_public_facility_shares_its_allocated_budget_across_input_goods(game, monkeypatch):
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", True)
+    island = make_island(game)
+    home(game, island, 5, 5, 6000)
+    car = add(island, "automobile_plant", 9, 9)
+    with_economy(game, island)
+    island.regime["economy"] = "market"
+    island.economy.prices.update(auto_parts=1000, automobile=0, steel=1000)
+    goods = ("auto_parts", "steel")
+    demand = 1000
+    monkeypatch.setattr(
+        Market,
+        "_input_needs",
+        staticmethod(lambda _ctx, f, *_: [(good, demand) for good in goods] if f is car else []),
+    )
+    for good in goods:
+        stock.add(island.warehouse, good, demand, 0, game.defs.goods)
+    island.economy.ext["warehouse_orders"] = [
+        {"good": good, "side": "sell", "quantity": demand, "limit": 1040} for good in goods
+    ]
+    # 雇用の段で材料費の予算を割り振られた工場は、品目をまたいでその枠の内側で引き上げる。
+    payer = payer_of(game.defs, game.config, car)
+    budget = 2050
+    funds.commit(island, payer, budget)
+    island.scratch[FACILITY_HOLDS] = {car.id: (payer, budget, True)}
+    market, ctx = Market(), context(game)
+    books = {}
+    market._warehouse_orders(island, ctx, books)
+    market._facility_orders(island, ctx, books, {})
+
+    parts_result, _ = clear_good(market, island, ctx, books, "auto_parts")
+    steel_result, _ = clear_good(market, island, ctx, books, "steel")
+    assert parts_result.price == 1040
+    assert parts_result.volume == demand
+    assert steel_result.volume == 0
+    order, buyer = books["steel"].buys[0]
+    assert order.quantity == demand
+    assert order.limit == buyer.reserved == 1010
+    assert funds.spent(island)[STATE_FACILITIES] == budget
 
 
 @pytest.mark.parametrize("freight", [0, 250, 3333])
