@@ -310,6 +310,9 @@ contractor:
 
 # 貿易（フェーズ3-1）。量は財の重さ（goods.yaml の freight_weight。トン）で数えます。
 trade:
+  # 売りの二国間契約の不足を国内で買い直す指値の上限を、いつもの値段の値幅の上端にも錨を下ろす（W-303。既定は切。
+  # 切は今の値段の上端で毎ターン買い、足りない間は国内の値段が 1 ターンに値幅ずつ積み上がった）
+  contract_supply_anchor: false
   port_facility: port   # 港の施設
   shipping_facility: shipping  # 海運業の施設（島に1つ、マスを持たない）
   trader_facility: trading     # 商社の施設（オフィス街。島に複数）

@@ -140,3 +140,16 @@ def test_home_users_are_served_before_the_contract(game, monkeypatch):
     assert result.demand == 1800 and result.volume == 1000
     assert len(settled) == 2
     assert settled[1].price == result.price  # 上端でなく市場の値段で買う
+
+
+def test_plan_is_anchored_to_the_usual_price_when_turned_on(game, monkeypatch):
+    """W-303（trade.contract_supply_anchor）: 値段が上がり続けた財では、上限はいつもの値段の値幅の
+    上端まで（足りない間に毎ターン今の値段の上端で買い直すと、値段が積み上がった）。切は今どおり。"""
+    island = island_for(game)
+    island.economy.prices["coal"] = 10000
+    trade.island_state(island)["contracts"] = [_contract(island, 100)]
+    monkeypatch.setattr("hakoniwa_core.economy.prices.usual_price", lambda *a, **k: 8000)
+    config = context(game).config
+    assert traders.contract_supply_plan(island, config) == {"coal": (1000, 11000)}
+    monkeypatch.setitem(config.get("trade"), "contract_supply_anchor", True)
+    assert traders.contract_supply_plan(island, config) == {"coal": (1000, 8800)}

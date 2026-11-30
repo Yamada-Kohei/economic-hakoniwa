@@ -159,11 +159,22 @@ def contract_supply_plan(island: IslandState, config: GameConfig) -> dict[str, t
             needs[c["good"]] = needs.get(c["good"], 0) + c["qty"]
     width = to_basis(config.get("market.band"))
     prices = island.economy.prices
+    anchor = bool(config.get("trade").get("contract_supply_anchor", False))
     plan = {}
     for good, qty in sorted(needs.items()):
         missing = qty - stock.total(island.warehouse, good)
         if missing > 0:
-            plan[good] = (missing, auction.band(prices.get(good, 1), width)[1])
+            limit = auction.band(prices.get(good, 1), width)[1]
+            if anchor:
+                # W-303（trade.contract_supply_anchor、既定は切）: 足りない間に毎ターン今の値段の
+                # 上端で買い直すと、国内の値段が 1 ターンに値幅ずつ積み上がった（公開世界の肉、
+                # 毎ターン約 10%）。上限は、いつもの値段の値幅の上端にも錨を下ろす
+                from hakoniwa_core.economy.prices import usual_price
+
+                usual = usual_price(island, good, config.get("household.usual_price_turns"))
+                if usual:
+                    limit = min(limit, auction.band(usual, width)[1])
+            plan[good] = (missing, limit)
     return plan
 
 
