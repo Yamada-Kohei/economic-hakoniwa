@@ -36,17 +36,24 @@ def base(game):
     raw = game.config.raw["trade"]["offtake"]
     assert raw["enabled"] is False and raw["goods"] == ["coal"]  # 既定は切り、初版は石炭
     raw["enabled"] = True
+    # 引き取り契約（既定は切、W-307 は台帳の 9b）の場面は、W-297 の値下げの前の道筋で作る（値下げ
+    # が入ると 12 ターンで結ぶ契約の組が変わり、ここの場面が作れない。契約の仕組みは変わらない）
+    market_raw = game.config.raw["market"]
+    markdown = market_raw.get("ask_to_variable_cost", False)
+    market_raw["ask_to_variable_cost"] = False
     try:
         world = generate_world(1, 6, game.config, game.defs)
         run(game, world, TURNS)
     finally:
         raw["enabled"] = False
+        market_raw["ask_to_variable_cost"] = markdown
     return world
 
 
 @pytest.fixture
 def on(game, monkeypatch):
     monkeypatch.setitem(game.config.raw["trade"]["offtake"], "enabled", True)
+    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", False)
     return game
 
 
