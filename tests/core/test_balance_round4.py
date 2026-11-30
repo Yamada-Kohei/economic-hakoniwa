@@ -507,3 +507,27 @@ def test_better_paying_shops_are_not_raided(game, warmed):
     f.economy["wage"] = 10**7  # どの施設よりも高い賃金の店
     run(game, world, 1)
     assert f.economy.get("poached", 0) == 0
+
+
+def test_missing_grain_price_stops_at_the_cheapest_seller_price_with_the_cap(game, monkeypatch):
+    """W-26（market.no_seller_cap）: 売りに出ない財の値段は、売り手の候補の一番安い値段のすぐ下に
+    いるとき、値幅の上端まで飛び越えずに、その値段で止まる（候補の値段を飛び越えて毎ターン 1 割
+    ずつ積み上がるのを防ぐ）。切は今どおり上端まで上がる。"""
+    island, _ = _farm_island(game)
+    ctx = _ctx_of(game, island)
+    prices = island.economy.prices
+    prices["grain"] = 1000
+    floor = min(Market._supply_floors(island, ctx, "grain", prices, {}))
+    width = to_basis(game.config.get("market.band"))
+    start = floor - 10  # 候補の値段のすぐ下（上端は候補を飛び越える）
+    assert auction.band(start, width)[1] > floor
+    prices["grain"] = start
+    island.scratch["wanted"] = {"grain": 5000}
+    Market._record(island, ctx, {}, {}, {})
+    assert prices["grain"] == auction.band(start, width)[1]
+    monkeypatch.setitem(game.config.get("market"), "no_seller_cap", True)
+    prices["grain"] = start
+    island.markets.clear()
+    island.scratch["wanted"] = {"grain": 5000}
+    Market._record(island, ctx, {}, {}, {})
+    assert start <= prices["grain"] <= floor < auction.band(start, width)[1]

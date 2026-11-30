@@ -234,6 +234,8 @@ market:
   price_speed: 0.2      # 希望価格の動きやすさ k
   # W-297・W-290: 民営の売れ残りが続けば値幅ずつ変動費まで値下げし、片側だけの注文も気配に使う。
   one_sided_quote: true  # W-290: 片側だけの注文のターンも、受け入れやすい指値を値幅の内で気配にする（11-30 full で入に）
+  # W-26（既定は切）: 売りの無い板は片側の気配を使わず、上げるのは売り手の候補の一番安い値段まで
+  no_seller_cap: false
   ask_to_variable_cost: false  # W-297。11-30 の切り分けで、これだけでは品切れが減らなかった（効いたのは one_sided_quote）
   household_priority: 8 # 家計の買い注文の優先順位（値幅の端で止まって割り当てるとき）
   # 操業目標 = (売れ行きの見込み ＋ (見込み × inventory_turns − 在庫) × inventory_adjust) ÷ 全力の産出

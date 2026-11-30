@@ -5507,6 +5507,7 @@ class Market(IslandStage):
             planning.is_planned(island, ctx.defs)
         )
         quoted = set()
+        no_seller_cap = bool(ctx.config.get("market").get("no_seller_cap", False))
         wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
         for good in sorted(set(results) | set(wanted)):
             result = results.get(good)
@@ -5526,7 +5527,11 @@ class Market(IslandStage):
             if result.volume <= 0:  # 約定のない月の持ち越し・気配も、統制の値幅の外に残さない
                 price = Market._within_controls(island, ctx, good, price)
             kind = _kind(result)
-            if quote_one_side and book is not None:
+            # W-26（market.no_seller_cap、既定は切）: 売りの無い板（買いだけ）の気配は使わず、
+            # 下の「売り手の候補の値段まで上げる」決まりに任せる（買いの上端へ毎ターン 1 割ずつ
+            # 上がり続けた）
+            buy_only = no_seller_cap and result.supply <= 0
+            if quote_one_side and book is not None and not buy_only:
                 quote = Market._one_sided_quote(island, ctx, good, book, result, own)
                 if quote is not None:
                     price, kind = quote, PRICE_QUOTE
@@ -5600,7 +5605,11 @@ class Market(IslandStage):
                 floors.append(entering)
             price = prices.get(good, 1)
             if floors and min(floors) >= price:
-                price = auction.band(price, width)[1]
+                raised = auction.band(price, width)[1]
+                # W-26（no_seller_cap）: 上げるのは売り手の候補の一番安い値段（作る・輸入する・
+                # 参入する）まで。値幅の上端まで上げると候補の値段を飛び越え、候補の値段が値段に
+                # つれて上がる財で毎ターン 1 割ずつ積み上がった（small の綿花・嗜好品で数千倍）
+                price = min(raised, max(price, min(floors))) if no_seller_cap else raised
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで
             # （不具合報告 #16: 上限を見ずに1ターンに1割ずつ上がり、魚が上限の 800 を超えて
             # 1,065 まで上がった）。上限が売り手の候補の値段より低くて売り手が出てこないときは、
