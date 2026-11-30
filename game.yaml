@@ -654,6 +654,8 @@ banking:
   foreign_margin: 0.01  # 外国の利回り − 値下がりの率が、自国の利回りよりこれ以上高い通貨だけ買う
 
 loans:
+  # 株担保の借入の返済を、家計の買い物の前に取り置く（W-238。既定は切）
+  pledge_first: false
   working_turns: 6      # 運転資金を返す期間
   construction_turns: 120  # 建設資金を返す期間（据え置きの後から）
   grace_turns: 6        # 建設資金の元金の据え置き（工事が済んでからこのターン数は利子だけ払う）。

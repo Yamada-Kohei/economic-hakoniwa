@@ -91,7 +91,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
-from hakoniwa_core.economy.households import SUPPORT, add_income, consumption
+from hakoniwa_core.economy.households import SUPPORT, add_income, consumption, pledge_service
 from hakoniwa_core.economy.prices import (
     SITE_USUAL,
     adapt_materials,
@@ -3225,6 +3225,7 @@ class Market(IslandStage):
             if tag is not None:  # 上限に使った値札（1-C の見張り）
                 island.stats[f"market.{g}.hungry_tag"] = tag
         hungry_menu = replace(menu, limits={g: c for g, (c, _) in ceilings.items()})
+        pledge_first = bool(config.get("loans").get("pledge_first", False))
         for layer in sorted(island.economy.households):
             payer = Payer(household(layer))
             # 品物に付く小売りの代金（回7）を先に取り分け、残りで品物とサービスを買う
@@ -3234,6 +3235,12 @@ class Market(IslandStage):
             planned = planned_of[layer] - keep
             paid = power_paid.get(layer, 0)
             available = funds.available(island, payer)
+            if pledge_first:
+                # W-238（loans.pledge_first、既定は切）: 株担保の借入の返済（銀行の段は市場の段の
+                # 後で、配当はさらに後に入る）を先に取り置いてから使う。前は買い物で預金を使い、
+                # 返済の段で足りずに遅れ、9 ターン目に半分ほどの島で焦げ付いた（ターンの終わり
+                # には足りていた）
+                available = max(0, available - pledge_service(island, layer))
             budget = max(0, min(planned - paid, available))
             reserve = min(keep, max(0, available - budget))
             if reserve > 0:
