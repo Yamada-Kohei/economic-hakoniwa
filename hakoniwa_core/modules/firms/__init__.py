@@ -87,6 +87,7 @@ from hakoniwa_core.economy import (
     Payer,
     arrears,
     banks,
+    books,
     companies,
     default_accounting,
     dismissal,
@@ -125,6 +126,7 @@ from hakoniwa_core.economy.start import (
     fund_facility,
     init_facility,
     invest,
+    next_payments,
     operating_capital,
     operating_cost,
 )
@@ -700,6 +702,11 @@ class EntryExit(IslandStage):
     def _exits(self, island: IslandState, ctx: StageContext) -> None:
         settings = ctx.config.get("firms")
         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
+        actual_books = (
+            {b.facility: b.items for b in island.books}
+            if settings.get("exit_use_actual_margin", False)
+            else None
+        )
         for f in sorted(island.facilities, key=lambda f: f.id):
             if (
                 f.owner != OWNER_PRIVATE
@@ -723,7 +730,9 @@ class EntryExit(IslandStage):
                 signal = contracts.exit_signal(island, ctx.config, f)
             else:
                 waiting = self._group_waiting(island, ctx, f)
-                signal = self._exit_signal(island, ctx, f, rates.get(f.id, 0), waiting)
+                signal = self._exit_signal(
+                    island, ctx, f, rates.get(f.id, 0), waiting, actual_books=actual_books
+                )
             if signal:
                 f.economy["closing"] = ctx.turn
                 f.economy["target"] = 0
@@ -735,14 +744,21 @@ class EntryExit(IslandStage):
 
     @staticmethod
     def _exit_signal(
-        island: IslandState, ctx: StageContext, f: Facility, rate: int, waiting: bool = False
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        rate: int,
+        waiting: bool = False,
+        *,
+        actual_books: dict[int, dict[str, int]] | None = None,
     ) -> bool:
         """撤退の決まりに当たったか（動かない・変動費の赤字が続く・直す採算の合わないまま設備が傷み
         きる）。動かないターンと赤字のターンを数え直す。民営の撤退と、管財人のもとの施設の取り壊し
         （FM-59）が使う。
 
         waiting は組で建てた原料の工場が使う工場を待っている間（FM-72）。その間は動かないターンと
-        赤字のターンを数えない（買い手の工場が建つまで売れず、赤字なのは見込みのうち）。"""
+        赤字のターンを数えない（買い手の工場が建つまで売れず、赤字なのは見込みのうち）。
+        actual_books を渡した民営の施設は、当月の決算から実績の赤字を数える（W-296）。"""
         settings = ctx.config.get("firms")
         outputs = fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]
         # 在庫を売っている間は、作るのを止めていても動かないとは数えない（回6。売れ行きの
@@ -758,24 +774,48 @@ class EntryExit(IslandStage):
         )
         wage = f.economy.get("wage", 0)
         prices = island.economy.prices
-        profit = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
-        profit = dismissal.actual_profit(f, profit)  # 抱えた人の賃金も入れて見る（LB-43）
+        outlook = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
+        outlook = dismissal.actual_profit(f, outlook)  # 抱えた人の賃金も入れて見る（LB-43）
         sales = sum(money_of(prices.get(g, 0), q) for g, q in outputs.items())
         # 値段が変動費ちょうどの売り手は、端数でマイナスになることがあるので少し見逃す
-        margin = part(sales, to_basis(settings["exit_loss_margin"]))
-        losing = f.economy.get("loss_streak", 0) + 1 if profit < -margin else 0
+        tolerance = to_basis(settings["exit_loss_margin"])
+        poor_outlook = outlook < -part(sales, tolerance)
+        loss = poor_outlook
+        use_actual = actual_books is not None
+        if actual_books is not None:
+            items = actual_books.get(f.id)
+            loss = (
+                items is not None
+                and not growing
+                and books.operating_margin(items) < -part(items.get(books.SALES, 0), tolerance)
+            )
+        losing = 0
+        if loss and not waiting:
+            # 切り替えの前に別の物差しで数えた赤字は引き継がない。
+            same_basis = use_actual == f.economy.get("loss_streak_actual", False)
+            losing = 1 + (f.economy.get("loss_streak", 0) if same_basis else 0)
+        if use_actual and losing:
+            f.economy["loss_streak_actual"] = True
+        else:
+            f.economy.pop("loss_streak_actual", None)
         if waiting:
-            idle = losing = 0
+            idle = 0
         f.economy["idle_turns"] = idle
         f.economy["loss_streak"] = losing
         # 直す採算が合わないまま設備が傷みきった（回6。economy/equipment.py）
         scrap = round(ctx.config.get("equipment.scrap") * fac.FULL)
         worn_out = equipment.condition(f) < scrap and not equipment.worthwhile(
-            ctx.defs, ctx.config, f, profit, prices
+            ctx.defs, ctx.config, f, outlook, prices
         )
-        return (
-            idle >= settings["exit_idle_turns"] or losing >= settings["exit_loss_turns"] or worn_out
-        )
+        if idle >= settings["exit_idle_turns"] or worn_out:
+            return True
+        if losing < settings["exit_loss_turns"]:
+            return False
+        # 実績が赤字続きでも、採算の見込みと次の操業資金があれば続ける。
+        if not use_actual or poor_outlook:
+            return True
+        cash = ledger.money(island, facility_entity(f.id))
+        return cash < next_payments(island, ctx.defs, ctx.config, f)
 
     @staticmethod
     def _abandon(island: IslandState, ctx: StageContext, f: Facility) -> None:

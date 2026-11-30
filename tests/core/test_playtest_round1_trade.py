@@ -89,6 +89,14 @@ def test_contract_short_of_foreign_currency_tells_where_it_came_from(game, trade
     ledger.pay(buyer, ledger.CB, ledger.GOV, 10**12, "trade")
     _give_reserve(world, buyer, seller.id, 50_000)
     buyer.policy.fx_intervention = {str(seller.id): 1000}
+    # 為替の市場に売り手がいるようにする: 島の銀行が当てのない外貨を持つ（世界の道筋によっては、
+    # このターンに外貨を売る主体がいない。11-30 の W-291・W-296 の後に市場で買えた分が 0 になった）
+    bank = ledger.bank_entity(buyer.economy.banks[0])
+    spare = fxrates.depth(buyer, seller.id, game.config)
+    value = fxrates.to_own(buyer, seller.id, spare)
+    fxmoney.transfer(
+        world, seller.id, (seller.id, ledger.CB), (buyer.id, bank), spare, "fx_exchange", value
+    )
     had = fxmoney.holding(buyer, ledger.GOV, seller.id)
     reserve = fxmoney.holding(buyer, ledger.CB, seller.id)
     # 1単位の値段を、中央銀行の外貨と為替の市場の厚みを大きく超える額にする

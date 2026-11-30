@@ -155,6 +155,11 @@ def value_added(items: Mapping[str, int]) -> int:
     )
 
 
+def operating_margin(items: Mapping[str, int]) -> int:
+    """決算の営業収支（在庫増減を含む。利子・減価償却・売却損益などを入れる前）。"""
+    return value_added(items) - items.get(WAGES, 0) + items.get(SUBSIDY, 0) - items.get(TARIFF, 0)
+
+
 def gdp_gap(production: int, spending: int, floor: int) -> float:
     """生産の側と支出の側の GDP の差の割合（関門で見る。Codex のレビュー A08）。
 
