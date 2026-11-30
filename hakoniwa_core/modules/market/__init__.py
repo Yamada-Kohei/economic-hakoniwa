@@ -2487,7 +2487,9 @@ class Market(IslandStage):
                 party.public = public
                 if match_bid and good not in official:
                     _, high = auction.band(prices.get(good, 0), width)
-                    party.state_bid_limit = max(high, net_limit(bids[good][1], rate, 0))
+                    # 上げるのは今の値段の値幅の上端まで（11-30 の場面の比べで、採算の上限まで上げると
+                    # 薄い市場で国庫直轄が原料の値段を大きくつり上げる組があった。1 ターンに値幅まで）
+                    party.state_bid_limit = high
                     party.state_bid_budget = budget
                 party.reserved = gross_cost(limit, qty, rate, 0)
                 funds.commit(island, payer, party.reserved)

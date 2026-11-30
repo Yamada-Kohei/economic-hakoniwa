@@ -137,7 +137,7 @@ def test_public_facility_matches_current_ask_with_freight(
 
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("automobile_price", [0, 2000])
-def test_public_facility_matches_above_band_only_with_enough_profit(
+def test_public_facility_does_not_match_above_the_band_even_with_profit(
     game, monkeypatch, enabled, automobile_price
 ):
     monkeypatch.setitem(game.config.get("market"), "state_bid_match", enabled)
@@ -165,10 +165,11 @@ def test_public_facility_matches_above_band_only_with_enough_profit(
     market._facility_orders(island, ctx, books, {})
 
     result, _ = clear_good(market, island, ctx, books, good)
-    volume = 1000 if enabled and automobile_price else 0
-    assert result.volume == volume
-    assert books[good].buys[0][0].limit == (1200 if volume else 1000)
-    assert result.price == (1200 if volume else 1100)
+    # 値幅の上端（1100）を超える売り（1200）には、採算が合っても合わせない（薄い市場で国庫直轄が
+    # 値段をつり上げないように。11-30）
+    assert result.volume == 0
+    assert books[good].buys[0][0].limit <= 1100
+    assert result.price == 1100
 
 
 def test_public_facility_shares_its_allocated_budget_across_input_goods(game, monkeypatch):
