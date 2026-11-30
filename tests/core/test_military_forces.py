@@ -89,6 +89,10 @@ def test_soldiers_are_paid_from_the_defense_budget_and_fed_from_the_warehouse(ga
     play(game, world, 1, [("set_defense", {"annual": 3_000_000}), ("recruit", {"count": 50})])
     # 兵の食べ物（加工食品）。島の食品工場が動いているかはこの試験の外。日持ちが 6 ターンなので、
     # 命令が行政力で先送りされたターン数によらず傷まないよう、兵が入ってから入れる
+    # 入れた加工食品は軍の備蓄の目標にしておく。目標にないと、計画（run_with_plan の命令）が国の
+    # 倉庫の余りとして売りに出し、世界の進み方しだいで兵の分が無くなる回があった（W-238 の 12-01、
+    # 市場の段で 5000 → 2）
+    island.ext["military"].setdefault("reserve", {})["food"] = 5000
     stock.add(island.warehouse, "food", 5000, world.turn, game.defs.goods)
     play(game, world, 3)
     state = island.ext["military"]
