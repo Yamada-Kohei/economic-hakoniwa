@@ -554,10 +554,13 @@ def test_inputs_are_bought_up_to_a_stock_target(game):
     assert Market._input_needs(ctx, plant, "electricity") == [("wood", wants(use, 0))]
 
 
-def test_market_records_why_inputs_were_not_bought(game):
+def test_market_records_why_inputs_were_not_bought(game, monkeypatch):
     """原料を買えなかったわけ: 指値（採算の合う値段）より高いと price、売りがないと supply。
 
-    計画経済の島の市場は公定価格で動き、工場は値段で買い控えないので、混合経済の島で確かめる。"""
+    計画経済の島の市場は公定価格で動き、工場は値段で買い控えないので、混合経済の島で確かめる。
+    国庫直轄の工場が売りの指値に合わせる形（#25/99、market.state_bid_match）は、わけの記録とは別なので
+    切って見る。"""
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", False)
     island = make_island(game)
     island.regime["economy"] = "mixed"
     home(game, island, 5, 6, 6000)
