@@ -232,3 +232,20 @@ def test_direct_retail_needs_workers(game):
     Market._direct(island, context(game), {"general": to_milli(10)}, {})
     assert island.scratch.get("retail_direct") in (None, (0, 0))
     assert not books.facility_items(island).get(shop.id, {}).get(books.SALES)
+
+
+@pytest.mark.parametrize("pause", [False, True])
+def test_reserve_does_not_refill_while_households_go_without_grain(game, monkeypatch, pause):
+    """前のターンに家計が穀物を買いきれなかった間は、備蓄を積み増さない（food_reserve.
+    pause_when_short。11-30 の公開世界のクロード連邦 T202: 家計が穀物を買えないのに、国の倉庫が
+    備蓄の買い足しで積み増していた）。切は今までどおり買い足す。"""
+    from hakoniwa_core.modules.market import RESERVE_SEEN
+
+    monkeypatch.setitem(game.config.get("food_reserve"), "pause_when_short", pause)
+    island = reserve_island(game)
+    goal = reserve.target(island, game.defs, game.config)
+    stock.add(island.warehouse, "grain", goal // 2, 5, game.defs.goods)
+    island.economy.ext[RESERVE_SEEN] = {"short": False, "home_unsold": 1, "made": 1}
+    island.economy.ext[RESERVE_SEEN]["households_unmet"] = 9_728
+    _, books_by_good = reserve_orders(game, island, 6)
+    assert ("grain" in books_by_good) is not pause

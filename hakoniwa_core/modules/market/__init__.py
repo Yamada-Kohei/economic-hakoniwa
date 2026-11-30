@@ -4311,6 +4311,14 @@ class Market(IslandStage):
         # 食料商人が来ている間も買わない（商人の穀物を備蓄に買わない。FX-73）
         if selling > 0 or release or want <= 0 or usual <= 0 or food_merchant.active(island):
             return
+        # 前のターンに家計が穀物を買いきれなかった間は、備蓄を積み増さない（food_reserve.
+        # pause_when_short、既定は切。11-30 の公開世界のクロード連邦 T202: 家計が穀物 9,728 を
+        # 買えないのに、国の倉庫が備蓄の買い足しで 48,941 まで積んでいた。現実の備蓄も、品不足の
+        # 間は買い入れを止める）
+        if spec.get("pause_when_short", False) and island.economy.ext.get(RESERVE_SEEN, {}).get(
+            "households_unmet", 0
+        ):
+            return
         buyer = Payer(ledger.GOV, WAREHOUSE)
         plan = self._afford(island, buyer, {good: (want, limit)}, 0, 0)
         for g, (q, lim) in plan.items():
@@ -4532,11 +4540,20 @@ class Market(IslandStage):
         for o, p in book.sells if book else ():
             if p.kind == FACILITY and p.facility is not None:
                 made += 0 if trade.is_trader(config, p.facility) else o.quantity
-        island.economy.ext[RESERVE_SEEN] = {
+        # 家計が買えなかった穀物（品不足の間は備蓄を積み増さない。food_reserve.pause_when_short）
+        seen = {
             "short": short,
             "home_unsold": traders.home_supply(island, record)[1],
             "made": made,
         }
+        result = results.get(grain)
+        if config.get("food_reserve").get("pause_when_short", False) and book and result:
+            seen["households_unmet"] = sum(
+                max(0, o.quantity - result.bought[i])
+                for i, (o, p) in enumerate(book.buys)
+                if p.kind == HOUSEHOLD
+            )
+        island.economy.ext[RESERVE_SEEN] = seen
         if not trade.started(island):
             return
         order, cut, price = island.scratch.pop(FOOD_MERCHANT, (None, False, 0))
