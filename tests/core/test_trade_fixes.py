@@ -111,6 +111,9 @@ def test_goods_nobody_buys_fall_to_what_exports_at_cost(game, traded, monkeypatc
     monkeypatch.setattr(market, "unit_floor", lambda *args: cost)
     # 売り手の下限は生産補助を引いた費用（FM-57）。補助のないこの鉱山では unit_floor と同じ
     monkeypatch.setattr(market, "subsidized_floor", lambda *args: cost)
+    # 輸出が引き合う値段の決まり（FX-21）だけを見る。片側だけの売りの気配（W-290）は、売りの指値へ
+    # 値段を動かすので切る（入では、輸出が引き合わなくても値幅の下端まで下がる）
+    monkeypatch.setitem(game.config.get("market"), "one_sided_quote", False)
 
     def record(export_limit, party):
         island.economy.prices[good] = price
@@ -175,7 +178,19 @@ def test_unfilled_bids_keep_the_reason_before_the_auction_and_add_the_market_rea
     きらなかったときは、前のわけを消さずに板寄せの後のわけ（圏の売り）を足す（前は前のわけだけが
     残り、扱える重さで止まったように見えた）。"""
     world = copy.deepcopy(traded[0])
-    island = world.islands[1]
+
+    def importing(island):
+        return any(
+            item.get("dir") == traders.IMPORT and item.get("m", 0) > 0
+            for f in traders_of(island, game.config, world.turn)
+            for item in traders.goods_of(f).values()
+        )
+
+    # 輸入している商社のある島（世界の道筋で島 1 とは限らない。W-290 の片側の気配が入ってから）
+    island = next(
+        (i for i in sorted(world.islands.values(), key=lambda i: i.id) if importing(i)), None
+    )
+    assert island is not None
     for f in traders_of(island, game.config, world.turn):
         for item in traders.goods_of(f).values():
             if item.get("dir") == traders.IMPORT:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import copy
 
-from hakoniwa_core import stock
+from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import funds
 from hakoniwa_core.economy.prices import initial_prices, usual_price
 from hakoniwa_core.log import format_log
@@ -67,6 +67,13 @@ def _grain_island(game, warmed, bloc_price):
         state.pop(FED, None)
         state.pop("hunger", None)
     island.policy.budget["warehouse"] = 10**12
+    # 国庫の手元は世界の道筋で変わる（次のターンの払いの取り置きで空くこともある）ので、買い足しの
+    # 代金に足りるお金を中央銀行から入れておく
+    ledger.pay(island, ledger.CB, ledger.GOV, 10**12, "trade")
+    # 年の予算の月割り（国の倉庫の買い入れ）も、このターンの使った分で空かないようにする
+    state = funds.fiscal_state(island)
+    state["caps"]["warehouse"] = 10**12
+    state["used"].pop("warehouse", None)
     return world, island
 
 

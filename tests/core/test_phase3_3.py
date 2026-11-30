@@ -1133,9 +1133,15 @@ def test_capital_controls_decide_who_may_buy(game, base):
     assert policy.capital_controls(holder, defs) == defs.regimes[regime]["capital_controls"]
 
 
-def test_banks_plan_foreign_currency_only_when_it_pays_and_capital_is_free(game, base):
+def test_banks_plan_foreign_currency_only_when_it_pays_and_capital_is_free(game, base, monkeypatch):
     world = copy.deepcopy(base)
     holder, issuer = _pair(world)
+    # 銀行の資本と準備の余りは世界の道筋で変わる（足りないと外貨を持たない）。ここでは引き合うかと
+    # 資本の出入りの決まりだけを見るので、資本と余りは足りていることにする
+    from hakoniwa_core.economy import banks as bank_book
+
+    monkeypatch.setattr(bank_book, "capital_ratio", lambda *a, **k: 1.0)
+    monkeypatch.setattr(bank_book, "excess_reserves", lambda *a, **k: 10**12)
     holder.policy.capital_controls = policy.FREE
     issuer.policy.capital_controls = policy.FREE
     # 相手の通貨の値下がりの率を引いても引き合うだけ上乗せする（値下がりの率は世界の流れで変わる）
