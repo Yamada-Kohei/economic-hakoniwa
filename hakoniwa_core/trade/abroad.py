@@ -271,15 +271,18 @@ class Bid:
         return holder_name(self.holder, self.entity)
 
 
-def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
-    """発行した島ごとの、外国の持ち手の注文。破綻した銀行の外国の資産は、先に政府に移す。"""
+def orders(
+    world: WorldState, ctx: StageContext, *, move_orphans: bool = True
+) -> dict[int, list[Bid]]:
+    """発行した島ごとの、外国の持ち手の注文。破綻した銀行の資産の付け替えは通常の国債の段で行う。"""
     defs, config = ctx.defs, ctx.config
     out: dict[int, list[Bid]] = {}
     for h in sorted(world.islands):  # 番号の順（破綻した銀行の分の付け替えの仕訳の順を決める）
         holder = world.islands[h]
         if not holder.has_economy:
             continue
-        _orphans(world, holder)
+        if move_orphans:
+            _orphans(world, holder)
         for entity in policy.HOLDERS:
             for key, amount in sorted(holder.policy.foreign_bonds.get(entity, {}).items()):
                 issuer = world.islands.get(int(key))

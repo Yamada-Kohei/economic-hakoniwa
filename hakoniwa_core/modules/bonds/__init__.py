@@ -55,12 +55,19 @@ from typing import Any
 from hakoniwa_core import ledger
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import credit
-from hakoniwa_core.economy import BONDS, Payer, banks, books, debt, deficit, funds
+from hakoniwa_core.economy import BONDS, UNEMPLOYMENT, Payer, banks, books, debt, funds
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.banking import is_planned
+from hakoniwa_core.modules.fiscal import (
+    BUDGET_FINANCED,
+    DISCRETIONARY,
+    forecast_unemployment,
+    open_financed_treasury,
+    treasury_plan,
+)
 from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
 from hakoniwa_core.state import Bond, IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import abroad, currency_label
@@ -69,6 +76,17 @@ from hakoniwa_core.units import BASIS, part, to_basis
 
 UNDERWRITE = "underwrite"
 CUT = "cut"
+EARLY_FOREIGN = "budget_financing_foreign"
+
+
+def _cb_financing_blocked(island: IslandState, ctx: StageContext) -> bool:
+    settings = ctx.config.get("bonds").get("cb_financing", {})
+    if not settings.get("enabled", False):
+        return False
+    limit = ctx.config.get("central_bank.inflation_target") + settings["inflation_margin"]
+    rate = inflation(island.economy)
+    # 物価指数の割り算の丸めで、ちょうど上限のときに止めない。
+    return rate > limit and not math.isclose(rate, limit, rel_tol=0, abs_tol=1e-12)
 
 
 def term_premium(defs: Defs, turns: int) -> float:
@@ -230,16 +248,37 @@ class Bonds(WorldStage):
         assert ctx.before is not None
         world = ctx.before
         foreign = abroad.orders(world, ctx)
+        for island in world.islands.values():
+            early = island.scratch.get(EARLY_FOREIGN)
+            if early:
+                bids = foreign.setdefault(island.id, [])
+                pending = {bid.name: bid for bid in bids}
+                for filled in early:
+                    bid = pending.get(filled.name)
+                    if bid is None:
+                        bids.append(filled)
+                    else:
+                        bid.done = filled.done
+                        bid.budget = min(bid.budget, bid.target - bid.done)
+        self._run_issuers(world, ctx, foreign, world.island_ids())
+        abroad.revalue(world, ctx.config, ctx.turn)
+        _log_foreign(world, foreign)
+        return {}
+
+    def _run_issuers(
+        self,
+        world: WorldState,
+        ctx: StageContext,
+        foreign: dict[int, list[abroad.Bid]],
+        issuers: Sequence[int],
+    ) -> None:
         self.world = world
         try:
-            for island_id in world.island_ids():
+            for island_id in issuers:
                 self.bids = {bid.name: bid for bid in foreign.get(island_id, [])}
                 self.run_island(world.islands[island_id], ctx)
         finally:
             self.world, self.bids = None, {}
-        abroad.revalue(world, ctx.config, ctx.turn)
-        _log_foreign(world, foreign)
-        return {}
 
     def apply(self, island: IslandState, result: Any, ctx: StageContext) -> None:
         return None
@@ -251,6 +290,26 @@ class Bonds(WorldStage):
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
         if not island.has_economy:
             return
+        if not island.scratch.get(BUDGET_FINANCED):
+            self._service(island, ctx)
+            self._ordered(island, ctx)
+        self._secondary(island, ctx)
+        self.top_up(island, ctx)
+        # 国庫に残す額を超えた分は、市中銀行に政府の預金として預ける（政府の黒字で準備預金が国庫へ
+        # 吸い上げられたままにならないように。回5）。まだ支出のない月（建国の月）は、残す額が
+        # 分からないので預けない
+        if any(v for k, v in funds.spent(island).items() if k != BONDS):
+            # 預け先は、自己資本比率が規制の値以上の銀行だけ（預金の額の割合で分ける）
+            weights = {
+                b: banks.deposits_of(island, b)
+                for b in banks.healthy_banks(island, ctx.config, ctx.turn)
+            }
+            funds.deposit_surplus(island, self.treasury_need(island, ctx), weights)
+        island.economy.finance["last_policy_rate"] = island.policy.policy_rate
+        self.record_stats(island)
+
+    def _service(self, island: IslandState, ctx: StageContext) -> None:
+        """利回りの初期化、命令による不履行、乗り換え・借り換え、当月の償還と利払い。"""
         finance = island.economy.finance
         debt.start_costs(island, ctx.turn - 1, ctx.config.get("bonds.bucket_terms"))
         self._shift_yields(island, ctx)
@@ -267,21 +326,6 @@ class Bonds(WorldStage):
             self.raise_funds(island, ctx, short, "bonds_refinanced")
         self._make_up(island, ctx, debt.due(island, ctx.turn) - funds.available(island, payer))
         self._pay(island, ctx, payer)
-        self._ordered(island, ctx)
-        self._secondary(island, ctx)
-        self.top_up(island, ctx)
-        # 国庫に残す額を超えた分は、市中銀行に政府の預金として預ける（政府の黒字で準備預金が国庫へ
-        # 吸い上げられたままにならないように。回5）。まだ支出のない月（建国の月）は、残す額が
-        # 分からないので預けない
-        if any(v for k, v in funds.spent(island).items() if k != BONDS):
-            # 預け先は、自己資本比率が規制の値以上の銀行だけ（預金の額の割合で分ける）
-            weights = {
-                b: banks.deposits_of(island, b)
-                for b in banks.healthy_banks(island, ctx.config, ctx.turn)
-            }
-            funds.deposit_surplus(island, self.treasury_need(island, ctx), weights)
-        finance["last_policy_rate"] = island.policy.policy_rate
-        self.record_stats(island)
 
     def top_up(
         self, island: IslandState, ctx: StageContext, spent: dict[str, int] | None = None
@@ -294,50 +338,9 @@ class Bonds(WorldStage):
         ために払えなくならないように）。そのときの spent は救済の前の額にする（1度きりの救済を、次の
         ターンにも出す支出に数えない）。
         """
-        if deficit.enabled(ctx.config):
-            self._top_up_with_rule(island, ctx, spent if spent is not None else funds.spent(island))
-            return
         need = self.treasury_need(island, ctx, spent) - ledger.money(island, ledger.GOV)
         if need > 0:
             self.raise_funds(island, ctx, need)
-
-    def _top_up_with_rule(
-        self, island: IslandState, ctx: StageContext, spent: dict[str, int]
-    ) -> None:
-        interest = self._reserve_next_interest(island, ctx)
-        buffer = 1 + ctx.config.get("bonds.buffer_turns")
-        estimates = {item: amount * buffer for item, amount in spent.items() if item != BONDS}
-        owed = planning.owed_total(island)
-        if owed:
-            item = planning.PRICE_SUBSIDY
-            estimates[item] = estimates.get(item, 0) + owed
-        cash = max(0, funds.spendable(island) - interest)
-        total = sum(estimates.values())
-        limit = cash + deficit.remaining(island, ctx)
-        if total > limit:
-            order = ctx.config.get("fiscal.payment_order")
-            other = sorted(estimates.keys() - set(funds.items(order)))
-            allocated = funds.allocate(estimates, [*order, *other], {}, limit)
-            island.scratch[deficit.CUT] = {
-                item: amount - allocated[item]
-                for item, amount in estimates.items()
-                if amount > allocated[item]
-            }
-            total = sum(allocated.values())
-        else:
-            island.scratch.pop(deficit.CUT, None)
-        need = interest + total - ledger.money(island, ledger.GOV)
-        if need > 0:
-            self.raise_funds(island, ctx, need)
-
-    def _reserve_next_interest(self, island: IslandState, ctx: StageContext) -> int:
-        """すでに約束した翌月の利払いを枠外で先に確保する。"""
-        interest = debt.due(island, ctx.turn + 1, redemptions=False)
-        short = interest - ledger.money(island, ledger.GOV)
-        if short > 0:
-            # 借り換えの入札で集まらない分は中央銀行が引き受ける。
-            self.raise_funds(island, ctx, short, "bonds_refinanced")
-        return interest
 
     @staticmethod
     def treasury_need(
@@ -519,8 +522,6 @@ class Bonds(WorldStage):
         市中銀行に政府の預金があれば、発行する前に先に引き出す（回5）。"""
         recalled = funds.recall(island, amount)
         amount -= recalled
-        if kind != "bonds_refinanced" and deficit.enabled(ctx.config):
-            amount = min(amount, deficit.remaining(island, ctx))
         if amount <= 0:
             return recalled
         shares = sorted(island.policy.bond_terms.items()) or [
@@ -537,10 +538,6 @@ class Bonds(WorldStage):
 
     def issue(self, island: IslandState, ctx: StageContext, face: int, term: str, kind: str) -> int:
         """期間 term の国債 face を入札で出す。売れた額（中央銀行の引き受けを含む）を返す。"""
-        refinancing = kind == "bonds_refinanced"
-        limited = not refinancing and deficit.enabled(ctx.config)
-        if limited:
-            face = min(face, deficit.remaining(island, ctx))
         if face <= 0:
             return 0
         turns = ctx.defs.bond_terms()[term]["turns"]
@@ -556,7 +553,8 @@ class Bonds(WorldStage):
         policy = island.policy
         underwrite = 0
         by_policy = policy.bond_unsold == UNDERWRITE and not policy.cb_independent
-        if sold < face and (by_policy or refinancing):
+        refinancing = kind == "bonds_refinanced"
+        if sold < face and (refinancing or (by_policy and not _cb_financing_blocked(island, ctx))):
             # 借り換えの売れ残りは、政策によらず中央銀行が買い支える（借り換えだけで不履行にしない）
             underwrite = face - sold
         unsold_kind = "bonds_unsold_closed" if closed else "bonds_unsold"
@@ -613,8 +611,6 @@ class Bonds(WorldStage):
                     unsold_kind, {"amount": face - sold - underwrite, "term": term, **unsold_args}
                 )
             )
-        if limited:
-            deficit.count_issue(island, sold + underwrite)
         return sold + underwrite
 
     def _foreign_bids(self) -> list[tuple[int, str, int]]:
@@ -694,32 +690,22 @@ class Bonds(WorldStage):
         """命令で決めた追加の発行と、中央銀行の直接引き受け（このターンだけ）。"""
         finance = island.economy.finance
         extra = finance.pop("extra_issue", None)
-        limited = deficit.enabled(ctx.config)
-        if limited and (
-            extra or (finance.get("underwrite_order") and not island.policy.cb_independent)
-        ):
-            self._reserve_next_interest(island, ctx)
         if extra:
             self.issue(island, ctx, extra["amount"], extra["term"], "bonds_issued")
         direct = finance.pop("underwrite_order", None)
-        if direct and not island.policy.cb_independent:
+        if direct and not island.policy.cb_independent and not _cb_financing_blocked(island, ctx):
             term = direct["term"]
             turns = ctx.defs.bond_terms()[term]["turns"]
             rate = ctx.formula("bond_yield")(island, turns, ctx)
-            amount = direct["amount"]
-            if limited:
-                amount = min(amount, deficit.remaining(island, ctx))
-            bond = debt.underwrite(island, amount, turns, rate, ctx.turn)
+            bond = debt.underwrite(island, direct["amount"], turns, rate, ctx.turn)
             if bond is not None:
-                if limited:
-                    deficit.count_issue(island, amount)
-                _add_flow(island, ledger.CB, amount)
+                _add_flow(island, ledger.CB, direct["amount"])
                 stats = island.scratch.setdefault("bond_stats", {})
-                stats["underwritten"] = stats.get("underwritten", 0) + amount
+                stats["underwritten"] = stats.get("underwritten", 0) + direct["amount"]
                 island.log.append(
                     LogEntry(
                         "bonds_underwritten",
-                        {"amount": amount, "term": term, "rate": rate * 100 / BASIS},
+                        {"amount": direct["amount"], "term": term, "rate": rate * 100 / BASIS},
                     )
                 )
 
@@ -1076,6 +1062,56 @@ class Bonds(WorldStage):
         stats["bonds.bought_abroad"] = extra.get("abroad", 0)
 
 
+class BudgetFinancing(Bonds):
+    """引き受けの制限を受ける島は、発注前に当月の支払いと資金調達を済ませる。"""
+
+    name = "budget_financing"
+
+    def collect(self, island: IslandState, ctx: StageContext) -> bool:
+        return (
+            island.has_economy
+            and not island.policy.cb_independent
+            and (
+                island.policy.bond_unsold == UNDERWRITE
+                or bool(island.economy.finance.get("underwrite_order"))
+            )
+            and _cb_financing_blocked(island, ctx)
+        )
+
+    def resolve(self, requests: dict[int, Any], ctx: StageContext) -> dict[int, Any]:
+        issuers = sorted(i for i, limited in requests.items() if limited)
+        if issuers:
+            assert ctx.before is not None
+            world = ctx.before
+            foreign = abroad.orders(world, ctx, move_orphans=False)
+            self._run_issuers(world, ctx, foreign, issuers)
+        return {}
+
+    def run_island(self, island: IslandState, ctx: StageContext) -> None:
+        order = ctx.config.get("fiscal.payment_order")
+        estimates, caps = treasury_plan(island, ctx)
+        estimates[UNEMPLOYMENT] = max(
+            estimates.get(UNEMPLOYMENT, 0), forecast_unemployment(island, ctx)
+        )
+        planned = funds.allocate(estimates, order, caps, funds.UNLIMITED)
+        # 必須の支出を取り置き、満期返済・利払いでこれを取り崩す分は借り換えに回す。
+        essential = {item: amount for item, amount in planned.items() if item not in DISCRETIONARY}
+        funds.open_treasury(island, essential, order, caps)
+        self._service(island, ctx)
+        self._ordered(island, ctx)
+        total = sum(planned.values())
+        if total > funds.spendable(island):
+            # 市中銀行・外国の注文は通常の入札で受け、手元に入った額で当月の予算を配る。
+            # raise_funds が引き出せる政府の預金を先に戻し、残りを入札にかける。
+            self.raise_funds(island, ctx, total - ledger.money(island, ledger.GOV))
+        open_financed_treasury(island, order, planned, caps)
+        # 政府・中央銀行の外国の国債を買う命令は、後の入札・売買で同じ額をもう一度使わない。
+        for bid in self.bids.values():
+            if bid.target and bid.done:
+                bid.budget = 0
+                island.scratch.setdefault(EARLY_FOREIGN, []).append(bid)
+
+
 def _log_foreign(world: WorldState, foreign: dict[int, list[abroad.Bid]]) -> None:
     """政府と中央銀行の外国の国債の売り買い（命令 set_foreign_bonds）の結果を、持ち手の島のログに
     出す（決めた額に届かなかったら、そのことも）。"""
@@ -1213,6 +1249,7 @@ def set_bond_payment(island: IslandState, payload: dict[str, Any], ctx: StageCon
 
 def register(registry: Registry) -> None:
     registry.add_stage(Bonds())
+    registry.add_stage(BudgetFinancing())
     registry.add_formula("bond_yield", bond_yield)
     registry.add_order(
         OrderHandler("set_bond_policy", execute=set_bond_policy, check=check_bond_policy)

@@ -11,6 +11,7 @@ stages:
   - upgrade          # 前のフェーズから続く島の移し替え（1度だけ）
   - execute_orders   # 計画の実行（命令）。税率・予算などの政策もここで変わる
   - diplomacy        # 世界の段（フェーズ4-1）: 宣戦布告と条約（提案・署名・破棄）の命令、流れた提案、破棄の予告、講和の賠償の期日
+  - budget_financing # 中央銀行の引き受けを止める島の当月の償還・利払いと入札、裁量支出の配分
   - budget           # 国庫の取り置き（支出の項目ごとに、支払いの順番で）
   - military         # 軍の維持（フェーズ4-2）: 兵の賃金（国防費）・食べ物・士気と練度・逃げる兵、食べ物を市場で買う注文
   - employment       # 通勤と雇用（賃金の高い施設から）
@@ -686,10 +687,9 @@ bonds:
   kappa: 0.5            # 物価上昇率が目標を超えた分の上乗せの係数 κ
   max_yield: 0.2        # 利回りの上限
   buffer_turns: 1       # 国庫に残す額（支出のターン数分）
-  deficit_rule:         # 政策支出のための国債の新規発行枠（借り換えと利払いは別）
+  cb_financing:         # 物価上昇率が目標＋幅を超えたら、新規の中央銀行引き受けを止める
     enabled: false
-    window_turns: 12
-    max_ratio: 0.10     # 同じ期間に受け取った税収の1割まで
+    inflation_margin: 0.03  # 年率の 3 パーセントポイント（目標 2% なら上限 5%）
   default_premium: 0.15 # 債務不履行の上乗せ δ（不履行の直後。default_decay_turns ターンかけて 0 に減る）
   default_decay_turns: 120
   default_exclusion_turns: 36  # 債務不履行からこのターン数は、銀行が国債を買わない（入札で売れず、

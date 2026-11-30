@@ -274,19 +274,21 @@ def test_fiscal_page_balance_excludes_bonds(client, world):
     assert "education" in [b["item"] for b in fiscal["budget"]]
 
 
-def test_fiscal_page_explains_the_bond_issue_cut_when_recorded(client, world):
+def test_fiscal_page_explains_the_cb_financing_cut_when_recorded(client, world):
     island = _own_island(client)
     path = f"/islands/{island.id}/fiscal/"
-    label = "新規国債の発行枠により減らした翌月の支出・備えの見込み"
+    api = f"/api/islands/{island.id}/fiscal"
+    key = "bonds.cb_financing_cut"
+    label = "中央銀行の国債引き受け制限で減らした今月の裁量支出の見込み"
     assert label not in client.get(path).content.decode()
+    assert all(r["key"] != key for r in client.get(api).json()["fiscal"]["position"])
 
-    _stats(island, 1, {"bonds.deficit_cut": 1_234})
+    _stats(island, 1, {key: 1_234})
     response = client.get(path)
-    row = next(r for r in response.context["fiscal"]["position"] if r["key"] == "bonds.deficit_cut")
+    row = next(r for r in response.context["fiscal"]["position"] if r["key"] == key)
     assert "1,234" in row["text"]
     assert label in response.content.decode()
-    api_rows = client.get(f"/api/islands/{island.id}/fiscal").json()["fiscal"]["position"]
-    assert row in api_rows
+    assert row in client.get(api).json()["fiscal"]["position"]
 
 
 def test_island_page_links_to_reports(client, world):
