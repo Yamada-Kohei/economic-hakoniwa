@@ -532,7 +532,10 @@ def _check_fuel_shortage(
     assert lacking, "商人の燃料が要る量を下回ったのに、燃料の足りない農場がない"
     assert all(w >= full for *_, w, full in lacking), "燃料が足りないのに要る人手が減った"
     assert any(w > full for *_, w, full in binding), "燃料の足りない畑が手作業に戻っていない"
-    assert manual(window[-1]) > manual(window[0]), "品不足が進んでも手作業の畑が増えない"
+    # 窓の初めにもう全部が手作業なら、それ以上は増えない（W-291 の直しで燃料の切れが早まった種 1）
+    assert manual(window[-1]) > manual(window[0]) or manual(window[0]) >= 1.0, (
+        "品不足が進んでも手作業の畑が増えない"
+    )
 
 
 def test_same_seed_same_result(game):

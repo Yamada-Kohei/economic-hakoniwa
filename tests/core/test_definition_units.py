@@ -101,3 +101,30 @@ def test_crane_grows_with_the_country_like_the_port():
     scale.apply_defs(tables, 20)
     port = tables["facilities"]["port"]
     assert port["crane"]["materials"] == {"steel": 160} and port["crane"]["labor"] == 6000
+
+
+def test_food_processing_does_not_create_nutrition():
+    """食べ物を作る作り方は、栄養の量を増やさない（加工で人前は増えない。W-291: 穀物 12 → 食品 10 で
+    25% 増えていた）。入れる食べ物の栄養の合計 ≥ 出す食べ物の栄養の合計。"""
+    goods = raw("goods")
+
+    def nutrition(amounts: dict) -> float:
+        return sum(
+            qty * (goods.get(g) or {}).get("food", {}).get("nutrition", 0)
+            for g, qty in amounts.items()
+        )
+
+    checked = 0
+    for name, entry in raw("facilities").items():
+        if entry.get("category") != "industry":
+            continue  # 牧場は草で育てるので穀物より肉の栄養が多くてよい。見るのは加工の工場だけ
+        for rname, recipe in (entry.get("recipes") or {}).items():
+            out = nutrition(recipe.get("outputs") or {})
+            if not out:
+                continue
+            inp = nutrition(recipe.get("inputs") or {})
+            if not inp:
+                continue  # 畑・漁場など、食べ物を入れずに作る物は見ない
+            checked += 1
+            assert out <= inp + 1e-9, f"{name}.{rname}: 栄養が {inp} → {out} に増える"
+    assert checked >= 2  # 食品工場の穀物と魚の作り方
