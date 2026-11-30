@@ -1838,12 +1838,10 @@ class _Round:
                         item[MARKET_WHY] = WHY_SELLERS
                     if got < order.quantity and "why" not in item:
                         item["why"] = WHY_SELLERS
-                    elif got >= order.quantity and item.get("why") == WHY_SHIPS:
-                        # 船が足りないと数えるのは、船のために減らした注文が全部約定した（船が
-                        # あればもっと買えた）ときだけ（2026-11-02。前は商社の狙う量と空いた船を
-                        # 比べたので、売り手がいなくて約定しない分のために船を買い続け、国営の
-                        # 海運業が国のお金で1隻 6 億を超える値段の船を買い続けた）
-                        self.islands[bid.island].ship_short = True
+                    # 船のために減らした注文の「船が足りない」は、注文の前（_import_room）に
+                    # 1 ターンに流れる分で数える（FX-57・FX-66）。ここで「全部約定したら数える」
+                    # と足すと、持つ量を埋める分だけ船に収まらなかった注文まで数えてしまう
+                    # （W-316。前の 2026-11-02 の形）
                 for order, ask, got in zip(sells, asks, result.sold, strict=True):
                     item = traders.entry(ask.facility, good)
                     if got < order.quantity:
