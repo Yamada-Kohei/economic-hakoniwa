@@ -2486,9 +2486,14 @@ class Market(IslandStage):
                 party = Party(FACILITY, name, payer, rate, 0, f)
                 party.public = public
                 if match_bid and good not in official:
+                    # 上げるのは、今の値段の値幅の上端と、いつもの値段（household.usual_price_turns
+                    # の平均）の値幅の上端の低いほうまで（11-30 の場面の比べ: 採算の上限まで上げる
+                    # と、薄い市場で国庫直轄が原料の値段を大きくつり上げた。今の値段の上端だけでも、
+                    # 毎ターン上端に張り付くと値段が積み上がった。いつもの値段に錨を下ろす）
                     _, high = auction.band(prices.get(good, 0), width)
-                    # 上げるのは今の値段の値幅の上端まで（11-30 の場面の比べで、採算の上限まで
-                    # 上げると、薄い市場で国庫直轄が原料の値段を大きくつり上げる組があった）
+                    usual = usual_price(island, good, config.get("household.usual_price_turns"))
+                    if usual:
+                        high = min(high, auction.band(usual, width)[1])
                     party.state_bid_limit = high
                     party.state_bid_budget = budget
                 party.reserved = gross_cost(limit, qty, rate, 0)

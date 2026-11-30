@@ -246,3 +246,36 @@ def test_public_services_keep_buying_at_the_band_top(game, kind):
     f = Facility(id=1, kind=kind, x=9, y=9, built=True)
     usual, most = Market._bid(context(game), f, "consumer_goods", {"consumer_goods": 1000}, 0)
     assert usual == most == auction.band(1000, 1000)[1]
+
+
+def test_public_facility_match_is_anchored_to_the_usual_price(game, monkeypatch):
+    """値段が上がり続けた財では、国庫直轄の指値を上げるのは、いつもの値段の値幅の上端まで
+    （11-30: 毎ターン今の値段の上端に張り付くと、薄い市場で値段が積み上がった）。"""
+    from hakoniwa_core.modules import market as market_module
+
+    monkeypatch.setitem(game.config.get("market"), "state_bid_match", True)
+    island = make_island(game)
+    home(game, island, 5, 5, 6000)
+    good = "auto_parts"
+    car = add(island, "automobile_plant", 9, 9)
+    parts = add(island, "auto_parts_plant", 10, 9, stock={good: 1000})
+    with_economy(game, island)
+    island.regime["economy"] = "market"
+    island.economy.prices.update(
+        auto_parts=1000, automobile=0, steel=0, chemicals=0, clothing=0, machinery=0, electricity=0
+    )
+    car.economy["wage"] = parts.economy["wage"] = 0
+    parts.economy["ask"][good] = 1010
+    monkeypatch.setattr(market_module, "usual_price", lambda *a, **k: 900)  # いつもは 900
+    monkeypatch.setattr(
+        Market,
+        "_input_needs",
+        staticmethod(lambda _ctx, f, *_: [(good, 10_000)] if f is car else []),
+    )
+    market, ctx = Market(), context(game)
+    books = {}
+    market._facility_orders(island, ctx, books, {car.id: 3333, parts.id: 250})
+    result, _ = clear_good(market, island, ctx, books, good)
+    # 売りの 1036 は今の値段の上端（1100）の内だが、いつもの値段の上端（990）の外なので合わせない
+    assert result.volume == 0
+    assert books[good].buys[0][0].limit == 1000  # 今の値段のまま（上げない）
