@@ -701,11 +701,14 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
             demand[good] = demand.get(good, 0) + qty
     if config.get("planning").get("repair_demand", False):
         # 設備の修理の資材（W-180）: 傷む設備を持つ施設の新品の設備 × 年の傷みの割合 ÷ 1 年の
-        # ターン数
+        # ターン数。貿易で手に入る財（圏の売り・商社の輸入）は数えない（11-30 の 1 回目では、
+        # 輸入で足りる島まで機械・鋼・化学品を自分で作り抱えて、圏の取引が止まった）
         for f in island.facilities:
             if not equipment.has_equipment(defs, config, f):
                 continue
             for good, qty in equipment.kit_of(defs, f).items():
+                if good in traded:
+                    continue
                 worn = round(qty * equipment.wear_rate(config, good) / TURNS_PER_YEAR)
                 if worn > 0:
                     demand[good] = demand.get(good, 0) + worn
