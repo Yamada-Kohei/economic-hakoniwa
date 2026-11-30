@@ -49,3 +49,11 @@ def test_forbidden_word_outside_changelog_line_is_ignored():
 def test_fullwidth_colon_line_is_checked():
     message = "直し\n\n更新履歴：テストの都合で直しました。\n"
     assert check_changelog.problems_in_message(message)
+
+
+def test_buying_more_for_the_reserve_is_a_player_facing_word():
+    """「買い足さない」は遊ぶ人に向けた言葉（国の倉庫の備蓄の説明）なので通す。「足さない」だけは落とす。"""
+    ok = "直し\n\n更新履歴: 家計が買えない間は、国の倉庫が備蓄を買い足さないようにしました。\n"
+    assert check_changelog.problems_in_message(ok) == []
+    note = "直し\n\n更新履歴: 買い足さない形にしたが、説明は足さない。\n"
+    assert {word for _, word in check_changelog.problems_in_message(note)} == {"足さない"}
