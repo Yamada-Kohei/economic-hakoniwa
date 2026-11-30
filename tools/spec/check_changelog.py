@@ -27,6 +27,9 @@ FORBIDDEN = ("足さない", "足しません", "PR", "コミット", "試験", 
 
 PREFIXES = ("更新履歴:", "更新履歴：")
 
+# 禁止語を含むが、遊ぶ人に向けた普通の言葉（「買い足さない」は国の倉庫の備蓄の説明。11-30 W-318）
+ALLOWED = ("買い足さない", "買い足しません")
+
 
 def changelog_lines(message: str) -> list[str]:
     """コミットの文から「更新履歴:」の行（行全体）を取り出す。"""
@@ -42,8 +45,11 @@ def problems_in_message(message: str) -> list[tuple[str, str]]:
     """（問題の行, 入っていた禁止語）の組の一覧。問題がなければ空。"""
     found = []
     for line in changelog_lines(message):
+        checked = line
+        for ok in ALLOWED:
+            checked = checked.replace(ok, "")
         for word in FORBIDDEN:
-            if word in line:
+            if word in checked:
                 found.append((line, word))
     return found
 
