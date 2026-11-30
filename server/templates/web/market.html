@@ -39,7 +39,7 @@
     {% if rows %}
     <section class="panel" id="unsettled">
       <h2>{% translate "約定しなかった資源" %}</h2>
-      <p class="hint">{% translate "「気配」は約定しなかった注文の指値から付けた目安の値段、「持ち越し」は前の値段を引き継いだもの、「未観測」は市場の記録がないものです（どれも売買量は 0 で、0 円の値段ではありません）。" %}</p>
+      <p class="hint">{% translate "「気配」は買いと売りの注文はあったが折り合わず、その間に置いた目安の値段、「持ち越し」は注文が片側だけかなく前の値段のままのもの、「未観測」は市場の記録がないものです（どれも売買量は 0 で、0 円の値段ではありません）。" %}</p>
       <ul class="plain-list">
         {% for r in rows %}{% if r.price_kind != "trade" %}
         <li data-good="{{ r.good }}"><a href="{% url 'market_good' island.id r.good %}">{{ r.name }}</a> ・ {{ r.price_kind_name }}{% if r.price %} {{ r.price }}{% endif %} ・ {% if r.observed_turn is not None %}{% blocktranslate with t=r.observed_turn|turn_date %}最後の約定 {{ t }}{% endblocktranslate %}{% else %}{% translate "約定なし" %}{% endif %}</li>
