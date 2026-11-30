@@ -66,7 +66,9 @@ def test_rescue_keeps_next_turn_priority_payments(game, warmed):
     keep = 5000 + debt.due(island, ctx.turn + 1, redemptions=False)
     keep += keep * game.config.get("fiscal.reserve_margin")
     room = failures.rescue_room(island, ctx)
-    assert room <= max(0, ledger.money(island, ledger.GOV) - int(keep)) + 1
+    # 国が使えるお金は国庫と引き出せる政府の預金（funds.spendable。国庫の余りを銀行に預ける道筋
+    # では、国庫の現金だけより多い）
+    assert room <= max(0, funds.spendable(island) - int(keep)) + 1
 
 
 def test_bailout_without_money_bails_in_and_leaves_bank_solvent(game, warmed, monkeypatch):

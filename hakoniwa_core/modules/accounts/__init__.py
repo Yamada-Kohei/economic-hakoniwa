@@ -134,12 +134,7 @@ class Accounts(IslandStage):
         self._subsidies(island, ctx, rows)
         settings = config.get("firms")
         for f, items in rows:
-            ebitda = (
-                books.value_added(items)
-                - items.get(books.WAGES, 0)
-                + items.get(books.SUBSIDY, 0)
-                - items.get(books.TARIFF, 0)
-            )
+            ebitda = books.operating_margin(items)
             profit = (
                 ebitda
                 + items.get(books.INTEREST, 0)

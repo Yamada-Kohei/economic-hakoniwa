@@ -474,12 +474,14 @@ def _force_clearance(game, world, island, f, good):
 
 
 def test_island_price_does_not_climb_while_the_outlet_fills_the_shortage(
-    game, warmed, clearance_on
+    game, warmed, clearance_on, monkeypatch
 ):
     """(3) 値引きが続く何ターンかで、2回目が品薄を満たしているあいだ、島の値段は品薄で上がり続け
     ない（1回目の値段が上がっても、品薄を値引きの分がみな満たせば前の値段のまま）。上がってよい
     のは、ふだんの売りの指値そのもの（作る費用）が前の値段より上がったときだけ（値引きのないとき
     と同じ）。"""
+    # 2 回目の板寄せ（値引き）だけを見るので、ふだんの売りの値下げ（W-297）は切る
+    monkeypatch.setitem(game.config.get("market"), "ask_to_variable_cost", False)
     world = copy.deepcopy(warmed)
     island = island_of(world, "market")
     f, good = _stocked_seller(game, island)

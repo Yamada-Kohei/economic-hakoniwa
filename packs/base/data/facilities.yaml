@@ -230,7 +230,8 @@ food_factory:
   factors: {infra: 0.5, education: 0.3}
   recipes:
     default:
-      inputs: {grain: 12, electricity: 1}
+      # 穀物の栄養 1 × 15 ＝ 食品の栄養 1.5 × 10（加工で栄養の量は増えない。前は穀物 12 で 25% 増えていた。W-291）
+      inputs: {grain: 15, electricity: 1}
       outputs: {food: 10}
     # 魚から作る（W-249。FM-62、2026-11-10）: 魚の重さの約3分の2が食品になり、栄養の量は加工で増えも減りもしない
     # （魚の栄養 1 × 15 ＝ 食品の栄養 1.5 × 10）。すり身・缶詰・冷凍の加工に当たる。魚は2か月で傷むので、

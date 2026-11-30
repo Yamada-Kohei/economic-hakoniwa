@@ -177,9 +177,13 @@ def test_firm_sweeps_extra_cash_and_supports_short_plant(game, base):
     """企業の資金の段: 手元の多すぎる工場から企業へ上げ、足りない工場へ企業から回す。帳簿は合う。"""
     world = copy.deepcopy(base)
     island = market_island(world)
-    a, b = private_members(game, island)[:2]
-    merge(island, a, b)
     ctx = context(game, world)
+    # 来月の払いのある施設を 2 つ選ぶ（作る量の目標で止めた施設は払いが 0 で、回す先にならない）
+    members = [
+        f for f in private_members(game, island) if next_payments(island, game.defs, game.config, f)
+    ]
+    a, b = members[:2]
+    merge(island, a, b)
     open_books(island)
     ea, eb = facility_entity(a.id), facility_entity(b.id)
     ledger.pay(island, eb, ea, ledger.money(island, eb), "subsidy")
