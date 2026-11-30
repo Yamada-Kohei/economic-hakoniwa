@@ -102,7 +102,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
-from hakoniwa_core.economy import arrears, equipment, needs, services
+from hakoniwa_core.economy import arrears, equipment, is_stopped, needs, services
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -681,11 +681,15 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
     demand: dict[str, int] = {}
     power = config.get("power.good")
     traded = _traded(island, config)
+    # W-254: 閉鎖の途中・動かさない差し押さえの発電所は発電を数えない（前は取り壊されてマスが空く
+    # まで全力で発電していると数え、その間の 12 ターンほど作り直しを始めなかった）
+    gaps = bool(config.get("firms").get("failure_gaps", False))
     for f in island.facilities:
         if fac.is_housing(config, f):
             continue
         recipe = fac.recipe_of(defs, f)
         stuck = f.built and _waits_for_input(config, f, power)
+        stuck = stuck or (gaps and power in recipe["outputs"] and is_stopped(f))
         imports = frozenset() if power in recipe["outputs"] else traded
         stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
         water = nature.water_spec(recipe)

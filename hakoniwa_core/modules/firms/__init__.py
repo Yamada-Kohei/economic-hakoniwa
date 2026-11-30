@@ -656,7 +656,7 @@ class EntryExit(IslandStage):
         size = fac.size_of(f)  # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3）
         made = fac.field_goods(defs, f)  # 畑を作り替えている途中の前の作物も、作っている物と見る
         wage = f.economy.get("wage", 0)
-        sole = _sole_food(island, defs, f)
+        sole = _sole_food(island, defs, f, bool(config.get("firms").get("failure_gaps", False)))
         out = {}
         for name, recipe in sorted(defs.facilities[f.kind]["recipes"].items()):
             if name != f.recipe and (
@@ -751,6 +751,7 @@ class EntryExit(IslandStage):
         waiting: bool = False,
         *,
         actual_books: dict[int, dict[str, int]] | None = None,
+        receiver: bool = False,
     ) -> bool:
         """撤退の決まりに当たったか（動かない・変動費の赤字が続く・直す採算の合わないまま設備が傷み
         きる）。動かないターンと赤字のターンを数え直す。民営の撤退と、管財人のもとの施設の取り壊し
@@ -814,6 +815,10 @@ class EntryExit(IslandStage):
         # 実績が赤字続きでも、採算の見込みと次の操業資金があれば続ける。
         if not use_actual or poor_outlook:
             return True
+        if receiver:
+            # 管財人のもとの施設は、採算の見込みがある間は管財人が運転資金を回す
+            # （receivership.fund）ので、手元の預金では決めない
+            return False
         cash = ledger.money(island, facility_entity(f.id))
         return cash < next_payments(island, ctx.defs, ctx.config, f)
 
@@ -868,6 +873,14 @@ class EntryExit(IslandStage):
         ターンが続けば当たる）。"""
         config = ctx.config
         rates = freight_rates.facility_rates(island, ctx.defs, config)
+        settings = config.get("firms")
+        # W-254: 管財人のもとでも、撤退と同じ実績の赤字で数える（前は見込みの赤字だけで、W-296 の
+        # 実績の判定が効かず、決算が黒字の発電所でも取り壊されることがあった）
+        actual_books = (
+            {b.facility: b.items for b in island.books}
+            if settings.get("failure_gaps", False) and settings.get("exit_use_actual_margin", False)
+            else None
+        )
         for f in sorted(island.facilities, key=lambda f: f.id):
             seized = f.economy.get(SEIZED)
             if not isinstance(seized, dict):
@@ -882,7 +895,9 @@ class EntryExit(IslandStage):
             seized["price"] = receivership.price_at(
                 config, seized["book"], seized["since"], ctx.turn
             )
-            if not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+            if not self._exit_signal(
+                island, ctx, f, rates.get(f.id, 0), actual_books=actual_books, receiver=True
+            ):
                 continue
             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
             ship_orders.cancel_all(island, config, f)
@@ -3154,16 +3169,27 @@ def _own_supply(defs: Defs, f: Facility, probe: Facility) -> dict[str, float]:
     return change
 
 
-def _sole_food(island: IslandState, defs: Defs, f: Facility) -> set[str]:
+def _sole_food(island: IslandState, defs: Defs, f: Facility, strict: bool = False) -> set[str]:
     """施設 f だけが島で作っている食べ物（回7。W-20）。島にただ1つの穀物の農場は、ほかの作物に
-    替えない（替えると島から穀物が消え、値段が上がっても次の見直しと畑が育つまで戻らない）。"""
+    替えない（替えると島から穀物が消え、値段が上がっても次の見直しと畑が育つまで戻らない）。
+
+    strict（firms.failure_gaps、W-18）のときは、止まった農場（閉鎖の途中・動かさない差し押さえ）を
+    作り手に数えず、同じターンに作物を替えると決めた農場は替えた後の作物で数える（前は 2 軒の
+    穀物の農場が同じターンに別々の作物へ替えると、どちらも「もう 1 軒が穀物を作る」と見て、両方とも
+    穀物から離れた）。"""
     made = {g for g in fac.recipe_of(defs, fac.steady(f))["outputs"] if "food" in defs.goods[g]}
     if not made:
         return set()
     for other in island.facilities:
         if other is f or not other.built or not fac.located(other):
             continue
-        made -= set(fac.recipe_of(defs, other)["outputs"])
+        if strict and is_stopped(other):
+            continue
+        pending = other.ext.get(fac.RECIPE_NEXT) if strict else None
+        if pending is not None:
+            made -= set(defs.facilities[other.kind]["recipes"][pending]["outputs"])
+        else:
+            made -= set(fac.recipe_of(defs, other)["outputs"])
         if not made:
             break
     return made
