@@ -67,10 +67,11 @@ from hakoniwa_core.geo import components, distance, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import curve_cost, elastic_orders
+from hakoniwa_core.modules.market import MISSED, curve_cost, elastic_orders
 from hakoniwa_core.modules.population import layer_food_needs
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
+    OWNER_PRIVATE,
     OWNER_STATE,
     Facility,
     IslandState,
@@ -591,6 +592,8 @@ class Production(IslandStage):
             if has_money:
                 self._update_asks(island, ctx, sellers, result, power)
                 demand = sum(b.need for b in buyers)
+                if not fixed and config.get("firms").get("power_build"):
+                    self._record_power_missed(ctx, demand, sellers, result)
                 # 燃料が手に入らずに止まっている発電所は数えない（ほかの発電所が多めに動く）。
                 # 設備が傷んだ発電所は、傷んだ分を除いて数える（回6）
                 able = sum(
@@ -626,6 +629,30 @@ class Production(IslandStage):
             if volume:
                 economy.prices[power] = price
         return rates
+
+    @staticmethod
+    def _record_power_missed(
+        ctx: StageContext, demand: int, sellers: list[tuple[_Run, int]], result: auction.Result
+    ) -> None:
+        """送電網で発電能力が足りない分を、全力近くで全量を売った民営の発電所に残す（W-271）。
+
+        能力には設備の傷みを反映し、燃料や人手が足りず止まった発電所の分も数える。未供給量のうち、
+        能力を超えた分だけを販売量で按分し、全力の産出に対する 1000 分の 1 で記録する。
+        """
+        capacity = sum(fac.scale(out, fac.equipment_cap(run.f)) for run, out in sellers)
+        short = max(0, demand - max(capacity, result.volume))
+        keep = ctx.config.get("firms.invest_turns")
+        use = ctx.config.get("firms.invest_use")
+        for (run, out), sold in zip(sellers, result.sold, strict=True):
+            f = run.f
+            if f.owner != OWNER_PRIVATE or not is_self_supporting(f):
+                continue
+            offered = fac.scale(out, run.rate)
+            busy = run.rate >= min(fac.FULL, fac.equipment_cap(f)) * use
+            missed = 0
+            if short > 0 and busy and 0 < sold == offered:
+                missed = fac.ratio(short * sold // result.volume, out)
+            f.economy[MISSED] = [*f.economy.get(MISSED, []), missed][-keep:]
 
     @staticmethod
     def _short_power(

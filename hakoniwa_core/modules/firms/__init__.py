@@ -81,6 +81,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
 from hakoniwa_core.economy import (
     OWNERS,
+    POWER_INVEST_SHORT,
     SEIZED,
     STATE_FACILITIES,
     SUBSIDIES,
@@ -1225,9 +1226,11 @@ class EntryExit(IslandStage):
         """
         defs, config = ctx.defs, ctx.config
         threshold = self._threshold(island, ctx)
-        if threshold == float("inf"):
-            return
         settings = config.get("firms")
+        power_build = bool(settings.get("power_build"))
+        if threshold == float("inf") and not power_build:
+            return
+        power_good = config.get("power.good")
         turns = settings["invest_turns"]
         step = round_money(config.get("market.target_step") * fac.FULL + 0.5)  # 直す途中の幅
         recent = ctx.turn - settings["price_turns"]
@@ -1248,51 +1251,91 @@ class EntryExit(IslandStage):
         on_sale = {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
         shop = services.staff_by_tile(island, config)
         expandable: dict[str, bool] = {}
+        power_blocks: list[tuple[float, str, str, dict[str, Any]]] = []
+
+        def note_block(power: bool, reason: str) -> None:
+            if power:
+                key = f"firms.power_entry_block.{reason}"
+                island.stats[key] = island.stats.get(key, 0) + 1
+
         for f in sorted(island.facilities, key=lambda x: x.id):
             history = f.economy.get(MISSED, [])
-            if len(history) < turns or sum(1 for m in history if m > 0) * 2 < turns:
+            has_signal = len(history) >= turns and sum(1 for m in history if m > 0) * 2 >= turns
+            if not has_signal and not power_build:
                 continue
             if f.owner != OWNER_PRIVATE or not f.built or not is_self_supporting(f):
                 continue
             if "closing" in f.economy or "foreclosed" in f.economy or not fac.on_map(f):
                 continue
+            recipe = defs.facilities[f.kind]["recipes"][f.recipe]
+            if not power_build and recipe["outputs"].keys() == {power_good}:
+                continue  # 切に戻す前の売り逃しは使わない
+            power = power_build and power_good in recipe["outputs"]
+            if power:
+                f.economy.pop(POWER_INVEST_SHORT, None)
+                if not private_allowed(defs, island, f.kind):
+                    note_block(power, "regime")
+                    continue
+            if not has_signal:
+                note_block(power, "no_signal")
+                continue
+            if threshold == float("inf"):
+                note_block(power, "no_bank")
+                continue
             if f.economy.get("entered", -(10**9)) > recent or fac.pending_expansions(island, f):
+                note_block(power, "waiting")
                 continue
             if fac.size_of(f) >= fac.max_size(defs, f.kind):
+                note_block(power, "max_size")
                 continue
-            recipe = defs.facilities[f.kind]["recipes"][f.recipe]
             if building & set(recipe["outputs"]):
+                note_block(power, "building")
                 continue
             rate = rates.get(f.id, 0)
             # 今の設備を直す採算が合わない・直しきれていない施設は、先に直す（増やさない）
             profit = variable_profit(defs, config, f, prices, f.economy.get("wage", wage), rate)
             if equipment.has_equipment(defs, config, f) and (
                 not equipment.worthwhile(defs, config, f, profit, prices)
-                or equipment.condition(f) + step < equipment.level(config, f)
+                # 発電所は先に新品の設備を足せる。完成時に設備量を足すので、古い設備の傷みは残る。
+                or (not power and equipment.condition(f) + step < equipment.level(config, f))
             ):
+                note_block(power, "repair_unprofitable")
                 continue
             fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
-            if self._inputs_short(recipe, shortages, settings) or self._inputs_capped(
-                island, ctx, recipe, capacity, uses, demand, expandable
-            ):
+            if self._inputs_short(recipe, shortages, settings):
+                note_block(power, "inputs_short")
+                continue
+            if self._inputs_capped(island, ctx, recipe, capacity, uses, demand, expandable):
+                note_block(power, "inputs_capped")
                 continue
             materials = defs.facilities[f.kind]["construction"].get("materials", {})
             if set(materials) - supplied - on_sale - set(fac.own_materials(defs, f.kind, f.recipe)):
+                note_block(power, "materials")
                 continue
             need = fac.workers_needed(defs, f.kind)
             radius = fac.commute_radius(defs, config, f.kind)
             spots = self._expansion_spots(island, ctx, f.kind, f.recipe, need, radius, shop)
             if (f.x, f.y) not in spots:
+                note_block(power, "workers")
                 continue  # 通勤圏に雇える人が足りない
             full = round_money(construction_cost(defs, f.kind, prices, wage))
             part_rate = capital_subsidy(island, f.kind, recipe)
             room = funds.available(island, Payer(ledger.GOV, SUBSIDIES))
             subsidy = min(part(full, part_rate), room)
             capital = full - subsidy
-            estimate = ctx.formula("entry_return")(
-                island, ctx, f.kind, f.recipe, prices, rate, capital, (f.x, f.y)
+            seen = (
+                self._power_after(defs, config, f.kind, recipe, prices, wage, fill)
+                if power
+                else prices
             )
-            if estimate * fill <= threshold:
+            estimate = (
+                ctx.formula("entry_return")(
+                    island, ctx, f.kind, f.recipe, seen, rate, capital, (f.x, f.y)
+                )
+                * fill
+            )
+            if estimate <= threshold:
+                note_block(power, "unprofitable")
                 continue
             failure = self._build(
                 island,
@@ -1307,7 +1350,38 @@ class EntryExit(IslandStage):
             )
             if failure is None:
                 building |= set(recipe["outputs"])
-                island.stats["firms.invested"] = island.stats.get("firms.invested", 0) + 1
+                if not power:  # 発電所は _build で参入の道からの建て増しも数える
+                    island.stats["firms.invested"] = island.stats.get("firms.invested", 0) + 1
+            elif power:
+                reason, args = failure
+                note_block(power, reason)
+                power_blocks.append((estimate, f.kind, reason, args))
+                if reason == "owners_short":
+                    f.economy[POWER_INVEST_SHORT] = args["need"] - args["have"]
+        if power_blocks:
+            _, kind, reason, args = max(power_blocks, key=lambda b: b[0])
+            island.economy.finance["entry_block"] = {
+                "facility": kind,
+                "reason": reason,
+                "args": args,
+            }
+
+    @staticmethod
+    def _power_after(
+        defs: Defs,
+        config: GameConfig,
+        kind: str,
+        recipe: dict[str, Any],
+        prices: dict[str, int],
+        wage: int,
+        fill: float,
+    ) -> dict[str, int]:
+        """発電能力が足りない分には今の料金を、超える分には原価 × firms.cost_ratio を見込む。"""
+        power = config.get("power.good")
+        now = prices.get(power, 0)
+        cost = unit_cost(defs, config, kind, recipe, prices, wage)
+        low = min(now, round_money(cost * config.get("firms.cost_ratio")))
+        return {**prices, power: max(1, round_money(now * fill + low * (1 - fill)))}
 
     def _raise_grades(self, island: IslandState, ctx: StageContext) -> None:
         """民営の農場の集約（W-190。FM-52）: 作り方を見直す周期（firms.recipe_turns）ごとに、次の
@@ -2172,6 +2246,9 @@ class EntryExit(IslandStage):
             earnings, start = grade[1], 0
         amount = capital + capital // 10 + start * config.get("firms.operating_turns")
         target = fac.expansion_target(island, kind, *pos)
+        power_build = config.get("firms").get("power_build") and (
+            config.get("power.good") in defs.facilities[kind]["recipes"][rname]["outputs"]
+        )
         if target is not None:  # 建て増す施設の今の利益も返済に充てられる
             earnings += variable_profit(
                 defs, config, target, prices, target.economy.get("wage", wage), rate
@@ -2185,14 +2262,18 @@ class EntryExit(IslandStage):
             share = amount - sum(p for _, p, _ in plan)
             have = ledger.money(island, payer)
             if payer == household(OWNERS):  # 資本家階級は暮らしの分を残す（FM-58）
-                have = owners_spare(island, ctx.defs, ctx.config)
-            if grade is not None and have < share and payer != household(OWNERS):
-                # 農場の企業の手元は小さいので、足りない分は資本家階級が企業に増資して出す
-                # （暮らしの分を残した預金から。FM-58）
+                have = owners_spare(island, defs, config)
+            elif power_build and (number := companies.private_firm_of(island, target)) is not None:
+                have = companies.spare(island, number)
+            if (grade is not None or power_build) and have < share and payer != household(OWNERS):
+                # 農場の段上げと発電所の建て増しでは、企業の手元の不足を資本家階級の増資で埋める。
                 top = share - have
-                if owners_spare(island, ctx.defs, ctx.config) >= top:
+                spare = owners_spare(island, defs, config)
+                if spare >= top:
                     invest(island, household(OWNERS), payer, top)
                     have = share
+                elif power_build:
+                    have += spare  # 増資しても足りない分だけ、次の決算で配当から残す
             if have < share:
                 args = {"need": share, "have": have, "loan": amount - share, "pledge": 0}
                 return ("owners_short", args)
@@ -2274,6 +2355,11 @@ class EntryExit(IslandStage):
         )
         stats = island.stats
         stats["firms.entered"] = stats.get("firms.entered", 0) + 1
+        if power_build:
+            key = "firms.power_entered" if target is None else "firms.power_invested"
+            stats[key] = stats.get(key, 0) + 1
+            if target is not None:
+                stats["firms.invested"] = stats.get("firms.invested", 0) + 1
         return None
 
     def _take_over_shipping(self, island: IslandState, ctx: StageContext) -> None:

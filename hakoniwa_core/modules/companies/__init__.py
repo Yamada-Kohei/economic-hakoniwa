@@ -34,6 +34,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import (
+    POWER_INVEST_SHORT,
     Payer,
     arrears,
     banks,
@@ -168,6 +169,16 @@ class FirmsFunds(IslandStage):
                     dividend, co.spare(island, number) - settings["firm_cash_turns"] * payments
                 )
         dividend = max(0, min(dividend, co.spare(island, number)))
+        if settings.get("power_build") and dividend > 0:
+            # この前の参入段で、暮らしの分を残した増資でも建て増しに届かなかった額を留保する。
+            short = sum(
+                f.economy.get(POWER_INVEST_SHORT, 0) for f in built if "closing" not in f.economy
+            )
+            held = min(dividend, short)
+            dividend -= held
+            if held:
+                stats = island.stats
+                stats["firms.invest_retained"] = stats.get("firms.invest_retained", 0) + held
         if dividend > 0:
             holder = co.shareholder(island, number)
             funds.pay(island, payer, holder, dividend, "dividend")

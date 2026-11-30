@@ -2058,13 +2058,22 @@ class Market(IslandStage):
             for good, want in full.items():
                 if offered.get(good, 0) <= 0:
                     wanted[good] = wanted.get(good, 0) + want
-            # 一番足りない資材で届く割合までにする（ほかの資材だけ買っても直らない）
-            room = {g: max(0, offered.get(g, 0) - claimed.get((payer, g), 0)) for g in full}
+            if (
+                not state
+                and config.get("firms").get("power_build")
+                and config.get("power.good") in fac.outputs_of(defs, f)
+            ):
+                # 民営の発電所は、資材が欠けていても手に入る設備から直す（W-271）。
+                needs = full
+            else:
+                # 設備の割合は一番少ない資材で決まるので、そこまでにそろえる。
+                room = {g: max(0, offered.get(g, 0) - claimed.get((payer, g), 0)) for g in full}
+                needs = equipment.wants(defs, config, f, room)
             plan = {}
             limits = self._repair_limit(
                 island, ctx, f, sorted(full), profit, prices, width, books_by_good
             )
-            for good, want in equipment.wants(defs, config, f, room).items():
+            for good, want in needs.items():
                 want = self._room(island, offered, claimed, payer, good, want)
                 if want > 0:
                     plan[good] = (want, limits[good])

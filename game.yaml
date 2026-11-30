@@ -555,6 +555,7 @@ firms:
   # 超えて売れ行きに追いつかないと設備を増やす）
   invest_turns: 6
   invest_use: 0.9
+  power_build: false    # W-271: 民営発電所の売り逃し、建て増しの増資・利益の留保、資材ごとの修理
   # 工業団地のほかに、指定のない人の住んでいないマスにも建つ施設（回6。開墾は国の用途の指定を待たない。2026-11-08 に
   # 土地で営む林業場・採石場・鉱山・油井・牧場を足した。現実の林業・鉱業・牧畜は町の工業地の指定を待たない）
   open_land: [farm, fishing_port, lumber_camp, quarry, mine, oil_well, ranch]

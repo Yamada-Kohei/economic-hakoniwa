@@ -259,8 +259,14 @@ def island_row(
     """
     s = island.stats
     row: dict[str, Any] = {k: s[k] for k in SERIES_STATS if k in s}
+    power_build = config.get("firms").get("power_build")
     for key, value in s.items():
-        if key.startswith("spent."):
+        if key.startswith("spent.") or (
+            power_build
+            and (
+                key.startswith("firms.power_") or key in ("firms.invested", "firms.invest_retained")
+            )
+        ):
             row[key] = value
     for good in WATCH:
         for kind in ("production", "volume"):

@@ -47,6 +47,7 @@ GENERAL = "general"  # 一般の労働者の層（仕事のある家計と、村
 OWNERS = "owners"  # 資産を持つ層
 ENGINEERS = "engineers"  # 技術者の層（フェーズ2-3）
 JOBLESS = "jobless"  # 失業している一般の労働者の家計（バランス調整の回3。Codex E03）
+POWER_INVEST_SHORT = "power_invest_short"  # 施設の economy: 建て増しにまだ足りない出資額（W-271）
 
 
 @dataclass(frozen=True)
