@@ -2347,6 +2347,8 @@ class Market(IslandStage):
                         rate,
                         include_wear=False,
                     )
+                    # 生産補助を受け取った後の変動費（費用の下限 floor と同じ物差し）
+                    variable = round_money(variable * BASIS / (BASIS + subsidy))
                     regular_seller = replace(seller, variable_cost_floor=variable)
                     entry = f.economy.get(ASK_MARKDOWN, {}).get(good, {})
                     if entry.get("turn") == ctx.turn - 1:
@@ -2368,12 +2370,8 @@ class Market(IslandStage):
                     self._add(books_by_good, good, "sell", Order(total, limit), regular_seller)
                     continue
                 expiring = stock.expiring(f.stock, good, ctx.turn, defs.goods)
-                variable_limit = -(-variable * BASIS // max(1, BASIS - rate))
-                if expiring:
-                    late = replace(seller, expiring=True) if variable_limit else seller
-                    self._add(
-                        books_by_good, good, "sell", Order(expiring, variable_limit or None), late
-                    )
+                if expiring:  # 捨てるよりよいので、値下げの下限（変動費）は付けない（W-285）
+                    self._add(books_by_good, good, "sell", Order(expiring), seller)
                 if total - expiring > 0:
                     low, high = auction.band(
                         prices.get(good, 1), width, caps.get(good) if good not in official else None
@@ -2393,10 +2391,9 @@ class Market(IslandStage):
                     if sale is not None:
                         qty, cut = sale
                         party = replace(seller, clearance=True)
-                        cut = min(limit, cut)
-                        if variable_limit:
-                            cut = max(cut, variable_limit)
-                        order = Order(qty, cut)
+                        # 持ちすぎの値引き（MK-41）は、変動費の clearance_floor 倍まで下げてよい
+                        # （作ってしまった物の費用は埋没した費用。W-297 の変動費の下限は付けない）
+                        order = Order(qty, min(limit, cut))
                         self._add(books_by_good, good, "sell", order, party)
                     # 在庫はみな、ふだんの指値でふだんの板寄せ（1回目）に出す。値引きの売りは、
                     # 1回目で売れ残った分のうち超えた分だけを2回目に出し直すもの（_outlet）
@@ -5488,7 +5485,10 @@ class Market(IslandStage):
     ) -> None:
         supply = {}
         prices = island.economy.prices
-        quote_one_side = ask_to_variable_cost_on(ctx) and not planning.is_planned(island, ctx.defs)
+        # W-290 の片側だけの気配は別の切り替え（market.one_sided_quote）。W-297 の値下げと分ける
+        quote_one_side = bool(ctx.config.get("market").get("one_sided_quote", False)) and not (
+            planning.is_planned(island, ctx.defs)
+        )
         quoted = set()
         wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
         for good in sorted(set(results) | set(wanted)):

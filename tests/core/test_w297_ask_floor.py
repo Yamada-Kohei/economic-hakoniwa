@@ -107,10 +107,12 @@ def test_consumer_goods_trade_after_two_unsold_turns_and_restore_on_sales(
         assert ASK_MARKDOWN not in factory.economy
 
 
-def test_band_and_outlet_cannot_sell_below_variable_cost_even_with_freight(game, monkeypatch):
+def test_markdown_does_not_sell_below_variable_cost_even_with_freight(game, monkeypatch):
+    """値下げは運賃を払った後に変動費を割らない。持ちすぎの値引き（MK-41、2 回目の板寄せ）は
+    作ってしまった物の処分なので、変動費の clearance_floor 倍まで下げてよい（ここでは切る）。"""
     settings = game.config.get("market")
     monkeypatch.setitem(settings, "ask_to_variable_cost", True)
-    monkeypatch.setitem(settings, "clearance_ratio", 2)
+    monkeypatch.setitem(settings, "clearance_ratio", 0)
     world, island, factory = _factory(game)
     rate = 700
     full, variable = _floors(game, island, factory, rate)
@@ -123,7 +125,6 @@ def test_band_and_outlet_cannot_sell_below_variable_cost_even_with_freight(game,
     for _ in range(6):
         order, record, outlet = _market(game, world, island, factory, gross - 1, rate)
         assert order.limit >= gross and record.volume == 0
-        assert outlet and all(o.limit >= gross for o in outlet)
     assert factory.economy[ASK_MARKDOWN][GOOD]["ask"] == variable
     order, record, _ = _market(game, world, island, factory, gross, rate)
     assert order.limit == gross and record.price == gross and record.volume == 2 * Q

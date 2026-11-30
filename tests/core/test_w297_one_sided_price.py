@@ -37,7 +37,7 @@ def _record(game, island, book):
 def test_only_one_side_uses_the_best_limit_within_the_band(
     game, monkeypatch, side, limits, expected, enabled
 ):
-    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", enabled)
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", enabled)
     monkeypatch.setattr(Market, "_supply_floors", lambda *_: [2000])
     island = make_island(game)
     island.regime["economy"] = "market"
@@ -59,7 +59,7 @@ def test_only_one_side_uses_the_best_limit_within_the_band(
     "case", ["planned", "cap", "floor", "treasury", "clearance", "expiring", "no_limit"]
 )
 def test_one_sided_quotation_leaves_controlled_and_special_sales_alone(game, monkeypatch, case):
-    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", True)
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
     island = make_island(game)
     island.regime["economy"] = "planned" if case == "planned" else "mixed"
     with_economy(game, island)
