@@ -102,7 +102,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
-from hakoniwa_core.economy import arrears, equipment, needs, services
+from hakoniwa_core.economy import arrears, equipment, is_stopped, needs, services
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -681,6 +681,7 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
     demand: dict[str, int] = {}
     power = config.get("power.good")
     traded = _traded(island, config)
+    stopped_power = bool(config.get("planning").get("power_capacity", False))
     for f in island.facilities:
         if fac.is_housing(config, f):
             continue
@@ -695,6 +696,14 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
             if water is not None and f.x >= 0
             else 1.0
         )
+        if stopped_power and power in recipe["outputs"]:
+            # W-254（planning.power_capacity）: 閉鎖の途中・動かさない差し押さえの発電所は数えず、
+            # 傷んだ発電所は傷んだ分を除いて数える（前は取り壊されるまで全力で発電すると数え、
+            # 管財人のもとで直されずに傷む間も作り直しを始めなかった）
+            if is_stopped(f):
+                stuck = True
+            else:
+                share *= fac.equipment_cap(f) / fac.FULL
         for good, qty in recipe["outputs"].items():
             supply[good] = supply.get(good, 0) + (0 if stuck else round(qty * share))
         for good, qty in recipe["inputs"].items():
