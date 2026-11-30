@@ -232,6 +232,7 @@ market:
   band: 0.10
   # 国庫直轄の施設は、板寄せの前に予算と上限の範囲でいちばん安い売りの指値まで買いの指値を上げる。
   state_bid_match: false
+  state_bid_anchor_turns: 36  # 上げる上限の錨（いつもの値段の平均を取るターン数。長いほど買い上げ値に引きずられない）
   price_speed: 0.2      # 希望価格の動きやすさ k
   household_priority: 8 # 家計の買い注文の優先順位（値幅の端で止まって割り当てるとき）
   # 操業目標 = (売れ行きの見込み ＋ (見込み × inventory_turns − 在庫) × inventory_adjust) ÷ 全力の産出

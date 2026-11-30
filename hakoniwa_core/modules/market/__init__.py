@@ -2491,7 +2491,11 @@ class Market(IslandStage):
                     # と、薄い市場で国庫直轄が原料の値段を大きくつり上げた。今の値段の上端だけでも、
                     # 毎ターン上端に張り付くと値段が積み上がった。いつもの値段に錨を下ろす）
                     _, high = auction.band(prices.get(good, 0), width)
-                    usual = usual_price(island, good, config.get("household.usual_price_turns"))
+                    # 錨の窓は長め（market.state_bid_anchor_turns、既定 36）。12 ターンの平均では、
+                    # 国庫直轄が上端で買い続けた値段が平均に染み込み、錨ごと動いた（12-01 の 3 回目、
+                    # small-2 で 36.8 倍）
+                    turns = config.get("market").get("state_bid_anchor_turns", 36)
+                    usual = usual_price(island, good, turns)
                     if usual:
                         high = min(high, auction.band(usual, width)[1])
                     party.state_bid_limit = high
