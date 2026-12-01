@@ -1044,6 +1044,12 @@ planning:
     # 掲示板 #3308。会議 W-299 の 2（#3858・#4102）で既定を入に決めた）
     debt_service: true
 
+# 標準の計画（hakoniwa_core/autoplan.py。遊び手のいない国と、計画を任せた国が建てる施設を選ぶ）
+autoplan:
+  # W-300: 建てたい施設の投入財のうち、島で誰も作っておらず貿易でも手に入らない作る物（部品など）を作る施設を、
+  # その施設より先に着工する（作る施設の投入財が手元にある物だけ）。切では、使う施設が建って足りなくなってから
+  supplier_first: false
+
 # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
 diplomacy:
   proposal_turns: 12    # 条約の提案が返事を待つターン数（過ぎると流れる）
