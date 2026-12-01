@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from hakoniwa_core import monuments as core
 from hakoniwa_core.log import format_log
@@ -38,8 +39,8 @@ def _verification(island: m.Island, symbol: str, turns: int) -> dict[str, Any]:
         return {}
     return {
         "months": turns,
-        "population": f"{int(values['population']):,} 人",
-        "employed": f"{int(values['employed']):,} 人",
+        "population": gettext("{count} 人").format(count=f"{int(values['population']):,}"),
+        "employed": gettext("{count} 人").format(count=f"{int(values['employed']):,}"),
         "gdp": display.money_text(int(values["gdp"]), symbol),
     }
 
@@ -52,7 +53,7 @@ def auto_text(island: m.Island, kind: str, facts: dict[str, Any]) -> str:
     key = _text_of(kind)
     args = dict(facts)
     if key == "founding":
-        args["leader"] = facts.get("leader") or "この国の元首"
+        args["leader"] = facts.get("leader") or gettext("この国の元首")
     elif key == "peace":
         args["years"] = int(facts.get("turns", 0)) // 12
     elif key == "battle":
@@ -61,7 +62,7 @@ def auto_text(island: m.Island, kind: str, facts: dict[str, Any]) -> str:
         cause = str(facts.get("cause", ""))
         args["cause"] = defs.name("messages", f"monument_cause_{cause}") if cause else ""
     elif key == "leader":
-        args["leader"] = facts.get("leader") or "この国の元首"
+        args["leader"] = facts.get("leader") or gettext("この国の元首")
     elif key == "worker":
         industry = str(facts.get("industry", ""))
         args["industry"] = display.title_name(industry) if industry else ""

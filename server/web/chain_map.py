@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils.translation import gettext
+
 from server.game import get_game
 from server.web import display
 
@@ -121,17 +123,27 @@ def chain_data() -> dict[str, Any]:
     arms = sorted(g for g, v in goods.items() if v["arms"] and g != "uranium_ore")
     school = {g for f in facilities if f["cat"] == "education" for r in f["r"] for g, _ in r["in"]}
     sinks = [
-        ("house", "家計", "住民が買う物", sorted(g for g, v in goods.items() if v["consumer"])),
-        ("town", "町が育つ", "町の段階が上がるときの資材", sorted(town)),
+        (
+            "house",
+            gettext("家計"),
+            gettext("住民が買う物"),
+            sorted(g for g, v in goods.items() if v["consumer"]),
+        ),
+        ("town", gettext("町が育つ"), gettext("町の段階が上がるときの資材"), sorted(town)),
         (
             "build",
-            "工事・インフラ",
-            "施設を建てる資材と、道路・鉄道・上下水道・送電網",
+            gettext("工事・インフラ"),
+            gettext("施設を建てる資材と、道路・鉄道・上下水道・送電網"),
             sorted(build),
         ),
-        ("move", "運送・海運", "トラック（自動車）と輸送船、その燃料", sorted(move)),
-        ("school", "学校・大学", "教材", sorted(school)),
-        ("army", "国（軍）", "兵器は国だけが買う", arms),
+        (
+            "move",
+            gettext("運送・海運"),
+            gettext("トラック（自動車）と輸送船、その燃料"),
+            sorted(move),
+        ),
+        ("school", gettext("学校・大学"), gettext("教材"), sorted(school)),
+        ("army", gettext("国（軍）"), gettext("兵器は国だけが買う"), arms),
     ]
     return {
         "goods": goods,
