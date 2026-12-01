@@ -72,6 +72,7 @@ merchant_export: 海外の商人が買った物の代金
 tariff: 関税
 export_subsidy: 輸出補助金
 price_gap_subsidy: 価格差の補給金
+contract_reserve: 契約の分の取り置きの代金
 fx_intervention: 為替の介入
 aid: 援助
 tender_penalty: 入札の契約の罰金

@@ -167,6 +167,76 @@ def contract_supply_plan(island: IslandState, config: GameConfig) -> dict[str, t
     return plan
 
 
+CONTRACT_RESERVED = "trade.contract_reserved"  # 統計: 作り手から倉庫へ取り置いた契約の量（1ターン）
+CONTRACT_TAKEN = "contract_taken"  # f.economy: このターンに契約の分として取り置かれた量（財ごと）
+
+
+def reserve_for_contracts(island: IslandState, defs: Any, config: GameConfig) -> None:
+    """W-303（trade.contract_reserve）: 市場の段の板寄せの前に、売りの二国間契約の不足分を、その財
+    を作る島の施設の在庫のうち国内に売る見込み（売れ行きの見込み expected）を超えた分から国の倉庫
+    へ移す。
+    国営の施設を先に、民営は後に。代金は今の島の値段（前のターンの値段）で、契約の項目から国が払う。
+
+    前は不足の全量を、そのターンに優先順位付きで市場に買いに行き、売りの薄い島では約定の値段が
+    値幅の上端に寄って、毎ターン値段が上がった（公開世界の肉。むぎの読み #7610）。現実の輸出の
+    契約では、作り手が契約の分を取り置き、国内の市場では買い直さない。移しきれない分だけ、今まで
+    どおり市場で買う（contract_supply_plan は倉庫の在庫を引いて不足を数えるので、移した分は買わ
+    ない）。
+    """
+    if not config.get("trade").get("contract_reserve", False):
+        return
+    for f in island.facilities:  # 前のターンに取り置いた量は、このターンの分で置き換える
+        f.economy.pop(CONTRACT_TAKEN, None)
+    plan = contract_supply_plan(island, config)
+    if not plan:
+        return
+    from hakoniwa_core.economy import Payer, books, facility_entity, funds
+    from hakoniwa_core.state import OWNER_STATE
+
+    payer = Payer(ledger.GOV, CONTRACT_SUPPLY)
+    prices = island.economy.prices
+    moved_total = 0
+    for good, (missing, _) in sorted(plan.items()):
+        price = prices.get(good, 0)
+        makers = [
+            f
+            for f in island.facilities
+            if f.built and stock.total(f.stock, good) > 0 and good in fac.outputs_of(defs, f)
+        ]
+        makers.sort(key=lambda f: (f.owner != OWNER_STATE, f.id))
+        for f in makers:
+            if missing <= 0:
+                break
+            keep = f.economy.get("expected", {}).get(good, 0)  # 国内に売る見込みの分は残す
+            spare = stock.total(f.stock, good) - keep
+            qty = min(missing, spare)
+            if price > 0:
+                qty = min(qty, funds.available(island, payer) * QUANTITY_SCALE // price)
+            if qty <= 0:
+                continue
+            batches = stock.take_batches(f.stock, good, qty)
+            books.stock_moved(island, f.id, good, -qty)
+            stock.put_batches(island.warehouse, good, batches)
+            cost = money_of(price, qty)
+            if cost > 0:
+                funds.pay(island, payer, facility_entity(f.id), cost, "contract_reserve")
+                books.add(island, f.id, books.SALES, cost)  # 作り手には売上（市場で売ったのと同じ）
+                books.add_sector(island, books.WAREHOUSE, "purchases", cost)
+            taken = f.economy.setdefault(CONTRACT_TAKEN, {})
+            taken[good] = taken.get(good, 0) + qty
+            missing -= qty
+            moved_total += qty
+    if moved_total:
+        island.stats[CONTRACT_RESERVED] = island.stats.get(CONTRACT_RESERVED, 0) + moved_total
+
+
+def contract_taken(f: Facility, good: str) -> int:
+    """このターンに国が契約の分として f から取り置いた good の量（W-303）。作り手の操業目標に重み 1
+    で足す（市場で売れた量には入らないので、足さないと契約の分を作り増さず、国内の市場に出る量が
+    減ったまま値段が上がり続けた。引き取り契約の committed_extra と同じ扱い）。"""
+    return f.economy.get(CONTRACT_TAKEN, {}).get(good, 0)
+
+
 PRICE_GAPS = "trade.price_gap_subsidies"  # 統計: 政府が国営の商社に払った価格差の補給金（1ターン）
 PRICE_GAP_SHORT = "price_gap_short"  # island.scratch: このターンに価格差の補給金を払いきれなかった
 
