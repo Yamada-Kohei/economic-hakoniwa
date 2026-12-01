@@ -71,15 +71,26 @@
     {% endfor %}
   </div>
 
-  <h3>{% translate "直近2年の推移" %}</h3>
-  <div class="gdp-breakdown-grid" id="gdp-charts"
+  <div id="gdp-charts"
        data-url="{% url 'api_island_economy' island.id %}?currency=official&amp;to={{ stats_turn|default_if_none:0|unlocalize }}"
        data-turn="{{ stats_turn|default_if_none:0|unlocalize }}" data-currency="{{ gdp_breakdown.currency.symbol }}">
-    {% for group in gdp_breakdown.sides %}
-    <figure class="chart" data-names="{{ group.names }}" data-label="{% blocktranslate with title=group.title %}{{ title }}の推移（直近2年）{% endblocktranslate %}">
-      <figcaption>{{ group.title }}</figcaption>
-    </figure>
-    {% endfor %}
+    <h3>{% translate "今月の割合" %}</h3>
+    <p class="hint">{% translate "円グラフは 0 より大きい項目だけを分けています（輸入の控除や、減った在庫は入りません）。" %}</p>
+    <div class="gdp-breakdown-grid">
+      {% for group in gdp_breakdown.sides %}
+      <figure class="chart" data-pie="{{ group.names }}" data-label="{% blocktranslate with title=group.title %}{{ title }}の今月の割合{% endblocktranslate %}">
+        <figcaption>{{ group.title }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <h3>{% translate "直近2年の推移" %}</h3>
+    <div class="gdp-breakdown-grid">
+      {% for group in gdp_breakdown.sides %}
+      <figure class="chart" data-names="{{ group.names }}" data-label="{% blocktranslate with title=group.title %}{{ title }}の推移（直近2年）{% endblocktranslate %}">
+        <figcaption>{{ group.title }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
   </div>
 </section>
 
