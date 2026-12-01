@@ -1008,6 +1008,7 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
             gap = round_money(estimate * inventory_turns(ctx, good)) - held
             amount = estimate + round_money(gap * settings["inventory_adjust"])
             amount += offtake.committed_extra(island, f, good)
+            amount += traders.contract_taken(f, good)  # 国が契約の分に取り置いた量（W-303）
             plan = max(plan, fac.ratio(max(0, amount), full))
             continue
         if offered == 0 and unmet > 0:  # 売る物がなく、市場に買えなかった人がいれば作り始める
@@ -1024,6 +1025,7 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
         amount = estimate + round_money(gap * settings["inventory_adjust"])
         # 商社と結んだ引き取り契約の量（W-307。重み 1。前のターンに商社が市場で買った分は引く）
         amount += offtake.committed_extra(island, f, good)
+        amount += traders.contract_taken(f, good)  # 国が契約の分に取り置いた量（W-303）
         plan = max(plan, fac.ratio(max(0, amount), full))
     f.economy[COST_FLOOR] = floors
     if stops.caps_target(ctx.config, f.status):  # 仕入れか電力が足りない（表は stops）
@@ -1269,6 +1271,8 @@ class Market(IslandStage):
         # 商社と作り手の引き取り契約（W-307）: 申し込みと引き受け、作り手が売りに出す前の納品
         offtake.propose(island, defs, config, ctx.turn)
         offtake.deliver(island, defs, config, ctx.turn)
+        # 売りの二国間契約の分を、作り手の在庫の余りから先に取り置く（W-303）
+        traders.reserve_for_contracts(island, defs, config)
         self._supply_sites_from_warehouse(island, ctx)
         books_by_good: dict[str, Book] = {}
         if trade.started(island):  # 物がないときの海外の食料商人が来るか（FX-73。W-239）
