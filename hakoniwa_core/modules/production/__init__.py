@@ -593,10 +593,15 @@ class Production(IslandStage):
                 demand = sum(b.need for b in buyers)
                 # 燃料が手に入らずに止まっている発電所は数えない（ほかの発電所が多めに動く）。
                 # 設備が傷んだ発電所は、傷んだ分を除いて数える（回6）
+                # W-271（power.target_skips_halted）: 災害・暴動・攻撃で止まっている発電所も
+                # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
+                # 停電が続いた
+                skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
                 able = sum(
                     fac.scale(o, fac.equipment_cap(run.f))
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
+                    and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
                 )
                 target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
