@@ -1,0 +1,90 @@
+"""売りの二国間契約の分を、作り手の在庫の余りから先に取り置く（W-303。trade.contract_reserve）。
+
+前は不足の全量を市場に買いに行き、売りの薄い島では約定の値段が値幅の上端に寄って、値段が上がり
+続けた（公開世界の肉）。現実の輸出の契約のように、作り手が契約の分を取り置き、国内に売る見込みの
+分は市場に残す。
+"""
+
+from __future__ import annotations
+
+from hakoniwa_core import autoplan, ledger, stock, trade
+from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import Payer, funds
+from hakoniwa_core.modules.fiscal import Budget
+from hakoniwa_core.state import Facility
+from hakoniwa_core.trade import traders
+from tests.core.test_recession_round1 import context
+from tests.core.test_rules import game as game  # noqa: F401
+from tests.core.test_warehouse_standing import island_for
+
+
+def _maker(game, island, good="coal"):
+    kind, recipe = next(iter(autoplan._producers(game.defs, game.config, island, good)))
+    f = Facility(id=900, kind=kind, x=0, y=0, recipe=recipe, built=True)
+    island.facilities.append(f)
+    assert fac.outputs_of(game.defs, f).get(good)
+    return f, good
+
+
+def _setup(game, monkeypatch, on=True):
+    monkeypatch.setitem(game.config.raw["trade"], "contract_reserve", on)
+    island = island_for(game)
+    f, good = _maker(game, island)
+    island.economy.prices[good] = 10000
+    stock.add(f.stock, good, 3000, 0, game.defs.goods)
+    f.economy["expected"] = {good: 1000}
+    state = trade.island_state(island)
+    state["since"] = 1
+    state["contracts"] = [
+        {
+            "side": "sell",
+            "active": True,
+            "good": good,
+            "qty": 1500,
+            "price": 9000,
+            "currency": island.id,
+        }
+    ]
+    Budget().run_island(island, context(game))
+    return island, f, good
+
+
+def test_off_leaves_the_stock_with_the_maker(game, monkeypatch):
+    island, f, good = _setup(game, monkeypatch, on=False)
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    assert stock.total(f.stock, good) == 3000
+    assert traders.contract_taken(f, good) == 0
+
+
+def test_reserve_moves_only_the_spare_above_home_sales(game, monkeypatch):
+    island, f, good = _setup(game, monkeypatch)
+    payer = Payer(ledger.GOV, traders.CONTRACT_SUPPLY)
+    before = funds.available(island, payer)
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    # 不足 1500 のうち、国内に売る見込み 1000 を残した余り 2000 から 1500 を取り置く
+    assert stock.total(island.warehouse, good) == 1500
+    assert stock.total(f.stock, good) == 1500
+    assert traders.contract_taken(f, good) == 1500
+    assert island.stats[traders.CONTRACT_RESERVED] == 1500
+    assert funds.available(island, payer) < before  # 代金は契約の項目から払う
+    # もう倉庫にあるので、市場で買う不足は残らない
+    assert good not in traders.contract_supply_plan(island, game.config)
+
+
+def test_reserve_keeps_home_sales_when_stock_is_thin(game, monkeypatch):
+    island, f, good = _setup(game, monkeypatch)
+    stock.take_batches(f.stock, good, 1800)  # 在庫 1200、見込み 1000
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    assert stock.total(f.stock, good) == 1000
+    assert traders.contract_taken(f, good) == 200
+    # 足りない分は今までどおり市場で買う
+    missing, _ = traders.contract_supply_plan(island, game.config)[good]
+    assert missing == 1300
+
+
+def test_taken_amount_is_cleared_next_turn(game, monkeypatch):
+    island, f, good = _setup(game, monkeypatch)
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    trade.island_state(island)["contracts"] = []
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    assert traders.contract_taken(f, good) == 0
