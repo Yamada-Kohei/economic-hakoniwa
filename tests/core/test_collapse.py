@@ -118,10 +118,17 @@ def test_many_facilities_switching_at_once_is_herding(scene, game):
     farms[0].recipe = first
     step()
     assert kinds(recorder) == []  # 1つだけ替えたのは群れではない
+    before = {f.id: f.recipe for f in farms}
     for f in farms:
         f.recipe = then
     step()
     assert kinds(recorder) == ["herding"]
+    # 替え方（前→今）と、作る物が変わったか作り方だけかを書く（C4 の残り）
+    (what,) = recorder.collapses()[0]["what"]
+    recipes = game.defs.facilities["farm"]["recipes"]
+    for old in set(before.values()) - {then}:
+        same = set(recipes[old]["outputs"]) == set(recipes[then]["outputs"])
+        assert f"{'作り方だけ' if same else '作る物'} {old}→{then}" in what
 
 
 def test_unpaid_wages_for_half_a_year_and_a_silent_stop(scene):
