@@ -123,7 +123,20 @@ class FirmsFunds(IslandStage):
             )
             short = keep[f.id] + owed - ledger.money(island, entity)
             if short > 0:
-                co.draw(island, f, short)
+                # W-320（firms.pool_operating）: 次の支払い（賃金・投入財・電気代）の不足も、企業の
+                # 預金で足りなければ兄弟の施設の手元の余りから回す（変動費の利益が出ている施設
+                # だけ）。前は返済と未払いだけを回し、黒字の工場が手元を持ったまま、同じ企業の
+                # 店が電気代を払えずに止まり、チェーンごと差し押さえになっていた
+                pool = None
+                if settings.get("pool_operating", False):
+                    if rates is None:
+                        rates = freight_rates.facility_rates(island, ctx.defs, config)
+                    wage = f.economy.get("wage", 0)
+                    margin = variable_profit(
+                        ctx.defs, config, f, island.economy.prices, wage, rates.get(f.id, 0)
+                    )
+                    pool = ctx if margin > 0 else None
+                co.draw(island, f, short, pool)
             # 企業の預金で足りなければ、返済と未払いの分をほかの施設の手元の余りから回す
             # （資金の一本化。回7 後半）
             service = banks.debt_service(island, entity, ctx.turn)
