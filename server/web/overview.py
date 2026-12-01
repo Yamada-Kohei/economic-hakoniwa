@@ -1214,6 +1214,9 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         "turn_schedule": display.turn_schedule(world),
         "stats_turn": stats_turn,
         "indicators": indicators(stats, before, currency),
+        "gdp_breakdown": reports.gdp_breakdown(
+            latest, rankings.official_currency(island, stats_turn)
+        ),
         "notable_changes": notable_changes(stats, before, currency),
         **reports.yield_data(island),
         "politics": politics,

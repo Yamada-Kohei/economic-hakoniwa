@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n l10n static calendar_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -32,6 +32,67 @@
 {% else %}
 <p class="muted">{% translate "未集計です。最初のターンの更新後に表示されます。" %}</p>
 {% endif %}
+
+<section class="panel" id="gdp-breakdown" aria-labelledby="gdp-breakdown-title">
+  <h2 id="gdp-breakdown-title">{% translate "GDP の内訳" %}{% if stats_turn is not None %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% endif %}</h2>
+  {% if gdp_breakdown.currency.official %}
+  <p class="hint">{% blocktranslate with c=gdp_breakdown.currency.name %}金額は公式の基準通貨「{{ c }}」に換算しています。{% endblocktranslate %}</p>
+  {% elif gdp_breakdown.currency.name %}
+  <p class="hint">{% blocktranslate with c=gdp_breakdown.currency.name %}公式の換算レートがないため、金額はこの国の通貨「{{ c }}」で表示しています。{% endblocktranslate %}</p>
+  {% endif %}
+  <div class="gdp-breakdown-grid">
+    {% for group in gdp_breakdown.sides %}
+    <div>
+      <h3 id="gdp-side-{{ forloop.counter }}">{{ group.title }}</h3>
+      {% if group.rows %}
+      <table class="goods money-table" aria-labelledby="gdp-side-{{ forloop.counter }}">
+        <thead>
+          <tr><th scope="col">{% translate "項目" %}</th><th scope="col" class="num">{% translate "今月の額" %}</th><th scope="col" class="num">{% translate "割合" %}</th></tr>
+        </thead>
+        <tbody>
+          {% for row in group.rows %}
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            <td class="num{% if row.value < 0 %} loss{% endif %}">{{ row.text }}</td>
+            <td class="num">{{ row.share }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if group.total %}
+        <tfoot>
+          <tr class="total"><th scope="row">{{ group.total.label }}</th><td class="num">{{ group.total.text }}</td><td class="num">{{ group.total.share }}</td></tr>
+        </tfoot>
+        {% endif %}
+      </table>
+      {% else %}
+      <p class="muted">{% translate "この月の内訳はまだ記録されていません。" %}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="gdp-charts"
+       data-url="{% url 'api_island_economy' island.id %}?currency=official&amp;to={{ stats_turn|default_if_none:0|unlocalize }}"
+       data-turn="{{ stats_turn|default_if_none:0|unlocalize }}" data-currency="{{ gdp_breakdown.currency.symbol }}">
+    <h3>{% translate "今月の割合" %}</h3>
+    <p class="hint">{% translate "円グラフは 0 より大きい項目だけを分けています（輸入の控除や、減った在庫は入りません）。" %}</p>
+    <div class="gdp-breakdown-grid">
+      {% for group in gdp_breakdown.sides %}
+      <figure class="chart" data-pie="{{ group.names }}" data-label="{% blocktranslate with title=group.title %}{{ title }}の今月の割合{% endblocktranslate %}">
+        <figcaption>{{ group.title }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <h3>{% translate "直近2年の推移" %}</h3>
+    <div class="gdp-breakdown-grid">
+      {% for group in gdp_breakdown.sides %}
+      <figure class="chart" data-names="{{ group.names }}" data-label="{% blocktranslate with title=group.title %}{{ title }}の推移（直近2年）{% endblocktranslate %}">
+        <figcaption>{{ group.title }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 
 <section class="panel" id="strengths">
   <h2>{% translate "得意産業と称号" %}</h2>

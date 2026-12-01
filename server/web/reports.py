@@ -96,10 +96,46 @@ FLOW_NAMES = {
     ("out", "subsidy"): "補助金で国庫から出た現金（計画経済の価格の補助は独立採算の施設などの分）",
 }
 
+GDP_BREAKDOWN = (
+    (
+        "spending",
+        gettext_lazy("支出の側"),
+        "gdp.spending",
+        (
+            ("gdp.spend.households", gettext_lazy("家計の消費")),
+            ("gdp.spend.housing", gettext_lazy("住宅投資")),
+            ("gdp.spend.government", gettext_lazy("政府の消費")),
+            ("gdp.spend.construction", gettext_lazy("建設・設備投資")),
+            ("gdp.spend.inventory", gettext_lazy("施設の在庫の増減")),
+            ("gdp.spend.warehouse", gettext_lazy("国の倉庫の出入り")),
+            ("gdp.spend.exports", gettext_lazy("輸出")),
+            ("gdp.spend.imports", gettext_lazy("輸入（控除）")),
+        ),
+    ),
+    (
+        "production",
+        gettext_lazy("生産の側"),
+        "gdp",
+        (
+            ("gdp.prod.agriculture", gettext_lazy("農林水産業")),
+            ("gdp.prod.mining", gettext_lazy("鉱業")),
+            ("gdp.prod.manufacturing", gettext_lazy("製造業")),
+            ("gdp.prod.power", gettext_lazy("電力")),
+            ("gdp.prod.construction", gettext_lazy("建設業")),
+            ("gdp.prod.services", gettext_lazy("商業・サービス")),
+            ("gdp.prod.transport_trade", gettext_lazy("運輸・商社")),
+            ("gdp.prod.government", gettext_lazy("公的サービス")),
+            ("gdp.prod.household_production", gettext_lazy("家計の生産")),
+            ("gdp.prod.other", gettext_lazy("その他")),
+        ),
+    ),
+)
+
 # 名前で決まる統計（display.SUMMARY_STATS に足す分）。単位は display.stat_text と同じ
 _EXTRA_STATS = [
     ("gdp.spending", "GDP（支出の側）", "money"),
     ("gdp.gap", "GDP の生産の側と支出の側の差", "%"),
+    *((name, label, "money") for _, _, _, parts in GDP_BREAKDOWN for name, label in parts),
     ("debt_ratio", "国債の残高（GDP の1年分に対する割合）", "%"),
     ("wage.min", "最も低い賃金", "money"),
     ("wage.max", "最も高い賃金", "money"),
@@ -763,6 +799,45 @@ def default_names() -> list[str]:
     for chart in economy_charts():
         names += [n for n in chart["names"] if n not in names]
     return names
+
+
+def gdp_breakdown(stats: dict[str, float], currency: dict[str, Any]) -> dict[str, Any]:
+    """経済の画面と国の要約に出す、今月の額と各側の合計に対する割合。"""
+    sides = []
+    for key, title, total_key, parts in GDP_BREAKDOWN:
+        total = stats.get(total_key)
+        rows = [
+            _gdp_row(name, label, stats[name], total, currency)
+            for name, label in parts
+            if name in stats
+        ]
+        sides.append(
+            {
+                "key": key,
+                "title": title,
+                "names": ",".join(name for name, _ in parts),
+                "rows": rows,
+                "total": _gdp_row(total_key, gettext_lazy("合計"), total, total, currency)
+                if rows and total is not None
+                else None,
+            }
+        )
+    return {"currency": currency, "sides": sides}
+
+
+def _gdp_row(
+    key: str, label: str, value: float, total: float | None, currency: dict[str, Any]
+) -> dict[str, Any]:
+    share = value / total if total else None
+    amount = value * currency["factor"]
+    return {
+        "key": key,
+        "label": label,
+        "value": amount,
+        "text": display.stat_text(key, amount, "money", currency["symbol"]),
+        "share_value": share,
+        "share": "—" if share is None else f"{share:.1%}",
+    }
 
 
 def stat_rows(

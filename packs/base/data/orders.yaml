@@ -561,7 +561,7 @@ accept_contract:
       delivery: {enum: [market, warehouse]}  # 買い手として受けるとき、届いた物の行き先（省くと market）
 
 cancel_contract:
-  admin_cost: 1
+  admin_cost: 0  # 断る・やめる・札を入れるは事務の手間が小さい（W-322、倭国さん #31/28）
   secret: true
   payload:
     type: object
@@ -589,7 +589,7 @@ open_tender:
       delivery: {enum: [market, warehouse]}
 
 bid_tender:
-  admin_cost: 1
+  admin_cost: 0  # 断る・やめる・札を入れるは事務の手間が小さい（W-322、倭国さん #31/28）
   secret: always   # 札は伏せる（実行した後も、札を入れた国だけに見せる。FX-71）
   payload:
     type: object
