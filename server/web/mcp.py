@@ -201,7 +201,7 @@ TURN = {"type": "integer", "description": "ターン"}
 PAGE = {"type": "integer", "minimum": 1, "description": "ページ（1 から）"}
 
 REPORTS = {
-    "economy": "経済（主な指標と国勢の今の値・得意産業と称号・stats で読める統計の名前 choices）",
+    "economy": "経済（主な指標と国勢の今の値・GDP の内訳・得意産業と称号・統計の名前 choices）",
     "market": "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・"
     "none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・"
     "買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、"
@@ -304,7 +304,7 @@ def _tile(request, args):
 
 def _stats(request, args):
     path = f"/api/islands/{_island_id(request, args)}/economy"
-    query = {"names": args["names"], "from": args.get("from"), "to": args.get("to")}
+    query = {k: args.get(k) for k in ("names", "from", "to", "currency")}
     return call_ok(request, "GET", path, query=query)
 
 
@@ -878,7 +878,8 @@ TOOLS = [
         "買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減のわけ（population_changes）、"
         "飢えている家計の層とそのわけ（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、"
         "満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、"
-        "貿易の 1 行（trade。輸出・輸入と海外の商人に払った額）。"
+        "貿易の 1 行（trade。輸出・輸入と海外の商人に払った額）、"
+        "今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）。"
         "自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・"
         "赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・"
         "未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・"
@@ -947,9 +948,17 @@ TOOLS = [
         "統計の推移",
         "統計の系列。names はカンマ区切り（例 gdp,cpi,unemployment,price.*。末尾の * はその頭の"
         "統計すべて）。使える名前は report page=economy の choices。範囲を省くと直近の 120 "
-        "ターン。頼める数には上限があり（limits）、超えた分は dropped に名前を返す。",
+        "ターン。GDP の内訳は gdp.spend.* と gdp.prod.*。currency=official で金額を末尾の"
+        "ターンの公式の基準通貨に直します。頼める数には上限があり（limits）、超えた分は dropped に"
+        "名前を返す。",
         _stats,
-        {"names": {"type": "string"}, "from": TURN, "to": TURN, "island": ISLAND},
+        {
+            "names": {"type": "string"},
+            "from": TURN,
+            "to": TURN,
+            "island": ISLAND,
+            "currency": {"type": "string", "enum": ["official"]},
+        },
         ("names",),
     ),
     Tool(
