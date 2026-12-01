@@ -408,6 +408,7 @@ class Recorder:
         w.held("unpaid_wages", "", unpaid, turn)
         able: Counter = Counter()  # 作り方を替えられる種類の、建った施設の数
         switched: Counter = Counter()
+        moves: dict[str, Counter] = {}  # 種類 → (前の作り方, 今の作り方) ごとの数
         recipes = {}
         for f in island.facilities:
             d = self.defs.facilities[f.kind]
@@ -420,8 +421,10 @@ class Recorder:
                 w.held("bank_rescue", bank, cb > 0 and alive, turn)
             if len(d.get("recipes", {})) > 1:
                 able[f.kind] += 1
-                if w.recipes.get(f.id, f.recipe) != f.recipe:
+                before = w.recipes.get(f.id, f.recipe)
+                if before != f.recipe:
                     switched[f.kind] += 1
+                    moves.setdefault(f.kind, Counter())[(before, f.recipe)] += 1
                 recipes[f.id] = f.recipe
             working = d.get("workers", 0) > 0 and d.get("category") != "housing" and located(f)
             # 管財人のもとの施設は、採算が合わない間は運転資金を借りずに止まる（FM-59）。理由が
@@ -437,7 +440,25 @@ class Recorder:
         w.recipes = recipes
         for kind, n in switched.items():
             if n >= HERD_MIN and n >= able[kind] * HERD_SHARE:
-                w.hit("herding", turn, f"{kind} {n}/{able[kind]}")
+                w.hit(
+                    "herding", turn, f"{kind} {n}/{able[kind]}（{self._moves(kind, moves[kind])}）"
+                )
+
+    def _moves(self, kind: str, moves: Counter) -> str:
+        """作り方の替え方を、作る物が変わった替え（作物を替えた: 同じ物に人が集まると値段が
+        崩れる）と、作る物は同じで作り方だけの替え（肥料を使い始めたなど: 投入財の需要が一度に
+        動く）に分けて書く（C4 の残り、12-01。herding を 1 件読むと、肥料の使い始めが同じターンに
+        そろった物だった）。"""
+        recipes = self.defs.facilities[kind]["recipes"]
+
+        def outputs(name: str) -> frozenset[str]:
+            return frozenset(recipes.get(name, {}).get("outputs", {}))
+
+        parts = [
+            f"{'作る物' if outputs(a) != outputs(b) else '作り方だけ'} {a}→{b} {n}"
+            for (a, b), n in sorted(moves.items())
+        ]
+        return "・".join(parts)
 
     @staticmethod
     def _watch_firms(island: IslandState, turn: int, w: Watch) -> None:
