@@ -37,10 +37,15 @@ def policy_rate(island: IslandState, ctx: StageContext) -> int:
     π は直近12ターンの物価上昇率、u は前のターンの失業率、u* はふつうの失業率。1ターンに
     central_bank.max_step まで動かし、central_bank.rate_range の中に収める。
     """
-    settings = ctx.config.get("central_bank")
+    return rule_rate(island, ctx.config)
+
+
+def rule_rate(island: IslandState, config: Any) -> int:
+    """policy_rate の式の中身（段の文脈なしで呼べる形。標準の計画も使う。W-323）。"""
+    settings = config.get("central_bank")
     pi = inflation(island.economy)
-    u = island.economy.finance.get("unemployment", ctx.config.get("labor.natural_unemployment"))
-    u_star = ctx.config.get("labor.natural_unemployment")
+    u = island.economy.finance.get("unemployment", config.get("labor.natural_unemployment"))
+    u_star = config.get("labor.natural_unemployment")
     target = (
         settings["natural_rate"]
         + pi

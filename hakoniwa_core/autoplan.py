@@ -190,10 +190,29 @@ def plan_turn(
         return []
     food = _food_orders(island, defs, config, turn)
     return (
-        _warehouse_sales(island, defs, config)
+        _monetary_orders(island, defs, config)
+        + _warehouse_sales(island, defs, config)
         + (food or _crop_orders(island, defs, config, turn))
         + _plan_rest(island, defs, config, turn)
     )
+
+
+def _monetary_orders(island: IslandState, defs: Defs, config: GameConfig) -> list[tuple[str, dict]]:
+    """W-323（central_bank.planner_follows_rule）: 中央銀行が独立していない島で、標準の計画（政府）
+    が政策金利を、独立した中央銀行と同じ式（policy_rate）で決める。前は標準の計画が金利を決めず、
+    物価が上がり続けても初めの金利のまま動かなかった（small 種 2 の島 4 で 280 ターン 3%）。
+    計画経済の島（国立銀行は国の計画の窓口）は外す。"""
+    from hakoniwa_core.economy import plan as planning
+    from hakoniwa_core.modules.central_bank import rule_rate
+
+    if not config.get("central_bank").get("planner_follows_rule", False):
+        return []
+    if island.policy.cb_independent or planning.is_planned(island, defs):
+        return []
+    new = rule_rate(island, config)
+    if new == island.policy.policy_rate:
+        return []
+    return [("set_monetary_policy", {"policy_rate": new * 100 / BASIS})]
 
 
 def _plan_rest(
