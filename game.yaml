@@ -669,6 +669,9 @@ loans:
   # 保証金は仕入れの 1〜3 割）
   trade_ratio: 0.8
   arrears_limit: 3      # 返済がこのターン数続けて遅れたら倒産
+  # W-238: 資本家階級の株担保の借入の返済を、銀行の段で払いきれなければ、配当の入った後（参入と退出の段の
+  # 初め）に払う。遅れはそこでも足りないときだけ数える
+  pledge_after_dividends: true
 
 central_bank:
   policy_rate: 0.03     # 初めの政策金利

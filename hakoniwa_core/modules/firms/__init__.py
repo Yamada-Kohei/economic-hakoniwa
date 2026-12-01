@@ -131,7 +131,7 @@ from hakoniwa_core.economy.start import (
     operating_cost,
 )
 from hakoniwa_core.geo import within
-from hakoniwa_core.modules.banking import entry_policy, is_planned
+from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.market import MISSED
@@ -467,6 +467,8 @@ class EntryExit(IslandStage):
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
         if not island.has_economy:
             return
+        # 銀行の段で払いきれなかった株担保の借入の返済を、配当の入った後・出資の前に払う（W-238）
+        settle_pledge_later(island, ctx)
         self._record_shortages(island, ctx)
         self._review_recipes(island, ctx)
         self._exits(island, ctx)

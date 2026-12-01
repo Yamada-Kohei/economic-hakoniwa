@@ -65,6 +65,34 @@ from hakoniwa_core.trade import is_trader, traders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
 
+# 銀行の段で払いきれなかった資本家階級の株担保の借入の返済（融資の番号 → 残りの額。W-238）
+PLEDGE_LATER = "pledge_later"
+
+
+def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
+    """W-238（loans.pledge_after_dividends）: 銀行の段で払いきれなかった資本家階級の株担保の借入の
+    返済を、配当の入った後（参入と退出の段の初め。出資に回す前）に払う。ここでも足りなければ遅れの
+    回数を 1 つ増やし、続けて loans.arrears_limit 回なら残りを銀行の損として消す。"""
+    later = island.scratch.pop(PLEDGE_LATER, None)
+    if not later:
+        return
+    by_id = {x.id: x for x in island.loans}
+    for loan_id, left in sorted(later.items()):
+        loan = by_id.get(loan_id)
+        if loan is None:
+            continue
+        balance = banks.outstanding(island, loan)
+        due = min(left, balance)
+        paid = min(due, funds.available(island, Payer(loan.borrower)))
+        banks.repay(island, loan, paid)
+        if paid < due:
+            loan.arrears += 1
+            Banking._write_off_mortgage(island, ctx, loan)
+        else:
+            loan.arrears = 0
+        stats = island.stats
+        stats["loans.pledge_paid_late"] = stats.get("loans.pledge_paid_late", 0) + paid
+
 
 def deposits_of(island: IslandState, bank: str) -> int:
     """銀行が出している預金の合計。"""
@@ -197,10 +225,36 @@ class Banking(IslandStage):
                 if short > 0 and owner_entity(f) == ledger.GOV:
                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
+            later = bool(ctx.config.get("loans").get("pledge_after_dividends", False))
             for loan, interest, principal in rows:
+                if later and loan.purpose == banks.PLEDGE and borrower == household(OWNERS):
+                    self._pay_pledge_now(island, loan, interest, principal)
+                    continue
                 self._pay_loan(island, loan, interest, principal)
                 if loan.purpose in (banks.MORTGAGE, banks.PLEDGE):
                     self._write_off_mortgage(island, ctx, loan)
+
+    def _pay_pledge_now(
+        self, island: IslandState, loan: Loan, interest: int, principal: int
+    ) -> None:
+        """W-238（loans.pledge_after_dividends）: 資本家階級の株担保の借入は、銀行の段で払えるだけ
+        払い、
+        足りない分は遅れにせず、配当の入った後（参入と退出の段の初め、settle_pledge_later）に払う。
+        配当は銀行の段より後に入るので、ターンの終わりには足りるのに、銀行の段で預金が足りずに遅れ、
+        3 回続いて焦げ付いていた（9 ターン目に半分ほどの島。担保の株は借入の数十倍あった）。
+        月の返済を月の収入から払う、現実の返し方に合わせる。"""
+        money = funds.available(island, Payer(loan.borrower))
+        paid_interest = min(interest, money)
+        paid_principal = min(principal, money - paid_interest)
+        # 払えなかった利子は残高に足される（_pay_loan）ので、後で返す額は元金として返す
+        left = interest - paid_interest + principal - paid_principal
+        arrears = loan.arrears
+        self._pay_loan(island, loan, interest, principal)
+        loan.arrears = arrears
+        if left > 0:
+            island.scratch.setdefault(PLEDGE_LATER, {})[loan.id] = left
+        else:
+            loan.arrears = 0
 
     @staticmethod
     def _accrue(island: IslandState, loan: Loan, interest: int) -> None:

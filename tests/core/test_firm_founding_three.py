@@ -147,6 +147,9 @@ def test_new_firms_put_up_more_equity_than_firms_with_a_track_record(game, base)
     firm = co.entity(number)
     # 資本家階級は新しい会社の出資を出せるが、同業の企業のほうが預金が多い
     startup_equity = round_money(amount * config.get("firms.startup_equity_share"))
+    # 株担保の借入の返済の取り置き（_pledge_keep）で出資の余力が変わらないよう、借入を消しておく
+    # （W-238 で焦げ付きが無くなり、土台の世界に借入が残るようになった）
+    _clear_pledges(island)
     _set_owners(island, startup_equity * 2)
     ledger.pay(island, ledger.GOV, firm, startup_equity * 4, "subsidy")
     plan = EntryExit()._finance(island, ctx, amount, 10**12, other)
