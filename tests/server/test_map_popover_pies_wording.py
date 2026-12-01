@@ -40,8 +40,12 @@ def test_report_pages_offer_pie_charts(client, played):
     _, (alice, bob, _), (a, _, _) = played
     client.force_login(bob)  # ほかの国の人
     economy = client.get(f"/islands/{a.id}/economy/").content.decode()
-    pie = re.search(r'data-pie="([^"]+)"', economy).group(1).split(",")
-    assert sorted(pie) == sorted(f"layer.{layer}.persons" for layer in reports.LAYER_NAMES)
+    pies = [p.split(",") for p in re.findall(r'data-pie="([^"]+)"', economy)]
+    layers = sorted(f"layer.{layer}.persons" for layer in reports.LAYER_NAMES)
+    assert layers in [sorted(p) for p in pies]
+    # GDP の内訳（W-321）も、支出の側と生産の側を円グラフで出す
+    assert any(all(n.startswith("gdp.spend.") for n in p) for p in pies)
+    assert any(all(n.startswith("gdp.prod.") for n in p) for p in pies)
     fiscal = client.get(f"/islands/{a.id}/fiscal/").content.decode()
     assert 'data-pie="fiscal.in.*"' in fiscal and 'data-pie="spent.*"' in fiscal
 
