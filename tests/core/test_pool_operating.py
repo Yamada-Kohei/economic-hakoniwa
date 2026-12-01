@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import copy
 
-import pytest
-
 import hakoniwa_core.modules.companies as companies
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import banks, facility_entity
