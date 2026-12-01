@@ -22,7 +22,9 @@ TRADE の部門に足します。
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
+from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.units import money_of
 
@@ -169,38 +171,83 @@ def gdp_gap(production: int, spending: int, floor: int) -> float:
     return abs(production - spending) / max(abs(production), abs(spending), floor, 1)
 
 
-def gdp(island: IslandState, inventory: Mapping[int, int]) -> tuple[int, int]:
-    """このターンの GDP（生産の側, 支出の側）。inventory は inventory_changes の結果。"""
+_GDP_FACILITY_SECTORS = {
+    "industry": "manufacturing",
+    "power": "power",
+    "construction": "construction",
+    "commerce": "services",
+    "transport": "transport_trade",
+    "trade": "transport_trade",
+}
+
+
+def _gdp_sector(spec: Mapping[str, Any]) -> str:
+    if spec.get("public_service"):
+        return "government"
+    category = spec.get("category")
+    # 建材工場など、経験の分類（industry）が鉱業でも、工場（category: industry）は製造業。
+    if category == "primary" and spec.get("industry") in {"agriculture", "mining"}:
+        return spec["industry"]
+    return _GDP_FACILITY_SECTORS.get(category, "other")
+
+
+def gdp(
+    island: IslandState, inventory: Mapping[int, int], *, defs: Defs | None = None
+) -> tuple[int, int]:
+    """このターンの GDP（生産の側, 支出の側）。inventory は inventory_changes の結果。
+
+    記録の段から定義を渡すと、同じ足し算の内訳を統計にも残す。
+    """
     facilities = facility_items(island)
-    production = 0
+    by_id = (
+        {f.id: _gdp_sector(defs.facilities.get(f.kind, {})) for f in island.facilities}
+        if defs is not None
+        else {}
+    )
+    production = dict.fromkeys(
+        (
+            "agriculture",
+            "mining",
+            "manufacturing",
+            "power",
+            "construction",
+            "services",
+            "transport_trade",
+            "government",
+            "household_production",
+            "other",
+        ),
+        0,
+    )
     for facility, items in facilities.items():
-        production += value_added({**items, INVENTORY: inventory.get(facility, 0)})
+        production[by_id.get(facility, "other")] += value_added(
+            {**items, INVENTORY: inventory.get(facility, 0)}
+        )
     for facility, change in inventory.items():
         if facility not in facilities:
-            production += change
+            production[by_id.get(facility, "other")] += change
     hh = sector(island, HOUSEHOLDS)
     site = sector(island, CONSTRUCTION)
     store = sector(island, WAREHOUSE)
     gov = sector(island, GOVERNMENT)
     trade = sector(island, TRADE)
-    production += site.get("wages", 0) + gov.get("wages", 0)
-    production += sector(island, SUBSISTENCE).get("sales", 0)  # 家計が作って売った分
-    spending = (
-        hh.get("goods", 0)
-        + hh.get("electricity", 0)
-        + hh.get("freight", 0)
-        + hh.get("housing", 0)
-        + site.get("materials", 0)
+    production["construction"] += site.get("wages", 0)
+    production["government"] += gov.get("wages", 0)
+    production["household_production"] = sector(island, SUBSISTENCE).get("sales", 0)
+    spending = {
+        "households": hh.get("goods", 0) + hh.get("electricity", 0) + hh.get("freight", 0),
+        "government": gov.get("wages", 0) + gov.get("goods", 0) + gov.get("freight", 0),
+        "housing": hh.get("housing", 0),
+        "construction": site.get("materials", 0)
         + site.get("freight", 0)
         + site.get("wages", 0)
-        + site.get("contracted", 0)
-        + sum(inventory.values())
-        + store.get("purchases", 0)
-        - store.get("sales", 0)
-        + gov.get("wages", 0)
-        + gov.get("goods", 0)
-        + gov.get("freight", 0)
-        + trade.get("exports", 0)
-        - trade.get("imports", 0)
-    )
-    return production, spending
+        + site.get("contracted", 0),
+        "inventory": sum(inventory.values()),
+        "warehouse": store.get("purchases", 0) - store.get("sales", 0),
+        "exports": trade.get("exports", 0),
+        "imports": -trade.get("imports", 0),
+    }
+    if defs is not None:
+        island.stats.update((f"gdp.prod.{key}", amount) for key, amount in production.items())
+        island.stats.update((f"gdp.spend.{key}", amount) for key, amount in spending.items())
+    return sum(production.values()), sum(spending.values())

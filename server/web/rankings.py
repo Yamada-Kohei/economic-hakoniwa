@@ -123,6 +123,29 @@ def official_snapshot(
     return entry["anchor"], {int(c): float(r) for c, r in entry["rates"].items()}
 
 
+def official_currency(island: m.Island, turn: int | None) -> dict[str, Any]:
+    """指定ターンの公式の基準通貨と換算係数。換算先がなければ島の通貨で表示する。"""
+    snapshot = official_snapshot(island.world, turn)
+    names = island.names or {}
+    factor = None
+    if snapshot is not None:
+        anchor, rates = snapshot
+        factor = rates.get(island.id)
+        if factor is not None and anchor != island.id:
+            anchor_row = island.world.islands.filter(pk=anchor)
+            anchor_names = anchor_row.values_list("names", flat=True).first()
+            if anchor_names is None:
+                factor = None
+            else:
+                names = anchor_names
+    return {
+        "symbol": names.get("currency_symbol", ""),
+        "name": names.get("currency", ""),
+        "factor": 1.0 if factor is None else factor,
+        "official": factor is not None,
+    }
+
+
 def _official_view(
     world: m.World, snap: tuple[int, dict[int, float]] | None, islands: dict[int, dict[str, Any]]
 ) -> dict[str, Any] | None:

@@ -131,7 +131,8 @@ export class ChartGroup {
     let data;
     try {
       const q = `names=${encodeURIComponent(names.join(","))}&${rangeQuery(range, this.turn)}`;
-      data = await getJson(`${this.url}?${q}`);
+      const separator = this.url.includes("?") ? "&" : "?";
+      data = await getJson(`${this.url}${separator}${q}`);
     } catch {
       for (const item of this.items) (item.figure.dataset.pie ? this.pieOf(item, "") : this.chartOf(item, "")).fail();
       return;
@@ -250,15 +251,15 @@ function keysOf(names, data) {
   return keys;
 }
 
-/** 画面の #charts（data-url・data-turn・data-currency）のグラフを作って読み込む。 */
-export function mountCharts(root = document.getElementById("charts")) {
+/** 画面の #charts（data-url・data-turn・data-currency）のグラフを作り、指定した初期の期間で読み込む。 */
+export function mountCharts(root = document.getElementById("charts"), range) {
   if (!root) return null;
   const group = new ChartGroup(root.querySelectorAll("figure[data-names], figure[data-pie]"), {
     url: root.dataset.url,
     turn: Number(root.dataset.turn || 0),
     currency: root.dataset.currency || "",
   });
-  group.load();
+  group.load(range);
   const section = root.closest("section") || document;
   attachRange(section, (range) => group.load(range));
   return group;

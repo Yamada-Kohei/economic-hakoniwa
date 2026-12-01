@@ -175,12 +175,14 @@ def _report(request, island_id: int, page: str, title: str) -> tuple[Island, dic
 
 
 def economy_page(request, island_id: int):
-    """経済: 主な指標の直近の値と、その推移のグラフ。"""
+    """経済: 主な指標の直近の値、GDP の内訳と推移のグラフ。"""
     island, context, stats = _report(request, island_id, "economy", "経済")
     currency = context["currency"]
+    gdp_currency = rankings.official_currency(island, context["stats_turn"])
     charts = [{**c, "names": ",".join(c["names"])} for c in reports.economy_charts()]
     context.update(
         tiles=reports.stat_rows(reports.with_fiscal(stats), reports.ECONOMY_TILES, currency),
+        gdp_breakdown=reports.gdp_breakdown(stats, gdp_currency),
         summary=display.summary(stats, currency),
         charts=charts,
         choices=reports.stat_choices(island, context["mine"]),

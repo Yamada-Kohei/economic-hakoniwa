@@ -288,6 +288,7 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chart-range button { min-height: 28px; padding: 2px 10px; border: 1px solid var(--border); background: var(--panel); border-radius: 4px; }
 .chart-range button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.gdp-breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; }
 figure.chart { margin: 0; min-width: 0; --chart-muted: #4f62a0; --chart-grid: #dde7fb; }
 figure.chart figcaption { font-weight: bold; font-size: 0.95em; margin-bottom: 4px; }
 figure.chart select { max-width: 100%; }

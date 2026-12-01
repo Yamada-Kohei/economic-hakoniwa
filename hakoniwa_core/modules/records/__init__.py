@@ -186,7 +186,7 @@ class Records(IslandStage):
         inventory = island.scratch.get("inventory_changes")
         if inventory is None:
             inventory = books.inventory_changes(island, prices)
-        production, spending = books.gdp(island, inventory)
+        production, spending = books.gdp(island, inventory, defs=defs)
         stats["gdp"] = production
         stats["gdp.spending"] = spending
         stats["housing.investment"] = books.sector(island, books.HOUSEHOLDS).get("housing", 0)
