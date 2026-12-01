@@ -378,6 +378,13 @@ def layer_share(offered: int, planned: int, all_planned: int) -> int:
     return -(-offered * planned // max(1, all_planned))
 
 
+def high_tiers(settings: dict[str, Any]) -> tuple[list[float], float] | None:
+    """W-320（household.elastic_above）: 消費財の上の段（倍率, 弾力性）。切なら None。"""
+    if not settings.get("elastic_above", False):
+        return None
+    return settings["consumer_goods_high_tiers"], settings["consumer_goods_high_elasticity"]
+
+
 def consumer_tiers(
     budget: int,
     price: int,
@@ -386,8 +393,14 @@ def consumer_tiers(
     tax: int,
     current: int = 0,
     low_tiers: list[float] | None = None,
+    high: tuple[list[float], float] | None = None,
 ) -> list[tuple[int, int]]:
     """消費財の注文（量, 指値）の段。
+
+    high =（上の段の倍率, 弾力性 e）を渡すと（W-320。household.elastic_above）、いつもの値段の
+    tiers の一番上より高い段も足す。上の段 t では、使う額を budget ×（一番上の段 ÷ t）^e に減らした
+    量まで買う（高いほど少なく買い、一番上の段で 0 になる崖をなくす。現実の家計は値上がりした物を
+    少なめに買う）。
 
     指値はいつもの値段 price の tiers 倍で、運賃と税は量を決めるときに足す。今の値段 current が
     いつもの値段の一番下の段より安いときは、今の値段の low_tiers 倍の段も足す（値下がりした分だけ
@@ -400,12 +413,21 @@ def consumer_tiers(
     limits = {scale_price(price, tier) for tier in tiers}
     if current > 0 and low_tiers and current < min(limits):
         limits |= {scale_price(current, tier) for tier in low_tiers}
+    spend = dict.fromkeys(limits, budget)
+    if high is not None and tiers:
+        top = max(tiers)
+        upper, elasticity = high
+        for tier in upper:
+            if tier > top:
+                limit = scale_price(price, tier)
+                if limit not in spend:
+                    spend[limit] = round_money(budget * (top / tier) ** elasticity)
     out = []
     bought = 0
-    for limit in sorted(limits, reverse=True):
+    for limit in sorted(spend, reverse=True):
         if limit <= 0:
             continue
-        total = qty_for(budget, limit + part(limit, freight) + part(limit, tax))
+        total = qty_for(spend[limit], limit + part(limit, freight) + part(limit, tax))
         if total > bought:
             out.append((total - bought, limit))
             bought = total
@@ -3554,7 +3576,9 @@ class Market(IslandStage):
                 now = prices.get(good, 0)
                 portion = portions[good]
                 tax = taxes[good]
-                for qty, limit in consumer_tiers(portion, price, tiers, rate, tax, now, low):
+                for qty, limit in consumer_tiers(
+                    portion, price, tiers, rate, tax, now, low, high_tiers(settings)
+                ):
                     self._household_buy(
                         island, books_by_good, good, qty, limit, rate, tax, layer, priority
                     )
@@ -3606,7 +3630,9 @@ class Market(IslandStage):
         payer = Payer(household(layer))
         before = funds.available(island, payer)
         low = settings["consumer_goods_low_tiers"]
-        for qty, limit in consumer_tiers(portion, usual, tiers, 0, tax, now, low):
+        for qty, limit in consumer_tiers(
+            portion, usual, tiers, 0, tax, now, low, high_tiers(settings)
+        ):
             self._household_buy(island, books_by_good, good, qty, limit, 0, tax, layer, priority)
         return max(0, before - funds.available(island, payer))
 

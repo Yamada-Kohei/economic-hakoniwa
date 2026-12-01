@@ -453,6 +453,11 @@ household:
   consumer_goods_tiers: [0.95, 1.0, 1.05]
   # 今の値段がいつもの値段の一番下の段より安いときに足す段（今の値段に対する倍率。値下がりした分だけ多く買う）
   consumer_goods_low_tiers: [0.9, 0.95, 1.0]
+  # W-320: 入なら、いつもの値段の上の段（consumer_goods_tiers の一番上より高い倍率）でも、使う額を
+  # （一番上の段 ÷ 倍率）^弾力性 に減らして買う（一番上の段を超えたとたんに 0 になる崖をなくす。切では今までどおり）
+  elastic_above: false
+  consumer_goods_high_tiers: [1.15, 1.3, 1.5]
+  consumer_goods_high_elasticity: 1.0
   usual_price_turns: 12 # いつもの値段 = 直近このターン数の値段の平均
   # 売りに出ていたのに家計が1つも買わなかったターンがこの数続いた財は、いつもの値段をその間の売りの一番安い
   # 指値との半ばまで上げる（値上がりに少しずつ慣れる。回7 後半。W-77。economy/prices.py の adapt_usual）
