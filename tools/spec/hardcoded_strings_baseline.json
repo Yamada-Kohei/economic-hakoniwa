@@ -10,7 +10,7 @@
    "（直下）": 94
   },
   "python": {
-   "hakoniwa_core": 384,
+   "hakoniwa_core": 387,
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
@@ -22,7 +22,7 @@
    "server/orders": 24,
    "server/settings.py": 6,
    "server/turns": 75,
-   "server/web": 1452,
+   "server/web": 1446,
    "server/world": 146
   },
   "template": {
@@ -93,7 +93,7 @@
    "hakoniwa_core/economy/banks.py": 1,
    "hakoniwa_core/economy/companies.py": 2,
    "hakoniwa_core/economy/funds.py": 2,
-   "hakoniwa_core/gate.py": 36,
+   "hakoniwa_core/gate.py": 39,
    "hakoniwa_core/ledger.py": 12,
    "hakoniwa_core/log.py": 7,
    "hakoniwa_core/measure.py": 77,
@@ -203,10 +203,10 @@
    "server/web/chain.py": 14,
    "server/web/chain_map.py": 12,
    "server/web/diplomacy.py": 12,
-   "server/web/display.py": 314,
+   "server/web/display.py": 312,
    "server/web/facility_page.py": 50,
    "server/web/founding.py": 7,
-   "server/web/island_nav.py": 27,
+   "server/web/island_nav.py": 26,
    "server/web/management/commands/sync_updates.py": 2,
    "server/web/mcp.py": 220,
    "server/web/migrations/0001_access_counter_and_updates.py": 24,
@@ -222,8 +222,8 @@
    "server/web/templatetags/order_tags.py": 2,
    "server/web/todo.py": 48,
    "server/web/top.py": 4,
-   "server/web/trade.py": 51,
-   "server/web/views.py": 71,
+   "server/web/trade.py": 49,
+   "server/web/views.py": 70,
    "server/world/admin.py": 14,
    "server/world/apps.py": 1,
    "server/world/management/commands/check_defs.py": 3,
@@ -273,9 +273,9 @@
   }
  },
  "totals": {
-  "all": 3454,
+  "all": 3451,
   "js": 528,
-  "python": 2817,
+  "python": 2814,
   "template": 109
  },
  "version": 1
