@@ -5,7 +5,7 @@
 import { axisLabel, turnDate, turnsPerYear } from "../calendar.js";
 
 // 系列の色（並べた順に使う）
-export const COLORS = ["#2f6db5", "#d1495b", "#2e8b57", "#e08a00", "#7d5ba6", "#00838f", "#8d6e63", "#607d8b"];
+export const COLORS = ["#2f6db5", "#d1495b", "#2e8b57", "#e08a00", "#7d5ba6", "#00838f", "#8d6e63", "#607d8b", "#667228", "#a23b72"];
 
 const HEIGHT = 200; // 描く範囲の高さ（CSS ピクセル）
 const PAD = { top: 10, right: 12, bottom: 22 };

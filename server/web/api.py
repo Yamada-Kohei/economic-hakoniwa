@@ -585,6 +585,7 @@ def economy(request, island_id: int):
     """統計の系列。?names=gdp,cpi,price.*（末尾の * はその頭の統計すべて）&from=&to=（ターン）。
 
     名前を決めなければ経済の画面のグラフの統計を、範囲を決めなければ直近の 120 ターンを返す。
+    currency=official なら、お金の系列を末尾のターンの公式の基準通貨に直す。
     他国の島には銀行ごとの統計を返さない。
     """
     island = get_object_or_404(m.Island, pk=island_id)
@@ -592,6 +593,14 @@ def economy(request, island_id: int):
     start, end = reports.turn_range(island, request.GET.get("from"), request.GET.get("to"))
     mine = _mine(request, island)
     data = reports.series(island, names or reports.default_names(), start, end, mine)
+    if request.GET.get("currency") == "official":
+        basis = rankings.official_currency(island, end)
+        for name, unit in data["units"].items():
+            if unit == "money":
+                data["series"][name] = [
+                    v * basis["factor"] if v is not None else None for v in data["series"][name]
+                ]
+        return _json({**data, "mine": mine, "currency": basis["symbol"], "currency_basis": basis})
     return _json({**data, "mine": mine, "currency": _currency(island)})
 
 
@@ -611,6 +620,7 @@ def economy_overview(request, island_id: int):
             "currency": _currency(island),
             "tiles": reports.stats_part(reports.with_fiscal(stats), reports.ECONOMY_TILES),
             "summary": reports.stats_part(stats, summary_names),
+            "gdp_breakdown": reports.gdp_breakdown(stats, rankings.official_currency(island, turn)),
             "strengths": rankings.island_strengths(island, stats),
             "choices": reports.stat_choices(island, mine),
             # 幸福度の内訳（W-172。持ち主だけ。他国には None）
@@ -927,7 +937,7 @@ def me(request):
 
 @require_GET
 def summary(request, island_id: int):
-    """国の要約: 主な指標と前のターンからの変化、政情、止まった施設と工事、財の値段と品切れ、
+    """国の要約: 主な指標と GDP の内訳、前のターンからの変化、政情、施設と工事、財の値段と品切れ、
     満期の近い国債、直近のターンの出来事、注意、貿易の 1 行。持ち主には今月すべきこと（todo）・
     赤字の施設・命令の列と結果・公電も。"""
     island = get_object_or_404(m.Island.objects.select_related("owner", "world"), pk=island_id)

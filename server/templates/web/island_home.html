@@ -29,7 +29,9 @@
     {% include "web/stat_definitions.html" %}
     {% if summary %}
       <table class="info">
-        {% for row in summary %}<tr><th>{{ row.label }}</th><td>{{ row.text }}</td></tr>{% endfor %}
+        {% for row in summary %}
+        <tr><th>{{ row.label }}</th><td>{{ row.text }}{% if row.key == 'gdp' %} <a href="{% url 'island_economy' island.id %}#gdp-breakdown">{% translate "GDP の内訳" %}</a>{% endif %}</td></tr>
+        {% endfor %}
         {% if trade %}<tr><th>{% translate "貿易（1ターン）" %}</th><td>{{ trade.text }} <a href="{% url 'island_trade' island.id %}">{% translate "貿易の画面へ" %}</a></td></tr>{% endif %}
         {% if strengths.strengths %}<tr><th>{% translate "得意産業" %}</th><td>{% for x in strengths.strengths %}{{ x.name }}{% if x.rank %} <small class="muted">{% blocktranslate with r=x.rank %}世界 {{ r }} 位{% endblocktranslate %}</small>{% endif %}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endif %}
         {% if strengths.titles %}<tr><th>{% translate "称号" %}</th><td>{{ strengths.titles|join:"・" }}</td></tr>{% endif %}

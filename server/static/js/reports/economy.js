@@ -1,8 +1,9 @@
-// 経済の画面: 主な指標のグラフと、統計を選んで見るグラフ。
+// 経済の画面: GDP の内訳と主な指標のグラフ、統計を選んで見るグラフ。
 
 import { mountCharts } from "./common.js";
 
 const group = mountCharts();
+mountCharts(document.getElementById("gdp-charts"), 24);
 const choice = document.getElementById("stat-choice");
 const free = document.getElementById("free-chart");
 
