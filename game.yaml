@@ -767,7 +767,7 @@ power:
   good: electricity     # 電力の財
   # W-271: 発電所の操業目標を決める能力に、災害・暴動・攻撃で止まっている発電所を数えない（止まった
   # 国営の水力を数えて、ほかの発電所が操業目標を上げず停電が続いた）
-  target_skips_halted: false
+  target_skips_halted: true
   household_use: 0.0005 # 住民1人あたりの電力
   household_priority: 4 # 家庭への送電の優先順位（施設の優先順位と比べる）
   household_share: 0.3  # 家計が電気代に使う額の上限（使う額に対する割合、消費税込み）。household_curve が切ならこれを超える電気料金では層の全員が買わない
