@@ -19,12 +19,13 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Count, Max, Q
+from django.utils.translation import gettext, gettext_lazy
 
 from server.game import get_game
 from server.turns.models import TurnLog
 from server.world import models as m
 
-PROSPERITY = ("繁栄賞", "超繁栄賞", "究極繁栄賞")
+PROSPERITY = (gettext_lazy("繁栄賞"), gettext_lazy("超繁栄賞"), gettext_lazy("究極繁栄賞"))
 
 # 災難の出来事（ターンログの文の種類。名前が _ で終わるものは、その始まりの種類全部）
 CALAMITIES = (
@@ -121,21 +122,41 @@ def holders(world: m.World, only: int | None = None) -> dict[int, list[dict[str,
                 i,
                 f"prosperity_{level}",
                 PROSPERITY[level - 1],
-                f"人口が {levels[level - 1]:,} 人に届きました",
+                gettext("人口が {count} 人に届きました").format(count=f"{levels[level - 1]:,}"),
             )
         if kills[i] >= rule["peace_kills"]:
-            give(i, "peace", "平和賞", f"戦争で {kills[i]:,} 人を殺しました")
+            give(
+                i,
+                "peace",
+                gettext("平和賞"),
+                gettext("戦争で {count} 人を殺しました").format(count=f"{kills[i]:,}"),
+            )
         quiet = world.turn - max(unrest.get(i, 0), founded[i])
         if quiet >= rule["calm_turns"] and i not in fighting:
-            give(i, "calm", "平穏賞", f"{quiet} ターンのあいだ、災害も暴動も戦争もありません")
+            give(
+                i,
+                "calm",
+                gettext("平穏賞"),
+                gettext("{turns} ターンのあいだ、災害も暴動も戦争もありません").format(turns=quiet),
+            )
         if calamities.get(i, 0) >= rule["calamity_count"]:
-            give(i, "calamity", "災難賞", f"災難の出来事が {calamities[i]} 件ありました")
+            give(
+                i,
+                "calamity",
+                gettext("災難賞"),
+                gettext("災難の出来事が {count} 件ありました").format(count=calamities[i]),
+            )
     alive = [i for i in islands if not i["inactive"]]
     if alive:
         oldest = min(alive, key=lambda i: (founded[i["id"]], i["id"]))["id"]
         age = world.turn - founded[oldest]
         if age >= rule["cup_turns"] and oldest in island_ids:
-            give(oldest, "cup", "ターン杯", f"建国から {age} ターン、いちばん長く続いています")
+            give(
+                oldest,
+                "cup",
+                gettext("ターン杯"),
+                gettext("建国から {turns} ターン、いちばん長く続いています").format(turns=age),
+            )
     return out
 
 
@@ -166,7 +187,9 @@ def moments(world: m.World, island_id: int) -> list[dict[str, Any]]:
             {
                 "id": f"prosperity_{level}",
                 "name": PROSPERITY[level - 1],
-                "detail": f"人口が {levels[level - 1]:,} 人に届きました",
+                "detail": gettext("人口が {count} 人に届きました").format(
+                    count=f"{levels[level - 1]:,}"
+                ),
                 "turn": turn,
             }
         )
@@ -179,8 +202,10 @@ def moments(world: m.World, island_id: int) -> list[dict[str, Any]]:
         out.append(
             {
                 "id": "calamity",
-                "name": "災難賞",
-                "detail": f"災難の出来事が {rule['calamity_count']} 件ありました",
+                "name": gettext("災難賞"),
+                "detail": gettext("災難の出来事が {count} 件ありました").format(
+                    count=rule["calamity_count"]
+                ),
                 "turn": calamity_turns[rule["calamity_count"] - 1],
             }
         )
@@ -202,10 +227,10 @@ def moments(world: m.World, island_id: int) -> list[dict[str, Any]]:
                 out.append(
                     {
                         "id": "calm",
-                        "name": "平穏賞",
-                        "detail": (
-                            f"{rule['calm_turns']} ターンのあいだ、災害も暴動も戦争もありません"
-                        ),
+                        "name": gettext("平穏賞"),
+                        "detail": gettext(
+                            "{turns} ターンのあいだ、災害も暴動も戦争もありません"
+                        ).format(turns=rule["calm_turns"]),
                         "turn": reach,
                     }
                 )
