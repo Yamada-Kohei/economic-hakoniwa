@@ -1,0 +1,71 @@
+diff --git a/game.yaml b/game.yaml
+index 590a41a..ba10b5c 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -242,6 +242,8 @@ market:
+   # お金・扱える重さ・船など）財は、輸入が引き合う値段で上げ止めない（12-02 の full で入に。12 ターン以上の
+   # 食べ物の品切れ −25%・肉 −34%、崩れ 434→413、物価の差 +0.0002）
+   import_floor_needs_order: true
++  # W-200 直し 2: 原料が品切れで止まっている施設の変動費を、品切れの財の値段の上げ止めの候補にしない（測ってから）
++  floor_skips_starved: false
+   household_priority: 8 # 家計の買い注文の優先順位（値幅の端で止まって割り当てるとき）
+   # 操業目標 = (売れ行きの見込み ＋ (見込み × inventory_turns − 在庫) × inventory_adjust) ÷ 全力の産出
+   sales_smoothing: 0.5  # 売れ行きの見込みを、前のターンに売れた量へ近づける割合
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 171848b..382e3d4 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -5832,6 +5832,7 @@ class Market(IslandStage):
+         """
+         defs, config = ctx.defs, ctx.config
+         margin = to_basis(config.get("firms.recipe_margin"))
++        skip_starved = bool(config.get("market").get("floor_skips_starved", False))
+         floors = []
+         for f in island.facilities:
+             if not f.built or not fac.on_map(f):
+@@ -5845,6 +5846,13 @@ class Market(IslandStage):
+             wage = f.economy.get("wage", 0)
+             rate = rates.get(f.id, 0)
+             if fac.recipe_of(defs, f)["outputs"].get(good):
++                # W-200 直し 2: 原料が品切れで止まっている施設（前のターンに稼働率 0 で、わけが
++                # 原料の品切れ）は、値段が上がっても今は作れないので、今の作り方の変動費を上げ止めの
++                # 候補にしない（原料の値段が高くて止まった施設は、変動費にその値段が入っているので
++                # 残す）
++                starved = f.operating_rate == 0 and f.status.startswith(stops.INPUT + ":")
++                if skip_starved and starved:
++                    continue
+                 floors.append(unit_floor(defs, config, f, good, prices, wage, rate))
+                 continue
+             now: int | None = None
+diff --git a/tests/core/test_w200_import_floor.py b/tests/core/test_w200_import_floor.py
+index fcec6ca..11fd647 100644
+--- a/tests/core/test_w200_import_floor.py
++++ b/tests/core/test_w200_import_floor.py
+@@ -101,3 +101,27 @@ def test_import_blocked_needs_every_trader_to_fail(game, monkeypatch):
+     assert not traders.import_blocked(island, game.config, GOOD, TURN)
+     traders.goods_of(b)[GOOD][traders.IMPORT_TRY] = [TURN - 1, 0]
+     assert traders.import_blocked(island, game.config, GOOD, TURN)
++
++
++@pytest.mark.parametrize(
++    ("enabled", "status", "counted"),
++    [
++        (False, "input:grain", True),  # 切: 前のとおり、止まった工場の変動費も候補
++        (True, "input:grain", False),  # 入: 原料の品切れで止まった工場は今は作れない
++        (True, "input_price:grain", True),  # 入: 原料が高くて止まった工場は変動費に値段が入る
++        (True, "workers", True),  # 入: 原料の品切れでないわけは前のとおり
++    ],
++)
++def test_starved_factory_cost_is_not_a_floor(game, monkeypatch, enabled, status, counted):
++    """W-200 直し 2: 原料が品切れで止まっている施設の変動費は、品切れの財の値段の上げ止めの
++    候補にしない（market.floor_skips_starved）。"""
++    island = make_island(game)
++    home(game, island, 9, 9, 4000)
++    with_economy(game, island)
++    factory = add(island, "food_factory", 5, 5)
++    factory.operating_rate = 0
++    factory.status = status
++    ctx = context(game, WorldState(turn=TURN - 1, seed=1, islands={island.id: island}), "test")
++    monkeypatch.setitem(game.config.get("market"), "floor_skips_starved", enabled)
++    floors = Market._supply_floors(island, ctx, "food", island.economy.prices, {})
++    assert bool(floors) == counted

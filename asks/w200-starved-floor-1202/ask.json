@@ -1,0 +1,718 @@
+{
+ "name": "w200-starved-floor-1202",
+ "commit": "62cd9e60665c2cbff57631179d503343a5f0bd8e",
+ "pool": "any",
+ "files": [
+  "w200_probe.py"
+ ],
+ "patches": [
+  "w200-fix2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w200-off-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-plan-s1"
+   ],
+   "summary": [
+    "w200-off-plan-s1.json",
+    "w200-off-plan-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-plan-s1"
+   ],
+   "summary": [
+    "w200-on-plan-s1.json",
+    "w200-on-plan-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-plan-s2"
+   ],
+   "summary": [
+    "w200-off-plan-s2.json",
+    "w200-off-plan-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-plan-s2"
+   ],
+   "summary": [
+    "w200-on-plan-s2.json",
+    "w200-on-plan-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-plan-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-plan-s3"
+   ],
+   "summary": [
+    "w200-off-plan-s3.json",
+    "w200-off-plan-s3.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-plan-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-plan-s3"
+   ],
+   "summary": [
+    "w200-on-plan-s3.json",
+    "w200-on-plan-s3.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-plan-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-plan-s4"
+   ],
+   "summary": [
+    "w200-off-plan-s4.json",
+    "w200-off-plan-s4.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-plan-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-plan-s4"
+   ],
+   "summary": [
+    "w200-on-plan-s4.json",
+    "w200-on-plan-s4.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-none-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-none-s1"
+   ],
+   "summary": [
+    "w200-off-none-s1.json",
+    "w200-off-none-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-none-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-none-s1"
+   ],
+   "summary": [
+    "w200-on-none-s1.json",
+    "w200-on-none-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-none-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-none-s2"
+   ],
+   "summary": [
+    "w200-off-none-s2.json",
+    "w200-off-none-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-none-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-none-s2"
+   ],
+   "summary": [
+    "w200-on-none-s2.json",
+    "w200-on-none-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-independent-s1"
+   ],
+   "summary": [
+    "w200-off-independent-s1.json",
+    "w200-off-independent-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-independent-s1"
+   ],
+   "summary": [
+    "w200-on-independent-s1.json",
+    "w200-on-independent-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-independent-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-independent-s2"
+   ],
+   "summary": [
+    "w200-off-independent-s2.json",
+    "w200-off-independent-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-independent-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-independent-s2"
+   ],
+   "summary": [
+    "w200-on-independent-s2.json",
+    "w200-on-independent-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-small-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-small-s1"
+   ],
+   "summary": [
+    "w200-off-small-s1.json",
+    "w200-off-small-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-small-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-small-s1"
+   ],
+   "summary": [
+    "w200-on-small-s1.json",
+    "w200-on-small-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-small-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-small-s2"
+   ],
+   "summary": [
+    "w200-off-small-s2.json",
+    "w200-off-small-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-small-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-small-s2"
+   ],
+   "summary": [
+    "w200-on-small-s2.json",
+    "w200-on-small-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-small-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-small-s3"
+   ],
+   "summary": [
+    "w200-off-small-s3.json",
+    "w200-off-small-s3.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-small-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-small-s3"
+   ],
+   "summary": [
+    "w200-on-small-s3.json",
+    "w200-on-small-s3.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-small-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-small-s4"
+   ],
+   "summary": [
+    "w200-off-small-s4.json",
+    "w200-off-small-s4.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-small-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-small-s4"
+   ],
+   "summary": [
+    "w200-on-small-s4.json",
+    "w200-on-small-s4.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-open-s1"
+   ],
+   "summary": [
+    "w200-off-open-s1.json",
+    "w200-off-open-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-open-s1"
+   ],
+   "summary": [
+    "w200-on-open-s1.json",
+    "w200-on-open-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-off-open-s2"
+   ],
+   "summary": [
+    "w200-off-open-s2.json",
+    "w200-off-open-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w200-on-open-s2"
+   ],
+   "summary": [
+    "w200-on-open-s2.json",
+    "w200-on-open-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-war-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-war-s1"
+   ],
+   "summary": [
+    "w200-off-war-s1.json",
+    "w200-off-war-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-war-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-war-s1"
+   ],
+   "summary": [
+    "w200-on-war-s1.json",
+    "w200-on-war-s1.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-off-war-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-off-war-s2"
+   ],
+   "summary": [
+    "w200-off-war-s2.json",
+    "w200-off-war-s2.w200.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w200-on-war-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--key",
+    "floor_skips_starved",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w200-on-war-s2"
+   ],
+   "summary": [
+    "w200-on-war-s2.json",
+    "w200-on-war-s2.w200.json"
+   ],
+   "large": []
+  }
+ ]
+}
