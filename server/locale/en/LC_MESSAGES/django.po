@@ -15203,7 +15203,7 @@ msgstr ""
 #: server/templates/accounts/api_keys.html
 #: server/templates/base.html
 msgid "経済版箱庭諸国"
-msgstr "Hakoniwa Nations: Economy Edition"
+msgstr "Hakoniwa: Island Nation Economy Simulator"
 
 #: server/templates/web/terms.html
 msgid "経済版箱庭諸国で遊ぶときの決まりです。登録した人は、この決まりに同意したものとします。"

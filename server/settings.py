@@ -52,6 +52,8 @@
   /api/ の呼び出しは 1 回に 1、/mcp は含まれるメッセージの数。server/accounts/keys.py）
 - HAKONIWA_MCP_MAX_BATCH: /mcp に 1 回の送信でまとめて送れるメッセージの数（既定 10。超えたら 1 件も
   実行せず断る。上の 0 でも適用）
+- HAKONIWA_LANGUAGES_EXTRA: 日本語のほかに選べるようにする言語（カンマ区切り。例: en。既定は空で
+  日本語だけ）。訳が途中までの言語を本番で出さないための絞り込み（docs/i18n.md の「訳の土台」）
 """
 
 from __future__ import annotations
@@ -218,7 +220,15 @@ LOGIN_REDIRECT_URL = "top"
 LOGOUT_REDIRECT_URL = "top"
 
 LANGUAGE_CODE = "ja"
-LANGUAGES = [("ja", "日本語"), ("en", "English")]
+# 選べる言語は既定では日本語だけ。訳が途中までの言語をそのまま選べると、
+# LocaleMiddleware が Accept-Language で拾って「半分だけ英語」の画面を
+# 本番で出してしまう。追加の言語は HAKONIWA_LANGUAGES_EXTRA で足した時だけ選べる。
+_LANGUAGE_NAMES = {"en": "English"}
+LANGUAGES = [("ja", "日本語")] + [
+    (code, _LANGUAGE_NAMES.get(code, code))
+    for code in (part.strip() for part in os.environ.get("HAKONIWA_LANGUAGES_EXTRA", "").split(","))
+    if code and code != LANGUAGE_CODE
+]
 LOCALE_PATHS = [BASE_DIR / "server" / "locale"]
 TIME_ZONE = "Asia/Tokyo"
 USE_I18N = True
