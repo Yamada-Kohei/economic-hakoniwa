@@ -142,6 +142,12 @@ COLLAPSE_KINDS = (
     "starved_without_benefit",  # 失業手当 0 の島で、COLLAPSE_SPAN ターンに飢えで亡くなった人が
     #                             初めの人口の FAMINE_SHARE 以上（手当のない国の飢え。回7）
 )
+# 崩れに入れず、別に数える動き（12-02。P1）。herding の中の、作る物は替えず作り方だけ替えた分
+# （肥料や機械化が同じ頃に広まる。現実の技術の広まり方で、値段が崩れる群れとは別）
+TREND_KINDS = ("tech_spread",)
+TREND_TITLES = {
+    "tech_spread": "同じ種類の施設の多くが、作る物は替えず作り方だけ替えた（技術の広まり）",
+}
 COLLAPSE_TITLES = {
     "famine": "飢饉（1年で人口の1%以上が飢えで亡くなる）",
     "population_drop": "国の出入りを除いて人口が1年で1割より多く減った",
@@ -438,24 +444,34 @@ class Recorder:
             if working:
                 w.held("silent_stop", str(f.id), silent, turn, SILENT_TURNS, f.kind)
         w.recipes = recipes
-        for kind, n in switched.items():
-            if n >= HERD_MIN and n >= able[kind] * HERD_SHARE:
-                w.hit(
-                    "herding", turn, f"{kind} {n}/{able[kind]}（{self._moves(kind, moves[kind])}）"
-                )
+        for kind in switched:
+            # 作る物が変わった替え（作物を替えた: 同じ物に人が集まると値段が崩れる）だけを群れ
+            # （崩れ）に数える。作る物は同じで作り方だけの替え（肥料・機械化の広まり。投入財の
+            # 需要が動く）は、現実の技術の広まり方なので崩れに入れず、技術の広まりとして別に
+            # 数える（P1、12-02。36 組の herding 44 件のうち 34 件がこれだった）
+            make = {m: n for m, n in moves[kind].items() if not self._same_outputs(kind, *m)}
+            tech = {m: n for m, n in moves[kind].items() if self._same_outputs(kind, *m)}
+            for name, group in (("herding", make), ("tech_spread", tech)):
+                n = sum(group.values())
+                if n >= HERD_MIN and n >= able[kind] * HERD_SHARE:
+                    w.hit(name, turn, f"{kind} {n}/{able[kind]}（{self._moves(kind, group)}）")
+
+    def _same_outputs(self, kind: str, before: str, after: str) -> bool:
+        """施設の種類 kind の作り方 before と after が、同じ物を作るか（作り方だけの替えか）。"""
+        recipes = self.defs.facilities[kind]["recipes"]
+
+        def outputs(name: str) -> frozenset[str]:
+            return frozenset(recipes.get(name, {}).get("outputs", {}))
+
+        return outputs(before) == outputs(after)
 
     def _moves(self, kind: str, moves: Counter) -> str:
         """作り方の替え方を、作る物が変わった替え（作物を替えた: 同じ物に人が集まると値段が
         崩れる）と、作る物は同じで作り方だけの替え（肥料を使い始めたなど: 投入財の需要が一度に
         動く）に分けて書く（C4 の残り、12-01。herding を 1 件読むと、肥料の使い始めが同じターンに
         そろった物だった）。"""
-        recipes = self.defs.facilities[kind]["recipes"]
-
-        def outputs(name: str) -> frozenset[str]:
-            return frozenset(recipes.get(name, {}).get("outputs", {}))
-
         parts = [
-            f"{'作る物' if outputs(a) != outputs(b) else '作り方だけ'} {a}→{b} {n}"
+            f"{'作り方だけ' if self._same_outputs(kind, a, b) else '作る物'} {a}→{b} {n}"
             for (a, b), n in sorted(moves.items())
         ]
         return "・".join(parts)
@@ -485,15 +501,22 @@ class Recorder:
         first は崩れが始まったターン、turns は当たったターンの数、what は中身（財や施設の種類）の
         多い順。
         """
+        return self._found(COLLAPSE_KINDS, COLLAPSE_TITLES)
+
+    def trends(self) -> list[dict]:
+        """崩れに入れず別に数える動き（TREND_KINDS）に当たったところ。形は collapses と同じ。"""
+        return self._found(TREND_KINDS, TREND_TITLES)
+
+    def _found(self, kinds: tuple[str, ...], titles: Mapping[str, str]) -> list[dict]:
         out = []
         for iid, w in sorted(self.watch.items()):
             rec = self.islands[iid]
-            for kind in COLLAPSE_KINDS:
+            for kind in kinds:
                 h = w.hits.get(kind)
                 if h is None:
                     continue
                 what = [k for k, _ in h.what.most_common(5)]
-                line = f"島 {iid}（{rec.regime}）: {COLLAPSE_TITLES[kind]}（{h.first} ターン目から"
+                line = f"島 {iid}（{rec.regime}）: {titles[kind]}（{h.first} ターン目から"
                 line += f" {h.turns} ターン{'、' + '・'.join(what) if what else ''}）"
                 out.append(
                     {"kind": kind, "island": iid, "first": h.first, "turns": h.turns}
@@ -503,8 +526,15 @@ class Recorder:
 
     def collapse_counts(self) -> dict[str, int]:
         """崩れの種類ごとの、当たった島の数。"""
+        return self._counts(COLLAPSE_KINDS)
+
+    def trend_counts(self) -> dict[str, int]:
+        """崩れに入れず別に数える動きの種類ごとの、当たった島の数。"""
+        return self._counts(TREND_KINDS)
+
+    def _counts(self, kinds: tuple[str, ...]) -> dict[str, int]:
         found = Counter(kind for w in self.watch.values() for kind in w.hits)
-        return {kind: found.get(kind, 0) for kind in COLLAPSE_KINDS}
+        return {kind: found.get(kind, 0) for kind in kinds}
 
     def failures(
         self, start: int = START, end: int | None = None, kinds: Iterable[str] | None = None

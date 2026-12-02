@@ -694,7 +694,13 @@ def collapse(scenario: str, seed: int, recorder: gate.Recorder) -> dict[str, Any
     found = [
         c | {"snapshot": snapshot_command(scenario, seed, c["first"])} for c in recorder.collapses()
     ]
-    return {"start": 1, "counts": recorder.collapse_counts(), "found": found}
+    return {
+        "start": 1,
+        "counts": recorder.collapse_counts(),
+        "found": found,
+        # 崩れに入れず別に数える動き（技術の広まり。P1）。前の結果にはない
+        "trends": recorder.trend_counts(),
+    }
 
 
 def result(
@@ -1133,6 +1139,12 @@ def _compare_collapse(a: Mapping, b: Mapping) -> list[str]:
                 continue
             mark = " 増えた" if y > x else ""
             lines.append(f"| {run_name(*key)} | {kind} | {x} | {y} | {y - x:+d}{mark} |")
+        # 崩れに入れない動き（技術の広まり。合否には使わず、増減だけ並べる）
+        for kind in gate.TREND_KINDS:
+            x, y = (ca or {}).get("trends", {}).get(kind), cb.get("trends", {}).get(kind, 0)
+            if x or y:
+                label = f"{kind}（崩れに入れない）"
+                lines.append(f"| {run_name(*key)} | {label} | {'—' if x is None else x} | {y} | |")
         if ca:
             added += [(key, c) for c in cb["found"] if (c["kind"], c["island"]) not in before]
     if len(lines) == 4:
@@ -1257,6 +1269,11 @@ def show(path: Path) -> str:
             counts = data["collapse"]["counts"]
             found = "、".join(f"{k} {v} 島" for k, v in counts.items() if v) or "なし"
             lines.append(f"崩れ（1ターン目から）: {found}")
+            trends = "、".join(
+                f"{k} {v} 島" for k, v in data["collapse"].get("trends", {}).items() if v
+            )
+            if trends:
+                lines.append(f"崩れに入れない動き: {trends}")
         early = data.get("early", {})
         if early:
             e = {k.removeprefix("early."): v for k, v in early.items()}
