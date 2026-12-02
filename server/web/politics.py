@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils.translation import gettext, gettext_lazy
+
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import naming, politics
 from hakoniwa_core.economy import export_plan
@@ -32,36 +34,36 @@ from server.world.repository import facility_from_row, island_from_row
 
 # 政情の目標の内訳（hakoniwa_core/modules/politics の式 stability）の表示名
 PART_NAMES = {
-    "base": "基準",
-    "happiness": "幸福度",
-    "unemployment": "完全失業率",
-    "inflation": "物価上昇率",
-    "inequality": "格差",
-    "regime": "体制",
-    "events": "出来事",
-    "press": "報道と集会の統制",
+    "base": gettext_lazy("基準"),
+    "happiness": gettext_lazy("幸福度"),
+    "unemployment": gettext_lazy("完全失業率"),
+    "inflation": gettext_lazy("物価上昇率"),
+    "inequality": gettext_lazy("格差"),
+    "regime": gettext_lazy("体制"),
+    "events": gettext_lazy("出来事"),
+    "press": gettext_lazy("報道と集会の統制"),
 }
 # 出来事の補正の表示名
 EVENT_NAMES = {
-    "default": "債務不履行",
-    "transition": "体制を変えた後の混乱期間",
-    "office": "首都の政府の建物が壊れている",
-    "trapped": "出国を止められて出られない人",
-    "relocation": "強制移住で移した人",
-    "conscription": "徴兵した兵",
-    "war_rally": "宣戦の後の団結",
-    "war_weariness": "戦死者が増えたことによる厭戦",
-    "occupied": "占領された住民",
+    "default": gettext_lazy("債務不履行"),
+    "transition": gettext_lazy("体制を変えた後の混乱期間"),
+    "office": gettext_lazy("首都の政府の建物が壊れている"),
+    "trapped": gettext_lazy("出国を止められて出られない人"),
+    "relocation": gettext_lazy("強制移住で移した人"),
+    "conscription": gettext_lazy("徴兵した兵"),
+    "war_rally": gettext_lazy("宣戦の後の団結"),
+    "war_weariness": gettext_lazy("戦死者が増えたことによる厭戦"),
+    "occupied": gettext_lazy("占領された住民"),
 }
 # 政情の元にした数の表示名と単位（display.stat_text の単位）
 FACT_NAMES = {
-    "happiness": ("幸福度", ""),
-    "unemployment": ("完全失業率", "percent"),
-    "inflation": ("物価上昇率（年率）", "percent"),
-    "inequality": ("格差（ジニ係数）", "fx"),
+    "happiness": (gettext_lazy("幸福度"), ""),
+    "unemployment": (gettext_lazy("完全失業率"), "percent"),
+    "inflation": (gettext_lazy("物価上昇率（年率）"), "percent"),
+    "inequality": (gettext_lazy("格差（ジニ係数）"), "fx"),
 }
 PRESS_NAMES = {mode: f"press_{mode}" for mode in politics.PRESS}
-RULE_NAMES = {"majority": "過半数", "two_thirds": "3分の2"}
+RULE_NAMES = {"majority": gettext_lazy("過半数"), "two_thirds": gettext_lazy("3分の2")}
 AXES = ("politics", "head_of_state", "economy")
 
 
@@ -83,9 +85,9 @@ def page_label(island: m.Island) -> str:
     規制」、ほかの体制は空で、リンクを出さない）。"""
     found = politics.traits(_state(island), get_game().defs)
     if found.get("official_prices"):
-        return "計画"
+        return gettext("計画")
     if found.get("price_controls"):
-        return "値段の規制"
+        return gettext("値段の規制")
     return ""
 
 
