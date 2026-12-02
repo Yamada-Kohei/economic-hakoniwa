@@ -7,7 +7,7 @@
 急ぐ順は ORDER の 1 か所で決める（上ほど急ぐ）。
 
 1. 初めの更新の前（次にすること）
-2. 飢えている層・食料の不足
+2. 飢えている層・食料の不足・飢えの前の合図（食べ物の輸入への頼り方・外貨の残り・作る量の落ち）
 3. 戦争・停戦、体制の選び直し待ち
 4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約、次のターンに満期の国債
 5. 電力の不足、家計が電気料金を払えない、止まった施設、品不足、買えなかった財、失業の急な増え
@@ -35,7 +35,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from django.urls import reverse
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.trade import KEY as TRADE_KEY
@@ -53,6 +53,7 @@ ORDER = [
     "first_update",
     "hunger",
     "food",
+    "food_signal",
     "war",
     "regime",
     "bank",
@@ -88,6 +89,7 @@ RANK = {kind: i for i, kind in enumerate(ORDER)}
 LINKS: dict[str, tuple[str, str, str]] = {
     "hunger": ("island_market", "", "市場を見る"),
     "food": ("island_market", "", "市場を見る"),
+    "food_signal": ("island_trade", "", gettext_lazy("貿易の画面へ")),
     "war": ("island_military", "", "軍の画面へ"),
     "treaty": ("island_diplomacy", "#proposals", "外交の画面へ"),
     "bonds_due": ("island_fiscal", "", "財政の画面へ"),
@@ -129,7 +131,7 @@ def _alert_row(island: m.Island, alert: Alert) -> dict[str, Any]:
         name, link = PLAIN_LINKS[alert.kind]
         return _row(alert.kind, alert.text, reverse(name), link)
     name, anchor, link = LINKS[alert.kind]
-    return _row(alert.kind, alert.text, reverse(name, args=[island.id]) + anchor, link)
+    return _row(alert.kind, alert.text, reverse(name, args=[island.id]) + anchor, str(link))
 
 
 def _capped(

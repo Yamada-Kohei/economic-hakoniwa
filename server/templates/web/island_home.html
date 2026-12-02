@@ -22,6 +22,18 @@
 </section>
 {% endif %}
 
+{% if food_security and food_security.rows %}
+<section class="panel food-signal" id="food-signal" aria-labelledby="food-signal-title">
+  <h2 id="food-signal-title">{% translate "食べ物の見張り" %} <small>{% translate "飢えの前の合図" %}</small></h2>
+  <table class="info">
+    {% for row in food_security.rows %}
+    <tr><th>{{ row.label }}</th><td>{{ row.text }}{% if row.warn %} <strong class="warning-cell">{% translate "注意" %}</strong>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="hint">{% translate "食べ物を輸入に頼る割合は、直近の輸入した食べ物の栄養の見込みが食べた量に占める割合です。外貨の残りは、いまの外貨の持ち高が 1 ターンの輸入の何ターン分かです。作る量は、直近の平均を 1 年前の同じ時期と比べます。線を越えると「注意」に出ます。" %}</p>
+</section>
+{% endif %}
+
 {% if mine %}<p class="home-orders"><a href="{% url 'island_orders' island.id %}">{% translate "命令の列を見る" %}</a></p>{% endif %}
 <div class="island-stats">
   <section class="panel">
