@@ -35,6 +35,8 @@ a { color: #0000ee; }
 a:visited { color: #551a8b; }
 .site-header nav a, .site-header nav a:visited, .island-nav a:visited { color: #0000ee; }
 form.inline { display: inline; }
+/* 入札の札の値段の下に出す、自国の通貨での目安（W-322） */
+.tender-own-bid { display: block; margin: 0.2em 0; }
 .bug-report-open { font-size: 0.85em; }
 dialog.bug-report { width: min(480px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid var(--border); background: var(--panel, #fff); color: var(--fg); }
 dialog.bug-report::backdrop { background: rgba(0, 0, 0, 0.4); }
