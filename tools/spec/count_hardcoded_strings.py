@@ -56,7 +56,15 @@ def _is_japanese(text: str) -> bool:
 
 
 # gettext 系の呼び出しの直接の引数は、翻訳の形で書かれた文言なので数えない。
-_GETTEXT_FUNCS = {"gettext", "gettext_lazy", "gettext_noop", "ngettext", "ngettext_lazy"}
+_GETTEXT_FUNCS = {
+    "gettext",
+    "gettext_lazy",
+    "gettext_noop",
+    "ngettext",
+    "ngettext_lazy",
+    "pgettext",
+    "pgettext_lazy",
+}
 
 
 def count_python_text(text: str) -> int:
