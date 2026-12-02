@@ -22,13 +22,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState
 
 FIRM = "firm"  # 施設の economy: 属する企業の番号
