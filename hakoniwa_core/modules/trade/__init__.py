@@ -2305,8 +2305,6 @@ class _Round:
         freight_unit = freight_unit * (BASIS - share) // BASIS
         charter = view.get("charter", {}).get(good, 0)
         freight_unit += charter * e // BASIS
-        if island.id not in bloc["members"]:  # 圏の外の荷は運賃が割増（W-324）
-            freight_unit = round(freight_unit * self.config.get("trade.far_freight"))
         fee_unit = ships.port_fee(island, self.config) * unit // QUANTITY_SCALE
         own = home - part(home, cut) - freight_unit - fee_unit
         member = island.id in bloc["members"]  # 圏の外の荷には関税がかかる（W-324）

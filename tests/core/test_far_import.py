@@ -188,23 +188,33 @@ def test_outside_freight_uses_the_distance_to_the_far_bloc(split_runs):
     assert view["cells"] == expected
 
 
-def test_far_freight_surcharge_raises_the_import_cost(game, split_runs):  # noqa: F811
-    """圏の外の荷は運賃が trade.far_freight 倍になり、輸入の原価が上がる（既定は 1.5 倍）。"""
-    assert game.config.get("trade.far_freight") == 1.5
+def test_outside_goods_carry_the_tariff_and_the_distance_freight(game, split_runs):  # noqa: F811
+    """圏の外の荷には関税がかかり、遠い分の運賃が乗る（割増の倍率は置かない）。
+
+    関税を上げると原価が上がり（運賃は変わらない）、圏までの距離（様子の cells）を
+    伸ばすと運賃と原価が上がる。"""
     world = copy.deepcopy(split_runs[True][0])
     island, bloc, good = _far_good(world)
     r = trade_stage._Round(world, _context(game, world))
-    before = game.config.raw["trade"].get("far_freight")
     game.config.raw["trade"]["far_import"] = True
     try:
-        surcharged, _ = r._import_terms(island, good, bloc)
-        game.config.raw["trade"]["far_freight"] = 1.0
-        plain, _ = r._import_terms(island, good, bloc)
+        island.policy.tariffs[good] = 0
+        base, _ = r._import_terms(island, good, bloc)
+        assert base is not None and base.freight_unit > 0
+        island.policy.tariffs[good] = 2000  # 2 割
+        taxed, _ = r._import_terms(island, good, bloc)
+        assert taxed is not None
+        assert taxed.cost > base.cost
+        assert taxed.freight_unit == base.freight_unit
+        island.policy.tariffs[good] = 0
+        view = traders.far_views(island)[str(bloc["id"])]
+        view["cells"] = view.get("cells", 1) * 2
+        farther, _ = r._import_terms(island, good, bloc)
+        assert farther is not None
+        assert farther.freight_unit > base.freight_unit
+        assert farther.cost > base.cost
     finally:
-        game.config.raw["trade"]["far_freight"] = before
         game.config.raw["trade"]["far_import"] = False
-    assert surcharged is not None and plain is not None
-    assert surcharged.cost > plain.cost
 
 
 def test_switch_on_without_far_candidates_matches_off(game, traded):  # noqa: F811

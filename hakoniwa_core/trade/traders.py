@@ -400,8 +400,8 @@ def prospects(
 
     W-324（圏の外から買う道）: 入っている圏のどこにも前のターンに売りがなかった財だけ、島の入って
     いない圏（far_views）も輸入の候補にする。圏の外の荷には圏内の関税をなくす決まりが効かず（島の
-    関税がかかる）、運賃は遠い圏の加盟国までの距離で数えた額の trade.far_freight 倍。輸出と、輸入
-    した荷の輸出し直しは入っている圏だけ。"""
+    関税がかかる）、運賃は遠い圏の加盟国までの距離で数える。輸出と、輸入した荷の輸出し直しは入って
+    いる圏だけ。"""
     if port_of(island, config) is None or not views(island):
         return {}
     far = far_views(island) if config.get("trade.far_import") else {}
@@ -460,8 +460,6 @@ def prospects(
             share = view.get("charter_share", {}).get(good, 0)
             freight_unit = freight_unit * (BASIS - share) // BASIS
             freight_unit += view.get("charter", {}).get(good, 0) * e // BASIS
-            if outside:  # 圏の外の荷は運賃が割増（W-324。trade.far_freight 倍）
-                freight_unit = round(freight_unit * config.get("trade.far_freight"))
             if not outside:  # 輸出し直すのは入っている圏だけ
                 p.resale[int(key)] = max(0, value - part(value, cut) - fee_unit)
             # 圏内の関税をなくす決まりは加盟国どうしだけ（圏の外の荷には島の関税がかかる。W-324）
