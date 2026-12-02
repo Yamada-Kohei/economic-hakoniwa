@@ -406,6 +406,11 @@ class Recorder:
             if m.volume > 0:
                 w.traded.add(good)
             stuck = good in w.traded and m.demand > 0 and m.supply > 0 and m.volume <= 0
+            # 店の付け値が屋台の値段より高く市場で約定しなくても、屋台が売っていれば小売りの取引は
+            # 成り立っている（品切れの見方と同じ。P1、12-02。36 組で小売りの両方あって約定 0 は
+            # 屋台の売りと重なっていた）
+            if good == self.retail and stalls:
+                stuck = False
             w.held("no_trade", good, stuck, turn, NO_TRADE_TURNS)
         unpaid = any(
             k.endswith(f"/{ledger.GOV}") and f"/{arrears.WAGE_ARREARS}/" in k and v > 0

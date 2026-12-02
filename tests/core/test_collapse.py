@@ -103,6 +103,19 @@ def test_no_trade_needs_a_year_in_a_row_on_a_good_that_traded_before(scene):
     assert [(c["kind"], c["what"]) for c in recorder.collapses()] == [("no_trade", ["fuel"])]
 
 
+def test_retail_sold_by_stalls_is_not_stuck_trade(scene, game):
+    """小売りの店が市場で約定しなくても、屋台が売っていれば取引が成り立たないに数えない。"""
+    _, _, recorder, step = scene
+    shop = game.config.get("retail")["good"]
+    step([MarketRecord(shop, 100, 5, 10, 10)])
+    for _ in range(gate.NO_TRADE_TURNS):
+        step([MarketRecord(shop, 100, 0, 10, 10)], **{"retail.direct": 5})
+    assert kinds(recorder) == []
+    for _ in range(gate.NO_TRADE_TURNS):
+        step([MarketRecord(shop, 100, 0, 10, 10)])  # 屋台も売らない
+    assert [(c["kind"], c["what"]) for c in recorder.collapses()] == [("no_trade", [shop])]
+
+
 def test_many_facilities_switching_at_once_is_herding(scene, game):
     _, island, recorder, step = scene
     step()
