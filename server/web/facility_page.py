@@ -12,6 +12,7 @@ import math
 from typing import Any
 
 from django.db.models import Max
+from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
 from server.economy.models import FacilityBook
@@ -56,68 +57,133 @@ def _pct(value: float) -> str:
 def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
     """「見る」の表の行（見出しと文）。地図のマスの窓（static/js/island/panel.js）と同じ中身。"""
     rows: list[tuple[str, str]] = [
-        ("種類", info["kind_name"]),
-        ("所有", f"{info['owner_name']}・{info['accounting_name']}"),
+        (gettext("種類"), info["kind_name"]),
+        (
+            gettext("所有"),
+            gettext("{owner}・{accounting}").format(
+                owner=info["owner_name"], accounting=info["accounting_name"]
+            ),
+        ),
     ]
     if info.get("firm_name"):
-        rows.append(("企業", info["firm_name"]))
+        rows.append((gettext("企業"), info["firm_name"]))
     if info.get("size", 1) > 1 or info.get("expanding"):
-        more = f"（建て増しの工事 {info['expanding']} 件）" if info.get("expanding") else ""
-        rows.append(("規模", f"{info['size']}{more}"))
+        more = (
+            gettext("（建て増しの工事 {count} 件）").format(count=info["expanding"])
+            if info.get("expanding")
+            else ""
+        )
+        rows.append((gettext("規模"), f"{info['size']}{more}"))
     if info.get("grade_name"):
-        rows.append(("段階", info["grade_name"]))
+        rows.append((gettext("段階"), info["grade_name"]))
     if info.get("recipe_name"):
-        rows.append(("生産方式", info["recipe_name"]))
+        rows.append((gettext("生産方式"), info["recipe_name"]))
     if not info["built"]:
         if info.get("private_site"):
-            rows.append(("建設", "民間の資本が自分の資金で建設中"))
+            rows.append((gettext("建設"), gettext("民間の資本が自分の資金で建設中")))
         if "progress" in info:
-            rows.append(("建設進捗", f"{_pct(info['progress'])}（工期 {info['turns']} ターン）"))
-        rows.append(("建設労働者", f"{info['workers']:,} / {info.get('workers_needed', 0):,} 人"))
+            rows.append(
+                (
+                    gettext("建設進捗"),
+                    gettext("{pct}（工期 {turns} ターン）").format(
+                        pct=_pct(info["progress"]), turns=info["turns"]
+                    ),
+                )
+            )
+        rows.append(
+            (
+                gettext("建設労働者"),
+                gettext("{workers} / {needed} 人").format(
+                    workers=f"{info['workers']:,}",
+                    needed=f"{info.get('workers_needed', 0):,}",
+                ),
+            )
+        )
         if info.get("materials"):
-            rows.append(("建設資材", _goods(info["materials"])))
+            rows.append((gettext("建設資材"), _goods(info["materials"])))
     elif info.get("workers_needed") is not None and not info.get("monument"):
-        rows.append(("従業者", f"{info['workers']:,} / {info['workers_needed']:,} 人"))
-        rows.append(("稼働率", _pct(info["operating_rate"])))
+        rows.append(
+            (
+                gettext("従業者"),
+                gettext("{workers} / {needed} 人").format(
+                    workers=f"{info['workers']:,}", needed=f"{info['workers_needed']:,}"
+                ),
+            )
+        )
+        rows.append((gettext("稼働率"), _pct(info["operating_rate"])))
         if info.get("equipment") is not None:
-            worn = "（傷んだ分は作れません）" if info["equipment"] < 1 else ""
-            rows.append(("設備", _pct(info["equipment"]) + worn))
+            worn = gettext("（傷んだ分は作れません）") if info["equipment"] < 1 else ""
+            rows.append((gettext("設備"), _pct(info["equipment"]) + worn))
         if info.get("wage") is not None:
-            rows.append(("賃金（1人1ターン）", f"{info['wage']:,}"))
+            rows.append((gettext("賃金（1人1ターン）"), f"{info['wage']:,}"))
         if info.get("engineers_needed"):
-            rows.append(("うち技術者", f"{info['engineers']:,} / {info['engineers_needed']:,} 人"))
+            rows.append(
+                (
+                    gettext("うち技術者"),
+                    gettext("{engineers} / {needed} 人").format(
+                        engineers=f"{info['engineers']:,}",
+                        needed=f"{info['engineers_needed']:,}",
+                    ),
+                )
+            )
         if info.get("engineers_general"):
-            rows.append(("一般の仕事に就いた技術者", f"{info['engineers_general']:,} 人"))
+            rows.append(
+                (
+                    gettext("一般の仕事に就いた技術者"),
+                    gettext("{count} 人").format(count=f"{info['engineers_general']:,}"),
+                )
+            )
         if info.get("education"):
-            rows.append(("教育", info["education"]))
+            rows.append((gettext("教育"), info["education"]))
         if info.get("inputs"):
-            rows.append(("投入（1ターン）", _goods(info["inputs"])))
+            rows.append((gettext("投入（1ターン）"), _goods(info["inputs"])))
         if info.get("outputs"):
-            rows.append(("産出（1ターン）", _goods(info["outputs"])))
+            rows.append((gettext("産出（1ターン）"), _goods(info["outputs"])))
         if info.get("transition"):
-            rows.append(("作付けの切り替え", info["transition"]["text"]))
+            rows.append((gettext("作付けの切り替え"), info["transition"]["text"]))
     if info.get("status_text"):
-        rows.append(("状態", info["status_text"]))
+        rows.append((gettext("状態"), info["status_text"]))
     if info.get("halted_until") is not None:
-        rows.append(("停止期間", f"{display.turn_text(info['halted_until'])}まで"))
+        rows.append(
+            (
+                gettext("停止期間"),
+                gettext("{until}まで").format(until=display.turn_text(info["halted_until"])),
+            )
+        )
     if info.get("closing") is not None:
         sale = info.get("closing_sale")
-        text = f"{display.turn_text(info['closing'])}から閉鎖中。"
+        text = gettext("{turn}から閉鎖中。").format(turn=display.turn_text(info["closing"]))
         if sale:
-            text += (
-                f"居抜きで売りに出しています（売り値 {sale['price']}）。"
-                f"{display.turn_text(sale['until'])}までに売れなければマスを空けます"
-            )
-        rows.append(("閉鎖", text))
+            text += gettext(
+                "居抜きで売りに出しています（売り値 {price}）。"
+                "{until}までに売れなければマスを空けます"
+            ).format(price=sale["price"], until=display.turn_text(sale["until"]))
+        rows.append((gettext("閉鎖"), text))
     if info.get("foreclosed"):
         s = info["foreclosed"]
-        how = "動かしながら" if s["running"] else "止めたまま"
-        rows.append(("管財人", f"{s['bank']}が{how}売りに出しています。売り値 {s['price']}"))
+        how = gettext("動かしながら") if s["running"] else gettext("止めたまま")
+        rows.append(
+            (
+                gettext("管財人"),
+                gettext("{bank}が{how}売りに出しています。売り値 {price}").format(
+                    bank=s["bank"], how=how, price=s["price"]
+                ),
+            )
+        )
     if info.get("stock"):
-        rows.append(("施設在庫", _goods(info["stock"])))
+        rows.append((gettext("施設在庫"), _goods(info["stock"])))
     for fuel in info.get("fuel_reserves") or []:
-        months = "使用量未観測" if fuel["months"] is None else f"約 {fuel['months']:.1f} か月分"
-        rows.append((f"{fuel['name']}の備え", f"{fuel['amount']} {fuel['unit']}（{months}）"))
+        months = (
+            gettext("使用量未観測")
+            if fuel["months"] is None
+            else gettext("約 {months} か月分").format(months=f"{fuel['months']:.1f}")
+        )
+        rows.append(
+            (
+                gettext("{name}の備え").format(name=fuel["name"]),
+                f"{fuel['amount']} {fuel['unit']}（{months}）",
+            )
+        )
     return [{"label": label, "text": text} for label, text in rows]
 
 
@@ -125,12 +191,18 @@ def settings_rows(info: dict[str, Any]) -> list[str]:
     """動いている設定（命令で変えて今も効いているもの）の文。"""
     out = []
     if info.get("priority_changed") and info.get("priority") is not None:
-        out.append(f"優先度 {info['priority']}（命令で変えた値）")
+        out.append(gettext("優先度 {priority}（命令で変えた値）").format(priority=info["priority"]))
     if info.get("recipe_next_name"):
-        out.append(f"次のターンに生産方式を{info['recipe_next_name']}に切り替えます")
-    out += [f"補助金: {s}" for s in info.get("subsidies") or []]
+        out.append(
+            gettext("次のターンに生産方式を{name}に切り替えます").format(
+                name=info["recipe_next_name"]
+            )
+        )
+    out += [gettext("補助金: {s}").format(s=s) for s in info.get("subsidies") or []]
     if (info.get("bank") or {}).get("emergency"):
-        out.append(f"緊急の貸し出しの上限: {info['bank']['emergency']}")
+        out.append(
+            gettext("緊急の貸し出しの上限: {emergency}").format(emergency=info["bank"]["emergency"])
+        )
     return out
 
 
@@ -141,10 +213,12 @@ def recipe_label(kind: str, recipe: str, name: str) -> str:
     parts = [name]
     labor = r.get("labor", 1.0)
     if labor < 1:
-        parts.append(f"人手 {round(labor * 100) / 10:g} 割")
+        parts.append(gettext("人手 {labor} 割").format(labor=f"{round(labor * 100) / 10:g}"))
     if recipe == "digital" and r.get("education_scale") is not None:
-        parts.append(f"育ち +{round((r['education_scale'] - 1) * 1000) / 10:g}%")
-    return "・".join(parts)
+        parts.append(
+            gettext("育ち +{pct}%").format(pct=f"{round((r['education_scale'] - 1) * 1000) / 10:g}")
+        )
+    return gettext("・").join(parts)
 
 
 def _recipe_form(info: dict[str, Any], kind: str) -> dict[str, Any]:

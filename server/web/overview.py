@@ -14,6 +14,7 @@ from typing import Any
 
 from django.db.models import Max, Q
 from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import exploration, stops
 from hakoniwa_core import facilities as fac
@@ -52,7 +53,7 @@ from server.web import (
 )
 from server.web import politics as politics_views
 from server.web.todo import Alert
-from server.web.trade import food_merchant_view
+from server.web.trade import directory, food_merchant_view, partner_rows
 from server.world import models as m
 from server.world.repository import TILE_FIELDS, facility_from_row, island_from_row
 
@@ -421,9 +422,9 @@ def _goods(
 
 
 FOOD_SHORT_TEXTS = {
-    "money": "お金が足りず買えません",
-    "goods": "市場の売りが足りず買えません",
-    "outbid": "売りはありましたが、ほかの買い手に買い負けたか値段が合わず買えません",
+    "money": gettext_lazy("お金が足りず買えません"),
+    "goods": gettext_lazy("市場の売りが足りず買えません"),
+    "outbid": gettext_lazy("売りはありましたが、ほかの買い手に買い負けたか値段が合わず買えません"),
 }
 
 
@@ -472,24 +473,31 @@ def hunger(island: m.Island, stats: dict[str, float], currency: str) -> list[dic
 
 def hunger_text(row: dict[str, Any]) -> str:
     """飢えている層の注意の文（島の画面と国の要約で同じ）。"""
-    text = f"{row['layer_name']}の家計（{row['persons']:,} 人）が飢えています: "
+    text = gettext("{layer}の家計（{persons} 人）が飢えています: ").format(
+        layer=row["layer_name"], persons=f"{row['persons']:,}"
+    )
     if row["fed"] < 1:
-        text += f"食べられたのは要る量の {math.floor(row['fed'] * 1000) / 10:g}%"
+        text += gettext("食べられたのは要る量の {pct}%").format(
+            pct=f"{math.floor(row['fed'] * 1000) / 10:g}"
+        )
         if row["reason_text"]:
             text += f"、{row['reason_text']}"
         if row["income_per_person"]:
-            text += f"（1人あたりの所得 {row['income_per_person']}）"
+            text += gettext("（1人あたりの所得 {income}）").format(income=row["income_per_person"])
     else:
-        text += "いまは食べられていますが、体はまだ戻っていません"
+        text += gettext("いまは食べられていますが、体はまだ戻っていません")
     if row["months"] > 0:
-        text += (
-            f"。栄養の不足は {row['months']:.1f} か月分で、{row['deaths_from']:g} か月分から"
-            "亡くなる人が出始めます"
-        )
+        text += gettext(
+            "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
+        ).format(months=f"{row['months']:.1f}", deaths=f"{row['deaths_from']:g}")
         if row["at_risk"] > 0:
-            text += f"（この不足までに、累計で {row['at_risk'] * 100:.1f}% が持ちこたえられません）"
+            text += gettext("（この不足までに、累計で {risk}% が持ちこたえられません）").format(
+                risk=f"{row['at_risk'] * 100:.1f}"
+            )
     if row["starved"]:
-        text += f"。このターンに {row['starved']:,} 人が亡くなりました"
+        text += gettext("。このターンに {count} 人が亡くなりました").format(
+            count=f"{row['starved']:,}"
+        )
     return text
 
 
@@ -513,35 +521,73 @@ def _alerts(
         out.append(
             Alert(
                 "yield_capped",
-                f"国債の利回りが上限の {maximum:g}% に張り付いています。"
-                "市場が求める利回りはこれより高いかもしれません",
+                gettext(
+                    "国債の利回りが上限の {maximum}% に張り付いています。"
+                    "市場が求める利回りはこれより高いかもしれません"
+                ).format(maximum=f"{maximum:g}"),
             )
         )
     if politics.get("level") and politics["level"] != core_politics.CALM:
-        out.append(Alert("politics", f"政情は「{politics['level_name']}」です"))
+        out.append(
+            Alert(
+                "politics",
+                gettext("政情は「{level}」です").format(level=politics["level_name"]),
+            )
+        )
     food = stats.get("food.ratio")
     if food is not None and food < 1:
         # 99.9% を 100% と出さない（切り捨て。Codex の試し遊び）
         ratio = math.floor(food * 1000) / 10
-        out.append(Alert("food", f"食料が足りていません（充足率 {ratio:.1f}%）"))
+        out.append(
+            Alert(
+                "food",
+                gettext("食料が足りていません（充足率 {ratio}%）").format(ratio=f"{ratio:.1f}"),
+            )
+        )
     out += [Alert("hunger", hunger_text(row)) for row in hungry]
     out += power_alerts(stats, planned)
     if facilities["stopped_count"]:
         out.append(
-            Alert("stopped", f"止まっている施設が {facilities['stopped_count']} か所あります")
+            Alert(
+                "stopped",
+                gettext("止まっている施設が {count} か所あります").format(
+                    count=facilities["stopped_count"]
+                ),
+            )
         )
     if facilities.get("on_sale_count"):
         count = facilities["on_sale_count"]
-        out.append(Alert("on_sale", f"倒産・閉鎖で売りに出している施設が {count} か所あります"))
+        out.append(
+            Alert(
+                "on_sale",
+                gettext("倒産・閉鎖で売りに出している施設が {count} か所あります").format(
+                    count=count
+                ),
+            )
+        )
     unmet = [g["name"] for g in goods if g.get("unmet")]
     if unmet:
-        out.append(Alert("unmet", "買いたい量に売りが届かなかった財: " + "・".join(unmet)))
+        out.append(
+            Alert(
+                "unmet", gettext("買いたい量に売りが届かなかった財: ") + gettext("・").join(unmet)
+            )
+        )
     due = [b for b in bonds if b["maturity"] <= turn + 1]
     if due:
-        out.append(Alert("bonds_due", f"次のターンに満期になる国債が {len(due)} 本あります"))
+        out.append(
+            Alert(
+                "bonds_due",
+                gettext("次のターンに満期になる国債が {count} 本あります").format(count=len(due)),
+            )
+        )
     if politics.get("transition"):
         until = politics["transition"]["until"]
-        out.append(Alert("transition", f"体制を変えた後の混乱期間です（ターン {until} まで）"))
+        out.append(
+            Alert(
+                "transition",
+                gettext("体制を変えた後の混乱期間です（ターン {until} まで）").format(until=until),
+            )
+        )
     return out
 
 
@@ -567,16 +613,27 @@ def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
     short = _short_supply(stats)
     if short:
         ratio = math.ceil(short * 1000) / 10
-        out.append(Alert("power", f"電力が足りていません（不足率 {ratio:.1f}%）"))
+        out.append(
+            Alert(
+                "power",
+                gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}"),
+            )
+        )
     unpaid = unaffordable_power(stats)
     if unpaid:
         percent = math.ceil(unpaid * 1000) / 10
-        text = f"家計が電気料金を払えず、要る電気の {percent:.1f}% を使えていません"
+        text = gettext("家計が電気料金を払えず、要る電気の {percent}% を使えていません").format(
+            percent=f"{percent:.1f}"
+        )
         notes = []
         capacity = stats.get("power.capacity", 0.0)
         if capacity > 0:
             left = max(0.0, 1 - stats.get("power.used", 0.0) / capacity)
-            notes.append(f"発電は {math.floor(left * 1000) / 10:.1f}% 売れ残っています")
+            notes.append(
+                gettext("発電は {left}% 売れ残っています").format(
+                    left=f"{math.floor(left * 1000) / 10:.1f}"
+                )
+            )
         layers = {
             k.removeprefix("power.household."): v
             for k, v in stats.items()
@@ -586,20 +643,21 @@ def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
             worst = min(sorted(layers), key=lambda k: layers[k])
             name = reports.LAYER_NAMES.get(worst, worst)
             notes.append(
-                f"一番使えていないのは{name}で、届いたのは要る量の "
-                f"{math.floor(layers[worst] * 1000) / 10:.1f}%"
+                gettext("一番使えていないのは{name}で、届いたのは要る量の {pct}%").format(
+                    name=name, pct=f"{math.floor(layers[worst] * 1000) / 10:.1f}"
+                )
             )
         if notes:
             text += "（" + "。".join(notes) + "）"
-        out.append(Alert("power_bill", text + "。打てる手: " + _power_remedies(planned)))
+        out.append(Alert("power_bill", text + gettext("。打てる手: ") + _power_remedies(planned)))
     return out
 
 
 def _power_remedies(planned: bool) -> str:
     """家計が電気料金を払えないときに打てる手（UI-89）。"""
     if planned:
-        return "電気の公定価格を下げる・失業手当を出す"
-    return "所得税・消費税を下げる・失業手当を出す・電気料金に公共料金の上限を付ける"
+        return gettext("電気の公定価格を下げる・失業手当を出す")
+    return gettext("所得税・消費税を下げる・失業手当を出す・電気料金に公共料金の上限を付ける")
 
 
 def _is_planned(island: m.Island) -> bool:
@@ -627,12 +685,29 @@ def _mine_alerts(
     if losing:
         turns = display.BOOK_TURNS
         out.append(
-            Alert("losing", f"直近 {turns} ターンの損益が赤字の施設が {len(losing)} か所あります")
+            Alert(
+                "losing",
+                gettext("直近 {turns} ターンの損益が赤字の施設が {count} か所あります").format(
+                    turns=turns, count=len(losing)
+                ),
+            )
         )
     if unread:
-        out.append(Alert("letters", f"読んでいない公電が {unread} 通あります"))
+        out.append(
+            Alert(
+                "letters",
+                gettext("読んでいない公電が {count} 通あります").format(count=unread),
+            )
+        )
     if replies:
-        out.append(Alert("board", f"掲示板で自分の書き込みへの返信が {replies} 件あります"))
+        out.append(
+            Alert(
+                "board",
+                gettext("掲示板で自分の書き込みへの返信が {count} 件あります").format(
+                    count=replies
+                ),
+            )
+        )
     ext = island.ext or {}
     resumed = ext.get("resumed_turn")
     inactive_from = ext.get("inactive_from")
@@ -651,7 +726,9 @@ def _mine_alerts(
             for t in treaties
         )
         if count:
-            text = f"休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
+            text = gettext(
+                "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
+            ).format(count=count)
             out.append(Alert("caretaker", text))
     return out
 
@@ -690,9 +767,11 @@ def _merchant_alerts(island: m.Island) -> list[Alert]:
         return [
             Alert(
                 "merchant",
-                f"海外の商人が持ってくる量と買っていく量が減っています"
-                f"（今は初めの {round(share * 100)}%。あと {left} ターン来て、"
-                "その後は来なくなります）",
+                gettext(
+                    "海外の商人が持ってくる量と買っていく量が減っています"
+                    "（今は初めの {share}%。あと {left} ターン来て、"
+                    "その後は来なくなります）"
+                ).format(share=round(share * 100), left=left),
             )
         ] + food
     # 量が減る初めのターン（来てから taper_from ターンを過ぎたターン）まで、今から何ターンか
@@ -702,8 +781,10 @@ def _merchant_alerts(island: m.Island) -> list[Alert]:
         return [
             Alert(
                 "merchant",
-                f"海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます"
-                f"（あと {left} ターン来て、その後は来なくなります）",
+                gettext(
+                    "海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます"
+                    "（あと {left} ターン来て、その後は来なくなります）"
+                ).format(soon=soon, left=left),
             )
         ] + food
     return food
@@ -717,9 +798,16 @@ def _food_merchant_alerts(here: IslandState) -> list[Alert]:
     return [
         Alert(
             "merchant",
-            f"食料が足りず、海外の商人が{food['name']}を割高で売りに来ています"
-            f"（このターンは {food['quantity']:g} {food['unit']}のうち"
-            f" {food['sold']:g} {food['unit']}が売れました。島の食べ物が戻ると来なくなります）",
+            gettext(
+                "食料が足りず、海外の商人が{name}を割高で売りに来ています"
+                "（このターンは {quantity} {unit}のうち"
+                " {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
+            ).format(
+                name=food["name"],
+                quantity=f"{food['quantity']:g}",
+                unit=food["unit"],
+                sold=f"{food['sold']:g}",
+            ),
         )
     ]
 
@@ -729,9 +817,21 @@ def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
     out = []
     if brief.get("to_answer"):
         count = len(brief["to_answer"])
-        out.append(Alert("treaty", f"返事をしていない条約の提案が {count} 件あります"))
+        out.append(
+            Alert(
+                "treaty",
+                gettext("返事をしていない条約の提案が {count} 件あります").format(count=count),
+            )
+        )
     for w in brief["wars"]:
-        out.append(Alert("war", f"{w['with']['name']}と{w['state_name']}です"))
+        out.append(
+            Alert(
+                "war",
+                gettext("{name}と{state}です").format(
+                    name=w["with"]["name"], state=w["state_name"]
+                ),
+            )
+        )
     return out
 
 
@@ -812,11 +912,11 @@ def island_alerts(island: m.Island, mine: bool) -> tuple[list[str], list[dict[st
 
 
 STEP_LINKS = {
-    "map": "地図へ",
-    "orders": "命令のページへ",
-    "market": "市場を見る",
-    "facilities": "施設の状態を見る",
-    "chain": "産業の鎖を見る",
+    "map": gettext_lazy("地図へ"),
+    "orders": gettext_lazy("命令のページへ"),
+    "market": gettext_lazy("市場を見る"),
+    "facilities": gettext_lazy("施設の状態を見る"),
+    "chain": gettext_lazy("産業の鎖を見る"),
 }
 
 
@@ -853,8 +953,10 @@ def next_steps(
         out.append(
             _step(
                 "first_update",
-                f"まだ一度も更新されていません。初めの施設 {starting} か所は「稼働準備中」で、"
-                "次の更新で動き出します。命令を出さなくても島は動きます",
+                gettext(
+                    "まだ一度も更新されていません。初めの施設 {count} か所は「稼働準備中」で、"
+                    "次の更新で動き出します。命令を出さなくても島は動きます"
+                ).format(count=starting),
                 "",
                 island,
             )
@@ -864,7 +966,9 @@ def next_steps(
         out.append(
             _step(
                 "food",
-                "食料が足りていません。市場で、売りが足りないのか、お金が足りず買えないのかを見ます",
+                gettext(
+                    "食料が足りていません。市場で、売りが足りないのか、お金が足りず買えないのかを見ます"
+                ),
                 "market",
                 island,
             )
@@ -873,7 +977,9 @@ def next_steps(
         out.append(
             _step(
                 "power",
-                "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます",
+                gettext(
+                    "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"
+                ),
                 "facilities",
                 island,
             )
@@ -882,9 +988,10 @@ def next_steps(
         out.append(
             _step(
                 "power_bill",
-                "家計が電気料金を払えず、電気を控えています（発電は売れ残っています）。命令の欄で、"
-                + _power_remedies(planned)
-                + "を考えます",
+                gettext(
+                    "家計が電気料金を払えず、電気を控えています（発電は売れ残っています）。"
+                    "命令の欄で、{remedies}を考えます"
+                ).format(remedies=_power_remedies(planned)),
                 "orders",
                 island,
             )
@@ -895,8 +1002,10 @@ def next_steps(
         out.append(
             _step(
                 "industrial_zone",
-                "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、"
-                "「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます",
+                gettext(
+                    "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、"
+                    "「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"
+                ),
                 "map",
                 island,
             )
@@ -906,8 +1015,10 @@ def next_steps(
         out.append(
             _step(
                 "industrial_zone",
-                f"工業団地に、民営の{name}に合う空いたマスがありません（地形・資源・通勤圏）。"
-                "合うマスを工業団地にしてください",
+                gettext(
+                    "工業団地に、民営の{name}に合う空いたマスがありません（地形・資源・通勤圏）。"
+                    "合うマスを工業団地にしてください"
+                ).format(name=name),
                 "map",
                 island,
             )
@@ -916,25 +1027,36 @@ def next_steps(
         reason = display.message(f"entry_block_{block['reason']}", **(block.get("args") or {}))
         name = defs.name("facilities", block.get("facility", ""))
         page = "chain" if block["reason"].startswith("inputs") else "facilities"
-        out.append(_step("private_entry", f"民営の{name}が参入しません（{reason}）", page, island))
+        out.append(
+            _step(
+                "private_entry",
+                gettext("民営の{name}が参入しません（{reason}）").format(name=name, reason=reason),
+                page,
+                island,
+            )
+        )
     if facilities["stopped_count"]:
         out.append(
             _step(
                 "stopped",
-                f"止まっている施設が {facilities['stopped_count']} か所あります。施設の画面で、"
-                "人手・原料・電力のどれが足りないかを見ます",
+                gettext(
+                    "止まっている施設が {count} か所あります。施設の画面で、"
+                    "人手・原料・電力のどれが足りないかを見ます"
+                ).format(count=facilities["stopped_count"]),
                 "facilities",
                 island,
             )
         )
     unmet = [g["name"] for g in goods if g.get("unmet")]
     if unmet:
-        names = "・".join(unmet[:3]) + ("など" if len(unmet) > 3 else "")
+        names = gettext("・").join(unmet[:3]) + (gettext("など") if len(unmet) > 3 else "")
         out.append(
             _step(
                 "unmet",
-                f"{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、国の倉庫に在庫が"
-                "あれば市場の画面の「国の倉庫の売り買い」で売り出します",
+                gettext(
+                    "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、"
+                    "国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
+                ).format(names=names),
                 "market",
                 island,
             )
@@ -943,8 +1065,10 @@ def next_steps(
         out.append(
             _step(
                 "losing",
-                f"直近の損益が赤字の施設が {len(losing)} か所あります。施設の画面で、売上と賃金・"
-                "仕入れのどれが重いかを見ます",
+                gettext(
+                    "直近の損益が赤字の施設が {count} か所あります。施設の画面で、売上と賃金・"
+                    "仕入れのどれが重いかを見ます"
+                ).format(count=len(losing)),
                 "facilities",
                 island,
             )
@@ -953,8 +1077,10 @@ def next_steps(
         out.append(
             _step(
                 "orders",
-                "命令の列が空です。命令は次の更新のときに上から実行されます（1ターンに実行できる数は"
-                "行政力まで）",
+                gettext(
+                    "命令の列が空です。命令は次の更新のときに上から実行されます"
+                    "（1ターンに実行できる数は行政力まで）"
+                ),
                 "orders",
                 island,
             )
@@ -963,13 +1089,21 @@ def next_steps(
 
 
 POPULATION_CHANGES = [
-    ("births", "population.births", "出生数"),
-    ("deaths", "population.deaths", "死亡数（餓死を除く）"),
-    ("starved", "population.starved", "餓死者数"),
-    ("arrived", "migration.arrived", "入国者数（移住。帰国者を含む）"),
-    ("left", "migration.left", "出国者数（移住）"),
-    ("fled_to_villages", "population.fled_to_villages", "食料難による都市から農村への移住者数"),
-    ("returned_to_towns", "population.returned_to_towns", "食料難の後に農村から都市へ戻った人数"),
+    ("births", "population.births", gettext_lazy("出生数")),
+    ("deaths", "population.deaths", gettext_lazy("死亡数（餓死を除く）")),
+    ("starved", "population.starved", gettext_lazy("餓死者数")),
+    ("arrived", "migration.arrived", gettext_lazy("入国者数（移住。帰国者を含む）")),
+    ("left", "migration.left", gettext_lazy("出国者数（移住）")),
+    (
+        "fled_to_villages",
+        "population.fled_to_villages",
+        gettext_lazy("食料難による都市から農村への移住者数"),
+    ),
+    (
+        "returned_to_towns",
+        "population.returned_to_towns",
+        gettext_lazy("食料難の後に農村から都市へ戻った人数"),
+    ),
 ]
 
 
@@ -1056,20 +1190,47 @@ TRADE_LINE = [
 ]
 
 
-def trade_brief(stats: dict[str, float], currency: str) -> dict[str, Any] | None:
+# 国のまとめ・国の要約の貿易に出す相手国の数（額の大きい順。全部は貿易の画面と MCP の trade）
+TRADE_PARTNER_MAX = 5
+
+
+def trade_partners(island: m.Island, currency: str) -> list[dict[str, Any]]:
+    """国のまとめ・国の要約の相手国別の輸出・輸入（#5455）: 貿易の画面の「貿易の相手国」の表
+    （trade.partner_rows）の上から TRADE_PARTNER_MAX 行。数え直さず、同じ行から経路の内訳だけを
+    省く。"""
+    rows = partner_rows(island, directory(island.world), currency)
+    keep = (
+        "partner",
+        "name",
+        "exports_turn",
+        "imports_turn",
+        "exports_year",
+        "imports_year",
+        "goods",
+    )
+    return [{k: row[k] for k in keep} for row in rows[:TRADE_PARTNER_MAX]]
+
+
+def trade_brief(
+    stats: dict[str, float], currency: str, island: m.Island | None = None
+) -> dict[str, Any] | None:
     """国のまとめの貿易の 1 行（W-247 (8)。誰にでも）: 輸出・輸入の額と、そのうち海外の商人に
-    払った額（為替の画面と同じ統計）。輸出も輸入もなければ None。"""
-    if not stats.get("trade.exports") and not stats.get("trade.imports"):
+    払った額（為替の画面と同じ統計）。island を渡すと、相手国別の輸出・輸入の表 partners
+    （#5455）も添える。輸出も輸入も相手国別の記録もなければ None。"""
+    partners = trade_partners(island, currency) if island is not None else []
+    if not stats.get("trade.exports") and not stats.get("trade.imports") and not partners:
         return None
     out: dict[str, Any] = {}
     for key, name in TRADE_LINE:
         _, unit = reports.stat_label(name)
         out[key] = stats.get(name, 0.0)
         out[f"{key}_text"] = display.stat_text(name, out[key], unit, currency)
-    out["text"] = (
-        f"輸出 {out['exports_text']}・輸入 {out['imports_text']}"
-        f"（うち海外の商人に払った額 {out['merchant_text']}）"
+    out["text"] = gettext(
+        "輸出 {exports}・輸入 {imports}（うち海外の商人に払った額 {merchant}）"
+    ).format(
+        exports=out["exports_text"], imports=out["imports_text"], merchant=out["merchant_text"]
     )
+    out["partners"] = partners
     return out
 
 
@@ -1257,7 +1418,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         ]
         if log_turn is not None
         else [],
-        "trade": trade_brief(latest, currency),
+        "trade": trade_brief(latest, currency, island),
     }
     alerts = _alerts(
         stats,

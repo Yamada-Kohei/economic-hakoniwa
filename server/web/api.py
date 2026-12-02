@@ -18,6 +18,7 @@ from django.db.models import Count, Max, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods
 
 from hakoniwa_core import facilities as fac
@@ -165,10 +166,10 @@ def order_defs(request):
 def _caution(kind: str) -> dict[str, str]:
     """軽く動かすと戻らない命令の注意（W-255）。ない命令は空。"""
     text = display.ORDER_CAUTIONS.get(kind)
-    return {"caution": text} if text else {}
+    return {"caution": gettext(text)} if text else {}
 
 
-ORDER_UNITS_NOTE = (
+ORDER_UNITS_NOTE = gettext_lazy(
     "財の量と 1 単位あたりの値段は、画面・国の要約と同じ見せる単位"
     "（重さの財は実物のトン）で書きます"
 )
@@ -307,8 +308,10 @@ def _graded_build(fid: str, rid: str) -> dict[str, Any]:
     name = display.message(fac.grade_name(d, fid, grade))
     return {
         "construction": {"turns": turns, "materials": _shown_amounts(materials)},
-        "build_hint": f"初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの"
-        "工事の工期と資材（機械など）を足した分がかかります。",
+        "build_hint": gettext(
+            "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの"
+            "工事の工期と資材（機械など）を足した分がかかります。"
+        ).format(name=name),
     }
 
 
@@ -646,7 +649,7 @@ def facility_book(request, island_id: int, number: int):
     """施設の帳簿の推移（島の持ち主だけ）。?from=&to=（ターン）。"""
     island = get_object_or_404(m.Island, pk=island_id)
     if not _mine(request, island):
-        return _json({"error": "施設の帳簿は島の持ち主だけが見られます"}, status=403)
+        return _json({"error": gettext("施設の帳簿は島の持ち主だけが見られます")}, status=403)
     start, end = reports.turn_range(island, request.GET.get("from"), request.GET.get("to"))
     data = reports.facility_book(island, number, start, end, _currency(island))
     if data is None:
@@ -981,24 +984,31 @@ def orders(request, island_id: int):
             data["warnings"] = _queue_warnings(island, load_island(island))
         return _json(data)
     if not request.user.is_authenticated or island.owner_id != request.user.id:
-        return _json({"error": "この島の命令は持ち主だけが変えられます"}, status=403)
+        return _json({"error": gettext("この島の命令は持ち主だけが変えられます")}, status=403)
     try:
         body = jsonbody.loads(request.body or b"{}")
         items = body["orders"]
         if not isinstance(items, list):
             raise TypeError
     except (ValueError, KeyError, TypeError):
-        return HttpResponseBadRequest("orders の一覧を JSON で送ってください")
+        return HttpResponseBadRequest(gettext("orders の一覧を JSON で送ってください"))
     limit = get_game().config.get("orders.max_queue")
     if len(items) > limit:
-        return _json({"error": f"命令は {limit} 個まで並べられます"}, status=400)
+        return _json(
+            {"error": gettext("命令は {limit} 個まで並べられます").format(limit=limit)},
+            status=400,
+        )
     state = load_island(island)
     errors, warnings = [], []
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             text = display.message("reason_invalid_payload")
             errors.append(
-                {"index": i, "text": text, "details": ["{kind, payload} の形で送ってください"]}
+                {
+                    "index": i,
+                    "text": text,
+                    "details": [gettext("{kind, payload} の形で送ってください")],
+                }
             )
             continue
         # 量と値段は見せる単位で受け取り、計算の単位に直して確かめ、並べる（W-30）
@@ -1038,12 +1048,14 @@ def orders(request, island_id: int):
     return _json({**_orders_view(island), "warnings": warnings})
 
 
-BUSY_TEXT = "いま更新中か、別の書き換えと重なりました。数秒おいてもう一度送ってください"
-STALE_TEXT = (
+BUSY_TEXT = gettext_lazy(
+    "いま更新中か、別の書き換えと重なりました。数秒おいてもう一度送ってください"
+)
+STALE_TEXT = gettext_lazy(
     "命令の列が、読んだ後にほかの画面か道具で変わりました。読み直してから送ってください"
     "（version は今の版）"
 )
-GONE_TEXT = "その命令はもうありません（実行されたか、ほかの画面で消されました）"
+GONE_TEXT = gettext_lazy("その命令はもうありません（実行されたか、ほかの画面で消されました）")
 
 
 def queue_version(island: m.Island) -> str:
@@ -1067,7 +1079,7 @@ def _stale(island: m.Island, version: Any) -> JsonResponse | None:
 def _owner_only(request, island: m.Island) -> JsonResponse | None:
     if _mine(request, island):
         return None
-    return _json({"error": "この島の命令は持ち主だけが変えられます"}, status=403)
+    return _json({"error": gettext("この島の命令は持ち主だけが変えられます")}, status=403)
 
 
 def _queue_warnings(island: m.Island, state) -> list[dict[str, Any]]:
@@ -1104,11 +1116,11 @@ def order_items(request, island_id: int):
     try:
         body = jsonbody.loads(request.body or b"{}")
     except ValueError:
-        return HttpResponseBadRequest("JSON で送ってください")
+        return HttpResponseBadRequest(gettext("JSON で送ってください"))
     if not isinstance(body, dict) or not isinstance(body.get("payload", {}), dict):
-        return HttpResponseBadRequest("命令は1つずつ {kind, payload} の形で送ってください")
+        return HttpResponseBadRequest(gettext("命令は1つずつ {kind, payload} の形で送ってください"))
     limit = get_game().config.get("orders.max_queue")
-    full = {"error": f"命令は {limit} 個まで並べられます"}
+    full = {"error": gettext("命令は {limit} 個まで並べられます").format(limit=limit)}
     pending = island.orders.filter(status="pending")
     if pending.count() >= limit:
         return _json(full, status=400)
@@ -1176,7 +1188,7 @@ def order_sequence(request, island_id: int):
         ):
             raise TypeError
     except (ValueError, KeyError, TypeError):
-        return HttpResponseBadRequest("ids に命令の番号の一覧を JSON で送ってください")
+        return HttpResponseBadRequest(gettext("ids に命令の番号の一覧を JSON で送ってください"))
     with transaction.atomic():
         if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
@@ -1236,13 +1248,13 @@ def check(request, island_id: int):
     倉庫の中身など持ち主だけの値を確かめの結果から読めてしまう）。"""
     island = get_object_or_404(m.Island, pk=island_id)
     if not _mine(request, island):
-        return _json({"error": "この島の命令は持ち主だけが確かめられます"}, status=403)
+        return _json({"error": gettext("この島の命令は持ち主だけが確かめられます")}, status=403)
     try:
         body = jsonbody.loads(request.body or b"{}")
     except ValueError:
-        return HttpResponseBadRequest("JSON で送ってください")
+        return HttpResponseBadRequest(gettext("JSON で送ってください"))
     if not isinstance(body, dict) or not isinstance(body.get("payload", {}), dict):
-        return HttpResponseBadRequest("命令は1つずつ {kind, payload} の形で送ってください")
+        return HttpResponseBadRequest(gettext("命令は1つずつ {kind, payload} の形で送ってください"))
     state = load_island(island)
     payload = display.order_payload(body.get("kind"), body.get("payload"), to_game=True)
     result = _check_order(state, body.get("kind"), payload)
@@ -1487,12 +1499,12 @@ def world(request):
 def updates_seen(request):
     """更新のお知らせを見たことにする（{"last": 更新履歴の番号}。UI-96）。答えは今の印。"""
     if not request.user.is_authenticated:
-        return _json({"error": "ログインしてください"}, status=403)
+        return _json({"error": gettext("ログインしてください")}, status=403)
     try:
         body = jsonbody.loads(request.body or b"{}")
         last = int(body.get("last", 0))
     except (ValueError, TypeError, AttributeError):
-        return _json({"error": "last は更新履歴の番号（整数）にしてください"}, status=400)
+        return _json({"error": gettext("last は更新履歴の番号（整数）にしてください")}, status=400)
     return _json({"last": top_page.mark_updates_seen(request.user, last)})
 
 
