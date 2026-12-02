@@ -120,3 +120,23 @@ def test_catalog_covers_all_extracted_strings():
         "カタログに無い文言があります（tools/i18n/extract_messages.py で"
         f"作り直してください）: {missing[:10]} ほか {len(missing)} 件"
     )
+
+
+def test_js_catalog_covers_all_extracted_strings():
+    """JS のカタログ（djangojs.po）に、JS から拾える文言が全部ある。
+
+    Python 側と同じ作り直し忘れの歯止め。JS の文言は Django の
+    JavaScriptCatalog が djangojs ドメインで配る（docs/i18n.md の JS の節）。
+    """
+    found = extract.collect_js(REPO / "server" / "static" / "js")
+    po_path = REPO / "server" / "locale" / "en" / "LC_MESSAGES" / "djangojs.po"
+    catalog = {
+        entry.key()
+        for entry in pofile.parse_po(po_path.read_text(encoding="utf-8"))
+        if not entry.obsolete
+    }
+    missing = sorted(msgid for key in found if key not in catalog for msgid in [key[1]])
+    assert missing == [], (
+        "JS カタログに無い文言があります（tools/i18n/extract_messages.py で"
+        f"作り直してください）: {missing[:10]} ほか {len(missing)} 件"
+    )
