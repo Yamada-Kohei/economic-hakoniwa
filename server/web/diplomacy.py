@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils.translation import gettext, gettext_lazy
+
 from hakoniwa_core.diplomacy import clauses as cl
 from server.game import get_game
 from server.web import display
@@ -21,18 +23,18 @@ KEY = "diplomacy"
 CLOSED_SHOWN = 12  # 終わった条約を出す数（新しいものから）
 STATES = ("declared", "war", "ceasefire")
 STATE_NAMES = {
-    "declared": "布告（戦争は次のターンから）",
-    "war": "戦争中",
-    "ceasefire": "停戦中",
-    "ended": "終結",
+    "declared": gettext_lazy("布告（戦争は次のターンから）"),
+    "war": gettext_lazy("戦争中"),
+    "ceasefire": gettext_lazy("停戦中"),
+    "ended": gettext_lazy("終結"),
 }
 TREATY_STATE_NAMES = {
-    "proposed": "返事待ち",
-    "in_force": "効いている",
-    "ended": "終わった",
-    "refused": "断られた",
-    "withdrawn": "取り下げた",
-    "lapsed": "返事がなく流れた",
+    "proposed": gettext_lazy("返事待ち"),
+    "in_force": gettext_lazy("効いている"),
+    "ended": gettext_lazy("終わった"),
+    "refused": gettext_lazy("断られた"),
+    "withdrawn": gettext_lazy("取り下げた"),
+    "lapsed": gettext_lazy("返事がなく流れた"),
 }
 RULES = (
     "proposal_turns",
@@ -165,7 +167,7 @@ def _treaty_row(t: dict[str, Any], names: dict[int, str]) -> dict[str, Any]:
         "violations": [{**v, "by": _ref(names, v["by"])} for v in t.get("violations", [])],
         "surrender": _ref(names, t["surrender"]) if t.get("surrender") else None,  # 降伏文書
         "caretaker": t.get("caretaker"),
-        "caretaker_text": "休止中に代わりに結んだ" if t.get("caretaker") else "",
+        "caretaker_text": gettext("休止中に代わりに結んだ") if t.get("caretaker") else "",
     }
 
 
@@ -270,7 +272,7 @@ def _truce_partners(world: m.World, island: m.Island) -> list[dict[str, Any]]:
     }
     rows = m.Island.objects.filter(world=world, inactive=True, id__in=at_war)
     return [
-        {"id": i, "name": f"{n}（休止中。停戦と講和だけ）"}
+        {"id": i, "name": gettext("{name}（休止中。停戦と講和だけ）").format(name=n)}
         for i, n in rows.order_by("id").values_list("id", "name")
     ]
 

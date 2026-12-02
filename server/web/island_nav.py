@@ -14,43 +14,46 @@ from django.utils.translation import gettext_lazy
 
 # (入口の名前, [(page, URL の名前, タブの名前), ...])。タブの名前が None のものは計画の画面で、
 # 体制で名前が変わる（politics.page_label）。日誌と OWNER_ONLY のタブは持ち主だけ
-GROUPS: list[tuple[str, list[tuple[str, str, str | Promise | None]]]] = [
-    ("ホーム", [("home", "home", "ホーム")]),
-    ("地図", [("island", "island", "地図")]),
+GROUPS: list[tuple[str | Promise, list[tuple[str, str, str | Promise | None]]]] = [
+    (gettext_lazy("ホーム"), [("home", "home", gettext_lazy("ホーム"))]),
+    (gettext_lazy("地図"), [("island", "island", gettext_lazy("地図"))]),
     (
-        "施設",
-        [("facilities", "island_facilities", "施設の一覧"), ("chain", "island_chain", "産業の鎖")],
-    ),
-    ("資源・市場", [("market", "island_market", "市場")]),
-    (
-        "貿易",
+        gettext_lazy("施設"),
         [
-            ("trade", "island_trade", "概要"),
+            ("facilities", "island_facilities", gettext_lazy("施設の一覧")),
+            ("chain", "island_chain", gettext_lazy("産業の鎖")),
+        ],
+    ),
+    (gettext_lazy("資源・市場"), [("market", "island_market", gettext_lazy("市場"))]),
+    (
+        gettext_lazy("貿易"),
+        [
+            ("trade", "island_trade", gettext_lazy("概要")),
             ("trade_contracts", "trade_contracts", gettext_lazy("契約・入札")),
-            ("trade_blocs", "trade_blocs", "貿易圏"),
-            ("trade_fleet", "trade_fleet", "船と港"),
-            ("trade_merchant", "trade_merchant", "海外の商人"),
-            ("fx", "island_fx", "為替"),
+            ("trade_blocs", "trade_blocs", gettext_lazy("貿易圏")),
+            ("trade_fleet", "trade_fleet", gettext_lazy("船と港")),
+            ("trade_merchant", "trade_merchant", gettext_lazy("海外の商人")),
+            ("fx", "island_fx", gettext_lazy("為替")),
         ],
     ),
     (
-        "経済",
+        gettext_lazy("経済"),
         [
-            ("economy", "island_economy", "推移と幸福度"),
-            ("fiscal", "island_fiscal", "財政"),
-            ("finance", "island_finance", "金融"),
+            ("economy", "island_economy", gettext_lazy("推移と幸福度")),
+            ("fiscal", "island_fiscal", gettext_lazy("財政")),
+            ("finance", "island_finance", gettext_lazy("金融")),
         ],
     ),
     (
-        "国",
+        gettext_lazy("国"),
         [
-            ("diplomacy", "island_diplomacy", "外交の状態"),
-            ("military", "island_military", "軍"),
-            ("politics", "island_politics", "政治"),
+            ("diplomacy", "island_diplomacy", gettext_lazy("外交の状態")),
+            ("military", "island_military", gettext_lazy("軍")),
+            ("politics", "island_politics", gettext_lazy("政治")),
             ("plan", "island_plan", None),
-            ("country", "island_country", "国の紹介"),
-            ("diary", "diary", "日誌"),
-            ("log", "turn_log", "ターンログ"),
+            ("country", "island_country", gettext_lazy("国の紹介")),
+            ("diary", "diary", gettext_lazy("日誌")),
+            ("log", "turn_log", gettext_lazy("ターンログ")),
         ],
     ),
 ]

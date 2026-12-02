@@ -419,6 +419,8 @@ def trade_data(
         data["started"],
         data["port"],
     )
+    if mine:
+        own_prices(world, here, data["tenders"]["open"])
     data["partner_stats"] = partner_rows(island, islands, currency)
     if not mine:
         data["overview"] = overview(data, stats, currency)
@@ -936,6 +938,43 @@ TENDER_WHY_NAMES = {
     "embargo": gettext_lazy("禁輸"),
     "cancel": gettext_lazy("期間の途中でやめた"),
 }
+
+
+def own_prices(world: m.World, here: IslandState, rows: list[dict[str, Any]]) -> None:
+    """受付中の入札の行（上限・札の下限・自分の札）に、今のレートで自国の通貨にするといくらかを
+    足す（W-322。入札は出した国の通貨で値段を入れるので、札を入れる国が自分の通貨の額を見て
+    決められるように。画面の補助で、払いと受け取りはこれまでどおり）。
+
+    own_rate は出した国の通貨 1 が自国の通貨でいくらか。この通貨をまだ使っていないときは、使い
+    始めるときに置く初めのレート（賃金の比。fx.ensure）で、own_estimate を立てる。出した国の
+    通貨が自国の通貨と同じ、またはレートが決まらないときは足さない。"""
+    foreign = [r for r in rows if r["currency"] != here.id]
+    if not foreign:
+        return
+    trading = trading_islands(world)
+    view = WorldState(
+        turn=world.turn,
+        seed=world.seed,
+        islands={**trading, here.id: here},
+        ext={KEY: {"blocs": []}},
+    )
+    for row in foreign:
+        other = row["currency"]
+        estimate = False
+        if fxrates.has_rate(here, other):
+            e = fxrates.rate(here, other)
+        else:
+            e = fxrates.cross(view, here, other)
+            if e is None and other in trading:
+                e, estimate = fxrates.initial_rate(here, trading[other]), True
+        if not e:
+            continue
+        rate = e / BASIS
+        row["own_rate"] = rate
+        row["own_estimate"] = estimate
+        for key in ("cap", "floor", "my_bid"):
+            if row.get(key) is not None:
+                row[f"own_{key}"] = row[key] * rate
 
 
 def tender_rows(

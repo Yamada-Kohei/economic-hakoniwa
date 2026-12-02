@@ -75,3 +75,21 @@ document.addEventListener("submit", async (e) => {
   await orders.add(kind, payload);
   if (notice) notice.textContent = orders.message;
 });
+
+// 入札の札の値段（出した国の通貨）の横に、今のレートで自国の通貨にするといくらかを出す（W-322。
+// 入力に合わせて変わる。画面の目安で、払いと受け取りは落札した後のレートで換わる）。
+document.addEventListener("input", (e) => {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement) || !input.dataset.ownRate) return;
+  const note = input.parentElement?.querySelector(".tender-own-bid");
+  if (!note) return;
+  const price = Number(input.value);
+  if (input.value === "" || !Number.isFinite(price) || price <= 0) {
+    note.textContent = "";
+    return;
+  }
+  const own = price * Number(input.dataset.ownRate);
+  const text = own.toLocaleString("ja-JP", { maximumSignificantDigits: 4 });
+  const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
+  note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
+});
