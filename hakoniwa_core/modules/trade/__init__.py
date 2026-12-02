@@ -2944,12 +2944,17 @@ class _Round:
 
     def _site(self, island: IslandState) -> None:
         """商社の島の中の運賃を、港のマスから、扱う財で数えるようにする（economy/freight.py）。"""
-        port = port_of(island, self.config)
+        ports = ports_of(island, self.config)
         for f in traders_of(island, self.config):
-            if port is not None:
-                f.economy["site"] = [port.x, port.y]
+            if ports:
+                f.economy["site"] = [ports[0].x, ports[0].y]
             else:
                 f.economy.pop("site", None)
+            # 港がいくつもあれば、島の中の運賃は取引の相手に一番近い港から数える（W-317）
+            if len(ports) > 1:
+                f.economy["sites"] = [[p.x, p.y] for p in ports]
+            else:
+                f.economy.pop("sites", None)
             goods = []
             for good, item in sorted(traders.goods_of(f).items()):
                 load = item["x"] + item.get(traders.PLAN_X, 0)  # 輸出の計画の分も（PL-62）

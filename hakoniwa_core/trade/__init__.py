@@ -180,11 +180,23 @@ def traders_of(island: IslandState, config: GameConfig, turn: int | None = None)
 
 
 def site_of(island: IslandState, config: GameConfig) -> tuple[int, int] | None:
-    """島の外との荷の出入り口（港のマス）。港がなければ首都。"""
+    """島の外との荷の出入り口（港のマス）。港がなければ首都。港がいくつもあれば番号の一番小さい港
+    （荷の出入り口の全部は sites_of）。"""
     port = port_of(island, config)
     if port is not None:
         return (port.x, port.y)
     return island.capital
+
+
+def sites_of(island: IslandState, config: GameConfig) -> tuple[tuple[int, int], ...]:
+    """島の外との荷の出入り口になる港のマスの全部（番号の順。W-317）。港がなければ首都だけ。
+
+    動いている港はどれも荷の出入り口で、島の中の運賃は取引の相手に一番近い港から数える（現実の港が
+    いくつもある国は、荷主が近い港を使う）。扱える量は港を合わせた 1 つの枠（W-310）。"""
+    ports = ports_of(island, config)
+    if ports:
+        return tuple((p.x, p.y) for p in ports)
+    return (island.capital,) if island.capital is not None else ()
 
 
 # --- 財の重さ --------------------------------------------------------------------
