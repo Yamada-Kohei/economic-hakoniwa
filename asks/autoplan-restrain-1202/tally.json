@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^rs-(?P<arm>off|on)-(?P<set>long|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "per-plant",
+   "label": "1200 ターンの 4 組（plan・open 種 1・2）のうち 3 組以上で、機械・部品・自動車の 1 工場あたりの生産の「後半（T1000〜1200 の平均）÷ 前半（T300〜500 の平均）」の 3 財の平均が、入で切より高い"
+  },
+  {
+   "id": "growth",
+   "label": "1200 ターンの 4 組の合計で、実質 GDP（T1100〜1200 の平均）と人口（T1200）が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "chemicals",
+   "label": "化学品の品切れ（島×10 ターンおきの数え、全部の組の合計）が、入で切の 1.1 倍以内"
+  }
+ ]
+}

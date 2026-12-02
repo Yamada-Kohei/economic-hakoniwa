@@ -1,0 +1,872 @@
+{
+ "name": "autoplan-restrain-1202",
+ "commit": "f522f3e27c6e50492ee07a684f29e76ea5a9f668",
+ "pool": "any",
+ "files": [
+  "restrain_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rs-off-long-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-off-long-plan-s1"
+   ],
+   "summary": [
+    "rs-off-long-plan-s1.json",
+    "rs-off-long-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-long-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-on-long-plan-s1"
+   ],
+   "summary": [
+    "rs-on-long-plan-s1.json",
+    "rs-on-long-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-long-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-off-long-plan-s2"
+   ],
+   "summary": [
+    "rs-off-long-plan-s2.json",
+    "rs-off-long-plan-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-long-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-on-long-plan-s2"
+   ],
+   "summary": [
+    "rs-on-long-plan-s2.json",
+    "rs-on-long-plan-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-long-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-off-long-open-s1"
+   ],
+   "summary": [
+    "rs-off-long-open-s1.json",
+    "rs-off-long-open-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-long-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-on-long-open-s1"
+   ],
+   "summary": [
+    "rs-on-long-open-s1.json",
+    "rs-on-long-open-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-long-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-off-long-open-s2"
+   ],
+   "summary": [
+    "rs-off-long-open-s2.json",
+    "rs-off-long-open-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-long-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "rs-on-long-open-s2"
+   ],
+   "summary": [
+    "rs-on-long-open-s2.json",
+    "rs-on-long-open-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-plan-s1"
+   ],
+   "summary": [
+    "rs-off-full-plan-s1.json",
+    "rs-off-full-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-plan-s1"
+   ],
+   "summary": [
+    "rs-on-full-plan-s1.json",
+    "rs-on-full-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-plan-s2"
+   ],
+   "summary": [
+    "rs-off-full-plan-s2.json",
+    "rs-off-full-plan-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-plan-s2"
+   ],
+   "summary": [
+    "rs-on-full-plan-s2.json",
+    "rs-on-full-plan-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-plan-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-plan-s3"
+   ],
+   "summary": [
+    "rs-off-full-plan-s3.json",
+    "rs-off-full-plan-s3.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-plan-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-plan-s3"
+   ],
+   "summary": [
+    "rs-on-full-plan-s3.json",
+    "rs-on-full-plan-s3.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-plan-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-plan-s4"
+   ],
+   "summary": [
+    "rs-off-full-plan-s4.json",
+    "rs-off-full-plan-s4.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-plan-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-plan-s4"
+   ],
+   "summary": [
+    "rs-on-full-plan-s4.json",
+    "rs-on-full-plan-s4.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-none-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-none-s1"
+   ],
+   "summary": [
+    "rs-off-full-none-s1.json",
+    "rs-off-full-none-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-none-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-none-s1"
+   ],
+   "summary": [
+    "rs-on-full-none-s1.json",
+    "rs-on-full-none-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-none-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-none-s2"
+   ],
+   "summary": [
+    "rs-off-full-none-s2.json",
+    "rs-off-full-none-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-none-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-none-s2"
+   ],
+   "summary": [
+    "rs-on-full-none-s2.json",
+    "rs-on-full-none-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-independent-s1"
+   ],
+   "summary": [
+    "rs-off-full-independent-s1.json",
+    "rs-off-full-independent-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-independent-s1"
+   ],
+   "summary": [
+    "rs-on-full-independent-s1.json",
+    "rs-on-full-independent-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-independent-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-independent-s2"
+   ],
+   "summary": [
+    "rs-off-full-independent-s2.json",
+    "rs-off-full-independent-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-independent-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-independent-s2"
+   ],
+   "summary": [
+    "rs-on-full-independent-s2.json",
+    "rs-on-full-independent-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-small-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-small-s1"
+   ],
+   "summary": [
+    "rs-off-full-small-s1.json",
+    "rs-off-full-small-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-small-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-small-s1"
+   ],
+   "summary": [
+    "rs-on-full-small-s1.json",
+    "rs-on-full-small-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-small-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-small-s2"
+   ],
+   "summary": [
+    "rs-off-full-small-s2.json",
+    "rs-off-full-small-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-small-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-small-s2"
+   ],
+   "summary": [
+    "rs-on-full-small-s2.json",
+    "rs-on-full-small-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-small-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-small-s3"
+   ],
+   "summary": [
+    "rs-off-full-small-s3.json",
+    "rs-off-full-small-s3.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-small-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-small-s3"
+   ],
+   "summary": [
+    "rs-on-full-small-s3.json",
+    "rs-on-full-small-s3.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-small-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-small-s4"
+   ],
+   "summary": [
+    "rs-off-full-small-s4.json",
+    "rs-off-full-small-s4.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-small-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-small-s4"
+   ],
+   "summary": [
+    "rs-on-full-small-s4.json",
+    "rs-on-full-small-s4.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-open-s1"
+   ],
+   "summary": [
+    "rs-off-full-open-s1.json",
+    "rs-off-full-open-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-open-s1"
+   ],
+   "summary": [
+    "rs-on-full-open-s1.json",
+    "rs-on-full-open-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-off-full-open-s2"
+   ],
+   "summary": [
+    "rs-off-full-open-s2.json",
+    "rs-off-full-open-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rs-on-full-open-s2"
+   ],
+   "summary": [
+    "rs-on-full-open-s2.json",
+    "rs-on-full-open-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-war-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-war-s1"
+   ],
+   "summary": [
+    "rs-off-full-war-s1.json",
+    "rs-off-full-war-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-war-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-war-s1"
+   ],
+   "summary": [
+    "rs-on-full-war-s1.json",
+    "rs-on-full-war-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-off-full-war-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-off-full-war-s2"
+   ],
+   "summary": [
+    "rs-off-full-war-s2.json",
+    "rs-off-full-war-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rs-on-full-war-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rs-on-full-war-s2"
+   ],
+   "summary": [
+    "rs-on-full-war-s2.json",
+    "rs-on-full-war-s2.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rsx-stalled-long-plan-s1",
+   "args": [
+    "--switch",
+    "stalled",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rsx-stalled-long-plan-s1"
+   ],
+   "summary": [
+    "rsx-stalled-long-plan-s1.json",
+    "rsx-stalled-long-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rsx-unsold-long-plan-s1",
+   "args": [
+    "--switch",
+    "unsold",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rsx-unsold-long-plan-s1"
+   ],
+   "summary": [
+    "rsx-unsold-long-plan-s1.json",
+    "rsx-unsold-long-plan-s1.plants.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rsx-power-long-plan-s1",
+   "args": [
+    "--switch",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "rsx-power-long-plan-s1"
+   ],
+   "summary": [
+    "rsx-power-long-plan-s1.json",
+    "rsx-power-long-plan-s1.plants.json"
+   ],
+   "large": []
+  }
+ ]
+}
