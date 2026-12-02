@@ -1,0 +1,892 @@
+{
+ "name": "fiscal-ladder-1202",
+ "commit": "a432528dbfe1c74338c148b3d7426fc68270131c",
+ "pool": "any",
+ "files": [
+  "fl_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fl-off-long-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-plan-s1"
+   ],
+   "summary": [
+    "fl-off-long-plan-s1.json",
+    "fl-off-long-plan-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-plan-s1"
+   ],
+   "summary": [
+    "fl-on-long-plan-s1.json",
+    "fl-on-long-plan-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-long-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-plan-s2"
+   ],
+   "summary": [
+    "fl-off-long-plan-s2.json",
+    "fl-off-long-plan-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-plan-s2"
+   ],
+   "summary": [
+    "fl-on-long-plan-s2.json",
+    "fl-on-long-plan-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-long-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-open-s1"
+   ],
+   "summary": [
+    "fl-off-long-open-s1.json",
+    "fl-off-long-open-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-open-s1"
+   ],
+   "summary": [
+    "fl-on-long-open-s1.json",
+    "fl-on-long-open-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-long-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-open-s2"
+   ],
+   "summary": [
+    "fl-off-long-open-s2.json",
+    "fl-off-long-open-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-open-s2"
+   ],
+   "summary": [
+    "fl-on-long-open-s2.json",
+    "fl-on-long-open-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-long-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-independent-s1"
+   ],
+   "summary": [
+    "fl-off-long-independent-s1.json",
+    "fl-off-long-independent-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-independent-s1"
+   ],
+   "summary": [
+    "fl-on-long-independent-s1.json",
+    "fl-on-long-independent-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-long-independent-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-off-long-independent-s2"
+   ],
+   "summary": [
+    "fl-off-long-independent-s2.json",
+    "fl-off-long-independent-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-long-independent-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "fl-on-long-independent-s2"
+   ],
+   "summary": [
+    "fl-on-long-independent-s2.json",
+    "fl-on-long-independent-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-plan-s1"
+   ],
+   "summary": [
+    "fl-off-full-plan-s1.json",
+    "fl-off-full-plan-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-plan-s1"
+   ],
+   "summary": [
+    "fl-on-full-plan-s1.json",
+    "fl-on-full-plan-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-plan-s2"
+   ],
+   "summary": [
+    "fl-off-full-plan-s2.json",
+    "fl-off-full-plan-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-plan-s2"
+   ],
+   "summary": [
+    "fl-on-full-plan-s2.json",
+    "fl-on-full-plan-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-plan-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-plan-s3"
+   ],
+   "summary": [
+    "fl-off-full-plan-s3.json",
+    "fl-off-full-plan-s3.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-plan-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-plan-s3"
+   ],
+   "summary": [
+    "fl-on-full-plan-s3.json",
+    "fl-on-full-plan-s3.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-plan-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-plan-s4"
+   ],
+   "summary": [
+    "fl-off-full-plan-s4.json",
+    "fl-off-full-plan-s4.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-plan-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-plan-s4"
+   ],
+   "summary": [
+    "fl-on-full-plan-s4.json",
+    "fl-on-full-plan-s4.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-none-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-none-s1"
+   ],
+   "summary": [
+    "fl-off-full-none-s1.json",
+    "fl-off-full-none-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-none-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-none-s1"
+   ],
+   "summary": [
+    "fl-on-full-none-s1.json",
+    "fl-on-full-none-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-none-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-none-s2"
+   ],
+   "summary": [
+    "fl-off-full-none-s2.json",
+    "fl-off-full-none-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-none-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-none-s2"
+   ],
+   "summary": [
+    "fl-on-full-none-s2.json",
+    "fl-on-full-none-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-independent-s1"
+   ],
+   "summary": [
+    "fl-off-full-independent-s1.json",
+    "fl-off-full-independent-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-independent-s1"
+   ],
+   "summary": [
+    "fl-on-full-independent-s1.json",
+    "fl-on-full-independent-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-independent-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-independent-s2"
+   ],
+   "summary": [
+    "fl-off-full-independent-s2.json",
+    "fl-off-full-independent-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-independent-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-independent-s2"
+   ],
+   "summary": [
+    "fl-on-full-independent-s2.json",
+    "fl-on-full-independent-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-small-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-small-s1"
+   ],
+   "summary": [
+    "fl-off-full-small-s1.json",
+    "fl-off-full-small-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-small-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-small-s1"
+   ],
+   "summary": [
+    "fl-on-full-small-s1.json",
+    "fl-on-full-small-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-small-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-small-s2"
+   ],
+   "summary": [
+    "fl-off-full-small-s2.json",
+    "fl-off-full-small-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-small-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-small-s2"
+   ],
+   "summary": [
+    "fl-on-full-small-s2.json",
+    "fl-on-full-small-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-small-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-small-s3"
+   ],
+   "summary": [
+    "fl-off-full-small-s3.json",
+    "fl-off-full-small-s3.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-small-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-small-s3"
+   ],
+   "summary": [
+    "fl-on-full-small-s3.json",
+    "fl-on-full-small-s3.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-small-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-small-s4"
+   ],
+   "summary": [
+    "fl-off-full-small-s4.json",
+    "fl-off-full-small-s4.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-small-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-small-s4"
+   ],
+   "summary": [
+    "fl-on-full-small-s4.json",
+    "fl-on-full-small-s4.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-open-s1"
+   ],
+   "summary": [
+    "fl-off-full-open-s1.json",
+    "fl-off-full-open-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-open-s1"
+   ],
+   "summary": [
+    "fl-on-full-open-s1.json",
+    "fl-on-full-open-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-off-full-open-s2"
+   ],
+   "summary": [
+    "fl-off-full-open-s2.json",
+    "fl-off-full-open-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fl-on-full-open-s2"
+   ],
+   "summary": [
+    "fl-on-full-open-s2.json",
+    "fl-on-full-open-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-war-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-war-s1"
+   ],
+   "summary": [
+    "fl-off-full-war-s1.json",
+    "fl-off-full-war-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-war-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-war-s1"
+   ],
+   "summary": [
+    "fl-on-full-war-s1.json",
+    "fl-on-full-war-s1.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-off-full-war-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-off-full-war-s2"
+   ],
+   "summary": [
+    "fl-off-full-war-s2.json",
+    "fl-off-full-war-s2.fiscal.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fl-on-full-war-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fl-on-full-war-s2"
+   ],
+   "summary": [
+    "fl-on-full-war-s2.json",
+    "fl-on-full-war-s2.fiscal.json"
+   ],
+   "large": []
+  }
+ ]
+}
