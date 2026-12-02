@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Sum
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
@@ -120,32 +120,35 @@ FX_HISTORY = [
     "bop.financial",
 ]
 
-SIDE_NAMES = {"sell": "売る", "buy": "買う"}
+SIDE_NAMES = {"sell": gettext_lazy("売る"), "buy": gettext_lazy("買う")}
 DELIVERY_NAMES = {
     contract_states.MARKET: gettext_lazy("市場に出す"),
     contract_states.WAREHOUSE: gettext_lazy("国の倉庫に置く"),
 }
 STATE_NAMES = {
-    contract_states.PROPOSED: "申し込み中",
-    contract_states.ACTIVE: "有効",
-    contract_states.ENDED: "終了",
+    contract_states.PROPOSED: gettext_lazy("申し込み中"),
+    contract_states.ACTIVE: gettext_lazy("有効"),
+    contract_states.ENDED: gettext_lazy("終了"),
 }
-DIRECTION_NAMES = {traders.EXPORT: "輸出", traders.IMPORT: "輸入"}
-# 輸入の狙う量を圏で買えなかったわけ（前のターン）
+DIRECTION_NAMES = {traders.EXPORT: gettext_lazy("輸出"), traders.IMPORT: gettext_lazy("輸入")}
+# 輸入の狙う量を圏で買えなかったわけ（前のターン）。値は _why_text で使うときに訳す
+# （テストや比較で実文字列として扱われるため、定義側は gettext_noop で印だけ付ける）
 WHY_NAMES = {
-    trade_stage.WHY_NO_PRICE: "圏にまだ値段がない",
-    trade_stage.WHY_PRICE: "運賃と港の使用料を引くと、島の値段では引き合わない",
-    trade_stage.WHY_SHIPS: "空いている輸送船が足りない",
-    trade_stage.WHY_CAPACITY: "商社の1ターンに扱える重さの上限に届いた",
-    trade_stage.WHY_MONEY: "払う決済通貨が足りない（為替で買えた外貨が足りない）",
-    trade_stage.WHY_SELLERS: "圏の売りが足りないか、売りの値段が高い",
-    trade_stage.WHY_BUYERS: "圏の買いが足りないか、買いの値段が安い",
-    trade_stage.WHY_FUNDS: "払うお金（商社の預金）が足りない",
-    trade_stage.WHY_QUOTA: "輸入の割り当ての上限まで買った",
-    trade_stage.WHY_BLOCKADE: "封鎖で船出を断られた",
-    trade_stage.WHY_PRIORITY: "外貨を、燃料・主食や設備など先に使う物に取り置いた（計画経済）",
+    trade_stage.WHY_NO_PRICE: gettext_noop("圏にまだ値段がない"),
+    trade_stage.WHY_PRICE: gettext_noop("運賃と港の使用料を引くと、島の値段では引き合わない"),
+    trade_stage.WHY_SHIPS: gettext_noop("空いている輸送船が足りない"),
+    trade_stage.WHY_CAPACITY: gettext_noop("商社の1ターンに扱える重さの上限に届いた"),
+    trade_stage.WHY_MONEY: gettext_noop("払う決済通貨が足りない（為替で買えた外貨が足りない）"),
+    trade_stage.WHY_SELLERS: gettext_noop("圏の売りが足りないか、売りの値段が高い"),
+    trade_stage.WHY_BUYERS: gettext_noop("圏の買いが足りないか、買いの値段が安い"),
+    trade_stage.WHY_FUNDS: gettext_noop("払うお金（商社の預金）が足りない"),
+    trade_stage.WHY_QUOTA: gettext_noop("輸入の割り当ての上限まで買った"),
+    trade_stage.WHY_BLOCKADE: gettext_noop("封鎖で船出を断られた"),
+    trade_stage.WHY_PRIORITY: gettext_noop(
+        "外貨を、燃料・主食や設備など先に使う物に取り置いた（計画経済）"
+    ),
 }
-SHIPMENT_KINDS = {"bloc": "貿易圏", "contract": "二国間契約"}
+SHIPMENT_KINDS = {"bloc": gettext_lazy("貿易圏"), "contract": gettext_lazy("二国間契約")}
 
 
 def _why_text(item: dict[str, Any]) -> str:
@@ -154,25 +157,31 @@ def _why_text(item: dict[str, Any]) -> str:
     before = WHY_NAMES.get(item.get("why"), "")
     after = WHY_NAMES.get(item.get(trade_stage.MARKET_WHY), "")
     if after and before and after != before:
-        return f"{before}。出した注文も、{after}"
-    return before or after
+        return gettext("{before}。出した注文も、{after}").format(
+            before=gettext(before), after=gettext(after)
+        )
+    return gettext(before or after) if (before or after) else ""
 
 
 # 外貨の持ち高と非居住者の預金の持ち手（施設はまとめて「商社など」）
 FACILITIES = "facilities"
 HOLDER_NAMES = {
-    ledger.GOV: "政府",
-    ledger.CB: "中央銀行（外貨準備）",
-    FACILITIES: "商社など（合計）",
+    ledger.GOV: gettext_lazy("政府"),
+    ledger.CB: gettext_lazy("中央銀行（外貨準備）"),
+    FACILITIES: gettext_lazy("商社など（合計）"),
 }
 # 資本取引の制限（フェーズ3-3）
 CAPITAL_NAMES = {
-    policy.FREE: "自由（誰でも外国の国債を売り買いできる）",
-    policy.OFFICIAL: "政府と中央銀行だけ",
-    policy.CLOSED: "禁止（外国の国債を新しく買えず、外国にも自国の国債を売らない）",
+    policy.FREE: gettext_lazy("自由（誰でも外国の国債を売り買いできる）"),
+    policy.OFFICIAL: gettext_lazy("政府と中央銀行だけ"),
+    policy.CLOSED: gettext_lazy("禁止（外国の国債を新しく買えず、外国にも自国の国債を売らない）"),
 }
 # 外国の国債の持ち手
-BOND_HOLDER_NAMES = {ledger.GOV: "政府", ledger.CB: "中央銀行", abroad.BANKS: "市中銀行"}
+BOND_HOLDER_NAMES = {
+    ledger.GOV: gettext_lazy("政府"),
+    ledger.CB: gettext_lazy("中央銀行"),
+    abroad.BANKS: gettext_lazy("市中銀行"),
+}
 
 
 # --- 世界 ------------------------------------------------------------------------------
@@ -220,12 +229,12 @@ def _percent(value: float, base: float, digits: int) -> float:
 
 def _name(islands: dict[int, dict[str, Any]], island_id: int) -> str:
     entry = islands.get(island_id)
-    return entry["name"] if entry else f"島 {island_id}"
+    return entry["name"] if entry else gettext("島 {id}").format(id=island_id)
 
 
 def _currency(islands: dict[int, dict[str, Any]], island_id: int) -> str:
     entry = islands.get(island_id)
-    return entry["currency"] if entry else f"通貨 {island_id}"
+    return entry["currency"] if entry else gettext("通貨 {id}").format(id=island_id)
 
 
 def trading_islands(world: m.World) -> dict[int, IslandState]:
@@ -419,6 +428,8 @@ def trade_data(
         data["started"],
         data["port"],
     )
+    if mine:
+        own_prices(world, here, data["tenders"]["open"])
     data["partner_stats"] = partner_rows(island, islands, currency)
     if not mine:
         data["overview"] = overview(data, stats, currency)
@@ -550,12 +561,16 @@ def overview(data: dict[str, Any], stats: dict[str, float], currency: str) -> di
 # 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
 # 残る（新しい記録では圏の市場の分も実際の相手の国ごとに出る。12 ターンで消える）
 PARTNER_LABELS = {
-    "bloc": "圏の市場（相手は混ざる）",
-    "merchant": "海外の商人",
+    "bloc": gettext_lazy("圏の市場（相手は混ざる）"),
+    "merchant": gettext_lazy("海外の商人"),
     "foreign_carrier": gettext_lazy("外国の船"),  # FX-88
 }
 # 経路の表示名（#5605）
-ROUTE_LABELS = {"bloc": "圏の市場", "contract": "二国間契約", "merchant": "海外の商人"}
+ROUTE_LABELS = {
+    "bloc": gettext_lazy("圏の市場"),
+    "contract": gettext_lazy("二国間契約"),
+    "merchant": gettext_lazy("海外の商人"),
+}
 
 
 def _partner_route_parts(name: str) -> tuple[str, str, str]:
@@ -615,7 +630,7 @@ def partner_rows(
     defs = get_game().defs
 
     def good_name(good: str) -> str:
-        return "運賃" if good == "freight" else defs.name("goods", good)
+        return gettext("運賃") if good == "freight" else defs.name("goods", good)
 
     def route_entries(partner: str) -> list[dict[str, Any]]:
         entries = [
@@ -938,6 +953,43 @@ TENDER_WHY_NAMES = {
 }
 
 
+def own_prices(world: m.World, here: IslandState, rows: list[dict[str, Any]]) -> None:
+    """受付中の入札の行（上限・札の下限・自分の札）に、今のレートで自国の通貨にするといくらかを
+    足す（W-322。入札は出した国の通貨で値段を入れるので、札を入れる国が自分の通貨の額を見て
+    決められるように。画面の補助で、払いと受け取りはこれまでどおり）。
+
+    own_rate は出した国の通貨 1 が自国の通貨でいくらか。この通貨をまだ使っていないときは、使い
+    始めるときに置く初めのレート（賃金の比。fx.ensure）で、own_estimate を立てる。出した国の
+    通貨が自国の通貨と同じ、またはレートが決まらないときは足さない。"""
+    foreign = [r for r in rows if r["currency"] != here.id]
+    if not foreign:
+        return
+    trading = trading_islands(world)
+    view = WorldState(
+        turn=world.turn,
+        seed=world.seed,
+        islands={**trading, here.id: here},
+        ext={KEY: {"blocs": []}},
+    )
+    for row in foreign:
+        other = row["currency"]
+        estimate = False
+        if fxrates.has_rate(here, other):
+            e = fxrates.rate(here, other)
+        else:
+            e = fxrates.cross(view, here, other)
+            if e is None and other in trading:
+                e, estimate = fxrates.initial_rate(here, trading[other]), True
+        if not e:
+            continue
+        rate = e / BASIS
+        row["own_rate"] = rate
+        row["own_estimate"] = estimate
+        for key in ("cap", "floor", "my_bid"):
+            if row.get(key) is not None:
+                row[f"own_{key}"] = row[key] * rate
+
+
 def tender_rows(
     state: dict[str, list[dict[str, Any]]],
     island_id: int | None,
@@ -1100,7 +1152,7 @@ def trader_rows(
                     "name": defs.name("goods", good),
                     "unit": defs.unit_name(good),
                     "direction": direction or "",
-                    "direction_name": DIRECTION_NAMES.get(direction, "休み"),
+                    "direction_name": DIRECTION_NAMES.get(direction, gettext("休み")),
                     "target": display.amount(target if direction else 0, good),  # 1ターンに狙う量
                     "held": display.amount(max(0, held - transit), good),  # 港の倉庫にある荷
                     "transit": display.amount(transit, good),  # 船で運ぶ途中の荷
@@ -1203,7 +1255,9 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
             "capacity": ships.island_capacity(here, config) * weight,
             "size": sum(fac.size_of(p) for p in ports_of(here, config)),
             "others": len(ports_of(here, config)) - 1,
-            "handled": display.stat_value("port.handled", stats.get("port.handled"), " トン"),
+            "handled": display.stat_value(
+                "port.handled", stats.get("port.handled"), gettext(" トン")
+            ),
             "workers": port.workers,
         }
     elif any(is_port(config, p) for p in here.facilities):
@@ -1230,10 +1284,10 @@ def shipment_rows(
         lent = island_id not in (s["from"], s["to"])
         partner = s["to"] if lent else s["from"] if incoming else s["to"]
         if lent:
-            direction, direction_name = "lent", "貸した船"
+            direction, direction_name = "lent", gettext("貸した船")
         else:
             direction = traders.IMPORT if incoming else traders.EXPORT
-            direction_name = "輸入" if incoming else "輸出"
+            direction_name = gettext("輸入") if incoming else gettext("輸出")
         rows.append(
             {
                 "id": s["id"],
@@ -1336,10 +1390,14 @@ def _uses(state: dict[str, list[dict[str, Any]]], island_id: int) -> dict[int, l
     out: dict[int, list[str]] = {}
     for b in state["blocs"]:
         if island_id in b["members"]:
-            out.setdefault(b["currency"], []).append(f"貿易圏「{b['name']}」の決済通貨")
+            out.setdefault(b["currency"], []).append(
+                gettext("貿易圏「{name}」の決済通貨").format(name=b["name"])
+            )
     for c in state["contracts"]:
         if island_id in (c["seller"], c["buyer"]) and c["state"] != contract_states.ENDED:
-            out.setdefault(c["currency"], []).append(f"契約（{c['id']} 番）の通貨")
+            out.setdefault(c["currency"], []).append(
+                gettext("契約（{id} 番）の通貨").format(id=c["id"])
+            )
     return out
 
 
@@ -1503,7 +1561,7 @@ def fx_policy_view(
                 "currency": int(key),
                 "name": _currency(islands, int(key)),
                 "amount": abs(amount),
-                "side": "買う" if amount > 0 else "売る",
+                "side": gettext("買う") if amount > 0 else gettext("売る"),
             }
             for key, amount in sorted(rules.fx_intervention.items(), key=lambda kv: int(kv[0]))
         ],
@@ -1519,7 +1577,7 @@ def fx_policy_view(
         ],
         "peg_band": peg_band * 100,  # 固定相場の幅（%）
         # 介入の効き方の注意（W-255。命令の定義の caution と同じ）
-        "intervention_caution": display.ORDER_CAUTIONS["set_fx_intervention"],
+        "intervention_caution": gettext(display.ORDER_CAUTIONS["set_fx_intervention"]),
         "bond_orders": [
             {
                 "holder": holder,
@@ -1528,7 +1586,7 @@ def fx_policy_view(
                 "issuer_name": _name(islands, int(key)),
                 "currency_name": _currency(islands, int(key)),
                 "amount": abs(amount),
-                "side": "買う" if amount > 0 else "売る",
+                "side": gettext("買う") if amount > 0 else gettext("売る"),
             }
             for holder, issuers in sorted(rules.foreign_bonds.items())
             for key, amount in sorted(issuers.items(), key=lambda kv: int(kv[0]))
