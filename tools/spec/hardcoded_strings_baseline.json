@@ -10,7 +10,7 @@
    "（直下）": 94
   },
   "python": {
-   "hakoniwa_core": 387,
+   "hakoniwa_core": 391,
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
@@ -93,10 +93,10 @@
    "hakoniwa_core/economy/banks.py": 1,
    "hakoniwa_core/economy/companies.py": 2,
    "hakoniwa_core/economy/funds.py": 2,
-   "hakoniwa_core/gate.py": 39,
+   "hakoniwa_core/gate.py": 40,
    "hakoniwa_core/ledger.py": 12,
    "hakoniwa_core/log.py": 7,
-   "hakoniwa_core/measure.py": 77,
+   "hakoniwa_core/measure.py": 80,
    "hakoniwa_core/modules/bonds/__init__.py": 1,
    "hakoniwa_core/modules/firms/__init__.py": 2,
    "hakoniwa_core/modules/population/__init__.py": 3,
@@ -273,9 +273,9 @@
   }
  },
  "totals": {
-  "all": 3451,
+  "all": 3455,
   "js": 528,
-  "python": 2814,
+  "python": 2818,
   "template": 109
  },
  "version": 1
