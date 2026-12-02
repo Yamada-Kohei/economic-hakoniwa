@@ -14,8 +14,8 @@
 
 ## 組
 
-full と同じ 18 組（plan 種 1〜4・500、none 種 1・2・300、independent 種 1・2・300、small 種 1〜4・500、
-open 種 1・2・500、war 種 1・2・300）× 切／入 = 36 本。pool は any。
+full と同じ 16 組（plan 種 1〜4・500、none 種 1・2・300、independent 種 1・2・300、small 種 1〜4・500、
+open 種 1・2・500、war 種 1・2・300）× 切／入 = 32 本。pool は any。
 
 ## 出す物（run ごと）
 
