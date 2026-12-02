@@ -189,7 +189,7 @@ def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
         _row(
             "shortage",
             gettext("{good}の品不足が {turns} ターン続いています").format(
-                good=game.defs.name("goods", good), turns=-turns
+                good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
             ),
             reverse("market_good", args=[island.id, good]),
             gettext("品目のページへ"),

@@ -103,7 +103,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
     regime = [
         {
             "axis": display.message(f"axis_{defs.regimes[r]['axis']}"),
-            "name": defs.name("regimes", r),
+            "name": defs.name("regimes", r, display.defs_lang(defs)),
         }
         for r in (island.regime or {}).values()
         if r in defs.regimes
@@ -124,7 +124,9 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "awards": awards.holders(island.world, only=island.id).get(island.id, []),
         "goods": display.goods_table(stats, display.latest_markets(island, turn), currency),
         "regime": regime,
-        "resources": [defs.name("goods", g) for g in island.resources or []],
+        "resources": [
+            defs.name("goods", g, display.defs_lang(defs)) for g in island.resources or []
+        ],
         "climate": _climate_name(island),
         # 建設の欄で、この島で使えない施設や生産方式を見分けるため
         "resource_ids": island.resources or [],
@@ -149,7 +151,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
 def _climate_name(island: Island) -> str:
     """島の気候帯の表示名（フェーズ3-2。気候のない島は空）。"""
     zone = (island.ext or {}).get("climate")
-    return get_game().defs.name("climate", zone) if zone else ""
+    return get_game().defs.name("climate", zone, display.defs_lang(get_game().defs)) if zone else ""
 
 
 # --- 島の統計の画面（経済・市場・施設・財政・金融・貿易・為替） ----------------------------
@@ -920,17 +922,19 @@ def _help_context() -> dict:
     interval_minutes = game.config.get("turn.interval_minutes")
     facilities = [
         {
-            "name": defs.name("facilities", fid),
-            "terrain": gettext("・").join(defs.name("terrain", t) for t in f["terrain"]),
+            "name": defs.name("facilities", fid, display.defs_lang(defs)),
+            "terrain": gettext("・").join(
+                defs.name("terrain", t, display.defs_lang(defs)) for t in f["terrain"]
+            ),
             "notes": _placement_notes(f),
             "workers": f["workers"],
             "recipes": [
                 {
                     "id": rid,
-                    "name": defs.recipe_name(fid, rid),
+                    "name": defs.recipe_name(fid, rid, display.defs_lang(defs)),
                     "inputs": display.goods_list(r["inputs"]),
                     "outputs": display.goods_list(r["outputs"]),
-                    "resource": defs.name("goods", r["requires_resource"])
+                    "resource": defs.name("goods", r["requires_resource"], display.defs_lang(defs))
                     if r.get("requires_resource")
                     else "",
                 }
@@ -942,7 +946,7 @@ def _help_context() -> dict:
         if f.get("buildable", True)
     ]
     orders = [
-        {"name": defs.name("orders", oid), "cost": o["admin_cost"]}
+        {"name": defs.name("orders", oid, display.defs_lang(defs)), "cost": o["admin_cost"]}
         for oid, o in defs.orders.items()
     ]
     return {
@@ -970,7 +974,7 @@ def _help_context() -> dict:
         "default_crunch": game.config.get("banking.default_crunch_turns"),
         "settlements": [
             {
-                "name": defs.name("settlements", sid),
+                "name": defs.name("settlements", sid, display.defs_lang(defs)),
                 "capacity": s["capacity"],
                 "water": f"{s.get('water', 0) * 100:g}",
                 "land_short": bool(s.get("land_short")),
@@ -979,9 +983,12 @@ def _help_context() -> dict:
             for sid, s in ((sid, defs.settlements[sid]) for sid in defs.settlement_levels())
         ],
         "units": [
-            {"name": defs.name("goods", g), "unit": defs.unit_name(g)}
+            {
+                "name": defs.name("goods", g, display.defs_lang(defs)),
+                "unit": defs.unit_name(g, display.defs_lang(defs)),
+            }
             for g in display.goods_in_order(defs)
-            if defs.unit_name(g)
+            if defs.unit_name(g, display.defs_lang(defs))
         ],
         "grades": _grade_help(game),
         "trade": _trade_help(game),
@@ -1000,7 +1007,7 @@ def _grade_help(game) -> list[dict]:
         for step, raw in zip(fdef.get("grade_steps", ()), fdef.get("grades", ()), strict=True):
             out.append(
                 {
-                    "facility": defs.name("facilities", kind),
+                    "facility": defs.name("facilities", kind, display.defs_lang(defs)),
                     "name": display.message(f"grade_{step['name']}"),
                     "labor": f"{raw['labor'] * 100:g}",
                     "output": f"{raw['output'] * 100:g}",
@@ -1032,7 +1039,10 @@ def _goods_help(game) -> dict:
     necessity = config.get("household.necessity")
     return {
         "climates": [
-            {"name": defs.name("climate", z), "text": founding.climate_text(z)}
+            {
+                "name": defs.name("climate", z, display.defs_lang(defs)),
+                "text": founding.climate_text(z),
+            }
             for z in config.get("climate.zones")
         ],
         "fertility": [f"{v:g}" for v in config.get("climate.fertility")],
@@ -1073,7 +1083,7 @@ def _goods_help(game) -> dict:
         # 食べ物の表: 1 単位で何人前か・食事の質・日持ち（質の低い順）
         "foods": [
             {
-                "name": defs.name("goods", g),
+                "name": defs.name("goods", g, display.defs_lang(defs)),
                 "nutrition": f"{gdef['food']['nutrition']:g}",
                 "quality": f"{gdef['food'].get('quality', 0):g}",
                 "shelf_life": gdef.get("shelf_life"),
@@ -1118,7 +1128,7 @@ def _diet_help(game) -> dict:
             "parts": [
                 {
                     "good": g,
-                    "name": defs.name("goods", g),
+                    "name": defs.name("goods", g, display.defs_lang(defs)),
                     "share": f"{round(shares[g] / total * 100, 1):g}",
                 }
                 for g in foods
@@ -1181,7 +1191,9 @@ def _trade_help(game) -> dict:
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
         "ship_life": config.get("trade.ship_life"),
         "start_ships": config.get("trade.start_ships"),
-        "fuel": gettext("・").join(defs.name("goods", g) for g in config.get("trade.ship_fuel")),
+        "fuel": gettext("・").join(
+            defs.name("goods", g, display.defs_lang(defs)) for g in config.get("trade.ship_fuel")
+        ),
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
@@ -1199,8 +1211,12 @@ def _trade_help(game) -> dict:
         "merchant_taper_from": settings["taper_from"],
         "merchant_multiplier": f"{settings['multiplier']:g}",
         "merchant_buy_multiplier": f"{settings.get('buy_multiplier', 0):g}",
-        "merchant_goods": gettext("・").join(defs.name("goods", g) for g in settings["goods"]),
-        "tradable": gettext("・").join(defs.name("goods", g) for g in tradable_goods(defs)),
+        "merchant_goods": gettext("・").join(
+            defs.name("goods", g, display.defs_lang(defs)) for g in settings["goods"]
+        ),
+        "tradable": gettext("・").join(
+            defs.name("goods", g, display.defs_lang(defs)) for g in tradable_goods(defs)
+        ),
         # 船の前注文（FX-60）: 手付け・建造の間に払う割合と、取り消すまでの遅れ
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
@@ -1220,12 +1236,12 @@ def _placement_notes(f) -> str:
     if f.get("zone"):
         notes.append(
             gettext("{zone}に指定したマスのみ").format(
-                zone=defs.name("messages", "zone_" + f["zone"])
+                zone=defs.name("messages", "zone_" + f["zone"], display.defs_lang(defs))
             )
         )
     if f.get("site") == "town":  # 町のマスに入る店。数は町の大きさで決まる（回7）
         shops = [
-            f"{defs.name('settlements', level)} {s['shops']}"
+            f"{defs.name('settlements', level, display.defs_lang(defs))} {s['shops']}"
             for level, s in defs.settlements.items()
             if s.get("shops")
         ]

@@ -36,8 +36,8 @@ def good_view(
     made = next((g for t in links["tiers"] for g in t["goods"] if g["good"] == good), None)
     view: dict[str, Any] = {
         "good": good,
-        "name": defs.name("goods", good),
-        "unit": defs.unit_name(good),
+        "name": defs.name("goods", good, display.defs_lang(defs)),
+        "unit": defs.unit_name(good, display.defs_lang(defs)),
         "row": row,
         "chain": made,
         "subsidies": [

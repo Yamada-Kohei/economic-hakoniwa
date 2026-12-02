@@ -701,7 +701,8 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
             put(i, _digit(level, 100))
     defs = get_game().defs
     infra = defs.infrastructure[kind]
-    legend = [f"{defs.name('infrastructure', kind)}の整備度を 10 で割った数（9 は 90% 以上）"]
+    infra_name = defs.name("infrastructure", kind, display.defs_lang(defs))
+    legend = [f"{infra_name}の整備度を 10 で割った数（9 は 90% 以上）"]
     if infra.get("role") == "power":
         legend.append(f"整備度 {round(infra.get('grid', 0) * 100)}% 以上のマスが電力を通す")
     return grid, legend
@@ -719,7 +720,11 @@ def _map(request, args):
         grid, legend = _overlay(data, overlay)
         size = data["size"]
         kind = overlay.removeprefix("infra:")
-        name = OVERLAYS.get(overlay) or get_game().defs.name("infrastructure", kind) + "の整備度"
+        name = (
+            OVERLAYS.get(overlay)
+            or get_game().defs.name("infrastructure", kind, display.defs_lang(get_game().defs))
+            + "の整備度"
+        )
         out = [f"{data['name']}（島 {island_id}）ターン {data['turn']} 重ね表示: {name}", ""]
         out.append("    " + "".join(str(x % 10) for x in range(size)))
         out += [f"{y:>3} " + "".join(row) for y, row in enumerate(grid)]
@@ -762,7 +767,7 @@ def _map(request, args):
             if sale:
                 state_text = f"{state_text} {sale}".strip()
         name = facility_name(game.defs, game.config, state, f)
-        kind = game.defs.name("facilities", row.kind)
+        kind = game.defs.name("facilities", row.kind, display.defs_lang(game.defs))
         product = display.product_of(game.defs, f.kind, f.recipe)  # 作る物（W-262）
         kind = f"{kind}・{product}" if product else kind
         lines.append(f"{where} #{row.number} {name}（{kind}）{rate} {state_text}".rstrip())
