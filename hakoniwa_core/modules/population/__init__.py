@@ -1659,6 +1659,10 @@ class Housing(IslandStage):
         share = fac.labor_share(defs, island)
         housing = island.economy.housing
         housing.setdefault("stock", {})
+        # 前のターンに建て増しと住み替えのために買った資材（PO-67）: 手入れはこれに手を付けない
+        reserve = (_growth_goods(housing), dict(pub.state(island)["want"]))
+        if not h.get("reserve_growth"):
+            reserve = ({}, {})
         housing["want"] = {}
         housing["move"] = {}
         public = pub.planned(island)  # 計画経済の国は、国が建てる（床は国の床。PO-56）
@@ -1667,7 +1671,7 @@ class Housing(IslandStage):
         kind = fac.housing_kind(config)
         levels = defs.settlement_levels()
         if island.has_economy:
-            self._maintain(island, defs, h, homes)
+            self._maintain(island, defs, h, homes, reserve)
         status = dwelling_status(defs, config, island, homes)
         if island.has_economy:
             self._collect_rent(island, config, homes, status)
@@ -1866,17 +1870,27 @@ class Housing(IslandStage):
         defs: Defs,
         h: dict[str, Any],
         homes: dict[Pos, Facility],
+        reserve: tuple[dict[str, int], dict[str, int]] = ({}, {}),
     ) -> None:
         """家の傷みと手入れ（回3）: 町の家は年に housing.wear ずつ傷む。傷んだ分の資材（持っている
         床を新しく建てる資材 × 傷んだ割合）を、家計が買った資材から先に使って直す。足りない分
         は economy.housing["repair"] に書き、次のターンの市場で一般の層が預金から買う。傷みが
-        housing.livable を下回った町は、住める上限がその割合で下がる。"""
+        housing.livable を下回った町は、住める上限がその割合で下がる。
+
+        reserve（家計の分, 国の分）は、前のターンに建て増しと住み替えのために買った資材（PO-67）。
+        手入れはこの量を残した残りだけを使い、足りなければ手入れの分として次のターンに買い足す
+        （建て増しの資材を手入れが毎ターン先に使うと、建て増しはいつも少し足りず、町が育たない）。"""
         full = fac.HOUSING_FULL
         step = round(h["wear"] * full / YEAR)
         owners = (
             (island.economy.housing["stock"], {}),  # 家計の床の手入れ
             (pub.state(island)["stock"], {}),  # 国の床の手入れ（住宅費で買った資材から）
         )
+        # 持ち主ごとの、手入れに使ってよい量（在庫 − 建て増しの取り置き）
+        spare = [
+            {g: max(0, stock.total(held, g) - kept.get(g, 0)) for g in held}
+            for (held, _), kept in zip(owners, reserve, strict=True)
+        ]
         order = sorted(
             homes.items(),
             key=lambda kv: (kv[1].economy.get(fac.HOUSING_CONDITION, full), kv[0][1], kv[0][0]),
@@ -1887,7 +1901,9 @@ class Housing(IslandStage):
             floor = fac.floor_of(defs, home)
             state_part = pub.share(home, floor)
             mended = 0.0
-            for (held, repair), part in zip(owners, (1 - state_part, state_part), strict=True):
+            for (held, repair), free, part in zip(
+                owners, spare, (1 - state_part, state_part), strict=True
+            ):
                 need = {
                     g: int(q * lost * part) // full
                     for g, q in fac.housing_materials(defs, floor).items()
@@ -1895,10 +1911,11 @@ class Housing(IslandStage):
                 need = {g: q for g, q in need.items() if q > 0}
                 share = 1.0
                 if need:
-                    share = min(1.0, *(stock.total(held, g) / q for g, q in need.items()))
+                    share = min(1.0, *(free.get(g, 0) / q for g, q in need.items()))
                     for good, qty in sorted(need.items()):
                         used = int(qty * share)
                         stock.take(held, good, used)
+                        free[good] = free.get(good, 0) - used
                         if used < qty:
                             repair[good] = repair.get(good, 0) + qty - used
                 mended += part * share
@@ -2179,6 +2196,15 @@ class Housing(IslandStage):
             if tile.terrain in terrains and tile.zone == ZONE_NONE and pos not in occupied:
                 return pos
         return None
+
+
+def _growth_goods(housing: dict[str, Any]) -> dict[str, int]:
+    """家計が建て増し（want）と住み替え（move。層ごと）のために次のターンに買うと書いた資材の合計。"""
+    out = dict(housing.get("want", {}))
+    for wanted in housing.get("move", {}).values():
+        for good, qty in wanted.items():
+            out[good] = out.get(good, 0) + qty
+    return out
 
 
 def _room(d: Dwelling, population: int, general: float) -> float:

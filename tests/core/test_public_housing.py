@@ -326,6 +326,38 @@ def test_the_state_housing_plan_orders_only_this_turns_materials(game, base, mon
     assert home.ext[fac.FLOOR_DUE] > monthly  # 建てられなかった分は年の分までためる
 
 
+def test_upkeep_leaves_the_materials_bought_for_growth(game, base, monkeypatch):
+    """PO-67: 前のターンに建て増しのために買うと書いた資材には、家の手入れが手を付けず、手入れの分は
+    手入れとして次のターンに買い足す。切なら手入れが先に使う（前の動き）。"""
+    world = copy.deepcopy(base)
+    island = _planned_island(world)
+    pos, home = _village(game, island)
+    full = fac.HOUSING_FULL
+    floor = fac.floor_of(game.defs, home)
+    pub.set_floor(home, floor)  # 村の床をぜんぶ国の床にする
+    home.economy[fac.HOUSING_CONDITION] = full * 9 // 10
+    growth = fac.floor_materials(game.defs, floor, floor + 10)
+    homes = homes_of(island, game.config)
+
+    def run(reserve_on):
+        held = pub.state(island)
+        held["stock"] = {}
+        _public_stock(game, island, floor, floor + 10)
+        held["repair"] = {}
+        home.economy[fac.HOUSING_CONDITION] = full * 9 // 10
+        monkeypatch.setitem(game.config.get("housing"), "reserve_growth", reserve_on)
+        h = game.config.get("housing")
+        reserve = ({}, dict(growth)) if reserve_on else ({}, {})
+        Housing._maintain(island, game.defs, h, homes, reserve)
+        return {g: stock.total(held["stock"], g) for g in growth}, dict(held["repair"])
+
+    kept, repair = run(True)
+    assert kept == {g: q for g, q in growth.items()}  # 建て増しの資材は残る
+    assert repair  # 手入れの分は次のターンに買う
+    used, _ = run(False)
+    assert any(used[g] < growth[g] for g in growth)  # 切: 手入れが先に使う
+
+
 def test_the_world_runs_with_public_housing_and_the_books_balance(game, base):
     world = copy.deepcopy(base)
     market = _market_island(world)

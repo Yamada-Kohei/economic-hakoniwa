@@ -226,7 +226,10 @@ def test_houses_wear_and_lose_room_only_below_the_livable_line(game, base):
     home.economy[fac.HOUSING_CONDITION] = full * 4 // 10  # 住める線（0.8）の半分
     stage.run_island(island, ctx)
     assert fac.housing_capacity(game.defs, home) < nominal * 0.51
-    # 資材があれば、育つより先に直す
+    # 資材があれば、育つより先に直す（建て増し・住み替えのために買うと書いた分は手入れに使わない
+    # ので（PO-67）、ここではその書きを消してから手入れの資材を置く）
+    island.economy.housing["want"] = {}
+    island.economy.housing["move"] = {}
     for good, qty in fac.housing_materials(game.defs, nominal).items():
         stock.add(island.economy.housing["stock"], good, qty, world.turn, game.defs.goods)
     stage.run_island(island, ctx)
