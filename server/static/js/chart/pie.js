@@ -55,7 +55,7 @@ export class PieChart {
     if (positive.length > MAX_SLICES) {
       const rest = positive.slice(MAX_SLICES - 1);
       slices = positive.slice(0, MAX_SLICES - 1);
-      slices.push({ key: "_other", label: `そのほか（${rest.length} 項目）`, value: rest.reduce((t, s) => t + s.value, 0) });
+      slices.push({ key: "_other", label: interpolate(gettext("そのほか（%(count)s 項目）"), { count: rest.length }, true), value: rest.reduce((t, s) => t + s.value, 0) });
     }
     this.slices = slices.map((s, i) => ({ ...s, color: s.key === "_other" ? OTHER_COLOR : COLORS[i % COLORS.length] }));
     this.total = this.slices.reduce((t, s) => t + s.value, 0);
@@ -113,9 +113,9 @@ export class PieChart {
     if (!this.slices.length) {
       ctx.fillStyle = muted;
       ctx.textAlign = "center";
-      let text = "記録がありません";
-      if (!this.loaded) text = "読み込み中…";
-      if (this.error) text = "読み込めませんでした";
+      let text = gettext("記録がありません");
+      if (!this.loaded) text = gettext("読み込み中…");
+      if (this.error) text = gettext("読み込めませんでした");
       ctx.fillText(text, width / 2, HEIGHT / 2);
       this.layout = null;
       return;

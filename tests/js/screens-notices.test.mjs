@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 import { OrderQueue } from "../../server/static/js/island/orders.js";
+// /jsi18n/ のカタログ（Django の JavaScriptCatalog）と同じ動きの代わり。訳が無い文言は原文のまま出る。
+globalThis.gettext = (msgid) => msgid;
+globalThis.ngettext = (one, _many, _n) => one;
+globalThis.interpolate = (fmt, obj, named) =>
+  named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt;
+
 import { formatValue } from "../../server/static/js/reports/common.js";
 
 test("通貨記号の英数字と額を分け、記号一字と負数も整える", () => {
