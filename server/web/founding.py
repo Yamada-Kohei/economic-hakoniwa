@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
 from hakoniwa_core.founding import (
@@ -75,7 +76,7 @@ def random_shape(request):
     try:
         seed = int(_body(request).get("seed", 0))
     except (ValueError, TypeError):
-        return HttpResponseBadRequest("JSON で送ってください")
+        return HttpResponseBadRequest(gettext("JSON で送ってください"))
     config = get_game().config
     rng = random.Random(f"shape:{seed}")
     land = generate_land(
@@ -95,7 +96,7 @@ def terrain(request):
         edits = {(int(x), int(y)): str(t) for x, y, t in data.get("edits", [])}
         regime = _str_map(data.get("regime"))
     except (ValueError, TypeError, OverflowError):
-        return HttpResponseBadRequest("JSON で送ってください")
+        return HttpResponseBadRequest(gettext("JSON で送ってください"))
     game = get_game()
     size = game.config.get("island.size")
     land = {(x, y) for x, y in land if 0 <= x < size and 0 <= y < size}
@@ -139,7 +140,7 @@ def found(request):
         wx, wy = int(data["cell"][0]), int(data["cell"][1])
     except (ValueError, TypeError, KeyError, IndexError, OverflowError):
         return JsonResponse(
-            {"problems": ["送られた内容の形が正しくありません"]}, status=400, **JSON
+            {"problems": [gettext("送られた内容の形が正しくありません")]}, status=400, **JSON
         )
     world = get_or_create_world()
     try:
@@ -196,8 +197,12 @@ def climate_text(zone: str) -> str:
     parts = []
     for good, rate in spec.get("outputs", {}).items():
         name = defs.name("goods", good)
-        parts.append(f"{name}は作れない" if rate == 0 else f"{name} {rate:g} 倍")
+        parts.append(
+            gettext("{name}は作れない").format(name=name)
+            if rate == 0
+            else gettext("{name} {rate} 倍").format(name=name, rate=f"{rate:g}")
+        )
     power = spec.get("household_power", 1)
     if power != 1:
-        parts.append(f"家庭の電力 {power:g} 倍")
-    return "・".join(parts)
+        parts.append(gettext("家庭の電力 {power} 倍").format(power=f"{power:g}"))
+    return gettext("・").join(parts)
