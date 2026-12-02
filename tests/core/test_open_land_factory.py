@@ -139,7 +139,12 @@ def test_private_build_on_open_land_records_site_work(game, warmed):  # noqa: F8
     owners, general = household(OWNERS), household(GENERAL)
     ledger.pay(island, general, owners, ledger.money(island, general) // 2, "layer_transfer")
     before = {f.id for f in island.facilities}
-    failure = EntryExit()._build(island, ctx, kind, "default", pos, capital, prices, 0)
+    # 融資の審査の返済の余裕は、元手の額の利益があるとして通す（初めの値段と今の賃金で見る
+    # 採算は 40 ターンの道筋で変わる。2026-12-02 の PO-67 で町が育つようになり、賃金が上がって
+    # 赤字の見込みになった。この試験が見るのは造成の記録）
+    failure = EntryExit()._build(
+        island, ctx, kind, "default", pos, capital, prices, 0, earnings=capital
+    )
     assert failure is None, failure
     f = next(f for f in island.facilities if f.id not in before)
     works = config.get("firms.site_work")
