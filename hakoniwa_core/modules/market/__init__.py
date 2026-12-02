@@ -663,6 +663,7 @@ def hungry_food_orders(
     menu: FoodMenu,
     budget: int,
     steps: list[float],
+    ratios: tuple[float, ...] = (),
 ) -> list[tuple[str, int, int]]:
     """飢えている家計の食料の注文（財, 量, 指値）の並び（回3。W-285 で作り直した）。急ぐ段から
     並べる。
@@ -696,6 +697,11 @@ def hungry_food_orders(
     # いっぱいまで買える。W-280。段の切れ目だけだと、その間の分のお金が残って飢えた）
     reach = budget / whole
     marks = sorted(set(steps) | ({reach} if 0 < reach < 1 else set()))
+    if 0 < reach < 1 and ratios:
+        # 上端より安く約定しても食費の限りいっぱいまで買えるように、上端の ratios 倍の値段で
+        # 食費いっぱいになる所にも段を置く（W-282。household.hungry.reach_ratios、既定は無し。
+        # 段の切れ目の間で約定すると、払いが減った分のお金が残ったまま飢えた。MK-15 の残る穴）
+        marks = sorted(set(marks) | {reach / r for r in ratios if 0 < r < 1 and reach / r < 1})
     for upto in marks:
         if upto <= 0:
             continue
@@ -3387,7 +3393,13 @@ class Market(IslandStage):
                 # 段は払える値段まで下げる（W-285。前の「飢える前の値段」は使わない）。budget は
                 # 取り置き済みのお金を除いた使えるお金までなので、払った分と取り置きは引いてある
                 tiers = hungry_food_orders(
-                    need, caps, offered, layer_menu, budget, hungry_settings["steps"]
+                    need,
+                    caps,
+                    offered,
+                    layer_menu,
+                    budget,
+                    hungry_settings["steps"],
+                    tuple(hungry_settings.get("reach_ratios", ())),
                 )
                 state.pop(ANCHOR, None)
                 food_budget = budget

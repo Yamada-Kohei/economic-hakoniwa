@@ -235,6 +235,28 @@ def test_hungry_households_short_of_money_spend_it_all_at_the_band(game):
     assert tops == sorted(tops) and tops[-1] == need
 
 
+def test_hungry_households_spend_the_budget_below_the_band_top_with_reach_ratios(game):
+    """W-282: 上端で全部は買えない飢えた家計は、上端より安く約定すると、段の切れ目の間でお金が
+    残った（上端の 9 割で約定すると食費の 1 割を残して飢えた）。reach_ratios を入れると、上端の
+    その倍の値段で食費いっぱいになる所にも段を置くので、今の値段のあたりで約定しても食費をほぼ
+    使い切る。どの値段でも食費の限りを超えない。"""
+    steps = game.config.get("household.hungry")["steps"]
+    assert game.config.get("household.hungry").get("reach_ratios", []) == []  # 既定は切
+    menu = _menu()
+    need = 100 * QUANTITY_SCALE
+    whole = gross_cost(100, need, menu.rate, menu.tax["grain"])
+    budget = whole * 60 // 100
+    shares = {"grain": need}
+    off = hungry_food_orders(need, shares, shares, menu, budget, steps)
+    on = hungry_food_orders(need, shares, shares, menu, budget, steps, (0.95, 0.9, 0.85))
+    at = {"grain": 90}
+    assert _spent_at(off, at, menu) < budget * 0.92
+    assert _spent_at(on, at, menu) >= budget * 0.97
+    for price in range(1, 101):
+        assert _spent_at(on, {"grain": price}, menu) <= budget
+    assert sum(q for _, q, _ in on) == need
+
+
 def test_hungry_ceiling_is_the_tag_where_the_asks_cover_what_the_hungry_buy():
     """飢えた家計の指値の上限は、売りを安い順に並べて飢えた家計の買う量に届く所の値札と、値幅の
     上端の高いほう（W-285）。量の少ない極端な値札が1つあるだけでは上がらない。"""
