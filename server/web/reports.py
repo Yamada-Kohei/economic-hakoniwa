@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from django.db.models import Max, Q
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stops
@@ -56,44 +56,46 @@ MAX_SERIES = 80  # 1回に返せる系列の数（名前の頭で選んだ分を
 # --- 統計の表示名と単位 ---------------------------------------------------------------
 
 LAYER_NAMES = {
-    GENERAL: "労働者階級",
-    OWNERS: "資本家階級",
-    ENGINEERS: "技術者",
-    JOBLESS: "失業者",
+    GENERAL: gettext_lazy("労働者階級"),
+    OWNERS: gettext_lazy("資本家階級"),
+    ENGINEERS: gettext_lazy("技術者"),
+    JOBLESS: gettext_lazy("失業者"),
 }
 LAYER_FIELDS = {
-    "persons": ("の人数", "人"),
-    "income": ("の所得（1ターン）", "money"),
-    "income_per_person": ("の1人あたりの所得", "money"),
-    "deposits": ("の預金", "money"),
-    "happiness": ("の幸福度", ""),
+    "persons": (gettext_lazy("の人数"), gettext_lazy("人")),
+    "income": (gettext_lazy("の所得（1ターン）"), "money"),
+    "income_per_person": (gettext_lazy("の1人あたりの所得"), "money"),
+    "deposits": (gettext_lazy("の預金"), "money"),
+    "happiness": (gettext_lazy("の幸福度"), ""),
     # 飢えの知らせ（Codex の試し遊び、ターン 250〜300）
-    "food": ("の食料充足率", "%"),
-    "hunger": ("の栄養不足の累積月数", " か月分"),
-    "starved": ("の餓死者数（1ターン）", "人"),
+    "food": (gettext_lazy("の食料充足率"), "%"),
+    "hunger": (gettext_lazy("の栄養不足の累積月数"), gettext_lazy(" か月分")),
+    "starved": (gettext_lazy("の餓死者数（1ターン）"), gettext_lazy("人")),
 }
 BANK_FIELDS = {
-    "deposits": ("預金", "money"),
-    "loans": ("融資", "money"),
-    "net_worth": ("自己資本", "money"),
-    "capital_ratio": ("自己資本比率", "%"),
+    "deposits": (gettext_lazy("預金"), "money"),
+    "loans": (gettext_lazy("融資"), "money"),
+    "net_worth": (gettext_lazy("自己資本"), "money"),
+    "capital_ratio": (gettext_lazy("自己資本比率"), "%"),
 }
 # 予算の項目の外の支出（spent.<項目>）の表示名。予算の項目は messages.yaml の budget_<項目>
 SPENT_NAMES = {
-    "civil_servants": "公務員の賃金",
-    "unemployment": "失業手当",
-    "state_facilities": "国営施設の運転資金",
-    "price_subsidy": "価格の補助（取引税で埋まらない分）",
-    "bonds": "国債の利払いと償還",
+    "civil_servants": gettext_lazy("公務員の賃金"),
+    "unemployment": gettext_lazy("失業手当"),
+    "state_facilities": gettext_lazy("国営施設の運転資金"),
+    "price_subsidy": gettext_lazy("価格の補助（取引税で埋まらない分）"),
+    "bonds": gettext_lazy("国債の利払いと償還"),
 }
 # 国庫の出入りのうち、借入と返済（財政の収支に数えない）
 FINANCING = {"in": {"bond_issue"}, "out": {"bond_redemption"}}
 # 国庫の出入りで、仕訳の種類の名前だけでは何のお金かわかりにくいもの（収入か支出か、種類）
 FLOW_NAMES = {
-    ("in", "sale"): "物の売り渡しの代金（国の倉庫など）",
-    ("out", "sale"): "物の買い入れの代金（資材・教材など）",
-    ("out", "wage"): "賃金（公務員・作業員・教員など）",
-    ("out", "subsidy"): "補助金で国庫から出た現金（計画経済の価格の補助は独立採算の施設などの分）",
+    ("in", "sale"): gettext_lazy("物の売り渡しの代金（国の倉庫など）"),
+    ("out", "sale"): gettext_lazy("物の買い入れの代金（資材・教材など）"),
+    ("out", "wage"): gettext_lazy("賃金（公務員・作業員・教員など）"),
+    ("out", "subsidy"): gettext_lazy(
+        "補助金で国庫から出た現金（計画経済の価格の補助は独立採算の施設などの分）"
+    ),
 }
 
 GDP_BREAKDOWN = (
@@ -133,206 +135,289 @@ GDP_BREAKDOWN = (
 
 # 名前で決まる統計（display.SUMMARY_STATS に足す分）。単位は display.stat_text と同じ
 _EXTRA_STATS = [
-    ("gdp.spending", "GDP（支出の側）", "money"),
-    ("gdp.gap", "GDP の生産の側と支出の側の差", "%"),
+    ("gdp.spending", gettext_lazy("GDP（支出の側）"), "money"),
+    ("gdp.gap", gettext_lazy("GDP の生産の側と支出の側の差"), "%"),
     *((name, label, "money") for _, _, _, parts in GDP_BREAKDOWN for name, label in parts),
-    ("debt_ratio", "国債の残高（GDP の1年分に対する割合）", "%"),
-    ("wage.min", "最も低い賃金", "money"),
-    ("wage.max", "最も高い賃金", "money"),
-    ("wage.real", "実質賃金（建国時の物価で）", "money"),
-    ("money.deposits", "預金の総額", "money"),
-    ("treasury.deposited", "政府が銀行に預けているお金", "money"),
-    ("bonds.burden", "国債の利払い（中央銀行の分を除く）の国の収入に対する割合", "%"),
-    ("equipment.wear", "施設の設備の傷み（1ターンの値打ちの減り）", "money"),
-    ("equipment.condition", "施設の設備の平均の残り", "%"),
-    ("equipment.repair", "施設の設備の直しに使った額（1ターン）", "money"),
-    ("warehouse.to_state", "国の倉庫から国営の施設に渡した原料の額（1ターン）", "money"),
-    ("money.central_bank", "中央銀行のお金（準備預金と国庫）", "money"),
-    ("cb_lending", "中央銀行の銀行への貸し出し", "money"),
-    ("bonds.underwritten", "中央銀行の国債の直接の引き受け（1ターン）", "money"),
-    ("bonds.traded", "国債の売買（1ターン）", "money"),
-    ("bonds.cb_bought", "中央銀行が買った国債（1ターン）", "money"),
-    ("bonds.cb_sold", "中央銀行が売った国債（1ターン）", "money"),
-    ("bonds.central_bank", "中央銀行が持つ国債（刷ったお金）", "money"),
-    ("inequality", "格差（資本家階級と労働者階級の1人あたりの所得の比）", "ratio"),
-    ("profit", "事業所の損益合計（1ターン）", "money"),
-    ("freight.surcharge", "運賃の割り増し（運送業の人手不足）", "ratio"),
-    ("loans.write_off", "貸倒損失（1ターン）", "money"),
-    ("power.used", "電力供給量", "good:electricity"),
-    ("food.need", "食料需要量", "good:food"),
-    ("food.supplied", "食料供給量", "good:food"),
-    ("education.goal", "就学率（稼働している学校の収容定員から）", "percent"),
-    ("education.schooled", "新規労働力の修学率", "percent"),
-    ("education.seats", "学校の収容定員", "人"),
-    ("engineers.employed", "技術者の就業者数", "人"),
-    ("engineers.seated", "技術職に就いた技術者数", "人"),
-    ("engineers.wage", "技術者の平均賃金", "money"),
-    ("engineers.trained", "技術者の新規養成数（1ターン）", "人"),
-    ("engineers.retired", "技術者の退職者数（1ターン）", "人"),
-    ("infra.queued", "インフラの工事の列のマス", " マス"),
-    ("works.workers", "公共事業の従事者数（直営と土木業者）", "人"),
-    ("works.direct", "公共事業の直営の作業員", "人"),
-    ("works.contracted", "土木業者が届けた工事（直営の作業員の人数に直して）", "人"),
-    ("contractor.price", "土木業者の工事の単価（届けた量で重みをつけた平均）", "money"),
-    ("contractor.machines", "土木業者の重機（台）", " 台"),
-    ("contractor.machines_working", "土木業者の動いた重機（台）", " 台"),
-    ("firms.private_sites", "民間の建設中の事業所数", ""),
-    ("firms.abandoned", "民間の建設中止件数（1ターン）", ""),
-    ("fiscal.revenue", "財政の収入（国債の発行を除く）", "money"),
-    ("fiscal.spending", "財政の支出（国債の償還を除く）", "money"),
-    ("fiscal.balance", "財政の収支", "money"),
+    ("debt_ratio", gettext_lazy("国債の残高（GDP の1年分に対する割合）"), "%"),
+    ("wage.min", gettext_lazy("最も低い賃金"), "money"),
+    ("wage.max", gettext_lazy("最も高い賃金"), "money"),
+    ("wage.real", gettext_lazy("実質賃金（建国時の物価で）"), "money"),
+    ("money.deposits", gettext_lazy("預金の総額"), "money"),
+    ("treasury.deposited", gettext_lazy("政府が銀行に預けているお金"), "money"),
+    ("bonds.burden", gettext_lazy("国債の利払い（中央銀行の分を除く）の国の収入に対する割合"), "%"),
+    ("equipment.wear", gettext_lazy("施設の設備の傷み（1ターンの値打ちの減り）"), "money"),
+    ("equipment.condition", gettext_lazy("施設の設備の平均の残り"), "%"),
+    ("equipment.repair", gettext_lazy("施設の設備の直しに使った額（1ターン）"), "money"),
+    (
+        "warehouse.to_state",
+        gettext_lazy("国の倉庫から国営の施設に渡した原料の額（1ターン）"),
+        "money",
+    ),
+    ("money.central_bank", gettext_lazy("中央銀行のお金（準備預金と国庫）"), "money"),
+    ("cb_lending", gettext_lazy("中央銀行の銀行への貸し出し"), "money"),
+    ("bonds.underwritten", gettext_lazy("中央銀行の国債の直接の引き受け（1ターン）"), "money"),
+    ("bonds.traded", gettext_lazy("国債の売買（1ターン）"), "money"),
+    ("bonds.cb_bought", gettext_lazy("中央銀行が買った国債（1ターン）"), "money"),
+    ("bonds.cb_sold", gettext_lazy("中央銀行が売った国債（1ターン）"), "money"),
+    ("bonds.central_bank", gettext_lazy("中央銀行が持つ国債（刷ったお金）"), "money"),
+    ("inequality", gettext_lazy("格差（資本家階級と労働者階級の1人あたりの所得の比）"), "ratio"),
+    ("profit", gettext_lazy("事業所の損益合計（1ターン）"), "money"),
+    ("freight.surcharge", gettext_lazy("運賃の割り増し（運送業の人手不足）"), "ratio"),
+    ("loans.write_off", gettext_lazy("貸倒損失（1ターン）"), "money"),
+    ("power.used", gettext_lazy("電力供給量"), "good:electricity"),
+    ("food.need", gettext_lazy("食料需要量"), "good:food"),
+    ("food.supplied", gettext_lazy("食料供給量"), "good:food"),
+    ("education.goal", gettext_lazy("就学率（稼働している学校の収容定員から）"), "percent"),
+    ("education.schooled", gettext_lazy("新規労働力の修学率"), "percent"),
+    ("education.seats", gettext_lazy("学校の収容定員"), gettext_lazy("人")),
+    ("engineers.employed", gettext_lazy("技術者の就業者数"), gettext_lazy("人")),
+    ("engineers.seated", gettext_lazy("技術職に就いた技術者数"), gettext_lazy("人")),
+    ("engineers.wage", gettext_lazy("技術者の平均賃金"), "money"),
+    ("engineers.trained", gettext_lazy("技術者の新規養成数（1ターン）"), gettext_lazy("人")),
+    ("engineers.retired", gettext_lazy("技術者の退職者数（1ターン）"), gettext_lazy("人")),
+    ("infra.queued", gettext_lazy("インフラの工事の列のマス"), gettext_lazy(" マス")),
+    ("works.workers", gettext_lazy("公共事業の従事者数（直営と土木業者）"), gettext_lazy("人")),
+    ("works.direct", gettext_lazy("公共事業の直営の作業員"), gettext_lazy("人")),
+    (
+        "works.contracted",
+        gettext_lazy("土木業者が届けた工事（直営の作業員の人数に直して）"),
+        gettext_lazy("人"),
+    ),
+    (
+        "contractor.price",
+        gettext_lazy("土木業者の工事の単価（届けた量で重みをつけた平均）"),
+        "money",
+    ),
+    ("contractor.machines", gettext_lazy("土木業者の重機（台）"), gettext_lazy(" 台")),
+    (
+        "contractor.machines_working",
+        gettext_lazy("土木業者の動いた重機（台）"),
+        gettext_lazy(" 台"),
+    ),
+    ("firms.private_sites", gettext_lazy("民間の建設中の事業所数"), ""),
+    ("firms.abandoned", gettext_lazy("民間の建設中止件数（1ターン）"), ""),
+    ("fiscal.revenue", gettext_lazy("財政の収入（国債の発行を除く）"), "money"),
+    ("fiscal.spending", gettext_lazy("財政の支出（国債の償還を除く）"), "money"),
+    ("fiscal.balance", gettext_lazy("財政の収支"), "money"),
     # 貿易と為替（フェーズ3-1）
-    ("trade.exports", "輸出（1ターン）", "money"),
+    ("trade.exports", gettext_lazy("輸出（1ターン）"), "money"),
     # 計画経済の国が海外の商人から買った分は、島の買い手が払った公定価格の額で数える（GDP の輸入）
     (
         "trade.imports",
-        "輸入（海外の商人を含む。公定価格のある国は公定価格の額で。1ターン）",
+        gettext_lazy("輸入（海外の商人を含む。公定価格のある国は公定価格の額で。1ターン）"),
         "money",
     ),
-    ("trade.balance", "貿易収支（輸出 − 輸入）", "money"),
+    ("trade.balance", gettext_lazy("貿易収支（輸出 − 輸入）"), "money"),
     (
         "trade.merchant",
-        "海外の商人から買った額（政府が払った公定価格との差を含む。1ターン）",
+        gettext_lazy("海外の商人から買った額（政府が払った公定価格との差を含む。1ターン）"),
         "money",
     ),
     (
         "trade.merchant_sold",
-        "海外の商人に売った額（政府が受け取った公定価格との差を含む。1ターン）",
+        gettext_lazy("海外の商人に売った額（政府が受け取った公定価格との差を含む。1ターン）"),
         "money",
     ),
-    ("trade.unpaid", "お金が足りず払えなかった運賃と港の使用料", "money"),
-    ("trade.charter_income", "貸した船の運賃の収入（1ターン）", "money"),
-    ("trade.charter_paid", "借りた船に払った運賃（1ターン）", "money"),
-    ("ships", "輸送船", " 隻"),
-    ("ships.busy", "航海に出ている輸送船", " 隻"),
-    ("freight.ship_rate", "船の運賃（荷 1 トン・1 区画あたり）", "money"),
-    ("port.handled", "港で積み下ろした荷（1ターン）", " トン"),
-    ("fx.holdings", "外貨の持ち高（今のレートで自国通貨に直した額）", "money"),
-    ("money.nonresident", "外国が持つ自国通貨（非居住者の預金）", "money"),
+    ("trade.unpaid", gettext_lazy("お金が足りず払えなかった運賃と港の使用料"), "money"),
+    ("trade.charter_income", gettext_lazy("貸した船の運賃の収入（1ターン）"), "money"),
+    ("trade.charter_paid", gettext_lazy("借りた船に払った運賃（1ターン）"), "money"),
+    ("ships", gettext_lazy("輸送船"), gettext_lazy(" 隻")),
+    ("ships.busy", gettext_lazy("航海に出ている輸送船"), gettext_lazy(" 隻")),
+    ("freight.ship_rate", gettext_lazy("船の運賃（荷 1 トン・1 区画あたり）"), "money"),
+    ("port.handled", gettext_lazy("港で積み下ろした荷（1ターン）"), gettext_lazy(" トン")),
+    ("fx.holdings", gettext_lazy("外貨の持ち高（今のレートで自国通貨に直した額）"), "money"),
+    ("money.nonresident", gettext_lazy("外国が持つ自国通貨（非居住者の預金）"), "money"),
     # 産業政策と国際金融（フェーズ3-3）
-    ("trade.tariffs", "関税の収入（1ターン）", "money"),
-    ("trade.tariff_unpaid", "お金が足りず払えなかった関税", "money"),
-    ("trade.export_subsidies", "輸出補助（1ターン）", "money"),
-    ("trade.subsidy_unpaid", "予算が足りず払えなかった輸出補助", "money"),
-    ("aid.sent", "資金援助の供与（1ターン）", "money"),
-    ("aid.received", "資金援助の受入（1ターン）", "money"),
-    ("bop.current", "経常収支（1ターン）", "money"),
-    ("bop.goods", "経常収支・貿易収支", "money"),
-    ("bop.services", "経常収支・サービス収支", "money"),
-    ("bop.income", "経常収支・所得収支（外国の国債と融通の利子）", "money"),
-    ("bop.transfers", "経常収支・移転（援助・仕送り・移る人の持ち出す預金）", "money"),
-    ("bop.financial", "金融収支（資産の増加 − 負債の増加）", "money"),
-    ("bop.assets.fx", "金融収支・外貨の持ち高の増加", "money"),
-    ("bop.assets.bonds", "金融収支・外国の国債の増加", "money"),
-    ("bop.liabilities.deposits", "金融収支・外国が持つ自国通貨の増加（負債）", "money"),
-    ("bop.assets.swaps", "金融収支・中央銀行が融通で貸した外貨の増加", "money"),
-    ("bop.liabilities.bonds", "金融収支・外国が持つ自国の国債の増加（負債）", "money"),
-    ("bop.liabilities.swaps", "金融収支・中央銀行が融通で借りた外貨の増加（負債）", "money"),
-    ("bop.liabilities.merchant", "金融収支・海外の商人に払った額（負債）", "money"),
-    ("bop.assets.merchant", "金融収支・海外の商人から受け取った額（資産）", "money"),
-    ("fx.reserves", "外貨準備（政府と中央銀行の外貨と外国の国債、融通で貸した外貨）", "money"),
-    ("fx.swap.borrowed", "中央銀行が融通で借りている額（自国通貨に直す）", "money"),
-    ("fx.swap.lent", "中央銀行が融通で貸している額（自国通貨に直す）", "money"),
-    ("fx.swap.waived", "融通の貸しで免除した利子の累計（自国通貨に直す）", "money"),
-    ("foreign_bonds.gov", "政府が持つ外国の国債（時価）", "money"),
-    ("foreign_bonds.cb", "中央銀行が持つ外国の国債（時価）", "money"),
-    ("foreign_bonds.banks", "市中銀行が持つ外国の国債（時価）", "money"),
-    ("bonds.foreign", "外国が持つ自国の国債（額面）", "money"),
-    ("bonds.bought_abroad", "入札で外国が買った国債（1ターン）", "money"),
-    ("fx.peg_broken", "固定相場が外れた通貨の数（1ターン）", ""),
-    ("titles", "持っている称号の数", ""),
+    ("trade.tariffs", gettext_lazy("関税の収入（1ターン）"), "money"),
+    ("trade.tariff_unpaid", gettext_lazy("お金が足りず払えなかった関税"), "money"),
+    ("trade.export_subsidies", gettext_lazy("輸出補助（1ターン）"), "money"),
+    ("trade.subsidy_unpaid", gettext_lazy("予算が足りず払えなかった輸出補助"), "money"),
+    ("aid.sent", gettext_lazy("資金援助の供与（1ターン）"), "money"),
+    ("aid.received", gettext_lazy("資金援助の受入（1ターン）"), "money"),
+    ("bop.current", gettext_lazy("経常収支（1ターン）"), "money"),
+    ("bop.goods", gettext_lazy("経常収支・貿易収支"), "money"),
+    ("bop.services", gettext_lazy("経常収支・サービス収支"), "money"),
+    ("bop.income", gettext_lazy("経常収支・所得収支（外国の国債と融通の利子）"), "money"),
+    (
+        "bop.transfers",
+        gettext_lazy("経常収支・移転（援助・仕送り・移る人の持ち出す預金）"),
+        "money",
+    ),
+    ("bop.financial", gettext_lazy("金融収支（資産の増加 − 負債の増加）"), "money"),
+    ("bop.assets.fx", gettext_lazy("金融収支・外貨の持ち高の増加"), "money"),
+    ("bop.assets.bonds", gettext_lazy("金融収支・外国の国債の増加"), "money"),
+    (
+        "bop.liabilities.deposits",
+        gettext_lazy("金融収支・外国が持つ自国通貨の増加（負債）"),
+        "money",
+    ),
+    ("bop.assets.swaps", gettext_lazy("金融収支・中央銀行が融通で貸した外貨の増加"), "money"),
+    (
+        "bop.liabilities.bonds",
+        gettext_lazy("金融収支・外国が持つ自国の国債の増加（負債）"),
+        "money",
+    ),
+    (
+        "bop.liabilities.swaps",
+        gettext_lazy("金融収支・中央銀行が融通で借りた外貨の増加（負債）"),
+        "money",
+    ),
+    ("bop.liabilities.merchant", gettext_lazy("金融収支・海外の商人に払った額（負債）"), "money"),
+    ("bop.assets.merchant", gettext_lazy("金融収支・海外の商人から受け取った額（資産）"), "money"),
+    (
+        "fx.reserves",
+        gettext_lazy("外貨準備（政府と中央銀行の外貨と外国の国債、融通で貸した外貨）"),
+        "money",
+    ),
+    ("fx.swap.borrowed", gettext_lazy("中央銀行が融通で借りている額（自国通貨に直す）"), "money"),
+    ("fx.swap.lent", gettext_lazy("中央銀行が融通で貸している額（自国通貨に直す）"), "money"),
+    ("fx.swap.waived", gettext_lazy("融通の貸しで免除した利子の累計（自国通貨に直す）"), "money"),
+    ("foreign_bonds.gov", gettext_lazy("政府が持つ外国の国債（時価）"), "money"),
+    ("foreign_bonds.cb", gettext_lazy("中央銀行が持つ外国の国債（時価）"), "money"),
+    ("foreign_bonds.banks", gettext_lazy("市中銀行が持つ外国の国債（時価）"), "money"),
+    ("bonds.foreign", gettext_lazy("外国が持つ自国の国債（額面）"), "money"),
+    ("bonds.bought_abroad", gettext_lazy("入札で外国が買った国債（1ターン）"), "money"),
+    ("fx.peg_broken", gettext_lazy("固定相場が外れた通貨の数（1ターン）"), ""),
+    ("titles", gettext_lazy("持っている称号の数"), ""),
     # 国をまたぐ移民（バランス調整の回3）
-    ("migration.left", "出国者数（移住。1ターン）", "人"),
-    ("migration.arrived", "入国者数（移住。帰国者を含む。1ターン）", "人"),
-    ("migration.returned", "帰国者数（1ターン）", "人"),
-    ("migration.escaped", "不法出国者数（1ターン）", "人"),
-    ("migration.trapped", "出国制限下の出国希望者数（1年あたり）", "人"),
-    ("migration.seized", "出国者資産の接収額（1ターン）", "money"),
-    ("migration.remittance_in", "個人送金の受取（1ターン）", "money"),
-    ("migration.remittance_out", "個人送金の支払（1ターン）", "money"),
-    ("migration.abroad", "在外自国民", "人"),
-    ("migration.foreign_born", "在留外国人", "人"),
+    ("migration.left", gettext_lazy("出国者数（移住。1ターン）"), gettext_lazy("人")),
+    (
+        "migration.arrived",
+        gettext_lazy("入国者数（移住。帰国者を含む。1ターン）"),
+        gettext_lazy("人"),
+    ),
+    ("migration.returned", gettext_lazy("帰国者数（1ターン）"), gettext_lazy("人")),
+    ("migration.escaped", gettext_lazy("不法出国者数（1ターン）"), gettext_lazy("人")),
+    (
+        "migration.trapped",
+        gettext_lazy("出国制限下の出国希望者数（1年あたり）"),
+        gettext_lazy("人"),
+    ),
+    ("migration.seized", gettext_lazy("出国者資産の接収額（1ターン）"), "money"),
+    ("migration.remittance_in", gettext_lazy("個人送金の受取（1ターン）"), "money"),
+    ("migration.remittance_out", gettext_lazy("個人送金の支払（1ターン）"), "money"),
+    ("migration.abroad", gettext_lazy("在外自国民"), gettext_lazy("人")),
+    ("migration.foreign_born", gettext_lazy("在留外国人"), gettext_lazy("人")),
     # 政治と計画経済（フェーズ3-4）
-    ("politics.stability", "政情（0〜100）", ""),
-    ("politics.target", "政情の目標（いまの島の様子から）", ""),
-    ("politics.support", "支持率", "percent"),
-    ("politics.seats", "与党の議席", "percent"),
-    ("politics.halted", "暴動による操業停止（1ターン）", ""),
-    ("politics.destroyed", "暴動による損壊（1ターン）", ""),
-    ("labor.mobilized", "労働動員の従事者数", "人"),
-    ("labor.guaranteed", "雇用の保障で国営の施設に配った人（1ターン）", "人"),
-    ("plan.queue", "行列（家計が配給で買えなかった割合。小売の値段の額で）", "%"),
-    ("plan.forced_saving", "強制貯蓄（配給で買えずに残ったお金。1ターン）", "money"),
+    ("politics.stability", gettext_lazy("政情（0〜100）"), ""),
+    ("politics.target", gettext_lazy("政情の目標（いまの島の様子から）"), ""),
+    ("politics.support", gettext_lazy("支持率"), "percent"),
+    ("politics.seats", gettext_lazy("与党の議席"), "percent"),
+    ("politics.halted", gettext_lazy("暴動による操業停止（1ターン）"), ""),
+    ("politics.destroyed", gettext_lazy("暴動による損壊（1ターン）"), ""),
+    ("labor.mobilized", gettext_lazy("労働動員の従事者数"), gettext_lazy("人")),
+    (
+        "labor.guaranteed",
+        gettext_lazy("雇用の保障で国営の施設に配った人（1ターン）"),
+        gettext_lazy("人"),
+    ),
+    ("plan.queue", gettext_lazy("行列（家計が配給で買えなかった割合。小売の値段の額で）"), "%"),
+    ("plan.forced_saving", gettext_lazy("強制貯蓄（配給で買えずに残ったお金。1ターン）"), "money"),
     # 計画経済の二重の値段（PL-60）: 家計の買い物の 小売 − 卸 の差。価格の補助は帳簿の上の額
     # （国庫直轄の施設と国の倉庫の分も含む。国庫の中で付け替えるだけ）。国庫から出た現金は
     # fiscal.out.subsidy
-    ("plan.turnover_tax", "取引税（家計の買い物の小売と卸の差のうちプラスの分。1ターン）", "money"),
     (
-        "plan.subsidy",
-        "価格の補助（小売が卸より安い財を家計に売った分。国庫直轄の分も。1ターン）",
+        "plan.turnover_tax",
+        gettext_lazy("取引税（家計の買い物の小売と卸の差のうちプラスの分。1ターン）"),
         "money",
     ),
-    ("plan.subsidy_unpaid", "国庫が足りず払えなかった価格の補助（国の未払い）", "money"),
-    ("trade.merchant_gap", "海外の商人に政府が払った、公定価格との差（1ターン）", "money"),
+    (
+        "plan.subsidy",
+        gettext_lazy("価格の補助（小売が卸より安い財を家計に売った分。国庫直轄の分も。1ターン）"),
+        "money",
+    ),
+    (
+        "plan.subsidy_unpaid",
+        gettext_lazy("国庫が足りず払えなかった価格の補助（国の未払い）"),
+        "money",
+    ),
+    (
+        "trade.merchant_gap",
+        gettext_lazy("海外の商人に政府が払った、公定価格との差（1ターン）"),
+        "money",
+    ),
     (
         "trade.price_gap_subsidies",
-        "国営の商社に政府が払った、輸入の仕入れ値と公定価格の差（1ターン）",
+        gettext_lazy("国営の商社に政府が払った、輸入の仕入れ値と公定価格の差（1ターン）"),
         "money",
     ),
     (
         "trade.merchant_premium",
-        "海外の商人から政府が受け取った、公定価格との差（1ターン）",
+        gettext_lazy("海外の商人から政府が受け取った、公定価格との差（1ターン）"),
         "money",
     ),
-    ("cars.households", "家計が持つ自動車", " 台"),
+    ("cars.households", gettext_lazy("家計が持つ自動車"), gettext_lazy(" 台")),
     # サービスの仕事と人口の増え方（バランス調整の回4）
-    ("services.workers", "商業・サービス業就業者数", "人"),
-    ("services.sales", "サービスの売上高（1ターン）", "money"),
-    ("services.sold", "サービスの販売量（1ターン）", "good:services"),
-    ("services.unused", "サービスの売れ残り（1ターン）", "good:services"),
-    ("population.births", "出生数（1ターン）", "人"),
-    ("population.deaths", "死亡数（餓死を除く。1ターン）", "人"),
-    ("population.starved", "餓死者数（1ターン）", "人"),
-    ("population.fled_to_villages", "食料難で農村へ移った人数（1ターン）", "人"),
-    ("population.returned_to_towns", "食料難の後に農村から都市へ戻った人数（1ターン）", "人"),
+    ("services.workers", gettext_lazy("商業・サービス業就業者数"), gettext_lazy("人")),
+    ("services.sales", gettext_lazy("サービスの売上高（1ターン）"), "money"),
+    ("services.sold", gettext_lazy("サービスの販売量（1ターン）"), "good:services"),
+    ("services.unused", gettext_lazy("サービスの売れ残り（1ターン）"), "good:services"),
+    ("population.births", gettext_lazy("出生数（1ターン）"), gettext_lazy("人")),
+    ("population.deaths", gettext_lazy("死亡数（餓死を除く。1ターン）"), gettext_lazy("人")),
+    ("population.starved", gettext_lazy("餓死者数（1ターン）"), gettext_lazy("人")),
+    (
+        "population.fled_to_villages",
+        gettext_lazy("食料難で農村へ移った人数（1ターン）"),
+        gettext_lazy("人"),
+    ),
+    (
+        "population.returned_to_towns",
+        gettext_lazy("食料難の後に農村から都市へ戻った人数（1ターン）"),
+        gettext_lazy("人"),
+    ),
     # 企業・店と小売り・家計の支え合い（バランス調整の回7）
-    ("firms.count", "民営の企業の数", ""),
-    ("firms.groups", "施設が2つ以上の民営の企業の数", ""),
-    ("firms.largest_share", "一番大きい企業の施設の割合", "percent"),
-    ("firms.support", "企業の中で施設に回したお金（1ターン）", "money"),
-    ("firms.cash", "民営の企業の預金の合計", "money"),
-    ("firms.restructured", "企業の立て直しで閉めた施設（1ターン）", ""),
+    ("firms.count", gettext_lazy("民営の企業の数"), ""),
+    ("firms.groups", gettext_lazy("施設が2つ以上の民営の企業の数"), ""),
+    ("firms.largest_share", gettext_lazy("一番大きい企業の施設の割合"), "percent"),
+    ("firms.support", gettext_lazy("企業の中で施設に回したお金（1ターン）"), "money"),
+    ("firms.cash", gettext_lazy("民営の企業の預金の合計"), "money"),
+    ("firms.restructured", gettext_lazy("企業の立て直しで閉めた施設（1ターン）"), ""),
     # 回7 後半: 企業の中のお金の融通・休業・銀行の合併
-    ("firms.pooled", "企業の中でほかの施設の手元から回したお金（1ターン）", "money"),
-    ("labor.furloughed", "電気や原料が足りず休業した人（1ターン）", "人"),
+    ("firms.pooled", gettext_lazy("企業の中でほかの施設の手元から回したお金（1ターン）"), "money"),
+    (
+        "labor.furloughed",
+        gettext_lazy("電気や原料が足りず休業した人（1ターン）"),
+        gettext_lazy("人"),
+    ),
     # 解雇の決まり（LB-43）
-    ("labor.held", "解雇の決まりで抱えている余った人（1ターン）", "人"),
-    ("labor.dismissed", "解雇した人（1ターン）", "人"),
-    ("labor.severance", "解雇手当（1ターン）", "money"),
-    ("banks.merged", "銀行の合併（1ターン）", ""),
-    ("households.support", "家計の支え合いで送ったお金（1ターン）", "money"),
-    ("retail.need", "家計の小売りの要る量（1ターン）", "good:retail"),
-    ("retail.sold", "店の小売りの販売量（1ターン）", "good:retail"),
-    ("retail.direct", "店で買いきれず直売・屋台で買った小売り（1ターン）", "good:retail"),
-    ("retail.direct_sales", "直売・屋台の小売りの売上（1ターン）", "money"),
-    ("population.overcrowded", "過密居住者数（住宅の上限を超えて住む人）", "人"),
-    ("export.freight", "輸出・他国に貸した船の運賃", "money"),
-    ("import.freight", "輸入・他国の船を借りた運賃", "money"),
+    ("labor.held", gettext_lazy("解雇の決まりで抱えている余った人（1ターン）"), gettext_lazy("人")),
+    ("labor.dismissed", gettext_lazy("解雇した人（1ターン）"), gettext_lazy("人")),
+    ("labor.severance", gettext_lazy("解雇手当（1ターン）"), "money"),
+    ("banks.merged", gettext_lazy("銀行の合併（1ターン）"), ""),
+    ("households.support", gettext_lazy("家計の支え合いで送ったお金（1ターン）"), "money"),
+    ("retail.need", gettext_lazy("家計の小売りの要る量（1ターン）"), "good:retail"),
+    ("retail.sold", gettext_lazy("店の小売りの販売量（1ターン）"), "good:retail"),
+    (
+        "retail.direct",
+        gettext_lazy("店で買いきれず直売・屋台で買った小売り（1ターン）"),
+        "good:retail",
+    ),
+    ("retail.direct_sales", gettext_lazy("直売・屋台の小売りの売上（1ターン）"), "money"),
+    (
+        "population.overcrowded",
+        gettext_lazy("過密居住者数（住宅の上限を超えて住む人）"),
+        gettext_lazy("人"),
+    ),
+    ("export.freight", gettext_lazy("輸出・他国に貸した船の運賃"), "money"),
+    ("import.freight", gettext_lazy("輸入・他国の船を借りた運賃"), "money"),
     ("import.cloth", gettext_lazy("輸入・布地"), "money"),
 ]
 _STATS = {key: (label, unit) for key, label, unit in [*display.SUMMARY_STATS, *_EXTRA_STATS]}
 # 名前の頭が財のもの（後ろに財の名前が続く）
 _GOODS_STATS = {
-    "price.": ("{good}の値段（1{unit}）", "money"),
-    "volume.": ("{good}の売買量", "good"),
-    "production.": ("{good}の生産量", "good"),
-    "use.": ("{good}の使った量（施設の原料）", "good"),
-    "stock.": ("{good}の国の倉庫の在庫", "good"),
-    "works.stock.": ("公共事業の資材の在庫（{good}）", "good"),
-    "warehouse.to_state.": ("国の倉庫から国営の施設に渡した{good}（1ターン）", "good"),
+    "price.": (gettext_noop("{good}の値段（1{unit}）"), "money"),
+    "volume.": (gettext_noop("{good}の売買量"), "good"),
+    "production.": (gettext_noop("{good}の生産量"), "good"),
+    "use.": (gettext_noop("{good}の使った量（施設の原料）"), "good"),
+    "stock.": (gettext_noop("{good}の国の倉庫の在庫"), "good"),
+    "works.stock.": (gettext_noop("公共事業の資材の在庫（{good}）"), "good"),
+    "warehouse.to_state.": (
+        gettext_noop("国の倉庫から国営の施設に渡した{good}（1ターン）"),
+        "good",
+    ),
     # 品目ごとの輸出と輸入の額（W-72）。円グラフは頭の「輸出・」をそろえて外し、品目の名前で出す
-    "export.": ("輸出・{good}", "money"),
-    "import.": ("輸入・{good}", "money"),
+    "export.": (gettext_noop("輸出・{good}"), "money"),
+    "import.": (gettext_noop("輸入・{good}"), "money"),
 }
 # 計算で作る系列（統計の表にはなく、ほかの統計から作る）。層の1人あたりの所得は
 # layer.<層>.income_per_person
@@ -348,59 +433,76 @@ def stat_label(name: str) -> tuple[str, str]:
     for prefix, (template, unit) in _GOODS_STATS.items():
         good = name.removeprefix(prefix)
         if name.startswith(prefix) and good in defs.goods:
-            label = template.format(good=defs.name("goods", good), unit=defs.unit_name(good))
+            label = gettext(template).format(
+                good=defs.name("goods", good), unit=defs.unit_name(good)
+            )
             return label, f"good:{good}" if unit == "good" else unit
     head, _, rest = name.partition(".")
     if head == "yield" and rest.isdigit():
-        return f"国債の利回り（{bucket_name(int(rest))}）", "rate"
+        return gettext("国債の利回り（{bucket}）").format(bucket=bucket_name(int(rest))), "rate"
     if head == "fiscal" and rest.startswith(("in.", "out.")):
         side, _, kind = rest.partition(".")
-        return f"{'収入' if side == 'in' else '支出'}・{flow_name(side, kind)}", "money"
+        return gettext("{side}・{flow}").format(
+            side=gettext("収入") if side == "in" else gettext("支出"),
+            flow=flow_name(side, kind),
+        ), "money"
     if head == "spent":
-        return f"使った額・{budget_name(rest)}", "money"
+        return gettext("使った額・{name}").format(name=budget_name(rest)), "money"
     if head == HAPPINESS_PART and rest in HAPPINESS_PART_NAMES:  # 幸福度の内訳（W-172）
-        return f"幸福度の内訳・{HAPPINESS_PART_NAMES[rest][0]}", ""
+        return gettext("幸福度の内訳・{name}").format(name=HAPPINESS_PART_NAMES[rest][0]), ""
     if head == "budget_share":  # LB-45: 国庫の項目の予算が足りず、要る額に対して分けた割合
-        return f"要る額に対して分けた割合・{budget_name(rest)}", "%"
+        return gettext("要る額に対して分けた割合・{name}").format(name=budget_name(rest)), "%"
     if head == "infra" and rest in defs.infrastructure:
-        return f"{defs.name('infrastructure', rest)}の平均の整備度", "percent"
+        return gettext("{name}の平均の整備度").format(
+            name=defs.name("infrastructure", rest)
+        ), "percent"
     if head == "loans":
         for suffix, template in (
-            ("_write_off", "貸し倒れ（{}、1ターン）"),
-            ("_new", "新しく借りた額（{}、1ターン）"),
+            ("_write_off", gettext("貸し倒れ（{name}、1ターン）")),
+            ("_new", gettext("新しく借りた額（{name}、1ターン）")),
         ):
             if rest.endswith(suffix):
                 return template.format(
-                    display.message("loan_" + rest.removesuffix(suffix))
+                    name=display.message("loan_" + rest.removesuffix(suffix))
                 ), "money"
-        return f"融資の残高（{display.message('loan_' + rest)}）", "money"
+        return gettext("融資の残高（{name}）").format(name=display.message("loan_" + rest)), "money"
     if head == "layer":
         layer, _, field = rest.partition(".")
         if field in LAYER_FIELDS:
             suffix, unit = LAYER_FIELDS[field]
-            return f"{LAYER_NAMES.get(layer, layer)}{suffix}", unit
+            return gettext("{layer}{suffix}").format(
+                layer=LAYER_NAMES.get(layer, layer), suffix=suffix
+            ), unit
     if head == "bank":
         number, _, field = rest.partition(".")
         if field in BANK_FIELDS:
             label, unit = BANK_FIELDS[field]
-            return f"銀行（{number} 番）の{label}", unit
+            return gettext("銀行（{number} 番）の{label}").format(number=number, label=label), unit
     if head == "fx":
         return _fx_label(rest) or (name, "")
     if head in ("experience", "experience_rank") and rest in defs.industries():
         industry = defs.name("industries", rest)
         if head == "experience":
-            return f"{industry}の経験（標準の施設が全力で動いたターン数）", ""
-        return f"{industry}の経験の世界の順位", " 位"
+            return gettext("{industry}の経験（標準の施設が全力で動いたターン数）").format(
+                industry=industry
+            ), ""
+        return gettext("{industry}の経験の世界の順位").format(industry=industry), gettext(" 位")
     return name, ""
 
 
 # 為替の統計（fx.<種類>.<通貨>）の表示名。通貨の番号は島の番号
 FX_KINDS = {
-    "volume": "為替の売買量（{currency}の額）",
-    "dealt": "中央銀行が買った外貨（{currency}の額。売りはマイナス）",
-    "intervened": "介入と固定相場で中央銀行が買った外貨（{currency}の額。売りはマイナス）",
-    "offered": "為替の市場で売りに出ていた外貨（{currency}の額。中央銀行の注文を除く）",
-    "wanted": "為替の市場で買いに出ていた外貨（{currency}の額。中央銀行の注文を除く）",
+    "volume": gettext_noop("為替の売買量（{currency}の額）"),
+    "dealt": gettext_noop("中央銀行が買った外貨（{currency}の額。売りはマイナス）"),
+    "intervened": gettext_noop(
+        "介入と固定相場で中央銀行が買った外貨（{currency}の額。売りはマイナス）"
+    ),
+    "offered": gettext_noop(
+        "為替の市場で売りに出ていた外貨（{currency}の額。中央銀行の注文を除く）"
+    ),
+    "wanted": gettext_noop(
+        "為替の市場で買いに出ていた外貨（{currency}の額。中央銀行の注文を除く）"
+    ),
 }
 
 
@@ -412,10 +514,12 @@ def _fx_label(rest: str) -> tuple[str, str] | None:
         return None
     currency = display.currency_name(int(key))
     if not kind:
-        return f"為替レート（{currency} 1 が自国通貨でいくらか）", "fx"
+        return gettext("為替レート（{currency} 1 が自国通貨でいくらか）").format(
+            currency=currency
+        ), "fx"
     # 額はその通貨で数える。グラフの縦軸に記号を付ける（money:<記号>。記号のない通貨は数だけ。W-70）
     symbol = display.currency_symbol(int(key))
-    return FX_KINDS[kind].format(currency=currency), f"money:{symbol}" if symbol else ""
+    return gettext(FX_KINDS[kind]).format(currency=currency), f"money:{symbol}" if symbol else ""
 
 
 def flow_name(side: str, kind: str) -> str:
@@ -427,10 +531,10 @@ def bucket_name(k: int) -> str:
     """国債の売買の区分 k（残りの期間。game.yaml の bonds.buckets）の表示名。"""
     years = [edge / TURNS_PER_YEAR for edge in get_game().config.get("bonds.buckets")]
     if k <= 0:
-        return f"残り{years[0]:g}年未満"
+        return gettext("残り{years}年未満").format(years=f"{years[0]:g}")
     if k >= len(years):
-        return f"残り{years[-1]:g}年以上"
-    return f"残り{years[k - 1]:g}〜{years[k]:g}年"
+        return gettext("残り{years}年以上").format(years=f"{years[-1]:g}")
+    return gettext("残り{low}〜{high}年").format(low=f"{years[k - 1]:g}", high=f"{years[k]:g}")
 
 
 def budget_name(item: str) -> str:
@@ -587,26 +691,26 @@ def _derive(table: dict[str, dict[int, float]]) -> None:
 # 名前）。並びは画面の表の順（足す項目、下げる項目、0〜上限に収めた分）
 HAPPINESS_PART = "happiness_part"
 HAPPINESS_PART_NAMES = {
-    "base": ("基礎の点", None),
-    "food": ("今月の食料", "island_market"),
-    "food_quality": ("食事の質", "island_market"),
-    "jobs": ("働き口", "island_facilities"),
-    "power": ("電力", "island_facilities"),
-    "clothing": ("衣料", "island_market"),
-    "luxury": ("ぜいたく品", "island_market"),
-    "consumer_goods": ("消費財（前の版の重みから移す間だけ）", "island_market"),
-    "water": ("上下水道", None),
-    "education": ("教育", None),
-    "housing": ("住まいの広さ", None),
-    "pollution": ("汚染", "island_facilities"),
-    "real_wage": ("実質賃金の低下（1年前より）", "island_fiscal"),
-    "inflation": ("物価の上昇", None),
-    "hunger": ("過去の飢えの残り", "island_market"),
-    "arrears": ("賃金の遅配", "island_fiscal"),
-    "crowding": ("過密", None),
-    "cap": ("体制の上限で切った分", "island_politics"),
-    "floor": ("下限の 0 まで補った分", None),
-    "rounding": ("端数", None),
+    "base": (gettext_lazy("基礎の点"), None),
+    "food": (gettext_lazy("今月の食料"), "island_market"),
+    "food_quality": (gettext_lazy("食事の質"), "island_market"),
+    "jobs": (gettext_lazy("働き口"), "island_facilities"),
+    "power": (gettext_lazy("電力"), "island_facilities"),
+    "clothing": (gettext_lazy("衣料"), "island_market"),
+    "luxury": (gettext_lazy("ぜいたく品"), "island_market"),
+    "consumer_goods": (gettext_lazy("消費財（前の版の重みから移す間だけ）"), "island_market"),
+    "water": (gettext_lazy("上下水道"), None),
+    "education": (gettext_lazy("教育"), None),
+    "housing": (gettext_lazy("住まいの広さ"), None),
+    "pollution": (gettext_lazy("汚染"), "island_facilities"),
+    "real_wage": (gettext_lazy("実質賃金の低下（1年前より）"), "island_fiscal"),
+    "inflation": (gettext_lazy("物価の上昇"), None),
+    "hunger": (gettext_lazy("過去の飢えの残り"), "island_market"),
+    "arrears": (gettext_lazy("賃金の遅配"), "island_fiscal"),
+    "crowding": (gettext_lazy("過密"), None),
+    "cap": (gettext_lazy("体制の上限で切った分"), "island_politics"),
+    "floor": (gettext_lazy("下限の 0 まで補った分"), None),
+    "rounding": (gettext_lazy("端数"), None),
 }
 assert set(HAPPINESS_PART_NAMES) == {*HAPPINESS_PARTS, *SETTLE_PARTS}
 # 満点（足す項目）と、いちばん大きい減点（下げる項目）の重みの名前（population.happiness）
@@ -742,39 +846,45 @@ def economy_charts() -> list[dict[str, Any]]:
     円グラフ（選んだ1つのターンの内訳）。"""
     defs = get_game().defs
     return [
-        {"title": "GDP（1ターン）", "names": ["gdp"]},
-        {"title": "物価上昇率（年率）", "names": ["inflation"]},
-        {"title": "失業率", "names": ["unemployment", "engineers.unemployment"]},
-        {"title": "政策金利と国債の利回り", "names": ["policy_rate", "yield.*"]},
-        {"title": "財政の収支（1ターン）", "names": list(DERIVED)},
+        {"title": gettext("GDP（1ターン）"), "names": ["gdp"]},
+        {"title": gettext("物価上昇率（年率）"), "names": ["inflation"]},
+        {"title": gettext("失業率"), "names": ["unemployment", "engineers.unemployment"]},
+        {"title": gettext("政策金利と国債の利回り"), "names": ["policy_rate", "yield.*"]},
+        {"title": gettext("財政の収支（1ターン）"), "names": list(DERIVED)},
         {
-            "title": "階級ごとの1人あたりの所得（1ターン）",
+            "title": gettext("階級ごとの1人あたりの所得（1ターン）"),
             "names": [f"layer.{layer}{PER_PERSON}" for layer in LAYER_NAMES],
         },
-        {"title": "格差（1人あたりの所得の比）", "names": ["inequality"]},
-        {"title": "教育水準", "names": ["education.level", "education.schooled", "education.goal"]},
-        {"title": "技術者", "names": ["engineers", "engineers.employed"]},
+        {"title": gettext("格差（1人あたりの所得の比）"), "names": ["inequality"]},
         {
-            "title": "インフラの平均の整備度（陸のマス）",
+            "title": gettext("教育水準"),
+            "names": ["education.level", "education.schooled", "education.goal"],
+        },
+        {"title": gettext("技術者"), "names": ["engineers", "engineers.employed"]},
+        {
+            "title": gettext("インフラの平均の整備度（陸のマス）"),
             "names": [f"infra.{kind}" for kind in defs.infrastructure],
         },
-        {"title": "電力の不足率", "names": ["power.shortage"]},
-        {"title": "人口と就業者", "names": ["population", "labor", "employed", "services.workers"]},
+        {"title": gettext("電力の不足率"), "names": ["power.shortage"]},
         {
-            "title": "人口の内訳（階級ごと）",
+            "title": gettext("人口と就業者"),
+            "names": ["population", "labor", "employed", "services.workers"],
+        },
+        {
+            "title": gettext("人口の内訳（階級ごと）"),
             "names": [f"layer.{layer}.persons" for layer in LAYER_NAMES],
             "pie": True,
         },
         {
-            "title": "出生数と死亡数（1ターン）",
+            "title": gettext("出生数と死亡数（1ターン）"),
             "names": ["population.births", "population.deaths", "population.starved"],
         },
         {
-            "title": "国際人口移動（1ターン）",
+            "title": gettext("国際人口移動（1ターン）"),
             "names": ["migration.left", "migration.arrived", "migration.returned"],
         },
         {
-            "title": "在外自国民と在留外国人",
+            "title": gettext("在外自国民と在留外国人"),
             "names": ["migration.abroad", "migration.foreign_born"],
         },
     ]
@@ -817,7 +927,7 @@ def gdp_breakdown(stats: dict[str, float], currency: dict[str, Any]) -> dict[str
                 "title": title,
                 "names": ",".join(name for name, _ in parts),
                 "rows": rows,
-                "total": _gdp_row(total_key, gettext_lazy("合計"), total, total, currency)
+                "total": _gdp_row(total_key, gettext("合計"), total, total, currency)
                 if rows and total is not None
                 else None,
             }
@@ -1013,13 +1123,13 @@ def market_series(
 # 市場の記録の買い手と売り手の別の名前（W-72・W-258。並びは hakoniwa_core.modules.market の
 # BUYER_GROUPS）
 GROUP_NAMES = {
-    "state": "国営の施設",
-    "private": "民営の施設",
-    "trader": "商社（輸出入）",
-    "merchant": "海外の商人",
-    "household": "家計",
-    "warehouse": "国の倉庫",
-    "government": "政府の工事",
+    "state": gettext_lazy("国営の施設"),
+    "private": gettext_lazy("民営の施設"),
+    "trader": gettext_lazy("商社（輸出入）"),
+    "merchant": gettext_lazy("海外の商人"),
+    "household": gettext_lazy("家計"),
+    "warehouse": gettext_lazy("国の倉庫"),
+    "government": gettext_lazy("政府の工事"),
 }
 
 
@@ -1090,18 +1200,20 @@ def trade_note(good: str, grain: str, buyer: str, seller: str) -> str:
     if good != grain or ledger.GOV not in (buyer, seller):
         return ""
     if buyer == seller:
-        return "備蓄の入れ替え（傷む前の古い穀物を売り、同じ市場で新しい穀物を買い直した分）"
+        return gettext(
+            "備蓄の入れ替え（傷む前の古い穀物を売り、同じ市場で新しい穀物を買い直した分）"
+        )
     if seller == ledger.GOV:
-        return "国の倉庫の売り（備蓄の入れ替え・放出と、契約で届いた分や命令の売りを含む）"
-    return "国の倉庫の買い（備蓄の買い足しと、命令や軍の買い入れを含む）"
+        return gettext("国の倉庫の売り（備蓄の入れ替え・放出と、契約で届いた分や命令の売りを含む）")
+    return gettext("国の倉庫の買い（備蓄の買い足しと、命令や軍の買い入れを含む）")
 
 
 # 約定の記録の主体の名前（施設・家計・銀行のほか）
 ENTITY_NAMES = {
-    "gov": "政府",
-    "works": "公共事業",
-    "warehouse": "国の倉庫",
-    "cb": "中央銀行",
+    "gov": gettext_lazy("政府"),
+    "works": gettext_lazy("公共事業"),
+    "warehouse": gettext_lazy("国の倉庫"),
+    "cb": gettext_lazy("中央銀行"),
 }
 
 
@@ -1117,7 +1229,7 @@ def entity_names(island: m.Island, state: IslandState, entities: set[str]) -> di
             f = facility_from_row(rows[int(rest)])
             out[e] = facility_name(game.defs, game.config, state, f)
         elif head == "hh":
-            out[e] = f"家計（{LAYER_NAMES.get(rest, rest)}）"
+            out[e] = gettext("家計（{layer}）").format(layer=LAYER_NAMES.get(rest, rest))
         else:
             out[e] = ENTITY_NAMES.get(e, e)
     return out
@@ -1283,7 +1395,7 @@ def firm_rows(
             "name": companies.display_name(state, defs, number),
             "owner_name": display.message(f"owner_{rec[companies.OWNER]}"),
             "count": len(members),
-            "kinds": "・".join(
+            "kinds": gettext("・").join(
                 f"{defs.name('facilities', k)}{f' {n}' if n > 1 else ''}"
                 for k, n in sorted(kinds.items())
             ),
@@ -1310,18 +1422,18 @@ def firm_rows(
 
 # 産業の分類（定義の industry）を持たない施設の、産業ごとの働く人の円グラフでの分け方
 SECTOR_NAMES = {
-    "government_office": "公務",
-    "police": "公務",
-    "school": "教育",
-    "university": "教育",
-    "bank": "金融",
-    "transport": "運輸",
-    "port": "運輸",
-    "shipping": "運輸",
-    "trading": "商社",
-    "services": "商業・サービス業",
-    "shop": "商業・サービス業",
-    "department_store": "商業・サービス業",
+    "government_office": gettext_lazy("公務"),
+    "police": gettext_lazy("公務"),
+    "school": gettext_lazy("教育"),
+    "university": gettext_lazy("教育"),
+    "bank": gettext_lazy("金融"),
+    "transport": gettext_lazy("運輸"),
+    "port": gettext_lazy("運輸"),
+    "shipping": gettext_lazy("運輸"),
+    "trading": gettext_lazy("商社"),
+    "services": gettext_lazy("商業・サービス業"),
+    "shop": gettext_lazy("商業・サービス業"),
+    "department_store": gettext_lazy("商業・サービス業"),
 }
 
 
@@ -1454,7 +1566,7 @@ def facility_book(
     )
     if row is None and not records:
         return None
-    name = f"施設（{number} 番）"
+    name = gettext("施設（{number} 番）").format(number=number)
     kind_name = ""
     why = None
     if row is not None:
@@ -1604,26 +1716,34 @@ def stat_rows_policy(
     rows.append(
         {
             "label": display.message("policy_minimum_wage"),
-            "text": display.money_text(wage, currency) if wage else "決めていない",
+            "text": display.money_text(wage, currency) if wage else gettext("決めていない"),
         }
     )
     benefit = policy.get("unemployment_benefit", 0) / 100
     rows.append(
         {
             "label": display.message("policy_unemployment_benefit"),
-            "text": f"平均賃金の {benefit:g}%" if benefit else "なし",
+            "text": gettext("平均賃金の {benefit}%").format(benefit=f"{benefit:g}")
+            if benefit
+            else gettext("なし"),
         }
     )
     if dismissal:  # 解雇の決まり（LB-43。display.dismissal_view）
         level = dismissal["dismissal"] or dismissal["dismissal_default"]
         terms = dismissal["dismissal_terms"].get(level, {})
-        default = "" if dismissal["dismissal"] else "・経済体制の既定"
+        default = "" if dismissal["dismissal"] else gettext("・経済体制の既定")
         rows.append(
             {
                 "label": display.message("policy_dismissal"),
-                "text": f"{dismissal['dismissal_choices'].get(level, level)}{default}"
-                f"（1か月に減らせる人は {terms.get('rate', 0):g}% と自然に辞める分まで、"
-                f"解雇手当は賃金の {terms.get('months', 0):g} か月分）",
+                "text": gettext(
+                    "{choice}{default}（1か月に減らせる人は {rate}% と自然に辞める分まで、"
+                    "解雇手当は賃金の {months} か月分）"
+                ).format(
+                    choice=dismissal["dismissal_choices"].get(level, level),
+                    default=default,
+                    rate=f"{terms.get('rate', 0):g}",
+                    months=f"{terms.get('months', 0):g}",
+                ),
             }
         )
     return rows
@@ -1649,7 +1769,9 @@ def bond_rows(island: m.Island, currency: str, mine: bool) -> list[dict[str, Any
         held = debt.holders(state, b)
         row = {
             "number": b.id,
-            "term": defs.name("finance", terms[b.term]) if b.term in terms else f"{b.term} ターン",
+            "term": defs.name("finance", terms[b.term])
+            if b.term in terms
+            else gettext("{term} ターン").format(term=b.term),
             "issued": b.issued,
             "maturity": b.maturity,
             "rate": display.rate_text(b.rate),
@@ -1680,8 +1802,10 @@ def _holder_name(holder: str, banks: dict[str, tuple[str, str]]) -> str:
     foreign = abroad.parse_holder(holder)
     if foreign is not None:
         island_id, entity = foreign
-        who = ENTITY_NAMES.get(entity) or ("銀行" if entity.startswith("bank:") else entity)
-        return f"{display.island_name(island_id)}の{who}"
+        who = ENTITY_NAMES.get(entity) or (
+            gettext("銀行") if entity.startswith("bank:") else entity
+        )
+        return gettext("{island}の{who}").format(island=display.island_name(island_id), who=who)
     return banks.get(holder, (ENTITY_NAMES.get(holder, holder), ""))[0]
 
 
