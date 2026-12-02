@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Mapping
+from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
@@ -121,7 +122,7 @@ def auto_name(defs: Defs, config: GameConfig, island: IslandState, f: Facility) 
         return name
     numbers = style.get("numbers", [])
     number = numbers[same] if same < len(numbers) else str(same + 1)
-    duplicate = style.get("duplicate", "{place}第{number}")
+    duplicate = style.get("duplicate", gettext("{place}第{number}"))
     values = {**values, "place": duplicate.format(place=values["place"], number=number)}
     return text.format(**values)
 
@@ -238,13 +239,17 @@ def name_firm(defs: Defs, config: GameConfig, island: IslandState, number: int, 
         brand = pool[0]
         form = rng.choice(forms)
         make = lambda word: form.format(  # noqa: E731
-            surname=brand + (word and f"第{word}"), short=short, place=place
+            surname=brand + (word and gettext("第{word}").format(word=word)),
+            short=short,
+            place=place,
         )
     else:
         brand = place
         form = rng.choice(company["local"])
         make = lambda word: form.format(  # noqa: E731
-            place=place + (word and f"第{word}"), surname="", short=short
+            place=place + (word and gettext("第{word}").format(word=word)),
+            surname="",
+            short=short,
         )
     rec[co.AUTO] = _numbered(style, used, make)
     rec[co.BRAND] = brand
@@ -283,7 +288,7 @@ def _private_name(
     land = kind in style.get("land_bound", [])
 
     def tail(word: str) -> str:
-        return place + (word and f"第{word}")
+        return place + (word and gettext("第{word}").format(word=word))
 
     if company is None:
         return auto_name(defs, config, island, f)
@@ -299,7 +304,11 @@ def _private_name(
     short = _short(defs, config, company, kind)
     if rng.random() < float(config.get("naming.founder_share")):
         surname = rng.choice(company["surnames"])
-        return _numbered(style, taken, lambda w: surname + (w and f"第{w}") + joiner + short)
+        return _numbered(
+            style,
+            taken,
+            lambda w: surname + (w and gettext("第{word}").format(word=w)) + joiner + short,
+        )
     return _numbered(style, taken, lambda w: tail(w) + short)
 
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import dates
 from hakoniwa_core.economy import companies, experience
@@ -33,18 +34,18 @@ from server.world.repository import island_from_row
 
 # 部門: 統計の名前（gdp_per_person は gdp ÷ population で作る）・表示名・単位
 CATEGORIES = [
-    ("gdp", "GDP（1ターン）", "money"),
-    ("gdp_per_person", "1人あたり GDP（1ターン）", "money"),
-    ("population", "人口", "人"),
-    ("happiness", "幸福度", ""),
-    ("trade.exports", "輸出額（1ターン）", "money"),
+    ("gdp", gettext_lazy("GDP（1ターン）"), "money"),
+    ("gdp_per_person", gettext_lazy("1人あたり GDP（1ターン）"), "money"),
+    ("population", gettext_lazy("人口"), gettext_lazy("人")),
+    ("happiness", gettext_lazy("幸福度"), ""),
+    ("trade.exports", gettext_lazy("輸出額（1ターン）"), "money"),
 ]
 MONEY = {name for name, _, unit in CATEGORIES if unit == "money"}
 # 世界の様子の合計: 統計の名前・表示名・単位（お金は基準の通貨に直して足す）
 WORLD_TOTALS = [
-    ("population", "世界の人口", "人"),
-    ("gdp", "世界の GDP（1ターン）", "money"),
-    ("trade.exports", "世界の輸出額（1ターン）", "money"),
+    ("population", gettext_lazy("世界の人口"), gettext_lazy("人")),
+    ("gdp", gettext_lazy("世界の GDP（1ターン）"), "money"),
+    ("trade.exports", gettext_lazy("世界の輸出額（1ターン）"), "money"),
 ]
 MONEY_TOTALS = {name for name, _, unit in WORLD_TOTALS if unit == "money"}
 SOURCES = ("gdp", "population", "happiness", "trade.exports", "unemployment", "inflation")
@@ -54,20 +55,20 @@ FIRMS_TOP = 30  # 世界の企業の一覧に見せる数
 # 島の一覧の表（トップの画面）の列: 統計の名前・表示名・単位
 # （お金はほかの順位と同じく基準の通貨に直す）
 TABLE_COLUMNS = [
-    ("population", "人口", "人"),
+    ("population", gettext_lazy("人口"), gettext_lazy("人")),
     ("gdp", "GDP", "money"),
-    ("gdp_per_person", "1人あたり GDP", "money"),
-    ("unemployment", "失業率", "%"),
-    ("inflation", "物価上昇率", "%"),
-    ("happiness", "幸福度", ""),
+    ("gdp_per_person", gettext_lazy("1人あたり GDP"), "money"),
+    ("unemployment", gettext_lazy("失業率"), "%"),
+    ("inflation", gettext_lazy("物価上昇率"), "%"),
+    ("happiness", gettext_lazy("幸福度"), ""),
 ]
-TABLE_NOTE = "GDP と1人あたり GDP は1ターン（1か月）の額、物価上昇率は年率"
+TABLE_NOTE = gettext_lazy("GDP と1人あたり GDP は1ターン（1か月）の額、物価上昇率は年率")
 NEW_TURNS = dates.TURNS_PER_YEAR  # 建国からこのターン数のうちは、島の一覧で NEW! の印を付ける
 # 歴代の記録: 統計の名前・表示名・単位（どの国の通貨でも同じ物差しで比べられるものだけ）
 RECORDS = [
-    ("population", "最大の人口", "人"),
-    ("facilities", "最多の施設", "か所"),
-    ("happiness", "最高の幸福度", ""),
+    ("population", gettext_lazy("最大の人口"), gettext_lazy("人")),
+    ("facilities", gettext_lazy("最多の施設"), gettext_lazy("か所")),
+    ("happiness", gettext_lazy("最高の幸福度"), ""),
 ]
 
 
@@ -231,7 +232,9 @@ def ranking_data(world: m.World, base: int | None) -> dict[str, Any]:
                 factor = factors.get(island_id)
                 if factor is None:
                     unranked.append(
-                        _row(islands, island_id, None, "直せない", trend_map.get(island_id))
+                        _row(
+                            islands, island_id, None, gettext("直せない"), trend_map.get(island_id)
+                        )
                     )
                     continue
                 value *= factor
@@ -327,7 +330,9 @@ def industry_rows(
                     {
                         "rank": rank,
                         "island": i,
-                        "name": islands.get(i, {}).get("name", f"島 {i}"),
+                        "name": islands.get(i, {}).get(
+                            "name", gettext("島 {island_id}").format(island_id=i)
+                        ),
                         "turns": round(from_milli(amount), 1),
                     }
                     for rank, (amount, i) in enumerate(top, start=1)
@@ -367,12 +372,14 @@ def world_firms(
             {
                 "rank": len(out) + 1,
                 "island": island_id,
-                "island_name": islands.get(island_id, {}).get("name", f"島 {island_id}"),
+                "island_name": islands.get(island_id, {}).get(
+                    "name", gettext("島 {island_id}").format(island_id=island_id)
+                ),
                 "name": companies.display_name(state, defs, number),
                 "owner_name": display.message(f"owner_{rec[companies.OWNER]}"),
                 "count": entry["count"],
                 "workers": entry["workers"],
-                "kinds": "・".join(
+                "kinds": gettext("・").join(
                     f"{defs.name('facilities', k)}{f' {n}' if n > 1 else ''}"
                     for k, n in sorted(entry["kinds"].items(), key=lambda kv: (-kv[1], kv[0]))
                 ),
@@ -444,7 +451,11 @@ def island_table(
             if value is not None and name in MONEY:
                 factor = factors.get(island.id)
                 value = None if factor is None else value * factor
-                text = "直せない" if value is None else display.stat_text(name, value, unit, symbol)
+                text = (
+                    gettext("直せない")
+                    if value is None
+                    else display.stat_text(name, value, unit, symbol)
+                )
             else:
                 text = "" if value is None else display.stat_text(name, value, unit, symbol)
             columns[name] = {"label": label, "value": value, "text": text}
@@ -456,7 +467,7 @@ def island_table(
                 "owner": island.owner.username if island.owner else "",
                 "ai": island.owner_id is not None and island.owner_id in ai_owners,  # AI の国の印
                 "inactive": island.inactive,
-                "regime": "・".join(
+                "regime": gettext("・").join(
                     defs.name("regimes", regime[axis])
                     for axis in ("politics", "economy")
                     if regime.get(axis) in defs.regimes
@@ -532,7 +543,9 @@ def records(
                 "label": label,
                 "text": display.stat_text(name, value, unit),
                 "island": island_id,
-                "name": islands.get(island_id, {}).get("name", f"島 {island_id}"),
+                "name": islands.get(island_id, {}).get(
+                    "name", gettext("島 {island_id}").format(island_id=island_id)
+                ),
                 "turn": turn,
                 "date": display.turn_text(turn),
             }
@@ -548,10 +561,12 @@ def records(
         out.append(
             {
                 "key": "longest",
-                "label": "最も長く続く国",
-                "text": f"建国から {years:.1f} 年",
+                "label": gettext("最も長く続く国"),
+                "text": gettext("建国から {years} 年").format(years=f"{years:.1f}"),
                 "island": island_id,
-                "name": islands.get(island_id, {}).get("name", f"島 {island_id}"),
+                "name": islands.get(island_id, {}).get(
+                    "name", gettext("島 {island_id}").format(island_id=island_id)
+                ),
                 "turn": turn,
                 "date": display.turn_text(turn),
             }
