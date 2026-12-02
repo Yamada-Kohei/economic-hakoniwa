@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cached_property
+from gettext import gettext
 from pathlib import Path
 from typing import Any
 
@@ -144,7 +145,7 @@ class Defs:
         if key in names:
             return names[key]
         outputs = self.facilities[facility]["recipes"][recipe]["outputs"]
-        return "・".join(self.name("goods", g, lang) for g in outputs) or recipe
+        return gettext("・").join(self.name("goods", g, lang) for g in outputs) or recipe
 
     def unit_name(self, good: str, lang: str = "ja") -> str:
         """資源の量の単位の表示名（トンなど）。単位を決めていなければ空。"""

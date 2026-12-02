@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from gettext import gettext
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -30,7 +31,8 @@ def check_order(
     errors = list(Draft202012Validator(schema).iter_errors(payload))
     if errors:
         details = tuple(
-            f"{'/'.join(map(str, e.absolute_path)) or '(全体)'}: {e.message}" for e in errors
+            f"{'/'.join(map(str, e.absolute_path)) or gettext('(全体)')}: {e.message}"
+            for e in errors
         )
         return OrderCheck(False, "reason_invalid_payload", details=details)
     handler = registry.orders[kind]

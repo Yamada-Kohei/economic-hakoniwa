@@ -149,6 +149,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "server.web.i18n_middleware.CoreLanguageMiddleware",  # 画面の言語を計算側へ渡す
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -217,7 +218,7 @@ LOGIN_REDIRECT_URL = "top"
 LOGOUT_REDIRECT_URL = "top"
 
 LANGUAGE_CODE = "ja"
-LANGUAGES = [("ja", "日本語")]
+LANGUAGES = [("ja", "日本語"), ("en", "English")]
 LOCALE_PATHS = [BASE_DIR / "server" / "locale"]
 TIME_ZONE = "Asia/Tokyo"
 USE_I18N = True

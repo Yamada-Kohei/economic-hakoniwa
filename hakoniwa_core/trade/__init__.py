@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
@@ -90,7 +91,9 @@ def currency_labels(names: dict[int, tuple[str, str]]) -> dict[int, str]:
     重なると契約やレートでどの国の通貨か分からないため）。"""
     count = Counter(currency for _, currency in names.values())
     return {
-        i: f"{name}の{currency}" if count[currency] > 1 else currency
+        i: gettext("{name}の{currency}").format(name=name, currency=currency)
+        if count[currency] > 1
+        else currency
         for i, (name, currency) in names.items()
     }
 
