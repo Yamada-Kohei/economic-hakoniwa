@@ -1,0 +1,332 @@
+{
+ "name": "housing-plan-1202",
+ "commit": "921ec6c0ff9f9e0b4a117e33bc9b5bae949a74ba",
+ "pool": "any",
+ "files": [
+  "housing_plan_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "hp-off-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-off-plan-s1"
+   ],
+   "summary": [
+    "hp-off-plan-s1.json",
+    "hp-off-plan-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-on-plan-s1"
+   ],
+   "summary": [
+    "hp-on-plan-s1.json",
+    "hp-on-plan-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-off-plan-s2"
+   ],
+   "summary": [
+    "hp-off-plan-s2.json",
+    "hp-off-plan-s2.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-on-plan-s2"
+   ],
+   "summary": [
+    "hp-on-plan-s2.json",
+    "hp-on-plan-s2.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-none-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-off-none-s1"
+   ],
+   "summary": [
+    "hp-off-none-s1.json",
+    "hp-off-none-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-none-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-on-none-s1"
+   ],
+   "summary": [
+    "hp-on-none-s1.json",
+    "hp-on-none-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-none-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-off-none-s2"
+   ],
+   "summary": [
+    "hp-off-none-s2.json",
+    "hp-off-none-s2.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-none-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "hp-on-none-s2"
+   ],
+   "summary": [
+    "hp-on-none-s2.json",
+    "hp-on-none-s2.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-off-independent-s1"
+   ],
+   "summary": [
+    "hp-off-independent-s1.json",
+    "hp-off-independent-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-on-independent-s1"
+   ],
+   "summary": [
+    "hp-on-independent-s1.json",
+    "hp-on-independent-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-off-open-s1"
+   ],
+   "summary": [
+    "hp-off-open-s1.json",
+    "hp-off-open-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-on-open-s1"
+   ],
+   "summary": [
+    "hp-on-open-s1.json",
+    "hp-on-open-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-small-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-off-small-s1"
+   ],
+   "summary": [
+    "hp-off-small-s1.json",
+    "hp-off-small-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-small-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-on-small-s1"
+   ],
+   "summary": [
+    "hp-on-small-s1.json",
+    "hp-on-small-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-off-war-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-off-war-s1"
+   ],
+   "summary": [
+    "hp-off-war-s1.json",
+    "hp-off-war-s1.regime.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hp-on-war-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "hp-on-war-s1"
+   ],
+   "summary": [
+    "hp-on-war-s1.json",
+    "hp-on-war-s1.regime.json"
+   ],
+   "large": []
+  }
+ ]
+}
