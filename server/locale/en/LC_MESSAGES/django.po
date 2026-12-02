@@ -19333,7 +19333,7 @@ msgstr "A method using Electronics reduces factory manpower and can raise growth
 #: server/templates/web/facility.html
 #: server/templates/web/recipe_text.html
 msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
-msgstr ""
+msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
 
 #: server/web/overview.py:649
 msgid "電気の公定価格を下げる・失業手当を出す"
@@ -19341,11 +19341,11 @@ msgstr "Lower the official electricity price / pay unemployment benefits"
 
 #: server/web/reports.py:379
 msgid "電気や原料が足りず休業した人（1ターン）"
-msgstr ""
+msgstr "People who stopped work due to shortages of electricity or raw materials (1 turn)"
 
 #: server/web/display.py:947
 msgid "電気代"
-msgstr ""
+msgstr "Electricity Bill"
 
 #: server/web/views.py:828
 msgid "電気代を払うお金が足りず、電力を買えません。休んだ人には休業手当が出ます。"
@@ -19353,11 +19353,11 @@ msgstr "There is not enough money to pay for electricity, so power cannot be bou
 
 #: server/web/display.py:1155
 msgid "電気代を払うお金が足りません。「補助金の変更」で生産補助を出すか、国営なら「国営施設の会計方式の変更」で国庫直轄にできます。"
-msgstr ""
+msgstr "Not enough money to pay the electricity bill. You can provide a production subsidy via \"Change Subsidies\", or, for a state facility, switch to direct treasury control via \"Change Accounting Method of State Facilities\"."
 
 #: server/templates/web/help.html
 msgid "電気料金が割高で電力を買わなかった分と、お金が足りずに電力を買えなかった分も、同じ休業手当です。"
-msgstr ""
+msgstr "The same shutdown allowance applies both to electricity not bought because the price was too high and to electricity that could not be bought for lack of money."
 
 #: server/web/views.py:787
 msgid "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。ほかの安い発電所で需要が埋まって売れ残ったときも出ます。"
@@ -19369,127 +19369,127 @@ msgstr "Electricity rates are high and buying power would mean a loss, so power 
 
 #: server/web/display.py:1149
 msgid "電気料金が高く、払うと赤字になるので電力を買っていません。電力の「値段の上限（公共料金など）の変更」を見直すか、「補助金の変更」で生産補助を出せます。発電所を増やすと電気料金が下がります。"
-msgstr ""
+msgstr "Electricity prices are high, so electricity is not being bought because paying would result in a loss. Review electricity under \"Change Price Caps (Utilities etc.)\" or provide a production subsidy via \"Change Subsidies\". Building more power plants lowers electricity prices."
 
 #: server/templates/web/help.html
 msgid "電気料金は送電網ごとの市場で決まります。命令で電気料金に上限（公共料金）を付けることもできます。"
-msgstr ""
+msgstr "Electricity prices are determined by the market for each Power Grid. You can also set a cap (utility price) on electricity prices by order."
 
 #: server/templates/web/help.html
 msgid "需要・資材・電力・売れ残りを見ながら使う必要があります。"
-msgstr ""
+msgstr "They must be used while watching demand, materials, electric power, and unsold stock."
 
 #: server/templates/web/economy.html
 #: server/templates/web/economy.html
 #: server/templates/web/fiscal.html
 msgid "項目"
-msgstr ""
+msgstr "Item"
 
 #: server/templates/web/fiscal.html
 msgid "項目ごとに使った額（1ターン）"
-msgstr ""
+msgstr "Amount spent per item (1 turn)"
 
 #: server/templates/web/help.html
 msgid "項目どうしの順番"
-msgstr ""
+msgstr "Order of items"
 
 #: server/templates/web/help.html
 #: server/templates/web/rankings.html
 #: server/templates/web/rankings.html
 msgid "順位"
-msgstr ""
+msgstr "Rank"
 
 #: server/templates/web/help.html
 msgid "順番は、国債の利払い、売りの二国間契約で国の倉庫に足りない分の買い、公務員の賃金・国営施設の運転資金・教育費・治安費・兵の賃金と食べ物・価格の補助、失業手当、昔の未払い賃金、公共事業費、住宅費、装備の買い入れと編成、補助金、国の倉庫の買い入れ費です。"
-msgstr ""
+msgstr "The order is: Government Bond interest payments, purchases to cover shortfalls in the State Warehouse under sell-side bilateral contracts, civil servant wages, operating funds for state facilities, education costs, public order costs, soldiers' wages and food, price subsidies, unemployment benefits, past unpaid wages, public works costs, housing costs, equipment purchases and unit formation, subsidies, and State Warehouse purchase costs."
 
 #: server/templates/web/help.html
 msgid "預け先は、自己資本比率が規制の値以上の銀行だけで、預金の額の割合で分けます。破綻した銀行に預けた分は引き出せません。"
-msgstr ""
+msgstr "Deposits are placed only with banks whose capital adequacy ratio is at or above the regulatory value, split in proportion to deposit amounts. Amounts deposited with a failed bank cannot be withdrawn."
 
 #: server/web/display.py:1007
 #: server/web/reports.py:76
 #: server/templates/web/facilities.html
 msgid "預金"
-msgstr ""
+msgstr "Deposit"
 
 #: server/templates/web/help.html
 msgid "預金の乗り換えと取り付け"
-msgstr ""
+msgstr "Deposit transfers and bank runs"
 
 #: server/templates/web/help.html
 msgid "預金の持ち出しと仕送り"
-msgstr ""
+msgstr "Deposits taken out and remittances"
 
 #: server/web/reports.py:145
 msgid "預金の総額"
-msgstr ""
+msgstr "Total deposits"
 
 #: server/templates/web/help.html
 msgid "預金の規模: 参入した後の銀行1つあたりの島の預金が2,000,000を超えていること。"
-msgstr ""
+msgstr "Deposit scale: total island deposits per bank after entry exceed 2,000,000."
 
 #: server/templates/web/facilities.html
 #: server/templates/web/facility.html
 msgid "預金・借入・在庫の値打ち"
-msgstr ""
+msgstr "Value of deposits, borrowing, and stock"
 
 #: server/templates/web/facility.html
 msgid "預金・融資・国債・銀行間の貸し借りを、健全な銀行のうち預金の最も多い銀行に移します。損失は保護されない預金と、この銀行に貸していた銀行が同じ割合で負い、足りない分を政府が払います（預金保険）。"
-msgstr ""
+msgstr "Deposits, loans, government bonds, and interbank lending are transferred to the sound bank with the largest deposits. Losses are borne in equal proportion by unprotected deposits and by banks that had lent to this bank, and the government pays any shortfall (deposit insurance)."
 
 #: server/web/display.py:2190
 msgid "預金保護の上限 {insurance_text}"
-msgstr ""
+msgstr "Deposit insurance cap {insurance_text}"
 
 #: server/templates/web/help.html
 msgid "預金保護の上限は銀行ごとに決まり、既定では1人あたり30,000（施設は1つあたり）です。政策で変えられ、無制限にもできます。"
-msgstr ""
+msgstr "The deposit insurance cap is set per bank, and by default is 30,000 per person (per facility for facilities). It can be changed by policy, and can also be made unlimited."
 
 #: server/templates/web/facility.html
 #: server/templates/web/finance.html
 msgid "預金金利（年）"
-msgstr ""
+msgstr "Deposit interest rate (annual)"
 
 #: server/web/display.py:2513
 msgid "預金金利（銀行の平均）"
-msgstr ""
+msgstr "Deposit interest rate (bank average)"
 
 #: server/templates/web/help.html
 msgid "題名と本文は「検索」で過去ログも含めて探せます。"
-msgstr ""
+msgstr "Title and body can be searched with \"Search\", including past logs."
 
 #: server/templates/board/search.html
 msgid "題名と本文を探します。過去ログも含みます。"
-msgstr ""
+msgstr "Searches title and body. Includes past logs."
 
 #: server/templates/web/help.html
 msgid "題名は100字まで、本文は2000字までです。"
-msgstr ""
+msgstr "Title up to 100 characters, body up to 2000 characters."
 
 #: server/templates/web/trade_contracts.html
 msgid "額"
-msgstr ""
+msgstr "Amount"
 
 #: server/templates/hall/treaty_clauses.html
 msgid "額・通貨"
-msgstr ""
+msgstr "Amount / Currency"
 
 #: server/templates/web/fx.html
 msgid "額面"
-msgstr ""
+msgstr "Face value"
 
 #: server/templates/web/fx.html
 msgid "額面（その国の通貨。0 でやめる）"
-msgstr ""
+msgstr "Face value (in that country's currency. 0 to cancel)"
 
 #: server/templates/web/fx.html
 msgid "額（その通貨。0 でやめる）"
-msgstr ""
+msgstr "Amount (in that currency. 0 to cancel)"
 
 #: server/templates/web/fx.html
 msgid "額（その通貨）"
-msgstr ""
+msgstr "Amount (in that currency)"
 
 #: server/web/overview.py:470
 msgid "食べられたのは要る量の {pct}%"
@@ -19497,69 +19497,69 @@ msgstr "Only {pct}% of the needed amount was eaten"
 
 #: server/templates/web/help.html
 msgid "食べ方と食事の質"
-msgstr ""
+msgstr "Eating patterns and meal quality"
 
 #: server/templates/web/help.html
 #: server/templates/web/help.html
 #: server/templates/web/military_commands.html
 msgid "食べ物"
-msgstr ""
+msgstr "Food"
 
 #: server/templates/web/help.html
 msgid "食べ物がなくなったときの商人"
-msgstr ""
+msgstr "Merchant when food runs out"
 
 #: server/templates/web/help.html
 msgid "食べ物が尽きると練度が落ち、亡くなる兵も出ます。"
-msgstr ""
+msgstr "When food runs out, training level falls and some soldiers die."
 
 #: server/templates/web/help.html
 msgid "食べ物が買えない村の働き手は、食べられなかった割合だけ仕事を休んで畑へ戻り、自給します（少しの不足では戻りません）。畑に戻った人は、食べ物を作る施設（農場・漁港・牧場・食品工場）にだけ勤められます。"
-msgstr ""
+msgstr "Workers in a village who cannot buy food take time off work in proportion to the amount they could not eat, return to the fields, and feed themselves (they do not return for a small shortage). People who have returned to the fields can work only at facilities that produce food (Farm, Fishing Port, Ranch, Food Factory)."
 
 #: server/templates/web/help_start.html
 msgid "食べ物が足りない・飢えている"
-msgstr ""
+msgstr "Not enough food / starving"
 
 #: server/templates/web/help_hakoniwa.html
 msgid "食べ物だけでなく、原料・電力・買うお金も確かめます。「産業の鎖」で止まった原因を上流へたどれます。"
-msgstr ""
+msgstr "Check not only food, but also raw materials, electric power, and money to buy with. With \"Industry Chain\" you can trace the cause of a stoppage upstream."
 
 #: server/templates/web/help.html
 msgid "食べ物の輸入が止まると、住民の暮らしにも響きます。"
-msgstr ""
+msgstr "If food imports stop, residents' lives are also affected."
 
 #: server/templates/web/help.html
 msgid "食べ物は、まず栄養を一番安く満たす買い方をし、上限に収まる範囲で好みの献立へ寄せます。上限は食べる量そのものではなく、質の高い食べ物へ替える予算に効きます。"
-msgstr ""
+msgstr "For food, households first buy in the way that meets nutrition most cheaply, then shift toward preferred menus within the cap. The cap does not affect the amount eaten itself, but the budget for switching to higher-quality food."
 
 #: server/templates/web/help.html
 msgid "食べ物は国の倉庫から兵と同じ量を出し、次の分は国が市場で買います。"
-msgstr ""
+msgstr "Food is taken from the State Warehouse in the same amount as soldiers receive, and the state buys the next portion on the market."
 
 #: server/templates/web/help.html
 msgid "食べ物は好みの献立で4品目に分けて買い、豊かになるほど主食の穀物を減らして肉・魚・食品を増やします（下の「家計の献立」）。"
-msgstr ""
+msgstr "Food is bought divided into 4 items according to preferred menus, and as households become wealthier they reduce staple Grain and increase Meat, Fish, and Food (see \"Household Menu\" below)."
 
 #: server/templates/web/help.html
 msgid "食べ物は穀物・魚・肉・食品の4つです。"
-msgstr ""
+msgstr "Food consists of four items: Grain, Fish, Meat, and Food."
 
 #: server/web/reports.py:696
 msgid "食事の質"
-msgstr ""
+msgstr "Meal quality"
 
 #: server/templates/web/help.html
 msgid "食事の質が高いほど幸福度が上がり、亡くなる人が減ります。"
-msgstr ""
+msgstr "Higher meal quality raises happiness and reduces deaths."
 
 #: server/templates/web/help.html
 msgid "食事の質は、食べた食べ物の質を食べた量で平均したものです。質の高い食べ物を多く食べるほど上がります。"
-msgstr ""
+msgstr "Meal quality is the quality of food eaten averaged by the amount eaten. It rises the more high-quality food is eaten."
 
 #: server/templates/web/help.html
 msgid "食料が買えるようになり、町に人手の足りない仕事があれば、逃れた人は1ターンに1割ずつ町へ戻ります。"
-msgstr ""
+msgstr "When food can be bought again and there are jobs short of workers in town, people who fled return to town at a rate of 10% per turn."
 
 #: server/web/overview.py:791
 msgid "食料が足りず、海外の商人が{name}を割高で売りに来ています（このターンは {quantity} {unit}のうち {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
@@ -19575,39 +19575,39 @@ msgstr "Food is insufficient (fulfillment rate {ratio}%)"
 
 #: server/templates/web/help_hakoniwa.html
 msgid "食料が足りなければ農場を増やす → 買う・作る・輸入するを比べる"
-msgstr ""
+msgstr "If food is short, build more Farms → Compare buying, producing, and importing"
 
 #: server/templates/web/help_hakoniwa.html
 msgid "食料の総量に加え、誰に仕事があり、誰が食費を払えるかを見ます。工場と住まいの距離も大切です。人口の増減には出生・死亡と国をまたぐ移民が関わります。"
-msgstr ""
+msgstr "In addition to total food supply, look at who has work and who can pay for food. Distance between factories and homes also matters. Population change involves births, deaths, and cross-border immigration."
 
 #: server/templates/web/help_hakoniwa.html
 msgid "食料を用意して人口と町を育てる"
-msgstr ""
+msgstr "Provide food and grow population and towns"
 
 #: server/templates/web/economy.html
 msgid "食料・衣料・電力・実質賃金などが暮らしに影響します。項目ごとの内訳は島の持ち主だけが見られます。"
-msgstr ""
+msgstr "Food, Clothing, Electricity, real wages, and other factors affect living standards. The breakdown by item can be seen only by the island owner."
 
 #: server/web/reports.py:169
 msgid "食料供給量"
-msgstr ""
+msgstr "Food supply"
 
 #: server/web/display.py:2498
 msgid "食料充足率"
-msgstr ""
+msgstr "Food sufficiency rate"
 
 #: server/templates/web/help.html
 msgid "食料費の上限と献立の寄せ方"
-msgstr ""
+msgstr "Food spending cap and menu adjustment"
 
 #: server/templates/web/help.html
 msgid "食料費は必需品の支出上限の内に収めます。"
-msgstr ""
+msgstr "Food spending is kept within the spending cap for necessities."
 
 #: server/web/reports.py:360
 msgid "食料難で農村へ移った人数（1ターン）"
-msgstr ""
+msgstr "People who moved to rural areas due to food shortage (1 turn)"
 
 #: server/web/overview.py:1089
 msgid "食料難による都市から農村への移住者数"
@@ -19619,36 +19619,36 @@ msgstr "People who returned from the countryside to cities after the food shorta
 
 #: server/web/reports.py:365
 msgid "食料難の後に農村から都市へ戻った人数（1ターン）"
-msgstr ""
+msgstr "People who returned from rural areas to cities after a food shortage (1 turn)"
 
 #: server/web/reports.py:168
 msgid "食料需要量"
-msgstr ""
+msgstr "Food demand"
 
 #: server/templates/web/help_start.html
 msgid "食料：「市場」で穀物・魚・食品の買えなかった量を見ます。物が足りないのか、家計のお金が足りないのかで、打つ手が違います。"
-msgstr ""
+msgstr "Food: In \"Market\", check the amounts of Grain, Fish, and Food that could not be bought. The right response differs depending on whether goods are short or household money is short."
 
 #: server/templates/web/military.html
 #: server/templates/web/military_text.html
 msgid "飢え"
-msgstr ""
+msgstr "Hunger"
 
 #: server/templates/web/help.html
 msgid "飢えが続いている層は生まれる子が減り、飢えの蓄えがいちばん弱い人が亡くなり始める量に近づくと、生まれなくなります（下の「飢えの蓄え」）。"
-msgstr ""
+msgstr "Groups with continuing hunger have fewer children born, and when their hunger reserves approach the level at which the weakest begin to die, no children are born (see \"Hunger Reserves\" below)."
 
 #: server/templates/web/help.html
 msgid "飢えた家計の買い上がり"
-msgstr ""
+msgstr "Buying up by hungry households"
 
 #: server/templates/web/help.html
 msgid "飢えで亡くなる人と戦争の被害は、この割合とは別に加わります。"
-msgstr ""
+msgstr "Deaths from hunger and war damage are added separately from this ratio."
 
 #: server/templates/web/help.html
 msgid "飢えの蓄えと食べ物の不足"
-msgstr ""
+msgstr "Hunger reserves and food shortage"
 
 #: server/web/overview.py:1083
 msgid "餓死者数"
@@ -19657,7 +19657,7 @@ msgstr "Starvation deaths"
 #: server/web/display.py:2534
 #: server/web/reports.py:357
 msgid "餓死者数（1ターン）"
-msgstr ""
+msgstr "Deaths from starvation (1 turn)"
 
 #: server/templates/web/country.html
 #: server/templates/web/island_head.html
@@ -19670,47 +19670,47 @@ msgstr "Within {cells} tiles of the capital"
 
 #: server/templates/web/help.html
 msgid "首都が落ちたとき"
-msgstr ""
+msgstr "When the capital falls"
 
 #: server/templates/web/help.html
 msgid "首都が落ちると体制が倒れます。"
-msgstr ""
+msgstr "When the capital falls, the regime collapses."
 
 #: server/templates/web/help_start.html
 msgid "首都と町、村、初めの農場・漁港・発電所・工場、学校、銀行、置ける場所があれば港と商社がそろっています。初めの施設は「稼働準備中」で、最初の更新で動き出します。止まっているわけではありません。"
-msgstr ""
+msgstr "The capital and town, village, and starting Farm, Fishing Port, power plant, and factory, School, Bank, and, if there is a place to put them, Port and Trading Company are all in place. Starting facilities are in \"Preparing to Operate\" status and start operating at the first update. They are not stopped."
 
 #: server/templates/web/help.html
 msgid "首都のある区画の地名は首都名です。"
-msgstr ""
+msgstr "The place name of the tile with the capital is the capital name."
 
 #: server/templates/web/help.html
 msgid "首都の占領と降伏"
-msgstr ""
+msgstr "Occupation of the capital and surrender"
 
 #: server/templates/web/help.html
 msgid "首都の建て替え"
-msgstr ""
+msgstr "Rebuilding the capital"
 
 #: server/templates/web/politics.html
 msgid "首都の建物"
-msgstr ""
+msgstr "Capital building"
 
 #: server/templates/web/help.html
 msgid "首都の建物の上に、その国の国旗が出ます。島の地図の画面の「首都の旗」のチェックで、出したり消したりできます（最初は出ています）。"
-msgstr ""
+msgstr "The country's flag appears above the capital building. You can show or hide it with the \"Capital Flag\" checkbox on the island map screen (shown by default)."
 
 #: server/templates/web/politics.html
 msgid "首都の建物は、資材を国の倉庫に買い集めて建て替えます。計画経済に変えると民営の施設と民間銀行をすべて国有化し（代金は中央銀行が引き受けた国債で払う）、計画経済から変えると施設はそのまま国営で残ります。"
-msgstr ""
+msgstr "The capital building is rebuilt by gathering materials into the State Warehouse. Changing to a Planned Economy nationalizes all private facilities and private banks (payment is made with government bonds taken on by the Central Bank), and changing away from a Planned Economy leaves facilities as state-run."
 
 #: server/web/politics.py:50
 msgid "首都の政府の建物が壊れている"
-msgstr ""
+msgstr "The capital's government building is damaged"
 
 #: server/templates/web/help.html
 msgid "首都の政府の建物が壊れている間は、政情の目標が10ポイント下がります。"
-msgstr ""
+msgstr "While the capital's government building is damaged, the political stability target is lowered by 10 points."
 
 #: server/templates/web/help.html
 #: server/templates/web/island.html
@@ -19719,19 +19719,19 @@ msgstr "Capital flag"
 
 #: server/templates/web/help.html
 msgid "首都を占領されると降伏し、首都を落とした相手とは停戦の条約「降伏文書」が効きます。"
-msgstr ""
+msgstr "If the capital is occupied, the country surrenders, and the armistice treaty \"Instrument of Surrender\" takes effect with the opponent who took the capital."
 
 #: server/templates/web/found.html
 msgid "首都を置く"
-msgstr ""
+msgstr "Place the capital"
 
 #: server/web/server_status.py:92
 msgid "高め"
-msgstr ""
+msgstr "High"
 
 #: server/templates/web/help.html
 msgid "魚は家計に一定の需要があり、少しの水揚げでも売り切れやすい品目です。"
-msgstr ""
+msgstr "Fish has steady household demand and tends to sell out even with a small catch."
 
 #: server/web/overview.py:476
 msgid "（1人あたりの所得 {income}）"
@@ -19739,15 +19739,15 @@ msgstr "(income per person {income})"
 
 #: server/web/display.py:1964
 msgid "（1年に住民の {cap}% まで）"
-msgstr ""
+msgstr "(up to {cap}% of residents per year)"
 
 #: server/web/display.py:1969
 msgid "（1年に住民の {quota}% まで）"
-msgstr ""
+msgstr "(up to {quota}% of residents per year)"
 
 #: server/web/display.py:549
 msgid "（{join}が要る）"
-msgstr ""
+msgstr "({join} required)"
 
 #: server/web/todo.py:321
 msgid "（{until}までに決めないと、今の体制のまま固まります）"
@@ -19759,33 +19759,33 @@ msgstr "(by the time of this shortfall, a cumulative {risk}% will no longer be a
 
 #: server/templates/web/trade_blocs.html
 msgid "（この国）"
-msgstr ""
+msgstr "(this country)"
 
 #: server/templates/web/treaty_propose_form.html
 #: server/templates/web/treaty_propose_form.html
 #: server/templates/web/treaty_propose_form.html
 msgid "（なし）"
-msgstr ""
+msgstr "(none)"
 
 #: server/web/server_status.py:448
 msgid "（不明）"
-msgstr ""
+msgstr "(unknown)"
 
 #: server/templates/web/fiscal.html
 msgid "（予算の外）"
-msgstr ""
+msgstr "(outside the budget)"
 
 #: server/templates/web/plan.html
 msgid "（人員の枠で人が足りない）"
-msgstr ""
+msgstr "(not enough people within the staffing quota)"
 
 #: server/templates/web/trade_blocs.html
 msgid "（今）"
-msgstr ""
+msgstr "(now)"
 
 #: server/templates/web/trade.html
 msgid "（代表）"
-msgstr ""
+msgstr "(representative)"
 
 #: server/templates/web/country.html
 msgid "（休止中）"
@@ -19793,17 +19793,17 @@ msgstr "(suspended)"
 
 #: server/web/facility_page.py:115
 msgid "（傷んだ分は作れません）"
-msgstr ""
+msgstr "(damaged portion cannot be produced)"
 
 #: server/templates/web/plan.html
 #: server/templates/web/plan.html
 msgid "（命令で決めた値段）"
-msgstr ""
+msgstr "(price set by order)"
 
 #: server/templates/web/diplomacy.html
 #: server/templates/web/treaty_propose_form.html
 msgid "（国を選んでください）"
-msgstr ""
+msgstr "(select a country)"
 
 #: server/templates/web/country.html
 msgid "（工事中）"
@@ -19811,52 +19811,52 @@ msgstr "(under construction)"
 
 #: server/web/facility_page.py:72
 msgid "（建て増しの工事 {count} 件）"
-msgstr ""
+msgstr "({count} expansion works)"
 
 #: server/templates/web/facilities.html
 msgid "（建て増し）"
-msgstr ""
+msgstr "(Expansion)"
 
 #: server/web/display.py:1582
 #: server/web/display.py:1571
 msgid "（指値 {limit}）"
-msgstr ""
+msgstr "(limit price {limit})"
 
 #: server/templates/web/plan.html
 msgid "（据え置く財）"
-msgstr ""
+msgstr "(goods to be held)"
 
 #: server/web/display.py:1573
 msgid "（放出 {release}）"
-msgstr ""
+msgstr "(release {release})"
 
 #: server/templates/web/help.html
 msgid "（最初の1年・困ったとき・施設の状態の言葉）を読んでください。"
-msgstr ""
+msgstr "Please read (First Year, When in Trouble, Facility Status Terms)."
 
 #: server/templates/web/trade_contracts.html
 msgid "（未払い。払い終わるまで入札に加われません）"
-msgstr ""
+msgstr "(unpaid. Cannot join bidding until paid in full)"
 
 #: server/templates/web/trade_contracts.html
 msgid "（港の荷下ろしの空き待ち）"
-msgstr ""
+msgstr "(waiting for port unloading capacity)"
 
 #: server/templates/web/fx.html
 msgid "（発行した国が作って貸した分）"
-msgstr ""
+msgstr "(portion created and lent by the issuing country)"
 
 #: server/templates/web/trade_contracts.html
 msgid "（相手の未払い）"
-msgstr ""
+msgstr "(counterparty's unpaid amount)"
 
 #: server/templates/web/fx.html
 msgid "（自国の通貨を作って貸した分）"
-msgstr ""
+msgstr "(portion created and lent in own currency)"
 
 #: server/templates/board/index.html
 msgid "（運営のみ）"
-msgstr ""
+msgstr "(operators only)"
 
 #: server/templates/base.html
 msgid "（選ばない）"
@@ -19865,15 +19865,15 @@ msgstr "(do not choose)"
 #: server/templates/web/treaty_propose_form.html
 #: server/templates/web/treaty_propose_form.html
 msgid "（選んでください）"
-msgstr ""
+msgstr "(please select)"
 
 #: server/web/order_confirm.py:457
 msgid "（頼んだ {asked} 人のうち）"
-msgstr ""
+msgstr "(of the {asked} people requested)"
 
 #: server/templates/accounts/api_keys.html
 msgid "）:"
-msgstr ""
+msgstr "）:"
 
 #: server/templates/web/top.html
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
