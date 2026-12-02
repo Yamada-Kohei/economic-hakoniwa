@@ -1,0 +1,624 @@
+{
+ "name": "gate-recount-new-1202",
+ "commit": "91198fbfd0b17f35686870c5e8c265502f75efef",
+ "pool": "any",
+ "files": [
+  "gate_recount_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "new-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s1.json"
+   ],
+   "summary": [
+    "new-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s2.json"
+   ],
+   "summary": [
+    "new-plan-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s3.json"
+   ],
+   "summary": [
+    "new-plan-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s4.json"
+   ],
+   "summary": [
+    "new-plan-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s5.json"
+   ],
+   "summary": [
+    "new-plan-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-plan-s6",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--out",
+    "new-plan-s6.json"
+   ],
+   "summary": [
+    "new-plan-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s1.json"
+   ],
+   "summary": [
+    "new-none-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s2.json"
+   ],
+   "summary": [
+    "new-none-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s3",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s3.json"
+   ],
+   "summary": [
+    "new-none-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s4",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s4.json"
+   ],
+   "summary": [
+    "new-none-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s5",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s5.json"
+   ],
+   "summary": [
+    "new-none-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-none-s6",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--out",
+    "new-none-s6.json"
+   ],
+   "summary": [
+    "new-none-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s1.json"
+   ],
+   "summary": [
+    "new-independent-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s2.json"
+   ],
+   "summary": [
+    "new-independent-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s3",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s3.json"
+   ],
+   "summary": [
+    "new-independent-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s4",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s4.json"
+   ],
+   "summary": [
+    "new-independent-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s5",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s5.json"
+   ],
+   "summary": [
+    "new-independent-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-independent-s6",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--out",
+    "new-independent-s6.json"
+   ],
+   "summary": [
+    "new-independent-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s1.json"
+   ],
+   "summary": [
+    "new-small-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s2",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s2.json"
+   ],
+   "summary": [
+    "new-small-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s3",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s3.json"
+   ],
+   "summary": [
+    "new-small-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s4",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s4.json"
+   ],
+   "summary": [
+    "new-small-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s5",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s5.json"
+   ],
+   "summary": [
+    "new-small-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-small-s6",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--out",
+    "new-small-s6.json"
+   ],
+   "summary": [
+    "new-small-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s1.json"
+   ],
+   "summary": [
+    "new-open-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s2.json"
+   ],
+   "summary": [
+    "new-open-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s3.json"
+   ],
+   "summary": [
+    "new-open-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s4.json"
+   ],
+   "summary": [
+    "new-open-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s5",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s5.json"
+   ],
+   "summary": [
+    "new-open-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-open-s6",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--out",
+    "new-open-s6.json"
+   ],
+   "summary": [
+    "new-open-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s1.json"
+   ],
+   "summary": [
+    "new-war-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s2",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s2.json"
+   ],
+   "summary": [
+    "new-war-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s3",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s3.json"
+   ],
+   "summary": [
+    "new-war-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s4",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s4.json"
+   ],
+   "summary": [
+    "new-war-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s5",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s5.json"
+   ],
+   "summary": [
+    "new-war-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "new-war-s6",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--out",
+    "new-war-s6.json"
+   ],
+   "summary": [
+    "new-war-s6.json"
+   ],
+   "large": []
+  }
+ ]
+}
