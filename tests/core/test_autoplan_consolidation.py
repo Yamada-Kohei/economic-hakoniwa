@@ -68,15 +68,29 @@ def test_no_consolidation_while_debt_gets_lighter_or_burden_is_low(switch, warme
     assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
 
 
-def test_heavy_burden_consolidates_even_when_falling_or_in_a_slump(switch, warmed):  # noqa: F811
-    """比が 0.3 以上なら、借金が軽くなっていても不況でも締める（市場に迫られる）。0.3 未満の不況では
-    待つ。"""
+def test_heavy_burden_consolidates_even_when_falling(switch, warmed):  # noqa: F811
+    """比が 0.3 以上なら、借金の対収入比が軽くなっていても締める。"""
     island = copy.deepcopy(island_of(warmed, "market"))
-    _heavy(island, 0.35, rising=False, unemployment=0.2)
+    _heavy(island, 0.35, rising=False)
     kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
     assert payload == {"consumption_tax": 6}
-    _heavy(island, 0.25, rising=True, unemployment=0.2)
-    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
+
+
+def test_slump_pauses_and_gives_back_the_raised_taxes(switch, warmed):  # noqa: F811
+    """失業率が 10% を超える不況では、比が重くても締めず、上げた税を所得税、消費税の順に 1 ポイント
+    ずつ建国のときの率まで戻す。"""
+    island = copy.deepcopy(island_of(warmed, "market"))
+    _heavy(island, 0.8, rising=True, unemployment=0.2)
+    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None  # 上げた税がない
+    island.policy.consumption_tax = 900
+    island.policy.income_tax = 1200
+    _, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
+    assert payload == {"income_tax": 12 - autoplan.CONSOLIDATION_STEP}
+    island.policy.income_tax = 1000
+    _, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
+    assert payload == {"consumption_tax": 9 - autoplan.CONSOLIDATION_STEP}
+    # 切り詰めの線も不況の間はいつもの 0.3 のまま
+    assert not autoplan._consolidating(island, switch.config)
 
 
 def test_unpaid_wages_still_raise_both_taxes(switch, warmed):  # noqa: F811

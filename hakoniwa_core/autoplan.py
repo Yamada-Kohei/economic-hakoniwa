@@ -80,8 +80,9 @@ FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUC
 財政再建（切り替え autoplan.fiscal_consolidation。既定は切。2026-12-02 本人の決め）: 返す力の比が
 CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前より重いか、比が FISCAL_LIMIT 以上なら、
 公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
-所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は、比が
-FISCAL_LIMIT に届くまで待ちます。対収入比が1年前より重い間は税を戻しません。借金の減額はしません。
+所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は締めず、
+財政再建で建国のときより上げた税を、所得税、消費税の順に CONSOLIDATION_STEP ずつ戻します。
+対収入比が1年前より重い間は、ふだんの戻し方では税を戻しません。借金の減額はしません。
 国債の期間（切り替え autoplan.bond_ladder。既定は切）: 計画経済でない島は、自動の発行を
 BOND_LADDER の割合（1 年物・5 年物・10 年物）に分ける命令を一度だけ出します。
 飢饉の手（回5。設計書 12 確かめ方 GT-29）: 食べ物の充足が FAMINE_RATIO を下回った月は、国営の
@@ -168,9 +169,12 @@ SURPLUS_TURNS = 6  # 国庫に支出のこのターン数分があれば、税�
 # bonds.burden_threshold（0.25）から。その手前で手を打つ
 CONSOLIDATION_WATCH = 0.15
 CONSOLIDATION_STEP = 1  # 見直しのたびに上げる税率（ポイント。年に 2 ポイント）
-# 失業率がこれを超える不況の間は、比が FISCAL_LIMIT に届くまで財政再建を待つ（IMF も不況のさなかの
-# 引き締めは景気をさらに冷やすので後ろにずらすよう勧める。市場に迫られれば不況でも締める。
-# 2010〜12 年のギリシャ・スペイン）
+# 失業率がこれを超える不況の間は締めず、上げた税を少しずつ戻す（IMF も不況のさなかの引き締めは
+# 景気をさらに冷やすので後ろにずらすよう勧める。2008 年の英国は付加価値税を 17.5% → 15% に一時
+# 下げた）。初めの作り（12-02、測り fiscal-consolidation-1202）は比が FISCAL_LIMIT 以上なら不況でも
+# 締めたが、税収が落ちて比が下がらず、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を
+# 超えた（2010〜12 年のギリシャの形）。この世界では借り換えがいつも通るので、市場に迫られて
+# 締める場面がない
 CONSOLIDATION_SLUMP = 0.1
 # 上げる順: 消費税（広く薄くかかり、財政再建の増税で一番よく使われる。日本 1997・2014・2019 年、
 # 英国 2011 年、スペイン 2012 年、ギリシャ 2010 年）を上限まで、次に所得税。法人税は上げない
@@ -510,6 +514,13 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
     current = {key: getattr(policy, key) * 100 // BASIS for key in TAX_MAX}
     if unpaid:
         target = {key: min(top, current[key] + TAX_STEP) for key, top in TAX_MAX.items()}
+    elif _slump_relief(island, config):
+        start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
+        target = dict(current)
+        for key in reversed(CONSOLIDATION_TAXES):
+            if current[key] > start[key]:
+                target[key] = max(start[key], current[key] - CONSOLIDATION_STEP)
+                break
     elif _consolidating(island, config):
         target = dict(current)
         for key in CONSOLIDATION_TAXES:
@@ -555,16 +566,24 @@ def _consolidating(island: IslandState, config: GameConfig) -> bool:
     切り詰め（財政再建）をする。合図は、格付け会社や財政の決まりが見る2つ: 利払いが収入に占める
     割合（返す力の比）と、借金の対収入比が増えているか。比が CONSOLIDATION_WATCH 以上で対収入比が
     1年前より重いか、比が FISCAL_LIMIT 以上なら、財政再建をする。失業率が CONSOLIDATION_SLUMP を
-    超える不況の間は、比が FISCAL_LIMIT に届くまで待つ。借金の減額（債務再編）はしない。
+    超える不況の間はしない（_slump_relief）。借金の減額（債務再編）はしない。
     """
     if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    if _slump_relief(island, config):
         return False
     burden = island.stats.get("bonds.burden", 0.0)
     if burden >= FISCAL_LIMIT:
         return True
-    if island.stats.get("unemployment", 0.0) > CONSOLIDATION_SLUMP:
-        return False
     return burden >= CONSOLIDATION_WATCH and _debt_rising(island)
+
+
+def _slump_relief(island: IslandState, config: GameConfig) -> bool:
+    """失業率が CONSOLIDATION_SLUMP を超える不況で、財政再建を休み上げた税を戻す間か（切り替え
+    autoplan.fiscal_consolidation が入のときだけ）。"""
+    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    return island.stats.get("unemployment", 0.0) > CONSOLIDATION_SLUMP
 
 
 def _debt_rising(island: IslandState) -> bool:
