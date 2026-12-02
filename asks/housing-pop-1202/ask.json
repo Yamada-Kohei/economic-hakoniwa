@@ -1,0 +1,126 @@
+{
+ "name": "housing-pop-1202",
+ "commit": "f19a911ffabbaecb2726c06c4eb3c5ccc9f80da4",
+ "pool": "any",
+ "files": [
+  "pop_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pop-off-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-off-plan-s1"
+   ],
+   "summary": [
+    "pop-off-plan-s1.pop.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop-on-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-on-plan-s1"
+   ],
+   "summary": [
+    "pop-on-plan-s1.pop.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop-reserve-plan-s1",
+   "args": [
+    "--switch",
+    "reserve",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-reserve-plan-s1"
+   ],
+   "summary": [
+    "pop-reserve-plan-s1.pop.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop-off-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-off-plan-s2"
+   ],
+   "summary": [
+    "pop-off-plan-s2.pop.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop-on-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-on-plan-s2"
+   ],
+   "summary": [
+    "pop-on-plan-s2.pop.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop-reserve-plan-s2",
+   "args": [
+    "--switch",
+    "reserve",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "pop-reserve-plan-s2"
+   ],
+   "summary": [
+    "pop-reserve-plan-s2.pop.json"
+   ],
+   "large": []
+  }
+ ]
+}
