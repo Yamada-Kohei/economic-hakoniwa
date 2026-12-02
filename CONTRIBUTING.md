@@ -75,6 +75,8 @@ CI（`.github/workflows/ci.yml`）は、変えたファイルに要る試験だ�
 - 定義データの形（`schemas/`）を変えるときは、`docs/defs.md` も一緒に直します。
 - 段を足す・並べ替えるときは、`docs/modules.md` の段の表も一緒に直します（`tests/core/test_docs_match.py` が
   `game.yaml` の `stages:` と比べます）。
+- `game.yaml` に既定が切（`名前: false`）の切り替えを足すときは、`docs/plan/default-off-switches.md` の表 A に
+  1 行（何をするか・W・測りの結果）足します（`tests/core/test_default_off_switches.py` が見張ります）。
 - 設定や定義データの数字を変えたら、`python tools/spec/settings.py diff origin/main` の出力を PR の本文に
   貼ります。今の数字の一覧は `python tools/spec/settings.py markdown` で読み物の形にできます。
 - DB のモデルを変えたら `python manage.py makemigrations` で移行ファイルを作って含めます。
