@@ -607,7 +607,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 97 個、うち仮の決まりの表にあるもの 0 個。
+決まり 98 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -708,6 +708,7 @@
 | UI-95 | 品目ごとの輸出と輸入の額を統計 `export.<財>`・`import.<財>` に残す（W-… | 決定 | tests/core/test_market_groups.py、tests/server/test_trade_overview.py |
 | UI-96 | 更新のお知らせ（2026-11-15、セビーリャさん「更新があった時には最初アクセスした時だけポ… | 決定 | tests/server/test_site_notices.py |
 | UI-97 | 幸福度の内訳（W-172、2026-11-14）: 経済の画面の「幸福度を調べる」に、持ち主だけ… | 決定 | tests/server/test_happiness_parts.py |
+| UI-98 | 飢えの前に気づける合図（2026-12-02、むぎの提案・掲示板 #7819）: 1200 ター… | 決定 | tests/server/test_food_signal.py |
 
 ## [12 確かめ方](12-checks.md)
 
