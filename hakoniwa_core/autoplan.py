@@ -694,16 +694,20 @@ def _restrained(
     - stalled_inputs: 同じ物を作る施設が原料待ち（品切れ・割高・買うお金がない）で止まっていて、
       候補の作り方もその原料を使うなら、建てない。品切れ・割高なら、代わりにその原料を作る施設を
       候補に回す（その施設も同じ見方でたどる。お金が足りないのは原料を増やしても直らないので
-      回さない）。
+      回さない）。回した先の作り手が売れずに作る量を絞っていれば、それも建てない（2026-12-02 の
+      上流の止まりの測り: アルミは原料より売れないで止まる方が多い）。
+    - stalled_power: 同じ物を作る施設が電気待ち（電力不足・電気料金が割高）で止まっていれば、
+      建てずに発電所を候補に回す（同じ測りで、製鋼・精油の後半の止まりの 17〜19% が電気待ち）。
     - unsold_stop: 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が UNSOLD 未満なら
       建てない。
     - power_room: 候補の施設が使う電気が、島の発電の余裕（全力の発電 − 使う量、工事中も含む）に
       入らなければ建てず、発電所を先に候補に回す。
     """
     stalled = bool(config.get("autoplan.stalled_inputs"))
+    on_power = bool(config.get("autoplan.stalled_power"))
     unsold = bool(config.get("autoplan.unsold_stop"))
     room = bool(config.get("autoplan.power_room"))
-    if not (stalled or unsold or room):
+    if not (stalled or on_power or unsold or room):
         yield from candidates
         return
     power = config.get("power.good")
@@ -720,10 +724,13 @@ def _restrained(
         kind, rname = c
         spec = defs.facilities[kind]["recipes"][rname]
         outputs = set(spec["outputs"]) - {power}
-        if outputs and unsold and _unsold(island, defs, config, outputs):
+        # 原料の作り手へ回した先（depth > 0）は、同じ物の作り手が売れずに絞っていれば厚くしない
+        # （品切れは原料の量でなく値段か運び方で、作り手を足しても売れ残るだけ。アルミのように
+        # 売れずに止まる方が多い物）
+        if outputs and (unsold or depth > 0) and _unsold(island, defs, config, outputs):
             return
-        if outputs and stalled:
-            short = _stalled_input(island, defs, config, outputs, spec)
+        if outputs and (stalled or on_power):
+            short = _stalled_input(island, defs, config, outputs, spec, stalled, on_power)
             if short is not None:
                 good, makers = short
                 if makers and depth < RESTRAIN_DEPTH:
@@ -750,17 +757,29 @@ def _same_output(island: IslandState, defs: Defs, outputs: set[str]) -> Iterator
 
 
 def _stalled_input(
-    island: IslandState, defs: Defs, config: GameConfig, outputs: set[str], spec: Any
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    outputs: set[str],
+    spec: Any,
+    goods: bool = True,
+    power: bool = False,
 ) -> tuple[str, bool] | None:
-    """同じ物を作る施設が、候補の作り方も使う原料（電力を除く）を待って止まっていれば（その原料,
-    作る施設を候補に回すか）。回すのは品切れと割高のときだけ。"""
+    """同じ物を作る施設が、候補の作り方も使う原料を待って止まっていれば（その原料, 作る施設を
+    候補に回すか）。goods は電力でない原料、power は電力（電力不足・電気料金が割高・電気代を払う
+    お金がない。autoplan.stalled_power）。回すのは品切れと割高のときだけ（電力不足は品切れと同じ）。"""
+    good_of_power = config.get("power.good")
     for f in _same_output(island, defs, outputs):
         row = stops.rule(config, f.status)
-        if not row.input_short or row.on_power:
+        if row.key == stops.POWER:
+            good, makers = good_of_power, True
+        elif row.input_short:
+            good = stops.short_good(f.status)
+            makers = row.key in (stops.INPUT, stops.INPUT_PRICE, "input_price_power")
+        else:
             continue
-        good = stops.short_good(f.status)
-        if good in spec["inputs"]:
-            return good, row.key in (stops.INPUT, stops.INPUT_PRICE)
+        if (power if good == good_of_power else goods) and good in spec["inputs"]:
+            return good, makers
     return None
 
 

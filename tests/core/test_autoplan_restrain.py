@@ -114,3 +114,26 @@ def test_a_plant_whose_power_does_not_fit_waits_for_a_power_plant(
     assert MACHINES not in got
     plants = list(autoplan._producers(game.defs, game.config, island, power))
     assert all(c in plants for c in got)
+
+
+def test_a_plant_waiting_for_power_sends_the_plan_to_power_plants(game, island, switches):
+    _plant(island, "machinery_plant", "power")
+    switches("stalled_inputs")
+    assert _restrained(game, island, [MACHINES]) == [
+        MACHINES
+    ]  # 電気待ちは stalled_power だけで見る
+    switches("stalled_power")
+    got = _restrained(game, island, [MACHINES])
+    assert MACHINES not in got
+    power = game.config.get("power.good")
+    plants = list(autoplan._producers(game.defs, game.config, island, power))
+    assert got and all(c in plants for c in got)
+
+
+def test_upstream_makers_that_cannot_sell_are_not_thickened(game, island, switches):
+    switches("stalled_inputs")
+    _plant(island, "machinery_plant", "input:steel")
+    makers = list(autoplan._producers(game.defs, game.config, island, "steel"))
+    for kind, rname in makers:
+        _plant(island, kind, "target", rate=500, recipe=rname)
+    assert _restrained(game, island, [MACHINES]) == []
