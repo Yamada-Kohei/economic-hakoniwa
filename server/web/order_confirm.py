@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.utils.translation import gettext, gettext_lazy
+
 from hakoniwa_core import stock
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.state import IslandState
@@ -37,7 +39,7 @@ PRICE_LOW = 0.5  # 売る指値がこの倍以下なら確かめる
 # 打ち間違いに見える命令と戻せない命令を、確かめずに並べようとしたときの答え（UI-75）。428 は
 # 「条件（ここでは confirm: true）を付けて送り直す」という意味の状態。並べずに確かめの文を返す
 CONFIRM_STATUS = 428
-CONFIRM_TEXT = (
+CONFIRM_TEXT = gettext_lazy(
     "打ち間違いに見える命令か、戻せない命令があります。confirm の文を読み、このままでよければ "
     "confirm: true を付けて同じ列を送り直してください（まだ並べていません）"
 )
@@ -45,9 +47,9 @@ CONFIRM_TEXT = (
 # 相場の値段の種類ごとの、文に添える説明。持ち越し（直近のターンに売り買いがなかった）は、最後に
 # 約定した値段を相場にし、一度も約定していなければ未観測と同じに値段を確かめない
 PRICE_LABELS = {
-    "trade": "直近のターンに約定した値段",
-    "quote": "直近のターンの気配。売り買いが折り合わず、約定していない値段",
-    "carry": "持ち越し。直近のターンは売り買いがなく、最後に約定した{date}の値段",
+    "trade": gettext_lazy("直近のターンに約定した値段"),
+    "quote": gettext_lazy("直近のターンの気配。売り買いが折り合わず、約定していない値段"),
+    "carry": gettext_lazy("持ち越し。直近のターンは売り買いがなく、最後に約定した{date}の値段"),
 }
 
 
@@ -123,11 +125,11 @@ class Context:
             )
             if traded is None or traded.price <= 0:
                 return None
-            label = PRICE_LABELS["carry"].format(date=display.turn_text(traded.turn))
+            label = str(PRICE_LABELS["carry"]).format(date=display.turn_text(traded.turn))
             return Market(traded.price, kind, volume, label)
         if kind not in PRICE_LABELS or record.price <= 0:
             return None
-        return Market(record.price, kind, volume, PRICE_LABELS[kind])
+        return Market(record.price, kind, volume, str(PRICE_LABELS[kind]))
 
     def production(self, good: str) -> float:
         return self.stats.get(f"production.{good}", 0.0)
@@ -158,8 +160,8 @@ def _price(ctx: Context, good: str, price: float, currency: str | None = None) -
 def _how_long(turns: Any) -> str:
     """毎ターン続く命令の長さの文。"""
     if isinstance(turns, int) and turns > 0:
-        return f"{turns} ターンのあいだ毎ターン続きます"
-    return "止めるまで毎ターン続きます"
+        return gettext("{turns} ターンのあいだ毎ターン続きます").format(turns=turns)
+    return gettext("止めるまで毎ターン続きます")
 
 
 def price_note(
@@ -173,12 +175,16 @@ def price_note(
     if market is None:
         return None
     shown = shown or _price(ctx, good, price)
-    name = what or ("買う指値" if side == "buy" else "売る指値")
+    name = what or (gettext("買う指値") if side == "buy" else gettext("売る指値"))
     rate = f"{_price(ctx, good, market.price)}（{market.label}）"
     if side == "buy" and price >= PRICE_HIGH * market.price:
-        return f"{_goods_name(good)}の{name} {shown} は、相場 {rate}の {PRICE_HIGH} 倍以上です。"
+        return gettext("{good}の{name} {shown} は、相場 {rate}の {multiple} 倍以上です。").format(
+            good=_goods_name(good), name=name, shown=shown, rate=rate, multiple=PRICE_HIGH
+        )
     if side == "sell" and price <= PRICE_LOW * market.price:
-        return f"{_goods_name(good)}の{name} {shown} は、相場 {rate}の半分以下です。"
+        return gettext("{good}の{name} {shown} は、相場 {rate}の半分以下です。").format(
+            good=_goods_name(good), name=name, shown=shown, rate=rate
+        )
     return None
 
 
@@ -193,9 +199,15 @@ def market_quantity_note(ctx: Context, good: str, quantity: Any, what: str) -> s
     base = max(made, traded)
     if base <= 0 or quantity <= base:
         return None
-    return (
-        f"{_goods_name(good)}の{what} {_qty(good, quantity)} は、島の 1 ターンの生産 "
-        f"{_qty(good, made)}・市場の 1 ターンの売買の量 {_qty(good, traded)} より多いです。"
+    return gettext(
+        "{good}の{what} {quantity} は、島の 1 ターンの生産 {made}・市場の 1 ターンの売買の量 "
+        "{traded} より多いです。"
+    ).format(
+        good=_goods_name(good),
+        what=what,
+        quantity=_qty(good, quantity),
+        made=_qty(good, made),
+        traded=_qty(good, traded),
     )
 
 
@@ -206,9 +218,11 @@ def stock_note(ctx: Context, good: str, quantity: Any, what: str) -> str | None:
     have = ctx.stock(good)
     if quantity <= have:
         return None
-    return (
-        f"{_goods_name(good)}の{what} {_qty(good, quantity)} は、国の倉庫の今の在庫 "
-        f"{_qty(good, have)} より多いです（在庫の分しか出せません）。"
+    return gettext(
+        "{good}の{what} {quantity} は、国の倉庫の今の在庫 {have} より多いです"
+        "（在庫の分しか出せません）。"
+    ).format(
+        good=_goods_name(good), what=what, quantity=_qty(good, quantity), have=_qty(good, have)
     )
 
 
@@ -225,11 +239,11 @@ def _warehouse_trade(ctx: Context, p: dict[str, Any]) -> list[str]:
     if side == "buy":
         return _keep(
             price_note(ctx, good, "buy", p.get("limit")),
-            market_quantity_note(ctx, good, p.get("quantity"), "買う量"),
+            market_quantity_note(ctx, good, p.get("quantity"), gettext("買う量")),
         )
     return _keep(
         price_note(ctx, good, "sell", p.get("limit")),
-        stock_note(ctx, good, p.get("quantity"), "売る量"),
+        stock_note(ctx, good, p.get("quantity"), gettext("売る量")),
     )
 
 
@@ -239,21 +253,30 @@ def _warehouse_standing(ctx: Context, p: dict[str, Any]) -> list[str]:
     if kind == "buy":
         notes = _keep(
             price_note(ctx, good, "buy", p.get("limit")),
-            market_quantity_note(ctx, good, p.get("quantity"), "1 ターンに買う量"),
+            market_quantity_note(ctx, good, p.get("quantity"), gettext("1 ターンに買う量")),
         )
     elif kind == "sell":
         notes = _keep(
             price_note(ctx, good, "sell", p.get("limit")),
-            stock_note(ctx, good, p.get("quantity"), "1 ターンに売る量"),
+            stock_note(ctx, good, p.get("quantity"), gettext("1 ターンに売る量")),
         )
     elif kind == "reserve":
         notes = _keep(
-            price_note(ctx, good, "buy", p.get("limit"), what="買い入れの上限の値段"),
-            price_note(ctx, good, "sell", p.get("release"), what="放出の値段"),
+            price_note(ctx, good, "buy", p.get("limit"), what=gettext("買い入れの上限の値段")),
+            price_note(ctx, good, "sell", p.get("release"), what=gettext("放出の値段")),
         )
     else:
         return []
-    return [*notes, f"この決まった売り買いは、{_how_long(p.get('turns'))}。"] if notes else []
+    return (
+        [
+            *notes,
+            gettext("この決まった売り買いは、{how_long}。").format(
+                how_long=_how_long(p.get("turns"))
+            ),
+        ]
+        if notes
+        else []
+    )
 
 
 def _contract_notes(
@@ -267,23 +290,43 @@ def _contract_notes(
     note = None
     if isinstance(price, int | float) and not isinstance(price, bool) and price > 0:
         if currency == ctx.state.id:
-            note = price_note(ctx, good, side, price, what=f"{what}の値段")
+            note = price_note(
+                ctx, good, side, price, what=gettext("{what}の値段").format(what=what)
+            )
         elif fxrates.has_rate(ctx.state, currency):
             own = price * fxrates.rate(ctx.state, currency) / BASIS
             foreign = _price(ctx, good, price, display.currency_symbol(currency))
             name = display.currency_name(currency)
-            shown = f"{foreign}（{name}建て。自国通貨で約 {_price(ctx, good, own)}）"
-            note = price_note(ctx, good, side, own, shown=shown, what=f"{what}の値段")
+            shown = gettext("{foreign}（{name}建て。自国通貨で約 {own}）").format(
+                foreign=foreign, name=name, own=_price(ctx, good, own)
+            )
+            note = price_note(
+                ctx,
+                good,
+                side,
+                own,
+                shown=shown,
+                what=gettext("{what}の値段").format(what=what),
+            )
     qty = market_quantity_note(
-        ctx, good, p.get("quantity"), f"{what}の 1 ターンの量（{display.SIDES.get(side, '')}）"
+        ctx,
+        good,
+        p.get("quantity"),
+        gettext("{what}の 1 ターンの量（{side}）").format(
+            what=what, side=display.SIDES.get(side, "")
+        ),
     )
     notes = _keep(note, qty)
-    return [*notes, f"この契約は、{_how_long(p.get('turns'))}。"] if notes else []
+    return (
+        [*notes, gettext("この契約は、{how_long}。").format(how_long=_how_long(p.get("turns")))]
+        if notes
+        else []
+    )
 
 
 def _propose_contract(ctx: Context, p: dict[str, Any]) -> list[str]:
     currency = p.get("currency") or ctx.state.id
-    return _contract_notes(ctx, p, p.get("side", ""), currency, "契約")
+    return _contract_notes(ctx, p, p.get("side", ""), currency, gettext("契約"))
 
 
 def _propose_treaty(ctx: Context, p: dict[str, Any]) -> list[str]:
@@ -296,7 +339,7 @@ def _propose_treaty(ctx: Context, p: dict[str, Any]) -> list[str]:
         seller = clause.get("seller")
         side = "sell" if seller == ctx.state.id else "buy"
         currency = clause.get("currency") or seller or ctx.state.id
-        notes += _contract_notes(ctx, clause, side, currency, "条約の契約")
+        notes += _contract_notes(ctx, clause, side, currency, gettext("条約の契約"))
     return notes
 
 
@@ -304,31 +347,35 @@ def _send_aid(ctx: Context, p: dict[str, Any]) -> list[str]:
     good = p.get("good")
     if not isinstance(good, str) or good not in get_game().defs.goods:
         return []
-    note = market_quantity_note(ctx, good, p.get("quantity"), "1 ターンに送る量")
-    return [note, f"この援助は、{_how_long(p.get('turns'))}。"] if note else []
+    note = market_quantity_note(ctx, good, p.get("quantity"), gettext("1 ターンに送る量"))
+    return (
+        [note, gettext("この援助は、{how_long}。").format(how_long=_how_long(p.get("turns")))]
+        if note
+        else []
+    )
 
 
 def _price_cap(ctx: Context, p: dict[str, Any]) -> list[str]:
-    return _keep(price_note(ctx, p.get("good"), "sell", p.get("price"), what="値段の上限"))
+    return _keep(price_note(ctx, p.get("good"), "sell", p.get("price"), what=gettext("値段の上限")))
 
 
 def _price_floor(ctx: Context, p: dict[str, Any]) -> list[str]:
-    return _keep(price_note(ctx, p.get("good"), "buy", p.get("price"), what="値段の下限"))
+    return _keep(price_note(ctx, p.get("good"), "buy", p.get("price"), what=gettext("値段の下限")))
 
 
 def _official_price(ctx: Context, p: dict[str, Any]) -> list[str]:
     good, price = p.get("good"), p.get("price")
     return _keep(
-        price_note(ctx, good, "buy", price, what="公定価格")
-        or price_note(ctx, good, "sell", price, what="公定価格")
+        price_note(ctx, good, "buy", price, what=gettext("公定価格"))
+        or price_note(ctx, good, "sell", price, what=gettext("公定価格"))
     )
 
 
 def _retail_price(ctx: Context, p: dict[str, Any]) -> list[str]:
     good, price = p.get("good"), p.get("price")
     return _keep(
-        price_note(ctx, good, "buy", price, what="小売の値段")
-        or price_note(ctx, good, "sell", price, what="小売の値段")
+        price_note(ctx, good, "buy", price, what=gettext("小売の値段"))
+        or price_note(ctx, good, "sell", price, what=gettext("小売の値段"))
     )
 
 
@@ -338,8 +385,15 @@ def _export_subsidy(ctx: Context, p: dict[str, Any]) -> list[str]:
     if market is None or not isinstance(amount, int | float) or amount < market.price:
         return []
     return [
-        f"{_goods_name(good)}の 1 単位あたりの輸出補助 {_price(ctx, good, amount)} は、相場 "
-        f"{_price(ctx, good, market.price)}（{market.label}）と同じか高いです。"
+        gettext(
+            "{good}の 1 単位あたりの輸出補助 {amount} は、"
+            "相場 {market}（{label}）と同じか高いです。"
+        ).format(
+            good=_goods_name(good),
+            amount=_price(ctx, good, amount),
+            market=_price(ctx, good, market.price),
+            label=market.label,
+        )
     ]
 
 
@@ -353,13 +407,17 @@ def _demolish(ctx: Context, p: dict[str, Any]) -> list[str]:
     f = ctx.state.facility_at(x, y)
     if f is None:
         return [
-            f"({x}, {y}) の送電網・道路などのインフラと、並んでいる工事を外します。戻せません。"
+            gettext(
+                "({x}, {y}) の送電網・道路などのインフラと、並んでいる工事を外します。戻せません。"
+            ).format(x=x, y=y)
         ]
     game = get_game()
     name = facility_name(game.defs, game.config, ctx.state, f)
     return [
-        f"({x}, {y}) の{name}を取り壊します。働いている人は解雇され、建て直すには建設費と工期が"
-        "かかります。戻せません。"
+        gettext(
+            "({x}, {y}) の{name}を取り壊します。働いている人は解雇され、建て直すには建設費と工期が"
+            "かかります。戻せません。"
+        ).format(x=x, y=y, name=name)
     ]
 
 
@@ -378,64 +436,98 @@ def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     n = plan.count
 
     def side(pos: tuple[int, int], before: int, after: int, cap: int) -> str:
-        return (
-            f"({pos[0]}, {pos[1]}) 人口 {before:,} → {after:,}（住める数 {cap:,}、過密の度合い "
-            f"{crowding(before, cap):.2f} → {crowding(after, cap):.2f}）"
+        return gettext(
+            "({x}, {y}) 人口 {before} → {after}"
+            "（住める数 {cap}、過密の度合い {before_c} → {after_c}）"
+        ).format(
+            x=pos[0],
+            y=pos[1],
+            before=f"{before:,}",
+            after=f"{after:,}",
+            cap=f"{cap:,}",
+            before_c=f"{crowding(before, cap):.2f}",
+            after_c=f"{crowding(after, cap):.2f}",
         )
 
     m = game.config.get("migration")
     people = sum(t.population for t in ctx.state.tiles if t.population > 0)
     drop = min(m["trapped_max"], m["trapped"] * n * 100 / max(1, people))
     asked = p.get("count")
-    clipped = f"（頼んだ {asked:,} 人のうち）" if isinstance(asked, int) and asked > n else ""
+    clipped = (
+        gettext("（頼んだ {asked} 人のうち）").format(asked=f"{asked:,}")
+        if isinstance(asked, int) and asked > n
+        else ""
+    )
     leave = side(plan.source, src_pop, src_pop - n, src_cap)
     reach = side(plan.target, dst_pop, dst_pop + n, dst_cap)
     cost = display.money_text(plan.cost, ctx.currency)
     return [
-        f"{n:,} 人{clipped}を強制的に移します。出る所 {leave}。着く所 {reach}。",
-        f"運ぶ費用は国庫から {cost}（道のり {plan.steps:g} マス）。"
-        f"移る月は働かず、政情の目標は 1 年のあいだ最大 {drop:.1f} 下がります（出国を止められて"
-        "出られない人と合わせて上限まで）。着いた先の過密には今の決まりが効きます。戻せません。",
+        gettext("{count} 人{clipped}を強制的に移します。出る所 {leave}。着く所 {reach}。").format(
+            count=f"{n:,}", clipped=clipped, leave=leave, reach=reach
+        ),
+        gettext(
+            "運ぶ費用は国庫から {cost}（道のり {steps} マス）。"
+            "移る月は働かず、政情の目標は 1 年のあいだ最大 {drop} 下がります（出国を止められて"
+            "出られない人と合わせて上限まで）。着いた先の過密には今の決まりが効きます。戻せません。"
+        ).format(cost=cost, steps=f"{plan.steps:g}", drop=f"{drop:.1f}"),
     ]
 
 
 def _disband_unit(ctx: Context, p: dict[str, Any]) -> list[str]:
-    return [f"部隊（{p.get('unit')} 番）を解散します。兵は未配属に、装備は国の倉庫に戻ります。"]
+    return [
+        gettext("部隊（{unit} 番）を解散します。兵は未配属に、装備は国の倉庫に戻ります。").format(
+            unit=p.get("unit")
+        )
+    ]
 
 
 def _declare_war(ctx: Context, p: dict[str, Any]) -> list[str]:
     target = display.island_name(p.get("target"))
-    return [f"{target}に宣戦します。実行すると次のターンから戦争になります。"]
+    return [
+        gettext("{target}に宣戦します。実行すると次のターンから戦争になります。").format(
+            target=target
+        )
+    ]
 
 
 def _cancel_contract(ctx: Context, p: dict[str, Any]) -> list[str]:
     turns = get_game().config.get("trade.contract_cancel_turns")
     return [
-        f"契約（{p.get('contract')} 番）をやめます。結ばれている契約は {turns} ターン後に終わり、"
-        "申し込み中の契約は取り下げ（断り）になります。"
+        gettext(
+            "契約（{contract} 番）をやめます。結ばれている契約は {turns} ターン後に終わり、"
+            "申し込み中の契約は取り下げ（断り）になります。"
+        ).format(contract=p.get("contract"), turns=turns)
     ]
 
 
 def _leave_bloc(ctx: Context, p: dict[str, Any]) -> list[str]:
-    return [f"{display._bloc_name(p.get('bloc'))}から抜けます（命令を実行した次のターン）。"]
+    return [
+        gettext("{bloc}から抜けます（命令を実行した次のターン）。").format(
+            bloc=display._bloc_name(p.get("bloc"))
+        )
+    ]
 
 
 def _fire_missile(ctx: Context, p: dict[str, Any]) -> list[str]:
     if p.get("nuclear") is not True:
         return []
     return [
-        "核を使うと、周りの住民の多くが亡くなり、汚染が長く残り、大きな違反として記録されます。"
+        gettext(
+            "核を使うと、周りの住民の多くが亡くなり、汚染が長く残り、大きな違反として記録されます。"
+        )
     ]
 
 
 def _bond_payment(ctx: Context, p: dict[str, Any]) -> list[str]:
     if p.get("stop") is not True:
         return []
-    return ["国債の利払いと償還を止めると、そのターンにすべての国債が債務不履行になります。"]
+    return [
+        gettext("国債の利払いと償還を止めると、そのターンにすべての国債が債務不履行になります。")
+    ]
 
 
 def _fixed(text: str):
-    return lambda ctx, p: [text]
+    return lambda ctx, p: [str(text)]
 
 
 # 命令の種類 → 確かめの文を返す関数（中身は計算の単位）
@@ -458,13 +550,17 @@ RULES = {
     "leave_bloc": _leave_bloc,
     "fire_missile": _fire_missile,
     "set_bond_payment": _bond_payment,
-    "denounce_treaty": _fixed("条約の破棄を予告します。条約に定めた予告期間の後に終わります。"),
-    "dissolve_parliament": _fixed("議会を解散して、今の支持率で選挙をします。"),
-    "amend_constitution": _fixed("憲法を改正します。混乱期間に入ります。"),
-    "change_economy": _fixed("経済体制を変えます。混乱期間に入ります。"),
+    "denounce_treaty": _fixed(
+        gettext_lazy("条約の破棄を予告します。条約に定めた予告期間の後に終わります。")
+    ),
+    "dissolve_parliament": _fixed(gettext_lazy("議会を解散して、今の支持率で選挙をします。")),
+    "amend_constitution": _fixed(gettext_lazy("憲法を改正します。混乱期間に入ります。")),
+    "change_economy": _fixed(gettext_lazy("経済体制を変えます。混乱期間に入ります。")),
     "review_official_prices": _fixed(
-        "選んだ財（選ばなければ、命令で決めた値段のない財すべて）の公定価格を今の原価に改めます。"
-        "選んだ据え置く財は小売の値段も改めます。値上げは支持率と政情に響きます。"
+        gettext_lazy(
+            "選んだ財（選ばなければ、命令で決めた値段のない財すべて）の公定価格を今の原価に改めます。"
+            "選んだ据え置く財は小売の値段も改めます。値上げは支持率と政情に響きます。"
+        )
     ),
 }
 

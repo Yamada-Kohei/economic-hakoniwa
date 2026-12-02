@@ -9,7 +9,7 @@ from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.trade import contracts, tradable_goods
@@ -29,6 +29,7 @@ from server.web import (
     country,
     diplomacy,
     display,
+    food_signal,
     founding,
     good_page,
     military,
@@ -117,6 +118,8 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "summary": display.summary(stats, currency),
         # 気をつけたほうがよいこと（国の要約の alerts と同じ文。飢えている層とそのわけも）
         "alerts": alerts,
+        # 飢えの前の合図（国の要約の food_security と同じ。UI-98）
+        "food_security": food_signal.brief(island, turn),
         # 建国から1年、持ち主に出す「次にすること」（国の要約の next_steps と同じ）
         "next_steps": next_steps,
         "strengths": rankings.island_strengths(island, stats),
@@ -142,7 +145,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
         # 持ち主の「今月すべきこと」（急ぐ順。国の要約の todo と同じ。UI-76）と、国のまとめの貿易の
         # 1 行（国の要約の trade と同じ。W-247 (8)）
         context["todo"] = todo
-        context["trade"] = overview.trade_brief(stats, currency)
+        context["trade"] = overview.trade_brief(stats, currency, island)
     return context
 
 
@@ -176,7 +179,7 @@ def _report(request, island_id: int, page: str, title: str) -> tuple[Island, dic
 
 def economy_page(request, island_id: int):
     """経済: 主な指標の直近の値、GDP の内訳と推移のグラフ。"""
-    island, context, stats = _report(request, island_id, "economy", "経済")
+    island, context, stats = _report(request, island_id, "economy", gettext("経済"))
     currency = context["currency"]
     gdp_currency = rankings.official_currency(island, context["stats_turn"])
     charts = [{**c, "names": ",".join(c["names"])} for c in reports.economy_charts()]
@@ -197,7 +200,7 @@ def market_page(request, island_id: int):
     chosen = request.GET.get("good")
     if chosen in get_game().defs.goods:  # 前の「?good=」の URL は品目のページへ（UI-81）
         return redirect("market_good", island_id, chosen)
-    island, context, stats = _report(request, island_id, "market", "市場")
+    island, context, stats = _report(request, island_id, "market", gettext("市場"))
     rows = reports.market_table(island, stats, context["currency"], context["mine"])
     context.update(
         rows=rows,
@@ -206,7 +209,9 @@ def market_page(request, island_id: int):
     if context["mine"]:
         context["short"] = reports.short_facilities(island, display.island_for_naming(island))
     else:
-        context["note"] = "約定の相手と、原料を買えずに止まった施設は、島の持ち主だけが見られます。"
+        context["note"] = gettext(
+            "約定の相手と、原料を買えずに止まった施設は、島の持ち主だけが見られます。"
+        )
     return render(request, "web/market.html", context)
 
 
@@ -221,14 +226,16 @@ def market_good_page(request, island_id: int, good: str):
     )
     context.update(item=view, title=view["name"], market_turn=reports.market_turn(island))
     if not context["mine"]:
-        context["note"] = "約定の相手と、原料を買えずに止まった施設は、島の持ち主だけが見られます。"
+        context["note"] = gettext(
+            "約定の相手と、原料を買えずに止まった施設は、島の持ち主だけが見られます。"
+        )
     return render(request, "web/market_good.html", context)
 
 
 def chain_page(request, island_id: int):
     """産業の鎖（フェーズ3-2）: 品目ごとの作った量・使った量・輸出入・値段の動きと、作る施設と使う
     施設、止まっている工場が待っているもの。ほかの国には見える施設だけ。"""
-    island, context, stats = _report(request, island_id, "chain", "産業の鎖")
+    island, context, stats = _report(request, island_id, "chain", gettext("産業の鎖"))
     viewer = own_island(request.user)
     context["chain"] = chain.chain_view(
         island, stats, context["currency"], context["mine"], viewer.id if viewer else None
@@ -236,7 +243,7 @@ def chain_page(request, island_id: int):
     return render(request, "web/chain.html", context)
 
 
-OTHERS_NOTE = "他国の島のため、国全体の統計だけを表示しています。"
+OTHERS_NOTE = gettext_lazy("他国の島のため、国全体の統計だけを表示しています。")
 
 # 他国の島の施設の画面に出す、国全体の施設の統計
 FACILITY_STATS = [
@@ -256,7 +263,7 @@ FACILITY_STATS = [
 
 def facilities_page(request, island_id: int):
     """施設: 自国の全施設の損益・預金・借入と帳簿の推移。他国は国全体の統計と企業の一覧だけ。"""
-    island, context, stats = _report(request, island_id, "facilities", "施設")
+    island, context, stats = _report(request, island_id, "facilities", gettext("施設"))
     context["stats"] = reports.stat_rows(stats, FACILITY_STATS, context["currency"])
     context["chart_names"] = "facilities,construction,firms.private"
     context["towns"] = reports.town_rows(island)  # 町ごとの働く人（誰にでも。地図と同じ中身）
@@ -265,7 +272,7 @@ def facilities_page(request, island_id: int):
     if context["mine"]:
         context["table"] = reports.facility_rows(island, context["currency"])
     else:
-        context["note"] = "他国の島のため、国全体の統計と企業の一覧だけを表示しています。"
+        context["note"] = gettext("他国の島のため、国全体の統計と企業の一覧だけを表示しています。")
         context["firms"] = reports.firm_rows(
             island, display.island_for_naming(island), context["currency"], mine=False
         )
@@ -276,7 +283,7 @@ def facility_page(request, island_id: int, number: int):
     """施設のページ（UI-72・UI-73）: 上に「見る」所（状態・人手・投入と産出・収支と借入・
     帳簿の推移・前のターンの結果）、下に「打てる手」の箱（この施設に出せる命令・出ている
     命令・動いている設定）。ほかの人には地図のマスの窓と同じ公開の中身だけ。見えない施設は 404。"""
-    island, context, _ = _report(request, island_id, "facilities", "施設")
+    island, context, _ = _report(request, island_id, "facilities", gettext("施設"))
     viewer = own_island(request.user)
     data = facility_views.facility_data(
         island, number, context["mine"], viewer.id if viewer else None
@@ -285,13 +292,15 @@ def facility_page(request, island_id: int, number: int):
         raise Http404
     context.update(data, title=data["name"])
     if not context["mine"]:
-        context["note"] = "他国の施設のため、地図のマスの窓と同じ中身だけを表示しています。"
+        context["note"] = gettext(
+            "他国の施設のため、地図のマスの窓と同じ中身だけを表示しています。"
+        )
     return render(request, "web/facility.html", context)
 
 
 def fiscal_page(request, island_id: int):
     """財政: 国庫の収入と支出、予算と使った額、税率、国債の一覧。持ち主には命令の入力も。"""
-    island, context, stats = _report(request, island_id, "fiscal", "財政")
+    island, context, stats = _report(request, island_id, "fiscal", gettext("財政"))
     context.update(
         fiscal=reports.fiscal_view(island, stats, context["currency"], context["mine"]),
         bonds=reports.bond_rows(island, context["currency"], context["mine"]),
@@ -301,7 +310,7 @@ def fiscal_page(request, island_id: int):
 
 def finance_page(request, island_id: int):
     """金融: 中央銀行と金利・国債の利回り・融資の統計。持ち主には銀行の一覧・破綻処理・命令も。"""
-    island, context, stats = _report(request, island_id, "finance", "金融")
+    island, context, stats = _report(request, island_id, "finance", gettext("金融"))
     data = reports.finance_data(island, context["mine"], context["currency"])
     banks = data.get("banks", [])
     context.update(
@@ -319,7 +328,7 @@ def finance_page(request, island_id: int):
     return render(request, "web/finance.html", context)
 
 
-TRADE_OTHERS_NOTE = (
+TRADE_OTHERS_NOTE = gettext_lazy(
     "他国の島のため、国全体の数と貿易圏の加盟だけを表示しています"
     "（契約・商社・船団・荷の中身は島の持ち主だけが見られます）。"
 )
@@ -341,7 +350,7 @@ def trade_page(request, island_id: int):
     """貿易の概要（W-247 (5)〜(7)）: 入っている貿易圏・輸出入と収支・運ぶ途中の荷・契約の数と、
     持ち主には「いますべきこと」（ホームの今月すべきことの貿易の行）と、よく使う契約の申し込みを置いた
     打てる手の箱。詳しい一覧は契約・貿易圏・船と港・海外の商人のタブに分ける。"""
-    return _trade(request, island_id, "trade", "貿易", "web/trade.html")
+    return _trade(request, island_id, "trade", gettext("貿易"), "web/trade.html")
 
 
 def trade_contracts_page(request, island_id: int):
@@ -358,23 +367,25 @@ def trade_contracts_page(request, island_id: int):
 def trade_blocs_page(request, island_id: int):
     """貿易のタブ「貿易圏」: 加盟している圏（持ち主には圏の値段と代表の設定も）と、ほかの圏・圏を
     作る欄（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_blocs", "貿易圏", "web/trade_blocs.html")
+    return _trade(request, island_id, "trade_blocs", gettext("貿易圏"), "web/trade_blocs.html")
 
 
 def trade_fleet_page(request, island_id: int):
     """貿易のタブ「船と港」: 商社・船団と港・運ぶ途中の荷と船の貸し出し（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_fleet", "船と港", "web/trade_fleet.html")
+    return _trade(request, island_id, "trade_fleet", gettext("船と港"), "web/trade_fleet.html")
 
 
 def trade_merchant_page(request, island_id: int):
     """貿易のタブ「海外の商人」: 来る期間・値段・1ターンの上限（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_merchant", "海外の商人", "web/trade_merchant.html")
+    return _trade(
+        request, island_id, "trade_merchant", gettext("海外の商人"), "web/trade_merchant.html"
+    )
 
 
 def fx_page(request, island_id: int):
     """為替と国際収支: 使っている通貨のレートと推移、貿易収支と国際収支の内訳。持ち主には外貨の
     持ち高と、自国通貨を持つ外国の主体（非居住者の預金）の内訳、為替と資本取引の政策と外国の国債も。"""
-    island, context, stats = _report(request, island_id, "fx", "為替と国際収支")
+    island, context, stats = _report(request, island_id, "fx", gettext("為替と国際収支"))
     data = trade.fx_data(island, context["mine"], context["currency"], history=False)
     context.update(
         fx=data,
@@ -412,7 +423,7 @@ def politics_page(request, island_id: int):
     """政治（フェーズ3-4）: 体制・政情とその内訳・支持率・議席・次の選挙・採決の履歴・報道と集会の
     扱い・混乱期間。持ち主には政治の命令（報道と集会・議会の解散・憲法改正・経済体制の変更・労働の
     動員・国家元首の名前）の入力欄も。"""
-    island, context, _ = _report(request, island_id, "politics", "政治")
+    island, context, _ = _report(request, island_id, "politics", gettext("政治"))
     context["politics"] = politics_views.politics_data(island, context["mine"])
     if not context["mine"]:
         context["note"] = OTHERS_NOTE
@@ -422,7 +433,7 @@ def politics_page(request, island_id: int):
 def diplomacy_page(request, island_id: int):
     """外交（フェーズ4-1）: 戦争の状態・効いている条約・条約の違反の記録と、終わった条約。持ち主には
     返事待ちの条約の提案と、宣戦・条約・署名・断り・取り下げ・破棄の命令の入力欄も。"""
-    island, context, _ = _report(request, island_id, "diplomacy", "外交")
+    island, context, _ = _report(request, island_id, "diplomacy", gettext("外交"))
     context["diplomacy"] = diplomacy.diplomacy_data(island, context["mine"])
     return render(request, "web/diplomacy.html", context)
 
@@ -430,7 +441,7 @@ def diplomacy_page(request, island_id: int):
 def military_page(request, island_id: int):
     """軍（フェーズ4-2）: 兵と国防費・部隊・艦隊・基地と陣地（持ち主）。ほかの国には兵の総数と
     国防費と見えた艦隊だけ。値は JSON API の /military と同じ（military.py の brief）。"""
-    island, context, _ = _report(request, island_id, "military", "軍")
+    island, context, _ = _report(request, island_id, "military", gettext("軍"))
     viewer = country_services.own_island(request.user)
     context["military"] = military.brief(island, context["mine"], viewer.id if viewer else None)
     return render(request, "web/military.html", context)
@@ -454,7 +465,7 @@ def country_page(request, island_id: int):
     """国の公開ページ（フェーズ4-1）: 国旗・名前・元首・体制・通貨・人口・紹介文・年表（国ごとの
     紀年の日付）・来訪者の一言。持ち主には紹介文・紀年・国旗の入力欄、ほかの国を持つ人には一言の
     入力欄も。"""
-    island, context, _ = _report(request, island_id, "country", "国の紹介")
+    island, context, _ = _report(request, island_id, "country", gettext("国の紹介"))
     viewer = country_services.own_island(request.user)
     if request.method == "POST":
         try:
@@ -470,13 +481,13 @@ def country_page(request, island_id: int):
 def orders_page(request, island_id: int):
     """命令のページ（UI-74）: 待っている命令の列の並べ替え・取り消しと、前のターンまでの結果。
     ほかの国の人には、待っている命令のうち前もって公表する物だけを見せる（UI-04。中身は API）。"""
-    _, context, _ = _report(request, island_id, "orders", "命令")
+    _, context, _ = _report(request, island_id, "orders", gettext("命令"))
     return render(request, "web/orders.html", context)
 
 
 def diary_page(request, island_id: int):
     """国の日誌（W-37）: 持ち主だけが読み書きする非公開のメモ欄。ほかの人には 404。"""
-    island, context, _ = _report(request, island_id, "diary", "日誌")
+    island, context, _ = _report(request, island_id, "diary", gettext("日誌"))
     if not context["mine"]:
         raise Http404
     if request.method == "POST":
@@ -501,7 +512,7 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
         country_services.post_note(request.user, island, request.POST.get("text", ""))
         return
     if not mine:
-        raise country_services.CountryError("この国の持ち主だけが書き換えられます", 403)
+        raise country_services.CountryError(gettext("この国の持ち主だけが書き換えられます"), 403)
     if action == "intro":
         country_services.set_intro(island, request.POST.get("intro", ""))
     elif action == "era":
@@ -511,7 +522,7 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
     elif action == "flag":
         upload = request.FILES.get("flag")
         if upload is None:
-            raise country_services.CountryError("PNG の画像を選んでください")
+            raise country_services.CountryError(gettext("PNG の画像を選んでください"))
         country_services.set_flag(
             island, upload.read(django_settings.HAKONIWA_FLAG_MAX_KB * 1024 + 1)
         )
@@ -520,7 +531,7 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
     elif action == "monument_image":
         upload = request.FILES.get("image")
         if upload is None:
-            raise country_services.CountryError("PNG の画像を選んでください")
+            raise country_services.CountryError(gettext("PNG の画像を選んでください"))
         country_services.set_monument_image(
             island,
             request.POST.get("number"),
@@ -531,7 +542,7 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
     elif action == "note_hide":
         country_services.hide_note(island, request.POST.get("note"))
     else:
-        raise country_services.CountryError("何をするのか分かりません")
+        raise country_services.CountryError(gettext("何をするのか分かりません"))
 
 
 def island_flag(request, island_id: int):
@@ -572,7 +583,7 @@ def plan_page(request, island_id: int):
     """計画（フェーズ3-4）: 計画経済の公定価格・生産目標と達成率・重点産業・財ごとの行列と、混合
     経済の値段の上限と下限。持ち主には命令の入力欄も。"""
     island, context, stats = _report(request, island_id, "plan", "")
-    context["title"] = context["plan_label"] or "計画"
+    context["title"] = context["plan_label"] or gettext("計画")
     context.update(
         plan=politics_views.plan_data(island, context["mine"], stats),
         stats=reports.stat_rows(stats, PLAN_STATS, context["currency"]),
@@ -699,61 +710,125 @@ def _careful_help(config) -> dict:
 # そのままの名前。UI-84）。理由の表（hakoniwa_core/stops.py）のどの行にも1つずつ置く（W-34。
 # tests/core/test_stops.py が調べる）
 STATUS_HELP = (
-    ("starting", "建ったばかりで、次の更新で動き出します。止まっているわけではありません。"),
-    ("construction", "工事中です。人手・資材・お金が足りないと、かっこの中にわけが出ます。"),
-    ("workers", "通える範囲に働き手が足りません。町の近くに建てるか、町が育つのを待ちます。"),
-    ("engineers", "技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"),
-    ("input", "原料が品切れで買えません。原料を作る施設を建てるか、輸入します。"),
+    (
+        "starting",
+        gettext_lazy("建ったばかりで、次の更新で動き出します。止まっているわけではありません。"),
+    ),
+    (
+        "construction",
+        gettext_lazy("工事中です。人手・資材・お金が足りないと、かっこの中にわけが出ます。"),
+    ),
+    (
+        "workers",
+        gettext_lazy("通える範囲に働き手が足りません。町の近くに建てるか、町が育つのを待ちます。"),
+    ),
+    (
+        "engineers",
+        gettext_lazy("技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"),
+    ),
+    ("input", gettext_lazy("原料が品切れで買えません。原料を作る施設を建てるか、輸入します。")),
     (
         "input_price",
-        "今の売り値では原料代や賃金などの作る費用をまかなえず、止まっています。かっこの中に"
-        "製品と原料が出ます。原料が安くなるか、製品が高く売れるようになると戻ります。",
+        gettext_lazy(
+            "今の売り値では原料代や賃金などの作る費用をまかなえず、止まっています。かっこの中に"
+            "製品と原料が出ます。原料が安くなるか、製品が高く売れるようになると戻ります。"
+        ),
     ),
-    ("funds", "施設のお金が足りず原料を買えません。独立採算の施設は預金と融資を見ます。"),
-    ("wages", "賃金を払うお金が足りません。売上と賃金・仕入れの釣り合いを見ます。"),
-    ("power", "発電量が足りません。発電所の燃料か、発電所の数を見ます。"),
-    ("no_grid", "発電所のある送電網につながっていません。送電線か送電網の工事でつなぎます。"),
+    (
+        "funds",
+        gettext_lazy("施設のお金が足りず原料を買えません。独立採算の施設は預金と融資を見ます。"),
+    ),
+    (
+        "wages",
+        gettext_lazy("賃金を払うお金が足りません。売上と賃金・仕入れの釣り合いを見ます。"),
+    ),
+    ("power", gettext_lazy("発電量が足りません。発電所の燃料か、発電所の数を見ます。")),
+    (
+        "no_grid",
+        gettext_lazy("発電所のある送電網につながっていません。送電線か送電網の工事でつなぎます。"),
+    ),
     (
         "target",
-        "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。"
-        "地図の窓に、目標を下げたわけと打てる手が出ます。",
+        gettext_lazy(
+            "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。"
+            "地図の窓に、目標を下げたわけと打てる手が出ます。"
+        ),
     ),
     (
         "stop_target",
-        "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。"
-        "地図の窓に、わけと打てる手が出ます。",
+        gettext_lazy(
+            "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。"
+            "地図の窓に、わけと打てる手が出ます。"
+        ),
     ),
-    ("budget", "国庫の同じ項目の年の予算が足りません。予算を増やすか、優先度を上げます。"),
-    ("staff_plan", "人員計画で決めた人数の枠で人が足りません。計画の画面で枠を見直します。"),
-    ("equipment", "設備が傷んで作れる量が減っています。国営なら公共事業費で直します。"),
-    ("halted", "災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"),
-    ("public_price", "学校・大学の教材が高く、教育費で買えません。教育費を見直します。"),
-    ("no_demand", "発電所の送電網に電気を使う所がありません。送電線で町や施設につなぎます。"),
+    (
+        "budget",
+        gettext_lazy("国庫の同じ項目の年の予算が足りません。予算を増やすか、優先度を上げます。"),
+    ),
+    (
+        "staff_plan",
+        gettext_lazy("人員計画で決めた人数の枠で人が足りません。計画の画面で枠を見直します。"),
+    ),
+    (
+        "equipment",
+        gettext_lazy("設備が傷んで作れる量が減っています。国営なら公共事業費で直します。"),
+    ),
+    (
+        "halted",
+        gettext_lazy("災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"),
+    ),
+    (
+        "public_price",
+        gettext_lazy("学校・大学の教材が高く、教育費で買えません。教育費を見直します。"),
+    ),
+    (
+        "no_demand",
+        gettext_lazy("発電所の送電網に電気を使う所がありません。送電線で町や施設につなぎます。"),
+    ),
     (
         "power_price",
-        "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。"
-        "ほかの安い発電所で需要が埋まって売れ残ったときも出ます。",
+        gettext_lazy(
+            "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。"
+            "ほかの安い発電所で需要が埋まって売れ残ったときも出ます。"
+        ),
     ),
     (
         "recipe_change",
-        "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。"
-        "次のターンからは通常どおり動きます。",
+        gettext_lazy(
+            "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。"
+            "次のターンからは通常どおり動きます。"
+        ),
     ),
     (
         "cargo",
-        "港と商社は扱った荷の量に、海運業は航海中の船の数に合わせて動いています。"
-        "不具合ではありません。",
+        gettext_lazy(
+            "港と商社は扱った荷の量に、海運業は航海中の船の数に合わせて動いています。"
+            "不具合ではありません。"
+        ),
     ),
-    ("business", "銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"),
-    ("orders", "土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"),
-    ("riot", "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"),
+    (
+        "business",
+        gettext_lazy("銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"),
+    ),
+    (
+        "orders",
+        gettext_lazy("土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"),
+    ),
+    (
+        "riot",
+        gettext_lazy(
+            "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"
+        ),
+    ),
     (
         "input_price_power",
-        "電気料金が高く、払うと赤字になるので電力を買っていません。休んだ人には休業手当が出ます。",
+        gettext_lazy(
+            "電気料金が高く、払うと赤字になるので電力を買っていません。休んだ人には休業手当が出ます。"
+        ),
     ),
     (
         "funds_power",
-        "電気代を払うお金が足りず、電力を買えません。休んだ人には休業手当が出ます。",
+        gettext_lazy("電気代を払うお金が足りず、電力を買えません。休んだ人には休業手当が出ます。"),
     ),
 )
 
@@ -849,7 +924,7 @@ def _help_context() -> dict:
     facilities = [
         {
             "name": defs.name("facilities", fid),
-            "terrain": "・".join(defs.name("terrain", t) for t in f["terrain"]),
+            "terrain": gettext("・").join(defs.name("terrain", t) for t in f["terrain"]),
             "notes": _placement_notes(f),
             "workers": f["workers"],
             "recipes": [
@@ -1064,7 +1139,7 @@ def _diet_help(game) -> dict:
 def _people(n: int) -> str:
     """人数を「5 万」「1,000」のように（1 万以上は万で数える）。"""
     if n >= 10000 and n % 10000 == 0:
-        return f"{n // 10000:,} 万"
+        return gettext("{n} 万").format(n=f"{n // 10000:,}")
     return f"{n:,}"
 
 
@@ -1074,7 +1149,7 @@ def _awards_help(game) -> dict:
     config = game.config
     years = lambda turns: f"{turns / 12:g}"  # noqa: E731
     return {
-        "prosperity": "・".join(_people(int(n)) for n in config.get("awards.prosperity")),
+        "prosperity": gettext("・").join(_people(int(n)) for n in config.get("awards.prosperity")),
         "peace_kills": _people(int(config.get("awards.peace_kills"))),
         "calm_years": years(config.get("awards.calm_turns")),
         "calamity_count": config.get("awards.calamity_count"),
@@ -1109,7 +1184,7 @@ def _trade_help(game) -> dict:
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
         "ship_life": config.get("trade.ship_life"),
         "start_ships": config.get("trade.start_ships"),
-        "fuel": "・".join(defs.name("goods", g) for g in config.get("trade.ship_fuel")),
+        "fuel": gettext("・").join(defs.name("goods", g) for g in config.get("trade.ship_fuel")),
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
@@ -1127,8 +1202,8 @@ def _trade_help(game) -> dict:
         "merchant_taper_from": settings["taper_from"],
         "merchant_multiplier": f"{settings['multiplier']:g}",
         "merchant_buy_multiplier": f"{settings.get('buy_multiplier', 0):g}",
-        "merchant_goods": "・".join(defs.name("goods", g) for g in settings["goods"]),
-        "tradable": "・".join(defs.name("goods", g) for g in tradable_goods(defs)),
+        "merchant_goods": gettext("・").join(defs.name("goods", g) for g in settings["goods"]),
+        "tradable": gettext("・").join(defs.name("goods", g) for g in tradable_goods(defs)),
         # 船の前注文（FX-60）: 手付け・建造の間に払う割合と、取り消すまでの遅れ
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
@@ -1146,7 +1221,11 @@ def _placement_notes(f) -> str:
     defs = get_game().defs
     notes = []
     if f.get("zone"):
-        notes.append(f"{defs.name('messages', 'zone_' + f['zone'])}に指定したマスのみ")
+        notes.append(
+            gettext("{zone}に指定したマスのみ").format(
+                zone=defs.name("messages", "zone_" + f["zone"])
+            )
+        )
     if f.get("site") == "town":  # 町のマスに入る店。数は町の大きさで決まる（回7）
         shops = [
             f"{defs.name('settlements', level)} {s['shops']}"
@@ -1157,14 +1236,24 @@ def _placement_notes(f) -> str:
             (s["people_per_shop"] for s in defs.settlements.values() if s.get("people_per_shop")),
             None,
         )
-        more = f"。住む人 {per:,.0f} 人ごとに1つまで増える" if per else ""  # FM-70
-        notes.append(f"町のマスに入る（1つの町に{'・'.join(shops)}まで{more}）")
+        more = (
+            gettext("。住む人 {per} 人ごとに1つまで増える").format(per=f"{per:,.0f}") if per else ""
+        )  # FM-70
+        notes.append(
+            gettext("町のマスに入る（1つの町に{shops}まで{more}）").format(
+                shops=gettext("・").join(shops), more=more
+            )
+        )
     if f.get("coastal"):
-        notes.append("海に面したマスのみ")
+        notes.append(gettext("海に面したマスのみ"))
     if f.get("near_capital") is not None:
-        notes.append(f"首都から {f['near_capital']} マス以内")
+        notes.append(gettext("首都から {cells} マス以内").format(cells=f["near_capital"]))
     if f.get("max_per_island") is not None and f.get("limit_by_resources"):
-        notes.append(f"1国 {f['max_per_island']} か所まで（掘れる鉱業資源が多ければその数まで）")
+        notes.append(
+            gettext("1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）").format(
+                max=f["max_per_island"]
+            )
+        )
     elif f.get("max_per_island") is not None:
-        notes.append(f"1国 {f['max_per_island']} か所まで")
-    return "・".join(notes)
+        notes.append(gettext("1国 {max} か所まで").format(max=f["max_per_island"]))
+    return gettext("・").join(notes)
