@@ -229,6 +229,18 @@ def _empty(island, good):
     stock.take_batches(island.warehouse, good, stock.total(island.warehouse, good))
 
 
+def test_an_awarded_tender_starts_delivering_with_no_further_order(game, base):
+    """落札すると契約はその場で有効になり、次のターンから、「取引を始める」ような命令を待たずに
+    届いて払われる（W-322③。現実の入札は落札で契約が結ばれ、条件どおり納入が始まる）。"""
+    world = copy.deepcopy(base)
+    buyer, seller = world.islands[1], world.islands[2]
+    k = _awarded(game, world, buyer, seller, qty=1)
+    assert k["state"] == contracts.ACTIVE and k["start"] == world.turn + 1
+    assert k["delivered"] == 0 and k["paid"] == 0
+    run(game, world, 1)  # 標準の計画は入札に関わる命令を出さない
+    assert k["delivered"] == 1_000 and k["paid"] > 0 and k["short"] == 0
+
+
 def test_tender_contract_terms_are_fixed_but_delivery_can_change(game, base):
     world = copy.deepcopy(base)
     buyer, seller = world.islands[1], world.islands[2]

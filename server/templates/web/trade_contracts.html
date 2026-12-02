@@ -90,12 +90,12 @@
               <td>{{ t.good_name }}</td>
               <td>{{ t.quantity|floatformat:"-3g" }} {{ t.unit }}</td>
               <td>{% blocktranslate with n=t.turns %}{{ n }} ターン{% endblocktranslate %}</td>
-              <td>{{ t.currency_symbol|currency_prefix }}{{ t.cap|floatformat:"-3g" }}<br><small class="muted">{{ t.currency_name }}</small></td>
-              <td>{{ t.currency_symbol|currency_prefix }}{{ t.floor|floatformat:"-3g" }}</td>
+              <td>{{ t.currency_symbol|currency_prefix }}{{ t.cap|floatformat:"-3g" }}<br><small class="muted">{{ t.currency_name }}</small>{% if t.own_cap is not None %}<br><small class="muted tender-own">{% blocktranslate with s=currency|currency_prefix v=t.own_cap|floatformat:"-2g" %}自国の通貨で約 {{ s }}{{ v }}{% endblocktranslate %}</small>{% endif %}</td>
+              <td>{{ t.currency_symbol|currency_prefix }}{{ t.floor|floatformat:"-3g" }}{% if t.own_floor is not None %}<br><small class="muted tender-own">{% blocktranslate with s=currency|currency_prefix v=t.own_floor|floatformat:"-2g" %}約 {{ s }}{{ v }}{% endblocktranslate %}</small>{% endif %}</td>
               <td>{{ t.deadline|turn_date }}</td>
-              {% if mine %}<td>{% if t.my_bid is not None %}{{ t.currency_symbol|currency_prefix }}{{ t.my_bid|floatformat:"-3g" }}{% else %}-{% endif %}</td>
+              {% if mine %}<td>{% if t.my_bid is not None %}{{ t.currency_symbol|currency_prefix }}{{ t.my_bid|floatformat:"-3g" }}{% if t.own_my_bid is not None %}<br><small class="muted tender-own">{% blocktranslate with s=currency|currency_prefix v=t.own_my_bid|floatformat:"-2g" %}約 {{ s }}{{ v }}{% endblocktranslate %}</small>{% endif %}{% else %}-{% endif %}</td>
               <td>
-                {% if t.can_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><input name="price" type="number" min="{{ t.floor|unlocalize }}" max="{{ t.cap|unlocalize }}" step="any" required aria-label="{% translate "札の値段（1単位）" %}"> <button type="submit">{% if t.my_bid is not None %}{% translate "出し直す" %}{% else %}{% translate "札を入れる" %}{% endif %}</button></form>{% endif %}{% if t.can_withdraw_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><button type="submit">{% translate "札を取り下げる" %}</button></form>{% endif %}
+                {% if t.can_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><input name="price" type="number" min="{{ t.floor|unlocalize }}" max="{{ t.cap|unlocalize }}" step="any" required aria-label="{% translate "札の値段（1単位）" %}"{% if t.own_rate %} data-own-rate="{{ t.own_rate|unlocalize }}" data-own-symbol="{{ currency|currency_prefix }}" data-own-estimate="{{ t.own_estimate|yesno:"1,0" }}" data-own-label="{% translate "自国の通貨で約 {value}" %}" data-own-label-estimate="{% translate "自国の通貨で約 {value}（初めのレートの目安）" %}"{% endif %}>{% if t.own_rate %}<small class="muted tender-own-bid" aria-live="polite"></small>{% endif %} <button type="submit">{% if t.my_bid is not None %}{% translate "出し直す" %}{% else %}{% translate "札を入れる" %}{% endif %}</button></form>{% endif %}{% if t.can_withdraw_bid %}<form class="inline" data-order="bid_tender"><input type="hidden" name="tender" value="{{ t.id }}"><input type="hidden" name="good" value="{{ t.good }}"><button type="submit">{% translate "札を取り下げる" %}</button></form>{% endif %}
                 {% if t.can_withdraw %}<form class="inline" data-order="cancel_tender"><input type="hidden" name="tender" value="{{ t.id }}"><button type="submit">{% translate "取り下げる" %}</button></form>{% endif %}
               </td>{% endif %}
             </tr>
@@ -141,7 +141,7 @@
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
       {% endif %}
-      <p class="hint">{% translate "札は自国にだけ見えます。締め切りのターンにいちばん安い有効な札が落札し、落札した国と単価が公開されます。" %} <a href="{% url 'help' %}#trade-tenders">{% translate "入札と罰金の決まり" %}</a></p>
+      <p class="hint">{% translate "札は自国にだけ見えます。締め切りのターンにいちばん安い有効な札が落札し、落札した国と単価が公開されます。札の値段は出した国の通貨で入れます。自国の通貨での額は今のレートでの目安で、落札した後の払いと受け取りは、そのときのレートで換わります。" %} <a href="{% url 'help' %}#trade-tenders">{% translate "入札と罰金の決まり" %}</a></p>
       <p class="trade-notice" aria-live="polite"></p>
     </section>
     {% endwith %}
