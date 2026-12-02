@@ -71,7 +71,6 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator
 from dataclasses import replace
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -132,6 +131,7 @@ from hakoniwa_core.economy.start import (
     operating_cost,
 )
 from hakoniwa_core.geo import within
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts

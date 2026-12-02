@@ -20,12 +20,12 @@
 
 from __future__ import annotations
 
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.diplomacy import clauses as cl
 from hakoniwa_core.diplomacy import credit, economic, is_inactive, next_id, war, world_state
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
 
 PROPOSED = "proposed"
