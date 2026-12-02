@@ -90,6 +90,6 @@ document.addEventListener("input", (e) => {
   }
   const own = price * Number(input.dataset.ownRate);
   const text = own.toLocaleString("ja-JP", { maximumSignificantDigits: 4 });
-  const rough = input.dataset.ownEstimate === "1" ? "（初めのレートの目安）" : "";
-  note.textContent = `自国の通貨で約 ${input.dataset.ownSymbol}${text}${rough}`;
+  const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
+  note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
 });
