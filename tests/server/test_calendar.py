@@ -6,6 +6,7 @@ import json
 import re
 
 import pytest
+from django.utils import translation
 
 from server.turns.services import run_turn
 from server.web import display
@@ -46,3 +47,19 @@ def test_pages_carry_calendar_settings_for_scripts(client, world):
     assert settings["name"] == "箱庭暦" and settings["first_year"] == 1
     assert settings["turns_per_year"] == 12
     assert settings["with_turn"] == "{date}（ターン {turn}）"
+
+
+def test_turn_text_in_english_uses_english_calendar_format():
+    """英語では暦の書式が英語になる（定義データの locale: en/messages.yaml）。
+
+    暦の名前（箱庭暦）は世界のデータなので、そのまま残る。言語を戻せば
+    日本語の書式のまま（表示不変）。
+    """
+    with translation.override("en"):
+        assert display.turn_text(383) == "箱庭暦, Year 32, Month 11 (Turn 383)"
+        assert display.turn_text(0) == "Before 箱庭暦 (Turn 0)"
+        settings = display.calendar_settings()
+        assert settings["date"] == "{calendar}, Year {year}, Month {month}"
+        assert settings["before"] == "Before {calendar}"
+        assert settings["with_turn"] == "{date} (Turn {turn})"
+    assert display.turn_text(383) == "箱庭暦32年11月（ターン 383）"

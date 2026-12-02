@@ -109,6 +109,9 @@
 | 制限 | Restriction |
 | 優先度 | Priority |
 | 暦 | Calendar |
+| 年（暦の） | Year |
+| 月（暦の） | Month |
+| 箱庭暦 | Hakoniwa Calendar（暦の名前は世界のデータとして原文のまま出す） |
 | 住民 | Resident |
 
 ## 施設

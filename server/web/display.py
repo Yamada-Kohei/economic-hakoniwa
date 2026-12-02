@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any, NamedTuple
 
 from django.db.models import Q, Sum
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
@@ -80,10 +80,26 @@ def title_name(industry: str) -> str:
     )
 
 
+def _defs_lang(defs) -> str:
+    """定義データの表示名に使う今の言語（locale の置き場の名前。"ja"・"en"）。
+
+    定義データの locale は言語コードの頭の部分で引く（"en-us" なら "en"）。
+    locale の無い言語では日本語にする（Defs.name は無いキーを識別子のまま
+    返すので、そのまま渡すと画面にキー名が出てしまう）。
+    """
+    lang = (translation.get_language() or "ja").split("-")[0]
+    return lang if lang in defs.locales else "ja"
+
+
 def turn_text(turn: int) -> str:
-    """ある時点のターンを、世界の暦の日付で書く（「箱庭暦32年11月（ターン 383）」）。"""
+    """ある時点のターンを、世界の暦の日付で書く（「箱庭暦32年11月（ターン 383）」）。
+
+    暦の文面は定義データの locale に言語別の書式があるので、今の言語で書く
+    （英語では「箱庭暦, Year 32, Month 11 (Turn 383)」）。暦の名前そのものは
+    世界のデータなので訳さない。ターンの記録（ログ）側は従来どおり日本語。
+    """
     game = get_game()
-    return format_turn(game.defs, turn, game.calendar)
+    return format_turn(game.defs, turn, game.calendar, _defs_lang(game.defs))
 
 
 def turn_schedule(world) -> dict[str, Any]:
@@ -110,13 +126,14 @@ def calendar_settings() -> dict[str, Any]:
     """画面の JavaScript が日付を書くのに使う、世界の暦（hakoniwa_core/dates.py）とその文面。"""
     game = get_game()
     defs, calendar = game.defs, game.calendar
+    lang = _defs_lang(defs)
     return {
         "name": calendar.name,
         "first_year": calendar.first_year,
         "turns_per_year": TURNS_PER_YEAR,
-        "date": defs.name("messages", "calendar_date"),
-        "before": defs.name("messages", "calendar_before"),
-        "with_turn": defs.name("messages", "calendar_turn"),
+        "date": defs.name("messages", "calendar_date", lang),
+        "before": defs.name("messages", "calendar_before", lang),
+        "with_turn": defs.name("messages", "calendar_turn", lang),
     }
 
 
