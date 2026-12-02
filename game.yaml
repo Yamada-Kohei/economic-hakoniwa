@@ -1048,6 +1048,17 @@ planning:
     # 掲示板 #3308。会議 W-299 の 2（#3858・#4102）で既定を入に決めた）
     debt_service: true
 
+# 標準の計画（hakoniwa_core/autoplan.py。遊び手のいない国と、計画を任せた国が建てる施設を選ぶ）
+autoplan:
+  # 止まっている工場を建て増さない（2026-12-02。1200 ターンで機械・部品・自動車の工場が 2〜3 倍に増えても生産は
+  # 横ばいで、1 工場あたり 3 分の 1 になった）。測ってから既定を決める
+  # 同じ物を作る施設が原料待ちで止まっている間は、その原料を使う作り方を建て増さず、原料を作る施設を候補に回す
+  stalled_inputs: false
+  # 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が 85% 未満の間は建て増さない
+  unsold_stop: false
+  # 施設の使う電気が島の発電の余裕に入らなければ建てず、発電所を先に候補に回す
+  power_room: false
+
 # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
 diplomacy:
   proposal_turns: 12    # 条約の提案が返事を待つターン数（過ぎると流れる）
