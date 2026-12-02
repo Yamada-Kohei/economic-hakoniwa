@@ -397,7 +397,11 @@ def test_summary_and_home_show_the_partner_table_too(world):
         assert [r["partner"] for r in data["trade"]["partners"]] == [r["partner"] for r in full]
     page = _client(owner).get(f"/islands/{island.id}/home/").content.decode()
     section = _section(page, "home-trade-partners")
-    assert other.name in section and "穀物" in section and "海外の商人" in section
+    assert other.name in section and "海外の商人" in section
+    # ホームは相手・輸出・輸入（直近 1 年）の 3 列だけ（スマホで横にはみ出さない）。
+    # 月の額と品目は貿易の画面
+    assert section.count("<th>") == 3 + len(brief["partners"]) and "穀物" not in section
+    assert "500" in section and "table-scroll" not in section
     assert f'href="/islands/{island.id}/trade/#trade-partners"' in section
     assert len(brief["partners"]) <= TRADE_PARTNER_MAX
 

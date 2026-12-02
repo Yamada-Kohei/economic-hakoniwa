@@ -59,13 +59,11 @@
 {% if trade.partners %}
 <section class="panel" id="home-trade-partners">
   <h2>{% translate "貿易の相手国" %}{% if stats_turn is not None %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% endif %}</h2>
-  <div class="table-scroll">
   <table class="info trade-partners">
-    <tr><th>{% translate "相手" %}</th><th>{% translate "輸出" %}</th><th>{% translate "輸入" %}</th><th>{% translate "輸出（直近1年）" %}</th><th>{% translate "輸入（直近1年）" %}</th><th>{% translate "主な品目（直近1年）" %}</th></tr>
-    {% for row in trade.partners %}<tr><th>{{ row.name }}</th><td class="num">{{ row.exports_turn }}</td><td class="num">{{ row.imports_turn }}</td><td class="num">{{ row.exports_year }}</td><td class="num">{{ row.imports_year }}</td><td>{% for g in row.goods %}{{ g.name }}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endfor %}
+    <tr><th>{% translate "相手" %}</th><th>{% translate "輸出（直近1年）" %}</th><th>{% translate "輸入（直近1年）" %}</th></tr>
+    {% for row in trade.partners %}<tr><th>{{ row.name }}</th><td class="num">{{ row.exports_year }}</td><td class="num">{{ row.imports_year }}</td></tr>{% endfor %}
   </table>
-  </div>
-  <p class="hint">{% translate "輸出入の額の大きい上位の相手国です。全部の相手と経路ごとの内訳は" %} <a href="{% url 'island_trade' island.id %}#trade-partners">{% translate "貿易の画面" %}</a> {% translate "にあります。" %}</p>
+  <p class="hint">{% translate "輸出入の額の大きい上位の相手国です。今月の額・主な品目・全部の相手と経路ごとの内訳は" %} <a href="{% url 'island_trade' island.id %}#trade-partners">{% translate "貿易の画面" %}</a> {% translate "にあります。" %}</p>
 </section>
 {% endif %}
 
