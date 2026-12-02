@@ -23,7 +23,8 @@ hakoniwa_core/infra.py の path_weight）で、隣のマスへ移る重さは2�
 
 作り方と違う物を売り買いする施設（商社。フェーズ3-1）は、施設の economy["freight_goods"]
 （[財, 量, 売るか] の並び）を売る物と買う物にし、economy["site"]（[x, y]。港のマス）があれば、
-そのマスから道のりを数えます。
+そのマスから道のりを数えます。港がいくつもある島の商社は economy["sites"]（動いている港のマスの
+全部）から、取引の相手に一番近い港までの道のりで数えます（W-317）。
 """
 
 from __future__ import annotations
@@ -141,9 +142,24 @@ class Routes:
         d = self.from_(a)[b[1] * self.size + b[0]]
         return d if d >= 0 else None
 
-    def to_homes(self, origin: Pos) -> int | None:
-        """origin から一番近い住んでいるマスまでの道のり。住んでいるマスに行けなければ None。"""
-        dist = self.from_(origin)
+    def from_any(self, origins: list[Pos]) -> array:
+        """origins のどれかから各マスまでの道のり（出発が 1 つなら from_）。"""
+        return self.from_(origins[0]) if len(origins) == 1 else self.from_many(origins)
+
+    def reach(self, origins: list[Pos], goals: list[Pos]) -> int | None:
+        """origins のどれかから goals のどれかまでの一番短い道のり（港がいくつもある商社の荷。
+        W-317）。どこにも陸でつながらなければ None。"""
+        if len(origins) == 1 and len(goals) == 1:
+            return self.between(origins[0], goals[0])
+        dist = self.from_any(origins)
+        found = [dist[y * self.size + x] for x, y in goals]
+        found = [d for d in found if d >= 0]
+        return min(found) if found else None
+
+    def to_homes(self, origin: Pos | list[Pos]) -> int | None:
+        """origin（いくつもあればどれか）から一番近い住んでいるマスまでの道のり。住んでいるマスに
+        行けなければ None。"""
+        dist = self.from_any(origin) if isinstance(origin, list) else self.from_(origin)
         found = [dist[y * self.size + x] for x, y in self.homes]
         found = [d for d in found if d >= 0]
         return min(found) if found else None
@@ -236,6 +252,16 @@ def position(f: Facility) -> Pos:
     return (site[0], site[1]) if site else (f.x, f.y)
 
 
+def positions(f: Facility) -> list[Pos]:
+    """運賃の道のりを数える出発のマスの全部。港がいくつもある島の商社は、動いている港の全部
+    （economy["sites"]。取引の相手に一番近い港から数える。W-317）。ほかの施設は position の 1 つ。
+    """
+    sites = f.economy.get("sites")
+    if sites:
+        return [(x, y) for x, y in sites]
+    return [position(f)]
+
+
 def facility_goods(defs: Defs, power: str, f: Facility) -> list[tuple[str, int, bool]]:
     """施設が売る物と買う物（財, 全力の量, 売るか）。工事中は次の1ターン分の資材。
     economy["freight_goods"] があれば、それを使う（商社）。"""
@@ -271,7 +297,7 @@ class _Rates:
         goods = self.trade.goods.get(f.id)
         if goods is None:  # まだ建っていない施設（民営工場の参入の場所選び）
             goods = facility_goods(self.defs, power or "", f) if power is not None else []
-        hub = self.hub.get(position(f))
+        hub = self._hub(f)
         if not goods:
             return self.rate(hub)
         weighted = total = 0
@@ -281,14 +307,19 @@ class _Rates:
             total += value
         return weighted // total
 
+    def _hub(self, f: Facility) -> int | None:
+        """施設の出発のマス（港がいくつもあればその全部）から一番近い拠点までの道のり。"""
+        found = [d for p in positions(f) if (d := self.hub.get(p)) is not None]
+        return min(found) if found else None
+
     def _cover(self, f: Facility, good: str, qty: int, sell: bool, hub: int | None) -> int:
         """good の量 qty を近い相手から順に埋めたときの、量で平均した率。"""
         partners = (self.trade.buyers if sell else self.trade.sellers).get(good, [])
-        here = position(f)
+        here = positions(f)
         found: list[tuple[int, int | None]] = []  # (道のり, 量)。量 None は限りなし（住民）
         for other, amount in partners:
             if other.id != f.id:
-                d = self.routes.between(here, position(other))
+                d = self.routes.reach(here, positions(other))
                 if d is not None:
                     found.append((d, amount))
         if sell and good in self.trade.household:
@@ -308,7 +339,7 @@ class _Rates:
     def household(self) -> int:
         """住んでいるマスごとの、家計が買う財の一番近い売り手までの率の平均を、人口で平均する。"""
         sellers = {
-            g: [self.routes.from_(position(f)) for f, _ in self.trade.sellers.get(g, [])]
+            g: [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(g, [])]
             for g in sorted(self.trade.household)
         }
         sellers = {g: s for g, s in sellers.items() if s}
