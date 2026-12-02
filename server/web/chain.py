@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from django.utils.translation import gettext_lazy
+
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
@@ -28,22 +30,22 @@ from server.world.repository import facility_from_row
 
 YEAR = TURNS_PER_YEAR  # 値段の動きを比べるターン数（1年）
 STREAK_TURNS = 12  # 品不足の続いたターン数を数える上限
-TIERS = [(1, "原料"), (2, "中間財"), (3, "最終財")]
+TIERS = [(1, gettext_lazy("原料")), (2, gettext_lazy("中間財")), (3, gettext_lazy("最終財"))]
 MERCHANT = "merchant"  # 海外の商人（約定の記録の売り手）
 
 # 止まっている工場のわけの分け方は、理由の表（hakoniwa_core/stops.py）の組（W-34）。工事は別
 CAUSE_NAMES = {
-    stops.INPUTS: "材料を待っている",
-    stops.G_POWER: "電力を待っている",
-    stops.G_FUNDS: "お金が足りない",
-    stops.G_WORKERS: "働き手が足りない",
-    stops.G_ENGINEERS: "技術者が足りない",
-    stops.G_EQUIPMENT: "設備が傷んでいる",
-    stops.SALES: "売れ行きに合わせて減らしている",
-    stops.G_HALTED: "災害で止まっている",
-    stops.WAR: "戦争・暴動で止まっている",
-    stops.OTHER: "生産方式の切り替え・その他",
-    "construction": "工事が資材や資金を待っている",
+    stops.INPUTS: gettext_lazy("材料を待っている"),
+    stops.G_POWER: gettext_lazy("電力を待っている"),
+    stops.G_FUNDS: gettext_lazy("お金が足りない"),
+    stops.G_WORKERS: gettext_lazy("働き手が足りない"),
+    stops.G_ENGINEERS: gettext_lazy("技術者が足りない"),
+    stops.G_EQUIPMENT: gettext_lazy("設備が傷んでいる"),
+    stops.SALES: gettext_lazy("売れ行きに合わせて減らしている"),
+    stops.G_HALTED: gettext_lazy("災害で止まっている"),
+    stops.WAR: gettext_lazy("戦争・暴動で止まっている"),
+    stops.OTHER: gettext_lazy("生産方式の切り替え・その他"),
+    "construction": gettext_lazy("工事が資材や資金を待っている"),
 }
 CAUSE_ORDER = [g for g in stops.GROUPS if g in CAUSE_NAMES] + ["construction"]
 

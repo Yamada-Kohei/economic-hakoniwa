@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Max, Sum
+from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
@@ -194,7 +195,9 @@ def guide(island: m.Island) -> dict[str, dict[str, Any]]:
         upkeep=upkeep,
         repairs=repairs,
         exploration=explore,
-        note="進んでいる国の工事の残り＋インフラの工事の列の残り＋1年の維持と設備の修理＋探鉱隊の1年",
+        note=gettext(
+            "進んでいる国の工事の残り＋インフラの工事の列の残り＋1年の維持と設備の修理＋探鉱隊の1年"
+        ),
     )
     if pub.HOUSING in out:
         left, upkeep = _housing_costs(state, defs, config, prices, band)
@@ -202,13 +205,15 @@ def guide(island: m.Island) -> dict[str, dict[str, Any]]:
             limit=left + upkeep,
             housing_works=left,
             housing_upkeep=upkeep,
-            note="命令の住宅の工事の残り＋国の床の1年の手入れ（計画経済の町が育つ分は含みません）",
+            note=gettext(
+                "命令の住宅の工事の残り＋国の床の1年の手入れ（計画経済の町が育つ分は含みません）"
+            ),
         )
     for item in STAFFED:
         if item in out:
             out[item].update(
                 limit=_staffed_cost(state, defs, config, item, wage, prices, band),
-                note="この予算で賃金を払う国営の施設を全力で動かす1年の費用",
+                note=gettext("この予算で賃金を払う国営の施設を全力で動かす1年の費用"),
             )
     return out
 
@@ -226,26 +231,30 @@ def texts(g: dict[str, Any], currency: str) -> dict[str, str]:
         "note": g["note"],
     }
     if "works" in g:
-        out["parts"] = (
-            f"国の施設の工事の残り {money(g['works'])}"
-            f"・インフラの工事の列の残り {money(g['queued'])}"
-            f"・インフラの維持（1年） {money(g['upkeep'])}"
-            f"・国の施設の設備の修理（1年） {money(g['repairs'])}"
+        out["parts"] = gettext(
+            "国の施設の工事の残り {works}・インフラの工事の列の残り {queued}"
+            "・インフラの維持（1年） {upkeep}・国の施設の設備の修理（1年） {repairs}"
+        ).format(
+            works=money(g["works"]),
+            queued=money(g["queued"]),
+            upkeep=money(g["upkeep"]),
+            repairs=money(g["repairs"]),
         )
         if g.get("exploration"):
-            out["parts"] += f"・探鉱隊（1年） {money(g['exploration'])}"
+            out["parts"] += gettext("・探鉱隊（1年） {exploration}").format(
+                exploration=money(g["exploration"])
+            )
     if "housing_works" in g:
-        out["parts"] = (
-            f"命令の住宅の工事の残りの資材 {money(g['housing_works'])}"
-            f"・国の床の手入れ（1年） {money(g['housing_upkeep'])}"
-        )
+        out["parts"] = gettext(
+            "命令の住宅の工事の残りの資材 {housing_works}・国の床の手入れ（1年） {housing_upkeep}"
+        ).format(housing_works=money(g["housing_works"]), housing_upkeep=money(g["housing_upkeep"]))
     if "standing_year" in g:
         out["standing_year"] = money(g["standing_year"])
         out["food_refill_year"] = money(g["food_refill_year"])
-        out["parts"] = (
-            f"決まった買いと備蓄の1年の見込み {out['standing_year']}"
-            f"・穀物の備蓄の買い足し（去年） {out['food_refill_year']}"
-        )
+        out["parts"] = gettext(
+            "決まった買いと備蓄の1年の見込み {standing_year}"
+            "・穀物の備蓄の買い足し（去年） {food_refill_year}"
+        ).format(standing_year=out["standing_year"], food_refill_year=out["food_refill_year"])
     return out
 
 
