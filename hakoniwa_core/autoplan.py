@@ -82,6 +82,8 @@ CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前�
 公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
 所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は、比が
 FISCAL_LIMIT に届くまで待ちます。対収入比が1年前より重い間は税を戻しません。借金の減額はしません。
+国債の期間（切り替え autoplan.bond_ladder。既定は切）: 計画経済でない島は、自動の発行を
+BOND_LADDER の割合（1 年物・5 年物・10 年物）に分ける命令を一度だけ出します。
 飢饉の手（回5。設計書 12 確かめ方 GT-29）: 食べ物の充足が FAMINE_RATIO を下回った月は、国営の
 農場のうち穀物以外を作っているものを穀物に替え、国の倉庫の食べ物をすべて市場に出し、足りない分の
 穀物を、圏の市場から輸入が引き合う値段（商社の輸入の見込みの import_floor）の指値で国の倉庫に
@@ -113,6 +115,7 @@ from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.modules import infrastructure as public_works
+from hakoniwa_core.modules.banking import is_planned
 from hakoniwa_core.modules.firms import private_allowed, state_crop_choices
 from hakoniwa_core.modules.market import MERCHANT
 from hakoniwa_core.state import (
@@ -129,7 +132,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import merchant as trade_merchant
 from hakoniwa_core.trade import traders as trade_traders
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_milli
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_basis, to_milli
 
 MAX_SITES = 2  # 同時に進める工事の数（資材を待って止まっている民営の工事は数えない）
 POWER_MARGIN = 1.25  # 発電の能力を、使う量のこの倍に保つ
@@ -172,6 +175,12 @@ CONSOLIDATION_SLUMP = 0.1
 # 上げる順: 消費税（広く薄くかかり、財政再建の増税で一番よく使われる。日本 1997・2014・2019 年、
 # 英国 2011 年、スペイン 2012 年、ギリシャ 2010 年）を上限まで、次に所得税。法人税は上げない
 CONSOLIDATION_TAXES = ("consumption_tax", "income_tax")
+# 国債の期間の割合（autoplan.bond_ladder。既定は切）: 自動の発行が 1 年物だけだと、物価が上がって
+# 中央銀行が政策金利を上げたとき、借金のほとんどが1年のうちに高い利回りで借り換わり、利払いが
+# すぐ追いつく（2026-12-02 の調べ、independent 種2 島22）。現実の国の借金の平均の残りの期間は
+# 米国で約 6 年、日本で約 9 年、ドイツで約 7 年。ここでは 1 年物 4 割・5 年物 3 割・10 年物 3 割
+# （発行の平均で約 5 年）にする。計画経済の島（国営銀行が国に貸す）は変えない
+BOND_LADDER = {"bond_1y": 40, "bond_5y": 30, "bond_10y": 30}
 FAMINE_RATIO = 0.95  # 食べ物の充足がこれを下回った月は飢饉の手を打つ
 GRAIN = "grain"
 WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
@@ -222,6 +231,7 @@ def _plan_rest(
         _labor_policy_order(island),
         _budget_order(island, defs, config, turn),
         _tax_order(island, config, turn),
+        _bond_terms_order(island, defs, config),
         _price_cap_order(island, defs, config),
         _zone_order(island, defs, config),
         _commercial_order(island, defs, config),
@@ -517,6 +527,24 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
         target = {key: max(start[key], current[key] - TAX_STEP) for key in TAX_MAX}
     payload = {key: value for key, value in target.items() if value != current[key]}
     return ("set_taxes", payload) if payload else None
+
+
+def _bond_terms_order(
+    island: IslandState, defs: Defs, config: GameConfig
+) -> tuple[str, dict] | None:
+    """国債の自動の発行の期間を BOND_LADDER に分ける命令（切り替え autoplan.bond_ladder。
+    既定は切）。
+
+    一度だけ出す（期間の割合が建国のときの bonds.auto_terms のままの島だけ）。計画経済の島と、
+    ない期間のある世界では出さない。"""
+    if not config.get("autoplan.bond_ladder") or not island.has_economy:
+        return None
+    start = {name: to_basis(share) for name, share in config.get("bonds.auto_terms").items()}
+    if island.policy.bond_terms not in ({}, start) or is_planned(defs, island):
+        return None
+    if not set(BOND_LADDER) <= set(defs.bond_terms()):
+        return None
+    return ("set_bond_policy", {"terms": dict(BOND_LADDER)})
 
 
 def _consolidating(island: IslandState, config: GameConfig) -> bool:
