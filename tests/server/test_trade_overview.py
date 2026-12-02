@@ -355,3 +355,61 @@ def test_trade_partner_route_stat_with_a_bad_name_fails_loudly(world):
     browser = _client(owner)
     with pytest.raises(ValueError):
         browser.get(f"/api/islands/{island.id}/trade")
+
+
+def test_summary_and_home_show_the_partner_table_too(world):
+    """相手国別の輸出・輸入（#5455）は、貿易の画面だけでなく国の要約（MCP の summary と同じ
+    JSON）とホームにも出す。貿易の画面と同じ行（額の大きい順の上位 TRADE_PARTNER_MAX 行）で、
+    経路の内訳は貿易の画面にだけある。他国の人にも見える（貿易の画面の表と同じ）。"""
+    from server.web.overview import TRADE_PARTNER_MAX
+
+    owner, island, other, other_owner = _world_with_offer(world)
+    turn = world.turn - 1
+    _stats(
+        island,
+        turn,
+        {
+            f"partner.{other.id}.exports": 500.0,
+            f"partner.{other.id}.exports.grain": 500.0,
+            f"partner.{other.id}.imports": 100.0,
+            f"partner.{other.id}.imports.coal": 100.0,
+            f"partner_route.{other.id}.exports.bloc": 500.0,
+            f"partner_route.{other.id}.imports.contract": 100.0,
+            "partner.merchant.imports": 50.0,
+            "partner.merchant.imports.food": 50.0,
+            "partner_route.merchant.imports.merchant": 50.0,
+        },
+    )
+    full = _client(owner).get(f"/api/islands/{island.id}/trade").json()["partner_stats"]
+    for who in (owner, other_owner):
+        browser = _client(who)
+        brief = browser.get(f"/api/islands/{island.id}/summary").json()["trade"]
+        assert [r["partner"] for r in brief["partners"]] == [r["partner"] for r in full]
+        row = {r["partner"]: r for r in brief["partners"]}[str(other.id)]
+        assert row["name"] == other.name and "500" in row["exports_turn"]
+        assert [g["good"] for g in row["goods"]] == ["grain", "coal"]
+        assert "routes" not in row  # 経路の内訳は貿易の画面だけ
+        # MCP の国の要約も同じ
+        _, token = keys.issue(who)
+        text, error = _tool(_keyed(token), "summary", island=island.id)
+        assert not error
+        data = json.loads(text)
+        assert [r["partner"] for r in data["trade"]["partners"]] == [r["partner"] for r in full]
+    page = _client(owner).get(f"/islands/{island.id}/home/").content.decode()
+    section = _section(page, "home-trade-partners")
+    assert other.name in section and "海外の商人" in section
+    # ホームは相手・輸出・輸入（直近 1 年）の 3 列だけ（スマホで横にはみ出さない）。
+    # 月の額と品目は貿易の画面
+    assert section.count("<th>") == 3 + len(brief["partners"]) and "穀物" not in section
+    assert "500" in section and "table-scroll" not in section
+    assert f'href="/islands/{island.id}/trade/#trade-partners"' in section
+    assert len(brief["partners"]) <= TRADE_PARTNER_MAX
+
+
+def test_summary_trade_has_no_partner_table_without_records(world):
+    """相手国別の記録がなければ、ホームに空の表は出さない（概要の 1 行だけ）。"""
+    owner, island, _, _ = _world_with_offer(world)
+    brief = _client(owner).get(f"/api/islands/{island.id}/summary").json()["trade"]
+    assert brief["partners"] == []
+    page = _client(owner).get(f"/islands/{island.id}/home/").content.decode()
+    assert "home-trade-partners" not in page

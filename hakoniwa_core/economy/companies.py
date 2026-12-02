@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from gettext import gettext
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -325,8 +326,10 @@ def display_name(island: IslandState, defs: Any, number: int) -> str:
     if rec[OWNER] == OWNER_STATE:  # 業種の名前は messages の state_firm_<業種>（なければ番号）
         key = f"state_firm_{rec.get(SECTOR, '')}"
         name = defs.name("messages", key)
-        return f"{island.name}国営企業{number}" if name == key else name.format(island=island.name)
-    return f"{island.name}企業{number}"
+        if name == key:
+            return gettext("{island}国営企業{number}").format(island=island.name, number=number)
+        return name.format(island=island.name)
+    return gettext("{island}企業{number}").format(island=island.name, number=number)
 
 
 def _relation(defs: Defs, kinds: set[str], kind: str) -> int:
