@@ -21,7 +21,7 @@
           <tbody>
             {% for g in f.goods %}
             <tr>
-              <td>{{ g.name }}</td><td>{{ g.direction_name }}</td><td>{{ g.bloc_name|default:"-" }}</td><td>{{ g.target }}</td><td>{% if g.hold is not None %}{{ g.hold }}{% else %}-{% endif %}</td>
+              <td>{{ g.name }}</td><td>{{ g.direction_name }}</td><td>{{ g.bloc_name|default:"-" }}{% if g.outside %} <small class="muted">{% translate "圏の外" %}</small>{% endif %}</td><td>{{ g.target }}</td><td>{% if g.hold is not None %}{{ g.hold }}{% else %}-{% endif %}</td>
               <td>{{ g.held }}</td><td>{{ g.transit }}</td>
               <td>{% if g.unit_cost is not None %}{{ currency|currency_prefix }}{{ g.unit_cost|floatformat:"-1g" }}{% else %}-{% endif %}</td>
               <td>{% if g.age %}{% blocktranslate with n=g.age %}{{ n }} ターン{% endblocktranslate %}{% endif %}</td><td>{{ g.unit }}</td>
