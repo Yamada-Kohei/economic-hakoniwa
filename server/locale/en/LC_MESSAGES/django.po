@@ -377,7 +377,7 @@ msgstr "The order of the monthly update is also in the overview diagram in the s
 
 #: server/templates/web/help.html:63
 msgid "1か月は次の順に進みます。(1)命令の実行（宣戦と条約も） (2)予算の取り置き、軍の維持（兵の賃金と食べ物）と働き手の割り当て (3)電力・生産・工事 (4)賃金の支払いと市場の売り買い（賃金が先なので、同じ月に食べ物が買えます） (5)部隊の動き（戦闘と占領）、貿易と為替 (6)銀行・国債・決算・倒産と参入 (7)人口・町・移民・政治・教育・災害 (8)記録。終わると次の月です。"
-msgstr ""
+msgstr "A month advances in this order: (1) execution of orders (including declarations of war and treaties) (2) budget set-asides, military upkeep (soldiers' wages and food) and assignment of workers (3) electric power, production and construction (4) payment of wages and market trading (wages come first, so food can be bought in the same month) (5) movement of units (combat and occupation), trade and foreign exchange (6) banks, government bonds, settlement, bankruptcies and entry (7) population, towns, immigration, politics, education and disasters (8) records. When it ends, the next month begins."
 
 #: server/templates/web/help.html:62
 msgid "1か月（1ターン）に起きることの順番です。賃金を市場より先に払うので、働いた人は同じ月にその賃金で食べ物を買えます。"
@@ -385,7 +385,7 @@ msgstr "The order of events in one month (1 turn). Wages are paid before the mar
 
 #: server/templates/web/help.html:63
 msgid "1か月（1ターン）の更新の流れ"
-msgstr ""
+msgstr "How a Month (1 Turn) Advances"
 
 #: server/templates/web/help.html:4067
 msgid "1つずつ数える物と人月"
@@ -2155,7 +2155,7 @@ msgstr "Not enough money"
 #: server/templates/web/help.html:60
 #: server/templates/web/help_hakoniwa.html:24
 msgid "お金と物の流れ"
-msgstr ""
+msgstr "The Flow of Money and Goods"
 
 #: server/templates/web/help.html:217
 msgid "お金と賃金"
@@ -3866,7 +3866,7 @@ msgstr "The \"Official Message\" in the top menu is private correspondence betwe
 
 #: server/templates/web/help.html:968
 msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に同じ重みで分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
-msgstr ""
+msgstr "The upper row shows the amount of each good on sale in shops. In a month of shortages, what remains after subtracting the purchases of the state warehouse, factories and trading companies that are filled before households (gray) is the households' share (the colored part). The lower row shows the breakdown of the nutrition households eat. In an ordinary month they eat according to their preferred menu, but in a month when grain is bought first and the share does not reach the preferred amount, the missing nutrition is redistributed to fish, meat and food with the same weights. The total nutrition eaten does not change. The lengths in the figure are an example."
 
 #: server/web/reports.py:702
 msgid "上下水道"
@@ -4350,7 +4350,7 @@ msgstr "Actor"
 
 #: server/templates/web/help.html:968
 msgid "主食が先に買われた月の献立の振り替え"
-msgstr ""
+msgstr "Substituting the Menu in a Month When the Staple Was Bought First"
 
 #: server/templates/web/help.html:965
 msgid "主食の穀物が国の倉庫や工場に先に買われた月は、店に残った魚や食品へ移って食べ続けます。"
@@ -7418,7 +7418,7 @@ msgstr "The order queue is empty. Orders are executed from the top at the next u
 
 #: server/templates/web/help.html:3993
 msgid "命令の列と行政力"
-msgstr ""
+msgstr "The Order Queue and Administrative Power"
 
 #: server/templates/web/help_start.html:26
 msgid "命令の列には %(n)s 件まで前もって並べられますが、毎月実行されるのは行政力の分だけで、残りは次の月へ回ります。ふだんは更新のたびに結果を見て、次の1〜2手を足します。たくさん並べておくのは、何日か見に来られないときに、その間の分（予算や工事の続きなど）を先に入れておく使い方です。"
@@ -7465,7 +7465,7 @@ msgstr "Send orders one at a time in the form {kind, payload}"
 
 #: server/templates/web/help.html:3993
 msgid "命令は列の上から、今月の行政力の範囲で実行します。足りなくなった所で止まり、そこから下は来月の先頭に繰り越して、来月も上から実行します。1つで枠を超える重い命令（宣戦など）は、列の先頭に来て、その月の行政力がまだ使われていなければ、枠を全部使って実行されます。"
-msgstr ""
+msgstr "Orders are executed from the top of the queue, within this month's Administrative Power. Where it runs out, execution stops, and everything below carries over to the head of next month's queue and is executed from the top again. A heavy order that alone exceeds the allowance (such as a declaration of war) is executed using the whole month's allowance if it reaches the front of the queue while none of this month's Administrative Power has been used yet."
 
 #: server/templates/web/help.html:545
 msgid "命令は列の上から実行し、行政力が足りなくなった所で止め、残りを次のターンへ繰り越します。"
@@ -8327,11 +8327,11 @@ msgstr "Price subsidy the treasury lacked and could not pay (state arrears)"
 
 #: server/templates/web/help.html:1383
 msgid "国庫が足りないときの国債"
-msgstr ""
+msgstr "Government Bonds When the Treasury Is Short"
 
 #: server/templates/web/help.html:1383
 msgid "国庫が足りない分は、国債を入札で発行します。売れた分は銀行などが買って国庫に入ります。売れ残った新しい支出の分は、政策が中央銀行の引き受けで、かつ中央銀行が独立していなければ、中央銀行が引き受けます。そうでなければ発行せず、支払いの順番の後ろから支出が削られます。満期の国債は別で、中央銀行の持ち分は同じ期間の国債に乗り換えます。"
-msgstr ""
+msgstr "Any shortfall in the treasury is covered by issuing government bonds by tender. The part that sells is bought by banks and others and enters the treasury. For new spending that does not sell, if policy is central bank underwriting and the central bank is not independent, the central bank underwrites it. Otherwise the bonds are not issued and spending is cut starting from the back of the payment order. Maturing bonds are separate: the central bank's holdings are rolled over into bonds of the same term."
 
 #: server/templates/web/help.html:1386
 msgid "国庫が足りなくなる分は、毎ターン国債を入札で発行します。利回りは政策金利・期間・物価上昇率などに加え、「返す力の比」で上乗せが決まります。返す力の比は、中央銀行以外への年の利払いを、国債の発行や中央銀行からのお金を除く年の収入で割ったものです。中央銀行への利子は国庫へ納付で戻るため、この比に数えません。"
@@ -8405,7 +8405,7 @@ msgstr "Direct-treasury-control contractors do not exchange payments, and pay wa
 #: server/templates/web/help.html:60
 #: server/templates/web/help_hakoniwa.html:24
 msgid "国庫（政府）は民間から税を集め、公共事業・公務員の賃金・失業手当を払います。銀行は民間の預金を預かって融資し、国庫とは国債でつながります。民間の中では、施設・企業が家計に賃金を払い、家計は働き手として働き、食べ物や品物を市場で買います。施設・企業は市場で売り、原料を買います。島の外とは、港・商社・船が市場とつながり、為替で通貨を替えて外国と売り買いします。"
-msgstr ""
+msgstr "The treasury (the government) collects taxes from the private sector and pays for public works, civil servants' wages and unemployment benefits. Banks take private deposits and make loans, and are connected to the treasury through government bonds. In the private sector, facilities and firms pay wages to households, households work as workers and buy food and goods on the market. Facilities and firms sell on the market and buy raw materials. Outside the island, ports, trading companies and ships connect to the market, exchanging currency at the exchange rate to trade with foreign countries."
 
 #: server/templates/web/country.html:130
 msgid "国旗"
@@ -9895,7 +9895,7 @@ msgstr "The value averaging household group and per-tile points with the same po
 
 #: server/templates/web/help.html:955
 msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）から2つの献立を組みます。一番安く満たす献立は、栄養あたりの値段の安い品目から順に売りの量まで詰めた物です。好みの献立は、品目ごとの好みの重みに、割高なら減らし割安なら増やす値段の効きを掛けて分けた物で、好みの重みは所得で替わり、豊かな層ほど穀物を減らして肉・魚・食品を増やします。食料費の上限に合わせて安い献立から好みの献立へ寄せ、上限が足りれば好みの献立どおり、足りなければその間を取り、好みの献立で足りれば残りの額は手元に残します。次に売りの量（家計の取り分）を上限にし、売り切れた品目で食べられない分は残りの品目に同じ重みで分け直します。そのうえで指値を付けて島の市場へ注文し、品不足なら同じ食料費で買える量まで高く買います。売りに出ていない品目は同じ式で買いたい量を記録し、作り手と商社を呼ぶ合図にします。飢えた家計は、預金を足した食料費で、ほかの層の分にも手を伸ばして買い上がります。"
-msgstr ""
+msgstr "Each household layer builds two menus from the nutrition it needs each month (the number of people in the layer x the amount one person eats in a month). The cheapest menu that meets it fills goods in order of cheapest price per nutrition, up to the amount offered for sale. The preferred menu divides by each good's preference weight, adjusted by a price effect that reduces expensive goods and increases cheap ones; preference weights change with income, and richer layers reduce grain and increase meat, fish and food. The menu is shifted from the cheapest toward the preferred within the food budget cap: if the cap reaches the preferred menu, it follows the preference; if not, it takes a point in between; if the preferred menu leaves money over, the rest stays in hand. Next, the amount offered for sale (the households' share) is the cap, and nutrition that cannot be eaten from sold-out goods is redistributed to the remaining goods with the same weights. Orders are then placed on the island market with limit prices, and in a shortage households buy up to the amount the same food budget can buy. For goods not offered for sale, the amount they would buy is recorded by the same formula, as a signal calling producers and trading companies. Starving households add their deposits to the food budget and reach into other layers' shares to buy."
 
 #: server/templates/web/help.html:912
 msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）を、穀物・魚・肉・食品の4品目に分けて購入します。"
@@ -9915,7 +9915,7 @@ msgstr "Household Consumption"
 
 #: server/templates/web/help.html:955
 msgid "家計の献立の決まり方"
-msgstr ""
+msgstr "How Household Menus Are Decided"
 
 #: server/templates/web/help.html:909
 msgid "家計の献立（食料の購入の仕方）"
@@ -12341,7 +12341,7 @@ msgstr "If political stability stays at \"signs of rebellion\" for 6 turns, some
 
 #: server/templates/web/help.html:2788
 msgid "政情が動くしくみ"
-msgstr ""
+msgstr "How Stability Moves"
 
 #: server/templates/web/help.html:532
 msgid "政情が悪くなると減ります。デモで1減り、暴動で半分に、反乱の前触れで4分の1になります。減った後も、基本の最低を下回ることはありません。"
@@ -12382,7 +12382,7 @@ msgstr "The political stability target is decided by happiness, unemployment, pr
 
 #: server/templates/web/help.html:2788
 msgid "政情の目標は、幸福度・失業・物価上昇・格差・体制の特色・出来事から決まり、現在の政情は目標へ少しずつ近づきます。段階は、落ち着き、デモ、暴動、反乱の前触れの順に悪くなります。デモでは行政力が減り、暴動ではさらに減って町の近くの施設が止まり、壊れることもあります。反乱の前触れでは行政力も被害もいっそう厳しく、続くと反乱や内戦になります。警察署は、人手が足りるほど、暴動で止まる施設と壊れる見込みを減らします。農林水産業は暴動では止まりません。"
-msgstr ""
+msgstr "The target for stability is set by happiness, unemployment, price rises, inequality, the character of the regime and events, and the current stability gradually approaches the target. The stages worsen in the order: calm, demonstration, riot, signs of rebellion. In a demonstration, Administrative Power falls; in a riot it falls further, and facilities near towns stop and may break. In signs of rebellion, both the loss of Administrative Power and the damage grow harsher, and if it continues it leads to rebellion or civil war. A police station, the better staffed it is, reduces the facilities that stop and the likelihood of breakage in a riot. Agriculture, forestry and fisheries do not stop in a riot."
 
 #: server/templates/web/help.html:2958
 msgid "政情の目標への足し分や行政力など、数で決まる特色は組み合わせで足し合わされます。"
@@ -15507,7 +15507,7 @@ msgstr "Town grows"
 
 #: server/templates/web/help.html:352
 msgid "町が育つしくみ"
-msgstr ""
+msgstr "How Towns Grow"
 
 #: server/templates/web/help.html:1229
 msgid "町が育つほど商店の入る数が増え、住む人が多い町ほど入れる店の数も増えます（町の段階で決まる数と、住む人660人ごとに1つの、多い方まで入れます）。"
@@ -15528,7 +15528,7 @@ msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts han
 #: server/templates/web/help.html:3939
 #: server/templates/web/help_hakoniwa.html:118
 msgid "町の6つの段階"
-msgstr ""
+msgstr "The Six Stages of Towns"
 
 #: server/web/views.py:1240
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
@@ -15536,7 +15536,7 @@ msgstr "Enter a town tile (up to {shops} per town{more})"
 
 #: server/templates/web/help.html:352
 msgid "町のマスの床が増えるのは、次がすべてそろったときだけです。(1)通勤圏に、人手が足りない施設がある (2)近くの町の空きと、仕事のない人では足りない (3)住む人が望む広さで使う床が、今の床にほぼ届く (4)床を足す資材がそろっている (5)上の段階へは、上下水道の整備度も足りている。通勤圏の外の遠い工場は数えません。床が増えて段階の上限を超えると、次の段階に上がります。国は命令で、国の住宅の床を足せます。"
-msgstr ""
+msgstr "Floor space on a town tile increases only when all of the following hold: (1) within commuting range there is a facility short of workers (2) the vacancies in nearby towns plus people without work are not enough (3) the floor space used at the spaciousness residents want has almost reached the current floor space (4) the materials to add floor space are ready (5) for a higher stage, the water & sewage development level is also sufficient. Distant factories outside commuting range do not count. When floor space grows past a stage's cap, the town rises to the next stage. The state can also add floor space for state housing by order."
 
 #: server/templates/web/help.html:344
 msgid "町のマスは「延べ床」を持ち、床は最低の広さ（1人12㎡）で詰めて住める人数で数えます（居住上限）。床が足されて段階の上限を超えると、次の段階（村・町・都市・大都市・高層都市・超高層都市）に上がります。"
@@ -15577,11 +15577,11 @@ msgstr "Towns are not housing built by hand; they form automatically near jobs. 
 
 #: server/templates/web/help_hakoniwa.html:118
 msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字はふつうの手引きの「町の段階」の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。"
-msgstr ""
+msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the \"Town Stages\" table of the ordinary guide). Towns grow into a High-Rise City or Skyscraper City only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward."
 
 #: server/templates/web/help.html:3939
 msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、ひとりでに育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。"
-msgstr ""
+msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the table below). Towns grow into a High-Rise City or Skyscraper City on their own only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward. However, when built by the state order \"Housing Construction (State Floors)\", they can be built up to High-Rise City or Skyscraper City even if there is empty plain."
 
 #: server/templates/web/facilities.html:10
 msgid "町を除く全施設（民営・建設中を含む）です。損益は直近のターン、合計は直近 %(turns)s ターンの合計です。国庫直轄の施設は自分の預金を持ちません（お金は国庫が出し入れします）。"
@@ -18663,7 +18663,7 @@ msgstr "Trade and Foreign Exchange Clauses"
 
 #: server/templates/web/help.html:1775
 msgid "貿易には2つの道があります。(1)貿易圏を通す道: 商社が自動で、島の市場と貿易圏の市場の値段の差が、取り分と運賃を超えるときに、港と船で運んで売り買いします。値段は為替のレートで自国の通貨と決済通貨を替えて比べます。(2)二国間契約: 売る国が国の倉庫から（足りなければ市場で買って）出し、船で運び、買う国の市場に出す（既定）か国の倉庫に置きます。代金は約束した通貨で、買う国が払います。荷が動くには、港と船（燃料を使い、古くなります）と代金の通貨が要ります。電力は運べません。"
-msgstr ""
+msgstr "Trade has two routes. (1) Through a trade bloc: trading companies automatically carry goods by port and ship and trade when the price gap between the island market and the bloc market exceeds their cut and the freight. Prices are compared by converting your currency and the settlement currency at the exchange rate. (2) Bilateral contracts: the selling country ships goods from the state warehouse (buying on the market if short) by ship, and the buying country puts them on its market (the default) or in the state warehouse. The buying country pays in the promised currency. For cargo to move, a port, ships (which use fuel and age) and the payment currency are needed. Electric power cannot be carried."
 
 #: server/templates/web/trade.html:81
 msgid "貿易に打てる手"
@@ -18671,7 +18671,7 @@ msgstr "Moves Available in Trade"
 
 #: server/templates/web/help.html:1775
 msgid "貿易の2つの道"
-msgstr ""
+msgstr "The Two Routes of Trade"
 
 #: server/templates/web/trade.html:100
 #: server/templates/web/trade_blocs.html:5
@@ -19234,11 +19234,11 @@ msgstr "Military Items"
 
 #: server/templates/web/help.html:3320
 msgid "軍は次の順につくります。(1)兵舎（陸の部隊）か軍港（艦隊）を建てる (2)志願か徴兵で、兵・乗員を集める (3)武器や軍艦などの装備を、国防費の装備の分で、国の倉庫と市場からそろえる (4)編成する。足りないうちは編成中のままなので、(3)に戻って足りない物を足す (5)国の倉庫に、石油燃料の補給の目標を置く (6)部隊は島の地図から、艦隊は世界マップから動かし、宣戦する。兵の賃金と食べ物は国防費から毎月払い、賃金が遅れると士気が、食べ物が尽きると練度が落ちます。"
-msgstr ""
+msgstr "A military is built in this order: (1) build a Barracks (for land units) or a Naval Base (for fleets) (2) gather soldiers and crews by volunteers or conscription (3) assemble equipment such as weapons and warships from the state warehouse and the market with the equipment share of defense spending (4) form the unit. Until everything is ready it stays in formation, so return to (3) and add what is missing (5) set a supply target for petroleum fuel in the state warehouse (6) move units from the island map and fleets from the world map, and declare war. Soldiers' wages and food are paid monthly from defense spending; if wages are late, morale falls, and if food runs out, proficiency falls."
 
 #: server/templates/web/help.html:3320
 msgid "軍をつくって動かすまでの手順"
-msgstr ""
+msgstr "Steps to Build and Move a Military"
 
 #: server/templates/web/military_commands.html:41
 msgid "軍港がありません。建ち終わった軍港が必要です。"
@@ -19545,7 +19545,7 @@ msgstr "Farms make Grain, Fishing Ports make Fish, Ranches make Meat using Grain
 
 #: server/templates/web/help.html:883
 msgid "農場が穀物を、漁港が魚を作ります。牧場は穀物を餌に肉を、食品工場は穀物と電力から食品を作ります。穀物はそのままでも売られます。4つの食べ物は島の市場で売り買いされ、住民（家計）は好みの献立で4つに分けて食べ、豊かな層ほど穀物を減らします。兵は食品を食べ、国の倉庫に蓄えます。国の倉庫は穀物を蓄え、値上がりや飢えのときに売りに出します。売れ残りは日持ちを過ぎると捨てられ、魚と肉は日持ちが短いのですぐ傷みます。"
-msgstr ""
+msgstr "Farms produce grain and fishing ports produce fish. Ranches turn grain into meat as feed, and food factories make food from grain and electricity. Grain is also sold as it is. The four foods are traded on the island market, and residents (households) eat them divided among the four by their preferred menu, with richer layers eating less grain. Soldiers eat food, and the state warehouse stores it. The state warehouse stores grain and puts it on sale when prices rise or hunger threatens. Unsold goods are discarded once past their shelf life; fish and meat have short shelf lives and spoil quickly."
 
 #: server/templates/web/help.html:825
 msgid "農場と牧場の産出に、そのまま掛かります。肥沃度の高い土地ほど多く作れます。"
@@ -19578,7 +19578,7 @@ msgstr "Farms replant fields a part at a time. It is not a system that uniformly
 
 #: server/templates/web/help.html:1161
 msgid "農場は手作業から機械化、近代化へ、工事で上がります。手作業は働き手が多く、収穫は少なめで、機械も肥料もありません。機械化は働き手が大きく減り、収穫が少し増え、石油燃料を毎月使い、機械は傷みます。近代化は用水路を引き、肥料（化学品）をたくさん使って、収穫が大きく増えます。標準の計画の国は、人手が足りないとき機械化し、食料が足りず新しい平地もないとき近代化します。"
-msgstr ""
+msgstr "Farms rise by works from manual labor to mechanization to modernization. Manual labor uses many workers and harvests are smaller, with no machinery or fertilizer. Mechanization greatly reduces workers, slightly increases the harvest, uses petroleum fuel every month, and machinery wears out. Modernization draws irrigation channels and uses much fertilizer (chemicals), greatly increasing the harvest. A standard planned country mechanizes when labor is short, and modernizes when food is short and no new plains are available."
 
 #: server/templates/web/help.html:1157
 msgid "農場は規模でなく段階で集約します。"
@@ -21371,7 +21371,7 @@ msgstr "Check not only food, but also raw materials, electric power, and money t
 
 #: server/templates/web/help.html:883
 msgid "食べ物の作られ方と食べ方"
-msgstr ""
+msgstr "How Food Is Made and Eaten"
 
 #: server/templates/web/help.html:3691
 msgid "食べ物の輸入が止まると、住民の暮らしにも響きます。"
