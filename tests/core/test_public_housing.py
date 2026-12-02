@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import copy
+import math
 
 import pytest
 
@@ -253,6 +254,76 @@ def test_in_a_planned_country_households_buy_no_housing_but_in_a_market_one_they
         Housing().run_island(island, context(game, planned))
     assert island.economy.housing["move"] == {}  # 計画経済の国: 家計は買わない
     assert island.economy.housing["want"] == {}
+
+
+def _lacking_planned_village(game, world):
+    """床が望みの 7 割しかない村のある計画経済の島（人手の足りない所の育ちは止めて見る）。"""
+    island = _planned_island(world)
+    pos, home = _village(game, island)
+    spec = game.config.get("housing.space")
+    status = dwelling_status(game.defs, game.config, island, homes_of(island, game.config))
+    home.ext[fac.FLOOR] = int(status[pos].want / spec["min"] * 0.7)
+    island.economy.housing["stock"] = {}
+    pub.state(island)["stock"] = {}
+    return island, pos, home
+
+
+def test_the_state_housing_plan_adds_public_floor_where_space_is_short(game, base, monkeypatch):
+    """PO-66: 計画経済の国は、望む広さに足りない町に、住む人みなの足りない床の年 move_rate を
+    国の資材から国の床として足す。家計は買わない。"""
+    from hakoniwa_core.modules import population
+
+    monkeypatch.setattr(population, "vacancies_of", lambda *args, **kwargs: [])
+    world = copy.deepcopy(base)
+    island, pos, home = _lacking_planned_village(game, world)
+    spec = game.config.get("housing.space")
+    before = fac.floor_of(game.defs, home)
+    public_before = pub.floor_of(home)
+    d = dwelling_status(game.defs, game.config, island, homes_of(island, game.config))[pos]
+    lack = (d.want - d.nominal) / spec["min"]  # 失業している家計の分も入れた、足りない床
+    _public_stock(game, island, before, before + int(lack), times=2)
+    ctx = context(game, world)
+    for _ in range(12):
+        Housing().run_island(island, ctx)
+    added = fac.floor_of(game.defs, home) - before
+    assert 0 < added <= lack
+    assert added == pytest.approx(lack * spec["move_rate"], rel=0.5)
+    assert pub.floor_of(home) - public_before == added  # 足した床は国の床
+    assert island.economy.housing["move"] == {}  # 家計は住宅の資材を買わない
+
+
+def test_the_state_housing_plan_orders_only_this_turns_materials(game, base, monkeypatch):
+    """PO-66: 資材がなければ、そのターンに建てる分（足りない床の年 move_rate の 12 分の 1）だけを
+    国の注文に書く。何か月たっても、ためた分をまとめて注文しない。切なら国は建てない。"""
+    from hakoniwa_core.modules import population
+
+    monkeypatch.setattr(population, "vacancies_of", lambda *args, **kwargs: [])
+    world = copy.deepcopy(base)
+    island, pos, home = _lacking_planned_village(game, world)
+    spec = game.config.get("housing.space")
+    before = fac.floor_of(game.defs, home)
+    d = dwelling_status(game.defs, game.config, island, homes_of(island, game.config))[pos]
+    lack = (d.want - d.nominal) / spec["min"]
+    monthly = math.ceil(lack * spec["move_rate"] / 12)
+    expected = fac.floor_materials(game.defs, before, before + monthly)
+    ctx = context(game, world)
+    # 切: 計画経済の国は、望む広さが足りなくても住み替えの分を建てない（前の動き）。島のほかの町や
+    # 開拓の分の注文はあるので、入との差で見る
+    monkeypatch.setitem(game.config.get("housing"), "state_plan", False)
+    off = copy.deepcopy(island)
+    Housing().run_island(off, ctx)
+    other = pub.state(off)["want"]
+    monkeypatch.setitem(game.config.get("housing"), "state_plan", True)
+    first = None
+    for _ in range(6):
+        Housing().run_island(island, ctx)
+        assert fac.floor_of(game.defs, home) == before
+        want = pub.state(island)["want"]
+        for good, qty in expected.items():  # この村の、そのターンに建てる分は入っている
+            assert want.get(good, 0) - other.get(good, 0) >= qty
+        first = first or dict(want)
+        assert want == first  # 建てられなくても、注文はためた分まで膨らまない
+    assert home.ext[fac.FLOOR_DUE] > monthly  # 建てられなかった分は年の分までためる
 
 
 def test_the_world_runs_with_public_housing_and_the_books_balance(game, base):

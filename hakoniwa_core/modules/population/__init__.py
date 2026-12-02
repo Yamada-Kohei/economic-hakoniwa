@@ -1732,8 +1732,10 @@ class Housing(IslandStage):
         for pos, home in homes.items():  # このターンに建った村
             if pos not in status or status[pos].nominal != fac.floor_of(defs, home) * min_space:
                 status[pos] = _with_home(defs, config, status.get(pos), home)
-        if island.has_economy and not public:  # 計画経済の家計は住宅の資材を買わない
-            self._relocate(island, ctx, h, homes, status, dry)
+        # 計画経済の家計は住宅の資材を買わない。代わりに国が住宅計画で、望む広さに足りない町に床を
+        # 足す（housing.state_plan。ソ連の住宅建設の計画と待ち列）
+        if island.has_economy and (not public or h.get("state_plan")):
+            self._relocate(island, ctx, h, homes, status, dry, public)
         self._watch_water(island, defs, homes, dry)
         self._record(island, ctx, homes)
         # 2ターン続けて資材を買えなかったときだけ知らせる
@@ -2048,6 +2050,7 @@ class Housing(IslandStage):
         homes: dict[Pos, Facility],
         status: dict[Pos, Dwelling],
         dry: set[Pos],
+        public: bool = False,
     ) -> None:
         """住み替え（W-201）: 望む広さに足りない層は、足りない床の housing.space.move_rate（毎年
         引っ越すか建て替える世帯の割合）を、毎ターンの 12 分の 1 ずつ、住むマスに足す。失業している
@@ -2055,6 +2058,12 @@ class Housing(IslandStage):
         要る資材を economy.housing["move"]（層ごと）に書いて次のターンに買う。広すぎても売らない。
         housing.upgrade_without_subsistence が入なら、村→町の一段は、自給の人の分を外した望みで
         決める。
+
+        public（計画経済の国の住宅計画。housing.state_plan、PO-66）なら、国が住む人みな（失業して
+        いる家計も）の足りない床を同じ割合で、国が住宅費で買った資材から国の床として足す。足りない
+        床の多い町から先に建て、要る資材はそのターンに建てる分（足りない床の年の move_rate の
+        12 分の 1）だけを国の資材の注文（public の want）に足す（標準の計画はその 1 年分を住宅費に
+        入れる。ためた分をまとめて買わない）。
         """
         defs = ctx.defs
         spec = h["space"]
@@ -2063,8 +2072,9 @@ class Housing(IslandStage):
         kind = fac.housing_kind(ctx.config)
         radius = ctx.config.get("labor.commute_radius")
         housing = island.economy.housing
-        held = housing["stock"]
+        held = pub.state(island)["stock"] if public else housing["stock"]
         move: dict[str, dict[str, int]] = housing["move"]
+        plan_want: dict[str, int] = pub.state(island)["want"] if public else {}
         without_sub = bool(h.get("upgrade_without_subsistence"))
         share = fac.labor_share(defs, island) if without_sub else 0.0
         order = sorted(
@@ -2073,7 +2083,8 @@ class Housing(IslandStage):
         )
         for pos in order:
             d, home = status[pos], homes[pos]
-            buyers = {n: w for n, w in d.layers.items() if n != JOBLESS and w > 0}
+            # 国の住宅計画は住む人みなの分を建てる（失業している家計も国の床に入る）
+            buyers = {n: w for n, w in d.layers.items() if (public or n != JOBLESS) and w > 0}
             floor = fac.floor_of(defs, home)
             if not buyers or floor >= top:
                 home.ext.pop(fac.FLOOR_DUE, None)
@@ -2116,11 +2127,18 @@ class Housing(IslandStage):
                         fac.floor_materials(defs, floor, floor + bought).items()
                     ):
                         stock.take(held, good, qty)
-                    Housing._add_floor(island, defs, home, floor + bought)
+                    Housing._add_floor(island, defs, home, floor + bought, public)
                     floor += bought
                     due -= bought
                     room -= bought
             # 足りなかった分を、次のターンに買う
+            if public:  # 国はそのターンに建てる分だけ注文する（ためた分をまとめて買わない）
+                count = min(math.ceil(lack * rate), room)
+                if count > 0:
+                    for good, qty in fac.floor_materials(defs, floor, floor + count).items():
+                        plan_want[good] = plan_want.get(good, 0) + qty
+                home.ext[fac.FLOOR_DUE] = round(due, 6)
+                continue
             count = min(int(due), room)
             if count > 0:
                 total = sum(buyers.values())
