@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy
 
 from server.web.models import AccessCounter, KiribanGetter, SiteUpdate
 
@@ -29,6 +30,6 @@ class SiteUpdateAdmin(admin.ModelAdmin):
     search_fields = ["text"]
     date_hierarchy = "date"
 
-    @admin.display(boolean=True, description="コミットから")
+    @admin.display(boolean=True, description=gettext_lazy("コミットから"))
     def from_commit(self, obj):
         return bool(obj.key and obj.key.startswith("git:"))

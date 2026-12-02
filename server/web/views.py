@@ -142,7 +142,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
         # 持ち主の「今月すべきこと」（急ぐ順。国の要約の todo と同じ。UI-76）と、国のまとめの貿易の
         # 1 行（国の要約の trade と同じ。W-247 (8)）
         context["todo"] = todo
-        context["trade"] = overview.trade_brief(stats, currency)
+        context["trade"] = overview.trade_brief(stats, currency, island)
     return context
 
 
