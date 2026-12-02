@@ -241,14 +241,15 @@ def test_hungry_households_spend_the_budget_below_the_band_top_with_reach_ratios
     その倍の値段で食費いっぱいになる所にも段を置くので、今の値段のあたりで約定しても食費をほぼ
     使い切る。どの値段でも食費の限りを超えない。"""
     steps = game.config.get("household.hungry")["steps"]
-    assert game.config.get("household.hungry").get("reach_ratios", []) == []  # 既定は切
+    ratios = tuple(game.config.get("household.hungry")["reach_ratios"])
+    assert ratios == (0.95, 0.9, 0.85)  # 既定は入
     menu = _menu()
     need = 100 * QUANTITY_SCALE
     whole = gross_cost(100, need, menu.rate, menu.tax["grain"])
     budget = whole * 60 // 100
     shares = {"grain": need}
     off = hungry_food_orders(need, shares, shares, menu, budget, steps)
-    on = hungry_food_orders(need, shares, shares, menu, budget, steps, (0.95, 0.9, 0.85))
+    on = hungry_food_orders(need, shares, shares, menu, budget, steps, ratios)
     at = {"grain": 90}
     assert _spent_at(off, at, menu) < budget * 0.92
     assert _spent_at(on, at, menu) >= budget * 0.97
