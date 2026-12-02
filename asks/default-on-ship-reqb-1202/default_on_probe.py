@@ -1,0 +1,174 @@
+"""海運の再参入（trade.shipping_reentry）と要望 B（market.shortage_response）を、既定で入にしてよいかの測り。
+
+simulate を --gate --out つきで回し（崩れの数え）、config の raw を実行時に書き換えて切／入を選ぶ
+（game.yaml は書き換えない）。毎ターンの終わりに次を数え、<名前>.dflt.json に書く:
+
+- 品切れ（島の economy.ext["shortage"] = 品切れが続いている財 → ターン数）: 財ごとに、品切れの島×ターン
+  の数、3 ターン以上続いている島×ターンの数（long_turns）、3 ターン目に達した回数（long_events）。
+  経済の形（市場・混合・計画）ごとに分ける
+- 海運: 151 ターン以降、港のある島×ターンの数、うち地元の海運の会社が無い島×ターンの数（port_no_firm）、
+  地元の海運が運んだ量の合計（carried）、他国・借りの船に払った運賃の合計（import.freight）、
+  海運の会社の倒れ（facility_bankrupt・foreclosure_demolished・facility_demolished）の記録、再参入の
+  記録（引き継ぎ・後継・足りずに置けなかった）
+- 10 ターンおき、経済の形ごとに: 人口、GDP、実質 GDP（GDP ÷ 物価指数 × 100 を島ごとに足す）、物価指数の
+  合計と島の数、港があって海運の会社が無い島の数
+
+    python default_on_probe.py --arm off|ship|reqb|both --scenario plan --seed 17 --turns 1200 --name do-off-long-plan-s17
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from collections import Counter
+
+from hakoniwa_core import simulate
+from hakoniwa_core.trade import island_state, port_of, shipping_of
+
+EVERY = 10
+START = 151
+LONG_RUN = 3  # 品切れが何ターン続いたら「長い品切れ」か
+FAIL_KINDS = ("facility_bankrupt", "foreclosure_demolished", "facility_demolished")
+REENTRY_KINDS = ("shipping_transferred", "shipping_fleet_to_warehouse", "shipping_successor", "shipping_reentry_blocked")
+ARMS = {
+    "off": (False, False),
+    "ship": (True, False),
+    "reqb": (False, True),
+    "both": (True, True),
+}
+
+
+def main(argv: list[str]) -> int:
+    arm = argv[argv.index("--arm") + 1]
+    name = argv[argv.index("--name") + 1]
+    ship_on, reqb_on = ARMS[arm]
+    rest, skip = [], False
+    for a in argv:
+        if skip:
+            skip = False
+            continue
+        if a in ("--arm", "--name"):
+            skip = True
+            continue
+        rest.append(a)
+    original = simulate.load_game
+    rows: list[dict] = []
+    short = {"turns": Counter(), "long_turns": Counter(), "long_events": Counter()}
+    short_by_regime: dict[str, dict[str, Counter]] = {}
+    ship = {
+        "port_island_turns": 0,
+        "port_no_firm_turns": 0,
+        "firm_turns": 0,
+        "carried": 0,
+        "freight_paid": 0,
+        "failures": [],
+        "events": Counter(),
+        "short_load_turns": 0,
+    }
+
+    def load_game(path=None):
+        game = original(path)
+        game.config.raw["trade"]["shipping_reentry"] = ship_on
+        game.config.raw["market"]["shortage_response"] = reqb_on
+        config = game.config
+        shipping_kind = config.get("trade.shipping_facility")
+        run = game.engine.run_turn
+
+        def run_turn(world):
+            report = run(world)
+            t = world.turn
+            for island in world.islands.values():
+                if not island.has_economy:
+                    continue
+                regime = island.regime.get("economy", "?")
+                found = island.economy.ext.get("shortage", {}) or {}
+                by = short_by_regime.setdefault(
+                    regime, {"turns": Counter(), "long_turns": Counter(), "long_events": Counter()}
+                )
+                for good, n in found.items():
+                    short["turns"][good] += 1
+                    by["turns"][good] += 1
+                    if n >= LONG_RUN:
+                        short["long_turns"][good] += 1
+                        by["long_turns"][good] += 1
+                    if n == LONG_RUN:
+                        short["long_events"][good] += 1
+                        by["long_events"][good] += 1
+                for entry in island.log:
+                    if entry.kind in FAIL_KINDS and entry.args.get("facility") == shipping_kind:
+                        ship["failures"].append({"t": t, "island": island.id, "kind": entry.kind})
+                    if entry.kind in REENTRY_KINDS:
+                        ship["events"][entry.kind] += 1
+                if t < START:
+                    continue
+                has_port = port_of(island, config) is not None
+                f = shipping_of(island, config)
+                if has_port:
+                    ship["port_island_turns"] += 1
+                    if f is None:
+                        ship["port_no_firm_turns"] += 1
+                if f is not None:
+                    ship["firm_turns"] += 1
+                    loads = f.economy.get("carried", [])
+                    ship["carried"] += loads[-1] if loads else 0
+                ship["freight_paid"] += island.stats.get("import.freight", 0) or 0
+                if (island_state(island).get("reentry_short_load") or 0) > 0:
+                    ship["short_load_turns"] += 1
+            if t % EVERY == 0:
+                rows.extend(_rows(world, config))
+            return report
+
+        game.engine.run_turn = run_turn
+        return game
+
+    simulate.load_game = load_game
+    code = simulate.main(rest + ["--gate", "--out", f"{name}.json"])
+    out = {
+        "arm": arm,
+        "args": rest,
+        "every": EVERY,
+        "rows": rows,
+        "short": {k: dict(v) for k, v in short.items()},
+        "short_by_regime": {r: {k: dict(v) for k, v in d.items()} for r, d in short_by_regime.items()},
+        "ship": {**ship, "events": dict(ship["events"])},
+    }
+    with open(f"{name}.dflt.json", "w", encoding="utf-8") as fh:
+        json.dump(out, fh)
+    # 崩れがあると simulate は 1 を返す。結果のファイルができていれば測りとしては済み
+    return 0 if os.path.exists(f"{name}.json") else (code or 1)
+
+
+def _rows(world, config) -> list[dict]:
+    groups: dict[str, list] = {}
+    for island in world.islands.values():
+        if island.has_economy:
+            groups.setdefault(island.regime.get("economy", "?"), []).append(island)
+    out = []
+    for regime, islands in sorted(groups.items()):
+        row = {
+            "turn": world.turn,
+            "regime": regime,
+            "islands": len(islands),
+            "population": 0,
+            "gdp": 0.0,
+            "real_gdp": 0.0,
+            "cpi_sum": 0.0,
+            "port_no_firm": 0,
+        }
+        for island in islands:
+            s = island.stats
+            row["population"] += sum(t.population for t in island.tiles)
+            gdp = s.get("gdp", 0) or 0
+            cpi = s.get("cpi", 0) or 0
+            row["gdp"] += gdp
+            row["real_gdp"] += gdp * 100.0 / cpi if cpi else 0.0
+            row["cpi_sum"] += cpi
+            if port_of(island, config) is not None and shipping_of(island, config) is None:
+                row["port_no_firm"] += 1
+        out.append(row)
+    return out
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
