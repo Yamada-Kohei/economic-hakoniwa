@@ -8,6 +8,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
+from hakoniwa_core.i18n import gettext
+
 
 @dataclass(frozen=True)
 class PackInfo:
@@ -144,7 +146,7 @@ class Defs:
         if key in names:
             return names[key]
         outputs = self.facilities[facility]["recipes"][recipe]["outputs"]
-        return "・".join(self.name("goods", g, lang) for g in outputs) or recipe
+        return gettext("・").join(self.name("goods", g, lang) for g in outputs) or recipe
 
     def unit_name(self, good: str, lang: str = "ja") -> str:
         """資源の量の単位の表示名（トンなど）。単位を決めていなければ空。"""

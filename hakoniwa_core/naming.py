@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import random
 from collections.abc import Mapping
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import Facility, IslandState, LogEntry
 
 AUTO_NAME = "auto_name"  # 施設の ext: 生まれたときに決めて残す自動の名前

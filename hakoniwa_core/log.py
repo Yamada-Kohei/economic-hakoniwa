@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import re
 import string
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.dates import Calendar
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.i18n import gettext
 
 # 引数の名前ごとに、どの表示名に置き換えるか
 _ARG_KINDS = {
