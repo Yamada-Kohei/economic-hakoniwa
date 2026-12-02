@@ -14,7 +14,7 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import GENERAL, JOBLESS, OWNERS, household
+from hakoniwa_core.economy import GENERAL, JOBLESS, OWNERS, debt, household
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.modules.population import (
     Housing,
@@ -265,7 +265,15 @@ def _lacking_planned_village(game, world):
     home.ext[fac.FLOOR] = int(status[pos].want / spec["min"] * 0.7)
     island.economy.housing["stock"] = {}
     pub.state(island)["stock"] = {}
+    _surplus(island, 10**12)  # 借金のない国
     return island, pos, home
+
+
+def _surplus(island, monthly):
+    """国の収入を毎月 monthly、ほかの支出と国債をなしにする（借金の重さが増えない国）。"""
+    island.economy.finance[debt.REVENUE] = [monthly] * 12
+    island.economy.spending = {}
+    island.bonds = []
 
 
 def test_the_state_housing_plan_adds_public_floor_where_space_is_short(game, base, monkeypatch):
@@ -326,36 +334,63 @@ def test_the_state_housing_plan_orders_only_this_turns_materials(game, base, mon
     assert home.ext[fac.FLOOR_DUE] > monthly  # 建てられなかった分は年の分までためる
 
 
-def test_upkeep_leaves_the_materials_bought_for_growth(game, base, monkeypatch):
-    """PO-67: 前のターンに建て増しのために買うと書いた資材には、家の手入れが手を付けず、手入れの分は
-    手入れとして次のターンに買い足す。切なら手入れが先に使う（前の動き）。"""
+def test_the_state_housing_plan_pauses_while_the_debt_grows_heavier(game, base, monkeypatch):
+    """PO-66: 国の借金の対年収入比が 1 年前より重い間は、国は住宅に新しく投じない（住宅計画の分を
+    注文せず、建てられなかった分をためる）。重くなっていなければ注文する。"""
+    from hakoniwa_core.modules import population
+
+    monkeypatch.setattr(population, "vacancies_of", lambda *args, **kwargs: [])
+    world = copy.deepcopy(base)
+    island, pos, home = _lacking_planned_village(game, world)
+    yearly = debt.annual_revenue(island.economy)
+
+    def run(ratio_now):
+        test = copy.deepcopy(island)
+        pub.state(test)["debt_revenue"] = [1.0] * 13  # 1 年前も今も、借金は収入の 1 年分
+        monkeypatch.setattr(population.debt, "total_debt", lambda _i: int(yearly * ratio_now))
+        Housing().run_island(test, context(game, world))
+        return test, test.economy.housing["public"]["debt_revenue"]
+
+    steady, history = run(1.0)
+    assert history[-1] <= history[0]  # 重くなっていなければ進める
+    heavier, history = run(1.5)
+    assert history[-1] > history[0]  # 1 年前より重い
+
+    def plan_goods(test):  # この村の住宅計画の分の資材（ほかの注文と分けるため、切との差で見る）
+        return sum(pub.state(test)["want"].values())
+
+    assert plan_goods(steady) > plan_goods(heavier)
+    village = homes_of(heavier, game.config)[pos]
+    assert village.ext[fac.FLOOR_DUE] > 0  # 建てられなかった分はためる
+
+
+def test_upkeep_orders_what_it_used_so_growth_materials_are_bought_back(game, base, monkeypatch):
+    """PO-67: 家の手入れの注文は、在庫から使えた分も含めて、そのターンに傷んだ分の全部にする（市場は
+    建て増しの分と合わせた量まで在庫をそろえるので、建て増しの資材が残る）。切なら足りない分だけ。"""
     world = copy.deepcopy(base)
     island = _planned_island(world)
     pos, home = _village(game, island)
     full = fac.HOUSING_FULL
     floor = fac.floor_of(game.defs, home)
     pub.set_floor(home, floor)  # 村の床をぜんぶ国の床にする
-    home.economy[fac.HOUSING_CONDITION] = full * 9 // 10
-    growth = fac.floor_materials(game.defs, floor, floor + 10)
-    homes = homes_of(island, game.config)
+    homes = {pos: home}
 
-    def run(reserve_on):
+    def run(ahead):
         held = pub.state(island)
         held["stock"] = {}
         _public_stock(game, island, floor, floor + 10)
         held["repair"] = {}
         home.economy[fac.HOUSING_CONDITION] = full * 9 // 10
-        monkeypatch.setitem(game.config.get("housing"), "reserve_growth", reserve_on)
-        h = game.config.get("housing")
-        reserve = ({}, dict(growth)) if reserve_on else ({}, {})
-        Housing._maintain(island, game.defs, h, homes, reserve)
-        return {g: stock.total(held["stock"], g) for g in growth}, dict(held["repair"])
+        monkeypatch.setitem(game.config.get("housing"), "replenish_upkeep", ahead)
+        Housing._maintain(island, game.defs, game.config.get("housing"), homes)
+        return dict(held["repair"]), home.economy[fac.HOUSING_CONDITION]
 
-    kept, repair = run(True)
-    assert kept == {g: q for g, q in growth.items()}  # 建て増しの資材は残る
-    assert repair  # 手入れの分は次のターンに買う
-    used, _ = run(False)
-    assert any(used[g] < growth[g] for g in growth)  # 切: 手入れが先に使う
+    repair, mended = run(True)
+    assert repair  # 使えた分を次のターンに買い足す
+    assert mended > full * 9 // 10  # 手入れは在庫から先に直す
+    before, mended_off = run(False)
+    assert mended_off == mended  # 直る量は同じ（手入れが先のまま）
+    assert sum(before.values()) < sum(repair.values())  # 切: 足りない分だけ
 
 
 def test_the_world_runs_with_public_housing_and_the_books_balance(game, base):
@@ -374,3 +409,30 @@ def test_the_world_runs_with_public_housing_and_the_books_balance(game, base):
     assert pub.floor_of(home) > 0
     assert fac.floor_of(game.defs, home) > fac.floor_of(game.defs, _village_cap_home(game, base))
     assert market.stats.get("housing.rent", 0) > 0
+
+
+def test_no_new_village_beside_an_empty_one(game, base, monkeypatch):
+    """PO-68: 人手の足りない所で新しい村を建てるのは、通勤の範囲に誰も住んでいない町がないときだけ。
+    切なら、空の村のそばにも建てる（前の動き）。"""
+    from hakoniwa_core.modules import population
+
+    def homes_after(skip):
+        world = copy.deepcopy(base)
+        island = _planned_island(world)
+        pos, _ = _village(game, island)
+        island.tile(*pos).population = 0  # 誰も住んでいない村
+        _surplus(island, 10**12)  # 借金の重さが増えない国（国が住宅に投じる）
+        pub.state(island)["debt_revenue"] = []
+        capacity = game.defs.settlements[game.defs.settlement_levels()[0]]["capacity"]
+        _public_stock(game, island, 0, capacity, times=3)
+        monkeypatch.setattr(
+            population, "vacancies_of", lambda *args, **kwargs: [(pos, 3, 10**7, 0)]
+        )
+        monkeypatch.setitem(game.config.get("housing"), "skip_beside_empty", skip)
+        monkeypatch.setitem(game.config.get("housing"), "max_upgrades_per_turn", 0)
+        before = len(homes_of(island, game.config))
+        Housing().run_island(island, context(game, world))
+        return len(homes_of(island, game.config)) - before
+
+    assert homes_after(True) == 0
+    assert homes_after(False) > 0
