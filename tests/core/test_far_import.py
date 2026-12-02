@@ -13,6 +13,7 @@ import pytest
 from hakoniwa_core.autoplan import plan_turn, queue_orders
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import check
+from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.trade import blocs, island_state, traders, traders_of, world_state
 from hakoniwa_core.trade import money as fxmoney
 from tests.core.test_trade import _context, game, traded  # noqa: F401
@@ -185,3 +186,93 @@ def test_outside_freight_uses_the_distance_to_the_far_bloc(split_runs):
     view = traders.far_views(island)[str(bloc["id"])]
     expected = blocs.view_of(world, bloc, island.id)["cells"]
     assert view["cells"] == expected
+
+
+def test_far_freight_surcharge_raises_the_import_cost(game, split_runs):  # noqa: F811
+    """圏の外の荷は運賃が trade.far_freight 倍になり、輸入の原価が上がる（既定は 1.5 倍）。"""
+    assert game.config.get("trade.far_freight") == 1.5
+    world = copy.deepcopy(split_runs[True][0])
+    island, bloc, good = _far_good(world)
+    r = trade_stage._Round(world, _context(game, world))
+    before = game.config.raw["trade"].get("far_freight")
+    game.config.raw["trade"]["far_import"] = True
+    try:
+        surcharged, _ = r._import_terms(island, good, bloc)
+        game.config.raw["trade"]["far_freight"] = 1.0
+        plain, _ = r._import_terms(island, good, bloc)
+    finally:
+        game.config.raw["trade"]["far_freight"] = before
+        game.config.raw["trade"]["far_import"] = False
+    assert surcharged is not None and plain is not None
+    assert surcharged.cost > plain.cost
+
+
+def test_switch_on_without_far_candidates_matches_off(game, traded):  # noqa: F811
+    """圏が 1 つだけの世界では圏の外の候補がないので、入にしても世界の指紋は切と同じ。"""
+    digests = {}
+    for far in (False, True):
+        world = copy.deepcopy(traded[0])
+        _run(game, world, 4, far)
+        digests[far] = world_digest(world)
+    assert digests[True] == digests[False]
+
+
+def _warmed_split(game, traded, turns=4):  # noqa: F811
+    """圏を 2 つに分け、入で turns ターン回して圏の外の狙いが立った世界。"""
+    world = copy.deepcopy(traded[0])
+    _split(world)
+    _run(game, world, turns, True)
+    return world
+
+
+def test_no_foreign_money_no_far_import(game, traded):  # noqa: F811
+    """圏の外の決済通貨（外貨）を持たなければ、圏の外の買い注文は出ない。"""
+    world = _warmed_split(game, traded, turns=TURNS)
+    game.config.raw["trade"]["far_import"] = True
+    try:
+        r = trade_stage._Round(world, _context(game, world))
+        found = None
+        for island in world.islands.values():
+            for f in traders_of(island, game.config):
+                entity = trade_stage.entity_of(game.config, f)
+                left = traders.capacity(game.config, f)
+                for good, item in traders.goods_of(f).items():
+                    if (
+                        item.get("dir") != traders.IMPORT
+                        or item.get("bm") is None
+                        or not traders.is_far(island, item["bm"])
+                    ):
+                        continue
+                    bloc = blocs.find(world, item["bm"])
+                    order = r._import_order(island, f, entity, item, good, bloc, left, {})
+                    if order is not None:
+                        found = (island, f, entity, item, good, bloc, left)
+                        break
+                if found is not None:
+                    break
+            if found is not None:
+                break
+        assert found is not None  # 外貨があれば圏の外の買い注文が出る
+        island, f, entity, item, good, bloc, left = found
+        fxmoney.holdings(island).get(entity, {}).pop(str(bloc["currency"]), None)
+        assert r._import_order(island, f, entity, item, good, bloc, left, {}) is None
+    finally:
+        game.config.raw["trade"]["far_import"] = False
+
+
+def test_embargo_stops_far_imports(game, traded):  # noqa: F811
+    """入っていない圏の加盟国を禁輸すれば、圏の外からは買えない。"""
+    base = _warmed_split(game, traded)
+    control = copy.deepcopy(base)
+    blocked = copy.deepcopy(base)
+    for isl in blocked.islands.values():
+        for b in blocs.blocs(blocked):
+            if isl.id not in b["members"]:
+                for m in b["members"]:
+                    isl.policy.embargoes[str(m)] = []
+    counts = {}
+    for name, w in (("control", control), ("blocked", blocked)):
+        _run(game, w, 1, True)
+        counts[name] = len(_far_shipments(w))
+    assert counts["control"] > 0
+    assert counts["blocked"] == 0
