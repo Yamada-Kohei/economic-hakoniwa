@@ -66,6 +66,7 @@ from hakoniwa_core.trade import (
     port_of,
     ports_of,
     send_to_market,
+    ship_exit,
     shipping_of,
     ships,
     started,
@@ -287,6 +288,7 @@ class _Round:
             island = self.world.islands[i]
             ships.scrap(island, self.config, self.turn)
             ships.commission(island, self.defs, self.config, self.turn)
+            ship_exit.exit_idle(island, self.defs, self.config, self.turn)  # W-298（既定は切）
         self.tenders.pay_penalties()
         self._requests()
         self._fx()

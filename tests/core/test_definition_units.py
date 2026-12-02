@@ -13,12 +13,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hakoniwa_core.game import load_game
+from hakoniwa_core.config import default_config_path, load_config
+from hakoniwa_core.defs import load_defs
 from hakoniwa_core.units import to_milli
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "packs" / "base" / "data"
-DEFS = load_game().defs  # 試験は国の大きさの倍 1（tests/conftest.py）
+# 試験は国の大きさの倍 1（tests/conftest.py）。切り替えで定義から外れる作り方（requires_setting）も
+# 見るので、製油所の化学品寄りの作り方を入れた定義を読む
+_CONFIG = load_config(default_config_path())
+_CONFIG.raw["firms"]["refinery_cracking"] = True
+DEFS = load_defs(_CONFIG)
 # 遊ぶ世界の国の大きさの倍（施設の資材とインフラの資材はこの倍で大きくなる。hakoniwa_core/scale.py）
 PEOPLE = yaml.safe_load((ROOT / "game.yaml").read_text(encoding="utf-8"))["scale"]["people"]
 
