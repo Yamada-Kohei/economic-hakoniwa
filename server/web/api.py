@@ -18,6 +18,7 @@ from django.db.models import Count, Max, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods
 
 from hakoniwa_core import facilities as fac
@@ -165,7 +166,7 @@ def order_defs(request):
 def _caution(kind: str) -> dict[str, str]:
     """軽く動かすと戻らない命令の注意（W-255）。ない命令は空。"""
     text = display.ORDER_CAUTIONS.get(kind)
-    return {"caution": text} if text else {}
+    return {"caution": gettext(text)} if text else {}
 
 
 ORDER_UNITS_NOTE = (
