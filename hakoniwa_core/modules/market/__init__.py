@@ -5668,18 +5668,31 @@ class Market(IslandStage):
                 lowered = auction.band(price, width)[0]
                 prices[good] = Market._within_controls(island, ctx, good, lowered)
         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
+        import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
         for good in sorted(wanted):
             if good in quoted or supply.get(good, 0) > 0:
                 continue
+            price = prices.get(good, 1)
             floors = Market._supply_floors(island, ctx, good, prices, rates)
             if good in found and found[good].import_floor > 0:
-                floors.append(found[good].import_floor)
+                landed = found[good].import_floor
+                # W-200: 輸入が引き合う値段が今の値段より安くても、前のターンに島の商社が
+                # 輸入しようとして、外貨・お金・扱える重さ・船などでどれも注文を出せなかった
+                # 財では輸入は来ないので、上げ止めの候補にしない（外貨のない島で、肉の品切れの
+                # 9 割前後が買えない輸入の値段で上げ止まり、新しい牧場の参入の値段まで
+                # 上がらなかった。12-02 掲示板 #7814・#7826）。今の値段以上の候補は上げを
+                # 止めないので、そのまま残す
+                if not (
+                    import_needs_order
+                    and landed < price
+                    and traders.import_blocked(island, ctx.config, good, ctx.turn)
+                ):
+                    floors.append(landed)
             # 新しく建つ施設が参入に見合う値段も、作り始める値段の候補にする（W-186 回2。島で
             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
             entering = entry_price(island, ctx, good)
             if entering is not None:
                 floors.append(entering)
-            price = prices.get(good, 1)
             if floors and min(floors) >= price:
                 price = auction.band(price, width)[1]
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで
