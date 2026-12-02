@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 
 import pytest
+import yaml
 
 from hakoniwa_core import autoplan
 from hakoniwa_core.state import Facility
@@ -28,8 +29,15 @@ def island(game, warmed):
     pytest.skip("鋼鉄を作れる島がない")
 
 
-@pytest.fixture
+NAMES = ("stalled_inputs", "stalled_power", "stalled_feed", "unsold_stop", "power_room")
+
+
+@pytest.fixture(autouse=True)
 def switches(game, monkeypatch):
+    """どの試験も切り替えを全部切にしてから始め、要る物だけ入にする。"""
+    for name in NAMES:
+        monkeypatch.setitem(game.config.raw["autoplan"], name, False)
+
     def turn_on(*names):
         for name in names:
             monkeypatch.setitem(game.config.raw["autoplan"], name, True)
@@ -56,9 +64,14 @@ def _restrained(game, island, candidates):
     return list(autoplan._restrained(island, game.defs, game.config, iter(candidates)))
 
 
-def test_switches_are_off_by_default_and_change_nothing(game, island):
-    for name in ("stalled_inputs", "unsold_stop", "power_room"):
-        assert game.config.get(f"autoplan.{name}") is False
+def test_only_the_stalled_switches_are_on_by_default(game):
+    """原料待ち・電気待ちで止める形（2 回目の測りで合格）だけを既定で入にする。"""
+    with open(game.config.base_dir / "game.yaml", encoding="utf-8") as fh:
+        defaults = yaml.safe_load(fh)["autoplan"]
+    assert {k for k in NAMES if defaults[k]} == {"stalled_inputs", "stalled_power"}
+
+
+def test_all_switches_off_change_nothing(game, island):
     _plant(island, "machinery_plant", "input:steel")
     assert _restrained(game, island, [MACHINES, MACHINES]) == [MACHINES, MACHINES]
 
