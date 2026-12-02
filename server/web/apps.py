@@ -1,11 +1,12 @@
 from django.apps import AppConfig
 from django.db import connections
 from django.db.models.signals import post_migrate
+from django.utils.translation import gettext_lazy
 
 
 class WebConfig(AppConfig):
     name = "server.web"
-    verbose_name = "画面"
+    verbose_name = gettext_lazy("画面")
 
     def ready(self):
         post_migrate.connect(_sync_updates, sender=self)

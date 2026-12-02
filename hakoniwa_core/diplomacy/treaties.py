@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
@@ -188,20 +189,20 @@ def propose(
 
 def _default_title(clauses: list[dict[str, Any]]) -> str:
     names = {
-        cl.CEASEFIRE: "停戦協定",
-        cl.PEACE: "講和条約",
-        cl.NON_AGGRESSION: "不可侵条約",
-        cl.ALLIANCE: "同盟条約",
-        cl.BLOC: "貿易圏の協定",
-        cl.CONTRACT: "貿易の契約",
-        cl.PEG: "固定相場の協定",
-        cl.SWAP: "通貨融通の協定",
-        cl.AID: "援助の約束",
-        cl.FREE_MOVEMENT: "移民の協定",
-        cl.REFUGEES: "難民の受け入れ",
-        cl.NO_NUCLEAR: "核を持たない約束",
+        cl.CEASEFIRE: gettext("停戦協定"),
+        cl.PEACE: gettext("講和条約"),
+        cl.NON_AGGRESSION: gettext("不可侵条約"),
+        cl.ALLIANCE: gettext("同盟条約"),
+        cl.BLOC: gettext("貿易圏の協定"),
+        cl.CONTRACT: gettext("貿易の契約"),
+        cl.PEG: gettext("固定相場の協定"),
+        cl.SWAP: gettext("通貨融通の協定"),
+        cl.AID: gettext("援助の約束"),
+        cl.FREE_MOVEMENT: gettext("移民の協定"),
+        cl.REFUGEES: gettext("難民の受け入れ"),
+        cl.NO_NUCLEAR: gettext("核を持たない約束"),
     }
-    return "・".join(names.get(c["type"], c["type"]) for c in clauses)
+    return gettext("・").join(names.get(c["type"], c["type"]) for c in clauses)
 
 
 def _party_check(treaty: dict[str, Any] | None, island: IslandState) -> str | None:
@@ -338,7 +339,7 @@ def surrender(
         return None
     treaty = {
         "id": next_id(world_state(world), "treaty"),
-        "title": "降伏文書",
+        "title": gettext("降伏文書"),
         "text": "",
         "parties": [winner, loser],
         "proposer": winner,
