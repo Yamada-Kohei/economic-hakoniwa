@@ -1,0 +1,1772 @@
+{
+ "name": "ship-exit-oil-1202",
+ "commit": "7bd421220c7518015a56d62de9399ba96ad43b18",
+ "pool": "any",
+ "files": [
+  "exit_oil_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "oe-off-long-plan-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s17"
+   ],
+   "summary": [
+    "oe-off-long-plan-s17.json",
+    "oe-off-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s17",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s17"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s17.json",
+    "oe-exit-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s17",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s17"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s17.json",
+    "oe-crack-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s17",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s17"
+   ],
+   "summary": [
+    "oe-both-long-plan-s17.json",
+    "oe-both-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-long-plan-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s18"
+   ],
+   "summary": [
+    "oe-off-long-plan-s18.json",
+    "oe-off-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s18",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s18"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s18.json",
+    "oe-exit-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s18",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s18"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s18.json",
+    "oe-crack-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s18",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s18"
+   ],
+   "summary": [
+    "oe-both-long-plan-s18.json",
+    "oe-both-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-long-plan-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s19"
+   ],
+   "summary": [
+    "oe-off-long-plan-s19.json",
+    "oe-off-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s19",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s19"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s19.json",
+    "oe-exit-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s19",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s19"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s19.json",
+    "oe-crack-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s19",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s19"
+   ],
+   "summary": [
+    "oe-both-long-plan-s19.json",
+    "oe-both-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-long-plan-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s20"
+   ],
+   "summary": [
+    "oe-off-long-plan-s20.json",
+    "oe-off-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s20",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s20"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s20.json",
+    "oe-exit-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s20",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s20"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s20.json",
+    "oe-crack-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s20",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s20"
+   ],
+   "summary": [
+    "oe-both-long-plan-s20.json",
+    "oe-both-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-long-plan-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s21"
+   ],
+   "summary": [
+    "oe-off-long-plan-s21.json",
+    "oe-off-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s21",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s21"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s21.json",
+    "oe-exit-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s21",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s21"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s21.json",
+    "oe-crack-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s21",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s21"
+   ],
+   "summary": [
+    "oe-both-long-plan-s21.json",
+    "oe-both-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-long-plan-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-off-long-plan-s22"
+   ],
+   "summary": [
+    "oe-off-long-plan-s22.json",
+    "oe-off-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-long-plan-s22",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-exit-long-plan-s22"
+   ],
+   "summary": [
+    "oe-exit-long-plan-s22.json",
+    "oe-exit-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-long-plan-s22",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-crack-long-plan-s22"
+   ],
+   "summary": [
+    "oe-crack-long-plan-s22.json",
+    "oe-crack-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-long-plan-s22",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "oe-both-long-plan-s22"
+   ],
+   "summary": [
+    "oe-both-long-plan-s22.json",
+    "oe-both-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-plan-s1"
+   ],
+   "summary": [
+    "oe-off-full-plan-s1.json",
+    "oe-off-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-plan-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-plan-s1"
+   ],
+   "summary": [
+    "oe-exit-full-plan-s1.json",
+    "oe-exit-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-plan-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-plan-s1"
+   ],
+   "summary": [
+    "oe-crack-full-plan-s1.json",
+    "oe-crack-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-plan-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-plan-s1"
+   ],
+   "summary": [
+    "oe-both-full-plan-s1.json",
+    "oe-both-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-plan-s2"
+   ],
+   "summary": [
+    "oe-off-full-plan-s2.json",
+    "oe-off-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-plan-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-plan-s2"
+   ],
+   "summary": [
+    "oe-exit-full-plan-s2.json",
+    "oe-exit-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-plan-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-plan-s2"
+   ],
+   "summary": [
+    "oe-crack-full-plan-s2.json",
+    "oe-crack-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-plan-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-plan-s2"
+   ],
+   "summary": [
+    "oe-both-full-plan-s2.json",
+    "oe-both-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-plan-s3"
+   ],
+   "summary": [
+    "oe-off-full-plan-s3.json",
+    "oe-off-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-plan-s3",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-plan-s3"
+   ],
+   "summary": [
+    "oe-exit-full-plan-s3.json",
+    "oe-exit-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-plan-s3",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-plan-s3"
+   ],
+   "summary": [
+    "oe-crack-full-plan-s3.json",
+    "oe-crack-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-plan-s3",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-plan-s3"
+   ],
+   "summary": [
+    "oe-both-full-plan-s3.json",
+    "oe-both-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-plan-s4"
+   ],
+   "summary": [
+    "oe-off-full-plan-s4.json",
+    "oe-off-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-plan-s4",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-plan-s4"
+   ],
+   "summary": [
+    "oe-exit-full-plan-s4.json",
+    "oe-exit-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-plan-s4",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-plan-s4"
+   ],
+   "summary": [
+    "oe-crack-full-plan-s4.json",
+    "oe-crack-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-plan-s4",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-plan-s4"
+   ],
+   "summary": [
+    "oe-both-full-plan-s4.json",
+    "oe-both-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-none-s1"
+   ],
+   "summary": [
+    "oe-off-full-none-s1.json",
+    "oe-off-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-none-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-none-s1"
+   ],
+   "summary": [
+    "oe-exit-full-none-s1.json",
+    "oe-exit-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-none-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-none-s1"
+   ],
+   "summary": [
+    "oe-crack-full-none-s1.json",
+    "oe-crack-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-none-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-none-s1"
+   ],
+   "summary": [
+    "oe-both-full-none-s1.json",
+    "oe-both-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-none-s2"
+   ],
+   "summary": [
+    "oe-off-full-none-s2.json",
+    "oe-off-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-none-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-none-s2"
+   ],
+   "summary": [
+    "oe-exit-full-none-s2.json",
+    "oe-exit-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-none-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-none-s2"
+   ],
+   "summary": [
+    "oe-crack-full-none-s2.json",
+    "oe-crack-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-none-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-none-s2"
+   ],
+   "summary": [
+    "oe-both-full-none-s2.json",
+    "oe-both-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-independent-s1"
+   ],
+   "summary": [
+    "oe-off-full-independent-s1.json",
+    "oe-off-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-independent-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-independent-s1"
+   ],
+   "summary": [
+    "oe-exit-full-independent-s1.json",
+    "oe-exit-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-independent-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-independent-s1"
+   ],
+   "summary": [
+    "oe-crack-full-independent-s1.json",
+    "oe-crack-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-independent-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-independent-s1"
+   ],
+   "summary": [
+    "oe-both-full-independent-s1.json",
+    "oe-both-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-independent-s2"
+   ],
+   "summary": [
+    "oe-off-full-independent-s2.json",
+    "oe-off-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-independent-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-independent-s2"
+   ],
+   "summary": [
+    "oe-exit-full-independent-s2.json",
+    "oe-exit-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-independent-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-independent-s2"
+   ],
+   "summary": [
+    "oe-crack-full-independent-s2.json",
+    "oe-crack-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-independent-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-independent-s2"
+   ],
+   "summary": [
+    "oe-both-full-independent-s2.json",
+    "oe-both-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-small-s1"
+   ],
+   "summary": [
+    "oe-off-full-small-s1.json",
+    "oe-off-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-small-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-small-s1"
+   ],
+   "summary": [
+    "oe-exit-full-small-s1.json",
+    "oe-exit-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-small-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-small-s1"
+   ],
+   "summary": [
+    "oe-crack-full-small-s1.json",
+    "oe-crack-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-small-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-small-s1"
+   ],
+   "summary": [
+    "oe-both-full-small-s1.json",
+    "oe-both-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-small-s2"
+   ],
+   "summary": [
+    "oe-off-full-small-s2.json",
+    "oe-off-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-small-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-small-s2"
+   ],
+   "summary": [
+    "oe-exit-full-small-s2.json",
+    "oe-exit-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-small-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-small-s2"
+   ],
+   "summary": [
+    "oe-crack-full-small-s2.json",
+    "oe-crack-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-small-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-small-s2"
+   ],
+   "summary": [
+    "oe-both-full-small-s2.json",
+    "oe-both-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-small-s3"
+   ],
+   "summary": [
+    "oe-off-full-small-s3.json",
+    "oe-off-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-small-s3",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-small-s3"
+   ],
+   "summary": [
+    "oe-exit-full-small-s3.json",
+    "oe-exit-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-small-s3",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-small-s3"
+   ],
+   "summary": [
+    "oe-crack-full-small-s3.json",
+    "oe-crack-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-small-s3",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-small-s3"
+   ],
+   "summary": [
+    "oe-both-full-small-s3.json",
+    "oe-both-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-small-s4"
+   ],
+   "summary": [
+    "oe-off-full-small-s4.json",
+    "oe-off-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-small-s4",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-small-s4"
+   ],
+   "summary": [
+    "oe-exit-full-small-s4.json",
+    "oe-exit-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-small-s4",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-small-s4"
+   ],
+   "summary": [
+    "oe-crack-full-small-s4.json",
+    "oe-crack-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-small-s4",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-small-s4"
+   ],
+   "summary": [
+    "oe-both-full-small-s4.json",
+    "oe-both-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-open-s1"
+   ],
+   "summary": [
+    "oe-off-full-open-s1.json",
+    "oe-off-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-open-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-open-s1"
+   ],
+   "summary": [
+    "oe-exit-full-open-s1.json",
+    "oe-exit-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-open-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-open-s1"
+   ],
+   "summary": [
+    "oe-crack-full-open-s1.json",
+    "oe-crack-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-open-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-open-s1"
+   ],
+   "summary": [
+    "oe-both-full-open-s1.json",
+    "oe-both-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-off-full-open-s2"
+   ],
+   "summary": [
+    "oe-off-full-open-s2.json",
+    "oe-off-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-open-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-exit-full-open-s2"
+   ],
+   "summary": [
+    "oe-exit-full-open-s2.json",
+    "oe-exit-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-open-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-crack-full-open-s2"
+   ],
+   "summary": [
+    "oe-crack-full-open-s2.json",
+    "oe-crack-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-open-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "oe-both-full-open-s2"
+   ],
+   "summary": [
+    "oe-both-full-open-s2.json",
+    "oe-both-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-war-s1"
+   ],
+   "summary": [
+    "oe-off-full-war-s1.json",
+    "oe-off-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-war-s1",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-war-s1"
+   ],
+   "summary": [
+    "oe-exit-full-war-s1.json",
+    "oe-exit-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-war-s1",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-war-s1"
+   ],
+   "summary": [
+    "oe-crack-full-war-s1.json",
+    "oe-crack-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-war-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-war-s1"
+   ],
+   "summary": [
+    "oe-both-full-war-s1.json",
+    "oe-both-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-off-full-war-s2"
+   ],
+   "summary": [
+    "oe-off-full-war-s2.json",
+    "oe-off-full-war-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-exit-full-war-s2",
+   "args": [
+    "--arm",
+    "exit",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-exit-full-war-s2"
+   ],
+   "summary": [
+    "oe-exit-full-war-s2.json",
+    "oe-exit-full-war-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-crack-full-war-s2",
+   "args": [
+    "--arm",
+    "crack",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-crack-full-war-s2"
+   ],
+   "summary": [
+    "oe-crack-full-war-s2.json",
+    "oe-crack-full-war-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "oe-both-full-war-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "oe-both-full-war-s2"
+   ],
+   "summary": [
+    "oe-both-full-war-s2.json",
+    "oe-both-full-war-s2.dflt.json"
+   ],
+   "large": []
+  }
+ ]
+}
