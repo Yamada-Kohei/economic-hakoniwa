@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^hf-(?P<arm>off|on)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "floor",
+   "label": "plan の計画経済の島の延べ床（T1200）が、種 1・2 とも切より多い"
+  },
+  {
+   "id": "crowded",
+   "label": "plan の計画経済の島の過密の人数（T1100〜1200 の平均）が、種 1・2 とも切以下"
+  },
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（全部の組）が、入で切 +30 の内"
+  },
+  {
+   "id": "debt",
+   "label": "plan の計画経済の島の借金の対 GDP 比の中央（T1200）が、種 1・2 とも切の 1.2 倍以内"
+  }
+ ]
+}
