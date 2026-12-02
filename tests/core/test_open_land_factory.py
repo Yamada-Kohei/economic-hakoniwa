@@ -24,12 +24,14 @@ FACTORIES = ("steel_mill", "consumer_goods_factory", "machinery_plant", "textile
 
 
 def _no_zones(warmed):  # noqa: F811
-    """市場経済の島から工業団地の指定をみな外した世界。"""
+    """市場経済の島から工業団地の指定をみな外した世界。働き手はみな雇われていないことにする
+    （場所の選び方だけを見る。暖めた世界で人手が余っているかは、町の育ち方しだいで変わる）。"""
     world = copy.deepcopy(warmed)
     island = island_of(world, "market")
     for tile in island.tiles:
         if tile.zone == ZONE_INDUSTRIAL:
             tile.zone = ZONE_NONE
+        tile.ext.pop("employed", None)
     return world, island
 
 

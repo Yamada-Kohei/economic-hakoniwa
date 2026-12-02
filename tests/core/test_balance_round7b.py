@@ -234,6 +234,8 @@ def test_households_get_used_to_a_higher_price_halfway(game, base):
     island = market_island(world)
     economy = island.economy
     good = next(g for g, h in sorted(economy.bought_history.items()) if any(h))
+    # 暖めた世界で、もう慣れの途中（買わないターンを数えている・慣れた値段がある）なら消して始める
+    economy.ext.get(USUAL, {}).pop(good, None)
     turns = game.config.get("household.usual_price_turns")
     ask = usual_price(island, good, turns, 1) * 2
     for _ in range(game.config.get("household.reprice_turns")):

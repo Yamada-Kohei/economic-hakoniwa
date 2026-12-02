@@ -340,6 +340,9 @@ def test_independent_central_bank_buys_from_short_banks_and_sells_back(game, war
     # 足りない銀行がなければ、持ち高の減った銀行が余りのお金で買う分を売り戻す
     ledger.pay(island, ledger.CB, bank, held, "cb_loan")
     island.scratch.pop("bond_stats", None)
+    # 利回りを市場の求める利回りにそろえる（暖めた世界の利回りが求める利回りより取引の値幅を超えて
+    # 低いと、どちらの指値にも届かず売り戻しが約定しない。道筋で変わる。2026-12-02 PO-67 の後）
+    island.economy.finance["yields"][:] = [ctx.formula("bond_yield")(island, t, ctx) for t in terms]
     Bonds()._secondary(island, ctx)
     sold = island.scratch["bond_stats"]["cb_sold"]
     assert 0 < sold <= bought  # 売り戻すのは買いオペで買った分まで（独立の前の持ち分は売らない）
