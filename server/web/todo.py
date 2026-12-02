@@ -87,29 +87,29 @@ RANK = {kind: i for i, kind in enumerate(ORDER)}
 
 # 「注意」の行の行き先: 種類 → (URL の名前, ページの中の位置, リンクの文)。島の番号を付ける画面だけ
 LINKS: dict[str, tuple[str, str, str]] = {
-    "hunger": ("island_market", "", "市場を見る"),
-    "food": ("island_market", "", "市場を見る"),
+    "hunger": ("island_market", "", gettext_lazy("市場を見る")),
+    "food": ("island_market", "", gettext_lazy("市場を見る")),
     "food_signal": ("island_trade", "", gettext_lazy("貿易の画面へ")),
-    "war": ("island_military", "", "軍の画面へ"),
-    "treaty": ("island_diplomacy", "#proposals", "外交の画面へ"),
-    "bonds_due": ("island_fiscal", "", "財政の画面へ"),
-    "power": ("island_facilities", "", "施設の状態を見る"),
-    "power_bill": ("island_orders", "", "命令のページへ"),
-    "stopped": ("island_facilities", "", "施設の状態を見る"),
-    "unmet": ("island_market", "", "市場を見る"),
-    "politics": ("island_politics", "", "政治の画面へ"),
-    "transition": ("island_politics", "", "政治の画面へ"),
-    "fuel": ("island_facilities", "", "施設の状態を見る"),
-    "on_sale": ("island_facilities", "", "施設の状態を見る"),
-    "losing": ("island_facilities", "", "施設の状態を見る"),
-    "merchant": ("trade_merchant", "#merchant", "海外の商人のタブへ"),
-    "yield_capped": ("island_fiscal", "", "財政の画面へ"),
-    "caretaker": ("island_diplomacy", "", "外交の画面へ"),
+    "war": ("island_military", "", gettext_lazy("軍の画面へ")),
+    "treaty": ("island_diplomacy", "#proposals", gettext_lazy("外交の画面へ")),
+    "bonds_due": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
+    "power": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
+    "power_bill": ("island_orders", "", gettext_lazy("命令のページへ")),
+    "stopped": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
+    "unmet": ("island_market", "", gettext_lazy("市場を見る")),
+    "politics": ("island_politics", "", gettext_lazy("政治の画面へ")),
+    "transition": ("island_politics", "", gettext_lazy("政治の画面へ")),
+    "fuel": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
+    "on_sale": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
+    "losing": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
+    "merchant": ("trade_merchant", "#merchant", gettext_lazy("海外の商人のタブへ")),
+    "yield_capped": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
+    "caretaker": ("island_diplomacy", "", gettext_lazy("外交の画面へ")),
 }
 # 島の番号を付けない行き先
 PLAIN_LINKS = {
-    "letters": ("letters", "公電を読む"),
-    "board": ("board_notices", "掲示板の知らせへ"),
+    "letters": ("letters", gettext_lazy("公電を読む")),
+    "board": ("board_notices", gettext_lazy("掲示板の知らせへ")),
 }
 # 1 件ずつの行が、同じ種類の「注意」と「次にすること」に代わる種類
 ITEMIZED = {"stopped", "treaty"}
@@ -164,15 +164,17 @@ def _stopped(island: m.Island, facilities: dict[str, Any]) -> list[dict[str, Any
     rows = [
         _row(
             "stopped",
-            f"{f['name']}が止まっています（{f['status_text']}）",
+            gettext("{name}が止まっています（{status}）").format(
+                name=f["name"], status=f["status_text"]
+            ),
             reverse("facility_page", args=[island.id, f["number"]]),
-            "施設のページへ",
+            gettext("施設のページへ"),
         )
         for f in facilities["stopped"]
     ]
     url = reverse("island_facilities", args=[island.id])
-    more = "ほかに止まっている施設が {n} か所あります"
-    return _capped(rows, facilities["stopped_count"], "stopped", more, url, "施設の一覧へ")
+    more = gettext("ほかに止まっている施設が {n} か所あります")
+    return _capped(rows, facilities["stopped_count"], "stopped", more, url, gettext("施設の一覧へ"))
 
 
 def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
@@ -188,15 +190,19 @@ def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
     rows = [
         _row(
             "shortage",
-            f"{game.defs.name('goods', good)}の品不足が {-turns} ターン続いています",
+            gettext("{good}の品不足が {turns} ターン続いています").format(
+                good=game.defs.name("goods", good), turns=-turns
+            ),
             reverse("market_good", args=[island.id, good]),
-            "品目のページへ",
+            gettext("品目のページへ"),
         )
         for turns, good in goods
     ]
     url = reverse("island_chain", args=[island.id])
-    more = "ほかに品不足の続いている品目が {n} あります"
-    return _capped(rows, len(rows), "shortage", more, url, "産業の鎖を見る"), {g for _, g in goods}
+    more = gettext("ほかに品不足の続いている品目が {n} あります")
+    return _capped(rows, len(rows), "shortage", more, url, gettext("産業の鎖を見る")), {
+        g for _, g in goods
+    }
 
 
 def _unemployment(
@@ -211,10 +217,12 @@ def _unemployment(
     return [
         _row(
             "unemployment",
-            f"完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
-            "確かめます",
+            gettext(
+                "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
+                "確かめます"
+            ).format(was=was, is_=is_),
             reverse("island_fiscal", args=[island.id]),
-            "財政の画面へ",
+            gettext("財政の画面へ"),
         )
     ]
 
@@ -241,15 +249,17 @@ def _banks(island: m.Island, pending: set) -> list[dict[str, Any]]:
         rows.append(
             _row(
                 "bank",
-                f"{name}が破綻し、処理を待っています。救済・引き継ぎ・清算から選びます"
-                "（選ばなければ次のターンに引き継ぎ）",
+                gettext(
+                    "{name}が破綻し、処理を待っています。救済・引き継ぎ・清算から選びます"
+                    "（選ばなければ次のターンに引き継ぎ）"
+                ).format(name=name),
                 reverse("facility_page", args=[island.id, row.number]),
-                "施設のページへ",
+                gettext("施設のページへ"),
             )
         )
     url = reverse("island_finance", args=[island.id]) + "#banks"
-    more = "ほかに処理を待っている銀行が {n} あります"
-    return _capped(rows, len(rows), "bank", more, url, "金融の画面へ")
+    more = gettext("ほかに処理を待っている銀行が {n} あります")
+    return _capped(rows, len(rows), "bank", more, url, gettext("金融の画面へ"))
 
 
 def _treaties(island: m.Island, dip: dict[str, Any], pending: set) -> list[dict[str, Any]]:
@@ -257,15 +267,17 @@ def _treaties(island: m.Island, dip: dict[str, Any], pending: set) -> list[dict[
     rows = [
         _row(
             "treaty",
-            f"{t['from']['name']}から条約「{t['title']}」の提案が届いています。署名か断りを選びます",
+            gettext(
+                "{from_name}から条約「{title}」の提案が届いています。署名か断りを選びます"
+            ).format(from_name=t["from"]["name"], title=t["title"]),
             url,
-            "外交の画面へ",
+            gettext("外交の画面へ"),
         )
         for t in dip.get("to_answer", [])
         if t["id"] not in pending
     ]
-    more = "ほかに返事をしていない条約の提案が {n} 件あります"
-    return _capped(rows, len(rows), "treaty", more, url, "外交の画面へ")
+    more = gettext("ほかに返事をしていない条約の提案が {n} 件あります")
+    return _capped(rows, len(rows), "treaty", more, url, gettext("外交の画面へ"))
 
 
 def _contracts(
@@ -280,17 +292,24 @@ def _contracts(
     rows = [
         _row(
             "contract",
-            f"{c['partner_name']}から二国間契約の申し込みが来ています（こちらが{c['side_name']}: "
-            f"{c['good_name']} 1ターン {c['quantity']:,g} {c['unit']}・1単位 "
-            f"{display.currency_prefix(c['currency_symbol'])}{c['price']:,g}）。"
-            "受けるか断るかを選びます",
+            gettext(
+                "{partner}から二国間契約の申し込みが来ています（こちらが{side}: "
+                "{good} 1ターン {quantity} {unit}・1単位 {price}）。受けるか断るかを選びます"
+            ).format(
+                partner=c["partner_name"],
+                side=c["side_name"],
+                good=c["good_name"],
+                quantity=f"{c['quantity']:,g}",
+                unit=c["unit"],
+                price=f"{display.currency_prefix(c['currency_symbol'])}{c['price']:,g}",
+            ),
             url,
-            "契約のタブへ",
+            gettext("契約のタブへ"),
         )
         for c in offered
     ]
-    more = "ほかに申し込まれた契約が {n} 件あります"
-    return _capped(rows, len(rows), "contract", more, url, "契約のタブへ")
+    more = gettext("ほかに申し込まれた契約が {n} 件あります")
+    return _capped(rows, len(rows), "contract", more, url, gettext("契約のタブへ"))
 
 
 def _regime(island: m.Island) -> list[dict[str, Any]]:
@@ -299,10 +318,14 @@ def _regime(island: m.Island) -> list[dict[str, Any]]:
     if politics.get("reselect") is None:
         return []
     until = (politics.get("transition") or {}).get("until")
-    text = "体制が倒れました。体制を選び直します"
+    text = gettext("体制が倒れました。体制を選び直します")
     if until is not None:
-        text += f"（{display.turn_text(until)}までに決めないと、今の体制のまま固まります）"
-    return [_row("regime", text, reverse("island_military", args=[island.id]), "軍の画面へ")]
+        text += gettext("（{until}までに決めないと、今の体制のまま固まります）").format(
+            until=display.turn_text(until)
+        )
+    return [
+        _row("regime", text, reverse("island_military", args=[island.id]), gettext("軍の画面へ"))
+    ]
 
 
 def _tender_claims(island: m.Island, state: dict[str, list], pending: set) -> list[dict[str, Any]]:
@@ -334,10 +357,12 @@ def _blocs(island: m.Island, state: dict[str, list]) -> list[dict[str, Any]]:
             rows.append(
                 _row(
                     "bloc_applicants",
-                    f"貿易圏「{b['name']}」に加盟の申し込みが {len(b['applicants'])} 件あります"
-                    "（代表の承認を待っています）",
+                    gettext(
+                        "貿易圏「{name}」に加盟の申し込みが {count} 件あります"
+                        "（代表の承認を待っています）"
+                    ).format(name=b["name"], count=len(b["applicants"])),
                     url + "#blocs",
-                    "貿易圏のタブへ",
+                    gettext("貿易圏のタブへ"),
                 )
             )
     if member or "since" not in ((island.ext or {}).get(TRADE_KEY) or {}):
@@ -347,9 +372,11 @@ def _blocs(island: m.Island, state: dict[str, list]) -> list[dict[str, Any]]:
         rows.append(
             _row(
                 "bloc",
-                f"どの貿易圏にも入っていません。入れる貿易圏が {len(joinable)} あります",
+                gettext("どの貿易圏にも入っていません。入れる貿易圏が {count} あります").format(
+                    count=len(joinable)
+                ),
                 url + "#other-blocs",
-                "貿易圏のタブへ",
+                gettext("貿易圏のタブへ"),
             )
         )
     return rows
