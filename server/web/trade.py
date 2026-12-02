@@ -1114,6 +1114,10 @@ def trader_rows(
                     "age": item.get("age", 0),  # 売れ残ったターン数
                     "bloc": bloc,
                     "bloc_name": names.get(bloc, "") if bloc is not None else "",
+                    # 入っていない圏から買っている（圏の外から買う道。W-324）
+                    "outside": direction == traders.IMPORT
+                    and bloc is not None
+                    and traders.is_far(here, bloc),
                     "why": _why_text(item) if direction else "",
                 }
             )
