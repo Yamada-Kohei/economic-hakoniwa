@@ -62,7 +62,8 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 
 島で買い手がいるのに売りに出ていない物は、島で作る施設の変動費と同じように、輸入が引き合う値段
 （Prospect.import_floor。前のターンに圏の市場に売りがあった財だけ）まで島の値段を1ターンに値幅
-ずつ上げます。反対に、売りに出ているのに買い手の
+ずつ上げます（market.import_floor_needs_order が入のときは、前のターンに島の商社が輸入しようとして
+どれも注文を出せなかった財では、輸入の値段で上げ止めない。W-200。import_blocked）。反対に、売りに出ているのに買い手の
 いない物は、輸出が引き合う値段（Prospect.export_limit）が売りの一番安い指値以上なら、島の値段がそれを
 下回るまで1ターンに値幅ずつ下げます（どちらも市場の段の値段の記録。hakoniwa_core/modules/market）。
 """
@@ -132,6 +133,9 @@ OFFTAKE_DELIVERED = "offtake_delivered"
 UNCAPPED_X = "xo"
 # 財の状態: 前のターンに圏で売れた輸出の量（W-307。引き取り契約の量は、これが続いた分まで）
 EXPORTED = "xs"
+# 財の状態: 最後に輸入の注文を出そうとした貿易の段のターンと、出せた量 [ターン, 量]（W-200。
+# modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
+IMPORT_TRY = "mt"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -465,6 +469,25 @@ def _listed_exports(island: IslandState, config: GameConfig) -> dict[str, int]:
             if item.get("dir") == EXPORT and held > 0 and item.get("bx") is not None:
                 out.setdefault(good, item["bx"])
     return out
+
+
+def import_blocked(island: IslandState, config: GameConfig, good: str, turn: int) -> bool:
+    """前のターン（turn − 1）の貿易の段で、島の動いている商社のうち good を輸入しようとした商社が
+    あり、どれも注文を出せなかった（外貨・お金・扱える重さ・船・割り当てなどで量が 0）とき真
+    （W-200。輸入が引き合う値段があっても、実際には輸入されない）。輸入しようとした商社がなければ
+    偽（確かめようがないので、前のとおり輸入できるものと見る）。"""
+    tried = False
+    for f in traders_of(island, config, turn):
+        item = goods_of(f).get(good)
+        if not item or item.get("dir") != IMPORT:
+            continue
+        record = item.get(IMPORT_TRY)
+        if not record or record[0] != turn - 1:
+            continue
+        if record[1] > 0:
+            return False
+        tried = True
+    return tried
 
 
 def exportable(p: Prospect | None, home: int) -> bool:

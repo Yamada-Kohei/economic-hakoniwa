@@ -2360,14 +2360,16 @@ class _Round:
         引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。"""
         item.pop("why", None)
         item.pop(MARKET_WHY, None)
+        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         terms, why = self._import_terms(island, good, bloc)
         if terms is None:
             if why is not None:
                 item["why"] = why
+            if want > 0:  # 輸入しようとして出せなかった（W-200）
+                item[traders.IMPORT_TRY] = [self.turn, 0]
             return None
         currency = bloc["currency"]
         limit = terms.limit
-        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         if want <= 0:
             return None
         flow = min(want, item["m"])  # 1 ターンに流れる分
@@ -2408,6 +2410,8 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
+        # 輸入しようとしたターンと出せた量（W-200。市場の段の品切れの値段の探りが読む）
+        item[traders.IMPORT_TRY] = [self.turn, max(0, want)]
         if want <= 0:
             return None
         money_left[key] -= money_of(limit, want)
