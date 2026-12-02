@@ -43,7 +43,7 @@ from server.turns.models import TurnLog
 from server.web import country, diplomacy, display, military, rankings, reports, slowdown, todo
 from server.web import politics as politics_views
 from server.web.todo import Alert
-from server.web.trade import food_merchant_view
+from server.web.trade import directory, food_merchant_view, partner_rows
 from server.world import models as m
 from server.world.repository import TILE_FIELDS, facility_from_row, island_from_row
 
@@ -1179,10 +1179,35 @@ TRADE_LINE = [
 ]
 
 
-def trade_brief(stats: dict[str, float], currency: str) -> dict[str, Any] | None:
+# 国のまとめ・国の要約の貿易に出す相手国の数（額の大きい順。全部は貿易の画面と MCP の trade）
+TRADE_PARTNER_MAX = 5
+
+
+def trade_partners(island: m.Island, currency: str) -> list[dict[str, Any]]:
+    """国のまとめ・国の要約の相手国別の輸出・輸入（#5455）: 貿易の画面の「貿易の相手国」の表
+    （trade.partner_rows）の上から TRADE_PARTNER_MAX 行。数え直さず、同じ行から経路の内訳だけを
+    省く。"""
+    rows = partner_rows(island, directory(island.world), currency)
+    keep = (
+        "partner",
+        "name",
+        "exports_turn",
+        "imports_turn",
+        "exports_year",
+        "imports_year",
+        "goods",
+    )
+    return [{k: row[k] for k in keep} for row in rows[:TRADE_PARTNER_MAX]]
+
+
+def trade_brief(
+    stats: dict[str, float], currency: str, island: m.Island | None = None
+) -> dict[str, Any] | None:
     """国のまとめの貿易の 1 行（W-247 (8)。誰にでも）: 輸出・輸入の額と、そのうち海外の商人に
-    払った額（為替の画面と同じ統計）。輸出も輸入もなければ None。"""
-    if not stats.get("trade.exports") and not stats.get("trade.imports"):
+    払った額（為替の画面と同じ統計）。island を渡すと、相手国別の輸出・輸入の表 partners
+    （#5455）も添える。輸出も輸入も相手国別の記録もなければ None。"""
+    partners = trade_partners(island, currency) if island is not None else []
+    if not stats.get("trade.exports") and not stats.get("trade.imports") and not partners:
         return None
     out: dict[str, Any] = {}
     for key, name in TRADE_LINE:
@@ -1194,6 +1219,7 @@ def trade_brief(stats: dict[str, float], currency: str) -> dict[str, Any] | None
     ).format(
         exports=out["exports_text"], imports=out["imports_text"], merchant=out["merchant_text"]
     )
+    out["partners"] = partners
     return out
 
 
@@ -1381,7 +1407,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         ]
         if log_turn is not None
         else [],
-        "trade": trade_brief(latest, currency),
+        "trade": trade_brief(latest, currency, island),
     }
     alerts = _alerts(
         stats,
