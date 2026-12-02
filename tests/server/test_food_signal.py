@@ -50,7 +50,7 @@ def test_the_three_numbers_are_built_from_the_stats(world):
     assert values["fx_turns"] == pytest.approx(4.0)  # 外貨 2000 ÷ 1 ターンの輸入 500
     assert values["production"] == pytest.approx(0.7)  # 直近 70 ÷ 1 年前の同じ時期 100
     data = food_signal.brief(a, TURN)
-    assert data["warnings"] == ["import_share", "fx_turns", "production"]
+    assert data["warnings"] == ["import_share", "fx_turns", "production"] and data["alert"]
     assert [(r["key"], r["text"], r["warn"]) for r in data["rows"]] == [
         ("import_share", "40%", True),
         ("fx_turns", "輸入の 4 ターン分", True),
@@ -76,29 +76,31 @@ def test_no_notice_while_the_numbers_stay_inside_the_lines(world):
     assert [r["warn"] for r in data["rows"]] == [False, False, False]
 
 
-def test_the_texts_tell_apart_the_shapes_of_the_danger(world):
+def test_the_notice_comes_only_when_all_three_lines_are_crossed(world):
+    """測り（長い世界）で、1 つや 2 つの合図は島×ターンの 3 割に出て出すぎだった。3 つ同時の
+    ときだけ注意に出す。1 つ 2 つのときは数字だけで、行に色（warn）を付けない。"""
     (_, _, _), (a, _, _) = _players(world)
     _history(a)  # 作る量が落ち、輸入に頼り、外貨も細い
-    (alert,) = food_signal.alerts(food_signal.brief(a, TURN))
+    data = food_signal.brief(a, TURN)
+    assert data["alert"] is True and all(r["warn"] for r in data["rows"])
+    (alert,) = food_signal.alerts(data)
     assert alert.kind == "food_signal"
     assert alert.text.startswith("食べ物の作る量が 1 年前の 70% に落ち、輸入に 40% 頼っているのに")
     assert "外貨の残りは輸入の 4 ターン分しかありません" in alert.text
-    _history(a, holdings=9000)  # 外貨は足りるが、輸入に頼って作る量が落ちた
-    (alert,) = food_signal.alerts(food_signal.brief(a, TURN))
-    assert "輸入に 40% 頼っているので、輸入が細ると飢えにつながります" in alert.text
-    _history(a, imported=0, holdings=9000)  # 輸入に頼らず、作る量だけ落ちた
-    (alert,) = food_signal.alerts(food_signal.brief(a, TURN))
-    assert alert.text.startswith(
-        "食べ物の作る量が 1 年前の 70% に落ちています。輸入で埋められる間に"
-    )
-    _history(a, recent=100)  # 作る量はそのまま、輸入に頼って外貨が細い
-    (alert,) = food_signal.alerts(food_signal.brief(a, TURN))
-    assert alert.text.startswith(
-        "食べ物の 40% を輸入に頼っていますが、外貨の残りは輸入の 4 ターン分"
-    )
-    _history(a, recent=100, holdings=9000)  # 輸入に頼るだけ
-    (alert,) = food_signal.alerts(food_signal.brief(a, TURN))
-    assert alert.text.startswith("食べ物の 40% を輸入に頼っています。")
+    for kwargs in (
+        {"recent": 100},  # 作る量は落ちていない
+        {"holdings": 9000},  # 外貨は足りる
+        {"imported": 50},  # 輸入に頼る割合が線の下
+    ):
+        _history(a, **kwargs)
+        data = food_signal.brief(a, TURN)
+        assert data["alert"] is False
+        assert food_signal.alerts(data) == []
+        assert not any(r["warn"] for r in data["rows"])
+    _history(a, recent=100, holdings=9000)  # 輸入に頼るだけ: 数字は出すが注意はない
+    data = food_signal.brief(a, TURN)
+    assert data["warnings"] == ["import_share"] and food_signal.alerts(data) == []
+    assert [r["text"] for r in data["rows"]][0] == "40%"
 
 
 def test_a_thin_foreign_currency_does_not_matter_when_the_island_does_not_import_food(world):

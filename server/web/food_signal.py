@@ -29,6 +29,7 @@ from server.game import get_game
 from server.web.todo import Alert
 from server.world import models as m
 
+SIGNALS = ("import_share", "fx_turns", "production")  # 3 つの合図（線を越えたかの名前）
 KIND = "food_signal"  # 「注意」と「今月すべきこと」の種類（todo.ORDER）
 
 
@@ -122,7 +123,8 @@ def brief(island: m.Island, turn: int | None) -> dict[str, Any] | None:
     """画面と要約に出す、飢えの前の合図（出せる値が 1 つもなければ None）。
 
     import_share・fx_turns・production は値（割合は 0〜1、何ターン分、1 年前との比）、
-    rows は画面の表の行（label・text・warn）、warnings は線を越えた合図の名前。"""
+    rows は画面の表の行（label・text・warn）、warnings は線を越えた合図の名前、alert は 3 つとも
+    越えたか（そのときだけ注意に出し、行に色を付ける）。"""
     values = numbers(island, turn)
     if all(v is None for v in values.values()):
         return None
@@ -136,70 +138,45 @@ def brief(island: m.Island, turn: int | None) -> dict[str, Any] | None:
             warnings.append("fx_turns")
     if made is not None and made < config["production_drop_notice"]:
         warnings.append("production")
+    # 注意に出すのは 3 つの線を同時に越えたときだけ（1 つや 2 つなら数字だけで色を付けない。
+    # 測りで、1 つ 2 つの合図は島×ターンの 3 割に出て、飢えの前の合図としては出すぎだった）
+    alert = len(warnings) == len(SIGNALS)
     rows = []
     if share is not None:
         text = gettext("{percent}%").format(percent=f"{_floor(share * 100):g}")
-        rows.append(
-            _row(
-                "import_share", gettext("食べ物を輸入に頼る割合"), text, "import_share" in warnings
-            )
-        )
+        rows.append(_row("import_share", gettext("食べ物を輸入に頼る割合"), text, alert))
     if fx is not None:
         text = gettext("輸入の {turns} ターン分").format(turns=f"{_floor(fx):g}")
         if share is None or share < config["import_share_floor"]:
             text += gettext("（食べ物は輸入にほとんど頼っていないので、いまは飢えに関係しません）")
-        rows.append(_row("fx_turns", gettext("外貨の残り"), text, "fx_turns" in warnings))
+        rows.append(_row("fx_turns", gettext("外貨の残り"), text, alert))
     if made is not None:
         text = gettext("1 年前の {percent}%").format(percent=f"{_floor(made * 100):g}")
-        rows.append(
-            _row("production", gettext("食べ物の作る量（直近）"), text, "production" in warnings)
-        )
+        rows.append(_row("production", gettext("食べ物の作る量（直近）"), text, alert))
     return {
         "import_share": share,
         "fx_turns": fx,
         "production": made,
         "warnings": warnings,
+        "alert": alert,
         "rows": rows,
     }
 
 
 def alerts(data: dict[str, Any] | None) -> list[Alert]:
-    """線を越えた合図の「注意」の文。作る量が落ちて輸入でも埋めにくいときは、その形をひとつの文で言う。"""
-    if not data or not data["warnings"]:
+    """3 つの線を同時に越えたとき（作る量が落ち、輸入に頼り、外貨も細い）だけ注意を 1 つ出す。"""
+    if not data or not data["alert"]:
         return []
-    warned = set(data["warnings"])
-    share = _floor((data["import_share"] or 0) * 100)
-    fx = _floor(data["fx_turns"] or 0)
-    made = _floor((data["production"] or 0) * 100)
-    out = []
-    if "production" in warned:
-        if "fx_turns" in warned:
-            text = gettext(
-                "食べ物の作る量が 1 年前の {made}% に落ち、輸入に {share}% 頼っているのに"
-                "外貨の残りは輸入の {fx} ターン分しかありません。"
-                "輸入で埋められないと飢えにつながります。農場と食べ物の工場を確かめ、外貨を稼ぐ手を探します"
-            )
-        elif "import_share" in warned:
-            text = gettext(
-                "食べ物の作る量が 1 年前の {made}% に落ちています。輸入に {share}% 頼っているので、"
-                "輸入が細ると飢えにつながります。農場と食べ物の工場を確かめます"
-            )
-        else:
-            text = gettext(
-                "食べ物の作る量が 1 年前の {made}% に落ちています。輸入で埋められる間に、農場と"
-                "食べ物の工場を確かめます"
-            )
-        out.append(Alert(KIND, text.format(made=f"{made:g}", share=f"{share:g}", fx=f"{fx:g}")))
-    elif "fx_turns" in warned:
-        text = gettext(
-            "食べ物の {share}% を輸入に頼っていますが、外貨の残りは輸入の {fx} ターン分です。"
-            "外貨が尽きると食べ物が入らなくなります。輸出を増やすか、国内の食べ物を増やします"
+    text = gettext(
+        "食べ物の作る量が 1 年前の {made}% に落ち、輸入に {share}% 頼っているのに"
+        "外貨の残りは輸入の {fx} ターン分しかありません。"
+        "輸入で埋められないと飢えにつながります。農場と食べ物の工場を確かめ、外貨を稼ぐ手を探します"
+    )
+    made = _floor(data["production"] * 100)
+    share = _floor(data["import_share"] * 100)
+    return [
+        Alert(
+            KIND,
+            text.format(made=f"{made:g}", share=f"{share:g}", fx=f"{_floor(data['fx_turns']):g}"),
         )
-        out.append(Alert(KIND, text.format(share=f"{share:g}", fx=f"{fx:g}")))
-    elif "import_share" in warned:
-        text = gettext(
-            "食べ物の {share}% を輸入に頼っています。輸入が止まると飢えにつながるので、"
-            "外貨の残りと国内の食べ物の作る量を見ておきます"
-        )
-        out.append(Alert(KIND, text.format(share=f"{share:g}")))
-    return out
+    ]
