@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from gettext import gettext
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.freeze import thaw
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.registry import OrderFailed, Registry
 from hakoniwa_core.state import ORDER_FAILED, IslandState
 

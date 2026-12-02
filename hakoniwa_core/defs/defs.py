@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cached_property
-from gettext import gettext
 from pathlib import Path
 from typing import Any
+
+from hakoniwa_core.i18n import gettext
 
 
 @dataclass(frozen=True)

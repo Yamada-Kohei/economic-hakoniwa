@@ -6,37 +6,56 @@
 カタログは画面側と同じ置き場（``server/locale``、ドメイン ``django``）を共有する
 ので、訳は1か所で管理する（docs/i18n.md の「訳の土台」）。
 
-言語はプロセス全体で1つ（標準ライブラリの gettext の作り）。画面の要求ごとに
-言語が違う場合は、要求の頭で ``set_language`` を呼び直す前提。
+言語はプロセス全体ではなく、今の文脈（contextvars.ContextVar）に持つ。
+スレッドで要求が並んでも言語が混ざらない。言語を渡されていない文脈では
+訳さず文言そのままを返す。標準ライブラリの gettext の全体の状態
+（textdomain や環境変数 LANGUAGE / LANG）には触れないので、サーバーの
+環境変数に引かれて勝手に訳が出ることはない。
 """
 
 from __future__ import annotations
 
+import contextvars
 import gettext as _gettext
-import os
 from pathlib import Path
 
 _DOMAIN = "django"
 _LOCALEDIR = Path(__file__).resolve().parent.parent / "server" / "locale"
 
-_language: str | None = None
+_current_language: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "hakoniwa_core_language", default=None
+)
+_translations: dict[tuple[str, str], _gettext.NullTranslations] = {}
 
 
 def set_language(lang: str | None) -> None:
-    """計算側の gettext が使う言語を切り替える。None なら文言そのまま（無訳）。"""
-    global _language
-    _language = lang
-    _gettext.bindtextdomain(_DOMAIN, str(_LOCALEDIR))
-    _gettext.textdomain(_DOMAIN)
-    if lang:
-        os.environ["LANGUAGE"] = lang
-    else:
-        os.environ.pop("LANGUAGE", None)
+    """計算側の gettext が使う言語を、今の文脈について切り替える。
+
+    None なら文言そのまま（無訳）。
+    """
+    _current_language.set(lang)
 
 
 def get_language() -> str | None:
     """いま計算側に渡っている言語。渡っていなければ None。"""
-    return _language
+    return _current_language.get()
+
+
+def _translation(lang: str) -> _gettext.NullTranslations:
+    key = (lang, str(_LOCALEDIR))
+    cached = _translations.get(key)
+    if cached is None:
+        cached = _gettext.translation(_DOMAIN, str(_LOCALEDIR), languages=[lang], fallback=True)
+        _translations[key] = cached
+    return cached
+
+
+def gettext(message: str) -> str:
+    """今の文脈の言語で訳す。言語が渡されていなければ文言そのままを返す。"""
+    lang = _current_language.get()
+    if not lang:
+        return message
+    return _translation(lang).gettext(message)
 
 
 def gettext_noop(message: str) -> str:

@@ -24,12 +24,12 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import is_stopped
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import Facility, IslandState, WorldState
 from hakoniwa_core.units import QUANTITY_SCALE
 

@@ -61,9 +61,25 @@ def en_locale(tmp_path, monkeypatch):
 def test_core_gettext_follows_set_language(en_locale):
     core_i18n.set_language("en")
     assert core_i18n.get_language() == "en"
-    assert gettext.gettext("(全体)") == "(all)"
+    assert core_i18n.gettext("(全体)") == "(all)"
+    assert gettext.gettext("(全体)") == "(全体)"  # 標準の全体の状態には触れない
     core_i18n.set_language(None)
-    assert gettext.gettext("(全体)") == "(全体)"
+    assert core_i18n.gettext("(全体)") == "(全体)"
+
+
+def test_no_language_ignores_environment_locale(en_locale, monkeypatch):
+    """環境変数が英語でも、言語を渡さなければ計算側の文は日本語のまま。
+
+    サーバーの LANG / LANGUAGE に引かれて、日本語の遊び手に英語が出る
+    事故（PR #729 の見直し 2）を防ぐ。
+    """
+    monkeypatch.setenv("LANG", "en_US.UTF-8")
+    monkeypatch.setenv("LANGUAGE", "en")
+    monkeypatch.setenv("LC_MESSAGES", "en_US.UTF-8")
+    core_i18n.set_language(None)
+    assert core_i18n.gettext("(全体)") == "(全体)"
+    labels = currency_labels({1: ("A国", "クレジット"), 2: ("B国", "クレジット")})
+    assert labels == {1: "A国のクレジット", 2: "B国のクレジット"}
 
 
 def test_migrated_strings_stay_japanese_without_language():
