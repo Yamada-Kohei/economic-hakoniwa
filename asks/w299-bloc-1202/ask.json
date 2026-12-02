@@ -1,0 +1,164 @@
+{
+ "name": "w299-bloc-1202",
+ "commit": "3e40ee9bd06383a55ca9a1f77b55f24bb7ca26f0",
+ "pool": "any",
+ "files": [
+  "w299_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w299-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w299-plan-s1"
+   ],
+   "summary": [
+    "w299-plan-s1.w299.json"
+   ],
+   "large": [
+    "w299-plan-s1.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w299-plan-s2"
+   ],
+   "summary": [
+    "w299-plan-s2.w299.json"
+   ],
+   "large": [
+    "w299-plan-s2.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w299-plan-s3"
+   ],
+   "summary": [
+    "w299-plan-s3.w299.json"
+   ],
+   "large": [
+    "w299-plan-s3.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w299-plan-s4"
+   ],
+   "summary": [
+    "w299-plan-s4.w299.json"
+   ],
+   "large": [
+    "w299-plan-s4.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w299-plan-s5"
+   ],
+   "summary": [
+    "w299-plan-s5.w299.json"
+   ],
+   "large": [
+    "w299-plan-s5.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w299-none-s1"
+   ],
+   "summary": [
+    "w299-none-s1.w299.json"
+   ],
+   "large": [
+    "w299-none-s1.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w299-none-s2"
+   ],
+   "summary": [
+    "w299-none-s2.w299.json"
+   ],
+   "large": [
+    "w299-none-s2.bloc.jsonl.gz"
+   ]
+  },
+  {
+   "name": "w299-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w299-open-s1"
+   ],
+   "summary": [
+    "w299-open-s1.w299.json"
+   ],
+   "large": [
+    "w299-open-s1.bloc.jsonl.gz"
+   ]
+  }
+ ]
+}
