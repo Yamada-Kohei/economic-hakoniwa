@@ -490,7 +490,8 @@ class _Round:
         if rate <= 0 or s.get("kind") != "bloc" or s.get("price") is None:
             return 0
         bloc = blocs.find(self.world, s.get("ref", -1))
-        if bloc is not None and blocs.no_tariff(bloc):
+        # 圏内の関税をなくす決まりは加盟国の荷だけ（圏の外から買った荷にはかかる。W-324）
+        if bloc is not None and blocs.no_tariff(bloc) and island.id in bloc["members"]:
             return 0
         value = money_of(s["price"], qty)
         if s["currency"] != island.id:
@@ -1803,8 +1804,11 @@ class _Round:
         width = to_basis(self.config.get("trade.bloc_band"))
         budgets: dict[int, int] = {}  # 商社ごとの扱える重さの残り
         money_left: dict[tuple[int, str, int], int] = {}  # (島, 主体, 通貨) → 使える額の残り
+        outside = self._far_buyers()
         for bloc in list(blocs.blocs(self.world)):
             members = [m for m in bloc["members"] if m in self.islands]
+            # 圏の外から買う島（W-324）も買い注文を出す（売りは加盟国だけ）
+            members += outside.get(bloc["id"], [])
             self.fx_queue = self._plan_fx_queue(bloc, members)
             for good in tradable_goods(self.defs):
                 key = (bloc["id"], good)
@@ -1861,6 +1865,29 @@ class _Round:
                 unmet[key] = result.demand - volume
                 sellers[key] = len({id(a.facility) for a in asks})
         return unmet, sellers
+
+    def _far_buyers(self) -> dict[int, list[int]]:
+        """W-324: 圏 → その圏に入っていないのに、商社がその圏から輸入する島（番号の順）。
+        trade.far_import が切なら空。"""
+        if not self.config.get("trade.far_import"):
+            return {}
+        out: dict[int, list[int]] = {}
+        for i in self.ids:
+            island = self.world.islands[i]
+            far = traders.far_views(island)
+            if not far:
+                continue
+            wanted = {
+                item["bm"]
+                for f in traders_of(island, self.config, self.turn)
+                for item in traders.goods_of(f).values()
+                if item.get("dir") == traders.IMPORT
+                and item.get("bm") is not None
+                and traders.is_far(island, item["bm"])
+            }
+            for bloc_id in sorted(wanted):
+                out.setdefault(bloc_id, []).append(i)
+        return out
 
     def _drop_blocked(
         self,
@@ -2257,7 +2284,8 @@ class _Round:
         ので、決済通貨をその分だけ取り置けばよい。島の値段が圏よりずっと高い財で、指値のぶん取り
         置いて外貨を使い切り、ほかの財の注文が出なくなっていた）。関税は、荷を下ろすときに払う分を
         見込んで指値を下げる。"""
-        view = traders.views(island).get(str(bloc["id"]))
+        # 入っている圏の様子か、圏の外から買う道の様子（W-324）
+        view = traders.view_for(island, bloc["id"])
         if view is None:
             return None, None
         currency = bloc["currency"]
@@ -2279,7 +2307,8 @@ class _Round:
         freight_unit += charter * e // BASIS
         fee_unit = ships.port_fee(island, self.config) * unit // QUANTITY_SCALE
         own = home - part(home, cut) - freight_unit - fee_unit
-        tariff = 0 if blocs.no_tariff(bloc) else policy.tariff_rate(island, good)
+        member = island.id in bloc["members"]  # 圏の外の荷には関税がかかる（W-324）
+        tariff = 0 if blocs.no_tariff(bloc) and member else policy.tariff_rate(island, good)
         duty_rate = policy.with_tariff(e, tariff)
         limit = own * BASIS // max(1, duty_rate)
         if traders.is_planned(island):  # 計画経済は、行列のある物を圏の値幅の上端まで買う
@@ -2360,14 +2389,16 @@ class _Round:
         引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。"""
         item.pop("why", None)
         item.pop(MARKET_WHY, None)
+        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         terms, why = self._import_terms(island, good, bloc)
         if terms is None:
             if why is not None:
                 item["why"] = why
+            if want > 0:  # 輸入しようとして出せなかった（W-200）
+                item[traders.IMPORT_TRY] = [self.turn, 0]
             return None
         currency = bloc["currency"]
         limit = terms.limit
-        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         if want <= 0:
             return None
         flow = min(want, item["m"])  # 1 ターンに流れる分
@@ -2408,6 +2439,8 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
+        # 輸入しようとしたターンと出せた量（W-200。市場の段の品切れの値段の探りが読む）
+        item[traders.IMPORT_TRY] = [self.turn, max(0, want)]
         if want <= 0:
             return None
         money_left[key] -= money_of(limit, want)
@@ -2754,6 +2787,7 @@ class _Round:
             state["blocs"] = {
                 str(b["id"]): self._view(b, i, here) for b in blocs.member_of(self.world, i)
             }
+            self._far_views(island, here)
             # 計画経済の輸出の計画（PL-62）: 圏の様子を書いた後に、次のターンの量を決めて商社に
             # 分ける
             export_plan.update(
@@ -2853,6 +2887,49 @@ class _Round:
         if embargoed:
             view["embargoed"] = embargoed
         return view
+
+    def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
+        """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが
+        なかった財の売りがあった圏の様子を、その財に絞って書く（次のターンの商社が読む）。圏の
+        外の荷に圏内の関税をなくす決まりは効かないので no_tariff は書かない。圏に入っていない島・
+        trade.far_import が切のときは書かない（前の分は消す）。"""
+        state = island_state(island)
+        state.pop(traders.FAR, None)
+        mine = blocs.member_of(self.world, island.id)
+        if not self.config.get("trade.far_import") or not mine:
+            return
+        home = {
+            good
+            for b in mine
+            if len(b["members"]) >= 2
+            for good, q in b.get("supply", {}).items()
+            if q > 0
+        }
+        out: dict[str, dict[str, Any]] = {}
+        for b in blocs.blocs(self.world):
+            if island.id in b["members"] or not b["members"]:
+                continue
+            goods = {
+                g
+                for g, q in b.get("supply", {}).items()
+                if q > 0 and g not in home and b["prices"].get(g)
+            }
+            if not goods:
+                continue
+            view = self._view(b, island.id, here)
+            view["prices"] = {g: p for g, p in view["prices"].items() if g in goods}
+            view["fixed"] = {g: p for g, p in view.get("fixed", {}).items() if g in goods}
+            view["traded"] = [g for g in view.get("traded", []) if g in goods]
+            view["supply"] = sorted(goods)
+            view["short"] = [g for g in view.get("short", []) if g in goods]
+            view["no_tariff"] = False
+            if "embargoed" in view:
+                view["embargoed"] = [g for g in view["embargoed"] if g in goods]
+            if b["currency"] != island.id and b["currency"] in self.world.islands:
+                fxrates.ensure(self.world, island, b["currency"])
+            out[str(b["id"])] = view
+        if out:
+            state[traders.FAR] = out
 
     def _embargoed(self, bloc: dict[str, Any], island_id: int) -> list[str]:
         """島が、圏のほかのどの加盟国とも禁輸で取引できない財（FX-63）。"""

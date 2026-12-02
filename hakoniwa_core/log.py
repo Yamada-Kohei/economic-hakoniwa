@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import string
+from gettext import gettext
 from typing import Any
 
 from hakoniwa_core.dates import Calendar
@@ -63,7 +64,9 @@ def _recipe_names(defs: Defs, facility: str, lang: str) -> str:
     """施設の生産方式の、命令に書く名前と表示名（「wood（木材から製造）」）。試し遊びでは、
     違う名前を書くと「その生産方式はありません」だけで、使える名前が分からなかった。"""
     recipes = defs.facilities.get(facility, {}).get("recipes", {})
-    return "・".join(f"{r}（{defs.name('recipes', f'{facility}_{r}', lang)}）" for r in recipes)
+    return gettext("・").join(
+        f"{r}（{defs.name('recipes', f'{facility}_{r}', lang)}）" for r in recipes
+    )
 
 
 def format_turn(defs: Defs, turn: int, calendar: Calendar | None = None, lang: str = "ja") -> str:
@@ -127,17 +130,17 @@ def format_log(
         _scale_goods_args(defs, args["good"], template, args, shown)
     if isinstance(args.get("goods"), list):
         names = [defs.name("goods", g, lang) for g in args["goods"]]
-        shown["goods"] = "・".join(names) or defs.name("messages", "none", lang)
+        shown["goods"] = gettext("・").join(names) or defs.name("messages", "none", lang)
     if isinstance(args.get("clauses"), list):  # 条約の条項 [種類, ...]（フェーズ4-1）
         names = [defs.name("messages", f"clause_{c}", lang) for c in args["clauses"]]
-        shown["clauses"] = "・".join(names)
+        shown["clauses"] = gettext("・").join(names)
     if isinstance(args.get("industries"), list):  # 重点産業（フェーズ3-4）
         names = [defs.name("industries", g, lang) for g in args["industries"]]
-        shown["industries"] = "・".join(names) or defs.name("messages", "none", lang)
+        shown["industries"] = gettext("・").join(names) or defs.name("messages", "none", lang)
     for key in ("terms", "terms_before"):  # 国債の期間と割合 [[期間, %], ...]
         if isinstance(args.get(key), list):
             names = [f"{defs.name('finance', t, lang)} {p}%" for t, p in args[key]]
-            shown[key] = "・".join(names)
+            shown[key] = gettext("・").join(names)
     if "{recipes}" in template and isinstance(args.get("facility"), str):
         shown["recipes"] = _recipe_names(defs, args["facility"], lang)
     if isinstance(args.get("reason"), str):
