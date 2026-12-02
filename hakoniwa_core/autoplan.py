@@ -698,6 +698,9 @@ def _restrained(
       上流の止まりの測り: アルミは原料より売れないで止まる方が多い）。
     - stalled_power: 同じ物を作る施設が電気待ち（電力不足・電気料金が割高）で止まっていれば、
       建てずに発電所を候補に回す（同じ測りで、製鋼・精油の後半の止まりの 17〜19% が電気待ち）。
+    - stalled_feed: 原料待ち・電気待ちの施設があれば、その原料の作り手・発電所を候補の前に回すが、
+      候補そのものは止めない（stalled_inputs・stalled_power の弱い形。1 回目の切り分けで、原料待ちで
+      止めると機械工場が 148 → 53 に絞られた）。
     - unsold_stop: 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が UNSOLD 未満なら
       建てない。
     - power_room: 候補の施設が使う電気が、島の発電の余裕（全力の発電 − 使う量、工事中も含む）に
@@ -705,9 +708,10 @@ def _restrained(
     """
     stalled = bool(config.get("autoplan.stalled_inputs"))
     on_power = bool(config.get("autoplan.stalled_power"))
+    feed = bool(config.get("autoplan.stalled_feed"))
     unsold = bool(config.get("autoplan.unsold_stop"))
     room = bool(config.get("autoplan.power_room"))
-    if not (stalled or on_power or unsold or room):
+    if not (stalled or on_power or feed or unsold or room):
         yield from candidates
         return
     power = config.get("power.good")
@@ -729,14 +733,17 @@ def _restrained(
         # 売れずに止まる方が多い物）
         if outputs and (unsold or depth > 0) and _unsold(island, defs, config, outputs):
             return
-        if outputs and (stalled or on_power):
-            short = _stalled_input(island, defs, config, outputs, spec, stalled, on_power)
+        if outputs and (stalled or on_power or feed):
+            short = _stalled_input(
+                island, defs, config, outputs, spec, stalled or feed, on_power or feed
+            )
             if short is not None:
                 good, makers = short
                 if makers and depth < RESTRAIN_DEPTH:
                     for p in _producers(defs, config, island, good):
                         yield from check(p, depth + 1)
-                return
+                if (on_power if good == power else stalled) or not feed:
+                    return
         need = spec["inputs"].get(power, 0)
         if room and power not in spec["outputs"] and need > 0 and slack < need:
             if depth < RESTRAIN_DEPTH:

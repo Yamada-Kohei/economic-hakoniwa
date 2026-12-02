@@ -137,3 +137,12 @@ def test_upstream_makers_that_cannot_sell_are_not_thickened(game, island, switch
     for kind, rname in makers:
         _plant(island, kind, "target", rate=500, recipe=rname)
     assert _restrained(game, island, [MACHINES]) == []
+
+
+def test_feed_puts_the_input_makers_first_but_still_builds_the_plant(game, island, switches):
+    switches("stalled_feed")
+    _plant(island, "machinery_plant", "input:steel")
+    got = _restrained(game, island, [MACHINES])
+    makers = list(autoplan._producers(game.defs, game.config, island, "steel"))
+    assert got[-1] == MACHINES and len(got) > 1
+    assert all(c in makers for c in got[:-1])
