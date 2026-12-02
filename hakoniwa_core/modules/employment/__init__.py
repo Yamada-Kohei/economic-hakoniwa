@@ -240,8 +240,9 @@ class Employment(IslandStage):
             f.economy["wage"] = wage
             plans.append((f, wage))
         planned = planning.is_planned(island, defs)
-        # 公共事業が要る人手を土木業者に注文する（施設が雇いたい人数を決める前。IN-31）
-        infrastructure.order_contracts(island, ctx)
+        # 公共事業が要る人手を土木業者に注文する（施設が雇いたい人数を決める前。IN-31）。施設の
+        # 工事の人手も頼む（W-284。切り替えが入のとき、維持の後・新しいインフラの工事の前に）
+        infrastructure.order_contracts(island, ctx, self._site_needs(island, ctx, plans))
         # 雇う順: 賃金の高い順（同じなら優先度の高い順、番号の順）。計画経済の島は優先度の高い順
         # （同じなら賃金の高い順、番号の順。賃金は国が決めた数字で、人を引く力を表さない。PL-59）
         plans.sort(key=lambda p: self._hire_key(island, ctx, planned, p))
@@ -283,6 +284,10 @@ class Employment(IslandStage):
             )
         # 賃金（と工事の資材・国庫の施設の材料）を取り置く。順は _reserve_steps
         self._reserve_all(island, ctx, plans, terms, planned, works_wage)
+        contracts.close_sites(island, config)
+        for fid, t in terms.items():  # 業者が受け持つ施設の工事は、直に雇う分だけ要る（W-284）
+            if not t.f.built:
+                needs[fid] = min(needs[fid], t.need)
         self._trim_contractors(island, ctx, terms, needs)
         wanted = {fid: t.want + t.unpaid for fid, t in terms.items()}
         seats = {fid: t.seats for fid, t in terms.items()}  # 技術者の席
@@ -430,6 +435,8 @@ class Employment(IslandStage):
                     room -= take
                     if missing <= 0 or room <= 0:
                         break
+        # 業者が雇いきれずに届けられない施設の工事の分を、工事が直に雇う（W-284。IN-32 と同じ）
+        self._backfill_sites(island, ctx, plans, staff, general, wanted, free, fields, everywhere)
         employed = hire_works(None)
         # 店は、ほかの施設と公共事業が雇った後に残った失業者を雇う（引き抜かれた分を数え直してから）
         for fid, plan in shops.items():
@@ -537,15 +544,86 @@ class Employment(IslandStage):
         雇う（維持の注文があれば維持の優先度。IN-37）。"""
         if contracts.is_contractor(ctx.config, f):
             orders = f.economy.get(contracts.ORDERS, [0, 0])
-            upkeep = infrastructure.priority(island, ctx.config, True)
-            build = infrastructure.priority(island, ctx.config, False)
-            if orders[contracts.UPKEEP] and orders[contracts.BUILD]:
-                return max(upkeep, build)
+            found = []
             if orders[contracts.UPKEEP]:
-                return upkeep
+                found.append(infrastructure.priority(island, ctx.config, True))
             if orders[contracts.BUILD]:
-                return build
+                found.append(infrastructure.priority(island, ctx.config, False))
+            for sid in contracts.sites_of(island, f):  # 施設の工事はその工事の優先度（W-284）
+                site = island.facility(sid)
+                if site is not None:
+                    found.append(fac.priority_of(ctx.defs, ctx.config, site))
+            if found:
+                return max(found)
         return fac.priority_of(ctx.defs, ctx.config, f)
+
+    def _site_needs(
+        self, island: IslandState, ctx: StageContext, plans: list[tuple[Facility, int]]
+    ) -> list[tuple[Facility, int]] | None:
+        """土木業者に頼む施設の工事と要る人手（1000 分の 1 人。W-284）。手元の資材で進められる分の
+        人手（LB-03）で、優先度の高い工事から（同じなら番号の順）。切り替えが切なら None。"""
+        if not island.has_economy or not contracts.sites_on(ctx.config):
+            return None
+        out = []
+        for f, wage in plans:
+            if f.built:
+                continue
+            need = self._wanted(island, ctx, f, wage)
+            if need > 0:
+                out.append((f, need * 1000))
+        out.sort(key=lambda p: (-fac.priority_of(ctx.defs, ctx.config, p[0]), p[0].id))
+        return out
+
+    def _backfill_sites(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        plans: list[tuple[Facility, int]],
+        staff: dict[int, dict[Pos, int]],
+        general: dict[int, int],
+        wanted: dict[int, int],
+        free: dict[Pos, int],
+        fields: dict[Pos, int],
+        everywhere: list[Pos],
+    ) -> None:
+        """施設が雇い終えた後（公共事業の直営と店の前）: 土木業者がここまでに雇えた人で届ける量を
+        決め、業者に頼んだのに届かない施設の工事の分を、工事の通勤圏に残った失業者から直に雇う
+        （施主のまだ使えるお金の分まで。W-284）。"""
+        config = ctx.config
+        if not island.has_economy or not contracts.sites_on(config):
+            return
+        firms = {f.id: f for f, _ in plans if contracts.is_contractor(config, f) and f.built}
+        if not firms:
+            return
+        contracts.deliver(
+            island,
+            config,
+            {fid: sum(staff[fid].values()) + machines.replaced(f) for fid, f in firms.items()},
+        )
+        defs = ctx.defs
+        for f, wage in plans:
+            if f.built or wage <= 0:
+                continue
+            short = contracts.site_funded(island, f.id) - contracts.site_delivered(island, f.id)
+            missing = -(-short // 1000)
+            if missing <= 0:
+                continue
+            payer = payer_of(defs, config, f)
+            missing = min(missing, funds.available(island, payer) // wage)
+            area = everywhere if self._island_wide(ctx, f) else self._area(island, ctx, f)
+            feeds = fac.food_maker(defs, f.kind)
+            hired = 0
+            for pos in area:
+                if hired >= missing:
+                    break
+                take = _take(free, fields if feeds else {}, pos, missing - hired)
+                if take > 0:
+                    staff[f.id][pos] = staff[f.id].get(pos, 0) + take
+                    hired += take
+            if hired:
+                funds.commit(island, payer, hired * wage)
+                general[f.id] += hired
+                wanted[f.id] += hired
 
     @staticmethod
     def _hire_key(
@@ -659,6 +737,14 @@ class Employment(IslandStage):
         self, island: IslandState, ctx: StageContext, t: _Terms, sites: SiteFunds | None
     ) -> None:
         """1つの施設の賃金を、払い手の使えるお金の分まで取り置く（工事は資材の代金も続けて）。"""
+        contracted = 0
+        if not t.f.built and island.has_economy and contracts.sites_on(ctx.config):
+            # 施設の工事は、土木業者への注文の代金を先に取り置き、残りを直に雇う（W-284）
+            covered = contracts.reserve_site(island, ctx.config, t.f, t.payer, t.need * 1000)
+            if covered > 0:
+                direct = -(-max(0, t.need * 1000 - covered) // 1000)
+                contracted = t.need - direct
+                t.need = t.demand = t.kept = direct
         money = funds.available(island, t.payer)
         # 独立採算の土木業者は、取り置かれた注文の代金を払える賃金に数える（IN-32）
         cover = contracts.receivable(island, ctx.config, t.f) if t.f.built else 0
@@ -671,7 +757,7 @@ class Employment(IslandStage):
         if not t.f.built and sites is not None:
             # 工事は、市場で買う資材の代金も続けて取り置く（作業員の賃金と資材の代金の両方に、
             # 優先度の高い工事から公共事業費を充てる）
-            hold = min(sites.cost(t.f, t.want), funds.available(island, t.payer))
+            hold = min(sites.cost(t.f, t.want + contracted), funds.available(island, t.payer))
             funds.commit(island, t.payer, hold)
             island.scratch.setdefault(SITE_HOLDS, []).append((t.payer, hold))
 
