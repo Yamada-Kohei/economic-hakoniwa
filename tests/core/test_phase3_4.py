@@ -711,10 +711,13 @@ def test_held_goods_below_cost_are_subsidized(game, base):
         if f.built and "grain" in fac.outputs_of(defs, f) and f.owner == OWNER_STATE
     ]
     assert farms
-    farm = farms[0]  # 1つは独立採算にして、国庫から払うのを確かめる
+    # 国営の穀物の農場をみな独立採算にして、国庫から現金で払うのを確かめる（1 つだけだと、家計が
+    # その農場から買うかは道筋しだいで、家計に売らなかったターンは補助が付かない。W-284 で施設の
+    # 工事が業者に回ると、家計はほかの農場から買った）
     open_books(island)
-    where = {"x": farm.x, "y": farm.y, "accounting": ACCOUNTING_SELF}
-    accounts_stage.set_accounting(island, where, context(game, world))
+    for farm in farms:
+        where = {"x": farm.x, "y": farm.y, "accounting": ACCOUNTING_SELF}
+        accounts_stage.set_accounting(island, where, context(game, world))
     books_ok(game, island)
     seen = []
     run(game, world, 3, lambda w: seen.append(dict(island.stats)))
