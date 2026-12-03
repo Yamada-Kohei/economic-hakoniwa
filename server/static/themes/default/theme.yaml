@@ -105,7 +105,8 @@ size_tiers: [2, 5, 8]
 # 例: terrain/plain: sprites/terrain/plain.svg
 #     facility/steel_mill: {file: sprites/facility/steel_mill.svg, anchor: [32, 80]}
 #     facility/bank: {file: sprites/facility/bank.png, scale: 0.5}   # 2倍の大きさで描いた PNG
-#     flag_anchor: [x, y] は首都の旗の竿の下端の位置（絵の左上からのピクセル。首都の建物の絵にだけ付ける）
+#     flag_anchor: [x, y] は国旗の竿の下端の位置（絵の左上からのピクセル。首都の建物と、国旗を立てる施設
+#     （兵舎・建国記念碑・慰霊碑など）の絵に付ける。書いた絵には旗が立つ。docs/map-art.md「施設の国旗」）
 sprite_scale: 1         # 画像の 1 ピクセルを何ピクセルとして描くか（項目の scale がなければこれ）
 sprites:
   # 海沿いの施設（coastal）は、海のある向きごとに描き分ける。名前のままの絵は海が右下（x + 1）、

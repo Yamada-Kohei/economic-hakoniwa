@@ -12,6 +12,10 @@ export default {
     if (map.power_line[i]) return "hsla(210, 90%, 55%, 0.45)";
     return null;
   },
+  // 住民が受け取れた電力は住宅の建物を染める（C6）。住民のいない施設は染めず、送電線のマスの青は土地に塗る
+  building(map, i) {
+    return map.population[i] ? goodBad((map.power[i] ?? 0) / 1000) : null;
+  },
   height(map, i) {
     const received = map.power?.[i];
     if (!map.population[i] || received == null) return null;
