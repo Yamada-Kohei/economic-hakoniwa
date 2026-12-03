@@ -85,6 +85,9 @@ SPENT_NAMES = {
     "state_facilities": gettext_lazy("国営施設の運転資金"),
     "price_subsidy": gettext_lazy("価格の補助（取引税で埋まらない分）"),
     "bonds": gettext_lazy("国債の利払いと償還"),
+    "trade": gettext_lazy("貿易の支払い（どの項目にも取り置いていない国庫から）"),
+    "contract_supply": gettext_lazy("契約で売る財の国の倉庫への買い足し"),
+    "": gettext_lazy("項目のない支出"),
 }
 # 国庫の出入りのうち、借入と返済（財政の収支に数えない）
 FINANCING = {"in": {"bond_issue"}, "out": {"bond_redemption"}}
@@ -563,7 +566,11 @@ def stat_choices(island: m.Island, mine: bool) -> list[dict[str, str]]:
     if last is None:
         return []
     names = island.stats.filter(turn=last).values_list("name", flat=True)
-    rows = [{"name": n, "label": stat_label(n)[0]} for n in names if visible(n, mine)]
+    rows = [
+        {"name": n, "label": stat_label(n)[0]}
+        for n in names
+        if visible(n, mine) and n != "spent."  # 項目のない支出（空の名前）は系列として出さない
+    ]
     rows += [{"name": n, "label": stat_label(n)[0]} for n in DERIVED]
     rows += [
         {"name": n, "label": stat_label(n)[0]}
