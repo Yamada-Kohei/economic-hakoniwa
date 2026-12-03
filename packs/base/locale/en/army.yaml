@@ -1,0 +1,9 @@
+# Display names (English) for army. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+infantry: Infantry Unit
+armor: Armored Unit
+corvette: Corvette Fleet
+frigate: Frigate Fleet
+submarine: Submarine Fleet
+transport: Transport Convoy

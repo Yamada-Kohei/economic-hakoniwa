@@ -68,9 +68,11 @@ def chain_data() -> dict[str, Any]:
     defs, config = game.defs, game.config
     goods = {
         gid: {
-            "n": defs.name("goods", gid),
+            "n": defs.name("goods", gid, display.defs_lang(defs)),
             "tier": g.get("tier", 3),
-            "u": defs.name("units", g.get("unit", "")) if g.get("unit") else "",
+            "u": defs.name("units", g.get("unit", ""), display.defs_lang(defs))
+            if g.get("unit")
+            else "",
             "consumer": bool(g.get("consumer")),
             "arms": bool(g.get("arms")),
         }
@@ -83,7 +85,9 @@ def chain_data() -> dict[str, Any]:
         recipes = [
             {
                 "id": rid,
-                "rn": defs.recipe_name(fid, rid) if len(f["recipes"]) > 1 else "",
+                "rn": defs.recipe_name(fid, rid, display.defs_lang(defs))
+                if len(f["recipes"]) > 1
+                else "",
                 "in": _amounts(r.get("inputs", {})),
                 "out": _amounts(r.get("outputs", {})),
                 "labor": r.get("labor", 1),
@@ -100,10 +104,14 @@ def chain_data() -> dict[str, Any]:
         facilities.append(
             {
                 "id": fid,
-                "n": defs.name("facilities", fid),
+                "n": defs.name("facilities", fid, display.defs_lang(defs)),
                 "cat": f.get("category"),
-                "ind": defs.name("industries", f["industry"]) if f.get("industry") else None,
-                "terrain": [defs.name("terrain", t) for t in f.get("terrain", [])],
+                "ind": defs.name("industries", f["industry"], display.defs_lang(defs))
+                if f.get("industry")
+                else None,
+                "terrain": [
+                    defs.name("terrain", t, display.defs_lang(defs)) for t in f.get("terrain", [])
+                ],
                 "coastal": bool(f.get("coastal")),
                 "water": bool(f.get("water")),
                 "zone": f.get("zone"),

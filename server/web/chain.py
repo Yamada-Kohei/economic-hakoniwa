@@ -141,8 +141,8 @@ def chain_view(
             streak += 1
         row: dict[str, Any] = {
             "good": good,
-            "name": defs.name("goods", good),
-            "unit": defs.unit_name(good),
+            "name": defs.name("goods", good, display.defs_lang(defs)),
+            "unit": defs.unit_name(good, display.defs_lang(defs)),
             "tier": gdef.get("tier", 3),
             "made": display.shown(good, made),
             "used": display.shown(good, used),
@@ -152,7 +152,9 @@ def chain_view(
             "streak": streak,
             "makers": _kinds(defs, makers.get(good, {})),
             "users": _kinds(defs, users.get(good, {})),
-            "inputs": [defs.name("goods", g) for g in sorted(inputs.get(good, ()))],
+            "inputs": [
+                defs.name("goods", g, display.defs_lang(defs)) for g in sorted(inputs.get(good, ()))
+            ],
         }
         if now is not None:
             row.update(
@@ -187,7 +189,7 @@ def _kinds(defs, counts: dict[str, list[int]]) -> list[dict[str, Any]]:
     return [
         {
             "kind": kind,
-            "name": defs.name("facilities", kind),
+            "name": defs.name("facilities", kind, display.defs_lang(defs)),
             "built": built,
             "stopped": stopped,
             "building": building,

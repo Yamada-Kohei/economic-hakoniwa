@@ -322,7 +322,7 @@ def industry_rows(
         rows.append(
             {
                 "industry": industry,
-                "name": defs.name("industries", industry),
+                "name": defs.name("industries", industry, display.defs_lang(defs)),
                 "title": display.title_name(industry),
                 "holder": holder,
                 "holder_name": islands.get(holder, {}).get("name", "") if holder else "",
@@ -380,7 +380,8 @@ def world_firms(
                 "count": entry["count"],
                 "workers": entry["workers"],
                 "kinds": gettext("・").join(
-                    f"{defs.name('facilities', k)}{f' {n}' if n > 1 else ''}"
+                    f"{defs.name('facilities', k, display.defs_lang(defs))}"
+                    f"{f' {n}' if n > 1 else ''}"
                     for k, n in sorted(entry["kinds"].items(), key=lambda kv: (-kv[1], kv[0]))
                 ),
             }
@@ -403,7 +404,7 @@ def island_strengths(island: m.Island, stats: dict[str, float]) -> dict[str, Any
         strengths.append(
             {
                 "industry": industry,
-                "name": defs.name("industries", industry),
+                "name": defs.name("industries", industry, display.defs_lang(defs)),
                 "turns": round(from_milli(table[industry][0]), 1),
                 "rank": int(rank) if rank else None,
             }
@@ -468,7 +469,7 @@ def island_table(
                 "ai": island.owner_id is not None and island.owner_id in ai_owners,  # AI の国の印
                 "inactive": island.inactive,
                 "regime": gettext("・").join(
-                    defs.name("regimes", regime[axis])
+                    defs.name("regimes", regime[axis], display.defs_lang(defs))
                     for axis in ("politics", "economy")
                     if regime.get(axis) in defs.regimes
                 ),

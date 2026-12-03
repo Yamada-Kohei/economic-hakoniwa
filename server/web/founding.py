@@ -159,7 +159,7 @@ def world_cells(request):
     zones = [
         {
             "zone": zone,
-            "name": game.defs.name("climate", zone),
+            "name": game.defs.name("climate", zone, display.defs_lang(game.defs)),
             "rows": [rows.index(zone), len(rows) - 1 - rows[::-1].index(zone)],
             "text": climate_text(zone),
         }
@@ -196,7 +196,7 @@ def climate_text(zone: str) -> str:
     spec = defs.climate.get(zone, {})
     parts = []
     for good, rate in spec.get("outputs", {}).items():
-        name = defs.name("goods", good)
+        name = defs.name("goods", good, display.defs_lang(defs))
         parts.append(
             gettext("{name}は作れない").format(name=name)
             if rate == 0
