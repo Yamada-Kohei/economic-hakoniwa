@@ -279,3 +279,30 @@ def test_sprite_variants_are_complete(theme_dir: Path) -> None:
                 assert f"{key}~{n}{mark}" in listed, (
                     f"{key}~{n}{mark}: {key}{mark} があるので、パターン {n} にも同じ絵が要ります"
                 )
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_flag_anchor_on_every_look(theme_dir: Path) -> None:
+    """国旗を立てる施設（絵に flag_anchor がある。docs/map-art.md「施設の国旗」）は、
+    規模・パターン・段階・向きで替わる絵のどれにも flag_anchor があり、その位置が絵の中にあること。
+
+    書き忘れると、兵舎の規模が上がった時やパターン違いの絵で旗が消えてしまう
+    （12-04 本人「兵舎：その国の旗を立てる」）。
+    """
+    theme = _load(theme_dir)
+    entries = _entries(theme)
+    scale_of = theme.get("sprite_scale", 1)
+    for key, spec in entries.items():
+        if "flag_anchor" not in spec:
+            continue
+        w, h = (v * spec.get("scale", scale_of) for v in _image_size(theme_dir / spec["file"]))
+        x, y = (v * spec.get("scale", scale_of) for v in spec["flag_anchor"])
+        assert 0 <= x <= w and 0 <= y <= h, f"{key}: flag_anchor が絵の外にあります"
+        if not key.startswith("facility/") or re.search(r"[+=~@]", key):
+            continue
+        for other, other_spec in entries.items():
+            rest = other[len(key) :] if other.startswith(key) else None
+            if rest and rest[0] in "+=~@":
+                assert "flag_anchor" in other_spec, (
+                    f"{other}: {key} に国旗の位置があるので、この絵にも flag_anchor が要ります"
+                )
