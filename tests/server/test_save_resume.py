@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import json
+
 import pytest
 
 from hakoniwa_core.game import Game
 from hakoniwa_core.measure import SCENARIOS, queue_scenario_orders
-from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import ORDER_PENDING, LogEntry, WorldState
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.state.serialize import world_to_dict
 from server.game import get_game
 from server.orders.models import Order
 from server.turns.models import TurnLog
@@ -29,6 +32,29 @@ def _queue_same_orders(state: WorldState, game: Game) -> None:
     )
     for (_, order), row in zip(queued, rows, strict=True):
         order.id = row.id
+
+
+def _without_negative_zero(value):
+    """-0.0 を 0.0 にそろえる。PostgreSQL の jsonb は数を numeric で持つので -0.0 の符号が落ちる。
+
+    -0.0 と 0.0 は計算では同じ値なので、保存から続けた世界の中身は変わらない。指紋（JSON の文字）
+    だけが "-0.0" と "0.0" で割れるので、比べる前に両方をそろえる。
+    """
+    if isinstance(value, float) and value == 0.0:
+        return 0.0
+    if isinstance(value, dict):
+        return {k: _without_negative_zero(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_negative_zero(v) for v in value]
+    return value
+
+
+def _digest(state: WorldState) -> str:
+    """world_digest と同じ作りで、-0.0 だけそろえた指紋。"""
+    data = json.dumps(
+        _without_negative_zero(world_to_dict(state)), sort_keys=True, ensure_ascii=False
+    )
+    return hashlib.sha256(data.encode()).hexdigest()
 
 
 def _load_for_digest(world: World) -> WorldState:
@@ -67,4 +93,4 @@ def test_db_save_resumes_open_scenario_with_the_same_turn_digests() -> None:
             assert result.ran and result.turn == turn
 
         restored = _load_for_digest(World.objects.get(pk=world.pk))
-        assert world_digest(restored) == world_digest(continuous), f"ターン {turn}"
+        assert _digest(restored) == _digest(continuous), f"ターン {turn}"
