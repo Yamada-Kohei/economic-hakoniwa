@@ -29,6 +29,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from django.db.models import Max, Sum
+from django.utils.translation import gettext, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics, stops
@@ -45,13 +46,13 @@ TARGET = stops.TARGET  # 施設の status: 売れ行きに合わせて作る量�
 
 # 打てる手（今ある命令の名前で書く）。わけの種類ごとに ACTIONS の手を選び、重なりを除いてつなぐ
 ACTIONS = {
-    "cap": "「値段の上限（公共料金など）の変更」で{good}の上限を外すか費用より上げる",
-    "subsidy": "「補助金の変更」で生産補助を出して費用の下限を下げる",
-    "export": "「二国間契約の申し込み」で輸出する",
-    "recipe": "国営なら「生産方式の変更」で費用の安い作り方に替える",
-    "tariff": "「関税」か「輸入の割り当て」で商社の輸入を抑える",
-    "warehouse": "「国の倉庫のこのターンの売り買い」で買い取る",
-    "grid": "「送電線の敷設」で電気を使う町や施設をつなぐ",
+    "cap": gettext_noop("「値段の上限（公共料金など）の変更」で{good}の上限を外すか費用より上げる"),
+    "subsidy": gettext_noop("「補助金の変更」で生産補助を出して費用の下限を下げる"),
+    "export": gettext_noop("「二国間契約の申し込み」で輸出する"),
+    "recipe": gettext_noop("国営なら「生産方式の変更」で費用の安い作り方に替える"),
+    "tariff": gettext_noop("「関税」か「輸入の割り当て」で商社の輸入を抑える"),
+    "warehouse": gettext_noop("「国の倉庫のこのターンの売り買い」で買い取る"),
+    "grid": gettext_noop("「送電線の敷設」で電気を使う町や施設をつなぐ"),
 }
 KIND_ACTIONS = {
     "price_cap": ("cap", "subsidy"),
@@ -66,10 +67,12 @@ KIND_ACTIONS = {
 }
 # 手の前に置く一言（待てば戻るもの・島の側で変えられないもの）
 NOTES = {
-    "priced_out": "売れ残ると希望価格は次のターンから下がり、売れ行きが戻ります。",
-    "no_buyers": "その品を使う工場や町が増えるか、今の値段で利益が出るようになれば作り始めます。",
-    "plan": "需要（配給と工場の注文）が増えると、次の目標も上がります。",
-    "merchant": "海外の商人の売り値は島の側では変えられません。",
+    "priced_out": gettext_noop("売れ残ると希望価格は次のターンから下がり、売れ行きが戻ります。"),
+    "no_buyers": gettext_noop(
+        "その品を使う工場や町が増えるか、今の値段で利益が出るようになれば作り始めます。"
+    ),
+    "plan": gettext_noop("需要（配給と工場の注文）が増えると、次の目標も上がります。"),
+    "merchant": gettext_noop("海外の商人の売り値は島の側では変えられません。"),
 }
 
 
@@ -150,12 +153,16 @@ def explain(facts: Facts, f: Facility) -> dict[str, Any] | None:
         else {}
     )
     if is_stopped(f):
-        reasons.append(("closing", "閉鎖の途中か差し押さえで止めていて、作る量を 0 にしています。"))
+        reasons.append(
+            ("closing", gettext("閉鎖の途中か差し押さえで止めていて、作る量を 0 にしています。"))
+        )
     elif power in outputs:
         reasons.append(
             (
                 "power",
-                "電気は在庫を持てないので、送電網で買いたい量に合わせて作る量を決めています。",
+                gettext(
+                    "電気は在庫を持てないので、送電網で買いたい量に合わせて作る量を決めています。"
+                ),
             )
         )
     else:
@@ -168,7 +175,7 @@ def explain(facts: Facts, f: Facility) -> dict[str, Any] | None:
             good = _deciding_good(facts, f, outputs, goods)
             reasons = _market_reasons(facts, f, good)
     if not reasons:
-        reasons.append(("unsold", "売れ行きに合わせて作る量を減らしています。"))
+        reasons.append(("unsold", gettext("売れ行きに合わせて作る量を減らしています。")))
     if good is not None:
         out["good"] = good
         out["good_name"] = defs.name("goods", good)
@@ -188,10 +195,10 @@ def _plan_reason(state: IslandState, goods: list[str]) -> tuple[str, str] | None
         goal = planning.goal_of(state, game.config, good)
         if goal is not None:
             name = game.defs.name("goods", good)
-            return good, (
-                f"計画経済の{name}の生産目標（直近の需要の平均に少し足した 1 ターン "
-                f"{_qty(good, goal)}）を、同じ品を作る国営施設に割り振った分だけ作っています。"
-            )
+            return good, gettext(
+                "計画経済の{name}の生産目標（直近の需要の平均に少し足した 1 ターン "
+                "{qty}）を、同じ品を作る国営施設に割り振った分だけ作っています。"
+            ).format(name=name, qty=_qty(good, goal))
     return None
 
 
@@ -239,22 +246,22 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
         return [
             (
                 "price_cap",
-                f"{name}の値段の上限 {_price(good, cap, cur)} が1単位の費用 "
-                f"{_price(good, floor, cur)} より低く、新しく作っても費用を取り戻せないので、"
-                "売れる見込みを 0 にしています。",
+                gettext(
+                    "{name}の値段の上限 {cap} が1単位の費用 {floor} より低く、"
+                    "新しく作っても費用を取り戻せないので、売れる見込みを 0 にしています。"
+                ).format(name=name, cap=_price(good, cap, cur), floor=_price(good, floor, cur)),
             )
         ]
     if offered == 0 and late_offered == 0:
         if unmet <= 0:
-            text = (
-                f"売りに出す{name}がなく、市場に買えなかった買い手もいないので、"
+            text = gettext(
+                "売りに出す{name}がなく、市場に買えなかった買い手もいないので、"
                 "売れる見込みが立ちません"
-            )
+            ).format(name=name)
             if floor is not None and 0 < price < floor:
-                text += (
-                    f"（今の値段 {_price(good, price, cur)} は1単位の費用 "
-                    f"{_price(good, floor, cur)} より安く、試しに作ることもしません）"
-                )
+                text += gettext(
+                    "（今の値段 {price} は1単位の費用 {floor} より安く、試しに作ることもしません）"
+                ).format(price=_price(good, price, cur), floor=_price(good, floor, cur))
             out.append(("no_buyers", text + "。"))
     else:
         counted = unmet > 0 and floor is not None and price >= floor  # 売れたと見る分
@@ -263,18 +270,25 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                 out.append(
                     (
                         "below_cost",
-                        f"買い手の付け値が費用に届きません: {name}の市場の値段 "
-                        f"{_price(good, price, cur)} が1単位の費用 {_price(good, floor, cur)} "
-                        f"より安く、費用より安くは売らないので {_qty(good, priced_out)}が"
-                        "売れ残りました。",
+                        gettext(
+                            "買い手の付け値が費用に届きません: {name}の市場の値段 "
+                            "{price} が1単位の費用 {floor} より安く、費用より安くは売らないので "
+                            "{qty}が売れ残りました。"
+                        ).format(
+                            name=name,
+                            price=_price(good, price, cur),
+                            floor=_price(good, floor, cur),
+                            qty=_qty(good, priced_out),
+                        ),
                     )
                 )
             else:
                 out.append(
                     (
                         "priced_out",
-                        f"希望価格が市場の値段 {_price(good, price, cur)} より高く、"
-                        f"{_qty(good, priced_out)}が売れ残りました。",
+                        gettext(
+                            "希望価格が市場の値段 {price} より高く、{qty}が売れ残りました。"
+                        ).format(price=_price(good, price, cur), qty=_qty(good, priced_out)),
                     )
                 )
         unsold = offered - sold
@@ -282,29 +296,41 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
         imported = sum(q for q, _ in bought.values())
         if unsold > 0 and imported > 0:
             amount = sum(a for _, a in bought.values())
-            who = "・".join(
+            who = gettext("・").join(
                 label
-                for kind, label in (("merchant", "海外の商人"), ("trader", "商社の輸入"))
+                for kind, label in (
+                    ("merchant", gettext("海外の商人")),
+                    ("trader", gettext("商社の輸入")),
+                )
                 if bought.get(kind, [0])[0] > 0
             )
             out.insert(
                 1 if out and out[0][0] == "below_cost" else 0,
                 (
                     "imports",
-                    f"安い輸入に先を越されました: 一番安い売りの相手は{who}で、{name}を "
-                    f"{_qty(good, imported)}（平均 {_price(good, amount * 1000 / imported, cur)}）"
-                    "売り、こちらの売りが後に回りました。",
+                    gettext(
+                        "安い輸入に先を越されました: 一番安い売りの相手は{who}で、{name}を "
+                        "{qty}（平均 {price}）売り、こちらの売りが後に回りました。"
+                    ).format(
+                        who=who,
+                        name=name,
+                        qty=_qty(good, imported),
+                        price=_price(good, amount * 1000 / imported, cur),
+                    ),
                 ),
             )
         shown = priced_out if priced_out > 0 and not counted else 0  # 上のわけで数えた分
         rest = unsold - shown
         if rest > 0:
-            head = "そのほかに " if shown else f"売りに出した {_qty(good, offered)}のうち "
-            text = f"{head}{_qty(good, rest)}が売れ残りました"
+            if shown:
+                text = gettext("そのほかに {rest}が売れ残りました").format(rest=_qty(good, rest))
+            else:
+                text = gettext("売りに出した {offered}のうち {rest}が売れ残りました").format(
+                    offered=_qty(good, offered), rest=_qty(good, rest)
+                )
             if record is not None and record.supply > record.demand:
-                text += (
-                    f"（市場の買い注文 {_qty(good, record.demand)}に、売り注文 "
-                    f"{_qty(good, record.supply)}）"
+                text += gettext("（市場の買い注文 {demand}に、売り注文 {supply}）").format(
+                    demand=_qty(good, record.demand), supply=_qty(good, record.supply)
                 )
             out.append(("unsold", text + "。"))
     if expected is not None:
@@ -312,13 +338,19 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
         turns = inventory_turns(ctx, good)
         if held > round(expected * turns):
             if expected > 0:
-                text = (
-                    f"在庫 {_qty(good, held)}が売れ行きの見込み（1 ターン {_qty(good, expected)}）"
-                    f"の約 {held / expected:.1f} ターン分あり、目安の {turns:g} ターン分を"
-                    "超えた分を減らすまで少なく作ります。"
+                text = gettext(
+                    "在庫 {held}が売れ行きの見込み（1 ターン {expected}）の約 {ratio} ターン分"
+                    "あり、目安の {turns} ターン分を超えた分を減らすまで少なく作ります。"
+                ).format(
+                    held=_qty(good, held),
+                    expected=_qty(good, expected),
+                    ratio=f"{held / expected:.1f}",
+                    turns=f"{turns:g}",
                 )
             else:
-                text = f"売れ行きの見込みが 0 で、在庫 {_qty(good, held)}が残っています。"
+                text = gettext("売れ行きの見込みが 0 で、在庫 {held}が残っています。").format(
+                    held=_qty(good, held)
+                )
             out.append(("stock", text))
     return out
 
@@ -332,9 +364,9 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
     picked: list[str] = []
     for kind in kinds[:2]:
         if kind in NOTES:
-            notes.append(NOTES[kind])
+            notes.append(gettext(NOTES[kind]))
         if kind == "imports" and bought.get("merchant", [0])[0] > 0:
-            notes.append(NOTES["merchant"])
+            notes.append(gettext(NOTES["merchant"]))
         for action in KIND_ACTIONS.get(kind, ()):
             if action == "tariff" and bought.get("trader", [0])[0] <= 0:
                 continue
@@ -343,8 +375,10 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
             if action not in picked:
                 picked.append(action)
     name = defs.name("goods", good) if good else ""
-    steps = "、".join(ACTIONS[a].format(good=name) for a in picked[:4])
-    return "".join(dict.fromkeys(notes)) + (f"{steps}ことができます。" if steps else "")
+    steps = "、".join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
+    return "".join(dict.fromkeys(notes)) + (
+        gettext("{steps}ことができます。").format(steps=steps) if steps else ""
+    )
 
 
 def _qty(good: str, milli: float) -> str:

@@ -62,7 +62,8 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 
 島で買い手がいるのに売りに出ていない物は、島で作る施設の変動費と同じように、輸入が引き合う値段
 （Prospect.import_floor。前のターンに圏の市場に売りがあった財だけ）まで島の値段を1ターンに値幅
-ずつ上げます。反対に、売りに出ているのに買い手の
+ずつ上げます（market.import_floor_needs_order が入のときは、前のターンに島の商社が輸入しようとして
+どれも注文を出せなかった財では、輸入の値段で上げ止めない。W-200。import_blocked）。反対に、売りに出ているのに買い手の
 いない物は、輸出が引き合う値段（Prospect.export_limit）が売りの一番安い指値以上なら、島の値段がそれを
 下回るまで1ターンに値幅ずつ下げます（どちらも市場の段の値段の記録。hakoniwa_core/modules/market）。
 """
@@ -132,6 +133,9 @@ OFFTAKE_DELIVERED = "offtake_delivered"
 UNCAPPED_X = "xo"
 # 財の状態: 前のターンに圏で売れた輸出の量（W-307。引き取り契約の量は、これが続いた分まで）
 EXPORTED = "xs"
+# 財の状態: 最後に輸入の注文を出そうとした貿易の段のターンと、出せた量 [ターン, 量]（W-200。
+# modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
+IMPORT_TRY = "mt"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -351,6 +355,32 @@ def views(island: IslandState) -> dict[str, dict[str, Any]]:
     return island_state(island).get("blocs", {})
 
 
+# island.ext["trade"]: 島が入っていない圏の、前のターンの様子（W-324。圏の外から買う道）。貿易の段が
+# trade.far_import のときだけ書く。財は、島の入っている圏のどこにも売りがなく、その圏には売りが
+# あった物だけ（値段・約定・売りの財をその財に絞る）
+FAR = "far_blocs"
+
+
+def far_views(island: IslandState) -> dict[str, dict[str, Any]]:
+    """島が入っていない圏の、前のターンの様子（W-324。圏の番号の文字列 → 様子）。"""
+    return island_state(island).get(FAR, {})
+
+
+def view_for(island: IslandState, bloc_id: Any) -> dict[str, Any] | None:
+    """圏 bloc_id の様子（入っている圏の様子、なければ圏の外の様子。どちらもなければ None）。"""
+    key = str(bloc_id)
+    view = views(island).get(key)
+    if view is None:
+        view = far_views(island).get(key)
+    return view
+
+
+def is_far(island: IslandState, bloc_id: Any) -> bool:
+    """圏 bloc_id が、島の入っていない圏（圏の外から買う道。W-324）か。"""
+    key = str(bloc_id)
+    return key not in views(island) and key in far_views(island)
+
+
 def capacity(config: GameConfig, f: Facility | None = None) -> int:
     """商社 f が 1 ターンに扱える重さ（1000 分の 1 トン。輸出と輸入の合計）。建て増した商社は規模の
     分だけ扱える（W-308。支店・倉庫と人を足した分）。f を渡さなければ規模 1 の商社の分。"""
@@ -370,9 +400,15 @@ def capacity_units(defs: Defs, config: GameConfig, good: str, f: Facility | None
 def prospects(
     island: IslandState, defs: Defs, config: GameConfig, only: str | None = None
 ) -> dict[str, Prospect]:
-    """財ごとの輸出と輸入の見込み。港がないか、圏に入っていなければ空。only を渡すとその財だけ。"""
+    """財ごとの輸出と輸入の見込み。港がないか、圏に入っていなければ空。only を渡すとその財だけ。
+
+    W-324（圏の外から買う道）: 入っている圏のどこにも前のターンに売りがなかった財だけ、島の入って
+    いない圏（far_views）も輸入の候補にする。圏の外の荷には圏内の関税をなくす決まりが効かず（島の
+    関税がかかる）、運賃は遠い圏の加盟国までの距離で数える。輸出と、輸入した荷の輸出し直しは入って
+    いる圏だけ。"""
     if port_of(island, config) is None or not views(island):
         return {}
+    far = far_views(island) if config.get("trade.far_import") else {}
     cut = to_basis(config.get("trade.trader_cut"))
     fee = ships.port_fee(island, config)
     freight = ships.freight_rate(island, config)
@@ -391,9 +427,17 @@ def prospects(
         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         best: tuple[bool, float] | None = None  # 輸入の圏の選び方（売りがあったか, 指値との開き）
-        for key, view in sorted(views(island).items(), key=lambda kv: int(kv[0])):
+        home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
+        seen = [(key, view, False) for key, view in home_views]
+        if far and not any(_on_sale(view, good, 2) for _, view in home_views):
+            seen += [
+                (key, view, True)
+                for key, view in sorted(far.items(), key=lambda kv: int(kv[0]))
+                if _on_sale(view, good, 1)
+            ]
+        for key, view, outside in seen:
             price = view.get("prices", {}).get(good)
-            if not price or view.get("members", 0) < 2:
+            if not price or view.get("members", 0) < (1 if outside else 2):
                 continue
             currency = view["currency"]
             e = fxrates.rate(island, currency)
@@ -403,7 +447,7 @@ def prospects(
             # へ来る。輸入は売りのあった圏を選ぶので、輸出も前のターンの相手の圏へ移ると、両方が
             # 毎ターン入れ違い続ける。試し遊び1回目の見直し）。荷がなければ一番高く売れる圏
             rank = (listed.get(good) == int(key), limit)
-            if limit > 0 and (export_rank is None or rank > export_rank):
+            if not outside and limit > 0 and (export_rank is None or rank > export_rank):
                 export_rank = rank
                 p.export_bloc, p.export_currency, p.export_limit = int(key), currency, limit
                 p.export_rate = -(
@@ -420,8 +464,10 @@ def prospects(
             share = view.get("charter_share", {}).get(good, 0)
             freight_unit = freight_unit * (BASIS - share) // BASIS
             freight_unit += view.get("charter", {}).get(good, 0) * e // BASIS
-            p.resale[int(key)] = max(0, value - part(value, cut) - fee_unit)
-            rate = 0 if view.get("no_tariff") else tariff
+            if not outside:  # 輸出し直すのは入っている圏だけ
+                p.resale[int(key)] = max(0, value - part(value, cut) - fee_unit)
+            # 圏内の関税をなくす決まりは加盟国どうしだけ（圏の外の荷には島の関税がかかる。W-324）
+            rate = 0 if view.get("no_tariff") and not outside else tariff
             duty = policy.with_tariff(value, rate)  # 圏の値段に関税を足した値
             restock = duty + freight_unit + fee_unit  # 1 単位を仕入れ直す値（取り分なし）
             landed = restock * BASIS // max(1, BASIS - cut) + 1
@@ -456,6 +502,15 @@ def prospects(
     return out
 
 
+def _on_sale(view: dict[str, Any], good: str, members: int) -> bool:
+    """前のターンに圏の市場に good の売りがあり、値段のある圏か（加盟国が members 以上）。"""
+    return (
+        good in view.get("supply", ())
+        and bool(view.get("prices", {}).get(good))
+        and view.get("members", 0) >= members
+    )
+
+
 def _listed_exports(island: IslandState, config: GameConfig) -> dict[str, int]:
     """財 → 島の商社が輸出の荷を売りに出している圏（売れ残った荷がある間）。"""
     out: dict[str, int] = {}
@@ -465,6 +520,25 @@ def _listed_exports(island: IslandState, config: GameConfig) -> dict[str, int]:
             if item.get("dir") == EXPORT and held > 0 and item.get("bx") is not None:
                 out.setdefault(good, item["bx"])
     return out
+
+
+def import_blocked(island: IslandState, config: GameConfig, good: str, turn: int) -> bool:
+    """前のターン（turn − 1）の貿易の段で、島の動いている商社のうち good を輸入しようとした商社が
+    あり、どれも注文を出せなかった（外貨・お金・扱える重さ・船・割り当てなどで量が 0）とき真
+    （W-200。輸入が引き合う値段があっても、実際には輸入されない）。輸入しようとした商社がなければ
+    偽（確かめようがないので、前のとおり輸入できるものと見る）。"""
+    tried = False
+    for f in traders_of(island, config, turn):
+        item = goods_of(f).get(good)
+        if not item or item.get("dir") != IMPORT:
+            continue
+        record = item.get(IMPORT_TRY)
+        if not record or record[0] != turn - 1:
+            continue
+        if record[1] > 0:
+            return False
+        tried = True
+    return tried
 
 
 def exportable(p: Prospect | None, home: int) -> bool:
@@ -615,7 +689,6 @@ def first_import_weight(island: IslandState, defs: Defs, f: Facility) -> int:
     輸出で扱える重さが埋まり、石炭が入らなくならないように）。外貨の圏の分は、商社の持つ外貨で
     買える量まで（買えない分の重さを取り置いて、外貨を稼ぐ輸出の荷を締め出さない）。"""
     entity = facility_entity(f.id)
-    blocs_seen = views(island)
     money: dict[int, int] = {}  # 通貨 → 残りの持ち高（同じ通貨の財で順に使う）
     total = 0
     for good, item in sorted(goods_of(f).items()):
@@ -624,7 +697,7 @@ def first_import_weight(island: IslandState, defs: Defs, f: Facility) -> int:
         want = item["m"] - item["held"][0]
         if want <= 0:
             continue
-        view = blocs_seen.get(str(item.get("bm")), {})
+        view = view_for(island, item.get("bm")) or {}
         currency = view.get("currency")
         price = view.get("prices", {}).get(good, 0)
         if currency is not None and currency != island.id and price > 0:
@@ -1035,7 +1108,7 @@ def lead_turns(
     leads = item.get("leads")
     if leads:
         return sum(leads) / len(leads)
-    view = views(island).get(str(item.get("bm")), {})
+    view = view_for(island, item.get("bm")) or {}
     oneway = max(1, math.ceil(view.get("near", 1) / config.get("trade.ship_speed") - 1e-9))
     return float(oneway + 1 if weightless else 2 * oneway + 1)
 

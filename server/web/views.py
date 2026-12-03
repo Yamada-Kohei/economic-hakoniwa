@@ -29,6 +29,7 @@ from server.web import (
     country,
     diplomacy,
     display,
+    food_signal,
     founding,
     good_page,
     military,
@@ -117,6 +118,8 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "summary": display.summary(stats, currency),
         # 気をつけたほうがよいこと（国の要約の alerts と同じ文。飢えている層とそのわけも）
         "alerts": alerts,
+        # 飢えの前の合図（国の要約の food_security と同じ。UI-98）
+        "food_security": food_signal.brief(island, turn),
         # 建国から1年、持ち主に出す「次にすること」（国の要約の next_steps と同じ）
         "next_steps": next_steps,
         "strengths": rankings.island_strengths(island, stats),
@@ -142,7 +145,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
         # 持ち主の「今月すべきこと」（急ぐ順。国の要約の todo と同じ。UI-76）と、国のまとめの貿易の
         # 1 行（国の要約の trade と同じ。W-247 (8)）
         context["todo"] = todo
-        context["trade"] = overview.trade_brief(stats, currency)
+        context["trade"] = overview.trade_brief(stats, currency, island)
     return context
 
 

@@ -107,6 +107,7 @@ from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.geo import components, distance, shortest_path, within
+from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.modules import infrastructure as public_works
 from hakoniwa_core.modules.firms import private_allowed, state_crop_choices
 from hakoniwa_core.modules.market import MERCHANT
@@ -1672,7 +1673,9 @@ def _power_line(island: IslandState, defs: Defs, pos: tuple[int, int]) -> list[t
 
 # --- 貿易（フェーズ3-1） ---------------------------------------------------------------
 
-BLOC_NAMES = ("世界の貿易圏",)  # 貿易の始まった島ぜんぶで1つ
+# 圏の名前は世界の状態に保存され、既存の圏との照合にも使う名前（識別子）なので、
+# その場では訳さず、訳の対象として印だけ付ける（表示側で訳す段の判断は別）。
+BLOC_NAMES = (gettext_noop("世界の貿易圏"),)  # 貿易の始まった島ぜんぶで1つ
 
 
 def plan_trade(

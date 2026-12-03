@@ -1166,6 +1166,10 @@ def trader_rows(
                     "age": item.get("age", 0),  # 売れ残ったターン数
                     "bloc": bloc,
                     "bloc_name": names.get(bloc, "") if bloc is not None else "",
+                    # 入っていない圏から買っている（圏の外から買う道。W-324）
+                    "outside": direction == traders.IMPORT
+                    and bloc is not None
+                    and traders.is_far(here, bloc),
                     "why": _why_text(item) if direction else "",
                 }
             )
@@ -1577,7 +1581,7 @@ def fx_policy_view(
         ],
         "peg_band": peg_band * 100,  # 固定相場の幅（%）
         # 介入の効き方の注意（W-255。命令の定義の caution と同じ）
-        "intervention_caution": display.ORDER_CAUTIONS["set_fx_intervention"],
+        "intervention_caution": gettext(display.ORDER_CAUTIONS["set_fx_intervention"]),
         "bond_orders": [
             {
                 "holder": holder,
