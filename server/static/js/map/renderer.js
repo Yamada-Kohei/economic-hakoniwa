@@ -44,6 +44,8 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
   }
   // 連なった山は一つの山に描く（massif.js）。絵を使うときだけ（絵なしの色の箱はこれまでどおり）
   const massifs = sprites.has("terrain/mountain") ? massifTiles(map, defs, facilityAt) : null;
+  // 山塊の絵の細かさ（拡大前の 1 ピクセルを何ピクセルで描くか）。拡大に合わせ、1〜4 の整数にそろえる
+  const massifRes = Math.min(4, Math.max(1, Math.ceil(view.scale * view.dpr * 2)));
 
   for (let s = 0; s <= 2 * (n - 1); s++) {
     for (let x = Math.max(0, s - n + 1); x <= Math.min(s, n - 1); x++) {
@@ -58,9 +60,9 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       const massif = massifs?.tiles.get(i);
       const site = massifs?.sites.get(i);
       drawBlock(ctx, px, py, h, colors, theme, f || massif ? null : terrainSprite(sprites, terrain, x, y));
-      if (massif) drawMassifTile(ctx, massif, x, y, px, py - h, theme);
+      if (massif) drawMassifTile(ctx, massif, x, y, px, py - h, theme, massifRes);
       // 山塊の中に建つ施設は中腹の平らな所に建てる。このマスの印や施設はその高さに描く
-      if (site) drawMassifTile(ctx, site.cluster, x, y, px, py - h, theme);
+      if (site) drawMassifTile(ctx, site.cluster, x, y, px, py - h, theme, massifRes);
       const top = py - h - (site?.lift || 0);
       drawFallout(ctx, map.fallout?.[i], sprites.get("overlay/contaminated"), px, top, theme);
       if (fill) {

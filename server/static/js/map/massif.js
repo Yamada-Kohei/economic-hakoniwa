@@ -18,7 +18,7 @@ const SITE_SLOPE = 16; // 施設から手前へ 1 マス進むごとに許す高
 const SITE_FOOT = 0.8; // 施設の平らな所から元の斜面へ戻る幅（マスの幅を 1 として）
 const SITE_RELAX = 150; // 帯の外や奥へ、抑えを緩める速さ（ピクセル）
 const PEAK_GAP = 1.8; // 峰どうしの間（マスの幅を 1 として）
-const RELIEF = 0.55; // 尾根と谷の深さ（中腹の高さに対する割合）
+const RELIEF = 0.45; // 尾根と谷の深さ（中腹の高さに対する割合）
 const PEAK_STEEP = 70; // 峰の高さの上限 = PEAK_STEEP × (縁までの距離 + 0.6)。縁の近くで尖りすぎない
 const TREE_LINE = 0.6; // 木が生える高さの上限（頂上の高さに対する割合）
 const TREE_DENSITY = 1.1; // 裾での木の多さ（升ごとに植える割合。上ほど減る）
@@ -26,7 +26,8 @@ const TREE_LIT = "#346630"; // 木の明るい側（森の地形の絵と同じ�
 const TREE_SHADE = "#2a5226"; // 木の暗い側
 const ROCK_FROM = 0.45; // これより上（頂上の高さに対する割合）から、面ごとの陰の岩肌に変えていく
 const ROCK_FULL = 0.75; // ここで岩肌になりきる
-const SMOOTH_CONTRAST = 1.5; // 裾から中腹のなめらかな陰の強さ
+const SMOOTH_CONTRAST = 1.3; // 裾から中腹のなめらかな陰の強さ
+const SMOOTH_MIN = 0.78; // その陰のいちばん暗いところ（暗すぎると汚れのように見える）
 const SUB = 4; // 1 マスの格子の分け方（4×4 の升に、三角形 32 枚）
 const GAMMA = 1.3; // 1 より大きいと裾がなだらかに広がり、上ほど急になる（実際の山の形）
 const PEAK_BASE = 40; // 頂上の高さの物差し（ピクセル）。1 マスの山の絵の頂上（上面の真ん中から 40 ほど）
@@ -218,15 +219,14 @@ function makeCluster(cells, isSite) {
     }
     // 尾根と谷: 座標から決まるなめらかな揺らぎ（乱数は使わない）を、中腹ほど強くかける。
     // 尾根の形にするため、揺らぎの真ん中を折り返す（1 - |2n - 1|）
-    const n = 0.65 * valueNoise(u / 0.9, v / 0.9) + 0.35 * valueNoise(u / 0.45 + 17, v / 0.45 + 29);
+    // 格子（1/4 マス）より細かい揺らぎは三角形の明暗のトゲトゲになるので、大きな波だけにする
+    const n = valueNoise(u / 1.3, v / 1.3);
     const ridge = 1 - Math.abs(2 * n - 1);
     const mid = Math.sin(Math.PI * Math.min(1, Math.max(fMain, best)));
     const relief = 1 + RELIEF * (ridge - 0.55) * mid;
-    // 岩肌の細かいでこぼこ（格子の点ごと）
-    const wobble = 1 + 0.08 * (hash01(gu, gv) - 0.5) * mid;
     // 裾: 縁から FOOT までは、なめらかに立ち上げる（縁でぎざぎざの崖にならないように）
     const e = Math.min(1, de / FOOT);
-    return peak * best * relief * wobble * e * e * (3 - 2 * e);
+    return peak * best * relief * e * e * (3 - 2 * e);
   };
   // 山塊の中に建つ施設のマスは、中腹の平らな所（高さ lift）にする。縁に接するマスは地面の高さのまま
   const siteLift = new Map();
@@ -326,8 +326,15 @@ function paletteAt(t) {
  * 山塊の 1 マスぶんを描く。(px, top) はそのマスの上面のひし形の上の頂点（地面を持ち上げた後）。
  * 升を奥から手前へ、升の中は奥の三角形から描くので、マスの中でも手前の斜面が奥を隠す。
  */
-export function drawMassifTile(ctx, cluster, x, y, px, top, theme) {
+export function drawMassifTile(ctx, cluster, x, y, px, top, theme, res = 0) {
   const tris = tileTriangles(cluster, x, y, theme);
+  // 絵（色をなめらかに混ぜた画像）にできる所では、その絵を置く。できない所（試験など）は三角形で描く
+  const img = res > 0 ? tileImage(cluster, x, y, theme, tris, res) : null;
+  if (img) {
+    ctx.drawImage(img.canvas, px + img.bx, top + img.by, img.bw, img.bh);
+    for (const item of tris) if (item.tree) drawTree(ctx, item, px, top);
+    return;
+  }
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineWidth = 0.6;
@@ -348,6 +355,86 @@ export function drawMassifTile(ctx, cluster, x, y, px, top, theme) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** 絵を描くための canvas を作る。作れない所（node の試験など）は null。 */
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
+  if (typeof document !== "undefined" && document.createElement) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  return null;
+}
+
+/**
+ * 1 マスぶんの山の絵。三角形の 3 つの点の色を、三角形の中で点からの近さに応じて混ぜて塗る
+ * （裾から中腹で三角形の明暗のトゲトゲが出ない）。岩場だけ面の色に寄せて多角形の岩肌を残す。
+ * res は拡大前の 1 ピクセルを何ピクセルで描くか。山塊ごと・res ごとに覚えておく。
+ */
+function tileImage(cluster, x, y, theme, tris, res) {
+  const key = `img:${x},${y},${theme.tile_width},${theme.tile_height},${res}`;
+  if (cluster.tris.has(key)) return cluster.tris.get(key);
+  const faces = tris.filter((t) => !t.tree);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { p } of faces) {
+    for (let k = 0; k < 6; k += 2) {
+      minX = Math.min(minX, p[k]); maxX = Math.max(maxX, p[k]);
+      minY = Math.min(minY, p[k + 1]); maxY = Math.max(maxY, p[k + 1]);
+    }
+  }
+  const pad = 1;
+  const bx = Math.floor(minX) - pad, by = Math.floor(minY) - pad;
+  const bw = Math.ceil(maxX) + pad - bx, bh = Math.ceil(maxY) + pad - by;
+  const W = bw * res, H = bh * res;
+  const canvas = makeCanvas(W, H);
+  const c2 = canvas?.getContext?.("2d");
+  if (!c2 || !c2.createImageData) {
+    cluster.tris.set(key, null);
+    return null;
+  }
+  const image = c2.createImageData(W, H);
+  const data = image.data;
+  // 縁を少し広げて塗り、隣の三角形・隣のマスとの間にすき間（下の地面の色の筋）が出ないようにする
+  const grow = 0.6;
+  for (const f of faces) {
+    const xs = [(f.p[0] - bx) * res, (f.p[2] - bx) * res, (f.p[4] - bx) * res];
+    const ys = [(f.p[1] - by) * res, (f.p[3] - by) * res, (f.p[5] - by) * res];
+    const area = (xs[1] - xs[0]) * (ys[2] - ys[0]) - (xs[2] - xs[0]) * (ys[1] - ys[0]);
+    if (Math.abs(area) < 1e-6) continue;
+    const sign = area > 0 ? 1 : -1;
+    // 各辺の長さ（広げる量をピクセルにそろえるため）
+    const len = [0, 1, 2].map((k) => Math.hypot(xs[(k + 2) % 3] - xs[(k + 1) % 3], ys[(k + 2) % 3] - ys[(k + 1) % 3]) || 1);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs) - 1)), x1 = Math.min(W - 1, Math.ceil(Math.max(...xs) + 1));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys) - 1)), y1 = Math.min(H - 1, Math.ceil(Math.max(...ys) + 1));
+    const [ca, cb, cc] = f.v;
+    const rock = f.rock;
+    for (let yy = y0; yy <= y1; yy++) {
+      const py = yy + 0.5;
+      for (let xx = x0; xx <= x1; xx++) {
+        const px = xx + 0.5;
+        // 重心座標（各頂点の重み）。辺からの距離（ピクセル）で内外を決める
+        const w0 = sign * ((xs[1] - px) * (ys[2] - py) - (xs[2] - px) * (ys[1] - py));
+        const w1 = sign * ((xs[2] - px) * (ys[0] - py) - (xs[0] - px) * (ys[2] - py));
+        const w2 = sign * ((xs[0] - px) * (ys[1] - py) - (xs[1] - px) * (ys[0] - py));
+        if (w0 / len[0] < -grow || w1 / len[1] < -grow || w2 / len[2] < -grow) continue;
+        const a0 = Math.max(0, w0), a1 = Math.max(0, w1), a2 = Math.max(0, w2);
+        const sum = a0 + a1 + a2 || 1;
+        const k = (yy * W + xx) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const g = (ca[ch] * a0 + cb[ch] * a1 + cc[ch] * a2) / sum;
+          data[k + ch] = g + (f.fc[ch] - g) * rock;
+        }
+        data[k + 3] = 255;
+      }
+    }
+  }
+  c2.putImageData(image, 0, 0);
+  const img = { canvas, bx, by, bw, bh };
+  cluster.tris.set(key, img);
+  return img;
 }
 
 /**
@@ -373,7 +460,11 @@ export function tileTriangles(cluster, x, y, theme) {
       const lambert = (nx * LIGHT[0] + ny * LIGHT[1] + LIGHT[2]) / Math.hypot(nx, ny, 1);
       const vshade = shadeOf(lambert);
       const vt = h / Math.max(cluster.peak, 1);
-      grid.push({ sx: (i - j) * hw, sy: (i + j) * hh - h, h, i, j, vshade, vrgb: paletteAt(Math.min(1, vt * 1.05)) });
+      const vrgb = paletteAt(Math.min(1, vt * 1.05));
+      // 点の陰は両隣の平均なので、面の陰より弱く出る。そのぶん強めて立体感を保つ。裾は平地になじませる
+      const vs = Math.max(SMOOTH_MIN, 1 + (vshade - 1) * SMOOTH_CONTRAST * smoothstep(0.01, 0.14, vt));
+      const vcol = vrgb.map((c) => Math.max(0, Math.min(255, c * vs)));
+      grid.push({ sx: (i - j) * hw, sy: (i + j) * hh - h, h, i, j, vshade, vrgb, vcol });
     }
   }
   const at = (i, j) => grid[j * (SUB + 1) + i];
@@ -466,6 +557,9 @@ function triangle(p, q, r, cluster, gx, gy) {
       rgb = rgb.map((v, k) => v + (SNOW[k] - v) * r2);
     }
   }
-  const color = `rgb(${rgb.map((v) => Math.round(Math.max(0, Math.min(255, v * shade)))).join(",")})`;
-  return { p: [p.sx, p.sy, q.sx, q.sy, r.sx, r.sy], color };
+  const fc = rgb.map((v) => Math.round(Math.max(0, Math.min(255, v * shade))));
+  const color = `rgb(${fc.join(",")})`;
+  // 絵に塗るとき（rasterTile）は、3 つの点の色を三角形の中でなめらかに混ぜ（裾から中腹）、
+  // 岩場だけ面の色（fc）に寄せる。rock が 0 なら三角形の境目は見えない
+  return { p: [p.sx, p.sy, q.sx, q.sy, r.sx, r.sy], color, v: [p.vcol, q.vcol, r.vcol], fc, rock: Math.max(rock, t > 0.78 ? 1 : 0) };
 }
