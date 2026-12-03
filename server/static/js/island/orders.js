@@ -7,6 +7,8 @@
 // confirm を付けて送り直す（UI-75。どの画面から足しても、この add を通る）。
 // 島の画面では政策と金融の命令の入力欄をすべて出し、財政・金融の画面では options.forms で選んだ
 // 入力欄だけを出す。
+// 文言は多言語の形（gettext）で書き、訳は base.html が先に読み込む /jsi18n/ の
+// カタログから来る（docs/i18n.md の JS の節）。埋め込みは %(名前)s の置き場と interpolate。
 
 import { turnDate } from "../calendar.js";
 import { confirmOrders, escapeHtml, getJson, sendJson } from "./api.js";
@@ -23,29 +25,29 @@ const EMPTY_OK = new Set(["grant_bank_license"]);
 function dismissalField(p) {
   if (!p.dismissal_choices) return "";
   const now = p.dismissal || p.dismissal_default;
-  const name = `${p.dismissal_choices[now] || now}${p.dismissal ? "" : "・経済体制の既定"}`;
+  const name = `${p.dismissal_choices[now] || now}${p.dismissal ? "" : gettext("・経済体制の既定")}`;
   const choices = Object.entries(p.dismissal_choices)
     .map(([k, label]) => {
       const t = p.dismissal_terms[k];
-      return `<option value="${escapeHtml(k)}">${escapeHtml(label)}（月 ${t.rate}% まで・手当 ${t.months} か月分）</option>`;
+      return `<option value="${escapeHtml(k)}">${interpolate(gettext("%(label)s（月 %(rate)s% まで・手当 %(months)s か月分）"), { label: escapeHtml(label), rate: t.rate, months: t.months }, true)}</option>`;
     })
     .join("");
-  return `<label>解雇の決まり（今: ${escapeHtml(name)}） <select name="dismissal"><option value="">変えない</option>${choices}</select></label>
-          <p class="hint">売れ行きが落ちても、施設が1か月に減らせる人は前の月の決まった割合と、自然に辞める人（月 ${p.dismissal_attrition}%）まで。余った人は雇ったまま賃金を払い、作る量だけ落とします。強いほど不況で失業が増えにくい代わりに、余った人の賃金と解雇手当で会社の採算が悪くなります。計画経済の国営施設、運送業・港・海運業・商社・銀行・店、畑の農場は外です。次のターンの雇用から効きます。</p>`;
+  return `<label>${interpolate(gettext("解雇の決まり（今: %(name)s）"), { name: escapeHtml(name) }, true)} <select name="dismissal"><option value="">${gettext("変えない")}</option>${choices}</select></label>
+          <p class="hint">${interpolate(gettext("売れ行きが落ちても、施設が1か月に減らせる人は前の月の決まった割合と、自然に辞める人（月 %(attrition)s%）まで。余った人は雇ったまま賃金を払い、作る量だけ落とします。強いほど不況で失業が増えにくい代わりに、余った人の賃金と解雇手当で会社の採算が悪くなります。計画経済の国営施設、運送業・港・海運業・商社・銀行・店、畑の農場は外です。次のターンの雇用から効きます。"), { attrition: p.dismissal_attrition }, true)}</p>`;
 }
 
 /** 予算の入力欄に添える目安（去年に使った額・いちばん使った月の年換算・使い切れない額の目安）。 */
 function budgetHint(guide) {
   if (!guide) return "";
-  const limit = guide.limit === "—" ? "" : `・使い切れない額の目安 ${guide.limit}`;
+  const limit = guide.limit === "—" ? "" : interpolate(gettext("・使い切れない額の目安 %(limit)s"), { limit: guide.limit }, true);
   const title = guide.note ? ` title="${escapeHtml(guide.note)}"` : "";
-  return `<small class="budget-hint"${title}>去年 ${escapeHtml(guide.last_year)}・最大の月の年換算 ${escapeHtml(guide.peak_year)}${escapeHtml(limit)}${guide.standing_year ? `・決まった買い（1年）${escapeHtml(guide.standing_year)}・穀物の買い足し（去年）${escapeHtml(guide.food_refill_year)}` : ""}</small>`;
+  return `<small class="budget-hint"${title}>${interpolate(gettext("去年 %(last)s・最大の月の年換算 %(peak)s"), { last: escapeHtml(guide.last_year), peak: escapeHtml(guide.peak_year) }, true)}${escapeHtml(limit)}${guide.standing_year ? interpolate(gettext("・決まった買い（1年）%(standing)s・穀物の買い足し（去年）%(refill)s"), { standing: escapeHtml(guide.standing_year), refill: escapeHtml(guide.food_refill_year) }, true) : ""}</small>`;
 }
 
 /** 書き換えが断られたときの文（形の誤り・数の上限・更新中など）。 */
 function failure(res) {
-  const details = res.data.details?.length ? `（${res.data.details.join("、")}）` : "";
-  return `${res.data.error || "保存に失敗しました。"}${details}`;
+  const details = res.data.details?.length ? interpolate(gettext("（%(details)s）"), { details: res.data.details.join(gettext("、")) }, true) : "";
+  return `${res.data.error || gettext("保存に失敗しました。")}${details}`;
 }
 
 /**
@@ -60,8 +62,8 @@ export function queueSummary(items, adminPower) {
     if (used > adminPower) late++;
   }
   const total = items.reduce((s, o) => s + o.cost, 0);
-  const rest = late ? `・${late} 件は次のターン以降に回ります` : "";
-  return `次のターンの命令 ${items.length} 件（行政力 ${total}／${adminPower}）${rest}`;
+  const rest = late ? interpolate(gettext("・%(late)s 件は次のターン以降に回ります"), { late }, true) : "";
+  return interpolate(gettext("次のターンの命令 %(count)s 件（行政力 %(total)s／%(admin_power)s）%(rest)s"), { count: items.length, total, admin_power: adminPower, rest }, true);
 }
 
 /** ページの上の帯（data-orders-bar-text）の数を、今の列に合わせる。 */
@@ -88,7 +90,7 @@ export class OrderQueue {
     this.pageUrl = el.dataset.page || `${this.url.replace("/api/islands/", "/islands/")}/`;
     this.page = Boolean(options.page);
     this.forms = options.forms || null;
-    this.heading = options.heading || "命令";
+    this.heading = options.heading || gettext("命令");
     this.good = options.good || "";
     this.items = [];
     this.recent = [];
@@ -117,7 +119,7 @@ export class OrderQueue {
     try {
       this.apply(await getJson(this.page ? `${this.url}?check=1` : this.url));
     } catch {
-      this.message = "命令一覧を取得できませんでした。";
+      this.message = gettext("命令一覧を取得できませんでした。");
     }
     this.render();
   }
@@ -141,17 +143,17 @@ export class OrderQueue {
    */
   add(kind, payload) {
     const name = this.defs.orders[kind]?.name || kind;
-    this.message = `「${name}」を保存中です。`;
+    this.message = interpolate(gettext("「%(name)s」を保存中です。"), { name }, true);
     this.render();
     return this.send(async () => {
       let res = await sendJson(this.itemsUrl, "POST", { kind, payload });
       if (!res.ok && res.data.confirm) {
-        if (!confirmOrders(res.data.confirm)) return { message: "命令を追加しませんでした。" };
+        if (!confirmOrders(res.data.confirm)) return { message: gettext("命令を追加しませんでした。") };
         res = await sendJson(this.itemsUrl, "POST", { kind, payload, confirm: true });
       }
       if (!res.ok) return { message: failure(res), reload: true };
-      const warning = res.data.warning ? `（現状では実行できません: ${res.data.warning}）` : "";
-      return { data: res.data, message: `「${name}」を命令に追加しました。${warning}` };
+      const warning = res.data.warning ? interpolate(gettext("（現状では実行できません: %(warning)s）"), { warning: res.data.warning }, true) : "";
+      return { data: res.data, message: interpolate(gettext("「%(name)s」を命令に追加しました。%(warning)s"), { name, warning }, true) };
     });
   }
 
@@ -161,7 +163,7 @@ export class OrderQueue {
     if (!order) return this.saving;
     return this.send(async () => {
       const res = await sendJson(`${this.itemsUrl}/${order.id}`, "DELETE");
-      if (res.ok) return { data: res.data, message: "命令を消しました。" };
+      if (res.ok) return { data: res.data, message: gettext("命令を消しました。") };
       return { data: res.data.orders ? res.data : null, message: failure(res), reload: !res.data.orders };
     });
   }
@@ -173,7 +175,7 @@ export class OrderQueue {
     [ids[i], ids[j]] = [ids[j], ids[i]];
     return this.send(async () => {
       const res = await sendJson(this.sequenceUrl, "POST", { ids });
-      if (res.ok) return { data: res.data, message: "順番を変えました。" };
+      if (res.ok) return { data: res.data, message: gettext("順番を変えました。") };
       return { message: failure(res), reload: true };
     });
   }
@@ -189,7 +191,7 @@ export class OrderQueue {
         this.render();
       })
       .catch(() => {
-        this.message = "保存に失敗しました。通信を確かめてください。";
+        this.message = gettext("保存に失敗しました。通信を確かめてください。");
         this.render();
       });
     return this.saving;
@@ -201,7 +203,7 @@ export class OrderQueue {
       // 各ページの右の欄: 命令を足す入力欄と、列の数の 1 行だけ（並べ替え・取り消しは命令のページ）
       this.el.innerHTML = `
         <h2>${escapeHtml(this.heading)}</h2>
-        <p class="orders-brief">${summary} <a href="${escapeHtml(this.pageUrl)}">命令のページで並べ替え・取り消し・前のターンの結果を見る</a></p>
+        <p class="orders-brief">${summary} <a href="${escapeHtml(this.pageUrl)}">${gettext("命令のページで並べ替え・取り消し・前のターンの結果を見る")}</a></p>
         <p class="message" aria-live="polite">${escapeHtml(this.message)}</p>
         ${this.forms ? this.chosenForms() : this.islandForms()}`;
       const standing = this.el.querySelector('[data-form="set_warehouse_standing"]');
@@ -215,40 +217,40 @@ export class OrderQueue {
       const cost = used === 0 ? Math.min(o.cost, this.adminPower) : o.cost;
       used += cost;
       const late = used > this.adminPower;
-      const divider = late && !cut ? `<li class="divider">以下は行政力が不足するため、次のターン以降に実行されます</li>` : "";
+      const divider = late && !cut ? `<li class="divider">${gettext("以下は行政力が不足するため、次のターン以降に実行されます")}</li>` : "";
       if (late) cut = true;
       const warning = this.warnings.get(o.id);
       const buttons = this.mine ? `
           <span class="order-buttons">
-            <button type="button" data-move="-1" data-index="${i}" aria-label="上へ"${i === 0 ? " disabled" : ""}>↑</button>
-            <button type="button" data-move="1" data-index="${i}" aria-label="下へ"${i === this.items.length - 1 ? " disabled" : ""}>↓</button>
-            <button type="button" data-remove="${i}" aria-label="消す">×</button>
+            <button type="button" data-move="-1" data-index="${i}" aria-label="${gettext("上へ")}"${i === 0 ? " disabled" : ""}>↑</button>
+            <button type="button" data-move="1" data-index="${i}" aria-label="${gettext("下へ")}"${i === this.items.length - 1 ? " disabled" : ""}>↓</button>
+            <button type="button" data-remove="${i}" aria-label="${gettext("消す")}">×</button>
           </span>` : "";
       return `${divider}
         <li class="${late ? "late" : ""}">
-          <span class="order-text">${i + 1}. ${escapeHtml(o.text)} <small>（行政力 ${o.cost}）</small></span>
-          ${warning ? `<span class="warning">現状では実行できません: ${escapeHtml(warning)}</span>` : ""}${buttons}
+          <span class="order-text">${i + 1}. ${escapeHtml(o.text)} <small>${interpolate(gettext("（行政力 %(cost)s）"), { cost: o.cost }, true)}</small></span>
+          ${warning ? `<span class="warning">${interpolate(gettext("現状では実行できません: %(warning)s"), { warning: escapeHtml(warning) }, true)}</span>` : ""}${buttons}
         </li>`;
     });
     const recent = this.recent.map((o) => {
-      const mark = o.status === "done" ? "実行" : "失敗";
+      const mark = o.status === "done" ? gettext("実行") : gettext("失敗");
       const reason = o.reason ? `: ${escapeHtml(o.reason)}` : "";
       const when = o.turn != null ? escapeHtml(turnDate(o.turn)) : "-";
       return `<li class="${o.status}">${when} ${mark} ${escapeHtml(o.text)}${reason}</li>`;
     });
-    const empty = "命令はありません。命令は地図・市場・財政などの各ページの右の欄から足します。";
+    const empty = gettext("命令はありません。命令は地図・市場・財政などの各ページの右の欄から足します。");
     this.el.innerHTML = `
       <h2>${escapeHtml(this.heading)}</h2>
       <p>${summary}</p>
       <ol class="order-list">${rows.join("") || `<li class="muted">${empty}</li>`}</ol>
       <p class="message" aria-live="polite">${escapeHtml(this.message)}</p>
-      <h3>前のターンまでの命令の結果</h3>
-      <ul class="recent">${recent.join("") || `<li class="muted">なし</li>`}</ul>`;
+      <h3>${gettext("前のターンまでの命令の結果")}</h3>
+      <ul class="recent">${recent.join("") || `<li class="muted">${gettext("なし")}</li>`}</ul>`;
   }
 
   standingQuantityLabel(form) {
-    const labels = { buy: "1ターンに買う量", sell: "1ターンに売る量", reserve: "備蓄の目標量" };
-    form.querySelector("[data-standing-quantity]").textContent = labels[form.elements.kind.value] || "1ターンの売り買いの量／備蓄の目標量";
+    const labels = { buy: gettext("1ターンに買う量"), sell: gettext("1ターンに売る量"), reserve: gettext("備蓄の目標量") };
+    form.querySelector("[data-standing-quantity]").textContent = labels[form.elements.kind.value] || gettext("1ターンの売り買いの量／備蓄の目標量");
   }
 
   handleClick(e) {
@@ -282,11 +284,11 @@ export class OrderQueue {
     const finance = Object.values(this.financeForms()).join("");
     return `
       <form class="actions" data-form="rename-island">
-        <label>国名の変更 <input name="name" maxlength="32" required></label>
-        <button type="submit">命令に追加</button>
+        <label>${gettext("国名の変更")} <input name="name" maxlength="32" required></label>
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>
-      ${this.section("policy", "国の政策の命令", Object.values(this.policyForms()).join(""))}
-      ${finance ? this.section("finance", "金融の命令", finance) : ""}`;
+      ${this.section("policy", gettext("国の政策の命令"), Object.values(this.policyForms()).join(""))}
+      ${finance ? this.section("finance", gettext("金融の命令"), finance) : ""}`;
   }
 
   /** 資源を選ぶ欄で初めに選んでおく資源を変える（市場の画面で資源を切り替えたとき）。 */
@@ -299,7 +301,7 @@ export class OrderQueue {
   /** 軽く動かすと戻らない命令の注意（W-255。/api/defs の orders の caution）。ない命令は空。 */
   caution(kind) {
     const text = this.defs.orders?.[kind]?.caution;
-    return text ? `<p class="hint order-caution">注意: ${escapeHtml(text)}</p>` : "";
+    return text ? `<p class="hint order-caution">${interpolate(gettext("注意: %(text)s"), { text: escapeHtml(text) }, true)}</p>` : "";
   }
 
   goodOptions(entries, label) {
@@ -313,7 +315,7 @@ export class OrderQueue {
     return `
       <details data-policy="${key}" ${this.open[key] ? "open" : ""}>
         <summary>${title}</summary>
-        <p class="muted">空欄の項目は変えません。欄の薄い数字が今の値です。</p>
+        <p class="muted">${gettext("空欄の項目は変えません。欄の薄い数字が今の値です。")}</p>
         ${body}
       </details>`;
   }
@@ -323,7 +325,7 @@ export class OrderQueue {
     const all = { ...this.policyForms(), ...this.financeForms() };
     const body = this.forms.map((kind) => all[kind] || "").join("");
     if (!body) return "";
-    return `<p class="muted">空欄の項目は変えません。欄の薄い数字が今の値です。</p>${body}`;
+    return `<p class="muted">${gettext("空欄の項目は変えません。欄の薄い数字が今の値です。")}</p>${body}`;
   }
 
   /**
@@ -340,7 +342,7 @@ export class OrderQueue {
       .join("");
     const goods = this.goodOptions(
       Object.entries(this.defs.goods).filter(([g]) => g !== this.powerGood),
-      (d) => `${d.name}（${d.unit}）`,
+      (d) => interpolate(gettext("%(name)s（%(unit)s）"), { name: d.name, unit: d.unit }, true),
     );
     const power = this.defs.goods[this.powerGood];
     const cap = p.price_cap[this.powerGood] || 0;
@@ -348,76 +350,76 @@ export class OrderQueue {
       .filter((s) => !this.good || s.good === this.good)
       .map((s) => {
         const last = s.last;
-        const result = last ? `<p>前のターン: 出した量 ${escapeHtml(last.offered)}・約定 ${escapeHtml(last.filled)}・使ったお金 ${escapeHtml(last.spent)}${last.reason_name ? `・減らしたわけ ${escapeHtml(last.reason_name)}` : ""}${last.paused ? `・休止（${last.paused === "manual" ? "同じ品目の命令" : "逆の向きの注文"}）` : ""}</p>` : "";
-        return `<div><p>${escapeHtml(s.text)}</p>${result}<button type="button" data-edit-standing="${escapeHtml(s.good)}">変更する</button><button type="button" data-stop-standing="${escapeHtml(s.good)}">止める命令</button></div>`;
+        const result = last ? `<p>${interpolate(gettext("前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"), { offered: escapeHtml(last.offered), filled: escapeHtml(last.filled), spent: escapeHtml(last.spent) }, true)}${last.reason_name ? interpolate(gettext("・減らしたわけ %(reason)s"), { reason: escapeHtml(last.reason_name) }, true) : ""}${last.paused ? interpolate(gettext("・休止（%(why)s）"), { why: last.paused === "manual" ? gettext("同じ品目の命令") : gettext("逆の向きの注文") }, true) : ""}</p>` : "";
+        return `<div><p>${escapeHtml(s.text)}</p>${result}<button type="button" data-edit-standing="${escapeHtml(s.good)}">${gettext("変更する")}</button><button type="button" data-stop-standing="${escapeHtml(s.good)}">${gettext("止める命令")}</button></div>`;
       }).join("");
     return {
       set_taxes: `
         <form class="actions" data-form="set_taxes">
-          <strong>税率（%）</strong>
-          <label>所得税 ${num("income_tax", p.income_tax, 'max="100" step="0.1"')}</label>
-          <label>法人税 ${num("corporate_tax", p.corporate_tax, 'max="100" step="0.1"')}</label>
-          <label>消費税 ${num("consumption_tax", p.consumption_tax, 'max="100" step="0.1"')}</label>
-          <button type="submit">命令に追加</button>
+          <strong>${gettext("税率（%）")}</strong>
+          <label>${gettext("所得税")} ${num("income_tax", p.income_tax, 'max="100" step="0.1"')}</label>
+          <label>${gettext("法人税")} ${num("corporate_tax", p.corporate_tax, 'max="100" step="0.1"')}</label>
+          <label>${gettext("消費税")} ${num("consumption_tax", p.consumption_tax, 'max="100" step="0.1"')}</label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_budget: `
         <form class="actions" data-form="set_budget">
-          <strong>年の予算</strong>${budget}
-          <button type="submit">命令に追加</button>
+          <strong>${gettext("年の予算")}</strong>${budget}
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_public_works: `
         <form class="actions" data-form="set_public_works">
-          <strong>役所の決まった事業（今: ${p.public_works_auto ? "動いている" : "止めている"}）</strong>
-          <p class="hint">命令の工事がなくても、役所が公共事業費の月割りの残りで、上下水道の足りない町と、施設と町のまわりの道路の工事を1ターンに1か所分ずつ並べます。資材は国の倉庫から使わずに市場で買い、命令で並べた工事の後に進めます。止めると、命令で並べた工事と手入れだけになります。</p>
-          <label><select name="auto"><option value="true">始める</option><option value="false">止める</option></select></label>
-          <button type="submit">命令に追加</button>
+          <strong>${interpolate(gettext("役所の決まった事業（今: %(state)s）"), { state: p.public_works_auto ? gettext("動いている") : gettext("止めている") }, true)}</strong>
+          <p class="hint">${gettext("命令の工事がなくても、役所が公共事業費の月割りの残りで、上下水道の足りない町と、施設と町のまわりの道路の工事を1ターンに1か所分ずつ並べます。資材は国の倉庫から使わずに市場で買い、命令で並べた工事の後に進めます。止めると、命令で並べた工事と手入れだけになります。")}</p>
+          <label><select name="auto"><option value="true">${gettext("始める")}</option><option value="false">${gettext("止める")}</option></select></label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_labor_policy: `
         <form class="actions" data-form="set_labor_policy">
-          <strong>賃金と失業手当</strong>
+          <strong>${gettext("賃金と失業手当")}</strong>
           ${this.caution("set_labor_policy")}
-          <label>最低賃金（0 で決めない） ${num("minimum_wage", p.minimum_wage, 'step="1"')}</label>
-          <label>失業手当（平均賃金の %） ${num("unemployment_benefit", p.unemployment_benefit, 'max="100" step="1"')}</label>
+          <label>${gettext("最低賃金（0 で決めない）")} ${num("minimum_wage", p.minimum_wage, 'step="1"')}</label>
+          <label>${gettext("失業手当（平均賃金の %）")} ${num("unemployment_benefit", p.unemployment_benefit, 'max="100" step="1"')}</label>
           ${dismissalField(p)}
-          <button type="submit">命令に追加</button>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       warehouse_trade: `
         <form class="actions" data-form="warehouse_trade">
-          <strong>国の倉庫のこのターンの売り買い</strong>
-          <p class="hint">このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。</p>
-          <label>資源 <select name="good">${goods}</select></label>
-          <label><select name="side"><option value="sell">売る</option><option value="buy">買う</option></select></label>
-          <label>量 <input name="quantity" type="number" min="0.1" step="0.1" required></label>
-          <label>指値（1単位、買いは必須） <input name="limit" type="number" min="0" step="any"></label>
-          <button type="submit">命令に追加</button>
+          <strong>${gettext("国の倉庫のこのターンの売り買い")}</strong>
+          <p class="hint">${gettext("このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。")}</p>
+          <label>${gettext("資源")} <select name="good">${goods}</select></label>
+          <label><select name="side"><option value="sell">${gettext("売る")}</option><option value="buy">${gettext("買う")}</option></select></label>
+          <label>${gettext("量")} <input name="quantity" type="number" min="0.1" step="0.1" required></label>
+          <label>${gettext("指値（1単位、買いは必須）")} <input name="limit" type="number" min="0" step="any"></label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_warehouse_standing: `
         <form class="actions" data-form="set_warehouse_standing">
-          <strong>国の倉庫の決まった売り買い</strong>
-          ${standing || '<p class="muted">設定はありません。</p>'}
-          <p class="hint">品目ごとに1つ。置き直すと入れ替わります。置いた次のターンから動き、結果は市場の画面に出ます。買いは穀物の備蓄の後に予算の残りを使い、足りなければ比例で減らします。備蓄は安いときに目安まで買い、高いときに放出します。</p>
-          <label>資源 <select name="good">${goods}</select></label>
-          <label>種類 <select name="kind"><option value="buy">買う</option><option value="sell">売る</option><option value="reserve">備蓄</option><option value="stop">やめる</option></select></label>
-          <label><span data-standing-quantity>1ターンの売り買いの量／備蓄の目標量</span> <input name="quantity" type="number" min="0" step="any"></label>
-          <label>指値（買い・備蓄は必須） <input name="limit" type="number" min="0" step="any"></label>
-          <label>放出の値段（備蓄は指値より高く） <input name="release" type="number" min="0" step="any"></label>
-          <label>続けるターン数（空欄なら止めるまで） <input name="turns" type="number" min="1" step="1"></label>
-          <button type="submit">命令に追加</button>
+          <strong>${gettext("国の倉庫の決まった売り買い")}</strong>
+          ${standing || `<p class="muted">${gettext("設定はありません。")}</p>`}
+          <p class="hint">${gettext("品目ごとに1つ。置き直すと入れ替わります。置いた次のターンから動き、結果は市場の画面に出ます。買いは穀物の備蓄の後に予算の残りを使い、足りなければ比例で減らします。備蓄は安いときに目安まで買い、高いときに放出します。")}</p>
+          <label>${gettext("資源")} <select name="good">${goods}</select></label>
+          <label>${gettext("種類")} <select name="kind"><option value="buy">${gettext("買う")}</option><option value="sell">${gettext("売る")}</option><option value="reserve">${gettext("備蓄")}</option><option value="stop">${gettext("やめる")}</option></select></label>
+          <label><span data-standing-quantity>${gettext("1ターンの売り買いの量／備蓄の目標量")}</span> <input name="quantity" type="number" min="0" step="any"></label>
+          <label>${gettext("指値（買い・備蓄は必須）")} <input name="limit" type="number" min="0" step="any"></label>
+          <label>${gettext("放出の値段（備蓄は指値より高く）")} <input name="release" type="number" min="0" step="any"></label>
+          <label>${gettext("続けるターン数（空欄なら止めるまで）")} <input name="turns" type="number" min="1" step="1"></label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_warehouse_release: `
         <form class="actions" data-form="set_warehouse_release">
-          <strong>備蓄の放出の決まり（今: ${p.warehouse_release ? "動いている" : "止めている"}）</strong>
-          <p class="hint">島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量までいつもの値段で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。</p>
-          <label><select name="auto"><option value="true">始める</option><option value="false">止める</option></select></label>
-          <button type="submit">命令に追加</button>
+          <strong>${interpolate(gettext("備蓄の放出の決まり（今: %(state)s）"), { state: p.warehouse_release ? gettext("動いている") : gettext("止めている") }, true)}</strong>
+          <p class="hint">${gettext("島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量までいつもの値段で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。")}</p>
+          <label><select name="auto"><option value="true">${gettext("始める")}</option><option value="false">${gettext("止める")}</option></select></label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
       set_price_cap: power ? `
         <form class="actions" data-form="set_price_cap">
-          <strong>公共料金の上限</strong>
+          <strong>${gettext("公共料金の上限")}</strong>
           ${this.caution("set_price_cap")}
-          <label>${escapeHtml(power.name)}（1${escapeHtml(power.unit)}あたり、0 で上限なし）
+          <label>${interpolate(gettext("%(name)s（1%(unit)sあたり、0 で上限なし）"), { name: escapeHtml(power.name), unit: escapeHtml(power.unit) }, true)}
             <input name="price" type="number" min="0" step="any" placeholder="${cap}" required></label>
-          <button type="submit">命令に追加</button>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>` : "",
     };
   }
@@ -438,90 +440,90 @@ export class OrderQueue {
     const forms = {};
 
     if (independent) {
-      forms.set_monetary_policy = `<p class="hint">中央銀行が独立しているため、政策金利（今 ${p.policy_rate}%）は中央銀行が物価と失業率を見て決めます。国債の売買・直接の引き受け・銀行への緊急の貸し出しも政府は決められません。</p>`;
+      forms.set_monetary_policy = `<p class="hint">${interpolate(gettext("中央銀行が独立しているため、政策金利（今 %(rate)s%）は中央銀行が物価と失業率を見て決めます。国債の売買・直接の引き受け・銀行への緊急の貸し出しも政府は決められません。"), { rate: p.policy_rate }, true)}</p>`;
     } else {
       forms.set_monetary_policy = `<form class="actions" data-form="set_monetary_policy">
-          <strong>金融政策</strong>
-          <label>政策金利（%） ${num("policy_rate", p.policy_rate, 'min="0" max="20" step="0.05"')}</label>
-          <label>中央銀行が毎ターン国債を買う額（マイナスで売る。今: ${escapeHtml(p.cb_bond_trade_text)}） ${num("bond_trade", p.cb_bond_trade, 'step="1"')}</label>
-          <button type="submit">命令に追加</button>
+          <strong>${gettext("金融政策")}</strong>
+          <label>${gettext("政策金利（%）")} ${num("policy_rate", p.policy_rate, 'min="0" max="20" step="0.05"')}</label>
+          <label>${interpolate(gettext("中央銀行が毎ターン国債を買う額（マイナスで売る。今: %(text)s）"), { text: escapeHtml(p.cb_bond_trade_text) }, true)} ${num("bond_trade", p.cb_bond_trade, 'step="1"')}</label>
+          <button type="submit">${gettext("命令に追加")}</button>
         </form>`;
     }
-    const lock = p.cb_unlock_turn != null ? `${escapeHtml(turnDate(p.cb_unlock_turn))}までは切り替えられません。` : `切り替えた後 ${p.cb_lock_turns} ターンは戻せません。`;
+    const lock = p.cb_unlock_turn != null ? interpolate(gettext("%(date)sまでは切り替えられません。"), { date: escapeHtml(turnDate(p.cb_unlock_turn)) }, true) : interpolate(gettext("切り替えた後 %(turns)s ターンは戻せません。"), { turns: p.cb_lock_turns }, true);
     forms.set_central_bank_independence = `<form class="actions" data-form="set_central_bank_independence">
-        <strong>中央銀行の独立（今: ${independent ? "独立" : "政府の下"}）</strong>
-        <p class="hint">${independent ? "政府の下に戻すと、政策金利と国債の売買を命令で決められます。" : "独立させると、中央銀行が物価と失業率を見て政策金利を決め、国債の売買と売れ残りの引き受けをやめます。"}${lock}</p>
+        <strong>${interpolate(gettext("中央銀行の独立（今: %(state)s）"), { state: independent ? gettext("独立") : gettext("政府の下") }, true)}</strong>
+        <p class="hint">${independent ? gettext("政府の下に戻すと、政策金利と国債の売買を命令で決められます。") : gettext("独立させると、中央銀行が物価と失業率を見て政策金利を決め、国債の売買と売れ残りの引き受けをやめます。")}${lock}</p>
         <input type="hidden" name="independent" value="${independent ? "false" : "true"}">
-        <button type="submit">${independent ? "政府の下に戻す" : "独立させる"}（命令に追加）</button>
+        <button type="submit">${independent ? gettext("政府の下に戻す") : gettext("独立させる")}${gettext("（命令に追加）")}</button>
       </form>`;
 
     const unsold = Object.fromEntries(Object.entries(p.bond_unsold_choices).filter(([id]) => !(independent && id === "underwrite")));
     const shares = Object.entries(p.bond_terms)
-      .map(([id, t]) => `<label>${escapeHtml(t.name)}（${t.turns}ターン） ${num(`term:${id}`, t.share, 'min="0" step="1"')}</label>`)
+      .map(([id, t]) => `<label>${interpolate(gettext("%(name)s（%(turns)sターン）"), { name: escapeHtml(t.name), turns: t.turns }, true)} ${num(`term:${id}`, t.share, 'min="0" step="1"')}</label>`)
       .join("");
     forms.set_bond_policy = `<form class="actions" data-form="set_bond_policy">
-        <strong>国債（${p.bonds ? `${p.bonds} 銘柄` : "まだ発行していません"}）</strong>
-        <p class="hint">国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。</p>
-        <label>入札の売れ残り（今: ${escapeHtml(p.bond_unsold_choices[p.bond_unsold] || p.bond_unsold)}） <select name="unsold">${options(unsold, "変えない")}</select></label>
-        <p class="hint">自動で発行する期間の割合（%）です。何も決めていなければ、自動の発行は1年国債だけです。5年・10年も自動で出したいときは、ここに期間ごとの割合を入れてください（入れた期間だけで割合を決め直します）。</p>
+        <strong>${interpolate(gettext("国債（%(bonds)s）"), { bonds: p.bonds ? interpolate(gettext("%(count)s 銘柄"), { count: p.bonds }, true) : gettext("まだ発行していません") }, true)}</strong>
+        <p class="hint">${gettext("国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。")}</p>
+        <label>${interpolate(gettext("入札の売れ残り（今: %(name)s）"), { name: escapeHtml(p.bond_unsold_choices[p.bond_unsold] || p.bond_unsold) }, true)} <select name="unsold">${options(unsold, gettext("変えない"))}</select></label>
+        <p class="hint">${gettext("自動で発行する期間の割合（%）です。何も決めていなければ、自動の発行は1年国債だけです。5年・10年も自動で出したいときは、ここに期間ごとの割合を入れてください（入れた期間だけで割合を決め直します）。")}</p>
         ${shares}
-        <label>このターンに追加で入札に出す額 ${num("issue", "", 'min="0" step="1"')}</label>
-        <label>その期間 <select name="issue_term">${options(terms)}</select></label>
-        ${independent ? "" : `<label>このターンに中央銀行に直接引き受けさせる額 ${num("underwrite", "", 'min="0" step="1"')}</label>
-        <label>その期間 <select name="underwrite_term">${options(terms)}</select></label>`}
-        <button type="submit">命令に追加</button>
+        <label>${gettext("このターンに追加で入札に出す額")} ${num("issue", "", 'min="0" step="1"')}</label>
+        <label>${gettext("その期間")} <select name="issue_term">${options(terms)}</select></label>
+        ${independent ? "" : `<label>${gettext("このターンに中央銀行に直接引き受けさせる額")} ${num("underwrite", "", 'min="0" step="1"')}</label>
+        <label>${gettext("その期間")} <select name="underwrite_term">${options(terms)}</select></label>`}
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>`;
     forms.set_bond_payment = `<form class="actions" data-form="set_bond_payment">
-        <strong>国債の利払いと償還</strong>
-        ${p.default_turn != null ? `<p class="warning">${escapeHtml(turnDate(p.default_turn))}に債務不履行になりました。${p.bonds_closed_until != null ? `${escapeHtml(turnDate(p.bonds_closed_until))}までは銀行が国債を買わず、入札では売れません。` : ""}</p>` : ""}
-        <p class="hint">止めると、そのターンにすべての国債が債務不履行になります。額面が切り下がって持っている銀行が損をし、国債の利回りに ${p.default_premium}% が上乗せされます（${p.default_decay} ターンかけて減ります）。${p.default_exclusion} ターンは銀行が国債を買わず、入札では売れません（売れ残りは中央銀行が引き受けるか、その分の支出を減らします）。損をした銀行は ${p.default_crunch} ターン新しい融資を止めるので、民営工場の参入と新しい運転資金の借り入れが止まります。</p>
-        <label><select name="stop"><option value="true">止める（債務不履行）</option><option value="false">止める命令を取り消す</option></select></label>
-        <button type="submit">命令に追加</button>
+        <strong>${gettext("国債の利払いと償還")}</strong>
+        ${p.default_turn != null ? `<p class="warning">${interpolate(gettext("%(date)sに債務不履行になりました。"), { date: escapeHtml(turnDate(p.default_turn)) }, true)}${p.bonds_closed_until != null ? interpolate(gettext("%(date)sまでは銀行が国債を買わず、入札では売れません。"), { date: escapeHtml(turnDate(p.bonds_closed_until)) }, true) : ""}</p>` : ""}
+        <p class="hint">${interpolate(gettext("止めると、そのターンにすべての国債が債務不履行になります。額面が切り下がって持っている銀行が損をし、国債の利回りに %(premium)s% が上乗せされます（%(decay)s ターンかけて減ります）。%(exclusion)s ターンは銀行が国債を買わず、入札では売れません（売れ残りは中央銀行が引き受けるか、その分の支出を減らします）。損をした銀行は %(crunch)s ターン新しい融資を止めるので、民営工場の参入と新しい運転資金の借り入れが止まります。"), { premium: p.default_premium, decay: p.default_decay, exclusion: p.default_exclusion, crunch: p.default_crunch }, true)}</p>
+        <label><select name="stop"><option value="true">${gettext("止める（債務不履行）")}</option><option value="false">${gettext("止める命令を取り消す")}</option></select></label>
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>`;
 
     const entryNow = p.bank_entry || p.bank_entry_default;
-    const entryName = `${p.bank_entry_choices[entryNow] || entryNow}${p.bank_entry ? "" : "・経済体制の既定"}`;
+    const entryName = `${p.bank_entry_choices[entryNow] || entryNow}${p.bank_entry ? "" : gettext("・経済体制の既定")}`;
     const entryChoices = p.planned ? { closed: p.bank_entry_choices.closed } : p.bank_entry_choices;
     forms.set_bank_policy = `<form class="actions" data-form="set_bank_policy">
-        <strong>銀行</strong>
-        <label>民間銀行の参入（今: ${escapeHtml(entryName)}） <select name="entry">${options(entryChoices, "変えない")}</select></label>
-        <label>預金保護の上限（1人あたり、-1 で無制限。今: ${escapeHtml(p.deposit_insurance_text)}） ${num("deposit_insurance", p.deposit_insurance, 'min="-1" step="1"')}</label>
-        <button type="submit">命令に追加</button>
+        <strong>${gettext("銀行")}</strong>
+        <label>${interpolate(gettext("民間銀行の参入（今: %(name)s）"), { name: escapeHtml(entryName) }, true)} <select name="entry">${options(entryChoices, gettext("変えない"))}</select></label>
+        <label>${interpolate(gettext("預金保護の上限（1人あたり、-1 で無制限。今: %(text)s）"), { text: escapeHtml(p.deposit_insurance_text) }, true)} ${num("deposit_insurance", p.deposit_insurance, 'min="-1" step="1"')}</label>
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>`;
     if (!p.planned && entryNow === "license") {
       forms.grant_bank_license = `<form class="actions" data-form="grant_bank_license">
-          <strong>民間銀行の免許</strong>
-          <p class="hint">${p.bank_license ? "免許を出して、開業を待っています。" : "免許を出すと、空いたオフィス街のマスがあれば民間銀行が開業します。"}</p>
-          <button type="submit">免許を出す（命令に追加）</button>
+          <strong>${gettext("民間銀行の免許")}</strong>
+          <p class="hint">${p.bank_license ? gettext("免許を出して、開業を待っています。") : gettext("免許を出すと、空いたオフィス街のマスがあれば民間銀行が開業します。")}</p>
+          <button type="submit">${gettext("免許を出す（命令に追加）")}</button>
         </form>`;
     }
 
     // 小売りの政策（回7）: 百貨店の出店の規制と、許可制のときの申請を許す
     const app = p.store_application;
     const waiting = app && !app.approved
-      ? `<label><input type="checkbox" name="approve" value="true"> ${escapeHtml(turnDate(app.turn))}に出た申請（(${app.x}, ${app.y}) の${escapeHtml(app.name)}）を許す</label>`
-      : app?.approved ? `<p class="hint">(${app.x}, ${app.y}) の${escapeHtml(app.name)}の申請を許しました。企業が建てるのを待っています。</p>` : "";
+      ? `<label><input type="checkbox" name="approve" value="true"> ${interpolate(gettext("%(date)sに出た申請（(%(x)s, %(y)s) の%(name)s）を許す"), { date: escapeHtml(turnDate(app.turn)), x: app.x, y: app.y, name: escapeHtml(app.name) }, true)}</label>`
+      : app?.approved ? `<p class="hint">${interpolate(gettext("(%(x)s, %(y)s) の%(name)sの申請を許しました。企業が建てるのを待っています。"), { x: app.x, y: app.y, name: escapeHtml(app.name) }, true)}</p>` : "";
     forms.set_retail_policy = `<form class="actions" data-form="set_retail_policy">
-        <strong>小売り（大きな店の出店）</strong>
-        <p class="hint">百貨店は商業地のマスに企業が採算を見て建てます。許可制にすると企業が申請を出し、許すまで建ちません。禁止すると建ちません（町の商店はどれでも建ちます）。</p>
-        <label>百貨店の出店（今: ${escapeHtml(p.large_store_choices[p.large_store] || p.large_store)}） <select name="large_store">${options(p.large_store_choices, "変えない")}</select></label>
+        <strong>${gettext("小売り（大きな店の出店）")}</strong>
+        <p class="hint">${gettext("百貨店は商業地のマスに企業が採算を見て建てます。許可制にすると企業が申請を出し、許すまで建ちません。禁止すると建ちません（町の商店はどれでも建ちます）。")}</p>
+        <label>${interpolate(gettext("百貨店の出店（今: %(name)s）"), { name: escapeHtml(p.large_store_choices[p.large_store] || p.large_store) }, true)} <select name="large_store">${options(p.large_store_choices, gettext("変えない"))}</select></label>
         ${waiting}
-        <button type="submit">命令に追加</button>
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>`;
 
     const goods = this.goodOptions(Object.entries(this.defs.goods), (d) => d.name);
     const current = p.subsidies
-      .map((s, i) => `<li>${escapeHtml(s.text)} <button type="button" data-stop-subsidy="${i}">やめる（命令に追加）</button></li>`)
+      .map((s, i) => `<li>${escapeHtml(s.text)} <button type="button" data-stop-subsidy="${i}">${gettext("やめる（命令に追加）")}</button></li>`)
       .join("");
     forms.set_subsidy = `<form class="actions" data-form="set_subsidy">
-        <strong>資源ごとの補助金</strong>
-        <p class="hint">生産補助はその資源を作る施設に売上の割合を、設備投資補助はその資源を作る民営工場が新しく建つときに建設費の割合を、補助金の予算から出します。施設ごとの補助金は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。</p>
+        <strong>${gettext("資源ごとの補助金")}</strong>
+        <p class="hint">${gettext("生産補助はその資源を作る施設に売上の割合を、設備投資補助はその資源を作る民営工場が新しく建つときに建設費の割合を、補助金の予算から出します。施設ごとの補助金は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。")}</p>
         ${current ? `<ul>${current}</ul>` : ""}
-        <label>種類 <select name="kind">${options(p.subsidy_kinds)}</select></label>
-        <label>資源 <select name="good">${goods}</select></label>
-        <label>割合（%、0 でやめる） <input name="rate" type="number" min="0" max="100" step="0.1" required></label>
-        <label>期間（ターン） <input name="turns" type="number" min="1" max="1200" step="1" value="12" required></label>
-        <button type="submit">命令に追加</button>
+        <label>${gettext("種類")} <select name="kind">${options(p.subsidy_kinds)}</select></label>
+        <label>${gettext("資源")} <select name="good">${goods}</select></label>
+        <label>${gettext("割合（%、0 でやめる）")} <input name="rate" type="number" min="0" max="100" step="0.1" required></label>
+        <label>${gettext("期間（ターン）")} <input name="turns" type="number" min="1" max="1200" step="1" value="12" required></label>
+        <button type="submit">${gettext("命令に追加")}</button>
       </form>`;
 
     return forms;
@@ -561,18 +563,18 @@ export class OrderQueue {
         }
       }
       if (payload.terms && !Object.values(payload.terms).some((v) => v > 0)) {
-        this.message = "期間の割合は、どれか1つを 0 より大きくしてください。";
+        this.message = gettext("期間の割合は、どれか1つを 0 より大きくしてください。");
         this.render();
         return;
       }
     }
     if (kind === "warehouse_trade" && payload.side === "buy" && !payload.limit) {
-      this.message = "買うときは指値を入れてください。";
+      this.message = gettext("買うときは指値を入れてください。");
       this.render();
       return;
     }
     if (Object.keys(payload).length === 0 && !EMPTY_OK.has(kind)) {
-      this.message = "変える項目を入れてください。";
+      this.message = gettext("変える項目を入れてください。");
       this.render();
       return;
     }
