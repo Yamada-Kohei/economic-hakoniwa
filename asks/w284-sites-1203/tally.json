@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w284-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "swing",
+   "label": "full 16 組の合計（島×ターン、T50 から）で、失業率の 1 ターンの変化の絶対値の平均が、入で切以下"
+  },
+  {
+   "id": "built",
+   "label": "full 16 組の合計で、建ち上がった施設の数が、入で切の 95% 以上"
+  },
+  {
+   "id": "contractor",
+   "label": "full 16 組の合計で、土木業者が消えた数（倒産・撤退・取り壊し）が、入で切の 1.2 倍以内（切が少ないときは切 +5 まで）"
+  },
+  {
+   "id": "growth",
+   "label": "full 16 組の合計で、最後のターンの実質 GDP と人口が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "used",
+   "label": "入の 16 組のうち 12 組以上で、業者が施設の工事に届けた量が 0 より大きい"
+  }
+ ]
+}
