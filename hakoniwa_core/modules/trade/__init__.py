@@ -2389,14 +2389,16 @@ class _Round:
         引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。"""
         item.pop("why", None)
         item.pop(MARKET_WHY, None)
+        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         terms, why = self._import_terms(island, good, bloc)
         if terms is None:
             if why is not None:
                 item["why"] = why
+            if want > 0:  # 輸入しようとして出せなかった（W-200）
+                item[traders.IMPORT_TRY] = [self.turn, 0]
             return None
         currency = bloc["currency"]
         limit = terms.limit
-        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
         if want <= 0:
             return None
         flow = min(want, item["m"])  # 1 ターンに流れる分
@@ -2437,6 +2439,8 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
+        # 輸入しようとしたターンと出せた量（W-200。市場の段の品切れの値段の探りが読む）
+        item[traders.IMPORT_TRY] = [self.turn, max(0, want)]
         if want <= 0:
             return None
         money_left[key] -= money_of(limit, want)
@@ -2944,12 +2948,17 @@ class _Round:
 
     def _site(self, island: IslandState) -> None:
         """商社の島の中の運賃を、港のマスから、扱う財で数えるようにする（economy/freight.py）。"""
-        port = port_of(island, self.config)
+        ports = ports_of(island, self.config)
         for f in traders_of(island, self.config):
-            if port is not None:
-                f.economy["site"] = [port.x, port.y]
+            if ports:
+                f.economy["site"] = [ports[0].x, ports[0].y]
             else:
                 f.economy.pop("site", None)
+            # 港がいくつもあれば、島の中の運賃は取引の相手に一番近い港から数える（W-317）
+            if len(ports) > 1:
+                f.economy["sites"] = [[p.x, p.y] for p in ports]
+            else:
+                f.economy.pop("sites", None)
             goods = []
             for good, item in sorted(traders.goods_of(f).items()):
                 load = item["x"] + item.get(traders.PLAN_X, 0)  # 輸出の計画の分も（PL-62）

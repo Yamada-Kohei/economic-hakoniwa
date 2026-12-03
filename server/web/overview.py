@@ -40,7 +40,17 @@ from server.hall import services as hall
 from server.letters import services as letters
 from server.orders.models import Order
 from server.turns.models import TurnLog
-from server.web import country, diplomacy, display, military, rankings, reports, slowdown, todo
+from server.web import (
+    country,
+    diplomacy,
+    display,
+    food_signal,
+    military,
+    rankings,
+    reports,
+    slowdown,
+    todo,
+)
 from server.web import politics as politics_views
 from server.web.todo import Alert
 from server.web.trade import directory, food_merchant_view, partner_rows
@@ -891,6 +901,7 @@ def home_lists(
         planned=_is_planned(island),
     )
     out += _fuel_alerts(island, mine)
+    out += food_signal.alerts(food_signal.brief(island, stats_turn))
     steps: list[dict[str, Any]] = []
     todo_rows: list[dict[str, Any]] = []
     if mine:
@@ -1433,6 +1444,9 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         planned=_is_planned(island),
     )
     alerts += _fuel_alerts(island, mine, viewer)
+    # 飢えの前の合図（UI-98）: 食べ物の輸入に頼る割合・外貨の残り・食べ物の作る量の落ち
+    data["food_security"] = food_signal.brief(island, stats_turn)
+    alerts += food_signal.alerts(data["food_security"])
     data["alerts"] = [a.text for a in alerts]
     if mine:
         losing = losing_facilities(island, currency)
