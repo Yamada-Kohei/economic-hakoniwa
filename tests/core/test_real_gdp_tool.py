@@ -56,8 +56,14 @@ def test_paired_ratio_uses_same_islands():
 def test_report_reads_series_files(tmp_path):
     a = tmp_path / "off.jsonl"
     b = tmp_path / "on.jsonl"
-    a.write_text("\n".join(json.dumps(r) for r in rows(1, 100.0, 100.0) + rows(2, 50.0, 0.01)))
-    b.write_text("\n".join(json.dumps(r) for r in rows(1, 110.0, 100.0) + rows(2, 60.0, 100.0)))
+    a.write_text(
+        "\n".join(json.dumps(r) for r in rows(1, 100.0, 100.0) + rows(2, 50.0, 0.01)),
+        encoding="utf-8",
+    )
+    b.write_text(
+        "\n".join(json.dumps(r) for r in rows(1, 110.0, 100.0) + rows(2, 60.0, 100.0)),
+        encoding="utf-8",
+    )
     text = real_gdp.report([a, b], last=5, floor=real_gdp.CPI_FLOOR, min_population=1)
     assert "除いた: 島 2" in text
     assert "同じ島どうしの比の中央値 1.1000（1 島）" in text
