@@ -1724,10 +1724,13 @@ class Housing(IslandStage):
                         grown += 1
                         continue
                     short.update(missing)
-            # 近くに誰も住んでいない町があるうちは、新しい村を建てない（人の来ない所に村を並べない。
-            # 島に移れる人がいなければ、空き求人のそばに空の村が並び続けた。PO-68）
-            vacant = h.get("skip_beside_empty") and any(
-                island.tile(*p).population <= 0 for p in near
+            # 計画経済の国は、近くに誰も住んでいない町があるうちは、新しい村を建てない（PO-68）。
+            # 移れる人のいない島で、空き求人のそばに国の空の村が並び続けた。市場・混合の国の村は
+            # 人口が増えると埋まっていき、見ると町の広がりが遅れたので見ない
+            vacant = (
+                public
+                and h.get("skip_beside_empty")
+                and any(island.tile(*p).population <= 0 for p in near)
             )
             if built < h["max_new_per_turn"] and not vacant:
                 pos = self._empty_site(island, defs, kind, area)
