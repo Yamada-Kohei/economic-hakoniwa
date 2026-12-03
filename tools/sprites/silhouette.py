@@ -7205,30 +7205,12 @@ def sm_block(u0, v0, u1, v1, floors=3, left=True, right=True, left_to=None):
     return parts
 
 
-def clock_face(wall, fixed, a, z, r=2.2):
-    """壁の時計（小さな絵でも読めるよう、大きく単純に）: 太い縁の白い丸に、太い針 2 本。
-    縁まで入れた幅（(r + 0.7) × 2 ピクセル）が壁の幅に収まるように置くこと。"""
+def clock_face(wall, fixed, a, z, r=1.9):
+    """壁の時計: 壁になじむ淡い丸（細い灰色の縁に白い文字盤）。針は描かない。濃い縁や針を
+    描くと、小さな絵では壁から浮いて見える。縁まで入れた幅が壁の幅に収まるように置くこと。"""
     return [
-        plane_poly(wall, fixed, ellipse_pts(a, z, r + 0.7), "#2f3d52", 1),
-        plane_poly(wall, fixed, ellipse_pts(a, z, r), WHITE, 2, k=1.0),
-        px_poly(
-            wall,
-            fixed,
-            a,
-            z,
-            [(-0.36, -0.36), (0.36, -0.36), (0.36, r - 0.4), (-0.36, r - 0.4)],
-            COAL,
-            3,
-        ),
-        px_poly(
-            wall,
-            fixed,
-            a,
-            z,
-            [(-0.36, -0.36), (r - 0.8, -0.36), (r - 0.8, 0.36), (-0.36, 0.36)],
-            COAL,
-            3,
-        ),
+        plane_poly(wall, fixed, ellipse_pts(a, z, r + 0.45), "#a9b0b4", 1),
+        plane_poly(wall, fixed, ellipse_pts(a, z, r), "#f7f7f3", 2, k=1.0),
     ]
 
 
@@ -7298,7 +7280,7 @@ UNI_SIDE = "#aaa69b"
 
 
 def university(t, look=1):
-    """大学。1 はレンガの本館と高い塔（スレートの屋根）。壁に石の枠の窓。規模が上がると
+    """大学。1 はレンガの本館と高い塔（スレートの屋根）。壁に縦長の窓を 1 段。規模が上がると
     講堂、前の棟の屋根、丸屋根の図書館と天文台が増える（本館と塔の背は変えない）。"""
     if look == 2:
         return university_modern(t)
@@ -7307,11 +7289,11 @@ def university(t, look=1):
     parts = [
         box(lo, 0.12, hi, 0.42, 0, 18, BRICK),
         gable(lo, 0.12, hi, 0.42, 18, 7, "u", ROOF_SLATE, BRICK),
-        *uni_rows("v", 0.42, lo, hi, [3.0, 8.4, 13.6]),
-        *uni_rows("u", hi, 0.12, 0.42, [3.0, 8.4, 13.6]),
+        *uni_rows("v", 0.42, lo, hi, 5.0, 9.0),
+        *uni_rows("u", hi, 0.12, 0.42, 5.0, 9.0),
         box(0.42, 0.5, 0.58, 0.66, 0, 40, BRICK),
-        *uni_rows("v", 0.66, 0.42, 0.58, [6.5, 13.0, 19.5, 26.0]),
-        *uni_rows("u", 0.58, 0.5, 0.66, [6.5, 13.0, 19.5, 26.0]),
+        *pane_row("v", 0.66, 0.47, 0.53, [8.0, 19.0], 7.0, 1, 0.05, UNI_WIN),
+        *pane_row("u", 0.58, 0.55, 0.61, [8.0, 19.0], 7.0, 1, 0.05, UNI_WIN),
         *uni_belfry("v", 0.66, 0.5),
         *uni_belfry("u", 0.58, 0.58),
         hip(0.42, 0.5, 0.58, 0.66, 40, 12, ROOF_SLATE),
@@ -7326,19 +7308,19 @@ def university(t, look=1):
             ]
         else:
             parts.append(box(u0, v0, u0 + w, v1, 0, 12, BRICK, CONCRETE))
-        parts += uni_rows("v", v1, u0, u0 + w, [2.6, 7.4])
-        parts += uni_rows("u", u0 + w, v0, v1, [2.6, 7.4])
+        parts += uni_rows("v", v1, u0, u0 + w, 3.6, 5.6)
+        parts += uni_rows("u", u0 + w, v0, v1, 3.6, 5.6)
     if t in (2, 3):  # 講堂（前の棟のあいだ）
         parts += [
             box(0.39, 0.7, 0.61, 0.92, 0, 8, BRICK),
             gable(0.39, 0.7, 0.61, 0.92, 8, 4, "v", ROOF_SLATE, BRICK),
-            *uni_rows("v", 0.92, 0.39, 0.61, [3.2]),
-            *uni_rows("u", 0.61, 0.7, 0.92, [3.2]),
+            *uni_rows("v", 0.92, 0.39, 0.61, 2.6, 4.0),
+            *uni_rows("u", 0.61, 0.7, 0.92, 2.6, 4.0),
         ]
     if t == 4:  # 丸屋根の図書館と、右の棟の天文台
         parts += [
             cylinder(0.5, 0.81, 0.115, 0, 3.2, c=BRICK),
-            cylinder(0.5, 0.81, 0.111, 3.2, 2.8, c=WIN_DARK),  # ぐるりと回る窓の帯
+            cylinder(0.5, 0.81, 0.111, 3.2, 2.8, c=UNI_WIN),  # ぐるりと回る窓の帯
             cylinder(0.5, 0.81, 0.115, 6.0, 2.5, c=BRICK),
             cylinder(0.5, 0.81, 0.122, 8.5, 1.2, c=CREAM),
             dome(0.5, 0.81, 0.115, 9.7, 6.5, COPPER),
@@ -7353,17 +7335,19 @@ def university(t, look=1):
     return parts
 
 
-def uni_rows(wall, fixed, a0, a1, zs):
-    """レンガの棟の窓の列（石の枠つき）。"""
-    n = max(1, round((a1 - a0) / 0.09))
-    return framed_row(wall, fixed, a0 + 0.015, a1 - 0.015, zs, n)
+UNI_WIN = "#3d4a5c"  # レンガの壁の窓（暗い青灰。白い枠は付けない）
+
+
+def uni_rows(wall, fixed, a0, a1, z, h):
+    """レンガの棟の窓の列: 縦長の窓を 1 段だけ、間を空けて並べる（小さな窓を何段も並べると、
+    つぶつぶに見えて気持ち悪い）。"""
+    n = max(2, round((a1 - a0) / 0.14))
+    return pane_row(wall, fixed, a0 + 0.02, a1 - 0.02, [z], h, n, 0.05, UNI_WIN)
 
 
 def uni_belfry(wall, fixed, a):
-    """塔の上の鐘の部屋の口（石の枠に暗い口）。"""
-    frame = pane_row(wall, fixed, a - 0.05, a + 0.05, [31.6], 5.6, 1, 0.1, "#e9dfc6")
-    hole = pane_row(wall, fixed, a - 0.05, a + 0.05, [32.2], 4.4, 1, 0.07, WIN_DARK)
-    return [merged(frame + hole)]
+    """塔の上の鐘の部屋の口（暗い口が 1 つ）。"""
+    return pane_row(wall, fixed, a - 0.05, a + 0.05, [31.4], 5.4, 1, 0.08, UNI_WIN)
 
 
 def uni_slab(u0, v0, u1, v1, h, z0=0.0):
