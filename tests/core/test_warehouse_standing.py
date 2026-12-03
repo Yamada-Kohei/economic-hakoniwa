@@ -245,6 +245,30 @@ def test_contract_market_netting_three_cases(game, received, buy_qty, sell_left,
     assert entry.args["applied"] == applied / 1000
 
 
+def test_contract_market_netting_uses_each_delivery_only_once(game):
+    """充てた分は市場に出す残りから外す。外さないと、同じ届いた量が毎ターン決まった買いから
+    差し引かれ続ける（掲示板 #31/32: 鋼鉄の決まった買い 1,000t から毎ターン 70.65t）。"""
+    from hakoniwa_core import trade
+
+    island = island_for(game)
+    stock.add(island.warehouse, "coal", 100000, 0, game.defs.goods)
+    put(game, island, "coal", quantity=10)
+    trade.send_to_market(island, "coal", 1000)
+    book = orders(game, island, 1)["coal"]
+    assert book.buys[0][0].quantity == 9000
+    assert not trade.to_market(island).get("coal")  # 充てた分は残らない
+    clear(island)
+    book = orders(game, island, 2)["coal"]  # 次のターンは新しく届いていないので満額買う
+    assert book.buys[0][0].quantity == 10000 and not book.sells
+    assert "offset" not in standing.settings(island)["coal"]["last"]
+    clear(island)
+    # 届いた量が買いより多いとき、売れ残りの分だけが市場に出す残りになる
+    trade.send_to_market(island, "coal", 20000)
+    book = orders(game, island, 3)["coal"]
+    assert [o.quantity for o, _ in book.sells] == [10000] and not book.buys
+    assert trade.to_market(island)["coal"] == 10000
+
+
 def test_standing_is_last_at_market_upper_edge_and_planned_allocation(game):
     island = island_for(game)
     put(game, island, "coal", limit=100)
