@@ -1,0 +1,652 @@
+{
+ "name": "far-import-default-1203",
+ "commit": "534dcce43461ca55afa25cb2145df1de1c89b5ec",
+ "pool": "any",
+ "files": [
+  "far_default_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fd-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-plan-s1"
+   ],
+   "summary": [
+    "fd-off-plan-s1.json",
+    "fd-off-plan-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-plan-s1"
+   ],
+   "summary": [
+    "fd-on-plan-s1.json",
+    "fd-on-plan-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-plan-s2"
+   ],
+   "summary": [
+    "fd-off-plan-s2.json",
+    "fd-off-plan-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-plan-s2"
+   ],
+   "summary": [
+    "fd-on-plan-s2.json",
+    "fd-on-plan-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-plan-s3"
+   ],
+   "summary": [
+    "fd-off-plan-s3.json",
+    "fd-off-plan-s3.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-plan-s3"
+   ],
+   "summary": [
+    "fd-on-plan-s3.json",
+    "fd-on-plan-s3.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-plan-s4"
+   ],
+   "summary": [
+    "fd-off-plan-s4.json",
+    "fd-off-plan-s4.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-plan-s4"
+   ],
+   "summary": [
+    "fd-on-plan-s4.json",
+    "fd-on-plan-s4.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-none-s1"
+   ],
+   "summary": [
+    "fd-off-none-s1.json",
+    "fd-off-none-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-none-s1"
+   ],
+   "summary": [
+    "fd-on-none-s1.json",
+    "fd-on-none-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-none-s2"
+   ],
+   "summary": [
+    "fd-off-none-s2.json",
+    "fd-off-none-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-none-s2"
+   ],
+   "summary": [
+    "fd-on-none-s2.json",
+    "fd-on-none-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-independent-s1"
+   ],
+   "summary": [
+    "fd-off-independent-s1.json",
+    "fd-off-independent-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-independent-s1"
+   ],
+   "summary": [
+    "fd-on-independent-s1.json",
+    "fd-on-independent-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-independent-s2"
+   ],
+   "summary": [
+    "fd-off-independent-s2.json",
+    "fd-off-independent-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-independent-s2"
+   ],
+   "summary": [
+    "fd-on-independent-s2.json",
+    "fd-on-independent-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-small-s1"
+   ],
+   "summary": [
+    "fd-off-small-s1.json",
+    "fd-off-small-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-small-s1"
+   ],
+   "summary": [
+    "fd-on-small-s1.json",
+    "fd-on-small-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-small-s2"
+   ],
+   "summary": [
+    "fd-off-small-s2.json",
+    "fd-off-small-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-small-s2"
+   ],
+   "summary": [
+    "fd-on-small-s2.json",
+    "fd-on-small-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-small-s3"
+   ],
+   "summary": [
+    "fd-off-small-s3.json",
+    "fd-off-small-s3.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-small-s3"
+   ],
+   "summary": [
+    "fd-on-small-s3.json",
+    "fd-on-small-s3.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-small-s4"
+   ],
+   "summary": [
+    "fd-off-small-s4.json",
+    "fd-off-small-s4.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-small-s4"
+   ],
+   "summary": [
+    "fd-on-small-s4.json",
+    "fd-on-small-s4.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-open-s1"
+   ],
+   "summary": [
+    "fd-off-open-s1.json",
+    "fd-off-open-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-open-s1"
+   ],
+   "summary": [
+    "fd-on-open-s1.json",
+    "fd-on-open-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-off-open-s2"
+   ],
+   "summary": [
+    "fd-off-open-s2.json",
+    "fd-off-open-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fd-on-open-s2"
+   ],
+   "summary": [
+    "fd-on-open-s2.json",
+    "fd-on-open-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-war-s1"
+   ],
+   "summary": [
+    "fd-off-war-s1.json",
+    "fd-off-war-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-war-s1"
+   ],
+   "summary": [
+    "fd-on-war-s1.json",
+    "fd-on-war-s1.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-off-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-off-war-s2"
+   ],
+   "summary": [
+    "fd-off-war-s2.json",
+    "fd-off-war-s2.far.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fd-on-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fd-on-war-s2"
+   ],
+   "summary": [
+    "fd-on-war-s2.json",
+    "fd-on-war-s2.far.json"
+   ],
+   "large": []
+  }
+ ]
+}

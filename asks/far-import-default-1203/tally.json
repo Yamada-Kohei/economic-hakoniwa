@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^fd-(?P<arm>off|on)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "far-collapse",
+   "label": "崩れの合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "far-growth",
+   "label": "full 16 組の合計で、実質 GDP（最後の 100 ターンの平均）と人口（最終ターン）が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "far-price",
+   "label": "full 16 組の最終ターンの物価指数（島の平均）の、入÷切 の中央値が 1.10 以下"
+  }
+ ]
+}
