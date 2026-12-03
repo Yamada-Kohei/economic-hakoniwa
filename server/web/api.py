@@ -1052,14 +1052,40 @@ def orders(request, island_id: int):
         stale = _stale(island, body.get("version"))
         if stale is not None:
             return stale
-        Order.objects.filter(island=island, status="pending").delete()
+        old = Order.objects.filter(island=island, status="pending")
+        marks = _ai_marks(request, old, items)
+        old.delete()
         Order.objects.bulk_create(
             [
-                Order(island=island, seq=i + 1, kind=item["kind"], payload=item["payload"])
+                Order(
+                    island=island,
+                    seq=i + 1,
+                    kind=item["kind"],
+                    payload=item["payload"],
+                    by_ai=marks[i],
+                )
                 for i, item in enumerate(items)
             ]
         )
     return _json({**_orders_view(island), "warnings": warnings})
+
+
+def _ai_marks(request, old, items: list[dict]) -> list[bool]:
+    """丸ごと置き換える時の「AI が入れた」の印。AI 用の鍵からなら全部に付け、人からなら、
+    前の列で AI が入れた命令と同じ中身の物に印を残す（並べ替えや足し引きで印が消えないように）。"""
+    if getattr(request, "api_key", None) is not None:
+        return [True] * len(items)
+    left: dict[str, int] = {}
+    for o in old.filter(by_ai=True):
+        key = _order_key(o.kind, o.payload)
+        left[key] = left.get(key, 0) + 1
+    marks = []
+    for item in items:
+        key = _order_key(item["kind"], item["payload"])
+        marks.append(left.get(key, 0) > 0)
+        if marks[-1]:
+            left[key] -= 1
+    return marks
 
 
 BUSY_TEXT = gettext_lazy(
@@ -1164,7 +1190,10 @@ def order_items(request, island_id: int):
         if queue["count"] >= limit:
             return _json(full, status=400)
         top = queue["top"] or 0
-        order = Order.objects.create(island=island, seq=top + 1, kind=kind, payload=payload)
+        by_ai = getattr(request, "api_key", None) is not None
+        order = Order.objects.create(
+            island=island, seq=top + 1, kind=kind, payload=payload, by_ai=by_ai
+        )
     return _changed(island, state, added=order.id, warning=warning)
 
 
@@ -1369,6 +1398,7 @@ def _orders_view(island: m.Island, mine: bool = True) -> dict[str, Any]:
                 "payload": display.order_payload(o.kind, o.payload, to_game=False),
                 "cost": d.orders[o.kind]["admin_cost"] if o.kind in d.orders else 0,
                 "text": display.describe_order(o.kind, o.payload, labels),
+                **({"by_ai": o.by_ai} if mine else {}),  # AI 用の鍵で入れた命令の印
             }
             for o in pending
         ],

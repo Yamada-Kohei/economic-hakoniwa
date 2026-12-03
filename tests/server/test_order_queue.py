@@ -189,3 +189,24 @@ def test_mcp_add_and_remove_one_order(played):
     assert [o["id"] for o in left["orders"]] == [browser_added]
     text, is_error = _call(ai, "remove_order", id=added["added"])
     assert is_error and "もうありません" in text
+
+
+def test_orders_added_with_an_ai_key_carry_the_ai_mark(played):
+    """AI 用の鍵で入れた命令には by_ai の印が付き、人が列を丸ごと送り直しても印は残る。"""
+    browser, ai, own, _ = played
+    Order.objects.filter(island=own).delete()
+    assert _post(ai, _url(own, "/items"), RENAME).status_code == 200
+    rename_land = {"kind": "rename_island", "payload": {"name": "人の付けた名前"}}
+    assert _post(browser, _url(own, "/items"), rename_land).status_code == 200
+    rows = browser.get(_url(own)).json()["orders"]
+    assert [o["by_ai"] for o in rows] == [True, False]
+    # 人が順番を逆にして丸ごと送り直す
+    items = [{"kind": o["kind"], "payload": o["payload"]} for o in reversed(rows)]
+    version = browser.get(_url(own)).json()["version"]
+    body = json.dumps({"orders": items, "version": version})
+    res = browser.put(_url(own), body, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    assert [o["by_ai"] for o in browser.get(_url(own)).json()["orders"]] == [False, True]
+    # MCP の道具で足した命令にも付く
+    _tool(ai, "add_order", kind="rename_island", payload={"name": "AI の名前"})
+    assert browser.get(_url(own)).json()["orders"][-1]["by_ai"] is True
