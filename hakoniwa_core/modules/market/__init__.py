@@ -239,6 +239,9 @@ class Party:
     pool: Party | None = None
     clearance: bool = False  # 施設の売れ残りの値引きの売り（MK-41。売れ行きの見込みに数えない）
     fuel_reserve: bool = False  # 火力発電所の燃料の買い足し（需要・品不足・買い上がりから除く）
+    # 国の穀物の備蓄の買い足し（W-328。food_reserve.refill_not_demand。需要・品不足・買い上がりの
+    # 判断から除く。家計と施設が買いたい量ではなく、国の倉庫の積み増し）
+    stockpile: bool = False
     # 計画経済の商社の輸出の計画の分の買い（PL-62。配る順は国営施設と同じ、生産目標の需要から除く）
     export_plan: bool = False
     state_bid_limit: int = 0  # 国庫直轄の原料の指値を売りに合わせる上限（板の値段。0 は対象外）
@@ -1675,7 +1678,7 @@ class Market(IslandStage):
             return any(
                 got[k] < o.quantity and auction.buy_limit(o, first.high) >= first.price
                 for k, (o, _) in enumerate(book.buys)
-                if not book.buys[k][1].fuel_reserve
+                if not (book.buys[k][1].fuel_reserve or book.buys[k][1].stockpile)
             )
 
         kept = first.price
@@ -4424,15 +4427,31 @@ class Market(IslandStage):
         ):
             return
         buyer = Payer(ledger.GOV, WAREHOUSE)
-        plan = self._afford(island, buyer, {good: (want, limit)}, 0, 0)
-        for g, (q, lim) in plan.items():
-            party = Party(STORE, ledger.GOV, buyer)
-            party.reserved = gross_cost(lim, q, 0, 0)
-            funds.commit(island, buyer, party.reserved)
-            order = Order(q, lim)
-            self._add(books_by_good, g, "buy", order, party)
-            island.scratch.setdefault("food_reserve_buys", []).append((g, order))
-            island.scratch[RESERVE_REFILL] = order
+        # W-328: 入れ替えで売った分の買い直しは、前のターンの値段まで出す（renew_at_market）。
+        # いつもの値段（直近 12 ターンの平均）を指値にすると、売り手が費用で値段を張り付けている
+        # 財（売り余りで値段が売り手の変動費に止まる）では、値段が平均より 1 目盛り上がっただけで
+        # 買い直しが 1 つも約定せず、入れ替えで売るだけ備蓄が減り続けた（公開世界のクロード連邦
+        # T212〜219 で 59,987 → 28,154）。値段を上げて買う指値ではない（前の値段までで、
+        # 値段を押し上げない）。買い足し（目安に足りない分）は今までどおりいつもの値段まで
+        parts = [(want, limit)]
+        renew_limit = max(limit, price)
+        if spec.get("renew_at_market", False) and renew > 0 and renew_limit > limit:
+            now = min(renew, want)
+            parts = [(now, renew_limit), (want - now, limit)]
+        for qty, lim in parts:
+            if qty <= 0:
+                continue
+            plan = self._afford(island, buyer, {good: (qty, lim)}, 0, 0)
+            for g, (q, lim) in plan.items():
+                party = Party(
+                    STORE, ledger.GOV, buyer, stockpile=bool(spec.get("refill_not_demand", False))
+                )
+                party.reserved = gross_cost(lim, q, 0, 0)
+                funds.commit(island, buyer, party.reserved)
+                order = Order(q, lim)
+                self._add(books_by_good, g, "buy", order, party)
+                island.scratch.setdefault("food_reserve_buys", []).append((g, order))
+                island.scratch[RESERVE_REFILL] = order
 
     @staticmethod
     def _reserve_limit(island: IslandState, ctx: StageContext, good: str, usual: int) -> int:
@@ -5397,8 +5416,10 @@ class Market(IslandStage):
         """需要と品不足の判断から買い足しを除く。約定・払い・売り手の販売量は実数のまま。"""
         if book is None:
             return result
-        ordered = sum(o.quantity for o, p in book.buys if p.fuel_reserve)
-        filled = sum(result.bought[i] for i, (_, p) in enumerate(book.buys) if p.fuel_reserve)
+        ordered = sum(o.quantity for o, p in book.buys if p.fuel_reserve or p.stockpile)
+        filled = sum(
+            result.bought[i] for i, (_, p) in enumerate(book.buys) if p.fuel_reserve or p.stockpile
+        )
         return replace(result, demand=result.demand - ordered, volume=result.volume - filled)
 
     @staticmethod
@@ -5480,6 +5501,7 @@ class Market(IslandStage):
                     order.quantity - result.bought[i]
                     for i, (order, party) in enumerate(book.buys)
                     if not party.fuel_reserve
+                    and not party.stockpile
                     and party.kind != MERCHANT
                     and result.bought[i] < order.quantity
                     and (
@@ -5962,6 +5984,7 @@ class Market(IslandStage):
                 for i, (order, party) in enumerate(book.buys)
                 if result.bought[i] < order.quantity
                 and not party.fuel_reserve
+                and not party.stockpile
                 and not (
                     party.kind == MERCHANT and auction.buy_limit(order, result.high) < result.price
                 )
