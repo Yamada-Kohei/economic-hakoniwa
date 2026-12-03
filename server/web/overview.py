@@ -161,15 +161,17 @@ def island_head(island: m.Island) -> dict[str, Any]:
         "currency_symbol": _currency(island),
         "leader": (island.names or {}).get("leader", ""),
         "regime": {
-            defs.regimes[r]["axis"]: defs.name("regimes", r)
+            defs.regimes[r]["axis"]: defs.name("regimes", r, display.defs_lang(defs))
             for r in (island.regime or {}).values()
             if r in defs.regimes
         },
-        "resources": [defs.name("goods", g) for g in island.resources or []],
+        "resources": [
+            defs.name("goods", g, display.defs_lang(defs)) for g in island.resources or []
+        ],
         "resource_ids": list(island.resources or []),
         # 地下資源から作れる財（島の画面の建設の欄で、作れない施設を見分けるのと同じ）
         "producible": sorted(fac.producible_goods(defs, island.resources or [])),
-        "climate": defs.name("climate", zone) if zone else "",
+        "climate": defs.name("climate", zone, display.defs_lang(defs)) if zone else "",
         "founded_turn": (island.ext or {}).get("founded_turn", 0),
         # 探鉱（MI-68）: 探せる資源・探鉱中の資源と進み・探し終えた資源
         "exploration": exploration_brief(island),
@@ -194,7 +196,7 @@ def exploration_brief(island: m.Island) -> dict[str, Any] | None:
     if current is not None:
         current = {
             "good": current["good"],
-            "name": defs.name("goods", current["good"]),
+            "name": defs.name("goods", current["good"], display.defs_lang(defs)),
             "x": current["x"],
             "y": current["y"],
             "built": current["built"],
@@ -205,14 +207,22 @@ def exploration_brief(island: m.Island) -> dict[str, Any] | None:
         "explorable": [
             {
                 "good": g,
-                "name": defs.name("goods", g),
+                "name": defs.name("goods", g, display.defs_lang(defs)),
                 "terrains": sorted(exploration.miner_terrains(defs, g)),
             }
             for g in now["explorable"]
         ],
         "current": current,
-        "found": [defs.name("goods", g) for g, r in done.items() if r == exploration.FOUND],
-        "none": [defs.name("goods", g) for g, r in done.items() if r == exploration.NONE],
+        "found": [
+            defs.name("goods", g, display.defs_lang(defs))
+            for g, r in done.items()
+            if r == exploration.FOUND
+        ],
+        "none": [
+            defs.name("goods", g, display.defs_lang(defs))
+            for g, r in done.items()
+            if r == exploration.NONE
+        ],
         "turns": now["turns"],
     }
 
@@ -302,7 +312,9 @@ def facility_state(
                     {
                         "number": row.number,
                         "name": facility_name(game.defs, game.config, state, f),
-                        "kind_name": game.defs.name("facilities", row.kind),
+                        "kind_name": game.defs.name(
+                            "facilities", row.kind, display.defs_lang(game.defs)
+                        ),
                         "x": x,
                         "y": y,
                         "operating_rate": round(row.operating_rate * 100 / fac.FULL),
@@ -1011,7 +1023,7 @@ def next_steps(
             )
         )
     elif not planned and block.get("reason") == "no_zone":
-        name = defs.name("facilities", block.get("facility", ""))
+        name = defs.name("facilities", block.get("facility", ""), display.defs_lang(defs))
         out.append(
             _step(
                 "industrial_zone",
@@ -1025,7 +1037,7 @@ def next_steps(
         )
     elif block and block.get("reason") != "no_zone":
         reason = display.message(f"entry_block_{block['reason']}", **(block.get("args") or {}))
-        name = defs.name("facilities", block.get("facility", ""))
+        name = defs.name("facilities", block.get("facility", ""), display.defs_lang(defs))
         page = "chain" if block["reason"].startswith("inputs") else "facilities"
         out.append(
             _step(
@@ -1470,7 +1482,10 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         released = (island.economy or {}).get("ext", {}).get("warehouse_released", [])
         data["warehouse_release"] = {
             "auto": (island.policy or {}).get("warehouse_release", True),
-            "releasing": [get_game().defs.name("goods", g) for g in released],
+            "releasing": [
+                get_game().defs.name("goods", g, display.defs_lang(get_game().defs))
+                for g in released
+            ],
         }
         data["warehouse_standing"] = display.warehouse_standing(island)
         data["happiness"] = happiness_brief(island, stats_turn, latest)

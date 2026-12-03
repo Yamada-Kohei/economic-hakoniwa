@@ -178,7 +178,7 @@ def explain(facts: Facts, f: Facility) -> dict[str, Any] | None:
         reasons.append(("unsold", gettext("売れ行きに合わせて作る量を減らしています。")))
     if good is not None:
         out["good"] = good
-        out["good_name"] = defs.name("goods", good)
+        out["good_name"] = defs.name("goods", good, display.defs_lang(defs))
     out["reasons"] = [{"kind": k, "text": t} for k, t in reasons]
     out["text"] = reasons[0][1]
     out["hint"] = _hint(facts, f, [k for k, _ in reasons], good)
@@ -194,7 +194,7 @@ def _plan_reason(state: IslandState, goods: list[str]) -> tuple[str, str] | None
     for good in goods:
         goal = planning.goal_of(state, game.config, good)
         if goal is not None:
-            name = game.defs.name("goods", good)
+            name = game.defs.name("goods", good, display.defs_lang(game.defs))
             return good, gettext(
                 "計画経済の{name}の生産目標（直近の需要の平均に少し足した 1 ターン "
                 "{qty}）を、同じ品を作る国営施設に割り振った分だけ作っています。"
@@ -222,7 +222,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
     game = get_game()
     defs, config = game.defs, game.config
     state, cur = facts.state, facts.currency
-    name = defs.name("goods", good)
+    name = defs.name("goods", good, display.defs_lang(defs))
     offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
     late_offered = f.economy.get("late_sales", {}).get(good, [0, 0])[0]
     record = facts.records.get(good)
@@ -374,7 +374,7 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
                 continue
             if action not in picked:
                 picked.append(action)
-    name = defs.name("goods", good) if good else ""
+    name = defs.name("goods", good, display.defs_lang(defs)) if good else ""
     steps = "、".join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
     return "".join(dict.fromkeys(notes)) + (
         gettext("{steps}ことができます。").format(steps=steps) if steps else ""
@@ -382,7 +382,7 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
 
 
 def _qty(good: str, milli: float) -> str:
-    unit = get_game().defs.unit_name(good)
+    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
     return f"{display.amount(round(milli), good):,g}{f' {unit}' if unit else ''}"
 
 

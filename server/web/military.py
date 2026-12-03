@@ -124,8 +124,8 @@ def formation(island: m.Island) -> dict[str, Any]:
         "equipment": [
             {
                 "good": g,
-                "good_name": defs.name("goods", g),
-                "unit": defs.unit_name(g),
+                "good_name": defs.name("goods", g, display.defs_lang(defs)),
+                "unit": defs.unit_name(g, display.defs_lang(defs)),
                 "short": q,
                 "in_stock": stock.get(g, 0),
                 "blocked": stock.get(g, 0) < q,
@@ -145,8 +145,8 @@ def purchases(raw: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append(
             {
                 "good": good,
-                "good_name": defs.name("goods", good),
-                "unit": defs.unit_name(good),
+                "good_name": defs.name("goods", good, display.defs_lang(defs)),
+                "unit": defs.unit_name(good, display.defs_lang(defs)),
                 "wanted": display.amount(row["wanted"], good),
                 "filled": display.amount(row["filled"], good),
                 "short": why is not None,
@@ -186,7 +186,9 @@ def units(island: m.Island) -> list[dict[str, Any]]:
             {
                 "id": u["id"],
                 "army": u["kind"],
-                "name": defs.name("army", u["kind"]) if u["kind"] in defs.army else u["kind"],
+                "name": defs.name("army", u["kind"], display.defs_lang(defs))
+                if u["kind"] in defs.army
+                else u["kind"],
                 "x": u["x"],
                 "y": u["y"],
                 "soldiers": u["soldiers"],
@@ -241,7 +243,9 @@ def fleets(island: m.Island) -> list[dict[str, Any]]:
             {
                 "id": u["id"],
                 "army": u["kind"],
-                "name": defs.name("army", u["kind"]) if u["kind"] in defs.army else u["kind"],
+                "name": defs.name("army", u["kind"], display.defs_lang(defs))
+                if u["kind"] in defs.army
+                else u["kind"],
                 "ships": u["ships"],
                 "x": u["x"],
                 "y": u["y"],
@@ -281,7 +285,9 @@ def seen_fleets(
                 "id": int(fid),
                 "owner": row["owner"],
                 "army": row["kind"],
-                "name": defs.name("army", row["kind"]) if row["kind"] in defs.army else row["kind"],
+                "name": defs.name("army", row["kind"], display.defs_lang(defs))
+                if row["kind"] in defs.army
+                else row["kind"],
                 "x": row["x"],
                 "y": row["y"],
                 "turn": row["turn"],
@@ -320,7 +326,9 @@ def seen_land(
                 "id": int(key[1:]),
                 "owner": row["owner"],
                 "army": row["kind"],
-                "name": defs.name("army", row["kind"]) if row["kind"] in defs.army else row["kind"],
+                "name": defs.name("army", row["kind"], display.defs_lang(defs))
+                if row["kind"] in defs.army
+                else row["kind"],
                 "island": row["at"],
                 "x": row["x"],
                 "y": row["y"],

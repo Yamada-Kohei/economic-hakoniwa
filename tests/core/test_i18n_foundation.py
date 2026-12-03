@@ -107,7 +107,9 @@ def test_catalog_covers_all_extracted_strings():
     found: dict = {}
     for root in (REPO / "server", REPO / "hakoniwa_core"):
         found.update(extract.collect_python(root))
-    templates, _blocktranslate = extract.collect_templates(REPO / "server" / "templates")
+    templates, _blocktranslate, _unextracted = extract.collect_templates(
+        REPO / "server" / "templates"
+    )
     found.update(templates)
     po_path = REPO / "server" / "locale" / "en" / "LC_MESSAGES" / "django.po"
     catalog = {
@@ -139,4 +141,78 @@ def test_js_catalog_covers_all_extracted_strings():
     assert missing == [], (
         "JS カタログに無い文言があります（tools/i18n/extract_messages.py で"
         f"作り直してください）: {missing[:10]} ほか {len(missing)} 件"
+    )
+
+
+def test_extractor_parses_blocktranslate(tmp_path, monkeypatch):
+    """{% blocktranslate %} を Django と同じ規則で msgid 化する。
+
+    変数は %(名前)s、地の文の % は %%、{% plural %} は複数形、
+    trimmed は改行を空白に畳む。{% translate %} の % も実行時の
+    引き方に合わせて %% にする（寄せがずれていると英語で引けない）。
+    """
+    monkeypatch.setattr(extract, "REPO", tmp_path)
+    root = tmp_path / "templates"
+    root.mkdir()
+    (root / "sample.html").write_text(
+        "{% load i18n %}\n"
+        "{% blocktranslate %}在庫は {{ stock }} トン、割合は 50% です{% endblocktranslate %}\n"
+        "{% blocktranslate count n=items %}品物が {{ n }} 件あります"
+        "{% plural %}品物が {{ n }} 件あります{% endblocktranslate %}\n"
+        "{% blocktranslate trimmed %}\n複数行の\n文です\n{% endblocktranslate %}\n"
+        '{% translate "達成率 100% の表示" %}\n'
+        '{% translate "変数に入る文" as label %}\n',
+        encoding="utf-8",
+    )
+    found, total, unextracted = extract.collect_templates(root)
+    assert total == 3
+    assert unextracted == []
+    msgids = {msgid for _ctx, msgid in found}
+    assert "在庫は %(stock)s トン、割合は 50%% です" in msgids
+    assert "複数行の 文です" in msgids
+    assert "達成率 100%% の表示" in msgids
+    assert "変数に入る文" in msgids
+    plural = [e for e in found.values() if e.msgid_plural]
+    assert len(plural) == 1
+    assert plural[0].msgid == "品物が %(n)s 件あります"
+    assert plural[0].msgid_plural == "品物が %(n)s 件あります"
+
+
+def test_blocktranslate_none_unextracted_in_real_templates():
+    """実際のテンプレートで、数えるだけで拾えない blocktranslate が無い。
+
+    2026-12-02 まで抽出道具は 365 件を「数えるが拾わない」状態で、
+    カタログに載らず英語で出なかった。戻らないようにここで落とす。
+    """
+    _found, total, unextracted = extract.collect_templates(REPO / "server" / "templates")
+    assert total > 0
+    assert unextracted == []
+
+
+def test_blocktranslate_strings_resolve_in_english():
+    """blocktranslate 由来の文が、コンパイル済みカタログで英語に引ける。
+
+    複数形は .mo のキーが msgid\\x00msgid_plural の形でないと引けない
+    （tools/i18n/pofile.py の compile_mo の直しを守る）。
+    """
+    mo_path = REPO / "server" / "locale" / "en" / "LC_MESSAGES" / "django.mo"
+    with mo_path.open("rb") as fh:
+        translations = gettext.GNUTranslations(fh)
+    assert (
+        translations.gettext("あなたは %(n)s 人目のお客様です。") % {"n": 5}
+        == "You are visitor no. 5."
+    )
+    assert (
+        translations.ngettext("（%(turns)s ターン）", "（%(turns)s ターン）", 1) % {"turns": 1}
+        == "(1 turn)"
+    )
+    assert (
+        translations.ngettext("（%(turns)s ターン）", "（%(turns)s ターン）", 2) % {"turns": 2}
+        == "(2 turns)"
+    )
+    # {% translate %} の % 入りの文も、%% のキーで引ける。
+    assert (
+        translations.gettext("%(t)s: 支持率 %(s)s%%（与党の議席も同じ割合）")
+        % {"t": "民主制", "s": 50}
+        == "民主制: approval 50% (the ruling party's seats follow the same share)"
     )

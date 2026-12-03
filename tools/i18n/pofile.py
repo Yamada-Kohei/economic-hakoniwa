@@ -185,7 +185,9 @@ def compile_mo(entries: list[Entry]) -> bytes:
             forms = e.msgstr_plural
             if not any(forms):
                 continue
-            messages[key] = "\x00".join(forms)
+            # MO の複数形は、キーを「単数形 \x00 複数形」にして初めて
+            # gettext の ngettext が引ける（値の \x00 区切りだけでは引けない）。
+            messages[f"{key}\x00{e.msgid_plural}"] = "\x00".join(forms)
         else:
             if not e.msgstr and e.msgid != "":
                 continue
