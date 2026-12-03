@@ -13,6 +13,7 @@ from django.core.mail import mail_admins
 from django.db import connection, transaction
 from django.utils import timezone
 
+from hakoniwa_core import i18n as core_i18n
 from hakoniwa_core import ledger
 from hakoniwa_core.economy.start import start_economy
 from hakoniwa_core.founding import refound
@@ -111,6 +112,8 @@ def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
 
     短い間隔で何度呼んでも二重に進まない。force=True なら時刻と一時停止を無視する。
     """
+    # ターン処理の中で計算側が組み立てる文言は、既定の言語で出す
+    core_i18n.set_language(settings.LANGUAGE_CODE)
     game = get_game()
 
     # 1. 更新中の印を立てる（同時に2つ走らないように）
