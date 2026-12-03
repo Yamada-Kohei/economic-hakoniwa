@@ -7,9 +7,14 @@
 - Python（server/ と hakoniwa_core/、移行ファイルと試験は除く）:
   gettext / gettext_lazy / gettext_noop / ngettext / ngettext_lazy /
   pgettext / pgettext_lazy の直接の引数（文字列定数）。
-- テンプレート（server/templates/ の .html）: {% translate "..." %} の文言。
-  {% blocktranslate %} は数だけ知らせて拾わない（道具のある環境で
-  Django の makemessages に任せる分。docs/i18n.md の「訳の土台」）。
+- テンプレート（server/templates/ の .html）: {% translate "..." %} の文言と、
+  {% blocktranslate %} の中身。文言の組み立ては Django 本体（templatize と
+  各 Node の実行時）に合わせる: translate の文は % を %% にし（実行時の
+  引き当てが %% の形なので、% を含む文はそのままでは引けない）、
+  {% translate "..." as 名前 %} の形も拾う。blocktranslate は、地の文の
+  % は %% にし、{{ 名前 }} は %(名前)s の置き場にする。{% plural %} が
+  あれば複数形も拾う。中に別の {% %} タグがあるなど、Django の決まりに
+  合わないブロックは拾わずに「拾えない」として数と場所を知らせる。
 - JS（server/static/js/ の .js）: gettext / gettext_noop / ngettext /
   pgettext / npgettext の直接の引数（文字列リテラル。${ } を含む
   テンプレートリテラルは文言にできないので拾わない）。出力先は
@@ -94,24 +99,176 @@ def collect_python(root: Path) -> dict[tuple[str | None, str], Entry]:
     return found
 
 
-_TRANSLATE_RE = re.compile(r"""\{%\s*translate\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*%\}""")
+# テンプレートを {{ }}・{% %}・{# #} と地の文に分ける（Django の Lexer と同じ区切り）。
+_TOKEN_RE = re.compile(r"({{.*?}}|{%.*?%}|{#.*?#})", re.S)
+_TRANSLATE_OPEN_RE = re.compile(r"^trans(?:late)?\s+")
+_BLOCKTRANS_OPEN_RE = re.compile(r"^blocktrans(?:late)?\b")
+_BLOCKTRANS_END_RE = re.compile(r"^endblocktrans(?:late)?$")
+_CONTEXT_RE = re.compile(r"""\bcontext\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""")
+_QUOTED_RE = re.compile(r"""^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""")
 
 
-def collect_templates(root: Path) -> tuple[dict[tuple[str | None, str], Entry], int]:
+def _parse_translate(body: str) -> Entry | None:
+    """{% translate "..." %} 系のタグ1つから文言を読む。
+
+    形は {% translate "文" %} / {% translate "文" as 名前 %} /
+    {% translate "文" context "文脈" %}。変数が相手のときは None
+    （実行時に決まるので拾えない。Django の makemessages も拾わない）。
+    文の % は実行時の引き当てに合わせて %% にする。
+    """
+    rest = body[_TRANSLATE_OPEN_RE.match(body).end() :]
+    m = _QUOTED_RE.match(rest)
+    if m is None:
+        return None
+    msgid = ast.literal_eval(m.group(1)).replace("%", "%%")
+    context: str | None = None
+    cm = _CONTEXT_RE.search(rest[m.end() :])
+    if cm is not None:
+        context = ast.literal_eval(cm.group(1))
+    return Entry(msgid=msgid, context=context)
+
+
+def _trim_whitespace(text: str) -> str:
+    """Django の trim_whitespace と同じ（trimmed の blocktranslate 用）。"""
+    return re.sub(r"\s*\n\s*", " ", text.strip())
+
+
+def _parse_blocktranslate(
+    tokens: list[tuple[str, str, int]], start: int
+) -> tuple[Entry | None, int, str | None]:
+    """tokens[start] の {% blocktranslate %} から1ブロック分を読む。
+
+    戻り値は (Entry, 次に読む位置, 拾えない理由)。拾えたら理由は None。
+    文言の組み立ては Django の BlockTranslateNode.render_token_list と同じ:
+    地の文は % を %% にし、{{ 名前 }} は %(名前)s にする。
+    """
+    _kind, open_tag, lineno = tokens[start]
+    options = open_tag[_BLOCKTRANS_OPEN_RE.match(open_tag).end() :]
+    # 指定（with / count / context / trimmed / asvar）を Django のパーサと
+    # 同じに読む。with や count の後ろの「名前=値」は束縛で、値の中の
+    # count などの語は指定ではない（例: with n=page.paginator.count）。
+    words = re.findall(r"""(?:[^\s"']|"[^"]*"|'[^']*')+""", options)
+    trimmed = False
+    has_count = False
+    context: str | None = None
+    j = 0
+    while j < len(words):
+        word = words[j]
+        if word in ("with", "count"):
+            has_count = has_count or word == "count"
+            j += 1
+            while j < len(words) and re.match(r"^\w+=", words[j]):
+                j += 1
+        elif word == "context":
+            m = _CONTEXT_RE.match("context " + (words[j + 1] if j + 1 < len(words) else ""))
+            if m is None:
+                return None, start + 1, f"{lineno} 行: context が文字列でないので拾えない"
+            context = ast.literal_eval(m.group(1))
+            j += 2
+        elif word == "trimmed":
+            trimmed = True
+            j += 1
+        elif word == "asvar":
+            j += 2
+        else:
+            j += 1
+    singular: list[str] = []
+    plural: list[str] = []
+    parts = singular
+    seen_plural = False
+    i = start + 1
+    while i < len(tokens):
+        kind, body, _line = tokens[i]
+        if kind == "block":
+            if _BLOCKTRANS_END_RE.match(body):
+                if has_count and not seen_plural:
+                    return None, i + 1, f"{lineno} 行: count があるのに plural がない"
+                msgid = "".join(singular)
+                msgid_plural = "".join(plural) if seen_plural else None
+                if trimmed:
+                    msgid = _trim_whitespace(msgid)
+                    if msgid_plural is not None:
+                        msgid_plural = _trim_whitespace(msgid_plural)
+                entry = Entry(
+                    msgid=msgid,
+                    context=context,
+                    msgid_plural=msgid_plural,
+                    msgstr_plural=["", ""] if msgid_plural is not None else [],
+                )
+                return entry, i + 1, None
+            if body == "plural":
+                seen_plural = True
+                parts = plural
+                i += 1
+                continue
+            return None, i + 1, f"{lineno} 行: 中に別のタグ {{% {body} %}} がある"
+        if kind == "var":
+            parts.append(f"%({body})s")
+        elif kind == "text":
+            parts.append(body.replace("%", "%%"))
+        # コメント（{# #}）は文言に入らない
+        i += 1
+    return None, i, f"{lineno} 行: endblocktranslate がない"
+
+
+def collect_templates(
+    root: Path,
+) -> tuple[dict[tuple[str | None, str], Entry], int, list[str]]:
+    """テンプレートから文言を集める。
+
+    戻り値は (文言, {% blocktranslate %} の総数, 拾えなかった場所と理由)。
+    """
     found: dict[tuple[str | None, str], Entry] = {}
-    blocktranslate = 0
+    total = 0
+    unextracted: list[str] = []
+
+    def add(entry: Entry, ref: str) -> None:
+        key = entry.key()
+        if key in found:
+            found[key].refs.append(ref)
+        else:
+            entry.refs.append(ref)
+            found[key] = entry
+
     for path in sorted(root.resolve().rglob("*.html")):
         text = path.read_text(encoding="utf-8")
-        blocktranslate += text.count("{% blocktranslate")
         rel = path.relative_to(REPO).as_posix()
-        for m in _TRANSLATE_RE.finditer(text):
-            msgid = ast.literal_eval(m.group(1))
-            key = (None, msgid)
-            if key in found:
-                found[key].refs.append(rel)
+        # {% %}・{{ }}・{# #} の並びにする（地の文は kind="text"）。
+        tokens: list[tuple[str, str, int]] = []
+        pos = 0
+        for m in _TOKEN_RE.finditer(text):
+            if m.start() > pos:
+                tokens.append(("text", text[pos : m.start()], 0))
+            raw = m.group(0)
+            lineno = text.count("\n", 0, m.start()) + 1
+            if raw.startswith("{{"):
+                tokens.append(("var", raw[2:-2].strip(), lineno))
+            elif raw.startswith("{#"):
+                tokens.append(("comment", raw[2:-2], lineno))
             else:
-                found[key] = Entry(msgid=msgid, refs=[rel])
-    return found, blocktranslate
+                tokens.append(("block", raw[2:-2].strip(), lineno))
+            pos = m.end()
+        if pos < len(text):
+            tokens.append(("text", text[pos:], 0))
+        i = 0
+        while i < len(tokens):
+            kind, body, lineno = tokens[i]
+            if kind == "block" and _BLOCKTRANS_OPEN_RE.match(body):
+                total += 1
+                entry, nxt, reason = _parse_blocktranslate(tokens, i)
+                if entry is not None:
+                    add(entry, f"{rel}:{lineno}")
+                else:
+                    unextracted.append(f"{rel}: {reason}")
+                i = max(nxt, i + 1)
+            elif kind == "block" and _TRANSLATE_OPEN_RE.match(body):
+                entry = _parse_translate(body)
+                if entry is not None:
+                    add(entry, f"{rel}:{lineno}")
+                i += 1
+            else:
+                i += 1
+    return found, total, unextracted
 
 
 # ---------------------------------------------------------------------- JS
@@ -306,13 +463,18 @@ def main() -> int:
                 found[key].refs.extend(entry.refs)
             else:
                 found[key] = entry
-    templates, blocktranslate = collect_templates(REPO / "server" / "templates")
+    templates, bt_total, bt_unextracted = collect_templates(REPO / "server" / "templates")
     for key, entry in templates.items():
         if key in found:
             found[key].refs.extend(entry.refs)
         else:
             found[key] = entry
-    print(f"{{% blocktranslate %}} は {blocktranslate} 件（この道具では拾わない）")
+    print(
+        f"{{% blocktranslate %}} は {bt_total} 件"
+        f"（拾えた {bt_total - len(bt_unextracted)} 件、拾えない {len(bt_unextracted)} 件）"
+    )
+    for where in bt_unextracted:
+        print(f"  拾えない: {where}")
     lc_dir = LOCALE_DIR / args.lang / "LC_MESSAGES"
     _write_catalog(
         found, lc_dir / "django.po", args.lang, args.dry_run, "文言（Python・テンプレート）"

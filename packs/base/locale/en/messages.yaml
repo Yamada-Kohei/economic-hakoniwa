@@ -1,0 +1,8 @@
+# Turn-log and screen wording (English). Only the calendar formats are
+# translated for now; other keys fall back to the entry id, so add keys
+# here only together with the code that reads them with lang="en".
+# Calendar (hakoniwa_core/dates.py). How a point in time is written.
+calendar_date: "{calendar}, Year {year}, Month {month}"
+calendar_before: "Before {calendar}"
+calendar_turn: "{date} (Turn {turn})"
+turn_point: "Turn {turn}"
