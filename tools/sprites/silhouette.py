@@ -1563,61 +1563,6 @@ SHAPES: dict[str, list[Prim]] = {
         box(0.66, 0.55, 0.9, 0.76, 0, 12, METAL, ROOF_STEEL),
         box(0.66, 0.76, 0.9, 0.9, 0, 3, CONCRETE),
     ],
-    "facility/mine": [
-        # 岩山のふもとの立て坑のやぐら、選鉱の建屋、ぼた山
-        peak(
-            0.74, 0.24, 15, 0.22, [1, 0.7, 1.05, 0.75, 1, 0.8, 0.95], MOUNTAIN_ROCK, (0.02, -0.02)
-        ),
-        *[box(u, v, u + 0.06, v + 0.06, 0, 34, IRON) for u in (0.18, 0.36) for v in (0.18, 0.36)],
-        box(0.15, 0.15, 0.45, 0.45, 34, 4, RUST),
-        *house(0.5, 0.45, 0.88, 0.85, 12, 7, "u", WALL, ROOF_SLATE),
-        cone(0.2, 0.76, 0.17, 12, c=COAL),
-    ],
-    "facility/steel_mill": [
-        # 熱風炉 3 基・高炉・鋳床の建屋・煙突
-        *[
-            cylinder(u, v, 0.06, 0, 32, cap="dome", c=METAL)
-            for u, v in ((0.12, 0.3), (0.2, 0.18), (0.33, 0.12))
-        ],
-        cylinder(0.86, 0.1, 0.035, 0, 54, c=BRICK),
-        box(0.5, 0.15, 0.9, 0.55, 0, 16, CONCRETE),
-        gable(0.5, 0.15, 0.9, 0.55, 16, 6, "u", RUST, CONCRETE),
-        cylinder(0.32, 0.6, 0.17, 0, 10, c=IRON),
-        cylinder(0.32, 0.6, 0.13, 10, 26, r_top=0.09, c=RUST),
-        cylinder(0.32, 0.6, 0.05, 36, 12, c=IRON),
-        box(0.3, 0.58, 0.62, 0.62, 44, 2, IRON),
-        box(0.56, 0.64, 0.88, 0.88, 0, 9, CONCRETE, DARK),
-    ],
-    "facility/building_materials_plant": [
-        *[cylinder(u, 0.2, 0.07, 0, 30, cap="cone", c=METAL) for u in (0.22, 0.36, 0.5)],
-        box(0.15, 0.4, 0.88, 0.85, 0, 14, "#d8c7a8", "#c49a6c"),
-        box(0.6, 0.45, 0.85, 0.7, 14, 8, "#d8c7a8", "#c49a6c"),
-    ],
-    "facility/machinery_plant": [
-        cylinder(0.2, 0.2, 0.04, 0, 44, c=BRICK),
-        box(0.12, 0.3, 0.88, 0.88, 0, 16, WALL),
-        *[gable(0.12, v, 0.88, v + 0.14, 16, 7, "u", ROOF_STEEL) for v in (0.3, 0.44, 0.58, 0.72)],
-    ],
-    "facility/food_factory": [
-        cylinder(0.25, 0.25, 0.1, 0, 22, cap="dome", c=WHITE),
-        cylinder(0.48, 0.18, 0.1, 0, 22, cap="dome", c=WHITE),
-        box(0.15, 0.45, 0.88, 0.88, 0, 15, WALL, "#e08e5a"),
-        box(0.62, 0.55, 0.85, 0.8, 15, 5, METAL),
-    ],
-    "facility/consumer_goods_factory": [
-        box(0.15, 0.15, 0.55, 0.45, 0, 26, WALL, "#b57fb3"),
-        box(0.15, 0.45, 0.88, 0.88, 0, 14, "#e6dde6", "#b57fb3"),
-        *[box(u, 0.6, u + 0.1, 0.7, 14, 4, METAL) for u in (0.3, 0.5, 0.7)],
-    ],
-    "facility/thermal_power_plant": [
-        # ボイラー棟・タービン建屋・紅白の煙突 2 本・石炭の山
-        box(0.12, 0.12, 0.42, 0.45, 0, 40, "#7a8088", DARK),
-        box(0.42, 0.18, 0.9, 0.55, 0, 20, WALL, "#7d838b"),
-        *[cylinder(u, v, 0.045, 0, 52, c=WHITE) for u, v in ((0.6, 0.09), (0.78, 0.09))],
-        *[cylinder(u, v, 0.045, 52, 14, c=RED) for u, v in ((0.6, 0.09), (0.78, 0.09))],
-        cone(0.7, 0.74, 0.15, 9, c=COAL),
-        *[box(u, 0.6, u + 0.05, 0.65, 0, 8, METAL) for u in (0.48, 0.56)],
-    ],
     "facility/hydro_power_plant": [
         # 岩山の谷をせき止めたアーチダム。奥に崖に囲まれたダム湖、ダムの正面に放流の白い筋、
         # 足元に発電所と川
@@ -1731,23 +1676,6 @@ SHAPES: dict[str, list[Prim]] = {
         *pumpjack(0.5, 0.56),
         *[cylinder(u, v, 0.09, 1, 10, c="#d7d2c6") for u, v in ((0.2, 0.62), (0.22, 0.82))],
     ],
-    "facility/refinery": [
-        # 蒸留塔 3 本、加工の装置とそこへの配管、先に炎の出るフレアスタック、浮き屋根のタンク 3 基
-        box(0.06, 0.06, 0.94, 0.94, 0, 1, CONCRETE, PAVEMENT),
-        *column(0.2, 0.24, 0.05, 50),
-        *column(0.36, 0.15, 0.04, 40),
-        *column(0.15, 0.44, 0.035, 32),
-        box(0.46, 0.12, 0.72, 0.4, 1, 16, "#8c8f6a", DARK),
-        box(0.5, 0.16, 0.68, 0.36, 17, 6, "#8c8f6a", DARK),
-        box(0.24, 0.42, 0.5, 0.46, 9, 2, "#8c8f6a"),
-        cylinder(0.86, 0.12, 0.018, 1, 48, c=METAL),
-        cylinder(0.86, 0.12, 0.022, 49, 4, c=RED),
-        flame(0.86, 0.12, 53, 9),
-        *[
-            cylinder(u, v, 0.12, 1, 11, c=WHITE, cap_c="#cfcac0")
-            for u, v in ((0.3, 0.76), (0.62, 0.78), (0.8, 0.52))
-        ],
-    ],
     "facility/aluminium_smelter": [
         # 電解炉の長い建屋 2 棟（屋根に換気の越屋根）、アルミナのサイロ 2 基、変電所、地金の山
         box(0.06, 0.06, 0.94, 0.94, 0, 1, CONCRETE, PAVEMENT),
@@ -1769,22 +1697,6 @@ SHAPES: dict[str, list[Prim]] = {
             for z in (1, 3)
         ],
     ],
-    "facility/textile_mill": [
-        # のこぎり屋根の織物の建屋（左の妻壁がぎざぎざで、棟の近くに明かり取り）、レンガの煙突と
-        # ボイラー室、綿の俵
-        cylinder(0.16, 0.16, 0.04, 0, 42, c=BRICK),
-        box(0.3, 0.08, 0.62, 0.26, 0, 14, BRICK, ROOF_SLATE),
-        *[box(u, 0.12, u + 0.08, 0.22, 0, 4, WHITE) for u in (0.7, 0.8)],
-        box(0.75, 0.12, 0.83, 0.22, 4, 4, WHITE),
-        box(0.1, 0.32, 0.9, 0.9, 0, 11, "#d8aab5"),
-        *[
-            prim
-            for u in (0.1, 0.3, 0.5, 0.7)
-            for prim in sawtooth(
-                u, 0.32, u + 0.2, 0.9, 11, 8, "v", ROOF_SLATE, "#d4e4ee", "#d8aab5"
-            )
-        ],
-    ],
     "facility/ranch": [
         # 柵で囲った牧草地、赤い牛舎、干し草のロール、牛
         box(0.06, 0.06, 0.94, 0.94, 0, 1, "#a8c46a"),
@@ -1799,41 +1711,7 @@ SHAPES: dict[str, list[Prim]] = {
         *cow(0.36, 0.76, "#7a4a2b"),
         *fence(0.08, 0.08, 0.92, 0.92),
     ],
-    "facility/automobile_plant": [
-        # 組立の大きな建屋（屋根に明かり取りの帯）、塗装の建屋、事務所、出来上がった車の列
-        box(0.06, 0.06, 0.94, 0.94, 0, 1, CONCRETE, PAVEMENT),
-        box(0.08, 0.08, 0.92, 0.54, 1, 18, WALL, "#4a6fa5"),
-        *[box(0.3, v, 0.9, v + 0.04, 19, 1.5, GLASS) for v in (0.14, 0.26, 0.38)],
-        box(0.08, 0.08, 0.28, 0.3, 19, 9, WALL, "#4a6fa5"),
-        box(0.1, 0.62, 0.3, 0.9, 1, 12, GLASS, WHITE),
-        *[
-            prim
-            for i, u in enumerate((0.4, 0.52, 0.64, 0.76))
-            for j, v in enumerate((0.62, 0.72, 0.82))
-            for prim in car(u, v, CAR_COLORS[(i * 2 + j) % len(CAR_COLORS)], 1)
-        ],
-    ],
     # 回7 後半の自動車部品工場
-    "facility/auto_parts_plant": [
-        # のこぎり屋根の部品の建屋、荷積みの台と箱の荷台のトラック、積んだタイヤの山、部品の箱
-        box(0.06, 0.06, 0.94, 0.94, 0, 1, CONCRETE, PAVEMENT),
-        box(0.1, 0.1, 0.62, 0.9, 1, 12, WALL),
-        *[
-            prim
-            for v in (0.1, 0.3, 0.5, 0.7)
-            for prim in sawtooth(0.1, v, 0.62, v + 0.2, 13, 7, "u", PARTS_BLUE, GLASS, WALL)
-        ],
-        box(0.62, 0.14, 0.7, 0.5, 1, 3, CONCRETE, PAVEMENT),
-        box(0.72, 0.16, 0.86, 0.4, 1, 9, WHITE, "#dfe3e8"),
-        box(0.86, 0.2, 0.92, 0.36, 1, 6, PARTS_BLUE, GLASS2),
-        *[
-            cylinder(u, v, 0.04, 1 + 1.8 * k, 1.5, c=TIRE)
-            for u, v, n in ((0.72, 0.58, 4), (0.82, 0.58, 3), (0.72, 0.7, 3), (0.82, 0.7, 2))
-            for k in range(n)
-        ],
-        *[box(u, 0.8, u + 0.08, 0.88, 1, 4, WOOD) for u in (0.68, 0.78)],
-        box(0.68, 0.8, 0.76, 0.88, 5, 4, WOOD),
-    ],
     # フェーズ3-4 の警察署
     "facility/police": [
         # 3 階建ての白い庁舎に青い帯と金の記章、入口のひさしに赤い灯、屋上の無線のアンテナ、
@@ -1895,7 +1773,8 @@ SHAPES: dict[str, list[Prim]] = {
     # 首都の建物。政治の仕組みの建物（議事堂・首相官邸・党本部）と元首の建物（王宮・大統領府）の
     # 組み合わせごとに 1 枚。実在の建物の雰囲気だけを借り、そっくりには描かない
     "capital/parliament-palace": [
-        # 民主制 × 君主制: 縦の筋の多い石の議事堂、端に時計塔、反対の端に旗を立てた四角い塔
+        # 民主制 × 君主制: 縦の筋の多い石の議事堂、端に時計塔、反対の端に四角い塔
+        # （国旗は描画側で塔の上に立てる。絵の中の赤い旗は 12-04 にやめた）
         box(0.06, 0.06, 0.94, 0.94, 0, 0.6, CONCRETE, PAVEMENT),
         box(0.1, 0.7, 0.62, 0.92, 0.6, 0.3, "#7fb35a"),
         box(0.14, 0.28, 0.84, 0.6, 0.6, 14, GOTHIC_STONE, GOTHIC_STONE),
@@ -1908,7 +1787,6 @@ SHAPES: dict[str, list[Prim]] = {
         spire(0.49, 0.44, 0.03, 23.6, 9, GOTHIC_ROOF),
         box(0.08, 0.22, 0.24, 0.38, 0.6, 36, GOTHIC_STONE, "#c4a96c"),
         *[spire(u, v, 0.014, 36.6, 6, GOTHIC_STONE) for u in (0.09, 0.23) for v in (0.23, 0.37)],
-        *flag(0.16, 0.3, 36.6, 10, RED),
         box(0.72, 0.6, 0.84, 0.72, 0.6, 34, GOTHIC_STONE),
         box(0.75, 0.72, 0.81, 0.725, 27, 5, "#f3ecd4"),
         box(0.84, 0.63, 0.845, 0.69, 27, 5, "#f3ecd4"),
@@ -1979,7 +1857,6 @@ SHAPES: dict[str, list[Prim]] = {
         gable(0.36, 0.08, 0.64, 0.48, 16.6, 5, "v", PALACE_ROOF, "#f6efd8"),
         # 正面の石段（付け柱の手前に離して置く）
         box(0.42, 0.49, 0.58, 0.53, 0.6, 1.6, "#d8d2c4"),
-        *flag(0.5, 0.28, 21.6, 8, RED),
     ],
     "capital/official_residence-presidential_office": [
         # 権威主義 × 共和制: 狭間のある赤れんがの城壁と緑のとがり屋根の塔、
@@ -2029,8 +1906,9 @@ SHAPES: dict[str, list[Prim]] = {
         box(0.493, 0.893, 0.507, 0.907, 37.4, 3, RED),
     ],
     "capital/party_headquarters-palace": [
-        # 全体主義 × 君主制: 奥に鉛ぶきの低い丸屋根と赤い旗、両端に寄棟の棟を持つ王宮、
-        # 正面に赤い垂れ幕、王宮へ続く赤い道と、広場の真ん中の大きな金の像、広場のまわりに赤い旗
+        # 全体主義 × 君主制: 奥に鉛ぶきの低い丸屋根、両端に寄棟の棟を持つ王宮、
+        # 正面に赤い垂れ幕、王宮へ続く赤い道と、広場の真ん中の大きな金の像
+        # （絵の中の赤い旗は 12-04 にやめた。国旗は描画側で丸屋根の上に立てる）
         box(0.04, 0.04, 0.96, 0.96, 0, 0.6, PLAZA, PLAZA),
         box(0.46, 0.38, 0.56, 0.58, 0.6, 0.3, "#b03a2e"),
         box(0.22, 0.12, 0.78, 0.38, 0.6, 14, "#e8dcc0"),
@@ -2048,18 +1926,12 @@ SHAPES: dict[str, list[Prim]] = {
         cylinder(0.5, 0.26, 0.085, 25.6, 3, c="#e8dcc0"),
         dome(0.5, 0.26, 0.085, 28.6, 7, LEAD),
         cylinder(0.5, 0.26, 0.018, 34.6, 3, cap="dome", c="#e8dcc0", cap_c=LEAD),
-        *flag(0.5, 0.26, 38, 9, RED),
         box(0.4, 0.58, 0.62, 0.78, 0.6, 6, "#bdb5a5", "#cfc8b9"),
         *statue(0.51, 0.68, 6.6, 20, GOLD),
-        *[
-            prim
-            for u, v in ((0.1, 0.6), (0.14, 0.8), (0.86, 0.56), (0.9, 0.76))
-            for prim in flag(u, v, 0.6, 16)
-        ],
     ],
     "capital/party_headquarters-presidential_office": [
         # 全体主義 × 共和制: 段々に細くなる高い党本部の塔の先に赤い星、正面に赤い垂れ幕、
-        # 広場に大きな像と赤い旗の列
+        # 広場に大きな像（赤い旗の列は 12-04 にやめた）
         box(0.04, 0.04, 0.96, 0.96, 0, 0.6, PLAZA, PLAZA),
         box(0.62, 0.14, 0.9, 0.4, 0.6, 10, PARTY_STONE, "#bdb5a5"),
         box(0.1, 0.1, 0.62, 0.44, 0.6, 14, PARTY_STONE, "#bdb5a5"),
@@ -2071,19 +1943,6 @@ SHAPES: dict[str, list[Prim]] = {
         box(0.35, 0.26, 0.37, 0.28, 54.4, 3, RED),
         box(0.6, 0.6, 0.76, 0.76, 0.6, 5, "#bdb5a5", "#cfc8b9"),
         *statue(0.68, 0.68, 5.6, 17, "#6f6a5e"),
-        *[prim for u in (0.12, 0.24, 0.36) for prim in flag(u, 0.86, 0.6, 15)],
-        *[prim for v in (0.5, 0.64) for prim in flag(0.9, v, 0.6, 15)],
-    ],
-    "housing/village": [
-        *house(0.15, 0.15, 0.42, 0.4, 7, 6, "u"),
-        *house(0.55, 0.2, 0.8, 0.45, 7, 6, "v", roof=ROOF_BROWN),
-        *house(0.25, 0.55, 0.5, 0.8, 7, 6, "v"),
-    ],
-    "housing/town": [
-        *house(0.12, 0.12, 0.42, 0.4, 14, 6, "u", "#e2d5bd"),
-        *house(0.55, 0.15, 0.85, 0.42, 10, 6, "v", roof=ROOF_BROWN),
-        *house(0.12, 0.55, 0.4, 0.85, 10, 6, "v", roof=ROOF_BROWN),
-        *house(0.55, 0.55, 0.85, 0.85, 16, 6, "u", "#e2d5bd"),
     ],
 }
 
@@ -2903,54 +2762,6 @@ FALLOUT = "#7d8470"
 FALLOUT_LIGHT = "#98a08a"
 
 
-def main_battle_tank(
-    pal: tuple[str, str, str],
-    bar: str,
-    hull_h: float = 4.4,
-    turret_h: float = 3.4,
-    u0: float = 0.6,
-) -> list[Prim]:
-    """レオパルト風の戦車: 細い履帯と装甲板、前が 2 段に下がる高い車体、角ばった砲塔、長い砲身。
-
-    pal は迷彩の 3 色。車体と砲塔を u の向きの帯で塗り分ける。
-    """
-    z_h = 1.0 + hull_h
-    parts = [
-        box(u0, 0.65, 1.0, 0.7, 0, 2.4, IRON, COAL),
-        box(u0, 0.93, 1.0, 0.98, 0, 2.4, IRON, COAL),
-        *[
-            box(u0 + 0.03 + i * 0.057, 0.98, u0 + 0.075 + i * 0.057, 0.984, 0.4, 1.5, COAL)
-            for i in range(round((1 - u0 - 0.03) / 0.057))
-        ],
-    ]
-    hull_cuts = [u0 + 0.02, 0.68, 0.74, 0.82, 0.88]
-    for i, order in enumerate((0, 1, 2, 0)):
-        k = pal[order]
-        parts.append(box(hull_cuts[i], 0.7, hull_cuts[i + 1], 0.93, 1.0, hull_h, k, k))
-    parts += [
-        box(0.88, 0.7, 0.95, 0.93, 1.0, hull_h * 0.78, pal[1], pal[1]),
-        box(0.95, 0.7, 1.0, 0.93, 1.0, hull_h * 0.5, pal[0], pal[0]),
-        box(u0 + 0.04, 0.98, 0.98, 0.99, 1.2, 2.0, pal[2], pal[2]),
-    ]
-    tur_cuts = [u0 + 0.1, 0.77, 0.84, 0.9]
-    for i, order in enumerate((1, 0, 2)):
-        k = pal[order]
-        parts.append(box(tur_cuts[i], 0.735, tur_cuts[i + 1], 0.895, z_h, turret_h, k, k))
-    parts += [
-        box(0.9, 0.75, 0.98, 0.88, z_h, turret_h * 0.8, pal[2], pal[2]),
-        box(u0 + 0.06, 0.75, u0 + 0.1, 0.88, z_h + 0.3, turret_h * 0.8, pal[0], pal[0]),
-    ]
-    gun_z = z_h + turret_h * 0.55
-    parts += [
-        box(0.98, 0.797, 1.15, 0.823, gun_z, 0.8, bar),
-        box(1.04, 0.79, 1.09, 0.83, gun_z - 0.1, 1.0, bar),
-        box(1.15, 0.79, 1.19, 0.83, gun_z - 0.1, 1.0, COAL),
-        cylinder(u0 + 0.2, 0.86, 0.034, z_h + turret_h, 1.1, c=IRON),
-        box(u0 + 0.2, 0.76, u0 + 0.27, 0.8, z_h + turret_h, 0.5, IRON),
-    ]
-    return parts
-
-
 def plinth(top: float = 2.4) -> list[Prim]:
     """平地にも山にも置ける、地面まで届く一続きのコンクリートの台。"""
     return [
@@ -3051,28 +2862,6 @@ SHAPES.update(
             box(0.74, 0.62, 0.88, 0.66, 0.5, 2.0, COAL),
             box(0.58, 0.74, 0.7, 0.78, 0.5, 1.2, IRON),
         ],
-        "facility/copper_smelter": [
-            *tiered(0, box(0.06, 0.06, 0.94, 0.94, 0, 0.5, CONCRETE, PAVEMENT)),
-            box(0.12, 0.2, 0.55, 0.72, 0.5, 18, CONCRETE, "#cfc7b9"),
-            gable(0.12, 0.2, 0.55, 0.72, 18.5, 6, "u", COPPER_ROOF, CONCRETE),
-            *pane_row("v", 0.72, 0.18, 0.5, [10.5], 4, 4, 0.05, GLASS),
-            *pane_row("u", 0.55, 0.26, 0.66, [10.5], 4, 4, 0.05, GLASS),
-            *pane_row("v", 0.72, 0.18, 0.3, [0.5], 8.5, 1, 0.11, COAL),
-            # 煙突: 角形の基部の上に、すぼまる 1 本だけ立てる（途中に何も通さない）
-            box(0.72, 0.14, 0.88, 0.3, 0.5, 4, CONCRETE, STONE),
-            cylinder(0.8, 0.22, 0.065, 4.5, 34, r_top=0.05, c="#8f8a82", cap_c=COAL),
-            # 溶かした銅を受ける丸い炉と、積んだ銅のインゴット
-            cylinder(0.74, 0.55, 0.13, 0.5, 12, cap="dome", c=IRON, cap_c=COPPER_ROOF),
-            *[
-                p
-                for u, v in ((0.12, 0.8), (0.3, 0.8), (0.12, 0.89), (0.3, 0.89))
-                for p in (
-                    box(u, v, u + 0.15, v + 0.07, 0.5, 2.2, COPPER_ROOF, "#d49a72"),
-                    box(u + 0.01, v + 0.005, u + 0.14, v + 0.065, 2.7, 2.2, COPPER_ROOF, "#d49a72"),
-                )
-            ],
-            cone(0.74, 0.86, 0.1, 6, 0.5, "#5a4a42"),
-        ],
         "facility/electronics_plant": [
             *tiered(0, box(0.06, 0.06, 0.94, 0.94, 0, 0.5, CONCRETE, PAVEMENT)),
             box(0.1, 0.1, 0.9, 0.52, 0.5, 13, WHITE, PAVEMENT),
@@ -3090,18 +2879,6 @@ SHAPES.update(
             *car(0.54, 0.72, WHITE),
         ],
         "facility/fortress": fortress_walls(),
-        "facility/missile_plant": [
-            *tiered(0, box(0.06, 0.06, 0.94, 0.94, 0, 0.5, CONCRETE, PAVEMENT)),
-            box(0.1, 0.14, 0.5, 0.72, 0.5, 24, MILITARY, MILITARY_DARK),
-            gable(0.1, 0.14, 0.5, 0.72, 24.5, 3, "v", MILITARY_DARK, MILITARY),
-            *pane_row("v", 0.72, 0.14, 0.46, [17], 3.6, 4, 0.05, GLASS),
-            *pane_row("u", 0.5, 0.18, 0.68, [17], 3.6, 5, 0.05, GLASS),
-            *pane_row("v", 0.72, 0.2, 0.4, [0.5], 20, 1, 0.16, COAL),
-            # 発射台に立つ白いミサイルと、その後ろの組み立ての塔（ミサイルとは離す）
-            box(0.58, 0.3, 0.92, 0.8, 0.5, 1.0, CONCRETE, PAVEMENT),
-            *gantry_tower(0.82, 0.38, 30),
-            *standing_missile(0.68, 0.66, 1.5, 22),
-        ],
         "facility/missile_base": [
             *plinth(),
             # 起き上がった発射機の上の白いミサイル
@@ -3141,7 +2918,6 @@ SHAPES.update(
             *pane_row("v", 0.84, 0.21, 0.33, [3.8], 1.6, 1, 0.07, COAL),
             cylinder(0.5, 0.78, 0.028, 2.75, 18, r_top=0.022, c=WHITE),
         ],
-        "unit/armor": main_battle_tank(("#5f6b3f", "#5d4a34", "#2e3125"), "#2a2d20"),
         "overlay/battlefield": [
             # 焼けた地面（大きな斑 4 つ）に、えぐれた穴と折れた杭
             blob(0.5, 0.5, 0.44, 0.36, SCORCH, 1),
@@ -3549,7 +3325,6 @@ SHAPES.update(
             box(0.42, 0.42, 0.58, 0.58, 6.6, 3.4, OBELISK),
             box(0.44, 0.44, 0.56, 0.56, 10, 24, OBELISK),
             hip(0.44, 0.44, 0.56, 0.56, 34, 6, "#d9d2c0"),
-            *flag(0.63, 0.65, 3.6, 8, RED, 0.06),
         ],
         "facility/monument_peace": dove_wall(),
         "facility/monument_battle": triumphal_arch(),
@@ -3574,7 +3349,7 @@ SHAPES.update(
             box(0.36, 0.36, 0.64, 0.64, 11.6, 1.4, GRANITE, "#a4a7ab"),
             *leader_statue(),
         ],
-        # 労働者の像: 煉瓦の台座の上に、金づちをかかげる像。台座には歯車と、前の赤い旗
+        # 労働者の像: 煉瓦の台座の上に、金づちをかかげる像。台座には歯車
         "facility/monument_worker": [
             _plaza(),
             box(0.28, 0.32, 0.72, 0.68, 0.6, 3.4, "#8c4a3c", "#a8604a"),
@@ -3582,7 +3357,6 @@ SHAPES.update(
             box(0.345, 0.365, 0.655, 0.635, 12.6, 0.4, GRANITE, "#a4a7ab"),
             cog("v", 0.62, 0.5, 8.4, 3.2, "#8c4a3c"),
             *worker_statue(),
-            *flag(0.74, 0.3, 4.0, 14, RED, 0.08),
         ],
         "facility/monument_tower": lattice_tower(),
         "facility/monument_ledger": open_ledger(),
@@ -3898,22 +3672,6 @@ MINE_ORES = {
     "copper_ore": "#5f8a72",
     "uranium_ore": "#8f8b7c",
 }
-for _ore, _c in MINE_ORES.items():
-    SHAPES[f"facility/mine+{_ore}"] = [
-        *SHAPES["facility/mine"][:-1],
-        cone(0.2, 0.76, 0.17, 12, c=_c),
-    ]
-# ウラン鉱石は黄色いドラム缶（精錬前の粉を詰めて送る）
-SHAPES["facility/mine+uranium_ore"] += [
-    cylinder(u, v, 0.025, 0, 4, c=YELLOW) for u, v in ((0.93, 0.56), (0.93, 0.63), (0.93, 0.7))
-]
-# 火力発電所は燃料ごと: 名前のままは石炭の山、+fuel は油のタンク 2 基
-SHAPES["facility/thermal_power_plant+fuel"] = [
-    *[p for p in SHAPES["facility/thermal_power_plant"] if p.faces[0].color != COAL],
-    cylinder(0.64, 0.76, 0.075, 0, 10, c=WHITE),
-    cylinder(0.84, 0.66, 0.075, 0, 10, c=WHITE),
-]
-
 SHAPES["housing/high_rise"] = high_rise()
 SHAPES["housing/skyscraper"] = skyscraper()
 SHAPES["housing/city"] = city_slabs()
@@ -3939,221 +3697,6 @@ CG_ROOF, CG_WALL = "#b57fb3", "#e6dde6"
 TP_WALL, TP_ROOF = "#7a8088", "#7d838b"
 
 
-def blast_furnace(u, v, k=1.0):
-    """高炉: 太い基部、すぼまる炉体、炉頂。"""
-    return [
-        cylinder(u, v, 0.17 * k, 0, 10, c=IRON),
-        cylinder(u, v, 0.13 * k, 10, 26 * k, r_top=0.09 * k, c=RUST),
-        cylinder(u, v, 0.05 * k, 10 + 26 * k, 12, c=IRON),
-    ]
-
-
-def stoves(points, h=32):
-    return [cylinder(u, v, 0.06, 0, h, cap="dome", c=METAL) for u, v in points]
-
-
-def steel_mill(t):
-    if t == 2:
-        return [
-            *stoves(((0.12, 0.3), (0.2, 0.18), (0.33, 0.12))),
-            cylinder(0.86, 0.1, 0.035, 0, 60, c=BRICK),
-            box(0.5, 0.15, 0.9, 0.5, 0, 18, CONCRETE),
-            gable(0.5, 0.15, 0.9, 0.5, 18, 6, "u", RUST, CONCRETE),
-            *blast_furnace(0.28, 0.62, 0.9),
-            *blast_furnace(0.72, 0.76, 0.9),
-        ]
-    if t == 3:
-        return [
-            *stoves(((0.12, 0.3), (0.2, 0.18), (0.33, 0.12), (0.52, 0.08), (0.62, 0.08))),
-            *[cylinder(u, 0.08, 0.035, 0, 70, c=BRICK) for u in (0.78, 0.9)],
-            box(0.5, 0.18, 0.94, 0.5, 0, 22, CONCRETE),
-            gable(0.5, 0.18, 0.94, 0.5, 22, 7, "u", RUST, CONCRETE),
-            *blast_furnace(0.26, 0.62, 1.0),
-            *blast_furnace(0.72, 0.76, 1.0),
-        ]
-    # 段 4: 高炉 2 基を大きく、熱風炉 6 基、煙突 3 本、大きな建屋
-    return [
-        *stoves(
-            ((0.1, 0.3), (0.18, 0.18), (0.3, 0.1), (0.44, 0.08), (0.54, 0.08), (0.64, 0.08)), 38
-        ),
-        *[cylinder(u, 0.08, 0.035, 0, 82, c=BRICK) for u in (0.76, 0.84, 0.92)],
-        box(0.5, 0.18, 0.96, 0.52, 0, 28, CONCRETE),
-        gable(0.5, 0.18, 0.96, 0.52, 28, 8, "u", RUST, CONCRETE),
-        *blast_furnace(0.24, 0.62, 1.1),
-        *blast_furnace(0.72, 0.76, 1.1),
-        box(0.24, 0.6, 0.72, 0.64, 50, 2, IRON),
-    ]
-
-
-def machinery_plant(t):
-    if t == 2:
-        return [
-            *[cylinder(u, 0.12, 0.04, 0, 48, c=BRICK) for u in (0.2, 0.36)],
-            box(0.06, 0.24, 0.94, 0.94, 0, 18, WALL),
-            *[
-                gable(0.06, v, 0.94, v + 0.14, 18, 7, "u", ROOF_STEEL)
-                for v in (0.24, 0.38, 0.52, 0.66, 0.8)
-            ],
-        ]
-    if t == 3:
-        return [
-            *[cylinder(u, 0.1, 0.045, 0, 60, c=BRICK) for u in (0.12, 0.26)],
-            box(0.04, 0.2, 0.62, 0.96, 0, 24, WALL),
-            *[
-                gable(0.04, v, 0.62, v + 0.152, 24, 8, "u", ROOF_STEEL)
-                for v in (0.2, 0.352, 0.504, 0.656, 0.808)
-            ],
-            box(0.66, 0.08, 0.96, 0.44, 0, 34, "#d6d2c8", ROOF_STEEL),
-            box(0.66, 0.52, 0.96, 0.96, 0, 14, CONCRETE),
-            gable(0.66, 0.52, 0.96, 0.96, 14, 5, "v", ROOF_STEEL, CONCRETE),
-        ]
-    return [
-        *[cylinder(u, 0.06, 0.045, 0, 72, c=BRICK) for u in (0.1, 0.22, 0.34)],
-        box(0.04, 0.14, 0.62, 0.96, 0, 30, WALL),
-        *[
-            gable(0.04, v, 0.62, v + 0.137, 30, 8, "u", ROOF_STEEL)
-            for v in (0.14, 0.277, 0.414, 0.551, 0.688, 0.825)
-        ],
-        box(0.66, 0.06, 0.96, 0.42, 0, 48, "#d6d2c8", ROOF_STEEL),
-        box(0.66, 0.48, 0.96, 0.96, 0, 22, CONCRETE),
-        gable(0.66, 0.48, 0.96, 0.96, 22, 6, "v", ROOF_STEEL, CONCRETE),
-    ]
-
-
-def building_materials_plant(t):
-    def silo(u, v, h):
-        return cylinder(u, v, 0.07, 0, h, cap="cone", c=METAL)
-
-    if t == 2:
-        return [
-            *[silo(u, 0.16, 34) for u in (0.14, 0.28, 0.42, 0.56)],
-            box(0.08, 0.36, 0.92, 0.9, 0, 16, BM_WALL, BM_ROOF),
-            box(0.58, 0.42, 0.88, 0.72, 16, 10, BM_WALL, BM_ROOF),
-        ]
-    if t == 3:
-        return [
-            *[silo(u, 0.14, 38) for u in (0.12, 0.26, 0.4, 0.54)],
-            box(0.7, 0.08, 0.9, 0.3, 0, 52, BM_WALL, BM_ROOF),  # 予熱の塔
-            box(0.08, 0.36, 0.92, 0.92, 0, 18, BM_WALL, BM_ROOF),
-            box(0.56, 0.4, 0.9, 0.74, 18, 12, BM_WALL, BM_ROOF),
-        ]
-    return [
-        *[silo(u, v, 42) for u in (0.1, 0.24, 0.38, 0.52) for v in (0.12, 0.28)],
-        box(0.7, 0.06, 0.92, 0.3, 0, 64, BM_WALL, BM_ROOF),
-        box(0.08, 0.42, 0.92, 0.94, 0, 22, BM_WALL, BM_ROOF),
-        box(0.54, 0.46, 0.9, 0.78, 22, 14, BM_WALL, BM_ROOF),
-    ]
-
-
-def food_factory(t):
-    def tank(u, v, h):
-        return cylinder(u, v, 0.1, 0, h, cap="dome", c=WHITE)
-
-    if t == 2:
-        return [
-            *[tank(u, v, 24) for u, v in ((0.2, 0.22), (0.42, 0.16), (0.64, 0.16))],
-            box(0.1, 0.42, 0.92, 0.92, 0, 16, WALL, FOOD_ROOF),
-            box(0.6, 0.52, 0.88, 0.82, 16, 5, METAL),
-        ]
-    if t == 3:
-        return [
-            *[tank(u, v, 30) for u, v in ((0.16, 0.2), (0.36, 0.14), (0.56, 0.14), (0.76, 0.14))],
-            box(0.08, 0.4, 0.94, 0.94, 0, 18, WALL, FOOD_ROOF),
-            box(0.4, 0.46, 0.9, 0.86, 18, 8, WALL, FOOD_ROOF),
-            box(0.6, 0.56, 0.84, 0.78, 26, 4, METAL),
-        ]
-    return [
-        *[tank(u, v, 34) for u in (0.14, 0.34, 0.54, 0.74) for v in (0.12,)],
-        *[tank(u, 0.32, 26) for u in (0.14, 0.34)],
-        box(0.48, 0.3, 0.94, 0.56, 0, 30, WALL, FOOD_ROOF),  # 冷蔵の倉庫
-        box(0.08, 0.6, 0.94, 0.94, 0, 18, WALL, FOOD_ROOF),
-        box(0.6, 0.66, 0.86, 0.88, 18, 5, METAL),
-    ]
-
-
-def consumer_goods_factory(t):
-    if t == 2:
-        return [
-            box(0.1, 0.1, 0.52, 0.42, 0, 34, WALL, CG_ROOF),
-            box(0.1, 0.42, 0.92, 0.92, 0, 16, CG_WALL, CG_ROOF),
-            *[box(u, 0.6, u + 0.1, 0.7, 16, 4, METAL) for u in (0.26, 0.46, 0.66)],
-        ]
-    if t == 3:
-        return [
-            box(0.08, 0.08, 0.42, 0.38, 0, 40, WALL, CG_ROOF),
-            box(0.5, 0.08, 0.84, 0.32, 0, 30, WALL, CG_ROOF),
-            box(0.08, 0.42, 0.94, 0.94, 0, 18, CG_WALL, CG_ROOF),
-            *[box(u, 0.6, u + 0.1, 0.7, 18, 4, METAL) for u in (0.24, 0.44, 0.64)],
-        ]
-    return [
-        box(0.06, 0.06, 0.38, 0.36, 0, 50, WALL, CG_ROOF),
-        box(0.44, 0.06, 0.72, 0.3, 0, 40, WALL, CG_ROOF),
-        box(0.76, 0.06, 0.96, 0.3, 0, 30, WALL, CG_ROOF),
-        box(0.06, 0.4, 0.96, 0.96, 0, 22, CG_WALL, CG_ROOF),
-        *[
-            box(u, v, u + 0.1, v + 0.1, 22, 4, METAL)
-            for u in (0.24, 0.44, 0.64)
-            for v in (0.52, 0.74)
-        ],
-    ]
-
-
-def chimneys(points, h, top=14):
-    return [
-        *[cylinder(u, v, 0.045, 0, h, c=WHITE) for u, v in points],
-        *[cylinder(u, v, 0.045, h, top, c=RED) for u, v in points],
-    ]
-
-
-def thermal_power_plant(t, fuel=False):
-    yard = (
-        [cylinder(0.62, 0.78, 0.075, 0, 10, c=WHITE), cylinder(0.84, 0.7, 0.075, 0, 10, c=WHITE)]
-        if fuel
-        else [cone(0.7, 0.76, 0.15, 9, c=COAL)]
-    )
-    if t == 2:
-        return [
-            box(0.08, 0.1, 0.28, 0.44, 0, 44, TP_WALL, DARK),
-            box(0.31, 0.1, 0.5, 0.44, 0, 40, TP_WALL, DARK),
-            box(0.52, 0.18, 0.92, 0.56, 0, 22, WALL, TP_ROOF),
-            *chimneys(((0.62, 0.08), (0.8, 0.08)), 58),
-            *yard,
-            *(
-                [cylinder(0.28, 0.8, 0.075, 0, 10, c=WHITE)]
-                if fuel
-                else [cone(0.3, 0.76, 0.14, 8, c=COAL)]
-            ),
-        ]
-    if t == 3:
-        return [
-            *[box(u, 0.1, u + 0.19, 0.42, 0, 50, TP_WALL, DARK) for u in (0.06, 0.29)],
-            box(0.06, 0.42, 0.48, 0.6, 0, 24, WALL, TP_ROOF),
-            box(0.52, 0.2, 0.94, 0.56, 0, 24, WALL, TP_ROOF),
-            *chimneys(((0.58, 0.08), (0.74, 0.08), (0.9, 0.08)), 66, 16),
-            *yard,
-            *(
-                [cylinder(0.26, 0.8, 0.08, 0, 11, c=WHITE)]
-                if fuel
-                else [cone(0.28, 0.78, 0.16, 10, c=COAL)]
-            ),
-        ]
-    return [
-        *[
-            box(u, 0.08, u + 0.17, 0.4, 0, h, TP_WALL, DARK)
-            for u, h in ((0.04, 58), (0.24, 54), (0.44, 58))
-        ],
-        box(0.04, 0.4, 0.64, 0.6, 0, 26, WALL, TP_ROOF),
-        box(0.66, 0.24, 0.96, 0.58, 0, 26, WALL, TP_ROOF),
-        *chimneys(((0.76, 0.08), (0.92, 0.08)), 80, 18),
-        *yard,
-        *(
-            [cylinder(0.2, 0.8, 0.08, 0, 11, c=WHITE), cylinder(0.4, 0.82, 0.08, 0, 11, c=WHITE)]
-            if fuel
-            else [cone(0.22, 0.8, 0.15, 10, c=COAL), cone(0.46, 0.86, 0.1, 7, c=COAL)]
-        ),
-    ]
-
-
 REF_GREEN = "#8c8f6a"
 AL_WALL, AL_TOP = "#cfd5da", "#e4e8eb"
 TEX_WALL = "#d8aab5"
@@ -4173,60 +3716,6 @@ def flare(u, v, h=48):
         cylinder(u, v, 0.018, 1, h, c=METAL),
         cylinder(u, v, 0.022, h + 1, 4, c=RED),
         flame(u, v, h + 5, 9),
-    ]
-
-
-def refinery(t):
-    if t == 2:
-        return [
-            pad(),
-            *column(0.16, 0.22, 0.05, 54),
-            *column(0.32, 0.14, 0.045, 46),
-            *column(0.12, 0.42, 0.04, 38),
-            *column(0.44, 0.1, 0.035, 34),
-            box(0.48, 0.2, 0.74, 0.46, 1, 18, REF_GREEN, DARK),
-            box(0.52, 0.24, 0.7, 0.42, 19, 6, REF_GREEN, DARK),
-            *flare(0.88, 0.1, 52),
-            *[ftank(u, v) for u, v in ((0.24, 0.76), (0.5, 0.8), (0.76, 0.8), (0.84, 0.56))],
-        ]
-    if t == 3:
-        return [
-            pad(),
-            *column(0.14, 0.2, 0.055, 60),
-            *column(0.3, 0.12, 0.05, 52),
-            *column(0.1, 0.4, 0.045, 44),
-            *column(0.46, 0.08, 0.04, 40),
-            *column(0.28, 0.32, 0.035, 34),
-            box(0.5, 0.18, 0.78, 0.46, 1, 22, REF_GREEN, DARK),
-            box(0.54, 0.22, 0.74, 0.42, 23, 8, REF_GREEN, DARK),
-            *flare(0.86, 0.08, 58),
-            *flare(0.92, 0.2, 50),
-            *[
-                ftank(u, v, 0.1)
-                for u, v in (
-                    (0.16, 0.66),
-                    (0.16, 0.86),
-                    (0.38, 0.72),
-                    (0.38, 0.9),
-                    (0.6, 0.76),
-                    (0.82, 0.76),
-                )
-            ],
-        ]
-    return [
-        pad(),
-        *column(0.12, 0.18, 0.06, 68),
-        *column(0.28, 0.1, 0.055, 60),
-        *column(0.08, 0.38, 0.05, 50),
-        *column(0.44, 0.08, 0.045, 46),
-        *column(0.26, 0.3, 0.04, 40),
-        *column(0.58, 0.08, 0.04, 36),
-        box(0.48, 0.2, 0.8, 0.48, 1, 26, REF_GREEN, DARK),
-        box(0.52, 0.24, 0.76, 0.44, 27, 10, REF_GREEN, DARK),
-        *flare(0.86, 0.08, 66),
-        *flare(0.92, 0.2, 56),
-        *[ftank(u, v, 0.09, 12) for u in (0.14, 0.34, 0.54, 0.74) for v in (0.66, 0.86)],
-        ftank(0.88, 0.5, 0.08, 12),
     ]
 
 
@@ -4266,128 +3755,6 @@ def aluminium_smelter(t):
         *[p for v in (0.05, 0.23, 0.41, 0.59) for p in potline(v, 20, w=0.16)],
         *[silo(u, 0.86, 40) for u in (0.12, 0.28, 0.44)],
         *[box(u, 0.8, u + 0.08, 0.88, 1, 9, DARK) for u in (0.64, 0.78)],
-    ]
-
-
-def textile_mill(t):
-    def hall(u0, v0, u1, v1, h, n):
-        w = (u1 - u0) / n
-        return [
-            box(u0, v0, u1, v1, 0, h, TEX_WALL),
-            *[
-                p
-                for i in range(n)
-                for p in sawtooth(
-                    u0 + i * w, v0, u0 + (i + 1) * w, v1, h, 8, "v", ROOF_SLATE, "#d4e4ee", TEX_WALL
-                )
-            ],
-        ]
-
-    if t == 2:
-        return [
-            cylinder(0.14, 0.14, 0.04, 0, 48, c=BRICK),
-            box(0.28, 0.06, 0.62, 0.24, 0, 16, BRICK, ROOF_SLATE),
-            *[box(u, 0.1, u + 0.08, 0.2, 0, 4, WHITE) for u in (0.7, 0.8)],
-            *hall(0.06, 0.3, 0.94, 0.94, 12, 5),
-        ]
-    if t == 3:
-        return [
-            *[cylinder(u, 0.12, 0.04, 0, 54, c=BRICK) for u in (0.12, 0.24)],
-            box(0.34, 0.06, 0.66, 0.24, 0, 18, BRICK, ROOF_SLATE),
-            box(0.72, 0.06, 0.94, 0.24, 0, 24, TEX_WALL, ROOF_SLATE),
-            *hall(0.06, 0.3, 0.94, 0.94, 14, 5),
-            box(0.06, 0.3, 0.4, 0.6, 14, 0.1, TEX_WALL),
-        ]
-    return [
-        *[cylinder(u, 0.1, 0.045, 0, 62, c=BRICK) for u in (0.1, 0.22)],
-        box(0.3, 0.05, 0.62, 0.22, 0, 20, BRICK, ROOF_SLATE),
-        box(0.66, 0.05, 0.96, 0.4, 0, 30, TEX_WALL, ROOF_SLATE),  # 紡績の棟（4 階）
-        *hall(0.04, 0.28, 0.62, 0.96, 16, 3),
-        *hall(0.66, 0.46, 0.96, 0.96, 12, 2),
-    ]
-
-
-def automobile_plant(t):
-    def cars(us, vs):
-        return [
-            p
-            for i, u in enumerate(us)
-            for j, v in enumerate(vs)
-            for p in car(u, v, CAR_COLORS[(i * 2 + j) % len(CAR_COLORS)], 1)
-        ]
-
-    if t == 2:
-        return [
-            pad(),
-            box(0.06, 0.06, 0.94, 0.6, 1, 20, WALL, AUTO_ROOF),
-            *[box(0.3, v, 0.92, v + 0.04, 21, 1.5, GLASS) for v in (0.12, 0.24, 0.36, 0.48)],
-            box(0.06, 0.06, 0.28, 0.3, 21, 10, WALL, AUTO_ROOF),
-            box(0.08, 0.66, 0.3, 0.92, 1, 14, GLASS, WHITE),
-            *cars((0.4, 0.52, 0.64, 0.76), (0.68, 0.8)),
-        ]
-    if t == 3:
-        return [
-            pad(),
-            box(0.06, 0.06, 0.94, 0.62, 1, 24, WALL, AUTO_ROOF),
-            *[box(0.32, v, 0.92, v + 0.04, 25, 1.5, GLASS) for v in (0.12, 0.24, 0.36, 0.48)],
-            box(0.06, 0.06, 0.3, 0.34, 25, 14, WALL, AUTO_ROOF),
-            box(0.08, 0.68, 0.34, 0.94, 1, 18, GLASS, WHITE),
-            box(0.4, 0.68, 0.6, 0.94, 1, 10, WALL, AUTO_ROOF),
-            *cars((0.66, 0.78), (0.7, 0.8, 0.9)),
-        ]
-    return [
-        pad(),
-        box(0.04, 0.04, 0.6, 0.62, 1, 28, WALL, AUTO_ROOF),
-        box(0.6, 0.04, 0.96, 0.44, 1, 22, WALL, AUTO_ROOF),
-        *[box(0.08, v, 0.56, v + 0.04, 29, 1.5, GLASS) for v in (0.1, 0.22, 0.34, 0.46)],
-        box(0.04, 0.04, 0.26, 0.3, 29, 16, WALL, AUTO_ROOF),
-        box(0.06, 0.68, 0.32, 0.96, 1, 22, GLASS, WHITE),
-        box(0.36, 0.68, 0.6, 0.96, 1, 12, WALL, AUTO_ROOF),
-        *cars((0.66, 0.78), (0.54, 0.64, 0.74, 0.84)),
-    ]
-
-
-def auto_parts_plant(t):
-    def hall(u0, v0, u1, v1, h, n):
-        w = (v1 - v0) / n
-        return [
-            box(u0, v0, u1, v1, 1, h, WALL),
-            *[
-                p
-                for i in range(n)
-                for p in sawtooth(
-                    u0, v0 + i * w, u1, v0 + (i + 1) * w, h + 1, 7, "u", PARTS_BLUE, GLASS, WALL
-                )
-            ],
-        ]
-
-    def tires(pts):
-        return [cylinder(u, v, 0.04, 1 + 1.8 * k, 1.5, c=TIRE) for u, v, n in pts for k in range(n)]
-
-    if t == 2:
-        return [
-            pad(),
-            *hall(0.06, 0.06, 0.66, 0.94, 14, 5),
-            box(0.66, 0.1, 0.74, 0.5, 1, 3, CONCRETE, PAVEMENT),
-            box(0.76, 0.12, 0.9, 0.36, 1, 9, WHITE, "#dfe3e8"),
-            box(0.76, 0.4, 0.9, 0.64, 1, 9, WHITE, "#dfe3e8"),
-            *tires(((0.76, 0.74, 4), (0.86, 0.74, 3), (0.76, 0.86, 3), (0.86, 0.86, 2))),
-        ]
-    if t == 3:
-        return [
-            pad(),
-            *hall(0.06, 0.06, 0.62, 0.94, 16, 5),
-            *hall(0.66, 0.06, 0.94, 0.5, 12, 2),
-            box(0.7, 0.56, 0.84, 0.8, 1, 9, WHITE, "#dfe3e8"),
-            *tires(((0.88, 0.62, 4), (0.88, 0.74, 3), (0.74, 0.88, 3), (0.86, 0.88, 2))),
-        ]
-    return [
-        pad(),
-        *hall(0.04, 0.04, 0.62, 0.96, 20, 6),
-        *hall(0.66, 0.04, 0.96, 0.62, 16, 3),
-        box(0.68, 0.68, 0.82, 0.92, 1, 9, WHITE, "#dfe3e8"),
-        box(0.84, 0.66, 0.92, 0.8, 1, 6, PARTS_BLUE, GLASS2),
-        *tires(((0.88, 0.86, 4), (0.88, 0.94, 3))),
     ]
 
 
@@ -4454,63 +3821,6 @@ def arms_plant(t):
     ]
 
 
-def copper_smelter(t):
-    def hall(u0, v0, u1, v1, h):
-        return [
-            box(u0, v0, u1, v1, 0.5, h, CONCRETE, "#cfc7b9"),
-            gable(u0, v0, u1, v1, h + 0.5, 6, "u", COPPER_ROOF, CONCRETE),
-            *pane_row("v", v1, u0 + 0.06, u1 - 0.05, [h * 0.58], 4, 4, 0.05, GLASS),
-        ]
-
-    def stack(u, v, h):
-        return [
-            box(u - 0.08, v - 0.08, u + 0.08, v + 0.08, 0.5, 4, CONCRETE, STONE),
-            cylinder(u, v, 0.065, 4.5, h, r_top=0.05, c="#8f8a82", cap_c=COAL),
-        ]
-
-    def ingots(pts):
-        return [
-            p
-            for u, v in pts
-            for p in (
-                box(u, v, u + 0.15, v + 0.07, 0.5, 2.2, COPPER_ROOF, "#d49a72"),
-                box(u + 0.01, v + 0.005, u + 0.14, v + 0.065, 2.7, 2.2, COPPER_ROOF, "#d49a72"),
-            )
-        ]
-
-    def furnace(u, v):
-        return cylinder(u, v, 0.12, 0.5, 12, cap="dome", c=IRON, cap_c=COPPER_ROOF)
-
-    if t == 2:
-        return [
-            *mpad(),
-            *hall(0.08, 0.14, 0.6, 0.74, 20),
-            *stack(0.8, 0.2, 40),
-            furnace(0.78, 0.5),
-            furnace(0.78, 0.76),
-            *ingots(((0.1, 0.82), (0.28, 0.82), (0.1, 0.9))),
-        ]
-    if t == 3:
-        return [
-            *mpad(),
-            *hall(0.06, 0.1, 0.56, 0.5, 22),
-            *hall(0.06, 0.54, 0.56, 0.82, 16),
-            *stack(0.8, 0.18, 48),
-            furnace(0.76, 0.48),
-            furnace(0.76, 0.74),
-            *ingots(((0.1, 0.87), (0.28, 0.87))),
-        ]
-    return [
-        *mpad(),
-        *hall(0.04, 0.06, 0.6, 0.46, 26),
-        *hall(0.04, 0.5, 0.6, 0.8, 20),
-        *stack(0.8, 0.18, 60),
-        furnace(0.76, 0.56),
-        furnace(0.76, 0.82),
-        *ingots(((0.08, 0.86), (0.26, 0.86), (0.44, 0.86))),
-    ]
-
-
 def electronics_plant(t):
     def wing(u0, v0, u1, v1, h):
         return [
@@ -4573,49 +3883,6 @@ def electronics_plant(t):
             cylinder(u, v, 0.055, 0.5, 14, c=METAL, cap_c=PAVEMENT)
             for u, v in ((0.88, 0.56), (0.88, 0.74), (0.88, 0.9), (0.62, 0.9))
         ],
-    ]
-
-
-def missile_plant(t):
-    def hall(u0, v0, u1, v1, h):
-        return [
-            box(u0, v0, u1, v1, 0.5, h, MILITARY, MILITARY_DARK),
-            gable(u0, v0, u1, v1, h + 0.5, 3, "v", MILITARY_DARK, MILITARY),
-            *pane_row("v", v1, u0 + 0.04, u1 - 0.04, [h * 0.7], 3.6, 4, 0.05, GLASS),
-            *pane_row("v", v1, u0 + 0.1, u0 + 0.3, [0.5], h * 0.8, 1, 0.16, COAL),
-        ]
-
-    if t == 2:
-        return [
-            *mpad(),
-            *hall(0.06, 0.1, 0.5, 0.74, 26),
-            box(0.56, 0.08, 0.92, 0.3, 0.5, 10, MILITARY, MILITARY_DARK),
-            box(0.56, 0.36, 0.94, 0.9, 0.5, 1.0, CONCRETE, PAVEMENT),
-            *gantry_tower(0.84, 0.46, 32),
-            *standing_missile(0.66, 0.6, 1.5, 22),
-            *standing_missile(0.7, 0.82, 1.5, 22),
-        ]
-    if t == 3:
-        return [
-            *mpad(),
-            *hall(0.06, 0.06, 0.46, 0.62, 30),
-            *hall(0.06, 0.66, 0.46, 0.94, 18),
-            box(0.52, 0.06, 0.94, 0.3, 0.5, 12, MILITARY, MILITARY_DARK),
-            box(0.52, 0.36, 0.94, 0.94, 0.5, 1.0, CONCRETE, PAVEMENT),
-            *gantry_tower(0.86, 0.46, 36),
-            *standing_missile(0.6, 0.5, 1.5, 24),
-            *standing_missile(0.66, 0.82, 1.5, 24),
-        ]
-    return [
-        *mpad(),
-        *hall(0.04, 0.04, 0.44, 0.6, 36),
-        *hall(0.04, 0.64, 0.44, 0.96, 22),
-        *hall(0.5, 0.04, 0.96, 0.3, 18),
-        box(0.5, 0.36, 0.96, 0.96, 0.5, 1.0, CONCRETE, PAVEMENT),
-        *gantry_tower(0.88, 0.44, 42),
-        *standing_missile(0.58, 0.46, 1.5, 28),
-        *standing_missile(0.62, 0.84, 1.5, 26),
-        *standing_missile(0.86, 0.8, 1.5, 22),
     ]
 
 
@@ -5112,7 +4379,7 @@ def barracks(t):
     """兵舎の建て増し（FM-47）。名前のままの絵の姿（軍色の長い兵舎 2 棟と手前の練兵場）を
     保ちながら、段が上がるほど駐屯地から一帯を統括する司令部へ格が上がって見えるようにする。
     段 2 は棟が高くなり、棟の間に見張り塔が立つ。
-    段 3 は見張り塔の上にガラスの見張り室が付き、練兵場に旗が上がる。
+    段 3 は見張り塔の上にガラスの見張り室が付く（練兵場の旗は国旗を描画側で立てる）。
     段 4 は棟と見張り塔がさらに高くなり、塔の屋上にアンテナが立ち、
     練兵場の両脇に衛兵所が付く。"""
 
@@ -5151,8 +4418,6 @@ def barracks(t):
             *pane_row("v", 0.255, 0.435, 0.555, [24.2], 2.6, 2, 0.04, GLASS),
             hip(0.435, 0.135, 0.555, 0.255, 27.4, 3.5, MILITARY_DARK),
             box(0.15, 0.73, 0.85, 0.88, 0.4, 0.2, CONCRETE),
-            # 練兵場の真ん中に旗
-            *flag(0.5, 0.8, 0.6, 13, RED),
         ]
     # 段 4: 棟も塔もさらに高く、塔の屋上にアンテナ、練兵場の両脇に衛兵所
     return [
@@ -5165,7 +4430,6 @@ def barracks(t):
         *pane_row("v", 0.255, 0.435, 0.555, [28.2], 2.6, 2, 0.04, GLASS),
         hip(0.435, 0.135, 0.555, 0.255, 31.4, 3.5, MILITARY_DARK),
         box(0.15, 0.73, 0.85, 0.88, 0.4, 0.2, CONCRETE),
-        *flag(0.5, 0.8, 0.6, 16, RED),
         # 衛兵所は練兵場の両脇に小さく
         box(0.18, 0.755, 0.26, 0.835, 0.6, 4.6, MILITARY),
         *pane_row("v", 0.835, 0.18, 0.26, [2.2], 2.2, 1, 0.05, GLASS),
@@ -5668,6 +4932,1424 @@ def university(t):
     ]
 
 
+# ---- 絵の手直し（2026-12-04 持ち主の指示）----
+# 規模が上がっても背を高くしない（敷地を建物と設備で埋める）、工場の壁に少しの窓、
+# 鉱山・火力・製油所・製鉄所・村・町・戦車・軍の輸送船・探鉱隊・送電の鉄塔の描き直し。
+# 規模 1（名前のままの絵）も同じ関数の段 1 から作る。
+# ==== 工場: 規模が上がっても背を高くしない（敷地を建物と設備で埋める）。壁に少しだけ窓 ====
+TEX_GLASS = "#d4e4ee"
+FOOD_WALL = "#f3eee4"
+STAINLESS = "#d5dade"
+
+
+def wall_panes(u0, v0, u1, v1, z, h, nl, nr, c=WIN, w=0.055, m=0.05):
+    """箱 (u0, v0)〜(u1, v1) の見える 2 面に、高さ z の小さな窓を 1 列ずつ。
+    左の面に nl 個、右の面に nr 個。"""
+    out = []
+    if nl:
+        out += pane_row(
+            "v", v1, u0 + m, u1 - m, [z], h, nl, min(w, 0.6 * (u1 - u0 - 2 * m) / nl), c
+        )
+    if nr:
+        out += pane_row(
+            "u", u1, v0 + m, v1 - m, [z], h, nr, min(w, 0.6 * (v1 - v0 - 2 * m) / nr), c
+        )
+    return out
+
+
+def merged(prims, z0=None):
+    """いくつかの形を、書いた順に描く 1 つの形にまとめる（鉄骨のやぐらのように、
+    部材どうしの前後が決まらず循環する組み立てに使う）。"""
+    b = [p.bounds for p in prims]
+    bounds = (
+        min(x[0] for x in b),
+        min(x[1] for x in b),
+        max(x[2] for x in b),
+        max(x[3] for x in b),
+    )
+    return Prim(
+        bounds, min(p.z0 for p in prims) if z0 is None else z0, [f for p in prims for f in p.faces]
+    )
+
+
+def door_l(v1, a0, a1, z, h, c=COAL):
+    """左の面（v = v1）の扉・シャッター 1 枚。"""
+    return pane_row("v", v1, a0, a1, [z], h, 1, a1 - a0, c)
+
+
+def door_r(u1, a0, a1, z, h, c=COAL):
+    """右の面（u = u1）の扉・シャッター 1 枚。"""
+    return pane_row("u", u1, a0, a1, [z], h, 1, a1 - a0, c)
+
+
+def brick_chimney(u, v, h=40, r=0.04):
+    """レンガの煙突: 少しすぼまる筒と、先の暗い縁。"""
+    return [
+        cylinder(u, v, r, 0, h, r_top=r * 0.8, c=BRICK),
+        cylinder(u, v, r * 0.9, h, 1.6, c="#7d4636", cap_c=COAL),
+    ]
+
+
+def truck(u, v, cab=RED, body=WHITE, z0=0.0):
+    """箱の荷台のトラック（u の向きに長く、運転台が u の大きい側）。"""
+    return [
+        box(u, v + 0.005, u + 0.2, v + 0.07, z0, 1.0, TIRE),
+        box(u, v, u + 0.14, v + 0.075, z0 + 1.0, 4.6, body, "#e3e6ea"),
+        box(u + 0.15, v + 0.006, u + 0.2, v + 0.069, z0 + 1.0, 3.4, cab),
+        *pane_row("u", u + 0.2, v + 0.012, v + 0.063, [z0 + 2.6], 1.5, 1, 0.045, GLASS2),
+    ]
+
+
+def pallet(u, v, c=WOOD, z0=0.0, n=2):
+    """積んだ箱（荷）の山。"""
+    out = [box(u, v, u + 0.09, v + 0.09, z0, 3, c)]
+    if n > 1:
+        out.append(box(u + 0.012, v + 0.012, u + 0.078, v + 0.078, z0 + 3, 2.6, c))
+    return out
+
+
+# ---- 繊維工場 ----
+def tex_hall(u0, v0, u1, v1, n, h=11):
+    """のこぎり屋根の織物の建屋。左の面は歯ごとに窓 1 つ、右の面にも少し。"""
+    w = (u1 - u0) / n
+    return [
+        box(u0, v0, u1, v1, 0, h, TEX_WALL),
+        *[
+            p
+            for i in range(n)
+            for p in sawtooth(
+                u0 + i * w, v0, u0 + (i + 1) * w, v1, h, 8, "v", ROOF_SLATE, TEX_GLASS, TEX_WALL
+            )
+        ],
+        *pane_row("v", v1, u0, u1, [4], 4, n, 0.06, WIN),
+        *pane_row("u", u1, v0 + 0.05, v1 - 0.05, [4], 4, max(2, round((v1 - v0) / 0.2)), 0.06, WIN),
+    ]
+
+
+def bales(pts, z0=0.0):
+    """綿の俵。"""
+    return [box(u, v, u + 0.08, v + 0.1, z0 + 4 * k, 4, WHITE) for u, v, n in pts for k in range(n)]
+
+
+def textile_mill(t):
+    def boiler(u0, v0, u1, v1):
+        return [
+            box(u0, v0, u1, v1, 0, 12, BRICK, ROOF_SLATE),
+            *wall_panes(u0, v0, u1, v1, 5.5, 3.6, 2, 1, TEX_GLASS),
+        ]
+
+    if t == 1:
+        return [
+            *brick_chimney(0.16, 0.16),
+            *boiler(0.3, 0.08, 0.62, 0.26),
+            *bales(((0.7, 0.12, 1), (0.8, 0.12, 2))),
+            *tex_hall(0.1, 0.32, 0.9, 0.9, 4),
+        ]
+    if t == 2:
+        return [
+            *brick_chimney(0.14, 0.14),
+            *boiler(0.26, 0.06, 0.6, 0.24),
+            *bales(((0.66, 0.1, 2), (0.76, 0.1, 2), (0.86, 0.1, 1))),
+            *tex_hall(0.06, 0.3, 0.94, 0.94, 5),
+        ]
+    if t == 3:
+        return [
+            *brick_chimney(0.12, 0.1),
+            *boiler(0.06, 0.2, 0.26, 0.5),
+            *tex_hall(0.32, 0.06, 0.94, 0.5, 3),
+            *tex_hall(0.06, 0.56, 0.94, 0.94, 5),
+        ]
+    return [
+        *brick_chimney(0.1, 0.08),
+        *brick_chimney(0.22, 0.08),
+        *boiler(0.04, 0.16, 0.26, 0.34),
+        *bales(((0.05, 0.4, 2), (0.15, 0.4, 2))),
+        *tex_hall(0.3, 0.04, 0.96, 0.52, 4),
+        *tex_hall(0.04, 0.58, 0.96, 0.96, 6),
+    ]
+
+
+# ---- 食品工場 ----
+def food_block(u0, v0, u1, v1, h=12, nl=3, nr=0, docks=0, units=()):
+    """白い断熱パネルの建屋: 軒の下にオレンジの帯、オレンジの屋根。
+    docks は右の面の荷さばきの口の数。"""
+    out = [
+        box(u0, v0, u1, v1, 0, h, FOOD_WALL, FOOD_ROOF),
+        *pane_row("v", v1, u0, u1, [h - 3], 2.2, 1, u1 - u0, FOOD_ROOF),
+        *pane_row("u", u1, v0, v1, [h - 3], 2.2, 1, v1 - v0, FOOD_ROOF),
+        *wall_panes(u0, v0, u1, v1, 3.6, 3.2, nl, nr),
+    ]
+    if docks:
+        out += pane_row("u", u1, v0 + 0.04, v1 - 0.04, [0.8], 5, docks, 0.075, DARK)
+    out += [box(a, b, a + 0.1, b + 0.1, h, 2.4, METAL) for a, b in units]
+    return out
+
+
+def food_silos(pts, h=22):
+    """粉・砂糖のステンレスのサイロ（細長く、先がとがる）。"""
+    return [cylinder(u, v, 0.055, 0, h, cap="dome", c=STAINLESS) for u, v in pts]
+
+
+def food_tank(u, v, r=0.09, h=10):
+    return cylinder(u, v, r, 0, h, cap="dome", c=WHITE)
+
+
+def food_factory(t):
+    if t == 1:
+        return [
+            *food_silos(((0.18, 0.22), (0.31, 0.22), (0.44, 0.22))),
+            food_tank(0.66, 0.24),
+            *food_block(0.12, 0.42, 0.66, 0.9, nl=3, docks=3, units=((0.2, 0.52), (0.36, 0.52))),
+            *truck(0.7, 0.62, FOOD_ROOF),
+        ]
+    if t == 2:
+        return [
+            *food_silos(((0.14, 0.2), (0.27, 0.2), (0.4, 0.2), (0.53, 0.2))),
+            food_tank(0.72, 0.22),
+            *food_block(
+                0.08, 0.4, 0.68, 0.94, nl=4, docks=4, units=((0.16, 0.5), (0.32, 0.5), (0.48, 0.5))
+            ),
+            *truck(0.72, 0.5, FOOD_ROOF),
+            *truck(0.72, 0.74, FOOD_ROOF),
+        ]
+    if t == 3:
+        return [
+            *food_silos(((0.1, 0.14), (0.22, 0.14), (0.34, 0.14), (0.1, 0.28), (0.22, 0.28))),
+            *food_block(
+                0.46, 0.06, 0.94, 0.36, nl=0, units=((0.56, 0.14), (0.74, 0.14))
+            ),  # 冷蔵の倉庫
+            *food_block(
+                0.06,
+                0.44,
+                0.68,
+                0.94,
+                nl=4,
+                docks=4,
+                units=((0.14, 0.54), (0.3, 0.54), (0.46, 0.54)),
+            ),
+            *truck(0.72, 0.5, FOOD_ROOF),
+            *truck(0.72, 0.74, FOOD_ROOF),
+        ]
+    return [
+        *food_silos([(u, v) for v in (0.1, 0.24) for u in (0.08, 0.2, 0.32)]),
+        food_tank(0.1, 0.4, 0.07, 9),
+        food_tank(0.26, 0.4, 0.07, 9),
+        *food_block(0.42, 0.04, 0.96, 0.4, nl=2, units=((0.5, 0.12), (0.66, 0.12), (0.82, 0.12))),
+        *food_block(
+            0.04,
+            0.5,
+            0.7,
+            0.96,
+            nl=5,
+            docks=4,
+            units=((0.1, 0.58), (0.24, 0.58), (0.38, 0.58), (0.52, 0.58)),
+        ),
+        *truck(0.74, 0.48, FOOD_ROOF),
+        *truck(0.74, 0.64, FOOD_ROOF),
+        *truck(0.74, 0.8, FOOD_ROOF),
+    ]
+
+
+# ---- 消費財工場 ----
+def cg_block(u0, v0, u1, v1, h, floors=1, nl=3, nr=2, units=()):
+    """薄紫の屋根の軽工業の建屋。階ごとに少しの窓。"""
+    out = [box(u0, v0, u1, v1, 0, h, CG_WALL, CG_ROOF)]
+    for k in range(floors):
+        out += wall_panes(u0, v0, u1, v1, 3 + 5.2 * k, 3, nl, nr)
+    out += [box(a, b, a + 0.1, b + 0.1, h, 3, METAL) for a, b in units]
+    return out
+
+
+CG_BOX = "#c9a36a"
+
+
+def consumer_goods_factory(t):
+    if t == 1:
+        return [
+            *cg_block(0.15, 0.12, 0.6, 0.4, 13, 2, 3, 2),
+            *cg_block(0.15, 0.46, 0.88, 0.88, 9, 1, 4, 0, units=((0.28, 0.58), (0.48, 0.58))),
+            *door_r(0.88, 0.56, 0.78, 0, 6, DARK),
+            *pallet(0.7, 0.16, CG_BOX),
+            *pallet(0.7, 0.28, CG_BOX, n=1),
+        ]
+    if t == 2:
+        return [
+            *cg_block(0.08, 0.08, 0.62, 0.38, 13, 2, 4, 2),
+            *cg_block(
+                0.08, 0.44, 0.92, 0.92, 9, 1, 5, 0, units=((0.2, 0.56), (0.4, 0.56), (0.6, 0.56))
+            ),
+            *door_r(0.92, 0.56, 0.8, 0, 6, DARK),
+            *pallet(0.7, 0.1, CG_BOX),
+            *pallet(0.82, 0.1, CG_BOX),
+            *pallet(0.7, 0.24, CG_BOX, n=1),
+        ]
+    if t == 3:
+        return [
+            *cg_block(0.06, 0.06, 0.56, 0.36, 13, 2, 4, 2),
+            *cg_block(0.62, 0.06, 0.94, 0.36, 9, 1, 2, 0),  # 倉庫
+            *door_r(0.94, 0.12, 0.3, 0, 6, DARK),
+            *cg_block(
+                0.06,
+                0.44,
+                0.94,
+                0.94,
+                9,
+                1,
+                5,
+                0,
+                units=((0.16, 0.56), (0.36, 0.56), (0.56, 0.56), (0.76, 0.56)),
+            ),
+            *door_r(0.94, 0.56, 0.82, 0, 6, DARK),
+        ]
+    return [
+        *cg_block(0.04, 0.04, 0.5, 0.3, 13, 2, 4, 2),
+        *cg_block(0.56, 0.04, 0.96, 0.3, 9, 1, 3, 0, units=((0.64, 0.1), (0.8, 0.1))),
+        *door_r(0.96, 0.08, 0.26, 0, 6, DARK),
+        *cg_block(0.04, 0.36, 0.42, 0.6, 9, 1, 0, 0),
+        *cg_block(
+            0.04,
+            0.66,
+            0.96,
+            0.96,
+            9,
+            1,
+            6,
+            0,
+            units=((0.12, 0.74), (0.3, 0.74), (0.48, 0.74), (0.66, 0.74)),
+        ),
+        *cg_block(0.48, 0.36, 0.96, 0.6, 9, 1, 0, 0, units=((0.56, 0.42), (0.74, 0.42))),
+        *door_r(0.96, 0.4, 0.56, 0, 6, DARK),
+        *door_r(0.96, 0.72, 0.9, 0, 6, DARK),
+    ]
+
+
+# ---- 建材工場 ----
+BLOCK_GRAY = "#b9b4aa"
+
+
+def bm_silo(u, v, h=26):
+    return cylinder(u, v, 0.07, 0, h, cap="cone", c=METAL)
+
+
+def bm_shed(u0, v0, u1, v1, h=11, nl=3, door=False):
+    """低い建屋。door は左の面の端の搬入口。"""
+    a = u0 + (0.14 if door else 0.0)
+    out = [
+        box(u0, v0, u1, v1, 0, h, BM_WALL, BM_ROOF),
+        *pane_row("v", v1, a + 0.05, u1 - 0.05, [5.5], 3, nl, 0.05, WIN),
+    ]
+    if door:
+        out += door_l(v1, u0 + 0.03, u0 + 0.14, 0, 6.5, DARK)
+    return out
+
+
+def conveyor(a, b, legs=1):
+    """斜めのコンベヤ: 地面の受け口、細い橋、途中の脚。"""
+    out = [
+        box(a[0] - 0.035, a[1] - 0.035, a[0] + 0.035, a[1] + 0.035, 0, a[2] + 1, METAL, DARK),
+        *tiered(2, strut((a[0], a[1], a[2] + 1), b, 1.3, "#7f868d")),
+    ]
+    for k in range(1, legs + 1):
+        f = k / (legs + 1)
+        u, v, z = (a[i] + (b[i] - a[i]) * f for i in range(3))
+        out.append(box(u - 0.007, v - 0.007, u + 0.007, v + 0.007, 0, z - 0.6, "#7f868d"))
+    return out
+
+
+def blocks(u, v, c=BLOCK_GRAY, n=2):
+    """積んだブロック・れんがの山。"""
+    return [box(u, v, u + 0.12, v + 0.08, 2.4 * k, 2.4, c) for k in range(n)]
+
+
+def building_materials_plant(t):
+    # コンベヤは建屋の右の地面の受け口から、屋上の一段高い棟へ上がる。積んだブロックは
+    # コンベヤと画面で重ならないよう、手前へ離して置く
+    if t == 1:
+        return [
+            *[bm_silo(u, 0.2) for u in (0.22, 0.37, 0.52)],
+            *bm_shed(0.14, 0.42, 0.66, 0.86, nl=3, door=True),
+            box(0.42, 0.46, 0.62, 0.66, 11, 6, BM_WALL, BM_ROOF),
+            cone(0.84, 0.3, 0.1, 7, c="#d6c9a4"),
+            *conveyor((0.9, 0.5, 1.5), (0.64, 0.5, 15.5)),
+            *blocks(0.74, 0.74, BRICK),
+            *blocks(0.74, 0.86),
+        ]
+    if t == 2:
+        return [
+            *[bm_silo(u, 0.18) for u in (0.14, 0.29, 0.44, 0.59)],
+            *bm_shed(0.08, 0.4, 0.66, 0.92, nl=4, door=True),
+            box(0.4, 0.46, 0.62, 0.68, 11, 6, BM_WALL, BM_ROOF),
+            cone(0.84, 0.2, 0.1, 7, c="#d6c9a4"),
+            cone(0.86, 0.36, 0.08, 5.5, c="#a9a59b"),
+            *conveyor((0.9, 0.5, 1.5), (0.64, 0.5, 15.5)),
+            *blocks(0.74, 0.74, BRICK, 3),
+            *blocks(0.74, 0.86),
+        ]
+    if t == 3:
+        return [
+            *[bm_silo(u, 0.14) for u in (0.12, 0.27, 0.42)],
+            *[bm_silo(u, 0.3) for u in (0.12, 0.27)],
+            *bm_shed(0.54, 0.06, 0.94, 0.34, nl=2),  # 焼成の建屋
+            *bm_shed(0.06, 0.46, 0.66, 0.94, nl=4, door=True),
+            box(0.38, 0.52, 0.62, 0.74, 11, 6, BM_WALL, BM_ROOF),
+            cone(0.84, 0.44, 0.07, 5, c="#d6c9a4"),
+            *conveyor((0.9, 0.56, 1.5), (0.64, 0.56, 15.5)),
+            *blocks(0.74, 0.78, BRICK, 3),
+            *blocks(0.74, 0.89, n=3),
+        ]
+    return [
+        *[bm_silo(u, v) for v in (0.12, 0.28) for u in (0.1, 0.25, 0.4)],
+        *bm_shed(0.52, 0.04, 0.96, 0.34, nl=3, door=True),
+        *bm_shed(0.04, 0.46, 0.66, 0.96, nl=5, door=True),
+        box(0.14, 0.52, 0.38, 0.74, 11, 6, BM_WALL, BM_ROOF),
+        box(0.42, 0.52, 0.62, 0.74, 11, 6, BM_WALL, BM_ROOF),
+        cone(0.84, 0.44, 0.07, 5, c="#d6c9a4"),
+        *conveyor((0.9, 0.56, 1.5), (0.64, 0.56, 15.5)),
+        *blocks(0.72, 0.76, BRICK, 3),
+        *blocks(0.84, 0.82, BRICK, 2),
+        *blocks(0.72, 0.88, n=3),
+    ]
+
+
+# ---- 機械工場 ----
+def mach_hall(u0, v0, u1, v1, n, h=13, nl=4, door=0):
+    """切妻の屋根が並ぶ組立の建屋。左の面に窓を少し、右の面は棟ごとに窓 1 つ。
+    右の面の door 番目の棟は搬入口にする。"""
+    w = (v1 - v0) / n
+    out = [
+        box(u0, v0, u1, v1, 0, h, WALL),
+        *[gable(u0, v0 + i * w, u1, v0 + (i + 1) * w, h, 7, "u", ROOF_STEEL) for i in range(n)],
+        *wall_panes(u0, v0, u1, v1, 5.5, 3.6, nl, 0),
+    ]
+    for i in range(n):
+        mid = v0 + (i + 0.5) * w
+        if i == door:
+            out += door_r(u1, mid - w * 0.32, mid + w * 0.32, 0, 8, DARK)
+        else:
+            out += door_r(u1, mid - 0.028, mid + 0.028, 5.5, 3.6, WIN)
+    return out
+
+
+def gantry_crane(u0, u1, v0, v1, h=13):
+    """門形のクレーン: v の向きに渡る梁を 2 組の脚で支え、黄色い巻き上げ機を 1 つ。"""
+    legs = [
+        box(u - 0.008, v - 0.008, u + 0.008, v + 0.008, 0, h, IRON)
+        for u in (u0, u1)
+        for v in (v0, v1)
+    ]
+    um = (u0 + u1) / 2
+    vm = (v0 + v1) / 2
+    return [
+        *legs,
+        *[box(u - 0.012, v0 - 0.012, u + 0.012, v1 + 0.012, h, 1.4, IRON) for u in (u0, u1)],
+        # 梁を渡る桁と巻き上げ機は、脚・梁との前後が循環しないよう後の段で描く
+        *tiered(
+            2,
+            box(um - 0.02, vm - 0.015, um + 0.02, vm + 0.015, h - 3.5, 3.5, COAL),
+            box(u0 - 0.012, vm - 0.02, u1 + 0.012, vm + 0.02, h + 1.4, 1.6, YELLOW),
+        ),
+    ]
+
+
+def steel_stock(u, v, n=2):
+    """積んだ鋼材（板と棒）。"""
+    return [box(u, v, u + 0.14, v + 0.07, 1.6 * k, 1.6, METAL, "#c9ced3") for k in range(n)]
+
+
+def machinery_plant(t):
+    if t == 1:
+        return [
+            *brick_chimney(0.2, 0.18, 36),
+            *mach_hall(0.12, 0.3, 0.88, 0.88, 4, door=2),
+        ]
+    if t == 2:
+        return [
+            *brick_chimney(0.16, 0.12, 36),
+            *steel_stock(0.5, 0.08, 3),
+            *steel_stock(0.7, 0.08, 2),
+            *mach_hall(0.06, 0.24, 0.94, 0.94, 5, nl=5, door=3),
+        ]
+    if t == 3:
+        return [
+            *brick_chimney(0.12, 0.12, 36),
+            *mach_hall(0.3, 0.05, 0.66, 0.37, 2, nl=2, door=9),
+            *mach_hall(0.06, 0.42, 0.66, 0.94, 4, nl=4, door=2),
+            *steel_stock(0.76, 0.12, 2),
+            *steel_stock(0.76, 0.26, 3),
+            *gantry_crane(0.74, 0.92, 0.46, 0.92),
+            *steel_stock(0.76, 0.52, 2),
+            *steel_stock(0.76, 0.76, 3),
+        ]
+    return [
+        *brick_chimney(0.1, 0.1, 36),
+        *brick_chimney(0.1, 0.26, 36),
+        *mach_hall(0.22, 0.04, 0.68, 0.38, 3, nl=3, door=9),
+        *mach_hall(0.04, 0.44, 0.68, 0.96, 4, nl=5, door=2),
+        *steel_stock(0.77, 0.08, 3),
+        *steel_stock(0.77, 0.2, 2),
+        *steel_stock(0.77, 0.32, 3),
+        *gantry_crane(0.75, 0.94, 0.48, 0.94),
+        *steel_stock(0.77, 0.54, 3),
+        *steel_stock(0.77, 0.8, 2),
+    ]
+
+
+# ---- 自動車部品工場 ----
+def ap_hall(u0, v0, u1, v1, n, h=12, nl=3):
+    w = (v1 - v0) / n
+    return [
+        box(u0, v0, u1, v1, 1, h, WALL),
+        *[
+            p
+            for i in range(n)
+            for p in sawtooth(
+                u0, v0 + i * w, u1, v0 + (i + 1) * w, h + 1, 7, "u", PARTS_BLUE, GLASS, WALL
+            )
+        ],
+        *pane_row("v", v1, u0 + 0.05, u1 - 0.05, [5.5], 3.6, nl, 0.055, WIN),
+        *pane_row("u", u1, v0, v1, [5.5], 3.6, n, 0.05, WIN),
+    ]
+
+
+def tires(pts):
+    return [cylinder(u, v, 0.04, 1 + 1.8 * k, 1.5, c=TIRE) for u, v, n in pts for k in range(n)]
+
+
+def auto_parts_plant(t):
+    van = [
+        box(0.72, 0.16, 0.86, 0.4, 1, 9, WHITE, "#dfe3e8"),
+        box(0.86, 0.2, 0.92, 0.36, 1, 6, PARTS_BLUE, GLASS2),
+    ]
+    if t == 1:
+        return [
+            pad(),
+            *ap_hall(0.1, 0.1, 0.62, 0.9, 4),
+            *van,
+            *tires(((0.72, 0.58, 4), (0.82, 0.58, 3), (0.72, 0.7, 3), (0.82, 0.7, 2))),
+            *[box(u, 0.8, u + 0.08, 0.88, 1, 4, WOOD) for u in (0.68, 0.78)],
+            box(0.68, 0.8, 0.76, 0.88, 5, 4, WOOD),
+        ]
+    if t == 2:
+        return [
+            pad(),
+            *ap_hall(0.06, 0.06, 0.66, 0.94, 5, nl=4),
+            *[box(0.74, v, 0.9, v + 0.2, 1, 8, WHITE, "#dfe3e8") for v in (0.1, 0.36)],
+            *tires(((0.74, 0.66, 4), (0.84, 0.66, 3), (0.74, 0.78, 3), (0.84, 0.78, 2))),
+            *[box(u, 0.88, u + 0.08, 0.95, 1, 4, WOOD) for u in (0.72, 0.82)],
+        ]
+    if t == 3:
+        return [
+            pad(),
+            *ap_hall(0.06, 0.06, 0.6, 0.94, 5, nl=4),
+            *ap_hall(0.66, 0.06, 0.94, 0.5, 2, nl=2),
+            box(0.7, 0.58, 0.84, 0.8, 1, 8, WHITE, "#dfe3e8"),
+            *tires(((0.9, 0.62, 4), (0.9, 0.74, 3), (0.74, 0.88, 3), (0.86, 0.88, 2))),
+        ]
+    return [
+        pad(),
+        *ap_hall(0.04, 0.04, 0.6, 0.96, 6, nl=4),
+        *ap_hall(0.66, 0.04, 0.96, 0.64, 3, nl=2),
+        box(0.68, 0.72, 0.82, 0.94, 1, 8, WHITE, "#dfe3e8"),
+        *tires(((0.9, 0.76, 4), (0.9, 0.88, 3))),
+    ]
+
+
+# ---- 自動車工場 ----
+def auto_hall(u0, v0, u1, v1, h=16, nl=4, nr=3, lights=3):
+    """組立の大きな建屋: 青い屋根に明かり取りの帯、壁に少しの窓。"""
+    dv = (v1 - v0 - 0.08) / lights
+    return [
+        box(u0, v0, u1, v1, 1, h, WALL, AUTO_ROOF),
+        *[
+            box(u0 + 0.06, v0 + 0.05 + i * dv, u1 - 0.03, v0 + 0.09 + i * dv, h + 1, 1.5, GLASS)
+            for i in range(lights)
+        ],
+        *wall_panes(u0, v0, u1, v1, 7.5, 3.6, nl, nr),
+    ]
+
+
+def auto_cars(us, vs):
+    return [
+        p
+        for i, u in enumerate(us)
+        for j, v in enumerate(vs)
+        for p in car(u, v, CAR_COLORS[(i * 2 + j) % len(CAR_COLORS)], 1)
+    ]
+
+
+def auto_office(u0, v0, u1, v1, h=12):
+    return [box(u0, v0, u1, v1, 1, h, GLASS, WHITE)]
+
+
+def automobile_plant(t):
+    if t == 1:
+        return [
+            pad(),
+            *auto_hall(0.08, 0.08, 0.92, 0.54),
+            *auto_office(0.1, 0.62, 0.3, 0.9),
+            *auto_cars((0.4, 0.52, 0.64, 0.76), (0.62, 0.72, 0.82)),
+        ]
+    if t == 2:
+        return [
+            pad(),
+            *auto_hall(0.06, 0.06, 0.94, 0.6, nl=5, lights=4),
+            *auto_office(0.08, 0.66, 0.3, 0.92),
+            *auto_cars((0.38, 0.5, 0.62, 0.74, 0.84), (0.68, 0.78, 0.88)),
+        ]
+    if t == 3:
+        return [
+            pad(),
+            *auto_hall(0.06, 0.06, 0.94, 0.5, nl=5, lights=3),
+            *auto_hall(0.4, 0.56, 0.7, 0.94, 11, nl=2, nr=3, lights=2),  # 塗装の建屋
+            *auto_office(0.08, 0.6, 0.34, 0.94),
+            *auto_cars((0.75, 0.86), (0.56, 0.65, 0.74, 0.83, 0.92)),
+        ]
+    return [
+        pad(),
+        *auto_hall(0.04, 0.04, 0.96, 0.44, nl=6, lights=3),
+        *auto_hall(0.34, 0.5, 0.72, 0.96, 12, nl=3, nr=3, lights=3),
+        *auto_hall(0.04, 0.5, 0.3, 0.72, 10, nl=2, nr=0, lights=1),
+        *auto_office(0.04, 0.76, 0.3, 0.96),
+        *auto_cars((0.76, 0.87), (0.5, 0.58, 0.66, 0.74, 0.82, 0.9)),
+    ]
+
+
+# ---- 銅の精錬所 ----
+def cu_hall(u0, v0, u1, v1, h=14, nl=4, nr=0, door=True):
+    out = [
+        box(u0, v0, u1, v1, 0.5, h, CONCRETE, "#cfc7b9"),
+        gable(u0, v0, u1, v1, h + 0.5, 5, "u", COPPER_ROOF, CONCRETE),
+        *pane_row("v", v1, u0 + (0.16 if door else 0.05), u1 - 0.05, [8], 3.6, nl, 0.05, GLASS),
+    ]
+    if nr:
+        out += pane_row("u", u1, v0 + 0.05, v1 - 0.05, [8], 3.6, nr, 0.05, GLASS)
+    if door:
+        out += door_l(v1, u0 + 0.04, u0 + 0.14, 0.5, 7, COAL)
+    return out
+
+
+def cu_stack(u, v, h=34):
+    return [
+        box(u - 0.08, v - 0.08, u + 0.08, v + 0.08, 0.5, 4, CONCRETE, STONE),
+        cylinder(u, v, 0.065, 4.5, h, r_top=0.05, c="#8f8a82", cap_c=COAL),
+    ]
+
+
+def cu_ingots(pts):
+    return [
+        p
+        for u, v in pts
+        for p in (
+            box(u, v, u + 0.15, v + 0.07, 0.5, 2.2, COPPER_ROOF, "#d49a72"),
+            box(u + 0.01, v + 0.005, u + 0.14, v + 0.065, 2.7, 2.2, COPPER_ROOF, "#d49a72"),
+        )
+    ]
+
+
+def cu_furnace(u, v, r=0.12):
+    return cylinder(u, v, r, 0.5, 11, cap="dome", c=IRON, cap_c=COPPER_ROOF)
+
+
+def copper_smelter(t):
+    if t == 1:
+        return [
+            *mpad(),
+            *cu_hall(0.12, 0.2, 0.55, 0.72, nr=4),
+            *cu_stack(0.8, 0.22),
+            cu_furnace(0.74, 0.55, 0.13),
+            *cu_ingots(((0.12, 0.8), (0.3, 0.8), (0.12, 0.89), (0.3, 0.89))),
+            cone(0.74, 0.86, 0.1, 6, 0.5, "#5a4a42"),
+        ]
+    if t == 2:
+        return [
+            *mpad(),
+            *cu_hall(0.08, 0.14, 0.6, 0.74, nr=5),
+            *cu_stack(0.8, 0.2),
+            cu_furnace(0.78, 0.5),
+            cu_furnace(0.78, 0.76),
+            *cu_ingots(((0.1, 0.82), (0.28, 0.82), (0.1, 0.9), (0.28, 0.9))),
+        ]
+    if t == 3:
+        return [
+            *mpad(),
+            *cu_hall(0.06, 0.08, 0.58, 0.44, nr=3),
+            *cu_hall(0.06, 0.5, 0.58, 0.82, nr=3),
+            *cu_stack(0.8, 0.16),
+            cu_furnace(0.78, 0.44),
+            cu_furnace(0.78, 0.7),
+            *cu_ingots(((0.08, 0.87), (0.26, 0.87), (0.44, 0.87))),
+            cone(0.8, 0.9, 0.08, 5, 0.5, "#5a4a42"),
+        ]
+    return [
+        *mpad(),
+        *cu_hall(0.04, 0.05, 0.56, 0.36, nr=3),
+        *cu_hall(0.04, 0.4, 0.56, 0.68, nr=3),
+        *cu_hall(0.04, 0.72, 0.4, 0.96, nl=2, nr=2, door=False),
+        *cu_stack(0.68, 0.14),
+        *cu_stack(0.88, 0.14),
+        cu_furnace(0.72, 0.4, 0.11),
+        cu_furnace(0.72, 0.64, 0.11),
+        cu_furnace(0.9, 0.52, 0.09),
+        *cu_ingots(((0.46, 0.8), (0.64, 0.8), (0.46, 0.89), (0.64, 0.89), (0.82, 0.84))),
+    ]
+
+
+# ---- ミサイル工場 ----
+def ms_hall(u0, v0, u1, v1, h=24, door=True, nl=4, nr=0):
+    out = [
+        box(u0, v0, u1, v1, 0.5, h, MILITARY, MILITARY_DARK),
+        gable(u0, v0, u1, v1, h + 0.5, 3, "v", MILITARY_DARK, MILITARY),
+        *pane_row("v", v1, u0 + 0.04, u1 - 0.04, [h * 0.7], 3.6, nl, 0.05, GLASS),
+    ]
+    if nr:
+        out += pane_row("u", u1, v0 + 0.04, v1 - 0.04, [h * 0.7], 3.6, nr, 0.05, GLASS)
+    if door:
+        out += pane_row("v", v1, u0 + 0.1, u0 + 0.3, [0.5], h * 0.62, 1, 0.16, COAL)
+    return out
+
+
+def ms_shop(u0, v0, u1, v1, h=9, nl=3, nr=0):
+    """背の低い部品の建屋・倉庫。"""
+    return [
+        box(u0, v0, u1, v1, 0.5, h, MILITARY, MILITARY_DARK),
+        *wall_panes(u0, v0, u1, v1, 4.5, 3, nl, nr, GLASS),
+    ]
+
+
+def missile_plant(t):
+    if t == 1:
+        return [
+            *mpad(),
+            *ms_hall(0.1, 0.14, 0.5, 0.72, nr=5),
+            box(0.58, 0.3, 0.92, 0.8, 0.5, 1.0, CONCRETE, PAVEMENT),
+            *gantry_tower(0.82, 0.38, 30),
+            *standing_missile(0.68, 0.66, 1.5, 22),
+        ]
+    if t == 2:
+        return [
+            *mpad(),
+            *ms_hall(0.06, 0.1, 0.5, 0.74, nr=5),
+            *ms_shop(0.56, 0.08, 0.92, 0.3),
+            box(0.56, 0.36, 0.94, 0.9, 0.5, 1.0, CONCRETE, PAVEMENT),
+            *gantry_tower(0.84, 0.46, 30),
+            *standing_missile(0.66, 0.6, 1.5, 22),
+            *standing_missile(0.7, 0.82, 1.5, 22),
+        ]
+    if t == 3:
+        return [
+            *mpad(),
+            *ms_hall(0.06, 0.06, 0.46, 0.6, nr=4),
+            *ms_shop(0.06, 0.66, 0.46, 0.94),
+            *ms_shop(0.52, 0.06, 0.94, 0.3),
+            box(0.52, 0.36, 0.94, 0.94, 0.5, 1.0, CONCRETE, PAVEMENT),
+            *gantry_tower(0.86, 0.46, 30),
+            *standing_missile(0.6, 0.5, 1.5, 22),
+            *standing_missile(0.66, 0.82, 1.5, 22),
+        ]
+    return [
+        *mpad(),
+        *ms_hall(0.04, 0.04, 0.44, 0.52, nr=4),
+        *ms_shop(0.04, 0.58, 0.44, 0.76),
+        *ms_shop(0.04, 0.8, 0.44, 0.96, 7, 3),
+        *ms_shop(0.5, 0.04, 0.96, 0.3, nl=4),
+        box(0.5, 0.36, 0.96, 0.96, 0.5, 1.0, CONCRETE, PAVEMENT),
+        *gantry_tower(0.88, 0.44, 30),
+        *standing_missile(0.58, 0.46, 1.5, 22),
+        *standing_missile(0.62, 0.84, 1.5, 22),
+        *standing_missile(0.86, 0.8, 1.5, 22),
+    ]
+
+
+# ==== 鉱山: 背の高いやぐらをやめ、岩のふもとの坑口・軌道と鉱車・低い巻き上げやぐら ====
+BALLAST = "#8d8371"
+
+
+def sheave(u, v, z, r=3.0, c=IRON):
+    """巻き上げの滑車（v = 一定の面に立つ輪と、軸）。"""
+    return [
+        *ring_plane("v", v, u, z, r, r - 1.0, c, 14),
+        px_poly("v", v, u, z, [(-0.7, -0.7), (0.7, -0.7), (0.7, 0.7), (-0.7, 0.7)], c, 1),
+    ]
+
+
+def mine(ore=COAL, drums=False):
+    rail = [
+        patch([(0.54, 0.5), (0.62, 0.5), (0.62, 0.94), (0.54, 0.94)], BALLAST),
+        *[box(u, 0.5, u + 0.008, 0.94, 0, 0.5, IRON) for u in (0.556, 0.596)],
+    ]
+    carts = [
+        p
+        for v in (0.58, 0.69)
+        for p in (
+            box(0.548, v, 0.612, v + 0.085, 0.5, 2.6, IRON),
+            box(0.556, v + 0.008, 0.604, v + 0.077, 3.1, 1.2, ore),
+        )
+    ]
+    out = [
+        peak(
+            0.72, 0.24, 18, 0.27, [1, 0.72, 1.05, 0.78, 1, 0.82, 0.95], MOUNTAIN_ROCK, (0.02, -0.02)
+        ),
+        # 坑口: 岩のふもとに木の枠
+        box(0.48, 0.38, 0.68, 0.5, 0, 9, ROCK, "#aa9c88"),
+        plane_poly("v", 0.5, [(0.5, 0), (0.66, 0), (0.66, 8), (0.5, 8)], WOOD),
+        plane_poly("v", 0.5, [(0.525, 0), (0.635, 0), (0.635, 6.4), (0.525, 6.4)], COAL, 1),
+        *tiered(0, *rail),
+        *carts,
+        # 立て坑の低いやぐらと滑車、巻き上げ機の小屋
+        box(0.16, 0.2, 0.36, 0.4, 0, 1.5, CONCRETE, PAVEMENT),
+        merged([*derrick(0.26, 0.3, 0.085, 16), *sheave(0.26, 0.3, 21.2)], 1.5),
+        *tiered(2, strut((0.26, 0.3, 21), (0.2, 0.6, 9), 0.6, IRON)),
+        *house(0.08, 0.56, 0.3, 0.74, 6, 4, "u", WALL, ROOF_SLATE),
+        *door_r(0.3, 0.61, 0.69, 0, 4.2, DARK),
+        *pane_row("v", 0.74, 0.12, 0.26, [2.4], 2.6, 2, 0.04, WIN),
+        # 掘り出した鉱石の山
+        cone(0.85, 0.62, 0.12, 8.5, c=ore),
+        cone(0.8, 0.86, 0.08, 5.5, c=ore),
+    ]
+    if drums:
+        out += [cylinder(0.42, v, 0.025, 0, 4, c=YELLOW) for v in (0.66, 0.73, 0.8)]
+    return out
+
+
+# ==== 火力発電所: ボイラー・タービン建屋・帯の入った煙突・石炭のコンベヤ・変圧器 ====
+# 規模はボイラーの基数で表す（背は変えない）
+TP_BAND = "#a3a9b0"
+
+
+def tp_boiler(u0, v0, u1, v1, h=26):
+    """ボイラー棟: 鋼板張りの背の高い箱。
+    軒の下に明るい帯、足元に細い通気の口、屋上に小さな機械室。"""
+    um = (u0 + u1) / 2
+    return [
+        box(u0, v0, u1, v1, 0, h, TP_WALL, DARK),
+        *pane_row("v", v1, u0, u1, [h - 6], 2.4, 1, u1 - u0, TP_BAND),
+        *pane_row("u", u1, v0, v1, [h - 6], 2.4, 1, v1 - v0, TP_BAND),
+        *pane_row("v", v1, u0 + 0.03, u1 - 0.03, [3], 11, 3, 0.022, COAL),
+        *pane_row("u", u1, v0 + 0.04, v1 - 0.04, [3], 11, 3, 0.022, COAL),
+        box(um - 0.06, v0 + 0.05, um + 0.06, v0 + 0.17, h, 3.5, TP_WALL, DARK),
+    ]
+
+
+def tp_hall(u0, v0, u1, v1, h=12):
+    """タービン建屋: 低く長い箱に、横に並ぶ窓と搬入口。"""
+    n = max(3, round((u1 - u0) / 0.11))
+    return [
+        box(u0, v0, u1, v1, 0, h, WALL, TP_ROOF),
+        *pane_row("v", v1, u0 + 0.04, u1 - 0.04, [6], 3.4, n, 0.07, WIN),
+        *pane_row("u", u1, v0 + 0.03, v1 - 0.03, [0], 7.5, 1, min(0.1, v1 - v0 - 0.06), DARK),
+        box(u0 + 0.05, v0 + 0.05, u1 - 0.05, v0 + 0.09, h, 1.4, METAL),
+    ]
+
+
+def tp_stack(u, v, h=44):
+    """コンクリートの煙突: 少しすぼまり、上のほうに赤の帯を 2 本。"""
+    segs = (
+        (0, 28, WHITE),
+        (28, 4, RED),
+        (32, 4, WHITE),
+        (36, 4, RED),
+        (40, 3, WHITE),
+        (43, 1.2, COAL),
+    )
+    r0, r1 = 0.05, 0.036
+
+    def r(z):
+        return r0 + (r1 - r0) * z / h
+
+    return [
+        box(u - 0.065, v - 0.065, u + 0.065, v + 0.065, 0, 2.5, CONCRETE, STONE),
+        *[cylinder(u, v, r(z), z + 2.5, dz, r_top=r(z + dz), c=c) for z, dz, c in segs],
+    ]
+
+
+def transformers(u, v, n=2, gantry=True):
+    """変圧器の列と、送り出しの門形の鉄構。"""
+    out = []
+    for i in range(n):
+        a = u + i * 0.1
+        out += [
+            box(a, v, a + 0.07, v + 0.09, 0, 4, DARK, "#6b7078"),
+            *[cylinder(a + 0.035, v + 0.02 + k * 0.025, 0.006, 4, 2.4, c=WHITE) for k in range(3)],
+        ]
+    if gantry:
+        w = n * 0.1
+        out += [
+            *[
+                box(a - 0.006, v + 0.2, a + 0.006, v + 0.212, 0, 12, METAL)
+                for a in (u, u + w - 0.03)
+            ],
+            box(u - 0.006, v + 0.2, u + w - 0.024, v + 0.212, 12, 1, METAL),
+        ]
+    return out
+
+
+def thermal_power_plant(t, fuel=False):
+    n = t  # ボイラーの基数
+    bw = {1: 0.28, 2: 0.24, 3: 0.2, 4: 0.17}[t]
+    gap = 0.025
+    u_first = {1: 0.1, 2: 0.07, 3: 0.05, 4: 0.04}[t]
+    u_end = u_first + n * bw + (n - 1) * gap
+    boilers = [
+        p
+        for i in range(n)
+        for p in tp_boiler(u_first + i * (bw + gap), 0.08, u_first + i * (bw + gap) + bw, 0.38)
+    ]
+    # 石炭を運ぶ通路（ボイラーの屋上を渡る細い箱）
+    gallery = (
+        [box(u_first + 0.02, 0.3, u_end - 0.02, 0.35, 26, 2.2, TP_BAND, DARK)] if n > 1 else []
+    )
+    hall = tp_hall(u_first, 0.42, max(u_end, 0.6), 0.6)
+    stacks_at = {
+        1: ((0.66, 0.2),),
+        2: ((0.74, 0.16),),
+        3: ((0.82, 0.12), (0.92, 0.26)),
+        4: ((0.86, 0.1), (0.92, 0.26)),
+    }[t]
+    stacks = [p for u, v in stacks_at for p in tp_stack(u, v)]
+    duct = [box(u_end, 0.18, stacks_at[0][0] - 0.066, 0.25, 9, 4, TP_BAND, DARK)]
+    uc = u_first + 0.09  # コンベヤの位置
+    if fuel:
+        tanks = {
+            1: ((0.2, 0.8),),
+            2: ((0.18, 0.8), (0.4, 0.82)),
+            3: ((0.16, 0.8), (0.36, 0.82), (0.56, 0.82)),
+            4: ((0.14, 0.78), (0.32, 0.84), (0.5, 0.78), (0.66, 0.86)),
+        }[t]
+        yard = [
+            *[cylinder(u, v, 0.08, 0, 9, c=WHITE, cap_c="#cfcac0") for u, v in tanks],
+            box(uc - 0.012, 0.6, uc + 0.012, tanks[0][1] - 0.08, 0, 1.6, METAL),
+        ]
+    else:
+        piles = {
+            1: ((0.34, 0.82, 0.14),),
+            2: ((0.3, 0.8, 0.14), (0.52, 0.84, 0.11)),
+            3: ((0.28, 0.8, 0.14), (0.5, 0.84, 0.12), (0.68, 0.8, 0.09)),
+            4: ((0.26, 0.8, 0.14), (0.46, 0.84, 0.12), (0.64, 0.8, 0.11)),
+        }[t]
+        yard = [
+            *[cone(u, v, r, r * 62, c=COAL) for u, v, r in piles],
+            box(uc - 0.03, 0.88, uc + 0.03, 0.95, 0, 3, METAL, DARK),
+            *tiered(2, strut((uc, 0.9, 3), (uc, 0.385, 23.5), 1.5, DARK)),
+        ]
+    tu = {1: 0.74, 2: 0.74, 3: 0.78, 4: 0.8}[t]
+    return [
+        *boilers,
+        *gallery,
+        *hall,
+        *stacks,
+        *duct,
+        *yard,
+        *transformers(tu, 0.56 if t < 3 else 0.5, 2 if t < 4 else 2),
+    ]
+
+
+# ==== 製油所: 塔の高さは規模で変えない。規模はタンク・塔の本数・球形タンク・配管の架台で表す ====
+def lpg_sphere(u, v, r=4.2):
+    """球形のガスタンク: 4 本の脚の上の白い球。"""
+    d = r / 45
+    return [
+        *[
+            box(u + a - 0.006, v + b - 0.006, u + a + 0.006, v + b + 0.006, 1, 3.4, METAL)
+            for a, b in ((-d, -d), (d, -d), (-d, d), (d, d))
+        ],
+        globe(u, v, 2.6, r, c=WHITE, line="#cfcac0"),
+    ]
+
+
+def pipe_rack(u0, u1, v, z=6):
+    """配管の架台: 門形の脚の上を u の向きに渡る 2 本の管。"""
+    n = max(2, round((u1 - u0) / 0.16) + 1)
+    out = []
+    for i in range(n):
+        u = u0 + (u1 - u0) * i / (n - 1)
+        out += [box(u - 0.006, b, u + 0.006, b + 0.012, 1, z - 1, IRON) for b in (v, v + 0.05)]
+    out += [
+        box(u0, v + 0.004, u1, v + 0.022, z, 1.1, METAL),
+        box(u0, v + 0.036, u1, v + 0.054, z, 1.1, REF_GREEN),
+    ]
+    return [merged(out)]
+
+
+def ref_unit(u0, v0, u1, v1, h=15):
+    """加工の装置の建屋: 2 段の箱と、壁の小さな窓。"""
+    return [
+        box(u0, v0, u1, v1, 1, h, REF_GREEN, DARK),
+        box(u0 + 0.04, v0 + 0.04, u1 - 0.04, v1 - 0.04, h + 1, 5, REF_GREEN, DARK),
+        *wall_panes(u0, v0, u1, v1, 7, 3, 2, 2, GLASS),
+    ]
+
+
+def refinery(t):
+    flare1 = flare(0.88, 0.1, 44)
+    if t == 1:
+        return [
+            box(0.06, 0.06, 0.94, 0.94, 0, 1, CONCRETE, PAVEMENT),
+            *column(0.2, 0.24, 0.05, 44),
+            *column(0.36, 0.15, 0.04, 36),
+            *column(0.15, 0.44, 0.035, 28),
+            *ref_unit(0.46, 0.12, 0.72, 0.4),
+            *pipe_rack(0.22, 0.62, 0.5),
+            *flare1,
+            *[ftank(u, v) for u, v in ((0.3, 0.78), (0.62, 0.8), (0.82, 0.56))],
+        ]
+    if t == 2:
+        return [
+            pad(),
+            *column(0.16, 0.22, 0.05, 44),
+            *column(0.32, 0.14, 0.04, 36),
+            *column(0.12, 0.42, 0.035, 28),
+            *column(0.44, 0.1, 0.035, 30),
+            *ref_unit(0.5, 0.16, 0.76, 0.44),
+            *pipe_rack(0.2, 0.7, 0.5),
+            *flare1,
+            *[ftank(u, v) for u, v in ((0.2, 0.78), (0.46, 0.82), (0.72, 0.82), (0.84, 0.58))],
+        ]
+    if t == 3:
+        return [
+            pad(),
+            *column(0.14, 0.2, 0.05, 44),
+            *column(0.29, 0.12, 0.045, 40),
+            *column(0.1, 0.4, 0.04, 32),
+            *column(0.43, 0.08, 0.035, 30),
+            *column(0.28, 0.3, 0.035, 26),
+            *ref_unit(0.52, 0.14, 0.78, 0.42),
+            *pipe_rack(0.14, 0.86, 0.48),
+            *flare1,
+            *lpg_sphere(0.9, 0.34),
+            *[
+                ftank(u, v, 0.1)
+                for u, v in (
+                    (0.16, 0.68),
+                    (0.16, 0.88),
+                    (0.38, 0.72),
+                    (0.38, 0.9),
+                    (0.6, 0.76),
+                    (0.82, 0.76),
+                )
+            ],
+        ]
+    return [
+        pad(),
+        *column(0.12, 0.18, 0.05, 44),
+        *column(0.26, 0.1, 0.045, 40),
+        *column(0.08, 0.36, 0.04, 34),
+        *column(0.4, 0.08, 0.04, 36),
+        *column(0.25, 0.28, 0.035, 28),
+        *column(0.52, 0.07, 0.035, 30),
+        *ref_unit(0.5, 0.18, 0.76, 0.44),
+        *pipe_rack(0.1, 0.8, 0.5),
+        *flare1,
+        *lpg_sphere(0.86, 0.36),
+        *lpg_sphere(0.86, 0.56),
+        *[ftank(u, v, 0.09, 11) for u in (0.14, 0.34, 0.54) for v in (0.68, 0.87)],
+        ftank(0.78, 0.84, 0.09, 11),
+    ]
+
+
+# ==== 製鉄所: 鉄骨のやぐらに納まった高炉・斜めの装入コンベヤ・熱風炉・近代的な圧延の建屋 ====
+SM_WALL = "#c9d0d6"  # 圧延の建屋の鋼板の壁
+SM_BLUE = "#4f77a8"  # 壁の帯
+SM_FRAME = "#5a6068"
+GLOW = "#f08a24"  # 溶けた鉄の光（派手な色はこの 1 か所）
+
+
+def sm_blast_furnace(u, v, bridge=(-0.06, 0.4), catcher=(0.25, -0.1)):
+    """高炉: 鋳床の建屋の上に、床ごとに区切られた鉄骨のやぐらと、中のすぼまる炉体。
+    bridge は装入コンベヤの足元（炉からのずれ）、
+    catcher は除じん器（炉からのずれ。None なら描かない）。"""
+    a = 0.135  # やぐらの半分の幅
+    levels = (8, 17, 26, 35)  # 床の高さ
+
+    def rad(z):
+        return 0.115 - 0.05 * (z - 8) / 27
+
+    def post(du, dv, z, z1):
+        return box(
+            u + du - 0.008, v + dv - 0.008, u + du + 0.008, v + dv + 0.008, z, z1 - z, SM_FRAME
+        )
+
+    out = [
+        # 鋳床の建屋と、出銑口の光
+        box(u - 0.17, v - 0.16, u + 0.17, v + 0.17, 0, 8, SM_WALL, SM_FRAME),
+        *pane_row("v", v + 0.17, u - 0.13, u + 0.13, [0], 5, 1, 0.12, COAL),
+        *pane_row("v", v + 0.17, u - 0.13, u + 0.13, [0.6], 2.2, 1, 0.07, GLOW),
+        *pane_row("u", u + 0.17, v - 0.12, v + 0.13, [3], 3, 2, 0.05, WIN),
+    ]
+    c = a - 0.008
+    for k, z in enumerate(levels[:-1]):
+        z1 = levels[k + 1]
+        # 1 階ぶん: 床、左右の柱、炉体、手前の柱の順（書いた順に描く）
+        out.append(
+            merged(
+                [
+                    box(u - a, v - a, u + a, v + a, z, 0.8, SM_FRAME, METAL),
+                    post(-c, c, z + 0.8, z1),
+                    post(c, -c, z + 0.8, z1),
+                    cylinder(u, v, rad(z), z + 0.8, z1 - z - 0.8, r_top=rad(z1), c=RUST),
+                    post(c, c, z + 0.8, z1),
+                ],
+                z,
+            )
+        )
+    zt = levels[-1]
+    out += [
+        box(u - a, v - a, u + a, v + a, zt, 0.8, SM_FRAME, METAL),
+        cylinder(u, v, 0.05, zt + 0.8, 5, c=IRON),
+        box(u - 0.06, v - 0.06, u + 0.06, v + 0.06, zt + 5.8, 2.2, SM_FRAME, METAL),
+        # 装入コンベヤ（足元の受け口から炉頂へ）
+        box(
+            u + bridge[0] - 0.04,
+            v + bridge[1] - 0.04,
+            u + bridge[0] + 0.04,
+            v + bridge[1] + 0.04,
+            0,
+            3.5,
+            SM_WALL,
+            SM_FRAME,
+        ),
+        *tiered(
+            2,
+            strut(
+                (u + bridge[0], v + bridge[1], 3),
+                (u + (a if bridge[0] > a else 0), v + (a if bridge[1] > a else 0), zt + 2.5),
+                2.0,
+                SM_FRAME,
+            ),
+        ),
+    ]
+    if catcher:
+        cu, cv = u + catcher[0], v + catcher[1]
+        out += [
+            # 除じん器と、炉頂からの下り管
+            merged(
+                [
+                    *[
+                        box(cu + d - 0.006, cv - 0.006, cu + d + 0.006, cv + 0.006, 0, 3, SM_FRAME)
+                        for d in (-0.03, 0.03)
+                    ],
+                    cylinder(cu, cv, 0.045, 3, 11, cap="dome", c=IRON),
+                ]
+            ),
+            *tiered(2, strut((u, v, zt + 7), (cu, cv, 15), 1.7, IRON)),
+        ]
+    return out
+
+
+def sm_stoves(pts, h=24):
+    """熱風炉: 丸屋根の銀色の筒。"""
+    return [cylinder(u, v, 0.055, 0, h, cap="dome", c=METAL) for u, v in pts]
+
+
+def sm_stack(u, v, h=40):
+    return [
+        cylinder(u, v, 0.034, 0, h, r_top=0.026, c=WHITE),
+        cylinder(u, v, 0.027, h, 1.4, c=COAL),
+    ]
+
+
+def sm_mill(u0, v0, u1, v1, h=13, along="v"):
+    """圧延の建屋: 鋼板張りの長い建屋。ゆるい切妻の屋根と棟の換気、青い帯、少しの窓、端に搬入口。"""
+    out = [
+        box(u0, v0, u1, v1, 0, h, SM_WALL),
+        gable(u0, v0, u1, v1, h, 3.5, along, ROOF_STEEL, SM_WALL),
+        *pane_row("v", v1, u0, u1, [h - 3.2], 1.8, 1, u1 - u0, SM_BLUE),
+        *pane_row("u", u1, v0, v1, [h - 3.2], 1.8, 1, v1 - v0, SM_BLUE),
+    ]
+    if along == "v":
+        um = (u0 + u1) / 2
+        out += [
+            box(um - 0.03, v0 + 0.04, um + 0.03, v1 - 0.04, h + 3.4, 1.4, METAL, "#c9ced3"),
+            *pane_row(
+                "u", u1, v0 + 0.05, v1 - 0.05, [4], 3, max(2, round((v1 - v0) / 0.13)), 0.055, WIN
+            ),
+            *door_l(v1, um - 0.07, um + 0.07, 0, 7.5, DARK),
+        ]
+    else:
+        vm = (v0 + v1) / 2
+        out += [
+            box(u0 + 0.04, vm - 0.03, u1 - 0.04, vm + 0.03, h + 3.4, 1.4, METAL, "#c9ced3"),
+            *pane_row(
+                "v", v1, u0 + 0.05, u1 - 0.05, [4], 3, max(2, round((u1 - u0) / 0.13)), 0.055, WIN
+            ),
+            *door_r(u1, vm - 0.07, vm + 0.07, 0, 7.5, DARK),
+        ]
+    return out
+
+
+def sm_coils(pts):
+    """巻いた鋼板（コイル）。"""
+    return [cylinder(u, v, 0.035, 0, 3.2, c=METAL, cap_c="#8f969c") for u, v in pts]
+
+
+def steel_mill(t):
+    if t == 1:
+        return [
+            *sm_stoves(((0.1, 0.14), (0.22, 0.14), (0.34, 0.14))),
+            *sm_stack(0.45, 0.1),
+            *sm_mill(0.6, 0.08, 0.92, 0.6),
+            *sm_blast_furnace(0.3, 0.5),
+            *sm_coils(((0.66, 0.74), (0.76, 0.74), (0.86, 0.74), (0.71, 0.86), (0.81, 0.86))),
+        ]
+    if t == 2:
+        return [
+            *sm_stoves(((0.08, 0.12), (0.2, 0.12), (0.32, 0.12))),
+            *sm_stack(0.43, 0.08),
+            *sm_mill(0.58, 0.06, 0.94, 0.7),
+            *sm_blast_furnace(0.28, 0.48),
+            *sm_coils(
+                (
+                    (0.62, 0.8),
+                    (0.72, 0.8),
+                    (0.82, 0.8),
+                    (0.92, 0.8),
+                    (0.67, 0.91),
+                    (0.77, 0.91),
+                    (0.87, 0.91),
+                )
+            ),
+        ]
+    if t == 3:
+        return [
+            *sm_stoves(((0.08, 0.08), (0.19, 0.08), (0.3, 0.08), (0.41, 0.08))),
+            *sm_stack(0.52, 0.06),
+            *sm_blast_furnace(0.21, 0.36, bridge=(-0.1, 0.42), catcher=None),
+            *sm_blast_furnace(0.58, 0.36, bridge=(0.36, 0.1), catcher=None),
+            *sm_mill(0.3, 0.64, 0.95, 0.94, along="u"),
+            *sm_coils(((0.84, 0.28), (0.92, 0.2))),
+        ]
+    return [
+        *sm_stoves(((0.07, 0.07), (0.17, 0.07), (0.27, 0.07), (0.37, 0.07), (0.47, 0.07))),
+        *sm_stack(0.57, 0.05),
+        *sm_stack(0.66, 0.05),
+        *sm_blast_furnace(0.21, 0.34, bridge=(-0.1, 0.4), catcher=None),
+        *sm_blast_furnace(0.58, 0.34, bridge=(0.36, 0.08), catcher=None),
+        *sm_mill(0.26, 0.56, 0.96, 0.76, 12, along="u"),
+        *sm_mill(0.26, 0.8, 0.96, 0.97, 10, along="u"),
+        *sm_coils(((0.84, 0.24), (0.92, 0.16), (0.1, 0.9), (0.18, 0.84))),
+    ]
+
+
+# ==== 村・町: 壁に少しの窓。村は小さな畑、町は少し近代的な棟を混ぜる ====
+def cottage(u0, v0, u1, v1, h, r, along="u", wall=CREAM, roof=ROOF_TILE, door="v"):
+    """切妻屋根の家に、窓と扉。door は扉のある面（"v" は左の面、"u" は右の面）。"""
+    um, vm = (u0 + u1) / 2, (v0 + v1) / 2
+    out = house(u0, v0, u1, v1, h, r, along, wall, roof)
+    zw, hw = h * 0.42, min(2.6, h * 0.36)
+    if door == "v":
+        out += [
+            *door_l(v1, um - 0.025, um + 0.025, 0, min(4, h * 0.55), "#6b4a2b"),
+            *pane_row("v", v1, u0 + 0.02, um - 0.04, [zw], hw, 1, 0.04, WIN),
+            *pane_row("v", v1, um + 0.04, u1 - 0.02, [zw], hw, 1, 0.04, WIN),
+            *pane_row("u", u1, v0 + 0.03, v1 - 0.03, [zw], hw, 2, 0.04, WIN),
+        ]
+    else:
+        out += [
+            *door_r(u1, vm - 0.025, vm + 0.025, 0, min(4, h * 0.55), "#6b4a2b"),
+            *pane_row("u", u1, v0 + 0.02, vm - 0.04, [zw], hw, 1, 0.04, WIN),
+            *pane_row("u", u1, vm + 0.04, v1 - 0.02, [zw], hw, 1, 0.04, WIN),
+            *pane_row("v", v1, u0 + 0.03, u1 - 0.03, [zw], hw, 2, 0.04, WIN),
+        ]
+    return out
+
+
+def village():
+    return [
+        *cottage(0.14, 0.12, 0.42, 0.36, 7, 6, "u"),
+        *cottage(0.56, 0.16, 0.82, 0.42, 7, 6, "v", roof=ROOF_BROWN, door="u"),
+        *cottage(0.56, 0.58, 0.82, 0.84, 7, 6, "v", door="u"),
+        # 家の前の小さな畑（麦の畝と、青菜の畝）と干し草
+        *field(0.1, 0.5, 0.44, 0.74, 3, CROP, "u", 1.0),
+        *field(0.1, 0.8, 0.44, 0.94, 2, CROP_GREEN, "u", 0.8),
+        *haystack(0.9, 0.5, 0.035, 3),
+    ]
+
+
+TOWN_WHITE = "#ece7db"
+TOWN_SIDE = "#b9b2a2"
+
+
+def town_flat(u0, v0, u1, v1, h, nl, nr, wall=TOWN_WHITE):
+    """陸屋根の低い集合住宅: 階ごとの窓と、屋根の縁。"""
+    return [
+        box(u0, v0, u1, v1, 0, h, wall, TOWN_SIDE),
+        *facade(u0, v0, u1, v1, 1.6, h - 0.4, 4.4, 2.6, nl, nr, WIN, 0.05, 0.035),
+        box(u0, v0, u1, v1, h, 0.8, ROOF_CAP, ROOF_CAP_SIDE),
+    ]
+
+
+def town():
+    return [
+        # 奥に 3 階建ての集合住宅、右に瓦屋根の家、手前に店（大きな窓と日よけ）と家
+        *town_flat(0.1, 0.1, 0.46, 0.36, 14, 4, 2),
+        box(0.16, 0.16, 0.26, 0.26, 14.8, 2, METAL),
+        *cottage(0.58, 0.12, 0.86, 0.4, 9, 6, "v", roof=ROOF_BROWN, door="u"),
+        *cottage(0.1, 0.56, 0.36, 0.86, 9, 6, "v", "#e2d5bd", door="u"),
+        box(0.5, 0.56, 0.88, 0.86, 0, 10, "#e2d5bd", TOWN_SIDE),
+        *pane_row("v", 0.86, 0.53, 0.85, [0.6], 3.2, 3, 0.075, GLASS),
+        *pane_row("v", 0.86, 0.53, 0.85, [6], 2.6, 3, 0.05, WIN),
+        *pane_row("u", 0.88, 0.59, 0.83, [0.6], 3.2, 2, 0.075, GLASS),
+        *pane_row("u", 0.88, 0.59, 0.83, [6], 2.6, 2, 0.05, WIN),
+        box(0.5, 0.56, 0.88, 0.86, 10, 0.8, ROOF_CAP, ROOF_CAP_SIDE),
+        *broadleaf(0.44, 0.9, 2.0, 5.5),
+    ]
+
+
+# ==== 戦車: 迷彩の縞をやめ、車体・砲塔・長い砲身・履帯の転輪を色で分ける ====
+# 28 ピクセルの実寸でも戦車と読めるように
+TANK_HULL, TANK_HULL_TOP = "#6f7d49", "#93a364"
+TANK_TURRET, TANK_TURRET_TOP = "#56633c", "#7f8f58"
+TANK_GUN, TANK_GUN_TOP = "#3f4630", "#b4bd8c"
+TANK_WHEEL = "#9a9f88"
+
+
+def battle_tank(u0=0.6):
+    """主力戦車（u の大きい側が前）: 左右の履帯と転輪、前が一段下がる車体、後ろ寄りの角ばった砲塔、
+    前へ長く突き出た砲身と先の太い砲口。"""
+    # 部品どうしの前後が決まらない所があるので、奥から手前へ書いた順に描く 1 つの形にまとめる
+    return [
+        merged(
+            [
+                box(u0, 0.64, 1.0, 0.71, 0, 2.8, COAL, IRON),
+                box(u0 + 0.02, 0.7, 0.9, 0.93, 1.4, 3.6, TANK_HULL, TANK_HULL_TOP),
+                box(0.9, 0.7, 1.0, 0.93, 1.4, 2.0, TANK_HULL, TANK_HULL_TOP),
+                box(u0, 0.92, 1.0, 0.99, 0, 2.8, COAL, IRON),
+                *pane_row("v", 0.99, u0 + 0.02, 0.98, [0.55], 1.7, 5, 0.045, TANK_WHEEL),
+                box(u0 + 0.08, 0.74, 0.86, 0.9, 5.0, 3.6, TANK_TURRET, TANK_TURRET_TOP),
+                cylinder(u0 + 0.17, 0.85, 0.03, 8.6, 0.9, c=COAL, cap_c=IRON),
+                box(1.14, 0.786, 1.19, 0.854, 5.9, 2.1, COAL, IRON),
+                box(0.86, 0.798, 1.15, 0.842, 6.2, 1.5, TANK_GUN, TANK_GUN_TOP),
+            ]
+        )
+    ]
+
+
+# ==== 強襲揚陸艦（軍の輸送船）: 全通の平らな甲板、右舷の島形の艦橋、甲板のヘリ、艦尾のドック ====
+DECK_GRAY = "#6b747d"
+
+
+def helicopter(s, u, v, z):
+    """甲板の上のヘリ（胴と、十字の回転翼）。"""
+    return [
+        s.box(u - 0.012, v - 0.03, u + 0.012, v + 0.03, z, 1.2, MILITARY_DARK),
+        s.box(u - 0.035, v - 0.004, u + 0.035, v + 0.004, z + 1.2, 0.3, COAL),
+        s.box(u - 0.004, v - 0.04, u + 0.004, v + 0.04, z + 1.2, 0.3, COAL),
+    ]
+
+
+def assault_ship(s, wz):
+    """強襲揚陸艦。v の大きい側が船首。船の下端は水面。"""
+    deck = wz + 6.2
+    return [
+        s.ship(0.775, 0.1, 0.945, 0.9, wz, 1.6, 0.12, HULL_DARK, HULL_DARK, along="v"),
+        s.ship(0.77, 0.1, 0.95, 0.9, wz + 1.6, 4.6, 0.12, NAVY_GRAY, DECK_GRAY, along="v"),
+        # 艦尾のドックの口
+        s.box(0.81, 0.096, 0.91, 0.1, wz + 1.0, 3.4, COAL),
+        # 甲板の線（発着の位置の印）
+        s.box(0.826, 0.16, 0.832, 0.74, deck, 0.05, WHITE),
+        # 右舷（u の大きい側）の島形の艦橋・マスト・煙突
+        s.box(0.9, 0.36, 0.945, 0.6, deck, 4.2, NAVY_GRAY, ROOF_STEEL),
+        s.box(0.905, 0.5, 0.945, 0.585, deck + 4.2, 2.0, GLASS, NAVY_GRAY),
+        s.box(0.905, 0.38, 0.94, 0.44, deck + 4.2, 2.6, DARK, COAL),
+        s.cylinder(0.922, 0.47, 0.007, deck + 4.2, 7, c=IRON),
+        s.box(0.905, 0.455, 0.94, 0.485, deck + 8.4, 0.7, METAL),
+        *helicopter(s, 0.83, 0.24, deck),
+        *helicopter(s, 0.83, 0.44, deck),
+        *helicopter(s, 0.83, 0.64, deck),
+    ]
+
+
+# ==== 探鉱隊: 地質を調べる隊のキャンプ ====
+# 天幕・小さな試掘のやぐら・四輪駆動車・試料の箱・測量の標
+TENT = "#d8cfa8"
+TENT_SIDE = "#b7ad84"
+CAMP_GROUND = "#b79b6c"
+
+
+def tent(u0, v0, u1, v1, r=5.5, along="u"):
+    """三角の天幕（切妻だけの形）と、入口の暗い三角。"""
+    g = gable(u0, v0, u1, v1, 0.3, r, along, TENT, TENT_SIDE)
+    if along == "u":
+        vm = (v0 + v1) / 2
+        flap = plane_poly("u", u1, [(vm - 0.035, 0.3), (vm + 0.035, 0.3), (vm, r * 0.72)], COAL, 1)
+    else:
+        um = (u0 + u1) / 2
+        flap = plane_poly("v", v1, [(um - 0.035, 0.3), (um + 0.035, 0.3), (um, r * 0.72)], COAL, 1)
+    return [g, flap]
+
+
+def survey_pole(u, v, h=9):
+    """測量の標（紅白でなく、黄と黒の細い棒）。"""
+    return [
+        cylinder(u, v, 0.008, 0.3, h * 0.5, c=COAL),
+        cylinder(u, v, 0.008, 0.3 + h * 0.5, h * 0.5, c=YELLOW),
+    ]
+
+
+def exploration_team():
+    return [
+        *tiered(
+            0, patch([(0.14, 0.2), (0.8, 0.1), (0.92, 0.7), (0.5, 0.94), (0.1, 0.72)], CAMP_GROUND)
+        ),
+        # 試掘のやぐら（小さなボーリングの機械）と、掘り出した土
+        box(0.2, 0.2, 0.4, 0.4, 0, 1.2, IRON, "#6b655e"),
+        merged([*derrick(0.3, 0.3, 0.07, 16)], 1.2),
+        box(0.292, 0.292, 0.308, 0.308, 1.2, 12, METAL),
+        cone(0.46, 0.26, 0.06, 4, c=DIRT),
+        # 天幕 2 張り
+        *tent(0.52, 0.18, 0.8, 0.36, 6, "u"),
+        *tent(0.14, 0.52, 0.34, 0.76, 5.5, "v"),
+        # 四輪駆動車
+        box(0.56, 0.52, 0.76, 0.62, 0.3, 1.0, TIRE),
+        box(0.56, 0.515, 0.76, 0.625, 1.3, 2.4, "#c9c2a8", "#ddd7c0"),
+        box(0.58, 0.523, 0.69, 0.617, 3.7, 2.0, GLASS2, "#c9c2a8"),
+        # 試料（岩の芯）の箱と、測量の標
+        *[box(u, 0.74, u + 0.09, 0.8, 0.3, 1.8, WOOD) for u in (0.46, 0.57)],
+        box(0.5, 0.745, 0.59, 0.795, 2.1, 1.8, WOOD),
+        *survey_pole(0.82, 0.66),
+        *survey_pole(0.4, 0.88, 7),
+    ]
+
+
+# ==== 送電線の鉄塔: マスの真ん中に立つ鉄骨の塔。腕の向きで 2 種 ====
+# 線は描画側で塔の腕の先どうしを結ぶ
+PYLON = "#7d858c"
+INSULATOR = "#e8ecef"
+
+
+def pylon(arms="u", h=30.0):
+    """送電の鉄塔。arms は腕木の向き（"u" なら u の向きに腕が出る = 線は v の向きに通る）。"""
+    uc = vc = 0.5
+    half = 0.085
+
+    def leg(su, sv, t):
+        k = half * (1 - 0.82 * t)
+        return (uc + su * k, vc + sv * k, h * t)
+
+    corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    parts = [strut(leg(su, sv, 0), leg(su, sv, 1), 0.9, PYLON) for su, sv in corners]
+    for t in (0.22, 0.45, 0.66):
+        for (su, sv), (tu, tv) in zip(corners, corners[1:] + corners[:1], strict=True):
+            parts.append(strut(leg(su, sv, t), leg(tu, tv, t), 0.55, PYLON))
+    # 斜めの筋交い（見える 2 面）
+    for a, b in ((0.0, 0.22), (0.22, 0.45), (0.45, 0.66)):
+        parts.append(strut(leg(-1, 1, a), leg(1, 1, b), 0.45, PYLON))
+        parts.append(strut(leg(1, 1, a), leg(1, -1, b), 0.45, PYLON))
+    for z, w in ((h * 0.7, 0.2), (h * 0.9, 0.14)):
+        ends = (
+            [(uc - w, vc, z), (uc + w, vc, z)]
+            if arms == "u"
+            else [(uc, vc - w, z), (uc, vc + w, z)]
+        )
+        parts.append(strut(ends[0], ends[1], 0.9, PYLON))
+        for e in ends:
+            parts.append(strut(e, (e[0], e[1], z - 2.2), 0.8, INSULATOR))
+    parts.append(strut((uc, vc, h), (uc, vc, h + 2), 0.6, PYLON))
+    return [
+        box(uc - 0.1, vc - 0.1, uc + 0.1, vc + 0.1, 0, 0.6, CONCRETE, PAVEMENT),
+        merged(parts, 0.6),
+    ]
+
+
 SIZE_TIERS = {
     "steel_mill": steel_mill,
     "machinery_plant": machinery_plant,
@@ -5699,6 +6381,32 @@ for _name, _tiers in SIZE_TIERS.items():
         SHAPES[f"facility/{_name}@s{_t}"] = _tiers(_t)
 for _t in (2, 3, 4):
     SHAPES[f"facility/thermal_power_plant+fuel@s{_t}"] = thermal_power_plant(_t, fuel=True)
+
+for _name in (
+    "steel_mill",
+    "machinery_plant",
+    "building_materials_plant",
+    "food_factory",
+    "consumer_goods_factory",
+    "thermal_power_plant",
+    "refinery",
+    "textile_mill",
+    "automobile_plant",
+    "auto_parts_plant",
+    "copper_smelter",
+    "missile_plant",
+):
+    SHAPES[f"facility/{_name}"] = SIZE_TIERS[_name](1)  # 規模 1 も同じ関数から
+SHAPES["facility/thermal_power_plant+fuel"] = thermal_power_plant(1, fuel=True)
+SHAPES["facility/mine"] = mine()
+for _ore, _c in MINE_ORES.items():
+    SHAPES[f"facility/mine+{_ore}"] = mine(_c, drums=_ore == "uranium_ore")
+SHAPES["housing/village"] = village()
+SHAPES["housing/town"] = town()
+SHAPES["unit/armor"] = battle_tank()
+SHAPES["facility/exploration_team"] = exploration_team()
+SHAPES["overlay/pylon"] = pylon("u")
+SHAPES["overlay/pylon@y"] = pylon("v")
 
 
 def render(

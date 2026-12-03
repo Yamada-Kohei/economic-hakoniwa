@@ -147,10 +147,11 @@ sprites:
   facility/police@s4: sprites/facility/police@s4.svg
   facility/monument_monolith: sprites/facility/monument_monolith.svg
   facility/monument_custom: sprites/facility/monument_custom.svg
-  facility/monument_founding: sprites/facility/monument_founding.svg
+  # 絵の中の赤い旗はやめた（12-04）。flag_anchor は国旗を立てる位置（竿の下端。描画は C3 で入れる）
+  facility/monument_founding: {file: sprites/facility/monument_founding.svg, flag_anchor: [31, 42]}
   facility/monument_peace: sprites/facility/monument_peace.svg
   facility/monument_battle: sprites/facility/monument_battle.svg
-  facility/monument_cenotaph: sprites/facility/monument_cenotaph.svg
+  facility/monument_cenotaph: {file: sprites/facility/monument_cenotaph.svg, flag_anchor: [51, 17]}
   facility/monument_leader: sprites/facility/monument_leader.svg
   facility/monument_worker: sprites/facility/monument_worker.svg
   facility/monument_tower: sprites/facility/monument_tower.svg
@@ -199,14 +200,14 @@ sprites:
   housing/town: sprites/housing/town.svg
   housing/village: sprites/housing/village.svg
   # 首都の官庁は、体制で決まる建物（政治の仕組み-元首の形）の組み合わせの絵で描く
-  capital/parliament-palace: {file: sprites/capital/parliament-palace.svg, flag_anchor: [27, 4]}
+  capital/parliament-palace: {file: sprites/capital/parliament-palace.svg, flag_anchor: [28, 10]}
   capital/parliament-presidential_office: {file: sprites/capital/parliament-presidential_office.svg, flag_anchor: [34, 4]}
-  capital/official_residence-palace: {file: sprites/capital/official_residence-palace.svg, flag_anchor: [40, 4]}
+  capital/official_residence-palace: {file: sprites/capital/official_residence-palace.svg, flag_anchor: [39, 5]}
   capital/official_residence-presidential_office: {file: sprites/capital/official_residence-presidential_office.svg, flag_anchor: [32, 4]}
-  capital/party_headquarters-palace: {file: sprites/capital/party_headquarters-palace.svg, flag_anchor: [40, 5]}
+  capital/party_headquarters-palace: {file: sprites/capital/party_headquarters-palace.svg, flag_anchor: [40, 2]}
   capital/party_headquarters-presidential_office: {file: sprites/capital/party_headquarters-presidential_office.svg, flag_anchor: [35, 5]}
   # 軍事（フェーズ4-2）。部隊の印と陣地は島の俯瞰図、fleet/ は世界マップの船（横から見た絵）
-  facility/barracks: sprites/facility/barracks.svg
+  facility/barracks: {file: sprites/facility/barracks.svg, flag_anchor: [22, 31]}   # 練兵場の真ん中に国旗
   facility/naval_base: {file: sprites/facility/naval_base.svg, anchor: [32, 49]}
   facility/naval_base@sw: {file: sprites/facility/naval_base@sw.svg, anchor: [32, 49]}
   facility/naval_base@ne: sprites/facility/naval_base@ne.svg
@@ -246,6 +247,7 @@ sprites:
   facility/arms_plant: sprites/facility/arms_plant.svg
   facility/copper_smelter: sprites/facility/copper_smelter.svg
   facility/electronics_plant: sprites/facility/electronics_plant.svg
+  facility/exploration_team: sprites/facility/exploration_team.svg   # 探鉱隊のキャンプ（12-04）
   facility/fortress: sprites/facility/fortress.svg
   facility/fortress@s2: sprites/facility/fortress@s2.svg
   facility/fortress@s3: sprites/facility/fortress@s3.svg
@@ -264,7 +266,7 @@ sprites:
   fleet/transport: {file: sprites/fleet/transport.svg, anchor: [12, 10]}
   # 島の俯瞰図の船（案6・W-100。斜め上から見た絵で、世界マップの fleet/ とは別。基準点は絵の真ん中）
   ship/merchant: {file: sprites/ship/merchant.svg, anchor: [43, 26]}
-  ship/transport: {file: sprites/ship/transport.svg, anchor: [43, 26]}
+  ship/transport: {file: sprites/ship/transport.svg, anchor: [44, 23]}   # 強襲揚陸艦（12-04）
   ship/frigate: {file: sprites/ship/frigate.svg, anchor: [44, 21]}
   ship/corvette: {file: sprites/ship/corvette.svg, anchor: [44, 21]}
   ship/submarine: {file: sprites/ship/submarine.svg, anchor: [44, 21]}
@@ -284,9 +286,9 @@ sprites:
   facility/automobile_plant@s2: sprites/facility/automobile_plant@s2.svg
   facility/automobile_plant@s3: sprites/facility/automobile_plant@s3.svg
   facility/automobile_plant@s4: sprites/facility/automobile_plant@s4.svg
-  facility/barracks@s2: sprites/facility/barracks@s2.svg
-  facility/barracks@s3: sprites/facility/barracks@s3.svg
-  facility/barracks@s4: sprites/facility/barracks@s4.svg
+  facility/barracks@s2: {file: sprites/facility/barracks@s2.svg, flag_anchor: [22, 35]}
+  facility/barracks@s3: {file: sprites/facility/barracks@s3.svg, flag_anchor: [22, 41]}
+  facility/barracks@s4: {file: sprites/facility/barracks@s4.svg, flag_anchor: [22, 54]}
   facility/building_materials_plant@s2: sprites/facility/building_materials_plant@s2.svg
   facility/building_materials_plant@s3: sprites/facility/building_materials_plant@s3.svg
   facility/building_materials_plant@s4: sprites/facility/building_materials_plant@s4.svg
@@ -335,3 +337,8 @@ sprites:
 pending_sprites:
   overlay/battlefield: sprites/overlay/battlefield.svg  # 地形のあと・建物より先
   overlay/ruined: sprites/overlay/ruined.svg          # 建物の代わり（重ねない）
+  # 送電の鉄塔（12-04）。マスの真ん中に立て、腕木の先どうしを線で結ぶ。名前のままは腕木が x の向き
+  # （線は y の向きに通る）、@y は腕木が y の向き。線を掛ける高さは足元から 21 と 27 ピクセル、
+  # 腕木の先は真ん中から 0.2・0.14 マス。描画は送電線の描き直し（C5）で入れる
+  overlay/pylon: sprites/overlay/pylon.svg
+  overlay/pylon@y: sprites/overlay/pylon@y.svg

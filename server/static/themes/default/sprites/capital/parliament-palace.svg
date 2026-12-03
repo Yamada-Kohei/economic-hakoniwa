@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="73" viewBox="0 0 64 73">
-<g transform="translate(0 41)" stroke-linejoin="round" stroke-width="0.4">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="71" viewBox="0 0 64 71">
+<g transform="translate(0 39)" stroke-linejoin="round" stroke-width="0.4">
 <polygon points="3.84,16.00 32.00,30.08 32.00,29.48 3.84,15.40" fill="#a5a097" stroke="#a5a097"/>
 <polygon points="60.16,16.00 32.00,30.08 32.00,29.48 60.16,15.40" fill="#858179" stroke="#858179"/>
 <polygon points="32.00,1.32 60.16,15.40 32.00,29.48 3.84,15.40" fill="#d9d4c8" stroke="#d9d4c8"/>
@@ -18,12 +18,6 @@
 <polygon points="17.28,11.24 39.68,22.44 39.68,8.44 17.28,-2.76" fill="#af9d71" stroke="#af9d71"/>
 <polygon points="49.92,17.32 39.68,22.44 39.68,8.44 49.92,3.32" fill="#8d7f5b" stroke="#8d7f5b"/>
 <polygon points="27.52,-7.88 49.92,3.32 39.68,8.44 17.28,-2.76" fill="#d6c08a" stroke="#d6c08a"/>
-<path d="M 27.52 -29.13 A 0.23 0.11 0 0 1 27.29 -29.24 L 27.29 -39.24 L 27.52 -39.24 Z" fill="#8b9095" stroke="#8b9095"/>
-<path d="M 27.52 -29.13 A 0.23 0.11 0 0 0 27.75 -29.24 L 27.75 -39.24 L 27.52 -39.24 Z" fill="#707478" stroke="#707478"/>
-<path d="M 27.29 -39.24 A 0.23 0.11 0 1 0 27.75 -39.24 A 0.23 0.11 0 1 0 27.29 -39.24 Z" fill="#aab0b6" stroke="#aab0b6"/>
-<polygon points="27.58,-34.61 29.82,-33.49 29.82,-37.49 27.58,-38.61" fill="#a43a30" stroke="#a43a30"/>
-<polygon points="30.02,-33.59 29.82,-33.49 29.82,-37.49 30.02,-37.59" fill="#842f26" stroke="#842f26"/>
-<polygon points="27.78,-38.71 30.02,-37.59 29.82,-37.49 27.58,-38.61" fill="#c8473a" stroke="#c8473a"/>
 <path d="M 27.52 -26.68 A 0.63 0.32 0 0 1 26.89 -27.00 L 27.43 -33.00 L 27.52 -33.00 Z" fill="#af9d71" stroke="#af9d71"/>
 <path d="M 27.52 -26.68 A 0.63 0.32 0 0 0 28.15 -27.00 L 27.61 -33.00 L 27.52 -33.00 Z" fill="#8d7f5b" stroke="#8d7f5b"/>
 <path d="M 27.43 -33.00 A 0.09 0.05 0 1 0 27.61 -33.00 A 0.09 0.05 0 1 0 27.43 -33.00 Z" fill="#d6c08a" stroke="#d6c08a"/>
