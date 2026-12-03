@@ -7,6 +7,13 @@ import assert from "node:assert/strict";
 import { OrderQueue, queueSummary } from "../../server/static/js/island/orders.js";
 
 const bars = [{ textContent: "" }];
+
+// /jsi18n/ のカタログ（Django の JavaScriptCatalog）と同じ動きの代わり。訳が無い文言は原文のまま出る。
+globalThis.gettext = (msgid) => msgid;
+globalThis.ngettext = (one, _many, _n) => one;
+globalThis.interpolate = (fmt, obj, named) =>
+  named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt;
+
 globalThis.document = {
   getElementById: () => null, querySelector: () => null, cookie: "",
   querySelectorAll: (s) => (s === "[data-orders-bar-text]" ? bars : []),
