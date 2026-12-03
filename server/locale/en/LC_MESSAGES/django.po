@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 04:59+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 19:05+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -936,8 +936,8 @@ msgstr "IDs change per board and per day, and identify the same person writing o
 msgid "ID を NG"
 msgstr "Block ID"
 
-#: server/web/api.py:1131
-#: server/web/api.py:1267
+#: server/web/api.py:1222
+#: server/web/api.py:1361
 #: server/web/founding.py:79
 msgid "JSON で送ってください"
 msgstr "Please send in JSON"
@@ -1140,7 +1140,7 @@ msgstr "On iPhone and iPad, use \"Add to Home Screen\" from Safari's share, open
 msgid "id は命令の番号（summary の orders.pending の id）です"
 msgstr "id is the order number (the id in summary's orders.pending)"
 
-#: server/web/api.py:1203
+#: server/web/api.py:1297
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
 
@@ -1148,7 +1148,7 @@ msgstr "Send the list of order IDs as JSON in ids"
 msgid "intro・era・new_era のどれかを指定してください"
 msgstr "Specify one of intro, era, or new_era"
 
-#: server/web/api.py:1519
+#: server/web/api.py:1614
 msgid "last は更新履歴の番号（整数）にしてください"
 msgstr "Make last an update history number (an integer)"
 
@@ -1156,7 +1156,7 @@ msgstr "Make last an update history number (an integer)"
 msgid "letters・board で公電と掲示板を読み、要るなら返事を書きます。"
 msgstr "Read letters and the board with letters / board, and write replies if needed."
 
-#: server/web/api.py:1006
+#: server/web/api.py:1071
 msgid "orders の一覧を JSON で送ってください"
 msgstr "Send the list of orders as JSON in orders"
 
@@ -1355,7 +1355,7 @@ msgstr "{island} Company {number}"
 msgid "{island}国営企業{number}"
 msgstr "{island} State-owned Company {number}"
 
-#: server/web/api.py:1022
+#: server/web/api.py:1087
 msgid "{kind, payload} の形で送ってください"
 msgstr "Send in the form {kind, payload}"
 
@@ -2258,7 +2258,7 @@ msgstr "What to do now"
 msgid "いまは食べられていますが、体はまだ戻っていません"
 msgstr "They are eating now, but their bodies have not yet recovered"
 
-#: server/web/api.py:1063
+#: server/web/api.py:1154
 msgid "いま更新中か、別の書き換えと重なりました。数秒おいてもう一度送ってください"
 msgstr "It is being updated now, or overlapped with another write. Wait a few seconds and send again"
 
@@ -2577,12 +2577,12 @@ msgstr "This contract is {how_long}."
 msgid "この島ではこの資源の市場の記録・生産・在庫がありません。"
 msgstr "On this island there are no market records, production or stock for this resource."
 
-#: server/web/api.py:1094
-#: server/web/api.py:999
+#: server/web/api.py:1185
+#: server/web/api.py:1064
 msgid "この島の命令は持ち主だけが変えられます"
 msgstr "Only the owner can change this island's orders"
 
-#: server/web/api.py:1263
+#: server/web/api.py:1357
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
 
@@ -2780,7 +2780,7 @@ msgstr "Check whether the connector is on in that conversation (for Claude, \"+\
 msgid "その分、働き口が減り、失業が増えることがあります。"
 msgstr "In exchange, jobs decrease and unemployment may increase."
 
-#: server/web/api.py:1070
+#: server/web/api.py:1161
 msgid "その命令はもうありません（実行されたか、ほかの画面で消されました）"
 msgstr "That order no longer exists (it was executed, or was deleted on another screen)"
 
@@ -3996,7 +3996,7 @@ msgstr "Log in"
 msgid "ログインして、画面の上の見出しの右にある自分のログイン名を押します。アカウントの画面が開きます。"
 msgstr "Log in and press your login name on the right of the heading at the top of the screen. The account screen opens."
 
-#: server/web/api.py:1514
+#: server/web/api.py:1609
 msgid "ログインしてください"
 msgstr "Please log in"
 
@@ -4397,7 +4397,7 @@ msgstr "State of the world"
 msgid "世界の画面"
 msgstr "World Screen"
 
-#: hakoniwa_core/autoplan.py:1678
+#: hakoniwa_core/autoplan.py:1799
 msgid "世界の貿易圏"
 msgstr "World Trade Bloc"
 
@@ -6709,7 +6709,7 @@ msgstr "When it runs out, coal in the state warehouse is used (state-run directl
 msgid "列には %(n)s 件まで前もって並べられます。"
 msgstr "Up to %(n)s orders can be lined up in the queue in advance."
 
-#: server/web/api.py:319
+#: server/web/api.py:320
 msgid "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
 msgstr "It is built at the {name} stage from the start. On top of the works for a manual farm, it takes the construction period and materials (machinery and the like) of the works up to {name}."
 
@@ -7768,7 +7768,7 @@ msgstr "JavaScript is required to enter orders."
 msgid "命令の列"
 msgstr "Order Queue"
 
-#: server/web/api.py:1066
+#: server/web/api.py:1157
 msgid "命令の列が、読んだ後にほかの画面か道具で変わりました。読み直してから送ってください（version は今の版）"
 msgstr "The order list changed on another screen or tool after you read it. Reload and send again (version is the current version)"
 
@@ -7834,13 +7834,13 @@ msgstr "The order type (id in defs section=orders)"
 msgid "命令の重さ"
 msgstr "Order Weight"
 
-#: server/web/api.py:1135
-#: server/web/api.py:1010
+#: server/web/api.py:1226
+#: server/web/api.py:1075
 msgid "命令は {limit} 個まで並べられます"
 msgstr "Up to {limit} orders can be queued"
 
-#: server/web/api.py:1133
-#: server/web/api.py:1269
+#: server/web/api.py:1224
+#: server/web/api.py:1363
 msgid "命令は1つずつ {kind, payload} の形で送ってください"
 msgstr "Send orders one at a time in the form {kind, payload}"
 
@@ -10600,6 +10600,10 @@ msgstr "Orders that have not arrived %(late)s turns past their expected arrival 
 msgid "展望塔"
 msgstr "Observation Tower"
 
+#: server/templates/web/island.html:86
+msgid "山や建物の裏のマスは、その辺りを押すか、マスを選んでから矢印のキーで隣へ動かして選べます。選んだマスは黄色の枠と矢印で示します。"
+msgstr "To pick a tile hidden behind a mountain or building, tap around it, or select a tile and move to its neighbours with the arrow keys. The selected tile is shown with a yellow outline and arrow."
+
 #: server/templates/web/help.html:3597
 msgid "山や森、町、陣地、要塞は守る側の助けになります。"
 msgstr "Mountains, forests, towns, trenches, and fortresses help the defending side."
@@ -13336,7 +13340,7 @@ msgstr "Change in Facility Stock"
 msgid "施設の帳簿には、払えなかった分も賃金として載ります。"
 msgstr "Wages that could not be paid also appear as wages in a facility's ledger."
 
-#: server/web/api.py:664
+#: server/web/api.py:729
 msgid "施設の帳簿は島の持ち主だけが見られます"
 msgstr "Only the island's owner can view a facility's books"
 
@@ -19118,7 +19122,7 @@ msgstr "Market for Each Good"
 msgid "財と1ターンの量と、続けるターン数を決めます。"
 msgstr "Set the good, the quantity per turn, and the number of turns to continue."
 
-#: server/web/api.py:180
+#: server/web/api.py:181
 msgid "財の量と 1 単位あたりの値段は、画面・国の要約と同じ見せる単位（重さの財は実物のトン）で書きます"
 msgstr "Write quantities of goods and prices per unit in the same display units as the screens and country summary (for goods by weight, actual tons)"
 

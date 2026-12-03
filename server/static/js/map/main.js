@@ -507,6 +507,19 @@ if (minimap) {
 }
 
 popover.querySelector("[data-close]").addEventListener("click", () => { select(null); canvas.focus({ preventScroll: true }); });
+
+// 矢印のキーで選んだマスを隣へ動かす。山や高い建物の裏に隠れたマスも、手前のマスから辿って選べる。
+// ↑ は奥（y を減らす。画面の右上）、→ は x を増やす（右下）、↓ は手前（左下）、← は左上
+const ARROW_STEPS = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0] };
+canvas.addEventListener("keydown", (e) => {
+  const step = ARROW_STEPS[e.key];
+  if (!step || !state.selected || e.altKey || e.ctrlKey || e.metaKey) return;
+  const x = state.selected.x + step[0];
+  const y = state.selected.y + step[1];
+  e.preventDefault();
+  if (x < 0 || y < 0 || x >= map.size || y >= map.size) return;
+  select({ x, y });
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && panel.marking) {
     panel.endMarking();

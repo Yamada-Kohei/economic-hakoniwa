@@ -19,7 +19,7 @@ const SITE_FOOT = 0.8; // 施設の平らな所から元の斜面へ戻る幅（
 const SITE_RELAX = 150; // 帯の外や奥へ、抑えを緩める速さ（ピクセル）
 const PEAK_GAP = 1.8; // 峰どうしの間（マスの幅を 1 として）
 const RELIEF = 0.45; // 尾根と谷の深さ（中腹の高さに対する割合）
-const PEAK_STEEP = 70; // 峰の高さの上限 = PEAK_STEEP × (縁までの距離 + 0.6)。縁の近くで尖りすぎない
+const PEAK_STEEP = 55; // 峰の高さの上限 = PEAK_STEEP × (縁までの距離 + 0.6)。縁の近くで尖りすぎない
 const TREE_LINE = 0.6; // 木が生える高さの上限（頂上の高さに対する割合）
 const TREE_DENSITY = 1.1; // 裾での木の多さ（升ごとに植える割合。上ほど減る）
 const TREE_LIT = "#346630"; // 木の明るい側（森の地形の絵と同じ）
@@ -32,9 +32,9 @@ const FACET_SOFT = 1; // 面の向きを周りの升とどれだけならすか�
 const SUB = 4; // 1 マスの格子の分け方（4×4 の升に、三角形 32 枚）
 const GAMMA = 1.3; // 1 より大きいと裾がなだらかに広がり、上ほど急になる（実際の山の形）
 const PEAK_BASE = 40; // 頂上の高さの物差し（ピクセル）。1 マスの山の絵の頂上（上面の真ん中から 40 ほど）
-const PEAK_POWER = 0.42; // マスの数 k に対して高さ = PEAK_BASE × k^PEAK_POWER
-const PEAK_MAX = 150; // 高さの上限（ピクセル）
-const SNOW_FROM = 105; // 頂上がこれより高い山だけ雪を載せる（ピクセル）
+const PEAK_POWER = 0.32; // マスの数 k に対して高さ = PEAK_BASE × k^PEAK_POWER（12-04 本人「山ちょっと高すぎる」で 0.42 から下げた）
+const PEAK_MAX = 95; // 高さの上限（ピクセル。12-04 に 150 から下げた。裏のマスが隠れすぎないように）
+const SNOW_FROM = 85; // 頂上がこれより高い山だけ雪を載せる（ピクセル）
 const LIGHT = normalize([-0.22, 0.55, 1]); // 光の向き（u: 右下、v: 左下、上）。左の面（v 向き）が明るく、右の面（u 向き）が暗い
 const Z_UNIT = 30; // 高さのピクセルを格子の単位に直す割り（陰の付き方だけに使う）
 
