@@ -23,7 +23,7 @@
 | 番号 | 決まり（一行） | 状態 | 設定の名前 | 試験 |
 | --- | --- | --- | --- | --- |
 | FM-01 | 施設の種類・建てる場所・働き手・作り方（レシピ）・産業の分類は定義データ（`packs/base/data/facilities.yaml`）に持つ。町の住宅・役所・学校・銀行・運送業・港・海運業・商社・サービスも施設として定義する | 決定 |  | （未確認） |
-| FM-02 | プレイヤーは命令で施設を建て、取り壊す。工事は工期の間に資材と作業員で進め（タブ 8）、取り壊すと在庫は国の倉庫に戻り、送電線も外れる | 決定 |  | tests/core/test_rules.py::test_build_order_checks, ::test_demolish_returns_stock_and_removes_power_line |
+| FM-02 | プレイヤーは命令で施設を建て、取り壊す。工事は工期の間に資材と作業員で進め（タブ 8。切り替え `contractor.sites` が入なら人手はまず土木業者に頼む。IN-39〜IN-42）、取り壊すと在庫は国の倉庫に戻り、送電線も外れる | 決定 |  | tests/core/test_rules.py::test_build_order_checks, ::test_demolish_returns_stock_and_removes_power_line |
 | FM-03 | 稼働率は人手・投入財・電力の充足率の一番低いものと操業目標で決まる。産出は基本の産出量×稼働率×生産性で、生産性はインフラ・教育・汚染・自然条件・経験・集積の係数の積。どれが効くかはレシピの `factors` で決める | 決定 | `infrastructure.factor`, `infrastructure.pollution_floor` | tests/core/test_infrastructure.py::test_infrastructure_and_education_change_productivity |
 | FM-04 | 施設の会計は、民営（独立採算）・国営の独立採算・国営の国庫直轄の3つ。国営の形は建てるときに経済体制の既定（regimes.yaml の `state_accounting`）で決まり、命令で変えられる | 決定 |  | （未確認） |
 | FM-05 | （FM-36 に置き換え）施設1つがお金の主体1つで、民営の持ち主は資本家階級1つ（企業という単位がない） | 置き換え（回7） |  | （未確認） |
