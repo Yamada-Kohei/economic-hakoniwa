@@ -35,7 +35,7 @@ def _idle_island(game, traded, fleet):  # noqa: F811
     f.economy["capital"] = 6000
     f.economy["depreciated"] = 3000
     f.economy[ship_exit.EXIT_USED] = [0] * turns
-    f.economy["ships_short"] = [0] * 12
+    f.economy[ship_exit.EXIT_SHORT] = [0] * turns
     f.economy["ships_wanted"] = 0
     return world, island, f
 
@@ -98,9 +98,9 @@ def test_young_ships_are_not_scrapped(game, traded, on):  # noqa: F811
 def test_nothing_is_scrapped_while_ships_are_short_or_on_order(game, traded, on):  # noqa: F811
     old = _old(game, traded[0])
     world, island, f = _idle_island(game, traded, [[old, 3 * ONE]])
-    f.economy["ships_short"][-1] = 1
+    f.economy[ship_exit.EXIT_SHORT][5] = 1  # 窓の途中の 1 ターンでも足りなければ解体しない
     assert ship_exit.exit_idle(island, game.defs, game.config, world.turn) == 0
-    f.economy["ships_short"] = [0] * 12
+    f.economy[ship_exit.EXIT_SHORT] = [0] * len(f.economy[ship_exit.EXIT_SHORT])
     f.economy["ships_wanted"] = ONE
     assert ship_exit.exit_idle(island, game.defs, game.config, world.turn) == 0
     f.economy["ships_wanted"] = 0
@@ -135,3 +135,13 @@ def test_close_turn_keeps_the_use_history_only_when_on(game, traded, on):  # noq
     for _ in range(keep + 5):
         ships.close_turn(island, game.config, 0, 0)
     assert len(f.economy[ship_exit.EXIT_USED]) == keep
+
+
+def test_a_margin_over_the_peak_and_whole_ships_only(game, traded, on):  # noqa: F811
+    old = _old(game, traded[0])
+    # 直近に 2 隻が航海に出ていた: 2 × 1.25 を切り上げて 3 隻 + keep_ships(1) = 4 隻が要る
+    world, island, f = _idle_island(game, traded, [[old, 5 * ONE + 400]])
+    f.economy[ship_exit.EXIT_USED][5] = 2 * game.config.get("trade.ship_capacity") * ONE
+    assert ship_exit.spare_ships(island, game.config, f) == ONE  # 5.4 - 4 = 1.4 → 整数の 1 隻
+    f.economy["fleet"] = [[old, 4 * ONE + 900]]
+    assert ship_exit.spare_ships(island, game.config, f) == 0  # 端数だけ余っても手放さない

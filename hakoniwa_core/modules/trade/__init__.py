@@ -2827,6 +2827,7 @@ class _Round:
                 keep = self.config.get("trade.cost_turns")
                 history = [*shipping.economy.get("ships_short", []), int(here.ship_short)]
                 shipping.economy["ships_short"] = history[-keep:]
+                ship_exit.record_short(self.config, shipping, bool(here.ship_short))
                 loads = [*shipping.economy.get(ship_orders.SHORT_LOAD, []), here.ship_short_load]
                 shipping.economy[ship_orders.SHORT_LOAD] = loads[-keep:]
             if self.config.get("trade.shipping_reentry"):

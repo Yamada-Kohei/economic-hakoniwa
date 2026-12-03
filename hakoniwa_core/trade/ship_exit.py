@@ -6,10 +6,11 @@
 
 解体する船（trade.ship_exit）:
 
-- 直近 idle_turns ターンの間、船が足りずに荷を残していない（ships_short がすべて 0）、造船所への
-  注文も市場の買いもない、在庫の船もない。
-- 直近 idle_turns ターンに航海に出ていた船の数の最大を切り上げた数に keep_ships を足した数を、船団が
-  超えている（超えた分が余り）。
+- 直近 idle_turns ターンの間、1 ターンも船が足りずに荷を残していない、造船所への注文も市場の
+  買いもない、在庫の船もない。
+- 直近 idle_turns ターンに航海に出ていた船の最大に margin を掛けて切り上げ、keep_ships を足した
+  数を、船団が 1 隻以上超えている（超えた整数の隻数が余り。margin は、船を買い直して届くまでの間に
+  荷が伸びる分の余裕。端数の船は手放さない）。
 - 余りのうち、使い始めてから寿命の min_age 割を過ぎた古い船から、1 ターンに per_turn 隻まで。
 
 解体した船の鋼（造船所の作り方の鋼の量 ÷ 船の産出 × salvage）は国の倉庫に入って市場に出る。国は
@@ -31,6 +32,9 @@ from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import send_to_market, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
 
+EXIT_SHORT = (
+    "exit_short"  # 海運業の economy: 直近 idle_turns ターンの、船が足りずに荷を残したか（0・1）
+)
 EXIT_USED = "exit_used"  # 海運業の economy: 直近 idle_turns ターンの、航海に出ていた船の重さ
 SCRAP_GOOD = "steel"  # 船体から戻る財（造船所の投入のうち、鋼）
 
@@ -45,6 +49,14 @@ def record_use(config: GameConfig, f) -> None:
         return
     keep = config.get("trade.ship_exit.idle_turns")
     f.economy[EXIT_USED] = [*f.economy.get(EXIT_USED, []), ships.busy(f)][-keep:]
+
+
+def record_short(config: GameConfig, f, short: bool) -> None:
+    """ターンの終わりに、船が足りずに荷を残したかを残す（貿易の段の _close が呼ぶ）。"""
+    if not enabled(config):
+        return
+    keep = config.get("trade.ship_exit.idle_turns")
+    f.economy[EXIT_SHORT] = [*f.economy.get(EXIT_SHORT, []), int(short)][-keep:]
 
 
 def steel_per_ship(defs: Defs, config: GameConfig) -> int:
@@ -65,13 +77,18 @@ def spare_ships(island: IslandState, config: GameConfig, f) -> int:
     history = f.economy.get(EXIT_USED, [])
     if len(history) < settings["idle_turns"]:
         return 0
-    if any(f.economy.get("ships_short", [])) or f.economy.get("ships_wanted", 0) > 0:
+    if any(f.economy.get(EXIT_SHORT, [1])) or f.economy.get("ships_wanted", 0) > 0:
         return 0
     held = stock.total(f.stock, config.get("trade.ship_good"))
     if ship_orders.on_order(island, f) > 0 or held > 0:
         return 0
-    peak = -(-ships.ships_of_load(config, max(history)) // QUANTITY_SCALE) * QUANTITY_SCALE
-    return max(0, ships.fleet(f) - peak - settings["keep_ships"] * QUANTITY_SCALE)
+    # 要る船 = 直近の最大に余裕（margin。船が届くまでの伸び）を掛けて切り上げ、keep_ships を足した数
+    peak = ships.ships_of_load(config, max(history)) * (1 + settings["margin"])
+    need = (
+        -(-round(peak) // QUANTITY_SCALE) * QUANTITY_SCALE + settings["keep_ships"] * QUANTITY_SCALE
+    )
+    spare = ships.fleet(f) - need
+    return max(0, spare // QUANTITY_SCALE * QUANTITY_SCALE)  # 1 隻に満たない端数は手放さない
 
 
 def exit_idle(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> int:
