@@ -3,22 +3,29 @@
 // （地形のマス・高さ・当たり判定）は変えない。1 マスだけの山は、これまでどおり terrain/mountain の絵。
 //
 // 形の作り方: 各マスを SUB×SUB の小さな格子に分け、格子の点ごとに高さを決める。
-// 高さ = 頂上の高さ × f^GAMMA、f = (縁までの距離) / (縁までの距離 + 頂上までの距離)。
-// 縁（山でないマスとの境）で 0、頂上で 1、その間はなめらかにつながる。細長い尾根でも、
-// へこんだ形でも、頂上から縁へ下っていく一つの山になる。隣のマスと共有する点は同じ式で
-// 決まるので、マスの境目で段差が出ない。頂上は縁から一番遠い格子の点、縁から FOOT までは
-// なめらかに立ち上げる。描くのはマスごと（奥から手前の順は renderer.js のまま）で、マスの中も
-// 升を奥から手前へ描くので、手前の斜面や建物が奥を正しく隠す。
+// 峰ごとに f = (縁までの距離) / (縁までの距離 + 峰までの距離) を求め、高さ = 峰の高さ × f^GAMMA の
+// いちばん高いもの。縁（山でないマスとの境）で 0、峰で最大、その間はなめらかにつながり、峰と峰の間は
+// 鞍部になる。主峰は縁から一番遠い点、大きな山塊には低めの峰を足す。中腹には座標から決まる揺らぎで
+// 尾根と谷を刻み、裾から中腹のなだらかな所には針葉樹を植える（乱数は使わず、いつも同じ形）。
+// 隣のマスと共有する点は同じ式で決まるので、マスの境目で段差が出ない。描くのはマスごと（奥から手前の
+// 順は renderer.js のまま）で、マスの中も升を奥から手前へ描くので、手前の斜面や建物が奥を正しく隠す。
 
-const TIP = 0.35; // 頂上の丸み（マスの幅を 1 として）
+const TIP = 0.5; // 頂上の丸み（マスの幅を 1 として）
 const FOOT = 0.45; // 裾の立ち上がりの幅（マスの幅を 1 として）
 const SITE_SHARE = 0.9; // 山塊の中に建つ施設の平らな所の高さ（その場所の山の高さに対する割合。少し削った台地）
 const SITE_CLEAR = -4; // 施設のすぐ手前の斜面が、平らな所より高くてよい分（ピクセル。負なら低く）
 const SITE_SLOPE = 16; // 施設から手前へ 1 マス進むごとに許す高さ（ピクセル）
 const SITE_FOOT = 0.8; // 施設の平らな所から元の斜面へ戻る幅（マスの幅を 1 として）
 const SITE_RELAX = 150; // 帯の外や奥へ、抑えを緩める速さ（ピクセル）
+const PEAK_GAP = 1.8; // 峰どうしの間（マスの幅を 1 として）
+const RELIEF = 0.55; // 尾根と谷の深さ（中腹の高さに対する割合）
+const PEAK_STEEP = 70; // 峰の高さの上限 = PEAK_STEEP × (縁までの距離 + 0.6)。縁の近くで尖りすぎない
+const TREE_LINE = 0.6; // 木が生える高さの上限（頂上の高さに対する割合）
+const TREE_DENSITY = 1.1; // 裾での木の多さ（升ごとに植える割合。上ほど減る）
+const TREE_LIT = "#346630"; // 木の明るい側（森の地形の絵と同じ）
+const TREE_SHADE = "#2a5226"; // 木の暗い側
 const SUB = 4; // 1 マスの格子の分け方（4×4 の升に、三角形 32 枚）
-const GAMMA = 0.8; // 1 より小さいと肩が張り、どっしりした山になる
+const GAMMA = 1.3; // 1 より大きいと裾がなだらかに広がり、上ほど急になる（実際の山の形）
 const PEAK_BASE = 40; // 頂上の高さの物差し（ピクセル）。1 マスの山の絵の頂上（上面の真ん中から 40 ほど）
 const PEAK_POWER = 0.42; // マスの数 k に対して高さ = PEAK_BASE × k^PEAK_POWER
 const PEAK_MAX = 150; // 高さの上限（ピクセル）
@@ -173,18 +180,50 @@ function makeCluster(cells, isSite) {
       }
     }
   }
-  const peak = Math.min(PEAK_MAX, PEAK_BASE * cells.length ** PEAK_POWER);
+  // 峰: いちばん高い主峰のほかに、大きな山塊には低めの峰をいくつか立てる（一つの円すいに見えない
+  // ように）。縁から遠いマスの真ん中から、ほかの峰と PEAK_GAP 以上離れたものを選ぶ
+  const summits = [{ u: summit.u, v: summit.v, w: 1 }];
+  const extra = Math.floor((cells.length - 3) / 6);
+  if (extra > 0) {
+    const candidates = cells
+      .filter(([x, y]) => !isSite(x, y))
+      .map(([x, y]) => ({ u: x + 0.5, v: y + 0.5, d: roundDist(x + 0.5, y + 0.5), r: hash01(x * 7 + 3, y * 13 + 5) }))
+      .filter((c) => c.d >= 0.3)
+      .sort((p, q) => q.d + 0.3 * q.r - (p.d + 0.3 * p.r));
+    for (const c of candidates) {
+      if (summits.length > extra) break;
+      if (summits.some((s) => Math.hypot(s.u - c.u, s.v - c.v) < PEAK_GAP)) continue;
+      summits.push({ u: c.u, v: c.v, w: 0.55 + 0.25 * c.r, d: c.d });
+    }
+  }
+  const peak = Math.min(PEAK_MAX, PEAK_BASE * cells.length ** PEAK_POWER, PEAK_STEEP * (summit.d + 0.6));
+  // 縁に近い峰は低くする（細い塔のように尖らないように）
+  for (const s of summits) if (s.d !== undefined) s.w = Math.min(s.w, (PEAK_STEEP * (s.d + 0.6)) / peak);
   const natural = (u, v, gu, gv) => {
     const de = edgeDist(u, v);
     if (de <= 1e-9) return 0;
-    const ds = Math.hypot(u - summit.u, v - summit.v, TIP) - TIP; // 頂上を少し丸める
     const dr = Math.max(roundDist(u, v), 1e-6);
-    const f = dr / (dr + ds);
-    // 岩肌のでこぼこ: 格子の点ごとに決まった揺らぎ（乱数は使わない）。頂上と裾では小さく
-    const wobble = 1 + 0.16 * (hash01(gu, gv) - 0.5) * Math.sin(Math.PI * Math.min(1, f));
+    // 峰ごとの山の高さのうち、いちばん高いもの（峰と峰の間は鞍部になる）
+    let best = 0;
+    let fMain = 0;
+    for (const s of summits) {
+      const ds = Math.hypot(u - s.u, v - s.v, TIP) - TIP; // 頂上を少し丸める
+      const f = dr / (dr + ds);
+      const h = s.w * f ** GAMMA;
+      if (h > best) best = h;
+      if (s.w === 1) fMain = f;
+    }
+    // 尾根と谷: 座標から決まるなめらかな揺らぎ（乱数は使わない）を、中腹ほど強くかける。
+    // 尾根の形にするため、揺らぎの真ん中を折り返す（1 - |2n - 1|）
+    const n = 0.65 * valueNoise(u / 0.9, v / 0.9) + 0.35 * valueNoise(u / 0.45 + 17, v / 0.45 + 29);
+    const ridge = 1 - Math.abs(2 * n - 1);
+    const mid = Math.sin(Math.PI * Math.min(1, Math.max(fMain, best)));
+    const relief = 1 + RELIEF * (ridge - 0.55) * mid;
+    // 岩肌の細かいでこぼこ（格子の点ごと）
+    const wobble = 1 + 0.08 * (hash01(gu, gv) - 0.5) * mid;
     // 裾: 縁から FOOT までは、なめらかに立ち上げる（縁でぎざぎざの崖にならないように）
     const e = Math.min(1, de / FOOT);
-    return peak * f ** GAMMA * wobble * e * e * (3 - 2 * e);
+    return peak * best * relief * wobble * e * e * (3 - 2 * e);
   };
   // 山塊の中に建つ施設のマスは、中腹の平らな所（高さ lift）にする。縁に接するマスは地面の高さのまま
   const siteLift = new Map();
@@ -244,7 +283,16 @@ function makeCluster(cells, isSite) {
     heights.set(k, h);
     return h;
   };
-  return { size: cells.length, peak, heightAt, sites: siteLift, tris: new Map() };
+  return { size: cells.length, peak, summits, heightAt, sites: siteLift, tris: new Map() };
+}
+
+/** なめらかな揺らぎ 0〜1（整数の格子点に決まった数を置き、その間をなめらかにつなぐ。乱数は使わない）。 */
+function valueNoise(x, y) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash01(x0, y0), b = hash01(x0 + 1, y0), c = hash01(x0, y0 + 1), d = hash01(x0 + 1, y0 + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
 /** 格子の点ごとに決まった 0〜1 の数（座標の混ぜ合わせ。乱数は使わない）。 */
@@ -280,7 +328,12 @@ export function drawMassifTile(ctx, cluster, x, y, px, top, theme) {
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineWidth = 0.6;
-  for (const { p, color } of tris) {
+  for (const item of tris) {
+    if (item.tree) {
+      drawTree(ctx, item, px, top);
+      continue;
+    }
+    const { p, color } = item;
     ctx.fillStyle = color;
     ctx.strokeStyle = color;
     ctx.beginPath();
@@ -321,10 +374,47 @@ export function tileTriangles(cluster, x, y, theme) {
       // 升を左右の頂点（b と d）を結ぶ線で奥（a 側）と手前（c 側）に分け、奥から描く
       tris.push(triangle(a, b, d, cluster, gx, gy));
       tris.push(triangle(b, c, d, cluster, gx, gy));
+      // 裾から中腹の、なだらかな所には針葉樹を植える（森の地形の絵と同じ形と色）。升の手前の斜面より先に描く
+      const tree = treeAt(a, b, c, d, cluster, gx + i, gy + j);
+      if (tree) tris.push(tree);
     }
   }
   cluster.tris.set(key, tris);
   return tris;
+}
+
+/** 升（a 奥・b 右・c 手前・d 左）に木を 1 本植えるか。植えるなら置き場所と大きさ。 */
+function treeAt(a, b, c, d, cluster, ci, cj) {
+  const hAvg = (a.h + b.h + c.h + d.h) / 4;
+  const t = hAvg / Math.max(cluster.peak, 1);
+  if (t < 0.03 || t > TREE_LINE) return null;
+  const steep = Math.max(a.h, b.h, c.h, d.h) - Math.min(a.h, b.h, c.h, d.h);
+  if (steep > 30) return null; // 急な所は岩肌
+  const r = hash01(ci * 5 + 1, cj * 11 + 2);
+  if (r > TREE_DENSITY * (1 - t / TREE_LINE)) return null;
+  const k = 1.1 + 0.6 * hash01(ci + 41, cj + 23);
+  const ox = (hash01(ci + 3, cj + 9) - 0.5) * 6;
+  const x = (a.sx + b.sx + c.sx + d.sx) / 4 + ox;
+  const y = (a.sy + b.sy + c.sy + d.sy) / 4 + 2;
+  return { tree: true, x, y, w: 5.4 * k, h: 9.4 * k };
+}
+
+function drawTree(ctx, t, px, top) {
+  const x = px + t.x, y = top + t.y;
+  ctx.fillStyle = TREE_LIT;
+  ctx.beginPath();
+  ctx.moveTo(x - t.w / 2, y);
+  ctx.lineTo(x, y - t.h);
+  ctx.lineTo(x, y + t.w * 0.25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = TREE_SHADE;
+  ctx.beginPath();
+  ctx.moveTo(x + t.w / 2, y);
+  ctx.lineTo(x, y - t.h);
+  ctx.lineTo(x, y + t.w * 0.25);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function triangle(p, q, r, cluster, gx, gy) {

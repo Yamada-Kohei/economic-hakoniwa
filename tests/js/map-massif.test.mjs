@@ -89,13 +89,24 @@ test("山塊の中に建つ施設は平らな所に建ち、縁に接する施�
   assert.equal(massifSiteSteps(map, defs, 0, 0), 0);
 });
 
-test("三角形は 1 マス 32 枚で、作った物を覚えておく", () => {
-  const map = mapWith(10, block(2, 2, 2, 2));
-  const cluster = buildMassifs(map, defs, facilityIndex(map)).tiles.get(2 * 10 + 2);
+test("三角形は 1 マス 32 枚（ほかに裾の木）で、作った物を覚えておく", () => {
+  const map = mapWith(12, block(2, 2, 5, 5));
+  const cluster = buildMassifs(map, defs, facilityIndex(map)).tiles.get(2 * 12 + 2);
   const tris = tileTriangles(cluster, 2, 2, theme);
-  assert.equal(tris.length, 32);
+  const faces = tris.filter((t) => !t.tree);
+  assert.equal(faces.length, 32);
   assert.equal(tileTriangles(cluster, 2, 2, theme), tris);
-  for (const t of tris) assert.match(t.color, /^rgb\(\d+,\d+,\d+\)$/);
+  for (const t of faces) assert.match(t.color, /^rgb\(\d+,\d+,\d+\)$/);
+  // 裾のマス（角）には木が生え、頂上の近くには生えない
+  assert.ok(tris.some((t) => t.tree));
+});
+
+test("大きな山塊には峰が二つ以上ある（一つの円すいにしない）", () => {
+  const map = mapWith(14, block(1, 1, 6, 6));
+  const cluster = buildMassifs(map, defs, facilityIndex(map)).tiles.get(1 * 14 + 1);
+  assert.ok(cluster.summits.length >= 2, `${cluster.summits.length}`);
+  assert.equal(cluster.summits[0].w, 1);
+  for (const s of cluster.summits.slice(1)) assert.ok(s.w < 1);
 });
 
 /** 描いた物を記録するだけの canvas の文脈。 */
