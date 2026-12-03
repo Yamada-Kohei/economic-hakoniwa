@@ -50,12 +50,36 @@ def test_routes_reach_takes_the_nearest_of_several_origins(game, traded):  # noq
     assert routes.to_homes([a, b]) == min(routes.to_homes(a), routes.to_homes(b))
 
 
+def _beside_a_seller(island, game, trader, first):  # noqa: F811
+    """商社が買う財の売り手のうち最初の港から一番近いものの、隣の陸のマス（そこまで道がある）。"""
+    calc = freight._Rates(island, game.defs, game.config)
+    routes = freight.Routes(island, game.defs)
+    home = (first.x, first.y)
+    sellers = [
+        (d, (other.x, other.y))
+        for good, _, sell in calc.trade.goods[trader.id]
+        if not sell
+        for other, _ in calc.trade.sellers.get(good, [])
+        if other.id != trader.id and (d := routes.between(home, (other.x, other.y))) is not None
+    ]
+    assert sellers  # 商社は何かを買っている
+    _, (x, y) = min(sellers)
+    for pos in ((x, y - 1), (x + 1, y), (x - 1, y), (x, y + 1)):
+        near = routes.between(pos, (x, y))
+        if near is not None and near < routes.between(home, (x, y)):
+            return pos
+    raise AssertionError("売り手の隣に港を置けるマスがない")
+
+
 def test_trader_freight_counts_from_the_nearest_port(game, traded):  # noqa: F811
     island, first, second = _two_ports(game, traded)
     trader = next(
         f for f in island.facilities if f.kind == game.config.get("trade.trader_facility")
     )
     assert freight.positions(trader) == [(first.x, first.y)]  # 港が 1 つなら今まで通り
+    # 2 つ目の港は、商社が買う財の一番近い売り手のすぐ隣に置く（回した世界の取引の相手は
+    # 島の育ち方で変わるので、決まったマスではなく今の相手から選ぶ）
+    second.x, second.y = _beside_a_seller(island, game, trader, first)
     one = freight.rates_of(island, game.defs, game.config, [trader])[trader.id]
     trader.economy["site"] = [first.x, first.y]
     trader.economy["sites"] = [[first.x, first.y], [second.x, second.y]]
@@ -66,7 +90,7 @@ def test_trader_freight_counts_from_the_nearest_port(game, traded):  # noqa: F81
     island.scratch.clear()
     only_second = freight.rates_of(island, game.defs, game.config, [trader])[trader.id]
     assert both <= min(one, only_second)  # どちらの港だけより高くならない
-    assert both < one  # 東の産地に近い 2 つ目の港が使われて、運賃が下がる
+    assert both < one  # 売り手の隣の 2 つ目の港が使われて、運賃が下がる
 
 
 def test_pairs_match_a_port_trade_to_the_nearer_port(game, traded):  # noqa: F811

@@ -195,6 +195,9 @@ def test_entry_block_is_recorded_and_logged_once(game, warmed):
     assert blocks[0]["reason"] in {
         "no_zone",
         "unprofitable",
+        # 工業団地がないので空き地に建てると、造成の分を足して採算が合わない（2026-12-02 の PO-67 で
+        # 町が育つようになり、40 ターン目の島の賃金と値段が変わった）
+        "unprofitable_site",
         "materials",
         "inputs_missing",
         "inputs_short",

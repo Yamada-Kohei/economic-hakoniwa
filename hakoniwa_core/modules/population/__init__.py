@@ -36,7 +36,7 @@ from hakoniwa_core.allocation import proportional
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import GENERAL, JOBLESS, household, needs, services
+from hakoniwa_core.economy import GENERAL, JOBLESS, debt, household, needs, services
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.households import (
     blend_hunger,
@@ -1680,6 +1680,13 @@ class Housing(IslandStage):
             vacancies_of(defs, island, config, ctx.turn),
             key=lambda v: (-v[2], v[3], v[0][1], v[0][0]),
         )
+        # 計画経済の国は、借金の対年収入比が 1 年前より重い間は、住宅に新しく投じない（人手の
+        # 足りない所の建て増しと新しい村、住宅計画。手入れと、島からあふれた人の村は続ける。PO-66）
+        invest = True
+        if island.has_economy and public and h.get("state_plan"):
+            invest = _plan_allowed(island)
+            if not invest:
+                vacancies = []
         self._run_works(island, defs, config, h, homes, status, dry, short)
         for site, radius, missing, _ in vacancies:
             if built >= h["max_new_per_turn"] and grown >= h["max_upgrades_per_turn"]:
@@ -1717,7 +1724,15 @@ class Housing(IslandStage):
                         grown += 1
                         continue
                     short.update(missing)
-            if built < h["max_new_per_turn"]:
+            # 計画経済の国は、近くに誰も住んでいない町があるうちは、新しい村を建てない（PO-68）。
+            # 移れる人のいない島で、空き求人のそばに国の空の村が並び続けた。市場・混合の国の村は
+            # 人口が増えると埋まっていき、見ると町の広がりが遅れたので見ない
+            vacant = (
+                public
+                and h.get("skip_beside_empty")
+                and any(island.tile(*p).population <= 0 for p in near)
+            )
+            if built < h["max_new_per_turn"] and not vacant:
                 pos = self._empty_site(island, defs, kind, area)
                 if pos is not None:
                     missing = self._pay(island, defs, levels[0], public)
@@ -1732,8 +1747,10 @@ class Housing(IslandStage):
         for pos, home in homes.items():  # このターンに建った村
             if pos not in status or status[pos].nominal != fac.floor_of(defs, home) * min_space:
                 status[pos] = _with_home(defs, config, status.get(pos), home)
-        if island.has_economy and not public:  # 計画経済の家計は住宅の資材を買わない
-            self._relocate(island, ctx, h, homes, status, dry)
+        # 計画経済の家計は住宅の資材を買わない。代わりに国が住宅計画で、望む広さに足りない町に床を
+        # 足す（housing.state_plan。ソ連の住宅建設の計画と待ち列）
+        if island.has_economy and (not public or h.get("state_plan")):
+            self._relocate(island, ctx, h, homes, status, dry, public, invest)
         self._watch_water(island, defs, homes, dry)
         self._record(island, ctx, homes)
         # 2ターン続けて資材を買えなかったときだけ知らせる
@@ -1868,7 +1885,15 @@ class Housing(IslandStage):
         """家の傷みと手入れ（回3）: 町の家は年に housing.wear ずつ傷む。傷んだ分の資材（持っている
         床を新しく建てる資材 × 傷んだ割合）を、家計が買った資材から先に使って直す。足りない分
         は economy.housing["repair"] に書き、次のターンの市場で一般の層が預金から買う。傷みが
-        housing.livable を下回った町は、住める上限がその割合で下がる。"""
+        housing.livable を下回った町は、住める上限がその割合で下がる。
+
+        housing.replenish_upkeep が入なら（PO-67）、在庫から使えた分も手入れの分に書き、次のターン
+        に買い足す（手入れの注文は、使えたかどうかによらず、そのターンに傷んだ分の全部）。市場は
+        建て増しの分（want）と手入れの分を合わせた量まで在庫をそろえるので、手入れが先に使っても
+        建て増しの分が残る（切では、手入れが建て増しのために買った資材を毎ターン先に使い、市場は
+        建て増しの量までしか買い戻さないので、建て増しはいつも傷みの 1 ターン分だけ足りず、町が
+        育たなかった）。"""
+        ahead = bool(h.get("replenish_upkeep"))
         full = fac.HOUSING_FULL
         step = round(h["wear"] * full / YEAR)
         owners = (
@@ -1897,8 +1922,9 @@ class Housing(IslandStage):
                     for good, qty in sorted(need.items()):
                         used = int(qty * share)
                         stock.take(held, good, used)
-                        if used < qty:
-                            repair[good] = repair.get(good, 0) + qty - used
+                        again = qty if ahead else qty - used  # 次のターンに買う手入れの分
+                        if again > 0:
+                            repair[good] = repair.get(good, 0) + again
                 mended += part * share
             cond += int(lost * mended)
             home.economy[fac.HOUSING_CONDITION] = cond
@@ -2048,6 +2074,8 @@ class Housing(IslandStage):
         homes: dict[Pos, Facility],
         status: dict[Pos, Dwelling],
         dry: set[Pos],
+        public: bool = False,
+        invest: bool = True,
     ) -> None:
         """住み替え（W-201）: 望む広さに足りない層は、足りない床の housing.space.move_rate（毎年
         引っ越すか建て替える世帯の割合）を、毎ターンの 12 分の 1 ずつ、住むマスに足す。失業している
@@ -2055,6 +2083,13 @@ class Housing(IslandStage):
         要る資材を economy.housing["move"]（層ごと）に書いて次のターンに買う。広すぎても売らない。
         housing.upgrade_without_subsistence が入なら、村→町の一段は、自給の人の分を外した望みで
         決める。
+
+        public（計画経済の国の住宅計画。housing.state_plan、PO-66）なら、国が住む人みな（失業して
+        いる家計も）の足りない床を同じ割合で、国が住宅費で買った資材から国の床として足す。足りない
+        床の多い町から先に建て、要る資材はそのターンに建てる分（足りない床の年の move_rate の
+        12 分の 1）だけを国の資材の注文（public の want）に足す（標準の計画はその 1 年分を住宅費に
+        入れる。ためた分をまとめて買わない）。invest が偽（国の借金の対年収入比が 1 年前より重い。
+        _plan_allowed）の間は計画の分を注文しない（建てられなかった分はためて、後のターンに建てる）。
         """
         defs = ctx.defs
         spec = h["space"]
@@ -2063,8 +2098,9 @@ class Housing(IslandStage):
         kind = fac.housing_kind(ctx.config)
         radius = ctx.config.get("labor.commute_radius")
         housing = island.economy.housing
-        held = housing["stock"]
+        held = pub.state(island)["stock"] if public else housing["stock"]
         move: dict[str, dict[str, int]] = housing["move"]
+        plan_want: dict[str, int] = pub.state(island)["want"] if public else {}
         without_sub = bool(h.get("upgrade_without_subsistence"))
         share = fac.labor_share(defs, island) if without_sub else 0.0
         order = sorted(
@@ -2073,7 +2109,8 @@ class Housing(IslandStage):
         )
         for pos in order:
             d, home = status[pos], homes[pos]
-            buyers = {n: w for n, w in d.layers.items() if n != JOBLESS and w > 0}
+            # 国の住宅計画は住む人みなの分を建てる（失業している家計も国の床に入る）
+            buyers = {n: w for n, w in d.layers.items() if (public or n != JOBLESS) and w > 0}
             floor = fac.floor_of(defs, home)
             if not buyers or floor >= top:
                 home.ext.pop(fac.FLOOR_DUE, None)
@@ -2116,11 +2153,18 @@ class Housing(IslandStage):
                         fac.floor_materials(defs, floor, floor + bought).items()
                     ):
                         stock.take(held, good, qty)
-                    Housing._add_floor(island, defs, home, floor + bought)
+                    Housing._add_floor(island, defs, home, floor + bought, public)
                     floor += bought
                     due -= bought
                     room -= bought
             # 足りなかった分を、次のターンに買う
+            if public:  # 国はそのターンに建てる分だけ注文する（ためた分をまとめて買わない）
+                count = min(math.ceil(lack * rate), room)
+                if count > 0 and invest:
+                    for good, qty in fac.floor_materials(defs, floor, floor + count).items():
+                        plan_want[good] = plan_want.get(good, 0) + qty
+                home.ext[fac.FLOOR_DUE] = round(due, 6)
+                continue
             count = min(int(due), room)
             if count > 0:
                 total = sum(buyers.values())
@@ -2161,6 +2205,23 @@ class Housing(IslandStage):
             if tile.terrain in terrains and tile.zone == ZONE_NONE and pos not in occupied:
                 return pos
         return None
+
+
+def _plan_allowed(island: IslandState) -> bool:
+    """国の住宅計画（PO-66）をこのターンに進めてよいか: 国の借金の対年収入比（debt.total_debt ÷
+    debt.annual_revenue）が 1 年前より重くなっていなければ進める（借金が重くなる間は計画を止め、
+    建てられなかった分はためる）。比はターンごとに国の住宅の置き場に 1 年と 1 ターン分残す。計画
+    経済の島は建国の年から国営工場の分で支出が収入を上回り、収入の余りで建てる形では計画が一度も
+    進まなかったので、本人の決めた国債の歯止め（財政再建）と同じ合図（借金の対収入比が 1 年前より
+    重いか）で止める。"""
+    revenue = debt.annual_revenue(island.economy)
+    ratio = debt.total_debt(island) / revenue if revenue > 0 else 0.0
+    held = pub.state(island)
+    history = [*held.get("debt_revenue", []), round(ratio, 4)][-(YEAR + 1) :]
+    held["debt_revenue"] = history
+    if len(history) <= YEAR:  # 1 年分の記録がたまるまでは進める
+        return True
+    return history[-1] <= history[0]
 
 
 def _room(d: Dwelling, population: int, general: float) -> float:

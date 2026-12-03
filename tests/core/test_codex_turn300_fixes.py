@@ -162,7 +162,13 @@ def test_population_stage_records_who_is_hungry_and_why(game, warmed):
     assert island.stats[f"layer.{GENERAL}.food"] < 1
     assert island.stats[f"layer.{GENERAL}.hunger"] > 0
 
-    island.stats.clear()
+    # 売りが足りずに買えなかった場合は、元の世界の写しで見る（1 回目の飢えで市場で食料を買う人が
+    # どれだけ残るかは 40 ターンの道筋で変わる。2026-12-02 の PO-67 の後は、一般の層の市場の食料の
+    # 要る量が 0 になった）
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    general = island.economy.households[GENERAL]
+    general[HUNGER] = 2.5
     island.scratch[FOOD_ORDERS] = {
         GENERAL: {"need": 1_000, "ordered": 900, "offered": 900, "cost": 10, "budget": 10**9}
     }
