@@ -1367,6 +1367,42 @@ def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
     assert _near(rows[str(other.id)], 4_500)
 
 
+def test_relief_writes_down_the_state_traders_deposit_claims_in_proportion(game, base, monkeypatch):
+    """貸し手が計画経済で、国営の商社が外貨を中央銀行に預けていた（FX-83）なら、帳消しで中央銀行が
+    失った分のうち預かりが占める割合（帳消しの前の、その通貨の持ち高と貸しの合計に対する割合）
+    だけ、商社の請求も減らす。主体ごとの請求の割合で分ける。"""
+    world = copy.deepcopy(base)
+    _, borrower, other, c = _relief_world(world, game, monkeypatch)
+    claims = {"a": {str(c): 6_000}, "b": {str(c): 2_000}}
+    export_plan.state_of(other)[export_plan.DEPOSIT] = copy.deepcopy(claims)
+    assets = fxmoney.holding(other, ledger.CB, c) + 10_000
+    swap.relieve(world, game.config)
+    cut = swap.island_state(other)[swap.RELIEVED_LENT][str(c)][str(borrower.id)]
+    lost = cut * min(8_000, assets) // assets
+    assert lost > 0
+    left = export_plan.state_of(other)[export_plan.DEPOSIT]
+    assert left["a"][str(c)] + left["b"][str(c)] == 8_000 - lost
+    assert abs(left["a"][str(c)] - (6_000 - lost * 3 // 4)) <= 1
+    assert swap.island_state(other)[swap.CLAIMS_CUT][str(c)] == lost
+    assert swap.reconcile(world) == [] and check(world) == []
+
+
+def test_writing_down_deposit_claims_splits_and_clears_them(base):
+    """請求の減らし: 預かりが資産の全部なら損の分だけ、半分なら損の半分だけ減らし、請求より多くは
+    減らさない。0 になった主体と請求の記録は消す。"""
+    world = copy.deepcopy(base)
+    one = world.islands[world.island_ids()[0]]
+    export_plan.state_of(one)[export_plan.DEPOSIT] = {"a": {"7": 300}, "b": {"7": 100, "8": 50}}
+    assert export_plan.write_down_deposits(one, 7, 200, 800) == 100  # 預かり 400 ÷ 資産 800
+    rows = export_plan.state_of(one)[export_plan.DEPOSIT]
+    assert rows == {"a": {"7": 225}, "b": {"7": 75, "8": 50}}
+    assert export_plan.write_down_deposits(one, 7, 1_000, 300) == 300  # 預かりが資産の全部
+    assert export_plan.state_of(one)[export_plan.DEPOSIT] == {"b": {"8": 50}}
+    assert export_plan.write_down_deposits(one, 8, 50, 50) == 50
+    assert export_plan.DEPOSIT not in export_plan.state_of(one)
+    assert export_plan.write_down_deposits(one, 8, 50, 50) == 0
+
+
 def test_relief_needs_a_base_date_a_full_year_of_earnings_and_the_switch(game, base, monkeypatch):
     """基準日の記録と 1 年分の稼ぎの記録がそろわない借り手と、切り替えが切のときは帳消しにしない。
     切でも基準日は毎年残す。"""

@@ -317,6 +317,34 @@ def withdraw_deposits(world: WorldState, island: IslandState) -> None:
         state.pop(DEPOSIT, None)
 
 
+def write_down_deposits(island: IslandState, currency: int, loss: int, assets: int) -> int:
+    """FX-92: 中央銀行が融通の貸しの帳消しで通貨 currency の資産を loss だけ失ったとき、国営の商社が
+    預けた外貨の請求（FX-83）を、中央銀行のその通貨の資産 assets（帳消しの前。持ち高と貸し）のうち
+    預かりが占める割合だけ減らす（預かりも貸し出されて損をした。減らさないと中央銀行に請求だけ残る）。
+    主体ごとの請求の割合で分ける。減らした量を返す。"""
+    state = island.ext.get(planning.KEY, {}).get(KEY, {})
+    claims = state.get(DEPOSIT)
+    key = str(currency)
+    total = sum(mine.get(key, 0) for mine in (claims or {}).values())
+    if total <= 0 or loss <= 0 or assets <= 0:
+        return 0
+    cut = min(total, loss * min(total, assets) // assets)
+    pool = sorted((entity, mine[key]) for entity, mine in claims.items() if mine.get(key, 0) > 0)
+    left = cut
+    for n, (entity, amount) in enumerate(pool):
+        take = left if n == len(pool) - 1 else min(left, cut * amount // total)
+        take = min(take, amount)
+        claims[entity][key] -= take
+        left -= take
+        if claims[entity][key] <= 0:
+            del claims[entity][key]
+        if not claims[entity]:
+            del claims[entity]
+    if not claims:
+        state.pop(DEPOSIT, None)
+    return cut - left
+
+
 def deposited(island: IslandState) -> dict[str, int]:
     """通貨 → 中央銀行に預けている外貨の量の合計（請求。FX-83）。"""
     out: dict[str, int] = {}

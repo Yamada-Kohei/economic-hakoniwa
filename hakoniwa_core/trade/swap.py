@@ -60,6 +60,9 @@ RELIEF_LEFT = "swap_relief_left"  # FX-92: island.ext["trade"]: 借りられる�
 # FX-92: island.ext["trade"]: 基準日（前の年の区切り）の借り {"owed": 通貨 → 貸し手 → 額,
 # "home": 通貨 → その日のレートで自国通貨に直した額}
 RELIEF_BASE = "swap_relief_base"
+CLAIMS_CUT = (
+    "swap_relief_claims_cut"  # FX-92: 通貨 → 帳消しで減らした国営の商社の預かりの請求の累計
+)
 RELIEF_LAPSED = "swap_relief_lapsed"  # FX-92: 通貨 → 貸し手 → 返し終えていて消せなかった額の累計
 KIND = "fx_swap"  # 貸し借りと返済の仕訳の種類（金融収支）
 INTEREST = "swap_interest"  # 利子の仕訳の種類（所得収支）
@@ -263,6 +266,7 @@ def _relieve_one(world: WorldState, island: IslandState, rule: dict) -> None:
             if cut <= 0:
                 continue
             if int(lender) in world.islands:
+                _write_down_claims(world.islands[int(lender)], int(key), cut)
                 # 国際収支: 貸し借りの残高を減らし、同じ額を移転に入れる（貸し手は払い、借り手は
                 # 受け取る。現実の債務の帳消しは資本移転。経常収支 = 金融収支を保つ）
                 _record(world, int(lender), island.id, int(key), cut, -1)
@@ -283,6 +287,23 @@ def _relieve_one(world: WorldState, island: IslandState, rule: dict) -> None:
         state[RELIEF_LEFT] = int(rule.get("guard_years", 0))
         if state[RELIEF_LEFT] <= 0:
             state.pop(RELIEF_LEFT)
+
+
+def _write_down_claims(lender: IslandState, currency: int, cut: int) -> None:
+    """FX-92: 帳消しで貸し手の中央銀行が失った分のうち、計画経済の国営の商社の預かり（FX-83）が
+    占める割合だけ、商社の請求も減らす（帳消しの前の、その通貨の持ち高と貸しの合計に対する割合。
+    貸しの記録を減らす前に呼ぶ）。"""
+    from hakoniwa_core.economy import export_plan  # export_plan は swap を読むので、ここで読む
+
+    if currency == lender.id:
+        return  # 自国の通貨を貸した分（中央銀行は作れる。商社の預かりは外貨だけ）
+    assets = fxmoney.holding(lender, ledger.CB, currency) + sum(
+        lent(lender).get(str(currency), {}).values()
+    )
+    lost = export_plan.write_down_deposits(lender, currency, cut, assets)
+    if lost > 0:
+        row = island_state(lender).setdefault(CLAIMS_CUT, {})
+        row[str(currency)] = row.get(str(currency), 0) + lost
 
 
 def relieved_value(island: IslandState, as_lender: bool) -> int:
