@@ -15,9 +15,10 @@ import yaml
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Max, Q
-from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -329,7 +330,51 @@ def _theme(name: str) -> dict:
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     data["base"] = static(f"themes/{name}/")  # 絵（sprites）のファイル名はここからの相対
+    # SVG の絵をまとめて 1 回で読む口（sprite_bundle）。版を付けて、版が変わるまでブラウザに置かせる
+    data["bundle"] = f"{reverse('api_sprite_bundle', args=[name])}?v={settings.HAKONIWA_VERSION}"
     return data
+
+
+@cache
+def _sprite_bundle_body(name: str) -> bytes:
+    """テーマの sprites の SVG の絵を全部、名前 → SVG の中身にまとめた JSON（sprite_bundle）。"""
+    theme_dir = settings.BASE_DIR / "server" / "static" / "themes" / name
+    with (theme_dir / "theme.yaml").open(encoding="utf-8") as fh:
+        sprites = yaml.safe_load(fh).get("sprites") or {}
+    bundle = {}
+    for key, spec in sprites.items():
+        file = spec["file"] if isinstance(spec, dict) else spec
+        path = (theme_dir / file).resolve()
+        if path.suffix == ".svg" and path.is_relative_to(theme_dir.resolve()) and path.exists():
+            bundle[key] = path.read_text(encoding="utf-8")
+    return json.dumps({"sprites": bundle}, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+@require_GET
+def sprite_bundle(request, name: str):
+    """地図の SVG の絵をまとめて返す（docs/map-art.md「描画の重さ」）。
+
+    絵は 1 枚ずつのファイルのまま置いて直し
+    （12-04 本人「ファイルまとめたら管理しにくいんじゃない」）、まとめた 1 本はここで
+    ファイルから作る（サーバーの中に一度だけ作って使い回す）。地図は 225 本のファイルを
+    1 本ずつ取りに行く代わりにこれを 1 回読む。?v= が今の版なら、版が変わるまで
+    ブラウザに置かせる（版が変わると URL も変わる）。
+    """
+    theme_dir = settings.BASE_DIR / "server" / "static" / "themes"
+    if not name.isidentifier() or not (theme_dir / name / "theme.yaml").exists():
+        raise Http404
+    # 開発中（DEBUG）は絵を直したらすぐ出るよう、毎回ファイルから作り、ブラウザにも置かせない
+    body = _sprite_bundle_body.__wrapped__(name) if settings.DEBUG else _sprite_bundle_body(name)
+    response = HttpResponse(body, content_type="application/json")
+    if (
+        not settings.DEBUG
+        and settings.HAKONIWA_VERSION
+        and request.GET.get("v") == settings.HAKONIWA_VERSION
+    ):
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        response["Cache-Control"] = "no-cache"
+    return response
 
 
 # --- 島 ---------------------------------------------------------------------
@@ -1070,14 +1115,40 @@ def orders(request, island_id: int):
         stale = _stale(island, body.get("version"))
         if stale is not None:
             return stale
-        Order.objects.filter(island=island, status="pending").delete()
+        old = Order.objects.filter(island=island, status="pending")
+        marks = _ai_marks(request, old, items)
+        old.delete()
         Order.objects.bulk_create(
             [
-                Order(island=island, seq=i + 1, kind=item["kind"], payload=item["payload"])
+                Order(
+                    island=island,
+                    seq=i + 1,
+                    kind=item["kind"],
+                    payload=item["payload"],
+                    by_ai=marks[i],
+                )
                 for i, item in enumerate(items)
             ]
         )
     return _json({**_orders_view(island), "warnings": warnings})
+
+
+def _ai_marks(request, old, items: list[dict]) -> list[bool]:
+    """丸ごと置き換える時の「AI が入れた」の印。AI 用の鍵からなら全部に付け、人からなら、
+    前の列で AI が入れた命令と同じ中身の物に印を残す（並べ替えや足し引きで印が消えないように）。"""
+    if getattr(request, "api_key", None) is not None:
+        return [True] * len(items)
+    left: dict[str, int] = {}
+    for o in old.filter(by_ai=True):
+        key = _order_key(o.kind, o.payload)
+        left[key] = left.get(key, 0) + 1
+    marks = []
+    for item in items:
+        key = _order_key(item["kind"], item["payload"])
+        marks.append(left.get(key, 0) > 0)
+        if marks[-1]:
+            left[key] -= 1
+    return marks
 
 
 BUSY_TEXT = gettext_lazy(
@@ -1182,7 +1253,10 @@ def order_items(request, island_id: int):
         if queue["count"] >= limit:
             return _json(full, status=400)
         top = queue["top"] or 0
-        order = Order.objects.create(island=island, seq=top + 1, kind=kind, payload=payload)
+        by_ai = getattr(request, "api_key", None) is not None
+        order = Order.objects.create(
+            island=island, seq=top + 1, kind=kind, payload=payload, by_ai=by_ai
+        )
     return _changed(island, state, added=order.id, warning=warning)
 
 
@@ -1387,6 +1461,7 @@ def _orders_view(island: m.Island, mine: bool = True) -> dict[str, Any]:
                 "payload": display.order_payload(o.kind, o.payload, to_game=False),
                 "cost": d.orders[o.kind]["admin_cost"] if o.kind in d.orders else 0,
                 "text": display.describe_order(o.kind, o.payload, labels),
+                **({"by_ai": o.by_ai} if mine else {}),  # AI 用の鍵で入れた命令の印
             }
             for o in pending
         ],

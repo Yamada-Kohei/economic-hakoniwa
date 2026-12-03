@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 04:59+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 17:16+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:465
 msgid "%(count)s 銘柄"
@@ -352,6 +352,10 @@ msgstr "Goods that no facility on the island makes (such as coal on an island wi
 #: server/static/js/island/orders.js:367
 msgid "年の予算"
 msgstr "Yearly budget"
+
+#: server/static/js/map/overlays/bars.js:51
+msgid "建物のあるマスは、土地でなく建物そのものをこの色に染めています。"
+msgstr "On tiles with a building, the building itself is tinted in this color instead of the land."
 
 #: server/static/js/island/orders.js:372
 msgid "役所の決まった事業（今: %(state)s）"
