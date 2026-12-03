@@ -131,6 +131,7 @@ from hakoniwa_core.economy.start import (
     operating_cost,
 )
 from hakoniwa_core.geo import within
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
@@ -2976,7 +2977,12 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
     # 企業の番号はなくなり、施設は業種の国営企業に入る。どこに入ったかを書く（試し遊びでは、前の
     # 番号で民営化しようとして「その番号の企業はありません」となった）
     joined = sorted({f.economy[companies.FIRM] for f in working})
-    into = "・".join(f"{companies.display_name(island, ctx.defs, n)}（企業 {n}）" for n in joined)
+    into = gettext("・").join(
+        gettext("{name}（企業 {number}）").format(
+            name=companies.display_name(island, ctx.defs, n), number=n
+        )
+        for n in joined
+    )
     island.log.append(
         LogEntry(
             "firm_nationalized_into",
