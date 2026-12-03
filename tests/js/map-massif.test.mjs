@@ -51,7 +51,7 @@ test("マスが多い山ほど頂上が高い", () => {
   const big = mapWith(12, block(1, 1, 5, 5));
   const peakOf = (map) => buildMassifs(map, defs, facilityIndex(map)).tiles.get(1 * 12 + 1).peak;
   assert.ok(peakOf(big) > peakOf(small) * 1.5, `${peakOf(big)} > ${peakOf(small)}`);
-  assert.ok(peakOf(big) <= 150);
+  assert.ok(peakOf(big) <= 95); // 高すぎると裏のマスが隠れる（12-04）
 });
 
 test("縁の点は高さ 0（平地と段差なし）、真ん中は高い", () => {
