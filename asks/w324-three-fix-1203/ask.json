@@ -1,0 +1,50 @@
+{
+ "name": "w324-three-fix-1203",
+ "commit": "534dcce43461ca55afa25cb2145df1de1c89b5ec",
+ "pool": "any",
+ "files": [
+  "w324_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w324-three-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s1-off.json"
+   ],
+   "summary": [
+    "w324-three-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s1-on.json"
+   ],
+   "summary": [
+    "w324-three-s1-on.json"
+   ],
+   "large": []
+  }
+ ]
+}
