@@ -1,0 +1,11 @@
+# Display names (English) for regimes. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+democracy: Democracy
+authoritarian: Authoritarianism
+totalitarian: Totalitarianism
+monarchy: Monarchy
+republic: Republic
+market: Market Economy
+mixed: Mixed Economy
+planned: Planned Economy

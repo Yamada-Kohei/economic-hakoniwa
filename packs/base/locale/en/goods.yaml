@@ -1,0 +1,42 @@
+# Display names (English) for goods. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+grain: Grain
+fish: Fish
+wood: Wood
+stone: Stone
+iron_ore: Iron Ore
+coal: Coal
+steel: Steel
+building_materials: Building Materials
+food: Food
+machinery: Machinery
+consumer_goods: Consumer Goods
+electricity: Electricity
+transport_ship: Transport Ship
+crude_oil: Crude Oil
+bauxite: Bauxite
+cotton: Cotton
+luxury_crop: Luxury Crop
+fuel: Petroleum Fuel
+chemicals: Chemicals
+aluminium: Aluminium
+meat: Meat
+clothing: Clothing
+automobile: Automobile
+auto_parts: Auto Parts
+services: Services
+retail: Retail
+copper_ore: Copper Ore
+uranium_ore: Uranium Ore
+nuclear_warhead: Nuclear Warhead
+copper: Copper
+electronics: Electronics
+weapons: Weapons
+ammunition: Ammunition
+military_vehicle: Military Vehicle
+missile: Missile
+interceptor: Interceptor Missile
+warship: Warship
+frigate: Frigate
+submarine: Submarine

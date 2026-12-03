@@ -1,0 +1,7 @@
+# Display names (English) for infrastructure. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+road: Road
+rail: Railway
+water: Water & Sewage
+power: Power Grid

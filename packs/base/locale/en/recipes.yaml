@@ -1,0 +1,66 @@
+# Display names (English) for recipes. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+mine_iron_ore: Iron Ore Mining
+mine_coal: Coal Mining
+building_materials_plant_stone: Made from Stone
+building_materials_plant_wood: Made from Wood
+consumer_goods_factory_default: Made from Steel & Wood
+consumer_goods_factory_wood: Made from Wood
+mine_bauxite: Bauxite Mining
+consumer_goods_factory_chemicals: Made from Chemicals
+farm_default: Grain
+farm_fertilized: Grain (Fertilized)
+farm_cotton: Cotton
+farm_cotton_fertilized: Cotton (Fertilized)
+farm_luxury_crop: Luxury Crop
+farm_luxury_crop_fertilized: Luxury Crop (Fertilized)
+farm_default_mechanized: Grain (Mechanized)
+farm_fertilized_mechanized: Grain (Fertilized, Mechanized)
+farm_cotton_mechanized: Cotton (Mechanized)
+farm_cotton_fertilized_mechanized: Cotton (Fertilized, Mechanized)
+farm_luxury_crop_mechanized: Luxury Crop (Mechanized)
+farm_luxury_crop_fertilized_mechanized: Luxury Crop (Fertilized, Mechanized)
+farm_fertilized_modern: Grain (Modernized)
+farm_cotton_fertilized_modern: Cotton (Modernized)
+farm_luxury_crop_fertilized_modern: Luxury Crop (Modernized)
+thermal_power_plant_default: Coal-Fired Generation
+thermal_power_plant_fuel: Oil-Fired Generation
+automobile_plant_default: Assembling Parts
+auto_parts_plant_default: Made from Steel
+auto_parts_plant_aluminium: Made from Steel & Aluminium
+electronics_plant_aluminium: Made with Aluminium Instead of Copper
+shipyard_default: Built from Steel
+shipyard_aluminium: Built from Steel & Aluminium
+mine_copper_ore: Copper Ore Mining
+mine_uranium_ore: Uranium Ore Mining
+automobile_plant_military_vehicle: Producing Military Vehicles
+shipyard_warship: Building Warships
+shipyard_frigate: Building Frigates
+shipyard_submarine: Building Submarines
+arms_plant_default: Producing Weapons
+arms_plant_ammunition: Producing Ammunition
+missile_plant_default: Producing Missiles
+missile_plant_interceptor: Producing Interceptor Missiles
+nuclear_facility_default: Producing Nuclear Warheads
+steel_mill_automated: Automated Production with Electronics
+building_materials_plant_automated: Automated Production with Electronics
+machinery_plant_automated: Automated Production with Electronics
+food_factory_automated: Automated Production with Electronics
+food_factory_default: Made from Grain
+food_factory_fish: Made from Fish
+consumer_goods_factory_automated: Automated Production with Electronics
+refinery_automated: Automated Refining with Electronics
+aluminium_smelter_automated: Automated Smelting with Electronics
+copper_smelter_automated: Automated Smelting with Electronics
+electronics_plant_automated: Automated Production with Electronics
+textile_mill_automated: Automated Production with Electronics
+auto_parts_plant_automated: Automated Production with Electronics
+automobile_plant_automated: Automated Assembly with Electronics
+shipyard_automated: Automated Shipbuilding with Electronics
+government_office_default: Paper & Manual Office Work
+bank_default: Manual Counters & Ledgers
+school_default: Textbooks & Blackboard
+school_digital: Electronics as Teaching Material
+university_default: Textbooks & Blackboard
+university_digital: Electronics as Teaching Material
