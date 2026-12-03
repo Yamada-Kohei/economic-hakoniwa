@@ -1,0 +1,126 @@
+{
+ "name": "w324-angle-1203b",
+ "commit": "534dcce43461ca55afa25cb2145df1de1c89b5ec",
+ "pool": "any",
+ "files": [
+  "w324_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w324-angle-1203-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s1-off.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-1203-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s1-on.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s1-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-1203-s2-off",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s2-off.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s2-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-1203-s2-on",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s2-on.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s2-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-1203-s3-off",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s3-off.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s3-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-1203-s3-on",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-1203-s3-on.json"
+   ],
+   "summary": [
+    "w324-angle-1203-s3-on.json"
+   ],
+   "large": []
+  }
+ ]
+}
