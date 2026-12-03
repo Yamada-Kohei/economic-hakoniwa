@@ -263,7 +263,12 @@ def _relieve_one(world: WorldState, island: IslandState, rule: dict) -> None:
             if cut <= 0:
                 continue
             if int(lender) in world.islands:
+                # 国際収支: 貸し借りの残高を減らし、同じ額を移転に入れる（貸し手は払い、借り手は
+                # 受け取る。現実の債務の帳消しは資本移転。経常収支 = 金融収支を保つ）
                 _record(world, int(lender), island.id, int(key), cut, -1)
+                for who, sign in ((world.islands[int(lender)], -1), (island, 1)):
+                    value = balance.value_of(world, who, int(key), cut)
+                    balance.add(who, "transfers", sign * value)
             _book(world, int(lender), island.id, int(key), -cut)
             for island_id, other, name in (
                 (int(lender), island.id, RELIEVED_LENT),

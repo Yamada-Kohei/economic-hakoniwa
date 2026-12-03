@@ -545,9 +545,9 @@
 | FX-89 | 圏の外から買う道（2026-12-02、W-324 | 試し（既定は切 | tests/core/test_far_import.py |
 | FX-90 | 港が 2 つあるときの島の中の運賃（2026-12-02、W-317 | 決定 | tests/core/test_two_port_freight.py |
 | FX-91 | 商社は決済通貨の手持ちか稼ぎのある圏を先に選ぶ（2026-12-03、W-273 | 決定 | tests/core/test_w273_payable.py |
-| FX-92 | 融通の借りの再編（2026-12-03、W-62・C8 | 試し | tests/core/test_phase3_3.py |
-| FX-93 | 中央銀行の受け身の売りを民間の買いまで広げる（2026-12-03、W-273・C8 | 試し | tests/core/test_phase3_3.py |
-| FX-94 | 売りのない財の圏の値段を上げない（2026-12-03、W-273・C8 | 試し | tests/core/test_phase3_3.py |
+| FX-92 | 融通の借りの再編（2026-12-03、W-62・C8 | 決定 | tests/core/test_phase3_3.py |
+| FX-93 | 中央銀行の受け身の売りを民間の買いまで広げる（2026-12-03、W-273・C8 | 決定 | tests/core/test_phase3_3.py |
+| FX-94 | 売りのない財の圏の値段を上げない（2026-12-03、W-273・C8 | 決定 | tests/core/test_phase3_3.py |
 
 ## [10 政治と体制](10-politics.md)
 
