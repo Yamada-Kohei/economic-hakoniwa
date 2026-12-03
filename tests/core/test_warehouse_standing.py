@@ -258,6 +258,8 @@ def test_contract_market_netting_uses_each_delivery_only_once(game):
     assert book.buys[0][0].quantity == 9000
     assert not trade.to_market(island).get("coal")  # 充てた分は残らない
     clear(island)
+    Market._imports_left(island, {})  # ターンの終わりの持ち越し（在庫があっても残りは増えない）
+    assert not trade.to_market(island).get("coal")
     book = orders(game, island, 2)["coal"]  # 次のターンは新しく届いていないので満額買う
     assert book.buys[0][0].quantity == 10000 and not book.sells
     assert "offset" not in standing.settings(island)["coal"]["last"]
