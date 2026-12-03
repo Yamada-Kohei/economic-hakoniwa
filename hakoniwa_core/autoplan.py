@@ -77,6 +77,12 @@ FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUC
 公共事業費を減らします（比で税を上げると、1島の試験で消費が落ちて工場が建たなくなった。借金の重さは
 回5 の後半で測り直す）。賃金を払えていて、比が FISCAL_LIMIT の半分より低く、国庫に
 支出の SURPLUS_TURNS ターン分があれば、建国のときの税率まで TAX_STEP ずつ戻します。
+財政再建（切り替え autoplan.fiscal_consolidation。既定は入。2026-12-02 本人の決め）: 返す力の比が
+CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前より重いか、比が FISCAL_LIMIT 以上なら、
+公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
+所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は締めず、
+財政再建で建国のときより上げた税を、所得税、消費税の順に CONSOLIDATION_STEP ずつ戻します。
+対収入比が1年前より重い間は、ふだんの戻し方では税を戻しません。借金の減額はしません。
 飢饉の手（回5。設計書 12 確かめ方 GT-29）: 食べ物の充足が FAMINE_RATIO を下回った月は、国営の
 農場のうち穀物以外を作っているものを穀物に替え、国の倉庫の食べ物をすべて市場に出し、足りない分の
 穀物を、圏の市場から輸入が引き合う値段（商社の輸入の見込みの import_floor）の指値で国の倉庫に
@@ -102,7 +108,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
-from hakoniwa_core.economy import arrears, equipment, needs, services
+from hakoniwa_core.economy import arrears, debt, equipment, needs, services
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -154,6 +160,23 @@ TAX_TURN = 3  # BUDGET_TURNS の周期のうち税を見直すターン（公共
 TAX_STEP = 2  # 一度に上げ下げする税率（ポイント）
 TAX_MAX = {"income_tax": 30, "consumption_tax": 20}  # 上げる上限（%）
 SURPLUS_TURNS = 6  # 国庫に支出のこのターン数分があれば、税を戻してよい
+# 財政再建（autoplan.fiscal_consolidation。2026-12-02 本人の決め）: 返す力の比がこれ以上で、市場の
+# 持つ借金の対年収入比が1年前より重くなっていれば（比が FISCAL_LIMIT 以上なら重さの向きによらず）、
+# 歳出の切り詰めをこの線から始め、税を CONSOLIDATION_TAXES の順に CONSOLIDATION_STEP ずつ上げる。
+# 格付け会社は利払い ÷ 収入が 1 割を超えると重いと見はじめ、市場が利回りを上乗せするのは
+# bonds.burden_threshold（0.25）から。その手前で手を打つ
+CONSOLIDATION_WATCH = 0.15
+CONSOLIDATION_STEP = 1  # 見直しのたびに上げる税率（ポイント。年に 2 ポイント）
+# 失業率がこれを超える不況の間は締めず、上げた税を少しずつ戻す（IMF も不況のさなかの引き締めは
+# 景気をさらに冷やすので後ろにずらすよう勧める。2008 年の英国は付加価値税を 17.5% → 15% に一時
+# 下げた）。初めの作り（12-02、測り fiscal-consolidation-1202）は比が FISCAL_LIMIT 以上なら不況でも
+# 締めたが、税収が落ちて比が下がらず、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を
+# 超えた（2010〜12 年のギリシャの形）。この世界では借り換えがいつも通るので、市場に迫られて
+# 締める場面がない
+CONSOLIDATION_SLUMP = 0.1
+# 上げる順: 消費税（広く薄くかかり、財政再建の増税で一番よく使われる。日本 1997・2014・2019 年、
+# 英国 2011 年、スペイン 2012 年、ギリシャ 2010 年）を上限まで、次に所得税。法人税は上げない
+CONSOLIDATION_TAXES = ("consumption_tax", "income_tax")
 FAMINE_RATIO = 0.95  # 食べ物の充足がこれを下回った月は飢饉の手を打つ
 GRAIN = "grain"
 WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
@@ -435,7 +458,8 @@ def _budget_order(
     scale = 1.0
     scale += UNEMPLOYMENT_RESPONSE * (stats.get("unemployment", 0) - NATURAL_UNEMPLOYMENT)
     scale -= INFLATION_RESPONSE * max(0.0, stats.get("inflation", 0) - INFLATION_LIMIT)
-    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - FISCAL_LIMIT)
+    line = CONSOLIDATION_WATCH if _consolidating(island, config) else FISCAL_LIMIT
+    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - line)
     scale -= cut
     scale = min(WORKS_RANGE[1], max(WORKS_RANGE[0], scale))
     # 国営の施設の設備を直す分（新品の設備が1年に傷む値打ち）を足す（回6。直す分は公共事業費から
@@ -487,14 +511,66 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
     current = {key: getattr(policy, key) * 100 // BASIS for key in TAX_MAX}
     if unpaid:
         target = {key: min(top, current[key] + TAX_STEP) for key, top in TAX_MAX.items()}
+    elif _slump_relief(island, config):
+        start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
+        target = dict(current)
+        for key in reversed(CONSOLIDATION_TAXES):
+            if current[key] > start[key]:
+                target[key] = max(start[key], current[key] - CONSOLIDATION_STEP)
+                break
+    elif _consolidating(island, config):
+        target = dict(current)
+        for key in CONSOLIDATION_TAXES:
+            if current[key] < TAX_MAX[key]:
+                target[key] = min(TAX_MAX[key], current[key] + CONSOLIDATION_STEP)
+                break
     else:
         spending = sum(v for k, v in island.economy.spending.items() if k != "bonds")
         if burden >= FISCAL_LIMIT / 2 or stats.get("treasury", 0) < spending * SURPLUS_TURNS:
+            return None
+        # 財政再建の切り替えが入なら、借金の対年収入比が1年前より軽くなるまでは税を戻さない
+        if config.get("autoplan.fiscal_consolidation") and _debt_rising(island):
             return None
         start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
         target = {key: max(start[key], current[key] - TAX_STEP) for key in TAX_MAX}
     payload = {key: value for key, value in target.items() if value != current[key]}
     return ("set_taxes", payload) if payload else None
+
+
+def _consolidating(island: IslandState, config: GameConfig) -> bool:
+    """財政再建をしている間か（切り替え autoplan.fiscal_consolidation。2026-12-03 から既定は入）。
+
+    独立した中央銀行の市場経済の島で、利回りが国の伸びより高いまま借金が雪だるまに増え、利払いが
+    預金になって物価が数十〜千倍になった（2026-12-02 の調べ）。現実の国はその前に増税と歳出の
+    切り詰め（財政再建）をする。合図は、格付け会社や財政の決まりが見る2つ: 利払いが収入に占める
+    割合（返す力の比）と、借金の対収入比が増えているか。比が CONSOLIDATION_WATCH 以上で対収入比が
+    1年前より重いか、比が FISCAL_LIMIT 以上なら、財政再建をする。失業率が CONSOLIDATION_SLUMP を
+    超える不況の間はしない（_slump_relief）。借金の減額（債務再編）はしない。
+    """
+    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    if _slump_relief(island, config):
+        return False
+    burden = island.stats.get("bonds.burden", 0.0)
+    if burden >= FISCAL_LIMIT:
+        return True
+    return burden >= CONSOLIDATION_WATCH and _debt_rising(island)
+
+
+def _slump_relief(island: IslandState, config: GameConfig) -> bool:
+    """失業率が CONSOLIDATION_SLUMP を超える不況で、財政再建を休み上げた税を戻す間か（切り替え
+    autoplan.fiscal_consolidation が入のときだけ）。"""
+    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    return island.stats.get("unemployment", 0.0) > CONSOLIDATION_SLUMP
+
+
+def _debt_rising(island: IslandState) -> bool:
+    """市場の持つ借金の対年収入比が1年前より重いか（1年分の記録がなければ False）。"""
+    history = island.economy.finance.get(debt.DEBT_REVENUE, [])
+    if len(history) <= TURNS_PER_YEAR:
+        return False
+    return history[-1] > history[-1 - TURNS_PER_YEAR]
 
 
 def _food_orders(
