@@ -58,8 +58,16 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       // 施設のあるマスは地形の絵（木や山）を描かず、上面の色だけにする。施設の絵と重ならないように
       const massif = massifs?.tiles.get(i);
       const site = massifs?.sites.get(i);
-      drawBlock(ctx, px, py, h, colors, theme, f || massif ? null : terrainSprite(sprites, terrain, x, y));
-      if (massif) drawMassifTile(ctx, massif, x, y, px, py - h, theme);
+      // 選んだマスの手前に立つ山は半分透かし、裏のマスが見えるようにする（12-04 本人「ちょっと透かして」）
+      const ghost = terrain === MASSIF_GHOST_TERRAIN && coversSelected(options.selected, x, y);
+      const tileSprite = f || massif ? null : terrainSprite(sprites, terrain, x, y);
+      drawBlock(ctx, px, py, h, colors, theme, ghost ? null : tileSprite);
+      if (ghost) {
+        drawGhost(ctx, (c) => {
+          if (tileSprite) drawSprite(c, tileSprite, px, py - h + theme.tile_height);
+          if (massif) drawMassifTile(c, massif, x, y, px, py - h, theme);
+        }, px, py - h, theme);
+      } else if (massif) drawMassifTile(ctx, massif, x, y, px, py - h, theme);
       // 山塊の中に建つ施設は中腹の平らな所に建てる。このマスの印や施設はその高さに描く
       if (site) drawMassifTile(ctx, site.cluster, x, y, px, py - h, theme);
       const top = py - h - (site?.lift || 0);
@@ -124,6 +132,66 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
   if (sel && inside(map, sel.x, sel.y)) {
     drawSelection(ctx, tileToWorld(sel.x, sel.y, theme).px, tileTop(map, defs, sel.x, sel.y, massifs), theme, view.scale);
   }
+}
+
+// 選んだマスを隠す山を透かす: 選んだマスと同じ列か手前（x + y が同じか大きい）で、画面の横の位置が近く、
+// 山の高さ（上限 95 ピクセル。massif.js の PEAK_MAX）ぶん手前までのマス
+const MASSIF_GHOST_TERRAIN = "mountain";
+const GHOST_ALPHA = 0.35;
+const GHOST_ROWS = 7; // 手前へ何列まで（1 列で上面の高さの半分 16 ピクセルずつ下がる）
+const GHOST_SPREAD = 1; // 横へ（x − y の差で）どこまで。2 だと横に外れた山まで透けた
+
+export function coversSelected(sel, x, y) {
+  if (!sel) return false;
+  const ds = x + y - (sel.x + sel.y);
+  return ds >= 0 && ds <= GHOST_ROWS && Math.abs(x - y - (sel.x - sel.y)) <= GHOST_SPREAD;
+}
+
+const GHOST_RISE = 140; // 透かす絵がマスの上面から上へ出る高さの見込み（山の頂上 95 と木。世界のピクセル）
+const ghostLayers = new WeakMap();
+
+/** 透かす絵を一度別の canvas に描く。ブラウザでないとき（試験）は null。 */
+function ghostCanvas(ctx) {
+  if (typeof document === "undefined" || !ctx.canvas?.ownerDocument) return null;
+  let layer = ghostLayers.get(ctx.canvas);
+  if (!layer) {
+    layer = document.createElement("canvas");
+    ghostLayers.set(ctx.canvas, layer);
+  }
+  if (layer.width !== ctx.canvas.width) layer.width = ctx.canvas.width;
+  if (layer.height !== ctx.canvas.height) layer.height = ctx.canvas.height;
+  return layer;
+}
+
+/**
+ * paint で描く絵（そのマスの山）を半透明で重ねる。三角形を 1 枚ずつ透かすと継ぎ目と裏の面が網目に見えるので、
+ * 別の canvas に普通に描いてから、そのマスの範囲だけをまとめて透かして写す。
+ */
+function drawGhost(ctx, paint, px, top, theme) {
+  const layer = ghostCanvas(ctx);
+  if (!layer) {
+    ctx.globalAlpha = GHOST_ALPHA;
+    paint(ctx);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  const m = ctx.getTransform();
+  const hw = theme.tile_width / 2 + 4;
+  const x0 = Math.max(0, Math.floor(m.a * (px - hw) + m.e));
+  const x1 = Math.min(layer.width, Math.ceil(m.a * (px + hw) + m.e));
+  const y0 = Math.max(0, Math.floor(m.d * (top - GHOST_RISE) + m.f));
+  const y1 = Math.min(layer.height, Math.ceil(m.d * (top + theme.tile_height + 4) + m.f));
+  if (x1 <= x0 || y1 <= y0) return;
+  const g = layer.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(x0, y0, x1 - x0, y1 - y0);
+  g.setTransform(m);
+  paint(g);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = GHOST_ALPHA;
+  ctx.drawImage(layer, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  ctx.restore();
 }
 
 function inside(map, x, y) {

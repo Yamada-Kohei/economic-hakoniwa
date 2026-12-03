@@ -78,3 +78,31 @@ test("地図の外の座標を選んでいても描かずに済ませる", () =>
   drawIsland(ctx, mountainMap(), defs, view, { sprites, selected: { x: 9, y: 0 }, marked: new Set(["-1,2"]) });
   assert.equal(ctx.calls.some((c) => c[1] === "#ffeb3b" || c[1] === "#ff5722"), false);
 });
+
+test("選んだマスを隠す手前の山だけを透かす（奥の山・横に外れた山・何も選んでいないときは透かさない）", async () => {
+  const { coversSelected } = await import("../../server/static/js/map/renderer.js");
+  const sel = { x: 3, y: 3 };
+  assert.equal(coversSelected(sel, 3, 3), true); // そのマス
+  assert.equal(coversSelected(sel, 4, 4), true); // 真手前
+  assert.equal(coversSelected(sel, 4, 3), true); // 手前の隣
+  assert.equal(coversSelected(sel, 2, 2), false); // 奥
+  assert.equal(coversSelected(sel, 5, 3), false); // 横に外れた
+  assert.equal(coversSelected(sel, 10, 10), false); // 遠すぎる手前
+  assert.equal(coversSelected(null, 3, 3), false);
+  // 透かすときは半透明で描く（ブラウザでない試験では globalAlpha を下げて描く）
+  const alphas = [];
+  const calls = [];
+  const ctx = new Proxy({ canvas: { width: 640, height: 480 }, calls }, {
+    get(target, key) { return key in target ? target[key] : (...args) => calls.push([key, ...args]); },
+    set(target, key, value) { if (key === "globalAlpha") alphas.push(value); target[key] = value; return true; },
+  });
+  drawIsland(ctx, mountainMap(), defs, view, { sprites, selected: { x: 2, y: 2 } });
+  assert.ok(alphas.some((a) => a > 0 && a < 0.6), JSON.stringify(alphas));
+  const none = [];
+  const ctx2 = new Proxy({ canvas: { width: 640, height: 480 } }, {
+    get(target, key) { return key in target ? target[key] : () => {}; },
+    set(target, key, value) { if (key === "globalAlpha") none.push(value); target[key] = value; return true; },
+  });
+  drawIsland(ctx2, mountainMap(), defs, view, { sprites });
+  assert.equal(none.some((a) => a < 0.6 && a > 0), false);
+});
