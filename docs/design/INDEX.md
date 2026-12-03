@@ -542,7 +542,7 @@
 | FX-86 | 外貨の足りない計画経済の島は、優先する輸入のために中央銀行が融通を借りる（2026-11-22、… | 仮 | tests/core/test_export_plan.py |
 | FX-87 | 商社と作り手の引き取り契約（2026-11-23、W-307 | 仮 2026-11-23 の比べ（X870、plan 5 種）で、頭打ち前の狙う量で結んだ契約は… | tests/core/test_offtake.py |
 | FX-88 | 外国の船の受け皿（2026-11-29、船の市場の設計 D | 決定（2026-11-30 | tests/core/test_foreign_carrier.py |
-| FX-89 | 圏の外から買う道（2026-12-02、W-324 | 試し（既定は切 | tests/core/test_far_import.py |
+| FX-89 | 圏の外から買う道（2026-12-02、W-324 | 入（2026-12-03 に既定を入にした | tests/core/test_far_import.py |
 | FX-90 | 港が 2 つあるときの島の中の運賃（2026-12-02、W-317 | 決定 | tests/core/test_two_port_freight.py |
 | FX-91 | 商社は決済通貨の手持ちか稼ぎのある圏を先に選ぶ（2026-12-03、W-273 | 決定 | tests/core/test_w273_payable.py |
 
