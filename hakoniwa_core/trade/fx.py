@@ -154,6 +154,9 @@ class Book:
     peg_band: int = 100  # 固定相場の幅（1万分の1。fx.peg_band）
     intervening: bool = False  # 中央銀行が介入している（受け身の注文を出さない）
     reserves_sold: int = 0  # 約定で中央銀行が売った外貨。融通に回せる外貨から引く。
+    # FX-93: 民間の買いが市場の厚みを超えた分も、持っている分と借りられる分まで、前のレートの近くで
+    # 売る（fx.dealer_meets_demand）
+    meets_demand: bool = False
 
 
 def add_buy(
@@ -420,7 +423,7 @@ def dealer_orders(
 ) -> None:
     """中央銀行の受け身の注文（フェーズ3-1）。前のレートより安い側に、市場の厚みの分を TIERS 段に
     分けて買い、前のレートより高い側に、通貨 currency を同じだけ売る（持っている分と、借りられる
-    分 book.borrow_room まで）。
+    分 book.borrow_room まで）。book.meets_demand（FX-93）なら、民間の買いが厚みを超えた分も売る。
     レートが値幅の端まで動くと厚みの分だけ引き受けるので、ふだんの取引に比べて少しの偏りなら少し
     だけ動き、輸出の稼ぎを島で両替できる（買った分は中央銀行の外貨の持ち高になり、自国通貨が
     増える。売った分は自国通貨が減る）。"""
@@ -449,6 +452,17 @@ def dealer_orders(
                 (Order(sell, reference + (high - reference) * j // TIERS), ledger.CB, payer)
             )
             have -= sell
+    if book.meets_demand:
+        # FX-93: 輸入の代金などの民間の買いが市場の厚みを超えたら、超えた分も、持っている外貨と
+        # 融通で借りられる分まで、いちばん近い段で売る（通貨スワップの枠を、外貨が足りないときに
+        # 使う形。厚みは直近の取引の平均なので、輸入が細っていた島ほど小さく、需要が戻っても売りが
+        # 追いつかなかった。2026-12-03 W-273・C8）
+        demand = sum(o.quantity for o, entity, _ in book.buys if entity != ledger.CB)
+        extra = min(demand - depth, have)
+        if extra > 0:
+            book.sells.append(
+                (Order(extra, reference + (high - reference) // TIERS), ledger.CB, payer)
+            )
 
 
 def _step(reference: int, target: int, unmatched: int, depth: int) -> int:
