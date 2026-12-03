@@ -231,6 +231,9 @@ class Party:
     reserved: int = 0  # 取り置いたお金（買い注文）
     public: bool = False  # 公務の施設（学校と大学）の買い注文（政府の消費に数える）
     site: tuple[int, int] | None = None  # 物の出入りのマス（商社と海運業は港。運ぶ道のりに使う）
+    # 港がいくつもある島の物の出入りのマス（動いている港の全部。取引の相手に一番近い港から数える。
+    # W-317）。空なら site だけ
+    sites: tuple[tuple[int, int], ...] = ()
     gap: int = 0  # 海外の商人の売り: 計画経済の島で、政府が1単位ごとに払う公定価格との差
     # 取り置きを分け合う注文（家計の食料の段。最初の段がまとめて取り置き、払いはそこから引く）
     pool: Party | None = None
@@ -663,6 +666,7 @@ def hungry_food_orders(
     menu: FoodMenu,
     budget: int,
     steps: list[float],
+    ratios: tuple[float, ...] = (),
 ) -> list[tuple[str, int, int]]:
     """飢えている家計の食料の注文（財, 量, 指値）の並び（回3。W-285 で作り直した）。急ぐ段から
     並べる。
@@ -696,6 +700,11 @@ def hungry_food_orders(
     # いっぱいまで買える。W-280。段の切れ目だけだと、その間の分のお金が残って飢えた）
     reach = budget / whole
     marks = sorted(set(steps) | ({reach} if 0 < reach < 1 else set()))
+    if 0 < reach < 1 and ratios:
+        # 上端より安く約定しても食費の限りいっぱいまで買えるように、上端の ratios 倍の値段で
+        # 食費いっぱいになる所にも段を置く（W-282。household.hungry.reach_ratios、既定は無し。
+        # 段の切れ目の間で約定すると、払いが減った分のお金が残ったまま飢えた。MK-15 の残る穴）
+        marks = sorted(set(marks) | {reach / r for r in ratios if 0 < r < 1 and reach / r < 1})
     for upto in marks:
         if upto <= 0:
             continue
@@ -3387,7 +3396,13 @@ class Market(IslandStage):
                 # 段は払える値段まで下げる（W-285。前の「飢える前の値段」は使わない）。budget は
                 # 取り置き済みのお金を除いた使えるお金までなので、払った分と取り置きは引いてある
                 tiers = hungry_food_orders(
-                    need, caps, offered, layer_menu, budget, hungry_settings["steps"]
+                    need,
+                    caps,
+                    offered,
+                    layer_menu,
+                    budget,
+                    hungry_settings["steps"],
+                    tuple(hungry_settings.get("reach_ratios", ())),
                 )
                 state.pop(ANCHOR, None)
                 food_budget = budget
@@ -4565,7 +4580,13 @@ class Market(IslandStage):
         if found is None:
             return
         good, qty, price = found
-        party = Party(MERCHANT, MERCHANT, Payer(ledger.CB), site=site)
+        party = Party(
+            MERCHANT,
+            MERCHANT,
+            Payer(ledger.CB),
+            site=site,
+            sites=trade.sites_of(island, ctx.config),
+        )
         ask, cut = price, False
         fixed = official.get(good)
         if fixed and price > fixed:
@@ -4688,11 +4709,12 @@ class Market(IslandStage):
         width = to_basis(config.get("market.band"))
         prices = island.economy.prices
         site = trade.site_of(island, config)
+        sites = trade.sites_of(island, config)
         # 海外の商人（決まった値段の売り）。計画経済の島では、商人の値段が公定価格より高ければ、
         # 差を政府（貿易の項目）が払って公定価格で売る（国の貿易の独占。払える量まで）
         official = planning.official(island) if planning.is_planned(island, defs) else {}
         for good, qty, price in merchant.offers(island, defs, config, ctx.turn):
-            party = Party(MERCHANT, MERCHANT, Payer(ledger.CB), site=site)
+            party = Party(MERCHANT, MERCHANT, Payer(ledger.CB), site=site, sites=sites)
             fixed = official.get(good)
             if fixed and price > fixed:
                 party.gap = price - fixed
@@ -4709,7 +4731,7 @@ class Market(IslandStage):
         # 商人は自分の指値で払い、公定価格との差は政府（貿易の項目）が受け取る（売りの差を政府が
         # 払うのと対。国の貿易の独占）
         for good, qty, limit in merchant.bids(island, defs, config, ctx.turn):
-            party = Party(MERCHANT, MERCHANT, Payer(ledger.CB), site=site)
+            party = Party(MERCHANT, MERCHANT, Payer(ledger.CB), site=site, sites=sites)
             fixed = official.get(good)
             if fixed and limit > fixed:
                 party.gap = limit - fixed
@@ -4721,7 +4743,9 @@ class Market(IslandStage):
             f = order.facility
             rate = rates.get(f.id, 0)
             payer = Payer(entity_of(config, f))
-            party = Party(FACILITY, facility_entity(f.id), payer, rate, 0, f, site=site)
+            party = Party(
+                FACILITY, facility_entity(f.id), payer, rate, 0, f, site=site, sites=sites
+            )
             _, high = auction.band(prices.get(order.good, 1), width)
             if order.side == "sell":
                 limit = None if order.limit is None else seller_limit(order.limit, rate, high)
@@ -4779,7 +4803,9 @@ class Market(IslandStage):
                 for good, (qty, limit) in sorted(
                     self._afford(island, payer, plan, hh_rate, 0).items()
                 ):
-                    party = Party(FACILITY, name, payer, hh_rate, 0, shipping, site=site)
+                    party = Party(
+                        FACILITY, name, payer, hh_rate, 0, shipping, site=site, sites=sites
+                    )
                     party.reserved = gross_cost(limit, qty, hh_rate, 0)
                     funds.commit(island, payer, party.reserved)
                     self._add(books_by_good, good, "buy", Order(qty, limit), party)
@@ -4800,6 +4826,7 @@ class Market(IslandStage):
             return
         config = ctx.config
         site = trade.site_of(island, config)
+        sites = trade.sites_of(island, config)
         payer = Payer(ledger.GOV, traders.CONTRACT_SUPPLY)
         plan = traders.contract_supply_plan(island, config)
         # 貿易の段で先に払う罰金は、同じ契約の項目に取り置いたままにする（FX-72）。
@@ -4820,7 +4847,7 @@ class Market(IslandStage):
                     )
                 )
         for good, (qty, limit) in sorted(affordable.items()):
-            party = Party(STORE, ledger.GOV, payer, site=site)
+            party = Party(STORE, ledger.GOV, payer, site=site, sites=sites)
             party.reserved = gross_cost(limit, qty, 0, 0)
             funds.commit(island, payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit, CONTRACT_PRIORITY), party)
@@ -5210,12 +5237,17 @@ class Market(IslandStage):
         far = 10**6
         tier = 10**7  # 道のりより大きい。組の順を先に分ける
 
-        def where(party: Party) -> tuple[int, int] | str | None:
+        def where(party: Party) -> list[tuple[int, int]] | str | None:
+            """荷の出発・行き先のマス（港がいくつもあれば全部。一番近い港から数える。W-317）。"""
+            if party.sites:
+                return list(party.sites)
             if party.site is not None:
-                return party.site
+                return [party.site]
             if party.facility is not None and fac.located(party.facility):
-                return fac.position(party.facility)
-            return "homes" if party.kind == HOUSEHOLD else island.capital
+                return [fac.position(party.facility)]
+            if party.kind == HOUSEHOLD:
+                return "homes"
+            return [island.capital] if island.capital is not None else None
 
         buyers = [where(p) for _, p in book.buys]
         sellers = [where(p) for _, p in book.sells]
@@ -5235,9 +5267,9 @@ class Market(IslandStage):
                 rank = 2 if late[s] else 0
             else:
                 rank = 0 if late[s] else 1
-            if not isinstance(origin, tuple) or goal is None:
+            if not isinstance(origin, list) or goal is None:
                 return rank * tier + far
-            d = routes.to_homes(origin) if goal == "homes" else routes.between(origin, goal)
+            d = routes.to_homes(origin) if goal == "homes" else routes.reach(origin, goal)
             return rank * tier + (far if d is None else d)
 
         return auction.match_nearest(result.bought, result.sold, distance)
@@ -5668,18 +5700,31 @@ class Market(IslandStage):
                 lowered = auction.band(price, width)[0]
                 prices[good] = Market._within_controls(island, ctx, good, lowered)
         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
+        import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
         for good in sorted(wanted):
             if good in quoted or supply.get(good, 0) > 0:
                 continue
+            price = prices.get(good, 1)
             floors = Market._supply_floors(island, ctx, good, prices, rates)
             if good in found and found[good].import_floor > 0:
-                floors.append(found[good].import_floor)
+                landed = found[good].import_floor
+                # W-200: 輸入が引き合う値段が今の値段より安くても、前のターンに島の商社が
+                # 輸入しようとして、外貨・お金・扱える重さ・船などでどれも注文を出せなかった
+                # 財では輸入は来ないので、上げ止めの候補にしない（外貨のない島で、肉の品切れの
+                # 9 割前後が買えない輸入の値段で上げ止まり、新しい牧場の参入の値段まで
+                # 上がらなかった。12-02 掲示板 #7814・#7826）。今の値段以上の候補は上げを
+                # 止めないので、そのまま残す
+                if not (
+                    import_needs_order
+                    and landed < price
+                    and traders.import_blocked(island, ctx.config, good, ctx.turn)
+                ):
+                    floors.append(landed)
             # 新しく建つ施設が参入に見合う値段も、作り始める値段の候補にする（W-186 回2。島で
             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
             entering = entry_price(island, ctx, good)
             if entering is not None:
                 floors.append(entering)
-            price = prices.get(good, 1)
             if floors and min(floors) >= price:
                 price = auction.band(price, width)[1]
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで
