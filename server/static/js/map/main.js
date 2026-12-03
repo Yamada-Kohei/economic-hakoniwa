@@ -6,6 +6,7 @@ import { attachControls } from "./controls.js";
 import { GLOW_SECONDS, glowAlpha, readLightMode, readSmokeShown, writeLightMode, writeSmokeShown } from "./anim.js";
 import { changeMarks, readChangesShown, writeChangesShown } from "./changes.js";
 import { readFlagShown, writeFlagShown } from "./flagtoggle.js";
+import { massifSiteSteps } from "./massif.js";
 import { drawMinimap, minimapTile } from "./minimap.js";
 import { BARS, FILL, overlayLegend, readOverlayMode, writeOverlayMode } from "./overlays/bars.js";
 import { overlayList } from "./overlays/index.js";
@@ -76,7 +77,9 @@ const state = {
 let pending = false;
 
 function heightOf(x, y) {
-  return defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0;
+  // 山塊の中の施設は中腹の平らな所に描く（massif.js）。押した所が絵と合うよう、その高さも足す
+  const raise = state.sprites.has("terrain/mountain") ? massifSiteSteps(map, defs, x, y) : 0;
+  return (defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0) + raise;
 }
 
 function redraw() {
@@ -535,9 +538,13 @@ if (map.mine) {
   });
 }
 
-// 絵は 1 枚読めるごとに描き直す（読み込むまでは色の箱で描く）。この島で使う絵を先に読み、
-// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない
-loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+// 絵は 1 枚読めるごとに描き直す（読み込むまでは地面の色だけで、施設は描かない）。この島で使う絵を先に読み、
+// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない。
+// 読み始めるのは最初の地図を描いたあと（同じコマの描き直しのあと、画面に出してから）。先に読み始めると、
+// 遅い携帯では絵の読み込みで手がふさがり、最初の地図が出るのが遅れた（C4 の測り）
+requestAnimationFrame(() => setTimeout(() => {
+  loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+}, 0));
 
 // 首都のマスに立てる旗（その国の旗の画像）。読めたら描き直す
 if (canvas.dataset.flag) loadFlag(canvas.dataset.flag, (flag) => { state.flag = flag; redraw(); });

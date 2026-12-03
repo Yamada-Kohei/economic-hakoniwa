@@ -2,7 +2,7 @@
 // （大都市と村が並んでも村の棒が見えるように。UI-79）。
 import { heat } from "./scale.js";
 
-export default {
+const overlay = {
   id: "population",
   label: "人口",
   scale: "棒の高さは人口の平方根で、この島でいちばん人の多いマスを最も高くしています（人口が 4 倍で高さが 2 倍）。",
@@ -10,6 +10,10 @@ export default {
     const p = map.population[i];
     if (!p) return null;
     return heat(Math.log10(p) / Math.log10(30000), 280);
+  },
+  // 人が住むのは住宅の建物なので、建物を染める（C6）
+  building(map, i, defs) {
+    return overlay.color(map, i, defs);
   },
   height(map, i) {
     const p = map.population[i];
@@ -19,3 +23,5 @@ export default {
     return Math.sqrt(p / map._populationTop);
   },
 };
+
+export default overlay;

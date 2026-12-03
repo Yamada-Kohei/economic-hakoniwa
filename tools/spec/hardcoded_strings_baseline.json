@@ -19,7 +19,7 @@
    "server/hall": 33,
    "server/jsonbody.py": 4,
    "server/letters": 70,
-   "server/orders": 24,
+   "server/orders": 26,
    "server/settings.py": 6,
    "server/turns": 75,
    "server/web": 1446,
@@ -185,7 +185,8 @@
    "server/orders/apps.py": 1,
    "server/orders/migrations/0001_initial.py": 11,
    "server/orders/migrations/0002_order_reason_args.py": 1,
-   "server/orders/models.py": 11,
+   "server/orders/migrations/0004_order_by_ai.py": 1,
+   "server/orders/models.py": 12,
    "server/settings.py": 6,
    "server/turns/admin.py": 5,
    "server/turns/apps.py": 1,
@@ -273,9 +274,9 @@
   }
  },
  "totals": {
-  "all": 3455,
+  "all": 3457,
   "js": 528,
-  "python": 2818,
+  "python": 2820,
   "template": 109
  },
  "version": 1

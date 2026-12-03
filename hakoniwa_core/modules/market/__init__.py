@@ -4289,6 +4289,16 @@ class Market(IslandStage):
                             break
                 offered[good] = max(0, offered.get(good, 0) - applied)
                 want -= applied
+                # 充てた分は「市場に出す残り」から外す。外さないと、次のターンも同じ量を
+                # 「契約で受け取った」ものとして決まった買いから差し引き続ける（掲示板 #31/32）
+                waiting = trade.to_market(island)
+                if applied > 0 and good in waiting:
+                    if waiting[good] > applied:
+                        waiting[good] -= applied
+                    else:
+                        del waiting[good]
+                        if not waiting:
+                            island.ext.get(trade.KEY, {}).pop(trade.TO_MARKET, None)
                 item["last"]["offset"] = {
                     "received": received,
                     "applied": applied,

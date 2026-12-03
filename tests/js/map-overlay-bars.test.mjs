@@ -3,11 +3,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BARS, FILL, OVERLAY_MODE_KEY, barPixels, barsBackToFront, drawsBars, overlayLegend, readOverlayMode,
+  BARS, buildingNote, FILL, OVERLAY_MODE_KEY, barPixels, barsBackToFront, drawsBars, overlayLegend, readOverlayMode,
   solidColor, writeOverlayMode,
 } from "../../server/static/js/map/overlays/bars.js";
 import { overlayList } from "../../server/static/js/map/overlays/index.js";
 import { drawIsland } from "../../server/static/js/map/renderer.js";
+
+globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）
 
 const defs = {
   infrastructure: { road: { name: "道路" }, grid: { name: "送電網", role: "power", grid: 0.5 } },
@@ -72,7 +74,10 @@ test("ほかの重ね表示も物差しを持ち、凡例に書く。量のな�
 
 test("凡例: 棒のときは高さの物差しを添え、塗り分けのときは添えない", () => {
   assert.match(overlayLegend(byId.population, BARS), /平方根/);
-  assert.equal(overlayLegend(byId.population, FILL), "");
+  // 塗り分けでは棒の物差しを出さず、建物を染める重ね表示はそう書く（C6）
+  assert.equal(overlayLegend(byId.population, FILL), buildingNote());
+  assert.match(buildingNote(), /建物そのもの/);
+  assert.doesNotMatch(overlayLegend(byId.pollution, FILL), /建物/);
   assert.match(overlayLegend(byId.freight, BARS), /運賃の率です。.*棒の高さは運賃の率/);
   assert.match(overlayLegend(byId.zone, BARS), /塗り分け/);
   assert.equal(overlayLegend(null, BARS), "");

@@ -112,7 +112,7 @@ function missingText(defs, sprites) {
     ...capitalCombos(defs).map((c) => `capital/${c}`),
   ];
   const missing = want.filter((k) => !sprites.has(k));
-  return missing.length ? `絵がないもの（色の箱で描いています）: ${missing.join(", ")}` : "すべて絵があります";
+  return missing.length ? `絵がないもの（地図には描かれません）: ${missing.join(", ")}` : "すべて絵があります";
 }
 
 function redraw() {

@@ -80,3 +80,15 @@ def test_others_do_not_see_parts(client, world):
     assert not any(c["name"].startswith(PART) for c in data["choices"])
     series = client.get(f"/api/islands/{island.id}/economy", {"names": "happiness*"}).json()
     assert set(series["series"]) == {"happiness"}
+
+
+def test_overview_lists_the_economy_charts(client, world):
+    """HTML を使わない画面（Steam 版）も、経済の画面と同じグラフを並べられる。"""
+    from server.web import reports
+
+    island = _own_island(client)
+    _history(island)
+    data = client.get(f"/api/islands/{island.id}/economy/overview").json()
+    assert data["charts"] == reports.economy_charts()
+    assert data["charts"][0]["names"] == ["gdp"]
+    assert all(chart["title"] and chart["names"] for chart in data["charts"])

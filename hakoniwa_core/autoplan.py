@@ -92,6 +92,14 @@ CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前�
 国の倉庫の年の予算は、その買い入れに足りるまで上げます。ふだんの月の穀物の蓄えと入れ替えは、計画に
 よらず国の穀物の備蓄（economy/reserve.py。W-186 の直し 回1）がします。
 電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にします。
+公定価格の改定（2026-12-03 本人の決め。測りの世界の遊び手のいない国だけの動き）: 計画経済の島
+では、PRICE_REVIEW_YEARS 年ごとに公定価格を改定します。島で作っている財は命令
+review_official_prices で今の原価に、島で作らず商社が輸入している財は命令 set_official_price で
+仕入れ直しの値（圏の値段 × 今のレート ＋ 関税・運賃・港の使用料。商社の見込みの restock）に
+改めます。ゲームの自動の確かめ
+（economy/plan.py の review）は、島で作れない財の原価を賃金の伸びで出すので、輸入品の公定価格が
+世界の値段に追いつかず、国営の商社が仕入れの数百分の 1 で売り続けていました。遊ぶ人の国は命令で
+自分で改定します。
 民営工場が建てられる島（市場経済と混合経済）では、空いた工業団地のマスが ZONE_SPARE より少なければ、
 町の通勤圏の空いた平地と、地下資源のある島では山を ZONE_BATCH マスまで工業団地に指定します（町の
 すぐ隣は町が育つ余地として残す）。
@@ -109,6 +117,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
 from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -209,6 +218,10 @@ SECURITY_FROM = 24  # 警察署を建て始めるターン（食料・電力・�
 SECURITY_MARGIN = 1.3  # 治安費を、警察署を全力で動かす年の費用のこの倍にする
 POLICE = "police"
 BARRACKS = "barracks"
+# 公定価格の改定（計画経済の島。測りの世界の遊び手のいない国だけ。2026-12-03 本人「三十年おきで
+# いい」）
+PRICE_REVIEW_YEARS = 30
+PRICE_REVIEW_KEY = "autoplan_price_review"  # island.ext: 前に改定の命令を出したターン
 
 
 def plan_turn(
@@ -228,6 +241,9 @@ def plan_turn(
 def _plan_rest(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> list[tuple[str, dict]]:
+    review = _price_review_orders(island, defs, config, turn)
+    if review:
+        return review
     policies = (
         _labor_policy_order(island),
         _budget_order(island, defs, config, turn),
@@ -329,6 +345,35 @@ def _hireable(island: IslandState, config: GameConfig) -> float:
     shop = services.facility_of(island, config)
     share = shop.workers / labor if shop is not None and labor > 0 else 0.0
     return stats.get("unemployment", 0) + share
+
+
+def _price_review_orders(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
+) -> list[tuple[str, dict]]:
+    """計画経済の島で、前の改定から PRICE_REVIEW_YEARS 年たったら公定価格を改定する命令。
+
+    初めて計画経済の島として見たターンから数える。島で作っていない財のうち、商社が仕入れ直せる
+    （前のターンに圏で約定した）物は、仕入れ直しの値の一番安い圏の値を公定価格にする（命令で上書き
+    した財になるので、ゲームの自動の確かめは次の改定まで触らない）。ほかの財は命令
+    review_official_prices で今の原価に改める。"""
+    if not planning.is_planned(island, defs):
+        return []
+    last = island.ext.setdefault(PRICE_REVIEW_KEY, turn)
+    if turn - last < PRICE_REVIEW_YEARS * TURNS_PER_YEAR:
+        return []
+    island.ext[PRICE_REVIEW_KEY] = turn
+    orders: list[tuple[str, dict]] = [("review_official_prices", {"goods": []})]
+    made = {
+        good for f in island.facilities if f.built for good in fac.recipe_of(defs, f)["outputs"]
+    }
+    official = planning.official(island)
+    for good, p in sorted(trade_traders.prospects(island, defs, config).items()):
+        if good in made or good not in official or not p.restock:
+            continue
+        price = min(p.restock.values())
+        if price > 0 and price != official[good]:
+            orders.append(("set_official_price", {"good": good, "price": int(price)}))
+    return orders
 
 
 def queue_orders(island: IslandState, orders: list[tuple[str, dict]]) -> None:
