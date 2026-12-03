@@ -111,7 +111,7 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
                 for g in grades[fid]
                 for s in sizes.get(fid, [""])
             }
-    return (
+    base = (
         {f"terrain/{t}" for t in d.terrain}
         # 地形の差分絵（docs/map-art.md）: terrain/<地形>@v<番号>、番号は 2 から @v3 まで
         | {f"terrain/{t}@v{v}" for t in d.terrain for v in (2, 3)}
@@ -148,6 +148,32 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
         | {"ship/merchant"}  # 島の俯瞰図に停泊させる商船（案6）
         | {f"ship/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}  # 同じく艦隊（W-100）
     )
+    # 体制で替える絵（theme.yaml の regime_looks。計画経済の商社 facility/trading=planned）。
+    # 印の後ろには元の名前と同じ印（@g・@向き・@s）を付けられる
+    regimed = set()
+    for name, regimes in ((theme or {}).get("regime_looks") or {}).items():
+        assert f"facility/{name}" in base, f"regime_looks の {name}: 施設の絵の名前ではありません"
+        for rid in regimes:
+            assert rid in d.regimes, f"regime_looks の {name} の {rid}: 体制ではありません"
+            regimed |= {
+                f"facility/{name}={rid}{key[len(f'facility/{name}') :]}"
+                for key in base
+                if key == f"facility/{name}" or key.startswith(f"facility/{name}@")
+            }
+    base |= regimed
+    # 複数パターンの絵（theme.yaml の sprite_variants。印の付かない名前 → パターンの数）は ~2 から
+    # ~<数> まで。パターンの印の後ろにも元の名前と同じ印（@g・@向き・@s）を付けられる
+    variants = set()
+    for key, count in ((theme or {}).get("sprite_variants") or {}).items():
+        assert key in base, f"sprite_variants の {key}: 使える名前ではありません"
+        assert isinstance(count, int) and count >= 2, f"sprite_variants の {key}: 数は 2 以上の整数"
+        variants |= {
+            f"{key}~{k}{other[len(key) :]}"
+            for k in range(2, count + 1)
+            for other in base
+            if other == key or other.startswith(f"{key}@")
+        }
+    return base | variants
 
 
 def _length(value: str | None) -> float | None:
@@ -232,3 +258,24 @@ def test_no_unlisted_sprite_files(theme_dir: Path) -> None:
     for path in theme_dir.rglob("*"):
         if path.suffix in FORMATS:
             assert path.resolve() in listed, f"{path.name}: theme.yaml の sprites に載っていません"
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_sprite_variants_are_complete(theme_dir: Path) -> None:
+    """複数パターンの絵（sprite_variants）がそろっていること（docs/map-art.md「複数パターン」）。
+
+    パターン 2〜数の絵が全部あり、名前のままの絵に規模・段階・向きの絵（@s3 など）があれば、
+    どのパターンにも同じ印の絵があること。足りないと、規模が上がった時に別の建物に見える
+    （12-04 本人「建設時にパターンが決まる。あとから勝手に変わったりしない」）。
+    """
+    theme = _load(theme_dir)
+    listed = set(_entries(theme)) | set(_entries(theme, "pending_sprites"))
+    active = set(_entries(theme))
+    for key, count in (theme.get("sprite_variants") or {}).items():
+        marks = [k[len(key) :] for k in active if k.startswith(f"{key}@")]
+        for n in range(2, count + 1):
+            assert f"{key}~{n}" in active, f"{key}~{n}: パターン {n} の絵が sprites にありません"
+            for mark in marks:
+                assert f"{key}~{n}{mark}" in listed, (
+                    f"{key}~{n}{mark}: {key}{mark} があるので、パターン {n} にも同じ絵が要ります"
+                )

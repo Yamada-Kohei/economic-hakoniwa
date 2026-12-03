@@ -434,6 +434,8 @@ def island_map(request, island_id: int):
             "recipe": f.recipe,
             "grade": (f.ext or {}).get("grade"),
             "size": (f.ext or {}).get("size", 1),
+            # 複数パターンの絵の番号（建てた時に決まり、あとから変わらない。docs/map-art.md）
+            "look": facility_look(island.id, f.number, f.ext),
             "status": f.status,
             "rate": f.operating_rate,
             # 地図の赤い点を出すか（理由の表 hakoniwa_core/stops.py。W-34）
@@ -462,6 +464,22 @@ def island_map(request, island_id: int):
             **data,
         }
     )
+
+
+def facility_look(island_id: int, number: int, ext: dict[str, Any] | None = None) -> int:
+    """施設の絵のパターンを選ぶ番号（0 以上の整数）。地図は look % パターンの数 + 1 を描く。
+
+    島の番号と施設の番号から決める。施設の番号は建てる時に付き、取り壊しても使い回さない
+    （hakoniwa_core の next_facility_id）ので、同じ施設の番号は建ってから変わらない
+    （規模が上がっても、体制が変わっても同じ。12-04 本人「建設時にパターンが決まる。
+    あとから勝手に変わったりしない」）。拡張欄に look があればそれを使う
+    （あとで建てた時に番号を保存する形に変えても、この口はそのまま）。
+    """
+    stored = (ext or {}).get("look")
+    if isinstance(stored, int) and stored >= 0:
+        return stored
+    digest = hashlib.blake2s(f"{island_id}:{number}".encode(), digest_size=4).digest()
+    return int.from_bytes(digest, "big") & 0x7FFFFFFF
 
 
 def _sea_traffic(island: m.Island) -> int:

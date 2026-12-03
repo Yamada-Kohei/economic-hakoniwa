@@ -10,7 +10,8 @@ terrain:              # 地形ごとの色（上面、左の側面、右の側�
   forest:   {top: "#3f8a3a", left: "#326e2e", right: "#295a26"}
   mountain: {top: "#9a8b77", left: "#7b6f5f", right: "#665c4f"}
 fallback: {top: "#cccccc", left: "#aaaaaa", right: "#999999"}
-# 施設の色と高さ（段）。絵の代わりに色付きの箱で描きます。色は上面の色で、側面は少し暗くします。
+# 施設の色と高さ（段）。色は小さな地図（ミニマップ・世界地図の点）で使います。島の地図は絵だけで描き、
+# 絵がない施設は描きません（前は色付きの箱で描いていた。12-04 廃止）。高さは絵の高さの目安。
 facility_unit: 10       # 施設の高さ1段あたりのピクセル
 facilities:
   farm:                     {color: "#e3c565", height: 0.3}
@@ -83,10 +84,22 @@ construction_looks:
   fishing_port: harbor
   shipyard: harbor
   naval_base: harbor
+# 体制で絵を替える施設: 施設の sprite → 体制の id（packs/base/data/regimes.yaml）の並び。島の体制が当たれば
+# facility/<名>=<体制> の絵（計画経済の商社 facility/trading=planned。なければ名前のままの絵）
+regime_looks: {}
+#  trading: [planned]
+# 複数パターンの絵: 印の付かない名前 → パターンの数（パターン 1 = 名前のままの絵を含む）。パターン 2 からは
+# <名前>~2・~3…（facility/trading~2、housing/city~3、facility/trading=planned~2）。どのパターンにするかは
+# 施設の look（地図の API。建てた時に決まって変わらない番号）% 数 + 1。規模違い（@s2〜）などのある絵は、
+# パターンごとに同じ印の絵を全部そろえる（facility/department_store~2@s3。試験で調べる）。docs/map-art.md
+sprite_variants: {}
+#  facility/trading: 3
+#  facility/department_store: 3
+#  housing/city: 3
 # 建て増しの規模（FM-47）の絵の区切り: 規模がこの数以上なら facility/<名>@s2・@s3・@s4 の絵
 # （規模 1 は名前のままの絵。2〜4・5〜7・8〜10 の 4 段）
 size_tiers: [2, 5, 8]
-# 絵（スプライト）。名前 → このフォルダからのファイル名。ここにないものは上の色で描きます。
+# 絵（スプライト）。名前 → このフォルダからのファイル名。ここにない地形は上の色で描き、施設は描きません。
 # 名前は terrain/<地形>、facility/<施設の sprite>、housing/<住宅地の段階>、capital/<施設の sprite>（首都の建物）、
 # construction（工事中）。大きさ・基準点などの決まりは docs/map-art.md を見てください。
 # 例: terrain/plain: sprites/terrain/plain.svg

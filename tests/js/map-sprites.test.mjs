@@ -37,7 +37,7 @@ test("priority の絵から読み始め、読めるごとに onLoad が呼ばれ
   assert.equal(result, into);
   assert.equal(into.size, 5);
   assert.deepEqual([...loaded].sort(), Object.keys(theme.sprites).sort());
-  assert.deepEqual(into.get("terrain/plain"), { img: into.get("terrain/plain").img, w: 10, h: 20, ax: 5, ay: 20 });
+  assert.deepEqual(into.get("terrain/plain"), { img: into.get("terrain/plain").img, w: 10, h: 20, ax: 5, ay: 20, vector: true });
 });
 
 test("priority がなければ全部をそのまま読み、返り値は新しい Map", async () => {
@@ -68,4 +68,18 @@ test("その島で使う絵だけを priority に集める（施設の印付き�
     assert.ok(keys.has(key), key);
   }
   assert.ok(!keys.has("terrain/sea"));
+});
+
+test("priority の絵を全部読み終えてから残りを読み始める", async () => {
+  started.length = 0;
+  const order = [];
+  await loadSprites(theme, {
+    priority: new Set(["facility/farm", "terrain/sea"]),
+    onLoad: (key) => order.push([key, started.length]),
+  });
+  // priority の 2 枚が読み終わるまでは、残りの 3 枚は読み始めない
+  const firstTwo = order.slice(0, 2);
+  assert.deepEqual(firstTwo.map(([k]) => k).sort(), ["facility/farm", "terrain/sea"]);
+  assert.ok(firstTwo.every(([, n]) => n === 2));
+  assert.equal(started.length, 5);
 });
