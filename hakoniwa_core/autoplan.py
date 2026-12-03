@@ -77,7 +77,7 @@ FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUC
 公共事業費を減らします（比で税を上げると、1島の試験で消費が落ちて工場が建たなくなった。借金の重さは
 回5 の後半で測り直す）。賃金を払えていて、比が FISCAL_LIMIT の半分より低く、国庫に
 支出の SURPLUS_TURNS ターン分があれば、建国のときの税率まで TAX_STEP ずつ戻します。
-財政再建（切り替え autoplan.fiscal_consolidation。既定は切。2026-12-02 本人の決め）: 返す力の比が
+財政再建（切り替え autoplan.fiscal_consolidation。既定は入。2026-12-02 本人の決め）: 返す力の比が
 CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前より重いか、比が FISCAL_LIMIT 以上なら、
 公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
 所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は締めず、
@@ -538,7 +538,7 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
 
 
 def _consolidating(island: IslandState, config: GameConfig) -> bool:
-    """財政再建をしている間か（切り替え autoplan.fiscal_consolidation。既定は切）。
+    """財政再建をしている間か（切り替え autoplan.fiscal_consolidation。2026-12-03 から既定は入）。
 
     独立した中央銀行の市場経済の島で、利回りが国の伸びより高いまま借金が雪だるまに増え、利払いが
     預金になって物価が数十〜千倍になった（2026-12-02 の調べ）。現実の国はその前に増税と歳出の
