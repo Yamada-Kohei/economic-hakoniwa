@@ -42,12 +42,14 @@ export function overlayLegend(overlay, mode) {
     parts.push(overlay.height ? overlay.scale || "" : "量のない表示なので、棒にせず塗り分けで示します。");
   }
   // 塗り分けで建物を染める重ね表示（C6）
-  if (overlay.building && !drawsBars(overlay, mode)) parts.push(BUILDING_NOTE);
+  if (overlay.building && !drawsBars(overlay, mode)) parts.push(buildingNote());
   return parts.filter(Boolean).join(" ");
 }
 
-/** 塗り分けのとき、建物を染める重ね表示の凡例に添える文。 */
-export const BUILDING_NOTE = "建物のあるマスは、土地でなく建物そのものをこの色に染めています。";
+/** 塗り分けのとき、建物を染める重ね表示の凡例に添える文（訳は base.html の /jsi18n/ のカタログ）。 */
+export function buildingNote() {
+  return gettext("建物のあるマスは、土地でなく建物そのものをこの色に染めています。");
+}
 
 /** 0〜1 の高さを棒のピクセルにする。0 や値なしは棒を立てない。 */
 export function barPixels(value, theme) {
