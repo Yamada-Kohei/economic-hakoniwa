@@ -96,7 +96,7 @@ sprite_variants:
   facility/trading: 3            # 青いガラスの塔・石の 2 棟・丸い塔
   facility/bank: 3               # 神殿風・今ふうの本店・丸屋根
   facility/department_store: 3   # 石張り（赤白の日よけ）・白い今ふうの店・れんがと丸屋根の塔
-  facility/school: 2             # クリームの校舎と時計塔・白い今ふうの校舎
+  facility/school: 2             # クリームの校舎と白い塔・白い今ふうの校舎と時計塔
   facility/university: 2         # レンガの本館と塔・今ふうのキャンパス
   facility/monument_tower: 3     # 赤い鉄骨・コンクリートの柱と丸い展望台・銀青の格子
   housing/city: 3                # ビルと店の列・歓楽街・住宅の街

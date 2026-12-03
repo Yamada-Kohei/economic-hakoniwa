@@ -1827,8 +1827,8 @@ SHAPES: dict[str, list[Prim]] = {
     ],
     "capital/party_headquarters-palace": [
         # 全体主義 × 君主制: 奥に鉛ぶきの低い丸屋根、両端に寄棟の棟を持つ王宮、
-        # 正面に赤い垂れ幕、王宮へ続く赤い道と、広場の真ん中の大きな金の像
-        # （絵の中の赤い旗は 12-04 にやめた。国旗は描画側で丸屋根の上に立てる）
+        # 正面に赤い垂れ幕、王宮へ続く赤い道と、広場の真ん中の大きな金の像、広場のまわりに赤い旗
+        # （丸屋根の上の赤い旗だけ 12-04 にやめた。国旗は描画側で丸屋根の上に立てる）
         box(0.04, 0.04, 0.96, 0.96, 0, 0.6, PLAZA, PLAZA),
         box(0.46, 0.38, 0.56, 0.58, 0.6, 0.3, "#b03a2e"),
         box(0.22, 0.12, 0.78, 0.38, 0.6, 14, "#e8dcc0"),
@@ -1848,10 +1848,15 @@ SHAPES: dict[str, list[Prim]] = {
         cylinder(0.5, 0.26, 0.018, 34.6, 3, cap="dome", c="#e8dcc0", cap_c=LEAD),
         box(0.4, 0.58, 0.62, 0.78, 0.6, 6, "#bdb5a5", "#cfc8b9"),
         *statue(0.51, 0.68, 6.6, 20, GOLD),
+        *[
+            prim
+            for u, v in ((0.1, 0.6), (0.14, 0.8), (0.86, 0.56), (0.9, 0.76))
+            for prim in flag(u, v, 0.6, 16)
+        ],
     ],
     "capital/party_headquarters-presidential_office": [
         # 全体主義 × 共和制: 段々に細くなる高い党本部の塔の先に赤い星、正面に赤い垂れ幕、
-        # 広場に大きな像（赤い旗の列は 12-04 にやめた）
+        # 広場に大きな像と赤い旗の列
         box(0.04, 0.04, 0.96, 0.96, 0, 0.6, PLAZA, PLAZA),
         box(0.62, 0.14, 0.9, 0.4, 0.6, 10, PARTY_STONE, "#bdb5a5"),
         box(0.1, 0.1, 0.62, 0.44, 0.6, 14, PARTY_STONE, "#bdb5a5"),
@@ -1863,6 +1868,8 @@ SHAPES: dict[str, list[Prim]] = {
         box(0.35, 0.26, 0.37, 0.28, 54.4, 3, RED),
         box(0.6, 0.6, 0.76, 0.76, 0.6, 5, "#bdb5a5", "#cfc8b9"),
         *statue(0.68, 0.68, 5.6, 17, "#6f6a5e"),
+        *[prim for u in (0.12, 0.24, 0.36) for prim in flag(u, 0.86, 0.6, 15)],
+        *[prim for v in (0.5, 0.64) for prim in flag(0.9, v, 0.6, 15)],
     ],
 }
 
@@ -3212,7 +3219,7 @@ SHAPES.update(
             box(0.36, 0.36, 0.64, 0.64, 11.6, 1.4, GRANITE, "#a4a7ab"),
             *leader_statue(),
         ],
-        # 労働者の像: 煉瓦の台座の上に、金づちをかかげる像。台座には歯車
+        # 労働者の像: 煉瓦の台座の上に、金づちをかかげる像。台座には歯車と、前の赤い旗
         "facility/monument_worker": [
             _plaza(),
             box(0.28, 0.32, 0.72, 0.68, 0.6, 3.4, "#8c4a3c", "#a8604a"),
@@ -3220,6 +3227,7 @@ SHAPES.update(
             box(0.345, 0.365, 0.655, 0.635, 12.6, 0.4, GRANITE, "#a4a7ab"),
             cog("v", 0.62, 0.5, 8.4, 3.2, "#8c4a3c"),
             *worker_statue(),
+            *flag(0.74, 0.3, 4.0, 14, RED, 0.08),
         ],
         "facility/monument_ledger": open_ledger(),
         "facility/monument_verification": check_slab(),
@@ -5629,8 +5637,9 @@ def refinery(t):
 
 
 # ==== 製鉄所: 鉄骨のやぐらに納まった高炉・斜めの装入コンベヤ・熱風炉・近代的な圧延の建屋 ====
-SM_WALL = "#c9d0d6"  # 圧延の建屋の鋼板の壁
-SM_BLUE = "#4f77a8"  # 壁の帯
+SM_WALL = "#b88672"  # 建屋の鋼板の壁（鉄さびで少し赤茶けた色）
+SM_BLUE = "#6f4336"  # 壁の帯（濃いさび色）
+SM_ROOF = "#7d5145"  # 建屋の屋根（さびた鋼板）
 SM_FRAME = "#5a6068"
 GLOW = "#f08a24"  # 溶けた鉄の光（派手な色はこの 1 か所）
 
@@ -5733,7 +5742,7 @@ def sm_mill(u0, v0, u1, v1, h=13, along="v"):
     """圧延の建屋: 鋼板張りの長い建屋。ゆるい切妻の屋根と棟の換気、青い帯、少しの窓、端に搬入口。"""
     out = [
         box(u0, v0, u1, v1, 0, h, SM_WALL),
-        gable(u0, v0, u1, v1, h, 3.5, along, ROOF_STEEL, SM_WALL),
+        gable(u0, v0, u1, v1, h, 3.5, along, SM_ROOF, SM_WALL),
         *pane_row("v", v1, u0, u1, [h - 3.2], 1.8, 1, u1 - u0, SM_BLUE),
         *pane_row("u", u1, v0, v1, [h - 3.2], 1.8, 1, v1 - v0, SM_BLUE),
     ]
@@ -6385,77 +6394,117 @@ def ds_counts(u0, v0, u1, v1, pitch=0.11):
     return max(2, round((u1 - u0) / pitch)), max(2, round((v1 - v0) / pitch))
 
 
-def ds_stone_body(u0, v0, u1, v1, floors, right=True):
+def ds_layout(t):
+    """百貨店の棟の置き方: 本館 (u0, v0, u1, v1) と、規模 5 からの別館。別館は本館より低く、
+    本館の手前の左に置く（奥や横に置くと、屋上が本館に隠れて見えない）。"""
+    if t == 1:
+        return (0.17, 0.17, 0.75, 0.75), None
+    if t == 2:
+        return (0.1, 0.1, 0.82, 0.82), None
+    if t == 3:
+        return (0.1, 0.08, 0.88, 0.6), (0.1, 0.6, 0.5, 0.88)
+    return (0.07, 0.06, 0.92, 0.6), (0.07, 0.6, 0.56, 0.92)
+
+
+def ds_left_rows(v1, u0, u1, zs, cut, pitch, row):
+    """本館の左の面の窓の列。cut = (別館の右の端 u, 別館の屋上の高さ) があれば、別館に隠れる
+    ところ（u が cut より左で、別館の屋上より低い段）には窓を置かない。
+    row(a0, a1, zs, n) が列を返す。"""
+    if not cut:
+        return row(u0, u1, zs, max(2, round((u1 - u0) / pitch)))
+    ua, za = cut
+    low = [z for z in zs if z < za + 1.5]
+    high = [z for z in zs if z >= za + 1.5]
+    parts = row(ua, u1, low, max(2, round((u1 - ua) / pitch))) if low else []
+    if high:
+        parts += row(u0, u1, high, max(2, round((u1 - u0) / pitch)))
+    return parts
+
+
+def ds_stone_body(u0, v0, u1, v1, floors, cut=None):
     """石張りの棟: 1 階はショーウィンドウ、上の階は窓の列、軒の帯。高さを返す。"""
     z = 0.6
     h = 10 + 5 * (floors - 1)
-    nl, nr = ds_counts(u0, v0, u1, v1)
     zs = [11 + 5 * i for i in range(floors - 1)]
+    nr = max(2, round((v1 - v0) / 0.11))
+    s0 = cut[0] if cut else u0  # 1 階のショーウィンドウの左の端
     parts = [
         box(u0, v0, u1, v1, z, h, STORE_STONE, DS_SIDE),
-        *pane_row("v", v1, u0 + 0.01, u1 - 0.01, [1.4], 5.4, max(2, nl - 1), 0.1, GLASS),
-        *pane_row("v", v1, u0 + 0.02, u1 - 0.02, zs, 2.6, nl, 0.06, STORE_WINDOW),
+        *pane_row(
+            "v", v1, s0 + 0.01, u1 - 0.01, [1.4], 5.4, max(2, round((u1 - s0) / 0.13)), 0.1, GLASS
+        ),
+        *ds_left_rows(
+            v1,
+            u0 + 0.02,
+            u1 - 0.02,
+            zs,
+            cut and (cut[0] + 0.02, cut[1]),
+            0.11,
+            lambda a0, a1, rows, n: pane_row("v", v1, a0, a1, rows, 2.6, n, 0.06, STORE_WINDOW),
+        ),
         box(u0, v0, u1, v1, z + h, 1.6, DS_CAP, DS_SIDE),
+        *pane_row("u", u1, v0 + 0.01, v1 - 0.01, [1.4], 5.4, max(2, nr - 1), 0.1, GLASS),
+        *pane_row("u", u1, v0 + 0.02, v1 - 0.02, zs, 2.6, nr, 0.06, STORE_WINDOW),
     ]
-    if right:
-        parts += [
-            *pane_row("u", u1, v0 + 0.01, v1 - 0.01, [1.4], 5.4, max(2, nr - 1), 0.1, GLASS),
-            *pane_row("u", u1, v0 + 0.02, v1 - 0.02, zs, 2.6, nr, 0.06, STORE_WINDOW),
-        ]
     return parts, z + h + 1.6
 
 
 def ds_roof_garden(u0, v0, u1, v1, z):
-    """屋上の庭: 芝と木。"""
-    um = (u0 + u1) / 2
+    """別館の屋上の庭: 芝と木。別館は本館の手前にあるので、屋上は全部見える。"""
+    vm = (v0 + v1) / 2
     return [
-        box(u0 + 0.03, v0 + 0.03, u1 - 0.03, v1 - 0.03, z, 0.4, LAWN, LAWN_SIDE),
-        *broadleaf(um, v0 + (v1 - v0) * 0.28, 2.2, 6, z + 0.4),
-        *broadleaf(um, v0 + (v1 - v0) * 0.72, 2.2, 6, z + 0.4),
+        box(u0 + 0.03, v0 + 0.04, u1 - 0.03, v1 - 0.03, z, 0.4, LAWN, LAWN_SIDE),
+        *broadleaf(u0 + (u1 - u0) * 0.28, vm, 2.2, 6, z + 0.4),
+        *broadleaf(u0 + (u1 - u0) * 0.72, vm, 2.2, 6, z + 0.4),
     ]
 
 
-def ds_parking(u0, v0, u1, v1, floors, cars=True):
-    """立体駐車場の別館: 床の板と暗いすきまを交互に積む。屋上に車。"""
+def ds_parking(u0, v0, u1, v1, floors):
+    """立体駐車場の別館: 床の板と暗いすきまを交互に積む。屋上に車が並ぶ。高さを返す。"""
     z = 0.6
-    parts = []
+    stack = []
     for _ in range(floors):
-        parts.append(box(u0 + 0.012, v0 + 0.012, u1 - 0.012, v1 - 0.012, z, 2.8, "#4a5058"))
-        parts.append(box(u0, v0, u1, v1, z + 2.8, 1.5, "#dedbd2", "#b9b6ad"))
+        stack.append(box(u0 + 0.012, v0 + 0.012, u1 - 0.012, v1 - 0.012, z, 2.8, "#4a5058"))
+        stack.append(box(u0, v0, u1, v1, z + 2.8, 1.5, "#dedbd2", "#b9b6ad"))
         z += 4.3
-    if cars:
-        n = max(1, int((v1 - v0 - 0.08) / 0.11))
-        for i in range(n):
-            parts += car(u0 + 0.04, v0 + 0.05 + i * 0.11, CAR_COLORS[(i * 2 + 1) % 5], z)
+    parts = [merged(stack, 0.6)]  # 1 つの形にまとめる（本館の窓と描く順が循環しないように）
+    n = max(1, int((u1 - u0 - 0.06) / 0.085))
+    for i in range(n):
+        parts += car(u0 + 0.04 + i * 0.085, v0 + 0.09, CAR_COLORS[(i * 2 + 1) % 5], z, "v")
     return parts, z
 
 
 def ds_modern(t):
     """百貨店（2）: 白いパネルの今ふうの店。階ごとの横長の窓と、角を上まで通したガラスの
-    吹き抜け。屋上の角にピンクの直方体。大きくなると立体駐車場の別館が付く。"""
-    main = {
-        1: (0.17, 0.17, 0.75, 0.75, 5),
-        2: (0.1, 0.1, 0.82, 0.82, 5),
-        3: (0.34, 0.1, 0.88, 0.86, 5),
-        4: (0.32, 0.07, 0.92, 0.9, 5),
-    }[t]
-    annex = {3: (0.08, 0.3, 0.34, 0.86, 4), 4: (0.06, 0.16, 0.32, 0.9, 5)}.get(t)
-    u0, v0, u1, v1, floors = main
+    吹き抜け。屋上の角にピンクの直方体。大きくなると、手前に立体駐車場の別館が付く。"""
+    (u0, v0, u1, v1), annex = ds_layout(t)
+    floors = 5
     z = 0.6
     h = 10 + 5 * (floors - 1)
     g = 0.2  # 角のガラスの幅
     parts = ds_ground()
+    cut = None
     if annex:
-        body, _ = ds_parking(*annex, cars=False)
+        body, za = ds_parking(*annex, 4)
         parts += body
+        cut = (annex[2], za)
     zs = [11.2 + 5 * i for i in range(floors - 1)]
+    s0 = cut[0] if cut else u0
     parts += [
         box(u0, v0, u1, v1, z, h, DS_WHITE, DS_WHITE_SIDE),
         # 1 階: 暗いガラスの帯
-        *pane_row("v", v1, u0 + 0.02, u1 - g - 0.02, [1.4], 5.6, 1, u1 - g - u0 - 0.04, WIN),
+        *pane_row("v", v1, s0 + 0.02, u1 - g - 0.02, [1.4], 5.6, 1, u1 - g - s0 - 0.04, WIN),
         *pane_row("u", u1, v0 + 0.02, v1 - g - 0.02, [1.4], 5.6, 1, v1 - g - v0 - 0.04, WIN),
         # 上の階: 横長の窓
-        *pane_row("v", v1, u0 + 0.03, u1 - g - 0.03, zs, 2.2, 1, u1 - g - u0 - 0.06, STORE_WINDOW),
+        *ds_left_rows(
+            v1,
+            u0 + 0.03,
+            u1 - g - 0.03,
+            zs,
+            cut and (cut[0] + 0.03, cut[1]),
+            9,
+            lambda a0, a1, rows, _n: pane_row("v", v1, a0, a1, rows, 2.2, 1, a1 - a0, STORE_WINDOW),
+        ),
         *pane_row("u", u1, v0 + 0.03, v1 - g - 0.03, zs, 2.2, 1, v1 - g - v0 - 0.06, STORE_WINDOW),
         # 角のガラスの吹き抜け（壁と同じ面の大きな板に、階ごとの細い桟）
         plane_poly(
@@ -6505,15 +6554,26 @@ def ds_modern(t):
     zr = z + h
     parts.append(box(u0, v0, u1, v1, zr, 1.2, "#fbfaf6", DS_WHITE_SIDE))
     zr += 1.2
-    w = u1 - u0
+    w, d = u1 - u0, v1 - v0
     roof = [
         # 空調の箱と塔屋、角の上にピンクの直方体
-        box(u0 + 0.06, v0 + 0.06, u0 + 0.06 + w * 0.28, v0 + 0.2, zr, 3.6, DS_WHITE, DS_WHITE_SIDE),
-        box(u0 + 0.08, v0 + 0.3, u0 + 0.2, v0 + 0.4, zr, 1.6, METAL, "#c0c7ce"),
+        box(
+            u0 + 0.06,
+            v0 + 0.05,
+            u0 + 0.06 + w * 0.28,
+            v0 + 0.05 + d * 0.22,
+            zr,
+            3.6,
+            DS_WHITE,
+            DS_WHITE_SIDE,
+        ),
+        box(u0 + 0.08, v0 + d * 0.42, u0 + 0.2, v0 + d * 0.42 + 0.09, zr, 1.6, METAL, "#c0c7ce"),
         *ds_ad(u1 - 0.27, v1 - 0.27, u1 - 0.04, v1 - 0.04, zr, 6.5 + 0.5 * t),
     ]
     if t >= 2:
-        roof.append(box(u0 + 0.08, v0 + 0.46, u0 + 0.2, v0 + 0.56, zr, 1.6, METAL, "#c0c7ce"))
+        roof.append(
+            box(u0 + 0.08, v0 + d * 0.66, u0 + 0.2, v0 + d * 0.66 + 0.09, zr, 1.6, METAL, "#c0c7ce")
+        )
     # 入口のひさし（角の両側）
     canopy = [
         box(u1 - g - 0.02, v1, u1, v1 + 0.05, z + 6.4, 0.8, "#fbfaf6", DS_WHITE_SIDE),
@@ -6531,25 +6591,41 @@ def framed_row(wall, fixed, a0, a1, zs, n, c=WIN_DARK, frame="#e9dfc6"):
     return [merged([f, p]) for f, p in zip(frames, panes, strict=True)]
 
 
-def ds_brick_body(u0, v0, u1, v1, floors, r, right=True):
+def ds_brick_body(u0, v0, u1, v1, floors, r, cut=None):
     """れんがの棟: 1 階は石張りにショーウィンドウ、上の階は窓の列、石の軒。
     手前の角（丸い塔が立つ）から r だけ窓を空ける。"""
     z = 0.6
     h = 10 + 5 * (floors - 1)
-    nl, nr = ds_counts(u0, v0, u1 - r, v1 - r, 0.1)
+    nr = max(2, round((v1 - r - v0) / 0.1))
     zs = [11.4 + 5 * i for i in range(floors - 1)]
+    s0 = cut[0] if cut else u0
     parts = [
         box(u0, v0, u1, v1, z, 8.4, STORE_STONE, DS_SIDE),
         box(u0, v0, u1, v1, z + 8.4, h - 8.4, DS_BRICK, DS_BRICK_SIDE),
-        *pane_row("v", v1, u0 + 0.02, u1 - r, [1.4], 5.0, max(2, nl - 1), 0.085, GLASS),
-        *framed_row("v", v1, u0 + 0.02, u1 - r, zs, nl),
+        *pane_row(
+            "v",
+            v1,
+            s0 + 0.02,
+            u1 - r,
+            [1.4],
+            5.0,
+            max(2, round((u1 - r - s0) / 0.12)),
+            0.085,
+            GLASS,
+        ),
+        *ds_left_rows(
+            v1,
+            u0 + 0.02,
+            u1 - r,
+            zs,
+            cut and (cut[0] + 0.02, cut[1]),
+            0.1,
+            lambda a0, a1, rows, n: framed_row("v", v1, a0, a1, rows, n),
+        ),
         box(u0, v0, u1, v1, z + h, 1.6, DS_CAP, DS_SIDE),
+        *pane_row("u", u1, v0 + 0.02, v1 - r, [1.4], 5.0, max(2, nr - 1), 0.085, GLASS),
+        *framed_row("u", u1, v0 + 0.02, v1 - r, zs, nr),
     ]
-    if right:
-        parts += [
-            *pane_row("u", u1, v0 + 0.02, v1 - r, [1.4], 5.0, max(2, nr - 1), 0.085, GLASS),
-            *framed_row("u", u1, v0 + 0.02, v1 - r, zs, nr),
-        ]
     return parts, z + h + 1.6
 
 
@@ -6572,195 +6648,234 @@ def ds_turret(uc, vc, r, z_top, dome_h=7.0):
 
 def ds_brick(t):
     """百貨店（3）: れんが造りの古い店。1 階は石張りで緑の日よけ、角に銅の丸屋根の塔。
-    屋上にピンクの直方体。大きくなると同じ造りの別館が付き、丸屋根が増える。"""
-    main = {
-        1: (0.17, 0.17, 0.75, 0.75, 5),
-        2: (0.1, 0.1, 0.82, 0.82, 5),
-        3: (0.32, 0.1, 0.88, 0.86, 5),
-        4: (0.3, 0.07, 0.92, 0.9, 5),
-    }[t]
-    annex = {3: (0.08, 0.34, 0.32, 0.86, 4), 4: (0.06, 0.22, 0.3, 0.9, 4)}.get(t)
-    u0, v0, u1, v1, floors = main
+    屋上にピンクの直方体。大きくなると、手前に同じ造りの低い別館が付き、丸屋根が増える。"""
+    (u0, v0, u1, v1), annex = ds_layout(t)
     r = 0.085
     parts = ds_ground()
     shades = []
+    extra = []
 
     def shade(wall, fixed, a0, a1):
         if wall == "v":
             return box(a0, fixed, a1, fixed + 0.045, 7.4, 0.9, DS_GREEN, "#4f8266")
         return box(fixed, a0, fixed + 0.045, a1, 7.4, 0.9, DS_GREEN, "#4f8266")
 
+    cut = None
     if annex:
-        a0, b0, a1, b1, fl = annex
-        body, za = ds_brick_body(a0, b0, a1, b1, fl, 0.02, right=False)
+        a0, b0, a1, b1 = annex
+        body, za = ds_brick_body(a0, b0, a1, b1, 3, 0.02)
         parts += body
-        shades.append(shade("v", b1, a0 + 0.01, a1 - 0.01))
+        cut = (a1, za)
+        shades += [shade("v", b1, a0 + 0.01, a1 - 0.01), shade("u", a1, b0 + 0.06, b1 - 0.01)]
+        um, vm = (a0 + a1) / 2, (b0 + b1) / 2
         if t == 4:  # 別館の屋上に小さな丸屋根
-            um, vm = (a0 + a1) / 2, (b0 + b1) / 2
-            parts += tiered(
-                2,
+            extra += [
                 cylinder(um, vm, 0.07, za, 2.4, c=DS_CAP),
                 dome(um, vm, 0.066, za + 2.4, 5.0, COPPER),
-            )
-    body, zr = ds_brick_body(u0, v0, u1, v1, floors, r + 0.03)
+            ]
+        else:
+            extra += [box(um - 0.07, vm - 0.05, um + 0.07, vm + 0.05, za, 1.6, METAL, "#c0c7ce")]
+    body, zr = ds_brick_body(u0, v0, u1, v1, 5, r + 0.03, cut)
     parts += body
-    shades += [shade("v", v1, u0 + 0.01, u1 - r - 0.02), shade("u", u1, v0 + 0.01, v1 - r - 0.02)]
-    w = u1 - u0
+    s0 = cut[0] if cut else u0
+    shades += [shade("v", v1, s0 + 0.01, u1 - r - 0.02), shade("u", u1, v0 + 0.01, v1 - r - 0.02)]
+    w, d = u1 - u0, v1 - v0
     roof = [
         box(
             u0 + 0.06,
-            v0 + 0.06,
+            v0 + 0.05,
             u0 + 0.06 + w * 0.3,
-            v0 + 0.06 + w * 0.26,
+            v0 + 0.05 + d * 0.3,
             zr,
             4.0,
             DS_BRICK,
             DS_BRICK_SIDE,
         ),
         *ds_ad(
-            u0 + w * 0.3,
-            v0 + w * 0.52,
-            u0 + w * 0.3 + 0.24,
-            v0 + w * 0.52 + 0.17,
+            u0 + w * 0.34,
+            v0 + d * 0.5,
+            u0 + w * 0.34 + 0.24,
+            v0 + d * 0.5 + 0.17,
             zr,
             6.5 + 0.5 * t,
         ),
     ]
-    parts += tiered(2, *roof) + tiered(2, *shades)
+    parts += tiered(2, *roof, *extra) + tiered(2, *shades)
     parts += tiered(3, *ds_turret(u1 - r + 0.012, v1 - r + 0.012, r, zr - 1.6))
-    parts += tiered(4, *broadleaf(0.95, 0.26, 2.6, 8, 0.6), *broadleaf(0.42, 0.955, 2.6, 8, 0.6))
+    parts += tiered(4, *broadleaf(0.95, 0.26, 2.6, 8, 0.6), *broadleaf(0.72, 0.955, 2.6, 8, 0.6))
     return parts
 
 
 def department_store(t, look=1):
+    """百貨店。1 は石張りの店（赤白の縞の日よけ）。屋上にピンクの直方体の広告。規模が上がっても
+    背は変えず、横へ広げ、規模 5 からは手前に低い別館（屋上は庭）を足す。"""
     if look == 2:
         return ds_modern(t)
     if look == 3:
         return ds_brick(t)
-    # 1: 石張りの店。赤白の縞の日よけ
-    main = {
-        1: (0.17, 0.17, 0.75, 0.75, 5),
-        2: (0.1, 0.1, 0.82, 0.82, 5),
-        3: (0.32, 0.1, 0.88, 0.86, 5),
-        4: (0.3, 0.07, 0.92, 0.9, 5),
-    }[t]
-    annex = {3: (0.08, 0.34, 0.32, 0.86, 3), 4: (0.06, 0.22, 0.3, 0.9, 4)}.get(t)
-    u0, v0, u1, v1, floors = main
+    (u0, v0, u1, v1), annex = ds_layout(t)
     parts = ds_ground()
     shades = []
+    garden = []
+    cut = None
     if annex:
-        a0, b0, a1, b1, fl = annex
-        body, za = ds_stone_body(a0, b0, a1, b1, fl, right=False)
-        parts += body + tiered(2, *ds_roof_garden(a0, b0, a1, b1, za))
+        a0, b0, a1, b1 = annex
+        body, za = ds_stone_body(a0, b0, a1, b1, 3)
+        parts += body
+        cut = (a1, za)
+        garden = ds_roof_garden(a0, b0, a1, b1, za)
         shades += awning("v", b1, a0, a1, 9.0, 7.0, 0.06)
-    body, zr = ds_stone_body(u0, v0, u1, v1, floors)
+        shades += awning("u", a1, b0 + 0.07, b1, 9.0, 7.0, 0.06)
+    body, zr = ds_stone_body(u0, v0, u1, v1, 5, cut)
     parts += body
-    parts += pane_row(
-        "v", v1, (u0 + u1) / 2 - 0.05, (u0 + u1) / 2 + 0.05, [1.4], 5.4, 1, 0.07, COAL
-    )
-    shades += awning("v", v1, u0, u1, 9.0, 7.0, 0.06) + awning("u", u1, v0, v1, 9.0, 7.0, 0.06)
+    s0 = cut[0] + 0.01 if cut else u0
+    um = (s0 + u1) / 2
+    parts += tiered(2, *pane_row("v", v1, um - 0.05, um + 0.05, [1.41], 5.4, 1, 0.07, COAL))
+    shades += awning("v", v1, s0, u1, 9.0, 7.0, 0.06) + awning("u", u1, v0, v1, 9.0, 7.0, 0.06)
     # 屋上: 塔屋と、ピンクの直方体の広告（最後にまとめて描く）
-    w = u1 - u0
+    w, d = u1 - u0, v1 - v0
     roof = [
         box(
             u0 + 0.06,
-            v0 + 0.06,
+            v0 + 0.05,
             u0 + 0.06 + w * 0.3,
-            v0 + 0.06 + w * 0.3,
+            v0 + 0.05 + d * 0.32,
             zr,
             4.5,
             STORE_STONE,
             DS_SIDE,
         ),
-        *ds_ad(u0 + w * 0.42, v0 + w * 0.5, u1 - 0.07, v0 + w * 0.5 + 0.17, zr, 6.5 + 0.5 * t),
+        *ds_ad(u0 + w * 0.44, v0 + d * 0.48, u1 - 0.07, v0 + d * 0.48 + 0.17, zr, 6.5 + 0.5 * t),
     ]
-    if t == 4:  # 旗艦店: 塔屋がもう 1 つと、屋上の庭
-        roof += [
-            box(u1 - 0.24, v0 + 0.06, u1 - 0.07, v0 + 0.22, zr, 3.4, STORE_STONE, DS_SIDE),
-            box(u0 + 0.06, v1 - 0.2, u0 + 0.3, v1 - 0.05, zr, 0.4, LAWN, LAWN_SIDE),
-        ]
-    parts += tiered(2, *roof) + tiered(2, *shades)
-    parts += tiered(3, *broadleaf(0.95, 0.3, 2.6, 8, 0.6), *broadleaf(0.5, 0.955, 2.6, 8, 0.6))
+    if t == 4:  # 旗艦店: 塔屋がもう 1 つ
+        roof.append(box(u1 - 0.24, v0 + 0.05, u1 - 0.07, v0 + 0.19, zr, 3.4, STORE_STONE, DS_SIDE))
+    parts += tiered(2, *roof, *garden) + tiered(2, *shades)
+    parts += tiered(3, *broadleaf(0.95, 0.3, 2.6, 8, 0.6), *broadleaf(0.74, 0.955, 2.6, 8, 0.6))
     return parts
 
 
-# ==== 銀行: 3 つの形。前より小さく（敷地の 6 割ほど、背も低く） ====
+# ==== 銀行: 3 つの形。前の神殿よりは小さいが、格のある造り（柱・破風・丸屋根・金の飾り） ====
 BANK_STONE = "#ddd6c6"
 BANK_SIDE = "#b3ad9f"
 BANK_TOP = "#ddd5c3"
+BANK_FRAME = "#efe6c4"
+
+
+def tall_windows(wall, fixed, a0, a1, z, h, n, c=WIN_DARK, frame=BANK_FRAME):
+    """石の枠の付いた縦長の窓の列（枠と窓を 1 つの形にまとめる）。"""
+    frames = pane_row(wall, fixed, a0, a1, [z], h, n, 0.056, frame)
+    panes = pane_row(wall, fixed, a0, a1, [z + 0.6], h - 1.2, n, 0.036, c)
+    return [merged([f, p]) for f, p in zip(frames, panes, strict=True)]
+
+
+def street_lamp(u, v, z=0.0):
+    """玄関の脇の街灯。"""
+    return [
+        cylinder(u, v, 0.006, z, 6.4, c=COAL),
+        box(u - 0.012, v - 0.012, u + 0.012, v + 0.012, z + 6.4, 1.6, "#f6e7a8", "#fff6cf"),
+    ]
 
 
 def bank_temple():
-    """銀行（1）: 神殿風。石の基壇と正面の石段、4 本の円柱と梁、正面に三角の破風。"""
+    """銀行（1）: 神殿風。石の基壇と正面の石段、6 本の円柱の柱廊、金の字の入った梁、
+    金の円い飾りのある三角の破風。横の壁には石の枠の縦長の窓。"""
     return [
-        box(0.23, 0.2, 0.79, 0.74, 0, 2.4, STONE, BANK_TOP),
-        box(0.27, 0.74, 0.75, 0.79, 0, 1.6, STONE, BANK_TOP),
-        box(0.27, 0.79, 0.75, 0.83, 0, 0.8, STONE, BANK_TOP),
-        box(0.26, 0.22, 0.76, 0.58, 2.4, 14, SAND, "#c9b680"),
-        *pane_row("v", 0.58, 0.45, 0.57, [2.4], 7.5, 1, 0.09, "#5c4a36"),
-        *pane_row("u", 0.76, 0.26, 0.54, [6.4], 5.0, 3, 0.04, WIN_DARK),
-        *[cylinder(u, 0.68, 0.02, 2.4, 11.4, c=WHITE) for u in (0.31, 0.443, 0.577, 0.71)],
-        box(0.255, 0.585, 0.765, 0.715, 13.8, 2.6, "#e6d9ae"),
-        box(0.245, 0.2, 0.775, 0.73, 16.4, 1.2, "#efe6c4"),
-        gable(0.245, 0.2, 0.775, 0.73, 17.6, 6.5, "v", "#b9a676", "#efe6c4"),
-        *broadleaf(0.1, 0.9, 2.4, 7),
-        *broadleaf(0.93, 0.26, 2.4, 7),
+        box(0.13, 0.1, 0.87, 0.78, 0, 3.0, STONE, BANK_TOP),
+        box(0.2, 0.78, 0.8, 0.83, 0, 2.0, STONE, BANK_TOP),
+        box(0.2, 0.83, 0.8, 0.88, 0, 1.0, STONE, BANK_TOP),
+        box(0.17, 0.13, 0.83, 0.6, 3.0, 17.4, SAND, "#c9b680"),
+        *pane_row("v", 0.6, 0.44, 0.56, [3.0], 9.5, 1, 0.1, "#5c4a36"),
+        *tall_windows("u", 0.83, 0.15, 0.58, 7.0, 10.0, 4),
+        *[cylinder(0.21 + 0.116 * i, 0.71, 0.021, 3.0, 15.4, c=WHITE) for i in range(6)],
+        box(0.17, 0.61, 0.83, 0.75, 18.4, 2.6, "#e6d9ae"),
+        *pane_row("v", 0.75, 0.36, 0.64, [19.1], 1.2, 1, 0.26, GOLD),
+        box(0.16, 0.12, 0.84, 0.76, 21.0, 1.2, BANK_FRAME),
+        gable(0.16, 0.12, 0.84, 0.76, 22.2, 8.0, "v", "#b9a676", BANK_FRAME),
+        *tiered(2, plane_poly("v", 0.76, ellipse_pts(0.5, 24.9, 1.7), GOLD, 1)),
+        *street_lamp(0.14, 0.86),
+        *street_lamp(0.86, 0.86),
+        *broadleaf(0.06, 0.94, 2.4, 7),
+        *broadleaf(0.95, 0.3, 2.4, 7),
     ]
 
 
 def bank_modern():
-    """銀行（2）: 今ふうの本店。石張りの四角い棟に、縦に細長い暗い窓が並び、薄い屋根の板が
-    張り出す。正面にガラスの入口とひさし、金色の小さな看板。"""
-    u0, v0, u1, v1 = 0.24, 0.22, 0.78, 0.72
+    """銀行（2）: 今ふうの本店。ガラスのロビーのある低い基壇の上に、石張りの棟が立ち、
+    縦に細長い暗い窓が並ぶ。正面に金色の看板とひさし、基壇の屋上に植え込み。"""
     z = 1.0
+    zp = z + 8.0  # 基壇の屋上
+    u0, v0, u1, v1 = 0.24, 0.18, 0.78, 0.62  # 上の棟
+    h = 23.0
     return [
-        box(0.18, 0.16, 0.84, 0.84, 0, z, CONCRETE, PAVEMENT),
-        box(u0, v0, u1, v1, z, 17, BANK_STONE, BANK_SIDE),
-        *pane_row("v", v1, u0 + 0.03, 0.44, [z + 3.6], 11, 2, 0.04, WIN_DARK),
-        *pane_row("v", v1, 0.58, u1 - 0.03, [z + 3.6], 11, 2, 0.04, WIN_DARK),
-        *pane_row("u", u1, v0 + 0.04, v1 - 0.04, [z + 3.6], 11, 5, 0.04, WIN_DARK),
-        # 正面のガラスの入口（2 階ぶん）と、金色の看板
-        *pane_row("v", v1, 0.45, 0.57, [z], 8.4, 1, 0.11, GLASS),
-        *pane_row("v", v1, 0.49, 0.53, [z + 0.01], 5.0, 1, 0.035, WIN_DARK),
-        *pane_row("v", v1, 0.45, 0.57, [z + 10.6], 1.8, 1, 0.09, GOLD),
-        box(u0 - 0.025, v0 - 0.025, u1 + 0.025, v1 + 0.025, z + 17, 1.3, WHITE, "#d6d2c8"),
+        box(0.08, 0.08, 0.92, 0.92, 0, z, CONCRETE, PAVEMENT),
+        # 基壇（1〜2 階）: ガラスのロビー
+        box(0.15, 0.14, 0.85, 0.8, z, 8.0, BANK_STONE, BANK_SIDE),
+        *pane_row("v", 0.8, 0.17, 0.42, [z + 0.8], 4.6, 1, 0.23, GLASS),
+        *pane_row("v", 0.8, 0.58, 0.83, [z + 0.8], 4.6, 1, 0.23, GLASS),
+        merged(
+            [
+                *pane_row("v", 0.8, 0.43, 0.57, [z], 5.6, 1, 0.13, GLASS),
+                *pane_row("v", 0.8, 0.47, 0.53, [z], 4.6, 1, 0.05, WIN_DARK),
+            ]
+        ),
+        *pane_row("v", 0.8, 0.4, 0.6, [z + 6.0], 1.5, 1, 0.18, GOLD),
+        *pane_row("u", 0.85, 0.17, 0.77, [z + 0.8], 4.6, 3, 0.17, GLASS),
+        # 上の棟: 縦に細長い窓
+        box(u0, v0, u1, v1, zp, h, BANK_STONE, BANK_SIDE),
+        *pane_row("v", v1, u0 + 0.03, u1 - 0.03, [zp + 2.0], h - 4.0, 6, 0.042, WIN_DARK),
+        *pane_row("u", u1, v0 + 0.03, v1 - 0.03, [zp + 2.0], h - 4.0, 5, 0.042, WIN_DARK),
+        box(u0 - 0.02, v0 - 0.02, u1 + 0.02, v1 + 0.02, zp + h, 1.4, WHITE, "#d6d2c8"),
         *tiered(
             2,
-            box(0.34, 0.3, 0.52, 0.44, z + 18.3, 2.2, METAL, "#c0c7ce"),
-            box(0.43, v1, 0.59, v1 + 0.07, z + 8.4, 0.8, WHITE, "#d6d2c8"),
+            # 屋上の機械室と、金色の印
+            box(0.34, 0.26, 0.56, 0.44, zp + h + 1.4, 2.6, METAL, "#c0c7ce"),
+            box(0.6, 0.3, 0.68, 0.38, zp + h + 1.4, 3.6, GOLD, "#e9c54a"),
+            # 基壇の屋上の植え込み（棟の手前）と、玄関のひさし
+            box(0.2, 0.67, 0.4, 0.75, zp, 0.9, LAWN, LAWN_SIDE),
+            box(0.6, 0.67, 0.8, 0.75, zp, 0.9, LAWN, LAWN_SIDE),
+            box(0.41, 0.8, 0.59, 0.87, z + 5.6, 0.7, WHITE, "#d6d2c8"),
         ),
-        *broadleaf(0.1, 0.9, 2.4, 7),
-        *broadleaf(0.93, 0.26, 2.4, 7),
+        *street_lamp(0.3, 0.88, z),
+        *street_lamp(0.7, 0.88, z),
+        *broadleaf(0.1, 0.9, 2.4, 7, z),
+        *broadleaf(0.92, 0.26, 2.4, 7, z),
     ]
 
 
 def bank_dome():
-    """銀行（3）: 丸屋根の古い銀行。石の腰と明るい壁、枠のある窓、軒の上に銅の丸屋根。
-    正面に 2 本の柱の小さな玄関。"""
-    u0, v0, u1, v1 = 0.25, 0.23, 0.77, 0.71
+    """銀行（3）: 丸屋根の古い銀行。石の腰と明るい壁、2 階ぶんの枠のある窓、軒の上に
+    窓の帯のある胴と大きな銅の丸屋根。正面に 4 本の柱と破風の玄関。"""
+    u0, v0, u1, v1 = 0.18, 0.16, 0.82, 0.7
+    uc, vc = 0.5, 0.43
     return [
-        box(u0 - 0.03, v0 - 0.03, u1 + 0.03, v1 + 0.03, 0, 1.8, STONE, BANK_TOP),
-        box(u0, v0, u1, v1, 1.8, 3.6, STONE, BANK_TOP),
-        box(u0, v0, u1, v1, 5.4, 10, "#eadfc8", "#c9bfa8"),
-        *framed_row("v", v1, u0 + 0.02, 0.43, [7.6], 2, c=WIN_DARK, frame=WHITE),
-        *framed_row("v", v1, 0.59, u1 - 0.02, [7.6], 2, c=WIN_DARK, frame=WHITE),
-        *framed_row("u", u1, v0 + 0.03, v1 - 0.03, [7.6], 5, c=WIN_DARK, frame=WHITE),
-        *pane_row("v", v1, 0.46, 0.56, [1.8], 7.0, 1, 0.08, "#5c4a36"),
-        box(u0 - 0.015, v0 - 0.015, u1 + 0.015, v1 + 0.015, 15.4, 1.5, WHITE, "#d6d2c8"),
-        # 丸屋根（胴と銅の屋根、先の金の飾り）
-        # 玄関: 柱 2 本と小さな破風
+        box(u0 - 0.04, v0 - 0.04, u1 + 0.04, v1 + 0.04, 0, 2.0, STONE, BANK_TOP),
+        box(0.36, v1 + 0.04, 0.64, 0.81, 0, 2.0, STONE, BANK_TOP),
+        box(0.38, 0.81, 0.62, 0.85, 0, 1.0, STONE, BANK_TOP),
+        box(u0, v0, u1, v1, 2.0, 4.0, STONE, BANK_TOP),
+        box(u0, v0, u1, v1, 6.0, 13.0, "#eadfc8", "#c9bfa8"),
+        *framed_row("v", v1, u0 + 0.02, 0.36, [8.0, 13.6], 2, c=WIN_DARK, frame=WHITE),
+        *framed_row("v", v1, 0.64, u1 - 0.02, [8.0, 13.6], 2, c=WIN_DARK, frame=WHITE),
+        *framed_row("u", u1, v0 + 0.03, v1 - 0.03, [8.0, 13.6], 5, c=WIN_DARK, frame=WHITE),
+        *pane_row("v", v1, 0.45, 0.55, [2.0], 8.4, 1, 0.08, "#5c4a36"),
+        box(u0 - 0.015, v0 - 0.015, u1 + 0.015, v1 + 0.015, 19.0, 1.6, WHITE, "#d6d2c8"),
         *tiered(
             2,
-            cylinder(0.51, 0.47, 0.15, 16.9, 3.0, c=WHITE),
-            dome(0.51, 0.47, 0.145, 19.9, 9.0, COPPER),
-            cylinder(0.51, 0.47, 0.008, 28.2, 3.0, c=GOLD),
-            cylinder(0.44, v1 + 0.055, 0.016, 1.8, 8.2, c=WHITE),
-            cylinder(0.58, v1 + 0.055, 0.016, 1.8, 8.2, c=WHITE),
-            box(0.41, v1 + 0.005, 0.61, v1 + 0.08, 10.0, 1.2, WHITE, "#d6d2c8"),
-            gable(0.41, v1 + 0.005, 0.61, v1 + 0.08, 11.2, 2.6, "v", "#c9bfa8", WHITE),
+            # 丸屋根: 窓の帯のある胴、銅の屋根、明かり取りと金の飾り
+            cylinder(uc, vc, 0.18, 20.6, 1.2, c=WHITE),
+            cylinder(uc, vc, 0.168, 21.8, 2.6, c=WIN_DARK),
+            cylinder(uc, vc, 0.18, 24.4, 1.0, c=WHITE),
+            dome(uc, vc, 0.172, 25.4, 10.0, COPPER),
+            cylinder(uc, vc, 0.022, 34.6, 2.4, c=WHITE),
+            cylinder(uc, vc, 0.008, 37.0, 3.0, c=GOLD),
+            # 玄関: 柱 4 本と小さな破風
+            *[cylinder(u, 0.775, 0.015, 2.0, 10.4, c=WHITE) for u in (0.39, 0.463, 0.537, 0.61)],
+            box(0.37, v1 + 0.005, 0.63, 0.8, 12.4, 1.4, WHITE, "#d6d2c8"),
+            gable(0.37, v1 + 0.005, 0.63, 0.8, 13.8, 3.4, "v", "#c9bfa8", WHITE),
         ),
-        *broadleaf(0.1, 0.9, 2.4, 7),
-        *broadleaf(0.93, 0.26, 2.4, 7),
+        *street_lamp(0.26, 0.86),
+        *street_lamp(0.74, 0.86),
+        *broadleaf(0.07, 0.93, 2.4, 7),
+        *broadleaf(0.95, 0.28, 2.4, 7),
     ]
 
 
@@ -6768,7 +6883,6 @@ def bank_dome():
 NEON_PINK = "#e0569a"
 NEON_YELLOW = "#f0c23a"
 NEON_CYAN = "#45bcd0"
-LIT = "#f2d98a"  # 灯りのついた窓
 
 
 def vsign(wall, fixed, a, z, h, c, w=0.026):
@@ -6778,51 +6892,38 @@ def vsign(wall, fixed, a, z, h, c, w=0.026):
     )
 
 
-def city_block(u0, v0, u1, v1, h, wall, side, nl, nr, win=WIN, lit=(), shop=WIN_DARK, z0=0.6):
-    """雑居ビル 1 棟: 1 階は店の暗いガラス、上は窓の列（lit の番号の窓は灯り）、屋根の縁。"""
+def city_block(u0, v0, u1, v1, h, wall, side, nl, nr, win=WIN, shop=WIN_DARK, z0=0.6):
+    """雑居ビル 1 棟: 1 階は店の暗いガラス、上は窓の列、屋根の縁。"""
     parts = [
         *capped(u0, v0, u1, v1, z0, h, wall, side),
         *band_facade(u0, v0, u1, v1, z0 + 0.6, z0 + 4.0, 4.0, 2.8, shop, 0.025),
     ]
     zs = [z0 + 5.2 + 4.2 * i for i in range(int((h - 6.6) / 4.2) + 1)]
-    k = 0
     for wall_, fixed, a0, a1, n in (
         ("v", v1, u0 + 0.03, u1 - 0.03, nl),
         ("u", u1, v0 + 0.03, v1 - 0.03, nr),
     ):
         w = min(0.045, 0.62 * (a1 - a0) / n)
-        for z in zs:
-            for p in pane_row(wall_, fixed, a0, a1, [z], 2.4, n, w, win):
-                if k in lit:
-                    p.faces[0].color = LIT
-                parts.append(p)
-                k += 1
+        parts += pane_row(wall_, fixed, a0, a1, zs, 2.4, n, w, win)
     return parts
 
 
 def city_nightlife():
     """都市（2）: 歓楽街。背のまちまちな雑居ビルがすきまなく並び、壁に縦の袖看板、屋上に
-    広告の板、手前に映画館のひさし。灯りのついた窓がところどころ。"""
+    広告の板、手前に映画館のひさし。窓はふつうの色（灯りの黄色にはしない）。"""
     parts = block_ground()
-    lit_a = (1, 5, 6, 12, 17, 23, 26, 31)
     # 奥の列
-    for u0, u1, h, wall, side, lit in (
-        (0.08, 0.3, 30, "#cfc3b2", "#9f9484", lit_a),
-        (0.31, 0.5, 38, "#b9b2ae", "#8d8782", (0, 4, 9, 13, 22, 27)),
-        (0.51, 0.72, 26, "#d9cdb8", "#a79c8a", (2, 7, 8, 14)),
-        (0.73, 0.92, 34, "#c2b5ab", "#93877e", (3, 6, 10, 15, 21, 28)),
+    for u0, u1, h, wall, side in (
+        (0.08, 0.3, 30, "#cfc3b2", "#9f9484"),
+        (0.31, 0.5, 38, "#b9b2ae", "#8d8782"),
+        (0.51, 0.72, 26, "#d9cdb8", "#a79c8a"),
+        (0.73, 0.92, 34, "#c2b5ab", "#93877e"),
     ):
-        parts += city_block(u0, 0.08, u1, 0.36, h, wall, side, 3, 4, lit=lit)
+        parts += city_block(u0, 0.08, u1, 0.36, h, wall, side, 3, 4)
     # 手前の列: 映画館・細い高いビル・角の店
-    parts += city_block(
-        0.08, 0.5, 0.36, 0.9, 16, "#d6c7b0", "#a39681", 4, 5, lit=(1, 6, 9), shop="#e9c66a"
-    )
-    parts += city_block(
-        0.38, 0.52, 0.6, 0.9, 30, "#aeb0b6", "#84868c", 3, 5, lit=(0, 4, 5, 11, 16, 20, 25, 33)
-    )
-    parts += city_block(
-        0.62, 0.5, 0.92, 0.9, 20, "#cdbfae", "#9a8d7d", 4, 5, lit=(2, 5, 10, 13, 22), shop="#e9c66a"
-    )
+    parts += city_block(0.08, 0.5, 0.36, 0.9, 16, "#d6c7b0", "#a39681", 4, 5)
+    parts += city_block(0.38, 0.52, 0.6, 0.9, 30, "#aeb0b6", "#84868c", 3, 5)
+    parts += city_block(0.62, 0.5, 0.92, 0.9, 20, "#cdbfae", "#9a8d7d", 4, 5)
     signs = [
         # 袖看板（左の面）と、帯の看板
         vsign("v", 0.36, 0.115, 12, 12, NEON_PINK),
@@ -6995,21 +7096,55 @@ def court(u0, v0, u1, v1):
 
 
 def gym(u0, v0, u1, v1, h=8.0, r=5.0, along="u", wall=WHITE, roof=SCHOOL_BLUE):
-    """体育館: 切妻の大きな屋根。"""
-    return [box(u0, v0, u1, v1, 0, h, wall), gable(u0, v0, u1, v1, h, r, along, roof, wall)]
+    """体育館: 切妻の大きな屋根。壁の高い所に窓の列。"""
+    return [
+        box(u0, v0, u1, v1, 0, h, wall),
+        gable(u0, v0, u1, v1, h, r, along, roof, wall),
+        *hall_windows(u0, v0, u1, v1, h - 4.6),
+    ]
+
+
+def hall_windows(u0, v0, u1, v1, z, h=2.8):
+    """体育館・講堂の壁の窓の列（見える 2 つの面）。"""
+    nl, nr = max(2, round((u1 - u0) / 0.09)), max(2, round((v1 - v0) / 0.09))
+    return [
+        *pane_row("v", v1, u0 + 0.02, u1 - 0.02, [z], h, nl, 0.04, WIN),
+        *pane_row("u", u1, v0 + 0.02, v1 - 0.02, [z], h, nr, 0.04, WIN),
+    ]
+
+
+def school_rows(wall, fixed, a0, a1, zs=(2.4, 8.4)):
+    """クリームの校舎の窓の列（2 階ぶん）。"""
+    n = max(2, round((a1 - a0) / 0.085))
+    w = (a1 - a0 - 0.04) / n * 0.62
+    return pane_row(wall, fixed, a0 + 0.02, a1 - 0.02, list(zs), 3.0, n, w, WIN)
+
+
+def school_tower(u0, v0, u1, v1):
+    """クリームの校舎の白い塔（とがった青い屋根）。上のほうに細長い窓。"""
+    um, vm = (u0 + u1) / 2, (v0 + v1) / 2
+    return [
+        box(u0, v0, u1, v1, 14, 12, WHITE),
+        *pane_row("v", v1, um - 0.025, um + 0.025, [18.4], 4.6, 1, 0.04, WIN),
+        *pane_row("u", u1, vm - 0.025, vm + 0.025, [18.4], 4.6, 1, 0.04, WIN),
+        hip(u0, v0, u1, v1, 26, 7, SCHOOL_BLUE),
+    ]
 
 
 def school(t, look=1):
-    """学校。1 はクリームの校舎と白い時計塔。規模 1 は前の絵のまま。規模が上がると、校舎を
-    奥へ回して手前に校庭、体育館、プール、講堂とコートを足す（校舎の背は変えない）。"""
+    """学校。1 はクリームの校舎（2 階ぶんの窓の列）と白い塔。規模が上がると、校舎を奥へ回して
+    手前に校庭、体育館、プール、講堂とコートを足す（校舎の背は変えない）。"""
     if look == 2:
         return school_modern(t)
     if t == 1:
         return [
             box(0.12, 0.15, 0.45, 0.85, 0, 14, CREAM, SCHOOL_ROOF),
             box(0.45, 0.55, 0.88, 0.85, 0, 14, CREAM, SCHOOL_ROOF),
-            box(0.25, 0.4, 0.35, 0.5, 14, 12, WHITE),
-            hip(0.25, 0.4, 0.35, 0.5, 26, 7, SCHOOL_BLUE),
+            *school_rows("v", 0.85, 0.12, 0.45),
+            *school_rows("v", 0.85, 0.45, 0.88),
+            *school_rows("u", 0.45, 0.15, 0.55),
+            *school_rows("u", 0.88, 0.55, 0.85),
+            *school_tower(0.25, 0.4, 0.35, 0.5),
         ]
     a1 = {2: 0.4, 3: 0.38, 4: 0.36}[t]  # 左の校舎の幅
     lo = {2: 0.1, 3: 0.08, 4: 0.06}[t]
@@ -7017,8 +7152,11 @@ def school(t, look=1):
     parts = [
         box(lo, lo, a1, hi, 0, 14, CREAM, SCHOOL_ROOF),
         box(a1, lo, hi, lo + 0.26, 0, 14, CREAM, SCHOOL_ROOF),
-        box(a1 - 0.14, 0.4, a1 - 0.03, 0.51, 14, 12, WHITE),
-        hip(a1 - 0.14, 0.4, a1 - 0.03, 0.51, 26, 7, SCHOOL_BLUE),
+        *school_rows("v", hi, lo, a1),
+        *school_rows("u", a1, lo + 0.26, hi),
+        *school_rows("v", lo + 0.26, a1, hi),
+        *school_rows("u", hi, lo, lo + 0.26),
+        *school_tower(a1 - 0.14, 0.4, a1 - 0.03, 0.51),
     ]
     if t == 2:
         parts += school_yard(0.46, 0.46, 0.9, 0.9)
@@ -7035,6 +7173,7 @@ def school(t, look=1):
             # 講堂（丸い屋根）
             box(0.74, 0.4, 0.94, 0.68, 0, 8, WHITE),
             hipped(0.74, 0.4, 0.94, 0.68, 8, 5, SCHOOL_BLUE),
+            *hall_windows(0.74, 0.4, 0.94, 0.68, 3.4),
             *pool(0.42, 0.78, 0.7, 0.92),
             *court(0.76, 0.76, 0.92, 0.92),
         ]
@@ -7066,31 +7205,53 @@ def sm_block(u0, v0, u1, v1, floors=3, left=True, right=True, left_to=None):
     return parts
 
 
-def clock_face(wall, fixed, a, z, r=2.3):
-    """壁の時計: 白い丸と暗い針。"""
+def clock_face(wall, fixed, a, z, r=2.2):
+    """壁の時計（小さな絵でも読めるよう、大きく単純に）: 太い縁の白い丸に、太い針 2 本。
+    縁まで入れた幅（(r + 0.7) × 2 ピクセル）が壁の幅に収まるように置くこと。"""
     return [
-        plane_poly(wall, fixed, ellipse_pts(a, z, r + 0.6), DARK, 1),
+        plane_poly(wall, fixed, ellipse_pts(a, z, r + 0.7), "#2f3d52", 1),
         plane_poly(wall, fixed, ellipse_pts(a, z, r), WHITE, 2, k=1.0),
-        px_poly(wall, fixed, a, z, [(-0.3, 0), (0.3, 0), (0.3, 1.7), (-0.3, 1.7)], COAL, 3),
-        px_poly(wall, fixed, a, z, [(0, -0.3), (1.3, -0.3), (1.3, 0.3), (0, 0.3)], COAL, 3),
+        px_poly(
+            wall,
+            fixed,
+            a,
+            z,
+            [(-0.36, -0.36), (0.36, -0.36), (0.36, r - 0.4), (-0.36, r - 0.4)],
+            COAL,
+            3,
+        ),
+        px_poly(
+            wall,
+            fixed,
+            a,
+            z,
+            [(-0.36, -0.36), (r - 0.8, -0.36), (r - 0.8, 0.36), (-0.36, 0.36)],
+            COAL,
+            3,
+        ),
     ]
 
 
 def school_modern(t):
-    """学校（2）: 今ふうの学校。白い 3 階建ての校舎に横長の窓、真ん中に時計の付いた階段の塔、
+    """学校（2）: 今ふうの学校。白い 3 階建ての校舎に横長の窓、校舎より高い太い時計塔、
     手前にトラックのある校庭。規模が上がると体育館（青い屋根）、右の校舎、プールが増える。"""
     lo = {1: 0.1, 2: 0.1, 3: 0.08, 4: 0.06}[t]
     hi = 1 - lo
     vb = lo + 0.24  # 奥の校舎の手前の面
-    tu = 0.44 if t < 3 else 0.36  # 時計の塔の位置
+    tu = 0.38 if t < 3 else 0.29  # 時計塔の左の端
+    tw, th = 0.24, 23.0  # 時計塔の幅と高さ（時計が壁の幅に収まる太さ）
+    tv0, tv1 = vb + 0.004, vb + 0.1
+    tm = tu + tw / 2
     wing_u = {3: 0.72, 4: 0.7}.get(t)
     parts = [
         *sm_block(lo, lo, hi, vb, left_to=wing_u),
-        # 階段の塔（校舎より少し高い）と時計
-        box(tu, vb, tu + 0.12, vb + 0.07, 0, 18.4, "#e3e6e4", SCH_ROOF),
-        *pane_row("v", vb + 0.07, tu + 0.035, tu + 0.085, [0], 3.6, 1, 0.045, WIN_DARK),
-        *pane_row("v", vb + 0.07, tu + 0.035, tu + 0.085, [5.4], 5.0, 1, 0.03, WIN),
-        *clock_face("v", vb + 0.07, tu + 0.06, 14.6),
+        # 時計塔（校舎の屋根より高く、時計は屋根の線より上）
+        box(tu, tv0, tu + tw, tv1, 0, th, "#e3e6e4", SCH_ROOF),
+        box(tu, tv0, tu + tw, tv1, th, 0.9, WHITE, SCH_ROOF),
+        *pane_row("v", tv1, tm - 0.04, tm + 0.04, [0], 4.4, 1, 0.08, WIN_DARK),
+        *pane_row("v", tv1, tm - 0.04, tm + 0.04, [6.4], 5.4, 1, 0.06, WIN),
+        *pane_row("u", tu + tw, tv0, tv1, [6.4], 5.4, 1, 0.04, WIN),
+        *clock_face("v", tv1, tm, 18.2),
     ]
     if t == 1:
         parts += school_yard(0.14, 0.5, 0.86, 0.9)
@@ -7109,14 +7270,16 @@ def school_modern(t):
                 *school_yard(0.36, 0.46, 0.66, 0.74, track=False),
                 *pool(0.38, 0.78, 0.64, 0.92),
                 *court(0.4, 0.5, 0.62, 0.7),
-                # 屋上の太陽光パネル
+                # 屋上の太陽光パネル（時計塔の陰になる所には置かない）
                 *tiered(
                     2,
                     *[
-                        box(
-                            u, lo + 0.05, u + 0.12, lo + 0.19, 13.6 + 0.7, 0.5, "#3f5f8a", "#4f77a8"
-                        )
-                        for u in (0.12, 0.3, 0.52, 0.7)
+                        box(u, lo + 0.05, u + 0.12, lo + 0.19, 14.3, 0.5, "#3f5f8a", "#4f77a8")
+                        for u in (0.56, 0.74)
+                    ],
+                    *[
+                        box(0.76, v, 0.9, v + 0.11, 14.3, 0.5, "#3f5f8a", "#4f77a8")
+                        for v in (0.38, 0.54, 0.7)
                     ],
                 ),
             ]
@@ -7135,7 +7298,7 @@ UNI_SIDE = "#aaa69b"
 
 
 def university(t, look=1):
-    """大学。1 はレンガの本館と高い塔（スレートの屋根）。規模 1 は前の絵のまま。規模が上がると
+    """大学。1 はレンガの本館と高い塔（スレートの屋根）。壁に石の枠の窓。規模が上がると
     講堂、前の棟の屋根、丸屋根の図書館と天文台が増える（本館と塔の背は変えない）。"""
     if look == 2:
         return university_modern(t)
@@ -7144,7 +7307,13 @@ def university(t, look=1):
     parts = [
         box(lo, 0.12, hi, 0.42, 0, 18, BRICK),
         gable(lo, 0.12, hi, 0.42, 18, 7, "u", ROOF_SLATE, BRICK),
+        *uni_rows("v", 0.42, lo, hi, [3.0, 8.4, 13.6]),
+        *uni_rows("u", hi, 0.12, 0.42, [3.0, 8.4, 13.6]),
         box(0.42, 0.5, 0.58, 0.66, 0, 40, BRICK),
+        *uni_rows("v", 0.66, 0.42, 0.58, [6.5, 13.0, 19.5, 26.0]),
+        *uni_rows("u", 0.58, 0.5, 0.66, [6.5, 13.0, 19.5, 26.0]),
+        *uni_belfry("v", 0.66, 0.5),
+        *uni_belfry("u", 0.58, 0.58),
         hip(0.42, 0.5, 0.58, 0.66, 40, 12, ROOF_SLATE),
     ]
     w = 0.25 if t == 1 else 0.28 if t < 4 else 0.31
@@ -7157,14 +7326,20 @@ def university(t, look=1):
             ]
         else:
             parts.append(box(u0, v0, u0 + w, v1, 0, 12, BRICK, CONCRETE))
+        parts += uni_rows("v", v1, u0, u0 + w, [2.6, 7.4])
+        parts += uni_rows("u", u0 + w, v0, v1, [2.6, 7.4])
     if t in (2, 3):  # 講堂（前の棟のあいだ）
         parts += [
             box(0.39, 0.7, 0.61, 0.92, 0, 8, BRICK),
             gable(0.39, 0.7, 0.61, 0.92, 8, 4, "v", ROOF_SLATE, BRICK),
+            *uni_rows("v", 0.92, 0.39, 0.61, [3.2]),
+            *uni_rows("u", 0.61, 0.7, 0.92, [3.2]),
         ]
     if t == 4:  # 丸屋根の図書館と、右の棟の天文台
         parts += [
-            cylinder(0.5, 0.81, 0.115, 0, 8.5, c=BRICK),
+            cylinder(0.5, 0.81, 0.115, 0, 3.2, c=BRICK),
+            cylinder(0.5, 0.81, 0.111, 3.2, 2.8, c=WIN_DARK),  # ぐるりと回る窓の帯
+            cylinder(0.5, 0.81, 0.115, 6.0, 2.5, c=BRICK),
             cylinder(0.5, 0.81, 0.122, 8.5, 1.2, c=CREAM),
             dome(0.5, 0.81, 0.115, 9.7, 6.5, COPPER),
         ]
@@ -7176,6 +7351,19 @@ def university(t, look=1):
             dome(uc, 0.66, 0.05, 16.6, 3.6, "#e9edf0"),
         )
     return parts
+
+
+def uni_rows(wall, fixed, a0, a1, zs):
+    """レンガの棟の窓の列（石の枠つき）。"""
+    n = max(1, round((a1 - a0) / 0.09))
+    return framed_row(wall, fixed, a0 + 0.015, a1 - 0.015, zs, n)
+
+
+def uni_belfry(wall, fixed, a):
+    """塔の上の鐘の部屋の口（石の枠に暗い口）。"""
+    frame = pane_row(wall, fixed, a - 0.05, a + 0.05, [31.6], 5.6, 1, 0.1, "#e9dfc6")
+    hole = pane_row(wall, fixed, a - 0.05, a + 0.05, [32.2], 4.4, 1, 0.07, WIN_DARK)
+    return [merged(frame + hole)]
 
 
 def uni_slab(u0, v0, u1, v1, h, z0=0.0):
