@@ -2,14 +2,20 @@
 
 12-02・12-03 の測りで、1200 ターンの組の「実質 GDP（GDP ÷ 物価指数 × 100 を島ごとに足す）」
 の合計が、同じ種の切どうしでも 2.97 兆・2,950 億・マイナス 172 億と桁ごと跳ねた。
-物価指数がゼロ近くの島が 1 つでもあると、その島の割り算（名目 ÷ ほぼ 0）が合計を支配するため。
+調べ（cpi-collapse-1203、plan 種 17〜22 × 1200 ターン）では、物価指数がゼロ近くに落ちる島は無く
+（最小 72）、跳ねの元は名目 GDP の側だった: plan 種 17 の 1 島の名目 GDP が 1 ターンだけ
+前後の 3 千〜3 万倍に跳ね（1040・1070・1160 ターン）、計画経済の 1 島の名目 GDP が終盤マイナスに
+続いた。1 島の 1 ターンが窓の平均と合計を支配する。
 
 この道具は、どの集計台本でも同じ数え方になるよう、次の 3 つをそろえる。
 
 1. 島×ターンの実質 GDP は「名目 GDP ÷ 物価指数 × 100」（今までと同じ）。ただし、物価指数が
    `CPI_FLOOR`（建国の 100 の 1/20）より下か、人口が 0 の島×ターンは「数えられない」として足さず、
    除いた島と回数を必ず書き出す（黙って捨てない）。
-2. 合計のほかに、島ごとの実質 GDP の中央値を出す。1 島の外れ値に引っ張られない。
+2. 島ごとの窓の値は、窓の中のターンの平均ではなく中央値にする（1 ターンの跳ねに引っ張られない）。
+   島ごとの中央値の `SPIKE` 倍を超えたターンは「跳ねたターン」として書き出す。窓の中央値が
+   マイナスの島（GDP が続けてマイナスなのは数え方の穴で、現実には無い）は合計に足さず、書き出す。
+   合計のほかに島ごとの値の中央値も出す。
 3. 切と入の比べは、同じ種・同じ島どうしの比（入 ÷ 切）の中央値も出す。合計の比は 1 島で動くため。
 
     python tools/measure/real_gdp.py runs/a.jsonl                     # simulate --series の出力
@@ -35,6 +41,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+SPIKE = 20.0  # 島の窓の中央値（絶対値）のこの倍を超えたターンを「跳ねた」と書き出す
 CPI_FLOOR = 5.0  # 建国の物価指数 100 の 1/20。これより下は割り算が合計を支配するので数えない
 MIN_POPULATION = 1
 
@@ -72,17 +79,25 @@ def summarize(
     floor: float = CPI_FLOOR,
     min_population: float = MIN_POPULATION,
 ) -> dict[str, Any]:
-    """最後の last ターンの、島ごとの実質 GDP の平均と、その合計・中央値・除いた島。
+    """最後の last ターンの、島ごとの実質 GDP の中央値と、その合計・中央値・除いた島・跳ねたターン。
 
-    rows の 1 行は 1 島×1 ターン（"t"・"island"・"gdp"・"cpi"・"population"）。島ごとの平均は、
-    窓の中で数えられたターンだけの平均。窓の中で 1 ターンも数えられなかった島は合計に入れない。
+    rows の 1 行は 1 島×1 ターン（"t"・"island"・"gdp"・"cpi"・"population"）。島ごとの値は、
+    窓の中で数えられたターンだけの中央値。窓の中で 1 ターンも数えられなかった島は合計に入れない。
     """
     rows = list(rows)
     if not rows:
-        return {"total": 0.0, "median": 0.0, "islands": {}, "excluded": {}, "window": None}
+        return {
+            "total": 0.0,
+            "median": 0.0,
+            "islands": {},
+            "excluded": {},
+            "spikes": [],
+            "negative": {},
+            "window": None,
+        }
     end = max(r["t"] for r in rows)
     start = end - last + 1
-    kept: dict[Any, list[float]] = {}
+    kept: dict[Any, list[tuple[int, float]]] = {}
     excluded: dict[Any, dict[str, Any]] = {}
     for r in rows:
         if not start <= r["t"] <= end:
@@ -103,13 +118,25 @@ def summarize(
             e["first"] = min(e["first"], r["t"])
             kept.setdefault(iid, [])
             continue
-        kept.setdefault(iid, []).append(value)
-    islands = {iid: sum(v) / len(v) for iid, v in kept.items() if v}
+        kept.setdefault(iid, []).append((r["t"], value))
+    islands = {iid: statistics.median(x for _, x in v) for iid, v in kept.items() if v}
+    spikes = []
+    for iid, v in kept.items():
+        if not v:
+            continue
+        base = statistics.median(abs(x) for _, x in v)
+        spikes += [
+            {"island": iid, "t": t, "value": x, "median": islands[iid]}
+            for t, x in v
+            if abs(x) > SPIKE * base
+        ]
     return {
-        "total": sum(islands.values()),
+        "total": sum(x for x in islands.values() if x >= 0),
         "median": statistics.median(islands.values()) if islands else 0.0,
         "islands": islands,
         "excluded": excluded,
+        "spikes": sorted(spikes, key=lambda e: (str(e["island"]), e["t"])),
+        "negative": {iid: x for iid, x in islands.items() if x < 0},
         "window": (start, end),
     }
 
@@ -125,7 +152,7 @@ def paired_ratio(off: Mapping[Any, float], on: Mapping[Any, float]) -> dict[str,
 
 
 def report(paths: list[Path], last: int, floor: float, min_population: float) -> str:
-    head = f"実質 GDP（最後の {last} ターンの島ごとの平均。物価指数 {floor} 未満・人口 0 は除く）"
+    head = f"実質 GDP（最後の {last} ターンの島ごとの中央値。物価指数 {floor} 未満・人口 0 は除く）"
     lines = [head, ""]
     summaries = []
     for path in paths:
@@ -133,8 +160,16 @@ def report(paths: list[Path], last: int, floor: float, min_population: float) ->
         summaries.append(s)
         lines.append(
             f"- {path.name}: 合計 {s['total']:,.0f}・島の中央値 {s['median']:,.0f}・"
-            f"数えた島 {len(s['islands'])}・除いた島 {len(s['excluded'])}"
+            f"数えた島 {len(s['islands'])}・除いた島 {len(s['excluded'])}・"
+            f"跳ねたターン {len(s['spikes'])}・マイナスの島 {len(s['negative'])}"
         )
+        for e in s["spikes"]:
+            lines.append(
+                f"  - 跳ねた: 島 {e['island']} の {e['t']} ターン {e['value']:,.0f}"
+                f"（島の中央値 {e['median']:,.0f}）"
+            )
+        for iid, x in sorted(s["negative"].items(), key=lambda kv: str(kv[0])):
+            lines.append(f"  - マイナス: 島 {iid}（窓の中央値 {x:,.0f}）")
         for iid, e in sorted(s["excluded"].items(), key=lambda kv: str(kv[0])):
             lines.append(
                 f"  - 除いた: 島 {iid}（{e['turns']} ターン、{e['first']} ターン目から、"
