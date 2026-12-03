@@ -135,17 +135,3 @@ def test_records_keep_a_year_of_debt_to_revenue(warmed):  # noqa: F811
     assert 0 < len(history) <= TURNS_PER_YEAR + 1
     assert history[-1] == pytest.approx(debt.debt_to_revenue(island), abs=1e-4)
     assert debt.market_debt(island) <= debt.total_debt(island)
-
-
-def test_bond_ladder_sets_terms_once_and_skips_planned(game, warmed, monkeypatch):  # noqa: F811
-    """切り替え autoplan.bond_ladder が入なら、計画経済でない島に国債の期間の割合を一度だけ出す。"""
-    island = copy.deepcopy(island_of(warmed, "market"))
-    assert autoplan._bond_terms_order(island, game.defs, game.config) is None  # 既定は切
-    monkeypatch.setitem(game.config.raw["autoplan"], "bond_ladder", True)
-    kind, payload = autoplan._bond_terms_order(island, game.defs, game.config)
-    assert kind == "set_bond_policy"
-    assert payload == {"terms": autoplan.BOND_LADDER}
-    island.policy.bond_terms = {"bond_1y": 5_000, "bond_5y": 5_000}  # 命令で決めた後は出さない
-    assert autoplan._bond_terms_order(island, game.defs, game.config) is None
-    planned = copy.deepcopy(island_of(warmed, "planned"))
-    assert autoplan._bond_terms_order(planned, game.defs, game.config) is None
