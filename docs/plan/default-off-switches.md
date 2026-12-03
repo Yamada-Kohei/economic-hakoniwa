@@ -24,10 +24,12 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（11 件）
+## 表 A: false が既定の切り替え（13 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
+| `food_reserve.renew_at_market` | 国の穀物の備蓄の入れ替えで売った分の買い直しだけ、前のターンの値段まで出す（今はいつもの値段＝直近 12 ターンの平均で、値段が少し上がると買い直しが約定せず備蓄が減る。`hakoniwa_core/modules/market/`、試験 `tests/core/test_reserve_renew.py`） | W-328（仮番、PR #749、12-03） | 測り待ち（asks/w328-reserve-renew-1203。refill_not_demand と一緒に切／入、full 16 組） |
+| `food_reserve.refill_not_demand` | 国の穀物の備蓄の買い足しの注文を、家計と施設の買いたい量・買えなかった量（値段の見直し・品不足の表示・参入の合図）に数えない（火力発電所の燃料の買い足しと同じ扱い） | W-328（仮番、PR #749、12-03） | 測り待ち（同上） |
 | `market.ask_to_variable_cost` | 民営の売れ残りが続くと、売りの指値を値幅ずつ変動費まで下げる（`hakoniwa_core/modules/market/`） | W-297（済み、11-30 #657） | 測り済み・切のまま。11-30 の切り分けで、これだけでは品切れが減らなかった（効いたのは片側だけの注文の気配 `market.one_sided_quote`。そちらは既定で入にして full 16 組で崩れ 437→417） |
 | `market.shortage_response` | 要望B（品切れの伝わり方）。入にすると、品切れで買えなかった買い手も指値を上げ、売り手は島の買えなかった量を、採算が合って増やせる施設に「増やせる余地」の割合で配る（`shortage_response_on()`、試験 `tests/core/test_shortage_response.py`） | 要望B（W の番号なし。設計書 14-plan の W-297 に「要望 B（品切れの本当の需要）とは別」とある） | 測り済み・切のまま。12-02 の default-on-ship-reqb-1202 で、入にすると崩れ 418→439、品切れは減らず（衣料の長い品切れ 158,197→166,420 島×ターン）、full の実質 GDP −4%。作り直しの前は切 |
 | `trade.trader_expand` | 商社の建て増し。扱える重さで取り逃した引き合う輸入が直近 12 ターンの半分以上にあり、儲けが費用に引き合えば規模を 1 つ上げる（1 社 1 回まで、`trade.trader_max_size`）。計画経済の島は対象外（`hakoniwa_core/trade/setup.py`） | W-308。W-305（船の市場）にまとめ、11-30 に「起きたら」で締めた（会議 #7252） | 不明（game.yaml のコメントは「測りの後に入れ替える」。測りの記録は見つからない） |
