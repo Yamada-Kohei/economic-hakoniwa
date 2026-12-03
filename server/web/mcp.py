@@ -784,7 +784,7 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
     infra = defs.infrastructure[kind]
     legend = [
         gettext("{name}の整備度を 10 で割った数（9 は 90% 以上）").format(
-            name=defs.name("infrastructure", kind)
+            name=defs.name("infrastructure", kind, display.defs_lang(defs))
         )
     ]
     if infra.get("role") == "power":
@@ -812,9 +812,9 @@ def _map(request, args):
         grid, legend = _overlay(data, overlay)
         size = data["size"]
         kind = overlay.removeprefix("infra:")
-        name = OVERLAYS.get(overlay) or get_game().defs.name("infrastructure", kind) + gettext(
-            "の整備度"
-        )
+        name = OVERLAYS.get(overlay) or get_game().defs.name(
+            "infrastructure", kind, display.defs_lang(get_game().defs)
+        ) + gettext("の整備度")
         out = [
             gettext("{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}").format(
                 name=data["name"], island_id=island_id, turn=data["turn"], overlay_name=name
@@ -866,7 +866,7 @@ def _map(request, args):
             if sale:
                 state_text = f"{state_text} {sale}".strip()
         name = facility_name(game.defs, game.config, state, f)
-        kind = game.defs.name("facilities", row.kind)
+        kind = game.defs.name("facilities", row.kind, display.defs_lang(game.defs))
         product = display.product_of(game.defs, f.kind, f.recipe)  # 作る物（W-262）
         kind = gettext("{kind}・{product}").format(kind=kind, product=product) if product else kind
         lines.append(f"{where} #{row.number} {name}（{kind}）{rate} {state_text}".rstrip())
@@ -1789,7 +1789,16 @@ SCREENS: dict[str, tuple[str, ...]] = {
 # AI の入り口が要らない画面（アカウントの画面。鍵は人が画面で作って AI に渡す）
 # 国旗と自作の記念碑の画像（island_flag・monument_image）も要らない（report page=country の flag と
 # monuments に、大きさや仮の絵かどうかがある）
-NOT_FOR_AI = {"signup", "login", "logout", "account", "api_keys", "island_flag", "monument_image"}
+NOT_FOR_AI = {
+    "signup",
+    "login",
+    "logout",
+    "account",
+    "api_keys",
+    "island_flag",
+    "monument_image",
+    "javascript-catalog",  # 画面の JS の訳（djangojs）を配る入り口。人の見る画面ではない
+}
 
 
 # --- 文にする ---------------------------------------------------------------------------

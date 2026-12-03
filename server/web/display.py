@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any, NamedTuple
 
 from django.db.models import Q, Sum
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
@@ -72,18 +72,36 @@ TITLE_LOGS = {"title_gained", "title_lost", "title_lost_any"}
 def title_name(industry: str) -> str:
     """産業の称号の名前（史実のあだ名。messages.yaml の title_name_<産業>）。なければ「〜の国」。"""
     key = f"title_name_{industry}"
-    name = get_game().defs.name("messages", key)
+    name = get_game().defs.name("messages", key, defs_lang(get_game().defs))
     return (
-        gettext("{name}の国").format(name=get_game().defs.name("industries", industry))
+        gettext("{name}の国").format(
+            name=get_game().defs.name("industries", industry, defs_lang(get_game().defs))
+        )
         if name == key
         else name
     )
 
 
+def defs_lang(defs) -> str:
+    """定義データの表示名に使う今の言語（locale の置き場の名前。"ja"・"en"）。
+
+    定義データの locale は言語コードの頭の部分で引く（"en-us" なら "en"）。
+    locale の無い言語では日本語にする（Defs.name は無いキーを識別子のまま
+    返すので、そのまま渡すと画面にキー名が出てしまう）。
+    """
+    lang = (translation.get_language() or "ja").split("-")[0]
+    return lang if lang in defs.locales else "ja"
+
+
 def turn_text(turn: int) -> str:
-    """ある時点のターンを、世界の暦の日付で書く（「箱庭暦32年11月（ターン 383）」）。"""
+    """ある時点のターンを、世界の暦の日付で書く（「箱庭暦32年11月（ターン 383）」）。
+
+    暦の文面は定義データの locale に言語別の書式があるので、今の言語で書く
+    （英語では「箱庭暦, Year 32, Month 11 (Turn 383)」）。暦の名前そのものは
+    世界のデータなので訳さない。ターンの記録（ログ）側は従来どおり日本語。
+    """
     game = get_game()
-    return format_turn(game.defs, turn, game.calendar)
+    return format_turn(game.defs, turn, game.calendar, defs_lang(game.defs))
 
 
 def turn_schedule(world) -> dict[str, Any]:
@@ -110,13 +128,14 @@ def calendar_settings() -> dict[str, Any]:
     """画面の JavaScript が日付を書くのに使う、世界の暦（hakoniwa_core/dates.py）とその文面。"""
     game = get_game()
     defs, calendar = game.defs, game.calendar
+    lang = defs_lang(defs)
     return {
         "name": calendar.name,
         "first_year": calendar.first_year,
         "turns_per_year": TURNS_PER_YEAR,
-        "date": defs.name("messages", "calendar_date"),
-        "before": defs.name("messages", "calendar_before"),
-        "with_turn": defs.name("messages", "calendar_turn"),
+        "date": defs.name("messages", "calendar_date", lang),
+        "before": defs.name("messages", "calendar_before", lang),
+        "with_turn": defs.name("messages", "calendar_turn", lang),
     }
 
 
@@ -174,10 +193,10 @@ def fuel_stock_info(f: Facility) -> list[dict[str, Any]]:
         out.append(
             {
                 **row,
-                "name": game.defs.name("goods", good),
+                "name": game.defs.name("goods", good, defs_lang(game.defs)),
                 "amount": amount(row["quantity"], good),
                 "target_amount": amount(row["target"], good),
-                "unit": game.defs.unit_name(good),
+                "unit": game.defs.unit_name(good, defs_lang(game.defs)),
                 "months": round(row["months"], 1) if row["months"] is not None else None,
             }
         )
@@ -222,13 +241,15 @@ def product_of(defs: Any, kind: str, recipe: str | None) -> str:
     outputs = {tuple(sorted(r.get("outputs", {}))) for r in recipes.values()}
     if len(outputs) < 2:
         return ""
-    return gettext("・").join(defs.name("goods", g) for g in recipes[recipe].get("outputs", {}))
+    return gettext("・").join(
+        defs.name("goods", g, defs_lang(defs)) for g in recipes[recipe].get("outputs", {})
+    )
 
 
 def kind_label(defs: Any, kind: str, recipe: str | None = None) -> str:
     """施設の種類の表示名に、方式で変わる作る物を添えた名前（「農場（穀物）」「鉱山（銅鉱石）」。
     W-262、掲示板 #25 の 21 番）。作る物が変わらない施設は種類の名前だけ。"""
-    name = defs.name("facilities", kind)
+    name = defs.name("facilities", kind, defs_lang(defs))
     product = product_of(defs, kind, recipe)
     return f"{name}（{product}）" if product else name
 
@@ -270,9 +291,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         "stock": [
             {
                 "good": good,
-                "name": defs.name("goods", good),
+                "name": defs.name("goods", good, defs_lang(defs)),
                 "amount": amount(qty, good),
-                "unit": defs.unit_name(good),
+                "unit": defs.unit_name(good, defs_lang(defs)),
             }
             for good, qty in row.stocks.values("good")
             .annotate(qty=Sum("quantity"))
@@ -318,11 +339,11 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             info["machines"] = round(fac.machine_ratio(f) / fac.FULL, 3)
     if len(recipes) > 1:
         info["recipe"] = f.recipe
-        info["recipe_name"] = defs.recipe_name(f.kind, f.recipe)
+        info["recipe_name"] = defs.recipe_name(f.kind, f.recipe, defs_lang(defs))
     if f.kind == fac.housing_kind(config):
         level = f.ext.get("level") or defs.settlement_levels()[0]
         info["level"] = level
-        info["level_name"] = defs.name("settlements", level)
+        info["level_name"] = defs.name("settlements", level, defs_lang(defs))
         info["capacity"] = fac.nominal_housing_capacity(defs, f)  # 床（最低の広さで住める人数）
         # 住まいの広さ（W-201）: 床と、住む人の1人あたりの広さ・望む広さ（㎡）
         spec = config.get("housing.space")
@@ -353,7 +374,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         levels = defs.settlement_levels()
         if levels.index(level) + 1 < len(levels):
             following = levels[levels.index(level) + 1]
-            info["next_level_name"] = defs.name("settlements", following)
+            info["next_level_name"] = defs.name("settlements", following, defs_lang(defs))
             info["next_materials"] = goods_list(defs.settlements[following].get("materials", {}))
         return info
     if mine:  # 同じマスに同じ施設を建てる命令（建て増し・農場の段階の工事）の入力欄に使う値
@@ -383,7 +404,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             info["recipe_choices"] = choices
         pending = f.ext.get(fac.RECIPE_NEXT)
         if pending in recipes:
-            info["recipe_next_name"] = defs.recipe_name(f.kind, pending)
+            info["recipe_next_name"] = defs.recipe_name(f.kind, pending, defs_lang(defs))
     if f.built:
         info["workers_needed"] = fac.workers_of(defs, f)
         # 投入と産出は今の作り方で。畑を作り替えている途中なら、収穫している畑を混ぜた作り方（前の
@@ -524,7 +545,7 @@ def crop_transition(f: Facility) -> dict[str, Any]:
     fields = [
         {
             "recipe": name,
-            "recipe_name": defs.recipe_name(f.kind, name),
+            "recipe_name": defs.recipe_name(f.kind, name, defs_lang(defs)),
             "share": share / fac.FULL,
             "inputs": goods_list(recipes[name].get("inputs", {})),
             "outputs": goods_list(recipes[name].get("outputs", {})),
@@ -534,7 +555,7 @@ def crop_transition(f: Facility) -> dict[str, Any]:
     ]
     sown = [
         {
-            "recipe_name": defs.recipe_name(f.kind, name),
+            "recipe_name": defs.recipe_name(f.kind, name, defs_lang(defs)),
             "share": share / fac.FULL,
             "ready_turn": turn,
             "ready_date": turn_text(turn),
@@ -627,13 +648,17 @@ def infra_view(infra_value: dict[str, Any], queue: list[list[Any]], x: int, y: i
             levels.append(
                 {
                     "kind": kind,
-                    "name": defs.name("infrastructure", kind),
+                    "name": defs.name("infrastructure", kind, defs_lang(defs)),
                     "level": round(level * 100 / infra.FULL, 1),
                     "keep": round(target * 100 / infra.FULL, 1),
                 }
             )
     works = [
-        {"kind": kind, "name": defs.name("infrastructure", kind), "position": i + 1}
+        {
+            "kind": kind,
+            "name": defs.name("infrastructure", kind, defs_lang(defs)),
+            "position": i + 1,
+        }
         for i, (kind, qx, qy) in enumerate(queue)
         if (qx, qy) == (x, y)
     ]
@@ -730,7 +755,7 @@ def recipe_choices(island: IslandState, f: Facility) -> list[dict[str, Any]]:
         out.append(
             {
                 "recipe": name,
-                "name": defs.recipe_name(f.kind, name),
+                "name": defs.recipe_name(f.kind, name, defs_lang(defs)),
                 "inputs": goods_list(recipe.get("inputs", {})),
                 "outputs": goods_list(recipe.get("outputs", {})),
             }
@@ -795,7 +820,7 @@ def facility_finance(
     target = ownership_target(island, f)
     if target is not None:
         out["ownership_target"] = target
-        out["ownership_target_name"] = game.defs.name("orders", target)
+        out["ownership_target_name"] = game.defs.name("orders", target, defs_lang(game.defs))
     if is_bank(config, f):
         out["bank"] = bank_view(row, f, island, currency)
         if order_ok(island, f, "emergency_loan", {"x": f.x, "y": f.y, "amount": 0}):
@@ -862,10 +887,14 @@ def bank_name(island_id: int, island: IslandState, bank: str | None) -> str:
     """銀行の主体（bank:<番号>）の表示名。施設が残っていなければ「銀行」。"""
     game = get_game()
     if not bank or not ledger.is_bank(bank):
-        return game.defs.name("facilities", game.config.get("banking.facility"))
+        return game.defs.name(
+            "facilities", game.config.get("banking.facility"), defs_lang(game.defs)
+        )
     row = m.Facility.objects.filter(island_id=island_id, number=int(bank.split(":")[1])).first()
     if row is None:
-        return game.defs.name("facilities", game.config.get("banking.facility"))
+        return game.defs.name(
+            "facilities", game.config.get("banking.facility"), defs_lang(game.defs)
+        )
     return facility_name(game.defs, game.config, island, facility_from_row(row))
 
 
@@ -934,7 +963,7 @@ def _subsidy_target(s: dict[str, Any]) -> str:
     """補助金の対象（財と施設のマス）。"""
     parts = []
     if s.get("good") is not None:
-        parts.append(get_game().defs.name("goods", s["good"]))
+        parts.append(get_game().defs.name("goods", s["good"], defs_lang(get_game().defs)))
     if s.get("x") is not None and s.get("y") is not None:
         parts.append(gettext("({x}, {y}) の施設").format(x=s["x"], y=s["y"]))
     return " ".join(parts)
@@ -1029,7 +1058,9 @@ def priority_hint(island: IslandState) -> str:
 
 def _goods_names(keys: Any) -> str:
     """品の名前を「・」でつなぐ。"""
-    return gettext("・").join(get_game().defs.name("goods", g) for g in keys)
+    return gettext("・").join(
+        get_game().defs.name("goods", g, defs_lang(get_game().defs)) for g in keys
+    )
 
 
 def status_text(f: Facility) -> str:
@@ -1075,7 +1106,7 @@ def status_text(f: Facility) -> str:
         # 行は input_price_power で別
         defs = get_game().defs
         products = _goods_names(sorted(fac.recipe_of(defs, f)["outputs"]))
-        material = defs.name("goods", good)
+        material = defs.name("goods", good, defs_lang(defs))
         detail = message("status_input_price_items", products=products, material=material)
         return message(row.text_key) + detail
     else:
@@ -1085,7 +1116,7 @@ def status_text(f: Facility) -> str:
     if row.tail == stops.ITEM and good:  # 年の予算の月割りが足りない（項目の名前。LB-45）
         return text + f"（{message(f'budget_{good}')}）"
     if good and row.tail == stops.GOOD:
-        text += f"（{get_game().defs.name('goods', good)}）"
+        text += f"（{get_game().defs.name('goods', good, defs_lang(get_game().defs))}）"
     return text
 
 
@@ -1229,9 +1260,9 @@ def goods_list(amounts: dict[str, int]) -> list[dict[str, Any]]:
     return [
         {
             "good": g,
-            "name": defs.name("goods", g),
+            "name": defs.name("goods", g, defs_lang(defs)),
             "amount": amount(q, g),
-            "unit": defs.unit_name(g),
+            "unit": defs.unit_name(g, defs_lang(defs)),
         }
         for g, q in sorted(amounts.items())
     ]
@@ -1459,19 +1490,21 @@ def facility_labels(island: m.Island) -> dict[tuple[int, int], FacilityLabel]:
 def _build_label(defs: Any, kind: str, recipe: str | None) -> str:
     """建設の命令の文の施設（「農場（穀物・肥料あり）」「鉱山（銅鉱石）」「食品工場・魚から製造」）。"""
     if kind not in defs.facilities:
-        return defs.name("facilities", kind)
+        return defs.name("facilities", kind, defs_lang(defs))
     recipes = defs.facilities[kind]["recipes"]
     recipe = recipe or ("default" if "default" in recipes else None)  # 書かなければ既定の作り方
     if not recipe or len(recipes) < 2:
-        return defs.name("facilities", kind)
+        return defs.name("facilities", kind, defs_lang(defs))
     label = kind_label(defs, kind, recipe)
     product = product_of(defs, kind, recipe)
-    shown = defs.recipe_name(kind, recipe)
+    shown = defs.recipe_name(kind, recipe, defs_lang(defs))
     if not product:  # 作る物は同じで作り方だけ違う（食品工場など）
         return gettext("{label}・{shown}").format(label=label, shown=shown)
     if shown.startswith(f"{product}（") and shown.endswith("）"):  # 「穀物（肥料あり）」
         return gettext("{name}（{product}・{detail}）").format(
-            name=defs.name("facilities", kind), product=product, detail=shown[len(product) + 1 : -1]
+            name=defs.name("facilities", kind, defs_lang(defs)),
+            product=product,
+            detail=shown[len(product) + 1 : -1],
         )
     return label
 
@@ -1486,7 +1519,7 @@ def describe_order(
     defs = get_game().defs
     stored = payload  # 条約の条項の説明（clause_summary）は、計算の単位の条項を受け取る
     payload = order_payload(kind, payload, to_game=False)
-    name = defs.name("orders", kind)
+    name = defs.name("orders", kind, defs_lang(defs))
     where = f"({payload['x']}, {payload['y']})" if "x" in payload and "y" in payload else ""
     label = labels.get((payload["x"], payload["y"])) if where and labels else None
     if label and kind in FACILITY_ORDERS:
@@ -1500,7 +1533,7 @@ def describe_order(
             facility = message("order_expand", facility=facility)
         return f"{name}: {facility} {where}"
     if kind == "explore":
-        return f"{name}: {defs.name('goods', payload.get('resource', ''))} {where}"
+        return f"{name}: {defs.name('goods', payload.get('resource', ''), defs_lang(defs))} {where}"
     if kind == "force_relocate":
         to = f"({payload.get('to_x')}, {payload.get('to_y')})"
         return gettext("{name}: {where} → {to} {count} 人").format(
@@ -1509,13 +1542,15 @@ def describe_order(
     if kind == "build_housing":
         if "level" in payload:
             return gettext("{name}: {where} {level_name}まで").format(
-                name=name, where=where, level_name=defs.name("settlements", payload["level"])
+                name=name,
+                where=where,
+                level_name=defs.name("settlements", payload["level"], defs_lang(defs)),
             )
         return gettext("{name}: {where} 床 +{floors} 人分").format(
             name=name, where=where, floors=f"{payload.get('floors', 0):,}"
         )
     if kind == "build_infrastructure":
-        kind_name = defs.name("infrastructure", payload.get("kind", ""))
+        kind_name = defs.name("infrastructure", payload.get("kind", ""), defs_lang(defs))
         return gettext("{name}: {kind_name} {len} マス").format(
             name=name, kind_name=kind_name, len=len(payload.get("tiles", []))
         )
@@ -1538,7 +1573,7 @@ def describe_order(
         if owner is None and len(owners) == 1:
             owner = owners[0]
         if owner:
-            shown = defs.recipe_name(owner, recipe)
+            shown = defs.recipe_name(owner, recipe, defs_lang(defs))
         else:
             shown = gettext("基本の作り方") if recipe == "default" else recipe
         return f"{name}: {where} → {shown}"
@@ -1563,10 +1598,10 @@ def describe_order(
             "stop": gettext("決まった売り買いをやめる"),
         }.get(payload.get("kind"), "")
         text = gettext("{name}: {goods_name}を{action}").format(
-            name=name, goods_name=defs.name("goods", good), action=action
+            name=name, goods_name=defs.name("goods", good, defs_lang(defs)), action=action
         )
         if payload.get("kind") != "stop":
-            text += f" {payload.get('quantity', 0):g} {defs.unit_name(good)}"
+            text += f" {payload.get('quantity', 0):g} {defs.unit_name(good, defs_lang(defs))}"
             if payload.get("limit"):
                 text += gettext("（指値 {limit}）").format(limit=f"{payload['limit']:,}")
             if payload.get("release"):
@@ -1577,20 +1612,28 @@ def describe_order(
     if kind == "warehouse_trade":
         good = payload.get("good", "")
         side = message("side_" + payload.get("side", ""))
-        qty = f"{payload.get('quantity', 0):g} {defs.unit_name(good)}" if good in defs.goods else ""
+        qty = (
+            f"{payload.get('quantity', 0):g} {defs.unit_name(good, defs_lang(defs))}"
+            if good in defs.goods
+            else ""
+        )
         limit = (
             gettext("（指値 {limit}）").format(limit=f"{payload['limit']:,}")
             if payload.get("limit")
             else ""
         )
         return gettext("{name}: {goods_name}を{side} {qty}{limit}").format(
-            name=name, goods_name=defs.name("goods", good), side=side, qty=qty, limit=limit
+            name=name,
+            goods_name=defs.name("goods", good, defs_lang(defs)),
+            side=side,
+            qty=qty,
+            limit=limit,
         )
     if kind in ("nationalize_firm", "privatize_firm"):
         return gettext("{name}: 企業の番号 {firm}").format(name=name, firm=payload.get("firm"))
     if kind == "set_price_cap":
         good = payload.get("good", "")
-        return f"{name}: {defs.name('goods', good)} {payload.get('price', 0):,}"
+        return f"{name}: {defs.name('goods', good, defs_lang(defs))} {payload.get('price', 0):,}"
     text = (
         _describe_finance(kind, payload, name, where)
         or _describe_trade(kind, payload, name)
@@ -1610,7 +1653,7 @@ def _describe_military(kind: str, payload: dict[str, Any], name: str) -> str:
     if kind == "form_unit":
         defs = get_game().defs
         army = payload.get("army", "")
-        label = defs.name("army", army) if army in defs.army else army
+        label = defs.name("army", army, defs_lang(defs)) if army in defs.army else army
         return gettext("{name}: {label}（兵舎 {x}, {y}）").format(
             name=name, label=label, x=payload.get("x"), y=payload.get("y")
         )
@@ -1640,7 +1683,7 @@ def _describe_military(kind: str, payload: dict[str, Any], name: str) -> str:
         if payload.get("reserve"):
             defs = get_game().defs
             goods = gettext("・").join(
-                f"{defs.name('goods', g) if g in defs.goods else g} {q:g}"
+                f"{defs.name('goods', g, defs_lang(defs)) if g in defs.goods else g} {q:g}"
                 for g, q in payload["reserve"].items()
             )
             parts.append(gettext("備蓄の目標（トン）{goods}").format(goods=goods))
@@ -1677,8 +1720,8 @@ def clause_summary(c: dict[str, Any]) -> str:
     if kind == "contract":
         defs = get_game().defs
         good = c.get("good", "")
-        unit = defs.unit_name(good) if good in defs.goods else ""
-        goods_name = defs.name("goods", good) if good in defs.goods else good
+        unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
+        goods_name = defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good
         currency = currency_name(c["currency"]) if "currency" in c else gettext("売る国の通貨")
         shown = shown_clause(c)
         quantity, price = shown.get("quantity", 0), shown.get("price", 0)
@@ -1752,21 +1795,23 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
         if "fixed_good" in payload:
             good = payload["fixed_good"]
             price = payload.get("fixed_price", 0)
-            unit = defs.unit_name(good) if good in defs.goods else ""
+            unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
             fixed = (
                 gettext("1{unit}あたり {price} に固定").format(unit=unit, price=f"{price:,}")
                 if price
                 else gettext("の固定をやめる")
             )
             parts.append(
-                gettext("{name}の値段を{fixed}").format(name=defs.name("goods", good), fixed=fixed)
+                gettext("{name}の値段を{fixed}").format(
+                    name=defs.name("goods", good, defs_lang(defs)), fixed=fixed
+                )
             )
         return f"{name}: {bloc} " + gettext("・").join(parts)
     if kind == "transfer_bloc":
         return f"{name}: {bloc} → {island_name(payload.get('to'))}"
     if kind == "propose_contract":
         good = payload.get("good", "")
-        unit = defs.unit_name(good) if good in defs.goods else ""
+        unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
         side = SIDES.get(payload.get("side", ""), "")
         currency = (
             currency_name(payload["currency"]) if "currency" in payload else gettext("自国通貨")
@@ -1784,7 +1829,7 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
         ).format(
             name=name,
             partner=island_name(payload.get("partner")),
-            goods_name=defs.name("goods", good),
+            goods_name=defs.name("goods", good, defs_lang(defs)),
             quantity=f"{payload.get('quantity', 0):g}",
             unit=unit,
             side=side,
@@ -1849,7 +1894,7 @@ def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
         return ""
     defs = get_game().defs
     good = payload.get("good", "")
-    unit = defs.unit_name(good) if good in defs.goods else ""
+    unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
     if kind == "bid_tender":
         return gettext("{name}: 入札 {tender} 番に 1{unit} {price}").format(
             name=name, tender=payload.get("tender"), unit=unit, price=f"{payload['price']:,}"
@@ -1859,7 +1904,7 @@ def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
         "（上限 1{unit} {cap}・{deadline} ターン後に締め切り）"
     ).format(
         name=name,
-        good=defs.name("goods", good) if good in defs.goods else good,
+        good=defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good,
         quantity=f"{payload.get('quantity', 0):g}",
         unit=unit,
         turns=payload.get("turns", 0),
@@ -1876,8 +1921,8 @@ def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
     """産業政策と国際金融の命令（フェーズ3-3）の説明。ほかの命令は ""。"""
     defs = get_game().defs
     good = payload.get("good", "")
-    good_name = defs.name("goods", good) if good else ""
-    unit = defs.unit_name(good) if good in defs.goods else ""
+    good_name = defs.name("goods", good, defs_lang(defs)) if good else ""
+    unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
     if kind == "set_tariff":
         rate = payload.get("rate", 0)
         return (
@@ -1972,9 +2017,11 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
         return text
     if kind == "amend_constitution":
         chosen = [payload[a] for a in ("politics", "head_of_state") if a in payload]
-        return f"{name}: " + gettext("・").join(defs.name("regimes", r) for r in chosen)
+        return f"{name}: " + gettext("・").join(
+            defs.name("regimes", r, defs_lang(defs)) for r in chosen
+        )
     if kind == "change_economy":
-        return f"{name}: {defs.name('regimes', payload.get('economy', ''))}"
+        return f"{name}: {defs.name('regimes', payload.get('economy', ''), defs_lang(defs))}"
     if kind == "mobilize_labor":
         return gettext("{name}を{verb}").format(
             name=name, verb=gettext("始める") if payload.get("on") else gettext("やめる")
@@ -1982,7 +2029,7 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
     if kind == "rename_leader":
         return f"{name}: 「{payload.get('name', '')}」"
     if kind in ("set_official_price", "set_retail_price", "set_price_floor"):
-        good = defs.name("goods", payload.get("good", ""))
+        good = defs.name("goods", payload.get("good", ""), defs_lang(defs))
         price = payload.get("price", 0)
         if not price:
             return gettext("{name}: {good}を{verb}").format(
@@ -1992,7 +2039,7 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
             )
         return f"{name}: {good} {price:,}"
     if kind == "review_official_prices":
-        goods = [defs.name("goods", g) for g in payload.get("goods", [])]
+        goods = [defs.name("goods", g, defs_lang(defs)) for g in payload.get("goods", [])]
         return f"{name}: " + (
             gettext("・").join(goods) or gettext("命令で決めた値段のない財すべて")
         )
@@ -2001,19 +2048,19 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
         if "band" in payload:
             parts.append(gettext("見直す幅 ±{band}%").format(band=payload["band"]))
         if "held" in payload:
-            held = gettext("・").join(defs.name("goods", g) for g in payload["held"]) or gettext(
-                "なし"
-            )
+            held = gettext("・").join(
+                defs.name("goods", g, defs_lang(defs)) for g in payload["held"]
+            ) or gettext("なし")
             parts.append(gettext("小売を据え置く財 {held}").format(held=held))
         return f"{name}: " + "、".join(parts)
     if kind == "set_priority_industries":
-        names = [defs.name("industries", i) for i in payload.get("industries", [])]
+        names = [defs.name("industries", i, defs_lang(defs)) for i in payload.get("industries", [])]
         return f"{name}: " + (gettext("・").join(names) or gettext("なし"))
     if kind == "set_staff_plan":
         rows = []
         for entry in payload.get("plans", []):
             where = (
-                defs.name("facilities", entry["kind"])
+                defs.name("facilities", entry["kind"], defs_lang(defs))
                 if "kind" in entry
                 else f"({entry.get('x')}, {entry.get('y')})"
             )
@@ -2027,9 +2074,9 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
         rows = []
         for entry in payload.get("plans", []):
             good = entry.get("good", "")
-            label = defs.name("goods", good) if good in defs.goods else good
+            label = defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good
             qty = entry.get("quantity", 0)
-            unit = defs.unit_name(good) if good in defs.goods else ""
+            unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
             rows.append(f"{label} {gettext('輸出しない') if not qty else f'{qty:,} {unit}'}")
         return f"{name}: " + ("、".join(rows) or gettext("名指しをやめる（全部の財を自動で選ぶ）"))
     return ""
@@ -2139,13 +2186,13 @@ def _describe_finance(kind: str, payload: dict[str, Any], name: str, where: str)
         ):
             if payload.get(key):
                 term = payload.get(f"{key}_term")
-                term_text = f"（{defs.name('finance', term)}）" if term else ""
+                term_text = f"（{defs.name('finance', term, defs_lang(defs))}）" if term else ""
                 parts.append(f"{label} {payload[key]:,}{term_text}")
         terms = payload.get("terms") or {}
         total = sum(terms.values())
         if total > 0:
             shares = "、".join(
-                f"{defs.name('finance', t)} {share * 100 / total:.0f}%"
+                f"{defs.name('finance', t, defs_lang(defs))} {share * 100 / total:.0f}%"
                 for t, share in terms.items()
                 if share
             )
@@ -2265,7 +2312,7 @@ def warehouse_standing(island) -> dict[str, Any]:
         row["remaining"] = (
             max(0, item["expires"] - island.world.turn) if item.get("expires") is not None else None
         )
-        row["name"] = get_game().defs.name("goods", good)
+        row["name"] = get_game().defs.name("goods", good, defs_lang(get_game().defs))
         row["text"] = describe_order("set_warehouse_standing", payload)
         row["text"] += (
             gettext("・残り {remaining}ターン").format(remaining=row["remaining"])
@@ -2364,7 +2411,7 @@ def finance_policy_view(island) -> dict[str, Any]:
         "bond_unsold_choices": {k: message(f"bond_unsold_{k}") for k in (UNDERWRITE, CUT)},
         "bond_terms": {
             term: {
-                "name": defs.name("finance", term),
+                "name": defs.name("finance", term, defs_lang(defs)),
                 "turns": t["turns"],
                 "share": round(shares.get(term, 0) * 100 / total, 1),
             }
@@ -2469,12 +2516,18 @@ def log_entries(logs) -> list[dict[str, Any]]:
         if isinstance(facility, str) and isinstance(recipe, str):
             name = recipe.removeprefix(f"{facility}_")
             if name in game.defs.facilities.get(facility, {}).get("recipes", {}):
-                args = {**args, "recipe": game.defs.recipe_name(facility, name)}
+                args = {
+                    **args,
+                    "recipe": game.defs.recipe_name(facility, name, defs_lang(game.defs)),
+                }
         text = format_log(game.defs, log.kind, args, calendar=game.calendar)
         entry = {"turn": log.turn, "kind": log.kind, "text": text}
         facility = args.get("facility")
         if isinstance(facility, str) and facility in game.defs.facilities:
-            entry.update(facility=facility, facility_name=game.defs.name("facilities", facility))
+            entry.update(
+                facility=facility,
+                facility_name=game.defs.name("facilities", facility, defs_lang(game.defs)),
+            )
         if "x" in args and "y" in args:
             entry["tile"] = (args["x"], args["y"])
         out.append(entry)
@@ -2622,7 +2675,9 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
     """
     value = stat_value(key, value, unit)
     if unit.startswith("good:"):
-        unit = " " + get_game().defs.unit_name(unit.removeprefix("good:"))
+        unit = " " + get_game().defs.unit_name(
+            unit.removeprefix("good:"), defs_lang(get_game().defs)
+        )
     if unit.startswith("money:"):  # ほかの国の通貨の額（為替の売買量など。money:<記号>。W-70）
         return money_text(round(value), unit.removeprefix("money:"))
     if unit == "money":
@@ -2711,8 +2766,8 @@ def goods_table(
             rows.append(
                 {
                     "good": good,
-                    "name": defs.name("goods", good),
-                    "unit": defs.unit_name(good),
+                    "name": defs.name("goods", good, defs_lang(defs)),
+                    "unit": defs.unit_name(good, defs_lang(defs)),
                     "tier": gdef.get("tier"),
                     "stock": shown(good, stock),
                     "production": shown(good, made),
@@ -2738,7 +2793,7 @@ def _store_application(defs: Any, found: dict[str, Any] | None) -> dict[str, Any
     return {
         "turn": found["turn"],
         "facility": found["facility"],
-        "name": defs.name("facilities", found["facility"]),
+        "name": defs.name("facilities", found["facility"], defs_lang(defs)),
         "x": found["x"],
         "y": found["y"],
         "approved": bool(found.get("approved")),

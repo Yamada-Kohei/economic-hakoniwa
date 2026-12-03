@@ -1,0 +1,35 @@
+# Turn-log and screen wording (English). Only the keys that display code
+# reads with lang="en" are translated; other keys are not read in English
+# (turn logs are composed in Japanese), so add keys here only together
+# with the code that reads them with lang="en".
+# Calendar (hakoniwa_core/dates.py). How a point in time is written.
+calendar_date: "{calendar}, Year {year}, Month {month}"
+calendar_before: "Before {calendar}"
+calendar_turn: "{date} (Turn {turn})"
+turn_point: "Turn {turn}"
+# Industry titles (display.title_name). Historical nicknames, kept as the
+# allusions they are (Arsenal of Democracy, Nation of Shopkeepers, ...).
+title_name_agriculture: "Granary of the World"
+title_name_mining: "The Iron Range"
+title_name_steel: "Steel City"
+title_name_nonferrous: "Aluminium City"
+title_name_machinery: "Factory of the World"
+title_name_automobile: "Automobile Kingdom"
+title_name_textile: "Cotton City"
+title_name_petroleum: "Oil City"
+title_name_food: "Kitchen of the World"
+title_name_consumer_goods: "Nation of Shopkeepers"
+title_name_shipbuilding: "Carriers of the Sea"
+title_name_energy: "City of Light"
+title_name_electronics: "Silicon Valley"
+title_name_arms: "Arsenal of Democracy"
+# Zone designations on the map (views).
+zone_office: "Office District"
+zone_commercial: "Commercial Zone"
+zone_industrial: "Industrial Park"
+zone_none: "No Designation"
+# Monument inscription parts with no recorded facts (monuments.auto_text).
+monument_cause_hunger: "Hunger"
+monument_cause_war: "War"
+monument_text_ledger_none: "Debit and credit are always equal. (Design and implementation: Claude)"
+monument_text_verification_none: "Verify, record, and pass it on. Dedicated to Codex, who helped verify the development."

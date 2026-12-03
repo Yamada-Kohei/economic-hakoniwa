@@ -1,0 +1,92 @@
+# Display names (English) for finance. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+grant: Founding Grant
+capital_injection: Capital Injection
+equity_return: Return of Capital
+sale: Sales Proceeds
+ship_order: Ship Pre-Order Payment
+ship_order_refund: Ship Pre-Order Refund
+ship_purchase: Purchase of Warehoused Ship
+electricity: Electricity Bill
+freight: Freight
+relocation_freight: Forced Relocation Freight
+contract: Bilateral Contract Payment
+wage: Wages
+unemployment_benefit: Unemployment Benefit
+severance: Severance Pay
+family_support: Household Mutual Support
+tax_income: Income Tax
+tax_consumption: Consumption Tax
+tax_corporate: Corporate Tax
+dividend: Dividends & Payments to State
+interest_deposit: Deposit Interest
+interest_reserve: Reserve Deposit Interest
+cb_payment: Central Bank Remittance
+deposit_switch: Deposit Transfer
+treasury_deposit: Deposit into Government Account
+treasury_recall: Withdrawal from Government Account
+loan: Loan
+interest_loan: Loan Interest
+loan_repayment: Loan Repayment
+loan_write_off: Loan Write-Off
+interbank: Interbank Lending
+interest_interbank: Interbank Interest
+cb_loan: Central Bank Lending
+interest_cb_loan: Interest to Central Bank
+equity_loss: Cancellation of Capital Contribution
+equity_transfer: Transfer of Capital Contribution
+foreclosure_sale: Sale of Seized Facility
+foreclosure_recovery: Remainder from Seized Facility
+receiver_advance: Receiver's Working Capital (Government)
+receiver_repayment: Repayment of Receiver's Working Capital
+bank_transfer: Bank Takeover Transfer
+bank_merger: Bank Merger Payment
+bank_bailout: Public Funds (Bank Bailout)
+deposit_insurance: Deposit Insurance
+deposit_cut: Deposit Haircut
+interbank_loss: Interbank Bad Debt
+subsidy: Subsidy
+subsidy_refund: Subsidy Refund
+nationalization: Nationalization Buyout
+privatization: Privatization Sale
+bond_issue: Government Bond Issuance
+bond_purchase: Government Bond Purchase
+bond_interest: Government Bond Interest
+bond_redemption: Government Bond Redemption
+bond_trade: Government Bond Trading
+bond_default: Government Bond Default
+layer_transfer: Layer Transfer
+housing_rent: State Floor Rent
+wage_arrears: Wage Arrears
+wage_arrears_paid: Payment of Wage Arrears
+wage_arrears_lost: Write-Off of Wage Arrears
+tax_arrears: Tax Arrears
+tax_arrears_paid: Payment of Tax Arrears
+tax_arrears_lost: Write-Off of Tax Arrears
+trade: Trade Bloc Market Proceeds
+fx_exchange: Foreign Exchange Trading
+port_fee: Port Fee
+shipping_freight: Shipping Freight
+foreign_freight: Foreign Ship Freight
+merchant: Payment to Foreign Merchant
+merchant_export: Proceeds from Foreign Merchant Purchases
+tariff: Tariff
+export_subsidy: Export Subsidy
+price_gap_subsidy: Price Gap Subsidy
+contract_reserve: Contract Reserve Payment
+fx_intervention: FX Intervention
+aid: Aid
+tender_penalty: Tender Contract Penalty
+remittance: Remittance
+migrant_deposits: Deposits Taken Out by Emigrants
+emigrant_seized: Collection of Departed Persons' Deposits
+fx_swap: Central Bank Swap
+swap_interest: Central Bank Swap Interest
+fx_deposit: Foreign Currency Deposits & Withdrawals (Planned Economy)
+fx_plan_loan: Delivery of Swap-Borrowed Foreign Currency (Planned Economy)
+bond_1y: 1-Year Government Bond
+bond_5y: 5-Year Government Bond
+bond_10y: 10-Year Government Bond
+firm_sweep: Fund Sweep from Firms
+firm_support: Fund Support from Firms

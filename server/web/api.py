@@ -72,12 +72,16 @@ def defs(request):
             "terrain": {tid: _terrain_def(tid, t) for tid, t in d.terrain.items()},
             "facilities": {fid: _facility_def(fid, f) for fid, f in d.facilities.items()},
             "goods": {
-                gid: {"name": d.name("goods", gid), "tier": g.get("tier"), "unit": d.unit_name(gid)}
+                gid: {
+                    "name": d.name("goods", gid, display.defs_lang(d)),
+                    "tier": g.get("tier"),
+                    "unit": d.unit_name(gid, display.defs_lang(d)),
+                }
                 for gid, g in ((gid, d.goods[gid]) for gid in display.goods_in_order(d))
             },
             "orders": {
                 oid: {
-                    "name": d.name("orders", oid),
+                    "name": d.name("orders", oid, display.defs_lang(d)),
                     "admin_cost": o["admin_cost"],
                     **_caution(oid),
                 }
@@ -85,7 +89,7 @@ def defs(request):
             },
             "settlements": {
                 sid: {
-                    "name": d.name("settlements", sid),
+                    "name": d.name("settlements", sid, display.defs_lang(d)),
                     **{k: v for k, v in s.items() if k != "materials"},
                     "materials": _shown_amounts(s.get("materials", {})),
                 }
@@ -94,7 +98,9 @@ def defs(request):
             "axes": {
                 axis: {
                     "name": display.message(f"axis_{axis}"),
-                    "choices": {rid: d.name("regimes", rid) for rid in choices},
+                    "choices": {
+                        rid: d.name("regimes", rid, display.defs_lang(d)) for rid in choices
+                    },
                 }
                 for axis, choices in axes.items()
             },
@@ -111,7 +117,9 @@ def defs(request):
                 for rid, r in d.regimes.items()
             },
             "infrastructure": {kid: _infra_def(kid, k) for kid, k in d.infrastructure.items()},
-            "mining": {gid: d.name("goods", gid) for gid in d.mining_resources()},
+            "mining": {
+                gid: d.name("goods", gid, display.defs_lang(d)) for gid in d.mining_resources()
+            },
             "army": {aid: _army_def(aid, a) for aid, a in d.army.items()},
             "housing": fac.housing_kind(game.config),
             "commute_radius": game.config.get("labor.commute_radius"),
@@ -149,7 +157,7 @@ def order_defs(request):
         {
             "orders": {
                 oid: {
-                    "name": d.name("orders", oid),
+                    "name": d.name("orders", oid, display.defs_lang(d)),
                     "admin_cost": o["admin_cost"],
                     "payload": _order_schema(oid, _plain(o["payload"])),
                     **({"units": ORDER_UNITS_NOTE} if display.order_has_units(oid) else {}),
@@ -218,7 +226,7 @@ def _plain(value: Any) -> Any:
 
 
 def _terrain_def(tid: str, t: Any) -> dict[str, Any]:
-    name = get_game().defs.name("terrain", tid)
+    name = get_game().defs.name("terrain", tid, display.defs_lang(get_game().defs))
     return {"name": name, "height": t.get("height", 0), "land": t["land"]}
 
 
@@ -226,7 +234,7 @@ def _infra_def(kid: str, k: Any) -> dict[str, Any]:
     """インフラの種類（フェーズ2-3）。資材と人手は 1マスを 0% から 100% にする分。"""
     d = get_game().defs
     return {
-        "name": d.name("infrastructure", kid),
+        "name": d.name("infrastructure", kid, display.defs_lang(d)),
         "role": k["role"],
         "grid": k.get("grid"),
         "turns": k.get("turns", 1),
@@ -239,7 +247,7 @@ def _army_def(aid: str, a: Any) -> dict[str, Any]:
     """部隊・艦隊の種類（army.yaml）。装備は財 → 見せる量、重さ・燃料・運べる重さは見せるトン。
     海の艦隊は 1 隻あたりの値。"""
     out = {
-        "name": get_game().defs.name("army", aid),
+        "name": get_game().defs.name("army", aid, display.defs_lang(get_game().defs)),
         "arm": a["arm"],
         "soldiers": a["soldiers"],
         "equipment": _shown_amounts(a["equipment"]),
@@ -258,7 +266,7 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
     d = get_game().defs
     construction = f["construction"]
     return {
-        "name": d.name("facilities", fid),
+        "name": d.name("facilities", fid, display.defs_lang(d)),
         "category": f["category"],
         "terrain": list(f["terrain"]),
         "buildable": f.get("buildable", True),
@@ -284,7 +292,7 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
         },
         "recipes": {
             rid: {
-                "name": d.recipe_name(fid, rid),
+                "name": d.recipe_name(fid, rid, display.defs_lang(d)),
                 "inputs": _shown_amounts(r["inputs"]),
                 "outputs": _shown_amounts(r["outputs"]),
                 "requires_resource": r.get("requires_resource"),
@@ -491,7 +499,7 @@ def tile(request, island_id: int, x: int, y: int):
         "x": row.x,
         "y": row.y,
         "terrain": row.terrain,
-        "terrain_name": d.name("terrain", row.terrain),
+        "terrain_name": d.name("terrain", row.terrain, display.defs_lang(d)),
         "population": row.population,
         "place": place_of(island, row.x, row.y, game.config),
         "zone": row.zone,
@@ -561,7 +569,11 @@ def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
         return None
     island = load_island(row.island)
     here = nature.water_factor(island, defs, spec, row.x, row.y, weather=False)
-    out = {"kind": kind, "kind_name": defs.name("facilities", kind), "percent": round(here * 100)}
+    out = {
+        "kind": kind,
+        "kind_name": defs.name("facilities", kind, display.defs_lang(defs)),
+        "percent": round(here * 100),
+    }
     if f is None:
         out["min"] = round(spec["min"] * 100)
         out["buildable"] = here >= spec["min"]

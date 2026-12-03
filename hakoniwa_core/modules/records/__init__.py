@@ -243,6 +243,10 @@ class Records(IslandStage):
         history = economy.finance.get(debt.REVENUE, [])
         economy.finance[debt.REVENUE] = [*history, revenue][-TURNS_PER_YEAR:]
         stats["bonds.burden"] = debt.burden(island)
+        # 市場の持つ借金の対年収入比の推移（標準の計画の財政再建が1年前と比べる）
+        ratios = economy.finance.get(debt.DEBT_REVENUE, [])
+        ratio = round(debt.debt_to_revenue(island), 4)
+        economy.finance[debt.DEBT_REVENUE] = [*ratios, ratio][-(TURNS_PER_YEAR + 1) :]
         # 予算の項目ごとにこのターンに使った額（公共事業費・教育費など）
         for item, amount in sorted(funds.spent(island).items()):
             stats[f"spent.{item}"] = amount

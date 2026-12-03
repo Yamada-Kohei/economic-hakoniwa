@@ -60,7 +60,11 @@ def auto_text(island: m.Island, kind: str, facts: dict[str, Any]) -> str:
         args.setdefault("country", "")
     elif key == "cenotaph":
         cause = str(facts.get("cause", ""))
-        args["cause"] = defs.name("messages", f"monument_cause_{cause}") if cause else ""
+        args["cause"] = (
+            defs.name("messages", f"monument_cause_{cause}", display.defs_lang(defs))
+            if cause
+            else ""
+        )
     elif key == "leader":
         args["leader"] = facts.get("leader") or gettext("この国の元首")
     elif key == "worker":
@@ -68,16 +72,16 @@ def auto_text(island: m.Island, kind: str, facts: dict[str, Any]) -> str:
         args["industry"] = display.title_name(industry) if industry else ""
     elif key == "ledger":
         if not facts:
-            return defs.name("messages", "monument_text_ledger_none")
+            return defs.name("messages", "monument_text_ledger_none", display.defs_lang(defs))
         args = {
-            "entry": defs.name("finance", str(facts.get("kind", ""))),
+            "entry": defs.name("finance", str(facts.get("kind", "")), display.defs_lang(defs)),
             "amount": display.money_text(int(facts.get("amount", 0)), symbol),
         }
     elif key == "verification":
         turns = int(game.config.get("monuments.verification_turns"))
         args = _verification(island, symbol, turns)
         if not args:
-            return defs.name("messages", "monument_text_verification_none")
+            return defs.name("messages", "monument_text_verification_none", display.defs_lang(defs))
     return format_log(defs, f"monument_text_{key}", args, calendar=game.calendar)
 
 
@@ -112,8 +116,8 @@ def listing(island: m.Island, mine: bool = False) -> list[dict[str, Any]]:
             {
                 "number": f.number,
                 "kind": f.kind,
-                "kind_name": defs.name("facilities", f.kind),
-                "name": f.name or defs.name("facilities", f.kind),
+                "kind_name": defs.name("facilities", f.kind, display.defs_lang(defs)),
+                "name": f.name or defs.name("facilities", f.kind, display.defs_lang(defs)),
                 "x": f.x,
                 "y": f.y,
                 "built": f.built,

@@ -77,6 +77,12 @@ FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUC
 公共事業費を減らします（比で税を上げると、1島の試験で消費が落ちて工場が建たなくなった。借金の重さは
 回5 の後半で測り直す）。賃金を払えていて、比が FISCAL_LIMIT の半分より低く、国庫に
 支出の SURPLUS_TURNS ターン分があれば、建国のときの税率まで TAX_STEP ずつ戻します。
+財政再建（切り替え autoplan.fiscal_consolidation。既定は入。2026-12-02 本人の決め）: 返す力の比が
+CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前より重いか、比が FISCAL_LIMIT 以上なら、
+公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
+所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は締めず、
+財政再建で建国のときより上げた税を、所得税、消費税の順に CONSOLIDATION_STEP ずつ戻します。
+対収入比が1年前より重い間は、ふだんの戻し方では税を戻しません。借金の減額はしません。
 飢饉の手（回5。設計書 12 確かめ方 GT-29）: 食べ物の充足が FAMINE_RATIO を下回った月は、国営の
 農場のうち穀物以外を作っているものを穀物に替え、国の倉庫の食べ物をすべて市場に出し、足りない分の
 穀物を、圏の市場から輸入が引き合う値段（商社の輸入の見込みの import_floor）の指値で国の倉庫に
@@ -102,7 +108,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
-from hakoniwa_core.economy import arrears, equipment, needs, services
+from hakoniwa_core.economy import arrears, debt, equipment, needs, services
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -154,11 +160,33 @@ TAX_TURN = 3  # BUDGET_TURNS の周期のうち税を見直すターン（公共
 TAX_STEP = 2  # 一度に上げ下げする税率（ポイント）
 TAX_MAX = {"income_tax": 30, "consumption_tax": 20}  # 上げる上限（%）
 SURPLUS_TURNS = 6  # 国庫に支出のこのターン数分があれば、税を戻してよい
+# 財政再建（autoplan.fiscal_consolidation。2026-12-02 本人の決め）: 返す力の比がこれ以上で、市場の
+# 持つ借金の対年収入比が1年前より重くなっていれば（比が FISCAL_LIMIT 以上なら重さの向きによらず）、
+# 歳出の切り詰めをこの線から始め、税を CONSOLIDATION_TAXES の順に CONSOLIDATION_STEP ずつ上げる。
+# 格付け会社は利払い ÷ 収入が 1 割を超えると重いと見はじめ、市場が利回りを上乗せするのは
+# bonds.burden_threshold（0.25）から。その手前で手を打つ
+CONSOLIDATION_WATCH = 0.15
+CONSOLIDATION_STEP = 1  # 見直しのたびに上げる税率（ポイント。年に 2 ポイント）
+# 失業率がこれを超える不況の間は締めず、上げた税を少しずつ戻す（IMF も不況のさなかの引き締めは
+# 景気をさらに冷やすので後ろにずらすよう勧める。2008 年の英国は付加価値税を 17.5% → 15% に一時
+# 下げた）。初めの作り（12-02、測り fiscal-consolidation-1202）は比が FISCAL_LIMIT 以上なら不況でも
+# 締めたが、税収が落ちて比が下がらず、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を
+# 超えた（2010〜12 年のギリシャの形）。この世界では借り換えがいつも通るので、市場に迫られて
+# 締める場面がない
+CONSOLIDATION_SLUMP = 0.1
+# 上げる順: 消費税（広く薄くかかり、財政再建の増税で一番よく使われる。日本 1997・2014・2019 年、
+# 英国 2011 年、スペイン 2012 年、ギリシャ 2010 年）を上限まで、次に所得税。法人税は上げない
+CONSOLIDATION_TAXES = ("consumption_tax", "income_tax")
 FAMINE_RATIO = 0.95  # 食べ物の充足がこれを下回った月は飢饉の手を打つ
 GRAIN = "grain"
 WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
 STARVED_RAISE = 0.25  # 国の工事が公共事業費を待って止まっている間、見直しのたびに増やす割合
 UNDERUSED = 0.7  # 同じ物を作る施設の稼働率がこれより低い間は、増やさない
+# 同じ物を作る施設が売れ行きに合わせて作る量を絞り、稼働率がこれより低い間は、増やさない
+# （autoplan.unsold_stop。米国の製造業の稼働率は長い目で 78〜80% ほどで、設備投資が増えるのは
+# 80% 台の半ばを超えてから。UNDERUSED は理由を問わない低さの線、こちらは売れないわけに限った線）
+UNSOLD = 0.85
+RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
 POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
 BENEFIT = 40  # 失業手当（平均賃金に対する %）
 SALE_TURNS = 2  # 国の倉庫から一度に売りに出す量（島の施設が使う量の何ターン分か）
@@ -232,6 +260,7 @@ def _plan_rest(
         candidates: Iterator[tuple[str, str]] = _material_producers(island, defs, config)
     else:
         candidates = _raw_first(island, defs, config, _candidates(island, defs, config, turn))
+    candidates = _restrained(island, defs, config, candidates)
     for kind, recipe in candidates:
         if _underused(island, defs, config, kind, recipe) or not _materials_ok(
             island, defs, config, kind
@@ -429,7 +458,8 @@ def _budget_order(
     scale = 1.0
     scale += UNEMPLOYMENT_RESPONSE * (stats.get("unemployment", 0) - NATURAL_UNEMPLOYMENT)
     scale -= INFLATION_RESPONSE * max(0.0, stats.get("inflation", 0) - INFLATION_LIMIT)
-    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - FISCAL_LIMIT)
+    line = CONSOLIDATION_WATCH if _consolidating(island, config) else FISCAL_LIMIT
+    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - line)
     scale -= cut
     scale = min(WORKS_RANGE[1], max(WORKS_RANGE[0], scale))
     # 国営の施設の設備を直す分（新品の設備が1年に傷む値打ち）を足す（回6。直す分は公共事業費から
@@ -481,14 +511,66 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
     current = {key: getattr(policy, key) * 100 // BASIS for key in TAX_MAX}
     if unpaid:
         target = {key: min(top, current[key] + TAX_STEP) for key, top in TAX_MAX.items()}
+    elif _slump_relief(island, config):
+        start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
+        target = dict(current)
+        for key in reversed(CONSOLIDATION_TAXES):
+            if current[key] > start[key]:
+                target[key] = max(start[key], current[key] - CONSOLIDATION_STEP)
+                break
+    elif _consolidating(island, config):
+        target = dict(current)
+        for key in CONSOLIDATION_TAXES:
+            if current[key] < TAX_MAX[key]:
+                target[key] = min(TAX_MAX[key], current[key] + CONSOLIDATION_STEP)
+                break
     else:
         spending = sum(v for k, v in island.economy.spending.items() if k != "bonds")
         if burden >= FISCAL_LIMIT / 2 or stats.get("treasury", 0) < spending * SURPLUS_TURNS:
+            return None
+        # 財政再建の切り替えが入なら、借金の対年収入比が1年前より軽くなるまでは税を戻さない
+        if config.get("autoplan.fiscal_consolidation") and _debt_rising(island):
             return None
         start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
         target = {key: max(start[key], current[key] - TAX_STEP) for key in TAX_MAX}
     payload = {key: value for key, value in target.items() if value != current[key]}
     return ("set_taxes", payload) if payload else None
+
+
+def _consolidating(island: IslandState, config: GameConfig) -> bool:
+    """財政再建をしている間か（切り替え autoplan.fiscal_consolidation。2026-12-03 から既定は入）。
+
+    独立した中央銀行の市場経済の島で、利回りが国の伸びより高いまま借金が雪だるまに増え、利払いが
+    預金になって物価が数十〜千倍になった（2026-12-02 の調べ）。現実の国はその前に増税と歳出の
+    切り詰め（財政再建）をする。合図は、格付け会社や財政の決まりが見る2つ: 利払いが収入に占める
+    割合（返す力の比）と、借金の対収入比が増えているか。比が CONSOLIDATION_WATCH 以上で対収入比が
+    1年前より重いか、比が FISCAL_LIMIT 以上なら、財政再建をする。失業率が CONSOLIDATION_SLUMP を
+    超える不況の間はしない（_slump_relief）。借金の減額（債務再編）はしない。
+    """
+    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    if _slump_relief(island, config):
+        return False
+    burden = island.stats.get("bonds.burden", 0.0)
+    if burden >= FISCAL_LIMIT:
+        return True
+    return burden >= CONSOLIDATION_WATCH and _debt_rising(island)
+
+
+def _slump_relief(island: IslandState, config: GameConfig) -> bool:
+    """失業率が CONSOLIDATION_SLUMP を超える不況で、財政再建を休み上げた税を戻す間か（切り替え
+    autoplan.fiscal_consolidation が入のときだけ）。"""
+    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
+        return False
+    return island.stats.get("unemployment", 0.0) > CONSOLIDATION_SLUMP
+
+
+def _debt_rising(island: IslandState) -> bool:
+    """市場の持つ借金の対年収入比が1年前より重いか（1年分の記録がなければ False）。"""
+    history = island.economy.finance.get(debt.DEBT_REVENUE, [])
+    if len(history) <= TURNS_PER_YEAR:
+        return False
+    return history[-1] > history[-1 - TURNS_PER_YEAR]
 
 
 def _food_orders(
@@ -669,6 +751,128 @@ def _underused(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
             if f.operating_rate < fac.FULL * UNDERUSED or f.status == stops.STARTING:
                 return True
     return False
+
+
+def _restrained(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    candidates: Iterator[tuple[str, str]],
+) -> Iterator[tuple[str, str]]:
+    """止まっている工場を建て増さない（切り替え autoplan.stalled_inputs・unsold_stop・power_room。
+    既定は切）。
+
+    1200 ターンの調べ（2026-12-02）で、機械・部品・自動車の工場は 2〜3 倍に増えても生産は
+    横ばいで、1 工場あたり 3 分の 1 になった。止まりの一番は原料（機械は鋼鉄、部品は化学品・
+    アルミ）、次が売れずに作る量を絞る形。_flows は原料待ちの施設の作る量を数えないので、作る量が
+    使う量に届かず、同じ施設をまた建てていた。現実の会社も、原料が来ずに止まっているラインの隣に
+    同じラインは足さず、原料の手当てを先にする。売れずに絞っている間も増やさない。
+
+    - stalled_inputs: 同じ物を作る施設が原料待ち（品切れ・割高・買うお金がない）で止まっていて、
+      候補の作り方もその原料を使うなら、建てない。品切れ・割高なら、代わりにその原料を作る施設を
+      候補に回す（その施設も同じ見方でたどる。お金が足りないのは原料を増やしても直らないので
+      回さない）。回した先の作り手が売れずに作る量を絞っていれば、それも建てない（2026-12-02 の
+      上流の止まりの測り: アルミは原料より売れないで止まる方が多い）。
+    - stalled_power: 同じ物を作る施設が電気待ち（電力不足・電気料金が割高）で止まっていれば、
+      建てずに発電所を候補に回す（同じ測りで、製鋼・精油の後半の止まりの 17〜19% が電気待ち）。
+    - stalled_feed: 原料待ち・電気待ちの施設があれば、その原料の作り手・発電所を候補の前に回すが、
+      候補そのものは止めない（stalled_inputs・stalled_power の弱い形。1 回目の切り分けで、原料待ちで
+      止めると機械工場が 148 → 53 に絞られた）。
+    - unsold_stop: 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が UNSOLD 未満なら
+      建てない。
+    - power_room: 候補の施設が使う電気が、島の発電の余裕（全力の発電 − 使う量、工事中も含む）に
+      入らなければ建てず、発電所を先に候補に回す。
+    """
+    stalled = bool(config.get("autoplan.stalled_inputs"))
+    on_power = bool(config.get("autoplan.stalled_power"))
+    feed = bool(config.get("autoplan.stalled_feed"))
+    unsold = bool(config.get("autoplan.unsold_stop"))
+    room = bool(config.get("autoplan.power_room"))
+    if not (stalled or on_power or feed or unsold or room):
+        yield from candidates
+        return
+    power = config.get("power.good")
+    slack = 0
+    if room:
+        supply, demand = _flows(island, defs, config)
+        slack = supply.get(power, 0) - demand.get(power, 0)
+    seen: set[tuple[str, str]] = set()
+
+    def check(c: tuple[str, str], depth: int) -> Iterator[tuple[str, str]]:
+        if c in seen:
+            return
+        seen.add(c)
+        kind, rname = c
+        spec = defs.facilities[kind]["recipes"][rname]
+        outputs = set(spec["outputs"]) - {power}
+        # 原料の作り手へ回した先（depth > 0）は、同じ物の作り手が売れずに絞っていれば厚くしない
+        # （品切れは原料の量でなく値段か運び方で、作り手を足しても売れ残るだけ。アルミのように
+        # 売れずに止まる方が多い物）
+        if outputs and (unsold or depth > 0) and _unsold(island, defs, config, outputs):
+            return
+        if outputs and (stalled or on_power or feed):
+            short = _stalled_input(
+                island, defs, config, outputs, spec, stalled or feed, on_power or feed
+            )
+            if short is not None:
+                good, makers = short
+                if makers and depth < RESTRAIN_DEPTH:
+                    for p in _producers(defs, config, island, good):
+                        yield from check(p, depth + 1)
+                if (on_power if good == power else stalled) or not feed:
+                    return
+        need = spec["inputs"].get(power, 0)
+        if room and power not in spec["outputs"] and need > 0 and slack < need:
+            if depth < RESTRAIN_DEPTH:
+                for p in _producers(defs, config, island, power):
+                    yield from check(p, depth + 1)
+            return
+        yield c
+
+    for c in candidates:
+        yield from check(c, 0)
+
+
+def _same_output(island: IslandState, defs: Defs, outputs: set[str]) -> Iterator[Any]:
+    """outputs のどれかを作る、建った施設。"""
+    for f in island.facilities:
+        if f.built and outputs & set(fac.recipe_of(defs, f)["outputs"]):
+            yield f
+
+
+def _stalled_input(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    outputs: set[str],
+    spec: Any,
+    goods: bool = True,
+    power: bool = False,
+) -> tuple[str, bool] | None:
+    """同じ物を作る施設が、候補の作り方も使う原料を待って止まっていれば（その原料, 作る施設を
+    候補に回すか）。goods は電力でない原料、power は電力（電力不足・電気料金が割高・電気代を払う
+    お金がない。autoplan.stalled_power）。回すのは品切れと割高のときだけ（電力不足は品切れと同じ）。"""
+    good_of_power = config.get("power.good")
+    for f in _same_output(island, defs, outputs):
+        row = stops.rule(config, f.status)
+        if row.key == stops.POWER:
+            good, makers = good_of_power, True
+        elif row.input_short:
+            good = stops.short_good(f.status)
+            makers = row.key in (stops.INPUT, stops.INPUT_PRICE, "input_price_power")
+        else:
+            continue
+        if (power if good == good_of_power else goods) and good in spec["inputs"]:
+            return good, makers
+    return None
+
+
+def _unsold(island: IslandState, defs: Defs, config: GameConfig, outputs: set[str]) -> bool:
+    """同じ物を作る施設が、売れ行きに合わせて作る量を下げて、稼働率が UNSOLD 未満か。"""
+    return any(
+        stops.split(f.status)[0] == stops.TARGET and f.operating_rate < fac.FULL * UNSOLD
+        for f in _same_output(island, defs, outputs)
+    )
 
 
 def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, dict]:

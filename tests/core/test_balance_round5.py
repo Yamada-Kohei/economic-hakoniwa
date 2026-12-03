@@ -20,8 +20,10 @@ def _treasury(island, amount):
     戻す（W-186 回4 で、海外の商人の買いで国庫に余りが出て、預けていた島があった）。"""
     funds.recall(island, sum(funds.deposited(island).values()))
     gap = amount - ledger.money(island, ledger.GOV)
-    if gap > 0:
-        ledger.pay(island, "hh:owners", ledger.GOV, gap, "capital_injection")
+    if gap > 0:  # 資産を持つ層で足りなければ、残りは一般の層から（道筋で層の預金は変わる）
+        own = min(gap, max(0, ledger.money(island, "hh:owners")))
+        ledger.pay(island, "hh:owners", ledger.GOV, own, "capital_injection")
+        ledger.pay(island, "hh:general", ledger.GOV, gap - own, "capital_injection")
     elif gap < 0:
         ledger.pay(island, ledger.GOV, "hh:owners", -gap, "equity_return")
 
@@ -148,6 +150,9 @@ def test_plan_raises_taxes_when_the_state_cannot_pay_wages(game, warmed):
     from hakoniwa_core.economy import arrears
 
     island = copy.deepcopy(island_of(warmed, "market"))
+    # 建国の税率から見る（暖めた世界で財政再建が税を上げていることがある。2026-12-03 #717 の後）
+    island.policy.income_tax = 1000
+    island.policy.consumption_tax = 500
     turn = autoplan.BUDGET_TURNS * 10 + autoplan.TAX_TURN
     arrears.add_wages(island, ledger.GOV, "hh:general", 1_000)
     kind, payload = autoplan._tax_order(island, game.config, turn)
@@ -162,6 +167,8 @@ def test_plan_raises_taxes_when_the_state_cannot_pay_wages(game, warmed):
     island.policy.income_tax = 1400
     island.stats["bonds.burden"] = 0.0
     island.stats["treasury"] = 10**15
+    island.stats["unemployment"] = 0.0
+    island.economy.finance.pop("market_debt_revenue_history", None)  # 借金の重さは増えていない
     kind, payload = autoplan._tax_order(island, game.config, turn)
     assert payload["income_tax"] == 14 - autoplan.TAX_STEP
     assert "consumption_tax" not in payload  # 建国の税率より下げない
@@ -340,6 +347,9 @@ def test_independent_central_bank_buys_from_short_banks_and_sells_back(game, war
     # 足りない銀行がなければ、持ち高の減った銀行が余りのお金で買う分を売り戻す
     ledger.pay(island, ledger.CB, bank, held, "cb_loan")
     island.scratch.pop("bond_stats", None)
+    # 利回りを市場の求める利回りにそろえる（暖めた世界の利回りが求める利回りより取引の値幅を超えて
+    # 低いと、どちらの指値にも届かず売り戻しが約定しない。道筋で変わる。2026-12-02 PO-67 の後）
+    island.economy.finance["yields"][:] = [ctx.formula("bond_yield")(island, t, ctx) for t in terms]
     Bonds()._secondary(island, ctx)
     sold = island.scratch["bond_stats"]["cb_sold"]
     assert 0 < sold <= bought  # 売り戻すのは買いオペで買った分まで（独立の前の持ち分は売らない）

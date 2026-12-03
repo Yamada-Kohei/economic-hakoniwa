@@ -85,6 +85,9 @@ SPENT_NAMES = {
     "state_facilities": gettext_lazy("国営施設の運転資金"),
     "price_subsidy": gettext_lazy("価格の補助（取引税で埋まらない分）"),
     "bonds": gettext_lazy("国債の利払いと償還"),
+    "trade": gettext_lazy("貿易の支払い（どの項目にも取り置いていない国庫から）"),
+    "contract_supply": gettext_lazy("契約で売る財の国の倉庫への買い足し"),
+    "": gettext_lazy("項目のない支出"),
 }
 # 国庫の出入りのうち、借入と返済（財政の収支に数えない）
 FINANCING = {"in": {"bond_issue"}, "out": {"bond_redemption"}}
@@ -434,7 +437,8 @@ def stat_label(name: str) -> tuple[str, str]:
         good = name.removeprefix(prefix)
         if name.startswith(prefix) and good in defs.goods:
             label = gettext(template).format(
-                good=defs.name("goods", good), unit=defs.unit_name(good)
+                good=defs.name("goods", good, display.defs_lang(defs)),
+                unit=defs.unit_name(good, display.defs_lang(defs)),
             )
             return label, f"good:{good}" if unit == "good" else unit
     head, _, rest = name.partition(".")
@@ -454,7 +458,7 @@ def stat_label(name: str) -> tuple[str, str]:
         return gettext("要る額に対して分けた割合・{name}").format(name=budget_name(rest)), "%"
     if head == "infra" and rest in defs.infrastructure:
         return gettext("{name}の平均の整備度").format(
-            name=defs.name("infrastructure", rest)
+            name=defs.name("infrastructure", rest, display.defs_lang(defs))
         ), "percent"
     if head == "loans":
         for suffix, template in (
@@ -481,7 +485,7 @@ def stat_label(name: str) -> tuple[str, str]:
     if head == "fx":
         return _fx_label(rest) or (name, "")
     if head in ("experience", "experience_rank") and rest in defs.industries():
-        industry = defs.name("industries", rest)
+        industry = defs.name("industries", rest, display.defs_lang(defs))
         if head == "experience":
             return gettext("{industry}の経験（標準の施設が全力で動いたターン数）").format(
                 industry=industry
@@ -524,7 +528,9 @@ def _fx_label(rest: str) -> tuple[str, str] | None:
 
 def flow_name(side: str, kind: str) -> str:
     """国庫の出入り（side は in か out）の仕訳の種類の表示名。"""
-    return FLOW_NAMES.get((side, kind)) or get_game().defs.name("finance", kind)
+    return FLOW_NAMES.get((side, kind)) or get_game().defs.name(
+        "finance", kind, display.defs_lang(get_game().defs)
+    )
 
 
 def bucket_name(k: int) -> str:
@@ -547,7 +553,9 @@ def budget_name(item: str) -> str:
 def unit_of(unit: str) -> str:
     """API で返す単位: 財の単位（good:<財>）は、その単位の名前（前に空白を付ける）にする。"""
     if unit.startswith("good:"):
-        name = get_game().defs.unit_name(unit.removeprefix("good:"))
+        name = get_game().defs.unit_name(
+            unit.removeprefix("good:"), display.defs_lang(get_game().defs)
+        )
         return f" {name}" if name else ""
     return unit
 
@@ -558,7 +566,11 @@ def stat_choices(island: m.Island, mine: bool) -> list[dict[str, str]]:
     if last is None:
         return []
     names = island.stats.filter(turn=last).values_list("name", flat=True)
-    rows = [{"name": n, "label": stat_label(n)[0]} for n in names if visible(n, mine)]
+    rows = [
+        {"name": n, "label": stat_label(n)[0]}
+        for n in names
+        if visible(n, mine) and n != "spent."  # 項目のない支出（空の名前）は系列として出さない
+    ]
     rows += [{"name": n, "label": stat_label(n)[0]} for n in DERIVED]
     rows += [
         {"name": n, "label": stat_label(n)[0]}
@@ -1032,8 +1044,8 @@ def market_table(
         kind = price_kind(record, before.get(good))
         row: dict[str, Any] = {
             "good": good,
-            "name": defs.name("goods", good),
-            "unit": defs.unit_name(good),
+            "name": defs.name("goods", good, display.defs_lang(defs)),
+            "unit": defs.unit_name(good, display.defs_lang(defs)),
             "production": display.shown(good, made),
             "stock": display.shown(good, stock),
             "price_kind": kind,
@@ -1077,8 +1089,8 @@ def market_series(
     data: dict[str, Any] = {
         "island": island.id,
         "good": good,
-        "name": defs.name("goods", good),
-        "unit": defs.unit_name(good),
+        "name": defs.name("goods", good, display.defs_lang(defs)),
+        "unit": defs.unit_name(good, display.defs_lang(defs)),
         "currency": currency,
         "mine": mine,
         "from": start,
@@ -1259,7 +1271,7 @@ def short_facilities(
                 "x": x,
                 "y": y,
                 "good": wanted,
-                "good_name": game.defs.name("goods", wanted),
+                "good_name": game.defs.name("goods", wanted, display.defs_lang(game.defs)),
                 "status_text": display.status_text(f),
                 "hint": display.status_hint(f),
                 # 国営か民営か（国営は国の倉庫から自動で引き出せる分を使い切ったあと止まる。W-225）
@@ -1396,7 +1408,7 @@ def firm_rows(
             "owner_name": display.message(f"owner_{rec[companies.OWNER]}"),
             "count": len(members),
             "kinds": gettext("・").join(
-                f"{defs.name('facilities', k)}{f' {n}' if n > 1 else ''}"
+                f"{defs.name('facilities', k, display.defs_lang(defs))}{f' {n}' if n > 1 else ''}"
                 for k, n in sorted(kinds.items())
             ),
             "workers": sum(f.workers for f in members),
@@ -1453,9 +1465,11 @@ def industry_workers(island: m.Island) -> list[dict[str, Any]]:
             continue
         industry = fdef.get("industry")
         if industry:
-            key, name = industry, defs.name("industries", industry)
+            key, name = industry, defs.name("industries", industry, display.defs_lang(defs))
         else:
-            name = SECTOR_NAMES.get(f.kind) or defs.name("facilities", f.kind)
+            name = SECTOR_NAMES.get(f.kind) or defs.name(
+                "facilities", f.kind, display.defs_lang(defs)
+            )
             key = f"sector:{name}"
         totals[key] += workers
         names[key] = name
@@ -1508,7 +1522,7 @@ def town_rows(island: m.Island) -> list[dict[str, Any]]:
                 "x": tile.x,
                 "y": tile.y,
                 "place": place_of(state, tile.x, tile.y, config),
-                "level": defs.name("settlements", level) if level else "",
+                "level": defs.name("settlements", level, display.defs_lang(defs)) if level else "",
                 "population": tile.population,
                 "labor": labor,
                 "employed": min(labor, tile.ext.get("employed", 0)),
@@ -1544,7 +1558,7 @@ def shop_rows(island: m.Island, state: IslandState, f: Any) -> list[dict[str, An
                 "x": x,
                 "y": y,
                 "place": place_of(state, x, y, config),
-                "level": defs.name("settlements", level) if level else "",
+                "level": defs.name("settlements", level, display.defs_lang(defs)) if level else "",
                 "planned": planned,
                 "hired": hired,
             }
@@ -1769,7 +1783,7 @@ def bond_rows(island: m.Island, currency: str, mine: bool) -> list[dict[str, Any
         held = debt.holders(state, b)
         row = {
             "number": b.id,
-            "term": defs.name("finance", terms[b.term])
+            "term": defs.name("finance", terms[b.term], display.defs_lang(defs))
             if b.term in terms
             else gettext("{term} ターン").format(term=b.term),
             "issued": b.issued,

@@ -266,8 +266,8 @@ def bloc_goods(bloc: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         row: dict[str, Any] = {
             "good": good,
-            "name": defs.name("goods", good),
-            "unit": defs.unit_name(good),
+            "name": defs.name("goods", good, display.defs_lang(defs)),
+            "unit": defs.unit_name(good, display.defs_lang(defs)),
             "price": display.price(good, price),
             "volume": display.amount(bloc.get("volume", {}).get(good, 0), good),
             "demand": display.amount(bloc.get("demand", {}).get(good, 0), good),
@@ -309,8 +309,8 @@ def _fixed_rows(bloc: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {
             "good": good,
-            "name": defs.name("goods", good),
-            "unit": defs.unit_name(good),
+            "name": defs.name("goods", good, display.defs_lang(defs)),
+            "unit": defs.unit_name(good, display.defs_lang(defs)),
             "price": display.price(good, p),
         }
         for good, p in sorted(bloc.get("fixed", {}).items())
@@ -353,8 +353,8 @@ def routes(
             row["cargo"] = [
                 {
                     "good": good,
-                    "name": defs.name("goods", good),
-                    "unit": defs.unit_name(good),
+                    "name": defs.name("goods", good, display.defs_lang(defs)),
+                    "unit": defs.unit_name(good, display.defs_lang(defs)),
                     "amount": display.amount(c["qty"], good),
                     "arrive": c["arrive"],
                 }
@@ -470,8 +470,8 @@ def trade_data(
     data["goods"] = [
         {
             "good": g,
-            "name": defs.name("goods", g),
-            "unit": defs.unit_name(g),
+            "name": defs.name("goods", g, display.defs_lang(defs)),
+            "unit": defs.unit_name(g, display.defs_lang(defs)),
             "home_price": _price_or_none(g, here.economy.prices.get(g)),
         }
         for g in display.goods_in_order(defs)
@@ -630,7 +630,11 @@ def partner_rows(
     defs = get_game().defs
 
     def good_name(good: str) -> str:
-        return gettext("運賃") if good == "freight" else defs.name("goods", good)
+        return (
+            gettext("運賃")
+            if good == "freight"
+            else defs.name("goods", good, display.defs_lang(defs))
+        )
 
     def route_entries(partner: str) -> list[dict[str, Any]]:
         entries = [
@@ -753,8 +757,8 @@ def policy_view(
         goods.append(
             {
                 "good": good,
-                "name": defs.name("goods", good),
-                "unit": defs.unit_name(good),
+                "name": defs.name("goods", good, display.defs_lang(defs)),
+                "unit": defs.unit_name(good, display.defs_lang(defs)),
                 "tariff": tariff * 100 / BASIS if tariff else None,  # %
                 "subsidy": display.price(good, subsidy) if subsidy else None,  # 見せる1単位あたり
                 "quota": display.amount(quota, good) if quota is not None else None,
@@ -764,7 +768,7 @@ def policy_view(
         {
             "partner": int(key),
             "partner_name": _name(islands, int(key)),
-            "goods": [defs.name("goods", g) for g in sorted(items)],
+            "goods": [defs.name("goods", g, display.defs_lang(defs)) for g in sorted(items)],
         }
         for key, items in sorted(rules.embargoes.items(), key=lambda kv: int(kv[0]))
     ]
@@ -776,7 +780,9 @@ def policy_view(
                 {
                     "partner": row["id"],
                     "partner_name": _name(islands, row["id"]),
-                    "goods": [defs.name("goods", g) for g in sorted(items)],
+                    "goods": [
+                        defs.name("goods", g, display.defs_lang(defs)) for g in sorted(items)
+                    ],
                 }
             )
     return {"goods": goods, "embargoes": embargoes, "embargoed_by": against}
@@ -858,8 +864,8 @@ def contract_rows(
                 "proposed_by_me": view["proposer"] == island_id,
                 "aid": bool(c.get("aid")),  # 物の援助（値段 0 の片道の契約。フェーズ3-3）
                 "good": view["good"],
-                "good_name": defs.name("goods", view["good"]),
-                "unit": defs.unit_name(view["good"]),
+                "good_name": defs.name("goods", view["good"], display.defs_lang(defs)),
+                "unit": defs.unit_name(view["good"], display.defs_lang(defs)),
                 "quantity": _amount(view["good"], view["qty"]),  # 1ターンの量
                 "price": display.price(view["good"], view["price"]),
                 "currency": view["currency"],
@@ -1029,8 +1035,8 @@ def tender_rows(
             "buyer_name": _name(islands, t["buyer"]),
             "mine": mine,
             "good": good,
-            "good_name": defs.name("goods", good),
-            "unit": defs.unit_name(good),
+            "good_name": defs.name("goods", good, display.defs_lang(defs)),
+            "unit": defs.unit_name(good, display.defs_lang(defs)),
             "quantity": _amount(good, t["qty"]),
             "turns": t["turns"],
             "cap": display.price(good, t["cap"], rounded=False),
@@ -1090,7 +1096,7 @@ def tender_rows(
         for g in groups.values():
             g["collect_turn"] = g.pop("first_turn") + tender_rules.CLAIM_TURNS  # 決めないと取る
             c = contracts_by_id.get(g["contract"])
-            g["good_name"] = defs.name("goods", c["good"]) if c else ""
+            g["good_name"] = defs.name("goods", c["good"], display.defs_lang(defs)) if c else ""
         return list(groups.values())
 
     def debt_rows(side: str) -> list[dict[str, Any]]:
@@ -1149,8 +1155,8 @@ def trader_rows(
             goods.append(
                 {
                     "good": good,
-                    "name": defs.name("goods", good),
-                    "unit": defs.unit_name(good),
+                    "name": defs.name("goods", good, display.defs_lang(defs)),
+                    "unit": defs.unit_name(good, display.defs_lang(defs)),
                     "direction": direction or "",
                     "direction_name": DIRECTION_NAMES.get(direction, gettext("休み")),
                     "target": display.amount(target if direction else 0, good),  # 1ターンに狙う量
@@ -1238,8 +1244,8 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
             "fuel": [
                 {
                     "good": good,
-                    "name": defs.name("goods", good),
-                    "unit": defs.unit_name(good),
+                    "name": defs.name("goods", good, display.defs_lang(defs)),
+                    "unit": defs.unit_name(good, display.defs_lang(defs)),
                     "amount": display.amount(have.get(good, 0), good),
                     # 船を全部出したときに何ターン持つか
                     "turns": have.get(good, 0) // per_turn if per_turn > 0 else None,
@@ -1310,8 +1316,8 @@ def shipment_rows(
                 "kind_name": SHIPMENT_KINDS.get(s["kind"], s["kind"]),
                 "bloc_name": names.get(s.get("ref"), "") if s["kind"] == "bloc" else "",
                 "good": s["good"],
-                "name": defs.name("goods", s["good"]),
-                "unit": defs.unit_name(s["good"]),
+                "name": defs.name("goods", s["good"], display.defs_lang(defs)),
+                "unit": defs.unit_name(s["good"], display.defs_lang(defs)),
                 "amount": display.amount(sum(q for _, q in s["batches"]), s["good"]),
                 "load": display.tons(s["load"]),
                 "loaded": s["loaded"],
@@ -1352,8 +1358,8 @@ def merchant_view(here: IslandState, turn: int) -> dict[str, Any]:
         "goods": [
             {
                 "good": good,
-                "name": defs.name("goods", good),
-                "unit": defs.unit_name(good),
+                "name": defs.name("goods", good, display.defs_lang(defs)),
+                "unit": defs.unit_name(good, display.defs_lang(defs)),
                 "quantity": _amount(good, qty),  # 1ターンの上限
                 "price": display.price(good, price),
                 "buy_price": display.price(good, bids[good]) if good in bids else None,
@@ -1376,8 +1382,8 @@ def food_merchant_view(here: IslandState) -> dict[str, Any] | None:
     good = get_game().config.get("food_reserve.good")
     return {
         "good": good,
-        "name": defs.name("goods", good),
-        "unit": defs.unit_name(good),
+        "name": defs.name("goods", good, display.defs_lang(defs)),
+        "unit": defs.unit_name(good, display.defs_lang(defs)),
         "since": state.get("since"),
         "quantity": _amount(good, last["qty"]),
         "sold": _amount(good, last["sold"]),
@@ -1558,7 +1564,7 @@ def fx_policy_view(
         "capital_controls": mode,
         "capital_name": CAPITAL_NAMES.get(mode, mode),
         "capital_default": not rules.capital_controls,
-        "regime_name": defs.name("regimes", regime) if regime else "",
+        "regime_name": defs.name("regimes", regime, display.defs_lang(defs)) if regime else "",
         "cb_independent": rules.cb_independent,
         "interventions": [
             {

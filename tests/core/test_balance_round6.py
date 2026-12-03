@@ -192,6 +192,40 @@ def test_repairs_pay_the_import_price_when_only_the_merchant_sells(game, base):
     assert limit(FACILITY) == usual
 
 
+def test_repairs_pay_up_for_a_material_the_facility_makes(game, base):
+    """自分で作っている資材（木材所の木材）は、島の売り手がいても値上がりを待たずに値幅の上端まで
+    払う（値上がりは自分の売り上げの伸びでもある。2026-12-03 関門の種 2 で、島でただ 1 つの木材所が
+    傷んだ設備を直せず木材が 5 倍に上がり続けた）。"""
+    from hakoniwa_core.economy import Payer
+    from hakoniwa_core.economy.prices import material_limit
+    from hakoniwa_core.market import auction
+    from hakoniwa_core.market.auction import Order
+    from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
+    from hakoniwa_core.state import Facility
+
+    world = copy.deepcopy(base)
+    island, f = island_with(world, game, OWNER_STATE)
+    recipe = sorted(game.defs.facilities["lumber_camp"]["recipes"])[0]
+    camp = Facility(id=-1, kind="lumber_camp", x=f.x, y=f.y, recipe=recipe, built=True)
+    good = "wood"
+    assert good in equipment.kit(game.defs, camp.kind)
+    width = 1000
+    price = island.economy.prices.get(good, 1)
+    island.economy.price_history[good] = [price // 2] * 12
+    usual = material_limit(island, game.config, good, width)
+    _, high = auction.band(price, width)
+    assert high > usual
+    book = Book(sells=[(Order(5000, high), Party(FACILITY, FACILITY, Payer(ledger.GOV, "x")))])
+    ctx = context(game, world, "market")
+    assert Market._repair_limit(island, ctx, camp, [good], None, {}, width, {good: book}) == {
+        good: high
+    }
+    # 自分で作らない施設は、今まで通り工事の資材と同じ指値（高ければ待つ）
+    assert Market._repair_limit(island, ctx, f, [good], None, {}, width, {good: book}) == {
+        good: usual
+    }
+
+
 def test_depreciation_is_the_worn_share_of_the_book_value(game, base):
     """設備を持つ施設の減価償却は、帳簿の設備の値打ち × 傷んだ値打ち ÷ 傷む前の値打ち。"""
     world = copy.deepcopy(base)
