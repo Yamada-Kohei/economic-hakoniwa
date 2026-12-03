@@ -24,20 +24,23 @@ const TREE_LINE = 0.6; // 木が生える高さの上限（頂上の高さに対
 const TREE_DENSITY = 1.1; // 裾での木の多さ（升ごとに植える割合。上ほど減る）
 const TREE_LIT = "#346630"; // 木の明るい側（森の地形の絵と同じ）
 const TREE_SHADE = "#2a5226"; // 木の暗い側
+const ROCK_FROM = 0.45; // これより上（頂上の高さに対する割合）から、面ごとの陰の岩肌に変えていく
+const ROCK_FULL = 0.75; // ここで岩肌になりきる
+const SMOOTH_CONTRAST = 1.5; // 裾から中腹のなめらかな陰の強さ
 const SUB = 4; // 1 マスの格子の分け方（4×4 の升に、三角形 32 枚）
 const GAMMA = 1.3; // 1 より大きいと裾がなだらかに広がり、上ほど急になる（実際の山の形）
 const PEAK_BASE = 40; // 頂上の高さの物差し（ピクセル）。1 マスの山の絵の頂上（上面の真ん中から 40 ほど）
 const PEAK_POWER = 0.42; // マスの数 k に対して高さ = PEAK_BASE × k^PEAK_POWER
 const PEAK_MAX = 150; // 高さの上限（ピクセル）
 const SNOW_FROM = 105; // 頂上がこれより高い山だけ雪を載せる（ピクセル）
-const LIGHT = normalize([0.3, 0.6, 1]); // 光の向き（u: 右下、v: 左下、上）。左の面が明るく、右の面が暗い
+const LIGHT = normalize([-0.22, 0.55, 1]); // 光の向き（u: 右下、v: 左下、上）。左の面（v 向き）が明るく、右の面（u 向き）が暗い
 const Z_UNIT = 30; // 高さのピクセルを格子の単位に直す割り（陰の付き方だけに使う）
 
 // 色: 裾は平地の色、林の緑、草と岩の混じり、岩、雪（地形の絵 terrain/mountain の色から）
 const PALETTE = [
   [0.0, [140, 193, 99]],
-  [0.12, [84, 142, 66]],
-  [0.38, [63, 110, 50]],
+  [0.18, [86, 144, 66]],
+  [0.4, [62, 108, 49]],
   [0.58, [127, 140, 93]],
   [0.78, [138, 128, 110]],
   [1.0, [163, 153, 132]],
@@ -362,7 +365,15 @@ export function tileTriangles(cluster, x, y, theme) {
   for (let j = 0; j <= SUB; j++) {
     for (let i = 0; i <= SUB; i++) {
       const h = cluster.heightAt(gx + i, gy + j);
-      grid.push({ sx: (i - j) * hw, sy: (i + j) * hh - h, h, i, j });
+      // 点ごとの面の向き（両隣の高さの差）から明るさと色を決める。三角形の色は 3 つの点の平均にし、
+      // 隣の三角形と色がなめらかにつながるようにする（裾で明暗の三角形が並ばない）
+      const du = (cluster.heightAt(gx + i + 1, gy + j) - cluster.heightAt(gx + i - 1, gy + j)) / 2;
+      const dv = (cluster.heightAt(gx + i, gy + j + 1) - cluster.heightAt(gx + i, gy + j - 1)) / 2;
+      const nx = -du / Z_UNIT, ny = -dv / Z_UNIT;
+      const lambert = (nx * LIGHT[0] + ny * LIGHT[1] + LIGHT[2]) / Math.hypot(nx, ny, 1);
+      const vshade = shadeOf(lambert);
+      const vt = h / Math.max(cluster.peak, 1);
+      grid.push({ sx: (i - j) * hw, sy: (i + j) * hh - h, h, i, j, vshade, vrgb: paletteAt(Math.min(1, vt * 1.05)) });
     }
   }
   const at = (i, j) => grid[j * (SUB + 1) + i];
@@ -381,6 +392,16 @@ export function tileTriangles(cluster, x, y, theme) {
   }
   cluster.tris.set(key, tris);
   return tris;
+}
+
+/** 光の当たり具合（平らな面で 1、左上を向く面は明るく、右下を向く面は暗く）。 */
+function shadeOf(lambert) {
+  return Math.max(0.6, Math.min(1.12, 0.35 + (0.65 * lambert) / LIGHT[2]));
+}
+
+function smoothstep(a, b, x) {
+  const e = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return e * e * (3 - 2 * e);
 }
 
 /** 升（a 奥・b 右・c 手前・d 左）に木を 1 本植えるか。植えるなら置き場所と大きさ。 */
@@ -425,15 +446,18 @@ function triangle(p, q, r, cluster, gx, gy) {
   if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
   const nl = Math.hypot(nx, ny, nz) || 1;
   const lambert = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / nl;
-  const flat = LIGHT[2];
   const ci = Math.min(p.i, q.i, r.i) + gx, cj = Math.min(p.j, q.j, r.j) + gy;
-  const jitter = 1 + 0.06 * (hash01(ci * 2 + (p.i === q.i ? 1 : 0), cj * 3 + 7) - 0.5);
-  const rawShade = Math.max(0.45, Math.min(1.15, 0.35 + 0.65 * lambert / flat)) * jitter;
   const hAvg = (p.h + q.h + r.h) / 3;
   const t = hAvg / Math.max(cluster.peak, 1);
-  // 裾は陰を弱めて周りの平地になじませる（縁で明暗の三角形がぎざぎざに並ばないように）
-  const shade = 1 + (rawShade - 1) * Math.min(1, t / 0.12);
-  let rgb = paletteAt(Math.min(1, t * 1.05));
+  // 上の岩場だけ面ごとの陰（多角形の岩肌）にし、裾から中腹は点の陰の平均でなめらかにする
+  const rock = smoothstep(ROCK_FROM, ROCK_FULL, t);
+  const jitter = 1 + 0.06 * rock * (hash01(ci * 2 + (p.i === q.i ? 1 : 0), cj * 3 + 7) - 0.5);
+  // 点の陰は両隣の平均なので、面の陰より弱く出る。そのぶん強めて立体感を保つ
+  const smooth = 1 + ((p.vshade + q.vshade + r.vshade) / 3 - 1) * SMOOTH_CONTRAST;
+  const rawShade = (smooth + (shadeOf(lambert) - smooth) * rock) * jitter;
+  // 裾は陰を弱めて周りの平地になじませる
+  const shade = 1 + (rawShade - 1) * smoothstep(0.01, 0.14, t);
+  let rgb = p.vrgb.map((v, k) => (v + q.vrgb[k] + r.vrgb[k]) / 3);
   if (cluster.peak >= SNOW_FROM) {
     // 雪は頂上の近くだけ。雪の線は格子ごとに少し揺らし、縁をぎざぎざにする
     const snowLine = 0.8 + 0.06 * hash01(ci + 11, cj + 5);
