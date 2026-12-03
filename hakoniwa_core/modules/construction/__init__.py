@@ -324,9 +324,14 @@ class Construction(IslandStage):
             cdef = defs.facilities[f.kind]["construction"]
             materials = fac.material_ratio(defs, f)
             labor = cdef.get("labor", 0) + fac.site_labor(f)  # 空き地の工場は造成の分（FM-61）
-            self._watch_workers(island, f, stalled=materials > 0 and labor > 0)
+            # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
+            # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
+            contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
+            if contracted and island.has_economy:
+                infrastructure.contracts.pay_site(island, ctx.config, f)
+            self._watch_workers(island, f, stalled=materials > 0 and labor > 0, more=contracted)
             self._watch_materials(island, f, defs, materials)
-            rate = min(fac.ratio(f.workers, labor), materials)
+            rate = min(fac.ratio(f.workers * 1000 + contracted, labor * 1000), materials)
             if rate <= 0:
                 # 進まなかったターン数（わけを問わない）。民営の工事は firms.abandon_turns でやめる
                 f.ext["stalled_turns"] = f.ext.get("stalled_turns", 0) + 1
@@ -343,10 +348,11 @@ class Construction(IslandStage):
         infrastructure.progress(island, ctx)
 
     @staticmethod
-    def _watch_workers(island: IslandState, f: Facility, stalled: bool) -> None:
+    def _watch_workers(island: IslandState, f: Facility, stalled: bool, more: int = 0) -> None:
         """資材があるのに1人も雇えない工事を数え、続いたらログで知らせる。雇用の段で公共事業費が
-        足りずに作業員を雇いきれなかった工事（ext["short_wages"]）は、そのわけで知らせる。"""
-        if not stalled or f.workers > 0:
+        足りずに作業員を雇いきれなかった工事（ext["short_wages"]）は、そのわけで知らせる。more は
+        土木業者が届けた工事の量（W-284）。"""
+        if not stalled or f.workers > 0 or more > 0:
             f.ext.pop("no_workers_turns", None)
             return
         turns = f.ext.get("no_workers_turns", 0) + 1

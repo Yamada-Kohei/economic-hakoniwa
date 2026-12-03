@@ -31,9 +31,11 @@ def _heavy(island, burden: float, rising: bool, unemployment: float = 0.03) -> N
     island.economy.finance[debt.DEBT_REVENUE] = [start] + [2.5] * (TURNS_PER_YEAR - 1) + [end]
 
 
-def test_off_by_default_keeps_taxes(game, warmed):  # noqa: F811
-    """切り替えが切なら、借金が重くても未払いがなければ税を上げない（今までどおり）。"""
-    assert game.config.get("autoplan.fiscal_consolidation") is False
+def test_switch_off_keeps_taxes(game, warmed, monkeypatch):  # noqa: F811
+    """切り替えが切なら、借金が重くても未払いがなければ税を上げない（今までどおり）。既定は入
+    （2026-12-03、住宅と組んだ測りで合格）。"""
+    assert game.config.get("autoplan.fiscal_consolidation") is True
+    monkeypatch.setitem(game.config.raw["autoplan"], "fiscal_consolidation", False)
     island = copy.deepcopy(island_of(warmed, "market"))
     _heavy(island, 0.4, rising=True)
     assert autoplan._tax_order(island, game.config, TAX_TURN) is None

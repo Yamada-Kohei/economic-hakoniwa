@@ -168,9 +168,9 @@ export class LineChart {
     if (!y || !this.turns.length) {
       ctx.fillStyle = muted;
       ctx.textAlign = "center";
-      let text = this.series.length ? "表示する線がありません" : "記録がありません";
-      if (!this.loaded) text = "読み込み中…";
-      if (this.error) text = "読み込めませんでした";
+      let text = this.series.length ? gettext("表示する線がありません") : gettext("記録がありません");
+      if (!this.loaded) text = gettext("読み込み中…");
+      if (this.error) text = gettext("読み込めませんでした");
       ctx.fillText(text, width / 2, HEIGHT / 2);
       this.layout = null;
       return;
@@ -284,7 +284,7 @@ export class LineChart {
     if (this.logLink) {
       const turn = this.turns[i];
       this.logLink.href = `${this.logUrl}?${new URLSearchParams({ from: turn, to: turn })}`;
-      this.logLink.textContent = `${turnDate(turn)}のログを読む`;
+      this.logLink.textContent = interpolate(gettext("%(date)sのログを読む"), { date: turnDate(turn) }, true);
       this.logLink.hidden = false;
     }
     this.tip.hidden = false;

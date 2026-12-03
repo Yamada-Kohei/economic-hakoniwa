@@ -113,6 +113,7 @@ from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.geo import components, distance, shortest_path, within
+from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.modules import infrastructure as public_works
 from hakoniwa_core.modules.firms import private_allowed, state_crop_choices
 from hakoniwa_core.modules.market import MERCHANT
@@ -181,6 +182,11 @@ GRAIN = "grain"
 WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
 STARVED_RAISE = 0.25  # 国の工事が公共事業費を待って止まっている間、見直しのたびに増やす割合
 UNDERUSED = 0.7  # 同じ物を作る施設の稼働率がこれより低い間は、増やさない
+# 同じ物を作る施設が売れ行きに合わせて作る量を絞り、稼働率がこれより低い間は、増やさない
+# （autoplan.unsold_stop。米国の製造業の稼働率は長い目で 78〜80% ほどで、設備投資が増えるのは
+# 80% 台の半ばを超えてから。UNDERUSED は理由を問わない低さの線、こちらは売れないわけに限った線）
+UNSOLD = 0.85
+RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
 POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
 BENEFIT = 40  # 失業手当（平均賃金に対する %）
 SALE_TURNS = 2  # 国の倉庫から一度に売りに出す量（島の施設が使う量の何ターン分か）
@@ -254,6 +260,7 @@ def _plan_rest(
         candidates: Iterator[tuple[str, str]] = _material_producers(island, defs, config)
     else:
         candidates = _raw_first(island, defs, config, _candidates(island, defs, config, turn))
+    candidates = _restrained(island, defs, config, candidates)
     for kind, recipe in candidates:
         if _underused(island, defs, config, kind, recipe) or not _materials_ok(
             island, defs, config, kind
@@ -744,6 +751,128 @@ def _underused(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
             if f.operating_rate < fac.FULL * UNDERUSED or f.status == stops.STARTING:
                 return True
     return False
+
+
+def _restrained(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    candidates: Iterator[tuple[str, str]],
+) -> Iterator[tuple[str, str]]:
+    """止まっている工場を建て増さない（切り替え autoplan.stalled_inputs・unsold_stop・power_room。
+    既定は切）。
+
+    1200 ターンの調べ（2026-12-02）で、機械・部品・自動車の工場は 2〜3 倍に増えても生産は
+    横ばいで、1 工場あたり 3 分の 1 になった。止まりの一番は原料（機械は鋼鉄、部品は化学品・
+    アルミ）、次が売れずに作る量を絞る形。_flows は原料待ちの施設の作る量を数えないので、作る量が
+    使う量に届かず、同じ施設をまた建てていた。現実の会社も、原料が来ずに止まっているラインの隣に
+    同じラインは足さず、原料の手当てを先にする。売れずに絞っている間も増やさない。
+
+    - stalled_inputs: 同じ物を作る施設が原料待ち（品切れ・割高・買うお金がない）で止まっていて、
+      候補の作り方もその原料を使うなら、建てない。品切れ・割高なら、代わりにその原料を作る施設を
+      候補に回す（その施設も同じ見方でたどる。お金が足りないのは原料を増やしても直らないので
+      回さない）。回した先の作り手が売れずに作る量を絞っていれば、それも建てない（2026-12-02 の
+      上流の止まりの測り: アルミは原料より売れないで止まる方が多い）。
+    - stalled_power: 同じ物を作る施設が電気待ち（電力不足・電気料金が割高）で止まっていれば、
+      建てずに発電所を候補に回す（同じ測りで、製鋼・精油の後半の止まりの 17〜19% が電気待ち）。
+    - stalled_feed: 原料待ち・電気待ちの施設があれば、その原料の作り手・発電所を候補の前に回すが、
+      候補そのものは止めない（stalled_inputs・stalled_power の弱い形。1 回目の切り分けで、原料待ちで
+      止めると機械工場が 148 → 53 に絞られた）。
+    - unsold_stop: 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が UNSOLD 未満なら
+      建てない。
+    - power_room: 候補の施設が使う電気が、島の発電の余裕（全力の発電 − 使う量、工事中も含む）に
+      入らなければ建てず、発電所を先に候補に回す。
+    """
+    stalled = bool(config.get("autoplan.stalled_inputs"))
+    on_power = bool(config.get("autoplan.stalled_power"))
+    feed = bool(config.get("autoplan.stalled_feed"))
+    unsold = bool(config.get("autoplan.unsold_stop"))
+    room = bool(config.get("autoplan.power_room"))
+    if not (stalled or on_power or feed or unsold or room):
+        yield from candidates
+        return
+    power = config.get("power.good")
+    slack = 0
+    if room:
+        supply, demand = _flows(island, defs, config)
+        slack = supply.get(power, 0) - demand.get(power, 0)
+    seen: set[tuple[str, str]] = set()
+
+    def check(c: tuple[str, str], depth: int) -> Iterator[tuple[str, str]]:
+        if c in seen:
+            return
+        seen.add(c)
+        kind, rname = c
+        spec = defs.facilities[kind]["recipes"][rname]
+        outputs = set(spec["outputs"]) - {power}
+        # 原料の作り手へ回した先（depth > 0）は、同じ物の作り手が売れずに絞っていれば厚くしない
+        # （品切れは原料の量でなく値段か運び方で、作り手を足しても売れ残るだけ。アルミのように
+        # 売れずに止まる方が多い物）
+        if outputs and (unsold or depth > 0) and _unsold(island, defs, config, outputs):
+            return
+        if outputs and (stalled or on_power or feed):
+            short = _stalled_input(
+                island, defs, config, outputs, spec, stalled or feed, on_power or feed
+            )
+            if short is not None:
+                good, makers = short
+                if makers and depth < RESTRAIN_DEPTH:
+                    for p in _producers(defs, config, island, good):
+                        yield from check(p, depth + 1)
+                if (on_power if good == power else stalled) or not feed:
+                    return
+        need = spec["inputs"].get(power, 0)
+        if room and power not in spec["outputs"] and need > 0 and slack < need:
+            if depth < RESTRAIN_DEPTH:
+                for p in _producers(defs, config, island, power):
+                    yield from check(p, depth + 1)
+            return
+        yield c
+
+    for c in candidates:
+        yield from check(c, 0)
+
+
+def _same_output(island: IslandState, defs: Defs, outputs: set[str]) -> Iterator[Any]:
+    """outputs のどれかを作る、建った施設。"""
+    for f in island.facilities:
+        if f.built and outputs & set(fac.recipe_of(defs, f)["outputs"]):
+            yield f
+
+
+def _stalled_input(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    outputs: set[str],
+    spec: Any,
+    goods: bool = True,
+    power: bool = False,
+) -> tuple[str, bool] | None:
+    """同じ物を作る施設が、候補の作り方も使う原料を待って止まっていれば（その原料, 作る施設を
+    候補に回すか）。goods は電力でない原料、power は電力（電力不足・電気料金が割高・電気代を払う
+    お金がない。autoplan.stalled_power）。回すのは品切れと割高のときだけ（電力不足は品切れと同じ）。"""
+    good_of_power = config.get("power.good")
+    for f in _same_output(island, defs, outputs):
+        row = stops.rule(config, f.status)
+        if row.key == stops.POWER:
+            good, makers = good_of_power, True
+        elif row.input_short:
+            good = stops.short_good(f.status)
+            makers = row.key in (stops.INPUT, stops.INPUT_PRICE, "input_price_power")
+        else:
+            continue
+        if (power if good == good_of_power else goods) and good in spec["inputs"]:
+            return good, makers
+    return None
+
+
+def _unsold(island: IslandState, defs: Defs, config: GameConfig, outputs: set[str]) -> bool:
+    """同じ物を作る施設が、売れ行きに合わせて作る量を下げて、稼働率が UNSOLD 未満か。"""
+    return any(
+        stops.split(f.status)[0] == stops.TARGET and f.operating_rate < fac.FULL * UNSOLD
+        for f in _same_output(island, defs, outputs)
+    )
 
 
 def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, dict]:
@@ -1620,7 +1749,9 @@ def _power_line(island: IslandState, defs: Defs, pos: tuple[int, int]) -> list[t
 
 # --- 貿易（フェーズ3-1） ---------------------------------------------------------------
 
-BLOC_NAMES = ("世界の貿易圏",)  # 貿易の始まった島ぜんぶで1つ
+# 圏の名前は世界の状態に保存され、既存の圏との照合にも使う名前（識別子）なので、
+# その場では訳さず、訳の対象として印だけ付ける（表示側で訳す段の判断は別）。
+BLOC_NAMES = (gettext_noop("世界の貿易圏"),)  # 貿易の始まった島ぜんぶで1つ
 
 
 def plan_trade(
