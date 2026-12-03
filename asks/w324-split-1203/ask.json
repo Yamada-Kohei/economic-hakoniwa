@@ -1,0 +1,366 @@
+{
+ "name": "w324-split-1203",
+ "commit": "6f9e9aa3a0d8ff2fbd25346eabb3393a85129dfd",
+ "pool": "any",
+ "files": [
+  "w324_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w324-half-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s1-off.json"
+   ],
+   "summary": [
+    "w324-half-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-half-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s1-on.json"
+   ],
+   "summary": [
+    "w324-half-s1-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-half-s2-off",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s2-off.json"
+   ],
+   "summary": [
+    "w324-half-s2-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-half-s2-on",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s2-on.json"
+   ],
+   "summary": [
+    "w324-half-s2-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-half-s3-off",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s3-off.json"
+   ],
+   "summary": [
+    "w324-half-s3-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-half-s3-on",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--out",
+    "w324-half-s3-on.json"
+   ],
+   "summary": [
+    "w324-half-s3-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s1-off.json"
+   ],
+   "summary": [
+    "w324-three-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s1-on.json"
+   ],
+   "summary": [
+    "w324-three-s1-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s2-off",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s2-off.json"
+   ],
+   "summary": [
+    "w324-three-s2-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s2-on",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s2-on.json"
+   ],
+   "summary": [
+    "w324-three-s2-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s3-off",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s3-off.json"
+   ],
+   "summary": [
+    "w324-three-s3-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-three-s3-on",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "three",
+    "--out",
+    "w324-three-s3-on.json"
+   ],
+   "summary": [
+    "w324-three-s3-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s1-off.json"
+   ],
+   "summary": [
+    "w324-uneven-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s1-on.json"
+   ],
+   "summary": [
+    "w324-uneven-s1-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s2-off",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s2-off.json"
+   ],
+   "summary": [
+    "w324-uneven-s2-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s2-on",
+   "args": [
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s2-on.json"
+   ],
+   "summary": [
+    "w324-uneven-s2-on.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s3-off",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s3-off.json"
+   ],
+   "summary": [
+    "w324-uneven-s3-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-uneven-s3-on",
+   "args": [
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "x",
+    "--frac",
+    "0.2",
+    "--out",
+    "w324-uneven-s3-on.json"
+   ],
+   "summary": [
+    "w324-uneven-s3-on.json"
+   ],
+   "large": []
+  }
+ ]
+}
