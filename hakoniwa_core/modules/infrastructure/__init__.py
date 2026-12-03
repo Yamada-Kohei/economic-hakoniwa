@@ -47,7 +47,7 @@ from hakoniwa_core.facilities import is_land, producible_goods
 from hakoniwa_core.geo import NEIGHBORS8, within
 from hakoniwa_core.ledger import GOV
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
-from hakoniwa_core.state import IslandState, LogEntry
+from hakoniwa_core.state import Facility, IslandState, LogEntry
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import from_milli, money_of
 
@@ -251,13 +251,16 @@ def needs(island: IslandState, ctx: StageContext) -> list[int]:
     return out
 
 
-def order_contracts(island: IslandState, ctx: StageContext) -> None:
-    """雇用の段の初め（施設が雇いたい人数を決める前）: 要る人手を土木業者に注文する（IN-31）。"""
+def order_contracts(
+    island: IslandState, ctx: StageContext, sites: list[tuple[Facility, int]] | None = None
+) -> None:
+    """雇用の段の初め（施設が雇いたい人数を決める前）: 要る人手を土木業者に注文する（IN-31）。
+    sites は施設の工事と要る人手（1000 分の 1 人。W-284、切り替え contractor.sites が入のとき）。"""
     if not island.has_economy:
         return
     if not contracts.working(island, ctx.config, ctx.turn):
         return
-    contracts.place(island, ctx.defs, ctx.config, ctx.turn, needs(island, ctx))
+    contracts.place(island, ctx.defs, ctx.config, ctx.turn, needs(island, ctx), sites)
 
 
 def priority(island: IslandState, config: GameConfig, upkeep: bool) -> int:

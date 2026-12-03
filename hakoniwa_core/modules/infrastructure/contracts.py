@@ -28,6 +28,12 @@
 - 撤退（exit_signal）: 民営の独立採算の業者は、売上で賃金を払えない赤字が firms.exit_loss_turns
   ターン続くか、注文も人もないまま firms.exit_idle_turns ターン続けば閉鎖に入る。
 - 建国と移し替え（prepare）: 首都の近くの空いた平地に contractor.start 個置く（1 度だけ）。
+- 施設の工事（W-284。切り替え contractor.sites、既定は切）: 工事中の施設の人手も、維持の後・新しい
+  インフラの工事の前に注文する（place の sites）。施主（国の工事は公共事業費、民営の工事は工事の
+  預金）がその工事の賃金を取り置く位置で代金を取り置き（reserve_site）、業者が受け持つ分を除いた
+  人数を工事が直に雇う。国庫直轄の業者は国の工事だけを受ける。代金は出来高で、工事の段で進める前に
+  施主から払い、工事の設備の額に足す（pay_site）。届けた量は工事の段で直に雇った人と合わせて
+  進める（site.ext の SITE_DONE）。
 """
 
 from __future__ import annotations
@@ -48,6 +54,7 @@ from hakoniwa_core.economy import (
     funds,
     household,
     is_contractor,
+    is_private_site,
     is_self_supporting,
     is_stopped,
     owner_entity,
@@ -69,6 +76,8 @@ IDLE = "contract_idle"  # f.economy: 注文も人もないターンが続いた�
 UNFILLED = "unfilled"  # economy.infra: 直近の埋まらなかった工事（1000 分の 1 単位）の並び（参入）
 SHORT_UPKEEP = "contract_short_upkeep"  # economy.infra: 前のターンに業者が届けられなかった維持の量
 VERSION_KEY = "contractor"  # economy.ext: 建国と移し替えで業者を置いた印
+SITE_ORDERS = "contract_sites"  # f.economy: このターンに受けた施設の工事（1000 分の 1 単位。画面）
+SITE_DONE = "contracted"  # site.ext: このターンに業者が届けた工事（1000 分の 1 単位。工事の段）
 PAYER = Payer(ledger.GOV, CONSTRUCTION)
 UPKEEP, BUILD = 0, 1
 
@@ -90,8 +99,39 @@ def _scratch(island: IslandState) -> dict[str, Any]:
             "delivered": {},
             "unordered": [0, 0],
             "reserved": [],  # 取り置きを済ませた注文の種類（UPKEEP・BUILD）
+            # 施設の工事（W-284）: 業者 → {工事の番号: 量}。site_held は業者 → {工事: 代金}
+            "site_orders": {},
+            "site_funded": {},
+            "site_held": {},
+            "site_delivered": {},
+            "site_payer": {},  # 工事の番号 → 払い手（施主）
+            "site_need": {},  # 工事の番号 → 要った人手（1000 分の 1 人。参入の見込み）
+            "site_reserved": [],  # 取り置きを済ませた工事の番号
+            "sites_closed": False,  # 雇用の段の取り置きが済んだ（まだの工事は取り置けなかった）
         },
     )
+
+
+def sites_on(config: GameConfig) -> bool:
+    """施設の工事も業者に頼むか（W-284。切り替え contractor.sites）。"""
+    return bool(config.get("contractor.sites"))
+
+
+def _site_effective(state: dict[str, Any], fid: int) -> dict[int, int]:
+    """業者 fid が受けた施設の工事 {工事の番号: 量}: 取り置きを済ませた工事は取り置けた量、
+    まだの工事は注文の量（取り置きが済んだ後は 0）。"""
+    orders = state.get("site_orders", {}).get(fid, {})
+    funded = state.get("site_funded", {}).get(fid, {})
+    done = state.get("site_reserved", [])
+    closed = state.get("sites_closed", False)
+    return {
+        sid: (funded.get(sid, 0) if sid in done or closed else qty) for sid, qty in orders.items()
+    }
+
+
+def _total(state: dict[str, Any], fid: int) -> int:
+    """業者 fid が受けた注文の合計（インフラと施設の工事）。"""
+    return sum(_effective(state, fid)) + sum(_site_effective(state, fid).values())
 
 
 def _effective(state: dict[str, Any], fid: int) -> list[int]:
@@ -196,36 +236,162 @@ def capacity(defs: Defs, config: GameConfig, f: Facility) -> int:
 # --- 雇用の段 -----------------------------------------------------------------------
 
 
-def place(island: IslandState, defs: Defs, config: GameConfig, turn: int, need: list[int]) -> None:
-    """雇用の段の初め: 維持と工事の要る人手 need（1000 分の 1 人）を、
-    単価の安い業者から順に注文する。"""
+def place(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    need: list[int],
+    sites: list[tuple[Facility, int]] | None = None,
+) -> None:
+    """雇用の段の初め: 維持と工事の要る人手 need（1000 分の 1 人）を、単価の安い業者から順に
+    注文する。sites（施設の工事と要る人手。W-284）は維持の後、新しいインフラの工事の前に、
+    渡された順に注文する。民営の工事は国庫直轄の業者には頼まない。"""
     state = _scratch(island)
     firms = [f for f in working(island, config, turn) if takes_orders(island, config, f)]
     firms.sort(key=lambda f: (order_price(island, config, f), f.id))
     room = {f.id: capacity(defs, config, f) for f in firms}
     orders: dict[int, list[int]] = {f.id: [0, 0] for f in firms}
+    site_orders: dict[int, dict[int, int]] = {f.id: {} for f in firms}
+    used = dict.fromkeys(orders, 0)
     asked: dict[int, int] = dict.fromkeys(orders, 0)
+
+    def order(f: Facility, amount: int) -> int:
+        asked[f.id] += amount
+        take = min(amount, room[f.id] - used[f.id])
+        if take <= 0:
+            return 0
+        used[f.id] += take
+        return take
+
     left = list(need)
-    for kind in (UPKEEP, BUILD):
+    for f in firms:
+        if left[UPKEEP] <= 0:
+            break
+        take = order(f, left[UPKEEP])
+        orders[f.id][UPKEEP] += take
+        left[UPKEEP] -= take
+    for site, amount in sites or []:
+        state["site_need"][site.id] = amount
+        private = is_private_site(site)
         for f in firms:
-            if left[kind] <= 0:
+            if amount <= 0:
                 break
-            asked[f.id] += left[kind]
-            take = min(left[kind], room[f.id] - sum(orders[f.id]))
+            if private and treasury(f):  # 国の作業班は民間の工事をしない（W-284）
+                continue
+            take = order(f, amount)
             if take > 0:
-                orders[f.id][kind] += take
-                left[kind] -= take
+                site_orders[f.id][site.id] = take
+                amount -= take
+    for f in firms:
+        if left[BUILD] <= 0:
+            break
+        take = order(f, left[BUILD])
+        orders[f.id][BUILD] += take
+        left[BUILD] -= take
     state["orders"] = orders
+    state["site_orders"] = site_orders
     state["asked"] = asked
     state["unordered"] = left
     for f in contractors(island, config):
         f.economy[ORDERS] = orders.get(f.id, [0, 0])
+        _show_sites(f, site_orders.get(f.id, {}))
+
+
+def _show_sites(f: Facility, rows: dict[int, int]) -> None:
+    total = sum(rows.values())
+    if total:
+        f.economy[SITE_ORDERS] = total
+    else:
+        f.economy.pop(SITE_ORDERS, None)
+
+
+def flex_peak(config: GameConfig, f: Facility, workers: int) -> None:
+    """業者の人のうち、ふだん続く仕事（直近 contractor.entry_turns ターンの一番少ない注文に要る
+    人数。重機で替えた分を除く）を超える山の分を有期の人に数える（W-284。IN-43）。有期の人は解雇の
+    決まりの割合と手当の外なので、施設の工事が済んで注文が減れば更新しないで辞めてもらえる。
+
+    現実の建設会社は、続く仕事の分の社員と機械を持ち、山の分は下請けと日雇いで受ける（重層下請け）。
+    山の人まで期間の定めのない雇用で抱えると、大きな工事が済んだターンに賃金だけが残り、測り
+    w284-sites-1202 で業者が手元のお金を切らして潰れた。記録がたまるまでの業者は今の決まりのまま
+    （入って labor.fixed_term か月までの人はもともと有期）。"""
+    from hakoniwa_core.economy import dismissal
+
+    steady = machines.steady_crew(config, f)
+    if steady is None:
+        return
+    core = max(0, steady - machines.replaced(f))
+    extra = workers - core - dismissal.fixed_term(f)
+    if extra <= 0:
+        return
+    terms = list(f.economy.get(dismissal.FIXED_TERM, []))
+    if terms:
+        terms[-1] += extra
+    else:
+        terms = [extra]
+    f.economy[dismissal.FIXED_TERM] = terms
+
+
+def sites_of(island: IslandState, f: Facility) -> list[int]:
+    """業者 f がこのターンに受けた施設の工事の番号（W-284）。"""
+    state = island.scratch.get(CONTRACTS) or {}
+    return [sid for sid, qty in _site_effective(state, f.id).items() if qty > 0]
+
+
+def reserve_site(
+    island: IslandState, config: GameConfig, site: Facility, payer: Payer, labor: int
+) -> int:
+    """施設の工事 site の注文の代金を、単価の安い業者から施主 payer に取り置く（W-284）。要る人手
+    labor（1000 分の 1 人）を超えて注文しない。取り置けない分は注文しない。業者が受け持つ人手を
+    返す（国庫直轄の業者の分はお金を動かさない。賃金は業者が公共事業費から取り置く）。"""
+    state = island.scratch.get(CONTRACTS)
+    if not state:
+        return 0
+    by_id = {f.id: f for f in contractors(island, config)}
+    total = 0
+    for fid, rows in state["site_orders"].items():  # place が単価の順に並べてある
+        if site.id not in rows:
+            continue
+        f = by_id.get(fid)
+        want = min(rows[site.id], max(0, labor - total))
+        got = 0
+        if f is not None and want > 0:
+            if treasury(f):
+                got = want
+            else:
+                price = price_of(island, config, f)
+                money = funds.available(island, payer)
+                got = min(want, money * 1000 // price) if price > 0 else want
+                cost = money_of(price, got)
+                if cost > 0:
+                    funds.commit(island, payer, cost)
+                    held = state["site_held"].setdefault(fid, {})
+                    held[site.id] = held.get(site.id, 0) + cost
+        state["site_funded"].setdefault(fid, {})[site.id] = got
+        total += got
+        if f is not None:
+            _show_sites(f, _site_effective(state, fid))
+    state["site_payer"][site.id] = payer
+    if site.id not in state["site_reserved"]:
+        state["site_reserved"].append(site.id)
+    return total
+
+
+def close_sites(island: IslandState, config: GameConfig) -> None:
+    """雇用の段の取り置きが済んだ: 取り置かなかった施設の工事の注文は 0 にする。"""
+    state = island.scratch.get(CONTRACTS)
+    if not state:
+        return
+    state["sites_closed"] = True
+    for f in contractors(island, config):
+        if f.id in state["site_orders"]:
+            _show_sites(f, _site_effective(state, f.id))
 
 
 def ordered(island: IslandState, f: Facility) -> int:
     """業者 f がこのターンに受けた注文（取り置けずに減らした後。1000 分の 1 単位）。"""
     state = island.scratch.get(CONTRACTS) or {}
-    return sum(_effective(state, f.id))
+    return _total(state, f.id)
 
 
 def wanted(island: IslandState, config: GameConfig, f: Facility) -> int:
@@ -276,7 +442,7 @@ def receivable(island: IslandState, config: GameConfig, f: Facility) -> int:
     state = island.scratch.get(CONTRACTS) or {}
     if f.id not in state.get("orders", {}):
         return 0
-    return money_of(price_of(island, config, f), sum(_effective(state, f.id)))
+    return money_of(price_of(island, config, f), _total(state, f.id))
 
 
 def set_covered(island: IslandState, f: Facility, amount: int) -> None:
@@ -307,20 +473,43 @@ def deliver(island: IslandState, config: GameConfig, workers: dict[int, int]) ->
         return 0
     each = per_worker(config)
     delivered: dict[int, list[int]] = {}
+    sites: dict[int, dict[int, int]] = {}
     for fid in state["orders"]:
         orders = _effective(state, fid)
         can = workers.get(fid, 0) * each
         upkeep = min(orders[UPKEEP], can)
-        delivered[fid] = [upkeep, min(orders[BUILD], can - upkeep)]
+        can -= upkeep
+        rows: dict[int, int] = {}
+        for sid, qty in _site_effective(state, fid).items():  # 維持の後、新しい工事の前（W-284）
+            done = min(qty, can)
+            if done > 0:
+                rows[sid] = done
+                can -= done
+        sites[fid] = rows
+        delivered[fid] = [upkeep, min(orders[BUILD], can)]
     state["delivered"] = delivered
+    state["site_delivered"] = sites
     return sum(sum(d) for d in delivered.values())
 
 
 def delivered(island: IslandState) -> tuple[int, int]:
-    """このターンに業者が届けた (維持の量, 全部の量)（1000 分の 1 単位）。"""
+    """このターンに業者が届けたインフラの (維持の量, 全部の量)（1000 分の 1 単位。施設の工事の分は
+    入れない）。"""
     state = island.scratch.get(CONTRACTS) or {}
     rows = state.get("delivered", {}).values()
     return sum(d[UPKEEP] for d in rows), sum(sum(d) for d in rows)
+
+
+def site_delivered(island: IslandState, sid: int) -> int:
+    """このターンに業者が施設の工事 sid に届けた量（1000 分の 1 単位。W-284）。"""
+    state = island.scratch.get(CONTRACTS) or {}
+    return sum(rows.get(sid, 0) for rows in state.get("site_delivered", {}).values())
+
+
+def site_funded(island: IslandState, sid: int) -> int:
+    """施設の工事 sid のために業者に取り置けた注文（1000 分の 1 単位。W-284）。"""
+    state = island.scratch.get(CONTRACTS) or {}
+    return sum(rows.get(sid, 0) for rows in state.get("site_funded", {}).values())
 
 
 def finish_hiring(
@@ -331,6 +520,9 @@ def finish_hiring(
 ) -> None:
     """雇用の段の終わり: 雇えた人で届ける量を決め直し、
     通勤圏に残った失業者を次のターンの見込みに残す。"""
+    for site in island.facilities:
+        if not site.built:
+            site.ext.pop(SITE_DONE, None)
     firms = contractors(island, config)
     if not firms:
         return
@@ -341,11 +533,25 @@ def finish_hiring(
         if fac.located(f):
             area = within(island, fac.position(f), radius_of(defs, config, f.kind))
             f.economy[REACH] = sum(free.get(pos, 0) for pos in area)
-        f.economy[DELIVERED] = sum(state.get("delivered", {}).get(f.id, [0, 0]))
+        sites = state.get("site_delivered", {}).get(f.id, {})
+        f.economy[DELIVERED] = sum(state.get("delivered", {}).get(f.id, [0, 0])) + sum(
+            sites.values()
+        )
         if f.id not in state.get("orders", {}):
             f.economy[ORDERS] = [0, 0]
+            f.economy.pop(SITE_ORDERS, None)
         # 重機の欲しい台数は、直近の注文の一番少ないターンで決める（C1）
-        machines.remember(config, f, -(-sum(f.economy[ORDERS]) // per_worker(config)))
+        crew = sum(f.economy[ORDERS]) + f.economy.get(SITE_ORDERS, 0)
+        machines.remember(config, f, -(-crew // per_worker(config)))
+    # 施設の工事に届けた量を工事に書く（W-284）。施設の工事の埋まらなかった分は参入の見込みに
+    # 入れない（人手の足りない島で、入っては人を雇えずに閉じる業者が増えた。w284-sites-1202。IN-42）
+    for sid in state.get("site_need", {}):
+        site = island.facility(sid)
+        if site is None or site.built:
+            continue
+        done = site_delivered(island, sid)
+        if done > 0:
+            site.ext[SITE_DONE] = done
 
 
 # --- 賃金の段 -----------------------------------------------------------------------
@@ -370,6 +576,7 @@ def settle(island: IslandState, config: GameConfig) -> None:
             books.add_sector(island, books.CONSTRUCTION, "contracted", amount)
         funds.release(island, PAYER, held - amount)
     state["held"] = {}
+    _settle_sites(island, config, state, by_id)
     for fid, amount in sorted(state["covered"].items()):
         f = by_id.get(fid)
         if f is None or amount <= 0:
@@ -387,6 +594,58 @@ def settle(island: IslandState, config: GameConfig) -> None:
             f.economy["arrears_months"] = max(1, f.economy.get("arrears_months", 0))
             funds.release(island, payer, min(got, extra * wage - short))
     state["covered"] = {}
+
+
+def pay_site(island: IslandState, config: GameConfig, site: Facility) -> None:
+    """工事の段（進める前）: 施設の工事 site に業者が届けた量 × 単価を施主から払い（出来高。
+    W-284）、工事の設備の額に足す。取り置いた残りは戻す。国庫直轄の業者が国の工事に届けた分はお金を動かさず
+    （賃金は公共事業費から払う）、届けた量 × 変動費を設備の額に足す。
+
+    賃金の段まで待つと、このターンに済んだ工事は建て終わり（建て増しは元の施設に移って消え）、最後の
+    出来高を払えずに業者が赤字になった（測り w284-sites-1202 で業者が消えた数が 4.9 倍）。"""
+    state = island.scratch.get(CONTRACTS)
+    if not state:
+        return
+    by_id = {f.id: f for f in contractors(island, config)}
+    payer = state.get("site_payer", {}).get(site.id)
+    done_by = state.get("site_delivered", {})
+    for fid, rows in sorted(state.get("site_held", {}).items()):
+        held = rows.pop(site.id, 0)
+        if held <= 0 or payer is None:
+            continue
+        f = by_id.get(fid)
+        amount = 0
+        if f is not None:
+            done = done_by.get(fid, {}).get(site.id, 0)
+            amount = min(held, money_of(price_of(island, config, f), done))
+        if amount > 0:
+            funds.pay(island, payer, facility_entity(fid), amount, "contract", committed=True)
+            books.add(island, fid, books.SALES, amount)
+            books.add_sector(island, books.CONSTRUCTION, "contracted", amount)
+            site.economy["capital"] = site.economy.get("capital", 0) + amount
+        funds.release(island, payer, held - amount)
+    for fid, rows in sorted(done_by.items()):
+        f = by_id.get(fid)
+        done = rows.get(site.id, 0)
+        if f is not None and treasury(f) and done > 0:
+            value = money_of(floor(config, f), done)
+            site.economy["capital"] = site.economy.get("capital", 0) + value
+
+
+def _settle_sites(
+    island: IslandState,
+    config: GameConfig,
+    state: dict[str, Any],
+    by_id: dict[int, Facility],
+) -> None:
+    """賃金の段: 工事の段で払わなかった施設の工事（取り壊された・止まった）の取り置きを戻す。"""
+    payers = state.get("site_payer", {})
+    for _, rows in sorted(state.get("site_held", {}).items()):
+        for sid, held in sorted(rows.items()):
+            payer = payers.get(sid)
+            if payer is not None and held > 0:
+                funds.release(island, payer, held)
+    state["site_held"] = {}
 
 
 def remember(island: IslandState, works: dict[str, Any], planned: int, direct: int) -> None:
@@ -452,6 +711,10 @@ def stats(island: IslandState, config: GameConfig, direct: int) -> None:
     _, total = delivered(island)
     island.stats["works.contracted"] = round(total / 1000, 3)
     island.stats["works.direct"] = direct
+    state = island.scratch.get(CONTRACTS) or {}
+    sites = sum(sum(rows.values()) for rows in state.get("site_delivered", {}).values())
+    if sites:
+        island.stats["works.contracted_sites"] = round(sites / 1000, 3)
     firms = contractors(island, config)
     if firms:
         island.stats["contractor.price"] = average_price(island, config)

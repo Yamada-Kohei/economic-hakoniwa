@@ -1,4 +1,4 @@
-"""海運業の再参入（W-308。切り替え trade.shipping_reentry、既定は切）。
+"""海運業の再参入（W-308。切り替え trade.shipping_reentry、既定は入（2026-12-02 から））。
 
 0: 管財人の売りで船団ごと引き継ぐ（民営は資本家階級、国営は政府が別の道で引き取る）。
 1: 買い手が付かずに取り壊されたら、船団の組を国の倉庫へ（船齢は組のまま残る）。
@@ -76,8 +76,14 @@ def _seize_shipping(game, world, island, claims=None):  # noqa: F811
     return f
 
 
-def test_switch_off_keeps_the_old_three_drops(game, warmed):  # noqa: F811
-    """切のときは今と同じ: 差し押さえ中の海運業は居抜きの売りの輪に入らず、後継も置かない。"""
+def test_default_is_on(game):  # noqa: F811
+    """既定は入（2026-12-02 の測り default-on-ship-reqb-1202 で入にした）。"""
+    assert reentry.enabled(game.config)
+
+
+def test_switch_off_keeps_the_old_three_drops(game, warmed, monkeypatch):  # noqa: F811
+    """切のときは前と同じ: 差し押さえ中の海運業は居抜きの売りの輪に入らず、後継も置かない。"""
+    monkeypatch.setitem(game.config.raw["trade"], "shipping_reentry", False)
     world, island = _setup(game, warmed)
     f = _seize_shipping(game, world, island)
     _rich_owners(island)
