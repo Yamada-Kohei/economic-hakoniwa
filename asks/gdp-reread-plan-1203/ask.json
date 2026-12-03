@@ -1,0 +1,88 @@
+{
+ "name": "gdp-reread-plan-1203",
+ "commit": "931c31f20d5e2a04fb42e9ea00f868a35728d94a",
+ "pool": "any",
+ "files": [
+  "series_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "gr-off-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "gr-off-plan-s2"
+   ],
+   "summary": [
+    "gr-off-plan-s2.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "gr-on-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "gr-on-plan-s2"
+   ],
+   "summary": [
+    "gr-on-plan-s2.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "gr-off-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "gr-off-plan-s1"
+   ],
+   "summary": [
+    "gr-off-plan-s1.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "gr-on-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "gr-on-plan-s1"
+   ],
+   "summary": [
+    "gr-on-plan-s1.jsonl.gz"
+   ],
+   "large": []
+  }
+ ]
+}
