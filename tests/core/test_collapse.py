@@ -103,6 +103,19 @@ def test_no_trade_needs_a_year_in_a_row_on_a_good_that_traded_before(scene):
     assert [(c["kind"], c["what"]) for c in recorder.collapses()] == [("no_trade", ["fuel"])]
 
 
+def test_retail_sold_by_stalls_is_not_stuck_trade(scene, game):
+    """小売りの店が市場で約定しなくても、屋台が売っていれば取引が成り立たないに数えない。"""
+    _, _, recorder, step = scene
+    shop = game.config.get("retail")["good"]
+    step([MarketRecord(shop, 100, 5, 10, 10)])
+    for _ in range(gate.NO_TRADE_TURNS):
+        step([MarketRecord(shop, 100, 0, 10, 10)], **{"retail.direct": 5})
+    assert kinds(recorder) == []
+    for _ in range(gate.NO_TRADE_TURNS):
+        step([MarketRecord(shop, 100, 0, 10, 10)])  # 屋台も売らない
+    assert [(c["kind"], c["what"]) for c in recorder.collapses()] == [("no_trade", [shop])]
+
+
 def test_many_facilities_switching_at_once_is_herding(scene, game):
     _, island, recorder, step = scene
     step()
@@ -129,6 +142,78 @@ def test_many_facilities_switching_at_once_is_herding(scene, game):
     for old in set(before.values()) - {then}:
         same = set(recipes[old]["outputs"]) == set(recipes[then]["outputs"])
         assert f"{'作り方だけ' if same else '作る物'} {old}→{then}" in what
+
+
+def _farms(island, count):
+    """建った農場を count 以上にそろえる（同じ農場を足す）。"""
+    farms = [f for f in island.facilities if f.kind == "farm" and f.built]
+    next_id = max(f.id for f in island.facilities) + 1
+    while len(farms) < count:
+        farms.append(dataclasses.replace(copy.deepcopy(farms[0]), id=next_id))
+        island.facilities.append(farms[-1])
+        next_id += 1
+    return farms
+
+
+def test_spreading_a_technique_is_counted_apart_from_herding(scene):
+    """作る物は替えず作り方だけ替える（肥料の使い始め）は崩れの群れに入れず、技術の広まりに数える
+    （P1、12-02。36 組の herding 44 件のうち 34 件がこれだった）。"""
+    _, island, recorder, step = scene
+    step()
+    farms = _farms(island, gate.HERD_MIN)
+    for f in farms:
+        f.recipe = "default"
+    step()
+    for f in farms:
+        f.recipe = "fertilized"  # 同じ穀物のまま、肥料を使い始める
+    step()
+    assert kinds(recorder) == []
+    assert recorder.trend_counts() == {"tech_spread": 1}
+    (found,) = recorder.trends()
+    assert found["kind"] == "tech_spread"
+    assert "作り方だけ default→fertilized" in found["what"][0]
+    assert "作る物" not in found["what"][0]
+
+
+def test_only_the_switches_that_change_the_product_make_herding(scene):
+    _, island, recorder, step = scene
+    step()
+    farms = _farms(island, gate.HERD_MIN + 2)
+    for f in farms:
+        f.recipe = "default"
+    step()
+    # 作り方だけの替えが 2 つ、作る物が変わった替えが 2 つ。足すと群れの線（HERD_MIN）を超えるが、
+    # どちらも線に届かないので、崩れにも技術の広まりにも数えない
+    for f in farms[:2]:
+        f.recipe = "fertilized"
+    for f in farms[2:4]:
+        f.recipe = "cotton"
+    step()
+    assert kinds(recorder) == []
+    assert recorder.trend_counts() == {"tech_spread": 0}
+    # 作る物が変わった替えが線を超えると、技術の広まりが一緒にあっても、その分だけが群れに当たる
+    for f in farms[:2]:
+        f.recipe = "default"
+    for f in farms[2:]:
+        f.recipe = "luxury_crop"
+    step()
+    assert kinds(recorder) == ["herding"]
+    (what,) = recorder.collapses()[0]["what"]
+    assert f"/{len(farms)}" in what and "作り方だけ" not in what and "作る物" in what
+
+
+def test_recording_does_not_change_the_world(game):
+    """崩れの見張りは読むだけ（世界の指紋は、見張りがあってもなくても同じ）。"""
+    digests = []
+    for watch in (False, True):
+        world = generate_world(3, 1, game.config, game.defs)
+        recorder = gate.Recorder(world, game.defs, game.config)
+        for _ in range(8):
+            game.engine.run_turn(world)
+            if watch:
+                recorder.record(world)
+        digests.append(world_digest(world))
+    assert digests[0] == digests[1]
 
 
 def test_unpaid_wages_for_half_a_year_and_a_silent_stop(scene):
