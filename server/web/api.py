@@ -622,7 +622,8 @@ def economy(request, island_id: int):
 @require_GET
 def economy_overview(request, island_id: int):
     """経済の画面の中身: 主な指標と国勢（直近のターンの値）・得意産業と称号・系列を読める統計の
-    名前の一覧（choices。画面の「統計を選ぶ」欄と同じ）。"""
+    名前の一覧（choices。画面の「統計を選ぶ」欄と同じ）・経済の画面のグラフの並び（charts。
+    見出しと描く統計の名前。HTML の画面を使わない画面（Steam 版）が同じグラフを並べるため）。"""
     island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
     mine = _mine(request, island)
     turn, stats = display.latest_stats(island)
@@ -638,6 +639,7 @@ def economy_overview(request, island_id: int):
             "gdp_breakdown": reports.gdp_breakdown(stats, rankings.official_currency(island, turn)),
             "strengths": rankings.island_strengths(island, stats),
             "choices": reports.stat_choices(island, mine),
+            "charts": reports.economy_charts(),
             # 幸福度の内訳（W-172。持ち主だけ。他国には None）
             "happiness": reports.happiness_view(island, turn, stats, mine),
         }
