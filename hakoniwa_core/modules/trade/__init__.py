@@ -298,6 +298,9 @@ class _Round:
         contracts.close(self.world, self.turn)
         self.tenders.close()
         self._close(bloc_unmet, bloc_sellers)
+        for i in self.ids:  # 輸出の稼ぎの直近 1 年（借りの再編の線。FX-92）
+            island = self.world.islands[i]
+            swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
         self._merchant_blockade()
 
     def _merchant_blockade(self) -> None:
@@ -875,6 +878,7 @@ class _Round:
                     depth=fxrates.depth(island, currency, self.config, scheduled),
                     peg_band=fxrates.peg_band(self.config),
                     reserve_room=room,
+                    meets_demand=bool(self.config.get("fx.dealer_meets_demand")),
                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
                     borrow_room=swap.available(
                         self.world, self.config, i, currency, limits=lending
@@ -1802,6 +1806,7 @@ class _Round:
         self._allocate()
         self._plan_borrow()
         width = to_basis(self.config.get("trade.bloc_band"))
+        no_seller_hold = bool(self.config.get("trade.bloc_no_seller_hold"))
         budgets: dict[int, int] = {}  # 商社ごとの扱える重さの残り
         money_left: dict[tuple[int, str, int], int] = {}  # (島, 主体, 通貨) → 使える額の残り
         outside = self._far_buyers()
@@ -1826,16 +1831,15 @@ class _Round:
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
                 result = auction.clear(buys, sells, reference, 0 if fixed else width)
-                price = result.price
-                if fixed:
-                    price = fixed
-                elif result.demand > 0 and result.supply <= 0:
-                    price = min(result.high, max(reference, max(o.limit or 0 for o in buys)))
-                elif result.supply > 0 and result.demand <= 0:
-                    price = max(result.low, min(o.limit or result.low for o in sells))
-                elif result.demand <= 0 and result.supply <= 0:
-                    price = blocs.home_average(self.world, bloc, good) or reference
-                    price = min(result.high, max(result.low, price))
+                price = bloc_price(
+                    result,
+                    buys,
+                    sells,
+                    reference,
+                    fixed,
+                    partial(blocs.home_average, self.world, bloc, good),
+                    no_seller_hold,
+                )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
                     if got < order.quantity:
@@ -2993,11 +2997,40 @@ class _Round:
         stats["fx.swap.borrowed"] = swap.debt_value(island)  # 融通で借りている額（自国通貨）
         stats["fx.swap.lent"] = swap.claims_value(island, foreign_only=False)
         stats["fx.swap.waived"] = swap.waived_value(island)  # 免除した利子の累計（貸し手。FX-82）
+        # 借りの再編で帳消しにした額の累計（FX-92。貸し手として失った分と、借り手として消えた分）
+        stats["fx.swap.relieved_lent"] = swap.relieved_value(island, as_lender=True)
+        stats["fx.swap.relieved_owed"] = swap.relieved_value(island, as_lender=False)
         stats.setdefault("trade.merchant", 0)
         stats.setdefault("trade.merchant_sold", 0)
         stats.setdefault("trade.charter_income", 0)
         stats.setdefault("trade.charter_paid", 0)
         abroad.keep_rates(island)  # 外国の国債の求める利回りに使う値下がりの率（フェーズ3-3）
+
+
+def bloc_price(
+    result: Any,
+    buys: list[Order],
+    sells: list[Order],
+    reference: int,
+    fixed: int | None,
+    home_average: Any,
+    no_seller_hold: bool,
+) -> int:
+    """圏の市場の板寄せの後の値段。固定価格はその値段。片側だけの注文なら指値の方へ値幅の端まで
+    動かす。買いも売りもない財は加盟国の値段の平均 home_average() へ寄せる。売りが 1 つもなく買い
+    だけの財も、no_seller_hold（trade.bloc_no_seller_hold、FX-94）なら同じく寄せて値段を上げない
+    （相手がいないので値段がつかない。上げていたときは、誰も売らない輸送船の値段が毎ターン値幅の
+    上端まで上がり、300 ターンで 1 隻兆の桁になった。2026-12-03 W-273）。"""
+    if fixed:
+        return fixed
+    if result.demand > 0 and result.supply <= 0 and not no_seller_hold:
+        return min(result.high, max(reference, max(o.limit or 0 for o in buys)))
+    if result.supply <= 0:
+        price = home_average() or reference
+        return min(result.high, max(result.low, price))
+    if result.demand <= 0:
+        return max(result.low, min(o.limit or result.low for o in sells))
+    return result.price
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
