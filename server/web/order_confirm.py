@@ -142,14 +142,14 @@ class Context:
 
 
 def _goods_name(good: str) -> str:
-    return get_game().defs.name("goods", good)
+    return get_game().defs.name("goods", good, display.defs_lang(get_game().defs))
 
 
 def _qty(good: str, units: float) -> str:
     """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」）。"""
     value = display.shown(good, units)
     text = f"{value:,.1f}".removesuffix(".0")
-    unit = get_game().defs.unit_name(good)
+    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
     return f"{text} {unit}" if unit else text
 
 

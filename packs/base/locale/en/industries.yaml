@@ -1,0 +1,17 @@
+# Display names (English) for industries. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+agriculture: Agriculture
+mining: Mining
+steel: Steel Industry
+nonferrous: Nonferrous Metals
+machinery: Machinery
+automobile: Automobile
+textile: Textiles
+petroleum: Petroleum
+food: Food
+consumer_goods: Consumer Goods
+shipbuilding: Shipbuilding
+energy: Energy
+electronics: Electronics
+arms: Arms

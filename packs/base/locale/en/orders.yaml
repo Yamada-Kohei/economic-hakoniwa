@@ -1,0 +1,107 @@
+# Display names (English) for orders. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+rename_island: Rename Country
+rename_place: Rename Place
+rename_facility: Rename Facility
+build: Build Facility
+demolish: Demolish
+build_housing: Housing Construction (State Floors)
+force_relocate: Forced Relocation
+explore: Prospecting
+build_power_line: Build Power Lines
+build_infrastructure: Infrastructure Works
+set_no_development: Designate No-Development Zone
+set_priority: Change Priority
+change_recipe: Change Production Method
+set_taxes: Change Tax Rates
+set_budget: Change Budget
+set_public_works: Public Works Rules (Standing Works & Priorities)
+set_labor_policy: Change Labor Rules (Minimum Wage, Benefits, Dismissal)
+set_retail_policy: Change Retail Policy
+set_price_cap: Change Price Caps (Utilities etc.)
+warehouse_trade: State Warehouse Trading (This Turn)
+set_warehouse_standing: State Warehouse Standing Orders
+set_warehouse_release: Reserve Release Rules
+set_accounting: Change Accounting Method of State Facilities
+set_zone: Designate Industrial Park / Office District
+set_subsidy: Change Subsidies
+nationalize: Nationalize
+privatize: Privatize
+nationalize_firm: Nationalize Firm
+privatize_firm: Privatize State Firm
+set_monetary_policy: Change Monetary Policy
+set_central_bank_independence: Central Bank Independence
+set_bond_policy: Change Bond Policy
+set_bond_payment: Suspend/Resume Bond Interest Payments
+set_bank_policy: Change Bank Policy
+grant_bank_license: Grant Bank License
+emergency_loan: Emergency Loan to Bank
+resolve_bank: Resolve Failed Bank
+create_bloc: Create Trade Bloc
+join_bloc: Join Trade Bloc
+leave_bloc: Leave Trade Bloc
+bloc_settings: Trade Bloc Settings
+transfer_bloc: Transfer Bloc Leadership
+take_over_bloc: Take Over Bloc Leadership
+propose_contract: Propose Bilateral Contract
+accept_contract: Accept Bilateral Contract
+cancel_contract: Cancel Bilateral Contract
+open_tender: Post Tender
+bid_tender: Place a Bid
+cancel_tender: Withdraw Tender
+settle_tender_default: Settle Tender Penalty
+set_contract_delivery: Change Destination of Contract Deliveries
+propose_contract_change: Propose Bilateral Contract Change
+accept_contract_change: Accept Bilateral Contract Change
+set_tariff: Set Tariff
+set_export_subsidy: Set Export Subsidy
+set_import_quota: Set Import Quota
+set_embargo: Set Embargo
+set_ship_lending: Ship Lending
+send_aid: Send Aid
+set_capital_controls: Capital Controls
+set_fx_intervention: FX Intervention
+set_fx_peg: Fixed Exchange Rate
+set_foreign_bonds: Trade Foreign Government Bonds
+set_press: Press & Assembly Policy
+set_immigration: Immigration Policy
+set_emigration: Emigration Policy
+dissolve_parliament: Dissolve Parliament
+amend_constitution: Amend Constitution
+change_economy: Change Economic System
+mobilize_labor: Labor Mobilization
+rename_leader: Rename Head of State
+set_official_price: Change Official Prices
+review_official_prices: Revise Official Prices
+set_official_price_rules: Change Official Price Rules
+set_retail_price: Change Retail Prices
+set_priority_industries: Change Priority Industries
+set_staff_plan: Staffing Plan
+set_export_plan: Export Plan
+set_price_floor: Change Price Floors
+declare_war: Declare War
+propose_treaty: Propose Treaty
+sign_treaty: Sign Treaty
+refuse_treaty: Refuse Treaty
+withdraw_treaty: Withdraw Treaty Proposal
+denounce_treaty: Denounce Treaty
+set_defense: Change Defense Spending
+recruit: Recruit Volunteers
+conscript: Conscription
+discharge: Discharge
+form_unit: Form Unit
+disband_unit: Disband Unit
+move_unit: Move Unit
+dig_trench: Dig Trenches
+stop_unit: Stop Unit Orders
+form_fleet: Form Fleet
+sail_fleet: Sail Fleet
+fleet_duty: Fleet Duties (Escort, Patrol, Blockade)
+set_neutral_ships: Neutral Ships Policy
+fire_missile: Missile Attack
+load_unit: Embark Unit
+unload_unit: Disembark Unit
+load_supplies: Load Supplies onto Convoy
+set_requisition: Toggle Requisition in Occupied Territory
+choose_regime: Re-Choose Regime

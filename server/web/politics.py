@@ -108,7 +108,7 @@ def politics_data(island: m.Island, mine: bool) -> dict[str, Any]:
                 "axis": axis,
                 "axis_name": display.message(f"axis_{axis}"),
                 "id": core.regime[axis],
-                "name": defs.name("regimes", core.regime[axis]),
+                "name": defs.name("regimes", core.regime[axis], display.defs_lang(defs)),
             }
             for axis in AXES
             if core.regime.get(axis) in defs.regimes
@@ -158,7 +158,7 @@ def politics_data(island: m.Island, mine: bool) -> dict[str, Any]:
         votes=[
             {
                 **v,
-                "order_name": defs.name("orders", v.get("order", "")),
+                "order_name": defs.name("orders", v.get("order", ""), display.defs_lang(defs)),
                 "rule_name": RULE_NAMES.get(v.get("rule", ""), ""),
                 "yes": round(v.get("yes", 0) * 100, 1),
             }
@@ -170,9 +170,9 @@ def politics_data(island: m.Island, mine: bool) -> dict[str, Any]:
         rebuild=[
             {
                 "good": g,
-                "name": defs.name("goods", g),
+                "name": defs.name("goods", g, display.defs_lang(defs)),
                 "quantity": display.amount(q, g),
-                "unit": defs.unit_name(g),
+                "unit": defs.unit_name(g, display.defs_lang(defs)),
             }
             for g, q in (state.get("rebuild") or {}).items()
         ],
@@ -181,7 +181,7 @@ def politics_data(island: m.Island, mine: bool) -> dict[str, Any]:
         can_rename=_allowed(politics_orders.check_rename_leader, core, {"name": "x"}),
         choices={
             axis: [
-                {"id": r, "name": defs.name("regimes", r)}
+                {"id": r, "name": defs.name("regimes", r, display.defs_lang(defs))}
                 for r, spec in defs.regimes.items()
                 if spec.get("axis") == axis and r != core.regime.get(axis)
             ]
@@ -190,7 +190,10 @@ def politics_data(island: m.Island, mine: bool) -> dict[str, Any]:
         presses=[{"id": p, "name": display.message(PRESS_NAMES[p])} for p in politics.PRESS],
         migration=_migration(core, defs, config),
         parliament_rules=[
-            {"name": defs.name("orders", kind), "rule": RULE_NAMES.get(spec["parliament"], "")}
+            {
+                "name": defs.name("orders", kind, display.defs_lang(defs)),
+                "rule": RULE_NAMES.get(spec["parliament"], ""),
+            }
             for kind, spec in defs.orders.items()
             if parliament and spec.get("parliament")
         ],
@@ -269,7 +272,11 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
     data["caps"] = _price_limits(policy.get("price_cap", {}), stats)
     data["floors"] = _price_limits(policy.get("price_floor", {}), stats)
     data["goods"] = [
-        {"id": g, "name": defs.name("goods", g), "unit": defs.unit_name(g)}
+        {
+            "id": g,
+            "name": defs.name("goods", g, display.defs_lang(defs)),
+            "unit": defs.unit_name(g, display.defs_lang(defs)),
+        }
         for g in display.goods_in_order(defs)
     ]
     if not planned:
@@ -293,8 +300,8 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
         rows.append(
             {
                 "good": good,
-                "name": defs.name("goods", good),
-                "unit": defs.unit_name(good),
+                "name": defs.name("goods", good, display.defs_lang(defs)),
+                "unit": defs.unit_name(good, display.defs_lang(defs)),
                 "price": display.price(good, prices[good]),
                 "manual": good in manual,
                 "cost": display.price(good, cost) if cost is not None else None,
@@ -322,12 +329,17 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
         turnover_rate=round(core.policy.consumption_tax * 100 / 10000, 2),
         retail_floor=round(config.get("planning.retail.floor") * 100),
         held=[
-            {"id": g, "name": defs.name("goods", g)}
+            {"id": g, "name": defs.name("goods", g, display.defs_lang(defs))}
             for g in display.goods_in_order(defs)
             if g in held
         ],
-        priority=[{"id": i, "name": defs.name("industries", i)} for i in priority],
-        industries=[{"id": i, "name": defs.name("industries", i)} for i in defs.industries()],
+        priority=[
+            {"id": i, "name": defs.name("industries", i, display.defs_lang(defs))} for i in priority
+        ],
+        industries=[
+            {"id": i, "name": defs.name("industries", i, display.defs_lang(defs))}
+            for i in defs.industries()
+        ],
         max_priority=config.get("planning.max_priority"),
         staff=staff_plan_rows(island, core),
         works=works_staff(core),
@@ -373,8 +385,8 @@ def export_plan_view(island: m.Island, state: dict[str, Any]) -> dict[str, Any]:
         rows.append(
             {
                 "good": good,
-                "name": defs.name("goods", good),
-                "unit": defs.unit_name(good),
+                "name": defs.name("goods", good, display.defs_lang(defs)),
+                "unit": defs.unit_name(good, display.defs_lang(defs)),
                 "plan": display.amount(plan.get(good, 0), good),
                 "sold": display.amount(row.get("sold", 0), good),
                 "efficiency": row.get("eff"),
@@ -391,14 +403,18 @@ def export_plan_view(island: m.Island, state: dict[str, Any]) -> dict[str, Any]:
         "money": money,
         "rows": rows,
         "named": [
-            {"good": g, "name": defs.name("goods", g), "quantity": display.amount(q, g)}
+            {
+                "good": g,
+                "name": defs.name("goods", g, display.defs_lang(defs)),
+                "quantity": display.amount(q, g),
+            }
             for g, q in sorted(named.items())
         ],
         "goods": [
             {
                 "id": g,
-                "name": defs.name("goods", g),
-                "unit": defs.unit_name(g),
+                "name": defs.name("goods", g, display.defs_lang(defs)),
+                "unit": defs.unit_name(g, display.defs_lang(defs)),
                 "named": display.amount(named[g], g) if g in named else None,
             }
             for g in display.goods_in_order(defs)
@@ -453,8 +469,8 @@ def _price_limits(limits: dict[str, int], stats: dict[str, float]) -> list[dict[
     return [
         {
             "good": g,
-            "name": defs.name("goods", g),
-            "unit": defs.unit_name(g),
+            "name": defs.name("goods", g, display.defs_lang(defs)),
+            "unit": defs.unit_name(g, display.defs_lang(defs)),
             "price": display.price(g, p),
             "market": display.stat_value(f"price.{g}", stats.get(f"price.{g}"), "money"),
         }

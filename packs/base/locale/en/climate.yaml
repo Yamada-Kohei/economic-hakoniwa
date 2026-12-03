@@ -1,0 +1,6 @@
+# Display names (English) for climate. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+cold: Cold
+temperate: Temperate
+tropical: Tropical

@@ -1,0 +1,13 @@
+# Display names (English) for units. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+ton: Ton
+cubic_meter: m³
+piece: Units
+item: Item
+megawatt_hour: MWh
+ship: Ships
+set: Set
+gallon: Gallon
+barrel: Barrel
+person_month: Person-Month

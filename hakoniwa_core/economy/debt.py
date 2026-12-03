@@ -132,6 +132,28 @@ def market_interest(island: IslandState) -> int:
     return total
 
 
+def market_debt(island: IslandState) -> int:
+    """中央銀行以外の持ち手（市中銀行・外国の持ち手）が持つ国債の額面の合計。"""
+    accounts = island.accounts
+    issued = f"{ledger.GOV}/{ledger.ISSUED}/bond:"
+    total = 0
+    for b in island.bonds:
+        total -= accounts.get(f"{issued}{b.id}", 0)
+        total -= accounts.get(f"{ledger.CB}/{ledger.bond_item(b.id)}/{ledger.GOV}", 0)
+    return total
+
+
+# economy.finance: 市場の持つ借金 ÷ 年の国の収入（ターンごと、直近 YEAR + 1 ターン）。標準の計画の
+# 財政再建（autoplan.fiscal_consolidation）が、1年前より重くなっているかを見る
+DEBT_REVENUE = "market_debt_revenue_history"
+
+
+def debt_to_revenue(island: IslandState) -> float:
+    """市場の持つ借金 ÷ 年の国の収入（収入の記録がなければ 0）。"""
+    revenue = annual_revenue(island.economy)
+    return market_debt(island) / revenue if revenue > 0 else 0.0
+
+
 def annual_revenue(economy: EconomyState) -> int:
     """年の国の収入（直近12ターンの合計。12ターンに足りなければ平均の12倍。記録がなければ 0）。"""
     history = economy.finance.get(REVENUE, [])[-YEAR:]

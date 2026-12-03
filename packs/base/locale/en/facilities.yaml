@@ -1,0 +1,60 @@
+# Display names (English) for facilities. Translated from the Japanese
+# names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
+# and docs/i18n-glossary.md, which win on conflicts.
+farm: Farm
+lumber_camp: Lumber Camp
+quarry: Quarry
+mine: Mine
+fishing_port: Fishing Port
+steel_mill: Steel Mill
+building_materials_plant: Building Materials Plant
+machinery_plant: Machinery Plant
+food_factory: Food Factory
+consumer_goods_factory: Consumer Goods Factory
+thermal_power_plant: Thermal Power Plant
+hydro_power_plant: Hydroelectric Power Plant
+government_office: Central Government Office
+police: Police Station
+barracks: Barracks
+naval_base: Naval Base
+radar: Radar
+fortress: Fortress
+missile_base: Missile Base
+air_defense: Air Defense Position
+missile_plant: Missile Plant
+nuclear_facility: Nuclear Facility
+exploration_team: Prospecting Team
+bank: Bank
+school: School
+university: University
+transport: Transport Company
+contractor: Civil Engineering Contractor
+port: Port
+shipping: Shipping Company
+shipyard: Shipyard
+trading: Trading Company
+oil_well: Oil Well
+refinery: Refinery
+aluminium_smelter: Aluminium Smelter
+copper_smelter: Copper Smelter
+electronics_plant: Electronics Plant
+arms_plant: Arms Plant
+textile_mill: Textile Mill
+ranch: Ranch
+automobile_plant: Automobile Plant
+auto_parts_plant: Auto Parts Plant
+housing: Town
+services: Commerce & Services
+shop: Shop
+department_store: Department Store
+monument_monolith: Monolith
+monument_custom: Custom Monument
+monument_founding: Founding Monument
+monument_peace: Peace Monument
+monument_battle: Battle Memorial
+monument_cenotaph: Cenotaph
+monument_leader: Statue of the Leader
+monument_worker: Statue of the Worker
+monument_tower: Observation Tower
+monument_ledger: Ledger Monument
+monument_verification: Verification Monument
