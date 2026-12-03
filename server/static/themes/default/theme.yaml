@@ -279,6 +279,11 @@ sprites:
   overlay/zone_industrial: sprites/overlay/zone_industrial.svg
   overlay/zone_office: sprites/overlay/zone_office.svg
   overlay/zone_commercial: sprites/overlay/zone_commercial.svg
+  # 送電の鉄塔（12-04）。マスの真ん中に立て、腕木の先どうしを線で結ぶ。名前のままは腕木が x の向き
+  # （線は y の向きに通る）、@y は腕木が y の向き。線を掛ける高さは足元から 21 と 27 ピクセル、
+  # 腕木の先は真ん中から 0.2・0.14 マス（電線は描画のコードが引く）
+  overlay/pylon: sprites/overlay/pylon.svg
+  overlay/pylon@y: sprites/overlay/pylon@y.svg
   unit/infantry: {file: sprites/unit/infantry.svg, anchor: [14, 28]}
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg
@@ -380,8 +385,3 @@ sprites:
 pending_sprites:
   overlay/battlefield: sprites/overlay/battlefield.svg  # 地形のあと・建物より先
   overlay/ruined: sprites/overlay/ruined.svg          # 建物の代わり（重ねない）
-  # 送電の鉄塔（12-04）。マスの真ん中に立て、腕木の先どうしを線で結ぶ。名前のままは腕木が x の向き
-  # （線は y の向きに通る）、@y は腕木が y の向き。線を掛ける高さは足元から 21 と 27 ピクセル、
-  # 腕木の先は真ん中から 0.2・0.14 マス。描画は送電線の描き直し（C5）で入れる
-  overlay/pylon: sprites/overlay/pylon.svg
-  overlay/pylon@y: sprites/overlay/pylon@y.svg

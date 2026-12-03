@@ -141,6 +141,8 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
             "overlay/zone_industrial",  # 区域の指定（何も建っていないマス）
             "overlay/zone_office",
             "overlay/zone_commercial",
+            "overlay/pylon",  # 送電の鉄塔（腕木が x の向き）。建物のないマスの送電線
+            "overlay/pylon@y",  # 同じく腕木が y の向き
             "unit/rebels",  # 反乱軍（部隊の一覧に入らない。4-4）
         }
         | {f"unit/{a}" for a, spec in d.army.items() if spec["arm"] == "land"}
