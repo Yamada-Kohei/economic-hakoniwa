@@ -1,0 +1,52 @@
+{
+ "name": "fx93-small4-dig-1203",
+ "commit": "612db342592e73beef167a9396b3f431b6f3ad2c",
+ "pool": "any",
+ "files": [
+  "dig_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "dig-off-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "dig-off-small-s4"
+   ],
+   "summary": [
+    "dig-off-small-s4.json",
+    "dig-off-small-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "dig-on-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "dig-on-small-s4"
+   ],
+   "summary": [
+    "dig-on-small-s4.json",
+    "dig-on-small-s4.fx92.json"
+   ],
+   "large": []
+  }
+ ]
+}
