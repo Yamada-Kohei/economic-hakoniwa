@@ -14,9 +14,10 @@ import json
 import pytest
 
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import books, debt, experience, export_plan
+from hakoniwa_core.economy import Payer, books, debt, experience, export_plan
 from hakoniwa_core.gate import Recorder
 from hakoniwa_core.log import format_log
+from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules import experience as rankings
 from hakoniwa_core.modules.bonds import Bonds
 from hakoniwa_core.modules.trade import check
@@ -1397,3 +1398,27 @@ def test_export_earnings_are_kept_for_a_year(game, base):
         swap.keep_earned(borrower, 10_000 + n)
     rows = swap.island_state(borrower)[swap.EARNED]
     assert len(rows) == 12 and rows[-1] == 10_013
+
+
+def test_dealer_sells_up_to_private_demand_when_switched_on(game, base):
+    """FX-93: 民間の買いが市場の厚みを超えたら、中央銀行は超えた分も、持っている外貨と融通で借り
+    られる分まで、いちばん近い段で売る。切なら厚みの分だけ。"""
+    world = copy.deepcopy(base)
+    island = next(
+        world.islands[i] for i in world.island_ids() if len(fxrates.rates(world.islands[i])) > 0
+    )
+    other = int(min(fxrates.rates(island), key=int))
+    reference, width = 10_000, 200
+    have = fxmoney.holding(island, ledger.CB, other)
+
+    def sold(meets, borrow_room):
+        book = fxrates.Book(depth=1_000, borrow_room=borrow_room, meets_demand=meets)
+        book.buys.append((Order(5_000, reference + 100), "fac:1", Payer("fac:1")))
+        fxrates.dealer_orders(island, other, book, reference, width)
+        sells = [o for o, who, _ in book.sells if who == ledger.CB]
+        return sum(o.quantity for o in sells), min((o.limit for o in sells), default=None)
+
+    assert sold(False, 10_000)[0] == min(1_000, have + 10_000)
+    total, nearest = sold(True, 10_000)
+    assert total == min(5_000, have + 10_000) and nearest == reference + width // fxrates.TIERS
+    assert sold(True, 0)[0] == min(5_000, have)  # 持っている外貨と借りられる分まで

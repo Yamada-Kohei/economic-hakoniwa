@@ -878,6 +878,7 @@ class _Round:
                     depth=fxrates.depth(island, currency, self.config, scheduled),
                     peg_band=fxrates.peg_band(self.config),
                     reserve_room=room,
+                    meets_demand=bool(self.config.get("fx.dealer_meets_demand")),
                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
                     borrow_room=swap.available(
                         self.world, self.config, i, currency, limits=lending
