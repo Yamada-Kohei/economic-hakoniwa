@@ -1267,3 +1267,133 @@ def test_shipment_arriving_after_the_port_is_lost_is_unloaded(game, base):
     island = world.islands[transit[0]["to"]]
     island.facilities = [f for f in island.facilities if not is_port(game.config, f)]
     run_checked(game, world, max(s["arrive"] for s in transit) - world.turn + 1)
+
+
+def _relief_world(world, game, monkeypatch):
+    """FX-92 の試験の形: 借り手は発行した国から 30,000、ほかの加盟国から 10,000（決済通貨）借りて
+    いて、前の年の区切りで基準日の借りを残した。その後の 1 年の輸出の稼ぎは毎ターン、決済通貨で
+    1,000 に当たる額。"""
+    monkeypatch.setitem(game.config.raw["fx"]["swap_relief"], "enabled", True)
+    issuer, borrower, other = _bloc_trio(world)
+    c = issuer.id
+    _clean_swaps(world, *world.islands.values())
+    swap._book(world, c, borrower.id, c, 30_000)
+    swap._book(world, other.id, borrower.id, c, 10_000)
+    swap.island_state(borrower).pop(swap.EARNED, None)
+    world.turn = 12 * 29
+    swap.relieve(world, game.config)  # 前の年の区切り: 稼ぎの記録がないので基準日を残すだけ
+    assert swap.debt_in(borrower, c) == 40_000
+    swap.island_state(borrower)[swap.EARNED] = [fxrates.to_own(borrower, c, 1_000)] * 12
+    world.turn = 12 * 30
+    return issuer, borrower, other, c
+
+
+def _near(a, b, slack=40):  # 稼ぎを自国通貨に直す丸めの分
+    return abs(a - b) <= slack
+
+
+def test_debt_over_the_line_is_relieved_once_a_year_in_proportion(game, base, monkeypatch):
+    """FX-92: 1 年に 1 度、基準日の借りが、その後 1 年の輸出の稼ぎの 1.5 倍を超えた分を、貸し手
+    ごとの貸しの割合で帳消しにする。区切りでないターンは何もしない。"""
+    world = copy.deepcopy(base)
+    issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
+    room = swap.quota_room(borrower, game.config)
+    world.turn += 1
+    swap.relieve(world, game.config)
+    assert swap.debt_in(borrower, c) == 40_000  # 区切りでない
+    world.turn -= 1
+    swap.relieve(world, game.config)
+    assert _near(swap.debt_in(borrower, c), 18_000)  # 1.5 × 12,000
+    rows = swap.owed(borrower)[str(c)]
+    assert _near(rows[str(c)], 13_500) and _near(rows[str(other.id)], 4_500)
+    assert _near(swap.island_state(issuer)[swap.RELIEVED_LENT][str(c)][str(borrower.id)], 16_500)
+    assert _near(swap.island_state(other)[swap.RELIEVED_LENT][str(c)][str(borrower.id)], 5_500)
+    assert swap.island_state(borrower)[swap.RELIEF_LEFT] == 3
+    assert swap.RELIEF_LAPSED not in swap.island_state(borrower)
+    # 借りが減った分の枠が空く（既定は枠を絞らない。guard_share 0.5 なら枠そのものが半分）
+    full = room + fxrates.to_own(borrower, c, 40_000)
+    left = fxrates.to_own(borrower, c, swap.debt_in(borrower, c))
+    assert _near(swap.quota_room(borrower, game.config), max(0, full - left))
+    monkeypatch.setitem(game.config.raw["fx"]["swap_relief"], "guard_share", 0.5)
+    assert _near(swap.quota_room(borrower, game.config), max(0, full // 2 - left))
+    # 新しい基準日は帳消しの後の借り
+    assert swap.island_state(borrower)[swap.RELIEF_BASE]["owed"][str(c)] == rows
+    assert swap.reconcile(world) == [] and check(world) == []
+
+
+def test_relief_waits_out_the_guard_years(game, base, monkeypatch):
+    """帳消しを受けた国は 3 年のあいだ次の帳消しを受けない（借りが線を超えたままでも）。"""
+    world = copy.deepcopy(base)
+    _, borrower, other, c = _relief_world(world, game, monkeypatch)
+    swap.relieve(world, game.config)
+    after = swap.debt_in(borrower, c)
+    for year in (1, 2):
+        swap._book(world, other.id, borrower.id, c, 20_000)
+        world.turn += 12
+        swap.relieve(world, game.config)
+        assert swap.debt_in(borrower, c) == after + 20_000 * year
+        assert swap.island_state(borrower)[swap.RELIEF_LEFT] == 3 - year
+    world.turn += 12
+    swap.relieve(world, game.config)
+    assert swap.debt_in(borrower, c) < after + 40_000
+    assert swap.island_state(borrower)[swap.RELIEF_LEFT] == 3
+
+
+def test_relief_ignores_borrowing_and_repaying_after_the_base_date(game, base, monkeypatch):
+    """帳消しの額は基準日の借りで決まる。基準日の後に借り増しても増えず、返しても減らない（返した後の
+    借りと手元の外貨の差は、返さなかったときと同じになる）。"""
+    world = copy.deepcopy(base)
+    issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
+    swap._book(world, other.id, borrower.id, c, 5_000)  # 区切りの前の借り増し
+    swap._book(world, c, borrower.id, c, -2_000)  # 区切りの前の返済
+    swap.relieve(world, game.config)
+    rows = swap.owed(borrower)[str(c)]
+    assert _near(rows[str(c)], 30_000 - 2_000 - 16_500)
+    assert _near(rows[str(other.id)], 10_000 + 5_000 - 5_500)
+    assert swap.reconcile(world) == []
+
+
+def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
+    """基準日の後に、帳消しの分より多く返していた貸し手の分は、今の借りまで消し、残りは消せなかった
+    額として残す。"""
+    world = copy.deepcopy(base)
+    issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
+    swap._book(world, c, borrower.id, c, -25_000)
+    swap.relieve(world, game.config)
+    rows = swap.owed(borrower)[str(c)]
+    assert str(c) not in rows  # 発行した国の分は 5,000 だけ消して返し終えた
+    assert _near(swap.island_state(borrower)[swap.RELIEF_LAPSED][str(c)][str(c)], 11_500)
+    assert _near(rows[str(other.id)], 4_500)
+
+
+def test_relief_needs_a_base_date_a_full_year_of_earnings_and_the_switch(game, base, monkeypatch):
+    """基準日の記録と 1 年分の稼ぎの記録がそろわない借り手と、切り替えが切のときは帳消しにしない。
+    切でも基準日は毎年残す。"""
+    world = copy.deepcopy(base)
+    _, borrower, _, c = _relief_world(world, game, monkeypatch)
+    state = swap.island_state(borrower)
+    state[swap.EARNED] = state[swap.EARNED][:11]
+    swap.relieve(world, game.config)
+    assert swap.debt_in(borrower, c) == 40_000
+    state[swap.EARNED] = [fxrates.to_own(borrower, c, 1_000)] * 12
+    state.pop(swap.RELIEF_BASE)
+    monkeypatch.setitem(game.config.raw["fx"]["swap_relief"], "enabled", False)
+    swap.relieve(world, game.config)
+    assert swap.debt_in(borrower, c) == 40_000
+    assert state[swap.RELIEF_BASE]["owed"][str(c)][str(c)] == 30_000
+    monkeypatch.setitem(game.config.raw["fx"]["swap_relief"], "enabled", True)
+    world.turn += 1
+    swap.relieve(world, game.config)
+    assert swap.debt_in(borrower, c) == 40_000  # 区切りでない
+
+
+def test_export_earnings_are_kept_for_a_year(game, base):
+    """貿易の段の終わりに、輸出の稼ぎ（自国通貨、すべての圏への輸出の合計）を直近 1 年分残す（切り
+    替えが切でも）。"""
+    world = copy.deepcopy(base)
+    _, borrower, _ = _bloc_trio(world)
+    swap.island_state(borrower).pop(swap.EARNED, None)
+    for n in range(14):
+        swap.keep_earned(borrower, 10_000 + n)
+    rows = swap.island_state(borrower)[swap.EARNED]
+    assert len(rows) == 12 and rows[-1] == 10_013

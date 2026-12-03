@@ -298,6 +298,9 @@ class _Round:
         contracts.close(self.world, self.turn)
         self.tenders.close()
         self._close(bloc_unmet, bloc_sellers)
+        for i in self.ids:  # 輸出の稼ぎの直近 1 年（借りの再編の線。FX-92）
+            island = self.world.islands[i]
+            swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
         self._merchant_blockade()
 
     def _merchant_blockade(self) -> None:
@@ -2993,6 +2996,9 @@ class _Round:
         stats["fx.swap.borrowed"] = swap.debt_value(island)  # 融通で借りている額（自国通貨）
         stats["fx.swap.lent"] = swap.claims_value(island, foreign_only=False)
         stats["fx.swap.waived"] = swap.waived_value(island)  # 免除した利子の累計（貸し手。FX-82）
+        # 借りの再編で帳消しにした額の累計（FX-92。貸し手として失った分と、借り手として消えた分）
+        stats["fx.swap.relieved_lent"] = swap.relieved_value(island, as_lender=True)
+        stats["fx.swap.relieved_owed"] = swap.relieved_value(island, as_lender=False)
         stats.setdefault("trade.merchant", 0)
         stats.setdefault("trade.merchant_sold", 0)
         stats.setdefault("trade.charter_income", 0)

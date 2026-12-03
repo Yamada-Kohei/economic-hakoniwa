@@ -51,6 +51,16 @@ LENT = "swap_lent"  # island.ext["trade"]: 通貨 → 借り手の島 → 貸し
 # 引いた分を「1 年を超えた元本」とする（FX-86）
 ADDED = "swap_added"
 WAIVED = "swap_waived"  # island.ext["trade"]: 通貨 → 借り手の島 → 免除した利子の累計（FX-82）
+# FX-92（借りの再編）: island.ext["trade"]: 通貨 → 直近 1 年の輸出の稼ぎ（ターンごと、その通貨で）
+EARNED = "swap_earned"
+# FX-92: island.ext["trade"]: 通貨 → 相手の島 → 帳消しにした額の累計（貸し手の側と借り手の側）
+RELIEVED_LENT = "swap_relieved_lent"
+RELIEVED_OWED = "swap_relieved_owed"
+RELIEF_LEFT = "swap_relief_left"  # FX-92: island.ext["trade"]: 借りられる枠を絞る残りの年数
+# FX-92: island.ext["trade"]: 基準日（前の年の区切り）の借り {"owed": 通貨 → 貸し手 → 額,
+# "home": 通貨 → その日のレートで自国通貨に直した額}
+RELIEF_BASE = "swap_relief_base"
+RELIEF_LAPSED = "swap_relief_lapsed"  # FX-92: 通貨 → 貸し手 → 返し終えていて消せなかった額の累計
 KIND = "fx_swap"  # 貸し借りと返済の仕訳の種類（金融収支）
 INTEREST = "swap_interest"  # 利子の仕訳の種類（所得収支）
 
@@ -159,11 +169,122 @@ def _record(
 
 
 def quota_room(island: IslandState, config: GameConfig) -> int | None:
-    """まだ借りられる額（自国通貨）。GDP の記録がなければ None（上限なし。建国の最初のターン）。"""
+    """まだ借りられる額（自国通貨）。GDP の記録がなければ None（上限なし。建国の最初のターン）。
+    借りの再編（FX-92）を受けた島は、決めた年数のあいだ枠を決めた割合に絞る。"""
     gdp = debt.annual_gdp(island.economy)
     if gdp <= 0:
         return None
-    return max(0, part(gdp, to_basis(config.get("fx.swap_quota"))) - debt_value(island))
+    quota = part(gdp, to_basis(config.get("fx.swap_quota")))
+    if island_state(island).get(RELIEF_LEFT, 0) > 0:
+        quota = part(quota, to_basis(config.get("fx.swap_relief").get("guard_share", 1)))
+    return max(0, quota - debt_value(island))
+
+
+def keep_earned(island: IslandState, exports: int) -> None:
+    """FX-92: このターンの輸出の稼ぎ exports（自国通貨、どの通貨の圏への輸出も合わせた額）を直近
+    1 年分残す（借りの再編の線に使う）。切り替えが切でも残す（入にした年からすぐ使えるように）。"""
+    rows = island_state(island).setdefault(EARNED, [])
+    rows.append(max(0, exports))
+    del rows[:-TURNS_PER_YEAR]
+
+
+def relieve(world: WorldState, config: GameConfig) -> None:
+    """FX-92 融通の借りの再編（拡大 HIPC を参考にしたゲーム内の線）: 1 年に 1 度（12 ターンごと）、
+    借り手ごとに、基準日（前の年の区切り）の借りの合計（その日のレートで自国通貨に直す）を、その後の
+    1 年の輸出の稼ぎ（すべての圏への輸出の合計）の fx.swap_relief.ratio 倍と比べ、超えた分を帳消しに
+    する。
+
+    - 額は基準日の借りで決める。基準日の後に借りた分は数えず、基準日の後に返した分で減りもしない
+      （区切りの前に借り増して帳消しを増やす使い方と、返したために帳消しが減って損をする形を防ぐ）。
+    - 通貨ごとに分けて比べず、島全体の超えた分を一度だけ出して、基準日の借りの割合で通貨と貸し手に
+      分ける（稼ぎのない通貨で借りて帳消しを引き出す使い方を防ぐ）。
+    - 貸し手ごとの分が今の借りより多い（基準日の後に返した）ときは、今の借りまで消し、残りは消せ
+      なかった額として残す。
+    - 貸し手の債権と借り手の債務を同じ額減らす（貸し手の中央銀行の損。発行国が作って貸した分は、
+      出回った通貨が戻らないまま発行国の損）。国際収支の貸し借りの残高も同じ額減らす。
+    - 歯止め: 帳消しを受けた島は、fx.swap_relief.guard_years 年のあいだ次の帳消しを受けず（毎年
+      「枠まで借りる→帳消し→また借りる」の回り方を防ぐ）、借りられる枠を guard_share に絞る（IMF の
+      条件付きの代わり。1 なら絞らない）。
+    - 1 年分の稼ぎの記録と基準日の記録がそろわない島は見ない。基準日は、切り替えが切でも毎年
+      残す。"""
+    if world.turn % TURNS_PER_YEAR:
+        return
+    rule = config.get("fx.swap_relief") or {}
+    for borrower in sorted(world.islands):
+        island = world.islands[borrower]
+        state = island_state(island)
+        if rule.get("enabled"):
+            _relieve_one(world, island, rule)
+        debts = owed(island)
+        if debts:
+            state[RELIEF_BASE] = {
+                "owed": {key: dict(row) for key, row in debts.items()},
+                "home": {
+                    key: fxrates.to_own(island, int(key), sum(row.values()))
+                    for key, row in debts.items()
+                },
+            }
+        else:
+            state.pop(RELIEF_BASE, None)
+
+
+def _relieve_one(world: WorldState, island: IslandState, rule: dict) -> None:
+    state = island_state(island)
+    if state.get(RELIEF_LEFT, 0) > 0:
+        state[RELIEF_LEFT] -= 1
+        if state[RELIEF_LEFT] > 0:
+            return  # 歯止めの年のうちは、次の帳消しをしない
+        state.pop(RELIEF_LEFT)
+    rows = state.get(EARNED, [])
+    base = state.get(RELIEF_BASE)
+    if len(rows) < TURNS_PER_YEAR or not base:
+        return
+    base_home = sum(base["home"].values())
+    over_home = base_home - part(sum(rows), to_basis(rule.get("ratio", 1.5)))
+    if over_home <= 0 or base_home <= 0:
+        return
+    relieved = False
+    for key, lenders in sorted(base["owed"].items(), key=_by_id):
+        total = sum(lenders.values())
+        over = min(total, total * over_home // base_home)
+        if over <= 0:
+            continue
+        now = owed(island).get(key, {})
+        pool = sorted(lenders.items(), key=_by_id)
+        left = over
+        for n, (lender, amount) in enumerate(pool):
+            share = left if n == len(pool) - 1 else min(left, over * amount // total)
+            share = min(share, amount)
+            left -= share
+            cut = min(share, now.get(lender, 0))
+            if share > cut:
+                row = state.setdefault(RELIEF_LAPSED, {}).setdefault(key, {})
+                row[lender] = row.get(lender, 0) + share - cut
+            if cut <= 0:
+                continue
+            if int(lender) in world.islands:
+                _record(world, int(lender), island.id, int(key), cut, -1)
+            _book(world, int(lender), island.id, int(key), -cut)
+            for island_id, other, name in (
+                (int(lender), island.id, RELIEVED_LENT),
+                (island.id, int(lender), RELIEVED_OWED),
+            ):
+                if island_id in world.islands:
+                    table = island_state(world.islands[island_id]).setdefault(name, {})
+                    row = table.setdefault(key, {})
+                    row[str(other)] = row.get(str(other), 0) + cut
+            relieved = True
+    if relieved:
+        state[RELIEF_LEFT] = int(rule.get("guard_years", 0))
+        if state[RELIEF_LEFT] <= 0:
+            state.pop(RELIEF_LEFT)
+
+
+def relieved_value(island: IslandState, as_lender: bool) -> int:
+    """FX-92: 帳消しにした額の累計（自国通貨に直す）。as_lender なら貸し手として失った分、でなければ
+    借り手として消えた借り。"""
+    table = island_state(island).get(RELIEVED_LENT if as_lender else RELIEVED_OWED, {})
+    return sum(fxrates.to_own(island, int(key), sum(rows.values())) for key, rows in table.items())
 
 
 def users_gdp(world: WorldState, currency: int) -> int:
@@ -357,6 +478,7 @@ def service(world: WorldState, config: GameConfig) -> None:
         island = world.islands[b]
         left = _interest(world, config, island, currency, have)
         _repay(world, config, island, currency, left)
+    relieve(world, config)  # 1 年に 1 度の借りの再編（FX-92。切り替えが切なら何もしない）
 
 
 def _interest(
