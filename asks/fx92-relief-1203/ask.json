@@ -1,0 +1,892 @@
+{
+ "name": "fx92-relief-1203",
+ "commit": "e6d550ea3155d4604ba7d6628f77f1f970118292",
+ "pool": "any",
+ "files": [
+  "fx92_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fx92-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-plan-s1"
+   ],
+   "summary": [
+    "fx92-off-full-plan-s1.json",
+    "fx92-off-full-plan-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-plan-s1"
+   ],
+   "summary": [
+    "fx92-on-full-plan-s1.json",
+    "fx92-on-full-plan-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-plan-s1",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-plan-s1"
+   ],
+   "summary": [
+    "fx92-guard-full-plan-s1.json",
+    "fx92-guard-full-plan-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-plan-s1",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-plan-s1"
+   ],
+   "summary": [
+    "fx92-once-full-plan-s1.json",
+    "fx92-once-full-plan-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-plan-s2"
+   ],
+   "summary": [
+    "fx92-off-full-plan-s2.json",
+    "fx92-off-full-plan-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-plan-s2"
+   ],
+   "summary": [
+    "fx92-on-full-plan-s2.json",
+    "fx92-on-full-plan-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-plan-s2",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-plan-s2"
+   ],
+   "summary": [
+    "fx92-guard-full-plan-s2.json",
+    "fx92-guard-full-plan-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-plan-s2",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-plan-s2"
+   ],
+   "summary": [
+    "fx92-once-full-plan-s2.json",
+    "fx92-once-full-plan-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-plan-s3"
+   ],
+   "summary": [
+    "fx92-off-full-plan-s3.json",
+    "fx92-off-full-plan-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-plan-s3"
+   ],
+   "summary": [
+    "fx92-on-full-plan-s3.json",
+    "fx92-on-full-plan-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-plan-s3",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-plan-s3"
+   ],
+   "summary": [
+    "fx92-guard-full-plan-s3.json",
+    "fx92-guard-full-plan-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-plan-s3",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-plan-s3"
+   ],
+   "summary": [
+    "fx92-once-full-plan-s3.json",
+    "fx92-once-full-plan-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-plan-s4"
+   ],
+   "summary": [
+    "fx92-off-full-plan-s4.json",
+    "fx92-off-full-plan-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-plan-s4"
+   ],
+   "summary": [
+    "fx92-on-full-plan-s4.json",
+    "fx92-on-full-plan-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-plan-s4",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-plan-s4"
+   ],
+   "summary": [
+    "fx92-guard-full-plan-s4.json",
+    "fx92-guard-full-plan-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-plan-s4",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-plan-s4"
+   ],
+   "summary": [
+    "fx92-once-full-plan-s4.json",
+    "fx92-once-full-plan-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-none-s1"
+   ],
+   "summary": [
+    "fx92-off-full-none-s1.json",
+    "fx92-off-full-none-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-none-s1"
+   ],
+   "summary": [
+    "fx92-on-full-none-s1.json",
+    "fx92-on-full-none-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-none-s2"
+   ],
+   "summary": [
+    "fx92-off-full-none-s2.json",
+    "fx92-off-full-none-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-none-s2"
+   ],
+   "summary": [
+    "fx92-on-full-none-s2.json",
+    "fx92-on-full-none-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-independent-s1"
+   ],
+   "summary": [
+    "fx92-off-full-independent-s1.json",
+    "fx92-off-full-independent-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-independent-s1"
+   ],
+   "summary": [
+    "fx92-on-full-independent-s1.json",
+    "fx92-on-full-independent-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-independent-s2"
+   ],
+   "summary": [
+    "fx92-off-full-independent-s2.json",
+    "fx92-off-full-independent-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-independent-s2"
+   ],
+   "summary": [
+    "fx92-on-full-independent-s2.json",
+    "fx92-on-full-independent-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-small-s1"
+   ],
+   "summary": [
+    "fx92-off-full-small-s1.json",
+    "fx92-off-full-small-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-small-s1"
+   ],
+   "summary": [
+    "fx92-on-full-small-s1.json",
+    "fx92-on-full-small-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-small-s2"
+   ],
+   "summary": [
+    "fx92-off-full-small-s2.json",
+    "fx92-off-full-small-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-small-s2"
+   ],
+   "summary": [
+    "fx92-on-full-small-s2.json",
+    "fx92-on-full-small-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-small-s3"
+   ],
+   "summary": [
+    "fx92-off-full-small-s3.json",
+    "fx92-off-full-small-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-small-s3"
+   ],
+   "summary": [
+    "fx92-on-full-small-s3.json",
+    "fx92-on-full-small-s3.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-small-s4"
+   ],
+   "summary": [
+    "fx92-off-full-small-s4.json",
+    "fx92-off-full-small-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-small-s4"
+   ],
+   "summary": [
+    "fx92-on-full-small-s4.json",
+    "fx92-on-full-small-s4.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-open-s1"
+   ],
+   "summary": [
+    "fx92-off-full-open-s1.json",
+    "fx92-off-full-open-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-open-s1"
+   ],
+   "summary": [
+    "fx92-on-full-open-s1.json",
+    "fx92-on-full-open-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-open-s1",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-open-s1"
+   ],
+   "summary": [
+    "fx92-guard-full-open-s1.json",
+    "fx92-guard-full-open-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-open-s1",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-open-s1"
+   ],
+   "summary": [
+    "fx92-once-full-open-s1.json",
+    "fx92-once-full-open-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-off-full-open-s2"
+   ],
+   "summary": [
+    "fx92-off-full-open-s2.json",
+    "fx92-off-full-open-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-on-full-open-s2"
+   ],
+   "summary": [
+    "fx92-on-full-open-s2.json",
+    "fx92-on-full-open-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-guard-full-open-s2",
+   "args": [
+    "--arm",
+    "guard",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-guard-full-open-s2"
+   ],
+   "summary": [
+    "fx92-guard-full-open-s2.json",
+    "fx92-guard-full-open-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-once-full-open-s2",
+   "args": [
+    "--arm",
+    "once",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx92-once-full-open-s2"
+   ],
+   "summary": [
+    "fx92-once-full-open-s2.json",
+    "fx92-once-full-open-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-war-s1"
+   ],
+   "summary": [
+    "fx92-off-full-war-s1.json",
+    "fx92-off-full-war-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-war-s1"
+   ],
+   "summary": [
+    "fx92-on-full-war-s1.json",
+    "fx92-on-full-war-s1.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-off-full-war-s2"
+   ],
+   "summary": [
+    "fx92-off-full-war-s2.json",
+    "fx92-off-full-war-s2.fx92.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx92-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx92-on-full-war-s2"
+   ],
+   "summary": [
+    "fx92-on-full-war-s2.json",
+    "fx92-on-full-war-s2.fx92.json"
+   ],
+   "large": []
+  }
+ ]
+}

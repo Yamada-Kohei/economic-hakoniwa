@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^fx92-(?P<arm>off|on|guard|once)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、毎年の形（歯止めなし）で切 +30 の内"
+  },
+  {
+   "id": "money",
+   "label": "full 16 組の合計（301 ターン以降、市場・混合の島の商社の輸入）で、外貨で止まった分 ÷ 流そうとした分が、毎年の形（歯止めなし）で切より 2 ポイント以上低い"
+  },
+  {
+   "id": "got",
+   "label": "full 16 組の合計（301 ターン以降）で、市場・混合の島の届いた輸入が、入で切以上"
+  },
+  {
+   "id": "planned",
+   "label": "full 16 組の合計（301 ターン以降）で、計画経済の島の届いた輸入が、入で切の 95% 以上"
+  },
+  {
+   "id": "growth",
+   "label": "full 16 組の合計で、最後のターンの実質 GDP と人口が、どちらも入で切の 98% 以上"
+  }
+ ]
+}
