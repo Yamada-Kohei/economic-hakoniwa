@@ -1,0 +1,652 @@
+{
+ "name": "w328-reserve-renew-1203",
+ "commit": "5979459a3076d9f4b930eb9dbbcbcf14b1d8c5a8",
+ "pool": "any",
+ "files": [
+  "reserve_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w328-off-full-plan-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-plan-s1"
+   ],
+   "summary": [
+    "w328-off-full-plan-s1.json",
+    "w328-off-full-plan-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-plan-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-plan-s1"
+   ],
+   "summary": [
+    "w328-on-full-plan-s1.json",
+    "w328-on-full-plan-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-plan-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-plan-s2"
+   ],
+   "summary": [
+    "w328-off-full-plan-s2.json",
+    "w328-off-full-plan-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-plan-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-plan-s2"
+   ],
+   "summary": [
+    "w328-on-full-plan-s2.json",
+    "w328-on-full-plan-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-plan-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-plan-s3"
+   ],
+   "summary": [
+    "w328-off-full-plan-s3.json",
+    "w328-off-full-plan-s3.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-plan-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-plan-s3"
+   ],
+   "summary": [
+    "w328-on-full-plan-s3.json",
+    "w328-on-full-plan-s3.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-plan-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-plan-s4"
+   ],
+   "summary": [
+    "w328-off-full-plan-s4.json",
+    "w328-off-full-plan-s4.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-plan-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-plan-s4"
+   ],
+   "summary": [
+    "w328-on-full-plan-s4.json",
+    "w328-on-full-plan-s4.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-none-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-none-s1"
+   ],
+   "summary": [
+    "w328-off-full-none-s1.json",
+    "w328-off-full-none-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-none-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-none-s1"
+   ],
+   "summary": [
+    "w328-on-full-none-s1.json",
+    "w328-on-full-none-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-none-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-none-s2"
+   ],
+   "summary": [
+    "w328-off-full-none-s2.json",
+    "w328-off-full-none-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-none-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-none-s2"
+   ],
+   "summary": [
+    "w328-on-full-none-s2.json",
+    "w328-on-full-none-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-independent-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-independent-s1"
+   ],
+   "summary": [
+    "w328-off-full-independent-s1.json",
+    "w328-off-full-independent-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-independent-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-independent-s1"
+   ],
+   "summary": [
+    "w328-on-full-independent-s1.json",
+    "w328-on-full-independent-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-independent-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-independent-s2"
+   ],
+   "summary": [
+    "w328-off-full-independent-s2.json",
+    "w328-off-full-independent-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-independent-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-independent-s2"
+   ],
+   "summary": [
+    "w328-on-full-independent-s2.json",
+    "w328-on-full-independent-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-small-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-small-s1"
+   ],
+   "summary": [
+    "w328-off-full-small-s1.json",
+    "w328-off-full-small-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-small-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-small-s1"
+   ],
+   "summary": [
+    "w328-on-full-small-s1.json",
+    "w328-on-full-small-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-small-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-small-s2"
+   ],
+   "summary": [
+    "w328-off-full-small-s2.json",
+    "w328-off-full-small-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-small-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-small-s2"
+   ],
+   "summary": [
+    "w328-on-full-small-s2.json",
+    "w328-on-full-small-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-small-s3",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-small-s3"
+   ],
+   "summary": [
+    "w328-off-full-small-s3.json",
+    "w328-off-full-small-s3.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-small-s3",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-small-s3"
+   ],
+   "summary": [
+    "w328-on-full-small-s3.json",
+    "w328-on-full-small-s3.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-small-s4",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-small-s4"
+   ],
+   "summary": [
+    "w328-off-full-small-s4.json",
+    "w328-off-full-small-s4.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-small-s4",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-small-s4"
+   ],
+   "summary": [
+    "w328-on-full-small-s4.json",
+    "w328-on-full-small-s4.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-open-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-open-s1"
+   ],
+   "summary": [
+    "w328-off-full-open-s1.json",
+    "w328-off-full-open-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-open-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-open-s1"
+   ],
+   "summary": [
+    "w328-on-full-open-s1.json",
+    "w328-on-full-open-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-open-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-off-full-open-s2"
+   ],
+   "summary": [
+    "w328-off-full-open-s2.json",
+    "w328-off-full-open-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-open-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w328-on-full-open-s2"
+   ],
+   "summary": [
+    "w328-on-full-open-s2.json",
+    "w328-on-full-open-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-war-s1",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-war-s1"
+   ],
+   "summary": [
+    "w328-off-full-war-s1.json",
+    "w328-off-full-war-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-war-s1",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-war-s1"
+   ],
+   "summary": [
+    "w328-on-full-war-s1.json",
+    "w328-on-full-war-s1.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-off-full-war-s2",
+   "args": [
+    "--switch",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-off-full-war-s2"
+   ],
+   "summary": [
+    "w328-off-full-war-s2.json",
+    "w328-off-full-war-s2.reserve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w328-on-full-war-s2",
+   "args": [
+    "--switch",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w328-on-full-war-s2"
+   ],
+   "summary": [
+    "w328-on-full-war-s2.json",
+    "w328-on-full-war-s2.reserve.json"
+   ],
+   "large": []
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w328-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {"id": "collapse", "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"},
+  {"id": "reserve", "label": "full 16 組の合計（島×ターン、T50 から、備蓄の目安のある島）で、備蓄が目安の半分を割った割合が、入で切より低い"},
+  {"id": "famine", "label": "full 16 組の合計で、餓死のあった島×ターン（T50 から）が、入で切 +5 の内"},
+  {"id": "unmet", "label": "full 16 組の合計で、穀物の買えなかった量 ÷ 買いたい量（市場の記録、T50 から）が、入で切以下"},
+  {"id": "growth", "label": "full 16 組の合計で、最後のターンの実質 GDP と人口が、どちらも入で切の 98% 以上"}
+ ]
+}
