@@ -203,7 +203,13 @@ def test_unfilled_bids_keep_the_reason_before_the_auction_and_add_the_market_rea
         for item in traders.goods_of(f).values()
         if item.get("dir") == traders.IMPORT
     ]
-    after = [item for item in items if trade_stage.MARKET_WHY in item]
+    # 持ちすぎの分を輸出に回している財（FX-64）は、その売りが売れ残ると「圏の買い」のわけが付く。
+    # 見るのは輸入の買いのわけだけ
+    after = [
+        item
+        for item in items
+        if trade_stage.MARKET_WHY in item and traders.REEXPORT_BLOC not in item
+    ]
     assert after
     assert all(item[trade_stage.MARKET_WHY] == trade_stage.WHY_SELLERS for item in after)
     assert any(item.get("why") not in (None, trade_stage.WHY_SELLERS) for item in after)
