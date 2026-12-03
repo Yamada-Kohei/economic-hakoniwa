@@ -122,6 +122,30 @@ def test_bids_are_hidden_and_the_winner_is_shown_to_everyone(client, world):
     assert f"入札 {tender_id}番で結んだ" in html
 
 
+def test_bid_amounts_are_shown_in_the_bidders_own_currency(client, world):
+    """札を入れる国には、上限・札の下限・自分の札を今のレートで自国の通貨にした額と、入力欄の
+    レートが出る。出した国と、ログインしていない人には出ない（W-322④）。"""
+    from hakoniwa_core.trade import fx as fxrates
+
+    own, second, third, tender_id, ai, other_browser = _tender_world(client)
+    path = f"/api/islands/{second.id}/trade"
+    [row] = ai.get(path).json()["tenders"]["open"]
+    here = display.island_for_naming(second)
+    expected = fxrates.rate(here, own.id) / 10_000 if fxrates.has_rate(here, own.id) else None
+    assert row["own_rate"] > 0 and row["own_estimate"] is (expected is None)
+    if expected is not None:
+        assert row["own_rate"] == pytest.approx(expected)
+    assert row["own_cap"] == pytest.approx(row["cap"] * row["own_rate"])
+    assert row["own_floor"] == pytest.approx(row["floor"] * row["own_rate"])
+    assert row["own_my_bid"] == pytest.approx(34.04 * row["own_rate"])
+    html = other_browser.get(f"/islands/{third.id}/trade/contracts/").content.decode()
+    assert "data-own-rate=" in html and "tender-own-bid" in html and "自国の通貨で約" in html
+    [mine] = client.get(f"/api/islands/{own.id}/trade").json()["tenders"]["open"]
+    assert "own_rate" not in mine  # 出した国の通貨なので換算しない
+    [public] = Client().get(path).json()["tenders"]["open"]
+    assert "own_rate" not in public and "own_cap" not in public
+
+
 def test_pending_penalty_is_private_and_links_to_its_decision_form(client, world):
     own = _own_island(client)
     payer = world.islands.exclude(id=own.id).first()
