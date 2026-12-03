@@ -2087,19 +2087,27 @@ class Market(IslandStage):
         """直す資材の指値（回6）。ふだんは工事の資材と同じ（material_limit。高ければ待つ）。島の
         売り手がいなく海外の商人しか売っていない資材は、待っても安くならない（去る前に値上げし、
         去れば買えなくなる）ので、値幅の上端まで払う（「いつもの値段」の指値のまま1年以上直せず、
-        売り手も買い手もいるのに取引が止まった）。民営は、その値段でも直す採算が合うときだけ。"""
+        売り手も買い手もいるのに取引が止まった）。施設が自分で作っている資材（木材所の木材）も、
+        値上がりは自分の売り上げの伸びでもあるので待たずに値幅の上端まで払う（島でただ 1 つの
+        木材所が、傷んだ設備を木材の値上がりで直せず、作る量が減ったまま木材が 5 倍に上がり続けた。
+        2026-12-03 住宅の手入れ PO-67 と財政再建が両方入の時の関門の種 2）。民営は、その値段でも直す
+        採算が合うときだけ。"""
         config = ctx.config
         limits = {g: material_limit(island, config, g, width) for g in goods}
-        imported = [
+        made = fac.outputs_of(ctx.defs, f)
+        dear_ok = [
             g
             for g in goods
-            if g in books_by_good
-            and books_by_good[g].sells
-            and all(party.kind == MERCHANT for _, party in books_by_good[g].sells)
+            if made.get(g, 0) > 0
+            or (
+                g in books_by_good
+                and books_by_good[g].sells
+                and all(party.kind == MERCHANT for _, party in books_by_good[g].sells)
+            )
         ]
-        if not imported:
+        if not dear_ok:
             return limits
-        high = {g: auction.band(island.economy.prices.get(g, 1), width)[1] for g in imported}
+        high = {g: auction.band(island.economy.prices.get(g, 1), width)[1] for g in dear_ok}
         if profit is not None:
             dear = dict(prices) | high
             if not equipment.worthwhile(ctx.defs, config, f, profit, dear):
