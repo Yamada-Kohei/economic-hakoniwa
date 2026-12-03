@@ -6,7 +6,7 @@
 - 計算の中身・場面・種が違う写し、行数か中身の合わない時系列からは続けない（使う側が通しで回し直す）
 - 島と世界の欄は、写しに入るか、命令作りの前に空にするかのどちらか（欄を足したら決める）
 
-ここは小さな世界の数ターンだけ。全組（300 → 500 ターンなど）の比べは tools/measure/resume_check.py。
+ここでは小さな世界を回す。全組（300 → 500 ターンなど）の比べは tools/measure/resume_check.py。
 """
 
 from __future__ import annotations
@@ -413,6 +413,42 @@ def first_part(tmp_path: Path, scenario: str, turns: int) -> Path:
     )
     assert snap.exists(), done.stdout + done.stderr
     return snap
+
+
+def test_open_snapshot_resume_preserves_each_turn_digest(tmp_path):
+    """移民を受け入れる世界で、写しを読み込んだ直後と続きの各ターンの指紋を比べる。"""
+    turns, split = 60, 30
+    # 短時間で回せるよう島数を絞る。場面の命令と移民の処理は通常どおり動かす。
+    common = ["--scenario", "open", "--islands", "8", "--seed", "1"]
+    snapshot = tmp_path / "open-t30.json.gz"
+
+    def run(name: str, count: int, hash_seed: str, *options: str) -> list[dict]:
+        digests = tmp_path / f"{name}.jsonl"
+        result = simulate(
+            [
+                *common,
+                "--turns",
+                str(count),
+                "--out",
+                str(tmp_path / f"{name}.json"),
+                "--digests",
+                str(digests),
+                *options,
+            ],
+            hash_seed,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return [json.loads(line) for line in digests.read_text(encoding="utf-8").splitlines()]
+
+    straight = run("straight", turns, "1")
+    before = run("before", split, "1", "--save", str(snapshot))
+    resumed = run("resumed", turns - split, "2", "--load", str(snapshot))
+    assert read(tmp_path / "resumed.json")["resumed"]["from"] == split
+    assert [row["turn"] for row in straight] == list(range(1, turns + 1))
+    assert len(before) == split
+    assert world_digest(load_snapshot(str(snapshot))) == straight[split - 1]["digest"]
+    for expected, actual in zip(straight, before + resumed, strict=True):
+        assert actual == expected, f"ターン {expected['turn']} の指紋が一致しない"
 
 
 @pytest.mark.parametrize("scenario", ["small", "war"])
