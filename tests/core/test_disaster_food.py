@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import funds
+from hakoniwa_core.economy import funds, reserve
 from hakoniwa_core.economy.prices import initial_prices, usual_price
 from hakoniwa_core.log import format_log
 from hakoniwa_core.modules.market import RESERVE_SEEN, Market
@@ -157,10 +157,16 @@ def test_release_line_follows_the_import_bid(game, warmed):
     release = game.config.get("food_reserve.release")
     island.economy.ext[RESERVE_SEEN] = {"short": True, "home_unsold": 0, "made": 0}
     island.economy.prices["grain"] = scale_price(usual, 1 + release)  # いつもの値段の線の上
+    # 日持ちの近い組の入れ替えは今の値段（ここではいつもの値段の線と同じ値）で売るので、その分は
+    # 放出と別に数える（温めた世界の道筋で、入れ替えの組があるターンに当たることがある）
+    old = reserve.rotating(island, game.defs, game.config, world.turn + 1)
     sells, _ = _reserve_orders(game, world, island)
     limit = island.economy.ext[trade_traders.RESERVE_IMPORT]
     assert limit > island.economy.prices["grain"]
-    assert not any(qty for g, qty, lim in sells if lim == scale_price(usual, 1 + release))
+    at_usual_line = sum(
+        qty for g, qty, lim in sells if g == "grain" and lim == scale_price(usual, 1 + release)
+    )
+    assert at_usual_line <= old  # いつもの値段の線では放出しない（入れ替えの分だけ）
     island.economy.prices["grain"] = scale_price(limit, 1 + release)
     if stock.total(island.warehouse, "grain") <= 0:  # 放出する備蓄（温めた世界で空のことがある）
         stock.add(island.warehouse, "grain", 10 * QUANTITY_SCALE, world.turn, game.defs.goods)

@@ -190,10 +190,9 @@ def test_owners_without_income_or_wealth_move_to_workers(game, base, monkeypatch
     open_books(island)
     # 持って出る預金を持たせる（2026-11-10 に工事が海外の商人からも資材を買うようにした後は、この
     # 島の資本家階級は 24 ターン目までに預金のほとんどを出資と借金の担保に回している）
-    # 国庫の残りはターンごとに 400 万〜650 万ほど揺れるので、国庫にある分までにする（W-284 の後、
-    # 24 ターン目の国庫が 500 万を切る道筋があった）
-    grant = min(5_000_000, ledger.money(island, ledger.GOV))
-    ledger.pay(island, ledger.GOV, household(OWNERS), grant, "grant")
+    # （国庫から渡すと、住宅の手入れの資材を買い足すようになった後の道筋では国庫が足りないので、
+    # 一般の層から移す。2026-12-02 PO-67）
+    ledger.pay(island, household(GENERAL), household(OWNERS), 5_000_000, "layer_transfer")
     total = population(island)
     before = ledger.money(island, household(GENERAL))
     update_owners_cap(island, game.defs, config, total)
