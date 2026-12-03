@@ -26,7 +26,9 @@ const TREE_LIT = "#346630"; // 木の明るい側（森の地形の絵と同じ�
 const TREE_SHADE = "#2a5226"; // 木の暗い側
 const ROCK_FROM = 0.45; // これより上（頂上の高さに対する割合）から、面ごとの明るさの揺らぎを強めて岩肌らしくする
 const ROCK_FULL = 0.75; // ここで揺らぎがいちばん強い
-const TRI_VARIATION = 0.07; // 升の 2 枚の三角形の明るさの差（多角形らしさ。大きいとトゲトゲに見える）
+const TRI_VARIATION = 0.02; // 升の 2 枚の三角形の明るさの差（多角形らしさ。大きいとトゲトゲに見える）
+const SHADE_STRENGTH = 0.45; // 光と陰の差の強さ（1 で面ごとにくっきり。強すぎると角ばりすぎる）
+const FACET_SOFT = 1; // 面の向きを周りの升とどれだけならすか（0 で升ごとにくっきり、1 でなめらか）
 const SUB = 4; // 1 マスの格子の分け方（4×4 の升に、三角形 32 枚）
 const GAMMA = 1.3; // 1 より大きいと裾がなだらかに広がり、上ほど急になる（実際の山の形）
 const PEAK_BASE = 40; // 頂上の高さの物差し（ピクセル）。1 マスの山の絵の頂上（上面の真ん中から 40 ほど）
@@ -429,20 +431,23 @@ function drawTree(ctx, t, px, top) {
 }
 
 function facet(a, b, c, d, cluster, ci, cj) {
-  // 面の向き: 升の 2 本の対角線（a→c と b→d）の外積
-  const ax = c.i - a.i, ay = c.j - a.j, az = (c.h - a.h) / Z_UNIT;
-  const bx = d.i - b.i, by = d.j - b.j, bz = (d.h - b.h) / Z_UNIT;
-  let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-  if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+  // 面の向き: 升の傾きと、周り 3 升分の傾きを混ぜる（升ごとの明暗の差を控えめにし、角ばりすぎないように）
+  const H = (i, j) => Math.max(0, cluster.heightAt(i, j));
+  const ownU = (b.h + c.h - a.h - d.h) / 2, ownV = (c.h + d.h - a.h - b.h) / 2;
+  const wideU = (H(ci + 2, cj) + H(ci + 2, cj + 1) - H(ci - 1, cj) - H(ci - 1, cj + 1)) / 6;
+  const wideV = (H(ci, cj + 2) + H(ci + 1, cj + 2) - H(ci, cj - 1) - H(ci + 1, cj - 1)) / 6;
+  const nx = -(ownU + (wideU - ownU) * FACET_SOFT) / Z_UNIT;
+  const ny = -(ownV + (wideV - ownV) * FACET_SOFT) / Z_UNIT;
+  const nz = 1;
   const nl = Math.hypot(nx, ny, nz) || 1;
   const lambert = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / nl;
   const hAvg = (a.h + b.h + c.h + d.h) / 4;
   const t = hAvg / Math.max(cluster.peak, 1);
   // 面ごとに少しだけ明るさを揺らし、岩場ほど多角形らしくする
   const foot = smoothstep(0.02, 0.16, t);
-  const jitter = 1 + (0.03 + 0.05 * smoothstep(ROCK_FROM, ROCK_FULL, t)) * foot * (hash01(ci * 2 + 1, cj * 3 + 7) - 0.5);
+  const jitter = 1 + (0.015 + 0.025 * smoothstep(ROCK_FROM, ROCK_FULL, t)) * foot * (hash01(ci * 2 + 1, cj * 3 + 7) - 0.5);
   // 裾は陰を弱めて周りの平地になじませる
-  const shade = (1 + (shadeOf(lambert) - 1) * smoothstep(0.01, 0.14, t)) * jitter;
+  const shade = (1 + (shadeOf(lambert) - 1) * SHADE_STRENGTH * smoothstep(0.01, 0.14, t)) * jitter;
   let rgb = paletteAt(Math.min(1, t * 1.05));
   if (cluster.peak >= SNOW_FROM) {
     // 雪は頂上の近くだけ。雪の線は升ごとに少し揺らし、縁をぎざぎざにする
