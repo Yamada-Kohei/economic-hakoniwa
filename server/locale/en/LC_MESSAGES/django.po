@@ -1,5 +1,9 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-02 12:10+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 02:27+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: server/web/mcp.py:1817
+msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
+msgstr ""
 
 #: server/web/display.py:1575
 msgid " {turns}ターン"
@@ -29,6 +33,14 @@ msgstr "th"
 msgid " 台"
 msgstr " units"
 
+#: server/web/mcp.py:857
+msgid " 稼働 {pct}%"
+msgstr ""
+
+#: server/web/mcp.py:863
+msgid " 設備 {pct}%"
+msgstr ""
+
 #: server/web/reports.py:224
 #: server/web/reports.py:225
 msgid " 隻"
@@ -50,9 +62,17 @@ msgstr "Remove infrastructure such as the power grid and roads at ({x}, {y}), an
 msgid "({x}, {y}) 人口 {before} → {after}（住める数 {cap}、過密の度合い {before_c} → {after_c}）"
 msgstr "({x}, {y}) Population {before} → {after} (capacity {cap}, crowding {before_c} → {after_c})"
 
+#: server/web/mcp.py:854
+msgid "(マスなし)"
+msgstr ""
+
 #: hakoniwa_core/orders.py:34
 msgid "(全体)"
 msgstr "(all)"
+
+#: server/web/mcp.py:1721
+msgid "/api/ で始まる場所（?の後ろも書ける）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "1 つのスレッドは 1000 件で書けなくなります。"
@@ -77,6 +97,10 @@ msgstr "One person holding multiple countries, or impersonating another person o
 #: server/templates/web/help_ai.html
 msgid "1 分の上限を超えました。1 分ほど待てば、また使えます。AI に「道具は必要なものだけ使って」と頼むと減ります。"
 msgstr "The per-minute limit was exceeded. Wait about a minute and it can be used again. Asking the AI to \"use only the tools it needs\" reduces this."
+
+#: server/web/food_signal.py:154
+msgid "1 年前の {percent}%"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "1. AI で遊ぶとは"
@@ -193,6 +217,10 @@ msgstr "One turn is one month in the Hakoniwa calendar."
 msgid "1ターン分より重い命令"
 msgstr "Order heavier than one turn's worth"
 
+#: server/web/mcp.py:1096
+msgid "1マスの中身（地形・人口・インフラの整備度・工事）と、そこの施設の詳しい情報。自分の島なら施設の帳簿と命令に使う値も。施設の expand は、同じマスに同じ施設を建てる命令 build（建て増し・農場の次の段階への工事）の資材と工期、今は通らないわけ problem。自分の施設が生産調整中・生産停止中なら、目標を下げたわけ（在庫の何ターン分か・売れ残り・付け値と費用・安い輸入）と打てる手 slowdown。施設ごとの命令の一覧（actions）は、画面と同じく施設のページ（api_get /api/islands/<島>/facilities/<施設番号>）にある。"
+msgstr ""
+
 #: server/web/rankings.py:60
 msgid "1人あたり GDP"
 msgstr "GDP per capita"
@@ -222,11 +250,11 @@ msgstr "Price per unit"
 msgid "1回の額"
 msgstr "Amount per time"
 
-#: server/web/views.py:1255
+#: server/web/views.py:1258
 msgid "1国 {max} か所まで"
 msgstr "Up to {max} per country"
 
-#: server/web/views.py:1250
+#: server/web/views.py:1253
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
@@ -245,6 +273,10 @@ msgstr "Vs. 1 year ago"
 #: server/templates/web/help_ai.html
 msgid "2. 用意するもの"
 msgstr "2. What to prepare"
+
+#: server/web/mcp.py:1644
+msgid "200 字まで"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "24 時間に書けるのは、既定で書き込み 200 件・新しいスレッド 5 件までです。"
@@ -377,6 +409,10 @@ msgstr "An AI forgets earlier things when the conversation changes. Have the AI 
 msgid "AI 用の鍵"
 msgstr "AI key"
 
+#: server/web/mcp.py:1931
+msgid "AI 用の鍵が要ります（Authorization: Bearer <鍵>）"
+msgstr ""
+
 #: server/templates/web/help_hakoniwa.html
 msgid "AI 用の鍵と印を詳しく読む"
 msgstr "Read about AI keys and marks in detail"
@@ -413,6 +449,10 @@ msgstr "A key for having an AI (such as Claude or ChatGPT) play this country. Gi
 #: server/templates/accounts/api_keys.html
 msgid "API を直接読むときも同じヘッダーを付けます（例: GET /api/me、GET /api/islands/（島の番号）/summary）。"
 msgstr "When reading the API directly, attach the same header (example: GET /api/me, GET /api/islands/(island number)/summary)."
+
+#: server/web/mcp.py:1712
+msgid "API を読む"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "APIと試し遊びの道具では、公電の名前は letters のままです。"
@@ -578,6 +618,10 @@ msgstr "HDD (backup storage)"
 msgid "HTTPS で開いた、通知に対応するブラウザで使えます。"
 msgstr "Can be used in a browser opened over HTTPS that supports notifications."
 
+#: server/web/mcp.py:758
+msgid "I 工業団地  O オフィス街  S 商業地"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "ID"
 msgstr "ID"
@@ -600,9 +644,25 @@ msgstr "Block ID"
 msgid "JSON で送ってください"
 msgstr "Please send in JSON"
 
+#: server/web/mcp.py:1943
+msgid "JSON として読めません"
+msgstr ""
+
+#: server/web/mcp.py:1858
+msgid "JSON-RPC 2.0 の形ではありません"
+msgstr ""
+
 #: server/templates/web/help_ai.html
 msgid "MCP が使える AI。どの AI のどこに何を入れるかは「AI にゲームをつなぐ」に書きました。"
 msgstr "An AI that can use MCP. Where to put what for each AI is written in \"Connect an AI to the game\"."
+
+#: server/web/mcp.py:1925
+msgid "MCP の版 {version} には対応していません"
+msgstr ""
+
+#: server/web/mcp.py:1849
+msgid "MCP の道具 %s でエラー"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "Mac（YOURNAME を自分の Mac のユーザー名に替える。ターミナルで whoami と打つと出ます）"
@@ -652,8 +712,8 @@ msgstr "Posts by blocked people, IDs and words are folded away and hidden (press
 msgid "NG の書き込み（押すと開きます）"
 msgstr "Blocked post (press to open)"
 
+#: server/web/mcp.py:1651
 #: server/templates/board/_nav.html
-#: server/templates/board/ng.html
 #: server/templates/board/ng.html
 msgid "NG の設定"
 msgstr "Block settings"
@@ -666,18 +726,31 @@ msgstr "There are no block settings."
 msgid "NG は人・ID・言葉で決められ、当たった書き込みは折りたたまれます。"
 msgstr "Blocks are set by person, ID and word, and matching posts are folded away."
 
+#: server/web/mcp.py:1657
+msgid "NG を足す・外す"
+msgstr ""
+
 #: server/templates/web/help_ai.html
 msgid "OpenAI の手引き（2026 年 11 月）で確かめた範囲では、ChatGPT の Web とスマホのアプリには、決まった鍵を付けて MCP につなぐ方法がありません（つなぐには OAuth のサインインが要り、このゲームはまだ対応していません）。ChatGPT のアカウントで遊ぶときは Codex（コマンドラインやエディタの拡張）を使います。"
 msgstr "As far as checked in OpenAI's guide (November 2026), ChatGPT's Web and phone apps have no way to connect to MCP with a fixed key (connecting requires OAuth sign-in, which this game does not yet support). When playing with a ChatGPT account, use Codex (command line or editor extension)."
 
-#: server/web/views.py:522
-#: server/web/views.py:531
+#: server/web/views.py:525
+#: server/web/views.py:534
 msgid "PNG の画像を選んでください"
 msgstr "Please choose a PNG image"
+
+#: server/web/mcp.py:1430
+#: server/web/mcp.py:1450
+msgid "PNG を base64 にした文字"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "Python 3.12 以上を入れます（python.org から。Windows では入れるときに「Add python.exe to PATH」に印を付けます）。"
 msgstr "Install Python 3.12 or later (from python.org. On Windows, tick \"Add python.exe to PATH\" when installing)."
+
+#: server/web/mcp.py:778
+msgid "Q インフラの工事の列に並んだマス  C 建設中の施設のマス"
+msgstr ""
 
 #: server/web/server_status.py:166
 msgid "SSD（/）"
@@ -696,6 +769,18 @@ msgstr "Windows (PowerShell)"
 #: server/templates/web/log.html
 msgid "Y"
 msgstr "Y"
+
+#: server/web/mcp.py:673
+msgid "[手引き {start}〜{end} 字目／全 {total} 字"
+msgstr ""
+
+#: server/web/mcp.py:1658
+msgid "action=add で NG を足す。kind は word（word に言葉）・ident（word に ID、または thread とnumber で書き込みを指す）・person（thread と number で書き込みを指す。誰かは分からないまま保存）。action=remove で id の NG を外す。"
+msgstr ""
+
+#: server/web/mcp.py:1893
+msgid "arguments はオブジェクトで送ってください"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "changes(since=前に読んだターン): 前に読んだときから後に起きたこと（ターンログ・変わった指標・命令の結果・届いた公電）だけを読みます。毎回画面を全部読むより、ずっと少ない回数で済みます。"
@@ -725,6 +810,10 @@ msgstr "Write in config.toml"
 msgid "diary_set で、したことと次に見ることを日誌に書きます。"
 msgstr "With diary_set, write what was done and what to check next in the diary."
 
+#: server/web/mcp.py:995
+msgid "general（既定）は詳しい仕組み、start は入門、hakoniwa は従来の箱庭との違い、ai は AI で遊ぶ人向け、terms は利用規約"
+msgstr ""
+
 #: server/templates/web/help_ai.html
 msgid "hk.py は Python の標準の部品だけで書いた 1 つのファイルで、中身はだれでも読めます。"
 msgstr "hk.py is a single file written using only Python's standard components, and anyone can read its contents."
@@ -741,9 +830,17 @@ msgstr "Write hk.py in the settings file"
 msgid "iPhone・iPad は Safari の共有から「ホーム画面に追加」し、ホーム画面から開いてボタンを押してください。"
 msgstr "On iPhone and iPad, use \"Add to Home Screen\" from Safari's share, open it from the home screen, and press the button."
 
+#: server/web/mcp.py:456
+msgid "id は命令の番号（summary の orders.pending の id）です"
+msgstr ""
+
 #: server/web/api.py:1191
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
+
+#: server/web/mcp.py:517
+msgid "intro・era・new_era のどれかを指定してください"
+msgstr ""
 
 #: server/web/api.py:1507
 msgid "last は更新履歴の番号（整数）にしてください"
@@ -757,9 +854,38 @@ msgstr "Read letters and the board with letters / board, and write replies if ne
 msgid "orders の一覧を JSON で送ってください"
 msgstr "Send the list of orders as JSON in orders"
 
+#: server/web/mcp.py:422
+msgid "orders は {kind, payload} の一覧で送ってください"
+msgstr ""
+
+#: server/web/mcp.py:806
+msgid "overlay は {overlays} のどれかです"
+msgstr ""
+
+#: server/web/mcp.py:369
+msgid "page は {pages} のどれかです"
+msgstr ""
+
+#: server/web/mcp.py:1138
+msgid "page=market のときの財（例 coal）"
+msgstr ""
+
+#: server/web/mcp.py:1867
+msgid "params はオブジェクトで送ってください"
+msgstr ""
+
 #: server/web/trade.py:583
 msgid "partner_route の統計名の形が違います: {name}"
 msgstr "partner_route statistic name has the wrong form: {name}"
+
+#: server/web/mcp.py:528
+#: server/web/mcp.py:540
+msgid "png_base64（PNG を base64 にした文字）か clear=true を指定してください"
+msgstr ""
+
+#: server/web/mcp.py:635
+msgid "remove には id（board_ng で読める NG の番号）を指定してください"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "sage"
@@ -769,9 +895,17 @@ msgstr "sage"
 msgid "sage を付けるとスレッドを上げません。"
 msgstr "Adding sage does not bump the thread."
 
+#: server/web/mcp.py:383
+msgid "section は {sections} のどれかです"
+msgstr ""
+
 #: server/templates/web/help_ai.html
 msgid "summary: 国の要約（今月すべきこと・主な指標・止まった施設とわけ・市場で買えなかった物・飢えている家計・注意・次にすること・並んでいる命令）を読みます。"
 msgstr "summary: reads the country summary (what to do this month, main indicators, stopped facilities and why, goods that could not be bought on the market, starving households, warnings, what to do next, queued orders)."
+
+#: server/web/mcp.py:1529
+msgid "true で過去ログ"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "whoami: 今のターンと次の更新の時刻、未読の公電の数を見ます。"
@@ -819,6 +953,10 @@ msgstr "{days} days {hours} hours"
 msgid "{day} {number} 人目"
 msgstr "{day} visitor no. {number}"
 
+#: server/web/mcp.py:720
+msgid "{d}: {lo}〜{hi} 人"
+msgstr ""
+
 #: server/web/facility_page.py:123
 msgid "{engineers} / {needed} 人"
 msgstr "{engineers} / {needed} people"
@@ -827,7 +965,7 @@ msgstr "{engineers} / {needed} people"
 msgid "{foreign}（{name}建て。自国通貨で約 {own}）"
 msgstr "{foreign} (denominated in {name}. About {own} in own currency)"
 
-#: server/web/todo.py:268
+#: server/web/todo.py:270
 msgid "{from_name}から条約「{title}」の提案が届いています。署名か断りを選びます"
 msgstr "A proposal for the treaty \"{title}\" has arrived from {from_name}. Choose to sign or decline"
 
@@ -859,7 +997,7 @@ msgstr "Amount of {good} used (facility raw materials)"
 msgid "{good}の値段（1{unit}）"
 msgstr "Price of {good} (per 1{unit})"
 
-#: server/web/todo.py:191
+#: server/web/todo.py:193
 msgid "{good}の品不足が {turns} ターン続いています"
 msgstr "The shortage of {good} has lasted {turns} turns"
 
@@ -915,6 +1053,10 @@ msgstr "{island} State-owned Company {number}"
 msgid "{kind, payload} の形で送ってください"
 msgstr "Send in the form {kind, payload}"
 
+#: server/web/mcp.py:871
+msgid "{kind}・{product}"
+msgstr ""
+
 #: server/web/display.py:1471
 msgid "{label}・{shown}"
 msgstr "{label} · {shown}"
@@ -947,7 +1089,7 @@ msgstr "{label} (create \"{name}\")"
 msgid "{layer}{suffix}"
 msgstr "{layer}{suffix}"
 
-#: server/web/overview.py:466
+#: server/web/overview.py:476
 msgid "{layer}の家計（{persons} 人）が飢えています: "
 msgstr "Households in {layer} ({persons} people) are starving: "
 
@@ -963,7 +1105,15 @@ msgstr "{message} · {_subsidy_target}"
 msgid "{message}・{_subsidy_target} {rate}%、{_until}"
 msgstr "{message} · {_subsidy_target} {rate}%, {_until}"
 
-#: server/web/overview.py:1045
+#: server/web/mcp.py:1895
+msgid "{method} には答えられません"
+msgstr ""
+
+#: server/web/mcp.py:1841
+msgid "{missing} が要ります"
+msgstr ""
+
+#: server/web/overview.py:1056
 msgid "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
 msgstr "Sellers could not supply the amount {names} wanted to buy. Build a facility that makes it, or, if the national warehouse has stock, put it up for sale via \"National warehouse trading\" on the market screen"
 
@@ -1104,15 +1254,15 @@ msgstr "{name}: unit no. {unit}"
 msgid "{name}: 部隊 {unit} 番 → ({x}, {y})"
 msgstr "{name}: unit no. {unit} → ({x}, {y})"
 
-#: server/web/todo.py:165
+#: server/web/todo.py:167
 msgid "{name}が止まっています（{status}）"
 msgstr "{name} has stopped ({status})"
 
-#: server/web/todo.py:250
+#: server/web/todo.py:252
 msgid "{name}が破綻し、処理を待っています。救済・引き継ぎ・清算から選びます（選ばなければ次のターンに引き継ぎ）"
 msgstr "{name} has failed and awaits a decision. Choose bailout, takeover, or liquidation (if you do not choose, it will be taken over next turn)"
 
-#: server/web/overview.py:820
+#: server/web/overview.py:830
 msgid "{name}と{state}です"
 msgstr "It is {name}, {state}"
 
@@ -1139,6 +1289,10 @@ msgstr "Country of {name}"
 #: server/web/reports.py:456
 msgid "{name}の平均の整備度"
 msgstr "Average maintenance level of {name}"
+
+#: server/web/mcp.py:786
+msgid "{name}の整備度を 10 で割った数（9 は 90% 以上）"
+msgstr ""
 
 #: server/web/display.py:1525
 #: server/web/display.py:2101
@@ -1183,7 +1337,15 @@ msgstr "{name} (Company {number})"
 msgid "{name}（休止中。停戦と講和だけ）"
 msgstr "{name} (suspended. Ceasefire and peace only)"
 
-#: server/web/views.py:1139
+#: server/web/mcp.py:877
+msgid "{name}（島 {island_id}）ターン {turn}"
+msgstr ""
+
+#: server/web/mcp.py:819
+msgid "{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}"
+msgstr ""
+
+#: server/web/views.py:1142
 msgid "{n} 万"
 msgstr "{n}0 thousand"
 
@@ -1191,13 +1353,21 @@ msgstr "{n}0 thousand"
 msgid "{owner}・{accounting}"
 msgstr "{owner} · {accounting}"
 
-#: server/web/todo.py:293
+#: server/web/todo.py:295
 msgid "{partner}から二国間契約の申し込みが来ています（こちらが{side}: {good} 1ターン {quantity} {unit}・1単位 {price}）。受けるか断るかを選びます"
 msgstr "A bilateral contract offer has arrived from {partner} (you would be the {side}: {good}, {quantity} {unit} per turn, {price} per unit). Choose to accept or decline"
+
+#: server/web/mcp.py:118
+msgid "{path} はありません"
+msgstr ""
 
 #: server/web/facility_page.py:88
 msgid "{pct}（工期 {turns} ターン）"
 msgstr "{pct} (construction period {turns} turns)"
+
+#: server/web/food_signal.py:146
+msgid "{percent}%"
+msgstr ""
 
 #: hakoniwa_core/naming.py:125
 msgid "{place}第{number}"
@@ -1210,6 +1380,10 @@ msgstr "Fields for {recipe_name} {share_pct}%"
 #: server/web/reports.py:445
 msgid "{side}・{flow}"
 msgstr "{side} · {flow}"
+
+#: server/web/mcp.py:155
+msgid "{status}: {text}"
+msgstr ""
 
 #: server/web/slowdown.py:380
 msgid "{steps}ことができます。"
@@ -1278,9 +1452,17 @@ msgstr "Price of {what}"
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
-#: server/web/views.py:1222
+#: server/web/views.py:1225
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
+
+#: server/web/mcp.py:826
+msgid "~ 海  - 浅瀬  . 値のない陸"
+msgstr ""
+
+#: server/web/mcp.py:884
+msgid "~ 海  - 浅瀬  . 平地  T 森  ^ 山  # 町  @ 首都  F 施設  f 工事中"
+msgstr ""
 
 #: server/templates/web/market_good.html
 msgid "← 市場の一覧へ"
@@ -1297,6 +1479,10 @@ msgstr "→"
 #: server/templates/board/thread.html
 msgid "↓"
 msgstr "↓"
+
+#: server/web/mcp.py:727
+msgid "、"
+msgstr ""
 
 #: server/web/display.py:846
 msgid "、{turn_text}に値下げ"
@@ -1323,21 +1509,25 @@ msgstr ", tariffs, export subsidies, import quotas, embargoes and aid are"
 msgid "。"
 msgstr "."
 
-#: server/web/overview.py:488
+#: server/web/overview.py:498
 msgid "。このターンに {count} 人が亡くなりました"
 msgstr ". {count} people died this turn"
 
-#: server/web/views.py:1237
+#: server/web/views.py:1240
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
-#: server/web/overview.py:642
+#: server/web/overview.py:652
 msgid "。打てる手: "
 msgstr ". Available moves: "
 
-#: server/web/overview.py:480
+#: server/web/overview.py:490
 msgid "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
 msgstr ". The nutrition shortfall is {months} months' worth; people start dying at {deaths} months' worth"
+
+#: server/web/mcp.py:677
+msgid "。続きは offset={end}"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "「>>3-5」と書くと 3 番から 5 番までまとめて返信できます（1 つの範囲は 10 件まで）。"
@@ -1691,6 +1881,7 @@ msgstr "When a good cannot use up its allocation with the amount offered for sal
 msgid "いいえ"
 msgstr "No"
 
+#: server/web/mcp.py:1625
 #: server/templates/web/help.html
 msgid "いいね"
 msgstr "Like"
@@ -1729,7 +1920,7 @@ msgstr "Now"
 msgid "いますべきこと"
 msgstr "What to do now"
 
-#: server/web/overview.py:478
+#: server/web/overview.py:488
 msgid "いまは食べられていますが、体はまだ戻っていません"
 msgstr "They are eating now, but their bodies have not yet recovered"
 
@@ -1806,7 +1997,7 @@ msgstr "Freight and port fees that could not be paid for lack of money"
 msgid "お金が足りず払えなかった関税"
 msgstr "Tariffs that could not be paid for lack of money"
 
-#: server/web/overview.py:415
+#: server/web/overview.py:425
 msgid "お金が足りず買えません"
 msgstr "Cannot buy: not enough money"
 
@@ -1875,6 +2066,10 @@ msgstr "This side's bid"
 #: server/web/server_status.py:386
 msgid "この 1 分の平均"
 msgstr "This 1-minute average"
+
+#: server/web/mcp.py:1918
+msgid "この Origin からは使えません"
+msgstr ""
 
 #: server/templates/web/help_start.html
 #: server/templates/web/help_start.html
@@ -1987,7 +2182,7 @@ msgstr "This country's firms, the number and types of operating facilities, and 
 msgid "この国の元首"
 msgstr "Head of state of this country"
 
-#: server/web/views.py:512
+#: server/web/views.py:515
 msgid "この国の持ち主だけが書き換えられます"
 msgstr "Only the owner of this country can edit this"
 
@@ -2080,6 +2275,10 @@ msgstr "An administrator has hidden this introduction. If you rewrite it, it wil
 msgid "この規約を変えたときは、掲示板の「運営からの告知」で知らせます。"
 msgstr "When these terms are changed, notice is given in \"Announcements from management\" on the board."
 
+#: server/web/mcp.py:1000
+msgid "この言葉から読み始める"
+msgstr ""
+
 #: server/templates/web/market_good.html
 msgid "この資源に出ている命令"
 msgstr "Orders given for this resource"
@@ -2120,6 +2319,10 @@ msgstr "Things that must not be done"
 #: server/templates/web/help.html
 msgid "すぐ全員が辞めるのではなく、遅配が続くほど働き手が少しずつ辞め、幸福度と政情も下がります。"
 msgstr "Not everyone quits at once; the longer arrears continue, the more workers gradually quit, and happiness and the political situation also fall."
+
+#: server/web/mcp.py:898
+msgid "すでに島があります（1人1島）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "すでに持つ国債の売却・利払い・償還は、制限を変えても続きます。"
@@ -2386,7 +2589,7 @@ msgstr "Not in any trade bloc"
 msgid "どの貿易圏にも入っていません。"
 msgstr "Not in any trade bloc."
 
-#: server/web/todo.py:373
+#: server/web/todo.py:375
 msgid "どの貿易圏にも入っていません。入れる貿易圏が {count} あります"
 msgstr "Not a member of any trade bloc. There are {count} trade blocs you can join"
 
@@ -2417,7 +2620,7 @@ msgstr "None"
 msgid "なし（圏の市場で買った荷に関税をかけない決まり）"
 msgstr "None (rule not to levy tariffs on cargo bought on the bloc market)"
 
-#: server/web/overview.py:1041
+#: server/web/overview.py:1052
 msgid "など"
 msgstr "etc."
 
@@ -2479,6 +2682,10 @@ msgstr " happiness of"
 msgid "の所得（1ターン）"
 msgstr " income of (per turn)"
 
+#: server/web/mcp.py:815
+msgid "の整備度"
+msgstr ""
+
 #: server/web/reports.py:72
 msgid "の栄養不足の累積月数"
 msgstr " cumulative months of malnutrition of"
@@ -2533,27 +2740,27 @@ msgstr "Allocate unemployed people remaining after normal employment. People doi
 msgid "へ。"
 msgstr " to."
 
-#: server/web/todo.py:259
+#: server/web/todo.py:261
 msgid "ほかに処理を待っている銀行が {n} あります"
 msgstr "There are {n} other banks awaiting a decision"
 
-#: server/web/todo.py:200
+#: server/web/todo.py:202
 msgid "ほかに品不足の続いている品目が {n} あります"
 msgstr "There are {n} other goods with ongoing shortages"
 
-#: server/web/todo.py:174
+#: server/web/todo.py:176
 msgid "ほかに止まっている施設が {n} か所あります"
 msgstr "There are {n} other stopped facilities"
 
-#: server/web/todo.py:309
+#: server/web/todo.py:311
 msgid "ほかに申し込まれた契約が {n} 件あります"
 msgstr "There are {n} other contract offers"
 
-#: server/web/todo.py:344
+#: server/web/todo.py:346
 msgid "ほかに罰金を決める入札の契約が {n} 件あります"
 msgstr "There are {n} other bidding contracts with penalties to decide"
 
-#: server/web/todo.py:277
+#: server/web/todo.py:279
 msgid "ほかに返事をしていない条約の提案が {n} 件あります"
 msgstr "There are {n} other treaty proposals awaiting your reply"
 
@@ -2569,9 +2776,17 @@ msgstr "Wars with other countries continue."
 msgid "ほかの国には名前も場所も分からず、俯瞰図やターンログにも出ません。"
 msgstr "Other countries do not know its name or place, and it does not appear in overviews or turn logs."
 
+#: server/web/mcp.py:1460
+msgid "ほかの国の公開ページに一言（80 字まで。誰でも読める）を残す（1つの国が 24 時間に残せる数には上限がある）。"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "ほかの国の船を借りて運んだときの運賃も、運んだ国の輸出と借りた国の輸入に数えます。"
 msgstr "Freight when carrying using another country's borrowed ship is also counted in the carrying country's exports and the borrowing country's imports."
+
+#: server/web/mcp.py:1317
+msgid "ほかの島に公電を送る（非公開。すぐ届く。1つの島から送れる数には 24 時間の上限がある）。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "ほかの工場も、空いた工業団地のマスにも建て増しの場所にも建てられないときは、指定のない人の住んでいないマスに建ちます。"
@@ -2592,6 +2807,10 @@ msgstr "There are no other trade blocs."
 #: server/templates/web/fx.html
 msgid "ほかの通貨（目安）"
 msgstr "Other currencies (guideline)"
+
+#: server/web/mcp.py:1713
+msgid "ほかの道具にない JSON API を読む（GET。/api/ で始まる場所だけ）。例: /api/islands/4/facilities/12（施設のページ）、/api/islands/4/facilities/12/book（施設の帳簿の推移）、/api/world/trade（世界の貿易）、/api/world/fleets（世界の艦隊）、/api/islands/4/military（軍。ほかの国には兵の総数と見えた艦隊）。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "まず、前の月に雇っていた人をそのまま雇い続けます。雇いたい人数が減った施設では、遠いマスの人から減らします。"
@@ -2631,13 +2850,17 @@ msgstr "None yet."
 msgid "まだスレッドがありません。"
 msgstr "There are no threads yet."
 
-#: server/web/overview.py:945
+#: server/web/overview.py:956
 msgid "まだ一度も更新されていません。初めの施設 {count} か所は「稼働準備中」で、次の更新で動き出します。命令を出さなくても島は動きます"
 msgstr "This island has not been updated yet. Its first {count} facilities are \"preparing to operate\" and will start at the next update. The island keeps running even if you issue no orders"
 
 #: server/templates/web/country.html
 msgid "まだ一言はありません。"
 msgstr "No messages yet."
+
+#: server/web/mcp.py:403
+msgid "まだ並べていません。confirm の命令（index は送った列の位置）の notes を読み、このままでよければ同じ orders に confirm: true を付けて set_orders を出し直してください。違っていたら直して出し直してください"
+msgstr ""
 
 #: server/templates/web/rankings.html
 msgid "まだ企業がありません。"
@@ -2705,6 +2928,10 @@ msgstr "Not yet connected to foreign exchange"
 msgid "まだ経験のある産業はありません。"
 msgstr "There are no experienced industries yet."
 
+#: server/web/mcp.py:165
+msgid "まだ自分の島がありません。found で建国してください"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "まだ観測・集計していない値は 0 ではありません。"
 msgstr "Values not yet observed or tallied are not 0."
@@ -2721,9 +2948,17 @@ msgstr "No records yet."
 msgid "まだ貿易を始めた国がありません。"
 msgstr "No country has started trading yet."
 
+#: server/web/mcp.py:410
+msgid "まだ足していません。confirm の notes を読み、このままでよければ同じ kind と payload に confirm: true を付けて add_order を出し直してください"
+msgstr ""
+
 #: server/templates/web/rankings.html
 msgid "まだ集計がありません。"
 msgstr "There is no tally yet."
+
+#: server/web/mcp.py:1955
+msgid "まとめ送信は 1 回に {max_batch} 件までです（{count} 件）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "もう一度押すと外れます。"
@@ -2781,6 +3016,10 @@ msgstr "Account and country"
 msgid "アカウントは 1 人 1 つ、国は 1 つのアカウントに 1 つです。1 人で何か国も持つことはできません（家族などで同じ接続元から登録したいときは、先に登録した人が「不具合を報告」の「そのほか」で知らせてください）。"
 msgstr "One account per person, one country per account. One person cannot hold multiple countries (if family members etc. want to register from the same connection source, the person who registered first should notify via \"Other\" in \"Report a bug\")."
 
+#: server/web/mcp.py:973
+msgid "アカウント・自分の島（番号・国名・AI の印）・世界のターンと日付・次の更新時刻・未読の公電の数。"
+msgstr ""
+
 #: server/web/models.py:24
 msgid "アクセスカウンタ"
 msgstr "Access counter"
@@ -2823,6 +3062,10 @@ msgstr "Milestone visitor"
 msgid "キリ番ゲッター様の一覧にお名前を載せました。"
 msgstr "Your name has been added to the milestone visitors list."
 
+#: server/web/mcp.py:932
+msgid "クレジット"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "グラフの欠測は線を切り、観測された 0 は 0 と表示します。"
 msgstr "Missing data in graphs breaks the line; an observed 0 is shown as 0."
@@ -2855,6 +3098,10 @@ msgstr "If you find a game bug or odd display, if logged in, open ⚙ at the top
 msgid "ゲームの不具合をわざと使って、ほかの国に損をさせたり大きく得をしたりすること（見つけたら「不具合を報告」で知らせてください）"
 msgstr "Deliberately using a game bug to make other countries lose or to gain greatly (if found, notify via \"Report a bug\")"
 
+#: server/web/mcp.py:1369
+msgid "ゲームの不具合・おかしな表示・分かりにくい所を運営に報告する。書くのは何が起きたか（text）だけでよい（kind は bug・display・rule・other のどれか。任意。url は開いていた画面があれば）。島・ターン・ゲームの版・直前に出した命令はサーバーが自動で添える。返る id が報告番号。1人が 24 時間に送れる数には上限があり、同じ文は重ねて送れない。"
+msgstr ""
+
 #: server/templates/web/terms.html
 msgid "ゲームの中の命令・出来事・統計・書き込みは、巻き戻しと不具合の調べのために残します。"
 msgstr "Orders, events, statistics and posts in the game are kept for rollback and bug investigation."
@@ -2862,6 +3109,10 @@ msgstr "Orders, events, statistics and posts in the game are kept for rollback a
 #: server/templates/web/terms.html
 msgid "ゲームの中の戦争・裏切り・条約破りは遊び方のうちで、この決まりの違反ではありません。"
 msgstr "Wars, betrayals and treaty-breaking in the game are part of play, and are not violations of these rules."
+
+#: server/web/mcp.py:982
+msgid "ゲームの中の手引き（/help/、詳しい仕組み）を文字で読む。遊び始める前に全部読む。find で見出しや言葉から、offset で続きから読める。which=start なら入門（/help/start/。最初の1年・困ったとき・施設の状態の言葉）、which=hakoniwa なら従来の箱庭を遊んだ人向けの手引き（/help/hakoniwa/）、which=ai なら AI で遊ぶ人向けの手引き（/help/ai/。鍵・つなぎ方・毎ターンの回し方・上限）、which=fx なら為替の効き方と打てる手（/help/fx/）、which=terms なら利用規約（/terms/）。"
+msgstr ""
 
 #: server/templates/base.html
 msgid "ゲームの数字・仕組み"
@@ -2915,6 +3166,10 @@ msgstr "Copy the \"更新履歴:\" lines from commits into the top update histor
 msgid "サーバーに大きな負荷をかけること（短い間の大量の読み込み、ログインの試しすぎなど）や、許されていない所に入ろうとすること"
 msgstr "Putting a large load on the server (mass reading in a short time, too many login attempts, and so on) or trying to enter places not permitted"
 
+#: server/web/mcp.py:1850
+msgid "サーバーの中でエラーが起きました"
+msgstr ""
+
 #: server/web/server_status.py:434
 msgid "サーバーの様子"
 msgstr "Server status"
@@ -2952,14 +3207,23 @@ msgstr "On a phone, you can slide the diagram sideways to view it."
 msgid "スレッド"
 msgstr "Thread"
 
+#: server/web/mcp.py:1560
+msgid "スレッドに書き込む（誰でも読める）。本文の >>番号 でその番号に返信でき、返された人に知らせが行く。identity は anon（名無し。name に名前、名前#秘密 でトリップ）かcountry（自分の国名で書く）。sage=true で上げない。登録してしばらく・連投・書きすぎは断られる。"
+msgstr ""
+
 #: server/templates/board/log.html
 msgid "スレッドの数が上限を超えて落ちたスレッドです。読めますが書けません。"
 msgstr "Threads that were dropped because the number of threads exceeded the cap. You can read them but not post to them."
+
+#: server/web/mcp.py:1536
+msgid "スレッドの書き込み（番号付き、1 つのスレッドは 1000 件まで）。省くと最後のページ。page（100 件ずつ）・latest（最後の N 件）・from と to（番号の範囲）のどれかで選ぶ。名前は名前欄・トリップ・ID（板ごと・日ごと）・国名で書いたときの島。replied_by は返信が付いた番号。NG に当たったものは本文が null（show_ng=true で出す）。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "スレッドの題名は 100 字までです。"
 msgstr "Thread titles can be up to 100 characters."
 
+#: server/web/mcp.py:1579
 #: server/templates/board/forum.html
 msgid "スレッドを立てる"
 msgstr "Create a Thread"
@@ -2975,6 +3239,14 @@ msgstr "Swap (Foreign Currency Lending Between Central Banks)"
 #: server/templates/web/help_ai.html
 msgid "ターミナルで次の 1 行を打ちます（hk_xxxx を自分の鍵に替える）。Claude Code の中で /mcp と打つと、つながったか見られます。"
 msgstr "Type the following line in the terminal (replace hk_xxxx with your own key). In Claude Code, typing /mcp lets you check whether it connected."
+
+#: server/web/mcp.py:224
+msgid "ターン"
+msgstr ""
+
+#: server/web/mcp.py:1048
+msgid "ターン since より後に起きたこと: ターンログ（24 ターン分まで）・変わった指標・実行した命令の結果・届いた公電。前に読んだターンを since に渡す。"
+msgstr ""
 
 #: server/web/display.py:929
 msgid "ターン {turn} まで"
@@ -3005,7 +3277,7 @@ msgid "ターンを更新中です。命令が次回に回ることがありま�
 msgstr "The turn is being updated. Orders may be carried over to the next update."
 
 #: server/web/island_nav.py:56
-#: server/templates/web/log.html
+#: server/web/mcp.py:1058
 #: server/templates/web/log.html
 msgid "ターンログ"
 msgstr "Turn Log"
@@ -3014,6 +3286,10 @@ msgstr "Turn Log"
 #: server/templates/web/island_home.html
 msgid "ターンログをすべて見る"
 msgstr "View the full turn log"
+
+#: server/web/mcp.py:1059
+msgid "ターンログ（from〜to、24 ターン分まで。省くと最後のターン）。kind で出来事の種類、facility で施設の種類を絞れます。公開してよい行だけを返します。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "ターン更新では、部隊や艦隊の動き（上陸もこのときにします） → 海の戦い → 陸の戦闘 → 占領 → ミサイル → 補給の順に進みます。"
@@ -3130,6 +3406,14 @@ msgstr "Page"
 msgid "ページの応答"
 msgstr "Page Response"
 
+#: server/web/mcp.py:1548
+msgid "ページ（1 から、または last）"
+msgstr ""
+
+#: server/web/mcp.py:225
+msgid "ページ（1 から）"
+msgstr ""
+
 #: server/web/island_nav.py:18
 #: server/web/island_nav.py:18
 #: server/templates/web/help_start.html
@@ -3143,6 +3427,10 @@ msgstr "The trade row of \"What to do this month\" on Home (contracts proposed t
 #: server/templates/web/help.html
 msgid "ホームの国勢"
 msgstr "National Status on Home"
+
+#: server/web/mcp.py:1095
+msgid "マス"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "マスのない施設（商業・サービス業）は、座標でなく種類で指します。"
@@ -3226,6 +3514,10 @@ msgstr "Monolith"
 #: server/templates/web/found.html
 msgid "ランダムな形にする"
 msgstr "Make It a Random Shape"
+
+#: server/web/mcp.py:1681
+msgid "ランダムな形の島と勧められた首都で建国する（1人1島。島がないときだけ）。resources は地下資源 2 つまで（stone・iron_ore・coal など。鋼鉄には iron_ore と coal）。ほかの国がもう選んだ資源の数は api_get /api/founding/cells の resource_counts（nations は数えた国の数）。"
+msgstr ""
 
 #: server/templates/web/top.html
 msgid "リンクしてくださる方は、このバナーをお使いください（下の HTML を貼るだけです）。"
@@ -3327,6 +3619,10 @@ msgstr "Change login name"
 msgid "・"
 msgstr ", "
 
+#: server/web/mcp.py:1083
+msgid "・infra:<インフラの種類>（例 infra:road）。"
+msgstr ""
+
 #: server/web/templatetags/order_tags.py:25
 msgid "・{late} 件は次のターン以降に回ります"
 msgstr " - {late} of them carry over to the next turn or later"
@@ -3367,7 +3663,7 @@ msgstr "If you change many things at once, you cannot tell which one worked. The
 msgid "一度見つけた国とその同盟国には、その後も見えます。"
 msgstr "Once found, a country and its allies remain visible afterwards."
 
-#: server/web/overview.py:636
+#: server/web/overview.py:646
 msgid "一番使えていないのは{name}で、届いたのは要る量の {pct}%"
 msgstr "The worst supplied is {name}, which received {pct}% of the amount needed"
 
@@ -3537,6 +3833,10 @@ msgstr "Raising the floor does not necessarily increase buyers."
 msgid "不具合を報告"
 msgstr "Report a bug"
 
+#: server/web/mcp.py:1368
+msgid "不具合を報告する"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "不可侵や同盟を破る宣戦・賠償の未払い・経済の条項の違反は、違反として記録されます。"
 msgstr "Declarations of war that break non-aggression or alliance, unpaid reparations, and violations of economic clauses are recorded as violations."
@@ -3582,6 +3882,7 @@ msgstr "Make everything in shortage yourself → Consider division of labor from
 msgid "与党の議席"
 msgstr "Ruling Party Seats"
 
+#: server/web/mcp.py:1268
 #: server/templates/base.html
 msgid "世界"
 msgstr "World"
@@ -3616,6 +3917,10 @@ msgstr "World population"
 msgid "世界の企業"
 msgstr "Firms of the World"
 
+#: server/web/mcp.py:1269
+msgid "世界の島の一覧（番号・国名・持ち主・自分の島か・AI の印・気候・世界マップの位置）と、全部の島の最近の出来事（recent）・ゲームの更新履歴（updates）・管理人より（message）・リンク集（links）。"
+msgstr ""
+
 #: server/templates/web/top.html
 msgid "世界の様子"
 msgstr "State of the world"
@@ -3624,7 +3929,7 @@ msgstr "State of the world"
 msgid "世界の画面"
 msgstr "World Screen"
 
-#: hakoniwa_core/autoplan.py:1550
+#: hakoniwa_core/autoplan.py:1678
 msgid "世界の貿易圏"
 msgstr "World Trade Bloc"
 
@@ -3641,15 +3946,19 @@ msgstr "See the World's Awards and Recipient Countries"
 msgid "世界の輸出額（1ターン）"
 msgstr "World exports (per turn)"
 
+#: server/web/mcp.py:1332
 #: server/templates/web/news.html
 #: server/templates/web/news.html
-#: server/templates/web/world_nav.html
 msgid "世界の近況"
 msgstr "Recent Developments in the World"
 
 #: server/templates/web/help.html
 msgid "世界の近況（上の「世界」の中）は、全部の国の主な出来事を新しい順に並べたものです。"
 msgstr "Recent Developments in the World (under \"World\" above) lists the main events of all countries in newest-first order."
+
+#: server/web/mcp.py:1333
+msgid "世界の近況（誰でも読める）。全部の国の主な出来事（建国・選挙・憲法の改正・災害・倒産・称号・条約・戦争など）の新しい順。国ごとの年表は report page=country。"
+msgstr ""
 
 #: server/templates/web/world.html
 #: server/templates/web/world.html
@@ -3664,6 +3973,14 @@ msgstr "On the world map, your country is a solid yellow line, other countries c
 #: server/templates/web/military.html
 msgid "世界マップで艦隊を選び、航海先を指定できます。"
 msgstr "On the world map, you can select a fleet and specify its sailing destination."
+
+#: server/web/mcp.py:923
+msgid "世界マップに空いた区画がありません"
+msgstr ""
+
+#: server/web/mcp.py:1704
+msgid "世界マップの区画 [x, y]（省くと空きから選ぶ）"
+msgstr ""
 
 #: server/templates/web/found.html
 msgid "世界マップの場所"
@@ -3950,7 +4267,7 @@ msgstr "Bilateral contracts"
 msgid "二国間契約"
 msgstr "Bilateral Contract"
 
-#: server/web/views.py:359
+#: server/web/views.py:362
 msgid "二国間契約と入札"
 msgstr "Bilateral contracts and bidding"
 
@@ -4034,8 +4351,8 @@ msgid "人件費と運営費の組は、公務員・国庫直轄の施設・教�
 msgstr "The personnel and operating cost group covers civil servants, facilities directly under the treasury, education, public order, and soldiers' wages and food, and in a planned economy also includes price subsidies. Personnel and operating costs in the same group are reduced by the same ratio if there is not enough."
 
 #: server/web/display.py:2486
+#: server/web/mcp.py:683
 #: server/web/rankings.py:39
-#: server/web/rankings.py:58
 msgid "人口"
 msgstr "Population"
 
@@ -4060,6 +4377,10 @@ msgstr "Population and Towns"
 msgid "人口の内訳（階級ごと）"
 msgstr "Population Breakdown (by Class)"
 
+#: server/web/mcp.py:726
+msgid "人口の段（{ranges}、9: {top} 人以上）"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "人口は出生と死亡、移民の出入りで変わります（移民は下の「国をまたぐ移民と仕送り」）。"
 msgstr "Population changes through births and deaths and immigration in and out (for immigration, see \"Cross-Border Immigration and Remittances\" below)."
@@ -4072,7 +4393,7 @@ msgstr "Staffing Plan"
 msgid "人員計画で人数の枠を決めている施設には、その枠までしか入りません。"
 msgstr "Facilities for which the staffing plan sets a headcount quota can only take in people up to that quota."
 
-#: server/web/views.py:767
+#: server/web/views.py:770
 msgid "人員計画で決めた人数の枠で人が足りません。計画の画面で枠を見直します。"
 msgstr "There are not enough people within the staffing quotas set in the personnel plan. Review the quotas on the planning screen."
 
@@ -4152,7 +4473,7 @@ msgstr "Current Price"
 msgid "今の命令"
 msgstr "Current Orders"
 
-#: server/web/views.py:729
+#: server/web/views.py:732
 msgid "今の売り値では原料代や賃金などの作る費用をまかなえず、止まっています。かっこの中に製品と原料が出ます。原料が安くなるか、製品が高く売れるようになると戻ります。"
 msgstr "It has stopped because the current selling price cannot cover production costs such as materials and wages. The product and materials are shown in parentheses. It will resume when materials become cheaper or the product sells for more."
 
@@ -4254,19 +4575,23 @@ msgstr "A guide that sets out all the rules of how it works. If you are playing 
 msgid "他国に捕らわれている自国の兵"
 msgstr "Your Soldiers Held Captive in Another Country"
 
-#: server/web/views.py:328
+#: server/web/mcp.py:1459
+msgid "他国のページに一言を残す"
+msgstr ""
+
+#: server/web/views.py:331
 msgid "他国の島のため、国全体の数と貿易圏の加盟だけを表示しています（契約・商社・船団・荷の中身は島の持ち主だけが見られます）。"
 msgstr "This is another country's island, so only country-wide figures and trade bloc membership are shown (contracts, trading companies, fleets, and cargo details are visible only to the island's owner)."
 
-#: server/web/views.py:243
+#: server/web/views.py:246
 msgid "他国の島のため、国全体の統計だけを表示しています。"
 msgstr "This is another country's island, so only country-wide statistics are shown."
 
-#: server/web/views.py:272
+#: server/web/views.py:275
 msgid "他国の島のため、国全体の統計と企業の一覧だけを表示しています。"
 msgstr "This is another country's island, so only country-wide statistics and the list of companies are shown."
 
-#: server/web/views.py:292
+#: server/web/views.py:295
 msgid "他国の施設のため、地図のマスの窓と同じ中身だけを表示しています。"
 msgstr "This is another country's facility, so only the same contents as the map tile window are shown."
 
@@ -4393,7 +4718,7 @@ msgstr "Closed"
 msgid "休業手当"
 msgstr "Furlough Allowance"
 
-#: server/web/overview.py:719
+#: server/web/overview.py:729
 msgid "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
 msgstr "While you were away, {count} ceasefires / peace settlements were concluded on your behalf (see the diplomacy screen)"
 
@@ -4481,6 +4806,10 @@ msgstr "Resident"
 msgid "住民が買う物"
 msgstr "What Residents Buy"
 
+#: server/web/mcp.py:743
+msgid "住民のいるマスが受け取れた電力の割合（0〜9 は 10% 刻み、* は足りている）。= は送電線のマス"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "住民のいるマスに当たると、住民の5%が亡くなり、3割が逃げます。逃げた人の中から難民も出ます。"
 msgstr "If a tile with residents is hit, 5% of the residents die and 30% flee. Refugees also emerge from among those who fled."
@@ -4519,7 +4848,7 @@ msgstr "If the regime falls, re-choose the regime on the military screen before 
 msgid "体制が倒れました。体制を選び直してください。"
 msgstr "The regime has fallen. Please re-choose the regime."
 
-#: server/web/todo.py:319
+#: server/web/todo.py:321
 msgid "体制が倒れました。体制を選び直します"
 msgstr "The regime has fallen. Choose a new regime"
 
@@ -4556,7 +4885,7 @@ msgstr "The regime is the very form of the country. Do not change it as a trial.
 msgid "体制を変えた後の混乱期間"
 msgstr "Confusion Period After Changing the Regime"
 
-#: server/web/overview.py:578
+#: server/web/overview.py:588
 msgid "体制を変えた後の混乱期間です（ターン {until} まで）"
 msgstr "This is the turmoil period after a regime change (until turn {until})"
 
@@ -4572,11 +4901,15 @@ msgstr "Re-Choose the Regime"
 msgid "何が起きたかだけ書いてください。開いていた画面・ターン・ゲームの版・直前の命令などは自動で添えます。"
 msgstr "Please write only what happened. The screen you had open, the turn, the game version, and your last orders are attached automatically."
 
+#: server/web/mcp.py:1378
+msgid "何が起きたか（2000 字まで）"
+msgstr ""
+
 #: server/templates/base.html
 msgid "何が起きましたか"
 msgstr "What happened?"
 
-#: server/web/views.py:542
+#: server/web/views.py:545
 msgid "何をするのか分かりません"
 msgstr "I don't know what to do"
 
@@ -4818,7 +5151,7 @@ msgstr "A bankrupt facility does not stop. The bank that lent the most, as recei
 msgid "倒産と差し押さえ"
 msgstr "Bankruptcy and Seizure"
 
-#: server/web/overview.py:553
+#: server/web/overview.py:563
 msgid "倒産・閉鎖で売りに出している施設が {count} か所あります"
 msgstr "There are {count} facilities for sale due to bankruptcy or closure"
 
@@ -5154,6 +5487,7 @@ msgstr "If the capitalist class, not the original firm, looks at actual earnings
 msgid "元号を選ぶときだけ"
 msgstr "Only when choosing an era name"
 
+#: server/web/mcp.py:934
 #: server/templates/web/country.html
 msgid "元首"
 msgstr "Head of state"
@@ -5161,6 +5495,10 @@ msgstr "Head of state"
 #: server/templates/web/help.html
 msgid "元首の像"
 msgstr "Statue of the Leader"
+
+#: server/web/mcp.py:1698
+msgid "元首の名前"
+msgstr ""
 
 #: server/templates/web/military.html
 #: server/templates/web/military_text.html
@@ -5216,7 +5554,7 @@ msgstr "Tabs in the Entrance"
 msgid "入国者数（移住。帰国者を含む。1ターン）"
 msgstr "Number of Arrivals (immigration, including returnees. 1 turn)"
 
-#: server/web/overview.py:1084
+#: server/web/overview.py:1095
 msgid "入国者数（移住。帰国者を含む）"
 msgstr "Arrivals (migration, including returnees)"
 
@@ -5238,7 +5576,7 @@ msgstr "Bid and Penalty Rules"
 msgid "入札の一覧"
 msgstr "Bid List"
 
-#: server/web/todo.py:336
+#: server/web/todo.py:338
 msgid "入札の契約 {contract}番で届かなかった分の罰金を、取るか許すか契約をやめるかを選べます（決めないと発生から {turns} ターン後に取ります）"
 msgstr "For bidding contract No. {contract}, you can choose whether to collect or forgive the penalty for the undelivered amount, or to end the contract (if you do not decide, the penalty is collected {turns} turns after it arises)"
 
@@ -5437,6 +5775,10 @@ msgstr "What Official Messages Cannot Do"
 msgid "公電とは"
 msgstr "What Are Official Messages"
 
+#: server/web/mcp.py:1297
+msgid "公電の一覧"
+msgstr ""
+
 #: server/templates/letters/no_island.html
 msgid "公電は、自分の島を持つ人が国どうしで送り合うものです。"
 msgstr "Official messages are sent between countries by people who hold their own islands."
@@ -5445,12 +5787,17 @@ msgstr "Official messages are sent between countries by people who hold their ow
 msgid "公電は送るとすぐに届き、発信国と宛先国の持ち主だけが読めます。"
 msgstr "Official messages arrive as soon as they are sent, and can be read only by the owners of the sending country and the destination country."
 
-#: server/web/todo.py:109
+#: server/web/mcp.py:1308
+msgid "公電を1通読む（届いた公電は既読になる）。"
+msgstr ""
+
+#: server/web/mcp.py:1307
+#: server/web/todo.py:111
 msgid "公電を読む"
 msgstr "Read official dispatches"
 
+#: server/web/mcp.py:1316
 #: server/templates/letters/nav.html
-#: server/templates/letters/new.html
 #: server/templates/letters/new.html
 msgid "公電を送る"
 msgstr "Send an Official Message"
@@ -5663,7 +6010,7 @@ msgstr "Number of People Wishing to Emigrate under Emigration Restrictions (per 
 msgid "出国者数（移住。1ターン）"
 msgstr "Number of Emigrants (immigration out. 1 turn)"
 
-#: server/web/overview.py:1085
+#: server/web/overview.py:1096
 msgid "出国者数（移住）"
 msgstr "Departures (migration)"
 
@@ -5685,6 +6032,10 @@ msgstr "Allow Shop Opening Applications"
 msgid "出来事"
 msgstr "Events"
 
+#: server/web/mcp.py:1068
+msgid "出来事の種類（ログの kind）"
+msgstr ""
+
 #: server/templates/web/log.html
 msgid "出来事の種類（代表の文）"
 msgstr "Event Type (Leader's Sentence)"
@@ -5697,7 +6048,7 @@ msgstr "There are no events."
 msgid "出来事も目標を動かします。債務不履行は15ポイント下げ、36ターンかけて元に戻ります。体制を変えた後の混乱期間と、首都の政府の建物が壊れている間は、それぞれ10ポイント下げます。"
 msgstr "Events also move the target. A default lowers it by 15 points and returns to normal over 36 turns. During the confusion period after changing the regime and while the capital's government building is broken, each lowers it by 10 points."
 
-#: server/web/overview.py:1081
+#: server/web/overview.py:1092
 msgid "出生数"
 msgstr "Births"
 
@@ -5897,6 +6248,10 @@ msgstr "Change from Previous Turn"
 #: server/templates/web/fx.html
 msgid "前ターン比がプラスなら、相手の通貨が高くなった（自国通貨が安くなった）ことを表します。"
 msgstr "If the change from the previous turn is positive, it means the other currency became more expensive (your currency became cheaper)."
+
+#: server/web/mcp.py:1047
+msgid "前回からの差分"
+msgstr ""
 
 #: server/templates/web/top.html
 #: server/templates/web/top.html
@@ -6162,7 +6517,7 @@ msgstr "Cost (cost + 10%)"
 msgid "原料"
 msgstr "Raw Materials"
 
-#: server/web/views.py:726
+#: server/web/views.py:729
 msgid "原料が品切れで買えません。原料を作る施設を建てるか、輸入します。"
 msgstr "Cannot buy materials: they are out of stock. Build a facility that makes them, or import them."
 
@@ -6637,7 +6992,7 @@ msgstr "Administrative Power is spent even if rejected. After queuing an order, 
 msgid "告知のスレッドを開くと、そのスレッドのお知らせだけ見たことになります。"
 msgstr "Opening an announcement thread marks only that thread's notices as seen."
 
-#: server/web/views.py:481
+#: server/web/views.py:484
 #: server/templates/web/market_good.html
 #: server/templates/web/politics.html
 msgid "命令"
@@ -6699,10 +7054,15 @@ msgstr "Intervention buying by order is separate from this passive cap."
 msgid "命令に追加"
 msgstr "Add to Orders"
 
-#: server/web/overview.py:905
-#: server/web/todo.py:95
+#: server/web/overview.py:916
+#: server/web/todo.py:97
 msgid "命令のページへ"
 msgstr "To the orders page"
+
+#: server/web/mcp.py:1177
+#: server/web/mcp.py:1236
+msgid "命令の中身"
+msgstr ""
 
 #: server/web/budget_guide.py:248
 msgid "命令の住宅の工事の残りの資材 {housing_works}・国の床の手入れ（1年） {housing_upkeep}"
@@ -6731,7 +7091,7 @@ msgstr "The order list changed on another screen or tool after you read it. Relo
 msgid "命令の列が次の月へ残ったり、議会で否決されたりすることがあります。1ターン分より重い命令も、先頭で行政力がまだ使われていなければ、その月の行政力を全部使って実行されます。途中で行政力が足りなくなった命令から下は翌月以降へ繰り越されます。政情が悪化すると行政力も減り、暴動や内戦につながります。税・賃金・物価・失業と、命令の結果を一緒に確かめます。"
 msgstr "The order queue may carry over to the next month or be rejected by parliament. An order heavier than one turn's worth is also carried out using all of that month's Administrative Power, if it is at the front and no Administrative Power has been used yet. Orders from the one where Administrative Power runs out onward carry over to the next month or later. If stability worsens, Administrative Power also falls, leading to riots and civil war. Check taxes, wages, prices, unemployment together with order results."
 
-#: server/web/overview.py:1069
+#: server/web/overview.py:1080
 msgid "命令の列が空です。命令は次の更新のときに上から実行されます（1ターンに実行できる数は行政力まで）"
 msgstr "The order queue is empty. Orders are executed from the top at the next update (the number executable per turn is limited by administrative capacity)"
 
@@ -6739,9 +7099,17 @@ msgstr "The order queue is empty. Orders are executed from the top at the next u
 msgid "命令の列の後ろに追加しました。ターン更新で実行されます。"
 msgstr "Added to the back of the order queue. It will be carried out at the turn update."
 
+#: server/web/mcp.py:1183
+msgid "命令の列を置き換える"
+msgstr ""
+
 #: server/templates/web/island_home.html
 msgid "命令の列を見る"
 msgstr "View the order queue"
+
+#: server/web/mcp.py:316
+msgid "命令の列・行政力・今の政策（税・予算・金融）・最近の命令の結果"
+msgstr ""
 
 #: server/templates/web/orders.html
 msgid "命令の列（次のターンに上から実行）"
@@ -6759,6 +7127,15 @@ msgstr "Order Execution and Carryover"
 #: server/templates/web/help.html
 msgid "命令の工事がなくても、役所が決まった事業として工事を並べます。"
 msgstr "Even with no ordered works, government offices line up works as standing works."
+
+#: server/web/mcp.py:1259
+msgid "命令の番号（summary の orders.pending の id）"
+msgstr ""
+
+#: server/web/mcp.py:1175
+#: server/web/mcp.py:1234
+msgid "命令の種類（defs section=orders の id）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "命令の重さ"
@@ -6790,6 +7167,18 @@ msgstr "Orders are added to the back of the queue and executed at the turn updat
 msgid "命令は次の更新で、行政力の分だけ列の上から実行され、残りは次のターンに回ります。急ぐ命令を上に並べ替えます。"
 msgstr "At the next update, orders are executed from the top up to the Administrative Power available, and the rest moves to the next turn. Reorder urgent orders to the top."
 
+#: server/web/mcp.py:1166
+msgid "命令を1つ、自分の島の今の状態で確かめる（並べる前に使う）。建設なら通勤圏の人手も返す。打ち間違いに見える命令（相場から離れた指値・1 ターンの生産より多い量など）か戻せない命令（取り壊しなど）なら、set_orders で聞く確かめの文を confirm に返す。"
+msgstr ""
+
+#: server/web/mcp.py:1249
+msgid "命令を1つ消す"
+msgstr ""
+
+#: server/web/mcp.py:1218
+msgid "命令を1つ足す"
+msgstr ""
+
 #: server/templates/web/help_start.html
 msgid "命令を出さなくても島は動きます。まずは何ターンか更新を待ち、何が足りないかを見てから手を打つのが基本です。一度にたくさん変えると、どれが効いたのか分からなくなります。"
 msgstr "The island moves even without orders. The basics are to wait a few turns of updates first, see what is lacking, and then act. Changing many things at once makes it unclear what worked."
@@ -6805,6 +7194,10 @@ msgstr "Issuing an order means it is carried out → check Administrative Power,
 #: server/templates/web/help.html
 msgid "命令を列に追加しただけでは決まらず、ターン更新でその命令を実行するときに採決します。"
 msgstr "Just adding an order to the queue does not decide it; the vote happens when the order is executed at the turn update."
+
+#: server/web/mcp.py:1165
+msgid "命令を確かめる"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "命令を足す前に、出る町と着く町の人口・住める数・過密の変わりと、運ぶ費用を、確かめの文で見せます。"
@@ -6908,7 +7301,7 @@ msgstr "Items and Natural Conditions"
 msgid "品目どうしのつながりを図で見るには"
 msgstr "To see how items connect in a diagram"
 
-#: server/web/todo.py:195
+#: server/web/todo.py:197
 msgid "品目のページへ"
 msgstr "To the goods page"
 
@@ -7168,6 +7561,10 @@ msgstr "Set up the country page"
 msgid "国のページ・記念碑・賞"
 msgstr "Country Page, Monuments, and Awards"
 
+#: server/web/mcp.py:1016
+msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げたわけと打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減のわけ（population_changes）、飢えている家計の層とそのわけ（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。"
+msgstr ""
+
 #: server/web/reports.py:1131
 #: server/web/reports.py:1215
 #: server/templates/web/market.html
@@ -7260,6 +7657,10 @@ msgstr "Country Public Page"
 msgid "国の公開ページ（入口の「国」の中の「国の紹介」）は誰でも読めます。国旗（PNG）と紹介文、国ごとの紀年（世界の暦のまま・建国紀元・元号）、年表、来訪者の一言が載ります。"
 msgstr "The country's public page (under \"Country\" at the entrance, \"Country Introduction\") can be read by anyone. It carries the flag (PNG) and introduction text, the country's own dating (world calendar as-is, founding era, or era name), a chronology, and visitor comments."
 
+#: server/web/mcp.py:305
+msgid "国の公開ページ（国旗・元首・体制・通貨・人口・紹介文・年表・来訪者の一言。日付はその国の選んだ紀年。年表は timeline_text で wiki にそのまま貼れる文でも読める）"
+msgstr ""
+
 #: server/templates/web/news_kind.html
 msgid "国の出来事"
 msgstr "Country Events"
@@ -7292,6 +7693,14 @@ msgstr "Remaining state facility works {works} · remaining infrastructure works
 msgid "国の日誌"
 msgstr "Country Journal"
 
+#: server/web/mcp.py:1491
+msgid "国の日誌を書く"
+msgstr ""
+
+#: server/web/mcp.py:1476
+msgid "国の日誌を読む"
+msgstr ""
+
 #: server/templates/web/military_text.html
 msgid "国の番号"
 msgstr "Country Number"
@@ -7305,10 +7714,18 @@ msgid "国の穀物の備蓄の目安は、住民の食べる量の2ターン分
 msgstr "The guide for state grain reserves is 2 turns' worth of what residents eat. Groups about to spoil are sold at the current price before they spoil, and shortfalls are topped up gradually."
 
 #: server/web/island_nav.py:54
-#: server/web/views.py:465
+#: server/web/views.py:468
 #: server/templates/web/country.html
 msgid "国の紹介"
 msgstr "Country introduction"
+
+#: server/web/mcp.py:1395
+msgid "国の紹介文と紀年を書く"
+msgstr ""
+
+#: server/web/mcp.py:1015
+msgid "国の要約"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "国は命令「住宅の建設（国の床）」で、町のマスや町を置ける空いた平地に国の床を足せます（日本の公営住宅・シンガポールの HDB）。"
@@ -7346,7 +7763,7 @@ msgstr "Government Bond Auctions and Default"
 msgid "国債の利回り"
 msgstr "Government Bond Yield"
 
-#: server/web/overview.py:514
+#: server/web/overview.py:524
 msgid "国債の利回りが上限の {maximum}% に張り付いています。市場が求める利回りはこれより高いかもしれません"
 msgstr "The government bond yield is stuck at its cap of {maximum}%. The yield the market wants may be higher"
 
@@ -7435,6 +7852,7 @@ msgstr "National statistics"
 msgid "国勢の一覧"
 msgstr "National Overview List"
 
+#: server/web/mcp.py:1690
 #: server/web/models.py:62
 msgid "国名"
 msgstr "Country name"
@@ -7623,7 +8041,7 @@ msgstr "When the Treasury Budget Is Short"
 msgid "国庫の収入と支出"
 msgstr "Treasury Revenue and Spending"
 
-#: server/web/views.py:763
+#: server/web/views.py:766
 msgid "国庫の同じ項目の年の予算が足りません。予算を増やすか、優先度を上げます。"
 msgstr "The annual treasury budget for the same item is insufficient. Increase the budget or raise its priority."
 
@@ -7659,6 +8077,7 @@ msgstr "Direct-treasury-control contractors do not exchange payments, and pay wa
 msgid "国旗"
 msgstr "National flag"
 
+#: server/web/mcp.py:1420
 #: server/templates/web/country.html
 msgid "国旗を上げる"
 msgstr "Raise the national flag"
@@ -7716,15 +8135,27 @@ msgstr "Defense Spending (annual amount)"
 msgid "国際人口移動（1ターン）"
 msgstr "International Population Movement (1 turn)"
 
+#: server/web/mcp.py:1342
 #: server/templates/hall/hall.html
 #: server/templates/hall/hall.html
-#: server/templates/web/diplomacy.html
 msgid "国際会議場"
 msgstr "International Conference Hall"
+
+#: server/web/mcp.py:1354
+msgid "国際会議場に公開の声明を出す（すぐ載る。1つの島が出せる数には 24 時間の上限がある）。条約の提案や宣戦は、命令（set_orders。propose_treaty・declare_war）で行う。条約の条項は、停戦・講和・不可侵・同盟・核を持たない約束 no_nuclear と、経済の取り決め（貿易圏 bloc・契約 contract・固定相場 peg・通貨の融通 swap・援助 aid・人の行き来 free_movement・難民 refugees）。"
+msgstr ""
+
+#: server/web/mcp.py:1353
+msgid "国際会議場に声明を出す"
+msgstr ""
 
 #: server/templates/hall/hall.html
 msgid "国際会議場の項目"
 msgstr "International Conference Hall Items"
+
+#: server/web/mcp.py:1343
+msgid "国際会議場（誰でも読める公開の声明の場）。いまの戦争の状態と効いている条約、声明と、条約・宣戦・停戦・講和の出来事の新しい順の並び。自分の島の詳しい状態と命令の選択肢は report page=diplomacy。"
+msgstr ""
 
 #: server/templates/web/fx.html
 #: server/templates/web/fx.html
@@ -7841,7 +8272,7 @@ msgstr "Land and residents remain with the original country, but facilities cann
 msgid "土地と命令"
 msgstr "Land and Orders"
 
-#: server/web/views.py:812
+#: server/web/views.py:815
 msgid "土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"
 msgstr "Civil engineering contractors are working in line with the amount of construction they have taken on. This is not a bug."
 
@@ -7944,6 +8375,10 @@ msgstr "Place Name"
 msgid "地名と施設の名前"
 msgstr "Place Names and Facility Names"
 
+#: server/web/mcp.py:1699
+msgid "地名の作風"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "地名の変更"
 msgstr "Rename Place"
@@ -7958,7 +8393,7 @@ msgstr "Place names are given automatically per island district in the chosen st
 
 #: server/web/island_nav.py:19
 #: server/web/island_nav.py:19
-#: server/templates/web/facilities.html
+#: server/web/mcp.py:1077
 msgid "地図"
 msgstr "Map"
 
@@ -8032,7 +8467,7 @@ msgstr "Map Record"
 msgid "地図はドラッグで移動、Ctrl＋ホイールか＋－ボタンで拡大縮小できます。スマートフォンでは2本指で拡大縮小できます。通常のホイールはページをスクロールします。"
 msgstr "Drag to move the map; zoom with Ctrl + wheel or the + / − buttons. On a smartphone, pinch with two fingers to zoom. A plain wheel scrolls the page."
 
-#: server/web/overview.py:904
+#: server/web/overview.py:915
 msgid "地図へ"
 msgstr "To the map"
 
@@ -8200,7 +8635,7 @@ msgstr "In a month when it is not put up for sale, the amount wanted is recorded
 msgid "売りは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。"
 msgstr "Selling is up to what remains after state works, infrastructure upkeep, and equipment repairs use warehouse goods first."
 
-#: server/web/overview.py:417
+#: server/web/overview.py:427
 msgid "売りはありましたが、ほかの買い手に買い負けたか値段が合わず買えません"
 msgstr "There were sellers, but you were outbid by other buyers or the price did not match, so you could not buy"
 
@@ -8305,7 +8740,7 @@ msgstr "If goods remain unsold, the asking price falls from the next turn and sa
 msgid "売れ行きが落ちても、施設が1か月に減らせる人には上限があります。減らせるのは、自然に辞める人（月に1%ほど）に、その段の割合を足した分までです。余った人は雇ったまま賃金を払い、作る量だけ落とします。"
 msgstr "Even if sales fall, there is a cap on the people a facility can reduce in one month. It can reduce up to the people who leave naturally (about 1% per month) plus that stage's ratio. Surplus people stay hired and are paid wages, and only the amount produced is lowered."
 
-#: server/web/views.py:756
+#: server/web/views.py:759
 msgid "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。地図の窓に、わけと打てる手が出ます。"
 msgstr "It has lowered its production to 0 in line with sales and stopped (red dot on the map). The map window shows the reason and the moves available."
 
@@ -8313,7 +8748,7 @@ msgstr "It has lowered its production to 0 in line with sales and stopped (red d
 msgid "売れ行きに合わせて作る量を減らしています。"
 msgstr "The amount made is reduced in line with sales."
 
-#: server/web/views.py:749
+#: server/web/views.py:752
 msgid "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。地図の窓に、目標を下げたわけと打てる手が出ます。"
 msgstr "It keeps producing while reducing output in line with sales. This is not a bug. The map window shows why the target was lowered and the moves available."
 
@@ -8409,7 +8844,7 @@ msgstr "After the change there is a confusion period; productivity and the stabi
 msgid "外す"
 msgstr "Remove"
 
-#: server/web/views.py:433
+#: server/web/views.py:436
 #: server/templates/letters/list.html
 #: server/templates/letters/no_island.html
 msgid "外交"
@@ -8452,15 +8887,19 @@ msgstr "Diplomacy Screen"
 msgid "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
 msgstr "On the Diplomacy screen, check the state of war and occupation, and propose a ceasefire or peace with \"Propose Treaty\"."
 
-#: server/web/todo.py:92
-#: server/web/todo.py:105
-#: server/web/todo.py:278
+#: server/web/todo.py:94
+#: server/web/todo.py:107
+#: server/web/todo.py:280
 msgid "外交の画面へ"
 msgstr "To the diplomacy screen"
 
 #: server/templates/web/diplomacy.html
 msgid "外交の項目"
 msgstr "Diplomacy Items"
+
+#: server/web/mcp.py:290
+msgid "外交（戦争の状態・効いている条約・終わった条約・条約の違反の記録。持ち主には返事待ちの条約の提案と、宣戦・条約の命令の選択肢。経済の条項は terms に中身が出る。戦争の mutual は互いの宣戦で、どちらにも奇襲が付かない）"
+msgstr ""
 
 #: server/web/trade.py:1304
 msgid "外国"
@@ -8600,6 +9039,10 @@ msgstr "Foreign currency holdings are foreign currencies held respectively by th
 #: server/web/reports.py:228
 msgid "外貨の持ち高（今のレートで自国通貨に直した額）"
 msgstr "Foreign Currency Holdings (amount converted into home currency at the current rate)"
+
+#: server/web/food_signal.py:152
+msgid "外貨の残り"
+msgstr ""
 
 #: server/templates/web/help_fx.html
 msgid "外貨の稼ぎが増え、払いが減ります。一番長く効く手です。"
@@ -8766,9 +9209,9 @@ msgstr "Contracts and aid, when their period or number of times ends, complete t
 msgid "契約のタブの奥（産業政策と援助）"
 msgstr "Deep in the Contract tab (industrial policy and aid)"
 
-#: server/web/todo.py:335
-#: server/web/todo.py:310
-#: server/web/todo.py:305
+#: server/web/todo.py:337
+#: server/web/todo.py:312
+#: server/web/todo.py:307
 msgid "契約のタブへ"
 msgstr "To the contracts tab"
 
@@ -8887,7 +9330,7 @@ msgstr "School Capacity"
 msgid "学校・大学"
 msgstr "Schools & Universities"
 
-#: server/web/views.py:779
+#: server/web/views.py:782
 msgid "学校・大学の教材が高く、教育費で買えません。教育費を見直します。"
 msgstr "Teaching materials for schools and universities are expensive and cannot be bought from the education budget. Review education spending."
 
@@ -8913,7 +9356,7 @@ msgstr "Beaten by cheap imports: the cheapest seller was {who}, which sold {name
 msgid "完全失業率"
 msgstr "Full Unemployment Rate"
 
-#: server/web/todo.py:218
+#: server/web/todo.py:220
 msgid "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を確かめます"
 msgstr "The full unemployment rate rose from {was} to {is_}. Check stopped facilities, public works, and unemployment benefits"
 
@@ -8928,6 +9371,18 @@ msgstr "The full unemployment rate is the share of unemployed in the labor force
 #: server/templates/web/help.html
 msgid "定期的に（既定では12ターンごとに）原価を確かめ、差が決めた幅（既定では原価の±20%）を超えた財だけ、卸の値段を原価に改めます。"
 msgstr "Periodically (every 12 turns by default), check costs, and for goods whose difference exceeds the set width (by default ±20% of cost), revise the wholesale price to cost."
+
+#: server/web/mcp.py:1146
+msgid "定義"
+msgstr ""
+
+#: server/web/mcp.py:1147
+msgid "定義データ。section=orders は命令ごとの表示名・要る行政力・中身の形（JSON Schema）・議会の採決・実行まで伏せるか。facilities は施設の労働者・原料・生産物・建設の資材。ids で絞れる。"
+msgstr ""
+
+#: server/web/mcp.py:1323
+msgid "宛先の島の番号"
+msgstr ""
 
 #: server/templates/letters/letter.html
 #: server/templates/letters/list.html
@@ -9053,11 +9508,11 @@ msgstr "Automobiles Held by Households"
 msgid "家計が買った量 ×（小売 − 卸）は、プラスなら取引税として国庫に入り、マイナスなら価格の補助として国庫が売り手に払います（市場の段の終わりに差し引き）。"
 msgstr "Amount households bought × (retail − wholesale) goes into the treasury as a transaction tax if positive, and if negative the treasury pays the seller as a price subsidy (netted at the end of the market stage)."
 
-#: server/web/overview.py:615
+#: server/web/overview.py:625
 msgid "家計が電気料金を払えず、要る電気の {percent}% を使えていません"
 msgstr "Households cannot pay their electricity bills and are not using {percent}% of the electricity they need"
 
-#: server/web/overview.py:980
+#: server/web/overview.py:991
 msgid "家計が電気料金を払えず、電気を控えています（発電は売れ残っています）。命令の欄で、{remedies}を考えます"
 msgstr "Households cannot pay their electricity bills and are conserving power (generated power is going unsold). Consider {remedies} in the orders column"
 
@@ -9493,6 +9948,10 @@ msgstr "Island Shape"
 msgid "島の形と地形"
 msgstr "Island Shape and Terrain"
 
+#: server/web/mcp.py:1078
+msgid "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態のわけ。overlay で画面の「重ねて表示」と同じ地図: "
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "島の気候は、建国のときに選んだ世界マップの区画の行で決まり、上から寒冷・温帯・熱帯です。決まった気候は変わりません。"
 msgstr "The island's climate is decided by the row of the world-map sector chosen at founding: from the top, Cold, Temperate, Tropical. The decided climate does not change."
@@ -9512,6 +9971,10 @@ msgstr "On the island screen you can see the groups that could not eat, months o
 #: server/templates/web/log.html
 msgid "島の画面へ戻る"
 msgstr "Back to the Island Screen"
+
+#: server/web/mcp.py:223
+msgid "島の番号（省くと自分の島）"
+msgstr ""
 
 #: server/templates/web/help_hakoniwa.html
 msgid "島の計画を決める"
@@ -9565,7 +10028,11 @@ msgstr "Construction & Infrastructure"
 msgid "工事・区域・送電線・住宅・地名・部隊の移動など、場所を見て決める命令は地図で出します。"
 msgstr "Orders decided by looking at a place — construction, zones, power lines, housing, place names, unit movement and so on — are issued on the map."
 
-#: server/web/views.py:716
+#: server/web/mcp.py:689
+msgid "工事中"
+msgstr ""
+
+#: server/web/views.py:719
 msgid "工事中です。人手・資材・お金が足りないと、かっこの中にわけが出ます。"
 msgstr "Under construction. If labor, materials, or money are lacking, the reason appears in parentheses."
 
@@ -9609,9 +10076,13 @@ msgstr "Building a factory is"
 msgid "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。わけはターンログに出ます。"
 msgstr "No industrial park (market / mixed economy; use \"Designate Industrial Park / Office District\"). Raw materials or construction materials are not made on the island (make them domestically, or put them up for sale from the state warehouse). Not profitable, or the bank will not lend. The reason appears in the turn log."
 
-#: server/web/overview.py:1007
+#: server/web/overview.py:1018
 msgid "工業団地に、民営の{name}に合う空いたマスがありません（地形・資源・通勤圏）。合うマスを工業団地にしてください"
 msgstr "There is no empty tile in the industrial zone suitable for a private {name} (terrain, resources, commuting range). Designate a suitable tile as industrial zone"
+
+#: server/web/mcp.py:687
+msgid "工業団地・オフィス街"
+msgstr ""
 
 #: server/templates/web/help_start.html
 msgid "工業団地・税・予算・インフラ"
@@ -9659,7 +10130,7 @@ msgid "市中銀行の外国の国債"
 msgstr "Foreign Government Bonds of Commercial Banks"
 
 #: server/web/island_nav.py:27
-#: server/web/views.py:200
+#: server/web/views.py:203
 #: server/templates/web/chain.html
 msgid "市場"
 msgstr "Market"
@@ -9694,7 +10165,7 @@ msgstr "Goods put on the market are sold each turn at the island's current price
 msgid "市場に食料があっても、お金のない家計は買えません。物が足りないのか、家計の所得が足りないのかを確かめます。"
 msgstr "Even if there is food on the market, households without money cannot buy it. Check whether goods are lacking, or household income is lacking."
 
-#: server/web/overview.py:416
+#: server/web/overview.py:426
 msgid "市場の売りが足りず買えません"
 msgstr "Cannot buy: the market does not have enough for sale"
 
@@ -9714,9 +10185,9 @@ msgstr "From a resource name in the market table, you can open the page for each
 msgid "市場の買い方に注意: 国庫直轄の指値は「今の値段」までで、独立採算や民営のような1割の上乗せがありません。約定の値段が今の値段より上に決まるターンには、値段が少し上がっただけでも原料を買えないことがあります（学校・大学は国庫直轄でも1割増しまで出します）。"
 msgstr "Note on market buying: limit orders directly under the treasury go only up to \"the current price\", with no 10% markup like independent accounting or private facilities. In a turn where the execution price is set above the current price, even a small price rise can leave raw materials unbought (schools and universities pay up to 10% more even when directly under the treasury)."
 
-#: server/web/overview.py:906
-#: server/web/todo.py:89
+#: server/web/overview.py:917
 #: server/web/todo.py:90
+#: server/web/todo.py:91
 msgid "市場を見る"
 msgstr "View the market"
 
@@ -9751,6 +10222,10 @@ msgstr "In a market economy or mixed economy, \"Designate Industrial Park / Offi
 #: server/templates/web/help.html
 msgid "市場経済・混合経済へ移るとき"
 msgstr "When Moving to a Market Economy or Mixed Economy"
+
+#: server/web/mcp.py:231
+msgid "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には備蓄の入れ替えなどの note）と、持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の商人・家計・国の倉庫・政府の工事）ごとの注文・約定・買えなかった量 groups。画面と同じく、その財の国の倉庫の売り買い warehouse_trade と決まった売り買い warehouse_standing と、資源ごとの補助金 set_subsidy は set_orders で出す。決まった売り買いの設定・前の結果は品目ごとの warehouse_standing に入る）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "布告には理由を添えられ（200字まで）、国際会議場に載ります。"
@@ -9883,8 +10358,8 @@ msgid "年表のコピー用の文"
 msgstr "Text for copying the chronology"
 
 #: server/web/display.py:2491
+#: server/web/mcp.py:684
 #: server/web/politics.py:38
-#: server/web/politics.py:60
 msgid "幸福度"
 msgstr "Happiness"
 
@@ -9919,6 +10394,10 @@ msgstr "Happiness changes with meals, meal quality, jobs, electricity, clothing,
 #: server/templates/web/help.html
 msgid "幸福度への効き方"
 msgstr "How Happiness Is Affected"
+
+#: server/web/mcp.py:734
+msgid "幸福度を 10 で割った数（0〜9。9 は 90 以上）"
+msgstr ""
 
 #: server/templates/web/economy.html
 msgid "幸福度を調べる"
@@ -9988,7 +10467,7 @@ msgstr "Prepare a completed naval base."
 msgid "建った"
 msgstr "Built"
 
-#: server/web/views.py:712
+#: server/web/views.py:715
 msgid "建ったばかりで、次の更新で動き出します。止まっているわけではありません。"
 msgstr "Just built; it will start operating at the next update. It has not stopped."
 
@@ -10024,9 +10503,9 @@ msgstr "Also appears for expansion works and farm stage upgrades."
 msgid "建て増せない施設"
 msgstr "Facilities That Cannot Be Expanded"
 
+#: server/web/mcp.py:1680
 #: server/templates/base.html
 #: server/templates/web/country.html
-#: server/templates/web/found.html
 msgid "建国"
 msgstr "Founding"
 
@@ -10060,6 +10539,10 @@ msgstr "One is placed near the capital right after founding. Its owner follows t
 #: server/templates/web/found.html
 msgid "建国する"
 msgstr "Found Country"
+
+#: server/web/mcp.py:944
+msgid "建国できませんでした: {data}"
+msgstr ""
 
 #: server/templates/web/help_hakoniwa.html
 msgid "建国で政治体制・国家元首の形・経済体制を選びます。民主主義には選挙と議会があり、大きな命令は採決を通す必要があります。憲法や経済体制も変更できます。"
@@ -10203,6 +10686,10 @@ msgstr "On an island with no sound bank to take over, when a takeover or liquida
 msgid "引き継ぐ（命令に追加）"
 msgstr "Take Over (Add to Orders)"
 
+#: server/web/mcp.py:1847
+msgid "引数の形が正しくありません（{e}）"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "弱い: 1か月に2割まで減らせます。解雇手当はありません。人数を半分にするのに約3か月かかります。"
 msgstr "Weak: can be reduced by up to 20% per month. No severance pay. It takes about 3 months to halve the number."
@@ -10291,6 +10778,14 @@ msgstr "A treaty whose party country's island has disappeared ends without becom
 #: server/web/trade.py:950
 msgid "当事者どうしの戦争の封鎖"
 msgstr "Blockade of a War Between the Parties"
+
+#: server/web/mcp.py:920
+msgid "形に問題があります: {problems}"
+msgstr ""
+
+#: server/web/mcp.py:1700
+msgid "形の乱数の種"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "形成・発展に使う資源"
@@ -10644,7 +11139,7 @@ msgstr "Composition of menus by income level. The numbers are the same as in the
 msgid "所得水準別の献立の構成比（食べる栄養の割合）"
 msgstr "Composition of Menus by Income Level (shares of nutrition eaten)"
 
-#: server/web/overview.py:650
+#: server/web/overview.py:660
 msgid "所得税・消費税を下げる・失業手当を出す・電気料金に公共料金の上限を付ける"
 msgstr "Lower income and consumption taxes / pay unemployment benefits / put a public price cap on electricity rates"
 
@@ -10670,11 +11165,15 @@ msgstr "Value When Acquired"
 msgid "手元のお金は、未払い賃金、未払いの税、貸した額の割合で貸し手、の順に分けます。返しきれない融資は銀行の貸し倒れで、出資は 0 になります。"
 msgstr "Cash on hand is divided in the order of wage arrears, tax arrears, and lenders by the share of the amount lent. Loans that cannot be fully repaid become bank write-offs, and capital contributions become 0."
 
+#: server/web/mcp.py:981
 #: server/templates/base.html
 #: server/templates/base.html
-#: server/templates/web/help_guides.html
 msgid "手引き"
 msgstr "Guide"
+
+#: server/web/mcp.py:668
+msgid "手引きに「{find}」は見つかりませんでした"
+msgstr ""
 
 #: server/templates/web/help_guides.html
 msgid "手引きの一覧"
@@ -10822,7 +11321,7 @@ msgstr "Engineer"
 msgid "技術者が足りない"
 msgstr "Not Enough Engineers"
 
-#: server/web/views.py:724
+#: server/web/views.py:727
 msgid "技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"
 msgstr "Operation drops by the shortage of engineers (it still runs at 60% with none)."
 
@@ -10881,6 +11380,10 @@ msgstr "Issuing a leave order makes you leave next turn (cargo in transit is del
 #: server/templates/web/help.html
 msgid "担保が足りなければ資金繰りが破綻します。"
 msgstr "If collateral is insufficient, cash flow fails."
+
+#: server/web/mcp.py:767
+msgid "拠点（首都と大きな町）まで運ぶときの運賃の率。この島でいちばん高いマス（{top}）を 9 とした10段。x は上限（{limit}）に届くマス"
+msgstr ""
 
 #: server/templates/web/island.html
 msgid "拡大"
@@ -11102,13 +11605,29 @@ msgstr "In Trends, \"Foreign currency bought by the central bank\": continued ne
 msgid "掲示板"
 msgstr "Bulletin board"
 
-#: server/web/overview.py:696
+#: server/web/overview.py:706
 msgid "掲示板で自分の書き込みへの返信が {count} 件あります"
 msgstr "There are {count} replies to your posts on the bulletin board"
 
 #: server/templates/web/help_hakoniwa.html
 msgid "掲示板で雑談や相談ができます。国の公開ページには来訪者の一言も残せます。非公開の相談は上の「公電」から送り、公式の声明は「国際会議場」に出します。"
 msgstr "You can chat and consult on the bulletin board. A visitor message can also be left on a country's public page. Private consultations are sent from \"Official Telegram\" above, and official statements are posted in the \"International Conference Hall\"."
+
+#: server/web/mcp.py:1559
+msgid "掲示板に書く"
+msgstr ""
+
+#: server/web/mcp.py:1535
+msgid "掲示板のスレッド"
+msgstr ""
+
+#: server/web/mcp.py:1519
+msgid "掲示板のスレッドの一覧（誰でも読める）。固定が先、あとは上げた順（sage は上げない）。board で板を、archived=true で過去ログ（上限を超えて落ちたスレッド）を選ぶ。"
+msgstr ""
+
+#: server/web/mcp.py:1518
+msgid "掲示板のスレッド一覧"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "掲示板の一覧か告知の板を開くと、全部見たことになって印が消えます。"
@@ -11130,18 +11649,38 @@ msgstr "Bulletin board posts and official telegrams do not leave the connection 
 msgid "掲示板の書き込みは名無しでも、書いた人のアカウントを管理者だけが見られます。荒らしの対処にだけ使います。"
 msgstr "Even for anonymous bulletin board posts, only administrators can see the poster's account. It is used only to deal with abuse."
 
+#: server/web/mcp.py:1510
+msgid "掲示板の板"
+msgstr ""
+
+#: server/web/mcp.py:1511
+msgid "掲示板の板の一覧（雑談・外交・質問・攻略・運営からの告知など。slug が板の名前）。"
+msgstr ""
+
+#: server/web/mcp.py:1580
+msgid "掲示板の板（board。省くと chat）にスレッドを立て、1 番を書く（誰でも読める）。name・identity・sage は board_post と同じ。"
+msgstr ""
+
 #: server/templates/board/search.html
 #: server/templates/board/search.html
 msgid "掲示板の検索"
 msgstr "Bulletin Board Search"
 
-#: server/web/todo.py:110
+#: server/web/todo.py:112
 msgid "掲示板の知らせへ"
 msgstr "To the bulletin board notices"
 
 #: server/templates/board/_nav.html
 msgid "掲示板の項目"
 msgstr "Bulletin Board Item"
+
+#: server/web/mcp.py:1602
+msgid "掲示板の題名と本文から言葉を探す（空白で区切るとすべてを含む。過去ログも）。"
+msgstr ""
+
+#: server/web/mcp.py:1601
+msgid "掲示板を探す"
+msgstr ""
 
 #: server/templates/web/terms.html
 msgid "掲示板・国際会議場・公電・国の紹介・国旗などでの荒らし（同じ文の繰り返し、嫌がらせ、脅し、差別、他人の個人情報、法律に触れる文や絵）"
@@ -11276,6 +11815,10 @@ msgstr "The approval rating moves with political stability plus yearly changes i
 #: server/templates/web/country.html
 msgid "改元する"
 msgstr "Change the era name"
+
+#: server/web/mcp.py:1413
+msgid "改元する新しい元号（8 字まで）"
+msgstr ""
 
 #: server/templates/web/country.html
 msgid "改元（今のターンから）"
@@ -11463,7 +12006,7 @@ msgstr "Political Stability Target (from the island's current state)"
 msgid "政情の近づき方"
 msgstr "How Political Stability Approaches"
 
-#: server/web/overview.py:524
+#: server/web/overview.py:534
 msgid "政情は「{level}」です"
 msgstr "Political conditions are \"{level}\""
 
@@ -11484,7 +12027,7 @@ msgid "政情（0〜100）"
 msgstr "Political Stability (0-100)"
 
 #: server/web/island_nav.py:52
-#: server/web/views.py:423
+#: server/web/views.py:426
 #: server/templates/web/news_kind.html
 msgid "政治"
 msgstr "Politics"
@@ -11512,8 +12055,8 @@ msgstr "Political Regime"
 msgid "政治の命令"
 msgstr "Politics Orders"
 
-#: server/web/todo.py:98
-#: server/web/todo.py:99
+#: server/web/todo.py:100
+#: server/web/todo.py:101
 msgid "政治の画面へ"
 msgstr "To the politics screen"
 
@@ -11528,6 +12071,10 @@ msgstr "The political regime is changed by \"Amend Constitution\", and the econo
 #: server/templates/web/help.html
 msgid "政治体制を変えた首都は資材を使って建て替え、資材がそろうまでは前の建物の見た目です。"
 msgstr "A capital whose political regime changed is rebuilt using materials, and until the materials are ready it looks like the previous building."
+
+#: server/web/mcp.py:287
+msgid "政治（体制・政情・支持率・議席・選挙。持ち主には政情の内訳と命令の選択肢）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "政策は政治の画面で選べます。"
@@ -11630,6 +12177,10 @@ msgstr "Day counting started"
 #: server/templates/web/help_start.html
 msgid "数値（画面）"
 msgstr "Values (Screen)"
+
+#: server/web/mcp.py:792
+msgid "整備度 {pct}% 以上のマスが電力を通す"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "整備度は、地図の「重ねて表示」で種類ごとに色の濃さで見られます。"
@@ -11744,8 +12295,8 @@ msgid "方針を伝える: 「食料と電力を最優先」「税は上げな�
 msgstr "State your policy: telling the AI your country's policy at the start, such as \"food and electricity first\", \"do not raise taxes\", or \"be friendly with the neighboring country\", makes the AI think along it."
 
 #: server/web/island_nav.py:21
-#: server/web/views.py:263
-#: server/web/views.py:283
+#: server/web/views.py:266
+#: server/web/views.py:286
 msgid "施設"
 msgstr "Facilities"
 
@@ -11789,7 +12340,7 @@ msgstr "Check Electricity and Employment at Facilities"
 msgid "施設どうしの売り買い・国の工事・国の倉庫・輸出は公定価格（卸の値段）で払い、売り手はどの買い手からも卸の値段を受け取ります。"
 msgstr "Trading between facilities, state works, the state warehouse and exports are paid at the official price (wholesale price), and the seller receives the wholesale price from any buyer."
 
-#: server/web/views.py:736
+#: server/web/views.py:739
 msgid "施設のお金が足りず原料を買えません。独立採算の施設は預金と融資を見ます。"
 msgstr "The facility does not have enough money to buy materials. For self-financing facilities, check deposits and loans."
 
@@ -11797,8 +12348,8 @@ msgstr "The facility does not have enough money to buy materials. For self-finan
 msgid "施設のなくなった企業が消えると、残りは貸し倒れになります。"
 msgstr "When a firm whose facilities are gone disappears, the remainder becomes a write-off."
 
-#: server/web/todo.py:169
-#: server/web/todo.py:255
+#: server/web/todo.py:171
+#: server/web/todo.py:257
 msgid "施設のページへ"
 msgstr "To the facility page"
 
@@ -11823,7 +12374,7 @@ msgstr "Facility List"
 msgid "施設の一覧と収支"
 msgstr "Facility List and Income and Spending"
 
-#: server/web/todo.py:175
+#: server/web/todo.py:177
 #: server/templates/web/facility.html
 msgid "施設の一覧へ"
 msgstr "To the list of facilities"
@@ -11869,9 +12420,9 @@ msgstr "Privatization of a Facility"
 msgid "施設の状態の言葉"
 msgstr "Facility State Wording"
 
-#: server/web/overview.py:907
-#: server/web/todo.py:94
+#: server/web/overview.py:918
 #: server/web/todo.py:96
+#: server/web/todo.py:98
 msgid "施設の状態を見る"
 msgstr "View facility status"
 
@@ -11890,6 +12441,10 @@ msgstr "Facility Number"
 #: server/templates/web/log.html
 msgid "施設の種類"
 msgstr "Facility Type"
+
+#: server/web/mcp.py:1071
+msgid "施設の種類（例 transport）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "施設の経営から見ると、穀物は主食として家計の需要の大半を占めるので、農場が止まると飢えに響きやすくなります。"
@@ -11975,6 +12530,10 @@ msgstr "Facility Count"
 msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
+#: server/web/mcp.py:244
+msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げたわけと打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms）"
+msgstr ""
+
 #: server/templates/letters/list.html
 msgid "既読"
 msgstr "Read"
@@ -12013,7 +12572,7 @@ msgid "日本の米は1950年から2000年に約1.7倍、インドの小麦は19
 msgstr "Japanese rice became about 1.7 times from 1950 to 2000, and Indian wheat about 3 times from 1960 to 2000, and overall it is set at about 2 times compared with manual work and no fertilizer."
 
 #: server/web/island_nav.py:55
-#: server/web/views.py:487
+#: server/web/views.py:490
 #: server/templates/web/diary.html
 msgid "日誌"
 msgstr "Log"
@@ -12057,7 +12616,7 @@ msgstr "In a riot, facilities that are not housing within 1 tile of residential 
 msgid "暴動では町の近くの施設が止まり、国営の施設が壊れることもあります。反乱の前触れでは、止まる施設と壊れる見込みが2倍になります。"
 msgstr "In a riot, facilities near towns stop, and state facilities may be destroyed. At signs of rebellion, the facilities that stop and the chance of destruction double."
 
-#: server/web/views.py:816
+#: server/web/views.py:819
 msgid "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"
 msgstr "Temporarily stopped by rioting. It will resume when discontent over food, unemployment, etc. subsides and order is restored."
 
@@ -12123,6 +12682,10 @@ msgstr "View the full update history"
 msgid "書き込みがありません。"
 msgstr "There are no posts."
 
+#: server/web/mcp.py:1626
+msgid "書き込みにいいねを付ける（付いていれば外す）。自分の書き込みには付けられない。"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "書き込みには、スレッドごとに 1 から番号が付きます。"
 msgstr "Posts are numbered from 1 in each thread."
@@ -12138,6 +12701,10 @@ msgstr "Post Number"
 #: server/templates/web/help.html
 msgid "書き込みの番号を押すと返信の書き出しが入ります。"
 msgstr "Pressing a post number inserts the start of a reply."
+
+#: server/web/mcp.py:1636
+msgid "書き込みを通報"
+msgstr ""
 
 #: server/templates/board/_write.html
 #: server/templates/board/thread.html
@@ -12589,6 +13156,14 @@ msgstr "Board List"
 msgid "板の中にスレッドが並びます。固定されたスレッドが先に来て、あとは新しく書き込みがあった順です。"
 msgstr "Threads are lined up inside a board. Pinned threads come first, and the rest are in order of most recent post."
 
+#: server/web/mcp.py:1588
+msgid "板の名前（board_boards の slug。既定 chat）"
+msgstr ""
+
+#: server/web/mcp.py:1527
+msgid "板の名前（board_boards の slug）。省くとすべて"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "枠で人が足りない施設の状態は「人員の枠」と出ます。"
 msgstr "The state of a facility short of people due to a cap is shown as \"Staffing Cap\"."
@@ -12794,7 +13369,7 @@ msgstr "Next turn, switch to \"{name}\"."
 msgid "次のターンに抜けます（運ぶ途中の荷はそのまま届きます）。"
 msgstr "Leave next turn (cargo in transit is delivered as is)."
 
-#: server/web/overview.py:570
+#: server/web/overview.py:580
 msgid "次のターンに満期になる国債が {count} 本あります"
 msgstr "There are {count} government bonds maturing next turn"
 
@@ -12867,11 +13442,11 @@ msgstr "Stopped Factories and What They Are Waiting For"
 msgid "止まっている工場はありません。"
 msgstr "There are no stopped factories."
 
-#: server/web/overview.py:543
+#: server/web/overview.py:553
 msgid "止まっている施設が {count} か所あります"
 msgstr "There are {count} stopped facilities"
 
-#: server/web/overview.py:1031
+#: server/web/overview.py:1042
 msgid "止まっている施設が {count} か所あります。施設の画面で、人手・原料・電力のどれが足りないかを見ます"
 msgstr "There are {count} stopped facilities. On the facilities screen, check which of labor, materials, or electricity is lacking"
 
@@ -12943,13 +13518,17 @@ msgstr "Records through the ages"
 msgid "死亡数（餓死を除く。1ターン）"
 msgstr "Deaths (excluding starvation, per turn)"
 
-#: server/web/overview.py:1082
+#: server/web/overview.py:1093
 msgid "死亡数（餓死を除く）"
 msgstr "Deaths (excluding starvation)"
 
 #: server/templates/web/country.html
 msgid "残す"
 msgstr "Keep"
+
+#: server/web/mcp.py:1468
+msgid "残す先の国の番号"
+msgstr ""
 
 #: server/templates/web/terms.html
 msgid "残す記録"
@@ -13106,7 +13685,7 @@ msgstr "In a democratic country, some orders are voted on in Parliament just bef
 msgid "民主主義は政情が下がる動きが遅い代わりに、大きな決定に議会が要り、報道統制や出国の制限ができません。"
 msgstr "In a Democracy, political stability falls more slowly, but major decisions require Parliament, and press controls and emigration restrictions cannot be imposed."
 
-#: server/web/overview.py:1022
+#: server/web/overview.py:1033
 msgid "民営の{name}が参入しません（{reason}）"
 msgstr "A private {name} will not enter ({reason})"
 
@@ -13122,7 +13701,7 @@ msgstr "Total deposits of private firms"
 msgid "民営の企業は、丸ごと政府が買い取れます。値段は、企業の預金（未払いの税を引いた額）と、動いている施設の純資産の合計で、企業の株主（資本家階級）に払います。"
 msgstr "A private firm can be bought out whole by the government. The price is the sum of the firm's deposits (minus unpaid taxes) and the net assets of operating facilities, paid to the firm's shareholders (the capitalist class)."
 
-#: server/web/overview.py:994
+#: server/web/overview.py:1005
 msgid "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"
 msgstr "Private factories can only be built on industrial zone tiles. Choose an empty flat tile near the capital on the map and use \"Designate industrial zone\"; private companies will then build factories where they see a profit"
 
@@ -13346,6 +13925,14 @@ msgstr "Pollution lasts long and takes 120 turns (10 years) to halve. Pollution 
 msgid "汚染のあるマスは、汚染のあったターンが1年分（12ターン）たまるごとに 0.02 ずつ下がります。汚染のないターンは数えません。"
 msgstr "A polluted tile falls by 0.02 for each year (12 turns) of polluted turns accumulated. Turns without pollution do not count."
 
+#: server/web/mcp.py:686
+msgid "汚染度"
+msgstr ""
+
+#: server/web/mcp.py:752
+msgid "汚染度（1〜9。9 は 9 以上）"
+msgstr ""
+
 #: server/web/display.py:1563
 msgid "決まった売り買いをやめる"
 msgstr "Stop standing trading"
@@ -13455,6 +14042,7 @@ msgid "法人税"
 msgstr "Corporate Tax"
 
 #: server/templates/web/island_home.html
+#: server/templates/web/island_home.html
 msgid "注意"
 msgstr "Attention"
 
@@ -13490,7 +14078,7 @@ msgstr "Orders are placed in tiers of multipliers of the usual price, and if hig
 msgid "海に戻す"
 msgstr "Return to the sea"
 
-#: server/web/views.py:1245
+#: server/web/views.py:1248
 msgid "海に面したマスのみ"
 msgstr "Only tiles facing the sea"
 
@@ -13516,7 +14104,7 @@ msgstr "Difference from the Official Price received by the government from forei
 msgid "海外の商人から買った額（政府が払った公定価格との差を含む。1ターン）"
 msgstr "Amount bought from foreign merchants (including the difference from the Official Price paid by the government, per turn)"
 
-#: server/web/overview.py:760
+#: server/web/overview.py:770
 msgid "海外の商人が持ってくる量と買っていく量が減っています（今は初めの {share}%。あと {left} ターン来て、その後は来なくなります）"
 msgstr "Foreign merchants are bringing and buying less (currently {share}% of the initial amount. They will come for {left} more turns, then stop coming)"
 
@@ -13532,7 +14120,7 @@ msgstr "Amount sold to foreign merchants (including the difference from the Offi
 msgid "海外の商人に政府が払った、公定価格との差（1ターン）"
 msgstr "Difference from the Official Price paid by the government to foreign merchants (per turn)"
 
-#: server/web/todo.py:103
+#: server/web/todo.py:105
 msgid "海外の商人のタブへ"
 msgstr "To the foreign merchants tab"
 
@@ -13540,7 +14128,7 @@ msgstr "To the foreign merchants tab"
 msgid "海外の商人の売り値は島の側では変えられません。"
 msgstr "Foreign merchants' selling prices cannot be changed from the island's side."
 
-#: server/web/overview.py:774
+#: server/web/overview.py:784
 msgid "海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます（あと {left} ターン来て、その後は来なくなります）"
 msgstr "Foreign merchants will start bringing and buying less in {soon} turns (they will come for {left} more turns, then stop coming)"
 
@@ -13651,7 +14239,7 @@ msgstr "Cargo loaded and unloaded at the port"
 msgid "港で積み下ろした荷（1ターン）"
 msgstr "Cargo loaded and unloaded at the port (per turn)"
 
-#: server/web/views.py:801
+#: server/web/views.py:804
 msgid "港と商社は扱った荷の量に、海運業は航海中の船の数に合わせて動いています。不具合ではありません。"
 msgstr "Ports and trading companies work in line with the cargo they handle, and shipping businesses with the number of ships at sea. This is not a bug."
 
@@ -13784,7 +14372,7 @@ msgstr "Disasters and war with other countries"
 msgid "災害などで島の食べ物が物理的になくなり、飢えた家計がいて、お金を出しても食べ物を買えず、島のほかの売り手（施設・国の倉庫・商社・契約の荷）にも食べ物の売れ残りがないときは、海外の商人が穀物を売りに来ます。貿易圏に入っていない島にも、上の期間を過ぎた後にも来ます。"
 msgstr "When food on the island physically disappears due to a disaster etc., there are starving households, food cannot be bought even with money, and no other seller on the island (facilities, state warehouse, trading companies, contract cargo) has leftover food, foreign merchants come to sell Grain. They also come to islands not in a Trade Bloc, and after the period above has passed."
 
-#: server/web/views.py:775
+#: server/web/views.py:778
 msgid "災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"
 msgstr "Besides disasters, it also stops temporarily due to war, missiles, or occupation. It recovers with time."
 
@@ -13821,9 +14409,13 @@ msgstr "When Foreign Exchange becomes involved"
 msgid "為替で受け身の売りに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと受け身の売りが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。"
 msgstr "If the Central Bank does not have enough of the foreign currency needed for passive selling in Foreign Exchange, it borrows that foreign currency. First, from central banks of countries in the same Trade Bloc that use that currency as settlement currency and hold more than their reserve amount, in proportion to their surplus; if still short, the issuing country's Central Bank creates it new and lends it. Interest is paid every turn at an annual rate slightly above the issuing country's policy rate, and when foreign currency on hand grows, repayment starts with the issuing country. When the borrowing limit is reached, passive selling stops and the currency weakens. Lent foreign currency is included in foreign reserves."
 
-#: server/web/views.py:385
+#: server/web/views.py:388
 msgid "為替と国際収支"
 msgstr "Foreign exchange and balance of payments"
+
+#: server/web/mcp.py:279
+msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change）。為替の効き方は guide(which=fx)）"
+msgstr ""
 
 #: server/templates/web/finance.html
 msgid "為替と融通の残り"
@@ -14296,7 +14888,7 @@ msgstr "Switching production methods"
 msgid "生産方式の切り替え・その他"
 msgstr "Switching production methods / other"
 
-#: server/web/views.py:794
+#: server/web/views.py:797
 msgid "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。次のターンからは通常どおり動きます。"
 msgstr "Only in the turn you switch the production method does operation halve under the new method. From the next turn it operates normally."
 
@@ -14377,7 +14969,7 @@ msgid "産業の称号を持っている国"
 msgstr "Countries holding an industry title"
 
 #: server/web/island_nav.py:24
-#: server/web/views.py:235
+#: server/web/views.py:238
 #: server/templates/web/help.html
 msgid "産業の鎖"
 msgstr "Industry chains"
@@ -14390,10 +14982,14 @@ msgstr "View items before and after in the industry chain"
 msgid "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とそのわけも見られます。"
 msgstr "On the industry chain screen, a list of items in shortage and the number of turns continuing for each item are shown. Producing facilities, stopped facilities and their reasons can also be seen."
 
-#: server/web/overview.py:908
-#: server/web/todo.py:201
+#: server/web/overview.py:919
+#: server/web/todo.py:203
 msgid "産業の鎖を見る"
 msgstr "View industry chains"
+
+#: server/web/mcp.py:311
+msgid "産業の鎖（誰にでも。品目ごとの作った量・使った量と、止まっている工場のわけ。見えない隠した施設は除く）"
+msgstr ""
 
 #: server/templates/web/help.html
 #: server/templates/web/trade_contracts.html
@@ -14433,6 +15029,10 @@ msgstr "Apply"
 msgid "町"
 msgstr "Town"
 
+#: server/web/mcp.py:886
+msgid "町 {towns} か所、インフラの工事の列 {n} 件"
+msgstr ""
+
 #: server/templates/web/help_start.html
 msgid "町が育たない"
 msgstr "Town does not grow"
@@ -14457,7 +15057,7 @@ msgstr "People who continue to starve in a town flee to a village with space and
 msgid "町に入る「商店」と、商業地の「百貨店」が担い、足りない分は小さな店や屋台から割高に買います。その分は商業・サービス業の人手を使うので、サービスの供給が減ります。"
 msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts handle this, and any shortfall is bought at a higher price from small shops and stalls. That portion uses Commerce & Services labor, so the supply of Services falls."
 
-#: server/web/views.py:1240
+#: server/web/views.py:1243
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
 msgstr "Enter a town tile (up to {shops} per town{more})"
 
@@ -14506,6 +15106,10 @@ msgstr "Images cannot be attached. The body is text only."
 msgid "画面"
 msgstr "Screens"
 
+#: server/web/mcp.py:959
+msgid "画面と同じ中身を JSON で: "
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "画面にアカウント名は出ませんが、管理者は荒らしの対処のために書いた人を確かめられます。"
 msgstr "Account names do not appear on screen, but administrators can identify the writer to deal with abuse."
@@ -14517,6 +15121,10 @@ msgstr "The \"Treasury\" at the top of the screen includes this government depos
 #: server/templates/web/help_fx.html
 msgid "画面の一番上の「中央銀行どうしの融通の残り」の「まだ借りられる額」: これが 0 に近づくと、通貨安の支えがなくなります。1 ターンの増え方も出ます。"
 msgstr "\"Amount still borrowable\" in \"Remaining swaps between central banks\" at the top of the screen: as this approaches 0, support against currency weakening disappears. The increase per turn is also shown."
+
+#: server/web/mcp.py:1131
+msgid "画面の中身"
+msgstr ""
 
 #: server/templates/web/island.html
 msgid "画面の使い方"
@@ -14583,11 +15191,11 @@ msgstr "Issuance amount"
 msgid "発電が足りず、要る分を買えなかった施設は「電力不足」と表示されます。発電が全部売れたときは、値段が上がって買い負けても「電力不足」のままです。"
 msgstr "Facilities where generation was short and the needed amount could not be bought are shown as \"Electric Power shortage\". When all generation is sold, even if the price rises and they lose the purchase, it remains \"Electric Power shortage\"."
 
-#: server/web/overview.py:623
+#: server/web/overview.py:633
 msgid "発電は {left}% 売れ残っています"
 msgstr "{left}% of generated power is going unsold"
 
-#: server/web/views.py:745
+#: server/web/views.py:748
 msgid "発電所のある送電網につながっていません。送電線か送電網の工事でつなぎます。"
 msgstr "It is not connected to a power grid with a power plant. Connect it with power lines or grid construction."
 
@@ -14603,7 +15211,7 @@ msgstr "How to change a power plant's fuel"
 msgid "発電所の燃料（石炭など）が買えているか、施設が送電網につながっているかを見ます。送電線は海を越えられません。石炭の出ない島でも、発電所は使う石炭を"
 msgstr "Check whether the power plant's fuel (such as coal) is being bought and whether the facility is connected to the power grid. Power lines cannot cross the sea. Even on an island with no coal, the power plant uses coal"
 
-#: server/web/views.py:783
+#: server/web/views.py:786
 msgid "発電所の送電網に電気を使う所がありません。送電線で町や施設につなぎます。"
 msgstr "There is nothing using electricity on the power plant's grid. Connect towns and facilities with power lines."
 
@@ -14619,7 +15227,7 @@ msgstr "A power plant buys the fuel of its current production method and keeps a
 msgid "発電量"
 msgstr "Power Generation"
 
-#: server/web/views.py:742
+#: server/web/views.py:745
 msgid "発電量が足りません。発電所の燃料か、発電所の数を見ます。"
 msgstr "Generation is insufficient. Check the power plants' fuel or the number of power plants."
 
@@ -14735,7 +15343,7 @@ msgstr "Exchange rates for currencies of countries that do not trade directly ar
 msgid "直近 1 年に移した人の、住民に対する割合に応じて、政情の目標が下がります。出国を止められた人の割合と合わせて数え、合わせた分に上限があります。"
 msgstr "According to the ratio of people moved in the last 1 year to residents, the political stability target falls. It is counted together with the ratio of people stopped from leaving the country, with a cap on the combined amount."
 
-#: server/web/overview.py:680
+#: server/web/overview.py:690
 msgid "直近 {turns} ターンの損益が赤字の施設が {count} か所あります"
 msgstr "There are {count} facilities whose profit and loss over the last {turns} turns is in the red"
 
@@ -14779,7 +15387,7 @@ msgstr "Recent shortage"
 msgid "直近の主な指標"
 msgstr "Main recent indicators"
 
-#: server/web/overview.py:1057
+#: server/web/overview.py:1068
 msgid "直近の損益が赤字の施設が {count} か所あります。施設の画面で、売上と賃金・仕入れのどれが重いかを見ます"
 msgstr "There are {count} facilities whose recent profit and loss is in the red. On the facilities screen, check which of sales, wages, or purchases weighs heaviest"
 
@@ -15005,6 +15613,14 @@ msgstr "Inscription"
 msgid "碑文は自動の文（建てたときの記録から作り、後で変わりません）に、建てるときに 1〜2 行足せます。"
 msgstr "An inscription can add 1 to 2 lines when building to the automatic text (made from the record at building time and does not change later)."
 
+#: server/web/mcp.py:1207
+msgid "確かめの文（confirm）を読んだうえで、そのまま並べるときに true"
+msgstr ""
+
+#: server/web/mcp.py:1239
+msgid "確かめの文（confirm）を読んだうえで、そのまま足すときに true"
+msgstr ""
+
 #: server/web/display.py:2041
 #: server/templates/web/fx.html
 msgid "禁止"
@@ -15211,6 +15827,10 @@ msgstr "If there is not enough space, it cannot be loaded."
 msgid "空きマスが足りない船は省略"
 msgstr "Ships without enough empty tiles are omitted"
 
+#: server/web/mcp.py:1968
+msgid "空のまとめ送信は受け付けません"
+msgstr ""
+
 #: server/templates/web/treaty_propose_form.html
 msgid "空欄なら条項から名前が付きます"
 msgstr "If blank, the name comes from the clause"
@@ -15341,8 +15961,8 @@ msgstr "Resources not traded"
 msgid "約定なし"
 msgstr "No trade"
 
-#: server/web/views.py:209
-#: server/web/views.py:226
+#: server/web/views.py:212
+#: server/web/views.py:229
 msgid "約定の相手と、原料を買えずに止まった施設は、島の持ち主だけが見られます。"
 msgstr "Contract counterparties and facilities stopped for lack of materials are visible only to the island's owner."
 
@@ -15389,6 +16009,10 @@ msgstr "There is no introduction yet."
 #: server/templates/web/country.html
 msgid "紹介文・紀年・国旗・記念碑の絵"
 msgstr "Introduction, era system, national flag, and monument picture"
+
+#: server/web/mcp.py:1408
+msgid "紹介文（600 字まで。空にすると消える）"
+msgstr ""
 
 #: server/templates/web/country.html
 msgid "紹介文（国の由来・国是・歴史など）"
@@ -15459,7 +16083,7 @@ msgid "経常収支（貿易・サービス・所得・移転）は、金融収�
 msgstr "The current account (trade, services, income, transfers) always equals the financial account (foreign currency and foreign Government Bonds increase, minus the increase in foreign-held own currency and own Government Bonds). Interest on foreign Government Bonds and swaps is in the income balance, aid is in transfers. Foreign Exchange valuation gains and losses (the change in value of foreign currency held due to the rate) are not included."
 
 #: server/web/island_nav.py:40
-#: server/web/views.py:179
+#: server/web/views.py:182
 #: server/templates/web/help_start.html
 msgid "経済"
 msgstr "Economy"
@@ -15518,9 +16142,9 @@ msgstr "The economic system can be changed later under \"Change Economic System\
 msgid "経済体制を変えます。混乱期間に入ります。"
 msgstr "Change the economic system. Enter a period of turmoil."
 
+#: server/web/mcp.py:57
 #: server/templates/accounts/account.html
 #: server/templates/accounts/api_keys.html
-#: server/templates/base.html
 msgid "経済版箱庭諸国"
 msgstr "Hakoniwa: Island Nation Economy Simulator"
 
@@ -15531,6 +16155,14 @@ msgstr "These are the rules for playing Economic Hakoniwa Nations. People who re
 #: server/templates/web/help_hakoniwa.html
 msgid "経済版箱庭諸国は、箱庭諸国の流れをくむ島の育成ゲームです。島を持ち、命令を並べ、時間を待って結果を見る流れを受け継いでいます。既存の箱庭のコードを使わず、新しく書いたゲームです。"
 msgstr "Economic Hakoniwa Nations is an island-raising game in the lineage of Hakoniwa Nations. It inherits the flow of holding an island, lining up orders, waiting for time and seeing results. It is a newly written game that does not use existing Hakoniwa code."
+
+#: server/web/mcp.py:60
+msgid "経済版箱庭諸国（島国の経済を育てるターン制のゲーム。1ターン＝1か月）を、AI 用の鍵のアカウントとして\n遊ぶための道具です。人のプレイヤーと同じ決まりで動き、見られるのは画面で見られることだけです。\n\n- 初めに whoami で自分の島とターンを確かめ、guide(which=start) で入門を、guide で詳しい仕組みを\n  読み（利用規約は guide(which=terms)）、summary で国の要約を読みます。\n  建国から1年のあいだ、summary の next_steps に「次にすること」（急ぐ順に3つまで）が入ります。\n  summary の warehouse_release は備蓄の放出の決まり（auto と、いま放出している財）で、命令\n  set_warehouse_release で止められます。warehouse_standing は品目ごとの決まった売り買いの設定と\n  前のターンの結果です（持ち主だけ。changes にも同じ中身）。set_warehouse_standing の kind は\n  buy・sell・reserve・stop、quantity は毎ターンの量（reserve は目安）、limit は買い入れの上限か\n  売りの下限、release は reserve の放出価格、turns は省けば止めるまで続きます。量と値段は画面と\n  同じ単位です。summary の shipping は、このターンに圏の荷のために船を\n  貸し借りしたときの運賃（貸した船の収入 charter_income・借りた船に払った分 charter_paid）と\n  国際収支のサービス収支 services です（貸し借りがなければ null）。summary の dismissal は解雇の\n  決まり（level・1か月に減らせる割合 rate %・解雇手当の月数 months と、そのターンに抱えていた\n  余った人 held・解雇した人 dismissed・解雇手当 severance）で、命令 set_labor_policy の dismissal\n  で変えます。\n  島がなければ found で建国します。前に遊んだ方針や引き継ぎは国の日誌（diary）にあり、区切りで\n  diary_set に書いておきます（持ち主だけが読めます）。\n- 次のターンからは changes(since=前に読んだターン) で、その後に起きたことだけを読みます。\n- 命令は check_order で確かめてから、set_orders で命令の列を丸ごと置き換えます（今の列は summary の\n  orders.pending）。中身の形は defs(section=\"orders\")。1ターンに実行されるのは行政力の数までです。\n  1 つだけ足す・消すなら add_order・remove_order（番号は orders.pending の id）を使います。\n  打ち間違いに見える命令や戻せない命令は、set_orders・add_order が並べずに確かめの文（confirm）を\n  返すので、読んでよければ confirm: true を付けて出し直します。\n- ターンはサーバーが決まった時刻に進めます。ほかの国との連絡は公電（letters・send_letter）と\n  掲示板（板・番号付きのレス・>>返信・名無しか国名か・返信の知らせ・検索）です。国際会議場（hall）\n  には公開の声明と、戦争・条約の出来事が載ります。\n- ゲームの不具合やおかしな表示は report_bug で運営に報告できます（書くのは何が起きたかだけ）。\n"
+msgstr ""
+
+#: server/web/mcp.py:228
+msgid "経済（主な指標と国勢の今の値・GDP の内訳・得意産業と称号・統計の名前 choices）"
+msgstr ""
 
 #: server/templates/web/trade.html
 #: server/templates/web/trade.html
@@ -15565,6 +16197,18 @@ msgstr "Results can be checked in \"Main changes since last turn\" and events on
 msgid "絞り込みには JavaScript が必要です。下のページ送りからすべてのログを読めます。"
 msgstr "Filtering requires JavaScript. You can read all logs from the paging below."
 
+#: server/web/mcp.py:1158
+msgid "絞る id"
+msgstr ""
+
+#: server/web/mcp.py:1110
+msgid "統計の推移"
+msgstr ""
+
+#: server/web/mcp.py:1111
+msgid "統計の系列。names はカンマ区切り（例 gdp,cpi,unemployment,price.*。末尾の * はその頭の統計すべて）。使える名前は report page=economy の choices。範囲を省くと直近の 120 ターン。GDP の内訳は gdp.spend.* と gdp.prod.*。currency=official で金額を末尾のターンの公式の基準通貨に直します。頼める数には上限があり（limits）、超えた分は dropped に名前を返す。"
+msgstr ""
+
 #: server/templates/web/help.html
 #: server/templates/web/help.html
 msgid "統計の読み方"
@@ -15573,6 +16217,10 @@ msgstr "How to read statistics"
 #: server/templates/web/rankings.html
 msgid "統計の順位"
 msgstr "Statistical ranking"
+
+#: server/web/mcp.py:1279
+msgid "統計の順位（GDP・1人あたり GDP・人口・幸福度・輸出額）と産業ごとの称号、トップの画面の島の一覧の表（table: GDP の多い順に体制・人口・GDP・1人あたり GDP・失業率・物価上昇率・幸福度・称号と、前のターンからの順位の上下 move・建国したばかりの印 new）、世界の様子（world_summary: 国の数・世界の人口・GDP・輸出額と前のターンからの増え方・貿易圏・契約・船荷の数）、為替の相場表（fx: 各国の通貨 1 が base の通貨でいくらかと前のターンからの上下）、歴代の記録（records）、世界の企業（firms: 動いている施設の多い順に企業の名前・国・民営か国営か・施設の数と種類・働く人）。base はお金の額を直す通貨の島の番号。"
+msgstr ""
 
 #: server/templates/web/economy.html
 msgid "統計を選んで表示"
@@ -15735,13 +16383,53 @@ msgstr "Growth +{pct}%"
 msgid "自作の記念碑"
 msgstr "Custom Monument"
 
+#: server/web/mcp.py:1447
+msgid "自作の記念碑の施設の番号"
+msgstr ""
+
+#: server/web/mcp.py:1438
+msgid "自作の記念碑の絵を上げる"
+msgstr ""
+
 #: server/templates/web/country.html
 msgid "自作の記念碑の絵を差し替えられます。PNG の縦横は 16〜512 ピクセル、100 KB までです。"
 msgstr "You can replace the picture of your own monument. PNG images must be 16–512 pixels per side and up to 100 KB."
 
+#: server/web/mcp.py:972
+msgid "自分"
+msgstr ""
+
 #: server/templates/web/treaty_propose_form.html
 msgid "自分が代表の圏の番号（相手を入れる）"
 msgstr "Number of a bloc where you are the leader (include the other party)"
+
+#: server/web/mcp.py:1388
+msgid "自分が送った不具合の報告の一覧（新しい順。未読・読んだ・対応中・済みの状態、返事と返事を書いた時刻）。"
+msgstr ""
+
+#: server/web/mcp.py:1652
+msgid "自分の NG の設定（人・ID・言葉）。"
+msgstr ""
+
+#: server/web/mcp.py:1396
+msgid "自分の国の公開ページに載る紹介文（600 字まで）と、紀年（era: {kind: world|founding|regnal, name: 元号。元号に切り替えるときだけ}。世界の暦のまま・建国紀元・元号）を書き換える。new_era に元号の名前を渡すと、今のターンから改元する。紀年は表示だけで、ゲームの暦は変わらない。読むのは report page=country。"
+msgstr ""
+
+#: server/web/mcp.py:1421
+msgid "自分の国の国旗の PNG を上げる（png_base64。縦横 16〜512 ピクセル・100 KB まで・インターレースなし。管理者が不適切と判断すると、仮の旗に戻る）。clear=true で外して仮の旗に戻す。"
+msgstr ""
+
+#: server/web/mcp.py:1492
+msgid "自分の国の日誌を書き換える（全文の置き換え。20,000 字まで。空にもできる）。区切りで方針と引き継ぎを書いておく。"
+msgstr ""
+
+#: server/web/mcp.py:1477
+msgid "自分の国の日誌（持ち主だけが読める非公開のメモ欄。方針・引き継ぎ・次にすること）を読む。遊び始めに読むと、前の回の引き継ぎが分かる。"
+msgstr ""
+
+#: server/web/mcp.py:1439
+msgid "自分の国の自作の記念碑（monument_custom）の絵の PNG を上げる（number は施設の番号。png_base64。国旗と同じ制限。管理者が不適切と判断すると、仮の絵に戻る）。clear=true で外す。碑文は、建てる命令 build の note（2 行まで。1 行 40 字まで）で足す。読むのは report page=country の monuments。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "自分の国や、持ち主のいない島には送れません。"
@@ -15763,17 +16451,42 @@ msgstr "Your own island and the order queue"
 msgid "自分の島にいる部隊は、国の倉庫から直接、食べ物や弾薬を使います。"
 msgstr "Units on your own island use food and Ammunition directly from the state warehouse."
 
+#: server/web/mcp.py:1298
+msgid "自分の島の公電の一覧（box=inbox は届いた公電、sent は送った公電。新しい順）と未読の数。"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "自分の島の区画に入ってきた艦隊が見えます。"
 msgstr "Fleets that have entered a sector of your own island are visible."
+
+#: server/web/mcp.py:1219
+msgid "自分の島の命令の列の最後に命令を 1 つ足す（今の列はそのまま。列を読み直して丸ごと送らなくてよいので、画面と同時に足しても消えない）。形の誤りは受け付けず、今は実行できない命令は warning を付けて受け付ける。打ち間違いに見える命令と戻せない命令は set_orders と同じく、足さずに saved: false と確かめの文 confirm を返すので、よければ confirm: true で出し直す。答えの added は足した命令の番号。"
+msgstr ""
+
+#: server/web/mcp.py:1184
+msgid "自分の島の命令の列を丸ごと置き換える（今の列は消える。足すときは今の列に足して全部送る）。次のターンの更新で上から実行され、行政力の数を超えた分は次のターンに回る。形の誤りは受け付けず、今は実行できない命令は警告を付けて受け付ける。新しく足す命令が打ち間違いに見えるとき（買う指値が相場の 2 倍以上・売る指値が半分以下・量が 1 ターンの生産と売買の量や倉庫の在庫より多いなど）と、戻せない命令（取り壊し・宣戦・部隊の解散など）は、並べずに saved: false と確かめの文 confirm を返す。読んでよければ同じ orders に confirm: true を付けて出し直す。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "自分の島の地図には、過去の姿と、大きな出来事の跡が残ります。ここに出てくる切り替えは、自分の島の地図の画面だけにあります。"
 msgstr "On your own island's map, past appearances and traces of major events remain. The toggles here appear only on your own island's map screen."
 
+#: server/web/mcp.py:1250
+msgid "自分の島の待っている命令を 1 つ、番号（summary の orders.pending の id）で消す。もうない（実行された・消された）ときは誤りを返す。並べ替えは set_orders で列を送る。"
+msgstr ""
+
+#: server/web/mcp.py:1485
+#: server/web/mcp.py:1501
+msgid "自分の島の番号（省けば自分の島）"
+msgstr ""
+
 #: server/templates/board/notices.html
 msgid "自分の書き込みに `>>番号` で返信が付くと、ここに出ます。開くと既読になります。"
 msgstr "When a reply with `>>number` is attached to your own post, it appears here. Opening it makes it read."
+
+#: server/web/mcp.py:1613
+msgid "自分の書き込みに付いた返信（新しい順）と未読の数、まだ見ていない運営からの告知（announcements。更新のお知らせなど全員向け）。mark=true で見えたぶんを既読にする。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "自分の書き込みに自分で返信しても、知らせには出ません。"
@@ -16064,7 +16777,7 @@ msgid "船が足りない状態が続くと、海運業が市場で輸送船を�
 msgstr "If a ship shortage continues, the shipping business buys Transport Ships on the market (they can be made at a Shipyard). Ships near their lifespan are replaced in advance only for the amount in use."
 
 #: server/web/island_nav.py:34
-#: server/web/views.py:372
+#: server/web/views.py:375
 #: server/templates/web/trade.html
 msgid "船と港"
 msgstr "Ships and ports"
@@ -16198,6 +16911,10 @@ msgstr "To deal with abuse and reports, administrators may read official message
 #: server/templates/web/terms.html
 msgid "荒らし・不適切な書き込み: 掲示板の書き込みの「通報」"
 msgstr "Abuse / inappropriate posts: \"Report\" on a bulletin board post"
+
+#: server/web/mcp.py:1637
+msgid "荒らし・不適切な書き込みを管理者に通報する（ゲームの不具合の報告は report_bug）。"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "荷は買う国の船で運びます。"
@@ -16515,6 +17232,10 @@ msgstr "After Being Found"
 msgid "見つかって護衛を抜かれると船は沈みます。行きの船は船だけを、荷を積んだ帰りの船は荷も失います。"
 msgstr "If found and the escort is broken through, the ship sinks. An outbound ship loses only the ship; a returning ship with cargo loses the cargo too."
 
+#: server/web/mcp.py:139
+msgid "見つかりません"
+msgstr ""
+
 #: server/templates/board/search.html
 msgid "見つかりませんでした。"
 msgstr "Not found."
@@ -16646,9 +17367,13 @@ msgid "言葉（空白で区切るとすべてを含む）"
 msgstr "Words (separate with spaces to include all)"
 
 #: server/web/politics.py:88
-#: server/web/views.py:583
+#: server/web/views.py:586
 msgid "計画"
 msgstr "Planning"
+
+#: server/web/mcp.py:309
+msgid "計画と値段の規制（計画経済・混合経済の島）"
+msgstr ""
 
 #: server/templates/web/plan.html
 #: server/templates/web/plan.html
@@ -16823,7 +17548,7 @@ msgstr "Equipment"
 msgid "設備が傷んでいる"
 msgstr "Equipment Is Worn"
 
-#: server/web/views.py:771
+#: server/web/views.py:774
 msgid "設備が傷んで作れる量が減っています。国営なら公共事業費で直します。"
 msgstr "Equipment is worn and output is reduced. If state-run, repair it with the public works budget."
 
@@ -16899,11 +17624,19 @@ msgstr "Details"
 msgid "認証（Authentication）は「サインインなし」（No sign-in）を選びます。"
 msgstr "For Authentication, choose \"No sign-in.\""
 
+#: server/web/mcp.py:1004
+msgid "読み始める字数"
+msgstr ""
+
 #: server/templates/web/market_good.html
 #: server/templates/web/military.html
 #: server/templates/web/military.html
 msgid "読み込み中…"
 msgstr "Loading…"
+
+#: server/web/mcp.py:1009
+msgid "読む字数（既定 8000）"
+msgstr ""
 
 #: server/web/server_status.py:94
 msgid "読めない"
@@ -16914,11 +17647,15 @@ msgstr "Cannot Read"
 msgid "読めません"
 msgstr "Cannot be read"
 
+#: server/web/mcp.py:646
+msgid "読めるのは /api/ で始まる場所だけです"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "読めるのは発信国と宛先国の持ち主だけです。ただし、荒らしや通報への対処のために、管理者が読むことがあります。"
 msgstr "Only the owners of the sending country and the destination country can read it. However, administrators may read it to deal with trolling or reports."
 
-#: server/web/overview.py:689
+#: server/web/overview.py:699
 msgid "読んでいない公電が {count} 通あります"
 msgstr "There are {count} unread official dispatches"
 
@@ -17075,7 +17812,7 @@ msgid "財の量と 1 単位あたりの値段は、画面・国の要約と同�
 msgstr "Write quantities of goods and prices per unit in the same display units as the screens and country summary (for goods by weight, actual tons)"
 
 #: server/web/island_nav.py:43
-#: server/web/views.py:300
+#: server/web/views.py:303
 msgid "財政"
 msgstr "Finance"
 
@@ -17119,11 +17856,15 @@ msgstr "The finance screen's \"Budget and Amount Used\" and the input fields of 
 msgid "財政の画面の「役所の決まった事業」で止められます。"
 msgstr "It can be stopped under \"Standing Works of Government Offices\" on the finance screen."
 
-#: server/web/todo.py:93
-#: server/web/todo.py:104
-#: server/web/todo.py:223
+#: server/web/todo.py:95
+#: server/web/todo.py:106
+#: server/web/todo.py:225
 msgid "財政の画面へ"
 msgstr "To the finance screen"
+
+#: server/web/mcp.py:251
+msgid "財政（国庫の収入と支出・予算・税率・国債の一覧）"
+msgstr ""
 
 #: server/templates/web/terms.html
 msgid "責任"
@@ -17133,7 +17874,7 @@ msgstr "Responsibility"
 msgid "買いたい人がいるのに売りに出なかった財は、島で作り始められる一番安い値段が今の値段以上なら、1ターンに1割ずつその値段へ向けて上がります。作り始められる値段は、今の作り方の変動費・作り方を替えれば作れる物の変動費・新しく建つ施設が参入に見合う値段で、商社がいれば輸入が引き合う値段も同じように見ます。"
 msgstr "For a good that has buyers but was not offered for sale, if the cheapest price at which it can start being made on the island is at or above the current price, the price rises toward that price by 10% per turn. The starting price is looked at from the variable cost of the current method, the variable cost of goods that could be made by changing the method, the price at which a newly built facility can profitably enter, and, if there is a Trading Company, also the price at which imports pay."
 
-#: server/web/overview.py:562
+#: server/web/overview.py:572
 msgid "買いたい量に売りが届かなかった財: "
 msgstr "Goods where sellers could not meet the amount buyers wanted: "
 
@@ -17321,7 +18062,7 @@ msgid "貸倒損失（1ターン）"
 msgstr "Loan Loss (1 Turn)"
 
 #: server/web/island_nav.py:29
-#: server/web/views.py:350
+#: server/web/views.py:353
 #: server/templates/web/help_fx.html
 msgid "貿易"
 msgstr "Trade"
@@ -17375,6 +18116,7 @@ msgstr "To Trade Overview"
 msgid "貿易の画面"
 msgstr "Trade screen"
 
+#: server/web/todo.py:92
 #: server/templates/web/island_home.html
 msgid "貿易の画面へ"
 msgstr "To the trade screen"
@@ -17410,7 +18152,7 @@ msgstr "Trade Balance (Exports − Imports)"
 
 #: server/web/island_nav.py:33
 #: server/web/trade.py:151
-#: server/web/views.py:367
+#: server/web/views.py:370
 msgid "貿易圏"
 msgstr "Trade bloc"
 
@@ -17422,7 +18164,7 @@ msgstr "Trade Bloc No. {bloc_id}"
 msgid "貿易圏: 提案した国を代表とする圏をつくるか、その国が代表の圏へ相手が入ります。条約の破棄を予告せずに圏を抜ける申し込みを出すと、抜けた国の違反になります。"
 msgstr "Trade Bloc: either create a bloc led by the proposing country, or the other party joins the bloc led by that country. If a country submits a request to leave a bloc without giving notice of denunciation of the treaty, it becomes a violation by the leaving country."
 
-#: server/web/todo.py:358
+#: server/web/todo.py:360
 msgid "貿易圏「{name}」に加盟の申し込みが {count} 件あります（代表の承認を待っています）"
 msgstr "There are {count} membership applications for the trade bloc \"{name}\" (awaiting the representative's approval)"
 
@@ -17446,8 +18188,8 @@ msgstr "Join a Trade Bloc whose settlement currency is another country's currenc
 msgid "貿易圏に入る・作る・抜けるのは"
 msgstr "Joining, creating, or leaving a Trade Bloc is"
 
-#: server/web/todo.py:377
-#: server/web/todo.py:363
+#: server/web/todo.py:379
+#: server/web/todo.py:365
 msgid "貿易圏のタブへ"
 msgstr "To the trade bloc tab"
 
@@ -17483,6 +18225,10 @@ msgstr "Create Trade Bloc"
 msgid "貿易（1ターン）"
 msgstr "Trade (1 turn)"
 
+#: server/web/mcp.py:255
+msgid "貿易（概要 overview（入っている貿易圏・輸出入と収支、持ち主には運ぶ途中の荷の重さと契約の数）・相手国ごとの輸出・輸入 partner_stats（集計ターンと直近1年の額と主な品目。貿易圏の市場の分も実際の相手の国ごとに出し、各行に経路ごとの直近1年の内訳 routes（圏の市場・二国間契約・海外の商人）、海外の商人は1行）・輸出入・貿易圏。入札 tenders の受付中の一覧 open と落札結果 results は公開。持ち主には自国の札 my_bid と、取るか決めていない罰金 claims_to_decide・claims_against、支払い debts・credits、指名停止 barred も出る。札の値段は出した国の通貨なので、受付中の各入札には今のレートで自国の通貨にした目安 own_rate・own_cap・own_floor・own_my_bid も出る（own_estimate が真なら初めのレートの目安）。入札の操作は add_order または set_orders で、open_tender・bid_tender・cancel_tender・settle_tender_default を出す。持ち主には、いますべきこと todo（summary の todo の貿易の行）・貿易の命令の待っている列と前のターンの結果 orders・契約（送り出した量 shipped・まだ海の上の量 at_sea と着く見込みのターン arrive_first〜arrive_last）・商社・船団（貸した船の運賃の収入 charter_income・借りた船に払った運賃 charter_paid）・運ぶ途中の荷（ほかの国から借りた船なら carrier_name、ほかの国に貸した船で運ぶ荷は direction=lent）・産業政策・海外の商人 merchant・船の貸し出し lend_ships（命令 set_ship_lending）（あと何ターン来るか turns_left、量を減らし始めるターン taper_start、今の量の割合 share（%）、値段の倍率 multiplier（島の物価を含む）。物がないときの食料の商人が来ていれば merchant.food に来始めたターン since・売りに出した量 quantity・売れた量 sold・値段 price）"
+msgstr ""
+
 #: server/web/display.py:950
 msgid "賃金"
 msgstr "Wage"
@@ -17515,7 +18261,7 @@ msgstr "Wages are set for each facility and reviewed each turn. When prices rise
 msgid "賃金は最低賃金、決めていなければ平均賃金の半分です。国営施設の運転資金から払い、予算が足りない分は割り当てが減ります。"
 msgstr "The wage is the Minimum Wage, or half the average wage if none is set. It is paid from a state facility's working capital, and if the budget is short, allocations are reduced."
 
-#: server/web/views.py:740
+#: server/web/views.py:743
 msgid "賃金を払うお金が足りません。売上と賃金・仕入れの釣り合いを見ます。"
 msgstr "There is not enough money to pay wages. Check the balance of sales against wages and purchases."
 
@@ -17806,7 +18552,7 @@ msgid "踏んだ時刻"
 msgstr "Visited at"
 
 #: server/web/island_nav.py:51
-#: server/web/views.py:441
+#: server/web/views.py:444
 #: server/templates/web/world.html
 msgid "軍"
 msgstr "Military"
@@ -17868,8 +18614,8 @@ msgstr "Check the military screen and the results in the orders column."
 msgid "軍の画面の注意と、直近のターンに払えなかった賃金を確認してください。"
 msgstr "Check the notes on the military screen and wages that could not be paid in the most recent turn."
 
-#: server/web/todo.py:91
-#: server/web/todo.py:325
+#: server/web/todo.py:93
+#: server/web/todo.py:327
 msgid "軍の画面へ"
 msgstr "To the military screen"
 
@@ -17892,6 +18638,10 @@ msgstr "It is also a material for Military Vehicles, ships, missiles, and the li
 #: server/templates/web/help.html
 msgid "軍艦が自国の貿易の船を守ります。船が襲われると、先に護衛が相手と戦います。"
 msgstr "Warships protect their own country's trade ships. When a ship is attacked, the escort fights the attacker first."
+
+#: server/web/mcp.py:295
+msgid "軍（持ち主には兵・士気・練度・国防費・部隊（外国の島の部隊の補給と飢えも）・艦隊・基地・陣地・捕虜・占領されたマスと占領しているマス・戦死と負傷の数。ほかの国には兵の総数と国防費と見えた艦隊と部隊。反乱と内戦は civil_war（起きているか・反乱軍の兵の総数・占領したマスの数はだれにも。持ち主には反乱軍のグループと、前触れが続いたターン数）。世界の艦隊はapi_get /api/world/fleets、島の俯瞰図の部隊と占領は api_get /api/islands/<島>/map の units とoccupied（反乱軍の占領は -1）。戦争の相手の荷を運ぶ中立国の船を封鎖と見張りの艦が沈めるか追い返すかは命令 set_neutral_ships（初めは追い返す））"
+msgstr ""
 
 #: server/templates/web/help_start.html
 #: server/templates/web/help_start.html
@@ -17943,6 +18693,10 @@ msgstr "Imported goods are sold on the island market with a floor of the cheaper
 #: server/templates/web/help_hakoniwa.html
 msgid "輸入には物の売り手だけでなく、代金の通貨と船・港が要ります。公電で相談した約束を実行するには、対応する命令も出します。"
 msgstr "Imports need not only a seller of goods but also the payment currency, ships, and ports. To carry out a promise discussed by dispatch, also issue the corresponding order."
+
+#: server/web/food_signal.py:149
+msgid "輸入の {turns} ターン分"
+msgstr ""
 
 #: server/templates/web/help.html
 #: server/templates/web/trade_contracts.html
@@ -18009,7 +18763,7 @@ msgstr "Imports (Most Recent Year)"
 msgid "輸出"
 msgstr "Export"
 
-#: server/web/overview.py:1217
+#: server/web/overview.py:1228
 msgid "輸出 {exports}・輸入 {imports}（うち海外の商人に払った額 {merchant}）"
 msgstr "Exports {exports} / Imports {imports} (of which paid to foreign merchants: {merchant})"
 
@@ -18276,7 +19030,7 @@ msgstr "The speed of approach is normally one sixth of the difference from the t
 msgid "返事がなく流れた"
 msgstr "Expired With No Reply"
 
-#: server/web/overview.py:813
+#: server/web/overview.py:823
 msgid "返事をしていない条約の提案が {count} 件あります"
 msgstr "There are {count} treaty proposals you have not replied to"
 
@@ -18314,8 +19068,8 @@ msgstr "Under a post that received a reply, \"Reply:\" and the number of the rep
 msgid "返信の書き出しを入れる"
 msgstr "Insert a Reply Opening"
 
+#: server/web/mcp.py:1611
 #: server/templates/board/_nav.html
-#: server/templates/board/notices.html
 #: server/templates/board/notices.html
 msgid "返信の知らせ"
 msgstr "Reply Notice"
@@ -18356,6 +19110,10 @@ msgstr "Drive Back"
 #: server/web/display.py:2137
 msgid "追加の入札"
 msgstr "Additional Bid"
+
+#: server/web/mcp.py:1387
+msgid "送った不具合の報告の状態"
+msgstr ""
 
 #: server/templates/letters/list.html
 #: server/templates/letters/nav.html
@@ -18431,7 +19189,7 @@ msgstr "Deserted Soldiers"
 msgid "逃げる人のうち半分は、受け入れてくれる国があれば国外へ逃げようとします。"
 msgstr "Half of those fleeing try to flee abroad if there is a country that will accept them."
 
-#: server/web/views.py:720
+#: server/web/views.py:723
 msgid "通える範囲に働き手が足りません。町の近くに建てるか、町が育つのを待ちます。"
 msgstr "There are not enough workers within commuting range. Build near a town, or wait for the town to grow."
 
@@ -18507,6 +19265,10 @@ msgstr "For each currency, set the amount to buy each turn in that currency's am
 #: server/templates/web/help.html
 msgid "通貨と外国の資産"
 msgstr "Currencies and Foreign Assets"
+
+#: server/web/mcp.py:1696
+msgid "通貨の名前"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "通貨の融通: 相手の中央銀行も、余っている外貨を貸せる相手に数えます。この条項には違反の判定はありません。追加の条件の入力もありません。"
@@ -18669,6 +19431,10 @@ msgstr "After subtracting freight and Port Fees, it does not pay at island price
 msgid "運賃の割り増し（運送業の人手不足）"
 msgstr "Freight Surcharge (Transport Manpower Shortage)"
 
+#: server/web/mcp.py:688
+msgid "運賃の率"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "運賃の道のり"
 msgstr "Freight Distance"
@@ -18740,6 +19506,10 @@ msgstr "With \"Forced Relocation\" in the tile column of an overcrowded town, yo
 #: server/web/reports.py:398
 msgid "過密居住者数（住宅の上限を超えて住む人）"
 msgstr "Overcrowded Residents (People Living Beyond the Housing Cap)"
+
+#: server/web/mcp.py:1890
+msgid "道具 {name} はありません"
+msgstr ""
 
 #: server/templates/web/help_ai.html
 msgid "道具の一覧に whoami・summary・set_orders などが出れば、つながっています。Muse の設定で、このコネクタの使い方（毎回確かめるか、任せるか）を選べます。"
@@ -18931,6 +19701,10 @@ msgstr "Weight"
 msgid "重ねて表示"
 msgstr "Overlay"
 
+#: server/web/mcp.py:1089
+msgid "重ね表示（population・infra:road など）"
+msgstr ""
+
 #: server/templates/web/help.html
 #: server/templates/web/plan.html
 msgid "重点産業"
@@ -19018,7 +19792,7 @@ msgstr "Interest Rate (Yearly)"
 
 #: server/web/island_nav.py:44
 #: server/web/reports.py:1429
-#: server/web/views.py:310
+#: server/web/views.py:313
 msgid "金融"
 msgstr "Finance"
 
@@ -19036,7 +19810,7 @@ msgstr "Finance Orders"
 msgid "金融の命令は入口の「経済」の中の「金融」から、施設ごとの命令は施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。"
 msgstr "Finance orders are issued from \"Finance\" inside \"Economy\" at the entrance, and orders for each facility from the facility's page (opened from the facility tile window on the map or the facility list)."
 
-#: server/web/todo.py:260
+#: server/web/todo.py:262
 msgid "金融の画面へ"
 msgstr "To the finance screen"
 
@@ -19080,6 +19854,10 @@ msgstr "Financial Balance / Amount Paid to Foreign Merchants (Liability)"
 msgid "金融収支（資産の増加 − 負債の増加）"
 msgstr "Financial Balance (Increase in Assets − Increase in Liabilities)"
 
+#: server/web/mcp.py:252
+msgid "金融（中央銀行の方針・金利・融資。持ち主には銀行ごとの帳簿と金融の政策）"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "金額の順位は「公式の基準」で決まります。ターンの確定のときに、そのターンの為替の換算の表を保存し、順位はその表で基準の通貨に直した額（丸める前）で決まります。比べる通貨を替えても、額の見え方だけが変わって順位は変わりません。"
 msgstr "Amount rankings are set by the \"official standard.\" At turn finalization, that turn's FX conversion table is saved, and rankings are set by amounts converted to the standard currency with that table (before rounding). Changing the currency compared only changes how amounts look, not the ranking."
@@ -19118,7 +19896,7 @@ msgstr "Vein"
 msgid "銀行"
 msgstr "Bank"
 
-#: server/web/views.py:808
+#: server/web/views.py:811
 msgid "銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"
 msgstr "Banks operate in line with the size of their deposits and loans. This is not a bug."
 
@@ -19359,6 +20137,10 @@ msgstr "A facility that went bankrupt during closure is not operated by the rece
 #: server/web/display.py:2522
 msgid "閉鎖件数（1ターン）"
 msgstr "Number of Closures (1 Turn)"
+
+#: server/web/mcp.py:1380
+msgid "開いていた画面の URL（任意）"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "開業した銀行は、預金が銀行1つあたりの分け前に届くまで、預金金利を政策金利まで上げて預金を集めます。"
@@ -19632,11 +20414,11 @@ msgstr "Electricity is supplied only to facilities and towns connected to a Powe
 msgid "電力が届かないときの表示"
 msgstr "Display When Electricity Does Not Reach"
 
-#: server/web/overview.py:969
+#: server/web/overview.py:980
 msgid "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"
 msgstr "Electricity is insufficient. Check the power plants' fuel and the area connected by power lines"
 
-#: server/web/overview.py:609
+#: server/web/overview.py:619
 msgid "電力が足りていません（不足率 {ratio}%）"
 msgstr "Electricity is insufficient (shortage rate {ratio}%)"
 
@@ -19685,6 +20467,10 @@ msgstr "For parts stopped for facility reasons, such as raw materials other than
 msgid "電力供給量"
 msgstr "Electricity Supplied"
 
+#: server/web/mcp.py:685
+msgid "電力充足率"
+msgstr ""
+
 #: server/web/display.py:2501
 msgid "電力需要"
 msgstr "Electricity Demand"
@@ -19719,7 +20505,7 @@ msgstr "A method using Electronics reduces factory manpower and can raise growth
 msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
 msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
 
-#: server/web/overview.py:649
+#: server/web/overview.py:659
 msgid "電気の公定価格を下げる・失業手当を出す"
 msgstr "Lower the official electricity price / pay unemployment benefits"
 
@@ -19735,7 +20521,7 @@ msgstr "People who stopped work due to shortages of electricity or raw materials
 msgid "電気代"
 msgstr "Electricity Bill"
 
-#: server/web/views.py:828
+#: server/web/views.py:831
 msgid "電気代を払うお金が足りず、電力を買えません。休んだ人には休業手当が出ます。"
 msgstr "There is not enough money to pay for electricity, so power cannot be bought. Workers who are off receive furlough allowances."
 
@@ -19747,11 +20533,11 @@ msgstr "Not enough money to pay the electricity bill. You can provide a producti
 msgid "電気料金が割高で電力を買わなかった分と、お金が足りずに電力を買えなかった分も、同じ休業手当です。"
 msgstr "The same shutdown allowance applies both to electricity not bought because the price was too high and to electricity that could not be bought for lack of money."
 
-#: server/web/views.py:787
+#: server/web/views.py:790
 msgid "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。ほかの安い発電所で需要が埋まって売れ残ったときも出ます。"
 msgstr "Electricity rates do not reach the cost of generation. Check fuel prices or the cap on electricity rates. This also appears when cheaper power plants fill demand and power goes unsold."
 
-#: server/web/views.py:822
+#: server/web/views.py:825
 msgid "電気料金が高く、払うと赤字になるので電力を買っていません。休んだ人には休業手当が出ます。"
 msgstr "Electricity rates are high and buying power would mean a loss, so power is not being bought. Workers who are off receive furlough allowances."
 
@@ -19785,8 +20571,8 @@ msgstr "Amount spent per item (1 turn)"
 msgid "項目どうしの順番"
 msgstr "Order of items"
 
+#: server/web/mcp.py:1278
 #: server/templates/web/help.html
-#: server/templates/web/rankings.html
 #: server/templates/web/rankings.html
 msgid "順位"
 msgstr "Rank"
@@ -19883,7 +20669,7 @@ msgstr "Amount (in that currency. 0 to cancel)"
 msgid "額（その通貨）"
 msgstr "Amount (in that currency)"
 
-#: server/web/overview.py:470
+#: server/web/overview.py:480
 msgid "食べられたのは要る量の {pct}%"
 msgstr "Only {pct}% of the needed amount was eaten"
 
@@ -19917,6 +20703,18 @@ msgstr "Not enough food / starving"
 msgid "食べ物だけでなく、原料・電力・買うお金も確かめます。「産業の鎖」で止まった原因を上流へたどれます。"
 msgstr "Check not only food, but also raw materials, electric power, and money to buy with. With \"Industry Chain\" you can trace the cause of a stoppage upstream."
 
+#: server/web/food_signal.py:170
+msgid "食べ物の作る量が 1 年前の {made}% に落ち、輸入に {share}% 頼っているのに外貨の残りは輸入の {fx} ターン分しかありません。輸入で埋められないと飢えにつながります。農場と食べ物の工場を確かめ、外貨を稼ぐ手を探します"
+msgstr ""
+
+#: server/web/food_signal.py:155
+msgid "食べ物の作る量（直近）"
+msgstr ""
+
+#: server/templates/web/island_home.html
+msgid "食べ物の見張り"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "食べ物の輸入が止まると、住民の暮らしにも響きます。"
 msgstr "If food imports stop, residents' lives are also affected."
@@ -19937,6 +20735,14 @@ msgstr "Food is bought divided into 4 items according to preferred menus, and as
 msgid "食べ物は穀物・魚・肉・食品の4つです。"
 msgstr "Food consists of four items: Grain, Fish, Meat, and Food."
 
+#: server/web/food_signal.py:147
+msgid "食べ物を輸入に頼る割合"
+msgstr ""
+
+#: server/templates/web/island_home.html
+msgid "食べ物を輸入に頼る割合は、直近の輸入した食べ物の栄養の見込みが食べた量に占める割合です。外貨の残りは、いまの外貨の持ち高が 1 ターンの輸入の何ターン分かです。作る量は、直近の平均を 1 年前の同じ時期と比べます。3 つとも線を越えたときに「注意」を出します（1 つや 2 つのときは数字だけです）。"
+msgstr ""
+
 #: server/web/reports.py:696
 msgid "食事の質"
 msgstr "Meal quality"
@@ -19953,15 +20759,15 @@ msgstr "Meal quality is the quality of food eaten averaged by the amount eaten. 
 msgid "食料が買えるようになり、町に人手の足りない仕事があれば、逃れた人は1ターンに1割ずつ町へ戻ります。"
 msgstr "When food can be bought again and there are jobs short of workers in town, people who fled return to town at a rate of 10% per turn."
 
-#: server/web/overview.py:791
+#: server/web/overview.py:801
 msgid "食料が足りず、海外の商人が{name}を割高で売りに来ています（このターンは {quantity} {unit}のうち {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
 msgstr "Food is short, and a foreign merchant has come to sell {name} at a high price (this turn, {sold} of {quantity} {unit} were sold. They will stop coming when the island's food recovers)"
 
-#: server/web/overview.py:958
+#: server/web/overview.py:969
 msgid "食料が足りていません。市場で、売りが足りないのか、お金が足りず買えないのかを見ます"
 msgstr "Food is insufficient. At the market, check whether there is too little for sale or not enough money to buy"
 
-#: server/web/overview.py:534
+#: server/web/overview.py:544
 msgid "食料が足りていません（充足率 {ratio}%）"
 msgstr "Food is insufficient (fulfillment rate {ratio}%)"
 
@@ -20001,11 +20807,11 @@ msgstr "Food spending is kept within the spending cap for necessities."
 msgid "食料難で農村へ移った人数（1ターン）"
 msgstr "People who moved to rural areas due to food shortage (1 turn)"
 
-#: server/web/overview.py:1089
+#: server/web/overview.py:1100
 msgid "食料難による都市から農村への移住者数"
 msgstr "Migrants from cities to the countryside due to food shortages"
 
-#: server/web/overview.py:1094
+#: server/web/overview.py:1105
 msgid "食料難の後に農村から都市へ戻った人数"
 msgstr "People who returned from the countryside to cities after the food shortage"
 
@@ -20038,11 +20844,15 @@ msgstr "Buying up by hungry households"
 msgid "飢えで亡くなる人と戦争の被害は、この割合とは別に加わります。"
 msgstr "Deaths from hunger and war damage are added separately from this ratio."
 
+#: server/templates/web/island_home.html
+msgid "飢えの前の合図"
+msgstr ""
+
 #: server/templates/web/help.html
 msgid "飢えの蓄えと食べ物の不足"
 msgstr "Hunger reserves and food shortage"
 
-#: server/web/overview.py:1083
+#: server/web/overview.py:1094
 msgid "餓死者数"
 msgstr "Starvation deaths"
 
@@ -20051,12 +20861,13 @@ msgstr "Starvation deaths"
 msgid "餓死者数（1ターン）"
 msgstr "Deaths from starvation (1 turn)"
 
+#: server/web/mcp.py:931
 #: server/templates/web/country.html
 #: server/templates/web/island_head.html
 msgid "首都"
 msgstr "Capital"
 
-#: server/web/views.py:1247
+#: server/web/views.py:1250
 msgid "首都から {cells} マス以内"
 msgstr "Within {cells} tiles of the capital"
 
@@ -20079,6 +20890,10 @@ msgstr "The place name of the tile with the capital is the capital name."
 #: server/templates/web/help.html
 msgid "首都の占領と降伏"
 msgstr "Occupation of the capital and surrender"
+
+#: server/web/mcp.py:1695
+msgid "首都の名前"
+msgstr ""
 
 #: server/templates/web/help.html
 msgid "首都の建て替え"
@@ -20125,7 +20940,7 @@ msgstr "High"
 msgid "魚は家計に一定の需要があり、少しの水揚げでも売り切れやすい品目です。"
 msgstr "Fish has steady household demand and tends to sell out even with a small catch."
 
-#: server/web/overview.py:476
+#: server/web/overview.py:486
 msgid "（1人あたりの所得 {income}）"
 msgstr "(income per person {income})"
 
@@ -20141,11 +20956,11 @@ msgstr "(up to {quota}% of residents per year)"
 msgid "（{join}が要る）"
 msgstr "({join} required)"
 
-#: server/web/todo.py:321
+#: server/web/todo.py:323
 msgid "（{until}までに決めないと、今の体制のまま固まります）"
 msgstr "(if you do not decide by {until}, the current regime becomes fixed)"
 
-#: server/web/overview.py:484
+#: server/web/overview.py:494
 msgid "（この不足までに、累計で {risk}% が持ちこたえられません）"
 msgstr "(by the time of this shortfall, a cumulative {risk}% will no longer be able to hold out)"
 
@@ -20271,9 +21086,17 @@ msgstr "(please select)"
 msgid "（頼んだ {asked} 人のうち）"
 msgstr "(of the {asked} people requested)"
 
+#: server/web/food_signal.py:151
+msgid "（食べ物は輸入にほとんど頼っていないので、いまは飢えに関係しません）"
+msgstr ""
+
 #: server/templates/accounts/api_keys.html
 msgid "）:"
 msgstr "）:"
+
+#: server/web/mcp.py:963
+msgid "／"
+msgstr ""
 
 #: server/templates/web/top.html
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
