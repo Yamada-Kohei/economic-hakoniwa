@@ -11,7 +11,7 @@
  * options:
  * - into: 読み込んだ絵を入れる Map。渡すと、読み込みが終わる前から読めた絵がこの Map に
  *   順に入る（呼び出し側はこの Map をそのまま描画に使える）。渡さなければ新しい Map を作る。
- * - priority: 先に読み始める絵の名前の Set。残りはそのあとに読み始める。
+ * - priority: 先に読む絵の名前の Set。残りは、これを全部読み終えてから読み始める。
  * - onLoad: 絵が 1 枚読めるごとに呼ばれる。描き直しの合図に使う。
  * 返り値の Promise は全部の絵の読み込みが終わったら解決する（読めない絵があっても解決する）。
  */
@@ -19,11 +19,21 @@ export async function loadSprites(theme, options = {}) {
   const sprites = options.into || new Map();
   const entries = Object.entries(theme.sprites || {});
   const priority = options.priority;
-  const ordered = priority
-    ? [...entries.filter(([key]) => priority.has(key)), ...entries.filter(([key]) => !priority.has(key))]
-    : entries;
-  await Promise.all(
-    ordered.map(
+  // priority の絵を全部読み終えてから、残りを読み始める。全部を一度に読み始めると、遅い携帯では
+  // 絵の読み込み（SVG の解釈）で手がふさがり、最初の地図が出るのが 0.7 秒から 3 秒に延びていた
+  // （C4 の測り。CPU を 4 分の 1 にしたヘッドレスの Chromium）
+  if (priority) {
+    await loadEntries(theme, entries.filter(([key]) => priority.has(key)), sprites, options);
+    await loadEntries(theme, entries.filter(([key]) => !priority.has(key)), sprites, options);
+  } else {
+    await loadEntries(theme, entries, sprites, options);
+  }
+  return sprites;
+}
+
+function loadEntries(theme, entries, sprites, options) {
+  return Promise.all(
+    entries.map(
       ([key, spec]) =>
         new Promise((resolve) => {
           const s = typeof spec === "string" ? { file: spec } : spec;
@@ -34,6 +44,8 @@ export async function loadSprites(theme, options = {}) {
             const h = img.naturalHeight * scale;
             const [ax, ay] = s.anchor ? [s.anchor[0] * scale, s.anchor[1] * scale] : [w / 2, h];
             const sprite = { img, w, h, ax, ay };
+            // SVG は描くたびに描き直されて重いので、描く倍率ごとに 1 度だけ画像に焼いて使い回す（drawSprite）
+            if (/\.svg$/i.test(s.file)) sprite.vector = true;
             // 首都の旗の竿の下端の位置（絵の左上から。theme.yaml の flag_anchor で、
             // 首都の建物の絵にだけ付く。renderer.js の drawFacility が使う）
             if (s.flag_anchor) sprite.flagAnchor = { x: s.flag_anchor[0] * scale, y: s.flag_anchor[1] * scale };
@@ -49,13 +61,12 @@ export async function loadSprites(theme, options = {}) {
         }),
     ),
   );
-  return sprites;
 }
 
 /**
  * その島の地図で使う絵の名前の Set（loadSprites の priority 用）。
  * 地図データと定義から、描画（renderer.js）が実際に引く名前を集める。施設の絵は
- * 作り方・段階・規模・向きで後ろに印が付くので、名前で始まるものを全部先にする。
+ * 作り方・体制・パターン・段階・規模・向きで後ろに印（+ = ~ @）が付くので、名前で始まるものを全部先にする。
  * ここに挙がらなかった絵はあとから読まれるだけで、描画の結果は変わらない。
  */
 export function spritePriorityKeys(theme, map, defs) {
@@ -63,8 +74,10 @@ export function spritePriorityKeys(theme, map, defs) {
   const all = Object.keys(theme.sprites || {});
   const add = (key) => { if (key in (theme.sprites || {})) keys.add(key); };
   const addFacility = (name) => {
+    const prefix = `facility/${name}`;
     for (const key of all) {
-      if (key === `facility/${name}` || key.startsWith(`facility/${name}+`) || key.startsWith(`facility/${name}@`)
+      const rest = key.startsWith(prefix) ? key.slice(prefix.length) : null;
+      if (rest === "" || /^[+=~@]/.test(rest ?? "")
         || key === `capital/${name}` || key.startsWith(`capital/${name}-`)) keys.add(key);
     }
   };
@@ -87,6 +100,8 @@ export function spritePriorityKeys(theme, map, defs) {
       if (look) add(`construction@${look}`);
     } else if (f.kind === defs.housing) {
       add(`housing/${f.level}`);
+      // 住宅地の複数パターン（housing/city~2 など）も先に読み始める
+      for (const key of all) if (key.startsWith(`housing/${f.level}~`)) keys.add(key);
     } else {
       addFacility(defs.facilities[f.kind]?.sprite || f.kind);
     }
@@ -96,7 +111,52 @@ export function spritePriorityKeys(theme, map, defs) {
 
 /** 絵を、基準点が (x, y) に来るように描く。 */
 export function drawSprite(ctx, sprite, x, y) {
-  ctx.drawImage(sprite.img, x - sprite.ax, y - sprite.ay, sprite.w, sprite.h);
+  ctx.drawImage(rasterOf(sprite, ctx) || sprite.img, x - sprite.ax, y - sprite.ay, sprite.w, sprite.h);
+}
+
+// SVG を画像に焼いておく倍率の上限。これより大きく拡大したときは SVG のまま描く
+// （焼いた画像の大きさは倍率の 2 乗で増えるので、携帯の記憶を食わないように）
+const RASTER_MAX = 4;
+
+/**
+ * SVG の絵を、いま描く倍率（画面の拡大率 × 画面の密度）以上の 2 の累乗の倍率（1・2・4）で 1 度だけ
+ * 画像（canvas）に焼き、その画像を返す。焼けない（SVG でない・倍率が RASTER_MAX を超える・canvas が
+ * 作れない試験の環境）ときは null で、呼び出し側は元の絵をそのまま描く。
+ *
+ * C4（12-04 本人「表示に時間がかかる」）の測り: 32×32 の島に施設 155 件で、描き直し 1 回が SVG のままだと
+ * 約 74ms、焼いた画像だと約 3ms（ヘッドレスの Chromium。煙を出すと 0.1 秒ごとに描き直すので、
+ * SVG のままでは手が 7 割ふさがっていた）。測り方は docs/map-art.md「描画の重さ」。
+ */
+export function rasterOf(sprite, ctx) {
+  if (!sprite.vector || !sprite.img?.naturalWidth) return null;
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  if (!m || !Number.isFinite(m.a)) return null;
+  const scale = Math.hypot(m.a, m.b);
+  const bucket = 2 ** Math.max(0, Math.ceil(Math.log2(Math.max(scale, 1e-6)) - 1e-9));
+  if (bucket > RASTER_MAX) return null;
+  sprite.rasters ??= new Map();
+  if (!sprite.rasters.has(bucket)) sprite.rasters.set(bucket, bake(sprite, bucket));
+  return sprite.rasters.get(bucket);
+}
+
+function bake(sprite, bucket) {
+  const w = Math.max(1, Math.ceil(sprite.w * bucket));
+  const h = Math.max(1, Math.ceil(sprite.h * bucket));
+  let canvas = null;
+  if (typeof OffscreenCanvas !== "undefined") canvas = new OffscreenCanvas(w, h);
+  else if (typeof document !== "undefined") {
+    canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const g = canvas?.getContext("2d");
+  if (!g) return null;
+  try {
+    g.drawImage(sprite.img, 0, 0, w, h);
+  } catch {
+    return null;
+  }
+  return canvas;
 }
 
 /**

@@ -535,9 +535,13 @@ if (map.mine) {
   });
 }
 
-// 絵は 1 枚読めるごとに描き直す（読み込むまでは色の箱で描く）。この島で使う絵を先に読み、
-// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない
-loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+// 絵は 1 枚読めるごとに描き直す（読み込むまでは地面の色だけで、施設は描かない）。この島で使う絵を先に読み、
+// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない。
+// 読み始めるのは最初の地図を描いたあと（同じコマの描き直しのあと、画面に出してから）。先に読み始めると、
+// 遅い携帯では絵の読み込みで手がふさがり、最初の地図が出るのが遅れた（C4 の測り）
+requestAnimationFrame(() => setTimeout(() => {
+  loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+}, 0));
 
 // 首都のマスに立てる旗（その国の旗の画像）。読めたら描き直す
 if (canvas.dataset.flag) loadFlag(canvas.dataset.flag, (flag) => { state.flag = flag; redraw(); });
