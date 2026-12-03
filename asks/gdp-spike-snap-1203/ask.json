@@ -1,0 +1,63 @@
+{
+ "name": "gdp-spike-snap-1203",
+ "commit": "0e7f20cdbddecc15dd1a088d6defca58bfae308a",
+ "pool": "any",
+ "files": [
+  "snap_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "snap-plan-s17-t1039",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1039",
+    "--name",
+    "snap-plan-s17-t1039"
+   ],
+   "summary": [
+    "snap-plan-s17-t1039.snap.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "snap-plan-s17-t1069",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1069",
+    "--name",
+    "snap-plan-s17-t1069"
+   ],
+   "summary": [
+    "snap-plan-s17-t1069.snap.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "snap-plan-s17-t1159",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1159",
+    "--name",
+    "snap-plan-s17-t1159"
+   ],
+   "summary": [
+    "snap-plan-s17-t1159.snap.gz"
+   ],
+   "large": []
+  }
+ ]
+}
