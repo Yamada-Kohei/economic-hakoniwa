@@ -4,6 +4,7 @@
 import { detailLevel, isSmokeSource, phaseFor, SMOKE_CYCLE, SMOKE_PEAK_ALPHA, SMOKE_RGB, smokePuffs } from "./anim.js";
 import { barPixels, barsBackToFront, drawsBars, solidColor } from "./overlays/bars.js";
 import { CHANGE_COLORS } from "./changes.js";
+import { drawMassifTile, massifTiles } from "./massif.js";
 import { lift, tileToWorld } from "./projection.js";
 import { drawSprite } from "./sprites.js";
 
@@ -41,6 +42,8 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
     const i = u.y * n + u.x;
     unitsAt.set(i, [...(unitsAt.get(i) || []), u]);
   }
+  // 連なった山は一つの山に描く（massif.js）。絵を使うときだけ（絵なしの色の箱はこれまでどおり）
+  const massifs = sprites.has("terrain/mountain") ? massifTiles(map, defs, facilityAt) : null;
 
   for (let s = 0; s <= 2 * (n - 1); s++) {
     for (let x = Math.max(0, s - n + 1); x <= Math.min(s, n - 1); x++) {
@@ -50,10 +53,15 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       const colors = theme.terrain[terrain] || theme.fallback;
       const h = lift(defs.terrain[terrain]?.height ?? 0, theme);
       const { px, py } = tileToWorld(x, y, theme);
-      const top = py - h;
       const f = facilityAt.get(i);
       // 施設のあるマスは地形の絵（木や山）を描かず、上面の色だけにする。施設の絵と重ならないように
-      drawBlock(ctx, px, py, h, colors, theme, f ? null : terrainSprite(sprites, terrain, x, y));
+      const massif = massifs?.tiles.get(i);
+      const site = massifs?.sites.get(i);
+      drawBlock(ctx, px, py, h, colors, theme, f || massif ? null : terrainSprite(sprites, terrain, x, y));
+      if (massif) drawMassifTile(ctx, massif, x, y, px, py - h, theme);
+      // 山塊の中に建つ施設は中腹の平らな所に建てる。このマスの印や施設はその高さに描く
+      if (site) drawMassifTile(ctx, site.cluster, x, y, px, py - h, theme);
+      const top = py - h - (site?.lift || 0);
       drawFallout(ctx, map.fallout?.[i], sprites.get("overlay/contaminated"), px, top, theme);
       if (fill) {
         const color = fill.color(map, i, defs);
@@ -80,7 +88,7 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       // 煙は施設と同じ奥行きの位置で描く。島を描き終えてからまとめて描くと、
       // 手前の建物の上にも煙がかぶって見えた（重なり順の直し）
       if (options.smoke && f && isSmokeSource(f, defs)) {
-        drawFacilitySmoke(ctx, f, map, defs, view, options, px, py - h);
+        drawFacilitySmoke(ctx, f, map, defs, view, options, px, top);
       }
       if (f?.hidden && map.mine) drawUnderground(ctx, px, top, theme, options.undergroundLabel || "");
       if (trench) drawOverlay(ctx, sprites.get("overlay/trench_front"), px, top, theme);
@@ -104,7 +112,7 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       }
     }
   }
-  if (bars) drawBars(ctx, map, defs, options.overlay, options.selected);
+  if (bars) drawBars(ctx, map, defs, options.overlay, options.selected, massifs);
 }
 
 // 棒の透け具合（上面と側面）。側面は黒を重ねて暗くし、角柱に見せる
@@ -120,7 +128,7 @@ const BAR_FOOT = 0.55; // 棒の足元の大きさ（マスに対する割合）
  * 奥から手前へ描くので、手前の高い棒が奥の棒を覆っても、半透明なので奥の棒が透けて見える。
  * 選んだマスの枠は棒の上にも描き直す。
  */
-function drawBars(ctx, map, defs, overlay, selected) {
+function drawBars(ctx, map, defs, overlay, selected, massifs) {
   const theme = defs.theme;
   const hw = (theme.tile_width / 2) * BAR_FOOT;
   const hh = (theme.tile_height / 2) * BAR_FOOT;
@@ -130,7 +138,7 @@ function drawBars(ctx, map, defs, overlay, selected) {
   for (const { x, y, i, value } of barsBackToFront(map, overlay, defs)) {
     const color = solidColor(overlay.color(map, i, defs) || "hsl(0, 0%, 50%)");
     const { px, py } = tileToWorld(x, y, theme);
-    const ground = py - lift(defs.terrain[map.terrain[i]]?.height ?? 0, theme);
+    const ground = py - lift(defs.terrain[map.terrain[i]]?.height ?? 0, theme) - (massifs?.sites.get(i)?.lift || 0);
     // 足元のひし形の上の頂点（マスの真ん中に置く）と、棒の上面の上の頂点
     const base = ground + theme.tile_height / 2 - hh;
     const top = base - barPixels(value, theme);
@@ -154,7 +162,8 @@ function drawBars(ctx, map, defs, overlay, selected) {
   if (selected) {
     const i = selected.y * map.size + selected.x;
     const { px, py } = tileToWorld(selected.x, selected.y, theme);
-    outlineTop(ctx, px, py - lift(defs.terrain[map.terrain[i]]?.height ?? 0, theme), theme, "#ffeb3b");
+    const raise = massifs?.sites.get(i)?.lift || 0;
+    outlineTop(ctx, px, py - lift(defs.terrain[map.terrain[i]]?.height ?? 0, theme) - raise, theme, "#ffeb3b");
   }
 }
 

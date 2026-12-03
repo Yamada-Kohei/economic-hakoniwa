@@ -6,6 +6,7 @@ import { attachControls } from "./controls.js";
 import { GLOW_SECONDS, glowAlpha, readLightMode, readSmokeShown, writeLightMode, writeSmokeShown } from "./anim.js";
 import { changeMarks, readChangesShown, writeChangesShown } from "./changes.js";
 import { readFlagShown, writeFlagShown } from "./flagtoggle.js";
+import { massifSiteSteps } from "./massif.js";
 import { drawMinimap, minimapTile } from "./minimap.js";
 import { BARS, FILL, overlayLegend, readOverlayMode, writeOverlayMode } from "./overlays/bars.js";
 import { overlayList } from "./overlays/index.js";
@@ -76,7 +77,9 @@ const state = {
 let pending = false;
 
 function heightOf(x, y) {
-  return defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0;
+  // 山塊の中の施設は中腹の平らな所に描く（massif.js）。押した所が絵と合うよう、その高さも足す
+  const raise = state.sprites.has("terrain/mountain") ? massifSiteSteps(map, defs, x, y) : 0;
+  return (defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0) + raise;
 }
 
 function redraw() {
