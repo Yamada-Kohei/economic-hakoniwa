@@ -78,7 +78,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import Payer, books, facility_entity, funds, owner_entity
+from hakoniwa_core.economy import Payer, books, entity_of, facility_entity, funds, owner_entity
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import fx as fxrates
@@ -301,6 +301,8 @@ class Prospect:
     import_limit: int = 0  # 圏で払える一番高い値段（決済通貨）
     import_rate: int = 0  # 輸入が引き合う一番高いレート（× BASIS）
     import_floor: int = 0  # 輸入が引き合う一番安い島の値段（自国通貨。0 は圏に売りがない）
+    # 輸入する圏の決済通貨を、島の商社が今払えるか（W-273。payable_currencies）
+    import_payable: bool = True
     # 圏 → 1 単位を仕入れ直す値（自国通貨。前のターンに約定した値段 × 今のレート ＋ 関税・運賃・
     # 港の使用料。取り分は入れない。前のターンに約定した圏だけ。封鎖・禁輸の圏は除く。FX-63）
     restock: dict[int, int] = field(default_factory=dict)
@@ -415,6 +417,7 @@ def prospects(
     planned = is_planned(island)
     bloc_band = to_basis(config.get("trade.bloc_band"))
     listed = _listed_exports(island, config)
+    payable = payable_currencies(island, config)
     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
     out: dict[str, Prospect] = {}
@@ -426,7 +429,9 @@ def prospects(
         home = home_price(island, config, good)
         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
-        best: tuple[bool, float] | None = None  # 輸入の圏の選び方（売りがあったか, 指値との開き）
+        # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
+        best: tuple[bool, bool, float] | None = None
+        plan_best: tuple[bool, int] = (False, 0)  # 計画経済の圏の選び方（払えるか, −値段）
         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
         seen = [(key, view, False) for key, view in home_views]
         if far and not any(_on_sale(view, good, 2) for _, view in home_views):
@@ -480,23 +485,30 @@ def prospects(
             on_sale = good in view.get("supply", ())
             if on_sale and (not p.import_floor or landed < p.import_floor):
                 p.import_floor = landed
-            if planned:  # 計画経済: 売りのある圏のうち、値段の一番安い圏から輸入する
-                if on_sale and (p.import_bloc is None or price < p.import_price):
+            can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
+            if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
+                plan_rank = (can_pay, -price)
+                if on_sale and (p.import_bloc is None or plan_rank > plan_best):
+                    plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency
                     p.import_price = price
                     p.import_limit = auction.band(price, bloc_band)[1]
                     p.import_rate = ANY_RATE
+                    p.import_payable = can_pay
                 continue
             own = home - part(home, cut) - freight_unit - fee_unit
             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
-            rank = (on_sale, (bid - price) / price)
+            # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
+            # 注文は為替の板で外貨を買えず止まる）
+            rank = (on_sale, can_pay, (bid - price) / price)
             if bid > 0 and (best is None or rank > best):
                 best = rank
                 p.import_bloc, p.import_currency = int(key), currency
                 p.import_price, p.import_limit = price, bid
+                p.import_payable = can_pay
                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
         out[good] = p
     return out
@@ -519,6 +531,30 @@ def _listed_exports(island: IslandState, config: GameConfig) -> dict[str, int]:
             held = item.get("held", [0, 0])[0]
             if item.get("dir") == EXPORT and held > 0 and item.get("bx") is not None:
                 out.setdefault(good, item["bx"])
+    return out
+
+
+def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
+    """W-273: 島の商社が今払える決済通貨。島の通貨、島の商社か中央銀行が持っている通貨（中央銀行の
+    受け身の売りで為替の板から買える）、島の商社が輸出の荷を売りに出している・輸出を狙っている圏の
+    決済通貨（稼ぎの見込み）。現実の商社は、払う通貨の当てのない市場では仕入れず、先に輸出で稼ぐ
+    （掲示板 #25 の 62 番、倭国さん）。"""
+    out = {island.id}
+    names = {entity_of(config, f) for f in traders_of(island, config)} | {ledger.CB}
+    for entity, held in fxmoney.holdings(island).items():
+        if entity in names:
+            out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
+    seen = {**far_views(island), **views(island)}
+    for f in traders_of(island, config):
+        for item in goods_of(f).values():
+            if (
+                item.get("dir") == EXPORT
+                and item.get("bx") is not None
+                and (item.get("x", 0) > 0 or item.get("held", [0, 0])[0] > 0)
+            ):
+                view = seen.get(str(item["bx"]))
+                if view is not None:
+                    out.add(view["currency"])
     return out
 
 
@@ -984,7 +1020,10 @@ def update_targets(
             if held <= 0:  # 荷が残っている間は向きを変えない（売り切ってから）
                 if can_import and can_export:
                     assert p is not None
-                    better = planned or _import_margin(p) > _export_margin(p, home)
+                    # 輸入する圏の決済通貨の手持ちも稼ぎもないときは、先に輸出して稼ぐ（W-273）
+                    better = planned or (
+                        p.import_payable and _import_margin(p) > _export_margin(p, home)
+                    )
                     direction = IMPORT if better else EXPORT
                 elif can_import:
                     direction = IMPORT
