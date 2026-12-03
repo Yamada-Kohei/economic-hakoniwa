@@ -6,17 +6,18 @@ import { barPixels, barsBackToFront, drawsBars, solidColor } from "./overlays/ba
 import { CHANGE_COLORS } from "./changes.js";
 import { drawMassifTile, massifTiles } from "./massif.js";
 import { lift, tileToWorld } from "./projection.js";
-import { drawSprite } from "./sprites.js";
+import { drawSprite, drawTinted } from "./sprites.js";
 
 /**
  * 島を描く。
  * options: selected（選んだマス {x, y}）、marked（印を付けるマスの Set "x,y"）、
  *          changeMarks（前のターンから変わったマスの Map "x,y" → 種類。changes.js）、
  *          overlay（重ねて表示する情報。overlays/ のモジュール）、
- *          overlayMode（"bars" で量のある重ね表示を棒にする。ほかは塗り分け。UI-79）、
- *          sprites（sprites.js の loadSprites が返す絵。ないものは色の箱で描く）、
+ *          overlayMode（"bars" で量のある重ね表示を棒にする。ほかは塗り分け。UI-79。塗り分けのとき、
+ *                       建物を染める重ね表示（overlay.building）は建物のあるマスで土地でなく建物を染める。C6）、
+ *          sprites（sprites.js の loadSprites が返す絵。施設の絵がないものは描かない）、
  *          flag（その国の旗の画像 { img, w, h }。sprites.js の loadFlag が返す。
- *                あれば首都のマスに小さく立てる）、
+ *                あれば首都のマスと、絵に旗の位置（flag_anchor）のある施設に小さく立てる。C3）、
  *          smoke（煙を出すか。案1）、animTime（アニメの時刻（秒）。anim.js）、
  *          light（軽量モード。煙を静止した姿で出す。案47）、
  *          glow（変化マスの光の強さ 0〜1。初回表示で一度だけ。案3 の動き）
@@ -63,7 +64,10 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       if (site) drawMassifTile(ctx, site.cluster, x, y, px, py - h, theme);
       const top = py - h - (site?.lift || 0);
       drawFallout(ctx, map.fallout?.[i], sprites.get("overlay/contaminated"), px, top, theme);
-      if (fill) {
+      // 建物を染める重ね表示（overlay.building。人口・幸福度など。C6）は、建物のあるマスでは土地を塗らず
+      // 建物を染める。建物の色がない（電力の重ね表示で住民のいない施設など）マスは土地を塗る
+      const tint = fill && f && fill.building ? fill.building(map, i, defs, f) : null;
+      if (fill && !tint) {
         const color = fill.color(map, i, defs);
         if (color) {
           ctx.fillStyle = color;
@@ -74,13 +78,14 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       if (map.zone?.[i] === "no_development") drawHatch(ctx, px, top, theme);
       // 区域の指定（工業団地・オフィス街・商業地）: まだ何も建っていないマスに柵と看板（docs/map-art.md）
       if (!f && ZONE_LOTS.has(map.zone?.[i])) drawOverlay(ctx, sprites.get(`overlay/zone_${map.zone[i]}`), px, top, theme);
-      if (map.power_line?.[i] && !facilityAt.has(i)) drawPowerLine(ctx, map, x, y, px, top, theme, facilityAt);
+      // 送電線は建物のないマスだけ（C5）
+      if (map.power_line?.[i] && !facilityAt.has(i)) drawPowerLine(ctx, map, defs, x, y, px, top, facilityAt, sprites);
       const shipsHere = options.ships?.get(`${x},${y}`);
       if (shipsHere) drawShips(ctx, shipsHere, px, top, theme, sprites);
       // 陣地（塹壕）: 奥の2辺を施設・住宅より先に、手前の2辺をあとに描く（docs/map-art.md）
       const trench = map.trench?.[i];
       if (trench) drawOverlay(ctx, sprites.get("overlay/trench_back"), px, top, theme);
-      if (f) drawFacility(ctx, f, map, defs, px, top, theme, sprites, options.flag);
+      if (f) drawFacility(ctx, f, map, defs, px, top, theme, sprites, options.flag, tint);
       // 首都のマスに建物がないときは、地面に直接旗を立てる
       if (!f && options.flag && map.capital && map.capital[0] === x && map.capital[1] === y) {
         drawCapitalFlag(ctx, options.flag, px, top + theme.tile_height / 2, theme);
@@ -301,8 +306,9 @@ function drawBlock(ctx, px, py, h, colors, theme, sprite) {
  * 施設の絵の名前。住宅は住宅地の段階ごと。作り方や段階で絵を分ける施設は lookSprite の絵。
  * 首都の官庁は、体制で決まる建物の組み合わせの絵
  * （capital/議事堂-王宮 など。map.capital_buildings を軸の順に "-" でつなぐ）、なければ capital/ の絵。
+ * 複数パターンのある絵（theme.sprite_variants）は、施設の look（建てた時に決まる番号）でパターンを選ぶ。
  */
-function facilitySprite(f, defs, map, isCapital, sprites, theme) {
+export function facilitySprite(f, defs, map, isCapital, sprites, theme) {
   if (!f.built) {
     // 工事中は施設の種類の絵（theme.construction_looks。農場は畑、鉱山は岩の斜面、港は岸壁の工事）
     const look = theme?.construction_looks?.[f.kind];
@@ -310,11 +316,13 @@ function facilitySprite(f, defs, map, isCapital, sprites, theme) {
   }
   if (f.kind === defs.housing) {
     const level = defs.settlements[f.level] ? f.level : Object.keys(defs.settlements)[0];
-    return sprites.get(`housing/${level}`);
+    const key = `housing/${level}`;
+    const pattern = variantMark(theme, key, f.look);
+    return (pattern && sprites.get(`${key}${pattern}`)) || sprites.get(key);
   }
   const name = defs.facilities[f.kind]?.sprite || f.kind;
   if (!isCapital) {
-    return coastalSprite(f, defs, map, name, sprites, theme) || lookSprite(f, defs, theme, name, sprites)
+    return coastalSprite(f, defs, map, name, sprites, theme) || lookSprite(f, defs, map, theme, name, sprites)
       || sprites.get(`facility/${name}`);
   }
   const buildings = defs.facilities[f.kind]?.category === "admin" ? map.capital_buildings || [] : [];
@@ -323,25 +331,59 @@ function facilitySprite(f, defs, map, isCapital, sprites, theme) {
 }
 
 /**
- * 作り方・段階・規模で分けた絵（docs/map-art.md）。theme.sprite_looks の財が作り方の産出か投入にあれば
- * +<財>（綿の畑・銅の鉱山・油の火力など）、段階（農場の FM-50）があれば @g<段階>、建て増しの規模（FM-47）が
- * theme.size_tiers の区切りを超えれば @s<段>を、この順に名前の後ろに付ける（facility/thermal_power_plant+fuel@s3 など）。
- * 付けられる物を全部付けた名前から順に、後ろの物を外しながら探し、どれもなければ null（名前のままの絵）。
+ * 複数パターンの絵の印（docs/map-art.md「複数パターン」）。theme.sprite_variants に、印の付かない名前
+ * （facility/trading、facility/trading=planned、housing/city など）→ パターンの数（パターン 1 を含む）を書く。
+ * パターンは施設の look（地図の API が返す、建てた時に決まって変わらない番号）から look % 数 + 1 で選び、
+ * パターン 1 は "" （名前のままの絵）、2 からは "~<番号>"。数が 1 以下か look がなければ ""。
  */
-function lookSprite(f, defs, theme, name, sprites) {
+export function variantMark(theme, key, look) {
+  const count = theme?.sprite_variants?.[key] || 1;
+  if (count <= 1 || !Number.isInteger(look) || look < 0) return "";
+  const pattern = (look % count) + 1;
+  return pattern > 1 ? `~${pattern}` : "";
+}
+
+/**
+ * 体制で絵を替える施設の印（theme.regime_looks。施設の sprite → 体制の id の並び）。島の体制
+ * （map.regime の軸ごとの値）のどれかが並びにあれば "=<体制の id>"（計画経済の商社 facility/trading=planned）。
+ */
+function regimeMark(theme, map, name) {
+  const wanted = theme?.regime_looks?.[name];
+  if (!wanted || !map?.regime) return "";
+  const hit = Object.values(map.regime).find((r) => wanted.includes(r));
+  return hit ? `=${hit}` : "";
+}
+
+/**
+ * 作り方・体制・パターン・段階・規模で分けた絵（docs/map-art.md）。theme.sprite_looks の財が作り方の産出か
+ * 投入にあれば +<財>（綿の畑・銅の鉱山・油の火力など）、theme.regime_looks の体制なら =<体制>、
+ * 複数パターンなら ~<番号>、段階（農場の FM-50）があれば @g<段階>、建て増しの規模（FM-47）が
+ * theme.size_tiers の区切りを超えれば @s<段>を、この順に名前の後ろに付ける（facility/department_store~2@s3 など）。
+ * 付けられる物を全部付けた名前から順に、後ろの物（規模 → 段階 → パターン → 体制 → 作り方）を外しながら探し、
+ * どれもなければ null（名前のままの絵）。パターンは規模より後まで残すので、規模の絵が足りなくても
+ * 同じ施設の見た目のパターンは変わらない。
+ */
+function lookSprite(f, defs, map, theme, name, sprites) {
   const recipe = defs.facilities[f.kind]?.recipes?.[f.recipe];
   const goods = theme?.sprite_looks?.[f.kind] || [];
   const look = recipe ? goods.find((g) => g in recipe.outputs || g in recipe.inputs) : undefined;
   const tier = 1 + (theme?.size_tiers || []).filter((n) => (f.size || 1) >= n).length;
+  const regime = regimeMark(theme, map, name);
   const looks = look ? [`+${look}`, ""] : [""];
+  const regimes = regime ? [regime, ""] : [""];
   const grades = f.grade ? [`@g${f.grade}`, ""] : [""];
   const sizes = tier > 1 ? [`@s${tier}`, ""] : [""];
   for (const l of looks) {
-    for (const g of grades) {
-      for (const s of sizes) {
-        if (!l && !g && !s) continue;
-        const sprite = sprites.get(`facility/${name}${l}${g}${s}`);
-        if (sprite) return sprite;
+    for (const r of regimes) {
+      const pattern = variantMark(theme, `facility/${name}${l}${r}`, f.look);
+      for (const v of pattern ? [pattern, ""] : [""]) {
+        for (const g of grades) {
+          for (const s of sizes) {
+            if (!l && !r && !v && !g && !s) continue;
+            const sprite = sprites.get(`facility/${name}${l}${r}${v}${g}${s}`);
+            if (sprite) return sprite;
+          }
+        }
       }
     }
   }
@@ -354,15 +396,16 @@ const SEA_SIDES = [["", 1, 0], ["@sw", 0, 1], ["@ne", 0, -1], ["@nw", -1, 0]];
 
 /**
  * 海沿いの施設（coastal）は、隣の海のある向きの絵（facility/port@sw など）。なければ null。
- * 向きは SEA_SIDES の優先順で先に決め（基本絵のある最初の向き）、建て増しの規模の段は
- * その向きの中でだけ探す（facility/port@sw@s3。海が右下なら facility/port@s3）。
- * 優先した向きの段絵が無ければその向きの基本絵に落ち、別の向きの段絵には回らない
- * （段絵の有無で向きが変わらないようにするため。グラフィック強化 案17・案A）。
+ * 向きは SEA_SIDES の優先順で先に決め（パターン 1 の基本絵のある最初の向き）、パターンと建て増しの
+ * 規模の段はその向きの中でだけ探す（facility/port~2@sw@s3 → ~2@sw → @sw@s3 → @sw。海が右下なら
+ * facility/port~2@s3 など）。優先した向きの段絵が無ければその向きの基本絵に落ち、別の向きの段絵には回らない
+ * （段絵やパターンの絵の有無で向きが変わらないようにするため。グラフィック強化 案17・案A）。
  */
 function coastalSprite(f, defs, map, name, sprites, theme) {
   if (!defs.facilities[f.kind]?.coastal) return null;
   const n = map.size;
   const tier = 1 + (theme?.size_tiers || []).filter((t) => (f.size || 1) >= t).length;
+  const pattern = variantMark(theme, `facility/${name}`, f.look);
   for (const [suffix, dx, dy] of SEA_SIDES) {
     const x = f.x + dx;
     const y = f.y + dy;
@@ -370,75 +413,56 @@ function coastalSprite(f, defs, map, name, sprites, theme) {
     if (defs.terrain[map.terrain[y * n + x]]?.land) continue;
     const base = sprites.get(`facility/${name}${suffix}`);
     if (!base) continue;
-    if (tier > 1) {
-      const tiered = sprites.get(`facility/${name}${suffix}@s${tier}`);
-      if (tiered) return tiered;
+    for (const v of pattern ? [pattern, ""] : [""]) {
+      if (tier > 1) {
+        const tiered = sprites.get(`facility/${name}${v}${suffix}@s${tier}`);
+        if (tiered) return tiered;
+      }
+      if (v) {
+        const patterned = sprites.get(`facility/${name}${v}${suffix}`);
+        if (patterned) return patterned;
+      }
     }
     return base;
   }
   return null;
 }
 
-/** 施設: 絵があれば絵、なければ色付きの箱。住宅の高さは住宅地の段階、工事中は枠だけ。
- * 首都の建物が建っていて旗の画像（flag）があれば、建物の上に旗を立てる。 */
-function drawFacility(ctx, f, map, defs, px, ground, theme, sprites, flag) {
+/** 施設: 絵で描く。工事中は工事の絵。旗の画像（flag）があれば、首都の建物の上と、絵に国旗の位置
+ * （theme.yaml の flag_anchor）の書いてある施設（兵舎・建国記念碑・慰霊碑など。C3）にその国の旗を立てる。
+ * tint（重ね表示の色。C6）があれば、建物をその色に染めて描く。
+ * 絵がない（まだ読み込み中・絵の置き忘れ）ときは何も描かない。前は色付きの箱で代わりに描いていたが、
+ * 12-04 本人「色付きの箱はこれいらない」で廃止した（読み込みの途中に箱が並んでから絵に替わるのが
+ * 遅く見える元だった。docs/map-art.md）。首都の旗だけは地面に立てて、首都の場所が分かるようにする。 */
+function drawFacility(ctx, f, map, defs, px, ground, theme, sprites, flag, tint) {
   const isCapital = map.capital && map.capital[0] === f.x && map.capital[1] === f.y;
   const sprite = facilitySprite(f, defs, map, isCapital, sprites, theme);
-  if (sprite) {
-    drawSprite(ctx, sprite, px, ground + theme.tile_height);
-    if (f.built) drawStopped(ctx, f, defs, px, ground, theme.tile_height / 2);
-    if (isCapital && f.built && flag) {
-      if (sprite.flagAnchor) {
-        // 首都の建物の絵ごとに決めた旗の位置（theme.yaml の flag_anchor）: 建物の頂点に
-        // 竿の下端を合わせる。描く位置は絵の基準点（ax, ay）から数える
-        drawCapitalFlag(ctx, flag, px - sprite.ax + sprite.flagAnchor.x,
-          ground + theme.tile_height - sprite.ay + sprite.flagAnchor.y, theme);
-      } else {
-        // 絵の上の余白ぶん、竿の下端を屋根に少し沈める
-        drawCapitalFlag(ctx, flag, px, ground + theme.tile_height - sprite.h + FLAG_SINK, theme);
-      }
-    }
+  if (!sprite) {
+    if (isCapital && f.built && flag) drawCapitalFlag(ctx, flag, px, ground + theme.tile_height / 2, theme);
     return;
   }
-  const style = theme.facilities?.[f.kind] || theme.facility_fallback;
-  let height = style.height;
-  if (f.kind === defs.housing) {
-    const level = defs.settlements[f.level] || Object.values(defs.settlements)[0];
-    height = level?.height ?? 1;
+  if (tint) drawTinted(ctx, sprite, px, ground + theme.tile_height, tint);
+  else drawSprite(ctx, sprite, px, ground + theme.tile_height);
+  if (f.built) drawStopped(ctx, f, defs, px, ground, theme.tile_height / 2);
+  if (!f.built || !flag) return;
+  if (sprite.flagAnchor) {
+    // 絵ごとに決めた旗の位置（theme.yaml の flag_anchor。竿の下端）: 首都の建物は屋根の上、兵舎は練兵場、
+    // 記念碑は台座の上。描く位置は絵の基準点（ax, ay）から数える。屋根の上でなく地面や台座に立てる
+    // 旗（首都の建物でない施設）は、竿を長くして掲揚台の旗に見せる
+    drawCapitalFlag(ctx, flag, px - sprite.ax + sprite.flagAnchor.x,
+      ground + theme.tile_height - sprite.ay + sprite.flagAnchor.y, theme,
+      isCapital ? ROOF_POLE : theme.tile_height * GROUND_POLE);
+  } else if (isCapital) {
+    // 首都の建物で位置の書いていない絵: 絵の上の余白ぶん、竿の下端を屋根に少し沈める
+    drawCapitalFlag(ctx, flag, px, ground + theme.tile_height - sprite.h + FLAG_SINK, theme);
   }
-  const unit = theme.facility_unit;
-  // 箱はマスより一回り小さくする
-  const k = f.kind === defs.housing ? 0.7 : 0.8;
-  const hw = (theme.tile_width / 2) * k;
-  const hh = (theme.tile_height / 2) * k;
-  const base = ground + (theme.tile_height / 2) * (1 - k);
-  const top = base - height * unit;
-  if (!f.built) {
-    ctx.strokeStyle = theme.construction;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([3, 3]);
-    diamondPath(ctx, px, top, hw, hh);
-    ctx.stroke();
-    ctx.beginPath();
-    for (const [dx, dy] of [[-hw, hh], [hw, hh], [0, 2 * hh]]) {
-      ctx.moveTo(px + dx, top + dy);
-      ctx.lineTo(px + dx, base + dy);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-    return;
-  }
-  const color = style.color;
-  sides(ctx, px, top, base, hw, hh, shade(color, 0.78), shade(color, 0.62));
-  ctx.fillStyle = isCapital ? theme.capital_roof : color;
-  diamondPath(ctx, px, top, hw, hh);
-  ctx.fill();
-  drawStopped(ctx, f, defs, px, top, hh);
-  if (isCapital && flag) drawCapitalFlag(ctx, flag, px, top + hh, theme);
 }
 
 // 首都の旗の竿の下端を、建物のてっぺんに少し沈める量（ピクセル）
 const FLAG_SINK = 3;
+// 旗の下に見える竿の長さ。屋根の上の旗はピクセル、地面や台座に立てる旗（兵舎・記念碑）はマスの高さに対する割合
+const ROOF_POLE = 3;
+const GROUND_POLE = 0.4;
 
 /**
  * 首都の旗を描くときの大きさ。建物の屋根に立つ小旗として、幅はマスの幅の 8 分の 1、縦は画像の縦横比どおり。
@@ -456,14 +480,15 @@ export function capitalFlagSize(flag, theme) {
 }
 
 /**
- * 首都の旗: (x, base) を竿の下端として竿を立て、竿の上から右へ旗を広げる（静止画）。
+ * 国旗（首都の建物・兵舎・記念碑）: (x, base) を竿の下端として竿を立て、竿の上から右へ旗を広げる（静止画）。
+ * pole は旗の下に見える竿の長さ（ピクセル）。
  * 旗の上下の辺は場面のひし形の右の辺と同じ傾き（右へ行くほどマスの高さ÷幅だけ下がる）にし、
  * 平らな四角のまま貼ったときの、場面から浮いた感じを無くす。旗の後ろに縁は置かない。
  */
-export function drawCapitalFlag(ctx, flag, x, base, theme) {
+export function drawCapitalFlag(ctx, flag, x, base, theme, pole = ROOF_POLE) {
   if (!flag || !flag.w || !flag.h) return;
   const { w, h } = capitalFlagSize(flag, theme);
-  const poleTop = base - h - 3;
+  const poleTop = base - h - pole;
   ctx.save();
   ctx.translate(x, poleTop);
   ctx.transform(1, theme.tile_height / theme.tile_width, 0, 1, 0, 0);
@@ -553,16 +578,13 @@ function drawChangeMark(ctx, kind, px, top, theme, glow = 0, detail = "near") {
 }
 
 /**
- * 建物のてっぺんの y（地図の座標）。絵があれば絵の上端、なければ色の箱の上面。
+ * 建物のてっぺんの y（地図の座標）。絵の上端。絵がまだなければ null（煙を出さない）。
  * drawFacility の置き方に合わせた近似で、煙の出る位置を決めるためだけに使う。
  */
 function facilityTopY(f, defs, map, ground, theme, sprites) {
   const isCapital = map.capital && map.capital[0] === f.x && map.capital[1] === f.y;
   const sprite = facilitySprite(f, defs, map, isCapital, sprites, theme);
-  if (sprite) return ground + theme.tile_height - sprite.h;
-  const style = theme.facilities?.[f.kind] || theme.facility_fallback;
-  const base = ground + (theme.tile_height / 2) * (1 - 0.8);
-  return base - style.height * theme.facility_unit;
+  return sprite ? ground + theme.tile_height - sprite.h : null;
 }
 
 // 煙の粒の絵: 濃さの段ごとに、最初に1枚ずつだけ描いておいて使い回す。
@@ -619,6 +641,7 @@ function drawFacilitySmoke(ctx, f, map, defs, view, options, px, ground) {
   const sprites = options.sprites || new Map();
   const detail = detailLevel(view.scale);
   const topY = facilityTopY(f, defs, map, ground, theme, sprites);
+  if (topY === null) return;
   const t = options.light ? phaseFor(f.x, f.y) * SMOKE_CYCLE : options.animTime || 0;
   const puffSprites = smokeSprites();
   for (const puff of smokePuffs(f, t, detail)) {
@@ -655,32 +678,107 @@ export function drawStopped(ctx, f, defs, px, top, hh) {
   ctx.fill();
 }
 
-/** 送電線: 隣の送電網のマスへ向けて線を引く。 */
-function drawPowerLine(ctx, map, x, y, px, top, theme, facilityAt) {
+// 送電線でつなぐ隣のマスの向き（x が増えると右下、y が増えると左下）
+const POWER_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// 送電の鉄塔の絵（overlay/pylon。tools/sprites/silhouette.py）の、電線を掛ける所。足元（マスの真ん中の地面）から
+// の高さ（絵のピクセル）と、腕木の先の真ん中からの離れ（腕木の向きに 1 マス進む量に対する割合）。上の腕木ほど短い
+const PYLON_ARMS = [[21, 0.2], [27, 0.14]];
+// 電線のたるみ（絵のピクセル）。鉄塔と鉄塔の真ん中でこれだけ下がる
+const WIRE_SAG = 2.5;
+
+/** 送電線でつなぐ隣のマス: 送電網が通っていて、建物のないマスだけ（C5。建物のマスには線を出さない）。 */
+function powerLinks(map, x, y, facilityAt) {
   const n = map.size;
+  return POWER_DIRS.filter(([dx, dy]) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= n || ny >= n) return false;
+    const j = ny * n + nx;
+    return Boolean(map.power_line[j]) && !facilityAt.has(j);
+  });
+}
+
+/**
+ * 鉄塔の向き: 電線が x の向きにだけ通るマスは腕木が y の向きの絵（overlay/pylon@y）、ほか（y の向き・
+ * 曲がり角・分かれ目・ひとつだけのマス）は腕木が x の向きの絵（overlay/pylon）。返すのは腕木の向き。
+ */
+function pylonAxis(links) {
+  const alongX = links.some(([dx]) => dx !== 0);
+  const alongY = links.some(([, dy]) => dy !== 0);
+  return alongX && !alongY ? "y" : "x";
+}
+
+/**
+ * 鉄塔の腕木の先（電線を掛ける点）。k は PYLON_ARMS の段、sign は腕木の左右（+1 か -1）。
+ * 電線の向き（wire、"x" か "y"）と腕木の向きが同じ（曲がり角や分かれ目の鉄塔で、腕木が電線に沿う）ときは、
+ * 腕木の先でなく塔の真ん中に掛ける（左右の電線が交差して見えないように）。
+ */
+function armTip(cx, cy, axis, k, sign, theme, wire) {
+  const unit = theme.sprite_scale ?? 1;
+  const [height, armReach] = PYLON_ARMS[k];
+  const reach = axis === wire ? 0 : armReach;
   const hw = theme.tile_width / 2;
   const hh = theme.tile_height / 2;
+  // x の向きに 1 マス進むと (hw, hh)、y の向きに 1 マス進むと (-hw, hh) だけ画面で動く
+  const vx = axis === "x" ? hw : -hw;
+  return { x: cx + sign * reach * vx, y: cy + sign * reach * hh - height * unit };
+}
+
+/**
+ * 送電線（C5。12-04 本人「別のグラフィックにした上で、建物があるところには表示しないでほしい」）。
+ * 建物のあるマスには描かず（呼び出し側で除く）、隣の建物のマスへ向けた線も引かない。
+ * 鉄塔の絵（overlay/pylon・overlay/pylon@y）があれば、マスの真ん中に鉄塔を立て、奥の隣の鉄塔との間に
+ * 電線を張る（奥から手前へ描くので、手前のマスの番で張れば両端の鉄塔の位置が決まっている）。
+ * 鉄塔の絵がなければ、前と同じく隣の送電網のマスへ向けて線を引く。
+ */
+function drawPowerLine(ctx, map, defs, x, y, px, top, facilityAt, sprites) {
+  const theme = defs.theme;
+  const links = powerLinks(map, x, y, facilityAt);
   const cx = px;
-  const cy = top + hh;
+  const cy = top + theme.tile_height / 2;
+  const axis = pylonAxis(links);
+  const pylon = sprites.get(axis === "y" ? "overlay/pylon@y" : "overlay/pylon") || sprites.get("overlay/pylon");
+  if (pylon) {
+    ctx.save();
+    ctx.strokeStyle = theme.power_line;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (const [dx, dy] of links) {
+      if (dx > 0 || dy > 0) continue; // 手前の隣への電線は、手前のマスの番で張る
+      const nx = x + dx;
+      const ny = y + dy;
+      const nLinks = powerLinks(map, nx, ny, facilityAt);
+      const nAxis = pylonAxis(nLinks);
+      const wire = dx !== 0 ? "x" : "y";
+      const { px: npx, py: npy } = tileToWorld(nx, ny, theme);
+      const nGround = npy - lift(defs.terrain[map.terrain[ny * map.size + nx]]?.height ?? 0, theme) + theme.tile_height / 2;
+      for (let k = 0; k < PYLON_ARMS.length; k++) {
+        for (const sign of [1, -1]) {
+          const a = armTip(npx, nGround, nAxis, k, sign, theme, wire);
+          const b = armTip(cx, cy, axis, k, sign, theme, wire);
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + WIRE_SAG * (theme.sprite_scale ?? 1), b.x, b.y);
+        }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+    drawSprite(ctx, pylon, px, top + theme.tile_height);
+    return;
+  }
+  const hw = theme.tile_width / 2;
+  const hh = theme.tile_height / 2;
   ctx.strokeStyle = theme.power_line;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  let linked = false;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const nx = x + dx;
-    const ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
-    const j = ny * n + nx;
-    if (!map.power_line[j] && !facilityAt.has(j)) continue;
-    // x が増えると右下、y が増えると左下
+  for (const [dx, dy] of links) {
     const ex = cx + (dx - dy) * hw * 0.5;
     const ey = cy + (dx + dy) * hh * 0.5;
     ctx.moveTo(cx, cy);
     ctx.lineTo(ex, ey);
-    linked = true;
   }
   ctx.stroke();
-  if (!linked) {
+  if (!links.length) {
     ctx.fillStyle = theme.power_line;
     ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
   }

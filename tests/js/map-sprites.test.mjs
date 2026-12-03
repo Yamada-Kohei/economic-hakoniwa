@@ -37,7 +37,7 @@ test("priority の絵から読み始め、読めるごとに onLoad が呼ばれ
   assert.equal(result, into);
   assert.equal(into.size, 5);
   assert.deepEqual([...loaded].sort(), Object.keys(theme.sprites).sort());
-  assert.deepEqual(into.get("terrain/plain"), { img: into.get("terrain/plain").img, w: 10, h: 20, ax: 5, ay: 20 });
+  assert.deepEqual(into.get("terrain/plain"), { img: into.get("terrain/plain").img, w: 10, h: 20, ax: 5, ay: 20, vector: true });
 });
 
 test("priority がなければ全部をそのまま読み、返り値は新しい Map", async () => {
@@ -68,4 +68,38 @@ test("その島で使う絵だけを priority に集める（施設の印付き�
     assert.ok(keys.has(key), key);
   }
   assert.ok(!keys.has("terrain/sea"));
+});
+
+test("priority の絵を全部読み終えてから残りを読み始める", async () => {
+  started.length = 0;
+  const order = [];
+  await loadSprites(theme, {
+    priority: new Set(["facility/farm", "terrain/sea"]),
+    onLoad: (key) => order.push([key, started.length]),
+  });
+  // priority の 2 枚が読み終わるまでは、残りの 3 枚は読み始めない
+  const firstTwo = order.slice(0, 2);
+  assert.deepEqual(firstTwo.map(([k]) => k).sort(), ["facility/farm", "terrain/sea"]);
+  assert.ok(firstTwo.every(([, n]) => n === 2));
+  assert.equal(started.length, 5);
+});
+
+test("まとめた SVG（theme.bundle）があればそこから読み、ないものと読めないときはファイルを取りに行く", async () => {
+  started.length = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({
+    ok: url === "/bundle?v=1",
+    json: async () => ({ sprites: { "terrain/plain": "<svg xmlns='http://www.w3.org/2000/svg'/>" } }),
+  });
+  try {
+    const result = await loadSprites({ ...theme, bundle: "/bundle?v=1" });
+    assert.equal(result.size, 5);
+    assert.ok(started.some((src) => src.startsWith("data:image/svg+xml") && src.includes("%3Csvg")));
+    assert.equal(started.filter((src) => src.startsWith("/sprites/")).length, 4);
+    started.length = 0;
+    await loadSprites({ ...theme, bundle: "/broken" });
+    assert.equal(started.filter((src) => src.startsWith("/sprites/")).length, 5);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

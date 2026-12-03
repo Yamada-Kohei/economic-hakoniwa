@@ -72,6 +72,7 @@ urlpatterns = [
         name="monument_image",
     ),
     path("api/defs", api.defs, name="api_defs"),
+    path("api/sprites/<str:name>", api.sprite_bundle, name="api_sprite_bundle"),
     path("api/defs/orders", api.order_defs, name="api_order_defs"),
     path("api/me", api.me, name="api_me"),
     path("api/rankings", api.rankings_data, name="api_rankings"),

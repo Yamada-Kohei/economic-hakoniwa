@@ -1,4 +1,6 @@
 // 工事中: インフラの工事の列に並んだマス（橙）と、建設中の施設のマス（赤）。
+const SITE = "hsla(0, 80%, 50%, 0.6)";
+
 export default {
   id: "works",
   label: "工事中",
@@ -12,8 +14,12 @@ export default {
         sites: new Set((map.facilities || []).filter((f) => !f.built).map((f) => f.y * n + f.x)),
       };
     }
-    if (map._works.sites.has(i)) return "hsla(0, 80%, 50%, 0.6)";
+    if (map._works.sites.has(i)) return SITE;
     if (map._works.queued.has(i)) return "hsla(30, 95%, 50%, 0.6)";
     return null;
+  },
+  // 建設中の施設は、工事の絵そのものを赤く染める（C6）。インフラの工事の列は土地に塗る
+  building(map, i, defs, f) {
+    return f && !f.built ? SITE : null;
   },
 };

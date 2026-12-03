@@ -82,8 +82,8 @@ def split_runs(game, traded):  # noqa: F811
     return out
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.far_import") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.far_import") is True
 
 
 def test_off_keeps_trade_inside_the_blocs(split_runs):
