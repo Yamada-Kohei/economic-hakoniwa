@@ -440,7 +440,7 @@
 | IN-36 | 業者への代金は業者の売上と、工事の部門の請負の項目（GDP の支出の側の投資）に記帳する（業者の… | 決定（2026-11-12 実装） | tests/core/test_contractors.py |
 | IN-37 | 計画経済の島の業者は、受けた注文の種類ごとに、その工事の優先度の位置で雇う（維持の分は `inf`… | 決定（2026-11-12 実装） | tests/core/test_contractors.py |
 | IN-38 | 重機の買い方（C1 | 決定（2026-11-15 実装） | tests/core/test_contractors.py |
-| IN-39 | 施設の工事も業者に（W-284 | 決定（2026-12-02 実装、2026-12-03 測りに合格して既定を入） | tests/core/test_contractor_sites.py |
+| IN-39 | 施設の工事も業者に（W-284 | 決定（2026-12-02 実装、測ってから入れる） | tests/core/test_contractor_sites.py |
 | IN-40 | 施設の工事の注文の順と相手: 雇用の段の初めに、維持 → 施設の工事 → 新しいインフラの工事の… | 決定（2026-12-02 実装） | tests/core/test_contractor_sites.py |
 | IN-41 | 施設の工事の代金と直営: 施主（国の工事は公共事業費、民営の工事は工事の預金）が、その工事の賃金… | 決定（2026-12-02 実装） | tests/core/test_contractor_sites.py |
 | IN-42 | 施設の工事の進みと記録: 工事の段は、直に雇った人と業者が届けた量を合わせて進める（FM-02） | 決定（2026-12-02 実装） | tests/core/test_contractor_sites.py |

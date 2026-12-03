@@ -31,14 +31,12 @@ def farm_site(island, x: int = 6, y: int = 6, private: bool = False):
     return f
 
 
-def test_switch_is_on_by_default(game):
-    # 測り w284-sites-1203 に合格して既定を入にした（2026-12-03）
-    assert game.config.get("contractor.sites") is True
+def test_switch_is_off_by_default(game):
+    assert game.config.get("contractor.sites") is False
 
 
-def test_switched_off_the_site_hires_its_own_workers(game, monkeypatch):
+def test_switched_off_the_site_hires_its_own_workers(game):
     # 切り替えが切なら今までどおり: 業者は施設の工事を受けず、工事は自分で雇う
-    monkeypatch.setitem(game.config.raw["contractor"], "sites", False)
     island = market_island(game)
     f = private_contractor(game, island)
     site = farm_site(island)
