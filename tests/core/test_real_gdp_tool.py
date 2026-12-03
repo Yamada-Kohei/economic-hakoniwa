@@ -67,3 +67,18 @@ def test_report_reads_series_files(tmp_path):
     text = real_gdp.report([a, b], last=5, floor=real_gdp.CPI_FLOOR, min_population=1)
     assert "除いた: 島 2" in text
     assert "同じ島どうしの比の中央値 1.1000（1 島）" in text
+
+
+def test_one_turn_spike_does_not_move_the_island_value_and_is_listed():
+    data = rows(1, 1_000.0, 100.0)
+    data[7] = {**data[7], "gdp": 1e16}  # 8 ターン目だけ桁違い（plan 種 17 の島 22 の形）
+    s = real_gdp.summarize(data, last=10)
+    assert s["islands"][1] == 1_000.0
+    assert [(e["island"], e["t"]) for e in s["spikes"]] == [(1, 8)]
+
+
+def test_island_with_negative_gdp_is_listed():
+    data = rows(1, 1_000.0, 100.0) + rows(2, -300.0, 100.0)
+    s = real_gdp.summarize(data, last=10)
+    assert s["negative"] == {2: -300.0}
+    assert s["total"] == 1_000.0  # マイナスの島は合計に足さない
