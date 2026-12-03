@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from django import template
+from django.utils.translation import gettext
 
 from server.game import get_game
 from server.web import display
@@ -21,8 +22,10 @@ def bar_text(costs: list[int], admin_power: int) -> str:
         used += min(cost, admin_power) if used == 0 else cost
         if used > admin_power:
             late += 1
-    rest = f"・{late} 件は次のターン以降に回ります" if late else ""
-    return f"次のターンの命令 {len(costs)} 件（行政力 {sum(costs)}／{admin_power}）{rest}"
+    rest = gettext("・{late} 件は次のターン以降に回ります").format(late=late) if late else ""
+    return gettext("次のターンの命令 {count} 件（行政力 {total}／{admin_power}）{rest}").format(
+        count=len(costs), total=sum(costs), admin_power=admin_power, rest=rest
+    )
 
 
 @register.simple_tag
