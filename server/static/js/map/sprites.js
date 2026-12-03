@@ -1,5 +1,5 @@
 // 絵（スプライト）: テーマの sprites に並べた画像を読み込む。
-// 絵がない・読めないものは、これまでどおり色付きのひし形と箱で描く（renderer.js）。
+// 絵がない・読めないものは、地形は色のひし形で描き、施設は描かない（renderer.js）。
 // 絵の決まり（大きさ・基準点・名前）は docs/map-art.md にまとめています。
 
 /**
@@ -18,20 +18,39 @@
 export async function loadSprites(theme, options = {}) {
   const sprites = options.into || new Map();
   const entries = Object.entries(theme.sprites || {});
+  // SVG の絵はまとめた 1 本（theme.bundle。サーバーが 1 枚ずつのファイルから作る）から読む。
+  // 読めなければ 1 枚ずつのファイルを取りに行く
+  const bundled = await fetchBundle(theme.bundle);
   const priority = options.priority;
   // priority の絵を全部読み終えてから、残りを読み始める。全部を一度に読み始めると、遅い携帯では
   // 絵の読み込み（SVG の解釈）で手がふさがり、最初の地図が出るのが 0.7 秒から 3 秒に延びていた
   // （C4 の測り。CPU を 4 分の 1 にしたヘッドレスの Chromium）
   if (priority) {
-    await loadEntries(theme, entries.filter(([key]) => priority.has(key)), sprites, options);
-    await loadEntries(theme, entries.filter(([key]) => !priority.has(key)), sprites, options);
+    await loadEntries(theme, entries.filter(([key]) => priority.has(key)), sprites, options, bundled);
+    await loadEntries(theme, entries.filter(([key]) => !priority.has(key)), sprites, options, bundled);
   } else {
-    await loadEntries(theme, entries, sprites, options);
+    await loadEntries(theme, entries, sprites, options, bundled);
   }
   return sprites;
 }
 
-function loadEntries(theme, entries, sprites, options) {
+/**
+ * まとめた SVG の絵（名前 → SVG の中身）を読む。URL がない・読めないときは空の Map。
+ * 絵のファイル 225 本を 1 本ずつ取りに行くと、それだけで絵がそろうまで約 2 秒かかっていた（C4 の測り）。
+ */
+async function fetchBundle(url) {
+  if (!url || typeof fetch !== "function") return new Map();
+  try {
+    const response = await fetch(url, { credentials: "same-origin" });
+    if (!response.ok) return new Map();
+    const data = await response.json();
+    return new Map(Object.entries(data.sprites || {}));
+  } catch {
+    return new Map();
+  }
+}
+
+function loadEntries(theme, entries, sprites, options, bundled = new Map()) {
   return Promise.all(
     entries.map(
       ([key, spec]) =>
@@ -57,7 +76,8 @@ function loadEntries(theme, entries, sprites, options) {
             console.warn(`絵を読み込めませんでした: ${key} (${s.file})`);
             resolve();
           };
-          img.src = (theme.base || "") + s.file;
+          const svg = bundled.get(key);
+          img.src = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : (theme.base || "") + s.file;
         }),
     ),
   );

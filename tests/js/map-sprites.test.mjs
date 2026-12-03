@@ -83,3 +83,23 @@ test("priority の絵を全部読み終えてから残りを読み始める", as
   assert.ok(firstTwo.every(([, n]) => n === 2));
   assert.equal(started.length, 5);
 });
+
+test("まとめた SVG（theme.bundle）があればそこから読み、ないものと読めないときはファイルを取りに行く", async () => {
+  started.length = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({
+    ok: url === "/bundle?v=1",
+    json: async () => ({ sprites: { "terrain/plain": "<svg xmlns='http://www.w3.org/2000/svg'/>" } }),
+  });
+  try {
+    const result = await loadSprites({ ...theme, bundle: "/bundle?v=1" });
+    assert.equal(result.size, 5);
+    assert.ok(started.some((src) => src.startsWith("data:image/svg+xml") && src.includes("%3Csvg")));
+    assert.equal(started.filter((src) => src.startsWith("/sprites/")).length, 4);
+    started.length = 0;
+    await loadSprites({ ...theme, bundle: "/broken" });
+    assert.equal(started.filter((src) => src.startsWith("/sprites/")).length, 5);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
