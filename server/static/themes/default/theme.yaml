@@ -86,16 +86,20 @@ construction_looks:
   naval_base: harbor
 # 体制で絵を替える施設: 施設の sprite → 体制の id（packs/base/data/regimes.yaml）の並び。島の体制が当たれば
 # facility/<名>=<体制> の絵（計画経済の商社 facility/trading=planned。なければ名前のままの絵）
-regime_looks: {}
-#  trading: [planned]
+regime_looks:
+  trading: [planned]
 # 複数パターンの絵: 印の付かない名前 → パターンの数（パターン 1 = 名前のままの絵を含む）。パターン 2 からは
 # <名前>~2・~3…（facility/trading~2、housing/city~3、facility/trading=planned~2）。どのパターンにするかは
 # 施設の look（地図の API。建てた時に決まって変わらない番号）% 数 + 1。規模違い（@s2〜）などのある絵は、
 # パターンごとに同じ印の絵を全部そろえる（facility/department_store~2@s3。試験で調べる）。docs/map-art.md
-sprite_variants: {}
-#  facility/trading: 3
-#  facility/department_store: 3
-#  housing/city: 3
+sprite_variants:
+  facility/trading: 3            # 青いガラスの塔・石の 2 棟・丸い塔
+  facility/bank: 3               # 神殿風・今ふうの本店・丸屋根
+  facility/department_store: 3   # 石張り（赤白の日よけ）・白い今ふうの店・れんがと丸屋根の塔
+  facility/school: 2             # クリームの校舎と白い塔・白い今ふうの校舎と時計塔
+  facility/university: 2         # レンガの本館と塔・今ふうのキャンパス
+  facility/monument_tower: 3     # 赤い鉄骨・コンクリートの柱と丸い展望台・銀青の格子
+  housing/city: 3                # ビルと店の列・歓楽街・住宅の街
 # 建て増しの規模（FM-47）の絵の区切り: 規模がこの数以上なら facility/<名>@s2・@s3・@s4 の絵
 # （規模 1 は名前のままの絵。2〜4・5〜7・8〜10 の 4 段）
 size_tiers: [2, 5, 8]
@@ -128,6 +132,8 @@ sprites:
   facility/auto_parts_plant: sprites/facility/auto_parts_plant.svg
   facility/automobile_plant: sprites/facility/automobile_plant.svg
   facility/bank: sprites/facility/bank.svg
+  facility/bank~2: sprites/facility/bank~2.svg
+  facility/bank~3: sprites/facility/bank~3.svg
   facility/building_materials_plant: sprites/facility/building_materials_plant.svg
   facility/consumer_goods_factory: sprites/facility/consumer_goods_factory.svg
   facility/farm: sprites/facility/farm.svg
@@ -140,6 +146,8 @@ sprites:
   facility/farm+luxury_crop@g1: sprites/facility/farm+luxury_crop@g1.svg
   facility/farm+luxury_crop@g2: sprites/facility/farm+luxury_crop@g2.svg
   facility/department_store: sprites/facility/department_store.svg
+  facility/department_store~2: sprites/facility/department_store~2.svg
+  facility/department_store~3: sprites/facility/department_store~3.svg
   facility/fishing_port: {file: sprites/facility/fishing_port.svg, anchor: [32, 48]}
   facility/fishing_port@sw: {file: sprites/facility/fishing_port@sw.svg, anchor: [32, 48]}
   facility/fishing_port@ne: sprites/facility/fishing_port@ne.svg
@@ -161,13 +169,16 @@ sprites:
   facility/police@s4: sprites/facility/police@s4.svg
   facility/monument_monolith: sprites/facility/monument_monolith.svg
   facility/monument_custom: sprites/facility/monument_custom.svg
-  facility/monument_founding: sprites/facility/monument_founding.svg
+  # 絵の中の赤い旗はやめた（12-04）。flag_anchor は国旗を立てる位置（竿の下端。描画は C3 で入れる）
+  facility/monument_founding: {file: sprites/facility/monument_founding.svg, flag_anchor: [31, 42]}
   facility/monument_peace: sprites/facility/monument_peace.svg
   facility/monument_battle: sprites/facility/monument_battle.svg
-  facility/monument_cenotaph: sprites/facility/monument_cenotaph.svg
+  facility/monument_cenotaph: {file: sprites/facility/monument_cenotaph.svg, flag_anchor: [13, 17]}
   facility/monument_leader: sprites/facility/monument_leader.svg
   facility/monument_worker: sprites/facility/monument_worker.svg
   facility/monument_tower: sprites/facility/monument_tower.svg
+  facility/monument_tower~2: sprites/facility/monument_tower~2.svg
+  facility/monument_tower~3: sprites/facility/monument_tower~3.svg
   facility/monument_ledger: sprites/facility/monument_ledger.svg
   facility/monument_verification: sprites/facility/monument_verification.svg
   facility/port: {file: sprites/facility/port.svg, anchor: [32, 60]}
@@ -181,6 +192,10 @@ sprites:
   facility/school@s2: sprites/facility/school@s2.svg
   facility/school@s3: sprites/facility/school@s3.svg
   facility/school@s4: sprites/facility/school@s4.svg
+  facility/school~2: sprites/facility/school~2.svg
+  facility/school~2@s2: sprites/facility/school~2@s2.svg
+  facility/school~2@s3: sprites/facility/school~2@s3.svg
+  facility/school~2@s4: sprites/facility/school~2@s4.svg
   facility/shipyard: {file: sprites/facility/shipyard.svg, anchor: [32, 65]}
   facility/shipyard@sw: {file: sprites/facility/shipyard@sw.svg, anchor: [32, 65]}
   facility/shipyard@ne: sprites/facility/shipyard@ne.svg
@@ -202,25 +217,34 @@ sprites:
   facility/thermal_power_plant: sprites/facility/thermal_power_plant.svg
   facility/thermal_power_plant+fuel: sprites/facility/thermal_power_plant+fuel.svg
   facility/trading: sprites/facility/trading.svg
+  facility/trading~2: sprites/facility/trading~2.svg
+  facility/trading~3: sprites/facility/trading~3.svg
+  facility/trading=planned: sprites/facility/trading=planned.svg   # 計画経済の国の商社
   facility/university: sprites/facility/university.svg
   facility/university@s2: sprites/facility/university@s2.svg
   facility/university@s3: sprites/facility/university@s3.svg
   facility/university@s4: sprites/facility/university@s4.svg
+  facility/university~2: sprites/facility/university~2.svg
+  facility/university~2@s2: sprites/facility/university~2@s2.svg
+  facility/university~2@s3: sprites/facility/university~2@s3.svg
+  facility/university~2@s4: sprites/facility/university~2@s4.svg
   housing/city: sprites/housing/city.svg
+  housing/city~2: sprites/housing/city~2.svg                       # 歓楽街
+  housing/city~3: sprites/housing/city~3.svg                       # 住宅の街
   housing/high_rise: sprites/housing/high_rise.svg
   housing/skyscraper: sprites/housing/skyscraper.svg
   housing/metropolis: sprites/housing/metropolis.svg
   housing/town: sprites/housing/town.svg
   housing/village: sprites/housing/village.svg
   # 首都の官庁は、体制で決まる建物（政治の仕組み-元首の形）の組み合わせの絵で描く
-  capital/parliament-palace: {file: sprites/capital/parliament-palace.svg, flag_anchor: [27, 4]}
+  capital/parliament-palace: {file: sprites/capital/parliament-palace.svg, flag_anchor: [28, 10]}
   capital/parliament-presidential_office: {file: sprites/capital/parliament-presidential_office.svg, flag_anchor: [34, 4]}
-  capital/official_residence-palace: {file: sprites/capital/official_residence-palace.svg, flag_anchor: [40, 4]}
+  capital/official_residence-palace: {file: sprites/capital/official_residence-palace.svg, flag_anchor: [39, 5]}
   capital/official_residence-presidential_office: {file: sprites/capital/official_residence-presidential_office.svg, flag_anchor: [32, 4]}
-  capital/party_headquarters-palace: {file: sprites/capital/party_headquarters-palace.svg, flag_anchor: [40, 5]}
+  capital/party_headquarters-palace: {file: sprites/capital/party_headquarters-palace.svg, flag_anchor: [40, 2]}
   capital/party_headquarters-presidential_office: {file: sprites/capital/party_headquarters-presidential_office.svg, flag_anchor: [35, 5]}
   # 軍事（フェーズ4-2）。部隊の印と陣地は島の俯瞰図、fleet/ は世界マップの船（横から見た絵）
-  facility/barracks: sprites/facility/barracks.svg
+  facility/barracks: {file: sprites/facility/barracks.svg, flag_anchor: [22, 31]}   # 練兵場の真ん中に国旗
   facility/naval_base: {file: sprites/facility/naval_base.svg, anchor: [32, 49]}
   facility/naval_base@sw: {file: sprites/facility/naval_base@sw.svg, anchor: [32, 49]}
   facility/naval_base@ne: sprites/facility/naval_base@ne.svg
@@ -255,11 +279,17 @@ sprites:
   overlay/zone_industrial: sprites/overlay/zone_industrial.svg
   overlay/zone_office: sprites/overlay/zone_office.svg
   overlay/zone_commercial: sprites/overlay/zone_commercial.svg
+  # 送電の鉄塔（12-04）。マスの真ん中に立て、腕木の先どうしを線で結ぶ。名前のままは腕木が x の向き
+  # （線は y の向きに通る）、@y は腕木が y の向き。線を掛ける高さは足元から 21 と 27 ピクセル、
+  # 腕木の先は真ん中から 0.2・0.14 マス（電線は描画のコードが引く）
+  overlay/pylon: sprites/overlay/pylon.svg
+  overlay/pylon@y: sprites/overlay/pylon@y.svg
   unit/infantry: {file: sprites/unit/infantry.svg, anchor: [14, 28]}
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg
   facility/copper_smelter: sprites/facility/copper_smelter.svg
   facility/electronics_plant: sprites/facility/electronics_plant.svg
+  facility/exploration_team: sprites/facility/exploration_team.svg   # 探鉱隊のキャンプ（12-04）
   facility/fortress: sprites/facility/fortress.svg
   facility/fortress@s2: sprites/facility/fortress@s2.svg
   facility/fortress@s3: sprites/facility/fortress@s3.svg
@@ -278,7 +308,7 @@ sprites:
   fleet/transport: {file: sprites/fleet/transport.svg, anchor: [12, 10]}
   # 島の俯瞰図の船（案6・W-100。斜め上から見た絵で、世界マップの fleet/ とは別。基準点は絵の真ん中）
   ship/merchant: {file: sprites/ship/merchant.svg, anchor: [43, 26]}
-  ship/transport: {file: sprites/ship/transport.svg, anchor: [43, 26]}
+  ship/transport: {file: sprites/ship/transport.svg, anchor: [44, 23]}   # 強襲揚陸艦（12-04）
   ship/frigate: {file: sprites/ship/frigate.svg, anchor: [44, 21]}
   ship/corvette: {file: sprites/ship/corvette.svg, anchor: [44, 21]}
   ship/submarine: {file: sprites/ship/submarine.svg, anchor: [44, 21]}
@@ -298,9 +328,9 @@ sprites:
   facility/automobile_plant@s2: sprites/facility/automobile_plant@s2.svg
   facility/automobile_plant@s3: sprites/facility/automobile_plant@s3.svg
   facility/automobile_plant@s4: sprites/facility/automobile_plant@s4.svg
-  facility/barracks@s2: sprites/facility/barracks@s2.svg
-  facility/barracks@s3: sprites/facility/barracks@s3.svg
-  facility/barracks@s4: sprites/facility/barracks@s4.svg
+  facility/barracks@s2: {file: sprites/facility/barracks@s2.svg, flag_anchor: [22, 33]}
+  facility/barracks@s3: {file: sprites/facility/barracks@s3.svg, flag_anchor: [22, 35]}
+  facility/barracks@s4: {file: sprites/facility/barracks@s4.svg, flag_anchor: [22, 43]}
   facility/building_materials_plant@s2: sprites/facility/building_materials_plant@s2.svg
   facility/building_materials_plant@s3: sprites/facility/building_materials_plant@s3.svg
   facility/building_materials_plant@s4: sprites/facility/building_materials_plant@s4.svg
@@ -313,6 +343,12 @@ sprites:
   facility/department_store@s2: sprites/facility/department_store@s2.svg
   facility/department_store@s3: sprites/facility/department_store@s3.svg
   facility/department_store@s4: sprites/facility/department_store@s4.svg
+  facility/department_store~2@s2: sprites/facility/department_store~2@s2.svg
+  facility/department_store~2@s3: sprites/facility/department_store~2@s3.svg
+  facility/department_store~2@s4: sprites/facility/department_store~2@s4.svg
+  facility/department_store~3@s2: sprites/facility/department_store~3@s2.svg
+  facility/department_store~3@s3: sprites/facility/department_store~3@s3.svg
+  facility/department_store~3@s4: sprites/facility/department_store~3@s4.svg
   facility/electronics_plant@s2: sprites/facility/electronics_plant@s2.svg
   facility/electronics_plant@s3: sprites/facility/electronics_plant@s3.svg
   facility/electronics_plant@s4: sprites/facility/electronics_plant@s4.svg
