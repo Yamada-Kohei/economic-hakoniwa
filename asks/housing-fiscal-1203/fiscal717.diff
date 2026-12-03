@@ -1,0 +1,355 @@
+diff --git a/docs/design/06-finance.md b/docs/design/06-finance.md
+index ca2420a1..18d2b2e0 100644
+--- a/docs/design/06-finance.md
++++ b/docs/design/06-finance.md
+@@ -89,7 +89,8 @@
+ - 取り置けなかった項目はそのターン削られる（工事が止まる、国庫直轄の施設が仕入れられない、など）。賃金は削らずに未払いとして負債に残す（遅配）。
+ - 遅配: 払えなかった賃金は未払い賃金として政府の負債に残し、お金が入ったら新しく雇う前に払う（政府は上の順番で取り置けた分だけ）。働く人はすぐ全員は辞めず、未払いの続く月数に応じて少しずつ辞める（`labor.arrears_quit`）。未払いの間は幸福度と政情が下がる。現実の例は1990年代のロシアで、公務員や工場の賃金の遅配が数か月続き、多くの人は働き続けた。
+ - 国庫が空で人を雇えない施設は「賃金が払えない」で止まったと出す。取引先への支払いの遅れ（企業どうしの掛け）はまだ入れない。
+-- 国債の支払いは自動では止めない。止めるのはプレイヤーの命令 `set_bond_payment` だけ（タブ 7）。標準の計画は、返す力の比が高いか賃金を払いきれないと増税する（タブ 12）。
++- 国債の支払いは自動では止めない。止めるのはプレイヤーの命令 `set_bond_payment` だけ（タブ 7）。標準の計画は、賃金を払いきれないと増税し、返す力の比が高いと公共事業費と教育費を減らす（タブ 12）。
++- 標準の計画の財政再建（切り替え `autoplan.fiscal_consolidation`。既定は切、測ってから決める。2026-12-02 本人の決め）: 独立した中央銀行の市場経済の島で、物価と人手不足で政策金利が上がり、国債の利回りが国の伸びより高いまま利払いだけで借金が雪だるまに増え、利払いが預金になって物価が数十〜千倍になった（長い遊びの調べ）。現実の国はその前に増税と歳出の切り詰めをするので、遊び手のいない国の標準の計画にそれを入れる。合図は格付け会社や財政の決まりが見る2つ、利払いが収入に占める割合（返す力の比）と、借金（市場の持つ分）の対年収入比が1年前より重いか（記録の段が `economy.finance["market_debt_revenue_history"]` に1年と1ターン分残す）。比が 0.15 以上で対収入比が重くなっているか、比が 0.3 以上なら財政再建をする: 公共事業費と教育費の切り詰めを 0.15 から始め（切のときは 0.3 から）、半年ごとの税の見直しで消費税を 1 ポイント、上限（20%）なら所得税を 1 ポイント上げる（年に 2 ポイント。消費税は財政再建の増税で一番よく使われる。法人税は上げない）。失業率が 10% を超える不況の間は締めず、財政再建で上げた税を所得税、消費税の順に半年ごとに 1 ポイント建国のときの率まで戻す（不況のさなかの引き締めは景気をさらに冷やす。2008 年の英国は付加価値税を一時下げた）。初めの作りは比 0.3 以上なら不況でも締めたが、測り（fiscal-consolidation-1202、1200 ターン）で税収が落ちて比が下がらず、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を超えた（2010〜12 年のギリシャの形）。この世界では借り換えがいつも通る（売れ残りは中央銀行が買い支える）ので、市場に迫られて締める場面がない。対収入比が1年前より重い間は税を戻さない。借金の減額（債務再編）はしない。遊ぶ人の国は自分で決める。
+ 
+ ### 国庫と国債のつなぎ
+ 
+diff --git a/game.yaml b/game.yaml
+index db13fa13..1e38f565 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1048,6 +1048,16 @@ planning:
+     # 掲示板 #3308。会議 W-299 の 2（#3858・#4102）で既定を入に決めた）
+     debt_service: true
+ 
++# 標準の計画（hakoniwa_core/autoplan.py。遊び手のいない国と、計画を任せた国の命令を選ぶ）
++autoplan:
++  # 財政再建（2026-12-02 本人の決め。測ってから既定を決める）: 利払い ÷ 収入（返す力の比）が 0.15 以上で、
++  # 市場の持つ借金の対年収入比が1年前より重いか、比が 0.3 以上なら、公共事業費と教育費の切り詰めを 0.15 から
++  # 始め、税を消費税 → 所得税の順に半年ごとに 1 ポイント上げる。比が下がり借金が軽くなるまで税を戻さない。
++  # 失業率が 10% を超える不況の間は締めず、上げた税を所得税 → 消費税の順に半年ごとに 1 ポイント戻す（初めの作りは比 0.3
++  # 以上なら不況でも締め、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を超えた。測り fiscal-consolidation-1202）。
++  # 借金の減額（債務再編）はしない。遊ぶ人の国は自分で決める
++  fiscal_consolidation: false
++
+ # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
+ diplomacy:
+   proposal_turns: 12    # 条約の提案が返事を待つターン数（過ぎると流れる）
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index 2f33a8aa..ee502469 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -77,6 +77,12 @@ FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUC
+ 公共事業費を減らします（比で税を上げると、1島の試験で消費が落ちて工場が建たなくなった。借金の重さは
+ 回5 の後半で測り直す）。賃金を払えていて、比が FISCAL_LIMIT の半分より低く、国庫に
+ 支出の SURPLUS_TURNS ターン分があれば、建国のときの税率まで TAX_STEP ずつ戻します。
++財政再建（切り替え autoplan.fiscal_consolidation。既定は切。2026-12-02 本人の決め）: 返す力の比が
++CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前より重いか、比が FISCAL_LIMIT 以上なら、
++公共事業費と教育費の切り詰めを CONSOLIDATION_WATCH から始め、税の見直しのターンに消費税、上限なら
++所得税を CONSOLIDATION_STEP ずつ上げます。失業率が CONSOLIDATION_SLUMP を超える不況の間は締めず、
++財政再建で建国のときより上げた税を、所得税、消費税の順に CONSOLIDATION_STEP ずつ戻します。
++対収入比が1年前より重い間は、ふだんの戻し方では税を戻しません。借金の減額はしません。
+ 飢饉の手（回5。設計書 12 確かめ方 GT-29）: 食べ物の充足が FAMINE_RATIO を下回った月は、国営の
+ 農場のうち穀物以外を作っているものを穀物に替え、国の倉庫の食べ物をすべて市場に出し、足りない分の
+ 穀物を、圏の市場から輸入が引き合う値段（商社の輸入の見込みの import_floor）の指値で国の倉庫に
+@@ -102,7 +108,7 @@ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import is_variant
+-from hakoniwa_core.economy import arrears, equipment, needs, services
++from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+ from hakoniwa_core.economy import public_housing as pub
+ from hakoniwa_core.economy.prices import initial_prices, unit_cost
+ from hakoniwa_core.exploration import base_resources
+@@ -153,6 +159,23 @@ TAX_TURN = 3  # BUDGET_TURNS の周期のうち税を見直すターン（公共
+ TAX_STEP = 2  # 一度に上げ下げする税率（ポイント）
+ TAX_MAX = {"income_tax": 30, "consumption_tax": 20}  # 上げる上限（%）
+ SURPLUS_TURNS = 6  # 国庫に支出のこのターン数分があれば、税を戻してよい
++# 財政再建（autoplan.fiscal_consolidation。2026-12-02 本人の決め）: 返す力の比がこれ以上で、市場の
++# 持つ借金の対年収入比が1年前より重くなっていれば（比が FISCAL_LIMIT 以上なら重さの向きによらず）、
++# 歳出の切り詰めをこの線から始め、税を CONSOLIDATION_TAXES の順に CONSOLIDATION_STEP ずつ上げる。
++# 格付け会社は利払い ÷ 収入が 1 割を超えると重いと見はじめ、市場が利回りを上乗せするのは
++# bonds.burden_threshold（0.25）から。その手前で手を打つ
++CONSOLIDATION_WATCH = 0.15
++CONSOLIDATION_STEP = 1  # 見直しのたびに上げる税率（ポイント。年に 2 ポイント）
++# 失業率がこれを超える不況の間は締めず、上げた税を少しずつ戻す（IMF も不況のさなかの引き締めは
++# 景気をさらに冷やすので後ろにずらすよう勧める。2008 年の英国は付加価値税を 17.5% → 15% に一時
++# 下げた）。初めの作り（12-02、測り fiscal-consolidation-1202）は比が FISCAL_LIMIT 以上なら不況でも
++# 締めたが、税収が落ちて比が下がらず、税を上限まで上げたまま市場・混合の島の半分が失業率 20% を
++# 超えた（2010〜12 年のギリシャの形）。この世界では借り換えがいつも通るので、市場に迫られて
++# 締める場面がない
++CONSOLIDATION_SLUMP = 0.1
++# 上げる順: 消費税（広く薄くかかり、財政再建の増税で一番よく使われる。日本 1997・2014・2019 年、
++# 英国 2011 年、スペイン 2012 年、ギリシャ 2010 年）を上限まで、次に所得税。法人税は上げない
++CONSOLIDATION_TAXES = ("consumption_tax", "income_tax")
+ FAMINE_RATIO = 0.95  # 食べ物の充足がこれを下回った月は飢饉の手を打つ
+ GRAIN = "grain"
+ WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
+@@ -428,7 +451,8 @@ def _budget_order(
+     scale = 1.0
+     scale += UNEMPLOYMENT_RESPONSE * (stats.get("unemployment", 0) - NATURAL_UNEMPLOYMENT)
+     scale -= INFLATION_RESPONSE * max(0.0, stats.get("inflation", 0) - INFLATION_LIMIT)
+-    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - FISCAL_LIMIT)
++    line = CONSOLIDATION_WATCH if _consolidating(island, config) else FISCAL_LIMIT
++    cut = BURDEN_RESPONSE * max(0.0, stats.get("bonds.burden", 0) - line)
+     scale -= cut
+     scale = min(WORKS_RANGE[1], max(WORKS_RANGE[0], scale))
+     # 国営の施設の設備を直す分（新品の設備が1年に傷む値打ち）を足す（回6。直す分は公共事業費から
+@@ -480,16 +504,68 @@ def _tax_order(island: IslandState, config: GameConfig, turn: int) -> tuple[str,
+     current = {key: getattr(policy, key) * 100 // BASIS for key in TAX_MAX}
+     if unpaid:
+         target = {key: min(top, current[key] + TAX_STEP) for key, top in TAX_MAX.items()}
++    elif _slump_relief(island, config):
++        start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
++        target = dict(current)
++        for key in reversed(CONSOLIDATION_TAXES):
++            if current[key] > start[key]:
++                target[key] = max(start[key], current[key] - CONSOLIDATION_STEP)
++                break
++    elif _consolidating(island, config):
++        target = dict(current)
++        for key in CONSOLIDATION_TAXES:
++            if current[key] < TAX_MAX[key]:
++                target[key] = min(TAX_MAX[key], current[key] + CONSOLIDATION_STEP)
++                break
+     else:
+         spending = sum(v for k, v in island.economy.spending.items() if k != "bonds")
+         if burden >= FISCAL_LIMIT / 2 or stats.get("treasury", 0) < spending * SURPLUS_TURNS:
+             return None
++        # 財政再建の切り替えが入なら、借金の対年収入比が1年前より軽くなるまでは税を戻さない
++        if config.get("autoplan.fiscal_consolidation") and _debt_rising(island):
++            return None
+         start = {key: int(config.get(f"fiscal.{key}") * 100) for key in TAX_MAX}
+         target = {key: max(start[key], current[key] - TAX_STEP) for key in TAX_MAX}
+     payload = {key: value for key, value in target.items() if value != current[key]}
+     return ("set_taxes", payload) if payload else None
+ 
+ 
++def _consolidating(island: IslandState, config: GameConfig) -> bool:
++    """財政再建をしている間か（切り替え autoplan.fiscal_consolidation。既定は切）。
++
++    独立した中央銀行の市場経済の島で、利回りが国の伸びより高いまま借金が雪だるまに増え、利払いが
++    預金になって物価が数十〜千倍になった（2026-12-02 の調べ）。現実の国はその前に増税と歳出の
++    切り詰め（財政再建）をする。合図は、格付け会社や財政の決まりが見る2つ: 利払いが収入に占める
++    割合（返す力の比）と、借金の対収入比が増えているか。比が CONSOLIDATION_WATCH 以上で対収入比が
++    1年前より重いか、比が FISCAL_LIMIT 以上なら、財政再建をする。失業率が CONSOLIDATION_SLUMP を
++    超える不況の間はしない（_slump_relief）。借金の減額（債務再編）はしない。
++    """
++    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
++        return False
++    if _slump_relief(island, config):
++        return False
++    burden = island.stats.get("bonds.burden", 0.0)
++    if burden >= FISCAL_LIMIT:
++        return True
++    return burden >= CONSOLIDATION_WATCH and _debt_rising(island)
++
++
++def _slump_relief(island: IslandState, config: GameConfig) -> bool:
++    """失業率が CONSOLIDATION_SLUMP を超える不況で、財政再建を休み上げた税を戻す間か（切り替え
++    autoplan.fiscal_consolidation が入のときだけ）。"""
++    if not config.get("autoplan.fiscal_consolidation") or not island.has_economy:
++        return False
++    return island.stats.get("unemployment", 0.0) > CONSOLIDATION_SLUMP
++
++
++def _debt_rising(island: IslandState) -> bool:
++    """市場の持つ借金の対年収入比が1年前より重いか（1年分の記録がなければ False）。"""
++    history = island.economy.finance.get(debt.DEBT_REVENUE, [])
++    if len(history) <= TURNS_PER_YEAR:
++        return False
++    return history[-1] > history[-1 - TURNS_PER_YEAR]
++
++
+ def _food_orders(
+     island: IslandState, defs: Defs, config: GameConfig, turn: int
+ ) -> list[tuple[str, dict]]:
+diff --git a/hakoniwa_core/economy/debt.py b/hakoniwa_core/economy/debt.py
+index a72a7ac1..b2e42077 100644
+--- a/hakoniwa_core/economy/debt.py
++++ b/hakoniwa_core/economy/debt.py
+@@ -132,6 +132,28 @@ def market_interest(island: IslandState) -> int:
+     return total
+ 
+ 
++def market_debt(island: IslandState) -> int:
++    """中央銀行以外の持ち手（市中銀行・外国の持ち手）が持つ国債の額面の合計。"""
++    accounts = island.accounts
++    issued = f"{ledger.GOV}/{ledger.ISSUED}/bond:"
++    total = 0
++    for b in island.bonds:
++        total -= accounts.get(f"{issued}{b.id}", 0)
++        total -= accounts.get(f"{ledger.CB}/{ledger.bond_item(b.id)}/{ledger.GOV}", 0)
++    return total
++
++
++# economy.finance: 市場の持つ借金 ÷ 年の国の収入（ターンごと、直近 YEAR + 1 ターン）。標準の計画の
++# 財政再建（autoplan.fiscal_consolidation）が、1年前より重くなっているかを見る
++DEBT_REVENUE = "market_debt_revenue_history"
++
++
++def debt_to_revenue(island: IslandState) -> float:
++    """市場の持つ借金 ÷ 年の国の収入（収入の記録がなければ 0）。"""
++    revenue = annual_revenue(island.economy)
++    return market_debt(island) / revenue if revenue > 0 else 0.0
++
++
+ def annual_revenue(economy: EconomyState) -> int:
+     """年の国の収入（直近12ターンの合計。12ターンに足りなければ平均の12倍。記録がなければ 0）。"""
+     history = economy.finance.get(REVENUE, [])[-YEAR:]
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 09fcae79..401eafdb 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -243,6 +243,10 @@ class Records(IslandStage):
+         history = economy.finance.get(debt.REVENUE, [])
+         economy.finance[debt.REVENUE] = [*history, revenue][-TURNS_PER_YEAR:]
+         stats["bonds.burden"] = debt.burden(island)
++        # 市場の持つ借金の対年収入比の推移（標準の計画の財政再建が1年前と比べる）
++        ratios = economy.finance.get(debt.DEBT_REVENUE, [])
++        ratio = round(debt.debt_to_revenue(island), 4)
++        economy.finance[debt.DEBT_REVENUE] = [*ratios, ratio][-(TURNS_PER_YEAR + 1) :]
+         # 予算の項目ごとにこのターンに使った額（公共事業費・教育費など）
+         for item, amount in sorted(funds.spent(island).items()):
+             stats[f"spent.{item}"] = amount
+diff --git a/tests/core/test_autoplan_consolidation.py b/tests/core/test_autoplan_consolidation.py
+new file mode 100644
+index 00000000..2733c9b7
+--- /dev/null
++++ b/tests/core/test_autoplan_consolidation.py
+@@ -0,0 +1,137 @@
++"""標準の計画の財政再建（autoplan.fiscal_consolidation。2026-12-02、既定は切）。"""
++
++from __future__ import annotations
++
++import copy
++
++import pytest
++
++from hakoniwa_core import autoplan, ledger
++from hakoniwa_core.dates import TURNS_PER_YEAR
++from hakoniwa_core.economy import arrears, debt
++from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
++from tests.core.test_finance import island_of
++from tests.core.test_finance import warmed as warmed  # noqa: F401
++
++TAX_TURN = autoplan.BUDGET_TURNS * 10 + autoplan.TAX_TURN
++BUDGET_TURN = autoplan.BUDGET_TURNS * 10
++
++
++@pytest.fixture
++def switch(game, monkeypatch):  # noqa: F811
++    monkeypatch.setitem(game.config.raw["autoplan"], "fiscal_consolidation", True)
++    return game
++
++
++def _heavy(island, burden: float, rising: bool, unemployment: float = 0.03) -> None:
++    island.stats["bonds.burden"] = burden
++    island.stats["unemployment"] = unemployment
++    island.stats["treasury"] = 0
++    start, end = (2.0, 3.0) if rising else (3.0, 2.0)
++    island.economy.finance[debt.DEBT_REVENUE] = [start] + [2.5] * (TURNS_PER_YEAR - 1) + [end]
++
++
++def test_off_by_default_keeps_taxes(game, warmed):  # noqa: F811
++    """切り替えが切なら、借金が重くても未払いがなければ税を上げない（今までどおり）。"""
++    assert game.config.get("autoplan.fiscal_consolidation") is False
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.4, rising=True)
++    assert autoplan._tax_order(island, game.config, TAX_TURN) is None
++
++
++def test_consolidation_raises_consumption_tax_first_then_income_tax(switch, warmed):  # noqa: F811
++    """比が 0.15 以上で借金の対収入比が1年前より重ければ、消費税を 1 ポイント上げる。消費税が
++    上限なら所得税。法人税は上げない。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.2, rising=True)
++    kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert kind == "set_taxes"
++    assert payload == {"consumption_tax": 5 + autoplan.CONSOLIDATION_STEP}
++    assert autoplan._tax_order(island, switch.config, TAX_TURN + 1) is None  # 見直しのターンだけ
++    island.policy.consumption_tax = autoplan.TAX_MAX["consumption_tax"] * 100
++    kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert payload == {"income_tax": 10 + autoplan.CONSOLIDATION_STEP}
++    island.policy.income_tax = autoplan.TAX_MAX["income_tax"] * 100
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None  # どちらも上限
++
++
++def test_no_consolidation_while_debt_gets_lighter_or_burden_is_low(switch, warmed):  # noqa: F811
++    """比が 0.15 以上でも対収入比が軽くなっていれば締めない。比が 0.15 未満でも締めない。1年分の
++    記録がない間も締めない。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.2, rising=False)
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
++    _heavy(island, 0.1, rising=True)
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
++    _heavy(island, 0.2, rising=True)
++    island.economy.finance[debt.DEBT_REVENUE] = [2.0, 3.0]
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
++
++
++def test_heavy_burden_consolidates_even_when_falling(switch, warmed):  # noqa: F811
++    """比が 0.3 以上なら、借金の対収入比が軽くなっていても締める。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.35, rising=False)
++    kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert payload == {"consumption_tax": 6}
++
++
++def test_slump_pauses_and_gives_back_the_raised_taxes(switch, warmed):  # noqa: F811
++    """失業率が 10% を超える不況では、比が重くても締めず、上げた税を所得税、消費税の順に 1 ポイント
++    ずつ建国のときの率まで戻す。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.8, rising=True, unemployment=0.2)
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None  # 上げた税がない
++    island.policy.consumption_tax = 900
++    island.policy.income_tax = 1200
++    _, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert payload == {"income_tax": 12 - autoplan.CONSOLIDATION_STEP}
++    island.policy.income_tax = 1000
++    _, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert payload == {"consumption_tax": 9 - autoplan.CONSOLIDATION_STEP}
++    # 切り詰めの線も不況の間はいつもの 0.3 のまま
++    assert not autoplan._consolidating(island, switch.config)
++
++
++def test_unpaid_wages_still_raise_both_taxes(switch, warmed):  # noqa: F811
++    """賃金の未払いがあれば、今までどおり所得税と消費税を TAX_STEP ずつ上げる（財政再建より先）。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    _heavy(island, 0.2, rising=True)
++    arrears.add_wages(island, ledger.GOV, "hh:general", 1_000)
++    kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    step = autoplan.TAX_STEP
++    assert payload == {"income_tax": 10 + step, "consumption_tax": 5 + step}
++
++
++def test_taxes_stay_up_until_the_debt_gets_lighter(switch, warmed):  # noqa: F811
++    """比が下がっても、借金の対収入比が1年前より重い間は税を戻さない。軽くなれば戻す。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    island.policy.consumption_tax = 900
++    _heavy(island, 0.05, rising=True)
++    island.stats["treasury"] = 10**15
++    assert autoplan._tax_order(island, switch.config, TAX_TURN) is None
++    _heavy(island, 0.05, rising=False)
++    island.stats["treasury"] = 10**15
++    kind, payload = autoplan._tax_order(island, switch.config, TAX_TURN)
++    assert payload == {"consumption_tax": 9 - autoplan.TAX_STEP}
++
++
++def test_spending_cuts_start_at_the_watch_line(switch, game, warmed):  # noqa: F811
++    """財政再建の間は、公共事業費の切り詰めを比 0.15 から始める（切り替えが切なら 0.3 から）。"""
++    island = copy.deepcopy(island_of(warmed, "market"))
++    island.policy.budget["construction"] = 0  # 今の額との差で命令が消えないように
++    _heavy(island, 0.25, rising=True, unemployment=autoplan.NATURAL_UNEMPLOYMENT)
++    island.stats["inflation"] = 0.0
++    _, on = autoplan._budget_order(island, switch.defs, switch.config, BUDGET_TURN)
++    switch.config.raw["autoplan"]["fiscal_consolidation"] = False
++    _, off = autoplan._budget_order(island, switch.defs, switch.config, BUDGET_TURN)
++    assert on["construction"] < off["construction"]
++
++
++def test_records_keep_a_year_of_debt_to_revenue(warmed):  # noqa: F811
++    """記録の段が、市場の持つ借金の対年収入比を1年と1ターン分残す。"""
++    island = island_of(warmed, "market")
++    history = island.economy.finance[debt.DEBT_REVENUE]
++    assert 0 < len(history) <= TURNS_PER_YEAR + 1
++    assert history[-1] == pytest.approx(debt.debt_to_revenue(island), abs=1e-4)
++    assert debt.market_debt(island) <= debt.total_debt(island)
