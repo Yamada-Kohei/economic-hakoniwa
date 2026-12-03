@@ -55,12 +55,12 @@ sprites:
 | `facility/hydro_power_plant` | 水力発電所 | 2.5 段・山 |
 | `facility/consumer_goods_factory` | 消費財工場 | 2 段・平地 |
 | `facility/government_office` | 中央省庁 | 3 段・平地 |
-| `facility/bank` | 銀行 | 2.5 段・平地（破風の先は 3.5 段ほど） |
-| `facility/school` | 学校 | 2 段・平地 |
-| `facility/university` | 大学 | 3 段・平地 |
+| `facility/bank` | 銀行 | 2 段ほど・平地。3 パターン（神殿風／今ふうの本店 `~2`／丸屋根 `~3`）。敷地の 6 割ほどに小さく描く |
+| `facility/school` | 学校 | 2 段・平地。2 パターン（クリームの校舎と時計塔／白い今ふうの校舎 `~2`）。規模が上がっても校舎の背は変えず、校庭・体育館・プールで敷地を埋める |
+| `facility/university` | 大学 | 3 段・平地。2 パターン（レンガの本館と塔／今ふうのキャンパス `~2`）。規模が上がっても本館と塔の背は変えず、講堂・図書館・丸屋根を足す |
 | `facility/port` | 港（フェーズ3-1） | 2.5 段・平地・海沿い（クレーンの先は 5 段ほど） |
 | `facility/shipyard` | 造船所（フェーズ3-1） | 3 段・平地・海沿い（クレーンの先は 5 段ほど） |
-| `facility/trading` | 商社（フェーズ3-1） | 3 段・平地・オフィス街（屋上の地球儀まで 5 段ほど） |
+| `facility/trading` | 商社（フェーズ3-1） | 高層のビル・平地・オフィス街。3 パターン（青いガラスの塔／石の 2 棟 `~2`／丸い塔 `~3`）。計画経済の国は `facility/trading=planned`（灰色のコンクリートの庁舎） |
 | `facility/oil_well` | 油井（フェーズ3-2） | 2 段・平地か山（やぐらの先は 5 段ほど） |
 | `facility/refinery` | 製油所（フェーズ3-2） | 3 段・平地（蒸留塔とフレアスタックは 5 段ほど） |
 | `facility/aluminium_smelter` | アルミ精錬所（フェーズ3-2） | 3 段・平地 |
@@ -71,7 +71,7 @@ sprites:
 | `facility/exploration_team` | 探鉱隊（MI-68） | 1.5 段・平地か山。土の地面に天幕 2 張り、小さな試掘のやぐら、四輪駆動車、試料の箱、測量の標（2026-12-04） |
 | `facility/police` | 警察署（フェーズ3-4） | 2.5 段・平地（屋上のアンテナの先は 4 段ほど） |
 | `facility/contractor` | 土木業者（W-270） | 1.5 段・平地。砂利敷きの置き場に事務所と車庫、黄色い油圧ショベル、ダンプカー、砂利の山、鋼材 |
-| `facility/department_store` | 百貨店（回7） | 3 段・平地・商業地（屋上の看板まで 4 段ほど）。町の中の商店はマスを取らないので絵は要りません |
+| `facility/department_store` | 百貨店（回7） | 3 段・平地・商業地。3 パターン（石張りと赤白の日よけ／白い今ふうの店 `~2`／れんがと丸屋根の塔 `~3`）。屋上の広告はどれもピンクの直方体。規模が上がっても背は変えず、横へ広げて別館を足す。町の中の商店はマスを取らないので絵は要りません |
 | `facility/monument_monolith` | モノリス（フェーズ4-1） | 黒い石板。2〜3 段・平地・森・山 |
 | `facility/monument_custom` | 自作の記念碑（フェーズ4-1） | 絵を入れる額。2.5 段。どの自作の碑も共通の絵 |
 | `facility/monument_founding` | 建国記念碑 | 白いオベリスク。3.5 段 |
@@ -80,7 +80,7 @@ sprites:
 | `facility/monument_cenotaph` | 慰霊碑 | 低い黒御影の台と灯。1 段 |
 | `facility/monument_leader` | 元首の像 | 台座の上の青銅の像。3.5 段 |
 | `facility/monument_worker` | 労働者の像 | 台座の上の像（赤い旗は 2026-12-04 にやめた）。3.5 段 |
-| `facility/monument_tower` | 展望塔 | 赤と白の鉄骨の塔。5 段 |
+| `facility/monument_tower` | 展望塔 | 12 段ほどの高い塔。3 パターン（赤と白の鉄骨／コンクリートの柱と丸い展望台 `~2`／銀青の格子の塔 `~3`） |
 | `facility/monument_ledger` | 帳簿の碑 | 立てた開き帳簿（罫線と赤い中心線）。別案の金の天秤は ALTERNATES |
 | `facility/monument_verification` | 検証の碑 | 濃灰色の角柱と測定枠。3.5 段 |
 | `facility/barracks` | 兵舎 | 1.5 段・第1部 |
@@ -120,7 +120,7 @@ sprites:
 
 | `housing/village` | 村 | 1 段 |
 | `housing/town` | 町 | 2 段 |
-| `housing/city` | 都市 | 4 段 |
+| `housing/city` | 都市 | 4 段。3 パターン（ビルと店の列／歓楽街 `~2`／住宅の街 `~3`） |
 | `housing/metropolis` | 大都市 | 6 段 |
 | `housing/high_rise` | 高層都市 | 9 段 |
 | `housing/skyscraper` | 超高層都市 | 12 段 |
