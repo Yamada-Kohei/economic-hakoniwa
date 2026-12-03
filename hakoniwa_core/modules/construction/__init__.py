@@ -324,8 +324,11 @@ class Construction(IslandStage):
             cdef = defs.facilities[f.kind]["construction"]
             materials = fac.material_ratio(defs, f)
             labor = cdef.get("labor", 0) + fac.site_labor(f)  # 空き地の工場は造成の分（FM-61）
-            # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す
+            # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
+            # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
             contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
+            if contracted and island.has_economy:
+                infrastructure.contracts.pay_site(island, ctx.config, f)
             self._watch_workers(island, f, stalled=materials > 0 and labor > 0, more=contracted)
             self._watch_materials(island, f, defs, materials)
             rate = min(fac.ratio(f.workers * 1000 + contracted, labor * 1000), materials)

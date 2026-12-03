@@ -496,6 +496,9 @@ class Employment(IslandStage):
                 dismissal.track_fixed_term(
                     config, f, before[f.id][0], f.workers - mobilized.get(f.id, 0)
                 )
+                if f.built and contracts.is_contractor(config, f) and contracts.sites_on(config):
+                    # 施設の工事の山の分は下請けと有期で受ける（W-284。IN-43）
+                    contracts.flex_peak(config, f, f.workers - mobilized.get(f.id, 0))
             else:
                 f.economy.pop(dismissal.HELD, None)
             employed_total += f.workers

@@ -7,7 +7,7 @@ import pytest
 
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import CONSTRUCTION, Payer, books, facility_entity, funds
-from hakoniwa_core.modules.infrastructure import contracts
+from hakoniwa_core.modules.infrastructure import contracts, machines
 from hakoniwa_core.state import ACCOUNTING_TREASURY, OWNER_PRIVATE
 from tests.core.test_contractors import market_island, private_contractor
 from tests.core.test_rules import add, run
@@ -150,3 +150,68 @@ def test_site_hires_directly_what_the_contractor_cannot_deliver(game, sites_on):
     # 頼んだのに届かなかった代金は払わない（取り置きは戻る）
     assert books.facility_items(island).get(far.id, {}).get(books.SALES, 0) == 0
     assert funds.available(island, Payer(ledger.GOV, CONSTRUCTION)) >= 0
+
+
+def test_contractor_is_paid_for_the_turn_the_site_is_finished(game, sites_on):
+    # IN-41: 工事が済んで建ち上がるターンの出来高も払う（建て終わった後の賃金の段まで待つと払えず、
+    # 業者が赤字で消えていた。測り w284-sites-1202）
+    island = market_island(game)
+    f = private_contractor(game, island)
+    site = farm_site(island)
+    site.progress = 1000  # 2 ターンの工事の残り 1 ターン
+    run(game, island, STAGES)
+    assert site.built
+    paid = books.facility_items(island)[f.id][books.SALES]
+    assert paid > 0
+    assert site.economy["capital"] >= paid
+
+
+def test_expansion_finished_this_turn_pays_and_moves_the_cost_to_the_facility(game, sites_on):
+    # 建て増しの工事は済むと元の施設に移って消える。その前に出来高を払い、設備の額に入れる
+    island = market_island(game)
+    f = private_contractor(game, island)
+    farm = add(island, "farm", 6, 6)
+    before = farm.economy.get("capital", 0)
+    site = add(island, "farm", -1, -1, built=False, stock={"wood": WOOD})
+    site.ext.update({"site": [6, 6], "expands": farm.id})
+    site.progress = 1000
+    run(game, island, STAGES)
+    assert island.facility(site.id) is None
+    paid = books.facility_items(island)[f.id][books.SALES]
+    assert paid > 0
+    assert farm.economy["capital"] - before >= paid
+
+
+def test_peak_staff_above_the_steady_orders_is_fixed_term(game, sites_on):
+    # IN-43: ふだん続く仕事（直近 6 ターンの一番少ない注文）を超える山の分は有期（下請け）に数え、
+    # 工事が済めば解雇の決まりの割合と手当なしで減らせる
+    from hakoniwa_core.economy import dismissal
+
+    island = market_island(game)
+    f = private_contractor(game, island)
+    for crew in (100, 400, 400, 400, 400, 400):
+        machines.remember(game.config, f, crew)
+    contracts.flex_peak(game.config, f, 400)
+    assert dismissal.fixed_term(f) == 300  # 400 人のうち、続く 100 人を超える分
+    contracts.flex_peak(game.config, f, 400)
+    assert dismissal.fixed_term(f) == 300  # 2 度数えない
+
+
+def test_new_contractor_keeps_the_usual_fixed_term_rule(game, sites_on):
+    from hakoniwa_core.economy import dismissal
+
+    island = market_island(game)
+    f = private_contractor(game, island)
+    contracts.flex_peak(game.config, f, 400)  # 記録がたまるまでは今の決まり
+    assert dismissal.fixed_term(f) == 0
+
+
+def test_site_works_left_unfilled_do_not_bring_new_contractors(game, sites_on):
+    # IN-42: 施設の工事の埋まらなかった分は参入の見込みに入れない（人を雇えない島に業者が入っては
+    # 閉じた。測り w284-sites-1202）
+    island = market_island(game)
+    private_contractor(game, island, 13, 13)  # 住む人が通勤圏の外で、人を集められない
+    site = farm_site(island, 12, 12)  # 工事の通勤圏にも人がいない
+    run(game, island, STAGES)
+    assert site.workers == 0 and contracts.site_delivered(island, site.id) == 0
+    assert island.economy.infra[contracts.UNFILLED][-1] == 0
