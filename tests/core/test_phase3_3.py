@@ -1422,3 +1422,23 @@ def test_dealer_sells_up_to_private_demand_when_switched_on(game, base):
     total, nearest = sold(True, 10_000)
     assert total == min(5_000, have + 10_000) and nearest == reference + width // fxrates.TIERS
     assert sold(True, 0)[0] == min(5_000, have)  # 持っている外貨と借りられる分まで
+
+
+def test_bloc_price_with_no_seller_does_not_climb_when_switched_on():
+    """FX-94: 圏の市場で売りが 1 つもなく買いだけの財は、切なら指値の方へ値幅の上端まで上がる。
+    trade.bloc_no_seller_hold なら上げず、加盟国の値段の平均へ値幅の分まで寄せる（誰も売らない
+    輸送船の値段が毎ターン値幅の上端まで上がり、兆の桁になった直し）。"""
+    from types import SimpleNamespace
+
+    from hakoniwa_core.modules.trade import bloc_price
+
+    reference, width = 1_000_000, to_basis(0.10)
+    low, high = reference * (BASIS - width) // BASIS, reference * (BASIS + width) // BASIS
+    only_buyers = SimpleNamespace(demand=5, supply=0, low=low, high=high, price=reference)
+    buys = [Order(5, high * 2)]
+    assert bloc_price(only_buyers, buys, [], reference, None, lambda: 10_000, False) == high
+    assert bloc_price(only_buyers, buys, [], reference, None, lambda: 10_000, True) == low
+    assert bloc_price(only_buyers, buys, [], reference, None, lambda: reference, True) == reference
+    nobody = SimpleNamespace(demand=0, supply=0, low=low, high=high, price=reference)
+    assert bloc_price(nobody, [], [], reference, None, lambda: 10_000, False) == low
+    assert bloc_price(only_buyers, buys, [], reference, 777, lambda: 1, True) == 777

@@ -1806,6 +1806,7 @@ class _Round:
         self._allocate()
         self._plan_borrow()
         width = to_basis(self.config.get("trade.bloc_band"))
+        no_seller_hold = bool(self.config.get("trade.bloc_no_seller_hold"))
         budgets: dict[int, int] = {}  # 商社ごとの扱える重さの残り
         money_left: dict[tuple[int, str, int], int] = {}  # (島, 主体, 通貨) → 使える額の残り
         outside = self._far_buyers()
@@ -1830,16 +1831,15 @@ class _Round:
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
                 result = auction.clear(buys, sells, reference, 0 if fixed else width)
-                price = result.price
-                if fixed:
-                    price = fixed
-                elif result.demand > 0 and result.supply <= 0:
-                    price = min(result.high, max(reference, max(o.limit or 0 for o in buys)))
-                elif result.supply > 0 and result.demand <= 0:
-                    price = max(result.low, min(o.limit or result.low for o in sells))
-                elif result.demand <= 0 and result.supply <= 0:
-                    price = blocs.home_average(self.world, bloc, good) or reference
-                    price = min(result.high, max(result.low, price))
+                price = bloc_price(
+                    result,
+                    buys,
+                    sells,
+                    reference,
+                    fixed,
+                    partial(blocs.home_average, self.world, bloc, good),
+                    no_seller_hold,
+                )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
                     if got < order.quantity:
@@ -3005,6 +3005,32 @@ class _Round:
         stats.setdefault("trade.charter_income", 0)
         stats.setdefault("trade.charter_paid", 0)
         abroad.keep_rates(island)  # 外国の国債の求める利回りに使う値下がりの率（フェーズ3-3）
+
+
+def bloc_price(
+    result: Any,
+    buys: list[Order],
+    sells: list[Order],
+    reference: int,
+    fixed: int | None,
+    home_average: Any,
+    no_seller_hold: bool,
+) -> int:
+    """圏の市場の板寄せの後の値段。固定価格はその値段。片側だけの注文なら指値の方へ値幅の端まで
+    動かす。買いも売りもない財は加盟国の値段の平均 home_average() へ寄せる。売りが 1 つもなく買い
+    だけの財も、no_seller_hold（trade.bloc_no_seller_hold、FX-94）なら同じく寄せて値段を上げない
+    （相手がいないので値段がつかない。上げていたときは、誰も売らない輸送船の値段が毎ターン値幅の
+    上端まで上がり、300 ターンで 1 隻兆の桁になった。2026-12-03 W-273）。"""
+    if fixed:
+        return fixed
+    if result.demand > 0 and result.supply <= 0 and not no_seller_hold:
+        return min(result.high, max(reference, max(o.limit or 0 for o in buys)))
+    if result.supply <= 0:
+        price = home_average() or reference
+        return min(result.high, max(result.low, price))
+    if result.demand <= 0:
+        return max(result.low, min(o.limit or result.low for o in sells))
+    return result.price
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
