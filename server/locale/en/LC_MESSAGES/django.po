@@ -1,7 +1,7 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 02:27+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-03 02:53+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: server/web/mcp.py:1817
+#: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
 msgstr ""
 
@@ -409,7 +409,7 @@ msgstr "An AI forgets earlier things when the conversation changes. Have the AI 
 msgid "AI 用の鍵"
 msgstr "AI key"
 
-#: server/web/mcp.py:1931
+#: server/web/mcp.py:1940
 msgid "AI 用の鍵が要ります（Authorization: Bearer <鍵>）"
 msgstr ""
 
@@ -644,11 +644,11 @@ msgstr "Block ID"
 msgid "JSON で送ってください"
 msgstr "Please send in JSON"
 
-#: server/web/mcp.py:1943
+#: server/web/mcp.py:1952
 msgid "JSON として読めません"
 msgstr ""
 
-#: server/web/mcp.py:1858
+#: server/web/mcp.py:1867
 msgid "JSON-RPC 2.0 の形ではありません"
 msgstr ""
 
@@ -656,11 +656,11 @@ msgstr ""
 msgid "MCP が使える AI。どの AI のどこに何を入れるかは「AI にゲームをつなぐ」に書きました。"
 msgstr "An AI that can use MCP. Where to put what for each AI is written in \"Connect an AI to the game\"."
 
-#: server/web/mcp.py:1925
+#: server/web/mcp.py:1934
 msgid "MCP の版 {version} には対応していません"
 msgstr ""
 
-#: server/web/mcp.py:1849
+#: server/web/mcp.py:1858
 msgid "MCP の道具 %s でエラー"
 msgstr ""
 
@@ -778,7 +778,7 @@ msgstr ""
 msgid "action=add で NG を足す。kind は word（word に言葉）・ident（word に ID、または thread とnumber で書き込みを指す）・person（thread と number で書き込みを指す。誰かは分からないまま保存）。action=remove で id の NG を外す。"
 msgstr ""
 
-#: server/web/mcp.py:1893
+#: server/web/mcp.py:1902
 msgid "arguments はオブジェクトで送ってください"
 msgstr ""
 
@@ -870,7 +870,7 @@ msgstr ""
 msgid "page=market のときの財（例 coal）"
 msgstr ""
 
-#: server/web/mcp.py:1867
+#: server/web/mcp.py:1876
 msgid "params はオブジェクトで送ってください"
 msgstr ""
 
@@ -1105,11 +1105,11 @@ msgstr "{message} · {_subsidy_target}"
 msgid "{message}・{_subsidy_target} {rate}%、{_until}"
 msgstr "{message} · {_subsidy_target} {rate}%, {_until}"
 
-#: server/web/mcp.py:1895
+#: server/web/mcp.py:1904
 msgid "{method} には答えられません"
 msgstr ""
 
-#: server/web/mcp.py:1841
+#: server/web/mcp.py:1850
 msgid "{missing} が要ります"
 msgstr ""
 
@@ -2067,7 +2067,7 @@ msgstr "This side's bid"
 msgid "この 1 分の平均"
 msgstr "This 1-minute average"
 
-#: server/web/mcp.py:1918
+#: server/web/mcp.py:1927
 msgid "この Origin からは使えません"
 msgstr ""
 
@@ -2956,7 +2956,7 @@ msgstr ""
 msgid "まだ集計がありません。"
 msgstr "There is no tally yet."
 
-#: server/web/mcp.py:1955
+#: server/web/mcp.py:1964
 msgid "まとめ送信は 1 回に {max_batch} 件までです（{count} 件）"
 msgstr ""
 
@@ -3166,7 +3166,7 @@ msgstr "Copy the \"更新履歴:\" lines from commits into the top update histor
 msgid "サーバーに大きな負荷をかけること（短い間の大量の読み込み、ログインの試しすぎなど）や、許されていない所に入ろうとすること"
 msgstr "Putting a large load on the server (mass reading in a short time, too many login attempts, and so on) or trying to enter places not permitted"
 
-#: server/web/mcp.py:1850
+#: server/web/mcp.py:1859
 msgid "サーバーの中でエラーが起きました"
 msgstr ""
 
@@ -4781,6 +4781,10 @@ msgstr "Spaciousness Residents Want (per person)"
 #: server/templates/web/help.html
 msgid "住宅のマスに人影の点が出ます。点の数は、その住宅に住む人の満ち具合で増え（最大3つ）、段の高い住宅には洗濯物も出ます。"
 msgstr "Dots of human figures appear on housing tiles. The number of dots increases with how full the housing is (up to 3), and laundry also appears on higher-stage housing."
+
+#: server/templates/web/island.html
+msgid "住宅の段階が下がった"
+msgstr "Housing stage has dropped"
 
 #: server/web/display.py:2495
 msgid "住宅への投資（1ターン）"
@@ -10686,7 +10690,7 @@ msgstr "On an island with no sound bank to take over, when a takeover or liquida
 msgid "引き継ぐ（命令に追加）"
 msgstr "Take Over (Add to Orders)"
 
-#: server/web/mcp.py:1847
+#: server/web/mcp.py:1856
 msgid "引数の形が正しくありません（{e}）"
 msgstr ""
 
@@ -15827,7 +15831,7 @@ msgstr "If there is not enough space, it cannot be loaded."
 msgid "空きマスが足りない船は省略"
 msgstr "Ships without enough empty tiles are omitted"
 
-#: server/web/mcp.py:1968
+#: server/web/mcp.py:1977
 msgid "空のまとめ送信は受け付けません"
 msgstr ""
 
@@ -19507,7 +19511,7 @@ msgstr "With \"Forced Relocation\" in the tile column of an overcrowded town, yo
 msgid "過密居住者数（住宅の上限を超えて住む人）"
 msgstr "Overcrowded Residents (People Living Beyond the Housing Cap)"
 
-#: server/web/mcp.py:1890
+#: server/web/mcp.py:1899
 msgid "道具 {name} はありません"
 msgstr ""
 
