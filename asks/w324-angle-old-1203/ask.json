@@ -1,0 +1,50 @@
+{
+ "name": "w324-angle-old-1203",
+ "commit": "a89d931da7aa2ac2c9d4db3b7ea3073af17b7e5f",
+ "pool": "any",
+ "files": [
+  "w324_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w324-angle-old-1203-s1-off",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "0",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-old-1203-s1-off.json"
+   ],
+   "summary": [
+    "w324-angle-old-1203-s1-off.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w324-angle-old-1203-s1-on",
+   "args": [
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--far",
+    "1",
+    "--split",
+    "angle",
+    "--out",
+    "w324-angle-old-1203-s1-on.json"
+   ],
+   "summary": [
+    "w324-angle-old-1203-s1-on.json"
+   ],
+   "large": []
+  }
+ ]
+}
