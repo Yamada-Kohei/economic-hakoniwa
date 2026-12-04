@@ -1358,11 +1358,11 @@ msgstr "We have enough {good} at home, so we will not buy now"
 
 #: hakoniwa_core/npc/replies.py:222
 msgid "{good}は輸入しているため、売りません"
-msgstr ""
+msgstr "We import {good}, so we will not sell it"
 
 #: hakoniwa_core/npc/replies.py:220
 msgid "{good}は輸出しているため、買いません"
-msgstr ""
+msgstr "We export {good}, so we will not buy it"
 
 #: server/web/display.py:1981
 msgid "{holder}が{island_name}の国債"
