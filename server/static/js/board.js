@@ -146,7 +146,7 @@ document.addEventListener("click", async (event) => {
     button.setAttribute("aria-pressed", String(data.liked));
     button.querySelector(".bcount").textContent = data.likes;
   } else if (act === "report") {
-    const reason = prompt("通報の理由（任意。荒らし・不適切な書き込みを管理者に知らせます。ゲームの不具合は「不具合を報告」へ）", "");
+    const reason = prompt("通報の理由（任意。荒らし・不適切な書き込みを管理者に知らせます。ゲームの不具合は「不具合・要望を送る」へ）", "");
     if (reason === null) return;
     const { ok, data } = await send(`/api/board/threads/${thread}/posts/${number}/report`, { reason });
     alert(ok ? "通報しました。管理者が確かめます。" : data.error || "通報できませんでした");
