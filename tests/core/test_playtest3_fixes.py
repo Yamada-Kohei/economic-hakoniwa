@@ -200,6 +200,7 @@ def test_rescue_refills_the_treasury_for_next_turn(game, warmed):
     spending = sum(v for k, v in funds.spent(island).items() if k != BONDS)
     buffer = game.config.get("bonds.buffer_turns")
     debt_before = debt.total_debt(island)
+    treasury_before = ledger.money(island, ledger.GOV)
     failures.Failures().run_island(island, ctx)
     log = next(e for e in island.log if e.kind == "bank_bailed_out")
     assert log.args["amount"] > 0
@@ -209,8 +210,11 @@ def test_rescue_refills_the_treasury_for_next_turn(game, warmed):
     target = spending * (1 + buffer) + debt.due(island, ctx.turn + 1, redemptions=False)
     money = ledger.money(island, ledger.GOV)
     # 国債は入札の組ごとにまとめて出すので、目標を少し（1 割まで）超えることがある。世界の流れで
-    # 国庫の額が変わると超え方が変わるので、上は 1 割までにする（超えすぎは出しすぎ）
-    assert target * 0.99 <= money <= target * 1.10 + 1000
+    # 国庫の額が変わると超え方が変わるので、上は 1 割までにする（超えすぎは出しすぎ）。ただし救済は
+    # 国庫に次のターンの優先度の高い支払い × (1 + fiscal.reserve_margin) と取り置きを残して出す
+    # （rescue_room）ので、救済の前から国庫が目標の 1 割より多い世界では、救済の後もその残りが
+    # 目標を超えたままになる（戻す発行はない）。救済の前の国庫より多くはしない
+    assert target * 0.99 <= money <= max(target * 1.10 + 1000, treasury_before)
     assert debt.total_debt(island) > debt_before
     books_ok(game, island)
 

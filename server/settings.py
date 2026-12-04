@@ -4,7 +4,9 @@
 - DATABASE_URL: sqlite:///db.sqlite3（既定）または postgres://user:pass@host:5432/name
 - DJANGO_SECRET_KEY: 公開サーバーでは必ず設定する
 - DJANGO_DEBUG: 1 で開発モード（既定は 0＝本番の動き。開発・測り・LAN・試験で開発モードにするときは
-  1 を明示する。1 のときだけ DJANGO_SECRET_KEY が空でもよい）
+  1 を明示する。1 のときだけ DJANGO_SECRET_KEY が空でもよい。
+  例外として、`manage.py migrate`・`shell` など画面を配らない管理命令は鍵が無くても動く。
+  gunicorn・wsgi・runserver は鍵が無ければ必ず止まる）
 - DJANGO_ALLOWED_HOSTS: カンマ区切り
 - DJANGO_SECURE_HSTS_SECONDS: HSTS の秒数（既定 0。本番はまず 3600 など短い期間から）
 - DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS / DJANGO_SECURE_HSTS_PRELOAD: 既定はともに 0
@@ -40,6 +42,8 @@
 - HAKONIWA_VAPID_CONTACT: 通知の連絡先（mailto: か https://ホスト名。末尾の / は送れない）
 - HAKONIWA_HALL_PER_DAY: 1つの島が 24 時間に国際会議場に出せる声明の数（既定 10。出しすぎの歯止め）
 - HAKONIWA_BUG_REPORTS_PER_DAY: 1人が 24 時間に送れる不具合の報告の数（既定 10。送りすぎの歯止め）
+- HAKONIWA_STEAM_REPORTS_PER_IP_DAY: Steam 版からの不具合・要望の報告を、同じ接続元が 24 時間に
+  送れる数（既定 30。機械ごとの印 install は作り直せるので、IP でも歯止めをかける）
 - HAKONIWA_VERSION: ゲームの版（既定は git のコミットの頭 12 字）。不具合の報告に添え、
   静的ファイルの URL（/static/v-<版>/…）にも入れる。版が変わると URL が変わり、
   ブラウザや中継が古い CSS・JS を使わない
@@ -66,6 +70,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -92,9 +97,23 @@ if HAKONIWA_VAPID_CONTACT:
 # 既定は 0（本番の動き）。環境変数を付け忘れても、本番が開発モード（詳細なエラー画面・静的ファイルの
 # 配信など）にならないようにする。開発・測り・LAN・試験は DJANGO_DEBUG=1 を明示する。
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+
+
+def _is_offline_management_command() -> bool:
+    """`python manage.py <命令>` で、画面を配らない命令（migrate・shell・run_turn など）か。
+
+    これらは cookie や署名を外へ出さないので、鍵が無くても開発用の鍵で動いてよい。
+    画面を配るもの（gunicorn・wsgi・runserver）は、鍵が無ければ必ず止める。
+    """
+    # sys.argv[0] ではなく、動かしているファイル（__main__）を見る
+    main_file = getattr(sys.modules.get("__main__"), "__file__", "") or ""
+    argv = sys.argv
+    return Path(main_file).name == "manage.py" and len(argv) > 1 and argv[1] != "runserver"
+
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
+    if not (DEBUG or _is_offline_management_command()):
         raise RuntimeError("DJANGO_SECRET_KEY を設定してください")
     SECRET_KEY = "dev-only-insecure-key"
 ALLOWED_HOSTS = [
@@ -289,6 +308,7 @@ HAKONIWA_THROTTLE_KEEP_HOURS = int(os.environ.get("HAKONIWA_THROTTLE_KEEP_HOURS"
 HAKONIWA_LETTERS_PER_DAY = int(os.environ.get("HAKONIWA_LETTERS_PER_DAY", "50"))
 HAKONIWA_HALL_PER_DAY = int(os.environ.get("HAKONIWA_HALL_PER_DAY", "10"))
 HAKONIWA_BUG_REPORTS_PER_DAY = int(os.environ.get("HAKONIWA_BUG_REPORTS_PER_DAY", "10"))
+HAKONIWA_STEAM_REPORTS_PER_IP_DAY = int(os.environ.get("HAKONIWA_STEAM_REPORTS_PER_IP_DAY", "30"))
 HAKONIWA_BOARD_NEWCOMER_MINUTES = int(os.environ.get("HAKONIWA_BOARD_NEWCOMER_MINUTES", "1"))
 HAKONIWA_BOARD_INTERVAL_SECONDS = int(os.environ.get("HAKONIWA_BOARD_INTERVAL_SECONDS", "10"))
 HAKONIWA_BOARD_POSTS_PER_DAY = int(os.environ.get("HAKONIWA_BOARD_POSTS_PER_DAY", "200"))

@@ -871,10 +871,53 @@ def shortage_response_on(ctx: StageContext) -> bool:
         return False
 
 
+def shortage_bids_on(ctx: StageContext) -> bool:
+    """要望Bの買い手の側（supply で買えなかった原料も買い上がる）。market.shortage_bids が入か、
+    両方を入れる market.shortage_response が入のとき。売り手の配分（shortage_shares）は、12-03 の
+    短い試しで崩れと長い品切れを増やした側なので、shortage_bids だけでは入れない。"""
+    if shortage_response_on(ctx):
+        return True
+    try:
+        return bool(ctx.config.get("market").get("shortage_bids", False))
+    except KeyError:
+        return False
+
+
 def reprice_by_estimate_on(config: GameConfig) -> bool:
     """工事の資材の積算の見直しを、積算の値段で買った注文と、買えた見込みのある売りの指値だけで
     見る切り替え（market.material_reprice_by_estimate）。古い設定では切。"""
     return bool(config.get("market").get("material_reprice_by_estimate", False))
+
+
+# island.scratch: 市場の記録を残したときの、財ごとの (記録の需要, 記録の約定量, 本当の買えなかった量
+# ＝需要 − 国の倉庫の買い足しと燃料の備えの買いを除いた約定量)。market.unmet_without_stockpile
+UNMET = "unmet_demand"
+
+
+def unmet_without_stockpile_on(config: GameConfig) -> bool:
+    """売れ行きの見込みに使う「市場に買えなかった人」の量を、国の倉庫の買い足し・燃料の備えの
+    買いを除いた約定量で数え、0 未満にしない切り替え（market.unmet_without_stockpile）。古い設定
+    では切。"""
+    return bool(config.get("market").get("unmet_without_stockpile", False))
+
+
+def unmet_demand(island: IslandState, config: GameConfig, record: MarketRecord | None) -> int:
+    """市場の記録 record の財の、市場に買えなかった人の量（売れ行きの見込み・要望B・投資の合図用）。
+
+    記録の需要（demand）は国の倉庫の買い足しと燃料の備えの買いを除いた量なのに、約定量（volume）は
+    それを含むので、そのまま引くと買い足しの多いターンにマイナスになる（公開の世界の島 2 の穀物
+    T221〜T224 で −5,000〜−16,000 トン）。切り替えが入なら、市場の段で残した本当の量
+    （需要 − 買い足しを除いた約定量）を使い、0 未満にしない。"""
+    if record is None:
+        return 0
+    raw = record.demand - record.volume
+    if not unmet_without_stockpile_on(config):
+        return raw
+    # 残した量は、同じ需要と約定量の記録のものだけ使う（記録を差し替えた後に古い量を読まない）
+    demand, volume, true = island.scratch.get(UNMET, {}).get(record.good, (None, None, raw))
+    if (demand, volume) != (record.demand, record.volume):
+        true = raw
+    return max(0, true)
 
 
 def ask_to_variable_cost_on(ctx: StageContext) -> bool:
@@ -904,7 +947,7 @@ def shortage_shares(island: IslandState, ctx: StageContext) -> dict[tuple[int, s
     for good, record in sorted(records.items()):
         if good == power:
             continue
-        unmet = record.demand - record.volume
+        unmet = unmet_demand(island, ctx.config, record)
         if unmet <= 0:
             continue
         requests: list[tuple[int, int]] = []
@@ -978,9 +1021,11 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
     floors: dict[str, int] = {}  # 画面の生産調整中のわけに見せるだけ（COST_FLOOR）
     for good, full in sorted(outputs.items()):
         offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
-        record = records.get(good)
-        unmet = record.demand - record.volume if record is not None else 0
+        unmet = unmet_demand(island, ctx.config, records.get(good))
         before = expected.get(good, fac.scale(full, target))
+        if unmet_without_stockpile_on(ctx.config):
+            # 前の版で買い足しの分を引いてマイナスになった見込みを、売れた量 0 と同じに戻す
+            before = max(0, before)
         held = stock.total(f.stock, good) - ship_orders.reserved(ctx.config, f, good)
         floor = subsidized_floor(
             island, ctx.defs, ctx.config, f, good, prices, wage, rate, ctx.turn
@@ -1152,7 +1197,7 @@ def record_missed(island: IslandState, f: Facility, ctx: StageContext) -> None:
         record = records.get(good)
         if record is None or offered <= 0 or sold < offered or record.volume <= 0:
             continue
-        unmet = max(0, record.demand - record.volume)
+        unmet = max(0, unmet_demand(island, config, record))
         missed = max(missed, fac.ratio(unmet * sold // record.volume, full))
     for good, refused in f.economy.get(offtake.REFUSED, {}).items():
         # 引き取り契約を引き受けられなかった量（W-307。余る分がないので売り逃しと同じ。重み 1）
@@ -2516,9 +2561,9 @@ class Market(IslandStage):
                     order = Order(total - expiring, limit)
                 self._add(books_by_good, good, "sell", order, seller)
             needs = self._input_needs(ctx, f, power)
-            # 要望B（入のとき）: supply で買えなかった原料も、price のときと同じく買い上がりの
-            # 対象にする
-            outbid_reasons = ("price", "supply") if shortage_response_on(ctx) else ("price",)
+            # 要望B の買い手の側（入のとき）: supply で買えなかった原料も、price のときと同じく
+            # 買い上がりの対象にする
+            outbid_reasons = ("price", "supply") if shortage_bids_on(ctx) else ("price",)
             outbid = {g for g, why in f.economy.pop("short", {}).items() if why in outbid_reasons}
             placed = f.economy.pop(BIDS, {})
             # 前のターンに出した指値だけを見る（壊れて直していた間などの古い指値で上げない）
@@ -5565,7 +5610,7 @@ class Market(IslandStage):
         records = {m.good: m for m in island.markets}
         short: dict[str, int] = {}
         for good, record in records.items():
-            unmet = max(0, record.demand - record.volume)
+            unmet = max(0, unmet_demand(island, config, record))
             book, result = books_by_good.get(good), results.get(good)
             if unmet > 0 and book is not None and result is not None:
                 below = sum(
@@ -5746,6 +5791,12 @@ class Market(IslandStage):
                     price, kind = quote, PRICE_QUOTE
                     quoted.add(good)
             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
+            # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
+            island.scratch.setdefault(UNMET, {})[good] = (
+                demand,
+                result.volume,
+                demand - signal.volume,
+            )
             if book is not None:
                 record.buyers = _by_group(ctx.config, book.buys, result.bought)
                 record.sellers = _by_group(ctx.config, book.sells, result.sold)
