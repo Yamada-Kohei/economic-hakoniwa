@@ -11,12 +11,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.npc.mind import Context, Ministry, Proposal
 
 STANDARD = "standard"
 # Steam の一人用の NPC ユーザー（2026-12-05）: 届いた申し込みに返事をする係（replies.py）を、
 # 標準の計画の前に置く。電気と燃料の見通しの係（power.py）は、返事の係と標準の計画の間に入る
 STEAM = "steam"
+# 理由の文は遊ぶ人に見せる（公電・声明・月報）ので訳せる形で持ち、見せるときに訳す
+AUTOPLAN_REASON = gettext_noop("標準の計画")
 
 
 def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
@@ -29,7 +32,7 @@ def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
     try:
         for i in sorted(ctx.npc):
             orders = autoplan.plan_turn(world.islands[i], ctx.defs, ctx.config, ctx.calendar.turn)
-            out[i] = [Proposal(k, p, "標準の計画", "autoplan") for k, p in orders]
+            out[i] = [Proposal(k, p, AUTOPLAN_REASON, "autoplan") for k, p in orders]
         for table in (
             autoplan.plan_trade(world, ctx.defs, ctx.config),
             autoplan.plan_war(world, ctx.defs, ctx.config),
@@ -37,7 +40,7 @@ def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
             for i, orders in table.items():
                 if i in ctx.npc:
                     out.setdefault(i, []).extend(
-                        Proposal(k, p, "標準の計画", "autoplan") for k, p in orders
+                        Proposal(k, p, AUTOPLAN_REASON, "autoplan") for k, p in orders
                     )
     finally:
         for i, ext in saved.items():

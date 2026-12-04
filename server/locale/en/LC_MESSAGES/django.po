@@ -22729,3 +22729,7 @@ msgstr "/"
 #: server/templates/web/top.html:8
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
 msgstr "— A miniature garden of economics: grow an island nation's industry and population —"
+
+#: hakoniwa_core/npc/personas.py:19
+msgid "標準の計画"
+msgstr "Standard plan"
