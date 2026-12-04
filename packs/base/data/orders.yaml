@@ -102,6 +102,16 @@ demolish:
       x: {type: integer, minimum: 0}
       y: {type: integer, minimum: 0}
 
+clear_forest:  # 森を切り開いて平地にする（伐採の現場を置く。工事が済むと平地になり、木材は国の倉庫へ）
+  admin_cost: 1
+  payload:
+    type: object
+    required: [x, y]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}        # 何も建っていない森のマス
+      y: {type: integer, minimum: 0}
+
 build_power_line:
   admin_cost: 1
   payload:

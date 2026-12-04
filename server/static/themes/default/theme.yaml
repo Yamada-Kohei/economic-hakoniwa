@@ -16,6 +16,7 @@ facility_unit: 10       # 施設の高さ1段あたりのピクセル
 facilities:
   farm:                     {color: "#e3c565", height: 0.3}
   lumber_camp:              {color: "#7a5a35", height: 1}
+  forest_clearing:          {color: "#9a7b4f", height: 1}   # 森の伐採の現場（IN-44。建ち上がらず、工事の絵だけ）
   quarry:                   {color: "#b9b2a6", height: 1}
   mine:                     {color: "#5e5248", height: 1.5}
   fishing_port:             {color: "#4fa3c7", height: 1}
@@ -76,6 +77,7 @@ construction_looks:
   farm: field                 # 耕し始めた畑と木の骨組みの納屋
   ranch: field
   lumber_camp: field
+  forest_clearing: field     # 森の伐採（IN-44）: 切り開いた土と木の骨組み
   mine: dig                   # 切り崩した岩の斜面とショベル
   quarry: dig
   oil_well: dig

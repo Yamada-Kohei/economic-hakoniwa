@@ -421,6 +421,22 @@ def _demolish(ctx: Context, p: dict[str, Any]) -> list[str]:
     ]
 
 
+def _clear_forest(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """森の伐採（IN-44）: 平地になった森は戻らない。工期と払い先も添える。"""
+    x, y = p.get("x"), p.get("y")
+    if not isinstance(x, int) or not isinstance(y, int):
+        return []
+    game = get_game()
+    turns = game.defs.facilities[game.config.get("clearing.facility")]["construction"]["turns"]
+    return [
+        gettext(
+            "({x}, {y}) の森を伐って平地にします。工期は全力で {turns} ターンで、賃金と燃料・機械は"
+            "公共事業費から払います。平地になった森は戻りません（林業場は建てられなくなり、近くの"
+            "水力発電所に集まる水も減ります）。"
+        ).format(x=x, y=y, turns=turns)
+    ]
+
+
 def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     """強制移住（W-286）: 出る所と着く所の人口・住める数・過密の度合いの変わりと、運ぶ費用と
     政情の下がり。"""
@@ -543,6 +559,7 @@ RULES = {
     "set_retail_price": _retail_price,
     "set_export_subsidy": _export_subsidy,
     "demolish": _demolish,
+    "clear_forest": _clear_forest,
     "force_relocate": _force_relocate,
     "disband_unit": _disband_unit,
     "declare_war": _declare_war,
