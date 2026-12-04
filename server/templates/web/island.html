@@ -44,7 +44,7 @@
 <details class="guide">
   <summary>{% translate "画面の使い方" %}</summary>
   <ol>
-    <li>{% translate "地図のマスを押すと、地形・人口・施設の状況がそのマスのそば（狭い画面では下）の小さな窓に表示されます。窓は右上の × で閉じ、ほかのマスを押すとそのマスの情報に替わります。赤い点は止まっている施設です。" %}</li>
+    <li>{% translate "地図のマスを押すと、地形・人口・施設の状況がそのマスのそば（狭い画面では下）の小さな窓に表示されます。窓は右上の × で閉じ、ほかのマスを押すとそのマスの情報に替わります。建物の右上の朱の丸は止まっている施設の印で、中の記号が止まった理由です（地図の下の「止まった印」で消せます）。" %}</li>
     <li>{% translate "空いている平地を選択し「建設」で命令を追加します。命令は次のターンの更新時に上から実行されます。" %}</li>
     <li>{% translate "施設のマスの窓の「施設のページで命令を出す」から施設のページを開き、優先度・生産方式・会計方式・補助金・施設名・撤去など、その施設への命令を出します。建て増し・地名・区域・送電線など場所を見て決める命令は地図で出します。" %}</li>
     <li>{% translate "工場には労働者・原料・電力が必要です。発電所と施設を送電線（または施設同士の隣接）で接続してください。" %}</li>
@@ -69,6 +69,9 @@
       <span id="overlay-legend" class="hint" aria-live="polite"></span>
       {# 首都の旗（案23）の表示の切り替え（案44 の旗の分）。出すかどうかはブラウザに覚える #}
       <label><input type="checkbox" id="map-flag"> {% translate "首都の旗" %}</label>
+      {# 止まった施設の印（12-05 本人が選んだ案 1「朱の丸札」。出すかどうかはブラウザに覚える）。記号は止まった理由の組 #}
+      <label><input type="checkbox" id="map-stop-marks"> {% translate "止まった印" %}</label>
+      <span id="stop-marks-legend" class="hint" hidden>{% translate "止まった施設の右上の印の記号は、止まった理由です。" %}<span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_power.svg' %}" alt="" width="15" height="15"> {% translate "電力" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_inputs.svg' %}" alt="" width="15" height="15"> {% translate "原料" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_workers.svg' %}" alt="" width="15" height="15"> {% translate "人手" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_funds.svg' %}" alt="" width="15" height="15"> {% translate "お金" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_engineers.svg' %}" alt="" width="15" height="15"> {% translate "技術者" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_equipment.svg' %}" alt="" width="15" height="15"> {% translate "設備" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_sales.svg' %}" alt="" width="15" height="15"> {% translate "売れ行き" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_halted.svg' %}" alt="" width="15" height="15"> {% translate "災害" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_war.svg' %}" alt="" width="15" height="15"> {% translate "戦争・暴動" %}</span><span class="stop-mark-key"><img src="{% static 'themes/default/sprites/overlay/stop_other.svg' %}" alt="" width="15" height="15"> {% translate "その他" %}</span></span>
       {# 第2波の表示の切り替え（案44）: 煙（案1）・軽量モード（案47）。出すかどうかはブラウザに覚える #}
       <label><input type="checkbox" id="map-smoke"> {% translate "煙" %}</label>
       <span id="smoke-legend" class="hint" hidden><span class="smoke-swatch">●</span> {% translate "煙は、動いている工場と火力発電所から出ます。止まると出ません。" %}</span>
