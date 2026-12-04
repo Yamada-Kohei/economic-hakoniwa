@@ -134,3 +134,29 @@ def test_buyer_raises_bid_after_supply_shortage(on, game):
     on_limit = limits[True][0]
     assert off_limit == usual  # 切: supply では買い上がらない
     assert usual < on_limit <= most  # 入: 上がるが、採算の上限は超えない
+
+
+def test_bids_only_switch_raises_bid_without_shares(game, monkeypatch):
+    """market.shortage_bids だけ入: 買い手は supply の後も買い上がるが、売り手の配分はない。"""
+    monkeypatch.setitem(game.config.raw["market"], "shortage_response", False)
+    monkeypatch.setitem(game.config.raw["market"], "shortage_bids", True)
+    world = generate_world(1, 3, game.config, game.defs)
+    camps_island, ctx, _, idle, _ = _two_camps(game, world)
+    idle.economy.update(target=0, expected={"wood": 0}, sales={"wood": [0, 0, 0]})
+    assert market_mod.shortage_bids_on(ctx)
+    assert market_mod.shortage_shares(camps_island, ctx) == {}  # 配分は入れない
+    world = generate_world(1, 3, game.config, game.defs)
+    run(game, world, 10)
+    island = copy.deepcopy(island_of(world, "market"))
+    ctx = context(game, world)
+    f = next(f for f in island.facilities if f.kind == "thermal_power_plant")
+    f.economy["short"] = {"coal": "supply"}
+    f.stock.clear()
+    usual, most = market_mod.Market._bid(ctx, f, "coal", island.economy.prices, 0)
+    last = usual + max(1, (most - usual) // 2)
+    f.economy[market_mod.BIDS] = {"turn": ctx.turn - 1, "limits": {"coal": last}}
+    books: dict = {}
+    market_mod.Market()._facility_orders(island, ctx, books, {})
+    buys = [o.limit for o, p in books.get("coal", market_mod.Book()).buys if p.facility is f]
+    assert len(buys) == 1
+    assert usual < buys[0] <= most
