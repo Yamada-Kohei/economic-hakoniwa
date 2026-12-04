@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "server.settings")
+os.environ.setdefault("DJANGO_DEBUG", "1")  # 開発用の道具。既定の 0 だと SECRET_KEY を求められる
 
 import django  # noqa: E402
 

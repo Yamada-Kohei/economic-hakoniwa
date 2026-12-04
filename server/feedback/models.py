@@ -1,4 +1,4 @@
-"""遊ぶ人が画面から送る不具合の報告。ゲームの計算には関わらない。
+"""遊ぶ人が画面から送る不具合・要望の報告。ゲームの計算には関わらない。
 
 書いてもらうのは「何が起きたか」の 1 欄だけ（種類は任意）。世界・島・ターン・開いていた画面の URL・
 ブラウザと画面の大きさ・ゲームの版・直前に出した命令・画面で起きた JavaScript のエラーは、
@@ -19,12 +19,13 @@ class BugReport(models.Model):
         ("bug", "動かない・おかしい"),
         ("display", "表示・使いにくさ"),
         ("rule", "ゲームの数字・仕組み"),
+        ("request", "要望（こうしてほしい）"),
         ("other", "そのほか"),
     ]
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name="報告した人",
+        verbose_name="報告した人",  # Steam 版からの報告は None（context の install で分ける）
         on_delete=models.SET_NULL,
         null=True,
         related_name="bug_reports",
@@ -46,7 +47,7 @@ class BugReport(models.Model):
     replied_at = models.DateTimeField("返事を書いた時刻", null=True, blank=True)
     url = models.CharField("開いていた画面", max_length=300, blank=True, default="")
     version = models.CharField("ゲームの版", max_length=40, blank=True, default="")
-    via = models.CharField("送った入り口", max_length=8, default="web")
+    via = models.CharField("送った入り口", max_length=8, default="web")  # web・api・mcp・steam
     context = models.JSONField("添えた情報", default=dict, blank=True)
     created_at = models.DateTimeField("送った時刻", auto_now_add=True)
 
@@ -57,3 +58,22 @@ class BugReport(models.Model):
 
     def __str__(self) -> str:
         return f"#{self.pk} {self.text[:30]}"
+
+
+class ReportShot(models.Model):
+    """報告に付いた画面の写真 1 枚（PNG か JPEG。管理者だけが見る）。確かめは clean_shot。"""
+
+    report = models.OneToOneField(
+        BugReport, verbose_name="報告", on_delete=models.CASCADE, related_name="shot"
+    )
+    data = models.BinaryField("中身")
+    content_type = models.CharField("形式", max_length=16)
+    width = models.PositiveIntegerField("横")
+    height = models.PositiveIntegerField("縦")
+    created_at = models.DateTimeField("付けた時刻", auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "報告の画面写真"
+
+    def __str__(self) -> str:
+        return f"報告 #{self.report_id} の写真 {self.width}x{self.height}"

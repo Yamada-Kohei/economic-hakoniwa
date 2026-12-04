@@ -1,9 +1,14 @@
-// 不具合の報告: 画面のどこからでも開ける。書くのは「何が起きたか」だけで、開いていた画面・
-// ブラウザ・画面の大きさ・直近の JavaScript のエラーは自動で添える（サーバーが島・ターン・版・
-// 直前の命令を添える）。エラーはページを移っても残るよう sessionStorage に直近の数件を持つ。
+// 不具合・要望の報告: 画面のどこからでも開ける。書くのは「何が起きたか・どうしてほしいか」だけで、
+// 開いていた画面・ブラウザ・画面の大きさ・直近の JavaScript のエラーは自動で添える（サーバーが島・
+// ターン・版・直前の命令を添える）。エラーはページを移っても残るよう sessionStorage に直近の数件を持つ。
+// 画面の写真は 1 枚だけ付けられる。選ぶか内容の欄に貼り付けると、サーバーの上限（3MB・縦横 4096）に
+// 収まるよう、必要なときだけ縮めて JPEG にして base64 で送る（PNG・JPEG は収まれば元のまま）。
 
 const KEY = "hk-js-errors";
 const KEEP = 5;
+const SHOT_MAX_BYTES = 3 * 1024 * 1024; // サーバーの上限（services.SHOT_MAX_BYTES）
+const SHOT_SIDE = 2048; // 縮めるときの長い辺（サーバーの上限 4096 より余裕を持つ）
+const KEEP_AS_IS = 1024 * 1024; // これ以下の PNG・JPEG は縦横が収まれば元のまま送る
 
 function readErrors() {
   try {
@@ -52,12 +57,92 @@ function csrfToken() {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("decode"));
+    };
+    img.src = url;
+  });
+}
+
+function readAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// 画面の写真を、サーバーが受ける形（base64 の文字）にする。読めなければ例外。
+async function prepareShot(file) {
+  const img = await loadImage(file);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const plain = file.type === "image/png" || file.type === "image/jpeg";
+  if (plain && file.size <= KEEP_AS_IS && Math.max(w, h) <= SHOT_SIDE) {
+    return (await readAsDataUrl(file)).split(",")[1];
+  }
+  const scale = Math.min(1, SHOT_SIDE / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const quality of [0.85, 0.7, 0.5]) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob && blob.size <= SHOT_MAX_BYTES) return (await readAsDataUrl(blob)).split(",")[1];
+  }
+  throw new Error("size");
+}
+
 const dialog = document.getElementById("bug-report");
 if (dialog) {
   const form = dialog.querySelector("form");
   const status = dialog.querySelector(".bug-report-status");
   const send = form.querySelector('button[type="submit"]');
   const history = dialog.querySelector("[data-bug-history]");
+  const picker = form.elements.shot;
+  const preview = dialog.querySelector(".bug-report-shot-preview");
+  let previewUrl = "";
+
+  const clearShot = () => {
+    picker.value = "";
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = "";
+    preview.hidden = true;
+  };
+  const setShot = (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    picker.files = transfer.files;
+    showPreview();
+  };
+  const showPreview = () => {
+    const file = picker.files && picker.files[0];
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = file ? URL.createObjectURL(file) : "";
+    preview.hidden = !file;
+    if (file) preview.querySelector("img").src = previewUrl;
+  };
+  picker.addEventListener("change", showPreview);
+  dialog.querySelector("[data-bug-shot-clear]").addEventListener("click", clearShot);
+  form.elements.what.addEventListener("paste", (e) => {
+    const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) =>
+      i.type.startsWith("image/"),
+    );
+    if (!item) return;
+    e.preventDefault();
+    setShot(item.getAsFile());
+  });
 
   const loadReports = async () => {
     history.textContent = "読み込んでいます…";
@@ -94,6 +179,7 @@ if (dialog) {
   const close = () => (dialog.close ? dialog.close() : dialog.removeAttribute("open"));
   const open = () => {
     status.textContent = "";
+    clearShot();
     if (dialog.showModal) dialog.showModal();
     else dialog.setAttribute("open", "");
     form.elements.what.focus();
@@ -108,7 +194,7 @@ if (dialog) {
     e.preventDefault();
     if (!form.reportValidity()) return;
     send.disabled = true;
-    status.textContent = "送っています…";
+    status.textContent = gettext("送っています…");
     const body = {
       text: form.elements.what.value,
       kind: form.elements.kind.value,
@@ -120,6 +206,18 @@ if (dialog) {
         js_errors: readErrors(),
       },
     };
+    const file = picker.files && picker.files[0];
+    if (file) {
+      try {
+        body.screenshot = await prepareShot(file);
+      } catch {
+        status.textContent = gettext(
+          "画面の写真を読めませんでした。「外す」を押すか、別の写真を選んでください。",
+        );
+        send.disabled = false;
+        return;
+      }
+    }
     try {
       const res = await fetch(dialog.dataset.url, {
         method: "POST",
@@ -134,6 +232,7 @@ if (dialog) {
       }
       status.textContent = data.message || "ありがとうございます。";
       form.reset();
+      clearShot();
       loadReports();
       setTimeout(close, 1800);
     } catch {

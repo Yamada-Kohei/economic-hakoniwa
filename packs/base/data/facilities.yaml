@@ -325,6 +325,15 @@ refinery:
     default:
       inputs: {crude_oil: 10, electricity: 3}
       outputs: {fuel: 6, chemicals: 2}
+    # 化学品寄りの作り方（倭国さん #25/83・#24/40 の要望 C。既定は切: game.yaml の firms.refinery_cracking）。
+    # 現実の製油所は、軽質の留分（ナフサ）を増やすように分解装置を回すと、燃料を減らして石油化学の原料を
+    # 増やせる（総合の製油・石油化学の複合施設）。分解は熱と電力を多く使うので、電力は 3 → 4（3 割多い）、
+    # 産出の合計（8）は同じで、燃料を 1 減らして化学品を 1 増やす（化学品の割合は 25% → 37.5%）。
+    # 民営の見直しは変動費の利益で選ぶので、化学品が燃料より電力の増えた分以上に高いときだけ替わる
+    petrochemical:
+      requires_setting: firms.refinery_cracking
+      inputs: {crude_oil: 10, electricity: 4}
+      outputs: {fuel: 5, chemicals: 3}
   sprite: refinery
 
 # アルミ精錬所（フェーズ3-2）。電力を多く使うので、水力発電の多い島が強い。

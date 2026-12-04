@@ -43,6 +43,11 @@ dialog.bug-report::backdrop { background: rgba(0, 0, 0, 0.4); }
 .bug-report-form h2 { margin: 0 0 6px; font-size: 1.1em; }
 .bug-report-form label { display: block; margin: 8px 0; }
 .bug-report-form textarea { display: block; width: 100%; }
+.bug-report-shot { margin: 8px 0; }
+.bug-report-shot-pick input { display: block; width: 100%; margin-top: 4px; }
+.bug-report-shot-preview { display: flex; align-items: center; gap: 8px; }
+.bug-report-shot-preview[hidden] { display: none; }
+.bug-report-shot-preview img { max-height: 96px; border: 1px solid var(--border); }
 .bug-report-status { min-height: 1.4em; margin: 6px 0; font-weight: bold; }
 .bug-report-buttons { display: flex; gap: 8px; }
 .island-list li { margin: 4px 0; }

@@ -32,16 +32,30 @@ function browser({ mounted = true } = {}) {
   const form = new Element("form");
   let focused = false;
   let reset = false;
-  form.elements = {
-    what: { value: "表示が崩れます", focus() { focused = true; } },
-    kind: { value: "display" },
-  };
+  const what = new Element("textarea");
+  what.value = "表示が崩れます";
+  what.focus = () => { focused = true; };
+  const shot = new Element("input");
+  shot.value = "";
+  shot.files = [];
+  form.elements = { what, kind: { value: "display" }, shot };
   form.querySelector = () => send;
   form.reportValidity = () => true;
   form.reset = () => { reset = true; };
   const dialog = new Element("dialog");
   dialog.dataset = { url: "/api/bug-reports" };
-  const parts = { form, ".bug-report-status": status, "[data-bug-history]": history };
+  const previewImg = new Element("img");
+  const preview = new Element("div");
+  preview.hidden = true;
+  preview.querySelector = () => previewImg;
+  const clearButton = new Element("button");
+  const parts = {
+    form,
+    ".bug-report-status": status,
+    "[data-bug-history]": history,
+    ".bug-report-shot-preview": preview,
+    "[data-bug-shot-clear]": clearButton,
+  };
   dialog.querySelector = (selector) => parts[selector];
   dialog.showModal = () => { dialog.open = true; };
   dialog.close = () => { dialog.open = false; };
@@ -59,6 +73,14 @@ function browser({ mounted = true } = {}) {
     screen: { width: 390, height: 844 },
     navigator: { userAgent: "test", language: "ja-JP" },
     sessionStorage: { getItem() { return null; } },
+    gettext: (text) => text,
+    URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
+    Image: class {
+      set src(_) { this.naturalWidth = 390; this.naturalHeight = 844; setImmediate(() => this.onload()); }
+    },
+    FileReader: class {
+      readAsDataURL(blob) { this.result = `data:${blob.type};base64,${blob.base64}`; setImmediate(() => this.onload()); }
+    },
     setTimeout(handler, delay) { timers.push({ handler, delay }); },
     fetch(url, options) {
       return new Promise((resolve, reject) => requests.push({ url, options, resolve, reject }));
@@ -66,7 +88,7 @@ function browser({ mounted = true } = {}) {
   });
   vm.runInContext(source, context);
   return {
-    history, status, requests, dialog, send, timers,
+    history, status, requests, dialog, send, timers, form, preview, clearButton,
     get focused() { return focused; },
     get reset() { return reset; },
     open() {
@@ -167,4 +189,29 @@ test("送信成功後は履歴を読み直し、送った報告をすぐ表示�
 test("ログインしておらず報告窓がないページでは通信しない", () => {
   const b = browser({ mounted: false });
   assert.equal(b.requests.length, 0);
+});
+
+test("画面の写真を選ぶと、収まる PNG はそのまま base64 で送り、外せば付けない", async () => {
+  const b = browser();
+  b.open();
+  await b.reply({ reports: [] });
+  const file = { type: "image/png", size: 2048, base64: "iVBORw0KGgo=" };
+  b.form.elements.shot.files = [file];
+  b.form.elements.shot.handlers.change();
+  assert.equal(b.preview.hidden, false, "選ぶと小さな見本を出す");
+  const submitted = b.submit();
+  for (let i = 0; i < 5; i++) await flush();
+  const request = b.requests.at(-1);
+  assert.equal(JSON.parse(request.options.body).screenshot, "iVBORw0KGgo=");
+  await b.reply({ id: 20, message: "ok" }, 201, request);
+  await submitted;
+  assert.equal(b.preview.hidden, true, "送ったあとは写真を外す");
+
+  b.open();
+  await b.reply({ reports: [] });
+  b.form.elements.shot.files = [file];
+  b.form.elements.shot.handlers.change();
+  b.clearButton.fire("click");
+  assert.equal(b.preview.hidden, true);
+  assert.equal(b.form.elements.shot.value, "");
 });
