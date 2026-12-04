@@ -63,6 +63,7 @@ class _Loader:
             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
             for kind, entries in tables.items()
         }
+        self._drop_gated_recipes(tables)
         self._cross_check(tables, origins)
 
         locales = self._load_locales([found[n] for n in order])
@@ -74,6 +75,30 @@ class _Loader:
             locales=freeze(locales),
             packs=tuple(found[n] for n in order),
         )
+
+    def _drop_gated_recipes(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
+        既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
+        for entry in tables["facilities"].values():
+            recipes = entry.get("recipes", {})
+            gated = {
+                name: spec["requires_setting"]
+                for name, spec in recipes.items()
+                if "requires_setting" in spec
+            }
+            if not gated:
+                continue
+            entry["recipes"] = {
+                name: spec
+                for name, spec in recipes.items()
+                if name not in gated or self._setting_on(gated[name])
+            }
+
+    def _setting_on(self, name: str) -> bool:
+        try:
+            return bool(self.config.get(name))
+        except KeyError:
+            return False
 
     def _raise_if_issues(self) -> None:
         if self.issues:
