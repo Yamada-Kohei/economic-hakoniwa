@@ -1317,7 +1317,8 @@ class Market(IslandStage):
         self._transport_orders(island, ctx, books_by_good, hh_rate, offered)
         self._machine_orders(island, ctx, books_by_good, hh_rate, offered)
         self._household_orders(island, ctx, books_by_good, hh_rate, offered)
-        self._fuel_orders(island, ctx, books_by_good, rates)
+        if not config.get("power.fuel_restock_after_clearing"):
+            self._fuel_orders(island, ctx, books_by_good, rates)  # 前の形（ふだんの板寄せの中）
         self._contract_orders(island, ctx, books_by_good)
         transport = self._transport_entity(island, ctx)
         routes = freight_rates.Routes(island, defs)
@@ -1356,7 +1357,9 @@ class Market(IslandStage):
                 party.reserved = 0
         self._settle_mortgage(island, ctx)
         self._supply_facilities_from_warehouse(island, ctx)
-        self._treasury_fuel_reserves(island, ctx, books_by_good, results, rates, official, persons)
+        self._fuel_reserves_after_clearing(
+            island, ctx, books_by_good, results, rates, official, persons
+        )
         for book in books_by_good.values():
             for _, party in book.sells:  # 2巡目も終わってから、海外の商人の公定価格との差を戻す
                 funds.release(island, MERCHANT_GAP, party.reserved)
@@ -2606,10 +2609,16 @@ class Market(IslandStage):
         books_by_good: dict[str, Book],
         rates: dict[int, int],
         treasury: bool = False,
+        now: dict[str, int] | None = None,
     ) -> None:
-        """使う分とは別に、今の燃料だけを安い指値・最後の順位で買い足す（FM-63）。"""
+        """使う分とは別に、今の燃料だけを安い指値・最後の順位で買い足す（FM-63）。
+
+        now を渡すと板寄せの後の2巡目の注文（`power.fuel_restock_after_clearing`）: 指値は
+        now（前のターンの値段とこのターンの約定価格の高いほう。なければ前の値段）で、このターンに手に入れた量を使う分の注文に
+        数える。"""
         defs, config = ctx.defs, ctx.config
         prices = island.economy.prices
+        after = now is not None
         official = planning.official(island) if planning.is_planned(island, defs) else {}
         priority = min(FUEL_RESERVE_PRIORITY, config.get("warehouse.standing_priority"))
         settings = config.get("power")
@@ -2642,7 +2651,7 @@ class Market(IslandStage):
                 # 使う分以上なら、使った分の補充も買い足しの側で出る（目標まで毎ターン2割ずつ増え、
                 # 目標に着いたら使った分だけを買う）。国庫直轄の2巡目は、1巡目と MK-38 で手に
                 # 入れた分がもう手元にあるので、このターンに手に入れた量を使う分の注文に数える。
-                if treasury:
+                if treasury or after:
                     ordered = power_fuel.acquired(f, good, ctx.turn)
                 else:
                     book = books_by_good.get(good, Book())
@@ -2652,11 +2661,19 @@ class Market(IslandStage):
                         if party.facility is f and not party.fuel_reserve and party.kind == FACILITY
                     )
                 have = stock.total(f.stock, good)
-                total = min(goal - have, use + round_money(use * settings["fuel_restock"]))
-                want = total - ordered
+                restock = use + round_money(use * settings["fuel_restock"])
+                if after:
+                    # 手元にはこのターンに手に入れた分がもう入っているので、目標との差から
+                    # 引き直さない
+                    want = min(goal - have, restock - ordered)
+                else:
+                    want = min(goal - have, restock) - ordered
                 if want <= 0:
                     continue
-                limit = official.get(good, prices.get(good, 0))
+                if after:
+                    limit = official.get(good, now.get(good, prices.get(good, 0)))
+                else:
+                    limit = official.get(good, prices.get(good, 0))
                 qty, cost = self._within_money(money, want, limit, rate, 0)
                 if qty < want:
                     f.economy.setdefault("fuel_restock_short", {})[good] = "funds"
@@ -2668,7 +2685,7 @@ class Market(IslandStage):
                 money -= cost
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
 
-    def _treasury_fuel_reserves(
+    def _fuel_reserves_after_clearing(
         self,
         island: IslandState,
         ctx: StageContext,
@@ -2678,9 +2695,26 @@ class Market(IslandStage):
         official: dict[str, int],
         persons: dict[str, int],
     ) -> None:
-        """国庫直轄の買い足しは MK-38 の後に、売れ残った燃料と予算の残りで行う。"""
+        """板寄せの後の2巡目の買い足し。国庫直轄は MK-38 の後に、売れ残った燃料と予算の残りで行う。
+
+        `power.fuel_restock_after_clearing` が入なら独立採算の発電所もここで買い、指値はどちらも
+        前のターンの値段とこのターンの約定価格の高いほうにする（売れ残りから買うので、ふだんの
+        買い手の払う値段を押し上げない）。
+        前のターンの値段を指値にすると、売り手の指値が前のターンよりわずかでも上がったターンに、
+        同じ売り手が売れ残りを抱えていても 1t も買えなかった（公開世界 島 2 T224・T225: 鉱山が
+        11,644t 売りに出して製鉄所は 2,710 で買えたが、黒字の発電所の買い足し 2,371t は 0）。"""
         later: dict[str, Book] = {}
-        self._fuel_orders(island, ctx, later, rates, treasury=True)
+        if ctx.config.get("power.fuel_restock_after_clearing"):
+            # 前のターンの値段とこのターンの約定価格の高いほうまで（値下がりのターンは前の値段まで
+            # 売れ残りを買える。1巡目に入れていたときは、前の値段までの売りを足すのに約定価格ごと
+            # 上げていた）
+            prices = island.economy.prices
+            now = {good: max(r.price, prices.get(good, 0)) for good, r in results.items()}
+            self._fuel_orders(island, ctx, later, rates, now=now)
+            self._fuel_orders(island, ctx, later, rates, treasury=True, now=now)
+        else:
+            self._fuel_orders(island, ctx, later, rates, treasury=True)
+        trades_before = len(island.trades)
         for good, second in sorted(later.items()):
             book = books_by_good.setdefault(good, Book())
             first = results.get(good)
@@ -2746,6 +2780,9 @@ class Market(IslandStage):
             for i, k in enumerate(sellers):
                 first.sold[k] += result.sold[i]
             book.buys.extend(second.buys)
+        if len(island.trades) > trades_before:
+            # 2巡目に商社が売った分も仕入れ値の記録から引く（1巡目の分は _trade_settled が済ませた）
+            self._trade_settled(island, ctx, rates, trades_before)
 
     @staticmethod
     def _bid(
@@ -5038,13 +5075,16 @@ class Market(IslandStage):
                 self._add(books_by_good, good, "buy", Order(qty, limit), party)
 
     @staticmethod
-    def _trade_settled(island: IslandState, ctx: StageContext, rates: dict[int, int]) -> None:
+    def _trade_settled(
+        island: IslandState, ctx: StageContext, rates: dict[int, int], start: int = 0
+    ) -> None:
         """商社が島の市場で買った・売った量を、仕入れ値の記録に足す（運賃を含めて）。計画経済の島の
-        国営の商社が仕入れ値より安く売った差は国庫が埋める（traders.cover_price_gap）。"""
+        国営の商社が仕入れ値より安く売った差は国庫が埋める（traders.cover_price_gap）。start から
+        後の約定の記録だけを見る（燃料の買い足しの2巡目の分を後から足す）。"""
         found = {facility_entity(f.id): f for f in trade.traders_of(island, ctx.config)}
         if not found:
             return
-        for record in island.trades:
+        for record in island.trades[start:]:
             f = found.get(record.buyer)
             if f is not None:
                 cost = record.amount + part(record.amount, rates.get(f.id, 0))

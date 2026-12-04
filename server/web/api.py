@@ -39,7 +39,7 @@ from server.game import get_game
 from server.letters import services as letter_services
 from server.orders.models import Order
 from server.turns import services as turn_services
-from server.web import budget_guide, display, order_confirm, overview, rankings, reports
+from server.web import budget_guide, display, helptext, order_confirm, overview, rankings, reports
 from server.web import chain as chain_views
 from server.web import changes as changes_views
 from server.web import country as country_views
@@ -833,6 +833,21 @@ def news(request):
     if world is None:
         return _json({"turn": 0, "page": 1, "pages": 1, "count": 0, "entries": []})
     return _json(news_views.news_data(world, request.GET.get("page")))
+
+
+@require_GET
+def help_text(request):
+    """手引き（/help/ など）を見出しごとの文字で。?which=start|general|chain|fx|ai|hakoniwa
+    （AI 用の道具 guide と同じページ。省くと手引きの一覧だけ）。誰でも読める。"""
+    which = request.GET.get("which")
+    if not which:
+        return _json({"pages": helptext.page_list()})
+    data = helptext.help_data(request, which)
+    if data is None:
+        return _json(
+            {"error": gettext("手引きの名前が違います"), "pages": helptext.page_list()}, 404
+        )
+    return _json(data)
 
 
 @require_GET
