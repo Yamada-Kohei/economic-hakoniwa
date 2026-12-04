@@ -440,6 +440,7 @@ def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, m
         planned = list(autoplan._raw_first(island, defs, config, iter(assembly)))
         return [k for k, _ in planned]
 
+    monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": []})
     assert "auto_parts_plant" not in order()
     # 挙げていない財（化学品）では先に挙げない
     monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": ["chemicals"]})
