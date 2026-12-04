@@ -300,6 +300,8 @@ def _ship_wear(island: IslandState, config: GameConfig) -> float:
 
 def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value: int) -> None:
     """船の運賃を見直す。carried はこのターンに運び出した量（トン × 区画。1000 分の 1）。"""
+    from hakoniwa_core.trade import ship_exit  # 余った船の手放し（W-298）。循環を避けて、ここで読む
+
     f = shipping_of(island, config)
     if f is None:
         return
@@ -313,6 +315,7 @@ def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value
     # 資本費（傷みと沈んだ船）と船団の数はターンごとに残す（解体の後も、その時の船団で数える）
     capital = [*f.economy.get("capital_costs", []), wear + sunk][-keep:]
     fleets = [*f.economy.get("fleets", []), fleet(f)][-keep:]
+    ship_exit.record_use(config, f)
     f.economy["costs"] = costs
     f.economy["carried"] = loads
     f.economy["capital_costs"] = capital
