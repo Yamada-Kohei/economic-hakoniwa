@@ -1,13 +1,16 @@
 // 不具合・要望の報告: 画面のどこからでも開ける。書くのは「何が起きたか・どうしてほしいか」だけで、
 // 開いていた画面・ブラウザ・画面の大きさ・直近の JavaScript のエラーは自動で添える（サーバーが島・
 // ターン・版・直前の命令を添える）。エラーはページを移っても残るよう sessionStorage に直近の数件を持つ。
-// 画面の写真は 1 枚だけ付けられる。選ぶか内容の欄に貼り付けると、サーバーの上限（3MB・縦横 4096）に
-// 収まるよう、必要なときだけ縮めて JPEG にして base64 で送る（PNG・JPEG は収まれば元のまま）。
+// 画面の写真は 1 枚だけ付けられる。選ぶか内容の欄に貼り付けると、送れる大きさに収まるよう、
+// 必要なときだけ縮めて JPEG にして base64 で送る（PNG・JPEG は収まれば元のまま）。
+// 送れる大きさはサーバーの上限（3MB・縦横 4096）より小さい: 公開サーバーの前段（Caddy）が本文を
+// 2MB で断るので、base64 で 4/3 倍になっても 2MB に収まる 1.2MB までにする。
 
 const KEY = "hk-js-errors";
 const KEEP = 5;
-const SHOT_MAX_BYTES = 3 * 1024 * 1024; // サーバーの上限（services.SHOT_MAX_BYTES）
-const SHOT_SIDE = 2048; // 縮めるときの長い辺（サーバーの上限 4096 より余裕を持つ）
+const SHOT_MAX_BYTES = 1200 * 1000; // 前段の本文の上限 2MB（tools/deploy/prod/caddy/Caddyfile）に base64 で収まる大きさ
+const SHOT_SIDES = [2048, 1600, 1280]; // 縮めるときの長い辺（収まらなければ順に小さくする）
+const SHOT_SIDE = SHOT_SIDES[0];
 const KEEP_AS_IS = 1024 * 1024; // これ以下の PNG・JPEG は縦横が収まれば元のまま送る
 
 function readErrors() {
@@ -91,14 +94,16 @@ async function prepareShot(file) {
   if (plain && file.size <= KEEP_AS_IS && Math.max(w, h) <= SHOT_SIDE) {
     return (await readAsDataUrl(file)).split(",")[1];
   }
-  const scale = Math.min(1, SHOT_SIDE / Math.max(w, h));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(w * scale));
-  canvas.height = Math.max(1, Math.round(h * scale));
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  for (const quality of [0.85, 0.7, 0.5]) {
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (blob && blob.size <= SHOT_MAX_BYTES) return (await readAsDataUrl(blob)).split(",")[1];
+  for (const side of SHOT_SIDES) {
+    const scale = Math.min(1, side / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.85, 0.7, 0.5]) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= SHOT_MAX_BYTES) return (await readAsDataUrl(blob)).split(",")[1];
+    }
   }
   throw new Error("size");
 }
