@@ -939,6 +939,18 @@ def contract_rows(
                     and ch["contract"] == c["id"]
                     and ch.get("accepted") is None
                 ],
+                # 命令に添えた短い文（申し込み・受ける・断る・条件の変更のわけ。2026-12-05。
+                # 当事国だけに見せる。古い順）
+                "notes": [
+                    {
+                        "by": n["by"],
+                        "by_name": _name(islands, n["by"]),
+                        "mine": n["by"] == island_id,
+                        "turn": n["turn"],
+                        "text": n["text"],
+                    }
+                    for n in c.get("notes", [])
+                ],
             }
         )
     order = {contract_states.PROPOSED: 0, contract_states.ACTIVE: 1, contract_states.ENDED: 2}

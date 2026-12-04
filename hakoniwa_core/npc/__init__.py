@@ -32,13 +32,14 @@ from hakoniwa_core.npc.mind import (
     Proposal,
     plan_world,
 )
-from hakoniwa_core.npc.personas import PERSONAS, STANDARD, Persona
+from hakoniwa_core.npc.personas import PERSONAS, STANDARD, STEAM, Persona
 
 __all__ = [
     "MEMORY_KEY",
     "MEMORY_VERSION",
     "PERSONAS",
     "STANDARD",
+    "STEAM",
     "Calendar",
     "IslandPlan",
     "Ministry",

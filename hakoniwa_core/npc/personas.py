@@ -14,6 +14,9 @@ from typing import Any
 from hakoniwa_core.npc.mind import Context, Ministry, Proposal
 
 STANDARD = "standard"
+# Steam の一人用の NPC ユーザー（2026-12-05）: 届いた申し込みに返事をする係（replies.py）を、
+# 標準の計画の前に置く。電気と燃料の見通しの係（power.py）は、返事の係と標準の計画の間に入る
+STEAM = "steam"
 
 
 def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
@@ -49,8 +52,15 @@ class Persona:
     ministries: tuple[Ministry, ...]
 
 
+def _replies(ctx: Context) -> dict[int, list[Proposal]]:
+    from hakoniwa_core.npc.replies import replies_ministry
+
+    return replies_ministry(ctx)
+
+
 PERSONAS: dict[str, Persona] = {
     STANDARD: Persona(STANDARD, (autoplan_ministry,)),
+    STEAM: Persona(STEAM, (_replies, autoplan_ministry)),
 }
 
 
