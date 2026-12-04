@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^wc-(?P<arm>off|on)-(?P<set>long|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "cap-negative-gdp",
+   "label": "W-329: 名目 GDP がマイナスの島×ターン（151 ターン以降、全組の合計）が、入で切以下"
+  },
+  {
+   "id": "cap-spikes",
+   "label": "W-329: 圏の値段がその圏×財の最初の値の 100 倍を超えた圏×財の数（全組の合計）が、入で切以下"
+  },
+  {
+   "id": "cap-shortage",
+   "label": "W-329: 品切れの島×財×ターン（全組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "cap-long",
+   "label": "W-329: 3 ターン以上続いた品切れ（全財、島×財×ターン、全組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "cap-growth",
+   "label": "W-329: 長い 6 組と full 16 組のそれぞれで、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"
+  },
+  {
+   "id": "cap-collapse",
+   "label": "W-329: 崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  }
+ ]
+}
