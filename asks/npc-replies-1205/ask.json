@@ -1,0 +1,240 @@
+{
+ "name": "npc-replies-1205",
+ "commit": "d5f42587d13a4a2dbb62c0da8845f6f50d791ad7",
+ "pool": "any",
+ "files": [
+  "npc_replies_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "nr-standard-s1",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s1"
+   ],
+   "summary": [
+    "nr-standard-s1.json"
+   ],
+   "large": [
+    "raw/nr-standard-s1.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s1",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s1"
+   ],
+   "summary": [
+    "nr-steam-s1.json"
+   ],
+   "large": [
+    "raw/nr-steam-s1.jsonl"
+   ]
+  },
+  {
+   "name": "nr-standard-s2",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s2"
+   ],
+   "summary": [
+    "nr-standard-s2.json"
+   ],
+   "large": [
+    "raw/nr-standard-s2.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s2",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s2"
+   ],
+   "summary": [
+    "nr-steam-s2.json"
+   ],
+   "large": [
+    "raw/nr-steam-s2.jsonl"
+   ]
+  },
+  {
+   "name": "nr-standard-s3",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s3"
+   ],
+   "summary": [
+    "nr-standard-s3.json"
+   ],
+   "large": [
+    "raw/nr-standard-s3.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s3",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s3"
+   ],
+   "summary": [
+    "nr-steam-s3.json"
+   ],
+   "large": [
+    "raw/nr-steam-s3.jsonl"
+   ]
+  },
+  {
+   "name": "nr-standard-s4",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s4"
+   ],
+   "summary": [
+    "nr-standard-s4.json"
+   ],
+   "large": [
+    "raw/nr-standard-s4.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s4",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s4"
+   ],
+   "summary": [
+    "nr-steam-s4.json"
+   ],
+   "large": [
+    "raw/nr-steam-s4.jsonl"
+   ]
+  },
+  {
+   "name": "nr-standard-s5",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "5",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s5"
+   ],
+   "summary": [
+    "nr-standard-s5.json"
+   ],
+   "large": [
+    "raw/nr-standard-s5.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s5",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "5",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s5"
+   ],
+   "summary": [
+    "nr-steam-s5.json"
+   ],
+   "large": [
+    "raw/nr-steam-s5.jsonl"
+   ]
+  },
+  {
+   "name": "nr-standard-s6",
+   "args": [
+    "--arm",
+    "standard",
+    "--seed",
+    "6",
+    "--turns",
+    "480",
+    "--name",
+    "nr-standard-s6"
+   ],
+   "summary": [
+    "nr-standard-s6.json"
+   ],
+   "large": [
+    "raw/nr-standard-s6.jsonl"
+   ]
+  },
+  {
+   "name": "nr-steam-s6",
+   "args": [
+    "--arm",
+    "steam",
+    "--seed",
+    "6",
+    "--turns",
+    "480",
+    "--name",
+    "nr-steam-s6"
+   ],
+   "summary": [
+    "nr-steam-s6.json"
+   ],
+   "large": [
+    "raw/nr-steam-s6.jsonl"
+   ]
+  }
+ ]
+}
