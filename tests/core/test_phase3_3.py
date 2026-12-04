@@ -992,15 +992,22 @@ def test_world_check_finds_swap_mismatch(game, base):
 
 
 def _busiest(world):
-    """前のターンに為替の売買の一番多かった (島, 相手の通貨の島, 売買量)。"""
+    """前のターンに外貨を買いに来た量（中央銀行を除く）の一番多かった (島, 相手の通貨の島, 売買量)。
+    固定相場の準備が減るのは買い手がいるときだけなので、売買量でなく買いの量で選ぶ（売買量で選ぶと、
+    輸出の手取りを売るだけで買い手のいない組に当たることがあった）。"""
     found = [
-        (island.stats.get(f"fx.volume.{key}", 0), i, int(key))
+        (
+            island.stats.get(f"fx.wanted.{key}", 0),
+            island.stats.get(f"fx.volume.{key}", 0),
+            i,
+            int(key),
+        )
         for i, island in world.islands.items()
         for key in fxrates.rates(island)
         if int(key) != i
     ]
-    volume, i, other = max(found)
-    assert volume > 0
+    wanted, volume, i, other = max(found)
+    assert wanted > 0 and volume > 0
     return world.islands[i], world.islands[other], volume
 
 
