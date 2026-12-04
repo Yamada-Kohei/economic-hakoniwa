@@ -287,6 +287,19 @@ sprites:
   # 腕木の先は真ん中から 0.2・0.14 マス（電線は描画のコードが引く）
   overlay/pylon: sprites/overlay/pylon.svg
   overlay/pylon@y: sprites/overlay/pylon@y.svg
+  # 止まった施設の印（12-05 本人が選んだ案 1「朱の丸札」。tools/sprites/stop_marks.py）。白い縁の朱の丸に、
+  # 止まった理由の組（hakoniwa_core/stops.py の GROUPS。地図の API の facilities[].stop）ごとの記号。
+  # 基準点は丸の真ん中で、建物の右上に置く（描画のコードが位置を決める）
+  overlay/stop_sales: {file: sprites/overlay/stop_sales.svg, anchor: [7.5, 7.5]}
+  overlay/stop_inputs: {file: sprites/overlay/stop_inputs.svg, anchor: [7.5, 7.5]}
+  overlay/stop_power: {file: sprites/overlay/stop_power.svg, anchor: [7.5, 7.5]}
+  overlay/stop_funds: {file: sprites/overlay/stop_funds.svg, anchor: [7.5, 7.5]}
+  overlay/stop_workers: {file: sprites/overlay/stop_workers.svg, anchor: [7.5, 7.5]}
+  overlay/stop_engineers: {file: sprites/overlay/stop_engineers.svg, anchor: [7.5, 7.5]}
+  overlay/stop_equipment: {file: sprites/overlay/stop_equipment.svg, anchor: [7.5, 7.5]}
+  overlay/stop_halted: {file: sprites/overlay/stop_halted.svg, anchor: [7.5, 7.5]}
+  overlay/stop_war: {file: sprites/overlay/stop_war.svg, anchor: [7.5, 7.5]}
+  overlay/stop_other: {file: sprites/overlay/stop_other.svg, anchor: [7.5, 7.5]}
   unit/infantry: {file: sprites/unit/infantry.svg, anchor: [14, 28]}
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg

@@ -9253,8 +9253,8 @@ msgid "地図の「工業団地・オフィス街の指定」でマスを指定�
 msgstr "Specify tiles with the map's \"Designate Industrial Park / Office District\"."
 
 #: server/templates/web/island.html:47
-msgid "地図のマスを押すと、地形・人口・施設の状況がそのマスのそば（狭い画面では下）の小さな窓に表示されます。窓は右上の × で閉じ、ほかのマスを押すとそのマスの情報に替わります。赤い点は止まっている施設です。"
-msgstr "Click a map tile to show its terrain, population, and facility status in a small window beside the tile (below it on narrow screens). Close the window with the × at its top right; clicking another tile switches to that tile's information. Red dots are stopped facilities."
+msgid "地図のマスを押すと、地形・人口・施設の状況がそのマスのそば（狭い画面では下）の小さな窓に表示されます。窓は右上の × で閉じ、ほかのマスを押すとそのマスの情報に替わります。建物の右上の朱の丸は止まっている施設の印で、中の記号が止まった理由です（地図の下の「止まった印」で消せます）。"
+msgstr "Click a map tile to show its terrain, population, and facility status in a small window beside the tile (below it on narrow screens). Close the window with the × at its top right; clicking another tile switches to that tile's information. A vermilion badge at the top right of a building marks a stopped facility, and its symbol shows why it stopped (turn it off with \"Stop marks\" below the map)."
 
 #: server/templates/web/help.html:3941
 msgid "地図の住宅の絵は、段階に合わせて色が重なります。村は木造の茶、町はレンガの赤茶、都市はコンクリートの灰、大都市は青灰、高層都市は明るい鋼の色、超高層都市は淡い青です。地図を見ただけで、その土地の時代の進み方が分かります。"
@@ -13488,8 +13488,8 @@ msgid "施設は壊れます。ただし住宅は壊れず、銀行や商社な�
 msgstr "Facilities are destroyed. However, housing is not destroyed, and facilities with ledgers such as banks and trading companies stop for a while instead of being destroyed."
 
 #: server/templates/web/help.html:160
-msgid "施設は売れ行きに合わせて生産量を調整します（生産調整中）。0まで下げて止まると「生産停止中（買い注文不足）」と出て、地図に赤い点が付きます。"
-msgstr "Facilities adjust production to sales (production adjustment in progress). When it falls to 0 and stops, it is shown as \"Production stopped (insufficient purchase orders)\", and a red dot is attached on the map."
+msgid "施設は売れ行きに合わせて生産量を調整します（生産調整中）。0まで下げて止まると「生産停止中（買い注文不足）」と出て、地図の建物の右上に止まった印（朱の丸に下向きの矢印）が付きます。"
+msgstr "Facilities adjust production to sales (production adjustment in progress). When it falls to 0 and stops, it is shown as \"Production stopped (insufficient purchase orders)\", and a stop mark (a vermilion badge with a down arrow) appears at the top right of the building on the map."
 
 #: server/templates/web/help_hakoniwa.html:115
 msgid "施設や家計の預金は国庫と別です。政府は税と国営施設の納付などを受け取り、不足分を国債で借ります。中央銀行の独立や金利は銀行と民間の借入にも響くので、支出を増やす前に財政と金融を見ます。"
@@ -22753,3 +22753,27 @@ msgstr "/"
 #: server/templates/web/top.html:8
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
 msgstr "— A miniature garden of economics: grow an island nation's industry and population —"
+
+#: server/templates/web/island.html
+msgid "止まった印"
+msgstr "Stop marks"
+
+#: server/templates/web/island.html
+msgid "止まった施設の右上の印の記号は、止まった理由です。"
+msgstr "The symbol on the mark at the top right of a stopped facility shows why it stopped."
+
+#: server/templates/web/island.html
+msgid "お金"
+msgstr "Money"
+
+#: server/templates/web/island.html
+msgid "人手"
+msgstr "Workers"
+
+#: server/templates/web/island.html
+msgid "売れ行き"
+msgstr "Sales"
+
+#: server/templates/web/island.html
+msgid "戦争・暴動"
+msgstr "War or riot"
