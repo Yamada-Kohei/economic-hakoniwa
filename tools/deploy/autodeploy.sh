@@ -132,8 +132,9 @@ trial() {
             step "$service の写しで $i ターン目" "$py" manage.py run_turn --force || exit 1
           done
         fi) || { trial_cleanup "$tmp"; return 1; }
-    # 写しの世界を別のポートで立て、主なページを見る。
-    (cd "$src" && DATABASE_URL="$url" exec "$py" manage.py runserver --noreload "127.0.0.1:$((port + 10000))" >>"$LOG" 2>&1) &
+    # 写しの世界を別のポートで立て、主なページを見る。開発モード（runserver は鍵か DJANGO_DEBUG=1 が
+    # 無いと止まる）なので、冒頭の export とは別に、ここでも明示する。
+    (cd "$src" && DJANGO_DEBUG=1 DATABASE_URL="$url" exec "$py" manage.py runserver --noreload "127.0.0.1:$((port + 10000))" >>"$LOG" 2>&1) &
     pid=$!
     pages_ok "$((port + 10000))"
     local ok=$?
