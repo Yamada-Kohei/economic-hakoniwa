@@ -16,6 +16,7 @@ CHECKED = [
     "facility/department_store",
     "facility/monument_ledger",
     "housing/city",
+    "housing/city~2",
     "housing/metropolis",
     "housing/high_rise",
     "housing/skyscraper",
