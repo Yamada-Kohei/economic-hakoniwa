@@ -281,6 +281,8 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
 
     def run(self) -> None:
+        for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+            traders.release_contract_hold(island)
         self._intercept()
         self._unload()
         for i in self.ids:

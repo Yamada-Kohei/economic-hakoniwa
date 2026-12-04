@@ -44,9 +44,9 @@ class Budget(IslandStage):
         # 段の初めに払う。今月の分を止めてまで先に返さない）
         estimates[arrears.ARREARS] = arrears.total(island, ledger.GOV)
         # 売りの二国間契約で国の倉庫に足りない分の買い（FX-24）。外国との約束なので国債の利払いの次
+        supply = traders.contract_supply_plan(island, ctx.config, ctx.defs.goods, ctx.turn)
         estimates[traders.CONTRACT_SUPPLY] = sum(
-            money_of(limit, qty)
-            for qty, limit in traders.contract_supply_plan(island, ctx.config).values()
+            money_of(limit, qty) for qty, limit in supply.values()
         )
         # 入札の契約の罰金の払い（FX-72）も、同じ契約の項目に取り置く
         estimates[traders.CONTRACT_SUPPLY] += tenders.budget_due(island)

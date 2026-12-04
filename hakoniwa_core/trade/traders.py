@@ -150,32 +150,105 @@ GOV_TRADE = "trade"  # 政府が貿易に払う項目（どの項目にも取り
 CONTRACT_SUPPLY = "contract_supply"
 
 
-def contract_supply_plan(island: IslandState, config: GameConfig) -> dict[str, tuple[int, int]]:
+def contract_needs(island: IslandState) -> dict[str, int]:
+    """売りの二国間契約の、このターンに届ける量（財 → 量）。"""
+    needs: dict[str, int] = {}
+    for c in island.ext.get("trade", {}).get("contracts", []):
+        if c.get("side") == "sell" and c.get("active"):
+            needs[c["good"]] = needs.get(c["good"], 0) + c["qty"]
+    return needs
+
+
+def contract_supply_plan(
+    island: IslandState,
+    config: GameConfig,
+    goods_defs: Any = None,
+    turn: int | None = None,
+) -> dict[str, tuple[int, int]]:
     """売りの二国間契約のこのターンの量のうち、国の倉庫に足りない分（財 → (量, 指値の上限)）。
 
     上限は島の値段の値幅の上端（契約は外国との約束なので、国内の値段が契約の値段より高くても、
     損を出して買う。2026-11-12 に戻した。11-10 から 11-12 は契約の値段までで、国内が少しでも
     高いと売りが余っていても買えず、契約が届かなかった。掲示板 #31）。市場の段の買いと、予算の段の
-    取り置きの見積もりの両方で使う。"""
-    needs: dict[str, int] = {}
-    for c in island.ext.get("trade", {}).get("contracts", []):
-        if c.get("side") == "sell" and c.get("active"):
-            needs[c["good"]] = needs.get(c["good"], 0) + c["qty"]
+    取り置きの見積もりの両方で使う。
+
+    契約の分に取り分けた量（hold_for_contracts）は倉庫にあるのと同じに数える。turn（と財の定義
+    goods_defs）を渡すと、そのターンの終わりに捨てられる組は数えない（契約を届ける貿易の段の前に、
+    市場の段の終わりで捨てられるため。掲示板 #31/35）。"""
     width = to_basis(config.get("market.band"))
     prices = island.economy.prices
+    held = island_state(island).get(CONTRACT_HOLD, {})
     plan = {}
-    for good, qty in sorted(needs.items()):
-        missing = qty - stock.total(island.warehouse, good)
+    for good, qty in sorted(contract_needs(island).items()):
+        have = stock.total(island.warehouse, good) + stock.total(held, good)
+        if turn is not None and goods_defs is not None:
+            have -= stock.expiring(island.warehouse, good, turn, goods_defs)
+        missing = qty - have
         if missing > 0:
             plan[good] = (missing, auction.band(prices.get(good, 1), width)[1])
     return plan
+
+
+# 島の貿易の状態: 売りの二国間契約のために国の倉庫から取り分けた在庫（財 → 組。掲示板 #31/35）。
+# 市場の段で取り分け、貿易の段の初めに倉庫へ戻して契約で届ける
+CONTRACT_HOLD = "contract_hold"
+
+
+def hold_for_contracts(island: IslandState, defs: Any, config: GameConfig, turn: int) -> None:
+    """trade.contract_hold: 売りの二国間契約のこのターンの量まで、国の倉庫の在庫を契約の分
+    として取り分ける（輸出の荷揃え）。取り分けた物は、国の倉庫の売り（船で届いた腐る物の市場への
+    売り、決まった売り、備蓄の放出）にも、国営の施設や工事への払い出しにも回さない。このターンの
+    終わりに捨てられる組は取り分けない（貿易の段までに捨てられる）。
+
+    前は契約の不足を「倉庫の在庫 − 契約の量」で数えた後、同じ在庫を市場の段で国内に売り、残りは
+    傷んで捨てられ、貿易の段で倉庫が空になって契約が 1 トンも届かなかった（公開世界 T124・T223 の
+    倭国の肉。契約で輸入した肉を倉庫に置いたまま、別の契約で輸出していた。掲示板 #31/35）。現実の
+    国の商社でも、輸出の約束の分は国内に出さずに積み出しまで取っておく。
+
+    市場の段の初め（作り手からの取り置きの後）と、板寄せの後（国内で買い足した分）の 2 回呼ぶ。
+    戻すのは release_contract_hold。"""
+    if not config.get("trade").get("contract_hold", False):
+        return
+    needs = contract_needs(island)
+    if not needs:
+        return
+    held = island_state(island).setdefault(CONTRACT_HOLD, {})
+    for good, need in sorted(needs.items()):
+        want = need - stock.total(held, good)
+        if want <= 0:
+            continue
+        usable = stock.total(island.warehouse, good) - stock.expiring(
+            island.warehouse, good, turn, defs.goods
+        )
+        qty = min(want, usable)
+        if qty <= 0:
+            continue
+        life = defs.goods[good].get("shelf_life")
+        last = None if life is None else turn - life  # 今夜捨てられる組は取らない
+        stock.put_batches(held, good, stock.take_batches(island.warehouse, good, qty, last))
+    if not held:
+        island_state(island).pop(CONTRACT_HOLD, None)
+
+
+def release_contract_hold(island: IslandState) -> None:
+    """契約の分に取り分けた在庫を国の倉庫に戻す（貿易の段の初め。契約の履行は倉庫から出す）。"""
+    held = island_state(island).pop(CONTRACT_HOLD, None)
+    if held:
+        stock.move_all(held, island.warehouse)
+
+
+def contract_held(island: IslandState, good: str) -> int:
+    """契約の分に取り分けている good の量。"""
+    return stock.total(island_state(island).get(CONTRACT_HOLD, {}), good)
 
 
 CONTRACT_RESERVED = "trade.contract_reserved"  # 統計: 作り手から倉庫へ取り置いた契約の量（1ターン）
 CONTRACT_TAKEN = "contract_taken"  # f.economy: このターンに契約の分として取り置かれた量（財ごと）
 
 
-def reserve_for_contracts(island: IslandState, defs: Any, config: GameConfig) -> None:
+def reserve_for_contracts(
+    island: IslandState, defs: Any, config: GameConfig, turn: int | None = None
+) -> None:
     """W-303（trade.contract_reserve）: 市場の段の板寄せの前に、売りの二国間契約の不足分を、その財
     を作る島の施設の在庫のうち国内に売る見込み（売れ行きの見込み expected）を超えた分から国の倉庫
     へ移す。
@@ -191,7 +264,7 @@ def reserve_for_contracts(island: IslandState, defs: Any, config: GameConfig) ->
         return
     for f in island.facilities:  # 前のターンに取り置いた量は、このターンの分で置き換える
         f.economy.pop(CONTRACT_TAKEN, None)
-    plan = contract_supply_plan(island, config)
+    plan = contract_supply_plan(island, config, defs.goods if turn is not None else None, turn)
     if not plan:
         return
     from hakoniwa_core.economy import Payer, books, facility_entity, funds

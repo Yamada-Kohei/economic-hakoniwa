@@ -1284,7 +1284,10 @@ class Market(IslandStage):
         offtake.propose(island, defs, config, ctx.turn)
         offtake.deliver(island, defs, config, ctx.turn)
         # 売りの二国間契約の分を、作り手の在庫の余りから先に取り置く（W-303）
-        traders.reserve_for_contracts(island, defs, config)
+        traders.release_contract_hold(island)  # 前のターンの取り分けが残っていれば戻す（念のため）
+        traders.reserve_for_contracts(island, defs, config, ctx.turn)
+        # 契約の分を倉庫から取り分け、国内の売りと払い出しに回さない（trade.contract_hold）
+        traders.hold_for_contracts(island, defs, config, ctx.turn)
         self._supply_sites_from_warehouse(island, ctx)
         books_by_good: dict[str, Book] = {}
         if trade.started(island):  # 物がないときの海外の食料商人が来るか（FX-73。W-239）
@@ -1321,6 +1324,8 @@ class Market(IslandStage):
         self._retail(island, ctx, books_by_good, official, persons, results, stale)
         self._record_shortages(books_by_good, results, stale)
         self._warehouse_results(island, ctx, books_by_good, results)
+        # 国内で買い足した契約の分も、施設への払い出しと今夜の傷みの前に取り分ける
+        traders.hold_for_contracts(island, defs, config, ctx.turn)
         self._refresh_waiting(island, ctx)
         for f, good, qty, cost in island.scratch.pop(REPAIR, []):  # 直す資材を設備に入れる（回6）
             equipment.install(defs, f, good, qty, cost)
@@ -4865,7 +4870,7 @@ class Market(IslandStage):
         site = trade.site_of(island, config)
         sites = trade.sites_of(island, config)
         payer = Payer(ledger.GOV, traders.CONTRACT_SUPPLY)
-        plan = traders.contract_supply_plan(island, config)
+        plan = traders.contract_supply_plan(island, config, ctx.defs.goods, ctx.turn)
         # 貿易の段で先に払う罰金は、同じ契約の項目に取り置いたままにする（FX-72）。
         due = tenders.budget_due(island)
         cap = max(0, funds.available(island, payer) - due) if due else None
