@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^rb-(?P<arm>off|bids)-(?P<set>long|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": ["set", "scenario", "seed"],
+ "arm": "arm",
+ "lines": [
+  {"id": "bids-shortage", "label": "要望 B 買い手の側: 品切れの島×財×ターン（全組の合計）が、入で切の 1.02 倍以内"},
+  {"id": "bids-long", "label": "要望 B 買い手の側: 3 ターン以上続いた品切れ（全財、島×財×ターン、全組の合計）が、入で切の 1.05 倍以内"},
+  {"id": "bids-price", "label": "要望 B 買い手の側: full 16 組の最終ターンの物価指数（島の平均）の、入÷切 の中央値が 1.10 以下"},
+  {"id": "bids-growth", "label": "要望 B 買い手の側: 長い 6 組と full 16 組のそれぞれで、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"},
+  {"id": "bids-collapse", "label": "要望 B 買い手の側: 崩れの数の合計（full 16 組）が、入で切 +30 の内"}
+ ]
+}

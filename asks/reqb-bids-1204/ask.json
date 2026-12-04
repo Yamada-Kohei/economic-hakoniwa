@@ -1,0 +1,892 @@
+{
+ "name": "reqb-bids-1204",
+ "commit": "88c5bd943845015a7aacf2915eeae03687c20739",
+ "pool": "any",
+ "files": [
+  "reqb_bids_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rb-off-long-plan-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s17"
+   ],
+   "summary": [
+    "rb-off-long-plan-s17.json",
+    "rb-off-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s17",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s17"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s17.json",
+    "rb-bids-long-plan-s17.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-long-plan-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s18"
+   ],
+   "summary": [
+    "rb-off-long-plan-s18.json",
+    "rb-off-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s18",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s18"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s18.json",
+    "rb-bids-long-plan-s18.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-long-plan-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s19"
+   ],
+   "summary": [
+    "rb-off-long-plan-s19.json",
+    "rb-off-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s19",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s19"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s19.json",
+    "rb-bids-long-plan-s19.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-long-plan-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s20"
+   ],
+   "summary": [
+    "rb-off-long-plan-s20.json",
+    "rb-off-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s20",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s20"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s20.json",
+    "rb-bids-long-plan-s20.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-long-plan-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s21"
+   ],
+   "summary": [
+    "rb-off-long-plan-s21.json",
+    "rb-off-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s21",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s21"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s21.json",
+    "rb-bids-long-plan-s21.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-long-plan-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-off-long-plan-s22"
+   ],
+   "summary": [
+    "rb-off-long-plan-s22.json",
+    "rb-off-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-long-plan-s22",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "1200",
+    "--name",
+    "rb-bids-long-plan-s22"
+   ],
+   "summary": [
+    "rb-bids-long-plan-s22.json",
+    "rb-bids-long-plan-s22.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-plan-s1"
+   ],
+   "summary": [
+    "rb-off-full-plan-s1.json",
+    "rb-off-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-plan-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-plan-s1"
+   ],
+   "summary": [
+    "rb-bids-full-plan-s1.json",
+    "rb-bids-full-plan-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-plan-s2"
+   ],
+   "summary": [
+    "rb-off-full-plan-s2.json",
+    "rb-off-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-plan-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-plan-s2"
+   ],
+   "summary": [
+    "rb-bids-full-plan-s2.json",
+    "rb-bids-full-plan-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-plan-s3"
+   ],
+   "summary": [
+    "rb-off-full-plan-s3.json",
+    "rb-off-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-plan-s3",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-plan-s3"
+   ],
+   "summary": [
+    "rb-bids-full-plan-s3.json",
+    "rb-bids-full-plan-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-plan-s4"
+   ],
+   "summary": [
+    "rb-off-full-plan-s4.json",
+    "rb-off-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-plan-s4",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-plan-s4"
+   ],
+   "summary": [
+    "rb-bids-full-plan-s4.json",
+    "rb-bids-full-plan-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-none-s1"
+   ],
+   "summary": [
+    "rb-off-full-none-s1.json",
+    "rb-off-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-none-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-none-s1"
+   ],
+   "summary": [
+    "rb-bids-full-none-s1.json",
+    "rb-bids-full-none-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-none-s2"
+   ],
+   "summary": [
+    "rb-off-full-none-s2.json",
+    "rb-off-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-none-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-none-s2"
+   ],
+   "summary": [
+    "rb-bids-full-none-s2.json",
+    "rb-bids-full-none-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-independent-s1"
+   ],
+   "summary": [
+    "rb-off-full-independent-s1.json",
+    "rb-off-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-independent-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-independent-s1"
+   ],
+   "summary": [
+    "rb-bids-full-independent-s1.json",
+    "rb-bids-full-independent-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-independent-s2"
+   ],
+   "summary": [
+    "rb-off-full-independent-s2.json",
+    "rb-off-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-independent-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-independent-s2"
+   ],
+   "summary": [
+    "rb-bids-full-independent-s2.json",
+    "rb-bids-full-independent-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-small-s1"
+   ],
+   "summary": [
+    "rb-off-full-small-s1.json",
+    "rb-off-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-small-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-small-s1"
+   ],
+   "summary": [
+    "rb-bids-full-small-s1.json",
+    "rb-bids-full-small-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-small-s2"
+   ],
+   "summary": [
+    "rb-off-full-small-s2.json",
+    "rb-off-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-small-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-small-s2"
+   ],
+   "summary": [
+    "rb-bids-full-small-s2.json",
+    "rb-bids-full-small-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-small-s3"
+   ],
+   "summary": [
+    "rb-off-full-small-s3.json",
+    "rb-off-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-small-s3",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-small-s3"
+   ],
+   "summary": [
+    "rb-bids-full-small-s3.json",
+    "rb-bids-full-small-s3.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-small-s4"
+   ],
+   "summary": [
+    "rb-off-full-small-s4.json",
+    "rb-off-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-small-s4",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-small-s4"
+   ],
+   "summary": [
+    "rb-bids-full-small-s4.json",
+    "rb-bids-full-small-s4.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-open-s1"
+   ],
+   "summary": [
+    "rb-off-full-open-s1.json",
+    "rb-off-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-open-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-open-s1"
+   ],
+   "summary": [
+    "rb-bids-full-open-s1.json",
+    "rb-bids-full-open-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-off-full-open-s2"
+   ],
+   "summary": [
+    "rb-off-full-open-s2.json",
+    "rb-off-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-open-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rb-bids-full-open-s2"
+   ],
+   "summary": [
+    "rb-bids-full-open-s2.json",
+    "rb-bids-full-open-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-war-s1"
+   ],
+   "summary": [
+    "rb-off-full-war-s1.json",
+    "rb-off-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-war-s1",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-war-s1"
+   ],
+   "summary": [
+    "rb-bids-full-war-s1.json",
+    "rb-bids-full-war-s1.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-off-full-war-s2"
+   ],
+   "summary": [
+    "rb-off-full-war-s2.json",
+    "rb-off-full-war-s2.dflt.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rb-bids-full-war-s2",
+   "args": [
+    "--arm",
+    "bids",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rb-bids-full-war-s2"
+   ],
+   "summary": [
+    "rb-bids-full-war-s2.json",
+    "rb-bids-full-war-s2.dflt.json"
+   ],
+   "large": []
+  }
+ ]
+}
