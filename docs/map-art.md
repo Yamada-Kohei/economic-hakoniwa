@@ -466,7 +466,7 @@ python tools/sprites/military_icons.py server/static/themes/default/sprites
 
 ## 確かめ方
 
-1. `python manage.py setup_dev` と `python manage.py runserver` で動かします。
+1. `export DJANGO_DEBUG=1`（開発モード。既定は 0）のうえ、`python manage.py setup_dev` と `python manage.py runserver` で動かします。
 2. **見本ページ** http://127.0.0.1:8000/static/map-preview.html を開きます。地形・施設・住宅の各段階・
    工事中・止まっている施設・首都・送電線・開発禁止を 1 つの島に並べ、島の画面と同じコードで描きます。
    `?sprites=0` で絵なし（施設は描かれない）、`?scale=2` で拡大、`?overlay=population` で重ね表示と見比べられます。

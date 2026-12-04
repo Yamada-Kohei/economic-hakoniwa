@@ -126,16 +126,7 @@
 <section id="orders" class="panel" data-url="{% url 'api_orders' island.id %}"></section>
 {% endif %}
 
-<script>
-  (() => {
-    const canvas = document.getElementById("island-map");
-    const notice = document.getElementById("map-load-notice");
-    document.getElementById("map-reload").addEventListener("click", () => location.reload());
-    // モジュールそのものを読み込めない場合も、待ち続けずに知らせる。
-    setTimeout(() => {
-      if (canvas.dataset.ready !== "1") notice.hidden = false;
-    }, 15000);
-  })();
-</script>
+{# 地図が読めないときの知らせ。CSP のため、インラインでなく外のファイルにする #}
+<script src="{% static 'js/map/load-notice.js' %}" defer></script>
 <script type="module" src="{% static 'js/map/main.js' %}"></script>
 {% endblock %}

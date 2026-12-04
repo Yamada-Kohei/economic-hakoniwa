@@ -24,6 +24,15 @@ main にマージされた版を、LAN のサーバーの2つの世界（ポー�
 - `autodeploy.sh --trial <コミット>`: 写しの試しだけを回します（反映しない）。
 - `worlds`: 反映する世界の一覧（1 行に「サービス ポート DB 控えの名前の頭」）。あればスクリプトの中の 2 つの世界の代わりに読みます。2026-10-25 から試し遊び2回目の 8002（hakoniwa-play2）と 8003（hakoniwa-play3）も入れて 4 つです。
 
+## 開発モード（DJANGO_DEBUG=1）
+
+`server/settings.py` は `DJANGO_DEBUG` の既定が 0（本番の動き）です。LAN の世界は開発モードで動かすので、次の 2 か所で明示します。
+
+- 自動の反映の台本: `autodeploy.sh` が自分の中で `DJANGO_DEBUG=1`（外で決めてあればそちら）にして、写しの試し・migrate・check_defs を回します。
+  `hakoniwa-autodeploy.service` にも `Environment=DJANGO_DEBUG=1` を置いてあります。
+- 動かすサービス（`hakoniwa` `hakoniwa-codex` など、世界ごとの systemd のユーザーサービス）: それぞれの `[Service]` に
+  `Environment=DJANGO_DEBUG=1` を足す（無いと、起動時に `DJANGO_SECRET_KEY を設定してください` で止まる）。足したら `systemctl --user daemon-reload`。
+
 ## 置き方
 
 ```sh

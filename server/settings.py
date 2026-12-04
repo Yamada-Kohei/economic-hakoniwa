@@ -3,7 +3,8 @@
 環境変数で変えられるもの:
 - DATABASE_URL: sqlite:///db.sqlite3（既定）または postgres://user:pass@host:5432/name
 - DJANGO_SECRET_KEY: 公開サーバーでは必ず設定する
-- DJANGO_DEBUG: 1 で開発モード（既定は 1。公開サーバーでは 0）
+- DJANGO_DEBUG: 1 で開発モード（既定は 0＝本番の動き。開発・測り・LAN・試験で開発モードにするときは
+  1 を明示する。1 のときだけ DJANGO_SECRET_KEY が空でもよい）
 - DJANGO_ALLOWED_HOSTS: カンマ区切り
 - DJANGO_SECURE_HSTS_SECONDS: HSTS の秒数（既定 0。本番はまず 3600 など短い期間から）
 - DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS / DJANGO_SECURE_HSTS_PRELOAD: 既定はともに 0
@@ -16,6 +17,10 @@
   Cloudflare 等で転送が実際に有効であることを確認してから設定する
   （上記の真偽値は 1/0、true/false、yes/no、on/off。大文字小文字は問わない）
 - HAKONIWA_GAME_CONFIG: game.yaml の場所（既定はリポジトリ直下）
+- HAKONIWA_CSP: 通常の HTML 画面に付ける Content-Security-Policy の段階（server/web/csp.py）。
+  report-only（既定。止めずに違反だけ /csp-report/ 経由で記録する）、
+  enforce（本適用。違反を止める）、off（付けない）。
+  本番は report-only で様子を見てから、環境ファイルで enforce にする
 - HAKONIWA_CLIENT_IP_HEADER: 利用者の IP を読む場所（既定 REMOTE_ADDR。リバースプロキシの後ろでは
   HTTP_CF_CONNECTING_IP・HTTP_X_REAL_IP・HTTP_X_FORWARDED_FOR など、プロキシが書き込む場所にする）
 - HAKONIWA_TRUSTED_PROXIES: 上の見出しを信じてよい中継元の IP / CIDR（カンマ区切り。既定は同じ機械
@@ -84,7 +89,9 @@ if HAKONIWA_VAPID_CONTACT:
             "HAKONIWA_VAPID_CONTACT は mailto: か https://ホスト名（末尾の / なし）にしてください"
         )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+# 既定は 0（本番の動き）。環境変数を付け忘れても、本番が開発モード（詳細なエラー画面・静的ファイルの
+# 配信など）にならないようにする。開発・測り・LAN・試験は DJANGO_DEBUG=1 を明示する。
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
@@ -159,6 +166,7 @@ MIDDLEWARE = [
     "server.accounts.loginguard.LoginGuardMiddleware",  # ログインの試しすぎの上限（通常・管理画面）
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "server.web.csp.ContentSecurityPolicyMiddleware",  # HTML 画面の Content-Security-Policy
 ]
 
 ROOT_URLCONF = "server.urls"
@@ -214,6 +222,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "top"
@@ -290,6 +299,10 @@ HAKONIWA_COUNTRY_NOTES_PER_DAY = int(os.environ.get("HAKONIWA_COUNTRY_NOTES_PER_
 HAKONIWA_UPDATE_STALE_MINUTES = int(os.environ.get("HAKONIWA_UPDATE_STALE_MINUTES", "30"))
 HAKONIWA_AI_CALLS_PER_MINUTE = int(os.environ.get("HAKONIWA_AI_CALLS_PER_MINUTE", "60"))
 HAKONIWA_MCP_MAX_BATCH = int(os.environ.get("HAKONIWA_MCP_MAX_BATCH", "10"))
+# HTML 画面の Content-Security-Policy の段階（server/web/csp.py）。値の間違いは起動時に知らせる。
+HAKONIWA_CSP = os.environ.get("HAKONIWA_CSP", "report-only").strip().lower()
+if HAKONIWA_CSP not in {"off", "report-only", "enforce"}:
+    raise RuntimeError("HAKONIWA_CSP は off / report-only / enforce のどれかにしてください")
 # 管理画面の「サーバーの様子」が読む、公開サーバーの hakoniwa-status の書き出し先
 # （server/web/server_status.py）
 HAKONIWA_STATUS_DIR = os.environ.get("HAKONIWA_STATUS_DIR", "/var/lib/hakoniwa-status")

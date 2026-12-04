@@ -43,6 +43,7 @@ Codex も 3 つの国を建国からターン 50 まで遊んでいます（2026
 
 ```sh
 pip install -e ".[dev]"
+export DJANGO_DEBUG=1                        # 開発モード（既定は 0＝本番の動き）
 python manage.py setup_dev                 # DB とサンプルの島 3 つ（ターン 0）
 python manage.py runserver 127.0.0.1:8000  # 別の端末か、後ろで動かす
 ```
