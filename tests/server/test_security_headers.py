@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -260,6 +262,49 @@ def test_forgetting_the_environment_does_not_start_a_debug_server_with_a_dev_key
         load_default_settings()
     config = load_default_settings(DJANGO_DEBUG="1")  # 開発は明示すれば、鍵なしで立ち上がる
     assert config["DEBUG"] is True and config["SECRET_KEY"] == "dev-only-insecure-key"
+
+
+def _run_as(main_file: str | None, *args: str):
+    """`<main_file> <args>` として動かしている形にする（__main__ のファイルと引数）。"""
+    main = sys.modules["__main__"]
+    fake = (
+        patch.object(main, "__file__", main_file)
+        if main_file
+        else patch.object(main, "__file__", "")
+    )
+    return fake, patch("sys.argv", [main_file or "-c", *args])
+
+
+@pytest.mark.parametrize("command", ["migrate", "shell", "run_turn", "check_defs", "check"])
+@pytest.mark.parametrize("path", ["manage.py", "/srv/app/manage.py"])
+def test_offline_management_commands_run_without_a_key(command, path):
+    """測りの shell や反映の migrate は、環境変数なしでも動く（DEBUG の既定が 0 でも）。"""
+    fake, argv = _run_as(path, command)
+    with fake, argv:
+        config = load_default_settings()
+    assert config["DEBUG"] is False and config["SECRET_KEY"] == "dev-only-insecure-key"
+
+
+@pytest.mark.parametrize(
+    "main_file, args",
+    [
+        ("manage.py", ("runserver",)),  # 画面を配る
+        ("manage.py", ()),  # 命令なし
+        ("/usr/bin/gunicorn", ("server.wsgi:application",)),  # 本番の起動
+        (None, ("import server.wsgi",)),  # python -c
+        ("pytest", ("migrate",)),  # manage.py ではない
+    ],
+)
+def test_serving_processes_still_stop_without_a_key(main_file, args):
+    fake, argv = _run_as(main_file, *args)
+    with fake, argv, pytest.raises(RuntimeError, match="DJANGO_SECRET_KEY"):
+        load_default_settings()
+
+
+def test_a_real_key_is_used_by_management_commands_too():
+    fake, argv = _run_as("manage.py", "migrate")
+    with fake, argv:
+        assert load_default_settings(DJANGO_SECRET_KEY="real-key")["SECRET_KEY"] == "real-key"
 
 
 def test_csp_mode_is_checked_at_startup():
