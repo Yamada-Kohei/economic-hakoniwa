@@ -117,6 +117,23 @@ def test_slowdown_without_cost_gap_or_imports(slowed):
     assert kinds[-1] == "stock"
 
 
+def test_sold_out_with_unmet_buyers_says_it_is_raising(slowed):
+    """全部売れて市場に買えなかった買い手が残っていれば、「売れ行きに合わせて減らしています」では
+    なく、売り切れたことと次のターンに増やす操業目標を出す（公開の世界の島 2 の建材工場、T224）。"""
+    island, row, good, _, _ = slowed
+    Trade.objects.filter(island=island).delete()
+    MarketRecord.objects.filter(island=island).update(demand=30_000, volume=9_000)
+    row.economy.update(target=460, sales={good: [OFFERED, OFFERED, 0]}, expected={good: OFFERED})
+    row.economy[COST_FLOOR] = {good: 1}
+    row.operating_rate = 260
+    row.save(update_fields=["economy", "operating_rate"])
+    row.stocks.all().delete()
+    why = slowdown.explain(slowdown.Facts(island), facility_from_row(row))
+    assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
+    assert "全部売れ" in why["text"] and "26% から 46% へ増やします" in why["text"]
+    assert "減らしています" not in why["text"]
+
+
 def test_price_cap_below_cost_is_the_only_reason(slowed):
     """混合経済で値段の上限が費用より低く、値段が上限に張り付いていれば、売れる見込みを 0 にする
     決まりのわけだけを出し、手は上限の見直しと生産補助にする。"""
