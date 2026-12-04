@@ -273,3 +273,19 @@ def test_awards_show_on_the_island_home_and_the_rankings_page(world, islands):
     assert "世界の賞と受賞国" in page and "繁栄賞" in page
     awards_section = page.split('id="awards"', 1)[1].split('id="firms"', 1)[0]
     assert f"/islands/{a.id}/country/" in awards_section
+
+
+def test_help_api_lists_pages_and_reads_one_by_headings(world):
+    pages = Client().get("/api/help").json()["pages"]
+    assert [p["which"] for p in pages][:2] == ["start", "general"]
+    data = Client().get("/api/help?which=start").json()
+    assert data["which"] == "start" and data["title"] == "入門"
+    headings = [s["heading"] for s in data["sections"]]
+    assert "最初の1年" in headings and "困ったとき" in headings
+    first_year = next(s for s in data["sections"] if s["heading"] == "最初の1年")
+    assert first_year["level"] == 2 and "建国の直後" in first_year["text"]
+    assert "目次" not in headings  # ページ内の目次（nav）は文字にしない
+    assert "<" not in first_year["text"]
+    assert Client().get("/api/help?which=nope").status_code == 404
+    for p in pages:  # どの手引きも読める
+        assert Client().get(f"/api/help?which={p['which']}").json()["sections"]

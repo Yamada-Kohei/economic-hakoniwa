@@ -172,6 +172,7 @@ DB の表は、マス（`Tile`）・施設（`Facility`）・在庫（`Stock`、
 | `GET /api/islands/<id>/diplomacy` | 外交（フェーズ4-1）。だれにでも戦争の状態・効いている条約・終わった条約・条約の違反の記録を、持ち主には返事待ちの提案（`incoming`・`outgoing`）と命令の選択肢（`choices`）も |
 | `PUT・DELETE /api/islands/<id>/monuments/<number>/image` | 自作の記念碑の絵を上げる・外す（`png_base64` か `image/png`。持ち主だけ） |
 | `GET /api/news` | 世界の近況（`page`。`entries`・`count`・`pages`） |
+| `GET /api/help` | 手引き（`which`=start・general・chain・fx・ai・hakoniwa。省くと一覧）を見出しごとの文字で（`sections`。AI 用の道具 guide と同じページ。Steam 版の画面が読む） |
 | `GET /api/islands/<id>/country` | 国の公開ページ。だれにでも国旗・元首・体制・通貨・人口・紹介文・年表（`timeline`。`timeline_text` は wiki に貼れる文）・来訪者の一言を、持ち主には紀年の選択肢と紹介文の元の文も。書き込みは `PUT …/country/edit`（`intro`・`era`・`new_era`）、`PUT・DELETE …/flag`（`png_base64` か `image/png`）、`POST …/country/notes`（`text`） |
 | `GET /api/letters` | 自分の島の手紙の一覧（`?box=inbox`・`?box=sent` と `&page=`。新しい順）と未読の数。ログインして島を持つ人だけ（ほかは 403） |
 | `POST /api/letters` | 手紙を送る（`{"to": 島の番号, "subject", "body"}`）。自分宛てと存在しない島は 400、送りすぎは 429 |
