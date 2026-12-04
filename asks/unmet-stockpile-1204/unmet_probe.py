@@ -53,13 +53,16 @@ def main(argv: list[str]) -> int:
 
     def record(island, ctx, books_by_good, results, bought):
         value = original_record(island, ctx, books_by_good, results, bought)
-        true = island.scratch.get(mk.UNMET, {})
+        kept = island.scratch.get(mk.UNMET, {})
         for m in island.markets:
             raw = m.demand - m.volume
             if raw < 0:
                 out["negative_records"] += 1
             if m.good in FOOD:
-                out["food_short"] += max(0, true.get(m.good, raw)) / 1000
+                demand, volume, true = kept.get(m.good, (None, None, raw))
+                if (demand, volume) != (m.demand, m.volume):
+                    true = raw
+                out["food_short"] += max(0, true) / 1000
         return value
 
     mk.Market._record = staticmethod(record)
