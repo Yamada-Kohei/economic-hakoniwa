@@ -1095,6 +1095,7 @@ def update_targets(
         for good, item in goods_of(f).items():
             if item.get("dir") == EXPORT:
                 exporters[good] = exporters.get(good, 0) + 1
+    now = turn  # 下の turn は商社のこのターンの記録（dict）に書き換わるので、ターン番号を取っておく
     for f in traders:
         turn = state_of(f).pop("turn", {})
         sold_bloc = turn.get("exported", {})
@@ -1115,12 +1116,16 @@ def update_targets(
             unsold = planned and p is not None and p.export_bloc is not None and left_over > 0
             # 計画経済は、圏の値段が上限と同じときも買える（W-329）。
             viable_import = p is not None and p.import_bloc is not None if capped else importable(p)
+            # このターンの貿易の段で輸入の注文を出せた財は、前の圏の様子（値段）が上限を超えていても
+            # 止めない（固定価格が下がった直後など、今の注文の方が新しい）
+            tried = goods_of(f).get(good, {}).get(IMPORT_TRY) or [None, 0]
             price_blocked = (
                 capped
                 and p is not None
                 and p.import_price_capped
                 and not viable_import
                 and home_unmet(island, record) > 0
+                and not (now is not None and tried[0] == now and tried[1] > 0)
             )
             if (
                 good not in goods_of(f)
@@ -1164,7 +1169,7 @@ def update_targets(
             if price_blocked and direction != EXPORT:
                 item["why"] = WHY_PRICE
             elif (
-                planned and item.get("why") == WHY_PRICE and item.get(IMPORT_TRY, [None])[0] != turn
+                planned and item.get("why") == WHY_PRICE and item.get(IMPORT_TRY, [None])[0] != now
             ):
                 item.pop("why")
             if p is not None:
