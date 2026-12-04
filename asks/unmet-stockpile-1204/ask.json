@@ -1,0 +1,652 @@
+{
+ "name": "unmet-stockpile-1204",
+ "commit": "2b9f9145015441ae23d50fe91a6f0cb4191e3dc6",
+ "pool": "any",
+ "files": [
+  "unmet_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "us-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-plan-s1"
+   ],
+   "summary": [
+    "us-off-full-plan-s1.json",
+    "us-off-full-plan-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-plan-s2"
+   ],
+   "summary": [
+    "us-off-full-plan-s2.json",
+    "us-off-full-plan-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-plan-s3"
+   ],
+   "summary": [
+    "us-off-full-plan-s3.json",
+    "us-off-full-plan-s3.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-plan-s4"
+   ],
+   "summary": [
+    "us-off-full-plan-s4.json",
+    "us-off-full-plan-s4.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-none-s1"
+   ],
+   "summary": [
+    "us-off-full-none-s1.json",
+    "us-off-full-none-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-none-s2"
+   ],
+   "summary": [
+    "us-off-full-none-s2.json",
+    "us-off-full-none-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-independent-s1"
+   ],
+   "summary": [
+    "us-off-full-independent-s1.json",
+    "us-off-full-independent-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-independent-s2"
+   ],
+   "summary": [
+    "us-off-full-independent-s2.json",
+    "us-off-full-independent-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-small-s1"
+   ],
+   "summary": [
+    "us-off-full-small-s1.json",
+    "us-off-full-small-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-small-s2"
+   ],
+   "summary": [
+    "us-off-full-small-s2.json",
+    "us-off-full-small-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-small-s3"
+   ],
+   "summary": [
+    "us-off-full-small-s3.json",
+    "us-off-full-small-s3.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-small-s4"
+   ],
+   "summary": [
+    "us-off-full-small-s4.json",
+    "us-off-full-small-s4.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-open-s1"
+   ],
+   "summary": [
+    "us-off-full-open-s1.json",
+    "us-off-full-open-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-off-full-open-s2"
+   ],
+   "summary": [
+    "us-off-full-open-s2.json",
+    "us-off-full-open-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-war-s1"
+   ],
+   "summary": [
+    "us-off-full-war-s1.json",
+    "us-off-full-war-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-off-full-war-s2"
+   ],
+   "summary": [
+    "us-off-full-war-s2.json",
+    "us-off-full-war-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-plan-s1"
+   ],
+   "summary": [
+    "us-on-full-plan-s1.json",
+    "us-on-full-plan-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-plan-s2"
+   ],
+   "summary": [
+    "us-on-full-plan-s2.json",
+    "us-on-full-plan-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-plan-s3"
+   ],
+   "summary": [
+    "us-on-full-plan-s3.json",
+    "us-on-full-plan-s3.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-plan-s4"
+   ],
+   "summary": [
+    "us-on-full-plan-s4.json",
+    "us-on-full-plan-s4.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-none-s1"
+   ],
+   "summary": [
+    "us-on-full-none-s1.json",
+    "us-on-full-none-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-none-s2"
+   ],
+   "summary": [
+    "us-on-full-none-s2.json",
+    "us-on-full-none-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-independent-s1"
+   ],
+   "summary": [
+    "us-on-full-independent-s1.json",
+    "us-on-full-independent-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-independent-s2"
+   ],
+   "summary": [
+    "us-on-full-independent-s2.json",
+    "us-on-full-independent-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-small-s1"
+   ],
+   "summary": [
+    "us-on-full-small-s1.json",
+    "us-on-full-small-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-small-s2"
+   ],
+   "summary": [
+    "us-on-full-small-s2.json",
+    "us-on-full-small-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-small-s3"
+   ],
+   "summary": [
+    "us-on-full-small-s3.json",
+    "us-on-full-small-s3.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-small-s4"
+   ],
+   "summary": [
+    "us-on-full-small-s4.json",
+    "us-on-full-small-s4.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-open-s1"
+   ],
+   "summary": [
+    "us-on-full-open-s1.json",
+    "us-on-full-open-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "us-on-full-open-s2"
+   ],
+   "summary": [
+    "us-on-full-open-s2.json",
+    "us-on-full-open-s2.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-war-s1"
+   ],
+   "summary": [
+    "us-on-full-war-s1.json",
+    "us-on-full-war-s1.unmet.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "us-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "us-on-full-war-s2"
+   ],
+   "summary": [
+    "us-on-full-war-s2.json",
+    "us-on-full-war-s2.unmet.json"
+   ],
+   "large": []
+  }
+ ]
+}

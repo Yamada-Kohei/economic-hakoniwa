@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^us-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "food",
+   "label": "食べ物（穀物・食品・魚・肉）の本当の買えなかった量（full 16 組の合計）が、入で切の 1.02 倍以下"
+  },
+  {
+   "id": "growth",
+   "label": "full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "cpi",
+   "label": "full 16 組の最後のターンの物価指数（島の平均）の、入÷切 の中央値が 1.05 以下"
+  }
+ ]
+}
