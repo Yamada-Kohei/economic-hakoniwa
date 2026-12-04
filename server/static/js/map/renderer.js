@@ -22,6 +22,7 @@ import { drawSprite, drawTinted } from "./sprites.js";
  *          light（軽量モード。煙を静止した姿で出す。案47）、
  *          glow（変化マスの光の強さ 0〜1。初回表示で一度だけ。案3 の動き）
  *          ships（停泊中の船の置き場所。ships.js の placeShips が返す "x,y" → 船の並び）
+ *          stopMarks（false で止まった施設の印を出さない。既定は出す。drawStopped）
  */
 export function drawIsland(ctx, map, defs, view, options = {}) {
   const theme = defs.theme;
@@ -45,6 +46,7 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
   }
   // 連なった山は一つの山に描く（massif.js）。絵を使うときだけ（絵なしの色の箱はこれまでどおり）
   const massifs = sprites.has("terrain/mountain") ? massifTiles(map, defs, facilityAt) : null;
+  const stopped = [];
 
   for (let s = 0; s <= 2 * (n - 1); s++) {
     for (let x = Math.max(0, s - n + 1); x <= Math.min(s, n - 1); x++) {
@@ -93,7 +95,11 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
       // 陣地（塹壕）: 奥の2辺を施設・住宅より先に、手前の2辺をあとに描く（docs/map-art.md）
       const trench = map.trench?.[i];
       if (trench) drawOverlay(ctx, sprites.get("overlay/trench_back"), px, top, theme);
-      if (f) drawFacility(ctx, f, map, defs, px, top, theme, sprites, options.flag, tint);
+      if (f) {
+        const building = drawFacility(ctx, f, map, defs, px, top, theme, sprites, options.flag, tint);
+        // 止まった印は島を描き終えてから描く（手前のマスの建物や山に隠れないように）
+        if (f.built && f.stopped && options.stopMarks !== false) stopped.push({ f, px, top, building });
+      }
       // 首都のマスに建物がないときは、地面に直接旗を立てる
       if (!f && options.flag && map.capital && map.capital[0] === x && map.capital[1] === y) {
         drawCapitalFlag(ctx, options.flag, px, top + theme.tile_height / 2, theme);
@@ -122,6 +128,7 @@ export function drawIsland(ctx, map, defs, view, options = {}) {
     }
   }
   if (bars) drawBars(ctx, map, defs, options.overlay, massifs);
+  for (const m of stopped) drawStopped(ctx, m.f, defs, m.px, m.top, theme, sprites, m.building);
   // 印を付けたマスと選んだマスは、島と棒を描き終えてから一番上に描く。マスごとに描くと、手前のマスの
   // 山（連なった山は手前のマスにもはみ出す）や建物・木に上から塗られて、どこを選んだのか見えなかった
   for (const key of options.marked || []) {
@@ -561,18 +568,18 @@ function coastalSprite(f, defs, map, name, sprites, theme) {
  * tint（重ね表示の色。C6）があれば、建物をその色に染めて描く。
  * 絵がない（まだ読み込み中・絵の置き忘れ）ときは何も描かない。前は色付きの箱で代わりに描いていたが、
  * 12-04 本人「色付きの箱はこれいらない」で廃止した（読み込みの途中に箱が並んでから絵に替わるのが
- * 遅く見える元だった。docs/map-art.md）。首都の旗だけは地面に立てて、首都の場所が分かるようにする。 */
+ * 遅く見える元だった。docs/map-art.md）。首都の旗だけは地面に立てて、首都の場所が分かるようにする。
+ * 返すのは描いた絵（止まった印を建物の右上に置くのに使う）。絵がなければ null。 */
 function drawFacility(ctx, f, map, defs, px, ground, theme, sprites, flag, tint) {
   const isCapital = map.capital && map.capital[0] === f.x && map.capital[1] === f.y;
   const sprite = facilitySprite(f, defs, map, isCapital, sprites, theme);
   if (!sprite) {
     if (isCapital && f.built && flag) drawCapitalFlag(ctx, flag, px, ground + theme.tile_height / 2, theme);
-    return;
+    return null;
   }
   if (tint) drawTinted(ctx, sprite, px, ground + theme.tile_height, tint);
   else drawSprite(ctx, sprite, px, ground + theme.tile_height);
-  if (f.built) drawStopped(ctx, f, defs, px, ground, theme.tile_height / 2);
-  if (!f.built || !flag) return;
+  if (!f.built || !flag) return sprite;
   if (sprite.flagAnchor) {
     // 絵ごとに決めた旗の位置（theme.yaml の flag_anchor。竿の下端）: 首都の建物は屋根の上、兵舎は練兵場、
     // 記念碑は台座の上。描く位置は絵の基準点（ax, ay）から数える。屋根の上でなく地面や台座に立てる
@@ -584,6 +591,7 @@ function drawFacility(ctx, f, map, defs, px, ground, theme, sprites, flag, tint)
     // 首都の建物で位置の書いていない絵: 絵の上の余白ぶん、竿の下端を屋根に少し沈める
     drawCapitalFlag(ctx, flag, px, ground + theme.tile_height - sprite.h + FLAG_SINK, theme);
   }
+  return sprite;
 }
 
 // 首都の旗の竿の下端を、建物のてっぺんに少し沈める量（ピクセル）
@@ -638,7 +646,7 @@ export function drawCapitalFlag(ctx, flag, x, base, theme, pole = ROOF_POLE) {
  * 記号は 建設=＋、撤去=×、段階=◆、衰退=▼（住宅の段階が下がったマス）。
  * 色は changes.js の CHANGE_COLORS（凡例と同じ色）。
  * top はマスの上面の上の頂点。丸は枠の角に重ね、白い縁を付けて建物や地形の絵に埋もれないようにする。
- * 止まった施設の赤い点（マスの真ん中）とは置く場所を分け、重なっても両方読めるようにする。
+ * 止まった施設の印（建物の右上。drawStopped）とは置く場所を分け、重なっても両方読めるようにする。
  * glow（0〜1、第2波の動き）がある間は、静止枠の外に広がる光の枠を重ねる。
  * 遠く（detail が "far"）では丸と記号を省き、枠だけにする（案46 のズーム別の詳しさ）。
  */
@@ -793,18 +801,38 @@ function drawFacilitySmoke(ctx, f, map, defs, view, options, px, ground) {
   }
 }
 
-/** 止まっている施設には赤い印（絵の上にも描く）。top は印を置くひし形の上の頂点。
- * 止まりかはサーバーの理由の表（hakoniwa_core/stops.py）で決めた f.stopped を読み、理由の一覧を
- * ここに写さない（W-34）。稼働率 0 で、稼働準備中（W-219）・扱う荷や客に合わせた操業でないもの。
+/** 止まっている施設の印（12-05 本人が選んだ案 1「朱の丸札」）。白い縁の朱の丸に、止まった理由の組
+ * （電力・原料・人手・お金など）の記号の絵 overlay/stop_<組>（tools/sprites/stop_marks.py）を、建物の
+ * 右上に置く。前は建物の真ん中に赤い点を描いていて、建物が隠れ、なぜ止まったかも分からなかった。
+ * 止まりかと組はサーバーの理由の表（hakoniwa_core/stops.py）で決めた f.stopped と f.stop を読み、理由の
+ * 一覧をここに写さない（W-34）。稼働率 0 で、稼働準備中（W-219）・扱う荷や客に合わせた操業でないもの。
  * 売れ行きに合わせて 0 まで下げて止まった施設（生産停止中（買い注文不足））にも描き、下げても
- * 作り続けている生産調整中には描かない（UI-84）。 */
-export function drawStopped(ctx, f, defs, px, top, hh) {
+ * 作り続けている生産調整中には描かない（UI-84）。
+ * top はマスのひし形の上の頂点、building は描いた建物の絵（なければ null）。印の高さは建物の絵の上の端から
+ * 少し下だが、背の高い建物（煙突など）でもマスの上の頂点より上へ離れすぎないように抑える。
+ * 印の絵がない（読み込み中・古いテーマ）ときは、前と同じ赤い点を描く。 */
+export function drawStopped(ctx, f, defs, px, top, theme, sprites, building = null) {
   if (f.kind === defs.housing || !f.stopped) return;
-  ctx.fillStyle = "#e53935";
-  ctx.beginPath();
-  ctx.arc(px, top + hh, Math.max(2, hh * 0.35), 0, Math.PI * 2);
-  ctx.fill();
+  const th = theme.tile_height;
+  const mark = sprites?.get(`overlay/stop_${f.stop || "other"}`) || sprites?.get("overlay/stop_other");
+  if (!mark) {
+    ctx.fillStyle = "#e53935";
+    ctx.beginPath();
+    ctx.arc(px, top + th / 2, Math.max(2, (th / 2) * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  const roof = building ? top + th - building.ay : top;
+  const x = px + theme.tile_width * STOP_MARK_RIGHT;
+  const y = Math.max(roof + th * STOP_MARK_BELOW_ROOF, top - th * STOP_MARK_ABOVE_TOP);
+  drawSprite(ctx, mark, x, y);
 }
+
+// 止まった印の置き場所: マスの真ん中から右へマスの幅の割合、建物の絵の上の端から下へマスの高さの割合、
+// 背の高い建物でもマスの上の頂点からマスの高さの割合より上へは出さない
+const STOP_MARK_RIGHT = 0.28;
+const STOP_MARK_BELOW_ROOF = 0.25;
+const STOP_MARK_ABOVE_TOP = 0.375;
 
 // 送電線でつなぐ隣のマスの向き（x が増えると右下、y が増えると左下）
 const POWER_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];

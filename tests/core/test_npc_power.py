@@ -10,6 +10,7 @@ from hakoniwa_core import npc
 from hakoniwa_core.npc import power
 from hakoniwa_core.npc.calendar import Calendar
 from hakoniwa_core.npc.mind import Context
+from hakoniwa_core.npc.personas import AUTOPLAN_REASON
 from hakoniwa_core.state import ORDER_PENDING
 from hakoniwa_core.state.serialize import world_to_dict
 from hakoniwa_core.trade import island_state
@@ -157,7 +158,7 @@ def test_short_power_starts_a_plant_and_the_standard_plan_does_not_double_it(
     ours = [
         (k, p)
         for (k, p), r in zip(plan1.orders, plan1.reasons, strict=True)
-        if r != "標準の計画" and k == "build"
+        if r != AUTOPLAN_REASON and k == "build"
     ]
     assert ours, plan1.reasons
     kinds = {"thermal_power_plant", "hydro_power_plant"}

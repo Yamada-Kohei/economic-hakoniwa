@@ -119,6 +119,8 @@ table.market-table tbody tr:nth-child(even) > :first-child { background: var(--p
 .island-stats .panel { margin: 0; }
 .map-tools { margin: 4px 0; padding-bottom: 4px; border-bottom: 1px solid var(--line-base); }
 .smoke-swatch { color: #78909c; font-weight: bold; }
+.stop-mark-key { white-space: nowrap; margin-left: .5em; }
+.stop-mark-key img { vertical-align: -3px; }
 .capacity-bar { display: block; height: 10px; margin-top: 4px; max-width: 360px; background: #cfe3c4; border: 1px solid #9bb88c; border-radius: 3px; overflow: hidden; }
 .capacity-bar .capacity-busy { display: block; height: 100%; background: var(--accent); }
 .toggle-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }

@@ -24,6 +24,7 @@ from hakoniwa_core import measure, npc  # noqa: E402
 from hakoniwa_core.autoplan import queue_orders  # noqa: E402
 from hakoniwa_core.game import load_game  # noqa: E402
 from hakoniwa_core.gate import START, Recorder  # noqa: E402
+from hakoniwa_core.npc.personas import AUTOPLAN_REASON  # noqa: E402
 from hakoniwa_core.state.generate import generate_world  # noqa: E402
 from hakoniwa_core.trade import tenders as trade_tenders  # noqa: E402
 
@@ -44,7 +45,7 @@ def queue_steam(world, defs, config, counts: Counter) -> None:
         queue_orders(world.islands[i], plan.orders)
         world.islands[i].ext[npc.MEMORY_KEY] = plan.memory
         for (kind, payload), reason in zip(plan.orders, plan.reasons, strict=True):
-            if reason != "標準の計画":
+            if reason != AUTOPLAN_REASON:
                 key = kind if kind != "build" else f"build:{payload.get('facility')}"
                 counts[f"{i}:{key}"] += 1
 

@@ -54,6 +54,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
 from hakoniwa_core.economy.prices import unit_cost
+from hakoniwa_core.i18n import gettext
 from hakoniwa_core.npc.mind import Context, Proposal
 from hakoniwa_core.state import ORDER_PENDING, IslandState, WorldState
 from hakoniwa_core.trade import contracts as trade_contracts
@@ -329,7 +330,7 @@ def _plan_island(ctx: Context, island: IslandState, memory: dict[str, Any]) -> l
         memory["demand"] = {y: history[y] for y in keep}
         plan = _make_plan(world, island, defs, config, cal, now, counted, memory)
         memory["plan"] = plan
-        why = "停電" if blackout and not cal.year_start else "年の見通し"
+        why = gettext("停電") if blackout and not cal.year_start else gettext("年の見通し")
         proposals += _secure_fuel(world, island, defs, config, cal.turn, counted, plan, memory, why)
         proposals += _explore(island, defs, config, counted, plan, why)
     proposals += _start_build(island, defs, config, cal.turn, counted, plan, memory)
@@ -408,10 +409,9 @@ def _start_build(
     payload: dict[str, Any] = {"facility": kind, "x": pos[0], "y": pos[1]}
     if len(defs.facilities[kind]["recipes"]) > 1:
         payload["recipe"] = rname
-    why = (
-        f"電気の見通し: {HORIZON_YEARS} 年先に要る {_fmt(plan['target'])} に、発電の力 "
-        f"{_fmt(plan['have'])} では足りないので建てる"
-    )
+    why = gettext(
+        "電気の見通し: {years} 年先に要る {target} に、発電の力 {have} では足りないので建てる"
+    ).format(years=HORIZON_YEARS, target=_fmt(plan["target"]), have=_fmt(plan["have"]))
     out = [Proposal("build", payload, why, NAME)]
     line = autoplan._power_line(island, defs, pos)
     if line:
@@ -419,13 +419,13 @@ def _start_build(
             Proposal(
                 "build_power_line",
                 {"tiles": [list(p) for p in line[:64]]},
-                "建てる発電所を送電網につなぐ",
+                gettext("建てる発電所を送電網につなぐ"),
                 NAME,
             )
         )
     road = autoplan._road_order(island, defs, config, pos)
     if road is not None:
-        out.append(Proposal(road[0], road[1], "建てる発電所に道路を引く", NAME))
+        out.append(Proposal(road[0], road[1], gettext("建てる発電所に道路を引く"), NAME))
     memory["building_turn"] = turn
     return out
 
@@ -473,10 +473,10 @@ def _secure_fuel(
             "deadline": min(3, config.get("trade.tender.max_open_turns")),
             "delivery": "market",
         }
-        reason = (
-            f"{why}: 火力の燃料（{fuel}）を圏の市場に頼っているので、"
-            f"{HORIZON_YEARS} 年の契約で押さえる（上限は今の値段 {cap}）"
-        )
+        reason = gettext(
+            "{why}: 火力の燃料（{good}）を圏の市場に頼っているので、{years} 年の契約で押さえる"
+            "（上限は今の値段 {cap}）"
+        ).format(why=why, good=defs.name("goods", fuel), years=HORIZON_YEARS, cap=cap)
         out.append(Proposal("open_tender", payload, reason, NAME))
         memory["tender"] = {"good": fuel, "turn": turn, "qty": need[fuel]}
     return out
@@ -524,10 +524,9 @@ def _explore(
     site = _explore_site(island, defs, config, COAL)
     if site is None:
         return []
-    reason = (
-        f"{why}: 発電の燃料を外に頼っている（か足りない）ので、島の石炭を探す"
-        f"（探鉱 {config.get('explore.turns')} か月）"
-    )
+    reason = gettext(
+        "{why}: 発電の燃料を外に頼っている（か足りない）ので、島の{good}を探す（探鉱 {turns} か月）"
+    ).format(why=why, good=defs.name("goods", COAL), turns=config.get("explore.turns"))
     return [Proposal("explore", {"resource": COAL, "x": site[0], "y": site[1]}, reason, NAME)]
 
 
