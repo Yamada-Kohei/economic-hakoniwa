@@ -32,6 +32,7 @@ GDP: 輸出は売り手の島の商社の売上（契約は国の倉庫の売り
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -281,6 +282,8 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
 
     def run(self) -> None:
+        for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+            traders.release_contract_hold(island)
         self._intercept()
         self._unload()
         for i in self.ids:
@@ -443,9 +446,28 @@ class _Round:
             self._deliver(island, s, port)
         self.state["shipments"] = sorted(waiting, key=lambda s: s["id"])
 
+    def _cold_chain(self, s: dict[str, Any]) -> list[list[int]]:
+        """傷みやすい荷の組の作られたターンを、船の上で傷みが進まなかった分だけ後ろへずらす
+        （trade.transit_aging。冷蔵・冷凍の船で運ぶ間は、航海のターンのうちこの割合だけ持ち越せる
+        期間を使う。1 で前と同じ、0 で船の上では傷まない）。前は片道 2 ターンの島から肉（持ち越し
+        3 ターン）を買うと、往復 4 ターンの間に古くなり、着いた次の市場の段の終わりに残りを全部
+        捨てていた（公開世界の倭国。契約で輸入した肉の多くを毎ターン捨てていた）。"""
+        batches = s["batches"]
+        if self.defs.goods[s["good"]].get("shelf_life") is None:
+            return batches
+        aging = self.config.get("trade").get("transit_aging", 1)
+        voyage = max(0, self.turn - s.get("loaded", self.turn))
+        shift = voyage - math.floor(voyage * aging + 1e-9)
+        if shift <= 0:
+            return batches
+        moved: dict[str, list[list[int]]] = {}
+        for made, qty in batches:
+            stock.put_batches(moved, s["good"], [[min(made + shift, self.turn), qty]])
+        return moved.get(s["good"], [])
+
     def _deliver(self, island: IslandState, s: dict[str, Any], port: Facility | None) -> None:
         here = self.islands[island.id]
-        good, batches = s["good"], s["batches"]
+        good, batches = s["good"], self._cold_chain(s)
         qty = sum(q for _, q in batches)
         f = island.facility(s["facility"]) if s.get("facility") is not None else None
         if f is not None and not is_trader(self.config, f):
