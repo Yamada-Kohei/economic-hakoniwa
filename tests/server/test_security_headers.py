@@ -22,6 +22,9 @@ from tests.server.busy_world import build
 from tests.server.test_all_screens import ISLAND_PAGES, _clients
 from tests.server.test_settings import load_default_settings, load_settings
 
+# 画面を開く試験は DB を読む（順番に頼らず、全部に付ける）
+pytestmark = pytest.mark.django_db
+
 REPORT_ONLY = "Content-Security-Policy-Report-Only"
 ENFORCE = "Content-Security-Policy"
 
