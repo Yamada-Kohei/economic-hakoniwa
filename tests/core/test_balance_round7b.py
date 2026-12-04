@@ -407,8 +407,8 @@ def test_standard_plan_builds_assembly_and_parts_plants_together(game, base):
 
 
 def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, monkeypatch):
-    """W-300（autoplan.supplier_first）: 部品を島で誰も作っておらず、部品の材料が手元にあれば、
-    自動車工場より先に部品工場を候補に挙げる（前は自動車工場が建ってから部品工場の工事が始まり、
+    """W-300（autoplan.supplier_first に挙げた財）: 部品を島で誰も作っておらず、部品の材料が
+    手元にあれば、自動車工場より先に部品工場を候補に挙げる（前は自動車工場が建ってから部品工場の工事が始まり、
     資材の取り合いで 36 ターン遅れた）。切では今までどおり自動車工場が先。"""
     world = copy.deepcopy(base)
     defs, config = game.defs, game.config
@@ -441,7 +441,10 @@ def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, m
         return [k for k, _ in planned]
 
     assert "auto_parts_plant" not in order()
-    monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": True})
+    # 挙げていない財（化学品）では先に挙げない
+    monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": ["chemicals"]})
+    assert "auto_parts_plant" not in order()
+    monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": ["auto_parts"]})
     kinds = order()
     assert kinds.index("auto_parts_plant") < kinds.index("automobile_plant")
     # 部品工場が工事に入れば、もう先に挙げない（工事中も作る物に数える）

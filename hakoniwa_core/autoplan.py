@@ -314,7 +314,7 @@ def _raw_first(
     手当てを先に決めてから建てる。鉱山が建てられなければ（場所がない、資材がない）、今までどおり
     その施設を建てる。"""
     power = config.get("power.good")
-    suppliers = config.raw.get("autoplan", {}).get("supplier_first", False)
+    suppliers = frozenset(config.raw.get("autoplan", {}).get("supplier_first") or ())
     for kind, rname in candidates:
         present = {good for f in island.facilities for good in fac.recipe_of(defs, f)["outputs"]}
         traded = _traded(island, config)
@@ -326,7 +326,7 @@ def _raw_first(
                 c for c in _producers(defs, config, island, good) if _feasible(defs, island, *c)
             )
         if suppliers:
-            yield from _suppliers_first(island, defs, config, inputs, present | traded)
+            yield from _suppliers_first(island, defs, config, inputs, present | traded, suppliers)
         yield (kind, rname)
 
 
@@ -336,10 +336,11 @@ def _suppliers_first(
     config: GameConfig,
     inputs: list[str],
     at_hand: set[str] | frozenset[str],
+    suppliers: frozenset[str],
 ) -> Iterator[tuple[str, str]]:
-    """W-300（autoplan.supplier_first）: 候補の施設の投入財のうち、鉱業資源でない作る物（部品・
-    化学品など）で、島のどの施設（工事中を含む）も作っておらず貿易でも手に入らない物を作る施設を、
-    その施設の前に。作る施設の投入財が手元にある物だけ（無ければ今までどおり、使う施設が建ってから
+    """W-300（autoplan.supplier_first の財）: 候補の施設の投入財のうち、設定に挙げた財（自動車の
+    部品）で、島のどの施設（工事中を含む）も作っておらず貿易でも手に入らない物を作る施設を、その
+    施設の前に。作る施設の投入財が手元にある物だけ（無ければ今までどおり、使う施設が建ってから
     足りない投入財として候補に挙がる）。
 
     前は使う施設（自動車工場）が先に建ち、部品工場は自動車工場ができて部品が足りなくなってから
@@ -348,7 +349,7 @@ def _suppliers_first(
     部品の仕入れ先を先に手当てしてから動かす。"""
     power = config.get("power.good")
     for good in inputs:
-        if good == power or good in at_hand or good in island.resources:
+        if good not in suppliers or good == power or good in at_hand or good in island.resources:
             continue
         yield from (
             c
