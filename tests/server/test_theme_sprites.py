@@ -308,3 +308,15 @@ def test_flag_anchor_on_every_look(theme_dir: Path) -> None:
                 assert "flag_anchor" in other_spec, (
                     f"{other}: {key} に国旗の位置があるので、この絵にも flag_anchor が要ります"
                 )
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_no_tilde_in_sprite_file_names(theme_dir: Path) -> None:
+    """絵のファイル名に ~ を使わない（パターンの印 ~2 はファイル名では -v2。docs/map-art.md）。
+
+    Windows はファイルに短い名前（8.3 形式。school@s3.svg → SCHOOL~2.SVG）を付けるので、
+    school~2.svg のような名前は先に置いたファイルの短い名前とぶつかり、Steam 版の包みを広げると
+    絵が欠ける（12-04 に起きた）。
+    """
+    tilde = [p.relative_to(theme_dir).as_posix() for p in theme_dir.rglob("*") if "~" in p.name]
+    assert not tilde, f"ファイル名に ~ があります（-v にしてください）: {tilde}"

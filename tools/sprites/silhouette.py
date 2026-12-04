@@ -7458,7 +7458,8 @@ SHAPES["overlay/pylon"] = pylon("u")
 SHAPES["overlay/pylon@y"] = pylon("v")
 
 # 複数パターンの絵（建てた時に 1 つに決まる。theme.yaml の sprite_variants）。名前のままが 1 つ目、
-# ~2・~3 が 2 つ目・3 つ目。規模の段がある施設は、パターンごとに全部の段を描く
+# ~2・~3 が 2 つ目・3 つ目（ファイル名は -v2・-v3。sprite_file）。
+# 規模の段がある施設は、パターンごとに全部の段を描く
 SHAPES["facility/trading"] = trading_glass()
 SHAPES["facility/trading~2"] = trading_twin()
 SHAPES["facility/trading~3"] = trading_round()
@@ -7557,6 +7558,16 @@ MAX_PLAIN_BYTES = (
 )
 
 
+def sprite_file(name: str) -> str:
+    """絵の名前（theme.yaml の名前）からファイル名（拡張子なし）。パターンの印 ~ は -v に替える。
+
+    Windows はファイルに短い名前（8.3 形式。school@s3.svg → SCHOOL~2.SVG）を付けるので、
+    名前に ~数字 の入ったファイル（school~2.svg）を置くと、先に置いたファイルの短い名前と
+    ぶつかって置けないことがある（12-04 Steam 版の包みの展開で起きた）。
+    """
+    return name.replace("~", "-v")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path)
@@ -7567,12 +7578,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.spare:
         for name, prims in ALTERNATES.items():
-            path = args.spare / f"{name}.svg"
+            path = args.spare / f"{sprite_file(name)}.svg"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(render(prims, STYLES[args.style]), encoding="utf-8")
         print(f"別の案 {len(ALTERNATES)} 枚を {args.spare} に書きました")
     for name, prims in SHAPES.items():
-        path = args.out / f"{name}.svg"
+        path = args.out / f"{sprite_file(name)}.svg"
         path.parent.mkdir(parents=True, exist_ok=True)
         canvas = (28, 28, -18, -4) if name.startswith("unit/") else None
         svg = render(prims, STYLES[args.style], canvas=canvas)
