@@ -177,3 +177,63 @@ def test_nothing_is_added_while_orders_wait(game, warmed):  # noqa: F811
 
     island.orders.append(OrderState(id=999, seq=999, kind="set_taxes", payload={}))
     assert power.ministry(_ctx(game, world, [NO_COAL], 49)) == {}
+
+
+def _fuel_not_arriving(island, game):  # noqa: F811
+    """島の石炭の火力に「燃料の残りが少ない」の知らせ（UI-87）が出ている形。"""
+    from hakoniwa_core.economy import power_fuel_notice
+
+    for f in island.facilities:
+        if f.kind == "thermal_power_plant" and f.recipe == "default" and f.built:
+            f.economy[power_fuel_notice.NOTICES] = {
+                "active": [{"kind": power_fuel_notice.LOW, "args": {"good": "coal"}}]
+            }
+
+
+def test_imports_that_stop_arriving_are_not_counted_and_replanned_at_once(
+    game,
+    warmed,  # noqa: F811
+):
+    """複数の島が同じ圏の石炭を当てにしていて、同時に届かなくなった場面（Codex の意見 ②）。前の
+    月の圏の売りがあっても、届いていない火力は数えず、年を待たずに見直し、その石炭に頼る火力は
+    もう建てない。"""
+    world = copy.deepcopy(warmed)
+    ids = [1, NO_COAL]
+    for i in ids:
+        island = world.islands[i]
+        _clear_pending(island)
+        island.resources = [g for g in island.resources if g not in ("coal", "copper_ore")]
+        _bloc_sells(island, {"coal"}, {"coal": 1000})
+        _fuel_not_arriving(island, game)
+    ctx = _ctx(game, world, ids, 50)  # 年の方針の月ではない
+    for i in ids:
+        ctx.memory[i]["power"] = {"plan": {"year": 4, "turn": 49, "builds": [], "have": 0}}
+    out = power.ministry(ctx)
+    for i in ids:
+        island = world.islands[i]
+        counted = [
+            p for p in power.plants(world, island, game.defs, game.config) if p.fuel == "coal"
+        ]
+        assert counted and all(p.source == "short" and p.output == 0 for p in counted)
+        assert not [
+            o
+            for o in power.options(world, island, game.defs, game.config)
+            if o.fuel == "coal" and o.source == "market"
+        ]
+        plan = ctx.memory[i]["power"]["plan"]
+        assert plan["turn"] == 50  # 年を待たずに立て直した
+        assert all(r != "thermal_power_plant" or rec != "default" for r, rec in plan["builds"])
+        reasons = [p.reason for p in out.get(i, [])]
+        assert any("燃料が届かない" in r for r in reasons), reasons
+
+
+def test_fuel_that_arrives_keeps_counting(game, warmed):  # noqa: F811
+    world = copy.deepcopy(warmed)
+    island = world.islands[NO_COAL]
+    _bloc_sells(island, {"coal"})
+    for f in island.facilities:
+        if f.kind == "thermal_power_plant":
+            f.status = ""
+            f.economy.pop("fuel_notices", None)
+    counted = [p for p in power.plants(world, island, game.defs, game.config) if p.fuel == "coal"]
+    assert counted and all(p.source == "market" for p in counted)

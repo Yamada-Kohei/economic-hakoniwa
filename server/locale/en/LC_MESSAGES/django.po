@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 18:38+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 22:34+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1758,11 +1758,11 @@ msgstr "Amount of {what} per turn ({side})"
 msgid "{what}の値段"
 msgstr "Price of {what}"
 
-#: hakoniwa_core/npc/power.py:476
+#: hakoniwa_core/npc/power.py:513
 msgid "{why}: 火力の燃料（{good}）を圏の市場に頼っているので、{years} 年の契約で押さえる（上限は今の値段 {cap}）"
 msgstr "{why}: our thermal plants rely on the bloc market for fuel ({good}), so we secure it with a {years}-year contract (cap at today's price {cap})"
 
-#: hakoniwa_core/npc/power.py:527
+#: hakoniwa_core/npc/power.py:564
 msgid "{why}: 発電の燃料を外に頼っている（か足りない）ので、島の{good}を探す（探鉱 {turns} か月）"
 msgstr "{why}: our power fuel depends on imports (or falls short), so we search the island for {good} ({turns}-month survey)"
 
@@ -5982,7 +5982,7 @@ msgstr "Suspension Period"
 msgid "停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"
 msgstr "Wait for the suspension period to end, and check the supply of raw materials and electricity."
 
-#: hakoniwa_core/npc/power.py:333
+#: hakoniwa_core/npc/power.py:370
 msgid "停電"
 msgstr "Blackout"
 
@@ -11267,7 +11267,7 @@ msgstr "Year Boundary"
 msgid "年の終わりに、次の年の雨の量が決まります。平年の8割に届かない年は、水力発電所の出力が下がります。"
 msgstr "At the end of the year, the amount of rain for the next year is decided. In a year that does not reach 80% of a normal year, hydroelectric power plant output falls."
 
-#: hakoniwa_core/npc/power.py:333
+#: hakoniwa_core/npc/power.py:366
 msgid "年の見通し"
 msgstr "Annual outlook"
 
@@ -11425,11 +11425,11 @@ msgstr "The decision whether to build is also judged on the construction cost af
 msgid "建てるマスは、地形の合う空いた工業団地のマスのうち、通勤の範囲に要る人数の半分以上の雇える人がいて、運賃の率が一番低いマスです。"
 msgstr "The tile to build on is, among empty industrial park tiles with suitable terrain, one where at least half the needed number of people can be hired within commuting range, and with the lowest freight rate."
 
-#: hakoniwa_core/npc/power.py:428
+#: hakoniwa_core/npc/power.py:465
 msgid "建てる発電所に道路を引く"
 msgstr "Build roads to the new power plant"
 
-#: hakoniwa_core/npc/power.py:422
+#: hakoniwa_core/npc/power.py:459
 msgid "建てる発電所を送電網につなぐ"
 msgstr "Connect the new power plant to the grid"
 
@@ -15735,6 +15735,10 @@ msgstr "Fuel"
 #: server/templates/web/help.html:687
 msgid "燃料がなければ重機は動かず、その分は人を雇います。"
 msgstr "Without fuel, heavy machinery does not move, and people are hired for that portion instead."
+
+#: hakoniwa_core/npc/power.py:368
+msgid "燃料が届かない"
+msgstr "Fuel not arriving"
 
 #: server/templates/web/help.html:1065
 msgid "燃料の代わり"
@@ -22094,7 +22098,7 @@ msgstr "Production methods that use Electronics consume Electronics every turn, 
 msgid "電気の公定価格を下げる・失業手当を出す"
 msgstr "Lower the official electricity price / pay unemployment benefits"
 
-#: hakoniwa_core/npc/power.py:412
+#: hakoniwa_core/npc/power.py:449
 msgid "電気の見通し: {years} 年先に要る {target} に、発電の力 {have} では足りないので建てる"
 msgstr "Power outlook: capacity {have} falls short of the {target} needed in {years} years, so we build"
 
