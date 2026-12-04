@@ -332,6 +332,7 @@ refinery:
     # 民営の見直しは変動費の利益で選ぶので、化学品が燃料より電力の増えた分以上に高いときだけ替わる
     petrochemical:
       requires_setting: firms.refinery_cracking
+      operating_variant: true
       inputs: {crude_oil: 10, electricity: 4}
       outputs: {fuel: 5, chemicals: 3}
   sprite: refinery
