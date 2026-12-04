@@ -35,6 +35,8 @@
 - HAKONIWA_VAPID_CONTACT: 通知の連絡先（mailto: か https://ホスト名。末尾の / は送れない）
 - HAKONIWA_HALL_PER_DAY: 1つの島が 24 時間に国際会議場に出せる声明の数（既定 10。出しすぎの歯止め）
 - HAKONIWA_BUG_REPORTS_PER_DAY: 1人が 24 時間に送れる不具合の報告の数（既定 10。送りすぎの歯止め）
+- HAKONIWA_STEAM_REPORTS_PER_IP_DAY: Steam 版からの不具合・要望の報告を、同じ接続元が 24 時間に
+  送れる数（既定 30。機械ごとの印 install は作り直せるので、IP でも歯止めをかける）
 - HAKONIWA_VERSION: ゲームの版（既定は git のコミットの頭 12 字）。不具合の報告に添え、
   静的ファイルの URL（/static/v-<版>/…）にも入れる。版が変わると URL が変わり、
   ブラウザや中継が古い CSS・JS を使わない
@@ -280,6 +282,7 @@ HAKONIWA_THROTTLE_KEEP_HOURS = int(os.environ.get("HAKONIWA_THROTTLE_KEEP_HOURS"
 HAKONIWA_LETTERS_PER_DAY = int(os.environ.get("HAKONIWA_LETTERS_PER_DAY", "50"))
 HAKONIWA_HALL_PER_DAY = int(os.environ.get("HAKONIWA_HALL_PER_DAY", "10"))
 HAKONIWA_BUG_REPORTS_PER_DAY = int(os.environ.get("HAKONIWA_BUG_REPORTS_PER_DAY", "10"))
+HAKONIWA_STEAM_REPORTS_PER_IP_DAY = int(os.environ.get("HAKONIWA_STEAM_REPORTS_PER_IP_DAY", "30"))
 HAKONIWA_BOARD_NEWCOMER_MINUTES = int(os.environ.get("HAKONIWA_BOARD_NEWCOMER_MINUTES", "1"))
 HAKONIWA_BOARD_INTERVAL_SECONDS = int(os.environ.get("HAKONIWA_BOARD_INTERVAL_SECONDS", "10"))
 HAKONIWA_BOARD_POSTS_PER_DAY = int(os.environ.get("HAKONIWA_BOARD_POSTS_PER_DAY", "200"))

@@ -620,7 +620,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 98 個、うち仮の決まりの表にあるもの 0 個。
+決まり 99 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -668,7 +668,7 @@
 | UI-42 | 賞は記録を持たず、そのつどターンログと統計から数える（巻き戻せば賞も巻き戻る） | 決定（4-1 ③） | tests/server/test_news_awards.py |
 | UI-43 | 記念碑は命令 `build`（`facility` に `monument_…` | 決定（4-1 ④） | tests/server/test_monuments.py |
 | UI-44 | 財政の画面の「予算と使った額」（と、予算の命令の入力欄）に、項目ごとに目安を出す | 決定（画面の直し W-143） | tests/server/test_reports.py |
-| UI-45 | 不具合の報告: ログインした人は画面のどこからでも「不具合を報告」を開ける | 決定（画面の直し W-146） | tests/server/test_feedback.py |
+| UI-45 | 不具合の報告: ログインした人は画面のどこからでも「不具合・要望を送る」を開ける（要望の追加は … | 決定（画面の直し W-146） | tests/server/test_feedback.py |
 | UI-46 | 掲示板の画面（`/board/` 板の一覧と最近のスレッド、`/board/b/<板>/` スレ… | 決定（W-147） | tests/server/test_ai_parity.py、tests/server/test_board.py |
 | UI-47 | ログインの試しすぎには上限を置く（通常のログインと管理画面のログインの両方、同じ記録を使う） | 決定（10-26、ChatGPT が書いた依頼を本人が貼ったもの） | tests/server/test_rate_limits.py |
 | UI-48 | AI 用の鍵の処理数の上限は、HTTP の送信数ではなく処理の数で数える: `/api/` の呼… | 決定（10-26、同上） | tests/server/test_rate_limits.py |
@@ -722,6 +722,7 @@
 | UI-96 | 更新のお知らせ（2026-11-15、セビーリャさん「更新があった時には最初アクセスした時だけポ… | 決定 | tests/server/test_site_notices.py |
 | UI-97 | 幸福度の内訳（W-172、2026-11-14）: 経済の画面の「幸福度を調べる」に、持ち主だけ… | 決定 | tests/server/test_happiness_parts.py |
 | UI-98 | 飢えの前に気づける合図（2026-12-02、むぎの提案・掲示板 #7819）: 1200 ター… | 決定 | tests/server/test_food_signal.py |
+| UI-99 | 報告に画面の写真を 1 枚付けられ、要望も同じ窓で送れ、Steam 版からも同じ報告を送れる（2… | 決定 | tests/server/test_feedback_shots.py |
 
 ## [12 確かめ方](12-checks.md)
 

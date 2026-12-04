@@ -662,7 +662,7 @@ msgid "AI で遊ぶの目次"
 msgstr "Contents: Playing with an AI"
 
 #: server/templates/web/help_ai.html:294
-msgid "AI に report_bug で運営に報告させるか、画面の上の「不具合を報告」から送ってください。"
+msgid "AI に report_bug で運営に報告させるか、画面の上の「不具合・要望を送る」から送ってください。"
 msgstr "Have the AI report to management with report_bug, or send it from \"Report a bug\" at the top of the screen."
 
 #: server/templates/web/help_ai.html:15
@@ -1864,7 +1864,7 @@ msgid "「ターンの新聞」の画面では、そのターンに起きた見�
 msgstr "On the \"Turn Newspaper\" screen, you can read the headline events of that turn in the form of a newspaper front page. The lead story is a milestone event, and a map clipping is attached only to the newest turn's newspaper. You can also move to the previous and next turns' newspapers."
 
 #: server/templates/web/terms.html:54
-msgid "「不具合を報告」には、書いた文に、開いていた画面・ターン・ゲームの版・直前の命令などを自動で添えます。"
+msgid "「不具合・要望を送る」には、書いた文に、開いていた画面・ターン・ゲームの版・直前の命令などを自動で添えます。"
 msgstr "\"Report a bug\" automatically attaches the screen open, turn, game version, previous orders and so on to what you write."
 
 #: server/web/display.py:1136
@@ -3404,7 +3404,7 @@ msgid "アカウント"
 msgstr "Account"
 
 #: server/templates/web/terms.html:23
-msgid "アカウントそのものを消したいときは、「不具合を報告」の「そのほか」で知らせてください。管理者が手で消します。"
+msgid "アカウントそのものを消したいときは、「不具合・要望を送る」の「そのほか」で知らせてください。管理者が手で消します。"
 msgstr "If you want to delete the account itself, notify via \"Other\" in \"Report a bug\". The administrator deletes it manually."
 
 #: server/templates/web/terms.html:18
@@ -3412,7 +3412,7 @@ msgid "アカウントと国"
 msgstr "Account and country"
 
 #: server/templates/web/terms.html:20
-msgid "アカウントは 1 人 1 つ、国は 1 つのアカウントに 1 つです。1 人で何か国も持つことはできません（家族などで同じ接続元から登録したいときは、先に登録した人が「不具合を報告」の「そのほか」で知らせてください）。"
+msgid "アカウントは 1 人 1 つ、国は 1 つのアカウントに 1 つです。1 人で何か国も持つことはできません（家族などで同じ接続元から登録したいときは、先に登録した人が「不具合・要望を送る」の「そのほか」で知らせてください）。"
 msgstr "One account per person, one country per account. One person cannot hold multiple countries (if family members etc. want to register from the same connection source, the person who registered first should notify via \"Other\" in \"Report a bug\")."
 
 #: server/web/mcp.py:973
@@ -3486,15 +3486,15 @@ msgid "ゲームの不具合かもしれない"
 msgstr "It may be a game bug"
 
 #: server/templates/web/terms.html:67
-msgid "ゲームの不具合とアカウントのこと: 画面の上の「不具合を報告」（ログインしているとき）"
+msgid "ゲームの不具合とアカウントのこと: 画面の上の「不具合・要望を送る」（ログインしているとき）"
 msgstr "Game bugs and account matters: \"Report a bug\" at the top of the screen (when logged in)"
 
 #: server/templates/web/help.html:78
-msgid "ゲームの不具合やおかしな表示を見つけたら、ログインしていれば画面の右上の ⚙ を開き、「不具合を報告」から送れます。書くのは何が起きたかだけで、開いていた画面・ターン・直前の命令などは自動で添わります。送ると報告番号が返ります。"
+msgid "ゲームの不具合やおかしな表示を見つけたら、ログインしていれば画面の右上の ⚙ を開き、「不具合・要望を送る」から送れます。書くのは何が起きたかだけで、開いていた画面・ターン・直前の命令などは自動で添わります。送ると報告番号が返ります。"
 msgstr "If you find a game bug or odd display, if logged in, open ⚙ at the top right of the screen and send from \"Report a bug\". Write only what happened; the screen open, turn, previous orders and so on are attached automatically. When sent, a report number is returned."
 
 #: server/templates/web/terms.html:32
-msgid "ゲームの不具合をわざと使って、ほかの国に損をさせたり大きく得をしたりすること（見つけたら「不具合を報告」で知らせてください）"
+msgid "ゲームの不具合をわざと使って、ほかの国に損をさせたり大きく得をしたりすること（見つけたら「不具合・要望を送る」で知らせてください）"
 msgstr "Deliberately using a game bug to make other countries lose or to gain greatly (if found, notify via \"Report a bug\")"
 
 #: server/web/mcp.py:1369
@@ -8261,11 +8261,11 @@ msgid "国と国の関係は平時・布告・戦争中・停戦中のいずれ�
 msgstr "Relations between countries are one of peacetime, declared, at war, or ceasefire."
 
 #: server/templates/board/index.html:8
-msgid "国どうしの公開の場です。ゲームの不具合は画面の上の「不具合を報告」へ、荒らしは書き込みの「通報」へ。公式の声明は国際会議場に出します。"
+msgid "国どうしの公開の場です。ゲームの不具合は画面の上の「不具合・要望を送る」へ、荒らしは書き込みの「通報」へ。公式の声明は国際会議場に出します。"
 msgstr "A public place between countries. For game bugs use \"Report a Bug\" at the top of the screen; for abuse use \"Report\" on the post. Official statements go to the International Conference Hall."
 
 #: server/templates/web/help.html:2625
-msgid "国どうしの公開の場です。読むのは誰でもでき、書くには登録してから少し（既定で 1 分）たってからログインして書きます。公式の声明は国際会議場、ゲームの不具合は画面の上の「不具合を報告」へ。掲示板の「通報」は荒らしや不適切な書き込みを管理者に知らせる窓口です。"
+msgid "国どうしの公開の場です。読むのは誰でもでき、書くには登録してから少し（既定で 1 分）たってからログインして書きます。公式の声明は国際会議場、ゲームの不具合は画面の上の「不具合・要望を送る」へ。掲示板の「通報」は荒らしや不適切な書き込みを管理者に知らせる窓口です。"
 msgstr "A public place between countries. Anyone can read; to write, register, wait a little (1 minute by default), then log in and write. Official statements go to the International Conference Hall; game bugs go to \"Report a Bug\" at the top of the screen. The board's \"Report\" is the contact point for telling administrators about abuse or inappropriate posts."
 
 #: server/templates/hall/hall.html:8
@@ -20635,7 +20635,7 @@ msgid "通報"
 msgstr "Report"
 
 #: server/templates/web/help.html:2752
-msgid "通報は、荒らしや不適切な書き込みを管理者に知らせる窓口です。ゲームの不具合は画面の上の「不具合を報告」へ。"
+msgid "通報は、荒らしや不適切な書き込みを管理者に知らせる窓口です。ゲームの不具合は画面の上の「不具合・要望を送る」へ。"
 msgstr "Reports are a contact point for telling administrators about trolling or inappropriate posts. For game bugs, use \"Report a Bug\" at the top of the screen."
 
 #: server/templates/web/log.html:17
