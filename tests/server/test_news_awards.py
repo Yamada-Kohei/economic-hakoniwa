@@ -286,6 +286,11 @@ def test_help_api_lists_pages_and_reads_one_by_headings(world):
     assert first_year["level"] == 2 and "建国の直後" in first_year["text"]
     assert "目次" not in headings  # ページ内の目次（nav）は文字にしない
     assert "<" not in first_year["text"]
+    assert any(
+        b["type"] == "dt" for b in first_year["blocks"]
+    )  # 用語・段落・箇条書き・表に分かれる
+    tables = [b for s in data["sections"] for b in s["blocks"] if b["type"] == "table"]
+    assert tables and tables[0]["head_rows"] == 1 and len(tables[0]["rows"][0]) == 4  # 体制の表
     assert Client().get("/api/help?which=nope").status_code == 404
     for p in pages:  # どの手引きも読める
         assert Client().get(f"/api/help?which={p['which']}").json()["sections"]
