@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 02:43+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 08:45+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -936,9 +936,9 @@ msgstr "IDs change per board and per day, and identify the same person writing o
 msgid "ID を NG"
 msgstr "Block ID"
 
-#: server/web/api.py:1222
-#: server/web/api.py:1361
-#: server/web/founding.py:79
+#: server/feedback/api.py:67
+#: server/feedback/api.py:61
+#: server/feedback/api.py:65
 msgid "JSON で送ってください"
 msgstr "Please send in JSON"
 
@@ -1143,6 +1143,10 @@ msgstr "id is the order number (the id in summary's orders.pending)"
 #: server/web/api.py:1297
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
+
+#: server/feedback/services.py:284
+msgid "install は 32 字の 16 進（0-9・a-f）で送ってください"
+msgstr "Send install as 32 hexadecimal characters (0-9, a-f)."
 
 #: server/web/mcp.py:517
 msgid "intro・era・new_era のどれかを指定してください"
@@ -2586,6 +2590,10 @@ msgstr "Only the owner can change this island's orders"
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
 
+#: server/feedback/services.py:319
+msgid "この接続元からの報告が多すぎます。しばらく待ってください"
+msgstr "Too many reports from this connection. Please wait a while."
+
 #: server/templates/accounts/signup.html:5
 msgid "この接続元からは、すでに登録されています。1人1つのアカウントでお願いします。"
 msgstr "From this connection source, registration has already been made. Please use one account per person."
@@ -3490,8 +3498,8 @@ msgid "ゲームの不具合とアカウントのこと: 画面の上の「不�
 msgstr "Game bugs and account matters: \"Report a bug\" at the top of the screen (when logged in)"
 
 #: server/templates/web/help.html:78
-msgid "ゲームの不具合やおかしな表示を見つけたら、ログインしていれば画面の右上の ⚙ を開き、「不具合・要望を送る」から送れます。書くのは何が起きたかだけで、開いていた画面・ターン・直前の命令などは自動で添わります。送ると報告番号が返ります。"
-msgstr "If you find a game bug or odd display, if logged in, open ⚙ at the top right of the screen and send from \"Report a bug\". Write only what happened; the screen open, turn, previous orders and so on are attached automatically. When sent, a report number is returned."
+msgid "ゲームの不具合やおかしな表示を見つけたら、ログインしていれば画面の右上の ⚙ を開き、「不具合・要望を送る」から送れます。書くのは何が起きたか（こうしてほしい、でもかまいません）だけで、開いていた画面・ターン・直前の命令などは自動で添わります。画面の写真（スクリーンショット）も 1 枚付けられます。送ると報告番号が返ります。"
+msgstr "If you find a game bug or odd display, if logged in, open ⚙ at the top right of the screen and send from "Send a bug report or request". Write only what happened (or what you would like; either is fine); the screen open, turn, previous orders and so on are attached automatically. You can also attach one screenshot. When sent, a report number is returned."
 
 #: server/templates/web/terms.html:32
 msgid "ゲームの不具合をわざと使って、ほかの国に損をさせたり大きく得をしたりすること（見つけたら「不具合・要望を送る」で知らせてください）"
@@ -3597,6 +3605,10 @@ msgstr "Service sales volume (per turn)"
 #: server/templates/web/help.html:2282
 msgid "サービス収支は、他国の船の運賃と港の使用料です。現在の船の運賃と港の使用料は自国の業者に払うため、サービス収支はゼロです。"
 msgstr "The services balance consists of freight charges for other countries' ships and port fees. Freight charges and port fees are currently paid to domestic operators, so the services balance is zero."
+
+#: server/templates/base.html:86
+msgid "スクリーンショットを選ぶか、内容の欄に貼り付けてください（1 枚。大きければ自動で小さくします）。"
+msgstr "Pick a screenshot or paste it into the details box (one image; large ones are shrunk automatically)."
 
 #: server/templates/web/help_chain.html:34
 msgid "スマホでは図を横にずらして見られます。"
@@ -4285,14 +4297,14 @@ msgstr "Goods with a floor set are not put out for markdowns of unsold stock."
 msgid "下限を高くしても買い手が増えるとは限りません。"
 msgstr "Raising the floor does not necessarily increase buyers."
 
-#: server/templates/base.html:40
-#: server/templates/base.html:78
-msgid "不具合を報告"
-msgstr "Report a bug"
-
 #: server/web/mcp.py:1368
 msgid "不具合を報告する"
 msgstr "Report a bug"
+
+#: server/templates/base.html:40
+#: server/templates/base.html:78
+msgid "不具合・要望を送る"
+msgstr "Send a bug report or request"
 
 #: server/templates/web/help.html:2583
 msgid "不可侵や同盟を破る宣戦・賠償の未払い・経済の条項の違反は、違反として記録されます。"
@@ -5406,16 +5418,12 @@ msgid "体制を選び直す"
 msgstr "Re-Choose the Regime"
 
 #: server/templates/base.html:79
-msgid "何が起きたかだけ書いてください。開いていた画面・ターン・ゲームの版・直前の命令などは自動で添えます。"
-msgstr "Please write only what happened. The screen you had open, the turn, the game version, and your last orders are attached automatically."
+msgid "何が起きたか、どうしてほしいかだけ書いてください。開いていた画面・ターン・ゲームの版・直前の命令などは自動で添えます。"
+msgstr "Please write only what happened or what you would like. The screen you had open, the turn, the game version, and your last orders are attached automatically."
 
 #: server/web/mcp.py:1378
 msgid "何が起きたか（2000 字まで）"
 msgstr "What happened (up to 2000 characters)"
-
-#: server/templates/base.html:80
-msgid "何が起きましたか"
-msgstr "What happened?"
 
 #: server/web/views.py:547
 msgid "何をするのか分かりません"
@@ -6504,6 +6512,7 @@ msgid "兵（現在 / 定員）"
 msgstr "Soldiers (Current / Capacity)"
 
 #: server/web/models.py:80
+#: server/templates/base.html:80
 #: server/templates/board/ng.html:16
 msgid "内容"
 msgstr "Details"
@@ -9644,6 +9653,7 @@ msgstr "Only a valid contract can have a change proposed. Enter only the items t
 msgid "変更後は混乱期間となり、生産性と政情の目標が下がって、期間中はもう一度変更できません。"
 msgstr "After the change there is a confusion period; productivity and the stability target fall, and it cannot be changed again during the period."
 
+#: server/templates/base.html:87
 #: server/templates/board/ng.html:21
 msgid "外す"
 msgstr "Remove"
@@ -13937,6 +13947,10 @@ msgstr "Not yet tallied. It will be shown after the first turn's update."
 msgid "未集計・未観測やグラフの欠測は、観測した結果が 0 の場合と区別します。市場の気配は売買成立を示すものではありません。"
 msgstr "Distinguish not-yet-tallied, unobserved, and missing graph data from cases where the observed result is 0. Market indications do not show that a trade has been completed."
 
+#: server/feedback/api.py:58
+msgid "本文が大きすぎます（画面の写真は 3MB まで）"
+msgstr "The request is too large (screenshots are limited to 3MB)."
+
 #: server/templates/web/help.html:2766
 msgid "本文と題名の長さ"
 msgstr "Length of Body and Title"
@@ -16243,6 +16257,31 @@ msgstr "The screen's contents"
 msgid "画面の使い方"
 msgstr "How to use this screen"
 
+#: server/feedback/services.py:164
+#: server/feedback/services.py:170
+msgid "画面の写真が大きすぎます（3MB まで）"
+msgstr "The screenshot is too large (3MB at most)."
+
+#: server/feedback/services.py:179
+msgid "画面の写真の縦横は %(side)s までです（いまは %(w)s×%(h)s）"
+msgstr "A screenshot can be at most %(side)s pixels on each side (now %(w)s×%(h)s)."
+
+#: server/feedback/services.py:176
+msgid "画面の写真は PNG か JPEG だけです"
+msgstr "Screenshots must be PNG or JPEG."
+
+#: server/feedback/services.py:159
+msgid "画面の写真は base64 の文字で送ってください"
+msgstr "Send the screenshot as a base64 string."
+
+#: server/feedback/services.py:168
+msgid "画面の写真を base64 として読めません"
+msgstr "The screenshot cannot be read as base64."
+
+#: server/templates/base.html:85
+msgid "画面の写真を付ける（任意）"
+msgstr "Attach a screenshot (optional)"
+
 #: server/templates/web/help_chain.html:18
 msgid "画面の幅に合わせる"
 msgstr "Fit to screen width"
@@ -18491,6 +18530,10 @@ msgstr "On a tile with a Fortress, the defending side's strength doubles."
 msgid "要塞は施設としてマスを使い、そのマスで守る部隊を強くします。"
 msgstr "A Fortress uses a tile as a facility and makes units defending on that tile stronger."
 
+#: server/templates/base.html:82
+msgid "要望（こうしてほしい）"
+msgstr "Request (what you would like us to do)"
+
 #: server/templates/web/help.html:3452
 msgid "見えなくなった艦隊は、前に見た場所とターン、艦隊の種類が記録に残ります。"
 msgstr "For a fleet that is no longer visible, the place and turn where it was last seen and the fleet type remain in the record."
@@ -20548,7 +20591,7 @@ msgstr "For a dispatch sent, the sending side can also tell whether the other pa
 msgid "送った公電はありません。"
 msgstr "There are no dispatches sent."
 
-#: server/templates/base.html:88
+#: server/templates/base.html:93
 msgid "送った報告"
 msgstr "Sent reports"
 
@@ -20568,7 +20611,7 @@ msgstr "Quantity Sent Out"
 msgid "送り方と上限"
 msgstr "Sending Method and Cap"
 
-#: server/templates/base.html:85
+#: server/templates/base.html:90
 #: server/templates/letters/new.html:6
 msgid "送る"
 msgstr "Send"
@@ -21578,7 +21621,7 @@ msgstr "A country with no orders for long may be put on suspension or made an un
 
 #: server/templates/base.html:58
 #: server/templates/base.html:72
-#: server/templates/base.html:85
+#: server/templates/base.html:90
 msgid "閉じる"
 msgstr "Close"
 
