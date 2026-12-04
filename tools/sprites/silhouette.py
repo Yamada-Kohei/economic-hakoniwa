@@ -2342,25 +2342,54 @@ def shipyard(s: Side, tier: int = 1) -> list[Prim]:
         hanging = s.box(0.47, 0.44, 0.59, 0.56, 19, 6, METAL, "#c3c8cc")
     else:
         hanging = s.box(0.46, 0.43, 0.6, 0.57, 18 + lift, 7, METAL, "#c3c8cc")
+    # 乾ドックの穴（地面より下）は、穴の口から見える所だけを描く。海が奥の絵では、穴の壁の外側の面が
+    # 手前を向き、そのまま描くと手前の隣のマスの上まで岸壁の側面が伸びる（12-05 の点検）。
+    # 海が手前の絵は、その面が水面に向くので今のまま
+    _, _, pit_u, pit_v = s.rect(0.14, 0.36, 0.79, 0.64)
+
+    def in_pit(prim: Prim) -> Prim:
+        if s.front:
+            return prim
+
+        def inside_u(q: tuple[float, float]) -> float:
+            return pit_u - ((q[0] - TILE_W / 2) / TILE_W + q[1] / TILE_H)
+
+        def inside_v(q: tuple[float, float]) -> float:
+            return pit_v - (q[1] / TILE_H - (q[0] - TILE_W / 2) / TILE_W)
+
+        for f in prim.faces:
+            f.points = _clip(_clip(f.points, inside_u), inside_v)
+        prim.faces = [f for f in prim.faces if len(f.points) >= 3]
+        return prim
+
+    def dock_wall(u0: float, v0: float, u1: float, v1: float) -> list[Prim]:
+        if s.front:
+            return [s.box(u0, v0, u1, v1, -6, 9, CONCRETE, PAVEMENT)]
+        below = in_pit(s.box(u0, v0, u1, v1, -6, 6, CONCRETE, PAVEMENT))
+        below.faces = [f for f in below.faces if f.shade != "top"]
+        return [below, s.box(u0, v0, u1, v1, 0, 3, CONCRETE, PAVEMENT)]
+
     return hide_front(
         s,
         [
             *basin(s, 0.18),
-            s.box(0.06, 0.06, 0.82, 0.36, -6, 9, CONCRETE, PAVEMENT),
+            *dock_wall(0.06, 0.06, 0.82, 0.36),
             s.box(0.06, 0.64, 0.82, 0.94, 0, 3, CONCRETE, PAVEMENT),
-            s.box(0.06, 0.36, 0.14, 0.64, -6, 9, CONCRETE, PAVEMENT),
-            s.box(0.14, 0.36, 0.79, 0.64, -6, 0.3, "#8d8a84"),
-            s.box(
-                0.79,
-                0.36,
-                0.82,
-                0.64,
-                SEA_Z if s.front else -6,
-                (-SEA_Z if s.front else 6) + 2,
-                "#6d7177",
+            *dock_wall(0.06, 0.36, 0.14, 0.64),
+            in_pit(s.box(0.14, 0.36, 0.79, 0.64, -6, 0.3, "#8d8a84")),
+            in_pit(
+                s.box(
+                    0.79,
+                    0.36,
+                    0.82,
+                    0.64,
+                    SEA_Z if s.front else -6,
+                    (-SEA_Z if s.front else 6) + 2,
+                    "#6d7177",
+                )
             ),
             *shed,
-            s.ship(0.2, 0.4, 0.78, 0.6, -5.7, 8, 0.16, RED),
+            in_pit(s.ship(0.2, 0.4, 0.78, 0.6, -5.7, 8, 0.16, RED)),
             s.ship(0.2, 0.4, 0.78, 0.6, 2.3, 5.5, 0.16, METAL, "#c3c8cc"),
             s.box(0.22, 0.43, 0.34, 0.57, 7.8, 6, WHITE),
             *([s.box(0.38, 0.44, 0.48, 0.56, 7.8, 5, METAL, "#c3c8cc")] if tier >= 2 else []),
