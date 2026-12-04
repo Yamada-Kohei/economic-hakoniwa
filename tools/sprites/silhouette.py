@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import argparse
 import math
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 TILE_W = 64
@@ -1992,8 +1993,8 @@ def prism(
 ) -> Prim:
     """足元が凸の多角形 points の柱。見えるのは上面と、手前（u か v の増える向き）を向いた側面。
 
-    side_color は側面ごとの色を返す関数 (a, b, (nu, nv)) -> (色, 明るさ)。
-    なければ c を面の向きで陰影する。
+    side_color は側面ごとの色を返す関数 (a, b, (nu, nv)) -> (色, 明るさ)。None を返した側面は
+    描かない。なければ c を面の向きで陰影する。
     """
     zt = z0 + h
     cu = sum(u for u, _ in points) / len(points)
@@ -2013,7 +2014,10 @@ def prism(
             shade = "slope_l" if nv > nu else "slope_r"
         pts = [iso(*a, z0), iso(*b, z0), iso(*b, zt), iso(*a, zt)]
         if side_color:
-            color, k = side_color(a, b, (nu, nv))
+            colored = side_color(a, b, (nu, nv))
+            if colored is None:
+                continue
+            color, k = colored
             faces.append(Face(shade, color, pts, k=k))
         else:
             faces.append(Face(shade, c, pts))
@@ -2028,6 +2032,11 @@ def basin(s: Side, w: float, a: float = 0.08, b: float = 0.92) -> list[Prim]:
     海が手前なら、水面を海の高さまで下げ、陸の側に岸壁の石の壁を立てる。縁の両端（v < a と v > b）は
     陸のまま残し、その切り口も描く（崖の色は theme.yaml の平地の側面）。海が奥なら、陸の縁に隠れて
     岸壁は見えないので、水面だけを陸の高さに描く。
+
+    手前の隣のマス（海が右下なら左下の隣）の上には何も描かない。マスの下の頂点より下に伸びる絵は、
+    地形を全部描いてから建物を描く地図（Steam 版）だと隣の陸の上に載って見えるので（12-05 本人の写真
+    「船の横に緑の出っ張り」）、手前の角の、隣を向いた側面は描かず、手前の角と隣に隠れる水面と岸壁は
+    切り落とす。隣が海の時は、地図が描くこのマスの崖がそのまま見える。
     """
     u0 = 1 - w
     if not s.front:
@@ -2039,15 +2048,23 @@ def basin(s: Side, w: float, a: float = 0.08, b: float = 0.92) -> list[Prim]:
             Prim((min(us), min(vs), max(us), max(vs)), 0.1, [Face("top", SEA_TOP, surface, k=1.0)]),
         )
 
+    sea_axis = 1 if s.swap else 0  # 海側の縁は、向きを移した後の u = 1（海が左下なら v = 1）
+
     def edge_color(
         p: tuple[float, float], q: tuple[float, float], n: tuple[float, float]
-    ) -> tuple[str, float | None]:
-        outer = (p[0] == q[0] == 1) or (p[1] == q[1] == 1)
-        if outer:
+    ) -> tuple[str, float | None] | None:
+        if p[sea_axis] == q[sea_axis] == 1:
             return (PLAIN_LEFT if n[1] > n[0] else PLAIN_RIGHT), 1.0
+        if p[1 - sea_axis] == q[1 - sea_axis] == 1:
+            return None  # 手前の隣のマスを向いた側面
         return QUAY, None
 
-    pts = [s.pt(u, v) for u, v in ((u0, a), (1, a), (1, b), (u0, b))]
+    # 海の高さの点は、陸の高さでは (u + d, v + d) の位置に見える。v + d > 1 で u <= v の所は
+    # 手前の角か手前の隣のマスに隠れる
+    d = -SEA_Z / TILE_H
+    c = 1 - d
+    cut = [(b, b), (c, c), (u0, c)] if u0 < c else [(b, b), (u0, u0)] if u0 < b else [(u0, b)]
+    pts = [s.pt(u, v) for u, v in ((u0, a), (1, a), (1, b), *cut)]
     us, vs = [u for u, _ in pts], [v for _, v in pts]
     water = Prim(
         (min(us), min(vs), max(us), max(vs)),
@@ -2077,7 +2094,13 @@ def basin(s: Side, w: float, a: float = 0.08, b: float = 0.92) -> list[Prim]:
     ]
     wall_pts = [s.pt(u0, a), s.pt(u0, b)]
     (wu0, wv0), (wu1, wv1) = wall_pts
-    wall_face = [iso(wu0, wv0, SEA_Z), iso(wu1, wv1, SEA_Z), iso(wu1, wv1, 0), iso(wu0, wv0, 0)]
+    wall_face = [
+        iso(wu0, wv0, SEA_Z),
+        iso(*s.pt(u0, min(b, c)), SEA_Z),
+        iso(wu1, wv1, SEA_Z * min(1.0, (1 - b) / d)),
+        iso(wu1, wv1, 0),
+        iso(wu0, wv0, 0),
+    ]
     wall = Prim(
         (min(wu0, wu1), min(wv0, wv1), max(wu0, wu1), max(wv0, wv1)),
         SEA_Z,
@@ -2096,33 +2119,100 @@ def basin(s: Side, w: float, a: float = 0.08, b: float = 0.92) -> list[Prim]:
     ]
     for c in corners:
         c.faces[-1].k = 1.0
+    # 手前の角の崖は、下の頂点より下（斜め手前のマスに重なる所）を描かない。斜め手前が海なら、
+    # 地図が描くこのマスの崖が同じ色でそこに見える
+    _, above = _front_edge(s)
+    front = corners[1]
+    for f in front.faces[:-1]:
+        f.points = _clip(f.points, above)
+    front.faces = [f for f in front.faces if len(f.points) >= 3]
     return [*tiered(0, water, *waves, wall), *corners]
+
+
+def _clip(
+    pts: list[tuple[float, float]], inside: Callable[[tuple[float, float]], float]
+) -> list[tuple[float, float]]:
+    """多角形 pts の、inside(p) >= 0 の側だけを残す（inside は p の 1 次式）。"""
+    out = []
+    for p, q in zip(pts, pts[1:] + pts[:1], strict=True):
+        fp, fq = inside(p), inside(q)
+        if fp >= 0:
+            out.append(p)
+        if (fp >= 0) != (fq >= 0):
+            k = fp / (fp - fq)
+            out.append((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+    return out
+
+
+def _front_edge(s: Side) -> tuple[Callable, Callable]:
+    """海が手前の絵の中の位置 p を測る 2 つの式。
+
+    下の頂点より海の側か（sea）、手前の隣との境の辺より上か（above）。どちらも 0 以上がその側。
+    """
+    mid = TILE_W / 2
+
+    def sea(p: tuple[float, float]) -> float:
+        return mid - p[0] if s.swap else p[0] - mid
+
+    def above(p: tuple[float, float]) -> float:
+        return TILE_H + sea(p) * TILE_H / TILE_W - p[1]
+
+    return sea, above
+
+
+def hide_front(s: Side, prims: list[Prim]) -> list[Prim]:
+    """海が手前の絵の、手前の隣のマス（海が右下なら左下の隣）に重なる所を切り落とす。
+
+    陸の高さより上の物はマスのひし形の下の 2 辺より下に出ないので、切り落とされるのは海の高さの物
+    （船の先など）の、手前の角か隣の陸に隠れるはずの所だけ。basin の説明を参照。
+    """
+    if not s.front:
+        return prims
+    sea, above = _front_edge(s)
+
+    def land(p: tuple[float, float]) -> float:
+        return -sea(p)
+
+    for prim in prims:
+        faces = []
+        for f in prim.faces:
+            if f.path or all(sea(p) >= -0.01 or above(p) >= -0.01 for p in f.points):
+                faces.append(f)
+                continue
+            parts = [_clip(f.points, sea), _clip(_clip(f.points, land), above)]
+            faces += [replace(f, points=part) for part in parts if len(part) >= 3]
+        prim.faces = faces
+    return prims
 
 
 def fishing_port(s: Side) -> list[Prim]:
     # 青い屋根の漁協の建物と魚の市場、岸壁、水の上に突き出た木の桟橋 2 本と、つないだ漁船、
     # 荷揚げの小さなクレーン
     wz = s.water_z
-    return [
-        *basin(s, 0.36),
-        *tiered(0, s.box(0.06, 0.06, 0.64, 0.94, 0, 0.6, CONCRETE, PAVEMENT)),
-        *s.house(0.1, 0.12, 0.4, 0.5, 10, 7, "v", WALL, "#4f8fb8"),
-        s.box(0.12, 0.58, 0.4, 0.86, 0.6, 7, WALL, "#4fa3c7"),
-        *[
-            prim
-            for v in (0.26, 0.66)
-            for prim in (
-                *[s.cylinder(u, v + 0.04, 0.012, wz, -wz + 0.2, c=TRUNK) for u in (0.78, 0.92)],
-                s.box(0.64, v, 0.96, v + 0.08, 0.2, 0.8, WOOD),
-            )
+    return hide_front(
+        s,
+        [
+            *basin(s, 0.36),
+            *tiered(0, s.box(0.06, 0.06, 0.64, 0.94, 0, 0.6, CONCRETE, PAVEMENT)),
+            *s.house(0.1, 0.12, 0.4, 0.5, 10, 7, "v", WALL, "#4f8fb8"),
+            s.box(0.12, 0.58, 0.4, 0.86, 0.6, 7, WALL, "#4fa3c7"),
+            *[
+                prim
+                for v in (0.26, 0.66)
+                for prim in (
+                    *[s.cylinder(u, v + 0.04, 0.012, wz, -wz + 0.2, c=TRUNK) for u in (0.78, 0.92)],
+                    s.box(0.64, v, 0.96, v + 0.08, 0.2, 0.8, WOOD),
+                )
+            ],
+            s.ship(0.7, 0.4, 0.94, 0.52, wz, 2.5, 0.07, WHITE, "#d8dde0"),
+            s.box(0.74, 0.42, 0.8, 0.5, wz + 2.5, 3, "#4f8fb8", WHITE),
+            # 赤い漁船は奥の桟橋の向こう。手前の端（v > 0.75）の水面は手前の角に隠れる
+            s.ship(0.68, 0.13, 0.9, 0.23, wz, 2.2, 0.06, "#c8473a", "#e8e2d6"),
+            s.box(0.72, 0.15, 0.77, 0.21, wz + 2.2, 2.6, WHITE),
+            s.box(0.58, 0.16, 0.62, 0.2, 0.6, 24, YELLOW),
+            *tiered(2, s.box(0.58, 0.16, 0.82, 0.2, 24.6, 2, YELLOW)),
         ],
-        s.ship(0.7, 0.4, 0.94, 0.52, wz, 2.5, 0.07, WHITE, "#d8dde0"),
-        s.box(0.74, 0.42, 0.8, 0.5, wz + 2.5, 3, "#4f8fb8", WHITE),
-        s.ship(0.68, 0.78, 0.9, 0.88, wz, 2.2, 0.06, "#c8473a", "#e8e2d6"),
-        s.box(0.72, 0.8, 0.77, 0.86, wz + 2.2, 2.6, WHITE),
-        s.box(0.58, 0.16, 0.62, 0.2, 0.6, 24, YELLOW),
-        *tiered(2, s.box(0.58, 0.16, 0.82, 0.2, 24.6, 2, YELLOW)),
-    ]
+    )
 
 
 def container_ship(s: Side, wz: float) -> list[Prim]:
@@ -2196,17 +2286,20 @@ def port(s: Side, tier: int = 1) -> list[Prim]:
             s.box(0.1, 0.42, 0.3, 0.52, 4, 13, WHITE),
             s.box(0.09, 0.41, 0.31, 0.53, 17, 1.5, ROOF_STEEL),
         ]
-    return [
-        *basin(s, 0.26),
-        *tiered(0, s.box(0.06, 0.06, 0.74, 0.94, 0, 4, CONCRETE, PAVEMENT)),
-        s.box(0.1, 0.1, 0.36, 0.38, 4, 9, WALL),
-        s.gable(0.1, 0.1, 0.36, 0.38, 13, 5, "u", ROOF_STEEL, WALL),
-        *office,
-        *[s.box(u, v, u + 0.22, v + 0.08, 4 + 4 * k, 4, col) for u, v, k, col in stacks],
-        *container_ship(s, wz),
-        *cranes,
-        *[s.cylinder(0.71, v, 0.02, 4, 2.5, c=IRON) for v in (0.14, 0.42, 0.66, 0.88)],
-    ]
+    return hide_front(
+        s,
+        [
+            *basin(s, 0.26),
+            *tiered(0, s.box(0.06, 0.06, 0.74, 0.94, 0, 4, CONCRETE, PAVEMENT)),
+            s.box(0.1, 0.1, 0.36, 0.38, 4, 9, WALL),
+            s.gable(0.1, 0.1, 0.36, 0.38, 13, 5, "u", ROOF_STEEL, WALL),
+            *office,
+            *[s.box(u, v, u + 0.22, v + 0.08, 4 + 4 * k, 4, col) for u, v, k, col in stacks],
+            *container_ship(s, wz),
+            *cranes,
+            *[s.cylinder(0.71, v, 0.02, 4, 2.5, c=IRON) for v in (0.14, 0.42, 0.66, 0.88)],
+        ],
+    )
 
 
 def shipyard(s: Side, tier: int = 1) -> list[Prim]:
@@ -2249,37 +2342,69 @@ def shipyard(s: Side, tier: int = 1) -> list[Prim]:
         hanging = s.box(0.47, 0.44, 0.59, 0.56, 19, 6, METAL, "#c3c8cc")
     else:
         hanging = s.box(0.46, 0.43, 0.6, 0.57, 18 + lift, 7, METAL, "#c3c8cc")
-    return [
-        *basin(s, 0.18),
-        s.box(0.06, 0.06, 0.82, 0.36, -6, 9, CONCRETE, PAVEMENT),
-        s.box(0.06, 0.64, 0.82, 0.94, 0, 3, CONCRETE, PAVEMENT),
-        s.box(0.06, 0.36, 0.14, 0.64, -6, 9, CONCRETE, PAVEMENT),
-        s.box(0.14, 0.36, 0.79, 0.64, -6, 0.3, "#8d8a84"),
-        s.box(
-            0.79,
-            0.36,
-            0.82,
-            0.64,
-            SEA_Z if s.front else -6,
-            (-SEA_Z if s.front else 6) + 2,
-            "#6d7177",
-        ),
-        *shed,
-        s.ship(0.2, 0.4, 0.78, 0.6, -5.7, 8, 0.16, RED),
-        s.ship(0.2, 0.4, 0.78, 0.6, 2.3, 5.5, 0.16, METAL, "#c3c8cc"),
-        s.box(0.22, 0.43, 0.34, 0.57, 7.8, 6, WHITE),
-        *([s.box(0.38, 0.44, 0.48, 0.56, 7.8, 5, METAL, "#c3c8cc")] if tier >= 2 else []),
-        *second_hull,
-        *[s.box(u, 0.12, u + 0.1, 0.3, 3, 2 + k, ROOF_STEEL) for k, u in enumerate(plate_us)],
-        *[s.box(0.5, v, 0.56, v + 0.06, 3, 31 + lift, YELLOW) for v in (0.12, 0.82)],
-        s.strut((0.53, 0.5, 34 + lift), (0.53, 0.5, 25 + lift), 0.6, IRON),
-        hanging,
-        *tiered(
-            2,
-            s.box(0.48, 0.08, 0.58, 0.92, 34 + lift, 6, YELLOW),
-            s.box(0.47, 0.44, 0.59, 0.56, 40 + lift, 4, WHITE),
-        ),
-    ]
+    # 乾ドックの穴（地面より下）は、穴の口から見える所だけを描く。海が奥の絵では、穴の壁の外側の面が
+    # 手前を向き、そのまま描くと手前の隣のマスの上まで岸壁の側面が伸びる（12-05 の点検）。
+    # 海が手前の絵は、その面が水面に向くので今のまま
+    _, _, pit_u, pit_v = s.rect(0.14, 0.36, 0.79, 0.64)
+
+    def in_pit(prim: Prim) -> Prim:
+        if s.front:
+            return prim
+
+        def inside_u(q: tuple[float, float]) -> float:
+            return pit_u - ((q[0] - TILE_W / 2) / TILE_W + q[1] / TILE_H)
+
+        def inside_v(q: tuple[float, float]) -> float:
+            return pit_v - (q[1] / TILE_H - (q[0] - TILE_W / 2) / TILE_W)
+
+        for f in prim.faces:
+            f.points = _clip(_clip(f.points, inside_u), inside_v)
+        prim.faces = [f for f in prim.faces if len(f.points) >= 3]
+        return prim
+
+    def dock_wall(u0: float, v0: float, u1: float, v1: float) -> list[Prim]:
+        if s.front:
+            return [s.box(u0, v0, u1, v1, -6, 9, CONCRETE, PAVEMENT)]
+        below = in_pit(s.box(u0, v0, u1, v1, -6, 6, CONCRETE, PAVEMENT))
+        below.faces = [f for f in below.faces if f.shade != "top"]
+        return [below, s.box(u0, v0, u1, v1, 0, 3, CONCRETE, PAVEMENT)]
+
+    return hide_front(
+        s,
+        [
+            *basin(s, 0.18),
+            *dock_wall(0.06, 0.06, 0.82, 0.36),
+            s.box(0.06, 0.64, 0.82, 0.94, 0, 3, CONCRETE, PAVEMENT),
+            *dock_wall(0.06, 0.36, 0.14, 0.64),
+            in_pit(s.box(0.14, 0.36, 0.79, 0.64, -6, 0.3, "#8d8a84")),
+            in_pit(
+                s.box(
+                    0.79,
+                    0.36,
+                    0.82,
+                    0.64,
+                    SEA_Z if s.front else -6,
+                    (-SEA_Z if s.front else 6) + 2,
+                    "#6d7177",
+                )
+            ),
+            *shed,
+            in_pit(s.ship(0.2, 0.4, 0.78, 0.6, -5.7, 8, 0.16, RED)),
+            s.ship(0.2, 0.4, 0.78, 0.6, 2.3, 5.5, 0.16, METAL, "#c3c8cc"),
+            s.box(0.22, 0.43, 0.34, 0.57, 7.8, 6, WHITE),
+            *([s.box(0.38, 0.44, 0.48, 0.56, 7.8, 5, METAL, "#c3c8cc")] if tier >= 2 else []),
+            *second_hull,
+            *[s.box(u, 0.12, u + 0.1, 0.3, 3, 2 + k, ROOF_STEEL) for k, u in enumerate(plate_us)],
+            *[s.box(0.5, v, 0.56, v + 0.06, 3, 31 + lift, YELLOW) for v in (0.12, 0.82)],
+            s.strut((0.53, 0.5, 34 + lift), (0.53, 0.5, 25 + lift), 0.6, IRON),
+            hanging,
+            *tiered(
+                2,
+                s.box(0.48, 0.08, 0.58, 0.92, 34 + lift, 6, YELLOW),
+                s.box(0.47, 0.44, 0.59, 0.56, 40 + lift, 4, WHITE),
+            ),
+        ],
+    )
 
 
 def naval_base(s: Side, tier: int = 1) -> list[Prim]:
@@ -2318,22 +2443,25 @@ def naval_base(s: Side, tier: int = 1) -> list[Prim]:
         if tier >= 4
         else []
     )
-    return [
-        *basin(s, 0.44),
-        *tiered(0, s.box(0.08, 0.08, 0.56, 0.92, 0, 0.6, CONCRETE, PAVEMENT)),
-        s.box(0.22, 0.16, 0.4, 0.36, 0.6, shaft, MILITARY),
-        s.box(0.2, 0.14, 0.42, 0.38, 0.6 + shaft, 4, GLASS, MILITARY_DARK),
-        s.box(0.18, 0.12, 0.44, 0.4, 0.6 + shaft + 4, 1.4, MILITARY_DARK),
-        *hq,
-        *mast,
-        *tanks,
-        *[s.cylinder(0.64, v, 0.016, wz, 1 - wz, c=IRON) for v in (0.16, 0.48, 0.82)],
-        s.box(0.54, 0.1, 0.7, 0.88, 1, 1.2, CONCRETE, PAVEMENT),
-        *[s.cylinder(0.68, v, 0.014, 2.2, 1.2, c=IRON) for v in (0.2, 0.72)],
-        *warship(s, wz),
-        *[s.strut((0.68, v, 3), (0.77, v + 0.03, wz + 3.2), 0.5, IRON) for v in (0.2, 0.72)],
-        *second_pier,
-    ]
+    return hide_front(
+        s,
+        [
+            *basin(s, 0.44),
+            *tiered(0, s.box(0.08, 0.08, 0.56, 0.92, 0, 0.6, CONCRETE, PAVEMENT)),
+            s.box(0.22, 0.16, 0.4, 0.36, 0.6, shaft, MILITARY),
+            s.box(0.2, 0.14, 0.42, 0.38, 0.6 + shaft, 4, GLASS, MILITARY_DARK),
+            s.box(0.18, 0.12, 0.44, 0.4, 0.6 + shaft + 4, 1.4, MILITARY_DARK),
+            *hq,
+            *mast,
+            *tanks,
+            *[s.cylinder(0.64, v, 0.016, wz, 1 - wz, c=IRON) for v in (0.16, 0.44, 0.72)],
+            s.box(0.54, 0.1, 0.7, 0.88, 1, 1.2, CONCRETE, PAVEMENT),
+            *[s.cylinder(0.68, v, 0.014, 2.2, 1.2, c=IRON) for v in (0.2, 0.72)],
+            *warship(s, wz),
+            *[s.strut((0.68, v, 3), (0.77, v + 0.03, wz + 3.2), 0.5, IRON) for v in (0.2, 0.72)],
+            *second_pier,
+        ],
+    )
 
 
 def warship(s: Side, wz: float) -> list[Prim]:
