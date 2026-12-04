@@ -24,12 +24,14 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（11 件）
+## 表 A: false が既定の切り替え（13 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
 | `market.ask_to_variable_cost` | 民営の売れ残りが続くと、売りの指値を値幅ずつ変動費まで下げる（`hakoniwa_core/modules/market/`） | W-297（済み、11-30 #657） | 測り済み・切のまま。11-30 の切り分けで、これだけでは品切れが減らなかった（効いたのは片側だけの注文の気配 `market.one_sided_quote`。そちらは既定で入にして full 16 組で崩れ 437→417） |
 | `market.shortage_response` | 要望B（品切れの伝わり方）。入にすると、品切れで買えなかった買い手も指値を上げ、売り手は島の買えなかった量を、採算が合って増やせる施設に「増やせる余地」の割合で配る（`shortage_response_on()`、試験 `tests/core/test_shortage_response.py`） | 要望B（W の番号なし。設計書 14-plan の W-297 に「要望 B（品切れの本当の需要）とは別」とある） | 測り済み・切のまま。12-02 の default-on-ship-reqb-1202 で、入にすると崩れ 418→439、品切れは減らず（衣料の長い品切れ 158,197→166,420 島×ターン）、full の実質 GDP −4%。作り直しの前は切 |
+| `market.shortage_bids` | 要望B の買い手の側だけ。入にすると、supply で買えなかった原料も price のときと同じく指値を値幅ずつ上げる。売り手の配分（`shortage_shares`）は入れない（`shortage_bids_on()`、試験 `tests/core/test_shortage_response.py`） | 要望B の 2 回目の形（2026-12-04） | 未測定（12-03 の短い試し reqb-split-trial-1203 では、買い手の側だけは崩れ 35→33・実質 GDP +1.1%・衣料の長い品切れは同じ。受付の full で測る） |
+| `firms.refinery_cracking` | 製油所の化学品寄りの作り方 petrochemical（原油 10・電力 4 → 燃料 5・化学品 3）を定義に足す。民営は変動費の利益で、国営は命令 change_recipe で替える（`hakoniwa_core/defs/loader.py` の requires_setting、FM-76） | 倭国さんの要望 C（#25/83 の 2）。W-298 と同じ PR #726 | 測り済み・切のまま。ship-exit-oil-1202・1203 の 2 回とも、製油所のある島の化学品の品切れが増えた（1203: 率 0.4581→0.4666）。わけの調べを Codex に頼んだ（12-04） |
 | `trade.trader_expand` | 商社の建て増し。扱える重さで取り逃した引き合う輸入が直近 12 ターンの半分以上にあり、儲けが費用に引き合えば規模を 1 つ上げる（1 社 1 回まで、`trade.trader_max_size`）。計画経済の島は対象外（`hakoniwa_core/trade/setup.py`） | W-308。W-305（船の市場）にまとめ、11-30 に「起きたら」で締めた（会議 #7252） | 不明（game.yaml のコメントは「測りの後に入れ替える」。測りの記録は見つからない） |
 | `trade.planned_import_cap` | 計画経済の島の輸入の買い指値を、目安（圏の値段の記録 60 ターンの中央値）×（1 + `trade.planned_import_margin`、既定 25%）と値幅の上端の低い方までに抑え、超える財は輸入しない（`hakoniwa_core/trade/blocs.py` の planned_import_reference、試験 `tests/core/test_trade_planned_import_cap.py`） | W-329 | 未測定 |
 | `trade.offtake.enabled` | 商社と作り手の引き取り契約。市場経済の島の商社が、輸出の狙う量まで島の作り手に期間つきの契約を申し込む。対象は `trade.offtake.goods`（初版は石炭だけ）（`hakoniwa_core/trade/offtake.py`） | W-307（FX-87）。続きの観測は ST-24。**9b へ**（11-30） | 測り済み・線を満たさず。11-23 の比べ（X870、plan 5 種）で初版は石炭の産出 −18〜29%・値段 2〜31 倍、契約の量を圏で実際に売れた輸出の量までに直した後も、入にすると商社の買いが 10 種すべてで 2〜4 割減り、10 種中 2 つで産出 −13%。直しの #501 と 11-30 の 2 回目（#7267）が線を満たさず、3 回目は作らない |
@@ -64,6 +66,7 @@
 
 | 名前 | 入にした日・わけ |
 |---|---|
+| `trade.ship_exit.enabled` | 12-04 入（W-298、FX-95、PR #726 の中身）。ship-exit-oil-1203 で解体 52 件・船が足りずに荷を残した島×ターン 16,170→15,675・崩れ 418→418。実質 GDP は同じ組どうしの比の中央値で長い 6 組・full 16 組とも 1.000（合計の 96.1% は切の small 種 1 の跳ねによる） |
 | `market.one_sided_quote` | 11-30 full で入（W-290・W-297、#657）。崩れ 437→417、品切れ 386→351 |
 | `population.farming_by_housing` | 11-25 に既定を入にした（PO-61、W-272 ④、#490）。村か町かを住宅地の段階だけで決める |
 | `population.subsistence_sales` | 11-24 PO-63（#483）。村の自給の農家が食べる分と衣料の買い替え分だけ売る |

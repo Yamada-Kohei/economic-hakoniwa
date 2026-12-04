@@ -871,6 +871,18 @@ def shortage_response_on(ctx: StageContext) -> bool:
         return False
 
 
+def shortage_bids_on(ctx: StageContext) -> bool:
+    """要望Bの買い手の側（supply で買えなかった原料も買い上がる）。market.shortage_bids が入か、
+    両方を入れる market.shortage_response が入のとき。売り手の配分（shortage_shares）は、12-03 の
+    短い試しで崩れと長い品切れを増やした側なので、shortage_bids だけでは入れない。"""
+    if shortage_response_on(ctx):
+        return True
+    try:
+        return bool(ctx.config.get("market").get("shortage_bids", False))
+    except KeyError:
+        return False
+
+
 def reprice_by_estimate_on(config: GameConfig) -> bool:
     """工事の資材の積算の見直しを、積算の値段で買った注文と、買えた見込みのある売りの指値だけで
     見る切り替え（market.material_reprice_by_estimate）。古い設定では切。"""
@@ -2516,9 +2528,9 @@ class Market(IslandStage):
                     order = Order(total - expiring, limit)
                 self._add(books_by_good, good, "sell", order, seller)
             needs = self._input_needs(ctx, f, power)
-            # 要望B（入のとき）: supply で買えなかった原料も、price のときと同じく買い上がりの
-            # 対象にする
-            outbid_reasons = ("price", "supply") if shortage_response_on(ctx) else ("price",)
+            # 要望B の買い手の側（入のとき）: supply で買えなかった原料も、price のときと同じく
+            # 買い上がりの対象にする
+            outbid_reasons = ("price", "supply") if shortage_bids_on(ctx) else ("price",)
             outbid = {g for g, why in f.economy.pop("short", {}).items() if why in outbid_reasons}
             placed = f.economy.pop(BIDS, {})
             # 前のターンに出した指値だけを見る（壊れて直していた間などの古い指値で上げない）

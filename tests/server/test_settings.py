@@ -10,7 +10,16 @@ from server.settings import BASE_DIR, database_from_url
 
 
 def load_settings(**env: str) -> dict:
-    """実行中の Django 設定を変えず、環境変数からの読み込みを確かめる。"""
+    """実行中の Django 設定を変えず、環境変数からの読み込みを確かめる。
+
+    DJANGO_DEBUG の既定は 0（本番の動き）で、鍵が無いと読めない。HTTPS などの確かめは開発の
+    設定で足りるので、指定がなければ 1 にする。既定そのものは load_default_settings で確かめる。
+    """
+    return load_default_settings(**{"DJANGO_DEBUG": "1", **env})
+
+
+def load_default_settings(**env: str) -> dict:
+    """環境変数に書いたものだけで読む（DJANGO_DEBUG の既定も、そのまま）。"""
     with patch.dict(os.environ, env, clear=True):
         return {
             key: value
