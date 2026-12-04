@@ -162,7 +162,7 @@ class _Reader(HTMLParser):
 def _plain(block: dict[str, Any]) -> str:
     if block["type"] == "table":
         return "\n".join(" / ".join(row) for row in block["rows"])
-    return ("・" if block["type"] == "li" else "") + block["text"]
+    return ("- " if block["type"] == "li" else "") + block["text"]
 
 
 def sections(page: str) -> list[dict[str, Any]]:
