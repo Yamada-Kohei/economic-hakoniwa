@@ -287,7 +287,8 @@ market:
   shortage_response: false
   # 要望B の買い手の側だけ（2026-12-04）: 入にすると、supply で買えなかった原料も price のときと同じく
   # 指値を上げる。売り手の配分（増やせる余地の割合で配る）は入れない。shortage_response が入なら両方。
-  shortage_bids: false
+  # 2026-12-04 に既定を入にした（測り reqb-bids-1204 で 5 本とも合格。崩れ 386→380）
+  shortage_bids: true
   max_target_change: 0.2  # 操業目標を1ターンに変える幅の上限（全力に対する割合）
   public_stock_turns: 3 # 公務の施設（学校と大学）が持っておく投入財（教材）のターン数
   initial_prices:       # 初めの値段は定義のレシピから「原価＋上乗せ」で解く
