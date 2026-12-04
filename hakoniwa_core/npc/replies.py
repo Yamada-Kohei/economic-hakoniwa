@@ -61,6 +61,19 @@ PROPOSE_CEILING = 0.25  # 自国の相場の 25% 増しより高くつく相手�
 MIN_QTY = 100  # 申し込む・返す量の最小（1000 分の 1 単位。0.1 単位）。量は 0.1 単位に切り捨てる
 # 電気の燃料。自分からの申し込みは電気と燃料の見通しの係（power.py）が受け持つ
 POWER_GOODS = frozenset({"coal", "crude_oil", "fuel", "uranium_ore"})
+# この係が出す命令の種類（Steam は繰り越した命令より先に並べる。二重に出さないことの試験にも使う）
+REPLY_KINDS = frozenset(
+    {
+        "accept_contract",
+        "cancel_contract",
+        "propose_contract",
+        "accept_contract_change",
+        "propose_contract_change",
+        "sign_treaty",
+        "refuse_treaty",
+        "bid_tender",
+    }
+)
 
 ACCEPT = "accept"
 DECLINE = "decline"
@@ -114,7 +127,10 @@ def replies_ministry(ctx: Context) -> dict[int, list[Proposal]]:
         proposals += _change_replies(ctx, island, memory)
         proposals += _treaty_replies(ctx, island, memory)
         proposals += _tender_bids(ctx, island, memory)
-        if ctx.calendar.quarter_start:
+        # 自分からの申し込みは 3 か月に 1 度。同じ月をもう一度決めても（保存して再開・やり直し）、
+        # 2 件目を出さない
+        if ctx.calendar.quarter_start and memory.get("own_turn") != ctx.calendar.turn:
+            memory["own_turn"] = ctx.calendar.turn
             proposals += _own_proposals(ctx, island, memory)
         _forget_old(ctx, memory)
         out[i] = proposals

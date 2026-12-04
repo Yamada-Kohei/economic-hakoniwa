@@ -17,7 +17,7 @@ from hakoniwa_core.diplomacy import treaties
 from hakoniwa_core.npc import replies
 from hakoniwa_core.npc.calendar import Calendar
 from hakoniwa_core.npc.mind import Context
-from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.state import MarketRecord, OrderState
 from hakoniwa_core.state.serialize import world_to_dict
 from hakoniwa_core.trade import contracts
 from hakoniwa_core.units import QUANTITY_SCALE
@@ -304,3 +304,94 @@ def test_does_not_buy_what_it_sells(game, warmed):  # noqa: F811
     )
     v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 5_000), _memory())
     assert v.answer == replies.DECLINE and "輸出" in v.reason
+
+
+# --- 見る情報・締切・二重に入れない（Codex の会議の意見。2026-12-05） ------------------------
+
+
+def _busy_world(game, warmed):  # noqa: F811
+    """遊ぶ人から NPC ユーザー 2 つへ申し込みと入札があり、NPC ユーザーにも足りない財がある世界と、
+    3 か月ごとの月（自分からの申し込みも出る）。"""
+    world = copy.deepcopy(warmed)
+    other_npc = 3
+    price = world.islands[NPC].economy.prices["wood"]
+    for npc_id in (NPC, other_npc):
+        proposal = {
+            "partner": npc_id,
+            "side": "sell",
+            "good": "wood",
+            "quantity": 1.0,
+            "price": price,
+            "currency": npc_id,
+            "turns": 12,
+        }
+        _step(game, world, {PLAYER: [("propose_contract", proposal)]})
+    cap = world.islands[NPC].economy.prices["grain"] * 3
+    tender = {"good": "grain", "quantity": 1.0, "turns": 6, "cap": cap, "deadline": 3}
+    _step(game, world, {PLAYER: [("open_tender", tender)]})
+    for island in world.islands.values():
+        _market(island, "grain", demand=100_000, volume=100_000, supply=500_000)
+        _market(island, "wood", demand=100_000, volume=100_000, supply=900_000)
+    for npc_id in (NPC, other_npc):
+        _market(world.islands[npc_id], "wood", demand=1_000_000, volume=200_000, supply=200_000)
+    quarter = next(t for t in range(world.turn + 1, world.turn + 4) if Calendar(t).quarter_start)
+    return world, quarter, frozenset({NPC, other_npc})
+
+
+def _replies_of(game, world, turn, ids):  # noqa: F811
+    memory = {i: {"version": npc.MEMORY_VERSION, "persona": npc.STEAM} for i in ids}
+    ctx = Context(world, game.defs, game.config, Calendar(turn), ids, memory)
+    out = replies.replies_ministry(ctx)
+    return {i: [(p.kind, p.payload, p.reason) for p in out.get(i, [])] for i in ids}
+
+
+def test_secrets_of_other_countries_do_not_change_replies(game, warmed):  # noqa: F811
+    """返事の係が他国について読むのは、他国の人にも見える物（前の月の市場の記録・国の倉庫の在庫の
+    統計・値段・為替のレート・条約の違反・禁輸・戦争）と、自国が当事者の申し込みだけ。他国の持ち主
+    だけが見られる物（勘定・外貨の持ち高・伏せた命令・施設の帳簿・仕訳）と世界の乱数の種を替えても、
+    返事は同じ（UI-03・UI-04）。"""
+    world, quarter, ids = _busy_world(game, warmed)
+    before = _replies_of(game, world, quarter, ids)
+    assert any(k == "accept_contract" for k, _, _ in before[NPC])
+    assert any(k == "bid_tender" for k, _, _ in before[NPC])
+    secret = copy.deepcopy(world)
+    secret.seed += 12345
+    for j, other in secret.islands.items():
+        if j in ids:
+            continue
+        other.accounts = type(other.accounts)({k: v * 7 + 1 for k, v in other.accounts.items()})
+        fx_held = other.ext.setdefault("trade", {}).setdefault("fx", {})
+        fx_held["gov"] = {str(c): [10**12, 0] for c in secret.islands}
+        other.orders.append(
+            OrderState(id=99_999, seq=99_999, kind="declare_war", payload={"target": NPC})
+        )
+        other.books, other.journal, other.scratch = [], [], {"secret": True}
+    assert _replies_of(game, secret, quarter, ids) == before
+
+
+def test_all_npc_users_decide_on_the_same_cutoff(game, warmed):  # noqa: F811
+    """NPC ユーザーはみな同じ締切の世界（前の月の終わり）を見て決め、ほかの NPC ユーザーの同じ月の
+    返事を見ない: 2 つまとめて決めても、1 つずつ決めても同じ。"""
+    world, quarter, ids = _busy_world(game, warmed)
+    together = _replies_of(game, world, quarter, ids)
+    for i in ids:
+        assert _replies_of(game, world, quarter, frozenset({i}))[i] == together[i]
+
+
+def test_planning_again_or_after_reload_adds_no_second_reply(game, warmed):  # noqa: F811
+    """覚えを保存してから同じ月をもう一度決めても（保存して再開・やり直し）、返事・札・自分からの
+    申し込みを二重に出さない。保存した世界を読み直しても同じ。"""
+    from hakoniwa_core.state.serialize import world_from_dict
+
+    world, quarter, ids = _busy_world(game, warmed)
+    first = npc.plan_world(world, sorted(ids), game.defs, game.config, quarter, npc.STEAM)
+    kinds = [k for k, _ in first[NPC].orders]
+    assert {"accept_contract", "bid_tender"} <= set(kinds)
+    for i, plan in first.items():
+        world.islands[i].ext[npc.MEMORY_KEY] = plan.memory
+    reloaded = world_from_dict(world_to_dict(world))
+    for w in (world, reloaded):
+        again = npc.plan_world(w, sorted(ids), game.defs, game.config, quarter, npc.STEAM)
+        for i in ids:
+            mine = [o for o in again[i].orders if o[0] in replies.REPLY_KINDS]
+            assert mine == [], (i, mine)
