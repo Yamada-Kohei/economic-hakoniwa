@@ -17,6 +17,7 @@ import pytest
 import yaml
 from django.conf import settings
 
+from hakoniwa_core import stops
 from hakoniwa_core.facilities import max_size
 from hakoniwa_core.game import load_game
 
@@ -145,6 +146,8 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
             "overlay/pylon@y",  # 同じく腕木が y の向き
             "unit/rebels",  # 反乱軍（部隊の一覧に入らない。4-4）
         }
+        # 止まった施設の印（12-05 案 1「朱の丸札」）: 理由の組ごと。準備中は印を出さない
+        | {f"overlay/stop_{g}" for g in stops.GROUPS if g != stops.G_STARTING}
         | {f"unit/{a}" for a, spec in d.army.items() if spec["arm"] == "land"}
         | {f"fleet/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}
         | {"ship/merchant"}  # 島の俯瞰図に停泊させる商船（案6）
