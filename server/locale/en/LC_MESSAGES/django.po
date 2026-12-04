@@ -18792,8 +18792,8 @@ msgid "計画経済の島の商社は、値段の差でなく行列のある物�
 msgstr "An island Trading Company in a Planned Economy imports goods with queues, not price differences (see \"Produce and Distribute by Plan\" under \"Politics and Planning\")."
 
 #: server/templates/web/help.html:1871
-msgid "計画経済の島の輸入に価格の上限を設ける設定が入っている場合、加盟国の国内価格を決済通貨に直した平均と直近24ターンの圏の値段の中央値の高い方に、所定の割合を上乗せします。遊ぶ人の島も含め、商社はこの額と圏の値幅の上端のうち低い方まで指値を出し、圏の値段がその上限を超える財の輸入を見送ります。"
-msgstr "When the import price cap is enabled, Planned Economies add the configured markup to the higher of the average domestic price across member islands in the settlement currency and the Trade Bloc's median price over the last 24 turns. Trading Companies, including those on player-controlled islands, cap their import bids at the lower of that amount and the upper end of the bloc's price band, and skip orders for goods priced above the cap."
+msgid "計画経済の島の輸入に値段の上限を設ける設定が入っているときは、圏の値段のここ60ターンの中央値に所定の割合を上乗せした額が上限です。遊ぶ人の島も含め、商社はこの額と圏の値幅の上端の低い方まで指値を出し、圏の値段が上限を超える財は輸入しません（現実の計画経済も、外貨の割り当ての中で高すぎる物は買わず、国内の生産や代わりの物に回します）。"
+msgstr "When the import price cap is enabled, the cap for a Planned Economy is the Trade Bloc's median price over the last 60 turns plus the configured markup. Trading Companies, including those on player-controlled islands, bid up to the lower of that cap and the upper end of the bloc's price band, and do not import goods priced above the cap (as real planned economies, buying within their foreign currency allocation, skip goods that are too expensive and turn to domestic production or substitutes)."
 
 #: server/templates/web/help.html:976
 msgid "計画経済の行列と生産目標も同じ式で数えます。"

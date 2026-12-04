@@ -32,7 +32,6 @@ from hakoniwa_core.trade import cells, currency_label, distance, next_id, world_
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS, part
 
-PLANNED_IMPORT_PRICE_TURNS = 24
 PLANNED_IMPORT_REFERENCES = "planned_import_references"  # 圏の様子に載せる財ごとの輸入価格の目安
 
 
@@ -286,12 +285,18 @@ def reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
 
 
 def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
-    """計画経済の輸入価格の目安（決済通貨）。加盟国平均と直近24ターンの中央値の高い方。"""
-    home = home_average(world, bloc, good) or 0
-    history = sorted(bloc.get("history", {}).get(good, [])[-PLANNED_IMPORT_PRICE_TURNS:])
+    """計画経済の輸入価格の目安（決済通貨。W-329）: 圏の値段の記録（trade.history_turns、既定 60
+    ターン）全部の中央値。記録がなければ加盟国の値段の平均。
+
+    窓の全部の中央値はおよそ半分の期間前の値段なので、計画経済の買いだけで値段を押し上げても目安は
+    すぐには付いてこない（直近 24 ターンの中央値と加盟国の平均の大きい方にした下書きでは、上限が
+    値幅の上端より高いままで効かず、圏の原油が 1 年で 3 割上がった。加盟国の平均も、輸入する市場の
+    島の値段が圏の値段に付いて上がるので目安に使わない）。"""
+    history = sorted(bloc.get("history", {}).get(good, []))
     n = len(history)
-    median = (history[(n - 1) // 2] + history[n // 2]) // 2 if n else 0
-    return max(home, median) or None
+    if n:
+        return (history[(n - 1) // 2] + history[n // 2]) // 2 or None
+    return home_average(world, bloc, good)
 
 
 def planned_import_limit(high: int, benchmark: int | None, margin: int) -> int:

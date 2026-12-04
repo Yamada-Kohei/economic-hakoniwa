@@ -116,16 +116,20 @@ def test_planned_order_and_prospect_agree(game, trade_case, monkeypatch, enabled
         assert GOOD in available
 
 
-def test_reference_uses_the_larger_of_home_average_and_recent_median(game, trade_case):
+def test_reference_is_the_median_of_the_whole_history(game, trade_case):
     world, buyer, _, bloc = trade_case
-    # 古い観測を除き、直近24回の中央2個を平均する。
-    bloc["history"][GOOD] = [900_000] * 16 + [110_003, 110_000] * 12
-    round_ = _round_and_view(game, world, buyer, bloc, 160_000)
+    # 記録の全部の中央値（中央 2 個の平均）。直近の値上がりにはすぐ付いていかない。
+    bloc["history"][GOOD] = [100_000] * 30 + [150_000, 160_000, 170_000] * 10
+    assert blocs.planned_import_reference(world, bloc, GOOD) == 125_000
+    round_ = _round_and_view(game, world, buyer, bloc, 180_000)
     order, _ = _order(round_, buyer, bloc)
     assert order is not None
-    assert order.limit == 165_001  # 110,001 に5割を足した値（決済通貨、切り捨て）
-    buyer.economy.prices[GOOD] = 124_000
-    assert blocs.planned_import_reference(world, bloc, GOOD) == 112_000
+    # 125,000 に 5 割（試験の margin）を足した値。上端 198,000 より低い
+    assert order.limit == 187_500
+    round_ = _round_and_view(game, world, buyer, bloc, 190_000)
+    order, item = _order(round_, buyer, bloc)
+    assert order is None
+    assert item["why"] == trade_stage.WHY_PRICE
 
 
 def test_no_reference_uses_the_old_limit(game, trade_case):
