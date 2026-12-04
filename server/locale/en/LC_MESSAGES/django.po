@@ -9007,6 +9007,10 @@ msgstr "Bloc Market (counterparties are mixed)"
 msgid "圏の設定（代表）"
 msgstr "Bloc Settings (Leader)"
 
+#: server/web/trade.py:151
+msgid "圏の値段が計画経済の輸入価格の上限を超えた"
+msgstr "The Trade Bloc price exceeded the import price cap for Planned Economies"
+
 #: server/web/trade.py:143
 msgid "圏の買いが足りないか、買いの値段が安い"
 msgstr "Bloc buying is short, or the buying price is low"
@@ -18786,6 +18790,10 @@ msgstr "A state Trading Company in a Planned Economy does not trade foreign curr
 #: server/templates/web/help.html:1870
 msgid "計画経済の島の商社は、値段の差でなく行列のある物を輸入します（「政治と計画」の「生産と配分を計画する」を見てください）。"
 msgstr "An island Trading Company in a Planned Economy imports goods with queues, not price differences (see \"Produce and Distribute by Plan\" under \"Politics and Planning\")."
+
+#: server/templates/web/help.html:1871
+msgid "計画経済の島の輸入に価格の上限を設ける設定が入っている場合、加盟国の国内価格を決済通貨に直した平均と直近24ターンの圏の値段の中央値の高い方に、所定の割合を上乗せします。遊ぶ人の島も含め、商社はこの額と圏の値幅の上端のうち低い方まで指値を出し、圏の値段がその上限を超える財の輸入を見送ります。"
+msgstr "When the import price cap is enabled, Planned Economies add the configured markup to the higher of the average domestic price across member islands in the settlement currency and the Trade Bloc's median price over the last 24 turns. Trading Companies, including those on player-controlled islands, cap their import bids at the lower of that amount and the upper end of the bloc's price band, and skip orders for goods priced above the cap."
 
 #: server/templates/web/help.html:976
 msgid "計画経済の行列と生産目標も同じ式で数えます。"

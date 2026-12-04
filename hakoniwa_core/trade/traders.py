@@ -57,8 +57,9 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 圏に買い手のない物の島での買いに扱える重さと預金を使い切り、圏に買い手のいる物を輸出できなかった）。
 島では
 公定価格で売り買いし（輸入した物は仕入れ値によらず売り、輸出する物は公定価格で買う）、圏では輸出の
-荷を指値なしで売り、輸入は圏の値幅の上端まで買います。輸入に使えるのは商社が輸出で得て持っている
-外貨だけで（為替で外貨を買わない）、余った外貨は売りません（modules/trade の為替）。
+荷を指値なしで売り、輸入は圏の値幅の上端まで買います。trade.planned_import_cap が入なら価格をさらに
+制限します。輸入に使えるのは商社が輸出で得て持っている外貨だけで（為替で外貨を買わない）、余った外貨は
+売りません（modules/trade の為替）。
 
 島で買い手がいるのに売りに出ていない物は、島で作る施設の変動費と同じように、輸入が引き合う値段
 （Prospect.import_floor。前のターンに圏の市場に売りがあった財だけ）まで島の値段を1ターンに値幅
@@ -81,8 +82,8 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import Payer, books, entity_of, facility_entity, funds, owner_entity
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
-from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import (
+    blocs,
     fx_priority,
     island_state,
     policy,
@@ -92,6 +93,7 @@ from hakoniwa_core.trade import (
     traders_of,
     unit_weight,
 )
+from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.merchant import BLOCKADE as BLOCKADE_KEY
 from hakoniwa_core.units import (
@@ -136,6 +138,7 @@ EXPORTED = "xs"
 # 財の状態: 最後に輸入の注文を出そうとした貿易の段のターンと、出せた量 [ターン, 量]（W-200。
 # modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
 IMPORT_TRY = "mt"
+WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
 
 
 def is_planned(island: IslandState) -> bool:
@@ -374,6 +377,7 @@ class Prospect:
     import_limit: int = 0  # 圏で払える一番高い値段（決済通貨）
     import_rate: int = 0  # 輸入が引き合う一番高いレート（× BASIS）
     import_floor: int = 0  # 輸入が引き合う一番安い島の値段（自国通貨。0 は圏に売りがない）
+    import_price_capped: bool = False  # 売りはあったが、計画経済の輸入価格の上限を超えた圏がある
     # 輸入する圏の決済通貨を、島の商社が今払えるか（W-273。payable_currencies）
     import_payable: bool = True
     # 圏 → 1 単位を仕入れ直す値（自国通貨。前のターンに約定した値段 × 今のレート ＋ 関税・運賃・
@@ -472,6 +476,25 @@ def capacity_units(defs: Defs, config: GameConfig, good: str, f: Facility | None
     return cap * QUANTITY_SCALE // unit
 
 
+def planned_import_quote(
+    view: dict[str, Any], good: str, width: int, margin: int
+) -> tuple[int, int]:
+    """計画経済の輸入上限が入のときの圏の値段と指値（どちらも決済通貨）。"""
+    price = view.get("prices", {}).get(good, 0)
+    benchmark = view.get(blocs.PLANNED_IMPORT_REFERENCES, {}).get(good)
+    fixed = view.get("fixed", {}).get(good)
+    if benchmark is not None and fixed:
+        price, width = fixed, 0
+    high = auction.band(price, width)[1]
+    return price, blocs.planned_import_limit(high, benchmark, margin)
+
+
+def planned_import_available(view: dict[str, Any], good: str, width: int, margin: int) -> bool:
+    """計画経済の島が、上限の範囲で圏の今の値段を払えるか。"""
+    price, limit = planned_import_quote(view, good, width, margin)
+    return 0 < price <= limit
+
+
 def prospects(
     island: IslandState, defs: Defs, config: GameConfig, only: str | None = None
 ) -> dict[str, Prospect]:
@@ -489,6 +512,11 @@ def prospects(
     freight = ships.freight_rate(island, config)
     planned = is_planned(island)
     bloc_band = to_basis(config.get("trade.bloc_band"))
+    plan_margin = (
+        to_basis(config.get("trade.planned_import_margin"))
+        if planned and config.get("trade.planned_import_cap")
+        else None
+    )
     listed = _listed_exports(island, config)
     payable = payable_currencies(island, config)
     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
@@ -544,6 +572,17 @@ def prospects(
             freight_unit += view.get("charter", {}).get(good, 0) * e // BASIS
             if not outside:  # 輸出し直すのは入っている圏だけ
                 p.resale[int(key)] = max(0, value - part(value, cut) - fee_unit)
+            import_price, planned_limit = price, 0
+            if plan_margin is not None:
+                import_price, planned_limit = planned_import_quote(
+                    view, good, bloc_band, plan_margin
+                )
+                if import_price > planned_limit:
+                    if good in view.get("supply", ()):
+                        p.import_price_capped = True
+                    p.no_restock.add(int(key))
+                    continue
+                value = import_price * e // BASIS
             # 圏内の関税をなくす決まりは加盟国どうしだけ（圏の外の荷には島の関税がかかる。W-324）
             rate = 0 if view.get("no_tariff") and not outside else tariff
             duty = policy.with_tariff(value, rate)  # 圏の値段に関税を足した値
@@ -560,13 +599,19 @@ def prospects(
                 p.import_floor = landed
             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
-                plan_rank = (can_pay, -price)
+                plan_rank = (can_pay, -import_price)
                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
                     plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency
-                    p.import_price = price
-                    p.import_limit = auction.band(price, bloc_band)[1]
-                    p.import_rate = ANY_RATE
+                    p.import_price = import_price
+                    p.import_limit = planned_limit or auction.band(price, bloc_band)[1]
+                    benchmark = view.get(blocs.PLANNED_IMPORT_REFERENCES, {}).get(good)
+                    # 上限を今の為替で自国通貨に直し、その額で圏の値段を買えるレートを出す。
+                    p.import_rate = (
+                        p.import_limit * e // import_price
+                        if plan_margin is not None and benchmark is not None
+                        else ANY_RATE
+                    )
                     p.import_payable = can_pay
                 continue
             own = home - part(home, cut) - freight_unit - fee_unit
@@ -1040,6 +1085,7 @@ def update_targets(
             if item.get("dir") == IMPORT and not surplus(item):
                 importers[good] = importers.get(good, 0) + 1
     planned = is_planned(island)
+    capped = planned and config.get("trade.planned_import_cap")
     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
     exporters: dict[str, int] = {}
@@ -1067,11 +1113,21 @@ def update_targets(
             # 多く、値段で見ると初めて扱う物を輸出できず、国内に買い手のない物（ボーキサイトと
             # アルミ）を作る施設が動かなかった（フェーズ3-4）
             unsold = planned and p is not None and p.export_bloc is not None and left_over > 0
+            # 計画経済は、圏の値段が上限と同じときも買える（W-329）。
+            viable_import = p is not None and p.import_bloc is not None if capped else importable(p)
+            price_blocked = (
+                capped
+                and p is not None
+                and p.import_price_capped
+                and not viable_import
+                and home_unmet(island, record) > 0
+            )
             if (
                 good not in goods_of(f)
                 and not unsold
                 and not exportable(p, home)
-                and not importable(p)
+                and not viable_import
+                and not price_blocked
             ):
                 continue
             item = entry(f, good)
@@ -1081,7 +1137,7 @@ def update_targets(
             # 島で買い手のいない物は輸入せず、島の売り手が売りに出していない物は輸出しない（海外の
             # 商人の売れ残りや、商社が輸入した物を輸出し直さない）
             can_export = exportable(p, home) and supply > 0
-            can_import = importable(p) and record is not None and record.demand > 0
+            can_import = viable_import and record is not None and record.demand > 0
             if planned:  # 計画経済: 行列のある物を輸入し、島の売り手の売れ残った物を輸出する
                 can_export = unsold
                 can_import = (
@@ -1105,6 +1161,12 @@ def update_targets(
                 else:
                     direction = None
             item["dir"] = direction
+            if price_blocked and direction != EXPORT:
+                item["why"] = WHY_PRICE
+            elif (
+                planned and item.get("why") == WHY_PRICE and item.get(IMPORT_TRY, [None])[0] != turn
+            ):
+                item.pop("why")
             if p is not None:
                 item["bx"], item["bm"] = p.export_bloc, p.import_bloc
             want_x = want_m = uncapped = 0
@@ -1178,7 +1240,13 @@ def update_targets(
                 item["age"] = 0
             if not planned and _write_off(island, config, f, good, item):
                 held = 0
-            if not item["x"] and not item["m"] and held <= 0 and item["transit"] <= 0:
+            if (
+                not item["x"]
+                and not item["m"]
+                and held <= 0
+                and item["transit"] <= 0
+                and not (capped and item.get("why") == WHY_PRICE)
+            ):
                 goods_of(f).pop(good, None)
 
 
@@ -1483,9 +1551,16 @@ def export_floors(f: Facility, found: dict[str, Prospect]) -> dict[int, int]:
 
 def imported(island: IslandState, config: GameConfig) -> set[str]:
     """商社が輸入している財（狙う量があるか、手元か運ぶ途中に荷がある）。"""
+    capped = is_planned(island) and config.get("trade.planned_import_cap")
+    width = to_basis(config.get("trade.bloc_band")) if capped else 0
+    margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
     out = set()
     for f in traders_of(island, config):
         for good, item in goods_of(f).items():
             if item.get("dir") == IMPORT and (item["m"] > 0 or item["held"][0] > 0):
+                if capped:
+                    view = view_for(island, item.get("bm"))
+                    if view is None or not planned_import_available(view, good, width, margin):
+                        continue
                 out.add(good)
     return out

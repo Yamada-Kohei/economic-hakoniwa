@@ -30,7 +30,10 @@ from typing import Any
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import cells, currency_label, distance, next_id, world_state
 from hakoniwa_core.trade import fx as fxrates
-from hakoniwa_core.units import BASIS
+from hakoniwa_core.units import BASIS, part
+
+PLANNED_IMPORT_PRICE_TURNS = 24
+PLANNED_IMPORT_REFERENCES = "planned_import_references"  # 圏の様子に載せる財ごとの輸入価格の目安
 
 
 def blocs(world: WorldState) -> list[dict[str, Any]]:
@@ -280,6 +283,22 @@ def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | No
 def reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
     """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均）。"""
     return bloc["prices"].get(good) or home_average(world, bloc, good)
+
+
+def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
+    """計画経済の輸入価格の目安（決済通貨）。加盟国平均と直近24ターンの中央値の高い方。"""
+    home = home_average(world, bloc, good) or 0
+    history = sorted(bloc.get("history", {}).get(good, [])[-PLANNED_IMPORT_PRICE_TURNS:])
+    n = len(history)
+    median = (history[(n - 1) // 2] + history[n // 2]) // 2 if n else 0
+    return max(home, median) or None
+
+
+def planned_import_limit(high: int, benchmark: int | None, margin: int) -> int:
+    """圏の値幅の上端と、目安に上乗せした額のうち低い方。上乗せは1万分の1単位。"""
+    if benchmark is None:
+        return high
+    return min(high, benchmark + part(benchmark, margin))
 
 
 def view_of(world: WorldState, bloc: dict[str, Any], island_id: int) -> dict[str, Any]:

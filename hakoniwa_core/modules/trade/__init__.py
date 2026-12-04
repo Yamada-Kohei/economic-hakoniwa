@@ -99,7 +99,7 @@ REQUESTS = "trade_requests"  # island.scratch: 命令の段が積んだ申し送
 
 # 商社が輸入の狙う量を圏で買えなかったわけ（商社の財の状態の why。貿易の画面に出す）
 WHY_NO_PRICE = "no_price"  # 圏にまだ値段がない
-WHY_PRICE = "price"  # 運賃と港の使用料を引くと、島の値段では引き合わない
+WHY_PRICE = traders.WHY_PRICE
 WHY_SHIPS = "ships"  # 空いている輸送船が足りない
 WHY_CAPACITY = "capacity"  # 商社の1ターンに扱える重さの上限
 WHY_MONEY = "money"  # 払う決済通貨（外貨）が足りない
@@ -280,6 +280,8 @@ class _Round:
         # 参照だけで、船の空きや燃料は毎回その施設から数え直す）
         self._ports: dict[int, Facility | None] = {}
         self._shippings: dict[int, Facility | None] = {}
+        # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
+        self._import_references: dict[int, dict[str, int]] = {}
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
@@ -2309,7 +2311,7 @@ class _Round:
         指値は島で売って引き合う一番高い値段を、圏の値幅の上端までにする（それより高くは約定しない
         ので、決済通貨をその分だけ取り置けばよい。島の値段が圏よりずっと高い財で、指値のぶん取り
         置いて外貨を使い切り、ほかの財の注文が出なくなっていた）。関税は、荷を下ろすときに払う分を
-        見込んで指値を下げる。"""
+        見込んで指値を下げる。計画経済は W-329 の設定が入なら圏の値段を価格上限と比べる。"""
         # 入っている圏の様子か、圏の外から買う道の様子（W-324）
         view = traders.view_for(island, bloc["id"])
         if view is None:
@@ -2337,14 +2339,25 @@ class _Round:
         tariff = 0 if blocs.no_tariff(bloc) and member else policy.tariff_rate(island, good)
         duty_rate = policy.with_tariff(e, tariff)
         limit = own * BASIS // max(1, duty_rate)
-        if traders.is_planned(island):  # 計画経済は、行列のある物を圏の値幅の上端まで買う
+        planned = traders.is_planned(island)
+        if planned:
             limit = 10**15
         if limit <= 0:
             return None, WHY_PRICE
-        reference = (
-            blocs.fixed_price(bloc, good) or blocs.reference(self.world, bloc, good) or price
-        )
-        _, high = auction.band(reference, to_basis(self.config.get("trade.bloc_band")))
+        fixed = blocs.fixed_price(bloc, good)
+        reference = fixed or blocs.reference(self.world, bloc, good) or price
+        width = to_basis(self.config.get("trade.bloc_band"))
+        benchmark = None
+        if planned and self.config.get("trade.planned_import_cap"):
+            benchmark = blocs.planned_import_reference(self.world, bloc, good)
+        if benchmark is not None and fixed:
+            price, width = fixed, 0
+        _, high = auction.band(reference, width)
+        if benchmark is not None:
+            margin = to_basis(self.config.get("trade.planned_import_margin"))
+            limit = blocs.planned_import_limit(high, benchmark, margin)
+            if price > limit:
+                return None, WHY_PRICE
         # 1 単位の輸入の原価（自国通貨。圏の値段・関税・運賃・使用料）と、島の値段との差（FX-62）
         cost = price * duty_rate // BASIS + freight_unit + fee_unit
         terms = _ImportTerms(min(limit, high), freight_unit, fee_unit, cost, home - cost, charter)
@@ -2600,7 +2613,7 @@ class _Round:
         """圏の値段と、約定した量（禁輸で相手がいなかった分を除く）・買い・売りを残す。"""
         bloc["prices"][good] = price
         keep = self.config.get("trade.history_turns")
-        history = bloc["history"].setdefault(good, [])
+        history = bloc.setdefault("history", {}).setdefault(good, [])
         history.append(price)
         del history[:-keep]
         for name, value in (
@@ -2893,6 +2906,15 @@ class _Round:
         も足す。"""
         view = blocs.view_of(self.world, bloc, island_id)
         island = self.world.islands[island_id]
+        if self.config.get("trade.planned_import_cap") and traders.is_planned(island):
+            key = bloc["id"]
+            if key not in self._import_references:
+                self._import_references[key] = {
+                    good: price
+                    for good in bloc["prices"]
+                    if (price := blocs.planned_import_reference(self.world, bloc, good)) is not None
+                }
+            view[blocs.PLANNED_IMPORT_REFERENCES] = self._import_references[key]
         charter, share = {}, {}
         prefix = f"{bloc['id']}:"
         for key, history in sorted(island_state(island).get(traders.CHARTER, {}).items()):
@@ -2945,6 +2967,10 @@ class _Round:
             view = self._view(b, island.id, here)
             view["prices"] = {g: p for g, p in view["prices"].items() if g in goods}
             view["fixed"] = {g: p for g, p in view.get("fixed", {}).items() if g in goods}
+            if blocs.PLANNED_IMPORT_REFERENCES in view:
+                view[blocs.PLANNED_IMPORT_REFERENCES] = {
+                    g: p for g, p in view[blocs.PLANNED_IMPORT_REFERENCES].items() if g in goods
+                }
             view["traded"] = [g for g in view.get("traded", []) if g in goods]
             view["supply"] = sorted(goods)
             view["short"] = [g for g in view.get("short", []) if g in goods]

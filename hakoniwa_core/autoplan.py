@@ -140,7 +140,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import merchant as trade_merchant
 from hakoniwa_core.trade import traders as trade_traders
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_milli
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_basis, to_milli
 
 MAX_SITES = 2  # 同時に進める工事の数（資材を待って止まっている民営の工事は数えない）
 POWER_MARGIN = 1.25  # 発電の能力を、使う量のこの倍に保つ
@@ -965,13 +965,21 @@ def _count(island: IslandState, kind: str) -> int:
 
 def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
-    売りに出ていた財と、商社が輸入している財。"""
+    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
     if not island.has_economy or not trade.started(island):
         return frozenset()
     goods = set(trade_traders.imported(island, config))
+    capped = trade_traders.is_planned(island) and config.get("trade.planned_import_cap")
+    width = to_basis(config.get("trade.bloc_band")) if capped else 0
+    margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
     for view in trade_traders.views(island).values():
-        if view.get("members", 0) >= 2:
-            goods |= set(view.get("supply", ()))
+        if view.get("members", 0) < 2:
+            continue
+        goods.update(
+            good
+            for good in view.get("supply", ())
+            if not capped or trade_traders.planned_import_available(view, good, width, margin)
+        )
     return frozenset(goods)
 
 
