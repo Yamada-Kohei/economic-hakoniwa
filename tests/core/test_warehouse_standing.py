@@ -7,7 +7,7 @@ import json
 import pytest
 
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import Payer, funds, standing
+from hakoniwa_core.economy import Payer, funds, reserve, standing
 from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.market import auction
 from hakoniwa_core.military import forces
@@ -431,3 +431,32 @@ def test_standing_reports_treasury_and_military_cuts(game):
     book = orders(game, island)
     Market._warehouse_results(island, context(game), book, {})
     assert sell["last"]["offered"] == 0 and sell["last"]["reason"] == "military"
+
+
+def _grain_sale_island(game):
+    """備蓄が目安に足りず（買い足しを出す）、倉庫に穀物があり、遊ぶ人が穀物の決まった売りを置いた島。"""
+    island = reserve_island(game)
+    held = reserve.target(island, game.defs, game.config) // 2
+    stock.add(island.warehouse, "grain", held, 1, game.defs.goods)
+    put(game, island, "grain", kind="sell", quantity=5000, limit=1100)
+    return island, held
+
+
+def test_standing_grain_sale_is_not_paused_by_reserve_refill(game):
+    """遊ぶ人の穀物の決まった売りは、備蓄の買い足しで「反対の注文」として休まない（公開世界の
+    クロード連邦 T219〜T228: 届かない指値の買い足しのために毎ターン 5,000t の売りが休んでいた）。"""
+    island, held = _grain_sale_island(game)
+    book = orders(game, island)
+    item = standing.settings(island)["grain"]
+    assert "paused" not in item["last"]
+    assert sum(o.quantity for o, _ in book["grain"].sells) == held  # 倉庫にある分まで
+    assert not any(p.stockpile for _, p in book["grain"].buys)
+
+
+def test_standing_grain_sale_paused_by_refill_with_old_rule(game, monkeypatch):
+    """切（food_reserve.yield_to_standing_sell）: 前の動き。買い足しが出て、決まった売りが休む。"""
+    monkeypatch.setitem(game.config.raw["food_reserve"], "yield_to_standing_sell", False)
+    island, _ = _grain_sale_island(game)
+    book = orders(game, island)
+    assert standing.settings(island)["grain"]["last"]["paused"] == "opposite"
+    assert book["grain"].buys and not book["grain"].sells
