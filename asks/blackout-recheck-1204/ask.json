@@ -1,0 +1,652 @@
+{
+ "name": "blackout-recheck-1204",
+ "commit": "d564fbd9b379f6912201ab39eb8e788900ba8c90",
+ "pool": "any",
+ "files": [
+  "blackout_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "bo-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-plan-s1"
+   ],
+   "summary": [
+    "bo-off-full-plan-s1.json",
+    "bo-off-full-plan-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-plan-s2"
+   ],
+   "summary": [
+    "bo-off-full-plan-s2.json",
+    "bo-off-full-plan-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-plan-s3"
+   ],
+   "summary": [
+    "bo-off-full-plan-s3.json",
+    "bo-off-full-plan-s3.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-plan-s4"
+   ],
+   "summary": [
+    "bo-off-full-plan-s4.json",
+    "bo-off-full-plan-s4.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-none-s1"
+   ],
+   "summary": [
+    "bo-off-full-none-s1.json",
+    "bo-off-full-none-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-none-s2"
+   ],
+   "summary": [
+    "bo-off-full-none-s2.json",
+    "bo-off-full-none-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-independent-s1"
+   ],
+   "summary": [
+    "bo-off-full-independent-s1.json",
+    "bo-off-full-independent-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-independent-s2"
+   ],
+   "summary": [
+    "bo-off-full-independent-s2.json",
+    "bo-off-full-independent-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-small-s1"
+   ],
+   "summary": [
+    "bo-off-full-small-s1.json",
+    "bo-off-full-small-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-small-s2"
+   ],
+   "summary": [
+    "bo-off-full-small-s2.json",
+    "bo-off-full-small-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-small-s3"
+   ],
+   "summary": [
+    "bo-off-full-small-s3.json",
+    "bo-off-full-small-s3.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-small-s4"
+   ],
+   "summary": [
+    "bo-off-full-small-s4.json",
+    "bo-off-full-small-s4.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-open-s1"
+   ],
+   "summary": [
+    "bo-off-full-open-s1.json",
+    "bo-off-full-open-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-off-full-open-s2"
+   ],
+   "summary": [
+    "bo-off-full-open-s2.json",
+    "bo-off-full-open-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-war-s1"
+   ],
+   "summary": [
+    "bo-off-full-war-s1.json",
+    "bo-off-full-war-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-off-full-war-s2"
+   ],
+   "summary": [
+    "bo-off-full-war-s2.json",
+    "bo-off-full-war-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-plan-s1"
+   ],
+   "summary": [
+    "bo-on-full-plan-s1.json",
+    "bo-on-full-plan-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-plan-s2"
+   ],
+   "summary": [
+    "bo-on-full-plan-s2.json",
+    "bo-on-full-plan-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-plan-s3"
+   ],
+   "summary": [
+    "bo-on-full-plan-s3.json",
+    "bo-on-full-plan-s3.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-plan-s4"
+   ],
+   "summary": [
+    "bo-on-full-plan-s4.json",
+    "bo-on-full-plan-s4.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-none-s1"
+   ],
+   "summary": [
+    "bo-on-full-none-s1.json",
+    "bo-on-full-none-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-none-s2"
+   ],
+   "summary": [
+    "bo-on-full-none-s2.json",
+    "bo-on-full-none-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-independent-s1"
+   ],
+   "summary": [
+    "bo-on-full-independent-s1.json",
+    "bo-on-full-independent-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-independent-s2"
+   ],
+   "summary": [
+    "bo-on-full-independent-s2.json",
+    "bo-on-full-independent-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-small-s1"
+   ],
+   "summary": [
+    "bo-on-full-small-s1.json",
+    "bo-on-full-small-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-small-s2"
+   ],
+   "summary": [
+    "bo-on-full-small-s2.json",
+    "bo-on-full-small-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-small-s3"
+   ],
+   "summary": [
+    "bo-on-full-small-s3.json",
+    "bo-on-full-small-s3.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-small-s4"
+   ],
+   "summary": [
+    "bo-on-full-small-s4.json",
+    "bo-on-full-small-s4.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-open-s1"
+   ],
+   "summary": [
+    "bo-on-full-open-s1.json",
+    "bo-on-full-open-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bo-on-full-open-s2"
+   ],
+   "summary": [
+    "bo-on-full-open-s2.json",
+    "bo-on-full-open-s2.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-war-s1"
+   ],
+   "summary": [
+    "bo-on-full-war-s1.json",
+    "bo-on-full-war-s1.blackout.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bo-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bo-on-full-war-s2"
+   ],
+   "summary": [
+    "bo-on-full-war-s2.json",
+    "bo-on-full-war-s2.blackout.json"
+   ],
+   "large": []
+  }
+ ]
+}
