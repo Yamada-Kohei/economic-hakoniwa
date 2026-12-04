@@ -52,6 +52,7 @@ FX_MONTHS = 3  # 外貨建ての払いは、政府と中央銀行の手持ちの
 SPARE_SPREAD = 12  # 国の倉庫の在庫は 1 年かけて売る勘定で、1 か月の売れる余りに数える
 GRUDGE_TURNS = 24  # 相手の約束破り（契約の不足・途中の解約・条約の違反）を覚えておく月数
 GRUDGE_LIMIT = 3  # 覚えている約束破りがこれだけあれば、新しい約束を結ばない
+SHORT_GRUDGE_WAIT = 12  # 同じ契約の不足を約束破りに数えるのは 1 年に 1 度
 COUNTER_WAIT = 12  # 同じ相手・同じ財に条件を変えて返すのは 1 年に 1 度まで
 PROPOSE_WAIT = 12  # 同じ相手・同じ財に自分から申し込むのは 1 年に 1 度まで
 PROPOSE_TURNS = 12  # 自分から申し込む契約の期間（1 年）
@@ -97,7 +98,15 @@ def replies_ministry(ctx: Context) -> dict[int, list[Proposal]]:
     for i in sorted(ctx.npc):
         island = ctx.world.islands[i]
         memory = ctx.memory[i].setdefault(
-            MEMORY, {"grudges": {}, "countered": {}, "proposed": {}, "answered": {}, "seen": []}
+            MEMORY,
+            {
+                "grudges": {},
+                "countered": {},
+                "proposed": {},
+                "answered": {},
+                "seen": [],
+                "shorts": {},
+            },
         )
         _remember_broken(ctx.world, i, memory)
         proposals: list[Proposal] = []
@@ -123,13 +132,13 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict) -> list[P
             continue
         if c["proposer"] == island.id:
             continue
+        key = f"c{c['id']}"
+        if key in answered:
+            continue  # 返事は 1 つの申し込みに 1 度（命令が行政力で繰り越されても、出し直さない）
+        answered[key] = ctx.calendar.turn
         terms = _terms_of(c, island.id)
         verdict = judge(ctx, island, terms, memory)
-        key = f"c{c['id']}"
-        # 前の月に返事をしたのに、行政力が足りないなどで済んでいなければ、添え書きなしで出し直す
-        first = key not in answered
-        answered[key] = ctx.calendar.turn
-        note = {"note": verdict.reason} if first else {}
+        note = {"note": verdict.reason}
         if verdict.answer == ACCEPT:
             payload: dict[str, Any] = {"contract": c["id"], **note}
             out.append(Proposal("accept_contract", payload, verdict.reason, MINISTRY))
@@ -140,9 +149,8 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict) -> list[P
             out.append(
                 Proposal("cancel_contract", {"contract": c["id"], **note}, verdict.reason, MINISTRY)
             )
-            if first:
-                memory["countered"][_pair_key(terms.partner, terms.good)] = ctx.calendar.turn
-                out.append(_propose(verdict.counter, verdict.reason))
+            memory["countered"][_pair_key(terms.partner, terms.good)] = ctx.calendar.turn
+            out.append(_propose(verdict.counter, verdict.reason))
     return out
 
 
@@ -204,6 +212,16 @@ def judge(
         if terms.side == "sell":
             return Verdict(DECLINE, gettext("国の守りの物は売りません"))
         return Verdict(DECLINE, gettext("{good}は今は要りません").format(good=good_name))
+    other_side = "sell" if terms.side == "buy" else "buy"
+    if _trading(world, island.id, terms.good, other_side):
+        # 同じ財を売りながら買う（買いながら売る）約束はしない（国内の市場の売れ残りと買えなかった
+        # 注文が同じ月にあっても、それは値段の合わない所で、国として出し入れする物ではない）
+        text = (
+            gettext("{good}は輸出しているため、買いません")
+            if terms.side == "buy"
+            else gettext("{good}は輸入しているため、売りません")
+        )
+        return Verdict(DECLINE, text.format(good=good_name))
     can_counter = counter and (
         ctx.calendar.turn - memory["countered"].get(_pair_key(terms.partner, terms.good), -999)
         >= COUNTER_WAIT
@@ -451,8 +469,8 @@ def _own_proposals(ctx: Context, island: IslandState, memory: dict) -> list[Prop
     buying = {
         c["good"]
         for c in _contracts(world)
-        if c["buyer"] == island.id and c["state"] in ("proposed", "active")
-    }
+        if island.id in (c["buyer"], c["seller"]) and c["state"] in ("proposed", "active")
+    }  # 買っている財も売っている財も、自分からは申し込まない
     wants = []
     for good, ref in island.economy.prices.items():
         if good in POWER_GOODS or good in buying or not tradable(defs, good):
@@ -635,7 +653,11 @@ def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
                 if why in ("money", "fx", "ships")
                 else None
             )
-            if at_fault == partner:
+            # 同じ契約の不足は 1 年に 1 度だけ数える（続けて届かない月を 1 つずつ数えると、1 つの
+            # 契約のつまずきだけで取引をやめてしまう）
+            key = str(c["id"])
+            if at_fault == partner and turn - memory["shorts"].get(key, -999) >= SHORT_GRUDGE_WAIT:
+                memory["shorts"][key] = turn
                 grudges.setdefault(str(partner), []).append(turn)
         if c.get("cancelled_by") == partner and c["id"] not in seen:
             seen.append(c["id"])
@@ -657,6 +679,7 @@ def _forget_old(ctx: Context, memory: dict) -> None:
             del table[key]
     contracts = {c["id"] for c in _contracts(world)}
     memory["seen"] = [i for i in memory["seen"] if i in contracts]
+    memory["shorts"] = {k: t for k, t in memory["shorts"].items() if int(k) in contracts}
     live = {f"c{c['id']}" for c in _contracts(world) if c["state"] == "proposed"}
     live |= {f"ch{ch['id']}" for ch in world.ext.get("trade", {}).get("contract_changes", [])}
     live |= {
@@ -675,6 +698,15 @@ def _forget_old(ctx: Context, memory: dict) -> None:
 
 def _contracts(world: WorldState) -> list[dict[str, Any]]:
     return world.ext.get("trade", {}).get("contracts", [])
+
+
+def _trading(world: WorldState, island_id: int, good: str, side: str) -> bool:
+    """島が財 good を side（buy・sell）の側で、効いているか申し込み中の契約で扱っているか。"""
+    key = "buyer" if side == "buy" else "seller"
+    return any(
+        c[key] == island_id and c["good"] == good and c["state"] in ("proposed", "active")
+        for c in _contracts(world)
+    )
 
 
 def _find_contract(world: WorldState, contract_id: int) -> dict[str, Any] | None:

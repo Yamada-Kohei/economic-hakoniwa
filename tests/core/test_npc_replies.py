@@ -43,7 +43,14 @@ def _ctx(game, world, turn=None):  # noqa: F811
 
 
 def _memory():
-    return {"grudges": {}, "countered": {}, "proposed": {}, "answered": {}, "seen": []}
+    return {
+        "grudges": {},
+        "countered": {},
+        "proposed": {},
+        "answered": {},
+        "seen": [],
+        "shorts": {},
+    }
 
 
 def _step(game, world, extra):  # noqa: F811
@@ -272,3 +279,28 @@ def test_steam_persona_leaves_the_world_and_is_repeatable(game, warmed):  # noqa
 def test_note_is_in_the_order_schema(game, kind):  # noqa: F811
     payload = game.defs.orders[kind]["payload"]
     assert payload["properties"]["note"]["maxLength"] == contracts.NOTE_MAX
+
+
+def test_does_not_buy_what_it_sells(game, warmed):  # noqa: F811
+    """同じ財を売る約束をしている間は、その財を買わない（逆も同じ）。"""
+    world = copy.deepcopy(warmed)
+    island = world.islands[NPC]
+    _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
+    world.ext.setdefault("trade", {}).setdefault("contracts", []).append(
+        {
+            "id": 999,
+            "seller": NPC,
+            "buyer": 3,
+            "proposer": NPC,
+            "good": "wood",
+            "qty": 1000,
+            "price": 1,
+            "currency": NPC,
+            "turns": 12,
+            "state": "active",
+            "start": 1,
+            "end": 99,
+        }
+    )
+    v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 5_000), _memory())
+    assert v.answer == replies.DECLINE and "輸出" in v.reason
