@@ -560,16 +560,20 @@ export class TilePanel {
     const d = this.defs.facilities.forest_clearing;
     if (!this.orders || !d || !d.terrain.includes(terrain)) return "";
     const c = d.construction || {};
-    const bits = [`工期 ${c.turns} ターン`];
-    if (c.labor) bits.push(`作業員 ${c.labor.toLocaleString()} 人`);
-    const materials = Object.entries(c.materials || {});
-    if (materials.length) bits.push(`燃料など ${materials.map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`).join("・")}`);
+    const goods = Object.entries(c.materials || {})
+      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .join(gettext("・"));
+    const cost = interpolate(
+      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
+      { turns: c.turns, labor: (c.labor || 0).toLocaleString(), goods },
+      true,
+    );
     return `
         <form class="actions" data-form="clear">
-          <h4>森の伐採（平地にする）</h4>
-          <p class="hint">${escapeHtml(bits.join(" ／ "))}</p>
-          <p class="hint">このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。</p>
-          <button type="submit">命令に追加</button>
+          <h4>${escapeHtml(gettext("森の伐採（平地にする）"))}</h4>
+          <p class="hint">${escapeHtml(cost)}</p>
+          <p class="hint">${escapeHtml(gettext("このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"))}</p>
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`;
   }
 
