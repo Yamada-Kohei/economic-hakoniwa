@@ -509,3 +509,20 @@ def test_restock_after_clearing_counts_fuel_already_bought_this_turn(game: Game)
     _, book, results = _mine_selling(game, island, ask=100, quantity=use * 5, sold=use)
     Market()._fuel_reserves_after_clearing(island, ctx, {"coal": book}, results, {}, {}, {})
     assert stock.total(plant.stock, "coal") == target
+
+
+def test_restock_after_clearing_buys_up_to_last_turns_price_when_prices_fall(game: Game) -> None:
+    """値下がりのターンは、前のターンの値段までの売れ残りも買う（約定価格は下がったまま）。"""
+    island, plant, use = _plant(game)  # 前のターンの値段は 100
+    _, book, results = _mine_selling(game, island, ask=95, quantity=use, sold=use)
+    other = add(island, "mine", 8, 5, recipe="coal", stock={"coal": use * 3})
+    near = Party(FACILITY, facility_entity(other.id), Payer(ledger.GOV), facility=other)
+    book.sells.append((auction.Order(use * 3, 99), near))
+    results["coal"].sold.append(0)
+    before = stock.total(plant.stock, "coal")
+    Market()._fuel_reserves_after_clearing(
+        island, context(game), {"coal": book}, results, {}, {}, {}
+    )
+    want = round_money(use * (1 + game.config.get("power.fuel_restock")))
+    assert stock.total(plant.stock, "coal") == before + want
+    assert results["coal"].price == 95

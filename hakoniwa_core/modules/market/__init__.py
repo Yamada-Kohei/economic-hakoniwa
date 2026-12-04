@@ -2614,7 +2614,7 @@ class Market(IslandStage):
         """使う分とは別に、今の燃料だけを安い指値・最後の順位で買い足す（FM-63）。
 
         now を渡すと板寄せの後の2巡目の注文（`power.fuel_restock_after_clearing`）: 指値は
-        このターンの約定価格 now（なければ前の値段）で、このターンに手に入れた量を使う分の注文に
+        now（前のターンの値段とこのターンの約定価格の高いほう。なければ前の値段）で、このターンに手に入れた量を使う分の注文に
         数える。"""
         defs, config = ctx.defs, ctx.config
         prices = island.economy.prices
@@ -2698,13 +2698,18 @@ class Market(IslandStage):
         """板寄せの後の2巡目の買い足し。国庫直轄は MK-38 の後に、売れ残った燃料と予算の残りで行う。
 
         `power.fuel_restock_after_clearing` が入なら独立採算の発電所もここで買い、指値はどちらも
-        このターンの約定価格にする（売れ残りから買うので、ふだんの買い手の払う値段を押し上げない）。
+        前のターンの値段とこのターンの約定価格の高いほうにする（売れ残りから買うので、ふだんの
+        買い手の払う値段を押し上げない）。
         前のターンの値段を指値にすると、売り手の指値が前のターンよりわずかでも上がったターンに、
         同じ売り手が売れ残りを抱えていても 1t も買えなかった（公開世界 島 2 T224・T225: 鉱山が
         11,644t 売りに出して製鉄所は 2,710 で買えたが、黒字の発電所の買い足し 2,371t は 0）。"""
         later: dict[str, Book] = {}
         if ctx.config.get("power.fuel_restock_after_clearing"):
-            now = {good: result.price for good, result in results.items()}
+            # 前のターンの値段とこのターンの約定価格の高いほうまで（値下がりのターンは前の値段まで
+            # 売れ残りを買える。1巡目に入れていたときは、前の値段までの売りを足すのに約定価格ごと
+            # 上げていた）
+            prices = island.economy.prices
+            now = {good: max(r.price, prices.get(good, 0)) for good, r in results.items()}
             self._fuel_orders(island, ctx, later, rates, now=now)
             self._fuel_orders(island, ctx, later, rates, treasury=True, now=now)
         else:
