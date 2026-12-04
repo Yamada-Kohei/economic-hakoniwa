@@ -39,7 +39,8 @@ def test_public_facility_alone_does_not_raise_the_price_every_turn(
     # この試験は、値段で買い負けていないのに自分の指値で値段をつり上げないことを見る。
     # 売りが足りずに買えなかったときの買い上がり（要望B の買い手の側 market.shortage_bids、
     # 12-04 に既定で入）は、品切れを値段に伝える別の働きなので、ここでは切にする
-    # （入のときは、売りが足りない間は 1 人の買い手でも指値を上げる。試験は test_shortage_response）。
+    # （入のときは、売りが足りない間は 1 人の買い手でも指値を上げる。
+    # 試験は test_shortage_response）。
     monkeypatch.setitem(game.config.get("market"), "shortage_bids", False)
     island = make_island(game)
     home(game, island, 5, 5, 6000)
