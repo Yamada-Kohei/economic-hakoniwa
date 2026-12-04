@@ -877,8 +877,8 @@ def reprice_by_estimate_on(config: GameConfig) -> bool:
     return bool(config.get("market").get("material_reprice_by_estimate", False))
 
 
-# island.scratch: 市場の記録を残したときの、財ごとの本当の買えなかった量（需要 − 国の倉庫の
-# 買い足しと燃料の備えの買いを除いた約定量。market.unmet_without_stockpile）
+# island.scratch: 市場の記録を残したときの、財ごとの (記録の需要, 記録の約定量, 本当の買えなかった量
+# ＝需要 − 国の倉庫の買い足しと燃料の備えの買いを除いた約定量)。market.unmet_without_stockpile
 UNMET = "unmet_demand"
 
 
@@ -901,7 +901,11 @@ def unmet_demand(island: IslandState, config: GameConfig, record: MarketRecord |
     raw = record.demand - record.volume
     if not unmet_without_stockpile_on(config):
         return raw
-    return max(0, island.scratch.get(UNMET, {}).get(record.good, raw))
+    # 残した量は、同じ需要と約定量の記録のものだけ使う（記録を差し替えた後に古い量を読まない）
+    demand, volume, true = island.scratch.get(UNMET, {}).get(record.good, (None, None, raw))
+    if (demand, volume) != (record.demand, record.volume):
+        true = raw
+    return max(0, true)
 
 
 def ask_to_variable_cost_on(ctx: StageContext) -> bool:
@@ -5776,7 +5780,11 @@ class Market(IslandStage):
                     quoted.add(good)
             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
-            island.scratch.setdefault(UNMET, {})[good] = demand - signal.volume
+            island.scratch.setdefault(UNMET, {})[good] = (
+                demand,
+                result.volume,
+                demand - signal.volume,
+            )
             if book is not None:
                 record.buyers = _by_group(ctx.config, book.buys, result.bought)
                 record.sellers = _by_group(ctx.config, book.sells, result.sold)

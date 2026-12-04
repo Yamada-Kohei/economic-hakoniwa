@@ -38,7 +38,7 @@ def _refill_turn(game):
     price = (island.economy.prices["wood"] - 10) // 2 * 11 // 10
     island.economy.prices["wood"] = price
     island.markets = [MarketRecord("wood", price, full * 3, full * 3 // 2, full * 3)]
-    island.scratch[market_mod.UNMET] = {"wood": full * 3 // 2 - full}
+    island.scratch[market_mod.UNMET] = {"wood": (full * 3 // 2, full * 3, full * 3 // 2 - full)}
     return island, ctx, camp, full
 
 
@@ -70,9 +70,18 @@ def test_negative_estimate_from_old_version_is_reset(game):
     camp.economy.update(target=0, expected={"wood": -full}, sales={"wood": [tenth, tenth, 0]})
     price = island.economy.prices["wood"]
     island.markets = [MarketRecord("wood", price, tenth, tenth, tenth)]
-    island.scratch[market_mod.UNMET] = {"wood": 0}
+    island.scratch[market_mod.UNMET] = {"wood": (tenth, tenth, 0)}
     assert market_mod.operating_target(island, camp, ctx) > 0
     assert camp.economy["expected"]["wood"] >= 0
+
+
+def test_stale_market_scratch_is_not_used(game):
+    """記録を差し替えた後は、前の記録の本当の量を読まず、記録の差（0 未満にしない）を使う。"""
+    world = generate_world(1, 3, game.config, game.defs)
+    island, ctx, camp, other, full = _two_camps(game, world)
+    island.scratch[market_mod.UNMET] = {"wood": (full, full, 0)}
+    record = MarketRecord("wood", 1, full, full * 2, full)
+    assert market_mod.unmet_demand(island, game.config, record) == full
 
 
 def test_without_market_scratch_never_negative(game):
