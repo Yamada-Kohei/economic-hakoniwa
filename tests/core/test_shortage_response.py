@@ -119,6 +119,7 @@ def test_buyer_raises_bid_after_supply_shortage(on, game):
     for enabled in (False, True):
         island = copy.deepcopy(base)
         game.config.raw["market"]["shortage_response"] = enabled
+        game.config.raw["market"]["shortage_bids"] = enabled  # 買い手の側は既定で入（12-04）
         f = next(f for f in island.facilities if f.kind == "thermal_power_plant")
         f.economy["short"] = {"coal": "supply"}
         f.stock.clear()
@@ -160,3 +161,9 @@ def test_bids_only_switch_raises_bid_without_shares(game, monkeypatch):
     buys = [o.limit for o, p in books.get("coal", market_mod.Book()).buys if p.facility is f]
     assert len(buys) == 1
     assert usual < buys[0] <= most
+
+
+def test_bids_side_is_on_by_default(game):
+    """2026-12-04 に買い手の側（market.shortage_bids）を既定で入にした。売り手の配分は切のまま。"""
+    assert game.config.get("market").get("shortage_bids") is True
+    assert game.config.get("market").get("shortage_response") is False
