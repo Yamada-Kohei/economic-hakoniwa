@@ -4267,7 +4267,18 @@ class Market(IslandStage):
                 island, ctx, books_by_good, sell, offered, manual, grain_only=True
             )
         else:
-            self._reserve_orders(island, ctx, books_by_good, sell, offered)
+            # 遊ぶ人が穀物の決まった売りを置いていれば、備蓄の買い足しは出さない（food_reserve.
+            # yield_to_standing_sell。買い足しの注文があると決まった売りが「反対の注文」で休み、
+            # 指値の届かない買い足しのために遊ぶ人の売りが毎ターン止まっていた。公開世界の
+            # クロード連邦 T219〜T228: 毎ターン 5,000t の売りが休み、食品工場が穀物を買えず
+            # 稼働 22%）。傷む前の入れ替えと飢えたときの放出は残す
+            item = standing.settings(island).get(grain, {})
+            yields = (
+                bool(ctx.config.get("food_reserve").get("yield_to_standing_sell", False))
+                and item.get("kind") == "sell"
+                and grain not in manual
+            )
+            self._reserve_orders(island, ctx, books_by_good, sell, offered, refill=not yields)
         self._standing_orders(island, ctx, books_by_good, sell, offered, manual, grain_only=False)
         self._release_orders(
             island, ctx, sell, {item["good"] for item in orders} | set(standing.settings(island))
@@ -4491,9 +4502,11 @@ class Market(IslandStage):
         sell: Any,
         offered: dict[str, int],
         maintenance_only: bool = False,
+        refill: bool = True,
     ) -> None:
         """国の穀物の備蓄（economy/reserve.py）の入れ替え・放出・買い足し。命令の売りの後に出す
         （命令で売ると決めた分は、もう売りに出ている）。offered: 倉庫がこのターンに売りに出した量。
+        refill が偽なら買い足しは出さない（遊ぶ人の決まった売りがあるとき）。
         """
         spec = ctx.config.get("food_reserve")
         good = spec["good"]
@@ -4525,7 +4538,14 @@ class Market(IslandStage):
         # 放出するターンと、輸入や命令で倉庫が穀物を売りに出しているターンは買わない（自分の売りを
         # 買わない。入れ替えの売りは少しずつなので、同じ板で一部を買い戻すことはある）。海外の
         # 食料商人が来ている間も買わない（商人の穀物を備蓄に買わない。FX-73）
-        if selling > 0 or release or want <= 0 or usual <= 0 or food_merchant.active(island):
+        if (
+            not refill
+            or selling > 0
+            or release
+            or want <= 0
+            or usual <= 0
+            or food_merchant.active(island)
+        ):
             return
         # 前のターンに家計が穀物を買いきれなかった間は、備蓄を積み増さない（food_reserve.
         # pause_when_short、既定は切。11-30 の公開世界のクロード連邦 T202: 家計が穀物 9,728 を

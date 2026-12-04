@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 18:38+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 22:33+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1284,11 +1284,11 @@ msgstr "{foreign} (denominated in {name}. About {own} in own currency)"
 msgid "{from_name}から条約「{title}」の提案が届いています。署名か断りを選びます"
 msgstr "A proposal for the treaty \"{title}\" has arrived from {from_name}. Choose to sign or decline"
 
-#: hakoniwa_core/npc/replies.py:517
+#: hakoniwa_core/npc/replies.py:533
 msgid "{good}が国内で足りず（買い注文の約{share}割が満たされない）、1 年の契約をお願いしたい"
 msgstr "We are short of {good} (about {share}0% of buy orders go unfilled) and would like a one-year contract"
 
-#: hakoniwa_core/npc/replies.py:303
+#: hakoniwa_core/npc/replies.py:319
 msgid "{good}には売れる余りがあり、値段も国内の相場と見合うため受けます"
 msgstr "We have {good} to spare and the price matches our home market, so we accept"
 
@@ -1328,7 +1328,7 @@ msgstr "The shortage of {good} has lasted {turns} turns"
 msgid "{good}の国の倉庫の在庫"
 msgstr "State warehouse stock of {good}"
 
-#: hakoniwa_core/npc/replies.py:452
+#: hakoniwa_core/npc/replies.py:468
 msgid "{good}の売れる余りで入札に札を入れる"
 msgstr "Bid on the tender with our spare {good}"
 
@@ -1340,27 +1340,27 @@ msgstr "Trading volume of {good}"
 msgid "{good}の生産量"
 msgstr "Production of {good}"
 
-#: hakoniwa_core/npc/replies.py:214
+#: hakoniwa_core/npc/replies.py:230
 msgid "{good}は今は要りません"
 msgstr "We do not need {good} now"
 
-#: hakoniwa_core/npc/replies.py:289
+#: hakoniwa_core/npc/replies.py:305
 msgid "{good}は国内で使う分しかなく、売れる余りがありません"
 msgstr "We only have enough {good} for home use and none to spare"
 
-#: hakoniwa_core/npc/replies.py:267
+#: hakoniwa_core/npc/replies.py:283
 msgid "{good}は国内で買い注文の約{share}割が満たされず、値段も見合うため受けます"
 msgstr "About {share}0% of our buy orders for {good} go unfilled and the price is fair, so we accept"
 
-#: hakoniwa_core/npc/replies.py:240
+#: hakoniwa_core/npc/replies.py:256
 msgid "{good}は国内で足りているため、今は買いません"
 msgstr "We have enough {good} at home, so we will not buy now"
 
-#: hakoniwa_core/npc/replies.py:222
+#: hakoniwa_core/npc/replies.py:238
 msgid "{good}は輸入しているため、売りません"
 msgstr "We import {good}, so we will not sell it"
 
-#: hakoniwa_core/npc/replies.py:220
+#: hakoniwa_core/npc/replies.py:236
 msgid "{good}は輸出しているため、買いません"
 msgstr "We export {good}, so we will not buy it"
 
@@ -1798,7 +1798,15 @@ msgstr "Amount of {what} per turn ({side})"
 msgid "{what}の値段"
 msgstr "Price of {what}"
 
-#: hakoniwa_core/npc/replies.py:322
+#: hakoniwa_core/npc/power.py:476
+msgid "{why}: 火力の燃料（{good}）を圏の市場に頼っているので、{years} 年の契約で押さえる（上限は今の値段 {cap}）"
+msgstr "{why}: our thermal plants rely on the bloc market for fuel ({good}), so we secure it with a {years}-year contract (cap at today's price {cap})"
+
+#: hakoniwa_core/npc/power.py:527
+msgid "{why}: 発電の燃料を外に頼っている（か足りない）ので、島の{good}を探す（探鉱 {turns} か月）"
+msgstr "{why}: our power fuel depends on imports (or falls short), so we search the island for {good} ({turns}-month survey)"
+
+#: hakoniwa_core/npc/replies.py:338
 msgid "{why}、毎ターン {amount:g} {unit}・1{unit}あたり {price:,}（{currency}）で申し込み直します"
 msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,} ({currency}) per {unit}"
 
@@ -2671,12 +2679,12 @@ msgstr "Subsidy to this facility"
 msgid "この月の内訳はまだ記録されていません。"
 msgstr "This month's breakdown has not been recorded yet."
 
-#: hakoniwa_core/npc/replies.py:274
-#: hakoniwa_core/npc/replies.py:310
+#: hakoniwa_core/npc/replies.py:290
+#: hakoniwa_core/npc/replies.py:326
 msgid "この条件では受けられません（{why}なら考えます）"
 msgstr "We cannot accept these terms (we would consider {why})"
 
-#: hakoniwa_core/npc/replies.py:406
+#: hakoniwa_core/npc/replies.py:422
 msgid "この条項は今は結びません"
 msgstr "We will not agree to this clause now"
 
@@ -4881,7 +4889,7 @@ msgstr "A person's block is saved without anyone knowing who it is, and remains 
 msgid "人の住むマスごとの、労働力人口（働ける人）・就業者（仕事のある人）・自給農家（村で自給の農業をしている人）・失業者です（自給農家は失業者に数えません）。商業・サービス業就業者は住んでいるマスで数えます。買いに行く店の場所は、通勤圏の中でいちばん人の多い集落です。"
 msgstr "For each tile where people live: the working population (people who can work), employed people (people with jobs), subsistence farmers (people doing subsistence farming in villages), and unemployed people (subsistence farmers are not counted as unemployed). Commerce & services workers are counted at the tile where they live. The place of the shop they go to buy at is the most populous settlement within commuting range."
 
-#: hakoniwa_core/npc/replies.py:405
+#: hakoniwa_core/npc/replies.py:421
 msgid "人の受け入れは、今の自国の決まりのままにします"
 msgstr "We keep our current rules on admitting people"
 
@@ -5045,7 +5053,7 @@ msgstr "Current Market"
 msgid "今の支持率で選挙をして、与党の議席を選び直します。次の選挙はその %(t)s ターン後です。"
 msgstr "Hold an election at the current approval rating and re-choose the ruling party's seats. The next election is %(t)s turns after that."
 
-#: hakoniwa_core/npc/replies.py:403
+#: hakoniwa_core/npc/replies.py:419
 msgid "今の貿易圏の方針を変えないため、貿易圏の協定は結びません"
 msgstr "We are not changing our trade bloc policy, so we decline the bloc agreement"
 
@@ -5911,8 +5919,8 @@ msgstr "The price is %(x)s times the starting price (it moves with the island's 
 msgid "値段は初めの値段の %(x)s 倍に、島の物価（建国のときを 1 とした小売りの物価指数）を掛けた値段です。島の物価が上がれば、商人の売り値と買い値も同じだけ上がります。"
 msgstr "The price is the starting price multiplied by %(x)s, times the island's price level (a retail price index with founding as 1). If the island's prices rise, the merchant's selling and buying prices rise by the same amount."
 
-#: hakoniwa_core/npc/replies.py:247
-#: hakoniwa_core/npc/replies.py:296
+#: hakoniwa_core/npc/replies.py:263
+#: hakoniwa_core/npc/replies.py:312
 msgid "値段は国内の相場に合わせて"
 msgstr "the price set to our home market"
 
@@ -6039,6 +6047,10 @@ msgstr "Suspension Period"
 #: server/web/display.py:1174
 msgid "停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"
 msgstr "Wait for the suspension period to end, and check the supply of raw materials and electricity."
+
+#: hakoniwa_core/npc/power.py:333
+msgid "停電"
+msgstr "Blackout"
 
 #: server/web/display.py:1597
 msgid "備蓄する"
@@ -6479,7 +6491,7 @@ msgstr "Send an Official Message"
 msgid "共和制では、選挙で選ばれた元首の名前を決められます。"
 msgstr "In a republic, you can decide the name of the head of state chosen in an election."
 
-#: hakoniwa_core/npc/replies.py:377
+#: hakoniwa_core/npc/replies.py:393
 msgid "共通の脅威がないため、同盟は結びません"
 msgstr "There is no common threat, so we will not form an alliance"
 
@@ -8381,7 +8393,7 @@ msgstr "Set up the country page"
 msgid "国のページ・記念碑・賞"
 msgstr "Country Page, Monuments, and Awards"
 
-#: hakoniwa_core/npc/replies.py:260
+#: hakoniwa_core/npc/replies.py:276
 msgid "国の予算に、この契約の払いの余裕がありません"
 msgstr "Our budget has no room for this contract's payments"
 
@@ -8493,7 +8505,7 @@ msgstr "A nation's public page (flag, head of state, regime, currency, populatio
 msgid "国の出来事"
 msgstr "Country Events"
 
-#: hakoniwa_core/npc/replies.py:213
+#: hakoniwa_core/npc/replies.py:229
 msgid "国の守りの物は売りません"
 msgstr "We do not sell goods for our defence"
 
@@ -8686,7 +8698,7 @@ msgstr "Statistics of All Facilities in the Country"
 msgid "国内の借り入れ・投資・国債の利払いにも効きます。中央銀行が独立していると命令できません。"
 msgstr "It also affects domestic borrowing, investment, and government bond interest. It cannot be ordered if the central bank is independent."
 
-#: hakoniwa_core/npc/replies.py:285
+#: hakoniwa_core/npc/replies.py:301
 msgid "国内の食べ物が足りないため、食べ物は売れません"
 msgstr "Food is short at home, so we cannot sell food"
 
@@ -11337,6 +11349,10 @@ msgstr "Year Boundary"
 msgid "年の終わりに、次の年の雨の量が決まります。平年の8割に届かない年は、水力発電所の出力が下がります。"
 msgstr "At the end of the year, the amount of rain for the next year is decided. In a year that does not reach 80% of a normal year, hydroelectric power plant output falls."
 
+#: hakoniwa_core/npc/power.py:333
+msgid "年の見通し"
+msgstr "Annual outlook"
+
 #: server/templates/web/military_commands.html:9
 msgid "年の額"
 msgstr "Annual Amount"
@@ -11490,6 +11506,14 @@ msgstr "The decision whether to build is also judged on the construction cost af
 #: server/templates/web/help.html:1627
 msgid "建てるマスは、地形の合う空いた工業団地のマスのうち、通勤の範囲に要る人数の半分以上の雇える人がいて、運賃の率が一番低いマスです。"
 msgstr "The tile to build on is, among empty industrial park tiles with suitable terrain, one where at least half the needed number of people can be hired within commuting range, and with the lowest freight rate."
+
+#: hakoniwa_core/npc/power.py:428
+msgid "建てる発電所に道路を引く"
+msgstr "Build roads to the new power plant"
+
+#: hakoniwa_core/npc/power.py:422
+msgid "建てる発電所を送電網につなぐ"
+msgstr "Connect the new power plant to the grid"
 
 #: server/templates/web/help.html:1180
 msgid "建て増しの命令の出し方"
@@ -12065,7 +12089,7 @@ msgstr "How Wars Flow and How to End Them"
 msgid "戦争の状態"
 msgstr "State of War"
 
-#: hakoniwa_core/npc/replies.py:613
+#: hakoniwa_core/npc/replies.py:629
 msgid "戦争の相手とは結べません"
 msgstr "We cannot agree with a country we are at war with"
 
@@ -12295,7 +12319,7 @@ msgstr "Amounts that could not be paid remain in the seizure record, and can be 
 msgid "払いきれなかった未払い賃金・税・融資は差し押さえの記録に残り、施設が売れたときや取り壊されたときに、同じ順で分けられます。"
 msgstr "Unpaid wages, taxes and loans that could not be paid remain in the seizure record, and are divided in the same order when the facility is sold or demolished."
 
-#: hakoniwa_core/npc/replies.py:254
+#: hakoniwa_core/npc/replies.py:270
 msgid "払いは自国の通貨で"
 msgstr "payment in our own currency"
 
@@ -12785,7 +12809,7 @@ msgstr "Aid Promise"
 msgid "援助の間隔は最大で %(period)s ターン、回数は最大で %(count)s 回までです。"
 msgstr "Aid intervals are at most %(period)s turns, and the count is at most %(count)s times."
 
-#: hakoniwa_core/npc/replies.py:396
+#: hakoniwa_core/npc/replies.py:412
 msgid "援助を約束する余裕がありません"
 msgstr "We cannot afford to promise aid"
 
@@ -14172,7 +14196,7 @@ msgstr "Treaty \"%(title)s\""
 msgid "条約で約束した援助も、自動送金ではなく送る命令が必要です。"
 msgstr "Aid promised in a treaty also needs a sending order, not automatic remittance."
 
-#: hakoniwa_core/npc/replies.py:407
+#: hakoniwa_core/npc/replies.py:423
 msgid "条約の中身は自国にとっても益があるため、署名します"
 msgstr "The treaty benefits us too, so we sign"
 
@@ -16993,7 +17017,7 @@ msgstr "Embargo and aid"
 msgid "禁輸の相手には送れません（物の援助は、その財の禁輸でも止まります）。"
 msgstr "Cannot send to an embargoed party (Goods Aid also stops under an embargo on that good)."
 
-#: hakoniwa_core/npc/replies.py:620
+#: hakoniwa_core/npc/replies.py:636
 msgid "禁輸の間は結べません"
 msgstr "We cannot agree while an embargo is in place"
 
@@ -18047,7 +18071,7 @@ msgstr "If you pledge in your own currency, your own country does not need to wo
 msgid "自国の通貨には命令できません。"
 msgstr "Orders cannot be given to your own currency."
 
-#: hakoniwa_core/npc/replies.py:400
+#: hakoniwa_core/npc/replies.py:416
 msgid "自国の通貨は、相手の通貨に固定しません"
 msgstr "We will not peg our currency to yours"
 
@@ -19392,8 +19416,8 @@ msgstr "Finance (the treasury's revenue and spending, the budget, tax rates, and
 msgid "責任"
 msgstr "Responsibility"
 
-#: hakoniwa_core/npc/replies.py:209
-#: hakoniwa_core/npc/replies.py:368
+#: hakoniwa_core/npc/replies.py:225
+#: hakoniwa_core/npc/replies.py:384
 msgid "貴国との前の約束が守られていないため、今は新しい約束を結べません"
 msgstr "Earlier promises with your country were not kept, so we cannot make new ones now"
 
@@ -21380,15 +21404,15 @@ msgstr "Quantities are in %(unit)s (per turn)."
 msgid "量は、前のターンに買えなかった分と前のターンに商人が売れた分の合計から、このターンに国の倉庫が売りに出す分を引いた量です（港で1ターンに扱える量まで）。"
 msgstr "The quantity is the total of the amount that could not be bought last turn and the amount merchants could sell last turn, minus the amount the state warehouse offers for sale this turn (up to the amount a port can handle in 1 turn)."
 
-#: hakoniwa_core/npc/replies.py:262
+#: hakoniwa_core/npc/replies.py:278
 msgid "量は予算に合わせて"
 msgstr "the quantity set to our budget"
 
-#: hakoniwa_core/npc/replies.py:250
+#: hakoniwa_core/npc/replies.py:266
 msgid "量は国内で足りない分に合わせて"
 msgstr "the quantity set to our shortfall"
 
-#: hakoniwa_core/npc/replies.py:299
+#: hakoniwa_core/npc/replies.py:315
 msgid "量は売れる余りに合わせて"
 msgstr "the quantity set to what we can spare"
 
@@ -22192,6 +22216,10 @@ msgstr "Production methods that use Electronics consume Electronics every turn, 
 #: server/web/overview.py:671
 msgid "電気の公定価格を下げる・失業手当を出す"
 msgstr "Lower the official electricity price / pay unemployment benefits"
+
+#: hakoniwa_core/npc/power.py:412
+msgid "電気の見通し: {years} 年先に要る {target} に、発電の力 {have} では足りないので建てる"
+msgstr "Power outlook: capacity {have} falls short of the {target} needed in {years} years, so we build"
 
 #: server/web/slowdown.py:164
 msgid "電気は在庫を持てないので、送電網で買いたい量に合わせて作る量を決めています。"

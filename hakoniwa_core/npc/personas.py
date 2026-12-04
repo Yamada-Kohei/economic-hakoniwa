@@ -15,8 +15,8 @@ from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.npc.mind import Context, Ministry, Proposal
 
 STANDARD = "standard"
-# Steam の一人用の NPC ユーザー（2026-12-05）: 届いた申し込みに返事をする係（replies.py）を、
-# 標準の計画の前に置く。電気と燃料の見通しの係（power.py）は、返事の係と標準の計画の間に入る
+# Steam の一人用の NPC ユーザー（2026-12-05）: 届いた申し込みに返事をする係（replies.py）、電気と
+# 燃料の見通しの係（power.py）、標準の計画の順に並べる
 STEAM = "steam"
 # 理由の文は遊ぶ人に見せる（公電・声明・月報）ので訳せる形で持ち、見せるときに訳す
 AUTOPLAN_REASON = gettext_noop("標準の計画")
@@ -49,6 +49,46 @@ def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
     return out
 
 
+def power_ministry(ctx: Context) -> dict[int, list[Proposal]]:
+    """電気と燃料の見通しの係（hakoniwa_core/npc/power.py）。"""
+    from hakoniwa_core.npc import power
+
+    return power.ministry(ctx)
+
+
+def autoplan_after_power(ctx: Context) -> dict[int, list[Proposal]]:
+    """標準の計画の係。ただし電気の係がこの月に発電所の着工を出した島では、標準の計画の発電所の
+    着工（とそれに続く送電線・道路）を除く（同じ月に 2 つ重ねて建てない）。標準の計画のほかの命令は
+    そのまま。"""
+    from hakoniwa_core.npc import power
+
+    out = autoplan_ministry(ctx)
+    plant_kinds = _power_kinds(ctx)
+    for i, proposals in out.items():
+        if not power.building_power(ctx.memory.get(i, {}), ctx.calendar.turn):
+            continue
+        kept, skip = [], False
+        for p in proposals:
+            if p.kind == "build" and p.payload.get("facility") in plant_kinds:
+                skip = True
+                continue
+            if skip and p.kind in ("build_power_line", "build_infrastructure"):
+                continue
+            skip = False
+            kept.append(p)
+        out[i] = kept
+    return out
+
+
+def _power_kinds(ctx: Context) -> frozenset[str]:
+    good = ctx.config.get("power.good")
+    return frozenset(
+        k
+        for k, fdef in ctx.defs.facilities.items()
+        if any(good in r["outputs"] for r in fdef["recipes"].values())
+    )
+
+
 @dataclass(frozen=True)
 class Persona:
     name: str
@@ -63,7 +103,7 @@ def _replies(ctx: Context) -> dict[int, list[Proposal]]:
 
 PERSONAS: dict[str, Persona] = {
     STANDARD: Persona(STANDARD, (autoplan_ministry,)),
-    STEAM: Persona(STEAM, (_replies, autoplan_ministry)),
+    STEAM: Persona(STEAM, (_replies, power_ministry, autoplan_after_power)),
 }
 
 
