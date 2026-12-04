@@ -254,6 +254,11 @@ market:
   # お金・扱える重さ・船など）財は、輸入が引き合う値段で上げ止めない（12-02 の full で入に。12 ターン以上の
   # 食べ物の品切れ −25%・肉 −34%、崩れ 434→413、物価の差 +0.0002）
   import_floor_needs_order: true
+  # 工事の資材の積算の見直し（household.reprice_turns。economy/prices.py の adapt_materials）で、
+  # 「工事が買えた」を積算の値段のままの指値で買えた量だけにし、一番安い売りの指値を売れ残りのあった
+  # 売りの指値（全部売り切れたら約定価格）にする。民営の工事が上げた指値で買えた分と、ほかの買い手に
+  # 売り切れた安い輸入の指値で、役所の積算が相場の下に何ターンも残っていた（公開の世界の島 2 の建材）
+  material_reprice_by_estimate: true
   household_priority: 8 # 家計の買い注文の優先順位（値幅の端で止まって割り当てるとき）
   # 操業目標 = (売れ行きの見込み ＋ (見込み × inventory_turns − 在庫) × inventory_adjust) ÷ 全力の産出
   sales_smoothing: 0.5  # 売れ行きの見込みを、前のターンに売れた量へ近づける割合
