@@ -18,7 +18,8 @@
   保存する。同じ種なら同じ命令になる（乱数は turn.rng.make_rng(種, ターン, "npc", 島) だけ）。
 
 今の骨組みでは、性格「標準」が中で標準の計画（plan_turn・plan_trade・plan_war）を呼ぶだけで、
-出る命令は標準の計画と同じです。電気と燃料の見通し・申し込みへの返事などの係は、この上に足します。
+出る命令は標準の計画と同じです。性格「steam」（Steam の一人用）は、電気と燃料の見通しの係
+（power.py）を標準の計画の前に置きます。申し込みへの返事などの係も、この上に足します。
 """
 
 from __future__ import annotations
@@ -32,13 +33,14 @@ from hakoniwa_core.npc.mind import (
     Proposal,
     plan_world,
 )
-from hakoniwa_core.npc.personas import PERSONAS, STANDARD, Persona
+from hakoniwa_core.npc.personas import PERSONAS, STANDARD, STEAM, Persona
 
 __all__ = [
     "MEMORY_KEY",
     "MEMORY_VERSION",
     "PERSONAS",
     "STANDARD",
+    "STEAM",
     "Calendar",
     "IslandPlan",
     "Ministry",
