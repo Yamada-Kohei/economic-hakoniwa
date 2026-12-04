@@ -360,7 +360,7 @@ def test_treasury_second_pass_does_not_buy_fuel_already_taken_by_mk38(game: Game
     used = dict(funds.fiscal_state(island)["used"])
     island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
     results = {"coal": first}
-    market._treasury_fuel_reserves(island, ctx, {"coal": book}, results, {}, {}, {})
+    market._fuel_reserves_after_clearing(island, ctx, {"coal": book}, results, {}, {}, {})
     assert results["coal"].volume == 0
     assert not island.trades
     assert funds.fiscal_state(island)["used"] == used
@@ -376,7 +376,9 @@ def test_treasury_second_pass_caps_duplicate_clearance_sales_at_actual_stock(gam
     book = Book(sells=[(auction.Order(1000, 100), normal), (auction.Order(800, 50), clearance)])
     results = {"coal": auction.clear([], [o for o, _ in book.sells], 100)}
     island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
-    Market()._treasury_fuel_reserves(island, context(game), {"coal": book}, results, {}, {}, {})
+    Market()._fuel_reserves_after_clearing(
+        island, context(game), {"coal": book}, results, {}, {}, {}
+    )
     assert results["coal"].volume == 300
     assert sum(results["coal"].sold) == 300
     assert stock.total(mine.stock, "coal") == 0
@@ -404,7 +406,7 @@ def test_treasury_second_pass_reserves_merchant_gap_again_after_mk38(game: Game)
     results = {"coal": auction.clear([], [o for o, _ in book.sells], 100)}
     island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
     before = ledger.money(island, ledger.GOV)
-    Market()._treasury_fuel_reserves(
+    Market()._fuel_reserves_after_clearing(
         island, context(game), {"coal": book}, results, {}, {"coal": 100}, {}
     )
     assert results["coal"].volume == quantity
@@ -433,7 +435,7 @@ def test_treasury_second_pass_caps_imports_when_merchant_gap_budget_is_short(
     book = Book(sells=[(auction.Order(quantity, 100), seller)])
     results = {"coal": auction.clear([], [o for o, _ in book.sells], 100)}
     island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
-    Market()._treasury_fuel_reserves(
+    Market()._fuel_reserves_after_clearing(
         island, context(game), {"coal": book}, results, {}, {"coal": 100}, {}
     )
     bought = min(quantity, qty_for(available_gap, 50))
@@ -442,3 +444,85 @@ def test_treasury_second_pass_caps_imports_when_merchant_gap_budget_is_short(
     assert island.stats.get("trade.merchant_gap", 0) == money_of(50, bought) <= available_gap
     assert seller.reserved == 0
     assert funds.available(island, MERCHANT_GAP) >= 0
+
+
+def _mine_selling(
+    game: Game, island: IslandState, ask: int, quantity: int, sold: int
+) -> tuple[Facility, Book, dict[str, auction.Result]]:
+    """ふだんの板寄せで ask の売り quantity のうち sold だけが売れた後の、島の鉱山と板。"""
+    mine = add(island, "mine", 7, 5, recipe="coal", stock={"coal": quantity - sold})
+    seller = Party(FACILITY, facility_entity(mine.id), Payer(ledger.GOV), facility=mine)
+    book = Book(sells=[(auction.Order(quantity, ask), seller)])
+    first = auction.clear([auction.Order(sold, ask + 10)], [o for o, _ in book.sells], ask)
+    assert first.price == ask and first.sold == [sold]
+    island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
+    return mine, book, {"coal": first}
+
+
+def test_private_restock_buys_leftovers_at_this_turns_price_after_clearing(game: Game) -> None:
+    """売り手の指値が前のターンの値段よりわずかに上がっても、売れ残りがあれば買い足せる。
+
+    公開世界 島 2 T224・T225: 鉱山が 11,644t を売りに出し、製鉄所は 2,710 で買えたが、前の
+    ターンの値段を指値にした発電所の買い足し 2,371t は 1t も買えなかった。"""
+    assert game.config.get("power.fuel_restock_after_clearing")
+    island, plant, use = _plant(game)  # 次のターンの分（1か月分）だけが手元にある
+    ctx = context(game)
+    books: dict[str, Book] = {}
+    Market()._facility_orders(island, ctx, books, {})
+    assert not books.get("coal", Book()).buys  # 使う分の注文は出ない
+    _, book, results = _mine_selling(game, island, ask=101, quantity=use * 5, sold=use)
+    before = stock.total(plant.stock, "coal")
+    Market()._fuel_reserves_after_clearing(island, ctx, {"coal": book}, results, {}, {}, {})
+    want = round_money(use * (1 + game.config.get("power.fuel_restock")))
+    assert stock.total(plant.stock, "coal") == before + want
+    assert results["coal"].price == 101  # 約定価格は1巡目のまま
+    order, party = book.buys[-1]
+    assert party.fuel_reserve and order.limit == 101
+    assert plant.economy.get("fuel_restock_short", {}) == {}
+
+
+def test_restock_after_clearing_does_not_raise_the_price_for_other_buyers(game: Game) -> None:
+    """1巡目の約定価格より高い売りしか残っていなければ買わない（割高のわけを残す）。"""
+    island, plant, use = _plant(game)
+    _, book, results = _mine_selling(game, island, ask=101, quantity=use, sold=use)
+    other = add(island, "mine", 8, 5, recipe="coal", stock={"coal": use * 3})
+    dear = Party(FACILITY, facility_entity(other.id), Payer(ledger.GOV), facility=other)
+    book.sells.append((auction.Order(use * 3, 120), dear))
+    results["coal"].sold.append(0)
+    before = stock.total(plant.stock, "coal")
+    Market()._fuel_reserves_after_clearing(
+        island, context(game), {"coal": book}, results, {}, {}, {}
+    )
+    assert stock.total(plant.stock, "coal") == before
+    assert plant.economy["fuel_restock_short"] == {"coal": "price"}
+
+
+def test_restock_after_clearing_counts_fuel_already_bought_this_turn(game: Game) -> None:
+    """1巡目に使う分を買えた量は、買い足しの合計から引き、目標との差からは二重に引かない。"""
+    island, plant, use = _plant(game)
+    target = round_money(use * game.config.get("power.fuel_stock_turns"))
+    step = round_money(use * game.config.get("power.fuel_restock"))
+    stock.take(plant.stock, "coal", use)
+    ctx = context(game)
+    power_fuel.acquire(game.defs, plant, "coal", use, 100, ctx.turn)  # 1巡目に使う分を買えた
+    stock.add(plant.stock, "coal", target - step // 2, 0, game.defs.goods)  # 買えた分を含む手元
+    _, book, results = _mine_selling(game, island, ask=100, quantity=use * 5, sold=use)
+    Market()._fuel_reserves_after_clearing(island, ctx, {"coal": book}, results, {}, {}, {})
+    assert stock.total(plant.stock, "coal") == target
+
+
+def test_restock_after_clearing_buys_up_to_last_turns_price_when_prices_fall(game: Game) -> None:
+    """値下がりのターンは、前のターンの値段までの売れ残りも買う（約定価格は下がったまま）。"""
+    island, plant, use = _plant(game)  # 前のターンの値段は 100
+    _, book, results = _mine_selling(game, island, ask=95, quantity=use, sold=use)
+    other = add(island, "mine", 8, 5, recipe="coal", stock={"coal": use * 3})
+    near = Party(FACILITY, facility_entity(other.id), Payer(ledger.GOV), facility=other)
+    book.sells.append((auction.Order(use * 3, 99), near))
+    results["coal"].sold.append(0)
+    before = stock.total(plant.stock, "coal")
+    Market()._fuel_reserves_after_clearing(
+        island, context(game), {"coal": book}, results, {}, {}, {}
+    )
+    want = round_money(use * (1 + game.config.get("power.fuel_restock")))
+    assert stock.total(plant.stock, "coal") == before + want
+    assert results["coal"].price == 95
