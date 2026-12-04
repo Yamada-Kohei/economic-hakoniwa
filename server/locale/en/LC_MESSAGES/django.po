@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 02:43+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 09:18+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -648,6 +648,7 @@ msgstr "The AI says it does not use or know the tools"
 msgid "AI ごとのつなぎ方と頼み方は"
 msgstr "How to connect and what to ask each AI is in"
 
+#: server/web/helptext.py:21
 #: server/templates/web/help_guides.html:7
 #: server/templates/web/help_guides.html:7
 msgid "AI で遊ぶ"
@@ -936,8 +937,8 @@ msgstr "IDs change per board and per day, and identify the same person writing o
 msgid "ID を NG"
 msgstr "Block ID"
 
-#: server/web/api.py:1222
-#: server/web/api.py:1361
+#: server/web/api.py:1237
+#: server/web/api.py:1376
 #: server/web/founding.py:79
 msgid "JSON で送ってください"
 msgstr "Please send in JSON"
@@ -1140,7 +1141,7 @@ msgstr "On iPhone and iPad, use \"Add to Home Screen\" from Safari's share, open
 msgid "id は命令の番号（summary の orders.pending の id）です"
 msgstr "id is the order number (the id in summary's orders.pending)"
 
-#: server/web/api.py:1297
+#: server/web/api.py:1312
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
 
@@ -1148,7 +1149,7 @@ msgstr "Send the list of order IDs as JSON in ids"
 msgid "intro・era・new_era のどれかを指定してください"
 msgstr "Specify one of intro, era, or new_era"
 
-#: server/web/api.py:1614
+#: server/web/api.py:1629
 msgid "last は更新履歴の番号（整数）にしてください"
 msgstr "Make last an update history number (an integer)"
 
@@ -1156,7 +1157,7 @@ msgstr "Make last an update history number (an integer)"
 msgid "letters・board で公電と掲示板を読み、要るなら返事を書きます。"
 msgstr "Read letters and the board with letters / board, and write replies if needed."
 
-#: server/web/api.py:1071
+#: server/web/api.py:1086
 msgid "orders の一覧を JSON で送ってください"
 msgstr "Send the list of orders as JSON in orders"
 
@@ -1355,7 +1356,7 @@ msgstr "{island} Company {number}"
 msgid "{island}国営企業{number}"
 msgstr "{island} State-owned Company {number}"
 
-#: server/web/api.py:1087
+#: server/web/api.py:1102
 msgid "{kind, payload} の形で送ってください"
 msgstr "Send in the form {kind, payload}"
 
@@ -2258,7 +2259,7 @@ msgstr "What to do now"
 msgid "いまは食べられていますが、体はまだ戻っていません"
 msgstr "They are eating now, but their bodies have not yet recovered"
 
-#: server/web/api.py:1154
+#: server/web/api.py:1169
 msgid "いま更新中か、別の書き換えと重なりました。数秒おいてもう一度送ってください"
 msgstr "It is being updated now, or overlapped with another write. Wait a few seconds and send again"
 
@@ -2577,12 +2578,12 @@ msgstr "This contract is {how_long}."
 msgid "この島ではこの資源の市場の記録・生産・在庫がありません。"
 msgstr "On this island there are no market records, production or stock for this resource."
 
-#: server/web/api.py:1185
-#: server/web/api.py:1064
+#: server/web/api.py:1200
+#: server/web/api.py:1079
 msgid "この島の命令は持ち主だけが変えられます"
 msgstr "Only the owner can change this island's orders"
 
-#: server/web/api.py:1357
+#: server/web/api.py:1372
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
 
@@ -2780,7 +2781,7 @@ msgstr "Check whether the connector is on in that conversation (for Claude, \"+\
 msgid "その分、働き口が減り、失業が増えることがあります。"
 msgstr "In exchange, jobs decrease and unemployment may increase."
 
-#: server/web/api.py:1161
+#: server/web/api.py:1176
 msgid "その命令はもうありません（実行されたか、ほかの画面で消されました）"
 msgstr "That order no longer exists (it was executed, or was deleted on another screen)"
 
@@ -3996,7 +3997,7 @@ msgstr "Log in"
 msgid "ログインして、画面の上の見出しの右にある自分のログイン名を押します。アカウントの画面が開きます。"
 msgstr "Log in and press your login name on the right of the heading at the top of the screen. The account screen opens."
 
-#: server/web/api.py:1609
+#: server/web/api.py:1624
 msgid "ログインしてください"
 msgstr "Please log in"
 
@@ -6164,6 +6165,7 @@ msgstr "For bidding contract No. {contract}, you can choose whether to collect o
 msgid "入札を出す（こちらが買う）"
 msgstr "Place a Bid (You Buy)"
 
+#: server/web/helptext.py:17
 #: server/templates/web/help_guides.html:3
 #: server/templates/web/help_guides.html:3
 msgid "入門"
@@ -7768,7 +7770,7 @@ msgstr "JavaScript is required to enter orders."
 msgid "命令の列"
 msgstr "Order Queue"
 
-#: server/web/api.py:1157
+#: server/web/api.py:1172
 msgid "命令の列が、読んだ後にほかの画面か道具で変わりました。読み直してから送ってください（version は今の版）"
 msgstr "The order list changed on another screen or tool after you read it. Reload and send again (version is the current version)"
 
@@ -7834,13 +7836,13 @@ msgstr "The order type (id in defs section=orders)"
 msgid "命令の重さ"
 msgstr "Order Weight"
 
-#: server/web/api.py:1226
-#: server/web/api.py:1075
+#: server/web/api.py:1241
+#: server/web/api.py:1090
 msgid "命令は {limit} 個まで並べられます"
 msgstr "Up to {limit} orders can be queued"
 
-#: server/web/api.py:1224
-#: server/web/api.py:1363
+#: server/web/api.py:1239
+#: server/web/api.py:1378
 msgid "命令は1つずつ {kind, payload} の形で送ってください"
 msgstr "Send orders one at a time in the form {kind, payload}"
 
@@ -12100,6 +12102,10 @@ msgstr "\"{find}\" was not found in the guide"
 msgid "手引きの一覧"
 msgstr "List of Guides"
 
+#: server/web/api.py:848
+msgid "手引きの名前が違います"
+msgstr "Unknown guide name"
+
 #: server/templates/web/help.html:12
 msgid "手引きの目次"
 msgstr "Guide Contents"
@@ -15498,6 +15504,7 @@ msgstr "FX Intervention (sell)"
 msgid "為替の介入（買い）"
 msgstr "FX Intervention (buy)"
 
+#: server/web/helptext.py:20
 #: server/templates/web/help_guides.html:6
 #: server/templates/web/help_guides.html:6
 msgid "為替の効き方"
@@ -16031,6 +16038,7 @@ msgstr "The country ranked first in the world for experience in an industry rece
 msgid "産業ごとの表"
 msgstr "Table by industry"
 
+#: server/web/helptext.py:19
 #: server/templates/web/help_guides.html:5
 #: server/templates/web/help_guides.html:5
 msgid "産業のつながり"
@@ -17076,6 +17084,7 @@ msgstr "Under a receiver, facilities are not repaired and no dividends are paid.
 msgid "管財人（{bank}）が{how}売りに出し中: 売り値 {price}{later}"
 msgstr "Receiver ({bank}) is selling {how}: sale price {price}{later}"
 
+#: server/web/helptext.py:22
 #: server/templates/web/help_guides.html:8
 #: server/templates/web/help_guides.html:8
 msgid "箱庭民向け"
@@ -18912,6 +18921,7 @@ msgstr "When ending a test release or rebuilding on a large scale, the world may
 msgid "該当するものはありません。"
 msgstr "There are no matching items."
 
+#: server/web/helptext.py:18
 #: server/templates/web/help_guides.html:4
 #: server/templates/web/help_guides.html:4
 msgid "詳しい仕組み"
