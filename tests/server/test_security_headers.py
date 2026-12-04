@@ -267,11 +267,8 @@ def test_forgetting_the_environment_does_not_start_a_debug_server_with_a_dev_key
 def _run_as(main_file: str | None, *args: str):
     """`<main_file> <args>` として動かしている形にする（__main__ のファイルと引数）。"""
     main = sys.modules["__main__"]
-    fake = (
-        patch.object(main, "__file__", main_file)
-        if main_file
-        else patch.object(main, "__file__", "")
-    )
+    # xdist の worker では __main__ に __file__ が無いので、create=True
+    fake = patch.object(main, "__file__", main_file or "", create=True)
     return fake, patch("sys.argv", [main_file or "-c", *args])
 
 
