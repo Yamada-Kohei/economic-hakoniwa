@@ -6,6 +6,7 @@ import { attachControls } from "./controls.js";
 import { GLOW_SECONDS, glowAlpha, readLightMode, readSmokeShown, writeLightMode, writeSmokeShown } from "./anim.js";
 import { changeMarks, readChangesShown, writeChangesShown } from "./changes.js";
 import { readFlagShown, writeFlagShown } from "./flagtoggle.js";
+import { readStopMarksShown, writeStopMarksShown } from "./stopmarktoggle.js";
 import { massifSiteSteps } from "./massif.js";
 import { drawMinimap, minimapTile } from "./minimap.js";
 import { BARS, FILL, overlayLegend, readOverlayMode, writeOverlayMode } from "./overlays/bars.js";
@@ -67,6 +68,7 @@ const state = {
   ruler: readRulerShown(storage), // 縁の目盛りと座標（UI-85）。既定は出さない
   changes: readChangesShown(storage), changeMarks: null, // 前のターンから変わったマスの印（案3）。既定は出さない
   flagShown: readFlagShown(storage), // 首都の旗（案23）を出すか。既定は出す
+  stopMarks: readStopMarksShown(storage), // 止まった施設の印（12-05 案 1「朱の丸札」）を出すか。既定は出す
   // 第2波の表示（anim.js）: 煙（案1。既定は出す）、軽量モード（案47。
   // 既定は画面が狭いときだけ入。#6050）
   smoke: readSmokeShown(storage),
@@ -388,6 +390,21 @@ if (flagToggle) {
   flagToggle.addEventListener("change", () => {
     state.flagShown = flagToggle.checked;
     writeFlagShown(storage, state.flagShown);
+    redraw();
+  });
+}
+
+// 止まった施設の印（12-05 案 1「朱の丸札」）の切り替え。出すかどうかは覚え、次に開いたときも使う。
+// 出しているときだけ、記号の意味（止まった理由）の凡例を出す
+const stopToggle = document.getElementById("map-stop-marks");
+const stopLegend = document.getElementById("stop-marks-legend");
+if (stopToggle) {
+  stopToggle.checked = state.stopMarks;
+  if (stopLegend) stopLegend.hidden = !state.stopMarks;
+  stopToggle.addEventListener("change", () => {
+    state.stopMarks = stopToggle.checked;
+    writeStopMarksShown(storage, state.stopMarks);
+    if (stopLegend) stopLegend.hidden = !state.stopMarks;
     redraw();
   });
 }

@@ -97,7 +97,7 @@ class Reason:
     input_short: bool = False  # 原料が手に入らずに動けない（標準の計画・操業目標・発電所の理由）
     caps_target: bool = False  # 操業目標を、動けた割合に1歩足した分までに抑える（modules/market）
     on_power: bool = False  # 財が電力（標準の計画は原料待ちに数えない）
-    stop_mark: bool = True  # 稼働率 0 のとき、地図の赤い点と産業の鎖の止まりに出す
+    stop_mark: bool = True  # 稼働率 0 のとき、地図の止まった印と産業の鎖の止まりに出す
     tail: str = ""  # 「:」の後に付くもの（GOOD 財、ITEM 予算の項目、空なら何も付かない）
     text: str = ""  # 画面の名前の文面（messages.yaml）。空なら status_<key>
     hint: str = ""  # 画面の手（display.STATUS_HINTS）。空なら <key>
@@ -195,9 +195,21 @@ def show(config: Any, status: str, ext: dict[str, Any] | None = None) -> Reason:
     return row
 
 
+def stop_mark(config: Any, status: str, rate: int, ext: dict[str, Any] | None = None) -> str:
+    """地図の止まった印に出す組（GROUPS のどれか）。印を出さない施設は空。
+
+    稼働率が 0 で、理由が止まりに数えるもの。地図は組ごとの印（テーマの overlay/stop_<組>）を描き、
+    理由の表を地図の側に写さない（W-34）。
+    """
+    if rate > 0 or not status:
+        return ""
+    row = show(config, status, ext)
+    return row.group if row.stop_mark else ""
+
+
 def stopped_mark(config: Any, status: str, rate: int, ext: dict[str, Any] | None = None) -> bool:
-    """地図の赤い点を出すか: 稼働率が 0 で、理由が止まりに数えるもの。"""
-    return rate <= 0 and bool(status) and show(config, status, ext).stop_mark
+    """地図の止まった印を出すか: 稼働率が 0 で、理由が止まりに数えるもの。"""
+    return bool(stop_mark(config, status, rate, ext))
 
 
 # 計算の読み手の短い呼び名

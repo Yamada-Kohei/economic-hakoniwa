@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15">
+<circle cx="7.5" cy="7.5" r="7.5" fill="#ffffff"/>
+<circle cx="7.5" cy="7.5" r="6.5" fill="#c0392b"/>
+<g transform="translate(7.5 7.5) scale(0.634) translate(-8 -8.2)"><path d="M4.8 4 h2.4 v8 h-2.4 Z M8.8 4 h2.4 v8 h-2.4 Z" fill="#ffffff"/></g>
+</svg>
