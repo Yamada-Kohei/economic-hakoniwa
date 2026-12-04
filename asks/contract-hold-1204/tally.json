@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^ch-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "short",
+   "label": "「売る国の倉庫に品物が足りません」で契約が届かなかった量の合計が、入で切以下（切で起きていなければ「該当なし」）"
+  },
+  {
+   "id": "growth",
+   "label": "full 16 組の合計で、最後のターンの実質 GDP と人口が、どちらも入で切の 98% 以上"
+  }
+ ]
+}
