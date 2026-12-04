@@ -7,7 +7,7 @@
    "map": 34,
    "reports": 54,
    "world": 15,
-   "（直下）": 93
+   "（直下）": 94
   },
   "python": {
    "hakoniwa_core": 391,
@@ -20,7 +20,7 @@
    "server/jsonbody.py": 4,
    "server/letters": 70,
    "server/orders": 26,
-   "server/settings.py": 6,
+   "server/settings.py": 7,
    "server/turns": 75,
    "server/web": 1446,
    "server/world": 146
@@ -43,7 +43,7 @@
    "server/static/js/chart/line.js": 5,
    "server/static/js/chart/pie.js": 4,
    "server/static/js/copy-code.js": 3,
-   "server/static/js/feedback.js": 9,
+   "server/static/js/feedback.js": 10,
    "server/static/js/founding/main.js": 19,
    "server/static/js/help-chain.js": 62,
    "server/static/js/island/api.js": 2,
@@ -188,7 +188,7 @@
    "server/orders/migrations/0002_order_reason_args.py": 1,
    "server/orders/migrations/0004_order_by_ai.py": 1,
    "server/orders/models.py": 12,
-   "server/settings.py": 6,
+   "server/settings.py": 7,
    "server/turns/admin.py": 5,
    "server/turns/apps.py": 1,
    "server/turns/management/commands/profile_turn.py": 17,
@@ -275,9 +275,9 @@
   }
  },
  "totals": {
-  "all": 3486,
-  "js": 527,
-  "python": 2850,
+  "all": 3488,
+  "js": 528,
+  "python": 2851,
   "template": 109
  },
  "version": 1

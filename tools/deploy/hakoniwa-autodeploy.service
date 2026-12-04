@@ -3,4 +3,6 @@ Description=経済版箱庭諸国 main の自動の反映（写しで試して�
 
 [Service]
 Type=oneshot
+# LAN の世界は開発モード（server/settings.py の DJANGO_DEBUG の既定は 0）
+Environment=DJANGO_DEBUG=1
 ExecStart=%h/apps/hakoniwa-deploy/autodeploy.sh

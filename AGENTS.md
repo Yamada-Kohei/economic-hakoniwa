@@ -15,6 +15,7 @@
 
 ```sh
 pip install -e ".[dev]"
+export DJANGO_DEBUG=1             # 開発モード（既定は 0＝本番の動き。pytest は自分で 1 にする）
 python manage.py setup_dev        # DB とサンプルの世界
 python manage.py runserver        # http://127.0.0.1:8000/
 ruff check . && ruff format --check .

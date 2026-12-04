@@ -29,7 +29,7 @@ dev = [
 include = ["hakoniwa_core*", "server*"]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "server.settings"
+DJANGO_SETTINGS_MODULE = "server.settings_dev"
 testpaths = ["tests"]
 addopts = "-q"
 
