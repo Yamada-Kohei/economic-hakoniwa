@@ -1154,6 +1154,9 @@ autoplan:
   # 遊ぶ人の国は自分で決める。単独の測り（fiscal-consolidation-1202b）は物価・借金・実質 GDP の線を外したが、計画の国の
   # 住宅（W-200）と組んだ測り（housing-fiscal-1203、掲示板 #8045）で線 5 本とも合格し、組として既定を入に（2026-12-03）
   fiscal_consolidation: true
+  # W-300: 建てたい施設の投入財のうち、島で誰も作っておらず貿易でも手に入らない作る物（部品など）を作る施設を、
+  # その施設より先に着工する（作る施設の投入財が手元にある物だけ）。切では、使う施設が建って足りなくなってから
+  supplier_first: false
 
 # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
 diplomacy:

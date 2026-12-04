@@ -406,6 +406,49 @@ def test_standard_plan_builds_assembly_and_parts_plants_together(game, base):
     assert any(k == "auto_parts_plant" for k, _ in planned)
 
 
+def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, monkeypatch):
+    """W-300（autoplan.supplier_first）: 部品を島で誰も作っておらず、部品の材料が手元にあれば、
+    自動車工場より先に部品工場を候補に挙げる（前は自動車工場が建ってから部品工場の工事が始まり、
+    資材の取り合いで 36 ターン遅れた）。切では今までどおり自動車工場が先。"""
+    world = copy.deepcopy(base)
+    defs, config = game.defs, game.config
+    inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]
+    power = config.get("power.good")
+
+    # 部品の材料を、どれも島で作っている島にする（足りない材料の工場は工事中として足す）
+    def missing(i):
+        made = {g for f in i.facilities for g in fac.recipe_of(defs, f)["outputs"]}
+        return sorted(set(inputs) - made - {power})
+
+    island = next(
+        i
+        for i in world.islands.values()
+        if i.has_economy and all(any(autoplan._producers(defs, config, i, g)) for g in missing(i))
+    )
+    island.facilities = [
+        f for f in island.facilities if f.kind not in ("automobile_plant", "auto_parts_plant")
+    ]
+    made = {g for f in island.facilities for g in fac.recipe_of(defs, f)["outputs"]}
+    for good in sorted(set(inputs) - made - {power}):
+        kind, recipe = next(iter(autoplan._producers(defs, config, island, good)))
+        island.facilities.append(
+            Facility(id=900 + len(island.facilities), kind=kind, x=0, y=0, recipe=recipe)
+        )
+    assembly = [("automobile_plant", "default")]
+
+    def order():
+        planned = list(autoplan._raw_first(island, defs, config, iter(assembly)))
+        return [k for k, _ in planned]
+
+    assert "auto_parts_plant" not in order()
+    monkeypatch.setitem(config.raw, "autoplan", {"supplier_first": True})
+    kinds = order()
+    assert kinds.index("auto_parts_plant") < kinds.index("automobile_plant")
+    # 部品工場が工事に入れば、もう先に挙げない（工事中も作る物に数える）
+    island.facilities.append(Facility(id=998, kind="auto_parts_plant", x=0, y=0))
+    assert "auto_parts_plant" not in order()
+
+
 # --- 銀行の経費の切り詰めと合併 -------------------------------------------------------------
 
 
