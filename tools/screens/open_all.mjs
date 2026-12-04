@@ -2,7 +2,7 @@
 // 画面に出た "undefined" "NaN" "[object Object]" を集める（段6 B4）。
 //
 //   DATABASE_URL=sqlite:////tmp/screens.sqlite3 python tools/screens/seed.py > /tmp/screens.json
-//   DATABASE_URL=sqlite:////tmp/screens.sqlite3 python manage.py runserver 127.0.0.1:8123 --noreload &
+//   DJANGO_DEBUG=1 DATABASE_URL=sqlite:////tmp/screens.sqlite3 python manage.py runserver 127.0.0.1:8123 --noreload &
 //   node tools/screens/open_all.mjs http://127.0.0.1:8123 /tmp/screens.json [出力の JSON]
 //
 // playwright は Node から require('playwright') で使えること（クラウドの環境には入っている）。

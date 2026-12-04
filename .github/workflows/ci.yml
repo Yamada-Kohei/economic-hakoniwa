@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch: # 手動: すべての試験を SQLite・PostgreSQL × Python 3.12・3.13 の4組で
 
+# 開発モードで回す（server/settings.py の DJANGO_DEBUG の既定は 0＝本番の動きで、鍵を求められる）
+env:
+  DJANGO_DEBUG: "1"
+
 permissions:
   contents: read
   actions: read # main での CI の結果を読む（試す範囲の起点と、release 向けの PR の確かめ）

@@ -12,6 +12,11 @@
 # 使い方と置き方は tools/deploy/README.md。
 set -uo pipefail
 
+# LAN の世界は開発モード（DJANGO_DEBUG の既定は 0＝本番の動き。server/settings.py）。写しの試しと
+# migrate・check_defs はこの設定で回す。動かすサービス（systemd の hakoniwa 系）の方にも
+# Environment=DJANGO_DEBUG=1 を置く（README.md）。
+export DJANGO_DEBUG="${DJANGO_DEBUG:-1}"
+
 # 作業ツリーの版の更新でこのファイルが書き換わっても困らないよう、写しを動かす。
 if [[ -z "${HAKONIWA_DEPLOY_COPY:-}" ]]; then
   copy="$(mktemp)"

@@ -334,13 +334,14 @@ def test_island_map_has_reload_notice(client, world):
     assert "地図を読み込めませんでした。再読み込みしてください" in notice.group(1)
     assert 'id="map-reload"' in notice.group(1)
     assert page.index('id="map-load-notice"') < page.index('id="island-map"')
+    # 知らせの出し方は外のファイル（インラインのスクリプトは CSP で止まる）。defer で読む
     scripts = re.findall(r"<script([^>]*)>(.*?)</script>", page, re.S)
-    fallback = [
-        body for attrs, body in scripts if "module" not in attrs and "map-load-notice" in body
-    ]
+    fallback = [attrs for attrs, _ in scripts if "map/load-notice.js" in attrs]
     assert len(fallback) == 1
-    assert "15000" in fallback[0] and "dataset.ready" in fallback[0]
-    assert "location.reload()" in fallback[0]
+    assert "defer" in fallback[0] and "module" not in fallback[0]
+    source = Path("server/static/js/map/load-notice.js").read_text(encoding="utf-8")
+    assert "15000" in source and "dataset.ready" in source
+    assert "location.reload()" in source
 
 
 def test_construction_wage_messages_explain_funding():
