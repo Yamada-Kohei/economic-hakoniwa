@@ -170,7 +170,7 @@ sprites:
 
 同じ施設でも見た目のパターンを複数用意できます（12-04 本人「複数パターン作る場合、建設時にパターンが決まる。
 あとから勝手に変わったりしない」）。名前は、パターン 1 が名前のままの絵、2 つ目から `~2`・`~3`… を付けます
-（例 `facility/trading~2`、`facility/department_store~3`、`housing/city~2`）。パターンの数は `theme.yaml` の
+（例 `facility/trading~2`、`facility/department_store~3`、`housing/city~2`）。**ファイル名には `~` を使わず `-v` に替えます**（`sprites/facility/trading-v2.svg`、`department_store-v3@s2.svg`。Windows はファイルに短い名前（`school@s3.svg` → `SCHOOL~2.SVG`）を付けるので、`~数字` の入ったファイル名は先に置いた別のファイルの短い名前とぶつかり、Steam 版の包みを広げる時に絵が欠けた。12-04）。`silhouette.py` は `sprite_file` でこの名前に書き出し、試験がテーマのフォルダに `~` の入ったファイルがないことを調べます。パターンの数は `theme.yaml` の
 `sprite_variants` に、印の付かない名前 → 数（パターン 1 を含む）で書きます。書いていない名前はパターン 1 だけです。
 
 どのパターンになるかは、地図の API が施設ごとに返す `look`（0 以上の整数）で決まり、`look % 数 + 1` のパターンを
