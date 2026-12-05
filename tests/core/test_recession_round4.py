@@ -48,25 +48,6 @@ def test_merchant_bids_for_the_same_goods_below_the_selling_price(game, base):
     assert merchant.bids(island, defs, config, turn + config.get("foreign_merchant.turns")) == []
 
 
-def test_merchant_buys_buy_goods_without_selling_them(game, base, monkeypatch):
-    """foreign_merchant.buy_goods の品目は、同じ指値で買うだけで売りには出さない
-    （島の余った物の輸出の道）。"""
-    island = copy.deepcopy(base.islands[1])
-    turn = _trading(island, base.turn)
-    config, defs = game.config, game.defs
-    monkeypatch.setitem(config.raw["foreign_merchant"], "buy_goods", ["wood", "fish"])
-    prices = initial_prices(defs, config, island.resources)
-    bids = {g: (q, p) for g, q, p in merchant.bids(island, defs, config, turn)}
-    offers = {g for g, _, _ in merchant.offers(island, defs, config, turn)}
-    assert set(bids) == set(config.get("foreign_merchant.goods")) | {"wood", "fish"}
-    assert "wood" not in offers and "fish" not in offers
-    factor = config.get("foreign_merchant.buy_multiplier") * retail.cpi(island)
-    for good in ("wood", "fish"):
-        qty, price = bids[good]
-        assert price == scale_price(prices[good], factor)
-        assert qty == merchant.cap_of(defs, good)
-
-
 def test_merchant_prices_use_the_islands_initial_prices(game):
     """石材がない島の商人の建材も、その島で使える作り方の原価から値付けする。"""
     defs, config = game.defs, game.config
@@ -104,8 +85,7 @@ def test_blockaded_port_gets_fewer_merchants(game, base):
     sold = {g: q for g, q, _ in merchant.offers(island, game.defs, game.config, turn)}
     for good, qty in full.items():
         assert half[good] == qty // 2
-        if good in sold:  # buy_goods の品目は買うだけ
-            assert sold[good] == qty // 2
+        assert sold[good] == qty // 2
 
 
 def test_merchant_bids_below_the_price_are_not_island_demand():
