@@ -111,12 +111,11 @@ def test_fuel_from_the_bloc_is_secured_by_a_long_tender(game, warmed):  # noqa: 
     # 建った火力の分と、今年の計画に入れた石炭の火力の分（この月に着工した分も含む）
     assert t.payload["good"] == "coal"
     assert t.payload["quantity"] * 1000 >= uses > 0
-    assert t.payload["quantity"] * 1000 == ctx.memory[NO_COAL]["power"]["tender"]["qty"]
+    assert t.payload["quantity"] * 1000 == ctx.memory[NO_COAL]["power"]["tenders"]["coal"]["qty"]
     assert t.payload["cap"] == 1234
     assert t.payload["turns"] == power.HORIZON_YEARS * 12
     assert t.reason and t.ministry == power.NAME
-    assert ctx.memory[NO_COAL]["power"]["tender"]["good"] == "coal"
-    assert ctx.memory[NO_COAL]["power"]["tender"]["turn"] == 49
+    assert ctx.memory[NO_COAL]["power"]["tenders"]["coal"]["turn"] == 49
     # 出した入札が開いている間と、同じ年のうちは出し直さない
     trade_tenders.tenders(world).append(
         {"id": 1, "buyer": NO_COAL, "good": "coal", "state": trade_tenders.OPEN}
@@ -177,3 +176,83 @@ def test_nothing_is_added_while_orders_wait(game, warmed):  # noqa: F811
 
     island.orders.append(OrderState(id=999, seq=999, kind="set_taxes", payload={}))
     assert power.ministry(_ctx(game, world, [NO_COAL], 49)) == {}
+
+
+def _fuel_not_arriving(island, game):  # noqa: F811
+    """島の石炭の火力に「燃料の残りが少ない」の知らせ（UI-87）が出ている形。"""
+    from hakoniwa_core.economy import power_fuel_notice
+
+    for f in island.facilities:
+        if f.kind == "thermal_power_plant" and f.recipe == "default" and f.built:
+            f.economy[power_fuel_notice.NOTICES] = {
+                "active": [{"kind": power_fuel_notice.LOW, "args": {"good": "coal"}}]
+            }
+
+
+def test_imports_that_stop_arriving_are_not_counted_and_replanned_at_once(
+    game,
+    warmed,  # noqa: F811
+):
+    """複数の島が同じ圏の石炭を当てにしていて、同時に届かなくなった場面（Codex の意見 ②）。前の
+    月の圏の売りがあっても、届いていない火力は数えず、年を待たずに見直し、その石炭に頼る火力は
+    もう建てない。"""
+    world = copy.deepcopy(warmed)
+    ids = [1, NO_COAL]
+    for i in ids:
+        island = world.islands[i]
+        _clear_pending(island)
+        island.resources = [g for g in island.resources if g not in ("coal", "copper_ore")]
+        _bloc_sells(island, {"coal"}, {"coal": 1000})
+        _fuel_not_arriving(island, game)
+    ctx = _ctx(game, world, ids, 50)  # 年の方針の月ではない
+    for i in ids:
+        ctx.memory[i]["power"] = {"plan": {"year": 4, "turn": 49, "builds": [], "have": 0}}
+    out = power.ministry(ctx)
+    for i in ids:
+        island = world.islands[i]
+        counted = [
+            p for p in power.plants(world, island, game.defs, game.config) if p.fuel == "coal"
+        ]
+        assert counted and all(p.source == "short" and p.output == 0 for p in counted)
+        assert not [
+            o
+            for o in power.options(world, island, game.defs, game.config)
+            if o.fuel == "coal" and o.source == "market"
+        ]
+        plan = ctx.memory[i]["power"]["plan"]
+        assert plan["turn"] == 50  # 年を待たずに立て直した
+        assert all(r != "thermal_power_plant" or rec != "default" for r, rec in plan["builds"])
+        reasons = [p.reason for p in out.get(i, [])]
+        assert any("燃料が届かない" in r for r in reasons), reasons
+
+
+def test_fuel_that_arrives_keeps_counting(game, warmed):  # noqa: F811
+    world = copy.deepcopy(warmed)
+    island = world.islands[NO_COAL]
+    _bloc_sells(island, {"coal"})
+    for f in island.facilities:
+        if f.kind == "thermal_power_plant":
+            f.status = ""
+            f.economy.pop("fuel_notices", None)
+    counted = [p for p in power.plants(world, island, game.defs, game.config) if p.fuel == "coal"]
+    assert counted and all(p.source == "market" for p in counted)
+
+
+def test_each_fuel_is_tendered_at_most_once_a_year(game, warmed):  # noqa: F811
+    """燃料が届かずに毎月見直す間も、石炭と石油燃料を交互に毎月入札しない（npc-power2-1205 で
+    1 つの島が 40 年に 57 回出し、行政力を使って標準の計画の命令を遅らせた）。"""
+    world = copy.deepcopy(warmed)
+    island = world.islands[NO_COAL]
+    _bloc_sells(island, {"coal", "fuel"}, {"coal": 1000, "fuel": 2000})
+    memory = {"tenders": {}}
+    plan = {"builds": [["thermal_power_plant", "fuel"]]}
+    counted = power.plants(world, island, game.defs, game.config)
+    opened = []
+    for turn in range(49, 49 + 12):
+        for p in power._secure_fuel(
+            world, island, game.defs, game.config, turn, counted, plan, memory, "x"
+        ):
+            opened.append((turn, p.payload["good"]))
+    goods = [g for _, g in opened]
+    assert sorted(goods) == sorted(set(goods))  # 燃料ごとに 1 年に 1 回まで
+    assert len({t for t, _ in opened}) == len(opened)  # 1 か月に 1 つまで

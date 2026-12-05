@@ -37,7 +37,8 @@
 - demand: {年: その年の 1 月の要る量（1000 分の 1 単位）}。直近 HISTORY_YEARS 年。
 - plan: {"year": 立てた年, "turn": 立てたターン, "target": 見込み×余裕, "have": 数えた発電の力,
   "builds": [[施設, 作り方], ...]（まだ着工していない分）}
-- tender: {"good": 燃料, "turn": 出したターン, "qty": 1 ターンの量}（同じ年に出し直さない）
+- tenders: {燃料: {"turn": 出したターン, "qty": 1 ターンの量}}（燃料ごとに、同じ年に出し直さない。
+  燃料が届かずに毎月見直す間も、石炭と石油燃料を交互に毎月出さないように燃料ごとに覚える）
 """
 
 from __future__ import annotations
@@ -79,7 +80,9 @@ class Plant:
     output: int  # 全力で動いたときの発電（水力は場所の水で。1000 分の 1 単位）
     fuel: str | None  # 燃料の財（水力は None）
     fuel_use: int  # 全力の 1 ターンに使う燃料
-    source: str  # "water"・"home"（島の中）・"contract"・"market"・"none"（当てなし）
+    # "water"・"home"（島の中）・"contract"・"market"・"short"（契約か圏の市場に頼るのに、燃料が
+    # 届いていない。arriving）・"none"（当てなし）
+    source: str
 
 
 def ministry(ctx: Context) -> dict[int, list[Proposal]]:
@@ -173,10 +176,34 @@ def plants(world: WorldState, island: IslandState, defs: Defs, config: GameConfi
             source = "market"
         else:
             source = "none"
-        out.append(
-            Plant(f.kind, f.recipe, f.built, output if source != "none" else 0, fuel, use, source)
-        )
+        if source in ("contract", "market") and arriving(defs, config, f, fuel) is False:
+            source = "short"
+        counts = source not in ("none", "short")
+        out.append(Plant(f.kind, f.recipe, f.built, output if counts else 0, fuel, use, source))
     return out
+
+
+def arriving(defs: Defs, config: GameConfig, f: Any, fuel: str) -> bool | None:
+    """建った火力 f に燃料 fuel が届いているか。届いていない（False）のは、遊ぶ人の施設の画面と同じ
+    知らせ「燃料の残りが少ない」（UI-87: その月に使った分より仕入れが少なく、構内の備えが
+    power.fuel_notice_turns か月分を切った）が出ているときと、燃料が無くて止まっているとき。
+    構内の備えは power.fuel_stock_turns か月分を目標に買い足すので、前の月の売りや契約を当てにしても
+    実際には届いていないとき（複数の島が同じ石炭を取り合ったとき・契約の相手が出せないとき）に
+    こうなる。工事中は None。"""
+    from hakoniwa_core import stops
+    from hakoniwa_core.economy import power_fuel_notice
+
+    if not f.built:
+        return None
+    active = f.economy.get(power_fuel_notice.NOTICES, {}).get("active", [])
+    if any(
+        e.get("kind") == power_fuel_notice.LOW and e.get("args", {}).get("good") == fuel
+        for e in active
+    ):
+        return False
+    if stops.short_of_inputs(config, f.status) and stops.short_good(f.status) == fuel:
+        return False
+    return True
 
 
 def fuels(defs: Defs, config: GameConfig) -> list[str]:
@@ -261,6 +288,8 @@ def options(
     power = config.get("power.good")
     prices, wage = autoplan._prices_wage(island, defs, config)
     market = market_goods(island, config)
+    # 届いていない燃料（同じ燃料の建った火力が "short"）に頼る火力は、もう建てない
+    market -= {p.fuel for p in plants(world, island, defs, config) if p.source == "short"}
     taken = set(taken)
     found: list[Option] = []
     for kind, fdef in sorted(defs.facilities.items()):
@@ -322,15 +351,24 @@ def _plan_island(ctx: Context, island: IslandState, memory: dict[str, Any]) -> l
     under = [p for p in counted if not p.built]
     plan = memory.get("plan")
     proposals: list[Proposal] = []
-    blackout = built_supply < now and not under and not (plan and plan.get("builds"))
-    if cal.year_start or plan is None or blackout:
+    idle = not under and not (plan and plan.get("builds"))
+    blackout = built_supply < now and idle
+    # 燃料が届かなくなった火力がある: 構内の備え（1.5 か月分を切った）が尽きるのは、どの発電所の
+    # 工事（火力 5 か月・水力 8 か月）より早いので、年を待たずに見直す
+    runout = idle and any(p.source == "short" for p in counted)
+    if cal.year_start or plan is None or blackout or runout:
         history = {str(k): v for k, v in memory.get("demand", {}).items()}
         history[str(cal.year)] = now
         keep = sorted(history, key=int)[-HISTORY_YEARS:]
         memory["demand"] = {y: history[y] for y in keep}
         plan = _make_plan(world, island, defs, config, cal, now, counted, memory)
         memory["plan"] = plan
-        why = gettext("停電") if blackout and not cal.year_start else gettext("年の見通し")
+        if cal.year_start or plan is None:
+            why = gettext("年の見通し")
+        elif runout:  # 停電していても、わけが燃料なら燃料と書く
+            why = gettext("燃料が届かない")
+        else:
+            why = gettext("停電")
         proposals += _secure_fuel(world, island, defs, config, cal.turn, counted, plan, memory, why)
         proposals += _explore(island, defs, config, counted, plan, why)
     proposals += _start_build(island, defs, config, cal.turn, counted, plan, memory)
@@ -444,7 +482,7 @@ def _secure_fuel(
     """圏の市場で買う燃料に頼る火力（建った・工事中・計画）の燃料を、長い契約の入札で押さえる。"""
     need: dict[str, int] = {}
     for p in counted:
-        if p.source == "market" and p.fuel:
+        if p.source in ("market", "short") and p.fuel:
             need[p.fuel] = need.get(p.fuel, 0) + p.fuel_use
     power = config.get("power.good")
     market = market_goods(island, config)
@@ -453,12 +491,15 @@ def _secure_fuel(
         if fuel and fuel in market and not _home_feasible(island, defs, kind, rname):
             need[fuel] = need.get(fuel, 0) + use
     out = []
-    last = memory.get("tender") or {}
+    tried = memory.setdefault("tenders", {})
     for fuel in sorted(need):
+        if out:
+            break  # 1 か月に 1 つ（行政力を燃料の入札だけで使わない）
         if _open_tender(world, island.id, fuel) is not None:
             continue
-        if last.get("good") == fuel and turn - last.get("turn", -TURNS_PER_YEAR) < TURNS_PER_YEAR:
-            continue  # 同じ年に出し直さない（流れたら市場の輸入のまま、次の年にまた出す）
+        last = tried.get(fuel, {}).get("turn", -TURNS_PER_YEAR)
+        if turn - last < TURNS_PER_YEAR:
+            continue  # 燃料ごとに同じ年に出し直さない（流れたら市場の輸入のまま、次の年に出す）
         # 上限の値段は今の燃料の値段（島の市場。無ければ圏の市場）。今の値段で長く押さえる
         # （電気料金は原価で決まる公共料金なので、燃料の値段から電気の採算を逆算しない）
         cap = fuel_price(island, fuel)
@@ -478,7 +519,7 @@ def _secure_fuel(
             "（上限は今の値段 {cap}）"
         ).format(why=why, good=defs.name("goods", fuel), years=HORIZON_YEARS, cap=cap)
         out.append(Proposal("open_tender", payload, reason, NAME))
-        memory["tender"] = {"good": fuel, "turn": turn, "qty": need[fuel]}
+        tried[fuel] = {"turn": turn, "qty": need[fuel]}
     return out
 
 
@@ -516,7 +557,7 @@ def _explore(
     why: str,
 ) -> list[Proposal]:
     """燃料を外に頼るか、足りない分を埋めきれないとき、島に石炭がなく探せるなら石炭を探鉱する。"""
-    abroad = any(p.source in ("market", "none") and p.fuel == COAL for p in counted)
+    abroad = any(p.source in ("market", "short", "none") and p.fuel == COAL for p in counted)
     if not (abroad or plan.get("short", 0) > 0):
         return []
     if exploration.problem(island, defs, config, COAL) is not None:
