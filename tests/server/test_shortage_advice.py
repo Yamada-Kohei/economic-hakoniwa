@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import pytest
+from django.test import Client
 
 from hakoniwa_core.nature import CLIMATE
 from server.game import get_game
@@ -100,3 +101,19 @@ def test_first_year_unmet_step_groups_goods_by_their_next_step(world):
     assert "嗜好品は、この島の気候" in text
     assert "衣料・自動車は、品目のページで" in text
     assert "作る施設を建てるか、" not in text  # もとの「何でも建てる」の文は出さない
+
+
+def test_market_api_gives_the_owner_the_next_step_for_unmet_goods(world, monkeypatch):
+    island = _island(world, "temperate")
+    rows = [
+        {"good": "luxury_crop", "name": "嗜好品", "unmet": 120},
+        {"good": "grain", "name": "穀物", "unmet": 0},
+    ]
+    monkeypatch.setattr("server.web.reports.market_table", lambda *a, **k: [dict(r) for r in rows])
+    owner = Client()
+    owner.force_login(island.owner)
+    got = {r["good"]: r for r in owner.get(f"/api/islands/{island.id}/market").json()["rows"]}
+    assert got["luxury_crop"]["advice"]["kind"] == "import"
+    assert "advice" not in got["grain"]
+    other = {r["good"]: r for r in Client().get(f"/api/islands/{island.id}/market").json()["rows"]}
+    assert "advice" not in other["luxury_crop"]

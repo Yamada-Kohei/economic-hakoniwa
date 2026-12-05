@@ -48,6 +48,7 @@ from server.web import (
     overview,
     rankings,
     reports,
+    shortage_advice,
 )
 from server.web import chain as chain_views
 from server.web import changes as changes_views
@@ -943,7 +944,13 @@ def market_table(request, island_id: int):
         "rows": reports.market_table(island, stats, _currency(island), mine),
     }
     if mine:
-        data["short"] = reports.short_facilities(island, display.island_for_naming(island))
+        state = display.island_for_naming(island)
+        data["short"] = reports.short_facilities(island, state)
+        # 買えなかった財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）
+        settling = shortage_advice.settling(island)
+        for row in data["rows"]:
+            if row.get("unmet"):
+                row["advice"] = shortage_advice.advice(state, row["good"], settling)
     return _json(data)
 
 
