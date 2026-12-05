@@ -125,6 +125,9 @@ export class TilePanel {
     } else if (this.info.error) {
       parts.push(`<p class="error">マスの情報を取得できませんでした。</p>`);
     } else {
+      // 建物があれば建物（名前・種類・所有・収支…）を先に、地名・地形などマスの中身はその後に
+      // （2026-12-06 本人「最初に地形の名前、後地名。そうじゃなくて最初に建物の名前が出るように」）
+      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water));
       parts.push(this.tileHtml(this.info));
       const index = this.tile.y * this.map.size + this.tile.x;
       const w = words();
@@ -132,7 +135,6 @@ export class TilePanel {
       const occupier = this.map.occupied?.[index];
       if (occupier) parts.push(`<p class="military-warning">${escapeHtml(occupier === -1 ? w.rebelHeld : `${w.occupied}: ${occupier}`)}</p>`);
       if (this.military) parts.push(this.military.html(this.tile));
-      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water));
       if (this.orders) parts.push(this.actionsHtml(this.info));
     }
     this.el.innerHTML = parts.join("");
