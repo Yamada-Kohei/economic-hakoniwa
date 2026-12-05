@@ -101,7 +101,7 @@ bank_resolution_chosen: "({x}, {y}) の破綻した銀行の処理を{method}に
 # 命令を実行できない理由
 reason_unknown_order: "不明な命令です"
 reason_invalid_payload: "命令の内容が不正です"
-check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電網を引いてください）"
+check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電線を引いてください）"
 check_note_few_workers: "通勤圏で働いていない人は {free:,} 人で、この施設に要る {need:,} 人に足りません"
 reason_subsidy_needs_good: "設備投資補助は、対象の財（good）を書いてください"
 reason_subsidy_needs_tile: "救済補助は、対象の施設のマス（x と y）を書いてください"
@@ -792,8 +792,8 @@ price_floor_cleared: "{good}の値段の下限をなくしました"
 reason_not_planned: "計画経済ではありません"
 reason_unknown_industry: "{industry}という産業はありません"
 reason_too_many_priority: "重点産業は {limit} つまでです"
-reason_floor_above_cap: "{good}の下限 {price} は、いまの上限 {cap} より高くできません（先に上限を上げるか、なくしてください）"
-reason_cap_below_floor: "{good}の上限 {price} は、いまの下限 {floor} より安くできません（先に下限を下げるか、なくしてください）"
+reason_floor_above_cap: "{good}の下限（1{unit}あたり {price:,}）は、いまの上限（1{unit}あたり {cap:,}）より高くできません（先に上限を上げるか、なくしてください）"
+reason_cap_below_floor: "{good}の上限（1{unit}あたり {price:,}）は、いまの下限（1{unit}あたり {floor:,}）より安くできません（先に下限を下げるか、なくしてください）"
 reason_price_controls_forbidden: "どの財にも値段の上限と下限を決められるのは混合経済だけです（ほかの体制は電気料金の上限だけ）"
 
 # 外交: 宣戦と条約と戦争の状態（フェーズ4-1）

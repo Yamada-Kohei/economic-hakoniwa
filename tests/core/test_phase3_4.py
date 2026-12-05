@@ -1058,15 +1058,30 @@ def test_half_price_plan_queues_and_saves_but_keeps_producing(game, base):
         return []
 
     shocked, normal = [], []
-    run(game, world, 36, lambda w: shocked.append(dict(island.stats)), extra)
-    run(game, control, 36, lambda w: normal.append(dict(control.islands[island.id].stats)))
+
+    def keep(rows, i):
+        # 公定価格を半分にした財の行列と強制貯蓄（plan.queue・plan.forced_saving は全部の財の合計
+        # なので、行列の多い建材・サービス・小売りの揺れに埋もれることがある。2026-12-05）
+        queues = planning.state_of(i).get("queues", {})
+        unmet = i.scratch.get(planning.UNMET, {})
+        prices = planning.official(i)
+        rows.append(
+            {
+                **i.stats,
+                "queue.halved": sum(queues.get(g, 0) for g in goods),
+                "forced.halved": sum(prices.get(g, 0) * unmet.get(g, 0) for g in goods),
+            }
+        )
+
+    run(game, world, 36, lambda w: keep(shocked, island), extra)
+    run(game, control, 36, lambda w: keep(normal, control.islands[island.id]))
     assert all(planning.official(island)[g] == p for g, p in half.items())
 
     def mean(rows, key):
         return sum(r.get(key, 0) for r in rows[-24:]) / 24
 
-    assert mean(shocked, "plan.queue") > mean(normal, "plan.queue")
-    assert mean(shocked, "plan.forced_saving") > mean(normal, "plan.forced_saving")
+    assert mean(shocked, "queue.halved") > mean(normal, "queue.halved")
+    assert mean(shocked, "forced.halved") > mean(normal, "forced.halved")
     for g in goods:
         assert mean(shocked, f"production.{g}") > 0
     assert all(r.get("gdp", 0) > 0 for r in shocked)
@@ -1248,3 +1263,23 @@ def test_price_search_without_sellers_stops_at_the_cap(game, price_cap_case):
     island.policy.price_cap.clear()
     assert search(cap) > cap
     assert market_mod.NO_SELLERS not in island.economy.ext
+
+
+def test_cap_and_floor_reasons_show_prices_per_shown_unit(game):
+    """上限・下限の断りの文の値段は、命令の画面と同じ見せる単位で出す（公開世界 #34/16: 化学品の上限
+    1 トン 10,000 の命令が「上限 250000 は下限 300000 より」と計算の単位のまま出た）。"""
+    defs = game.defs
+    scale = defs.display_scale("chemicals")
+    assert scale > 1
+    text = format_log(
+        defs,
+        "reason_cap_below_floor",
+        {"good": "chemicals", "price": 10_000 * scale, "floor": 12_000 * scale},
+    )
+    assert "10,000" in text and "12,000" in text and str(10_000 * scale) not in text
+    text = format_log(
+        defs,
+        "reason_floor_above_cap",
+        {"good": "chemicals", "price": 12_000 * scale, "cap": 10_000 * scale},
+    )
+    assert "12,000" in text and "10,000" in text

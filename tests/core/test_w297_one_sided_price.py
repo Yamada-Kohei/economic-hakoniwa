@@ -108,3 +108,38 @@ def test_bid_only_quote_rises_only_toward_a_supplier(
     want = expected if enabled else 1100
     assert record.price == island.economy.prices[GOOD] == want
     assert record.kind == (PRICE_QUOTE if want != 1000 else PRICE_CARRY)
+
+
+@pytest.mark.parametrize(
+    ("supply", "floor", "enabled", "expected"),
+    [
+        (0, 0, False, 1100),  # 切: いつも値幅の上端
+        (0, 0, True, 1000),  # 島にも圏にも売りが無い船は、今の値段で買いに出る
+        (5, 0, True, 1100),  # 前の月に島に売りがあれば値幅の上端
+        (0, 1500, True, 1100),  # 圏に売りがあれば（輸入が引き合う値段がある）値幅の上端
+    ],
+)
+def test_ship_bid_stays_at_the_price_when_nobody_sells(
+    game, monkeypatch, supply, floor, enabled, expected
+):
+    """W-330 の 3 回目: 誰も売っていない船を値幅の上端で買いに出ない
+    （market.ship_bid_needs_seller）。"""
+    from types import SimpleNamespace
+
+    from hakoniwa_core.state import MarketRecord
+    from hakoniwa_core.trade import traders
+
+    ship = game.config.get("trade.ship_good")
+    monkeypatch.setitem(game.config.raw["market"], "ship_bid_needs_seller", enabled)
+    monkeypatch.setattr(
+        traders,
+        "prospects",
+        lambda *_a, **_k: {ship: SimpleNamespace(import_floor=floor)},
+    )
+    island = make_island(game)
+    island.economy.prices[ship] = 1000
+    island.markets = [MarketRecord(ship, 1000, 0, 100, supply)]
+    from hakoniwa_core.units import BASIS
+
+    width = BASIS // 10  # 値幅 10%
+    assert Market._ship_limit(island, context(game), ship, width) == expected
