@@ -108,20 +108,9 @@ def test_fuel_from_the_bloc_is_secured_by_a_long_tender(game, warmed):  # noqa: 
         for p in power.plants(world, island, game.defs, game.config)
         if p.source == "market" and p.fuel == "coal"
     )
-    # 建った火力の分と、今年の計画に入れた石炭の火力の分（この月に着工した分も含む）を、動く割合の
-    # 見込みで割り引いた量（全力の量を超えない）
+    # 建った火力の分と、今年の計画に入れた石炭の火力の分（この月に着工した分も含む）
     assert t.payload["good"] == "coal"
-    assert uses > 0 and t.payload["quantity"] > 0
-    plan = ctx.memory[NO_COAL]["power"]["plan"]
-    if power._load_factor(island, plan) < 1:
-        assert t.payload["quantity"] * 1000 < uses + sum(
-            power._fuel_of(game.defs.facilities[k]["recipes"][r], "electricity")[1]
-            for k, r in plan["builds"]
-        ) + max(
-            p.fuel_use
-            for p in power.plants(world, island, game.defs, game.config)
-            if p.fuel == "coal"
-        )
+    assert t.payload["quantity"] * 1000 >= uses > 0
     assert t.payload["quantity"] * 1000 == ctx.memory[NO_COAL]["power"]["tender"]["qty"]
     assert t.payload["cap"] == 1234
     assert t.payload["turns"] == power.HORIZON_YEARS * 12
@@ -188,30 +177,3 @@ def test_nothing_is_added_while_orders_wait(game, warmed):  # noqa: F811
 
     island.orders.append(OrderState(id=999, seq=999, kind="set_taxes", payload={}))
     assert power.ministry(_ctx(game, world, [NO_COAL], 49)) == {}
-
-
-def test_tender_is_sized_by_the_expected_burn_and_skips_when_stock_covers(game, warmed):  # noqa: F811
-    """入札の量は火力が動く見込みの分（全力の量 × 稼ぎの割合 × 伸び）から、契約で届く分と倉庫の
-    在庫の分を引いた残り。倉庫に見通しの年数ぶんの在庫があれば入札しない（2026-12-05）。"""
-    from hakoniwa_core import stock
-
-    world = copy.deepcopy(warmed)
-    island = world.islands[NO_COAL]
-    _clear_pending(island)
-    _bloc_sells(island, {"coal"}, {"coal": 1234})
-    island.stats["power.capacity"] = 1000.0
-    island.stats["power.used"] = 250.0  # 発電の力の 4 分の 1 しか使っていない
-    ctx = _ctx(game, world, [NO_COAL], 49)
-    proposals = power.ministry(ctx)[NO_COAL]
-    plan = ctx.memory[NO_COAL]["power"]["plan"]
-    load = power._load_factor(island, plan)
-    assert load < 1
-    t = [p for p in proposals if p.kind == "open_tender"][0]
-    full = ctx.memory[NO_COAL]["power"]["tender"]["qty"] / load
-    assert t.payload["quantity"] * 1000 <= round(full) + 1
-    # 倉庫に 5 年分を超える在庫があれば出さない
-    world2 = copy.deepcopy(world)
-    isl2 = world2.islands[NO_COAL]
-    stock.add(isl2.warehouse, "coal", 10**9, world2.turn, game.defs.goods)
-    again = power.ministry(_ctx(game, world2, [NO_COAL], 49)).get(NO_COAL, [])
-    assert not [p for p in again if p.kind == "open_tender"]

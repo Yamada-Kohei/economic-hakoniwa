@@ -47,7 +47,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from hakoniwa_core import exploration, nature, stock
+from hakoniwa_core import exploration, nature
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
@@ -67,7 +67,6 @@ HORIZON_YEARS = 5  # 見通しの年数（頼みの文「5 年先」。燃料の
 HISTORY_YEARS = 4  # 伸びを見る年数（3 年分の伸び）
 MIN_RATES = 2  # 伸びで見込むのに要る年の伸びの数
 COAL = "coal"
-MIN_TENDER = 100  # 入札に出す 1 ターンの量の最小（1000 分の 1 単位。返事の係の MIN_QTY と同じ）
 
 
 @dataclass(frozen=True)
@@ -442,26 +441,17 @@ def _secure_fuel(
     memory: dict[str, Any],
     why: str,
 ) -> list[Proposal]:
-    """圏の市場で買う燃料に頼る火力（建った・工事中・計画）の燃料を、長い契約の入札で押さえる。
-
-    押さえる量は、外から買う燃料で動く火力（契約・市場に頼る分と計画）が実際に使う見込み: 全力で
-    使う量に、今の発電の稼ぎの割合（使った電気 ÷ 発電の力）と見通しの伸び（5 年先 ÷ 今）を掛けた
-    量から、結んだ契約で届く分と、国の倉庫の在庫を見通しの月数で割った分を引いた残り（2026-12-05、
-    測り npc-power-why-1205: 全力の量で毎年入札して 5 年の契約が重なり、石炭のない島が使う量の
-    4 倍を買い続けて倉庫に 1 万単位を超えて積み上げていた）。"""
+    """圏の市場で買う燃料に頼る火力（建った・工事中・計画）の燃料を、長い契約の入札で押さえる。"""
     need: dict[str, int] = {}
     for p in counted:
         if p.source == "market" and p.fuel:
             need[p.fuel] = need.get(p.fuel, 0) + p.fuel_use
     power = config.get("power.good")
     market = market_goods(island, config)
-    planned: dict[str, int] = {}
     for kind, rname in plan.get("builds", []):
         fuel, use = _fuel_of(defs.facilities[kind]["recipes"][rname], power)
         if fuel and fuel in market and not _home_feasible(island, defs, kind, rname):
             need[fuel] = need.get(fuel, 0) + use
-            planned[fuel] = planned.get(fuel, 0) + use
-    load = _load_factor(island, plan)
     out = []
     last = memory.get("tender") or {}
     for fuel in sorted(need):
@@ -474,16 +464,7 @@ def _secure_fuel(
         cap = fuel_price(island, fuel)
         if cap <= 0:
             continue
-        bought = sum(
-            p.fuel_use for p in counted if p.fuel == fuel and p.source in ("contract", "market")
-        )
-        cover = contracted(world, island, fuel) + stock.total(island.warehouse, fuel) // (
-            HORIZON_YEARS * TURNS_PER_YEAR
-        )
-        qty = round((bought + planned.get(fuel, 0)) * load) - cover
-        if qty < MIN_TENDER:
-            continue  # 契約と倉庫の在庫で、動く見込みの分は足りている
-        quantity = qty / QUANTITY_SCALE
+        quantity = need[fuel] / QUANTITY_SCALE
         payload = {
             "good": fuel,
             "quantity": quantity,
@@ -497,19 +478,8 @@ def _secure_fuel(
             "（上限は今の値段 {cap}）"
         ).format(why=why, good=defs.name("goods", fuel), years=HORIZON_YEARS, cap=cap)
         out.append(Proposal("open_tender", payload, reason, NAME))
-        memory["tender"] = {"good": fuel, "turn": turn, "qty": qty}
+        memory["tender"] = {"good": fuel, "turn": turn, "qty": need[fuel]}
     return out
-
-
-def _load_factor(island: IslandState, plan: dict[str, Any]) -> float:
-    """火力が実際に動く割合の見込み: 前の月に使った電気 ÷ 発電の力に、見通しの伸び（5 年先の要る
-    量 ÷ 今の要る量。1 を下回れば 1）を掛けた物（1 まで）。発電の記録がまだ無ければ 1（全力）。"""
-    used = float(island.stats.get("power.used", 0) or 0)
-    capacity = float(island.stats.get("power.capacity", 0) or 0)
-    if capacity <= 0 or used <= 0:
-        return 1.0
-    growth = max(1.0, plan.get("ahead", 0) / max(1, plan.get("now", 0)))
-    return min(1.0, used / capacity * growth)
 
 
 def fuel_price(island: IslandState, good: str) -> int:
