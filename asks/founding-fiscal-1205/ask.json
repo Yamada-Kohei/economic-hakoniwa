@@ -1,0 +1,1012 @@
+{
+ "name": "founding-fiscal-1205",
+ "commit": "19da845c5c856de0f1f778f0c053f30654852131",
+ "pool": "any",
+ "files": [
+  "fiscal_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "ff-base-none-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s1"
+   ],
+   "summary": [
+    "ff-base-none-s1.json",
+    "ff-base-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-none-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s2"
+   ],
+   "summary": [
+    "ff-base-none-s2.json",
+    "ff-base-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-none-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s3"
+   ],
+   "summary": [
+    "ff-base-none-s3.json",
+    "ff-base-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-none-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s4"
+   ],
+   "summary": [
+    "ff-base-none-s4.json",
+    "ff-base-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-none-s5",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s5"
+   ],
+   "summary": [
+    "ff-base-none-s5.json",
+    "ff-base-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-none-s6",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-none-s6"
+   ],
+   "summary": [
+    "ff-base-none-s6.json",
+    "ff-base-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-plan-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-plan-s1"
+   ],
+   "summary": [
+    "ff-base-plan-s1.json",
+    "ff-base-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-plan-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-plan-s2"
+   ],
+   "summary": [
+    "ff-base-plan-s2.json",
+    "ff-base-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-plan-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-plan-s3"
+   ],
+   "summary": [
+    "ff-base-plan-s3.json",
+    "ff-base-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-base-plan-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-base-plan-s4"
+   ],
+   "summary": [
+    "ff-base-plan-s4.json",
+    "ff-base-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s1",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s1"
+   ],
+   "summary": [
+    "ff-ub20-none-s1.json",
+    "ff-ub20-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s2",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s2"
+   ],
+   "summary": [
+    "ff-ub20-none-s2.json",
+    "ff-ub20-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s3",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s3"
+   ],
+   "summary": [
+    "ff-ub20-none-s3.json",
+    "ff-ub20-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s4",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s4"
+   ],
+   "summary": [
+    "ff-ub20-none-s4.json",
+    "ff-ub20-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s5",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s5"
+   ],
+   "summary": [
+    "ff-ub20-none-s5.json",
+    "ff-ub20-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-none-s6",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-none-s6"
+   ],
+   "summary": [
+    "ff-ub20-none-s6.json",
+    "ff-ub20-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-plan-s1",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-plan-s1"
+   ],
+   "summary": [
+    "ff-ub20-plan-s1.json",
+    "ff-ub20-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-plan-s2",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-plan-s2"
+   ],
+   "summary": [
+    "ff-ub20-plan-s2.json",
+    "ff-ub20-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-plan-s3",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-plan-s3"
+   ],
+   "summary": [
+    "ff-ub20-plan-s3.json",
+    "ff-ub20-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20-plan-s4",
+   "args": [
+    "--arm",
+    "ub20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20-plan-s4"
+   ],
+   "summary": [
+    "ff-ub20-plan-s4.json",
+    "ff-ub20-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s1",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s1"
+   ],
+   "summary": [
+    "ff-tax10-none-s1.json",
+    "ff-tax10-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s2",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s2"
+   ],
+   "summary": [
+    "ff-tax10-none-s2.json",
+    "ff-tax10-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s3",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s3"
+   ],
+   "summary": [
+    "ff-tax10-none-s3.json",
+    "ff-tax10-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s4",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s4"
+   ],
+   "summary": [
+    "ff-tax10-none-s4.json",
+    "ff-tax10-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s5",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s5"
+   ],
+   "summary": [
+    "ff-tax10-none-s5.json",
+    "ff-tax10-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-none-s6",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-none-s6"
+   ],
+   "summary": [
+    "ff-tax10-none-s6.json",
+    "ff-tax10-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-plan-s1",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-plan-s1"
+   ],
+   "summary": [
+    "ff-tax10-plan-s1.json",
+    "ff-tax10-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-plan-s2",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-plan-s2"
+   ],
+   "summary": [
+    "ff-tax10-plan-s2.json",
+    "ff-tax10-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-plan-s3",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-plan-s3"
+   ],
+   "summary": [
+    "ff-tax10-plan-s3.json",
+    "ff-tax10-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-tax10-plan-s4",
+   "args": [
+    "--arm",
+    "tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-tax10-plan-s4"
+   ],
+   "summary": [
+    "ff-tax10-plan-s4.json",
+    "ff-tax10-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s1",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s1"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s1.json",
+    "ff-ub20tax10-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s2",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s2"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s2.json",
+    "ff-ub20tax10-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s3",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s3"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s3.json",
+    "ff-ub20tax10-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s4",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s4"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s4.json",
+    "ff-ub20tax10-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s5",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s5"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s5.json",
+    "ff-ub20tax10-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-none-s6",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-none-s6"
+   ],
+   "summary": [
+    "ff-ub20tax10-none-s6.json",
+    "ff-ub20tax10-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-plan-s1",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-plan-s1"
+   ],
+   "summary": [
+    "ff-ub20tax10-plan-s1.json",
+    "ff-ub20tax10-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-plan-s2",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-plan-s2"
+   ],
+   "summary": [
+    "ff-ub20tax10-plan-s2.json",
+    "ff-ub20tax10-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-plan-s3",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-plan-s3"
+   ],
+   "summary": [
+    "ff-ub20tax10-plan-s3.json",
+    "ff-ub20tax10-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub20tax10-plan-s4",
+   "args": [
+    "--arm",
+    "ub20tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub20tax10-plan-s4"
+   ],
+   "summary": [
+    "ff-ub20tax10-plan-s4.json",
+    "ff-ub20tax10-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s1",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s1"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s1.json",
+    "ff-ub0tax10-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s2",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s2"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s2.json",
+    "ff-ub0tax10-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s3",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s3"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s3.json",
+    "ff-ub0tax10-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s4",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s4"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s4.json",
+    "ff-ub0tax10-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s5",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s5"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s5.json",
+    "ff-ub0tax10-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-none-s6",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-none-s6"
+   ],
+   "summary": [
+    "ff-ub0tax10-none-s6.json",
+    "ff-ub0tax10-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-plan-s1",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-plan-s1"
+   ],
+   "summary": [
+    "ff-ub0tax10-plan-s1.json",
+    "ff-ub0tax10-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-plan-s2",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-plan-s2"
+   ],
+   "summary": [
+    "ff-ub0tax10-plan-s2.json",
+    "ff-ub0tax10-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-plan-s3",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-plan-s3"
+   ],
+   "summary": [
+    "ff-ub0tax10-plan-s3.json",
+    "ff-ub0tax10-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ff-ub0tax10-plan-s4",
+   "args": [
+    "--arm",
+    "ub0tax10",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "60",
+    "--name",
+    "ff-ub0tax10-plan-s4"
+   ],
+   "summary": [
+    "ff-ub0tax10-plan-s4.json",
+    "ff-ub0tax10-plan-s4.found.json"
+   ],
+   "large": []
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "ff-done",
+   "label": "founding-fiscal: 腕ごとの表がそろった（比べるだけで合否は無い）"
+  }
+ ]
+}
