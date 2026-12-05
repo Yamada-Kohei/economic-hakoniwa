@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from server.accounts import keys as account_keys
 from server.letters import push, services
@@ -26,15 +27,15 @@ class LetterForm(forms.Form):
 
     def __init__(self, *args, sender: Island, **kwargs):
         super().__init__(*args, **kwargs)
-        # 宛先は同じ世界の、持ち主のいるほかの島（持ち主のいない島は読む人がいない）
-        islands = (
-            Island.objects.filter(world=sender.world, owner__isnull=False)
-            .exclude(pk=sender.pk)
-            .select_related("owner")
-            .order_by("id")
-        )
+        # 宛先は同じ世界の、持ち主のいるほかの島（持ち主のいない島は読む人がいない）。一人用で
+        # HAKONIWA_LETTERS_TO_UNOWNED が入なら、持ち主のいない島（NPC ユーザー）にも送れる
+        islands = Island.objects.filter(world=sender.world)
+        if not settings.HAKONIWA_LETTERS_TO_UNOWNED:
+            islands = islands.filter(owner__isnull=False)
+        islands = islands.exclude(pk=sender.pk).select_related("owner").order_by("id")
+        npc = gettext("NPC ユーザー")
         self.fields["to"].choices = [("", "（宛先の国を選んでください）")] + [
-            (i.id, f"{i.name}（{i.id}・{i.owner.username}）") for i in islands
+            (i.id, f"{i.name}（{i.id}・{i.owner.username if i.owner else npc}）") for i in islands
         ]
 
 

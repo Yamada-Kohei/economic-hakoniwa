@@ -15,7 +15,9 @@ from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.npc.mind import Context, Ministry, Proposal
 
 STANDARD = "standard"
-STEAM = "steam"  # Steam の一人用の NPC ユーザー: 新しい係を標準の計画の前に置く
+# Steam の一人用の NPC ユーザー（2026-12-05）: 届いた申し込みに返事をする係（replies.py）、電気と
+# 燃料の見通しの係（power.py）、標準の計画の順に並べる
+STEAM = "steam"
 # 理由の文は遊ぶ人に見せる（公電・声明・月報）ので訳せる形で持ち、見せるときに訳す
 AUTOPLAN_REASON = gettext_noop("標準の計画")
 
@@ -93,9 +95,15 @@ class Persona:
     ministries: tuple[Ministry, ...]
 
 
+def _replies(ctx: Context) -> dict[int, list[Proposal]]:
+    from hakoniwa_core.npc.replies import replies_ministry
+
+    return replies_ministry(ctx)
+
+
 PERSONAS: dict[str, Persona] = {
     STANDARD: Persona(STANDARD, (autoplan_ministry,)),
-    STEAM: Persona(STEAM, (power_ministry, autoplan_after_power)),
+    STEAM: Persona(STEAM, (_replies, power_ministry, autoplan_after_power)),
 }
 
 

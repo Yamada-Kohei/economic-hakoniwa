@@ -76,10 +76,14 @@ def _handle(
     if kind == "propose_treaty":
         return tr.propose(world, config, island, req, turn)
     treaty = tr.find(world, req.get("treaty", -1))
-    if kind == "sign_treaty":
-        return tr.sign(world, config, island, treaty, turn)
-    if kind == "refuse_treaty":
-        return tr.refuse(world, island, treaty, turn)
+    if kind in ("sign_treaty", "refuse_treaty"):
+        if kind == "sign_treaty":
+            reason = tr.sign(world, config, island, treaty, turn)
+        else:
+            reason = tr.refuse(world, island, treaty, turn)
+        if reason is None and treaty is not None and req.get("note"):
+            tr.add_note(world, treaty, island, turn, req["note"])
+        return reason
     if kind == "withdraw_treaty":
         return tr.withdraw(world, island, treaty, turn)
     if kind == "denounce_treaty":

@@ -89,8 +89,8 @@ def send_letter(user, sender: Island, to: int, subject: str, body: str) -> Lette
     recipient = Island.objects.filter(pk=to, world=sender.world).first()
     if recipient is None:
         raise LetterError(f"番号 {to} の島はありません")
-    if recipient.owner_id is None:  # 読む人がいない（見本の島など）
-        raise LetterError("この島には持ち主がいません")
+    if recipient.owner_id is None and not settings.HAKONIWA_LETTERS_TO_UNOWNED:
+        raise LetterError("この島には持ち主がいません")  # 読む人がいない（見本の島など）
     if not subject:
         raise LetterError("件名を書いてください")
     if len(subject) > SUBJECT_MAX:
@@ -136,11 +136,53 @@ def send_letter(user, sender: Island, to: int, subject: str, body: str) -> Lette
             "subject": subject,
         },
     )
-    if PushSubscription.objects.filter(
-        user_id=recipient.owner_id
-    ).exists() and not account_keys.is_ai_island(recipient):
+    if (
+        recipient.owner_id is not None
+        and PushSubscription.objects.filter(user_id=recipient.owner_id).exists()
+        and not account_keys.is_ai_island(recipient)
+    ):
         PushOutbox.objects.create(user_id=recipient.owner_id, letter=letter)
     return letter
+
+
+def unanswered_to_unowned(world_id: int) -> QuerySet[Letter]:
+    """持ち主のいない島（NPC ユーザー）に届いて、まだ返していない公電（古い順）。一人用で
+    HAKONIWA_LETTERS_TO_UNOWNED が入のときだけ届く。"""
+    return (
+        _letters()
+        .filter(recipient__world_id=world_id, recipient__owner__isnull=True, read_at__isnull=True)
+        .order_by("id")
+    )
+
+
+@transaction.atomic
+def reply_as_unowned(letter: Letter, body: str) -> Letter:
+    """持ち主のいない島（NPC ユーザー）から、届いた公電 letter に決まった形の返電を送り、元の公電を
+    読んだ印にする（2026-12-05。NPC ユーザーは自由な文を読まないので、申し込みは契約と条約の命令で
+    受ける、と返す）。書いた人は空（author なし）。送りすぎの歯止めは受けない（届いた数だけ
+    返す）。"""
+    recipient, sender = letter.sender, letter.recipient
+    reply = Letter.objects.create(
+        sender=sender,
+        recipient=recipient,
+        author=None,
+        subject=reply_subject(letter.subject),
+        body=body.strip()[:BODY_MAX],
+        turn=sender.world.turn,
+    )
+    TurnLog.objects.create(
+        island=recipient,
+        turn=reply.turn,
+        kind=LETTER_LOG,
+        args={
+            "letter": reply.id,
+            "sender": sender.name,
+            "sender_id": sender.id,
+            "subject": reply.subject,
+        },
+    )
+    Letter.objects.filter(pk=letter.pk).update(read_at=timezone.now())
+    return reply
 
 
 def reply_subject(subject: str) -> str:
