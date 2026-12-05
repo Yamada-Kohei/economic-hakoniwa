@@ -117,3 +117,24 @@ def test_market_api_gives_the_owner_the_next_step_for_unmet_goods(world, monkeyp
     assert "advice" not in got["grain"]
     other = {r["good"]: r for r in Client().get(f"/api/islands/{island.id}/market").json()["rows"]}
     assert "advice" not in other["luxury_crop"]
+
+
+def test_a_state_factory_short_of_an_input_is_told_it_can_switch_recipe(world):
+    island = _island(world, "temperate")
+    row = island.facilities.filter(kind="farm").order_by("number").first()
+    row.kind = "food_factory"  # 平地の農場のマスを食品工場にする
+    row.built = True
+    row.owner = "state"
+    row.recipe = "fish"
+    row.status = "input:fish"
+    row.operating_rate = 0
+    row.save()
+    state = display.island_for_naming(island)
+    f = next(x for x in state.facilities if x.id == row.number)
+    hint = display.recipe_hint(state, f)
+    assert "生産方式の変更" in hint and "魚" in hint
+    row.status = "workers"
+    row.save()
+    state = display.island_for_naming(island)
+    f = next(x for x in state.facilities if x.id == row.number)
+    assert display.recipe_hint(state, f) == ""
