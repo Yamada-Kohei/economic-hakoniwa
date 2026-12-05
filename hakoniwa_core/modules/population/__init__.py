@@ -680,6 +680,49 @@ def _idle(defs: Defs, island: IslandState, tile: Tile) -> int:
     return max(0, fac.labor_force(defs, island, tile) - tile.ext.get("employed", 0))
 
 
+class UrbanGate(NamedTuple):
+    """村→町の一段を、空いた求人に合わせる門（PO-69。housing.urbanize_jobs）。"""
+
+    openings: list[tuple[Pos, int, int, int]]  # vacancies_of の並び（人手の足りない所）
+    homes: dict[Pos, Facility]
+    radius: int  # 町の通勤圏（labor.commute_radius）
+    ratio: float  # 村の仕事のない働き手のうち、これだけの割合に空いた求人があれば育てる
+
+
+def urban_gate(
+    defs: Defs, island: IslandState, config: GameConfig, homes: dict[Pos, Facility], turn: int
+) -> UrbanGate | None:
+    """housing.urbanize_jobs が入なら門を作る（切なら None）。"""
+    spec = config.get("housing").get("urbanize_jobs") or {}
+    if not spec.get("enabled") or not island.has_economy:
+        return None
+    openings = vacancies_of(defs, island, config, turn)
+    return UrbanGate(openings, homes, config.get("labor.commute_radius"), spec["ratio"])
+
+
+def _absorbs(defs: Defs, island: IslandState, pos: Pos, gate: UrbanGate | None) -> bool:
+    """村のマス pos が町に育っても、村で自給の農業をしている働き手（村の仕事のない働き手）の
+    gate.ratio の割合に、通勤圏の空いた求人があるか（PO-69）。
+
+    村が町になると、自給の農家はみな町の仕事を探す働き手になる。建国から 3 年で自給の農家が
+    9.4 万人から 4.8 万人に減ったのに仕事は 2 万人分しか増えず、失業が 3% から 18% に上がった
+    （NEC の 3 年の試し、2026-12-06）。空いた求人は、施設の足りない人数（vacancies_of。通勤圏の
+    中の施設）から、近くの町でもう仕事を探している働き手を引いた数。現実でも、町の仕事が見つから
+    ない間は村から町への移り住みが遅れる（ハリス＝トダロの考え方）。"""
+    if gate is None:
+        return True
+    released = _idle(defs, island, island.tile(*pos))
+    if released <= 0:
+        return True
+    open_seats = sum(m for site, r, m, _ in gate.openings if distance(site, pos) <= r)
+    jobless = sum(
+        _idle(defs, island, island.tile(*p))
+        for p in within(island, pos, gate.radius)
+        if p != pos and p in gate.homes and not _farming(defs, island.tile(*p))
+    )
+    return open_seats - jobless >= gate.ratio * released
+
+
 def homes_of(island: IslandState, config: GameConfig) -> dict[Pos, Facility]:
     kind = fac.housing_kind(config)
     return {(f.x, f.y): f for f in island.facilities if f.kind == kind}
@@ -1680,6 +1723,7 @@ class Housing(IslandStage):
             vacancies_of(defs, island, config, ctx.turn),
             key=lambda v: (-v[2], v[3], v[0][1], v[0][0]),
         )
+        gate = urban_gate(defs, island, config, homes, ctx.turn)
         # 計画経済の国は、借金の対年収入比が 1 年前より重い間は、住宅に新しく投じない（人手の
         # 足りない所の建て増しと新しい村、住宅計画。手入れと、島からあふれた人の村は続ける。PO-66）
         invest = True
@@ -1711,6 +1755,7 @@ class Housing(IslandStage):
                     dry,
                     land_open,
                     share if h.get("upgrade_without_subsistence") else None,
+                    gate,
                 )
                 if pos is not None:
                     home = homes[pos]
@@ -1750,7 +1795,7 @@ class Housing(IslandStage):
         # 計画経済の家計は住宅の資材を買わない。代わりに国が住宅計画で、望む広さに足りない町に床を
         # 足す（housing.state_plan。ソ連の住宅建設の計画と待ち列）
         if island.has_economy and (not public or h.get("state_plan")):
-            self._relocate(island, ctx, h, homes, status, dry, public, invest)
+            self._relocate(island, ctx, h, homes, status, dry, public, invest, gate)
         self._watch_water(island, defs, homes, dry)
         self._record(island, ctx, homes)
         # 2ターン続けて資材を買えなかったときだけ知らせる
@@ -2040,19 +2085,25 @@ class Housing(IslandStage):
         dry: set[Pos],
         land_open: bool = True,
         share: float | None = None,
+        gate: UrbanGate | None = None,
     ) -> Pos | None:
         """床を足す町のマス。住む人が望む広さで使う床が今の床の fill_ratio を超えた、最上段でない
         マス。次の段階に入るのに要る上下水道（settlements.yaml の water）が足りないマスは飛ばして
         dry に入れる（お金の経済の島だけ）。land_short の段階（高層）へは、通勤圏に空いた平地が
         あれば（land_open）育たない（横に広がる。PO-54）。share（labor_share）を渡すと
-        （housing.upgrade_without_subsistence）、村→町の一段だけ、望む広さから自給の人の分を外す。"""
+        （housing.upgrade_without_subsistence）、村→町の一段だけ、望む広さから自給の人の分を外す。
+        gate（housing.urbanize_jobs、PO-69）を渡すと、村→町の一段は村の自給の働き手に通勤圏の
+        空いた求人があるときだけ。"""
         for pos in near:
             floor = fac.floor_of(defs, homes[pos])
             upper = fac.level_after(defs, floor)
             if upper is None:
                 continue
             want = status[pos].want
-            if share is not None and _to_town(defs, floor, upper):
+            to_town = _to_town(defs, floor, upper)
+            if to_town and not _absorbs(defs, island, pos, gate):
+                continue
+            if share is not None and to_town:
                 want = _upgrade_want(defs, island, island.tile(*pos), want, share)
             if want < status[pos].nominal * fill_ratio:
                 continue
@@ -2076,13 +2127,15 @@ class Housing(IslandStage):
         dry: set[Pos],
         public: bool = False,
         invest: bool = True,
+        gate: UrbanGate | None = None,
     ) -> None:
         """住み替え（W-201）: 望む広さに足りない層は、足りない床の housing.space.move_rate（毎年
         引っ越すか建て替える世帯の割合）を、毎ターンの 12 分の 1 ずつ、住むマスに足す。失業している
         家計は買わない（広さの足りなさは幸福度に残る）。床は家計が買った資材から足し、足りなければ
         要る資材を economy.housing["move"]（層ごと）に書いて次のターンに買う。広すぎても売らない。
         housing.upgrade_without_subsistence が入なら、村→町の一段は、自給の人の分を外した望みで
-        決める。
+        決める。gate（housing.urbanize_jobs、PO-69）を渡すと、村→町の一段は村の自給の働き手に
+        通勤圏の空いた求人があるときだけ（足りない間は床をためる）。
 
         public（計画経済の国の住宅計画。housing.state_plan、PO-66）なら、国が住む人みな（失業して
         いる家計も）の足りない床を同じ割合で、国が住宅費で買った資材から国の床として足す。足りない
@@ -2129,6 +2182,9 @@ class Housing(IslandStage):
             due = min(home.ext.get(fac.FLOOR_DUE, 0.0) + lack * rate, lack * spec["move_rate"])
             room = top - floor
             if upper != level:  # 段階の上限にいる: 次の段階に入るのに上下水道が要る
+                if _to_town(defs, floor, upper) and not _absorbs(defs, island, pos, gate):
+                    home.ext[fac.FLOOR_DUE] = round(due, 6)  # 町の仕事が空くまで待つ
+                    continue
                 if defs.settlements[upper].get("land_short") and Housing._empty_site(
                     island, defs, kind, within(island, pos, radius)
                 ):
