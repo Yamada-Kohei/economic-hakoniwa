@@ -218,6 +218,8 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
             room -= 1
         note = {"note": verdict.reason}
         if verdict.answer == ACCEPT:
+            if terms.side == "sell":
+                _promise(ctx, island, terms.good, terms.qty)
             payload: dict[str, Any] = {"contract": c["id"], **note}
             out.append(Proposal("accept_contract", payload, verdict.reason, MINISTRY))
         elif verdict.answer == DECLINE or verdict.counter is None:
@@ -362,7 +364,7 @@ def _judge_sell(ctx: Context, island: IslandState, terms: Terms, can_counter: bo
     if defs.goods.get(terms.good, {}).get("food") and island.stats.get("food.ratio", 1.0) < 1.0:
         return Verdict(DECLINE, gettext("国内の食べ物が足りないため、食べ物は売れません"))
     ref = island.economy.prices.get(terms.good)
-    available = spare(island, terms.good)
+    available = sellable(ctx, island, terms.good)
     if not ref or available < MIN_QTY:
         text = gettext("{good}は国内で使う分しかなく、売れる余りがありません")
         return Verdict(DECLINE, text.format(good=good_name))
@@ -516,8 +518,10 @@ def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Propos
             continue
         if defs.goods.get(t["good"], {}).get("food") and island.stats.get("food.ratio", 1.0) < 1.0:
             continue
+        if _trading(world, island.id, t["good"], "buy") or _tendering(world, island.id, t["good"]):
+            continue  # 契約や入札で買っている財は売らない（買い込んだ在庫を売り約束に回さない）
         ref = island.economy.prices.get(t["good"])
-        if not ref or spare(island, t["good"]) < terms.qty:
+        if not ref or sellable(ctx, island, t["good"]) < terms.qty:
             continue
         rate = rate_in_own(world, island, t["buyer"])
         price = max(
@@ -532,6 +536,7 @@ def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Propos
         )
         payload = {"tender": t["id"], "good": t["good"], "price": price}
         out.append(Proposal("bid_tender", payload, reason, MINISTRY))
+        _promise(ctx, island, t["good"], terms.qty)
     return out
 
 
@@ -572,7 +577,7 @@ def _own_proposals(ctx: Context, island: IslandState, memory: dict) -> list[Prop
             if not _trusted(world, island, j, memory):
                 continue
             theirs = other.economy.prices.get(good)
-            room = spare(other, good)
+            room = sellable(ctx, other, good)
             if not theirs or room < MIN_QTY:
                 continue
             rate = rate_in_own(world, island, j)
@@ -639,6 +644,61 @@ def spare(island: IslandState, good: str) -> int:
     from hakoniwa_core import stock
 
     return unsold + stock.total(island.warehouse, good) // SPARE_SPREAD
+
+
+def sellable(ctx: Context, island: IslandState, good: str) -> int:
+    """1 か月に売る約束ができる量（1000 分の 1 単位）: 売れる余り（spare）。電気の燃料は、島で
+    掘れる・作れる量から、自国の発電所が全力で使う分と、もう売ると約束した分（効いている売りの
+    契約・札を入れた受付中の入札・この月に受けた分）を引いた残りまで（2026-12-05、測り
+    npc-power-why-1205: 石炭のない島が買い込んだ石炭を倉庫の在庫として 5 年の売りの約束に回し、
+    在庫が尽きると約束の分を自国の市場で発電所より先に買って停電した。石炭の島も伸びる自国の
+    発電所の分まで売り約束して、発電所と炭鉱が共倒れした）。"""
+    have = spare(island, good)
+    from hakoniwa_core.npc import power
+
+    if good not in power.fuels(ctx.defs, ctx.config):
+        return have
+    own = sum(
+        p.fuel_use for p in power.plants(ctx.world, island, ctx.defs, ctx.config) if p.fuel == good
+    )
+    room = power.home_fuel(island, ctx.defs, ctx.config, good) - own - _promised(ctx, island, good)
+    return max(0, min(have, room))
+
+
+def _promised(ctx: Context, island: IslandState, good: str) -> int:
+    """もう売ると約束した good の 1 か月の量: 効いている売りの契約、札を入れた受付中の入札、この
+    月に受けた・札を入れた分。"""
+    world = ctx.world
+    total = sum(
+        c["qty"]
+        for c in _contracts(world)
+        if c["seller"] == island.id and c["good"] == good and c["state"] == "active"
+    )
+    for t in world.ext.get("trade", {}).get("tenders", []):
+        if t["state"] == "open" and t["good"] == good and str(island.id) in t.get("bids", {}):
+            total += t["qty"]
+    month = ctx.memory.get(island.id, {}).get(MEMORY, {}).get("promised", {})
+    if month.get("turn") == ctx.calendar.turn:
+        total += month.get(good, 0)
+    return total
+
+
+def _promise(ctx: Context, island: IslandState, good: str, qty: int) -> None:
+    """この月に売ると約束した量を覚える（同じ月の次の返事・札の売れる量から引く）。"""
+    memory = ctx.memory[island.id].setdefault(MEMORY, {})
+    month = memory.get("promised", {})
+    if month.get("turn") != ctx.calendar.turn:
+        month = {"turn": ctx.calendar.turn}
+    month[good] = month.get(good, 0) + qty
+    memory["promised"] = month
+
+
+def _tendering(world: WorldState, island_id: int, good: str) -> bool:
+    """島が財 good を買う入札を受付中か。"""
+    return any(
+        t["state"] == "open" and t["buyer"] == island_id and t["good"] == good
+        for t in world.ext.get("trade", {}).get("tenders", [])
+    )
 
 
 def rate_in_own(world: WorldState, island: IslandState, currency: int) -> int:
