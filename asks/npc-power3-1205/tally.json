@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^pw-(?P<arm>standard|steam)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "blackout-no-coal",
+   "label": "石炭を持たない島（建国のとき）の、後半の年（small は 21〜40 年目、plan は 13〜25 年目）の停電の割合の平均（全組）が、steam で standard 以下"
+  },
+  {
+   "id": "blackout-all",
+   "label": "全島の、全部の年の停電の割合の平均（全組）が、steam で standard の 1.05 倍以内"
+  },
+  {
+   "id": "growth",
+   "label": "同じ組・同じ島どうしの実質 GDP（GDP÷物価、最後の 10 年の平均）の steam÷standard の中央値と、組ごとの最後の年の人口の steam÷standard の中央値が、どちらも 0.98 以上"
+  },
+  {
+   "id": "failures",
+   "label": "関門の外れの数の合計（全組）が、steam で standard の 1.1 倍以内（差 5 以内なら可）"
+  },
+  {
+   "id": "vs-previous",
+   "label": "石炭を持たない島の後半の停電の割合の平均（全組）が、steam で前の版（npc-power-1205 の steam、0.0087）以下"
+  }
+ ]
+}

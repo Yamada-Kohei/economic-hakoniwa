@@ -1,0 +1,392 @@
+{
+ "name": "npc-power3-1205",
+ "commit": "04c93b09a4a25d19697c8d9d19c6c735ee858e1a",
+ "pool": "any",
+ "files": [
+  "run.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pw-standard-small-s1",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s1"
+   ],
+   "summary": [
+    "pw-standard-small-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s1",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s1"
+   ],
+   "summary": [
+    "pw-steam-small-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s2",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s2"
+   ],
+   "summary": [
+    "pw-standard-small-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s2",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s2"
+   ],
+   "summary": [
+    "pw-steam-small-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s3",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s3"
+   ],
+   "summary": [
+    "pw-standard-small-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s3",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s3"
+   ],
+   "summary": [
+    "pw-steam-small-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s4",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s4"
+   ],
+   "summary": [
+    "pw-standard-small-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s4",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s4"
+   ],
+   "summary": [
+    "pw-steam-small-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s5",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s5"
+   ],
+   "summary": [
+    "pw-standard-small-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s5",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s5"
+   ],
+   "summary": [
+    "pw-steam-small-s5.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s6",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s6"
+   ],
+   "summary": [
+    "pw-standard-small-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s6",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s6"
+   ],
+   "summary": [
+    "pw-steam-small-s6.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s7",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s7"
+   ],
+   "summary": [
+    "pw-standard-small-s7.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s7",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s7"
+   ],
+   "summary": [
+    "pw-steam-small-s7.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-small-s8",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "480",
+    "--name",
+    "pw-standard-small-s8"
+   ],
+   "summary": [
+    "pw-standard-small-s8.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-small-s8",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "480",
+    "--name",
+    "pw-steam-small-s8"
+   ],
+   "summary": [
+    "pw-steam-small-s8.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-plan-s1",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "pw-standard-plan-s1"
+   ],
+   "summary": [
+    "pw-standard-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-plan-s1",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "pw-steam-plan-s1"
+   ],
+   "summary": [
+    "pw-steam-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-standard-plan-s2",
+   "args": [
+    "--arm",
+    "standard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "pw-standard-plan-s2"
+   ],
+   "summary": [
+    "pw-standard-plan-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pw-steam-plan-s2",
+   "args": [
+    "--arm",
+    "steam",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "pw-steam-plan-s2"
+   ],
+   "summary": [
+    "pw-steam-plan-s2.json"
+   ],
+   "large": []
+  }
+ ]
+}
