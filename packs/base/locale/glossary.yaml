@@ -184,6 +184,13 @@ facilities:
     ko: 탐광대
     ru: Геологоразведочная партия
     de: Prospektierungsteam
+  forest_clearing:
+    ja: 伐採の現場
+    en: Forest Clearing Site
+    zh: 伐林现场
+    ko: 벌채 현장
+    ru: Участок расчистки леса
+    de: Rodungsstelle
   bank:
     ja: 銀行
     en: Bank
@@ -2299,6 +2306,13 @@ orders:
     ru: Геологоразведка
     de: Prospektierung
   build_power_line:
+  clear_forest:
+    ja: 森の伐採
+    en: Forest Clearing
+    zh: 伐林
+    ko: 산림 벌채
+    ru: Расчистка леса
+    de: Rodung
     ja: 送電線の敷設
     en: Build Power Lines
     zh: 铺设输电线

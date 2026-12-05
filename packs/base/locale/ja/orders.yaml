@@ -6,6 +6,7 @@ demolish: 撤去
 build_housing: 住宅の建設（国の床）
 force_relocate: 強制移住
 explore: 探鉱
+clear_forest: 森の伐採
 build_power_line: 送電線の敷設
 build_infrastructure: インフラの工事
 set_no_development: 開発禁止区域の指定

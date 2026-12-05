@@ -19,6 +19,7 @@ stages:
   - payroll          # 賃金・所得税・失業手当と、賃金の見直し
   - market           # 財ごとの板寄せ、代金・運賃・消費税、傷んだ物を捨てる、希望価格の見直し
   - exploration      # 探鉱隊の進みと探鉱の終わり（MI-68。W-234）。その月の賃金と仕入れを払った後に取り除く
+  - clearing         # 森の伐採の木材と、済んだ伐採の現場を平地にする。その月の賃金と資材を払った後に取り除く
   - operations       # 世界の段（フェーズ4-2 の③）: 部隊の編成・解散・動き・陣地の命令、兵と装備の集め、部隊の動き。戦闘・揚陸・占領・ミサイルは 4-3 でここに足す
   - trade            # 世界の段（フェーズ3-1）: 荷下ろし、貿易圏と契約と援助の命令、為替（介入・固定相場）、圏の市場（関税・輸出補助・輸入の割り当て・禁輸）、契約の履行、船出
   - banking          # 銀行間と中央銀行への返済、融資の利払いと返済、預金の利子、運転資金の融資、預金の乗り換え
@@ -92,6 +93,20 @@ explore:
   facility: exploration_team
   turns: 36
   chance: {stone: 0.5, coal: 0.3, iron_ore: 0.3, crude_oil: 0.15, bauxite: 0.15, copper_ore: 0.15}
+
+# 森の伐採（開墾。hakoniwa_core/modules/clearing）: 命令 clear_forest で、森（from）のマスに伐採の現場
+# （facility）を置き、工事が済むとマスを平地（to）にする。木材（timber）は、林業場（timber_from）の働き手
+# 1 人・1 か月の産出に、現場の人手（人・月）を掛けた分を、工事の進みに合わせて国の倉庫に入れる
+clearing:
+  facility: forest_clearing
+  from: forest
+  to: plain
+  timber_from: lumber_camp
+  # NPC ユーザー（遊ぶ人のいない国。標準の計画）も、建てたい施設の平地が島のどこにも空いていない時に、
+  # 森を 1 マスずつ切り開く（2026-12-05 本人の問い「NPC ユーザーってどうする」）。陸地のうち
+  # npc_keep_forest の割合の森は残す（林業場の場所と水力発電所の水。建国の森は陸地の 25%）
+  npc: true
+  npc_keep_forest: 0.1
 
 # 気候帯と肥沃度（フェーズ3-2。hakoniwa_core/nature.py）。気候帯ごとの倍率は climate.yaml
 climate:

@@ -315,6 +315,30 @@ msgstr "%(when)s no. %(id)s (%(good)s of %(buyer)s): %(state)s"
 msgid "%(when)s に取り消し"
 msgstr "Revoked on %(when)s"
 
+#: server/templates/web/help.html
+msgid "森の伐採"
+msgstr "Forest clearing"
+
+#: server/templates/web/help.html
+msgid "何も建っていない森のマスは、国の工事で木を伐り、根を起こして平地にできます。マスを地図で選び、「森の伐採（平地にする）」の欄から命令に追加します。"
+msgstr "An empty forest tile can be cleared into plain land as state works: the trees are felled and the stumps pulled. Pick the tile on the map and add the order from the \"Forest clearing (make plain)\" section."
+
+#: server/templates/web/help.html
+msgid "工期は全力で約半年です。作業員の賃金と燃料・機械は公共事業費から出て、人手や物や予算が足りない月は遅れます。"
+msgstr "The work takes about half a year at full pace. Workers' wages, fuel and machinery are paid from public works, and months short of hands, goods or budget are slower."
+
+#: server/templates/web/help.html
+msgid "伐り出した木材は国の倉庫に入ります。量は、林業場と同じ働きで作業員が運び出せる分だけです（運び出せない木はその場で燃やします）。"
+msgstr "The timber cut goes into the state warehouse. The amount is what the crew can haul out at the same pace as a lumber camp (wood that cannot be hauled out is burned on site)."
+
+#: server/templates/web/help.html
+msgid "平地になった森は戻りません。林業場は建てられなくなり、近くの水力発電所に集まる水も減ります。遊ぶ人のいない国は、建てる平地がなくなった時に、森を少し残して1マスずつ切り開きます。"
+msgstr "Cleared forest does not come back: lumber camps can no longer be built there, and nearby hydro plants collect less water. Countries with no player clear forest one tile at a time when they run out of plain land to build on, keeping some forest."
+
+#: server/web/order_confirm.py
+msgid "({x}, {y}) の森を伐って平地にします。工期は全力で {turns} ターンで、賃金と燃料・機械は公共事業費から払います。平地になった森は戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
+msgstr "Clear the forest at ({x}, {y}) into plain land. The work takes {turns} turns at full pace, and wages, fuel and machinery are paid from public works. Cleared forest does not come back (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
+
 #: server/web/order_confirm.py:417
 msgid "({x}, {y}) の{name}を取り壊します。働いている人は解雇され、建て直すには建設費と工期がかかります。戻せません。"
 msgstr "Demolish {name} at ({x}, {y}). Workers there are dismissed, and rebuilding costs construction funds and time. This cannot be undone."

@@ -614,3 +614,19 @@ msgstr " (cannot be executed as things stand: %(warning)s)"
 #: server/static/js/island/orders.js:231
 msgid "（行政力 %(cost)s）"
 msgstr "(administrative power %(cost)s)"
+
+#: server/static/js/island/panel.js
+msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
+msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
+
+#: server/static/js/island/panel.js
+msgid "森の伐採（平地にする）"
+msgstr "Forest clearing (make plain)"
+
+#: server/static/js/island/panel.js
+msgid "このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
+msgstr "Fell the trees on this tile and pull the stumps to make plain land (state works). Wages, fuel and machinery are paid from public works, and months short of hands or goods are slower. The timber cut goes into the state warehouse. Once plain, the tile does not return to forest (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
+
+#: server/static/js/island/panel.js
+msgid "・"
+msgstr ", "
