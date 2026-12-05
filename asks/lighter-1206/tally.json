@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^lt-(?P<arm>off|on)-(?P<set>noport|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "lt-landed",
+   "label": "lighter: 港を取り除いた島（noport 12 組）で、輸入の合計の 入÷切（同じ組・同じ島どうし）の中央値が 1 より大きく、none・plan・small のどの場面でも 入 ではしけで荷が運ばれている"
+  },
+  {
+   "id": "lt-beach",
+   "label": "lighter: noport 12 組の 入 で、最後のターンに浜で下ろせず待つ荷が、どの島も 30 トン（はしけ 3 ターン分）以下"
+  },
+  {
+   "id": "lt-noport-gdp",
+   "label": "lighter: noport 12 組で、港を取り除いた島の実質 GDP（61〜120 ターンの平均）の 入÷切（同じ組・同じ島どうし）の中央値が 0.99 以上"
+  },
+  {
+   "id": "lt-noport-unemployment",
+   "label": "lighter: noport 12 組で、港を取り除いた島の失業（13〜120 ターンの平均）の 入−切（同じ組・同じ島どうし）の中央値が +0.5 ポイント以内"
+  },
+  {
+   "id": "lt-shortage",
+   "label": "lighter: 品切れの島×財×ターン（full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "lt-long",
+   "label": "lighter: 3 ターン以上続いた品切れ（全財、島×財×ターン、full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "lt-growth",
+   "label": "lighter: full 16 組で、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"
+  },
+  {
+   "id": "lt-price",
+   "label": "lighter: full 16 組で、最終ターンの物価指数の 入÷切 の中央値が 0.90〜1.10"
+  },
+  {
+   "id": "lt-collapse",
+   "label": "lighter: 崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  }
+ ]
+}
