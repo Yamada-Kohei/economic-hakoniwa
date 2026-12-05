@@ -528,6 +528,17 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
         country_services.set_flag(
             island, upload.read(django_settings.HAKONIWA_FLAG_MAX_KB * 1024 + 1)
         )
+    elif action == "flag_design":
+        country_services.set_flag_design(
+            island,
+            {
+                "pattern": request.POST.get("pattern"),
+                "colors": [request.POST.get(f"color{i}") for i in (1, 2, 3)],
+                "emblem": request.POST.get("emblem"),
+                "emblem_color": request.POST.get("emblem_color"),
+                "emblem_at": request.POST.get("emblem_at"),
+            },
+        )
     elif action == "flag_clear":
         country_services.clear_flag(island)
     elif action == "monument_image":

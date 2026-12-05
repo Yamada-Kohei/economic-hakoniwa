@@ -38,6 +38,12 @@ def flag_info(island: m.Island, mine: bool = False) -> dict[str, Any]:
         info["url"] += f"?v={int(flag.updated_at.timestamp())}"
     if mine and flag is not None:
         info["hidden_by_admin"] = flag.hidden
+    if mine:
+        # 国旗を作る欄の初めの形（前に作った形。作っていなければ既定）
+        from server.country import flag_maker
+
+        info["design"] = services.flag_design(island) or flag_maker.DEFAULT
+        info["maker"] = flag_maker.choices()
     return info
 
 
