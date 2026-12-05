@@ -52,6 +52,7 @@ Python 3.12 以上が要ります。
 
 ```sh
 pip install -e ".[dev]"          # 1. 必要なものを入れる
+export DJANGO_DEBUG=1            # 開発モード（既定は 0＝本番の動きで、SECRET_KEY を求められる）
 python manage.py setup_dev       # 2. DB とサンプルの世界（島3つ）を作る
 python manage.py runserver       # 3. http://127.0.0.1:8000/ を開く
 ```
@@ -86,7 +87,7 @@ export DATABASE_URL=postgres://user:password@localhost:5432/hakoniwa
 python manage.py migrate
 ```
 
-公開サーバーでは `DJANGO_SECRET_KEY`、`DJANGO_DEBUG=0`、`DJANGO_ALLOWED_HOSTS` も設定してください
+公開サーバーでは `DJANGO_SECRET_KEY` と `DJANGO_ALLOWED_HOSTS` も設定してください（`DJANGO_DEBUG` の既定は 0 なので、開発のときだけ 1 にします）
 （`server/settings.py` の先頭に一覧があります）。リバースプロキシの後ろに置くときは、利用者の IP を読む場所を
 `HAKONIWA_CLIENT_IP_HEADER`（例: プロキシが書き込む `HTTP_CF_CONNECTING_IP`）で指定し、その見出しを信じてよい
 中継元を `HAKONIWA_TRUSTED_PROXIES` に書きます（既定は同じ機械の `127.0.0.1,::1`）。ログインの試しすぎの上限と AI 用の

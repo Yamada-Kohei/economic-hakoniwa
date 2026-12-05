@@ -148,13 +148,16 @@ WHY_NAMES = {
         "外貨を、燃料・主食や設備など先に使う物に取り置いた（計画経済）"
     ),
 }
+PLANNED_WHY_PRICE = gettext_noop("圏の値段が計画経済の輸入価格の上限を超えた")
 SHIPMENT_KINDS = {"bloc": gettext_lazy("貿易圏"), "contract": gettext_lazy("二国間契約")}
 
 
-def _why_text(item: dict[str, Any]) -> str:
+def _why_text(item: dict[str, Any], planned: bool = False) -> str:
     """届かなかったわけ。注文を出す前のわけと、板寄せで約定しきらなかったわけ（W-308 案 4a）が
     違えば両方。"""
     before = WHY_NAMES.get(item.get("why"), "")
+    if planned and item.get("why") == trade_stage.WHY_PRICE:
+        before = PLANNED_WHY_PRICE
     after = WHY_NAMES.get(item.get(trade_stage.MARKET_WHY), "")
     if after and before and after != before:
         return gettext("{before}。出した注文も、{after}").format(
@@ -936,6 +939,18 @@ def contract_rows(
                     and ch["contract"] == c["id"]
                     and ch.get("accepted") is None
                 ],
+                # 命令に添えた短い文（申し込み・受ける・断る・条件の変更のわけ。2026-12-05。
+                # 当事国だけに見せる。古い順）
+                "notes": [
+                    {
+                        "by": n["by"],
+                        "by_name": _name(islands, n["by"]),
+                        "mine": n["by"] == island_id,
+                        "turn": n["turn"],
+                        "text": n["text"],
+                    }
+                    for n in c.get("notes", [])
+                ],
             }
         )
     order = {contract_states.PROPOSED: 0, contract_states.ACTIVE: 1, contract_states.ENDED: 2}
@@ -1141,6 +1156,7 @@ def trader_rows(
     game = get_game()
     defs, config = game.defs, game.config
     names = {b["id"]: b["name"] for b in blocs}
+    planned = traders.is_planned(here)
     out = []
     for f in sorted(here.facilities, key=lambda f: f.id):
         if not is_trader(config, f):
@@ -1176,7 +1192,9 @@ def trader_rows(
                     "outside": direction == traders.IMPORT
                     and bloc is not None
                     and traders.is_far(here, bloc),
-                    "why": _why_text(item) if direction else "",
+                    "why": _why_text(item, planned)
+                    if direction or (planned and item.get("why") == trade_stage.WHY_PRICE)
+                    else "",
                 }
             )
         out.append(

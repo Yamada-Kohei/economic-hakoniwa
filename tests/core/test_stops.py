@@ -209,3 +209,23 @@ def test_every_row_has_a_group_and_the_tables_agree():
         base = stops.REASONS[key]
         assert row.on_power and row.furlough and row.tail == base.tail
         assert row.input_short == base.input_short and row.caps_target == base.caps_target
+
+
+def test_stop_mark_names_the_group_for_the_map(game):
+    """地図の止まった印は組の名前で選ぶ。印を出さない理由・動いている施設は空。
+
+    出すかは stopped_mark と同じ判定。
+    """
+    config = game.config
+    power = config.get("power.good")
+    assert stops.stop_mark(config, stops.POWER, 0) == stops.G_POWER
+    assert stops.stop_mark(config, f"{stops.INPUT}:coal", 0) == stops.INPUTS
+    assert stops.stop_mark(config, f"{stops.FUNDS}:{power}", 0) == stops.G_POWER
+    assert stops.stop_mark(config, stops.WORKERS, 0) == stops.G_WORKERS
+    assert stops.stop_mark(config, stops.HALTED, 0, {"halt_reason": "war"}) == stops.WAR
+    assert stops.stop_mark(config, stops.WORKERS, 400) == ""
+    for status in ("", stops.STARTING, stops.CARGO, stops.BUSINESS, stops.ORDERS):
+        assert stops.stop_mark(config, status, 0) == "", status
+    for status in statuses(power):
+        shown = stops.stopped_mark(config, status, 0)
+        assert bool(stops.stop_mark(config, status, 0)) == shown, status

@@ -325,6 +325,16 @@ refinery:
     default:
       inputs: {crude_oil: 10, electricity: 3}
       outputs: {fuel: 6, chemicals: 2}
+    # 化学品寄りの作り方（倭国さん #25/83・#24/40 の要望 C。既定は切: game.yaml の firms.refinery_cracking）。
+    # 現実の製油所は、軽質の留分（ナフサ）を増やすように分解装置を回すと、燃料を減らして石油化学の原料を
+    # 増やせる（総合の製油・石油化学の複合施設）。分解は熱と電力を多く使うので、電力は 3 → 4（3 割多い）、
+    # 産出の合計（8）は同じで、燃料を 1 減らして化学品を 1 増やす（化学品の割合は 25% → 37.5%）。
+    # 民営の見直しは変動費の利益で選ぶので、化学品が燃料より電力の増えた分以上に高いときだけ替わる
+    petrochemical:
+      requires_setting: firms.refinery_cracking
+      operating_variant: true
+      inputs: {crude_oil: 10, electricity: 4}
+      outputs: {fuel: 5, chemicals: 3}
   sprite: refinery
 
 # アルミ精錬所（フェーズ3-2）。電力を多く使うので、水力発電の多い島が強い。
@@ -461,6 +471,33 @@ exploration_team:
   recipes:
     default:
       inputs: {machinery: 0.005, fuel: 0.03}
+
+# 森の伐採（開墾）の現場。命令「森を切り開く」（clear_forest）でだけ置く国の工事で、工事が済むとマスが平地に
+# なり、現場は消える（建って動く施設にはならない。hakoniwa_core/modules/clearing）。賃金と資材は国の工事と
+# 同じに国庫の公共事業費から払う。数は現実の開墾から（倍 1 のマスは約 12km²＝約 1,200ha。game.yaml の
+# scale の説明）:
+# - 人手: チェーンソーで伐り、ブルドーザーで根を起こして寄せ、乾かして燃やす半ば機械の開墾は 1ha に
+#   約 20 人日（伐採 5〜8・抜根と寄せ 6〜8・焼きと片付け約 5）。1,200ha で約 2.4 万人日＝約 1,100 人月を
+#   6 か月（寄せた木を乾かして燃やす間を含む）で割って 180 人
+# - 燃料: ブルドーザーは抜根と寄せに 1ha 約 8 時間（FAO の開墾の例で木の伐り倒し・抜根・寄せが計 8 時間
+#   ほど）× 1 時間約 25L で約 200L/ha。1,200ha で約 24 万 L＝約 200 トン（計算の 1 トンは実物の約 25 トン
+#   なので 8）
+# - 機械: ブルドーザー約 1 万時間分の傷み（寿命約 1.5 万時間の約 3 分の 2 台）を 0.15
+# 木材は工事の進みに合わせて国の倉庫に入る。量は林業場と同じ働き（働き手 1 人・1 か月の産出）で、
+# 現場の人手が運び出せる分だけ（現実の開墾も、運び出せない木の多くはその場で燃やす）
+forest_clearing:
+  max_size: 1
+  category: primary
+  terrain: [forest]
+  private: false
+  buildable: false
+  public_service: true
+  budget: construction
+  construction: {turns: 6, labor: 180, materials: {fuel: 8, machinery: 0.15}}
+  workers: 0
+  recipes:
+    default: {}
+  sprite: lumber_camp
 
 # 繊維工場（フェーズ3-2）。綿から衣料を作ります。人手は多く、技術者は要りません。
 textile_mill:

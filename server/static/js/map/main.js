@@ -6,6 +6,8 @@ import { attachControls } from "./controls.js";
 import { GLOW_SECONDS, glowAlpha, readLightMode, readSmokeShown, writeLightMode, writeSmokeShown } from "./anim.js";
 import { changeMarks, readChangesShown, writeChangesShown } from "./changes.js";
 import { readFlagShown, writeFlagShown } from "./flagtoggle.js";
+import { readStopMarksShown, writeStopMarksShown } from "./stopmarktoggle.js";
+import { massifSiteSteps } from "./massif.js";
 import { drawMinimap, minimapTile } from "./minimap.js";
 import { BARS, FILL, overlayLegend, readOverlayMode, writeOverlayMode } from "./overlays/bars.js";
 import { overlayList } from "./overlays/index.js";
@@ -66,6 +68,7 @@ const state = {
   ruler: readRulerShown(storage), // 縁の目盛りと座標（UI-85）。既定は出さない
   changes: readChangesShown(storage), changeMarks: null, // 前のターンから変わったマスの印（案3）。既定は出さない
   flagShown: readFlagShown(storage), // 首都の旗（案23）を出すか。既定は出す
+  stopMarks: readStopMarksShown(storage), // 止まった施設の印（12-05 案 1「朱の丸札」）を出すか。既定は出す
   // 第2波の表示（anim.js）: 煙（案1。既定は出す）、軽量モード（案47。
   // 既定は画面が狭いときだけ入。#6050）
   smoke: readSmokeShown(storage),
@@ -76,7 +79,9 @@ const state = {
 let pending = false;
 
 function heightOf(x, y) {
-  return defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0;
+  // 山塊の中の施設は中腹の平らな所に描く（massif.js）。押した所が絵と合うよう、その高さも足す
+  const raise = state.sprites.has("terrain/mountain") ? massifSiteSteps(map, defs, x, y) : 0;
+  return (defs.terrain[map.terrain[y * map.size + x]]?.height ?? 0) + raise;
 }
 
 function redraw() {
@@ -389,6 +394,21 @@ if (flagToggle) {
   });
 }
 
+// 止まった施設の印（12-05 案 1「朱の丸札」）の切り替え。出すかどうかは覚え、次に開いたときも使う。
+// 出しているときだけ、記号の意味（止まった理由）の凡例を出す
+const stopToggle = document.getElementById("map-stop-marks");
+const stopLegend = document.getElementById("stop-marks-legend");
+if (stopToggle) {
+  stopToggle.checked = state.stopMarks;
+  if (stopLegend) stopLegend.hidden = !state.stopMarks;
+  stopToggle.addEventListener("change", () => {
+    state.stopMarks = stopToggle.checked;
+    writeStopMarksShown(storage, state.stopMarks);
+    if (stopLegend) stopLegend.hidden = !state.stopMarks;
+    redraw();
+  });
+}
+
 // 煙（案1）と軽量モード（案47）の切り替え（第2波、案44 の表示の切り替え）。
 // 出すかどうかは覚え、次に開いたときも使う（変わったマスと同じ流儀）
 const smokeToggle = document.getElementById("map-smoke");
@@ -504,6 +524,19 @@ if (minimap) {
 }
 
 popover.querySelector("[data-close]").addEventListener("click", () => { select(null); canvas.focus({ preventScroll: true }); });
+
+// 矢印のキーで選んだマスを隣へ動かす。山や高い建物の裏に隠れたマスも、手前のマスから辿って選べる。
+// ↑ は奥（y を減らす。画面の右上）、→ は x を増やす（右下）、↓ は手前（左下）、← は左上
+const ARROW_STEPS = { ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0] };
+canvas.addEventListener("keydown", (e) => {
+  const step = ARROW_STEPS[e.key];
+  if (!step || !state.selected || e.altKey || e.ctrlKey || e.metaKey) return;
+  const x = state.selected.x + step[0];
+  const y = state.selected.y + step[1];
+  e.preventDefault();
+  if (x < 0 || y < 0 || x >= map.size || y >= map.size) return;
+  select({ x, y });
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && panel.marking) {
     panel.endMarking();
@@ -535,9 +568,13 @@ if (map.mine) {
   });
 }
 
-// 絵は 1 枚読めるごとに描き直す（読み込むまでは色の箱で描く）。この島で使う絵を先に読み、
-// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない
-loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+// 絵は 1 枚読めるごとに描き直す（読み込むまでは地面の色だけで、施設は描かない）。この島で使う絵を先に読み、
+// 残りはあとに回す。redraw は requestAnimationFrame でまとめられるので描き直しは増えすぎない。
+// 読み始めるのは最初の地図を描いたあと（同じコマの描き直しのあと、画面に出してから）。先に読み始めると、
+// 遅い携帯では絵の読み込みで手がふさがり、最初の地図が出るのが遅れた（C4 の測り）
+requestAnimationFrame(() => setTimeout(() => {
+  loadSprites(theme, { into: state.sprites, priority: spritePriorityKeys(theme, map, defs), onLoad: () => redraw() });
+}, 0));
 
 // 首都のマスに立てる旗（その国の旗の画像）。読めたら描き直す
 if (canvas.dataset.flag) loadFlag(canvas.dataset.flag, (flag) => { state.flag = flag; redraw(); });

@@ -31,7 +31,14 @@ BASE_TURNS = 30
 def game():
     from hakoniwa_core.game import load_game
 
-    return load_game()
+    game = load_game()
+    # この試験は、30 ターン後の世界に輸出できる余りのある財があることを前提にする。国の穀物の
+    # 備蓄の切り替え（W-328）は備蓄の入れ替えの売り買いだけを変え、輸出の計画とは関係ないが、
+    # 世界の道すじが変わって余りのある財が見つからなくなるので、前の動きに固定する
+    spec = game.config.get("food_reserve")
+    spec["renew_at_market"] = False
+    spec["refill_not_demand"] = False
+    return game
 
 
 @pytest.fixture(scope="module")

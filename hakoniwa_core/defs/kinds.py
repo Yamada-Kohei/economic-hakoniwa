@@ -129,9 +129,9 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def is_variant(name: str, recipe: Mapping[str, Any]) -> bool:
-    """作り方が、基本の作り方に足した作り方（電子機器の automated か、農場の段階の作り方）か。
-    初めの値段・参入・標準の計画の場所選びは基本の作り方だけを見る。"""
-    return name == AUTOMATED or recipe.get("grade", 0) > 0
+    """自動化や農場の段階、操業の見直しに使う追加の作り方か。
+    初めの値段・参入と参入価格・標準の計画の建設候補は基本の作り方から選ぶ。"""
+    return name == AUTOMATED or recipe.get("grade", 0) > 0 or bool(recipe.get("operating_variant"))
 
 
 def _normalize_settlement(entry: dict[str, Any]) -> dict[str, Any]:

@@ -505,16 +505,19 @@ def test_an_island_that_lost_every_ship_orders_new_ones(game, base):
     assert sum(exports) > 0  # 輸出は買い手の島の船で運ぶ
     # 最後のターンにこの島の造船所ができたなら、海運業はそのターンから市場で買う代わりに、その造船所
     # に船を前もって注文する（FX-60。2026-11-10）。その前のターンまでは市場で1隻ずつ買いに出ていた
+    # 2026-12-04 に外貨の止まりの直し（FX-93・FX-94）を既定で入にした後は、船のない島の商社が
+    # 運べない輸入を控える月が出て、「直近の半分以上で船が足りない」が切れたりつながったりする。
+    # 最後のターンに買いに出ているとは限らないので、途中で1隻を買いに出たことを見る
     ordered = orders.on_order(island, f)
-    bought = wanted[-2] if ordered else wanted[-1]
-    assert wanted[0] == 0 and bought == QUANTITY_SCALE  # 足りない月が続いてから1隻
+    assert wanted[0] == 0 and max(wanted) == QUANTITY_SCALE  # 足りない月が続いてから1隻
     if ordered:
         assert wanted[-1] == 0 and ordered >= QUANTITY_SCALE
     else:
         price = island.economy.prices[good]
         assert ledger.money(island, facility_entity(f.id)) >= money_of(price, wanted[-1])
-        market = next(m for m in island.markets if m.good == good)
-        assert market.demand >= QUANTITY_SCALE // 2 and market.supply == 0
+        if wanted[-1]:  # 買いに出ているターンは、市場に買いが出て売りがない
+            market = next(m for m in island.markets if m.good == good)
+            assert market.demand >= QUANTITY_SCALE // 2 and market.supply == 0
     turn = world.turn
     planned = list(autoplan._candidates(island, game.defs, game.config, turn))
     # 標準の計画が造船所を候補に挙げるか、もう建て始めている（回7 の企業で流れが変わり、36 ターンの

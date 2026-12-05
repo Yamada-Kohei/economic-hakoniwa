@@ -343,7 +343,8 @@ class Construction(IslandStage):
             # 進んだ分だけ資材を使う。引き算で決めるので、工事全体でちょうど定義の量になる
             for good, qty in sorted(fac.materials_of(defs, f).items()):
                 stock.take(f.stock, good, qty * f.progress // total - qty * before // total)
-            if f.progress >= total:
+            # 伐採の現場は建って動く施設にならない。済んだら段 clearing が平地にして取り除く
+            if f.progress >= total and f.kind != ctx.config.get("clearing.facility"):
                 self._complete(island, f, ctx)
         infrastructure.progress(island, ctx)
 

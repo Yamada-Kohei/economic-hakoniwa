@@ -92,6 +92,14 @@ CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前�
 国の倉庫の年の予算は、その買い入れに足りるまで上げます。ふだんの月の穀物の蓄えと入れ替えは、計画に
 よらず国の穀物の備蓄（economy/reserve.py。W-186 の直し 回1）がします。
 電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にします。
+公定価格の改定（2026-12-03 本人の決め。測りの世界の遊び手のいない国だけの動き）: 計画経済の島
+では、PRICE_REVIEW_YEARS 年ごとに公定価格を改定します。島で作っている財は命令
+review_official_prices で今の原価に、島で作らず商社が輸入している財は命令 set_official_price で
+仕入れ直しの値（圏の値段 × 今のレート ＋ 関税・運賃・港の使用料。商社の見込みの restock）に
+改めます。ゲームの自動の確かめ
+（economy/plan.py の review）は、島で作れない財の原価を賃金の伸びで出すので、輸入品の公定価格が
+世界の値段に追いつかず、国営の商社が仕入れの数百分の 1 で売り続けていました。遊ぶ人の国は命令で
+自分で改定します。
 民営工場が建てられる島（市場経済と混合経済）では、空いた工業団地のマスが ZONE_SPARE より少なければ、
 町の通勤圏の空いた平地と、地下資源のある島では山を ZONE_BATCH マスまで工業団地に指定します（町の
 すぐ隣は町が育つ余地として残す）。
@@ -109,6 +117,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_variant
 from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
 from hakoniwa_core.exploration import base_resources
@@ -131,7 +140,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import merchant as trade_merchant
 from hakoniwa_core.trade import traders as trade_traders
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_milli
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_basis, to_milli
 
 MAX_SITES = 2  # 同時に進める工事の数（資材を待って止まっている民営の工事は数えない）
 POWER_MARGIN = 1.25  # 発電の能力を、使う量のこの倍に保つ
@@ -209,6 +218,10 @@ SECURITY_FROM = 24  # 警察署を建て始めるターン（食料・電力・�
 SECURITY_MARGIN = 1.3  # 治安費を、警察署を全力で動かす年の費用のこの倍にする
 POLICE = "police"
 BARRACKS = "barracks"
+# 公定価格の改定（計画経済の島。測りの世界の遊び手のいない国だけ。2026-12-03 本人「三十年おきで
+# いい」）
+PRICE_REVIEW_YEARS = 30
+PRICE_REVIEW_KEY = "autoplan_price_review"  # island.ext: 前に改定の命令を出したターン
 
 
 def plan_turn(
@@ -228,6 +241,9 @@ def plan_turn(
 def _plan_rest(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> list[tuple[str, dict]]:
+    review = _price_review_orders(island, defs, config, turn)
+    if review:
+        return review
     policies = (
         _labor_policy_order(island),
         _budget_order(island, defs, config, turn),
@@ -261,6 +277,7 @@ def _plan_rest(
     else:
         candidates = _raw_first(island, defs, config, _candidates(island, defs, config, turn))
     candidates = _restrained(island, defs, config, candidates)
+    landless = None  # 建てたいのに平地が空いていなかった最初の施設（森の伐採。IN-44）
     for kind, recipe in candidates:
         if _underused(island, defs, config, kind, recipe) or not _materials_ok(
             island, defs, config, kind
@@ -269,8 +286,11 @@ def _plan_rest(
         pos = _site_for(island, defs, config, kind, recipe)
         if pos is not None:
             break
+        if landless is None and config.get("clearing.to") in defs.facilities[kind]["terrain"]:
+            landless = kind
     else:
-        return []
+        clear = _clearing_order(island, defs, config, landless) if landless else None
+        return [clear] if clear is not None else []
     payload: dict[str, Any] = {"facility": kind, "x": pos[0], "y": pos[1]}
     if len(defs.facilities[kind]["recipes"]) > 1:
         payload["recipe"] = recipe
@@ -298,16 +318,48 @@ def _raw_first(
     手当てを先に決めてから建てる。鉱山が建てられなければ（場所がない、資材がない）、今までどおり
     その施設を建てる。"""
     power = config.get("power.good")
+    suppliers = frozenset(config.raw.get("autoplan", {}).get("supplier_first") or ())
     for kind, rname in candidates:
         present = {good for f in island.facilities for good in fac.recipe_of(defs, f)["outputs"]}
         traded = _traded(island, config)
-        for good in sorted(defs.facilities[kind]["recipes"][rname]["inputs"]):
+        inputs = sorted(defs.facilities[kind]["recipes"][rname]["inputs"])
+        for good in inputs:
             if good == power or good in present or good in traded or good not in island.resources:
                 continue
             yield from (
                 c for c in _producers(defs, config, island, good) if _feasible(defs, island, *c)
             )
+        if suppliers:
+            yield from _suppliers_first(island, defs, config, inputs, present | traded, suppliers)
         yield (kind, rname)
+
+
+def _suppliers_first(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    inputs: list[str],
+    at_hand: set[str] | frozenset[str],
+    suppliers: frozenset[str],
+) -> Iterator[tuple[str, str]]:
+    """W-300（autoplan.supplier_first の財）: 候補の施設の投入財のうち、設定に挙げた財（自動車の
+    部品）で、島のどの施設（工事中を含む）も作っておらず貿易でも手に入らない物を作る施設を、その
+    施設の前に。作る施設の投入財が手元にある物だけ（無ければ今までどおり、使う施設が建ってから
+    足りない投入財として候補に挙がる）。
+
+    前は使う施設（自動車工場）が先に建ち、部品工場は自動車工場ができて部品が足りなくなってから
+    候補に挙がった。2 つの工事が資材（建材・鋼鉄・機械）を取り合って部品工場が 36 ターン遅れ、
+    部品の値段が初めの 4.9 倍になった（test_gate 種 1、W-294 の会議 #1515）。現実でも組み立て工場は
+    部品の仕入れ先を先に手当てしてから動かす。"""
+    power = config.get("power.good")
+    for good in inputs:
+        if good not in suppliers or good == power or good in at_hand or good in island.resources:
+            continue
+        yield from (
+            c
+            for c in _producers(defs, config, island, good)
+            if _inputs_at_hand(defs, config, *c, at_hand)
+        )
 
 
 def _starved(island: IslandState) -> bool:
@@ -329,6 +381,35 @@ def _hireable(island: IslandState, config: GameConfig) -> float:
     shop = services.facility_of(island, config)
     share = shop.workers / labor if shop is not None and labor > 0 else 0.0
     return stats.get("unemployment", 0) + share
+
+
+def _price_review_orders(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
+) -> list[tuple[str, dict]]:
+    """計画経済の島で、前の改定から PRICE_REVIEW_YEARS 年たったら公定価格を改定する命令。
+
+    初めて計画経済の島として見たターンから数える。島で作っていない財のうち、商社が仕入れ直せる
+    （前のターンに圏で約定した）物は、仕入れ直しの値の一番安い圏の値を公定価格にする（命令で上書き
+    した財になるので、ゲームの自動の確かめは次の改定まで触らない）。ほかの財は命令
+    review_official_prices で今の原価に改める。"""
+    if not planning.is_planned(island, defs):
+        return []
+    last = island.ext.setdefault(PRICE_REVIEW_KEY, turn)
+    if turn - last < PRICE_REVIEW_YEARS * TURNS_PER_YEAR:
+        return []
+    island.ext[PRICE_REVIEW_KEY] = turn
+    orders: list[tuple[str, dict]] = [("review_official_prices", {"goods": []})]
+    made = {
+        good for f in island.facilities if f.built for good in fac.recipe_of(defs, f)["outputs"]
+    }
+    official = planning.official(island)
+    for good, p in sorted(trade_traders.prospects(island, defs, config).items()):
+        if good in made or good not in official or not p.restock:
+            continue
+        price = min(p.restock.values())
+        if price > 0 and price != official[good]:
+            orders.append(("set_official_price", {"good": good, "price": int(price)}))
+    return orders
 
 
 def queue_orders(island: IslandState, orders: list[tuple[str, dict]]) -> None:
@@ -920,13 +1001,21 @@ def _count(island: IslandState, kind: str) -> int:
 
 def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
-    売りに出ていた財と、商社が輸入している財。"""
+    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
     if not island.has_economy or not trade.started(island):
         return frozenset()
     goods = set(trade_traders.imported(island, config))
+    capped = trade_traders.is_planned(island) and config.get("trade.planned_import_cap")
+    width = to_basis(config.get("trade.bloc_band")) if capped else 0
+    margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
     for view in trade_traders.views(island).values():
-        if view.get("members", 0) >= 2:
-            goods |= set(view.get("supply", ()))
+        if view.get("members", 0) < 2:
+            continue
+        goods.update(
+            good
+            for good in view.get("supply", ())
+            if not capped or trade_traders.planned_import_available(view, good, width, margin)
+        )
     return frozenset(goods)
 
 
@@ -1661,6 +1750,45 @@ def _site_for(
         if best_key is None or key < best_key:
             best, best_key = pos, key
     return best
+
+
+def _clearing_order(
+    island: IslandState, defs: Defs, config: GameConfig, kind: str
+) -> tuple[str, dict] | None:
+    """平地が空いていなくて施設 kind を建てられないとき、森を 1 マス切り開く命令（IN-44）。
+
+    伐採は 1 島に 1 つずつ。森は陸地の clearing.npc_keep_forest の割合までは残す（林業場の場所と、
+    水力発電所に集まる水のため）。マスは kind の通勤圏の中で住宅に近く、首都に近い森。"""
+    if not config.get("clearing.npc"):
+        return None
+    site = config.get("clearing.facility")
+    if any(f.kind == site for f in island.facilities):
+        return None
+    forest = config.get("clearing.from")
+    land = sum(1 for t in island.tiles if fac.is_land(defs, t.terrain))
+    woods = sum(1 for t in island.tiles if t.terrain == forest)
+    if woods - 1 < land * config.get("clearing.npc_keep_forest"):
+        return None
+    capital = island.capital
+    if capital is None:
+        return None
+    housing = fac.housing_kind(config)
+    homes = [(f.x, f.y) for f in island.facilities if f.kind == housing]
+    radius = fac.commute_radius(defs, config, kind)
+    best, best_key = None, None
+    for pos in within(island, capital, island.size):
+        tile = island.tile(*pos)
+        if tile.terrain != forest or tile.zone != ZONE_NONE:
+            continue
+        if fac.placement_problem(defs, island, site, *pos) is not None:
+            continue
+        near = min((distance(pos, h) for h in homes), default=island.size)
+        key = (max(0, near - radius), near <= 1, distance(pos, capital))
+        if best_key is None or key < best_key:
+            best, best_key = pos, key
+    if best is None:
+        return None
+    return ("clear_forest", {"x": best[0], "y": best[1]})
 
 
 # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で

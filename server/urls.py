@@ -3,12 +3,14 @@ from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
 from server.letters import push_views
-from server.web import server_status
+from server.web import csp, server_status
 
 urlpatterns = [
     # 画面ではなくブラウザ用のファイル。ルートの scope で worker を動かす。
     path("sw.js", push_views.service_worker),
     path("manifest.webmanifest", push_views.manifest),
+    # CSP の違反の報告の受け口（server/web/csp.py）
+    path("csp-report/", csp.report),
     # JS の文言の訳（多言語対応の JS の仕組み、docs/i18n.md）。Python 側と
     # 同じ server/locale の djangojs ドメインを、JS の gettext へ渡す。
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),

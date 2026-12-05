@@ -15,9 +15,10 @@ import yaml
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Max, Q
-from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -38,7 +39,7 @@ from server.game import get_game
 from server.letters import services as letter_services
 from server.orders.models import Order
 from server.turns import services as turn_services
-from server.web import budget_guide, display, order_confirm, overview, rankings, reports
+from server.web import budget_guide, display, helptext, order_confirm, overview, rankings, reports
 from server.web import chain as chain_views
 from server.web import changes as changes_views
 from server.web import country as country_views
@@ -329,7 +330,51 @@ def _theme(name: str) -> dict:
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     data["base"] = static(f"themes/{name}/")  # 絵（sprites）のファイル名はここからの相対
+    # SVG の絵をまとめて 1 回で読む口（sprite_bundle）。版を付けて、版が変わるまでブラウザに置かせる
+    data["bundle"] = f"{reverse('api_sprite_bundle', args=[name])}?v={settings.HAKONIWA_VERSION}"
     return data
+
+
+@cache
+def _sprite_bundle_body(name: str) -> bytes:
+    """テーマの sprites の SVG の絵を全部、名前 → SVG の中身にまとめた JSON（sprite_bundle）。"""
+    theme_dir = settings.BASE_DIR / "server" / "static" / "themes" / name
+    with (theme_dir / "theme.yaml").open(encoding="utf-8") as fh:
+        sprites = yaml.safe_load(fh).get("sprites") or {}
+    bundle = {}
+    for key, spec in sprites.items():
+        file = spec["file"] if isinstance(spec, dict) else spec
+        path = (theme_dir / file).resolve()
+        if path.suffix == ".svg" and path.is_relative_to(theme_dir.resolve()) and path.exists():
+            bundle[key] = path.read_text(encoding="utf-8")
+    return json.dumps({"sprites": bundle}, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+@require_GET
+def sprite_bundle(request, name: str):
+    """地図の SVG の絵をまとめて返す（docs/map-art.md「描画の重さ」）。
+
+    絵は 1 枚ずつのファイルのまま置いて直し
+    （12-04 本人「ファイルまとめたら管理しにくいんじゃない」）、まとめた 1 本はここで
+    ファイルから作る（サーバーの中に一度だけ作って使い回す）。地図は 225 本のファイルを
+    1 本ずつ取りに行く代わりにこれを 1 回読む。?v= が今の版なら、版が変わるまで
+    ブラウザに置かせる（版が変わると URL も変わる）。
+    """
+    theme_dir = settings.BASE_DIR / "server" / "static" / "themes"
+    if not name.isidentifier() or not (theme_dir / name / "theme.yaml").exists():
+        raise Http404
+    # 開発中（DEBUG）は絵を直したらすぐ出るよう、毎回ファイルから作り、ブラウザにも置かせない
+    body = _sprite_bundle_body.__wrapped__(name) if settings.DEBUG else _sprite_bundle_body(name)
+    response = HttpResponse(body, content_type="application/json")
+    if (
+        not settings.DEBUG
+        and settings.HAKONIWA_VERSION
+        and request.GET.get("v") == settings.HAKONIWA_VERSION
+    ):
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        response["Cache-Control"] = "no-cache"
+    return response
 
 
 # --- 島 ---------------------------------------------------------------------
@@ -434,12 +479,13 @@ def island_map(request, island_id: int):
             "recipe": f.recipe,
             "grade": (f.ext or {}).get("grade"),
             "size": (f.ext or {}).get("size", 1),
+            # 複数パターンの絵の番号（建てた時に決まり、あとから変わらない。docs/map-art.md）
+            "look": facility_look(island.id, f.number, f.ext),
             "status": f.status,
             "rate": f.operating_rate,
-            # 地図の赤い点を出すか（理由の表 hakoniwa_core/stops.py。W-34）
-            "stopped": stops.stopped_mark(
-                get_game().config, f.status, f.operating_rate, f.ext or {}
-            ),
+            # 地図の止まった印: 出すかと、印の組（電力・原料・人手・お金など）。理由の表
+            # hakoniwa_core/stops.py で決め、地図は組の名前で印の絵を選ぶ（W-34）
+            **_stop_fields(get_game().config, f),
             **({"hidden": True} if (f.ext or {}).get("hidden") else {}),
         }
         for f in facility_rows  # マスを持つ施設だけ
@@ -462,6 +508,28 @@ def island_map(request, island_id: int):
             **data,
         }
     )
+
+
+def facility_look(island_id: int, number: int, ext: dict[str, Any] | None = None) -> int:
+    """施設の絵のパターンを選ぶ番号（0 以上の整数）。地図は look % パターンの数 + 1 を描く。
+
+    島の番号と施設の番号から決める。施設の番号は建てる時に付き、取り壊しても使い回さない
+    （hakoniwa_core の next_facility_id）ので、同じ施設の番号は建ってから変わらない
+    （規模が上がっても、体制が変わっても同じ。12-04 本人「建設時にパターンが決まる。
+    あとから勝手に変わったりしない」）。拡張欄に look があればそれを使う
+    （あとで建てた時に番号を保存する形に変えても、この口はそのまま）。
+    """
+    stored = (ext or {}).get("look")
+    if isinstance(stored, int) and stored >= 0:
+        return stored
+    digest = hashlib.blake2s(f"{island_id}:{number}".encode(), digest_size=4).digest()
+    return int.from_bytes(digest, "big") & 0x7FFFFFFF
+
+
+def _stop_fields(config: Any, f: Any) -> dict[str, Any]:
+    """地図の施設の止まった印の欄（stopped は前からの真偽、stop は印の組。動いていれば空）。"""
+    group = stops.stop_mark(config, f.status, f.operating_rate, f.ext or {})
+    return {"stopped": bool(group), "stop": group}
 
 
 def _sea_traffic(island: m.Island) -> int:
@@ -622,7 +690,8 @@ def economy(request, island_id: int):
 @require_GET
 def economy_overview(request, island_id: int):
     """経済の画面の中身: 主な指標と国勢（直近のターンの値）・得意産業と称号・系列を読める統計の
-    名前の一覧（choices。画面の「統計を選ぶ」欄と同じ）。"""
+    名前の一覧（choices。画面の「統計を選ぶ」欄と同じ）・経済の画面のグラフの並び（charts。
+    見出しと描く統計の名前。HTML の画面を使わない画面（Steam 版）が同じグラフを並べるため）。"""
     island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
     mine = _mine(request, island)
     turn, stats = display.latest_stats(island)
@@ -638,6 +707,7 @@ def economy_overview(request, island_id: int):
             "gdp_breakdown": reports.gdp_breakdown(stats, rankings.official_currency(island, turn)),
             "strengths": rankings.island_strengths(island, stats),
             "choices": reports.stat_choices(island, mine),
+            "charts": reports.economy_charts(),
             # 幸福度の内訳（W-172。持ち主だけ。他国には None）
             "happiness": reports.happiness_view(island, turn, stats, mine),
         }
@@ -768,6 +838,21 @@ def news(request):
     if world is None:
         return _json({"turn": 0, "page": 1, "pages": 1, "count": 0, "entries": []})
     return _json(news_views.news_data(world, request.GET.get("page")))
+
+
+@require_GET
+def help_text(request):
+    """手引き（/help/ など）を見出しごとの文字で。?which=start|general|chain|fx|ai|hakoniwa
+    （AI 用の道具 guide と同じページ。省くと手引きの一覧だけ）。誰でも読める。"""
+    which = request.GET.get("which")
+    if not which:
+        return _json({"pages": helptext.page_list()})
+    data = helptext.help_data(request, which)
+    if data is None:
+        return _json(
+            {"error": gettext("手引きの名前が違います"), "pages": helptext.page_list()}, 404
+        )
+    return _json(data)
 
 
 @require_GET
@@ -1050,14 +1135,40 @@ def orders(request, island_id: int):
         stale = _stale(island, body.get("version"))
         if stale is not None:
             return stale
-        Order.objects.filter(island=island, status="pending").delete()
+        old = Order.objects.filter(island=island, status="pending")
+        marks = _ai_marks(request, old, items)
+        old.delete()
         Order.objects.bulk_create(
             [
-                Order(island=island, seq=i + 1, kind=item["kind"], payload=item["payload"])
+                Order(
+                    island=island,
+                    seq=i + 1,
+                    kind=item["kind"],
+                    payload=item["payload"],
+                    by_ai=marks[i],
+                )
                 for i, item in enumerate(items)
             ]
         )
     return _json({**_orders_view(island), "warnings": warnings})
+
+
+def _ai_marks(request, old, items: list[dict]) -> list[bool]:
+    """丸ごと置き換える時の「AI が入れた」の印。AI 用の鍵からなら全部に付け、人からなら、
+    前の列で AI が入れた命令と同じ中身の物に印を残す（並べ替えや足し引きで印が消えないように）。"""
+    if getattr(request, "api_key", None) is not None:
+        return [True] * len(items)
+    left: dict[str, int] = {}
+    for o in old.filter(by_ai=True):
+        key = _order_key(o.kind, o.payload)
+        left[key] = left.get(key, 0) + 1
+    marks = []
+    for item in items:
+        key = _order_key(item["kind"], item["payload"])
+        marks.append(left.get(key, 0) > 0)
+        if marks[-1]:
+            left[key] -= 1
+    return marks
 
 
 BUSY_TEXT = gettext_lazy(
@@ -1162,7 +1273,10 @@ def order_items(request, island_id: int):
         if queue["count"] >= limit:
             return _json(full, status=400)
         top = queue["top"] or 0
-        order = Order.objects.create(island=island, seq=top + 1, kind=kind, payload=payload)
+        by_ai = getattr(request, "api_key", None) is not None
+        order = Order.objects.create(
+            island=island, seq=top + 1, kind=kind, payload=payload, by_ai=by_ai
+        )
     return _changed(island, state, added=order.id, warning=warning)
 
 
@@ -1367,6 +1481,7 @@ def _orders_view(island: m.Island, mine: bool = True) -> dict[str, Any]:
                 "payload": display.order_payload(o.kind, o.payload, to_game=False),
                 "cost": d.orders[o.kind]["admin_cost"] if o.kind in d.orders else 0,
                 "text": display.describe_order(o.kind, o.payload, labels),
+                **({"by_ai": o.by_ai} if mine else {}),  # AI 用の鍵で入れた命令の印
             }
             for o in pending
         ],

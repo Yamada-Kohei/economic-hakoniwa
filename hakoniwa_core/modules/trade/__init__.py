@@ -32,6 +32,7 @@ GDP: 輸出は売り手の島の商社の売上（契約は国の倉庫の売り
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -66,6 +67,7 @@ from hakoniwa_core.trade import (
     port_of,
     ports_of,
     send_to_market,
+    ship_exit,
     shipping_of,
     ships,
     started,
@@ -98,7 +100,7 @@ REQUESTS = "trade_requests"  # island.scratch: 命令の段が積んだ申し送
 
 # 商社が輸入の狙う量を圏で買えなかったわけ（商社の財の状態の why。貿易の画面に出す）
 WHY_NO_PRICE = "no_price"  # 圏にまだ値段がない
-WHY_PRICE = "price"  # 運賃と港の使用料を引くと、島の値段では引き合わない
+WHY_PRICE = traders.WHY_PRICE
 WHY_SHIPS = "ships"  # 空いている輸送船が足りない
 WHY_CAPACITY = "capacity"  # 商社の1ターンに扱える重さの上限
 WHY_MONEY = "money"  # 払う決済通貨（外貨）が足りない
@@ -279,14 +281,19 @@ class _Round:
         # 参照だけで、船の空きや燃料は毎回その施設から数え直す）
         self._ports: dict[int, Facility | None] = {}
         self._shippings: dict[int, Facility | None] = {}
+        # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
+        self._import_references: dict[int, dict[str, int]] = {}
 
     def run(self) -> None:
+        for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+            traders.release_contract_hold(island)
         self._intercept()
         self._unload()
         for i in self.ids:
             island = self.world.islands[i]
             ships.scrap(island, self.config, self.turn)
             ships.commission(island, self.defs, self.config, self.turn)
+            ship_exit.exit_idle(island, self.defs, self.config, self.turn)  # W-298（既定は切）
         self.tenders.pay_penalties()
         self._requests()
         self._fx()
@@ -298,6 +305,9 @@ class _Round:
         contracts.close(self.world, self.turn)
         self.tenders.close()
         self._close(bloc_unmet, bloc_sellers)
+        for i in self.ids:  # 輸出の稼ぎの直近 1 年（借りの再編の線。FX-92）
+            island = self.world.islands[i]
+            swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
         self._merchant_blockade()
 
     def _merchant_blockade(self) -> None:
@@ -440,9 +450,28 @@ class _Round:
             self._deliver(island, s, port)
         self.state["shipments"] = sorted(waiting, key=lambda s: s["id"])
 
+    def _cold_chain(self, s: dict[str, Any]) -> list[list[int]]:
+        """傷みやすい荷の組の作られたターンを、船の上で傷みが進まなかった分だけ後ろへずらす
+        （trade.transit_aging。冷蔵・冷凍の船で運ぶ間は、航海のターンのうちこの割合だけ持ち越せる
+        期間を使う。1 で前と同じ、0 で船の上では傷まない）。前は片道 2 ターンの島から肉（持ち越し
+        3 ターン）を買うと、往復 4 ターンの間に古くなり、着いた次の市場の段の終わりに残りを全部
+        捨てていた（公開世界の倭国。契約で輸入した肉の多くを毎ターン捨てていた）。"""
+        batches = s["batches"]
+        if self.defs.goods[s["good"]].get("shelf_life") is None:
+            return batches
+        aging = self.config.get("trade").get("transit_aging", 1)
+        voyage = max(0, self.turn - s.get("loaded", self.turn))
+        shift = voyage - math.floor(voyage * aging + 1e-9)
+        if shift <= 0:
+            return batches
+        moved: dict[str, list[list[int]]] = {}
+        for made, qty in batches:
+            stock.put_batches(moved, s["good"], [[min(made + shift, self.turn), qty]])
+        return moved.get(s["good"], [])
+
     def _deliver(self, island: IslandState, s: dict[str, Any], port: Facility | None) -> None:
         here = self.islands[island.id]
-        good, batches = s["good"], s["batches"]
+        good, batches = s["good"], self._cold_chain(s)
         qty = sum(q for _, q in batches)
         f = island.facility(s["facility"]) if s.get("facility") is not None else None
         if f is not None and not is_trader(self.config, f):
@@ -610,6 +639,7 @@ class _Round:
                         self.tenders.request(island, req, order_id)
                     continue
                 reason = None
+                noted: dict[str, Any] | None = None  # 添え書き（note）を残す契約
                 if i not in self.islands:
                     reason = "reason_trade_not_ready"
                 elif kind == "send_aid":
@@ -623,8 +653,11 @@ class _Round:
                         reason = "reason_contract_partner"
                     else:
                         reason = contracts.propose(self.world, island, req, self.turn)
+                        if reason is None:
+                            noted = contracts.contracts(self.world)[-1]
                 elif kind in ("accept_contract", "cancel_contract"):
                     c = contracts.find(self.world, req["contract"])
+                    noted = c
                     if c is None:
                         reason = "reason_contract_unknown"
                     elif kind == "accept_contract":
@@ -643,12 +676,15 @@ class _Round:
                         reason = contracts.set_delivery(self.world, island, c, req["delivery"])
                 elif kind == "propose_contract_change":
                     c = contracts.find(self.world, req["contract"])
+                    noted = c
                     if c is None:
                         reason = "reason_contract_unknown"
                     else:
                         reason = contracts.propose_change(self.world, island, c, req, self.turn)
                 elif kind == "accept_contract_change":
                     ch = contracts.find_change(self.world, req["change"])
+                    if ch is not None:
+                        noted = contracts.find(self.world, ch["contract"])
                     if ch is None and req["change"] in voided:
                         pass  # 相手と受け合ったので、効かせず消えた（_mutual_change_accepts）
                     elif ch is None:
@@ -659,6 +695,8 @@ class _Round:
                         reason = contracts.accept_change(self.world, island, ch, self.turn)
                 else:
                     reason = self._bloc_request(island, kind, req)
+                if reason is None and noted is not None and req.get("note"):
+                    contracts.add_note(self.world, noted, island, self.turn, req["note"])
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
                     island.log.append(
@@ -875,6 +913,7 @@ class _Round:
                     depth=fxrates.depth(island, currency, self.config, scheduled),
                     peg_band=fxrates.peg_band(self.config),
                     reserve_room=room,
+                    meets_demand=bool(self.config.get("fx.dealer_meets_demand")),
                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
                     borrow_room=swap.available(
                         self.world, self.config, i, currency, limits=lending
@@ -1802,6 +1841,7 @@ class _Round:
         self._allocate()
         self._plan_borrow()
         width = to_basis(self.config.get("trade.bloc_band"))
+        no_seller_hold = bool(self.config.get("trade.bloc_no_seller_hold"))
         budgets: dict[int, int] = {}  # 商社ごとの扱える重さの残り
         money_left: dict[tuple[int, str, int], int] = {}  # (島, 主体, 通貨) → 使える額の残り
         outside = self._far_buyers()
@@ -1826,16 +1866,15 @@ class _Round:
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
                 result = auction.clear(buys, sells, reference, 0 if fixed else width)
-                price = result.price
-                if fixed:
-                    price = fixed
-                elif result.demand > 0 and result.supply <= 0:
-                    price = min(result.high, max(reference, max(o.limit or 0 for o in buys)))
-                elif result.supply > 0 and result.demand <= 0:
-                    price = max(result.low, min(o.limit or result.low for o in sells))
-                elif result.demand <= 0 and result.supply <= 0:
-                    price = blocs.home_average(self.world, bloc, good) or reference
-                    price = min(result.high, max(result.low, price))
+                price = bloc_price(
+                    result,
+                    buys,
+                    sells,
+                    reference,
+                    fixed,
+                    partial(blocs.home_average, self.world, bloc, good),
+                    no_seller_hold,
+                )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
                     if got < order.quantity:
@@ -2283,7 +2322,7 @@ class _Round:
         指値は島で売って引き合う一番高い値段を、圏の値幅の上端までにする（それより高くは約定しない
         ので、決済通貨をその分だけ取り置けばよい。島の値段が圏よりずっと高い財で、指値のぶん取り
         置いて外貨を使い切り、ほかの財の注文が出なくなっていた）。関税は、荷を下ろすときに払う分を
-        見込んで指値を下げる。"""
+        見込んで指値を下げる。計画経済は W-329 の設定が入なら圏の値段を価格上限と比べる。"""
         # 入っている圏の様子か、圏の外から買う道の様子（W-324）
         view = traders.view_for(island, bloc["id"])
         if view is None:
@@ -2311,14 +2350,25 @@ class _Round:
         tariff = 0 if blocs.no_tariff(bloc) and member else policy.tariff_rate(island, good)
         duty_rate = policy.with_tariff(e, tariff)
         limit = own * BASIS // max(1, duty_rate)
-        if traders.is_planned(island):  # 計画経済は、行列のある物を圏の値幅の上端まで買う
+        planned = traders.is_planned(island)
+        if planned:
             limit = 10**15
         if limit <= 0:
             return None, WHY_PRICE
-        reference = (
-            blocs.fixed_price(bloc, good) or blocs.reference(self.world, bloc, good) or price
-        )
-        _, high = auction.band(reference, to_basis(self.config.get("trade.bloc_band")))
+        fixed = blocs.fixed_price(bloc, good)
+        reference = fixed or blocs.reference(self.world, bloc, good) or price
+        width = to_basis(self.config.get("trade.bloc_band"))
+        benchmark = None
+        if planned and self.config.get("trade.planned_import_cap"):
+            benchmark = blocs.planned_import_reference(self.world, bloc, good)
+        if benchmark is not None and fixed:
+            price, width = fixed, 0
+        _, high = auction.band(reference, width)
+        if benchmark is not None:
+            margin = to_basis(self.config.get("trade.planned_import_margin"))
+            limit = blocs.planned_import_limit(high, benchmark, margin)
+            if price > limit:
+                return None, WHY_PRICE
         # 1 単位の輸入の原価（自国通貨。圏の値段・関税・運賃・使用料）と、島の値段との差（FX-62）
         cost = price * duty_rate // BASIS + freight_unit + fee_unit
         terms = _ImportTerms(min(limit, high), freight_unit, fee_unit, cost, home - cost, charter)
@@ -2574,7 +2624,7 @@ class _Round:
         """圏の値段と、約定した量（禁輸で相手がいなかった分を除く）・買い・売りを残す。"""
         bloc["prices"][good] = price
         keep = self.config.get("trade.history_turns")
-        history = bloc["history"].setdefault(good, [])
+        history = bloc.setdefault("history", {}).setdefault(good, [])
         history.append(price)
         del history[:-keep]
         for name, value in (
@@ -2829,6 +2879,7 @@ class _Round:
                 keep = self.config.get("trade.cost_turns")
                 history = [*shipping.economy.get("ships_short", []), int(here.ship_short)]
                 shipping.economy["ships_short"] = history[-keep:]
+                ship_exit.record_short(self.config, shipping, bool(here.ship_short))
                 loads = [*shipping.economy.get(ship_orders.SHORT_LOAD, []), here.ship_short_load]
                 shipping.economy[ship_orders.SHORT_LOAD] = loads[-keep:]
             if self.config.get("trade.shipping_reentry"):
@@ -2867,6 +2918,15 @@ class _Round:
         も足す。"""
         view = blocs.view_of(self.world, bloc, island_id)
         island = self.world.islands[island_id]
+        if self.config.get("trade.planned_import_cap") and traders.is_planned(island):
+            key = bloc["id"]
+            if key not in self._import_references:
+                self._import_references[key] = {
+                    good: price
+                    for good in bloc["prices"]
+                    if (price := blocs.planned_import_reference(self.world, bloc, good)) is not None
+                }
+            view[blocs.PLANNED_IMPORT_REFERENCES] = self._import_references[key]
         charter, share = {}, {}
         prefix = f"{bloc['id']}:"
         for key, history in sorted(island_state(island).get(traders.CHARTER, {}).items()):
@@ -2919,6 +2979,10 @@ class _Round:
             view = self._view(b, island.id, here)
             view["prices"] = {g: p for g, p in view["prices"].items() if g in goods}
             view["fixed"] = {g: p for g, p in view.get("fixed", {}).items() if g in goods}
+            if blocs.PLANNED_IMPORT_REFERENCES in view:
+                view[blocs.PLANNED_IMPORT_REFERENCES] = {
+                    g: p for g, p in view[blocs.PLANNED_IMPORT_REFERENCES].items() if g in goods
+                }
             view["traded"] = [g for g in view.get("traded", []) if g in goods]
             view["supply"] = sorted(goods)
             view["short"] = [g for g in view.get("short", []) if g in goods]
@@ -2993,11 +3057,40 @@ class _Round:
         stats["fx.swap.borrowed"] = swap.debt_value(island)  # 融通で借りている額（自国通貨）
         stats["fx.swap.lent"] = swap.claims_value(island, foreign_only=False)
         stats["fx.swap.waived"] = swap.waived_value(island)  # 免除した利子の累計（貸し手。FX-82）
+        # 借りの再編で帳消しにした額の累計（FX-92。貸し手として失った分と、借り手として消えた分）
+        stats["fx.swap.relieved_lent"] = swap.relieved_value(island, as_lender=True)
+        stats["fx.swap.relieved_owed"] = swap.relieved_value(island, as_lender=False)
         stats.setdefault("trade.merchant", 0)
         stats.setdefault("trade.merchant_sold", 0)
         stats.setdefault("trade.charter_income", 0)
         stats.setdefault("trade.charter_paid", 0)
         abroad.keep_rates(island)  # 外国の国債の求める利回りに使う値下がりの率（フェーズ3-3）
+
+
+def bloc_price(
+    result: Any,
+    buys: list[Order],
+    sells: list[Order],
+    reference: int,
+    fixed: int | None,
+    home_average: Any,
+    no_seller_hold: bool,
+) -> int:
+    """圏の市場の板寄せの後の値段。固定価格はその値段。片側だけの注文なら指値の方へ値幅の端まで
+    動かす。買いも売りもない財は加盟国の値段の平均 home_average() へ寄せる。売りが 1 つもなく買い
+    だけの財も、no_seller_hold（trade.bloc_no_seller_hold、FX-94）なら同じく寄せて値段を上げない
+    （相手がいないので値段がつかない。上げていたときは、誰も売らない輸送船の値段が毎ターン値幅の
+    上端まで上がり、300 ターンで 1 隻兆の桁になった。2026-12-03 W-273）。"""
+    if fixed:
+        return fixed
+    if result.demand > 0 and result.supply <= 0 and not no_seller_hold:
+        return min(result.high, max(reference, max(o.limit or 0 for o in buys)))
+    if result.supply <= 0:
+        price = home_average() or reference
+        return min(result.high, max(result.low, price))
+    if result.demand <= 0:
+        return max(result.low, min(o.limit or result.low for o in sells))
+    return result.price
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:

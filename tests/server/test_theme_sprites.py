@@ -17,6 +17,7 @@ import pytest
 import yaml
 from django.conf import settings
 
+from hakoniwa_core import stops
 from hakoniwa_core.facilities import max_size
 from hakoniwa_core.game import load_game
 
@@ -111,7 +112,7 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
                 for g in grades[fid]
                 for s in sizes.get(fid, [""])
             }
-    return (
+    base = (
         {f"terrain/{t}" for t in d.terrain}
         # 地形の差分絵（docs/map-art.md）: terrain/<地形>@v<番号>、番号は 2 から @v3 まで
         | {f"terrain/{t}@v{v}" for t in d.terrain for v in (2, 3)}
@@ -141,13 +142,43 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
             "overlay/zone_industrial",  # 区域の指定（何も建っていないマス）
             "overlay/zone_office",
             "overlay/zone_commercial",
+            "overlay/pylon",  # 送電の鉄塔（腕木が x の向き）。建物のないマスの送電線
+            "overlay/pylon@y",  # 同じく腕木が y の向き
             "unit/rebels",  # 反乱軍（部隊の一覧に入らない。4-4）
         }
+        # 止まった施設の印（12-05 案 1「朱の丸札」）: 理由の組ごと。準備中は印を出さない
+        | {f"overlay/stop_{g}" for g in stops.GROUPS if g != stops.G_STARTING}
         | {f"unit/{a}" for a, spec in d.army.items() if spec["arm"] == "land"}
         | {f"fleet/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}
         | {"ship/merchant"}  # 島の俯瞰図に停泊させる商船（案6）
         | {f"ship/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}  # 同じく艦隊（W-100）
     )
+    # 体制で替える絵（theme.yaml の regime_looks。計画経済の商社 facility/trading=planned）。
+    # 印の後ろには元の名前と同じ印（@g・@向き・@s）を付けられる
+    regimed = set()
+    for name, regimes in ((theme or {}).get("regime_looks") or {}).items():
+        assert f"facility/{name}" in base, f"regime_looks の {name}: 施設の絵の名前ではありません"
+        for rid in regimes:
+            assert rid in d.regimes, f"regime_looks の {name} の {rid}: 体制ではありません"
+            regimed |= {
+                f"facility/{name}={rid}{key[len(f'facility/{name}') :]}"
+                for key in base
+                if key == f"facility/{name}" or key.startswith(f"facility/{name}@")
+            }
+    base |= regimed
+    # 複数パターンの絵（theme.yaml の sprite_variants。印の付かない名前 → パターンの数）は ~2 から
+    # ~<数> まで。パターンの印の後ろにも元の名前と同じ印（@g・@向き・@s）を付けられる
+    variants = set()
+    for key, count in ((theme or {}).get("sprite_variants") or {}).items():
+        assert key in base, f"sprite_variants の {key}: 使える名前ではありません"
+        assert isinstance(count, int) and count >= 2, f"sprite_variants の {key}: 数は 2 以上の整数"
+        variants |= {
+            f"{key}~{k}{other[len(key) :]}"
+            for k in range(2, count + 1)
+            for other in base
+            if other == key or other.startswith(f"{key}@")
+        }
+    return base | variants
 
 
 def _length(value: str | None) -> float | None:
@@ -232,3 +263,63 @@ def test_no_unlisted_sprite_files(theme_dir: Path) -> None:
     for path in theme_dir.rglob("*"):
         if path.suffix in FORMATS:
             assert path.resolve() in listed, f"{path.name}: theme.yaml の sprites に載っていません"
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_sprite_variants_are_complete(theme_dir: Path) -> None:
+    """複数パターンの絵（sprite_variants）がそろっていること（docs/map-art.md「複数パターン」）。
+
+    パターン 2〜数の絵が全部あり、名前のままの絵に規模・段階・向きの絵（@s3 など）があれば、
+    どのパターンにも同じ印の絵があること。足りないと、規模が上がった時に別の建物に見える
+    （12-04 本人「建設時にパターンが決まる。あとから勝手に変わったりしない」）。
+    """
+    theme = _load(theme_dir)
+    listed = set(_entries(theme)) | set(_entries(theme, "pending_sprites"))
+    active = set(_entries(theme))
+    for key, count in (theme.get("sprite_variants") or {}).items():
+        marks = [k[len(key) :] for k in active if k.startswith(f"{key}@")]
+        for n in range(2, count + 1):
+            assert f"{key}~{n}" in active, f"{key}~{n}: パターン {n} の絵が sprites にありません"
+            for mark in marks:
+                assert f"{key}~{n}{mark}" in listed, (
+                    f"{key}~{n}{mark}: {key}{mark} があるので、パターン {n} にも同じ絵が要ります"
+                )
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_flag_anchor_on_every_look(theme_dir: Path) -> None:
+    """国旗を立てる施設（絵に flag_anchor がある。docs/map-art.md「施設の国旗」）は、
+    規模・パターン・段階・向きで替わる絵のどれにも flag_anchor があり、その位置が絵の中にあること。
+
+    書き忘れると、兵舎の規模が上がった時やパターン違いの絵で旗が消えてしまう
+    （12-04 本人「兵舎：その国の旗を立てる」）。
+    """
+    theme = _load(theme_dir)
+    entries = _entries(theme)
+    scale_of = theme.get("sprite_scale", 1)
+    for key, spec in entries.items():
+        if "flag_anchor" not in spec:
+            continue
+        w, h = (v * spec.get("scale", scale_of) for v in _image_size(theme_dir / spec["file"]))
+        x, y = (v * spec.get("scale", scale_of) for v in spec["flag_anchor"])
+        assert 0 <= x <= w and 0 <= y <= h, f"{key}: flag_anchor が絵の外にあります"
+        if not key.startswith("facility/") or re.search(r"[+=~@]", key):
+            continue
+        for other, other_spec in entries.items():
+            rest = other[len(key) :] if other.startswith(key) else None
+            if rest and rest[0] in "+=~@":
+                assert "flag_anchor" in other_spec, (
+                    f"{other}: {key} に国旗の位置があるので、この絵にも flag_anchor が要ります"
+                )
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_no_tilde_in_sprite_file_names(theme_dir: Path) -> None:
+    """絵のファイル名に ~ を使わない（パターンの印 ~2 はファイル名では -v2。docs/map-art.md）。
+
+    Windows はファイルに短い名前（8.3 形式。school@s3.svg → SCHOOL~2.SVG）を付けるので、
+    school~2.svg のような名前は先に置いたファイルの短い名前とぶつかり、Steam 版の包みを広げると
+    絵が欠ける（12-04 に起きた）。
+    """
+    tilde = [p.relative_to(theme_dir).as_posix() for p in theme_dir.rglob("*") if "~" in p.name]
+    assert not tilde, f"ファイル名に ~ があります（-v にしてください）: {tilde}"

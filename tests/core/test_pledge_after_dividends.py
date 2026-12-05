@@ -37,7 +37,7 @@ def test_pledge_short_at_banking_is_paid_after_dividends(game, warmed, monkeypat
     world = copy.deepcopy(warmed)
     island, owners, loan = _short_owners(game, world)
     ctx = context(game, world, "banking")
-    Banking()._service_loans(island, ctx, {})
+    Banking()._service_loans(island, ctx, {b: [0, 0] for b in banks.bank_list(island)})
     if not on:
         assert loan.arrears == 1  # 切では銀行の段で遅れる
         return
@@ -57,6 +57,8 @@ def test_pledge_still_short_after_dividends_counts_arrears(game, warmed, monkeyp
     monkeypatch.setitem(game.config.get("loans"), "pledge_after_dividends", True)
     world = copy.deepcopy(warmed)
     island, owners, loan = _short_owners(game, world)
-    Banking()._service_loans(island, context(game, world, "banking"), {})
+    Banking()._service_loans(
+        island, context(game, world, "banking"), {b: [0, 0] for b in banks.bank_list(island)}
+    )
     settle_pledge_later(island, context(game, world, "entry_exit"))
     assert loan.arrears == 1  # 配当の後でも足りなければ遅れ

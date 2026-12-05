@@ -43,6 +43,11 @@ dialog.bug-report::backdrop { background: rgba(0, 0, 0, 0.4); }
 .bug-report-form h2 { margin: 0 0 6px; font-size: 1.1em; }
 .bug-report-form label { display: block; margin: 8px 0; }
 .bug-report-form textarea { display: block; width: 100%; }
+.bug-report-shot { margin: 8px 0; }
+.bug-report-shot-pick input { display: block; width: 100%; margin-top: 4px; }
+.bug-report-shot-preview { display: flex; align-items: center; gap: 8px; }
+.bug-report-shot-preview[hidden] { display: none; }
+.bug-report-shot-preview img { max-height: 96px; border: 1px solid var(--border); }
 .bug-report-status { min-height: 1.4em; margin: 6px 0; font-weight: bold; }
 .bug-report-buttons { display: flex; gap: 8px; }
 .island-list li { margin: 4px 0; }
@@ -114,6 +119,8 @@ table.market-table tbody tr:nth-child(even) > :first-child { background: var(--p
 .island-stats .panel { margin: 0; }
 .map-tools { margin: 4px 0; padding-bottom: 4px; border-bottom: 1px solid var(--line-base); }
 .smoke-swatch { color: #78909c; font-weight: bold; }
+.stop-mark-key { white-space: nowrap; margin-left: .5em; }
+.stop-mark-key img { vertical-align: -3px; }
 .capacity-bar { display: block; height: 10px; margin-top: 4px; max-width: 360px; background: #cfe3c4; border: 1px solid #9bb88c; border-radius: 3px; overflow: hidden; }
 .capacity-bar .capacity-busy { display: block; height: 100%; background: var(--accent); }
 .toggle-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }

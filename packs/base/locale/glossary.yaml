@@ -184,6 +184,13 @@ facilities:
     ko: 탐광대
     ru: Геологоразведочная партия
     de: Prospektierungsteam
+  forest_clearing:
+    ja: 伐採の現場
+    en: Forest Clearing Site
+    zh: 伐林现场
+    ko: 벌채 현장
+    ru: Участок расчистки леса
+    de: Rodungsstelle
   bank:
     ja: 銀行
     en: Bank
@@ -1503,6 +1510,13 @@ recipes:
     ko: 전자 기기로 자동화 정제
     ru: Автоматизированная переработка с электроникой
     de: Mit Elektronik automatisiert raffinieren
+  refinery_petrochemical:
+    ja: 化学品寄りに精製
+    en: Refining Toward Chemicals
+    zh: 偏向化学品的精炼
+    ko: 화학품 위주 정제
+    ru: Переработка с упором на химию
+    de: Raffinieren mit Schwerpunkt Chemie
   aluminium_smelter_automated:
     ja: 電子機器で自動化して精錬
     en: Automated Smelting with Electronics
@@ -1647,6 +1661,13 @@ finance:
     ko: 창고의 선박 매입
     ru: Выкуп судна со склада
     de: Aufkauf eines gelagerten Schiffs
+  ship_scrap:
+    ja: 船の解体の買い取り
+    en: Ship Scrapping Purchase
+    zh: 船只拆解收购
+    ko: 선박 해체 매입
+    ru: Выкуп металлолома разобранного судна
+    de: Ankauf des Schrotts abgewrackter Schiffe
   electricity:
     ja: 電気代
     en: Electricity Bill
@@ -2285,6 +2306,13 @@ orders:
     ru: Геологоразведка
     de: Prospektierung
   build_power_line:
+  clear_forest:
+    ja: 森の伐採
+    en: Forest Clearing
+    zh: 伐林
+    ko: 산림 벌채
+    ru: Расчистка леса
+    de: Rodung
     ja: 送電線の敷設
     en: Build Power Lines
     zh: 铺设输电线

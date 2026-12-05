@@ -6,8 +6,8 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../../server/static/js/map/main.js", import.meta.url), "utf8")
   .replace(/^import .*;\r?\n/gm, "");
-const template = readFileSync(new URL("../../server/templates/web/island.html", import.meta.url), "utf8");
-const watchdog = template.match(/<script>([\s\S]*?)<\/script>/)[1];
+// インラインのスクリプトは CSP（server/web/csp.py）で止まるので、外のファイル（island.html が読む）にある。
+const watchdog = readFileSync(new URL("../../server/static/js/map/load-notice.js", import.meta.url), "utf8");
 
 function environment({ failedUrl, failedDraw = false } = {}) {
   const elements = new Map();
@@ -50,6 +50,7 @@ function environment({ failedUrl, failedDraw = false } = {}) {
     drawMinimap() {}, drawRuler() {}, readRulerShown: () => false, writeRulerShown() {},
     changeMarks: () => new Map(), readChangesShown: () => false, writeChangesShown() {},
     readFlagShown: () => true, writeFlagShown() {},
+    readStopMarksShown: () => true, writeStopMarksShown() {},
     GLOW_SECONDS: 2.4, glowAlpha: () => 0,
     readSmokeShown: () => false, writeSmokeShown() {},
     readLightMode: () => true, writeLightMode() {},

@@ -64,6 +64,7 @@ KIND_ACTIONS = {
     # 国の倉庫の買い注文が買えずに残れば「市場に買えなかった買い手」になり、作り始める
     "no_buyers": ("warehouse", "subsidy", "export"),
     "power": ("grid",),
+    "sold_out": (),
 }
 # 手の前に置く一言（待てば戻るもの・島の側で変えられないもの）
 NOTES = {
@@ -352,6 +353,23 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                     held=_qty(good, held)
                 )
             out.append(("stock", text))
+    if not out and offered > 0 and sold >= offered and unmet > 0:
+        # 売り切れて買えなかった買い手が残っている（作る量を増やしている途中）。わけが見つからない
+        # ときの「売れ行きに合わせて減らしています」は、増やしている施設には合わない（公開の世界の
+        # 島 2 の建材工場。T224 に売り切れ、操業目標を 26% から 46% へ上げていた）
+        target = round(f.economy.get(TARGET, fac.FULL) * 100 / fac.FULL)
+        rate = round(f.operating_rate * 100 / fac.FULL)
+        text = gettext(
+            "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が"
+            "残っています。"
+        ).format(name=name, offered=_qty(good, offered), unmet=_qty(good, unmet))
+        if target > rate:
+            step = round(config.get("market.max_target_change") * 100)
+            text += gettext(
+                "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは"
+                "全力の {step}% まで）。"
+            ).format(rate=rate, target=target, step=step)
+        out.append(("sold_out", text))
     return out
 
 

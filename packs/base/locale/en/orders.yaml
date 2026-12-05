@@ -9,6 +9,7 @@ demolish: Demolish
 build_housing: Housing Construction (State Floors)
 force_relocate: Forced Relocation
 explore: Prospecting
+clear_forest: Forest Clearing
 build_power_line: Build Power Lines
 build_infrastructure: Infrastructure Works
 set_no_development: Designate No-Development Zone
