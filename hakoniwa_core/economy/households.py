@@ -615,10 +615,25 @@ def consumption(island: IslandState, layer: str, config: GameConfig, inflation: 
     if history:
         income = sum(history) / len(history)
     else:
-        income = island.scratch.get("income", {}).get(layer, 0)
+        income = island.scratch.get("income", {}).get(layer, 0) or first_income(
+            island, config, layer
+        )
     c1 = propensity(config, layer, island.policy.deposit_rate / BASIS - inflation)
     c2 = wealth_propensity(config, layer)
     return max(0, round_money(c1 * max(0.0, income) + c2 * wealth(island, config, layer)))
+
+
+def first_income(island: IslandState, config: GameConfig, layer: str) -> int:
+    """所得の記録がまだない月（建国の月）の層の所得の見込み: 1人あたり household.base_income
+    （建国のときの一般の層の使う額）× 物価指数 × 人数。建国の月は、電気代を払う段（生産の段）が
+    賃金を払う前に、資産を持つ層の配当は市場の段の後に入るので、記録も今月の所得もない層の使う額が
+    預金の取り崩し（c2 × 預金）だけになり、電気も食べ物も買えずに 1 か月目から「飢え」「電力の
+    不足 7〜8 割」が出ていた（2026-12-05、別の PC の通しの遊び）。建国の預金は、この見込みで使う額と
+    所得が釣り合うように決めてある（start.founding_deposit）。"""
+    history = island.economy.cpi_history
+    cpi = history[-1] / 100 if history and history[-1] > 0 else 1.0
+    persons = island.economy.households[layer]["persons"]
+    return round_money(config.get("household.base_income") * cpi * persons)
 
 
 # island.scratch: このターンの資産を持つ層の株の値打ち − 株を担保にした借入
