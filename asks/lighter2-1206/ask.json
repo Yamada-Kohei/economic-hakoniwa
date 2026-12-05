@@ -1,0 +1,348 @@
+{
+  "name": "lighter2-1206",
+  "commit": "777be3c9cb6be7dafc945da82578f0603fa88c34",
+  "pool": "any",
+  "files": [
+    "lt_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "lt2-off-noport-plan-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-plan-s1",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-plan-s1.json",
+        "lt2-off-noport-plan-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-plan-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-plan-s1",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-plan-s1.json",
+        "lt2-on-noport-plan-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-plan-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-plan-s2",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-plan-s2.json",
+        "lt2-off-noport-plan-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-plan-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-plan-s2",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-plan-s2.json",
+        "lt2-on-noport-plan-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-plan-s3",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-plan-s3",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-plan-s3.json",
+        "lt2-off-noport-plan-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-plan-s3",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-plan-s3",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-plan-s3.json",
+        "lt2-on-noport-plan-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-plan-s4",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "4",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-plan-s4",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-plan-s4.json",
+        "lt2-off-noport-plan-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-plan-s4",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "4",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-plan-s4",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-plan-s4.json",
+        "lt2-on-noport-plan-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-small-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-small-s1",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-small-s1.json",
+        "lt2-off-noport-small-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-small-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-small-s1",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-small-s1.json",
+        "lt2-on-noport-small-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-small-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-small-s2",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-small-s2.json",
+        "lt2-off-noport-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-small-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-small-s2",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-small-s2.json",
+        "lt2-on-noport-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-small-s3",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "3",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-small-s3",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-small-s3.json",
+        "lt2-off-noport-small-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-small-s3",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "3",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-small-s3",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-small-s3.json",
+        "lt2-on-noport-small-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-off-noport-small-s4",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-off-noport-small-s4",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-off-noport-small-s4.json",
+        "lt2-off-noport-small-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "lt2-on-noport-small-s4",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "120",
+        "--name",
+        "lt2-on-noport-small-s4",
+        "--noport"
+      ],
+      "summary": [
+        "lt2-on-noport-small-s4.json",
+        "lt2-on-noport-small-s4.dflt.json"
+      ],
+      "large": []
+    }
+  ]
+}
