@@ -125,6 +125,9 @@ export class TilePanel {
     } else if (this.info.error) {
       parts.push(`<p class="error">マスの情報を取得できませんでした。</p>`);
     } else {
+      // 建物があれば建物（名前・種類・所有・収支…）を先に、地名・地形などマスの中身はその後に
+      // （2026-12-06 本人「最初に地形の名前、後地名。そうじゃなくて最初に建物の名前が出るように」）
+      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water));
       parts.push(this.tileHtml(this.info));
       const index = this.tile.y * this.map.size + this.tile.x;
       const w = words();
@@ -132,7 +135,6 @@ export class TilePanel {
       const occupier = this.map.occupied?.[index];
       if (occupier) parts.push(`<p class="military-warning">${escapeHtml(occupier === -1 ? w.rebelHeld : `${w.occupied}: ${occupier}`)}</p>`);
       if (this.military) parts.push(this.military.html(this.tile));
-      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water));
       if (this.orders) parts.push(this.actionsHtml(this.info));
     }
     this.el.innerHTML = parts.join("");
@@ -333,10 +335,14 @@ export class TilePanel {
   booksHtml(b) {
     if (!b) return "";
     const rows = b.rows.map((r) => [r.label, r.text]);
-    rows.push([`損益（直近 ${b.turns} ターンの合計）`, b.profit_total]);
+    // 売上の無い国の施設（役所・学校など）は損益の代わりにかかった費用（国の予算でまかなう）
+    const totalLabel = b.budget
+      ? interpolate(gettext("かかった費用（直近 %(turns)s ターンの合計）"), { turns: b.turns }, true)
+      : `損益（直近 ${b.turns} ターンの合計）`;
+    rows.push([totalLabel, b.profit_total]);
     if (b.deposit != null) rows.push([b.deposit_label || "預金", b.deposit]);
     if (b.debt) rows.push(["借入", b.debt]);
-    const result = b.profit < 0 ? "（赤字）" : "";
+    const result = b.profit < 0 && !b.budget ? "（赤字）" : "";
     return `<h4>収支${result} <small class="heading-date">${escapeHtml(turnDate(b.turn))}</small></h4>${table(rows)}`;
   }
 

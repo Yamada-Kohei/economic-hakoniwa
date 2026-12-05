@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 23:22+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 23:24+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:467
 msgid "%(count)s 銘柄"
@@ -74,6 +74,10 @@ msgstr "Saving \"%(name)s\"."
 msgid "「%(name)s」を命令に追加しました。%(warning)s"
 msgstr "Added \"%(name)s\" to the orders.%(warning)s"
 
+#: server/static/js/island/panel.js:340
+msgid "かかった費用（直近 %(turns)s ターンの合計）"
+msgstr "Cost (total over the last %(turns)s turns)"
+
 #: server/static/js/island/orders.js:474
 msgid "このターンに中央銀行に直接引き受けさせる額"
 msgstr "Amount for the central bank to underwrite directly this turn"
@@ -86,7 +90,7 @@ msgstr "Additional amount to issue at auction this turn"
 msgid "このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。"
 msgstr "Places sell and buy orders at a limit price on this turn's market. Sales are limited to what remains after state works, infrastructure upkeep, and equipment repairs have used the warehouse stock first. Buys are ordered within the yearly budget's \"state warehouse purchases\" allowance."
 
-#: server/static/js/island/panel.js:575
+#: server/static/js/island/panel.js:581
 msgid "このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
 msgstr "Fell the trees on this tile and pull the stumps to make plain land (state works). Wages, fuel and machinery are paid from public works, and months short of hands or goods are slower. The timber cut goes into the state warehouse. Once plain, the tile does not return to forest (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
 
@@ -115,7 +119,7 @@ msgstr "Stop"
 msgid "やめる（命令に追加）"
 msgstr "Stop (add to orders)"
 
-#: server/static/js/island/panel.js:565
+#: server/static/js/island/panel.js:571
 msgid "・"
 msgstr ", "
 
@@ -357,7 +361,7 @@ msgstr "Retail (large store openings)"
 msgid "島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量まで通常の市場価格で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。"
 msgstr "Goods that no facility on the island makes (such as coal on an island without coal), if a facility could not buy them on the market, are offered from the state warehouse surplus at the usual price, up to the amount facilities need. Works materials, military reserves, and grain reserves are not released. If stopped, warehouse goods reach the market only when sold via \"State warehouse trading this turn\" or \"Standing state warehouse trading\"."
 
-#: server/static/js/island/panel.js:567
+#: server/static/js/island/panel.js:573
 msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
 msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
 
@@ -421,7 +425,7 @@ msgstr "Period (turns)"
 msgid "未読の公電 %(count)s"
 msgstr "Unread official dispatches: %(count)s"
 
-#: server/static/js/island/panel.js:573
+#: server/static/js/island/panel.js:579
 msgid "森の伐採（平地にする）"
 msgstr "Forest clearing (make plain)"
 

@@ -424,6 +424,7 @@ def _goods(
         "observed_turn",
         "change",
         "volume",
+        "demand",
         "unmet",
         "production",
         "stock",
