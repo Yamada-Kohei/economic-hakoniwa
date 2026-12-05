@@ -9,12 +9,16 @@
 1. 初めの更新の前（次にすること）
 2. 飢えている層・食料の不足・飢えの前の合図（食べ物の輸入への頼り方・外貨の残り・作る量の落ち）
 3. 戦争・停戦、体制の選び直し待ち
-4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約、次のターンに満期の国債
+4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約
 5. 電力の不足、家計が電気料金を払えない、止まった施設、品不足、買えなかった財、失業の急な増え
 6. 政情・混乱期間・燃料・売りに出した施設・赤字の施設・海外の商人・国債の利回りの上限・
    休止の間の条約
 7. 貿易圏への加盟の申し込み（代表のとき）、最初の 1 年の手順（工業団地・民営の参入・命令の列）
 8. どの貿易圏にも入っていない、未読の公電・掲示板の返信
+
+次のターンに満期の国債（注意の bonds_due）は出さない: 足りない分は国債の段が自動で借り換え、
+売れ残りも中央銀行が買い支えるので、遊ぶ人の打つ手がない（毎月 1 行目近くに出て読み飛ばされて
+いた。倭国さん、掲示板 #34/16、2026-12-05）。島の画面の「注意」には残す。
 
 同じことを言う行は 1 つにする。止まった施設・条約の提案は 1 件ずつの行が「注意」の件数の文に代わり、
 「次にすること」の行は同じ種類の「注意」に代わる（次にすることには見る所の説明があるため）。
@@ -60,7 +64,6 @@ ORDER = [
     "treaty",
     "contract",
     "tender_claim",
-    "bonds_due",
     "power",
     "power_bill",
     "stopped",
@@ -84,6 +87,8 @@ ORDER = [
     "board",
 ]
 RANK = {kind: i for i, kind in enumerate(ORDER)}
+# 「注意」にはあるが今月すべきことには出さない種類（打つ手がない知らせ）
+NOT_TODO = {"bonds_due"}
 
 # 「注意」の行の行き先: 種類 → (URL の名前, ページの中の位置, リンクの文)。島の番号を付ける画面だけ
 LINKS: dict[str, tuple[str, str, str]] = {
@@ -92,7 +97,6 @@ LINKS: dict[str, tuple[str, str, str]] = {
     "food_signal": ("island_trade", "", gettext_lazy("貿易の画面へ")),
     "war": ("island_military", "", gettext_lazy("軍の画面へ")),
     "treaty": ("island_diplomacy", "#proposals", gettext_lazy("外交の画面へ")),
-    "bonds_due": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "power": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
     "power_bill": ("island_orders", "", gettext_lazy("命令のページへ")),
     "stopped": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
@@ -445,6 +449,6 @@ def rows(
     ]
     out += step_rows
     covered |= {r["kind"] for r in step_rows}
-    out += [_alert_row(island, a) for a in alerts if a.kind not in covered]
+    out += [_alert_row(island, a) for a in alerts if a.kind not in covered | NOT_TODO]
     out.sort(key=lambda r: RANK.get(r["kind"], len(ORDER)))
     return out

@@ -101,7 +101,7 @@ bank_resolution_chosen: "({x}, {y}) の破綻した銀行の処理を{method}に
 # 命令を実行できない理由
 reason_unknown_order: "不明な命令です"
 reason_invalid_payload: "命令の内容が不正です"
-check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電網を引いてください）"
+check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電線を引いてください）"
 check_note_few_workers: "通勤圏で働いていない人は {free:,} 人で、この施設に要る {need:,} 人に足りません"
 reason_subsidy_needs_good: "設備投資補助は、対象の財（good）を書いてください"
 reason_subsidy_needs_tile: "救済補助は、対象の施設のマス（x と y）を書いてください"

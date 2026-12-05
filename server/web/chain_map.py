@@ -141,7 +141,7 @@ def chain_data() -> dict[str, Any]:
         (
             "build",
             gettext("工事・インフラ"),
-            gettext("施設を建てる資材と、道路・鉄道・上下水道・送電網"),
+            gettext("施設を建てる資材と、道路・鉄道・上下水道・送電線"),
             sorted(build),
         ),
         (
