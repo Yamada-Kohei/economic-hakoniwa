@@ -6,6 +6,8 @@ from server.country import api
 urlpatterns = [
     path("islands/<int:island_id>/country/edit", api.edit, name="api_country_edit"),
     path("islands/<int:island_id>/flag", api.flag, name="api_country_flag"),
+    path("flags/maker", api.flag_maker_choices, name="api_flag_maker"),
+    path("flags/maker.png", api.flag_maker_preview, name="api_flag_maker_preview"),
     path(
         "islands/<int:island_id>/monuments/<int:number>/image",
         api.monument_image,

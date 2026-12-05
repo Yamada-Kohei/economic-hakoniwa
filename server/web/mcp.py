@@ -525,9 +525,14 @@ def _flag_set(request, args):
     path = f"/api/islands/{island}/flag"
     if args.get("clear"):
         return call_ok(request, "DELETE", path)
+    if isinstance(args.get("design"), dict):  # 模様・色・紋章を選んで作る（画面の「国旗を作る」）
+        return call_ok(request, "PUT", path, body={"design": args["design"]})
     if not args.get("png_base64"):
         raise ToolError(
-            gettext("png_base64（PNG を base64 にした文字）か clear=true を指定してください")
+            gettext(
+                "png_base64（PNG を base64 にした文字）か design（作る旗の形）か clear=true を"
+                "指定してください"
+            )
         )
     return call_ok(request, "PUT", path, body={"png_base64": args["png_base64"]})
 
@@ -1433,14 +1438,22 @@ TOOLS = [
         gettext_lazy("国旗を上げる"),
         gettext_lazy(
             "自分の国の国旗の PNG を上げる（png_base64。縦横 16〜512 ピクセル・100 KB まで・"
-            "インターレースなし。管理者が不適切と判断すると、仮の旗に戻る）。clear=true で外して"
-            "仮の旗に戻す。"
+            "インターレースなし。管理者が不適切と判断すると、仮の旗に戻る）。絵が無くても design で"
+            "模様・色・紋章を選んで作れる（選べる物は api_get の /api/flags/maker）。clear=true で"
+            "外して仮の旗に戻す。"
         ),
         _flag_set,
         {
             "png_base64": {
                 "type": "string",
                 "description": gettext_lazy("PNG を base64 にした文字"),
+            },
+            "design": {
+                "type": "object",
+                "description": gettext_lazy(
+                    "作る旗の形 {pattern, colors: [#rrggbb を 1〜3 つ], emblem, emblem_color, "
+                    "emblem_at}。pattern は h3・cross など、emblem は star・none など"
+                ),
             },
             "clear": {"type": "boolean"},
         },

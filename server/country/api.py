@@ -12,12 +12,12 @@ import binascii
 from typing import Any
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from server import jsonbody
-from server.country import services
+from server.country import flag_maker, services
 from server.web import country as country_views
 from server.web import monuments as monuments_web
 from server.world.models import Island
@@ -71,16 +71,40 @@ def edit(request, island_id: int):
 @require_http_methods(["PUT", "DELETE"])
 def flag(request, island_id: int):
     """国旗を上げる（PUT。{"png_base64": …}、または本体が PNG で Content-Type が image/png）。
-    外す（DELETE）。"""
+    模様・色・紋章を選んで作る（PUT。{"design": {pattern, colors, emblem, emblem_color,
+    emblem_at}}。選べる物は GET /api/flags/maker）。外す（DELETE）。"""
     try:
         island = _owned(request, island_id)
         if request.method == "DELETE":
             services.clear_flag(island)
+        elif request.content_type != "image/png" and "design" in (body := _body(request)):
+            services.set_flag_design(island, body["design"])
         else:
             services.set_flag(island, _png_of(request))
     except services.CountryError as e:
         return _error(e.text, e.status)
     return _json({"flag": country_views.flag_info(island, True)})
+
+
+@require_http_methods(["GET"])
+def flag_maker_choices(request):
+    """国旗を作る時に選べる物（模様・紋章・紋章の場所・すぐ選べる色）と初めの形。"""
+    return _json(flag_maker.choices())
+
+
+@require_http_methods(["GET"])
+def flag_maker_preview(request):
+    """選んだ形の国旗の下見の PNG（?pattern=&colors=#a,#b,#c&emblem=&emblem_color=&emblem_at=）。"""
+    keys = ("pattern", "colors", "emblem", "emblem_color", "emblem_at")
+    design = {k: request.GET.get(k) for k in keys}
+    try:
+        body = flag_maker.render(design)
+    except flag_maker.DesignError as e:
+        return _error(e.text, 400)
+    response = HttpResponse(body, content_type="image/png")
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @require_http_methods(["PUT", "DELETE"])

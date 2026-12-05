@@ -210,6 +210,27 @@ def set_flag(island: Island, data: bytes) -> Flag:
     return flag
 
 
+def set_flag_design(island: Island, design: Any) -> Flag:
+    """選んだ模様・色・紋章から国旗を描いて国旗にする（flag_maker）。選んだ形は覚えておき、
+    次に旗を作る時の初めの形にする。"""
+    from server.country import flag_maker
+
+    try:
+        normalized = flag_maker.normalize(design)
+        data = flag_maker.render(normalized)
+    except flag_maker.DesignError as e:
+        raise CountryError(e.text) from e
+    flag = set_flag(island, data)
+    island.ext = {**(island.ext or {}), "flag_design": normalized}
+    island.save(update_fields=["ext"])
+    return flag
+
+
+def flag_design(island: Island) -> dict[str, Any] | None:
+    """前に作った国旗の形（作っていなければ None）。"""
+    return (island.ext or {}).get("flag_design")
+
+
 def clear_flag(island: Island) -> None:
     Flag.objects.filter(island=island).delete()
 
