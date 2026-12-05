@@ -62,6 +62,17 @@ def _step(game, world, extra):  # noqa: F811
     game.engine.run_turn(world)
 
 
+def _step_until(game, world, extra, done, turns=3):  # noqa: F811
+    """extra を並べて回し、done() になるまで最大 turns ターン回す。前の月から残った命令が
+    先に行政力を使うと、足した命令は次の月へ繰り越される（ゲームの正しい動き）ので、
+    繰り越しの分まで待つ。"""
+    _step(game, world, extra)
+    for _ in range(turns - 1):
+        if done():
+            return
+        _step(game, world, {})
+
+
 def _npc_orders(game, world):  # noqa: F811
     plans = npc.plan_world(world, [NPC], game.defs, game.config, persona=npc.STEAM)
     return plans[NPC]
@@ -169,8 +180,14 @@ def test_reply_accepts_through_the_order_queue_with_a_note(game, warmed):  # noq
     kinds = [k for k, _ in plan.orders]
     assert kinds[0] == "accept_contract" and plan.orders[0][1]["note"]
     assert plan.memory["persona"] == npc.STEAM
-    _step(game, world, {NPC: plan.orders})
-    c = contracts.find(world, c["id"])
+    cid = c["id"]
+    _step_until(
+        game,
+        world,
+        {NPC: plan.orders},
+        lambda: contracts.find(world, cid)["state"] != contracts.PROPOSED,
+    )
+    c = contracts.find(world, cid)
     assert c["state"] == contracts.ACTIVE
     assert c["notes"][-1]["by"] == NPC
     assert any(e.kind == "contract_note" for e in world.islands[PLAYER].log)
@@ -204,7 +221,11 @@ def test_counter_offer_declines_and_proposes_again(game, warmed):  # noqa: F811
     assert (
         payload["partner"] == PLAYER and payload["side"] == "buy" and payload["price"] < price * 3
     )
-    _step(game, world, {NPC: plan.orders})
+
+    def proposed_again():
+        return any(x["proposer"] == NPC for x in contracts.of_island(world, NPC))
+
+    _step_until(game, world, {NPC: plan.orders}, proposed_again)
     assert contracts.find(world, c["id"])["state"] == contracts.ENDED
     new = [x for x in contracts.of_island(world, NPC) if x["proposer"] == NPC]
     assert new and new[-1]["state"] == contracts.PROPOSED and new[-1]["notes"]
