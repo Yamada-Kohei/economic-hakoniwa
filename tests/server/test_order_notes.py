@@ -31,9 +31,10 @@ def test_buy_contract_without_port_gets_a_note(client, world):
     island = _own_island(client)
     _no_port(island)
     partner = m.Island.objects.exclude(pk=island.pk).order_by("id").first()
-    payload = {"partner": partner.id, "side": "buy", "good": "steel", "quantity": 1, "price": 100, "turns": 6}
+    payload = {"partner": partner.id, "side": "buy", "good": "steel", "quantity": 1}
+    payload |= {"price": 100, "turns": 6}
     data = _check(client, island, "propose_contract", payload)
-    assert data["ok"] is True, data
+    assert data["ok"] is True
     assert any("港がない" in n for n in data["notes"])
     res = client.put(
         f"/api/islands/{island.id}/orders",
@@ -50,7 +51,8 @@ def test_partner_without_port_gets_a_note(client, world):
     island = _own_island(client)
     partner = m.Island.objects.exclude(pk=island.pk).order_by("id").first()
     _no_port(partner)
-    payload = {"partner": partner.id, "side": "buy", "good": "steel", "quantity": 1, "price": 100, "turns": 6}
+    payload = {"partner": partner.id, "side": "buy", "good": "steel", "quantity": 1}
+    payload |= {"price": 100, "turns": 6}
     notes = _check(client, island, "propose_contract", payload).get("notes", [])
     assert any(partner.name in n and "港がない" in n for n in notes)
 
