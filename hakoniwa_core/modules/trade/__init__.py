@@ -176,6 +176,9 @@ class _IslandTurn:
 
     port_used: int = 0
     landing: int = 0  # はしけの島へこのターンに積み出した重さ（1000 分の 1 トン。trade.lighters）
+    # はしけの島へ前のターンまでに積み出し、まだ揚がっていない重さ（沖を運ぶ途中と浜で待つ荷。
+    # 1000 分の 1 トン。初めて要った時に数える。None はまだ数えていない）
+    afloat: int | None = None
     handled: int = 0
     carried: int = 0  # 運んだ量（トン × 区画。1000 分の 1）
     fuel_value: int = 0
@@ -1731,8 +1734,19 @@ class _Round:
         unit = unit_weight(self.defs, good)
         if unit <= 0 or not lighters(buyer, self.config):
             return 10**15
-        room = ships.island_capacity(buyer, self.config) * QUANTITY_SCALE
-        room -= self.islands[buyer.id].landing
+        here = self.islands[buyer.id]
+        capacity = ships.island_capacity(buyer, self.config) * QUANTITY_SCALE
+        if here.afloat is None:
+            here.afloat = sum(
+                s["load"]
+                for s in self.state["shipments"]
+                if s["to"] == buyer.id and s["loaded"] < self.turn
+            )
+        # 1 ターンに揚げられる重さに加えて、まだ揚がっていない荷が backlog ターン分を超えない
+        # ようにする（航海の長さの違う荷が同じターンに着き、浜で待つ荷が積み上がるのを防ぐ。
+        # lighter-1206 で浜で待つ荷が最大 71.6 トン）
+        backlog = capacity * self.config.get("trade.lighter.backlog_turns") - here.afloat
+        room = min(capacity, backlog) - here.landing
         return max(0, room) * QUANTITY_SCALE // unit
 
     def _port_room(self, island: IslandState, good: str) -> int:

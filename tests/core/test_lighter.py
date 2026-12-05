@@ -72,6 +72,13 @@ def test_lighters_carry_a_little_at_a_higher_freight(game, lighter_on, traded): 
     assert r._carriage(bloc, buyer, seller, "coal", 1000) == []
     assert r._reach(buyer, bloc, "coal") == 0
     assert r._landing_room(seller, "coal") == 10**15  # 港のある島は止めない
+    # まだ揚がっていない荷（沖と浜）が capacity の backlog_turns 分を超える間は積み出さない
+    r = _round(game, world)
+    backlog = game.config.get("trade.lighter.backlog_turns")
+    r.islands[buyer.id].afloat = (backlog * capacity - 4) * QUANTITY_SCALE
+    assert r._landing_room(buyer, "coal") == 4 * QUANTITY_SCALE
+    r.islands[buyer.id].afloat = backlog * capacity * QUANTITY_SCALE
+    assert r._landing_room(buyer, "coal") == 0
 
 
 def test_a_portless_island_still_gets_cargo_by_lighter(game, lighter_on, traded):  # noqa: F811
