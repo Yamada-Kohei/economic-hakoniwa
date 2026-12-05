@@ -24,7 +24,7 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（12 件）
+## 表 A: false が既定の切り替え（13 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
@@ -40,6 +40,7 @@
 | `autoplan.stalled_feed` | 標準の計画の、`stalled_inputs`・`stalled_power` の弱い形。原料待ち・電気待ちの施設があれば原料の作り手・発電所を先に候補に回すが、建て増しは止めない（`hakoniwa_core/autoplan.py`、#713） | W-325 | 不明（測りの結果の記録が見つからない。強い形の `stalled_inputs`・`stalled_power` は 2 回目の測り autoplan-restrain-1202b で合格して入） |
 | `autoplan.unsold_stop` | 標準の計画が、同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が 85% 未満の間は建て増さない（#713） | W-325 | 不明（1 回目 autoplan-restrain-1202 は成長の線を満たさず不採用: 実質 GDP −7%・plan 種 2 の 726 億→505 億。2 回目の 1202b は原料待ち・電気待ちの形だけを測り、この切り替えは入らず） |
 | `trade.lighter.enabled` | 港のない島のはしけ。貿易を始めた島に動いている港がなければ、外国の船や圏の他国の船が沖に泊まり、浜からはしけで 1 ターンに `trade.lighter.capacity` トンまで積み下ろしする（運賃は `trade.lighter.rate` 倍、港の使用料なし。`hakoniwa_core/trade/__init__.py` の lighters） | FX-97（12-06 本人の決め。AI 接続の試しの「港も船もない国が抜け出せない」） | 未測定（lighter-1206 で測る） |
+| `founding.food_fit_subsistence` | 建国の農場の数（start_island.yaml の fit: food）を、村の自給農家を除いた住民の食べる量で決める（`hakoniwa_core/founding.py` の _fits） | 12-06 別の PC の 3 年の試し（穀物が余って農場が止まり、失業が 18% に） | 未測定（founding-farms-1206 で測る） |
 | `autoplan.power_room` | 標準の計画が、施設の使う電気が島の発電の余裕に入らなければ建てず、発電所を先に候補に回す（#713）。燃料を島で作れない島では工場が建たなくなる弱みがある | W-325 | 不明（同上。1 回目の不採用の後、電気待ちの形 `stalled_power` に置き換えて入にした） |
 
 ## 表 B: 0 で切になる切り替え（1 件）

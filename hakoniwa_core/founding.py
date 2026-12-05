@@ -506,7 +506,14 @@ def _fits(
             )
 
         population = sum(t.population for t in island.tiles)
-        need = to_milli(population * config.get("population.food_per_person"))
+        if config.get("founding").get("food_fit_subsistence", False):
+            # 村の自給農家は自分で作って食べ、余りの穀物は市場に売る（PO-63）。農場の数は市場で
+            # 食べ物を買う住民の分だけにする（12-06 別の PC の 3 年の試し: 全住民の分を置くと穀物が
+            # 余り、値段が費用を割って農場が止まった）
+            from hakoniwa_core.modules.population import subsistence_persons
+
+            population -= sum(subsistence_persons(defs, island, t) for t in island.tiles)
+        need = to_milli(max(0, population) * config.get("population.food_per_person"))
     else:
         made = set(recipe["outputs"])
 
