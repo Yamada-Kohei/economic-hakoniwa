@@ -1058,15 +1058,30 @@ def test_half_price_plan_queues_and_saves_but_keeps_producing(game, base):
         return []
 
     shocked, normal = [], []
-    run(game, world, 36, lambda w: shocked.append(dict(island.stats)), extra)
-    run(game, control, 36, lambda w: normal.append(dict(control.islands[island.id].stats)))
+
+    def keep(rows, i):
+        # 公定価格を半分にした財の行列と強制貯蓄（plan.queue・plan.forced_saving は全部の財の合計
+        # なので、行列の多い建材・サービス・小売りの揺れに埋もれることがある。2026-12-05）
+        queues = planning.state_of(i).get("queues", {})
+        unmet = i.scratch.get(planning.UNMET, {})
+        prices = planning.official(i)
+        rows.append(
+            {
+                **i.stats,
+                "queue.halved": sum(queues.get(g, 0) for g in goods),
+                "forced.halved": sum(prices.get(g, 0) * unmet.get(g, 0) for g in goods),
+            }
+        )
+
+    run(game, world, 36, lambda w: keep(shocked, island), extra)
+    run(game, control, 36, lambda w: keep(normal, control.islands[island.id]))
     assert all(planning.official(island)[g] == p for g, p in half.items())
 
     def mean(rows, key):
         return sum(r.get(key, 0) for r in rows[-24:]) / 24
 
-    assert mean(shocked, "plan.queue") > mean(normal, "plan.queue")
-    assert mean(shocked, "plan.forced_saving") > mean(normal, "plan.forced_saving")
+    assert mean(shocked, "queue.halved") > mean(normal, "queue.halved")
+    assert mean(shocked, "forced.halved") > mean(normal, "forced.halved")
     for g in goods:
         assert mean(shocked, f"production.{g}") > 0
     assert all(r.get("gdp", 0) > 0 for r in shocked)
