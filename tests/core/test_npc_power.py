@@ -111,12 +111,11 @@ def test_fuel_from_the_bloc_is_secured_by_a_long_tender(game, warmed):  # noqa: 
     # 建った火力の分と、今年の計画に入れた石炭の火力の分（この月に着工した分も含む）
     assert t.payload["good"] == "coal"
     assert t.payload["quantity"] * 1000 >= uses > 0
-    assert t.payload["quantity"] * 1000 == ctx.memory[NO_COAL]["power"]["tender"]["qty"]
+    assert t.payload["quantity"] * 1000 == ctx.memory[NO_COAL]["power"]["tenders"]["coal"]["qty"]
     assert t.payload["cap"] == 1234
     assert t.payload["turns"] == power.HORIZON_YEARS * 12
     assert t.reason and t.ministry == power.NAME
-    assert ctx.memory[NO_COAL]["power"]["tender"]["good"] == "coal"
-    assert ctx.memory[NO_COAL]["power"]["tender"]["turn"] == 49
+    assert ctx.memory[NO_COAL]["power"]["tenders"]["coal"]["turn"] == 49
     # 出した入札が開いている間と、同じ年のうちは出し直さない
     trade_tenders.tenders(world).append(
         {"id": 1, "buyer": NO_COAL, "good": "coal", "state": trade_tenders.OPEN}
@@ -237,3 +236,23 @@ def test_fuel_that_arrives_keeps_counting(game, warmed):  # noqa: F811
             f.economy.pop("fuel_notices", None)
     counted = [p for p in power.plants(world, island, game.defs, game.config) if p.fuel == "coal"]
     assert counted and all(p.source == "market" for p in counted)
+
+
+def test_each_fuel_is_tendered_at_most_once_a_year(game, warmed):  # noqa: F811
+    """燃料が届かずに毎月見直す間も、石炭と石油燃料を交互に毎月入札しない（npc-power2-1205 で
+    1 つの島が 40 年に 57 回出し、行政力を使って標準の計画の命令を遅らせた）。"""
+    world = copy.deepcopy(warmed)
+    island = world.islands[NO_COAL]
+    _bloc_sells(island, {"coal", "fuel"}, {"coal": 1000, "fuel": 2000})
+    memory = {"tenders": {}}
+    plan = {"builds": [["thermal_power_plant", "fuel"]]}
+    counted = power.plants(world, island, game.defs, game.config)
+    opened = []
+    for turn in range(49, 49 + 12):
+        for p in power._secure_fuel(
+            world, island, game.defs, game.config, turn, counted, plan, memory, "x"
+        ):
+            opened.append((turn, p.payload["good"]))
+    goods = [g for _, g in opened]
+    assert sorted(goods) == sorted(set(goods))  # 燃料ごとに 1 年に 1 回まで
+    assert len({t for t, _ in opened}) == len(opened)  # 1 か月に 1 つまで

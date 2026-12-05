@@ -37,7 +37,8 @@
 - demand: {年: その年の 1 月の要る量（1000 分の 1 単位）}。直近 HISTORY_YEARS 年。
 - plan: {"year": 立てた年, "turn": 立てたターン, "target": 見込み×余裕, "have": 数えた発電の力,
   "builds": [[施設, 作り方], ...]（まだ着工していない分）}
-- tender: {"good": 燃料, "turn": 出したターン, "qty": 1 ターンの量}（同じ年に出し直さない）
+- tenders: {燃料: {"turn": 出したターン, "qty": 1 ターンの量}}（燃料ごとに、同じ年に出し直さない。
+  燃料が届かずに毎月見直す間も、石炭と石油燃料を交互に毎月出さないように燃料ごとに覚える）
 """
 
 from __future__ import annotations
@@ -490,12 +491,15 @@ def _secure_fuel(
         if fuel and fuel in market and not _home_feasible(island, defs, kind, rname):
             need[fuel] = need.get(fuel, 0) + use
     out = []
-    last = memory.get("tender") or {}
+    tried = memory.setdefault("tenders", {})
     for fuel in sorted(need):
+        if out:
+            break  # 1 か月に 1 つ（行政力を燃料の入札だけで使わない）
         if _open_tender(world, island.id, fuel) is not None:
             continue
-        if last.get("good") == fuel and turn - last.get("turn", -TURNS_PER_YEAR) < TURNS_PER_YEAR:
-            continue  # 同じ年に出し直さない（流れたら市場の輸入のまま、次の年にまた出す）
+        last = tried.get(fuel, {}).get("turn", -TURNS_PER_YEAR)
+        if turn - last < TURNS_PER_YEAR:
+            continue  # 燃料ごとに同じ年に出し直さない（流れたら市場の輸入のまま、次の年に出す）
         # 上限の値段は今の燃料の値段（島の市場。無ければ圏の市場）。今の値段で長く押さえる
         # （電気料金は原価で決まる公共料金なので、燃料の値段から電気の採算を逆算しない）
         cap = fuel_price(island, fuel)
@@ -515,7 +519,7 @@ def _secure_fuel(
             "（上限は今の値段 {cap}）"
         ).format(why=why, good=defs.name("goods", fuel), years=HORIZON_YEARS, cap=cap)
         out.append(Proposal("open_tender", payload, reason, NAME))
-        memory["tender"] = {"good": fuel, "turn": turn, "qty": need[fuel]}
+        tried[fuel] = {"turn": turn, "qty": need[fuel]}
     return out
 
 
