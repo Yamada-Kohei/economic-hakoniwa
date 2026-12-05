@@ -436,7 +436,7 @@ def test_private_banks_in_the_same_place_have_distinct_names(client, world):
 def test_help_describes_default_penalties(client, world):
     html = client.get("/help/").content.decode()
     exclusion = get_game().config.get("bonds.default_exclusion_turns")
-    assert f"{exclusion} ターンのあいだは銀行が国債を買わず" in html
+    assert f"{exclusion} ターンのあいだ銀行は国債を買わない" in html
 
 
 def test_bond_holders_show_the_bank_position(client, world):

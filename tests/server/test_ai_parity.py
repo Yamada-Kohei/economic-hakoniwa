@@ -63,8 +63,8 @@ ALIASES["home"] = ALIASES["island"]  # ホームは地図と同じ値に、今�
 TRADE_TABS = ("trade_contracts", "trade_blocs", "trade_fleet", "trade_merchant")
 # 画面（URL の名前）→ 同じ中身を読む道具と引数（島の番号は後で足す）
 READS = {
-    "island": ("summary", {}),
-    "home": ("summary", {}),
+    "island": ("summary", {"full": True}),  # 全部（既定は大きいと小さくする）
+    "home": ("summary", {"full": True}),
     "turn_log": ("turn_log", {}),
     **{f"island_{page}": ("report", {"page": page}) for page in mcp.REPORTS if page != "orders"},
     # 貿易の入口のタブ（W-247）は、どれも貿易の report の一部
