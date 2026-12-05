@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 22:53+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 22:55+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:467
 msgid "%(count)s 銘柄"
@@ -136,7 +136,7 @@ msgid "・決まった買い（1年）%(standing)s・穀物の買い足し（去
 msgstr " - standing purchases (1 year) %(standing)s - grain top-up purchases (last year) %(refill)s"
 
 #: server/static/js/island/orders.js:355
-msgid "・減らしたわけ %(reason)s"
+msgid "・減らした理由 %(reason)s"
 msgstr " - reduced because: %(reason)s"
 
 #: server/static/js/island/orders.js:28
