@@ -45,7 +45,7 @@ from hakoniwa_core.naming import facility_name
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.game import get_game
-from server.web import display, trade
+from server.web import display, shortage_advice, trade
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -126,6 +126,14 @@ class Alert(NamedTuple):
     text: str
 
 
+def _join(text: str, hint: str) -> str:
+    """行の文に打てる手を添える（「。」でつなぐ。手がなければ文だけ）。"""
+    hint = hint.strip()
+    if not hint:
+        return text
+    return gettext("{text}。{hint}。").format(text=text, hint=hint.rstrip("。."))
+
+
 def _row(kind: str, text: str, url: str, link_text: str) -> dict[str, Any]:
     return {"kind": kind, "text": text, "url": url, "link_text": link_text}
 
@@ -168,8 +176,11 @@ def _stopped(island: m.Island, facilities: dict[str, Any]) -> list[dict[str, Any
     rows = [
         _row(
             "stopped",
-            gettext("{name}が止まっています（{status}）").format(
-                name=f["name"], status=f["status_text"]
+            _join(
+                gettext("{name}が止まっています（{status}）").format(
+                    name=f["name"], status=f["status_text"]
+                ),
+                f.get("hint", ""),
             ),
             reverse("facility_page", args=[island.id, f["number"]]),
             gettext("施設のページへ"),
@@ -191,16 +202,21 @@ def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
         for good, turns in streaks.items()
         if turns >= least and good in game.defs.goods
     )
+    state = display.island_for_naming(island) if goods else None
+    settling = shortage_advice.settling(island)
     rows = [
         _row(
             "shortage",
-            gettext("{good}の品不足が {turns} ターン続いています").format(
-                good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
+            _join(
+                gettext("{good}の品不足が {turns} ターン続いています").format(
+                    good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
+                ),
+                shortage_advice.advice(state, good, settling)["text"] if i < CAP else "",
             ),
             reverse("market_good", args=[island.id, good]),
             gettext("品目のページへ"),
         )
-        for turns, good in goods
+        for i, (turns, good) in enumerate(goods)
     ]
     url = reverse("island_chain", args=[island.id])
     more = gettext("ほかに品不足の続いている品目が {n} あります")
@@ -218,13 +234,25 @@ def _unemployment(
         return []
     was = display.stat_text("unemployment", before["unemployment"], "%", "")
     is_ = display.stat_text("unemployment", now["unemployment"], "%", "")
+    text = gettext(
+        "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
+        "確かめます"
+    ).format(was=was, is_=is_)
+    # 村が町に育つと、自給の農家が職を探しに出る（建国から数年の失業の主な元。NEC の 3 年の
+    # 試し、2026-12-06）
+    left = int(before.get("subsistence", 0) - now.get("subsistence", 0))
+    if left > 0:
+        text = _join(
+            text,
+            gettext(
+                "村が町に育ち、自給の農家だった {count} 人が職を探しています。工業団地を広げると、"
+                "民間の会社が採算を見て工場を建て、人を雇います"
+            ).format(count=f"{left:,}"),
+        )
     return [
         _row(
             "unemployment",
-            gettext(
-                "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
-                "確かめます"
-            ).format(was=was, is_=is_),
+            text,
             reverse("island_fiscal", args=[island.id]),
             gettext("財政の画面へ"),
         )
