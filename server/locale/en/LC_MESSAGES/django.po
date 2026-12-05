@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 23:24+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 23:25+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1853
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1291,7 +1291,7 @@ msgstr "{engineers} / {needed} people"
 msgid "{foreign}（{name}建て。自国通貨で約 {own}）"
 msgstr "{foreign} (denominated in {name}. About {own} in own currency)"
 
-#: server/web/todo.py:360
+#: server/web/todo.py:375
 msgid "{from_name}から条約「{title}」の提案が届いています。署名か断りを選びます"
 msgstr "A proposal for the treaty \"{title}\" has arrived from {from_name}. Choose to sign or decline"
 
@@ -1299,7 +1299,7 @@ msgstr "A proposal for the treaty \"{title}\" has arrived from {from_name}. Choo
 msgid "{good}が国内で足りず（買い注文の約{share}割が満たされない）、1 年の契約をお願いしたい"
 msgstr "We are short of {good} (about {share}0% of buy orders go unfilled) and would like a one-year contract"
 
-#: server/web/todo.py:263
+#: server/web/todo.py:265
 msgid "{good}が足りません（買いたかった量の {pct}% が買えませんでした）。"
 msgstr "{good} is short ({pct}% of what buyers wanted could not be bought)."
 
@@ -1483,7 +1483,7 @@ msgstr "{missing} is required"
 msgid "{names}は、買いたい量に対して売りが足りませんでした。"
 msgstr "Supply fell short of what buyers wanted for {names}. "
 
-#: server/web/todo.py:271
+#: server/web/todo.py:286
 msgid "{names}は町のマスを押して建てます。"
 msgstr "Build {names} by clicking a town tile."
 
@@ -1628,7 +1628,7 @@ msgstr "{name}: unit no. {unit} → ({x}, {y})"
 msgid "{name}が止まっています（{status}）"
 msgstr "{name} has stopped ({status})"
 
-#: server/web/todo.py:342
+#: server/web/todo.py:357
 msgid "{name}が破綻し、処理を待っています。救済・引き継ぎ・清算から選びます（選ばなければ次のターンに引き継ぎ）"
 msgstr "{name} has failed and awaits a decision. Choose bailout, takeover, or liquidation (if you do not choose, it will be taken over next turn)"
 
@@ -1731,7 +1731,7 @@ msgstr "{n}0 thousand"
 msgid "{owner}・{accounting}"
 msgstr "{owner} · {accounting}"
 
-#: server/web/todo.py:385
+#: server/web/todo.py:400
 msgid "{partner}から二国間契約の申し込みが来ています（こちらが{side}: {good} 1ターン {quantity} {unit}・1単位 {price}）。受けるか断るかを選びます"
 msgstr "A bilateral contract offer has arrived from {partner} (you would be the {side}: {good}, {quantity} {unit} per turn, {price} per unit). Choose to accept or decline"
 
@@ -1902,8 +1902,9 @@ msgstr ", ship lending is"
 msgid "、関税・輸出補助・輸入の割り当て・禁輸・援助は"
 msgstr ", tariffs, export subsidies, import quotas, embargoes and aid are"
 
-#: server/templates/web/help.html:1174
-#: server/templates/web/help.html:4122
+#: server/web/todo.py:273
+#: server/web/todo.py:276
+#: server/web/todo.py:279
 msgid "。"
 msgstr "."
 
@@ -3114,7 +3115,7 @@ msgstr "Not in any trade bloc"
 msgid "どの貿易圏にも入っていません。"
 msgstr "Not in any trade bloc."
 
-#: server/web/todo.py:465
+#: server/web/todo.py:480
 msgid "どの貿易圏にも入っていません。入れる貿易圏が {count} あります"
 msgstr "Not a member of any trade bloc. There are {count} trade blocs you can join"
 
@@ -3281,7 +3282,7 @@ msgstr "%(n)s other ports"
 msgid "ほかに %(n)s 件あります。"
 msgstr "There are %(n)s more."
 
-#: server/web/todo.py:351
+#: server/web/todo.py:366
 msgid "ほかに処理を待っている銀行が {n} あります"
 msgstr "There are {n} other banks awaiting a decision"
 
@@ -3293,15 +3294,15 @@ msgstr "There are {n} other goods with ongoing shortages"
 msgid "ほかに止まっている施設が {n} か所あります"
 msgstr "There are {n} other stopped facilities"
 
-#: server/web/todo.py:401
+#: server/web/todo.py:416
 msgid "ほかに申し込まれた契約が {n} 件あります"
 msgstr "There are {n} other contract offers"
 
-#: server/web/todo.py:436
+#: server/web/todo.py:451
 msgid "ほかに罰金を決める入札の契約が {n} 件あります"
 msgstr "There are {n} other bidding contracts with penalties to decide"
 
-#: server/web/todo.py:369
+#: server/web/todo.py:384
 msgid "ほかに返事をしていない条約の提案が {n} 件あります"
 msgstr "There are {n} other treaty proposals awaiting your reply"
 
@@ -5526,7 +5527,7 @@ msgstr "If the regime falls, re-choose the regime on the military screen before 
 msgid "体制が倒れました。体制を選び直してください。"
 msgstr "The regime has fallen. Please re-choose the regime."
 
-#: server/web/todo.py:411
+#: server/web/todo.py:426
 msgid "体制が倒れました。体制を選び直します"
 msgstr "The regime has fallen. Choose a new regime"
 
@@ -5673,9 +5674,9 @@ msgstr "A production method whose raw material used to produce it is not produce
 msgid "作るのに電力が要る"
 msgstr "Requires electricity to produce"
 
-#: server/web/todo.py:267
-msgid "作るのは {names} です。地図の空いたマスを押して建てます。"
-msgstr "It is made by {names}. Build one by clicking an empty tile on the map."
+#: server/web/todo.py:284
+msgid "作るのは {names} です。"
+msgstr "It is made by {names}. "
 
 #: server/templates/web/country.html:136
 msgid "作る国旗の下見"
@@ -6351,7 +6352,7 @@ msgstr "Bid and Penalty Rules"
 msgid "入札の一覧"
 msgstr "Bid List"
 
-#: server/web/todo.py:428
+#: server/web/todo.py:443
 msgid "入札の契約 {contract}番で届かなかった分の罰金を、取るか許すか契約をやめるかを選べます（決めないと発生から {turns} ターン後に取ります）"
 msgstr "For bidding contract No. {contract}, you can choose whether to collect or forgive the penalty for the undelivered amount, or to end the contract (if you do not decide, the penalty is collected {turns} turns after it arises)"
 
@@ -9418,7 +9419,7 @@ msgstr "View tile (%(x)s, %(y)s) on the map"
 msgid "地図でマスを選ぶと、そのマスの欄で見られます。"
 msgstr "Selecting a tile on the map lets you view it in that tile's field."
 
-#: server/web/todo.py:276
+#: server/web/todo.py:292
 msgid "地図で建てる"
 msgstr "Build on the map"
 
@@ -9481,6 +9482,7 @@ msgid "地図はドラッグで移動、Ctrl＋ホイールか＋－ボタンで
 msgstr "Drag to move the map; zoom with Ctrl + wheel or the + / − buttons. On a smartphone, pinch with two fingers to zoom. A plain wheel scrolls the page."
 
 #: server/web/overview.py:931
+#: server/web/todo.py:281
 msgid "地図へ"
 msgstr "To the map"
 
@@ -9936,7 +9938,7 @@ msgstr "On the Diplomacy screen, check the state of war and occupation, and prop
 
 #: server/web/todo.py:103
 #: server/web/todo.py:115
-#: server/web/todo.py:370
+#: server/web/todo.py:385
 msgid "外交の画面へ"
 msgstr "To the diplomacy screen"
 
@@ -10280,9 +10282,9 @@ msgstr "Contracts and aid, when their period or number of times ends, complete t
 msgid "契約のタブの奥（産業政策と援助）"
 msgstr "Deep in the Contract tab (industrial policy and aid)"
 
-#: server/web/todo.py:427
-#: server/web/todo.py:402
-#: server/web/todo.py:397
+#: server/web/todo.py:442
+#: server/web/todo.py:417
+#: server/web/todo.py:412
 msgid "契約のタブへ"
 msgstr "To the contracts tab"
 
@@ -10431,7 +10433,7 @@ msgstr "Beaten by cheap imports: the cheapest seller was {who}, which sold {name
 msgid "完全失業率"
 msgstr "Full Unemployment Rate"
 
-#: server/web/todo.py:295
+#: server/web/todo.py:310
 msgid "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を確かめます"
 msgstr "The full unemployment rate rose from {was} to {is_}. Check stopped facilities, public works, and unemployment benefits"
 
@@ -10889,10 +10891,6 @@ msgstr "Because resources differ per island, some items cannot be made within an
 #: server/templates/web/market_good.html:36
 msgid "島では作っていません。"
 msgstr "Not produced on the island."
-
-#: server/web/todo.py:278
-msgid "島では作れないので、貿易で買います。"
-msgstr "It cannot be made on the island, so buy it through trade."
 
 #: server/templates/web/help.html:2002
 msgid "島で作りすぎた物は、その値段より安くなる前に商人が買っていくので、値段は商人の買い値と売り値の間に収まりやすくなります。"
@@ -13613,7 +13611,7 @@ msgid "施設のなくなった企業が消えると、残りは貸し倒れに�
 msgstr "When a firm whose facilities are gone disappears, the remainder becomes a write-off."
 
 #: server/web/todo.py:195
-#: server/web/todo.py:347
+#: server/web/todo.py:362
 msgid "施設のページへ"
 msgstr "To the facility page"
 
@@ -14321,7 +14319,7 @@ msgstr "Material costs are also set aside together with the expected amount."
 msgid "材料を待っている"
 msgstr "Waiting for Materials"
 
-#: server/web/todo.py:305
+#: server/web/todo.py:320
 msgid "村が町に育ち、自給の農家だった {count} 人が職を探しています。工業団地を広げると、民間の会社が採算を見て工場を建て、人を雇います"
 msgstr "Villages grew into towns, and {count} former subsistence farmers are looking for work. Expanding industrial parks lets private companies build factories where they pay off and hire people"
 
@@ -19726,7 +19724,7 @@ msgid "財政の画面の「役所の決まった事業」で止められます�
 msgstr "It can be stopped under \"Standing Works of Government Offices\" on the finance screen."
 
 #: server/web/todo.py:114
-#: server/web/todo.py:315
+#: server/web/todo.py:330
 msgid "財政の画面へ"
 msgstr "To the finance screen"
 
@@ -20032,8 +20030,8 @@ msgid "貿易の画面"
 msgstr "Trade screen"
 
 #: server/web/todo.py:101
-#: server/web/todo.py:279
-#: server/templates/web/island_home.html:47
+#: server/web/todo.py:274
+#: server/web/todo.py:294
 msgid "貿易の画面へ"
 msgstr "To the trade screen"
 
@@ -20080,7 +20078,7 @@ msgstr "Trade Bloc No. {bloc_id}"
 msgid "貿易圏: 提案した国を代表とする圏をつくるか、その国が代表の圏へ相手が入ります。条約の破棄を予告せずに圏を抜ける申し込みを出すと、抜けた国の違反になります。"
 msgstr "Trade Bloc: either create a bloc led by the proposing country, or the other party joins the bloc led by that country. If a country submits a request to leave a bloc without giving notice of denunciation of the treaty, it becomes a violation by the leaving country."
 
-#: server/web/todo.py:450
+#: server/web/todo.py:465
 msgid "貿易圏「{name}」に加盟の申し込みが {count} 件あります（代表の承認を待っています）"
 msgstr "There are {count} membership applications for the trade bloc \"{name}\" (awaiting the representative's approval)"
 
@@ -20104,8 +20102,8 @@ msgstr "Join a Trade Bloc whose settlement currency is another country's currenc
 msgid "貿易圏に入る・作る・抜けるのは"
 msgstr "Joining, creating, or leaving a Trade Bloc is"
 
-#: server/web/todo.py:469
-#: server/web/todo.py:455
+#: server/web/todo.py:484
+#: server/web/todo.py:470
 msgid "貿易圏のタブへ"
 msgstr "To the trade bloc tab"
 
@@ -20557,7 +20555,7 @@ msgid "軍の画面の注意と、直近のターンに払えなかった賃金�
 msgstr "Check the notes on the military screen and wages that could not be paid in the most recent turn."
 
 #: server/web/todo.py:102
-#: server/web/todo.py:417
+#: server/web/todo.py:432
 msgid "軍の画面へ"
 msgstr "To the military screen"
 
@@ -21829,7 +21827,7 @@ msgstr "Finance Orders"
 msgid "金融の命令は入口の「経済」の中の「金融」から、施設ごとの命令は施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。"
 msgstr "Finance orders are issued from \"Finance\" inside \"Economy\" at the entrance, and orders for each facility from the facility's page (opened from the facility tile window on the map or the facility list)."
 
-#: server/web/todo.py:352
+#: server/web/todo.py:367
 msgid "金融の画面へ"
 msgstr "To the finance screen"
 
@@ -23083,7 +23081,7 @@ msgstr "(up to {quota}% of residents per year)"
 msgid "（{join}が要る）"
 msgstr "({join} required)"
 
-#: server/web/todo.py:413
+#: server/web/todo.py:428
 msgid "（{until}までに決めないと、今の体制のまま固まります）"
 msgstr "(if you do not decide by {until}, the current regime becomes fixed)"
 

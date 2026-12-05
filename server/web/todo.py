@@ -258,25 +258,40 @@ def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str
             picked.append((unmet / demand, g))
     picked.sort(key=lambda p: -p[0])
     out = []
+    state = display.island_for_naming(island) if picked else None
+    settling = shortage_advice.settling(island)
     for share, g in picked[:UNMET_ROWS]:
         free, town = _makers(g["good"])
         text = gettext("{good}が足りません（買いたかった量の {pct}% が買えませんでした）。").format(
             good=g["name"], pct=round(share * 100)
         )
-        if free:
-            text += gettext("作るのは {names} です。地図の空いたマスを押して建てます。").format(
-                names=gettext("・").join(free)
-            )
-        if town:
-            text += gettext("{names}は町のマスを押して建てます。").format(
-                names=gettext("・").join(town)
-            )
-        if free or town:
-            url = reverse("island", args=[island.id]) + "#island-map"
-            link = gettext("地図で建てる")
-        else:
-            text += gettext("島では作れないので、貿易で買います。")
+        # 何でも「建てる」と言わない（島で作れない物は輸入、作り方の替え、店の物は商業地。
+        # NEC の 3 年の試し、2026-12-06。shortage_advice）
+        advice = shortage_advice.advice(state, g["good"], settling)
+        if advice["kind"] == "import":
+            free, town = [], []
+            text += advice["text"] + gettext("。")
             url, link = reverse("island_trade", args=[island.id]), gettext("貿易の画面へ")
+        elif advice["kind"] == "switch":
+            text += advice["text"] + gettext("。")
+            url, link = reverse("island_facilities", args=[island.id]), gettext("施設の状態を見る")
+        elif advice["kind"] == "commerce":
+            text += advice["text"] + gettext("。")
+            url = reverse("island", args=[island.id]) + "#island-map"
+            link = gettext("地図へ")
+        else:
+            if free:
+                text += gettext("作るのは {names} です。").format(names=gettext("・").join(free))
+            if town:
+                text += gettext("{names}は町のマスを押して建てます。").format(
+                    names=gettext("・").join(town)
+                )
+            text += advice["text"] + gettext("。")
+            if free or town:
+                url = reverse("island", args=[island.id]) + "#island-map"
+                link = gettext("地図で建てる")
+            else:
+                url, link = reverse("island_trade", args=[island.id]), gettext("貿易の画面へ")
         row = _row("unmet_good", text, url, link)
         row.update(good=g["good"], makers=free, town=town)
         out.append(row)

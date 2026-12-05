@@ -138,3 +138,11 @@ def test_a_state_factory_short_of_an_input_is_told_it_can_switch_recipe(world):
     state = display.island_for_naming(island)
     f = next(x for x in state.facilities if x.id == row.number)
     assert display.recipe_hint(state, f) == ""
+
+
+def test_unmet_good_rows_do_not_tell_to_build_what_the_climate_cannot_grow(world):
+    island = _island(world, "temperate")
+    goods = [{"good": "luxury_crop", "name": "嗜好品", "demand": 100.0, "unmet": 60.0}]
+    [row] = todo._unmet_goods(island, goods)
+    assert "輸入" in row["text"] and "建てます" not in row["text"]
+    assert row["makers"] == [] and "/trade/" in row["url"]
