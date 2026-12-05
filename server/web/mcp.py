@@ -45,7 +45,7 @@ from server import jsonbody
 from server.accounts import keys
 from server.game import get_game
 from server.letters import services as letter_services
-from server.web import display
+from server.web import display, mcp_compact
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -336,7 +336,9 @@ def _whoami(request, args):
 
 
 def _summary(request, args):
-    return call_ok(request, "GET", f"/api/islands/{_island_id(request, args)}/summary")
+    data = call_ok(request, "GET", f"/api/islands/{_island_id(request, args)}/summary")
+    # 大きい国では答えが数十 KB になり、AI のアプリが途中で切る（2026-12-05）。full で全部
+    return data if args.get("full") else mcp_compact.compact_summary(data)
 
 
 def _changes(request, args):
@@ -1038,9 +1040,20 @@ TOOLS = [
             "艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・"
             "unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。"
             "降伏で体制が倒れたら choose_regime）も。"
+            "答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。"
+            "full: true で全部）。"
         ),
         _summary,
-        {"island": ISLAND},
+        {
+            "island": ISLAND,
+            "full": {
+                "type": "boolean",
+                "description": gettext_lazy(
+                    "true で全部を返す（既定は、大きい時に長い一覧を頭の数件にし、詳しい所を外して"
+                    "読む道具を omitted に書く。答えが大きいと AI のアプリが途中で切ることがある）"
+                ),
+            },
+        },
     ),
     Tool(
         "changes",
