@@ -4951,7 +4951,7 @@ class Market(IslandStage):
             shipping.economy["ships_wanted"] = want
             if want > 0:
                 good = config.get("trade.ship_good")
-                vessels[good] = (want, auction.band(prices.get(good, 1), width)[1])
+                vessels[good] = (want, self._ship_limit(island, ctx, good, width))
             name = facility_entity(shipping.id)
             # 燃料を先に取り置き、残りのお金で船を買う（船の買い替えで燃料が削られ、船が出せずに
             # 「船が足りない」になって、また船を買う回り方にならないように。回6）
@@ -5007,6 +5007,28 @@ class Market(IslandStage):
             party.reserved = gross_cost(limit, qty, 0, 0)
             funds.commit(island, payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit, CONTRACT_PRIORITY), party)
+
+    @staticmethod
+    def _ship_limit(island: IslandState, ctx: StageContext, good: str, width: int) -> int:
+        """海運業が市場で船を買う指値: ふだんは値幅の上端。market.ship_bid_needs_seller が入
+        なら、前の月に島の市場に船の売りが無く、入っている圏にも売りが無い（輸入が引き合う値段
+        import_floor が無い）ときは今の値段のまま（W-330 の 3 回目、2026-12-05）。
+
+        誰も売っていない船を値幅の上端で買いに出ると、片側だけの気配（W-290）がそれを次の値段に
+        し、売り 0・約定 0 のまま値段が毎月 1 割ずつ上がり続けた。Steam の 40 年の通しで輸送船が
+        1.95 億から 1,697 億になり、国営の海運業への出資が膨らんだ。圏に売りがあれば、今どおり
+        輸入の値段まで上げて商社の輸入を呼ぶ。"""
+        price = island.economy.prices.get(good, 1)
+        high = auction.band(price, width)[1]
+        if not ctx.config.get("market").get("ship_bid_needs_seller", False):
+            return high
+        record = next((r for r in island.markets if r.good == good), None)
+        if record is not None and (record.supply or 0) > 0:
+            return high
+        p = traders.prospects(island, ctx.defs, ctx.config, only=good).get(good)
+        if p is not None and p.import_floor > 0:
+            return high
+        return price
 
     def _transport_orders(
         self,

@@ -25,6 +25,9 @@ def _island(game):
 
 def _education(game, island, burden: float) -> int:
     island.stats["bonds.burden"] = burden
+    # 不況（失業率が CONSOLIDATION_SLUMP 超え）の間は財政再建をしないので、返す力の比で減らす
+    # 分だけを見る（建国の 1 か月目の失業が下がり、財政再建の線で減らす分が混ざった。2026-12-05）
+    island.stats["unemployment"] = autoplan.CONSOLIDATION_SLUMP + 0.05
     order = autoplan._budget_order(island, game.defs, game.config, autoplan.BUDGET_TURNS)
     assert order is not None
     return order[1]["education"]

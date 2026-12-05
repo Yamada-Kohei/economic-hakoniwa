@@ -13648,8 +13648,8 @@ msgid "施設を増やして収入を待つ → 売上と賃金の循環を見�
 msgstr "Increase facilities and wait for income → See the cycle of sales and wages"
 
 #: server/web/chain_map.py:144
-msgid "施設を建てる資材と、道路・鉄道・上下水道・送電網"
-msgstr "Materials to build facilities, and roads, railways, water & sewage, power grids"
+msgid "施設を建てる資材と、道路・鉄道・上下水道・送電線"
+msgstr "Materials to build facilities, and roads, railways, water & sewage, power lines"
 
 #: server/templates/web/facility.html:189
 msgid "施設名の変更"
@@ -16549,8 +16549,8 @@ msgid "発電は {left}% 売れ残っています"
 msgstr "{left}% of generated power is going unsold"
 
 #: server/web/views.py:750
-msgid "発電所のある送電網につながっていません。送電線か送電網の工事でつなぎます。"
-msgstr "It is not connected to a power grid with a power plant. Connect it with power lines or grid construction."
+msgid "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「送電線の敷設」と、インフラの工事の「送電線」は同じ物です）。"
+msgstr "It is not connected to a power grid with a power plant. Connect it by laying power lines (\"Build Power Lines\" on the map and \"Power Lines\" in infrastructure works are the same thing)."
 
 #: server/templates/web/help.html:295
 msgid "発電所のない送電網にある施設は「送電網につながっていません」と表示されます。"
@@ -21992,8 +21992,8 @@ msgid "除隊と新しい兵"
 msgstr "Discharge and New Soldiers"
 
 #: server/templates/web/help.html:632
-msgid "陸のマスごとに、道路・鉄道・上下水道・送電網の整備度（0〜100%%）があります。"
-msgstr "Each land tile has a development level (0–100%%) for roads, railways, Water & Sewage, and the Power Grid."
+msgid "陸のマスごとに、道路・鉄道・上下水道・送電線の整備度（0〜100%%）があります。"
+msgstr "Each land tile has a development level (0–100%%) for roads, railways, Water & Sewage, and Power Lines."
 
 #: server/templates/web/help.html:3593
 msgid "陸の戦闘"
@@ -22143,8 +22143,8 @@ msgid "電力が余っているのに電気料金が高く、買うと採算が�
 msgstr "A facility that, even though electricity is surplus, did not buy because electricity charges are high and buying would not pay is shown as \"Electricity charges are high and it does not pay,\" and a facility that bought less than needed because it lacked money is shown as \"Not enough money to buy electricity.\""
 
 #: server/templates/web/help.html:279
-msgid "電力が供給されるのは、発電所のある送電網につながった施設と町だけです。施設と町のマスはそのまま送電網の節になり、ほかのマスは送電網の整備度が30%%以上でつながります。上下左右につながったまとまりが、1つの送電網です。"
-msgstr "Electricity is supplied only to facilities and towns connected to a Power Grid with a power plant. Facility and town tiles themselves become Power Grid nodes, and other tiles connect if their Power Grid development level is 30%% or more. A connected cluster joined up, down, left, and right is one Power Grid."
+msgid "電力が供給されるのは、発電所のある送電網につながった施設と町だけです。施設と町のマスはそのまま送電網の節になり、ほかのマスは送電線の整備度が30%%以上でつながります（送電線は、地図の「送電線の敷設」でも、インフラの工事の「送電線」でも引けます。同じ物です）。上下左右につながったまとまりが、1つの送電網です。"
+msgstr "Electricity is supplied only to facilities and towns connected to a Power Grid with a power plant. Facility and town tiles themselves become Power Grid nodes, and other tiles connect if their Power Lines development level is 30%% or more (lay power lines with \"Build Power Lines\" on the map or \"Power Lines\" in infrastructure works; they are the same thing). A connected cluster joined up, down, left, and right is one Power Grid."
 
 #: server/templates/web/help.html:290
 msgid "電力が届かないときの表示"

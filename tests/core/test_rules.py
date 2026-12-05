@@ -199,7 +199,9 @@ def test_employment_by_priority_and_commute(game):
 
 def test_power_market_serves_by_priority_and_needs_grid(game):
     island = make_island(game)
-    home(game, island, 6, 6, 8000, level="city")  # 労働者 4,000 人
+    # 労働者 4,000 人。家は発電所の送電網の外に置き、施設どうしの電力の分け方だけを見る（家計も
+    # 建国の月から電気を買うので、つなぐと家計の分が先に回る。2026-12-05）
+    home(game, island, 7, 7, 8000, level="city")
     plant = add(island, "thermal_power_plant", 5, 6, stock={"coal": 400})  # 石炭 0.4 で 3 作る
     high = add(island, "mine", 4, 6, recipe="coal", priority=9)  # 2 使う
     low = add(island, "machinery_plant", 6, 5, stock={"steel": 4000}, priority=1)  # 4 使う

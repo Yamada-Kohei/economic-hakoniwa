@@ -34,10 +34,19 @@ import math
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import stock
+from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import OWNERS, books, default_accounting
+from hakoniwa_core.economy import (
+    OWNERS,
+    STATE_FACILITIES,
+    Payer,
+    books,
+    default_accounting,
+    facility_entity,
+    funds,
+    owner_entity,
+)
 from hakoniwa_core.geo import within
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState
@@ -105,10 +114,55 @@ def prepare(island: IslandState, defs: Defs, config: GameConfig) -> Facility | N
     assign_serial(island, f)
     island.facilities.append(f)
     good = good_of(config)
-    price = unit_price(config, island.economy.average_wage or config.get("labor.initial_wage"))
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    price = unit_price(config, wage)
     island.economy.prices[good] = price
     island.economy.price_history[good] = [price]
+    f.economy[SEATS] = first_seats(island, config, wage)
+    _fund_first_payroll(island, f, wage)
     return f
+
+
+def _fund_first_payroll(island: IslandState, f: Facility, wage: int) -> None:
+    """置いたときに、最初の月の賃金（雇う人数の目安 × 賃金）を運転資金として持たせる。売上が入るのは
+    働いた月の後なので、手元が 0 だと最初の月は賃金を払えず 1 人も雇えなかった（銀行の段の出資は
+    月の終わり）。
+
+    建国の独立採算の施設の運転資金（economy/start.py の _open_money）と同じく国が出す（国が施設に
+    払い、出資の持ち物は持ち主に付ける。民営なら資産を持つ層）。資産を持つ層の手元から出させると、
+    同じ月の商社の開業などの出資に回すお金が無くなった。国庫で足りなければ出せる分だけ。"""
+    amount = f.economy.get(SEATS, 0) * wage
+    gov = Payer(ledger.GOV, STATE_FACILITIES)
+    amount = min(amount, funds.available(island, gov))
+    if amount <= 0:
+        return
+    entity = facility_entity(f.id)
+    # 国が施設に払い、出資の持ち物は持ち主に付ける（配ってから出資させるのと同じ）
+    funds.pay(island, gov, entity, amount, "capital_injection")
+    ledger.create(island, owner_entity(f), ledger.EQUITY, entity, amount, "capital_injection")
+    books.add(island, f.id, books.CAPITAL, amount)
+
+
+def first_seats(island: IslandState, config: GameConfig, wage: int) -> int:
+    """置いたときの雇う人数の目安: 家計の層の使う額（households.consumption。所得の記録がまだ
+    なければ households.first_income の見込み）から、必需品の上限（needs.necessity_share）を除いた
+    残りのうちサービスに使う割合（budget_share）の額 × labor_share ÷ 賃金。所得の倍率は 1
+    （base_income）とみる。
+
+    前は 0 から始めて、売れた量へ market.sales_smoothing ずつ近づけたので、建国の月は店の働き手が
+    0 人で、家計はサービスを買えずにその分を貯め、店の人数が落ち着くまで半年かかった（建国直後の
+    失業 1〜2 割の一部。2026-12-05、別の PC の通しの遊び）。"""
+    from hakoniwa_core.economy.households import consumption
+    from hakoniwa_core.economy.needs import necessity_share
+
+    if wage <= 0:
+        return 0
+    spend = sum(
+        consumption(island, layer, config, 0.0) for layer in sorted(island.economy.households)
+    )
+    rest = spend * (1 - necessity_share(config, 1.0))
+    amount = rest * budget_share(config, 1.0)
+    return max(0, round_money(amount * settings(config)["labor_share"] / wage))
 
 
 def budget_share(config: GameConfig, income: float) -> float:
