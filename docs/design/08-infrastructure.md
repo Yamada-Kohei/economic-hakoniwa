@@ -64,6 +64,7 @@
 | IN-41 | 施設の工事の代金と直営: 施主（国の工事は公共事業費、民営の工事は工事の預金）が、その工事の賃金を取り置く位置で注文の代金（量 × 単価）を先に取り置き、取り置けない分は頼まない。業者が受け持つ分を除いた人数を工事が直に雇う。業者が雇いきれずに届けられない分は、施設が雇い終えた後（公共事業の直営と店の前）に、工事の通勤圏に残った失業者から直に雇う（施主の使えるお金の分まで）。代金は出来高で、工事の段で進める前に施主から払い（済んで建ち上がるターンの分も払うため）、工事の設備の額と工事の部門の請負の項目に足す。国庫直轄の業者が届けた分はお金を動かさず、届けた量 × 変動費を設備の額に足す | 決定（2026-12-02 実装） |  | tests/core/test_contractor_sites.py::test_contractor_builds_a_state_site_and_is_paid_from_public_works, ::test_private_site_pays_the_contractor_from_its_own_deposit, ::test_site_hires_directly_what_the_contractor_cannot_deliver, ::test_treasury_contractor_adds_its_cost_to_the_state_sites_capital, ::test_contractor_is_paid_for_the_turn_the_site_is_finished, ::test_expansion_finished_this_turn_pays_and_moves_the_cost_to_the_facility |
 | IN-42 | 施設の工事の進みと記録: 工事の段は、直に雇った人と業者が届けた量を合わせて進める（FM-02）。統計 `works.contracted_sites`（業者が施設の工事に届けた量）。施設の工事の埋まらなかった分は参入の見込み（IN-35）に入れない。重機の欲しい台数（IN-38）と計画経済の島で雇う位置（IN-37。施設の工事はその工事の優先度）にも施設の工事の注文を入れる | 決定（2026-12-02 実装） |  | tests/core/test_contractor_sites.py::test_site_moves_as_fast_with_the_contractor_as_with_its_own_workers, ::test_site_works_left_unfilled_do_not_bring_new_contractors |
 | IN-43 | 山の分は下請けと有期で: 施設の工事も受ける業者（`contractor.sites` が入）は、ふだん続く仕事（直近 `contractor.entry_turns` ターンの一番少ない注文に要る人数。重機で替えた分を除く）を超える人を有期の人に数える。有期の人は解雇の決まり（LB-43）の割合と手当の外で、工事が済んで注文が減れば更新しないで辞めてもらう。記録がたまるまでの業者は今の決まりのまま | 決定（2026-12-03 実装） | `contractor.entry_turns`, `labor.fixed_term` | tests/core/test_contractor_sites.py::test_peak_staff_above_the_steady_orders_is_fixed_term, ::test_new_contractor_keeps_the_usual_fixed_term_rule |
+| IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（国の工事、施設 `forest_clearing`）を置く。人手・燃料・機械は施設の工事と同じに雇い・買い、公共事業費から払う。工事の進んだ分だけ、林業場（`clearing.timber_from`）の働き手 1 人・1 か月の産出 × 現場の人手 × 工期の木材を国の倉庫に入れ、済んだらマスを平地にして現場を取り除く（建って動く施設にはならない。働いていた人に解雇の手当はない）。取り壊しでやめるとマスは森のまま | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | `clearing.facility`, `clearing.from`, `clearing.to`, `clearing.timber_from` | tests/core/test_clearing.py |
 | IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・運賃の率・工事中の印を出す | 決定 |  | tests/server/test_reports.py::test_map_api_infra_and_freight |
 
 ## 仕組み
@@ -196,6 +197,14 @@ f = 1 + w \cdot \left(\mathrm{low} + (\mathrm{high} - \mathrm{low})\,L - 1\right
 - 技術者は通勤圏を見ず、島のどこの施設にも通う（2026-10-12）。技術者の席・稼働率の上限（`labor.engineer_floor`）・賃金・余った技術者の行き先はタブ 4（LB-01・LB-04・LB-07）。
 - 建国のときは一般の労働者の `education.engineer_share` を技術者にする。移し替えのときはそれと建っている施設が要る人数の多い方で、技術者の家族が一般の労働者を超える小さな島では超えなくなるまで半分にする。
 - 大学の工事の資材は、機械を作れない島でも建つものにした（鋼鉄と機械を要ると大学が建たず、技術者が引退で尽きて消費財工場と発電所が稼働率の上限までしか動かなくなった）。
+
+### 森の伐採（開墾）
+
+- 命令 `clear_forest`（行政力 1）で、何も建っていない森のマスに伐採の現場 `forest_clearing` を置く。現場は国の工事で、建設の命令と同じに雇用の段で人を雇い、燃料と機械を国の倉庫から先に使って足りない分を市場で買い、賃金と資材を公共事業費から払う。土木業者にも頼める（W-284）。
+- 工期・人手・資材は現実の半ば機械の開墾から決めた（チェーンソーで伐り、ブルドーザーで根を起こして寄せ、乾かして燃やす。1ha に約 20 人日、ブルドーザー約 8 時間で燃料約 200L）。数の出し方は `facilities.yaml` の `forest_clearing` の説明。
+- 木材は、林業場の働き手 1 人・1 か月の産出 × 現場の人手 × 工期を、工事の進みに合わせて国の倉庫に入れる（段 `clearing`）。現実の開墾の森の木の量（1ha に数十〜百数十 m³）をそのまま出すと、林業場の働きで決まっている木材の値段では国の 1 年の GDP を超える額になるので、現場の人手が運び出せる分だけにした（現実の開墾も、運び出せない木の多くはその場で燃やす）。
+- 済むとマスを平地にし、現場を取り除く。平地の肥沃度は書かない（1）。近くの水力発電所に集まる水（W-148 の地形ごとの集まり方）と陸の部隊の動き・守りは、平地の数に変わる。
+- 標準の計画（NPC ユーザー）は伐採しない。
 
 ### 標準の計画の建て方
 

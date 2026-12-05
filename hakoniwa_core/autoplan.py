@@ -140,7 +140,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import merchant as trade_merchant
 from hakoniwa_core.trade import traders as trade_traders
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_milli
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_basis, to_milli
 
 MAX_SITES = 2  # 同時に進める工事の数（資材を待って止まっている民営の工事は数えない）
 POWER_MARGIN = 1.25  # 発電の能力を、使う量のこの倍に保つ
@@ -277,6 +277,7 @@ def _plan_rest(
     else:
         candidates = _raw_first(island, defs, config, _candidates(island, defs, config, turn))
     candidates = _restrained(island, defs, config, candidates)
+    landless = None  # 建てたいのに平地が空いていなかった最初の施設（森の伐採。IN-44）
     for kind, recipe in candidates:
         if _underused(island, defs, config, kind, recipe) or not _materials_ok(
             island, defs, config, kind
@@ -285,8 +286,11 @@ def _plan_rest(
         pos = _site_for(island, defs, config, kind, recipe)
         if pos is not None:
             break
+        if landless is None and config.get("clearing.to") in defs.facilities[kind]["terrain"]:
+            landless = kind
     else:
-        return []
+        clear = _clearing_order(island, defs, config, landless) if landless else None
+        return [clear] if clear is not None else []
     payload: dict[str, Any] = {"facility": kind, "x": pos[0], "y": pos[1]}
     if len(defs.facilities[kind]["recipes"]) > 1:
         payload["recipe"] = recipe
@@ -997,13 +1001,21 @@ def _count(island: IslandState, kind: str) -> int:
 
 def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
-    売りに出ていた財と、商社が輸入している財。"""
+    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
     if not island.has_economy or not trade.started(island):
         return frozenset()
     goods = set(trade_traders.imported(island, config))
+    capped = trade_traders.is_planned(island) and config.get("trade.planned_import_cap")
+    width = to_basis(config.get("trade.bloc_band")) if capped else 0
+    margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
     for view in trade_traders.views(island).values():
-        if view.get("members", 0) >= 2:
-            goods |= set(view.get("supply", ()))
+        if view.get("members", 0) < 2:
+            continue
+        goods.update(
+            good
+            for good in view.get("supply", ())
+            if not capped or trade_traders.planned_import_available(view, good, width, margin)
+        )
     return frozenset(goods)
 
 
@@ -1738,6 +1750,45 @@ def _site_for(
         if best_key is None or key < best_key:
             best, best_key = pos, key
     return best
+
+
+def _clearing_order(
+    island: IslandState, defs: Defs, config: GameConfig, kind: str
+) -> tuple[str, dict] | None:
+    """平地が空いていなくて施設 kind を建てられないとき、森を 1 マス切り開く命令（IN-44）。
+
+    伐採は 1 島に 1 つずつ。森は陸地の clearing.npc_keep_forest の割合までは残す（林業場の場所と、
+    水力発電所に集まる水のため）。マスは kind の通勤圏の中で住宅に近く、首都に近い森。"""
+    if not config.get("clearing.npc"):
+        return None
+    site = config.get("clearing.facility")
+    if any(f.kind == site for f in island.facilities):
+        return None
+    forest = config.get("clearing.from")
+    land = sum(1 for t in island.tiles if fac.is_land(defs, t.terrain))
+    woods = sum(1 for t in island.tiles if t.terrain == forest)
+    if woods - 1 < land * config.get("clearing.npc_keep_forest"):
+        return None
+    capital = island.capital
+    if capital is None:
+        return None
+    housing = fac.housing_kind(config)
+    homes = [(f.x, f.y) for f in island.facilities if f.kind == housing]
+    radius = fac.commute_radius(defs, config, kind)
+    best, best_key = None, None
+    for pos in within(island, capital, island.size):
+        tile = island.tile(*pos)
+        if tile.terrain != forest or tile.zone != ZONE_NONE:
+            continue
+        if fac.placement_problem(defs, island, site, *pos) is not None:
+            continue
+        near = min((distance(pos, h) for h in homes), default=island.size)
+        key = (max(0, near - radius), near <= 1, distance(pos, capital))
+        if best_key is None or key < best_key:
+            best, best_key = pos, key
+    if best is None:
+        return None
+    return ("clear_forest", {"x": best[0], "y": best[1]})
 
 
 # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で

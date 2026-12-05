@@ -483,10 +483,9 @@ def island_map(request, island_id: int):
             "look": facility_look(island.id, f.number, f.ext),
             "status": f.status,
             "rate": f.operating_rate,
-            # 地図の赤い点を出すか（理由の表 hakoniwa_core/stops.py。W-34）
-            "stopped": stops.stopped_mark(
-                get_game().config, f.status, f.operating_rate, f.ext or {}
-            ),
+            # 地図の止まった印: 出すかと、印の組（電力・原料・人手・お金など）。理由の表
+            # hakoniwa_core/stops.py で決め、地図は組の名前で印の絵を選ぶ（W-34）
+            **_stop_fields(get_game().config, f),
             **({"hidden": True} if (f.ext or {}).get("hidden") else {}),
         }
         for f in facility_rows  # マスを持つ施設だけ
@@ -525,6 +524,12 @@ def facility_look(island_id: int, number: int, ext: dict[str, Any] | None = None
         return stored
     digest = hashlib.blake2s(f"{island_id}:{number}".encode(), digest_size=4).digest()
     return int.from_bytes(digest, "big") & 0x7FFFFFFF
+
+
+def _stop_fields(config: Any, f: Any) -> dict[str, Any]:
+    """地図の施設の止まった印の欄（stopped は前からの真偽、stop は印の組。動いていれば空）。"""
+    group = stops.stop_mark(config, f.status, f.operating_rate, f.ext or {})
+    return {"stopped": bool(group), "stop": group}
 
 
 def _sea_traffic(island: m.Island) -> int:

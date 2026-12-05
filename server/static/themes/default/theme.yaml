@@ -16,6 +16,7 @@ facility_unit: 10       # 施設の高さ1段あたりのピクセル
 facilities:
   farm:                     {color: "#e3c565", height: 0.3}
   lumber_camp:              {color: "#7a5a35", height: 1}
+  forest_clearing:          {color: "#9a7b4f", height: 1}   # 森の伐採の現場（IN-44。建ち上がらず、工事の絵だけ）
   quarry:                   {color: "#b9b2a6", height: 1}
   mine:                     {color: "#5e5248", height: 1.5}
   fishing_port:             {color: "#4fa3c7", height: 1}
@@ -76,6 +77,7 @@ construction_looks:
   farm: field                 # 耕し始めた畑と木の骨組みの納屋
   ranch: field
   lumber_camp: field
+  forest_clearing: field     # 森の伐採（IN-44）: 切り開いた土と木の骨組み
   mine: dig                   # 切り崩した岩の斜面とショベル
   quarry: dig
   oil_well: dig
@@ -89,7 +91,8 @@ construction_looks:
 regime_looks:
   trading: [planned]
 # 複数パターンの絵: 印の付かない名前 → パターンの数（パターン 1 = 名前のままの絵を含む）。パターン 2 からは
-# <名前>~2・~3…（facility/trading~2、housing/city~3、facility/trading=planned~2）。どのパターンにするかは
+# <名前>~2・~3…（facility/trading~2、housing/city~3、facility/trading=planned~2）。ファイル名は ~ の代わりに -v
+# （sprites/facility/trading-v2.svg。Windows の短い名前 TRADIN~2.SVG とぶつかるので ~ はファイル名に使わない）。どのパターンにするかは
 # 施設の look（地図の API。建てた時に決まって変わらない番号）% 数 + 1。規模違い（@s2〜）などのある絵は、
 # パターンごとに同じ印の絵を全部そろえる（facility/department_store~2@s3。試験で調べる）。docs/map-art.md
 sprite_variants:
@@ -132,8 +135,8 @@ sprites:
   facility/auto_parts_plant: sprites/facility/auto_parts_plant.svg
   facility/automobile_plant: sprites/facility/automobile_plant.svg
   facility/bank: sprites/facility/bank.svg
-  facility/bank~2: sprites/facility/bank~2.svg
-  facility/bank~3: sprites/facility/bank~3.svg
+  facility/bank~2: sprites/facility/bank-v2.svg
+  facility/bank~3: sprites/facility/bank-v3.svg
   facility/building_materials_plant: sprites/facility/building_materials_plant.svg
   facility/consumer_goods_factory: sprites/facility/consumer_goods_factory.svg
   facility/farm: sprites/facility/farm.svg
@@ -146,8 +149,8 @@ sprites:
   facility/farm+luxury_crop@g1: sprites/facility/farm+luxury_crop@g1.svg
   facility/farm+luxury_crop@g2: sprites/facility/farm+luxury_crop@g2.svg
   facility/department_store: sprites/facility/department_store.svg
-  facility/department_store~2: sprites/facility/department_store~2.svg
-  facility/department_store~3: sprites/facility/department_store~3.svg
+  facility/department_store~2: sprites/facility/department_store-v2.svg
+  facility/department_store~3: sprites/facility/department_store-v3.svg
   facility/fishing_port: {file: sprites/facility/fishing_port.svg, anchor: [32, 48]}
   facility/fishing_port@sw: {file: sprites/facility/fishing_port@sw.svg, anchor: [32, 48]}
   facility/fishing_port@ne: sprites/facility/fishing_port@ne.svg
@@ -177,8 +180,8 @@ sprites:
   facility/monument_leader: sprites/facility/monument_leader.svg
   facility/monument_worker: sprites/facility/monument_worker.svg
   facility/monument_tower: sprites/facility/monument_tower.svg
-  facility/monument_tower~2: sprites/facility/monument_tower~2.svg
-  facility/monument_tower~3: sprites/facility/monument_tower~3.svg
+  facility/monument_tower~2: sprites/facility/monument_tower-v2.svg
+  facility/monument_tower~3: sprites/facility/monument_tower-v3.svg
   facility/monument_ledger: sprites/facility/monument_ledger.svg
   facility/monument_verification: sprites/facility/monument_verification.svg
   facility/port: {file: sprites/facility/port.svg, anchor: [32, 60]}
@@ -192,10 +195,10 @@ sprites:
   facility/school@s2: sprites/facility/school@s2.svg
   facility/school@s3: sprites/facility/school@s3.svg
   facility/school@s4: sprites/facility/school@s4.svg
-  facility/school~2: sprites/facility/school~2.svg
-  facility/school~2@s2: sprites/facility/school~2@s2.svg
-  facility/school~2@s3: sprites/facility/school~2@s3.svg
-  facility/school~2@s4: sprites/facility/school~2@s4.svg
+  facility/school~2: sprites/facility/school-v2.svg
+  facility/school~2@s2: sprites/facility/school-v2@s2.svg
+  facility/school~2@s3: sprites/facility/school-v2@s3.svg
+  facility/school~2@s4: sprites/facility/school-v2@s4.svg
   facility/shipyard: {file: sprites/facility/shipyard.svg, anchor: [32, 65]}
   facility/shipyard@sw: {file: sprites/facility/shipyard@sw.svg, anchor: [32, 65]}
   facility/shipyard@ne: sprites/facility/shipyard@ne.svg
@@ -217,20 +220,20 @@ sprites:
   facility/thermal_power_plant: sprites/facility/thermal_power_plant.svg
   facility/thermal_power_plant+fuel: sprites/facility/thermal_power_plant+fuel.svg
   facility/trading: sprites/facility/trading.svg
-  facility/trading~2: sprites/facility/trading~2.svg
-  facility/trading~3: sprites/facility/trading~3.svg
+  facility/trading~2: sprites/facility/trading-v2.svg
+  facility/trading~3: sprites/facility/trading-v3.svg
   facility/trading=planned: sprites/facility/trading=planned.svg   # 計画経済の国の商社
   facility/university: sprites/facility/university.svg
   facility/university@s2: sprites/facility/university@s2.svg
   facility/university@s3: sprites/facility/university@s3.svg
   facility/university@s4: sprites/facility/university@s4.svg
-  facility/university~2: sprites/facility/university~2.svg
-  facility/university~2@s2: sprites/facility/university~2@s2.svg
-  facility/university~2@s3: sprites/facility/university~2@s3.svg
-  facility/university~2@s4: sprites/facility/university~2@s4.svg
+  facility/university~2: sprites/facility/university-v2.svg
+  facility/university~2@s2: sprites/facility/university-v2@s2.svg
+  facility/university~2@s3: sprites/facility/university-v2@s3.svg
+  facility/university~2@s4: sprites/facility/university-v2@s4.svg
   housing/city: sprites/housing/city.svg
-  housing/city~2: sprites/housing/city~2.svg                       # 歓楽街
-  housing/city~3: sprites/housing/city~3.svg                       # 住宅の街
+  housing/city~2: sprites/housing/city-v2.svg                       # 歓楽街
+  housing/city~3: sprites/housing/city-v3.svg                       # 住宅の街
   housing/high_rise: sprites/housing/high_rise.svg
   housing/skyscraper: sprites/housing/skyscraper.svg
   housing/metropolis: sprites/housing/metropolis.svg
@@ -284,6 +287,19 @@ sprites:
   # 腕木の先は真ん中から 0.2・0.14 マス（電線は描画のコードが引く）
   overlay/pylon: sprites/overlay/pylon.svg
   overlay/pylon@y: sprites/overlay/pylon@y.svg
+  # 止まった施設の印（12-05 本人が選んだ案 1「朱の丸札」。tools/sprites/stop_marks.py）。白い縁の朱の丸に、
+  # 止まった理由の組（hakoniwa_core/stops.py の GROUPS。地図の API の facilities[].stop）ごとの記号。
+  # 基準点は丸の真ん中で、建物の右上に置く（描画のコードが位置を決める）
+  overlay/stop_sales: {file: sprites/overlay/stop_sales.svg, anchor: [7.5, 7.5]}
+  overlay/stop_inputs: {file: sprites/overlay/stop_inputs.svg, anchor: [7.5, 7.5]}
+  overlay/stop_power: {file: sprites/overlay/stop_power.svg, anchor: [7.5, 7.5]}
+  overlay/stop_funds: {file: sprites/overlay/stop_funds.svg, anchor: [7.5, 7.5]}
+  overlay/stop_workers: {file: sprites/overlay/stop_workers.svg, anchor: [7.5, 7.5]}
+  overlay/stop_engineers: {file: sprites/overlay/stop_engineers.svg, anchor: [7.5, 7.5]}
+  overlay/stop_equipment: {file: sprites/overlay/stop_equipment.svg, anchor: [7.5, 7.5]}
+  overlay/stop_halted: {file: sprites/overlay/stop_halted.svg, anchor: [7.5, 7.5]}
+  overlay/stop_war: {file: sprites/overlay/stop_war.svg, anchor: [7.5, 7.5]}
+  overlay/stop_other: {file: sprites/overlay/stop_other.svg, anchor: [7.5, 7.5]}
   unit/infantry: {file: sprites/unit/infantry.svg, anchor: [14, 28]}
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg
@@ -343,12 +359,12 @@ sprites:
   facility/department_store@s2: sprites/facility/department_store@s2.svg
   facility/department_store@s3: sprites/facility/department_store@s3.svg
   facility/department_store@s4: sprites/facility/department_store@s4.svg
-  facility/department_store~2@s2: sprites/facility/department_store~2@s2.svg
-  facility/department_store~2@s3: sprites/facility/department_store~2@s3.svg
-  facility/department_store~2@s4: sprites/facility/department_store~2@s4.svg
-  facility/department_store~3@s2: sprites/facility/department_store~3@s2.svg
-  facility/department_store~3@s3: sprites/facility/department_store~3@s3.svg
-  facility/department_store~3@s4: sprites/facility/department_store~3@s4.svg
+  facility/department_store~2@s2: sprites/facility/department_store-v2@s2.svg
+  facility/department_store~2@s3: sprites/facility/department_store-v2@s3.svg
+  facility/department_store~2@s4: sprites/facility/department_store-v2@s4.svg
+  facility/department_store~3@s2: sprites/facility/department_store-v3@s2.svg
+  facility/department_store~3@s3: sprites/facility/department_store-v3@s3.svg
+  facility/department_store~3@s4: sprites/facility/department_store-v3@s4.svg
   facility/electronics_plant@s2: sprites/facility/electronics_plant@s2.svg
   facility/electronics_plant@s3: sprites/facility/electronics_plant@s3.svg
   facility/electronics_plant@s4: sprites/facility/electronics_plant@s4.svg

@@ -76,3 +76,70 @@ def test_one_sided_quotation_leaves_controlled_and_special_sales_alone(game, mon
     record = _record(game, island, book)
     assert record.kind == PRICE_CARRY
     assert record.price == island.economy.prices[GOOD] == 1000
+
+
+@pytest.mark.parametrize(
+    ("floors", "entering", "expected"),
+    [
+        ([], None, 1000),  # 作る施設も参入も輸入もない財は、買いの指値だけでは上がらない
+        ([900], None, 1100),  # 作れる施設がいれば（原料待ちなどで作っていなくても）止めない
+        ([2000], None, 1100),  # 今の値段では作れない施設は、作れる値段へ上がる
+        ([], 1500, 1100),  # 参入に見合う値段が今より上なら上がる
+    ],
+)
+@pytest.mark.parametrize("enabled", [False, True])
+def test_bid_only_quote_rises_only_toward_a_supplier(
+    game, monkeypatch, floors, entering, expected, enabled
+):
+    """W-330: 売りのない月の買いの指値だけの気配は、売り手の候補が 1 つもなければ値段を上げない。"""
+    from hakoniwa_core.modules import firms
+
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
+    monkeypatch.setitem(game.config.raw["market"], "quote_rise_needs_supplier", enabled)
+    monkeypatch.setattr(Market, "_supply_floors", lambda *_: list(floors))
+    monkeypatch.setattr(firms, "entry_price", lambda *_: entering)
+    island = make_island(game)
+    island.regime["economy"] = "market"
+    island.economy.prices[GOOD] = 1000
+    party = Party(FACILITY, "fac:1", Payer("fac:1"))
+    book = Book(buys=[(auction.Order(100, 1100), party)])
+    record = _record(game, island, book)
+    assert record.volume == 0
+    want = expected if enabled else 1100
+    assert record.price == island.economy.prices[GOOD] == want
+    assert record.kind == (PRICE_QUOTE if want != 1000 else PRICE_CARRY)
+
+
+@pytest.mark.parametrize(
+    ("supply", "floor", "enabled", "expected"),
+    [
+        (0, 0, False, 1100),  # 切: いつも値幅の上端
+        (0, 0, True, 1000),  # 島にも圏にも売りが無い船は、今の値段で買いに出る
+        (5, 0, True, 1100),  # 前の月に島に売りがあれば値幅の上端
+        (0, 1500, True, 1100),  # 圏に売りがあれば（輸入が引き合う値段がある）値幅の上端
+    ],
+)
+def test_ship_bid_stays_at_the_price_when_nobody_sells(
+    game, monkeypatch, supply, floor, enabled, expected
+):
+    """W-330 の 3 回目: 誰も売っていない船を値幅の上端で買いに出ない
+    （market.ship_bid_needs_seller）。"""
+    from types import SimpleNamespace
+
+    from hakoniwa_core.state import MarketRecord
+    from hakoniwa_core.trade import traders
+
+    ship = game.config.get("trade.ship_good")
+    monkeypatch.setitem(game.config.raw["market"], "ship_bid_needs_seller", enabled)
+    monkeypatch.setattr(
+        traders,
+        "prospects",
+        lambda *_a, **_k: {ship: SimpleNamespace(import_floor=floor)},
+    )
+    island = make_island(game)
+    island.economy.prices[ship] = 1000
+    island.markets = [MarketRecord(ship, 1000, 0, 100, supply)]
+    from hakoniwa_core.units import BASIS
+
+    width = BASIS // 10  # 値幅 10%
+    assert Market._ship_limit(island, context(game), ship, width) == expected

@@ -17,6 +17,7 @@ import pytest
 import yaml
 from django.conf import settings
 
+from hakoniwa_core import stops
 from hakoniwa_core.facilities import max_size
 from hakoniwa_core.game import load_game
 
@@ -145,6 +146,8 @@ def _allowed_keys(theme: dict | None = None) -> set[str]:
             "overlay/pylon@y",  # 同じく腕木が y の向き
             "unit/rebels",  # 反乱軍（部隊の一覧に入らない。4-4）
         }
+        # 止まった施設の印（12-05 案 1「朱の丸札」）: 理由の組ごと。準備中は印を出さない
+        | {f"overlay/stop_{g}" for g in stops.GROUPS if g != stops.G_STARTING}
         | {f"unit/{a}" for a, spec in d.army.items() if spec["arm"] == "land"}
         | {f"fleet/{a}" for a, spec in d.army.items() if spec["arm"] == "sea"}
         | {"ship/merchant"}  # 島の俯瞰図に停泊させる商船（案6）
@@ -308,3 +311,15 @@ def test_flag_anchor_on_every_look(theme_dir: Path) -> None:
                 assert "flag_anchor" in other_spec, (
                     f"{other}: {key} に国旗の位置があるので、この絵にも flag_anchor が要ります"
                 )
+
+
+@pytest.mark.parametrize("theme_dir", _themes(), ids=lambda p: p.name)
+def test_no_tilde_in_sprite_file_names(theme_dir: Path) -> None:
+    """絵のファイル名に ~ を使わない（パターンの印 ~2 はファイル名では -v2。docs/map-art.md）。
+
+    Windows はファイルに短い名前（8.3 形式。school@s3.svg → SCHOOL~2.SVG）を付けるので、
+    school~2.svg のような名前は先に置いたファイルの短い名前とぶつかり、Steam 版の包みを広げると
+    絵が欠ける（12-04 に起きた）。
+    """
+    tilde = [p.relative_to(theme_dir).as_posix() for p in theme_dir.rglob("*") if "~" in p.name]
+    assert not tilde, f"ファイル名に ~ があります（-v にしてください）: {tilde}"

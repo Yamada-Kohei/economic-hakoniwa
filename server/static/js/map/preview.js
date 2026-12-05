@@ -45,7 +45,11 @@ function buildMap(defs) {
     const kind = Object.keys(looks).find((k) => looks[k] === look && defs.facilities[k]);
     if (kind) items.push({ label: `工事中（${defs.facilities[kind].name}）`, terrain: landTerrain(defs.facilities[kind]), facility: { kind, built: false } });
   }
-  items.push({ label: "止まっている", terrain: "plain", facility: { kind: sample, built: true, rate: 0, status: "no_input" } });
+  // 止まった施設の印（12-05 案 1「朱の丸札」）: テーマにある理由の組の印を 1 つずつ並べる
+  const stopGroups = Object.keys(defs.theme?.sprites || {}).filter((k) => k.startsWith("overlay/stop_")).map((k) => k.slice(13));
+  for (const g of stopGroups.length ? stopGroups : ["other"]) {
+    items.push({ label: `止まっている（${g}）`, terrain: "plain", facility: { kind: sample, built: true, rate: 0, stopped: true, stop: g } });
+  }
   items.push({ label: "首都", terrain: "plain", facility: { kind: office, built: true }, capital: true });
   items.push({ label: "送電線", terrain: "plain", power: true });
   items.push({ label: "開発禁止", terrain: "plain", zone: "no_development" });

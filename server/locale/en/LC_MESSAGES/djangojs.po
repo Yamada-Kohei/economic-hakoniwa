@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 11:10+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 18:38+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:465
 msgid "%(count)s 銘柄"
@@ -483,7 +483,7 @@ msgstr "Cannot be executed as things stand: %(warning)s"
 msgid "生産補助はその資源を作る施設に売上の割合を、設備投資補助はその資源を作る民営工場が新しく建つときに建設費の割合を、補助金の予算から出します。施設ごとの補助金は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。"
 msgstr "Production subsidies pay facilities making the good a share of sales; capital subsidies pay private plants making the good a share of construction cost when newly built, both from the subsidy budget. Per-facility subsidies are granted on the facility page (opened from the facility tile popup on the map or the facility list)."
 
-#: server/static/js/feedback.js:214
+#: server/static/js/feedback.js:219
 msgid "画面の写真を読めませんでした。「外す」を押すか、別の写真を選んでください。"
 msgstr "The screenshot could not be read. Press "
 
@@ -567,7 +567,7 @@ msgstr "Resource"
 msgid "資源ごとの補助金"
 msgstr "Subsidies by resource"
 
-#: server/static/js/feedback.js:197
+#: server/static/js/feedback.js:202
 msgid "送っています…"
 msgstr "Sending…"
 
@@ -614,3 +614,19 @@ msgstr " (cannot be executed as things stand: %(warning)s)"
 #: server/static/js/island/orders.js:231
 msgid "（行政力 %(cost)s）"
 msgstr "(administrative power %(cost)s)"
+
+#: server/static/js/island/panel.js
+msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
+msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
+
+#: server/static/js/island/panel.js
+msgid "森の伐採（平地にする）"
+msgstr "Forest clearing (make plain)"
+
+#: server/static/js/island/panel.js
+msgid "このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
+msgstr "Fell the trees on this tile and pull the stumps to make plain land (state works). Wages, fuel and machinery are paid from public works, and months short of hands or goods are slower. The timber cut goes into the state warehouse. Once plain, the tile does not return to forest (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
+
+#: server/static/js/island/panel.js
+msgid "・"
+msgstr ", "

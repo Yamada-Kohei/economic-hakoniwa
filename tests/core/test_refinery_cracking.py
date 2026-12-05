@@ -10,13 +10,17 @@ from __future__ import annotations
 import pytest
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.autoplan import _producers
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import world_calendar
 from hakoniwa_core.defs import load_defs
+from hakoniwa_core.defs.kinds import is_variant
 from hakoniwa_core.game import Game
 from hakoniwa_core.modules import build_registry
 from hakoniwa_core.modules.firms import EntryExit
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE
+from hakoniwa_core.modules.market import Market
+from hakoniwa_core.modules.production import change_recipe, check_change_recipe
+from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, OWNER_STATE
 from hakoniwa_core.turn import Engine
 from tests.core.test_balance_round4 import _ctx_of
 from tests.core.test_rules import add, home, make_island, with_economy
@@ -52,6 +56,28 @@ def test_the_recipe_trades_fuel_for_chemicals_and_costs_more_power(cracking):
     assert sum(cracked["outputs"].values()) == sum(base["outputs"].values())  # 産出の合計は同じ
     # 電子機器の自動化の作り方は、変えない標準の作り方から作る
     assert recipes["automated"]["outputs"] == base["outputs"]
+
+
+def test_automatic_construction_uses_the_standard_refinery(cracking):
+    island = make_island(cracking)
+    island.resources.append("crude_oil")
+    recipes = cracking.defs.facilities["refinery"]["recipes"]
+    assert not is_variant("default", recipes["default"])
+    assert is_variant("petrochemical", recipes["petrochemical"])
+    candidates = _producers(cracking.defs, cracking.config, island, "chemicals")
+    assert list(candidates) == [("refinery", "default")]
+
+
+def test_state_refinery_switches_by_order(cracking):
+    island = make_island(cracking)
+    refinery = add(island, "refinery", 6, 6, owner=OWNER_STATE)
+    with_economy(cracking, island)
+    payload = {"x": refinery.x, "y": refinery.y, "recipe": "petrochemical"}
+    ctx = _ctx_of(cracking, island)
+    check_change_recipe(island, payload, cracking.defs)
+    change_recipe(island, payload, ctx)
+    Market._switch_recipes(island, ctx)
+    assert refinery.recipe == "petrochemical"
 
 
 def _island(game, chemicals, fuel):

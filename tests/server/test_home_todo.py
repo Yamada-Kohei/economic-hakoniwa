@@ -292,3 +292,19 @@ def test_trade_line_is_on_the_home_and_in_the_summary(world):
     assert html.escape(line["text"]) in page and "貿易（1ターン）" in page
     # 地図の画面は変えない
     assert "貿易（1ターン）" not in public.get(f"/islands/{island.id}/").content.decode()
+
+
+def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
+    """次のターンに満期の国債は、今月すべきことに出さない（自動で借り換え、売れ残りも中央銀行が
+    買い支えるので打つ手がない。毎月出て読み飛ばされていた。倭国さん、掲示板 #34/16）。島の画面の
+    「注意」には残る。"""
+    (_, _, _), (island, _, _) = _players(world)
+    alerts = [
+        todo.Alert("bonds_due", "次のターンに満期になる国債が 1 本あります"),
+        todo.Alert("unmet", "買いたい量に売りが届かなかった財: 木材"),
+    ]
+    facilities = {"stopped": [], "stopped_count": 0}
+    rows = todo.rows(island, alerts, [], facilities, [], {}, {}, {})
+    kinds = [r["kind"] for r in rows]
+    assert "bonds_due" not in kinds
+    assert "unmet" in kinds

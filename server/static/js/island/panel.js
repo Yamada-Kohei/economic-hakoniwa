@@ -353,7 +353,7 @@ export class TilePanel {
     if (!f) {
       if (!this.defs.terrain[t.terrain]?.land) return "";
       const choices = this.buildChoices(t.terrain);
-      if (!choices.length) return `<p class="muted">この地形に建設できる施設はありません。</p>${this.exploreForm(t.terrain)}${placeForm}`;
+      if (!choices.length) return `<p class="muted">この地形に建設できる施設はありません。</p>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${placeForm}`;
       const options = choices
         .map(([id, d]) => {
           const note = this.facilityNote(id, d);
@@ -372,7 +372,7 @@ export class TilePanel {
           <p class="hint" data-slot="commute"></p>
           <p class="warning" data-slot="check" aria-live="polite"></p>
           <button type="submit">命令に追加</button>
-        </form>${this.exploreForm(t.terrain)}${this.housingForm(null)}${placeForm}`;
+        </form>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${this.housingForm(null)}${placeForm}`;
     }
     const isHousing = f.kind === this.defs.housing;
     const parts = [];
@@ -555,6 +555,28 @@ export class TilePanel {
         </form>`;
   }
 
+  /** 森の伐採の命令の欄（IN-44）。何も建っていない森のマスだけ。工期・人手・資材は伐採の現場の定義から。 */
+  clearForm(terrain) {
+    const d = this.defs.facilities.forest_clearing;
+    if (!this.orders || !d || !d.terrain.includes(terrain)) return "";
+    const c = d.construction || {};
+    const goods = Object.entries(c.materials || {})
+      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .join(gettext("・"));
+    const cost = interpolate(
+      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
+      { turns: c.turns, labor: (c.labor || 0).toLocaleString(), goods },
+      true,
+    );
+    return `
+        <form class="actions" data-form="clear">
+          <h4>${escapeHtml(gettext("森の伐採（平地にする）"))}</h4>
+          <p class="hint">${escapeHtml(cost)}</p>
+          <p class="hint">${escapeHtml(gettext("このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"))}</p>
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
+        </form>`;
+  }
+
   /** 地下建設の数値は定義の hide からだけ読む。API にない間は指定を送らない。 */
   hideField(kind) {
     const w = words();
@@ -678,6 +700,8 @@ export class TilePanel {
       const note = String(data.get("note") ?? "").trim();
       if (note) payload.note = note;
       this.addOrder("build", payload);
+    } else if (form.dataset.form === "clear") {
+      this.addOrder("clear_forest", { x, y });
     } else if (form.dataset.form === "explore") {
       this.addOrder("explore", { resource: data.get("resource"), x, y });
     } else if (form.dataset.form === "expand") {
