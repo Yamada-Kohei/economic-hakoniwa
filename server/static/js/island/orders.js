@@ -502,7 +502,7 @@ export class OrderQueue {
     const app = p.store_application;
     const waiting = app && !app.approved
       ? `<label><input type="checkbox" name="approve" value="true"> ${interpolate(gettext("%(date)sに出た申請（(%(x)s, %(y)s) の%(name)s）を許す"), { date: escapeHtml(turnDate(app.turn)), x: app.x, y: app.y, name: escapeHtml(app.name) }, true)}</label>`
-      : app?.approved ? `<p class="hint">${interpolate(gettext("(%(x)s, %(y)s) の%(name)sの申請を許しました。企業が建てるのを待っています。"), { x: app.x, y: app.y, name: escapeHtml(app.name) }, true)}</p>` : "";
+      : app?.approved ? `<p class="hint">${interpolate(gettext("(%(x)s, %(y)s) の%(name)sの申請を許しました。企業の建設待ちです。"), { x: app.x, y: app.y, name: escapeHtml(app.name) }, true)}</p>` : "";
     forms.set_retail_policy = `<form class="actions" data-form="set_retail_policy">
         <strong>${gettext("小売り（大きな店の出店）")}</strong>
         <p class="hint">${gettext("百貨店は商業地のマスに企業が採算を見て建てます。許可制にすると企業が申請を出し、許すまで建ちません。禁止すると建ちません（町の商店はどれでも建ちます）。")}</p>

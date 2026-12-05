@@ -198,7 +198,7 @@ msgid "%(name)sの推移"
 msgstr "Trend of %(name)s"
 
 #: server/templates/accounts/account.html:25
-msgid "%(name)sを手放すと、島は持ち主のいない無人の島として世界に残り、このアカウントで新しい国を建てられます。手放した国には戻れません。"
+msgid "%(name)sを手放すと、島は持ち主のいない島として残り続けます。このアカウントで新しい国を建てられます。手放した国には戻れません。"
 msgstr "If you give up %(name)s, the island remains in the world as an uninhabited island with no owner, and you can found a new country with this account. You cannot return to a country you have given up."
 
 #: server/templates/web/trade_contracts.html:134
@@ -766,7 +766,7 @@ msgid "AIに遊ばせるときは、アカウントの「AI 用の鍵」で鍵�
 msgstr "When having an AI play, create a key under \"AI key\" in the account, and always have it enter with that key. It can use the JSON API (/api) and the MCP endpoint /mcp. The AI reads the same country information as a person and plays with the same orders and administrative power. Results can be checked from the country summary and the changes since last time."
 
 #: server/templates/accounts/api_keys.html:5
-msgid "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントとして API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。"
+msgid "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントの権限で API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。"
 msgstr "A key for having an AI (such as Claude or ChatGPT) play this country. Give it the key instead of the password, and the AI can use the API and MCP endpoints as this account. What it can see and what orders it can give are the same as a person playing on screen."
 
 #: server/templates/accounts/api_keys.html:23
@@ -896,7 +896,7 @@ msgid "GDP の内訳"
 msgstr "GDP breakdown"
 
 #: server/templates/web/top.html:40
-msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで直して比べています）。"
+msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。"
 msgstr "Sorted by GDP, largest first (countries that cannot be converted for lack of an exchange rate come last). Click a column name to sort by it. Change vs. previous shows the rise or fall from the previous turn's GDP ranking (the previous turn's GDP is also converted at the current rate for comparison)."
 
 #: server/web/reports.py:142
@@ -1281,7 +1281,7 @@ msgid "{count} 人"
 msgstr "{count} people"
 
 #: server/web/order_confirm.py:465
-msgid "{count} 人{clipped}を強制的に移します。出る所 {leave}。着く所 {reach}。"
+msgid "{count} 人{clipped}を強制的に移します。出発地:{leave} / 到着地:{reach}。"
 msgstr "Forcibly relocate {count} people{clipped}. Leaving: {leave}. Arriving: {reach}."
 
 #: server/web/server_status.py:183
@@ -1489,7 +1489,7 @@ msgid "{missing} が要ります"
 msgstr "{missing} is required"
 
 #: server/web/overview.py:1068
-msgid "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
+msgid "{names}は、買いたい量に対して売りが足りませんでした。作る施設を建てるか、国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出してください。"
 msgstr "Sellers could not supply the amount {names} wanted to buy. Build a facility that makes it, or, if the national warehouse has stock, put it up for sale via \"National warehouse trading\" on the market screen"
 
 #: server/web/founding.py:203
@@ -1913,7 +1913,7 @@ msgid "。打てる手: "
 msgstr ". Available moves: "
 
 #: server/web/overview.py:502
-msgid "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
+msgid "。栄養の不足は {months} か月分です。栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
 msgstr ". The nutrition shortfall is {months} months' worth; people start dying at {deaths} months' worth"
 
 #: server/web/mcp.py:677
@@ -4684,7 +4684,7 @@ msgid "中央銀行の買い支えと売り支え"
 msgstr "Central Bank Passive Trading"
 
 #: server/templates/web/help_fx.html:62
-msgid "中央銀行の買い支えと売り支えは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの動きをならします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動くわけ」）。"
+msgid "中央銀行の買い支えと売り支えは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの値動きをゆるやかにします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動くわけ」）。"
 msgstr "The central bank's passive trading is to allow exchange even when there is only one trading company on the island and buying and selling do not match, and it smooths rate movements. Continuing to sell foreign currency requires foreign currency, so when foreign currency runs out, the support is gone (see \"Why Currencies Move\" below)."
 
 #: server/templates/web/help_fx.html:93
@@ -11614,7 +11614,7 @@ msgid "建国できませんでした: {data}"
 msgstr "Could not found the nation: {data}"
 
 #: server/templates/web/help_hakoniwa.html:93
-msgid "建国で政治体制・国家元首の形・経済体制を選びます。民主主義には選挙と議会があり、大きな命令は採決を通す必要があります。憲法や経済体制も変更できます。"
+msgid "建国で政治体制・元首の制度・経済体制を選びます。民主主義には選挙と議会があり、大きな命令は採決を通す必要があります。憲法や経済体制も変更できます。"
 msgstr "At founding you choose the political regime, the form of head of state, and the economic system. Democracy has elections and a parliament, and major orders must pass a vote. The constitution and economic system can also be changed."
 
 #: server/templates/web/help.html:746
@@ -20846,7 +20846,7 @@ msgid "送る国が「貿易」のお金の援助の命令で送ります。自�
 msgstr "The sending country sends by the money aid order under Trade. It is not sent automatically. You can check the total delivered in the treaty column."
 
 #: server/templates/web/treaty_propose_form.html:59
-msgid "送る国は、約束した通貨を支払えるだけ持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。"
+msgid "送る国は、支払いに足りるだけの通貨を持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。"
 msgstr "The sending country must hold enough of the promised currency to pay. For foreign currency aid, prepare that currency before sending. This clause is money aid. Goods aid sent by a separate order is, when delivered, offered for sale on the receiving country's market."
 
 #: server/templates/web/help.html:2081

@@ -46,7 +46,7 @@ msgid "%(name)s（1%(unit)sあたり、0 で上限なし）"
 msgstr "%(name)s (per 1 %(unit)s; 0 means no cap)"
 
 #: server/static/js/island/orders.js:505
-msgid "(%(x)s, %(y)s) の%(name)sの申請を許しました。企業が建てるのを待っています。"
+msgid "(%(x)s, %(y)s) の%(name)sの申請を許しました。企業の建設待ちです。"
 msgstr "Approved the application for %(name)s at (%(x)s, %(y)s). Waiting for the company to build it."
 
 #: server/static/js/island/orders.js:252

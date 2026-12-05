@@ -500,7 +500,7 @@ def hunger_text(row: dict[str, Any]) -> str:
         text += gettext("いまは食べられていますが、体はまだ戻っていません")
     if row["months"] > 0:
         text += gettext(
-            "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
+            "。栄養の不足は {months} か月分です。栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
         ).format(months=f"{row['months']:.1f}", deaths=f"{row['deaths_from']:g}")
         if row["at_risk"] > 0:
             text += gettext("（この不足までに、累計で {risk}% が持ちこたえられません）").format(
@@ -1066,8 +1066,8 @@ def next_steps(
             _step(
                 "unmet",
                 gettext(
-                    "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、"
-                    "国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
+                    "{names}は、買いたい量に対して売りが足りませんでした。作る施設を建てるか、"
+                    "国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出してください。"
                 ).format(names=names),
                 "market",
                 island,
