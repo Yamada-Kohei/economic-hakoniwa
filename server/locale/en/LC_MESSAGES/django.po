@@ -120,11 +120,11 @@ msgid "%(done)s / %(count)s 回"
 msgstr "%(done)s / %(count)s times"
 
 #: server/templates/web/help.html:1391
-msgid "%(exclusion)s ターンのあいだは銀行が国債を買わず、入札では売れません。新しい発行の売れ残りは、上と同じく中央銀行の引き受けか支出の削減になります。"
+msgid "%(exclusion)s ターンのあいだ銀行は国債を買わないので、入札でも売れません。新しい発行の売れ残りは、上と同じく中央銀行の引き受けか支出の削減になります。"
 msgstr "For %(exclusion)s turns, banks do not buy government bonds and they cannot be sold at auction. Unsold new issues are handled as above: taken up by the central bank, or spending is cut."
 
 #: server/templates/web/help.html:1984
-msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減り、%(turns)s ターンで 0 になって来なくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
+msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、%(turns)s ターンで完全になくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
 msgstr "After %(from)s turns, the amount merchants bring in and buy gradually decreases, reaching 0 after %(turns)s turns, and they stop coming. Before that, set up a way to produce goods on your island or obtain them through trade with other countries."
 
 #: server/templates/web/island_head.html:9
@@ -711,7 +711,7 @@ msgid "AI の建国では、島の形はランダムで、首都は勧められ�
 msgstr "When an AI founds a country, the island shape is random and the capital is at the recommended place. If you want to choose the shape or capital location yourself, found the country first from \"Found a country\" on screen, then leave it to the AI."
 
 #: server/templates/web/help_ai.html:263
-msgid "AI の書いた公電と掲示板の書き込みは、あなたの国の書き込みです。利用規約を守らせてください。"
+msgid "AI の書いた公電と掲示板の書き込みは、あなたの国の書き込みです。AI にも利用規約を守るよう、あらかじめ指示しておいてください。"
 msgstr "Letters and board posts written by an AI are your country's posts. Make it follow the terms of use."
 
 #: server/templates/accounts/api_keys.html:19
@@ -2005,7 +2005,7 @@ msgid "「値段の上限（公共料金など）の変更」で{good}の上限�
 msgstr "Remove the cap on {good}, or raise it above cost, via \"Change Price Caps (Public Charges, etc.)\""
 
 #: server/templates/web/help.html:179
-msgid "「備蓄の放出の決まり」（初めは動いていて、命令で止められます）は、島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかったら、国の倉庫の余りを、施設が要る量まで通常の市場価格で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。"
+msgid "「備蓄の放出の決まり」は初めから有効で、命令で止められます。島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかった場合、国の倉庫の余りを、施設が要る量まで通常の市場価格で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。"
 msgstr "\"Reserve Release Rules\" (running at first, can be stopped by order) — if no facility on the island makes an item (such as coal on an island with no coal), and a facility could not buy it on the market, it offers the state warehouse surplus for sale at the usual price, up to the amount the facility needs. It does not release materials for construction, infrastructure and equipment repair, military reserves, or grain reserves."
 
 #: server/templates/web/help.html:3037
@@ -2475,7 +2475,7 @@ msgid "お金を増やす命令（金融の政策金利を下げる・中央銀�
 msgstr "Orders that increase money (lower the monetary policy rate, central bank government bond purchases, buying in FX intervention)"
 
 #: server/templates/web/help.html:2072
-msgid "お金を送る国は、指定した通貨を支払えるだけ持っている必要があります。"
+msgid "お金を送る国は、支払いに足りるだけの指定した通貨を持っている必要があります。"
 msgstr "The country sending money must hold enough of the specified currency to pay."
 
 #: server/web/rankings.py:70
@@ -2980,7 +2980,7 @@ msgid "つなぎ方"
 msgstr "How to connect"
 
 #: server/templates/web/help_ai.html:71
-msgid "つなぎ方は AI によって違います。どれも、つなぎ先の URL と、鍵を「Bearer 」（Bearer と半角の空白）に続けた値を Authorization という名前で送るように設定します。下の手順は 2026 年 11 月に各社の公式の手引きで確かめたものです。画面の言葉や場所は変わることがあります。"
+msgid "つなぎ方は AI ごとに違いますが、共通するのは、つなぎ先の URL と、鍵の前に「Bearer 」（Bearer と半角スペース）を付けた値を Authorization ヘッダーとして送るよう設定する点です。下の手順は 2026 年 11 月に各社の公式の手引きで確かめたものです。画面の言葉や場所は変わることがあります。"
 msgstr "How to connect differs by AI. In all cases, set it to send the endpoint URL, and the key as a value following \"Bearer \" (Bearer plus a single space) under the name Authorization. The steps below were checked against each company's official guide in November 2026. Screen wording and locations may change."
 
 #: server/templates/web/help_ai.html:285
@@ -3779,7 +3779,7 @@ msgid "ターンの更新は、不具合や機械の故障・停電で止まっ�
 msgstr "Turn updates may stop or be delayed by bugs, machine failures, or power outages. To fix a bug, the world may be rolled back to the previous turn (some orders, events, and posts after that will disappear)."
 
 #: server/templates/web/help_ai.html:235
-msgid "ターンは %(h)s 時間ごとにサーバーが進めます。AI は自分では待てないので、ターンが進んだあとに、あなたが「次のターンを遊んで」と頼みます。次の更新の時刻は、トップの画面と島の画面、whoami で分かります。"
+msgid "ターンは %(h)s 時間ごとにサーバーが進めます。AI はターンの進行を自分で待つことができないので、ターンが進んだあとに、あなたが「次のターンを遊んで」と頼みます。次の更新の時刻は、トップの画面と島の画面、whoami で分かります。"
 msgstr "The server advances turns every %(h)s hours. An AI cannot wait by itself, so after a turn advances, you ask it to \"play the next turn\". The next update time can be found on the top screen, the island screen, and with whoami."
 
 #: server/templates/web/help_ai.html:40
@@ -3969,7 +3969,7 @@ msgid "マスの情報"
 msgstr "Tile information"
 
 #: server/templates/web/help_start.html:83
-msgid "マスを押すと地形・人口・施設の様子。建設・区域・送電線・地名など場所の命令もここから足す。施設ごとの命令は窓の「施設のページで命令を出す」から。「重ねて表示」で人口・電力・インフラなどを色で見る。施設の絵は、農場の段階（手作業・機械化・近代化）と作物、鉱山の掘る物、火力発電所の燃料、建て増しした工場の規模で変わる"
+msgid "マスを押すと、地形・人口・施設の様子が見られます。建設・区域・送電線・地名など、場所への命令もここから出します。施設ごとの命令は窓の「施設のページで命令を出す」から。「重ねて表示」で人口・電力・インフラなどを色で見る。施設の絵は、農場の段階（手作業・機械化・近代化）と作物、鉱山の掘る物、火力発電所の燃料、建て増しした工場の規模で変わる"
 msgstr "Pressing a tile shows its terrain, population, and facilities. Place orders such as construction, zones, power lines, and place names are also added from here. Orders for each facility are issued from \"Issue orders on the facility page\" in the window. With \"Overlay display\" you can view population, electricity, infrastructure, and more in color. A facility's picture changes with the farm's stage (manual, mechanized, modernized) and crop, what a mine digs, a thermal power plant's fuel, and the scale of an expanded factory"
 
 #: server/templates/web/facility.html:11
@@ -4264,7 +4264,7 @@ msgid "上のメニューの「公電」は、国どうしの非公開の便り�
 msgstr "The \"Official Message\" in the top menu is private correspondence between countries. One message is called an \"official message\", and its reply a \"reply message\"."
 
 #: server/templates/web/help.html:968
-msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に同じ重みで分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
+msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に均等に分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
 msgstr "The upper row shows the amount of each good on sale in shops. In a month of shortages, what remains after subtracting the purchases of the state warehouse, factories and trading companies that are filled before households (gray) is the households' share (the colored part). The lower row shows the breakdown of the nutrition households eat. In an ordinary month they eat according to their preferred menu, but in a month when grain is bought first and the share does not reach the preferred amount, the missing nutrition is redistributed to fish, meat and food with the same weights. The total nutrition eaten does not change. The lengths in the figure are an example."
 
 #: server/web/reports.py:714
@@ -4280,7 +4280,7 @@ msgid "上下水道の整備度"
 msgstr "Water & Sewage Development Level"
 
 #: server/templates/web/help.html:3945
-msgid "上下水道の整備度は、その段階へ育つのに要る、町のマスの整備度です。そのほかに、住む人が望む広さで使う床が上限に近いこと、人手不足の働き口、資材もそろえる必要があります。居住上限は、その段階まで床を足せる最大の人数（最低の広さで詰めた数）です。高層都市と超高層都市は、通勤圏に町を新しく置ける空いた平地がないときだけ、ひとりでに育ちます。国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても育ちます（上下水道の整備度は要ります）。"
+msgid "上下水道の整備度は、その段階へ育つのに要る、町のマスの整備度です。そのほかに、住む人が望む広さの床が上限に近いこと、働き手が足りていること、資材がそろっていることが必要です。居住上限は、その段階まで床を足せる最大の人数（最低の広さで詰めた数）です。高層都市と超高層都市は、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても育ちます（上下水道の整備度は要ります）。"
 msgstr "The water & sewage development level is the development level of town tiles needed to grow to that stage. In addition, floor space used at the spaciousness residents want must be close to the cap, there must be jobs short of workers, and materials must be ready. The residential cap is the maximum number of people who can be fitted with floor space added up to that stage (the number packed in at minimum spaciousness). High-Rise Cities and Skyscraper Cities grow on their own only when there is no empty plain within commuting range where a new town can be placed. When built by the state order \"Housing Construction (State Floors)\", they grow even if there is empty plain (the water & sewage development level is still required)."
 
 #: server/templates/web/help.html:2594
@@ -7462,7 +7462,7 @@ msgid "取り下げを命令に追加"
 msgstr "Add Withdrawal to Orders"
 
 #: server/templates/web/help.html:964
-msgid "取り分が好みの量に届かない品目は、届かない分の栄養を残りの品目に同じ重みで振り替えます。"
+msgid "取り分が好みの量に届かない品目は、届かない分の栄養を残りの品目に均等に振り替えます。"
 msgstr "For items whose share does not reach the preferred amount, the nutrition of the shortfall is redistributed to the remaining items with the same weight."
 
 #: server/templates/web/help.html:963
@@ -9377,7 +9377,7 @@ msgid "地図の山のマスで「水力発電所の見込み」、建った発�
 msgstr "On a mountain tile on the map, see \"Hydroelectric Power Plant Outlook\"; at a built power plant, see \"Water Volume\". At a built power plant, the share of that location's water alone and this year's rainfall as a share of a normal year also appear."
 
 #: server/templates/web/help.html:1187
-msgid "地図の畑の色は、その農場の作柄（収穫に実際に掛かる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。"
+msgid "地図の畑の色は、その農場の作柄（実際の収穫量にかかる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。"
 msgstr "The color of fields on the map changes with that farm's crop condition (the multiplier actually applied to harvest, decided by fertility and climate). Fields with a high multiplier are deep green (good harvest); fields with a low multiplier are withered in color (poor harvest / crop failure). The map legend also shows \"Good Harvest Fields\" and \"Poor / Failed Harvest Fields\". Color is appearance only; the harvest itself does not change."
 
 #: server/templates/web/help.html:1136
@@ -10513,7 +10513,7 @@ msgid "家計の層とマスごとの点を、幸福度と同じ人数の重み�
 msgstr "The value averaging household group and per-tile points with the same population weights as happiness. Adding them all up gives happiness. Because each tile is clamped to 0 to the regime cap before averaging, raising an item may not raise happiness. \"Change from 1 year ago\" is the difference from 12 turns ago. \"Full marks\" uses the maximum points of added items and the maximum deduction of subtracted items, at current weights. While weights are being migrated from a previous-version world, they may not match."
 
 #: server/templates/web/help.html:955
-msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）から2つの献立を組みます。一番安く満たす献立は、栄養あたりの値段の安い品目から順に売りの量まで詰めた物です。好みの献立は、品目ごとの好みの重みに、割高なら減らし割安なら増やす値段の効きを掛けて分けた物で、好みの重みは所得で替わり、豊かな層ほど穀物を減らして肉・魚・食品を増やします。食料費の上限に合わせて安い献立から好みの献立へ寄せ、上限が足りれば好みの献立どおり、足りなければその間を取り、好みの献立で足りれば残りの額は手元に残します。次に売りの量（家計の取り分）を上限にし、売り切れた品目で食べられない分は残りの品目に同じ重みで分け直します。そのうえで指値を付けて島の市場へ注文し、品不足なら同じ食料費で買える量まで高く買います。売りに出ていない品目は同じ式で買いたい量を記録し、作り手と商社を呼ぶ合図にします。飢えた家計は、預金を足した食料費で、ほかの層の分にも手を伸ばして買い上がります。"
+msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）から2つの献立を組みます。一番安く満たす献立は、栄養あたりの値段の安い品目から順に売りの量まで詰めた物です。好みの献立は、品目ごとの好みの重みに、割高なら減らし割安なら増やす値段の効きを掛けて分けた物で、好みの重みは所得で替わり、豊かな層ほど穀物を減らして肉・魚・食品を増やします。食料費の上限に合わせて安い献立から好みの献立へ寄せ、上限が足りれば好みの献立どおり、足りなければその間を取り、好みの献立で足りれば残りの額は手元に残します。次に売りの量（家計の取り分）を上限にし、売り切れた品目で食べられない分は、残りの品目に均等に分け直します。そのうえで指値を付けて島の市場へ注文し、品不足なら同じ食料費で買える量まで高く買います。売りに出ていない品目は同じ式で買いたい量を記録し、作り手と商社を呼ぶ合図にします。飢えた家計は、預金を足した食料費で、ほかの層の分にも手を伸ばして買い上がります。"
 msgstr "Each household layer builds two menus from the nutrition it needs each month (the number of people in the layer x the amount one person eats in a month). The cheapest menu that meets it fills goods in order of cheapest price per nutrition, up to the amount offered for sale. The preferred menu divides by each good's preference weight, adjusted by a price effect that reduces expensive goods and increases cheap ones; preference weights change with income, and richer layers reduce grain and increase meat, fish and food. The menu is shifted from the cheapest toward the preferred within the food budget cap: if the cap reaches the preferred menu, it follows the preference; if not, it takes a point in between; if the preferred menu leaves money over, the rest stays in hand. Next, the amount offered for sale (the households' share) is the cap, and nutrition that cannot be eaten from sold-out goods is redistributed to the remaining goods with the same weights. Orders are then placed on the island market with limit prices, and in a shortage households buy up to the amount the same food budget can buy. For goods not offered for sale, the amount they would buy is recorded by the same formula, as a signal calling producers and trading companies. Starving households add their deposits to the food budget and reach into other layers' shares to buy."
 
 #: server/templates/web/help.html:912
@@ -11496,7 +11496,7 @@ msgid "座標の目盛りを出す・消す"
 msgstr "Show / hide the coordinate grid"
 
 #: server/templates/web/help.html:1374
-msgid "建ち始めるときに見込みの額を先に払い、完成したときに、実際にかかった設備の額で計算し直して足りない分を足します。多く払っていた分は返させません。"
+msgid "建ち始めるときに見込みの額を先に払い、完成したときに、実際にかかった設備の額で計算し直して足りない分を足します。多く払っていた分は返しません。"
 msgstr "The expected amount is paid in advance when construction starts, and when it is complete, it is recalculated at the actual equipment cost and any shortfall is added. Overpaid amounts are not reclaimed."
 
 #: server/templates/web/help.html:3439
@@ -15388,7 +15388,7 @@ msgid "海運業の船の買い替え"
 msgstr "Replacement of shipping business ships"
 
 #: server/templates/web/help.html:1767
-msgid "海運業は設備を持ちませんが、輸送船には寿命（300ターン）があります。寿命まで24ターン以内になった船は、実際に使っている隻数の分だけ前もって買い替えます。"
+msgid "海運業は設備を持ちませんが、輸送船には寿命（300ターン）があります。寿命まで残り24ターンを切った船は、実際に使っている隻数の分だけ前もって買い替えます。"
 msgstr "A shipping business has no facilities, but Transport Ships have a lifespan (300 turns). Ships within 24 turns of their lifespan are replaced in advance, only for the number actually in use."
 
 #: server/templates/web/help.html:863
@@ -16407,7 +16407,7 @@ msgid "町は村・町・都市・大都市・高層都市・超高層都市の�
 msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the \"Town Stages\" table of the ordinary guide). Towns grow into a High-Rise City or Skyscraper City only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward."
 
 #: server/templates/web/help.html:3940
-msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、ひとりでに育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。"
+msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。"
 msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the table below). Towns grow into a High-Rise City or Skyscraper City on their own only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward. However, when built by the state order \"Housing Construction (State Floors)\", they can be built up to High-Rise City or Skyscraper City even if there is empty plain."
 
 #: server/templates/web/facilities.html:10
@@ -18312,7 +18312,7 @@ msgid "船は島に1つの海運業が持ち、初めは輸送船 %(ships)s 隻�
 msgstr "Ships are held by one shipping industry on the island, starting with %(ships)s transport ships. One ship can carry %(cap)s tons per voyage."
 
 #: server/templates/web/help.html:1799
-msgid "船は空で売る国の港へ行って積んで戻り、実際に走る時間の分だけ使います。近い島へは、1ターンに何度も行き来できます。"
+msgid "船は空荷で売る国の港へ行き、積んで戻り、実際に走る時間の分だけ使います。近い島へは、1ターンに何度も行き来できます。"
 msgstr "Ships go empty to the selling country's port, load and return, and are used only for the time actually running. To a nearby island, multiple round trips can be made per turn."
 
 #: server/templates/web/help.html:1806
@@ -18393,7 +18393,7 @@ msgid "艦隊は、行き先の区画まで直線で進みます。"
 msgstr "A fleet proceeds in a straight line to the destination sector."
 
 #: server/templates/web/help.html:3330
-msgid "艦隊は同じ種類の艦を1隻から10隻まで束ねます。乗員と艦は、隻数分そろえる必要があります。"
+msgid "艦隊は同じ種類の艦を1隻から10隻まで束ねます。艦も乗員も、隻数分そろえる必要があります。"
 msgstr "A fleet bundles 1 to 10 ships of the same type. Crew and ships must be ready for the number of ships."
 
 #: server/templates/web/help.html:3328
@@ -20679,7 +20679,7 @@ msgid "近くの発電所との分け合い"
 msgstr "Sharing with Nearby Power Plants"
 
 #: server/templates/web/help.html:2808
-msgid "近づく速さは、ふつう目標との差の6分の1ずつです。体制によって速さが違い、民主主義は下がる動きが遅く、全体主義は上がる動きも下がる動きも速くなります。"
+msgid "ふつうは、毎ターン目標との差の6分の1ずつ近づきます。体制によって速さが違い、民主主義は下がる動きが遅く、全体主義は上がる動きも下がる動きも速くなります。"
 msgstr "The speed of approach is normally one sixth of the difference from the target each time. The speed differs by regime: Democracy is slow to fall, and Totalitarianism is fast both rising and falling."
 
 #: server/templates/web/diplomacy.html:56
