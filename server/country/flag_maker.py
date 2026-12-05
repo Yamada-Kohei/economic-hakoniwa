@@ -17,52 +17,58 @@ import zlib
 from collections.abc import Callable
 from typing import Any
 
+from django.utils.translation import gettext, gettext_noop
+
 WIDTH, HEIGHT = 240, 160  # 3:2
 UNIT = WIDTH / 90  # 90×60 の升目 1 つの画素
 SAMPLES = ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75))
 
 # 模様: id → (名前, 使う色の数)
 PATTERNS: dict[str, tuple[str, int]] = {
-    "plain": ("無地", 1),
-    "h2": ("横の二色", 2),
-    "h3": ("横の三色", 3),
-    "v3": ("縦の三色", 3),
-    "band": ("横の帯", 2),
-    "cross": ("十字", 2),
-    "center_cross": ("真ん中の十字", 2),
-    "diagonal": ("斜めの二色", 2),
-    "triangle": ("竿の側に三角", 3),
-    "border": ("縁取り", 2),
-    "canton": ("左上に四角", 2),
-    "saltire": ("斜めの十字", 2),
+    "plain": (gettext_noop("無地"), 1),
+    "h2": (gettext_noop("横の二色"), 2),
+    "h3": (gettext_noop("横の三色"), 3),
+    "v3": (gettext_noop("縦の三色"), 3),
+    "band": (gettext_noop("横の帯"), 2),
+    "cross": (gettext_noop("十字"), 2),
+    "center_cross": (gettext_noop("真ん中の十字"), 2),
+    "diagonal": (gettext_noop("斜めの二色"), 2),
+    "triangle": (gettext_noop("竿の側に三角"), 3),
+    "border": (gettext_noop("縁取り"), 2),
+    "canton": (gettext_noop("左上に四角"), 2),
+    "saltire": (gettext_noop("斜めの十字"), 2),
 }
 # 紋章: id → 名前
 EMBLEMS: dict[str, str] = {
-    "none": "なし",
-    "circle": "円",
-    "star": "星",
-    "crescent": "三日月と星",
-    "shield": "盾",
-    "diamond": "菱形",
-    "sun": "日の光",
-    "mountain": "山並み",
+    "none": gettext_noop("なし"),
+    "circle": gettext_noop("円"),
+    "star": gettext_noop("星"),
+    "crescent": gettext_noop("三日月と星"),
+    "shield": gettext_noop("盾"),
+    "diamond": gettext_noop("菱形"),
+    "sun": gettext_noop("日の光"),
+    "mountain": gettext_noop("山並み"),
 }
 # 紋章の場所: id → 名前
-PLACES: dict[str, str] = {"center": "真ん中", "hoist": "竿の側", "canton": "左上"}
+PLACES: dict[str, str] = {
+    "center": gettext_noop("真ん中"),
+    "hoist": gettext_noop("竿の側"),
+    "canton": gettext_noop("左上"),
+}
 # すぐ選べる色（ほかの色も #rrggbb で選べる）
 COLORS: list[tuple[str, str]] = [
-    ("#c0392b", "赤"),
-    ("#e4572e", "朱"),
-    ("#ca6f1e", "橙"),
-    ("#f1c40f", "黄"),
-    ("#1e8449", "緑"),
-    ("#148f77", "青緑"),
-    ("#5dade2", "水色"),
-    ("#2874a6", "青"),
-    ("#1b2a5c", "藍"),
-    ("#7d3c98", "紫"),
-    ("#f8f9f9", "白"),
-    ("#17202a", "黒"),
+    ("#c0392b", gettext_noop("赤")),
+    ("#e4572e", gettext_noop("朱")),
+    ("#ca6f1e", gettext_noop("橙")),
+    ("#f1c40f", gettext_noop("黄")),
+    ("#1e8449", gettext_noop("緑")),
+    ("#148f77", gettext_noop("青緑")),
+    ("#5dade2", gettext_noop("水色")),
+    ("#2874a6", gettext_noop("青")),
+    ("#1b2a5c", gettext_noop("藍")),
+    ("#7d3c98", gettext_noop("紫")),
+    ("#f8f9f9", gettext_noop("白")),
+    ("#17202a", gettext_noop("黒")),
 ]
 DEFAULT: dict[str, Any] = {
     "pattern": "h3",
@@ -83,10 +89,10 @@ class DesignError(ValueError):
 def choices() -> dict[str, Any]:
     """画面が並べる選べる物（模様・紋章・場所・色）と、初めに出す形。"""
     return {
-        "patterns": [{"id": k, "name": n, "colors": c} for k, (n, c) in PATTERNS.items()],
-        "emblems": [{"id": k, "name": n} for k, n in EMBLEMS.items()],
-        "places": [{"id": k, "name": n} for k, n in PLACES.items()],
-        "colors": [{"value": v, "name": n} for v, n in COLORS],
+        "patterns": [{"id": k, "name": gettext(n), "colors": c} for k, (n, c) in PATTERNS.items()],
+        "emblems": [{"id": k, "name": gettext(n)} for k, n in EMBLEMS.items()],
+        "places": [{"id": k, "name": gettext(n)} for k, n in PLACES.items()],
+        "colors": [{"value": v, "name": gettext(n)} for v, n in COLORS],
         "default": DEFAULT,
     }
 
@@ -95,24 +101,24 @@ def normalize(design: Any) -> dict[str, Any]:
     """送られた形を確かめて、足りない所を既定で埋めた写し（おかしければ DesignError）。"""
     if not isinstance(design, dict):
         raise DesignError(
-            "旗の形は {pattern, colors, emblem, emblem_color, emblem_at} で送ってください"
+            gettext("旗の形は {pattern, colors, emblem, emblem_color, emblem_at} で送ってください")
         )
     out = {**DEFAULT, **{k: v for k, v in design.items() if v is not None}}
     if out["pattern"] not in PATTERNS:
-        raise DesignError(f"模様は {'・'.join(PATTERNS)} のどれかです")
+        raise DesignError(gettext("模様は {ids} のどれかです").format(ids=", ".join(PATTERNS)))
     if out["emblem"] not in EMBLEMS:
-        raise DesignError(f"紋章は {'・'.join(EMBLEMS)} のどれかです")
+        raise DesignError(gettext("紋章は {ids} のどれかです").format(ids=", ".join(EMBLEMS)))
     if out["emblem_at"] not in PLACES:
-        raise DesignError(f"紋章の場所は {'・'.join(PLACES)} のどれかです")
+        raise DesignError(gettext("紋章の場所は {ids} のどれかです").format(ids=", ".join(PLACES)))
     colors = out["colors"]
     if isinstance(colors, str):
         colors = colors.split(",")
     if not isinstance(colors, list) or not colors or len(colors) > 3:
-        raise DesignError("色は 1〜3 つ（#rrggbb）で送ってください")
+        raise DesignError(gettext("色は 1〜3 つ（#rrggbb）で送ってください"))
     colors = [str(c).strip() for c in colors]
     for c in [*colors, str(out["emblem_color"])]:
         if not _HEX.match(c):
-            raise DesignError(f"色は #rrggbb の形で送ってください（{c}）")
+            raise DesignError(gettext("色は #rrggbb の形で送ってください（{c}）").format(c=c))
     # 色が足りない時は既定の色で埋める
     colors = (colors + [c for c in DEFAULT["colors"] if c not in colors])[:3]
     out["colors"] = [c.lower() for c in colors]
