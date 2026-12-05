@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
+{% if mine %}<script type="module" src="{% static 'js/country/flag_maker.js' %}"></script>{% endif %}
 {% include "web/report_header.html" %}
 {% with c=country %}
 <div class="country-page">
@@ -180,5 +181,4 @@
 {% endif %}
 </div>
 {% endwith %}
-{% if mine %}<script type="module" src="{% static 'js/country/flag_maker.js' %}"></script>{% endif %}
 {% endblock %}
