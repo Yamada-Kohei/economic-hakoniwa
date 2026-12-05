@@ -308,3 +308,25 @@ def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
     kinds = [r["kind"] for r in rows]
     assert "bonds_due" not in kinds
     assert "unmet" in kinds
+
+
+def test_unmet_goods_get_a_row_each_with_what_to_build(world):
+    """買いたかった量のうち買えなかった割合の大きい財は、作る施設の名前と地図へのリンクつきで
+    1 件ずつ出る（少しの取りこぼしは出さない。島で作れない財は貿易の画面へ）。
+    2026-12-06 Steam 版の試しから。"""
+    (_, _, _), (island, _, _) = _players(world)
+    defs = get_game().defs
+    wood = defs.name("goods", "wood", "ja")
+    goods = [
+        {"good": "grain", "name": "穀物", "demand": 100.0, "unmet": 1.0},
+        {"good": "wood", "name": wood, "demand": 100.0, "unmet": 62.0},
+        {"good": "crude_oil", "name": "原油", "demand": 100.0, "unmet": 30.0},
+    ]
+    rows = todo._unmet_goods(island, goods)
+    assert [r["good"] for r in rows][:1] == ["wood"]  # 割合の大きい順。1% の穀物は出ない
+    assert "grain" not in [r["good"] for r in rows]
+    first = rows[0]
+    assert first["kind"] == "unmet_good" and "62%" in first["text"]
+    assert first["makers"] and all(n in first["text"] for n in first["makers"])
+    assert first["url"].endswith("#island-map")
+    assert todo.RANK["unmet"] < todo.RANK["unmet_good"] < todo.RANK["unemployment"]

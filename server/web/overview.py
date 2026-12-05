@@ -422,6 +422,7 @@ def _goods(
         "observed_turn",
         "change",
         "volume",
+        "demand",
         "unmet",
         "production",
         "stock",
@@ -500,7 +501,8 @@ def hunger_text(row: dict[str, Any]) -> str:
         text += gettext("いまは食べられていますが、体はまだ戻っていません")
     if row["months"] > 0:
         text += gettext(
-            "。栄養の不足は {months} か月分です。栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
+            "。栄養の不足は {months} か月分です。"
+            "栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
         ).format(months=f"{row['months']:.1f}", deaths=f"{row['deaths_from']:g}")
         if row["at_risk"] > 0:
             text += gettext("（この不足までに、累計で {risk}% が持ちこたえられません）").format(
