@@ -350,7 +350,7 @@ export class OrderQueue {
       .filter((s) => !this.good || s.good === this.good)
       .map((s) => {
         const last = s.last;
-        const result = last ? `<p>${interpolate(gettext("前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"), { offered: escapeHtml(last.offered), filled: escapeHtml(last.filled), spent: escapeHtml(last.spent) }, true)}${last.reason_name ? interpolate(gettext("・減らしたわけ %(reason)s"), { reason: escapeHtml(last.reason_name) }, true) : ""}${last.paused ? interpolate(gettext("・休止（%(why)s）"), { why: last.paused === "manual" ? gettext("同じ品目の命令") : gettext("逆の向きの注文") }, true) : ""}</p>` : "";
+        const result = last ? `<p>${interpolate(gettext("前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"), { offered: escapeHtml(last.offered), filled: escapeHtml(last.filled), spent: escapeHtml(last.spent) }, true)}${last.reason_name ? interpolate(gettext("・減らした理由 %(reason)s"), { reason: escapeHtml(last.reason_name) }, true) : ""}${last.paused ? interpolate(gettext("・休止（%(why)s）"), { why: last.paused === "manual" ? gettext("同じ品目の命令") : gettext("逆の向きの注文") }, true) : ""}</p>` : "";
         return `<div><p>${escapeHtml(s.text)}</p>${result}<button type="button" data-edit-standing="${escapeHtml(s.good)}">${gettext("変更する")}</button><button type="button" data-stop-standing="${escapeHtml(s.good)}">${gettext("止める命令")}</button></div>`;
       }).join("");
     return {

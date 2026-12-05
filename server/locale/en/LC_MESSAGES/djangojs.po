@@ -128,7 +128,7 @@ msgid "・決まった買い（1年）%(standing)s・穀物の買い足し（去
 msgstr " - standing purchases (1 year) %(standing)s - grain top-up purchases (last year) %(refill)s"
 
 #: server/static/js/island/orders.js:353
-msgid "・減らしたわけ %(reason)s"
+msgid "・減らした理由 %(reason)s"
 msgstr " - reduced because: %(reason)s"
 
 #: server/static/js/island/orders.js:28
