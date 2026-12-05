@@ -5787,8 +5787,7 @@ class Market(IslandStage):
         )
         quoted = set()
         # W-330: 売りのない月に買いの指値だけで値段を上げるのは、作る・輸入する・参入する売り手の
-        # 候補がその値段まで出てくるときだけ（下の wanted の上げと同じ止め）。
-        # 財 → 気配の前の値段と記録
+        # 候補がいるときだけ。財 → 気配の前の値段と記録
         rise_needs_supplier = bool(ctx.config.get("market").get("quote_rise_needs_supplier", False))
         rising: dict[str, tuple[int, MarketRecord]] = {}
         wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
@@ -5906,13 +5905,15 @@ class Market(IslandStage):
                 floors.append(entering)
             return floors
 
-        # W-330: 買いの指値だけの気配で上げた財も、売り手の候補が前の値段以上にいなければ上げない。
-        # 前は誰も作れず輸入もない財（売り手のいない輸送船）を海運業が値幅の上端で買いに出続け、
-        # 値段が 1 か月 1 割ずつ上がり続けた（Steam 版の 40 年の通しで 1.95 億 → 1,697 億、国営の
-        # 海運業への出資が膨らみ中央銀行が国債 561 億を引き受けた）
+        # W-330: 買いの指値だけの気配で上げた財も、作る施設・輸入・参入の売り手の候補が
+        # 1 つもなければ上げない（いくら上げても売り手は出てこない）。前は誰も作れず輸入もない
+        # 財（売り手のいない輸送船）を海運業が値幅の上端で買いに出続け、値段が 1 か月 1 割ずつ
+        # 上がり続けた（Steam 版の 40 年の通しで 1.95 億 → 1,697 億、国営の海運業への出資が
+        # 膨らみ中央銀行が国債 561 億を引き受けた）。候補が今の値段より安い所にいるだけのとき
+        # （原料待ちなどで作っていない）は止めない（1 回目の測り w330-quote-rise-1205 で、
+        # 止めると鋼鉄・機械・化学品などの長い品切れが増えた）
         for good, (before, record) in sorted(rising.items()):
-            floors = candidates(good, before)
-            if not (floors and min(floors) >= before):
+            if not candidates(good, before):
                 prices[good] = record.price = before
                 record.kind = PRICE_CARRY
         for good in sorted(wanted):

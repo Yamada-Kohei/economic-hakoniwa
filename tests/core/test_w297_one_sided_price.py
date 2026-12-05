@@ -82,7 +82,7 @@ def test_one_sided_quotation_leaves_controlled_and_special_sales_alone(game, mon
     ("floors", "entering", "expected"),
     [
         ([], None, 1000),  # 作る施設も参入も輸入もない財は、買いの指値だけでは上がらない
-        ([900], None, 1000),  # 今の値段より安く作れる施設がいるなら、上げずに作るのを待つ
+        ([900], None, 1100),  # 作れる施設がいれば（原料待ちなどで作っていなくても）止めない
         ([2000], None, 1100),  # 今の値段では作れない施設は、作れる値段へ上がる
         ([], 1500, 1100),  # 参入に見合う値段が今より上なら上がる
     ],
@@ -91,7 +91,7 @@ def test_one_sided_quotation_leaves_controlled_and_special_sales_alone(game, mon
 def test_bid_only_quote_rises_only_toward_a_supplier(
     game, monkeypatch, floors, entering, expected, enabled
 ):
-    """W-330: 売りのない月の買いの指値だけの気配は、売り手の候補がいるときだけ値段を上げる。"""
+    """W-330: 売りのない月の買いの指値だけの気配は、売り手の候補が 1 つもなければ値段を上げない。"""
     from hakoniwa_core.modules import firms
 
     monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
