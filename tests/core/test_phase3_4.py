@@ -1248,3 +1248,23 @@ def test_price_search_without_sellers_stops_at_the_cap(game, price_cap_case):
     island.policy.price_cap.clear()
     assert search(cap) > cap
     assert market_mod.NO_SELLERS not in island.economy.ext
+
+
+def test_cap_and_floor_reasons_show_prices_per_shown_unit(game):
+    """上限・下限の断りの文の値段は、命令の画面と同じ見せる単位で出す（公開世界 #34/16: 化学品の上限
+    1 トン 10,000 の命令が「上限 250000 は下限 300000 より」と計算の単位のまま出た）。"""
+    defs = game.defs
+    scale = defs.display_scale("chemicals")
+    assert scale > 1
+    text = format_log(
+        defs,
+        "reason_cap_below_floor",
+        {"good": "chemicals", "price": 10_000 * scale, "floor": 12_000 * scale},
+    )
+    assert "10,000" in text and "12,000" in text and str(10_000 * scale) not in text
+    text = format_log(
+        defs,
+        "reason_floor_above_cap",
+        {"good": "chemicals", "price": 12_000 * scale, "cap": 10_000 * scale},
+    )
+    assert "12,000" in text and "10,000" in text
