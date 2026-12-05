@@ -395,3 +395,37 @@ def test_planning_again_or_after_reload_adds_no_second_reply(game, warmed):  # n
         for i in ids:
             mine = [o for o in again[i].orders if o[0] in replies.REPLY_KINDS]
             assert mine == [], (i, mine)
+
+
+def test_answers_go_before_own_proposals_and_wait_for_admin(game, warmed):  # noqa: F811
+    """行政力（1 ターンに 1〜5）の足りない月に遅れるのは自分から始める申し込みのほう: 行政力を
+    使わない断る・札が先、次に受ける、最後に申し込み直しと自分からの申し込み。前の月の答えが列に
+    残っている間は、自分からは申し込まない。"""
+    world, quarter, ids = _busy_world(game, warmed)
+    out = _replies_of(game, world, quarter, ids)[NPC]
+    kinds = [k for k, _, _ in out]
+    assert [r for _, _, r in out if "お願いしたい" in r]  # 自分の不足からの申し込み
+    cost = {k: game.defs.orders[k]["admin_cost"] for k in kinds}
+    ranks = [(cost[k] > 0, k not in replies.ANSWERS) for k in kinds]
+    assert ranks == sorted(ranks)
+    world.islands[NPC].orders.append(
+        OrderState(id=99_999, seq=1, kind="accept_contract", payload={"contract": 1})
+    )
+    own = [r for k, _, r in _replies_of(game, world, quarter, ids)[NPC] if "お願いしたい" in r]
+    assert own == []
+
+
+def test_declines_when_admin_is_used_up(game, warmed):  # noqa: F811
+    """受けるには行政力が 1 要る。2 か月分の行政力を答えで使い切っていたら、受けられる申し込みも
+    「事務の手が回らない」と断る（列で何か月も待たせない）。"""
+    world, quarter, ids = _busy_world(game, warmed)
+    out = _replies_of(game, world, quarter, ids)[NPC]
+    assert any(k == "accept_contract" for k, _, _ in out)
+    world.islands[NPC].stats["admin_power"] = 1
+    for n in range(replies.ANSWER_MONTHS):  # 行政力 1 の 2 か月分の答えが列に残っている
+        world.islands[NPC].orders.append(
+            OrderState(id=99_990 + n, seq=1 + n, kind="accept_contract", payload={"contract": 1})
+        )
+    out = _replies_of(game, world, quarter, ids)[NPC]
+    assert not any(k == "accept_contract" for k, _, _ in out)
+    assert any(k == "cancel_contract" and "事務" in r for k, _, r in out)

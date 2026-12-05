@@ -123,24 +123,76 @@ def replies_ministry(ctx: Context) -> dict[int, list[Proposal]]:
         )
         _remember_broken(ctx.world, i, memory)
         proposals: list[Proposal] = []
-        proposals += _contract_replies(ctx, island, memory)
+        proposals += _contract_replies(ctx, island, memory, _admin_room(ctx, island))
         proposals += _change_replies(ctx, island, memory)
         proposals += _treaty_replies(ctx, island, memory)
         proposals += _tender_bids(ctx, island, memory)
         # 自分からの申し込みは 3 か月に 1 度。同じ月をもう一度決めても（保存して再開・やり直し）、
         # 2 件目を出さない
-        if ctx.calendar.quarter_start and memory.get("own_turn") != ctx.calendar.turn:
+        # 前の月の答えが行政力の足りなさで残っている間は、新しく申し込まない（答えを先に）
+        if (
+            ctx.calendar.quarter_start
+            and memory.get("own_turn") != ctx.calendar.turn
+            and not _answers_waiting(island)
+        ):
             memory["own_turn"] = ctx.calendar.turn
             proposals += _own_proposals(ctx, island, memory)
         _forget_old(ctx, memory)
-        out[i] = proposals
+        out[i] = _in_admin_order(ctx, proposals)
     return out
+
+
+ANSWER_MONTHS = 2  # 受けた答えが届くまでの月の数の上限（行政力の何か月分まで受けるか）
+# 届いた申し込みへの答え（自分から始める申し込み・申し込み直しより先に実行する）
+ANSWERS = frozenset(
+    {"accept_contract", "cancel_contract", "accept_contract_change", "sign_treaty", "refuse_treaty"}
+)
+
+
+def _admin_room(ctx: Context, island: IslandState) -> int:
+    """これから受けられる数: 前の月の行政力（統計 admin_power）の 2 か月分から、列に残った答えの
+    分を引いたもの。列は残った答えを先に実行するので、ここまでなら申し込みから 2 か月のうちに
+    届く（今月の分を超えた答えは、次の月に回る）。"""
+    from hakoniwa_core.state import ORDER_PENDING
+
+    power = max(1, int(island.stats.get("admin_power", 1)))
+    left = sum(
+        ctx.defs.orders.get(o.kind, {}).get("admin_cost", 1)
+        for o in island.orders
+        if o.status == ORDER_PENDING and o.kind in ANSWERS
+    )
+    return ANSWER_MONTHS * power - left
+
+
+def _answers_waiting(island: IslandState) -> bool:
+    """届いた申し込みへの答えの命令が、行政力が足りず列に残っているか。"""
+    from hakoniwa_core.state import ORDER_PENDING
+
+    return any(o.status == ORDER_PENDING and o.kind in ANSWERS for o in island.orders)
+
+
+def _in_admin_order(ctx: Context, proposals: list[Proposal]) -> list[Proposal]:
+    """命令の列は行政力（1 ターンに 1〜5）の足りない所で止まり、後ろの命令はみな次の月へ回る。
+    そこで、行政力を使わない命令（断る・札）を先に、次に届いた申し込みへの答え（受ける・署名）、
+    最後に自分から始める申し込み（申し込み直し・自分の不足から・添え書きだけの変更の申し込み）の
+    順に並べる。行政力の足りない月に遅れるのは、自分から始める物にする。列に入れる側（Steam の
+    npc.py・測りの台本）は、前の月から残った答えを今月の命令より先に置く（2026-12-05 の測りで、
+    行政力 1 の島で「受ける」が残り、次の月の新しい命令に毎月先を越されて 2〜3 か月遅れた）。"""
+
+    def key(p: Proposal) -> tuple[bool, bool]:
+        cost = ctx.defs.orders.get(p.kind, {}).get("admin_cost", 1)
+        return (cost > 0, p.kind not in ANSWERS)
+
+    return sorted(proposals, key=key)
 
 
 # --- 届いた契約の申し込み -------------------------------------------------------------------------
 
 
-def _contract_replies(ctx: Context, island: IslandState, memory: dict) -> list[Proposal]:
+def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int) -> list[Proposal]:
+    """届いた契約の申し込みに返事をする（古い申し込みから）。受けるには行政力が 1 要る（断るは 0）。
+    2 か月の行政力（room）を使い切ったら、残りは「事務の手が回らない」と断る（列で待たせ続けると、
+    行政力 1 の島に申し込みが重なった月に返事が 3 か月以上届かない。相手は申し込み直せる）。"""
     out: list[Proposal] = []
     answered = memory["answered"]
     for c in _contracts(ctx.world):
@@ -154,6 +206,16 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict) -> list[P
         answered[key] = ctx.calendar.turn
         terms = _terms_of(c, island.id)
         verdict = judge(ctx, island, terms, memory)
+        if verdict.answer == ACCEPT:
+            if room <= 0:
+                verdict = Verdict(
+                    DECLINE,
+                    gettext(
+                        "今月は事務の手が回らず、お受けできません。来月以降に改めてお申し込み"
+                        "ください"
+                    ),
+                )
+            room -= 1
         note = {"note": verdict.reason}
         if verdict.answer == ACCEPT:
             payload: dict[str, Any] = {"contract": c["id"], **note}
