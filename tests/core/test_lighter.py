@@ -28,11 +28,17 @@ def _no_port(game, island):  # noqa: F811
     assert port_of(island, game.config) is None
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.lighter.enabled") is False
+@pytest.fixture
+def lighter_off(game, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(game.config.raw["trade"]["lighter"], "enabled", False)
 
 
-def test_no_port_island_cannot_trade_without_lighters(game, traded):  # noqa: F811
+def test_default_is_on(game):  # noqa: F811
+    """12-06 に入にした（測り lighter2-1206 で線 4 本とも合格）。"""
+    assert game.config.get("trade.lighter.enabled") is True
+
+
+def test_no_port_island_cannot_trade_without_lighters(game, lighter_off, traded):  # noqa: F811
     world = copy.deepcopy(traded[0])
     [bloc] = blocs.blocs(world)
     buyer, seller = world.islands[1], world.islands[2]
