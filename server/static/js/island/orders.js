@@ -409,7 +409,7 @@ export class OrderQueue {
       set_warehouse_release: `
         <form class="actions" data-form="set_warehouse_release">
           <strong>${interpolate(gettext("備蓄の放出の決まり（今: %(state)s）"), { state: p.warehouse_release ? gettext("動いている") : gettext("止めている") }, true)}</strong>
-          <p class="hint">${gettext("島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量までいつもの値段で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。")}</p>
+          <p class="hint">${gettext("島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量まで通常の市場価格で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。")}</p>
           <label><select name="auto"><option value="true">${gettext("始める")}</option><option value="false">${gettext("止める")}</option></select></label>
           <button type="submit">${gettext("命令に追加")}</button>
         </form>`,
