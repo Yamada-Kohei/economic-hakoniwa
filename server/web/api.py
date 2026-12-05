@@ -39,7 +39,16 @@ from server.game import get_game
 from server.letters import services as letter_services
 from server.orders.models import Order
 from server.turns import services as turn_services
-from server.web import budget_guide, display, helptext, order_confirm, overview, rankings, reports
+from server.web import (
+    budget_guide,
+    display,
+    helptext,
+    order_confirm,
+    order_notes,
+    overview,
+    rankings,
+    reports,
+)
 from server.web import chain as chain_views
 from server.web import changes as changes_views
 from server.web import country as country_views
@@ -1113,6 +1122,8 @@ def orders(request, island_id: int):
         payload = item["payload"] = display.order_payload(kind, item.get("payload"), to_game=True)
         result = _check_order(state, kind, payload)
         if result.ok:
+            for note in order_notes.notes(island, state, kind, payload or {}):
+                warnings.append({"index": i, "text": note})
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
@@ -1257,6 +1268,8 @@ def order_items(request, island_id: int):
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
             return _json({"error": text, "details": list(result.details)}, status=400)
         warning = text  # 前の命令が済めば実行できることがあるので受け付ける
+    else:
+        warning = " ".join(order_notes.notes(island, state, kind, payload or {}))
     if body.get("confirm") is not True:
         notes = order_confirm.confirmations(order_confirm.Context(island, state), kind, payload)
         if notes:
@@ -1404,6 +1417,12 @@ def check(request, island_id: int):
         radius = fac.commute_radius(get_game().defs, get_game().config, kind)
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
+    if result.ok:
+        # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
+        # 休む決まった買い）への注意
+        more = order_notes.notes(island, state, body.get("kind"), payload or {})
+        if more:
+            data["notes"] = data.get("notes", []) + more
     return _json(data)
 
 

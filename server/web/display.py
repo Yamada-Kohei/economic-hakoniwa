@@ -2300,6 +2300,13 @@ def warehouse_standing(island) -> dict[str, Any]:
         "stock": gettext("倉庫にない（工事の資材を含む）"),
         "military": gettext("軍の備え"),
     }
+    # 前のターンに休んだわけ（AI 接続の試しで「opposite」だけが出て、わけが読めなかった。12-06）
+    paused = {
+        "manual": gettext("このターンに国の倉庫の売り買いの命令があったので休みました"),
+        "opposite": gettext(
+            "国の倉庫が同じ物を反対向きに出した（穀物の備蓄の入れ替え・放出の売りなど）ので休みました"
+        ),
+    }
     for good, item in sorted(state.items()):
         payload = {
             "good": good,
@@ -2324,6 +2331,8 @@ def warehouse_standing(island) -> dict[str, Any]:
             for key in ("offered", "filled"):
                 last[key] = amount(last[key], good)
             last["reason_name"] = reasons.get(last.get("reason"), "")
+            if last.get("paused"):
+                last["paused_name"] = paused.get(last["paused"], "")
             row["last"] = last
         out[good] = row
     return out
