@@ -15,7 +15,8 @@
 - 売りの代金は自国通貨で払い、島の外に出て消えます（仕訳の種類 merchant。お金が消える場面に数え、
   貿易収支では輸入に入れる）。
 - 商人は同じ品目を、初めの値段 × foreign_merchant.buy_multiplier の指値で買いもします（W-186 回4。
-  島の外への輸出。上限は売りと同じ）。代金は島の外から入るお金で、中央銀行の帳簿から生まれます（仕訳
+  島の外への輸出。上限は売りと同じ）。foreign_merchant.buy_goods の品目は、売らずに買うだけ（島の
+  余った農産物・魚・木材・消費財などが外へ売れる道。12-06、建国から続く赤字と失業の調べ）。代金は島の外から入るお金で、中央銀行の帳簿から生まれます（仕訳
   の種類 merchant_export。貿易収支では輸出）。島の値段は、商人の買い値と売り値の間に収まりやすく
   なります。
 - 戦争で港が封鎖された島には、封鎖の強さ（naval.blockade_share）の割合だけ少なく来ます（前のターンの
@@ -116,8 +117,10 @@ def bids(
     factor *= retail.cpi(island)  # 買い値も島の物価に合わせる（売り値と同じ）
     share = taper(island, config, turn)
     base = initial_prices(defs, config, base_resources(island))
+    settings = config.get("foreign_merchant")
+    goods = set(settings["goods"]) | set(settings.get("buy_goods") or ())
     out = []
-    for good in sorted(config.get("foreign_merchant.goods")):
+    for good in sorted(goods):
         if good not in defs.goods:
             continue
         qty = int(reach(island, cap_of(defs, good)) * share)
