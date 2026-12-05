@@ -516,7 +516,7 @@ msgid "1ターン分より重い命令"
 msgstr "Order heavier than one turn's worth"
 
 #: server/web/mcp.py:1109
-msgid "1マスの中身（地形・人口・インフラの整備度・工事）と、そこの施設の詳しい情報。自分の島なら施設の帳簿と命令に使う値も。施設の expand は、同じマスに同じ施設を建てる命令 build（建て増し・農場の次の段階への工事）の資材と工期、今は通らないわけ problem。自分の施設が生産調整中・生産停止中なら、目標を下げたわけ（在庫の何ターン分か・売れ残り・付け値と費用・安い輸入）と打てる手 slowdown。施設ごとの命令の一覧（actions）は、画面と同じく施設のページ（api_get /api/islands/<島>/facilities/<施設番号>）にある。"
+msgid "1マスの中身（地形・人口・インフラの整備度・工事）と、そこの施設の詳しい情報。自分の島なら施設の帳簿と命令に使う値も。施設の建て増し（expand）は、同じマスに同じ施設を建てる命令 build（建て増し・農場の次の段階への工事）の資材と工期、今は通らない理由（problem）。自分の施設が生産調整中・生産停止中なら、目標を下げた理由（在庫の何ターン分か・売れ残り・付け値と費用・安い輸入）と打てる手 slowdown。施設ごとの命令の一覧（actions）は、画面と同じく施設のページ（api_get /api/islands/<島>/facilities/<施設番号>）にある。"
 msgstr "The contents of one tile (terrain, population, infrastructure levels, construction) and detailed information about the facility there. For your own island it also includes the values used for the facility's books and orders. A facility's expand is the materials and construction time of the build order that builds the same facility on the same tile (an extension, or construction to the next stage of a farm), plus the reason it cannot go through now (problem). If your own facility is under production adjustment or production stop, it also gives the reason the target was lowered (how many turns of stock, unsold goods, bid price and cost, cheap imports) and the moves you can make (slowdown). The list of orders for each facility (actions) is on the facility's page, as on the screen (api_get /api/islands/<island>/facilities/<facility number>)."
 
 #: server/web/rankings.py:60
@@ -1102,7 +1102,7 @@ msgid "check_order で命令を 1 つずつ確かめ、set_orders で命令の�
 msgstr "Use check_order to check orders one by one, and set_orders to replace the whole list of orders. Only up to the administrative power count run per turn, so put urgent items at the top. Orders that look like mistakes (limit prices far from the market, amounts larger than one turn's production, and so on) and irreversible orders such as demolition are not queued; a confirmation message is returned, so if acceptable, resubmit with confirm: true. To add or remove just one, use add_order / remove_order."
 
 #: server/templates/web/help_ai.html:292
-msgid "check_order の答えに、通らないわけが出ます。行政力・お金・置ける場所など、人が画面で出すときと同じ確かめです。AI にわけを読ませて直させてください。"
+msgid "check_order の答えに、通らない理由が出ます。行政力・お金・置ける場所など、人が画面で出すときと同じ確かめです。AI に理由を読ませて直させてください。"
 msgstr "The reply from check_order shows why an order does not pass. The checks are the same as when a person submits on screen: administrative power, money, placeable locations, and so on. Have the AI read the reason and fix it."
 
 #: server/templates/web/help_ai.html:87
@@ -1219,7 +1219,7 @@ msgid "section は {sections} のどれかです"
 msgstr "section must be one of {sections}"
 
 #: server/templates/web/help_ai.html:240
-msgid "summary: 国の要約（今月すべきこと・主な指標・止まった施設とわけ・市場で買えなかった物・飢えている家計・注意・次にすること・並んでいる命令）を読みます。"
+msgid "summary: 国の要約（今月すべきこと・主な指標・止まった施設と理由・市場で買えなかった物・飢えている家計・注意・次にすること・並んでいる命令）を読みます。"
 msgstr "summary: reads the country summary (what to do this month, main indicators, stopped facilities and why, goods that could not be bought on the market, starving households, warnings, what to do next, queued orders)."
 
 #: server/web/mcp.py:1051
@@ -2093,7 +2093,7 @@ msgid "「新しい鍵」に hk_ で始まる長い文字が出ます。これ�
 msgstr "A long string starting with hk_ appears in \"New key\". This is the key. It is never shown again once you leave this screen, so copy it at once and put it in the AI settings."
 
 #: server/templates/web/help_start.html:101
-msgid "「施設」の状態で、人手・原料・電力・お金のどれかを見ます。下の「施設の状態の言葉」に、わけごとの打つ手があります。"
+msgid "「施設」の状態で、人手・原料・電力・お金のどれかを見ます。下の「施設の状態の言葉」に、理由ごとの打つ手があります。"
 msgstr "In the state of \"Facilities\", look at one of labor, raw materials, electricity and money. Below, in \"Words for facility states\", there are moves for each reason."
 
 #: server/templates/web/help.html:1588
@@ -2306,7 +2306,7 @@ msgid "いつでも。絵（PNG）を国のページで上げられます（管�
 msgstr "Any time. An image (PNG) can be uploaded on the country page (if the administrator judges it inappropriate, it returns to a temporary image)"
 
 #: server/templates/web/help.html:869
-msgid "いつもの値段と買い方"
+msgid "買い値の平均と買い方"
 msgstr "Usual price and buying method"
 
 #: server/web/server_status.py:386
@@ -2590,7 +2590,7 @@ msgid "この体制では幸福度の上限は %(cap)s です。"
 msgstr "Under this regime, the happiness cap is %(cap)s."
 
 #: server/templates/web/help.html:1192
-msgid "この命令は、自分の島のマスの欄で施設を選ぶと出る「建て増し」か「（段階）への工事」の欄から出せます。今は通らないとき（民営・工事中・規模の上限）は、欄にわけが出ます。"
+msgid "この命令は、自分の島のマスの欄で施設を選ぶと出る「建て増し」か「（段階）への工事」の欄から出せます。今は通らないとき（民営・工事中・規模の上限）は、欄に理由が出ます。"
 msgstr "This order can be given from the \"Expansion\" or \"Work to (stage)\" field that appears when you select a facility in your island's tile column. When it currently does not pass (private, under construction, scale cap), the reason appears in the field."
 
 #: server/templates/web/fx.html:55
@@ -2782,7 +2782,7 @@ msgid "すでに持つ国債の売却・利払い・償還は、制限を変え�
 msgstr "Sales, interest payments and redemption of government bonds already held continue even if restrictions are changed."
 
 #: server/templates/web/help.html:612
-msgid "すでに止まっている施設が選ばれても、止まる期間が短くなることはありません。災害の方が長く止まるときだけ期間が延び、止まっているわけも災害に変わります。"
+msgid "すでに止まっている施設が選ばれても、止まる期間が短くなることはありません。災害の方が長く止まるときだけ期間が延び、止まっている理由も災害に変わります。"
 msgstr "Even if an already stopped facility is selected, the stopped period does not shorten. The period extends only when a disaster stops it longer, and the reason for stopping also changes to the disaster."
 
 #: server/templates/web/chart_range.html:5
@@ -3020,7 +3020,7 @@ msgid "どちらの命令も行政力3を使い、議会のある体制では採
 msgstr "Both orders use 3 administrative power, and in regimes with a parliament, a vote with at least two-thirds in favor is required."
 
 #: server/templates/web/help.html:161
-msgid "どちらも、地図でマスを選んだ窓に、目標を下げたわけ（在庫が目安より多い・売れ残り・買い手の付け値が費用に届かない・値段の上限が費用より低い・安い輸入に先を越された）と、打てる手が出ます。"
+msgid "どちらも、地図でマスを選んだ窓に、目標を下げた理由（在庫が目安より多い・売れ残り・買い手の付け値が費用に届かない・値段の上限が費用より低い・安い輸入に先を越された）と、打てる手が出ます。"
 msgstr "Both show, in the popup when a tile is selected on the map, the reason the target was lowered (stock above guideline, unsold goods, buyers' bids not reaching cost, price cap below cost, beaten by cheap imports) and the moves that can be made."
 
 #: server/templates/web/help.html:1684
@@ -3469,7 +3469,7 @@ msgid "やめる"
 msgstr "Stop"
 
 #: server/templates/web/help_start.html:98
-msgid "よくあるわけと、見る所・打つ手"
+msgid "よくある理由と、見る所・打つ手"
 msgstr "Common reasons, and where to look and what to do"
 
 #: server/templates/web/help.html:975
@@ -4704,7 +4704,7 @@ msgid "中央銀行の買い支えと売り支え"
 msgstr "Central Bank Passive Trading"
 
 #: server/templates/web/help_fx.html:62
-msgid "中央銀行の買い支えと売り支えは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの値動きをゆるやかにします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動くわけ」）。"
+msgid "中央銀行の買い支えと売り支えは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの値動きをゆるやかにします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動く理由」）。"
 msgstr "The central bank's passive trading is to allow exchange even when there is only one trading company on the island and buying and selling do not match, and it smooths rate movements. Continuing to sell foreign currency requires foreign currency, so when foreign currency runs out, the support is gone (see \"Why Currencies Move\" below)."
 
 #: server/templates/web/help.html:1435
@@ -5888,7 +5888,7 @@ msgid "値段 {price}"
 msgstr "Price {price}"
 
 #: server/templates/web/help.html:1016
-msgid "値段がいつもの値段より高いほど買う量を減らして買い替えを先へ延ばし、安ければ多めに買います。"
+msgid "値段が買い値の平均より高いほど買う量を減らして買い替えを先へ延ばし、安ければ多めに買います。"
 msgstr "The higher the price than the usual price, the more buyers reduce the amount they buy and postpone replacement; if it is cheaper, they buy more."
 
 #: server/templates/web/help.html:1600
@@ -8405,7 +8405,7 @@ msgid "国の予算に、この契約の払いの余裕がありません"
 msgstr "Our budget has no room for this contract's payments"
 
 #: server/web/mcp.py:1018
-msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げたわけと打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減のわけ（population_changes）、飢えている家計の層とそのわけ（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。full: true で全部）。"
+msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げた理由と打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減の理由（population_changes）、飢えている家計の層とその理由（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。full: true で全部）。"
 msgstr "The nation's current state in one call: the main indicators and their change from the previous turn, political stability, stopped facilities and construction (for your own island, for each facility under production adjustment, the reason the target was lowered and the moves you can make, facilities.slowdown), goods prices, the quantity that could not be bought, and the national warehouse stock (stock), commercial and service shops (services), the reasons for population change (population_changes), the household layers that are starving and why (hunger), the months of fuel stock at thermal plants and the target (fuel_reserves), government bonds nearing maturity, events of the latest turn, cautions including the notice before fuel runs out, one line of trade and the top exports and imports by partner (trade, trade.partners: exports, imports, and the amount paid to overseas merchants, the amount and main goods per partner; the full list and the breakdown by route are in partner_stats of report trade), this month's GDP breakdown (gdp_breakdown: amounts and shares on the spending side and the production side), and the signs before famine (food_security: the share of food that depends on imports, the remaining foreign currency, the ratio of food production to one year ago, warnings for the lines crossed, and alert when all three line up). For your own island it also includes what to do this month (todo: lines in the same urgent order as the home screen, with kind, text, and destination url), facilities in deficit, the order queue, the results of the last turn in which orders were carried out (last_turn), unread diplomatic cables, and the military (military: troop counts, morale, training, late wages, defense spending, purchases of food and ammunition made by the nation (purchases), reselect waiting for a regime to be chosen again (if you do not send choose_regime by until, the current regime becomes fixed). Orders are set_defense, recruit, conscript, discharge. Units are form_unit, disband_unit, move_unit, dig_trench, stop_unit, set_requisition; missile bases use fire_missile (load a nuclear warhead with nuclear); fleets use form_fleet, sail_fleet, fleet_duty (escort, watch, blockade), load_unit, unload_unit (with island, land on an enemy island in the war), load_supplies. If a regime falls through surrender, choose_regime). For a large nation, long lists are cut to the first few items and detailed parts are left out (omitted names the tool to read them; full: true returns everything)."
 
 #: server/web/reports.py:1143
@@ -9684,7 +9684,7 @@ msgid "売れ行きが落ちても、施設が1か月に減らせる人には上
 msgstr "Even if sales fall, there is a cap on the people a facility can reduce in one month. It can reduce up to the people who leave naturally (about 1%% per month) plus that stage's ratio. Surplus people stay hired and are paid wages, and only the amount produced is lowered."
 
 #: server/web/views.py:763
-msgid "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。地図の窓に、わけと打てる手が出ます。"
+msgid "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。地図の窓に、理由と打てる手が出ます。"
 msgstr "It has lowered its production to 0 in line with sales and stopped (red dot on the map). The map window shows the reason and the moves available."
 
 #: server/web/slowdown.py:179
@@ -9692,7 +9692,7 @@ msgid "売れ行きに合わせて作る量を減らしています。"
 msgstr "The amount made is reduced in line with sales."
 
 #: server/web/views.py:756
-msgid "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。地図の窓に、目標を下げたわけと打てる手が出ます。"
+msgid "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。地図の窓に、目標を下げた理由と打てる手が出ます。"
 msgstr "It keeps producing while reducing output in line with sales. This is not a bug. The map window shows why the target was lowered and the moves available."
 
 #: server/web/chain.py:44
@@ -9820,7 +9820,7 @@ msgid "外交の状態"
 msgstr "Diplomacy Status"
 
 #: server/templates/web/help_start.html:88
-msgid "外交の状態（条約と戦争）・軍（兵と部隊）・政治（政情・議会・移民）・計画か値段の規制・国の紹介・日誌・ターンログ（更新で起きたことと、うまくいかなかったわけ）"
+msgid "外交の状態（条約と戦争）・軍（兵と部隊）・政治（政情・議会・移民）・計画か値段の規制・国の紹介・日誌・ターンログ（更新で起きたことと、うまくいかなかった理由）"
 msgstr "Diplomacy Status (treaties and war) · Military (soldiers and units) · Politics (stability, parliament, immigration) · Planning or Price Controls · Country Introduction · Journal · Turn Log (what happened at the update and why things did not go well)"
 
 #: server/templates/letters/nav.html:1
@@ -10087,7 +10087,7 @@ msgid "失敗"
 msgstr "Failed"
 
 #: server/templates/web/help.html:3991
-msgid "失敗したわけは、命令のページの「前のターンまでの命令の結果」で確かめられます。"
+msgid "失敗した理由は、命令のページの「前のターンまでの命令の結果」で確かめられます。"
 msgstr "The reason for failure can be checked in \"Results of Orders up to the Previous Turn\" on the Orders page."
 
 #: server/web/server_status.py:43
@@ -10945,7 +10945,7 @@ msgid "島の形と地形"
 msgstr "Island Shape and Terrain"
 
 #: server/web/mcp.py:1091
-msgid "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態のわけ。overlay で画面の「重ねて表示」と同じ地図: "
+msgid "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態の理由。overlay で画面の「重ねて表示」と同じ地図: "
 msgstr "A text map of the island (terrain, towns, facilities, capital), and each facility's number, name, operating rate, and the reason for its state. overlay gives the same map as the screen's \"show overlay\": "
 
 #: server/templates/web/help.html:801
@@ -10961,7 +10961,7 @@ msgid "島の画面"
 msgstr "Island Screen"
 
 #: server/templates/web/help.html:412
-msgid "島の画面で、食べられなかった層・蓄えの月数・買えなかったわけ（お金が足りない・売りが足りない・ほかの買い手に買い負けた）が見られます。"
+msgid "島の画面で、食べられなかった層・蓄えの月数・買えなかった理由（お金が足りない・売りが足りない・ほかの買い手に買い負けた）が見られます。"
 msgstr "On the island screen you can see the groups that could not eat, months of reserves, and why purchases failed (not enough money, not enough for sale, or outbid by other buyers)."
 
 #: server/templates/web/log.html:5
@@ -10997,7 +10997,7 @@ msgid "工事が資材や資金を待っている"
 msgstr "Construction is waiting for materials or funds"
 
 #: server/templates/web/help.html:666
-msgid "工事が進まないまま2ターン続くと、わけ（公共事業費・人手・資材）がログに出ます。"
+msgid "工事が進まないまま2ターン続くと、理由（公共事業費・人手・資材）がログに出ます。"
 msgstr "If construction makes no progress for 2 turns, the reason (public works budget, labor, materials) appears in the log."
 
 #: server/templates/web/help.html:1384
@@ -11033,7 +11033,7 @@ msgid "工事中"
 msgstr "Under construction"
 
 #: server/web/views.py:721
-msgid "工事中です。人手・資材・お金が足りないと、かっこの中にわけが出ます。"
+msgid "工事中です。人手・資材・お金が足りないと、かっこの中に理由が出ます。"
 msgstr "Under construction. If labor, materials, or money are lacking, the reason appears in parentheses."
 
 #: server/templates/web/help.html:1667
@@ -11082,7 +11082,7 @@ msgid "工期は全力で約半年です。作業員の賃金と燃料・機械�
 msgstr "The work takes about half a year at full pace. Workers' wages, fuel and machinery are paid from public works, and months short of hands, goods or budget are slower."
 
 #: server/templates/web/help_start.html:100
-msgid "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。わけはターンログに出ます。"
+msgid "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。理由はターンログに出ます。"
 msgstr "No industrial park (market / mixed economy; use \"Designate Industrial Park / Office District\"). Raw materials or construction materials are not made on the island (make them domestically, or put them up for sale from the state warehouse). Not profitable, or the bank will not lend. The reason appears in the turn log."
 
 #: server/web/overview.py:1030
@@ -13668,7 +13668,7 @@ msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
 #: server/web/mcp.py:244
-msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げたわけと打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms）"
+msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms）"
 msgstr "Facilities (labor and unemployment by town and the location of the shops people go to, towns; the number of workers by industry, industry_workers. For the owner: the months of fuel stock at thermal plants and the target, fuel_reserves; each facility's state, labor, profit and loss, deposits, and borrowing; the reason the target was lowered and the moves you can make for facilities under production adjustment or production stop, slowdown; the breakdown of farms that are converting fields and the companies' books, table.firms. For other nations: the companies' names, ownership, the number and types of facilities, and the people working, firms)"
 
 #: server/templates/letters/list.html:40
@@ -15294,11 +15294,11 @@ msgid "注文の合計がその層の使えるお金を超えるときは、ど�
 msgstr "When the total of orders exceeds the money available to that class, the amount of every item is reduced by the same ratio."
 
 #: server/templates/web/help.html:873
-msgid "注文は、いつもの値段に対する倍率の段に分けて出します。今の値段が一番上の段より高いときは買わず、その分は預金に残ります。逆にいつもの値段より安いときは、値下がりした分だけ多く買います。"
+msgid "注文は、買い値の平均に対する倍率の段に分けて出します。今の値段が一番上の段より高いときは買わず、その分は預金に残ります。逆に買い値の平均より安いときは、値下がりした分だけ多く買います。"
 msgstr "Orders are placed in tiers of multipliers against the usual price. If the current price is higher than the top tier, it does not buy and that amount stays in deposits. Conversely, if cheaper than the usual price, it buys more by the amount of the price fall."
 
 #: server/templates/web/help.html:1040
-msgid "注文はいつもの値段の倍率の段で出し、一番上の段より高いときは買わずに残します。売りに出ていないときは、買いたい量だけが記録され、作り手や商社の参入の合図になります。"
+msgid "注文は買い値の平均の倍率の段で出し、一番上の段より高いときは買わずに残します。売りに出ていないときは、買いたい量だけが記録され、作り手や商社の参入の合図になります。"
 msgstr "Orders are placed in tiers of multipliers of the usual price, and if higher than the top tier, it does not buy and leaves it. If not offered for sale, only the desired amount is recorded, signaling entry by producers and trading companies."
 
 #: server/templates/web/found.html:25
@@ -15392,7 +15392,7 @@ msgid "海運業は設備を持ちませんが、輸送船には寿命（300タ�
 msgstr "A shipping business has no facilities, but Transport Ships have a lifespan (300 turns). Ships within 24 turns of their lifespan are replaced in advance, only for the number actually in use."
 
 #: server/templates/web/help.html:872
-msgid "消費財やサービスの買い値の目安になる「いつもの値段」は、直近の期間のうち家計が買ったターンの値段だけの平均です。一度も買っていなければ今の値段を使います。"
+msgid "消費財やサービスの買い値の目安になる「買い値の平均」は、直近の期間のうち家計が買ったターンの値段だけの平均です。一度も買っていなければ今の値段を使います。"
 msgstr "The \"usual price\" used as a guide for purchase prices of Consumer Goods and Services is the average price only in turns when households bought, in the recent period. If never bought, the current price is used."
 
 #: server/web/reports.py:713
@@ -15982,7 +15982,7 @@ msgid "狙うマスを地図で押してください。まだ命令は出しま�
 msgstr "Press the target tile on the map. No order is issued yet."
 
 #: server/templates/web/trade_fleet.html:19
-msgid "狙う量を買えなかったわけ"
+msgid "狙う量を買えなかった理由"
 msgstr "Why the target amount could not be bought"
 
 #: server/templates/web/finance.html:12
@@ -16143,11 +16143,11 @@ msgid "生産の側"
 msgstr "Production side"
 
 #: server/templates/web/help.html:157
-msgid "生産の調整と止まったわけ"
+msgid "生産の調整と止まった理由"
 msgstr "Production adjustment and reasons for stopping"
 
 #: server/templates/web/facility.html:22
-msgid "生産を止めたわけ"
+msgid "生産を止めた理由"
 msgstr "Why production was stopped"
 
 #: server/templates/web/help.html:4034
@@ -16204,7 +16204,7 @@ msgid "生産補助: 売上の割合を、補助金の予算から毎ターン�
 msgstr "Production Subsidy: a share of sales is paid every turn from the Subsidy budget."
 
 #: server/templates/web/facility.html:22
-msgid "生産調整中のわけ"
+msgid "生産調整中の理由"
 msgstr "Reason for production adjustment"
 
 #: server/templates/web/island_home.html:60
@@ -16266,7 +16266,7 @@ msgid "産業の鎖で前後の品目を見る"
 msgstr "View items before and after in the industry chain"
 
 #: server/templates/web/help.html:1214
-msgid "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とそのわけも見られます。"
+msgid "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とその理由も見られます。"
 msgstr "On the industry chain screen, a list of items in shortage and the number of turns continuing for each item are shown. Producing facilities, stopped facilities and their reasons can also be seen."
 
 #: server/web/overview.py:931
@@ -16275,7 +16275,7 @@ msgid "産業の鎖を見る"
 msgstr "View industry chains"
 
 #: server/web/mcp.py:311
-msgid "産業の鎖（誰にでも。品目ごとの作った量・使った量と、止まっている工場のわけ。見えない隠した施設は除く）"
+msgid "産業の鎖（誰にでも。品目ごとの作った量・使った量と、止まっている工場の理由。見えない隠した施設は除く）"
 msgstr "The industrial chain (for anyone. The quantity made and used per item, and the reasons for stopped factories. Hidden facilities that cannot be seen are excluded)"
 
 #: server/templates/web/help.html:2020
@@ -17374,7 +17374,7 @@ msgid "約定した量"
 msgstr "Amount traded"
 
 #: server/templates/web/help.html:188
-msgid "約定した量と、足りなかったわけはターンログに出ます。"
+msgid "約定した量と、足りなかった理由はターンログに出ます。"
 msgstr "The amount traded and why it fell short appear in the turn log."
 
 #: server/templates/web/market.html:41
@@ -18693,7 +18693,7 @@ msgid "補給と引き揚げはできます。"
 msgstr "Supply and withdrawal are possible."
 
 #: server/templates/web/military.html:66
-msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかったわけ」で確認してください。"
+msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかった理由」で確認してください。"
 msgstr "Supply reserves, unit equipment, and purchases of warships and the like share the budget frame of \"Equipment Purchase & Formation.\" If the supply reserve target is set large, the share for unit weapons may fall short. Check actual shortfalls under \"Reasons for Shortfalls.\""
 
 #: server/templates/web/military_text.html:40
@@ -20174,7 +20174,7 @@ msgid "足りない財は、重点産業、ほかの国営施設と国の工事�
 msgstr "Goods in short supply are distributed in order to priority industries, other state facilities and state works, households, and exports."
 
 #: server/templates/web/military.html:68
-msgid "足りなかったわけ"
+msgid "足りなかった理由"
 msgstr "Reasons for Shortfalls"
 
 #: server/templates/web/help.html:1970
@@ -20674,7 +20674,7 @@ msgid "近い国ほど、多くの人が向かいます。"
 msgstr "The nearer the country, the more people go there."
 
 #: server/templates/web/help_start.html:105
-msgid "近くに人手の足りない働き口がない、資材が買えない、都市から上は上下水道が足りない、のどれかです。「ホーム」の「注意」とターンログにわけが出ます。"
+msgid "近くに人手の足りない働き口がない、資材が買えない、都市から上は上下水道が足りない、のどれかです。「ホーム」の「注意」とターンログに理由が出ます。"
 msgstr "One of: no job nearby that is short of workers, materials cannot be bought, or, for Town and above, Water & Sewage is insufficient. The reason appears in \"Notes\" on Home and in the turn log."
 
 #: server/templates/web/help.html:318
@@ -20937,7 +20937,7 @@ msgstr "Currency {island_id}"
 
 #: server/templates/web/help_fx.html:16
 #: server/templates/web/help_fx.html:85
-msgid "通貨が動くわけ"
+msgid "通貨が動く理由"
 msgstr "Why Currencies Move"
 
 #: server/templates/web/help_fx.html:15

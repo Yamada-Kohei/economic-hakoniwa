@@ -63,9 +63,9 @@
     </tbody></table></div>
     {% if m.purchases %}
     <h3>{% translate "国として買った物（兵の食べ物・弾薬・装備）" %}</h3>
-    <p class="hint">{% translate "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかったわけ」で確認してください。" %}</p>
+    <p class="hint">{% translate "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかった理由」で確認してください。" %}</p>
     <div class="table-scroll"><table>
-      <thead><tr><th>{% translate "物" %}</th><th>{% translate "買いたかった量" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "足りなかったわけ" %}</th></tr></thead>
+      <thead><tr><th>{% translate "物" %}</th><th>{% translate "買いたかった量" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "足りなかった理由" %}</th></tr></thead>
       <tbody>
       {% for p in m.purchases %}<tr><th>{{ p.good_name }}</th><td>{{ p.wanted }} {{ p.unit }}</td><td>{{ p.filled }} {{ p.unit }}</td><td>{% if p.short %}{{ p.why_text }}{% else %}—{% endif %}</td></tr>{% endfor %}
       </tbody>
