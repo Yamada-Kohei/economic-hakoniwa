@@ -1,0 +1,1212 @@
+{
+ "name": "founding-fiscal2-1205",
+ "commit": "19da845c5c856de0f1f778f0c053f30654852131",
+ "pool": "any",
+ "files": [
+  "fiscal_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fg-base-none-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s1"
+   ],
+   "summary": [
+    "fg-base-none-s1.json",
+    "fg-base-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-none-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s2"
+   ],
+   "summary": [
+    "fg-base-none-s2.json",
+    "fg-base-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-none-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s3"
+   ],
+   "summary": [
+    "fg-base-none-s3.json",
+    "fg-base-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-none-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s4"
+   ],
+   "summary": [
+    "fg-base-none-s4.json",
+    "fg-base-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-none-s5",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s5"
+   ],
+   "summary": [
+    "fg-base-none-s5.json",
+    "fg-base-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-none-s6",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-none-s6"
+   ],
+   "summary": [
+    "fg-base-none-s6.json",
+    "fg-base-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s1"
+   ],
+   "summary": [
+    "fg-base-plan-s1.json",
+    "fg-base-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s2"
+   ],
+   "summary": [
+    "fg-base-plan-s2.json",
+    "fg-base-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s3"
+   ],
+   "summary": [
+    "fg-base-plan-s3.json",
+    "fg-base-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s4"
+   ],
+   "summary": [
+    "fg-base-plan-s4.json",
+    "fg-base-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s5",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s5"
+   ],
+   "summary": [
+    "fg-base-plan-s5.json",
+    "fg-base-plan-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-base-plan-s6",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-base-plan-s6"
+   ],
+   "summary": [
+    "fg-base-plan-s6.json",
+    "fg-base-plan-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s1",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s1"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s1.json",
+    "fg-c10i12u30-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s2",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s2"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s2.json",
+    "fg-c10i12u30-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s3",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s3"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s3.json",
+    "fg-c10i12u30-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s4",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s4"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s4.json",
+    "fg-c10i12u30-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s5",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s5"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s5.json",
+    "fg-c10i12u30-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-none-s6",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-none-s6"
+   ],
+   "summary": [
+    "fg-c10i12u30-none-s6.json",
+    "fg-c10i12u30-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s1",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s1"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s1.json",
+    "fg-c10i12u30-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s2",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s2"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s2.json",
+    "fg-c10i12u30-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s3",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s3"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s3.json",
+    "fg-c10i12u30-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s4",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s4"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s4.json",
+    "fg-c10i12u30-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s5",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s5"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s5.json",
+    "fg-c10i12u30-plan-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i12u30-plan-s6",
+   "args": [
+    "--arm",
+    "c10i12u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i12u30-plan-s6"
+   ],
+   "summary": [
+    "fg-c10i12u30-plan-s6.json",
+    "fg-c10i12u30-plan-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s1",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s1"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s1.json",
+    "fg-c10i15u30-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s2",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s2"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s2.json",
+    "fg-c10i15u30-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s3",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s3"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s3.json",
+    "fg-c10i15u30-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s4",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s4"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s4.json",
+    "fg-c10i15u30-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s5",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s5"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s5.json",
+    "fg-c10i15u30-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-none-s6",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-none-s6"
+   ],
+   "summary": [
+    "fg-c10i15u30-none-s6.json",
+    "fg-c10i15u30-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s1",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s1"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s1.json",
+    "fg-c10i15u30-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s2",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s2"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s2.json",
+    "fg-c10i15u30-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s3",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s3"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s3.json",
+    "fg-c10i15u30-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s4",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s4"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s4.json",
+    "fg-c10i15u30-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s5",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s5"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s5.json",
+    "fg-c10i15u30-plan-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u30-plan-s6",
+   "args": [
+    "--arm",
+    "c10i15u30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u30-plan-s6"
+   ],
+   "summary": [
+    "fg-c10i15u30-plan-s6.json",
+    "fg-c10i15u30-plan-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s1",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s1"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s1.json",
+    "fg-c10i15u40-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s2",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s2"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s2.json",
+    "fg-c10i15u40-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s3",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s3"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s3.json",
+    "fg-c10i15u40-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s4",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s4"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s4.json",
+    "fg-c10i15u40-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s5",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s5"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s5.json",
+    "fg-c10i15u40-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-none-s6",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-none-s6"
+   ],
+   "summary": [
+    "fg-c10i15u40-none-s6.json",
+    "fg-c10i15u40-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s1",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s1"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s1.json",
+    "fg-c10i15u40-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s2",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s2"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s2.json",
+    "fg-c10i15u40-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s3",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s3"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s3.json",
+    "fg-c10i15u40-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s4",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s4"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s4.json",
+    "fg-c10i15u40-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s5",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s5"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s5.json",
+    "fg-c10i15u40-plan-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c10i15u40-plan-s6",
+   "args": [
+    "--arm",
+    "c10i15u40",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c10i15u40-plan-s6"
+   ],
+   "summary": [
+    "fg-c10i15u40-plan-s6.json",
+    "fg-c10i15u40-plan-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s1",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s1"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s1.json",
+    "fg-c15i15u20-none-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s2",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s2"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s2.json",
+    "fg-c15i15u20-none-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s3",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s3"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s3.json",
+    "fg-c15i15u20-none-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s4",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s4"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s4.json",
+    "fg-c15i15u20-none-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s5",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s5"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s5.json",
+    "fg-c15i15u20-none-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-none-s6",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-none-s6"
+   ],
+   "summary": [
+    "fg-c15i15u20-none-s6.json",
+    "fg-c15i15u20-none-s6.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s1",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s1"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s1.json",
+    "fg-c15i15u20-plan-s1.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s2",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s2"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s2.json",
+    "fg-c15i15u20-plan-s2.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s3",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s3"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s3.json",
+    "fg-c15i15u20-plan-s3.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s4",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s4"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s4.json",
+    "fg-c15i15u20-plan-s4.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s5",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s5"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s5.json",
+    "fg-c15i15u20-plan-s5.found.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fg-c15i15u20-plan-s6",
+   "args": [
+    "--arm",
+    "c15i15u20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "120",
+    "--name",
+    "fg-c15i15u20-plan-s6"
+   ],
+   "summary": [
+    "fg-c15i15u20-plan-s6.json",
+    "fg-c15i15u20-plan-s6.found.json"
+   ],
+   "large": []
+  }
+ ]
+}
