@@ -125,6 +125,19 @@ def test_tile_api_facility_books(client, world):
     labels = [r["label"] for r in books["rows"]]
     assert "損益" in labels
     assert books["profit_total"]
+    assert books["budget"] is False
+    # 売上の無い国の施設（役所など）は赤字に見せず、かかった費用（国の予算でまかなう）を正の数で
+    budget = []
+    for f in island.facilities.filter(built=True, x__isnull=False):
+        res = client.get(f"/api/islands/{island.id}/tiles/{f.x},{f.y}")
+        b = (res.json().get("facility") or {}).get("books") if res.status_code == 200 else None
+        if b and b["budget"]:
+            budget.append((f.kind, b))
+    assert budget, "売上の無い国の施設が見つからない"
+    for kind, b in budget:
+        labels = [r["label"] for r in b["rows"]]
+        assert "損益" not in labels and "かかった費用（国の予算でまかなう）" in labels, kind
+        assert not b["profit_total"].startswith(("−", "-")), (kind, b["profit_total"])
 
 
 def test_defs_api(client, db):

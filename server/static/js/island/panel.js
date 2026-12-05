@@ -335,10 +335,11 @@ export class TilePanel {
   booksHtml(b) {
     if (!b) return "";
     const rows = b.rows.map((r) => [r.label, r.text]);
-    rows.push([`損益（直近 ${b.turns} ターンの合計）`, b.profit_total]);
+    // 売上の無い国の施設（役所・学校など）は損益の代わりにかかった費用（国の予算でまかなう）
+    rows.push([b.budget ? `かかった費用（直近 ${b.turns} ターンの合計）` : `損益（直近 ${b.turns} ターンの合計）`, b.profit_total]);
     if (b.deposit != null) rows.push([b.deposit_label || "預金", b.deposit]);
     if (b.debt) rows.push(["借入", b.debt]);
-    const result = b.profit < 0 ? "（赤字）" : "";
+    const result = b.profit < 0 && !b.budget ? "（赤字）" : "";
     return `<h4>収支${result} <small class="heading-date">${escapeHtml(turnDate(b.turn))}</small></h4>${table(rows)}`;
   }
 

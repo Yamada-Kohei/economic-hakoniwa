@@ -1016,21 +1016,37 @@ def facility_books(row: m.Facility, f: Facility, currency: str = "") -> dict[str
     if not recent:
         return None
     last = recent[0]
-    rows = [
-        {"label": label, "text": money_text(sign * last.items[key], currency)}
-        for key, label, sign in BOOK_ITEMS
-        if last.items.get(key)
-    ]
+    config = get_game().config
+    gov = entity_of(config, f) == ledger.GOV
+    # 国庫直轄で売上の無い施設（役所・学校・警察など）は、損益がいつも費用の分だけ負になる。
+    # 赤字に見せず「かかった費用（国の予算でまかなう）」として正の数で出す（12-06 別の PC の
+    # 試しで、建国 1 か月目から中央省庁が赤字に見えて不安になった）
+    budget = gov and not any(b.items.get(books.SALES) for b in recent)
+    total = sum(b.items.get(books.PROFIT, 0) for b in recent)
+    rows = []
+    for key, label, sign in BOOK_ITEMS:
+        if not last.items.get(key):
+            continue
+        if budget and key == books.PROFIT:
+            rows.append(
+                {
+                    "label": gettext("かかった費用（国の予算でまかなう）"),
+                    "text": money_text(-last.items[key], currency),
+                    "budget": True,
+                }
+            )
+            continue
+        rows.append({"label": label, "text": money_text(sign * last.items[key], currency)})
     out: dict[str, Any] = {
         "turn": last.turn,
         "rows": rows,
         "profit": last.items.get(books.PROFIT, 0),
         "turns": len(recent),
-        "profit_total": money_text(sum(b.items.get(books.PROFIT, 0) for b in recent), currency),
+        "profit_total": money_text(-total if budget else total, currency),
+        "budget": budget,
     }
     # 国庫直轄の施設は自分の預金を持たない（お金は国庫が出し入れする）
-    config = get_game().config
-    if entity_of(config, f) != ledger.GOV:
+    if not gov:
         out["deposit"] = money_text(last.deposit, currency)
         # 銀行のすぐに払えるお金は、中央銀行に預けた準備預金
         out["deposit_label"] = gettext("準備預金") if is_bank(config, f) else gettext("預金")
