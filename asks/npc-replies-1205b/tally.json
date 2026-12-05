@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^nr-(?P<arm>standard|steam)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "nr-answer",
+   "label": "返事: steam の 6 組で、届いてから 2 か月たっても返事のない契約の申し込みが一度も 0 を超えない"
+  },
+  {
+   "id": "nr-growth",
+   "label": "暮らし: 同じ種・同じ島どうしの実質 GDP（最後の 5 年の平均）の steam÷standard の中央値が 0.95 以上"
+  },
+  {
+   "id": "nr-food",
+   "label": "食べ物: 40 年の食べ物の充足の最低（年の平均の島ごとの最低）の standard − steam の中央値が 0.05 以下"
+  }
+ ]
+}
