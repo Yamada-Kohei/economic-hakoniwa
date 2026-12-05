@@ -5786,6 +5786,11 @@ class Market(IslandStage):
             planning.is_planned(island, ctx.defs)
         )
         quoted = set()
+        # W-330: 売りのない月に買いの指値だけで値段を上げるのは、作る・輸入する・参入する売り手の
+        # 候補がその値段まで出てくるときだけ（下の wanted の上げと同じ止め）。
+        # 財 → 気配の前の値段と記録
+        rise_needs_supplier = bool(ctx.config.get("market").get("quote_rise_needs_supplier", False))
+        rising: dict[str, tuple[int, MarketRecord]] = {}
         wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
         for good in sorted(set(results) | set(wanted)):
             result = results.get(good)
@@ -5794,6 +5799,7 @@ class Market(IslandStage):
                 prices[good] = carried
                 island.markets.append(MarketRecord(good, carried, 0, wanted[good], 0, PRICE_CARRY))
                 continue
+            before = prices.get(good, 1)
             book = books_by_good.get(good)
             signal = Market._consumption_result(book, result)
             own = signal.demand - Market._out_of_money(book, result)
@@ -5811,6 +5817,8 @@ class Market(IslandStage):
                     price, kind = quote, PRICE_QUOTE
                     quoted.add(good)
             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
+            if rise_needs_supplier and good in quoted and result.supply <= 0 and price > before:
+                rising[good] = (before, record)
             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
             island.scratch.setdefault(UNMET, {})[good] = (
                 demand,
@@ -5858,7 +5866,7 @@ class Market(IslandStage):
             if asks:
                 idle[good] = min(asks)
         found: dict[str, traders.Prospect] = {}
-        if (wanted or idle) and traders.traders_of(island, ctx.config, ctx.turn):
+        if (wanted or idle or rising) and traders.traders_of(island, ctx.config, ctx.turn):
             found = traders.prospects(island, ctx.defs, ctx.config)
         # 商社がいて、輸出が引き合う値段（Prospect.export_limit）が売りの一番安い指値以上なのに、
         # 島の値段がそれより高い財は、値幅の下端まで下げる（輸入の側と同じく1ターンに値幅ずつ。
@@ -5873,10 +5881,9 @@ class Market(IslandStage):
                 prices[good] = Market._within_controls(island, ctx, good, lowered)
         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
         import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
-        for good in sorted(wanted):
-            if good in quoted or supply.get(good, 0) > 0:
-                continue
-            price = prices.get(good, 1)
+
+        def candidates(good: str, price: int) -> list[int]:
+            """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。"""
             floors = Market._supply_floors(island, ctx, good, prices, rates)
             if good in found and found[good].import_floor > 0:
                 landed = found[good].import_floor
@@ -5897,6 +5904,22 @@ class Market(IslandStage):
             entering = entry_price(island, ctx, good)
             if entering is not None:
                 floors.append(entering)
+            return floors
+
+        # W-330: 買いの指値だけの気配で上げた財も、売り手の候補が前の値段以上にいなければ上げない。
+        # 前は誰も作れず輸入もない財（売り手のいない輸送船）を海運業が値幅の上端で買いに出続け、
+        # 値段が 1 か月 1 割ずつ上がり続けた（Steam 版の 40 年の通しで 1.95 億 → 1,697 億、国営の
+        # 海運業への出資が膨らみ中央銀行が国債 561 億を引き受けた）
+        for good, (before, record) in sorted(rising.items()):
+            floors = candidates(good, before)
+            if not (floors and min(floors) >= before):
+                prices[good] = record.price = before
+                record.kind = PRICE_CARRY
+        for good in sorted(wanted):
+            if good in quoted or supply.get(good, 0) > 0:
+                continue
+            price = prices.get(good, 1)
+            floors = candidates(good, price)
             if floors and min(floors) >= price:
                 price = auction.band(price, width)[1]
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで

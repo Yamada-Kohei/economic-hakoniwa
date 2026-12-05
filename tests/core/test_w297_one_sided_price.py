@@ -76,3 +76,35 @@ def test_one_sided_quotation_leaves_controlled_and_special_sales_alone(game, mon
     record = _record(game, island, book)
     assert record.kind == PRICE_CARRY
     assert record.price == island.economy.prices[GOOD] == 1000
+
+
+@pytest.mark.parametrize(
+    ("floors", "entering", "expected"),
+    [
+        ([], None, 1000),  # 作る施設も参入も輸入もない財は、買いの指値だけでは上がらない
+        ([900], None, 1000),  # 今の値段より安く作れる施設がいるなら、上げずに作るのを待つ
+        ([2000], None, 1100),  # 今の値段では作れない施設は、作れる値段へ上がる
+        ([], 1500, 1100),  # 参入に見合う値段が今より上なら上がる
+    ],
+)
+@pytest.mark.parametrize("enabled", [False, True])
+def test_bid_only_quote_rises_only_toward_a_supplier(
+    game, monkeypatch, floors, entering, expected, enabled
+):
+    """W-330: 売りのない月の買いの指値だけの気配は、売り手の候補がいるときだけ値段を上げる。"""
+    from hakoniwa_core.modules import firms
+
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
+    monkeypatch.setitem(game.config.raw["market"], "quote_rise_needs_supplier", enabled)
+    monkeypatch.setattr(Market, "_supply_floors", lambda *_: list(floors))
+    monkeypatch.setattr(firms, "entry_price", lambda *_: entering)
+    island = make_island(game)
+    island.regime["economy"] = "market"
+    island.economy.prices[GOOD] = 1000
+    party = Party(FACILITY, "fac:1", Payer("fac:1"))
+    book = Book(buys=[(auction.Order(100, 1100), party)])
+    record = _record(game, island, book)
+    assert record.volume == 0
+    want = expected if enabled else 1100
+    assert record.price == island.economy.prices[GOOD] == want
+    assert record.kind == (PRICE_QUOTE if want != 1000 else PRICE_CARRY)
