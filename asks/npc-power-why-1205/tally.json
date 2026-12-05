@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "why-done",
+   "label": "npc-power-why: 島ごと・年ごとの石炭の記録がそろった（調べだけで合否は無い）"
+  }
+ ]
+}
