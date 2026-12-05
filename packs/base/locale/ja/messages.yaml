@@ -37,7 +37,7 @@ priority_changed: "({x}, {y}) の{facility}の優先度を {priority} に変更�
 nature_started: "島の気候は{climate}です。気候に合わせた作物の育ち方を、12 ターンかけて効かせていきます"
 recipe_changed: "({x}, {y}) の{facility}の生産方式を「{recipe}」に切り替えました（次のターンは稼働率が半分になります）"
 recipe_changed_private: "({x}, {y}) の民営の{facility}が、採算を見て生産方式を「{recipe}」に切り替えました（次のターンは稼働率が半分になります）"
-shortage_continued: "{good}の品不足が {turns} ターン続いています（市場で買いたい量の {share}% しか買えていません。産業の鎖の画面で、作る施設と止まっているわけを見られます）"
+shortage_continued: "{good}の品不足が {turns} ターン続いています（市場で買いたい量の {share}% しか買えていません。産業の鎖の画面で、作る施設と止まっている理由を見られます）"
 taxes_set: "税率を変更しました（所得税 {income_tax:g}%・法人税 {corporate_tax:g}%・消費税 {consumption_tax:g}%）"
 budget_set: "{item}の年の予算を {amount:,} に変更しました"
 labor_policy_set: "最低賃金を {minimum_wage:,}、失業手当を平均賃金の {unemployment_benefit:g}% に変更しました"

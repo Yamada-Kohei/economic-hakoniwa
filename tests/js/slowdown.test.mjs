@@ -1,4 +1,4 @@
-// 生産調整中のわけ（W-250）と、生産停止中（買い注文不足）の地図の印（UI-84）。
+// 生産調整中の理由（W-250）と、生産停止中（買い注文不足）の地図の印（UI-84）。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { slowdownHtml } from "../../server/static/js/island/slowdown.js";
@@ -20,12 +20,12 @@ const SLOWDOWN = {
 
 test("slowdown reasons and the hint are listed and escaped", () => {
   const html = slowdownHtml(SLOWDOWN);
-  assert.match(html, /生産調整中のわけ（魚）/);
+  assert.match(html, /生産調整中の理由（魚）/);
   assert.match(html, /操業目標 40%/);
   assert.match(html, /&lt;値段&gt;/);
   assert.equal((html.match(/<li>/g) || []).length, 2);
   assert.match(html, /打てる手:<\/strong> 「補助金の変更」/);
-  assert.match(slowdownHtml({ ...SLOWDOWN, stopped: true }), /生産を止めたわけ/);
+  assert.match(slowdownHtml({ ...SLOWDOWN, stopped: true }), /生産を止めた理由/);
   assert.equal(slowdownHtml(null), "");
 });
 
@@ -38,7 +38,7 @@ test("facility window shows the reasons instead of the plain hint row", () => {
     status_text: "生産調整中", hint: SLOWDOWN.hint, slowdown: SLOWDOWN,
   };
   const html = panel.facilityHtml(facility, null);
-  assert.match(html, /生産調整中のわけ/);
+  assert.match(html, /生産調整中の理由/);
   assert.doesNotMatch(html, /できること/);
   const plain = panel.facilityHtml({ ...facility, slowdown: undefined }, null);
   assert.match(plain, /できること/);
