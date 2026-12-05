@@ -139,6 +139,25 @@ def port_of(island: IslandState, config: GameConfig) -> Facility | None:
     return best
 
 
+def lighters(island: IslandState, config: GameConfig) -> bool:
+    """港が動いていない島の荷の出入り（はしけ。2026-12-06 本人の決め）: 貿易を始めた島に動いている
+    港がなければ、外国の船や他国の船が沖に泊まり、浜からはしけで少しだけ積み下ろしする（1 ターンに
+    trade.lighter.capacity トンまで。運賃は trade.lighter.rate 倍）。港がなくなって港の資材も
+    輸入できず抜け出せなくなる（AI 接続の試しで見つかった詰み）のを防ぐ。"""
+    settings = config.get("trade").get("lighter") or {}
+    if not settings.get("enabled") or not island.has_economy or not started(island):
+        return False
+    return port_of(island, config) is None
+
+
+def lighter_rate(config: GameConfig, *islands: IslandState) -> float:
+    """はしけで積むか下ろす端があるときの運賃の倍率（どちらの端も港なら 1）。"""
+    settings = config.get("trade").get("lighter") or {}
+    if any(lighters(i, config) for i in islands):
+        return float(settings.get("rate", 1))
+    return 1.0
+
+
 def ports_of(island: IslandState, config: GameConfig) -> list[Facility]:
     """動いている港の全部（番号の順）。扱える量はこの全部を合わせた 1 つの枠（W-310）。
     荷の出入り口のマスは port_of の 1 つ。"""

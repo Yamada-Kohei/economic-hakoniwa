@@ -91,3 +91,18 @@ def test_paused_standing_shows_why(client, world):
     island.save(update_fields=["economy"])
     last = display.warehouse_standing(island)["grain"]["last"]
     assert last["paused"] == "opposite" and "反対向き" in last["paused_name"]
+
+
+def test_lighter_island_gets_a_lighter_note(client, world, monkeypatch):
+    """はしけ（trade.lighter）が入なら、港のない島には「届かない」ではなく、はしけの重さと運賃を
+    添える。"""
+    config = get_game().config
+    monkeypatch.setitem(config.raw["trade"]["lighter"], "enabled", True)
+    island = _own_island(client)
+    _no_port(island)
+    partner = m.Island.objects.exclude(pk=island.pk).order_by("id").first()
+    payload = {"partner": partner.id, "side": "buy", "good": "steel", "quantity": 1}
+    payload |= {"price": 100, "turns": 6}
+    notes = _check(client, island, "propose_contract", payload).get("notes", [])
+    assert any("はしけ" in n for n in notes)
+    assert not any("届きません" in n and "港がない" in n for n in notes)

@@ -13,7 +13,7 @@ from typing import Any
 
 from django.utils.translation import gettext
 
-from hakoniwa_core.trade import port_of, shipping_of
+from hakoniwa_core.trade import lighters, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
 
@@ -40,7 +40,9 @@ def _own_ships(state, config) -> int:
 def _contract_notes(state, kind: str, payload: dict[str, Any]) -> list[str]:
     config = get_game().config
     out = []
-    if port_of(state, config) is None:
+    if lighters(state, config):
+        out.append(_lighter_note(config, None))
+    elif port_of(state, config) is None:
         out.append(
             gettext(
                 "この島には動いている港がないので、契約の荷を積み下ろしできず、届きません"
@@ -69,13 +71,37 @@ def _contract_notes(state, kind: str, payload: dict[str, Any]) -> list[str]:
         from server.world.repository import load_island
 
         row = m.Island.objects.filter(pk=partner).first()
-        if row is not None and port_of(load_island(row), config) is None:
+        other = load_island(row) if row is not None else None
+        if other is not None and lighters(other, config):
+            out.append(_lighter_note(config, row.name))
+        elif other is not None and port_of(other, config) is None:
             out.append(
                 gettext(
                     "相手の島（{name}）には動いている港がないので、荷を積み下ろしできず、届きません。"
                 ).format(name=row.name)
             )
     return out
+
+
+def _lighter_note(config, name: str | None) -> str:
+    """港のない島のはしけ（trade.lighter）の注意。name は相手の島の名前（自分の島なら None）。"""
+    values = {
+        "capacity": f"{config.get('trade.lighter.capacity'):g}",
+        "rate": f"{config.get('trade.lighter.rate'):g}",
+    }
+    if name is None:
+        text = gettext(
+            "この島には動いている港がないので、沖に泊めたほかの国や外国の船から、はしけで"
+            " 1 ターンに {capacity} トンまでしか積み下ろしできず、運賃はおよそ {rate} 倍に"
+            "なります。たくさん運ぶなら港を建ててください。"
+        )
+    else:
+        text = gettext(
+            "相手の島（{name}）には動いている港がないので、はしけで 1 ターンに {capacity} トン"
+            "までしか積み下ろしできず、運賃はおよそ {rate} 倍になります。"
+        )
+        values["name"] = name
+    return text.format(**values)
 
 
 def _standing_buy_notes(state, good: Any) -> list[str]:
