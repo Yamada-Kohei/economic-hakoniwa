@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^mb-(?P<arm>off|on)-(?P<set>found|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "mb-deficit-none",
+   "label": "merchant-buy: 建国の 10 年の組（none 種 1〜6、120 ターン）で、市場・混合の島ごとの 4〜10 年目の赤字（年の純債務の増え ÷ GDP）の中央値が 入 で 切 より低く、2〜3 年目の赤字の中央値が 入 で 切 +0.5 ポイント以内"
+  },
+  {
+   "id": "mb-unemployment",
+   "label": "merchant-buy: 同じ組（none・plan それぞれ種 1〜6）で、市場・混合の島ごとの 1〜3 年目の失業の平均の中央値が、none・plan のどちらでも 入 で 切 +0.5 ポイント以内"
+  },
+  {
+   "id": "mb-deficit-plan",
+   "label": "merchant-buy: 同じ組で、4〜10 年目の赤字の中央値が none・plan のどちらでも 入 で 切 +0.5 ポイント以内"
+  },
+  {
+   "id": "mb-found-gdp",
+   "label": "merchant-buy: 同じ組で、120 ターン目の島の実質 GDP の 入÷切（同じ組・同じ島どうし）の中央値が、none・plan のどちらでも 0.98 以上"
+  },
+  {
+   "id": "mb-shortage",
+   "label": "merchant-buy: 品切れの島×財×ターン（full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "mb-long",
+   "label": "merchant-buy: 3 ターン以上続いた品切れ（全財、島×財×ターン、full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "mb-growth",
+   "label": "merchant-buy: full 16 組で、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"
+  },
+  {
+   "id": "mb-price",
+   "label": "merchant-buy: full 16 組で、最終ターンの物価指数の 入÷切 の中央値が 0.90〜1.10"
+  },
+  {
+   "id": "mb-collapse",
+   "label": "merchant-buy: 崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  }
+ ]
+}
