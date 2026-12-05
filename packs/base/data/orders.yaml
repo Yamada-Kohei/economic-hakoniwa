@@ -558,6 +558,8 @@ propose_contract:
       # 届いた物の行き先（こちらが買うときだけ。省くと market）: market は売り切れるまで島の市場の
       # 値段で売りに出す、warehouse は国の倉庫に置いておく。傷みやすい物はどちらでもすぐ市場に出す
       delivery: {enum: [market, warehouse]}
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 accept_contract:
   admin_cost: 1
@@ -569,6 +571,8 @@ accept_contract:
     properties:
       contract: {type: integer, minimum: 1}
       delivery: {enum: [market, warehouse]}  # 買い手として受けるとき、届いた物の行き先（省くと market）
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 cancel_contract:
   admin_cost: 0  # 断る・やめる・札を入れるは事務の手間が小さい（W-322、倭国さん #31/28）
@@ -579,6 +583,8 @@ cancel_contract:
     additionalProperties: false
     properties:
       contract: {type: integer, minimum: 1}
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 # 入札で結ぶ契約（W-268、FX-71・FX-72）
 open_tender:
@@ -659,6 +665,8 @@ propose_contract_change:
       price: {type: integer, minimum: 0}             # 1 単位の値段（契約の通貨）
       turns: {type: integer, minimum: 1, maximum: 600}  # 効くターンから数え直す期間
       indefinite: {const: true}                     # 無期限に変える（turns とはどちらか一方）
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 accept_contract_change:
   admin_cost: 1
@@ -668,6 +676,8 @@ accept_contract_change:
     additionalProperties: false
     properties:
       change: {type: integer, minimum: 1}  # 相手の変更の申し込みの番号
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 # --- 産業政策と国際金融（フェーズ3-3） ---------------------------------------------------
 set_tariff:
@@ -1056,6 +1066,8 @@ sign_treaty:                              # 相手の出した条約に署名す
     additionalProperties: false
     properties:
       treaty: {type: integer, minimum: 1}
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 refuse_treaty:                            # 相手の出した条約を断る
   admin_cost: 0
@@ -1065,6 +1077,8 @@ refuse_treaty:                            # 相手の出した条約を断る
     additionalProperties: false
     properties:
       treaty: {type: integer, minimum: 1}
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
 
 withdraw_treaty:                          # 自分の出した条約の提案を取り下げる
   admin_cost: 0

@@ -233,3 +233,23 @@ def test_arrival_is_written_to_the_recipients_log_for_the_owner_only(client, wor
     [entry] = display.log_entries(display.visible_logs(logs, True, b))
     assert entry["text"] == f"{a.name}から公電「通商のご相談」が届きました"
     assert not display.visible_logs(logs, False, b).exists()
+
+
+def test_unowned_islands_get_letters_only_when_switched_on(client, world, settings):
+    """一人用（Steam 版）だけ、持ち主のいない島（NPC ユーザー）にも送れ、NPC ユーザーは決まった形で
+    返す（PL-64。2026-12-05）。公開の世界の既定は今のまま送れない。"""
+    from server.letters import services
+
+    (alice, _, _), (a, _, c) = _players(world)
+    Island.objects.filter(pk=c.pk).update(owner=None)
+    client.force_login(alice)
+    assert _send(client, c.id).status_code == 400
+    settings.HAKONIWA_LETTERS_TO_UNOWNED = True
+    assert _send(client, c.id).status_code == 201
+    (waiting,) = services.unanswered_to_unowned(world.id)
+    reply = services.reply_as_unowned(waiting, "申し込みは契約か条約でお送りください。")
+    assert reply.sender_id == c.id and reply.recipient_id == a.id and reply.author is None
+    assert reply.subject == "Re: ごあいさつ"
+    assert not services.unanswered_to_unowned(world.id).exists()
+    inbox = client.get("/api/letters").json()
+    assert inbox["unread"] == 1 and inbox["letters"][0]["from"]["id"] == c.id

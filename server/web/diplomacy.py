@@ -217,6 +217,12 @@ def diplomacy_data(island: m.Island, mine: bool) -> dict[str, Any]:
         "rules": rules(),
     }
     if mine:
+        # 署名・断りに添えた短い文は当事国だけに見せる（2026-12-05。ほかの国の画面と国際会議場には
+        # 出さない）
+        notes = {t["id"]: t.get("notes", []) for t in mine_treaties}
+        for key in ("treaties", "closed"):
+            for row in data[key]:
+                row["notes"] = _note_rows(notes.get(row["id"], []), names, island.id)
         data["incoming"] = [
             _treaty_row(t, names)
             for t in mine_treaties
@@ -228,7 +234,24 @@ def diplomacy_data(island: m.Island, mine: bool) -> dict[str, Any]:
             if t["state"] == "proposed" and t["proposer"] == island.id
         ]
         data["choices"] = proposal_choices(world, island)
+        for key in ("incoming", "outgoing"):
+            for row in data[key]:
+                row["notes"] = _note_rows(notes.get(row["id"], []), names, island.id)
     return data
+
+
+def _note_rows(
+    notes: list[dict[str, Any]], names: dict[int, str], island_id: int
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "by": _ref(names, n["by"]),
+            "mine": n["by"] == island_id,
+            "turn": n["turn"],
+            "text": n["text"],
+        }
+        for n in notes
+    ]
 
 
 def rules() -> dict[str, Any]:

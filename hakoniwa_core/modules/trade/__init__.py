@@ -639,6 +639,7 @@ class _Round:
                         self.tenders.request(island, req, order_id)
                     continue
                 reason = None
+                noted: dict[str, Any] | None = None  # 添え書き（note）を残す契約
                 if i not in self.islands:
                     reason = "reason_trade_not_ready"
                 elif kind == "send_aid":
@@ -652,8 +653,11 @@ class _Round:
                         reason = "reason_contract_partner"
                     else:
                         reason = contracts.propose(self.world, island, req, self.turn)
+                        if reason is None:
+                            noted = contracts.contracts(self.world)[-1]
                 elif kind in ("accept_contract", "cancel_contract"):
                     c = contracts.find(self.world, req["contract"])
+                    noted = c
                     if c is None:
                         reason = "reason_contract_unknown"
                     elif kind == "accept_contract":
@@ -672,12 +676,15 @@ class _Round:
                         reason = contracts.set_delivery(self.world, island, c, req["delivery"])
                 elif kind == "propose_contract_change":
                     c = contracts.find(self.world, req["contract"])
+                    noted = c
                     if c is None:
                         reason = "reason_contract_unknown"
                     else:
                         reason = contracts.propose_change(self.world, island, c, req, self.turn)
                 elif kind == "accept_contract_change":
                     ch = contracts.find_change(self.world, req["change"])
+                    if ch is not None:
+                        noted = contracts.find(self.world, ch["contract"])
                     if ch is None and req["change"] in voided:
                         pass  # 相手と受け合ったので、効かせず消えた（_mutual_change_accepts）
                     elif ch is None:
@@ -688,6 +695,8 @@ class _Round:
                         reason = contracts.accept_change(self.world, island, ch, self.turn)
                 else:
                     reason = self._bloc_request(island, kind, req)
+                if reason is None and noted is not None and req.get("note"):
+                    contracts.add_note(self.world, noted, island, self.turn, req["note"])
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
                     island.log.append(

@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-04 18:38+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 00:37+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -23,7 +23,7 @@ msgstr " months' worth"
 
 #: server/web/display.py:2630
 #: server/web/reports.py:230
-#: server/web/trade.py:1275
+#: server/web/trade.py:1287
 msgid " トン"
 msgstr " tons"
 
@@ -1053,6 +1053,10 @@ msgstr "Blocks are set by person, ID and word, and matching posts are folded awa
 msgid "NG を足す・外す"
 msgstr "Add or remove an NG"
 
+#: server/letters/views.py:36
+msgid "NPC ユーザー"
+msgstr "NPC user"
+
 #: server/templates/web/help_ai.html:140
 msgid "OpenAI の手引き（2026 年 11 月）で確かめた範囲では、ChatGPT の Web とスマホのアプリには、決まった鍵を付けて MCP につなぐ方法がありません（つなぐには OAuth のサインインが要り、このゲームはまだ対応していません）。ChatGPT のアカウントで遊ぶときは Codex（コマンドラインやエディタの拡張）を使います。"
 msgstr "As far as checked in OpenAI's guide (November 2026), ChatGPT's Web and phone apps have no way to connect to MCP with a fixed key (connecting requires OAuth sign-in, which this game does not yet support). When playing with a ChatGPT account, use Codex (command line or editor extension)."
@@ -1304,6 +1308,14 @@ msgstr "{foreign} (denominated in {name}. About {own} in own currency)"
 msgid "{from_name}から条約「{title}」の提案が届いています。署名か断りを選びます"
 msgstr "A proposal for the treaty \"{title}\" has arrived from {from_name}. Choose to sign or decline"
 
+#: hakoniwa_core/npc/replies.py:593
+msgid "{good}が国内で足りず（買い注文の約{share}割が満たされない）、1 年の契約をお願いしたい"
+msgstr "We are short of {good} (about {share}0% of buy orders go unfilled) and would like a one-year contract"
+
+#: hakoniwa_core/npc/replies.py:379
+msgid "{good}には売れる余りがあり、値段も国内の相場と見合うため受けます"
+msgstr "We have {good} to spare and the price matches our home market, so we accept"
+
 #: server/web/order_confirm.py:388
 msgid "{good}の 1 単位あたりの輸出補助 {amount} は、相場 {market}（{label}）と同じか高いです。"
 msgstr "The export subsidy of {amount} per unit of {good} is equal to or higher than the market price {market} ({label})."
@@ -1340,6 +1352,10 @@ msgstr "The shortage of {good} has lasted {turns} turns"
 msgid "{good}の国の倉庫の在庫"
 msgstr "State warehouse stock of {good}"
 
+#: hakoniwa_core/npc/replies.py:528
+msgid "{good}の売れる余りで入札に札を入れる"
+msgstr "Bid on the tender with our spare {good}"
+
 #: server/web/reports.py:412
 msgid "{good}の売買量"
 msgstr "Trading volume of {good}"
@@ -1347,6 +1363,30 @@ msgstr "Trading volume of {good}"
 #: server/web/reports.py:413
 msgid "{good}の生産量"
 msgstr "Production of {good}"
+
+#: hakoniwa_core/npc/replies.py:290
+msgid "{good}は今は要りません"
+msgstr "We do not need {good} now"
+
+#: hakoniwa_core/npc/replies.py:365
+msgid "{good}は国内で使う分しかなく、売れる余りがありません"
+msgstr "We only have enough {good} for home use and none to spare"
+
+#: hakoniwa_core/npc/replies.py:343
+msgid "{good}は国内で買い注文の約{share}割が満たされず、値段も見合うため受けます"
+msgstr "About {share}0% of our buy orders for {good} go unfilled and the price is fair, so we accept"
+
+#: hakoniwa_core/npc/replies.py:316
+msgid "{good}は国内で足りているため、今は買いません"
+msgstr "We have enough {good} at home, so we will not buy now"
+
+#: hakoniwa_core/npc/replies.py:298
+msgid "{good}は輸入しているため、売りません"
+msgstr "We import {good}, so we will not sell it"
+
+#: hakoniwa_core/npc/replies.py:296
+msgid "{good}は輸出しているため、買いません"
+msgstr "We export {good}, so we will not buy it"
 
 #: server/web/display.py:1981
 msgid "{holder}が{island_name}の国債"
@@ -1668,7 +1708,7 @@ msgstr "{name} ({product} · {detail})"
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
 
-#: server/web/diplomacy.py:275
+#: server/web/diplomacy.py:298
 msgid "{name}（休止中。停戦と講和だけ）"
 msgstr "{name} (suspended. Ceasefire and peace only)"
 
@@ -1789,6 +1829,10 @@ msgstr "{why}: our thermal plants rely on the bloc market for fuel ({good}), so 
 #: hakoniwa_core/npc/power.py:527
 msgid "{why}: 発電の燃料を外に頼っている（か足りない）ので、島の{good}を探す（探鉱 {turns} か月）"
 msgstr "{why}: our power fuel depends on imports (or falls short), so we search the island for {good} ({turns}-month survey)"
+
+#: hakoniwa_core/npc/replies.py:398
+msgid "{why}、毎ターン {amount:g} {unit}・1{unit}あたり {price:,}（{currency}）で申し込み直します"
+msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,} ({currency}) per {unit}"
 
 #: server/web/facility_page.py:96
 #: server/web/facility_page.py:108
@@ -2658,6 +2702,15 @@ msgstr "Subsidy to this facility"
 #: server/templates/web/economy.html:68
 msgid "この月の内訳はまだ記録されていません。"
 msgstr "This month's breakdown has not been recorded yet."
+
+#: hakoniwa_core/npc/replies.py:350
+#: hakoniwa_core/npc/replies.py:386
+msgid "この条件では受けられません（{why}なら考えます）"
+msgstr "We cannot accept these terms (we would consider {why})"
+
+#: hakoniwa_core/npc/replies.py:482
+msgid "この条項は今は結びません"
+msgstr "We will not agree to this clause now"
 
 #: server/templates/board/forum.html:25
 msgid "この板は管理者だけが書けます。"
@@ -4356,7 +4409,7 @@ msgstr "How to keep promises such as non-aggression and alliance is left to the 
 msgid "不可侵・同盟・停戦など同じ種類の条項は、返事待ちか効いている条約がその相手との間にある間は、重ねて提案できません。"
 msgstr "Clauses of the same kind, such as non-aggression, alliance, and ceasefire, cannot be proposed again while a treaty awaiting a reply or in effect exists with that partner."
 
-#: hakoniwa_core/diplomacy/treaties.py:194
+#: hakoniwa_core/diplomacy/treaties.py:214
 msgid "不可侵条約"
 msgstr "Non-aggression Treaty"
 
@@ -4372,7 +4425,7 @@ msgstr "Number of Illegal Emigrants (1 turn)"
 msgid "不満が表れるとき"
 msgstr "When Dissatisfaction Surfaces"
 
-#: server/web/trade.py:951
+#: server/web/trade.py:963
 msgid "不調（流れた）"
 msgstr "Failed (Washed Away)"
 
@@ -4860,6 +4913,10 @@ msgstr "A person's block is saved without anyone knowing who it is, and remains 
 msgid "人の住むマスごとの、労働力人口（働ける人）・就業者（仕事のある人）・自給農家（村で自給の農業をしている人）・失業者です（自給農家は失業者に数えません）。商業・サービス業就業者は住んでいるマスで数えます。買いに行く店の場所は、通勤圏の中でいちばん人の多い集落です。"
 msgstr "For each tile where people live: the working population (people who can work), employed people (people with jobs), subsistence farmers (people doing subsistence farming in villages), and unemployed people (subsistence farmers are not counted as unemployed). Commerce & services workers are counted at the tile where they live. The place of the shop they go to buy at is the most populous settlement within commuting range."
 
+#: hakoniwa_core/npc/replies.py:481
+msgid "人の受け入れは、今の自国の決まりのままにします"
+msgstr "We keep our current rules on admitting people"
+
 #: server/templates/web/help.html:2569
 msgid "人の行き来の自由: 両国が移民の受け入れを「だれでも」に保つ約束です。難民の受け入れ: 指定した国が「だれでも」か「飢えている人だけ（難民）」に保つ約束です。効くと必要な受け入れの政策に変わりますが、受け入れる人数の上限は変わりません。条約の破棄を予告せずに約束に合わない政策へ変えると、その国の違反になります。移民の政策は世界に対して1つなので、条約の相手だけに受け入れを限ることはできません。"
 msgstr "Freedom of movement of people: a promise that both countries keep immigration acceptance at \"anyone\". Refugee acceptance: a promise that the designated country keeps it at \"anyone\" or \"only starving people (refugees)\". When in effect, it changes to the required acceptance policy, but the cap on the number accepted does not change. Changing to a policy that does not match the promise without giving notice of denunciation of the treaty becomes a violation by that country. There is one immigration policy toward the world, so acceptance cannot be limited to treaty partners only."
@@ -5020,6 +5077,10 @@ msgstr "Current Market"
 msgid "今の支持率で選挙をして、与党の議席を選び直します。次の選挙はその %(t)s ターン後です。"
 msgstr "Hold an election at the current approval rating and re-choose the ruling party's seats. The next election is %(t)s turns after that."
 
+#: hakoniwa_core/npc/replies.py:479
+msgid "今の貿易圏の方針を変えないため、貿易圏の協定は結びません"
+msgstr "We are not changing our trade bloc policy, so we decline the bloc agreement"
+
 #: server/templates/web/fx.html:39
 msgid "今は使っていない"
 msgstr "Not currently in use"
@@ -5043,6 +5104,10 @@ msgstr "This Month's Amount"
 #: server/web/reports.py:707
 msgid "今月の食料"
 msgstr "This Month's Food"
+
+#: hakoniwa_core/npc/replies.py:211
+msgid "今月は事務の手が回らず、お受けできません。来月以降に改めてお申し込みください"
+msgstr "Our administration cannot take this on this month. Please propose again next month or later."
 
 #: server/templates/web/military_text.html:32
 msgid "今見えている"
@@ -5264,7 +5329,7 @@ msgstr "Maintenance and Reorganization of Firms and Facilities"
 msgid "企業全体の国有化と民営化"
 msgstr "Nationalization and Privatization of Entire Firms"
 
-#: server/web/trade.py:1165
+#: server/web/trade.py:1177
 msgid "休み"
 msgstr "Closed"
 
@@ -5882,6 +5947,11 @@ msgstr "The price is %(x)s times the starting price (it moves with the island's 
 msgid "値段は初めの値段の %(x)s 倍に、島の物価（建国のときを 1 とした小売りの物価指数）を掛けた値段です。島の物価が上がれば、商人の売り値と買い値も同じだけ上がります。"
 msgstr "The price is the starting price multiplied by %(x)s, times the island's price level (a retail price index with founding as 1). If the island's prices rise, the merchant's selling and buying prices rise by the same amount."
 
+#: hakoniwa_core/npc/replies.py:323
+#: hakoniwa_core/npc/replies.py:372
+msgid "値段は国内の相場に合わせて"
+msgstr "the price set to our home market"
+
 #: server/templates/web/help.html:152
 msgid "値段は売り手と買い手の付け値だけで決まり、市場の値段そのものに、1ターンに動く幅の上限はありません。"
 msgstr "Prices are decided only by sellers' and buyers' bids, and there is no cap on the range the market price itself moves in 1 turn."
@@ -5994,7 +6064,7 @@ msgstr "Peace can be concluded even during a ceasefire. A ceasefire and peace ca
 msgid "停戦中も占領と取り立ては続き、講和で解けます。"
 msgstr "Occupation and requisition continue during a ceasefire, and are lifted by peace."
 
-#: hakoniwa_core/diplomacy/treaties.py:192
+#: hakoniwa_core/diplomacy/treaties.py:212
 msgid "停戦協定"
 msgstr "Ceasefire Agreement"
 
@@ -6448,6 +6518,10 @@ msgstr "Send an Official Message"
 #: server/templates/web/politics.html:124
 msgid "共和制では、選挙で選ばれた元首の名前を決められます。"
 msgstr "In a republic, you can decide the name of the head of state chosen in an election."
+
+#: hakoniwa_core/npc/replies.py:453
+msgid "共通の脅威がないため、同盟は結びません"
+msgstr "There is no common threat, so we will not form an alliance"
 
 #: server/templates/web/fx.html:63
 msgid "共通の通貨がなく、計算できません"
@@ -7367,7 +7441,7 @@ msgstr "Cancel the Contract after Taking It"
 msgid "取った罰金は、次の月の契約の履行の前に、払う国の通貨で今のレートに換えて払います（国の予算の契約の項目から）。払えない分は未払いとして残り、払い終わるまでその国は入札を出すことも札を入れることもできません（指名停止）。休止中の国には罰金を請求しません。島の AI は入札を出さず札も入れません。"
 msgstr "A penalty taken is paid, before performance of the next month's contract, converted at the current rate into the paying country's currency (from the contract item of the country's budget). Portions that cannot be paid remain as arrears, and until payment is finished, that country can neither place bids nor bid (suspension of nomination). No penalty is charged to suspended countries. Island AI neither places bids nor bids."
 
-#: server/web/trade.py:952
+#: server/web/trade.py:964
 msgid "取り下げ"
 msgstr "Withdrawal"
 
@@ -7487,7 +7561,7 @@ msgstr "When Foreign Currency Is Short for Passive Selling"
 msgid "受け身の注文の量は、その通貨の売り買いの厚み（直近の取引額の平均）に合わせて決まります。"
 msgstr "The amount of passive orders is decided in line with the depth of trading of that currency (the average of recent transaction amounts)."
 
-#: server/web/trade.py:949
+#: server/web/trade.py:961
 msgid "受付中"
 msgstr "Accepting"
 
@@ -7610,7 +7684,7 @@ msgstr "Even if you form an alliance, you do not automatically join the war; a c
 msgid "同盟国の島にいる部隊と、自国か同盟国の部隊の周り2マスにいる部隊も見えます。"
 msgstr "Units on an ally's island, and units within 2 tiles of your own or an ally's units, are also visible."
 
-#: hakoniwa_core/diplomacy/treaties.py:195
+#: hakoniwa_core/diplomacy/treaties.py:215
 msgid "同盟条約"
 msgstr "Alliance Treaty"
 
@@ -8279,7 +8353,7 @@ msgstr "Fixed Exchange Rate: the pegging country maintains the rate against the 
 msgid "固定相場が外れた通貨の数（1ターン）"
 msgstr "Number of currencies whose peg broke (1 turn)"
 
-#: hakoniwa_core/diplomacy/treaties.py:198
+#: hakoniwa_core/diplomacy/treaties.py:218
 msgid "固定相場の協定"
 msgstr "Fixed Exchange Rate Agreement"
 
@@ -8346,6 +8420,10 @@ msgstr "Set up the country page"
 #: server/templates/web/help_hakoniwa.html:35
 msgid "国のページ・記念碑・賞"
 msgstr "Country Page, Monuments, and Awards"
+
+#: hakoniwa_core/npc/replies.py:336
+msgid "国の予算に、この契約の払いの余裕がありません"
+msgstr "Our budget has no room for this contract's payments"
 
 #: server/web/mcp.py:1016
 msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げたわけと打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減のわけ（population_changes）、飢えている家計の層とそのわけ（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。"
@@ -8454,6 +8532,10 @@ msgstr "A nation's public page (flag, head of state, regime, currency, populatio
 #: server/templates/web/news_kind.html:23
 msgid "国の出来事"
 msgstr "Country Events"
+
+#: hakoniwa_core/npc/replies.py:289
+msgid "国の守りの物は売りません"
+msgstr "We do not sell goods for our defence"
 
 #: server/web/display.py:2550
 msgid "国の床の家賃の収入（1ターン）"
@@ -8643,6 +8725,10 @@ msgstr "Statistics of All Facilities in the Country"
 #: server/templates/web/help_fx.html:130
 msgid "国内の借り入れ・投資・国債の利払いにも効きます。中央銀行が独立していると命令できません。"
 msgstr "It also affects domestic borrowing, investment, and government bond interest. It cannot be ordered if the central bank is independent."
+
+#: hakoniwa_core/npc/replies.py:361
+msgid "国内の食べ物が足りないため、食べ物は売れません"
+msgstr "Food is short at home, so we cannot sell food"
 
 #: server/templates/web/island_home.html:40
 msgid "国勢"
@@ -9544,11 +9630,11 @@ msgstr "The selling destination is the same outlet as above, only buyers who cou
 msgid "売る国"
 msgstr "Selling Country"
 
-#: server/web/trade.py:955
+#: server/web/trade.py:967
 msgid "売る国の品物が足りない"
 msgstr "Selling country lacks goods"
 
-#: server/web/trade.py:956
+#: server/web/trade.py:968
 msgid "売る国の港が足りない"
 msgstr "Selling country lacks ports"
 
@@ -9771,7 +9857,7 @@ msgstr "Diplomacy Items"
 msgid "外交（戦争の状態・効いている条約・終わった条約・条約の違反の記録。持ち主には返事待ちの条約の提案と、宣戦・条約の命令の選択肢。経済の条項は terms に中身が出る。戦争の mutual は互いの宣戦で、どちらにも奇襲が付かない）"
 msgstr "Diplomacy (the state of wars, treaties in force, treaties that ended, and records of treaty violations. For the owner, also treaty proposals awaiting a reply and the choices for war and treaty orders. Economic clauses show their contents in terms. A war's mutual means both sides declared war on each other, and neither gets a surprise attack)"
 
-#: server/web/trade.py:1316
+#: server/web/trade.py:1328
 msgid "外国"
 msgstr "Foreign Countries"
 
@@ -10166,7 +10252,7 @@ msgstr "A treaty with uncompleted contract, aid, or reparations clauses cannot h
 msgid "契約（{contract} 番）をやめます。結ばれている契約は {turns} ターン後に終わり、申し込み中の契約は取り下げ（断り）になります。"
 msgstr "Cancel contract (No. {contract}). A concluded contract ends after {turns} turns; a contract under proposal is withdrawn (refused)."
 
-#: server/web/trade.py:1415
+#: server/web/trade.py:1427
 msgid "契約（{id} 番）の通貨"
 msgstr "Currency of Contract (No. {id})"
 
@@ -11766,7 +11852,7 @@ msgstr "This site's banner"
 msgid "当事国の島が消えた条約は、違反にならずに終わります。終わった条約は36ターンの間、「外交の状態」の記録に残ります。"
 msgstr "A treaty whose party country's island has disappeared ends without becoming a violation. Ended treaties remain in the \"Diplomatic Status\" record for 36 turns."
 
-#: server/web/trade.py:959
+#: server/web/trade.py:971
 msgid "当事者どうしの戦争の封鎖"
 msgstr "Blockade of a War Between the Parties"
 
@@ -12031,6 +12117,10 @@ msgstr "How Wars Flow and How to End Them"
 msgid "戦争の状態"
 msgstr "State of War"
 
+#: hakoniwa_core/npc/replies.py:689
+msgid "戦争の相手とは結べません"
+msgstr "We cannot agree with a country we are at war with"
+
 #: server/templates/web/help.html:3689
 msgid "戦争の相手の島の区画に軍艦を置いて、出入りする船を止めます。"
 msgstr "Place warships in a sector of the war opponent's island, and stop ships entering and leaving."
@@ -12256,6 +12346,10 @@ msgstr "Amounts that could not be paid remain in the seizure record, and can be 
 #: server/templates/web/help.html:1693
 msgid "払いきれなかった未払い賃金・税・融資は差し押さえの記録に残り、施設が売れたときや取り壊されたときに、同じ順で分けられます。"
 msgstr "Unpaid wages, taxes and loans that could not be paid remain in the seizure record, and are divided in the same order when the facility is sold or demolished."
+
+#: hakoniwa_core/npc/replies.py:330
+msgid "払いは自国の通貨で"
+msgstr "payment in our own currency"
 
 #: server/web/trade.py:144
 msgid "払うお金（商社の預金）が足りない"
@@ -12734,7 +12828,7 @@ msgstr "Clauses on Aid and Movement of People"
 msgid "援助の命令は行政力1を使います。"
 msgstr "An aid order uses 1 administrative power."
 
-#: hakoniwa_core/diplomacy/treaties.py:200
+#: hakoniwa_core/diplomacy/treaties.py:220
 #: server/templates/web/treaty_propose_form.html:54
 msgid "援助の約束"
 msgstr "Aid Promise"
@@ -12742,6 +12836,10 @@ msgstr "Aid Promise"
 #: server/templates/web/help.html:2568
 msgid "援助の間隔は最大で %(period)s ターン、回数は最大で %(count)s 回までです。"
 msgstr "Aid intervals are at most %(period)s turns, and the count is at most %(count)s times."
+
+#: hakoniwa_core/npc/replies.py:472
+msgid "援助を約束する余裕がありません"
+msgstr "We cannot afford to promise aid"
 
 #: server/templates/web/help.html:1392
 msgid "損をした銀行は %(crunch)s ターン、新しい融資を止め、返す元金の借り換えだけを貸します。民営工場の参入や新しい運転資金の借り入れにも響きます。計画経済の国営銀行などは融資停止の対象外です。"
@@ -13969,7 +14067,7 @@ msgstr "Choosing \"indefinite\" instead of a period means there is no maturity, 
 msgid "期間の割合（{shares}）"
 msgstr "Period Shares ({shares})"
 
-#: server/web/trade.py:961
+#: server/web/trade.py:973
 msgid "期間の途中でやめた"
 msgstr "Stopped in the Middle of the Period"
 
@@ -14125,6 +14223,10 @@ msgstr "Treaty \"%(title)s\""
 #: server/templates/web/help.html:2064
 msgid "条約で約束した援助も、自動送金ではなく送る命令が必要です。"
 msgstr "Aid promised in a treaty also needs a sending order, not automatic remittance."
+
+#: hakoniwa_core/npc/replies.py:483
+msgid "条約の中身は自国にとっても益があるため、署名します"
+msgstr "The treaty benefits us too, so we sign"
 
 #: server/templates/web/treaty_propose_form.html:5
 msgid "条約の名前（任意）"
@@ -14317,7 +14419,7 @@ msgstr "Using nuclear weapons kills many surrounding residents, leaves contamina
 msgid "核を使うと、周りの住民の多くが亡くなり、汚染が長く残り、大きな違反として記録されます。"
 msgstr "Using nuclear weapons kills many surrounding residents, leaves contamination for a long time, and is recorded as a major violation."
 
-#: hakoniwa_core/diplomacy/treaties.py:203
+#: hakoniwa_core/diplomacy/treaties.py:223
 #: server/templates/web/help.html:3778
 msgid "核を持たない約束"
 msgstr "Promise Not to Hold Nuclear Weapons"
@@ -14410,7 +14512,7 @@ msgstr "%(n)s times the standard"
 msgid "標準の所得"
 msgstr "Standard Income"
 
-#: hakoniwa_core/npc/personas.py:20
+#: hakoniwa_core/npc/personas.py:22
 msgid "標準の計画"
 msgstr "Standard plan"
 
@@ -16921,7 +17023,7 @@ msgstr "Prohibited"
 msgid "禁止（外国の国債を新しく買えず、外国にも自国の国債を売らない）"
 msgstr "Prohibited (cannot newly buy foreign Government Bonds, and does not sell own Government Bonds abroad)"
 
-#: server/web/trade.py:960
+#: server/web/trade.py:972
 #: server/templates/web/help.html:2043
 #: server/templates/web/trade_contracts.html:198
 msgid "禁輸"
@@ -16942,6 +17044,10 @@ msgstr "Embargo and aid"
 #: server/templates/web/help.html:2090
 msgid "禁輸の相手には送れません（物の援助は、その財の禁輸でも止まります）。"
 msgstr "Cannot send to an embargoed party (Goods Aid also stops under an embargo on that good)."
+
+#: hakoniwa_core/npc/replies.py:696
+msgid "禁輸の間は結べません"
+msgstr "We cannot agree while an embargo is in place"
 
 #: server/templates/web/help.html:2047
 msgid "禁輸は圏の市場の相手との取引と契約を止め、援助も断ります。どちらか一方の国が禁輸していれば取引は止まります。"
@@ -17004,7 +17110,7 @@ msgstr "Immigration and emigration"
 msgid "移民の出入りは、貿易の仕組みが置かれた島（港から船で行き来できる島）どうしの間だけで起こります。"
 msgstr "Immigration occurs only between islands where the trade mechanism is placed (islands reachable by ship from a port)."
 
-#: hakoniwa_core/diplomacy/treaties.py:201
+#: hakoniwa_core/diplomacy/treaties.py:221
 msgid "移民の協定"
 msgstr "Immigration Agreement"
 
@@ -17993,6 +18099,10 @@ msgstr "If you pledge in your own currency, your own country does not need to wo
 msgid "自国の通貨には命令できません。"
 msgstr "Orders cannot be given to your own currency."
 
+#: hakoniwa_core/npc/replies.py:476
+msgid "自国の通貨は、相手の通貨に固定しません"
+msgstr "We will not peg our currency to yours"
+
 #: server/templates/web/fx.html:24
 msgid "自国の通貨は「%(c)s」です。変動相場で、自国通貨と相手の通貨の組ごとに、商社と政府の売り買いの板寄せで毎ターン決まり、1ターンに %(b)s%% までしか動きません。中央銀行は少しの偏りを受け身の売り買いで引き受けます（前のレートより安ければ外貨を買い、高ければ持っている外貨を売る）。相手の通貨を発行した国の中央銀行も同じように売り買いするので、島の誰も持っていない通貨も買えます。"
 msgstr "Your currency is \"%(c)s\". It floats, and for each pair of your currency and a partner's currency, it is decided every turn by a call auction of trading companies' and governments' buying and selling, moving at most %(b)s%% per turn. The central bank takes up a little of the bias with passive buying and selling (buying foreign currency when cheaper than the previous rate, selling held foreign currency when higher). The central bank of the country that issued the partner's currency also buys and sells the same way, so you can buy currencies that nobody on the island holds."
@@ -18346,7 +18456,7 @@ msgstr "Install a cargo crane"
 msgid "荷（部隊の番号）"
 msgstr "Cargo (unit number)"
 
-#: server/web/trade.py:950
+#: server/web/trade.py:962
 msgid "落札"
 msgstr "Winning a bid"
 
@@ -19166,7 +19276,7 @@ msgstr "A peace settlement cannot be denounced. If reparations are written, the 
 msgid "講和は破棄できません（戦争を終えた事実そのものだからです）。賠償の残っている条約は、賠償が払い終わるか、期日を過ぎて違反として記録されるまで、破棄の予告を出せません。"
 msgstr "A peace settlement cannot be denounced (because it is the fact itself that the war ended). A treaty with reparations remaining cannot give notice of denunciation until the reparations are paid in full, or the deadline passes and it is recorded as a violation."
 
-#: hakoniwa_core/diplomacy/treaties.py:193
+#: hakoniwa_core/diplomacy/treaties.py:213
 msgid "講和条約"
 msgstr "Peace Treaty"
 
@@ -19334,6 +19444,11 @@ msgstr "Finance (the treasury's revenue and spending, the budget, tax rates, and
 msgid "責任"
 msgstr "Responsibility"
 
+#: hakoniwa_core/npc/replies.py:285
+#: hakoniwa_core/npc/replies.py:444
+msgid "貴国との前の約束が守られていないため、今は新しい約束を結べません"
+msgstr "Earlier promises with your country were not kept, so we cannot make new ones now"
+
 #: server/templates/web/help.html:436
 msgid "買いたい人がいるのに売りに出なかった財は、島で作り始められる一番安い値段が今の値段以上なら、1ターンに1割ずつその値段へ向けて上がります。作り始められる値段は、今の作り方の変動費・作り方を替えれば作れる物の変動費・新しく建つ施設が参入に見合う値段で、商社がいれば輸入が引き合う値段も同じように見ます。"
 msgstr "For a good that has buyers but was not offered for sale, if the cheapest price at which it can start being made on the island is at or above the current price, the price rises toward that price by 10% per turn. The starting price is looked at from the variable cost of the current method, the variable cost of goods that could be made by changing the method, the price at which a newly built facility can profitably enter, and, if there is a Trading Company, also the price at which imports pay."
@@ -19432,11 +19547,11 @@ msgstr "Restrictions on Buyers and Issuers"
 msgid "買う国が「禁止」なら、その国の誰も外国の国債を新しく買えません。「政府と中央銀行だけ」なら市中銀行は買えず、「自由」なら市中銀行も買えます。"
 msgstr "If the buying country is \"Prohibited,\" no one in that country can newly buy foreign Government Bonds. If it is \"Government and Central Bank Only,\" commercial banks cannot buy; if \"Free,\" commercial banks can also buy."
 
-#: server/web/trade.py:957
+#: server/web/trade.py:969
 msgid "買う国のお金が足りない"
 msgstr "Buying Country Does Not Have Enough Money"
 
-#: server/web/trade.py:958
+#: server/web/trade.py:970
 msgid "買う国の船が足りない"
 msgstr "Buying Country Does Not Have Enough Ships"
 
@@ -19486,7 +19601,7 @@ msgstr "Payment for purchases comes in from outside the island and counts as exp
 msgid "貸さない"
 msgstr "Do Not Lend"
 
-#: server/web/trade.py:1303
+#: server/web/trade.py:1315
 msgid "貸した船"
 msgstr "Ships Lent Out"
 
@@ -19589,7 +19704,7 @@ msgstr "Trade orders are issued from the island's \"Trade\" screen. Rates and th
 msgid "貿易の商船"
 msgstr "Trade merchant ships"
 
-#: hakoniwa_core/diplomacy/treaties.py:197
+#: hakoniwa_core/diplomacy/treaties.py:217
 msgid "貿易の契約"
 msgstr "Trade Contract"
 
@@ -19662,7 +19777,7 @@ msgstr "Trade Bloc: either create a bloc led by the proposing country, or the ot
 msgid "貿易圏「{name}」に加盟の申し込みが {count} 件あります（代表の承認を待っています）"
 msgstr "There are {count} membership applications for the trade bloc \"{name}\" (awaiting the representative's approval)"
 
-#: server/web/trade.py:1410
+#: server/web/trade.py:1422
 msgid "貿易圏「{name}」の決済通貨"
 msgstr "Settlement Currency of Trade Bloc \"{name}\""
 
@@ -19687,7 +19802,7 @@ msgstr "Joining, creating, or leaving a Trade Bloc is"
 msgid "貿易圏のタブへ"
 msgstr "To the trade bloc tab"
 
-#: hakoniwa_core/diplomacy/treaties.py:196
+#: hakoniwa_core/diplomacy/treaties.py:216
 msgid "貿易圏の協定"
 msgstr "Trade Bloc Agreement"
 
@@ -20193,7 +20308,7 @@ msgid "載せるとき、部隊は国の倉庫から、食べ物・弾薬・石�
 msgstr "When loading, a unit takes up to 3 turns' worth of food, ammunition, and Petroleum Fuel from the state warehouse."
 
 #: server/web/trade.py:133
-#: server/web/trade.py:1306
+#: server/web/trade.py:1318
 #: server/templates/web/help_fx.html:72
 msgid "輸入"
 msgstr "Import"
@@ -20287,7 +20402,7 @@ msgstr "Imports (Most Recent Year)"
 
 #: server/web/reports.py:116
 #: server/web/trade.py:133
-#: server/web/trade.py:1306
+#: server/web/trade.py:1318
 msgid "輸出"
 msgstr "Export"
 
@@ -20879,7 +20994,7 @@ msgstr "Under pressure for the currency to weaken, if selling all foreign curren
 msgid "通貨安は輸出の国には追い風、輸入に頼る国には向かい風です。どちらがよいとは決まっていないので、自国の島が何を輸出し、何を輸入に頼っているかで考えます（島の「産業の鎖」の画面で輸出入の品目が見られます）。"
 msgstr "A weak currency is a tailwind for an exporting country and a headwind for a country that relies on imports. Neither is decided as better; think according to what your island exports and what it relies on imports for (export and import items can be seen on the island's \"Industry Chain\" screen)."
 
-#: hakoniwa_core/diplomacy/treaties.py:199
+#: hakoniwa_core/diplomacy/treaties.py:219
 msgid "通貨融通の協定"
 msgstr "Currency Swap Agreement"
 
@@ -21316,6 +21431,18 @@ msgstr "Quantities are in %(unit)s (per turn)."
 #: server/templates/web/help.html:2004
 msgid "量は、前のターンに買えなかった分と前のターンに商人が売れた分の合計から、このターンに国の倉庫が売りに出す分を引いた量です（港で1ターンに扱える量まで）。"
 msgstr "The quantity is the total of the amount that could not be bought last turn and the amount merchants could sell last turn, minus the amount the state warehouse offers for sale this turn (up to the amount a port can handle in 1 turn)."
+
+#: hakoniwa_core/npc/replies.py:338
+msgid "量は予算に合わせて"
+msgstr "the quantity set to our budget"
+
+#: hakoniwa_core/npc/replies.py:326
+msgid "量は国内で足りない分に合わせて"
+msgstr "the quantity set to our shortfall"
+
+#: hakoniwa_core/npc/replies.py:375
+msgid "量は売れる余りに合わせて"
+msgstr "the quantity set to what we can spare"
 
 #: server/templates/web/help.html:4064
 msgid "量は実物に近い単位で出します。"
@@ -21824,7 +21951,7 @@ msgstr "Tile of the Naval Base to Unload At"
 msgid "降伏した部隊の装備は、捕らえた国の倉庫に入ります。"
 msgstr "Equipment of a surrendered unit goes into the warehouse of the country that captured it."
 
-#: hakoniwa_core/diplomacy/treaties.py:342
+#: hakoniwa_core/diplomacy/treaties.py:362
 msgid "降伏文書"
 msgstr "Instrument of Surrender"
 
@@ -21980,7 +22107,7 @@ msgstr "People Assigned to State Facilities under Employment Guarantee (1 Turn)"
 msgid "雑談・外交・質問・攻略・運営からの告知の板があります。"
 msgstr "There are boards for chat, diplomacy, questions, strategy, and announcements from the operators."
 
-#: hakoniwa_core/diplomacy/treaties.py:202
+#: hakoniwa_core/diplomacy/treaties.py:222
 #: server/templates/web/treaty_propose_form.html:64
 msgid "難民の受け入れ"
 msgstr "Accepting Refugees"

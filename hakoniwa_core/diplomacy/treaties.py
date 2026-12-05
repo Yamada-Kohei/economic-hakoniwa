@@ -13,6 +13,7 @@
   end_reason（notice 予告どおりの破棄・fulfilled 講和が済んだ・ceasefire_broken ほか）
 - notice: 破棄の予告 {by, turn, until}（until のターンに終わる）
 - violations: 違反の記録 [{turn, by, clause, reason}]
+- notes: 署名・断りに添えた短い文 [{by, turn, text}]（新しい 4 件。当事国だけに見せる。2026-12-05）
 
 効いている間の条約の違反（破った国）は、違反の記録に残り、信用の傷になります（credit.py）。予告どおりの
 破棄は罰なしです。ゲームが条約の中身を止めたり強いたりはしません（外交は遊ぶ人に任せる。PL-37）。
@@ -116,6 +117,25 @@ def _log(
             args["a"] = _name(world, treaty["parties"][0])
             args["b"] = _name(world, treaty["parties"][1])
         island.log.append(LogEntry(kind, args))
+
+
+NOTE_MAX = 120  # 署名・断りに添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
+KEEP_NOTES = 4  # 条約に残す添え書きの数（新しい物から）
+
+
+def add_note(
+    world: WorldState, treaty: dict[str, Any], island: IslandState, turn: int, text: str
+) -> None:
+    """署名・断りの命令に添えた短い文（note。わけなど）を条約に残し、相手のログに出す
+    （2026-12-05。NPC ユーザーの返事のわけを見せる口で、遊ぶ人も同じ口で書ける）。添え書きは
+    当事国だけに見せる（国際会議場の条約の一覧には出さない）。ゲームはこの文を読まない。"""
+    text = " ".join((text or "").split())[:NOTE_MAX]
+    if not text:
+        return
+    notes = treaty.setdefault("notes", [])
+    notes.append({"by": island.id, "turn": turn, "text": text})
+    del notes[:-KEEP_NOTES]
+    _log(world, treaty, "treaty_note", only=partner_of(treaty, island.id), note=text)
 
 
 # --- 提案・署名・断り・取り下げ ---------------------------------------------------------------

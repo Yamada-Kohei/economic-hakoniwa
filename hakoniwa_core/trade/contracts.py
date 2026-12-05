@@ -24,7 +24,8 @@ aid（物の援助。フェーズ3-3。値段 0 で、相手の承諾なしに�
 treaty（条約の契約の条項から始まった契約の、条約の番号。フェーズ4-1 の②。条約が効いたターンの次の
 ターンから効く）・tender（入札で結んだ契約の、入札の番号。W-268。届かない分に罰金がかかる。tenders.py）・
 terminated_by（入札の契約を、損をした国が罰金を取ったうえで終えたとき、その国）・
-cancelled_by（解約を申し入れた島）・short_why・short_turn（直近の不足のわけと、不足したターン。
+cancelled_by（解約を申し入れた島）・notes（命令に添えた短い文 [{by, turn, text}]。新しい 4 件。
+2026-12-05）・short_why・short_turn（直近の不足のわけと、不足したターン。
 条約の見張りが読む）・fx（直近のターンに
 外貨が足りず届かなかったとき、買い手の政府がその通貨をどこからいくら用意できたか。turn・need・
 had・reserve・market・short。どれも買い手の島で、このターンにその通貨で払う契約の分の合計）。
@@ -58,6 +59,8 @@ KEEP_ENDED = 12  # 終わった契約を記録に残すターン数
 MARKET = "market"  # 届いた物を島の市場に売りに出す（既定）
 WAREHOUSE = "warehouse"  # 届いた物を国の倉庫に置いておく
 DELIVERIES = (MARKET, WAREHOUSE)
+NOTE_MAX = 120  # 命令に添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
+KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 
 
 def delivery_of(c: dict[str, Any]) -> str:
@@ -207,6 +210,13 @@ def cancel(
     if contract["state"] == PROPOSED:
         contract["state"] = ENDED
         contract["end"] = turn
+        # 申し込みのうちにやめるのは、受ける側なら「断る」、出した側なら「取り下げる」（解約の
+        # 申し入れの文にしない。2026-12-05、NPC ユーザーが申し込みに返事をするようになって分けた）
+        kind = "contract_withdrawn" if island.id == contract["proposer"] else "contract_declined"
+        args = {**_args(world, contract), "country": island.name}
+        for side in ("seller", "buyer"):
+            world.islands[contract[side]].log.append(LogEntry(kind, args))
+        return None
     elif contract["state"] == ACTIVE:
         new_end = turn + 1 + wait
         # 早く終わらせる解約だけ、解約した島を残す（条約の見張りが読む）。
@@ -222,6 +232,25 @@ def cancel(
             LogEntry("contract_cancelled", {**_args(world, contract), "turns": wait})
         )
     return None
+
+
+def add_note(
+    world: WorldState, contract: dict[str, Any], island: IslandState, turn: int, text: str
+) -> None:
+    """命令に添えた短い文（note。申し込み・受ける・断る・条件の変更のわけ）を契約に残し、相手の
+    ログに出す（2026-12-05。NPC ユーザーの返事のわけを見せる口で、遊ぶ人も同じ口で書ける）。
+    残すのは新しい KEEP_NOTES 件まで。ゲームはこの文を読まない（NPC ユーザーも読まない）。"""
+    text = " ".join((text or "").split())[:NOTE_MAX]
+    if not text:
+        return
+    notes = contract.setdefault("notes", [])
+    notes.append({"by": island.id, "turn": turn, "text": text})
+    del notes[:-KEEP_NOTES]
+    other = contract["buyer"] if island.id == contract["seller"] else contract["seller"]
+    partner = world.islands.get(other)
+    if partner is not None:
+        args = {**_args(world, contract), "country": island.name, "note": text}
+        partner.log.append(LogEntry("contract_note", args))
 
 
 def set_delivery(

@@ -65,13 +65,15 @@ def plan_world(
     defs: Defs,
     config: GameConfig,
     turn: int | None = None,
+    persona: str | None = None,
 ) -> dict[int, IslandPlan]:
-    """NPC ユーザーの島 npc に、ターン turn（既定は次のターン）の命令を並べる。"""
+    """NPC ユーザーの島 npc に、ターン turn（既定は次のターン）の命令を並べる。persona は覚えの
+    無い島（初めての月・版の違う覚え）に付ける性格（既定は標準。Steam の一人用は "steam"）。"""
     from hakoniwa_core.npc.personas import persona_of
 
     turn = world.turn + 1 if turn is None else turn
     ids = frozenset(i for i in npc if i in world.islands and world.islands[i].has_economy)
-    memory = {i: _memory_of(world.islands[i].ext.get(MEMORY_KEY)) for i in sorted(ids)}
+    memory = {i: _memory_of(world.islands[i].ext.get(MEMORY_KEY), persona) for i in sorted(ids)}
     ctx = Context(world, defs, config, Calendar(turn), ids, memory)
     plans = {i: IslandPlan() for i in sorted(ids)}
     # 性格ごとに係の並びが違う。同じ性格の島はまとめて 1 度呼ぶ（貿易圏の係は世界を見るため）
@@ -96,10 +98,10 @@ def plan_world(
     return plans
 
 
-def _memory_of(stored: Any) -> dict[str, Any]:
-    """島の ext の覚えの写し。無いか版が違えば、初めの覚え。"""
+def _memory_of(stored: Any, persona: str | None = None) -> dict[str, Any]:
+    """島の ext の覚えの写し。無いか版が違えば、初めの覚え（性格は persona、既定は標準）。"""
     if isinstance(stored, dict) and stored.get("version") == MEMORY_VERSION:
         return copy.deepcopy(stored)
     from hakoniwa_core.npc.personas import STANDARD
 
-    return {"version": MEMORY_VERSION, "persona": STANDARD}
+    return {"version": MEMORY_VERSION, "persona": persona or STANDARD}
