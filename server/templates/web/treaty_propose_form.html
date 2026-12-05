@@ -56,7 +56,7 @@
       <label>{% translate "送る国" %} <select name="aid_payer"><option value="">{% translate "（なし）" %}</option>{% for p in choices.partners %}<option value="{{ p.id }}">{{ p.name }}（{{ p.id }}）</option>{% endfor %}<option value="{{ island.id }}">{{ island.name }}（{% translate "自国" %}）</option></select></label>
       <label>{% translate "1回の額" %} <input name="aid_amount" type="number" min="1"></label>
       <label>{% translate "通貨（国の番号。省くと送る国）" %} <input name="aid_currency" type="number" min="1"></label>
-      <p class="hint">{% translate "送る国は、約束した通貨を支払えるだけ持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。" %}</p>
+      <p class="hint">{% translate "送る国は、支払いに足りるだけの通貨を持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。" %}</p>
       <label>{% translate "送る間隔（ターン）" %} <input name="aid_period" type="number" min="1" max="{{ rules.max_aid_period_turns }}"></label>
       <label>{% translate "送る回数" %} <input name="aid_count" type="number" min="1" max="{{ rules.max_aid_count }}"></label>
     </fieldset>

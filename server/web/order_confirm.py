@@ -478,7 +478,7 @@ def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     reach = side(plan.target, dst_pop, dst_pop + n, dst_cap)
     cost = display.money_text(plan.cost, ctx.currency)
     return [
-        gettext("{count} 人{clipped}を強制的に移します。出る所 {leave}。着く所 {reach}。").format(
+        gettext("{count} 人{clipped}を強制的に移します。出発地:{leave} / 到着地:{reach}。").format(
             count=f"{n:,}", clipped=clipped, leave=leave, reach=reach
         ),
         gettext(

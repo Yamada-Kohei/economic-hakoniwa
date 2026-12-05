@@ -120,11 +120,11 @@ msgid "%(done)s / %(count)s 回"
 msgstr "%(done)s / %(count)s times"
 
 #: server/templates/web/help.html:1391
-msgid "%(exclusion)s ターンのあいだは銀行が国債を買わず、入札では売れません。新しい発行の売れ残りは、上と同じく中央銀行の引き受けか支出の削減になります。"
+msgid "%(exclusion)s ターンのあいだ銀行は国債を買わないので、入札でも売れません。新しい発行の売れ残りは、上と同じく中央銀行の引き受けか支出の削減になります。"
 msgstr "For %(exclusion)s turns, banks do not buy government bonds and they cannot be sold at auction. Unsold new issues are handled as above: taken up by the central bank, or spending is cut."
 
 #: server/templates/web/help.html:1984
-msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減り、%(turns)s ターンで 0 になって来なくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
+msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、%(turns)s ターンで完全になくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
 msgstr "After %(from)s turns, the amount merchants bring in and buy gradually decreases, reaching 0 after %(turns)s turns, and they stop coming. Before that, set up a way to produce goods on your island or obtain them through trade with other countries."
 
 #: server/templates/web/island_head.html:9
@@ -198,7 +198,7 @@ msgid "%(name)sの推移"
 msgstr "Trend of %(name)s"
 
 #: server/templates/accounts/account.html:25
-msgid "%(name)sを手放すと、島は持ち主のいない無人の島として世界に残り、このアカウントで新しい国を建てられます。手放した国には戻れません。"
+msgid "%(name)sを手放すと、島は持ち主のいない島として残り続けます。このアカウントで新しい国を建てられます。手放した国には戻れません。"
 msgstr "If you give up %(name)s, the island remains in the world as an uninhabited island with no owner, and you can found a new country with this account. You cannot return to a country you have given up."
 
 #: server/templates/web/trade_contracts.html:134
@@ -711,7 +711,7 @@ msgid "AI の建国では、島の形はランダムで、首都は勧められ�
 msgstr "When an AI founds a country, the island shape is random and the capital is at the recommended place. If you want to choose the shape or capital location yourself, found the country first from \"Found a country\" on screen, then leave it to the AI."
 
 #: server/templates/web/help_ai.html:263
-msgid "AI の書いた公電と掲示板の書き込みは、あなたの国の書き込みです。利用規約を守らせてください。"
+msgid "AI の書いた公電と掲示板の書き込みは、あなたの国の書き込みです。AI にも利用規約を守るよう、あらかじめ指示しておいてください。"
 msgstr "Letters and board posts written by an AI are your country's posts. Make it follow the terms of use."
 
 #: server/templates/accounts/api_keys.html:19
@@ -766,7 +766,7 @@ msgid "AIに遊ばせるときは、アカウントの「AI 用の鍵」で鍵�
 msgstr "When having an AI play, create a key under \"AI key\" in the account, and always have it enter with that key. It can use the JSON API (/api) and the MCP endpoint /mcp. The AI reads the same country information as a person and plays with the same orders and administrative power. Results can be checked from the country summary and the changes since last time."
 
 #: server/templates/accounts/api_keys.html:5
-msgid "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントとして API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。"
+msgid "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントの権限で API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。"
 msgstr "A key for having an AI (such as Claude or ChatGPT) play this country. Give it the key instead of the password, and the AI can use the API and MCP endpoints as this account. What it can see and what orders it can give are the same as a person playing on screen."
 
 #: server/templates/accounts/api_keys.html:23
@@ -896,7 +896,7 @@ msgid "GDP の内訳"
 msgstr "GDP breakdown"
 
 #: server/templates/web/top.html:40
-msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで直して比べています）。"
+msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。"
 msgstr "Sorted by GDP, largest first (countries that cannot be converted for lack of an exchange rate come last). Click a column name to sort by it. Change vs. previous shows the rise or fall from the previous turn's GDP ranking (the previous turn's GDP is also converted at the current rate for comparison)."
 
 #: server/web/reports.py:142
@@ -1281,7 +1281,7 @@ msgid "{count} 人"
 msgstr "{count} people"
 
 #: server/web/order_confirm.py:465
-msgid "{count} 人{clipped}を強制的に移します。出る所 {leave}。着く所 {reach}。"
+msgid "{count} 人{clipped}を強制的に移します。出発地:{leave} / 到着地:{reach}。"
 msgstr "Forcibly relocate {count} people{clipped}. Leaving: {leave}. Arriving: {reach}."
 
 #: server/web/server_status.py:183
@@ -1489,7 +1489,7 @@ msgid "{missing} が要ります"
 msgstr "{missing} is required"
 
 #: server/web/overview.py:1068
-msgid "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
+msgid "{names}は、買いたい量に対して売りが足りませんでした。作る施設を建てるか、国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出してください。"
 msgstr "Sellers could not supply the amount {names} wanted to buy. Build a facility that makes it, or, if the national warehouse has stock, put it up for sale via \"National warehouse trading\" on the market screen"
 
 #: server/web/founding.py:203
@@ -1913,7 +1913,7 @@ msgid "。打てる手: "
 msgstr ". Available moves: "
 
 #: server/web/overview.py:502
-msgid "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
+msgid "。栄養の不足は {months} か月分です。栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
 msgstr ". The nutrition shortfall is {months} months' worth; people start dying at {deaths} months' worth"
 
 #: server/web/mcp.py:677
@@ -2005,7 +2005,7 @@ msgid "「値段の上限（公共料金など）の変更」で{good}の上限�
 msgstr "Remove the cap on {good}, or raise it above cost, via \"Change Price Caps (Public Charges, etc.)\""
 
 #: server/templates/web/help.html:179
-msgid "「備蓄の放出の決まり」（初めは動いていて、命令で止められます）は、島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかったら、国の倉庫の余りを、施設が要る量までいつもの値段で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。"
+msgid "「備蓄の放出の決まり」は初めから有効で、命令で止められます。島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかった場合、国の倉庫の余りを、施設が要る量まで通常の市場価格で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。"
 msgstr "\"Reserve Release Rules\" (running at first, can be stopped by order) — if no facility on the island makes an item (such as coal on an island with no coal), and a facility could not buy it on the market, it offers the state warehouse surplus for sale at the usual price, up to the amount the facility needs. It does not release materials for construction, infrastructure and equipment repair, military reserves, or grain reserves."
 
 #: server/templates/web/help.html:3037
@@ -2475,7 +2475,7 @@ msgid "お金を増やす命令（金融の政策金利を下げる・中央銀�
 msgstr "Orders that increase money (lower the monetary policy rate, central bank government bond purchases, buying in FX intervention)"
 
 #: server/templates/web/help.html:2072
-msgid "お金を送る国は、指定した通貨を支払えるだけ持っている必要があります。"
+msgid "お金を送る国は、支払いに足りるだけの指定した通貨を持っている必要があります。"
 msgstr "The country sending money must hold enough of the specified currency to pay."
 
 #: server/web/rankings.py:70
@@ -2980,7 +2980,7 @@ msgid "つなぎ方"
 msgstr "How to connect"
 
 #: server/templates/web/help_ai.html:71
-msgid "つなぎ方は AI によって違います。どれも、つなぎ先の URL と、鍵を「Bearer 」（Bearer と半角の空白）に続けた値を Authorization という名前で送るように設定します。下の手順は 2026 年 11 月に各社の公式の手引きで確かめたものです。画面の言葉や場所は変わることがあります。"
+msgid "つなぎ方は AI ごとに違いますが、共通するのは、つなぎ先の URL と、鍵の前に「Bearer 」（Bearer と半角スペース）を付けた値を Authorization ヘッダーとして送るよう設定する点です。下の手順は 2026 年 11 月に各社の公式の手引きで確かめたものです。画面の言葉や場所は変わることがあります。"
 msgstr "How to connect differs by AI. In all cases, set it to send the endpoint URL, and the key as a value following \"Bearer \" (Bearer plus a single space) under the name Authorization. The steps below were checked against each company's official guide in November 2026. Screen wording and locations may change."
 
 #: server/templates/web/help_ai.html:285
@@ -3779,7 +3779,7 @@ msgid "ターンの更新は、不具合や機械の故障・停電で止まっ�
 msgstr "Turn updates may stop or be delayed by bugs, machine failures, or power outages. To fix a bug, the world may be rolled back to the previous turn (some orders, events, and posts after that will disappear)."
 
 #: server/templates/web/help_ai.html:235
-msgid "ターンは %(h)s 時間ごとにサーバーが進めます。AI は自分では待てないので、ターンが進んだあとに、あなたが「次のターンを遊んで」と頼みます。次の更新の時刻は、トップの画面と島の画面、whoami で分かります。"
+msgid "ターンは %(h)s 時間ごとにサーバーが進めます。AI はターンの進行を自分で待つことができないので、ターンが進んだあとに、あなたが「次のターンを遊んで」と頼みます。次の更新の時刻は、トップの画面と島の画面、whoami で分かります。"
 msgstr "The server advances turns every %(h)s hours. An AI cannot wait by itself, so after a turn advances, you ask it to \"play the next turn\". The next update time can be found on the top screen, the island screen, and with whoami."
 
 #: server/templates/web/help_ai.html:40
@@ -3969,7 +3969,7 @@ msgid "マスの情報"
 msgstr "Tile information"
 
 #: server/templates/web/help_start.html:83
-msgid "マスを押すと地形・人口・施設の様子。建設・区域・送電線・地名など場所の命令もここから足す。施設ごとの命令は窓の「施設のページで命令を出す」から。「重ねて表示」で人口・電力・インフラなどを色で見る。施設の絵は、農場の段階（手作業・機械化・近代化）と作物、鉱山の掘る物、火力発電所の燃料、建て増しした工場の規模で変わる"
+msgid "マスを押すと、地形・人口・施設の様子が見られます。建設・区域・送電線・地名など、場所への命令もここから出します。施設ごとの命令は窓の「施設のページで命令を出す」から。「重ねて表示」で人口・電力・インフラなどを色で見る。施設の絵は、農場の段階（手作業・機械化・近代化）と作物、鉱山の掘る物、火力発電所の燃料、建て増しした工場の規模で変わる"
 msgstr "Pressing a tile shows its terrain, population, and facilities. Place orders such as construction, zones, power lines, and place names are also added from here. Orders for each facility are issued from \"Issue orders on the facility page\" in the window. With \"Overlay display\" you can view population, electricity, infrastructure, and more in color. A facility's picture changes with the farm's stage (manual, mechanized, modernized) and crop, what a mine digs, a thermal power plant's fuel, and the scale of an expanded factory"
 
 #: server/templates/web/facility.html:11
@@ -4216,7 +4216,7 @@ msgid "一番傷んだ資材の残りの割合までしか作れません（施�
 msgstr "You can only produce up to the remaining ratio of the most worn material (\"Equipment\" in the facility column). This ratio is also the cap on how many people you can hire and how much raw material you can buy."
 
 #: server/templates/web/help_fx.html:88
-msgid "一番大きいのは貿易です。輸出で稼いだ外貨は島で売られ、中央銀行が買い取って外貨準備が増え、通貨は高くなりやすくなります。中央銀行の受け身の買いは、外国の資産（融通で借りた分を引いた正味）が年の GDP の %(share)s%% に届くと止まり、それからは通貨が高くなる向きにそのまま動きます。"
+msgid "一番大きいのは貿易です。輸出で稼いだ外貨は島で売られ、中央銀行が買い取って外貨準備が増え、通貨は高くなりやすくなります。中央銀行の買い支えは、外国の資産（融通で借りた分を引いた正味）が年の GDP の %(share)s%% に届くと止まり、それからは通貨が高くなる向きにそのまま動きます。"
 msgstr "The biggest factor is trade. Foreign currency earned from exports is sold on the island, the central bank buys it, foreign reserves grow, and the currency tends to strengthen. The central bank's passive buying stops when net foreign assets (net of borrowed accommodation) reach %(share)s%% of yearly GDP, and from then on the currency simply moves in the strengthening direction."
 
 #: server/web/reports.py:374
@@ -4264,7 +4264,7 @@ msgid "上のメニューの「公電」は、国どうしの非公開の便り�
 msgstr "The \"Official Message\" in the top menu is private correspondence between countries. One message is called an \"official message\", and its reply a \"reply message\"."
 
 #: server/templates/web/help.html:968
-msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に同じ重みで分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
+msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に均等に分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
 msgstr "The upper row shows the amount of each good on sale in shops. In a month of shortages, what remains after subtracting the purchases of the state warehouse, factories and trading companies that are filled before households (gray) is the households' share (the colored part). The lower row shows the breakdown of the nutrition households eat. In an ordinary month they eat according to their preferred menu, but in a month when grain is bought first and the share does not reach the preferred amount, the missing nutrition is redistributed to fish, meat and food with the same weights. The total nutrition eaten does not change. The lengths in the figure are an example."
 
 #: server/web/reports.py:714
@@ -4280,7 +4280,7 @@ msgid "上下水道の整備度"
 msgstr "Water & Sewage Development Level"
 
 #: server/templates/web/help.html:3945
-msgid "上下水道の整備度は、その段階へ育つのに要る、町のマスの整備度です。そのほかに、住む人が望む広さで使う床が上限に近いこと、人手不足の働き口、資材もそろえる必要があります。居住上限は、その段階まで床を足せる最大の人数（最低の広さで詰めた数）です。高層都市と超高層都市は、通勤圏に町を新しく置ける空いた平地がないときだけ、ひとりでに育ちます。国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても育ちます（上下水道の整備度は要ります）。"
+msgid "上下水道の整備度は、その段階へ育つのに要る、町のマスの整備度です。そのほかに、住む人が望む広さの床が上限に近いこと、働き手が足りていること、資材がそろっていることが必要です。居住上限は、その段階まで床を足せる最大の人数（最低の広さで詰めた数）です。高層都市と超高層都市は、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても育ちます（上下水道の整備度は要ります）。"
 msgstr "The water & sewage development level is the development level of town tiles needed to grow to that stage. In addition, floor space used at the spaciousness residents want must be close to the cap, there must be jobs short of workers, and materials must be ready. The residential cap is the maximum number of people who can be fitted with floor space added up to that stage (the number packed in at minimum spaciousness). High-Rise Cities and Skyscraper Cities grow on their own only when there is no empty plain within commuting range where a new town can be placed. When built by the state order \"Housing Construction (State Floors)\", they grow even if there is empty plain (the water & sewage development level is still required)."
 
 #: server/templates/web/help.html:2594
@@ -4640,7 +4640,7 @@ msgid "中央銀行が独立している国は、介入・固定相場・中央�
 msgstr "A country where the central bank is independent cannot order intervention, a fixed exchange rate, or central bank trading of foreign government bonds."
 
 #: server/templates/web/help.html:2175
-msgid "中央銀行が自国の市場で外貨を受け身に売るのに足りないときに自動で借り、余裕が戻れば返します。プレイヤーが命令で出し入れするものではありません。"
+msgid "中央銀行が自国の市場で外貨を売り支えするのに足りないときに自動で借り、余裕が戻れば返します。プレイヤーが命令で出し入れするものではありません。"
 msgstr "It borrows automatically when the central bank does not have enough foreign currency to sell passively on its own market, and repays when there is room again. It is not something the player moves in and out by order."
 
 #: server/web/reports.py:275
@@ -4680,11 +4680,11 @@ msgid "中央銀行のお金（準備預金と国庫）"
 msgstr "Central Bank Money (Reserve Deposits and Treasury)"
 
 #: server/templates/web/help.html:2107
-msgid "中央銀行の受け身の売り買い"
+msgid "中央銀行の買い支えと売り支え"
 msgstr "Central Bank Passive Trading"
 
 #: server/templates/web/help_fx.html:62
-msgid "中央銀行の受け身の売り買いは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの動きをならします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動くわけ」）。"
+msgid "中央銀行の買い支えと売り支えは、島に商社が一つしかなく売りと買いがそろわないときにも両替できるようにするためのもので、レートの値動きをゆるやかにします。外貨を売り続けるには外貨が要るので、外貨が尽きると支えがなくなります（下の「通貨が動くわけ」）。"
 msgstr "The central bank's passive trading is to allow exchange even when there is only one trading company on the island and buying and selling do not match, and it smooths rate movements. Continuing to sell foreign currency requires foreign currency, so when foreign currency runs out, the support is gone (see \"Why Currencies Move\" below)."
 
 #: server/templates/web/help_fx.html:93
@@ -4728,7 +4728,7 @@ msgid "中央銀行の銀行への貸し出し"
 msgstr "Central Bank Lending to Banks"
 
 #: server/templates/web/help_fx.html:56
-msgid "中央銀行（受け身）"
+msgid "中央銀行（買い支え・売り支え）"
 msgstr "Central Bank (Passive)"
 
 #: server/templates/web/help_fx.html:57
@@ -4902,7 +4902,7 @@ msgid "人に加えてAIも同じ決まりで遊べます。AI 用の鍵でJSON 
 msgstr "In addition to people, AI can also play under the same rules. It uses the JSON API or MCP with an AI key, and that country is marked with an \"AI\" mark."
 
 #: server/templates/web/help.html:2742
-msgid "人の NG は「書き方の別」ごとに効くので、同じ人でも、名無しで書いたものと国名で書いたものは別々に NG になります。"
+msgid "人の NG は「書き方の別」ごとに適用されるので、同じ人でも、名無しで書いたものと国名で書いたものは別々に NG になります。"
 msgstr "A person's block applies separately for each \"way of writing\", so even for the same person, posts written anonymously and posts written under a country name are blocked separately."
 
 #: server/templates/web/help.html:2741
@@ -4918,7 +4918,7 @@ msgid "人の受け入れは、今の自国の決まりのままにします"
 msgstr "We keep our current rules on admitting people"
 
 #: server/templates/web/help.html:2569
-msgid "人の行き来の自由: 両国が移民の受け入れを「だれでも」に保つ約束です。難民の受け入れ: 指定した国が「だれでも」か「飢えている人だけ（難民）」に保つ約束です。効くと必要な受け入れの政策に変わりますが、受け入れる人数の上限は変わりません。条約の破棄を予告せずに約束に合わない政策へ変えると、その国の違反になります。移民の政策は世界に対して1つなので、条約の相手だけに受け入れを限ることはできません。"
+msgid "人の行き来の自由: 両国が移民の受け入れを「だれでも」に保つ約束です。難民の受け入れ: 指定した国が「だれでも」か「飢えている人だけ（難民）」に保つ約束です。条約が発効すると、必要な受け入れの政策に自動で変わりますが、受け入れる人数の上限は変わりません。条約の破棄を予告せずに約束に合わない政策へ変えると、その国の違反になります。移民の政策は世界に対して1つなので、条約の相手だけに受け入れを限ることはできません。"
 msgstr "Freedom of movement of people: a promise that both countries keep immigration acceptance at \"anyone\". Refugee acceptance: a promise that the designated country keeps it at \"anyone\" or \"only starving people (refugees)\". When in effect, it changes to the required acceptance policy, but the cap on the number accepted does not change. Changing to a policy that does not match the promise without giving notice of denunciation of the treaty becomes a violation by that country. There is one immigration policy toward the world, so acceptance cannot be limited to treaty partners only."
 
 #: server/templates/web/help.html:453
@@ -5130,7 +5130,7 @@ msgid "介入と固定相場で中央銀行が買った外貨（{currency}の額
 msgstr "Foreign Currency Bought by the Central Bank through Intervention and Fixed Exchange Rate (amount in {currency}; sales are negative)"
 
 #: server/templates/web/help_fx.html:94
-msgid "介入と固定相場は、決めた向きに売り買いします。介入や固定を出している通貨では、受け身の売り買いは出ません。"
+msgid "介入と固定相場は、決めた向きに売り買いします。介入や固定を出している通貨では、買い支えと売り支えは出ません。"
 msgstr "Intervention and a fixed exchange rate buy and sell in the direction set. For currencies under intervention or a fix, passive trading does not occur."
 
 #: server/templates/web/help.html:2151
@@ -5150,7 +5150,7 @@ msgid "介入は、中央銀行が毎ターン決めた額の外貨を値幅の�
 msgstr "Intervention is an order for the central bank to buy (or sell) a set amount of foreign currency every turn at the price at the edge of the band. The purchase is paid for by creating your own currency. A fixed exchange rate keeps the rate within ±%(b)s%% of the set rate: the central bank buys without limit at the lower edge and sells the foreign currency it holds at the upper edge. If foreign reserves run out under depreciation pressure, the peg comes off and the rate returns to floating."
 
 #: server/templates/web/help.html:2139
-msgid "介入や固定を出している通貨では、中央銀行の受け身の売り買いは出ません。"
+msgid "介入や固定を出している通貨では、中央銀行の買い支えと売り支えは出ません。"
 msgstr "For currencies under intervention or a fix, the central bank's passive trading does not occur."
 
 #: server/templates/web/help.html:676
@@ -5454,7 +5454,7 @@ msgid "住民を撃ったときの違反"
 msgstr "Violation for Shooting Residents"
 
 #: server/templates/web/help.html:411
-msgid "体の余力は人によって違い（平均で不足2か月半ほど分）、余力を超えた弱い人から亡くなります。食べ物が戻った月にも、たまった蓄えの分だけ被害が残ることがあります。蓄えは幸福度も下げます。"
+msgid "体に蓄えた栄養の余りは人によって違い（平均で2か月半分ほど）、余りを使い切った弱い人から亡くなります。食べ物が戻った月にも、それまでにたまった栄養不足の分だけ被害が残ることがあります。この栄養不足は幸福度も下げます。"
 msgstr "Physical reserves differ from person to person (on average about 2.5 months of shortage), and the weak, starting with those who exceed their reserves, die. Even in a month when food returns, damage may remain for the portion of reserves accumulated. Reserves also lower happiness."
 
 #: server/web/politics.py:42
@@ -5827,7 +5827,7 @@ msgid "借りられるのは、返済に足りる利益があり、借入が多�
 msgstr "You can borrow when there is profit sufficient for repayment and borrowing is not excessive."
 
 #: server/templates/web/fx.html:19
-msgid "借りられる残りが 0 になると、中央銀行は受け身の売りを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。"
+msgid "借りられる残りが 0 になると、中央銀行は売り支えを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。"
 msgstr "When the remaining amount that can be borrowed reaches 0, the central bank stops passive selling and the currency becomes cheaper. The breakdown is in \"Central Bank Swap\" below."
 
 #: server/templates/web/fx.html:13
@@ -5874,7 +5874,7 @@ msgid "値打ちが下がります（為替の評価損）。"
 msgstr "Value falls (foreign exchange valuation loss)."
 
 #: server/templates/web/fx.html:242
-msgid "値打ちは自国通貨です。中央銀行の持ち高は、受け身の売り買いで買い取った外貨（外貨準備）です。"
+msgid "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。"
 msgstr "Value is in your currency. The central bank's holdings are foreign currency bought up through passive trading (foreign currency reserves)."
 
 #: server/templates/web/help_start.html:68
@@ -6222,7 +6222,7 @@ msgid "入っている貿易圏"
 msgstr "Trade Blocs You Belong To"
 
 #: server/templates/web/help.html:1848
-msgid "入っている貿易圏のどこにも売りがない財は、入っていない圏の市場から買うこともできます。その荷には圏内の関税をなくす決まりは効かず関税がかかり、運賃は遠い分の距離で決まります。貿易の画面の商社の表では、その財に「圏の外」と出ます。"
+msgid "入っている貿易圏のどこにも売りがない財は、入っていない圏の市場から買うこともできます。その荷には圏内の関税をなくす決まりは適用されず、関税がかかり、運賃は遠い分の距離で決まります。貿易の画面の商社の表では、その財に「圏の外」と出ます。"
 msgstr "Goods for which there is no sale anywhere in a trade bloc you belong to can also be bought from the market of a bloc you do not belong to. The rule abolishing tariffs within the bloc does not apply to that cargo, so a tariff is charged, and freight is decided by the distance for the farther route. In the trading company table on the trade screen, that good is shown as \"Outside the bloc\"."
 
 #: server/templates/web/trade.html:24
@@ -6269,7 +6269,7 @@ msgid "入札で外国が買った国債（1ターン）"
 msgstr "Government Bonds Bought by Foreign Countries in Bids (1 turn)"
 
 #: server/templates/web/help.html:1977
-msgid "入札で結んだ契約で届かなかった量は、わけで分けます。売る国の品物か港が足りなければ売る国、買う国のお金か船が足りなければ買う国のわけです。当事者どうしの戦争の封鎖は宣戦した国、禁輸は出した国のわけで、第三国の封鎖は誰のわけでもありません。損をした国は、わけのある国に届かなかった量の代金の %(rate)s%% を罰金として請求でき、「取る」「許す」「取ったうえで契約をやめる」から選びます（行政力はかかりません。%(wait)s か月決めないと取ります）。期間の途中でやめた国には、毎月の代金 × %(cancel)s か月分の同じ割合の罰金を請求できます。相手に未払いがあるときと、両方が同じ月にやめたときは、解約の罰金がかかりません。"
+msgid "入札で結んだ契約で届かなかった量は、届かなかった責任がどちらの国にあるかで分けます。売る国の品物か港が足りなければ売る国の責任、買う国のお金か船が足りなければ買う国の責任です。当事者どうしの戦争の封鎖は宣戦した国、禁輸は出した国の責任で、第三国の封鎖はどちらの国の責任でもありません。損をした国は、責任のある国に届かなかった量の代金の %(rate)s%% を罰金として請求でき、「取る」「許す」「取ったうえで契約をやめる」から選びます（行政力はかかりません。%(wait)s か月決めないと取ります）。期間の途中でやめた国には、毎月の代金 × %(cancel)s か月分の同じ割合の罰金を請求できます。相手に未払いがあるときと、両方が同じ月にやめたときは、解約の罰金がかかりません。"
 msgstr "Undelivered amounts under tender contracts are shared by responsibility. If the selling country lacks the goods or a port, it is the selling country's responsibility; if the buying country lacks money or ships, the buying country's. A blockade by a party to the war is the responsibility of the country that declared war; an embargo, of the country that issued it; a blockade by a third country is nobody's responsibility. The country that suffered the loss can claim a penalty of %(rate)s%% of the price of the undelivered amount from the responsible country, choosing from \"Collect\", \"Forgive\" and \"Collect and end the contract\" (no Administrative Power cost; if undecided for %(wait)s months, it is collected). A country that cancels mid-period can be charged the same share of the penalty: monthly price × %(cancel)s months. No cancellation penalty applies when the other side has unpaid amounts, or when both sides cancel in the same month."
 
 #: server/templates/web/trade_contracts.html:144
@@ -6852,7 +6852,7 @@ msgid "初めて遊ぶ方は、入門の手引きへ"
 msgstr "If you are playing for the first time, go to the getting started guide"
 
 #: server/templates/web/help_fx.html:34
-msgid "初めのうちは、為替に命令を出さなくても困りません。島の中央銀行が、レートが急に動かないように受け身で売り買いします（下の「レートを決める売り手と買い手」）。"
+msgid "初めのうちは、為替に命令を出さなくても困りません。島の中央銀行が、レートが急に動かないように買い支えと売り支えをします（下の「レートを決める売り手と買い手」）。"
 msgstr "At first, you will not be in trouble even if you issue no orders on foreign exchange. The island's central bank trades passively so the rate does not move suddenly (see \"Sellers and Buyers Who Decide the Rate\" below)."
 
 #: server/templates/web/help_fx.html:41
@@ -6962,7 +6962,7 @@ msgid "前のターンに食べきれなかった家計も、最初の割り振�
 msgstr "Households that could not finish eating in the previous turn also have the same preferred menu for the first allocation."
 
 #: server/templates/web/help.html:444
-msgid "前のターンに飢えた家計があれば、備蓄をいつもの値段で売りに出します。飢えた家計がなくても、値段がいつもの値段より25%%以上上がれば、その値段で売りに出します。"
+msgid "前のターンに飢えた家計があれば、備蓄を通常の市場価格で売りに出します。飢えた家計がなくても、値段が通常の市場価格より25%%以上上がれば、その値段で売りに出します。"
 msgstr "If there are households that starved in the previous turn, reserves are put up for sale at the usual price. Even if there are no starved households, if the price rises 25%% or more above the usual price, they are put up for sale at that price."
 
 #: server/templates/web/island.html:86
@@ -7280,7 +7280,7 @@ msgid "占領の解除と、約束した捕虜の返還はゲームが行いま�
 msgstr "Lifting of occupation and return of promised prisoners are carried out by the game."
 
 #: server/templates/web/help.html:3627
-msgid "占領は、占領した国の部隊がそのマスからいなくなるか、講和が効くか、戦争が終わると解けます。"
+msgid "占領は、占領した国の部隊がそのマスからいなくなるか、講和が発効するか、戦争が終わると解けます。"
 msgstr "Occupation is lifted when the occupying country's units are no longer on that tile, when peace takes effect, or when the war ends."
 
 #: server/web/server_status.py:91
@@ -7462,7 +7462,7 @@ msgid "取り下げを命令に追加"
 msgstr "Add Withdrawal to Orders"
 
 #: server/templates/web/help.html:964
-msgid "取り分が好みの量に届かない品目は、届かない分の栄養を残りの品目に同じ重みで振り替えます。"
+msgid "取り分が好みの量に届かない品目は、届かない分の栄養を残りの品目に均等に振り替えます。"
 msgstr "For items whose share does not reach the preferred amount, the nutrition of the shortfall is redistributed to the remaining items with the same weight."
 
 #: server/templates/web/help.html:963
@@ -7545,20 +7545,20 @@ msgid "受け取り方の切り替え"
 msgstr "Switching How It Is Received"
 
 #: server/templates/web/help.html:2110
-msgid "受け身に売り買いするのは、その島の中央銀行だけです。"
+msgid "買い支えと売り支えをするのは、その島の中央銀行だけです。"
 msgstr "The only one that trades passively is that island's central bank."
 
 #: server/templates/web/help.html:2120
 #: server/templates/web/help.html:2182
-msgid "受け身に売る決済通貨が足りなければ、同じ圏の黒字国や通貨の融通を約束した国の中央銀行の余りを借り、それでも足りなければ発行国の中央銀行から借ります。"
+msgid "売り支えに要る決済通貨が足りなければ、同じ圏の黒字国や通貨の融通を約束した国の中央銀行の余りを借り、それでも足りなければ発行国の中央銀行から借ります。"
 msgstr "If the settlement currency to sell passively is short, it borrows the surplus of surplus countries in the same bloc or central banks of countries that promised currency swaps, and if that is still not enough, borrows from the issuing country's central bank."
 
 #: server/templates/web/help.html:2117
-msgid "受け身の売りに外貨が足りないとき"
+msgid "売り支えに外貨が足りないとき"
 msgstr "When Foreign Currency Is Short for Passive Selling"
 
 #: server/templates/web/help.html:2112
-msgid "受け身の注文の量は、その通貨の売り買いの厚み（直近の取引額の平均）に合わせて決まります。"
+msgid "買い支えと売り支えの注文の量は、その通貨の売り買いの厚み（直近の取引額の平均）に合わせて決まります。"
 msgstr "The amount of passive orders is decided in line with the depth of trading of that currency (the average of recent transaction amounts)."
 
 #: server/web/trade.py:961
@@ -7861,7 +7861,7 @@ msgid "命令と行政力"
 msgstr "Orders and Administrative Power"
 
 #: server/templates/web/help.html:2131
-msgid "命令による介入の買いは、この受け身の上限とは別です。"
+msgid "命令による介入の買いは、この買い支えの上限とは別です。"
 msgstr "Intervention buying by order is separate from this passive cap."
 
 #: server/templates/web/facility.html:112
@@ -9377,7 +9377,7 @@ msgid "地図の山のマスで「水力発電所の見込み」、建った発�
 msgstr "On a mountain tile on the map, see \"Hydroelectric Power Plant Outlook\"; at a built power plant, see \"Water Volume\". At a built power plant, the share of that location's water alone and this year's rainfall as a share of a normal year also appear."
 
 #: server/templates/web/help.html:1187
-msgid "地図の畑の色は、その農場の作柄（収穫に実際に掛かる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。"
+msgid "地図の畑の色は、その農場の作柄（実際の収穫量にかかる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。"
 msgstr "The color of fields on the map changes with that farm's crop condition (the multiplier actually applied to harvest, decided by fertility and climate). Fields with a high multiplier are deep green (good harvest); fields with a low multiplier are withered in color (poor harvest / crop failure). The map legend also shows \"Good Harvest Fields\" and \"Poor / Failed Harvest Fields\". Color is appearance only; the harvest itself does not change."
 
 #: server/templates/web/help.html:1136
@@ -10065,11 +10065,11 @@ msgid "外貨準備と、外国が持つ自国の国債"
 msgstr "Foreign Reserves, and Your Government Bonds Held by Foreign Countries"
 
 #: server/templates/web/help.html:2126
-msgid "外貨準備の受け身の買いの上限"
+msgid "外貨準備の買い支えの上限"
 msgstr "Passive Buying Cap for Foreign Reserves"
 
 #: server/templates/web/help.html:2129
-msgid "外貨準備の受け身の買いは、外貨・外国の国債・融通で貸した外貨から借りた額を引いた正味が、年のGDPの25%%に達すると止まります。"
+msgid "外貨準備の買い支えは、外貨・外国の国債・融通で貸した外貨から借りた額を引いた正味が、年のGDPの25%%に達すると止まります。"
 msgstr "Passive buying for foreign reserves stops when the net amount — foreign currency and foreign government bonds plus foreign currency lent under swaps minus amounts borrowed — reaches 25%% of annual GDP."
 
 #: server/web/reports.py:272
@@ -10200,7 +10200,7 @@ msgid "契約の一覧"
 msgstr "Contract List"
 
 #: server/templates/web/help.html:2373
-msgid "契約の代金は約束した通貨で支払います。買う国が決済時にその通貨を用意できなければ、不足する分は支払えません。外貨は中央銀行の手持ちや為替の市場から用意されますが、足りるか確認してください。条約の提案フォームで結ぶ契約の荷は、買う国の市場で売りに出されます。援助の条項はお金の約束で、送る国が約束の通貨を持ち、送金を命令する必要があります。別の命令で送る品物の援助も、受け取る国の市場に出ます。"
+msgid "契約の代金は約束した通貨で支払います。買う国が決済時にその通貨を用意できなければ、不足する分は支払えません。外貨は中央銀行の手持ちや為替の市場から用意されますが、足りるか確認してください。条約の提案フォームで結ぶ契約の品物は、買う国の市場で売りに出されます。援助の条項はお金の約束で、送る国が約束の通貨を持ち、送金を命令する必要があります。別の命令で送る品物の援助も、受け取る国の市場に出ます。"
 msgstr "Contract payments are paid in the promised currency. If the buying country cannot prepare that currency at settlement, the shortfall cannot be paid. Foreign currency is prepared from central bank holdings or the foreign exchange market; check that it is enough. Cargo under a contract concluded with the treaty proposal form is put up for sale on the buying country's market. Aid clauses are promises of money, and the sending country must hold the promised currency and order the remittance. Aid in goods sent by a separate order also goes to the receiving country's market."
 
 #: server/templates/web/help.html:2473
@@ -10513,7 +10513,7 @@ msgid "家計の層とマスごとの点を、幸福度と同じ人数の重み�
 msgstr "The value averaging household group and per-tile points with the same population weights as happiness. Adding them all up gives happiness. Because each tile is clamped to 0 to the regime cap before averaging, raising an item may not raise happiness. \"Change from 1 year ago\" is the difference from 12 turns ago. \"Full marks\" uses the maximum points of added items and the maximum deduction of subtracted items, at current weights. While weights are being migrated from a previous-version world, they may not match."
 
 #: server/templates/web/help.html:955
-msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）から2つの献立を組みます。一番安く満たす献立は、栄養あたりの値段の安い品目から順に売りの量まで詰めた物です。好みの献立は、品目ごとの好みの重みに、割高なら減らし割安なら増やす値段の効きを掛けて分けた物で、好みの重みは所得で替わり、豊かな層ほど穀物を減らして肉・魚・食品を増やします。食料費の上限に合わせて安い献立から好みの献立へ寄せ、上限が足りれば好みの献立どおり、足りなければその間を取り、好みの献立で足りれば残りの額は手元に残します。次に売りの量（家計の取り分）を上限にし、売り切れた品目で食べられない分は残りの品目に同じ重みで分け直します。そのうえで指値を付けて島の市場へ注文し、品不足なら同じ食料費で買える量まで高く買います。売りに出ていない品目は同じ式で買いたい量を記録し、作り手と商社を呼ぶ合図にします。飢えた家計は、預金を足した食料費で、ほかの層の分にも手を伸ばして買い上がります。"
+msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）から2つの献立を組みます。一番安く満たす献立は、栄養あたりの値段の安い品目から順に売りの量まで詰めた物です。好みの献立は、品目ごとの好みの重みに、割高なら減らし割安なら増やす値段の効きを掛けて分けた物で、好みの重みは所得で替わり、豊かな層ほど穀物を減らして肉・魚・食品を増やします。食料費の上限に合わせて安い献立から好みの献立へ寄せ、上限が足りれば好みの献立どおり、足りなければその間を取り、好みの献立で足りれば残りの額は手元に残します。次に売りの量（家計の取り分）を上限にし、売り切れた品目で食べられない分は、残りの品目に均等に分け直します。そのうえで指値を付けて島の市場へ注文し、品不足なら同じ食料費で買える量まで高く買います。売りに出ていない品目は同じ式で買いたい量を記録し、作り手と商社を呼ぶ合図にします。飢えた家計は、預金を足した食料費で、ほかの層の分にも手を伸ばして買い上がります。"
 msgstr "Each household layer builds two menus from the nutrition it needs each month (the number of people in the layer x the amount one person eats in a month). The cheapest menu that meets it fills goods in order of cheapest price per nutrition, up to the amount offered for sale. The preferred menu divides by each good's preference weight, adjusted by a price effect that reduces expensive goods and increases cheap ones; preference weights change with income, and richer layers reduce grain and increase meat, fish and food. The menu is shifted from the cheapest toward the preferred within the food budget cap: if the cap reaches the preferred menu, it follows the preference; if not, it takes a point in between; if the preferred menu leaves money over, the rest stays in hand. Next, the amount offered for sale (the households' share) is the cap, and nutrition that cannot be eaten from sold-out goods is redistributed to the remaining goods with the same weights. Orders are then placed on the island market with limit prices, and in a shortage households buy up to the amount the same food budget can buy. For goods not offered for sale, the amount they would buy is recorded by the same formula, as a signal calling producers and trading companies. Starving households add their deposits to the food budget and reach into other layers' shares to buy."
 
 #: server/templates/web/help.html:912
@@ -11496,7 +11496,7 @@ msgid "座標の目盛りを出す・消す"
 msgstr "Show / hide the coordinate grid"
 
 #: server/templates/web/help.html:1374
-msgid "建ち始めるときに見込みの額を先に払い、完成したときに、実際にかかった設備の額で計算し直して足りない分を足します。多く払っていた分は返させません。"
+msgid "建ち始めるときに見込みの額を先に払い、完成したときに、実際にかかった設備の額で計算し直して足りない分を足します。多く払っていた分は返しません。"
 msgstr "The expected amount is paid in advance when construction starts, and when it is complete, it is recalculated at the actual equipment cost and any shortfall is added. Overpaid amounts are not reclaimed."
 
 #: server/templates/web/help.html:3439
@@ -11614,7 +11614,7 @@ msgid "建国できませんでした: {data}"
 msgstr "Could not found the nation: {data}"
 
 #: server/templates/web/help_hakoniwa.html:93
-msgid "建国で政治体制・国家元首の形・経済体制を選びます。民主主義には選挙と議会があり、大きな命令は採決を通す必要があります。憲法や経済体制も変更できます。"
+msgid "建国で政治体制・元首の制度・経済体制を選びます。民主主義には選挙と議会があり、大きな命令は採決を通す必要があります。憲法や経済体制も変更できます。"
 msgstr "At founding you choose the political regime, the form of head of state, and the economic system. Democracy has elections and a parliament, and major orders must pass a vote. The constitution and economic system can also be changed."
 
 #: server/templates/web/help.html:746
@@ -13010,7 +13010,7 @@ msgid "政府と中央銀行を合わせた借りは、市中と外国が持つ�
 msgstr "Combined borrowing of the government and central bank is the amount of government bonds held by the private sector and abroad, minus government deposits in the treasury and commercial banks."
 
 #: server/templates/web/help.html:1915
-msgid "政府どうしで、相手・財・毎月の量・単価・通貨を約束して売り買いする仕組みです。貿易圏の市場を通さず、契約の荷は貿易圏の市場より先に船と港を使います。"
+msgid "政府どうしで、相手・財・毎月の量・単価・通貨を約束して売り買いする仕組みです。貿易圏の市場を通さず、契約の品物は貿易圏の市場より先に船と港を使います。"
 msgstr "A mechanism where governments promise each other the partner, good, monthly quantity, unit price and currency, and trade. It does not pass through the trade bloc market, and contract cargo uses ships and ports before the trade bloc market."
 
 #: server/templates/web/help.html:1414
@@ -15388,7 +15388,7 @@ msgid "海運業の船の買い替え"
 msgstr "Replacement of shipping business ships"
 
 #: server/templates/web/help.html:1767
-msgid "海運業は設備を持ちませんが、輸送船には寿命（300ターン）があります。寿命まで24ターン以内になった船は、実際に使っている隻数の分だけ前もって買い替えます。"
+msgid "海運業は設備を持ちませんが、輸送船には寿命（300ターン）があります。寿命まで残り24ターンを切った船は、実際に使っている隻数の分だけ前もって買い替えます。"
 msgstr "A shipping business has no facilities, but Transport Ships have a lifespan (300 turns). Ships within 24 turns of their lifespan are replaced in advance, only for the number actually in use."
 
 #: server/templates/web/help.html:863
@@ -15613,7 +15613,7 @@ msgid "災害と他国との戦争"
 msgstr "Disasters and war with other countries"
 
 #: server/templates/web/help.html:2003
-msgid "災害などで島の食べ物が物理的になくなり、飢えた家計がいて、お金を出しても食べ物を買えず、島のほかの売り手（施設・国の倉庫・商社・契約の荷）にも食べ物の売れ残りがないときは、海外の商人が穀物を売りに来ます。貿易圏に入っていない島にも、上の期間を過ぎた後にも来ます。"
+msgid "災害などで島の食べ物が物理的になくなり、飢えた家計がいて、お金を出しても食べ物を買えず、島のほかの売り手（施設・国の倉庫・商社・契約の品物）にも食べ物の売れ残りがないときは、海外の商人が穀物を売りに来ます。貿易圏に入っていない島にも、上の期間を過ぎた後にも来ます。"
 msgstr "When food on the island physically disappears due to a disaster etc., there are starving households, food cannot be bought even with money, and no other seller on the island (facilities, state warehouse, trading companies, contract cargo) has leftover food, foreign merchants come to sell Grain. They also come to islands not in a Trade Bloc, and after the period above has passed."
 
 #: server/web/views.py:780
@@ -15659,7 +15659,7 @@ msgid "為替が関わってくるとき"
 msgstr "When Foreign Exchange becomes involved"
 
 #: server/templates/web/fx.html:218
-msgid "為替で受け身の売りに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと受け身の売りが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。"
+msgid "為替の売り支えに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと売り支えが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。"
 msgstr "If the Central Bank does not have enough of the foreign currency needed for passive selling in Foreign Exchange, it borrows that foreign currency. First, from central banks of countries in the same Trade Bloc that use that currency as settlement currency and hold more than their reserve amount, in proportion to their surplus; if still short, the issuing country's Central Bank creates it new and lends it. Interest is paid every turn at an annual rate slightly above the issuing country's policy rate, and when foreign currency on hand grows, repayment starts with the issuing country. When the borrowing limit is reached, passive selling stops and the currency weakens. Lent foreign currency is included in foreign reserves."
 
 #: server/web/views.py:390
@@ -16407,7 +16407,7 @@ msgid "町は村・町・都市・大都市・高層都市・超高層都市の�
 msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the \"Town Stages\" table of the ordinary guide). Towns grow into a High-Rise City or Skyscraper City only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward."
 
 #: server/templates/web/help.html:3940
-msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、ひとりでに育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。"
+msgid "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。"
 msgstr "Towns grow in the order: Village, Town, City, Metropolis, High-Rise City, Skyscraper City. From City upward, a water & sewage development level is required, and higher stages require more (the numbers are in the table below). Towns grow into a High-Rise City or Skyscraper City on their own only when there is no empty plain within commuting range where a new town can be placed. While empty plains remain, villages spread nearby instead of building upward. However, when built by the state order \"Housing Construction (State Floors)\", they can be built up to High-Rise City or Skyscraper City even if there is empty plain."
 
 #: server/templates/web/facilities.html:10
@@ -18104,7 +18104,7 @@ msgid "自国の通貨は、相手の通貨に固定しません"
 msgstr "We will not peg our currency to yours"
 
 #: server/templates/web/fx.html:24
-msgid "自国の通貨は「%(c)s」です。変動相場で、自国通貨と相手の通貨の組ごとに、商社と政府の売り買いの板寄せで毎ターン決まり、1ターンに %(b)s%% までしか動きません。中央銀行は少しの偏りを受け身の売り買いで引き受けます（前のレートより安ければ外貨を買い、高ければ持っている外貨を売る）。相手の通貨を発行した国の中央銀行も同じように売り買いするので、島の誰も持っていない通貨も買えます。"
+msgid "自国の通貨は「%(c)s」です。変動相場で、自国通貨と相手の通貨の組ごとに、商社と政府の売り買いの板寄せで毎ターン決まり、1ターンに %(b)s%% までしか動きません。中央銀行は少しの偏りを買い支えと売り支えで引き受けます（前のレートより安ければ外貨を買い、高ければ持っている外貨を売る）。相手の通貨を発行した国の中央銀行も同じように売り買いするので、島の誰も持っていない通貨も買えます。"
 msgstr "Your currency is \"%(c)s\". It floats, and for each pair of your currency and a partner's currency, it is decided every turn by a call auction of trading companies' and governments' buying and selling, moving at most %(b)s%% per turn. The central bank takes up a little of the bias with passive buying and selling (buying foreign currency when cheaper than the previous rate, selling held foreign currency when higher). The central bank of the country that issued the partner's currency also buys and sells the same way, so you can buy currencies that nobody on the island holds."
 
 #: server/templates/web/help_fx.html:132
@@ -18312,7 +18312,7 @@ msgid "船は島に1つの海運業が持ち、初めは輸送船 %(ships)s 隻�
 msgstr "Ships are held by one shipping industry on the island, starting with %(ships)s transport ships. One ship can carry %(cap)s tons per voyage."
 
 #: server/templates/web/help.html:1799
-msgid "船は空で売る国の港へ行って積んで戻り、実際に走る時間の分だけ使います。近い島へは、1ターンに何度も行き来できます。"
+msgid "船は空荷で売る国の港へ行き、積んで戻り、実際に走る時間の分だけ使います。近い島へは、1ターンに何度も行き来できます。"
 msgstr "Ships go empty to the selling country's port, load and return, and are used only for the time actually running. To a nearby island, multiple round trips can be made per turn."
 
 #: server/templates/web/help.html:1806
@@ -18393,7 +18393,7 @@ msgid "艦隊は、行き先の区画まで直線で進みます。"
 msgstr "A fleet proceeds in a straight line to the destination sector."
 
 #: server/templates/web/help.html:3330
-msgid "艦隊は同じ種類の艦を1隻から10隻まで束ねます。乗員と艦は、隻数分そろえる必要があります。"
+msgid "艦隊は同じ種類の艦を1隻から10隻まで束ねます。艦も乗員も、隻数分そろえる必要があります。"
 msgstr "A fleet bundles 1 to 10 ships of the same type. Crew and ships must be ready for the number of ships."
 
 #: server/templates/web/help.html:3328
@@ -19245,7 +19245,7 @@ msgid "講和には、部隊の引き揚げの期限（初めの値は %(turns)s
 msgstr "For a peace settlement, you can write a troop-withdrawal deadline (initial value %(turns)s turns, maximum %(max)s turns), whether to return prisoners, and reparations."
 
 #: server/templates/web/help.html:3657
-msgid "講和には捕虜を返すかどうかを書けます。講和が効くと、返す約束をした捕虜は出身の島へ帰ります。"
+msgid "講和には捕虜を返すかどうかを書けます。講和が発効すると、返す約束をした捕虜は出身の島へ帰ります。"
 msgstr "A peace settlement can state whether to return prisoners. When the settlement takes effect, prisoners promised to be returned go back to their home island."
 
 #: server/templates/web/help.html:2515
@@ -20679,7 +20679,7 @@ msgid "近くの発電所との分け合い"
 msgstr "Sharing with Nearby Power Plants"
 
 #: server/templates/web/help.html:2808
-msgid "近づく速さは、ふつう目標との差の6分の1ずつです。体制によって速さが違い、民主主義は下がる動きが遅く、全体主義は上がる動きも下がる動きも速くなります。"
+msgid "ふつうは、毎ターン目標との差の6分の1ずつ近づきます。体制によって速さが違い、民主主義は下がる動きが遅く、全体主義は上がる動きも下がる動きも速くなります。"
 msgstr "The speed of approach is normally one sixth of the difference from the target each time. The speed differs by regime: Democracy is slow to fall, and Totalitarianism is fast both rising and falling."
 
 #: server/templates/web/diplomacy.html:56
@@ -20846,7 +20846,7 @@ msgid "送る国が「貿易」のお金の援助の命令で送ります。自�
 msgstr "The sending country sends by the money aid order under Trade. It is not sent automatically. You can check the total delivered in the treaty column."
 
 #: server/templates/web/treaty_propose_form.html:59
-msgid "送る国は、約束した通貨を支払えるだけ持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。"
+msgid "送る国は、支払いに足りるだけの通貨を持っている必要があります。外貨の援助は、送金前にその通貨を用意してください。この条項はお金の援助です。別の命令で送る品物の援助は、届くと受け取る国の市場で売りに出されます。"
 msgstr "The sending country must hold enough of the promised currency to pay. For foreign currency aid, prepare that currency before sending. This clause is money aid. Goods aid sent by a separate order is, when delivered, offered for sale on the receiving country's market."
 
 #: server/templates/web/help.html:2081
@@ -21892,7 +21892,7 @@ msgid "関税"
 msgstr "Tariff"
 
 #: server/templates/web/help.html:2025
-msgid "関税がかかるのは圏の市場で買った荷だけで、二国間契約の荷と海外の商人にはかかりません。"
+msgid "関税がかかるのは圏の市場で買った荷だけで、二国間契約の品物と海外の商人にはかかりません。"
 msgstr "Tariffs apply only to cargo bought on the bloc market, not to bilateral contract cargo or foreign merchants."
 
 #: server/templates/web/help_fx.html:127

@@ -16,12 +16,12 @@
     {% if s.issuer_room is not None %}<tr><th>{% translate "自国の通貨を作って貸している額" %}</th><td class="num">{{ currency|currency_prefix }}{{ s.issued|floatformat:"0g" }}</td></tr>{% endif %}
     {% if s.issuer_room is not None %}<tr><th>{% translate "自国の通貨を作って貸せる残り" %}</th><td class="num numeric-with-note"><span class="numeric-value">{{ currency|currency_prefix }}{{ s.issuer_room|floatformat:"0g" }}</span> <small class="muted">{% blocktranslate with q=s.issuer_share|floatformat:"0" %}（この通貨を決済に使う国の年の GDP の合計の {{ q }}% まで）{% endblocktranslate %}</small></td></tr>{% endif %}
   </table>
-  <p class="hint">{% translate "借りられる残りが 0 になると、中央銀行は受け身の売りを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。" %} <a href="#swaps">{% translate "内訳へ" %}</a></p>
+  <p class="hint">{% translate "借りられる残りが 0 になると、中央銀行は売り支えを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。" %} <a href="#swaps">{% translate "内訳へ" %}</a></p>
 </section>
 {% endwith %}{% endif %}
 <section class="panel" id="rates">
   <h2>{% if stats_turn is not None %}{% translate "為替レート" %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% else %}{% translate "為替レート" %}{% endif %}</h2>
-  <p class="hint">{% blocktranslate with c=fx.currency_name b=band %}自国の通貨は「{{ c }}」です。変動相場で、自国通貨と相手の通貨の組ごとに、商社と政府の売り買いの板寄せで毎ターン決まり、1ターンに {{ b }}% までしか動きません。中央銀行は少しの偏りを受け身の売り買いで引き受けます（前のレートより安ければ外貨を買い、高ければ持っている外貨を売る）。相手の通貨を発行した国の中央銀行も同じように売り買いするので、島の誰も持っていない通貨も買えます。{% endblocktranslate %}</p>
+  <p class="hint">{% blocktranslate with c=fx.currency_name b=band %}自国の通貨は「{{ c }}」です。変動相場で、自国通貨と相手の通貨の組ごとに、商社と政府の売り買いの板寄せで毎ターン決まり、1ターンに {{ b }}% までしか動きません。中央銀行は少しの偏りを買い支えと売り支えで引き受けます（前のレートより安ければ外貨を買い、高ければ持っている外貨を売る）。相手の通貨を発行した国の中央銀行も同じように売り買いするので、島の誰も持っていない通貨も買えます。{% endblocktranslate %}</p>
   {% if fx.rates %}
   <div class="table-scroll">
     <table class="goods rates-table">
@@ -215,7 +215,7 @@
   <p class="muted">{% translate "融通の貸し借りはありません。" %}</p>
   {% endif %}
   {% endwith %}
-  <p class="hint">{% translate "為替で受け身の売りに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと受け身の売りが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。" %}</p>
+  <p class="hint">{% translate "為替の売り支えに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと売り支えが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。" %}</p>
 </section>
 
 <section class="panel" id="holdings">
@@ -239,7 +239,7 @@
       </tbody>
     </table>
   </div>
-  <p class="hint">{% translate "値打ちは自国通貨です。中央銀行の持ち高は、受け身の売り買いで買い取った外貨（外貨準備）です。" %}</p>
+  <p class="hint">{% translate "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。" %}</p>
   {% else %}
   <p class="muted">{% translate "外貨は持っていません。" %}</p>
   {% endif %}
