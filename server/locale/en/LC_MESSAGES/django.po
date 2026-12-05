@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 22:00+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-05 22:01+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1826
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1149,7 +1149,7 @@ msgstr "On iPhone and iPad, use \"Add to Home Screen\" from Safari's share, open
 msgid "id は命令の番号（summary の orders.pending の id）です"
 msgstr "id is the order number (the id in summary's orders.pending)"
 
-#: server/web/api.py:1330
+#: server/web/api.py:1331
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
 
@@ -1161,7 +1161,7 @@ msgstr "Send install as 32 hexadecimal characters (0-9, a-f)."
 msgid "intro・era・new_era のどれかを指定してください"
 msgstr "Specify one of intro, era, or new_era"
 
-#: server/web/api.py:1653
+#: server/web/api.py:1654
 msgid "last は更新履歴の番号（整数）にしてください"
 msgstr "Make last an update history number (an integer)"
 
@@ -2667,7 +2667,7 @@ msgstr "This island has no ships, so if no idle ships can be borrowed through th
 msgid "この島の命令は持ち主だけが変えられます"
 msgstr "Only the owner can change this island's orders"
 
-#: server/web/api.py:1390
+#: server/web/api.py:1391
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
 
@@ -4107,7 +4107,7 @@ msgstr "Log in"
 msgid "ログインして、画面の上の見出しの右にある自分のログイン名を押します。アカウントの画面が開きます。"
 msgstr "Log in and press your login name on the right of the heading at the top of the screen. The account screen opens."
 
-#: server/web/api.py:1648
+#: server/web/api.py:1649
 msgid "ログインしてください"
 msgstr "Please log in"
 
@@ -7970,7 +7970,7 @@ msgid "命令は {limit} 個まで並べられます"
 msgstr "Up to {limit} orders can be queued"
 
 #: server/web/api.py:1255
-#: server/web/api.py:1396
+#: server/web/api.py:1397
 msgid "命令は1つずつ {kind, payload} の形で送ってください"
 msgstr "Send orders one at a time in the form {kind, payload}"
 

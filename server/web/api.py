@@ -1105,7 +1105,7 @@ def orders(request, island_id: int):
             status=400,
         )
     state = load_island(island)
-    errors, warnings = [], []
+    errors, warnings, notes = [], [], []
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             text = display.message("reason_invalid_payload")
@@ -1123,7 +1123,7 @@ def orders(request, island_id: int):
         result = _check_order(state, kind, payload)
         if result.ok:
             for note in order_notes.notes(island, state, kind, payload or {}):
-                warnings.append({"index": i, "text": note})
+                notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
@@ -1161,7 +1161,7 @@ def orders(request, island_id: int):
                 for i, item in enumerate(items)
             ]
         )
-    return _json({**_orders_view(island), "warnings": warnings})
+    return _json({**_orders_view(island), "warnings": warnings, "notes": notes})
 
 
 def _ai_marks(request, old, items: list[dict]) -> list[bool]:
@@ -1263,13 +1263,14 @@ def order_items(request, island_id: int):
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
     result = _check_order(state, kind, payload)
     warning = ""
+    notes_now: list[str] = []  # 通るが思った通りに動かないと分かっている命令への注意
     if not result.ok:
         text = display.message(result.reason or "reason_unknown_order", **result.args)
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
             return _json({"error": text, "details": list(result.details)}, status=400)
         warning = text  # 前の命令が済めば実行できることがあるので受け付ける
     else:
-        warning = " ".join(order_notes.notes(island, state, kind, payload or {}))
+        notes_now = order_notes.notes(island, state, kind, payload or {})
     if body.get("confirm") is not True:
         notes = order_confirm.confirmations(order_confirm.Context(island, state), kind, payload)
         if notes:
@@ -1290,7 +1291,7 @@ def order_items(request, island_id: int):
         order = Order.objects.create(
             island=island, seq=top + 1, kind=kind, payload=payload, by_ai=by_ai
         )
-    return _changed(island, state, added=order.id, warning=warning)
+    return _changed(island, state, added=order.id, warning=warning, notes=notes_now)
 
 
 @require_http_methods(["DELETE"])

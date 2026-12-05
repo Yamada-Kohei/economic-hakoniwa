@@ -153,7 +153,9 @@ export class OrderQueue {
       }
       if (!res.ok) return { message: failure(res), reload: true };
       const warning = res.data.warning ? interpolate(gettext("（現状では実行できません: %(warning)s）"), { warning: res.data.warning }, true) : "";
-      return { data: res.data, message: interpolate(gettext("「%(name)s」を命令に追加しました。%(warning)s"), { name, warning }, true) };
+      // 通るが思った通りに動かないと分かっている命令への注意（港も船もない島の契約など）
+      const notes = (res.data.notes || []).map((n) => interpolate(gettext("（注意: %(note)s）"), { note: n }, true)).join("");
+      return { data: res.data, message: interpolate(gettext("「%(name)s」を命令に追加しました。%(warning)s"), { name, warning: warning + notes }, true) };
     });
   }
 
@@ -350,7 +352,7 @@ export class OrderQueue {
       .filter((s) => !this.good || s.good === this.good)
       .map((s) => {
         const last = s.last;
-        const result = last ? `<p>${interpolate(gettext("前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"), { offered: escapeHtml(last.offered), filled: escapeHtml(last.filled), spent: escapeHtml(last.spent) }, true)}${last.reason_name ? interpolate(gettext("・減らしたわけ %(reason)s"), { reason: escapeHtml(last.reason_name) }, true) : ""}${last.paused ? interpolate(gettext("・休止（%(why)s）"), { why: last.paused === "manual" ? gettext("同じ品目の命令") : gettext("逆の向きの注文") }, true) : ""}</p>` : "";
+        const result = last ? `<p>${interpolate(gettext("前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"), { offered: escapeHtml(last.offered), filled: escapeHtml(last.filled), spent: escapeHtml(last.spent) }, true)}${last.reason_name ? interpolate(gettext("・減らしたわけ %(reason)s"), { reason: escapeHtml(last.reason_name) }, true) : ""}${last.paused ? interpolate(gettext("・休止（%(why)s）"), { why: escapeHtml(last.paused_name || (last.paused === "manual" ? gettext("同じ品目の命令") : gettext("逆の向きの注文"))) }, true) : ""}</p>` : "";
         return `<div><p>${escapeHtml(s.text)}</p>${result}<button type="button" data-edit-standing="${escapeHtml(s.good)}">${gettext("変更する")}</button><button type="button" data-stop-standing="${escapeHtml(s.good)}">${gettext("止める命令")}</button></div>`;
       }).join("");
     return {

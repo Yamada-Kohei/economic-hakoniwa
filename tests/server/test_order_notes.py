@@ -42,7 +42,17 @@ def test_buy_contract_without_port_gets_a_note(client, world):
         content_type="application/json",
     )
     assert res.status_code == 200
-    assert any("港がない" in w["text"] for w in res.json()["warnings"])
+    data = res.json()
+    assert any("港がない" in n["text"] for n in data["notes"])
+    assert not data["warnings"]  # 通る命令なので「実行できない」には入れない
+    res = client.post(
+        f"/api/islands/{island.id}/orders/items",
+        {"kind": "propose_contract", "payload": payload},
+        content_type="application/json",
+    )
+    assert res.status_code == 200
+    assert res.json()["warning"] == ""
+    assert any("港がない" in n for n in res.json()["notes"])
     tender = {"good": "steel", "quantity": 1, "turns": 6, "cap": 100, "deadline": 2}
     assert any("港がない" in n for n in _check(client, island, "open_tender", tender)["notes"])
 
