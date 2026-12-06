@@ -761,7 +761,7 @@ def facility(request, island_id: int, number: int):
     )
     if data is None:
         town = _town_hint(island, number)
-        if town is not None:  # 町（住まい）は施設のページが無い。マスの窓を案内する（試し遊び No.15）
+        if town is not None:  # 町（住まい）は施設のページが無い。マスの窓を案内する（No.15）
             return _json(town, status=404)
         raise Http404
     return _json({"island": island.id, **data})

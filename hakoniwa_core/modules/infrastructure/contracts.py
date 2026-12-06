@@ -77,7 +77,8 @@ UNFILLED = "unfilled"  # economy.infra: 直近の埋まらなかった工事（1
 SHORT_UPKEEP = "contract_short_upkeep"  # economy.infra: 前のターンに業者が届けられなかった維持の量
 VERSION_KEY = "contractor"  # economy.ext: 建国と移し替えで業者を置いた印
 SITE_ORDERS = "contract_sites"  # f.economy: このターンに受けた施設の工事（1000 分の 1 単位。画面）
-WORKS_JOURNAL = "works_contract"  # 業者への代金の仕訳（二国間契約の contract と分ける。試し遊び No.35）
+# 業者への代金の仕訳（二国間契約の contract と分ける。試し遊び No.35）
+WORKS_JOURNAL = "works_contract"
 SITE_DONE = "contracted"  # site.ext: このターンに業者が届けた工事（1000 分の 1 単位。工事の段）
 PAYER = Payer(ledger.GOV, CONSTRUCTION)
 UPKEEP, BUILD = 0, 1
