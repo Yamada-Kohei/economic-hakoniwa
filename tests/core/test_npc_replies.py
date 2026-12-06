@@ -17,7 +17,7 @@ from hakoniwa_core.diplomacy import treaties
 from hakoniwa_core.npc import replies
 from hakoniwa_core.npc.calendar import Calendar
 from hakoniwa_core.npc.mind import Context
-from hakoniwa_core.state import MarketRecord, OrderState
+from hakoniwa_core.state import ORDER_PENDING, MarketRecord, OrderState
 from hakoniwa_core.state.serialize import world_to_dict
 from hakoniwa_core.trade import contracts
 from hakoniwa_core.units import QUANTITY_SCALE
@@ -26,6 +26,15 @@ from tests.core.test_finance import warmed as warmed  # noqa: F401
 
 NPC = 1  # NPC ユーザーの島（市場経済）
 PLAYER = 2  # 遊ぶ人の島（混合経済）
+
+
+def _fresh(warmed):
+    """温めた世界の写し。温めの最後の月から次の月へ繰り越された命令（行政力を待つ道路など。ゲームの
+    正しい動き）は外す: 残っていると、試験が並べた申し込みが先に行政力を取られて 1 か月遅れる。"""
+    world = copy.deepcopy(warmed)
+    for island in world.islands.values():
+        island.orders = [o for o in island.orders if o.status != ORDER_PENDING]
+    return world
 
 
 def _market(island, good, demand, volume, supply, price=None):
@@ -88,7 +97,7 @@ def _terms(world, side, good, qty, price_factor=1.0):
 
 
 def test_buys_what_is_short_at_a_fair_price(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
     v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 5_000), _memory())
@@ -96,7 +105,7 @@ def test_buys_what_is_short_at_a_fair_price(game, warmed):  # noqa: F811
 
 
 def test_declines_to_buy_what_is_not_short(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=100_000, volume=100_000, supply=120_000)
     v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 10_000), _memory())
@@ -104,7 +113,7 @@ def test_declines_to_buy_what_is_not_short(game, warmed):  # noqa: F811
 
 
 def test_counters_a_dear_price_and_too_much_quantity(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=10_000, volume=6_000, supply=6_000)
     terms = _terms(world, "buy", "wood", 20_000, price_factor=1.5)
@@ -121,7 +130,7 @@ def test_counters_a_dear_price_and_too_much_quantity(game, warmed):  # noqa: F81
 
 
 def test_sells_spare_and_keeps_food_in_a_famine(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "grain", demand=100_000, volume=100_000, supply=300_000)
     terms = _terms(world, "sell", "grain", 20_000)
@@ -136,7 +145,7 @@ def test_sells_spare_and_keeps_food_in_a_famine(game, warmed):  # noqa: F811
 
 
 def test_declines_partners_that_broke_promises(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
     memory = _memory()
@@ -146,7 +155,7 @@ def test_declines_partners_that_broke_promises(game, warmed):  # noqa: F811
 
 
 def test_never_sells_arms(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     v = replies.judge(_ctx(game, world), island, _terms(world, "sell", "weapons", 1_000), _memory())
     assert v.answer == replies.DECLINE
@@ -171,7 +180,7 @@ def _offer(game, world, side, good, qty, price):  # noqa: F811
 
 
 def test_reply_accepts_through_the_order_queue_with_a_note(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     c = _offer(game, world, "sell", "wood", 1.0, world.islands[NPC].economy.prices["wood"])
     _market(world.islands[NPC], "wood", demand=10_000, volume=4_000, supply=4_000)
     before = world_to_dict(world)
@@ -194,7 +203,7 @@ def test_reply_accepts_through_the_order_queue_with_a_note(game, warmed):  # noq
 
 
 def test_reply_declines_with_a_note_and_a_decline_log(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     # NPC ユーザーに自動車を売ってもらう申し込み。売れる余りがない
     c = _offer(game, world, "buy", "automobile", 1.0, 1)
     _market(world.islands[NPC], "automobile", demand=100_000, volume=100_000, supply=0)
@@ -211,7 +220,7 @@ def test_reply_declines_with_a_note_and_a_decline_log(game, warmed):  # noqa: F8
 
 
 def test_counter_offer_declines_and_proposes_again(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     price = world.islands[NPC].economy.prices["wood"]
     c = _offer(game, world, "sell", "wood", 1.0, price * 3)
     _market(world.islands[NPC], "wood", demand=10_000, volume=4_000, supply=4_000)
@@ -232,7 +241,7 @@ def test_counter_offer_declines_and_proposes_again(game, warmed):  # noqa: F811
 
 
 def test_treaty_replies(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     for clause in ("alliance", "non_aggression"):  # 行政力で繰り越されないよう 1 ターンに 1 つ
         proposal = {"partner": NPC, "clauses": [{"type": clause}]}
         _step(game, world, {PLAYER: [("propose_treaty", proposal)]})
@@ -247,7 +256,7 @@ def test_treaty_replies(game, warmed):  # noqa: F811
 
 
 def test_bids_on_tenders_for_spare_goods(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     cap = world.islands[NPC].economy.prices["grain"] * 3
     tender = {"good": "grain", "quantity": 1.0, "turns": 6, "cap": cap, "deadline": 3}
     _step(game, world, {PLAYER: [("open_tender", tender)]})
@@ -258,7 +267,7 @@ def test_bids_on_tenders_for_spare_goods(game, warmed):  # noqa: F811
 
 
 def test_proposes_from_own_shortage_on_quarter_months(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     for island in world.islands.values():
         _market(island, "wood", demand=100_000, volume=100_000, supply=100_000)
     _market(world.islands[NPC], "wood", demand=1_000_000, volume=200_000, supply=200_000)
@@ -286,7 +295,7 @@ def test_proposes_from_own_shortage_on_quarter_months(game, warmed):  # noqa: F8
 
 
 def test_steam_persona_leaves_the_world_and_is_repeatable(game, warmed):  # noqa: F811
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     before = world_to_dict(world)
     a = npc.plan_world(world, sorted(world.islands), game.defs, game.config, persona=npc.STEAM)
     assert world_to_dict(world) == before
@@ -304,7 +313,7 @@ def test_note_is_in_the_order_schema(game, kind):  # noqa: F811
 
 def test_does_not_buy_what_it_sells(game, warmed):  # noqa: F811
     """同じ財を売る約束をしている間は、その財を買わない（逆も同じ）。"""
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
     world.ext.setdefault("trade", {}).setdefault("contracts", []).append(
@@ -333,7 +342,7 @@ def test_does_not_buy_what_it_sells(game, warmed):  # noqa: F811
 def _busy_world(game, warmed):  # noqa: F811
     """遊ぶ人から NPC ユーザー 2 つへ申し込みと入札があり、NPC ユーザーにも足りない財がある世界と、
     3 か月ごとの月（自分からの申し込みも出る）。"""
-    world = copy.deepcopy(warmed)
+    world = _fresh(warmed)
     other_npc = 3
     price = world.islands[NPC].economy.prices["wood"]
     for npc_id in (NPC, other_npc):

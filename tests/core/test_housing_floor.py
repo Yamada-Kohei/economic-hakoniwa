@@ -319,6 +319,11 @@ def test_owners_buy_floor_with_their_own_savings_and_mortgage(game, base):
     from hakoniwa_core import ledger
 
     ledger.pay(island, household(GENERAL), owners, 5_000_000, "layer_transfer")
+    # 住宅ローンの毎ターンの返済は所得の housing.dti まで。他の借り（出資の質入れなど）の返済で
+    # その枠が埋まった月に当たると借りられない（世界の道筋次第）ので、直近の所得を 10 倍にして
+    # 枠を空ける
+    layer = island.economy.households[OWNERS]
+    layer["income"] = [x * 10 for x in layer.get("income") or [1_000_000]]
     run(game, world, 1)
     after = sum(
         banks.outstanding(island, x)
