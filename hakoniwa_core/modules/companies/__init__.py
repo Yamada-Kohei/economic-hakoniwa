@@ -170,7 +170,7 @@ class FirmsFunds(IslandStage):
                 )
         dividend = max(0, min(dividend, co.spare(island, number)))
         # 配当は株主の名簿の株数の割合で分ける（1 株あたりの配当。SM-18）
-        for holder, piece in shares.distribute(island, number, dividend):
+        for holder, piece in shares.distribute(island, number, dividend, ctx.turn):
             funds.pay(island, payer, holder, piece, "dividend")
             if holder.startswith("hh:"):
                 add_income(island, holder[3:], piece)
@@ -324,7 +324,8 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
             # 担保割れの不足を預金で返せるだけ返し、残りは消える（FM-65。会社の清算）
             co.pay_deficiency(island, number, ledger.money(island, name))
             # 残った財産は株主の名簿の株数の割合で返す（SM-01）
-            for holder, piece in shares.distribute(island, number, ledger.money(island, name)):
+            left = ledger.money(island, name)
+            for holder, piece in shares.distribute(island, number, left, ctx.turn):
                 ledger.pay(island, name, holder, piece, "equity_return")
                 if holder.startswith("hh:"):
                     add_income(island, holder[3:], 0)

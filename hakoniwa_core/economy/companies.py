@@ -148,7 +148,8 @@ def shareholders(island: IslandState, number: int) -> dict[str, int]:
 def join(island: IslandState, f: Facility, number: int, par: int) -> None:
     """施設を企業に入れる。民営の企業なら、今の持ち主が持つ施設の株を企業に移し、持ち主は同じ額の
     企業の株を持つ（株の交換）。持ち主には、その額の分の新しい株を名簿に付ける（額面 par は
-    stocks.par。1 株の値段は economy/shares.py の issue_price。SM-01）。"""
+    stocks.par。出す株数の決め方は economy/shares.py の issue_terms。SM-01）。施設の株を持つのが
+    ほかの企業なら、その企業が入る先の企業の株主になる（入る先の企業そのものが持つ分はそのまま）。"""
     from hakoniwa_core.economy import facility_entity, shares
 
     rec = record(island, number)
@@ -163,16 +164,19 @@ def join(island: IslandState, f: Facility, number: int, par: int) -> None:
         if not name.endswith(suffix) or ledger.is_issued(name) or value <= 0:
             continue
         holder = ledger.parse(name)[0]
-        if is_firm(holder):  # 企業が出資した施設の株は、その企業が持ったまま
+        if holder == target:  # 入る先の企業が出資した施設の株は、その企業が持ったまま
             continue
+        if is_firm(holder) and record(island, number_of(holder)) is None:
+            continue  # もうない企業の名前で残った株は動かさない（今までどおり）
+        shares.check_holder(number, holder)  # 帳簿を動かす前に確かめる
         moving.append((holder, value))
-    # 新しい株の値段は、施設が企業に入る前の企業の値打ちで決める（入る施設の分を数えない）
-    price = shares.issue_price(island, number, par, [h for h, _ in moving]) if moving else par
+    # 新しい株の数は、施設が企業に入る前の企業の値打ちで決める（入る施設の分を数えない）
+    terms = shares.prepare_issue(island, number, par, [h for h, _ in moving]) if moving else None
     f.economy[FIRM] = number
     for holder, value in moving:
         ledger.transfer(island, ledger.EQUITY, fac_entity, holder, target, value, "equity_transfer")
         ledger.create(island, holder, ledger.EQUITY, target, value, "equity_transfer")
-        shares.allot(island, number, holder, value, price)
+        shares.allot(island, number, holder, value, terms)
 
 
 def leave(island: IslandState, f: Facility) -> None:

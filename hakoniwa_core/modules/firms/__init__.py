@@ -2289,13 +2289,16 @@ class EntryExit(IslandStage):
                 # （暮らしの分を残した預金から。FM-58）
                 top = share - have
                 if owners_spare(island, ctx.defs, ctx.config) >= top:
+                    paid = True
                     if companies.is_firm(payer):  # 増資の分の新しい株を名簿に付ける（SM-01）
                         par = config.get("stocks.par")
                         number = companies.number_of(payer)
-                        shares.subscribe(island, number, household(OWNERS), top, par)
+                        # 1 株に満たない増資は受けない（お金は動かない）
+                        paid = shares.subscribe(island, number, household(OWNERS), top, par) > 0
                     else:
                         invest(island, household(OWNERS), payer, top)
-                    have = share
+                    if paid:
+                        have = share
             if have < share:
                 args = {"need": share, "have": have, "loan": amount - share, "pledge": 0}
                 return ("owners_short", args)
@@ -3040,11 +3043,17 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
     working = _working_members(island, number)
     price = _firm_price(island, number, working)
     payer = Payer(ledger.GOV)
-    if funds.available(island, payer) < price:
+    # 政府が前から持つ株の分は払わない（自分への支払いを国庫の支出に数えない。段 2 の政府の持ち株）
+    pieces = [
+        (holder, piece)
+        for holder, piece in shares.distribute(island, number, price, ctx.turn)
+        if holder != ledger.GOV
+    ]
+    if funds.available(island, payer) < sum(piece for _, piece in pieces):
         raise OrderFailed("reason_treasury_short", amount=price)
     holders = companies.shareholders(island, number)
     title = companies.display_name(island, ctx.defs, number)
-    for holder, piece in shares.distribute(island, number, price):
+    for holder, piece in pieces:
         funds.pay(island, payer, holder, piece, "nationalization")
     arrears.write_off(island, name)
     ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "nationalization")
@@ -3067,7 +3076,7 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
             f.economy[companies.FIRM] = companies.state_firm(island, ctx.defs, f.kind, ctx.turn)
         else:  # 工事中の施設の株は、企業の株主に株数の割合で返す
             held = ledger.balance(island, ledger.account(name, ledger.EQUITY, entity))
-            for holder, piece in shares.split(held, holders) if held > 0 else []:
+            for holder, piece in shares.split(held, holders, ctx.turn) if held > 0 else []:
                 if piece > 0:
                     ledger.transfer(
                         island, ledger.EQUITY, entity, name, holder, piece, "equity_transfer"

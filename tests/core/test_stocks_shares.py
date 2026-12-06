@@ -300,13 +300,180 @@ def test_new_shares_of_a_firm_with_other_holders_are_priced_at_net_worth(game, b
     worths = co.net_worths(island)
     number = max(private_firms(island), key=lambda n: worths[n])
     rec = co.record(island, number)
-    assert shares.issue_price(island, number, par, [OWNERS_NAME]) == par
+    assert shares.issue_terms(island, number, par, [OWNERS_NAME]) == shares.Terms(par, 1, True)
     sell_quarter(island, number)
-    price = shares.issue_price(island, number, par, [OWNERS_NAME])
-    assert price == max(1, worths[number] // shares.issued(rec))
+    terms = shares.issue_terms(island, number, par, [OWNERS_NAME])
+    assert terms == shares.Terms(worths[number], shares.issued(rec), False)
+    before = dict(shares.register(rec))
+    amount = worths[number] // 10
+    got = shares.subscribe(island, number, OWNERS_NAME, amount, par)
+    # 純資産の 1 割を払い込むと、払い込みの前の株数の 1 割ほどの新しい株（切り捨て）
+    after = shares.register(rec)
+    times = after[GENERAL_NAME] // before[GENERAL_NAME]  # 先に株を分けたときの倍率
+    assert after[GENERAL_NAME] == before[GENERAL_NAME] * times
+    assert got == amount * sum(before.values()) * times // worths[number]
+    assert after[OWNERS_NAME] == before[OWNERS_NAME] * times + got
+
+
+# --- ネオンの見直し（掲示板 #8522）で塞いだ穴 -----------------------------------------
+
+
+def two_holder_firm(game, base):  # noqa: F811
+    """純資産のいちばん大きい民営の企業の株の 4 分の 1 を一般の層へ移した島。"""
+    world = copy.deepcopy(base)
+    island = market_island(world)
+    worths = co.net_worths(island)
+    number = max(private_firms(island), key=lambda n: worths[n])
+    sell_quarter(island, number)
+    return island, number, worths[number]
+
+
+def test_a_payment_below_one_share_buys_nothing_and_moves_no_money(game, base):  # noqa: F811
+    """ほかの株主がいる企業では、1 株に満たない払い込みで株は出ない（1 の払い込みを繰り返して会社を
+    取れない）。お金も動かない。"""
+    island, number, worth = two_holder_firm(game, base)
+    par = game.config.get("stocks.par")
+    rec = co.record(island, number)
+    terms = shares.prepare_issue(island, number, par, [GENERAL_NAME])
+    assert terms.value <= terms.count * par  # 先に株を分けて、1 株の値打ちは額面以下
+    one = -(-terms.value // terms.count)  # 1 株を受け取れるいちばん小さい額
+    table = dict(shares.register(rec))
+    money = ledger.money(island, GENERAL_NAME)
+    paid = dict(shares.paid_in(island, number))
+    for _ in range(50):
+        assert shares.subscribe(island, number, GENERAL_NAME, one - 1, par) == 0
+    assert shares.register(rec) == table
+    assert ledger.money(island, GENERAL_NAME) == money
+    assert shares.paid_in(island, number) == paid
+    # 端数のある払い込みは切り捨てで、払い込んだ人が損をするのは 1 株の値打ちより小さい
+    amount = one * 20 - 1
+    got = shares.subscribe(island, number, GENERAL_NAME, amount, par)
+    assert got == amount * terms.count // terms.value
+    assert amount - got * terms.value / terms.count < one
+
+
+def test_a_firm_with_no_net_worth_gives_almost_all_to_the_new_money(game, base, monkeypatch):  # noqa: F811
+    """純資産が 0 以下の企業にほかの株主が払い込むと、前からの株に値打ちはないので、払い込んだ人が
+    ほぼ全部を持つ（額面で出して前からの株主に払い込みが流れることはない）。純資産 0 と 1 で株数が
+    飛ばない。"""
+    island, number, _ = two_holder_firm(game, base)
+    par = game.config.get("stocks.par")
+    rec = co.record(island, number)
     before = shares.issued(rec)
-    got = shares.subscribe(island, number, OWNERS_NAME, price * 10, par)
-    assert got == 10 and shares.issued(rec) == before + 10
+    counts = {}
+    for worth in (0, 1):
+        monkeypatch.setattr(co, "net_worths", lambda _island, w=worth: {number: w})
+        terms = shares.issue_terms(island, number, par, [GENERAL_NAME])
+        assert terms == shares.Terms(1, before, False)
+        counts[worth] = terms.shares_for(100_000)
+    assert counts[0] == counts[1] == 100_000 * before
+    # 払い込んだ人の持ち分は 100000 / 100001 より大きい
+    assert counts[0] * 100_001 >= (counts[0] + before) * 100_000
+
+
+def test_moving_shares_to_someone_who_cannot_hold_them_changes_nothing(game, base):  # noqa: F811
+    island, number, _ = two_holder_firm(game, base)
+    rec = co.record(island, number)
+    table, total = dict(shares.register(rec)), shares.issued(rec)
+    paid = dict(shares.paid_in(island, number))
+    for target in ("fac:1", "cb", co.entity(number)):
+        with pytest.raises(ValueError):
+            shares.transfer(island, number, OWNERS_NAME, target, 5, "equity_transfer")
+    # 自分から自分へも、持ち株と株数は確かめる
+    with pytest.raises(ValueError):
+        shares.transfer(island, number, GENERAL_NAME, GENERAL_NAME, total + 1, "equity_transfer")
+    with pytest.raises(ValueError):
+        shares.transfer(island, number, GENERAL_NAME, GENERAL_NAME, -1, "equity_transfer")
+    assert shares.transfer(island, number, GENERAL_NAME, GENERAL_NAME, 1, "equity_transfer") == 0
+    money = ledger.money(island, "fac:1")
+    with pytest.raises(ValueError):
+        shares.subscribe(island, number, "fac:1", 10_000, 1000)
+    assert ledger.money(island, "fac:1") == money
+    assert shares.register(rec) == table and shares.issued(rec) == total
+    assert shares.paid_in(island, number) == paid
+    assert shares.problems(island) == []
+    rec[shares.SHARES][co.entity(number)] = 1
+    rec[shares.ISSUED] += 1
+    assert any("自分の株" in text for text in shares.problems(island))
+
+
+def test_a_firm_that_holds_a_facility_becomes_a_holder_when_it_joins_another_firm(
+    game,  # noqa: F811
+    base,  # noqa: F811
+):
+    """ほかの企業が株を持つ施設を企業に入れると、その企業が入る先の企業の株主になる（企業が株主の
+    企業を国有化して工事中の施設を返した後、持ち分が消えない）。"""
+    world = copy.deepcopy(base)
+    island = market_island(world)
+    par = game.config.get("stocks.par")
+    f = private_members(game, island)[0]
+    old = co.firm_of(f)
+    entity = facility_entity(f.id)
+    value = ledger.balance(island, ledger.account(co.entity(old), ledger.EQUITY, entity))
+    half = value // 2
+    assert half > 0
+    # 施設の株を、もとの企業と資本家階級が半分ずつじかに持つ形にしてから、新しい企業に入れる
+    ledger.transfer(island, ledger.EQUITY, entity, co.entity(old), OWNERS_NAME, half, "test")
+    co.leave(island, f)
+    number = co.new_firm(island, OWNER_PRIVATE, world.turn)
+    open_books(island)
+    co.join(island, f, number, par)
+    rec = co.record(island, number)
+    assert shares.paid_in(island, number) == {co.entity(old): value - half, OWNERS_NAME: half}
+    table = shares.register(rec)
+    assert set(table) == {co.entity(old), OWNERS_NAME}
+    assert abs(table[co.entity(old)] - table[OWNERS_NAME]) <= 1
+    assert ledger.balance(island, ledger.account(co.entity(old), ledger.EQUITY, entity)) == 0
+    assert shares.problems(island) == []
+    books_ok(game, island)
+
+
+def test_old_equity_is_counted_before_new_shares_are_issued(game, base):  # noqa: F811
+    """名簿のない企業（移し替えの前）に増資するときは、先に前からの出資の分の株を名簿に書く。"""
+    world = copy.deepcopy(base)
+    island = market_island(world)
+    par = game.config.get("stocks.par")
+    number = private_firms(island)[0]
+    rec = co.record(island, number)
+    old = max(1, sum(shares.paid_in(island, number).values()) // par)
+    assert old > 1
+    del rec[shares.SHARES], rec[shares.ISSUED]
+    # 値段を見るだけでは名簿は書き換わらない
+    shares.issue_terms(island, number, par, [GENERAL_NAME])
+    assert shares.register(rec) == {}
+    assert shares.subscribe(island, number, OWNERS_NAME, 10 * par, par) == 10
+    assert shares.register(rec) == {OWNERS_NAME: old + 10}
+
+
+def test_a_one_share_firm_is_split_before_another_holder_comes_in(game, base):  # noqa: F811
+    """出資 0 で始まって 1 株だけの企業に後から入る人の株数が、切り捨てで大きくずれない（先に
+    今の株を分ける）。"""
+    world = copy.deepcopy(base)
+    island = market_island(world)
+    par = game.config.get("stocks.par")
+    worths = co.net_worths(island)
+    number = max(private_firms(island), key=lambda n: worths[n])
+    rec = co.record(island, number)
+    rec[shares.SHARES], rec[shares.ISSUED] = {OWNERS_NAME: 1}, 1
+    amount = worths[number] // 3
+    got = shares.subscribe(island, number, GENERAL_NAME, amount, par)
+    table = shares.register(rec)
+    assert table[OWNERS_NAME] == -(-worths[number] // par)
+    # 払い込んだ額 ÷（純資産 + 払い込んだ額）= 1/4 ほどの持ち分
+    share = got / (got + table[OWNERS_NAME])
+    assert abs(share - amount / (worths[number] + amount)) < 0.001
+
+
+def test_the_odd_unit_of_a_split_goes_round_the_holders():
+    """端数を取る株主は、余りが同じなら順に替わる（毎月同じ株主が取らない）。"""
+    table = {"hh:general": 500, "hh:owners": 500}
+    assert shares.split(101, table, 0) == [("hh:general", 51), ("hh:owners", 50)]
+    assert shares.split(101, table, 1) == [("hh:general", 50), ("hh:owners", 51)]
+    assert shares.split(101, table, 2) == [("hh:general", 51), ("hh:owners", 50)]
+    for turn in range(7):
+        assert sum(p for _, p in shares.split(10, {"hh:a": 1, "hh:b": 1, "hh:c": 1}, turn)) == 10
+    with pytest.raises(ValueError):
+        shares.split(10, {"hh:a": 2, "hh:b": -1})
 
 
 def test_pooling_leaves_out_firms_with_other_holders(game, base, monkeypatch):  # noqa: F811

@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 13:28+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 15:18+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1853
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1407,11 +1407,11 @@ msgstr "Approve membership of {island_name}"
 msgid "{island}の{who}"
 msgstr "{who} of {island}"
 
-#: hakoniwa_core/economy/companies.py:340
+#: hakoniwa_core/economy/companies.py:344
 msgid "{island}企業{number}"
 msgstr "{island} Company {number}"
 
-#: hakoniwa_core/economy/companies.py:338
+#: hakoniwa_core/economy/companies.py:342
 msgid "{island}国営企業{number}"
 msgstr "{island} State-owned Company {number}"
 
@@ -1707,7 +1707,7 @@ msgstr "{name} ({product} · {detail})"
 msgid "{name}（{x},{y}）の「生産方式の変更」で「{recipe}」に替えれば作れます"
 msgstr "it can be made by switching {name} ({x},{y}) to \"{recipe}\" with \"Change production method\""
 
-#: hakoniwa_core/modules/firms/__init__.py:3084
+#: hakoniwa_core/modules/firms/__init__.py:3094
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
 
@@ -5361,25 +5361,33 @@ msgstr "The subject can be up to 100 characters, and the body up to 4000 charact
 msgid "企業"
 msgstr "Firm"
 
-#: hakoniwa_core/economy/shares.py:310
+#: hakoniwa_core/economy/shares.py:406
+msgid "企業 {key} が自分の株を持っています"
+msgstr "Firm {key} holds its own shares"
+
+#: hakoniwa_core/economy/shares.py:396
 msgid "企業 {key} の出した株 {issued} が、名簿の株数の和 {total} と違います"
 msgstr "Firm {key}: shares issued ({issued}) differ from the register total ({total})"
 
-#: hakoniwa_core/economy/shares.py:314
+#: hakoniwa_core/economy/shares.py:400
 msgid "企業 {key} の株主 {holder} の株数が 1 より小さい（{count}）"
 msgstr "Firm {key}: shareholder {holder} holds fewer than 1 share ({count})"
 
-#: hakoniwa_core/economy/shares.py:317
+#: hakoniwa_core/economy/shares.py:403
 msgid "企業 {key} の株主 {holder} は株を持てない主体です"
 msgstr "Firm {key}: shareholder {holder} is not an entity that can hold shares"
 
-#: hakoniwa_core/economy/shares.py:264
+#: hakoniwa_core/economy/shares.py:348
 msgid "企業 {number} に名簿がない"
 msgstr "Firm {number} has no shareholder register"
 
-#: hakoniwa_core/economy/shares.py:122
+#: hakoniwa_core/economy/shares.py:138
 msgid "企業 {number} はありません"
 msgstr "Firm {number} does not exist"
+
+#: hakoniwa_core/economy/shares.py:232
+msgid "企業 {number} は自分の株を持てない"
+msgstr "Firm {number} cannot hold its own shares"
 
 #: server/templates/web/help.html:1585
 msgid "企業と施設の収支"
@@ -6813,7 +6821,7 @@ msgstr "Proposals Made"
 msgid "出し直す"
 msgstr "Propose Again"
 
-#: hakoniwa_core/economy/shares.py:72
+#: hakoniwa_core/economy/shares.py:76
 msgid "出す株数は 1 以上: {count}"
 msgstr "The number of shares to issue must be at least 1: {count}"
 
@@ -8944,7 +8952,7 @@ msgstr "The form when a state facility is built is decided by the economic syste
 msgid "国営の発電所は、「生産方式の変更」の命令で作り方を替えます（次の「生産方式の切り替え」）。"
 msgstr "State power plants change their production method with the \"Change Production Method\" order (the next \"Production Method Switching\")."
 
-#: hakoniwa_core/economy/shares.py:307
+#: hakoniwa_core/economy/shares.py:393
 msgid "国営企業 {key} が株主の名簿を持っています"
 msgstr "State-owned firm {key} has a shareholder register"
 
@@ -14584,13 +14592,19 @@ msgstr "Cap (leave blank to not change)"
 msgid "株はあっても預金の尽きた資本家階級も、飢えていれば支え合いを受けます。"
 msgstr "Even a capitalist class with shares but exhausted deposits receives mutual support if starving."
 
-#: hakoniwa_core/economy/shares.py:74
+#: hakoniwa_core/economy/shares.py:78
+#: hakoniwa_core/economy/shares.py:105
+#: hakoniwa_core/economy/shares.py:230
 msgid "株を持てない主体: {holder}"
 msgstr "This entity cannot hold shares: {holder}"
 
-#: hakoniwa_core/economy/shares.py:105
+#: hakoniwa_core/economy/shares.py:120
 msgid "株主のいない名簿では分けられない"
 msgstr "Cannot split by an empty shareholder register"
+
+#: hakoniwa_core/economy/shares.py:117
+msgid "株数が負の名簿では分けられない"
+msgstr "Cannot split by a register with a negative share count"
 
 #: server/templates/web/help.html:3768
 msgid "核の撃ち方"
@@ -15624,7 +15638,8 @@ msgstr "Replacement of shipping business ships"
 msgid "海運業は設備を持ちませんが、輸送船には寿命（300ターン）があります。寿命まで残り24ターンを切った船は、実際に使っている隻数の分だけ前もって買い替えます。"
 msgstr "A shipping business has no facilities, but Transport Ships have a lifespan (300 turns). Ships within 24 turns of their lifespan are replaced in advance, only for the number actually in use."
 
-#: hakoniwa_core/economy/shares.py:84
+#: hakoniwa_core/economy/shares.py:88
+#: hakoniwa_core/economy/shares.py:102
 msgid "消せない株数: {holder} の {count}（持ち株 {held}）"
 msgstr "Cannot retire {count} shares of {holder} (holding {held})"
 
