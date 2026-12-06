@@ -287,6 +287,7 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
     costs = state.get("costs", {})
     goals = state.get("goals", {})
     achieved = state.get("achieved", {})
+    measured = state.get("achieved_goals", {})
     queues = state.get("queues", {})
     band, held = planning.rules(core, config)
     retail_manual = state.get(planning.RETAIL_MANUAL, {})
@@ -315,7 +316,11 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
                 "retail_gap": round((retail - prices[good]) * 100 / prices[good])
                 if retail and prices[good]
                 else None,
-                "goal": display.amount(goals[good], good) if good in goals else None,
+                # 今月の目標（達成率を測った目標。古い保存では来月の目標で代わり）と来月の目標
+                "goal": display.amount(measured[good], good)
+                if good in measured
+                else (display.amount(goals[good], good) if good in goals else None),
+                "next_goal": display.amount(goals[good], good) if good in goals else None,
                 "made": display.shown(good, stats.get(f"production.{good}", 0)),
                 "achieved": round(achieved[good] * 100) if good in achieved else None,
                 "queue": round(queues.get(good, 0) * 100),

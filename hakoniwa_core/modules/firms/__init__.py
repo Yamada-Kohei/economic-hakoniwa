@@ -162,6 +162,10 @@ from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, round_mon
 # island.scratch: 参入の出資の足りない分を資本家階級が株を担保に借りる組み立て [(銀行, 額, 金利)]
 # （_finance が作り、_build と _buy_foreclosed が借りる。2026-11-03）
 ENTRY_PLEDGE = "entry_pledge"
+# island.scratch: 共同出資（FM-77。firms.pool_equity）で、資本家階級が持つ会社から引き出して
+# 新しい会社の出資に足す組み立て [(企業の番号, 額)]（_finance が作り、_build と _buy_foreclosed が
+# 引き出す）
+ENTRY_POOL = "entry_pool"
 
 NOT_PRIVATE = (
     "admin",
@@ -1963,6 +1967,7 @@ class EntryExit(IslandStage):
         prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。"""
         config = ctx.config
         island.scratch.pop(ENTRY_PLEDGE, None)
+        island.scratch.pop(ENTRY_POOL, None)
         want = amount - round_money(amount * config.get("firms.equity_share"))
         if OWNERS not in island.economy.households:
             return ("no_owners", {})
@@ -2038,6 +2043,15 @@ class EntryExit(IslandStage):
                 have = max(have, amount - loan)
         else:  # 出資する者を選ばない呼び方（試験）: 実績のある会社と同じに借りる
             loan = capacity
+        pool: list[tuple[int, int]] = []
+        if kind and target is None and investor is None and have < amount - loan:
+            # 共同出資（FM-77）: 1 社でも資本家階級でも出せないとき、資本家階級が持つ会社の手元から
+            # 引き出し合わせて新しい会社を起こす
+            pool = self._pool_plan(island, ctx, kind, amount - loan - have, exclude)
+            if pool:
+                investor = (household(OWNERS), None)
+                pledge_plan = []
+                have = amount - loan
         island.scratch["entry_investor"] = investor
         pieces = self._trim(pieces, loan)
         if have < amount - loan:
@@ -2061,7 +2075,74 @@ class EntryExit(IslandStage):
             args = {"earnings": earnings, "service": service, "coverage": coverage}
             return ("loan_short_of_coverage", args)
         island.scratch[ENTRY_PLEDGE] = pledge_plan
+        island.scratch[ENTRY_POOL] = pool
         return plan
+
+    @staticmethod
+    def _pool_plan(
+        island: IslandState, ctx: StageContext, kind: str, short: int, exclude: int | None
+    ) -> list[tuple[int, int]]:
+        """共同出資の組み立て（FM-77。firms.pool_equity）: 新しい施設 kind の出資の足りない分
+        short を、資本家階級が持つ民営の企業の手元（companies.spare）の share の割合までから、
+        つながる業種の順（同じ種類の施設を持つ・売り先・原料・ほか。companies.choose_investor と
+        同じ）・手元の多い順に出し合う。合わせても足りなければ空（出し合わない）。
+
+        建国から 2〜3 年は、資本家階級の預金は暮らしの分で尽き、1 社の手元も工場 1 つの出資に
+        届かないので、見込みの黒字の工場が「出資する人のお金が足りない」で建たなかった（ChatGPT
+        の Steam 版 36 か月の試しの No.20・28、命令なし 8 島で 6 か月に 6〜28 回）。島の企業の
+        手元を合わせれば足りる島が多い。民営の企業はみな資本家階級の持ち物なので、会社から資本家階級へ資本を戻し
+        （減資）、資本家階級が新しい会社を起こすのと同じ（持ち株会社が子会社の余ったお金を集めて
+        新しい事業を起こす。現実の合弁・グループの出資）。"""
+        spec = ctx.config.get("firms.pool_equity")
+        if not spec.get("enabled") or short <= 0:
+            return []
+        if OWNERS not in island.economy.households:
+            return []
+        rows = []
+        for key, rec in island.economy.firms.items():
+            if rec[companies.OWNER] != OWNER_PRIVATE:
+                continue
+            number = int(key)
+            if number == exclude:
+                continue
+            kinds = {f.kind for f in companies.members(island, number)}
+            if not kinds:
+                continue
+            give = int(companies.spare(island, number) * spec["share"])
+            if give <= 0:
+                continue
+            rank = 0 if kind in kinds else companies.relation(ctx.defs, kinds, kind)
+            rows.append((rank, -give, number, give))
+        plan = []
+        for _, _, number, give in sorted(rows):
+            take = min(give, short)
+            plan.append((number, take))
+            short -= take
+            if short <= 0:
+                return plan
+        return []
+
+    @staticmethod
+    def _draw_pool(island: IslandState) -> None:
+        """_pool_plan の組み立てどおり、会社から資本家階級へ資本を戻す（FM-77）。出資の持ち物は
+        戻した額まで消し（減資）、持ち物を超える分（ためた利益）は配当と同じく払う。"""
+        plan = island.scratch.pop(ENTRY_POOL, None) or []
+        holder = household(OWNERS)
+        total = 0
+        for number, amount in plan:
+            name = companies.entity(number)
+            amount = min(amount, companies.spare(island, number))
+            if amount <= 0:
+                continue
+            ledger.pay(island, name, holder, amount, "equity_return")
+            held = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
+            if held > 0:
+                back = min(held, amount)
+                ledger.cancel(island, holder, ledger.EQUITY, name, back, "equity_return")
+            total += amount
+        if total:
+            stats = island.stats
+            stats["firms.pooled"] = stats.get("firms.pooled", 0) + total
 
     @staticmethod
     def _borrow_on_shares(island: IslandState, ctx: StageContext, payer: str) -> None:
@@ -2246,6 +2327,7 @@ class EntryExit(IslandStage):
         island.facilities.append(f)
         entity = facility_entity(f.id)
         if target is None:
+            self._draw_pool(island)
             self._borrow_on_shares(island, ctx, payer)
             _owners_ready(island, ctx, payer, amount - sum(p for _, p, _ in plan))
         invest(island, payer, entity, amount - sum(p for _, p, _ in plan))
@@ -2477,6 +2559,7 @@ class EntryExit(IslandStage):
             # 閉鎖に入った施設: 前の持ち主の出資を消し、企業を抜ける（買い手の出資と分けるため）
             cancel_equity(island, entity)
             companies.leave(island, f)
+        self._draw_pool(island)
         self._borrow_on_shares(island, ctx, payer)
         _owners_ready(island, ctx, payer, amount - sum(p for _, p, _ in plan))
         invest(island, payer, entity, amount - sum(p for _, p, _ in plan))
