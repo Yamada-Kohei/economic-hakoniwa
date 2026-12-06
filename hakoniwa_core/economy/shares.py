@@ -40,6 +40,8 @@ ISSUED = "issued"  # 企業の記録: 出した株の合計（名簿の株数の
 LISTED = "listed"  # 企業の記録: 上場したターン（なければ非上場。上場は段 1 の 1b で作る）
 PRICE = "price"  # 企業の記録: 上場株の直近の 1 株の値段（economy/stocks.py が書く）
 PRICES = "prices"  # 企業の記録: 上場株の直近の月々の 1 株の値段（economy/stocks.py が書く）
+CHART = "chart"  # 企業の記録: 上場株の月々の 1 株の値段の長い記録（画面の値段の動き）
+SPLIT = "split"  # これまでの株式分割の倍率の積（split_shares が付ける）
 
 HOLDER_PREFIXES = ("hh:", "firm:", "bank:", "nr:")
 
@@ -111,6 +113,12 @@ def move(rec: dict[str, Any], source: str, target: str, count: int) -> None:
     issue(rec, target, count)
 
 
+def split_factor(rec: dict[str, Any]) -> int:
+    """これまでの株式分割の倍率の積（分けたことがなければ 1）。株価指数が、分割の前と後の 1 株を
+    比べるのに使う（設計書 16 SM-23）。"""
+    return rec.get(SPLIT, 1)
+
+
 def split_shares(rec: dict[str, Any], times: int) -> None:
     """今の株を等しく times 倍に分ける（株式分割。株主の割合は変わらない）。上場株の 1 株の値段の
     記録（直近の値段と月々の値段）も同じだけ割る（時価総額は変わらない）。"""
@@ -118,10 +126,12 @@ def split_shares(rec: dict[str, Any], times: int) -> None:
         return
     rec[SHARES] = {holder: count * times for holder, count in register(rec).items()}
     rec[ISSUED] = issued(rec) * times
+    rec[SPLIT] = split_factor(rec) * times
     if PRICE in rec:
         rec[PRICE] = max(1, rec[PRICE] // times)
-    if PRICES in rec:
-        rec[PRICES] = [max(1, price // times) for price in rec[PRICES]]
+    for key in (PRICES, CHART):
+        if key in rec:
+            rec[key] = [max(1, price // times) for price in rec[key]]
 
 
 def split(amount: int, table: Mapping[str, int], rotate: int = 0) -> list[tuple[str, int]]:

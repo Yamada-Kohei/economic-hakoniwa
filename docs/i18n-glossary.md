@@ -484,6 +484,8 @@
 | 国債の利払いの停止・再開 | Suspend/Resume Bond Interest Payments |
 | 銀行の政策の変更 | Change Bank Policy |
 | 銀行の免許 | Grant Bank License |
+| 国営の証券取引所を開く | Open State Stock Exchange |
+| 民間の証券取引所の許可 | License Private Stock Exchange |
 | 銀行への緊急の貸し出し | Emergency Loan to Bank |
 | 破綻した銀行の処理 | Resolve Failed Bank |
 | 貿易圏を作る | Create Trade Bloc |

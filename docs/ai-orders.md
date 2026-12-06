@@ -182,6 +182,22 @@ MCP は `saved: false`）。読んでよければ、同じ列に `"confirm": tru
 {"kind":"warehouse_trade","payload":{"good":"grain","side":"buy","quantity":10,"limit":100}}
 ```
 
+### 証券取引所（株式市場のある世界だけ）
+
+株式市場の様子は `report` の `page=stocks` で読みます。`enabled` が偽の世界には株式市場がありません。命令を出せるかとそのわけは `policy.open`・`policy.license`・`policy.revoke`（許可の取り消し）にあります。
+
+国営の証券取引所を開きます（中身なし。場所は首都に近い空いたオフィス街から自動で決まり、運転資金は国庫から出資します。島に 1 つまで、計画経済では開けません。国庫のいま使えるお金が運転資金に足りないときも開けません）。
+
+```json
+{"kind":"open_stock_exchange","payload":{}}
+```
+
+混合経済で、民間の証券取引所を許します（市場経済では要りません。`{"revoke": true}` で取り消します。もう許しているのにまた許す・許していないのに取り消す命令は断ります）。
+
+```json
+{"kind":"grant_exchange_license","payload":{}}
+```
+
 ### 貿易・契約
 
 島5から毎ターン穀物10トンを12ターン買い、届いた荷を国内の市場に出します。

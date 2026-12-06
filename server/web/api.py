@@ -50,6 +50,7 @@ from server.web import (
     rankings,
     reports,
     shortage_advice,
+    stocks_view,
 )
 from server.web import chain as chain_views
 from server.web import changes as changes_views
@@ -787,6 +788,15 @@ def finance(request, island_id: int):
     """金融の統計と中央銀行の方針。持ち主には銀行ごとの帳簿と金融の政策も。"""
     island = get_object_or_404(m.Island, pk=island_id)
     return _json(reports.finance_data(island, _mine(request, island), _currency(island)))
+
+
+@require_GET
+def stocks(request, island_id: int):
+    """株式市場（設計書 16）: 取引所・株価指数・銘柄の表（値段・時価総額・PER・PBR・配当の利回り・
+    売り買い・株主）・株主の内訳・公募の予定。だれにでも。持ち主には取引所の命令を出せるかも。
+    株式市場のない世界は enabled が偽。"""
+    island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
+    return _json(stocks_view.stocks_data(island, _mine(request, island), _currency(island)))
 
 
 # --- 貿易と為替（フェーズ3-1） --------------------------------------------------------

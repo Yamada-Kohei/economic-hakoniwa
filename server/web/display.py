@@ -2350,6 +2350,8 @@ def _describe_finance(kind: str, payload: dict[str, Any], name: str, where: str)
         if payload.get("approve"):
             parts.append(gettext("出店の申請を許す"))
         return f"{name}: " + gettext("・").join(parts)
+    if kind == "grant_exchange_license" and payload.get("revoke"):
+        return f"{name}: " + gettext("取り消し")
     if kind == "emergency_loan":
         amount = payload.get("amount", 0)
         return f"{name}: {where} " + (
@@ -2546,6 +2548,8 @@ def finance_policy_view(island) -> dict[str, Any]:
         "bank_entry_default": entry_default,
         "bank_entry_choices": {k: message(f"bank_entry_{k}") for k in BANK_ENTRY},
         "bank_license": bool(finance.get("bank_license")),  # 免許を出して開業を待っている
+        # 民間の証券取引所を許していて、取り消せる（設計書 16 SM-04）
+        "exchange_license": bool((finance.get("stocks") or {}).get("license")),
         "deposit_insurance": p.deposit_insurance,
         "deposit_insurance_text": insurance_text(p.deposit_insurance),
         # 大きな店（百貨店）の出店の規制（回7）と、許すのを待っている申請

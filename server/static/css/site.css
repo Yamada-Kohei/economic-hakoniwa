@@ -88,6 +88,9 @@ table.goods thead th, table.facilities thead th, table.letters thead th { backgr
 table.goods tbody tr:nth-child(even), table.facilities tbody tr:nth-child(even) { background: var(--pale); }
 table.goods td:nth-child(n+2), table.goods th:nth-child(n+2) { text-align: right; }
 .table-scroll { overflow-x: auto; max-width: 100%; }
+/* 株式市場の銘柄の表: 狭い画面でも企業の名前の列をつぶさず、横に送って読む */
+.stocks-table th, .stocks-table td.num { white-space: nowrap; }
+.stocks-table th:first-child, .stocks-table td:first-child { min-width: 9em; }
 .table-scroll th { white-space: nowrap; }
 table.market-table td { white-space: nowrap; }
 /* 見出しは折り返して表の幅を抑え、資源の列は横に送っても残す（不具合報告 #5: 右の列が隠れて読みにくい） */

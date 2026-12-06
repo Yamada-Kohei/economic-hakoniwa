@@ -51,12 +51,16 @@ WANTS = "wants_listing"  # お金が要るので上場したい印（付けた�
 OFFERING = "offering"  # 予告した公募 {"amount": 集める額, "kind": 建てたい施設, "turn": 予告の月}
 OFFER_STOP = "offering_stop"  # 公募を取りやめた月（しばらく出し直さない）
 PRICES = shares.PRICES  # 取引所が動いた直近 stocks.takeover_turns か月の値段（SM-22）
+CHART = shares.CHART  # 取引所が動いた直近 stocks.chart_turns か月の値段（画面の値段の動き。SM-23）
+VOLUME = "volume"  # この月に受け渡した株数（画面の銘柄の表。SM-23）
 RAISE = "owners_raise"  # economy.finance: 資本家階級が出資に足りなかった額 {"amount", "turn"}
 # economy.finance の欄: {"closed": 取引所が閉じたターン,
 #   "license": 混合経済で民間の取引所を許した印}
 STATE = "stocks"
 CLOSED = "closed"
 LICENSE = "license"
+INDEX = "index"  # 島の株価指数（SM-23）
+INDEX_REF = "index_ref"  # 指数を数えた月の {企業の番号: [値段, 株数]}
 # 施設の economy の欄: 決算の後の段で入った売上と仕入れ（次の月の決算に入れる）は books.LATE
 FEES = "fees"  # 取引所の直近の月ごとの手数料の収入（古い順、12 か月まで。雇う人数を決める）
 
@@ -118,10 +122,12 @@ def market_cap(island: IslandState, number: int) -> int:
 
 
 def record_price(config: GameConfig, rec: dict[str, Any]) -> None:
-    """上場企業のこの月の値段を、直近 stocks.takeover_turns か月の記録に足す（SM-22）。"""
-    history = rec.setdefault(PRICES, [])
-    history.append(rec.get(PRICE, 0))
-    del history[: -config.get("stocks.takeover_turns")]
+    """上場企業のこの月の値段を記録に足す: 国有化の値段の平均に使う直近 stocks.takeover_turns
+    か月（SM-22）と、画面の値段の動きに使う直近 stocks.chart_turns か月（SM-23）。"""
+    for key, turns in ((PRICES, "stocks.takeover_turns"), (CHART, "stocks.chart_turns")):
+        history = rec.setdefault(key, [])
+        history.append(rec.get(PRICE, 0))
+        del history[: -config.get(turns)]
 
 
 def average_cap(island: IslandState, number: int) -> int | None:
@@ -137,6 +143,88 @@ def average_cap(island: IslandState, number: int) -> int | None:
 
 def total_cap(island: IslandState) -> int:
     return sum(market_cap(island, number) for number in listed(island))
+
+
+def update_index(island: IslandState, config: GameConfig) -> float:
+    """島の株価指数を 1 か月進めて返す（SM-23）。
+
+    時価総額で重みを付けた指数: 前の月もこの月も上場している企業について、前の月の株数のまま
+    値段だけを替えた時価総額の比を、前の月の指数に掛ける。上場したばかりの企業・上場をやめた企業・
+    公募で増えた株は、その月の指数を動かさない（現実の時価総額の指数が、銘柄の入れ替えと増資で
+    基準の時価総額を直すのと同じ）。株を分けた月は、前の月の 1 株が今の何株かを分割の倍率の積
+    （shares.split_factor）で数え直すので、値打ちが同じなら指数は動かない。
+    初めて上場企業に値段が付いた月が stocks.index_base。上場企業の
+    ない月は前の値のまま。まだ 1 社も上場していない島は 0。
+    """
+    state = island.economy.finance.get(STATE, {})
+    now: dict[str, list[int]] = {}
+    for number in listed(island):
+        rec = co.record(island, number)
+        assert rec is not None
+        if rec.get(PRICE, 0) > 0:
+            now[str(number)] = [rec[PRICE], shares.issued(rec), shares.split_factor(rec)]
+    if INDEX not in state:
+        if not now:
+            return 0.0
+        state = state_of(island)
+        state[INDEX] = float(config.get("stocks.index_base"))
+    else:
+        before = after = 0
+        for key, ref in state.get(INDEX_REF, {}).items():
+            if key in now:
+                price, count = ref[0], ref[1]
+                split = now[key][2] // (ref[2] if len(ref) > 2 else now[key][2])
+                before += price * count
+                after += now[key][0] * count * split
+        if before > 0:
+            state[INDEX] = state[INDEX] * after / before
+    state[INDEX_REF] = now
+    return float(state[INDEX])
+
+
+# 株主の内訳の分け方（SM-23）: 家計の層ごと・企業・銀行（担保で取った株）・政府・そのほか（外国。
+# 国をまたぐ売り買いは段 3）
+HOLDER_FIRMS = "firms"
+HOLDER_BANKS = "banks"
+HOLDER_GOV = "gov"
+HOLDER_FOREIGN = "foreign"
+HOLDER_GROUPS = (
+    OWNERS,
+    "engineers",
+    "general",
+    "jobless",
+    HOLDER_FIRMS,
+    HOLDER_BANKS,
+    HOLDER_GOV,
+    HOLDER_FOREIGN,
+)
+
+
+def holder_group(holder: str) -> str:
+    """名簿の株主を、内訳の分け方に当てる。"""
+    if holder.startswith("hh:"):
+        layer = holder[3:]
+        return layer if layer in HOLDER_GROUPS else "general"
+    if co.is_firm(holder):
+        return HOLDER_FIRMS
+    if holder.startswith(BANK):
+        return HOLDER_BANKS
+    if holder == ledger.GOV:
+        return HOLDER_GOV
+    return HOLDER_FOREIGN
+
+
+def holder_values(island: IslandState, number: int | None = None) -> dict[str, int]:
+    """上場株の持ち高を、株主の内訳ごとに時価で数える（number を渡せばその 1 社だけ。SM-23）。"""
+    out = dict.fromkeys(HOLDER_GROUPS, 0)
+    for n in listed(island) if number is None else [number]:
+        rec = co.record(island, n)
+        if rec is None:
+            continue
+        price = rec.get(PRICE, 0)
+        for holder, count in rec.get(shares.SHARES, {}).items():
+            out[holder_group(holder)] += price * count
+    return out
 
 
 def record_fees(f: Facility, amount: int) -> None:
@@ -259,7 +347,7 @@ def delist_reason(island: IslandState, config: GameConfig, number: int, worth: i
 
 def delist(rec: dict[str, Any]) -> None:
     """上場をやめる（SM-08）。株と株主は残り、非上場の扱いに戻る。"""
-    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES):
+    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES, CHART, VOLUME):
         rec.pop(key, None)  # 予告中の公募（OFFERING）は、段 stocks が取りやめとして片付ける
 
 
@@ -731,8 +819,11 @@ def exchange_spot(island: IslandState, defs: Defs, config: GameConfig) -> tuple[
     return None
 
 
-def entry_block(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> str | None:
-    """民間の取引所が開かないわけ（開けるなら None。SM-04）。"""
+def entry_block(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int, ready: int | None = None
+) -> str | None:
+    """民間の取引所が開かないわけ（開けるなら None。SM-04）。ready は、上場の条件を満たす企業の数を
+    もう数えてあるとき（画面。数え直さない）。"""
     kind = config.get("stocks.facility")
     if not enabled(config) or kind not in defs.facilities:
         return "disabled"
@@ -749,7 +840,9 @@ def entry_block(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
         return "closed_recently"
     if OWNERS not in island.economy.households:
         return "no_owners"
-    if len(candidates(island, config, turn)) < config.get("stocks.exchange_min_firms"):
+    if ready is None:
+        ready = len(candidates(island, config, turn))
+    if ready < config.get("stocks.exchange_min_firms"):
         return "few_firms"
     if exchange_spot(island, defs, config) is None:
         return "no_office"
@@ -757,6 +850,50 @@ def entry_block(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
 
     if owners_spare(island, defs, config) < exchange_capital(island, defs, config):
         return "owners_short"
+    return None
+
+
+def state_block(island: IslandState, defs: Defs, config: GameConfig) -> str | None:
+    """国が命令で取引所を開けないわけ（開けるなら None。SM-04 の「国が命令で建てる」）。"""
+    kind = config.get("stocks.facility")
+    if not enabled(config) or kind not in defs.facilities:
+        return "reason_stocks_disabled"
+    if not island.has_economy:
+        return "reason_no_economy"
+    if not is_market_regime(defs, island):
+        return "reason_exchange_planned"
+    if any(is_exchange(config, f) for f in island.facilities):
+        return "reason_exchange_exists"
+    if exchange_spot(island, defs, config) is None:
+        return "reason_exchange_no_spot"
+    # 運転資金は国庫から全額を出資する。足りなければ開けない（国債などでお金を作ってから出す）
+    if funds.available(island, Payer(ledger.GOV)) < exchange_capital(island, defs, config):
+        return "reason_exchange_no_funds"
+    return None
+
+
+def license_block(
+    island: IslandState, defs: Defs, config: GameConfig, revoke: bool = False
+) -> str | None:
+    """民間の取引所を許す命令（revoke なら取り消す命令）を出せないわけ（出せるなら None。混合経済の
+    許可制。SM-04）。取り消しは、許した印が残っていればいつでも出せる。"""
+    kind = config.get("stocks.facility")
+    if not enabled(config) or kind not in defs.facilities:
+        return "reason_stocks_disabled"
+    if not island.has_economy:
+        return "reason_no_economy"
+    licensed = bool(island.economy.finance.get(STATE, {}).get(LICENSE))
+    if revoke:
+        return None if licensed else "reason_exchange_license_none"
+    if not is_market_regime(defs, island):
+        return "reason_exchange_planned"
+    regime = defs.regimes.get(island.regime.get("economy", ""), {})
+    if regime.get("private_entry") == "any":
+        return "reason_exchange_license_free"  # 市場経済は許可が要らない
+    if any(is_exchange(config, f) for f in island.facilities):
+        return "reason_exchange_exists"
+    if licensed:
+        return "reason_exchange_license_given"
     return None
 
 
@@ -801,7 +938,8 @@ def open_exchange(
         if amount > 0:
             invest(island, source, facility_entity(f.id), amount)
     island.economy.finance.get(STATE, {}).pop(LICENSE, None)
-    island.log.append(LogEntry("exchange_opened", {"x": pos[0], "y": pos[1]}))
+    key = "exchange_opened" if owner == OWNER_PRIVATE else "exchange_opened_state"
+    island.log.append(LogEntry(key, {"x": pos[0], "y": pos[1]}))
     return f
 
 

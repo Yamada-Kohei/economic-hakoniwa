@@ -15,11 +15,11 @@ import { confirmOrders, escapeHtml, getJson, sendJson } from "./api.js";
 
 // 政策の命令の入力欄の値の形（ほかの欄は数）
 const TEXT_FIELDS = new Set(["good", "side", "kind", "unsold", "issue_term", "underwrite_term", "entry", "large_store"]);
-const FLAG_FIELDS = new Set(["independent", "stop", "approve", "auto"]); // "true" / "false"
+const FLAG_FIELDS = new Set(["independent", "stop", "approve", "auto", "revoke"]); // "true" / "false"
 // 指値と値段は見せる単位で小数も書ける（W-30。サーバーが計算の単位に直して丸める）
 const INT_FIELDS = ["minimum_wage", "bond_trade", "issue", "underwrite", "deposit_insurance", "turns"];
 // 中身のない命令（項目を入れなくても足せる）
-const EMPTY_OK = new Set(["grant_bank_license"]);
+const EMPTY_OK = new Set(["grant_bank_license", "open_stock_exchange", "grant_exchange_license"]);
 
 /** 解雇の決まり（LB-43）の選ぶ欄: 今の段（決めていなければ経済体制の既定）と、段ごとの決まり。 */
 function dismissalField(p) {
@@ -503,6 +503,26 @@ export class OrderQueue {
           <button type="submit">${gettext("免許を出す（命令に追加）")}</button>
         </form>`;
     }
+
+    // 証券取引所（設計書 16 SM-04）: 国営の取引所を開く・混合経済で民間の取引所を許す。出せるかと
+    // 出せないわけは株式市場の画面に出す（欄を並べるかは画面が決める）
+    forms.open_stock_exchange = `<form class="actions" data-form="open_stock_exchange">
+        <strong>${gettext("国営の証券取引所を開く")}</strong>
+        <p class="hint">${gettext("首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。")}</p>
+        <button type="submit">${gettext("取引所を開く（命令に追加）")}</button>
+      </form>`;
+    forms.grant_exchange_license = p.exchange_license
+      ? `<form class="actions" data-form="grant_exchange_license">
+        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <p class="hint">${gettext("民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。")}</p>
+        <input type="hidden" name="revoke" value="true">
+        <button type="submit">${gettext("許可を取り消す（命令に追加）")}</button>
+      </form>`
+      : `<form class="actions" data-form="grant_exchange_license">
+        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <p class="hint">${gettext("許すと、上場できる企業と空いたオフィス街がそろった月に、資本家階級の出資で民間の証券取引所が開業します。")}</p>
+        <button type="submit">${gettext("許す（命令に追加）")}</button>
+      </form>`;
 
     // 小売りの政策（回7）: 百貨店の出店の規制と、許可制のときの申請を許す
     const app = p.store_application;
