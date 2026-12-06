@@ -38,6 +38,9 @@ def game():
     spec = game.config.get("food_reserve")
     spec["renew_at_market"] = False
     spec["refill_not_demand"] = False
+    # 共同出資（FM-77）も輸出の計画とは関係ないが、世界の道すじが変わって圏の外から石炭を輸入する
+    # 計画経済の島が見つからなくなるので、前の動きに固定する
+    game.config.get("firms.pool_equity")["enabled"] = False
     return game
 
 
