@@ -205,3 +205,145 @@ def test_the_switch_to_planning_pays_the_average_market_value(game, base, switch
     for price in (5000, 1000, 40):
         got, count = planned_payout(game, base, switch, monkeypatch, price)
         assert abs(got - price * count) <= max(10, price * count // 200), (price, got, count)
+
+
+# --- 見直しで直した所（PR #849 のネオンの見直し） -------------------------------------
+
+
+def test_nationalizing_a_firm_passes_its_holdings_to_its_shareholders(
+    game,  # noqa: F811
+    base,  # noqa: F811
+    switch,  # noqa: F811
+    monkeypatch,
+):
+    """企業を 1 社だけ国有化するときも、その企業が持つほかの企業の株は株主に渡る（消えた企業が
+    名簿に残らない）。"""
+    from hakoniwa_core.modules.firms import nationalize_firm
+
+    world, island, ctx, number = mixed_firm(game, base, switch, monkeypatch)
+    other = pure_firm(island, number)
+    target = co.record(island, other)
+    held = shares.held(target, OWNERS_NAME)
+    moved = held // 2
+    shares.transfer(island, other, OWNERS_NAME, co.entity(number), moved, "equity_transfer")
+    rec = co.record(island, number)
+    rec[stocks.PRICES] = [1000, 1000]
+    mine = dict(shares.register(rec))
+    price = _firm_price(island, number, _working_members(island, number))
+    give(island, ledger.GOV, max(ledger.money(island, ledger.GOV), price + 1_000_000))
+    open_books(island)
+    nationalize_firm(island, {"firm": number}, ctx)
+    assert co.record(island, number) is None
+    table = shares.register(target)
+    assert co.entity(number) not in table and sum(table.values()) == held
+    got = table[GENERAL_NAME]
+    assert abs(got - moved * mine[GENERAL_NAME] // sum(mine.values())) <= 1
+    assert shares.problems(island) == []
+    books_ok(game, island)
+
+
+def test_cross_holdings_do_not_depend_on_the_firm_numbers(game, base, switch, monkeypatch):  # noqa: F811
+    """持ち合いの輪の中の持ち株は 0 と数える。輪の外から輪の中の企業を持つ分はふつうに数え、
+    企業の番号の順で変わらない。"""
+    world, island, ctx, number = mixed_firm(game, base, switch, monkeypatch)
+    firms = [number]
+    while len(firms) < 3:
+        firms.append(
+            next(
+                n
+                for n in sorted(int(k) for k in island.economy.firms)
+                if n not in firms
+                and co.members(island, n)
+                and co.record(island, n)[co.OWNER] == OWNER_PRIVATE
+            )
+        )
+    a, b, c = sorted(firms)
+    for n in firms:  # どれも非上場にして、純資産で数える
+        stocks.delist(co.record(island, n))
+    own = {a: 100_000, b: 200_000, c: 50_000}
+
+    def cross(first, second, outsider):
+        """first と second が互いの株を半分ずつ持ち、outsider が second の株を 4 分の 1 持つ。"""
+        for holder, target, share in (
+            (first, second, 2),
+            (second, first, 2),
+            (outsider, second, 4),
+        ):
+            rec = co.record(island, target)
+            source = max(
+                (h for h in shares.register(rec) if h.startswith("hh:")),
+                key=lambda h: shares.held(rec, h),
+            )
+            count = shares.issued(rec) // share
+            shares.transfer(island, target, source, co.entity(holder), count, "equity_transfer")
+
+    cross(a, b, c)
+    values = co.stake_values(island, own)
+    assert values[a] == 0 and values[b] == 0  # 輪の中の持ち株は数えない
+    issued = shares.issued(co.record(island, b))
+    assert values[c] == own[b] * (issued // 4) // issued  # 輪の外からは、ふつうに数える
+    # 輪に入っていない持ち方は今までどおり（子会社の持ち株も入れる）
+    assert co._rings({1: [2], 2: [3], 3: []}) == {}
+    assert co._rings({1: [2], 2: [1], 3: [1]}) == {1: 1, 2: 1}
+    assert co._rings({5: [5]}) == {5: 5}
+
+
+def test_a_bank_does_not_offer_its_shares_twice_at_a_listing(game, base, switch):  # noqa: F811
+    """上場の月、銀行が担保で取った株は売り出しに加わらず、全部を指値なしで 1 回だけ売りに出る。"""
+    from hakoniwa_core.economy import banks
+    from hakoniwa_core.modules.stocks import bank_quotes, listing_book
+
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    stocks.delist(rec)  # まだ上場していない企業にする
+    bank = banks.bank_list(island)[0]
+    count = shares.held(rec, OWNERS_NAME) // 5
+    shares.transfer(island, number, OWNERS_NAME, bank, count, "equity_transfer")
+    book = listing_book(island, ctx, number, co.net_worths(island)[number])
+    assert all(q.holder != bank for q in book.sells)
+    bank_quotes(island, number, book)
+    offered = sum(q.quantity for q in book.sells if q.holder == bank)
+    assert offered == count * book.times
+
+
+def test_the_switch_to_planning_pays_out_after_arrears_and_takes_back_cash(
+    game,  # noqa: F811
+    base,  # noqa: F811
+    switch,  # noqa: F811
+    monkeypatch,
+):
+    """計画経済に替えるとき、上場企業の株主には、企業の未払いの税を払った上で平均の時価総額が
+    渡る。企業の預金が多ければその分だけ国の払う額が減り、国債は国庫の出た純額だけ増える。"""
+    from hakoniwa_core.economy import arrears, debt, household
+    from hakoniwa_core.modules import politics as politics_stage
+
+    grown = {}
+    for extra, tax in ((0, 0), (700_000, 0), (0, 300_000)):
+        world, island, ctx, number, venue = listed_firm(game, base, switch)
+        layer = next(x for x in sorted(island.economy.households) if x not in ("owners", "general"))
+        holder = household(layer)
+        rec = co.record(island, number)
+        name = co.entity(number)
+        count = shares.held(rec, OWNERS_NAME) // 4
+        shares.transfer(island, number, OWNERS_NAME, holder, count, "equity_transfer")
+        rec[stocks.PRICE] = 1000
+        rec[stocks.PRICES] = [1000]
+        issued = shares.issued(rec)
+        give(island, name, ledger.money(island, name) + extra)
+        if tax:
+            ledger.create(island, ledger.GOV, arrears.TAX_ARREARS, name, tax, "tax_arrears")
+        assert politics_stage._market_targets(island) == {number: 1000 * issued}
+        before = ledger.money(island, holder)
+        bonds = debt.total_debt(island)
+        open_books(island)
+        politics_stage._nationalize_all(island, ctx)
+        books_ok(game, island)
+        assert co.record(island, number) is None
+        assert arrears.total(island, name, arrears.TAX_ARREARS) == 0
+        got = ledger.money(island, holder) - before
+        assert abs(got - 1000 * count) <= 1, (extra, tax, got)
+        grown[extra, tax] = debt.total_debt(island) - bonds
+        assert island.log[-1].args["price"] == grown[extra, tax] > 0
+    # 企業の預金が多い分だけ、国の払う額（国債）が減る。未払いの税の分は、国が企業に足して払う
+    assert grown[700_000, 0] == grown[0, 0] - 700_000
+    assert grown[0, 300_000] == grown[0, 0] + 300_000

@@ -906,7 +906,7 @@
 | SM-17 | 共同出資（FM-77）の持ち方を直す: 株主が資本家階級だけでない企業（上場企業など）が出すとき… | 決定（1d で作った） | tests/core/test_stocks_pool.py |
 | SM-18 | 配当は 1 株あたりで払う（払う割合と止める条件は今のまま | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-19 | 家計の財産に上場株の時価を入れ、消費の式の「財産から使う分」は預金と株で割合を分ける（株のほうを… | 決定（1c で作った） | tests/core/test_stocks_households.py |
-| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（1d で作った） | tests/core/test_stocks_pledge.py |
+| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（1d で作った） | tests/core/test_stocks_pledge.py、tests/core/test_stocks_pool.py |
 | SM-21 | 企業が消えるとき株は 0 になる | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま | 決定（1d で作った） | tests/core/test_stocks_offering.py、tests/core/test_stocks_pool.py |
 | SM-23 | 株価指数（時価総額で重みを付けた島の指数）・時価総額・売買代金・株主の内訳を毎月記録し、統計と国… | 決定（段 1 で作る） |  |

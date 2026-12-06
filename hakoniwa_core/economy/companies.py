@@ -113,6 +113,8 @@ def eligible_kind(defs: Defs, config: GameConfig, kind: str) -> bool:
         return False
     if fdef.get("public_service"):
         return False
+    if fdef.get("tileless") and not fdef.get("shop"):
+        return False  # マスを持たない施設（運送業・海運業など）は、店のほかは企業に入らない
     return kind != config.get("services.facility")
 
 
@@ -433,7 +435,11 @@ def stake_values(island: IslandState, own: dict[int, int] | None = None) -> dict
     """民営の企業が持つ、ほかの民営の企業の株の値打ち（持つ企業の番号 → 額。持たない企業は入れ
     ない）。上場株は市場の値段、非上場株は純資産（その企業が持つ株の値打ちも入れ、0 で止める）を
     株数の割合で数える（設計書 16 SM-03・17）。own は企業ごとの「持ち株を入れない純資産」（省くと
-    net_worths と同じ数え方で作る）。輪になった持ち合いは、輪の中の持ち株を数えずに止める。"""
+    net_worths と同じ数え方で作る）。
+
+    輪になった持ち合い（非上場株をたどると自分に戻る組）は、輪の中の企業どうしの持ち株を 0 と
+    数える（輪の外の企業の株と、輪の外から輪の中の企業を持つ分はふつうに数える）。同じ財産を
+    二重に数えず、企業の番号の順で結果が変わらない（連結の決算で、持ち合いの分を消すのと同じ）。"""
     from hakoniwa_core.economy import shares, stocks
 
     firms = island.economy.firms
@@ -448,30 +454,63 @@ def stake_values(island: IslandState, own: dict[int, int] | None = None) -> dict
         return {}
     if own is None:
         own = _own_worths(island)
+
+    def priced(target: int) -> bool:
+        rec = firms[str(target)]
+        return shares.is_listed(rec) and bool(rec.get(stocks.PRICE))
+
+    # 非上場株の持ち方の向き（持つ企業 → 持たれる企業）で、互いにたどり着ける組（輪）を分ける
+    links = {
+        number: sorted({target for target, _ in rows if not priced(target)})
+        for number, rows in held.items()
+    }
+    ring = _rings(links)
     done: dict[int, int] = {}
-    open_: set[int] = set()
 
     def stake(number: int) -> int:
         if number in done:
             return done[number]
-        if number in open_:
-            return 0
-        open_.add(number)
         total = 0
         for target, count in sorted(held.get(number, [])):
             rec = firms[str(target)]
             issued = shares.issued(rec)
             if issued <= 0:
                 continue
-            if shares.is_listed(rec) and rec.get(stocks.PRICE):
+            if priced(target):
                 total += rec[stocks.PRICE] * count
-            else:
+            elif ring.get(number) is None or ring.get(number) != ring.get(target):
                 total += max(0, own.get(target, 0) + stake(target)) * count // issued
-        open_.discard(number)
         done[number] = total
         return total
 
     return {number: stake(number) for number in sorted(held) if number in own}
+
+
+def _rings(links: dict[int, list[int]]) -> dict[int, int]:
+    """向きのあるつながり links（番号 → 行き先の番号）で、輪に入っている番号に輪の印（輪の中の
+    いちばん小さい番号）を付けて返す。輪に入っていない番号は入れない。自分を持つ形（自分への
+    つながり）も輪と数える。"""
+    reach: dict[int, set[int]] = {}
+
+    def reachable(start: int) -> set[int]:
+        if start not in reach:
+            seen: set[int] = set()
+            stack = list(links.get(start, []))
+            while stack:
+                node = stack.pop()
+                if node not in seen:
+                    seen.add(node)
+                    stack.extend(links.get(node, []))
+            reach[start] = seen
+        return reach[start]
+
+    ring: dict[int, int] = {}
+    for number in sorted(links):
+        if number not in reachable(number):
+            continue
+        group = [n for n in reachable(number) if number in reachable(n)]
+        ring[number] = min([number, *group])
+    return ring
 
 
 def owners_collateral(island: IslandState, market: bool = False) -> int:

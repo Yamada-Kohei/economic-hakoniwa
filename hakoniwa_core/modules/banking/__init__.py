@@ -285,7 +285,7 @@ class Banking(IslandStage):
         if held <= 0:
             return 0
         ratio = ctx.config.get("firms.pledge_ratio")
-        cover = int(companies.owners_collateral(island, True) * ratio)
+        cover = int(companies.owners_collateral(island, stocks.enabled(ctx.config)) * ratio)
         return max(0, held - cover)
 
     @staticmethod

@@ -274,6 +274,8 @@ def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int
     share = to_basis(config.get("stocks.ipo_float"))
     limits = stocks.offer_steps(reference, config.get("stocks.ipo_discount"), steps(config))
     for holder, count in sorted(shares.register(rec).items()):
+        if holder.startswith(stocks.BANK):
+            continue  # 銀行（担保で取った株）は売り出さず、全部を指値なしで売る（bank_quotes）
         offered = part(count * times, share)
         for k, limit in enumerate(limits):  # 段ごとに等しく（端数は高い段に寄せる）
             piece = offered * (k + 1) // len(limits) - offered * k // len(limits)

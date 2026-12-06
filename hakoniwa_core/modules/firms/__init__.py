@@ -2260,7 +2260,9 @@ class EntryExit(IslandStage):
     def _join_pooled(island: IslandState, ctx: StageContext, f: Facility, direct: int) -> None:
         """ほかの会社がじかに出資した新しい施設は、その場で新しい企業に入れる（出した会社と
         資本家階級が、出した額の割合で新しい企業の株を持つ。SM-17）。"""
-        if direct > 0 and companies.firm_of(f) is None:
+        if direct <= 0 or companies.firm_of(f) is not None:
+            return
+        if companies.eligible_kind(ctx.defs, ctx.config, f.kind):  # 企業に入らない種類は入れない
             number = companies.new_firm(island, OWNER_PRIVATE, ctx.turn)
             companies.join(island, f, number, ctx.config.get("stocks.par"))
 
@@ -2328,7 +2330,10 @@ class EntryExit(IslandStage):
             if x.purpose == banks.PLEDGE
         )
         # 担保の上場株は時価で数える（設計書 16 SM-20）
-        cover = int(companies.owners_collateral(island, True) * config.get("firms.pledge_ratio"))
+        cover = int(
+            companies.owners_collateral(island, stocks.enabled(config))
+            * config.get("firms.pledge_ratio")
+        )
         left = cover - held
         used = dict(pieces)
         rate_of = ctx.formula("loan_rate")
@@ -2463,8 +2468,10 @@ class EntryExit(IslandStage):
         invest(island, payer, entity, amount - direct - sum(p for _, p, _ in plan))
         if target is None:
             companies.invested(island, firm, f, ctx.turn)
-            if prefer is not None and firm is None and payer == household(OWNERS):
-                # 組の原料の工場と同じ企業に（FM-72）
+            if prefer is not None and firm is None and payer == household(OWNERS) and direct <= 0:
+                # 組の原料の工場と同じ企業に（FM-72）。ほかの会社がじかに出資したときは、組の
+                # 企業に入れず新しい企業にする（出した会社が組の企業の株主になって、持ち合いの
+                # 輪ができないように。SM-17）
                 companies.join(island, f, prefer, config.get("stocks.par"))
             self._join_pooled(island, ctx, f, direct)
         turns = config.get("loans.construction_turns")
@@ -3181,6 +3188,8 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
         funds.pay(island, payer, holder, piece, "nationalization")
     arrears.write_off(island, name)
     ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "nationalization")
+    # 企業が持つほかの企業の株は国が買わず、株主に株数の割合で渡す（SM-17。値段から引いてある）
+    shares.pass_on(island, number, ctx.turn)
     for holder in sorted(holders):
         value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
         if value > 0:

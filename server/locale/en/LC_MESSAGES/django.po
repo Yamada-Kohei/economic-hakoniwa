@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 19:24+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 19:42+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1853
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -1407,11 +1407,11 @@ msgstr "Approve membership of {island_name}"
 msgid "{island}の{who}"
 msgstr "{who} of {island}"
 
-#: hakoniwa_core/economy/companies.py:349
+#: hakoniwa_core/economy/companies.py:351
 msgid "{island}企業{number}"
 msgstr "{island} Company {number}"
 
-#: hakoniwa_core/economy/companies.py:347
+#: hakoniwa_core/economy/companies.py:349
 msgid "{island}国営企業{number}"
 msgstr "{island} State-owned Company {number}"
 
@@ -1707,7 +1707,7 @@ msgstr "{name} ({product} · {detail})"
 msgid "{name}（{x},{y}）の「生産方式の変更」で「{recipe}」に替えれば作れます"
 msgstr "it can be made by switching {name} ({x},{y}) to \"{recipe}\" with \"Change production method\""
 
-#: hakoniwa_core/modules/firms/__init__.py:3218
+#: hakoniwa_core/modules/firms/__init__.py:3227
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
 
