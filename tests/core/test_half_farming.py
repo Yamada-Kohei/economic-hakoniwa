@@ -123,3 +123,11 @@ def test_the_world_runs_with_the_switch_on(game, switch):  # noqa: F811
     run(game, world, 6)
     for island in world.islands.values():
         assert island.stats["subsistence"] >= island.stats.get("subsistence.half", 0) >= 0
+
+
+def test_half_farming_is_on_by_default():
+    """測り half-farming-1206 で線 9 本とも合格して既定を入にした（12-06）。"""
+    from hakoniwa_core.game import load_game
+
+    spec = load_game().config.get("population.half_farming")
+    assert spec == {"enabled": True, "give_up_months": 24}
