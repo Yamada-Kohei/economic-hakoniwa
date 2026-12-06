@@ -126,3 +126,37 @@ def test_build_check_warns_when_public_works_budget_is_short(client, world):
     island.save()
     data = client.post(url, body, content_type="application/json").json()
     assert not [n for n in data["notes"] if "公共事業費" in n]
+
+
+def test_plan_table_shows_the_goal_it_measured(client, world):
+    """No.11: 達成率の横に出す目標は、達成率を測った目標（今月）。来月の目標は別の列に。前は来月の
+    目標の横に今月の達成率が出て、目標 3,711・実績 3,720 で 106% と食い違って見えた。"""
+    from server.turns.services import run_turn
+    from tests.server.test_phase3_4 import _own
+
+    island = _own(client, "planned")
+    run_turn(force=True)  # 目標を立てた次のターンに達成率が出る
+    data = client.get(f"/api/islands/{island.id}/plan").json()
+    rows = [r for r in data["rows"] if r["achieved"] is not None and r["goal"] and r["made"]]
+    assert rows
+    for r in rows:
+        assert abs(r["made"] / r["goal"] * 100 - r["achieved"]) <= 1.5, r
+        assert "next_goal" in r
+    html = client.get(f"/islands/{island.id}/plan/").content.decode()
+    assert "次のターンの目標" in html
+
+
+def test_trade_line_explains_the_merchant_gap():
+    """No.10: 計画経済で商人に払った額が輸入より大きいのは、公定価格との差を政府が払った分。"""
+    from server.web import overview
+
+    stats = {
+        "trade.exports": 0.0,
+        "trade.imports": 15_183_035.0,
+        "trade.merchant": 21_013_931.0,
+        "trade.merchant_gap": 5_830_896.0,
+    }
+    brief = overview.trade_brief(stats, "Ng")
+    assert "公定価格との差を政府が払った" in brief["text"] and "5,830,896" in brief["text"]
+    del stats["trade.merchant_gap"]
+    assert "公定価格" not in overview.trade_brief(stats, "Ng")["text"]

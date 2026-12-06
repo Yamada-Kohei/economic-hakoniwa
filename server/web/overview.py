@@ -1263,6 +1263,17 @@ def trade_brief(
     ).format(
         exports=out["exports_text"], imports=out["imports_text"], merchant=out["merchant_text"]
     )
+    gap = stats.get("trade.merchant_gap", 0.0)
+    if gap:
+        # 計画経済では、輸入は島の買い手が公定価格で払った額、商人に払った額は政府が公定価格との
+        # 差を足した額なので、内訳が総額より大きく見えた（12-06 ChatGPT の画面の試し遊び）
+        _, unit = reports.stat_label("trade.merchant")
+        out["merchant_gap"] = gap
+        out["merchant_gap_text"] = display.stat_text("trade.merchant", gap, unit, currency)
+        out["text"] += gettext(
+            "。商人に払った額には、公定価格との差を政府が払った {gap} を含みます（輸入の額は"
+            "買い手が公定価格で払った額）"
+        ).format(gap=out["merchant_gap_text"])
     out["partners"] = partners
     return out
 

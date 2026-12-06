@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 10:25+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 10:30+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1853
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -497,7 +497,7 @@ msgstr "Per-turn cap (leave empty to stop)"
 msgid "1ターンの輸出から輸入を引いた額です。額は自国通貨で数え、外国の通貨の額はそのターンのレートで自国通貨に直します。"
 msgstr "Exports minus imports for one turn. Amounts are counted in your own currency; amounts in foreign currencies are converted to your own currency at that turn's rate."
 
-#: server/templates/web/plan.html:174
+#: server/templates/web/plan.html:175
 #: server/templates/web/trade_contracts.html:16
 #: server/templates/web/trade_contracts.html:82
 msgid "1ターンの量"
@@ -1916,6 +1916,10 @@ msgstr ". {count} people died this turn"
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
+#: server/web/overview.py:1273
+msgid "。商人に払った額には、公定価格との差を政府が払った {gap} を含みます（輸入の額は買い手が公定価格で払った額）"
+msgstr ". The amount paid to merchants includes {gap} the government paid to cover the gap from official prices (imports are what buyers paid at official prices)"
+
 #: server/web/overview.py:670
 msgid "。打てる手: "
 msgstr ". Available moves: "
@@ -2380,11 +2384,11 @@ msgstr "of which foreign"
 msgid "うち技術者"
 msgstr "of which engineers"
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "うち燃料と主食"
 msgstr "of which fuel and staple foods"
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "うち設備の資材"
 msgstr "of which equipment materials"
 
@@ -4353,7 +4357,7 @@ msgstr "Stop the Override"
 
 #: server/templates/web/finance.html:23
 #: server/templates/web/fiscal.html:74
-#: server/templates/web/plan.html:212
+#: server/templates/web/plan.html:213
 msgid "上限"
 msgstr "Cap"
 
@@ -4420,7 +4424,7 @@ msgstr "Cap (per unit)"
 msgid "上陸したターンの部隊は、戦う力が半分になります。"
 msgstr "Units that landed this turn have half their fighting strength."
 
-#: server/templates/web/plan.html:212
+#: server/templates/web/plan.html:213
 msgid "下限"
 msgstr "Floor"
 
@@ -5024,7 +5028,7 @@ msgstr "Population level ({ranges}, 9: {top} people or more)"
 msgid "人口は出生と死亡、移民の出入りで変わります（移民は下の「国をまたぐ移民と仕送り」）。"
 msgstr "Population changes through births and deaths and immigration in and out (for immigration, see \"Cross-Border Immigration and Remittances\" below)."
 
-#: server/templates/web/plan.html:90
+#: server/templates/web/plan.html:91
 msgid "人員計画"
 msgstr "Staffing Plan"
 
@@ -5104,7 +5108,7 @@ msgstr "Current rate: %(c)s 1 = %(r)s in your currency"
 msgid "今の上限"
 msgstr "Current Cap"
 
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "今の人数"
 msgstr "Current Number of People"
 
@@ -5112,7 +5116,7 @@ msgstr "Current Number of People"
 msgid "今の値打ち"
 msgstr "Current Value"
 
-#: server/templates/web/plan.html:212
+#: server/templates/web/plan.html:213
 msgid "今の値段"
 msgstr "Current Price"
 
@@ -5993,11 +5997,11 @@ msgstr "Goods with no price yet start at the cost price."
 
 #: server/web/order_confirm.py:359
 #: server/templates/web/help.html:3208
-#: server/templates/web/plan.html:221
+#: server/templates/web/plan.html:222
 msgid "値段の上限"
 msgstr "Price Cap"
 
-#: server/templates/web/plan.html:208
+#: server/templates/web/plan.html:209
 msgid "値段の上限と下限"
 msgstr "Price Caps and Floors"
 
@@ -6007,7 +6011,7 @@ msgstr "Price caps, floors, and official prices (in a mixed economy, \"Price Reg
 
 #: server/web/order_confirm.py:363
 #: server/templates/web/help.html:3217
-#: server/templates/web/plan.html:227
+#: server/templates/web/plan.html:228
 msgid "値段の下限"
 msgstr "Price Floor"
 
@@ -6060,16 +6064,16 @@ msgstr "Price (per %(unit)s)"
 msgid "値段（1単位、契約の通貨）"
 msgstr "Price (per unit, in the contract currency)"
 
-#: server/templates/web/plan.html:223
-#: server/templates/web/plan.html:229
+#: server/templates/web/plan.html:224
+#: server/templates/web/plan.html:230
 msgid "値段（1単位。0 でなくす）"
 msgstr "Price (per unit. 0 removes it)"
 
-#: server/templates/web/plan.html:70
+#: server/templates/web/plan.html:71
 msgid "値段（1単位。0 で上書きをやめる。公定価格の %(floor)s%% より安くはできません）"
 msgstr "Price (per unit. Enter 0 to stop overriding. Cannot be below %(floor)s%% of the official price)"
 
-#: server/templates/web/plan.html:64
+#: server/templates/web/plan.html:65
 msgid "値段（1単位。0 で上書きをやめる）"
 msgstr "Price (per unit. 0 stops the override)"
 
@@ -6239,7 +6243,7 @@ msgid "働く人の割合が5ポイント増えます。"
 msgstr "The ratio of working people increases by 5 points."
 
 #: server/templates/web/facility.html:128
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "優先度"
 msgstr "Priority"
 
@@ -6395,7 +6399,7 @@ msgstr "An order only totalitarianism can issue, and it does not use Administrat
 msgid "全体主義は労働を動員し、出国を禁止まで制限でき、強制的に移すこともできますが、幸福度に上限があり政情が速く動きます。"
 msgstr "Totalitarianism can mobilize labor, restrict emigration up to prohibition, and forcibly relocate people, but happiness has a cap and the political situation moves quickly."
 
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "全力の人数"
 msgstr "Full-Capacity Headcount"
 
@@ -6425,11 +6429,11 @@ msgstr "Public Works"
 msgid "公共事業の中では維持が新しい工事より先です。"
 msgstr "Within public works, maintenance comes before new works."
 
-#: server/templates/web/plan.html:92
+#: server/templates/web/plan.html:93
 msgid "公共事業の作業員 %(w)s 人（工事の列 %(q)s マス）。優先度は維持 %(u)s・新しい工事 %(b)s。"
 msgstr "Public works workers: %(w)s people (construction queue: %(q)s tiles). Priority: maintenance %(u)s, new construction %(b)s."
 
-#: server/templates/web/plan.html:121
+#: server/templates/web/plan.html:122
 msgid "公共事業の優先度（資材の買い注文の順と、作業員を雇う位置）"
 msgstr "Public Works Priority (order of material purchase orders and position for hiring workers)"
 
@@ -6515,7 +6519,7 @@ msgstr "Items with official prices and items with price floors are not discounte
 msgid "公定価格の改定は、議会のある体制では採決が要ります。"
 msgstr "Revision of official prices requires a vote in regimes with a parliament."
 
-#: server/templates/web/plan.html:80
+#: server/templates/web/plan.html:81
 msgid "公定価格の決まり"
 msgstr "Official Price Rules"
 
@@ -6527,15 +6531,15 @@ msgstr "Review of Official Prices"
 msgid "公定価格は原則据え置きです。"
 msgstr "Official prices are in principle kept unchanged."
 
-#: server/templates/web/plan.html:57
+#: server/templates/web/plan.html:58
 msgid "公定価格は次のターンの更新で決まります。"
 msgstr "Official prices are decided in the next turn's update."
 
-#: server/templates/web/plan.html:75
+#: server/templates/web/plan.html:76
 msgid "公定価格を改定する（政治の決断。行政力 2、議会のある国は採決）"
 msgstr "Revise Official Prices (political decision. Administrative Power 2; countries with a parliament require a vote)"
 
-#: server/templates/web/plan.html:62
+#: server/templates/web/plan.html:63
 msgid "公定価格を決める"
 msgstr "Set Official Prices"
 
@@ -7588,7 +7592,7 @@ msgstr "Take"
 msgid "取引"
 msgstr "Trading"
 
-#: server/templates/web/plan.html:246
+#: server/templates/web/plan.html:247
 msgid "取引税と価格の補助（1ターン）"
 msgstr "Transaction Tax and Price Subsidy (1 turn)"
 
@@ -7801,7 +7805,7 @@ msgstr "If the name field is empty, it is \"Unnamed\"."
 msgid "名前（何の AI に渡すかのメモ。なくてもよい）"
 msgstr "Name (a note on which AI to give it to; optional)"
 
-#: server/templates/web/plan.html:153
+#: server/templates/web/plan.html:154
 msgid "名指し"
 msgstr "Named Designation"
 
@@ -7809,7 +7813,7 @@ msgstr "Named Designation"
 msgid "名指しした据え置く財は小売も改めます。名指しした財の上書きは外れます。"
 msgstr "Retail prices are also revised for named goods held at a fixed price. Overrides on named goods are removed."
 
-#: server/templates/web/plan.html:188
+#: server/templates/web/plan.html:189
 msgid "名指しした量は、余った設備と商社の扱える重さの分だけ輸出し、圏で売れる見込みでは減らしません（売れなければ荷が圏で売れ残ります）。「輸出しない」にした財は、売れ残りだけを今までどおり輸出します。"
 msgstr "The named amount is exported only up to spare capacity and the weight trading companies can handle, and is not reduced based on expected sales in the bloc (if it does not sell, the cargo remains unsold in the bloc). Goods set to \"do not export\" export only unsold leftovers as before."
 
@@ -8863,7 +8867,7 @@ msgstr "If state-run, switch to a cheaper way of making it via \"Change Producti
 msgid "国営の商社が輸入に使えるのは、輸出で稼いだ外貨が基本です。"
 msgstr "A state trading company can basically use for imports the foreign currency earned from exports."
 
-#: server/templates/web/plan.html:131
+#: server/templates/web/plan.html:132
 msgid "国営の商社が輸入に使えるのは、輸出で稼いだ外貨だけです。国は、燃料と主食の輸入（入った量と行列）と国営施設の設備が毎月傷む分の資材を圏の値段で外貨に直して要る外貨を見積もり、輸入の数か月分の外貨の蓄えに届くまでの積み増しを足し、売れ残りの輸出の稼ぎを引いた額を稼ぐ輸出を、余った設備のある財から外貨の効率（圏の値段 ÷ 原価）の高い順に選んで生産目標に足します。輸出の計画の分は、足りないとき食料も家計の配給より先に配ります。蓄えが目標より少ない間は、原料と部品・消費財の輸入に蓄えを使いません。"
 msgstr "A state trading company can use for imports only the foreign currency earned from exports. The state estimates the foreign currency needed by converting, at bloc prices into foreign currency, fuel and staple food imports (amount arrived and queue) and materials for the monthly wear on state facility equipment, adds the build-up until reserves reach a few months of imports, and adds to production targets exports that earn the amount after subtracting unsold export earnings, chosen from goods with spare capacity in order of foreign currency efficiency (bloc price ÷ cost). Export plan amounts are allocated ahead of household rations for food as well when short. While reserves are below target, reserves are not used for imports of raw materials, parts, and consumer goods."
 
@@ -8924,7 +8928,7 @@ msgstr "When a state firm is sold whole, only facilities that can be privatized 
 msgid "国営施設が借りきれない分は、政府が出資して埋めます。民営施設は、変動費の利益が出ている間だけ持ち主が出資し、出ていなければ縮小や撤退に向かいます。"
 msgstr "What state facilities cannot borrow is covered by government capital injection. Private facilities receive owner injections only while variable-cost profit is positive; otherwise they move toward shrinking or withdrawal."
 
-#: server/templates/web/plan.html:91
+#: server/templates/web/plan.html:92
 msgid "国営施設ごとに雇う人数の枠（上限）を決め、1つの命令でまとめて出します（行政力は命令1つ分）。枠を超えた施設は、働いていない人（生産調整で抱えた余りの人・休業中の人）をその月に枠まで手放し、働いている人は月に前の人数の1割ずつ手放します。手放された人は同じ月に、優先度の高い施設と公共事業から順に雇われます（手当のいらない配置換え）。計画経済では、空いた人を雇う順は賃金でなく優先度の順で、公共事業は維持と新しい工事の優先度の位置で雇います。枠は外すまで残ります。"
 msgstr "Set a staffing cap for each state facility and issue them together in one order (Administrative Power is for one order). A facility over its cap releases, that month up to the cap, people not working (surplus held for production adjustment, people on leave), and releases working people at 10% of the previous number per month. People released are hired the same month in order from high-priority facilities and public works (a transfer needing no allowance). In a planned economy, the hiring order for freed people is by priority, not wages, and public works hires at the priority position of upkeep and new works. Caps remain until removed."
 
@@ -9157,7 +9161,7 @@ msgstr "Balance of Payments: is the trade deficit continuing?"
 msgid "国（軍）"
 msgstr "Country (Military)"
 
-#: server/templates/web/plan.html:153
+#: server/templates/web/plan.html:154
 msgid "圏で売れた量"
 msgstr "Amount Sold in the Bloc"
 
@@ -9189,7 +9193,7 @@ msgstr "Bloc prices are at first the average of member islands' prices converted
 msgid "圏の値段を自国通貨に直すと高くなるので、島の値段との差が商社の取り分（%(cut)s%%）と運賃・港の使用料を超える物が増え、輸出が増えます。"
 msgstr "Converting bloc prices into your currency makes them higher, so more goods have an island-price gap exceeding the trading company's cut (%(cut)s%%) plus freight and port fees, and exports increase."
 
-#: server/templates/web/plan.html:153
+#: server/templates/web/plan.html:154
 msgid "圏の値段（1単位）"
 msgstr "Bloc Price (per unit)"
 
@@ -10071,7 +10075,7 @@ msgstr "To go abroad, carry the convoy to a district of the war opponent's islan
 msgid "外貨が尽きる"
 msgstr "Foreign currency runs out"
 
-#: server/templates/web/plan.html:153
+#: server/templates/web/plan.html:154
 msgid "外貨の効率"
 msgstr "Foreign Currency Efficiency"
 
@@ -10113,7 +10117,7 @@ msgstr "While foreign currency reserves are below target, reserves are not used 
 msgid "外貨の蓄えと中央銀行"
 msgstr "Foreign Currency Reserves and the Central Bank"
 
-#: server/templates/web/plan.html:147
+#: server/templates/web/plan.html:148
 msgid "外貨の要る輸入はありません（港がない・貿易圏に入っていない・自国の通貨の圏だけのときも）。"
 msgstr "There are no imports needing foreign currency (also when there is no port, not in a trade bloc, or only in a bloc of your own currency)."
 
@@ -10129,7 +10133,7 @@ msgstr "Set aside foreign currency for goods used first, such as fuel, staple fo
 msgid "外貨を売る（自国通貨を買う）とき"
 msgstr "When selling foreign currency (buying home currency)"
 
-#: server/templates/web/plan.html:132
+#: server/templates/web/plan.html:133
 msgid "外貨を稼ぎたいのに、輸出できる財がありません（余った設備がないか、貿易圏に買い手がいません）。"
 msgstr "You want to earn foreign currency, but there are no goods that can be exported (no spare capacity, or no buyers in the trade bloc)."
 
@@ -10727,7 +10731,7 @@ msgstr "Retail Price"
 msgid "小売の値段と差の精算"
 msgstr "Retail Prices and Difference Settlement"
 
-#: server/templates/web/plan.html:73
+#: server/templates/web/plan.html:74
 msgid "小売の値段の変更は行政力 2 です。据え置く財の小売を上げるときは、議会のある国では採決が要ります。"
 msgstr "Changing retail prices is Administrative Power 2. Raising retail on a price-held good needs a vote in a country with a parliament."
 
@@ -10735,7 +10739,7 @@ msgstr "Changing retail prices is Administrative Power 2. Raising retail on a pr
 msgid "小売の値段は、据え置く財（既定は食料）は据え置き、ほかの財は公定価格に取引税の標準の率（消費税の率の命令で決めます）を足した値段です。"
 msgstr "Retail prices hold price-held goods (food by default) as they are, and for other goods are the official price plus the standard transaction tax rate (set by the consumption tax rate order)."
 
-#: server/templates/web/plan.html:68
+#: server/templates/web/plan.html:69
 msgid "小売の値段を決める"
 msgstr "Set Retail Prices"
 
@@ -11928,7 +11932,7 @@ msgstr "Forced Relocation (Authoritarianism, Totalitarianism)"
 msgid "強制貯蓄の額は、買えなかった量に小売の値段を掛けた額です。財ごとの行列と強制貯蓄は、計画の画面で見られます。"
 msgstr "The amount of forced savings is the amount that could not be bought multiplied by the retail price. The queue by good and forced savings can be seen on the Planning screen."
 
-#: server/templates/web/plan.html:245
+#: server/templates/web/plan.html:246
 msgid "強制貯蓄（1ターン）"
 msgstr "Forced Savings (1 Turn)"
 
@@ -12655,7 +12659,7 @@ msgstr "Carryover. The most recent turn had no trades, and the price last execut
 msgid "持っている国"
 msgstr "Countries Holding It"
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "持っている外貨"
 msgstr "Foreign Currency Held"
 
@@ -12744,8 +12748,8 @@ msgstr "Return Prisoners"
 msgid "捨てれば何も戻らないので、値段は変動費ではなく、今の値段の値幅の下端から始まり、売れ残るターンごとに下がって、いちばん下は 1 です（原価を下回っても、捨てるよりはましです）。"
 msgstr "If discarded, nothing returns, so the price is not a variable cost but starts from the lower end of the current price range, falls each turn it remains unsold, and the lowest is 1 (even if below cost, it is better than discarding)."
 
-#: server/templates/web/plan.html:60
-#: server/templates/web/plan.html:82
+#: server/templates/web/plan.html:61
+#: server/templates/web/plan.html:83
 msgid "据え置く財"
 msgstr "Goods to Hold Steady"
 
@@ -13508,7 +13512,7 @@ msgstr "Specify either the name of a new bloc, or the number of a bloc whose lea
 msgid "新しい契約の申し込みは、概要の「貿易に打てる手」から"
 msgstr "A new contract proposal is from \"Available Moves in Trade\" on the summary"
 
-#: server/templates/web/plan.html:123
+#: server/templates/web/plan.html:124
 msgid "新しい工事"
 msgstr "New Construction"
 
@@ -14524,7 +14528,7 @@ msgid "枠より多い施設・枠で足りない施設"
 msgstr "Facilities Above the Cap / Facilities Short of the Cap"
 
 #: server/web/display.py:2169
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "枠を外す"
 msgstr "Remove the Cap"
 
@@ -14532,7 +14536,7 @@ msgstr "Remove the Cap"
 msgid "枠を決められるのは、建て終わった国営の、物を作る施設・公共サービス・商業・サービス業です。人数が荷や預金で決まる施設（運送業・港・海運業・商社・銀行）と、軍の施設・住宅には決められません。"
 msgstr "Caps can be set only for completed state facilities that make goods, public services, commerce & services. They cannot be set for facilities whose numbers are decided by cargo or deposits (transport, ports, shipping, trading companies, banks), military facilities, or housing."
 
-#: server/templates/web/plan.html:118
+#: server/templates/web/plan.html:119
 msgid "枠を決められる国営施設がありません。"
 msgstr "There are no state facilities for which a cap can be set."
 
@@ -14544,7 +14548,7 @@ msgstr "Clearing a cap removes it. A set cap takes effect from the employment st
 msgid "枠を超えた施設は、働いていない人（生産調整で抱えた余りの人・休業中の人）をその月に、働いている人を月に1割ずつ手放し、手放された人は同じ月に優先度の順でほかの施設と工事に雇われます。"
 msgstr "A facility above the cap lets go of people not working (surplus people held in production adjustment, people on leave) in that month, and working people at 10% per month, and people let go are hired in the same month by other facilities and works in priority order."
 
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "枠（空欄は変えない）"
 msgstr "Cap (leave blank to not change)"
 
@@ -14773,7 +14777,7 @@ msgstr "Orders for the next turn: {count} (administrative power {total}/{admin_p
 msgid "次のターンの市場で切り替わり、そのターンは稼働率が半分になります。"
 msgstr "It switches in the next turn's market, and that turn the operating rate is halved."
 
-#: server/web/facility_page.py:242
+#: server/web/facility_page.py:244
 msgid "次のターンの市場の前に切り替わり、そのターンは稼働率が半分になります。"
 msgstr "It switches before the next turn's market, and that turn the operating rate is halved."
 
@@ -14784,6 +14788,10 @@ msgstr "Independently accounted facilities whose deposits are insufficient for t
 #: server/templates/web/politics.html:22
 msgid "次のターンの更新から出ます。"
 msgstr "Appears from the next turn's update."
+
+#: server/templates/web/plan.html:36
+msgid "次のターンの目標"
+msgstr "Next turn's target"
 
 #: server/web/slowdown.py:368
 msgid "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは全力の {step}% まで）。"
@@ -15385,8 +15393,8 @@ msgstr "Not set"
 msgid "決めていない国の制限は経済体制で決まります。市場経済は「自由」、混合経済と計画経済は「政府と中央銀行だけ」です。"
 msgstr "Restrictions for a country that has not set them are set by the economic system. Market Economy is \"free\", Mixed Economy and Planned Economy are \"government and central bank only\"."
 
-#: server/templates/web/plan.html:194
-#: server/templates/web/plan.html:216
+#: server/templates/web/plan.html:195
+#: server/templates/web/plan.html:217
 msgid "決めていません。"
 msgstr "Not set."
 
@@ -15605,7 +15613,7 @@ msgstr "The period of turmoil lasts 24 turns. Productivity falls by 10% at first
 msgid "混合経済"
 msgstr "Mixed Economy"
 
-#: server/templates/web/plan.html:209
+#: server/templates/web/plan.html:210
 msgid "混合経済では、どの財にも値段の上限と下限を決められます。島の市場の値幅はその中に収まります。上限を作る費用より低くすると作る工場が減って足りなくなり、下限を高くすると売れ残ります。"
 msgstr "In a Mixed Economy, a price cap and floor can be set for every good. The island market range stays within them. If the cap is set below production cost, fewer factories build it and shortages occur; if the floor is set high, goods remain unsold."
 
@@ -16379,7 +16387,7 @@ msgstr "Production Method (per turn)"
 msgid "生産目標"
 msgstr "Production Target"
 
-#: server/templates/web/plan.html:98
+#: server/templates/web/plan.html:99
 msgid "生産目標に要る人数"
 msgstr "People needed for the production target"
 
@@ -17391,7 +17399,7 @@ msgstr "If a state with an amount to earn but no goods that can be exported cont
 msgid "稼ぐ額は、要る外貨に、外貨の蓄えの目標に届くまでの積み増しを足し、売れ残りの輸出で稼げる分を引いた額です。蓄えの目標は要る外貨の3ターン分で、積み増しは届くまでの差の6分の1ずつです。"
 msgstr "The amount to earn is the foreign currency needed, plus the build-up to reach the foreign currency reserve target, minus what can be earned from leftover exports. The reserve target is 3 turns of foreign currency needed, and the build-up is one sixth of the gap to reach it at a time."
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "稼ぐ額（1ターン）"
 msgstr "Amount to earn (per turn)"
 
@@ -17952,7 +17960,7 @@ msgstr "If you have your own image, you can also upload a PNG."
 msgid "絵（PNG）"
 msgstr "Picture (PNG)"
 
-#: server/templates/web/plan.html:122
+#: server/templates/web/plan.html:123
 msgid "維持"
 msgstr "Maintenance"
 
@@ -18773,7 +18781,7 @@ msgstr "Resowing proceeds gradually, and until the field is fully replaced it ta
 msgid "蓄えが尽きると飢え、戦う力が落ち、亡くなる兵も出ます。"
 msgstr "When reserves run out, they starve, fighting strength falls, and some soldiers die."
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "蓄えの目標"
 msgstr "Reserve target"
 
@@ -18876,7 +18884,7 @@ msgstr "It does not move on queues or leftovers."
 msgid "行列（家計が配給で買えなかった割合。小売の値段の額で）"
 msgstr "Queue (share households could not buy by rationing. By retail price amount)"
 
-#: server/templates/web/plan.html:244
+#: server/templates/web/plan.html:245
 msgid "行列（家計が配給で買えなかった割合）"
 msgstr "Queue (share households could not buy by rationing)"
 
@@ -19021,7 +19029,7 @@ msgstr "Steel Mills, Machinery Plants, power plants, Consumer Goods Factories an
 msgid "要らない"
 msgstr "Not Needed"
 
-#: server/templates/web/plan.html:137
+#: server/templates/web/plan.html:138
 msgid "要る外貨（1ターン）"
 msgstr "Foreign Currency Needed (1 Turn)"
 
@@ -19138,7 +19146,7 @@ msgstr "Review is every 12 turns; if a method with expected profit at least 10% 
 msgid "見直す幅 ±{band}%"
 msgstr "Review Band ±{band}%"
 
-#: server/templates/web/plan.html:81
+#: server/templates/web/plan.html:82
 msgid "見直す幅（±%%）"
 msgstr "Review Band (±%%)"
 
@@ -19237,7 +19245,7 @@ msgstr "Plans and price regulation (islands with a planned or mixed economy)"
 msgid "計画のようす"
 msgstr "State of the Plan"
 
-#: server/templates/web/plan.html:255
+#: server/templates/web/plan.html:256
 msgid "計画の命令"
 msgstr "Plan Orders"
 
@@ -19253,7 +19261,7 @@ msgstr "On the plan screen, under \"Export Plan,\" it shows, for each currency, 
 msgid "計画の量は、決めた量へ1ターンに少しずつ（既定では2割ずつ）近づけます（名指しした量はそのまま決まります）。圏で売れ残って島に戻った荷の量は、次のターンの量から引きます。"
 msgstr "Planned quantities move gradually toward the set quantity each turn (by 20% by default) (a quantity named directly is set as is). Cargo that did not sell in the bloc and returned to the island is subtracted from the next turn's quantity."
 
-#: server/templates/web/plan.html:153
+#: server/templates/web/plan.html:154
 msgid "計画の量（1ターン）"
 msgstr "Planned Quantity (1 Turn)"
 
@@ -19652,8 +19660,8 @@ msgid "負傷者と補給の備え"
 msgstr "Preparing for the Wounded and Supplies"
 
 #: server/templates/web/plan.html:35
-#: server/templates/web/plan.html:63
-#: server/templates/web/plan.html:69
+#: server/templates/web/plan.html:64
+#: server/templates/web/plan.html:70
 msgid "財"
 msgstr "Good"
 
@@ -19665,7 +19673,7 @@ msgstr "Set an amount per unit of a good, and pay the Trading Company from the s
 msgid "財ごとに 1 か月（1 ターン）に輸入できる量の上限を決め、商社が貿易圏の市場で買う量を、島全体でその量までに抑えます。"
 msgstr "Set a cap per good on the quantity that can be imported in one month (1 turn), and keep the quantity Trading Companies buy on the Trade Bloc market to that amount for the whole island."
 
-#: server/templates/web/plan.html:59
+#: server/templates/web/plan.html:60
 msgid "財ごとに、施設どうし・国の工事・輸出が払う公定価格（卸の値段）と、家計が払う小売の値段の2つがあります。公定価格は原則として据え置きます。原価（今の平均賃金で作る費用に、建国のときの値段と同じ利幅を足した値段）を定期的に確かめ（次は%(t)s）、公定価格との差が ±%(band)s%% を超えた財だけ原価に改めます。小売の値段は、据え置く財は据え置き、ほかの財は公定価格に取引税の標準の率（%(rate)s%%。消費税の率の命令で決めます）を足した値段です。行列や売れ残りでは動きません。小売と卸の差は、プラスなら取引税として国庫に入り、マイナスなら価格の補助として国庫が売り手に払います（払いきれない分は国債で埋めて次のターンに払います）。命令で財ごとに決めた値段は見直しません（0 を決めると上書きをやめます）。行列は、家計が配給で買えなかった割合です。小売の値段を原価より安くすると、行列が長くなります。"
 msgstr "For each good there are two prices: an official price (wholesale) paid by facilities, national works and exports, and a retail price paid by households. As a rule, official prices are kept unchanged. Periodically check the cost price (the cost of making it at current average wages, plus the same margin as the founding price; next check: %(t)s), and revise to cost only the goods whose gap with the official price exceeds ±%(band)s%%. Retail prices: goods set to hold stay as they are; other goods are the official price plus the standard transaction tax rate (%(rate)s%%, set by the consumption-tax-rate order). They do not move with queues or unsold stock. The difference between retail and wholesale goes to the treasury as a transaction tax when positive, and when negative the treasury pays the seller as a price subsidy (any part that cannot be paid is covered by government bonds and paid next turn). Prices set by order for each good are not reviewed (setting 0 stops the override). The queue is the share households could not buy under rationing. Setting a retail price below cost lengthens the queue."
 
@@ -20736,8 +20744,8 @@ msgid "輸出 {exports}・輸入 {imports}（うち海外の商人に払った�
 msgstr "Exports {exports} / Imports {imports} (of which paid to foreign merchants: {merchant})"
 
 #: server/web/display.py:2180
-#: server/templates/web/plan.html:163
-#: server/templates/web/plan.html:174
+#: server/templates/web/plan.html:164
+#: server/templates/web/plan.html:175
 msgid "輸出しない"
 msgstr "Do Not Export"
 
@@ -20781,7 +20789,7 @@ msgstr "Breakdown of Export Items (Amount, 1 Turn)"
 msgid "輸出の荷が圏で売れ残り続けると、指値を外して売り、それでも売れなければ島の市場に戻して売ります。"
 msgstr "If export cargo keeps failing to sell in the bloc, it is sold without a limit price, and if it still does not sell, it is returned to the island market and sold."
 
-#: server/templates/web/plan.html:130
+#: server/templates/web/plan.html:131
 msgid "輸出の計画"
 msgstr "Export Plan"
 
@@ -20797,7 +20805,7 @@ msgstr "The export plan share is distributed before household food rations when 
 msgid "輸出の計画の命令"
 msgstr "Export Plan Orders"
 
-#: server/templates/web/plan.html:171
+#: server/templates/web/plan.html:172
 msgid "輸出の計画を名指しする（行政力 1。書いた財だけを名指しし、空欄の財は国が自動で選びます。全部空欄で出すと名指しをやめます）"
 msgstr "Name an Export Plan (Administrative Power 1. Only goods written are named; blank goods are chosen automatically by the state. Submitting with all blank cancels naming)"
 
@@ -21715,15 +21723,15 @@ msgid "重ね表示（population・infra:road など）"
 msgstr "Overlay (population, infra:road, and so on)"
 
 #: server/templates/web/help.html:3076
-#: server/templates/web/plan.html:193
+#: server/templates/web/plan.html:194
 msgid "重点産業"
 msgstr "Priority Industry"
 
-#: server/templates/web/plan.html:195
+#: server/templates/web/plan.html:196
 msgid "重点産業の施設は足りない財を先に受け取り、建てている重点産業の工事は同じ優先度のほかの工事より先に資材を受け取ります（%(n)s つまで）。"
 msgstr "Facilities of priority industries receive scarce goods first, and construction of priority industries that is under way receives materials ahead of other construction of the same priority (up to %(n)s)."
 
-#: server/templates/web/plan.html:197
+#: server/templates/web/plan.html:198
 msgid "重点産業を決める"
 msgstr "Decide Priority Industries"
 
@@ -23127,7 +23135,7 @@ msgstr "(unknown)"
 msgid "（予算の外）"
 msgstr "(outside the budget)"
 
-#: server/templates/web/plan.html:103
+#: server/templates/web/plan.html:104
 msgid "（人員の枠で人が足りない）"
 msgstr "(not enough people within the staffing quota)"
 
