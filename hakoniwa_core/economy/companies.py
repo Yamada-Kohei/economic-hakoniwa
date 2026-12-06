@@ -384,12 +384,13 @@ def established(island: IslandState, config: GameConfig, number: int, turn: int)
     return founded <= first or turn - founded >= track
 
 
-def net_worths(island: IslandState) -> dict[int, int]:
+def net_worths(island: IslandState, floor: bool = True) -> dict[int, int]:
     """民営の企業ごとの純資産（非上場の株の値打ち。2026-11-03、SM-03）。
 
     株の市場がないので、非上場の会社の株と同じく純資産で値をつける: 企業ごとに、企業の預金（未払い
     の税を引く）と施設の純資産（設備の帳簿の値打ち + 預金 + 在庫 − 借入 − 未払いの賃金と税。債務
-    超過の施設はマイナスのまま足す）の和で、企業ごとに 0 で止める。施設と融資は一度だけなめる。"""
+    超過の施設はマイナスのまま足す）の和で、企業ごとに 0 で止める。施設と融資は一度だけなめる。
+    floor を偽にすると 0 で止めない（上場企業の債務超過を見る。設計書 16 SM-08）。"""
     from hakoniwa_core.economy import arrears, banks, facility_entity
 
     debt: dict[str, int] = {}
@@ -408,7 +409,8 @@ def net_worths(island: IslandState) -> dict[int, int]:
     for key, rec in island.economy.firms.items():
         if rec[OWNER] == OWNER_PRIVATE:
             number = int(key)
-            out[number] = max(0, spare(island, number) + worth.get(number, 0))
+            value = spare(island, number) + worth.get(number, 0)
+            out[number] = max(0, value) if floor else value
     return out
 
 

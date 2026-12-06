@@ -110,6 +110,7 @@ ja:
     food_factory: {short: 食品, long: 食品工場}
     consumer_goods_factory: {short: 日用品, long: 消費財工場}
     bank: {short: 銀行, long: 銀行}
+    stock_exchange: {short: 証券取引所, long: 証券取引所}
     transport: {short: 運輸, long: 運送会社}
     contractor: {short: 建設, long: 土木業者}
     port: {short: 港湾, long: 港}
