@@ -299,13 +299,16 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
     if not plan.open:
         return plan
     width = to_basis(config.get("stocks.band"))
+    wide = to_basis(config.get("stocks.ipo_band"))
     raw = co.net_worths(island, floor=False)
     for number in stocks.listed(island):
         rec = co.record(island, number)
         assert rec is not None
         if stocks.delist_reason(island, config, number, raw.get(number, 0)) is not None:
             continue  # この月に上場をやめる企業は、売り買いの前に外す（SM-08）
-        plan.books[number] = Book(number, max(1, rec.get(stocks.PRICE, 1)), width)
+        # 前の月に値段が付かなかった銘柄（取引所が閉じていた後など）は、上場の月と同じ広い値幅
+        band = wide if stocks.paused(rec, ctx.turn) else width
+        plan.books[number] = Book(number, max(1, rec.get(stocks.PRICE, 1)), band)
     worths = co.net_worths(island)
     for number in pick_listings(island, ctx):
         plan.books[number] = listing_book(island, ctx, number, worths.get(number, 0))
@@ -433,10 +436,16 @@ class Stocks(WorldStage):
                 fees += paid
             # 取引所が動いた月は、売り買いのなかった銘柄もその月の値段として記録する（国有化の
             # 値段の平均。取引所が動かなかった月は数えない）
+            # 上場企業は、上場を続ける料金（時価総額の年 stocks.annual_fee の 1 か月分）を毎月払う
+            # （上場した月は上場の料金を払っているので次の月から。SM-04）
             for number in stocks.listed(island):
                 rec = co.record(island, number)
                 assert rec is not None
                 stocks.record_price(config, rec)
+                rec[stocks.QUOTED] = ctx.turn
+                if rec.get(shares.LISTED) != ctx.turn:
+                    due = stocks.upkeep_fee(config, stocks.market_cap(island, number))
+                    fees += stocks.charge(island, config, venue, co.entity(number), due)
         for number in stocks.listed(island):  # 銘柄ごとのこの月の受け渡した株数（画面の表）
             rec = co.record(island, number)
             assert rec is not None
@@ -537,9 +546,11 @@ def _issue(
 ) -> tuple[int, int]:
     """公募増資の払い込み（SM-15）。(出した株数, 手数料) を返す。
 
-    売り出した新しい株が全部売れ、買い手がみな代金と手数料を払えるときだけ、払い込んで株を出す
-    （代金は企業に入り、買い手の出資の勘定になる）。1 株でも売れ残れば取りやめ（お金も株も
-    動かさない）、stocks.offering_retry_turns の間は出し直さない。"""
+    売り出した新しい株のうち、板寄せで買い手が付き、買い手が代金と手数料を払える分だけ払い込んで
+    株を出す（代金は企業に入り、買い手の出資の勘定になる）。その株数が売り出した数の
+    stocks.offering_min に届かなければ取りやめ（お金も株も動かさない）。売れ残りがあったときと
+    取りやめたときは、stocks.offering_retry_turns の間は出し直さない（残りは共同出資などの次の
+    道で集める）。"""
     if book.offering <= 0:
         return 0, 0
     config = ctx.config
@@ -548,24 +559,26 @@ def _issue(
     issuer = co.entity(number)
     offer = rec.pop(stocks.OFFERING, None)
     name = co.display_name(island, ctx.defs, number)
-    bought: dict[str, int] = {}
-    for buyer, seller, quantity in outcome.fills:
-        if seller == issuer and quantity > 0:
-            bought[buyer] = bought.get(buyer, 0) + quantity
     price = outcome.price
-    ok = sum(bought.values()) == book.offering and all(
-        buyer != issuer
-        and stocks.can_trade(number, buyer)
-        and _affordable(island, config, buyer, price, quantity) == quantity
-        for buyer, quantity in bought.items()
-    )
-    if not ok:
+    wanted: dict[str, int] = {}
+    for buyer, seller, quantity in outcome.fills:
+        if seller == issuer and quantity > 0 and buyer != issuer:
+            wanted[buyer] = wanted.get(buyer, 0) + quantity
+    bought = {
+        buyer: _affordable(island, config, buyer, price, quantity)
+        for buyer, quantity in wanted.items()
+        if stocks.can_trade(number, buyer)
+    }
+    sold = sum(bought.values())
+    if sold <= 0 or sold < stocks.offering_floor(config, book.offering):
         rec[stocks.OFFER_STOP] = ctx.turn
         island.log.append(LogEntry("stock_offering_cancelled", {"firm": name}))
         return 0, 0
     fees = 0
     for buyer in sorted(bought):
         quantity = bought[buyer]
+        if quantity <= 0:
+            continue
         amount = quantity * price
         fee = stocks.trade_fee(config, amount)
         funds.pay(island, Payer(buyer), issuer, amount, "capital_injection")
@@ -573,11 +586,16 @@ def _issue(
         shares.issue(rec, buyer, quantity)
         fees += stocks.charge(island, config, venue, buyer, fee)
         fees += stocks.charge(island, config, venue, issuer, fee)
-    args = {"firm": name, "shares": book.offering, "amount": book.offering * price}
+    args = {"firm": name, "shares": sold, "amount": sold * price}
     if offer is not None:
         args["facility"] = offer["kind"]
-    island.log.append(LogEntry("stock_offered", args))
-    return book.offering, fees
+    if sold < book.offering:  # 売れ残り: 売れた分だけ出し、しばらく出し直さない
+        rec[stocks.OFFER_STOP] = ctx.turn
+        args["offered"] = book.offering
+        island.log.append(LogEntry("stock_offered_part", args))
+    else:
+        island.log.append(LogEntry("stock_offered", args))
+    return sold, fees
 
 
 def _drop_offerings(island: IslandState, ctx: StageContext) -> None:

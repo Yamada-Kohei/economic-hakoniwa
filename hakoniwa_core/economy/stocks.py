@@ -53,6 +53,7 @@ OFFER_STOP = "offering_stop"  # 公募を取りやめた月（しばらく出し
 PRICES = shares.PRICES  # 取引所が動いた直近 stocks.takeover_turns か月の値段（SM-22）
 CHART = shares.CHART  # 取引所が動いた直近 stocks.chart_turns か月の値段（画面の値段の動き。SM-23）
 VOLUME = "volume"  # この月に受け渡した株数（画面の銘柄の表。SM-23）
+QUOTED = "quoted"  # 取引所が動いて値段が付いた、いちばん新しい月（間が空いた後の広い値幅。SM-09）
 RAISE = "owners_raise"  # economy.finance: 資本家階級が出資に足りなかった額 {"amount", "turn"}
 # economy.finance の欄: {"closed": 取引所が閉じたターン,
 #   "license": 混合経済で民間の取引所を許した印}
@@ -128,6 +129,14 @@ def record_price(config: GameConfig, rec: dict[str, Any]) -> None:
         history = rec.setdefault(key, [])
         history.append(rec.get(PRICE, 0))
         del history[: -config.get(turns)]
+
+
+def paused(rec: dict[str, Any], turn: int) -> bool:
+    """上場企業の値段が、前の月に付いていないか（取引所が閉じていた・動かなかった月をはさんだ。
+    SM-09）。その間に利益や金利が変わっているので、次に値段が付く月は上場の月と同じ広い値幅に
+    する。値段の付いた月の記録がない企業（この欄ができる前からの上場企業）は、はさんでいないと
+    見る。"""
+    return QUOTED in rec and turn - rec[QUOTED] > 1
 
 
 def average_cap(island: IslandState, number: int) -> int | None:
@@ -233,17 +242,19 @@ def record_fees(f: Facility, amount: int) -> None:
 
 
 def staff_wanted(island: IslandState, config: GameConfig, defs: Defs, f: Facility) -> int:
-    """取引所が雇いたい職員の数: 直近の手数料の収入（月の平均）で賃金を払える人数。定義の人数まで、
-    下限は定義の人数の stocks.staff_floor（売買の手数料と上場の料金で働き手を雇う。SM-04。銀行が
-    預金と融資の大きさに合わせて雇うのと同じ考え）。"""
+    """取引所が雇いたい職員の数: 直近の手数料の収入（月の平均）で賃金を払える人数（切り捨て。切り
+    上げると、収入がならされた月でも賃金が収入をわずかに超え続ける）。定義の人数まで、下限は定義の
+    人数の stocks.staff_floor（少なくとも 1 人。売買の手数料・上場の料金・上場を続ける料金で働き手を
+    雇う。SM-04。銀行が預金と融資の大きさに合わせて雇うのと同じ考え）。"""
     need = fac.workers_of(defs, f)
     if need <= 0 or is_stopped(f) or not is_market_regime(defs, island):
         return 0  # 計画経済の島では取引所は閉じる（建物は国の物として残る。SM-22）
     full = fac.labor_cost(defs, config, f.kind, f.economy.get("wage") or wage_of(island, config), f)
     fees = f.economy.get(FEES) or []
     income = sum(fees) / len(fees) if fees else 0.0
-    share = max(config.get("stocks.staff_floor"), min(1.0, income / max(1, full)))
-    return max(1, min(need, math.ceil(need * share)))
+    paid = int(need * min(1.0, income / max(1, full)))
+    least = max(1, math.ceil(need * config.get("stocks.staff_floor")))
+    return min(need, max(least, paid))
 
 
 # --- 値踏みと上場の条件 ---------------------------------------------------------------
@@ -347,7 +358,7 @@ def delist_reason(island: IslandState, config: GameConfig, number: int, worth: i
 
 def delist(rec: dict[str, Any]) -> None:
     """上場をやめる（SM-08）。株と株主は残り、非上場の扱いに戻る。"""
-    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES, CHART, VOLUME):
+    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES, CHART, VOLUME, QUOTED):
         rec.pop(key, None)  # 予告中の公募（OFFERING）は、段 stocks が取りやめとして片付ける
 
 
@@ -474,6 +485,12 @@ def owners_raise(island: IslandState, turn: int) -> int:
     """前の月までに覚えた「出資に足りなかった額」（なければ 0）。"""
     noted = island.economy.finance.get(RAISE)
     return noted["amount"] if noted is not None and noted["turn"] < turn else 0
+
+
+def offering_floor(config: GameConfig, offered: int) -> int:
+    """公募が成り立つ株数の下限: 売り出した株数 offered の stocks.offering_min（切り上げ）。これに
+    届かない公募は取りやめる（わずかしか売れない公募は、新しい株を出す手間に見合わない）。"""
+    return -(-offered * to_basis(config.get("stocks.offering_min")) // BASIS)
 
 
 def offer_price(config: GameConfig, reference: int) -> int:
@@ -767,6 +784,12 @@ def book_recovery(island: IslandState, bank: str, amount: int) -> None:
 def listing_fee(config: GameConfig, cap: int) -> int:
     """上場の料金（上場のときの時価総額 cap に対する割合。企業が取引所に払う。SM-04）。"""
     return part(cap, to_basis(config.get("stocks.listing_fee")))
+
+
+def upkeep_fee(config: GameConfig, cap: int) -> int:
+    """上場を続ける料金の 1 か月分（時価総額 cap に対する年の割合 stocks.annual_fee の 12 分の 1。
+    上場企業が取引所に毎月払う。SM-04）。"""
+    return part(cap, to_basis(config.get("stocks.annual_fee"))) // 12
 
 
 def can_pay(island: IslandState, payer: str, amount: int) -> bool:

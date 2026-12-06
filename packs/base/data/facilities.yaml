@@ -764,6 +764,7 @@ stock_exchange:
   workers: {general: 30, engineer: 10}
   recipes:
     default: {}
+  sprite: stock_exchange
 
 # 運送業。島に1つ、マスを持たずに置きます。運賃を受け取り、運んだ量に合わせて運転手を雇います。
 transport:

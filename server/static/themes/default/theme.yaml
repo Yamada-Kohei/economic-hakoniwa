@@ -32,7 +32,7 @@ facilities:
   school:                   {color: "#e4b94f", height: 2}     # フェーズ2-3（色の表に抜けていた）
   university:               {color: "#8e5aa6", height: 3}      # 同上
   bank:                     {color: "#d8c27a", height: 2.5}
-  stock_exchange:           {color: "#b9a37c", height: 3}     # 証券取引所（設計書 16。絵は 1f で描く）
+  stock_exchange:           {color: "#b9a37c", height: 3}     # 証券取引所（設計書 16）
   port:                     {color: "#c8473a", height: 2.5}   # フェーズ3-1
   shipyard:                 {color: "#d9a62a", height: 3}
   trading:                  {color: "#9db6c7", height: 3}
@@ -138,6 +138,7 @@ sprites:
   facility/bank: sprites/facility/bank.svg
   facility/bank~2: sprites/facility/bank-v2.svg
   facility/bank~3: sprites/facility/bank-v3.svg
+  facility/stock_exchange: sprites/facility/stock_exchange.svg
   facility/building_materials_plant: sprites/facility/building_materials_plant.svg
   facility/consumer_goods_factory: sprites/facility/consumer_goods_factory.svg
   facility/farm: sprites/facility/farm.svg
