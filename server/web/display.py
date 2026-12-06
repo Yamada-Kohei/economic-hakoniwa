@@ -12,7 +12,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import infra, ledger, politics, stops
+from hakoniwa_core import infra, ledger, politics, stock, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import (
     books,
@@ -38,7 +38,7 @@ from hakoniwa_core.military import PRIVATE_LOGS
 from hakoniwa_core.modules.banking import ENTRY as BANK_ENTRY
 from hakoniwa_core.modules.bonds import CUT, UNDERWRITE
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
-from hakoniwa_core.modules.population import dwelling_status
+from hakoniwa_core.modules.population import dwelling_status, work_step_materials
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import (
@@ -52,7 +52,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade import currency_labels
-from hakoniwa_core.units import BASIS, from_milli
+from hakoniwa_core.units import BASIS, from_milli, money_of
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
 from server.letters.services import LETTER_LOG
@@ -190,11 +190,15 @@ def fuel_stock_info(f: Facility) -> list[dict[str, Any]]:
     out = []
     for row in power_fuel_notice.stock_status(game.defs, game.config, f):
         good = row["good"]
+        # 中の量（1000 分の 1 単位の quantity・expected・target）は出さない。見せる量の amount と
+        # 並ぶと、AI が 40 倍などに読み違えた（2026-12-06 ChatGPT の試し遊び No.5）
         out.append(
             {
-                **row,
+                "good": good,
+                "target_months": row["target_months"],
                 "name": game.defs.name("goods", good, defs_lang(game.defs)),
                 "amount": amount(row["quantity"], good),
+                "expected_amount": amount(row["expected"], good),
                 "target_amount": amount(row["target"], good),
                 "unit": game.defs.unit_name(good, defs_lang(game.defs)),
                 "months": round(row["months"], 1) if row["months"] is not None else None,
@@ -357,7 +361,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         work = next((w for w in pub.works_pending(island) if (w["x"], w["y"]) == pos), None)
         if work is not None:
             info["housing_work"] = work["floor"]
-            why = housing_work_why(island, f)
+            info["housing_work_materials"] = housing_work_materials(island, f, work)
+            why = housing_work_why(island, f, work)
             if why:
                 info["housing_work_why"] = why
         if here is not None and population > 0 and here.want > 0:
@@ -692,21 +697,77 @@ def works_why(island_economy: dict[str, Any]) -> str:
     return message(f"infrastructure_stalled_{why}") if why else ""
 
 
-def housing_work_why(island: IslandState, f: Facility) -> str:
+def housing_work_materials(
+    island: IslandState, f: Facility, work: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """国の住宅の工事が次の 1 回で床を足すのに要る資材と、国が住宅費で買い集めた量（見せる量）。
+
+    2026-12-06 ChatGPT の試し遊び（No.14）: 住宅費を 4 か月使っても床が 0 で、理由が「資材不足」
+    だけだった。床は 1 回分の資材がそろうまで増えないので、そろった量と要る量を並べる。
+    """
+    game = get_game()
+    defs = game.defs
+    need = work_step_materials(defs, game.config, f, work)
+    held = pub.state(island)["stock"]
+    lang = defs_lang(defs)
+    return [
+        {
+            "good": good,
+            "name": defs.name("goods", good, lang),
+            "held": amount(min(stock.total(held, good), qty), good),
+            "need": amount(qty, good),
+            "unit": defs.unit_name(good, lang),
+        }
+        for good, qty in sorted(need.items())
+    ]
+
+
+def housing_work_why(island: IslandState, f: Facility, work: dict[str, Any] | None = None) -> str:
     """国の住宅の工事が止まっているわけ（W-302。印を読むだけで、計算はしない）。
 
-    上下水道の印（町の ext["water_short"]。育つのに要る整備度、1000 分の 1）と、
-    資材不足の印（島の ext["housing_short"]。買えなかった資材の並び）を読む。
-    どちらの印もなければ ""。
+    上下水道の印（町の ext["water_short"]。育つのに要る整備度、1000 分の 1）と、命令の工事の
+    資材（次の 1 回の床に要る量のうち、国が住宅費で買い集めた量）を見る。資材がそろわない時は、
+    足りない分の値段と住宅費（月）から、そろうまでのおよその月数も書く。どちらもなければ ""。
+    （前は島の印 housing_short を見ていたが、あれは家計が町を育てる分の不足で、国の工事の
+    資材とは別だった。2026-12-06 ChatGPT の試し遊び No.14）
     """
     parts = []
     need = f.ext.get("water_short")
     if need:
         parts.append(message("housing_work_water_short", need=need / 10))
-    goods = get_game().defs.goods
-    short = [g for g in (island.ext or {}).get("housing_short") or [] if g in goods]
-    if short:
-        parts.append(message("housing_work_goods_short", goods=short))
+    if work is None:
+        work = next((w for w in pub.works_pending(island) if (w["x"], w["y"]) == (f.x, f.y)), None)
+    if work is None:
+        return "、".join(parts)
+    game = get_game()
+    defs = game.defs
+    held = pub.state(island)["stock"]
+    want = work_step_materials(defs, game.config, f, work)
+    short = {g: q - stock.total(held, g) for g, q in want.items() if stock.total(held, g) < q}
+    if not short:
+        return "、".join(parts)
+    lang = defs_lang(defs)
+    have = "・".join(
+        f"{defs.name('goods', g, lang)} {amount(min(stock.total(held, g), q), g):g}/"
+        f"{amount(q, g):g} {defs.unit_name(g, lang)}"
+        for g, q in sorted(want.items())
+    )
+    budget = (island.policy.budget or {}).get(pub.HOUSING, 0) // TURNS_PER_YEAR
+    if budget <= 0:
+        parts.append(message("housing_work_no_budget", have=have))
+        return "、".join(parts)
+    prices = island.economy.prices
+    cost = sum(money_of(prices.get(g, 0), q) for g, q in short.items())
+    months = max(1, math.ceil(cost / budget)) if cost > 0 else 1
+    parts.append(
+        message(
+            "housing_work_collecting",
+            have=have,
+            cost=money_text(cost, (island.names or {}).get("currency_symbol", "")),
+            budget=money_text(budget, (island.names or {}).get("currency_symbol", "")),
+            months=months,
+        )
+    )
     return "、".join(parts)
 
 
@@ -1546,9 +1607,14 @@ def describe_order(
     kind: str,
     payload: dict[str, Any],
     labels: dict[tuple[int, int], FacilityLabel] | None = None,
+    executed: bool = False,
 ) -> str:
     """命令の列に出す、命令の中身の短い説明（量と値段は見せる単位で）。labels（facility_labels）を
-    渡すと、施設への命令の文に施設の種類と作る物を添える（W-262）。"""
+    渡すと、施設への命令の文に施設の種類と作る物を添える（W-262）。
+
+    executed は済んだ命令（結果の欄）。建設の命令を「建て増し」と書くかを今の地図で決めると、
+    その命令で建った施設を見て新しく建てた命令まで「建て増し」になる（2026-12-06 ChatGPT の
+    試し遊び No.12）ので、済んだ命令では地図を見ない。"""
     defs = get_game().defs
     stored = payload  # 条約の条項の説明（clause_summary）は、計算の単位の条項を受け取る
     payload = order_payload(kind, payload, to_game=False)
@@ -1559,7 +1625,7 @@ def describe_order(
         where = f"{label.text} {where}"
     if kind == "build":
         facility = _build_label(defs, payload.get("facility", ""), payload.get("recipe"))
-        here = labels.get((payload.get("x"), payload.get("y"))) if labels else None
+        here = labels.get((payload.get("x"), payload.get("y"))) if labels and not executed else None
         if payload.get("crane"):  # 同じマスへの建て増しと見分ける（公開世界 #31/21）
             facility = message("order_crane", facility=facility)
         elif here and here.kind == payload.get("facility"):

@@ -268,3 +268,16 @@ def test_parts_plant_enters_first_and_the_assembler_follows_in_its_firm(game, ba
     assert follower is not None, island.economy.finance.get("entry_block")
     assert co.firm_of(follower) == number
     assert built.ext[GROUP_FOR]["partner"] == follower.id
+
+
+def test_entry_block_prefers_a_reason_other_than_missing_inputs_on_a_tie():
+    """同じ見込みなら「原料が島で作られていない」より別の作り方のわけを出す（No.27）。"""
+    from hakoniwa_core.modules.firms import pick_block
+
+    blocks = [
+        (0.0, "building_materials_plant", "inputs_missing", {"goods": ["stone"]}),
+        (0.0, "building_materials_plant", "inputs_short", {"good": "wood"}),
+    ]
+    assert pick_block(blocks)[2] == "inputs_short"
+    assert pick_block([*blocks, (0.05, "farm", "unprofitable", {})])[2] == "unprofitable"
+    assert pick_block(blocks[:1])[2] == "inputs_missing"

@@ -251,10 +251,18 @@ def expansion_problem(
     limit = max_size(defs, kind)
     if limit <= 1:
         return ("reason_cannot_expand", {"facility": kind})
+    if target.owner != OWNER_STATE:
+        # 確かめた後に民営が同じマスで先に着工した時も、ここで断る。「工事が済んでから建て増せ
+        # ます」では、国が新しく建てようとしたのに建て増しを頼んだように読めた（2026-12-06
+        # ChatGPT の試し遊び No.13）
+        if not target.built:
+            return (
+                "reason_private_site_taken",
+                {"facility": kind, "x": target.x, "y": target.y},
+            )
+        return ("reason_private_expand", {"facility": kind})
     if not target.built or target.ext.get("repair"):
         return ("reason_expand_unbuilt", {"facility": kind})
-    if target.owner != OWNER_STATE:
-        return ("reason_private_expand", {"facility": kind})
     if size_of(target) + pending_expansions(island, target) >= limit:
         return ("reason_expand_full", {"facility": kind, "max": limit})
     return None
@@ -628,6 +636,12 @@ def position(f: Facility) -> tuple[int, int]:
     if site:
         return int(site[0]), int(site[1])
     return f.x, f.y
+
+
+def where(f: Facility) -> dict[str, Any]:
+    """ログに書く施設と場所（町の中の店は町のマス。負の座標で知らせない。12-06 試し遊び No.17）。"""
+    x, y = position(f)
+    return {"facility": f.kind, "x": x, "y": y}
 
 
 def located(f: Facility) -> bool:

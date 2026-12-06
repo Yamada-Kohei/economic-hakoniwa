@@ -161,18 +161,29 @@ def test_help_explains_goods_and_climate(client, world):
 def test_tile_panel_tells_why_public_housing_work_waits(client, world):
     """国の住宅の工事が待っている町の欄に、止まっているわけを出す（W-302）。
 
-    わけは今ある印を読むだけ: 上下水道の印（町の ext の water_short、育つのに要る
-    整備度）と、資材不足の印（島の ext の housing_short、買えなかった資材）。
-    印がなければわけは出ない。"""
+    わけは上下水道の印（町の ext の water_short、育つのに要る整備度）と、次の 1 回の床に要る
+    資材のうち国が住宅費で買い集めた量。2026-12-06 ChatGPT の試し遊び（No.14）: 住宅費を 4 か月
+    使っても床が 0 で、わけが島の「建材の不足」（家計が町を育てる分の印）だけだったので、
+    そろった量と要る量、住宅費でそろうまでの月数を出す。"""
     from hakoniwa_core import facilities as fac
+    from hakoniwa_core.modules.population import work_step_materials
+    from server.world.repository import facility_from_row
 
     island = _own_island(client)
-    kind = fac.housing_kind(get_game().config)
+    config = get_game().config
+    kind = fac.housing_kind(config)
     row = island.facilities.filter(kind=kind).order_by("number").first()
     assert row is not None
+    work = {
+        "x": row.x,
+        "y": row.y,
+        "floor": fac.floor_of(get_game().defs, facility_from_row(row)) + 15000,
+    }
+    need = work_step_materials(get_game().defs, config, facility_from_row(row), work)
+    assert need
     economy = island.economy or {}
     public = economy.setdefault("housing", {}).setdefault("public", {})
-    public["works"] = [{"x": row.x, "y": row.y, "floor": 15000}]
+    public["works"] = [work]
     island.economy = economy
     island.save()
 
@@ -181,15 +192,33 @@ def test_tile_panel_tells_why_public_housing_work_waits(client, world):
         return data["facility"]
 
     info = panel()
-    assert info["housing_work"] == 15000
-    assert "housing_work_why" not in info  # 印がなければわけは出ない
+    assert info["housing_work"] == work["floor"]
+    assert {m["good"] for m in info["housing_work_materials"]} == set(need)
+    assert all(m["held"] == 0 and m["need"] > 0 for m in info["housing_work_materials"])
+    assert info["housing_work_why"].startswith(
+        "住宅費が 0 なので資材を買えません（次の床に要る量のうち "
+    )
 
     row.ext = {**(row.ext or {}), "water_short": 500}
     row.save()
-    info = panel()
-    assert info["housing_work_why"] == "上下水道の整備（50%まで上げる）"
+    assert panel()["housing_work_why"].startswith(
+        "上下水道の整備（50%まで上げる）、住宅費が 0 なので"
+    )
 
-    island.ext = {**(island.ext or {}), "housing_short": ["building_materials"]}
+    # 住宅費があれば、足りない分の値段とそろうまでの月数
+    island.policy = {
+        **(island.policy or {}),
+        "budget": {**((island.policy or {}).get("budget") or {}), "housing": 12_000_000},
+    }
+    island.save()
+    why = panel()["housing_work_why"]
+    assert "資材を買い集めています" in why and "か月かかります" in why and "住宅費 月" in why
+
+    # そろえば資材のわけは消える（上下水道のわけだけ）
+    economy = island.economy
+    economy["housing"]["public"]["stock"] = {g: [[0, q]] for g, q in need.items()}
+    island.economy = economy
     island.save()
     info = panel()
-    assert info["housing_work_why"] == "上下水道の整備（50%まで上げる）、建材の不足"
+    assert info["housing_work_why"] == "上下水道の整備（50%まで上げる）"
+    assert all(m["held"] == m["need"] for m in info["housing_work_materials"])

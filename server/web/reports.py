@@ -1316,9 +1316,12 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             "kind_name": display.kind_label(defs, f.kind, f.recipe),
             "owner_name": display.message(f"owner_{f.owner}"),
             "accounting_name": display.message(f"accounting_{f.accounting}"),
-            "x": f.x,
-            "y": f.y,
-            "on_map": f.x >= 0 and f.y >= 0,
+            # 町の中の店は町のマス（施設のページと同じ。中の座標の (-23, -23) のような負の値は
+            # 出さない。2026-12-06 ChatGPT の試し遊び No.17）
+            "x": fac.position(f)[0],
+            "y": fac.position(f)[1],
+            "on_map": fac.located(f),
+            "in_town": bool(f.ext.get(fac.SITE)),
             "size": fac.size_of(f),  # 規模（段6 A3）
             "expands": fac.expansion_of(f),  # 建て増しの工事なら、建て増す施設の番号
             "built": f.built,

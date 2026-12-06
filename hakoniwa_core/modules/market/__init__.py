@@ -2297,6 +2297,24 @@ class Market(IslandStage):
                     value = money_of(island.economy.prices.get(good, 0), taken)
                     f.economy["capital"] = f.economy.get("capital", 0) + value
         infrastructure.supply_from_warehouse(island, ctx, upkeep=False)
+        if ctx.config.get("housing.public_from_warehouse"):
+            self._supply_public_housing_from_warehouse(island)
+
+    @staticmethod
+    def _supply_public_housing_from_warehouse(island: IslandState) -> None:
+        """国の住宅の資材（PO-70）: 次に要る分（want と repair）のうち国の住宅の在庫に足りない分を、
+        国の倉庫から先に移す（国の工事と同じ。備蓄の目安は残す）。倉庫の物は買ったときに支出に数えて
+        あるので、住宅費は払わない。"""
+        held = pub.state(island)
+        for good in sorted(set(held["want"]) | set(held["repair"])):
+            asked = held["want"].get(good, 0) + held["repair"].get(good, 0)
+            want = asked - stock.total(held["stock"], good)
+            if want <= 0:
+                continue
+            batches = stock.take_batches(
+                island.warehouse, good, standing.available(island, good, want)
+            )
+            stock.put_batches(held["stock"], good, batches)
 
     def _supply_facilities_from_warehouse(self, island: IslandState, ctx: StageContext) -> None:
         """国営の施設は、市場で買いきれなかった原料を国の倉庫から使う（次のターンに要る分まで）。
@@ -2405,7 +2423,7 @@ class Market(IslandStage):
             island.log.append(
                 LogEntry(
                     kind,
-                    {"facility": f.kind, "x": f.x, "y": f.y, "recipe": f"{f.kind}_{recipe}"},
+                    {**fac.where(f), "recipe": f"{f.kind}_{recipe}"},
                 )
             )
 
@@ -6292,7 +6310,7 @@ def set_priority(island: IslandState, payload: dict[str, Any], ctx: StageContext
     island.log.append(
         LogEntry(
             "priority_changed",
-            {"facility": f.kind, "x": f.x, "y": f.y, "priority": payload["priority"]},
+            {**fac.where(f), "priority": payload["priority"]},
         )
     )
 

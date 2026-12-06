@@ -77,6 +77,8 @@ UNFILLED = "unfilled"  # economy.infra: 直近の埋まらなかった工事（1
 SHORT_UPKEEP = "contract_short_upkeep"  # economy.infra: 前のターンに業者が届けられなかった維持の量
 VERSION_KEY = "contractor"  # economy.ext: 建国と移し替えで業者を置いた印
 SITE_ORDERS = "contract_sites"  # f.economy: このターンに受けた施設の工事（1000 分の 1 単位。画面）
+# 業者への代金の仕訳（二国間契約の contract と分ける。試し遊び No.35）
+WORKS_JOURNAL = "works_contract"
 SITE_DONE = "contracted"  # site.ext: このターンに業者が届けた工事（1000 分の 1 単位。工事の段）
 PAYER = Payer(ledger.GOV, CONSTRUCTION)
 UPKEEP, BUILD = 0, 1
@@ -571,7 +573,7 @@ def settle(island: IslandState, config: GameConfig) -> None:
             done = sum(state["delivered"].get(fid, [0, 0]))
             amount = min(held, money_of(price_of(island, config, f), done))
         if amount > 0:
-            funds.pay(island, PAYER, facility_entity(fid), amount, "contract", committed=True)
+            funds.pay(island, PAYER, facility_entity(fid), amount, WORKS_JOURNAL, committed=True)
             books.add(island, fid, books.SALES, amount)
             books.add_sector(island, books.CONSTRUCTION, "contracted", amount)
         funds.release(island, PAYER, held - amount)
@@ -619,7 +621,7 @@ def pay_site(island: IslandState, config: GameConfig, site: Facility) -> None:
             done = done_by.get(fid, {}).get(site.id, 0)
             amount = min(held, money_of(price_of(island, config, f), done))
         if amount > 0:
-            funds.pay(island, payer, facility_entity(fid), amount, "contract", committed=True)
+            funds.pay(island, payer, facility_entity(fid), amount, WORKS_JOURNAL, committed=True)
             books.add(island, fid, books.SALES, amount)
             books.add_sector(island, books.CONSTRUCTION, "contracted", amount)
             site.economy["capital"] = site.economy.get("capital", 0) + amount
