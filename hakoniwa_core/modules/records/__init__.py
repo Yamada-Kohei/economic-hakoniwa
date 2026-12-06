@@ -36,11 +36,13 @@ from hakoniwa_core.economy.stats import inflation, update_cpi
 from hakoniwa_core.military.forces import soldiers as military_soldiers
 from hakoniwa_core.modules.labor import engineer_unemployment, has_own_wage
 from hakoniwa_core.modules.population import (
+    HALF_FARMING,
     HAPPINESS_PARTS,
     SETTLE_PARTS,
     jobless_persons,
     refresh_farming,
     settle_farm_capacity,
+    settle_half_farming,
     subsistence_persons,
 )
 from hakoniwa_core.registry import IslandStage, Registry
@@ -90,6 +92,8 @@ class Records(IslandStage):
         # 人口と住宅地の段で変わったマスの、自給の農業ができる村かの印を書き直す（W-272。切なら
         # 何もしない）。失業者の層の数え直し（W-294）より先に
         refresh_farming(ctx.defs, ctx.config, island)
+        # 半農半町の畑を、勤めが続いた分だけ手放す（PO-71。切なら何もしない）
+        settle_half_farming(ctx.defs, ctx.config, island)
         # 村の自給の農家が作れる量（PO-63。切なら何もしない）。市場の段が次のターンに使う
         settle_farm_capacity(ctx.defs, ctx.config, island)
         if island.has_economy:
@@ -111,7 +115,7 @@ class Records(IslandStage):
     @staticmethod
     def _people(island: IslandState, ctx: StageContext) -> None:
         defs, stats = ctx.defs, island.stats
-        population = labor = employed = farming = 0
+        population = labor = employed = farming = half = 0
         share = fac.labor_share(defs, island)
         for tile in island.tiles:
             if tile.population <= 0:
@@ -123,7 +127,10 @@ class Records(IslandStage):
             # ターンに働く人が働き手を超え、自給の農業の人数がマイナスになった）
             working = min(force, tile.ext.get("employed", 0))
             employed += working
-            farming += min(force - working, int(subsistence_persons(defs, island, tile) * share))
+            own = min(force - working, int(subsistence_persons(defs, island, tile) * share))
+            farming += own
+            if tile.ext.get(HALF_FARMING):
+                half += own  # 村から町に育ったマスで畑を続ける働き手（半農半町。PO-71）
         # 兵と、捕らえられている捕虜も住民に数える（マスの住民の外。MI-53・MI-49）
         stats["population"] = (
             population
@@ -134,6 +141,8 @@ class Records(IslandStage):
         stats["labor"] = labor
         stats["employed"] = employed
         stats["subsistence"] = farming
+        if half:
+            stats["subsistence.half"] = half
         stats["unemployment"] = (labor - employed - farming) / labor if labor else 0.0
         layers = island.scratch.get("layer_happiness", {})
         persons = {n: h["persons"] for n, h in island.economy.households.items()}

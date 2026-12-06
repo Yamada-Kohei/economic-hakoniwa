@@ -114,6 +114,9 @@ FARMING = "farming"
 FARMING_LEVEL = "farming_level"
 # 島の ext: 一度だけの戻しを済ませた印と、戻した人数（移し替えの段の restore_flipped_farming）
 FARMING_RESTORED = "farming_restored"
+# マスの ext: 村から町に育ったマスで、まだ畑を持っている人の数（半農半町。PO-71。
+# population.half_farming が入のときだけ書く）。町の仕事に就いた人が少しずつ手放し、増えない
+HALF_FARMING = "half_farming"
 
 
 def _farming(defs: Defs, tile: Tile) -> bool:
@@ -147,10 +150,12 @@ def refresh_farming(defs: Defs, config: GameConfig, island: IslandState) -> None
     マスの自給が一度に消えた（2026-11-25 の本番。掲示板 #6009・#6011）。住宅地のないマスは前の
     印を引き継ぎ、村から町へは人数が町の下限に届いたときだけ移り、町の印は人がいなくなるまで
     残す（固定の幅は持たない）。切なら印を書かず、前に書いた印は消す。"""
+    half = bool(config.get("population.half_farming.enabled"))
     if not config.get("population.farming_by_housing"):
         for tile in island.tiles:
             tile.ext.pop(FARMING, None)
             tile.ext.pop(FARMING_LEVEL, None)
+            tile.ext.pop(HALF_FARMING, None)
         return
     homes = {
         (f.x, f.y): f for f in island.facilities if fac.is_housing(config, f) and fac.on_map(f)
@@ -167,6 +172,9 @@ def refresh_farming(defs: Defs, config: GameConfig, island: IslandState) -> None
             elif base is not None and base != level:
                 # 段階が変わったマスだけ、建った段階で決め直す
                 tile.ext[FARMING] = _housed_farming(defs, home, tile)
+                if half and mark and not tile.ext[FARMING] and tile.population > 0:
+                    # 村から町に育った: 村の家はみな畑を持ったまま町になる（半農半町。PO-71）
+                    tile.ext[HALF_FARMING] = tile.population
             # それ以外のマスは前の印のまま
             tile.ext[FARMING_LEVEL] = level
         elif tile.population <= 0:
@@ -174,6 +182,43 @@ def refresh_farming(defs: Defs, config: GameConfig, island: IslandState) -> None
             tile.ext.pop(FARMING_LEVEL, None)
         elif tile.ext.get(FARMING, True):
             tile.ext[FARMING] = _farming_by_size(defs, tile.population)
+        if HALF_FARMING in tile.ext and (not half or tile.population <= 0 or _farming(defs, tile)):
+            tile.ext.pop(HALF_FARMING, None)  # 切・人のいないマス・村に戻ったマスでは消す
+
+
+def settle_half_farming(defs: Defs, config: GameConfig, island: IslandState) -> None:
+    """半農半町（PO-71。population.half_farming）: 町の仕事に就いた人が畑を少しずつ手放す。記録の段
+    から 1 ターンに 1 度呼ぶ。
+
+    村が町に育つと、村で自給の農業をしていた人（村の仕事のない働き手とその家族）がみな町の仕事を
+    探す失業者に数えられ、町の仕事を失った人も畑に戻れなかった。建国から 3 年で自給の農家が
+    4.6 万人減ったのに仕事は 1.9 万人分しか増えず、失業が 3% から 18% に上がった（NEC の 3 年の
+    試し、2026-12-06）。現実には、町になった所の家は畑を手放さず、町の仕事を見つけた人から勤めに
+    出て（兼業農家・半農半工）、勤めが続いた家から畑を手放す。
+
+    町に育ったときのマスの人数を、畑を持っている人として残す（refresh_farming）。毎ターン、仕事の
+    ある人とその家族の give_up_months 分の 1 が畑を手放す（1 か月だけの雇い入れで一度に消えない
+    よう、勤めが続いた分だけ少しずつ）。畑を持っている人のうち仕事のない人は自給の農家に数え
+    （subsistence_persons）、仕事を失った人は畑に戻る。手放した畑は戻らない。"""
+    if not config.get("population.half_farming.enabled"):
+        return
+    months = config.get("population.half_farming.give_up_months")
+    share = fac.labor_share(defs, island)
+    for tile in island.tiles:
+        held = tile.ext.get(HALF_FARMING)
+        if held is None:
+            continue
+        working = tile.ext.get("employed", 0) / share if share > 0 else tile.population
+        held = min(held - working / months, tile.population) if months > 0 else 0
+        if held >= 1:
+            tile.ext[HALF_FARMING] = round(held, 2)
+        else:
+            tile.ext.pop(HALF_FARMING, None)
+
+
+def grows_own_food(defs: Defs, tile: Tile) -> bool:
+    """自分の畑で食べる人のいるマスか: 村か、半農半町の残りのある町（PO-71）。"""
+    return _farming(defs, tile) or tile.ext.get(HALF_FARMING, 0) > 0
 
 
 def restore_flipped_farming(defs: Defs, config: GameConfig, island: IslandState) -> None:
@@ -252,8 +297,15 @@ def subsistence_persons(
     """自給の農業で食べている人の数（村の、仕事のない働き手とその家族）。share は labor_share。"""
     if share is None:
         share = fac.labor_share(defs, island)
-    if not _farming(defs, tile) or share <= 0:
+    if share <= 0:
         return 0
+    if not _farming(defs, tile):
+        # 村から町に育ったマスは、半農半町の残りの分まで（PO-71）
+        left = tile.ext.get(HALF_FARMING, 0)
+        if left <= 0:
+            return 0
+        unemployed = fac.labor_force(defs, island, tile, share) - tile.ext.get("employed", 0)
+        return int(min(left, tile.population, max(0, unemployed) / share))
     unemployed = fac.labor_force(defs, island, tile, share) - tile.ext.get("employed", 0)
     return min(tile.population, int(max(0, unemployed) / share))
 
@@ -318,7 +370,7 @@ def settle_farm_capacity(defs: Defs, config: GameConfig, island: IslandState) ->
     share = fac.labor_share(defs, island)
     for tile in island.tiles:
         value = 0
-        if on and tile.population > 0 and _farming(defs, tile):
+        if on and tile.population > 0 and grows_own_food(defs, tile):
             persons = subsistence_persons(defs, island, tile, share)
             # 働き手への換算で端数を切り捨てない（PO-63）。int(persons * share) だと、
             # 仕事のない働き手が 1 人いるマスでも換算が 0.9… → 0 になり、作れる量が
