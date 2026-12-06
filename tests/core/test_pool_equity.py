@@ -110,3 +110,11 @@ def test_finance_pools_when_nobody_alone_can_put_up_the_equity(game, base, switc
     assert island.scratch["entry_investor"] == (household(OWNERS), None)
     pool = island.scratch[ENTRY_POOL]
     assert sum(a for _, a in pool) == amount - sum(p for _, p, _ in plan)
+
+
+def test_pool_equity_is_on_by_default():
+    """測り pool-equity-1206 で線 9 本とも合格して既定を入にした（12-06）。"""
+    from hakoniwa_core.game import load_game
+
+    spec = load_game().config.get("firms.pool_equity")
+    assert spec == {"enabled": True, "share": 0.5}
