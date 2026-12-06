@@ -109,6 +109,14 @@ def move(rec: dict[str, Any], source: str, target: str, count: int) -> None:
     issue(rec, target, count)
 
 
+def split_shares(rec: dict[str, Any], times: int) -> None:
+    """今の株を等しく times 倍に分ける（株式分割。株主の割合は変わらない）。"""
+    if times <= 1 or not register(rec):
+        return
+    rec[SHARES] = {holder: count * times for holder, count in register(rec).items()}
+    rec[ISSUED] = issued(rec) * times
+
+
 def split(amount: int, table: Mapping[str, int], rotate: int = 0) -> list[tuple[str, int]]:
     """amount を株数の割合で分ける（主体の名前の順）。端数は、切り捨てた余りの大きい株主から 1 ずつ
     足し、合計は必ず amount になる。余りが同じ株主の間は名前の順で、rotate（ターンの番号など）の分
@@ -299,10 +307,8 @@ def prepare_issue(island: IslandState, number: int, par: int, buyers: Iterable[s
     terms = issue_terms(island, number, par, buyers)
     if terms.at_par or terms.value <= terms.count * par:
         return terms
-    rec = _record(island, number)
     times = -(-terms.value // (terms.count * par))  # 切り上げ
-    rec[SHARES] = {holder: count * times for holder, count in register(rec).items()}
-    rec[ISSUED] = issued(rec) * times
+    split_shares(_record(island, number), times)
     return Terms(terms.value, terms.count * times, False)
 
 

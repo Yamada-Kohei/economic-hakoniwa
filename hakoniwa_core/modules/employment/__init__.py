@@ -72,6 +72,7 @@ from hakoniwa_core.economy import (
     is_transport,
     payer_of,
     services,
+    stocks,
     trucks,
 )
 from hakoniwa_core.economy import plan as planning
@@ -1340,6 +1341,8 @@ class Employment(IslandStage):
             return cargo
         if f.built and is_bank(config, f):  # 銀行は預金と融資の大きさに合わせて
             return banks.staff_wanted(island, config, ctx.defs, f)
+        if f.built and stocks.is_exchange(config, f):  # 証券取引所は直近の手数料の収入に合わせて
+            return stocks.staff_wanted(island, config, ctx.defs, f)
         return fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
 
     def _bounds(

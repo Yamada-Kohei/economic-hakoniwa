@@ -5,6 +5,8 @@ grant: Founding Grant
 capital_injection: Capital Injection
 equity_return: Return of Capital
 sale: Sales Proceeds
+stock_trade: Share Purchase
+stock_fee: Stock Exchange Fees
 ship_order: Ship Pre-Order Payment
 ship_order_refund: Ship Pre-Order Refund
 ship_purchase: Purchase of Warehoused Ship

@@ -111,6 +111,7 @@ from hakoniwa_core.economy import (
     services,
     shares,
     standing,
+    stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import draw_founders, founders_room, owners_spare
@@ -133,6 +134,7 @@ from hakoniwa_core.economy.start import (
 )
 from hakoniwa_core.geo import within
 from hakoniwa_core.i18n import gettext
+from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
@@ -507,6 +509,7 @@ class EntryExit(IslandStage):
             self._invest(island, ctx)
             self._raise_grades(island, ctx)
         self._bank_entry(island, ctx)
+        stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
         trade_setup.expand(island, ctx, is_planned(ctx.defs, island))  # 商社の建て増し（W-308）
         # 海運の後継の会社（W-308。切り替えが切なら何もしない）
@@ -750,6 +753,11 @@ class EntryExit(IslandStage):
             if contracts.is_contractor(ctx.config, f):
                 # 土木業者は売上で賃金を払えない赤字か、注文も人もないのが続けば撤退する（IN-35）
                 signal = contracts.exit_signal(island, ctx.config, f)
+            elif stocks.is_exchange(ctx.config, f):
+                # 証券取引所は手数料で賃金を払えない月が続けば撤退する（設計書 16 SM-04）
+                signal = stocks.exit_signal(island, ctx.config, f)
+                if signal:
+                    stocks.state_of(island)[stocks.CLOSED] = ctx.turn
             else:
                 waiting = self._group_waiting(island, ctx, f)
                 signal = self._exit_signal(
