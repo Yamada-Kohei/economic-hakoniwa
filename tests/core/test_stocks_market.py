@@ -51,6 +51,16 @@ GENERAL_NAME = household(GENERAL)
 ENGINEERS_NAME = household(ENGINEERS)
 
 
+@pytest.fixture(autouse=True)
+def no_household_orders(monkeypatch):
+    """この試験は取引所・上場・板寄せの土台だけを見るので、家計の層の注文（1c。
+    tests/core/test_stocks_households.py）は外す。"""
+    import hakoniwa_core.modules.stocks as module
+
+    monkeypatch.setattr(module, "SOURCES", [])
+    monkeypatch.setitem(globals(), "SOURCES", module.SOURCES)
+
+
 @pytest.fixture
 def switch(game, monkeypatch):  # noqa: F811
     """株式市場を入にし、試験の島で条件がそろうように大きさの線を下げる。"""
@@ -304,10 +314,16 @@ def test_firms_list_when_they_need_money_or_owners_run_short(game, base, switch)
     book = plan.books[number]
     assert book.listing and book.times > 1 and book.reference <= par
     share = game.config.get("stocks.ipo_float")
-    assert [(q.holder, q.quantity) for q in book.sells] == [
-        (GENERAL_NAME, int(30 * book.times * share)),
-        (OWNERS_NAME, int(10 * book.times * share)),
-    ]
+    offered = {GENERAL_NAME: 0, OWNERS_NAME: 0}
+    for q in book.sells:  # 基準の値段から下へ、段に分けて売り出す（基準の値段でぜんぶ）
+        offered[q.holder] += q.quantity
+        assert book.reference * (1 - game.config.get("stocks.ipo_discount")) < q.limit
+        assert q.limit <= book.reference
+    assert offered == {
+        GENERAL_NAME: int(30 * book.times * share),
+        OWNERS_NAME: int(10 * book.times * share),
+    }
+    assert max(q.limit for q in book.sells) == book.reference
     cash = ledger.money(island, facility_entity(venue.id))
     stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
     # 上場した。買い手がいないので株は動かず、値段は基準のまま。株は等しく分けた
@@ -402,20 +418,30 @@ def test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference(game, ba
         island, ctx, number, [Quote(GENERAL_NAME, 10, 5000)], [Quote(OWNERS_NAME, 10, 1500)]
     )
     assert outcome.volume == 0 and rec[stocks.PRICE] == top
-    # かみ合わなければ約定せず、気配（売りと買いの指値の真ん中）が次の月の基準
+    # かみ合わず、売りと買いの指値が前の月の値段をはさんでいれば、値段は動かない
     rec[stocks.PRICE] = 1000
     outcome = run_month(
         island, ctx, number, [Quote(GENERAL_NAME, 10, 900)], [Quote(OWNERS_NAME, 10, 1100)]
     )
-    assert outcome.volume == 0 and outcome.price == 1000
+    assert outcome.volume == 0 and outcome.price == 1000 and rec[stocks.PRICE] == 1000
+    # 前の月の値段より高い買いの指値に売る人がいなければ、気配はその買いの指値（次の月の基準）
     outcome = run_month(
         island, ctx, number, [Quote(GENERAL_NAME, 10, 1040)], [Quote(OWNERS_NAME, 10, 1100)]
     )
-    assert outcome.volume == 0 and rec[stocks.PRICE] == 1070
+    assert outcome.volume == 0 and rec[stocks.PRICE] == 1040
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 1060)], [])
+    assert outcome.volume == 0 and rec[stocks.PRICE] == 1060
+    # 前の月の値段より安い売りの指値に買う人がいなければ、気配はその売りの指値
+    outcome = run_month(
+        island, ctx, number, [Quote(GENERAL_NAME, 10, 900)], [Quote(OWNERS_NAME, 10, 1010)]
+    )
+    assert outcome.volume == 0 and rec[stocks.PRICE] == 1010
     assert shares.register(rec) == held
-    # 注文が片側だけなら値段は動かない
+    # 指値のない売り（いくらでもよいから売りたい注文）だけでは値段は動かない
     outcome = run_month(island, ctx, number, [], [Quote(OWNERS_NAME, 10)])
-    assert outcome.volume == 0 and rec[stocks.PRICE] == 1070
+    assert outcome.volume == 0 and rec[stocks.PRICE] == 1010
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 5)], [Quote(OWNERS_NAME, 10)])
+    assert rec[stocks.PRICE] == 1010 and shares.register(rec) == held
 
 
 def test_a_buyer_never_pays_more_than_it_has(game, base, switch):  # noqa: F811
@@ -618,7 +644,7 @@ def test_a_fill_that_cannot_settle_moves_nothing_and_leaves_the_price(game, base
     # かみ合わなかった月は気配が次の基準になる（SM-09）
     run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 900)], [Quote(OWNERS_NAME, 10, 1100)])
     assert rec[stocks.PRICE] == 1000 and island.stats["stocks.volume"] == 0
-    run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 800)], [Quote(OWNERS_NAME, 10, 1100)])
+    run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 800)], [Quote(OWNERS_NAME, 10, 950)])
     assert rec[stocks.PRICE] == 950
     books_ok(game, island)
 
