@@ -341,7 +341,10 @@ def test_capitalists_found_a_new_firm_outside_the_firms_trades(game, base):
     kinds = {m.kind for x in island.economy.firms for m in co.members(island, int(x))}
     other = next(k for k in sorted(game.defs.facilities) if k not in kinds)
     firm = co.entity(number)
-    ledger.pay(island, firm, ledger.GOV, ledger.money(island, firm), "subsidy")
+    # 企業の預金をいったん全部空ける（世界の道すじで同業のほかの企業が預金を持つことがあるため）
+    for x in island.economy.firms:
+        name = co.entity(int(x))
+        ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "subsidy")
     ledger.pay(island, ledger.GOV, firm, have // 2, "subsidy")
     # 同業の企業より資本家階級の預金が多い: 同業の新しい企業を起こす
     assert co.choose_investor(island, game.defs, f.kind, have // 4) == (owners, None)

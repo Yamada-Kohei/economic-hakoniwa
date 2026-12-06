@@ -37,6 +37,9 @@ def _idle_island(game, traded, fleet):  # noqa: F811
     f.economy[ship_exit.EXIT_USED] = [0] * turns
     f.economy[ship_exit.EXIT_SHORT] = [0] * turns
     f.economy["ships_wanted"] = 0
+    # 共同出資（FM-77）の入った世界は国庫が小さく、鋼の値段のままだと買い取れないことがあるので、
+    # 鋼を安くして国庫で払える額にする（試験の世界の都合。払えない時の試験は値段を自分で上げる）
+    island.economy.prices["steel"] = max(1, island.economy.prices.get("steel", 1) // 10)
     # 前のターンの終わりに残った国庫の取り置きと予算の月割りの残り（ターンの中だけの物）は
     # 持ち越さない。残りの額は温めた世界の育ち方で変わり、手放しの決まりとは関係がない
     island.scratch.pop("fiscal", None)

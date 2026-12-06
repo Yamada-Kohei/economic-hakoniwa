@@ -309,7 +309,7 @@
 | FM-74 | 発電所の働き手（2026-11-14、本人「電力会社としてだもんな」「全部一気にやっていい」）:… | 決定 | tests/core/test_power_staff.py |
 | FM-75 | 工事の資材をその場で作る（2026-11-16、W-289 | 決定 | tests/core/test_own_materials.py |
 | FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 試し（既定は切 | tests/core/test_refinery_cracking.py |
-| FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 試し（既定は切 | tests/core/test_pool_equity.py |
+| FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 決定・既定で入（2026-12-06、測り pool-equity-1206 で線 9 本とも合… | tests/core/test_pool_equity.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
