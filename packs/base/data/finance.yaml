@@ -15,6 +15,8 @@ electricity:          {type: journal}   # 電気代（使う施設と家計 → 
 freight:              {type: journal}   # 運賃（売り手と買い手 → 運送業）
 relocation_freight:   {type: journal}   # 強制移住の運ぶ費用（政府 → 運送業。W-286）
 works_contract:       {type: journal}   # 公共事業の請負の代金（政府 → 土木業者。届けた工事の出来高。W-270。12-06 まで contract で二国間契約と同じ名だった）
+stock_trade:          {type: journal}   # 株の代金（買い手 → 売り手。月 1 回の売り買い。SM-10）
+stock_fee:            {type: journal}   # 株の売買の手数料と上場の料金（買い手・売り手・上場する企業 → 証券取引所。SM-04）
 # 賃金と税
 wage:                 {type: journal}   # 賃金（施設・政府・銀行 → 家計）
 unemployment_benefit: {type: journal}   # 失業手当（政府 → 家計）

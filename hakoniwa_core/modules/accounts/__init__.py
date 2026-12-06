@@ -113,6 +113,9 @@ class Accounts(IslandStage):
             if not f.built or fac.is_housing(config, f):
                 continue
             items = dict(flows.get(f.id, {}))
+            # 前の月の決算の後に入った売上と仕入れ（株の売買の手数料。SM-10）をこの月の損益に足す
+            for item, amount in sorted(f.economy.pop(books.LATE, {}).items()):
+                items[item] = items.get(item, 0) + amount
             items[books.INVENTORY] = inventory.get(f.id, 0)
             if equipment.has_equipment(ctx.defs, config, f):
                 worn, before = equipment.wear(ctx.defs, config, f, prices)
