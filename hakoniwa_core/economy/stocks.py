@@ -240,6 +240,157 @@ def delist(rec: dict[str, Any]) -> None:
         rec.pop(key, None)
 
 
+# --- 家計の層の注文（SM-11〜14） --------------------------------------------------------
+
+
+def premium_of(config: GameConfig, layer: str) -> float:
+    """層が株に求める上乗せ（年。SM-12）。設定に書いていない層（失業の層）はいちばん大きい上乗せ。"""
+    table = config.get("stocks.premium")
+    return table[layer] if layer in table else max(table.values())
+
+
+def spending_plan(island: IslandState, defs: Defs, config: GameConfig, layer: str) -> int:
+    """層の次の月の支出の見込み。資本家階級は出資の前に残す暮らしの分（FM-58。食べ物の額と、株を
+    担保にした借入の返済を含む）、ほかの層は使う額の式（consumption）。"""
+    from hakoniwa_core.economy import households
+    from hakoniwa_core.economy.stats import inflation
+
+    if layer == OWNERS:
+        return households.living_keep(island, defs, config)
+    if island.economy.households[layer]["persons"] <= 0:
+        return 0
+    return households.consumption(island, layer, config, inflation(island.economy))
+
+
+def investable(island: IslandState, defs: Defs, config: GameConfig, layer: str) -> int:
+    """層が株に回せるお金（SM-11）: 使える預金から、手元に残す分（ほかの層は支出の見込みの
+    stocks.buffer_turns 月分、資本家階級は暮らしの分）を引いた残り。失業の層は買わない。"""
+    h = island.economy.households.get(layer)
+    if h is None or h["persons"] <= 0 or h.get("jobless"):
+        return 0
+    plan = spending_plan(island, defs, config, layer)
+    keep = plan if layer == OWNERS else plan * config.get("stocks.buffer_turns")
+    return max(0, funds.available(island, Payer(household(layer))) - keep)
+
+
+def shortfall(island: IslandState, defs: Defs, config: GameConfig, layer: str) -> int:
+    """層の次の月の支出の見込みに足りない預金（暮らしのために株を売る額。SM-14）。足りて
+    いれば 0。"""
+    if layer not in island.economy.households:
+        return 0
+    plan = spending_plan(island, defs, config, layer)
+    return max(0, plan - funds.available(island, Payer(household(layer))))
+
+
+def cheapness(price: int, value: int, cheap_from: float) -> float:
+    """割安の度合い（SM-13）: 値段が値踏みの cheap_from より安ければ 1、値踏み以上なら 0、その間は
+    なだらかに下がる。"""
+    floor = value * cheap_from
+    if price <= floor:
+        return 1.0
+    if price >= value:
+        return 0.0
+    return (value - price) / (value - floor)
+
+
+def keep_share(price: int, value: int, cheap_from: float) -> float:
+    """持ち続ける割合: 値段が値踏み以下なら 1（自分の値踏みより安くは売らない）、値踏み ÷ cheap_from
+    以上なら 0、その間はなだらかに下がる（割安の度合いと同じ形を、値踏みより高い側に置いた
+    もの）。"""
+    ceiling = value / cheap_from if cheap_from > 0 else value
+    if price <= value:
+        return 1.0
+    if price >= ceiling:
+        return 0.0
+    return (ceiling - price) / (ceiling - value)
+
+
+def price_steps(reference: int, low: int, high: int, steps: int) -> list[int]:
+    """段の注文を出す値段（安い順、重なりは除く）: 基準の値段 reference と、その上下それぞれ steps
+    個の値段。基準の値段の近くほど細かく（端までの幅の (k ÷ steps)² の所）、値幅の端は必ず入る。
+
+    近くを細かくするのは、わずかな売り買いで値段が段 1 つ分も動かないようにするため（層は大勢の
+    まとまりで、持ちたい量は値段につれてなだらかに変わる。段はそれを粗く写したもの）。"""
+    middle = min(max(reference, low), high)
+    found = {middle, low, high}
+    count = max(1, steps)
+    for k in range(1, count + 1):
+        found.add(middle - (middle - low) * k * k // (count * count))
+        found.add(middle + (high - middle) * k * k // (count * count))
+    return sorted(found)
+
+
+def offer_steps(reference: int, discount: float, steps: int) -> list[int]:
+    """上場の売り出しの指値の段（安い順）: 基準の値段 reference から discount だけ下までの間を
+    steps 個に分けた値段（下の端は入れず、いちばん上は基準の値段）。"""
+    floor = reference * (1 - discount)
+    found = {max(1, int(floor + (reference - floor) * (k + 1) / steps)) for k in range(steps)}
+    return sorted(found)
+
+
+def buy_steps(
+    budget: int, value: int, held: int, prices: list[int], cheap_from: float
+) -> list[tuple[int, int]]:
+    """段の買い注文（指値, 株数）: 値段 P で持ちたい株数は「budget × 割安の度合い ÷ P」。今の持ち株
+    held を超える分を、高い値段から順に、値段の段ごとの注文にする（値段が下がるほど買いが
+    増える）。"""
+    orders = []
+    level = held
+    for price in sorted(prices, reverse=True):
+        want = max(held, int(budget * cheapness(price, value, cheap_from)) // max(1, price))
+        if want > level:
+            orders.append((price, want - level))
+            level = want
+    return orders
+
+
+def sell_steps(
+    value: int, held: int, prices: list[int], cheap_from: float
+) -> list[tuple[int, int]]:
+    """段の売り注文（指値, 株数）: 値段 P で持ち続けたい株数は「held × 持ち続ける割合」。安い
+    値段から順に、手放す分を値段の段ごとの注文にする（値段が上がるほど売りが増える）。"""
+    orders = []
+    level = held
+    for price in sorted(prices):
+        want = int(held * keep_share(price, value, cheap_from))
+        if want < level:
+            orders.append((price, level - want))
+            level = want
+    return orders
+
+
+def listed_holdings(island: IslandState, holder: str) -> dict[int, int]:
+    """holder が持つ上場株（企業の番号 → 株数）。"""
+    found = {}
+    for number in listed(island):
+        rec = co.record(island, number)
+        count = shares.held(rec, holder) if rec is not None else 0
+        if count > 0:
+            found[number] = count
+    return found
+
+
+def listed_value(island: IslandState, holder: str) -> int:
+    """holder が持つ上場株の時価（直近の値段 × 株数。SM-19）。"""
+    total = 0
+    for number, count in listed_holdings(island, holder).items():
+        rec = co.record(island, number)
+        assert rec is not None
+        total += rec.get(PRICE, 0) * count
+    return total
+
+
+def move_holdings(island: IslandState, source: str, target: str, moved: int, persons: int) -> None:
+    """層を移る人の上場株を、元の層の 1 人あたりの株数で一緒に移す（SM-14。預金と同じ）。非上場の
+    株は移さない（売ってお金にできず、同族の会社は残った資本家階級が持ち続ける）。"""
+    if moved <= 0 or persons <= 0:
+        return
+    for number, count in listed_holdings(island, source).items():
+        take = count * moved // persons
+        if take > 0:
+            shares.transfer(island, number, source, target, take, "equity_transfer")
+
+
 # --- 手数料 ---------------------------------------------------------------------------
 
 

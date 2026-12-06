@@ -83,6 +83,98 @@ Source = Callable[[IslandState, StageContext, dict[int, Book]], None]
 SOURCES: list[Source] = []
 
 
+def _selling(book: Book, holder: str) -> bool:
+    return any(q.holder == holder and q.quantity > 0 for q in book.sells)
+
+
+def _living_sales(
+    island: IslandState, ctx: StageContext, books: dict[int, Book], layer: str, held: dict[int, int]
+) -> None:
+    """暮らしのための売り（SM-14）: 次の月の支出の見込みに預金が足りない層は、足りない分の株を、
+    値幅の下端まで受ける注文で売る。持っている銘柄に、下端の値段で数えた持ち高の割合で分ける。
+    売りに出した分は held から引く。"""
+    need = stocks.shortfall(island, ctx.defs, ctx.config, layer)
+    if need <= 0 or not held:
+        return
+    holder = household(layer)
+    lows = {n: auction.band(books[n].reference, books[n].width)[0] for n in held}
+    total = sum(held[n] * lows[n] for n in held)
+    for number in sorted(held):
+        if total <= need:
+            count = held[number]
+        else:
+            count = min(held[number], -(-need * held[number] // total))  # 切り上げ
+        if count > 0:
+            books[number].sells.append(Quote(holder, count))  # 指値なし（下端まで受ける）
+            held[number] -= count
+
+
+def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Book]) -> None:
+    """家計の層の注文（SM-11〜14）。層ごとに、暮らしのための売り、値踏みより高い値段での売り、
+    回せるお金での段の買い注文を板に足す。
+
+    - 値踏み（SM-12）は層ごとの上乗せで数える。上乗せの小さい層ほど高く値踏みするので、層の間で
+      売り買いが起きる。
+    - 買い: 値段 P で持ちたい額は「回せるお金 × 銘柄の重み × 割安の度合い」。銘柄の重みは割安な順
+      （値踏み ÷ 基準の値段）で、1 銘柄は stocks.weight_cap まで。重みの合計は 1 以下で、手数料の
+      分を先に引くので、約定を合わせても回せるお金を超えない（SM-10）。
+    - 売り: 自分の値踏みより高い値段でだけ、値段が上がるほど多く手放す。
+    - 同じ板に売りを出している層（上場の月の売り出し・暮らしのための売り）は、その板に買いを
+      出さない。
+    """
+    config, defs = ctx.config, ctx.defs
+    if not books:
+        return
+    worths = co.net_worths(island)
+    cheap_from = config.get("stocks.cheap_from")
+    cap = config.get("stocks.weight_cap")
+    steps = config.get("stocks.order_steps")
+    fee = to_basis(config.get("stocks.fee"))
+    prices: dict[int, list[int]] = {}
+    for number, book in books.items():
+        low, high = auction.band(book.reference, book.width)
+        found = set(stocks.price_steps(book.reference, low, high, steps))
+        if book.listing:  # 上場の月は、売り出しの指値の段でも買いを出す（売り出しの値段を見て買う）
+            found |= {q.limit for q in book.sells if q.limit is not None and low <= q.limit <= high}
+        prices[number] = sorted(found)
+    for layer in sorted(island.economy.households):
+        holder = household(layer)
+        premium = stocks.premium_of(config, layer)
+        values: dict[int, int] = {}
+        held: dict[int, int] = {}
+        for number, book in books.items():
+            rec = co.record(island, number)
+            assert rec is not None
+            value = stocks.fair_value(island, config, number, premium, worths.get(number, 0))
+            values[number] = max(1, value // book.times)  # 上場の月は株を分けた後の 1 株で数える
+            count = shares.held(rec, holder) * book.times
+            if count > 0 and not _selling(book, holder):
+                held[number] = count
+        _living_sales(island, ctx, books, layer, held)
+        # 売り出し・暮らしのための売りを出している板には買いを出さない（値踏みより高い段の売りは別）
+        open_books = [n for n in sorted(books) if not _selling(books[n], holder)]
+        for number in sorted(held):  # 値踏みより高い値段で手放す
+            for price, count in stocks.sell_steps(
+                values[number], held[number], prices[number], cheap_from
+            ):
+                books[number].sells.append(Quote(holder, count, price))
+        money = stocks.investable(island, defs, config, layer) * BASIS // (BASIS + fee)
+        if money <= 0 or not open_books:
+            continue
+        ratios = {n: values[n] / max(1, books[n].reference) for n in open_books}
+        whole = sum(ratios.values())
+        for number in open_books:
+            budget = int(money * min(cap, ratios[number] / whole))
+            have = shares.held(co.record(island, number), holder) * books[number].times
+            for price, count in stocks.buy_steps(
+                budget, values[number], have, prices[number], cheap_from
+            ):
+                books[number].buys.append(Quote(holder, count, price))
+
+
+SOURCES.append(household_orders)
+
+
 def pick_listings(island: IslandState, ctx: StageContext) -> list[int]:
     """この月に上場する企業（SM-06）: 条件を満たし、お金が要る印のある企業（番号の順）と、株主の
     資本家階級の預金が暮らしの分を割っているときの、資本家階級が株を持つ企業（純資産の大きい順）。"""
@@ -116,8 +208,12 @@ def _can_pay_listing(island: IslandState, ctx: StageContext, number: int, worth:
 
 def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int) -> Book:
     """上場する企業の初めの板: 基準の値段は値踏み（SM-12）、値幅は stocks.ipo_band、今の株主が
-    持ち株の stocks.ipo_float を指値なしで売り出す（SM-07）。1 株の値踏みが額面より大きければ、
-    先に株を等しく分ける倍率も決める。"""
+    持ち株の stocks.ipo_float を売り出す（SM-07）。1 株の値踏みが額面より大きければ、先に株を
+    等しく分ける倍率も決める。
+
+    売り出しは、基準の値段から stocks.ipo_discount だけ下までの間を段に分け、値段が高いほど多く出す
+    （基準の値段でぜんぶ、下の端では出さない）。買い手が少ない月に、わずかな株のために値幅の下端まで
+    値段を下げて売ることをしない（現実の上場でも、需要が弱ければ売り出しを減らす）。"""
     config = ctx.config
     rec = co.record(island, number)
     assert rec is not None
@@ -128,11 +224,18 @@ def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int
     book = Book(number, reference, to_basis(config.get("stocks.ipo_band")), listing=True)
     book.times = times
     share = to_basis(config.get("stocks.ipo_float"))
+    limits = stocks.offer_steps(reference, config.get("stocks.ipo_discount"), steps(config))
     for holder, count in sorted(shares.register(rec).items()):
         offered = part(count * times, share)
-        if offered > 0:
-            book.sells.append(Quote(holder, offered))
+        for k, limit in enumerate(limits):  # 段ごとに等しく（端数は高い段に寄せる）
+            piece = offered * (k + 1) // len(limits) - offered * k // len(limits)
+            if piece > 0:
+                book.sells.append(Quote(holder, piece, limit))
     return book
+
+
+def steps(config: Any) -> int:
+    return max(1, config.get("stocks.order_steps"))
 
 
 def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
@@ -170,7 +273,32 @@ def clear_book(book: Book) -> Outcome:
         (buyers[b], sellers[s], quantity)
         for b, s, quantity in auction.match(result.bought, result.sold)
     ]
-    return Outcome(result.price, result.volume, result.demand, result.supply, fills)
+    price = result.price if result.volume > 0 else quote(book, result.low, result.high)
+    return Outcome(price, result.volume, result.demand, result.supply, fills)
+
+
+def quote(book: Book, low: int, high: int) -> int:
+    """約定しなかった月の気配（SM-09）: 前の月の値段（基準の値段）より高い買いの指値があれば、その
+    いちばん高い値段（買い手はその値段まで払うと言っているのに、売る人がいない）。安い売りの指値が
+    あれば、そのいちばん安い値段。どちらもなければ基準の値段のまま。値幅の中に収める。
+
+    指値のない注文（暮らしのための売りなど、いくらでもよいから売りたい注文）は、値段の見立てを
+    持たないので気配には数えない。買い手がいない月に、わずかな投げ売りだけで値段が毎月値幅
+    いっぱい下がり続けることがない。財の市場の気配（売りと買いの指値の真ん中）と違い、売りと買いの
+    指値が基準の値段をはさんでいる月は動かさない（値段が月ごとに上下に振れないように）。
+
+    上場の月に初めの値段が付かなかったときは、基準の値段（値踏み）のまま（売り出しの段は基準の
+    値段から下へ決まった形で並べたもので、売れなかったことのほかに値段の見立てを足さない）。"""
+    middle = min(max(book.reference, low), high)
+    if book.listing:
+        return middle
+    bids = [q.limit for q in book.buys if q.quantity > 0 and q.limit is not None]
+    asks = [q.limit for q in book.sells if q.quantity > 0 and q.limit is not None]
+    if bids and min(max(bids), high) > middle:
+        return min(max(bids), high)
+    if asks and max(min(asks), low) < middle:
+        return max(min(asks), low)
+    return middle
 
 
 class Stocks(WorldStage):

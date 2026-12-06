@@ -481,6 +481,9 @@ def move_people(island: IslandState, changes: dict[str, int]) -> None:
         _move_income(island, source, target, abs(moved), persons)
         _move_claims(island, source, target, abs(moved), persons)
         needs.move_clothes(households[source], households[target], abs(moved), persons)
+        from hakoniwa_core.economy import stocks  # 上場株も 1 人あたりの数で移す（設計書 16 SM-14）
+
+        stocks.move_holdings(island, payer, household(target), abs(moved), persons)
 
 
 # arrears.WAGE_ARREARS と同じ名前（arrears がこのモジュールを読むので写す）
@@ -603,7 +606,9 @@ def consumption(island: IslandState, layer: str, config: GameConfig, inflation: 
     """層が使う額: C = c1 × Ȳ + c2 × M（名前付きの式 consumption の既定）。
 
     Ȳ は直近のターンの可処分所得の平均（記録がなければこのターンの所得）、M は層の財産（wealth。
-    働く層は預金、資本家階級は預金 + 株の値打ち − 株を担保にした借入）。
+    働く層は預金、資本家階級は預金 + 株の値打ち − 株を担保にした借入）。上場株を持つ層は、その時価の
+    household.c2_equity も使う（資本家階級の上場株は、純資産でなく時価で数え直す。設計書 16
+    SM-19）。
     c1 は預金の実質金利（預金金利 − 物価上昇率）が1%高いごとに c1_rate_effect 下げる
     （既定の値から ± c1_range）。c2 は層ごと（wealth_propensity）。
     """
@@ -620,7 +625,35 @@ def consumption(island: IslandState, layer: str, config: GameConfig, inflation: 
         )
     c1 = propensity(config, layer, island.policy.deposit_rate / BASIS - inflation)
     c2 = wealth_propensity(config, layer)
-    return max(0, round_money(c1 * max(0.0, income) + c2 * wealth(island, config, layer)))
+    plan = c1 * max(0.0, income) + c2 * wealth(island, config, layer)
+    market, book = listed_equity(island, config, layer)
+    if market or book:  # 上場株は時価で数え、預金より小さい割合で使う（設計書 16 SM-19）
+        plan += settings["c2_equity"] * market - c2 * book
+    return max(0, round_money(plan))
+
+
+def listed_equity(island: IslandState, config: GameConfig, layer: str) -> tuple[int, int]:
+    """層が持つ上場株の（時価, wealth に純資産で入っている分）。上場株がなければ (0, 0)。
+
+    wealth は資産を持つ層の株を純資産で数える（非上場の株の値打ち）。上場株は市場の値段で数える
+    ので、その層の上場株の純資産の分を返し、使う額の式で引く。ほかの層の wealth は預金だけなので
+    0。"""
+    from hakoniwa_core.economy import companies, shares, stocks
+
+    holder = household(layer)
+    held = stocks.listed_holdings(island, holder)
+    if not held:
+        return 0, 0
+    market = stocks.listed_value(island, holder)
+    if "share" not in layers(config)[layer]:
+        return market, 0
+    worths = companies.net_worths(island)
+    book = 0
+    for number, count in held.items():
+        rec = companies.record(island, number)
+        assert rec is not None
+        book += worths.get(number, 0) * count // max(1, shares.issued(rec))
+    return market, book
 
 
 def first_income(island: IslandState, config: GameConfig, layer: str) -> int:
