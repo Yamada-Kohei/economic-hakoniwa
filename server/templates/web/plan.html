@@ -33,7 +33,7 @@
     <table class="goods plan-table">
       <thead><tr>
         <th>{% translate "財" %}</th><th>{% translate "公定価格（卸の値段。1単位）" %}</th><th>{% translate "小売の値段（家計が払う）" %}</th><th>{% translate "小売と卸の差" %}</th><th>{% translate "原価（原価＋1割）" %}</th><th>{% translate "原価との差" %}</th>
-        <th>{% translate "生産目標（1ターン）" %}</th><th>{% translate "作った量" %}</th><th>{% translate "達成率" %}</th><th>{% translate "行列" %}</th>
+        <th>{% translate "生産目標（1ターン）" %}</th><th>{% translate "作った量" %}</th><th>{% translate "達成率" %}</th><th>{% translate "次のターンの目標" %}</th><th>{% translate "行列" %}</th>
       </tr></thead>
       <tbody>
         {% for r in p.rows %}
@@ -47,6 +47,7 @@
           <td>{% if r.goal is not None %}{{ r.goal|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
           <td>{% if r.made %}{{ r.made|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
           <td>{% if r.achieved is not None %}{{ r.achieved }}%{% endif %}</td>
+          <td>{% if r.next_goal is not None %}{{ r.next_goal|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
           <td>{% if r.queue %}<span class="warning">{{ r.queue }}%</span>{% endif %}</td>
         </tr>
         {% endfor %}

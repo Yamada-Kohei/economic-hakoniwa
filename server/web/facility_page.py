@@ -221,19 +221,53 @@ def recipe_label(kind: str, recipe: str, name: str) -> str:
     return gettext("・").join(parts)
 
 
-def _recipe_form(info: dict[str, Any], kind: str) -> dict[str, Any]:
+def _recipe_form(info: dict[str, Any], kind: str, recipe: str = "") -> dict[str, Any]:
     """生産方式の切り替えの欄に出す候補（効果を添えた名前）と、添える注意（電子機器を使う作り方が
-    あるか・民営で画面から替えられないか）。"""
-    recipes = get_game().defs.facilities[kind]["recipes"]
+    あるか・民営で画面から替えられないか・切り替えで何が起きるか）。"""
+    defs = get_game().defs
+    recipes = defs.facilities[kind]["recipes"]
+    fields = recipe in recipes and fac.grow_turns(defs, kind, recipe) > 0
     return {
         "choices": [
-            {**c, "label": recipe_label(kind, c["recipe"], c["name"])}
+            {
+                **c,
+                "label": recipe_label(kind, c["recipe"], c["name"])
+                + _grow_note(kind, recipe, c["recipe"], fields),
+            }
             for c in info.get("recipe_choices") or []
         ],
         "electronics": any("electronics" in (r.get("inputs") or {}) for r in recipes.values()),
         # 民営の施設は持ち主の企業が替える（画面からは替えられない）
         "private": info.get("owner") == "private" and len(recipes) > 1,
+        "hint": _recipe_hint(kind, recipe)
+        if fields
+        else gettext("次のターンの市場の前に切り替わり、そのターンは稼働率が半分になります。"),
     }
+
+
+def _grow_note(kind: str, now: str, recipe: str, fields: bool) -> str:
+    """畑の作物を替える候補に、蒔いてから初めて取れるまでのターン数を添える（同じ作物で肥料の
+    有無だけ違う作り方はすぐ替わるので添えない）。"""
+    defs = get_game().defs
+    if not fields or fac.crop_of(defs, kind, recipe) == fac.crop_of(defs, kind, now):
+        return ""
+    turns = fac.grow_turns(defs, kind, recipe)
+    if turns <= 0:
+        return ""
+    return gettext("・蒔いてから {turns} ターンで初めて取れる").format(turns=turns)
+
+
+def _recipe_hint(kind: str, now: str) -> str:
+    """畑の作物を替える時の注意。一度には替わらず、今の作物の育つ期間をかけて少しずつ蒔き直し、
+    蒔いた畑は育つまで何も取れない（facilities.step_fields）。12-06 ChatGPT の画面の試し遊びで
+    「翌月に替わり稼働率が半分」の説明だけで、初めの収穫が 1 年以上先と分からなかった。"""
+    old = fac.grow_turns(get_game().defs, kind, now)
+    return gettext(
+        "作物を替えると、畑を一度には替えず、毎ターン約 {share}% ずつ新しい作物で蒔き直します"
+        "（全部替わるまで約 {old} ターン）。蒔き直した畑は育つまで何も取れないので、新しい作物の"
+        "初めの収穫は、候補に書いたターン数の後です。その間は今の作物の収穫も減ります。"
+        "肥料の有無だけを替える時は、次のターンに替わります。"
+    ).format(share=f"{round(100 / old, 1):g}", old=old)
 
 
 def _actions(info: dict[str, Any], f: Any, capital: Any) -> list[str]:
@@ -330,6 +364,6 @@ def facility_data(
         results=results,
         logs=_logs_here(island, x, y) if data["on_map"] else [],
         actions=_actions(info, f, state.capital),
-        recipe_form=_recipe_form(info, row.kind),
+        recipe_form=_recipe_form(info, row.kind, f.recipe),
     )
     return data
