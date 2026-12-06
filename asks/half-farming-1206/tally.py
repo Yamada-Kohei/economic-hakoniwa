@@ -1,4 +1,4 @@
-"""urbanize-jobs-1206 の集計: 村→町の一段を空いた求人に合わせる門（on、housing.urbanize_jobs.enabled）を
+"""half-farming-1206 の集計: 半農半町（on、population.half_farming.enabled）を
 今のまま（off）と並べ、合格線（tally.json・README と同じ文）を判定する。元は c1-rate-1205 の集計。
 
 実質 GDP は合計では見ず、同じ組・同じ島どうしの比の中央値で見る。"""
@@ -9,7 +9,7 @@ import os
 import re
 import statistics
 
-NAME = re.compile(r"^uj-(?P<arm>off|on)-(?P<set>found|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$")
+NAME = re.compile(r"^hf-(?P<arm>off|on)-(?P<set>found|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$")
 ARMS = ("off", "on")
 
 
@@ -191,22 +191,22 @@ def main():
             return None
 
     result = [
-        {"id": "uj-unemployment", "verdict": v(none_only(lambda r: r["on"]["U23"] <= r["off"]["U23"] - 0.003)),
+        {"id": "hf-unemployment", "verdict": v(none_only(lambda r: r["on"]["U23"] <= r["off"]["U23"] - 0.003)),
          "note": json.dumps({sc: [fd[sc]["off"]["U23"], fd[sc]["on"]["U23"]] for sc in fd})},
-        {"id": "uj-unemployment-plan", "verdict": v(both(lambda r: r["on"]["U"] <= r["off"]["U"] + 0.002)),
+        {"id": "hf-unemployment-plan", "verdict": v(both(lambda r: r["on"]["U"] <= r["off"]["U"] + 0.002)),
          "note": json.dumps({sc: [fd[sc]["off"]["U"], fd[sc]["on"]["U"]] for sc in fd})},
-        {"id": "uj-deficit", "verdict": v(both(lambda r: r["on"]["D"] <= r["off"]["D"] + 0.005)),
+        {"id": "hf-deficit", "verdict": v(both(lambda r: r["on"]["D"] <= r["off"]["D"] + 0.005)),
          "note": json.dumps({sc: [fd[sc]["off"]["D"], fd[sc]["on"]["D"]] for sc in fd})},
-        {"id": "uj-found-gdp", "verdict": v(both(lambda r: r["real"] >= 0.98)),
+        {"id": "hf-found-gdp", "verdict": v(both(lambda r: r["real"] >= 0.98)),
          "note": json.dumps({sc: fd[sc]["real"] for sc in fd})},
-        {"id": "uj-shortage", "verdict": v(bd["short"] <= 1.05 * off["short"] if off["short"] else None),
+        {"id": "hf-shortage", "verdict": v(bd["short"] <= 1.05 * off["short"] if off["short"] else None),
          "note": f"切 {off['short']:,} 入 {bd['short']:,}"},
-        {"id": "uj-long", "verdict": v(bd["long_all"] <= 1.05 * off["long_all"] if off["long_all"] else None),
+        {"id": "hf-long", "verdict": v(bd["long_all"] <= 1.05 * off["long_all"] if off["long_all"] else None),
          "note": f"切 {off['long_all']:,} 入 {bd['long_all']:,}"},
-        {"id": "uj-growth", "verdict": v(None if g_isl is None or g_pop is None else g_isl >= 0.98 and g_pop >= 0.98),
+        {"id": "hf-growth", "verdict": v(None if g_isl is None or g_pop is None else g_isl >= 0.98 and g_pop >= 0.98),
          "note": f"島 {g_isl} 人口 {g_pop}"},
-        {"id": "uj-price", "verdict": v(None if price is None else price <= 1.10), "note": f"{price}"},
-        {"id": "uj-collapse", "verdict": v(bd["collapse_full"] - off["collapse_full"] <= 30 if full16 else None),
+        {"id": "hf-price", "verdict": v(None if price is None else price <= 1.10), "note": f"{price}"},
+        {"id": "hf-collapse", "verdict": v(bd["collapse_full"] - off["collapse_full"] <= 30 if full16 else None),
          "note": f"切 {off['collapse_full']} 入 {bd['collapse_full']}"},
     ]
     os.makedirs(a.out, exist_ok=True)

@@ -1,15 +1,15 @@
 {
-  "name": "urbanize-jobs-1206",
-  "commit": "b95b7b164a7ddca4646ef6b66e158a06db97870f",
+  "name": "half-farming-1206",
+  "commit": "b656d4de023a08eed3e59c00a673f957d84977f7",
   "pool": "any",
   "files": [
-    "uj_probe.py"
+    "hf_probe.py"
   ],
   "patches": [],
   "needs": [],
   "runs": [
     {
-      "name": "uj-off-found-none-s1",
+      "name": "hf-off-found-none-s1",
       "args": [
         "--arm",
         "off",
@@ -20,16 +20,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s1"
+        "hf-off-found-none-s1"
       ],
       "summary": [
-        "uj-off-found-none-s1.json",
-        "uj-off-found-none-s1.dflt.json"
+        "hf-off-found-none-s1.json",
+        "hf-off-found-none-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s1",
+      "name": "hf-on-found-none-s1",
       "args": [
         "--arm",
         "on",
@@ -40,16 +40,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s1"
+        "hf-on-found-none-s1"
       ],
       "summary": [
-        "uj-on-found-none-s1.json",
-        "uj-on-found-none-s1.dflt.json"
+        "hf-on-found-none-s1.json",
+        "hf-on-found-none-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-none-s2",
+      "name": "hf-off-found-none-s2",
       "args": [
         "--arm",
         "off",
@@ -60,16 +60,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s2"
+        "hf-off-found-none-s2"
       ],
       "summary": [
-        "uj-off-found-none-s2.json",
-        "uj-off-found-none-s2.dflt.json"
+        "hf-off-found-none-s2.json",
+        "hf-off-found-none-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s2",
+      "name": "hf-on-found-none-s2",
       "args": [
         "--arm",
         "on",
@@ -80,16 +80,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s2"
+        "hf-on-found-none-s2"
       ],
       "summary": [
-        "uj-on-found-none-s2.json",
-        "uj-on-found-none-s2.dflt.json"
+        "hf-on-found-none-s2.json",
+        "hf-on-found-none-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-none-s3",
+      "name": "hf-off-found-none-s3",
       "args": [
         "--arm",
         "off",
@@ -100,16 +100,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s3"
+        "hf-off-found-none-s3"
       ],
       "summary": [
-        "uj-off-found-none-s3.json",
-        "uj-off-found-none-s3.dflt.json"
+        "hf-off-found-none-s3.json",
+        "hf-off-found-none-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s3",
+      "name": "hf-on-found-none-s3",
       "args": [
         "--arm",
         "on",
@@ -120,16 +120,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s3"
+        "hf-on-found-none-s3"
       ],
       "summary": [
-        "uj-on-found-none-s3.json",
-        "uj-on-found-none-s3.dflt.json"
+        "hf-on-found-none-s3.json",
+        "hf-on-found-none-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-none-s4",
+      "name": "hf-off-found-none-s4",
       "args": [
         "--arm",
         "off",
@@ -140,16 +140,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s4"
+        "hf-off-found-none-s4"
       ],
       "summary": [
-        "uj-off-found-none-s4.json",
-        "uj-off-found-none-s4.dflt.json"
+        "hf-off-found-none-s4.json",
+        "hf-off-found-none-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s4",
+      "name": "hf-on-found-none-s4",
       "args": [
         "--arm",
         "on",
@@ -160,16 +160,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s4"
+        "hf-on-found-none-s4"
       ],
       "summary": [
-        "uj-on-found-none-s4.json",
-        "uj-on-found-none-s4.dflt.json"
+        "hf-on-found-none-s4.json",
+        "hf-on-found-none-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-none-s5",
+      "name": "hf-off-found-none-s5",
       "args": [
         "--arm",
         "off",
@@ -180,16 +180,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s5"
+        "hf-off-found-none-s5"
       ],
       "summary": [
-        "uj-off-found-none-s5.json",
-        "uj-off-found-none-s5.dflt.json"
+        "hf-off-found-none-s5.json",
+        "hf-off-found-none-s5.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s5",
+      "name": "hf-on-found-none-s5",
       "args": [
         "--arm",
         "on",
@@ -200,16 +200,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s5"
+        "hf-on-found-none-s5"
       ],
       "summary": [
-        "uj-on-found-none-s5.json",
-        "uj-on-found-none-s5.dflt.json"
+        "hf-on-found-none-s5.json",
+        "hf-on-found-none-s5.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-none-s6",
+      "name": "hf-off-found-none-s6",
       "args": [
         "--arm",
         "off",
@@ -220,16 +220,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-none-s6"
+        "hf-off-found-none-s6"
       ],
       "summary": [
-        "uj-off-found-none-s6.json",
-        "uj-off-found-none-s6.dflt.json"
+        "hf-off-found-none-s6.json",
+        "hf-off-found-none-s6.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-none-s6",
+      "name": "hf-on-found-none-s6",
       "args": [
         "--arm",
         "on",
@@ -240,16 +240,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-none-s6"
+        "hf-on-found-none-s6"
       ],
       "summary": [
-        "uj-on-found-none-s6.json",
-        "uj-on-found-none-s6.dflt.json"
+        "hf-on-found-none-s6.json",
+        "hf-on-found-none-s6.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s1",
+      "name": "hf-off-found-plan-s1",
       "args": [
         "--arm",
         "off",
@@ -260,16 +260,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s1"
+        "hf-off-found-plan-s1"
       ],
       "summary": [
-        "uj-off-found-plan-s1.json",
-        "uj-off-found-plan-s1.dflt.json"
+        "hf-off-found-plan-s1.json",
+        "hf-off-found-plan-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s1",
+      "name": "hf-on-found-plan-s1",
       "args": [
         "--arm",
         "on",
@@ -280,16 +280,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s1"
+        "hf-on-found-plan-s1"
       ],
       "summary": [
-        "uj-on-found-plan-s1.json",
-        "uj-on-found-plan-s1.dflt.json"
+        "hf-on-found-plan-s1.json",
+        "hf-on-found-plan-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s2",
+      "name": "hf-off-found-plan-s2",
       "args": [
         "--arm",
         "off",
@@ -300,16 +300,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s2"
+        "hf-off-found-plan-s2"
       ],
       "summary": [
-        "uj-off-found-plan-s2.json",
-        "uj-off-found-plan-s2.dflt.json"
+        "hf-off-found-plan-s2.json",
+        "hf-off-found-plan-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s2",
+      "name": "hf-on-found-plan-s2",
       "args": [
         "--arm",
         "on",
@@ -320,16 +320,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s2"
+        "hf-on-found-plan-s2"
       ],
       "summary": [
-        "uj-on-found-plan-s2.json",
-        "uj-on-found-plan-s2.dflt.json"
+        "hf-on-found-plan-s2.json",
+        "hf-on-found-plan-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s3",
+      "name": "hf-off-found-plan-s3",
       "args": [
         "--arm",
         "off",
@@ -340,16 +340,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s3"
+        "hf-off-found-plan-s3"
       ],
       "summary": [
-        "uj-off-found-plan-s3.json",
-        "uj-off-found-plan-s3.dflt.json"
+        "hf-off-found-plan-s3.json",
+        "hf-off-found-plan-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s3",
+      "name": "hf-on-found-plan-s3",
       "args": [
         "--arm",
         "on",
@@ -360,16 +360,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s3"
+        "hf-on-found-plan-s3"
       ],
       "summary": [
-        "uj-on-found-plan-s3.json",
-        "uj-on-found-plan-s3.dflt.json"
+        "hf-on-found-plan-s3.json",
+        "hf-on-found-plan-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s4",
+      "name": "hf-off-found-plan-s4",
       "args": [
         "--arm",
         "off",
@@ -380,16 +380,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s4"
+        "hf-off-found-plan-s4"
       ],
       "summary": [
-        "uj-off-found-plan-s4.json",
-        "uj-off-found-plan-s4.dflt.json"
+        "hf-off-found-plan-s4.json",
+        "hf-off-found-plan-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s4",
+      "name": "hf-on-found-plan-s4",
       "args": [
         "--arm",
         "on",
@@ -400,16 +400,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s4"
+        "hf-on-found-plan-s4"
       ],
       "summary": [
-        "uj-on-found-plan-s4.json",
-        "uj-on-found-plan-s4.dflt.json"
+        "hf-on-found-plan-s4.json",
+        "hf-on-found-plan-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s5",
+      "name": "hf-off-found-plan-s5",
       "args": [
         "--arm",
         "off",
@@ -420,16 +420,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s5"
+        "hf-off-found-plan-s5"
       ],
       "summary": [
-        "uj-off-found-plan-s5.json",
-        "uj-off-found-plan-s5.dflt.json"
+        "hf-off-found-plan-s5.json",
+        "hf-off-found-plan-s5.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s5",
+      "name": "hf-on-found-plan-s5",
       "args": [
         "--arm",
         "on",
@@ -440,16 +440,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s5"
+        "hf-on-found-plan-s5"
       ],
       "summary": [
-        "uj-on-found-plan-s5.json",
-        "uj-on-found-plan-s5.dflt.json"
+        "hf-on-found-plan-s5.json",
+        "hf-on-found-plan-s5.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-found-plan-s6",
+      "name": "hf-off-found-plan-s6",
       "args": [
         "--arm",
         "off",
@@ -460,16 +460,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-off-found-plan-s6"
+        "hf-off-found-plan-s6"
       ],
       "summary": [
-        "uj-off-found-plan-s6.json",
-        "uj-off-found-plan-s6.dflt.json"
+        "hf-off-found-plan-s6.json",
+        "hf-off-found-plan-s6.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-found-plan-s6",
+      "name": "hf-on-found-plan-s6",
       "args": [
         "--arm",
         "on",
@@ -480,16 +480,16 @@
         "--turns",
         "120",
         "--name",
-        "uj-on-found-plan-s6"
+        "hf-on-found-plan-s6"
       ],
       "summary": [
-        "uj-on-found-plan-s6.json",
-        "uj-on-found-plan-s6.dflt.json"
+        "hf-on-found-plan-s6.json",
+        "hf-on-found-plan-s6.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-plan-s1",
+      "name": "hf-off-full-plan-s1",
       "args": [
         "--arm",
         "off",
@@ -500,16 +500,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-plan-s1"
+        "hf-off-full-plan-s1"
       ],
       "summary": [
-        "uj-off-full-plan-s1.json",
-        "uj-off-full-plan-s1.dflt.json"
+        "hf-off-full-plan-s1.json",
+        "hf-off-full-plan-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-plan-s1",
+      "name": "hf-on-full-plan-s1",
       "args": [
         "--arm",
         "on",
@@ -520,16 +520,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-plan-s1"
+        "hf-on-full-plan-s1"
       ],
       "summary": [
-        "uj-on-full-plan-s1.json",
-        "uj-on-full-plan-s1.dflt.json"
+        "hf-on-full-plan-s1.json",
+        "hf-on-full-plan-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-plan-s2",
+      "name": "hf-off-full-plan-s2",
       "args": [
         "--arm",
         "off",
@@ -540,16 +540,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-plan-s2"
+        "hf-off-full-plan-s2"
       ],
       "summary": [
-        "uj-off-full-plan-s2.json",
-        "uj-off-full-plan-s2.dflt.json"
+        "hf-off-full-plan-s2.json",
+        "hf-off-full-plan-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-plan-s2",
+      "name": "hf-on-full-plan-s2",
       "args": [
         "--arm",
         "on",
@@ -560,16 +560,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-plan-s2"
+        "hf-on-full-plan-s2"
       ],
       "summary": [
-        "uj-on-full-plan-s2.json",
-        "uj-on-full-plan-s2.dflt.json"
+        "hf-on-full-plan-s2.json",
+        "hf-on-full-plan-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-plan-s3",
+      "name": "hf-off-full-plan-s3",
       "args": [
         "--arm",
         "off",
@@ -580,16 +580,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-plan-s3"
+        "hf-off-full-plan-s3"
       ],
       "summary": [
-        "uj-off-full-plan-s3.json",
-        "uj-off-full-plan-s3.dflt.json"
+        "hf-off-full-plan-s3.json",
+        "hf-off-full-plan-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-plan-s3",
+      "name": "hf-on-full-plan-s3",
       "args": [
         "--arm",
         "on",
@@ -600,16 +600,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-plan-s3"
+        "hf-on-full-plan-s3"
       ],
       "summary": [
-        "uj-on-full-plan-s3.json",
-        "uj-on-full-plan-s3.dflt.json"
+        "hf-on-full-plan-s3.json",
+        "hf-on-full-plan-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-plan-s4",
+      "name": "hf-off-full-plan-s4",
       "args": [
         "--arm",
         "off",
@@ -620,16 +620,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-plan-s4"
+        "hf-off-full-plan-s4"
       ],
       "summary": [
-        "uj-off-full-plan-s4.json",
-        "uj-off-full-plan-s4.dflt.json"
+        "hf-off-full-plan-s4.json",
+        "hf-off-full-plan-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-plan-s4",
+      "name": "hf-on-full-plan-s4",
       "args": [
         "--arm",
         "on",
@@ -640,16 +640,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-plan-s4"
+        "hf-on-full-plan-s4"
       ],
       "summary": [
-        "uj-on-full-plan-s4.json",
-        "uj-on-full-plan-s4.dflt.json"
+        "hf-on-full-plan-s4.json",
+        "hf-on-full-plan-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-none-s1",
+      "name": "hf-off-full-none-s1",
       "args": [
         "--arm",
         "off",
@@ -660,16 +660,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-none-s1"
+        "hf-off-full-none-s1"
       ],
       "summary": [
-        "uj-off-full-none-s1.json",
-        "uj-off-full-none-s1.dflt.json"
+        "hf-off-full-none-s1.json",
+        "hf-off-full-none-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-none-s1",
+      "name": "hf-on-full-none-s1",
       "args": [
         "--arm",
         "on",
@@ -680,16 +680,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-none-s1"
+        "hf-on-full-none-s1"
       ],
       "summary": [
-        "uj-on-full-none-s1.json",
-        "uj-on-full-none-s1.dflt.json"
+        "hf-on-full-none-s1.json",
+        "hf-on-full-none-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-none-s2",
+      "name": "hf-off-full-none-s2",
       "args": [
         "--arm",
         "off",
@@ -700,16 +700,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-none-s2"
+        "hf-off-full-none-s2"
       ],
       "summary": [
-        "uj-off-full-none-s2.json",
-        "uj-off-full-none-s2.dflt.json"
+        "hf-off-full-none-s2.json",
+        "hf-off-full-none-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-none-s2",
+      "name": "hf-on-full-none-s2",
       "args": [
         "--arm",
         "on",
@@ -720,16 +720,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-none-s2"
+        "hf-on-full-none-s2"
       ],
       "summary": [
-        "uj-on-full-none-s2.json",
-        "uj-on-full-none-s2.dflt.json"
+        "hf-on-full-none-s2.json",
+        "hf-on-full-none-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-independent-s1",
+      "name": "hf-off-full-independent-s1",
       "args": [
         "--arm",
         "off",
@@ -740,16 +740,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-independent-s1"
+        "hf-off-full-independent-s1"
       ],
       "summary": [
-        "uj-off-full-independent-s1.json",
-        "uj-off-full-independent-s1.dflt.json"
+        "hf-off-full-independent-s1.json",
+        "hf-off-full-independent-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-independent-s1",
+      "name": "hf-on-full-independent-s1",
       "args": [
         "--arm",
         "on",
@@ -760,16 +760,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-independent-s1"
+        "hf-on-full-independent-s1"
       ],
       "summary": [
-        "uj-on-full-independent-s1.json",
-        "uj-on-full-independent-s1.dflt.json"
+        "hf-on-full-independent-s1.json",
+        "hf-on-full-independent-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-independent-s2",
+      "name": "hf-off-full-independent-s2",
       "args": [
         "--arm",
         "off",
@@ -780,16 +780,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-independent-s2"
+        "hf-off-full-independent-s2"
       ],
       "summary": [
-        "uj-off-full-independent-s2.json",
-        "uj-off-full-independent-s2.dflt.json"
+        "hf-off-full-independent-s2.json",
+        "hf-off-full-independent-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-independent-s2",
+      "name": "hf-on-full-independent-s2",
       "args": [
         "--arm",
         "on",
@@ -800,16 +800,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-independent-s2"
+        "hf-on-full-independent-s2"
       ],
       "summary": [
-        "uj-on-full-independent-s2.json",
-        "uj-on-full-independent-s2.dflt.json"
+        "hf-on-full-independent-s2.json",
+        "hf-on-full-independent-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-small-s1",
+      "name": "hf-off-full-small-s1",
       "args": [
         "--arm",
         "off",
@@ -820,16 +820,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-small-s1"
+        "hf-off-full-small-s1"
       ],
       "summary": [
-        "uj-off-full-small-s1.json",
-        "uj-off-full-small-s1.dflt.json"
+        "hf-off-full-small-s1.json",
+        "hf-off-full-small-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-small-s1",
+      "name": "hf-on-full-small-s1",
       "args": [
         "--arm",
         "on",
@@ -840,16 +840,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-small-s1"
+        "hf-on-full-small-s1"
       ],
       "summary": [
-        "uj-on-full-small-s1.json",
-        "uj-on-full-small-s1.dflt.json"
+        "hf-on-full-small-s1.json",
+        "hf-on-full-small-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-small-s2",
+      "name": "hf-off-full-small-s2",
       "args": [
         "--arm",
         "off",
@@ -860,16 +860,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-small-s2"
+        "hf-off-full-small-s2"
       ],
       "summary": [
-        "uj-off-full-small-s2.json",
-        "uj-off-full-small-s2.dflt.json"
+        "hf-off-full-small-s2.json",
+        "hf-off-full-small-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-small-s2",
+      "name": "hf-on-full-small-s2",
       "args": [
         "--arm",
         "on",
@@ -880,16 +880,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-small-s2"
+        "hf-on-full-small-s2"
       ],
       "summary": [
-        "uj-on-full-small-s2.json",
-        "uj-on-full-small-s2.dflt.json"
+        "hf-on-full-small-s2.json",
+        "hf-on-full-small-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-small-s3",
+      "name": "hf-off-full-small-s3",
       "args": [
         "--arm",
         "off",
@@ -900,16 +900,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-small-s3"
+        "hf-off-full-small-s3"
       ],
       "summary": [
-        "uj-off-full-small-s3.json",
-        "uj-off-full-small-s3.dflt.json"
+        "hf-off-full-small-s3.json",
+        "hf-off-full-small-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-small-s3",
+      "name": "hf-on-full-small-s3",
       "args": [
         "--arm",
         "on",
@@ -920,16 +920,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-small-s3"
+        "hf-on-full-small-s3"
       ],
       "summary": [
-        "uj-on-full-small-s3.json",
-        "uj-on-full-small-s3.dflt.json"
+        "hf-on-full-small-s3.json",
+        "hf-on-full-small-s3.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-small-s4",
+      "name": "hf-off-full-small-s4",
       "args": [
         "--arm",
         "off",
@@ -940,16 +940,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-small-s4"
+        "hf-off-full-small-s4"
       ],
       "summary": [
-        "uj-off-full-small-s4.json",
-        "uj-off-full-small-s4.dflt.json"
+        "hf-off-full-small-s4.json",
+        "hf-off-full-small-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-small-s4",
+      "name": "hf-on-full-small-s4",
       "args": [
         "--arm",
         "on",
@@ -960,16 +960,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-small-s4"
+        "hf-on-full-small-s4"
       ],
       "summary": [
-        "uj-on-full-small-s4.json",
-        "uj-on-full-small-s4.dflt.json"
+        "hf-on-full-small-s4.json",
+        "hf-on-full-small-s4.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-open-s1",
+      "name": "hf-off-full-open-s1",
       "args": [
         "--arm",
         "off",
@@ -980,16 +980,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-open-s1"
+        "hf-off-full-open-s1"
       ],
       "summary": [
-        "uj-off-full-open-s1.json",
-        "uj-off-full-open-s1.dflt.json"
+        "hf-off-full-open-s1.json",
+        "hf-off-full-open-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-open-s1",
+      "name": "hf-on-full-open-s1",
       "args": [
         "--arm",
         "on",
@@ -1000,16 +1000,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-open-s1"
+        "hf-on-full-open-s1"
       ],
       "summary": [
-        "uj-on-full-open-s1.json",
-        "uj-on-full-open-s1.dflt.json"
+        "hf-on-full-open-s1.json",
+        "hf-on-full-open-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-open-s2",
+      "name": "hf-off-full-open-s2",
       "args": [
         "--arm",
         "off",
@@ -1020,16 +1020,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-off-full-open-s2"
+        "hf-off-full-open-s2"
       ],
       "summary": [
-        "uj-off-full-open-s2.json",
-        "uj-off-full-open-s2.dflt.json"
+        "hf-off-full-open-s2.json",
+        "hf-off-full-open-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-open-s2",
+      "name": "hf-on-full-open-s2",
       "args": [
         "--arm",
         "on",
@@ -1040,16 +1040,16 @@
         "--turns",
         "500",
         "--name",
-        "uj-on-full-open-s2"
+        "hf-on-full-open-s2"
       ],
       "summary": [
-        "uj-on-full-open-s2.json",
-        "uj-on-full-open-s2.dflt.json"
+        "hf-on-full-open-s2.json",
+        "hf-on-full-open-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-war-s1",
+      "name": "hf-off-full-war-s1",
       "args": [
         "--arm",
         "off",
@@ -1060,16 +1060,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-war-s1"
+        "hf-off-full-war-s1"
       ],
       "summary": [
-        "uj-off-full-war-s1.json",
-        "uj-off-full-war-s1.dflt.json"
+        "hf-off-full-war-s1.json",
+        "hf-off-full-war-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-war-s1",
+      "name": "hf-on-full-war-s1",
       "args": [
         "--arm",
         "on",
@@ -1080,16 +1080,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-war-s1"
+        "hf-on-full-war-s1"
       ],
       "summary": [
-        "uj-on-full-war-s1.json",
-        "uj-on-full-war-s1.dflt.json"
+        "hf-on-full-war-s1.json",
+        "hf-on-full-war-s1.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-off-full-war-s2",
+      "name": "hf-off-full-war-s2",
       "args": [
         "--arm",
         "off",
@@ -1100,16 +1100,16 @@
         "--turns",
         "300",
         "--name",
-        "uj-off-full-war-s2"
+        "hf-off-full-war-s2"
       ],
       "summary": [
-        "uj-off-full-war-s2.json",
-        "uj-off-full-war-s2.dflt.json"
+        "hf-off-full-war-s2.json",
+        "hf-off-full-war-s2.dflt.json"
       ],
       "large": []
     },
     {
-      "name": "uj-on-full-war-s2",
+      "name": "hf-on-full-war-s2",
       "args": [
         "--arm",
         "on",
@@ -1120,11 +1120,11 @@
         "--turns",
         "300",
         "--name",
-        "uj-on-full-war-s2"
+        "hf-on-full-war-s2"
       ],
       "summary": [
-        "uj-on-full-war-s2.json",
-        "uj-on-full-war-s2.dflt.json"
+        "hf-on-full-war-s2.json",
+        "hf-on-full-war-s2.dflt.json"
       ],
       "large": []
     }
