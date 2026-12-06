@@ -165,9 +165,11 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
         whole = sum(ratios.values())
         for number in open_books:
             budget = int(money * min(cap, ratios[number] / whole))
-            have = shares.held(co.record(island, number), holder) * books[number].times
+            rec = co.record(island, number)
+            have = shares.held(rec, holder) * books[number].times
+            out = shares.issued(rec) * books[number].times  # 出ている株より多くは買えない
             for price, count in stocks.buy_steps(
-                budget, values[number], have, prices[number], cheap_from
+                budget, values[number], have, prices[number], cheap_from, out
             ):
                 books[number].buys.append(Quote(holder, count, price))
 

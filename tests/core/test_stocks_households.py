@@ -401,3 +401,75 @@ def test_listed_shares_count_in_spending_at_the_market_price(game, base, switch)
     unlisted = spend(island, config, OWNERS)
     c2 = households.wealth_propensity(config, OWNERS)
     assert abs(listed - (unlisted + rate * market - c2 * book)) <= 1
+
+
+def test_debt_never_makes_the_wealth_term_negative(game, base, switch, monkeypatch):  # noqa: F811
+    """株を担保にした借入で財産が減っている資本家階級: 借入は先にほかの財産から引き、残りを上場株
+    から引く。財産から使う分は負にならず、財産が 0 なら上場株からも使わない。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    config = game.config
+    rate = config.get("household.c2_equity")
+    market, book = households.listed_equity(island, config, OWNERS)
+    assert market > 0 and book > 0
+    deposits = ledger.money(island, OWNERS_NAME)
+    island.scratch[households.SHARES_WORTH] = -deposits  # 借入が株の値打ちと預金を打ち消す
+    assert households.wealth(island, config, OWNERS) == 0
+    nothing = spend(island, config, OWNERS)  # 所得から使う分だけ
+    # 財産が上場株の純資産の半分だけ残る: 上場株の時価の半分を c2_equity で使う
+    island.scratch[households.SHARES_WORTH] = book // 2 - deposits
+    assert households.wealth(island, config, OWNERS) == book // 2
+    half = spend(island, config, OWNERS)
+    assert abs(half - (nothing + rate * market * (book // 2) / book)) <= 1
+    assert half >= nothing
+    # 債務超過の上場企業の純資産は 0 と数える（負の純資産で使う額が増えない）
+    monkeypatch.setattr(co, "net_worths", lambda island, floor=True: {number: -10_000})
+    assert households.listed_equity(island, config, OWNERS) == (market, 0)
+
+
+def test_a_layer_that_holds_every_share_places_no_bid(game, base, switch):  # noqa: F811
+    """出ている株より多くは買えない。全部の株を持つ層は買いを出さない（売る人のいない買いの指値で
+    気配が上がらない）。"""
+    prices = stocks.price_steps(1000, 800, 1200, 4)
+    assert stocks.buy_steps(1_000_000, 1100, 100, prices, 0.6, limit=100) == []
+    orders = stocks.buy_steps(1_000_000, 1100, 90, prices, 0.6, limit=100)
+    assert orders and sum(count for _, count in orders) == 10
+    world, island, ctx, number, venue = market(game, base, switch)
+    rec = co.record(island, number)
+    rec[stocks.EARNINGS] = [shares.issued(rec) * 20] * 12  # 値踏みは値段より高い
+    assert shares.held(rec, OWNERS_NAME) == shares.issued(rec)
+    set_spare(game, island, OWNERS, 50_000_000)
+    set_spare(game, island, GENERAL, 0)
+    set_spare(game, island, ENGINEERS, 0)
+    stage = Stocks()
+    plan = make_plan(island, ctx)
+    assert quotes(plan.books[number], OWNERS_NAME, "buys") == []
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    assert rec[stocks.PRICE] == 1000 and island.stats["stocks.volume"] == 0
+
+
+def test_pledged_shares_stay_when_people_leave(game, base, switch, monkeypatch):  # noqa: F811
+    """株を担保に借りている資本家階級を出る人は、上場株を持って出ない（担保だけが出て借入が残らない
+    ように）。借入がなければ 1 人あたりの数で持って出る。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    layers = island.economy.households
+    held = shares.held(rec, OWNERS_NAME)
+    persons = layers[OWNERS]["persons"]
+    moved = persons // 4
+    assert moved > 0
+
+    def leave():
+        layers[OWNERS]["persons"] -= moved
+        layers[GENERAL]["persons"] += moved
+        households.move_people(island, {OWNERS: -moved})
+
+    monkeypatch.setattr(households, "pledged", lambda island, layer: 1000)
+    leave()
+    assert shares.held(rec, OWNERS_NAME) == held and shares.held(rec, GENERAL_NAME) == 0
+    monkeypatch.setattr(households, "pledged", lambda island, layer: 0)
+    before = layers[OWNERS]["persons"] + 0
+    leave()
+    took = held * moved // before
+    assert shares.held(rec, GENERAL_NAME) == took > 0
+    assert shares.held(rec, OWNERS_NAME) == held - took
+    assert shares.problems(island) == []

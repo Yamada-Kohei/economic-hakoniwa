@@ -285,11 +285,11 @@ def shortfall(island: IslandState, defs: Defs, config: GameConfig, layer: str) -
 def cheapness(price: int, value: int, cheap_from: float) -> float:
     """割安の度合い（SM-13）: 値段が値踏みの cheap_from より安ければ 1、値踏み以上なら 0、その間は
     なだらかに下がる。"""
+    if price >= value:  # 先に見る（cheap_from を 1 以上にしても、値踏み以上の値段では買わない）
+        return 0.0
     floor = value * cheap_from
     if price <= floor:
         return 1.0
-    if price >= value:
-        return 0.0
     return (value - price) / (value - floor)
 
 
@@ -329,15 +329,23 @@ def offer_steps(reference: int, discount: float, steps: int) -> list[int]:
 
 
 def buy_steps(
-    budget: int, value: int, held: int, prices: list[int], cheap_from: float
+    budget: int,
+    value: int,
+    held: int,
+    prices: list[int],
+    cheap_from: float,
+    limit: int | None = None,
 ) -> list[tuple[int, int]]:
     """段の買い注文（指値, 株数）: 値段 P で持ちたい株数は「budget × 割安の度合い ÷ P」。今の持ち株
     held を超える分を、高い値段から順に、値段の段ごとの注文にする（値段が下がるほど買いが
-    増える）。"""
+    増える）。limit は持てる株数の上限（出ている株の数）。ほかの人が持つ株より多くは注文しない
+    （全部の株を持つ層は買いを出さず、売る人のいない買いの指値で気配が上がることがない）。"""
     orders = []
     level = held
     for price in sorted(prices, reverse=True):
         want = max(held, int(budget * cheapness(price, value, cheap_from)) // max(1, price))
+        if limit is not None:
+            want = max(held, min(want, limit))
         if want > level:
             orders.append((price, want - level))
             level = want
