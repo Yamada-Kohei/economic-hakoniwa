@@ -297,6 +297,9 @@ market:
   sales_smoothing: 0.5  # 売れ行きの見込みを、前のターンに売れた量へ近づける割合
   inventory_turns: 2    # 産出物の在庫の目安（売れ行きの見込みの何ターン分）
   inventory_adjust: 0.25 # 在庫と目安の差を、1ターンに埋める割合
+  # 輸入に頼る原料を多めに持つ（W-331、既定は切）: 島が輸入している原料は、目安を turns ターン分にし、差を adjust の割合で
+  # 埋める。船の遅れで輸入が数ターン途切れても工場が止まらないように（現実の製鉄所は石炭を数週〜数か月分積む）
+  import_input_stock: {enabled: false, turns: 4, adjust: 0.5}
   # 売れ残りの値引き（MK-41）: 独立採算の売り手の作り終えた在庫が、ふだん持っておく在庫（売れ行きの見込み ×
   # inventory_turns）の clearance_ratio 倍を超えたまま clearance_turns 続いたら、超えた分だけを変動費から、
   # 売れ残るターンごとに band ずつ下げた指値で売り、変動費の clearance_floor 倍で止める（在庫処分は原価の
