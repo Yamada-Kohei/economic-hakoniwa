@@ -42,7 +42,7 @@ from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import BASIS, part, to_basis
 
 # 企業の記録（economy.firms）の欄。上場したターンは shares.LISTED
-PRICE = "price"  # 直近の 1 株の値段（約定がなければ気配。次の月の基準の値段。SM-09）
+PRICE = shares.PRICE  # 直近の 1 株の値段（約定がなければ気配。次の月の基準の値段。SM-09）
 EARNINGS = (
     "earnings"  # 直近の月ごとの連結の税引き後の利益（古い順。stocks.listing_profit_turns まで）
 )
@@ -50,7 +50,7 @@ INSOLVENT = "insolvent_turns"  # 上場企業の債務超過の続いた月数�
 WANTS = "wants_listing"  # お金が要るので上場したい印（付けたターン。出資を集める順の 1d が付ける）
 OFFERING = "offering"  # 予告した公募 {"amount": 集める額, "kind": 建てたい施設, "turn": 予告の月}
 OFFER_STOP = "offering_stop"  # 公募を取りやめた月（しばらく出し直さない）
-PRICES = "prices"  # 直近 stocks.takeover_turns か月の値段（国有化の値段に使う平均。SM-22）
+PRICES = shares.PRICES  # 取引所が動いた直近 stocks.takeover_turns か月の値段（SM-22）
 RAISE = "owners_raise"  # economy.finance: 資本家階級が出資に足りなかった額 {"amount", "turn"}
 # economy.finance の欄: {"closed": 取引所が閉じたターン,
 #   "license": 混合経済で民間の取引所を許した印}
@@ -259,8 +259,8 @@ def delist_reason(island: IslandState, config: GameConfig, number: int, worth: i
 
 def delist(rec: dict[str, Any]) -> None:
     """上場をやめる（SM-08）。株と株主は残り、非上場の扱いに戻る。"""
-    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES, OFFERING):
-        rec.pop(key, None)
+    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES):
+        rec.pop(key, None)  # 予告中の公募（OFFERING）は、段 stocks が取りやめとして片付ける
 
 
 # --- 公募増資（SM-15・16） ---------------------------------------------------------------
@@ -305,9 +305,12 @@ def offering_plan(
 
     取引所が動いている島の、上場企業か、上場の条件を満たす企業（上場と一緒に新しい株を出す。
     SM-06・07）。順は、同じ種類の施設を持つ企業 → 売り先 → 原料 → ほか（companies.relation）、
-    その中は番号の順。集める額は「その企業が出す出資 need_of(番号) − 企業の手元」で、時価総額の
-    stocks.offering_cap まで。その出資の見込みの利益率 return_of(番号) が、今の株の利益利回りを
-    stocks.offering_margin だけ上回るときだけ（上回らない公募は今の株主の 1 株の利益を薄める）。"""
+    その中は番号の順。集める額は「その企業が出す出資 need_of(番号) − 企業の手元」に、企業が払う
+    手数料（売買の手数料と、まだ上場していない企業は上場の料金）を足した額（手取りで出資に届く。
+    raise_for）で、時価総額の stocks.offering_cap まで。まだ上場していない企業は、上場の料金を今の
+    預金で払えるときだけ（払えない企業は次の月に上場できない）。その出資の見込みの利益率
+    return_of(番号) が、今の株の利益利回りを stocks.offering_margin だけ上回るときだけ（上回らない
+    公募は今の株主の 1 株の利益を薄める）。"""
     if not enabled(config) or not exchange_open(island, defs, config, turn):
         return None
     worths = co.net_worths(island)
@@ -325,8 +328,8 @@ def offering_plan(
         rows.append((0 if kind in kinds else co.relation(defs, kinds, kind), number, worth))
     margin = config.get("stocks.offering_margin")
     for _, number, worth in sorted(rows):
-        amount = need_of(number) - co.spare(island, number)
-        if amount <= 0:
+        short = need_of(number) - co.spare(island, number)
+        if short <= 0:
             continue
         rec = co.record(island, number)
         assert rec is not None
@@ -335,12 +338,24 @@ def offering_plan(
         else:
             value = fair_value(island, config, number, base_premium(config), worth)
             cap = value * shares.issued(rec)
+            fee = listing_fee(config, cap)
+            if not can_pay(island, co.entity(number), fee):
+                continue
+            short += fee  # 上場の料金を払った後の手元で数える
+        amount = raise_for(config, short)
         if amount > cap * config.get("stocks.offering_cap"):
             continue
         if return_of(number) < earnings_yield(island, config, number, worth) + margin:
             continue
         return number, amount
     return None
+
+
+def raise_for(config: GameConfig, net: int) -> int:
+    """手取りで net が残るように集める額: 企業が払う売買の手数料（stocks.fee）の分を足す（切り
+    上げ。手数料は切り捨てなので、この額かそれ以上が集まれば手取りは net 以上）。"""
+    fee = to_basis(config.get("stocks.fee"))
+    return -(-net * BASIS // max(1, BASIS - fee))
 
 
 def announce_offering(island: IslandState, number: int, amount: int, kind: str, turn: int) -> None:

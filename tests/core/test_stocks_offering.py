@@ -59,8 +59,11 @@ def test_a_listed_firm_can_raise_what_its_cash_does_not_cover(game, base, switch
     cap = stocks.market_cap(island, number)
     give(island, co.entity(number), 100_000)
     need = 100_000 + cap // 10
-    # 集めるのは「出す出資 − 企業の手元」
-    assert plan_for(game, island, ctx, kind, need) == (number, cap // 10)
+    # 集めるのは「出す出資 − 企業の手元」に、企業が払う売買の手数料を足した額（手取りで届く）
+    amount = stocks.raise_for(config, cap // 10)
+    assert amount > cap // 10
+    assert amount - stocks.trade_fee(config, amount) >= cap // 10
+    assert plan_for(game, island, ctx, kind, need) == (number, amount)
     # 手元で足りる企業は公募しない
     assert plan_for(game, island, ctx, kind, 100_000) is None
     # 時価総額の stocks.offering_cap を超える額は集めない
@@ -99,13 +102,57 @@ def test_a_firm_that_could_list_announces_and_asks_to_list(game, base, switch): 
     for key in island.economy.firms:
         if int(key) != number:
             island.economy.firms[key][stocks.EARNINGS] = [-1] * 12
+    config = game.config
     give(island, co.entity(number), 0)
     worth = co.net_worths(island)[number]
-    assert stocks.meets_listing(island, game.config, number, ctx.turn, worth)
-    found = plan_for(game, island, ctx, kind, 50_000)
-    assert found == (number, 50_000)
+    assert stocks.meets_listing(island, config, number, ctx.turn, worth)
+    # 上場の料金を今の預金で払えない企業は、公募を予告しない（次の月に上場できない）
+    assert plan_for(game, island, ctx, kind, 50_000) is None
+    value = stocks.fair_value(island, config, number, stocks.base_premium(config), worth)
+    fee = stocks.listing_fee(config, value * shares.issued(rec))
+    assert fee > 0
+    have = 10 * fee
+    give(island, co.entity(number), have)
+    worth = co.net_worths(island)[number]
+    value = stocks.fair_value(island, config, number, stocks.base_premium(config), worth)
+    fee = stocks.listing_fee(config, value * shares.issued(rec))
+    assert 0 < fee < have
+    # 集める額は、上場の料金を払った後の手元で数え、売買の手数料の分を足す
+    found = plan_for(game, island, ctx, kind, have + 50_000)
+    assert found == (number, stocks.raise_for(config, 50_000 + fee))
     stocks.announce_offering(island, number, 50_000, kind, ctx.turn)
     assert rec[stocks.WANTS] == ctx.turn and stocks.OFFERING in rec
+
+
+def test_an_unlisted_firm_that_cannot_list_does_not_announce_again(game, base, switch):  # noqa: F811
+    """予告の次の月に上場できなかった企業の公募は取りやめ、しばらく出し直さない（毎月予告し直して
+    ほかの企業の公募や共同出資をふさがない）。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch, listings_per_turn=0)
+    rec = co.record(island, number)
+    del rec[shares.LISTED]
+    del rec[stocks.PRICE]
+    stocks.announce_offering(island, number, 50_000, kind_of(island, number), ctx.turn - 1)
+    assert stocks.WANTS in rec
+    stage = Stocks()
+    plan = stage.collect(island, ctx)
+    assert number not in plan.books
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    assert stocks.OFFERING not in rec and stocks.WANTS not in rec
+    assert rec[stocks.OFFER_STOP] == ctx.turn
+    assert not stocks.can_offer(island, game.config, number, ctx.turn)
+    assert [e.kind for e in island.log if e.kind == "stock_offering_dropped"]
+
+
+def test_a_delisted_firm_drops_its_offering(game, base, switch, monkeypatch):  # noqa: F811
+    """予告の次の月に上場をやめる企業の公募は、取りやめの記録を残して消える。"""
+    world, island, ctx, number, venue, rec = offered(game, base, switch)
+    monkeypatch.setattr(stocks, "delist_reason", lambda *a, **k: "delist_no_facility")
+    stage = Stocks()
+    plan = stage.collect(island, ctx)
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    assert not shares.is_listed(rec)
+    assert stocks.OFFERING not in rec and rec[stocks.OFFER_STOP] == ctx.turn
+    assert [e.kind for e in island.log if e.kind == "stock_offering_dropped"]
 
 
 # --- 売り出しと払い込み（SM-15） -----------------------------------------------------
@@ -252,6 +299,10 @@ def test_entry_announces_an_offering_before_pooling(game, base, switch, monkeypa
     reason, _ = EntryExit()._finance(island, ctx, amount, 10**12, kind)
     assert reason == "owners_short" and stocks.OFFERING not in rec
     switch()
+    # 居抜きの買い取りの出資には、公募も、資本家階級が株を売る道も使わない（新しい施設だけ）
+    reason, _ = EntryExit()._finance(island, ctx, amount, 10**12, kind, buyout=True)
+    assert reason == "owners_short" and stocks.OFFERING not in rec
+    assert stocks.RAISE not in island.economy.finance
     reason, args = EntryExit()._finance(island, ctx, amount, 10**12, kind)
     assert reason == "offering_announced"
     offer = rec[stocks.OFFERING]
@@ -305,12 +356,15 @@ def test_an_offering_is_dropped_when_the_exchange_is_closed(game, base, switch):
     """予告の次の月に取引所が動いていなければ、上場企業の公募は取りやめ（しばらく出し直さない）。"""
     world, island, ctx, number, venue, rec = offered(game, base, switch)
     venue.workers = 0  # 職員のいない取引所は動かない
+    rec[stocks.PRICES] = [900, 1000]
     stage = Stocks()
     plan = stage.collect(island, ctx)
     assert not plan.open and plan.books == {}
     stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
     assert stocks.OFFERING not in rec and rec[stocks.OFFER_STOP] == ctx.turn
-    assert [e.kind for e in island.log if e.kind == "stock_offering_cancelled"]
+    assert [e.kind for e in island.log if e.kind == "stock_offering_dropped"]
+    # 取引所が動かなかった月の値段は、国有化の値段の平均に数えない
+    assert rec[stocks.PRICES] == [900, 1000]
 
 
 def test_capitalists_sell_shares_to_fund_a_new_firm(game, base, switch, monkeypatch):  # noqa: F811
@@ -365,6 +419,24 @@ def test_capitalists_sell_shares_to_fund_a_new_firm(game, base, switch, monkeypa
     assert shares.held(rec, OWNERS_NAME) == held and stocks.RAISE not in finance
 
 
+def test_capitalists_do_not_buy_while_they_raise_money(game, base, switch, monkeypatch):  # noqa: F811
+    """出資のお金を作るために株を売る月は、資本家階級は預金で株を買わない。"""
+    import hakoniwa_core.modules.stocks as module
+
+    world, island, ctx, number, venue = listed_firm(game, base, switch, asset_floor=0.0)
+    rec = co.record(island, number)
+    rec[stocks.EARNINGS] = [shares.issued(rec) * 20] * 12  # 値踏みは値段よりずっと高い
+    count = shares.held(rec, OWNERS_NAME) // 2
+    shares.transfer(island, number, OWNERS_NAME, GENERAL_NAME, count, "equity_transfer")
+    give(island, OWNERS_NAME, 50_000_000)
+    monkeypatch.setattr(module, "SOURCES", [module.household_orders])
+    plan = Stocks().collect(island, ctx)
+    assert [q for q in plan.books[number].buys if q.holder == OWNERS_NAME]
+    island.economy.finance[stocks.RAISE] = {"amount": 90_000, "turn": ctx.turn - 1}
+    plan = Stocks().collect(island, ctx)
+    assert not [q for q in plan.books[number].buys if q.holder == OWNERS_NAME]
+
+
 # --- 国有化の値段（SM-22） -----------------------------------------------------------
 
 
@@ -401,3 +473,24 @@ def test_a_listed_firm_is_nationalized_at_the_average_market_value(game, base, s
     assert got + ledger.money(island, OWNERS_NAME) - owners == price
     assert co.record(island, number) is None
     books_ok(game, island)
+
+
+def test_a_split_keeps_the_market_value(game, base, switch):  # noqa: F811
+    """上場した後に株を分けると、1 株の値段の記録も同じだけ割る（時価総額と国有化の値段は同じ）。
+    上場企業が新しい株を出すときは市場の値段で数える。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    rec[stocks.PRICE] = 3000
+    rec[stocks.PRICES] = [2400, 3000]
+    cap, average = stocks.market_cap(island, number), stocks.average_cap(island, number)
+    issued = shares.issued(rec)
+    terms = shares.issue_terms(island, number, game.config.get("stocks.par"), [GENERAL_NAME])
+    assert terms == shares.Terms(3000 * issued, issued, False)
+    assert terms.shares_for(30_000) == 10
+    # 1 株の値段が額面より高いので、新しい株を出す前に株を分ける
+    terms = shares.prepare_issue(island, number, game.config.get("stocks.par"), [GENERAL_NAME])
+    assert shares.issued(rec) == issued * 3
+    assert rec[stocks.PRICE] == 1000 and rec[stocks.PRICES] == [800, 1000]
+    assert stocks.market_cap(island, number) == cap
+    assert stocks.average_cap(island, number) == average
+    assert terms.shares_for(30_000) == 30

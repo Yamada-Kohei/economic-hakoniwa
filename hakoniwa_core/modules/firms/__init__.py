@@ -1963,6 +1963,7 @@ class EntryExit(IslandStage):
         target: Facility | None = None,
         exclude: int | None = None,
         prefer: int | None = None,
+        buyout: bool = False,
     ) -> list[tuple[str, int, int]] | tuple[str, dict[str, Any]]:
         """出資と建設資金の融資の組み立て: [(銀行, 借りる額, 金利)]（出資は amount − 借りる額の合
         計）。資産を持つ層が出資しきれないか、審査に通らなければ、そのわけ（わけと引数の組）。
@@ -1973,8 +1974,11 @@ class EntryExit(IslandStage):
         （W-186 回3）。
 
         exclude は出資させない企業の番号（居抜きの売りで、売りに出した施設の元の企業。FM-60）。
-        prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。"""
+        prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。buyout は居抜きの
+        買い取り（公募増資と、資本家階級が株を売って出資に充てる道は、新しい施設だけ。設計書 16
+        SM-15・16）。"""
         config = ctx.config
+        fresh = bool(kind) and target is None and not buyout  # 新しい施設を建てる出資
         island.scratch.pop(ENTRY_PLEDGE, None)
         island.scratch.pop(ENTRY_POOL, None)
         want = amount - round_money(amount * config.get("firms.equity_share"))
@@ -2056,10 +2060,13 @@ class EntryExit(IslandStage):
         if kind and target is None and investor is None and have < amount - loan:
             # 公募増資（設計書 16 SM-15・16）: 1 社でも資本家階級でも出せないとき、上場企業（と上場
             # できる企業）が新しい株を売って集める。予告だけして、この月は建てない（売り出すのは
-            # 次の月の段 stocks。集まれば、その月の参入でその企業が出す）。共同出資より先に試す
-            announced = self._announce_offering(
-                island, ctx, kind, amount, earnings, loan_for, pieces, exclude
-            )
+            # 次の月の段 stocks。集まれば、その月の参入でその企業が出す）。共同出資より先に試す。
+            # 居抜きの買い取りには使わない（新しい施設だけ）
+            announced = None
+            if fresh:
+                announced = self._announce_offering(
+                    island, ctx, kind, amount, earnings, loan_for, pieces, exclude
+                )
             if announced is not None:
                 island.scratch["entry_investor"] = None
                 return ("offering_announced", announced)
@@ -2077,7 +2084,7 @@ class EntryExit(IslandStage):
                 return ("credit_crunch", {"turn": min(stopped) - 1})
             pledged = sum(p for _, p, _ in pledge_plan)
             args = {"need": amount - loan, "have": have, "loan": loan, "pledge": pledged}
-            if kind and target is None:
+            if fresh:
                 # 資本家階級は、足りない分の上場株を次の月に売りに出す（設計書 16 SM-16）
                 stocks.note_owners_raise(island, config, amount - loan - have, ctx.turn)
             return ("owners_short", args)
@@ -2645,7 +2652,7 @@ class EntryExit(IslandStage):
         exclude = (
             int(before[5:]) if isinstance(before, str) and before.startswith("firm:") else None
         )
-        plan = self._finance(island, ctx, amount, earnings, f.kind, exclude=exclude)
+        plan = self._finance(island, ctx, amount, earnings, f.kind, exclude=exclude, buyout=True)
         if isinstance(plan, tuple):
             return False
         payer, firm = island.scratch.pop("entry_investor", None) or (household(OWNERS), None)

@@ -202,6 +202,8 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             ):
                 books[number].sells.append(Quote(holder, count, price))
         money = stocks.investable(island, defs, config, layer) * BASIS // (BASIS + fee)
+        if layer == OWNERS and stocks.owners_raise(island, ctx.turn) > 0:
+            money = 0  # 出資のお金を作るために株を売る月は、預金で株を買わない（SM-16）
         if money <= 0 or not open_books:
             continue
         ratios = {n: values[n] / max(1, books[n].reference) for n in open_books}
@@ -412,11 +414,13 @@ class Stocks(WorldStage):
                 volume += traded
                 value += traded * outcome.price
                 fees += paid
+            # 取引所が動いた月は、売り買いのなかった銘柄もその月の値段として記録する（国有化の
+            # 値段の平均。取引所が動かなかった月は数えない）
+            for number in stocks.listed(island):
+                rec = co.record(island, number)
+                assert rec is not None
+                stocks.record_price(config, rec)
         _drop_offerings(island, ctx)  # 板に載った公募は _issue が片付けている
-        for number in stocks.listed(island):  # 売り買いのなかった月も、その月の値段として記録する
-            rec = co.record(island, number)
-            assert rec is not None
-            stocks.record_price(config, rec)
         if stocks.owners_raise(island, ctx.turn):  # 売りに出した（か、売れる株がなかった）ので消す
             island.economy.finance.pop(stocks.RAISE, None)
         if venue is not None:
@@ -550,20 +554,20 @@ def _issue(
 
 
 def _drop_offerings(island: IslandState, ctx: StageContext) -> None:
-    """前の月までに予告したのに、この月の板に載らなかった公募を片付ける。上場企業（取引所が動か
-    なかった・上場をやめる月）は取りやめ。まだ上場していない企業（上場の順番が来なかった）は予告を
-    消すだけで、同じ月の参入の段がまた予告できる。"""
+    """前の月までに予告したのに、この月の板に載らなかった公募を取りやめる: 取引所が動かなかった・
+    上場をやめた・まだ上場していない企業がこの月に上場できなかった。どれも取りやめた月を残し、
+    stocks.offering_retry_turns は出し直さない（上場できない企業が毎月予告し直して、ほかの企業の
+    公募や共同出資をふさがない）。"""
     for key, rec in island.economy.firms.items():
         offer = rec.get(stocks.OFFERING)
         if offer is None or offer["turn"] >= ctx.turn:
             continue
         del rec[stocks.OFFERING]
-        if shares.is_listed(rec):
-            rec[stocks.OFFER_STOP] = ctx.turn
-            name = co.display_name(island, ctx.defs, int(key))
-            island.log.append(LogEntry("stock_offering_cancelled", {"firm": name}))
-        else:
+        rec[stocks.OFFER_STOP] = ctx.turn
+        if not shares.is_listed(rec):
             rec.pop(stocks.WANTS, None)
+        name = co.display_name(island, ctx.defs, int(key))
+        island.log.append(LogEntry("stock_offering_dropped", {"firm": name}))
 
 
 def _delist(island: IslandState, ctx: StageContext) -> None:

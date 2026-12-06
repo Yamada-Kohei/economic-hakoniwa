@@ -38,6 +38,8 @@ from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, IslandState
 SHARES = "shares"  # 企業の記録: 株主の名簿 {主体: 株数}
 ISSUED = "issued"  # 企業の記録: 出した株の合計（名簿の株数の和）
 LISTED = "listed"  # 企業の記録: 上場したターン（なければ非上場。上場は段 1 の 1b で作る）
+PRICE = "price"  # 企業の記録: 上場株の直近の 1 株の値段（economy/stocks.py が書く）
+PRICES = "prices"  # 企業の記録: 上場株の直近の月々の 1 株の値段（economy/stocks.py が書く）
 
 HOLDER_PREFIXES = ("hh:", "firm:", "bank:", "nr:")
 
@@ -110,11 +112,16 @@ def move(rec: dict[str, Any], source: str, target: str, count: int) -> None:
 
 
 def split_shares(rec: dict[str, Any], times: int) -> None:
-    """今の株を等しく times 倍に分ける（株式分割。株主の割合は変わらない）。"""
+    """今の株を等しく times 倍に分ける（株式分割。株主の割合は変わらない）。上場株の 1 株の値段の
+    記録（直近の値段と月々の値段）も同じだけ割る（時価総額は変わらない）。"""
     if times <= 1 or not register(rec):
         return
     rec[SHARES] = {holder: count * times for holder, count in register(rec).items()}
     rec[ISSUED] = issued(rec) * times
+    if PRICE in rec:
+        rec[PRICE] = max(1, rec[PRICE] // times)
+    if PRICES in rec:
+        rec[PRICES] = [max(1, price // times) for price in rec[PRICES]]
 
 
 def split(amount: int, table: Mapping[str, int], rotate: int = 0) -> list[tuple[str, int]]:
@@ -284,6 +291,9 @@ def issue_terms(island: IslandState, number: int, par: int, buyers: Iterable[str
     rec = _record(island, number)
     buyers = set(buyers)
     table = register(rec)
+    if table and is_listed(rec) and rec.get(PRICE, 0) > 0:
+        # 上場株は市場の値段で出す（前からの株主の持ち分を、市場の値打ちで薄めない）
+        return Terms(rec[PRICE] * issued(rec), issued(rec), False)
     worth = co.net_worths(island).get(number, 0)
     if not table:
         if worth <= 0 and not paid_in(island, number):
