@@ -383,6 +383,17 @@ def test_producible_goods_follow_resources_and_inputs(game):
     assert {"steel", "machinery"} <= both and "stone" not in both
 
 
+def test_producible_goods_follow_climate(game):
+    """気候帯を渡すと、その気候で使えない作り方（寒冷の綿・嗜好品）は数えず、使えない作り方を並べる。"""
+    assert {"cotton", "luxury_crop"} <= fac.producible_goods(game.defs, [])
+    cold = fac.producible_goods(game.defs, [], "cold")
+    assert "grain" in cold and not {"cotton", "luxury_crop", "clothing"} & cold
+    unusable = fac.climate_unusable_recipes(game.defs, "cold")
+    assert "farm:luxury_crop" in unusable and "farm:cotton" in unusable
+    assert "farm:default" not in unusable
+    assert fac.climate_unusable_recipes(game.defs, None) == []
+
+
 def test_orders_run_in_turn(game):
     island = make_island(game)
     add(island, "government_office", 5, 5, workers=5000)  # 行政力 5000 × 0.001 = 5
