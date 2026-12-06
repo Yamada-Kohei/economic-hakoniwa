@@ -1,0 +1,165 @@
+{
+ "name": "shares-1a-new-1206",
+ "commit": "0f145a5f736d958d29a46eab1d4bf4b3e906d8e3",
+ "pool": "any",
+ "files": [
+  "shares_1a_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "new-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-plan-s1"
+   ],
+   "summary": [
+    "new-plan-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-plan-s1"
+   ]
+  },
+  {
+   "name": "new-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "new-plan-s2"
+   ],
+   "summary": [
+    "new-plan-s2.fp.json"
+   ],
+   "large": [
+    "raw-new-plan-s2"
+   ]
+  },
+  {
+   "name": "new-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-none-s1"
+   ],
+   "summary": [
+    "new-none-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-none-s1"
+   ]
+  },
+  {
+   "name": "new-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-small-s1"
+   ],
+   "summary": [
+    "new-small-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-small-s1"
+   ]
+  },
+  {
+   "name": "new-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-independent-s1"
+   ],
+   "summary": [
+    "new-independent-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-independent-s1"
+   ]
+  },
+  {
+   "name": "new-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-open-s1"
+   ],
+   "summary": [
+    "new-open-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-open-s1"
+   ]
+  },
+  {
+   "name": "new-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "new-war-s1"
+   ],
+   "summary": [
+    "new-war-s1.fp.json"
+   ],
+   "large": [
+    "raw-new-war-s1"
+   ]
+  },
+  {
+   "name": "new-pool-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "new-pool-s3",
+    "--pool"
+   ],
+   "summary": [
+    "new-pool-s3.fp.json"
+   ],
+   "large": [
+    "raw-new-pool-s3"
+   ]
+  }
+ ]
+}

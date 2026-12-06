@@ -1,0 +1,165 @@
+{
+ "name": "shares-1a-old-1206",
+ "commit": "6063f4590fc1be776e7d4f4f3acef49f4c6a02d0",
+ "pool": "any",
+ "files": [
+  "shares_1a_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "old-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-plan-s1"
+   ],
+   "summary": [
+    "old-plan-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-plan-s1"
+   ]
+  },
+  {
+   "name": "old-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "old-plan-s2"
+   ],
+   "summary": [
+    "old-plan-s2.fp.json"
+   ],
+   "large": [
+    "raw-old-plan-s2"
+   ]
+  },
+  {
+   "name": "old-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-none-s1"
+   ],
+   "summary": [
+    "old-none-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-none-s1"
+   ]
+  },
+  {
+   "name": "old-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-small-s1"
+   ],
+   "summary": [
+    "old-small-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-small-s1"
+   ]
+  },
+  {
+   "name": "old-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-independent-s1"
+   ],
+   "summary": [
+    "old-independent-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-independent-s1"
+   ]
+  },
+  {
+   "name": "old-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-open-s1"
+   ],
+   "summary": [
+    "old-open-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-open-s1"
+   ]
+  },
+  {
+   "name": "old-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old-war-s1"
+   ],
+   "summary": [
+    "old-war-s1.fp.json"
+   ],
+   "large": [
+    "raw-old-war-s1"
+   ]
+  },
+  {
+   "name": "old-pool-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "old-pool-s3",
+    "--pool"
+   ],
+   "summary": [
+    "old-pool-s3.fp.json"
+   ],
+   "large": [
+    "raw-old-pool-s3"
+   ]
+  }
+ ]
+}
