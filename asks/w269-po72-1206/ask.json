@@ -1,0 +1,278 @@
+{
+  "name": "w269-po72-1206",
+  "commit": "c02a9a7c0b0e210b8104927327b1de403fefc317",
+  "pool": "any",
+  "files": [
+    "po72_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "w269p-off-plan-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-plan-s1.json"
+      ],
+      "summary": [
+        "w269p-off-plan-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-plan-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-plan-s1.json"
+      ],
+      "summary": [
+        "w269p-on-plan-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-plan-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-plan-s2.json"
+      ],
+      "summary": [
+        "w269p-off-plan-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-plan-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-plan-s2.json"
+      ],
+      "summary": [
+        "w269p-on-plan-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-plan-s3",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-plan-s3.json"
+      ],
+      "summary": [
+        "w269p-off-plan-s3.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-plan-s3",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-plan-s3.json"
+      ],
+      "summary": [
+        "w269p-on-plan-s3.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-independent-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-independent-s1.json"
+      ],
+      "summary": [
+        "w269p-off-independent-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-independent-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-independent-s1.json"
+      ],
+      "summary": [
+        "w269p-on-independent-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-independent-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-independent-s2.json"
+      ],
+      "summary": [
+        "w269p-off-independent-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-independent-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-independent-s2.json"
+      ],
+      "summary": [
+        "w269p-on-independent-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-none-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "none",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-none-s1.json"
+      ],
+      "summary": [
+        "w269p-off-none-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-none-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "none",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-none-s1.json"
+      ],
+      "summary": [
+        "w269p-on-none-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-off-none-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "none",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-off-none-s2.json"
+      ],
+      "summary": [
+        "w269p-off-none-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269p-on-none-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "none",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269p-on-none-s2.json"
+      ],
+      "summary": [
+        "w269p-on-none-s2.json"
+      ],
+      "large": []
+    }
+  ]
+}
