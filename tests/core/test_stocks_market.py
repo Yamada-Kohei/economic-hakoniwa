@@ -14,6 +14,7 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import (
+    ENGINEERS,
     GENERAL,
     OWNERS,
     Payer,
@@ -27,6 +28,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.households import living_keep, owners_spare
 from hakoniwa_core.modules.accounts import Accounts
+from hakoniwa_core.modules.companies import FirmsFunds
 from hakoniwa_core.modules.stocks import (
     SOURCES,
     Book,
@@ -46,6 +48,7 @@ from tests.core.test_finance import books_ok, context, open_books
 
 OWNERS_NAME = household(OWNERS)
 GENERAL_NAME = household(GENERAL)
+ENGINEERS_NAME = household(ENGINEERS)
 
 
 @pytest.fixture
@@ -213,14 +216,15 @@ def test_exchange_hires_by_its_fee_income_and_leaves_when_it_cannot_pay(game, ba
     assert stocks.staff_wanted(island, config, defs, venue) == full
     venue.economy[stocks.FEES] = [wages // 2]
     assert stocks.staff_wanted(island, config, defs, venue) == -(-full // 2)
-    # 手数料で賃金を払えない月が続けば撤退
+    # 手数料（この月の記録）で賃金を払えない月が続けば撤退
     limit = config.get("stocks.exchange_exit_turns")
+    venue.economy[stocks.FEES] = [0]
     for month in range(limit):
         island.scratch.pop("flows", None)
         books.add(island, venue.id, books.WAGES, 1000)
         assert stocks.exit_signal(island, config, venue) is (month == limit - 1)
     venue.economy["loss_streak"] = 0
-    books.add(island, venue.id, books.SALES, 5000)
+    stocks.record_fees(venue, 5000)
     assert stocks.exit_signal(island, config, venue) is False
     assert venue.economy["loss_streak"] == 0
 
@@ -483,13 +487,36 @@ def test_listed_firms_leave_the_board_when_insolvent_or_without_facilities(  # n
     assert [e.args["reason"] for e in island.log if e.kind == "stock_delisted"] == [
         "delist_insolvent"
     ]
-    # 建った施設がなくなった企業
+    # 建った施設がなくなった企業は、その月の売り買いの前に外す（板を作らず、買い手がいても動かない）
     monkeypatch.setattr(co, "net_worths", real)
     rec[shares.LISTED], rec[stocks.PRICE] = ctx.turn, 1000
     for f in co.members(island, number):
         f.built = False
-    month()
-    assert not shares.is_listed(rec)
+
+    def buyer(island, ctx, book_of):
+        if number in book_of:
+            book_of[number].buys.append(Quote(GENERAL_NAME, 10, 1200))
+            book_of[number].sells.append(Quote(OWNERS_NAME, 10, 900))
+
+    SOURCES.append(buyer)
+    try:
+        general = ledger.money(island, GENERAL_NAME)
+        assert number not in stage.collect(island, ctx).books
+        month()
+        assert not shares.is_listed(rec) and shares.register(rec) == table
+        assert ledger.money(island, GENERAL_NAME) == general
+        # 債務超過がこの月で決めた月数に届く企業も、売り買いの前に外す
+        rec[shares.LISTED], rec[stocks.PRICE], rec[stocks.INSOLVENT] = ctx.turn, 1000, 1
+        for f in co.members(island, number):
+            f.built = True
+        monkeypatch.setattr(
+            co, "net_worths", lambda isl, floor=True: {**real(isl), number: 0 if floor else -5}
+        )
+        assert number not in stage.collect(island, ctx).books
+        month()
+        assert not shares.is_listed(rec) and ledger.money(island, GENERAL_NAME) == general
+    finally:
+        SOURCES.remove(buyer)
 
 
 # --- 決算 -------------------------------------------------------------------------
@@ -507,3 +534,155 @@ def test_fees_reach_the_profit_of_the_next_month(game, base, switch):  # noqa: F
     book = next(b for b in island.books if b.facility == venue.id)
     assert book.items[books.SALES] == fee
     assert books.LATE not in venue.economy
+
+
+def test_a_fee_paid_by_a_firm_stays_with_that_firm(game, base, switch):  # noqa: F811
+    """企業が払った手数料は、企業の記録にためて次の月の決算でその企業の施設の費用にする。払った月の
+    後で施設が売りに出ても、ほかの企業には付かない。その月の帳簿（GDP）には、どちらの側にも載せない。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    give(island, co.entity(number), 500_000)
+    open_books(island)
+    flows = copy.deepcopy(books.facility_items(island))
+    paid = stocks.charge(island, game.config, venue, co.entity(number), 20_000)
+    assert paid == 20_000
+    assert rec[books.LATE] == {books.PURCHASES: 20_000}
+    assert venue.economy[books.LATE] == {books.SALES: 20_000}
+    assert books.facility_items(island) == flows  # その月の帳簿には載せない
+    books_ok(game, island)
+    # 施設のない企業が払っても、帳簿の両側は合ったまま（どちらにも載らない）
+    members = [f for f in co.members(island, number) if f.built]
+    lead = min(members, key=lambda f: f.id)
+    assert stocks.lead_facility(island, number) is lead
+    # いちばん若い施設が閉鎖の途中なら、次の施設に付ける（売られてほかの企業の費用にならない）
+    if len(members) > 1:
+        lead.economy["closing"] = ctx.turn
+        other = stocks.lead_facility(island, number)
+        assert other is not None and other is not lead
+        assert stocks.take_late(island) == {other.id: {books.PURCHASES: 20_000}}
+    else:
+        assert stocks.take_late(island) == {lead.id: {books.PURCHASES: 20_000}}
+    assert books.LATE not in rec
+    # 施設がなくなった企業の分は消える
+    stocks.charge(island, game.config, venue, co.entity(number), 1_000)
+    for f in co.members(island, number):
+        f.built = False
+    assert stocks.take_late(island) == {} and books.LATE not in rec
+
+
+def test_the_firm_fee_enters_the_next_accounts(game, base, switch):  # noqa: F811
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    give(island, co.entity(number), 500_000)
+    stocks.charge(island, game.config, venue, co.entity(number), 20_000)
+    lead = stocks.lead_facility(island, number)
+    island.scratch.clear()
+    island.books.clear()
+    plain = copy.deepcopy(island)
+    del co.record(plain, number)[books.LATE]
+    Accounts().run_island(island, context(game, world, "accounts"))
+    Accounts().run_island(plain, context(game, world, "accounts"))
+    with_fee = next(b for b in island.books if b.facility == lead.id).items
+    without = next(b for b in plain.books if b.facility == lead.id).items
+    assert with_fee.get(books.PURCHASES, 0) == without.get(books.PURCHASES, 0) + 20_000
+
+
+# --- 見直しで塞いだ穴（ネオン、掲示板 #8534） -----------------------------------------
+
+
+def test_a_fill_that_cannot_settle_moves_nothing_and_leaves_the_price(game, base, switch):  # noqa: F811
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    table = dict(shares.register(rec))
+    open_books(island)
+    money = {h: ledger.money(island, h) for h in (OWNERS_NAME, GENERAL_NAME)}
+    # 取引所で売り買いできない主体（担保で取った株を売る銀行は 1d）: 例外にせず、何も動かさない
+    assert not stocks.can_trade(number, "bank:1") and not stocks.can_trade(
+        number, co.entity(number)
+    )
+    assert stocks.can_trade(number, OWNERS_NAME) and stocks.can_trade(number, ledger.GOV)
+    for buyer, seller in (("bank:1", OWNERS_NAME), (co.entity(number), OWNERS_NAME)):
+        outcome = run_month(
+            island, ctx, number, [Quote(buyer, 10, 1200)], [Quote(seller, 10, 1000)]
+        )
+        assert outcome.volume == 10
+        assert shares.register(rec) == table and rec[stocks.PRICE] == 1000
+        assert {h: ledger.money(island, h) for h in money} == money
+    # お金のない買い手: 板寄せではかみ合うが受け渡せない。成り立たなかった値段を残さない
+    give(island, ENGINEERS_NAME, 0)
+    outcome = run_month(
+        island, ctx, number, [Quote(ENGINEERS_NAME, 10, 1200)], [Quote(OWNERS_NAME, 10, 1100)]
+    )
+    assert outcome.volume == 10 and outcome.price != 1000
+    assert shares.register(rec) == table and rec[stocks.PRICE] == 1000
+    assert island.stats["stocks.volume"] == 0 and island.stats["stocks.fees"] == 0
+    # かみ合わなかった月は気配が次の基準になる（SM-09）
+    run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 900)], [Quote(OWNERS_NAME, 10, 1100)])
+    assert rec[stocks.PRICE] == 1000 and island.stats["stocks.volume"] == 0
+    run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 800)], [Quote(OWNERS_NAME, 10, 1100)])
+    assert rec[stocks.PRICE] == 950
+    books_ok(game, island)
+
+
+def test_a_buyer_can_spend_its_last_coin_when_the_fee_rounds_to_nothing(game, base, switch):  # noqa: F811
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    rec = co.record(island, number)
+    rec[stocks.PRICE] = 100
+    give(island, ENGINEERS_NAME, 100)
+    assert funds.available(island, Payer(ENGINEERS_NAME)) == 100
+    # 代金 100 の手数料は切り捨てで 0。預金 100 でちょうど 1 株買える
+    outcome = run_month(
+        island, ctx, number, [Quote(ENGINEERS_NAME, 1, 100)], [Quote(OWNERS_NAME, 1, 100)]
+    )
+    assert outcome.volume == 1 and shares.held(rec, ENGINEERS_NAME) == 1
+    assert ledger.money(island, ENGINEERS_NAME) == 0
+
+
+def test_a_firm_that_cannot_pay_the_listing_fee_does_not_list(game, base, switch):  # noqa: F811
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    give(island, OWNERS_NAME, 0)  # 資本家階級の預金が暮らしの分を割る → 上場のきっかけ
+    first = pick_listings(island, ctx)
+    assert len(first) == 1
+    number = first[0]
+    give(island, co.entity(number), 0)
+    # 料金を払えない企業は飛ばし、次の企業が上場する
+    second = pick_listings(island, ctx)
+    assert second and second != first
+    cash = ledger.money(island, facility_entity(venue.id))
+    stage = Stocks()
+    plan = stage.collect(island, ctx)
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    assert not shares.is_listed(co.record(island, number))
+    listed = co.record(island, second[0])
+    assert shares.is_listed(listed)
+    fee = stocks.listing_fee(game.config, listed[stocks.PRICE] * shares.issued(listed))
+    assert fee > 0 and ledger.money(island, facility_entity(venue.id)) == cash + fee
+
+
+def test_this_months_profit_is_recorded_before_the_listing_review(game, base, switch):  # noqa: F811
+    """連結の利益は企業の資金の段が記録する。同じ月の段 stocks の審査と初めの値段は、この月の利益
+    まで見る（この月に大きな赤字を出した企業は上場しない）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    number = firms[0]
+    rec = co.record(island, number)
+    months = game.config.get("stocks.listing_profit_turns")
+    before = list(rec[stocks.EARNINGS])
+    assert number in stocks.candidates(island, game.config, ctx.turn)
+    rec["profit"], rec["tax"] = -sum(before) - 1_000, 0
+    stocks.record_earnings(island, game.config)
+    assert rec[stocks.EARNINGS][-1] == -sum(before) - 1_000
+    assert len(rec[stocks.EARNINGS]) == max(12, months)
+    assert number not in stocks.candidates(island, game.config, ctx.turn)
+    # 段 stocks はもう利益の記録を足さない
+    kept = list(rec[stocks.EARNINGS])
+    stage = Stocks()
+    plan = stage.collect(island, ctx)
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    assert rec[stocks.EARNINGS] == kept
+    # 企業の資金の段が、連結の利益を数えた後に記録する
+    world2 = copy.deepcopy(base)
+    island2 = market_island(world2)
+    FirmsFunds().run_island(island2, context(game, world2, "firms_funds"))
+    recorded = [r for r in island2.economy.firms.values() if stocks.EARNINGS in r]
+    assert recorded and all(
+        r[stocks.EARNINGS][-1] == r["profit"] - r.get("tax", 0) for r in recorded
+    )

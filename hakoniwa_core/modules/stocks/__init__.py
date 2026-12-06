@@ -18,7 +18,7 @@ OV-09）。段 1 では島ごとに閉じていますが、段 3 で外国の注
   注文は ``SOURCES`` に足した関数が作ります（1b は上場の売り出しだけ。家計の注文は 1c が足す）。
   買い注文は払える分だけを出す決まりで、払えない約定は作りません（念のため、払える株数までに切る）。
 - 上場をやめる（SM-08）: 建った施設がなくなった・債務超過が ``stocks.delist_turns`` 続いた。
-  株と株主は残ります。国有化と企業が消えたときは、企業の記録ごとなくなります。
+  その月の売り買いの前に外します。株と株主は残ります。国有化と企業が消えたときは、企業の記録ごとなくなります。
 """
 
 from __future__ import annotations
@@ -100,7 +100,18 @@ def pick_listings(island: IslandState, ctx: StageContext) -> list[int]:
             rec = co.record(island, number)
             if number not in picked and rec is not None and shares.held(rec, name) > 0:
                 picked.append(number)
-    return picked[:limit]
+    worths = co.net_worths(island)
+    ready = [n for n in picked if _can_pay_listing(island, ctx, n, worths.get(n, 0))]
+    return ready[:limit]
+
+
+def _can_pay_listing(island: IslandState, ctx: StageContext, number: int, worth: int) -> bool:
+    """上場の料金を今の預金で払える企業か（払えない企業は上場しない。料金を払わずに上場させない）。"""
+    book = listing_book(island, ctx, number, worth)
+    rec = co.record(island, number)
+    assert rec is not None
+    fee = stocks.listing_fee(ctx.config, book.reference * shares.issued(rec) * book.times)
+    return stocks.can_pay(island, co.entity(number), fee)
 
 
 def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int) -> Book:
@@ -133,9 +144,12 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
     if not plan.open:
         return plan
     width = to_basis(config.get("stocks.band"))
+    raw = co.net_worths(island, floor=False)
     for number in stocks.listed(island):
         rec = co.record(island, number)
         assert rec is not None
+        if stocks.delist_reason(island, config, number, raw.get(number, 0)) is not None:
+            continue  # この月に上場をやめる企業は、売り買いの前に外す（SM-08）
         plan.books[number] = Book(number, max(1, rec.get(stocks.PRICE, 1)), width)
     worths = co.net_worths(island)
     for number in pick_listings(island, ctx):
@@ -180,8 +194,8 @@ class Stocks(WorldStage):
             return
         plan, outcomes = result
         config = ctx.config
-        stocks.record_earnings(island, config)
         venue = stocks.exchange(island, config)
+        _delist(island, ctx)  # 売り買いの前に（やめる企業の板は作っていない）
         value = volume = fees = 0
         if plan.open and venue is not None:
             for number in sorted(plan.books):
@@ -191,14 +205,20 @@ class Stocks(WorldStage):
                     continue
                 if book.listing:
                     fees += _list(island, ctx, venue, number, book)
+                elif not shares.is_listed(rec):
+                    continue
                 traded, paid = _settle(island, ctx, venue, number, outcome)
-                rec[stocks.PRICE] = outcome.price
+                # 値段: 受け渡しがあればその値段。板寄せでかみ合わなかった月は気配（SM-09）。
+                # 板寄せではかみ合ったのに 1 株も受け渡せなかった月は、成り立たなかった値段を
+                # 残さず前のまま
+                if traded > 0 or outcome.volume <= 0:
+                    rec[stocks.PRICE] = outcome.price
                 volume += traded
                 value += traded * outcome.price
                 fees += paid
         if venue is not None:
+            # 取引所が動かなかった月も、収入 0 の月として数える（職員の数は直近の収入に合わせる）
             stocks.record_fees(venue, fees)
-        _delist(island, ctx)
         stats = island.stats
         stats["stocks.open"] = 1 if plan.open else 0
         stats["stocks.listed"] = len(stocks.listed(island))
@@ -218,8 +238,7 @@ def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int, 
     rec[stocks.PRICE] = book.reference
     rec.pop(stocks.WANTS, None)
     rec.pop(stocks.INSOLVENT, None)
-    cap = book.reference * shares.issued(rec)
-    fee = part(cap, to_basis(config.get("stocks.listing_fee")))
+    fee = stocks.listing_fee(config, book.reference * shares.issued(rec))
     paid = stocks.charge(island, config, venue, co.entity(number), fee)
     island.log.append(
         LogEntry(
@@ -234,9 +253,13 @@ def _affordable(island: IslandState, config: Any, buyer: str, price: int, quanti
     """buyer が代金と手数料を払える株数（quantity まで）。"""
     have = funds.available(island, Payer(buyer))
     rate = to_basis(config.get("stocks.fee"))
+    # 手数料は切り捨てなので、割り算の見積もり（必ず払える数）から 1 株ずつ足して確かめる
     count = min(quantity, have * BASIS // max(1, price * (BASIS + rate)))
-    while count > 0 and count * price + stocks.trade_fee(config, count * price) > have:
-        count -= 1
+    while count < quantity:
+        cost = (count + 1) * price
+        if cost + stocks.trade_fee(config, cost) > have:
+            break
+        count += 1
     return max(0, count)
 
 
@@ -249,16 +272,19 @@ def _settle(
     assert rec is not None
     volume = fees = 0
     for buyer, seller, quantity in outcome.fills:
+        # 動かす前に全部確かめる（途中で止まって、代金だけ・株だけが動いた状態を残さない）
         if buyer == seller:
+            continue
+        if not (stocks.can_trade(number, buyer) and stocks.can_trade(number, seller)):
             continue
         quantity = min(quantity, shares.held(rec, seller))
         quantity = _affordable(island, config, buyer, outcome.price, quantity)
         if quantity <= 0:
             continue
         amount = quantity * outcome.price
-        funds.pay(island, Payer(buyer), seller, amount, stocks.TRADE_JOURNAL)
-        shares.transfer(island, number, seller, buyer, quantity, "equity_transfer")
         fee = stocks.trade_fee(config, amount)
+        shares.transfer(island, number, seller, buyer, quantity, "equity_transfer")
+        funds.pay(island, Payer(buyer), seller, amount, stocks.TRADE_JOURNAL)
         fees += stocks.charge(island, config, venue, buyer, fee)
         fees += stocks.charge(island, config, venue, seller, fee)
         volume += quantity
@@ -272,19 +298,15 @@ def _delist(island: IslandState, ctx: StageContext) -> None:
     if not numbers:
         return
     worths = co.net_worths(island, floor=False)
-    limit = ctx.config.get("stocks.delist_turns")
     for number in numbers:
         rec = co.record(island, number)
         assert rec is not None
-        if worths.get(number, 0) < 0:
+        worth = worths.get(number, 0)
+        reason = stocks.delist_reason(island, ctx.config, number, worth)
+        if worth < 0:
             rec[stocks.INSOLVENT] = rec.get(stocks.INSOLVENT, 0) + 1
         else:
             rec.pop(stocks.INSOLVENT, None)
-        reason = None
-        if not any(f.built for f in co.members(island, number)):
-            reason = "delist_no_facility"
-        elif rec.get(stocks.INSOLVENT, 0) >= limit:
-            reason = "delist_insolvent"
         if reason is None:
             continue
         stocks.delist(rec)

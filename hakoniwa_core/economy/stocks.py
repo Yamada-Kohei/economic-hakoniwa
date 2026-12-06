@@ -206,13 +206,32 @@ def candidates(island: IslandState, config: GameConfig, turn: int) -> list[int]:
 
 
 def record_earnings(island: IslandState, config: GameConfig) -> None:
-    """民営の企業のこの月の連結の税引き後の利益を記録に足す（企業の資金の段の後に呼ぶ）。"""
+    """民営の企業のこの月の連結の税引き後の利益を記録に足す。企業の資金の段（firms_funds）が、
+    連結の利益を数えた後に呼ぶ。同じ月の段 ``stocks`` の上場の審査と初めの値段は、この月の利益まで
+    見る。切り替えが切なら何もしない。"""
+    if not enabled(config):
+        return
     keep = max(12, config.get("stocks.listing_profit_turns"))
     for rec in island.economy.firms.values():
         if rec[co.OWNER] != OWNER_PRIVATE or "profit" not in rec:
             continue
         earned = rec["profit"] - rec.get("tax", 0)
         rec[EARNINGS] = [*rec.get(EARNINGS, []), earned][-keep:]
+
+
+def delist_reason(island: IslandState, config: GameConfig, number: int, worth: int) -> str | None:
+    """上場企業 number がこの月に上場をやめるわけ（SM-08。やめないなら None）: 建った施設が
+    なくなった、債務超過（worth は 0 で止めない純資産）がこの月で stocks.delist_turns 続いた。
+    企業の記録は書き換えない（板を作る前に見て、やめる企業の売り買いをしない）。"""
+    rec = co.record(island, number)
+    if rec is None:
+        return None
+    if not any(f.built for f in co.members(island, number)):
+        return "delist_no_facility"
+    streak = rec.get(INSOLVENT, 0) + 1 if worth < 0 else 0
+    if streak >= config.get("stocks.delist_turns"):
+        return "delist_insolvent"
+    return None
 
 
 def delist(rec: dict[str, Any]) -> None:
@@ -224,9 +243,48 @@ def delist(rec: dict[str, Any]) -> None:
 # --- 手数料 ---------------------------------------------------------------------------
 
 
-def _late(f: Facility, item: str, amount: int) -> None:
-    late = f.economy.setdefault(books.LATE, {})
+TRADERS = ("hh:", "firm:")  # 取引所で売り買いできる主体（政府も。銀行と外国の持ち手は後の段）
+
+
+def can_trade(number: int, holder: str) -> bool:
+    """holder が企業 number の株を取引所で売り買いできるか: 家計の層・民営の企業・政府で、その企業
+    自身でない（自己株式は段 2）。担保で取った株を売る銀行（1d）と外国の持ち手（段 3）は、手数料の
+    帳簿の付け方と一緒に足す。受け渡しの前に確かめ、できない約定は動かさない。"""
+    if holder == co.entity(number):
+        return False
+    return holder == ledger.GOV or holder.startswith(TRADERS)
+
+
+def _late(holder: dict[str, Any], item: str, amount: int) -> None:
+    late = holder.setdefault(books.LATE, {})
     late[item] = late.get(item, 0) + amount
+
+
+def lead_facility(island: IslandState, number: int) -> Facility | None:
+    """企業の損益を付ける施設: 建っていて、閉鎖の途中でも差し押さえ中でもない施設のうち、番号の
+    いちばん若いもの。なければ None。"""
+    from hakoniwa_core.economy import is_on_sale
+
+    found = [f for f in co.members(island, number) if f.built and not is_on_sale(f)]
+    return min(found, key=lambda f: f.id) if found else None
+
+
+def take_late(island: IslandState) -> dict[int, dict[str, int]]:
+    """決算の段が呼ぶ: 企業の記録にためた「決算の後に払った手数料」を取り出し、その企業の今の
+    施設（lead_facility）ごとの項目にして返す。企業に付けておくので、払った月の後で施設が売られても
+    ほかの企業の損益には入らない。施設のない企業の分は消える（付ける損益がない）。"""
+    out: dict[int, dict[str, int]] = {}
+    for key in sorted(island.economy.firms, key=int):
+        late = island.economy.firms[key].pop(books.LATE, None)
+        if not late:
+            continue
+        lead = lead_facility(island, int(key))
+        if lead is None:
+            continue
+        items = out.setdefault(lead.id, {})
+        for item, amount in sorted(late.items()):
+            items[item] = items.get(item, 0) + amount
+    return out
 
 
 def charge(
@@ -234,27 +292,44 @@ def charge(
 ) -> int:
     """payer が取引所 venue に手数料 amount を払う（払えた額を返す）。
 
-    取引所の売上と、払った側の使い道を帳簿に載せる（GDP の生産の側と支出の側が合うように）: 家計は
-    消費、政府は政府の買い物、企業は施設の仕入れ（企業のいちばん番号の若い建った施設に付ける）。"""
+    - 損益: 段 ``stocks`` は決算の後なので、取引所の売上は施設の、払った企業の費用は企業の記録の
+      books.LATE にため、次の月の決算で損益に入れる。
+    - その月の統計（GDP）: 家計と政府が払った分は、取引所の売上（生産の側）と、家計の消費・政府の
+      買い物（支出の側）に載せる。企業が払った分は企業どうしの中間の取引で、取引所の付加価値が増えた
+      分だけ払った企業の付加価値が減るので、どちらの側にも載せない（島の GDP は同じ。部門ごとの
+      付加価値には分けない）。
+    """
+    if not (payer.startswith("hh:") or payer == ledger.GOV or co.is_firm(payer)):
+        raise ValueError(gettext("株の手数料を払えない主体: {payer}").format(payer=payer))
     paid = min(amount, funds.available(island, Payer(payer)))
     if paid <= 0:
         return 0
+    funds.pay(island, Payer(payer), entity_of(config, venue), paid, FEE_JOURNAL)
     if payer.startswith("hh:"):
         books.add_sector(island, books.HOUSEHOLDS, "goods", paid)
+        books.add(island, venue.id, books.SALES, paid)
     elif payer == ledger.GOV:
         books.add_sector(island, books.GOVERNMENT, "goods", paid)
-    elif co.is_firm(payer):
-        built = [f for f in co.members(island, co.number_of(payer)) if f.built]
-        if built:
-            lead = min(built, key=lambda f: f.id)
-            books.add(island, lead.id, books.PURCHASES, paid)
-            _late(lead, books.PURCHASES, paid)
+        books.add(island, venue.id, books.SALES, paid)
     else:
-        raise ValueError(gettext("株の手数料を払えない主体: {payer}").format(payer=payer))
-    funds.pay(island, Payer(payer), entity_of(config, venue), paid, FEE_JOURNAL)
-    books.add(island, venue.id, books.SALES, paid)
-    _late(venue, books.SALES, paid)
+        rec = co.record(island, co.number_of(payer))
+        if rec is not None:
+            _late(rec, books.PURCHASES, paid)
+    _late(venue.economy, books.SALES, paid)
     return paid
+
+
+def listing_fee(config: GameConfig, cap: int) -> int:
+    """上場の料金（上場のときの時価総額 cap に対する割合。企業が取引所に払う。SM-04）。"""
+    return part(cap, to_basis(config.get("stocks.listing_fee")))
+
+
+def can_pay(island: IslandState, payer: str, amount: int) -> bool:
+    """payer が amount を今の預金で払えるか（企業は未払いの税の分を残す）。"""
+    have = funds.available(island, Payer(payer))
+    if co.is_firm(payer):
+        have = min(have, co.spare(island, co.number_of(payer)))
+    return have >= amount
 
 
 def trade_fee(config: GameConfig, amount: int) -> int:
@@ -378,8 +453,10 @@ def exit_signal(island: IslandState, config: GameConfig, f: Facility) -> bool:
     次の月の賃金を手元で払えない。"""
     from hakoniwa_core.economy import facility_entity
 
-    items = books.facility_items(island).get(f.id, {})
-    sales, wages = items.get(books.SALES, 0), items.get(books.WAGES, 0)
+    # 売上はこの月の手数料の記録で見る（企業が払った分はその月の帳簿に載せないため。charge）
+    fees = f.economy.get(FEES) or [0]
+    wages = books.facility_items(island).get(f.id, {}).get(books.WAGES, 0)
+    sales = fees[-1]
     losing = f.economy.get("loss_streak", 0) + 1 if sales < wages else 0
     f.economy["loss_streak"] = losing
     if losing >= config.get("stocks.exchange_exit_turns"):

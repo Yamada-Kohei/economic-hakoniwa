@@ -41,6 +41,7 @@ from hakoniwa_core.economy import (
     funds,
     is_stopped,
     shares,
+    stocks,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy import freight as freight_rates
@@ -75,6 +76,8 @@ class FirmsFunds(IslandStage):
             if rec[co.OWNER] != OWNER_PRIVATE:
                 continue
             self._run_firm(island, ctx, number, rec, profits)
+        # この月の連結の利益を、上場の審査と値踏みのために記録する（設計書 16。切なら何もしない）
+        stocks.record_earnings(island, ctx.config)
         dissolve(island, ctx)
         record_stats(island, ctx)
 
