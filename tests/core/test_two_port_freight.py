@@ -99,7 +99,7 @@ def test_pairs_match_a_port_trade_to_the_nearer_port(game, traded):  # noqa: F81
     island, first, second = _two_ports(game, traded)
     routes = freight.Routes(island, game.defs)
     sites = sites_of(island, game.config)
-    east, west = (21, 14), (16, 19)
+    east, west = (21, 14), (18, 19)  # 東の牧場・西の伐採所（建国の施設の並びで場所が決まる）
     assert routes.between((first.x, first.y), west) < routes.between((first.x, first.y), east)
 
     def party(pos):
@@ -109,13 +109,13 @@ def test_pairs_match_a_port_trade_to_the_nearer_port(game, traded):  # noqa: F81
     book = Book()
     buyer = Party("trader", "t", None, site=sites[0], sites=sites)
     book.buys.append((Order(10, 100), buyer))
-    book.sells.append((Order(10, 100), party((21, 14))))
-    book.sells.append((Order(10, 100), party((16, 19))))
+    book.sells.append((Order(10, 100), party(east)))
+    book.sells.append((Order(10, 100), party(west)))
     result = auction.Result(
         price=100, volume=10, demand=10, supply=20, low=90, high=110, bought=[10], sold=[5, 5]
     )
     pairs = Market._pairs(island, book, result, routes)
-    # 港が 2 つあれば、買い手の港から一番近い売り手（東の牧場・西の資材工場のうち近い方）が先
+    # 港が 2 つあれば、買い手の港から一番近い売り手（東の牧場・西の伐採所のうち近い方）が先
     nearest = min(
         range(2),
         key=lambda s: routes.reach(

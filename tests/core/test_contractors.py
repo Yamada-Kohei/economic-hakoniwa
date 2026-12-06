@@ -365,8 +365,9 @@ def test_company_funds_buy_machines_without_touching_the_sibling_facilitys_cash(
     f = private_contractor(game, island)
     sibling = private_contractor(game, island, x=9, y=9, cash=5_000_000)
     number = co.new_firm(island, OWNER_PRIVATE, 1)
-    co.join(island, f, number)
-    co.join(island, sibling, number)
+    par = game.config.get("stocks.par")
+    co.join(island, f, number, par)
+    co.join(island, sibling, number, par)
     f.workers = 100
     f.economy["wage"] = 1000
     island.economy.prices["machinery"] = 1_000_000

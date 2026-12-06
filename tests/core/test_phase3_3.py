@@ -516,6 +516,12 @@ def test_peg_holds_the_rate_near_the_peg(game, base):
 def test_peg_breaks_when_reserves_run_out(game, base):
     """設計書の揺さぶりの試験: 外貨準備の少ない国の固定相場は、準備が尽きたターンに外れる。"""
     world = copy.deepcopy(base)
+    # 前の月に外貨を買いに来た人がいない世界もある（輸入を手持ちで払えた月。世界の道筋次第）ので、
+    # 買い手のいる月まで回す
+    for _ in range(12):
+        if _busiest(world) is not None:
+            break
+        run_checked(game, world, 1)
     island, other, volume = _busiest(world)
     have = fxmoney.holding(island, ledger.CB, other.id)
     _take_fx(world, island, ledger.CB, other.id, have - volume // 50)  # 準備を少しだけ残す
@@ -993,6 +999,7 @@ def test_world_check_finds_swap_mismatch(game, base):
 
 def _busiest(world):
     """前のターンに外貨を買いに来た量（中央銀行を除く）の一番多かった (島, 相手の通貨の島, 売買量)。
+    買い手がどこにもいなければ None。
     固定相場の準備が減るのは買い手がいるときだけなので、売買量でなく買いの量で選ぶ（売買量で選ぶと、
     輸出の手取りを売るだけで買い手のいない組に当たることがあった）。"""
     found = [
@@ -1007,7 +1014,8 @@ def _busiest(world):
         if int(key) != i
     ]
     wanted, volume, i, other = max(found)
-    assert wanted > 0 and volume > 0
+    if wanted <= 0 or volume <= 0:
+        return None
     return world.islands[i], world.islands[other], volume
 
 
