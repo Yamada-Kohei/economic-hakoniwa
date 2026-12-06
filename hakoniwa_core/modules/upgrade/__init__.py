@@ -45,6 +45,9 @@ population の dwelling_status）。
 W-272 の数え替え（#6011）で倒れた自給の村の印は、population.restore_flipped_farming が島の
 ext の印を見て 1 度だけ戻します（経済のない島にも。記録の段が印を使うため）。
 
+株式市場の段 1 の 1a からは、株主の名簿のない民営の企業（その前から続く企業）に名簿を作り、今の
+株主（資本家階級）に「帳簿の出資の額 ÷ 額面」の株を付けます（economy/shares.py の ensure。SM-01）。
+
 移し替えをターンの中で行うのは、サーバーを通さずにコアだけで世界を回すとき（一括シミュレーションや
 テスト）にも同じに動くようにするためです。
 """
@@ -54,7 +57,7 @@ from __future__ import annotations
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, politics, veins
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import groundwork, power_fuel, retail, services
+from hakoniwa_core.economy import groundwork, power_fuel, retail, services, shares
 from hakoniwa_core.economy.households import ensure_jobless
 from hakoniwa_core.economy.prices import add_missing_prices
 from hakoniwa_core.modules.bonds import whole_terms
@@ -109,6 +112,7 @@ class Upgrade(IslandStage):
                 economy.ext["happiness_from"] = "happiness_before_housing"
         fill_regime(island, ctx.defs)
         fix_recipes(island, ctx.defs)
+        shares.ensure(island, ctx.config.get("stocks.par"))  # 株主の名簿のない企業（SM-01）
         end_for_planned(island, ctx)  # 計画経済の国は中央銀行を独立させられない（BK-43）
 
 

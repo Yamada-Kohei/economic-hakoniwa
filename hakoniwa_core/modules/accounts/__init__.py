@@ -74,6 +74,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     owner_entity,
     power_fuel,
+    stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import add_income
@@ -107,12 +108,18 @@ class Accounts(IslandStage):
         flows = books.facility_items(island)
         valuation, realized = self._valuation(island, ctx)
         rows: list[tuple[Facility, dict[str, int]]] = []
+        late_fees = stocks.take_late(island)
         worn_total = 0
         conditions = []
         for f in sorted(island.facilities, key=lambda f: f.id):
             if not f.built or fac.is_housing(config, f):
                 continue
             items = dict(flows.get(f.id, {}))
+            # 前の月の決算の後に入った売上と費用（株の売買の手数料。SM-10）をこの月の損益に足す。
+            # 取引所の売上は施設に、払った企業の費用は企業の記録にためてある（economy/stocks.py）
+            for late in (f.economy.pop(books.LATE, {}), late_fees.get(f.id, {})):
+                for item, amount in sorted(late.items()):
+                    items[item] = items.get(item, 0) + amount
             items[books.INVENTORY] = inventory.get(f.id, 0)
             if equipment.has_equipment(ctx.defs, config, f):
                 worn, before = equipment.wear(ctx.defs, config, f, prices)

@@ -46,6 +46,10 @@ WRITE_OFF = "write_off"  # 銀行の貸し倒れ（損失）
 REALIZED = "bond_realized"  # 銀行の国債を売った・償還された・切り下げられた損益（実現損益）
 VALUATION = "valuation"  # 銀行の国債のまだ売っていない評価損益の増減（損益に入れない）
 PROFIT = "profit"
+# 施設の economy の欄: 決算（accounts）の後の段で入った売上と仕入れ {項目: 額}。その月の統計
+# （GDP）にはその月の帳簿で入り、損益には次の月の決算で足して消す（株の売買の手数料。設計書 16
+# SM-10）
+LATE = "late_items"
 
 # 施設でない部門
 HOUSEHOLDS = "households"  # 項目: goods, electricity, freight, housing, tax
