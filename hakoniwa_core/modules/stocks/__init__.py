@@ -655,7 +655,7 @@ def open_stock_exchange(island: IslandState, payload: dict[str, Any], ctx: Stage
 def check_exchange_license(
     island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
 ) -> None:
-    reason = stocks.license_block(island, defs, config)
+    reason = stocks.license_block(island, defs, config, bool(payload.get("revoke")))
     if reason is not None:
         raise OrderFailed(reason)
 

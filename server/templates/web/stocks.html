@@ -12,7 +12,7 @@
   <p class="muted">{% translate "まだお金の経済が始まっていません。" %}</p>
 </section>
 {% else %}
-<div class="report-layout{% if mine and market.policy.open.ok or mine and market.policy.license.ok %} with-orders{% endif %}">
+<div class="report-layout{% if mine and market.policy.open.ok or mine and market.policy.license.ok or mine and market.policy.revoke.ok %} with-orders{% endif %}">
   <div class="report-main">
     <section class="panel" id="exchange">
       <h2>{% translate "証券取引所" %}</h2>
@@ -21,15 +21,16 @@
         <tr><th>{% translate "取引所" %}</th><td><a href="{% url 'island' island.id %}?x={{ market.exchange.x }}&amp;y={{ market.exchange.y }}">{{ market.exchange.name }}</a> <small class="muted">({{ market.exchange.x }}, {{ market.exchange.y }}){% translate "・" %}{{ market.exchange.owner_name }}</small></td></tr>
         <tr><th>{% translate "状態" %}</th><td>{% if market.exchange.open %}{% translate "動いています（月に 1 回、株が売り買いされます）" %}{% else %}<strong class="warning">{% translate "動いていません" %}</strong> {% translate "（職員がいない・止まっている・計画経済のどれかです。動いていない月は売り買いも公募もなく、値段は前の月のままです）" %}{% endif %}</td></tr>
         <tr><th>{% translate "職員" %}</th><td class="num">{% blocktranslate with n=market.exchange.workers %}{{ n }} 人{% endblocktranslate %}</td></tr>
-        <tr><th>{% translate "上場の条件を満たす、まだ上場していない企業" %}</th><td class="num">{% blocktranslate with n=market.candidates %}{{ n }} 社{% endblocktranslate %}</td></tr>
+        {% if mine %}<tr><th>{% translate "上場の条件を満たす、まだ上場していない企業" %}</th><td class="num">{% blocktranslate with n=market.candidates %}{{ n }} 社{% endblocktranslate %}</td></tr>{% endif %}
       </table>
       {% else %}
       <p>{% translate "証券取引所はまだありません。" %} {{ market.exchange.block_text }}</p>
-      <p class="hint">{% blocktranslate with n=market.candidates %}上場の条件を満たす企業は、いま {{ n }} 社です。{% endblocktranslate %}</p>
+      {% if mine %}<p class="hint">{% blocktranslate with n=market.candidates %}上場の条件を満たす企業は、いま {{ n }} 社です。{% endblocktranslate %}</p>{% endif %}
       {% endif %}
       {% if mine %}
         {% if market.policy.open.ok %}<p class="hint">{% blocktranslate with a=market.policy.capital_text %}国営の証券取引所を開く命令を出せます（運転資金 {{ a }} を国庫から出資します）。{% endblocktranslate %}</p>{% endif %}
         {% if market.policy.licensed %}<p class="hint">{% translate "民間の証券取引所を許しています。条件がそろえば開業します。" %}</p>{% endif %}
+        {% for note in market.policy.notes %}<p class="hint">{% translate "いま出せない命令" %}: {{ note }}</p>{% endfor %}
       {% endif %}
       <p class="hint">{% translate "株を売り買いするのは家計と企業です。政府は、取引所を開く・許す、金利や税で値段に働きかける、企業を時価で国有化する、という形で関わります。" %} <a href="{% url 'help' %}#stocks">{% translate "手引きの「株式市場」" %}</a></p>
     </section>
@@ -121,10 +122,10 @@
     </section>
   </div>
 
-  {% if mine %}{% if market.policy.open.ok or market.policy.license.ok %}
+  {% if mine %}{% if market.policy.open.ok or market.policy.license.ok or market.policy.revoke.ok %}
   <div class="report-orders">
   <aside id="orders" class="panel report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
-         data-forms="{% if market.policy.open.ok %}open_stock_exchange{% endif %}{% if market.policy.open.ok and market.policy.license.ok %},{% endif %}{% if market.policy.license.ok %}grant_exchange_license{% endif %}"
+         data-forms="{% if market.policy.open.ok %}open_stock_exchange{% if market.policy.license.ok or market.policy.revoke.ok %},{% endif %}{% endif %}{% if market.policy.license.ok or market.policy.revoke.ok %}grant_exchange_license{% endif %}"
          data-heading="{% translate '証券取引所の命令' %}"></aside>
   </div>
   {% endif %}{% endif %}

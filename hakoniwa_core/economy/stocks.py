@@ -151,7 +151,9 @@ def update_index(island: IslandState, config: GameConfig) -> float:
     時価総額で重みを付けた指数: 前の月もこの月も上場している企業について、前の月の株数のまま
     値段だけを替えた時価総額の比を、前の月の指数に掛ける。上場したばかりの企業・上場をやめた企業・
     公募で増えた株は、その月の指数を動かさない（現実の時価総額の指数が、銘柄の入れ替えと増資で
-    基準の時価総額を直すのと同じ）。初めて上場企業に値段が付いた月が stocks.index_base。上場企業の
+    基準の時価総額を直すのと同じ）。株を分けた月は、前の月の 1 株が今の何株かを分割の倍率の積
+    （shares.split_factor）で数え直すので、値打ちが同じなら指数は動かない。
+    初めて上場企業に値段が付いた月が stocks.index_base。上場企業の
     ない月は前の値のまま。まだ 1 社も上場していない島は 0。
     """
     state = island.economy.finance.get(STATE, {})
@@ -160,7 +162,7 @@ def update_index(island: IslandState, config: GameConfig) -> float:
         rec = co.record(island, number)
         assert rec is not None
         if rec.get(PRICE, 0) > 0:
-            now[str(number)] = [rec[PRICE], shares.issued(rec)]
+            now[str(number)] = [rec[PRICE], shares.issued(rec), shares.split_factor(rec)]
     if INDEX not in state:
         if not now:
             return 0.0
@@ -168,10 +170,12 @@ def update_index(island: IslandState, config: GameConfig) -> float:
         state[INDEX] = float(config.get("stocks.index_base"))
     else:
         before = after = 0
-        for key, (price, count) in state.get(INDEX_REF, {}).items():
+        for key, ref in state.get(INDEX_REF, {}).items():
             if key in now:
+                price, count = ref[0], ref[1]
+                split = now[key][2] // (ref[2] if len(ref) > 2 else now[key][2])
                 before += price * count
-                after += now[key][0] * count
+                after += now[key][0] * count * split
         if before > 0:
             state[INDEX] = state[INDEX] * after / before
     state[INDEX_REF] = now
@@ -815,8 +819,11 @@ def exchange_spot(island: IslandState, defs: Defs, config: GameConfig) -> tuple[
     return None
 
 
-def entry_block(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> str | None:
-    """民間の取引所が開かないわけ（開けるなら None。SM-04）。"""
+def entry_block(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int, ready: int | None = None
+) -> str | None:
+    """民間の取引所が開かないわけ（開けるなら None。SM-04）。ready は、上場の条件を満たす企業の数を
+    もう数えてあるとき（画面。数え直さない）。"""
     kind = config.get("stocks.facility")
     if not enabled(config) or kind not in defs.facilities:
         return "disabled"
@@ -833,7 +840,9 @@ def entry_block(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
         return "closed_recently"
     if OWNERS not in island.economy.households:
         return "no_owners"
-    if len(candidates(island, config, turn)) < config.get("stocks.exchange_min_firms"):
+    if ready is None:
+        ready = len(candidates(island, config, turn))
+    if ready < config.get("stocks.exchange_min_firms"):
         return "few_firms"
     if exchange_spot(island, defs, config) is None:
         return "no_office"
@@ -857,16 +866,25 @@ def state_block(island: IslandState, defs: Defs, config: GameConfig) -> str | No
         return "reason_exchange_exists"
     if exchange_spot(island, defs, config) is None:
         return "reason_exchange_no_spot"
+    # 運転資金は国庫から全額を出資する。足りなければ開けない（国債などでお金を作ってから出す）
+    if funds.available(island, Payer(ledger.GOV)) < exchange_capital(island, defs, config):
+        return "reason_exchange_no_funds"
     return None
 
 
-def license_block(island: IslandState, defs: Defs, config: GameConfig) -> str | None:
-    """民間の取引所を許す命令を出せないわけ（出せるなら None。混合経済の許可制。SM-04）。"""
+def license_block(
+    island: IslandState, defs: Defs, config: GameConfig, revoke: bool = False
+) -> str | None:
+    """民間の取引所を許す命令（revoke なら取り消す命令）を出せないわけ（出せるなら None。混合経済の
+    許可制。SM-04）。取り消しは、許した印が残っていればいつでも出せる。"""
     kind = config.get("stocks.facility")
     if not enabled(config) or kind not in defs.facilities:
         return "reason_stocks_disabled"
     if not island.has_economy:
         return "reason_no_economy"
+    licensed = bool(island.economy.finance.get(STATE, {}).get(LICENSE))
+    if revoke:
+        return None if licensed else "reason_exchange_license_none"
     if not is_market_regime(defs, island):
         return "reason_exchange_planned"
     regime = defs.regimes.get(island.regime.get("economy", ""), {})
@@ -874,6 +892,8 @@ def license_block(island: IslandState, defs: Defs, config: GameConfig) -> str | 
         return "reason_exchange_license_free"  # 市場経済は許可が要らない
     if any(is_exchange(config, f) for f in island.facilities):
         return "reason_exchange_exists"
+    if licensed:
+        return "reason_exchange_license_given"
     return None
 
 

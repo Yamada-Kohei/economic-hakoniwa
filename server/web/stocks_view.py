@@ -3,8 +3,9 @@
 ブラウザ版の画面（/islands/<id>/stocks/）・JSON API（/api/islands/<id>/stocks）・MCP の道具
 （report の page=stocks）が同じ中身を使う。Steam 版の「経済」の窓のタブも同じ JSON を読む。
 
-株式市場は公開の市場なので、指数・銘柄の表・株主の内訳はだれにでも見せる。持ち主にだけ、取引所の
-命令（国営の取引所を開く・民間の取引所を許す）を出せるかとそのわけ（policy）を足す。
+株式市場は公開の市場なので、指数・上場企業の表・株主の内訳（ほかの統計と同じ、層ごとの合計）は
+だれにでも見せる。持ち主にだけ出すのは、国の中の事情が分かる物: 取引所がまだ開かないわけ、上場の
+条件を満たすまだ上場していない企業の数、取引所の命令を出せるかとそのわけ（policy）。
 """
 
 from __future__ import annotations
@@ -93,13 +94,17 @@ def _holders(values: dict[str, int], currency: str) -> list[dict[str, Any]]:
     ]
 
 
-def _exchange(state: IslandState, turn: int) -> dict[str, Any]:
-    """証券取引所の様子。ないときは、民間の取引所がまだ開かないわけ。"""
+def _exchange(state: IslandState, turn: int, ready: int | None) -> dict[str, Any]:
+    """証券取引所の様子。ないときは、持ち主にだけ、民間の取引所がまだ開かないわけ（政府の許可や
+    資本家階級の預金のような国の中の事情が分かるので、ほかの国の人には出さない）。ready は上場の
+    条件を満たす企業の数で、持ち主のときだけ渡す。"""
     game = get_game()
     defs, config = game.defs, game.config
     f = core.exchange(state, config)
     if f is None:
-        block = core.entry_block(state, defs, config, turn)
+        if ready is None:
+            return {"exists": False, "open": False}
+        block = core.entry_block(state, defs, config, turn, ready)
         return {
             "exists": False,
             "open": False,
@@ -204,10 +209,10 @@ def _firm(
     }
 
 
-def _order(state: IslandState, kind: str) -> dict[str, Any]:
-    """命令 kind をいま出せるかと、出せないわけ。"""
+def _order(state: IslandState, kind: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """命令 kind（中身 payload）をいま出せるかと、出せないわけ。"""
     game = get_game()
-    result = check_order(game.defs, game.registry, state, kind, {})
+    result = check_order(game.defs, game.registry, state, kind, payload or {})
     return {
         "ok": result.ok,
         "reason": None if result.ok else display.message(result.reason, **(result.args or {})),
@@ -217,23 +222,42 @@ def _order(state: IslandState, kind: str) -> dict[str, Any]:
 def _policy(state: IslandState, currency: str) -> dict[str, Any]:
     """持ち主に出す、取引所の命令の様子。"""
     game = get_game()
+    opening = _order(state, "open_stock_exchange")
+    license_ = _order(state, "grant_exchange_license")
+    licensed = core.license_block(state, game.defs, game.config) == "reason_exchange_license_given"
+    # 取引所がまだない島で、命令を出せないわけ（同じ文は 1 度だけ。許して待っている間は許可の分を
+    # 出さない）
+    notes: list[str] = []
+    if core.exchange(state, game.config) is None:
+        for order, skip in ((opening, False), (license_, licensed)):
+            if not order["ok"] and not skip and order["reason"] not in notes:
+                notes.append(order["reason"])
     return {
         # 国営の取引所を開く命令（open_stock_exchange）と、国が出資する運転資金
-        "open": _order(state, "open_stock_exchange"),
+        "open": opening,
         "capital_text": display.money_text(
             core.exchange_capital(state, game.defs, game.config), currency
         ),
-        # 混合経済で民間の取引所を許す命令（grant_exchange_license）と、いま許しているか
-        "license": _order(state, "grant_exchange_license"),
-        "licensed": bool(state.economy.finance.get(core.STATE, {}).get(core.LICENSE)),
+        # 混合経済で民間の取引所を許す命令（grant_exchange_license）と、その取り消し（revoke）
+        "license": license_,
+        "revoke": _order(state, "grant_exchange_license", {"revoke": True}),
+        # 許していて、民間の開業を待っている（計画経済に替えた後に残った印は数えない）
+        "licensed": licensed,
+        "notes": notes,
     }
 
 
-def stocks_data(island: m.Island, mine: bool, currency: str) -> dict[str, Any]:
-    """株式市場の API の中身。株式市場のない世界（切り替えが切）は enabled が偽で、ほかは空。"""
+def stocks_data(
+    island: m.Island,
+    mine: bool,
+    currency: str,
+    latest: tuple[int | None, dict[str, float]] | None = None,
+) -> dict[str, Any]:
+    """株式市場の API の中身。株式市場のない世界（切り替えが切）は enabled が偽で、ほかは空。
+    latest は、もう読んである直近の統計（ターンと値。画面が読み直さないように渡す）。"""
     game = get_game()
     config = game.config
-    turn, stats = display.latest_stats(island)
+    turn, stats = latest or display.latest_stats(island)
     data: dict[str, Any] = {
         "island": island.id,
         "mine": mine,
@@ -262,8 +286,11 @@ def stocks_data(island: m.Island, mine: bool, currency: str) -> dict[str, Any]:
         for key, rec in sorted(state.economy.firms.items(), key=lambda kv: int(kv[0]))
         if (offer := _offering(state, int(key), rec, currency)) is not None
     ]
+    # 上場の条件を満たす、まだ上場していない企業の数（非公開の企業の事情なので持ち主だけ。1 度だけ
+    # 数えて、取引所がまだ開かないわけにも使う）
+    ready = len(core.candidates(state, config, now)) if mine else None
     data.update(
-        exchange=_exchange(state, now),
+        exchange=_exchange(state, now, ready),
         index=index,
         market_cap=cap,
         market_cap_text=display.money_text(cap, currency),
@@ -274,11 +301,10 @@ def stocks_data(island: m.Island, mine: bool, currency: str) -> dict[str, Any]:
         holders=_holders(core.holder_values(state), currency),
         firms=firms,
         offerings=offerings,
-        # 上場の条件を満たす、まだ上場していない企業の数
-        candidates=len(core.candidates(state, config, now)),
         charts={**CHART_NAMES, "holders": _held_names(island)},
     )
-    if mine:
+    if ready is not None:
+        data["candidates"] = ready
         data["policy"] = _policy(state, currency)
     return data
 
@@ -286,12 +312,13 @@ def stocks_data(island: m.Island, mine: bool, currency: str) -> dict[str, Any]:
 def _held_names(island: m.Island) -> str:
     """持ち高のグラフに出す統計の名前。1 度でも株を持った持ち手だけにする（持ったことのない持ち手の
     0 の線を並べない）。まだだれも持っていなければ全部。"""
+    every = [f"stocks.held.{key}" for key in core.HOLDER_GROUPS]
     held = set(
-        m.StatRecord.objects.filter(
-            island=island, name__startswith="stocks.held.", value__gt=0
-        ).values_list("name", flat=True)
+        m.StatRecord.objects.filter(island=island, name__in=every, value__gt=0)
+        .values_list("name", flat=True)
+        .distinct()
     )
-    names = [f"stocks.held.{key}" for key in core.HOLDER_GROUPS if f"stocks.held.{key}" in held]
+    names = [name for name in every if name in held]
     return ",".join(names) or CHART_NAMES["holders"]
 
 

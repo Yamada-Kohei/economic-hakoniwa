@@ -338,7 +338,9 @@ def stocks_page(request, island_id: int):
     """株式市場（設計書 16）: 取引所・株価指数・銘柄の表・株主の内訳・公募の予定。だれにでも
     同じ中身を見せ、持ち主には取引所の命令も出す。"""
     island, context, stats = _report(request, island_id, "stocks", gettext("株式市場"))
-    data = stocks_view.stocks_data(island, context["mine"], context["currency"])
+    data = stocks_view.stocks_data(
+        island, context["mine"], context["currency"], (context["stats_turn"], stats)
+    )
     context.update(
         market=data,
         stats=reports.stat_rows(stats, list(data.get("stats", {})), context["currency"]),

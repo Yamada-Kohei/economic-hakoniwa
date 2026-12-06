@@ -511,11 +511,17 @@ export class OrderQueue {
         <p class="hint">${gettext("首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。")}</p>
         <button type="submit">${gettext("取引所を開く（命令に追加）")}</button>
       </form>`;
-    forms.grant_exchange_license = `<form class="actions" data-form="grant_exchange_license">
+    forms.grant_exchange_license = p.exchange_license
+      ? `<form class="actions" data-form="grant_exchange_license">
+        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <p class="hint">${gettext("民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。")}</p>
+        <input type="hidden" name="revoke" value="true">
+        <button type="submit">${gettext("許可を取り消す（命令に追加）")}</button>
+      </form>`
+      : `<form class="actions" data-form="grant_exchange_license">
         <strong>${gettext("民間の証券取引所の許可")}</strong>
         <p class="hint">${gettext("許すと、上場できる企業と空いたオフィス街がそろった月に、資本家階級の出資で民間の証券取引所が開業します。")}</p>
-        <label><input type="checkbox" name="revoke" value="true"> ${gettext("前に出した許可を取り消す")}</label>
-        <button type="submit">${gettext("命令に追加")}</button>
+        <button type="submit">${gettext("許す（命令に追加）")}</button>
       </form>`;
 
     // 小売りの政策（回7）: 百貨店の出店の規制と、許可制のときの申請を許す

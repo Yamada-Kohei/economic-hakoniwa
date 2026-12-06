@@ -7,10 +7,11 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
+from hakoniwa_core.economy import Payer, facility_entity, funds, shares, stocks
 from hakoniwa_core.economy import companies as co
-from hakoniwa_core.economy import facility_entity, shares, stocks
 from hakoniwa_core.modules.stocks import Quote, exchange_entry
 from hakoniwa_core.orders import check_order
+from hakoniwa_core.registry import OrderFailed
 from hakoniwa_core.state import OWNER_STATE, ZONE_OFFICE
 from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
@@ -70,6 +71,15 @@ def test_the_index_follows_prices_weighted_by_market_value(game, base, switch): 
     total = sum(stocks.market_cap(island, n) for n in firms)
     third[stocks.PRICE] = 9900
     grown = total + shares.issued(third) * 900
+    assert stocks.update_index(island, config) == pytest.approx(index * grown / total)
+    # 株を分けた月は、値打ちが同じなら動かない（前の月の 1 株を今の 10 株と比べる）
+    index = stocks.state_of(island)[stocks.INDEX]
+    shares.split_shares(a, 10)
+    assert a[stocks.PRICE] == 110
+    assert stocks.update_index(island, config) == pytest.approx(index)
+    total = sum(stocks.market_cap(island, n) for n in firms)
+    a[stocks.PRICE] = 121
+    grown = total + shares.issued(a) * 11
     assert stocks.update_index(island, config) == pytest.approx(index * grown / total)
     # 上場をやめた企業は外れ、上場企業のない月は前の値のまま
     for rec in (a, b, third):
@@ -136,9 +146,21 @@ def test_the_state_opens_an_exchange_by_order(game, base, switch):  # noqa: F811
     switch()
     planned = island_of(world, "planned")
     assert order(game, planned, "open_stock_exchange").reason == "reason_exchange_planned"
-    assert order(game, island, "open_stock_exchange").ok
     capital = stocks.exchange_capital(island, game.defs, game.config)
-    give(island, ledger.GOV, max(ledger.money(island, ledger.GOV), capital + 1000))
+    # 運転資金は国庫から全額を出す。足りなければ下見でも実行でも断る
+    gov = Payer(ledger.GOV)
+    spare = funds.available(island, gov) - (capital - 1)
+    if spare > 0:
+        ledger.pay(island, ledger.GOV, GENERAL_NAME, spare, "subsidy")
+    else:
+        ledger.pay(island, GENERAL_NAME, ledger.GOV, -spare, "grant")
+    assert funds.available(island, gov) == capital - 1
+    assert order(game, island, "open_stock_exchange").reason == "reason_exchange_no_funds"
+    with pytest.raises(OrderFailed):
+        game.registry.orders["open_stock_exchange"].execute(island, {}, ctx)
+    assert stocks.exchange(island, game.config) is None
+    ledger.pay(island, GENERAL_NAME, ledger.GOV, 1001, "grant")
+    assert order(game, island, "open_stock_exchange").ok
     treasury = ledger.money(island, ledger.GOV)
     open_books(island)
     game.registry.orders["open_stock_exchange"].execute(island, {}, ctx)
@@ -169,13 +191,30 @@ def test_a_mixed_economy_licenses_a_private_exchange(game, base, switch):  # noq
     ready_firms(game, mixed, ctx.turn)
     fund_owners(game, mixed, stocks.exchange_capital(mixed, game.defs, game.config))
     assert order(game, mixed, "grant_exchange_license").ok
+    # 許していないのに取り消す命令・もう許しているのにまた許す命令は、下見でも実行でも断る
+    revoke = {"revoke": True}
+    assert order(game, mixed, "grant_exchange_license", revoke).reason == (
+        "reason_exchange_license_none"
+    )
     execute = game.registry.orders["grant_exchange_license"].execute
+    logged = len(mixed.log)
+    with pytest.raises(OrderFailed):
+        execute(mixed, revoke, ctx)
     execute(mixed, {}, ctx)
     assert stocks.state_of(mixed)[stocks.LICENSE] is True
     assert mixed.log[-1].kind == "exchange_license_granted"
-    execute(mixed, {"revoke": True}, ctx)
+    assert order(game, mixed, "grant_exchange_license").reason == "reason_exchange_license_given"
+    with pytest.raises(OrderFailed):
+        execute(mixed, {}, ctx)
+    assert len(mixed.log) == logged + 1
+    assert order(game, mixed, "grant_exchange_license", revoke).ok
+    execute(mixed, revoke, ctx)
     assert stocks.LICENSE not in stocks.state_of(mixed)
     assert stocks.entry_block(mixed, game.defs, game.config, ctx.turn) == "license"
     execute(mixed, {}, ctx)
     assert exchange_entry(mixed, ctx) is not None
+    assert stocks.LICENSE not in stocks.state_of(mixed)  # 開いたら印は消える
     assert order(game, mixed, "grant_exchange_license").reason == "reason_exchange_exists"
+    assert order(game, mixed, "grant_exchange_license", revoke).reason == (
+        "reason_exchange_license_none"
+    )

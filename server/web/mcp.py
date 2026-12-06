@@ -972,17 +972,45 @@ def _found(request, args):
     }
 
 
-# report の道具の説明は REPORTS の中身を並べて作る。値をここで文字列に直すと読み込んだ
-# ときの言語で固定されてしまうので、lazy のまま足していく
-REPORT_DESCRIPTION = gettext_lazy("画面と同じ中身を JSON で: ")
-_first = True
-for _key, _value in REPORTS.items():
-    if not _first:
-        REPORT_DESCRIPTION += gettext_lazy("／")
-    _first = False
-    REPORT_DESCRIPTION += _key + ": "
-    REPORT_DESCRIPTION += _value
-del _first, _key, _value
+def _report_description(hidden: frozenset[str] = frozenset()):
+    """report の道具の説明: REPORTS の中身（hidden の page を除く）を並べる。値をここで文字列に
+    直すと読み込んだときの言語で固定されてしまうので、lazy のまま足していく。"""
+    text = gettext_lazy("画面と同じ中身を JSON で: ")
+    first = True
+    for key, value in REPORTS.items():
+        if key in hidden:
+            continue
+        if not first:
+            text += gettext_lazy("／")
+        first = False
+        text += key + ": "
+        text += value
+    return text
+
+
+REPORT_DESCRIPTION = _report_description()
+
+
+def _hidden_reports() -> frozenset[str]:
+    """この世界にない画面の page（株式市場のない世界の stocks。画面のタブ・手引きと同じに、道具の
+    一覧にも並べない。設計書 16 SM-25）。呼ばれれば「この世界にはない」と答える。"""
+    from hakoniwa_core.economy import stocks
+
+    return frozenset() if stocks.enabled(get_game().config) else frozenset({"stocks"})
+
+
+def _tool_specs() -> list[dict[str, Any]]:
+    """tools/list の答え。この世界にない画面は report の page から外す。"""
+    specs = [t.spec() for t in TOOLS]
+    hidden = _hidden_reports()
+    if hidden:
+        for spec in specs:
+            if spec["name"] == "report":
+                spec["description"] = str(_report_description(hidden))
+                page = spec["inputSchema"]["properties"]["page"]
+                page["enum"] = [p for p in page["enum"] if p not in hidden]
+    return specs
+
 
 TOOLS = [
     Tool(
@@ -1928,7 +1956,7 @@ def handle(request: HttpRequest, message: Any) -> dict[str, Any] | None:
     if method == "ping":
         return _result(id_, {})
     if method == "tools/list":
-        return _result(id_, {"tools": [t.spec() for t in TOOLS]})
+        return _result(id_, {"tools": _tool_specs()})
     if method == "tools/call":
         name = params.get("name")
         if not isinstance(name, str) or name not in TOOLS_BY_NAME:  # 辞書や配列の名前も断る
