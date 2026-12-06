@@ -265,6 +265,9 @@ def _check_start(sid: str, entry: Mapping[str, Any], tables: Tables) -> Iterator
         resource = item.get("if_resource")
         if resource is not None and not tables["goods"].get(resource, {}).get("mining"):
             yield ("start_island", sid, ("facilities", i), f"{resource} は鉱業資源ではありません")
+        for zone in item.get("if_climate", ()):
+            if zone not in tables["climate"]:
+                yield ("start_island", sid, ("facilities", i), f"気候帯 {zone} はありません")
     yield from _goods("start_island", sid, ("warehouse",), entry.get("warehouse", {}), tables)
 
 

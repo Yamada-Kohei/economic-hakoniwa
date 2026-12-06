@@ -65,6 +65,8 @@ def test_steam_plans_leave_the_world_unchanged_and_repeat(game, warmed):  # noqa
     world = copy.deepcopy(warmed)
     ids = sorted(world.islands)
     _steam(world, ids)
+    for i in ids:  # 温めの最後の月から繰り越された命令があると、その月は見通しを作らない
+        _clear_pending(world.islands[i])
     before = world_to_dict(world)
     a = npc.plan_world(world, ids, game.defs, game.config, turn=49)
     assert world_to_dict(world) == before
