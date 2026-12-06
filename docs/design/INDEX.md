@@ -903,12 +903,12 @@
 | SM-14 | 家計は、次の月の支出の見込みに預金が足りなければ、足りない分の株を値幅の下端まで受ける注文で売る… | 決定（1c で作った） | tests/core/test_stocks_households.py |
 | SM-15 | 公募増資: 上場企業は、新しい施設の出資が手元と銀行で足りず、その出資の見込みの利益率が今の株の… | 決定（1d で作った） | tests/core/test_stocks_offering.py |
 | SM-16 | 出資を集める順は、(1) 企業の手元と銀行 (2) 上場企業の公募増資 (3) 共同出資 (4)… | 決定（1d で作った） | tests/core/test_stocks_offering.py |
-| SM-17 | 共同出資（FM-77）の持ち方を直す: 株主が資本家階級だけでない企業（上場企業など）が出すとき… | 決定（段 1 で作る） |  |
+| SM-17 | 共同出資（FM-77）の持ち方を直す: 株主が資本家階級だけでない企業（上場企業など）が出すとき… | 決定（1d で作った） | tests/core/test_stocks_pool.py |
 | SM-18 | 配当は 1 株あたりで払う（払う割合と止める条件は今のまま | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-19 | 家計の財産に上場株の時価を入れ、消費の式の「財産から使う分」は預金と株で割合を分ける（株のほうを… | 決定（1c で作った） | tests/core/test_stocks_households.py |
-| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（段 1 で作る） |  |
+| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（1d で作った） | tests/core/test_stocks_pledge.py |
 | SM-21 | 企業が消えるとき株は 0 になる | 決定（1a で作った） | tests/core/test_stocks_shares.py |
-| SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま | 決定（企業ごとの国有化の値段は 1d で作った | tests/core/test_stocks_offering.py |
+| SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま | 決定（1d で作った） | tests/core/test_stocks_offering.py、tests/core/test_stocks_pool.py |
 | SM-23 | 株価指数（時価総額で重みを付けた島の指数）・時価総額・売買代金・株主の内訳を毎月記録し、統計と国… | 決定（段 1 で作る） |  |
 | SM-24 | 画面と AI の入り口を同じ PR でそろえる: ブラウザ版の株式市場の画面、JSON API … | 決定（段 1 で作る） |  |
 | SM-25 | 切り替えを置き、既定は切で main に入れる | 決定（1b で作った） | tests/core/test_stocks_market.py |

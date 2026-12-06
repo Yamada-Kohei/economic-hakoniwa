@@ -54,6 +54,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     owner_entity,
     receivership,
+    stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import add_income, layer_of
@@ -273,7 +274,8 @@ class Banking(IslandStage):
     def _margin_call(island: IslandState, ctx: StageContext) -> int:
         """株を担保にした借入の追い証（2026-11-03）: 資本家階級の株を担保にした借入の残高が、担保の
         値打ち（companies.owners_collateral）× firms.pledge_ratio を超えた分。このターンの返済に
-        足して、すぐ返してもらう（現実の担保割れの追加の返済）。"""
+        足して、すぐ返してもらう（現実の担保割れの追加の返済）。担保の上場株は時価で数えるので、
+        株価が下がると追い証が出る（設計書 16 SM-20）。"""
         borrower = household(OWNERS)
         held = sum(
             banks.outstanding(island, x)
@@ -282,17 +284,24 @@ class Banking(IslandStage):
         )
         if held <= 0:
             return 0
-        cover = int(companies.owners_collateral(island) * ctx.config.get("firms.pledge_ratio"))
+        ratio = ctx.config.get("firms.pledge_ratio")
+        cover = int(companies.owners_collateral(island, True) * ratio)
         return max(0, held - cover)
 
     @staticmethod
     def _write_off_mortgage(island: IslandState, ctx: StageContext, loan: Loan) -> None:
         """返済が loans.arrears_limit 回続けて遅れた層の住宅ローンと株を担保にした借入は、残りを
         銀行の損として消す（仕事を失った人の焦げ付き。家と人はそのまま。回3）。株を担保にした借入
-        も、銀行が担保の株を取って売る道は入れない（株の市場がない。2026-11-03）。"""
+        は、借り手が上場株を持っていれば、銀行が残りの額の分の株を取り、次の月から取引所で売る
+        （売れた代金は貸し倒れの戻り。設計書 16 SM-20）。非上場の株は売る場がないので取らない。"""
         if loan.arrears < ctx.config.get("loans.arrears_limit"):
             return
         left = banks.outstanding(island, loan)
+        if loan.purpose == banks.PLEDGE and stocks.enabled(ctx.config):
+            seized = stocks.seize(island, loan.borrower, loan.lender, left)
+            if seized:
+                stats = island.stats
+                stats["loans.pledge_seized"] = stats.get("loans.pledge_seized", 0) + seized
         banks.write_off(island, loan, left)
         loan.arrears = 0
         stats = island.stats

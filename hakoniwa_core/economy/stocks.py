@@ -149,8 +149,8 @@ def staff_wanted(island: IslandState, config: GameConfig, defs: Defs, f: Facilit
     下限は定義の人数の stocks.staff_floor（売買の手数料と上場の料金で働き手を雇う。SM-04。銀行が
     預金と融資の大きさに合わせて雇うのと同じ考え）。"""
     need = fac.workers_of(defs, f)
-    if need <= 0 or is_stopped(f):
-        return 0
+    if need <= 0 or is_stopped(f) or not is_market_regime(defs, island):
+        return 0  # 計画経済の島では取引所は閉じる（建物は国の物として残る。SM-22）
     full = fac.labor_cost(defs, config, f.kind, f.economy.get("wage") or wage_of(island, config), f)
     fees = f.economy.get(FEES) or []
     income = sum(fees) / len(fees) if fees else 0.0
@@ -555,16 +555,48 @@ def move_holdings(island: IslandState, source: str, target: str, moved: int, per
 # --- 手数料 ---------------------------------------------------------------------------
 
 
-TRADERS = ("hh:", "firm:")  # 取引所で売り買いできる主体（政府も。銀行と外国の持ち手は後の段）
+TRADERS = ("hh:", "firm:")  # 取引所で売り買いできる主体（政府も。外国の持ち手は後の段）
+BANK = "bank:"  # 担保で取った株を売るだけの主体（買わない。SM-20）
 
 
 def can_trade(number: int, holder: str) -> bool:
     """holder が企業 number の株を取引所で売り買いできるか: 家計の層・民営の企業・政府で、その企業
-    自身でない（自己株式は段 2）。担保で取った株を売る銀行（1d）と外国の持ち手（段 3）は、手数料の
-    帳簿の付け方と一緒に足す。受け渡しの前に確かめ、できない約定は動かさない。"""
+    自身でない（自己株式は段 2）。外国の持ち手（段 3）は、手数料の帳簿の付け方と一緒に足す。
+    受け渡しの前に確かめ、できない約定は動かさない。"""
     if holder == co.entity(number):
         return False
     return holder == ledger.GOV or holder.startswith(TRADERS)
+
+
+def can_sell(number: int, holder: str) -> bool:
+    """holder が企業 number の株を取引所で売れるか: 売り買いできる主体と、担保で取った株を売る
+    銀行（SM-20）。"""
+    return can_trade(number, holder) or holder.startswith(BANK)
+
+
+def seize(island: IslandState, borrower: str, bank: str, amount: int) -> int:
+    """株を担保にした借入が焦げ付いたとき、銀行 bank が借り手 borrower の上場株を、今の値段で数えて
+    amount に届く分だけ取る（SM-20）。銘柄には今の値段で数えた持ち高の割合で分ける（切り上げ。
+    持ち株まで）。取った株の今の値段での額を返す。株は名簿と出資の勘定ごと銀行に移る。"""
+    held = listed_holdings(island, borrower)
+    prices = {}
+    for number in held:
+        rec = co.record(island, number)
+        assert rec is not None
+        prices[number] = max(1, rec.get(PRICE, 1))
+    total = sum(held[n] * prices[n] for n in held)
+    if amount <= 0 or total <= 0:
+        return 0
+    taken = 0
+    for number in sorted(held):
+        if total <= amount:
+            count = held[number]
+        else:
+            count = min(held[number], -(-amount * held[number] // total))  # 切り上げ
+        if count > 0:
+            shares.transfer(island, number, borrower, bank, count, "equity_transfer")
+            taken += count * prices[number]
+    return taken
 
 
 def _late(holder: dict[str, Any], item: str, amount: int) -> None:
@@ -611,7 +643,8 @@ def charge(
       分だけ払った企業の付加価値が減るので、どちらの側にも載せない（島の GDP は同じ。部門ごとの
       付加価値には分けない）。
     """
-    if not (payer.startswith("hh:") or payer == ledger.GOV or co.is_firm(payer)):
+    bank = payer.startswith(BANK)
+    if not (payer.startswith("hh:") or payer == ledger.GOV or co.is_firm(payer) or bank):
         raise ValueError(gettext("株の手数料を払えない主体: {payer}").format(payer=payer))
     paid = min(amount, funds.available(island, Payer(payer)))
     if paid <= 0:
@@ -623,12 +656,24 @@ def charge(
     elif payer == ledger.GOV:
         books.add_sector(island, books.GOVERNMENT, "goods", paid)
         books.add(island, venue.id, books.SALES, paid)
+    elif bank:  # 銀行（担保で取った株の売り）: 企業と同じく中間の取引。銀行の施設の費用に付ける
+        f = banks.facility_of(island, payer)
+        if f is not None:
+            _late(f.economy, books.PURCHASES, paid)
     else:
         rec = co.record(island, co.number_of(payer))
         if rec is not None:
             _late(rec, books.PURCHASES, paid)
     _late(venue.economy, books.SALES, paid)
     return paid
+
+
+def book_recovery(island: IslandState, bank: str, amount: int) -> None:
+    """銀行が担保で取った株を売った代金を、貸し倒れの戻りとして次の月の損益に入れる（SM-20。
+    焦げ付いた借入は、株を取ったときに全額を損として消してある）。"""
+    f = banks.facility_of(island, bank)
+    if f is not None and amount > 0:
+        _late(f.economy, books.WRITE_OFF, -amount)
 
 
 def listing_fee(config: GameConfig, cap: int) -> int:

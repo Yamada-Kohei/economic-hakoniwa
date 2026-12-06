@@ -46,6 +46,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, politics, stock, stops
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.defs import Defs
@@ -54,6 +55,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     Payer,
     banks,
+    companies,
     default_accounting,
     facility_entity,
     funds,
@@ -828,7 +830,23 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
             seized = f.economy.get("foreclosed")
             price = seized["price"] if seized else banks.net_assets(island, f, entity)
         prices.append((f, entity, price))
-    total = sum(p for _, _, p in prices)
+    # 上場企業の株主には、平均の時価総額が渡るようにする（設計書 16 SM-22）: 帳簿の値段で渡る額との
+    # 差を、多ければ企業に足して払い、少なければ施設の代金から引く
+    extra = _market_extras(island, config, prices)
+    for number in sorted(n for n, value in extra.items() if value < 0):
+        cut = -extra[number]
+        for i, (f, entity, price) in enumerate(prices):
+            if cut <= 0:
+                break
+            if "foreclosed" in f.economy or owner_entity(f) != companies.entity(number):
+                continue
+            if f.kind == config.get("banking.facility"):
+                continue
+            take = min(cut, price)
+            prices[i] = (f, entity, price - take)
+            cut -= take
+        extra[number] = -cut  # 施設の代金で引ききれない分は、企業の預金から国へ戻す
+    total = sum(p for _, _, p in prices) + sum(v for v in extra.values() if v > 0)
     if total <= 0 and not prices:
         return
     term = max(spec["turns"] for spec in defs.bond_terms().values())
@@ -860,12 +878,66 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
         if wanted == ACCOUNTING_TREASURY and f.accounting == ACCOUNTING_SELF:
             close_accounts(island, f)
             f.accounting = ACCOUNTING_TREASURY
-    # 施設がなくなった民営の企業は、預金を資本家階級に返して消す（回7。資本家階級を一般の層に
+    for number, value in sorted(extra.items()):  # 時価との差（SM-22）
+        name = companies.entity(number)
+        if value > 0:
+            funds.pay(island, payer, name, value, "nationalization")
+        elif value < 0:
+            back = min(-value, ledger.money(island, name))
+            ledger.pay(island, name, ledger.GOV, back, "nationalization")
+    # 施設がなくなった民営の企業は、預金を株主に返して消す（回7。資本家階級を一般の層に
     # まとめる前に）
     from hakoniwa_core.modules.companies import dissolve
 
     dissolve(island, ctx)
     island.log.append(LogEntry("nationalized_all", {"count": count, "price": total}))
+
+
+def _market_extras(
+    island: IslandState, config: GameConfig, prices: list[tuple[Facility, str, int]]
+) -> dict[int, int]:
+    """計画経済に替えるときの、上場企業ごとの「平均の時価総額 − 帳簿の値段で株主に渡る額」（設計書
+    16 SM-22）。帳簿の値段で渡る額は、企業の預金（未払いの税を引く）と施設の代金と、企業が持つ
+    ほかの企業の株の分（その企業の株主に渡る額を株数の割合で。上場企業の株は平均の時価総額）。
+    値段の記録のない企業は入れない。"""
+    from hakoniwa_core.economy import shares, stocks
+
+    firms = island.economy.firms
+    average = {}
+    for number in stocks.listed(island):
+        cap = stocks.average_cap(island, number)
+        if cap is not None:
+            average[number] = cap
+    if not average:
+        return {}
+    sold: dict[str, int] = {}
+    for f, _, price in prices:
+        if "foreclosed" in f.economy or f.kind == config.get("banking.facility"):
+            continue
+        seller = owner_entity(f)
+        sold[seller] = sold.get(seller, 0) + price
+    done: dict[int, int] = {}
+    open_: set[int] = set()
+
+    def book(number: int) -> int:
+        """帳簿の値段で、企業 number の株主に渡る額。"""
+        if number in done:
+            return done[number]
+        if number in open_ or str(number) not in firms:
+            return 0
+        open_.add(number)
+        name = companies.entity(number)
+        total = companies.spare(island, number) + sold.get(name, 0)
+        for other, count in sorted(shares.stakes(island, name).items()):
+            issued = shares.issued(firms[str(other)])
+            if issued > 0:
+                value = average[other] if other in average else book(other)
+                total += value * count // issued
+        open_.discard(number)
+        done[number] = total
+        return total
+
+    return {number: cap - book(number) for number, cap in sorted(average.items())}
 
 
 def _merge_owners(island: IslandState, ctx: StageContext) -> None:
