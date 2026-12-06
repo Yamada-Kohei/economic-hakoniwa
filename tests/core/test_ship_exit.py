@@ -37,6 +37,9 @@ def _idle_island(game, traded, fleet):  # noqa: F811
     f.economy[ship_exit.EXIT_USED] = [0] * turns
     f.economy[ship_exit.EXIT_SHORT] = [0] * turns
     f.economy["ships_wanted"] = 0
+    # 前のターンの終わりに残った国庫の取り置きと予算の月割りの残り（ターンの中だけの物）は
+    # 持ち越さない。残りの額は温めた世界の育ち方で変わり、手放しの決まりとは関係がない
+    island.scratch.pop("fiscal", None)
     return world, island, f
 
 
