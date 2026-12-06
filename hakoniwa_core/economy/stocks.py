@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -47,6 +48,10 @@ EARNINGS = (
 )
 INSOLVENT = "insolvent_turns"  # 上場企業の債務超過の続いた月数（SM-08）
 WANTS = "wants_listing"  # お金が要るので上場したい印（付けたターン。出資を集める順の 1d が付ける）
+OFFERING = "offering"  # 予告した公募 {"amount": 集める額, "kind": 建てたい施設, "turn": 予告の月}
+OFFER_STOP = "offering_stop"  # 公募を取りやめた月（しばらく出し直さない）
+PRICES = "prices"  # 直近 stocks.takeover_turns か月の値段（国有化の値段に使う平均。SM-22）
+RAISE = "owners_raise"  # economy.finance: 資本家階級が出資に足りなかった額 {"amount", "turn"}
 # economy.finance の欄: {"closed": 取引所が閉じたターン,
 #   "license": 混合経済で民間の取引所を許した印}
 STATE = "stocks"
@@ -110,6 +115,24 @@ def market_cap(island: IslandState, number: int) -> int:
     if rec is None:
         return 0
     return rec.get(PRICE, 0) * shares.issued(rec)
+
+
+def record_price(config: GameConfig, rec: dict[str, Any]) -> None:
+    """上場企業のこの月の値段を、直近 stocks.takeover_turns か月の記録に足す（SM-22）。"""
+    history = rec.setdefault(PRICES, [])
+    history.append(rec.get(PRICE, 0))
+    del history[: -config.get("stocks.takeover_turns")]
+
+
+def average_cap(island: IslandState, number: int) -> int | None:
+    """上場企業の、直近の月々の値段の平均で数えた時価総額（国有化の値段。SM-22）。1 か月の値段で
+    なく平均にするのは、国が値段を一時的に動かして安く買うのを避けるため。上場していない企業・
+    値段の記録のない企業は None。"""
+    rec = co.record(island, number)
+    if rec is None or not shares.is_listed(rec) or not rec.get(PRICES):
+        return None
+    history = rec[PRICES]
+    return sum(history) * shares.issued(rec) // len(history)
 
 
 def total_cap(island: IslandState) -> int:
@@ -236,8 +259,123 @@ def delist_reason(island: IslandState, config: GameConfig, number: int, worth: i
 
 def delist(rec: dict[str, Any]) -> None:
     """上場をやめる（SM-08）。株と株主は残り、非上場の扱いに戻る。"""
-    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS):
+    for key in (shares.LISTED, PRICE, INSOLVENT, WANTS, PRICES, OFFERING):
         rec.pop(key, None)
+
+
+# --- 公募増資（SM-15・16） ---------------------------------------------------------------
+
+
+def earnings_yield(island: IslandState, config: GameConfig, number: int, worth: int) -> float:
+    """今の株の利益利回り（1 株の年の利益 ÷ 値段。SM-15）。上場企業は直近の値段、まだ上場していない
+    企業は初めの値段の基準（層の平均の上乗せでの値踏み）で数える。赤字なら 0。"""
+    rec = co.record(island, number)
+    if rec is None:
+        return 0.0
+    count = max(1, shares.issued(rec))
+    if shares.is_listed(rec) and rec.get(PRICE, 0) > 0:
+        price = rec[PRICE]
+    else:
+        price = fair_value(island, config, number, base_premium(config), worth)
+    return max(0.0, annual_earnings(rec)) / count / max(1, price)
+
+
+def can_offer(island: IslandState, config: GameConfig, number: int, turn: int) -> bool:
+    """公募を予告できる企業か: 予告中の公募がなく、取りやめてから stocks.offering_retry_turns
+    たっている。"""
+    rec = co.record(island, number)
+    if rec is None or rec[co.OWNER] != OWNER_PRIVATE or OFFERING in rec:
+        return False
+    stopped = rec.get(OFFER_STOP)
+    return stopped is None or turn - stopped >= config.get("stocks.offering_retry_turns")
+
+
+def offering_plan(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    kind: str,
+    need_of: Callable[[int], int],
+    return_of: Callable[[int], float],
+    exclude: int | None = None,
+) -> tuple[int, int] | None:
+    """新しい施設 kind の出資を、公募増資で集められる企業（番号, 集める額）。なければ None。何も
+    書き換えない。
+
+    取引所が動いている島の、上場企業か、上場の条件を満たす企業（上場と一緒に新しい株を出す。
+    SM-06・07）。順は、同じ種類の施設を持つ企業 → 売り先 → 原料 → ほか（companies.relation）、
+    その中は番号の順。集める額は「その企業が出す出資 need_of(番号) − 企業の手元」で、時価総額の
+    stocks.offering_cap まで。その出資の見込みの利益率 return_of(番号) が、今の株の利益利回りを
+    stocks.offering_margin だけ上回るときだけ（上回らない公募は今の株主の 1 株の利益を薄める）。"""
+    if not enabled(config) or not exchange_open(island, defs, config, turn):
+        return None
+    worths = co.net_worths(island)
+    rows = []
+    for key, rec in island.economy.firms.items():
+        number = int(key)
+        if number == exclude or not can_offer(island, config, number, turn):
+            continue
+        worth = worths.get(number, 0)
+        if not shares.is_listed(rec) and not meets_listing(island, config, number, turn, worth):
+            continue
+        kinds = {f.kind for f in co.members(island, number)}
+        if not kinds:
+            continue
+        rows.append((0 if kind in kinds else co.relation(defs, kinds, kind), number, worth))
+    margin = config.get("stocks.offering_margin")
+    for _, number, worth in sorted(rows):
+        amount = need_of(number) - co.spare(island, number)
+        if amount <= 0:
+            continue
+        rec = co.record(island, number)
+        assert rec is not None
+        if shares.is_listed(rec):
+            cap = market_cap(island, number)
+        else:
+            value = fair_value(island, config, number, base_premium(config), worth)
+            cap = value * shares.issued(rec)
+        if amount > cap * config.get("stocks.offering_cap"):
+            continue
+        if return_of(number) < earnings_yield(island, config, number, worth) + margin:
+            continue
+        return number, amount
+    return None
+
+
+def announce_offering(island: IslandState, number: int, amount: int, kind: str, turn: int) -> None:
+    """公募を予告する（SM-15）。次の月の段 stocks が新しい株を売り出す。まだ上場していない企業は、
+    お金が要る印も付ける（次の月に上場して、一緒に新しい株を出す。SM-06）。"""
+    rec = co.record(island, number)
+    assert rec is not None
+    rec[OFFERING] = {"amount": amount, "kind": kind, "turn": turn}
+    if not shares.is_listed(rec):
+        rec[WANTS] = turn
+
+
+def note_owners_raise(island: IslandState, config: GameConfig, amount: int, turn: int) -> None:
+    """資本家階級が新しい会社の出資に足りなかった額を覚える（SM-16）。上場株を持っていれば、次の
+    月の段 stocks で、その額の分の株を売りに出す（売るのは 1 か月かかるので、出せる額には足さず、
+    売れた代金が次の月の預金になる）。同じ月に何度も足りなければ、いちばん小さい額（いちばん
+    小さい事業に届く分）だけ売る。"""
+    if amount <= 0 or not enabled(config) or not listed_holdings(island, household(OWNERS)):
+        return
+    finance = island.economy.finance
+    noted = finance.get(RAISE)
+    if noted is not None and noted["turn"] == turn:
+        amount = min(amount, noted["amount"])
+    finance[RAISE] = {"amount": amount, "turn": turn}
+
+
+def owners_raise(island: IslandState, turn: int) -> int:
+    """前の月までに覚えた「出資に足りなかった額」（なければ 0）。"""
+    noted = island.economy.finance.get(RAISE)
+    return noted["amount"] if noted is not None and noted["turn"] < turn else 0
+
+
+def offer_price(config: GameConfig, reference: int) -> int:
+    """公募の値段: 基準の値段（直近の値段）から stocks.offering_discount だけ割り引く。"""
+    return max(1, int(reference * (1 - config.get("stocks.offering_discount"))))
 
 
 # --- 家計の層の注文（SM-11〜14） --------------------------------------------------------
