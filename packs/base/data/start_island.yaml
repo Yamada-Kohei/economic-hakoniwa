@@ -18,6 +18,13 @@ default:
     - {kind: thermal_power_plant}
     - {kind: consumer_goods_factory, recipe: wood, count: 2}
     - {kind: lumber_camp, fit: inputs, min: 1, max: 3}
+    # 繊維工場（PO-72、W-269）。どの国にも初めから服を作る産業がある。工場がないと建国から 1 年は世界の
+    # どこにも衣料の売り手がなく、民営と標準の計画が工場を建てきるまでの 10 年ほど衣料が目安の半分に落ちた。
+    # 綿の採れない寒い島の工場は化学繊維の作り方（化学品は輸入か製油所から）。綿の農場は、その工場が使う
+    # 綿の分だけ綿の採れる島に置く（if_climate を書いた施設は、その気候の島にだけ置く）
+    - {kind: textile_mill, if_climate: [temperate, tropical]}
+    - {kind: textile_mill, recipe: synthetic, if_climate: [cold]}
+    - {kind: farm, recipe: cotton, fit: inputs, min: 0, max: 3}
     # 石炭のある島は、発電所の分の鉱山を1つ（産出は発電所の使う量より多いが、半分の鉱山はない）
     - {kind: mine, recipe: coal, if_resource: coal, fit: inputs, min: 1, max: 1}
     # 石材は国の工事の建材の原料（建材の工場は建国の後に建てる）。石材のある島に1つ

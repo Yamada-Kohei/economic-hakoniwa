@@ -142,6 +142,34 @@ def test_start_island(game):
 
 
 @pytest.mark.parametrize(
+    ("climate", "recipe", "cotton_farms"),
+    [("temperate", "default", True), ("tropical", "default", True), ("cold", "synthetic", False)],
+)
+def test_start_island_has_a_textile_mill(game, climate, recipe, cotton_farms):
+    """建国の島には繊維工場が 1 つある（PO-72、W-269）。綿の採れる島は綿から作り、工場の使う綿の
+    分だけ綿の農場を置く。綿の採れない寒い島は化学繊維から作り、綿の農場は置かない。"""
+    island = found_island(game.defs, game.config, plan_for(game), 1, 3, 4, climate=climate)
+    mills = [f for f in island.facilities if f.kind == "textile_mill"]
+    assert [f.recipe for f in mills] == [recipe]
+    assert mills[0].built
+    cotton = [f for f in island.facilities if f.kind == "farm" and "cotton" in f.recipe]
+    assert bool(cotton) is cotton_farms
+    # 繊維工場は最初のターンに全力で動ける分の原料を持たない（倉庫に綿も化学品もない）が、建つ
+    assert "cotton" not in island.warehouse and "chemicals" not in island.warehouse
+
+
+def test_start_island_climate_must_exist(game):
+    """start_island.yaml の if_climate に無い気候帯を書くと定義の確かめで落ちる（PO-72）。"""
+    from hakoniwa_core.defs import kinds
+
+    tables = game.defs.tables
+    entry = dict(tables["start_island"]["default"])
+    entry["facilities"] = [{"kind": "textile_mill", "if_climate": ["arctic"]}]
+    problems = list(kinds._check_start("default", entry, tables))
+    assert any("arctic" in p[-1] for p in problems)
+
+
+@pytest.mark.parametrize(
     ("economy", "state_kinds"),
     [
         ("planned", None),

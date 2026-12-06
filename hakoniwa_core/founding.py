@@ -450,6 +450,9 @@ def place_start(
         resource = item.get("if_resource")
         if resource is not None and resource not in island.resources:
             continue
+        climates = item.get("if_climate")  # 書いた気候帯の島にだけ置く（PO-72）
+        if climates is not None and nature.climate_of(island) not in climates:
+            continue
         kept.add(defs.facilities[item["kind"]].get("industry"))
         fit = item.get("fit")
         count = item.get("count", 1) if fit is None else item.get("max", FIT_MAX)
