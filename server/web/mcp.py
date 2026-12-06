@@ -252,6 +252,17 @@ REPORTS = {
     "finance": gettext_lazy(
         "金融（中央銀行の方針・金利・融資。持ち主には銀行ごとの帳簿と金融の政策）"
     ),
+    "stocks": gettext_lazy(
+        "株式市場（株式市場のある世界だけ。enabled が偽なら、この世界にはない。証券取引所 "
+        "exchange（ないときは、民間の取引所がまだ開かないわけ block_text）・株価指数 index・"
+        "時価総額と年の GDP に対する割合 cap_to_gdp・株主の内訳 holders・銘柄の表 firms"
+        "（値段 price・前の月からの上げ下げ change（%）・時価総額・株価収益率 per・"
+        "株価純資産倍率 pbr・配当の利回り dividend_yield（%）・この月に受け渡した株数 volume・"
+        "月々の値段 chart・株主 holders・予告した公募 offering）・公募の予定 offerings・"
+        "上場の条件を満たすまだ上場していない企業の数 candidates。持ち主には、国営の取引所を開く"
+        "命令 open_stock_exchange と、混合経済で民間の取引所を許す命令 grant_exchange_license を"
+        "出せるかとそのわけ policy）"
+    ),
     "trade": gettext_lazy(
         "貿易（概要 overview（入っている貿易圏・輸出入と収支、持ち主には運ぶ途中の荷の重さと"
         "契約の数）・相手国ごとの輸出・輸入 partner_stats（集計ターンと直近1年の額と主な品目。"
@@ -1783,6 +1794,7 @@ SCREENS: dict[str, tuple[str, ...]] = {
     "facility_page": ("api_get", "tile", "set_orders"),
     "island_fiscal": ("report",),
     "island_finance": ("report",),
+    "island_stocks": ("report", "add_order"),  # 取引所の命令は add_order
     "island_trade": ("report",),  # 概要（overview）と、いますべきこと（todo）・貿易の命令（orders）
     # 貿易のタブ（契約・貿易圏・船と港・海外の商人）は、どれも report の page=trade の一部
     "trade_contracts": ("report", "add_order", "set_orders"),

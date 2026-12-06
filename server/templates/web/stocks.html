@@ -1,0 +1,136 @@
+{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block content %}
+{% include "web/report_header.html" %}
+
+{% if not market.enabled %}
+<section class="panel">
+  <p class="muted">{% translate "この世界には株式市場がありません。" %}</p>
+</section>
+{% elif not market.has_economy %}
+<section class="panel">
+  <p class="muted">{% translate "まだお金の経済が始まっていません。" %}</p>
+</section>
+{% else %}
+<div class="report-layout{% if mine and market.policy.open.ok or mine and market.policy.license.ok %} with-orders{% endif %}">
+  <div class="report-main">
+    <section class="panel" id="exchange">
+      <h2>{% translate "証券取引所" %}</h2>
+      {% if market.exchange.exists %}
+      <table class="info">
+        <tr><th>{% translate "取引所" %}</th><td><a href="{% url 'island' island.id %}?x={{ market.exchange.x }}&amp;y={{ market.exchange.y }}">{{ market.exchange.name }}</a> <small class="muted">({{ market.exchange.x }}, {{ market.exchange.y }}){% translate "・" %}{{ market.exchange.owner_name }}</small></td></tr>
+        <tr><th>{% translate "状態" %}</th><td>{% if market.exchange.open %}{% translate "動いています（月に 1 回、株が売り買いされます）" %}{% else %}<strong class="warning">{% translate "動いていません" %}</strong> {% translate "（職員がいない・止まっている・計画経済のどれかです。動いていない月は売り買いも公募もなく、値段は前の月のままです）" %}{% endif %}</td></tr>
+        <tr><th>{% translate "職員" %}</th><td class="num">{% blocktranslate with n=market.exchange.workers %}{{ n }} 人{% endblocktranslate %}</td></tr>
+        <tr><th>{% translate "上場の条件を満たす、まだ上場していない企業" %}</th><td class="num">{% blocktranslate with n=market.candidates %}{{ n }} 社{% endblocktranslate %}</td></tr>
+      </table>
+      {% else %}
+      <p>{% translate "証券取引所はまだありません。" %} {{ market.exchange.block_text }}</p>
+      <p class="hint">{% blocktranslate with n=market.candidates %}上場の条件を満たす企業は、いま {{ n }} 社です。{% endblocktranslate %}</p>
+      {% endif %}
+      {% if mine %}
+        {% if market.policy.open.ok %}<p class="hint">{% blocktranslate with a=market.policy.capital_text %}国営の証券取引所を開く命令を出せます（運転資金 {{ a }} を国庫から出資します）。{% endblocktranslate %}</p>{% endif %}
+        {% if market.policy.licensed %}<p class="hint">{% translate "民間の証券取引所を許しています。条件がそろえば開業します。" %}</p>{% endif %}
+      {% endif %}
+      <p class="hint">{% translate "株を売り買いするのは家計と企業です。政府は、取引所を開く・許す、金利や税で値段に働きかける、企業を時価で国有化する、という形で関わります。" %} <a href="{% url 'help' %}#stocks">{% translate "手引きの「株式市場」" %}</a></p>
+    </section>
+
+    <section class="panel" id="market">
+      <h2>{% if stats_turn is not None %}{% translate "株価指数と市場の大きさ" %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% else %}{% translate "株価指数と市場の大きさ" %}{% endif %}</h2>
+      {% if stats %}
+      <table class="info">
+        {% for row in stats %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
+        {% if market.cap_to_gdp is not None %}<tr><th>{% translate "時価総額（年の GDP に対する割合）" %}</th><td class="num">{{ market.cap_to_gdp|floatformat:1 }}%</td></tr>{% endif %}
+      </table>
+      {% else %}
+      <p class="muted">{% translate "まだ売り買いの記録がありません。" %}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="firms">
+      <h2>{% translate "銘柄" %}</h2>
+      {% if market.firms %}
+      <div class="table-scroll">
+        <table class="goods stocks-table">
+          <thead><tr>
+            <th>{% translate "企業" %}</th><th>{% translate "値段（1 株）" %}</th><th>{% translate "前の月から" %}</th>
+            <th>{% translate "時価総額" %}</th><th title="{% translate '株価収益率（時価総額 ÷ 直近の年の利益）' %}">PER</th>
+            <th title="{% translate '株価純資産倍率（時価総額 ÷ 純資産）' %}">PBR</th>
+            <th>{% translate "配当の利回り" %}</th><th>{% translate "売り買い（1ターン）" %}</th><th>{% translate "値段の動き" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for f in market.firms %}
+            <tr>
+              <td>{{ f.name }}<br><small class="muted">{% blocktranslate with t=f.listed_turn|turn_date %}{{ t }}に上場{% endblocktranslate %}</small></td>
+              <td class="num">{{ f.price_text }}</td>
+              <td class="num">{% if f.change is None %}-{% else %}<span class="{% if f.change < 0 %}error{% endif %}">{% if f.change > 0 %}+{% endif %}{{ f.change|floatformat:1 }}%</span>{% endif %}</td>
+              <td class="num">{{ f.market_cap_text }}</td>
+              <td class="num">{% if f.per is None %}-{% else %}{{ f.per|floatformat:1 }}{% endif %}</td>
+              <td class="num">{% if f.pbr is None %}-{% else %}{{ f.pbr|floatformat:2 }}{% endif %}</td>
+              <td class="num">{% if f.dividend_yield is None %}-{% else %}{{ f.dividend_yield|floatformat:1 }}%{% endif %}</td>
+              <td class="num">{{ f.turnover_text }}<br><small class="muted">{% blocktranslate with n=f.volume %}{{ n }} 株{% endblocktranslate %}</small></td>
+              <td><span class="spark" data-values="{{ f.chart|join:',' }}"></span></td>
+            </tr>
+            <tr class="sub-row">
+              <td colspan="9"><small>{% translate "株主" %}:
+                {% for h in f.holders %}{{ h.name }} {{ h.share|floatformat:1 }}%{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}
+                {% if f.holder_firms %} ({% for h in f.holder_firms %}{{ h.name }} {{ h.share|floatformat:1 }}%{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}){% endif %}
+                {% if f.offering %} / {% blocktranslate with a=f.offering.amount_text name=f.offering.facility_name %}公募増資の予告: {{ name }}を建てるお金 {{ a }}{% endblocktranslate %}{% endif %}
+              </small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">{% translate "PER は時価総額を直近の年の税引き後の利益で割った倍率、PBR は時価総額を純資産で割った倍率です。配当の利回りは、直近の月の配当を年に直して時価総額で割っています。" %}</p>
+      {% else %}
+      <p class="muted">{% translate "上場している企業はまだありません。実績があり、黒字で、決まった大きさ以上の民営の企業が、お金が要るときか、株主がお金に替えたいときに上場します。" %}</p>
+      {% endif %}
+    </section>
+
+    {% if market.holders %}
+    <section class="panel" id="holders">
+      <h2>{% translate "株主の内訳（時価）" %}</h2>
+      <table class="info">
+        {% for h in market.holders %}<tr><th>{{ h.name }}</th><td class="num">{{ h.value_text }}</td><td class="num">{{ h.share|floatformat:1 }}%</td></tr>{% endfor %}
+      </table>
+    </section>
+    {% endif %}
+
+    {% if market.offerings %}
+    <section class="panel" id="offerings">
+      <h2>{% translate "公募増資の予定" %}</h2>
+      <table class="info">
+        {% for o in market.offerings %}<tr><th>{{ o.name }}{% if not o.listed %} <small class="muted">{% translate "（上場と一緒に）" %}</small>{% endif %}</th><td>{% blocktranslate with a=o.amount_text name=o.facility_name t=o.turn|turn_date %}{{ name }}を建てるお金 {{ a }}（{{ t }}に予告）{% endblocktranslate %}</td></tr>{% endfor %}
+      </table>
+      <p class="hint">{% translate "予告の次の月に、新しい株を割り引いた値段で売り出します。全部売れたときだけお金が集まり、売れ残れば取りやめになります。" %}</p>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>{% translate "推移" %}</h2>
+        {% include "web/chart_range.html" %}
+      </div>
+      <div class="charts" id="charts" data-url="{% url 'api_island_economy' island.id %}"
+           data-turn="{{ stats_turn|default_if_none:0 }}" data-currency="{{ currency }}">
+        <figure class="chart" data-names="{{ market.charts.index }}"><figcaption>{% translate "株価指数" %}</figcaption></figure>
+        <figure class="chart" data-names="{{ market.charts.market_cap }}"><figcaption>{% translate "時価総額" %}</figcaption></figure>
+        <figure class="chart" data-names="{{ market.charts.turnover }}"><figcaption>{% translate "売買の額と公募で集まった額（1ターン）" %}</figcaption></figure>
+        <figure class="chart" data-names="{{ market.charts.holders }}"><figcaption>{% translate "株主ごとの持ち高（時価）" %}</figcaption></figure>
+      </div>
+    </section>
+  </div>
+
+  {% if mine %}{% if market.policy.open.ok or market.policy.license.ok %}
+  <div class="report-orders">
+  <aside id="orders" class="panel report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
+         data-forms="{% if market.policy.open.ok %}open_stock_exchange{% endif %}{% if market.policy.open.ok and market.policy.license.ok %},{% endif %}{% if market.policy.license.ok %}grant_exchange_license{% endif %}"
+         data-heading="{% translate '証券取引所の命令' %}"></aside>
+  </div>
+  {% endif %}{% endif %}
+</div>
+{% endif %}
+
+{% csrf_token %}
+<script type="module" src="{% static 'js/reports/stocks.js' %}"></script>
+{% endblock %}

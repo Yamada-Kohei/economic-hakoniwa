@@ -2513,6 +2513,20 @@ orders:
     ko: 은행 면허 부여
     ru: Выдача банковской лицензии
     de: Banklizenz erteilen
+  open_stock_exchange:
+    ja: 国営の証券取引所を開く
+    en: Open State Stock Exchange
+    zh: 开设国营证券交易所
+    ko: 국영 증권거래소 개설
+    ru: Открытие государственной фондовой биржи
+    de: Staatliche Börse eröffnen
+  grant_exchange_license:
+    ja: 民間の証券取引所の許可
+    en: License Private Stock Exchange
+    zh: 许可民营证券交易所
+    ko: 민영 증권거래소 허가
+    ru: Лицензия частной фондовой бирже
+    de: Private Börse zulassen
   emergency_loan:
     ja: 銀行への緊急の貸し出し
     en: Emergency Loan to Bank

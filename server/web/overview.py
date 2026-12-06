@@ -50,6 +50,7 @@ from server.web import (
     reports,
     shortage_advice,
     slowdown,
+    stocks_view,
     todo,
 )
 from server.web import politics as politics_views
@@ -93,6 +94,7 @@ NOTABLE = {
     "treasury": ("balance", 0.10, "fiscal"),
     "debt": ("balance", 0.10, "fiscal"),
     "firms.bankrupt": ("points", 1, "facilities"),
+    "stocks.index": ("relative", 0.10, "stocks"),  # 株価指数の大きな上げ下げ（設計書 16 SM-23）
 }
 
 
@@ -1447,6 +1449,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         "public_works": works_brief(latest, currency),
         "shipping": shipping_brief(latest, currency),
         "firms": firms_brief(island, latest, mine),
+        "stocks": stocks_view.brief(island, latest),  # 株式市場（ある世界で、上場企業のある島だけ）
         "dismissal": dismissal_brief(island, latest, currency),
         "staff_plan": staff_plan_brief(island, mine),
         "export_plan": export_plan_brief(island, mine),

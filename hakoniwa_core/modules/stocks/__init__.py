@@ -28,11 +28,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from hakoniwa_core import ledger
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import OWNERS, Payer, funds, household, shares, stocks
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.market import auction
-from hakoniwa_core.registry import Registry, WorldStage
-from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState, LogEntry
+from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
+from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, LogEntry
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
 
@@ -405,6 +407,7 @@ class Stocks(WorldStage):
         venue = stocks.exchange(island, config)
         _delist(island, ctx)  # 売り買いの前に（やめる企業の板は作っていない）
         value = volume = fees = raised = 0
+        volumes: dict[int, int] = {}
         if plan.open and venue is not None:
             for number in sorted(plan.books):
                 book, outcome = plan.books[number], outcomes[number]
@@ -425,6 +428,7 @@ class Stocks(WorldStage):
                 if traded > 0 or issued > 0 or outcome.volume <= 0:
                     rec[stocks.PRICE] = outcome.price
                 volume += traded
+                volumes[number] = traded
                 value += traded * outcome.price
                 fees += paid
             # 取引所が動いた月は、売り買いのなかった銘柄もその月の値段として記録する（国有化の
@@ -433,6 +437,10 @@ class Stocks(WorldStage):
                 rec = co.record(island, number)
                 assert rec is not None
                 stocks.record_price(config, rec)
+        for number in stocks.listed(island):  # 銘柄ごとのこの月の受け渡した株数（画面の表）
+            rec = co.record(island, number)
+            assert rec is not None
+            rec[stocks.VOLUME] = volumes.get(number, 0)
         _drop_offerings(island, ctx)  # 板に載った公募は _issue が片付けている
         if stocks.owners_raise(island, ctx.turn):  # 売りに出した（か、売れる株がなかった）ので消す
             island.economy.finance.pop(stocks.RAISE, None)
@@ -447,6 +455,10 @@ class Stocks(WorldStage):
         stats["stocks.turnover"] = value
         stats["stocks.fees"] = fees
         stats["stocks.raised"] = raised
+        # 指数と株主の内訳（SM-23）
+        stats["stocks.index"] = round(stocks.update_index(island, config), 2)
+        for group, held in stocks.holder_values(island).items():
+            stats[f"stocks.held.{group}"] = held
 
 
 def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int, book: Book) -> int:
@@ -618,5 +630,60 @@ def exchange_entry(island: IslandState, ctx: StageContext) -> Facility | None:
     return stocks.open_exchange(island, defs, config, pos, OWNER_PRIVATE)
 
 
+# --- 遊ぶ人の命令（SM-04） ---------------------------------------------------------------
+
+
+def check_open_exchange(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    reason = stocks.state_block(island, defs, config)
+    if reason is not None:
+        raise OrderFailed(reason)
+
+
+def open_stock_exchange(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
+    """国が命令で証券取引所を開く（国営。遊ぶ人が早く市場を開きたいとき。SM-04）。場所は民間が
+    開くときと同じ決まり（首都に近い空いたオフィス街。なければ区画のない平地を 1 つオフィス街に
+    する）。建物の工事はなく、その月に開く（民間が開くときと同じ）。国が運転資金を出資する。"""
+    defs, config = ctx.defs, ctx.config
+    check_open_exchange(island, payload, defs, config)
+    pos = stocks.exchange_spot(island, defs, config)
+    assert pos is not None
+    stocks.open_exchange(island, defs, config, pos, OWNER_STATE)
+
+
+def check_exchange_license(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    reason = stocks.license_block(island, defs, config)
+    if reason is not None:
+        raise OrderFailed(reason)
+
+
+def grant_exchange_license(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
+    """混合経済で、民間の証券取引所を許す（許した印を残す。条件がそろった月に、参入の段で資本家
+    階級の出資で開く。開いたら印は消える。``revoke`` で取り消す。SM-04）。"""
+    check_exchange_license(island, payload, ctx.defs, ctx.config)
+    state = stocks.state_of(island)
+    if payload.get("revoke"):
+        state.pop(stocks.LICENSE, None)
+        island.log.append(LogEntry("exchange_license_revoked", {}))
+        return
+    state[stocks.LICENSE] = True
+    island.log.append(LogEntry("exchange_license_granted", {}))
+
+
 def register(registry: Registry) -> None:
     registry.add_stage(Stocks())
+    registry.add_order(
+        OrderHandler(
+            "open_stock_exchange", execute=open_stock_exchange, check_settings=check_open_exchange
+        )
+    )
+    registry.add_order(
+        OrderHandler(
+            "grant_exchange_license",
+            execute=grant_exchange_license,
+            check_settings=check_exchange_license,
+        )
+    )

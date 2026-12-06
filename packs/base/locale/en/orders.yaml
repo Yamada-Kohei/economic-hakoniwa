@@ -37,6 +37,8 @@ set_bond_policy: Change Bond Policy
 set_bond_payment: Suspend/Resume Bond Interest Payments
 set_bank_policy: Change Bank Policy
 grant_bank_license: Grant Bank License
+open_stock_exchange: Open State Stock Exchange
+grant_exchange_license: License Private Stock Exchange
 emergency_loan: Emergency Loan to Bank
 resolve_bank: Resolve Failed Bank
 create_bloc: Create Trade Bloc
