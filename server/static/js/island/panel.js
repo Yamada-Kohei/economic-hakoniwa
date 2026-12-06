@@ -29,6 +29,9 @@ const MARK_MODES = {
   zone_none: { label: "区域の指定の解除", kind: "set_zone", payload: (tiles) => ({ zone: "none", tiles }) },
 };
 
+// 気候で使えない作り方に付ける注記（寒冷の島の綿・嗜好品など）
+const CLIMATE_NOTE = "この気候では使えない";
+
 export class TilePanel {
   /**
    * el: 欄の要素（data-tile-url に「…/tiles/0,0」、data-check-url に命令の確認の URL、
@@ -44,6 +47,8 @@ export class TilePanel {
     this.map = map;
     this.resources = idSet(el.dataset.resources);
     this.producible = el.dataset.producible == null ? null : idSet(el.dataset.producible);
+    // 気候で使えない作り方（「施設:作り方」。寒冷の島の綿・嗜好品など）
+    this.climateUnusable = idSet(el.dataset.climateUnusable || "");
     // 探鉱（MI-68）: 持ち主の島で探鉱を始められる資源と、探鉱隊を置ける地形（島の画面が json_script で渡す）
     const explore = document.getElementById("explore-choices");
     this.exploration = explore ? JSON.parse(explore.textContent || "{}") : {};
@@ -472,10 +477,11 @@ export class TilePanel {
     return (this.map.facilities || []).filter((f) => f.kind === kind).length;
   }
 
-  /** この島で生産方式が使えないわけ（使えれば ""）。 */
-  recipeProblem(recipe) {
+  /** この島で生産方式が使えないわけ（使えれば ""）。key は「施設:作り方」。 */
+  recipeProblem(recipe, key = "") {
     const resource = recipe.requires_resource;
     if (resource && !this.resources.has(resource)) return "地下資源なし";
+    if (key && this.climateUnusable?.has(key)) return CLIMATE_NOTE;
     if (this.producible && Object.keys(recipe.inputs).some((g) => !this.producible.has(g))) return "原料は輸入が必要";
     return "";
   }
@@ -490,19 +496,20 @@ export class TilePanel {
   /** 建てられない施設に付ける注記（数の上限に達した、どの生産方式もこの島で使えない。建てられれば ""）。 */
   facilityNote(id, d) {
     if (d.max_per_island != null && this.facilityCount(id) >= this.islandLimit(d)) return "上限に達しています";
-    const problems = Object.values(d.recipes).map((r) => this.recipeProblem(r));
+    const problems = Object.entries(d.recipes).map(([rid, r]) => this.recipeProblem(r, `${id}:${rid}`));
     if (problems.some((p) => !p)) return "";
-    return problems.includes("原料は輸入が必要") ? "原料は輸入が必要" : "地下資源なし";
+    for (const why of ["原料は輸入が必要", CLIMATE_NOTE]) if (problems.includes(why)) return why;
+    return "地下資源なし";
   }
 
   recipeSelect(facility) {
     const recipes = Object.entries(this.defs.facilities[facility]?.recipes || {});
     if (recipes.length <= 1) return "";
     // この島で使える生産方式を初めから選んでおく
-    const chosen = recipes.find(([, r]) => !this.recipeProblem(r))?.[0];
+    const chosen = recipes.find(([id, r]) => !this.recipeProblem(r, `${facility}:${id}`))?.[0];
     const options = recipes
       .map(([id, r]) => {
-        const problem = this.recipeProblem(r);
+        const problem = this.recipeProblem(r, `${facility}:${id}`);
         const selected = id === chosen ? " selected" : "";
         return `<option value="${escapeHtml(id)}"${selected}>${escapeHtml(recipeLabel(id, r))}${problem ? `（${problem}）` : ""}</option>`;
       })

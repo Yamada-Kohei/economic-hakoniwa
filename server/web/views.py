@@ -133,7 +133,10 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "climate": _climate_name(island),
         # 建設の欄で、この島で使えない施設や生産方式を見分けるため
         "resource_ids": island.resources or [],
-        "producible": sorted(fac.producible_goods(defs, island.resources or [])),
+        "producible": sorted(
+            fac.producible_goods(defs, island.resources or [], (island.ext or {}).get("climate"))
+        ),
+        "climate_unusable": fac.climate_unusable_recipes(defs, (island.ext or {}).get("climate")),
         # 探鉱（MI-68）: 見出しのようすと、建設の欄の探鉱の命令（国の要約の island.exploration）
         "exploration": overview.exploration_brief(island),
         "capital_name": (island.names or {}).get("capital", ""),

@@ -122,3 +122,17 @@ test("マスの欄は反乱軍の占領と外国の占領を区別する", () =>
   panel.render();
   assert.match(panel.el.innerHTML, /占領した国の番号: 5/);
 });
+
+test("気候で使えない作り方は、選ぶ前に「この気候では使えない」と出し、使える作り方を選んでおく", () => {
+  const panel = panelWithRecipes();
+  panel.climateUnusable = new Set(["factory:basic"]);
+  panel.producible = null;
+  panel.map = { facilities: [] };
+  const html = panel.recipeSelect("factory");
+  assert.match(html, /基本（この気候では使えない）/);
+  assert.match(html, /value="automated" selected/);
+  assert.equal(panel.recipeProblem({ inputs: {} }, "factory:basic"), "この気候では使えない");
+  assert.equal(panel.recipeProblem({ inputs: {} }, "factory:automated"), "");
+  panel.climateUnusable = new Set(["factory:basic", "factory:automated"]);
+  assert.equal(panel.facilityNote("factory", { ...panel.defs.facilities.factory, max_per_island: null }), "この気候では使えない");
+});
