@@ -469,5 +469,5 @@ def test_public_housing_takes_warehouse_materials_first_but_leaves_the_reserve(g
     assert stock.total(island.warehouse, "building_materials") == 800_000
 
 
-def test_public_housing_from_warehouse_is_off_by_default(game):
-    assert game.config.get("housing.public_from_warehouse") is False
+def test_public_housing_from_warehouse_is_on_by_default(game):
+    assert game.config.get("housing.public_from_warehouse") is True
