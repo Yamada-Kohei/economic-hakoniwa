@@ -1,0 +1,88 @@
+{
+ "name": "shares-1a-old2-1206",
+ "commit": "89de0b0d347c705207180c40e70b089fb4d7947c",
+ "pool": "any",
+ "files": [
+  "shares_1a_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "old2-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old2-plan-s1"
+   ],
+   "summary": [
+    "old2-plan-s1.fp.json"
+   ],
+   "large": [
+    "raw-old2-plan-s1"
+   ]
+  },
+  {
+   "name": "old2-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old2-none-s1"
+   ],
+   "summary": [
+    "old2-none-s1.fp.json"
+   ],
+   "large": [
+    "raw-old2-none-s1"
+   ]
+  },
+  {
+   "name": "old2-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old2-war-s1"
+   ],
+   "summary": [
+    "old2-war-s1.fp.json"
+   ],
+   "large": [
+    "raw-old2-war-s1"
+   ]
+  },
+  {
+   "name": "old2-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "old2-open-s1"
+   ],
+   "summary": [
+    "old2-open-s1.fp.json"
+   ],
+   "large": [
+    "raw-old2-open-s1"
+   ]
+  }
+ ]
+}
