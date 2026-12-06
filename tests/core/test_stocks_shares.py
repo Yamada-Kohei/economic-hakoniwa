@@ -240,7 +240,8 @@ def test_dividend_is_paid_per_share(game, base):  # noqa: F811
         for e in island.journal
         if e.kind == "dividend" and e.credit.startswith(f"{co.entity(number)}/")
     }
-    want = dict(shares.split(dividend, {OWNERS_NAME: total - count, GENERAL_NAME: count}))
+    table = {OWNERS_NAME: total - count, GENERAL_NAME: count}
+    want = dict(shares.split(dividend, table, ctx.turn))  # 端数を取る株主はターンで替わる
     assert paid == want
     assert paid[GENERAL_NAME] > 0 and sum(paid.values()) == dividend
     books_ok(game, island)
@@ -263,7 +264,8 @@ def test_nationalizing_a_firm_pays_each_holder_by_shares(game, base):  # noqa: F
     nationalize_firm(island, {"firm": number}, ctx)
     paid = next(e.args["price"] for e in island.log if e.kind == "firm_nationalized_into")
     got = {h: ledger.money(island, h) - before[h] for h in before}
-    assert got == dict(shares.split(paid, {OWNERS_NAME: total - count, GENERAL_NAME: count}))
+    table = {OWNERS_NAME: total - count, GENERAL_NAME: count}
+    assert got == dict(shares.split(paid, table, ctx.turn))
     assert str(number) not in island.economy.firms  # 名簿は企業と一緒に消える（SM-21）
     assert shares.paid_in(island, number) == {}
     books_ok(game, island)
