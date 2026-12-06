@@ -793,6 +793,10 @@ def record(
         if goal > 0 and made is not None:
             achieved[good] = round(made * 1000 / goal, 3)
     state["achieved"] = achieved
+    # 達成率を測った目標（このターンの目標）。goals はこの後で来月の目標に替わるので、画面で
+    # 「目標・作った量・達成率」を並べる時はこちらを使う（12-06 ChatGPT の画面の試し遊び: 来月の
+    # 目標の横に今月の達成率が出て、目標 3,711・実績 3,720 で 106% と食い違って見えた）
+    state["achieved_goals"] = {g: v for g, v in goals_before.items() if g in achieved}
     goals = {}
     for good in sorted(set(history) | set(state.get(EXPORT, {}).get("plan", {}))):
         goal = goal_of(island, config, good)

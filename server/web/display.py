@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 from django.db.models import Q, Sum
@@ -2460,6 +2461,13 @@ def policy_view(island, mine: bool = True) -> dict[str, Any]:
         **({"warehouse_standing": warehouse_standing(island)} if mine else {}),
         # 公共料金の上限は見せる単位 1 つあたり（W-30）
         "price_cap": {g: price(g, p) for g, p in policy.get("price_cap", {}).items()},
+        # 体制で出せない命令は、押す前に分かるように（12-06 ChatGPT の画面の試し遊び。労働の動員は
+        # 全体主義だけ。押して初めて「全体主義だけです」と出ていた）
+        "can_mobilize": bool(
+            politics.traits(SimpleNamespace(regime=island.regime or {}), get_game().defs).get(
+                "mobilization", False
+            )
+        ),
         **finance_policy_view(island),
     }
 
