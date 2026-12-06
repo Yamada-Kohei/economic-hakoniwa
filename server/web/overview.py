@@ -170,8 +170,10 @@ def island_head(island: m.Island) -> dict[str, Any]:
             defs.name("goods", g, display.defs_lang(defs)) for g in island.resources or []
         ],
         "resource_ids": list(island.resources or []),
-        # 地下資源から作れる財（島の画面の建設の欄で、作れない施設を見分けるのと同じ）
-        "producible": sorted(fac.producible_goods(defs, island.resources or [])),
+        # 地下資源と気候から作れる財（島の画面の建設の欄で、作れない施設を見分けるのと同じ）
+        "producible": sorted(fac.producible_goods(defs, island.resources or [], zone)),
+        # 気候で使えない作り方（「施設:作り方」。建設の欄で選ぶ前に見分ける）
+        "climate_unusable": fac.climate_unusable_recipes(defs, zone),
         "climate": defs.name("climate", zone, display.defs_lang(defs)) if zone else "",
         "founded_turn": (island.ext or {}).get("founded_turn", 0),
         # 探鉱（MI-68）: 探せる資源・探鉱中の資源と進み・探し終えた資源

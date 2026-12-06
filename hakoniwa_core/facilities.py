@@ -1075,17 +1075,37 @@ def is_land(defs: Defs, terrain: str) -> bool:
     return bool(defs.terrain.get(terrain, {}).get("land"))
 
 
-def producible_goods(defs: Defs, resources: Iterable[str]) -> set[str]:
+def climate_allows(defs: Defs, climate: str | None, recipe: Mapping[str, Any]) -> bool:
+    """気候帯 climate の島で作り方 recipe が使えるか（nature.usable と同じ決まり）。"""
+    if not climate or not (recipe.get("factors") or {}).get("climate"):
+        return True
+    outputs = defs.climate.get(climate, {}).get("outputs", {})
+    return all(float(outputs.get(g, 1.0)) > 0 for g in recipe["outputs"])
+
+
+def climate_unusable_recipes(defs: Defs, climate: str | None) -> list[str]:
+    """気候帯 climate の島で使えない作り方の「施設:作り方」（建設の欄で、選ぶ前に見分けるため）。"""
+    return sorted(
+        f"{kind}:{key}"
+        for kind, f in defs.facilities.items()
+        for key, r in f["recipes"].items()
+        if not climate_allows(defs, climate, r)
+    )
+
+
+def producible_goods(defs: Defs, resources: Iterable[str], climate: str | None = None) -> set[str]:
     """地下資源 resources のある島で、施設の生産方式をつないで生産できる資源。
 
     要る地下資源があり、原料をみな島で生産できる生産方式の産出を、増えなくなるまで足していく。
+    climate を渡すと、その気候帯で使えない作り方（寒冷の島の綿・嗜好品など）は数えない。
     """
     resources = set(resources)
     recipes = [
         r
         for f in defs.facilities.values()
         for r in f["recipes"].values()
-        if r.get("requires_resource") is None or r["requires_resource"] in resources
+        if (r.get("requires_resource") is None or r["requires_resource"] in resources)
+        and climate_allows(defs, climate, r)
     ]
     made: set[str] = set()
     while True:
