@@ -9,6 +9,7 @@ consumer_goods_factory_default: Made from Steel & Wood
 consumer_goods_factory_wood: Made from Wood
 mine_bauxite: Bauxite Mining
 consumer_goods_factory_chemicals: Made from Chemicals
+textile_mill_synthetic: Made from Synthetic Fibers
 farm_default: Grain
 farm_fertilized: Grain (Fertilized)
 farm_cotton: Cotton

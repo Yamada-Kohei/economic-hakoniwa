@@ -10,7 +10,7 @@
    "（直下）": 94
   },
   "python": {
-   "hakoniwa_core": 391,
+   "hakoniwa_core": 392,
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
@@ -87,7 +87,7 @@
    "hakoniwa_core/dates.py": 2,
    "hakoniwa_core/defs/__main__.py": 2,
    "hakoniwa_core/defs/defs.py": 1,
-   "hakoniwa_core/defs/kinds.py": 19,
+   "hakoniwa_core/defs/kinds.py": 20,
    "hakoniwa_core/defs/loader.py": 20,
    "hakoniwa_core/diplomacy/treaties.py": 14,
    "hakoniwa_core/economy/banks.py": 1,
@@ -275,9 +275,9 @@
   }
  },
  "totals": {
-  "all": 3488,
+  "all": 3489,
   "js": 528,
-  "python": 2851,
+  "python": 2852,
   "template": 109
  },
  "version": 1
