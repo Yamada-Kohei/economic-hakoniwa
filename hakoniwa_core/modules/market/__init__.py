@@ -2405,7 +2405,7 @@ class Market(IslandStage):
             island.log.append(
                 LogEntry(
                     kind,
-                    {"facility": f.kind, "x": f.x, "y": f.y, "recipe": f"{f.kind}_{recipe}"},
+                    {**fac.where(f), "recipe": f"{f.kind}_{recipe}"},
                 )
             )
 
@@ -6292,7 +6292,7 @@ def set_priority(island: IslandState, payload: dict[str, Any], ctx: StageContext
     island.log.append(
         LogEntry(
             "priority_changed",
-            {"facility": f.kind, "x": f.x, "y": f.y, "priority": payload["priority"]},
+            {**fac.where(f), "priority": payload["priority"]},
         )
     )
 

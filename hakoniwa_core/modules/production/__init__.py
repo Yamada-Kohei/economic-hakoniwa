@@ -925,7 +925,7 @@ class Production(IslandStage):
         before_rate, before_status = f.operating_rate, f.status
         f.operating_rate = rate
         f.status = cause if rate < fac.FULL else stops.NONE
-        where = {"facility": f.kind, "x": f.x, "y": f.y}
+        where = fac.where(f)  # 町の中の店は町のマス（負の座標で知らせない）
         stopped = rate == 0 and (before_rate > 0 or before_status == stops.STARTING)
         if stopped:
             f.ext["stop_causes"] = []

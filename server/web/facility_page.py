@@ -275,7 +275,7 @@ def _orders_here(island: m.Island, f: Any) -> tuple[list[dict], list[dict]]:
                 {
                     "turn": o.executed_turn,
                     "status": o.status,
-                    "text": display.describe_order(o.kind, o.payload, labels),
+                    "text": display.describe_order(o.kind, o.payload, labels, executed=True),
                     "reason": display.message(o.reason, **(o.reason_args or {}))
                     if o.reason
                     else "",

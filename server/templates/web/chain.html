@@ -34,7 +34,7 @@
         <small class="muted">{% blocktranslate with unit=g.unit %}単位: {{ unit }}（1ターン）{% endblocktranslate %}</small>
         {% if g.makers %}
         <p class="chain-line">{% translate "作る" %}:
-          {% for k in g.makers %}{{ k.name }}×{{ k.built }}{% if k.stopped %}<span class="warning-cell">{% blocktranslate with n=k.stopped %}（止まり {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% endfor %}
+          {% for k in g.makers %}{{ k.name }}×{{ k.built }}{% if k.stopped %}<span class="warning-cell">{% blocktranslate with n=k.stopped %}（止まり {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.slowed %}<span class="muted">{% blocktranslate with n=k.slowed %}（落として稼働 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% endfor %}
           {% if g.inputs %}<br><small class="muted">{% translate "材料" %}: {{ g.inputs|join:"・" }}</small>{% endif %}
         </p>
         {% elif not g.imported %}

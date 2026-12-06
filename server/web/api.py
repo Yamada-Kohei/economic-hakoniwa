@@ -760,8 +760,25 @@ def facility(request, island_id: int, number: int):
         island, number, _mine(request, island), viewer.id if viewer else None
     )
     if data is None:
+        town = _town_hint(island, number)
+        if town is not None:  # 町（住まい）は施設のページが無い。マスの窓を案内する（試し遊び No.15）
+            return _json(town, status=404)
         raise Http404
     return _json({"island": island.id, **data})
+
+
+def _town_hint(island: m.Island, number: int) -> dict[str, Any] | None:
+    """番号が町（住まい）なら、施設の詳細の代わりに読むマスの API を教える。"""
+    row = island.facilities.filter(number=number).first()
+    if row is None or row.kind != fac.housing_kind(get_game().config):
+        return None
+    x, y = row.x, row.y
+    return {
+        "error": "town_has_no_facility_page",
+        "message": gettext("町（住まい）には施設のページがありません。マスの API で読んでください"),
+        "tile": [x, y],
+        "url": reverse("api_tile", args=[island.id, x, y]),
+    }
 
 
 @require_GET
@@ -1518,7 +1535,7 @@ def _orders_view(island: m.Island, mine: bool = True) -> dict[str, Any]:
             {
                 "turn": o.executed_turn,
                 "status": o.status,
-                "text": display.describe_order(o.kind, o.payload, labels),
+                "text": display.describe_order(o.kind, o.payload, labels, executed=True),
                 "reason": display.message(o.reason, **(o.reason_args or {})) if o.reason else "",
             }
             for o in recent
