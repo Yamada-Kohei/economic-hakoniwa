@@ -201,14 +201,20 @@ def distribute(
 # --- 株の値打ちと、新しい株 ---------------------------------------------------------
 
 
-def holding_worth(island: IslandState, holder: str) -> int:
+def holding_worth(island: IslandState, holder: str, market: bool = False) -> int:
     """holder が持つ民営の企業の株の値打ちの合計。非上場の株は純資産で値をつけ（SM-03）、企業ごとに
-    持ち株の割合で分ける。資本家階級がどの企業も 1 人で持つ島では、企業の純資産の合計と同じ。"""
+    持ち株の割合で分ける。資本家階級がどの企業も 1 人で持つ島では、企業の純資産の合計と同じ。
+    market が真なら、上場株は市場の値段で数える（株を担保にした借入の担保。SM-20）。"""
     total = 0
     for number, worth in co.net_worths(island).items():
         table = holders(island, number)
         mine = table.get(holder, 0)
-        if mine:
+        if not mine:
+            continue
+        rec = co.record(island, number)
+        if market and rec is not None and is_listed(rec) and rec.get(PRICE, 0) > 0:
+            total += rec[PRICE] * mine
+        else:
             total += worth * mine // sum(table.values())
     return total
 
@@ -375,6 +381,47 @@ def transfer(
     return value
 
 
+def stakes(island: IslandState, holder: str) -> dict[int, int]:
+    """holder が持つ民営の企業の株（企業の番号 → 株数）。"""
+    out: dict[int, int] = {}
+    for key, rec in island.economy.firms.items():
+        count = held(rec, holder)
+        if count > 0:
+            out[int(key)] = count
+    return out
+
+
+def hand_over(island: IslandState, source: str, target: str) -> None:
+    """source が持つ株を、名簿の上で全部 target に付け替える（銀行の引き継ぎ・合併。帳簿の出資の
+    勘定は、呼ぶ側が持ち物をまとめて移す）。"""
+    for rec in island.economy.firms.values():
+        count = held(rec, source)
+        if count > 0:
+            move(rec, source, target, count)
+
+
+def pass_on(island: IslandState, number: int, rotate: int = 0) -> None:
+    """消える企業 number が持つほかの企業の株を、number の株主に株数の割合で渡す（残った財産の
+    現物の分け前。設計書 16 SM-17・21）。出資の勘定も一緒に移す。渡す先がその株の企業自身なら
+    （持ち合い）、その分の株は消す（企業は自分の株を持てない）。"""
+    name = co.entity(number)
+    table = holders(island, number)
+    for other, count in sorted(stakes(island, name).items()):
+        rec = _record(island, other)
+        for holder, piece in split(count, table, rotate):
+            if piece <= 0:
+                continue
+            if holder != co.entity(other):
+                transfer(island, other, name, holder, piece, "equity_transfer")
+                continue
+            had = held(rec, name)
+            balance = ledger.balance(island, ledger.account(name, ledger.EQUITY, holder))
+            retire(rec, name, piece)
+            if balance > 0:
+                value = balance * piece // had
+                ledger.cancel(island, name, ledger.EQUITY, holder, value, "equity_loss")
+
+
 # --- 移し替えと確かめ ---------------------------------------------------------------
 
 
@@ -420,4 +467,7 @@ def problems(island: IslandState) -> list[str]:
                 found.append(text.format(key=key, holder=holder))
             if holder == co.entity(int(key)):
                 found.append(gettext("企業 {key} が自分の株を持っています").format(key=key))
+            if co.is_firm(holder) and co.record(island, co.number_of(holder)) is None:
+                text = gettext("企業 {key} の株主 {holder} は、もうない企業です")
+                found.append(text.format(key=key, holder=holder))
     return found

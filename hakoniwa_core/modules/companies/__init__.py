@@ -332,6 +332,8 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
                 ledger.pay(island, name, holder, piece, "equity_return")
                 if holder.startswith("hh:"):
                     add_income(island, holder[3:], 0)
+            # ほかの企業の株を持っていれば、株主に株数の割合で渡す（SM-17）
+            shares.pass_on(island, number, ctx.turn)
             for holder in sorted(shares.holders(island, number)):  # 出資の持ち物を消す
                 value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
                 if value > 0:

@@ -274,6 +274,8 @@ def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int
     share = to_basis(config.get("stocks.ipo_float"))
     limits = stocks.offer_steps(reference, config.get("stocks.ipo_discount"), steps(config))
     for holder, count in sorted(shares.register(rec).items()):
+        if holder.startswith(stocks.BANK):
+            continue  # 銀行（担保で取った株）は売り出さず、全部を指値なしで売る（bank_quotes）
         offered = part(count * times, share)
         for k, limit in enumerate(limits):  # 段ごとに等しく（端数は高い段に寄せる）
             piece = offered * (k + 1) // len(limits) - offered * k // len(limits)
@@ -307,6 +309,7 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
         plan.books[number] = listing_book(island, ctx, number, worths.get(number, 0))
     for number, book in plan.books.items():
         offering_quote(island, ctx, number, book)
+        bank_quotes(island, number, book)
     for source in SOURCES:
         source(island, ctx, plan.books)
     return plan
@@ -326,6 +329,16 @@ def offering_quote(island: IslandState, ctx: StageContext, number: int, book: Bo
     if count > 0:
         book.offering = count
         book.sells.append(Quote(co.entity(number), count, price, quoted=False))
+
+
+def bank_quotes(island: IslandState, number: int, book: Book) -> None:
+    """担保で取った株を持つ銀行は、全部を指値なしで売りに出す（値幅の下端まで受ける。SM-20。現実の
+    担保の処分。売りが値段を下げ、ほかの借り手の担保も減る。歯止めは掛け目と値幅）。"""
+    rec = co.record(island, number)
+    assert rec is not None
+    for holder, count in sorted(shares.register(rec).items()):
+        if holder.startswith(stocks.BANK) and count > 0:
+            book.sells.append(Quote(holder, count * book.times))
 
 
 def clear_book(book: Book) -> Outcome:
@@ -484,7 +497,7 @@ def _settle(
         # 動かす前に全部確かめる（途中で止まって、代金だけ・株だけが動いた状態を残さない）
         if buyer == seller or seller == issuer:  # 企業が売り出す新しい株は _issue が出す
             continue
-        if not (stocks.can_trade(number, buyer) and stocks.can_trade(number, seller)):
+        if not (stocks.can_trade(number, buyer) and stocks.can_sell(number, seller)):
             continue
         quantity = min(quantity, shares.held(rec, seller))
         quantity = _affordable(island, config, buyer, outcome.price, quantity)
@@ -496,6 +509,8 @@ def _settle(
         funds.pay(island, Payer(buyer), seller, amount, stocks.TRADE_JOURNAL)
         fees += stocks.charge(island, config, venue, buyer, fee)
         fees += stocks.charge(island, config, venue, seller, fee)
+        if seller.startswith(stocks.BANK):  # 担保で取った株の代金は、貸し倒れの戻り
+            stocks.book_recovery(island, seller, amount)
         volume += quantity
     return volume, fees
 

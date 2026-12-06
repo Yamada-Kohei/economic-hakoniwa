@@ -42,6 +42,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -53,7 +54,9 @@ from hakoniwa_core.economy import (
     GENERAL,
     OWNERS,
     Payer,
+    arrears,
     banks,
+    companies,
     default_accounting,
     facility_entity,
     funds,
@@ -828,14 +831,12 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
             seized = f.economy.get("foreclosed")
             price = seized["price"] if seized else banks.net_assets(island, f, entity)
         prices.append((f, entity, price))
-    total = sum(p for _, _, p in prices)
-    if total <= 0 and not prices:
-        return
     term = max(spec["turns"] for spec in defs.bond_terms().values())
-    underwrite(island, total, term, island.policy.policy_rate, ctx.turn)
+    rate = island.policy.policy_rate
     payer = Payer(ledger.GOV)
-    count = 0
-    for f, entity, price in prices:
+
+    def take(f: Facility, entity: str, price: int) -> None:
+        """施設 1 つを国の物にする（代金 price を払う）。"""
         seized = f.economy.get("foreclosed")
         if seized:
             running = in_receivership(f)
@@ -852,20 +853,107 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
             power_fuel.reset_book(defs, f, island.economy.prices)
             for key in ("closing", "idle_turns", "loss_streak"):
                 f.economy.pop(key, None)
-        count += 1
         if f.kind == config.get("banking.facility"):
-            continue
+            return
         # 経済体制の既定の会計（計画経済は国庫直轄）にする
         wanted = default_accounting(defs, island, f.kind, OWNER_STATE)
         if wanted == ACCOUNTING_TREASURY and f.accounting == ACCOUNTING_SELF:
             close_accounts(island, f)
             f.accounting = ACCOUNTING_TREASURY
-    # 施設がなくなった民営の企業は、預金を資本家階級に返して消す（回7。資本家階級を一般の層に
+
+    targets = _market_targets(island)
+    if not targets:
+        total = sum(p for _, _, p in prices)
+        if total <= 0 and not prices:
+            return
+        underwrite(island, total, term, rate, ctx.turn)
+        for f, entity, price in prices:
+            take(f, entity, price)
+    else:
+        total = _nationalize_listed(island, ctx, prices, targets, take, term, rate)
+    # 施設がなくなった民営の企業は、預金を株主に返して消す（回7。資本家階級を一般の層に
     # まとめる前に）
     from hakoniwa_core.modules.companies import dissolve
 
     dissolve(island, ctx)
-    island.log.append(LogEntry("nationalized_all", {"count": count, "price": total}))
+    island.log.append(LogEntry("nationalized_all", {"count": len(prices), "price": total}))
+
+
+def _market_targets(island: IslandState) -> dict[int, int]:
+    """計画経済に替えるときに、上場企業ごとに株主へお金で渡す額（設計書 16 SM-22）: 直近の月々の
+    値段の平均で数えた時価総額から、企業が持つほかの企業の株の値打ちを引いた額（0 より小さくは
+    しない）。企業ごとの国有化の値段（modules/firms の _firm_price）と同じ決まり。持ち株は国が
+    買わず、企業が消えるときに株主に渡る（SM-17）。値段の記録のない上場企業は入れない（帳簿の
+    値段のまま）。"""
+    from hakoniwa_core.economy import stocks
+
+    stakes: dict[int, int] | None = None
+    targets: dict[int, int] = {}
+    for number in stocks.listed(island):
+        cap = stocks.average_cap(island, number)
+        if cap is None:
+            continue
+        if stakes is None:
+            stakes = companies.stake_values(island)
+        targets[number] = max(0, cap - stakes.get(number, 0))
+    return targets
+
+
+def _nationalize_listed(
+    island: IslandState,
+    ctx: StageContext,
+    prices: list[tuple[Facility, str, int]],
+    targets: dict[int, int],
+    take: Callable[[Facility, str, int], None],
+    term: int,
+    rate: int,
+) -> int:
+    """上場企業のある島の国有化（設計書 16 SM-22）。国庫の出た額（戻った分を引いた純額）を返す。
+
+    上場企業 1 社ごとに、株主にお金で渡る額がちょうど targets の額になるように払う:
+
+    1. 差し押さえ中の施設を先に片付ける（売り値の残りは元の企業に戻り、返しきれない借入は企業の
+       担保割れの不足になるので、企業の手元と負っている額が決まる）。
+    2. 上場企業の施設は 1 つずつの代金を払わず、企業ごとにまとめる:「渡す額 + 企業の未払い賃金・
+       未払いの税・担保割れの不足 − 企業の預金」。足りなければ国が企業に払い、余れば企業から国へ
+       戻す。企業が消えるとき（companies.dissolve）に、未払いと不足を払った残りが、ちょうど渡す額に
+       なる。
+    3. 国債（中央銀行の引き受け）は、国へ戻る分を先に受け取ってから、足りない分だけ出す。
+    """
+    config = ctx.config
+    payer = Payer(ledger.GOV)
+    names = {companies.entity(number) for number in targets}
+    first = [row for row in prices if "foreclosed" in row[0].economy]
+    rest = [row for row in prices if "foreclosed" not in row[0].economy]
+    total = sum(p for _, _, p in first)
+    underwrite(island, total, term, rate, ctx.turn)
+    for f, entity, price in first:
+        take(f, entity, price)
+    settle: dict[int, int] = {}
+    for number, target in sorted(targets.items()):
+        name = companies.entity(number)
+        rec = island.economy.firms[str(number)]
+        owed = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
+        owed += sum(rec.get(companies.DEFICIENCY, {}).values())
+        settle[number] = target + owed - ledger.money(island, name)
+    back = 0
+    for number, value in sorted(settle.items()):
+        if value < 0:  # 企業の預金が渡す額より多い: 多い分を国へ戻す
+            ledger.pay(island, companies.entity(number), ledger.GOV, -value, "nationalization")
+            back -= value
+    bank = config.get("banking.facility")
+    rest = [
+        (f, entity, 0 if f.kind != bank and owner_entity(f) in names else price)
+        for f, entity, price in rest
+    ]
+    more = sum(p for _, _, p in rest) + sum(v for v in settle.values() if v > 0)
+    underwrite(island, more - back, term, rate, ctx.turn)
+    for f, entity, price in rest:
+        take(f, entity, price)
+    for number, value in sorted(settle.items()):
+        if value > 0:
+            funds.pay(island, payer, companies.entity(number), value, "nationalization")
+    return total + more - back
 
 
 def _merge_owners(island: IslandState, ctx: StageContext) -> None:
