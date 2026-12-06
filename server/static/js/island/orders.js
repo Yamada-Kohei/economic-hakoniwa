@@ -452,7 +452,11 @@ export class OrderQueue {
         </form>`;
     }
     const lock = p.cb_unlock_turn != null ? interpolate(gettext("%(date)sまでは切り替えられません。"), { date: escapeHtml(turnDate(p.cb_unlock_turn)) }, true) : interpolate(gettext("切り替えた後 %(turns)s ターンは戻せません。"), { turns: p.cb_lock_turns }, true);
-    forms.set_central_bank_independence = `<form class="actions" data-form="set_central_bank_independence">
+    // 計画経済では国立銀行が政府の一部なので独立させられない。押して初めて断られていたので、
+    // 欄の代わりにそう書く（12-06 ChatGPT の画面の試し遊び）
+    if (p.planned && !independent) {
+      forms.set_central_bank_independence = `<p class="hint"><strong>${gettext("中央銀行の独立")}</strong> ${gettext("計画経済では国立銀行が政府の一部なので、中央銀行を独立させられません。")}</p>`;
+    } else forms.set_central_bank_independence = `<form class="actions" data-form="set_central_bank_independence">
         <strong>${interpolate(gettext("中央銀行の独立（今: %(state)s）"), { state: independent ? gettext("独立") : gettext("政府の下") }, true)}</strong>
         <p class="hint">${independent ? gettext("政府の下に戻すと、政策金利と国債の売買を命令で決められます。") : gettext("独立させると、中央銀行が物価と失業率を見て政策金利を決め、国債の売買と売れ残りの引き受けをやめます。")}${lock}</p>
         <input type="hidden" name="independent" value="${independent ? "false" : "true"}">

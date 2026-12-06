@@ -24,6 +24,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stops
+from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import freight
 from hakoniwa_core.founding import land_terrains
@@ -1442,6 +1443,7 @@ def check(request, island_id: int):
         radius = fac.commute_radius(get_game().defs, get_game().config, kind)
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
+        data["notes"] += _budget_notes(island, state, kind)
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
         # 休む決まった買い）への注意
@@ -1462,6 +1464,27 @@ def _build_notes(state, kind: str, x: int, y: int, free: int) -> list[str]:
     if need > free:
         notes.append(display.message("check_note_few_workers", free=max(0, free), need=need))
     return notes
+
+
+def _budget_notes(island: m.Island, state, kind: str) -> list[str]:
+    """命令で建てる国の工事は公共事業費（年の予算の月割り）で人手と資材を払う。今の工事と合わせて
+    月割りを超えそうなら、建てる前に知らせる（超えた分は作業員を雇えず工事が遅れる）。"""
+    if not state.has_economy:
+        return []
+    year = int(((island.policy or {}).get("budget") or {}).get("construction", 0))
+    now, new = budget_guide.works_month(state, kind)
+    month = year // TURNS_PER_YEAR
+    if now + new <= month:
+        return []
+    cur = (island.names or {}).get("currency_symbol", "")
+    return [
+        display.message(
+            "check_note_works_budget",
+            month=display.money_text(month, cur),
+            now=display.money_text(now, cur),
+            new=display.money_text(new, cur),
+        )
+    ]
 
 
 def _secret_orders() -> Q:

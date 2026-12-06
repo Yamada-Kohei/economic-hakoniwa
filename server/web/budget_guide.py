@@ -80,6 +80,35 @@ def _works_left(state, defs, prices, wage, band) -> int:
     return total
 
 
+def works_month(state, kind: str | None = None) -> tuple[int, int]:
+    """国の施設の工事を 1 ターン進めるのに要る額の見込み（人手の賃金と、資材の代金を工期で割った
+    分）。kind を渡すと、その施設を新しく建てる分も足す。返すのは (今の工事の分, 新しい工事の分)。
+    建てる確かめで、公共事業費（年の予算の月割り）に収まるかを見る（12-06 ChatGPT の画面の試し
+    遊び: 工事が作業員を雇えず止まったが、確かめでは「足りない物はありません」だった）。"""
+    game = get_game()
+    defs, config = game.defs, game.config
+    prices = dict(state.economy.prices)
+    wage = state.economy.average_wage or config.get("labor.initial_wage")
+    band = 1 + config.get("market.band")
+
+    def pace(spec: dict[str, Any], materials: dict[str, int], turns: float) -> int:
+        return round(spec.get("labor", 0) * wage) + round(
+            _materials_cost(materials, prices, band) / max(1.0, turns)
+        )
+
+    now = 0
+    for f in state.facilities:
+        if f.built or f.owner != OWNER_STATE or f.kind not in defs.facilities:
+            continue
+        spec = defs.facilities[f.kind]["construction"]
+        now += pace(spec, fac.materials_of(defs, f), fac.total_progress(defs, f) / fac.FULL)
+    new = 0
+    if kind in defs.facilities:
+        spec = defs.facilities[kind]["construction"]
+        new = pace(spec, spec.get("materials", {}), spec.get("turns", 1))
+    return now, new
+
+
 def _infra_costs(island: m.Island, state, defs, prices, wage, band) -> tuple[int, int]:
     """インフラの工事の列の残りと、維持（傷みを戻す分）の 1 年分。"""
     kinds = defs.infrastructure
