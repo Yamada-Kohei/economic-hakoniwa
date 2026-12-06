@@ -27,6 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from hakoniwa_core import ledger
 from hakoniwa_core.economy import OWNERS, Payer, funds, household, shares, stocks
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.market import auction
@@ -44,6 +45,7 @@ class Quote:
     quantity: int
     limit: int | None = None
     priority: int = 0
+    quoted: bool = True  # 偽: 指値が決まった割引で付いた売り（公募など）。気配に数えない
 
 
 @dataclass
@@ -57,6 +59,7 @@ class Book:
     sells: list[Quote] = field(default_factory=list)
     listing: bool = False  # この月に上場する
     times: int = 1  # 上場の前に株を分ける倍率（株式分割）
+    offering: int = 0  # 企業がこの月に売り出す新しい株の数（公募増資。SM-15）
 
 
 @dataclass
@@ -88,24 +91,63 @@ def _selling(book: Book, holder: str) -> bool:
 
 
 def _living_sales(
-    island: IslandState, ctx: StageContext, books: dict[int, Book], layer: str, held: dict[int, int]
+    island: IslandState,
+    ctx: StageContext,
+    books: dict[int, Book],
+    layer: str,
+    held: dict[int, int],
+    values: dict[int, int],
 ) -> None:
     """暮らしのための売り（SM-14）: 次の月の支出の見込みに預金が足りない層は、足りない分の株を、
     値幅の下端まで受ける注文で売る。持っている銘柄に、下端の値段で数えた持ち高の割合で分ける。
-    売りに出した分は held から引く。"""
-    need = stocks.shortfall(island, ctx.defs, ctx.config, layer)
-    if need <= 0 or not held:
-        return
+    売りに出した分は held から引く。
+
+    資本家階級は、前の月に新しい会社の出資に足りなかった額の分も売りに出す（SM-16）。こちらは
+    投げ売りにしない: 指値は公募と同じ割引（基準の値段 × (1 − stocks.offering_discount)）で、自分の
+    値踏み values を同じだけ割り引いた値段より安くは売らない。その値段で数えた持ち高の割合で
+    分ける。出資が足りない月が続いても、値段が値踏みを大きく割って下がり続けることがない。"""
     holder = household(layer)
-    lows = {n: auction.band(books[n].reference, books[n].width)[0] for n in held}
-    total = sum(held[n] * lows[n] for n in held)
-    for number in sorted(held):
+    need = stocks.shortfall(island, ctx.defs, ctx.config, layer)
+    if need > 0 and held:
+        lows = {n: auction.band(books[n].reference, books[n].width)[0] for n in held}
+        _spread(books, holder, held, need, lows, None)
+    if layer != OWNERS:
+        return
+    wanted = stocks.owners_raise(island, ctx.turn)
+    rest = {n: count for n, count in held.items() if count > 0}
+    if wanted > 0 and rest:
+        limits = {}
+        for n in rest:
+            book = books[n]
+            limit = stocks.offer_price(ctx.config, max(book.reference, values[n]))
+            if limit <= auction.band(book.reference, book.width)[1]:  # 値幅の中で売れる銘柄だけ
+                limits[n] = limit
+        _spread(books, holder, held, wanted, limits, limits)
+
+
+def _spread(
+    books: dict[int, Book],
+    holder: str,
+    held: dict[int, int],
+    need: int,
+    prices: dict[int, int],
+    limits: dict[int, int] | None,
+) -> None:
+    """need の額に届く株数を、prices の値段で数えた持ち高の割合で銘柄に分けて売りに出す（切り上げ。
+    持ち株まで）。limits がなければ指値なし、あれば指値つき（気配に数えない）。出した分は held
+    から引く。"""
+    numbers = sorted(n for n in prices if held.get(n, 0) > 0)
+    total = sum(held[n] * prices[n] for n in numbers)
+    for number in numbers:
         if total <= need:
             count = held[number]
         else:
             count = min(held[number], -(-need * held[number] // total))  # 切り上げ
         if count > 0:
-            books[number].sells.append(Quote(holder, count))  # 指値なし（下端まで受ける）
+            if limits is None:
+                books[number].sells.append(Quote(holder, count))  # 指値なし（下端まで受ける）
+            else:
+                books[number].sells.append(Quote(holder, count, limits[number], quoted=False))
             held[number] -= count
 
 
@@ -134,7 +176,8 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
     for number, book in books.items():
         low, high = auction.band(book.reference, book.width)
         found = set(stocks.price_steps(book.reference, low, high, steps))
-        if book.listing:  # 上場の月は、売り出しの指値の段でも買いを出す（売り出しの値段を見て買う）
+        if book.listing or book.offering:
+            # 上場の月と公募の月は、売り出しの指値でも買いを出す（売り出しの値段を見て買う）
             found |= {q.limit for q in book.sells if q.limit is not None and low <= q.limit <= high}
         prices[number] = sorted(found)
     for layer in sorted(island.economy.households):
@@ -150,7 +193,7 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             count = shares.held(rec, holder) * book.times
             if count > 0 and not _selling(book, holder):
                 held[number] = count
-        _living_sales(island, ctx, books, layer, held)
+        _living_sales(island, ctx, books, layer, held, values)
         # 売り出し・暮らしのための売りを出している板には買いを出さない（値踏みより高い段の売りは別）
         open_books = [n for n in sorted(books) if not _selling(books[n], holder)]
         for number in sorted(held):  # 値踏みより高い値段で手放す
@@ -159,6 +202,8 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             ):
                 books[number].sells.append(Quote(holder, count, price))
         money = stocks.investable(island, defs, config, layer) * BASIS // (BASIS + fee)
+        if layer == OWNERS and stocks.owners_raise(island, ctx.turn) > 0:
+            money = 0  # 出資のお金を作るために株を売る月は、預金で株を買わない（SM-16）
         if money <= 0 or not open_books:
             continue
         ratios = {n: values[n] / max(1, books[n].reference) for n in open_books}
@@ -167,7 +212,8 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             budget = int(money * min(cap, ratios[number] / whole))
             rec = co.record(island, number)
             have = shares.held(rec, holder) * books[number].times
-            out = shares.issued(rec) * books[number].times  # 出ている株より多くは買えない
+            # 出ている株（と、この月に売り出される新しい株）より多くは買えない
+            out = shares.issued(rec) * books[number].times + books[number].offering
             for price, count in stocks.buy_steps(
                 budget, values[number], have, prices[number], cheap_from, out
             ):
@@ -259,9 +305,27 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
     worths = co.net_worths(island)
     for number in pick_listings(island, ctx):
         plan.books[number] = listing_book(island, ctx, number, worths.get(number, 0))
+    for number, book in plan.books.items():
+        offering_quote(island, ctx, number, book)
     for source in SOURCES:
         source(island, ctx, plan.books)
     return plan
+
+
+def offering_quote(island: IslandState, ctx: StageContext, number: int, book: Book) -> None:
+    """前の月までに予告した公募（SM-15）の新しい株を、企業の売り注文として板に足す。値段は基準の
+    値段から stocks.offering_discount だけ割り引いた指値、株数は集める額に届く数（切り上げ）。
+    上場の月は、株を分けた後の 1 株で数える。"""
+    rec = co.record(island, number)
+    assert rec is not None
+    offer = rec.get(stocks.OFFERING)
+    if offer is None or offer["turn"] >= ctx.turn:
+        return
+    price = stocks.offer_price(ctx.config, book.reference)
+    count = -(-offer["amount"] // price)
+    if count > 0:
+        book.offering = count
+        book.sells.append(Quote(co.entity(number), count, price, quoted=False))
 
 
 def clear_book(book: Book) -> Outcome:
@@ -295,7 +359,8 @@ def quote(book: Book, low: int, high: int) -> int:
     if book.listing:
         return middle
     bids = [q.limit for q in book.buys if q.quantity > 0 and q.limit is not None]
-    asks = [q.limit for q in book.sells if q.quantity > 0 and q.limit is not None]
+    # 公募などの、基準の値段から決まった割引で付けた指値（quoted が偽）は見立てではないので除く
+    asks = [q.limit for q in book.sells if q.quantity > 0 and q.limit is not None and q.quoted]
     if bids and min(max(bids), high) > middle:
         return min(max(bids), high)
     if asks and max(min(asks), low) < middle:
@@ -326,7 +391,7 @@ class Stocks(WorldStage):
         config = ctx.config
         venue = stocks.exchange(island, config)
         _delist(island, ctx)  # 売り買いの前に（やめる企業の板は作っていない）
-        value = volume = fees = 0
+        value = volume = fees = raised = 0
         if plan.open and venue is not None:
             for number in sorted(plan.books):
                 book, outcome = plan.books[number], outcomes[number]
@@ -337,15 +402,27 @@ class Stocks(WorldStage):
                     fees += _list(island, ctx, venue, number, book)
                 elif not shares.is_listed(rec):
                     continue
+                issued, paid = _issue(island, ctx, venue, number, book, outcome)
+                raised += issued * outcome.price
+                fees += paid
                 traded, paid = _settle(island, ctx, venue, number, outcome)
                 # 値段: 受け渡しがあればその値段。板寄せでかみ合わなかった月は気配（SM-09）。
                 # 板寄せではかみ合ったのに 1 株も受け渡せなかった月は、成り立たなかった値段を
                 # 残さず前のまま
-                if traded > 0 or outcome.volume <= 0:
+                if traded > 0 or issued > 0 or outcome.volume <= 0:
                     rec[stocks.PRICE] = outcome.price
                 volume += traded
                 value += traded * outcome.price
                 fees += paid
+            # 取引所が動いた月は、売り買いのなかった銘柄もその月の値段として記録する（国有化の
+            # 値段の平均。取引所が動かなかった月は数えない）
+            for number in stocks.listed(island):
+                rec = co.record(island, number)
+                assert rec is not None
+                stocks.record_price(config, rec)
+        _drop_offerings(island, ctx)  # 板に載った公募は _issue が片付けている
+        if stocks.owners_raise(island, ctx.turn):  # 売りに出した（か、売れる株がなかった）ので消す
+            island.economy.finance.pop(stocks.RAISE, None)
         if venue is not None:
             # 取引所が動かなかった月も、収入 0 の月として数える（職員の数は直近の収入に合わせる）
             stocks.record_fees(venue, fees)
@@ -356,6 +433,7 @@ class Stocks(WorldStage):
         stats["stocks.volume"] = volume
         stats["stocks.turnover"] = value
         stats["stocks.fees"] = fees
+        stats["stocks.raised"] = raised
 
 
 def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int, book: Book) -> int:
@@ -401,9 +479,10 @@ def _settle(
     rec = co.record(island, number)
     assert rec is not None
     volume = fees = 0
+    issuer = co.entity(number)
     for buyer, seller, quantity in outcome.fills:
         # 動かす前に全部確かめる（途中で止まって、代金だけ・株だけが動いた状態を残さない）
-        if buyer == seller:
+        if buyer == seller or seller == issuer:  # 企業が売り出す新しい株は _issue が出す
             continue
         if not (stocks.can_trade(number, buyer) and stocks.can_trade(number, seller)):
             continue
@@ -419,6 +498,76 @@ def _settle(
         fees += stocks.charge(island, config, venue, seller, fee)
         volume += quantity
     return volume, fees
+
+
+def _issue(
+    island: IslandState,
+    ctx: StageContext,
+    venue: Facility,
+    number: int,
+    book: Book,
+    outcome: Outcome,
+) -> tuple[int, int]:
+    """公募増資の払い込み（SM-15）。(出した株数, 手数料) を返す。
+
+    売り出した新しい株が全部売れ、買い手がみな代金と手数料を払えるときだけ、払い込んで株を出す
+    （代金は企業に入り、買い手の出資の勘定になる）。1 株でも売れ残れば取りやめ（お金も株も
+    動かさない）、stocks.offering_retry_turns の間は出し直さない。"""
+    if book.offering <= 0:
+        return 0, 0
+    config = ctx.config
+    rec = co.record(island, number)
+    assert rec is not None
+    issuer = co.entity(number)
+    offer = rec.pop(stocks.OFFERING, None)
+    name = co.display_name(island, ctx.defs, number)
+    bought: dict[str, int] = {}
+    for buyer, seller, quantity in outcome.fills:
+        if seller == issuer and quantity > 0:
+            bought[buyer] = bought.get(buyer, 0) + quantity
+    price = outcome.price
+    ok = sum(bought.values()) == book.offering and all(
+        buyer != issuer
+        and stocks.can_trade(number, buyer)
+        and _affordable(island, config, buyer, price, quantity) == quantity
+        for buyer, quantity in bought.items()
+    )
+    if not ok:
+        rec[stocks.OFFER_STOP] = ctx.turn
+        island.log.append(LogEntry("stock_offering_cancelled", {"firm": name}))
+        return 0, 0
+    fees = 0
+    for buyer in sorted(bought):
+        quantity = bought[buyer]
+        amount = quantity * price
+        fee = stocks.trade_fee(config, amount)
+        funds.pay(island, Payer(buyer), issuer, amount, "capital_injection")
+        ledger.create(island, buyer, ledger.EQUITY, issuer, amount, "capital_injection")
+        shares.issue(rec, buyer, quantity)
+        fees += stocks.charge(island, config, venue, buyer, fee)
+        fees += stocks.charge(island, config, venue, issuer, fee)
+    args = {"firm": name, "shares": book.offering, "amount": book.offering * price}
+    if offer is not None:
+        args["facility"] = offer["kind"]
+    island.log.append(LogEntry("stock_offered", args))
+    return book.offering, fees
+
+
+def _drop_offerings(island: IslandState, ctx: StageContext) -> None:
+    """前の月までに予告したのに、この月の板に載らなかった公募を取りやめる: 取引所が動かなかった・
+    上場をやめた・まだ上場していない企業がこの月に上場できなかった。どれも取りやめた月を残し、
+    stocks.offering_retry_turns は出し直さない（上場できない企業が毎月予告し直して、ほかの企業の
+    公募や共同出資をふさがない）。"""
+    for key, rec in island.economy.firms.items():
+        offer = rec.get(stocks.OFFERING)
+        if offer is None or offer["turn"] >= ctx.turn:
+            continue
+        del rec[stocks.OFFERING]
+        rec[stocks.OFFER_STOP] = ctx.turn
+        if not shares.is_listed(rec):
+            rec.pop(stocks.WANTS, None)
+        name = co.display_name(island, ctx.defs, int(key))
+        island.log.append(LogEntry("stock_offering_dropped", {"firm": name}))
 
 
 def _delist(island: IslandState, ctx: StageContext) -> None:
