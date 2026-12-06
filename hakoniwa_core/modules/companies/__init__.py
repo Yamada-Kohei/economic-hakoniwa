@@ -40,6 +40,7 @@ from hakoniwa_core.economy import (
     facility_entity,
     funds,
     is_stopped,
+    shares,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy import freight as freight_rates
@@ -168,11 +169,11 @@ class FirmsFunds(IslandStage):
                     dividend, co.spare(island, number) - settings["firm_cash_turns"] * payments
                 )
         dividend = max(0, min(dividend, co.spare(island, number)))
-        if dividend > 0:
-            holder = co.shareholder(island, number)
-            funds.pay(island, payer, holder, dividend, "dividend")
+        # 配当は株主の名簿の株数の割合で分ける（1 株あたりの配当。SM-18）
+        for holder, piece in shares.distribute(island, number, dividend, ctx.turn):
+            funds.pay(island, payer, holder, piece, "dividend")
             if holder.startswith("hh:"):
-                add_income(island, holder[3:], dividend)
+                add_income(island, holder[3:], piece)
         rec["profit"] = profit
         rec["tax"] = tax
         rec["dividend"] = dividend
@@ -289,7 +290,8 @@ def enroll(island: IslandState, ctx: StageContext) -> None:
             continue
         if rec is None or rec[co.OWNER] != OWNER_PRIVATE:
             co.leave(island, f)
-            co.join(island, f, co.new_firm(island, OWNER_PRIVATE, ctx.turn))
+            par = ctx.config.get("stocks.par")
+            co.join(island, f, co.new_firm(island, OWNER_PRIVATE, ctx.turn), par)
 
 
 def _seized_claims_left(island: IslandState, name: str) -> bool:
@@ -317,19 +319,21 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
         rec = island.economy.firms[key]
         if rec[co.OWNER] == OWNER_PRIVATE:
             name = co.entity(number)
-            holder = co.shareholder(island, number)
             arrears.settle(island, Payer(name))
             arrears.write_off(island, name)
             # 担保割れの不足を預金で返せるだけ返し、残りは消える（FM-65。会社の清算）
             co.pay_deficiency(island, number, ledger.money(island, name))
+            # 残った財産は株主の名簿の株数の割合で返す（SM-01）
             left = ledger.money(island, name)
-            ledger.pay(island, name, holder, left, "equity_return")
-            if left > 0 and holder.startswith("hh:"):
-                add_income(island, holder[3:], 0)
-            value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
-            if value > 0:
-                ledger.cancel(island, holder, ledger.EQUITY, name, value, "equity_loss")
-        del island.economy.firms[key]
+            for holder, piece in shares.distribute(island, number, left, ctx.turn):
+                ledger.pay(island, name, holder, piece, "equity_return")
+                if holder.startswith("hh:"):
+                    add_income(island, holder[3:], 0)
+            for holder in sorted(shares.holders(island, number)):  # 出資の持ち物を消す
+                value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
+                if value > 0:
+                    ledger.cancel(island, holder, ledger.EQUITY, name, value, "equity_loss")
+        del island.economy.firms[key]  # 株主の名簿も企業と一緒に消える（SM-21）
 
 
 def record_stats(island: IslandState, ctx: StageContext) -> None:
