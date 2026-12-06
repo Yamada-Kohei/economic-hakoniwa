@@ -1,0 +1,72 @@
+{
+  "name": "pool-ratchet-1206",
+  "commit": "89de0b0d347c705207180c40e70b089fb4d7947c",
+  "pool": "any",
+  "files": [
+    "pr_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "pr-off-small-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pr-off-small-s2"
+      ],
+      "summary": [
+        "pr-off-small-s2.json",
+        "pr-off-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pr-on-small-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pr-on-small-s2"
+      ],
+      "summary": [
+        "pr-on-small-s2.json",
+        "pr-on-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pr-onqrs-small-s2",
+      "args": [
+        "--arm",
+        "on_qrs",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pr-onqrs-small-s2"
+      ],
+      "summary": [
+        "pr-onqrs-small-s2.json",
+        "pr-onqrs-small-s2.dflt.json"
+      ],
+      "large": []
+    }
+  ]
+}
