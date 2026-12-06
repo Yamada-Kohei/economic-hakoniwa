@@ -1,0 +1,372 @@
+{
+  "name": "mk49-probe-1206",
+  "commit": "d940ec68bdd8f2cc2f3ab213fe65e5c9cdf5ade3",
+  "pool": "any",
+  "files": [
+    "mk_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "mk-off-small-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s1"
+      ],
+      "summary": [
+        "mk-off-small-s1.json",
+        "mk-off-small-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s1",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s1"
+      ],
+      "summary": [
+        "mk-stock-small-s1.json",
+        "mk-stock-small-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s1",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s1"
+      ],
+      "summary": [
+        "mk-both-small-s1.json",
+        "mk-both-small-s1.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-off-small-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s2"
+      ],
+      "summary": [
+        "mk-off-small-s2.json",
+        "mk-off-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s2",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s2"
+      ],
+      "summary": [
+        "mk-stock-small-s2.json",
+        "mk-stock-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s2",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s2"
+      ],
+      "summary": [
+        "mk-both-small-s2.json",
+        "mk-both-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-off-small-s3",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s3"
+      ],
+      "summary": [
+        "mk-off-small-s3.json",
+        "mk-off-small-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s3",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s3"
+      ],
+      "summary": [
+        "mk-stock-small-s3.json",
+        "mk-stock-small-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s3",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s3"
+      ],
+      "summary": [
+        "mk-both-small-s3.json",
+        "mk-both-small-s3.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-off-small-s4",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s4"
+      ],
+      "summary": [
+        "mk-off-small-s4.json",
+        "mk-off-small-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s4",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s4"
+      ],
+      "summary": [
+        "mk-stock-small-s4.json",
+        "mk-stock-small-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s4",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s4"
+      ],
+      "summary": [
+        "mk-both-small-s4.json",
+        "mk-both-small-s4.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-off-small-s5",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "5",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s5"
+      ],
+      "summary": [
+        "mk-off-small-s5.json",
+        "mk-off-small-s5.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s5",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "5",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s5"
+      ],
+      "summary": [
+        "mk-stock-small-s5.json",
+        "mk-stock-small-s5.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s5",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "5",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s5"
+      ],
+      "summary": [
+        "mk-both-small-s5.json",
+        "mk-both-small-s5.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-off-small-s6",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "6",
+        "--turns",
+        "300",
+        "--name",
+        "mk-off-small-s6"
+      ],
+      "summary": [
+        "mk-off-small-s6.json",
+        "mk-off-small-s6.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-stock-small-s6",
+      "args": [
+        "--arm",
+        "stock",
+        "--scenario",
+        "small",
+        "--seed",
+        "6",
+        "--turns",
+        "300",
+        "--name",
+        "mk-stock-small-s6"
+      ],
+      "summary": [
+        "mk-stock-small-s6.json",
+        "mk-stock-small-s6.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "mk-both-small-s6",
+      "args": [
+        "--arm",
+        "both",
+        "--scenario",
+        "small",
+        "--seed",
+        "6",
+        "--turns",
+        "300",
+        "--name",
+        "mk-both-small-s6"
+      ],
+      "summary": [
+        "mk-both-small-s6.json",
+        "mk-both-small-s6.dflt.json"
+      ],
+      "large": []
+    }
+  ]
+}
