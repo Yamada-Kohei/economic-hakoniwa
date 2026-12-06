@@ -308,7 +308,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         f.stock = {good: [[0, qty]] for good, qty in stored.values_list("good", "qty")}
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
-        info["hint"] = status_hint(f)
+        info["hint"] = recipe_hint(island, f) + status_hint(f)
         from server.web import slowdown  # slowdown は display を使うので、ここで読み込む
 
         # 生産調整中・生産停止中のわけと打てる手（W-250）。打てる手は、わけに合わせたものにする
@@ -1269,6 +1269,23 @@ def status_hint(f: Facility) -> str:
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
     return STATUS_HINTS.get(row.hint_key, "")
+
+
+def recipe_hint(island: IslandState, f: Facility) -> str:
+    """原料が足りない・高くて止まった国営の施設に、足りない原料を使わない作り方があれば、その手
+    （生産方式の変更）。NEC の 3 年の試し（2026-12-06）: 魚で食品を作る工場が、漁港が災害で止まって
+    魚が無く止まったまま、余って値下がりした穀物で作る作り方に替える案内がなかった。"""
+    kind, good = stops.split(f.status)
+    if kind not in (stops.INPUT, stops.INPUT_PRICE) or not good or not f.built:
+        return ""
+    defs = get_game().defs
+    for choice in recipe_choices(island, f):
+        inputs = defs.facilities[f.kind]["recipes"][choice["recipe"]].get("inputs") or {}
+        if good not in inputs:
+            return gettext(
+                "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
+            ).format(recipe=choice["name"], good=defs.name("goods", good, defs_lang(defs)))
+    return ""
 
 
 def goods_list(amounts: dict[str, int]) -> list[dict[str, Any]]:
@@ -2316,6 +2333,13 @@ def warehouse_standing(island) -> dict[str, Any]:
         "stock": gettext("倉庫にない（工事の資材を含む）"),
         "military": gettext("軍の備え"),
     }
+    # 前のターンに休んだわけ（AI 接続の試しで「opposite」だけが出て、わけが読めなかった。12-06）
+    paused = {
+        "manual": gettext("このターンに国の倉庫の売り買いの命令があったので休みました"),
+        "opposite": gettext(
+            "国の倉庫が同じ物を反対向きに出した（穀物の備蓄の入れ替え・放出の売りなど）ので休みました"
+        ),
+    }
     for good, item in sorted(state.items()):
         payload = {
             "good": good,
@@ -2340,6 +2364,8 @@ def warehouse_standing(island) -> dict[str, Any]:
             for key in ("offered", "filled"):
                 last[key] = amount(last[key], good)
             last["reason_name"] = reasons.get(last.get("reason"), "")
+            if last.get("paused"):
+                last["paused_name"] = paused.get(last["paused"], "")
             row["last"] = last
         out[good] = row
     return out

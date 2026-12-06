@@ -19,6 +19,7 @@ from hakoniwa_core.trade import (
     contracts,
     currency_label,
     island_state,
+    lighters,
     policy,
     port_of,
     tenders,
@@ -109,7 +110,11 @@ class TenderRound:
     def _entry(self, island: IslandState, good: str) -> str | None:
         if tenders.barred(self.world, island.id):
             return "reason_tender_barred"
-        if unit_weight(self.defs, good) > 0 and port_of(island, self.config) is None:
+        if (
+            unit_weight(self.defs, good) > 0
+            and port_of(island, self.config) is None
+            and not lighters(island, self.config)
+        ):
             return "reason_tender_port"
         return None
 

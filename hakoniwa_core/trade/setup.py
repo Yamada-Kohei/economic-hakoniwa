@@ -49,7 +49,15 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
-from hakoniwa_core.trade import island_state, port_of, shipping_of, ships, started, traders_of
+from hakoniwa_core.trade import (
+    island_state,
+    lighters,
+    port_of,
+    shipping_of,
+    ships,
+    started,
+    traders_of,
+)
 from hakoniwa_core.units import money_of, round_money, to_milli
 
 GOV_SHARE = 0.1  # 国が貿易の施設1つに出す運転資金は、国庫の使えるお金のこの割合まで
@@ -249,7 +257,7 @@ def entry(
     """
     from hakoniwa_core.trade import traders  # traders.py がこのモジュールを読まないように
 
-    if not started(island) or port_of(island, config) is None:
+    if not started(island) or (port_of(island, config) is None and not lighters(island, config)):
         return None
     kind = config.get("trade.trader_facility")
     current = [f for f in island.facilities if f.kind == kind]

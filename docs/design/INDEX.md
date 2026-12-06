@@ -42,7 +42,7 @@
 
 ## [2 島と町と人口](02-population.md)
 
-決まり 68 個、うち仮の決まりの表にあるもの 0 個。
+決まり 69 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -114,6 +114,7 @@
 | PO-66 | 計画経済の国の住宅計画: 計画経済の国では、家計の住み替え（PO-52）の代わりに、国が住宅費で… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py |
 | PO-67 | 手入れの資材の買い足し: 家の手入れ（PO-50）の注文は、在庫から使えた分も含めて、そのターン… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py、tests/core/test_recession_round3.py |
 | PO-68 | 空の町のそばに村を建てない: 計画経済の国が人手の足りない所（PO-17）で新しい村を建てるのは… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py |
+| PO-69 | 村→町の一段を空いた求人に合わせる: 村の住宅地が町の段階へ育つ一段（空き求人で育つ所と住み替え… | 実装済み・既定は切（2026-12-06 本人のカード「町へ出る速さを直す」、スレッド「Stea… | tests/core/test_urbanize_jobs.py |
 
 ## [3 物と市場と値段](03-market.md)
 
@@ -454,7 +455,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 94 個、うち仮の決まりの表にあるもの 5 個。
+決まり 95 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -552,6 +553,7 @@
 | FX-94 | 売りのない財の圏の値段を上げない（2026-12-03、W-273・C8 | 決定 | tests/core/test_phase3_3.py |
 | FX-95 | 余った船の手放し（2026-12-02、W-298 | 入（2026-12-04 に既定を入にした | tests/core/test_ship_exit.py |
 | FX-96 | 命令の添え書き（2026-12-05、NPC ユーザーの返事の係と一緒に）: 契約の命令（`pr`… | 決定 | tests/core/test_npc_replies.py |
+| FX-97 | 港のない島のはしけ（2026-12-06、本人の決め「他国の船を借りる＋浜からはしけで少しだけ揚… | 実装済み・既定は入（2026-12-06、測り lighter2-1206 で線 4 本とも合格… | tests/core/test_lighter.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -704,7 +706,7 @@
 | UI-73 | 1 つのページの中で、上を「見る」所、下を「打てる手」の箱に分ける | 決定 | tests/server/test_facility_page.py、tests/server/test_good_page.py、tests/server/test_trade_overview.py |
 | UI-74 | 命令の列は、持ち主のどのページにも上に帯（次のターンの命令の数と行政力）で出し、押すと命令のペー… | 決定 | tests/server/test_order_queue.py |
 | UI-75 | 命令を足すとき、打ち間違いに見えるものだけ確かめを出す（W-264） | 決定 | tests/server/test_order_confirm.py |
-| UI-76 | ホームは「今月すべきこと」を急ぐ順に並べ、各行から打てる手のある所へ 1 回で飛べるようにする | 決定 | tests/server/test_home_todo.py、tests/server/test_trade_overview.py |
+| UI-76 | ホームは「今月すべきこと」を急ぐ順に並べ、各行から打てる手のある所へ 1 回で飛べるようにする | 決定 | tests/server/test_home_todo.py、tests/server/test_shortage_advice.py、tests/server/test_trade_overview.py |
 | UI-77 | 欄と命令の置き場所は「打てる手があるか」「大事か」「よく使うか」で決める | 決定 | tests/server/test_trade_overview.py |
 | UI-78 | 地図は今の俯瞰図と絵・拡大縮小・小さな地図をそのまま使う | 決定 | tests/server/test_facility_page.py |
 | UI-79 | 重ね表示は、マスの上に半透明の角柱（棒）を立てる形を既定にし、今の塗り分けにも切り替えられる | 決定 | tests/js/map-overlay-bars.test.mjs |

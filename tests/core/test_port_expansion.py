@@ -74,7 +74,7 @@ def test_handled_cargo_is_split_by_capacity(game, traded):  # noqa: F811
     assert other.economy["handled"] == [10 * QUANTITY_SCALE]
 
 
-def test_a_stopped_port_gives_no_room(game, traded):  # noqa: F811
+def test_a_stopped_port_gives_no_room(game, traded, monkeypatch):  # noqa: F811
     _, island = _island(game, traded)
     port = _port(island, game.config)
     alone = ships.island_capacity(island, game.config)
@@ -85,6 +85,10 @@ def test_a_stopped_port_gives_no_room(game, traded):  # noqa: F811
     island_copy = copy.deepcopy(island)
     for f in ports_of(island_copy, game.config):
         f.built = False
+    # 港が全部止まった島は、はしけ（trade.lighter、12-06 から既定は入）の分だけ。切なら 0
+    lighter = game.config.get("trade.lighter.capacity") * QUANTITY_SCALE
+    assert ships.port_room(island_copy, game.config, {}) in (0, lighter)
+    monkeypatch.setitem(game.config.raw["trade"]["lighter"], "enabled", False)
     assert ships.port_room(island_copy, game.config, {}) == 0
 
 
