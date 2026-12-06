@@ -436,3 +436,38 @@ def test_no_new_village_beside_an_empty_one(game, base, monkeypatch):
 
     assert homes_after(True) == 0
     assert homes_after(False) > 0
+
+
+# --- 国の倉庫から先に使う（PO-70） ------------------------------------------------------
+
+
+def test_public_housing_takes_warehouse_materials_first_but_leaves_the_reserve(game, base):
+    """housing.public_from_warehouse: 国の住宅の資材は、国の倉庫にある分を先に移す（倉庫の決まった
+    売りと国の住宅の買いが同じ市場で政府どうしに約定しないように。ChatGPT の試しの No.36）。
+    「備蓄」の目安は引き出さない。"""
+    from hakoniwa_core.economy import standing
+    from hakoniwa_core.modules.market import Market
+
+    world = copy.deepcopy(base)
+    island = _market_island(world)
+    held = pub.state(island)
+    held["stock"].clear()
+    held["want"] = {"building_materials": 1_000_000, "wood": 300_000}
+    held["repair"] = {"building_materials": 200_000}
+    island.warehouse.clear()
+    stock.add(island.warehouse, "building_materials", 2_000_000, 0, game.defs.goods)
+    stock.add(island.warehouse, "wood", 500_000, 0, game.defs.goods)
+    island.economy.ext[standing.KEY] = {"wood": {"kind": "reserve", "quantity": 400_000}}
+    Market._supply_public_housing_from_warehouse(island)
+    assert stock.total(held["stock"], "building_materials") == 1_200_000
+    assert stock.total(island.warehouse, "building_materials") == 800_000
+    # 木材は備蓄の目安 400 トンを残し、100 トンだけ
+    assert stock.total(held["stock"], "wood") == 100_000
+    assert stock.total(island.warehouse, "wood") == 400_000
+    # 在庫で足りる分は動かさない
+    Market._supply_public_housing_from_warehouse(island)
+    assert stock.total(island.warehouse, "building_materials") == 800_000
+
+
+def test_public_housing_from_warehouse_is_off_by_default(game):
+    assert game.config.get("housing.public_from_warehouse") is False
