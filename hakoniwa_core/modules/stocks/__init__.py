@@ -445,6 +445,7 @@ class Stocks(WorldStage):
                 rec[stocks.QUOTED] = ctx.turn
                 if rec.get(shares.LISTED) != ctx.turn:
                     due = stocks.upkeep_fee(config, stocks.market_cap(island, number))
+                    due = min(due, co.spare(island, number))  # 未払いの税の分は残す
                     fees += stocks.charge(island, config, venue, co.entity(number), due)
         for number in stocks.listed(island):  # 銘柄ごとのこの月の受け渡した株数（画面の表）
             rec = co.record(island, number)
