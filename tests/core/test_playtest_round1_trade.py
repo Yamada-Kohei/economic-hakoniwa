@@ -229,9 +229,10 @@ def test_traders_do_not_export_what_only_the_merchant_sells(game, traded):
                 item = traders.goods_of(f).get(good, {})
                 assert not (item.get("dir") == traders.EXPORT and item.get("x")), (island.id, good)
     planned = next(i for i in world.islands.values() if traders.is_planned(i))
-    # 場面の確かめ: 計画経済の島に、海外の商人だけが売る物がある（油井がないので原油。燃料は国営の
-    # 製油所が商人の原油で作り始めることがある）
-    assert "crude_oil" in merchant_only[planned.id]
+    # 場面の確かめ: 計画経済の島に、海外の商人だけが売る物がある（油井がないので原油や燃料・鉄鉱石
+    # など。どの財になるかは回し方で変わる。国の住宅が国の倉庫の資材を先に使う PO-70 を入にした版の
+    # CI（postgres）では原油が入らず、燃料・鉄鉱石・嗜好品・機械・鋼鉄だった）
+    assert merchant_only[planned.id] & {"crude_oil", "fuel", "iron_ore", "steel", "machinery"}
 
 
 # --- 計画経済の国営の商社の価格差は国庫が埋める（価格の決まり方の直し 2026-11-01） ---------------
