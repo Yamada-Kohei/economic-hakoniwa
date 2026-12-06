@@ -1,0 +1,278 @@
+{
+  "name": "w269-merchant2-1206",
+  "commit": "0f51b0b39164621e7114a5e65ed50648cb786bb8",
+  "pool": "any",
+  "files": [
+    "w269_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "w269m2-off-plan-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-plan-s1.json"
+      ],
+      "summary": [
+        "w269m2-off-plan-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-plan-s1",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-plan-s1.json"
+      ],
+      "summary": [
+        "w269m2-merch-plan-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-plan-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-plan-s2.json"
+      ],
+      "summary": [
+        "w269m2-off-plan-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-plan-s2",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-plan-s2.json"
+      ],
+      "summary": [
+        "w269m2-merch-plan-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-plan-s3",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-plan-s3.json"
+      ],
+      "summary": [
+        "w269m2-off-plan-s3.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-plan-s3",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-plan-s3.json"
+      ],
+      "summary": [
+        "w269m2-merch-plan-s3.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-independent-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-independent-s1.json"
+      ],
+      "summary": [
+        "w269m2-off-independent-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-independent-s1",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-independent-s1.json"
+      ],
+      "summary": [
+        "w269m2-merch-independent-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-independent-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-independent-s2.json"
+      ],
+      "summary": [
+        "w269m2-off-independent-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-independent-s2",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-independent-s2.json"
+      ],
+      "summary": [
+        "w269m2-merch-independent-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-none-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "none",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-none-s1.json"
+      ],
+      "summary": [
+        "w269m2-off-none-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-none-s1",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "none",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-none-s1.json"
+      ],
+      "summary": [
+        "w269m2-merch-none-s1.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-off-none-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "none",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-off-none-s2.json"
+      ],
+      "summary": [
+        "w269m2-off-none-s2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "w269m2-merch-none-s2",
+      "args": [
+        "--arm",
+        "merch",
+        "--scenario",
+        "none",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--out",
+        "w269m2-merch-none-s2.json"
+      ],
+      "summary": [
+        "w269m2-merch-none-s2.json"
+      ],
+      "large": []
+    }
+  ]
+}
