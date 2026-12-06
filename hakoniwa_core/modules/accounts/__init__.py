@@ -276,9 +276,7 @@ class Accounts(IslandStage):
         turns = f.economy.get("loss_turns", 0) + 1
         f.economy["loss_turns"] = turns
         if turns == ctx.config.get("firms.loss_notice_turns"):
-            island.log.append(
-                LogEntry("state_facility_losses", {"facility": f.kind, "x": f.x, "y": f.y})
-            )
+            island.log.append(LogEntry("state_facility_losses", fac.where(f)))
 
     @staticmethod
     def _wear_off(f: Facility, worn: int, before: int) -> int:
@@ -301,11 +299,7 @@ class Accounts(IslandStage):
         if low and not f.ext.get(equipment.NOTICED):
             f.ext[equipment.NOTICED] = True
             share = round(equipment.condition(f) * 100 / fac.FULL)
-            island.log.append(
-                LogEntry(
-                    "equipment_worn", {"facility": f.kind, "x": f.x, "y": f.y, "condition": share}
-                )
-            )
+            island.log.append(LogEntry("equipment_worn", {**fac.where(f), "condition": share}))
         elif not low:
             f.ext.pop(equipment.NOTICED, None)
 
@@ -445,7 +439,7 @@ def set_accounting(island: IslandState, payload: dict[str, Any], ctx: StageConte
     island.log.append(
         LogEntry(
             "accounting_changed",
-            {"facility": f.kind, "x": f.x, "y": f.y, "accounting": f"accounting_{target}"},
+            {**fac.where(f), "accounting": f"accounting_{target}"},
         )
     )
 

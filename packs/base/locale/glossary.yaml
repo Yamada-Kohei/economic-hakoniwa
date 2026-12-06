@@ -1696,7 +1696,13 @@ finance:
     ko: 양자 계약 대금
     ru: Платёж по двустороннему контракту
     de: Zahlung für bilateralen Vertrag
-    note: ja ファイル内で同名キーが2回定義され（公共事業の請負の代金／二国間契約の代金）、読み込みでは後のものが勝つ。ここでは後のものを採る
+  works_contract:
+    ja: 公共事業の請負の代金
+    en: Public Works Contract Payment
+    zh: 公共工程承包款
+    ko: 공공사업 도급 대금
+    ru: Оплата подряда на общественные работы
+    de: Zahlung für öffentliche Bauaufträge
   wage:
     ja: 賃金
     en: Wages

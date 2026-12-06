@@ -755,9 +755,7 @@ class EntryExit(IslandStage):
                 f.economy["target"] = 0
                 # 閉鎖に入った施設も居抜きで売りに出す。売り値のもとは今の帳簿の値打ち（FM-60）
                 f.economy[receivership.SALE_BOOK] = banks.book_capital(f)
-                island.log.append(
-                    LogEntry("facility_closing", {"facility": f.kind, "x": f.x, "y": f.y})
-                )
+                island.log.append(LogEntry("facility_closing", fac.where(f)))
 
     @staticmethod
     def _exit_signal(
@@ -845,9 +843,7 @@ class EntryExit(IslandStage):
         if refund > 0:
             ledger.pay(island, entity, ledger.GOV, refund, "subsidy_refund")
         remove_facility(island, ctx, f)
-        island.log.append(
-            LogEntry("private_site_abandoned", {"facility": f.kind, "x": f.x, "y": f.y})
-        )
+        island.log.append(LogEntry("private_site_abandoned", fac.where(f)))
         stats = island.stats
         stats["firms.abandoned"] = stats.get("firms.abandoned", 0) + 1
 
@@ -873,7 +869,7 @@ class EntryExit(IslandStage):
             bankrupt(island, ctx, f, run=False)
             return
         remove_facility(island, ctx, f)
-        island.log.append(LogEntry("facility_closed", {"facility": f.kind, "x": f.x, "y": f.y}))
+        island.log.append(LogEntry("facility_closed", fac.where(f)))
         stats = island.stats
         stats["firms.closed"] = stats.get("firms.closed", 0) + 1
 
@@ -913,9 +909,7 @@ class EntryExit(IslandStage):
             take_over_stock(island, ctx, f)
             fac.vacate(island, f)
             freight_rates.forget(island)
-            island.log.append(
-                LogEntry("foreclosure_demolished", {"facility": f.kind, "x": f.x, "y": f.y})
-            )
+            island.log.append(LogEntry("foreclosure_demolished", fac.where(f)))
             stats = island.stats
             stats["firms.demolished"] = stats.get("firms.demolished", 0) + 1
 
@@ -1222,7 +1216,7 @@ class EntryExit(IslandStage):
             island.log.append(
                 LogEntry(
                     "group_entry_dissolved",
-                    {"facility": f.kind, "x": f.x, "y": f.y},
+                    fac.where(f),
                 )
             )
             return False
@@ -2330,7 +2324,7 @@ class EntryExit(IslandStage):
             island.log.append(
                 LogEntry(
                     "shipping_state_takeover",
-                    {"facility": f.kind, "x": f.x, "y": f.y, "price": price},
+                    {**fac.where(f), "price": price},
                 )
             )
             stats = island.stats
@@ -2501,9 +2495,7 @@ class EntryExit(IslandStage):
             # 移管の台帳（施設の番号・買い手・移ったターン・船団の組。W-308 の 0）
             trade_reentry.record_transfer(island, f, owner_entity(f), ctx.turn)
         f.economy["entered"] = ctx.turn
-        island.log.append(
-            LogEntry("foreclosure_sold", {"facility": f.kind, "x": f.x, "y": f.y, "price": paid})
-        )
+        island.log.append(LogEntry("foreclosure_sold", {**fac.where(f), "price": paid}))
         stats = island.stats
         stats["firms.resold"] = stats.get("firms.resold", 0) + 1
         return True
@@ -2842,9 +2834,7 @@ def nationalize(island: IslandState, payload: dict[str, Any], ctx: StageContext)
         for key in ("closing", "idle_turns", "loss_streak"):
             f.economy.pop(key, None)
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
-    island.log.append(
-        LogEntry("nationalized", {"facility": f.kind, "x": f.x, "y": f.y, "price": price})
-    )
+    island.log.append(LogEntry("nationalized", {**fac.where(f), "price": price}))
 
 
 def _owners_ready(island: IslandState, ctx: StageContext, payer: str, equity: int) -> None:
@@ -2906,9 +2896,7 @@ def privatize(island: IslandState, payload: dict[str, Any], ctx: StageContext) -
     _move_equity(island, entity, ledger.GOV, household(OWNERS))
     f.owner = OWNER_PRIVATE
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
-    island.log.append(
-        LogEntry("privatized", {"facility": f.kind, "x": f.x, "y": f.y, "price": price})
-    )
+    island.log.append(LogEntry("privatized", {**fac.where(f), "price": price}))
 
 
 def _firm_of_order(island: IslandState, payload: dict[str, Any], owner: str) -> dict[str, Any]:

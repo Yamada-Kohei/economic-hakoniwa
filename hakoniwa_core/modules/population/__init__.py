@@ -2295,6 +2295,22 @@ def _with_home(defs: Defs, config: GameConfig, old: Dwelling | None, home: Facil
     return Dwelling(floor, fac.nominal_housing_capacity(defs, home) * min_space, want, layers)
 
 
+def work_step_materials(
+    defs: Defs, config: GameConfig, home: Facility | None, work: dict[str, Any]
+) -> dict[str, int]:
+    """命令 build_housing の工事が次の 1 回で床を足すのに要る資材（1000 分の 1 単位）。
+
+    工事の列（Housing._run_works）と同じ決め方: 今の床から housing.floor_step の幅だけ（目標まで）。
+    画面と AI の道具が「あと何が要るか」を見せるのに使う（2026-12-06 ChatGPT の試し遊び No.14）。
+    """
+    floor = fac.floor_of(defs, home) if home is not None else 0
+    target = min(int(work["floor"]), fac.max_floor(defs))
+    if floor >= target:
+        return {}
+    step = min(target, _next_floor(defs, floor, config.get("housing")["floor_step"]))
+    return fac.floor_materials(defs, floor, step)
+
+
 def _next_floor(defs: Defs, floor: int, step: float) -> int:
     """床 floor から 1 回で足したあとの床。足す段階の幅の step の割合で、段階の上限を超えない。"""
     for _, low, high in fac.level_bounds(defs):

@@ -81,20 +81,26 @@ def chain_view(
     state.facilities = [f for _, f in facilities]
     traders = {f"fac:{r.number}" for r in rows if r.kind == config.get("trade.trader_facility")}
 
-    makers: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
-    users: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+    # 種類ごとの [建った数, 止まっている数, 工事中の数, 落として動いている数]
+    makers: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
+    users: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
     inputs: dict[str, set[str]] = defaultdict(set)
     for row, f in facilities:
         if fac.is_housing(config, f):
             continue
         recipe = fac.recipe_of(defs, f)
         why = _reason(config, f) if row.built else None
-        stopped = why is not None and why.group != stops.SALES
+        marked = why is not None and why.group != stops.SALES
+        # 止まりは稼働 0 だけ。落として動いている（稼働 78〜99%）のは別に数える（試し遊び No.21。
+        # 施設の一覧の stopped_count と合わなかった）
+        stopped = marked and row.operating_rate == 0
+        slowed = marked and not stopped
         for table, goods in ((makers, recipe["outputs"]), (users, recipe["inputs"])):
             for good in goods:
                 counts = table[good][row.kind]
                 counts[0 if row.built else 2] += 1
                 counts[1] += 1 if stopped else 0
+                counts[3] += 1 if slowed else 0
         for good in recipe["outputs"]:
             inputs[good] |= set(recipe["inputs"]) - {power}
 
@@ -185,7 +191,7 @@ def chain_view(
 
 
 def _kinds(defs, counts: dict[str, list[int]]) -> list[dict[str, Any]]:
-    """施設の種類ごとの数（建った数・止まっている数・工事中の数）。"""
+    """施設の種類ごとの数（建った数・止まっている数・工事中の数・落として動いている数）。"""
     return [
         {
             "kind": kind,
@@ -193,8 +199,9 @@ def _kinds(defs, counts: dict[str, list[int]]) -> list[dict[str, Any]]:
             "built": built,
             "stopped": stopped,
             "building": building,
+            "slowed": slowed,
         }
-        for kind, (built, stopped, building) in sorted(counts.items())
+        for kind, (built, stopped, building, slowed) in sorted(counts.items())
     ]
 
 
@@ -218,9 +225,9 @@ def _stalled(defs, config, state, facilities) -> list[dict[str, Any]]:
                 "number": row.number,
                 "name": facility_name(defs, config, state, f),
                 "kind_name": display.kind_label(defs, f.kind, f.recipe),
-                "x": row.x,
-                "y": row.y,
-                "on_map": fac.on_map(f),
+                "x": fac.position(f)[0],  # 町の中の店は町のマス
+                "y": fac.position(f)[1],
+                "on_map": fac.located(f),
                 "good": good,
                 "status_text": display.status_text(f),
                 "rate": round(row.operating_rate / 10) if row.built else None,

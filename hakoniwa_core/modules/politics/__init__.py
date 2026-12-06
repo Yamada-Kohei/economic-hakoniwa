@@ -517,7 +517,7 @@ def damage(island: IslandState, ctx: StageContext, f: Facility) -> None:
     f.ext["repair"] = True
     f.ext.pop("halted_until", None)
     f.ext.pop("halt_reason", None)
-    island.log.append(LogEntry("riot_destroyed", {"facility": f.kind, "x": f.x, "y": f.y}))
+    island.log.append(LogEntry("riot_destroyed", fac.where(f)))
 
 
 # --- 議会 ---------------------------------------------------------------------------

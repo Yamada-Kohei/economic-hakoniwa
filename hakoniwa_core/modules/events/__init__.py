@@ -41,8 +41,9 @@ class Events(IslandStage):
         if ctx.turn + turns >= f.ext.get("halted_until", 0):
             f.ext["halted_until"] = ctx.turn + turns
             f.ext.pop("halt_reason", None)  # 暴動で止まっていた（フェーズ3-4）のを災害に変える
-        if fac.on_map(f):
-            args = {"facility": f.kind, "x": f.x, "y": f.y, "turns": turns}
+        if fac.located(f):  # 町の中の店は町のマスで知らせる（負の座標や「島の商店」にしない）
+            x, y = fac.position(f)
+            args = {"facility": f.kind, "x": x, "y": y, "turns": turns}
             island.log.append(LogEntry(f"disaster_{kind}", args))
         else:  # 運送業のようなマスを持たない施設は、島全体の施設として知らせる
             args = {"facility": f.kind, "turns": turns}

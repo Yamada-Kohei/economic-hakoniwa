@@ -1570,7 +1570,7 @@ def _result(
     return {
         "turn": o.executed_turn,
         "status": o.status,
-        "text": display.describe_order(o.kind, o.payload, labels),
+        "text": display.describe_order(o.kind, o.payload, labels, executed=True),
         "reason": display.message(o.reason, **(o.reason_args or {})) if o.reason else "",
     }
 

@@ -231,7 +231,7 @@ def bankrupt(island: IslandState, ctx: StageContext, f: Facility, run: bool | No
     else:
         f.economy["target"] = 0
         f.workers = 0
-    island.log.append(LogEntry("facility_bankrupt", {"facility": f.kind, "x": f.x, "y": f.y}))
+    island.log.append(LogEntry("facility_bankrupt", fac.where(f)))
     stats = island.stats
     stats["firms.bankrupt"] = stats.get("firms.bankrupt", 0) + 1
 

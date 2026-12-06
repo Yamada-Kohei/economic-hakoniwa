@@ -12,6 +12,7 @@ electricity: Electricity Bill
 freight: Freight
 relocation_freight: Forced Relocation Freight
 contract: Bilateral Contract Payment
+works_contract: Public Works Contract Payment
 wage: Wages
 unemployment_benefit: Unemployment Benefit
 severance: Severance Pay
