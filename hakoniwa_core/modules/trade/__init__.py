@@ -60,6 +60,8 @@ from hakoniwa_core.trade import (
     fx_priority,
     is_trader,
     island_state,
+    lighter_rate,
+    lighters,
     merchant,
     next_id,
     one_way_turns,
@@ -173,6 +175,10 @@ class _IslandTurn:
     """このターンの島ごとの数（船・港・運賃の見直し）。"""
 
     port_used: int = 0
+    landing: int = 0  # はしけの島へこのターンに積み出した重さ（1000 分の 1 トン。trade.lighters）
+    # はしけの島へ前のターンまでに積み出し、まだ揚がっていない重さ（沖を運ぶ途中と浜で待つ荷。
+    # 1000 分の 1 トン。初めて要った時に数える。None はまだ数えていない）
+    afloat: int | None = None
     handled: int = 0
     carried: int = 0  # 運んだ量（トン × 区画。1000 分の 1）
     fuel_value: int = 0
@@ -442,7 +448,9 @@ class _Round:
                 continue
             here = self.islands[s["to"]]
             port = port_of(island, self.config)
-            if port is not None:  # 港がなくなった（戦争で失うなど）島には、混み具合を見ずに下ろす
+            # 港がなくなった（戦争で失うなど）島には、混み具合を見ずに下ろす。はしけの島（港が
+            # ない）は、はしけで下ろせる重さまで
+            if port is not None or lighters(island, self.config):
                 room = ships.island_capacity(island, self.config) * QUANTITY_SCALE - here.port_used
                 if s["load"] > room and here.port_used > 0:
                     waiting.append(s)  # 港が混んでいる。次のターンに下ろす
@@ -1318,7 +1326,7 @@ class _Round:
                 limits["blockade"] = 0
         limits["ships"] = self._ship_room(buyer, seller, good)
         own_room = self._own_room(buyer, seller, good) if self._foreign_on() else None
-        limits["port"] = self._port_room(seller, good)
+        limits["port"] = min(self._port_room(seller, good), self._landing_room(buyer, good))
         qty = min(want, *limits.values())
         qty = max(0, qty)
         if qty < want:
@@ -1420,13 +1428,17 @@ class _Round:
     def _foreign_on(self) -> bool:
         return bool(self.config.get("trade.foreign_carrier.enabled"))
 
+    def _dock(self, island: IslandState) -> bool:
+        """島に荷の出入り口がある（動いている港か、港がなくてもはしけ。trade.lighters）。"""
+        return self._port(island) is not None or lighters(island, self.config)
+
     def _ship_room(self, buyer: IslandState, seller: IslandState, good: str) -> int:
         """seller から buyer へ運べる量（1000 分の 1 単位）。外国の船の受け皿（FX-88）があれば、港の
         ある島は船の数で止まらない。"""
         own = self._own_room(buyer, seller, good)
         if (
             self._foreign_on()
-            and self._port(buyer) is not None
+            and self._dock(buyer)
             and not naval.blocked(
                 self.world, self.defs, self.config, self.turn, buyer.id, seller.id, good
             )
@@ -1467,13 +1479,14 @@ class _Round:
         国（船を貸さない国、買い手と戦っている国、買い手との間でその財を禁輸している国）は除く）。"""
         if unit_weight(self.defs, good) <= 0:
             return 10**15
-        if self._port(buyer) is None:
+        if not self._dock(buyer):
             return 0
         source = self._nearest_member(buyer, bloc)
         if source is None:
             return 0
+        landing = self._landing_room(buyer, good)
         if self._foreign_on():
-            return 10**15  # 載らない分は外国の船が運ぶ（FX-88）
+            return landing  # 載らない分は外国の船が運ぶ（FX-88）
         others = [
             self.world.islands[m] for m in bloc["members"] if m in self.islands and m != buyer.id
         ]
@@ -1484,7 +1497,7 @@ class _Round:
             and not war.fighting(self.world, o.id, buyer.id, self.turn)
             and not policy.blocked(self.world, o.id, buyer.id, good)
         ]
-        return sum(self._room_on(c, buyer, source, good) for c in carriers)
+        return min(landing, sum(self._room_on(c, buyer, source, good) for c in carriers))
 
     def _nearest_member(self, buyer: IslandState, bloc: dict[str, Any]) -> IslandState | None:
         """圏のほかの加盟国のうち、buyer に一番近い国（なければ None）。"""
@@ -1514,8 +1527,9 @@ class _Round:
         運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。"""
         if unit_weight(self.defs, good) <= 0:
             return [(buyer, qty)]  # 船は自分で航海して届く
-        if self._port(buyer) is None:
+        if not self._dock(buyer):
             return []
+        qty = min(qty, self._landing_room(buyer, good))  # はしけの島は揚げられる重さまで
         # 売り手の船もほかの国の船も、貸す国（命令 set_ship_lending で止めていない国）のものだけ
         carriers = (
             [buyer] if seller.id == buyer.id or not seller.policy.lend_ships else [buyer, seller]
@@ -1552,13 +1566,18 @@ class _Round:
         上乗せを含む）。"""
         rate = ships.freight_rate(carrier, self.config, shipping_of(carrier, self.config))
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
+        freight = round(freight * lighter_rate(self.config, buyer, seller))  # はしけの端
         return self._war_risk(freight, buyer, seller)
 
     def _foreign_carrier_freight(self, buyer: IslandState, seller: IslandState, load: int) -> int:
         """外国の船（FX-88）で seller から buyer へ重さ load を運ぶ運賃（買い手の通貨）。"""
         rate = ships.full_rate(buyer, self.config)
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
-        freight = round(freight * self.config.get("trade.foreign_carrier.rate"))
+        freight = round(
+            freight
+            * self.config.get("trade.foreign_carrier.rate")
+            * lighter_rate(self.config, buyer, seller)  # はしけの端（港のない島）
+        )
         return self._war_risk(freight, buyer, seller)
 
     def _pay_foreign(
@@ -1708,10 +1727,31 @@ class _Round:
         self.islands[buyer.id].settled(currency, amount)
         return cost
 
+    def _landing_room(self, buyer: IslandState, good: str) -> int:
+        """はしけの島（trade.lighters）へこのターンにまだ積み出せる量（1000 分の 1 単位）。はしけで
+        揚げられる重さを超えて積み出すと、着いた荷が浜で待ち続けるので、積む時に止める。港のある島
+        は止めない。"""
+        unit = unit_weight(self.defs, good)
+        if unit <= 0 or not lighters(buyer, self.config):
+            return 10**15
+        here = self.islands[buyer.id]
+        capacity = ships.island_capacity(buyer, self.config) * QUANTITY_SCALE
+        if here.afloat is None:
+            here.afloat = sum(
+                s["load"]
+                for s in self.state["shipments"]
+                if s["to"] == buyer.id and s["loaded"] < self.turn
+            )
+        # 1 ターンに揚げられる重さに加えて、まだ揚がっていない荷が backlog ターン分を超えない
+        # ようにする（航海の長さの違う荷が同じターンに着き、浜で待つ荷が積み上がるのを防ぐ。
+        # lighter-1206 で浜で待つ荷が最大 71.6 トン）
+        backlog = capacity * self.config.get("trade.lighter.backlog_turns") - here.afloat
+        room = min(capacity, backlog) - here.landing
+        return max(0, room) * QUANTITY_SCALE // unit
+
     def _port_room(self, island: IslandState, good: str) -> int:
         """島の港でこのターンにまだ積める量（1000 分の 1 単位）。港がなければ 0。"""
-        port = port_of(island, self.config)
-        if port is None:
+        if not self._dock(island):
             return 0
         unit = unit_weight(self.defs, good)
         if unit <= 0:
@@ -1756,6 +1796,8 @@ class _Round:
         self._pay_fee(seller, seller_payer or gov_payer(), port, fee, seller_facility)
         self.islands[seller.id].port_used += load
         self.islands[seller.id].handled += load
+        if lighters(buyer, self.config):
+            self.islands[buyer.id].landing += load
         # 船（重さのない財は、自分で航海して届く船など）
         shipping = None if foreign else shipping_of(carrier, self.config)
         arrive = self.turn + oneway
@@ -2099,8 +2141,9 @@ class _Round:
         船の重さを商社の狙う量（実際に運ぶ量よりずっと多い）と比べ、ほとんどの島で毎ターン「船が
         足りない」になって、使わない船を買い続けていた。"""
         for i in self.ids:
-            port = port_of(self.world.islands[i], self.config)
-            self.islands[i].import_share = 1.0 if port is not None else 0.0
+            here = self.world.islands[i]
+            dock = port_of(here, self.config) is not None or lighters(here, self.config)
+            self.islands[i].import_share = 1.0 if dock else 0.0
 
     def _bloc_orders(
         self,
@@ -2398,7 +2441,7 @@ class _Round:
         unit = unit_weight(self.defs, good)
         counted = want if flow is None else min(want, flow)
         if unit > 0:
-            if self._port(island) is None:  # 港がない
+            if not self._dock(island):  # 港がない（はしけも使えない）
                 want, why = 0, WHY_SHIPS
             # 板寄せの前に、自分の船と圏で借りられる空いた船の全部でも運べない分は注文しない
             # （載らない注文が板寄せに残って値段を上げないように）。それでも足りなければ、本当に

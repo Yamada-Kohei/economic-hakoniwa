@@ -45,7 +45,7 @@ from server import jsonbody
 from server.accounts import keys
 from server.game import get_game
 from server.letters import services as letter_services
-from server.web import display
+from server.web import display, mcp_compact
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -244,7 +244,7 @@ REPORTS = {
     "facilities": gettext_lazy(
         "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 "
         "industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの"
-        "状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げたわけと打てる手 "
+        "状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 "
         "slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、"
         "他国には企業の名前・所有・施設の数と種類・働く人 firms）"
     ),
@@ -309,7 +309,7 @@ REPORTS = {
     "plan": gettext_lazy("計画と値段の規制（計画経済・混合経済の島）"),
     "chain": (
         gettext_lazy(
-            "産業の鎖（誰にでも。品目ごとの作った量・使った量と、止まっている工場のわけ。"
+            "産業の鎖（誰にでも。品目ごとの作った量・使った量と、止まっている工場の理由。"
             "見えない隠した施設は除く）"
         )
     ),
@@ -336,7 +336,9 @@ def _whoami(request, args):
 
 
 def _summary(request, args):
-    return call_ok(request, "GET", f"/api/islands/{_island_id(request, args)}/summary")
+    data = call_ok(request, "GET", f"/api/islands/{_island_id(request, args)}/summary")
+    # 大きい国では答えが数十 KB になり、AI のアプリが途中で切る（2026-12-05）。full で全部
+    return data if args.get("full") else mcp_compact.compact_summary(data)
 
 
 def _changes(request, args):
@@ -429,7 +431,7 @@ def _set_orders(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("admin_power", "orders", "warnings")
+    keep = ("admin_power", "orders", "warnings", "notes")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -444,7 +446,7 @@ def _add_order(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": ADD_CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("added", "warning", "admin_power", "orders", "warnings")
+    keep = ("added", "warning", "notes", "admin_power", "orders", "warnings")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -523,9 +525,14 @@ def _flag_set(request, args):
     path = f"/api/islands/{island}/flag"
     if args.get("clear"):
         return call_ok(request, "DELETE", path)
+    if isinstance(args.get("design"), dict):  # 模様・色・紋章を選んで作る（画面の「国旗を作る」）
+        return call_ok(request, "PUT", path, body={"design": args["design"]})
     if not args.get("png_base64"):
         raise ToolError(
-            gettext("png_base64（PNG を base64 にした文字）か clear=true を指定してください")
+            gettext(
+                "png_base64（PNG を base64 にした文字）か design（作る旗の形）か clear=true を"
+                "指定してください"
+            )
         )
     return call_ok(request, "PUT", path, body={"png_base64": args["png_base64"]})
 
@@ -1015,10 +1022,10 @@ TOOLS = [
         gettext_lazy("国の要約"),
         gettext_lazy(
             "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事"
-            "（自分の島なら生産調整中の施設ごとの目標を下げたわけと打てる手 facilities.slowdown）、"
+            "（自分の島なら生産調整中の施設ごとの目標を下げた理由と打てる手 facilities.slowdown）、"
             "財の値段と"
-            "買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減のわけ（population_changes）、"
-            "飢えている家計の層とそのわけ（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、"
+            "買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減の理由（population_changes）、"
+            "飢えている家計の層とその理由（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、"
             "満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、"
             "貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。"
             "輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。"
@@ -1038,9 +1045,20 @@ TOOLS = [
             "艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・"
             "unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。"
             "降伏で体制が倒れたら choose_regime）も。"
+            "答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。"
+            "full: true で全部）。"
         ),
         _summary,
-        {"island": ISLAND},
+        {
+            "island": ISLAND,
+            "full": {
+                "type": "boolean",
+                "description": gettext_lazy(
+                    "true で全部を返す（既定は、大きい時に長い一覧を頭の数件にし、詳しい所を外して"
+                    "読む道具を omitted に書く。答えが大きいと AI のアプリが途中で切ることがある）"
+                ),
+            },
+        },
     ),
     Tool(
         "changes",
@@ -1076,7 +1094,7 @@ TOOLS = [
         "map",
         gettext_lazy("地図"),
         gettext_lazy(
-            "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態のわけ。"
+            "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態の理由。"
             "overlay で画面の「重ねて表示」と同じ地図: "
         )
         + gettext_lazy("・").join(OVERLAYS)
@@ -1095,9 +1113,10 @@ TOOLS = [
         gettext_lazy("マス"),
         gettext_lazy(
             "1マスの中身（地形・人口・インフラの整備度・工事）と、そこの施設の詳しい情報。"
-            "自分の島なら施設の帳簿と命令に使う値も。施設の expand は、同じマスに同じ施設を建てる"
-            "命令 build（建て増し・農場の次の段階への工事）の資材と工期、今は通らないわけ problem。"
-            "自分の施設が生産調整中・生産停止中なら、目標を下げたわけ（在庫の何ターン分か・売れ残り・"
+            "自分の島なら施設の帳簿と命令に使う値も。施設の建て増し（expand）は、"
+            "同じマスに同じ施設を建てる命令 build（建て増し・農場の次の段階への工事）の資材と工期、"
+            "今は通らない理由（problem）。"
+            "自分の施設が生産調整中・生産停止中なら、目標を下げた理由（在庫の何ターン分か・売れ残り・"
             "付け値と費用・安い輸入）と打てる手 slowdown。施設ごとの命令の一覧（actions）は、"
             "画面と同じく施設のページ（api_get /api/islands/<島>/facilities/<施設番号>）にある。"
         ),
@@ -1420,14 +1439,22 @@ TOOLS = [
         gettext_lazy("国旗を上げる"),
         gettext_lazy(
             "自分の国の国旗の PNG を上げる（png_base64。縦横 16〜512 ピクセル・100 KB まで・"
-            "インターレースなし。管理者が不適切と判断すると、仮の旗に戻る）。clear=true で外して"
-            "仮の旗に戻す。"
+            "インターレースなし。管理者が不適切と判断すると、仮の旗に戻る）。絵が無くても design で"
+            "模様・色・紋章を選んで作れる（選べる物は api_get の /api/flags/maker）。clear=true で"
+            "外して仮の旗に戻す。"
         ),
         _flag_set,
         {
             "png_base64": {
                 "type": "string",
                 "description": gettext_lazy("PNG を base64 にした文字"),
+            },
+            "design": {
+                "type": "object",
+                "description": gettext_lazy(
+                    "作る旗の形 {pattern, colors: [#rrggbb を 1〜3 つ], emblem, emblem_color, "
+                    "emblem_at}。pattern は h3・cross など、emblem は star・none など"
+                ),
             },
             "clear": {"type": "boolean"},
         },

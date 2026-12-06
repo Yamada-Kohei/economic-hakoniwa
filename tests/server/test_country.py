@@ -318,6 +318,64 @@ def test_api_edit_flag_and_notes(players):
     assert "choices" not in shown["era"]  # 持ち主でない人には選択肢を出さない
 
 
+def test_flag_maker_preview_and_design(players):
+    """模様・色・紋章を選んで国旗を作る（12-06 本人「国旗は自分で作れた方がいいね」）。
+    ブラウザ版の国のページと Steam 版の国の窓が同じ口を使う。"""
+    (ca, a), (cb, b) = players
+    choices = Client().get("/api/flags/maker").json()
+    assert {"h3", "cross", "saltire"} <= {p["id"] for p in choices["patterns"]}
+    assert {"star", "crescent", "none"} <= {e["id"] for e in choices["emblems"]}
+    assert choices["default"]["pattern"] in {p["id"] for p in choices["patterns"]}
+    # 下見の絵は、上げた国旗と同じ検査（png.clean）に通る PNG
+    res = Client().get(
+        "/api/flags/maker.png",
+        {"pattern": "cross", "colors": "#1b2a5c,#f8f9f9", "emblem": "star", "emblem_at": "canton"},
+    )
+    assert res.status_code == 200 and res["Content-Type"] == "image/png"
+    cleaned, width, height = png.clean(res.content, 100 * 1024, 512)
+    assert (width, height) == (240, 160)
+    assert Client().get("/api/flags/maker.png", {"pattern": "nope"}).status_code == 400
+    assert Client().get("/api/flags/maker.png", {"colors": "red"}).status_code == 400
+
+    put = lambda c, body: c.put(  # noqa: E731
+        f"/api/islands/{a.id}/flag", json.dumps(body), content_type="application/json"
+    )
+    design = {"pattern": "triangle", "colors": ["#c0392b", "#f8f9f9", "#17202a"], "emblem": "sun"}
+    res = put(ca, {"design": design})
+    assert res.status_code == 200, res.content
+    assert not res.json()["flag"]["provisional"]
+    flag = Flag.objects.get(island=a)
+    assert (flag.width, flag.height) == (240, 160)
+    # 作った形を覚え、次に作る時の初めの形にする（持ち主にだけ選べる物と一緒に出す）
+    info = ca.get(f"/api/islands/{a.id}/country").json()["flag"]
+    assert info["design"]["pattern"] == "triangle" and info["design"]["emblem"] == "sun"
+    assert info["maker"]["patterns"]
+    assert "design" not in Client().get(f"/api/islands/{a.id}/country").json()["flag"]
+    assert put(ca, {"design": {"pattern": "nope"}}).status_code == 400
+    assert put(cb, {"design": design}).status_code == 403
+
+    # ブラウザ版の国のページの欄（action=flag_design）
+    ca.delete(f"/api/islands/{a.id}/flag")
+    page = ca.get(f"/islands/{a.id}/country/").content.decode()
+    assert 'id="make-flag"' in page and "flag_maker.js" in page
+    res = ca.post(
+        f"/islands/{a.id}/country/",
+        {
+            "action": "flag_design",
+            "pattern": "v3",
+            "color1": "#2874a6",
+            "color2": "#f8f9f9",
+            "color3": "#c0392b",
+            "emblem": "none",
+            "emblem_color": "#f1c40f",
+            "emblem_at": "center",
+        },
+    )
+    assert res.status_code in (200, 302), res.content[:500]
+    assert Flag.objects.filter(island=a).exists()
+    assert 'id="make-flag"' not in Client().get(f"/islands/{a.id}/country/").content.decode()
+
+
 def test_notes_are_rate_limited_and_hidden_by_admin(players, settings):
     settings.HAKONIWA_COUNTRY_NOTES_PER_DAY = 2
     (ca, a), (cb, b) = players
@@ -470,6 +528,8 @@ def test_mcp_tools_for_the_country_page(players, settings):
     assert not error and json.loads(text)["flag"]["provisional"]
     text, error = call("flag_set", png_base64="bm90IGEgcG5n")
     assert error and "PNG" in text
+    text, error = call("flag_set", design={"pattern": "cross", "emblem": "star"})
+    assert not error and not json.loads(text)["flag"]["provisional"], text
     text, error = call("country_note", island=b.id, text="よろしく")
     assert not error, text
     assert Note.objects.get(island=b).text == "よろしく"

@@ -48,6 +48,7 @@ from server.web import (
     military,
     rankings,
     reports,
+    shortage_advice,
     slowdown,
     todo,
 )
@@ -297,7 +298,8 @@ def facility_state(
                     **(
                         {
                             "owner_name": display.message(f"owner_{f.owner}"),
-                            "hint": why["hint"] if why and why["hint"] else display.status_hint(f),
+                            "hint": display.recipe_hint(state, f)
+                            + (why["hint"] if why and why["hint"] else display.status_hint(f)),
                         }
                         if mine
                         else {}
@@ -422,6 +424,7 @@ def _goods(
         "observed_turn",
         "change",
         "volume",
+        "demand",
         "unmet",
         "production",
         "stock",
@@ -500,7 +503,8 @@ def hunger_text(row: dict[str, Any]) -> str:
         text += gettext("いまは食べられていますが、体はまだ戻っていません")
     if row["months"] > 0:
         text += gettext(
-            "。栄養の不足は {months} か月分で、{deaths} か月分から亡くなる人が出始めます"
+            "。栄養の不足は {months} か月分です。"
+            "栄養の不足が {deaths} か月分に達すると、亡くなる人が出始めます"
         ).format(months=f"{row['months']:.1f}", deaths=f"{row['deaths_from']:g}")
         if row["at_risk"] > 0:
             text += gettext("（この不足までに、累計で {risk}% が持ちこたえられません）").format(
@@ -944,6 +948,32 @@ def _step(key: str, text: str, page: str, island: m.Island) -> dict[str, Any]:
     return {"key": key, "text": text, "page": page, "url": url, "link_text": link}
 
 
+UNMET_ADVICE_MAX = 3  # 「次にすること」の買えなかった財の行に、打てる手を添える財の数
+
+
+def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
+    """買えなかった財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
+    NEC の 3 年の試し、2026-12-06。shortage_advice）。"""
+    names = [g["name"] for g in unmet]
+    shown = gettext("・").join(names[:UNMET_ADVICE_MAX])
+    shown += gettext("など") if len(names) > UNMET_ADVICE_MAX else ""
+    state = display.island_for_naming(island)
+    settling = shortage_advice.settling(island)
+    parts = [gettext("{names}は、買いたい量に対して売りが足りませんでした。").format(names=shown)]
+    grouped: dict[str, list[str]] = {}  # 同じ手の財は 1 文にまとめる
+    for g in unmet[:UNMET_ADVICE_MAX]:
+        text = shortage_advice.advice(state, g["good"], settling)["text"]
+        grouped.setdefault(text, []).append(g["name"])
+    for text, group in grouped.items():
+        parts.append(
+            gettext("{name}は、{advice}。").format(name=gettext("・").join(group), advice=text)
+        )
+    parts.append(
+        gettext("国の倉庫に在庫があれば、市場の画面の「国の倉庫の売り買い」で売り出せます。")
+    )
+    return "".join(parts)
+
+
 def next_steps(
     island: m.Island,
     stats: dict[str, float],
@@ -1059,20 +1089,9 @@ def next_steps(
                 island,
             )
         )
-    unmet = [g["name"] for g in goods if g.get("unmet")]
+    unmet = [g for g in goods if g.get("unmet")]
     if unmet:
-        names = gettext("・").join(unmet[:3]) + (gettext("など") if len(unmet) > 3 else "")
-        out.append(
-            _step(
-                "unmet",
-                gettext(
-                    "{names}は、買いたい量に売りが届きませんでした。作る施設を建てるか、"
-                    "国の倉庫に在庫があれば市場の画面の「国の倉庫の売り買い」で売り出します"
-                ).format(names=names),
-                "market",
-                island,
-            )
-        )
+        out.append(_step("unmet", _unmet_text(island, unmet), "market", island))
     if losing:
         out.append(
             _step(

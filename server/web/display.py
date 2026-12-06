@@ -308,7 +308,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         f.stock = {good: [[0, qty]] for good, qty in stored.values_list("good", "qty")}
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
-        info["hint"] = status_hint(f)
+        info["hint"] = recipe_hint(island, f) + status_hint(f)
         from server.web import slowdown  # slowdown は display を使うので、ここで読み込む
 
         # 生産調整中・生産停止中のわけと打てる手（W-250）。打てる手は、わけに合わせたものにする
@@ -1016,21 +1016,37 @@ def facility_books(row: m.Facility, f: Facility, currency: str = "") -> dict[str
     if not recent:
         return None
     last = recent[0]
-    rows = [
-        {"label": label, "text": money_text(sign * last.items[key], currency)}
-        for key, label, sign in BOOK_ITEMS
-        if last.items.get(key)
-    ]
+    config = get_game().config
+    gov = entity_of(config, f) == ledger.GOV
+    # 国庫直轄で売上の無い施設（役所・学校・警察など）は、損益がいつも費用の分だけ負になる。
+    # 赤字に見せず「かかった費用（国の予算でまかなう）」として正の数で出す（12-06 別の PC の
+    # 試しで、建国 1 か月目から中央省庁が赤字に見えて不安になった）
+    budget = gov and not any(b.items.get(books.SALES) for b in recent)
+    total = sum(b.items.get(books.PROFIT, 0) for b in recent)
+    rows = []
+    for key, label, sign in BOOK_ITEMS:
+        if not last.items.get(key):
+            continue
+        if budget and key == books.PROFIT:
+            rows.append(
+                {
+                    "label": gettext("かかった費用（国の予算でまかなう）"),
+                    "text": money_text(-last.items[key], currency),
+                    "budget": True,
+                }
+            )
+            continue
+        rows.append({"label": label, "text": money_text(sign * last.items[key], currency)})
     out: dict[str, Any] = {
         "turn": last.turn,
         "rows": rows,
         "profit": last.items.get(books.PROFIT, 0),
         "turns": len(recent),
-        "profit_total": money_text(sum(b.items.get(books.PROFIT, 0) for b in recent), currency),
+        "profit_total": money_text(-total if budget else total, currency),
+        "budget": budget,
     }
     # 国庫直轄の施設は自分の預金を持たない（お金は国庫が出し入れする）
-    config = get_game().config
-    if entity_of(config, f) != ledger.GOV:
+    if not gov:
         out["deposit"] = money_text(last.deposit, currency)
         # 銀行のすぐに払えるお金は、中央銀行に預けた準備預金
         out["deposit_label"] = gettext("準備預金") if is_bank(config, f) else gettext("預金")
@@ -1253,6 +1269,23 @@ def status_hint(f: Facility) -> str:
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
     return STATUS_HINTS.get(row.hint_key, "")
+
+
+def recipe_hint(island: IslandState, f: Facility) -> str:
+    """原料が足りない・高くて止まった国営の施設に、足りない原料を使わない作り方があれば、その手
+    （生産方式の変更）。NEC の 3 年の試し（2026-12-06）: 魚で食品を作る工場が、漁港が災害で止まって
+    魚が無く止まったまま、余って値下がりした穀物で作る作り方に替える案内がなかった。"""
+    kind, good = stops.split(f.status)
+    if kind not in (stops.INPUT, stops.INPUT_PRICE) or not good or not f.built:
+        return ""
+    defs = get_game().defs
+    for choice in recipe_choices(island, f):
+        inputs = defs.facilities[f.kind]["recipes"][choice["recipe"]].get("inputs") or {}
+        if good not in inputs:
+            return gettext(
+                "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
+            ).format(recipe=choice["name"], good=defs.name("goods", good, defs_lang(defs)))
+    return ""
 
 
 def goods_list(amounts: dict[str, int]) -> list[dict[str, Any]]:
@@ -2300,6 +2333,13 @@ def warehouse_standing(island) -> dict[str, Any]:
         "stock": gettext("倉庫にない（工事の資材を含む）"),
         "military": gettext("軍の備え"),
     }
+    # 前のターンに休んだわけ（AI 接続の試しで「opposite」だけが出て、わけが読めなかった。12-06）
+    paused = {
+        "manual": gettext("このターンに国の倉庫の売り買いの命令があったので休みました"),
+        "opposite": gettext(
+            "国の倉庫が同じ物を反対向きに出した（穀物の備蓄の入れ替え・放出の売りなど）ので休みました"
+        ),
+    }
     for good, item in sorted(state.items()):
         payload = {
             "good": good,
@@ -2324,6 +2364,8 @@ def warehouse_standing(island) -> dict[str, Any]:
             for key in ("offered", "filled"):
                 last[key] = amount(last[key], good)
             last["reason_name"] = reasons.get(last.get("reason"), "")
+            if last.get("paused"):
+                last["paused_name"] = paused.get(last["paused"], "")
             row["last"] = last
         out[good] = row
     return out

@@ -39,7 +39,17 @@ from server.game import get_game
 from server.letters import services as letter_services
 from server.orders.models import Order
 from server.turns import services as turn_services
-from server.web import budget_guide, display, helptext, order_confirm, overview, rankings, reports
+from server.web import (
+    budget_guide,
+    display,
+    helptext,
+    order_confirm,
+    order_notes,
+    overview,
+    rankings,
+    reports,
+    shortage_advice,
+)
 from server.web import chain as chain_views
 from server.web import changes as changes_views
 from server.web import country as country_views
@@ -934,7 +944,13 @@ def market_table(request, island_id: int):
         "rows": reports.market_table(island, stats, _currency(island), mine),
     }
     if mine:
-        data["short"] = reports.short_facilities(island, display.island_for_naming(island))
+        state = display.island_for_naming(island)
+        data["short"] = reports.short_facilities(island, state)
+        # 買えなかった財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）
+        settling = shortage_advice.settling(island)
+        for row in data["rows"]:
+            if row.get("unmet"):
+                row["advice"] = shortage_advice.advice(state, row["good"], settling)
     return _json(data)
 
 
@@ -1096,7 +1112,7 @@ def orders(request, island_id: int):
             status=400,
         )
     state = load_island(island)
-    errors, warnings = [], []
+    errors, warnings, notes = [], [], []
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             text = display.message("reason_invalid_payload")
@@ -1113,6 +1129,8 @@ def orders(request, island_id: int):
         payload = item["payload"] = display.order_payload(kind, item.get("payload"), to_game=True)
         result = _check_order(state, kind, payload)
         if result.ok:
+            for note in order_notes.notes(island, state, kind, payload or {}):
+                notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
@@ -1150,7 +1168,7 @@ def orders(request, island_id: int):
                 for i, item in enumerate(items)
             ]
         )
-    return _json({**_orders_view(island), "warnings": warnings})
+    return _json({**_orders_view(island), "warnings": warnings, "notes": notes})
 
 
 def _ai_marks(request, old, items: list[dict]) -> list[bool]:
@@ -1252,11 +1270,14 @@ def order_items(request, island_id: int):
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
     result = _check_order(state, kind, payload)
     warning = ""
+    notes_now: list[str] = []  # 通るが思った通りに動かないと分かっている命令への注意
     if not result.ok:
         text = display.message(result.reason or "reason_unknown_order", **result.args)
         if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
             return _json({"error": text, "details": list(result.details)}, status=400)
         warning = text  # 前の命令が済めば実行できることがあるので受け付ける
+    else:
+        notes_now = order_notes.notes(island, state, kind, payload or {})
     if body.get("confirm") is not True:
         notes = order_confirm.confirmations(order_confirm.Context(island, state), kind, payload)
         if notes:
@@ -1277,7 +1298,7 @@ def order_items(request, island_id: int):
         order = Order.objects.create(
             island=island, seq=top + 1, kind=kind, payload=payload, by_ai=by_ai
         )
-    return _changed(island, state, added=order.id, warning=warning)
+    return _changed(island, state, added=order.id, warning=warning, notes=notes_now)
 
 
 @require_http_methods(["DELETE"])
@@ -1404,6 +1425,12 @@ def check(request, island_id: int):
         radius = fac.commute_radius(get_game().defs, get_game().config, kind)
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
+    if result.ok:
+        # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
+        # 休む決まった買い）への注意
+        more = order_notes.notes(island, state, body.get("kind"), payload or {})
+        if more:
+            data["notes"] = data.get("notes", []) + more
     return _json(data)
 
 

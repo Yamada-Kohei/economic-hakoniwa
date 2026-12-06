@@ -1,0 +1,126 @@
+"""通るが、出しても思った通りに動かないと分かっている命令への注意（命令の確かめ・並べる時に添える）。
+
+AI 接続の試し（2026-12-06、本人）で、港も船もない島の買い契約に check_order が何の注意もなく
+ok を返し、国の穀物の備蓄が入れ替え・放出で同じ物を売る月に置いた決まった買いが、黙って
+「反対の注文」で休んだ。
+どちらも命令の確かめ（hakoniwa_core.orders.check_order）では断らない（前の命令で港を建てる・備蓄を
+変えるなどで動くようになることがある）ので、断らずに注意の文だけを返す。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.utils.translation import gettext
+
+from hakoniwa_core.trade import lighters, port_of, shipping_of
+from hakoniwa_core.trade import ships as trade_ships
+from server.game import get_game
+
+# 契約の命令と、こちらが買い手か（None は契約を見ないと分からない）
+CONTRACT_KINDS = {"propose_contract": None, "open_tender": True, "bid_tender": False}
+RELEASED = "warehouse_released"  # economy.ext（modules/market の RELEASED と同じ名前）
+
+
+def notes(island, state, kind: str, payload: dict[str, Any]) -> list[str]:
+    """命令 kind（payload は計算の単位）への注意の文（なければ空）。island は DB の島、state は
+    読んだ島の状態。"""
+    if kind in CONTRACT_KINDS or kind == "accept_contract":
+        return _contract_notes(state, kind, payload)
+    if kind == "set_warehouse_standing" and payload.get("kind") == "buy":
+        return _standing_buy_notes(state, payload.get("good"))
+    return []
+
+
+def _own_ships(state, config) -> int:
+    f = shipping_of(state, config)
+    return trade_ships.fleet(f) if f is not None else 0
+
+
+def _contract_notes(state, kind: str, payload: dict[str, Any]) -> list[str]:
+    config = get_game().config
+    out = []
+    if lighters(state, config):
+        out.append(_lighter_note(config, None))
+    elif port_of(state, config) is None:
+        out.append(
+            gettext(
+                "この島には動いている港がないので、契約の荷を積み下ろしできず、届きません"
+                "（結んでも毎ターン届かないまま終わります）。先に港を建ててください。"
+            )
+        )
+    elif _own_ships(state, config) <= 0:
+        if config.get("trade.foreign_carrier.enabled"):
+            rate = config.get("trade.foreign_carrier.rate")
+            out.append(
+                gettext(
+                    "この島には船がないので、貿易圏や条約で空いた船を借りられなければ外国の船で"
+                    "運び、運賃は自分の船のおよそ {rate} 倍を外貨で払います（外貨が足りないと"
+                    "届きません）。"
+                ).format(rate=f"{rate:g}")
+            )
+        else:
+            out.append(
+                gettext(
+                    "この島には船がないので、貿易圏や条約で空いた船を借りられないと届きません。"
+                )
+            )
+    partner = payload.get("partner") if kind == "propose_contract" else None
+    if isinstance(partner, int):
+        from server.world import models as m
+        from server.world.repository import load_island
+
+        row = m.Island.objects.filter(pk=partner).first()
+        other = load_island(row) if row is not None else None
+        if other is not None and lighters(other, config):
+            out.append(_lighter_note(config, row.name))
+        elif other is not None and port_of(other, config) is None:
+            out.append(
+                gettext(
+                    "相手の島（{name}）には動いている港がないので、荷を積み下ろしできず、届きません。"
+                ).format(name=row.name)
+            )
+    return out
+
+
+def _lighter_note(config, name: str | None) -> str:
+    """港のない島のはしけ（trade.lighter）の注意。name は相手の島の名前（自分の島なら None）。"""
+    values = {
+        "capacity": f"{config.get('trade.lighter.capacity'):g}",
+        "rate": f"{config.get('trade.lighter.rate'):g}",
+    }
+    if name is None:
+        text = gettext(
+            "この島には動いている港がないので、沖に泊めたほかの国や外国の船から、はしけで"
+            " 1 ターンに {capacity} トンまでしか積み下ろしできず、運賃はおよそ {rate} 倍に"
+            "なります。たくさん運ぶなら港を建ててください。"
+        )
+    else:
+        text = gettext(
+            "相手の島（{name}）には動いている港がないので、はしけで 1 ターンに {capacity} トン"
+            "までしか積み下ろしできず、運賃はおよそ {rate} 倍になります。"
+        )
+        values["name"] = name
+    return text.format(**values)
+
+
+def _standing_buy_notes(state, good: Any) -> list[str]:
+    config = get_game().config
+    out = []
+    if good == config.get("food_reserve.good"):
+        out.append(
+            gettext(
+                "国の穀物の備蓄は、傷む前の入れ替えや値上がり・飢えの時の放出で穀物を売りに出します。"
+                "その月は、同じ物の決まった買いは「反対の売りがある」ので休みます。備蓄を増やしたい時は"
+                " kind: reserve（目安の量と放出の値段）で置いてください。"
+            )
+        )
+    released = (state.economy.ext or {}).get(RELEASED, []) if state.economy else []
+    if state.policy.warehouse_release and good in released:
+        out.append(
+            gettext(
+                "この財はいま、備蓄の放出の決まりで国の倉庫から施設へ売りに出ています。決まった買いを"
+                "置くと、この財の放出は止まります（決まった売り買いのある財は放出しません）。"
+            )
+        )
+    return out

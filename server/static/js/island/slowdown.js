@@ -6,7 +6,7 @@ import { escapeHtml } from "./api.js";
 /** わけの見出し・目標・わけの箇条・打てる手の HTML。 */
 export function slowdownHtml(s) {
   if (!s) return "";
-  const title = s.stopped ? "生産を止めたわけ" : "生産調整中のわけ";
+  const title = s.stopped ? "生産を止めた理由" : "生産調整中の理由";
   const good = s.good_name ? `（${escapeHtml(s.good_name)}）` : "";
   const items = (s.reasons || []).map((r) => `<li>${escapeHtml(r.text)}</li>`).join("");
   const hint = s.hint ? `<p class="hint"><strong>打てる手:</strong> ${escapeHtml(s.hint)}</p>` : "";

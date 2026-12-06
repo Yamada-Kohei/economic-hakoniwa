@@ -1,6 +1,7 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n static %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
+{% if mine %}<script type="module" src="{% static 'js/country/flag_maker.js' %}"></script>{% endif %}
 {% include "web/report_header.html" %}
 {% with c=country %}
 <div class="country-page">
@@ -128,6 +129,23 @@
   <p class="hint">{% translate "紀年は表示だけで、ゲームの暦は変わりません。" %}</p>
 
   <h3>{% translate "国旗" %}</h3>
+  {% with d=c.flag.design mk=c.flag.maker %}
+  <form method="post" class="actions flag-maker" id="make-flag" data-preview="{% url 'api_flag_maker_preview' %}">{% csrf_token %}
+    <input type="hidden" name="action" value="flag_design">
+    <p class="hint">{% translate "模様・色・紋章を選ぶと、その場で国旗を作れます。" %}</p>
+    <img class="flag-preview" alt="{% translate "作る国旗の下見" %}" width="180" height="120" src="{% url 'api_flag_maker_preview' %}?pattern={{ d.pattern|urlencode }}&amp;colors={{ d.colors|join:","|urlencode }}&amp;emblem={{ d.emblem|urlencode }}&amp;emblem_color={{ d.emblem_color|urlencode }}&amp;emblem_at={{ d.emblem_at|urlencode }}">
+    <label>{% translate "模様" %} <select name="pattern">{% for p in mk.patterns %}<option value="{{ p.id }}"{% if p.id == d.pattern %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+    <label>{% translate "色 1" %} <input type="color" name="color1" value="{{ d.colors.0 }}" list="flag-colors"></label>
+    <label>{% translate "色 2" %} <input type="color" name="color2" value="{{ d.colors.1 }}" list="flag-colors"></label>
+    <label>{% translate "色 3" %} <input type="color" name="color3" value="{{ d.colors.2 }}" list="flag-colors"></label>
+    <label>{% translate "紋章" %} <select name="emblem">{% for e in mk.emblems %}<option value="{{ e.id }}"{% if e.id == d.emblem %} selected{% endif %}>{{ e.name }}</option>{% endfor %}</select></label>
+    <label>{% translate "紋章の色" %} <input type="color" name="emblem_color" value="{{ d.emblem_color }}" list="flag-colors"></label>
+    <label>{% translate "紋章の場所" %} <select name="emblem_at">{% for p in mk.places %}<option value="{{ p.id }}"{% if p.id == d.emblem_at %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+    <datalist id="flag-colors">{% for col in mk.colors %}<option value="{{ col.value }}">{{ col.name }}</option>{% endfor %}</datalist>
+    <button type="submit">{% translate "この旗を国旗にする" %}</button>
+  </form>
+  {% endwith %}
+  <p class="hint">{% translate "絵を用意した方は、PNG を上げることもできます。" %}</p>
   <form method="post" enctype="multipart/form-data" class="actions" id="edit-flag">{% csrf_token %}
     <input type="hidden" name="action" value="flag">
     <label>{% translate "国旗（PNG）" %} <input type="file" name="flag" accept="image/png" required></label>

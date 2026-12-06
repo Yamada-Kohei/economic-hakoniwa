@@ -86,6 +86,8 @@ from hakoniwa_core.trade import (
     blocs,
     fx_priority,
     island_state,
+    lighter_rate,
+    lighters,
     policy,
     port_of,
     ships,
@@ -504,12 +506,21 @@ def prospects(
     いない圏（far_views）も輸入の候補にする。圏の外の荷には圏内の関税をなくす決まりが効かず（島の
     関税がかかる）、運賃は遠い圏の加盟国までの距離で数える。輸出と、輸入した荷の輸出し直しは入って
     いる圏だけ。"""
-    if port_of(island, config) is None or not views(island):
+    lighter = lighters(island, config)
+    if (port_of(island, config) is None and not lighter) or not views(island):
         return {}
     far = far_views(island) if config.get("trade.far_import") else {}
     cut = to_basis(config.get("trade.trader_cut"))
     fee = ships.port_fee(island, config)
     freight = ships.freight_rate(island, config)
+    if lighter:
+        # 港のない島（はしけ）: 使用料はなく、外国の船の満船の運賃 × 外国の船の倍率 × はしけの倍率
+        fee = 0
+        freight = round(
+            ships.full_rate(island, config)
+            * config.get("trade.foreign_carrier.rate")
+            * lighter_rate(config, island)
+        )
     planned = is_planned(island)
     bloc_band = to_basis(config.get("trade.bloc_band"))
     plan_margin = (

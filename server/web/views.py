@@ -528,6 +528,17 @@ def _country_post(request, island: Island, viewer: Island | None, mine: bool) ->
         country_services.set_flag(
             island, upload.read(django_settings.HAKONIWA_FLAG_MAX_KB * 1024 + 1)
         )
+    elif action == "flag_design":
+        country_services.set_flag_design(
+            island,
+            {
+                "pattern": request.POST.get("pattern"),
+                "colors": [request.POST.get(f"color{i}") for i in (1, 2, 3)],
+                "emblem": request.POST.get("emblem"),
+                "emblem_color": request.POST.get("emblem_color"),
+                "emblem_at": request.POST.get("emblem_at"),
+            },
+        )
     elif action == "flag_clear":
         country_services.clear_flag(island)
     elif action == "monument_image":
@@ -718,7 +729,7 @@ STATUS_HELP = (
     ),
     (
         "construction",
-        gettext_lazy("工事中です。人手・資材・お金が足りないと、かっこの中にわけが出ます。"),
+        gettext_lazy("工事中です。人手・資材・お金が足りないと、かっこの中に理由が出ます。"),
     ),
     (
         "workers",
@@ -755,14 +766,14 @@ STATUS_HELP = (
         "target",
         gettext_lazy(
             "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。"
-            "地図の窓に、目標を下げたわけと打てる手が出ます。"
+            "地図の窓に、目標を下げた理由と打てる手が出ます。"
         ),
     ),
     (
         "stop_target",
         gettext_lazy(
             "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。"
-            "地図の窓に、わけと打てる手が出ます。"
+            "地図の窓に、理由と打てる手が出ます。"
         ),
     ),
     (

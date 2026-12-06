@@ -2,7 +2,7 @@
 {% block title %}{% translate "AI 用の鍵" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 <h1>{% translate "AI 用の鍵" %}</h1>
-<p>{% translate "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントとして API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。" %}</p>
+<p>{% translate "AI（Claude や ChatGPT など）にこの国を遊ばせるための鍵です。パスワードの代わりに鍵を渡すと、AI はこのアカウントの権限で API と MCP のつなぎ先を使えます。見られるものと出せる命令は、画面で遊ぶ人と同じです。" %}</p>
 <p>{% translate "AI ごとのつなぎ方と頼み方は" %} <a href="{% url 'help_ai' %}">{% translate "手引き：AI で遊ぶ" %}</a> {% translate "にあります。" %}</p>
 <ul>
   <li>{% blocktranslate with turns=mark_turns %}鍵を作ると、国の一覧と国の画面に「AI」の印が付きます。印は鍵を取り消しても、最後に使ってから {{ turns }} ターンの間は消えません。{% endblocktranslate %}</li>

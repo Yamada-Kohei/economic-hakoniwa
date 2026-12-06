@@ -22,7 +22,10 @@
 
 同じことを言う行は 1 つにする。止まった施設・条約の提案は 1 件ずつの行が「注意」の件数の文に代わり、
 「次にすること」の行は同じ種類の「注意」に代わる（次にすることには見る所の説明があるため）。
-買えなかった財が全部品不足の行にあれば、買えなかった財の行は出さない。返事や処理の命令をもう命令の列に
+買えなかった財が全部品不足の行にあれば、買えなかった財の行は出さない。買えなかった財の行の後には、
+買いたかった量のうち買えなかった割合の大きい財を UNMET_ROWS 件まで 1 件ずつ、作る施設の名前と
+一緒に出す（unmet_good。「市場を見る」だけでは何を建てればよいか分からなかった。
+2026-12-06 Steam 版の通しの試しから、ブラウザ版にも）。返事や処理の命令をもう命令の列に
 入れた契約・条約・銀行は出さない。1 件ずつの行は CAP 件までにし、残りは「ほか N 件」の 1 行で一覧へ
 つなぐ。
 
@@ -45,7 +48,7 @@ from hakoniwa_core.naming import facility_name
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.game import get_game
-from server.web import display, trade
+from server.web import display, shortage_advice, trade
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -69,6 +72,7 @@ ORDER = [
     "stopped",
     "shortage",
     "unmet",
+    "unmet_good",
     "unemployment",
     "politics",
     "transition",
@@ -119,11 +123,24 @@ PLAIN_LINKS = {
 ITEMIZED = {"stopped", "treaty"}
 
 
+# 買えなかった財を 1 件ずつ出す目安: 買いたかった量のうち買えなかった割合と、出す件数
+UNMET_SHARE = 0.05
+UNMET_ROWS = 4
+
+
 class Alert(NamedTuple):
     """「注意」の 1 行（kind は ORDER の種類。画面と国の要約には text だけを出す）。"""
 
     kind: str
     text: str
+
+
+def _join(text: str, hint: str) -> str:
+    """行の文に打てる手を添える（「。」でつなぐ。手がなければ文だけ）。"""
+    hint = hint.strip()
+    if not hint:
+        return text
+    return gettext("{text}。{hint}。").format(text=text, hint=hint.rstrip("。."))
 
 
 def _row(kind: str, text: str, url: str, link_text: str) -> dict[str, Any]:
@@ -168,8 +185,11 @@ def _stopped(island: m.Island, facilities: dict[str, Any]) -> list[dict[str, Any
     rows = [
         _row(
             "stopped",
-            gettext("{name}が止まっています（{status}）").format(
-                name=f["name"], status=f["status_text"]
+            _join(
+                gettext("{name}が止まっています（{status}）").format(
+                    name=f["name"], status=f["status_text"]
+                ),
+                f.get("hint", ""),
             ),
             reverse("facility_page", args=[island.id, f["number"]]),
             gettext("施設のページへ"),
@@ -191,22 +211,91 @@ def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
         for good, turns in streaks.items()
         if turns >= least and good in game.defs.goods
     )
+    state = display.island_for_naming(island) if goods else None
+    settling = shortage_advice.settling(island)
     rows = [
         _row(
             "shortage",
-            gettext("{good}の品不足が {turns} ターン続いています").format(
-                good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
+            _join(
+                gettext("{good}の品不足が {turns} ターン続いています").format(
+                    good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
+                ),
+                shortage_advice.advice(state, good, settling)["text"] if i < CAP else "",
             ),
             reverse("market_good", args=[island.id, good]),
             gettext("品目のページへ"),
         )
-        for turns, good in goods
+        for i, (turns, good) in enumerate(goods)
     ]
     url = reverse("island_chain", args=[island.id])
     more = gettext("ほかに品不足の続いている品目が {n} あります")
     return _capped(rows, len(rows), "shortage", more, url, gettext("産業の鎖を見る")), {
         g for _, g in goods
     }
+
+
+def _makers(good: str) -> tuple[list[str], list[str]]:
+    """財 good を作る、建てられる施設の名前（地図の空いたマスに建てる物と、町のマスに建てる物）。"""
+    defs = get_game().defs
+    lang = display.defs_lang(defs)
+    free: list[str] = []
+    town: list[str] = []
+    for kind, fdef in defs.facilities.items():
+        if fdef.get("buildable", True) is False:
+            continue
+        if not any(good in (r.get("outputs") or {}) for r in (fdef.get("recipes") or {}).values()):
+            continue
+        (town if fdef.get("site") is not None else free).append(defs.name("facilities", kind, lang))
+    return free, town
+
+
+def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """買いたかった量のうち買えなかった割合の大きい財を 1 件ずつ、作る施設の名前と一緒に。"""
+    picked = []
+    for g in goods:
+        demand, unmet = g.get("demand") or 0, g.get("unmet") or 0
+        if demand > 0 and unmet / demand >= UNMET_SHARE:
+            picked.append((unmet / demand, g))
+    picked.sort(key=lambda p: -p[0])
+    out = []
+    state = display.island_for_naming(island) if picked else None
+    settling = shortage_advice.settling(island)
+    for share, g in picked[:UNMET_ROWS]:
+        free, town = _makers(g["good"])
+        text = gettext("{good}が足りません（買いたかった量の {pct}% が買えませんでした）。").format(
+            good=g["name"], pct=round(share * 100)
+        )
+        # 何でも「建てる」と言わない（島で作れない物は輸入、作り方の替え、店の物は商業地。
+        # NEC の 3 年の試し、2026-12-06。shortage_advice）
+        advice = shortage_advice.advice(state, g["good"], settling)
+        if advice["kind"] == "import":
+            free, town = [], []
+            text += advice["text"] + gettext("。")
+            url, link = reverse("island_trade", args=[island.id]), gettext("貿易の画面へ")
+        elif advice["kind"] == "switch":
+            text += advice["text"] + gettext("。")
+            url, link = reverse("island_facilities", args=[island.id]), gettext("施設の状態を見る")
+        elif advice["kind"] == "commerce":
+            text += advice["text"] + gettext("。")
+            url = reverse("island", args=[island.id]) + "#island-map"
+            link = gettext("地図へ")
+        else:
+            if free:
+                text += gettext("作るのは {names} です。").format(names=gettext("・").join(free))
+            if town:
+                text += gettext("{names}は町のマスを押して建てます。").format(
+                    names=gettext("・").join(town)
+                )
+            text += advice["text"] + gettext("。")
+            if free or town:
+                url = reverse("island", args=[island.id]) + "#island-map"
+                link = gettext("地図で建てる")
+            else:
+                url, link = reverse("island_trade", args=[island.id]), gettext("貿易の画面へ")
+        row = _row("unmet_good", text, url, link)
+        row.update(good=g["good"], makers=free, town=town)
+        out.append(row)
+    return out
 
 
 def _unemployment(
@@ -218,13 +307,25 @@ def _unemployment(
         return []
     was = display.stat_text("unemployment", before["unemployment"], "%", "")
     is_ = display.stat_text("unemployment", now["unemployment"], "%", "")
+    text = gettext(
+        "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
+        "確かめます"
+    ).format(was=was, is_=is_)
+    # 村が町に育つと、自給の農家が職を探しに出る（建国から数年の失業の主な元。NEC の 3 年の
+    # 試し、2026-12-06）
+    left = int(before.get("subsistence", 0) - now.get("subsistence", 0))
+    if left > 0:
+        text = _join(
+            text,
+            gettext(
+                "村が町に育ち、自給の農家だった {count} 人が職を探しています。工業団地を広げると、"
+                "民間の会社が採算を見て工場を建て、人を雇います"
+            ).format(count=f"{left:,}"),
+        )
     return [
         _row(
             "unemployment",
-            gettext(
-                "完全失業率が {was} から {is_} に上がりました。止まった施設と、公共事業・失業手当を"
-                "確かめます"
-            ).format(was=was, is_=is_),
+            text,
             reverse("island_fiscal", args=[island.id]),
             gettext("財政の画面へ"),
         )
@@ -428,6 +529,7 @@ def rows(
     itemized = (
         _stopped(island, facilities)
         + shortage_rows
+        + _unmet_goods(island, goods)
         + _unemployment(island, now, before)
         + _banks(island, pending["bank"])
         + _treaties(island, dip, pending["treaty"])

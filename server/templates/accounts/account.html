@@ -22,7 +22,7 @@
 <section class="panel" id="release">
   <h2>{% translate "国を手放して建て直す" %}</h2>
   {% if island %}
-    <p>{% blocktranslate with name=island.name %}{{ name }}を手放すと、島は持ち主のいない無人の島として世界に残り、このアカウントで新しい国を建てられます。手放した国には戻れません。{% endblocktranslate %}</p>
+    <p>{% blocktranslate with name=island.name %}{{ name }}を手放すと、島は持ち主のいない島として残り続けます。このアカウントで新しい国を建てられます。手放した国には戻れません。{% endblocktranslate %}</p>
     {% if problem %}
       <p class="error">{{ problem }}</p>
     {% else %}

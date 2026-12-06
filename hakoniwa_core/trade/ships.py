@@ -354,8 +354,16 @@ def port_room(island: IslandState, config: GameConfig, scratch: dict[str, Any]) 
 
 
 def island_capacity(island: IslandState, config: GameConfig) -> int:
-    """島の動いている港を合わせた、1 ターンに積み下ろしできる重さ（トン。W-310）。"""
-    return sum(port_capacity(config, p) for p in ports_of(island, config))
+    """島の動いている港を合わせた、1 ターンに積み下ろしできる重さ（トン。W-310）。港がなければ、
+    はしけで積み下ろしできる重さ（trade.lighter.capacity。trade.lighters）。"""
+    ports = ports_of(island, config)
+    if ports:
+        return sum(port_capacity(config, p) for p in ports)
+    from hakoniwa_core.trade import lighters
+
+    if lighters(island, config):
+        return int(config.get("trade.lighter.capacity"))
+    return 0
 
 
 def split_by_capacity(
