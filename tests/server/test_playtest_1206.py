@@ -61,3 +61,68 @@ def test_public_works_and_bilateral_contracts_have_their_own_names():
     assert contracts.WORKS_JOURNAL == "works_contract"
     assert reports.flow_name("out", "works_contract") == "公共事業の請負の代金"
     assert reports.flow_name("out", "contract") == "二国間契約の代金"
+
+
+# --- 2 回目（ChatGPT が画面をマウスで操作。steam/chatgpt-playtest2-gui-20261206.md）
+
+
+def test_crop_change_says_when_the_new_crop_comes():
+    """No.5: 畑の作物を替える欄に、蒔いてから取れるまでのターン数と、少しずつ蒔き直すことを書く。
+    「次のターンに替わり稼働率が半分」だけでは、初めの収穫が 1 年以上先と分からなかった。"""
+    from server.web import facility_page
+
+    defs = get_game().defs
+    kind, now, other = next(
+        (k, a, b)
+        for k, d in defs.facilities.items()
+        for a in d["recipes"]
+        for b in d["recipes"]
+        if fac.grow_turns(defs, k, a) > 0
+        and fac.grow_turns(defs, k, b) > 0
+        and fac.crop_of(defs, k, a) != fac.crop_of(defs, k, b)
+    )
+    info = {"recipe_choices": [{"recipe": other, "name": "x", "inputs": [], "outputs": []}]}
+    form = facility_page._recipe_form(info, kind, now)
+    turns = fac.grow_turns(defs, kind, other)
+    assert form["choices"][0]["label"].endswith(f"蒔いてから {turns} ターンで初めて取れる")
+    assert "一度には替えず" in form["hint"] and "蒔き直します" in form["hint"]
+    assert f"約 {fac.grow_turns(defs, kind, now)} ターン" in form["hint"]
+    # 畑でない施設は今までどおり
+    plain = facility_page._recipe_form({"recipe_choices": []}, "school", "basic")
+    assert "稼働率が半分" in plain["hint"]
+
+
+def test_policy_says_whether_mobilization_is_possible(client, world):
+    """No.6: 労働の動員は全体主義だけ。押す前に分かるよう、政策に出せるかを載せる。"""
+    from server.web import display
+
+    island = _own_island(client)
+    island.regime = {**(island.regime or {}), "politics": "democracy"}
+    assert display.policy_view(island)["can_mobilize"] is False
+    island.regime = {**island.regime, "politics": "totalitarian"}
+    assert display.policy_view(island)["can_mobilize"] is True
+
+
+def test_build_check_warns_when_public_works_budget_is_short(client, world):
+    """No.9: 国の工事は公共事業費の月割りで払う。足りない見込みなら建てる確かめで知らせる。"""
+    from server.web import budget_guide
+    from server.world.repository import load_island
+
+    island = _own_island(client)
+    url = f"/api/islands/{island.id}/orders/check"
+    free = island.tiles.filter(terrain="plain", population=0).exclude(
+        x__in=[f.x for f in island.facilities.all()]
+    )
+    tile = min(free, key=lambda t: abs(t.x - island.capital_x) + abs(t.y - island.capital_y))
+    body = {"kind": "build", "payload": {"facility": "farm", "x": tile.x, "y": tile.y}}
+    _, new = budget_guide.works_month(load_island(island), "farm")
+    assert new > 0
+    island.policy = {**(island.policy or {}), "budget": {"construction": 0}}
+    island.save()
+    data = client.post(url, body, content_type="application/json").json()
+    short = [n for n in data["notes"] if "公共事業費" in n]
+    assert load_island(island).has_economy and short, data["notes"]
+    island.policy = {**island.policy, "budget": {"construction": 10**15}}
+    island.save()
+    data = client.post(url, body, content_type="application/json").json()
+    assert not [n for n in data["notes"] if "公共事業費" in n]
