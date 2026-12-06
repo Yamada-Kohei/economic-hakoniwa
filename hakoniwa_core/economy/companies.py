@@ -3,8 +3,10 @@
 企業は施設の束で、主体 ``firm:<番号>`` として預金と株主を持ちます。工場ごとの採算ではなく、企業が
 お金をまとめて持ち、投資と閉鎖を決めます（工場どうしの内部補助、産業をまたぐ財閥も許す）。
 
-- 株: 株主（民営の企業は資本家階級 ``hh:owners``）が企業の株（equity/firm:n）を持ち、企業が施設の株
-  （equity/fac:m）を持ちます（持株会社の形）。施設の配当は企業に入り、企業が株主に配当します。
+- 株: 株主が企業の株（equity/firm:n）を持ち、企業が施設の株（equity/fac:m）を持ちます（持株会社の
+  形）。施設の配当は企業に入り、企業が株主に配当します。民営の企業の株主は株主の名簿
+  （economy/shares.py。株主 → 株数）で持ち、配当や残った財産は株数の割合で分けます（SM-01）。
+  名簿のない企業は、今までどおり資本家階級 ``hh:owners`` が 1 人で持つとみます。
 - 施設のお金: 施設は今までどおり自分の預金（``fac:<番号>``）と借入を持ち、借入は施設ごとに付けた
   まま（担保の単位。現実では借りるのは会社で、ここは現実と違う形）です。施設は次の支払いの分を手元に
   残し、超えた分を企業に上げ、足りない施設には企業の預金から回します（資金の一本化。段
@@ -135,36 +137,42 @@ def new_firm(island: IslandState, owner: str, turn: int, sector: str = "") -> in
     return number
 
 
-def shareholder(island: IslandState, number: int) -> str:
-    """企業の株主の主体（民営は資本家階級、国営は政府）。"""
-    from hakoniwa_core.economy import OWNERS, household
+def shareholders(island: IslandState, number: int) -> dict[str, int]:
+    """企業の株主と株数（株主の名簿。economy/shares.py、SM-01）。名簿のない企業（国営企業と、
+    移し替えの前の民営の企業）は、決まった株主（国営は政府、民営は資本家階級）が 1 株を持つ形。"""
+    from hakoniwa_core.economy import shares
 
-    rec = record(island, number)
-    if rec is not None and rec[OWNER] == OWNER_STATE:
-        return ledger.GOV
-    return household(OWNERS)
+    return shares.holders(island, number)
 
 
-def join(island: IslandState, f: Facility, number: int) -> None:
+def join(island: IslandState, f: Facility, number: int, par: int) -> None:
     """施設を企業に入れる。民営の企業なら、今の持ち主が持つ施設の株を企業に移し、持ち主は同じ額の
-    企業の株を持つ（株の交換）。"""
-    from hakoniwa_core.economy import facility_entity
+    企業の株を持つ（株の交換）。持ち主には、その額の分の新しい株を名簿に付ける（額面 par は
+    stocks.par。1 株の値段は economy/shares.py の issue_price。SM-01）。"""
+    from hakoniwa_core.economy import facility_entity, shares
 
-    f.economy[FIRM] = number
     rec = record(island, number)
     if rec is None or rec[OWNER] != OWNER_PRIVATE:
+        f.economy[FIRM] = number
         return
     target = entity(number)
     fac_entity = facility_entity(f.id)
     suffix = f"/{ledger.EQUITY}/{fac_entity}"
+    moving = []
     for name, value in sorted(island.accounts.items()):
         if not name.endswith(suffix) or ledger.is_issued(name) or value <= 0:
             continue
         holder = ledger.parse(name)[0]
         if is_firm(holder):  # 企業が出資した施設の株は、その企業が持ったまま
             continue
+        moving.append((holder, value))
+    # 新しい株の値段は、施設が企業に入る前の企業の値打ちで決める（入る施設の分を数えない）
+    price = shares.issue_price(island, number, par, [h for h, _ in moving]) if moving else par
+    f.economy[FIRM] = number
+    for holder, value in moving:
         ledger.transfer(island, ledger.EQUITY, fac_entity, holder, target, value, "equity_transfer")
         ledger.create(island, holder, ledger.EQUITY, target, value, "equity_transfer")
+        shares.allot(island, number, holder, value, price)
 
 
 def leave(island: IslandState, f: Facility) -> None:
@@ -372,8 +380,8 @@ def established(island: IslandState, config: GameConfig, number: int, turn: int)
     return founded <= first or turn - founded >= track
 
 
-def owners_collateral(island: IslandState) -> int:
-    """資本家階級が持つ民営の企業の株の値打ちの合計（株を担保にした借入の担保。2026-11-03）。
+def net_worths(island: IslandState) -> dict[int, int]:
+    """民営の企業ごとの純資産（非上場の株の値打ち。2026-11-03、SM-03）。
 
     株の市場がないので、非上場の会社の株と同じく純資産で値をつける: 企業ごとに、企業の預金（未払い
     の税を引く）と施設の純資産（設備の帳簿の値打ち + 預金 + 在庫 − 借入 − 未払いの賃金と税。債務
@@ -392,12 +400,22 @@ def owners_collateral(island: IslandState) -> int:
         unpaid = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
         value = banks.assets_of(island, f, name) - debt.get(name, 0) - unpaid
         worth[number] = worth.get(number, 0) + value
-    total = 0
+    out: dict[int, int] = {}
     for key, rec in island.economy.firms.items():
         if rec[OWNER] == OWNER_PRIVATE:
             number = int(key)
-            total += max(0, spare(island, number) + worth.get(number, 0))
-    return total
+            out[number] = max(0, spare(island, number) + worth.get(number, 0))
+    return out
+
+
+def owners_collateral(island: IslandState) -> int:
+    """資本家階級が持つ民営の企業の株の値打ちの合計（株を担保にした借入の担保。2026-11-03）。
+
+    企業ごとの純資産（net_worths）を、株主の名簿の持ち株の割合で数える（economy/shares.py の
+    holding_worth。SM-01）。どの企業も資本家階級が 1 人で持つ島では、企業の純資産の合計と同じ。"""
+    from hakoniwa_core.economy import OWNERS, household, shares
+
+    return shares.holding_worth(island, household(OWNERS))
 
 
 def choose_investor(

@@ -109,6 +109,7 @@ from hakoniwa_core.economy import (
     receivership,
     retail,
     services,
+    shares,
     standing,
 )
 from hakoniwa_core.economy import freight as freight_rates
@@ -2105,6 +2106,10 @@ class EntryExit(IslandStage):
             number = int(key)
             if number == exclude:
                 continue
+            # 資本家階級へ資本を戻す形は、株主が資本家階級だけの企業どうしに限る（ほかの株主が
+            # いる企業は、出した企業が新しい企業の株を持つ形にする。SM-17、段 1 の 1d）
+            if shares.sole_holder(island, number) != household(OWNERS):
+                continue
             kinds = {f.kind for f in companies.members(island, number)}
             if not kinds:
                 continue
@@ -2283,7 +2288,12 @@ class EntryExit(IslandStage):
                 # （暮らしの分を残した預金から。FM-58）
                 top = share - have
                 if owners_spare(island, ctx.defs, ctx.config) >= top:
-                    invest(island, household(OWNERS), payer, top)
+                    if companies.is_firm(payer):  # 増資の分の新しい株を名簿に付ける（SM-01）
+                        par = config.get("stocks.par")
+                        number = companies.number_of(payer)
+                        shares.subscribe(island, number, household(OWNERS), top, par)
+                    else:
+                        invest(island, household(OWNERS), payer, top)
                     have = share
             if have < share:
                 args = {"need": share, "have": have, "loan": amount - share, "pledge": 0}
@@ -2334,7 +2344,8 @@ class EntryExit(IslandStage):
         if target is None:
             companies.invested(island, firm, f, ctx.turn)
             if prefer is not None and firm is None and payer == household(OWNERS):
-                companies.join(island, f, prefer)  # 組の原料の工場と同じ企業に（FM-72）
+                # 組の原料の工場と同じ企業に（FM-72）
+                companies.join(island, f, prefer, config.get("stocks.par"))
         turns = config.get("loans.construction_turns")
         far = 10**9  # 元金は工事が済んでから返す（工事の段で返し始めるターンを決める）
         for bank, loan, loan_rate in plan:
@@ -3020,9 +3031,9 @@ def _firm_price(island: IslandState, number: int, working: list[Facility]) -> in
 
 def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """民営の企業を丸ごと純資産で政府が買い取る（回7）。値段は企業の預金（未払いの税を引く）と、
-    動いている施設の純資産の和で、資本家階級に払う。施設は国営になって業種の国営企業に入り、企業の
-    預金は政府に入る。工事中の施設は資本家階級に返し、差し押さえ中の施設の残りの受け取りは政府に
-    移す。"""
+    動いている施設の純資産の和で、株主に株数の割合で払う（株主の名簿。SM-01）。施設は国営になって
+    業種の国営企業に入り、企業の預金は政府に入る。工事中の施設は株主に返し（株数の割合）、差し押さえ
+    中の施設の残りの受け取りは政府に移す。"""
     number = payload["firm"]
     name = companies.entity(number)
     working = _working_members(island, number)
@@ -3030,14 +3041,16 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
     payer = Payer(ledger.GOV)
     if funds.available(island, payer) < price:
         raise OrderFailed("reason_treasury_short", amount=price)
-    holder = companies.shareholder(island, number)
+    holders = companies.shareholders(island, number)
     title = companies.display_name(island, ctx.defs, number)
-    funds.pay(island, payer, holder, price, "nationalization")
+    for holder, piece in shares.distribute(island, number, price):
+        funds.pay(island, payer, holder, piece, "nationalization")
     arrears.write_off(island, name)
     ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "nationalization")
-    value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
-    if value > 0:
-        ledger.cancel(island, holder, ledger.EQUITY, name, value, "equity_transfer")
+    for holder in sorted(holders):
+        value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
+        if value > 0:
+            ledger.cancel(island, holder, ledger.EQUITY, name, value, "equity_transfer")
     for f in companies.members(island, number):
         entity = facility_entity(f.id)
         seized = f.economy.get("foreclosed")
@@ -3051,8 +3064,13 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
             for key in ("closing", "idle_turns", "loss_streak"):
                 f.economy.pop(key, None)
             f.economy[companies.FIRM] = companies.state_firm(island, ctx.defs, f.kind, ctx.turn)
-        else:
-            _move_equity(island, entity, name, holder)
+        else:  # 工事中の施設の株は、企業の株主に株数の割合で返す
+            held = ledger.balance(island, ledger.account(name, ledger.EQUITY, entity))
+            for holder, piece in shares.split(held, holders) if held > 0 else []:
+                if piece > 0:
+                    ledger.transfer(
+                        island, ledger.EQUITY, entity, name, holder, piece, "equity_transfer"
+                    )
             companies.leave(island, f)
     for f in island.facilities:  # 企業の外の施設の差し押さえの残り（倒産した施設）も政府へ
         seized = f.economy.get("foreclosed")
@@ -3129,7 +3147,7 @@ def privatize_firm(island: IslandState, payload: dict[str, Any], ctx: StageConte
         f.owner = OWNER_PRIVATE
         power_fuel.reset_book(ctx.defs, f, island.economy.prices)
         companies.leave(island, f)
-        companies.join(island, f, firm)
+        companies.join(island, f, firm, ctx.config.get("stocks.par"))
     island.log.append(
         LogEntry(
             "firm_privatized",

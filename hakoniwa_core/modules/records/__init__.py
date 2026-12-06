@@ -27,6 +27,7 @@ from hakoniwa_core.economy import (
     household,
     is_public_service,
     is_transport,
+    shares,
     trucks,
 )
 from hakoniwa_core.economy import plan as planning
@@ -319,6 +320,7 @@ class Records(IslandStage):
         if opening is None:
             return
         problems = ledger.check(island, opening, ctx.defs.journal_kinds())
+        problems += shares.problems(island)  # 株主の名簿（出した株 = 名簿の株数の和。SM-01）
         if problems:
             shown = " / ".join(problems[:5])
             more = f"（ほかに {len(problems) - 5} 件）" if len(problems) > 5 else ""
