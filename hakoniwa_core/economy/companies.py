@@ -332,7 +332,7 @@ def display_name(island: IslandState, defs: Any, number: int) -> str:
     return gettext("{island}企業{number}").format(island=island.name, number=number)
 
 
-def _relation(defs: Defs, kinds: set[str], kind: str) -> int:
+def relation(defs: Defs, kinds: set[str], kind: str) -> int:
     """kinds の施設と kind のつながり: 1 は kind の作る物を原料に使う（売り先。系列の下請けに
     出資する組み立ての会社）、2 は kind の原料を作る（垂直統合）、3 はつながりなし。"""
     new_in: set[str] = set()
@@ -348,6 +348,9 @@ def _relation(defs: Defs, kinds: set[str], kind: str) -> int:
             if set(recipe["outputs"]) & new_in:
                 rank = 2
     return rank
+
+
+_relation = relation  # 前の名前（試験から使う）
 
 
 def established(island: IslandState, config: GameConfig, number: int, turn: int) -> bool:
@@ -458,7 +461,7 @@ def choose_investor(
         kinds = {f.kind for f in members(island, number)}
         if not kinds:
             continue
-        rank = 0 if kind in kinds else _relation(defs, kinds, kind)
+        rank = 0 if kind in kinds else relation(defs, kinds, kind)
         score = (rank, -cash, number)
         if best is None or score < best[0]:
             best = (score, number)
