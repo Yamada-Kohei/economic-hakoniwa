@@ -263,6 +263,20 @@ def site_value(island: IslandState, ctx: StageContext, f: Facility, freight: int
 # 組で建てた原料の工場の印（FM-72）: {"kind": 使う工場, "recipe": 作り方, "until": 期限のターン,
 # "partner": 続いて建った使う工場の番号}。使う工場が動き出すまで、原料の工場の撤退を数えない
 GROUP_FOR = "group_for"
+
+
+def pick_block(
+    blocks: list[tuple[float, str, str, dict[str, Any]]],
+) -> tuple[float, str, str, dict[str, Any]]:
+    """参入しなかったわけのうち、見込みのいちばん大きい物。同じ見込みなら「原料が島で作られて
+    いない」より、ほかのわけ（別の作り方で原料が足りない・採算が合わないなど）を先に出す。
+
+    作り方を名前の順に見るので、建材工場の石材の作り方（石材が無い）と木材の作り方（木材が
+    足りない）が同じ見込み 0 で並ぶと、前は石材の方だけが出て、木材の作り方を見ていないように
+    読めた（ChatGPT の Steam 版 36 か月の試しの No.27）。"""
+    return max(blocks, key=lambda b: (b[0], b[2] != "inputs_missing"))
+
+
 # 組が期限までに揃わなかった島の記録（economy.finance）: {使う工場: 解いたターン}
 GROUP_FAILED = "group_failed"
 
@@ -921,7 +935,7 @@ class EntryExit(IslandStage):
         if entered or not blocks:
             finance.pop("entry_block", None)
             return entered
-        _, kind, reason, args = max(blocks, key=lambda b: b[0])
+        _, kind, reason, args = pick_block(blocks)
         before = finance.get("entry_block") or {}
         finance["entry_block"] = {"facility": kind, "reason": reason, "args": args}
         if (before.get("facility"), before.get("reason")) != (kind, reason):
