@@ -2129,20 +2129,21 @@ class EntryExit(IslandStage):
 
     @staticmethod
     def _draw_pool(island: IslandState) -> None:
-        """_pool_plan の組み立てどおり、会社から資本家階級へ資本を戻す（FM-77）。出資の持ち物は
-        戻した額まで消し（減資）、持ち物を超える分（ためた利益）は配当と同じく払う。"""
+        """_pool_plan の組み立てどおり、会社から資本家階級へ資本を戻す（FM-77）。出資の持ち物は、
+        会社の手元を戻した割合だけ消す（減資。手元の半分までなので会社の株は残る）。"""
         plan = island.scratch.pop(ENTRY_POOL, None) or []
         holder = household(OWNERS)
         total = 0
         for number, amount in plan:
             name = companies.entity(number)
+            cash = ledger.money(island, name)
             amount = min(amount, companies.spare(island, number))
-            if amount <= 0:
+            if amount <= 0 or cash <= 0:
                 continue
             ledger.pay(island, name, holder, amount, "equity_return")
             held = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
-            if held > 0:
-                back = min(held, amount)
+            back = held * amount // cash  # 手元を戻した割合だけ出資の持ち物を消す（会社は残る）
+            if back > 0:
                 ledger.cancel(island, holder, ledger.EQUITY, name, back, "equity_return")
             total += amount
         if total:
