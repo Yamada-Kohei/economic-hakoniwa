@@ -1,0 +1,52 @@
+{
+  "name": "pool-chain-1206",
+  "commit": "89de0b0d347c705207180c40e70b089fb4d7947c",
+  "pool": "any",
+  "files": [
+    "pc_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "pc-off-small-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pc-off-small-s2"
+      ],
+      "summary": [
+        "pc-off-small-s2.json",
+        "pc-off-small-s2.dflt.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pc-on-small-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pc-on-small-s2"
+      ],
+      "summary": [
+        "pc-on-small-s2.json",
+        "pc-on-small-s2.dflt.json"
+      ],
+      "large": []
+    }
+  ]
+}
