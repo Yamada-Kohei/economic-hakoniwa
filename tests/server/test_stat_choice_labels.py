@@ -13,14 +13,21 @@ pytestmark = pytest.mark.django_db
 
 
 def test_the_statistics_picker_shows_no_internal_name(client, world):
-    """市場経済の島を回して出た統計は、どれも表示名で選べる（内部名のままの物がない）。"""
+    """市場経済の島を回して出た統計は、表示名で選べる。表示名のない中の記録（見張りの値など）は
+    選び肢に並べない。"""
     island = _market_island(client, world, turns=14)
     for _ in range(2):
         run_turn(world.id)
+    last = island.stats.order_by("-turn").values_list("turn", flat=True).first()
+    island.stats.create(turn=last, name="market.grain.hungry_tag", value=12)
     rows = reports.stat_choices(island, True)
     assert len(rows) > 300
-    bare = sorted(r["name"] for r in rows if r["label"] == r["name"])
-    assert bare == []
+    assert [r["name"] for r in rows if r["label"] == r["name"]] == []
+    names = {r["name"] for r in rows}
+    assert "market.grain.hungry_tag" not in names
+    # 名前を付けた物は選べる（この島で出ている物のどれか）
+    named = {"power.short_supply", "power.household.general", "subsistence.offered"}
+    assert named & names
 
 
 @pytest.mark.parametrize(

@@ -685,15 +685,19 @@ def unit_of(unit: str) -> str:
 
 
 def stat_choices(island: m.Island, mine: bool) -> list[dict[str, str]]:
-    """島の直近のターンの統計の名前（選んで系列を見る欄に出す）。表示名の順。"""
+    """島の直近のターンの統計の名前（選んで系列を見る欄に出す）。表示名の順。
+
+    表示名のない統計（測りや見張りのために残す中の記録。stat_label が名前をそのまま返す物）は
+    並べない（内部名のまま選び肢に出ていた。ChatGPT の画面の試し、2026-12-08）。"""
     last = island.stats.aggregate(turn=Max("turn"))["turn"]
     if last is None:
         return []
     names = island.stats.filter(turn=last).values_list("name", flat=True)
     rows = [
-        {"name": n, "label": stat_label(n)[0]}
+        {"name": n, "label": label}
         for n in names
-        if visible(n, mine) and n != "spent."  # 項目のない支出（空の名前）は系列として出さない
+        # 項目のない支出（空の名前）は系列として出さない
+        if visible(n, mine) and n != "spent." and (label := stat_label(n)[0]) != n
     ]
     rows += [{"name": n, "label": stat_label(n)[0]} for n in DERIVED]
     rows += [

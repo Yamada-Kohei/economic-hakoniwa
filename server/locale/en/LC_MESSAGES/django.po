@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 16:17+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 17:13+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1895
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -923,7 +923,7 @@ msgstr "Even if GDP falls, holdings are not forcibly sold."
 
 #: server/web/display.py:2697
 #: server/web/rankings.py:37
-#: server/web/reports.py:985
+#: server/web/reports.py:989
 msgid "GDP（1ターン）"
 msgstr "GDP (per turn)"
 
@@ -1283,7 +1283,7 @@ msgstr "Leave {bloc} (on the turn after the order is executed)."
 msgid "{cap} 人"
 msgstr "{cap} people"
 
-#: server/web/reports.py:1879
+#: server/web/reports.py:1883
 msgid "{choice}{default}（1か月に減らせる人は {rate}% と自然に辞める分まで、解雇手当は賃金の {months} か月分）"
 msgstr "{choice}{default} (people who can be cut per month are up to {rate}% plus natural departures; severance pay is {months} months' wages)"
 
@@ -1433,7 +1433,7 @@ msgstr "Experience in {industry} (number of turns standard facilities ran at ful
 msgid "{island_name}の加盟を承認"
 msgstr "Approve membership of {island_name}"
 
-#: server/web/reports.py:1949
+#: server/web/reports.py:1953
 msgid "{island}の{who}"
 msgstr "{who} of {island}"
 
@@ -1817,7 +1817,7 @@ msgstr "You can {steps}."
 msgid "{target}に宣戦します。実行すると次のターンから戦争になります。"
 msgstr "Declare war on {target}. When executed, war begins from the next turn."
 
-#: server/web/reports.py:1915
+#: server/web/reports.py:1919
 msgid "{term} ターン"
 msgstr "{term} turns"
 
@@ -2935,7 +2935,7 @@ msgstr "All goods"
 msgid "すべての資源"
 msgstr "All resources"
 
-#: server/web/reports.py:836
+#: server/web/reports.py:840
 msgid "ぜいたく品"
 msgstr "Luxury goods"
 
@@ -3661,7 +3661,7 @@ msgstr "Infrastructure and education"
 msgid "インフラの工事の列のマス"
 msgstr "Tiles in the infrastructure works queue"
 
-#: server/web/reports.py:1001
+#: server/web/reports.py:1005
 msgid "インフラの平均の整備度（陸のマス）"
 msgstr "Average infrastructure maintenance level (land tiles)"
 
@@ -4309,7 +4309,7 @@ msgstr "・Until stopped"
 msgid "・残り {remaining}ターン"
 msgstr "・{remaining} turns remaining"
 
-#: server/web/reports.py:1875
+#: server/web/reports.py:1879
 msgid "・経済体制の既定"
 msgstr "・Default for the Economic System"
 
@@ -4401,7 +4401,7 @@ msgstr "The \"Official Message\" in the top menu is private correspondence betwe
 msgid "上の段は、店に並んだ品目ごとの量です。品不足の月は、国の倉庫・工場・商社の買いのうち家計より先に約定する分（灰色）を引いた残り（色の部分）が家計の取り分になります。下の段は、家計が食べる栄養の内訳です。ふだんの月は好みの献立どおりに食べますが、穀物が先に買われて取り分が好みの量に届かない月は、届かない分の栄養を魚・肉・食品に均等に分け直します。食べる栄養の合計は変わりません。図の長さは例です。"
 msgstr "The upper row shows the amount of each good on sale in shops. In a month of shortages, what remains after subtracting the purchases of the state warehouse, factories and trading companies that are filled before households (gray) is the households' share (the colored part). The lower row shows the breakdown of the nutrition households eat. In an ordinary month they eat according to their preferred menu, but in a month when grain is bought first and the share does not reach the preferred amount, the missing nutrition is redistributed to fish, meat and food with the same weights. The total nutrition eaten does not change. The lengths in the figure are an example."
 
-#: server/web/reports.py:838
+#: server/web/reports.py:842
 msgid "上下水道"
 msgstr "Water & Sewage"
 
@@ -4562,7 +4562,7 @@ msgstr "Units that landed this turn have half their fighting strength."
 msgid "下限"
 msgstr "Floor"
 
-#: server/web/reports.py:848
+#: server/web/reports.py:852
 msgid "下限の 0 まで補った分"
 msgstr "Amount topped up to the floor of 0"
 
@@ -4780,7 +4780,7 @@ msgid "並べ替え・取り消し・前のターンの結果 →"
 msgstr "Reorder, Cancel, Previous Turn's Results →"
 
 #: server/web/display.py:2193
-#: server/web/reports.py:1352
+#: server/web/reports.py:1356
 #: server/web/trade.py:185
 msgid "中央銀行"
 msgstr "Central Bank"
@@ -5146,7 +5146,7 @@ msgstr "Population has reached {count} people"
 msgid "人口が増えれば町が育つ → 通える仕事と住まいの条件を見る"
 msgstr "If population grows, towns grow → See conditions for commutable work and housing"
 
-#: server/web/reports.py:1006
+#: server/web/reports.py:1010
 msgid "人口と就業者"
 msgstr "Population and Employed People"
 
@@ -5154,7 +5154,7 @@ msgstr "Population and Employed People"
 msgid "人口と町"
 msgstr "Population and Towns"
 
-#: server/web/reports.py:1010
+#: server/web/reports.py:1014
 msgid "人口の内訳（階級ごと）"
 msgstr "Population Breakdown (by Class)"
 
@@ -5299,7 +5299,7 @@ msgstr "This Month's Ratio"
 msgid "今月の額"
 msgstr "This Month's Amount"
 
-#: server/web/reports.py:831
+#: server/web/reports.py:835
 msgid "今月の食料"
 msgstr "This Month's Food"
 
@@ -5627,7 +5627,7 @@ msgstr "Major events with a location (disasters, missiles, rebellions, riots, oc
 msgid "低い上限は買いやすさを支える一方、原価に合わない生産や供給不足につながります。"
 msgstr "While a low cap supports affordability, it can lead to production that does not match costs and to supply shortages."
 
-#: server/web/reports.py:840
+#: server/web/reports.py:844
 msgid "住まいの広さ"
 msgstr "Living Spaciousness"
 
@@ -5730,7 +5730,7 @@ msgstr "Increases and Decreases by Regime and Political Situation"
 msgid "体制の上限 %(cap)s で頭打ちのマスがあります。そのマスでは項目を上げても幸福度は上がりません。"
 msgstr "Some tiles are capped by the regime cap of %(cap)s. On those tiles, raising the item does not raise happiness."
 
-#: server/web/reports.py:847
+#: server/web/reports.py:851
 msgid "体制の上限で切った分"
 msgstr "Portion Cut by the Regime Cap"
 
@@ -6350,7 +6350,7 @@ msgstr "Blackout"
 msgid "備蓄する"
 msgstr "Stockpile"
 
-#: server/web/reports.py:1339
+#: server/web/reports.py:1343
 msgid "備蓄の入れ替え（傷む前の古い穀物を売り、同じ市場で新しい穀物を買い直した分）"
 msgstr "Reserve Rotation (portion where old grain before it spoils is sold and new grain is bought back on the same market)"
 
@@ -6394,7 +6394,7 @@ msgstr "Those gathered from working people are up to 2%% of residents. Volunteer
 msgid "働いている家計は、食べ物を買えない失業している家計に、食べ物の足りない分を送ります（家計の支え合い）。送る額は、そのターンの可処分所得の1割までです。"
 msgstr "Working households send households that are unemployed and cannot buy food the shortfall of food (household mutual support). The amount sent is up to 10% of that turn's disposable income."
 
-#: server/web/reports.py:833
+#: server/web/reports.py:837
 msgid "働き口"
 msgstr "Jobs"
 
@@ -6602,7 +6602,7 @@ msgstr "You can leave everything to an AI, or make it an adviser and decide orde
 msgid "全部任せる: 「命令はあなたの判断で出してかまいません」と書きます。"
 msgstr "Leave everything: write \"You may issue orders at your own judgment.\""
 
-#: server/web/reports.py:1350
+#: server/web/reports.py:1354
 #: server/templates/web/help.html:657
 msgid "公共事業"
 msgstr "Public Works"
@@ -6647,8 +6647,8 @@ msgstr "Guide to Public Works Budget That Cannot Be Fully Used"
 msgid "公共事業費は、優先度の高い工事から、作業員の賃金と資材の代金に充てます。国庫が足りないときは国債を発行します（下の「金融と企業」を参照）。"
 msgstr "The public works budget is applied, starting from works with high priority, to workers' wages and material costs. When the treasury is short, government bonds are issued (see \"Finance and Firms\" below)."
 
-#: server/web/reports.py:1564
-#: server/web/reports.py:1565
+#: server/web/reports.py:1568
+#: server/web/reports.py:1569
 msgid "公務"
 msgstr "Public Service"
 
@@ -7084,7 +7084,7 @@ msgstr "Events also move the target. A default lowers it by 15 points and return
 msgid "出生数"
 msgstr "Births"
 
-#: server/web/reports.py:1015
+#: server/web/reports.py:1019
 msgid "出生数と死亡数（1ターン）"
 msgstr "Births and Deaths (1 turn)"
 
@@ -7919,7 +7919,7 @@ msgstr "From the login name at the top right, go to the \"Account\" screen. You 
 msgid "各産業の経験（その産業の標準の施設が全力で動いたターン数に直した累積の産出）が世界で1位の国が、その産業の称号を持ちます。経験は1年動かさないと少しずつ薄れます。"
 msgstr "The country that is 1st in the world in experience for each industry (accumulated output converted into the number of turns that industry's standard facilities ran at full capacity) holds that industry's title. Experience gradually fades if not run for 1 year."
 
-#: server/web/reports.py:1066
+#: server/web/reports.py:1070
 #: server/templates/web/facilities.html:18
 #: server/templates/web/fx.html:253
 msgid "合計"
@@ -8503,9 +8503,9 @@ msgstr "A shop's customers are people living in its commuting area. A department
 msgid "商業・サービス"
 msgstr "Commerce & Services"
 
-#: server/web/reports.py:1573
-#: server/web/reports.py:1574
-#: server/web/reports.py:1575
+#: server/web/reports.py:1577
+#: server/web/reports.py:1578
+#: server/web/reports.py:1579
 msgid "商業・サービス業"
 msgstr "Commerce & Services"
 
@@ -8534,7 +8534,7 @@ msgstr "Commerce & Services Workers"
 msgid "商業・サービス業就業者数"
 msgstr "Number of Commerce & Services Workers"
 
-#: server/web/reports.py:1572
+#: server/web/reports.py:1576
 #: server/templates/web/help.html:1891
 #: server/templates/web/help_fx.html:54
 msgid "商社"
@@ -8604,7 +8604,7 @@ msgstr "A trading company lowers its buying price anticipating tariffs, so raisi
 msgid "商社や政府などの売り買いを板寄せして決め、1ターンに %(band)s%% までしか動きません。"
 msgstr "It settles the buying and selling of trading companies, governments and others by call auction, and can only move up to %(band)s%% per turn."
 
-#: server/web/reports.py:1264
+#: server/web/reports.py:1268
 msgid "商社（輸出入）"
 msgstr "Trading Company (Exports & Imports)"
 
@@ -8755,8 +8755,8 @@ msgstr "Our budget has no room for this contract's payments"
 msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げた理由と打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減の理由（population_changes）、飢えている家計の層とその理由（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。full: true で全部）。"
 msgstr "The nation's current state in one call: the main indicators and their change from the previous turn, political stability, stopped facilities and construction (for your own island, for each facility under production adjustment, the reason the target was lowered and the moves you can make, facilities.slowdown), goods prices, the quantity that could not be bought, and the national warehouse stock (stock), commercial and service shops (services), the reasons for population change (population_changes), the household layers that are starving and why (hunger), the months of fuel stock at thermal plants and the target (fuel_reserves), government bonds nearing maturity, events of the latest turn, cautions including the notice before fuel runs out, one line of trade and the top exports and imports by partner (trade, trade.partners: exports, imports, and the amount paid to overseas merchants, the amount and main goods per partner; the full list and the breakdown by route are in partner_stats of report trade), this month's GDP breakdown (gdp_breakdown: amounts and shares on the spending side and the production side), and the signs before famine (food_security: the share of food that depends on imports, the remaining foreign currency, the ratio of food production to one year ago, warnings for the lines crossed, and alert when all three line up). For your own island it also includes what to do this month (todo: lines in the same urgent order as the home screen, with kind, text, and destination url), facilities in deficit, the order queue, the results of the last turn in which orders were carried out (last_turn), unread diplomatic cables, and the military (military: troop counts, morale, training, late wages, defense spending, purchases of food and ammunition made by the nation (purchases), reselect waiting for a regime to be chosen again (if you do not send choose_regime by until, the current regime becomes fixed). Orders are set_defense, recruit, conscript, discharge. Units are form_unit, disband_unit, move_unit, dig_trench, stop_unit, set_requisition; missile bases use fire_missile (load a nuclear warhead with nuclear); fleets use form_fleet, sail_fleet, fleet_duty (escort, watch, blockade), load_unit, unload_unit (with island, land on an enemy island in the war), load_supplies. If a regime falls through surrender, choose_regime). For a large nation, long lists are cut to the first few items and detailed parts are left out (omitted names the tool to read them; full: true returns everything)."
 
-#: server/web/reports.py:1267
-#: server/web/reports.py:1351
+#: server/web/reports.py:1271
+#: server/web/reports.py:1355
 #: server/templates/web/market.html:16
 msgid "国の倉庫"
 msgstr "State Warehouse"
@@ -8815,7 +8815,7 @@ msgstr "One-off trading at the state warehouse, standing trading every turn (act
 msgid "国の倉庫の出入り"
 msgstr "State Warehouse Movements"
 
-#: server/web/reports.py:1343
+#: server/web/reports.py:1347
 msgid "国の倉庫の売り（備蓄の入れ替え・放出と、契約で届いた分や命令の売りを含む）"
 msgstr "State warehouse sales (including reserve rotation and release, contract deliveries, and order sales)"
 
@@ -8831,7 +8831,7 @@ msgstr "The amount of state warehouse standing trading is \"trading amount per t
 msgid "国の倉庫の現在の在庫"
 msgstr "Current State Warehouse Stock"
 
-#: server/web/reports.py:1344
+#: server/web/reports.py:1348
 msgid "国の倉庫の買い（備蓄の買い足しと、命令や軍の買い入れを含む）"
 msgstr "State warehouse purchases (including reserve top-ups, orders, and military purchases)"
 
@@ -9122,7 +9122,7 @@ msgstr "A state trading company can use for imports only the foreign currency ea
 msgid "国営の商社に政府が払った、輸入の仕入れ値と公定価格の差（1ターン）"
 msgstr "Difference between import purchase price and official price paid by the government to the state trading company (1 turn)"
 
-#: server/web/reports.py:1262
+#: server/web/reports.py:1266
 msgid "国営の施設"
 msgstr "State Facilities"
 
@@ -9376,7 +9376,7 @@ msgstr "Orders for defense spending, volunteers, discharge, and conscription are
 msgid "国防費（年の額）"
 msgstr "Defense Spending (annual amount)"
 
-#: server/web/reports.py:1019
+#: server/web/reports.py:1023
 msgid "国際人口移動（1ターン）"
 msgstr "International Population Movement (1 turn)"
 
@@ -9573,7 +9573,7 @@ msgstr "Contracting Out to Civil Engineering Contractors"
 msgid "在外自国民"
 msgstr "Own Nationals Abroad"
 
-#: server/web/reports.py:1023
+#: server/web/reports.py:1027
 msgid "在外自国民と在留外国人"
 msgstr "Own Nationals Abroad and Foreign Residents"
 
@@ -9811,7 +9811,7 @@ msgstr "Base"
 msgid "基準の通貨は、直近30ターンの為替の取引でいちばん流通している通貨です。いちばんの通貨が替わっても、5ポイント以上の差が10ターン続くまでは切り替わりません。為替の取引が少なくて決められないときは、人口のいちばん多い国の通貨が仮の基準になり、取引から決められるようになったら待たずに替わります。基準の通貨の国が消えたときも、すぐ選び直します。"
 msgstr "The base currency is the most circulated currency in foreign exchange trading over the last 30 turns. Even if the top currency changes, it does not switch until a gap of 5 points or more continues for 10 turns. When foreign exchange trading is too little to decide, the currency of the most populous country becomes the provisional base, and once it can be decided from trading it switches without waiting. When the base currency's country disappears, it is also chosen again right away."
 
-#: server/web/reports.py:830
+#: server/web/reports.py:834
 msgid "基礎の点"
 msgstr "Base Points"
 
@@ -10504,7 +10504,7 @@ msgid "失業手当は、失業者1人に、島の平均賃金の決めた割合
 msgstr "Unemployment benefits pay each unemployed person a set ratio of the island's average wage from the treasury (excluding villagers doing subsistence farming; unemployed engineers are also paid). If the treasury lacks money, only up to what can be paid."
 
 #: server/web/rankings.py:61
-#: server/web/reports.py:987
+#: server/web/reports.py:991
 msgid "失業率"
 msgstr "Unemployment Rate"
 
@@ -10781,7 +10781,7 @@ msgstr "Real GDP"
 msgid "実質 GDP は物価の変化を取り除いた生産の額ですが、この画面では計算・表示していません。"
 msgstr "Real GDP is the value of production with price changes removed, but this screen does not calculate or display it."
 
-#: server/web/reports.py:842
+#: server/web/reports.py:846
 msgid "実質賃金の低下（1年前より）"
 msgstr "Fall in Real Wages (from 1 year ago)"
 
@@ -10862,7 +10862,7 @@ msgid "家庭も送電網から電気を買います。電気代に使うのは�
 msgstr "Households also buy electricity from the power grid. They use up to 30% of the amount they spend on electricity bills. The colder the island, the greater household use, and the share of electricity delivered affects town happiness."
 
 #: server/web/chain_map.py:136
-#: server/web/reports.py:1266
+#: server/web/reports.py:1270
 msgid "家計"
 msgstr "Households"
 
@@ -10962,7 +10962,7 @@ msgstr "Households hold clothing as a possession by class, and satisfaction (hap
 msgid "家計への配給は、お金の多さでなく1人あたり同じ量までです。"
 msgstr "Rations to households are up to the same amount per person, not by amount of money."
 
-#: server/web/reports.py:1368
+#: server/web/reports.py:1372
 msgid "家計（{layer}）"
 msgstr "Households ({layer})"
 
@@ -11729,7 +11729,7 @@ msgstr "Plain tiles have fertility (%(low)s to %(high)s), decided when the islan
 msgid "平地は1マス分、山と森は2マス分を使って進みます。道路の整備度が高いマスほど速く進め、満ちたマスでは1.5倍の速さになります。"
 msgstr "Plains use 1 tile of movement, mountains and forests use 2 tiles. The better the road condition of a tile, the faster you move, and on a full tile you move at 1.5 times the speed."
 
-#: server/web/reports.py:1867
+#: server/web/reports.py:1871
 msgid "平均賃金の {benefit}%"
 msgstr "{benefit}% of the average wage"
 
@@ -12840,7 +12840,7 @@ msgstr "Approval-Based"
 
 #: server/web/display.py:2716
 #: server/web/reports.py:62
-#: server/web/reports.py:999
+#: server/web/reports.py:1003
 msgid "技術者"
 msgstr "Engineer"
 
@@ -13392,7 +13392,7 @@ msgid "放出の値段"
 msgstr "Release Price"
 
 #: server/web/display.py:2193
-#: server/web/reports.py:1349
+#: server/web/reports.py:1353
 #: server/web/stocks_view.py:53
 msgid "政府"
 msgstr "Government"
@@ -13479,7 +13479,7 @@ msgstr "Under the Government (the government decides the policy rate and governm
 msgid "政府の守りと寝返り"
 msgstr "Government Defense and Defection"
 
-#: server/web/reports.py:1268
+#: server/web/reports.py:1272
 msgid "政府の工事"
 msgstr "Government Works"
 
@@ -13681,7 +13681,7 @@ msgstr "That the policy rate is higher than the highest deposit rate of existing
 msgid "政策金利と中央銀行"
 msgstr "Policy Rate and Central Bank"
 
-#: server/web/reports.py:988
+#: server/web/reports.py:992
 msgid "政策金利と国債の利回り"
 msgstr "Policy Rate and Government Bond Yields"
 
@@ -13719,13 +13719,13 @@ msgid "教材"
 msgstr "Teaching Materials"
 
 #: server/web/facility_page.py:137
-#: server/web/reports.py:1566
-#: server/web/reports.py:1567
+#: server/web/reports.py:1570
+#: server/web/reports.py:1571
 msgid "教育"
 msgstr "Education"
 
 #: server/web/display.py:2715
-#: server/web/reports.py:996
+#: server/web/reports.py:1000
 msgid "教育水準"
 msgstr "Education Level"
 
@@ -14121,7 +14121,7 @@ msgstr "Facility Count"
 msgid "施設番号 %(n)s"
 msgstr "Facility no. %(n)s"
 
-#: server/web/reports.py:1710
+#: server/web/reports.py:1714
 msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
@@ -15038,7 +15038,7 @@ msgstr "Inequality"
 msgid "格差は、所得の格差（ジニ係数）が0.35を超えると、超えた分に応じて目標を下げます（0.01ごとに0.6ポイント）。"
 msgstr "Inequality lowers the target according to the excess when the income inequality (Gini coefficient) exceeds 0.35 (0.6 points per 0.01)."
 
-#: server/web/reports.py:994
+#: server/web/reports.py:998
 msgid "格差（1人あたりの所得の比）"
 msgstr "Inequality (ratio of income per person)"
 
@@ -15545,7 +15545,7 @@ msgstr "Private factories can only be built on industrial zone tiles. Choose an 
 msgid "民営の建て増し"
 msgstr "Private expansion"
 
-#: server/web/reports.py:1263
+#: server/web/reports.py:1267
 msgid "民営の施設"
 msgstr "Private facility"
 
@@ -15757,7 +15757,7 @@ msgstr "Light blue"
 msgid "水道の足りない場所では、人が密に住むほど病気で亡くなる人が増えます。"
 msgstr "In places short of water supply, the denser people live, the more die of disease."
 
-#: server/web/reports.py:841
+#: server/web/reports.py:845
 msgid "汚染"
 msgstr "Pollution"
 
@@ -15809,7 +15809,7 @@ msgstr "The set cap and floor can be checked on the \"Price Regulation\" screen.
 msgid "決めた上限と下限は残りますが、混合経済でない間は効きません。下限は、体制を変えた後でも0にしてなくせます。"
 msgstr "The set cap and floor remain, but have no effect while not a Mixed Economy. A floor can be removed by setting it to 0 even after changing the regime."
 
-#: server/web/reports.py:1860
+#: server/web/reports.py:1864
 msgid "決めていない"
 msgstr "Not set"
 
@@ -16021,7 +16021,7 @@ msgstr "Cannot retire {count} shares of {holder} (holding {held})"
 msgid "消費財やサービスの買い値の目安になる「買い値の平均」は、直近の期間のうち家計が買ったターンの値段だけの平均です。一度も買っていなければ今の値段を使います。"
 msgstr "The \"usual price\" used as a guide for purchase prices of Consumer Goods and Services is the average price only in turns when households bought, in the recent period. If never bought, the current price is used."
 
-#: server/web/reports.py:837
+#: server/web/reports.py:841
 msgid "消費財（前の版の重みから移す間だけ）"
 msgstr "Consumer Goods (only while migrating from the previous version's weights)"
 
@@ -16566,7 +16566,7 @@ msgstr "Carry goods and start trading"
 msgid "物価と賃金"
 msgstr "Price Level and Wages"
 
-#: server/web/reports.py:843
+#: server/web/reports.py:847
 msgid "物価の上昇"
 msgstr "Rising Price Level"
 
@@ -16589,7 +16589,7 @@ msgstr "Inflation Rate"
 
 #: server/web/display.py:2699
 #: server/web/politics.py:62
-#: server/web/reports.py:986
+#: server/web/reports.py:990
 msgid "物価上昇率（年率）"
 msgstr "Inflation Rate (annual rate)"
 
@@ -17940,7 +17940,7 @@ msgstr "Turn it rose up"
 msgid "立ち上がるのは、首都から遠い大きな町です。大きな町がなければ村でも立ち上がりますが、首都と陸でつながる町だけです。"
 msgstr "What rises up is a large town far from the Capital. If there is no large town, a village may rise, but only towns connected by land to the Capital."
 
-#: server/web/reports.py:849
+#: server/web/reports.py:853
 msgid "端数"
 msgstr "Fraction"
 
@@ -19373,7 +19373,7 @@ msgstr "Administrative Power is the power to process orders in one turn. The min
 msgid "行政力（次ターンの命令実行数）"
 msgstr "Administrative Power (number of orders executed next turn)"
 
-#: server/web/reports.py:835
+#: server/web/reports.py:839
 msgid "衣料"
 msgstr "Clothing"
 
@@ -20209,7 +20209,7 @@ msgstr "Government Revenue (Excluding Government Bond Issuance)"
 msgid "財政の収支"
 msgstr "Government Balance"
 
-#: server/web/reports.py:989
+#: server/web/reports.py:993
 msgid "財政の収支（1ターン）"
 msgstr "Government Balance (1 Turn)"
 
@@ -20673,7 +20673,7 @@ msgstr "If wages are delayed, morale falls and soldiers desert and return to hou
 msgid "賃金の決まり方"
 msgstr "How Wages Are Set"
 
-#: server/web/reports.py:845
+#: server/web/reports.py:849
 msgid "賃金の遅配"
 msgstr "Delayed Wages"
 
@@ -21971,9 +21971,9 @@ msgstr "Freight is paid by the buying side to its own shipping industry (if a bo
 msgid "運転資金と建設資金"
 msgstr "Working Capital and Construction Funds"
 
-#: server/web/reports.py:1569
-#: server/web/reports.py:1570
-#: server/web/reports.py:1571
+#: server/web/reports.py:1573
+#: server/web/reports.py:1574
+#: server/web/reports.py:1575
 msgid "運輸"
 msgstr "Transport"
 
@@ -21997,7 +21997,7 @@ msgstr "The transport industry, when the cost of using one truck for one turn (i
 msgid "過半数"
 msgstr "Majority"
 
-#: server/web/reports.py:844
+#: server/web/reports.py:848
 msgid "過去の飢えの残り"
 msgstr "Remainder of Past Hunger"
 
@@ -22011,7 +22011,7 @@ msgstr "Past Logs"
 msgid "過去ログはまだありません。"
 msgstr "There are no past logs yet."
 
-#: server/web/reports.py:846
+#: server/web/reports.py:850
 msgid "過密"
 msgstr "Overcrowding"
 
@@ -22339,7 +22339,7 @@ msgid "金利（年）"
 msgstr "Interest Rate (Yearly)"
 
 #: server/web/island_nav.py:44
-#: server/web/reports.py:1568
+#: server/web/reports.py:1572
 #: server/web/views.py:319
 msgid "金融"
 msgstr "Finance"
@@ -22442,7 +22442,7 @@ msgstr "Mining"
 msgid "鉱脈"
 msgstr "Vein"
 
-#: server/web/reports.py:1947
+#: server/web/reports.py:1951
 #: server/templates/web/finance.html:37
 #: server/templates/web/help.html:274
 msgid "銀行"
@@ -22892,7 +22892,7 @@ msgstr "To carry a land unit outside the island, load it onto a Transport Convoy
 msgid "陸を描く"
 msgstr "Draw Land"
 
-#: server/web/reports.py:991
+#: server/web/reports.py:995
 msgid "階級ごとの1人あたりの所得（1ターン）"
 msgstr "Income per Person by Class (1 Turn)"
 
@@ -22988,7 +22988,7 @@ msgstr "Year with Little Rain"
 msgid "雨の少ない年は出力も下がります。"
 msgstr "In a year with little rain, output also falls."
 
-#: server/web/reports.py:834
+#: server/web/reports.py:838
 #: server/web/reports.py:129
 #: server/templates/web/help.html:276
 msgid "電力"
@@ -23019,7 +23019,7 @@ msgid "電力の「値段の上限（公共料金など）の変更」を見直�
 msgstr "You can review \"Change Price Caps (Utilities etc.)\" for electricity, or give a production subsidy under \"Change Subsidies.\""
 
 #: server/web/display.py:2718
-#: server/web/reports.py:1004
+#: server/web/reports.py:1008
 msgid "電力の不足率"
 msgstr "Electricity Shortage Rate"
 
@@ -23367,7 +23367,7 @@ msgstr "The share of food that depends on imports"
 msgid "食べ物を輸入に頼る割合は、直近の輸入した食べ物の栄養の見込みが食べた量に占める割合です。外貨の残りは、いまの外貨の持ち高が 1 ターンの輸入の何ターン分かです。作る量は、直近の平均を 1 年前の同じ時期と比べます。3 つとも線を越えたときに「注意」を出します（1 つや 2 つのときは数字だけです）。"
 msgstr "The share of food that depends on imports is the share of the food eaten that was made up by the estimated nutrition of recently imported food. The remaining foreign currency is how many turns of one turn's imports the current foreign currency holdings cover. Production compares the recent average with the same period a year ago. A \"caution\" appears when all three cross their lines (with one or two, only the numbers are shown)."
 
-#: server/web/reports.py:832
+#: server/web/reports.py:836
 msgid "食事の質"
 msgstr "Meal quality"
 
