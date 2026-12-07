@@ -46,6 +46,7 @@ from hakoniwa_core.economy import (
     banks,
     books,
     companies,
+    dismissal,
     facility_entity,
     funds,
     household,
@@ -419,28 +420,48 @@ class Banking(IslandStage):
                 # 船を買いたい（造船所に注文した）海運業は、船がなければ稼げないので、変動費の
                 # 利益を見ずに出資する（回6・FX-60）
                 payer = Payer(owner)
-                self._top_up(island, ctx, owner, short)
+                self._top_up(island, ctx, f, owner, short)
             else:
                 continue
             self._inject(island, f, payer, short)
 
     @staticmethod
-    def _top_up(island: IslandState, ctx: StageContext, owner: str, amount: int) -> None:
-        """施設に出資する民営の企業の預金が amount に足りない分を、資本家階級が企業に増資して出す
+    def _top_up(
+        island: IslandState, ctx: StageContext, f: Facility, owner: str, amount: int
+    ) -> None:
+        """施設 f に出資する民営の企業の預金が amount に足りない分を、資本家階級が企業に増資して出す
         （設計書 16 SM-35。切なら何もしない）。暮らしの分を残した預金から出し、増資の分の新しい株を
-        受け取る（上場株は市場の値段、非上場は純資産で。economy/shares.py の issue_terms）。
+        額面で受け取る。
 
         企業に入っていない民営の施設は資本家階級がじかに出資するが、企業の施設の持ち主は企業なので、
         企業の預金が尽きると、今の値段で採算の合う施設でも賃金と電気代を払えずに止まり、止まった
-        ままになる（測り stocks-pop3-1207。島でただ 1 つの炭鉱がこうして閉じた）。"""
-        if not stocks.enabled(ctx.config) or not companies.is_firm(owner):
-            return
-        need = amount - funds.available(island, Payer(owner))
-        top = min(need, owners_spare(island, ctx.defs, ctx.config))
-        if top <= 0:
+        ままになる（測り stocks-pop3-1207。島でただ 1 つの炭鉱がこうして閉じた）。
+
+        出すのは次の全部に当たるときだけ（ネオンの見直し、掲示板 #8597）:
+        - 株主が資本家階級だけの企業（ほかの株主がいる企業に資本家階級だけが新しい株を受け取ると、
+          値段が純資産を割っているときや純資産が 0 以下のときに、ほかの株主の持ち分を薄める）。
+        - 抱えた人の賃金（LB-43）を引いても、今の値段で変動費の利益が出ている（撤退の決まりと同じ
+          物差し。船を買いたい海運業の出資のように、採算を見ない出資には足さない）。
+        - 実績の赤字が撤退の月数（firms.exit_loss_turns）続いていない（続いた施設は、手元が次の
+          支払いに足りなければ撤退する決まり。そこへ足し続けて撤退を止めない）。"""
+        config = ctx.config
+        if not stocks.enabled(config) or not companies.is_firm(owner):
             return
         number = companies.number_of(owner)
-        shares.subscribe(island, number, household(OWNERS), top, ctx.config.get("stocks.par"))
+        if shares.sole_holder(island, number) != household(OWNERS):
+            return
+        if f.economy.get("loss_streak", 0) >= config.get("firms.exit_loss_turns"):
+            return
+        freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
+        wage = f.economy.get("wage", 0)
+        profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
+        if dismissal.actual_profit(f, profit) <= 0:
+            return
+        need = amount - funds.available(island, Payer(owner))
+        top = min(need, owners_spare(island, ctx.defs, config))
+        if top <= 0:
+            return
+        shares.subscribe(island, number, household(OWNERS), top, config.get("stocks.par"))
 
     @staticmethod
     def _inject(island: IslandState, f: Facility, payer: Payer, amount: int) -> None:
