@@ -271,7 +271,8 @@ def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int
     value = stocks.fair_value(island, config, number, stocks.base_premium(config), worth)
     times = -(-value // par) if value > par else 1
     reference = max(1, value // times)
-    book = Book(number, reference, to_basis(config.get("stocks.ipo_band")), listing=True)
+    width = stocks.tick_width(reference, to_basis(config.get("stocks.ipo_band")))
+    book = Book(number, reference, width, listing=True)
     book.times = times
     share = to_basis(config.get("stocks.ipo_float"))
     limits = stocks.offer_steps(reference, config.get("stocks.ipo_discount"), steps(config))
@@ -305,8 +306,9 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
         if stocks.delist_reason(island, config, number, raw.get(number, 0)) is not None:
             continue  # この月に上場をやめる企業は、売り買いの前に外す（SM-08）
         # 値段の付かない月をはさんだ銘柄（取引所が閉じていた後など）は、休んだ月の分だけ広い値幅
-        band = stocks.band_width(config, rec, ctx.turn)
-        plan.books[number] = Book(number, max(1, rec.get(stocks.PRICE, 1)), band)
+        price = max(1, rec.get(stocks.PRICE, 1))
+        band = stocks.tick_width(price, stocks.band_width(config, rec, ctx.turn))
+        plan.books[number] = Book(number, price, band)
     worths = co.net_worths(island)
     for number in pick_listings(island, ctx):
         plan.books[number] = listing_book(island, ctx, number, worths.get(number, 0))

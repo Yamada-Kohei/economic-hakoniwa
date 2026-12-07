@@ -24,12 +24,12 @@ from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.stocks import Book, Stocks, household_orders, make_plan
 from hakoniwa_core.units import to_basis
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_finance import books_ok, open_books
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     give,
     listed_firm,
     switch,

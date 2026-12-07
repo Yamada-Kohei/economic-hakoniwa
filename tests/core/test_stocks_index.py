@@ -13,13 +13,13 @@ from hakoniwa_core.modules.stocks import Quote, exchange_entry
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.registry import OrderFailed
 from hakoniwa_core.state import OWNER_STATE, ZONE_OFFICE
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_balance_round7 import market_island
 from tests.core.test_finance import books_ok, context, open_books
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     fund_owners,
     give,
     island_of,
@@ -137,11 +137,12 @@ def order(game, island, kind, payload=None):  # noqa: F811
     return check_order(game.defs, game.registry, island, kind, payload or {})
 
 
-def test_the_state_opens_an_exchange_by_order(game, base, switch):  # noqa: F811
+def test_the_state_opens_an_exchange_by_order(game, base, switch, monkeypatch):  # noqa: F811
     """国が命令で国営の取引所を開く: 運転資金は国庫から。島に 1 つ、計画経済では開けない。"""
     world = copy.deepcopy(base)
     island = market_island(world)
     ctx = context(game, world, "plan")
+    monkeypatch.setitem(game.config.get("stocks"), "enabled", False)  # 切の世界では出せない
     assert order(game, island, "open_stock_exchange").reason == "reason_stocks_disabled"
     switch()
     planned = island_of(world, "planned")

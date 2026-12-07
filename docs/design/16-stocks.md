@@ -2,7 +2,7 @@
 
 企業の株を売り買いする市場です。株と株主の持ち方、証券取引所、上場、月 1 回の売り買い、家計と企業の注文の出し方、株を出してお金を集める公募増資、配当と家計の財産、株を担保にした借入、国有化の値段、計画経済の島、NPC ユーザー、画面と AI の入り口を扱います。企業そのもの（施設の束・配当・立て直し）はタブ 5、銀行と融資はタブ 7、家計の消費はタブ 4、資本取引の決まりはタブ 9 です。
 
-2026年12月6日にスレッド「株式市場を作る」で書きました（本人が 12-06 19:42 に「作る、設計から」と決めた。後回しの W-53・W-64・W-152 の設計にあたる）。同じ日の 19:50 に本人が「証券取引所も作るか」と足したので、取引所は地図に建つ施設として入れています（建てた島でだけ上場と売り買いができる）。12-06 21:45 に本人がカードで「この案で進める」を選んだので、段 1（SM-01〜SM-26）は「決定（段 1 で作る）」です。段 1 の 1a（株数と株主の名簿。SM-01〜03・18・21）は 2026-12-06 に作りました（スレッド「株式市場の土台を作る」）。ほかはまだ作っていません。段 2・3（SM-27〜SM-34）は案のままで、段 1 の後に細部を本人に見せます。掲示板の会議の意見は、届いたらこの節に入れて「見直しの記録」に書きます。初めの値の案は /mnt/project-files/work/stocks-20261206/values-draft.md に置き（設計書には数字を書かないため）、実装で `game.yaml` の `stocks.*` に写して測りで直します。
+2026年12月6日にスレッド「株式市場を作る」で書きました（本人が 12-06 19:42 に「作る、設計から」と決めた。後回しの W-53・W-64・W-152 の設計にあたる）。同じ日の 19:50 に本人が「証券取引所も作るか」と足したので、取引所は地図に建つ施設として入れています（建てた島でだけ上場と売り買いができる）。12-06 21:45 に本人がカードで「この案で進める」を選んだので、段 1（SM-01〜SM-26）は「決定（段 1 で作る）」です。段 1 の 1a（株数と株主の名簿。SM-01〜03・18・21）は 2026-12-06 に作りました（スレッド「株式市場の土台を作る」）。段 1 の残り（1b〜1f）と SM-35 も 2026-12-07 までに作り、測りに合格して 2026-12-07 に既定を入にしました（下の「段 1 を作る順」と「見直しの記録」）。段 2・3（SM-27〜SM-34）は案のままで、段 1 の後に細部を本人に見せます。掲示板の会議の意見は、届いたらこの節に入れて「見直しの記録」に書きます。初めの値の案は /mnt/project-files/work/stocks-20261206/values-draft.md に置き（設計書には数字を書かないため）、実装で `game.yaml` の `stocks.*` に写して測りで直します。
 
 ## なぜ作るか（今の作りで起きていること）
 
@@ -11,11 +11,11 @@
 - **金利が効く道が少ない。** 利上げが物価に効きにくい件（W-64）は、家計の借入と株価が入る段で強めると決めてある。金利が上がると株の値踏みが下がり、家計の財産が減って消費が細り、企業は株を出しにくくなって投資が減る、という現実の道がまだない。
 - **持ち主が替わらない。** 買収、国の部分的な持ち株、外国からの投資（W-152）は、株が売り買いできて初めて入る。
 
-共同出資（タブ 5 FM-77。2026-12-06、スレッド「Steam を出す前の不具合直し」。#833 で main に入り、既定は切で測りの結果待ち）は、この道の初めの一歩です。1 社で出せない出資を、つながる業種の企業の手元から集めます。今の作りは、民営の企業がみな資本家階級の持ち物であることを使い、出し合う企業から資本家階級へ資本を戻して（減資）、資本家階級が 1 人の株主として新しい企業を起こす形で、株主は複数になりません。株式市場は、株主が複数いる企業という土台を新しく作り、その上に、広く一般から集める道（公募）と、持ち主の替わる場（売り買い）を足します。株主が資本家階級だけでなくなると、今の共同出資の「資本家階級へ戻す」形はそのままでは使えないので、持ち方を直します（SM-17）。
+共同出資（タブ 5 FM-77。2026-12-06、スレッド「Steam を出す前の不具合直し」。#833 で main に入り、測り pool-equity-1206 に合格して 2026-12-06 に既定で入）は、この道の初めの一歩です。1 社で出せない出資を、つながる業種の企業の手元から集めます。今の作りは、民営の企業がみな資本家階級の持ち物であることを使い、出し合う企業から資本家階級へ資本を戻して（減資）、資本家階級が 1 人の株主として新しい企業を起こす形で、株主は複数になりません。株式市場は、株主が複数いる企業という土台を新しく作り、その上に、広く一般から集める道（公募）と、持ち主の替わる場（売り買い）を足します。株主が資本家階級だけでなくなると、今の共同出資の「資本家階級へ戻す」形はそのままでは使えないので、持ち方を直します（SM-17）。
 
 ## コードの場所と試験
 
-作ったのは段 1 の 1a（株数と株主の名簿）、1b（証券取引所・上場・月 1 回の売り買いの土台）、1c（家計の層の注文・暮らしのための売り・層を移る人の持ち株・財産と消費）、1d のうち公募増資です。1a: `hakoniwa_core/economy/shares.py`、移し替えは `modules/upgrade`、名簿の確かめは記録の段（`modules/records`）、試験は `tests/core/test_stocks_shares.py`、前の版と結果が変わらないかの比べは `tools/measure/same_snapshots.py`（名簿の欄だけ外して写し・結果・時系列を比べる）。1b: `hakoniwa_core/economy/stocks.py`（取引所・値踏み・上場の条件・手数料・開業と撤退）、全島の段 `hakoniwa_core/modules/stocks/`、施設 `stock_exchange`、仕訳 `stock_trade`・`stock_fee`、設定 `stocks.*`（切り替え `stocks.enabled` は既定で切）、試験は `tests/core/test_stocks_market.py`。1c: 家計の層の注文を作る関数は `modules/stocks` の `household_orders`、回せるお金・段の注文の部品は `economy/stocks.py`、層を移る人の持ち株と使う額は `economy/households.py`（`move_people`・`consumption`）、設定 `stocks.buffer_turns`・`stocks.cheap_from`・`stocks.weight_cap`・`stocks.order_steps`・`stocks.ipo_discount`・`household.c2_equity`、試験は `tests/core/test_stocks_households.py`。1d の公募増資: 予告は参入の段（`modules/firms` の `_finance`・`_announce_offering`）、公募できる企業と条件は `economy/stocks.py`（`offering_plan`）、売り出しと払い込みは `modules/stocks`（`offering_quote`・`_issue`）、設定 `stocks.offering_*`、試験は `tests/core/test_stocks_offering.py`。1d の残り: 共同出資の持ち方は `modules/firms` の `_pool_plan`・`_draw_pool`・`_join_pooled`、企業が持つ株の値打ちは `economy/companies.py` の `stake_values`、消える企業の持ち株を株主に渡す所は `economy/shares.py` の `pass_on`（試験は `tests/core/test_stocks_pool.py`）。担保の時価と銀行の株の売りは `modules/banking`（`_margin_call`・`_write_off_mortgage`）と `economy/stocks.py` の `seize`、`modules/stocks` の `bank_quotes`（試験は `tests/core/test_stocks_pledge.py`）。計画経済に替えるときの時価は `modules/politics` の `_market_targets`・`_nationalize_listed`。1e（指数と統計・命令・ブラウザ版の画面と AI の入り口）: 指数と株主の内訳は `economy/stocks.py` の `update_index`・`holder_values`、命令 `open_stock_exchange`・`grant_exchange_license` は `modules/stocks`（出せるかどうかは `economy/stocks.py` の `state_block`・`license_block`）、設定 `stocks.index_base`・`stocks.chart_turns`、試験は `tests/core/test_stocks_index.py`。ブラウザ版は `server/web/stocks_view.py`（画面・JSON API・MCP の道具が同じ答えを読む）、ページ `server/templates/web/stocks.html`、試験は `tests/server/test_stocks_page.py`。1f: 取引所の建物の絵は `tools/sprites/silhouette.py` の `stock_exchange_modern`・`stock_exchange_classic`（絵の名前 `facility/stock_exchange` と `~2` の 2 パターン。決まりは docs/map-art.md）。Steam 版の画面は別のリポジトリで作ります。
+作ったのは段 1 の全部です。1a（株数と株主の名簿）、1b（証券取引所・上場・月 1 回の売り買いの土台）、1c（家計の層の注文・暮らしのための売り・層を移る人の持ち株・財産と消費）、1d（公募増資と、共同出資の持ち方・担保の時価・国有化の値段）、1e（指数と統計・画面・AI の道具）、1f（取引所の絵）、株主が企業を支える増資（SM-35）。1a: `hakoniwa_core/economy/shares.py`、移し替えは `modules/upgrade`、名簿の確かめは記録の段（`modules/records`）、試験は `tests/core/test_stocks_shares.py`、前の版と結果が変わらないかの比べは `tools/measure/same_snapshots.py`（名簿の欄だけ外して写し・結果・時系列を比べる）。1b: `hakoniwa_core/economy/stocks.py`（取引所・値踏み・上場の条件・手数料・開業と撤退）、全島の段 `hakoniwa_core/modules/stocks/`、施設 `stock_exchange`、仕訳 `stock_trade`・`stock_fee`、設定 `stocks.*`（切り替え `stocks.enabled`。2026-12-07 から既定で入）、試験は `tests/core/test_stocks_market.py`。1c: 家計の層の注文を作る関数は `modules/stocks` の `household_orders`、回せるお金・段の注文の部品は `economy/stocks.py`、層を移る人の持ち株と使う額は `economy/households.py`（`move_people`・`consumption`）、設定 `stocks.buffer_turns`・`stocks.cheap_from`・`stocks.weight_cap`・`stocks.order_steps`・`stocks.ipo_discount`・`household.c2_equity`、試験は `tests/core/test_stocks_households.py`。1d の公募増資: 予告は参入の段（`modules/firms` の `_finance`・`_announce_offering`）、公募できる企業と条件は `economy/stocks.py`（`offering_plan`）、売り出しと払い込みは `modules/stocks`（`offering_quote`・`_issue`）、設定 `stocks.offering_*`、試験は `tests/core/test_stocks_offering.py`。1d の残り: 共同出資の持ち方は `modules/firms` の `_pool_plan`・`_draw_pool`・`_join_pooled`、企業が持つ株の値打ちは `economy/companies.py` の `stake_values`、消える企業の持ち株を株主に渡す所は `economy/shares.py` の `pass_on`（試験は `tests/core/test_stocks_pool.py`）。担保の時価と銀行の株の売りは `modules/banking`（`_margin_call`・`_write_off_mortgage`）と `economy/stocks.py` の `seize`、`modules/stocks` の `bank_quotes`（試験は `tests/core/test_stocks_pledge.py`）。計画経済に替えるときの時価は `modules/politics` の `_market_targets`・`_nationalize_listed`。1e（指数と統計・命令・ブラウザ版の画面と AI の入り口）: 指数と株主の内訳は `economy/stocks.py` の `update_index`・`holder_values`、命令 `open_stock_exchange`・`grant_exchange_license` は `modules/stocks`（出せるかどうかは `economy/stocks.py` の `state_block`・`license_block`）、設定 `stocks.index_base`・`stocks.chart_turns`、試験は `tests/core/test_stocks_index.py`。ブラウザ版は `server/web/stocks_view.py`（画面・JSON API・MCP の道具が同じ答えを読む）、ページ `server/templates/web/stocks.html`、試験は `tests/server/test_stocks_page.py`。1f: 取引所の建物の絵は `tools/sprites/silhouette.py` の `stock_exchange_modern`・`stock_exchange_classic`（絵の名前 `facility/stock_exchange` と `~2` の 2 パターン。決まりは docs/map-art.md）。Steam 版の画面は別のリポジトリで作ります。
 
 - 部品: `hakoniwa_core/economy/shares.py`（株主の名簿・株数・1 株あたりの数字。1a で作った）、`hakoniwa_core/economy/stocks.py`（値踏み・注文の作り方・公募）。板寄せは `hakoniwa_core/market/auction.py` を使い回す。
 - 段: 全島の段 `stocks`（`modules/stocks/`）。`firms_funds`（配当）の後、`entry_exit`（参入）の前。
@@ -37,10 +37,10 @@
 | SM-03 | 株には上場と非上場がある。非上場の株は取引所で売り買いできず、値打ちは純資産（今のまま）。上場の株は取引所で売り買いでき、値打ちは市場の値段 | 決定（非上場の株の値打ちは 1a で作った。上場は 1b で作る） |  | tests/core/test_stocks_shares.py::test_transfer_moves_shares_and_the_paid_in_equity_together, ::test_new_shares_of_a_firm_with_other_holders_are_priced_at_net_worth |
 | SM-04 | 証券取引所は施設で、島に 1 つ。オフィス街に建つ。市場経済では条件がそろうと民間が建て、混合経済では許可制、計画経済の島には建たない。国も命令で建てられる。売買の手数料・上場の料金・上場を続ける料金（上場企業が毎月払う）で働き手を雇う | 決定（民間が建てる道・職員・撤退は 1b で作った。国が命令で建てる道と混合経済の許可の命令は 1e で作った。建物として作るのは 2026-12-06 19:50 本人「証券取引所も作るか」、建て手は 21:45 のカード） | `stocks.facility`、`stocks.exchange_min_firms`、`stocks.exchange_capital_turns`、`stocks.exchange_exit_turns`、`stocks.exchange_retry_turns`、`stocks.staff_floor`、`stocks.annual_fee` | tests/core/test_stocks_market.py::test_private_exchange_opens_when_enough_firms_could_list, ::test_listed_firms_pay_the_exchange_every_month_to_stay_listed, ::test_no_exchange_in_a_planned_economy_and_license_in_a_mixed_one, ::test_exchange_hires_by_its_fee_income_and_leaves_when_it_cannot_pay, tests/core/test_stocks_index.py::test_the_state_opens_an_exchange_by_order, ::test_a_mixed_economy_licenses_a_private_exchange |
 | SM-05 | 取引所が動いていない月（建っていない・人手がない・壊れた・取引停止）は、売り買いも公募もなく、値段は前の月のまま | 決定（1b で作った） |  | tests/core/test_stocks_market.py::test_no_trading_while_the_exchange_is_not_working |
-| SM-06 | 上場できるのは、実績があり、直近の連結の利益が黒字で、純資産が決めた大きさ以上の民営の企業。上場するのは、お金が要るとき（新しい施設の出資が手元と銀行で足りない）か、株主がお金に替えたいとき（資本家階級の手元が暮らしの分を割った）だけ | 決定（条件と、株主がお金に替えたいときの上場は 1b で作った。お金が要るときの印を付けるのは 1d） | `stocks.listing_profit_turns`、`stocks.listing_wage_years`、`stocks.listings_per_turn` | tests/core/test_stocks_market.py::test_listing_needs_profit_size_and_track_record, ::test_firms_list_when_they_need_money_or_owners_run_short, ::test_a_firm_that_cannot_pay_the_listing_fee_does_not_list, ::test_this_months_profit_is_recorded_before_the_listing_review |
+| SM-06 | 上場できるのは、実績があり、直近の連結の利益が黒字で、純資産が決めた大きさ以上で、1 株の純資産が決めた額以上の民営の企業（1 株の値段がごく小さい株は、値幅や公募の割引が 1 刻みに満たず動かせないので上場させない。現実の取引所の値段の下限の基準）。上場するのは、お金が要るとき（新しい施設の出資が手元と銀行で足りない）か、株主がお金に替えたいとき（資本家階級の手元が暮らしの分を割った）だけ | 決定（条件と、株主がお金に替えたいときの上場は 1b で作った。お金が要るときの印を付けるのは 1d） | `stocks.listing_profit_turns`、`stocks.listing_wage_years`、`stocks.listing_share_worth`、`stocks.listings_per_turn` | tests/core/test_stocks_market.py::test_listing_needs_profit_size_and_track_record, ::test_firms_list_when_they_need_money_or_owners_run_short, ::test_a_firm_that_cannot_pay_the_listing_fee_does_not_list, ::test_this_months_profit_is_recorded_before_the_listing_review |
 | SM-07 | 上場のとき、今の株主は持ち株の決めた割合を売り出し、企業はお金が要れば新しい株も出す。初めの値段の基準は値踏み（SM-12）で、初回だけ値幅を広げる | 決定（今の株主の売り出しと初めの値段は 1b で作った。企業が新しい株も出すのは 1d） | `stocks.ipo_float`、`stocks.ipo_band`、`stocks.listing_fee`、`stocks.premium`、`stocks.asset_floor` | tests/core/test_stocks_market.py::test_firms_list_when_they_need_money_or_owners_run_short, ::test_fair_value_follows_profit_and_the_deposit_rate |
 | SM-08 | 上場をやめるのは、施設がなくなった・債務超過が続いた・1 人の株主が決めた割合以上を持った・国有化されたとき。株は非上場に戻り、消えるのは企業が消えるときだけ | 決定（施設がなくなった・債務超過が続いた・国有化は 1b で作った。1 人の株主が決めた割合以上を持ったときは段 2） | `stocks.delist_turns` | tests/core/test_stocks_market.py::test_listed_firms_leave_the_board_when_insolvent_or_without_facilities |
-| SM-09 | 売り買いは全島の段 `stocks`（配当の後、参入の前）で、銘柄ごとに月 1 回の板寄せ。基準の値段は前の月の値段、値幅は決めた幅（値段の付かない月をはさんだ銘柄は、次の月だけ、休んだ月の分だけ広い幅。上場の月の幅まで）。約定しなければ気配を次の基準にする（気配は、前の月の値段より高い買いの指値か、安い売りの指値。どちらもなければ前のまま） | 決定（1b で作った。家計の注文と気配の決まりは 1c） | `stocks.band`、`stocks.ipo_band` | tests/core/test_stocks_market.py::test_monthly_auction_moves_shares_cash_and_fees, ::test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference, ::test_a_price_that_missed_months_moves_in_a_wider_band, ::test_order_sources_add_to_the_books |
+| SM-09 | 売り買いは全島の段 `stocks`（配当の後、参入の前）で、銘柄ごとに月 1 回の板寄せ。基準の値段は前の月の値段、値幅は決めた幅（値段の付かない月をはさんだ銘柄は、次の月だけ、休んだ月の分だけ広い幅。上場の月の幅まで。値段がごく小さくて決めた幅が 1 刻みに満たない株は、上下に 1 刻み動ける幅にする）。約定しなければ気配を次の基準にする（気配は、前の月の値段より高い買いの指値か、安い売りの指値。どちらもなければ前のまま） | 決定（1b で作った。家計の注文と気配の決まりは 1c） | `stocks.band`、`stocks.ipo_band` | tests/core/test_stocks_market.py::test_monthly_auction_moves_shares_cash_and_fees, ::test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference, ::test_a_price_that_missed_months_moves_in_a_wider_band, ::test_a_very_low_price_can_still_move_a_tick_each_way, ::test_order_sources_add_to_the_books |
 | SM-10 | 買い注文はお金を取り置いて出し、払えない約定はない。持っていない株は売れない（空売りなし）。代金は預金で動き、買い手と売り手が手数料を取引所に払う | 決定（1b で作った。お金の取り置きは注文を出す側の決まりで 1c、1b は払える株数までに切る） | `stocks.fee` | tests/core/test_stocks_market.py::test_a_buyer_never_pays_more_than_it_has, ::test_fees_reach_the_profit_of_the_next_month, ::test_a_fill_that_cannot_settle_moves_nothing_and_leaves_the_price, ::test_a_buyer_can_spend_its_last_coin_when_the_fee_rounds_to_nothing, ::test_a_fee_paid_by_a_firm_stays_with_that_firm, ::test_the_firm_fee_enters_the_next_accounts |
 | SM-11 | 家計の層が株に回せるお金は、預金から手元に残す分（決めた月数の支出の見込み）を引いた残り。失業の層は買わない | 決定（1c で作った。一般の家計も買うのは 2026-12-06 21:45 のカード） | `stocks.buffer_turns` | tests/core/test_stocks_households.py::test_investable_money_is_what_is_left_after_the_buffer |
 | SM-12 | 値踏み（見合う値段）は、1 株あたりの直近 12 か月の税引き後の利益 ÷（預金の金利 + 求める上乗せ）。赤字や利益の小さい企業は、1 株あたりの純資産の決めた割合を下限にする | 決定（式は 1b、層ごとの上乗せは 1c で作った） | `stocks.premium`、`stocks.asset_floor` | tests/core/test_stocks_market.py::test_fair_value_follows_profit_and_the_deposit_rate, tests/core/test_stocks_households.py::test_layers_value_a_share_by_their_own_premium |
@@ -56,7 +56,7 @@
 | SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま。株主ごとに株数で払う。計画経済に替えるときも同じ値段で全部買い取り、取引所は閉じる | 決定（1d で作った） | `stocks.takeover_turns` | tests/core/test_stocks_offering.py::test_a_listed_firm_is_nationalized_at_the_average_market_value, ::test_a_split_keeps_the_market_value, tests/core/test_stocks_pool.py::test_the_switch_to_planning_pays_the_average_market_value, ::test_the_switch_to_planning_pays_out_after_arrears_and_takes_back_cash |
 | SM-23 | 株価指数（時価総額で重みを付けた島の指数）・時価総額・売買代金・株主の内訳を毎月記録し、統計と国の要約に出す | 決定（1e で作った） | `stocks.index_base`、`stocks.chart_turns` | tests/core/test_stocks_index.py::test_the_index_follows_prices_weighted_by_market_value, ::test_the_stage_records_the_index_the_holders_and_the_volume |
 | SM-24 | 画面と AI の入り口を同じ PR でそろえる: ブラウザ版の株式市場の画面、JSON API と MCP の道具、国の要約と差分、手引き。Steam 版は「経済」の窓のタブ（UI-108 の枠）を本物にする | 決定（ブラウザ版と AI の入り口は 1e で作った。Steam 版の画面は別のリポジトリで作る） |  | tests/server/test_stocks_page.py::test_without_the_market_the_page_says_so_and_the_tab_is_hidden, ::test_the_api_shows_the_exchange_the_index_and_the_firms, ::test_the_page_and_the_ai_tool_show_the_same_market, ::test_the_state_exchange_opens_by_order |
-| SM-25 | 切り替えを置き、既定は切で main に入れる。切の間と、取引所のない島は、今の結果と 1 字も変わらない | 決定（1b で作った） | `stocks.enabled` | tests/core/test_stocks_market.py::test_switched_off_the_stage_and_the_entry_do_nothing |
+| SM-25 | 切り替え `stocks.enabled` を置く（2026-12-07 から既定で入、それまでは切で main に入れた）。切の間は、今の結果と 1 字も変わらない。入の世界では、取引所のない島でも変わる所が 3 つある: 民営の企業の利益の記録（上場の審査が見る。入にした月から付き始めるので、前からある世界では `stocks.listing_profit_turns` か月たつまで上場する企業はない）、統計 `stocks.*` の書き込み、株主が企業を支える増資（SM-35）。それ以外（取引所・上場・売り買い・公募）は取引所のある島だけ。段 1 がそろい、受付の測り stocks-s1d-1207（切と入、56 本）で線 12 本とも合格したので既定を入にした | 決定（1b で作った、12-07 に既定を入） | `stocks.enabled` | tests/core/test_stocks_market.py::test_switched_off_the_stage_and_the_entry_do_nothing |
 | SM-26 | NPC ユーザーの政府は、段 1 では株式市場のための命令を出さない（取引所は民間が建てる）。家計と企業の動きは本体なので、遊ぶ人の国と同じ | 決定（段 1 で作る） |  |  |
 | SM-27 | 国営企業の上場と売り出し（部分的な民営化）: 独立採算の国営企業を、お金を企業で持つ形に直し、命令で株の決めた割合を売り出す。国が過半を持つ間は国営の振る舞い（倒産しない）、過半を割れば民営 | 案（段 2。段 1 の後に細部を本人に見せる） |  |  |
 | SM-28 | 政府は命令で上場株を売り買いできる（買い支え・政府の持ち株）。過半を取ればその企業は国営になる。NPC ユーザーは、財政再建のときに国営企業の株を売る手だけを足す | 案（段 2。段 1 の後に細部を本人に見せる） |  |  |
@@ -93,7 +93,7 @@
 
 - 今は、民営の企業の株はすべて資本家階級が持ち、帳簿の `equity` の勘定に「払い込んだ額」で載っています（`hakoniwa_core/economy/companies.py`。企業が施設の株を持つ持株会社の形）。この勘定は、国有化・民営化・倒産のたびに丸ごと動かす作りで、割合で分ける持ち方をしていません。
 - 株数を足します。企業の記録に、株主ごとの株数と、出した株の合計を持ちます。新しい企業の株数は「出資の額 ÷ 額面」（額面は設定）、前からある企業は移し替えの段で同じ計算をして、全部を今の株主（資本家階級）に付けます。帳簿の `equity` の勘定（払い込んだ額）は残し、株主の間の割り振りは株数に合わせます。
-- 株主を 1 人と決めて書いてある所（`companies.shareholder`、国有化・民営化・倒産で `equity` を丸ごと動かす所、配当の払い先）を、名簿を読んで株数で分ける形に直します。株主が資本家階級 1 人だけの企業は、直した後も今と同じ結果になります（切り替えが切の島・取引所のない島が 1 字も変わらないことの土台。SM-25）。
+- 株主を 1 人と決めて書いてある所（`companies.shareholder`、国有化・民営化・倒産で `equity` を丸ごと動かす所、配当の払い先）を、名簿を読んで株数で分ける形に直します。株主が資本家階級 1 人だけの企業は、直した後も今と同じ結果になります（切り替えが切の世界が 1 字も変わらないことの土台。入の世界で取引所のない島に変わる所は SM-25 に書いた 3 つだけ）。
 - 作るときに決めた細部（1a、PR #835。スレッド「株式市場の土台を作る」）:
   - 移し替えの株数は「帳簿の出資の勘定 ÷ 額面」。勘定が残っていない企業は純資産 ÷ 額面で、少なくとも 1 株。
   - 新しく出す株の数は、株主のいない企業と、ただ 1 人の株主が増資する企業では「出資の額 ÷ 額面」（少なくとも 1 株）。ほかの株主がいる非上場の企業では「出資の額 × 今の株数 ÷ 純資産」を切り捨てた数（前からの株主の持ち分を薄めないため）。上場株は市場の値段で出す（公募は板寄せの値段。農場の段階上げや組の参入で上場企業に入る出資は直近の値段。1d）。
@@ -207,7 +207,7 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 ### 株を出してお金を集める（公募増資、SM-15〜17）
 
 - 今の参入（タブ 5）は、建設費の決めた割合を出資で、残りを銀行で集め、出資する者（企業か資本家階級）が出しきれなければ建ちません。ここに公募を足します。
-- 流れ: 月 t の参入の段で、上場企業が「手元と銀行では足りないが、公募できる」と分かったら、公募を予告します（集めたい額・建てたい施設）。月 t+1 の `stocks` で、直近の値段から決めた割引をした値段で新しい株を売ります（割引は、買う人に応じてもらうための現実の慣行）。家計は、その値段が値踏みより安い分だけ応じます。全部売れれば払い込み、同じ月の参入の段でもう一度採算を確かめて着工します。売れ残れば取りやめ（お金は動かない）、決めた月数は出し直しません。
+- 流れ: 月 t の参入の段で、上場企業が「手元と銀行では足りないが、公募できる」と分かったら、公募を予告します（集めたい額・建てたい施設）。月 t+1 の `stocks` で、直近の値段から決めた割引をした値段で新しい株を売ります（割引は、買う人に応じてもらうための現実の慣行）。家計は、その値段が値踏みより安い分だけ応じます。売れた分だけ新しい株を出して払い込み、全部売れれば同じ月の参入の段でもう一度採算を確かめて着工します。売れ残りがあれば決めた月数は出し直さず、残りは共同出資などの次の道で集めます。売れた株数が決めた割合（`stocks.offering_min`）に届かなければ取りやめです（お金は動かない）。初めの案は「全部売れたときだけ払い込み」でしたが、測りの前の短い試しで 1 回も集まらなかったので直しました（SM-15、見直しの記録）。
 - 公募する条件: その出資の見込みの利益率（出資に対する年の税引き後の利益。参入の式 `entry_return` から）が、今の株の利益利回り（E ÷ 値段）を決めた幅だけ上回ること。上回らない公募は、今の株主の 1 株あたりの利益を薄めるので、しません。株価が高いほど利益利回りは低く、見合う投資が増えます。株価が下がると公募は止まります（現実の、株高で設備投資が増え、暴落で止まる道）。
 - 着工の時に採算が合わなくなっていたら、集めたお金は企業の手元に残り、使い道のない手元を配当に出す決まり（タブ 5）で株主に戻ります。
 - 参入を呼ぶ合図（品切れ・値段。タブ 5）は変えません。お金が集まるだけでは工場は建たず、建てる理由があるときに、建てるお金が届くようになります。
@@ -331,7 +331,7 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 
 段 1 の測りの線の案（受付で、切と入を比べる。数は測りの頼みで決める）:
 
-1. 帳簿が合う（株数の合計 = 出した株、代金と手数料の出入り）。切と、取引所のない島は 1 字も変わらない。
+1. 帳簿が合う（株数の合計 = 出した株、代金と手数料の出入り）。切の世界は 1 字も変わらない（入の世界の取引所のない島は SM-25 の 3 つだけ変わる）。
 2. 「出資が足りない」で止まる回数が減る（共同出資だけの版より）。
 3. 崩れが揺れの内（±30）。品切れ・物価上昇率の最大・失業が切より悪くならない。
 4. 株価が物差しの外へ飛ばない（値段 ÷ 値踏みの分布、PER の幅を記録して見る。線は 1 回目の測りの後に決める）。
@@ -346,11 +346,11 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 
 | 境目 | 起きること | 扱い |
 | --- | --- | --- |
-| 足りない | 買い手のお金が足りない・公募に応じる人が足りない・取引所の人手が足りない | 買いは取り置けた分だけ。公募は取りやめ（一部だけ集めない）。人手がない月は取引なし |
+| 足りない | 買い手のお金が足りない・公募に応じる人が足りない・取引所の人手が足りない | 買いは取り置けた分だけ。公募は売れた分だけ新しい株を出し、売れた株数が `stocks.offering_min` に届かなければ取りやめ（SM-15）。人手がない月は取引なし |
 | 余る | 回せるお金に対して上場株が少ない | 値段は値踏みの上の端で止まる（それより高くは買わない）。余ったお金は預金のまま。株高で公募が増え、株が増える |
 | 0 | 上場企業が 0・取引所がない・利益が 0 か赤字・売り買いが 0 | 段は何もしない。値踏みは純資産の下限。気配を次の基準に |
 | 一部だけ | 売り出しや暮らしの売りが一部だけ約定 | 売れた分だけ動く。残りは次の月にまた注文する |
-| 持ち主や相手がいない | 資本家階級が 0 人の島・株主の層の人数が 0 になった・企業が消えた・取引所が壊れた | 人数 0 の層の株は、人が移った先の層へ。企業が消えれば株は 0。取引所がなければ上場株は売り買いできないまま残る（非上場と同じ値打ちの数え方に戻す） |
+| 持ち主や相手がいない | 資本家階級が 0 人の島・株主の層の人数が 0 になった・企業が消えた・取引所が壊れた | 人数 0 の層の株は、人が移った先の層へ。企業が消えれば株は 0。取引所がなければ上場株は売り買いできないまま残る（値打ちは直近に付いた値段で数え続ける。`shares.holding_worth`・`stocks.listed_value`） |
 | 時間がたつ | 予告した公募が次の月に採算が合わない・上場の条件を後で割る・体制が替わる | 着工の前に確かめ直す。上場をやめる条件（SM-08）。計画経済へは SM-22 |
 
 ## 前提と依存
@@ -391,7 +391,7 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 
 ## 段 1 を作る順
 
-1 つの PR を小さくし、動きの変わらない土台から入れます。どれも切り替えは切のままで、最後に受付で切と入を比べます。測りの後は、まず LAN の検証サーバーで少し試し遊びをし、問題がなければブラウザ版も Steam 版も全部本番に出します（2026-12-06 22:02 本人）。
+1 つの PR を小さくし、動きの変わらない土台から入れます。どれも切り替えは切のままで、最後に受付で切と入を比べます（比べて合格したので、2026-12-07 に既定を入にしました）。測りの後は、まず LAN の検証サーバーで少し試し遊びをし、問題がなければブラウザ版も Steam 版も全部本番に出します（2026-12-06 22:02 本人）。
 
 | 順 | 中身 | 決まり | 確かめ |
 | --- | --- | --- | --- |
@@ -401,11 +401,11 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 | 1d | 公募増資と出資を集める順、共同出資の持ち方の直し、株を担保にした借入の時価、国有化の値段（公募増資を先に 1 つの PR、残りを次の PR に分けて作った） | SM-15〜17・20・22 | 「出資が足りない」の回数を共同出資だけの版と比べる |
 | 1e | 指数と統計、ブラウザ版の画面、JSON API と MCP の道具、国の要約、手引き | SM-23・24 | 人と AI の入り口がそろう試験（test_ai_parity）と、画面・API・AI の道具が同じ答えを返す試験（tests/server/test_stocks_page.py） |
 | 1f | 取引所の建物の絵（Fable）。Steam 版の「経済」の窓のタブを本物に（見本の HTML から。別のスレッド「Steam 版に株式市場の画面を作る」で、1e の JSON API の形に合わせて作る）。engine を進める | SM-24、UI-108 | 画面を操作して試す（12-06 の本人の決まり） |
-| 測り | 受付で切と入（測りの線 6 本） | SM-25 | 合格なら既定を入にして main へ |
+| 測り | 受付で切と入（測りの線は 12 本にした。stocks-s1b-1207 と、SM-35 を足した stocks-s1d-1207 の 2 回とも 12 本合格） | SM-25 | 合格したので既定を入にして main へ（2026-12-07） |
 | 試し遊び | LAN の検証サーバーに入れて、画面から少し試し遊びをする（取引所が建つ・上場する・値段が付く・公募でお金が集まる・画面と AI の道具に出る） | SM-24 | 問題がなければ次へ。あれば直してもう一度 |
 | 本番 | ブラウザ版（公開サーバー）と Steam 版（engine を進め、家の PC の版も置き換える）の両方に出す | UI-111 | 更新履歴と release-status を作り直す |
 
-共同出資（FM-77）は #833 で main に入ったので（既定は切）、1a はその上に作ります。
+共同出資（FM-77）は #833 で main に入ったので（そのときの既定は切。2026-12-06 に入にした）、1a はその上に作ります。
 
 ## 見直しの記録
 
@@ -429,3 +429,5 @@ V = \max\left(\frac{E}{r_d + \pi},\; \beta \times B\right)
 - 2026-12-07: ネオンの見直し（PR #852、掲示板 #8574）の指摘 5 つを直した。(1) 上場企業の公募は、払い込みの月の上場を続ける料金も集める額に入れる（SM-15）。(2) 取引所を持つ企業が自分の取引所に払う料金は取らない（SM-04）。(3) 職員が 1 人もいない取引所は、1 人を雇うお金がなければその月に、あっても人のいない月が続けば撤退する（SM-04）。(4) 取引所を解雇の決まりの外に置いた（SM-04）。(5) 値段の付かない月をはさんだ後の値幅は、休んだ月の分だけ広げる形にした（上場の月の値幅まで。SM-09）。切り替えが切の間は前と 1 字も変わらない。
 - 2026-12-07: 入にした世界の測り（stocks-s1-1207 の途中の集計と、切り分けの stocks-pop-1207・pop2・pop3）で、small 種 2 の入の世界が 330 か月目ごろから崩れるわけを調べた。引き金は、島でただ 1 つの炭鉱の企業の預金が尽き、採算は合うのに誰もお金を出さずに止まること（企業の施設の持ち主は企業で、企業の預金がなければ出資する人がいない）。株主が企業を支える増資（SM-35）を足した。切り替えが切の間は main と 1 字も変わらない（4 組の 96 か月で違う組 0）。同じ世界でもう 1 つ見えた「電気が足りない月が続くと、民営の店が 12 か月電気をもらえず、同じ月にそろって閉じる」は、切の世界にもある弱さ（台帳 W-331 の続き）なので、ここでは変えていない。
 - 2026-12-07: ネオンの見直し（PR #853、掲示板 #8597）。切り替えが切のとき変わらない点は問題なし。指摘 6 つを受けて SM-35 の出す条件をしぼった: (1)(2)(3) 資本家階級だけが新しい株を受け取ると、純資産が 0 以下の企業で株数が月ごとに何千倍にも増え、値段が純資産を割った上場企業でほかの株主が損をし、1 株に満たない額でも株の分割だけが残る → 株主が資本家階級だけの企業に限った（額面で出すので、どれも起きない）。(4) 実績の赤字が続いた施設の撤退の歯止め（手元が次の支払いに足りなければ撤退）を毎月の増資が止める → 赤字が撤退の月数続いた施設には出さない。(5) 抱えた人の賃金を見ていない → 撤退の決まりと同じ物差しで見る。(6) 船を買いたい海運業の出資にも足していた → 採算の合う施設だけ。直しの確かめ（掲示板 #8600）で、上場企業が株主 1 人の月に通る抜けが見つかり、非上場の企業に限った。
+- 2026-12-07: ネオンの見直し（既定を入にする変更、掲示板 #8605）。試験の穴 3 つを直した（参入しないわけのログは同じわけが続く回を実際に通す・飢えた村の農場は前のターンの農場を基準に見る・既定のまま画面と API と AI の道具が開く試験を足した）。手引きと株式市場の画面の古い書き方を今の決まりに合わせた（公募は売れた分だけ、上場を続ける料金、上場の月と休んだ後の値幅）。前からある世界を入にすると利益の記録が 0 か月から始まるので、そろうまで上場がない事を手引きと画面と AI の道具（`records`）で言うようにした。SM-25 の「取引所のない島は変わらない」を今の動きに書き直した。名簿のない前からの企業は株数を「出資の勘定 ÷ 額面」で付けるので、大きく損をした企業は 1 株の純資産がごく小さくなる。ネオンの確かめ（掲示板 #8607）で、値段が 1〜4 の株は ±20% の値幅が整数の切り捨てで 1 刻みに満たず、下がるだけで上がれない（値段 1 は動かない）と分かった。測り stocks-s1d-1207 の記録にも、値踏み 3,761 に対し値段 2 のまま動けない銘柄があった（10 ターンおきの記録 31,825 点のうち値段 4 以下は 46 点、1,801 銘柄のうち 16 銘柄）。2 つ直した: 値幅が 1 刻みに満たない株は上下に 1 刻み動ける幅にする（SM-09、`stocks.tick_width`。値段 5 以上の株は変わらない）、1 株の純資産が `stocks.listing_share_worth` に満たない企業は上場させない（SM-06）。株をまとめる道（株式併合）は後の段のまま。この 2 つは測りの後に足した（当たる銘柄がごく少ないので測り直していない。切の世界は変わらない）。計画経済の島には利益の記録の注意書きを出さない、AI の道具の説明で持ち主だけの欄を後ろにまとめる、も直した。
+- 2026-12-07: 既定を入にした（SM-25）。測り stocks-s1d-1207（版は SM-35 を足した #853 の頭、切と入、建国 none・plan × 種 1〜6 と full 16 組の 56 本）で線 12 本とも合格: 株主の名簿の壊れ 0・GDP の両側の差 0、参入が「資本家階級の預金が足りない」で止まった島×ターン 30,382 → 27,365（組ごとの比の中央値 0.851）、崩れ 375 → 378、失業の平均 5.1% → 5.1%、品切れ 0.998・長い品切れ 0.998、島の実質 GDP 0.997・人口 1.001・物価 0.996、建国の 3 本とも内。短い測り stocks-pop4b-1207（small 種 1〜6）で、SM-35 を足す前に崩れた世界（種 2）の店・石炭・電気が戻ったのを確かめた。残っている事: small（4 島）の市場経済の島では、入のほうが最後の人口が少ない組がある（pop4b で 入 ÷ 切 が 0.873〜1.034、s1b の small 4 組の市場経済の島の合計が 0.948・0.958・1.019・0.985。small のほかの 12 組は 0.985〜1.012）。食品工場と漁港が 1 つずつの島で、入の世界は投資が増えて失業がほぼ 0 になり、魚が足りない月に止まった食品工場が操業目標 0 のまま戻らず、新しい工場も人手がなくて入れないため。株の帳簿の話ではなく、切の世界にも同じ落ち込みがある。ここでは直さず、台帳の材料として渡した。

@@ -4950,8 +4950,8 @@ msgid "予告の期間が過ぎる前に、不可侵や同盟を結ぶ相手へ�
 msgstr "If you declare war on a partner with whom you have non-aggression or alliance before the notice period passes, the order is not stopped, but it becomes a treaty violation."
 
 #: server/templates/web/stocks.html:106
-msgid "予告の次の月に、新しい株を割り引いた値段で売り出します。全部売れたときだけお金が集まり、売れ残れば取りやめになります。"
-msgstr "The month after the announcement, new shares are offered at a discount. The money is raised only if all of them sell; otherwise the offering is cancelled."
+msgid "予告の次の月に、新しい株を割り引いた値段で売り出します。売れた分だけお金が集まり、ほとんど売れなければ取りやめになります。"
+msgstr "The month after the announcement, new shares are offered at a discount. Money is raised for the part that sells; if almost none sell, the offering is cancelled."
 
 #: server/templates/web/help.html:2518
 msgid "予告は当事国のどちらからでも出せます。出した予告は取り消せず、出し直しもできません。"
@@ -6562,8 +6562,8 @@ msgid "全部任せる: 「命令はあなたの判断で出してかまいま�
 msgstr "Leave everything: write \"You may issue orders at your own judgment.\""
 
 #: server/templates/web/help.html:1809
-msgid "全部売れたときだけお金が集まります。売れ残れば取りやめになり、%(n)s か月は出し直しません。"
-msgstr "The money is raised only if all the shares sell. If some remain unsold, the offering is cancelled and not repeated for %(n)s months."
+msgid "売れた分だけ新しい株を出して、その分のお金が集まります。売れたのが売り出した株の %(m)s%% に届かなければ取りやめです。売れ残りや取りやめの後、%(n)s か月は出し直しません。"
+msgstr "New shares are issued only for the part that sells, and that much money is raised. If less than %(m)s%% of the offered shares sell, the offering is cancelled. After unsold shares or a cancellation, it is not repeated for %(n)s months."
 
 #: server/web/reports.py:1244
 #: server/templates/web/help.html:657
@@ -7791,8 +7791,8 @@ msgid "取引所が動いていない月（職員がいない・止まってい�
 msgstr "In a month when the exchange is not operating (no staff, stopped, or destroyed), there is no trading and no offering, and prices stay as they were."
 
 #: server/templates/web/help.html:1790
-msgid "取引所の収入は、売り買いの代金の %(fee)s%%（買い手と売り手のそれぞれ）の手数料と、上場の料金です。民間の取引所は、手数料で賃金を払えない月が %(n)s か月続くと閉じます。"
-msgstr "The exchange earns a fee of %(fee)s%% of each trade (from both buyer and seller) and listing fees. A private exchange closes after %(n)s consecutive months in which its fees do not cover wages."
+msgid "取引所の収入は、売り買いの代金の %(fee)s%%（買い手と売り手のそれぞれ）の手数料と、上場の料金、上場を続ける料金（時価総額の年 %(a)s%% を毎月に分けて）です。民間の取引所は、収入で賃金を払えない月が %(n)s か月続くと閉じます。"
+msgstr "The exchange earns a fee of %(fee)s%% of each trade (from both buyer and seller), listing fees, and an ongoing listing fee (%(a)s%% of market capitalization per year, charged monthly). A private exchange closes after %(n)s consecutive months in which its income does not cover wages."
 
 #: server/web/stocks_view.py:70
 msgid "取引所を置く場所がありません（首都の近くに空いたオフィス街か、区画のない平地が要ります）。"
@@ -14838,8 +14838,8 @@ msgid "株はあっても預金の尽きた資本家階級も、飢えていれ�
 msgstr "Even a capitalist class with shares but exhausted deposits receives mutual support if starving."
 
 #: server/templates/web/help.html:1799
-msgid "株は月に 1 回、銘柄ごとに売りと買いの注文を集めて 1 つの値段で売り買いします。値段が 1 か月に動くのは、前の月の ±%(b)s%% までです。"
-msgstr "Shares trade once a month: for each stock, buy and sell orders are collected and matched at a single price. The price can move at most ±%(b)s%% from the previous month."
+msgid "株は月に 1 回、銘柄ごとに売りと買いの注文を集めて 1 つの値段で売り買いします。値段が 1 か月に動くのは、前の月の ±%(b)s%% までです。上場した月と、値段の付かない月をはさんだ後の月は幅が広がります（最大 ±%(i)s%%）。"
+msgstr "Shares trade once a month: for each stock, buy and sell orders are collected and matched at a single price. The price can move at most ±%(b)s%% from the previous month. The band is wider in the listing month and in the month after months with no price (up to ±%(i)s%%)."
 
 #: server/templates/web/stocks.html:35
 msgid "株を売り買いするのは家計と企業です。政府は、取引所を開く・許す、金利や税で値段に働きかける、企業を時価で国有化する、という形で関わります。"
@@ -14904,8 +14904,8 @@ msgid "株式市場"
 msgstr "Stock Market"
 
 #: server/web/mcp.py:255
-msgid "株式市場（株式市場のある世界だけ。enabled が偽なら、この世界にはない。証券取引所 exchange（ないときは、民間の取引所がまだ開かないわけ block_text）・株価指数 index・時価総額と年の GDP に対する割合 cap_to_gdp・株主の内訳 holders・銘柄の表 firms（値段 price・前の月からの上げ下げ change（%）・時価総額・株価収益率 per・株価純資産倍率 pbr・配当の利回り dividend_yield（%）・この月に受け渡した株数 volume・月々の値段 chart・株主 holders・予告した公募 offering）・公募の予定 offerings・上場の条件を満たすまだ上場していない企業の数 candidates。持ち主には、国営の取引所を開く命令 open_stock_exchange と、混合経済で民間の取引所を許す命令 grant_exchange_license を出せるかとそのわけ policy）"
-msgstr "Stock market (only in worlds that have one; if enabled is false, this world has none. The stock exchange exchange (when there is none, block_text says why a private exchange has not opened yet), the stock index index, market capitalization and its share of annual GDP cap_to_gdp, shareholder breakdown holders, the stock table firms (price, month-on-month change change (%), market capitalization, price-to-earnings ratio per, price-to-book ratio pbr, dividend yield dividend_yield (%), shares traded this month volume, monthly prices chart, shareholders holders, announced offering offering), announced offerings offerings, and the number of unlisted firms that meet the listing requirements candidates. The owner also gets policy: whether the orders open_stock_exchange (open a state exchange) and grant_exchange_license (license a private exchange in a mixed economy) can be issued, and why not)"
+msgid "株式市場（株式市場のある世界だけ。enabled が偽なら、この世界にはない。証券取引所 exchange（ないときは、民間の取引所がまだ開かないわけ block_text）・株価指数 index・時価総額と年の GDP に対する割合 cap_to_gdp・株主の内訳 holders・銘柄の表 firms（値段 price・前の月からの上げ下げ change（%）・時価総額・株価収益率 per・株価純資産倍率 pbr・配当の利回り dividend_yield（%）・この月に受け渡した株数 volume・月々の値段 chart・株主 holders・予告した公募 offering）・公募の予定 offerings。持ち主には、上場の条件を満たすまだ上場していない企業の数 candidates、上場の審査が見る利益の記録の月数 records（months が needed に届くまで上場する企業はない。記録は株式市場が始まった月から付く。計画経済の島には出ない）、国営の取引所を開く命令 open_stock_exchange と、混合経済で民間の取引所を許す命令 grant_exchange_license を出せるかとそのわけ policy）"
+msgstr "Stock market (only in worlds that have one; if enabled is false, this world has none. The stock exchange exchange (when there is none, block_text says why a private exchange has not opened yet), the stock index index, market capitalization and its share of annual GDP cap_to_gdp, shareholder breakdown holders, the stock table firms (price, month-on-month change change (%), market capitalization, price-to-earnings ratio per, price-to-book ratio pbr, dividend yield dividend_yield (%), shares traded this month volume, monthly prices chart, shareholders holders, announced offering offering), and announced offerings offerings. The owner also gets: the number of unlisted firms that meet the listing requirements candidates; the months of earnings records the listing review looks at records (no firm lists until months reaches needed; records start in the month the stock market begins; not shown for a planned economy); and policy: whether the orders open_stock_exchange (open a state exchange) and grant_exchange_license (license a private exchange in a mixed economy) can be issued, and why not)"
 
 #: hakoniwa_core/economy/shares.py:142
 msgid "株数が負の名簿では分けられない"
@@ -23739,3 +23739,11 @@ msgstr "/"
 #: server/templates/web/top.html:8
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
 msgstr "— A miniature garden of economics: grow an island nation's industry and population —"
+
+#: server/templates/web/help.html
+msgid "上場の審査が見る利益の記録は、株式市場が始まった月から付き始めます。株式市場のない頃からある世界では、始まってから %(n)s か月たつまで上場する企業はありません（国営の取引所を先に開いても同じです）。"
+msgstr "The earnings records that the listing review looks at start in the month the stock market begins. In a world that existed before the stock market, no firm lists until %(n)s months have passed (even if a state exchange is opened first)."
+
+#: server/templates/web/stocks.html
+msgid "上場の審査は、直近 %(k)s か月の利益の記録を見ます。この島の企業の記録は、いま %(n)s か月分です（株式市場が始まった月から付き始めます）。そろうまで上場する企業はありません。"
+msgstr "The listing review looks at the last %(k)s months of earnings records. Firms on this island have %(n)s months so far (records start in the month the stock market begins). No firm lists until the records are complete."

@@ -307,7 +307,7 @@ def test_hungry_villagers_feed_themselves_instead_of_working(game, warmed):
     world = copy.deepcopy(warmed)
     calm = copy.deepcopy(world)
     island = island_of(world, "market")
-    before = sum(f.workers for f in island.facilities if f.kind == "farm")
+    before = {(f.x, f.y): f.workers for f in island.facilities if f.kind == "farm"}
     island.economy.households[GENERAL][FED] = 500
     run(game, world, 1)
     run(game, calm, 1)
@@ -318,9 +318,16 @@ def test_hungry_villagers_feed_themselves_instead_of_working(game, warmed):
     # 農場は畑に戻った人の分を減らさない。比べるのは前のターンの人数か、飢えのない世界の人数の
     # 少ない方（飢えのない世界で農場がちょうど人を増やすターンだと、飢えた世界では畑に戻った村の人
     # の代わりに、賃金の高い工場が町の失業者を先に雇い、農場は増やせない。#247 の世界）
-    calm_farms = sum(f.workers for f in island_of(calm, "market").facilities if f.kind == "farm")
-    farms = sum(f.workers for f in island.facilities if f.kind == "farm")
-    assert farms >= 0.9 * min(before, calm_farms)
+    # 農場ごとに比べる（合わせた人数で比べると、どちらの世界でも人を減らした農場と、飢えのない世界で
+    # だけ人を雇い始めた農場が混ざる。株式市場が既定で入になり、41 ターン目がそのターンになった）
+    calm_farms = {
+        (f.x, f.y): f.workers for f in island_of(calm, "market").facilities if f.kind == "farm"
+    }
+    hungry_farms = {(f.x, f.y): f.workers for f in island.facilities if f.kind == "farm"}
+    assert sum(before.values()) > 0
+    # 前のターンにあった農場を基準に見る（飢えた世界でだけ消えた農場も、0 人として比べる）
+    for at, workers in before.items():
+        assert hungry_farms.get(at, 0) >= 0.9 * min(workers, calm_farms.get(at, 0)), at
 
 
 def test_people_back_from_their_fields_do_not_carry_the_market_hunger(game):

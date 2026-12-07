@@ -144,6 +144,13 @@ def band_width(config: GameConfig, rec: dict[str, Any], turn: int) -> int:
     return max(width, min(to_basis(config.get("stocks.ipo_band")), width * months))
 
 
+def tick_width(reference: int, width: int) -> int:
+    """値幅 width（1 万分の 1）を、基準の値段 reference から少なくとも 1 刻みは上下に動ける幅に
+    広げる（SM-09）。値段は整数なので、値段が 1〜4 の株は ±20% の値幅だと切り捨てで上に動けず、
+    下がるだけになる（値段 1 は動かない）。値幅が 1 刻みに満たない株だけ広がる。"""
+    return max(width, -(-BASIS // max(1, reference)))
+
+
 def average_cap(island: IslandState, number: int) -> int | None:
     """上場企業の、直近の月々の値段の平均で数えた時価総額（国有化の値段。SM-22）。1 か月の値段で
     なく平均にするのは、国が値段を一時的に動かして安く買うのを避けるため。上場していない企業・
@@ -325,8 +332,10 @@ def meets_listing(
         return False
     if shares.issued(rec) <= 0 or not co.established(island, config, number, turn):
         return False
-    if worth < shares.issued(rec):
-        return False  # 1 株の純資産が 1 に満たない（値段を付けられない。株をまとめる道は後の段）
+    if worth < shares.issued(rec) * config.get("stocks.listing_share_worth"):
+        # 1 株の純資産が小さすぎる（値段の刻みが粗すぎて、値幅も公募の割引も決まった割合で
+        # 動かせない。現実の取引所の「値段の下限」の上場の基準にあたる。株をまとめる道は後の段）
+        return False
     if not any(f.built for f in co.members(island, number)):
         return False
     months = config.get("stocks.listing_profit_turns")

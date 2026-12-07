@@ -16,11 +16,11 @@ from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules.banking import Banking, in_business
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     context,
     fund_owners,
     give,

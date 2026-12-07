@@ -17,10 +17,10 @@ from hakoniwa_core.modules.companies import FirmsFunds, dissolve
 from hakoniwa_core.modules.firms import EntryExit, nationalize_firm
 from hakoniwa_core.modules.upgrade import Upgrade
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_balance_round7 import market_island, private_members
 from tests.core.test_finance import books_ok, context, open_books
+from tests.core.test_stocks_market import base as base  # noqa: F401
 
 OWNERS_NAME = household(OWNERS)
 GENERAL_NAME = household(GENERAL)
@@ -480,8 +480,10 @@ def test_the_odd_unit_of_a_split_goes_round_the_holders():
 
 def test_pooling_leaves_out_firms_with_other_holders(game, base, monkeypatch):  # noqa: F811
     """共同出資（FM-77）の「資本家階級へ資本を戻す」形は、株主が資本家階級だけの企業に限る
-    （ほかの株主がいる企業は出した企業が株を持つ形にする。SM-17、段 1 の 1d）。"""
+    （株式市場が入なら、ほかの株主がいる企業は出した企業が株を持つ形で入る。SM-17、段 1 の 1d。
+    その形は test_stocks_pool.py。ここは株式市場が切の世界）。"""
     monkeypatch.setitem(game.config.get("firms"), "pool_equity", {"enabled": True, "share": 0.5})
+    monkeypatch.setitem(game.config.get("stocks"), "enabled", False)
     world = copy.deepcopy(base)
     island = market_island(world)
     ctx = context(game, world)
