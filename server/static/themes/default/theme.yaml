@@ -99,6 +99,7 @@ regime_looks:
 sprite_variants:
   facility/trading: 3            # 青いガラスの塔・石の 2 棟・丸い塔
   facility/bank: 3               # 神殿風・今ふうの本店・丸屋根
+  facility/stock_exchange: 2     # 今ふう（ガラスの円筒と株価の表示の輪）・古典様式（高い基壇の円柱と破風）
   facility/department_store: 3   # 石張り（赤白の日よけ）・白い今ふうの店・れんがと丸屋根の塔
   facility/school: 2             # クリームの校舎と白い塔・白い今ふうの校舎と時計塔
   facility/university: 2         # レンガの本館と塔・今ふうのキャンパス
@@ -139,6 +140,7 @@ sprites:
   facility/bank~2: sprites/facility/bank-v2.svg
   facility/bank~3: sprites/facility/bank-v3.svg
   facility/stock_exchange: sprites/facility/stock_exchange.svg
+  facility/stock_exchange~2: sprites/facility/stock_exchange-v2.svg
   facility/building_materials_plant: sprites/facility/building_materials_plant.svg
   facility/consumer_goods_factory: sprites/facility/consumer_goods_factory.svg
   facility/farm: sprites/facility/farm.svg
