@@ -1923,7 +1923,7 @@ class _Round:
                     sells,
                     reference,
                     0 if fixed else width,
-                    lot=lots.lot_of(self.config, self.defs.goods, good),  # MK-52
+                    lot=lots.shipment(self.config, self.defs.goods, good),  # MK-52・MK-53
                 )
                 price = bloc_price(
                     result,
@@ -2766,8 +2766,8 @@ class _Round:
                     self._short_load(buyer, seller, good, qty - domestic)
                 if carried < qty:  # 外国の船（FX-88）でも運べなかった分があった
                     traders.entry(bid.facility, good)["why"] = WHY_SHIPS
-            # 1 つずつ数える財は船ごとに 1 単位の倍だけ積む（MK-52）
-            parts = lots.split(parts, lots.lot_of(self.config, self.defs.goods, good))
+            # 船ごとに 1 単位（1 つずつ数える財は lot）の倍だけ積む（MK-52・MK-53）
+            parts = lots.split(parts, lots.shipment(self.config, self.defs.goods, good))
             parts = [(carrier, q) for carrier, q in parts if q > 0]
             qty = sum(q for _, q in parts)
             if qty <= 0:

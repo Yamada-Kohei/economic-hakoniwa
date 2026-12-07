@@ -37,6 +37,22 @@ def lot_of(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) 
     return size(goods_defs, good) if enabled(config) else 1
 
 
+def shipment(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) -> int:
+    """圏の市場の荷の 1 口の刻み（計算の量。MK-53）: game.yaml の trade.min_shipment（見せる単位。
+    既定 1）と 1 つずつ数える財の lot の大きい方（lot の倍）。圏の市場の板寄せと船ごとの荷はこの
+    倍にそろえるので、1 口は最低でも見せる単位の 1 単位になる。前は割合で分けた端で、木材 0.025
+    m³・石油燃料 0.025 t のような荷が届いていた（2026-12-08 本人「すごく少ない単位で貿易が行われて
+    いる」→「最低の量を決めて端数は次へ」）。届かなかった端は、商社の在庫の目標に足りない分として
+    次のターンの買いに乗る。0 なら lot だけ（前の形）。"""
+    lot = lot_of(config, goods_defs, good)
+    least = float((config.get("trade") or {}).get("min_shipment", 0) or 0)
+    if least <= 0:
+        return lot
+    g = goods_defs.get(good) or {}
+    unit = max(1, round(least * QUANTITY_SCALE / g.get("display_scale", 1)))
+    return max(lot, -(-unit // lot) * lot)
+
+
 def floor(qty: int, lot: int) -> int:
     """qty を lot の倍に切り捨てる。"""
     if lot <= 1:

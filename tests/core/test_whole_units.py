@@ -145,3 +145,15 @@ def test_topped_up_reserve_covers_one_whole_unit(game, base, qty):  # noqa: F811
     Market._whole_buys(island, good, book, MILLI)
     assert book.buys[0][0].quantity == MILLI
     assert party.reserved >= gross_cost(limit, MILLI, freight, tax)
+
+
+def test_bloc_shipments_come_in_whole_shown_units(game):  # noqa: F811
+    """圏の市場の荷の刻み（MK-53）: 見せる単位の 1 単位（display_scale 25 の木材は計算の 40）、1 つ
+    ずつ数える財は lot。trade.min_shipment が 0 なら lot だけ。"""
+    config, goods = copy.deepcopy(game.config), game.defs.goods
+    assert config.get("trade.min_shipment") == 1
+    assert lots.shipment(config, goods, "wood") == MILLI // goods["wood"]["display_scale"]
+    assert lots.shipment(config, goods, "transport_ship") == MILLI
+    config.raw["trade"]["min_shipment"] = 0
+    assert lots.shipment(config, goods, "wood") == 1
+    assert lots.shipment(config, goods, "transport_ship") == MILLI
