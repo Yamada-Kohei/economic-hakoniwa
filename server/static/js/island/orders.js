@@ -24,6 +24,12 @@ const EMPTY_OK = new Set(["grant_bank_license", "open_stock_exchange", "grant_ex
 // 向き: 許可を出すか取り消すか）
 const ONCE = new Set(["open_stock_exchange", "grant_exchange_license", "grant_bank_license"]);
 const sameWay = (a, b) => Boolean(a?.revoke) === Boolean(b?.revoke);
+// 知らせに出す命令の名前。許可の取り消しは、命令の列の文（display.describe_order）と同じく
+// 「名前: 取り消し」にして、許す命令と見分けられるようにする
+const orderName = (defs, kind, payload) => {
+  const name = defs.orders[kind]?.name || kind;
+  return kind === "grant_exchange_license" && payload?.revoke ? `${name}: ${pgettext("証券取引所の許可", "取り消し")}` : name;
+};
 
 /** 解雇の決まり（LB-43）の選ぶ欄: 今の段（決めていなければ経済体制の既定）と、段ごとの決まり。 */
 function dismissalField(p) {
@@ -146,7 +152,7 @@ export class OrderQueue {
    * 送り直す（UI-75）。今の島で実行できなければ、そのわけも this.message に入れる。
    */
   add(kind, payload) {
-    const name = this.defs.orders[kind]?.name || kind;
+    const name = orderName(this.defs, kind, payload);
     this.message = interpolate(gettext("「%(name)s」を保存中です。"), { name }, true);
     this.render();
     return this.send(async () => {
@@ -528,7 +534,7 @@ export class OrderQueue {
       </form>`;
     forms.grant_exchange_license = p.exchange_license
       ? `<form class="actions" data-form="grant_exchange_license">
-        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <strong>${gettext("民間の証券取引所の許可の取り消し")}</strong>
         <p class="hint">${gettext("民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。")}</p>
         <input type="hidden" name="revoke" value="true">
         <button type="submit">${gettext("許可を取り消す（命令に追加）")}</button>

@@ -10,7 +10,7 @@ from typing import Any, NamedTuple
 
 from django.db.models import Q, Sum
 from django.utils import timezone, translation
-from django.utils.translation import gettext, gettext_lazy, gettext_noop
+from django.utils.translation import gettext, gettext_lazy, gettext_noop, pgettext
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, politics, stock, stops
@@ -2354,7 +2354,7 @@ def _describe_finance(kind: str, payload: dict[str, Any], name: str, where: str)
             parts.append(gettext("出店の申請を許す"))
         return f"{name}: " + gettext("・").join(parts)
     if kind == "grant_exchange_license" and payload.get("revoke"):
-        return f"{name}: " + gettext("取り消し")
+        return f"{name}: " + pgettext("証券取引所の許可", "取り消し")
     if kind == "emergency_loan":
         amount = payload.get("amount", 0)
         return f"{name}: {where} " + (

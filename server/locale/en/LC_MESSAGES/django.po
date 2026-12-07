@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 17:13+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 17:34+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1895
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -7788,9 +7788,9 @@ msgstr "For items whose share does not reach the preferred amount, the nutrition
 msgid "取り分は、家計の層ごとに、層の人数の割合で分けます。"
 msgstr "Shares are divided by class of household, in proportion to the number of people in the class."
 
-#: server/web/display.py:2357
 #: server/web/display.py:2361
 #: server/templates/web/military_text.html:28
+#: server/templates/web/world.html:38
 msgid "取り消し"
 msgstr "Cancel"
 
@@ -23828,3 +23828,8 @@ msgstr "/"
 #: server/templates/web/top.html:8
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
 msgstr "— A miniature garden of economics: grow an island nation's industry and population —"
+
+#: server/web/display.py:2357
+msgctxt "証券取引所の許可"
+msgid "取り消し"
+msgstr "Revoke"
