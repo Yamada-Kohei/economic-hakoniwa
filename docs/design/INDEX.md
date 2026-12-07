@@ -173,7 +173,7 @@
 | MK-46 | 作付けは取れるころの見込みの値段で比べる（2026-11-17、掲示板 #1238 の案 A、C… | 決定 | tests/core/test_expected_price.py |
 | MK-47 | 工場の原料の仕入れは在庫の目安まで（2026-11-18、W-285 の 3a、C1 | 決定 | tests/core/test_rules.py |
 | MK-49 | 輸入に頼る原料を多めに持つ（W-331、2026-12-07、本人のカード「輸入の原料を多めに持… | 実装済み・既定は切 | tests/core/test_import_input_stock.py |
-| MK-50 | 買いだけの月の気配に国営の独立採算の施設の買いを数えない（W-333、2026-12-07）: … | 実装済み・既定は切 | tests/core/test_w297_one_sided_price.py |
+| MK-50 | 買いだけの月の気配を国営の独立採算の施設の買いだけが上げたときの歯止め（W-333、2026-1… | 実装済み・既定は切 | tests/core/test_w297_one_sided_price.py |
 | MK-51 | 足りずに作れなかった施設は売れ行きの見込みを下げない（W-332、2026-12-07）: `m`… | 実装済み・既定は入（12-07 測り w332-1207 で線 9 本とも合格） | tests/core/test_keep_estimate_when_short.py |
 
 ## [4 仕事と家計](04-labor.md)
