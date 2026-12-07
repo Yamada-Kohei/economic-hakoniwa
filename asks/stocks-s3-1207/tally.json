@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "script": "tally.py",
+  "run_pattern": "^st-(?P<arm>off|on)-(?P<set>found|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+  "pair_by": [
+    "set",
+    "scenario",
+    "seed"
+  ],
+  "arm": "arm",
+  "lines": [
+    {
+      "id": "st-complete",
+      "label": "stocks-s3: 56 本とも最後まで回る（found 12 + 12、full 16 + 16。計画経済の島・NPC ユーザーの国で止まらない）"
+    },
+    {
+      "id": "st-books",
+      "label": "stocks-s3: 入の全部の組で株主の名簿の壊れが 0、GDP の生産の側と支出の側の差が 1 を超える島×ターンが入で切より多くない"
+    },
+    {
+      "id": "st-owners-short",
+      "label": "stocks-s3: full 16 組で、参入が「資本家階級の預金が足りない」で止まった島×ターンの、組ごとの 入÷切 の中央値が 1.10 以下"
+    },
+    {
+      "id": "st-collapse",
+      "label": "stocks-s3: 崩れの数の合計（full 16 組）が、入で切 +30 の内"
+    },
+    {
+      "id": "st-jobless",
+      "label": "stocks-s3: full 16 組で、失業率の平均（37 ターン目から、島×ターンの平均）の、組ごとの 入−切 の中央値が +0.2 ポイント以下"
+    },
+    {
+      "id": "st-shortage",
+      "label": "stocks-s3: 品切れの島×財×ターン（full 16 組の合計）が、入で切の 1.05 倍以内"
+    },
+    {
+      "id": "st-long",
+      "label": "stocks-s3: 3 ターン以上続いた品切れ（全財、島×財×ターン、full 16 組の合計）が、入で切の 1.05 倍以内"
+    },
+    {
+      "id": "st-growth",
+      "label": "stocks-s3: full 16 組で、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"
+    },
+    {
+      "id": "st-price",
+      "label": "stocks-s3: full 16 組で、最終ターンの物価指数の 入÷切 の中央値が 1.10 以下"
+    },
+    {
+      "id": "st-found-unemployment",
+      "label": "stocks-s3: 建国の 10 年の none・plan のどちらでも、市場・混合の島ごとの 1〜3 年目の失業の平均の中央値が、入 で 切 +0.2 ポイント以下"
+    },
+    {
+      "id": "st-found-deficit",
+      "label": "stocks-s3: 同じ組の none・plan のどちらでも、2〜3 年目の赤字（年の純債務の増え ÷ GDP）の中央値が、入 で 切 +0.5 ポイント以下"
+    },
+    {
+      "id": "st-found-gdp",
+      "label": "stocks-s3: 同じ組で、120 ターン目の島の実質 GDP の 入÷切（同じ組・同じ島どうし）の中央値が、none・plan のどちらでも 0.98 以上"
+    },
+    {
+      "id": "st-trading",
+      "label": "stocks-s3: 入の世界で、取引所が動いていて上場企業のある島×ターンのうち、売買代金がその月の時価総額の 0.1% 以上の月の割合が、found・full のどちらでも 0.8 以上"
+    },
+    {
+      "id": "st-offering",
+      "label": "stocks-s3: 入の世界で、公募の予告のうちお金が集まった（全部か一部売れた）回数の割合が、found で 0.27 より上、full で 0.36 より上（前の測り stocks-s1d-1207 の入は found 35 ÷ 130 = 0.27、full 203 ÷ 570 = 0.36）"
+    }
+  ]
+}
