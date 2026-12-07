@@ -1,0 +1,70 @@
+{
+ "name": "stocks-pop3-1207",
+ "commit": "b022ff186fcae50e1e188fbe2113700a88ab842c",
+ "pool": "any",
+ "files": [
+  "pop3_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pop3-on-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--snaps",
+    "100,120,200,300,315,325,335",
+    "--detail",
+    "300-350",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "350",
+    "--name",
+    "pop3-on-small-s2"
+   ],
+   "summary": [
+    "pop3-on-small-s2.json",
+    "pop3-on-small-s2.pop3.json",
+    "pop3-on-small-s2-t100.snap.json.gz",
+    "pop3-on-small-s2-t120.snap.json.gz",
+    "pop3-on-small-s2-t200.snap.json.gz",
+    "pop3-on-small-s2-t300.snap.json.gz",
+    "pop3-on-small-s2-t315.snap.json.gz",
+    "pop3-on-small-s2-t325.snap.json.gz",
+    "pop3-on-small-s2-t335.snap.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop3-off-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--snaps",
+    "100,200,300",
+    "--detail",
+    "300-350",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "350",
+    "--name",
+    "pop3-off-small-s2"
+   ],
+   "summary": [
+    "pop3-off-small-s2.json",
+    "pop3-off-small-s2.pop3.json",
+    "pop3-off-small-s2-t100.snap.json.gz",
+    "pop3-off-small-s2-t200.snap.json.gz",
+    "pop3-off-small-s2-t300.snap.json.gz"
+   ],
+   "large": []
+  }
+ ]
+}
