@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^ms-(?P<arm>off|on)-(?P<set>found|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "ms-tiny",
+   "label": "MK-53: full 16 組で、37 ターン目から着いた荷のうち見せる単位で 1 単位に満たない荷の数が、入で切の 0.2 倍以下"
+  },
+  {
+   "id": "ms-volume",
+   "label": "MK-53: full 16 組で、37 ターン目から着いた量の合計が、入で切の 0.97 倍以上"
+  },
+  {
+   "id": "ms-shortage",
+   "label": "MK-53: 品切れの島×財×ターン（full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "ms-long",
+   "label": "MK-53: 3 ターン以上続いた品切れ（全財、島×財×ターン、full 16 組の合計）が、入で切の 1.05 倍以内"
+  },
+  {
+   "id": "ms-growth",
+   "label": "MK-53: full 16 組で、同じ組・同じ島どうしの実質 GDP（最後の 100 ターンの平均）の 入÷切 の中央値と、組ごとの最終ターンの人口の 入÷切 の中央値が、どちらも 0.98 以上"
+  },
+  {
+   "id": "ms-price",
+   "label": "MK-53: full 16 組で、最終ターンの物価指数の 入÷切 の中央値が 1.10 以下"
+  },
+  {
+   "id": "ms-collapse",
+   "label": "MK-53: 崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  }
+ ]
+}
