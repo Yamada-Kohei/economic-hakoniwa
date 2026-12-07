@@ -1,0 +1,57 @@
+diff --git a/game.yaml b/game.yaml
+index 32b28f0a3..146e3bf42 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -272,6 +272,10 @@ market:
+   # W-330: 売りのない月に買いの指値だけの気配で値段を上げるのは、作る・輸入する・参入する売り手の候補が
+   # 1 つでもいるときだけ。誰も売れない財（売り手のいない輸送船）が 1 か月 1 割ずつ上がり続けた
+   quote_rise_needs_supplier: false
++  # W-333: 買いだけの月の気配に、国営の独立採算の施設の買いを数えない（国庫直轄と同じ）。足りない分を
++  # 政府の出資で埋めてもらえるので、売り手のいない石炭・鋼鉄・化学品を値幅の上端で買い続け、気配だけで
++  # 毎月 1 割ずつ上がり、出資の国債を中央銀行が引き受けてお金の量が 433 兆まで膨らんだ（small 種 2）
++  quote_without_state_firms: false
+   # W-330 の 3 回目（2026-12-05）: 海運業は、前の月に島の市場に船の売りが無く、入っている圏にも売りが
+   # 無いとき、船を値幅の上端でなく今の値段で買いに出る（誰も売らない船の値段が毎月 1 割上がらない）。
+   # 12-06 測り w330-ship-bid-1205（44 本）で線 7 本とも合格して入に: 9% 以上の上がりが 12 か月続く島×財
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index ebb704e2d..64e9145a7 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -79,6 +79,7 @@ from hakoniwa_core.economy import (
+     is_stopped,
+     is_transport,
+     needs,
++    owner_entity,
+     payer_of,
+     power_fuel,
+     productivity,
+@@ -5791,10 +5792,16 @@ class Market(IslandStage):
+         result: auction.Result,
+         demand: int,
+     ) -> int | None:
+-        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。"""
++        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。
++
++        買いだけの月は、国庫直轄の買い（払い手が政府）を数えない。market.quote_without_state_firms
++        が入なら、国営の独立採算の施設の買いも数えない（W-333。足りない分を政府の出資で埋めて
++        もらえるので、売り手のいない財でも値幅の上端で買い続け、気配だけで値段が毎月 1 割ずつ
++        上がった。その財の値段は、作る・輸入する・参入する売り手の候補の値段で探る）。"""
+         if result.volume > 0 or any(Market._controls(island, ctx, good)):
+             return None
+         if demand > 0 and result.supply <= 0:
++            no_state = bool(ctx.config.get("market").get("quote_without_state_firms", False))
+             target = max(
+                 (
+                     order.limit
+@@ -5803,6 +5810,11 @@ class Market(IslandStage):
+                     and order.quantity > 0
+                     and not party.fuel_reserve
+                     and party.payer.entity != ledger.GOV
++                    and not (
++                        no_state
++                        and party.facility is not None
++                        and owner_entity(party.facility) == ledger.GOV
++                    )
+                     and (party.kind != MERCHANT or order.limit >= result.price)
+                 ),
+                 default=None,
