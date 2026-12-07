@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
-from hakoniwa_core import ledger, stock
+from hakoniwa_core import ledger, lots, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
@@ -1301,7 +1301,17 @@ class _Round:
     def _fulfil(self, c: dict[str, Any], seller: IslandState, buyer: IslandState) -> None:
         good, price, currency = c["good"], c["price"], c["currency"]
         want = c["qty"]
-        limits = {"goods": stock.total(seller.warehouse, good)}
+        lot = lots.lot_of(self.config, self.defs.goods, good)
+        if lot > 1:
+            # 1 つずつ数える財（MK-52）は 1 単位の倍だけ届ける。1 ターン 0.5 隻の契約は端を持ち
+            # 越し、2 ターンに 1 隻届ける。倉庫の端の 0.4 隻は送れない
+            total = want + c.get(lots.CARRY, 0)
+            want = lots.floor(total, lot)
+            if total > want:
+                c[lots.CARRY] = total - want
+            else:
+                c.pop(lots.CARRY, None)
+        limits = {"goods": lots.floor(stock.total(seller.warehouse, good), lot)}
         if price > 0:
             own = funds.available(buyer, gov_payer())
             if buyer.id == currency:
@@ -1329,6 +1339,7 @@ class _Round:
         limits["port"] = min(self._port_room(seller, good), self._landing_room(buyer, good))
         qty = min(want, *limits.values())
         qty = max(0, qty)
+        qty = lots.floor(qty, lot)  # 1 つずつ数える財は 1 単位の倍だけ届ける（MK-52）
         if qty < want:
             why = min(limits, key=lambda k: limits[k])
             if why == "ships" and port_of(buyer, self.config) is not None:
@@ -1350,7 +1361,7 @@ class _Round:
         c["short"] = want - qty
         if qty <= 0:
             return
-        own = qty if own_room is None else min(qty, own_room)
+        own = qty if own_room is None else lots.floor(min(qty, own_room), lot)
         if own < qty and port_of(buyer, self.config) is not None:
             # 外国の船に回した分も、自分の船が足りなかった分に数える（海運業の買う見込みは変えない）
             self.islands[buyer.id].ship_short = True
@@ -1907,7 +1918,13 @@ class _Round:
                     continue
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
-                result = auction.clear(buys, sells, reference, 0 if fixed else width)
+                result = auction.clear(
+                    buys,
+                    sells,
+                    reference,
+                    0 if fixed else width,
+                    lot=lots.lot_of(self.config, self.defs.goods, good),  # MK-52
+                )
                 price = bloc_price(
                     result,
                     buys,
@@ -2749,6 +2766,8 @@ class _Round:
                     self._short_load(buyer, seller, good, qty - domestic)
                 if carried < qty:  # 外国の船（FX-88）でも運べなかった分があった
                     traders.entry(bid.facility, good)["why"] = WHY_SHIPS
+            # 1 つずつ数える財は船ごとに 1 単位の倍だけ積む（MK-52）
+            parts = lots.split(parts, lots.lot_of(self.config, self.defs.goods, good))
             parts = [(carrier, q) for carrier, q in parts if q > 0]
             qty = sum(q for _, q in parts)
             if qty <= 0:

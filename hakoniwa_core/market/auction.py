@@ -95,6 +95,7 @@ def clear(
     allocate: Allocate = by_priority,
     bounds: tuple[int, int] | None = None,
     allocate_buys: Allocate | None = None,
+    lot: int = 1,
 ) -> Result:
     """板寄せで約定価格と注文ごとの約定量を決める。
 
@@ -102,7 +103,12 @@ def clear(
     例: 銀行間の金利は政策金利 ± 1%。計画経済の公定価格は下端と上端を同じにする）。
     allocate_buys を渡すと、買いが余ったときの割当ルールをそれにする（計画経済の割当の順位と配給。
     hakoniwa_core/economy/plan.py）。
+    lot（1 より大きいとき。1 つずつ数える財、MK-52）を渡すと、注文の量を lot の倍に切り捨て、
+    約定量も lot の倍で配る（0.041 隻のような端を約定させない）。量が 0 になった注文は値段と気配を
+    決めるのに使わない。
     """
+    if lot > 1:
+        return _clear_lots(buys, sells, reference, width, cap, allocate, bounds, allocate_buys, lot)
     low, high = bounds if bounds is not None else band(reference, width, cap)
     demand = sum(o.quantity for o in buys)
     supply = sum(o.quantity for o in sells)
@@ -159,6 +165,63 @@ def clear(
         result.bought = _fill_all(len(buys), buy_side)
         result.sold = _fill_long(len(sells), sell_side, volume, price == low, allocate)
     return result
+
+
+def _clear_lots(
+    buys: Sequence[Order],
+    sells: Sequence[Order],
+    reference: int,
+    width: int,
+    cap: int | None,
+    allocate: Allocate,
+    bounds: tuple[int, int] | None,
+    allocate_buys: Allocate | None,
+    lot: int,
+) -> Result:
+    """lot 単位の板寄せ: 量を lot で割った数（1 単位 = 1）で板寄せし、量を lot 倍に戻す。値段は
+    そのまま。量が 0 の注文は外して板寄せし、約定量 0 で元の並びに戻す。"""
+
+    def units(o: Order) -> int:
+        return max(0, o.quantity) // lot
+
+    b_keep = [i for i, o in enumerate(buys) if units(o) > 0]
+    s_keep = [i for i, o in enumerate(sells) if units(o) > 0]
+
+    def mapped(rule: Allocate, keep: list[int]) -> Allocate:
+        # 割当ルールは元の注文の番号を見る（計画経済の順位と層。economy/plan.py の allocator）
+        def run(volume: int, side: Sequence[tuple[int, int, int]]) -> dict[int, int]:
+            back = {keep[k]: k for k, _, _ in side}
+            got = rule(volume, [(keep[k], q, p) for k, q, p in side])
+            return {back[i]: q for i, q in got.items()}
+
+        return run
+
+    inner = clear(
+        [Order(units(buys[i]), buys[i].limit, buys[i].priority) for i in b_keep],
+        [Order(units(sells[i]), sells[i].limit, sells[i].priority) for i in s_keep],
+        reference,
+        width,
+        cap,
+        mapped(allocate, s_keep),
+        bounds,
+        mapped(allocate_buys or allocate, b_keep),
+    )
+    bought = [0] * len(buys)
+    sold = [0] * len(sells)
+    for k, i in enumerate(b_keep):
+        bought[i] = inner.bought[k] * lot
+    for k, i in enumerate(s_keep):
+        sold[i] = inner.sold[k] * lot
+    return Result(
+        price=inner.price,
+        volume=inner.volume * lot,
+        demand=inner.demand * lot,
+        supply=inner.supply * lot,
+        low=inner.low,
+        high=inner.high,
+        bought=bought,
+        sold=sold,
+    )
 
 
 def _fill_all(n: int, side: list[tuple[int, int, int, int]]) -> list[int]:

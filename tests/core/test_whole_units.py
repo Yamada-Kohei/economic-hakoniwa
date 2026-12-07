@@ -1,0 +1,129 @@
+"""1 つずつ数える財を 1 単位ずつ売り買いする（MK-52。2026-12-08 本人「小数点以下で売られるって
+意味わかんなくない」「自動車も同じようにしてほしい」）: 板寄せの約定は 1 単位の倍、施設の作る量は
+作りかけを持ち越し、1 単位に満たない買いは買い手ごとに持ち越す（hakoniwa_core/lots.py）。
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from hakoniwa_core import lots, stock
+from hakoniwa_core.economy import Payer, facility_entity
+from hakoniwa_core.market.auction import Order, clear
+from hakoniwa_core.modules.market import Book, Market, Party
+from hakoniwa_core.trade import orders
+from hakoniwa_core.units import QUANTITY_SCALE
+from tests.core.test_ship_orders import _setup
+from tests.core.test_ship_orders import base as base  # noqa: F401
+from tests.core.test_ship_orders import game as game  # noqa: F401
+
+MILLI = QUANTITY_SCALE
+
+
+def test_lot_sizes_come_from_goods_definitions(game):
+    goods = game.defs.goods
+    assert lots.size(goods, "transport_ship") == MILLI
+    assert lots.size(goods, "automobile") == MILLI
+    assert lots.size(goods, "auto_parts") == MILLI
+    assert lots.size(goods, "steel") == 1  # 重さの財はそろえない
+    assert lots.lot_of(game.config, goods, "automobile") == MILLI
+    off = copy.deepcopy(game.config)
+    off.raw["market"]["whole_units"] = False
+    assert lots.lot_of(off, goods, "automobile") == 1
+
+
+def test_auction_fills_whole_lots_only():
+    # 前は 0.4 隻の買いと 0.13 隻の売りで 0.13 隻が約定した
+    tiny = clear([Order(400)], [Order(130)], 100, lot=MILLI)
+    assert tiny.volume == 0 and tiny.bought == [0] and tiny.sold == [0]
+    # 3 隻の売りを、2.6 隻と 1.4 隻の買い（同じ順位）に分ける: どれも 1 隻の倍
+    result = clear([Order(2600), Order(1400)], [Order(3000)], 100, lot=MILLI)
+    assert result.volume == 3 * MILLI
+    assert sum(result.bought) == 3 * MILLI
+    assert all(q % MILLI == 0 for q in result.bought + result.sold)
+    # 1 単位に満たない注文は値段も決めない（約定の値段は残りの注文で決まる）
+    priced = clear([Order(500, 200), Order(MILLI, 105)], [Order(MILLI, 95)], 100, lot=MILLI)
+    assert priced.bought == [0, MILLI] and priced.price in (95, 105)
+
+
+def test_auction_lot_keeps_order_numbers_for_custom_allocation():
+    seen = []
+
+    def rule(volume, side):
+        seen.extend(i for i, _, _ in side)
+        return {i: min(q, volume) if i == side[-1][0] else 0 for i, q, _ in side}
+
+    result = clear(
+        [Order(300), Order(2000), Order(2000)],
+        [Order(MILLI)],
+        100,
+        allocate_buys=rule,
+        lot=MILLI,
+    )
+    assert sorted(seen) == [1, 2]  # 1 単位に満たない 0 番は外し、番号は元の並びのまま
+    assert result.bought == [0, 0, MILLI]
+
+
+def test_work_in_progress_turns_into_whole_units():
+    class F:
+        economy: dict = {}
+
+    f = F()
+    f.economy = {}
+    done = [lots.finish(f, "transport_ship", 250, MILLI) for _ in range(5)]
+    assert done == [0, 0, 0, MILLI, 0]  # 1/4 隻ずつ作って 4 ターン目に 1 隻仕上がる
+    assert lots.wip(f, "transport_ship") == 250
+    assert lots.finish(f, "steel", 250, 1) == 250  # そろえない財はそのまま
+
+
+def test_small_buys_add_up_to_one_unit():
+    carried, placed = 0, []
+    for _ in range(10):
+        whole, carried = lots.whole_order(carried, 100, MILLI)  # 毎ターン 0.1 隻
+        placed.append(whole)
+    assert placed == [0] * 9 + [MILLI]
+    assert carried == 0
+
+
+def test_market_carries_small_buys_per_buyer(game, base):  # noqa: F811
+    world, island, f, yard = _setup(game, base)
+    good = "transport_ship"
+    payer = Payer(facility_entity(f.id))  # お金のある海運業
+    book = Book()
+    party = Party("facility", f"fac:{f.id}", payer)
+    book.buys.append((Order(100, 1000), party))
+    for turn in range(9):
+        book.buys[0] = (Order(100, 1000), party)
+        Market._whole_buys(island, good, book, MILLI)
+        assert book.buys[0][0].quantity == 0, turn
+    book.buys[0] = (Order(100, 1000), party)
+    party.reserved = 100  # 0.1 隻分の取り置き。1 隻にするには 10 倍要る
+    Market._whole_buys(island, good, book, MILLI)
+    assert book.buys[0][0].quantity == MILLI
+    assert party.reserved == 1000
+    # 注文を出さなかったターンは持ち越しを消す
+    Market._whole_buys(island, good, Book(), MILLI)
+    assert not lots.carry_table(island, good)
+
+
+def test_yard_counts_work_in_progress_toward_the_order(game, base):  # noqa: F811
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    yard.economy[lots.WIP] = {good: 750}  # 3/4 隻作ったが、まだ在庫にない
+    stock.add(yard.stock, good, MILLI, turn, game.defs.goods)  # 売れ残りの 1 隻
+    orders.run(island, game.defs, config, turn + 1)
+    assert order["qty"] == 2 * MILLI
+    assert order["built"] == 1750  # 在庫の 1 隻と作りかけの 3/4 隻
+    # 取り置くのは在庫の分だけ（作りかけは在庫にない）。在庫の 1 隻は売りに出さない
+    assert orders.reserved(config, yard, good) == MILLI
+
+
+@pytest.mark.parametrize("good", ["automobile", "transport_ship"])
+def test_lot_goods_documented_in_goods_yaml(game, good):
+    assert game.defs.goods[good]["lot"] == 1
