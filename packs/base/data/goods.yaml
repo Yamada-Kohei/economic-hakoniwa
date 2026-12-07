@@ -12,7 +12,8 @@
 #   0 は自分で航海して届く物（輸送船）
 # lot: 1 つずつ数える財の売り買いの単位（見せる単位の量。1 = 1 隻・1 台・1 組）。市場・圏の市場・契約で
 #   動く量をこの倍にそろえ、施設が作る量は作りかけを持ち越して仕上がった分だけ在庫に入れる（MK-52。
-#   game.yaml の market.whole_units が入のとき）
+#   game.yaml の market.whole_units が入のとき）。輸送船にはまだ書かない（1 隻単位にすると造船所のない島の海運業が
+#   船を買えず、測り mk5253-1208 で市場経済の場面の船団が 3 割減った。注文で買う形に作り直してから）
 # fx_priority: 計画経済の国営の商社が少ない外貨を使う順（1 が先。FX-76）。1 燃料と主食、2 設備（機械・鋼鉄・建材など）、
 #   3 原料と部品、4 消費財。島の外へ運べる財に書く。市場経済・混合経済の島の商社は使わない
 # need: 家計にとっての種類（フェーズ3-2）。necessity 必需品（食べ物・電力・衣料）、luxury ぜいたく品、
@@ -31,7 +32,7 @@ food:               {tier: 3, unit: ton, display_scale: 25, shelf_life: 6, consu
 machinery:          {tier: 3, unit: piece, display_scale: 25, freight_weight: 5, fx_priority: 2}
 consumer_goods:     {tier: 3, unit: item, display_scale: 25, consumer: true, freight_weight: 0.05, need: luxury, fx_priority: 4}
 electricity:        {tier: 2, unit: megawatt_hour, display_scale: 25, shelf_life: 0, consumer: true, need: necessity}
-transport_ship:     {tier: 3, unit: ship, lot: 1, freight_weight: 0, fx_priority: 2}   # 輸送船（フェーズ3-1）。海運業が設備として使う
+transport_ship:     {tier: 3, unit: ship, freight_weight: 0, fx_priority: 2}   # 輸送船（フェーズ3-1）。海運業が設備として使う
 # フェーズ3-2: 鉱業資源の原油・ボーキサイト、中間財の燃料・化学品・アルミ、作物の綿・嗜好品、肉、衣料・自動車
 crude_oil:          {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 1}
 bauxite:            {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 3}

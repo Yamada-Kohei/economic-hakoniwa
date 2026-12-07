@@ -24,7 +24,7 @@ MILLI = QUANTITY_SCALE
 
 def test_lot_sizes_come_from_goods_definitions(game):
     goods = game.defs.goods
-    assert lots.size(goods, "transport_ship") == MILLI
+    assert lots.size(goods, "transport_ship") == 1  # 輸送船はまだそろえない（mk5253-1208）
     assert lots.size(goods, "automobile") == MILLI
     assert lots.size(goods, "auto_parts") == MILLI
     assert lots.size(goods, "steel") == 1  # 重さの財はそろえない
@@ -124,7 +124,7 @@ def test_yard_counts_work_in_progress_toward_the_order(game, base):  # noqa: F81
     assert orders.reserved(config, yard, good) == MILLI
 
 
-@pytest.mark.parametrize("good", ["automobile", "transport_ship"])
+@pytest.mark.parametrize("good", ["automobile", "auto_parts"])
 def test_lot_goods_documented_in_goods_yaml(game, good):
     assert game.defs.goods[good]["lot"] == 1
 
@@ -151,9 +151,9 @@ def test_bloc_shipments_come_in_whole_shown_units(game):  # noqa: F811
     """圏の市場の荷の刻み（MK-53）: 見せる単位の 1 単位（display_scale 25 の木材は計算の 40）、1 つ
     ずつ数える財は lot。trade.min_shipment が 0 なら lot だけ。"""
     config, goods = copy.deepcopy(game.config), game.defs.goods
-    assert config.get("trade.min_shipment") == 1
-    assert lots.shipment(config, goods, "wood") == MILLI // goods["wood"]["display_scale"]
-    assert lots.shipment(config, goods, "transport_ship") == MILLI
-    config.raw["trade"]["min_shipment"] = 0
+    assert config.get("trade.min_shipment") == 0  # 既定は切（mk5253-1208）
     assert lots.shipment(config, goods, "wood") == 1
-    assert lots.shipment(config, goods, "transport_ship") == MILLI
+    assert lots.shipment(config, goods, "automobile") == MILLI
+    config.raw["trade"]["min_shipment"] = 1
+    assert lots.shipment(config, goods, "wood") == MILLI // goods["wood"]["display_scale"]
+    assert lots.shipment(config, goods, "automobile") == MILLI
