@@ -561,19 +561,9 @@ def overview(data: dict[str, Any], stats: dict[str, float], currency: str) -> di
     return out
 
 
-# 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
-# 残る（新しい記録では圏の市場の分も実際の相手の国ごとに出る。12 ターンで消える）
-PARTNER_LABELS = {
-    "bloc": gettext_lazy("圏の市場（相手は混ざる）"),
-    "merchant": gettext_lazy("海外の商人"),
-    "foreign_carrier": gettext_lazy("外国の船"),  # FX-88
-}
-# 経路の表示名（#5605）
-ROUTE_LABELS = {
-    "bloc": gettext_lazy("圏の市場"),
-    "contract": gettext_lazy("二国間契約"),
-    "merchant": gettext_lazy("海外の商人"),
-}
+# 貿易の相手と経路の表示名（#5455・#5605）。統計の表示名（reports.stat_label）と同じ物を使う
+PARTNER_LABELS = reports.PARTNER_LABELS
+ROUTE_LABELS = reports.ROUTE_LABELS
 
 
 def _partner_route_parts(name: str) -> tuple[str, str, str]:

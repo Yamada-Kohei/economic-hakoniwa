@@ -11,6 +11,7 @@ const bars = [{ textContent: "" }];
 // /jsi18n/ のカタログ（Django の JavaScriptCatalog）と同じ動きの代わり。訳が無い文言は原文のまま出る。
 globalThis.gettext = (msgid) => msgid;
 globalThis.ngettext = (one, _many, _n) => one;
+globalThis.pgettext = (_context, msgid) => msgid;
 globalThis.interpolate = (fmt, obj, named) =>
   named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt;
 
@@ -55,7 +56,7 @@ function server(asks = []) {
 
 function queue(options = { forms: [] }) {
   const el = { dataset: { url: "/api/islands/1/orders" }, addEventListener() {}, innerHTML: "", querySelector: () => null };
-  const defs = { orders: { demolish: { name: "取り壊し", admin_cost: 1 }, rename_island: { name: "名前", admin_cost: 0 } }, goods: {} };
+  const defs = { orders: { demolish: { name: "取り壊し", admin_cost: 1 }, rename_island: { name: "名前", admin_cost: 0 }, grant_exchange_license: { name: "民間の証券取引所の許可", admin_cost: 1 } }, goods: {} };
   return new OrderQueue(el, defs, null, options);
 }
 
@@ -143,6 +144,11 @@ test("1 度だけ出せばよい命令は、続けて押しても 1 つしか足
   q.add("grant_exchange_license", { revoke: false });
   await q.add("grant_exchange_license", { revoke: true }); // 取り消しは別の命令
   assert.equal(posts(), 3);
+  // 取り消しの知らせは「名前: 取り消し」で、許す命令と見分けられる
+  assert.equal(q.message, "「民間の証券取引所の許可: 取り消し」を命令に追加しました。");
+  await q.add("grant_exchange_license", { revoke: true });
+  assert.equal(posts(), 3);
+  assert.equal(q.message, "「民間の証券取引所の許可: 取り消し」は、もう命令の列に入っています。");
   await q.add("grant_bank_license", {});
   await q.add("grant_bank_license", {});
   assert.equal(posts(), 4);

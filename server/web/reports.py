@@ -35,6 +35,7 @@ from hakoniwa_core.modules.market import BUYER_GROUPS
 from hakoniwa_core.modules.population import (
     HAPPINESS_PARTS,
     SETTLE_PARTS,
+    subsistence_good,
     subsistence_persons,
     tile_jobless,
 )
@@ -168,6 +169,17 @@ _EXTRA_STATS = [
     ("freight.surcharge", gettext_lazy("運賃の割り増し（運送業の人手不足）"), "ratio"),
     ("loans.write_off", gettext_lazy("貸倒損失（1ターン）"), "money"),
     ("power.used", gettext_lazy("電力供給量"), "good:electricity"),
+    # 家計が電気を使えたか（UI-89）。どれも 0〜1 の割合
+    (
+        "power.short_supply",
+        gettext_lazy("電気の要る量のうち、発電が足りずに届かなかった割合"),
+        "%",
+    ),
+    (
+        "power.household_unaffordable",
+        gettext_lazy("家計の電気の要る量のうち、料金を払えずに使えなかった割合"),
+        "%",
+    ),
     ("food.need", gettext_lazy("食料需要量"), "good:food"),
     ("food.supplied", gettext_lazy("食料供給量"), "good:food"),
     ("education.goal", gettext_lazy("就学率（稼働している学校の収容定員から）"), "percent"),
@@ -179,11 +191,21 @@ _EXTRA_STATS = [
     ("engineers.trained", gettext_lazy("技術者の新規養成数（1ターン）"), gettext_lazy("人")),
     ("engineers.retired", gettext_lazy("技術者の退職者数（1ターン）"), gettext_lazy("人")),
     ("infra.queued", gettext_lazy("インフラの工事の列のマス"), gettext_lazy(" マス")),
+    (
+        "infra.auto_queued",
+        gettext_lazy("役所が公共事業費の残りで並べたインフラの工事"),
+        gettext_lazy(" マス"),
+    ),
     ("works.workers", gettext_lazy("公共事業の従事者数（直営と土木業者）"), gettext_lazy("人")),
     ("works.direct", gettext_lazy("公共事業の直営の作業員"), gettext_lazy("人")),
     (
         "works.contracted",
         gettext_lazy("土木業者が届けた工事（直営の作業員の人数に直して）"),
+        gettext_lazy("人"),
+    ),
+    (
+        "works.contracted_sites",
+        gettext_lazy("土木業者が施設の工事に届けた分（直営の作業員の人数に直して）"),
         gettext_lazy("人"),
     ),
     (
@@ -275,6 +297,17 @@ _EXTRA_STATS = [
     ("fx.swap.borrowed", gettext_lazy("中央銀行が融通で借りている額（自国通貨に直す）"), "money"),
     ("fx.swap.lent", gettext_lazy("中央銀行が融通で貸している額（自国通貨に直す）"), "money"),
     ("fx.swap.waived", gettext_lazy("融通の貸しで免除した利子の累計（自国通貨に直す）"), "money"),
+    # 借りの再編で帳消しにした額の累計（FX-92）
+    (
+        "fx.swap.relieved_lent",
+        gettext_lazy("融通の貸しを借りの再編で帳消しにした額の累計（自国通貨に直す）"),
+        "money",
+    ),
+    (
+        "fx.swap.relieved_owed",
+        gettext_lazy("融通の借りが借りの再編で帳消しになった額の累計（自国通貨に直す）"),
+        "money",
+    ),
     ("foreign_bonds.gov", gettext_lazy("政府が持つ外国の国債（時価）"), "money"),
     ("foreign_bonds.cb", gettext_lazy("中央銀行が持つ外国の国債（時価）"), "money"),
     ("foreign_bonds.banks", gettext_lazy("市中銀行が持つ外国の国債（時価）"), "money"),
@@ -404,6 +437,13 @@ _EXTRA_STATS = [
     ("labor.held", gettext_lazy("解雇の決まりで抱えている余った人（1ターン）"), gettext_lazy("人")),
     ("labor.dismissed", gettext_lazy("解雇した人（1ターン）"), gettext_lazy("人")),
     ("labor.severance", gettext_lazy("解雇手当（1ターン）"), "money"),
+    (
+        "labor.term_ended",
+        gettext_lazy("有期の契約を更新せずに辞めてもらった人（1ターン）"),
+        gettext_lazy("人"),
+    ),
+    # 国の倉庫の穀物の備蓄を買い足した額（持ち主だけに見せる）
+    ("warehouse.food_refill", gettext_lazy("穀物の備蓄の買い足しに払った額（1ターン）"), "money"),
     ("banks.merged", gettext_lazy("銀行の合併（1ターン）"), ""),
     ("households.support", gettext_lazy("家計の支え合いで送ったお金（1ターン）"), "money"),
     ("retail.need", gettext_lazy("家計の小売りの要る量（1ターン）"), "good:retail"),
@@ -460,6 +500,9 @@ def stat_label(name: str) -> tuple[str, str]:
             )
             return label, f"good:{good}" if unit == "good" else unit
     head, _, rest = name.partition(".")
+    labelled = _trade_or_market_label(name, head, rest)
+    if labelled is not None:
+        return labelled
     if head == "yield" and rest.isdigit():
         return gettext("国債の利回り（{bucket}）").format(bucket=bucket_name(int(rest))), "rate"
     if head == "fiscal" and rest.startswith(("in.", "out.")):
@@ -510,6 +553,69 @@ def stat_label(name: str) -> tuple[str, str]:
             ), ""
         return gettext("{industry}の経験の世界の順位").format(industry=industry), gettext(" 位")
     return name, ""
+
+
+# 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
+# 残る（新しい記録では圏の市場の分も実際の相手の国ごとに出る。12 ターンで消える）
+PARTNER_LABELS = {
+    "bloc": gettext_lazy("圏の市場（相手は混ざる）"),
+    "merchant": gettext_lazy("海外の商人"),
+    "foreign_carrier": gettext_lazy("外国の船"),  # FX-88
+}
+# 経路の表示名（#5605）
+ROUTE_LABELS = {
+    "bloc": gettext_lazy("圏の市場"),
+    "contract": gettext_lazy("二国間契約"),
+    "merchant": gettext_lazy("海外の商人"),
+}
+_TRADE_SIDES = {"exports": gettext_noop("輸出"), "imports": gettext_noop("輸入")}
+
+
+def partner_name(partner: str) -> str:
+    """貿易の相手（島の番号か、島でない相手の名前）の表示名。"""
+    if partner in PARTNER_LABELS:
+        return str(PARTNER_LABELS[partner])
+    return display.island_name(int(partner)) if partner.isdigit() else partner
+
+
+def _trade_or_market_label(name: str, head: str, rest: str) -> tuple[str, str] | None:
+    """相手ごとの貿易の統計（partner.*・partner_route.*）、食べ物の市場の見張り
+    （market.<財>.at_prev）、層ごとの電気（power.household.<層>）、自給の農家の売り
+    （subsistence.*）の表示名と単位。どれでもなければ None。"""
+    defs = get_game().defs
+    lang = display.defs_lang(defs)
+    parts = rest.split(".")
+    if head in ("partner", "partner_route") and len(parts) >= 2 and parts[1] in _TRADE_SIDES:
+        side = gettext(_TRADE_SIDES[parts[1]])
+        partner = partner_name(parts[0])
+        if len(parts) == 2:
+            return gettext("{side}・{partner}").format(side=side, partner=partner), "money"
+        tail = ".".join(parts[2:])
+        if head == "partner_route":
+            route = str(ROUTE_LABELS.get(tail, tail))
+            return gettext("{side}・{partner}（{route}の経路）").format(
+                side=side, partner=partner, route=route
+            ), "money"
+        item = gettext("運賃") if tail == "freight" else defs.name("goods", tail, lang)
+        return gettext("{side}・{partner}・{item}").format(
+            side=side, partner=partner, item=item
+        ), "money"
+    if head == "market" and len(parts) == 2 and parts[1] == "at_prev" and parts[0] in defs.goods:
+        good = parts[0]
+        return gettext("{good}の前のターンの値段で売り買いできた量").format(
+            good=defs.name("goods", good, lang)
+        ), f"good:{good}"
+    if head == "power" and len(parts) == 2 and parts[0] == "household" and parts[1] in LAYER_NAMES:
+        return gettext("{layer}の家計に届いた電気の割合").format(layer=LAYER_NAMES[parts[1]]), "%"
+    if head == "subsistence" and rest in ("offered", "sold"):
+        good = subsistence_good(defs)
+        label = (
+            gettext("自給の農家が売りに出した{good}（1ターン）")
+            if rest == "offered"
+            else gettext("自給の農家が売った{good}（1ターン）")
+        )
+        return label.format(good=defs.name("goods", good, lang)), f"good:{good}"
+    return None
 
 
 # 為替の統計（fx.<種類>.<通貨>）の表示名。通貨の番号は島の番号
@@ -579,15 +685,19 @@ def unit_of(unit: str) -> str:
 
 
 def stat_choices(island: m.Island, mine: bool) -> list[dict[str, str]]:
-    """島の直近のターンの統計の名前（選んで系列を見る欄に出す）。表示名の順。"""
+    """島の直近のターンの統計の名前（選んで系列を見る欄に出す）。表示名の順。
+
+    表示名のない統計（測りや見張りのために残す中の記録。stat_label が名前をそのまま返す物）は
+    並べない（内部名のまま選び肢に出ていた。ChatGPT の画面の試し、2026-12-08）。"""
     last = island.stats.aggregate(turn=Max("turn"))["turn"]
     if last is None:
         return []
     names = island.stats.filter(turn=last).values_list("name", flat=True)
     rows = [
-        {"name": n, "label": stat_label(n)[0]}
+        {"name": n, "label": label}
         for n in names
-        if visible(n, mine) and n != "spent."  # 項目のない支出（空の名前）は系列として出さない
+        # 項目のない支出（空の名前）は系列として出さない
+        if visible(n, mine) and n != "spent." and (label := stat_label(n)[0]) != n
     ]
     rows += [{"name": n, "label": stat_label(n)[0]} for n in DERIVED]
     rows += [
