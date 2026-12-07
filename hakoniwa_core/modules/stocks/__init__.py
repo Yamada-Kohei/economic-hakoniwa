@@ -174,6 +174,7 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
     cap = config.get("stocks.weight_cap")
     steps = config.get("stocks.order_steps")
     fee = to_basis(config.get("stocks.fee"))
+    turnover = to_basis(config.get("stocks.turnover"))
     prices: dict[int, list[int]] = {}
     for number, book in books.items():
         low, high = auction.band(book.reference, book.width)
@@ -198,11 +199,26 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
         _living_sales(island, ctx, books, layer, held, values)
         # 売り出し・暮らしのための売りを出している板には買いを出さない（値踏みより高い段の売りは別）
         open_books = [n for n in sorted(books) if not _selling(books[n], holder)]
+        # 層の中の入れ替わり（SM-36）: 働いている層の持ち株の決めた割合は、層の中の人が自分の都合で
+        # 手放す。指値は自分の値踏みの stocks.cheap_from（これより安ければいっぱいまで持ちたい値段）
+        leaving: dict[int, int] = {}
+        if layer != OWNERS and not island.economy.households[layer].get("jobless"):
+            leaving = {n: part(held[n], turnover) for n in open_books if held.get(n, 0) > 0}
         for number in sorted(held):  # 値踏みより高い値段で手放す
+            staying = held[number] - leaving.get(number, 0)
             for price, count in stocks.sell_steps(
-                values[number], held[number], prices[number], cheap_from
+                values[number], staying, prices[number], cheap_from
             ):
                 books[number].sells.append(Quote(holder, count, price))
+        for number in sorted(leaving):
+            floor = int(values[number] * cheap_from)
+            if (
+                leaving[number] > 0
+                and floor <= auction.band(books[number].reference, books[number].width)[1]
+            ):
+                books[number].sells.append(Quote(holder, leaving[number], floor, quoted=False))
+            else:
+                leaving[number] = 0
         money = stocks.investable(island, defs, config, layer) * BASIS // (BASIS + fee)
         if layer == OWNERS and stocks.owners_raise(island, ctx.turn) > 0:
             money = 0  # 出資のお金を作るために株を売る月は、預金で株を買わない（SM-16）
@@ -216,8 +232,9 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             have = shares.held(rec, holder) * books[number].times
             # 出ている株（と、この月に売り出される新しい株）より多くは買えない
             out = shares.issued(rec) * books[number].times + books[number].offering
+            gone = leaving.get(number, 0)
             for price, count in stocks.buy_steps(
-                budget, values[number], have, prices[number], cheap_from, out
+                budget, values[number], have, prices[number], cheap_from, out, gone
             ):
                 books[number].buys.append(Quote(holder, count, price))
 
@@ -517,7 +534,21 @@ def _settle(
     issuer = co.entity(number)
     for buyer, seller, quantity in outcome.fills:
         # 動かす前に全部確かめる（途中で止まって、代金だけ・株だけが動いた状態を残さない）
-        if buyer == seller or seller == issuer:  # 企業が売り出す新しい株は _issue が出す
+        if seller == issuer:  # 企業が売り出す新しい株は _issue が出す
+            continue
+        if buyer == seller:
+            # 同じ層の中の売り買い（入れ替わり。SM-36）: 株もお金も層の中で動くだけで、手数料を
+            # 買い手と売り手の分だけ払う
+            if not buyer.startswith(household("")):
+                continue
+            quantity = min(quantity, shares.held(rec, seller))
+            quantity = _affordable(island, config, buyer, outcome.price, quantity)
+            if quantity <= 0:
+                continue
+            fee = stocks.trade_fee(config, quantity * outcome.price)
+            fees += stocks.charge(island, config, venue, buyer, fee)
+            fees += stocks.charge(island, config, venue, seller, fee)
+            volume += quantity
             continue
         if not (stocks.can_trade(number, buyer) and stocks.can_sell(number, seller)):
             continue
