@@ -116,31 +116,37 @@ def test_the_owner_is_told_how_many_months_of_earnings_records_there_are(
 ):
     """利益の記録がそろうまで上場がない事を、持ち主にだけ言う（計画経済の島には言わない）。"""
     island = _market_island(client, world)
+    owner = island.owner
     needed = get_game().config.get("stocks.listing_profit_turns")
-    data = client.get(f"/api/islands/{island.id}/stocks").json()
+    note = "そろうまで上場する企業はありません"
+    api, page = f"/api/islands/{island.id}/stocks", f"/islands/{island.id}/stocks/"
+    data = client.get(api).json()
     assert data["records"]["needed"] == needed and 0 < data["records"]["months"] < needed
-    page = client.get(f"/islands/{island.id}/stocks/").content.decode()
-    assert "そろうまで上場する企業はありません" in page
+    assert note in client.get(page).content.decode()
+    # 他国の人には出さない（記録が足りない市場経済の島のまま確かめる）
+    client.logout()
+    _login(client, "someone-else")
+    assert "records" not in client.get(api).json()
+    assert note not in client.get(page).content.decode()
+    # 計画経済の島には出さない（記録が足りないまま、持ち主で確かめる）
+    client.force_login(owner)
+    market = island.regime
+    island.regime = {**market, "economy": "planned"}
+    island.save(update_fields=["regime"])
+    data = client.get(api).json()
+    assert "records" not in data and data["candidates"] == 0
+    assert note not in client.get(page).content.decode()
+    # 市場経済に戻すと、また出る
+    island.regime = market
+    island.save(update_fields=["regime"])
+    assert "records" in client.get(api).json()
+    assert note in client.get(page).content.decode()
     # 記録がそろえば注意書きは出ない
     key = next(k for k, r in island.economy["firms"].items() if r[co.OWNER] == OWNER_PRIVATE)
     island.economy["firms"][key][core.EARNINGS] = [1] * needed
     island.save(update_fields=["economy"])
-    data = client.get(f"/api/islands/{island.id}/stocks").json()
-    assert data["records"] == {"months": needed, "needed": needed}
-    page = client.get(f"/islands/{island.id}/stocks/").content.decode()
-    assert "そろうまで上場する企業はありません" not in page
-    # 計画経済の島には出さない
-    island.regime = {**island.regime, "economy": "planned"}
-    island.save(update_fields=["regime"])
-    data = client.get(f"/api/islands/{island.id}/stocks").json()
-    assert "records" not in data and data["candidates"] == 0
-    page = client.get(f"/islands/{island.id}/stocks/").content.decode()
-    assert "そろうまで上場する企業はありません" not in page
-    # 他国の人には出さない
-    client.logout()
-    _login(client, "someone-else")
-    other = client.get(f"/api/islands/{island.id}/stocks").json()
-    assert "records" not in other
+    assert client.get(api).json()["records"] == {"months": needed, "needed": needed}
+    assert note not in client.get(page).content.decode()
 
 
 def test_the_api_shows_the_exchange_the_index_and_the_firms(client, world, switched_on):
