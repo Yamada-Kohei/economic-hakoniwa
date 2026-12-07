@@ -128,3 +128,25 @@ test("帯の文は、先頭の命令が行政力を超えてもそのターン�
   assert.equal(queueSummary([{ cost: 3 }, { cost: 1 }], 2), "次のターンの命令 2 件（行政力 4／2）・1 件は次のターン以降に回ります");
   assert.equal(queueSummary([], 5), "次のターンの命令 0 件（行政力 0／5）");
 });
+
+test("1 度だけ出せばよい命令は、続けて押しても 1 つしか足さない（許可は向きごと）", async () => {
+  const state = server();
+  const q = queue();
+  await q.load();
+  const posts = () => state.calls.filter((c) => c.method === "POST").length;
+  // 答えを待たずに 2 回押す: 2 回目は、1 回目が列に入ったのを見て足さない
+  q.add("open_stock_exchange", {});
+  await q.add("open_stock_exchange", {});
+  assert.equal(posts(), 1);
+  assert.match(q.message, /もう命令の列に入っています/);
+  q.add("grant_exchange_license", {});
+  q.add("grant_exchange_license", { revoke: false });
+  await q.add("grant_exchange_license", { revoke: true }); // 取り消しは別の命令
+  assert.equal(posts(), 3);
+  await q.add("grant_bank_license", {});
+  await q.add("grant_bank_license", {});
+  assert.equal(posts(), 4);
+  await q.add("demolish", { x: 1, y: 1 }); // ほかの命令は同じ物を続けて足せる
+  await q.add("demolish", { x: 1, y: 1 });
+  assert.equal(posts(), 6);
+});

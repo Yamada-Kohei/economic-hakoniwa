@@ -62,6 +62,9 @@ class Book:
     listing: bool = False  # この月に上場する
     times: int = 1  # 上場の前に株を分ける倍率（株式分割）
     offering: int = 0  # 企業がこの月に売り出す新しい株の数（公募増資。SM-15）
+    # 層の中の入れ替わり（SM-36）: 持ち手 → (この月に層の中の人が手放す株数, 層の値踏み, 板に売りを
+    # 出したか)
+    turnover: dict[str, tuple[int, int, bool]] = field(default_factory=dict)
 
 
 @dataclass
@@ -70,6 +73,16 @@ class Plan:
 
     open: bool
     books: dict[int, Book] = field(default_factory=dict)
+
+
+@dataclass
+class Settled:
+    """1 つの銘柄の、この月の受け渡しの結果（_settle）。"""
+
+    volume: int = 0  # 動いた株数（同じ層の中で持ち主が替わった分も数える）
+    fees: int = 0
+    sold: dict[str, int] = field(default_factory=dict)  # 売り手 → ほかの持ち手へ売れた株数
+    inner: dict[str, int] = field(default_factory=dict)  # 層 → 層の中で持ち主が替わった株数
 
 
 @dataclass
@@ -174,6 +187,21 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
     cap = config.get("stocks.weight_cap")
     steps = config.get("stocks.order_steps")
     fee = to_basis(config.get("stocks.fee"))
+    turnover = to_basis(config.get("stocks.turnover"))
+    layers = sorted(island.economy.households)
+    worth_of = {
+        layer: {
+            n: max(  # 上場の月は株を分けた後の 1 株で数える
+                1,
+                stocks.fair_value(
+                    island, config, n, stocks.premium_of(config, layer), worths.get(n, 0)
+                )
+                // book.times,
+            )
+            for n, book in books.items()
+        }
+        for layer in layers
+    }
     prices: dict[int, list[int]] = {}
     for number, book in books.items():
         low, high = auction.band(book.reference, book.width)
@@ -181,30 +209,52 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
         if book.listing or book.offering:
             # 上場の月と公募の月は、売り出しの指値でも買いを出す（売り出しの値段を見て買う）
             found |= {q.limit for q in book.sells if q.limit is not None and low <= q.limit <= high}
+        # 層の中の入れ替わりの売りの指値（層の値踏み。SM-36）でも買いを出す（段のすき間に落ちて
+        # すれ違わないように）
+        found |= {v for layer in layers if low <= (v := worth_of[layer][number]) <= high}
         prices[number] = sorted(found)
-    for layer in sorted(island.economy.households):
+    # 資本家階級が出資のお金を作るために株を売る月（SM-16）は、その銘柄の板に入れ替わりの売りを
+    # 並べない（同じ買い手を先に取らない。公募の月も同じ）
+    raising = stocks.owners_raise(island, ctx.turn) > 0
+    for layer in layers:
         holder = household(layer)
-        premium = stocks.premium_of(config, layer)
-        values: dict[int, int] = {}
+        values = worth_of[layer]
         held: dict[int, int] = {}
         for number, book in books.items():
             rec = co.record(island, number)
             assert rec is not None
-            value = stocks.fair_value(island, config, number, premium, worths.get(number, 0))
-            values[number] = max(1, value // book.times)  # 上場の月は株を分けた後の 1 株で数える
             count = shares.held(rec, holder) * book.times
             if count > 0 and not _selling(book, holder):
                 held[number] = count
         _living_sales(island, ctx, books, layer, held, values)
         # 売り出し・暮らしのための売りを出している板には買いを出さない（値踏みより高い段の売りは別）
         open_books = [n for n in sorted(books) if not _selling(books[n], holder)]
+        # 層の中の入れ替わり（SM-36）: 働いている層の持ち株の決めた割合は、層の中の人が自分の都合で
+        # 手放す。板には「前の月の値段と層の値踏みの低いほう」の指値で出す（前の月の値段より安くは
+        # 出さないので、この売りだけで値段は下がらない。値段が層の値踏みより高い銘柄は、値踏みまで
+        # 下げて出す）。売れ残りは、その月の値段で同じ層のほかの人が引き受ける（_turnover）
+        if layer != OWNERS and not island.economy.households[layer].get("jobless"):
+            for number in open_books:
+                count = part(held.get(number, 0), turnover)
+                if count <= 0:
+                    continue
+                book = books[number]
+                rec = co.record(island, number)
+                assert rec is not None
+                crowded = raising and shares.held(rec, household(OWNERS)) > 0
+                listed = not (book.listing or book.offering or crowded)
+                book.turnover[holder] = (count, values[number], listed)
+                if listed:
+                    held[number] -= count
+                    limit = min(book.reference, values[number])
+                    book.sells.append(Quote(holder, count, limit))
         for number in sorted(held):  # 値踏みより高い値段で手放す
             for price, count in stocks.sell_steps(
                 values[number], held[number], prices[number], cheap_from
             ):
                 books[number].sells.append(Quote(holder, count, price))
         money = stocks.investable(island, defs, config, layer) * BASIS // (BASIS + fee)
-        if layer == OWNERS and stocks.owners_raise(island, ctx.turn) > 0:
+        if layer == OWNERS and raising:
             money = 0  # 出資のお金を作るために株を売る月は、預金で株を買わない（SM-16）
         if money <= 0 or not open_books:
             continue
@@ -216,6 +266,9 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
             have = shares.held(rec, holder) * books[number].times
             # 出ている株（と、この月に売り出される新しい株）より多くは買えない
             out = shares.issued(rec) * books[number].times + books[number].offering
+            # 板の買いは層の純増分だけ（今の持ち株を超える分）。層の中の入れ替わりで手放された
+            # 株の引き受けは、板の後の _turnover（買いに入れると、ほかの売り手から買ったうえに
+            # 引き受けもして、持ちたい株数を超える）
             for price, count in stocks.buy_steps(
                 budget, values[number], have, prices[number], cheap_from, out
             ):
@@ -424,16 +477,20 @@ class Stocks(WorldStage):
                 issued, paid = _issue(island, ctx, venue, number, book, outcome)
                 raised += issued * outcome.price
                 fees += paid
-                traded, paid = _settle(island, ctx, venue, number, outcome)
+                done = _settle(island, ctx, venue, number, outcome)
                 # 値段: 受け渡しがあればその値段。板寄せでかみ合わなかった月は気配（SM-09）。
                 # 板寄せではかみ合ったのに 1 株も受け渡せなかった月は、成り立たなかった値段を
                 # 残さず前のまま
-                if traded > 0 or issued > 0 or outcome.volume <= 0:
+                if done.volume > 0 or issued > 0 or outcome.volume <= 0:
                     rec[stocks.PRICE] = outcome.price
-                volume += traded
-                volumes[number] = traded
-                value += traded * outcome.price
+                value += done.volume * outcome.price
+                fees += done.fees
+                # 層の中の入れ替わりの残り（SM-36）。値段を決めた後に、その値段で数える
+                inner, paid = _turnover(island, ctx, venue, number, book, done)
+                value += inner * rec[stocks.PRICE]
                 fees += paid
+                volume += done.volume + inner
+                volumes[number] = done.volume + inner
             # 取引所が動いた月は、売り買いのなかった銘柄もその月の値段として記録する（国有化の
             # 値段の平均。取引所が動かなかった月は数えない）
             # 上場企業は、上場を続ける料金（時価総額の年 stocks.annual_fee の 1 か月分）を毎月払う
@@ -508,32 +565,86 @@ def _affordable(island: IslandState, config: Any, buyer: str, price: int, quanti
 
 def _settle(
     island: IslandState, ctx: StageContext, venue: Facility, number: int, outcome: Outcome
-) -> tuple[int, int]:
-    """約定した売り買いの株・代金・手数料を動かす（SM-10）。(動いた株数, 手数料) を返す。"""
+) -> Settled:
+    """約定した売り買いの株・代金・手数料を動かす（SM-10）。"""
     config = ctx.config
     rec = co.record(island, number)
     assert rec is not None
-    volume = fees = 0
+    done = Settled()
     issuer = co.entity(number)
     for buyer, seller, quantity in outcome.fills:
         # 動かす前に全部確かめる（途中で止まって、代金だけ・株だけが動いた状態を残さない）
-        if buyer == seller or seller == issuer:  # 企業が売り出す新しい株は _issue が出す
+        if seller == issuer:  # 企業が売り出す新しい株は _issue が出す
             continue
-        if not (stocks.can_trade(number, buyer) and stocks.can_sell(number, seller)):
+        if buyer == seller and not buyer.startswith(household("")):
             continue
-        quantity = min(quantity, shares.held(rec, seller))
+        if buyer != seller and not (
+            stocks.can_trade(number, buyer) and stocks.can_sell(number, seller)
+        ):
+            continue
+        # 層の中で持ち主が替わった株は名簿に残っているので、同じ株を 2 回売らないように引く
+        quantity = min(quantity, shares.held(rec, seller) - done.inner.get(seller, 0))
         quantity = _affordable(island, config, buyer, outcome.price, quantity)
         if quantity <= 0:
             continue
         amount = quantity * outcome.price
         fee = stocks.trade_fee(config, amount)
-        shares.transfer(island, number, seller, buyer, quantity, "equity_transfer")
-        funds.pay(island, Payer(buyer), seller, amount, stocks.TRADE_JOURNAL)
-        fees += stocks.charge(island, config, venue, buyer, fee)
-        fees += stocks.charge(island, config, venue, seller, fee)
+        if buyer == seller:
+            # 同じ層の中の売り買い（入れ替わり。SM-36）: 株もお金も層の中で動くだけで、手数料を
+            # 買い手と売り手の分だけ払う
+            done.inner[seller] = done.inner.get(seller, 0) + quantity
+        else:
+            shares.transfer(island, number, seller, buyer, quantity, "equity_transfer")
+            funds.pay(island, Payer(buyer), seller, amount, stocks.TRADE_JOURNAL)
+            done.sold[seller] = done.sold.get(seller, 0) + quantity
+        done.fees += stocks.charge(island, config, venue, buyer, fee)
+        done.fees += stocks.charge(island, config, venue, seller, fee)
         if seller.startswith(stocks.BANK):  # 担保で取った株の代金は、貸し倒れの戻り
             stocks.book_recovery(island, seller, amount)
-        volume += quantity
+        done.volume += quantity
+    return done
+
+
+def _turnover(
+    island: IslandState,
+    ctx: StageContext,
+    venue: Facility,
+    number: int,
+    book: Book,
+    done: Settled,
+) -> tuple[int, int]:
+    """層の中の入れ替わり（SM-36）のうち、板で売れなかった分を、同じ層のほかの人がその月の値段で
+    引き受ける。(持ち主が替わった株数, 手数料) を返す。
+
+    手放す人と引き受ける人は同じ層なので、層の持ち株も預金も変わらない（名簿もお金も動かさない）。
+    売り買いの株数に数え、手数料を買い手と売り手の分だけ払う。引き受けるのは、その月の値段が
+    層の値踏み以下のときだけ（値踏みより高い値段では、同じ見立ての人は買わない）で、層の預金で
+    代金を払える株数まで。
+
+    板に売りを出した月は、板で売れた分（同じ層の買いとかみ合った分と、ほかの持ち手へ売れた分）を
+    先に引く。板に出した売りは指値がいちばん安い（前の月の値段か値踏み）ので、その持ち手の売れた
+    株は、まずこの分から売れたものとして数える。板の買いは層の純増分だけなので、ほかの売り手から
+    買った株は、引き受けとは別（引かない）。"""
+    config = ctx.config
+    rec = co.record(island, number)
+    assert rec is not None
+    price = rec.get(stocks.PRICE, 0)
+    volume = fees = 0
+    for holder in sorted(book.turnover):
+        count, value, listed = book.turnover[holder]
+        rest = count
+        if listed:
+            rest = count - min(count, done.inner.get(holder, 0) + done.sold.get(holder, 0))
+        rest = min(rest, shares.held(rec, holder))
+        if rest <= 0 or not 0 < price <= value:
+            continue
+        rest = _affordable(island, config, holder, price, rest)
+        if rest <= 0:
+            continue
+        fee = stocks.trade_fee(config, rest * price)
+        fees += stocks.charge(island, config, venue, holder, fee)
+        fees += stocks.charge(island, config, venue, holder, fee)
+        volume += rest
     return volume, fees
 
 

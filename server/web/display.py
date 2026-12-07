@@ -1300,6 +1300,9 @@ STATUS_HINTS = {
         )
     ),
     "business": gettext_lazy("「銀行の政策の変更」や「金融政策の変更」で融資の条件を見直せます。"),
+    "trading": gettext_lazy(
+        "上場する企業と株の売り買いが増えると、職員を増やします。様子は「株式市場」の画面で見られます。"
+    ),
     "construction": gettext_lazy("工事に要る資材と人手がそろえば進みます。"),
     "repair": gettext_lazy("「予算の変更」で公共事業費を確保し、修理の資材を供給できます。"),
     "no_zone": (
