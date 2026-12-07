@@ -12,7 +12,7 @@ import pytest
 from hakoniwa_core import lots, stock
 from hakoniwa_core.economy import Payer, facility_entity
 from hakoniwa_core.market.auction import Order, clear
-from hakoniwa_core.modules.market import Book, Market, Party
+from hakoniwa_core.modules.market import Book, Market, Party, gross_cost
 from hakoniwa_core.trade import orders
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core.test_ship_orders import _setup
@@ -102,7 +102,7 @@ def test_market_carries_small_buys_per_buyer(game, base):  # noqa: F811
     party.reserved = 100  # 0.1 隻分の取り置き。1 隻にするには 10 倍要る
     Market._whole_buys(island, good, book, MILLI)
     assert book.buys[0][0].quantity == MILLI
-    assert party.reserved == 1000
+    assert party.reserved >= gross_cost(1000, MILLI, 0, 0)  # 1 隻を指値で払える
     # 注文を出さなかったターンは持ち越しを消す
     Market._whole_buys(island, good, Book(), MILLI)
     assert not lots.carry_table(island, good)
@@ -127,3 +127,21 @@ def test_yard_counts_work_in_progress_toward_the_order(game, base):  # noqa: F81
 @pytest.mark.parametrize("good", ["automobile", "transport_ship"])
 def test_lot_goods_documented_in_goods_yaml(game, good):
     assert game.defs.goods[good]["lot"] == 1
+
+
+@pytest.mark.parametrize("qty", [1, 7, 333, 999])
+def test_topped_up_reserve_covers_one_whole_unit(game, base, qty):  # noqa: F811
+    """持ち越しで 1 単位に増やした買いの取り置きは、切り捨ての端数があっても 1 単位を指値で払う
+    額に届く（mk52-whole-1208 で、割合で増やした取り置きが足りず FundsError になった）。"""
+    world, island, f, yard = _setup(game, base)
+    good = "automobile"
+    payer = Payer(facility_entity(f.id))
+    limit, freight, tax = 1_234_567, 1500, 1000
+    party = Party("facility", f"fac:{f.id}", payer, freight, tax)
+    party.reserved = gross_cost(limit, qty, freight, tax)
+    lots.carry_table(island, good)[f"facility:fac:{f.id}"] = MILLI - qty
+    book = Book()
+    book.buys.append((Order(qty, limit), party))
+    Market._whole_buys(island, good, book, MILLI)
+    assert book.buys[0][0].quantity == MILLI
+    assert party.reserved >= gross_cost(limit, MILLI, freight, tax)

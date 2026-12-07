@@ -1545,10 +1545,22 @@ class Market(IslandStage):
 
     @staticmethod
     def _fund_lot(island: IslandState, order: Order, party: Party, whole: int) -> bool:
-        """量を whole に増やす買い注文の、足りない取り置きを足す。足せたら真。"""
+        """量を whole に増やす買い注文の、足りない取り置きを足す。足せたら真。
+
+        取り置きを量の割合で増やすだけだと、代金・運賃・税の切り捨ての端数のぶん、1 単位の代金に
+        届かないことがある（量が 0.1 台のように小さいほど大きくずれる）。足りないまま約定すると
+        取り置きより多く払い、同じ払い手のほかの注文の取り置きまで食って、市場の段の終わりに取り
+        置きを戻せなくなった（mk52-whole-1208 の FundsError）。そこで指値のある注文は、増やす量を
+        指値で買う額に切り捨ての端数（代金・運賃・税で 5 まで）を足して取り置く。値段の曲線の段
+        （Party.pool）の頭も、ほかの段の取り置きはそのままで、増やす量を頭の（一番高い）指値で
+        買う額が足りればよい。指値のない注文は、割合の額に端数の余裕を足す。"""
         if party.pool is not None or order.quantity <= 0:
             return False
-        extra = -(-party.reserved * (whole - order.quantity) // order.quantity)
+        more = whole - order.quantity
+        if order.limit is not None:
+            extra = gross_cost(order.limit, more, party.freight, party.tax) + 5
+        else:
+            extra = -(-(party.reserved + 8) * more // order.quantity) + 8
         if extra <= 0:
             return True
         if funds.available(island, party.payer) < extra:
