@@ -392,3 +392,15 @@ def test_the_state_exchange_opens_by_order(client, world, switched_on):
     venue = island.facilities.get(kind=get_game().config.get("stocks.facility"))
     assert venue.status == "trading"
     assert display.message("status_trading") == "株の売り買いの手数料に合わせて操業"
+
+
+def test_revoke_license_text_says_revoke():
+    """許可の取り消しの命令の列の文は「名前: 取り消し」。英語では命令を消す Cancel ではなく Revoke
+    （ChatGPT の画面の試しの気づき、ネオン #8652）。"""
+    from django.utils import translation
+
+    revoke = {"revoke": True}
+    assert display.describe_order("grant_exchange_license", revoke).endswith(": 取り消し")
+    assert not display.describe_order("grant_exchange_license", {}).endswith("取り消し")
+    with translation.override("en"):
+        assert display.describe_order("grant_exchange_license", revoke).endswith(": Revoke")

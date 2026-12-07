@@ -532,3 +532,23 @@ def test_a_line_cut_at_200_letters_is_reworded_by_top_yaml(monkeypatch):
     texts = list(SiteUpdate.objects.filter(key="git:82bffac5:7").values_list("text", flat=True))
     assert texts == [fix["to"]] and texts[0].endswith("上場が始まります。")
     assert top.sync_updates() == 0  # もう一度写しても増えない
+
+
+def test_a_reworded_line_in_another_commit_is_not_copied_again(monkeypatch):
+    """update_fixes で直した行が、ほかのコミット（まとめたコミットの文など）にも元の文で載って
+    いても、直した後にもう一度写さない。前に 2 回写してしまった行は、先の行だけ残す（2026-12-08、
+    工場の行が #854 と #859 に載っていて、「。」を足した後に 2 回出た）。"""
+    SiteUpdate.objects.all().delete()
+    fixes = {"update_fixes": [{"text": "工場を直しました", "to": "工場を直しました。"}]}
+    monkeypatch.setattr(top, "_yaml", lambda: fixes)
+    found = [{"key": "git:aaa:3", "date": "2026-12-07", "text": "工場を直しました"}]
+    monkeypatch.setattr(top, "git_updates", lambda: list(found))
+    assert top.sync_updates() == 1
+    assert SiteUpdate.objects.get(key="git:aaa:3").text == "工場を直しました。"
+    found.append({"key": "git:bbb:9", "date": "2026-12-08", "text": "工場を直しました"})
+    assert top.sync_updates() == 0
+    # 前の形で 2 回写してしまった世界: 後の行を隠す
+    SiteUpdate.objects.create(key="git:ccc:9", date=date(2026, 12, 8), text="工場を直しました。")
+    top.sync_updates()
+    shown = SiteUpdate.objects.filter(hidden=False, text="工場を直しました。")
+    assert list(shown.values_list("key", flat=True)) == ["git:aaa:3"]
