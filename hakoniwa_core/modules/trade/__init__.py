@@ -2511,6 +2511,13 @@ class _Round:
         limit = terms.limit
         if want <= 0:
             return None
+        # 圏の市場は 1 口（見せる単位の 1 単位、1 つずつ数える財は 1 隻・1 台）の倍でしか約定しない
+        # （MK-52・MK-53）。狙う量が 1 口に満たない商社は、不足がいつまでも 1 口に届かず輸入が止まる
+        # （0.3 隻を狙う商社は船を 1 隻も入れず、造船所のない島の海運業が船を買えなかった。
+        # mk52-whole2-1208）。足りない分があれば 1 口にまとめて注文する（払えなければ下で減る）
+        step = lots.shipment(self.config, self.defs.goods, good)
+        if want < step:
+            want = step
         flow = min(want, item["m"])  # 1 ターンに流れる分
         quota = self.quota_left.get((island.id, good))
         want, why, cut_capacity = self._import_room(
