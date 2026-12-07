@@ -199,18 +199,50 @@ def sync_updates() -> int:
     # 初めて写すとき（表が空）は、昔の行をコミットの日のまま並べる。
     first_sync = not any(k.startswith("git:") for k in known)
     today = timezone.localdate()
+    # 同じ「更新履歴:」の行は、まとめたコミット（squash の文に前のコミットの行が残る）など
+    # いくつものコミットに載る。update_fixes で直した行は写した文が変わっているので、元の文・
+    # 200 字で切った形・直した後の文のどれかがもうあれば、同じ行として写さない（2026-12-08、
+    # #854 と #859 に載った工場の行が、「。」を足した後に 2 回出た）
+    reworded = _rewordings()
     new = []
     for r in found:
-        if r["key"] in known or r["text"] in texts:
+        forms = {r["text"], r["text"][:200]}
+        forms |= {reworded[f] for f in forms if f in reworded}
+        if r["key"] in known or forms & texts:
             continue
-        texts.add(r["text"])
+        texts |= forms
         day = date.fromisoformat(r["date"])
         if not first_sync and r["key"].startswith("git:"):
             day = max(day, today)
         new.append(SiteUpdate(key=r["key"], date=day, text=r["text"][:200]))
     SiteUpdate.objects.bulk_create(new, ignore_conflicts=True)
     _apply_update_fixes()
+    _hide_repeated_texts()
     return len(new)
+
+
+def _rewordings() -> dict[str, str]:
+    """top.yaml の update_fixes のうち文を直す物: 元の文 → 直した文（200 字まで）。"""
+    return {
+        str(fix["text"]): str(fix["to"])[:200]
+        for fix in _yaml().get("update_fixes") or []
+        if fix.get("to")
+    }
+
+
+def _hide_repeated_texts() -> None:
+    """見せている行のうち同じ文の物は、いちばん先に写した行だけ残して隠す（直した結果で同じ文に
+    なった行や、前に 2 回写してしまった行）。"""
+    seen: set[str] = set()
+    repeated = []
+    for row_id, text in (
+        SiteUpdate.objects.filter(hidden=False).order_by("id").values_list("id", "text")
+    ):
+        if text in seen:
+            repeated.append(row_id)
+        seen.add(text)
+    if repeated:
+        SiteUpdate.objects.filter(id__in=repeated).update(hidden=True)
 
 
 def _apply_update_fixes() -> None:
