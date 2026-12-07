@@ -438,8 +438,9 @@ class Banking(IslandStage):
         ままになる（測り stocks-pop3-1207。島でただ 1 つの炭鉱がこうして閉じた）。
 
         出すのは次の全部に当たるときだけ（ネオンの見直し、掲示板 #8597）:
-        - 株主が資本家階級だけの企業（ほかの株主がいる企業に資本家階級だけが新しい株を受け取ると、
-          値段が純資産を割っているときや純資産が 0 以下のときに、ほかの株主の持ち分を薄める）。
+        - 非上場で、株主が資本家階級だけの企業（ほかの株主がいる企業に資本家階級だけが新しい株を
+          受け取ると、値段が純資産を割っているときや純資産が 0 以下のときに、ほかの株主の持ち分を
+          薄める。上場企業は、株主が資本家階級だけの月でも、取引所を通さない増資の相手にしない）。
         - 抱えた人の賃金（LB-43）を引いても、今の値段で変動費の利益が出ている（撤退の決まりと同じ
           物差し。船を買いたい海運業の出資のように、採算を見ない出資には足さない）。
         - 実績の赤字が撤退の月数（firms.exit_loss_turns）続いていない（続いた施設は、手元が次の
@@ -448,6 +449,9 @@ class Banking(IslandStage):
         if not stocks.enabled(config) or not companies.is_firm(owner):
             return
         number = companies.number_of(owner)
+        rec = companies.record(island, number)
+        if rec is None or shares.is_listed(rec):
+            return
         if shares.sole_holder(island, number) != household(OWNERS):
             return
         if f.economy.get("loss_streak", 0) >= config.get("firms.exit_loss_turns"):

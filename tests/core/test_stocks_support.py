@@ -147,6 +147,21 @@ def test_no_new_capital_while_others_hold_shares(game, base, switch, refused):  
     assert shares.register(rec) == before
 
 
+def test_no_new_capital_for_a_listed_firm_even_with_one_holder(game, base, switch, refused):  # noqa: F811
+    """上場企業は、株主が資本家階級だけの月でも相手にしない（取引所を通さない増資をしない。値段が
+    額面より高いと、1 株に満たない額で株の分割だけが残る）。"""
+    island, ctx, f, number, rec, need = ready(game, base, switch, refused)
+    rec[shares.LISTED] = ctx.turn
+    rec[shares.PRICE] = 3 * game.config.get("stocks.par") + 1
+    before = dict(shares.register(rec))
+    run(island, ctx)
+    assert ledger.money(island, facility_entity(f.id)) == 0
+    assert (
+        shares.register(rec) == before
+        and rec[shares.PRICE] == 3 * game.config.get("stocks.par") + 1
+    )
+
+
 def test_a_ship_order_alone_brings_no_new_capital(game, base, switch, refused):  # noqa: F811
     """採算を見ない出資（船を買いたい海運業）には足さない。"""
     island, ctx, f, number, rec, need = ready(game, base, switch, refused, profit=0)
