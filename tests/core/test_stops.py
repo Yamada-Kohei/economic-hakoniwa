@@ -224,7 +224,7 @@ def test_stop_mark_names_the_group_for_the_map(game):
     assert stops.stop_mark(config, stops.WORKERS, 0) == stops.G_WORKERS
     assert stops.stop_mark(config, stops.HALTED, 0, {"halt_reason": "war"}) == stops.WAR
     assert stops.stop_mark(config, stops.WORKERS, 400) == ""
-    for status in ("", stops.STARTING, stops.CARGO, stops.BUSINESS, stops.ORDERS):
+    for status in ("", stops.STARTING, stops.CARGO, stops.BUSINESS, stops.TRADING, stops.ORDERS):
         assert stops.stop_mark(config, status, 0) == "", status
     for status in statuses(power):
         shown = stops.stopped_mark(config, status, 0)

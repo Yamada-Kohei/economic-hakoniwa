@@ -431,6 +431,37 @@ def home_price(island: IslandState, config: GameConfig, good: str) -> int:
     return home
 
 
+# island.ext["trade"]: 圏ごと・財ごとの圏の値段の指数平均（W-331。trade.export_price_smoothing）
+PRICE_AVERAGE = "bloc_price_average"
+
+
+def keep_price_average(island: IslandState, config: GameConfig) -> None:
+    """貿易の段の終わりに、入っている圏の値段の指数平均を進める（W-331）。切り替えが切なら消す。"""
+    state = island_state(island)
+    spec = config.get("trade").get("export_price_smoothing") or {}
+    if not spec.get("enabled"):
+        state.pop(PRICE_AVERAGE, None)
+        return
+    turns = max(1, int(spec.get("turns", 1)))
+    old = state.get(PRICE_AVERAGE, {})
+    out: dict[str, dict[str, int]] = {}
+    for key, view in views(island).items():
+        before = old.get(key, {})
+        out[key] = {
+            good: price if good not in before else before[good] + (price - before[good]) // turns
+            for good, price in view.get("prices", {}).items()
+            if price and price > 0
+        }
+    state[PRICE_AVERAGE] = out
+
+
+def export_price(island: IslandState, key: str, good: str, price: int) -> int:
+    """輸出の引き合う値段に使う圏の値段（W-331）: ならしが入なら、今の値段と指数平均の高いほう
+    （値上がりにはすぐ応じ、荷が着いた月の値下がりでは止めない）。なければ今の値段。"""
+    average = island_state(island).get(PRICE_AVERAGE, {}).get(key, {}).get(good)
+    return max(price, average) if average else price
+
+
 def views(island: IslandState) -> dict[str, dict[str, Any]]:
     """島が入っている貿易圏の、前のターンの様子（貿易の段が書く。圏の番号の文字列 → 様子）。"""
     return island_state(island).get("blocs", {})
@@ -559,7 +590,10 @@ def prospects(
             currency = view["currency"]
             e = fxrates.rate(island, currency)
             value = price * e // BASIS
-            limit = value - part(value, cut) - fee_unit + subsidy
+            # 輸出の引き合う値段は、ならした圏の値段で見る（W-331。切なら今の値段）
+            sell_price = export_price(island, key, good, price)
+            sell_value = sell_price * e // BASIS
+            limit = sell_value - part(sell_value, cut) - fee_unit + subsidy
             # 輸出の荷が売れ残っている間は、その荷を売りに出した圏で売り続ける（買い手が荷のある圏
             # へ来る。輸入は売りのあった圏を選ぶので、輸出も前のターンの相手の圏へ移ると、両方が
             # 毎ターン入れ違い続ける。試し遊び1回目の見直し）。荷がなければ一番高く売れる圏
@@ -571,7 +605,7 @@ def prospects(
                     -max(0, home + fee_unit - subsidy)
                     * BASIS
                     * BASIS
-                    // max(1, price * (BASIS - cut))
+                    // max(1, sell_price * (BASIS - cut))
                 )
             # 運賃は自国の船の見込みに、借りた船の運賃（戦争の割増を含む）の直近の実績の 1 単位
             # あたりを足す（FX-63。CIF 建てで比べる。前は借りた船の運賃を数えずに買い、届いてから

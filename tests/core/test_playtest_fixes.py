@@ -187,7 +187,7 @@ def test_entry_block_is_recorded_and_logged_once(game, warmed):
     ctx = context(game, world)
     entry = EntryExit()
     blocks = []
-    for _ in range(3):
+    for _ in range(5):
         entry._enter(island, ctx)
         blocks.append(island.economy.finance.get("entry_block"))
     logged = [e for e in island.log if e.kind == "private_entry_blocked"]
@@ -208,8 +208,20 @@ def test_entry_block_is_recorded_and_logged_once(game, warmed):
         # 工業団地の外に建てられるマスはあるが、近くに雇える人が足りない（標準の計画が製鉄所・
         # 機械工場・鉱山を早く建てるようになり、40 ターン目の島で人手が埋まった。W-274）
         "no_workers",
+        # 出資が足りず、上場企業が公募増資を予告した（株式市場が既定で入になり、40 ターン目の島に
+        # 取引所と上場企業がある。SM-15）
+        "offering_announced",
     }
-    assert len(logged) == 1  # わけが変わらなければ、ログは1度だけ
+    # わけが変わらなければ、ログは 1 度だけ（公募増資を予告した次の回は、わけが「出資が足りない」に
+    # 変わるので、もう 1 度知らせる）
+    shifts = [
+        (b["facility"], b["reason"])
+        for a, b in zip([{}, *blocks], blocks, strict=False)
+        if (a.get("facility"), a.get("reason")) != (b["facility"], b["reason"])
+    ]
+    assert len(logged) == len(shifts)
+    # 同じわけが続いた回がある（2 度目を知らせない所を、この試験が実際に通っている）
+    assert len(shifts) < len(blocks)
     text = format_log(game.defs, logged[0].kind, logged[0].args)
     assert "参入しません" in text and "{" not in text
 

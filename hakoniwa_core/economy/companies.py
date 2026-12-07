@@ -96,9 +96,9 @@ def members(island: IslandState, number: int) -> list[Facility]:
     return [f for f in island.facilities if firm_of(f) == number]
 
 
-def eligible(defs: Defs, config: GameConfig, f: Facility) -> bool:
-    """企業に入る施設か（地図の上の物を作る施設と店）。"""
-    fdef = defs.facilities[f.kind]
+def eligible_kind(defs: Defs, config: GameConfig, kind: str) -> bool:
+    """企業に入る種類の施設か（分類で決まる分。地図の上にあるかは eligible が見る）。"""
+    fdef = defs.facilities[kind]
     category = fdef.get("category")
     if category in (
         "finance",
@@ -113,9 +113,16 @@ def eligible(defs: Defs, config: GameConfig, f: Facility) -> bool:
         return False
     if fdef.get("public_service"):
         return False
-    if f.kind == config.get("services.facility"):
+    if fdef.get("tileless") and not fdef.get("shop"):
+        return False  # マスを持たない施設（運送業・海運業など）は、店のほかは企業に入らない
+    return kind != config.get("services.facility")
+
+
+def eligible(defs: Defs, config: GameConfig, f: Facility) -> bool:
+    """企業に入る施設か（地図の上の物を作る施設と店）。"""
+    if not eligible_kind(defs, config, f.kind):
         return False
-    return fac.on_map(f) or bool(fdef.get("shop"))
+    return fac.on_map(f) or bool(defs.facilities[f.kind].get("shop"))
 
 
 def sector_of(defs: Defs, kind: str) -> str:
@@ -384,12 +391,24 @@ def established(island: IslandState, config: GameConfig, number: int, turn: int)
     return founded <= first or turn - founded >= track
 
 
-def net_worths(island: IslandState) -> dict[int, int]:
+def net_worths(island: IslandState, floor: bool = True) -> dict[int, int]:
     """民営の企業ごとの純資産（非上場の株の値打ち。2026-11-03、SM-03）。
 
     株の市場がないので、非上場の会社の株と同じく純資産で値をつける: 企業ごとに、企業の預金（未払い
     の税を引く）と施設の純資産（設備の帳簿の値打ち + 預金 + 在庫 − 借入 − 未払いの賃金と税。債務
-    超過の施設はマイナスのまま足す）の和で、企業ごとに 0 で止める。施設と融資は一度だけなめる。"""
+    超過の施設はマイナスのまま足す）の和で、企業ごとに 0 で止める。施設と融資は一度だけなめる。
+    floor を偽にすると 0 で止めない（上場企業の債務超過を見る。設計書 16 SM-08）。"""
+    raw = _own_worths(island)
+    # ほかの企業の株を持つ企業は、その株の値打ちも純資産に入る（共同出資で出した企業。SM-17）
+    for number, value in stake_values(island, raw).items():
+        raw[number] += value
+    if not floor:
+        return raw
+    return {number: max(0, value) for number, value in raw.items()}
+
+
+def _own_worths(island: IslandState) -> dict[int, int]:
+    """民営の企業ごとの、ほかの企業の株を入れない純資産（0 で止めない。net_worths の土台）。"""
     from hakoniwa_core.economy import arrears, banks, facility_entity
 
     debt: dict[str, int] = {}
@@ -404,22 +423,105 @@ def net_worths(island: IslandState) -> dict[int, int]:
         unpaid = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
         value = banks.assets_of(island, f, name) - debt.get(name, 0) - unpaid
         worth[number] = worth.get(number, 0) + value
-    out: dict[int, int] = {}
+    raw: dict[int, int] = {}
     for key, rec in island.economy.firms.items():
         if rec[OWNER] == OWNER_PRIVATE:
             number = int(key)
-            out[number] = max(0, spare(island, number) + worth.get(number, 0))
-    return out
+            raw[number] = spare(island, number) + worth.get(number, 0)
+    return raw
 
 
-def owners_collateral(island: IslandState) -> int:
+def stake_values(island: IslandState, own: dict[int, int] | None = None) -> dict[int, int]:
+    """民営の企業が持つ、ほかの民営の企業の株の値打ち（持つ企業の番号 → 額。持たない企業は入れ
+    ない）。上場株は市場の値段、非上場株は純資産（その企業が持つ株の値打ちも入れ、0 で止める）を
+    株数の割合で数える（設計書 16 SM-03・17）。own は企業ごとの「持ち株を入れない純資産」（省くと
+    net_worths と同じ数え方で作る）。
+
+    輪になった持ち合い（非上場株をたどると自分に戻る組）は、輪の中の企業どうしの持ち株を 0 と
+    数える（輪の外の企業の株と、輪の外から輪の中の企業を持つ分はふつうに数える）。同じ財産を
+    二重に数えず、企業の番号の順で結果が変わらない（連結の決算で、持ち合いの分を消すのと同じ）。"""
+    from hakoniwa_core.economy import shares, stocks
+
+    firms = island.economy.firms
+    held: dict[int, list[tuple[int, int]]] = {}
+    for key, rec in firms.items():
+        if rec[OWNER] != OWNER_PRIVATE:
+            continue
+        for holder, count in shares.register(rec).items():
+            if is_firm(holder) and count > 0:
+                held.setdefault(number_of(holder), []).append((int(key), count))
+    if not held:
+        return {}
+    if own is None:
+        own = _own_worths(island)
+
+    def priced(target: int) -> bool:
+        rec = firms[str(target)]
+        return shares.is_listed(rec) and bool(rec.get(stocks.PRICE))
+
+    # 非上場株の持ち方の向き（持つ企業 → 持たれる企業）で、互いにたどり着ける組（輪）を分ける
+    links = {
+        number: sorted({target for target, _ in rows if not priced(target)})
+        for number, rows in held.items()
+    }
+    ring = _rings(links)
+    done: dict[int, int] = {}
+
+    def stake(number: int) -> int:
+        if number in done:
+            return done[number]
+        total = 0
+        for target, count in sorted(held.get(number, [])):
+            rec = firms[str(target)]
+            issued = shares.issued(rec)
+            if issued <= 0:
+                continue
+            if priced(target):
+                total += rec[stocks.PRICE] * count
+            elif ring.get(number) is None or ring.get(number) != ring.get(target):
+                total += max(0, own.get(target, 0) + stake(target)) * count // issued
+        done[number] = total
+        return total
+
+    return {number: stake(number) for number in sorted(held) if number in own}
+
+
+def _rings(links: dict[int, list[int]]) -> dict[int, int]:
+    """向きのあるつながり links（番号 → 行き先の番号）で、輪に入っている番号に輪の印（輪の中の
+    いちばん小さい番号）を付けて返す。輪に入っていない番号は入れない。自分を持つ形（自分への
+    つながり）も輪と数える。"""
+    reach: dict[int, set[int]] = {}
+
+    def reachable(start: int) -> set[int]:
+        if start not in reach:
+            seen: set[int] = set()
+            stack = list(links.get(start, []))
+            while stack:
+                node = stack.pop()
+                if node not in seen:
+                    seen.add(node)
+                    stack.extend(links.get(node, []))
+            reach[start] = seen
+        return reach[start]
+
+    ring: dict[int, int] = {}
+    for number in sorted(links):
+        if number not in reachable(number):
+            continue
+        group = [n for n in reachable(number) if number in reachable(n)]
+        ring[number] = min([number, *group])
+    return ring
+
+
+def owners_collateral(island: IslandState, market: bool = False) -> int:
     """資本家階級が持つ民営の企業の株の値打ちの合計（株を担保にした借入の担保。2026-11-03）。
 
     企業ごとの純資産（net_worths）を、株主の名簿の持ち株の割合で数える（economy/shares.py の
-    holding_worth。SM-01）。どの企業も資本家階級が 1 人で持つ島では、企業の純資産の合計と同じ。"""
+    holding_worth。SM-01）。どの企業も資本家階級が 1 人で持つ島では、企業の純資産の合計と同じ。
+    market が真なら、上場株は市場の値段で数える（担保の値打ちを見るとき。設計書 16 SM-20）。"""
     from hakoniwa_core.economy import OWNERS, household, shares
 
-    return shares.holding_worth(island, household(OWNERS))
+    return shares.holding_worth(island, household(OWNERS), market)
 
 
 def choose_investor(

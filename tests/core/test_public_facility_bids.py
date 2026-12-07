@@ -52,7 +52,7 @@ def test_public_facility_alone_does_not_raise_the_price_every_turn(
     prices["coal"] = 1000
     prices["steel"] = 10**9  # 採算の余地が大きくても、自分だけでは値段をつり上げない。
     mill.economy["wage"] = 0
-    monkeypatch.setattr(Market, "_input_needs", staticmethod(lambda *_: [("coal", 10_000)]))
+    monkeypatch.setattr(Market, "_input_needs", staticmethod(lambda *_, **__: [("coal", 10_000)]))
     width = to_basis(game.config.get("market.band"))
     market = Market()
     for turn in range(1, 61):
@@ -111,7 +111,7 @@ def test_public_facility_matches_current_ask_with_freight(
     monkeypatch.setattr(
         Market,
         "_input_needs",
-        staticmethod(lambda _ctx, f, *_: [(good, demand)] if f is car else []),
+        staticmethod(lambda _ctx, f, *_, **__: [(good, demand)] if f is car else []),
     )
     market, ctx = Market(), context(game)
     books = {}
@@ -158,7 +158,9 @@ def test_public_facility_does_not_match_above_the_band_even_with_profit(
     )
     car.economy["wage"] = 0
     monkeypatch.setattr(
-        Market, "_input_needs", staticmethod(lambda _ctx, f, *_: [(good, 1000)] if f is car else [])
+        Market,
+        "_input_needs",
+        staticmethod(lambda _ctx, f, *_, **__: [(good, 1000)] if f is car else []),
     )
     island.warehouse[good] = [[0, 1000]]
     # 施設の売りは値幅で止まるので、値幅を超える指値は国の倉庫から出す。
@@ -191,7 +193,9 @@ def test_public_facility_shares_its_allocated_budget_across_input_goods(game, mo
     monkeypatch.setattr(
         Market,
         "_input_needs",
-        staticmethod(lambda _ctx, f, *_: [(good, demand) for good in goods] if f is car else []),
+        staticmethod(
+            lambda _ctx, f, *_, **__: [(good, demand) for good in goods] if f is car else []
+        ),
     )
     for good in goods:
         stock.add(island.warehouse, good, demand, 0, game.defs.goods)
@@ -276,7 +280,7 @@ def test_public_facility_match_is_anchored_to_the_usual_price(game, monkeypatch)
     monkeypatch.setattr(
         Market,
         "_input_needs",
-        staticmethod(lambda _ctx, f, *_: [(good, 10_000)] if f is car else []),
+        staticmethod(lambda _ctx, f, *_, **__: [(good, 10_000)] if f is car else []),
     )
     market, ctx = Market(), context(game)
     books = {}

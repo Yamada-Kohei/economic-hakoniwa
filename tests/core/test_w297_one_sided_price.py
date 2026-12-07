@@ -143,3 +143,63 @@ def test_ship_bid_stays_at_the_price_when_nobody_sells(
 
     width = BASIS // 10  # 値幅 10%
     assert Market._ship_limit(island, context(game), ship, width) == expected
+
+
+@pytest.mark.parametrize(
+    ("owner", "enabled", "floors", "expected"),
+    [
+        ("state", False, [], 1100),  # 切: 国営の施設の買いも気配に数える
+        ("state", True, [900], 1100),  # 候補の 3 倍より安いうちは上げる（売り手を呼ぶ）
+        ("state", True, [300], 1000),  # どの候補の 3 倍よりも高くなったら上げない
+        ("state", True, [], 1000),  # 売り手の候補がないなら上げない
+        ("private", True, [], 1100),  # 民営の施設の買いは今までどおり
+    ],
+)
+def test_bid_only_quote_caps_state_firms(game, monkeypatch, owner, enabled, floors, expected):
+    """W-333: 買いだけの月の気配を国営の独立採算の施設の買いだけが上げたときは、売り手の候補が
+    いて、前の値段が一番高い候補の値段の market.state_quote_candidate_ratio 倍より安いときだけ
+    上げる（market.quote_without_state_firms）。政府の出資で足りない分を埋めてもらえる買い手が、
+    売り手の出てこない財を値幅の上端で買い続けて値段を毎月 1 割ずつ上げない。"""
+    from hakoniwa_core.modules import firms
+    from hakoniwa_core.state.model import Facility
+
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
+    monkeypatch.setitem(game.config.raw["market"], "quote_without_state_firms", enabled)
+    monkeypatch.setitem(game.config.raw["market"], "state_quote_candidate_ratio", 3)
+    monkeypatch.setattr(Market, "_supply_floors", lambda *_: list(floors))
+    monkeypatch.setattr(firms, "entry_price", lambda *_: None)
+    island = make_island(game)
+    island.regime["economy"] = "mixed"
+    island.economy.prices[GOOD] = 1000
+    f = Facility(id=1, kind="steel_mill", x=0, y=0, owner=owner, accounting="self_supporting")
+    party = Party(FACILITY, "fac:1", Payer("fac:1"), facility=f)
+    book = Book(buys=[(auction.Order(100, 1100), party)])
+    record = _record(game, island, book)
+    assert record.volume == 0
+    assert record.price == island.economy.prices[GOOD] == expected
+    assert record.kind == (PRICE_QUOTE if expected > 1000 else PRICE_CARRY)
+
+
+def test_capped_state_quote_keeps_a_private_bid(game, monkeypatch):
+    """国営の施設の買いの上げを止めても、民営の買いの指値が前の値段より高ければそこまで上げる。"""
+    from hakoniwa_core.modules import firms
+    from hakoniwa_core.state.model import Facility
+
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
+    monkeypatch.setitem(game.config.raw["market"], "quote_without_state_firms", True)
+    monkeypatch.setattr(Market, "_supply_floors", lambda *_: [])
+    monkeypatch.setattr(firms, "entry_price", lambda *_: None)
+    island = make_island(game)
+    island.regime["economy"] = "mixed"
+    island.economy.prices[GOOD] = 1000
+    state = Facility(id=1, kind="steel_mill", x=0, y=0, owner="state", accounting="self_supporting")
+    private = Facility(id=2, kind="steel_mill", x=1, y=0, owner="private")
+    book = Book(
+        buys=[
+            (auction.Order(100, 1100), Party(FACILITY, "fac:1", Payer("fac:1"), facility=state)),
+            (auction.Order(100, 1040), Party(FACILITY, "fac:2", Payer("fac:2"), facility=private)),
+        ]
+    )
+    record = _record(game, island, book)
+    assert record.price == island.economy.prices[GOOD] == 1040
+    assert record.kind == PRICE_QUOTE

@@ -15,11 +15,15 @@ import { confirmOrders, escapeHtml, getJson, sendJson } from "./api.js";
 
 // 政策の命令の入力欄の値の形（ほかの欄は数）
 const TEXT_FIELDS = new Set(["good", "side", "kind", "unsold", "issue_term", "underwrite_term", "entry", "large_store"]);
-const FLAG_FIELDS = new Set(["independent", "stop", "approve", "auto"]); // "true" / "false"
+const FLAG_FIELDS = new Set(["independent", "stop", "approve", "auto", "revoke"]); // "true" / "false"
 // 指値と値段は見せる単位で小数も書ける（W-30。サーバーが計算の単位に直して丸める）
 const INT_FIELDS = ["minimum_wage", "bond_trade", "issue", "underwrite", "deposit_insurance", "turns"];
 // 中身のない命令（項目を入れなくても足せる）
-const EMPTY_OK = new Set(["grant_bank_license"]);
+const EMPTY_OK = new Set(["grant_bank_license", "open_stock_exchange", "grant_exchange_license"]);
+// 1 度だけ出せばよい命令（同じ向きの同じ命令が命令の列に待っている間は、もう 1 つ足さない。
+// 向き: 許可を出すか取り消すか）
+const ONCE = new Set(["open_stock_exchange", "grant_exchange_license", "grant_bank_license"]);
+const sameWay = (a, b) => Boolean(a?.revoke) === Boolean(b?.revoke);
 
 /** 解雇の決まり（LB-43）の選ぶ欄: 今の段（決めていなければ経済体制の既定）と、段ごとの決まり。 */
 function dismissalField(p) {
@@ -146,6 +150,10 @@ export class OrderQueue {
     this.message = interpolate(gettext("「%(name)s」を保存中です。"), { name }, true);
     this.render();
     return this.send(async () => {
+      // 先に押した分の答えが届いてから確かめる（続けて 2 回押しても、足すのは 1 つ）
+      if (ONCE.has(kind) && this.items.some((o) => o.kind === kind && sameWay(o.payload, payload))) {
+        return { message: interpolate(gettext("「%(name)s」は、もう命令の列に入っています。"), { name }, true) };
+      }
       let res = await sendJson(this.itemsUrl, "POST", { kind, payload });
       if (!res.ok && res.data.confirm) {
         if (!confirmOrders(res.data.confirm)) return { message: gettext("命令を追加しませんでした。") };
@@ -283,7 +291,13 @@ export class OrderQueue {
 
   /** 島の画面の入力欄: 国名の変更と、政策の命令・金融の命令（それぞれ開け閉めできる欄）。 */
   islandForms() {
-    const finance = Object.values(this.financeForms()).join("");
+    // 取引所の欄は、この島で意味のあるものだけ（計画経済の島・もう取引所のある島には出さない。
+    // 許可の欄は許可制の混合経済だけ。市場経済は許可が要らない。設計書 16 SM-04）
+    const forms = this.financeForms();
+    const show = this.policy?.exchange_forms || { open: true, license: true };
+    if (!show.open) delete forms.open_stock_exchange;
+    if (!show.license) delete forms.grant_exchange_license;
+    const finance = Object.values(forms).join("");
     return `
       <form class="actions" data-form="rename-island">
         <label>${gettext("国名の変更")} <input name="name" maxlength="32" required></label>
@@ -503,6 +517,27 @@ export class OrderQueue {
           <button type="submit">${gettext("免許を出す（命令に追加）")}</button>
         </form>`;
     }
+
+    // 証券取引所（設計書 16 SM-04）: 国営の取引所を開く・混合経済で民間の取引所を許す。出せるかと
+    // 出せないわけは株式市場の画面に出す（欄を並べるかは画面が決める。島の画面は islandForms が
+    // policy.exchange_forms で絞る）
+    forms.open_stock_exchange = `<form class="actions" data-form="open_stock_exchange">
+        <strong>${gettext("国営の証券取引所を開く")}</strong>
+        <p class="hint">${gettext("首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。")}</p>
+        <button type="submit">${gettext("取引所を開く（命令に追加）")}</button>
+      </form>`;
+    forms.grant_exchange_license = p.exchange_license
+      ? `<form class="actions" data-form="grant_exchange_license">
+        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <p class="hint">${gettext("民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。")}</p>
+        <input type="hidden" name="revoke" value="true">
+        <button type="submit">${gettext("許可を取り消す（命令に追加）")}</button>
+      </form>`
+      : `<form class="actions" data-form="grant_exchange_license">
+        <strong>${gettext("民間の証券取引所の許可")}</strong>
+        <p class="hint">${gettext("許すと、上場できる企業と空いたオフィス街がそろった月に、資本家階級の出資で民間の証券取引所が開業します。")}</p>
+        <button type="submit">${gettext("許す（命令に追加）")}</button>
+      </form>`;
 
     // 小売りの政策（回7）: 百貨店の出店の規制と、許可制のときの申請を許す
     const app = p.store_application;

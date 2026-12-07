@@ -7013,6 +7013,410 @@ def bank_dome():
     ]
 
 
+# ==== 証券取引所（設計書 16 SM-04）: 2 つの形。銀行（破風・丸屋根）とは輪郭で見分ける ====
+# 1 は灰色の石張りの取引所（縦長のガラスの入口の上に石の段が張り出す重い箱と、奥の高層の棟）、
+# 2 は古典様式の取引所（高い基壇の上に 6 本の円柱と三角の破風、奥に屋階）。
+# 実在の建物の雰囲気だけを借り、そっくりには描かない
+EXCHANGE_WALL = "#d9c9a3"  # 砂岩の壁（小さな地図の色 #b9a37c に寄せる）
+EXCHANGE_TOP = "#cdbd97"
+EXCHANGE_GRANITE = "#d6cbb2"  # 今ふうの取引所の石張り
+EXCHANGE_GRANITE_TOP = "#c4b99f"
+EXCHANGE_MARBLE = "#e4dccb"  # 古典様式の取引所の白い石
+EXCHANGE_MARBLE_TOP = "#d2cab8"
+EXCHANGE_BASE = "#cfc6b2"  # その 1 階（粗い石積み）
+TICKER_GREEN = "#58b86a"
+TICKER_RED = "#d2594c"
+TICKER_AMBER = "#e6b84c"
+
+
+def vault(u0, v0, u1, v1, z0, r, c, end=None, ribs=(), rib=WHITE, n=10):
+    """かまぼこ形の屋根。u の向きに棟が通り、v0〜v1 に半円（高さ r）を掛ける。end は右の妻
+    （u = u1 の半円の壁）の色、ribs は骨を入れる u の位置。面は奥から手前の順に並べ、
+    向こうを向いた面は描かない。"""
+    vm, half = (v0 + v1) / 2, (v1 - v0) / 2
+    arc = [
+        (vm - half * math.cos(math.pi * i / n), z0 + r * math.sin(math.pi * i / n))
+        for i in range(n + 1)
+    ]
+
+    def area(pts):
+        return sum(
+            x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1], strict=True)
+        )
+
+    def quad(a, b, i):
+        (va, za), (vb, zb) = arc[i], arc[i + 1]
+        return [iso(a, va, za), iso(b, va, za), iso(b, vb, zb), iso(a, vb, zb)]
+
+    front = area(quad(u0, u1, n - 1))  # いちばん手前の面は必ずこちらを向く
+
+    def strips(a, b, color):
+        out = []
+        for i in range(n):
+            pts = quad(a, b, i)
+            if area(pts) * front <= 0:  # 向こうを向いた面（手前の面と回る向きが逆）
+                continue
+            up = math.sin(math.pi * (i + 0.5) / n)
+            side = 0.82 if i >= n / 2 else 0.7
+            out.append(Face("slope_l", color, pts, k=side + (1.0 - side) * up))
+        return out
+
+    faces = strips(u0, u1, c)
+    for a in ribs:
+        faces += strips(a - 0.008, a + 0.008, rib)
+    if end:
+        faces.append(Face("right", end, [iso(u1, v, z) for v, z in arc]))
+    return Prim((u0, v0, u1, v1), z0 + 0.1, faces)
+
+
+def drum_panes(uc, vc, r, z, h, spans, c=WHITE, n=6):
+    """円柱の面にぴったり貼った板（桟・扉・灯り）。spans は (始めの角度, 終わりの角度) か
+    (始め, 終わり, 色) の並び。角度は度で、0 が u の向き、90 が v の向き。こちらから見えるのは
+    -45〜135 で、45 より大きい側が左の面（明るい面）。まとめて 1 つの形で返す。"""
+    faces = []
+
+    def pane(a0, a1, color):
+        ts = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+        ring_pts = [(uc + r * math.cos(t), vc + r * math.sin(t)) for t in ts]
+        pts = [iso(u, v, z) for u, v in ring_pts] + [iso(u, v, z + h) for u, v in ring_pts[::-1]]
+        faces.append(Face("left" if (a0 + a1) / 2 > 45 else "right", color, pts))
+
+    for span in spans:
+        a0, a1 = max(span[0], -45.0), min(span[1], 135.0)
+        color = span[2] if len(span) > 2 else c
+        if a0 < 45 < a1:  # 左右の面をまたぐ板は、面ごとに分けて陰を付ける
+            pane(a0, 45, color)
+            pane(45, a1, color)
+        elif a0 < a1:
+            pane(a0, a1, color)
+    return Prim((uc - r, vc - r, uc + r, vc + r), z + 0.05, faces)
+
+
+def ticker_drum(uc, vc, r, z, h):
+    """ガラスの円筒（立会場の吹き抜け）: 白い桟のガラスの胴と玄関、頭に株価の表示の輪
+    （暗い帯に緑・赤・黄の小さな灯り）、その上に浅いガラスの丸屋根。"""
+    zr = z + h  # 表示の輪の下の端
+    colors = [TICKER_GREEN, TICKER_RED, TICKER_GREEN, TICKER_AMBER, TICKER_GREEN, TICKER_RED]
+    lights = [(-39 + 17 * i, -39 + 17 * i + 11, colors[i % len(colors)]) for i in range(10)]
+    rails = [z + h * k / 3 - 0.3 for k in (1, 2)]
+    return [
+        merged(
+            [
+                cylinder(uc, vc, r, z, h, c=GLASS),
+                *[drum_panes(uc, vc, r, zz, 0.6, [(-42, 132)]) for zz in rails],
+                drum_panes(uc, vc, r, z, h, [(a - 1.3, a + 1.3) for a in range(-30, 135, 30)]),
+                drum_panes(uc, vc, r, z, 4.8, [(33, 57)]),
+                drum_panes(uc, vc, r, z, 4.2, [(36, 54)], WIN_DARK),
+            ]
+        ),
+        merged(
+            [
+                cylinder(uc, vc, r + 0.012, zr, 3.8, c=COAL),
+                drum_panes(uc, vc, r + 0.012, zr + 1.1, 1.6, lights),
+            ]
+        ),
+        cylinder(uc, vc, r + 0.012, zr + 3.8, 0.9, c=WHITE, cap_c="#d6d2c8"),
+        dome(uc, vc, r - 0.025, zr + 4.7, 6.4, GLASS),
+    ]
+
+
+EXCHANGE_GRAY = "#cfcdc7"  # 石張りの取引所の灰色の石
+EXCHANGE_GRAY_TOP = "#c1bfb8"
+EXCHANGE_JOINT = "#bfbdb6"  # 石の目地
+EXCHANGE_CAP = "#6f6259"  # 屋根の縁の暗い笠木
+EXCHANGE_BRONZE = "#3b3e44"  # 入口の暗い枠
+
+
+def stone_courses(wall, fixed, a0, a1, z0, z1, pitch=3.4, c=EXCHANGE_JOINT):
+    """石張りの壁の横の目地（細い線）。z0〜z1 のあいだに pitch ごと。まとめて 1 つの形で返す。"""
+    zs = [z0 + pitch * (i + 1) for i in range(int((z1 - z0 - 0.6) / pitch))]
+    return merged(pane_row(wall, fixed, a0, a1, zs, 0.1, 1, a1 - a0, c), z0=z0)
+
+
+def stock_exchange_modern():
+    """証券取引所（1）: 灰色の石張りの重い箱。正面の真ん中に、暗い枠の縦長のガラスの入口
+    （上は明るいガラス、下は扉とひさし）。入口の上に厚い石の段が張り出し、その上のすきまに
+    短い丸い石の柱が 4 つ並んで、いちばん上の石の箱を受ける。屋根の縁は暗い笠木。奥に
+    窓の帯の高層の棟と低い棟。入口の両脇に大きな木。"""
+    z = 1.0
+    stone, top = EXCHANGE_GRAY, EXCHANGE_GRAY_TOP
+    # 正面の箱
+    u0, v0, u1, v1 = 0.2, 0.37, 0.9, 0.82
+    h = 22.0
+    zt = z + h
+    e0, e1 = 0.44, 0.66  # 入口のガラス（正面の面の u の範囲）
+    ze = z + 16.6  # 入口の上の端
+    o0, o1, ov = 0.38, 0.72, 0.885  # 張り出す段（u の範囲と、手前の面）
+    zv = ze + 0.4  # 張り出す石の段の下の端
+    zg = zv + 3.6  # 丸い柱の並ぶすきま
+    zb = zg + 3.0  # いちばん上の石の箱の下の端
+    hb = 6.0
+    # 奥の高層の棟と、左の低い棟
+    t0, tv0, t1, tv1 = 0.1, 0.08, 0.54, v0 - 0.01
+    th = 37.0
+    w0, w1, wv0 = t1 + 0.01, 0.9, 0.13  # 奥の右の低い棟
+    wh = 13.0
+    panes = [e0 + 0.012 + (e1 - e0 - 0.024) * (i + 0.5) / 3 for i in range(3)]
+    pw = (e1 - e0 - 0.024) / 3 - 0.014
+    return [
+        *tiered(0, box(0.06, 0.06, 0.94, 0.94, 0, z, CONCRETE, PAVEMENT)),
+        # 奥の高層の棟: 階ごとの窓の帯
+        box(t0, tv0, t1, tv1, z, th, "#d9d8d2", "#c9c8c1"),
+        *band_facade(t0, tv0, t1, tv1, z + 3.0, z + th - 1.2, 3.3, 1.7, WIN, 0.025),
+        box(t0, tv0, t1, tv1, z + th, 0.8, EXCHANGE_CAP, "#c9c8c1"),
+        box(t0 + 0.1, tv0 + 0.07, t1 - 0.1, tv1 - 0.07, z + th + 0.8, 2.4, METAL, "#c0c7ce"),
+        # 奥の右の低い棟: 石の壁に、横に長い窓の溝が 1 本
+        box(w0, wv0, w1, tv1, z, wh, stone, top),
+        stone_courses("u", w1, wv0, tv1, z, z + wh),
+        *pane_row("u", w1, wv0 + 0.02, tv1 - 0.02, [z + 7.6], 2.0, 1, tv1 - wv0 - 0.04, WIN_DARK),
+        box(w0, wv0, w1, tv1, z + wh, 0.8, EXCHANGE_CAP, top),
+        # 正面の箱: 石の目地、横の壁の細い窓
+        box(u0, v0, u1, v1, z, h, stone, top),
+        stone_courses("v", v1, u0, e0 - 0.02, z, zt),
+        stone_courses("v", v1, e1 + 0.02, u1, z, zt),
+        stone_courses("u", u1, v0, v1, z, zt),
+        box(u0, v0, u1, v1, zt, 0.8, EXCHANGE_CAP, top),
+        # 入口: 暗い枠の中に、上は明るいガラス 3 枚、下は扉
+        merged(
+            [
+                *pane_row("v", v1, e0, e1, [z], ze - z, 1, e1 - e0, EXCHANGE_BRONZE),
+                *[
+                    p
+                    for a in panes
+                    for p in pane_row("v", v1, a, a, [z + 6.6], 9.2, 1, pw, "#dde6ea")
+                ],
+                *[
+                    p
+                    for a in panes
+                    for p in pane_row("v", v1, a, a, [z + 0.4], 4.2, 1, pw, WIN_DARK)
+                ],
+            ],
+            z0=z,
+        ),
+        box(e0 + 0.01, v1, e1 - 0.01, v1 + 0.04, z + 5.0, 0.8, EXCHANGE_BRONZE, "#55585e"),
+        box(e0 - 0.01, v1, e1 + 0.01, v1 + 0.06, z, 0.6, STONE, BANK_TOP),
+        # 入口の上に張り出す石の段、丸い柱 4 つ、いちばん上の石の箱
+        box(o0, v1, o1, ov, zv, zg - zv, stone, top),
+        merged(
+            [
+                box(o0 + 0.02, v1, o1 - 0.02, ov - 0.03, zg, zb - zg, "#5b5852", "#5b5852"),
+                *[
+                    cylinder(
+                        o0 + 0.05 + (o1 - o0 - 0.1) * i / 3,
+                        ov - 0.017,
+                        0.016,
+                        zg,
+                        zb - zg,
+                        c="#e2e0da",
+                    )
+                    for i in range(4)
+                ],
+            ]
+        ),
+        box(o0, v0 + 0.06, o1, ov, zb, hb, stone, top),
+        stone_courses("v", ov, o0, o1, zb, zb + hb, 2.2),
+        stone_courses("u", o1, v0 + 0.06, ov, zb, zb + hb, 2.2),
+        box(o0, v0 + 0.06, o1, ov, zb + hb, 0.8, EXCHANGE_CAP, top),
+        # 入口の両脇の大きな木と、奥の木
+        *broadleaf(0.31, 0.92, 2.6, 8.0, z),
+        *broadleaf(0.84, 0.92, 2.6, 8.0, z),
+    ]
+
+
+def stock_exchange_drum():
+    """証券取引所（採用しなかった案。ALTERNATES）: 石張りの 2 棟が直角に並び（窓は階ごとの
+    横長の帯）、
+    その内側の角に、ガラスの円筒が立つ。円筒の頭を株価の表示の輪（暗い帯に緑・赤・黄の灯り）が
+    ぐるりと巻き、浅いガラスの丸屋根が載る。"""
+    z = 1.0
+    h = 25.0
+    m = 0.4  # 2 棟の内側の面（奥の棟は v = m、左の棟は u = m）
+    zs = [z + 6.6 + 4.6 * i for i in range(4)]
+    wall, top = EXCHANGE_GRANITE, EXCHANGE_GRANITE_TOP
+    return [
+        *tiered(0, box(0.06, 0.06, 0.94, 0.94, 0, z, CONCRETE, PAVEMENT)),
+        # 奥の棟（右上の縁に沿う）
+        box(0.12, 0.1, 0.88, m, z, h, wall, top),
+        *pane_row("v", m, m + 0.03, 0.86, [z + 1.0], 3.8, 1, 0.4, WIN_DARK),
+        *pane_row("v", m, m + 0.03, 0.86, zs, 2.6, 1, 0.4, WIN),
+        *pane_row("u", 0.88, 0.12, m - 0.02, [z + 1.0], 3.8, 1, 0.22, WIN_DARK),
+        *pane_row("u", 0.88, 0.12, m - 0.02, zs, 2.6, 1, 0.22, WIN),
+        box(0.12, 0.1, 0.88, m, z + h, 1.0, ROOF_CAP, ROOF_CAP_SIDE),
+        box(0.5, 0.15, 0.74, 0.31, z + h + 1.0, 2.4, METAL, "#c0c7ce"),
+        # 左の棟（左上の縁に沿う）
+        box(0.12, m, m, 0.88, z, h, wall, top),
+        *pane_row("u", m, m + 0.03, 0.86, [z + 1.0], 3.8, 1, 0.4, WIN_DARK),
+        *pane_row("u", m, m + 0.03, 0.86, zs, 2.6, 1, 0.4, WIN),
+        *pane_row("v", 0.88, 0.14, m - 0.02, [z + 1.0], 3.8, 1, 0.22, WIN_DARK),
+        *pane_row("v", 0.88, 0.14, m - 0.02, zs, 2.6, 1, 0.22, WIN),
+        box(0.12, m, m, 0.88, z + h, 1.0, ROOF_CAP, ROOF_CAP_SIDE),
+        box(0.18, 0.52, 0.32, 0.74, z + h + 1.0, 2.4, METAL, "#c0c7ce"),
+        # 角のガラスの円筒と、株価の表示の輪
+        *ticker_drum(0.64, 0.64, 0.2, z, 14.0),
+        *broadleaf(0.52, 0.92, 2.2, 6.4, z),
+        *broadleaf(0.92, 0.52, 2.2, 6.4, z),
+    ]
+
+
+def arched_windows(wall, fixed, a0, a1, z, h, n, w, c=WIN_DARK, frame=WHITE):
+    """上が半円の縦長の窓の列（石の枠と窓を 1 つの形にまとめる）。h は頂までの高さ。"""
+    out = []
+    for i in range(n):
+        mid = a0 + (i + 0.5) * (a1 - a0) / n
+        parts = []
+        for half, zz, top, color, layer in (
+            (w / 2 + 0.01, z - 0.5, z + h + 0.6, frame, 0),
+            (w / 2, z, z + h, c, 1),
+        ):
+            rise = half / PLANE_PX  # 半円になる高さ（壁の面のピクセル）
+            arch = arc_pts(mid, half, top - rise, top, 8)
+            pts = [(mid - half, zz), *arch, (mid + half, zz)]
+            parts.append(plane_poly(wall, fixed, pts, color, layer))
+        out.append(merged(parts, z0=z - 0.5))
+    return out
+
+
+def stock_exchange_classic():
+    """証券取引所（2）: 古典様式の取引所。粗い石積みの 1 階（基壇）に玄関の扉が並び、その上に
+    6 本の高い円柱が立って、後ろは大きなガラスの壁。柱の上に梁と、彫刻のある三角の破風。
+    白い石の本館は平らな屋根で、奥に 1 段高い屋階。横の壁には上が半円の縦長の窓。"""
+    u0, v0, u1, v1 = 0.14, 0.1, 0.86, 0.68  # 本館
+    pu0, pu1, pv1 = 0.23, 0.77, 0.79  # 正面の真ん中に張り出す柱廊
+    um = (pu0 + pu1) / 2
+    z = 1.6  # 敷地の石の台の上
+    zp = z + 7.0  # 1 階（基壇）の上 = 柱の足元
+    zc = zp + 13.8  # 柱の上
+    zt = zc + 3.2  # 梁の上 = 本館の壁の上
+    zr = zt + 1.4  # 軒の上（平らな屋根）
+    rise = 6.0  # 破風の高さ
+    za = zr + rise + 0.6  # 屋階の壁の上
+    stone, top = EXCHANGE_MARBLE, EXCHANGE_MARBLE_TOP
+    zf = zr + 0.9  # 破風の彫刻の足元
+    # 破風の彫刻: 真ん中がいちばん高い、5 体の立像（淡い浮き彫り）
+    figures = [(0.0, 3.2), (-0.055, 2.3), (0.055, 2.3), (-0.11, 1.3), (0.11, 1.3)]
+    return [
+        box(0.09, 0.06, 0.91, 0.83, 0, z, STONE, BANK_TOP),
+        box(0.3, 0.83, 0.7, 0.88, 0, 0.8, STONE, BANK_TOP),
+        # 本館: 粗い石積みの 1 階と、白い石の上の階
+        box(u0, v0, u1, v1, z, 7.0, EXCHANGE_BASE, top),
+        box(u0, v0, u1, v1, zp, zt - zp, stone, top),
+        *arched_windows("u", u1, v0 + 0.03, v1 - 0.03, zp + 2.2, 11.0, 4, 0.062),
+        *pane_row("u", u1, v0 + 0.03, v1 - 0.03, [z + 1.6], 3.4, 4, 0.062, WIN_DARK),
+        *arched_windows("v", v1, pu1, u1, zp + 2.2, 11.0, 1, 0.042),
+        box(u0, v0, u1, v1, zt, 1.4, WHITE, "#d6d2c8"),
+        # 奥の屋階と、明かり取り
+        box(0.2, 0.14, 0.8, 0.46, zr, za - zr, stone, top),
+        *pane_row("u", 0.8, 0.17, 0.43, [zr + 1.6], 3.0, 3, 0.05, WIN_DARK),
+        box(0.2, 0.14, 0.8, 0.46, za, 1.0, WHITE, "#d6d2c8"),
+        box(0.32, 0.2, 0.68, 0.4, za + 1.0, 1.2, GLASS, "#b9cedb"),
+        # 柱廊: 扉の並ぶ基壇、ガラスの壁の前の 6 本の円柱、梁、破風
+        box(pu0, v1, pu1, pv1, z, 7.0, EXCHANGE_BASE, top),
+        *pane_row("v", pv1, pu0 + 0.03, pu1 - 0.03, [z], 4.6, 5, 0.052, "#5c4a36"),
+        *pane_row("v", v1, pu0 + 0.02, pu1 - 0.02, [zp], zc - zp, 1, pu1 - pu0 - 0.04, WIN_DARK),
+        *[
+            merged(
+                [
+                    cylinder(u, 0.745, 0.026, zp, 0.7, c=WHITE, cap_c="#d6d2c8"),
+                    cylinder(u, 0.745, 0.02, zp + 0.7, zc - zp - 1.8, c=WHITE),
+                    cylinder(u, 0.745, 0.027, zc - 1.1, 1.1, c=WHITE),
+                ]
+            )
+            for u in (pu0 + 0.04 + 0.092 * i for i in range(6))
+        ],
+        box(pu0, v1, pu1, pv1, zc, zt - zc, stone, top),
+        box(pu0, v1, pu1, pv1, zt, 1.4, WHITE, "#d6d2c8"),
+        gable(pu0, 0.57, pu1, pv1, zr, rise, "v", "#b7b3a7", WHITE),
+        *tiered(
+            2,
+            plane_poly(
+                "v",
+                pv1,
+                [(pu0 + 0.05, zr + 0.5), (pu1 - 0.05, zr + 0.5), (um, zr + rise - 1.0)],
+                "#bdb5a3",
+                1,
+            ),
+            *[
+                plane_poly(
+                    "v",
+                    pv1,
+                    [
+                        (um + d - 0.014, zf),
+                        (um + d + 0.014, zf),
+                        (um + d + 0.014, zf + fh),
+                        (um + d - 0.014, zf + fh),
+                    ],
+                    WHITE,
+                    2,
+                )
+                for d, fh in figures
+            ],
+        ),
+        *street_lamp(0.2, 0.88),
+        *street_lamp(0.8, 0.88),
+        *broadleaf(0.05, 0.94, 2.4, 7),
+        *broadleaf(0.95, 0.3, 2.4, 7),
+    ]
+
+
+def stock_exchange_vault():
+    """証券取引所（採用しなかった案。ALTERNATES）: 石の基壇と正面の石段、6 本の円柱の柱廊、その上に
+    株価の表示板の帯（暗い板に緑と赤の小さな灯り）。広間の上には骨の入ったガラスのかまぼこ屋根。"""
+    u0, v0, u1, v1 = 0.16, 0.11, 0.84, 0.62  # 広間
+    zb = 2.6  # 基壇の上
+    h = 15.0  # 広間の壁
+    zr = zb + h + 1.4  # 屋根の付け根（軒の上）
+    zc = zb + 12.6  # 柱の上
+    lights = [TICKER_GREEN, TICKER_RED, TICKER_GREEN, TICKER_GREEN, TICKER_RED, TICKER_GREEN]
+    return [
+        box(0.11, 0.07, 0.89, 0.79, 0, zb, STONE, BANK_TOP),
+        box(0.22, 0.79, 0.78, 0.84, 0, 1.7, STONE, BANK_TOP),
+        box(0.22, 0.84, 0.78, 0.89, 0, 0.85, STONE, BANK_TOP),
+        box(u0, v0, u1, v1, zb, h, EXCHANGE_WALL, EXCHANGE_TOP),
+        *pane_row("v", v1, 0.44, 0.56, [zb], 8.6, 1, 0.1, "#5c4a36"),
+        *tall_windows("u", u1, v0 + 0.03, v1 - 0.03, zb + 3.4, 9.2, 4),
+        box(u0 - 0.015, v0 - 0.015, u1 + 0.015, v1 + 0.015, zb + h, 1.4, WHITE, "#d6d2c8"),
+        vault(
+            u0 + 0.05,
+            v0 + 0.045,
+            u1 - 0.035,
+            v1 - 0.045,
+            zr,
+            10.0,
+            GLASS,
+            end="#8fa9bd",
+            ribs=(0.3, 0.41, 0.52, 0.63, 0.74),
+        ),
+        # 柱廊: 6 本の円柱と、表示板の帯の載った梁
+        *[cylinder(0.215 + 0.114 * i, 0.715, 0.021, zb, zc - zb, c=WHITE) for i in range(6)],
+        box(0.17, 0.64, 0.83, 0.765, zc, 3.4, "#e6d9ae", "#d6d2c8"),
+        merged(
+            [
+                *pane_row("v", 0.765, 0.2, 0.8, [zc + 0.8], 1.8, 1, 0.56, COAL),
+                *[
+                    pane
+                    for i, color in enumerate(lights)
+                    for pane in pane_row(
+                        "v",
+                        0.765,
+                        0.235 + 0.09 * i,
+                        0.315 + 0.09 * i,
+                        [zc + 1.3],
+                        0.8,
+                        1,
+                        0.05,
+                        color,
+                    )
+                ],
+            ]
+        ),
+        box(0.16, 0.64, 0.84, 0.775, zc + 3.4, 1.0, WHITE, "#d6d2c8"),
+        *street_lamp(0.15, 0.87),
+        *street_lamp(0.85, 0.87),
+        *broadleaf(0.06, 0.94, 2.4, 7),
+        *broadleaf(0.95, 0.3, 2.4, 7),
+    ]
+
+
 # ==== 都市: 3 つの形（1 は今の絵のまま。2 は歓楽街、3 は住宅の街） ====
 NEON_PINK = "#e0569a"
 NEON_YELLOW = "#f0c23a"
@@ -7602,6 +8006,10 @@ SHAPES["facility/monument_tower~3"] = tower_diagrid()
 SHAPES["facility/bank"] = bank_temple()
 SHAPES["facility/bank~2"] = bank_modern()
 SHAPES["facility/bank~3"] = bank_dome()
+SHAPES["facility/stock_exchange"] = stock_exchange_modern()
+SHAPES["facility/stock_exchange~2"] = stock_exchange_classic()
+ALTERNATES["facility/stock_exchange_vault"] = stock_exchange_vault()
+ALTERNATES["facility/stock_exchange_drum"] = stock_exchange_drum()
 SHAPES["housing/city~2"] = city_nightlife()
 SHAPES["housing/city~3"] = city_residential()
 for _name, _tiers, _looks in (

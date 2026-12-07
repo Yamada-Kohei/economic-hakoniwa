@@ -43,6 +43,7 @@ urlpatterns = [
     ),
     path("islands/<int:island_id>/fiscal/", views.fiscal_page, name="island_fiscal"),
     path("islands/<int:island_id>/finance/", views.finance_page, name="island_finance"),
+    path("islands/<int:island_id>/stocks/", views.stocks_page, name="island_stocks"),
     path("islands/<int:island_id>/trade/", views.trade_page, name="island_trade"),
     # 貿易の入口の中のタブ（W-247。中身は JSON API の /trade と同じ）
     path(
@@ -103,6 +104,7 @@ urlpatterns = [
         name="api_facility",
     ),
     path("api/islands/<int:island_id>/finance", api.finance, name="api_island_finance"),
+    path("api/islands/<int:island_id>/stocks", api.stocks, name="api_island_stocks"),
     path("api/islands/<int:island_id>/trade", api.trade, name="api_island_trade"),
     path("api/islands/<int:island_id>/fx", api.fx, name="api_island_fx"),
     path("api/islands/<int:island_id>/politics", api.island_politics, name="api_island_politics"),

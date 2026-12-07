@@ -1300,6 +1300,9 @@ STATUS_HINTS = {
         )
     ),
     "business": gettext_lazy("「銀行の政策の変更」や「金融政策の変更」で融資の条件を見直せます。"),
+    "trading": gettext_lazy(
+        "上場する企業と株の売り買いが増えると、職員を増やします。様子は「株式市場」の画面で見られます。"
+    ),
     "construction": gettext_lazy("工事に要る資材と人手がそろえば進みます。"),
     "repair": gettext_lazy("「予算の変更」で公共事業費を確保し、修理の資材を供給できます。"),
     "no_zone": (
@@ -2350,6 +2353,8 @@ def _describe_finance(kind: str, payload: dict[str, Any], name: str, where: str)
         if payload.get("approve"):
             parts.append(gettext("出店の申請を許す"))
         return f"{name}: " + gettext("・").join(parts)
+    if kind == "grant_exchange_license" and payload.get("revoke"):
+        return f"{name}: " + gettext("取り消し")
     if kind == "emergency_loan":
         amount = payload.get("amount", 0)
         return f"{name}: {where} " + (
@@ -2514,8 +2519,17 @@ def finance_policy_view(island) -> dict[str, Any]:
     since = finance.get("default_turn")
     exclusion = game.config.get("bonds.default_exclusion_turns")
     closed_until = since + exclusion - 1 if since is not None else -1
+    # 証券取引所（設計書 16 SM-04）: 株式市場が切の世界と、お金の経済が始まる前の島では、取引所の
+    # 命令はどれも通らない。民営の参入なし・許した印なしと同じに扱い、欄を出さない
+    has_economy = economy.get("started") is not None
+    stocks_on = bool(game.config.get("stocks.enabled")) and has_economy
+    private = str(regime.get("private_entry", "none")) if stocks_on else "none"
+    licensed = stocks_on and bool((finance.get("stocks") or {}).get("license"))
+    has_exchange = (
+        stocks_on and island.facilities.filter(kind=game.config.get("stocks.facility")).exists()
+    )
     return {
-        "has_economy": economy.get("started") is not None,
+        "has_economy": has_economy,
         "planned": regime.get("owner") == OWNER_STATE,  # 計画経済（倒産も民間の参入もない）
         "policy_rate": p.policy_rate * 100 / BASIS,
         "cb_independent": p.cb_independent,
@@ -2546,6 +2560,15 @@ def finance_policy_view(island) -> dict[str, Any]:
         "bank_entry_default": entry_default,
         "bank_entry_choices": {k: message(f"bank_entry_{k}") for k in BANK_ENTRY},
         "bank_license": bool(finance.get("bank_license")),  # 免許を出して開業を待っている
+        # 民間の証券取引所を許していて、取り消せる（設計書 16 SM-04）
+        "exchange_license": licensed,
+        # 島の画面の「金融の命令」に並べる取引所の欄: 国営の取引所を開く欄は、民営の企業のある体制で
+        # 取引所がまだない島だけ。許可の欄は許可制の島（混合経済）で取引所がまだない間と、許した印が
+        # 残っている間（取り消せる）だけ。市場経済は許可が要らないので出さない
+        "exchange_forms": {
+            "open": private != "none" and not has_exchange,
+            "license": licensed or (private not in ("none", "any") and not has_exchange),
+        },
         "deposit_insurance": p.deposit_insurance,
         "deposit_insurance_text": insurance_text(p.deposit_insurance),
         # 大きな店（百貨店）の出店の規制（回7）と、許すのを待っている申請

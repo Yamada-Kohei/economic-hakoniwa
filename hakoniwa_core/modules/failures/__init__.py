@@ -60,6 +60,7 @@ from hakoniwa_core.economy import (
     owner_entity,
     receivership,
     services,
+    shares,
 )
 from hakoniwa_core.modules.banking import is_planned
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
@@ -661,6 +662,7 @@ def _move_everything(island: IslandState, bank: str, target: str) -> None:
     for loan in island.loans:
         if loan.lender == bank:
             loan.lender = target
+    shares.hand_over(island, bank, target)  # 担保で取った株の名簿も引き継ぐ（SM-20）
     for f in island.facilities:  # 差し押さえた施設の管財人も引き継ぐ（BK-50）
         seized = f.economy.get(SEIZED)
         if isinstance(seized, dict) and seized.get("bank") == bank:

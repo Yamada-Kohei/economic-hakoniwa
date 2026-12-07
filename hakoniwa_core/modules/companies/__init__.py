@@ -41,6 +41,7 @@ from hakoniwa_core.economy import (
     funds,
     is_stopped,
     shares,
+    stocks,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy import freight as freight_rates
@@ -75,6 +76,8 @@ class FirmsFunds(IslandStage):
             if rec[co.OWNER] != OWNER_PRIVATE:
                 continue
             self._run_firm(island, ctx, number, rec, profits)
+        # この月の連結の利益を、上場の審査と値踏みのために記録する（設計書 16。切なら何もしない）
+        stocks.record_earnings(island, ctx.config)
         dissolve(island, ctx)
         record_stats(island, ctx)
 
@@ -329,6 +332,8 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
                 ledger.pay(island, name, holder, piece, "equity_return")
                 if holder.startswith("hh:"):
                     add_income(island, holder[3:], 0)
+            # ほかの企業の株を持っていれば、株主に株数の割合で渡す（SM-17）
+            shares.pass_on(island, number, ctx.turn)
             for holder in sorted(shares.holders(island, number)):  # 出資の持ち物を消す
                 value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
                 if value > 0:

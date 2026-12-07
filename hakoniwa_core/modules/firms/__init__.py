@@ -69,7 +69,7 @@ banking.entry_roe_margin」を超え、政策金利が今の銀行の預金金�
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from typing import Any
 
@@ -111,6 +111,7 @@ from hakoniwa_core.economy import (
     services,
     shares,
     standing,
+    stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import draw_founders, founders_room, owners_spare
@@ -133,6 +134,7 @@ from hakoniwa_core.economy.start import (
 )
 from hakoniwa_core.geo import within
 from hakoniwa_core.i18n import gettext
+from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
@@ -507,6 +509,7 @@ class EntryExit(IslandStage):
             self._invest(island, ctx)
             self._raise_grades(island, ctx)
         self._bank_entry(island, ctx)
+        stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
         trade_setup.expand(island, ctx, is_planned(ctx.defs, island))  # 商社の建て増し（W-308）
         # 海運の後継の会社（W-308。切り替えが切なら何もしない）
@@ -750,6 +753,11 @@ class EntryExit(IslandStage):
             if contracts.is_contractor(ctx.config, f):
                 # 土木業者は売上で賃金を払えない赤字か、注文も人もないのが続けば撤退する（IN-35）
                 signal = contracts.exit_signal(island, ctx.config, f)
+            elif stocks.is_exchange(ctx.config, f):
+                # 証券取引所は手数料で賃金を払えない月が続けば撤退する（設計書 16 SM-04）
+                signal = stocks.exit_signal(island, ctx.config, ctx.defs, f, ctx.turn)
+                if signal:
+                    stocks.state_of(island)[stocks.CLOSED] = ctx.turn
             else:
                 waiting = self._group_waiting(island, ctx, f)
                 signal = self._exit_signal(
@@ -1955,6 +1963,7 @@ class EntryExit(IslandStage):
         target: Facility | None = None,
         exclude: int | None = None,
         prefer: int | None = None,
+        buyout: bool = False,
     ) -> list[tuple[str, int, int]] | tuple[str, dict[str, Any]]:
         """出資と建設資金の融資の組み立て: [(銀行, 借りる額, 金利)]（出資は amount − 借りる額の合
         計）。資産を持つ層が出資しきれないか、審査に通らなければ、そのわけ（わけと引数の組）。
@@ -1965,8 +1974,11 @@ class EntryExit(IslandStage):
         （W-186 回3）。
 
         exclude は出資させない企業の番号（居抜きの売りで、売りに出した施設の元の企業。FM-60）。
-        prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。"""
+        prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。buyout は居抜きの
+        買い取り（公募増資と、資本家階級が株を売って出資に充てる道は、新しい施設だけ。設計書 16
+        SM-15・16）。"""
         config = ctx.config
+        fresh = bool(kind) and target is None and not buyout  # 新しい施設を建てる出資
         island.scratch.pop(ENTRY_PLEDGE, None)
         island.scratch.pop(ENTRY_POOL, None)
         want = amount - round_money(amount * config.get("firms.equity_share"))
@@ -2046,6 +2058,18 @@ class EntryExit(IslandStage):
             loan = capacity
         pool: list[tuple[int, int]] = []
         if kind and target is None and investor is None and have < amount - loan:
+            # 公募増資（設計書 16 SM-15・16）: 1 社でも資本家階級でも出せないとき、上場企業（と上場
+            # できる企業）が新しい株を売って集める。予告だけして、この月は建てない（売り出すのは
+            # 次の月の段 stocks。集まれば、その月の参入でその企業が出す）。共同出資より先に試す。
+            # 居抜きの買い取りには使わない（新しい施設だけ）
+            announced = None
+            if fresh:
+                announced = self._announce_offering(
+                    island, ctx, kind, amount, earnings, loan_for, pieces, exclude
+                )
+            if announced is not None:
+                island.scratch["entry_investor"] = None
+                return ("offering_announced", announced)
             # 共同出資（FM-77）: 1 社でも資本家階級でも出せないとき、資本家階級が持つ会社の手元から
             # 引き出し合わせて新しい会社を起こす
             pool = self._pool_plan(island, ctx, kind, amount - loan - have, exclude)
@@ -2060,6 +2084,9 @@ class EntryExit(IslandStage):
                 return ("credit_crunch", {"turn": min(stopped) - 1})
             pledged = sum(p for _, p, _ in pledge_plan)
             args = {"need": amount - loan, "have": have, "loan": loan, "pledge": pledged}
+            if fresh:
+                # 資本家階級は、足りない分の上場株を次の月に売りに出す（設計書 16 SM-16）
+                stocks.note_owners_raise(island, config, amount - loan - have, ctx.turn)
             return ("owners_short", args)
         turns = config.get("loans.construction_turns")
         leverage = to_basis(config.get("banking.rho")) * loan // max(1, amount)
@@ -2078,6 +2105,69 @@ class EntryExit(IslandStage):
         island.scratch[ENTRY_PLEDGE] = pledge_plan
         island.scratch[ENTRY_POOL] = pool
         return plan
+
+    def _announce_offering(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        kind: str,
+        amount: int,
+        earnings: int,
+        loan_for: Callable[[int | None], int],
+        pieces: list[tuple[str, int]],
+        exclude: int | None,
+    ) -> dict[str, Any] | None:
+        """公募増資の予告（設計書 16 SM-15）。予告したら、わけの引数（企業の名前と集める額）を返す。
+        切り替え stocks.enabled が切・取引所のない島・公募できる企業がないときは None（何も
+        しない）。
+
+        その企業が出すときの融資（loan_for）で返済の余裕の審査（loans.coverage）に通ることと、出資の
+        見込みの利益率（(年の変動費の利益 − 設備の年の傷み − 融資の年の利子) × (1 − 法人税率) ÷
+        出資）が今の株の利益利回りを上回ることを確かめる。"""
+        config = ctx.config
+        if not stocks.enabled(config):
+            return None
+        turns = config.get("loans.construction_turns")
+        coverage = config.get("loans.coverage")
+        tax = island.policy.corporate_tax / BASIS
+        worn = equipment.yearly_wear(ctx.defs, config, kind, island.economy.prices)
+
+        def terms(number: int) -> tuple[int, int, int]:
+            """(融資の額, 1 ターンの返済, 1 ターンの利子)"""
+            loan = loan_for(number)
+            leverage = to_basis(config.get("banking.rho")) * loan // max(1, amount)
+            service = interest = 0
+            for bank, piece in self._trim(pieces, loan):
+                rate = island.policy.policy_rate + banks.margin_of(island, config, bank) + leverage
+                interest += ledger.interest(piece, rate)
+                service += ledger.interest(piece, rate) + -(-piece // turns)
+            return loan, service, interest
+
+        def expected(number: int) -> float:
+            loan, service, interest = terms(number)
+            if earnings < coverage * service or amount - loan <= 0:
+                return -1.0  # 融資の審査に通らない
+            return (YEAR * (earnings - interest) - worn) * (1 - tax) / (amount - loan)
+
+        found = stocks.offering_plan(
+            island,
+            ctx.defs,
+            config,
+            ctx.turn,
+            kind,
+            lambda number: amount - loan_for(number),
+            expected,
+            exclude,
+        )
+        if found is None:
+            return None
+        number, raise_ = found
+        stocks.announce_offering(island, number, raise_, kind, ctx.turn)
+        name = companies.display_name(island, ctx.defs, number)
+        island.log.append(
+            LogEntry("stock_offering_announced", {"firm": name, "amount": raise_, "facility": kind})
+        )
+        return {"firm": name, "amount": raise_}
 
     @staticmethod
     def _pool_plan(
@@ -2099,6 +2189,8 @@ class EntryExit(IslandStage):
             return []
         if OWNERS not in island.economy.households:
             return []
+        config = ctx.config
+        direct = stocks.enabled(config) and companies.eligible_kind(ctx.defs, config, kind)
         rows = []
         for key, rec in island.economy.firms.items():
             if rec[companies.OWNER] != OWNER_PRIVATE:
@@ -2106,9 +2198,10 @@ class EntryExit(IslandStage):
             number = int(key)
             if number == exclude:
                 continue
-            # 資本家階級へ資本を戻す形は、株主が資本家階級だけの企業どうしに限る（ほかの株主が
-            # いる企業は、出した企業が新しい企業の株を持つ形にする。SM-17、段 1 の 1d）
-            if shares.sole_holder(island, number) != household(OWNERS):
+            # 資本家階級へ資本を戻す形は、株主が資本家階級だけの企業どうしに限る。ほかの株主が
+            # いる企業（上場企業など）は、出した企業が新しい企業の株を持つ（SM-17。株式市場が入の
+            # ときだけ。_draw_pool）
+            if shares.sole_holder(island, number) != household(OWNERS) and not direct:
                 continue
             kinds = {f.kind for f in companies.members(island, number)}
             if not kinds:
@@ -2128,17 +2221,29 @@ class EntryExit(IslandStage):
         return []
 
     @staticmethod
-    def _draw_pool(island: IslandState) -> None:
+    def _draw_pool(island: IslandState, target: str | None = None) -> int:
         """_pool_plan の組み立てどおり、会社から資本家階級へ資本を戻す（FM-77）。出資の持ち物は、
-        会社の手元を戻した割合だけ消す（減資。手元の半分までなので会社の株は残る）。"""
+        会社の手元を戻した割合だけ消す（減資。手元の半分までなので会社の株は残る）。
+
+        株主が資本家階級だけでない会社（上場企業など）は、資本家階級へ戻さず、新しい施設 target に
+        じかに出資する（出した会社が新しい企業の株を持つ。設計書 16 SM-17）。じかに出資した額の
+        合計を返す（資本家階級が出す額から引く）。"""
         plan = island.scratch.pop(ENTRY_POOL, None) or []
         holder = household(OWNERS)
         total = 0
+        direct = 0
         for number, amount in plan:
             name = companies.entity(number)
             cash = ledger.money(island, name)
             amount = min(amount, companies.spare(island, number))
             if amount <= 0 or cash <= 0:
+                continue
+            if shares.sole_holder(island, number) != holder:
+                if target is None:
+                    continue
+                invest(island, name, target, amount)
+                direct += amount
+                total += amount
                 continue
             ledger.pay(island, name, holder, amount, "equity_return")
             held = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
@@ -2149,6 +2254,17 @@ class EntryExit(IslandStage):
         if total:
             stats = island.stats
             stats["firms.pooled"] = stats.get("firms.pooled", 0) + total
+        return direct
+
+    @staticmethod
+    def _join_pooled(island: IslandState, ctx: StageContext, f: Facility, direct: int) -> None:
+        """ほかの会社がじかに出資した新しい施設は、その場で新しい企業に入れる（出した会社と
+        資本家階級が、出した額の割合で新しい企業の株を持つ。SM-17）。"""
+        if direct <= 0 or companies.firm_of(f) is not None:
+            return
+        if companies.eligible_kind(ctx.defs, ctx.config, f.kind):  # 企業に入らない種類は入れない
+            number = companies.new_firm(island, OWNER_PRIVATE, ctx.turn)
+            companies.join(island, f, number, ctx.config.get("stocks.par"))
 
     @staticmethod
     def _borrow_on_shares(island: IslandState, ctx: StageContext, payer: str) -> None:
@@ -2213,7 +2329,11 @@ class EntryExit(IslandStage):
             for x in banks.loans_by_borrower(island, borrower)
             if x.purpose == banks.PLEDGE
         )
-        cover = int(companies.owners_collateral(island) * config.get("firms.pledge_ratio"))
+        # 担保の上場株は時価で数える（設計書 16 SM-20）
+        cover = int(
+            companies.owners_collateral(island, stocks.enabled(config))
+            * config.get("firms.pledge_ratio")
+        )
         left = cover - held
         used = dict(pieces)
         rate_of = ctx.formula("loan_rate")
@@ -2340,16 +2460,20 @@ class EntryExit(IslandStage):
         f.ext["material_estimate"] = site_material_cost(island, defs, config, f)
         island.facilities.append(f)
         entity = facility_entity(f.id)
+        direct = 0
         if target is None:
-            self._draw_pool(island)
+            direct = self._draw_pool(island, entity)
             self._borrow_on_shares(island, ctx, payer)
-            _owners_ready(island, ctx, payer, amount - sum(p for _, p, _ in plan))
-        invest(island, payer, entity, amount - sum(p for _, p, _ in plan))
+            _owners_ready(island, ctx, payer, amount - direct - sum(p for _, p, _ in plan))
+        invest(island, payer, entity, amount - direct - sum(p for _, p, _ in plan))
         if target is None:
             companies.invested(island, firm, f, ctx.turn)
-            if prefer is not None and firm is None and payer == household(OWNERS):
-                # 組の原料の工場と同じ企業に（FM-72）
+            if prefer is not None and firm is None and payer == household(OWNERS) and direct <= 0:
+                # 組の原料の工場と同じ企業に（FM-72）。ほかの会社がじかに出資したときは、組の
+                # 企業に入れず新しい企業にする（出した会社が組の企業の株主になって、持ち合いの
+                # 輪ができないように。SM-17）
                 companies.join(island, f, prefer, config.get("stocks.par"))
+            self._join_pooled(island, ctx, f, direct)
         turns = config.get("loans.construction_turns")
         far = 10**9  # 元金は工事が済んでから返す（工事の段で返し始めるターンを決める）
         for bank, loan, loan_rate in plan:
@@ -2562,7 +2686,7 @@ class EntryExit(IslandStage):
         exclude = (
             int(before[5:]) if isinstance(before, str) and before.startswith("firm:") else None
         )
-        plan = self._finance(island, ctx, amount, earnings, f.kind, exclude=exclude)
+        plan = self._finance(island, ctx, amount, earnings, f.kind, exclude=exclude, buyout=True)
         if isinstance(plan, tuple):
             return False
         payer, firm = island.scratch.pop("entry_investor", None) or (household(OWNERS), None)
@@ -2574,10 +2698,10 @@ class EntryExit(IslandStage):
             # 閉鎖に入った施設: 前の持ち主の出資を消し、企業を抜ける（買い手の出資と分けるため）
             cancel_equity(island, entity)
             companies.leave(island, f)
-        self._draw_pool(island)
+        direct = self._draw_pool(island, entity)
         self._borrow_on_shares(island, ctx, payer)
-        _owners_ready(island, ctx, payer, amount - sum(p for _, p, _ in plan))
-        invest(island, payer, entity, amount - sum(p for _, p, _ in plan))
+        _owners_ready(island, ctx, payer, amount - direct - sum(p for _, p, _ in plan))
+        invest(island, payer, entity, amount - direct - sum(p for _, p, _ in plan))
         turns = config.get("loans.construction_turns")
         grace = ctx.turn + 1 + config.get("loans.grace_turns")
         for bank, loan, loan_rate in plan:
@@ -2589,6 +2713,7 @@ class EntryExit(IslandStage):
             settle_closing(island, f, own + paid, old_loans, before)
         restart(island, ctx, f, OWNER_PRIVATE, price, running)
         companies.invested(island, firm, f, ctx.turn)
+        self._join_pooled(island, ctx, f, direct)
         if reentry_ship:
             # 移管の台帳（施設の番号・買い手・移ったターン・船団の組。W-308 の 0）
             trade_reentry.record_transfer(island, f, owner_entity(f), ctx.turn)
@@ -3024,7 +3149,12 @@ def check_nationalize_firm(island: IslandState, payload: dict[str, Any], defs: D
 
 
 def _firm_price(island: IslandState, number: int, working: list[Facility]) -> int:
-    """企業の国有化の値段: 企業の預金（未払いの税を引く）と、動いている施設の純資産の和。"""
+    """企業の国有化の値段: 企業の預金（未払いの税を引く）と、動いている施設の純資産の和。上場企業は
+    直近の月々の値段の平均で数えた時価総額（設計書 16 SM-22）。企業が持つほかの企業の株は国が
+    買わず、企業が消えるときに株主に渡るので（SM-17）、時価総額からその値打ちを引く。"""
+    listed = stocks.average_cap(island, number)
+    if listed is not None:
+        return max(0, listed - companies.stake_values(island).get(number, 0))
     name = companies.entity(number)
     owed = arrears.total(island, name, arrears.TAX_ARREARS)
     cash = ledger.money(island, name)
@@ -3035,7 +3165,8 @@ def _firm_price(island: IslandState, number: int, working: list[Facility]) -> in
 
 def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """民営の企業を丸ごと純資産で政府が買い取る（回7）。値段は企業の預金（未払いの税を引く）と、
-    動いている施設の純資産の和で、株主に株数の割合で払う（株主の名簿。SM-01）。施設は国営になって
+    動いている施設の純資産の和（上場企業は平均の時価総額。_firm_price）で、株主に株数の割合で払う
+    （株主の名簿。SM-01）。施設は国営になって
     業種の国営企業に入り、企業の預金は政府に入る。工事中の施設は株主に返し（株数の割合）、差し押さえ
     中の施設の残りの受け取りは政府に移す。"""
     number = payload["firm"]
@@ -3057,6 +3188,8 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
         funds.pay(island, payer, holder, piece, "nationalization")
     arrears.write_off(island, name)
     ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "nationalization")
+    # 企業が持つほかの企業の株は国が買わず、株主に株数の割合で渡す（SM-17。値段から引いてある）
+    shares.pass_on(island, number, ctx.turn)
     for holder in sorted(holders):
         value = ledger.balance(island, ledger.account(holder, ledger.EQUITY, name))
         if value > 0:

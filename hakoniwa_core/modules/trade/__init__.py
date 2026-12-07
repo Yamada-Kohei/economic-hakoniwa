@@ -2880,6 +2880,7 @@ class _Round:
             state["blocs"] = {
                 str(b["id"]): self._view(b, i, here) for b in blocs.member_of(self.world, i)
             }
+            traders.keep_price_average(island, self.config)  # 輸出の値段のならし（W-331）
             self._far_views(island, here)
             # 計画経済の輸出の計画（PL-62）: 圏の様子を書いた後に、次のターンの量を決めて商社に
             # 分ける

@@ -15,6 +15,8 @@ SILHOUETTE = Path(__file__).resolve().parents[2] / "tools" / "sprites" / "silhou
 CHECKED = [
     "facility/department_store",
     "facility/monument_ledger",
+    "facility/stock_exchange",
+    "facility/stock_exchange~2",
     "housing/city",
     "housing/city~2",
     "housing/metropolis",

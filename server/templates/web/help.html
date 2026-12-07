@@ -1777,6 +1777,52 @@
       </ul>
     </dd>
   </dl>
+  {% if stocks_help %}
+  <h3 id="stocks">{% translate "株式市場" %}</h3>
+  <dl class="rules">
+    <dt>{% translate "証券取引所" %}</dt>
+    <dd>
+      <ul>
+        <li>{% translate "民営の企業は株を出していて、株主が株数の割合で配当を受け取ります。初めは資本家階級がどの企業の株も全部持っています。" %}</li>
+        <li>{% blocktranslate with n=stocks_help.min_firms %}上場の条件を満たす民営の企業が {{ n }} 社以上あり、首都の近くに空いたオフィス街（なければ区画のない平地）があると、資本家階級の出資で民間の証券取引所が開きます。{% endblocktranslate %}</li>
+        <li>{% translate "混合経済では、民間の取引所は許可制です（命令「民間の証券取引所の許可」）。計画経済の島には取引所は開きません。" %}</li>
+        <li>{% translate "早く市場を開きたいときは、命令「国営の証券取引所を開く」で国が開けます。運転資金は国庫から出資します。場所は自動で決まります。" %}</li>
+        <li>{% blocktranslate with fee=stocks_help.fee a=stocks_help.annual_fee n=stocks_help.exit_turns %}取引所の収入は、売り買いの代金の {{ fee }}%（買い手と売り手のそれぞれ）の手数料と、上場の料金、上場を続ける料金（時価総額の年 {{ a }}% を毎月に分けて）です。民間の取引所は、収入で賃金を払えない月が {{ n }} か月続くと閉じます。{% endblocktranslate %}</li>
+        <li>{% translate "取引所が動いていない月（職員がいない・止まっている・壊れた）は、売り買いも公募もなく、値段は前の月のままです。" %}</li>
+      </ul>
+    </dd>
+    <dt>{% translate "上場と売り買い" %}</dt>
+    <dd>
+      <ul>
+        <li>{% blocktranslate with n=stocks_help.profit_turns %}上場できるのは、実績があり、直近 {{ n }} か月の利益が黒字で、純資産が決まった大きさ以上の民営の企業です。新しい施設のお金が足りないときか、株主の資本家階級がお金に替えたいときに上場します。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with n=stocks_help.profit_turns %}上場の審査が見る利益の記録は、株式市場が始まった月から付き始めます。株式市場のない頃からある世界では、始まってから {{ n }} か月たつまで上場する企業はありません（国営の取引所を先に開いても同じです）。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with f=stocks_help.float %}上場の月に、今の株主が持ち株の {{ f }}% を売り出します。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with b=stocks_help.band i=stocks_help.ipo_band %}株は月に 1 回、銘柄ごとに売りと買いの注文を集めて 1 つの値段で売り買いします。値段が 1 か月に動くのは、前の月の ±{{ b }}% までです。上場した月と、値段の付かない月をはさんだ後の月は幅が広がります（最大 ±{{ i }}%）。{% endblocktranslate %}</li>
+        <li>{% translate "買うのは家計（資本家階級・技術者・労働者階級）です。暮らしの分を残した預金から、1 株の年の利益を「預金の金利 + 株に求める上乗せ」で割った値踏みより安い株を買い、高くなれば売ります。預金の金利が下がると株は高くなり、上がると安くなります。" %}</li>
+        <li>{% blocktranslate with t=stocks_help.turnover %}技術者と労働者階級が持つ株は、毎月その {{ t }}% ほどが持ち主を替えます（同じ層の中にも、お金が要って手放す人と、貯えで買う人がいるためです）。手放す人は前の月の値段（層の値踏みのほうが低ければ値踏み）で売りを出し、ほかの層が買わなかった分は、同じ層の人がその月の値段で引き受けます。同じ層の中で動いた分は、手数料だけが取引所に入ります。資本家階級の持ち株（創業者の持ち分）は、暮らしや出資にお金が要るときと、値踏みより高くなったときだけ売りに出ます。{% endblocktranslate %}</li>
+        <li>{% translate "株を持つ家計は配当を受け取り、株の値上がりは消費を少し増やします。暮らしのお金が足りない家計は株を売ります。" %}</li>
+        <li>{% blocktranslate with n=stocks_help.delist_turns %}建った施設がなくなった企業と、債務超過が {{ n }} か月続いた企業は上場をやめます（株と株主は残ります）。{% endblocktranslate %}</li>
+      </ul>
+    </dd>
+    <dt>{% translate "公募増資と出資" %}</dt>
+    <dd>
+      <ul>
+        <li>{% blocktranslate with d=stocks_help.discount %}上場企業は、新しい施設のお金が手元と銀行で足りないとき、新しい株を売り出して集めます（公募増資）。予告の次の月に、直近の値段から {{ d }}% 割り引いた値段で売り出します。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with n=stocks_help.retry_turns m=stocks_help.offering_min %}売れた分だけ新しい株を出して、その分のお金が集まります。売れたのが売り出した株の {{ m }}% に届かなければ取りやめです。売れ残りや取りやめの後、{{ n }} か月は出し直しません。{% endblocktranslate %}</li>
+        <li>{% translate "ほかの株主もいる企業が共同出資に加わるときは、出した企業が新しい企業の株を持ちます（子会社）。" %}</li>
+        <li>{% translate "資本家階級が株を担保に借りたお金は、上場株を今の値段で数えます。株価が下がって返せなくなると、銀行が株を取って売りに出します。" %}</li>
+      </ul>
+    </dd>
+    <dt>{% translate "政府にできること" %}</dt>
+    <dd>
+      <ul>
+        <li>{% translate "政府は株を売り買いしません。取引所を開く・許す、政策金利や税・補助金で企業の利益と値段に働きかける、という形で関わります。" %}</li>
+        <li>{% blocktranslate with n=stocks_help.takeover_turns %}上場企業を国有化するときの値段は、直近 {{ n }} か月の値段の平均で数えた時価総額です（企業が持つほかの企業の株は株主に渡ります）。計画経済に替えるときも、同じ値段で買い取ります。{% endblocktranslate %}</li>
+        <li>{% translate "株価指数・銘柄ごとの値段・株主の内訳は、入口「経済」の「株式市場」で見られます。" %}</li>
+      </ul>
+    </dd>
+  </dl>
+  {% endif %}
 </section>
 
 <section class="panel" id="trade">

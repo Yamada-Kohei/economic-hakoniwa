@@ -79,6 +79,7 @@ from hakoniwa_core.economy import (
     is_stopped,
     is_transport,
     needs,
+    owner_entity,
     payer_of,
     power_fuel,
     productivity,
@@ -1019,6 +1020,16 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
         profitable = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate, subsidy) > 0
     plan = 0
     floors: dict[str, int] = {}  # 画面の生産調整中のわけに見せるだけ（COST_FLOOR）
+    # W-332（market.keep_estimate_when_short）: 人手が足りずに作れなかったか、原料が売れ残って
+    # いたのに手に入らなかった（操業目標が下がって注文が少なかった）施設。原料そのものが足りない
+    # 月は数えない
+    constrained = False
+    if settings.get("keep_estimate_when_short", False):
+        if f.status == stops.WORKERS:
+            constrained = True
+        elif stops.caps_target(ctx.config, f.status) and ":" in f.status:
+            short = records.get(stops.short_good(f.status))
+            constrained = short is not None and short.supply > short.volume
     for good, full in sorted(outputs.items()):
         offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
         unmet = unmet_demand(island, ctx.config, records.get(good))
@@ -1086,6 +1097,12 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
             sold += min(unmet, fac.scale(full, step))
             if prices.get(good, 0) > floor * (1 + settings["expand_margin"]):
                 sold = max(sold, before + fac.scale(full, step))
+        if constrained and (sold * 100 >= offered * 99 or offered * 100 < fac.scale(full, step)):
+            # W-332（market.keep_estimate_when_short）: 人手・原料・電力が足りずに作れなかった
+            # 施設は、作れた分を売り切った（か、売る物がほとんどなかった）なら、売れ行きの見込みを
+            # 下げない。作れた量を売れ行きと見ると、見込みと操業目標が月ごとに半分になり、雇いたい
+            # 人数も原料の注文も減って、足りなさが直っても戻らなかった
+            sold = max(sold, before)
         estimate = before + round_money((sold - before) * settings["sales_smoothing"])
         expected[good] = estimate
         gap = round_money(estimate * inventory_turns(ctx, good)) - held
@@ -2448,6 +2465,12 @@ class Market(IslandStage):
         match_state = config.get("market").get("state_bid_match", False)
         shelf = retail.good_of(config)
         stall = self._direct_unit(island, config)
+        # 島が輸入している原料（W-331。market.import_input_stock が入のときだけ多めに持つ）
+        imported_inputs = (
+            frozenset(traders.imported(island, config))
+            if (config.get("market").get("import_input_stock") or {}).get("enabled")
+            else frozenset()
+        )
         for f in sorted(island.facilities, key=lambda f: f.id):
             # 雇用の段で取り置いた材料の代金を、この施設の買い注文の直前に戻す（LB-45）。項目の
             # 予算を比例で分けたターンは、買い注文と指値の引き上げに使えるのを分けられた額までにする
@@ -2578,7 +2601,7 @@ class Market(IslandStage):
                         limit = min(limit, caps[good])
                     order = Order(total - expiring, limit)
                 self._add(books_by_good, good, "sell", order, seller)
-            needs = self._input_needs(ctx, f, power)
+            needs = self._input_needs(ctx, f, power, imported=imported_inputs)
             # 要望B の買い手の側（入のとき）: supply で買えなかった原料も、price のときと同じく
             # 買い上がりの対象にする
             outbid_reasons = ("price", "supply") if shortage_bids_on(ctx) else ("price",)
@@ -2976,7 +2999,12 @@ class Market(IslandStage):
 
     @staticmethod
     def _input_needs(
-        ctx: StageContext, f: Facility, power: str, stockpile: bool = True, on_hand: bool = True
+        ctx: StageContext,
+        f: Facility,
+        power: str,
+        stockpile: bool = True,
+        on_hand: bool = True,
+        imported: frozenset[str] = frozenset(),
     ) -> list[tuple[str, int]]:
         """次のターンに要る投入財のうち手元にない分（MK-47。W-285 の 3a）。
 
@@ -2989,8 +3017,14 @@ class Market(IslandStage):
         買っていて、売れ残りがあっても原料を買い増した。
         学校と大学は market.public_stock_turns ターン分。stockpile が偽なら、積み増し（目安との
         差と学校の数ターン分）を除いた次のターンの分だけ（LB-45 の要る額の見込み）。
+        島が輸入している原料（imported）は、market.import_input_stock が入なら、目安を turns
+        ターン分にし、差を adjust の割合で埋める（W-331。船の遅れで輸入が数ターン途切れても
+        止まらないように）。
         """
         settings = ctx.config.get("market")
+        held_import = settings.get("import_input_stock") or {}
+        if not held_import.get("enabled"):
+            imported = frozenset()
         expected = Market._input_plan(ctx, f)
         public = is_public_service(ctx.defs, f)
         if stockpile and public:
@@ -3018,10 +3052,11 @@ class Market(IslandStage):
                 want = max(0, use - have)
                 if buffer and good not in fuels:
                     rest = max(0, have - use)
-                    goal = round_money(
-                        use * stock.target_turns(settings["inventory_turns"], ctx.defs.goods, good)
-                    )
-                    want += max(0, round_money((goal - rest) * settings["inventory_adjust"]))
+                    turns, adjust = settings["inventory_turns"], settings["inventory_adjust"]
+                    if good in imported:  # 輸入している原料は多めに持つ（W-331）
+                        turns, adjust = held_import["turns"], held_import["adjust"]
+                    goal = round_money(use * stock.target_turns(turns, ctx.defs.goods, good))
+                    want += max(0, round_money((goal - rest) * adjust))
             if want > 0:
                 needs.append((good, want))
         return needs
@@ -5772,23 +5807,30 @@ class Market(IslandStage):
         book: Book,
         result: auction.Result,
         demand: int,
-    ) -> int | None:
-        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。"""
+    ) -> tuple[int | None, int | None]:
+        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。
+
+        買いだけの月は、国庫直轄の買い（払い手が政府）を数えない。返すのは（気配, 国営の独立
+        採算の施設の買いを除いた気配）。2 つが違えば、気配を上げたのは国営の施設の買い
+        （W-333。_record が market.quote_without_state_firms で上げ過ぎを止める）。"""
         if result.volume > 0 or any(Market._controls(island, ctx, good)):
-            return None
+            return None, None
+        private = None
         if demand > 0 and result.supply <= 0:
-            target = max(
+            limits = [
                 (
-                    order.limit
-                    for order, party in book.buys
-                    if order.limit
-                    and order.quantity > 0
-                    and not party.fuel_reserve
-                    and party.payer.entity != ledger.GOV
-                    and (party.kind != MERCHANT or order.limit >= result.price)
-                ),
-                default=None,
-            )
+                    order.limit,
+                    party.facility is not None and owner_entity(party.facility) == ledger.GOV,
+                )
+                for order, party in book.buys
+                if order.limit
+                and order.quantity > 0
+                and not party.fuel_reserve
+                and party.payer.entity != ledger.GOV
+                and (party.kind != MERCHANT or order.limit >= result.price)
+            ]
+            target = max((lim for lim, _ in limits), default=None)
+            private = max((lim for lim, state in limits if not state), default=None)
         elif demand <= 0 and result.supply > 0:
             target = min(
                 (
@@ -5803,13 +5845,16 @@ class Market(IslandStage):
                 default=None,
             )
         else:
-            return None
+            return None, None
         if target is None:
-            return None
+            return None, None
         low, high = auction.band(
             island.economy.prices.get(good, 1), to_basis(ctx.config.get("market.band"))
         )
-        return min(max(target, low), high)
+        if demand <= 0:
+            private = target
+        quote = min(max(target, low), high)
+        return quote, (None if private is None else min(max(private, low), high))
 
     @staticmethod
     def _record(
@@ -5830,6 +5875,11 @@ class Market(IslandStage):
         # 候補がいるときだけ。財 → 気配の前の値段と記録
         rise_needs_supplier = bool(ctx.config.get("market").get("quote_rise_needs_supplier", False))
         rising: dict[str, tuple[int, MarketRecord]] = {}
+        # W-333（MK-50）: 国営の独立採算の施設の買いが上げた気配は、売り手の候補がいて、前の値段が
+        # 一番高い候補の値段の market.state_quote_candidate_ratio 倍より安いときだけ残す。
+        # 財 → （気配の前の値段, 国営の施設を除いた気配, 記録）
+        state_cap = bool(ctx.config.get("market").get("quote_without_state_firms", False))
+        state_rising: dict[str, tuple[int, int | None, MarketRecord]] = {}
         wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
         for good in sorted(set(results) | set(wanted)):
             result = results.get(good)
@@ -5851,11 +5901,13 @@ class Market(IslandStage):
                 price = Market._within_controls(island, ctx, good, price)
             kind = _kind(result)
             if quote_one_side and book is not None:
-                quote = Market._one_sided_quote(island, ctx, good, book, result, own)
+                quote, private = Market._one_sided_quote(island, ctx, good, book, result, own)
                 if quote is not None:
                     price, kind = quote, PRICE_QUOTE
                     quoted.add(good)
             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
+            if state_cap and good in quoted and quote != private and price > before:
+                state_rising[good] = (before, private, record)
             if rise_needs_supplier and good in quoted and result.supply <= 0 and price > before:
                 rising[good] = (before, record)
             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
@@ -5952,6 +6004,25 @@ class Market(IslandStage):
         # 膨らみ中央銀行が国債 561 億を引き受けた）。候補が今の値段より安い所にいるだけのとき
         # （原料待ちなどで作っていない）は止めない（1 回目の測り w330-quote-rise-1205 で、
         # 止めると鋼鉄・機械・化学品などの長い品切れが増えた）
+        # W-333（MK-50）: 国営の独立採算の施設は足りない分を政府の出資で埋めてもらえるので、売り手が
+        # 出てこない財でも値幅の上端で買い続け、気配だけで値段が毎月 1 割ずつ上がった（small 種 2 の
+        # 島 2 の石炭 46.7 万 → 64 億、出資の国債を中央銀行が引き受けお金の量が 433 兆）。
+        # 1 回目の形（国営の施設の買いを気配に全く数えない）は、化学品・アルミニウム・自動車など
+        # 国営の施設だけが買う財の値段が上がらず、売り手を呼べずに品切れの崩れが増えた
+        # （w333-1207）。上げを止めるのは、売り手の候補が 1 つもないか、どの候補の値段よりも
+        # 十分高くなった後だけにする
+        ratio = ctx.config.get("market").get("state_quote_candidate_ratio", 3)
+        for good, (before, private, record) in sorted(state_rising.items()):
+            found_at = candidates(good, before)
+            if found_at and before < ratio * max(found_at):
+                continue
+            # 民営の買いの指値が前の値段より高ければ、そこまでは上げる（国営の施設がないときと同じ）
+            if private is not None and private > before:
+                prices[good] = record.price = private
+            else:
+                prices[good] = record.price = before
+                record.kind = PRICE_CARRY
+            rising.pop(good, None)
         for good, (before, record) in sorted(rising.items()):
             if not candidates(good, before):
                 prices[good] = record.price = before

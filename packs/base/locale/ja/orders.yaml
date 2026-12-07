@@ -34,6 +34,8 @@ set_bond_policy: 国債の政策の変更
 set_bond_payment: 国債の利払いの停止・再開
 set_bank_policy: 銀行の政策の変更
 grant_bank_license: 銀行の免許
+open_stock_exchange: 国営の証券取引所を開く
+grant_exchange_license: 民間の証券取引所の許可
 emergency_loan: 銀行への緊急の貸し出し
 resolve_bank: 破綻した銀行の処理
 create_bloc: 貿易圏を作る

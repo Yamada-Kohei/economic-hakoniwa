@@ -749,6 +749,23 @@ bank:
     default: {}
   sprite: bank
 
+# 証券取引所（設計書 16 株式市場。SM-04）。島に 1 つ、オフィス街に建つ。上場した企業の株を月に 1 回の板寄せで
+# 売り買いし、売買の手数料と上場の料金で職員を雇う（直近の手数料の収入で賃金を払える人数。下限は stocks.staff_floor）。
+# 民間が開く（参入の段。game.yaml の stocks.enabled が切の間は開かない）。国が命令で建てる道は画面と一緒に
+# 足すので（1e）、それまでは buildable: false
+stock_exchange:
+  max_size: 1
+  category: commerce
+  terrain: [plain]
+  zone: office
+  max_per_island: 1
+  buildable: false
+  construction: {turns: 3, labor: 300, materials: {building_materials: 15, machinery: 1}}
+  workers: {general: 30, engineer: 10}
+  recipes:
+    default: {}
+  sprite: stock_exchange
+
 # 運送業。島に1つ、マスを持たずに置きます。運賃を受け取り、運んだ量に合わせて運転手を雇います。
 transport:
   category: transport
