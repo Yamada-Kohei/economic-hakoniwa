@@ -513,3 +513,22 @@ def test_update_fixes_in_top_yaml_are_well_formed():
     for fix in top._yaml().get("update_fixes") or []:
         assert fix["text"]
         assert bool(fix.get("hide")) != bool(fix.get("to"))
+        # 写した行は 200 字で切れている。元の文も直した文もそれより長いと、当たらない・また切れる
+        assert len(str(fix["text"])) <= 200 and len(str(fix.get("to") or "")) <= 200
+
+
+@pytest.mark.django_db
+def test_a_line_cut_at_200_letters_is_reworded_by_top_yaml(monkeypatch):
+    """200 字を超える「更新履歴:」の行は、写すとき 200 字で切れる。top.yaml の update_fixes に、
+    切れた形と短くした文があれば、短くした文で出る（株式市場の行。2026-12-07）。"""
+    SiteUpdate.objects.all().delete()
+    top._yaml.cache_clear()
+    fix = next(f for f in top._yaml()["update_fixes"] if str(f["text"]).startswith("株式市場が"))
+    long = str(fix["text"]) + "まります。"
+    assert len(long) > 200
+    found = [{"key": "git:82bffac5:7", "date": "2026-12-07", "text": long}]
+    monkeypatch.setattr(top, "git_updates", lambda: list(found))
+    top.sync_updates()
+    texts = list(SiteUpdate.objects.filter(key="git:82bffac5:7").values_list("text", flat=True))
+    assert texts == [fix["to"]] and texts[0].endswith("上場が始まります。")
+    assert top.sync_updates() == 0  # もう一度写しても増えない
