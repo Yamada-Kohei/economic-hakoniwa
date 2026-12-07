@@ -260,12 +260,13 @@ def test_a_layer_short_of_cash_sells_down_to_the_bottom_of_the_band(game, base, 
     rec = co.record(island, number)
     rec[stocks.EARNINGS] = [
         shares.issued(rec) * 20
-    ] * 12  # 値踏みは値段より高い（ふだんは売らない）
+    ] * 12  # 値踏みは値段より高い（ふだんは、層の中の入れ替わりのほかは売らない。SM-36）
     part = hand_over(island, number)
     set_spare(game, island, GENERAL, 10_000)
     books = one_book(island, number)
     household_orders(island, ctx, books)
-    assert quotes(books[number], GENERAL_NAME, "sells") == []
+    leaving = part * to_basis(config.get("stocks.turnover")) // 10_000
+    assert quotes(books[number], GENERAL_NAME, "sells") == [(1000, leaving)]
     # 次の月の支出の見込みに 300,000 足りない: 下端の値段で数えて足りる株数だけ、下端まで受ける売り
     set_spare(game, island, GENERAL, -300_000)
     need = stocks.shortfall(island, game.defs, config, GENERAL)
@@ -501,9 +502,22 @@ def turnover_market(game, base, switch, value=1100):  # noqa: F811
     return island, ctx, number, rec, count
 
 
+def general_value(island, config, number):
+    worth = co.net_worths(island)[number]
+    return stocks.fair_value(island, config, number, stocks.premium_of(config, GENERAL), worth)
+
+
+def run_month(island, ctx):
+    open_books(island)
+    stage = Stocks()
+    plan = make_plan(island, ctx)
+    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    return plan
+
+
 def test_people_inside_a_layer_trade_with_each_other_every_month(game, base, switch):  # noqa: F811
     """働いている層の持ち株の stocks.turnover は、層の中の人が自分の都合で手放し、同じ層のほかの人が
-    買い直す。株の数も層の預金も変わらず、買い手と売り手の手数料だけが取引所に入る。"""
+    買う。株の数も層の預金も変わらず、買い手と売り手の手数料だけが取引所に入る。値段は下がらない。"""
     island, ctx, number, rec, count = turnover_market(game, base, switch)
     config = game.config
     leaving = count * to_basis(config.get("stocks.turnover")) // 10_000
@@ -511,22 +525,20 @@ def test_people_inside_a_layer_trade_with_each_other_every_month(game, base, swi
     set_spare(game, island, GENERAL, 4_000_000)
     set_spare(game, island, OWNERS, 0)
     set_spare(game, island, ENGINEERS, 0)
-    worth = co.net_worths(island)[number]
-    value = stocks.fair_value(island, config, number, stocks.premium_of(config, GENERAL), worth)
+    assert general_value(island, config, number) > 1000
     books = one_book(island, number)
     household_orders(island, ctx, books)
-    # 入れ替わりの売りは 1 つ。指値は自分の値踏みの stocks.cheap_from で、気配には数えない
-    [quote] = [q for q in books[number].sells if q.holder == GENERAL_NAME and not q.quoted]
-    assert (quote.quantity, quote.limit) == (leaving, int(value * config.get("stocks.cheap_from")))
+    # 入れ替わりの売りは 1 つ。指値は前の月の値段（自分の値踏みのほうが高いので、値段より安くは
+    # 売らない）。値踏みより高い段の売りは別にある
+    low = [q for q in books[number].sells if q.limit is not None and q.limit <= 1000]
+    assert [(q.holder, q.quantity, q.limit) for q in low] == [(GENERAL_NAME, leaving, 1000)]
     # 資本家階級（創業者の持ち分）と失業の層は入れ替わりを出さない
-    assert all(q.quoted for q in books[number].sells if q.holder != GENERAL_NAME)
+    assert set(books[number].turnover) == {GENERAL_NAME}
     money, had = ledger.money(island, GENERAL_NAME), shares.held(rec, GENERAL_NAME)
-    open_books(island)
-    stage = Stocks()
-    plan = make_plan(island, ctx)
-    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    run_month(island, ctx)
     volume, price = island.stats["stocks.volume"], rec[stocks.PRICE]
-    assert volume == leaving and island.stats["stocks.turnover"] == volume * price
+    assert volume == leaving == rec[stocks.VOLUME] and price >= 1000
+    assert island.stats["stocks.turnover"] == volume * price
     assert shares.held(rec, GENERAL_NAME) == had
     fees = island.stats["stocks.fees"]
     assert fees == 2 * stocks.trade_fee(config, volume * price) > 0
@@ -535,40 +547,86 @@ def test_people_inside_a_layer_trade_with_each_other_every_month(game, base, swi
     books_ok(game, island)
 
 
-def test_turnover_sales_wait_when_nobody_in_the_layer_can_buy(game, base, switch):  # noqa: F811
-    """層に株へ回せるお金がなければ、入れ替わりの売りは買い手が付かず、値段も動かない（値段の見立て
-    ではないので気配に数えない）。ほかの層に買い手がいれば、その層へ株が移る。"""
+def test_turnover_never_pushes_the_price_down(game, base, switch):  # noqa: F811
+    """株へ回せるお金がどの層にもない月も、手放す人の株は同じ層の人がその月の値段で引き受ける
+    （手放した人の代金は同じ層に残る）。板に買いがないので値段は前の月のまま。ほかの層に買い手が
+    いれば板で先にその層へ売れ、残りを同じ層が引き受ける。どちらの月も値段は下がらない。"""
     island, ctx, number, rec, count = turnover_market(game, base, switch)
+    config = game.config
+    rate = to_basis(config.get("stocks.turnover"))
     set_spare(game, island, GENERAL, 0)
     set_spare(game, island, OWNERS, 0)
     set_spare(game, island, ENGINEERS, 0)
-    open_books(island)
-    stage = Stocks()
-    plan = make_plan(island, ctx)
-    assert [q for q in plan.books[number].sells if q.holder == GENERAL_NAME and not q.quoted]
-    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
-    assert island.stats["stocks.volume"] == 0 and rec[stocks.PRICE] == 1000
-    set_spare(game, island, ENGINEERS, 2_000_000)
-    plan = make_plan(island, ctx)
-    stage.apply(island, stage.resolve({island.id: plan}, ctx)[island.id], ctx)
+    money = ledger.money(island, GENERAL_NAME)
+    plan = run_month(island, ctx)
+    assert not plan.books[number].buys
+    assert island.stats["stocks.volume"] == count * rate // 10_000 and rec[stocks.PRICE] == 1000
+    assert shares.held(rec, GENERAL_NAME) == count
+    assert ledger.money(island, GENERAL_NAME) == money - island.stats["stocks.fees"]
+    island, ctx, number, rec, count = turnover_market(game, base, switch)
+    set_spare(game, island, GENERAL, 0)
+    set_spare(game, island, OWNERS, 0)
+    set_spare(game, island, ENGINEERS, 20_000)
+    plan = run_month(island, ctx)
     moved = shares.held(rec, ENGINEERS_NAME)
-    assert 0 < moved == island.stats["stocks.volume"]
+    leaving = count * rate // 10_000
+    assert 0 < moved <= leaving and rec[stocks.PRICE] >= 1000
+    assert island.stats["stocks.volume"] == leaving  # 板で売れた分と、層の中で引き受けた残り
     assert shares.held(rec, GENERAL_NAME) == count - moved
     assert shares.problems(island) == []
     books_ok(game, island)
 
 
-def test_no_turnover_sale_far_below_the_own_value(game, base, switch):  # noqa: F811
-    """値段が自分の値踏みの stocks.cheap_from より安い（値幅の上端でも届かない）銘柄は、入れ替わりの
-    売りを出さない（いっぱいまで持ちたい値段では手放さない）。暮らしのための売りを出す月も出さない。"""
-    island, ctx, number, rec, count = turnover_market(game, base, switch, value=2500)
-    set_spare(game, island, GENERAL, 4_000_000)
+def test_turnover_above_the_own_value_is_offered_at_the_value(game, base, switch):  # noqa: F811
+    """値段が層の値踏みより高い銘柄は、値踏みまで下げて板に出す（気配は値踏みまで下がる）。同じ層の
+    人は値踏みより高い値段では引き受けないので、値段が値踏みより高いままの月は売り買いにならない。"""
+    island, ctx, number, rec, count = turnover_market(game, base, switch, value=900)
+    config = game.config
+    value = general_value(island, config, number)
+    assert 800 < value < 1000
+    for layer in (GENERAL, OWNERS, ENGINEERS):
+        set_spare(game, island, layer, 0)
     books = one_book(island, number)
     household_orders(island, ctx, books)
-    assert quotes(books[number], GENERAL_NAME, "sells") == []
+    leaving = count * to_basis(config.get("stocks.turnover")) // 10_000
+    assert (value, leaving) in quotes(books[number], GENERAL_NAME, "sells")
+    run_month(island, ctx)
+    # 買い手がいないので気配が値踏みまで下がり、その値段で同じ層の人が引き受ける
+    assert rec[stocks.PRICE] == value and island.stats["stocks.volume"] == leaving
+    # 値踏みが値幅の下端より安い: 値段は下端までしか下がらず、まだ値踏みより高いので引き受けない
+    island, ctx, number, rec, count = turnover_market(game, base, switch, value=600)
+    for layer in (GENERAL, OWNERS, ENGINEERS):
+        set_spare(game, island, layer, 0)
+    run_month(island, ctx)
+    low = auction.band(1000, to_basis(config.get("stocks.band")))[0]
+    assert rec[stocks.PRICE] == low > general_value(island, config, number)
+    assert island.stats["stocks.volume"] == 0 and island.stats["stocks.fees"] == 0
+
+
+def test_turnover_stays_off_the_book_when_new_shares_are_sold(game, base, switch):  # noqa: F811
+    """公募の月と、資本家階級が出資のお金を作るために株を売る月（SM-15・16）は、入れ替わりの売りを
+    板に並べない（同じ買い手を先に取らない）。その月の分は同じ層の中で引き受ける。暮らしのための
+    売りを出す月は、入れ替わりそのものがない。"""
+    island, ctx, number, rec, count = turnover_market(game, base, switch)
+    config = game.config
+    leaving = count * to_basis(config.get("stocks.turnover")) // 10_000
+    value = general_value(island, config, number)
+    set_spare(game, island, GENERAL, 4_000_000)
+    books = one_book(island, number)
+    books[number].offering = 100
+    household_orders(island, ctx, books)
+    assert books[number].turnover == {GENERAL_NAME: (leaving, value)}
+    assert all(limit > value for limit, _ in quotes(books[number], GENERAL_NAME, "sells"))
+    island.economy.finance[stocks.RAISE] = {"amount": 50_000, "turn": ctx.turn - 1}
+    books = one_book(island, number)
+    household_orders(island, ctx, books)
+    assert books[number].turnover == {GENERAL_NAME: (leaving, value)}
+    assert all(limit > value for limit, _ in quotes(books[number], GENERAL_NAME, "sells"))
+    run_month(island, ctx)
+    assert rec[stocks.VOLUME] >= leaving and rec[stocks.PRICE] >= 1000
     island, ctx, number, rec, count = turnover_market(game, base, switch)
     set_spare(game, island, GENERAL, -300_000)
     books = one_book(island, number)
     household_orders(island, ctx, books)
     sells = [q for q in books[number].sells if q.holder == GENERAL_NAME]
-    assert sells[0].limit is None and all(q.quoted for q in sells)
+    assert sells[0].limit is None and books[number].turnover == {}
