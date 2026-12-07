@@ -405,10 +405,11 @@ def test_listed_shares_count_in_spending_at_the_market_price(game, base, switch)
     before = spend(island, config, GENERAL)
     part = hand_over(island, number)
     assert stocks.listed_value(island, GENERAL_NAME) == part * 1000
-    assert spend(island, config, GENERAL) == before + round(rate * part * 1000)
+    # 使う額は合計を丸めるので、丸めの端で 1 ずれることがある（同じ組の最後の比べと同じ）
+    assert abs(spend(island, config, GENERAL) - (before + rate * part * 1000)) <= 1
     # 値段が上がれば使う額も増える（預金より小さい割合で）
     rec[stocks.PRICE] = 1500
-    assert spend(island, config, GENERAL) == before + round(rate * part * 1500)
+    assert abs(spend(island, config, GENERAL) - (before + rate * part * 1500)) <= 1
     # 資本家階級の上場株は、純資産でなく時価で数える
     held = shares.held(rec, OWNERS_NAME)
     market, book = households.listed_equity(island, config, OWNERS)
