@@ -300,7 +300,7 @@ class Production(IslandStage):
         if cargo is None and is_bank(ctx.config, f):
             cargo, few = banks.staff_wanted(island, ctx.config, ctx.defs, f), stops.BUSINESS
         if cargo is None and stocks.is_exchange(ctx.config, f):  # 小さい取引所も少なく雇う
-            cargo, few = stocks.staff_wanted(island, ctx.config, ctx.defs, f), stops.BUSINESS
+            cargo, few = stocks.staff_wanted(island, ctx.config, ctx.defs, f), stops.TRADING
         if cargo is None and is_contractor(ctx.config, f):
             # 土木業者は受けた工事に合わせて雇う。稼働率は届けた工事 ÷ 全力（W-270）
             cargo, few = contracts.wanted(island, ctx.config, f), stops.ORDERS

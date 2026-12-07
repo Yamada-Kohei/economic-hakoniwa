@@ -23,6 +23,7 @@
         <tr><th>{% translate "職員" %}</th><td class="num">{% blocktranslate with n=market.exchange.workers %}{{ n }} 人{% endblocktranslate %}</td></tr>
         {% if mine %}<tr><th>{% translate "上場の条件を満たす、まだ上場していない企業" %}</th><td class="num">{% blocktranslate with n=market.candidates %}{{ n }} 社{% endblocktranslate %}</td></tr>{% endif %}
       </table>
+      {% if mine and market.exchange.owner == "state" and not market.firms %}<p class="hint">{% translate "上場する企業が出るまで、取引所に手数料の収入はありません。その間に取引所の預金から出ていくのは職員の賃金だけです（損益の赤字の大半は建物の減価償却で、お金は出ていきません）。国営の取引所は、収入がなくても閉じません。" %}</p>{% endif %}
       {% else %}
       <p>{% translate "証券取引所はまだありません。" %} {{ market.exchange.block_text }}</p>
       {% if mine %}<p class="hint">{% blocktranslate with n=market.candidates %}上場の条件を満たす企業は、いま {{ n }} 社です。{% endblocktranslate %}</p>{% endif %}

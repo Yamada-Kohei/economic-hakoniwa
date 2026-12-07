@@ -15,6 +15,7 @@ from hakoniwa_core.state import OWNER_PRIVATE
 from server.accounts import keys
 from server.game import get_game
 from server.turns.services import run_turn
+from server.web import display
 from server.world import models as m
 from tests.server.test_phase1 import _login, _own_island
 
@@ -255,6 +256,10 @@ def test_a_mixed_economy_shows_the_permit_and_then_the_revoke(client, world, swi
 def test_the_state_exchange_opens_by_order(client, world, switched_on):
     island = _market_island(client, world)
     url = f"/api/islands/{island.id}/orders"
+    # 市場経済の島に、要らない許可の命令を「いま出せない命令」と並べない
+    before = client.get(f"/api/islands/{island.id}/stocks").json()["policy"]
+    assert before["open"]["ok"] and not any("許可は要りません" in n for n in before["notes"])
+    assert "許可は要りません" not in client.get(f"/islands/{island.id}/stocks/").content.decode()
     body = {"orders": [{"kind": "open_stock_exchange", "payload": {}}]}
     res = client.put(url, body, content_type="application/json")
     assert res.status_code == 200, res.content
@@ -265,3 +270,11 @@ def test_the_state_exchange_opens_by_order(client, world, switched_on):
     assert data["exchange"]["exists"] is True and data["exchange"]["owner"] == "state"
     assert data["policy"]["open"]["ok"] is False
     assert island.facilities.filter(kind=get_game().config.get("stocks.facility")).count() == 1
+    # 上場する企業がまだない国営の取引所: お金が出ていくのは賃金だけで、閉じない事を言う
+    html = client.get(f"/islands/{island.id}/stocks/").content.decode()
+    assert "国営の取引所は、収入がなくても閉じません" in html
+    # 手数料の収入に合わせて少ない人数で動く取引所の説明は、銀行の文ではなく取引所の文
+    run_turn(world.id)
+    venue = island.facilities.get(kind=get_game().config.get("stocks.facility"))
+    assert venue.status == "trading"
+    assert display.message("status_trading") == "株の売り買いの手数料に合わせて操業"

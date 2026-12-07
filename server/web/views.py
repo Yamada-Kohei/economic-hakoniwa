@@ -844,6 +844,12 @@ STATUS_HELP = (
         gettext_lazy("銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"),
     ),
     (
+        "trading",
+        gettext_lazy(
+            "証券取引所が、株の売り買いの手数料の収入に合わせて動いています。不具合ではありません。"
+        ),
+    ),
+    (
         "orders",
         gettext_lazy("土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"),
     ),
@@ -969,6 +975,7 @@ def _stocks_help(config) -> dict | None:
         "annual_fee": percent(spec["annual_fee"]),
         "offering_min": percent(spec["offering_min"]),
         "discount": percent(spec["offering_discount"]),
+        "turnover": percent(spec["turnover"]),
         "retry_turns": spec["offering_retry_turns"],
         "delist_turns": spec["delist_turns"],
         "takeover_turns": spec["takeover_turns"],

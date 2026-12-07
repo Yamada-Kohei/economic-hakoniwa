@@ -224,12 +224,15 @@ def _policy(state: IslandState, currency: str) -> dict[str, Any]:
     game = get_game()
     opening = _order(state, "open_stock_exchange")
     license_ = _order(state, "grant_exchange_license")
-    licensed = core.license_block(state, game.defs, game.config) == "reason_exchange_license_given"
+    block = core.license_block(state, game.defs, game.config)
+    licensed = block == "reason_exchange_license_given"
+    # 市場経済は許可が要らない。出せない命令としては並べない（開業の条件は上の文に出ている）
+    free = block == "reason_exchange_license_free"
     # 取引所がまだない島で、命令を出せないわけ（同じ文は 1 度だけ。許して待っている間は許可の分を
     # 出さない）
     notes: list[str] = []
     if core.exchange(state, game.config) is None:
-        for order, skip in ((opening, False), (license_, licensed)):
+        for order, skip in ((opening, False), (license_, licensed or free)):
             if not order["ok"] and not skip and order["reason"] not in notes:
                 notes.append(order["reason"])
     return {

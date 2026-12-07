@@ -64,5 +64,5 @@ def test_stop_marks_skip_starting_and_work_that_follows_orders():
     assert stops.stopped_mark(config, stops.TARGET, 0)
     assert stops.stopped_mark(config, stops.EQUIPMENT, 0)
     assert not stops.stopped_mark(config, stops.TARGET, 400)
-    for status in (stops.STARTING, stops.CARGO, stops.BUSINESS, stops.ORDERS, ""):
+    for status in (stops.STARTING, stops.CARGO, stops.BUSINESS, stops.TRADING, stops.ORDERS, ""):
         assert not stops.stopped_mark(config, status, 0), status
