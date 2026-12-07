@@ -2448,6 +2448,12 @@ class Market(IslandStage):
         match_state = config.get("market").get("state_bid_match", False)
         shelf = retail.good_of(config)
         stall = self._direct_unit(island, config)
+        # 島が輸入している原料（W-331。market.import_input_stock が入のときだけ多めに持つ）
+        imported_inputs = (
+            frozenset(traders.imported(island, config))
+            if (config.get("market").get("import_input_stock") or {}).get("enabled")
+            else frozenset()
+        )
         for f in sorted(island.facilities, key=lambda f: f.id):
             # 雇用の段で取り置いた材料の代金を、この施設の買い注文の直前に戻す（LB-45）。項目の
             # 予算を比例で分けたターンは、買い注文と指値の引き上げに使えるのを分けられた額までにする
@@ -2578,7 +2584,7 @@ class Market(IslandStage):
                         limit = min(limit, caps[good])
                     order = Order(total - expiring, limit)
                 self._add(books_by_good, good, "sell", order, seller)
-            needs = self._input_needs(ctx, f, power)
+            needs = self._input_needs(ctx, f, power, imported=imported_inputs)
             # 要望B の買い手の側（入のとき）: supply で買えなかった原料も、price のときと同じく
             # 買い上がりの対象にする
             outbid_reasons = ("price", "supply") if shortage_bids_on(ctx) else ("price",)
@@ -2976,7 +2982,12 @@ class Market(IslandStage):
 
     @staticmethod
     def _input_needs(
-        ctx: StageContext, f: Facility, power: str, stockpile: bool = True, on_hand: bool = True
+        ctx: StageContext,
+        f: Facility,
+        power: str,
+        stockpile: bool = True,
+        on_hand: bool = True,
+        imported: frozenset[str] = frozenset(),
     ) -> list[tuple[str, int]]:
         """次のターンに要る投入財のうち手元にない分（MK-47。W-285 の 3a）。
 
@@ -2989,8 +3000,14 @@ class Market(IslandStage):
         買っていて、売れ残りがあっても原料を買い増した。
         学校と大学は market.public_stock_turns ターン分。stockpile が偽なら、積み増し（目安との
         差と学校の数ターン分）を除いた次のターンの分だけ（LB-45 の要る額の見込み）。
+        島が輸入している原料（imported）は、market.import_input_stock が入なら、目安を turns
+        ターン分にし、差を adjust の割合で埋める（W-331。船の遅れで輸入が数ターン途切れても
+        止まらないように）。
         """
         settings = ctx.config.get("market")
+        held_import = settings.get("import_input_stock") or {}
+        if not held_import.get("enabled"):
+            imported = frozenset()
         expected = Market._input_plan(ctx, f)
         public = is_public_service(ctx.defs, f)
         if stockpile and public:
@@ -3018,10 +3035,11 @@ class Market(IslandStage):
                 want = max(0, use - have)
                 if buffer and good not in fuels:
                     rest = max(0, have - use)
-                    goal = round_money(
-                        use * stock.target_turns(settings["inventory_turns"], ctx.defs.goods, good)
-                    )
-                    want += max(0, round_money((goal - rest) * settings["inventory_adjust"]))
+                    turns, adjust = settings["inventory_turns"], settings["inventory_adjust"]
+                    if good in imported:  # 輸入している原料は多めに持つ（W-331）
+                        turns, adjust = held_import["turns"], held_import["adjust"]
+                    goal = round_money(use * stock.target_turns(turns, ctx.defs.goods, good))
+                    want += max(0, round_money((goal - rest) * adjust))
             if want > 0:
                 needs.append((good, want))
         return needs
