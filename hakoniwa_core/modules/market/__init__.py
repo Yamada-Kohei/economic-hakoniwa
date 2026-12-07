@@ -79,6 +79,7 @@ from hakoniwa_core.economy import (
     is_stopped,
     is_transport,
     needs,
+    owner_entity,
     payer_of,
     power_fuel,
     productivity,
@@ -1019,6 +1020,16 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
         profitable = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate, subsidy) > 0
     plan = 0
     floors: dict[str, int] = {}  # 画面の生産調整中のわけに見せるだけ（COST_FLOOR）
+    # W-332（market.keep_estimate_when_short）: 人手が足りずに作れなかったか、原料が売れ残って
+    # いたのに手に入らなかった（操業目標が下がって注文が少なかった）施設。原料そのものが足りない
+    # 月は数えない
+    constrained = False
+    if settings.get("keep_estimate_when_short", False):
+        if f.status == stops.WORKERS:
+            constrained = True
+        elif stops.caps_target(ctx.config, f.status) and ":" in f.status:
+            short = records.get(stops.short_good(f.status))
+            constrained = short is not None and short.supply > short.volume
     for good, full in sorted(outputs.items()):
         offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
         unmet = unmet_demand(island, ctx.config, records.get(good))
@@ -1086,6 +1097,12 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
             sold += min(unmet, fac.scale(full, step))
             if prices.get(good, 0) > floor * (1 + settings["expand_margin"]):
                 sold = max(sold, before + fac.scale(full, step))
+        if constrained and (sold * 100 >= offered * 99 or offered * 100 < fac.scale(full, step)):
+            # W-332（market.keep_estimate_when_short）: 人手・原料・電力が足りずに作れなかった
+            # 施設は、作れた分を売り切った（か、売る物がほとんどなかった）なら、売れ行きの見込みを
+            # 下げない。作れた量を売れ行きと見ると、見込みと操業目標が月ごとに半分になり、雇いたい
+            # 人数も原料の注文も減って、足りなさが直っても戻らなかった
+            sold = max(sold, before)
         estimate = before + round_money((sold - before) * settings["sales_smoothing"])
         expected[good] = estimate
         gap = round_money(estimate * inventory_turns(ctx, good)) - held
@@ -5791,10 +5808,16 @@ class Market(IslandStage):
         result: auction.Result,
         demand: int,
     ) -> int | None:
-        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。"""
+        """片側にだけ注文があったとき、受け入れやすい指値を次の基準の値段にする（W-290）。
+
+        買いだけの月は、国庫直轄の買い（払い手が政府）を数えない。market.quote_without_state_firms
+        が入なら、国営の独立採算の施設の買いも数えない（W-333。足りない分を政府の出資で埋めて
+        もらえるので、売り手のいない財でも値幅の上端で買い続け、気配だけで値段が毎月 1 割ずつ
+        上がった。その財の値段は、作る・輸入する・参入する売り手の候補の値段で探る）。"""
         if result.volume > 0 or any(Market._controls(island, ctx, good)):
             return None
         if demand > 0 and result.supply <= 0:
+            no_state = bool(ctx.config.get("market").get("quote_without_state_firms", False))
             target = max(
                 (
                     order.limit
@@ -5803,6 +5826,11 @@ class Market(IslandStage):
                     and order.quantity > 0
                     and not party.fuel_reserve
                     and party.payer.entity != ledger.GOV
+                    and not (
+                        no_state
+                        and party.facility is not None
+                        and owner_entity(party.facility) == ledger.GOV
+                    )
                     and (party.kind != MERCHANT or order.limit >= result.price)
                 ),
                 default=None,
