@@ -143,3 +143,31 @@ def test_ship_bid_stays_at_the_price_when_nobody_sells(
 
     width = BASIS // 10  # 値幅 10%
     assert Market._ship_limit(island, context(game), ship, width) == expected
+
+
+@pytest.mark.parametrize(
+    ("owner", "enabled", "expected"),
+    [
+        ("state", False, 1100),  # 切: 国営の施設の買いも気配に数える
+        ("state", True, 1000),  # 国営の独立採算の施設の買いだけでは上げない
+        ("private", True, 1100),  # 民営の施設の買いは今までどおり
+    ],
+)
+def test_bid_only_quote_leaves_out_state_firms(game, monkeypatch, owner, enabled, expected):
+    """W-333: 買いだけの月の気配に、国営の独立採算の施設の買いを数えない
+    （market.quote_without_state_firms）。政府の出資で足りない分を埋めてもらえる買い手が、
+    売り手のいない財を値幅の上端で買い続けて値段を毎月 1 割ずつ上げない。"""
+    from hakoniwa_core.state.model import Facility
+
+    monkeypatch.setitem(game.config.raw["market"], "one_sided_quote", True)
+    monkeypatch.setitem(game.config.raw["market"], "quote_without_state_firms", enabled)
+    monkeypatch.setattr(Market, "_supply_floors", lambda *_: [900])
+    island = make_island(game)
+    island.regime["economy"] = "mixed"
+    island.economy.prices[GOOD] = 1000
+    f = Facility(id=1, kind="steel_mill", x=0, y=0, owner=owner, accounting="self_supporting")
+    party = Party(FACILITY, "fac:1", Payer("fac:1"), facility=f)
+    book = Book(buys=[(auction.Order(100, 1100), party)])
+    record = _record(game, island, book)
+    assert record.volume == 0
+    assert record.price == expected
