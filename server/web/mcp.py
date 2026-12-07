@@ -258,8 +258,10 @@ REPORTS = {
         "時価総額と年の GDP に対する割合 cap_to_gdp・株主の内訳 holders・銘柄の表 firms"
         "（値段 price・前の月からの上げ下げ change（%）・時価総額・株価収益率 per・"
         "株価純資産倍率 pbr・配当の利回り dividend_yield（%）・この月に受け渡した株数 volume・"
-        "月々の値段 chart・株主 holders・予告した公募 offering）・公募の予定 offerings・"
-        "上場の条件を満たすまだ上場していない企業の数 candidates。持ち主には、国営の取引所を開く"
+        "月々の値段 chart・株主 holders・予告した公募 offering）・公募の予定 offerings。"
+        "持ち主には、上場の条件を満たすまだ上場していない企業の数 candidates、上場の審査が見る"
+        "利益の記録の月数 records（months が needed に届くまで上場する企業はない。記録は株式市場が"
+        "始まった月から付く。計画経済の島には出ない）、国営の取引所を開く"
         "命令 open_stock_exchange と、混合経済で民間の取引所を許す命令 grant_exchange_license を"
         "出せるかとそのわけ policy）"
     ),

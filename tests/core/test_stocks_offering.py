@@ -12,13 +12,13 @@ from hakoniwa_core.economy import GENERAL, OWNERS, shares, stocks
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.modules.stocks import Quote, Stocks
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_finance import books_ok, open_books
 from tests.core.test_stocks_households import market, set_spare
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     give,
     listed_firm,
     run_month,

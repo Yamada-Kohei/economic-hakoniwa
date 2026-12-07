@@ -12,12 +12,12 @@ from hakoniwa_core.economy.start import invest
 from hakoniwa_core.modules.companies import dissolve
 from hakoniwa_core.modules.firms import ENTRY_POOL, EntryExit, _firm_price, _working_members
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_finance import books_ok, open_books
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     give,
     listed_firm,
     switch,
