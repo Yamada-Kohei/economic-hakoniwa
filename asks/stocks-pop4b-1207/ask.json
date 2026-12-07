@@ -1,0 +1,172 @@
+{
+ "name": "stocks-pop4b-1207",
+ "commit": "ca607706e95836b01dc3af65f991e83a5358e966",
+ "pool": "any",
+ "files": [
+  "pop2_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pop4b-on-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s2"
+   ],
+   "summary": [
+    "pop4b-on-small-s2.json",
+    "pop4b-on-small-s2.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-on-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s1"
+   ],
+   "summary": [
+    "pop4b-on-small-s1.json",
+    "pop4b-on-small-s1.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-on-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s4"
+   ],
+   "summary": [
+    "pop4b-on-small-s4.json",
+    "pop4b-on-small-s4.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-on-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s3"
+   ],
+   "summary": [
+    "pop4b-on-small-s3.json",
+    "pop4b-on-small-s3.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-on-small-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s5"
+   ],
+   "summary": [
+    "pop4b-on-small-s5.json",
+    "pop4b-on-small-s5.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-on-small-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-on-small-s6"
+   ],
+   "summary": [
+    "pop4b-on-small-s6.json",
+    "pop4b-on-small-s6.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-off-small-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-off-small-s5"
+   ],
+   "summary": [
+    "pop4b-off-small-s5.json",
+    "pop4b-off-small-s5.pop2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pop4b-off-small-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "pop4b-off-small-s6"
+   ],
+   "summary": [
+    "pop4b-off-small-s6.json",
+    "pop4b-off-small-s6.pop2.json"
+   ],
+   "large": []
+  }
+ ]
+}
