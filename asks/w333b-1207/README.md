@@ -8,7 +8,7 @@ W-333 のわけは w333-1207 の README と同じ: 国営の独立採算の施�
 
 写し（pop3-on-small-s2-t335）からの 99 ターン（切 → 2 回目の形）: 434 ターン目の島 2 の石炭 54 億 → 44 万、化学品 4,400 億 → 3,500 万、中央銀行の国債 2 兆 → 88 億（1 回目の形は 38 万・3,500 万・79 億）。島 2 の鋼鉄は 1,900 万（切 300 億、1 回目 950 万）まで上がる。切のときの状態の指紋は版のままと同じ（small 種 2 の 30 ターンで確かめた）。
 
-版は枝 claude/project-thread-1fpydb の c4d4f4cd（PR #854 の頭。MK-51 が既定で入）にパッチ w333b.diff（game.yaml と hakoniwa_core/modules/market/__init__.py）を当てた物。切り替えの既定は切で、台本が config の raw を実行時に書き換える（game.yaml は書き換えない）。株式市場（stocks.enabled）は既定の切のまま。
+版は枝 claude/project-thread-1fpydb の 0b34f922（PR #854 の頭。main b3c1787 を取り込み、株式市場 stocks.enabled と MK-51 が既定で入）にパッチ w333b.diff（game.yaml と hakoniwa_core/modules/market/__init__.py）を当てた物。切り替えの既定は切で、台本が config の raw を実行時に書き換える（game.yaml は書き換えない）。1 回目と違い、株式市場は main と同じく入のまま（W-333 は株式市場が入の世界で見つかった）。
 
 ## 組（1 回目と同じ）
 - 長い: plan × 種 17〜19、small × 種 1〜3 × 1200 ターン × 切／入 = 12 本

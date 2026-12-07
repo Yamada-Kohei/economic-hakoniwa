@@ -1,5 +1,5 @@
 diff --git a/game.yaml b/game.yaml
-index 1de76e7c8..6d2873ad4 100644
+index da4fe76b0..434b45a94 100644
 --- a/game.yaml
 +++ b/game.yaml
 @@ -275,7 +275,11 @@ market:
