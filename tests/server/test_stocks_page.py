@@ -15,7 +15,7 @@ from hakoniwa_core.state import OWNER_PRIVATE
 from server.accounts import keys
 from server.game import get_game
 from server.turns.services import run_turn
-from server.web import display
+from server.web import api, display
 from server.world import models as m
 from tests.server.test_phase1 import _login, _own_island
 
@@ -282,7 +282,36 @@ def test_the_island_screen_lists_only_the_exchange_orders_that_fit_the_island(
     assert forms() == {"open": False, "license": False}
 
 
-def test_an_order_that_is_given_once_is_not_queued_twice(client, world, switched_on):
+def test_no_exchange_order_is_listed_where_none_can_be_given(
+    client, world, switched_on, monkeypatch
+):
+    """取引所の命令がどれも通らない島には、欄を 1 つも並べない: お金の経済が始まる前の島と、
+    株式市場が切の世界（許した印が残っていても、取り消す欄を出さない。#8634 の 1）。"""
+    nothing = {"open": False, "license": False}
+    island = _own_island(client)
+    island.regime = {**island.regime, "economy": "mixed"}
+    island.save(update_fields=["regime"])
+    run_turn(world.id)
+    island.refresh_from_db()
+    assert display.finance_policy_view(island)["exchange_forms"] == {"open": True, "license": True}
+    started = island.economy  # お金の経済が始まる前の島（保存しない）
+    island.economy = {k: v for k, v in started.items() if k != "started"}
+    view = display.finance_policy_view(island)
+    assert view["has_economy"] is False and view["exchange_forms"] == nothing
+    island.economy = started
+    url = f"/api/islands/{island.id}/orders"
+    body = {"orders": [{"kind": "grant_exchange_license", "payload": {}}]}
+    assert client.put(url, body, content_type="application/json").status_code == 200
+    run_turn(world.id)
+    island.refresh_from_db()
+    view = display.finance_policy_view(island)
+    assert view["exchange_license"] is True and view["exchange_forms"]["license"] is True
+    monkeypatch.setitem(get_game().config.get("stocks"), "enabled", False)
+    view = display.finance_policy_view(island)
+    assert view["exchange_license"] is False and view["exchange_forms"] == nothing
+
+
+def test_an_order_that_is_given_once_is_not_queued_twice(client, world, switched_on, monkeypatch):
     """1 度だけ出せばよい命令は、別の画面・API・AI の道具から重ねても列に 1 つ（受け付ける側の止め。
     ネオンの読み合わせ #8632 の 9）。許可と取り消しは別の命令。ほかの命令は同じ物を続けて足せる。"""
     island = _own_island(client)
@@ -309,6 +338,29 @@ def test_an_order_that_is_given_once_is_not_queued_twice(client, world, switched
     res = client.put(url, twice, content_type="application/json")
     assert res.status_code == 400 and res.json()["errors"][0]["index"] == 1
     assert len(client.get(url).json()["orders"]) == 3  # 列は前のまま
+    # 形の誤った命令は、重ねではなく形の誤りで断る（文字の "false" は取り消しに数えない）。形の
+    # 誤った物が前にあっても、後ろの正しい命令を重ね扱いにしない（ネオンの確かめ #8634 の 3）
+    wrong = add("grant_exchange_license", {"revoke": "false"})
+    assert wrong.status_code == 400 and "もう命令の列に入っています" not in wrong.json()["error"]
+    mixed = [
+        {"kind": "grant_exchange_license", "payload": {"revoke": "false"}},
+        {"kind": "grant_exchange_license", "payload": {"revoke": True}},
+    ]
+    res = client.put(url, {"orders": mixed}, content_type="application/json")
+    assert res.status_code == 400 and [e["index"] for e in res.json()["errors"]] == [0]
+    # 2 つの画面や道具から同時に来て、先の確かめを 2 つとも通っても、島の命令の鎖を取った後の
+    # 確かめで 1 つにする（#8634 の 2）。先の確かめだけを「列は空」と答えさせて確かめる
+    real, calls = api._waits_already, []
+
+    def first_look_misses(pending, once):
+        calls.append(once)
+        return False if len(calls) == 1 else real(pending, once)
+
+    monkeypatch.setattr(api, "_waits_already", first_look_misses)
+    late = add("open_stock_exchange")
+    assert late.status_code == 400 and len(calls) == 2
+    monkeypatch.setattr(api, "_waits_already", real)
+    assert len(client.get(url).json()["orders"]) == 3
     # ほかの命令は、同じ物を続けて足せる
     rename = {"name": "あたらしい国"}
     assert add("rename_island", rename).status_code == 200

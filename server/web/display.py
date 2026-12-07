@@ -2519,15 +2519,17 @@ def finance_policy_view(island) -> dict[str, Any]:
     since = finance.get("default_turn")
     exclusion = game.config.get("bonds.default_exclusion_turns")
     closed_until = since + exclusion - 1 if since is not None else -1
-    # 証券取引所（設計書 16 SM-04）: 切の世界では民営の参入なしと同じに扱い、欄を出さない
-    stocks_on = bool(game.config.get("stocks.enabled"))
+    # 証券取引所（設計書 16 SM-04）: 株式市場が切の世界と、お金の経済が始まる前の島では、取引所の
+    # 命令はどれも通らない。民営の参入なし・許した印なしと同じに扱い、欄を出さない
+    has_economy = economy.get("started") is not None
+    stocks_on = bool(game.config.get("stocks.enabled")) and has_economy
     private = str(regime.get("private_entry", "none")) if stocks_on else "none"
-    licensed = bool((finance.get("stocks") or {}).get("license"))
+    licensed = stocks_on and bool((finance.get("stocks") or {}).get("license"))
     has_exchange = (
         stocks_on and island.facilities.filter(kind=game.config.get("stocks.facility")).exists()
     )
     return {
-        "has_economy": economy.get("started") is not None,
+        "has_economy": has_economy,
         "planned": regime.get("owner") == OWNER_STATE,  # 計画経済（倒産も民間の参入もない）
         "policy_rate": p.policy_rate * 100 / BASIS,
         "cb_independent": p.cb_independent,

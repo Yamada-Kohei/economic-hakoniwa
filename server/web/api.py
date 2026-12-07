@@ -1157,8 +1157,10 @@ def orders(request, island_id: int):
         kind = item.get("kind")
         payload = item["payload"] = display.order_payload(kind, item.get("payload"), to_game=True)
         result = _check_order(state, kind, payload)
-        once = _once_key(kind, payload)
-        if once is not None and once in seen:  # 1 度だけ出せばよい命令が同じ向きで 2 つある
+        # 1 度だけ出せばよい命令が同じ向きで 2 つあれば並べない。形の誤った命令は数えない
+        # （形の誤りで断る。取り消しかどうかは、形の正しい payload でだけ決まる）
+        once = None if result.reason in _MALFORMED else _once_key(kind, payload)
+        if once is not None and once in seen:
             errors.append({"index": i, "text": _already_queued(kind, payload), "details": []})
             continue
         if once is not None:
@@ -1168,7 +1170,7 @@ def orders(request, island_id: int):
                 notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)
-        if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
+        if result.reason in _MALFORMED:
             errors.append({"index": i, "text": text, "details": list(result.details)})
         else:
             # 今の島では実行できなくても、前の命令が済めば実行できることがあるので受け付ける
@@ -1281,6 +1283,8 @@ def _changed(island: m.Island, state=None, **extra: Any) -> JsonResponse:
 # 同じ向きの物がもう列で待っていれば足さない。画面にも同じ止めがある（orders.js の ONCE）が、別の
 # 画面・API・AI の道具から重ねても 1 つにするため、受け付ける側でも止める
 ONCE_ORDERS = frozenset({"open_stock_exchange", "grant_exchange_license", "grant_bank_license"})
+# 形の誤った命令のわけ（並べずに 400 で断る。ほかのわけは、前の命令が済めば通ることがあるので警告）
+_MALFORMED = ("reason_unknown_order", "reason_invalid_payload")
 
 
 def _once_key(kind: Any, payload: Any) -> tuple[str, bool] | None:
@@ -1293,6 +1297,14 @@ def _once_key(kind: Any, payload: Any) -> tuple[str, bool] | None:
 def _already_queued(kind: str, payload: Any) -> str:
     text = display.describe_order(kind, payload if isinstance(payload, dict) else {})
     return gettext("「{text}」は、もう命令の列に入っています").format(text=text)
+
+
+def _waits_already(pending, once: tuple[str, bool] | None) -> bool:
+    """1 度だけ出せばよい命令 once と同じ向きの物が、待っている命令の列 pending にあるか。"""
+    if once is None:
+        return False
+    waiting = pending.filter(kind=once[0]).values_list("payload", flat=True)
+    return any(_once_key(once[0], other) == once for other in waiting)
 
 
 @require_http_methods(["POST"])
@@ -1323,20 +1335,19 @@ def order_items(request, island_id: int):
     kind = body.get("kind")
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
     result = _check_order(state, kind, payload)
-    once = _once_key(kind, payload)
-    if once is not None:
-        waiting = pending.filter(kind=kind).values_list("payload", flat=True)
-        if any(_once_key(kind, other) == once for other in waiting):
-            return _json({"error": _already_queued(kind, payload)}, status=400)
     warning = ""
     notes_now: list[str] = []  # 通るが思った通りに動かないと分かっている命令への注意
     if not result.ok:
         text = display.message(result.reason or "reason_unknown_order", **result.args)
-        if result.reason in ("reason_unknown_order", "reason_invalid_payload"):
+        if result.reason in _MALFORMED:
             return _json({"error": text, "details": list(result.details)}, status=400)
         warning = text  # 前の命令が済めば実行できることがあるので受け付ける
     else:
         notes_now = order_notes.notes(island, state, kind, payload or {})
+    # 形の誤りを弾いた後で、1 度だけ出せばよい命令の重ねを見る（確かめの文を出す前に断る）
+    once = _once_key(kind, payload)
+    if _waits_already(pending, once):
+        return _json({"error": _already_queued(kind, payload)}, status=400)
     if body.get("confirm") is not True:
         notes = order_confirm.confirmations(order_confirm.Context(island, state), kind, payload)
         if notes:
@@ -1352,6 +1363,9 @@ def order_items(request, island_id: int):
         queue = pending.aggregate(count=Count("pk"), top=Max("seq"))
         if queue["count"] >= limit:
             return _json(full, status=400)
+        # 島の命令の鎖を取った後でもう一度（2 つの画面や道具から同時に来ても 1 つ。上限と同じ）
+        if _waits_already(pending, once):
+            return _json({"error": _already_queued(kind, payload)}, status=400)
         top = queue["top"] or 0
         by_ai = getattr(request, "api_key", None) is not None
         order = Order.objects.create(
