@@ -8,6 +8,7 @@ economy/stocks.py と modules/stocks）。
 from __future__ import annotations
 
 import copy
+import math
 
 import pytest
 
@@ -19,6 +20,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     Payer,
     books,
+    dismissal,
     facility_entity,
     funds,
     household,
@@ -41,6 +43,7 @@ from hakoniwa_core.modules.stocks import (
     pick_listings,
 )
 from hakoniwa_core.state import OWNER_PRIVATE, ZONE_OFFICE
+from hakoniwa_core.units import to_basis
 from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_balance_round7 import market_island
@@ -63,12 +66,14 @@ def no_household_orders(monkeypatch):
 
 @pytest.fixture
 def switch(game, monkeypatch):  # noqa: F811
-    """株式市場を入にし、試験の島で条件がそろうように大きさの線を下げる。"""
+    """株式市場を入にし、試験の島で条件がそろうように大きさの線を下げる。上場を続ける料金は、
+    お金の動きを 1 つずつ確かめる試験のじゃまにならないよう 0 にする（料金の試験だけが戻す）。"""
 
     def turn_on(**values) -> None:
         settings = game.config.get("stocks")
         monkeypatch.setitem(settings, "enabled", True)
         monkeypatch.setitem(settings, "listing_wage_years", 1)
+        monkeypatch.setitem(settings, "annual_fee", 0)
         for key, value in values.items():
             monkeypatch.setitem(settings, key, value)
 
@@ -215,8 +220,10 @@ def test_exchange_hires_by_its_fee_income_and_leaves_when_it_cannot_pay(game, ba
     world, island, ctx, firms, venue = opened(game, base, switch)
     config, defs = game.config, game.defs
     full = fac.workers_of(defs, venue)
-    # 手数料の収入がなければ下限の人数、賃金を全部払える収入があれば定義の人数
-    assert stocks.staff_wanted(island, config, defs, venue) == -(-full * 1 // 10)
+    # 手数料の収入がなければ下限の人数（少なくとも 1 人）、賃金を全部払える収入があれば定義の人数
+    least = max(1, math.ceil(full * config.get("stocks.staff_floor")))
+    assert 1 <= least < full // 2
+    assert stocks.staff_wanted(island, config, defs, venue) == least
     wages = stocks.exchange_capital(island, defs, config) // config.get(
         "stocks.exchange_capital_turns"
     )
@@ -224,19 +231,80 @@ def test_exchange_hires_by_its_fee_income_and_leaves_when_it_cannot_pay(game, ba
     assert stocks.staff_wanted(island, config, defs, venue) == full
     stocks.record_fees(venue, 0)
     assert stocks.staff_wanted(island, config, defs, venue) == full
+    # 収入で賃金を払える人数は切り捨て（切り上げると、賃金が収入をわずかに超え続ける）
     venue.economy[stocks.FEES] = [wages // 2]
-    assert stocks.staff_wanted(island, config, defs, venue) == -(-full // 2)
+    assert stocks.staff_wanted(island, config, defs, venue) == full // 2
+    venue.economy[stocks.FEES] = [wages // 2 - wages // full // 2]
+    assert stocks.staff_wanted(island, config, defs, venue) == full // 2 - 1
+    venue.economy[stocks.FEES] = [wages // full // 2]  # 1 人分に届かなくても下限の人数
+    assert stocks.staff_wanted(island, config, defs, venue) == least
     # 手数料（この月の記録）で賃金を払えない月が続けば撤退
     limit = config.get("stocks.exchange_exit_turns")
     venue.economy[stocks.FEES] = [0]
     for month in range(limit):
         island.scratch.pop("flows", None)
         books.add(island, venue.id, books.WAGES, 1000)
-        assert stocks.exit_signal(island, config, venue) is (month == limit - 1)
+        assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is (month == limit - 1)
     venue.economy["loss_streak"] = 0
     stocks.record_fees(venue, 5000)
-    assert stocks.exit_signal(island, config, venue) is False
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is False
     assert venue.economy["loss_streak"] == 0
+
+
+def test_an_exchange_without_any_staff_does_not_stay_forever(game, base, switch):  # noqa: F811
+    """職員が 1 人もいない取引所は、賃金が 0 でも「払えている」とは数えない: 1 人を雇うお金が
+    なければすぐ撤退し、お金はあっても人のいない月が続けば撤退する（動かないまま残り続けない）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    config, defs = game.config, game.defs
+    name = facility_entity(venue.id)
+    one = stocks.staff_cost(island, config, defs, venue)
+    wage = venue.economy.get("wage") or stocks.wage_of(island, config)
+    assert one > wage  # 雇うときは、技術者の賃金の高い分もならして取り置く
+    venue.workers = 0
+    venue.economy[stocks.FEES] = [0]
+    island.scratch.pop("flows", None)
+    # 一般の賃金は払えるが、1 人を雇う取り置きに届かない: 雇えないまま固まらずに撤退する
+    give(island, name, one - 1)
+    assert ledger.money(island, name) >= wage
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is True
+    # 雇うお金はあるのに人がいない月（人手不足）は、赤字の月と同じに数える
+    venue.economy["loss_streak"] = 0
+    give(island, name, one)
+    limit = config.get("stocks.exchange_exit_turns")
+    for month in range(limit):
+        assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is (month == limit - 1)
+    # 災害などで止まっている月は数えない
+    venue.economy["loss_streak"] = 0
+    venue.ext["halted_until"] = ctx.turn
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is False
+    assert venue.economy["loss_streak"] == 0
+
+
+def test_the_exchange_is_outside_the_dismissal_rules(game, base, switch):  # noqa: F811
+    """取引所は手数料の収入に合わせて職員を増やし減らす（銀行と同じ）。解雇の決まりの割合の上限と
+    手当にはかけない（かけると、売り買いの多い時期に増えた職員を減らせず、手当で撤退する）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    assert not dismissal.covered(island, game.defs, game.config, venue, ctx.turn)
+    factory = next(f for f in island.facilities if f.built and f.workers and f.kind == "steel_mill")
+    assert dismissal.covered(island, game.defs, game.config, factory, ctx.turn)
+
+
+def test_the_firm_that_owns_the_exchange_pays_itself_no_fee(game, base, switch):  # noqa: F811
+    """取引所を持つ企業が自分の取引所に払う料金は取らない（企業の中でお金が回るだけ。手数料の収入の
+    記録に入れると、職員の数と撤退の判定がありもしない収入で決まる）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    config = game.config
+    owner = firms[1]
+    venue.economy[co.FIRM] = owner  # 取引所はこの企業の施設
+    assert co.firm_of(venue) == owner
+    give(island, co.entity(owner), 50_000)
+    before = ledger.money(island, co.entity(owner))
+    assert stocks.charge(island, config, venue, co.entity(owner), 1000) == 0
+    assert ledger.money(island, co.entity(owner)) == before
+    assert books.LATE not in venue.economy
+    other = co.entity(firms[0])
+    give(island, other, 50_000)
+    assert stocks.charge(island, config, venue, other, 1000) == 1000
 
 
 # --- 上場 -------------------------------------------------------------------------
@@ -444,6 +512,45 @@ def test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference(game, ba
     assert rec[stocks.PRICE] == 1010 and shares.register(rec) == held
 
 
+def test_a_price_that_missed_months_moves_in_a_wider_band(game, base, switch):  # noqa: F811
+    """値段の付かない月をはさんだ銘柄（取引所が閉じていた・動かなかった）は、次に値段が付く月だけ、
+    休んだ月の分だけ広い値幅（その間に利益や金利が変わっている。上限は上場の月の値幅。SM-09）。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    config = game.config
+    rec = co.record(island, number)
+    narrow, wide = to_basis(config.get("stocks.band")), to_basis(config.get("stocks.ipo_band"))
+    assert narrow * 2 < wide < narrow * 3
+    stage = Stocks()
+    # 値段の付いた月の記録がない企業（この欄ができる前からの上場企業）は今までどおり
+    assert stocks.QUOTED not in rec
+    assert stage.collect(island, ctx).books[number].width == narrow
+    # 取引所が動いた月に、値段の付いた月を残す
+    run_month(island, ctx, number, [], [])
+    assert rec[stocks.QUOTED] == ctx.turn
+    # 前の月に値段が付いていれば、いつもの値幅
+    rec[stocks.QUOTED] = ctx.turn - 1
+    assert stage.collect(island, ctx).books[number].width == narrow
+    # 1 か月はさめば 2 か月分の値幅（開いていれば動けた幅を超えない）。気配はその上端まで動ける
+    rec[stocks.QUOTED] = ctx.turn - 2
+    assert stage.collect(island, ctx).books[number].width == narrow * 2
+    rec[stocks.PRICE] = 1000
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 5000)], [])
+    assert outcome.volume == 0
+    assert rec[stocks.PRICE] == int(1000 * (1 + 2 * config.get("stocks.band")))
+    # 長く閉じていた後は、上場の月の値幅まで
+    for months in (3, 24):
+        rec[stocks.QUOTED] = ctx.turn - months
+        assert stage.collect(island, ctx).books[number].width == wide
+    # 取引所が動かない月は、値段の付いた月を進めない
+    rec[stocks.QUOTED] = ctx.turn - 1
+    venue.workers = 0
+    stage.apply(island, stage.resolve({island.id: stage.collect(island, ctx)}, ctx)[island.id], ctx)
+    assert rec[stocks.QUOTED] == ctx.turn - 1
+    # 上場をやめたら消す
+    stocks.delist(rec)
+    assert stocks.QUOTED not in rec
+
+
 def test_a_buyer_never_pays_more_than_it_has(game, base, switch):  # noqa: F811
     """払えない約定は作らない（SM-10）。注文が手元を超えていたら、払える株数までに切る。"""
     world, island, ctx, number, venue = listed_firm(game, base, switch)
@@ -610,6 +717,44 @@ def test_the_firm_fee_enters_the_next_accounts(game, base, switch):  # noqa: F81
     with_fee = next(b for b in island.books if b.facility == lead.id).items
     without = next(b for b in plain.books if b.facility == lead.id).items
     assert with_fee.get(books.PURCHASES, 0) == without.get(books.PURCHASES, 0) + 20_000
+
+
+def test_listed_firms_pay_the_exchange_every_month_to_stay_listed(game, base, switch):  # noqa: F811
+    """上場企業は、上場を続ける料金（時価総額の年 stocks.annual_fee の 12 分の 1）を毎月、取引所に
+    払う。売り買いのない月も取引所の収入になる（SM-04）。上場した月は払わない（上場の料金を払って
+    いる）。取引所が動かない月も払わない。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch, annual_fee=0.0012)
+    config = game.config
+    rec = co.record(island, number)
+    firm, house = co.entity(number), facility_entity(venue.id)
+    give(island, firm, 500_000)
+    cap = stocks.market_cap(island, number)
+    due = stocks.upkeep_fee(config, cap)
+    assert due == cap * 12 // 10_000 // 12 and 0 < due < 500_000
+    open_books(island)
+    cash = ledger.money(island, house)
+    run_month(island, ctx, number, [], [])
+    assert ledger.money(island, firm) == 500_000 - due
+    assert ledger.money(island, house) == cash + due
+    assert island.stats["stocks.fees"] == due and venue.economy[stocks.FEES][-1] == due
+    assert rec[books.LATE] == {books.PURCHASES: due}  # 企業の費用は次の月の決算へ
+    assert venue.economy[books.LATE] == {books.SALES: due}
+    books_ok(game, island)
+    # 払えるだけ払う（預金のない企業からは取れない）
+    give(island, firm, 0)
+    run_month(island, ctx, number, [], [])
+    assert ledger.money(island, firm) == 0 and island.stats["stocks.fees"] == 0
+    # 上場した月は払わない
+    give(island, firm, 500_000)
+    rec[shares.LISTED] = ctx.turn
+    run_month(island, ctx, number, [], [])
+    assert ledger.money(island, firm) == 500_000
+    # 取引所が動かない月（職員がいない）も払わない
+    rec[shares.LISTED] = ctx.turn - 1
+    venue.workers = 0
+    stage = Stocks()
+    stage.apply(island, stage.resolve({island.id: stage.collect(island, ctx)}, ctx)[island.id], ctx)
+    assert ledger.money(island, firm) == 500_000 and island.stats["stocks.fees"] == 0
 
 
 # --- 見直しで塞いだ穴（ネオン、掲示板 #8534） -----------------------------------------

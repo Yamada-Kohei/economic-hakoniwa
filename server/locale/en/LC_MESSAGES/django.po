@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-06 20:32+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 03:02+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1893
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -14829,7 +14829,7 @@ msgstr "Cap (leave blank to not change)"
 msgid "株の売買の額（1ターン）"
 msgstr "Share trading value (per turn)"
 
-#: hakoniwa_core/economy/stocks.py:736
+#: hakoniwa_core/economy/stocks.py:777
 msgid "株の手数料を払えない主体: {payer}"
 msgstr "This party cannot pay a share trading fee: {payer}"
 

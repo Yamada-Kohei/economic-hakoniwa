@@ -755,7 +755,7 @@ class EntryExit(IslandStage):
                 signal = contracts.exit_signal(island, ctx.config, f)
             elif stocks.is_exchange(ctx.config, f):
                 # 証券取引所は手数料で賃金を払えない月が続けば撤退する（設計書 16 SM-04）
-                signal = stocks.exit_signal(island, ctx.config, f)
+                signal = stocks.exit_signal(island, ctx.config, ctx.defs, f, ctx.turn)
                 if signal:
                     stocks.state_of(island)[stocks.CLOSED] = ctx.turn
             else:

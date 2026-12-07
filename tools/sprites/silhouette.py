@@ -7013,6 +7013,113 @@ def bank_dome():
     ]
 
 
+# ==== 証券取引所（設計書 16 SM-04）: 銀行と輪郭で見分けられる、ガラスのかまぼこ屋根 ====
+EXCHANGE_WALL = "#d9c9a3"  # 砂岩の壁（小さな地図の色 #b9a37c に寄せる）
+EXCHANGE_TOP = "#cdbd97"
+TICKER_GREEN = "#58b86a"
+TICKER_RED = "#d2594c"
+
+
+def vault(u0, v0, u1, v1, z0, r, c, end=None, ribs=(), rib=WHITE, n=10):
+    """かまぼこ形の屋根。u の向きに棟が通り、v0〜v1 に半円（高さ r）を掛ける。end は右の妻
+    （u = u1 の半円の壁）の色、ribs は骨を入れる u の位置。面は奥から手前の順に並べ、
+    向こうを向いた面は描かない。"""
+    vm, half = (v0 + v1) / 2, (v1 - v0) / 2
+    arc = [
+        (vm - half * math.cos(math.pi * i / n), z0 + r * math.sin(math.pi * i / n))
+        for i in range(n + 1)
+    ]
+
+    def area(pts):
+        return sum(
+            x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1], strict=True)
+        )
+
+    def quad(a, b, i):
+        (va, za), (vb, zb) = arc[i], arc[i + 1]
+        return [iso(a, va, za), iso(b, va, za), iso(b, vb, zb), iso(a, vb, zb)]
+
+    front = area(quad(u0, u1, n - 1))  # いちばん手前の面は必ずこちらを向く
+
+    def strips(a, b, color):
+        out = []
+        for i in range(n):
+            pts = quad(a, b, i)
+            if area(pts) * front <= 0:  # 向こうを向いた面（手前の面と回る向きが逆）
+                continue
+            up = math.sin(math.pi * (i + 0.5) / n)
+            side = 0.82 if i >= n / 2 else 0.7
+            out.append(Face("slope_l", color, pts, k=side + (1.0 - side) * up))
+        return out
+
+    faces = strips(u0, u1, c)
+    for a in ribs:
+        faces += strips(a - 0.008, a + 0.008, rib)
+    if end:
+        faces.append(Face("right", end, [iso(u1, v, z) for v, z in arc]))
+    return Prim((u0, v0, u1, v1), z0 + 0.1, faces)
+
+
+def stock_exchange():
+    """証券取引所: 石の基壇と正面の石段、6 本の円柱の柱廊、その上に株価の表示板の帯（暗い板に
+    緑と赤の小さな灯り）。広間の上には骨の入ったガラスのかまぼこ屋根（立会場の明かり取り）。
+    横の壁には石の枠の縦長の窓。"""
+    u0, v0, u1, v1 = 0.16, 0.11, 0.84, 0.62  # 広間
+    zb = 2.6  # 基壇の上
+    h = 15.0  # 広間の壁
+    zr = zb + h + 1.4  # 屋根の付け根（軒の上）
+    zc = zb + 12.6  # 柱の上
+    lights = [TICKER_GREEN, TICKER_RED, TICKER_GREEN, TICKER_GREEN, TICKER_RED, TICKER_GREEN]
+    return [
+        box(0.11, 0.07, 0.89, 0.79, 0, zb, STONE, BANK_TOP),
+        box(0.22, 0.79, 0.78, 0.84, 0, 1.7, STONE, BANK_TOP),
+        box(0.22, 0.84, 0.78, 0.89, 0, 0.85, STONE, BANK_TOP),
+        box(u0, v0, u1, v1, zb, h, EXCHANGE_WALL, EXCHANGE_TOP),
+        *pane_row("v", v1, 0.44, 0.56, [zb], 8.6, 1, 0.1, "#5c4a36"),
+        *tall_windows("u", u1, v0 + 0.03, v1 - 0.03, zb + 3.4, 9.2, 4),
+        box(u0 - 0.015, v0 - 0.015, u1 + 0.015, v1 + 0.015, zb + h, 1.4, WHITE, "#d6d2c8"),
+        vault(
+            u0 + 0.05,
+            v0 + 0.045,
+            u1 - 0.035,
+            v1 - 0.045,
+            zr,
+            10.0,
+            GLASS,
+            end="#8fa9bd",
+            ribs=(0.3, 0.41, 0.52, 0.63, 0.74),
+        ),
+        # 柱廊: 6 本の円柱と、表示板の帯の載った梁
+        *[cylinder(0.215 + 0.114 * i, 0.715, 0.021, zb, zc - zb, c=WHITE) for i in range(6)],
+        box(0.17, 0.64, 0.83, 0.765, zc, 3.4, "#e6d9ae", "#d6d2c8"),
+        merged(
+            [
+                *pane_row("v", 0.765, 0.2, 0.8, [zc + 0.8], 1.8, 1, 0.56, COAL),
+                *[
+                    pane
+                    for i, color in enumerate(lights)
+                    for pane in pane_row(
+                        "v",
+                        0.765,
+                        0.235 + 0.09 * i,
+                        0.315 + 0.09 * i,
+                        [zc + 1.3],
+                        0.8,
+                        1,
+                        0.05,
+                        color,
+                    )
+                ],
+            ]
+        ),
+        box(0.16, 0.64, 0.84, 0.775, zc + 3.4, 1.0, WHITE, "#d6d2c8"),
+        *street_lamp(0.15, 0.87),
+        *street_lamp(0.85, 0.87),
+        *broadleaf(0.06, 0.94, 2.4, 7),
+        *broadleaf(0.95, 0.3, 2.4, 7),
+    ]
+
+
 # ==== 都市: 3 つの形（1 は今の絵のまま。2 は歓楽街、3 は住宅の街） ====
 NEON_PINK = "#e0569a"
 NEON_YELLOW = "#f0c23a"
@@ -7602,6 +7709,7 @@ SHAPES["facility/monument_tower~3"] = tower_diagrid()
 SHAPES["facility/bank"] = bank_temple()
 SHAPES["facility/bank~2"] = bank_modern()
 SHAPES["facility/bank~3"] = bank_dome()
+SHAPES["facility/stock_exchange"] = stock_exchange()
 SHAPES["housing/city~2"] = city_nightlife()
 SHAPES["housing/city~3"] = city_residential()
 for _name, _tiers, _looks in (
