@@ -36,6 +36,7 @@ from server.web import (
     overview,
     rankings,
     reports,
+    stocks_view,
     trade,
 )
 from server.web import facility_page as facility_views
@@ -331,6 +332,20 @@ def finance_page(request, island_id: int):
             bucket = int(row["key"].removeprefix("yield."))
             row["yield_capped"] = bucket in data["yield_capped_buckets"]
     return render(request, "web/finance.html", context)
+
+
+def stocks_page(request, island_id: int):
+    """株式市場（設計書 16）: 取引所・株価指数・銘柄の表・株主の内訳・公募の予定。だれにでも
+    同じ中身を見せ、持ち主には取引所の命令も出す。"""
+    island, context, stats = _report(request, island_id, "stocks", gettext("株式市場"))
+    data = stocks_view.stocks_data(
+        island, context["mine"], context["currency"], (context["stats_turn"], stats)
+    )
+    context.update(
+        market=data,
+        stats=reports.stat_rows(stats, list(data.get("stats", {})), context["currency"]),
+    )
+    return render(request, "web/stocks.html", context)
 
 
 TRADE_OTHERS_NOTE = gettext_lazy(
@@ -935,6 +950,29 @@ def help_hakoniwa_page(request):
     return render(request, "web/help_hakoniwa.html", _help_context())
 
 
+def _stocks_help(config) -> dict | None:
+    """手引きの「株式市場」の節に出す数（株式市場のない世界は None で、節を出さない）。"""
+    spec = config.get("stocks")
+    if not spec.get("enabled"):
+        return None
+
+    def percent(value: float) -> str:
+        return f"{value * 100:g}"
+
+    return {
+        "min_firms": spec["exchange_min_firms"],
+        "profit_turns": spec["listing_profit_turns"],
+        "float": percent(spec["ipo_float"]),
+        "band": percent(spec["band"]),
+        "fee": percent(spec["fee"]),
+        "discount": percent(spec["offering_discount"]),
+        "retry_turns": spec["offering_retry_turns"],
+        "delist_turns": spec["delist_turns"],
+        "takeover_turns": spec["takeover_turns"],
+        "exit_turns": spec["exchange_exit_turns"],
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -986,6 +1024,8 @@ def _help_context() -> dict:
         "track_record_turns": game.config.get("firms.track_record_turns"),
         "site_turns": game.config.get("firms.site_work")["turns"],
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
+        # 株式市場（設計書 16。ある世界だけ節を出す）
+        "stocks_help": _stocks_help(game.config),
         # 国債の債務不履行の罰
         "default_premium": f"{game.config.get('bonds.default_premium') * 100:g}",
         "default_decay": game.config.get("bonds.default_decay_turns"),

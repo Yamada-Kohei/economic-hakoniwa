@@ -42,6 +42,7 @@ GROUPS: list[tuple[str | Promise, list[tuple[str, str, str | Promise | None]]]] 
             ("economy", "island_economy", gettext_lazy("推移と幸福度")),
             ("fiscal", "island_fiscal", gettext_lazy("財政")),
             ("finance", "island_finance", gettext_lazy("金融")),
+            ("stocks", "island_stocks", gettext_lazy("株式市場")),
         ],
     ),
     (
@@ -64,6 +65,13 @@ GROUPS: list[tuple[str | Promise, list[tuple[str, str, str | Promise | None]]]] 
 OWNER_ONLY = {"trade_fleet", "trade_merchant"}
 
 
+def _stocks_enabled() -> bool:
+    from hakoniwa_core.economy import stocks
+    from server.game import get_game
+
+    return stocks.enabled(get_game().config)
+
+
 def nav(island_id: int, page: str, plan_label: str = "", mine: bool = False) -> dict[str, Any]:
     """入口の一覧（今の入口に current）と、今の入口の中のタブ（タブが 2 つ以上のときだけ）。"""
     groups = []
@@ -77,6 +85,8 @@ def nav(island_id: int, page: str, plan_label: str = "", mine: bool = False) -> 
                 continue
             if key in OWNER_ONLY and not mine and key != page:
                 continue
+            if key == "stocks" and key != page and not _stocks_enabled():
+                continue  # 株式市場のない世界（切り替えが切）にはタブを出さない
             shown.append(
                 {
                     "page": key,

@@ -447,6 +447,22 @@ grant_bank_license:
     additionalProperties: false
     properties: {}
 
+# 証券取引所（設計書 16 SM-04。切り替え stocks.enabled が入の世界だけ）
+open_stock_exchange:       # 国が国営の証券取引所を開く（場所は首都に近いオフィス街から自動で決まる）
+  admin_cost: 1
+  payload:
+    type: object
+    additionalProperties: false
+    properties: {}
+
+grant_exchange_license:    # 混合経済で、民間の証券取引所を許す（revoke: true で取り消す）
+  admin_cost: 1
+  payload:
+    type: object
+    additionalProperties: false
+    properties:
+      revoke: {type: boolean}
+
 emergency_loan:
   admin_cost: 1
   secret: true

@@ -892,7 +892,7 @@
 | SM-01 | 民営の企業の持ち分は株数で持つ | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-02 | 株を持てるのは、家計の層（資本家階級・技術者・一般・失業）、民営の企業、政府、外国の持ち手（段 … | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-03 | 株には上場と非上場がある | 決定（非上場の株の値打ちは 1a で作った | tests/core/test_stocks_shares.py |
-| SM-04 | 証券取引所は施設で、島に 1 つ | 決定（民間が建てる道・職員・撤退は 1b で作った | tests/core/test_stocks_market.py |
+| SM-04 | 証券取引所は施設で、島に 1 つ | 決定（民間が建てる道・職員・撤退は 1b で作った | tests/core/test_stocks_index.py、tests/core/test_stocks_market.py |
 | SM-05 | 取引所が動いていない月（建っていない・人手がない・壊れた・取引停止）は、売り買いも公募もなく、値… | 決定（1b で作った） | tests/core/test_stocks_market.py |
 | SM-06 | 上場できるのは、実績があり、直近の連結の利益が黒字で、純資産が決めた大きさ以上の民営の企業 | 決定（条件と、株主がお金に替えたいときの上場は 1b で作った | tests/core/test_stocks_market.py |
 | SM-07 | 上場のとき、今の株主は持ち株の決めた割合を売り出し、企業はお金が要れば新しい株も出す | 決定（今の株主の売り出しと初めの値段は 1b で作った | tests/core/test_stocks_market.py |
@@ -905,14 +905,14 @@
 | SM-14 | 家計は、次の月の支出の見込みに預金が足りなければ、足りない分の株を値幅の下端まで受ける注文で売る… | 決定（1c で作った） | tests/core/test_stocks_households.py |
 | SM-15 | 公募増資: 上場企業は、新しい施設の出資が手元と銀行で足りず、その出資の見込みの利益率が今の株の… | 決定（1d で作った） | tests/core/test_stocks_offering.py |
 | SM-16 | 出資を集める順は、(1) 企業の手元と銀行 (2) 上場企業の公募増資 (3) 共同出資 (4)… | 決定（1d で作った） | tests/core/test_stocks_offering.py |
-| SM-17 | 共同出資（FM-77）の持ち方を直す: 株主が資本家階級だけでない企業（上場企業など）が出すとき… | 決定（段 1 で作る） |  |
+| SM-17 | 共同出資（FM-77）の持ち方を直す: 株主が資本家階級だけでない企業（上場企業など）が出すとき… | 決定（1d で作った） | tests/core/test_stocks_pool.py |
 | SM-18 | 配当は 1 株あたりで払う（払う割合と止める条件は今のまま | 決定（1a で作った） | tests/core/test_stocks_shares.py |
 | SM-19 | 家計の財産に上場株の時価を入れ、消費の式の「財産から使う分」は預金と株で割合を分ける（株のほうを… | 決定（1c で作った） | tests/core/test_stocks_households.py |
-| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（段 1 で作る） |  |
+| SM-20 | 株を担保にした借入（BK-49）の担保は、上場株は時価、非上場株は純資産で数える | 決定（1d で作った） | tests/core/test_stocks_pledge.py、tests/core/test_stocks_pool.py |
 | SM-21 | 企業が消えるとき株は 0 になる | 決定（1a で作った） | tests/core/test_stocks_shares.py |
-| SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま | 決定（企業ごとの国有化の値段は 1d で作った | tests/core/test_stocks_offering.py |
-| SM-23 | 株価指数（時価総額で重みを付けた島の指数）・時価総額・売買代金・株主の内訳を毎月記録し、統計と国… | 決定（段 1 で作る） |  |
-| SM-24 | 画面と AI の入り口を同じ PR でそろえる: ブラウザ版の株式市場の画面、JSON API … | 決定（段 1 で作る） |  |
+| SM-22 | 企業ごとの国有化の値段は、上場企業は直近の決めた月数の平均の時価総額、非上場は今のまま | 決定（1d で作った） | tests/core/test_stocks_offering.py、tests/core/test_stocks_pool.py |
+| SM-23 | 株価指数（時価総額で重みを付けた島の指数）・時価総額・売買代金・株主の内訳を毎月記録し、統計と国… | 決定（1e で作った） | tests/core/test_stocks_index.py |
+| SM-24 | 画面と AI の入り口を同じ PR でそろえる: ブラウザ版の株式市場の画面、JSON API … | 決定（ブラウザ版と AI の入り口は 1e で作った | tests/server/test_stocks_page.py |
 | SM-25 | 切り替えを置き、既定は切で main に入れる | 決定（1b で作った） | tests/core/test_stocks_market.py |
 | SM-26 | NPC ユーザーの政府は、段 1 では株式市場のための命令を出さない（取引所は民間が建てる） | 決定（段 1 で作る） |  |
 | SM-27 | 国営企業の上場と売り出し（部分的な民営化）: 独立採算の国営企業を、お金を企業で持つ形に直し、命… | 案（段 2 |  |

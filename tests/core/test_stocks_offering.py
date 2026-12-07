@@ -1,6 +1,6 @@
 """公募増資（株式市場の段 1 の 1d。設計書 16 SM-15・16）。
 上場企業が新しい施設の出資を新しい株で集める: 参入の段で予告し、次の月の段 stocks で売り出し、
-全部売れたときだけ払い込む。
+売れた分だけ払い込む（わずかしか売れなければ取りやめ）。
 """
 
 from __future__ import annotations
@@ -158,6 +158,44 @@ def test_a_delisted_firm_drops_its_offering(game, base, switch, monkeypatch):  #
 # --- 売り出しと払い込み（SM-15） -----------------------------------------------------
 
 
+def test_a_listed_firm_also_raises_the_fee_for_staying_listed(game, base, switch):  # noqa: F811
+    """上場企業の公募は、払い込みの月に払う上場を続ける料金も集める額に入れる（全部売れたのに、料金を
+    払った後の手元が出資に足りなくならないように。SM-15）。"""
+    rate = game.config.get("stocks.annual_fee")
+    assert rate > 0
+    world, island, ctx, number, venue = listed_firm(game, base, switch, annual_fee=rate)
+    config = game.config
+    rec = co.record(island, number)
+    rec[stocks.EARNINGS] = [shares.issued(rec) * 5] * 12
+    kind = kind_of(island, number)
+    for key in island.economy.firms:
+        if int(key) != number:
+            island.economy.firms[key][stocks.EARNINGS] = [-1] * 12
+    firm = co.entity(number)
+    cap = stocks.market_cap(island, number)
+    give(island, firm, 100_000)
+    short = 200_000
+    assert short < cap * config.get("stocks.offering_cap")
+    need = co.spare(island, number) + short
+    found = plan_for(game, island, ctx, kind, need)
+    assert found is not None and found[0] == number
+    amount = found[1]
+    assert amount > stocks.raise_for(config, short)  # 売買の手数料だけの額より多く集める
+    # 次の月に全部売れる: 手数料と上場を続ける料金を払った後も、出資に足りる
+    stocks.announce_offering(island, number, amount, kind, ctx.turn - 1)
+    open_books(island)
+    price = stocks.offer_price(config, 1000)
+    count = -(-amount // price)
+    assert ledger.money(island, GENERAL_NAME) > 2 * count * price
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, count, price)], [])
+    assert outcome.volume == count
+    upkeep = stocks.upkeep_fee(config, stocks.market_cap(island, number))
+    assert upkeep > 0
+    assert co.spare(island, number) >= need
+    assert shares.problems(island) == []
+    books_ok(game, island)
+
+
 def offered(game, base, switch, amount=200_000, **values):  # noqa: F811
     world, island, ctx, number, venue = listed_firm(game, base, switch, **values)
     rec = co.record(island, number)
@@ -165,7 +203,7 @@ def offered(game, base, switch, amount=200_000, **values):  # noqa: F811
     return world, island, ctx, number, venue, rec
 
 
-def test_new_shares_are_paid_in_only_when_all_are_sold(game, base, switch):  # noqa: F811
+def test_new_shares_are_paid_in_when_they_sell(game, base, switch):  # noqa: F811
     world, island, ctx, number, venue, rec = offered(game, base, switch)
     config = game.config
     open_books(island)
@@ -200,17 +238,53 @@ def test_new_shares_are_paid_in_only_when_all_are_sold(game, base, switch):  # n
     books_ok(game, island)
 
 
-def test_an_offering_that_does_not_sell_out_is_cancelled(game, base, switch):  # noqa: F811
+def test_an_offering_that_sells_in_part_issues_what_was_sold(game, base, switch):  # noqa: F811
+    """売れ残った公募は、売れた分だけ新しい株を出す。しばらく出し直さない。"""
+    world, island, ctx, number, venue, rec = offered(game, base, switch)
+    config = game.config
+    open_books(island)
+    price = stocks.offer_price(config, 1000)
+    count = -(-200_000 // price)
+    sold = count // 2
+    assert sold >= stocks.offering_floor(config, count)
+    firm = co.entity(number)
+    cash, general = ledger.money(island, firm), ledger.money(island, GENERAL_NAME)
+    issued = shares.issued(rec)
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, sold, price)], [])
+    assert outcome.volume == sold and outcome.price == price
+    assert shares.issued(rec) == issued + sold and shares.held(rec, GENERAL_NAME) == sold
+    paid = sold * price
+    fee = stocks.trade_fee(config, paid)
+    assert ledger.money(island, firm) == cash + paid - fee
+    assert ledger.money(island, GENERAL_NAME) == general - paid - fee
+    assert ledger.balance(island, ledger.account(GENERAL_NAME, ledger.EQUITY, firm)) == paid
+    assert stocks.OFFERING not in rec and rec[stocks.OFFER_STOP] == ctx.turn
+    assert not stocks.can_offer(island, config, number, ctx.turn + 1)
+    assert rec[stocks.PRICE] == price
+    assert island.stats["stocks.raised"] == paid and island.stats["stocks.fees"] == 2 * fee
+    logged = [e for e in island.log if e.kind.startswith("stock_offer")]
+    assert [e.kind for e in logged] == ["stock_offered_part"]
+    assert logged[0].args["shares"] == sold and logged[0].args["offered"] == count
+    assert logged[0].args["amount"] == paid
+    assert shares.problems(island) == []
+    books_ok(game, island)
+
+
+def test_an_offering_that_hardly_sells_is_cancelled(game, base, switch):  # noqa: F811
+    """売れた株数が売り出した数の stocks.offering_min に届かない公募は取りやめ（お金も株も
+    動かない）。"""
     world, island, ctx, number, venue, rec = offered(game, base, switch)
     config = game.config
     price = stocks.offer_price(config, 1000)
     count = -(-200_000 // price)
+    floor = stocks.offering_floor(config, count)
+    assert 1 < floor < count
     firm = co.entity(number)
     cash, general = ledger.money(island, firm), ledger.money(island, GENERAL_NAME)
     table = dict(shares.register(rec))
-    # 1 株足りない買い: 取りやめ。お金も株も動かない
-    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, count - 1, price)], [])
-    assert outcome.volume == count - 1
+    # 下限に 1 株足りない買い: 取りやめ
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, floor - 1, price)], [])
+    assert outcome.volume == floor - 1
     assert shares.register(rec) == table
     assert ledger.money(island, firm) == cash and ledger.money(island, GENERAL_NAME) == general
     assert stocks.OFFERING not in rec and rec[stocks.OFFER_STOP] == ctx.turn
@@ -225,6 +299,32 @@ def test_an_offering_that_does_not_sell_out_is_cancelled(game, base, switch):  #
     del rec[stocks.OFFER_STOP]
     run_month(island, ctx, number, [], [])
     assert rec[stocks.PRICE] == 1000 and rec[stocks.OFFER_STOP] == ctx.turn
+    # 下限ちょうどなら出す。stocks.offering_min が 1 なら、全部売れたときだけ
+    stocks.announce_offering(island, number, 200_000, kind_of(island, number), ctx.turn - 1)
+    del rec[stocks.OFFER_STOP]
+    run_month(island, ctx, number, [Quote(GENERAL_NAME, floor, price)], [])
+    assert shares.held(rec, GENERAL_NAME) == floor
+    switch(offering_min=1.0)
+    assert stocks.offering_floor(config, count) == count
+
+
+def test_a_buyer_short_of_money_gets_the_shares_it_can_pay_for(game, base, switch):  # noqa: F811
+    """買い手のお金が足りない分は出さない（払える株数だけ払い込む）。"""
+    world, island, ctx, number, venue, rec = offered(game, base, switch)
+    config = game.config
+    from tests.core.test_stocks_households import ENGINEERS_NAME
+
+    price = stocks.offer_price(config, 1000)
+    count = -(-200_000 // price)
+    can = count // 2
+    cost = can * price
+    give(island, ENGINEERS_NAME, cost + stocks.trade_fee(config, cost))
+    issued = shares.issued(rec)
+    run_month(island, ctx, number, [Quote(ENGINEERS_NAME, count, price)], [])
+    assert shares.held(rec, ENGINEERS_NAME) == can and shares.issued(rec) == issued + can
+    assert ledger.money(island, ENGINEERS_NAME) == 0
+    assert rec[stocks.OFFER_STOP] == ctx.turn
+    assert shares.problems(island) == []
 
 
 def test_a_buyer_without_the_money_cancels_the_offering(game, base, switch):  # noqa: F811
