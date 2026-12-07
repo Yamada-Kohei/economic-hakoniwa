@@ -19,7 +19,7 @@ from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy import stocks as core
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.orders import check_order
-from hakoniwa_core.state import IslandState
+from hakoniwa_core.state import OWNER_PRIVATE, IslandState
 from server.game import get_game
 from server.web import display
 from server.world import models as m
@@ -305,8 +305,25 @@ def stocks_data(
     )
     if ready is not None:
         data["candidates"] = ready
+        if core.is_market_regime(game.defs, state):  # 計画経済の島には民営の企業も上場もない
+            data["records"] = _records(state, config)
         data["policy"] = _policy(state, currency)
     return data
+
+
+def _records(state: IslandState, config) -> dict[str, int]:
+    """上場の審査が見る利益の記録が、いま何か月分あるか（民営の企業でいちばん長い記録）と、要る月数。
+    記録は株式市場が始まった月から付くので、株式市場のない頃からある世界では、始まってしばらくは
+    どの企業も上場の条件を満たさない。そのわけを画面と AI の道具で言えるようにする。"""
+    months = max(
+        (
+            len(rec.get(core.EARNINGS) or [])
+            for rec in state.economy.firms.values()
+            if rec[co.OWNER] == OWNER_PRIVATE
+        ),
+        default=0,
+    )
+    return {"months": months, "needed": config.get("stocks.listing_profit_turns")}
 
 
 def _held_names(island: m.Island) -> str:

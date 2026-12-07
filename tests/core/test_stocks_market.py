@@ -29,6 +29,7 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.households import living_keep, owners_spare
+from hakoniwa_core.market import auction
 from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.companies import FirmsFunds
 from hakoniwa_core.modules.stocks import (
@@ -43,15 +44,31 @@ from hakoniwa_core.modules.stocks import (
     pick_listings,
 )
 from hakoniwa_core.state import OWNER_PRIVATE, ZONE_OFFICE
+from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import to_basis
-from tests.core.test_balance_round7 import base as base  # noqa: F401
+from tests.core.test_balance_round7 import BASE_TURNS, market_island
 from tests.core.test_balance_round7 import game as game  # noqa: F401
-from tests.core.test_balance_round7 import market_island
 from tests.core.test_finance import books_ok, context, open_books
+from tests.core.test_phase3_3 import run_checked
 
 OWNERS_NAME = household(OWNERS)
 GENERAL_NAME = household(GENERAL)
 ENGINEERS_NAME = household(ENGINEERS)
+
+
+@pytest.fixture(scope="module")
+def base(game):  # noqa: F811
+    """株式市場のまだない 6 島（切り替えを切にして BASE_TURNS ターン回した世界）。試験ごとに写す。
+    株の試験は、取引所も上場企業もない所から始めて、1 つずつ組み立てて確かめる。"""
+    settings = game.config.get("stocks")
+    before = settings["enabled"]
+    settings["enabled"] = False
+    try:
+        world = generate_world(1, 6, game.config, game.defs)
+        run_checked(game, world, BASE_TURNS)
+    finally:
+        settings["enabled"] = before
+    return world
 
 
 @pytest.fixture(autouse=True)
@@ -146,9 +163,9 @@ def opened(game, base, switch, **values):  # noqa: F811
 # --- 切り替え ---------------------------------------------------------------------
 
 
-def test_switched_off_the_stage_and_the_entry_do_nothing(game, base):  # noqa: F811
+def test_switched_off_the_stage_and_the_entry_do_nothing(game, base, monkeypatch):  # noqa: F811
     """切り替えが切の間は、取引所は開かず、段は島に何も書かない（SM-25）。"""
-    assert game.config.get("stocks.enabled") is False
+    monkeypatch.setitem(game.config.get("stocks"), "enabled", False)
     world = copy.deepcopy(base)
     island = market_island(world)
     ctx = context(game, world, "stocks")
@@ -334,6 +351,11 @@ def test_listing_needs_profit_size_and_track_record(game, base, switch):  # noqa
     rec[co.FOUNDED] = ctx.turn - 1
     assert not stocks.meets_listing(island, config, number, ctx.turn, worth)
     rec[co.FOUNDED] = founded
+    # 1 株の純資産が小さすぎる（値段の刻みが粗すぎる株は上場させない）
+    floor = shares.issued(rec) * config.get("stocks.listing_share_worth")
+    assert floor > 0 and stocks.wage_of(island, config) * 12 <= floor - 1
+    assert not stocks.meets_listing(island, config, number, ctx.turn, floor - 1)
+    assert stocks.meets_listing(island, config, number, ctx.turn, floor)
     rec[shares.LISTED] = ctx.turn
     assert not stocks.meets_listing(island, config, number, ctx.turn, worth)
 
@@ -510,6 +532,27 @@ def test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference(game, ba
     assert outcome.volume == 0 and rec[stocks.PRICE] == 1010
     outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 5)], [Quote(OWNERS_NAME, 10)])
     assert rec[stocks.PRICE] == 1010 and shares.register(rec) == held
+
+
+def test_a_very_low_price_can_still_move_a_tick_each_way(game, base, switch):  # noqa: F811
+    """値段が 1〜4 の株も、月に 1 刻みは上にも下にも動ける（整数の切り捨てで ±20% の値幅が 1 刻みに
+    満たないと、下がるだけで上がれなくなる。SM-09）。値幅が 1 刻み以上ある株は今までどおり。"""
+    world, island, ctx, number, venue = listed_firm(game, base, switch)
+    config = game.config
+    rec = co.record(island, number)
+    narrow = to_basis(config.get("stocks.band"))
+    assert [stocks.tick_width(p, narrow) for p in (5, 6, 1000)] == [narrow] * 3
+    for price in (1, 2, 3, 4):
+        low, high = auction.band(price, stocks.tick_width(price, narrow))
+        assert high == price + 1 and low <= max(1, price - 1)
+    stage = Stocks()
+    rec[stocks.QUOTED] = ctx.turn - 1
+    for price in (1, 2, 4):
+        rec[stocks.PRICE] = price
+        assert stage.collect(island, ctx).books[number].width == stocks.tick_width(price, narrow)
+        outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 5000)], [])
+        assert outcome.volume == 0 and rec[stocks.PRICE] == price + 1  # 買いの気配で 1 刻み上がる
+        rec[stocks.QUOTED] = ctx.turn - 1
 
 
 def test_a_price_that_missed_months_moves_in_a_wider_band(game, base, switch):  # noqa: F811

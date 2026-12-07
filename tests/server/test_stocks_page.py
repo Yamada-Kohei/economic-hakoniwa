@@ -77,7 +77,10 @@ def _list_firm(island: m.Island, price: int = 1200) -> int:
     return int(key)
 
 
-def test_without_the_market_the_page_says_so_and_the_tab_is_hidden(client, world, settings):
+def test_without_the_market_the_page_says_so_and_the_tab_is_hidden(
+    client, world, settings, monkeypatch
+):
+    monkeypatch.setitem(get_game().config.get("stocks"), "enabled", False)  # 株式市場のない世界
     island = _market_island(client, world, turns=1)
     data = client.get(f"/api/islands/{island.id}/stocks").json()
     assert data["enabled"] is False and "firms" not in data
@@ -90,6 +93,60 @@ def test_without_the_market_the_page_says_so_and_the_tab_is_hidden(client, world
     (report,) = [t for t in _tools(island, settings) if t["name"] == "report"]
     assert "stocks" not in report["inputSchema"]["properties"]["page"]["enum"]
     assert "stocks:" not in report["description"] and "finance:" in report["description"]
+
+
+def test_with_the_shipped_settings_the_page_the_api_and_the_tool_are_open(client, world, settings):
+    """game.yaml の既定のまま（この試験は切り替えを上書きしない）で、画面・API・AI の道具が開く。"""
+    assert get_game().config.get("stocks.enabled") is True
+    island = _market_island(client, world, turns=1)
+    data = client.get(f"/api/islands/{island.id}/stocks").json()
+    assert data["enabled"] is True and "firms" in data
+    page = client.get(f"/islands/{island.id}/stocks/")
+    assert page.status_code == 200
+    assert "この世界には株式市場がありません" not in page.content.decode()
+    finance = client.get(f"/islands/{island.id}/finance/").content.decode()
+    assert f"/islands/{island.id}/stocks/" in finance
+    (report,) = [t for t in _tools(island, settings) if t["name"] == "report"]
+    assert "stocks" in report["inputSchema"]["properties"]["page"]["enum"]
+    assert "stocks:" in report["description"]
+
+
+def test_the_owner_is_told_how_many_months_of_earnings_records_there_are(
+    client, world, switched_on
+):
+    """利益の記録がそろうまで上場がない事を、持ち主にだけ言う（計画経済の島には言わない）。"""
+    island = _market_island(client, world)
+    owner = island.owner
+    needed = get_game().config.get("stocks.listing_profit_turns")
+    note = "そろうまで上場する企業はありません"
+    api, page = f"/api/islands/{island.id}/stocks", f"/islands/{island.id}/stocks/"
+    data = client.get(api).json()
+    assert data["records"]["needed"] == needed and 0 < data["records"]["months"] < needed
+    assert note in client.get(page).content.decode()
+    # 他国の人には出さない（記録が足りない市場経済の島のまま確かめる）
+    client.logout()
+    _login(client, "someone-else")
+    assert "records" not in client.get(api).json()
+    assert note not in client.get(page).content.decode()
+    # 計画経済の島には出さない（記録が足りないまま、持ち主で確かめる）
+    client.force_login(owner)
+    market = island.regime
+    island.regime = {**market, "economy": "planned"}
+    island.save(update_fields=["regime"])
+    data = client.get(api).json()
+    assert "records" not in data and data["candidates"] == 0
+    assert note not in client.get(page).content.decode()
+    # 市場経済に戻すと、また出る
+    island.regime = market
+    island.save(update_fields=["regime"])
+    assert "records" in client.get(api).json()
+    assert note in client.get(page).content.decode()
+    # 記録がそろえば注意書きは出ない
+    key = next(k for k, r in island.economy["firms"].items() if r[co.OWNER] == OWNER_PRIVATE)
+    island.economy["firms"][key][core.EARNINGS] = [1] * needed
+    island.save(update_fields=["economy"])
+    assert client.get(api).json()["records"] == {"months": needed, "needed": needed}
+    assert note not in client.get(page).content.decode()
 
 
 def test_the_api_shows_the_exchange_the_index_and_the_firms(client, world, switched_on):

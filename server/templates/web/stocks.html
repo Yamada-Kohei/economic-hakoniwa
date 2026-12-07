@@ -27,6 +27,7 @@
       <p>{% translate "証券取引所はまだありません。" %} {{ market.exchange.block_text }}</p>
       {% if mine %}<p class="hint">{% blocktranslate with n=market.candidates %}上場の条件を満たす企業は、いま {{ n }} 社です。{% endblocktranslate %}</p>{% endif %}
       {% endif %}
+      {% if mine and market.records and market.records.months < market.records.needed %}<p class="hint">{% blocktranslate with n=market.records.months k=market.records.needed %}上場の審査は、直近 {{ k }} か月の利益の記録を見ます。この島の企業の記録は、いま {{ n }} か月分です（株式市場が始まった月から付き始めます）。そろうまで上場する企業はありません。{% endblocktranslate %}</p>{% endif %}
       {% if mine %}
         {% if market.policy.open.ok %}<p class="hint">{% blocktranslate with a=market.policy.capital_text %}国営の証券取引所を開く命令を出せます（運転資金 {{ a }} を国庫から出資します）。{% endblocktranslate %}</p>{% endif %}
         {% if market.policy.licensed %}<p class="hint">{% translate "民間の証券取引所を許しています。条件がそろえば開業します。" %}</p>{% endif %}
@@ -103,7 +104,7 @@
       <table class="info">
         {% for o in market.offerings %}<tr><th>{{ o.name }}{% if not o.listed %} <small class="muted">{% translate "（上場と一緒に）" %}</small>{% endif %}</th><td>{% blocktranslate with a=o.amount_text name=o.facility_name t=o.turn|turn_date %}{{ name }}を建てるお金 {{ a }}（{{ t }}に予告）{% endblocktranslate %}</td></tr>{% endfor %}
       </table>
-      <p class="hint">{% translate "予告の次の月に、新しい株を割り引いた値段で売り出します。全部売れたときだけお金が集まり、売れ残れば取りやめになります。" %}</p>
+      <p class="hint">{% translate "予告の次の月に、新しい株を割り引いた値段で売り出します。売れた分だけお金が集まり、ほとんど売れなければ取りやめになります。" %}</p>
     </section>
     {% endif %}
 

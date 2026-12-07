@@ -10,13 +10,13 @@ from hakoniwa_core.economy import banks, books, shares, stocks
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.stocks import Quote, Stocks
-from tests.core.test_balance_round7 import base as base  # noqa: F401
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_finance import books_ok, open_books
 from tests.core.test_firm_founding_three import _clear_pledges
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
+    base,
     listed_firm,
     run_month,
     switch,
