@@ -4,7 +4,8 @@
 そのため、書かない理由のメモ（「〜のため足さない」）や、PR・コミット・試験といった
 内側の言葉がその行に入っていると、そのまま遊ぶ人に出てしまいます（2026-11-26 に実際に起きた）。
 この道具は、指定した範囲のコミット（マージは除く）の「更新履歴:」の行を集め、
-禁止語が入っていたら並べて終わりの値 1 を返します。
+禁止語が入っているか、文が 200 字（お知らせに写す上限）を超えていたら、並べて
+終わりの値 1 を返します。
 
     python tools/spec/check_changelog.py origin/main..HEAD   # 範囲を渡す
     python tools/spec/check_changelog.py                      # 既定は origin/main..HEAD
@@ -20,12 +21,17 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
 # 「更新履歴:」の行に入っていたら落とす言葉。
 # 「足さない／足しません」は、書かない理由のメモがそのまま写る事故を防ぐためのもの。
 FORBIDDEN = ("足さない", "足しません", "PR", "コミット", "試験", "テスト")
 
 PREFIXES = ("更新履歴:", "更新履歴：")
+
+# 「更新履歴:」の後ろの文の長さの上限。本番の「更新のお知らせ」はこの字数で切って写す
+# （server/web/models.py の SiteUpdate.text）。長い文は途中で切れて出る（2026-12-07 に実際に起きた）
+MAX_LENGTH = 200
 
 # 禁止語を含むが、遊ぶ人に向けた普通の言葉（「買い足さない」は国の倉庫の備蓄の説明。11-30 W-318）
 ALLOWED = ("買い足さない", "買い足しません")
@@ -41,8 +47,11 @@ def changelog_lines(message: str) -> list[str]:
     return lines
 
 
-def problems_in_message(message: str) -> list[tuple[str, str]]:
-    """（問題の行, 入っていた禁止語）の組の一覧。問題がなければ空。"""
+def problems_in_message(message: str, fixes: str = "") -> list[tuple[str, str]]:
+    """（問題の行, 入っていた禁止語か長さ）の組の一覧。問題がなければ空。
+
+    fixes は server/web/top.yaml の中身。長すぎる文でも、切れて写った形（先頭の MAX_LENGTH 字）が
+    そこの update_fixes に書いてあれば（短くした文に直してあれば）通す。"""
     found = []
     for line in changelog_lines(message):
         checked = line
@@ -51,6 +60,9 @@ def problems_in_message(message: str) -> list[tuple[str, str]]:
         for word in FORBIDDEN:
             if word in checked:
                 found.append((line, word))
+        text = next(line[len(p) :].strip() for p in PREFIXES if line.startswith(p))
+        if len(text) > MAX_LENGTH and text[:MAX_LENGTH] not in fixes:
+            found.append((line, f"{len(text)} 字（上限 {MAX_LENGTH} 字）"))
     return found
 
 
@@ -83,19 +95,23 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     bad = 0
+    fixes_file = Path(__file__).resolve().parents[2] / "server" / "web" / "top.yaml"
+    fixes = fixes_file.read_text(encoding="utf-8") if fixes_file.exists() else ""
     for short, message in commit_messages(args.rev_range):
-        for line, word in problems_in_message(message):
-            print(f"{short}: 禁止語「{word}」が入っています: {line}")
+        for line, word in problems_in_message(message, fixes):
+            print(f"{short}: 「{word}」に当たります: {line}")
             bad += 1
     if bad:
         print(
-            f"「更新履歴:」の行に禁止語が {bad} 件あります。"
+            f"「更新履歴:」の行に、禁止語か長すぎる文が {bad} 件あります。"
             "遊ぶ人の言葉に直すか、書かない場合は行そのものを消してください"
-            "（理由のメモは「更新履歴」の語を使わずに本文へ）。",
+            f"（理由のメモは「更新履歴」の語を使わずに本文へ）。文は {MAX_LENGTH} 字までです"
+            "（もう入ったコミットの長い文は、server/web/top.yaml の update_fixes で"
+            "短い文に直します）。",
             file=sys.stderr,
         )
         return 1
-    print("「更新履歴:」の行に禁止語はありません。")
+    print("「更新履歴:」の行に、禁止語も長すぎる文もありません。")
     return 0
 
 

@@ -57,3 +57,15 @@ def test_buying_more_for_the_reserve_is_a_player_facing_word():
     assert check_changelog.problems_in_message(ok) == []
     note = "直し\n\n更新履歴: 買い足さない形にしたが、説明は足さない。\n"
     assert {word for _, word in check_changelog.problems_in_message(note)} == {"足さない"}
+
+
+def test_a_line_longer_than_the_notice_holds_is_caught():
+    """本番のお知らせは 200 字で切って写すので、それより長い文は落とす（2026-12-07 に、205 字の文が
+    途中で切れる形で写るところだった）。切れて写った形が top.yaml の update_fixes にあれば通す。"""
+    ok = "直し\n\n更新履歴: " + "あ" * 200 + "\n"
+    assert check_changelog.problems_in_message(ok) == []
+    long = "直し\n\n更新履歴: " + "あ" * 199 + "いう\n"
+    [(line, why)] = check_changelog.problems_in_message(long)
+    assert "201 字" in why and line.startswith("更新履歴:")
+    fixes = "update_fixes:\n  - text: " + "あ" * 199 + "い\n    to: 短くした文\n"
+    assert check_changelog.problems_in_message(long, fixes) == []
