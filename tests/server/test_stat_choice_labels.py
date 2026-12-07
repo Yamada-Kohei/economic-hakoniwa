@@ -1,0 +1,59 @@
+"""経済の画面の「統計を選んで表示」に、統計の内部名がそのまま出ないこと（ChatGPT の画面の試し、
+2026-12-08）。"""
+
+from __future__ import annotations
+
+import pytest
+
+from server.turns.services import run_turn
+from server.web import reports
+from tests.server.test_stocks_page import _market_island
+
+pytestmark = pytest.mark.django_db
+
+
+def test_the_statistics_picker_shows_no_internal_name(client, world):
+    """市場経済の島を回して出た統計は、どれも表示名で選べる（内部名のままの物がない）。"""
+    island = _market_island(client, world, turns=14)
+    for _ in range(2):
+        run_turn(world.id)
+    rows = reports.stat_choices(island, True)
+    assert len(rows) > 300
+    bare = sorted(r["name"] for r in rows if r["label"] == r["name"])
+    assert bare == []
+
+
+@pytest.mark.parametrize(
+    ("name", "label", "unit"),
+    [
+        ("fx.swap.relieved_lent", "融通の貸しを借りの再編で帳消しにした額の累計", "money"),
+        ("fx.swap.relieved_owed", "融通の借りが借りの再編で帳消しになった額の累計", "money"),
+        ("infra.auto_queued", "役所が公共事業費の残りで並べたインフラの工事", " マス"),
+        ("labor.term_ended", "有期の契約を更新せずに辞めてもらった人（1ターン）", "人"),
+        ("market.grain.at_prev", "穀物の前のターンの値段で売り買いできた量", "good:grain"),
+        ("partner.merchant.imports", "輸入・海外の商人", "money"),
+        ("partner.merchant.exports.coal", "輸出・海外の商人・石炭", "money"),
+        ("partner.merchant.imports.freight", "輸入・海外の商人・運賃", "money"),
+        (
+            "partner_route.merchant.imports.contract",
+            "輸入・海外の商人（二国間契約の経路）",
+            "money",
+        ),
+        ("power.household.general", "労働者階級の家計に届いた電気の割合", "%"),
+        ("power.household_unaffordable", "料金を払えずに使えなかった割合", "%"),
+        ("power.short_supply", "発電が足りずに届かなかった割合", "%"),
+        ("subsistence.offered", "自給の農家が売りに出した穀物（1ターン）", "good:grain"),
+        ("subsistence.sold", "自給の農家が売った穀物（1ターン）", "good:grain"),
+        ("warehouse.food_refill", "穀物の備蓄の買い足しに払った額（1ターン）", "money"),
+        ("works.contracted_sites", "土木業者が施設の工事に届けた分", "人"),
+    ],
+)
+def test_statistics_that_had_no_name_have_one(world, name, label, unit):
+    shown, shown_unit = reports.stat_label(name)
+    assert label in str(shown) and str(shown_unit) == unit
+
+
+def test_a_trading_partner_island_is_named(world):
+    island = world.islands.first()
+    shown, _ = reports.stat_label(f"partner.{island.id}.exports")
+    assert shown == f"輸出・{island.name}"
