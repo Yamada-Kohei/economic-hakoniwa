@@ -20,6 +20,10 @@ const FLAG_FIELDS = new Set(["independent", "stop", "approve", "auto", "revoke"]
 const INT_FIELDS = ["minimum_wage", "bond_trade", "issue", "underwrite", "deposit_insurance", "turns"];
 // 中身のない命令（項目を入れなくても足せる）
 const EMPTY_OK = new Set(["grant_bank_license", "open_stock_exchange", "grant_exchange_license"]);
+// 1 度だけ出せばよい命令（同じ向きの同じ命令が命令の列に待っている間は、もう 1 つ足さない。
+// 向き: 許可を出すか取り消すか）
+const ONCE = new Set(["open_stock_exchange", "grant_exchange_license", "grant_bank_license"]);
+const sameWay = (a, b) => Boolean(a?.revoke) === Boolean(b?.revoke);
 
 /** 解雇の決まり（LB-43）の選ぶ欄: 今の段（決めていなければ経済体制の既定）と、段ごとの決まり。 */
 function dismissalField(p) {
@@ -146,6 +150,10 @@ export class OrderQueue {
     this.message = interpolate(gettext("「%(name)s」を保存中です。"), { name }, true);
     this.render();
     return this.send(async () => {
+      // 先に押した分の答えが届いてから確かめる（続けて 2 回押しても、足すのは 1 つ）
+      if (ONCE.has(kind) && this.items.some((o) => o.kind === kind && sameWay(o.payload, payload))) {
+        return { message: interpolate(gettext("「%(name)s」は、もう命令の列に入っています。"), { name }, true) };
+      }
       let res = await sendJson(this.itemsUrl, "POST", { kind, payload });
       if (!res.ok && res.data.confirm) {
         if (!confirmOrders(res.data.confirm)) return { message: gettext("命令を追加しませんでした。") };

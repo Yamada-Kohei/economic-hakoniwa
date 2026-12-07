@@ -37,6 +37,7 @@ NO_DEMAND = "no_demand"  # 発電所: 送電網に電気を使う所がない
 POWER_PRICE = "power_price"  # 発電所: 電気料金が発電の費用に届かない
 CARGO = "cargo"  # 港・海運業・商社: 扱う荷や航海中の船の数に合わせて少なく雇う
 BUSINESS = "business"  # 小さい銀行: 預金と融資の大きさに合わせて少なく雇う
+TRADING = "trading"  # 小さい証券取引所: 株の売り買いの手数料に合わせて少なく雇う
 ORDERS = "orders"  # 土木業者: 受けた工事に合わせて少なく雇う（W-270）
 INPUT = "input"  # 原料が品切れ（":財"）
 INPUT_PRICE = "input_price"  # 原料が高くて採算が合わない（":財"）
@@ -124,6 +125,7 @@ REASONS: dict[str, Reason] = {
         _r(POWER_PRICE, SALES),
         _r(CARGO, SALES, stop_mark=False),
         _r(BUSINESS, SALES, stop_mark=False),
+        _r(TRADING, SALES, stop_mark=False),
         _r(ORDERS, SALES, stop_mark=False),
         _r(INPUT, INPUTS, tail=GOOD, furlough=True, input_short=True, caps_target=True),
         _r(INPUT_PRICE, INPUTS, tail=GOOD, input_short=True, caps_target=True),
