@@ -158,6 +158,44 @@ def test_a_delisted_firm_drops_its_offering(game, base, switch, monkeypatch):  #
 # --- 売り出しと払い込み（SM-15） -----------------------------------------------------
 
 
+def test_a_listed_firm_also_raises_the_fee_for_staying_listed(game, base, switch):  # noqa: F811
+    """上場企業の公募は、払い込みの月に払う上場を続ける料金も集める額に入れる（全部売れたのに、料金を
+    払った後の手元が出資に足りなくならないように。SM-15）。"""
+    rate = game.config.get("stocks.annual_fee")
+    assert rate > 0
+    world, island, ctx, number, venue = listed_firm(game, base, switch, annual_fee=rate)
+    config = game.config
+    rec = co.record(island, number)
+    rec[stocks.EARNINGS] = [shares.issued(rec) * 5] * 12
+    kind = kind_of(island, number)
+    for key in island.economy.firms:
+        if int(key) != number:
+            island.economy.firms[key][stocks.EARNINGS] = [-1] * 12
+    firm = co.entity(number)
+    cap = stocks.market_cap(island, number)
+    give(island, firm, 100_000)
+    short = 200_000
+    assert short < cap * config.get("stocks.offering_cap")
+    need = co.spare(island, number) + short
+    found = plan_for(game, island, ctx, kind, need)
+    assert found is not None and found[0] == number
+    amount = found[1]
+    assert amount > stocks.raise_for(config, short)  # 売買の手数料だけの額より多く集める
+    # 次の月に全部売れる: 手数料と上場を続ける料金を払った後も、出資に足りる
+    stocks.announce_offering(island, number, amount, kind, ctx.turn - 1)
+    open_books(island)
+    price = stocks.offer_price(config, 1000)
+    count = -(-amount // price)
+    assert ledger.money(island, GENERAL_NAME) > 2 * count * price
+    outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, count, price)], [])
+    assert outcome.volume == count
+    upkeep = stocks.upkeep_fee(config, stocks.market_cap(island, number))
+    assert upkeep > 0
+    assert co.spare(island, number) >= need
+    assert shares.problems(island) == []
+    books_ok(game, island)
+
+
 def offered(game, base, switch, amount=200_000, **values):  # noqa: F811
     world, island, ctx, number, venue = listed_firm(game, base, switch, **values)
     rec = co.record(island, number)

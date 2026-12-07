@@ -298,16 +298,14 @@ def make_plan(island: IslandState, ctx: StageContext) -> Plan | None:
     plan = Plan(stocks.exchange_open(island, ctx.defs, config, ctx.turn))
     if not plan.open:
         return plan
-    width = to_basis(config.get("stocks.band"))
-    wide = to_basis(config.get("stocks.ipo_band"))
     raw = co.net_worths(island, floor=False)
     for number in stocks.listed(island):
         rec = co.record(island, number)
         assert rec is not None
         if stocks.delist_reason(island, config, number, raw.get(number, 0)) is not None:
             continue  # この月に上場をやめる企業は、売り買いの前に外す（SM-08）
-        # 前の月に値段が付かなかった銘柄（取引所が閉じていた後など）は、上場の月と同じ広い値幅
-        band = wide if stocks.paused(rec, ctx.turn) else width
+        # 値段の付かない月をはさんだ銘柄（取引所が閉じていた後など）は、休んだ月の分だけ広い値幅
+        band = stocks.band_width(config, rec, ctx.turn)
         plan.books[number] = Book(number, max(1, rec.get(stocks.PRICE, 1)), band)
     worths = co.net_worths(island)
     for number in pick_listings(island, ctx):

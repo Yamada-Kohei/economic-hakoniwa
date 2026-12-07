@@ -131,12 +131,17 @@ def record_price(config: GameConfig, rec: dict[str, Any]) -> None:
         del history[: -config.get(turns)]
 
 
-def paused(rec: dict[str, Any], turn: int) -> bool:
-    """上場企業の値段が、前の月に付いていないか（取引所が閉じていた・動かなかった月をはさんだ。
-    SM-09）。その間に利益や金利が変わっているので、次に値段が付く月は上場の月と同じ広い値幅に
-    する。値段の付いた月の記録がない企業（この欄ができる前からの上場企業）は、はさんでいないと
-    見る。"""
-    return QUOTED in rec and turn - rec[QUOTED] > 1
+def band_width(config: GameConfig, rec: dict[str, Any], turn: int) -> int:
+    """上場企業のこの月の値幅（1 万分の 1。SM-09）。前の月に値段が付いていれば stocks.band。値段の
+    付かない月をはさんだ後（取引所が閉じていた・動かなかった）は、その間に利益や金利が変わっている
+    ので、休んだ月の分だけ広げる（stocks.band × 前に値段が付いた月からの月数。開いていれば動けた
+    幅を超えない）。上限は上場の月の値幅 stocks.ipo_band。値段の付いた月の記録がない企業（この欄が
+    できる前からの上場企業）は、はさんでいないと見る。"""
+    width = to_basis(config.get("stocks.band"))
+    months = turn - rec[QUOTED] if QUOTED in rec else 1
+    if months <= 1:
+        return width
+    return max(width, min(to_basis(config.get("stocks.ipo_band")), width * months))
 
 
 def average_cap(island: IslandState, number: int) -> int | None:
@@ -239,6 +244,17 @@ def holder_values(island: IslandState, number: int | None = None) -> dict[str, i
 def record_fees(f: Facility, amount: int) -> None:
     """取引所のこの月の手数料の収入を記録に足す（直近 12 か月）。"""
     f.economy[FEES] = [*f.economy.get(FEES, []), amount][-12:]
+
+
+def staff_cost(island: IslandState, config: GameConfig, defs: Defs, f: Facility) -> int:
+    """取引所が職員を 1 人雇うときに取り置く 1 か月の額（一般の賃金に、技術者の賃金の高い分を定義の
+    人数でならして足した額。切り上げ。雇用の段の取り置きと同じ数え方）。"""
+    need = fac.workers_of(defs, f)
+    if need <= 0:
+        return 0
+    wage = f.economy.get("wage") or wage_of(island, config)
+    extra = max(0, fac.engineer_wage_of(config, f, wage) - wage)
+    return wage + -(-extra * fac.engineers_of(defs, f) // need)
 
 
 def staff_wanted(island: IslandState, config: GameConfig, defs: Defs, f: Facility) -> int:
@@ -405,8 +421,9 @@ def offering_plan(
     取引所が動いている島の、上場企業か、上場の条件を満たす企業（上場と一緒に新しい株を出す。
     SM-06・07）。順は、同じ種類の施設を持つ企業 → 売り先 → 原料 → ほか（companies.relation）、
     その中は番号の順。集める額は「その企業が出す出資 need_of(番号) − 企業の手元」に、企業が払う
-    手数料（売買の手数料と、まだ上場していない企業は上場の料金）を足した額（手取りで出資に届く。
-    raise_for）で、時価総額の stocks.offering_cap まで。まだ上場していない企業は、上場の料金を今の
+    手数料（売買の手数料と、まだ上場していない企業は上場の料金、上場企業は払い込みの月の上場を
+    続ける料金の見積もり）を足した額（手取りで出資に届く。raise_for）で、時価総額の
+    stocks.offering_cap まで。まだ上場していない企業は、上場の料金を今の
     預金で払えるときだけ（払えない企業は次の月に上場できない）。その出資の見込みの利益率
     return_of(番号) が、今の株の利益利回りを stocks.offering_margin だけ上回るときだけ（上回らない
     公募は今の株主の 1 株の利益を薄める）。"""
@@ -434,6 +451,10 @@ def offering_plan(
         assert rec is not None
         if shares.is_listed(rec):
             cap = market_cap(island, number)
+            # 払い込みの月に払う上場を続ける料金の分（値段が値幅いっぱい上がったときの時価総額に、
+            # 集める額を足した大きさで見積もる。料金を払った後の手元で数える）
+            ahead = part(cap, BASIS + to_basis(config.get("stocks.band"))) + short
+            short += upkeep_fee(config, ahead)
         else:
             value = fair_value(island, config, number, base_premium(config), worth)
             cap = value * shares.issued(rec)
@@ -747,10 +768,15 @@ def charge(
       買い物（支出の側）に載せる。企業が払った分は企業どうしの中間の取引で、取引所の付加価値が増えた
       分だけ払った企業の付加価値が減るので、どちらの側にも載せない（島の GDP は同じ。部門ごとの
       付加価値には分けない）。
+    - 取引所を持つ企業が自分の株を上場したとき、その企業が自分の取引所に払う料金は取らない（企業の
+      中でお金が回るだけで、外からの収入ではない。手数料の収入の記録に入れると、職員の数と撤退の
+      判定が、ありもしない収入で決まる）。
     """
     bank = payer.startswith(BANK)
     if not (payer.startswith("hh:") or payer == ledger.GOV or co.is_firm(payer) or bank):
         raise ValueError(gettext("株の手数料を払えない主体: {payer}").format(payer=payer))
+    if co.is_firm(payer) and co.firm_of(venue) == co.number_of(payer):
+        return 0  # 取引所を持つ企業が自分の取引所に払う分は、企業の中のお金の動きなので取らない
     paid = min(amount, funds.available(island, Payer(payer)))
     if paid <= 0:
         return 0
@@ -966,17 +992,26 @@ def open_exchange(
     return f
 
 
-def exit_signal(island: IslandState, config: GameConfig, f: Facility) -> bool:
-    """取引所の撤退の決まり: 手数料の売上で賃金を払えない月が stocks.exchange_exit_turns 続いたか、
-    次の月の賃金を手元で払えない。"""
+def exit_signal(
+    island: IslandState, config: GameConfig, defs: Defs, f: Facility, turn: int
+) -> bool:
+    """取引所の撤退の決まり: 手数料の売上で賃金を払えない月（職員が 1 人もいない月も数える）が
+    stocks.exchange_exit_turns 続いたか、次の月の賃金を手元で払えない（職員がいないときは、1 人を
+    雇うお金がない）。"""
     from hakoniwa_core.economy import facility_entity
 
     # 売上はこの月の手数料の記録で見る（企業が払った分はその月の帳簿に載せないため。charge）
     fees = f.economy.get(FEES) or [0]
     wages = books.facility_items(island).get(f.id, {}).get(books.WAGES, 0)
     sales = fees[-1]
-    losing = f.economy.get("loss_streak", 0) + 1 if sales < wages else 0
+    # 職員が 1 人もいない月（災害などで止まっている月は除く）は、賃金が 0 でも「払えている」とは
+    # 数えない。取引所は動かず、手数料も入らない
+    idle = f.workers <= 0 and not fac.is_halted(f, turn)
+    losing = f.economy.get("loss_streak", 0) + 1 if sales < wages or idle else 0
     f.economy["loss_streak"] = losing
     if losing >= config.get("stocks.exchange_exit_turns"):
         return True
-    return losing > 0 and ledger.money(island, facility_entity(f.id)) < wages
+    money = ledger.money(island, facility_entity(f.id))
+    if idle:  # 1 人も雇えないお金しかない（雇うときは、技術者の賃金の高い分もならして取り置く）
+        return money < staff_cost(island, config, defs, f)
+    return losing > 0 and money < wages

@@ -85,6 +85,7 @@ def terms(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, floa
 def covered(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int) -> bool:
     """解雇の決まり（割合の上限と解雇手当）にかかる施設か。止まった施設（災害・暴動）は一時の休み
     なので外す。閉鎖に入った施設は割合の上限の外だが、手当はかかる（呼ぶ側が分ける）。"""
+    from hakoniwa_core.economy import stocks  # stocks は economy の部品を広く読むので、ここで読む
     from hakoniwa_core.trade import staff  # trade は economy を読むので、ここで読む
 
     if not island.has_economy or not f.built or fac.is_housing(config, f):
@@ -94,6 +95,8 @@ def covered(island: IslandState, defs: Defs, config: GameConfig, f: Facility, tu
     if is_transport(config, f) or is_bank(config, f) or services.is_services(config, f):
         return False
     if staff.wanted(config, defs, f) is not None:  # 港・海運業・商社は扱う荷に合わせて
+        return False
+    if stocks.is_exchange(config, f):  # 証券取引所は手数料の収入に合わせて（銀行と同じ）
         return False
     return fac.grow_turns(defs, f.kind, f.recipe) <= 0  # 畑の農場は季節で人が出入りする
 

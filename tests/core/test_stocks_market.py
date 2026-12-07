@@ -20,6 +20,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     Payer,
     books,
+    dismissal,
     facility_entity,
     funds,
     household,
@@ -243,11 +244,67 @@ def test_exchange_hires_by_its_fee_income_and_leaves_when_it_cannot_pay(game, ba
     for month in range(limit):
         island.scratch.pop("flows", None)
         books.add(island, venue.id, books.WAGES, 1000)
-        assert stocks.exit_signal(island, config, venue) is (month == limit - 1)
+        assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is (month == limit - 1)
     venue.economy["loss_streak"] = 0
     stocks.record_fees(venue, 5000)
-    assert stocks.exit_signal(island, config, venue) is False
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is False
     assert venue.economy["loss_streak"] == 0
+
+
+def test_an_exchange_without_any_staff_does_not_stay_forever(game, base, switch):  # noqa: F811
+    """職員が 1 人もいない取引所は、賃金が 0 でも「払えている」とは数えない: 1 人を雇うお金が
+    なければすぐ撤退し、お金はあっても人のいない月が続けば撤退する（動かないまま残り続けない）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    config, defs = game.config, game.defs
+    name = facility_entity(venue.id)
+    one = stocks.staff_cost(island, config, defs, venue)
+    wage = venue.economy.get("wage") or stocks.wage_of(island, config)
+    assert one > wage  # 雇うときは、技術者の賃金の高い分もならして取り置く
+    venue.workers = 0
+    venue.economy[stocks.FEES] = [0]
+    island.scratch.pop("flows", None)
+    # 一般の賃金は払えるが、1 人を雇う取り置きに届かない: 雇えないまま固まらずに撤退する
+    give(island, name, one - 1)
+    assert ledger.money(island, name) >= wage
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is True
+    # 雇うお金はあるのに人がいない月（人手不足）は、赤字の月と同じに数える
+    venue.economy["loss_streak"] = 0
+    give(island, name, one)
+    limit = config.get("stocks.exchange_exit_turns")
+    for month in range(limit):
+        assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is (month == limit - 1)
+    # 災害などで止まっている月は数えない
+    venue.economy["loss_streak"] = 0
+    venue.ext["halted_until"] = ctx.turn
+    assert stocks.exit_signal(island, config, defs, venue, ctx.turn) is False
+    assert venue.economy["loss_streak"] == 0
+
+
+def test_the_exchange_is_outside_the_dismissal_rules(game, base, switch):  # noqa: F811
+    """取引所は手数料の収入に合わせて職員を増やし減らす（銀行と同じ）。解雇の決まりの割合の上限と
+    手当にはかけない（かけると、売り買いの多い時期に増えた職員を減らせず、手当で撤退する）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    assert not dismissal.covered(island, game.defs, game.config, venue, ctx.turn)
+    factory = next(f for f in island.facilities if f.built and f.workers and f.kind == "steel_mill")
+    assert dismissal.covered(island, game.defs, game.config, factory, ctx.turn)
+
+
+def test_the_firm_that_owns_the_exchange_pays_itself_no_fee(game, base, switch):  # noqa: F811
+    """取引所を持つ企業が自分の取引所に払う料金は取らない（企業の中でお金が回るだけ。手数料の収入の
+    記録に入れると、職員の数と撤退の判定がありもしない収入で決まる）。"""
+    world, island, ctx, firms, venue = opened(game, base, switch)
+    config = game.config
+    owner = firms[1]
+    venue.economy[co.FIRM] = owner  # 取引所はこの企業の施設
+    assert co.firm_of(venue) == owner
+    give(island, co.entity(owner), 50_000)
+    before = ledger.money(island, co.entity(owner))
+    assert stocks.charge(island, config, venue, co.entity(owner), 1000) == 0
+    assert ledger.money(island, co.entity(owner)) == before
+    assert books.LATE not in venue.economy
+    other = co.entity(firms[0])
+    give(island, other, 50_000)
+    assert stocks.charge(island, config, venue, other, 1000) == 1000
 
 
 # --- 上場 -------------------------------------------------------------------------
@@ -455,14 +512,14 @@ def test_price_stays_in_the_band_and_a_quote_becomes_the_next_reference(game, ba
     assert rec[stocks.PRICE] == 1010 and shares.register(rec) == held
 
 
-def test_a_price_that_missed_a_month_moves_in_the_wide_band(game, base, switch):  # noqa: F811
-    """前の月に値段が付かなかった銘柄（取引所が閉じていた・動かなかった月をはさんだ）は、次に
-    値段が付く月だけ上場の月と同じ広い値幅（その間に利益や金利が変わっている。SM-09）。"""
+def test_a_price_that_missed_months_moves_in_a_wider_band(game, base, switch):  # noqa: F811
+    """値段の付かない月をはさんだ銘柄（取引所が閉じていた・動かなかった）は、次に値段が付く月だけ、
+    休んだ月の分だけ広い値幅（その間に利益や金利が変わっている。上限は上場の月の値幅。SM-09）。"""
     world, island, ctx, number, venue = listed_firm(game, base, switch)
     config = game.config
     rec = co.record(island, number)
     narrow, wide = to_basis(config.get("stocks.band")), to_basis(config.get("stocks.ipo_band"))
-    assert wide > narrow
+    assert narrow * 2 < wide < narrow * 3
     stage = Stocks()
     # 値段の付いた月の記録がない企業（この欄ができる前からの上場企業）は今までどおり
     assert stocks.QUOTED not in rec
@@ -473,13 +530,17 @@ def test_a_price_that_missed_a_month_moves_in_the_wide_band(game, base, switch):
     # 前の月に値段が付いていれば、いつもの値幅
     rec[stocks.QUOTED] = ctx.turn - 1
     assert stage.collect(island, ctx).books[number].width == narrow
-    # 1 か月でもはさめば広い値幅。気配は広い値幅の上端まで動ける
+    # 1 か月はさめば 2 か月分の値幅（開いていれば動けた幅を超えない）。気配はその上端まで動ける
     rec[stocks.QUOTED] = ctx.turn - 2
-    assert stage.collect(island, ctx).books[number].width == wide
+    assert stage.collect(island, ctx).books[number].width == narrow * 2
     rec[stocks.PRICE] = 1000
     outcome = run_month(island, ctx, number, [Quote(GENERAL_NAME, 10, 5000)], [])
     assert outcome.volume == 0
-    assert rec[stocks.PRICE] == int(1000 * (1 + config.get("stocks.ipo_band")))
+    assert rec[stocks.PRICE] == int(1000 * (1 + 2 * config.get("stocks.band")))
+    # 長く閉じていた後は、上場の月の値幅まで
+    for months in (3, 24):
+        rec[stocks.QUOTED] = ctx.turn - months
+        assert stage.collect(island, ctx).books[number].width == wide
     # 取引所が動かない月は、値段の付いた月を進めない
     rec[stocks.QUOTED] = ctx.turn - 1
     venue.workers = 0
