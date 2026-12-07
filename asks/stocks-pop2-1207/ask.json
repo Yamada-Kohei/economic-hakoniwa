@@ -1,0 +1,312 @@
+{
+  "name": "stocks-pop2-1207",
+  "commit": "b022ff186fcae50e1e188fbe2113700a88ab842c",
+  "pool": "any",
+  "files": [
+    "pop2_probe.py"
+  ],
+  "patches": [],
+  "needs": [],
+  "runs": [
+    {
+      "name": "pop2-off-small-s2",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-off-small-s2"
+      ],
+      "summary": [
+        "pop2-off-small-s2.json",
+        "pop2-off-small-s2.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-small-s2",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-small-s2"
+      ],
+      "summary": [
+        "pop2-on-small-s2.json",
+        "pop2-on-small-s2.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nohh-small-s2",
+      "args": [
+        "--arm",
+        "on-nohh",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nohh-small-s2"
+      ],
+      "summary": [
+        "pop2-on-nohh-small-s2.json",
+        "pop2-on-nohh-small-s2.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nopledge-small-s2",
+      "args": [
+        "--arm",
+        "on-nopledge",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nopledge-small-s2"
+      ],
+      "summary": [
+        "pop2-on-nopledge-small-s2.json",
+        "pop2-on-nopledge-small-s2.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nooffer-small-s2",
+      "args": [
+        "--arm",
+        "on-nooffer",
+        "--scenario",
+        "small",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nooffer-small-s2"
+      ],
+      "summary": [
+        "pop2-on-nooffer-small-s2.json",
+        "pop2-on-nooffer-small-s2.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-off-small-s1",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-off-small-s1"
+      ],
+      "summary": [
+        "pop2-off-small-s1.json",
+        "pop2-off-small-s1.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-small-s1",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-small-s1"
+      ],
+      "summary": [
+        "pop2-on-small-s1.json",
+        "pop2-on-small-s1.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nohh-small-s1",
+      "args": [
+        "--arm",
+        "on-nohh",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nohh-small-s1"
+      ],
+      "summary": [
+        "pop2-on-nohh-small-s1.json",
+        "pop2-on-nohh-small-s1.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nopledge-small-s1",
+      "args": [
+        "--arm",
+        "on-nopledge",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nopledge-small-s1"
+      ],
+      "summary": [
+        "pop2-on-nopledge-small-s1.json",
+        "pop2-on-nopledge-small-s1.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nooffer-small-s1",
+      "args": [
+        "--arm",
+        "on-nooffer",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nooffer-small-s1"
+      ],
+      "summary": [
+        "pop2-on-nooffer-small-s1.json",
+        "pop2-on-nooffer-small-s1.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-off-small-s4",
+      "args": [
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-off-small-s4"
+      ],
+      "summary": [
+        "pop2-off-small-s4.json",
+        "pop2-off-small-s4.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-small-s4",
+      "args": [
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-small-s4"
+      ],
+      "summary": [
+        "pop2-on-small-s4.json",
+        "pop2-on-small-s4.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nohh-small-s4",
+      "args": [
+        "--arm",
+        "on-nohh",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nohh-small-s4"
+      ],
+      "summary": [
+        "pop2-on-nohh-small-s4.json",
+        "pop2-on-nohh-small-s4.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nopledge-small-s4",
+      "args": [
+        "--arm",
+        "on-nopledge",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nopledge-small-s4"
+      ],
+      "summary": [
+        "pop2-on-nopledge-small-s4.json",
+        "pop2-on-nopledge-small-s4.pop2.json"
+      ],
+      "large": []
+    },
+    {
+      "name": "pop2-on-nooffer-small-s4",
+      "args": [
+        "--arm",
+        "on-nooffer",
+        "--scenario",
+        "small",
+        "--seed",
+        "4",
+        "--turns",
+        "500",
+        "--name",
+        "pop2-on-nooffer-small-s4"
+      ],
+      "summary": [
+        "pop2-on-nooffer-small-s4.json",
+        "pop2-on-nooffer-small-s4.pop2.json"
+      ],
+      "large": []
+    }
+  ]
+}
