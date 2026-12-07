@@ -28,7 +28,7 @@ const sameWay = (a, b) => Boolean(a?.revoke) === Boolean(b?.revoke);
 // 「名前: 取り消し」にして、許す命令と見分けられるようにする
 const orderName = (defs, kind, payload) => {
   const name = defs.orders[kind]?.name || kind;
-  return kind === "grant_exchange_license" && payload?.revoke ? `${name}: ${gettext("取り消し")}` : name;
+  return kind === "grant_exchange_license" && payload?.revoke ? `${name}: ${pgettext("証券取引所の許可", "取り消し")}` : name;
 };
 
 /** 解雇の決まり（LB-43）の選ぶ欄: 今の段（決めていなければ経済体制の既定）と、段ごとの決まり。 */

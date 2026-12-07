@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 17:27+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-07 17:34+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:491
 msgid "%(count)s 銘柄"
@@ -250,10 +250,6 @@ msgstr "running"
 #: server/static/js/island/orders.js:54
 msgid "去年 %(last)s・最大の月の年換算 %(peak)s"
 msgstr "Last year %(last)s - biggest month, annualized %(peak)s"
-
-#: server/static/js/island/orders.js:31
-msgid "取り消し"
-msgstr "Cancel"
 
 #: server/static/js/island/orders.js:533
 msgid "取引所を開く（命令に追加）"
@@ -690,3 +686,8 @@ msgstr " (cannot be executed as things stand: %(warning)s)"
 #: server/static/js/island/orders.js:247
 msgid "（行政力 %(cost)s）"
 msgstr "(administrative power %(cost)s)"
+
+#: server/static/js/island/orders.js:31
+msgctxt "証券取引所の許可"
+msgid "取り消し"
+msgstr "Revoke"

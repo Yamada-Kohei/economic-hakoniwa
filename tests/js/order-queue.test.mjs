@@ -11,6 +11,7 @@ const bars = [{ textContent: "" }];
 // /jsi18n/ のカタログ（Django の JavaScriptCatalog）と同じ動きの代わり。訳が無い文言は原文のまま出る。
 globalThis.gettext = (msgid) => msgid;
 globalThis.ngettext = (one, _many, _n) => one;
+globalThis.pgettext = (_context, msgid) => msgid;
 globalThis.interpolate = (fmt, obj, named) =>
   named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt;
 
