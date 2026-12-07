@@ -291,7 +291,13 @@ export class OrderQueue {
 
   /** 島の画面の入力欄: 国名の変更と、政策の命令・金融の命令（それぞれ開け閉めできる欄）。 */
   islandForms() {
-    const finance = Object.values(this.financeForms()).join("");
+    // 取引所の欄は、この島で意味のあるものだけ（計画経済の島・もう取引所のある島には出さない。
+    // 許可の欄は許可制の混合経済だけ。市場経済は許可が要らない。設計書 16 SM-04）
+    const forms = this.financeForms();
+    const show = this.policy?.exchange_forms || { open: true, license: true };
+    if (!show.open) delete forms.open_stock_exchange;
+    if (!show.license) delete forms.grant_exchange_license;
+    const finance = Object.values(forms).join("");
     return `
       <form class="actions" data-form="rename-island">
         <label>${gettext("国名の変更")} <input name="name" maxlength="32" required></label>
@@ -513,7 +519,8 @@ export class OrderQueue {
     }
 
     // 証券取引所（設計書 16 SM-04）: 国営の取引所を開く・混合経済で民間の取引所を許す。出せるかと
-    // 出せないわけは株式市場の画面に出す（欄を並べるかは画面が決める）
+    // 出せないわけは株式市場の画面に出す（欄を並べるかは画面が決める。島の画面は islandForms が
+    // policy.exchange_forms で絞る）
     forms.open_stock_exchange = `<form class="actions" data-form="open_stock_exchange">
         <strong>${gettext("国営の証券取引所を開く")}</strong>
         <p class="hint">${gettext("首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。")}</p>

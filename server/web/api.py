@@ -1141,6 +1141,7 @@ def orders(request, island_id: int):
         )
     state = load_island(island)
     errors, warnings, notes = [], [], []
+    seen: set[tuple[str, bool]] = set()
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             text = display.message("reason_invalid_payload")
@@ -1156,6 +1157,12 @@ def orders(request, island_id: int):
         kind = item.get("kind")
         payload = item["payload"] = display.order_payload(kind, item.get("payload"), to_game=True)
         result = _check_order(state, kind, payload)
+        once = _once_key(kind, payload)
+        if once is not None and once in seen:  # 1 度だけ出せばよい命令が同じ向きで 2 つある
+            errors.append({"index": i, "text": _already_queued(kind, payload), "details": []})
+            continue
+        if once is not None:
+            seen.add(once)
         if result.ok:
             for note in order_notes.notes(island, state, kind, payload or {}):
                 notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
@@ -1270,14 +1277,33 @@ def _changed(island: m.Island, state=None, **extra: Any) -> JsonResponse:
     return _json({**view, "warnings": _queue_warnings(island, state), **extra})
 
 
+# 1 度だけ出せばよい命令（国営の取引所を開く・民間の取引所の許可とその取り消し・民間銀行の免許）。
+# 同じ向きの物がもう列で待っていれば足さない。画面にも同じ止めがある（orders.js の ONCE）が、別の
+# 画面・API・AI の道具から重ねても 1 つにするため、受け付ける側でも止める
+ONCE_ORDERS = frozenset({"open_stock_exchange", "grant_exchange_license", "grant_bank_license"})
+
+
+def _once_key(kind: Any, payload: Any) -> tuple[str, bool] | None:
+    """1 度だけ出せばよい命令なら (種類, 取り消しか)。ほかの命令は None。"""
+    if not isinstance(kind, str) or kind not in ONCE_ORDERS:
+        return None
+    return kind, bool(isinstance(payload, dict) and payload.get("revoke"))
+
+
+def _already_queued(kind: str, payload: Any) -> str:
+    text = display.describe_order(kind, payload if isinstance(payload, dict) else {})
+    return gettext("「{text}」は、もう命令の列に入っています").format(text=text)
+
+
 @require_http_methods(["POST"])
 def order_items(request, island_id: int):
     """命令を 1 つ、列の最後に足す（島の持ち主だけ。UI-74）。本文は {kind, payload}。
 
     今の列を読み直さずにサーバーが最後に足すので、2 つの画面や道具で同時に足しても消えない。
     形の誤りは 400、確かめの要る命令（UI-75）は confirm: true が付いていなければ 428 と確かめの文、
-    今の島では実行できない命令は警告（warning）を付けて受け付ける。答えは今の列と、足した命令の
-    番号（added）。"""
+    今の島では実行できない命令は警告（warning）を付けて受け付ける。1 度だけ出せばよい命令
+    （ONCE_ORDERS）は、同じ向きの物がもう列にあれば 400。答えは今の列と、足した命令の番号
+    （added）。"""
     island = get_object_or_404(m.Island, pk=island_id)
     refused = _owner_only(request, island)
     if refused is not None:
@@ -1297,6 +1323,11 @@ def order_items(request, island_id: int):
     kind = body.get("kind")
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
     result = _check_order(state, kind, payload)
+    once = _once_key(kind, payload)
+    if once is not None:
+        waiting = pending.filter(kind=kind).values_list("payload", flat=True)
+        if any(_once_key(kind, other) == once for other in waiting):
+            return _json({"error": _already_queued(kind, payload)}, status=400)
     warning = ""
     notes_now: list[str] = []  # 通るが思った通りに動かないと分かっている命令への注意
     if not result.ok:

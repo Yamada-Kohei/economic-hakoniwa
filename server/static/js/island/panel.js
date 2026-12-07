@@ -175,7 +175,7 @@ export class TilePanel {
     }
     if (t.zone === "no_development") rows.push(["開発", "禁止区域（町が形成されません）"]);
     if (t.zone === "industrial") rows.push(["区域", "工業団地（民営の工場が採算を見て建ちます）"]);
-    if (t.zone === "office") rows.push(["区域", "オフィス街（銀行と証券取引所が建ちます）"]);
+    if (t.zone === "office") rows.push(["区域", "オフィス街（銀行・商社・証券取引所が建ちます）"]);
     if (t.zone === "commercial") rows.push(["区域", "商業地（企業が採算を見て百貨店を建てます）"]);
     if (t.capital_buildings?.length) rows.push(["首都の建物", t.capital_buildings.join("・")]);
     const title = t.capital ? `首都 ${t.capital_name || ""}（${t.x}, ${t.y}）` : `(${t.x}, ${t.y})`;

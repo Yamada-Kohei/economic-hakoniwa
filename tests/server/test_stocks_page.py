@@ -253,6 +253,68 @@ def test_a_mixed_economy_shows_the_permit_and_then_the_revoke(client, world, swi
     assert not policy["licensed"] and policy["license"]["ok"]
 
 
+def test_the_island_screen_lists_only_the_exchange_orders_that_fit_the_island(
+    client, world, switched_on
+):
+    """島の画面の「金融の命令」に並べる取引所の欄（policy.exchange_forms）: 市場経済は「国営の
+    取引所を開く」だけ（許可は要らない）、混合経済は両方、計画経済はどちらも出さない。取引所が
+    建った島は開く欄を出さない（ネオンの読み合わせ #8632 の 8）。"""
+    island = _market_island(client, world)
+    url = f"/api/islands/{island.id}/orders"
+
+    def forms() -> dict:
+        return client.get(url).json()["policy"]["exchange_forms"]
+
+    assert forms() == {"open": True, "license": False}
+    for economy, want in (
+        ("mixed", {"open": True, "license": True}),
+        ("planned", {"open": False, "license": False}),
+    ):
+        island.regime = {**island.regime, "economy": economy}
+        island.save(update_fields=["regime"])
+        assert forms() == want, economy
+    island.regime = {**island.regime, "economy": "mixed"}
+    island.save(update_fields=["regime"])
+    body = {"orders": [{"kind": "open_stock_exchange", "payload": {}}]}
+    assert client.put(url, body, content_type="application/json").status_code == 200
+    run_turn(world.id)
+    assert island.facilities.filter(kind=get_game().config.get("stocks.facility")).exists()
+    assert forms() == {"open": False, "license": False}
+
+
+def test_an_order_that_is_given_once_is_not_queued_twice(client, world, switched_on):
+    """1 度だけ出せばよい命令は、別の画面・API・AI の道具から重ねても列に 1 つ（受け付ける側の止め。
+    ネオンの読み合わせ #8632 の 9）。許可と取り消しは別の命令。ほかの命令は同じ物を続けて足せる。"""
+    island = _own_island(client)
+    island.regime = {**island.regime, "economy": "mixed"}
+    island.save(update_fields=["regime"])
+    run_turn(world.id)
+    url = f"/api/islands/{island.id}/orders"
+
+    def add(kind: str, payload: dict | None = None):
+        body = {"kind": kind, "payload": payload or {}}
+        return client.post(f"{url}/items", body, content_type="application/json")
+
+    assert add("open_stock_exchange").status_code == 200
+    again = add("open_stock_exchange")
+    assert again.status_code == 400 and "もう命令の列に入っています" in again.json()["error"]
+    assert add("grant_exchange_license").status_code == 200
+    assert add("grant_exchange_license", {"revoke": False}).status_code == 400
+    assert add("grant_exchange_license", {"revoke": True}).status_code == 200  # 取り消しは別の命令
+    assert add("grant_exchange_license", {"revoke": True}).status_code == 400
+    kinds = [o["kind"] for o in client.get(url).json()["orders"]]
+    assert kinds == ["open_stock_exchange", "grant_exchange_license", "grant_exchange_license"]
+    # 列を丸ごと置き換える口でも、同じ向きの 2 つは並べない
+    twice = {"orders": [{"kind": "open_stock_exchange", "payload": {}}] * 2}
+    res = client.put(url, twice, content_type="application/json")
+    assert res.status_code == 400 and res.json()["errors"][0]["index"] == 1
+    assert len(client.get(url).json()["orders"]) == 3  # 列は前のまま
+    # ほかの命令は、同じ物を続けて足せる
+    rename = {"name": "あたらしい国"}
+    assert add("rename_island", rename).status_code == 200
+    assert add("rename_island", rename).status_code == 200
+
+
 def test_the_state_exchange_opens_by_order(client, world, switched_on):
     island = _market_island(client, world)
     url = f"/api/islands/{island.id}/orders"
