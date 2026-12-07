@@ -22,7 +22,14 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
-from hakoniwa_core.modules.stocks import Book, Stocks, household_orders, make_plan
+from hakoniwa_core.modules.stocks import (
+    Book,
+    Settled,
+    Stocks,
+    _turnover,
+    household_orders,
+    make_plan,
+)
 from hakoniwa_core.units import to_basis
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_finance import books_ok, open_books
@@ -151,9 +158,6 @@ def test_step_orders_buy_more_as_the_price_falls_and_never_exceed_the_budget():
     assert stocks.buy_steps(1_000, 1100, 10_000, prices, 0.6) == []
     # 値踏みより高い値段には注文を出さない
     assert stocks.buy_steps(1_000_000, 700, 0, prices, 0.6) == []
-    # 層の中の人が手放す分（leaving）は、持ち続ける株から引いて数える（その分を買い直す。SM-36）
-    kept = stocks.buy_steps(1_000_000 - held * 950, 1100, held, prices, 0.6, leaving=20)
-    assert sum(count for limit, count in kept if limit >= 950) == 20
 
 
 def test_step_orders_sell_only_above_the_own_value():
@@ -615,12 +619,12 @@ def test_turnover_stays_off_the_book_when_new_shares_are_sold(game, base, switch
     books = one_book(island, number)
     books[number].offering = 100
     household_orders(island, ctx, books)
-    assert books[number].turnover == {GENERAL_NAME: (leaving, value)}
+    assert books[number].turnover == {GENERAL_NAME: (leaving, value, False)}
     assert all(limit > value for limit, _ in quotes(books[number], GENERAL_NAME, "sells"))
     island.economy.finance[stocks.RAISE] = {"amount": 50_000, "turn": ctx.turn - 1}
     books = one_book(island, number)
     household_orders(island, ctx, books)
-    assert books[number].turnover == {GENERAL_NAME: (leaving, value)}
+    assert books[number].turnover == {GENERAL_NAME: (leaving, value, False)}
     assert all(limit > value for limit, _ in quotes(books[number], GENERAL_NAME, "sells"))
     run_month(island, ctx)
     assert rec[stocks.VOLUME] >= leaving and rec[stocks.PRICE] >= 1000
@@ -630,3 +634,47 @@ def test_turnover_stays_off_the_book_when_new_shares_are_sold(game, base, switch
     household_orders(island, ctx, books)
     sells = [q for q in books[number].sells if q.holder == GENERAL_NAME]
     assert sells[0].limit is None and books[number].turnover == {}
+
+
+def test_the_layer_takes_over_only_what_the_book_did_not_sell(game, base, switch):  # noqa: F811
+    """同じ層の引き受けは、手放す株のうち板で売れなかった分だけ（同じ層の買いとかみ合った分と、
+    ほかの持ち手へ売れた分を引く）。板の買いは層の純増分だけで、手放された株を買い直す分は入れない
+    （ほかの売り手の株を買ったうえに引き受けもして、持ちたい株数を超えることがない）。"""
+    island, ctx, number, rec, count = turnover_market(game, base, switch)
+    config = game.config
+    venue = stocks.exchange(island, config)
+    set_spare(game, island, GENERAL, 4_000_000)
+    value = general_value(island, config, number)
+    book = Book(number, 1000, 2000, turnover={GENERAL_NAME: (40, value, True)})
+
+    def taken(**flows):
+        return _turnover(island, ctx, venue, number, book, Settled(**flows))[0]
+
+    assert taken() == 40  # 板で何も動かなかった: 全部を同じ層が引き受ける
+    assert taken(sold={GENERAL_NAME: 15}) == 25  # ほかの層へ 15 売れた
+    assert taken(inner={GENERAL_NAME: 15}) == 25  # 同じ層の買い（純増分）と 15 かみ合った
+    assert taken(sold={GENERAL_NAME: 30}, inner={GENERAL_NAME: 10}) == 0
+    # 板の買い: 持ちたい株数がちょうど今の持ち株の層は、手放す人がいても買いを出さない
+    prices = stocks.price_steps(1000, 800, 1200, 4)
+    held = 10_000
+    budget = 34_000_000  # 値段 1000 で持ちたい株数がちょうど 10,000（割安の度合い 100 ÷ 440）
+    orders = stocks.buy_steps(budget, 1100, held, prices, 0.6)
+    assert all(limit < 1000 for limit, _ in orders)
+    # 値踏みより高い値段の銘柄で板に出さない月（公募など）: 値踏みより高い段の売りは、持ち株の
+    # 全部から数える（手放す分を抜かない）
+    island, ctx, number, rec, count = turnover_market(game, base, switch, value=900)
+    leaving = count * to_basis(config.get("stocks.turnover")) // 10_000
+
+    def step_sells(offering):
+        books = one_book(island, number)
+        books[number].offering = offering
+        household_orders(island, ctx, books)
+        value = general_value(island, config, number)
+        steps = [q for q in books[number].sells if q.holder == GENERAL_NAME and q.limit > value]
+        return sum(q.quantity for q in steps), books[number].turnover[GENERAL_NAME]
+
+    on_book, noted = step_sells(0)
+    off_book, kept = step_sells(100)
+    assert noted[2] and not kept[2] and noted[0] == kept[0] == leaving
+    assert stocks.sell_steps(900, count, [1000, 1200], 0.6)  # この値段の段で売りが出る形
+    assert off_book > on_book > 0

@@ -623,24 +623,23 @@ def buy_steps(
     prices: list[int],
     cheap_from: float,
     limit: int | None = None,
-    leaving: int = 0,
 ) -> list[tuple[int, int]]:
     """段の買い注文（指値, 株数）: 値段 P で持ちたい株数は「(budget + held × P) × 割安の度合い ÷ P」
     （この銘柄に回せるお金と、いま持っている株の額を合わせたうち、割安の度合いの分を株で持つ）。
-    持ち続ける株（held から、この月に層の中の人が手放す leaving を引いた数）を超える分を、高い
-    値段から順に、値段の段ごとの注文にする（値段が下がるほど買いが増える）。払うお金は budget まで。
+    今の持ち株 held を超える分（層の純増）を、高い値段から順に、値段の段ごとの注文にする（値段が
+    下がるほど買いが増える）。払うお金は budget まで。層の中の入れ替わり（SM-36）で手放された株の
+    引き受けは、この注文には入れない（板の後で、同じ層の中で引き受ける）。
     limit は持てる株数の上限（出ている株の数）。ほかの人が持つ株より多くは注文しない（全部の株を
     持つ層は買いを出さず、売る人のいない買いの指値で気配が上がることがない）。"""
     orders = []
-    staying = held - leaving
-    level = staying
+    level = held
     for price in sorted(prices, reverse=True):
         each = max(1, price)
         want = int((budget + held * each) * cheapness(price, value, cheap_from)) // each
-        want = min(want, staying + budget // each)
+        want = min(want, held + budget // each)
         if limit is not None:
             want = min(want, limit)
-        want = max(staying, want)
+        want = max(held, want)
         if want > level:
             orders.append((price, want - level))
             level = want
