@@ -6,7 +6,8 @@
 します（write_stats）。
 
 経常収支（仕訳の種類で分ける。CURRENT）:
-- 貿易収支 goods: 圏の市場の代金（trade）・二国間契約（contract）・海外の商人（merchant）。物の
+- 貿易収支 goods: 圏の市場の代金（trade）・二国間契約（contract）・海外の商人（merchant）・
+  他国の造船所への船の注文の払いと返金（ship_order_abroad・ship_order_refund_abroad、FX-99）。物の
   援助は、送った国の島の値段で、輸出（受け取った国は輸入）と移転の両方に同じ額を入れる
 - サービス収支 services: 他国の船の運賃と港の使用料（shipping_freight・port_fee）。今の仕組みでは、
   運賃は買い手が自国の海運業に、使用料は積む国と下ろす国がそれぞれ自国の港に払うので、島をまたが
@@ -46,6 +47,8 @@ CURRENT = {
     "trade": "goods",
     "contract": "goods",
     "merchant": "goods",
+    "ship_order_abroad": "goods",  # 他国の造船所への船の注文の手付け・分割払い（FX-99）
+    "ship_order_refund_abroad": "goods",  # その取り消しの返金（FX-99）
     "shipping_freight": "services",
     "port_fee": "services",
     "bond_interest": "income",

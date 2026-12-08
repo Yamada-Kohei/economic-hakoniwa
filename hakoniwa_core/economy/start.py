@@ -217,6 +217,8 @@ def _ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
         return 0
     # 船の前注文の次のターンの代金と、払えずに注文できなかった手付け（FX-60。trade/orders.py）
     ordered = f.economy.get("ship_order_due", 0)
+    # 他国の造船所への注文の次の支払い（自国通貨の見込み。決済通貨を買う分。FX-99）
+    ordered += f.economy.get("ship_order_abroad_due", 0)
     want = f.economy.get("ships_wanted", 0)
     if want <= 0:
         return ordered

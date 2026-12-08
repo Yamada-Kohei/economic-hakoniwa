@@ -9,6 +9,8 @@ stock_trade: Share Purchase
 stock_fee: Stock Exchange Fees
 ship_order: Ship Pre-Order Payment
 ship_order_refund: Ship Pre-Order Refund
+ship_order_abroad: Foreign Shipyard Order Payment
+ship_order_refund_abroad: Foreign Shipyard Order Refund
 ship_purchase: Purchase of Warehoused Ship
 electricity: Electricity Bill
 freight: Freight

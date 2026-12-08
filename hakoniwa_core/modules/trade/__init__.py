@@ -86,6 +86,7 @@ from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import orders as ship_orders
+from hakoniwa_core.trade import orders_abroad as ship_orders_abroad
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
     BASIS,
@@ -289,12 +290,16 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
         # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
         self._import_references: dict[int, dict[str, int]] = {}
+        # 他国の造船所への船の前注文（FX-99）で、このターンに動いた輸出・輸入・決済通貨の額
+        self.abroad = ship_orders_abroad.Moves()
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
             traders.release_contract_hold(island)
         self._intercept()
         self._unload()
+        # 他国の造船所に注文した船が着いたら、海運業の在庫へ（すぐ下で船団に入る。FX-99）
+        ship_orders_abroad.arrive(self.world, self.config, self.turn, self.ids, self.abroad)
         for i in self.ids:
             island = self.world.islands[i]
             ships.scrap(island, self.config, self.turn)
@@ -305,6 +310,11 @@ class _Round:
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
             export_plan.withdraw_deposits(self.world, self.world.islands[i])
+        # 他国の造船所への船の前注文（FX-99）: 取り消し・払い・出港・新しい注文と手付け
+        ship_orders_abroad.settle(
+            self.world, self.defs, self.config, self.turn, self.ids, self.abroad
+        )
+        self._count_abroad_orders()
         self._contracts()
         bloc_unmet, bloc_sellers = self._blocs()
         blocs.settle_leaves(self.world)
@@ -315,6 +325,20 @@ class _Round:
             island = self.world.islands[i]
             swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
         self._merchant_blockade()
+
+    def _count_abroad_orders(self) -> None:
+        """他国の造船所への注文（FX-99）で動いた額を、島ごとの輸出・輸入・決済通貨の数に足す。"""
+        moves = self.abroad
+        for i, value in moves.exports.items():
+            if i in self.islands:
+                self.islands[i].exports += value
+        for i, value in moves.imports.items():
+            if i in self.islands:
+                self.islands[i].imports += value
+        for i, currency, amount in moves.settled:
+            if i in self.islands:
+                self.islands[i].settled(currency, amount)
+        self.abroad = ship_orders_abroad.Moves()
 
     def _merchant_blockade(self) -> None:
         """港が封鎖された島に、次のターンに海外の商人が来なくなる割合（W-186 回4。封鎖の強さと
@@ -886,6 +910,15 @@ class _Round:
                 gov_need[currency] = [(ahead, None)] if ahead > 0 else []
             needs[ledger.GOV] = gov_need
             payers[ledger.GOV] = gov_payer()
+            # 海運業が他国の造船所への注文（FX-99）の払いに要る決済通貨
+            ship_need = ship_orders_abroad.fx_needs(
+                self.world, self.defs, self.config, island, self.turn
+            )
+            if ship_need is not None:
+                entity, payer, amounts = ship_need
+                payers.setdefault(entity, payer)
+                for currency, amount in sorted(amounts.items()):
+                    needs.setdefault(entity, {}).setdefault(currency, []).append((amount, None))
             self._capital_needs(island, needs, floors, payers, width)
             currencies = set(blocs.currencies_of(self.world, i))
             for entity_needs in needs.values():
