@@ -186,19 +186,21 @@ def test_unfilled_bids_keep_the_reason_before_the_auction_and_add_the_market_rea
             for item in traders.goods_of(f).values()
         )
 
-    # 輸入している商社のある島（世界の道筋で島 1 とは限らない。W-290 の片側の気配が入ってから）
-    island = next(
-        (i for i in sorted(world.islands.values(), key=lambda i: i.id) if importing(i)), None
-    )
-    assert island is not None
-    for f in traders_of(island, game.config, world.turn):
-        for item in traders.goods_of(f).values():
-            if item.get("dir") == traders.IMPORT:
-                # 扱える重さにもお金にも収まらない量
-                item["m"] = item["m"] * 50 + 200 * QUANTITY_SCALE
+    # 輸入している商社のある島（世界の道筋で島 1 とは限らない。W-290 の片側の気配が入ってから。
+    # 圏の市場の荷を 1 単位の倍にそろえてから（MK-53）は、最初の島の商社のお金が尽きていることが
+    # あるので、輸入している島をみな見る）
+    islands = [i for i in sorted(world.islands.values(), key=lambda i: i.id) if importing(i)]
+    assert islands
+    for island in islands:
+        for f in traders_of(island, game.config, world.turn):
+            for item in traders.goods_of(f).values():
+                if item.get("dir") == traders.IMPORT:
+                    # 扱える重さにもお金にも収まらない量
+                    item["m"] = item["m"] * 50 + 200 * QUANTITY_SCALE
     run(game, world, 1)
     items = [
         item
+        for island in islands
         for f in traders_of(island, game.config, world.turn)
         for item in traders.goods_of(f).values()
         if item.get("dir") == traders.IMPORT

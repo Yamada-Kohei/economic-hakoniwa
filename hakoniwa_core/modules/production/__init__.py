@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import infra, ledger, nature, stock, stops
+from hakoniwa_core import infra, ledger, lots, nature, stock, stops
 from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import ELECTRONICS, OPTIONAL_RECIPES
@@ -224,8 +224,12 @@ class Production(IslandStage):
                 experience.add(island, industry, round(out_rate * factor))
             for good, qty in sorted(run.recipe["outputs"].items()):
                 amount = fac.scale(qty, out_rate)
+                # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
                 produced[good] = produced.get(good, 0) + amount
                 if good != power:
+                    # 1 つずつ数える財は作りかけを持ち越し、仕上がった 1 単位ずつ在庫に入れる
+                    # （MK-52）
+                    amount = lots.finish(f, good, amount, lots.lot_of(config, defs.goods, good))
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
                     books.stock_moved(island, f.id, good, amount)
             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
