@@ -24,7 +24,7 @@ MILLI = QUANTITY_SCALE
 
 def test_lot_sizes_come_from_goods_definitions(game):
     goods = game.defs.goods
-    assert lots.size(goods, "transport_ship") == 1  # 輸送船はまだそろえない（mk5253-1208）
+    assert lots.size(goods, "transport_ship") == MILLI  # 他国の造船所への注文と組で（FX-99、W-336）
     assert lots.size(goods, "automobile") == MILLI
     assert lots.size(goods, "auto_parts") == MILLI
     assert lots.size(goods, "steel") == 1  # 重さの財はそろえない
@@ -124,7 +124,7 @@ def test_yard_counts_work_in_progress_toward_the_order(game, base):  # noqa: F81
     assert orders.reserved(config, yard, good) == MILLI
 
 
-@pytest.mark.parametrize("good", ["automobile", "auto_parts"])
+@pytest.mark.parametrize("good", ["transport_ship", "automobile", "auto_parts"])
 def test_lot_goods_documented_in_goods_yaml(game, good):
     assert game.defs.goods[good]["lot"] == 1
 

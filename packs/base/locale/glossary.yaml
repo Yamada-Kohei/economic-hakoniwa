@@ -1654,6 +1654,20 @@ finance:
     ko: 선박 선주문 환급
     ru: Возврат предоплаты за судно
     de: Rückerstattung der Schiffsvorauszahlung
+  ship_order_abroad:
+    ja: 他国の造船所への船の注文の代金
+    en: Foreign Shipyard Order Payment
+    zh: 向外国船厂订船的货款
+    ko: 외국 조선소 선박 주문 대금
+    ru: Оплата заказа судна на иностранной верфи
+    de: Zahlung für Schiffsbestellung bei ausländischer Werft
+  ship_order_refund_abroad:
+    ja: 他国の造船所への船の注文の返金
+    en: Foreign Shipyard Order Refund
+    zh: 向外国船厂订船的退款
+    ko: 외국 조선소 선박 주문 환급
+    ru: Возврат за заказ судна на иностранной верфи
+    de: Rückerstattung für Schiffsbestellung bei ausländischer Werft
   ship_purchase:
     ja: 倉庫の船の買い取り
     en: Purchase of Warehoused Ship

@@ -64,6 +64,16 @@ DUE = "ship_order_due"  # 海運業の economy: 次のターンに払う前注�
 SHORT_LOAD = "ships_short_load"  # 海運業の economy: 載せられなかった荷を運ぶのに要った船の重さ
 PAYMENT = "ship_order"  # 仕訳の種類: 前注文の代金
 REFUND = "ship_order_refund"  # 仕訳の種類: 前払いの返金
+# 他国の造船所への注文（FX-99。trade/orders_abroad.py）。注文そのものは造船所の ORDERS に、買い手の
+# 島の番号（"island"）と決済通貨（"currency"）を付けて置く
+ABROAD_OK = "ship_yard_abroad"  # 海運業の economy: 前の貿易の段で、注文できる他国の造船所があった
+ABROAD_WANT = "ship_order_abroad"  # 海運業の economy: 市場の段で決めた、他国に注文したい船
+ABROAD = "ships_abroad"  # 海運業の economy: 他国に注文して、まだ着いていない船（1000 分の 1 隻）
+ABROAD_DUE = (
+    "ship_order_abroad_due"  # 海運業の economy: 次のターンの他国の注文の支払いの見込み（自国通貨）
+)
+INBOUND = "ships_inbound"  # 海運業の economy: 造船所を出て航海している注文の船
+ABROAD_REFUNDS = "ship_refunds_abroad"  # 島の ext: 取り壊した造船所の、他国の買い手に返す前払い
 
 
 # --- 造船所と注文 ------------------------------------------------------------------
@@ -92,6 +102,11 @@ def orders_of(f: Facility) -> list[dict[str, Any]]:
     return f.economy.get(ORDERS, [])
 
 
+def foreign(o: dict[str, Any]) -> bool:
+    """他国の海運業の注文か（FX-99。払い・取り消し・引き渡しは貿易の段で行う）。"""
+    return o.get("island") is not None
+
+
 def backlog(f: Facility) -> int:
     """造船所の注文で、まだ作っていない船（1000 分の 1 隻）。"""
     return sum(o["qty"] - o["built"] for o in orders_of(f))
@@ -106,8 +121,14 @@ def reserved(config: GameConfig, f: Facility, good: str) -> int:
 
 
 def on_order(island: IslandState, buyer: Facility) -> int:
-    """海運業 buyer が注文して、まだ届いていない船（1000 分の 1 隻）。"""
-    return sum(o["qty"] for f in island.facilities for o in orders_of(f) if o["buyer"] == buyer.id)
+    """海運業 buyer が注文して、まだ届いていない船（1000 分の 1 隻。他国に注文した分も）。"""
+    here = sum(
+        o["qty"]
+        for f in island.facilities
+        for o in orders_of(f)
+        if o["buyer"] == buyer.id and not foreign(o)
+    )
+    return here + buyer.economy.get(ABROAD, 0)
 
 
 def _value(o: dict[str, Any]) -> int:
@@ -172,10 +193,19 @@ def order_wanted(island: IslandState, config: GameConfig, f: Facility, turn: int
 
 def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int) -> int:
     """海運業 f が島の造船所に船を注文し、手付けを払う。注文した量を返す。造船所がなければ -1
-    （市場で買う）。手付けが払えずに注文できなかった分の手付けは、次の支払いの見込みに足す。"""
+    （市場で買う）。手付けが払えずに注文できなかった分の手付けは、次の支払いの見込みに足す。
+
+    島に造船所がなくても、前の貿易の段で同じ圏の他国に注文できる造船所があったなら（FX-99）、注文
+    したい隻数を ABROAD_WANT に書いて 0 を返す（市場では買わない。注文と手付けは貿易の段）。"""
     candidates = yards(island, defs, config)
+    f.economy.pop(ABROAD_WANT, None)
     if not candidates:
-        return -1
+        if not (config.get("trade.order_abroad") and f.economy.get(ABROAD_OK)):
+            return -1
+        want = order_wanted(island, config, f, turn)
+        if want > 0:
+            f.economy[ABROAD_WANT] = want
+        return 0
     want = order_wanted(island, config, f, turn)
     if want <= 0:
         return 0
@@ -305,6 +335,20 @@ def cancel_all(island: IslandState, config: GameConfig, yard: Facility) -> None:
     claims = _claims_of(yard)
     lost: dict[str, Any] = {}  # 差し押さえていない造船所の返しきれない分（返らない）
     for o in list(orders_of(yard)):
+        if foreign(o):  # 他国の買い手への返金は、貿易の段で決済通貨で返す（FX-99）
+            yard.economy[ORDERS] = [x for x in orders_of(yard) if x is not o]
+            if not yard.economy[ORDERS]:
+                yard.economy.pop(ORDERS)
+            island.economy.ext.setdefault(ABROAD_REFUNDS, []).append(
+                {**o, "yard_entity": entity_of(config, yard)}
+            )
+            island.log.append(
+                LogEntry(
+                    "ship_order_cancelled",
+                    {"count": from_milli(o["qty"]), "x": yard.x, "y": yard.y},
+                )
+            )
+            continue
         _cancel(island, config, yard, o, True, claims if claims is not None else lost)
     owed = yard.economy.pop(REFUNDS, {})
     if claims is not None:
@@ -335,6 +379,8 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
             continue
         claims = _claims_of(yard)
         for o in list(orders_of(yard)):
+            if foreign(o):  # 他国の注文は貿易の段で（FX-99）
+                continue
             buyer = island.facility(o["buyer"])
             if buyer is None or SEIZED in buyer.economy:
                 _cancel(island, config, yard, o, False)
@@ -353,6 +399,8 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
             o["built"] += take
             free -= take
         for o in list(orders_of(yard)):
+            if foreign(o):
+                continue
             if o["built"] < o["qty"]:
                 _collect(island, config, yard, o, _scheduled(config, o, o["built"]))
                 continue
@@ -384,19 +432,26 @@ def _pay_refunds(island: IslandState, config: GameConfig, yard: Facility) -> Non
         yard.economy.pop(REFUNDS)
 
 
-def _next_due(defs: Defs, config: GameConfig, yard: Facility, buyer: int) -> int:
-    """造船所が次のターンに全力で作ったときに、海運業 buyer が払う代金の見込み（今の払い残しを
-    含む）。"""
+def next_dues(defs: Defs, config: GameConfig, yard: Facility) -> list[tuple[dict[str, Any], int]]:
+    """造船所が次のターンに全力で作ったときに、注文ごとに払われる代金の見込み（今の払い残しを
+    含む。他国の注文は決済通貨）。"""
     room = _out(defs, config, yard)
-    total = 0
+    out = []
     for o in orders_of(yard):
         add = max(0, min(room, o["qty"] - o["built"]))
         room -= add
         built = o["built"] + add
         due = _value(o) if built >= o["qty"] else _scheduled(config, o, built)
-        if o["buyer"] == buyer:
-            total += max(0, due - o["paid"])
-    return total
+        out.append((o, max(0, due - o["paid"])))
+    return out
+
+
+def _next_due(defs: Defs, config: GameConfig, yard: Facility, buyer: int) -> int:
+    """造船所が次のターンに全力で作ったときに、海運業 buyer が払う代金の見込み（今の払い残しを
+    含む）。"""
+    return sum(
+        left for o, left in next_dues(defs, config, yard) if o["buyer"] == buyer and not foreign(o)
+    )
 
 
 def _deliver(
