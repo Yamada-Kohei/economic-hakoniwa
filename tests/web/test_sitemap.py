@@ -18,3 +18,5 @@ def test_sitemap_lists_public_pages_and_islands(client, world):
     assert "http://testserver/" in body
     assert "http://testserver/help/start/" in body
     assert f"http://testserver/islands/{island.id}/" in body
+    # ログインの画面へ転送されるページは入れない
+    assert "http://testserver/found/" not in body

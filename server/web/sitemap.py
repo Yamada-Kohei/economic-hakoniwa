@@ -16,12 +16,12 @@ from django.views.decorators.http import require_GET
 from server.world.models import Island
 
 # (URL 名, 更新の目安, 優先度)。ログインなしで読める固定ページだけを並べる。
+# 建国（found）はログインの画面へ転送されるので入れない（転送される URL は検索エンジンが嫌う）。
 STATIC_PAGES = [
     ("top", "daily", "1.0"),
     ("world", "daily", "0.8"),
     ("rankings", "daily", "0.8"),
     ("news", "daily", "0.7"),
-    ("found", "monthly", "0.5"),
     ("help", "weekly", "0.6"),
     ("help_hakoniwa", "weekly", "0.5"),
     ("help_start", "weekly", "0.6"),
