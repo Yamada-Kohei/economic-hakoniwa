@@ -10,6 +10,10 @@
 # consumer: 家計が買う財（物価指数に入れる）
 # freight_weight: 船で運ぶときの 1 単位の重さ（トン。フェーズ3-1）。書かない財は島の外へ運べない（電力）。
 #   0 は自分で航海して届く物（輸送船）
+# lot: 1 つずつ数える財の売り買いの単位（見せる単位の量。1 = 1 隻・1 台・1 組）。市場・圏の市場・契約で
+#   動く量をこの倍にそろえ、施設が作る量は作りかけを持ち越して仕上がった分だけ在庫に入れる（MK-52。
+#   game.yaml の market.whole_units が入のとき）。輸送船にはまだ書かない（1 隻単位にすると造船所のない島の海運業が
+#   船を買えず、測り mk5253-1208 で市場経済の場面の船団が 3 割減った。注文で買う形に作り直してから）
 # fx_priority: 計画経済の国営の商社が少ない外貨を使う順（1 が先。FX-76）。1 燃料と主食、2 設備（機械・鋼鉄・建材など）、
 #   3 原料と部品、4 消費財。島の外へ運べる財に書く。市場経済・混合経済の島の商社は使わない
 # need: 家計にとっての種類（フェーズ3-2）。necessity 必需品（食べ物・電力・衣料）、luxury ぜいたく品、
@@ -39,8 +43,8 @@ chemicals:          {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, f
 aluminium:          {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3}
 meat:               {tier: 3, unit: ton, display_scale: 25, shelf_life: 3, consumer: true, food: {nutrition: 1.2, quality: 0.8}, freight_weight: 1, need: necessity, fx_priority: 1}
 clothing:           {tier: 3, unit: ton, display_scale: 25, consumer: true, freight_weight: 1, need: necessity, fx_priority: 4}
-automobile:         {tier: 3, unit: piece, consumer: true, freight_weight: 1.5, need: durable, fx_priority: 4}
-auto_parts:         {tier: 2, unit: set, freight_weight: 1, fx_priority: 3}   # 自動車部品（回7 後半）。1 組が自動車 1 台分
+automobile:         {tier: 3, unit: piece, lot: 1, consumer: true, freight_weight: 1.5, need: durable, fx_priority: 4}
+auto_parts:         {tier: 2, unit: set, lot: 1, freight_weight: 1, fx_priority: 3}   # 自動車部品（回7 後半）。1 組が自動車 1 台分
 # サービス（バランス調整）: 商店・飲食・理美容・娯楽・修理など。商業・サービス業が町で人を雇って出し、
 # その場で使う（持ち越せず、島の外へ運べない）。量は働く人1人の1ターンの働き（人月）
 services:           {tier: 3, unit: person_month, shelf_life: 0, consumer: true, need: service}

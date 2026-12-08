@@ -53,7 +53,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, politics, stock, stops, trade
+from hakoniwa_core import ledger, lots, politics, stock, stops, trade
 from hakoniwa_core.allocation import proportional
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
@@ -1493,6 +1493,9 @@ class Market(IslandStage):
         （_contract_round。W-309）。公定価格の財は割り当ての順位（PL-62）で分けるので分けない。
         """
         book = books_by_good[good]
+        lot = lots.lot_of(ctx.config, ctx.defs.goods, good)
+        if lot > 1:  # 1 つずつ数える財は 1 単位の倍で買う（MK-52）
+            self._whole_buys(island, good, book, lot)
         held = (
             []
             if official.get(good)
@@ -1514,6 +1517,57 @@ class Market(IslandStage):
             book.buys[k] = buy
         books_by_good[good] = book
         self._contract_round(island, ctx, good, book, keep, held, results, stale)
+
+    @staticmethod
+    def _whole_buys(island: IslandState, good: str, book: Book, lot: int) -> None:
+        """1 つずつ数える財（MK-52）の買い注文の量を lot（1 単位）の倍にする。1 単位に満たない端
+        は買い手ごとに次のターンへ持ち越し、たまって 1 単位になったターンに 1 単位買う（毎ターン
+        0.1 隻ずつ買う国の倉庫の決まった買いは、10 ターンに 1 隻）。持ち越しを足して今の量より
+        多く買うときは、足りない取り置きを今の注文の 1 単位あたりの取り置きで足す。払えなければ
+        切り捨てる。
+        このターンに注文を出さなかった買い手の持ち越しは消す。"""
+        table = lots.carry_table(island, good)
+        fresh: dict[str, int] = {}
+        for k, (order, party) in enumerate(book.buys):
+            key = f"{party.kind}:{party.name}"
+            carried = fresh.get(key, table.get(key, 0))
+            whole, rest = lots.whole_order(carried, order.quantity, lot)
+            if whole > order.quantity and not Market._fund_lot(island, order, party, whole):
+                whole = lots.floor(order.quantity, lot)
+                rest = min(lot - 1, max(0, carried) + max(0, order.quantity) - whole)
+            fresh[key] = rest
+            if whole != order.quantity:
+                book.buys[k] = (replace(order, quantity=whole), party)
+        table.clear()
+        table.update({key: v for key, v in fresh.items() if v > 0})
+        if not table:
+            island.economy.ext.get(lots.CARRY, {}).pop(good, None)
+
+    @staticmethod
+    def _fund_lot(island: IslandState, order: Order, party: Party, whole: int) -> bool:
+        """量を whole に増やす買い注文の、足りない取り置きを足す。足せたら真。
+
+        取り置きを量の割合で増やすだけだと、代金・運賃・税の切り捨ての端数のぶん、1 単位の代金に
+        届かないことがある（量が 0.1 台のように小さいほど大きくずれる）。足りないまま約定すると
+        取り置きより多く払い、同じ払い手のほかの注文の取り置きまで食って、市場の段の終わりに取り
+        置きを戻せなくなった（mk52-whole-1208 の FundsError）。そこで指値のある注文は、増やす量を
+        指値で買う額に切り捨ての端数（代金・運賃・税で 5 まで）を足して取り置く。値段の曲線の段
+        （Party.pool）の頭も、ほかの段の取り置きはそのままで、増やす量を頭の（一番高い）指値で
+        買う額が足りればよい。指値のない注文は、割合の額に端数の余裕を足す。"""
+        if party.pool is not None or order.quantity <= 0:
+            return False
+        more = whole - order.quantity
+        if order.limit is not None:
+            extra = gross_cost(order.limit, more, party.freight, party.tax) + 5
+        else:
+            extra = -(-(party.reserved + 8) * more // order.quantity) + 8
+        if extra <= 0:
+            return True
+        if funds.available(island, party.payer) < extra:
+            return False
+        funds.commit(island, party.payer, extra)
+        party.reserved += extra
+        return True
 
     def _contract_round(
         self,
@@ -1549,6 +1603,7 @@ class Market(IslandStage):
             asks,
             reference,
             bounds=(1, max(1, min(top, ceiling))),
+            lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
         )
         here = {keep[j]: qty for j, qty in stale.get(good, {}).items()}
         if late.volume > 0:
@@ -1622,6 +1677,7 @@ class Market(IslandStage):
             reference,
             bounds=bounds,
             allocate_buys=allocate,
+            lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
         )
         if result.volume <= 0:
             # 約定しなかったときの気配は、前の値段から market.band までしか動かさない（売り手の
@@ -1724,6 +1780,7 @@ class Market(IslandStage):
             reference,
             bounds=(1, top),
             allocate_buys=allocate,
+            lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
         )
         if late.volume > 0:
             transport, routes = island.scratch[CLEARING]

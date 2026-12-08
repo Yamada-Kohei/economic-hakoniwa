@@ -40,7 +40,7 @@ from __future__ import annotations
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, stock
+from hakoniwa_core import ledger, lots, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
@@ -98,10 +98,11 @@ def backlog(f: Facility) -> int:
 
 
 def reserved(config: GameConfig, f: Facility, good: str) -> int:
-    """造船所が注文のために取り置いた good（輸送船）の量。市場には出さない。"""
+    """造船所が注文のために取り置いた good（輸送船）の在庫の量。市場には出さない。作りかけ
+    （MK-52）で作り上げた分は在庫にないので除く。"""
     if good != config.get("trade.ship_good"):
         return 0
-    return sum(o["built"] for o in orders_of(f))
+    return max(0, sum(o["built"] for o in orders_of(f)) - lots.wip(f, good))
 
 
 def on_order(island: IslandState, buyer: Facility) -> int:
@@ -341,7 +342,12 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
                 _cancel(island, config, yard, o, True, claims)
             elif turn > o["due"] + late:  # 作り上げたのに残りの代金が払われない
                 _cancel(island, config, yard, o, False)
-        free = stock.total(yard.stock, good) - reserved(config, yard, good)
+        # 作りかけ（MK-52。1 隻に仕上がるまで在庫に入らない）も作り上げた割合に数える
+        free = (
+            stock.total(yard.stock, good)
+            + lots.wip(yard, good)
+            - sum(o["built"] for o in orders_of(yard))
+        )
         for o in orders_of(yard):
             take = max(0, min(free, o["qty"] - o["built"]))
             o["built"] += take
