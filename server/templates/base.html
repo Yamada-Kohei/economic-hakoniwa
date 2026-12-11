@@ -6,6 +6,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'img/push/icon-192.png' %}">
   <title>{% block title %}{% translate "経済版箱庭諸国" %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% translate '経済版箱庭諸国は、島を育てて国を運営するブラウザゲーム。市場・貿易・銀行・株式市場まで、経済の仕組みが実際に動く箱庭諸島の新しい形です。AIと一緒にプレイもできます。' %}{% endblock %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# JS の文言の訳（gettext のカタログ）。使うスクリプトより前に置く #}
   <script src="{% url 'javascript-catalog' %}"></script>
