@@ -8,10 +8,10 @@ import pytest
 
 from hakoniwa_core import ledger
 from hakoniwa_core.autoplan import plan_turn, queue_orders
-from hakoniwa_core.economy import banks, debt
+from hakoniwa_core.economy import BONDS, Payer, banks, debt, funds
 from hakoniwa_core.economy.start import default_policy
 from hakoniwa_core.game import load_game
-from hakoniwa_core.modules.bonds import UNDERWRITE, Bonds
+from hakoniwa_core.modules.bonds import CUT, UNDERWRITE, Bonds, auction_budget
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import BASIS
 from tests.core.test_finance import books_ok, context, island_of, open_books, order
@@ -24,6 +24,21 @@ def game():
 
 def _enable_diversified(monkeypatch, game, enabled: bool = True) -> None:
     monkeypatch.setitem(game.config.raw["bonds"]["diversified_auto_terms"], "enabled", enabled)
+
+
+def _set_auction_budget(island, ctx, bank: str, target_budget: int) -> None:
+    """単一銀行の入札予算がちょうど target_budget になるよう準備預金を調整する。"""
+    cur_budget = auction_budget(island, ctx, bank)
+    assert cur_budget > target_budget
+    excess_reduce = cur_budget - target_budget
+    ledger.post(
+        island,
+        ledger.issued(ledger.CB, ledger.RESERVE),
+        ledger.reserve(bank),
+        excess_reduce,
+        "cb_loan",
+    )
+    assert auction_budget(island, ctx, bank) == target_budget
 
 
 def test_default_off_keeps_single_1y_term(game):
@@ -79,21 +94,7 @@ def test_raise_funds_absorbs_short_terms_first_when_bank_budget_tight(monkeypatc
     # 入札予算（超過準備 - keep）がちょうど 50,000 程度になるよう、他銀行を除き準備を調整する
     assert len(banks.active_banks(island)) == 1
     ctx = context(game, world)
-    # 建国直後の余剰準備と留保分を考慮し、入札予算がちょうど 50,000 になるよう調整する
-    from hakoniwa_core.modules.bonds import auction_budget
-
-    cur_budget = auction_budget(island, ctx, bank)
-    target_budget = 50_000
-    assert cur_budget > target_budget
-    excess_reduce = cur_budget - target_budget
-    ledger.post(
-        island,
-        ledger.issued(ledger.CB, ledger.RESERVE),
-        ledger.reserve(bank),
-        excess_reduce,
-        "cb_loan",
-    )
-    assert auction_budget(island, ctx, bank) == target_budget
+    _set_auction_budget(island, ctx, bank, 50_000)
 
     open_books(island)
     before_count = len(island.bonds)
@@ -180,3 +181,92 @@ def test_short_simulation_off_vs_on_smoke(monkeypatch, game):
     assert terms_off == {12}
     assert terms_on == {12, 60, 120}
     assert ratio_on < ratio_off
+
+
+def test_default_off_when_diversified_key_missing(monkeypatch, game):
+    """設定キー（diversified_auto_terms）が無い旧設定でも従来の 1 年債 100% に一致する。"""
+    bonds_cfg = dict(game.config.raw["bonds"])
+    bonds_cfg.pop("diversified_auto_terms", None)
+    monkeypatch.setitem(game.config.raw, "bonds", bonds_cfg)
+
+    assert debt.diversified_auto_terms_on(game.config) is False
+    assert debt.auto_terms(game.config) == {"bond_1y": 1.0}
+    assert default_policy(game.defs, game.config, 10_000).bond_terms == {"bond_1y": BASIS}
+
+    world = generate_world(1, 3, game.config, game.defs)
+    island = island_of(world, "market")
+    island.policy.bond_terms = {}
+    ctx = context(game, world)
+    open_books(island)
+    before_count = len(island.bonds)
+
+    raised = Bonds().raise_funds(island, ctx, 50_000, "bonds_issued")
+
+    assert raised == 50_000
+    new_bonds = island.bonds[before_count:]
+    assert [(b.term, b.face) for b in new_bonds] == [(12, 50_000)]
+    books_ok(game, island)
+
+
+def test_make_up_follows_set_bond_policy_override(monkeypatch, game):
+    """set_bond_policy で 5 年債 100% に上書きすると、_make_up も 5 年債にそろう。"""
+    _enable_diversified(monkeypatch, game, True)
+    world = generate_world(1, 3, game.config, game.defs)
+    island = island_of(world, "market")
+
+    order(game, world, island, "set_bond_policy", {"terms": {"bond_5y": 1}})
+    assert island.policy.bond_terms == {"bond_5y": BASIS}
+
+    ctx = context(game, world)
+    open_books(island)
+    before_count = len(island.bonds)
+
+    Bonds()._make_up(island, ctx, 12_345)
+
+    new_bonds = island.bonds[before_count:]
+    assert len(new_bonds) == 1
+    assert new_bonds[0].term == 60
+    assert new_bonds[0].face == 12_345
+    assert debt.holders(island, new_bonds[0]) == {ledger.CB: 12_345}
+    books_ok(game, island)
+
+
+def test_partial_fill_and_make_up_covers_only_remaining_shortfall(monkeypatch, game):
+    """部分成立時は実調達額を引いた残余不足分だけを _make_up が補填する。"""
+    _enable_diversified(monkeypatch, game, True)
+    world = generate_world(1, 3, game.config, game.defs)
+    island = island_of(world, "market")
+    island.policy.cb_independent = True
+    island.policy.bond_unsold = CUT
+    bank = banks.active_banks(island)[0]
+    assert len(banks.active_banks(island)) == 1
+    ctx = context(game, world)
+    _set_auction_budget(island, ctx, bank, 50_000)
+
+    open_books(island)
+    payer = Payer(ledger.GOV, BONDS)
+    before_avail = funds.available(island, payer)
+    target = before_avail + 100_000
+    before_count = len(island.bonds)
+
+    raised = Bonds().raise_funds(island, ctx, 100_000, "bonds_issued")
+
+    assert 0 < raised < 100_000
+    assert raised == 50_000
+    assert funds.available(island, payer) - before_avail == raised
+    issued_bonds = island.bonds[before_count:]
+    assert [(b.term, b.face) for b in issued_bonds] == [(12, 30_000), (60, 20_000)]
+
+    rem = target - funds.available(island, payer)
+    assert rem == 100_000 - raised
+    before_makeup_count = len(island.bonds)
+
+    Bonds()._make_up(island, ctx, rem)
+
+    assert funds.available(island, payer) == target
+    makeup_bonds = island.bonds[before_makeup_count:]
+    assert len(makeup_bonds) == 1
+    assert makeup_bonds[0].term == 12
+    assert makeup_bonds[0].face == rem
+    assert debt.holders(island, makeup_bonds[0]) == {ledger.CB: rem}
+    books_ok(game, island)

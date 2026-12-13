@@ -180,6 +180,19 @@ def test_policy_view_uses_diversified_auto_terms_when_enabled(client, world, mon
     assert policy["bond_terms"]["bond_10y"]["share"] == 20.0
 
 
+def test_policy_view_off_fallback_when_diversified_key_missing(client, world, monkeypatch):
+    """W-313: diversified_auto_terms キー欠落かつ bond_terms 空でも 1 年債 100% を表示する。"""
+    island = _own_island(client)
+    m.Island.objects.filter(pk=island.pk).update(policy={**island.policy, "bond_terms": {}})
+    bonds_cfg = dict(get_game().config.raw["bonds"])
+    bonds_cfg.pop("diversified_auto_terms", None)
+    monkeypatch.setitem(get_game().config.raw, "bonds", bonds_cfg)
+    policy = client.get(f"/api/islands/{island.id}/orders").json()["policy"]
+    assert policy["bond_terms"]["bond_1y"]["share"] == 100.0
+    assert policy["bond_terms"]["bond_5y"]["share"] == 0.0
+    assert policy["bond_terms"]["bond_10y"]["share"] == 0.0
+
+
 def _market_island_sites(island: m.Island) -> dict:
     """命令の試しに使う、市場経済の島の銀行・民営の施設・空いた平地のマス。"""
     bank = island.facilities.filter(kind=get_game().config.get("banking.facility")).first()
