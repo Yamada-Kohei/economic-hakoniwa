@@ -270,3 +270,81 @@ def test_partial_fill_and_make_up_covers_only_remaining_shortfall(monkeypatch, g
     assert makeup_bonds[0].face == rem
     assert debt.holders(island, makeup_bonds[0]) == {ledger.CB: rem}
     books_ok(game, island)
+
+
+def test_off_empty_policy_preserves_auto_terms_config_order(monkeypatch, game):
+    """切かつ policy.bond_terms 空のときは bonds.auto_terms の記載順をそのまま使う。"""
+    monkeypatch.setitem(game.config.raw["bonds"], "auto_terms", {"bond_5y": 0.5, "bond_1y": 0.5})
+    world = generate_world(1, 3, game.config, game.defs)
+    island = island_of(world, "market")
+    island.policy.bond_terms = {}
+    ctx = context(game, world)
+    open_books(island)
+    before_count = len(island.bonds)
+
+    raised = Bonds().raise_funds(island, ctx, 100_003, "bonds_issued")
+
+    assert raised == 100_003
+    new_bonds = island.bonds[before_count:]
+    assert [(b.term, b.face) for b in new_bonds] == [(60, 50_001), (12, 50_002)]
+    books_ok(game, island)
+
+
+def test_run_island_partial_refinance_and_make_up_covers_only_shortfall(monkeypatch, game):
+    """run_island 経由の借り換え部分成立でも、実調達後の残余不足だけを _make_up が補填する。"""
+    _enable_diversified(monkeypatch, game, True)
+    world = generate_world(1, 3, game.config, game.defs)
+    island = island_of(world, "market")
+    island.policy.cb_independent = True
+    island.policy.bond_unsold = CUT
+    bank = banks.active_banks(island)[0]
+    assert len(banks.active_banks(island)) == 1
+    ctx = context(game, world)
+
+    # ctx.turn で満期を迎える銀行保有債（利払い 0）を作り、国庫不足がちょうど 100,000 になるよう調整
+    bond = debt.issue_bond(island, 100_000, 12, 0, ctx.turn - 12)
+    item = ledger.bond_item(bond.id)
+    ledger.create(island, bank, item, ledger.GOV, 100_000, "bond_issue")
+    debt.bought(island, bank, bond.id, 100_000)
+
+    payer = Payer(ledger.GOV, BONDS)
+    due_now = debt.due(island, ctx.turn)
+    avail_now = funds.available(island, payer)
+    desired_avail = due_now - 100_000
+    assert desired_avail >= 0
+    if avail_now > desired_avail:
+        ledger.pay(island, ledger.GOV, ledger.CB, avail_now - desired_avail, "cb_payment")
+    elif avail_now < desired_avail:
+        ledger.pay(island, ledger.CB, ledger.GOV, desired_avail - avail_now, "cb_payment")
+    assert due_now - funds.available(island, payer) == 100_000
+
+    _set_auction_budget(island, ctx, bank, 50_000)
+    open_books(island)
+
+    # 借り換えの自動 CB 引き受けを外し、部分成立を再現するため bonds_issued として委譲する
+    orig_issue = Bonds.issue
+    refinance_calls: list[tuple[str, int, int]] = []
+
+    def partial_issue(self, isl, stage_ctx, face: int, term: str, kind: str) -> int:
+        if kind == "bonds_refinanced":
+            got = orig_issue(self, isl, stage_ctx, face, term, "bonds_issued")
+            refinance_calls.append((term, face, got))
+            return got
+        return orig_issue(self, isl, stage_ctx, face, term, kind)
+
+    monkeypatch.setattr(Bonds, "issue", partial_issue)
+    stage = Bonds()
+    stage.world = world
+    stage.bids = {}
+    stage.run_island(island, ctx)
+
+    assert refinance_calls == [
+        ("bond_1y", 30_000, 30_000),
+        ("bond_5y", 50_000, 20_000),
+        ("bond_10y", 20_000, 0),
+    ]
+    backstop_logs = [e for e in island.log if e.kind == "bonds_backstop"]
+    assert len(backstop_logs) == 1
+    assert backstop_logs[0].args == {"amount": 50_000, "term": "bond_1y"}
+    assert not any(e.kind in ("bond_default", "bond_default_ordered") for e in island.log)
+    books_ok(game, island)

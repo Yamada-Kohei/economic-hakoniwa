@@ -480,14 +480,16 @@ class Bonds(WorldStage):
         amount -= recalled
         if amount <= 0:
             return recalled
-        raw_shares = list(island.policy.bond_terms.items()) or [
-            (name, to_basis(share)) for name, share in debt.auto_terms(ctx.config).items()
-        ]
         if debt.diversified_auto_terms_on(ctx.config):
+            raw_shares = list(island.policy.bond_terms.items()) or [
+                (name, to_basis(share)) for name, share in debt.auto_terms(ctx.config).items()
+            ]
             terms = ctx.defs.bond_terms()
             shares = sorted(raw_shares, key=lambda kv: (terms[kv[0]]["turns"], kv[0]))
         else:
-            shares = sorted(raw_shares)
+            shares = sorted(island.policy.bond_terms.items()) or [
+                (name, to_basis(share)) for name, share in debt.auto_terms(ctx.config).items()
+            ]
         total = sum(share for _, share in shares) or 1
         left = amount
         raised = 0
