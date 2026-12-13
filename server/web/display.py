@@ -18,6 +18,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import (
     books,
     companies,
+    debt,
     entity_of,
     equipment,
     facility_entity,
@@ -2509,7 +2510,7 @@ def finance_policy_view(island) -> dict[str, Any]:
     regime = defs.regimes.get((island.regime or {}).get("economy", ""), {})
     entry_default = str(regime.get("bank_entry", "closed"))
     shares = p.bond_terms or {
-        term: round(share * BASIS) for term, share in game.config.get("bonds.auto_terms").items()
+        term: round(share * BASIS) for term, share in debt.auto_terms(game.config).items()
     }
     total = sum(shares.values()) or 1
     # 中央銀行の独立を切り替えた後は、しばらく戻せない（次のターンの命令で戻せるようになるターン）

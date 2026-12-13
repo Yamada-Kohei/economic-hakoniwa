@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
@@ -27,6 +27,20 @@ from hakoniwa_core.units import BASIS
 VALUED = "bonds_valued"  # island.scratch の印: 決算の段がこのターンの国債の時価を評価した
 COST = "bond_cost"  # economy.finance: 持ち手 → {銘柄の番号（文字列）→ 取得原価}
 REALIZED = "bond_realized"  # economy.finance: 持ち手 → 決算の段にまだ入れていない実現損益
+
+
+def diversified_auto_terms_on(config: GameConfig) -> bool:
+    """W-313（ST-8）: 自動発行の満期分散スイッチが入か。"""
+    div = config.raw.get("bonds", {}).get("diversified_auto_terms")
+    return bool(isinstance(div, Mapping) and div.get("enabled"))
+
+
+def auto_terms(config: GameConfig) -> dict[str, float]:
+    """自動発行の既定の期間の割合（diversified_auto_terms.enabled が入なら分散比率）。"""
+    div = config.raw.get("bonds", {}).get("diversified_auto_terms")
+    if isinstance(div, Mapping) and div.get("enabled"):
+        return dict(div["terms"])
+    return dict(config.get("bonds.auto_terms"))
 
 
 def outstanding(island: IslandState, bond: Bond) -> int:

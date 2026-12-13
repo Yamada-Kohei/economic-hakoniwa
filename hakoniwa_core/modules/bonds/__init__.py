@@ -365,7 +365,7 @@ class Bonds(WorldStage):
         if short <= 0:
             return
         terms = ctx.defs.bond_terms()
-        names = island.policy.bond_terms or ctx.config.get("bonds.auto_terms")
+        names = island.policy.bond_terms or debt.auto_terms(ctx.config)
         term = min(names, key=lambda t: terms[t]["turns"])
         turns = terms[term]["turns"]
         rate = ctx.formula("bond_yield")(island, turns, ctx)
@@ -480,9 +480,14 @@ class Bonds(WorldStage):
         amount -= recalled
         if amount <= 0:
             return recalled
-        shares = sorted(island.policy.bond_terms.items()) or [
-            (name, to_basis(share)) for name, share in ctx.config.get("bonds.auto_terms").items()
+        raw_shares = list(island.policy.bond_terms.items()) or [
+            (name, to_basis(share)) for name, share in debt.auto_terms(ctx.config).items()
         ]
+        if debt.diversified_auto_terms_on(ctx.config):
+            terms = ctx.defs.bond_terms()
+            shares = sorted(raw_shares, key=lambda kv: (terms[kv[0]]["turns"], kv[0]))
+        else:
+            shares = sorted(raw_shares)
         total = sum(share for _, share in shares) or 1
         left = amount
         raised = 0
@@ -1094,12 +1099,12 @@ def set_bond_policy(island: IslandState, payload: dict[str, Any], ctx: StageCont
     finance = island.economy.finance
     terms = ctx.defs.bond_terms()
     default_term = min(
-        policy.bond_terms or ctx.config.get("bonds.auto_terms"), key=lambda t: terms[t]["turns"]
+        policy.bond_terms or debt.auto_terms(ctx.config), key=lambda t: terms[t]["turns"]
     )
 
     def shares() -> list[list[Any]]:
         now = policy.bond_terms or {
-            name: to_basis(share) for name, share in ctx.config.get("bonds.auto_terms").items()
+            name: to_basis(share) for name, share in debt.auto_terms(ctx.config).items()
         }
         return [
             [name, share * 100 // BASIS]

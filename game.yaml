@@ -922,6 +922,10 @@ central_bank:
 
 bonds:
   auto_terms: {bond_1y: 1.0}  # 自動の発行の期間（finance.yaml の bond_term）と割合
+  # W-313（ST-8）: 入にすると、自動の発行の既定の期間の割合を下の terms に分散し、入札順も短期優先にする（既定は切）
+  diversified_auto_terms:
+    enabled: false
+    terms: {bond_1y: 0.3, bond_5y: 0.5, bond_10y: 0.2}
   # 返す力の比（中央銀行以外の持ち手に払う利子 ÷ 国債と中央銀行からのお金を除く国の収入。年）がこれを
   # 超えた分に、利回りを上乗せする（回5。中央銀行の持ち分は市場の外）
   burden_threshold: 0.25

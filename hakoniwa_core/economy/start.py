@@ -37,7 +37,7 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.banks import FINANCE_VERSION
-from hakoniwa_core.economy.debt import traded, underwrite
+from hakoniwa_core.economy.debt import auto_terms, traded, underwrite
 from hakoniwa_core.economy.households import init_layers, propensity, wealth_propensity
 from hakoniwa_core.economy.prices import construction_cost, initial_prices
 from hakoniwa_core.economy.stats import BASE_CPI
@@ -61,7 +61,7 @@ from hakoniwa_core.units import BASIS, money_of, part, round_money, to_basis
 def default_policy(defs: Defs, config: GameConfig, population: int) -> Policy:
     """建国のときの政策。年の予算は fiscal.budget（住民1人あたり）× 人口。"""
     fiscal = config.get("fiscal")
-    terms = config.get("bonds.auto_terms")
+    terms = auto_terms(config)
     return Policy(
         income_tax=to_basis(fiscal["income_tax"]),
         corporate_tax=to_basis(fiscal["corporate_tax"]),

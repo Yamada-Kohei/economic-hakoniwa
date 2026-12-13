@@ -169,6 +169,17 @@ def test_policy_view_has_finance_policy(client, world):
     ]
 
 
+def test_policy_view_uses_diversified_auto_terms_when_enabled(client, world, monkeypatch):
+    """W-313: diversified_auto_terms が入で policy.bond_terms が空のとき分散割合を表示する。"""
+    island = _own_island(client)
+    m.Island.objects.filter(pk=island.pk).update(policy={**island.policy, "bond_terms": {}})
+    monkeypatch.setitem(get_game().config.raw["bonds"]["diversified_auto_terms"], "enabled", True)
+    policy = client.get(f"/api/islands/{island.id}/orders").json()["policy"]
+    assert policy["bond_terms"]["bond_1y"]["share"] == 30.0
+    assert policy["bond_terms"]["bond_5y"]["share"] == 50.0
+    assert policy["bond_terms"]["bond_10y"]["share"] == 20.0
+
+
 def _market_island_sites(island: m.Island) -> dict:
     """命令の試しに使う、市場経済の島の銀行・民営の施設・空いた平地のマス。"""
     bank = island.facilities.filter(kind=get_game().config.get("banking.facility")).first()
