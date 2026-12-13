@@ -1,0 +1,212 @@
+{
+ "name": "step0-bond-diag-1214",
+ "commit": "4677f2b7bea42fec50b0483b8647ce6867d68bd8",
+ "pool": "windows",
+ "files": [
+  "step0_bond_diag.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "long-plan-s17",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "long-plan-s17",
+    "--out",
+    "long-plan-s17.diag.json"
+   ],
+   "summary": [
+    "long-plan-s17.json",
+    "long-plan-s17.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "long-plan-s18",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "long-plan-s18",
+    "--out",
+    "long-plan-s18.diag.json"
+   ],
+   "summary": [
+    "long-plan-s18.json",
+    "long-plan-s18.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "long-plan-s19",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "long-plan-s19",
+    "--out",
+    "long-plan-s19.diag.json"
+   ],
+   "summary": [
+    "long-plan-s19.json",
+    "long-plan-s19.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "full-plan-s1",
+    "--out",
+    "full-plan-s1.diag.json"
+   ],
+   "summary": [
+    "full-plan-s1.json",
+    "full-plan-s1.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "full-plan-s2",
+    "--out",
+    "full-plan-s2.diag.json"
+   ],
+   "summary": [
+    "full-plan-s2.json",
+    "full-plan-s2.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "full-independent-s1",
+    "--out",
+    "full-independent-s1.diag.json"
+   ],
+   "summary": [
+    "full-independent-s1.json",
+    "full-independent-s1.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "full-independent-s2",
+    "--out",
+    "full-independent-s2.diag.json"
+   ],
+   "summary": [
+    "full-independent-s2.json",
+    "full-independent-s2.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "full-open-s1",
+    "--out",
+    "full-open-s1.diag.json"
+   ],
+   "summary": [
+    "full-open-s1.json",
+    "full-open-s1.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "full-none-s2",
+    "--out",
+    "full-none-s2.diag.json"
+   ],
+   "summary": [
+    "full-none-s2.json",
+    "full-none-s2.diag.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "full-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "full-small-s1",
+    "--out",
+    "full-small-s1.diag.json"
+   ],
+   "summary": [
+    "full-small-s1.json",
+    "full-small-s1.diag.json"
+   ],
+   "large": []
+  }
+ ]
+}
