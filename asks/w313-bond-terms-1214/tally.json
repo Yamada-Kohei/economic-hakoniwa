@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w313-(?P<arm>off|on)-(?P<set>long|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "w313-maturity",
+   "label": "W-313 効果①: plan / independent での 12 ターン以内満期比率（島中央値）が OFF 比 0.65 倍以下"
+  },
+  {
+   "id": "w313-rollover",
+   "label": "W-313 効果②: plan / independent での単発最大借り換え額 ÷ 年間 GDP（島中央値）が OFF 比 0.65 倍以下"
+  },
+  {
+   "id": "w313-bank-capital",
+   "label": "安全線①: 銀行の自己資本割れ・規制未満件数および不足額が OFF 比 1.2 倍以内"
+  },
+  {
+   "id": "w313-early-default",
+   "label": "安全線②: T1〜T72 の早期債務不払い件数および損失額の増加が 0"
+  },
+  {
+   "id": "w313-japan-type",
+   "label": "安全線③: 低インフレ（年率3%未満）かつ中銀大量保有島での不自然な不払い・破綻増 0"
+  },
+  {
+   "id": "w313-life-retail",
+   "label": "安全線④: stockout <= 1.03倍、実質GDP・人口 >= 0.98倍、firm_cascade・小売倒産・全面破綻の悪化なし"
+  }
+ ]
+}
