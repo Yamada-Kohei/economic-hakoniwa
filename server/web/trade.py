@@ -1361,8 +1361,10 @@ def merchant_view(here: IslandState, turn: int) -> dict[str, Any]:
         "tapering": 0 < share < 1,
         "share": round(share * 100),
         "multiplier": round(merchant.multiplier(here, config, coming), 2),
-        "fx_linked": merchant.uses_fx(here, config),
-        "fx_rate": (round(r / BASIS, 4) if (r := merchant.fx_rate(here)) is not None else None),
+        "fx_linked": (fx_on := merchant.uses_fx(here, config)),
+        "fx_rate": (
+            round(r / BASIS, 4) if fx_on and (r := merchant.fx_rate(here)) is not None else None
+        ),
         "buy_multiplier": settings.get("buy_multiplier", 0),
         "blockaded": bool(here.ext.get(KEY, {}).get(merchant.BLOCKADE)),
         "goods": [

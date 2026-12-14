@@ -1,15 +1,18 @@
 """W-203（C13）海外の商人と為替レートの連動（foreign_merchant.fx_linked）の試験。
 
 - 既定（切）では従来どおり小売りの物価指数 retail.cpi に従い、為替レートを無視し、trade 段でも
-  為替補完状態（merchant_fx_inverse / merchant_fx_base）を書き込まない。
-- 入では外貨バスケット建て基準単価を、各通貨ペアの初観測レートで正規化した実効為替指数（直接
-  rates 優先＋相手側逆数補完の幾何平均）で一度だけ自国通貨へ換算し、国内 CPI との二重連動を切る。
+  為替補完・連鎖状態（merchant_fx_inverse / merchant_fx_index / merchant_fx_prev）を書き込まない。
+- 入では外貨バスケット建て基準単価を、自島 rates 優先＋相手側逆数補完の共通ペア変化率（幾何平均）
+  でつなぐ連鎖実効為替指数で一度だけ自国通貨へ換算し、ペア追加・離脱・復帰時も不連続にならず、
+  国内 CPI との二重連動を切る。
 - 為替の組がない孤立島だけ従来どおり国内 CPI（食料商人は来始めの cpi）にフォールバックする。
 """
 
 from __future__ import annotations
 
 import copy
+
+import pytest
 
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import Payer, books, funds
@@ -44,7 +47,9 @@ def _fx_game(enabled: bool = True):
 def _set_rate(island, other_id: int, rate: int, base: int | None = None) -> None:
     fxrates.rates(island)[str(other_id)] = rate
     if base is not None:
-        island_state(island).setdefault(merchant.FX_BASE, {})[str(other_id)] = base
+        st = island_state(island)
+        st.setdefault(merchant.FX_INDEX, 1.0)
+        st.setdefault(merchant.FX_PREV, {})[str(other_id)] = base
 
 
 def _clear_merchant_market(
@@ -145,7 +150,8 @@ def test_off_keeps_cpi_pricing_and_ignores_fx():
     for isl in world2.islands.values():
         tr = isl.ext.get(KEY, {})
         assert merchant.FX_INVERSE not in tr
-        assert merchant.FX_BASE not in tr
+        assert merchant.FX_INDEX not in tr
+        assert merchant.FX_PREV not in tr
 
 
 def test_on_fx_100_to_110_raises_local_price_and_keeps_foreign_payment_exact():
@@ -279,12 +285,11 @@ def test_on_inverse_only_pair_matches_direct_rate_exactly():
     # 初期状態（10000）を trade 段の update_fx で記録
     _set_rate(member, issuer.id, 10000)
     _set_rate(direct_island, 99, 10000)  # direct_island 側の対照ペア
-    # ※ 99 は存在しない ID なので direct_island の FX_BASE は明示設定で基準化
-    island_state(direct_island)[merchant.FX_BASE] = {"99": 10000}
     merchant.update_fx(world)
     assert fxrates.rates(issuer) == {}
     assert island_state(issuer)[merchant.FX_INVERSE] == {str(member.id): 10000}
     assert merchant.fx_rate(issuer) == 10000
+    assert merchant.fx_rate(direct_island) == 10000
 
     # 相手島 member の板で issuer 通貨が半値（5000）→ issuer 側から見ると相手通貨は 2 倍（20000）
     fxrates.rates(member)[str(issuer.id)] = 5000
@@ -336,25 +341,27 @@ def test_on_base_rate_normalization_for_non_unit_initial_rate():
     # 初観測レートが 20000（平均賃金比 2.0）で開始
     fxrates.rates(island)[str(other.id)] = 20000
     merchant.update_fx(world)
-    assert island_state(island)[merchant.FX_BASE] == {str(other.id): 20000}
+    assert island_state(island)[merchant.FX_INDEX] == pytest.approx(1.0)
+    assert island_state(island)[merchant.FX_PREV] == {str(other.id): 20000}
     assert merchant.fx_rate(island) == 10000  # 基準時点は 1.0 倍（10000）
 
     # 基準レートから +10% 通貨安（20000 → 22000）で指数も 11000（+10%）になる
     fxrates.rates(island)[str(other.id)] = 22000
     merchant.update_fx(world)
-    assert island_state(island)[merchant.FX_BASE] == {str(other.id): 20000}
+    assert island_state(island)[merchant.FX_INDEX] == pytest.approx(1.1)
+    assert island_state(island)[merchant.FX_PREV] == {str(other.id): 22000}
     assert merchant.fx_rate(island) == 11000
 
 
 def test_on_multiple_rates_normalized_geometric_mean_and_order_independence():
-    """複数通貨ペア時は正規化価格指数の幾何平均になり、登録順によらない。"""
+    """複数通貨ペア時は変化率の幾何平均で連鎖し、登録順によらない。"""
     game = load_game()
     world = generate_world(1, 3, game.config, game.defs)
     isl = world.islands[1]
 
-    # ペア2: 基準 10000 → 10000（指数 10000）
-    # ペア3: 基準 20000 → 80000（指数 40000）
-    # 幾何平均 = sqrt(10000 * 40000) = 20000
+    # ペア2: 10000 → 10000（変化率 1.0）
+    # ペア3: 20000 → 80000（変化率 4.0）
+    # 幾何平均 = sqrt(1.0 * 4.0) = 2.0 → 20000
     fxrates.rates(isl)["2"] = 10000
     fxrates.rates(isl)["3"] = 20000
     merchant.update_fx(world)
@@ -369,6 +376,173 @@ def test_on_multiple_rates_normalized_geometric_mean_and_order_independence():
     merchant.update_fx(world2)
     fxrates.rates(isl2)["3"] = 80000
     assert merchant.fx_rate(isl2) == 20000
+
+
+def test_on_pair_addition_does_not_jump_and_chains_from_common_pairs():
+    """既存ペア 2.0 に新規ペア 1.0 を追加しても指数は下がらず、共通ペアの変化率で連鎖する。"""
+    game = load_game()
+    world = generate_world(1, 4, game.config, game.defs)
+    isl = world.islands[1]
+
+    # ペア2 が 1.0 → 2.0 に上昇（指数 20000）
+    fxrates.rates(isl)["2"] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(isl)["2"] = 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # 新規ペア3（初観測 1.0）を追加しても既存ペアが不動なら 1.414 に落ちず 20000 を維持
+    fxrates.rates(isl)["3"] = 10000
+    assert merchant.fx_rate(isl) == 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # ペア2 が +10%（20000→22000）動くと同時に新規ペア4（15000）が加わっても、共通ペア2・3 の
+    # 変化率（sqrt(1.1 * 1.0)）だけ反映し新ペアの初観測水準に引っ張られない
+    fxrates.rates(isl)["2"] = 22000
+    fxrates.rates(isl)["4"] = 15000
+    expected_with_3 = round(20000 * (1.1**0.5))
+    assert merchant.fx_rate(isl) == expected_with_3
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == expected_with_3
+
+    # 次ターンからは新規ペア4 の変動も幾何平均変化率に算入される
+    fxrates.rates(isl)["3"] = 12100  # +21%
+    fxrates.rates(isl)["4"] = 16500  # +10%
+    # 共通3ペア変化率 = (1.0 * 1.21 * 1.1)**(1/3)
+    merchant.update_fx(world)
+    expected_next = round(20000 * (1.1**0.5) * ((1.21 * 1.1) ** (1 / 3)))
+    assert merchant.fx_rate(isl) == expected_next
+
+
+def test_on_pair_removal_and_rejoin_do_not_jump():
+    """構成ペアの離脱と別レートでの復帰でも指数は不連続に跳ばない。"""
+    game = load_game()
+    world = generate_world(1, 3, game.config, game.defs)
+    isl = world.islands[1]
+
+    # ペア2・3 で開始し、ペア2 のみ 4 倍（幾何平均 = 2.0 → 20000）
+    fxrates.rates(isl)["2"] = 10000
+    fxrates.rates(isl)["3"] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(isl)["2"] = 40000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # ペア3 が離脱しても、残るペア2 が不動なら 40000 に跳ねず 20000 を維持
+    fxrates.rates(isl).pop("3")
+    assert merchant.fx_rate(isl) == 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # 離脱中にペア2 が +10%（40000→44000）動けば指数は 22000
+    fxrates.rates(isl)["2"] = 44000
+    assert merchant.fx_rate(isl) == 22000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 22000
+
+    # ペア3 が別の水準（15000）で復帰しても、ペア2 が不動なら 22000 を維持
+    fxrates.rates(isl)["3"] = 15000
+    assert merchant.fx_rate(isl) == 22000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 22000
+
+    # 復帰後、ペア3 が +21%（15000→18150）動けば 22000 * sqrt(1.0 * 1.21) = 24200
+    fxrates.rates(isl)["3"] = 18150
+    assert merchant.fx_rate(isl) == 24200
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 24200
+
+
+def test_on_all_pairs_removed_falls_back_to_cpi_and_rejoins_continuously():
+    """全ペア離脱時は国内 CPI へフォールバックし、再接続時は直前指数から連続再開する。"""
+    game = _fx_game(enabled=True)
+    config = game.config
+    world = generate_world(1, 3, config, game.defs)
+    isl = world.islands[1]
+    turn = 10
+    island_state(isl)["merchant_from"] = turn
+    isl.economy.cpi_history = [100.0, 150.0]
+
+    fxrates.rates(isl)["2"] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(isl)["2"] = 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # 全ペア離脱 → fx_rate は None、uses_fx は False、CPI フォールバック（FX_INDEX は保持）
+    fxrates.rates(isl).clear()
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) is None
+    assert merchant.uses_fx(isl, config) is False
+    assert merchant.multiplier(isl, config, turn) == config.get("foreign_merchant.multiplier") * 1.5
+    assert island_state(isl)[merchant.FX_PREV] == {}
+    assert island_state(isl)[merchant.FX_INDEX] == pytest.approx(2.0)
+
+    # 別ペア3 で再接続すると直前指数 20000 から連続再開（ジャンプしない）
+    fxrates.rates(isl)["3"] = 15000
+    assert merchant.uses_fx(isl, config) is True
+    assert merchant.fx_rate(isl) == 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 20000
+
+    # 再接続後の変動（+10%）で 22000 に連動
+    fxrates.rates(isl)["3"] = 16500
+    assert merchant.fx_rate(isl) == 22000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 22000
+
+
+def test_on_inverse_pair_addition_removal_and_promotion_to_direct():
+    """逆数補完のみの島でペア追加・離脱・直接レートへの昇格が起きても指数が跳ばない。"""
+    game = load_game()
+    world = generate_world(1, 3, game.config, game.defs)
+    issuer = world.islands[1]
+    member2 = world.islands[2]
+    member3 = world.islands[3]
+
+    # member2 との逆数補完のみで 10000 → 20000 へ推移
+    fxrates.rates(member2)[str(issuer.id)] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(member2)[str(issuer.id)] = 5000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+
+    # member3 が逆数補完に加わっても 20000 を維持
+    fxrates.rates(member3)[str(issuer.id)] = 10000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+
+    # member2 が離脱しても 20000 を維持
+    fxrates.rates(member2).pop(str(issuer.id))
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+
+    # issuer 側に member3 への直接レート（同じ実勢 10000）が追加されても 20000 を維持し、以後連動
+    fxrates.rates(issuer)[str(member3.id)] = 10000
+    assert merchant.fx_rate(issuer) == 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+
+    fxrates.rates(issuer)[str(member3.id)] = 11000
+    assert merchant.fx_rate(issuer) == 22000
+
+
+def test_on_midgame_enable_without_prior_index_is_continuous():
+    """旧セーブで途中から有効化（rates あり・FX_INDEX 未記録）しても初回から連続推移する。"""
+    game = load_game()
+    world = generate_world(1, 2, game.config, game.defs)
+    isl = world.islands[1]
+    fxrates.rates(isl)["2"] = 15000
+
+    # update_fx 未実行の初ターンは 1.0（10000）
+    assert merchant.fx_rate(isl) == 10000
+    # update_fx 実行後も為替不動なら 10000 で連続
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 10000
+    # 次ターンに 15000 → 16500（+10%）で 11000
+    fxrates.rates(isl)["2"] = 16500
+    assert merchant.fx_rate(isl) == 11000
 
 
 def test_on_isolated_island_without_rates_falls_back_to_cpi():
