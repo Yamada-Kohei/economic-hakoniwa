@@ -18295,6 +18295,10 @@ msgstr "Please play my country with the hakoniwa tools of Hakoniwa: Island Natio
 msgid "経済版箱庭諸国の hakoniwa の道具で、私の国を遊んでください。\nまず whoami で私のアカウントを確かめ、guide(which=start) で入門を、guide で詳しい仕組みを読んでください。\n島がないので found で建国してください。国名は（〇〇国）、経済体制は（市場経済）、政治は（民主制・共和制）、\n地下資源は（鉄鉱石と石炭）にします。\n命令を出す前に、何をなぜするのかを短く説明してください。"
 msgstr "Please play my country with the hakoniwa tools of Hakoniwa: Island Nation Economy Simulator.\nFirst check my account with whoami, read the introduction with guide(which=start), and read the detailed mechanics with guide.\nI have no island yet, so found one with found. Country name: (〇〇 Country); economic system: (market economy); politics: (democracy, republic);\nunderground resources: (iron ore and coal).\nBefore issuing orders, briefly explain what you are going to do and why."
 
+#: server/templates/base.html:9
+msgid "経済版箱庭諸国は、島を育てて国を運営するブラウザゲーム。市場・貿易・銀行・株式市場まで、経済の仕組みが実際に動く箱庭諸島の新しい形です。AIと一緒にプレイもできます。"
+msgstr "Hakoniwa: Island Nation Economy Simulator. Build an island nation in your browser with working markets, trade, banks, and a stock market. Play with AI, too."
+
 #: server/templates/web/help_hakoniwa.html:22
 msgid "経済版箱庭諸国は、箱庭諸国の流れをくむ島の育成ゲームです。島を持ち、命令を並べ、時間を待って結果を見る流れを受け継いでいます。既存の箱庭のコードを使わず、新しく書いたゲームです。"
 msgstr "Economic Hakoniwa Nations is an island-raising game in the lineage of Hakoniwa Nations. It inherits the flow of holding an island, lining up orders, waiting for time and seeing results. It is a newly written game that does not use existing Hakoniwa code."
@@ -19408,6 +19412,10 @@ msgstr "Period to Display"
 #: server/templates/base.html:82
 msgid "表示・使いにくさ"
 msgstr "Display / usability"
+
+#: server/templates/base.html:53
+msgid "表示言語"
+msgstr "Display Language"
 
 #: server/templates/web/help.html:3988
 msgid "衰退の印"

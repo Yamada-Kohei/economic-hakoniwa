@@ -1,11 +1,12 @@
-{% load i18n static calendar_tags %}<!doctype html>
-<html lang="ja">
+{% load i18n static calendar_tags %}{% get_current_language as current_language %}<!doctype html>
+<html lang="{{ current_language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'img/push/icon-192.png' %}">
   <title>{% block title %}{% translate "経済版箱庭諸国" %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% translate '経済版箱庭諸国は、島を育てて国を運営するブラウザゲーム。市場・貿易・銀行・株式市場まで、経済の仕組みが実際に動く箱庭諸島の新しい形です。AIと一緒にプレイもできます。' %}{% endblock %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# JS の文言の訳（gettext のカタログ）。使うスクリプトより前に置く #}
   <script src="{% url 'javascript-catalog' %}"></script>
@@ -20,9 +21,10 @@
   {% endif %}
 </head>
 <body>
+  {% get_available_languages as available_languages %}
   <header class="site-header">
     <a class="brand" href="{% url 'top' %}">{% translate "経済版箱庭諸国" %}</a>
-    <nav>
+    <nav{% if available_languages|length > 1 %} class="has-language-menu"{% endif %}>
       {% if own_island %}
         <a href="{% url 'home' own_island.id %}">{% translate "自国" %}</a>
       {% else %}
@@ -32,8 +34,9 @@
       {% if own_island %}<a id="letters-link" href="{% url 'letters' %}">{% translate "公電" %}{% if letters_unread %} <span class="badge">{% blocktranslate with n=letters_unread %}未読の公電 {{ n }}{% endblocktranslate %}</span>{% endif %}</a>{% endif %}
       <a href="{% url 'board' %}">{% translate "掲示板" %}{% if board_announce %} <span class="badge">{% blocktranslate with n=board_announce %}お知らせ {{ n }}{% endblocktranslate %}</span>{% endif %}{% if board_unread %} <span class="badge">{% blocktranslate with n=board_unread %}返信 {{ n }}{% endblocktranslate %}</span>{% endif %}</a>
       <a href="{% url 'help_start' %}">{% translate "手引き" %}</a>
+      {% if available_languages|length > 1 %}<div class="header-controls">{% endif %}
       {% if user.is_authenticated %}
-        <details class="account-menu">
+        <details class="account-menu"{% if available_languages|length > 1 %} name="header-menu"{% endif %}>
           <summary title="{% translate 'アカウント' %}"><span aria-hidden="true">⚙</span> {{ user.username }}</summary>
           <div class="account-menu-items">
             <a href="{% url 'account' %}">{% translate "アカウント" %}</a>
@@ -44,6 +47,20 @@
       {% else %}
         <a href="{% url 'login' %}">{% translate "ログイン" %}</a>
         <a href="{% url 'signup' %}">{% translate "登録" %}</a>
+      {% endif %}
+      {% if available_languages|length > 1 %}
+        <details class="language-menu" name="header-menu">
+          <summary>{% translate "表示言語" %}</summary>
+          <form class="language-menu-items" method="post" action="{% url 'set_language' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% for code, label in available_languages %}
+              {% get_language_info for code as language %}
+              <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == current_language %} aria-current="true"{% endif %}>{{ language.name_local }}</button>
+            {% endfor %}
+          </form>
+        </details>
+      </div>
       {% endif %}
     </nav>
   </header>

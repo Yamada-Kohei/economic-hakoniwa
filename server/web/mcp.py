@@ -1866,6 +1866,7 @@ NOT_FOR_AI = {
     "api_keys",
     "island_flag",
     "monument_image",
+    "set_language",  # 画面の表示言語を保存する入り口
     "javascript-catalog",  # 画面の JS の訳（djangojs）を配る入り口。人の見る画面ではない
 }
 
