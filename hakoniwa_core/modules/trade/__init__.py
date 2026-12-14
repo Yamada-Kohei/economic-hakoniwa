@@ -2953,6 +2953,8 @@ class _Round:
                 state["reentry_short_prev"] = state.get("reentry_short_load", 0)
                 state["reentry_short_load"] = here.ship_short_load
             self._stats(island, here)
+        if merchant.fx_linked_on(self.config):
+            merchant.update_fx(self.world)
 
     def _keep_charter(self, island: IslandState, here: _IslandTurn) -> None:
         """借りた船の運賃と買った量（圏・財ごと）を、直近 trade.cost_turns ターン分残す（FX-63。

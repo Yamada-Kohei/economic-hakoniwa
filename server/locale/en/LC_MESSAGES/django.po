@@ -6205,6 +6205,10 @@ msgstr "Prices are in the same form as above, but the price level stops at the v
 msgid "値段は初めの値段の %(x)s 倍です（島の物価に合わせて動きます）。"
 msgstr "The price is %(x)s times the starting price (it moves with the island's prices)."
 
+#: server/templates/web/trade_merchant.html:17
+msgid "値段は初めの値段の %(x)s 倍です（為替レートに合わせて動きます）。"
+msgstr "The price is %(x)s times the starting price (it moves with the exchange rate)."
+
 #: server/templates/web/help.html:2046
 msgid "値段は初めの値段の %(x)s 倍に、島の物価（建国のときを 1 とした小売りの物価指数）を掛けた値段です。島の物価が上がれば、商人の売り値と買い値も同じだけ上がります。"
 msgstr "The price is the starting price multiplied by %(x)s, times the island's price level (a retail price index with founding as 1). If the island's prices rise, the merchant's selling and buying prices rise by the same amount."

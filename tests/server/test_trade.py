@@ -841,3 +841,30 @@ def test_help_explains_the_export_plan_and_shop_prices(client, world):
     assert "原料と部品・消費財の輸入に蓄えを使いません" in html
     assert f"{config.get('retail.markup') * 100:g}% の粗利を乗せた値札" in html
     assert f"屋台の値段の {config.get('retail.posted_cap') * 100:g}% まで" in html
+
+
+def test_merchant_fx_linked_on_trade_page_and_api(client, world, monkeypatch):
+    """W-203: foreign_merchant.fx_linked が入かつ為替ありのとき API と画面に為替連動が出る。"""
+    from hakoniwa_core.trade import KEY
+
+    own, second, _ = _trading_world(client)
+    # 既定（切）では fx_linked=False、画面文言も従来の物価表現
+    data_off = client.get(f"/api/islands/{own.id}/trade").json()["merchant"]
+    assert data_off["fx_linked"] is False
+    html_off = client.get(f"/islands/{own.id}/trade/merchant/").content.decode()
+    assert "島の物価に合わせて動きます" in html_off
+
+    # 入（為替レートあり）では fx_linked=True、fx_rate が返り、画面文言も為替連動へ切り替わる
+    config = get_game().config
+    monkeypatch.setitem(config.raw["foreign_merchant"], "fx_linked", True)
+    own.ext[KEY].setdefault("rates", {})[str(second.id)] = 11000
+    own.ext[KEY].setdefault("merchant_fx_base", {})[str(second.id)] = 10000
+    own.save()
+    data_on = client.get(f"/api/islands/{own.id}/trade").json()["merchant"]
+    assert data_on["fx_linked"] is True
+    assert data_on["fx_rate"] == pytest.approx(1.1)
+    assert data_on["multiplier"] == pytest.approx(
+        round(config.get("foreign_merchant.multiplier") * 1.1, 2)
+    )
+    html_on = client.get(f"/islands/{own.id}/trade/merchant/").content.decode()
+    assert "為替レートに合わせて動きます" in html_on

@@ -103,8 +103,12 @@ def offer(
     if qty <= 0:
         return None
     base = initial_prices(defs, config, island.resources).get(good, 1)
-    factor = config.get("foreign_merchant.multiplier") * state.get("cpi", 1.0)
-    return good, qty, scale_price(base, factor)
+    mult = config.get("foreign_merchant.multiplier")
+    if merchant.uses_fx(island, config):
+        price = merchant.local_price(base, mult, island, config)
+    else:
+        price = scale_price(base, mult * state.get("cpi", 1.0))
+    return good, qty, price
 
 
 def remember(
