@@ -19413,6 +19413,10 @@ msgstr "Period to Display"
 msgid "表示・使いにくさ"
 msgstr "Display / usability"
 
+#: server/templates/base.html:53
+msgid "表示言語"
+msgstr "Display Language"
+
 #: server/templates/web/help.html:3988
 msgid "衰退の印"
 msgstr "Sign of Decline"

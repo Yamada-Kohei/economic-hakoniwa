@@ -13,6 +13,8 @@ urlpatterns = [
     path("sitemap.xml", sitemap.sitemap),
     # CSP の違反の報告の受け口（server/web/csp.py）
     path("csp-report/", csp.report),
+    # Django 標準の表示言語の切り替え。
+    path("i18n/", include("django.conf.urls.i18n")),
     # JS の文言の訳（多言語対応の JS の仕組み、docs/i18n.md）。Python 側と
     # 同じ server/locale の djangojs ドメインを、JS の gettext へ渡す。
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
