@@ -860,7 +860,8 @@ def test_merchant_fx_linked_on_trade_page_and_api(client, world, monkeypatch):
     monkeypatch.setitem(config.raw["foreign_merchant"], "fx_linked", True)
     own.ext[KEY].setdefault("rates", {})[str(second.id)] = 11000
     own.ext[KEY][merchant.FX_INDEX] = 1.0
-    own.ext[KEY].setdefault(merchant.FX_PREV, {})[str(second.id)] = 10000
+    own.ext[KEY][merchant.FX_ANCHOR_CPI] = 1.0
+    own.ext[KEY].setdefault(merchant.FX_PREV, {})[str(second.id)] = [10000, merchant.SRC_DIRECT]
     own.save()
     data_on = client.get(f"/api/islands/{own.id}/trade").json()["merchant"]
     assert data_on["fx_linked"] is True

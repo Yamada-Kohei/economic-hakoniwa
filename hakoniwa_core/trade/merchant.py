@@ -9,13 +9,14 @@
 - 値段（既定切 `foreign_merchant.fx_linked: false`）: その島の初めの値段（島で使える作り方の原価 +
   1 割）× foreign_merchant.multiplier × 島の物価（小売りの物価指数。建国のとき 1）。
 - 値段（為替連動 `foreign_merchant.fx_linked: true`、W-203 / C13）: 海外の商人は特定国の通貨で
-  決済しない島の外の世界（FX-06・FX-27）であるため、外貨建ての基準単価は「基準時点の国際
-  バスケット単位」（初めの値段 × 倍率）とし、各通貨ペアのレート（自島 ``rates`` 優先＋
-  相手島レートの逆数補完 ``merchant_fx_inverse``）について前ターン記録 ``merchant_fx_prev`` と
-  共通する通貨ペアの変化率（幾何平均）を ``merchant_fx_index`` に掛けて連鎖する実効為替指数
-  （基準時点 = ``BASIS``。通貨ペアの追加・離脱・復帰でも指数が不連続に跳ばない）を一度だけ掛け
-  て自国通貨へ換算します。国内の物価 ``retail.cpi`` とは二重連動させず、為替の組がない孤立島
-  だけ従来どおり ``retail.cpi`` を使います。
+  決済しない島の外の世界（FX-06・FX-27）であるため、初めて為替が付いた月（旧セーブ途中 ON も含む）
+  にその時点の物価水準（通常商人は ``retail.cpi``、滞在中の緊急食料商人は来訪時 ``cpi``）を
+  ``merchant_fx_anchor_cpi`` として一度だけ引き継いで単価の段差をなくし、以後は自島 ``rates`` 優先＋
+  相手島レートの逆数補完 ``merchant_fx_inverse`` のうち直前ターン記録 ``merchant_fx_prev`` と相手・
+  取得元（直接/逆数）とも共通する通貨ペアの変化率（幾何平均）で ``merchant_fx_index`` を連鎖更新
+  した為替倍率を掛けて、``scale_price`` で最後に一度だけ丸めて自国通貨へ換算します。接続後は全ペア
+  離脱中も ``retail.cpi`` に戻さず指数を据え置き、一度も為替がない孤立島だけ ``retail.cpi``
+  を使います。
 - 品目: foreign_merchant.goods。1ターンの上限は、その財を作る標準の施設（定義の作り方のうち一番
   多く作るもの）1つの全力の産出に、減らす割合（taper）を掛けた量です。
 - 売りの代金は自国通貨で払い、島の外に出て消えます（仕訳の種類 merchant。お金が消える場面に数え、
@@ -46,10 +47,13 @@ from hakoniwa_core.units import BASIS, scale_price
 FX_INVERSE = (
     "merchant_fx_inverse"  # 他島が持つ対自国通貨レートの逆数（決済通貨発行国など rates 外の補完）
 )
-FX_INDEX = "merchant_fx_index"  # 連鎖実効為替指数（float、基準時点 = 1.0）
-FX_PREV = (
-    "merchant_fx_prev"  # 直前ターン終了時点の統合レート（共通ペアの変化率で指数を連鎖するため）
-)
+FX_INDEX = "merchant_fx_index"  # 連鎖実効為替指数（float、初接続時点 = 1.0）
+FX_ANCHOR_CPI = "merchant_fx_anchor_cpi"  # 為替初接続時点の retail.cpi（切り替わり月の単価維持用）
+FX_PREV = "merchant_fx_prev"  # 直前ターン終了時点の統合レートと取得元 {相手ID: [rate, "d"|"i"]}
+SRC_DIRECT = "d"
+SRC_INVERSE = "i"
+_FOOD_KEY = "food_merchant"  # food_merchant.KEY（循環参照回避用）
+FOOD_FX_ANCHOR_CPI = "fx_anchor_cpi"  # 為替初接続時に滞在中の食料商人が引き継ぐ来訪時 CPI
 
 
 def fx_linked_on(config: GameConfig) -> bool:
@@ -57,36 +61,43 @@ def fx_linked_on(config: GameConfig) -> bool:
     return bool(config.get("foreign_merchant").get("fx_linked", False))
 
 
-def _merged_rates(island: IslandState, inv_map: dict[str, int] | None = None) -> dict[int, int]:
-    """島の直接 ``rates`` を優先し、逆数補完を足した ``{相手島ID: レート}`` を返す
+def _merged_rates(
+    island: IslandState, inv_map: dict[str, int] | None = None
+) -> dict[int, tuple[int, str]]:
+    """島の直接 ``rates`` を優先し、逆数補完を足した ``{相手島ID: (レート, 取得元)}`` を返す
     （状態は汚さない）。"""
     state = island.ext.get(KEY, {})
     inferred = state.get(FX_INVERSE, {}) if inv_map is None else inv_map
     direct = state.get("rates", {})
-    merged: dict[int, int] = {}
-    for src, priority in ((inferred, False), (direct, True)):
+    merged: dict[int, tuple[int, str]] = {}
+    for src, src_code, priority in (
+        (inferred, SRC_INVERSE, False),
+        (direct, SRC_DIRECT, True),
+    ):
         if not isinstance(src, dict):
             continue
         for key, val in src.items():
             other_id = int(key)
             rate = int(val)
             if other_id != island.id and rate > 0 and (priority or other_id not in merged):
-                merged[other_id] = rate
+                merged[other_id] = (rate, src_code)
     return merged
 
 
-def _chain_ratio(cur: dict[int, int], prev_raw: Any) -> float:
-    """直前ターン時点と共通する通貨ペアの変化率（幾何平均）を返す。"""
+def _chain_ratio(cur: dict[int, tuple[int, str]], prev_raw: Any) -> float:
+    """直前ターン時点と相手・取得元（直接/逆数）とも共通する通貨ペアの変化率（幾何平均）を返す。"""
     if not isinstance(prev_raw, dict):
         return 1.0
     common: list[tuple[int, int]] = []
     for k in sorted(cur):
+        cur_val, cur_src = cur[k]
         raw_prev = prev_raw.get(str(k))
-        if raw_prev is None:
+        if not (isinstance(raw_prev, (list, tuple)) and len(raw_prev) == 2):
             continue
-        prev_val = int(raw_prev)
-        if prev_val > 0:
-            common.append((cur[k], prev_val))
+        prev_val = int(raw_prev[0])
+        prev_src = raw_prev[1]
+        if prev_val > 0 and prev_src == cur_src:
+            common.append((cur_val, prev_val))
     if not common or all(c == p for c, p in common):
         return 1.0
     if len(common) == 1:
@@ -94,13 +105,27 @@ def _chain_ratio(cur: dict[int, int], prev_raw: Any) -> float:
     return math.exp(sum(math.log(c / p) for c, p in common) / len(common))
 
 
+def has_fx_history(island: IslandState) -> bool:
+    """この島が一度でも為替レートを観測して連鎖指数を記録済みか。"""
+    return FX_INDEX in island.ext.get(KEY, {})
+
+
+def anchor_cpi(island: IslandState) -> float:
+    """為替連動の起点となる基準物価。未記録の初接続ターンは現在の ``retail.cpi`` を返す。"""
+    state = island.ext.get(KEY, {})
+    if FX_ANCHOR_CPI in state:
+        return float(state[FX_ANCHOR_CPI])
+    return retail.cpi(island)
+
+
 def update_fx(world: WorldState) -> None:
     """全島の為替レートから逆数補完マップと連鎖実効為替指数を更新する。
 
     決済通貨を発行する島など自島の ``rates`` に組が載らない島でも実効為替を算出できるよう、
-    貿易の段の終わりに島の順番によらず更新する（FX-01）。通貨ペアの追加・離脱・復帰で
-    指数が不連続に跳ばないよう、前ターンと共通する通貨ペアの変化率（幾何平均）だけを使って
-    指数を連鎖更新する。"""
+    貿易の段の終わりに島の順番によらず更新する（FX-01）。初接続時はその時点の ``retail.cpi``
+    （滞在中の緊急食料商人は来訪時 ``cpi``）を引き継いで単価の段差をなくし、以後は前ターンと相手・
+    取得元が一致する共通ペアの変化率（幾何平均）だけで指数を連鎖更新する。一度接続した後は全ペア
+    離脱中も国内 CPI へ戻さず直前指数を据え置く。"""
     inv: dict[int, dict[str, int]] = {}
     for j in world.island_ids():
         other = world.islands[j]
@@ -124,57 +149,64 @@ def update_fx(world: WorldState) -> None:
             continue
         state = island_state(island)
         if FX_INDEX not in state:
-            index = 1.0
+            state[FX_INDEX] = 1.0
+            state[FX_ANCHOR_CPI] = retail.cpi(island)
+            food_state = state.get(_FOOD_KEY)
+            if isinstance(food_state, dict) and food_state.get("active"):
+                food_state.setdefault(FOOD_FX_ANCHOR_CPI, float(food_state.get("cpi", 1.0)))
         else:
             prev_index = float(state[FX_INDEX])
-            index = max(1e-9, prev_index * _chain_ratio(cur, state.get(FX_PREV)))
-        state[FX_INDEX] = index
-        state[FX_PREV] = {str(k): v for k, v in sorted(cur.items())}
+            state[FX_INDEX] = max(1e-9, prev_index * _chain_ratio(cur, state.get(FX_PREV)))
+        state[FX_PREV] = {str(k): [rate, src] for k, (rate, src) in sorted(cur.items())}
 
 
 def fx_rate(island: IslandState) -> int | None:
-    """商人の値段換算に使う連鎖実効為替指数（× BASIS）。為替の組がなければ None。
+    """商人の値段換算に使う連鎖実効為替指数（× BASIS）。一度も為替がない孤立島は None。
 
     自島の ``rates`` を優先し、載っていない通貨を ``merchant_fx_inverse`` で補完した上で、
-    直前記録 ``merchant_fx_prev`` と共通する通貨ペアの変化率（幾何平均）を
-    ``merchant_fx_index`` に掛けて実効為替指数を算出する。初観測（``merchant_fx_index``
-    未記録）時は基準時点 ``BASIS`` を返す。状態辞書は書き換えない。"""
-    merged = _merged_rates(island)
-    if not merged:
-        return None
+    直前記録 ``merchant_fx_prev`` と相手・取得元とも共通する通貨ペアの変化率（幾何平均）を
+    ``merchant_fx_index`` に掛けて実効為替指数を算出する。初観測（``merchant_fx_index`` 未記録）
+    時は基準時点 ``BASIS`` を返し、接続後に全ペアが離脱している間は直前指数を据え置く。
+    状態辞書は書き換えない。"""
     state = island.ext.get(KEY, {})
+    merged = _merged_rates(island)
     if FX_INDEX not in state:
-        return BASIS
+        return None if not merged else BASIS
     base_index = float(state[FX_INDEX])
+    if not merged:
+        return max(1, round(base_index * BASIS))
     ratio = _chain_ratio(merged, state.get(FX_PREV))
     return max(1, round(base_index * ratio * BASIS))
 
 
 def uses_fx(island: IslandState, config: GameConfig) -> bool:
-    """この島で為替連動の価格計算が有効か（設定が入かつ為替レートが存在する）。"""
+    """この島で為替連動の価格計算が有効か（設定が入かつ為替ありまたは接続履歴あり）。"""
     return fx_linked_on(config) and fx_rate(island) is not None
 
 
-def price_factor(island: IslandState, config: GameConfig) -> float:
-    """基準価格に掛ける物価または為替倍率（為替連動時は retail.cpi を使わない）。"""
+def price_factor(island: IslandState, config: GameConfig, anchor: float | None = None) -> float:
+    """基準価格に掛ける物価または為替連動倍率（為替接続後は ``retail.cpi`` を参照しない）。"""
     if fx_linked_on(config):
         e = fx_rate(island)
         if e is not None:
-            return e / BASIS
+            base_cpi = anchor_cpi(island) if anchor is None else anchor
+            return base_cpi * (e / BASIS)
     return retail.cpi(island)
 
 
-def foreign_unit_price(base_price: int, mult: float) -> int:
-    """外貨建て基準単価（初めの値段 × 倍率）。"""
-    return scale_price(base_price, mult)
-
-
-def local_price(base_price: int, mult: float, island: IslandState, config: GameConfig) -> int:
-    """商人の自国通貨建て単価。為替連動時は外貨建て基準単価に為替を一度だけ掛ける。"""
+def local_price(
+    base_price: int,
+    mult: float,
+    island: IslandState,
+    config: GameConfig,
+    anchor: float | None = None,
+) -> int:
+    """商人の自国通貨建て単価。為替連動時は基準物価×連鎖為替を ``scale_price`` で一括丸めする。"""
     if fx_linked_on(config):
         e = fx_rate(island)
         if e is not None:
-            return max(1, foreign_unit_price(base_price, mult) * e // BASIS)
+            base_cpi = anchor_cpi(island) if anchor is None else anchor
+            return scale_price(base_price, mult * base_cpi * (e / BASIS))
     return scale_price(base_price, mult * retail.cpi(island))
 
 

@@ -36,6 +36,7 @@ from hakoniwa_core.trade import island_state, merchant, qty_of_weight
 from hakoniwa_core.units import QUANTITY_SCALE, scale_price, to_milli
 
 KEY = "food_merchant"  # 島の貿易の状態の欄
+FX_ANCHOR_CPI = merchant.FOOD_FX_ANCHOR_CPI  # 為替初接続時に引き継ぐ来訪時 CPI
 # 他の売り手の売れ残りは、島の食べる量（栄養）のこの割合までなら「ない」とみなす（層への取り分と
 # 注文の切り捨てで数単位欠ける分。飢えのわけの見分け food_short_reason の 1% と同じ）
 UNSOLD_SLACK = 0.01
@@ -75,10 +76,12 @@ def decide(island: IslandState, hungry: bool, turn: int, enabled: bool = True) -
     if now and not came:
         state["since"] = turn
         state["cpi"] = seen.get("cpi", 1.0)  # 来始めたターンの前の物価で止める
+        state.pop(FX_ANCHOR_CPI, None)
     state["active"] = now
     if not now:
         state.pop("since", None)
         state.pop("cpi", None)
+        state.pop(FX_ANCHOR_CPI, None)
     return now
 
 
@@ -105,7 +108,13 @@ def offer(
     base = initial_prices(defs, config, island.resources).get(good, 1)
     mult = config.get("foreign_merchant.multiplier")
     if merchant.uses_fx(island, config):
-        price = merchant.local_price(base, mult, island, config)
+        if FX_ANCHOR_CPI in state:
+            anchor: float | None = float(state[FX_ANCHOR_CPI])
+        elif not merchant.has_fx_history(island):
+            anchor = float(state.get("cpi", 1.0))
+        else:
+            anchor = None
+        price = merchant.local_price(base, mult, island, config, anchor=anchor)
     else:
         price = scale_price(base, mult * state.get("cpi", 1.0))
     return good, qty, price

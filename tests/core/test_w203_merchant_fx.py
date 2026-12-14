@@ -1,11 +1,14 @@
 """W-203（C13）海外の商人と為替レートの連動（foreign_merchant.fx_linked）の試験。
 
 - 既定（切）では従来どおり小売りの物価指数 retail.cpi に従い、為替レートを無視し、trade 段でも
-  為替補完・連鎖状態（merchant_fx_inverse / merchant_fx_index / merchant_fx_prev）を書き込まない。
-- 入では外貨バスケット建て基準単価を、自島 rates 優先＋相手側逆数補完の共通ペア変化率（幾何平均）
-  でつなぐ連鎖実効為替指数で一度だけ自国通貨へ換算し、ペア追加・離脱・復帰時も不連続にならず、
-  国内 CPI との二重連動を切る。
-- 為替の組がない孤立島だけ従来どおり国内 CPI（食料商人は来始めの cpi）にフォールバックする。
+  為替補完・連鎖状態（merchant_fx_inverse / merchant_fx_index / merchant_fx_anchor_cpi /
+  merchant_fx_prev）を書き込まない。
+- 入では初めて為替が付いた月（旧セーブ途中 ON も含む）にその時点の物価水準（通常商人は retail.cpi、
+  滞在中の食料商人は来訪時 cpi）を一度だけ引き継いで提示単価の段差をなくし、以後は自島 rates
+  優先＋相手側逆数補完の相手・取得元（直接/逆数）とも共通するペアの変化率（幾何平均）で
+  連鎖実効為替指数を更新して scale_price で一括丸めする。国内 CPI との二重連動を切る。
+- 一度為替に接続した島は全ペア離脱中も国内 CPI へ戻さず直前指数を据え置き、一度も為替がない
+  純粋孤立島だけ従来どおり国内 CPI（食料商人は来始め cpi）にフォールバックする。
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import Payer, books, funds
+from hakoniwa_core.economy import Payer, books, funds, retail
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
@@ -44,12 +47,19 @@ def _fx_game(enabled: bool = True):
     return g
 
 
-def _set_rate(island, other_id: int, rate: int, base: int | None = None) -> None:
+def _set_rate(
+    island,
+    other_id: int,
+    rate: int,
+    base: int | None = None,
+    src: str = merchant.SRC_DIRECT,
+) -> None:
     fxrates.rates(island)[str(other_id)] = rate
     if base is not None:
         st = island_state(island)
         st.setdefault(merchant.FX_INDEX, 1.0)
-        st.setdefault(merchant.FX_PREV, {})[str(other_id)] = base
+        st.setdefault(merchant.FX_ANCHOR_CPI, retail.cpi(island))
+        st.setdefault(merchant.FX_PREV, {})[str(other_id)] = [base, src]
 
 
 def _clear_merchant_market(
@@ -151,15 +161,16 @@ def test_off_keeps_cpi_pricing_and_ignores_fx():
         tr = isl.ext.get(KEY, {})
         assert merchant.FX_INVERSE not in tr
         assert merchant.FX_INDEX not in tr
+        assert merchant.FX_ANCHOR_CPI not in tr
         assert merchant.FX_PREV not in tr
 
 
 def test_on_fx_100_to_110_raises_local_price_and_keeps_foreign_payment_exact():
-    """外貨単価と数量を固定し 1 外貨=100→110 で自国通貨建て原価が +10% になり、
-    為替で割り戻した外貨支払額・受取額が外貨単価×数量に一致する（Codex #8869 ①）。"""
+    """基準単価と数量を固定し 1 外貨=100→110 で自国通貨建て原価が +10% になり、
+    為替で割り戻した外貨支払額・受取額が基準単価×数量に一致する（Codex #8869 ①・#8886）。"""
     game = _fx_game(enabled=True)
     config = game.config
-    # 1 外貨=100→110 が切り捨て端数なしで +10% となる外貨単価（1000）を検証
+    # 1 外貨=100→110 が切り捨て端数なしで +10% となる単価（1000）と scale_price 一括丸めを検証
     w_base = generate_world(1, 2, config, game.defs)
     isl_check = w_base.islands[1]
     _set_rate(isl_check, 2, 10000, base=10000)
@@ -167,7 +178,7 @@ def test_on_fx_100_to_110_raises_local_price_and_keeps_foreign_payment_exact():
     _set_rate(isl_check, 2, 11000, base=10000)
     assert merchant.local_price(1000, 1.0, isl_check, config) == 1100
 
-    # 実市場決済でも外貨支払額・受取額が外貨単価×数量に一致し、円建てが為替に比例する
+    # 実市場決済でも外貨支払額・受取額が基準単価×数量に一致し、円建てが為替に比例する
     qty = 10 * QUANTITY_SCALE
     foreign_sell = {}
     foreign_buy = {}
@@ -188,17 +199,15 @@ def test_on_fx_100_to_110_raises_local_price_and_keeps_foreign_payment_exact():
 
         base_p = initial_prices(game.defs, config, base_resources(island))
         mult = config.get("foreign_merchant.multiplier")
-        buy_mult = config.get("foreign_merchant.buy_multiplier")
+        buy_mult = config.get("foreign_merchant").get("buy_multiplier", 0)
         offers = {g: p for g, _, p in merchant.offers(island, game.defs, config, turn)}
         bids = {g: p for g, _, p in merchant.bids(island, game.defs, config, turn)}
         for g, p in offers.items():
-            fu = merchant.foreign_unit_price(base_p[g], mult)
-            foreign_sell[g] = fu
-            assert p == max(1, fu * rate // BASIS)
+            foreign_sell[g] = scale_price(base_p[g], mult)
+            assert p == scale_price(base_p[g], mult * (rate / BASIS))
         for g, p in bids.items():
-            fb = merchant.foreign_unit_price(base_p[g], buy_mult)
-            foreign_buy[g] = fb
-            assert p == max(1, fb * rate // BASIS)
+            foreign_buy[g] = scale_price(base_p[g], buy_mult)
+            assert p == scale_price(base_p[g], buy_mult * (rate / BASIS))
 
         # 輸入側（merchant.offers）を 10 単位約定
         w_imp = copy.deepcopy(world)
@@ -217,14 +226,20 @@ def test_on_fx_100_to_110_raises_local_price_and_keeps_foreign_payment_exact():
         assert st_exp["trade.merchant_sold"] == money_of(bids["coal"], qty)
 
     # 100 → 110 で自国通貨建て約定額が +10%（1単位未満の切り捨て誤差を除き一致）し、外貨支払額が一致
-    assert paid_by_rate[11000] == money_of(max(1, foreign_sell["coal"] * 11000 // BASIS), qty)
-    assert sold_by_rate[11000] == money_of(max(1, foreign_buy["coal"] * 11000 // BASIS), qty)
-    assert abs(paid_by_rate[11000] - paid_by_rate[10000] * 110 // 100) <= qty // QUANTITY_SCALE
-    assert abs(sold_by_rate[11000] - sold_by_rate[10000] * 110 // 100) <= qty // QUANTITY_SCALE
-    # 10 単位数量を為替レートで割り戻した外貨額 = 外貨単価 × 数量（単価切り捨て端数分以内）
+    assert paid_by_rate[11000] == money_of(scale_price(base_p["coal"], mult * (11000 / BASIS)), qty)
+    assert sold_by_rate[11000] == money_of(
+        scale_price(base_p["coal"], buy_mult * (11000 / BASIS)), qty
+    )
+    assert abs(paid_by_rate[11000] - paid_by_rate[10000] * 110 // 100) <= 2 * (
+        qty // QUANTITY_SCALE
+    )
+    assert abs(sold_by_rate[11000] - sold_by_rate[10000] * 110 // 100) <= 2 * (
+        qty // QUANTITY_SCALE
+    )
+    # 10 単位数量を為替レートで割り戻した外貨額 = 基準単価 × 数量（丸め端数以内）
     expected_fx_paid = money_of(foreign_sell["coal"], qty)
     expected_fx_sold = money_of(foreign_buy["coal"], qty)
-    unit_tol = qty // QUANTITY_SCALE
+    unit_tol = 2 * (qty // QUANTITY_SCALE)
     assert round(paid_by_rate[10000] * BASIS / 10000) == expected_fx_paid
     assert abs(paid_by_rate[11000] * BASIS / 11000 - expected_fx_paid) <= unit_tol
     assert round(sold_by_rate[10000] * BASIS / 10000) == expected_fx_sold
@@ -238,6 +253,7 @@ def test_on_fixed_fx_with_rising_cpi_does_not_change_merchant_or_food_prices():
     world = generate_world(1, 2, config, game.defs)
     island = world.islands[1]
     turn = 10
+    island.economy.cpi_history = [100.0]
     island_state(island)["merchant_from"] = turn
     _set_rate(island, 2, 10000, base=10000)
 
@@ -246,11 +262,11 @@ def test_on_fixed_fx_with_rising_cpi_does_not_change_merchant_or_food_prices():
             "active": True,
             "since": turn,
             "cpi": 3.5,
+            food_merchant.FX_ANCHOR_CPI: 3.5,
             "seen": {"unmet": 5 * QUANTITY_SCALE, "others_unsold": False, "sold": 0, "cpi": 3.5},
         }
     )
 
-    island.economy.cpi_history = [100.0]
     mult_1 = merchant.multiplier(island, config, turn)
     offers_1 = merchant.offers(island, game.defs, config, turn)
     bids_1 = merchant.bids(island, game.defs, config, turn)
@@ -283,8 +299,8 @@ def test_on_inverse_only_pair_matches_direct_rate_exactly():
         isl.economy.cpi_history = [100.0]
 
     # 初期状態（10000）を trade 段の update_fx で記録
-    _set_rate(member, issuer.id, 10000)
-    _set_rate(direct_island, 99, 10000)  # direct_island 側の対照ペア
+    fxrates.rates(member)[str(issuer.id)] = 10000
+    fxrates.rates(direct_island)["99"] = 10000  # direct_island 側の対照ペア
     merchant.update_fx(world)
     assert fxrates.rates(issuer) == {}
     assert island_state(issuer)[merchant.FX_INVERSE] == {str(member.id): 10000}
@@ -326,9 +342,15 @@ def test_on_inverse_only_pair_matches_direct_rate_exactly():
         direct_island, game.defs, config, 0
     )
 
-    # 自島に直接 rates がある場合は、逆数補完（20000）より直接レート（15000）が優先される
+    # 直接レート（15000）が追加された切替ターンは取得元変更のため急落せず 20000 を維持し、
+    # update_fx 後は直接レートが優先記録されて以後は直接レートの変動のみに追随する
     fxrates.rates(issuer)[str(member.id)] = 15000
-    assert merchant.fx_rate(issuer) == 15000
+    assert merchant.fx_rate(issuer) == 20000
+    merchant.update_fx(world)
+    assert island_state(issuer)[merchant.FX_PREV][str(member.id)] == [15000, merchant.SRC_DIRECT]
+    fxrates.rates(member)[str(issuer.id)] = 2500  # 逆数側は変動しても直接優先で無視される
+    fxrates.rates(issuer)[str(member.id)] = 16500  # 直接 +10%
+    assert merchant.fx_rate(issuer) == 22000
 
 
 def test_on_base_rate_normalization_for_non_unit_initial_rate():
@@ -342,14 +364,14 @@ def test_on_base_rate_normalization_for_non_unit_initial_rate():
     fxrates.rates(island)[str(other.id)] = 20000
     merchant.update_fx(world)
     assert island_state(island)[merchant.FX_INDEX] == pytest.approx(1.0)
-    assert island_state(island)[merchant.FX_PREV] == {str(other.id): 20000}
+    assert island_state(island)[merchant.FX_PREV] == {str(other.id): [20000, merchant.SRC_DIRECT]}
     assert merchant.fx_rate(island) == 10000  # 基準時点は 1.0 倍（10000）
 
     # 基準レートから +10% 通貨安（20000 → 22000）で指数も 11000（+10%）になる
     fxrates.rates(island)[str(other.id)] = 22000
     merchant.update_fx(world)
     assert island_state(island)[merchant.FX_INDEX] == pytest.approx(1.1)
-    assert island_state(island)[merchant.FX_PREV] == {str(other.id): 22000}
+    assert island_state(island)[merchant.FX_PREV] == {str(other.id): [22000, merchant.SRC_DIRECT]}
     assert merchant.fx_rate(island) == 11000
 
 
@@ -454,8 +476,8 @@ def test_on_pair_removal_and_rejoin_do_not_jump():
     assert merchant.fx_rate(isl) == 24200
 
 
-def test_on_all_pairs_removed_falls_back_to_cpi_and_rejoins_continuously():
-    """全ペア離脱時は国内 CPI へフォールバックし、再接続時は直前指数から連続再開する。"""
+def test_on_all_pairs_removed_holds_index_and_rejoins_continuously():
+    """一度接続した後の全ペア離脱中は国内 CPI へ戻さず指数と単価を据え置き、復帰時も連続再開。"""
     game = _fx_game(enabled=True)
     config = game.config
     world = generate_world(1, 3, config, game.defs)
@@ -469,22 +491,31 @@ def test_on_all_pairs_removed_falls_back_to_cpi_and_rejoins_continuously():
     fxrates.rates(isl)["2"] = 20000
     merchant.update_fx(world)
     assert merchant.fx_rate(isl) == 20000
+    offers_before = merchant.offers(isl, game.defs, config, turn)
+    bids_before = merchant.bids(isl, game.defs, config, turn)
 
-    # 全ペア離脱 → fx_rate は None、uses_fx は False、CPI フォールバック（FX_INDEX は保持）
+    # 全ペア離脱 → uses_fx=True のまま fx_rate=20000 を据え置き、CPI が動いても単価が変わらない
     fxrates.rates(isl).clear()
     merchant.update_fx(world)
-    assert merchant.fx_rate(isl) is None
-    assert merchant.uses_fx(isl, config) is False
-    assert merchant.multiplier(isl, config, turn) == config.get("foreign_merchant.multiplier") * 1.5
+    isl.economy.cpi_history = [100.0, 320.0]
+    assert merchant.fx_rate(isl) == 20000
+    assert merchant.uses_fx(isl, config) is True
+    assert merchant.multiplier(isl, config, turn) == pytest.approx(
+        config.get("foreign_merchant.multiplier") * 1.5 * 2.0
+    )
+    assert merchant.offers(isl, game.defs, config, turn) == offers_before
+    assert merchant.bids(isl, game.defs, config, turn) == bids_before
     assert island_state(isl)[merchant.FX_PREV] == {}
     assert island_state(isl)[merchant.FX_INDEX] == pytest.approx(2.0)
 
-    # 別ペア3 で再接続すると直前指数 20000 から連続再開（ジャンプしない）
+    # 別ペア3 で再接続すると観測記録のみで直前指数 20000 を維持（ジャンプしない）
     fxrates.rates(isl)["3"] = 15000
     assert merchant.uses_fx(isl, config) is True
     assert merchant.fx_rate(isl) == 20000
+    assert merchant.offers(isl, game.defs, config, turn) == offers_before
     merchant.update_fx(world)
     assert merchant.fx_rate(isl) == 20000
+    assert merchant.offers(isl, game.defs, config, turn) == offers_before
 
     # 再接続後の変動（+10%）で 22000 に連動
     fxrates.rates(isl)["3"] = 16500
@@ -518,31 +549,245 @@ def test_on_inverse_pair_addition_removal_and_promotion_to_direct():
     merchant.update_fx(world)
     assert merchant.fx_rate(issuer) == 20000
 
-    # issuer 側に member3 への直接レート（同じ実勢 10000）が追加されても 20000 を維持し、以後連動
+    # issuer 側に member3 への直接レートが追加された切替月は、取得元変更のため急落せず 20000 維持
     fxrates.rates(issuer)[str(member3.id)] = 10000
     assert merchant.fx_rate(issuer) == 20000
     merchant.update_fx(world)
     assert merchant.fx_rate(issuer) == 20000
 
+    # 翌ターンに直接レートが +10% 動けば 22000 に連動
     fxrates.rates(issuer)[str(member3.id)] = 11000
     assert merchant.fx_rate(issuer) == 22000
 
 
-def test_on_midgame_enable_without_prior_index_is_continuous():
-    """旧セーブで途中から有効化（rates あり・FX_INDEX 未記録）しても初回から連続推移する。"""
-    game = load_game()
-    world = generate_world(1, 2, game.config, game.defs)
+def test_on_first_connect_add_remove_all_rejoin_and_staying_food_merchant_have_no_price_jump():
+    """CPI=2.0 の島で初接続・CPI変動・追加・全消失・復帰・滞在中食料商人の提示単価に段差なし。"""
+    game = _fx_game(enabled=True)
+    config = game.config
+    world = generate_world(1, 4, config, game.defs)
     isl = world.islands[1]
-    fxrates.rates(isl)["2"] = 15000
+    turn = 20
+    island_state(isl)["merchant_from"] = turn
+    isl.economy.cpi_history = [100.0, 200.0]
 
-    # update_fx 未実行の初ターンは 1.0（10000）
-    assert merchant.fx_rate(isl) == 10000
-    # update_fx 実行後も為替不動なら 10000 で連続
+    # 滞在中の食料商人（来訪時 CPI=1.37）を用意
+    food_merchant.state_of(isl).update(
+        {
+            "active": True,
+            "since": turn - 2,
+            "cpi": 1.37,
+            "seen": {"unmet": 5 * QUANTITY_SCALE, "others_unsold": False, "sold": 1, "cpi": 1.37},
+        }
+    )
+
+    # 初接続前（純粋孤立状態）の実提示単価を記録
+    offers_iso = merchant.offers(isl, game.defs, config, turn)
+    bids_iso = merchant.bids(isl, game.defs, config, turn)
+    mult_iso = merchant.multiplier(isl, config, turn)
+    food_iso = food_merchant.offer(isl, game.defs, config, 0)
+    assert offers_iso and bids_iso and food_iso is not None
+
+    # 初めて為替が付いたターン（rates=["2": 18000] → update_fx）でも提示単価は 1 円も跳ばない
+    fxrates.rates(isl)["2"] = 18000
+    assert merchant.offers(isl, game.defs, config, turn) == offers_iso
+    assert merchant.bids(isl, game.defs, config, turn) == bids_iso
+    assert merchant.multiplier(isl, config, turn) == pytest.approx(mult_iso)
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
+
     merchant.update_fx(world)
-    assert merchant.fx_rate(isl) == 10000
-    # 次ターンに 15000 → 16500（+10%）で 11000
+    assert island_state(isl)[merchant.FX_ANCHOR_CPI] == pytest.approx(2.0)
+    assert food_merchant.state_of(isl)[food_merchant.FX_ANCHOR_CPI] == pytest.approx(1.37)
+    assert merchant.offers(isl, game.defs, config, turn) == offers_iso
+    assert merchant.bids(isl, game.defs, config, turn) == bids_iso
+    assert merchant.multiplier(isl, config, turn) == pytest.approx(mult_iso)
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
+
+    # 以後、国内 CPI が 2.0 → 3.5 に動いても通常商人・滞在中食料商人とも単価不変
+    isl.economy.cpi_history = [100.0, 350.0]
+    assert merchant.offers(isl, game.defs, config, turn) == offers_iso
+    assert merchant.bids(isl, game.defs, config, turn) == bids_iso
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
+
+    # ペア 3 追加（10000）でも全提示単価不変
+    fxrates.rates(isl)["3"] = 10000
+    merchant.update_fx(world)
+    assert merchant.offers(isl, game.defs, config, turn) == offers_iso
+    assert merchant.bids(isl, game.defs, config, turn) == bids_iso
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
+
+    # ペア 2 のみ +20%（18000→21600）→ 指数 = sqrt(1.2)
+    fxrates.rates(isl)["2"] = 21600
+    merchant.update_fx(world)
+    fx_idx = round((1.2**0.5) * BASIS)
+    assert merchant.fx_rate(isl) == fx_idx
+    base_reg = initial_prices(game.defs, config, base_resources(isl))
+    mult = config.get("foreign_merchant.multiplier")
+    buy_mult = config.get("foreign_merchant.buy_multiplier")
+    assert {g: p for g, _, p in merchant.offers(isl, game.defs, config, turn)} == {
+        g: scale_price(base_reg[g], mult * 2.0 * (fx_idx / BASIS)) for g, _, _ in offers_iso
+    }
+    assert {g: p for g, _, p in merchant.bids(isl, game.defs, config, turn)} == {
+        g: scale_price(base_reg[g], buy_mult * 2.0 * (fx_idx / BASIS)) for g, _, _ in bids_iso
+    }
+    grain = food_merchant.good_of(config)
+    base_grain = initial_prices(game.defs, config, isl.resources)[grain]
+    _, _, food_after_fx = food_merchant.offer(isl, game.defs, config, 0)
+    assert food_after_fx == scale_price(base_grain, mult * 1.37 * (fx_idx / BASIS))
+
+    offers_pre_drop = merchant.offers(isl, game.defs, config, turn)
+    bids_pre_drop = merchant.bids(isl, game.defs, config, turn)
+    food_pre_drop = food_merchant.offer(isl, game.defs, config, 0)
+
+    # 全ペア消失 + CPI を 5.0 へ変更しても提示単価が一切動かない（据え置き）
+    fxrates.rates(isl).clear()
+    merchant.update_fx(world)
+    isl.economy.cpi_history = [100.0, 500.0]
+    assert merchant.uses_fx(isl, config) is True
+    assert merchant.offers(isl, game.defs, config, turn) == offers_pre_drop
+    assert merchant.bids(isl, game.defs, config, turn) == bids_pre_drop
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_pre_drop
+
+    # 別ペア 4（15000）で復帰したターンも据え置き、翌ターン +10%（16500）で連続連動
+    fxrates.rates(isl)["4"] = 15000
+    assert merchant.offers(isl, game.defs, config, turn) == offers_pre_drop
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_pre_drop
+    merchant.update_fx(world)
+    assert merchant.offers(isl, game.defs, config, turn) == offers_pre_drop
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_pre_drop
+
+    fxrates.rates(isl)["4"] = 16500
+    merchant.update_fx(world)
+    fx_idx2 = round((1.2**0.5) * 1.1 * BASIS)
+    assert merchant.fx_rate(isl) == fx_idx2
+    _, _, food_rejoined = food_merchant.offer(isl, game.defs, config, 0)
+    assert food_rejoined == scale_price(base_grain, mult * 1.37 * (fx_idx2 / BASIS))
+
+    # 滞在中食料商人が去ると fx_anchor_cpi が削除され、その後新規来訪した食料商人は通常商人と同じ
+    # merchant_fx_anchor_cpi（2.0）を使う（飢饉時 CPI 5.0 を引き継がない）
+    food_merchant.remember(isl, 0, False, 0, 5.0, None, False)
+    food_merchant.decide(isl, hungry=False, turn=turn + 1, enabled=True)
+    assert food_merchant.FX_ANCHOR_CPI not in food_merchant.state_of(isl)
+    food_merchant.remember(isl, 5 * QUANTITY_SCALE, False, 0, 5.0, None, False)
+    food_merchant.decide(isl, hungry=True, turn=turn + 2, enabled=True)
+    _, _, food_new = food_merchant.offer(isl, game.defs, config, 0)
+    assert food_new == scale_price(base_grain, mult * 2.0 * (fx_idx2 / BASIS))
+
+
+def test_on_midgame_enable_preserves_exact_quotes_and_rounding_order():
+    """旧セーブ途中 ON（rates あり・FX_INDEX 未記録）でも初ターン提示単価と丸め順が OFF と一致し、
+    以後は為替のみに連続連動する（Codex #8885・#8886）。"""
+    # scale_price 一括丸めの検証: 外貨単価を先に丸める 2 段階では 1 円ずれる例で直接検証
+    game_on = _fx_game(enabled=True)
+    game_off = _fx_game(enabled=False)
+    world_r = generate_world(1, 2, game_on.config, game_on.defs)
+    isl_r = world_r.islands[1]
+    isl_r.economy.cpi_history = [100.0, 133.0]
+    fxrates.rates(isl_r)["2"] = 15000
+    # 101 * 1.5 * 1.33 = 201.495 -> 201（2段階だと floor(151*1.33)=200 で 1 ズレる）
+    assert merchant.local_price(101, 1.5, isl_r, game_on.config) == merchant.local_price(
+        101, 1.5, isl_r, game_off.config
+    )
+    assert merchant.local_price(101, 1.5, isl_r, game_on.config) == 201
+
+    # 実際の島・滞在中食料商人で途中 ON 切り替え初ターンの全提示単価一致を検証
+    world = generate_world(1, 2, game_on.config, game_on.defs)
+    isl = world.islands[1]
+    turn = 30
+    island_state(isl)["merchant_from"] = turn
+    isl.economy.cpi_history = [100.0, 200.0]
+    fxrates.rates(isl)["2"] = 15000
+    food_merchant.state_of(isl).update(
+        {
+            "active": True,
+            "since": turn - 1,
+            "cpi": 1.33,
+            "seen": {"unmet": 5 * QUANTITY_SCALE, "others_unsold": False, "sold": 1, "cpi": 1.33},
+        }
+    )
+
+    offers_off = merchant.offers(isl, game_off.defs, game_off.config, turn)
+    bids_off = merchant.bids(isl, game_off.defs, game_off.config, turn)
+    food_off = food_merchant.offer(isl, game_off.defs, game_off.config, 0)
+
+    # FX_INDEX 未記録の初ターン（market 段）では OFF と 1 円も違わず完全一致
+    assert merchant.fx_rate(isl) == BASIS
+    assert merchant.offers(isl, game_on.defs, game_on.config, turn) == offers_off
+    assert merchant.bids(isl, game_on.defs, game_on.config, turn) == bids_off
+    assert food_merchant.offer(isl, game_on.defs, game_on.config, 0) == food_off
+
+    # trade 段（update_fx）実行後も単価一致、その後 CPI を 4.0 へ動かしても不変
+    merchant.update_fx(world)
+    isl.economy.cpi_history = [100.0, 400.0]
+    assert merchant.offers(isl, game_on.defs, game_on.config, turn) == offers_off
+    assert merchant.bids(isl, game_on.defs, game_on.config, turn) == bids_off
+    assert food_merchant.offer(isl, game_on.defs, game_on.config, 0) == food_off
+
+    # 次ターンに 15000 → 16500（+10%）で通常・滞在中食料商人とも為替のみ +10%
     fxrates.rates(isl)["2"] = 16500
+    merchant.update_fx(world)
     assert merchant.fx_rate(isl) == 11000
+    base_reg = initial_prices(game_on.defs, game_on.config, base_resources(isl))
+    mult = game_on.config.get("foreign_merchant.multiplier")
+    assert {g: p for g, _, p in merchant.offers(isl, game_on.defs, game_on.config, turn)} == {
+        g: scale_price(base_reg[g], mult * 2.0 * 1.1) for g, _, _ in offers_off
+    }
+    grain = food_merchant.good_of(game_on.config)
+    base_grain = initial_prices(game_on.defs, game_on.config, isl.resources)[grain]
+    _, _, food_next = food_merchant.offer(isl, game_on.defs, game_on.config, 0)
+    assert food_next == scale_price(base_grain, mult * 1.33 * 1.1)
+
+
+def test_on_source_switch_between_inverse_and_direct_does_not_jump():
+    """逆数補完（20000）から直接レート（15000）へ切り替わっても 25% 急落せず、翌ターンから連鎖する
+    （Codex #8885）。"""
+    game = _fx_game(enabled=True)
+    config = game.config
+    world = generate_world(1, 3, config, game.defs)
+    issuer = world.islands[1]
+    member = world.islands[2]
+    member3 = world.islands[3]
+    turn = 10
+    island_state(issuer)["merchant_from"] = turn
+    issuer.economy.cpi_history = [100.0]
+
+    # member の逆数補完のみで 10000 → 20000 へ上昇（指数 2.0）
+    fxrates.rates(member)[str(issuer.id)] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(member)[str(issuer.id)] = 5000  # 逆数 = 20000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+    offers_at_2 = merchant.offers(issuer, game.defs, config, turn)
+
+    # 同じ相手 member に対して 25% 乖離した直接レート 15000 が追加されても、取得元切替（i -> d）
+    # のため変化率対象から除外され、fx_rate=20000 と提示単価を維持する
+    fxrates.rates(issuer)[str(member.id)] = 15000
+    assert merchant.fx_rate(issuer) == 20000
+    assert merchant.offers(issuer, game.defs, config, turn) == offers_at_2
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 20000
+    assert merchant.offers(issuer, game.defs, config, turn) == offers_at_2
+    assert island_state(issuer)[merchant.FX_PREV][str(member.id)] == [15000, merchant.SRC_DIRECT]
+
+    # 翌ターンに直接レートが 15000 → 16500（+10%）に動けば 22000 に連鎖
+    fxrates.rates(issuer)[str(member.id)] = 16500
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 22000
+
+    # 直接レートが消えて逆数 25000 へ戻る逆方向切替（d -> i）でも跳ばず 22000 維持・翌T連鎖
+    fxrates.rates(issuer).pop(str(member.id))
+    fxrates.rates(member)[str(issuer.id)] = 4000  # 逆数 = 25000
+    assert merchant.fx_rate(issuer) == 22000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 22000
+    assert island_state(issuer)[merchant.FX_PREV][str(member.id)] == [25000, merchant.SRC_INVERSE]
+
+    # 別ペア member3 が併存する場合、取得元変更の member は除外して member3 の +10% のみ反映する
+    fxrates.rates(issuer)[str(member3.id)] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(issuer)[str(member3.id)] = 11000  # +10%
+    fxrates.rates(issuer)[str(member.id)] = 18000  # 再び i -> d へ変更
+    merchant.update_fx(world)
+    assert merchant.fx_rate(issuer) == 24200  # 22000 * 1.1
 
 
 def test_on_isolated_island_without_rates_falls_back_to_cpi():
