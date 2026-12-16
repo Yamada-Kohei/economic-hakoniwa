@@ -22,8 +22,13 @@
   株担保借入の取り置きも確保）を超えた余剰資金から、上限割合（``household_share`` / ``firm_share``）
   まで 1 ターン ``step`` ずつ買い増す。買い増し量は値幅の上端で換算し、自国通貨がバッファを
   割り込まないようにする。既に選択通貨を持っていて自国通貨がバッファ以上のあいだは、為替上昇による
-  評価増で売り戻さず外貨建て元本を保ち、バッファ不足や逃避条件消滅（利上げ・資本規制など）のとき
-  だけ為替の市場で売り戻す。
+  評価増で売り戻さず外貨建て元本を保ち、バッファ不足時は非選択通貨の換金可否に頼らず選択通貨からも
+  不足額を売り戻す。逃避条件消滅（利上げ・資本規制・債務不履行による市場閉鎖など）のときは
+  為替の市場で売り戻す。
+- 企業清算時の帰属: 施設ゼロの民営企業が売却可能な外貨を持つあいだは最大 ``MAX_WINDDOWN_TURNS``
+  ターン為替市場での売却を待つ。待っても売れ残った外貨は、企業と株を消す直前に既存の清算順
+  （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿の株数割合）で帰属計画を確定し、
+  次の為替の段の冒頭で移管する。
 """
 
 from __future__ import annotations
@@ -43,6 +48,7 @@ from hakoniwa_core.economy import (
     facility_entity,
     funds,
     household,
+    shares,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy import households as hh
@@ -50,7 +56,7 @@ from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, IslandState, WorldState
-from hakoniwa_core.trade import abroad, policy
+from hakoniwa_core.trade import abroad, island_state, policy
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS, part, to_basis
@@ -58,6 +64,9 @@ from hakoniwa_core.units import BASIS, part, to_basis
 HOUSEHOLD_LAYERS = (OWNERS, ENGINEERS, GENERAL)
 STAT_HOUSEHOLDS = "fx.holdings.households"
 STAT_FIRMS = "fx.holdings.firms"
+LIQUIDATION = (
+    "fx_liquidation"  # island.ext["trade"]: 清算済み企業 → [[通貨, 帰属先, 額, 仕訳種別], ...]
+)
 MAX_WINDDOWN_TURNS = 3  # 施設ゼロの民営企業が外貨売却を待つ最大ターン数
 
 
@@ -69,9 +78,24 @@ def enabled(config: GameConfig) -> bool:
         return False
 
 
+def _read_trade_state(island: IslandState) -> dict[str, object] | None:
+    """島の貿易状態を副作用なし（setdefault なし）で読む。"""
+    state = island.ext.get("trade")
+    return state if isinstance(state, dict) else None
+
+
+def _read_fx(island: IslandState) -> dict[str, dict[str, list[int]]]:
+    """島の外貨持ち高テーブルを副作用なし（setdefault なし）で読む。"""
+    state = _read_trade_state(island)
+    if state is None:
+        return {}
+    held = state.get("fx")
+    return held if isinstance(held, dict) else {}
+
+
 def value_of(island: IslandState, entity: str) -> int:
     """主体 entity が持つ全外貨の、今の為替レートでの自国通貨評価額合計。"""
-    held = fxmoney.holdings(island).get(entity)
+    held = _read_fx(island).get(entity)
     if not held:
         return 0
     total = 0
@@ -83,7 +107,7 @@ def value_of(island: IslandState, entity: str) -> int:
 
 def has_sellable_fx(island: IslandState, entity: str) -> bool:
     """主体 entity が自国通貨で 1 以上に換算される外貨を持っているか。"""
-    held = fxmoney.holdings(island).get(entity)
+    held = _read_fx(island).get(entity)
     if not held:
         return False
     return any(
@@ -121,6 +145,8 @@ def pick_currency(
     if not enabled(config):
         return None, 0.0
     if policy.capital_controls(island, defs) != policy.FREE:
+        return None, 0.0
+    if debt.market_closed(island, config, turn):
         return None, 0.0
     settings = config.get("fx.foreign_deposits")
     margin = float(settings["margin"])
@@ -200,8 +226,9 @@ def _entity_want(
 ) -> int:
     """主体 entity が選択通貨 pick で持ちたい外貨額（外貨建て整数）。
 
-    - 自国通貨がバッファ ``buf`` を下回るとき: 非選択通貨の売却見込みを差し引いても足りない分だけ
-      ``pick`` を売り戻す（生活費・運転資金の確保）。
+    - 自国通貨がバッファ ``buf`` を下回るとき: 買い手の有無が分からない非選択通貨の評価額には
+      頼らず、不足額 ``buf - home_cash`` を値幅下端で換算した分だけ ``pick`` を売り戻す
+      （生活費・運転資金の確保）。
     - 自国通貨がバッファ以上のとき: 目標評価額に届かなければ ``step_basis`` と余剰資金の範囲で
       値幅の上端換算にて買い増し、既に目標以上なら為替上昇による評価増でも売り戻さず
       ``have`` を保つ。
@@ -209,15 +236,12 @@ def _entity_want(
     home_cash = funds.available(island, Payer(entity))
     fx_total = value_of(island, entity)
     have = fxmoney.holding(island, entity, pick)
-    pick_own = fxrates.to_own(island, pick, have)
-    other_fx_own = max(0, fx_total - pick_own)
     reference = fxrates.rate(island, pick)
 
     if home_cash < buf:
-        short_own = max(0, buf - home_cash - other_fx_own)
-        if short_own <= 0:
-            return have
-        sell_fx = min(have, -(-short_own * BASIS // max(1, reference)))
+        short_own = buf - home_cash
+        low = max(1, auction.band(reference, width)[0])
+        sell_fx = min(have, -(-short_own * BASIS // low))
         return max(0, have - sell_fx)
 
     pool = max(0, home_cash + fx_total - buf)
@@ -283,26 +307,254 @@ def private_needs(
     return out
 
 
-def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) -> None:
-    """消滅した企業や人数 0・消滅した家計層に残った外貨を引き継ぐ（為替の段の冒頭）。
+def _allocate_fx_entries(
+    island: IslandState,
+    currencies: list[tuple[int, int]],
+    wages_owed: dict[str, int],
+    tax_owed: list[int],
+    deficiency_owed: dict[str, int],
+    shareholders: dict[str, int],
+    rotate: int,
+) -> list[list[object]]:
+    """外貨残高 [(通貨, 額)] を、既存の清算順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）で
+    配分した [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。充当した債権額は引数の残高から差し引く。"""
+    out: list[list[object]] = []
+    for cur_id, amount in currencies:
+        rem = amount
+        if rem <= 0:
+            continue
+        rate = max(1, fxrates.rate(island, cur_id))
 
-    - 消滅済み民営企業 ``firm:<番号>`` の残余外貨は ``gov`` へ引き継ぐ（途中 OFF 後も整合を保つ）。
+        # 1. 未払い賃金
+        pos_w = {k: v for k, v in wages_owed.items() if v > 0}
+        total_w = sum(pos_w.values())
+        if total_w > 0 and rem > 0:
+            need_fx = min(rem, -(-total_w * BASIS // rate))
+            for holder, qty in shares.split(need_fx, pos_w, rotate):
+                if qty <= 0:
+                    continue
+                out.append([cur_id, holder, qty, "wage_arrears_paid"])
+                covered = fxrates.to_own(island, cur_id, qty)
+                left_w = max(0, wages_owed.get(holder, 0) - covered)
+                if left_w > 0:
+                    wages_owed[holder] = left_w
+                else:
+                    wages_owed.pop(holder, None)
+            if fxrates.to_own(island, cur_id, need_fx) >= total_w:
+                wages_owed.clear()
+            rem -= need_fx
+
+        # 2. 未払いの税
+        if tax_owed[0] > 0 and rem > 0:
+            need_fx = min(rem, -(-tax_owed[0] * BASIS // rate))
+            if need_fx > 0:
+                out.append([cur_id, ledger.GOV, need_fx, "tax_arrears_paid"])
+                tax_owed[0] = max(0, tax_owed[0] - fxrates.to_own(island, cur_id, need_fx))
+                rem -= need_fx
+
+        # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ）
+        pos_d = {k: v for k, v in deficiency_owed.items() if v > 0}
+        total_d = sum(pos_d.values())
+        if total_d > 0 and rem > 0:
+            need_fx = min(rem, -(-total_d * BASIS // rate))
+            for bank, qty in shares.split(need_fx, pos_d, rotate):
+                if qty <= 0:
+                    continue
+                dest = ledger.GOV if banks.is_failed(island, bank) else bank
+                out.append([cur_id, dest, qty, "foreclosure_recovery"])
+                covered = fxrates.to_own(island, cur_id, qty)
+                left_d = max(0, deficiency_owed.get(bank, 0) - covered)
+                if left_d > 0:
+                    deficiency_owed[bank] = left_d
+                else:
+                    deficiency_owed.pop(bank, None)
+            if fxrates.to_own(island, cur_id, need_fx) >= total_d:
+                deficiency_owed.clear()
+            rem -= need_fx
+
+        # 4. 残余は株主の名簿の株数割合で帰属
+        if rem > 0:
+            table = {k: v for k, v in shareholders.items() if v > 0}
+            if not table:
+                table = {ledger.GOV: 1}
+            for holder, qty in shares.split(rem, table, rotate):
+                if qty > 0:
+                    out.append([cur_id, holder, qty, "equity_return"])
+    return out
+
+
+def plan_liquidation(
+    island: IslandState,
+    number: int,
+    claims: dict[str, object],
+    deficiency: dict[str, int] | None,
+    rotate: int,
+) -> None:
+    """消滅する民営企業 number の残余外貨の帰属を、企業と株を消す直前に確定して記録する。
+
+    既存の弁済・株主分配の順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿）に従う。
+    同じターンに先に清算された別企業の帰属先がこの企業を指している場合も、同じ順で最終帰属先へ
+    連鎖的に付け替える。保有外貨も連鎖対象もなければ何も書き込まない。
+    """
+    name = co.entity(number)
+    raw_held = _read_fx(island).get(name) or {}
+    currencies = [
+        (int(key), int(amount))
+        for key, (amount, _) in sorted(raw_held.items(), key=lambda kv: int(kv[0]))
+        if int(amount) > 0
+    ]
+    trade_state = _read_trade_state(island)
+    existing_plans = trade_state.get(LIQUIDATION) if trade_state is not None else None
+    has_incoming = isinstance(existing_plans, dict) and any(
+        entry[1] == name for entries in existing_plans.values() for entry in entries
+    )
+    if not currencies and not has_incoming:
+        return
+
+    raw_wages = claims.get(arrears.WAGES)
+    wages_owed = (
+        {str(k): int(v) for k, v in raw_wages.items() if int(v) > 0}
+        if isinstance(raw_wages, dict)
+        else {}
+    )
+    raw_tax = claims.get(arrears.TAXES, 0)
+    tax_owed = [int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0]
+    deficiency_owed = (
+        {str(k): int(v) for k, v in deficiency.items() if int(v) > 0}
+        if isinstance(deficiency, dict)
+        else {}
+    )
+    shareholders = shares.holders(island, number)
+
+    plans = island_state(island).setdefault(LIQUIDATION, {})
+    if currencies:
+        allocated = _allocate_fx_entries(
+            island, currencies, wages_owed, tax_owed, deficiency_owed, shareholders, rotate
+        )
+        if allocated:
+            plans[name] = allocated
+
+    if has_incoming:
+        for src in sorted(list(plans)):
+            if src == name:
+                continue
+            entries = plans[src]
+            if not any(entry[1] == name for entry in entries):
+                continue
+            updated: list[list[object]] = []
+            for entry in entries:
+                if entry[1] != name:
+                    updated.append(entry)
+                    continue
+                cur_id, _, qty, _ = entry
+                updated.extend(
+                    _allocate_fx_entries(
+                        island,
+                        [(int(cur_id), int(qty))],
+                        wages_owed,
+                        tax_owed,
+                        deficiency_owed,
+                        shareholders,
+                        rotate,
+                    )
+                )
+            plans[src] = updated
+
+
+def _fallback_household(island: IslandState, prefer_owners: bool = False) -> str:
+    if prefer_owners and (island.economy.households.get(OWNERS) or {}).get("persons", 0) > 0:
+        return household(OWNERS)
+    if (island.economy.households.get(GENERAL) or {}).get("persons", 0) > 0:
+        return household(GENERAL)
+    return ledger.GOV
+
+
+def _resolve_target(world: WorldState, island: IslandState, dest: str) -> tuple[int, str]:
+    parsed = abroad.parse_holder(dest)
+    if parsed is not None:
+        if parsed[0] in world.islands:
+            return parsed
+        return (island.id, _fallback_household(island, prefer_owners=True))
+    if ledger.is_bank(dest):
+        if banks.is_failed(island, dest):
+            return (island.id, ledger.GOV)
+        return (island.id, dest)
+    if dest.startswith("hh:"):
+        layer = hh.layer_of(dest)
+        rec = island.economy.households.get(layer) if layer is not None else None
+        if rec is None or rec.get("persons", 0) <= 0:
+            return (island.id, _fallback_household(island, prefer_owners=False))
+        return (island.id, dest)
+    if co.is_firm(dest):
+        if str(co.number_of(dest)) not in island.economy.firms:
+            return (island.id, _fallback_household(island, prefer_owners=True))
+        return (island.id, dest)
+    return (island.id, dest)
+
+
+def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) -> None:
+    """清算済み企業の残余外貨を移管し、孤児外貨や 0 人家計層の外貨を整合回収する（為替の段冒頭）。
+
+    - 清算時に ``plan_liquidation`` が確定した帰属計画（未払い賃金 → 未払いの税 → 担保割れの不足 →
+      株主）に従い、残余外貨を移管する（途中 OFF 後も整合を保つ）。
+    - 計画外で消滅済み民営企業 ``firm:<番号>`` に残った外貨があれば、資本家階級（不在なら一般層や
+      政府）へ ``equity_return`` で引き継ぐ。
     - 外貨預金が有効なとき、存在しないまたは人数 0 の家計層 ``hh:<層>`` に残った外貨は
       ``hh:general``（不在なら ``gov``）へ ``layer_transfer`` で引き継ぐ。
     """
-    held_table = fxmoney.holdings(island)
+    state = _read_trade_state(island)
+    plans = state.get(LIQUIDATION) if state is not None else None
+    if isinstance(plans, dict) and plans:
+        for entity in sorted(list(plans)):
+            entries = plans.pop(entity, [])
+            for entry in entries:
+                if not isinstance(entry, (list, tuple)) or len(entry) != 4:
+                    continue
+                cur_id = int(entry[0])
+                dest = str(entry[1])
+                plan_amt = int(entry[2])
+                kind = str(entry[3])
+                if plan_amt <= 0 or cur_id not in world.islands:
+                    continue
+                move = min(plan_amt, fxmoney.holding(island, entity, cur_id))
+                if move <= 0:
+                    continue
+                target = _resolve_target(world, island, dest)
+                if target == (island.id, entity):
+                    continue
+                if (
+                    kind == "foreclosure_recovery"
+                    and target[0] == island.id
+                    and ledger.is_bank(target[1])
+                ):
+                    book_val = 0
+                else:
+                    book_val = fxmoney.cost_of(island, entity, cur_id, move)
+                fxmoney.transfer(
+                    world,
+                    cur_id,
+                    (island.id, entity),
+                    target,
+                    move,
+                    kind,
+                    book_val,
+                )
+        if not plans and state is not None:
+            state.pop(LIQUIDATION, None)
+
+    held_table = _read_fx(island)
     if not held_table:
         return
     is_on = enabled(config)
-    general_ok = (island.economy.households.get(GENERAL) or {}).get("persons", 0) > 0
-    hh_dest = household(GENERAL) if general_ok else ledger.GOV
+    hh_dest = _fallback_household(island, prefer_owners=False)
+    firm_dest = _fallback_household(island, prefer_owners=True)
 
     for entity in sorted(list(held_table)):
-        dest: str | None = None
+        dest_ent: str | None = None
         kind = ""
         if co.is_firm(entity):
             if str(co.number_of(entity)) not in island.economy.firms:
-                dest, kind = ledger.GOV, "equity_return"
+                dest_ent, kind = firm_dest, "equity_return"
         elif is_on and entity.startswith("hh:"):
             layer = hh.layer_of(entity)
             if layer is None:
@@ -310,8 +562,8 @@ def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) 
             rec = island.economy.households.get(layer)
             if rec is None or rec.get("persons", 0) <= 0:
                 if entity != hh_dest:
-                    dest, kind = hh_dest, "layer_transfer"
-        if dest is None:
+                    dest_ent, kind = hh_dest, "layer_transfer"
+        if dest_ent is None:
             continue
         for key, (amount, book_val) in sorted(list(held_table.get(entity, {}).items())):
             if amount <= 0 or int(key) not in world.islands:
@@ -320,7 +572,7 @@ def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) 
                 world,
                 int(key),
                 (island.id, entity),
-                (island.id, dest),
+                (island.id, dest_ent),
                 amount,
                 kind,
                 book_val,
@@ -333,7 +585,7 @@ def write_stats(island: IslandState, config: GameConfig) -> None:
         return
     hh_total = 0
     firm_total = 0
-    for entity in fxmoney.holdings(island):
+    for entity in _read_fx(island):
         if entity.startswith("hh:"):
             hh_total += value_of(island, entity)
         elif co.is_firm(entity):
