@@ -11,7 +11,12 @@
 - 国債ストックではなく直近12ターンの新規有効マネタイゼーション・フローを年 GDP で割って見る。
 - 独立中央銀行の通常の買いオペは除外し、借り換え買い支え（BK-29）および非独立中央銀行の
   流通市場買いオペは、実績インフレ率が目標以下のあいだ係数 0 とする。
+- 独立中央銀行が保有国債を純売りした場合も、窓内に残る過去の買い支え等の有効フローおよび
+  当月の買い支え寄与の合計を上限として 100% 控除する（除外した通常オペの売り戻しだけで
+  負の残高を作らない）。
 - 有効マネタイゼーション対年 GDP 比が ``monetization_threshold`` 以下のあいだは 0 とする。
+- 記録時のターン番号を保持し、12 ターン暦窓外の履歴を落とすとともに、OFF 等の空白後の
+  再開時は適応成分をその時点の観測値から初期化する。
 
 Step 3a の段階では算出と記録のみを行い、経済挙動や UI には影響しない。
 """
@@ -61,8 +66,10 @@ def _read_flow(island: IslandState, scratch_key: str, stat_key: str) -> int:
     return max(0, int(raw))
 
 
-def components(island: IslandState) -> dict[str, float] | None:
-    """記録済みの予想インフレ率と内訳を返す（未記録なら None）。"""
+def components(island: IslandState, config: GameConfig | None = None) -> dict[str, float] | None:
+    """記録済みの予想インフレ率と内訳を返す（未記録または config 指定で切なら None）。"""
+    if config is not None and not enabled(config):
+        return None
     state = island.economy.ext.get(KEY)
     if not isinstance(state, dict) or "value" not in state:
         return None
@@ -78,9 +85,9 @@ def components(island: IslandState) -> dict[str, float] | None:
     }
 
 
-def expected_inflation(island: IslandState, config: GameConfig | None = None) -> float:
+def expected_inflation(island: IslandState, config: GameConfig) -> float:
     """島が参照する予想インフレ率（年率）。既定切または未記録時は実績インフレ率を返す。"""
-    if config is not None and not enabled(config):
+    if not enabled(config):
         return inflation(island.economy)
     state = island.economy.ext.get(KEY)
     if isinstance(state, dict):
@@ -90,10 +97,32 @@ def expected_inflation(island: IslandState, config: GameConfig | None = None) ->
     return inflation(island.economy)
 
 
-def update(island: IslandState, config: GameConfig) -> dict[str, float] | None:
+def _prune_mon_history(raw_hist: object, turn: int) -> list[list[int]]:
+    """直近 YEAR ターン窓 [turn - YEAR + 1, turn - 1] に収まる [turn, eff_mon] のみを残す。"""
+    if not isinstance(raw_hist, list):
+        return []
+    start_after = turn - YEAR
+    out: list[list[int]] = []
+    for item in raw_hist:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            continue
+        t, amt = item[0], item[1]
+        if (
+            isinstance(t, int)
+            and not isinstance(t, bool)
+            and isinstance(amt, int)
+            and not isinstance(amt, bool)
+            and start_after < t < turn
+        ):
+            out.append([t, amt])
+    return out
+
+
+def update(island: IslandState, config: GameConfig, turn: int) -> dict[str, float] | None:
     """予想インフレ率を更新して economy.ext と stats に記録する。切なら何もしない。"""
     if not enabled(config):
         return None
+    turn = int(turn)
 
     settings = config.get("inflation_expectations")
     pi_star = float(config.get("central_bank.inflation_target"))
@@ -138,36 +167,51 @@ def update(island: IslandState, config: GameConfig) -> dict[str, float] | None:
 
     prev = island.economy.ext.get(KEY)
     prev_adaptive = _finite_number(prev.get("adaptive")) if isinstance(prev, dict) else None
-    if prev_adaptive is not None:
+    prev_turn = prev.get("turn") if isinstance(prev, dict) else None
+    continuous = (
+        prev_adaptive is not None
+        and isinstance(prev_turn, int)
+        and not isinstance(prev_turn, bool)
+        and prev_turn == turn - 1
+    )
+    if continuous:
         alpha = max(0.0, min(1.0, float(settings["adaptive_speed"])))
         adaptive = (1.0 - alpha) * prev_adaptive + alpha * target_adapt
     else:
-        # 初回または旧セーブから途中 ON にしたターンは段差を抑えるため直接初期化する
+        # 初回、旧セーブ、または OFF 空白を挟んだ再開時は観測値から直接初期化する
         adaptive = target_adapt
     adaptive = round(_clip(adaptive, min_rate, max_rate), 6)
 
     # 3. マネタイゼーション成分（直近12ターンの有効マネタイゼーション対年GDP比）
     underwritten = _read_flow(island, "underwritten", "bonds.underwritten")
+    backstop = _read_flow(island, "backstop", "bonds.backstop")
     cb_bought = _read_flow(island, "cb_bought", "bonds.cb_bought")
     cb_sold = _read_flow(island, "cb_sold", "bonds.cb_sold")
     cb_net_buy = cb_bought - cb_sold
 
+    raw_hist = prev.get("mon_history", []) if isinstance(prev, dict) else []
+    pruned_hist = _prune_mon_history(raw_hist, turn)
+
     over = max(0.0, pi_yoy - pi_star)
     over_w = over / (over + decay)
     if island.policy.cb_independent:
-        eff_mon = round(underwritten * over_w)
+        backstop_contrib = round(underwritten * over_w)
+        if cb_net_buy < 0:
+            prev_pos = max(0, sum(amt for _, amt in pruned_hist))
+            absorb = min(-cb_net_buy, prev_pos + backstop_contrib)
+            eff_mon = backstop_contrib - absorb
+        else:
+            eff_mon = backstop_contrib
     else:
+        backstop_eff = min(underwritten, backstop)
+        direct = underwritten - backstop_eff
         qe_part = round(cb_net_buy * over_w) if cb_net_buy > 0 else cb_net_buy
-        eff_mon = underwritten + qe_part
+        eff_mon = direct + round(backstop_eff * over_w) + qe_part
 
-    raw_hist = prev.get("mon_history", []) if isinstance(prev, dict) else []
-    mon_history = [
-        *(int(x) for x in raw_hist if isinstance(x, (int, float)) and not isinstance(x, bool)),
-        int(eff_mon),
-    ][-YEAR:]
+    mon_history = [*pruned_hist, [turn, int(eff_mon)]]
 
     gdp_year = annual_gdp(island.economy)
-    mon_total = max(0, sum(mon_history))
+    mon_total = max(0, sum(amt for _, amt in mon_history))
     mon_ratio = round(min(1000.0, mon_total / gdp_year), 6) if gdp_year > 0 else 0.0
     threshold = max(0.0, float(settings["monetization_threshold"]))
     weight = max(0.0, float(settings["monetization_weight"]))
@@ -177,6 +221,7 @@ def update(island: IslandState, config: GameConfig) -> dict[str, float] | None:
     value = round(_clip(adaptive + monetization, min_rate, max_rate), 6)
     observed_r = round(observed, 6)
     island.economy.ext[KEY] = {
+        "turn": turn,
         "value": value,
         "adaptive": adaptive,
         "monetization": monetization,

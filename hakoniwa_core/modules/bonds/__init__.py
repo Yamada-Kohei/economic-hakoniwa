@@ -374,6 +374,7 @@ class Bonds(WorldStage):
         _add_flow(island, ledger.CB, short)
         stats = island.scratch.setdefault("bond_stats", {})
         stats["underwritten"] = stats.get("underwritten", 0) + short
+        stats["backstop"] = stats.get("backstop", 0) + short
         island.log.append(LogEntry("bonds_backstop", {"amount": short, "term": term}))
 
     def _pay(self, island: IslandState, ctx: StageContext, payer: Payer) -> None:
@@ -539,6 +540,8 @@ class Bonds(WorldStage):
             _add_flow(island, ledger.CB, underwrite)
             stats = island.scratch.setdefault("bond_stats", {})
             stats["underwritten"] = stats.get("underwritten", 0) + underwrite
+            if not by_policy:
+                stats["backstop"] = stats.get("backstop", 0) + underwrite
         if sold:
             self._set_yield(island, ctx, turns, rate)
         island.log.append(

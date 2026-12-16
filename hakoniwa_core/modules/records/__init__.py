@@ -244,7 +244,7 @@ class Records(IslandStage):
         economy.finance["unemployment"] = stats["unemployment"]
         year = annual_gdp(economy)
         stats["debt_ratio"] = stats["debt"] / year if year else 0.0
-        expectations.update(island, config)
+        expectations.update(island, config, ctx.turn)
         fiscal = self._fiscal(island)
         for kind, amount in sorted(fiscal.items()):
             stats[f"fiscal.{kind}"] = amount

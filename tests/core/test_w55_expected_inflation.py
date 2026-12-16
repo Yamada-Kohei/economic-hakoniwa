@@ -17,8 +17,11 @@ from hakoniwa_core.economy.debt import annual_gdp
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.game import Game, load_game
 from hakoniwa_core.modules import build_registry
+from hakoniwa_core.modules.bonds import CUT, UNDERWRITE, Bonds
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.state.serialize import world_to_dict
 from hakoniwa_core.turn import Engine
+from hakoniwa_core.turn.context import StageContext
 from tests.core.test_rules import make_island, with_economy
 
 
@@ -93,12 +96,12 @@ def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game) -> None
                 expectations.STAT_MONETIZATION_RATIO,
             ):
                 assert stat_key not in island.stats
-            assert expectations.components(island) is None
+            assert expectations.components(island, game.config) is None
             assert expectations.expected_inflation(island, game.config) == inflation(island.economy)
 
 
 def test_enabled_does_not_alter_economic_outcomes(game: Game, on_game: Game) -> None:
-    """Step 3a を ON にしても経済実態・会計は OFF と完全一致し、4 統計と恒等式が揃う。"""
+    """Step 3a を ON にしても全島の保存状態・統計が OFF と完全一致し、4 統計と恒等式が揃う。"""
     sc = measure.SCENARIOS["small"]
     w_off = generate_world(1, sc.islands, game.config, game.defs)
     w_on = generate_world(1, sc.islands, on_game.config, on_game.defs)
@@ -112,25 +115,28 @@ def test_enabled_does_not_alter_economic_outcomes(game: Game, on_game: Game) -> 
     min_rate = float(s_cfg["min_rate"])
     max_rate = float(s_cfg["max_rate"])
 
+    stat_keys = {
+        expectations.STAT_VALUE,
+        expectations.STAT_ADAPTIVE,
+        expectations.STAT_MONETIZATION,
+        expectations.STAT_MONETIZATION_RATIO,
+    }
+
+    off_dict = world_to_dict(w_off)
+    on_dict_stripped = world_to_dict(w_on)
+    for isl_d in on_dict_stripped["islands"]:
+        isl_d["economy"]["ext"].pop(expectations.KEY, None)
+    assert on_dict_stripped == off_dict
+
     for iid in w_off.island_ids():
         off_i = w_off.islands[iid]
         on_i = w_on.islands[iid]
-        for key in (
-            "cpi",
-            "gdp",
-            "debt",
-            "bonds.central_bank",
-            "bonds.underwritten",
-            "money.deposits",
-            "money.central_bank",
-            "population",
-        ):
-            assert on_i.stats.get(key) == off_i.stats.get(key)
-        assert on_i.economy.prices == off_i.economy.prices
-        assert dict(on_i.accounts) == dict(off_i.accounts)
+        on_stats_stripped = {k: v for k, v in on_i.stats.items() if k not in stat_keys}
+        assert on_stats_stripped == off_i.stats
 
         assert expectations.KEY in on_i.economy.ext
-        comp = expectations.components(on_i)
+        assert on_i.economy.ext[expectations.KEY]["turn"] == 24
+        comp = expectations.components(on_i, on_game.config)
         assert comp is not None
         assert on_i.stats[expectations.STAT_VALUE] == comp["value"]
         assert on_i.stats[expectations.STAT_ADAPTIVE] == comp["adaptive"]
@@ -149,7 +155,7 @@ def test_adaptive_momentum_anchor_and_deanchoring(game: Game, on_game: Game) -> 
 
     # 1. 12 ターン以下は観測インフレ 0.0
     short = _setup_island(game, independent=False, cpi_history=[100.0 + i * 5 for i in range(12)])
-    res_short = expectations.update(short, cfg)
+    res_short = expectations.update(short, cfg, turn=1)
     assert res_short is not None
     assert res_short["observed"] == 0.0
     assert res_short["adaptive"] == 0.0
@@ -157,26 +163,26 @@ def test_adaptive_momentum_anchor_and_deanchoring(game: Game, on_game: Game) -> 
     # 2. 直近 3 ターンの急加速で observed > inflation(economy) となる
     accel_cpi = [100.0] * 10 + [110.0, 121.0, 133.1]
     accel = _setup_island(game, independent=False, cpi_history=accel_cpi)
-    res_accel = expectations.update(accel, cfg)
+    res_accel = expectations.update(accel, cfg, turn=1)
     assert res_accel is not None
     assert res_accel["observed"] > inflation(accel.economy)
 
     # 3. 独立中銀の目標付近・低インフレ（-2%）では目標 0.02 に向けてアンカーされ、
     #    高インフレ（+50%）ではアンカーが剥落して実績へ追随する
     defl = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [98.0])
-    res_defl = expectations.update(defl, cfg)
+    res_defl = expectations.update(defl, cfg, turn=1)
     assert res_defl is not None
     assert res_defl["adaptive"] > res_defl["observed"]
 
     high_cpi = [100.0 * (1.5 ** (i / 12)) for i in range(13)]
     high_ind = _setup_island(game, independent=True, cpi_history=high_cpi)
-    res_high_ind = expectations.update(high_ind, cfg)
+    res_high_ind = expectations.update(high_ind, cfg, turn=1)
     assert res_high_ind is not None
     assert abs(res_high_ind["adaptive"] - res_high_ind["observed"]) < 0.02
 
     # 4. 非独立中銀ではアンカー重み 0 で目標から外れてもそのまま追随する
     non_ind = _setup_island(game, independent=False, cpi_history=[100.0] * 12 + [98.0])
-    res_non_ind = expectations.update(non_ind, cfg)
+    res_non_ind = expectations.update(non_ind, cfg, turn=1)
     assert res_non_ind is not None
     assert res_non_ind["adaptive"] == res_non_ind["observed"]
 
@@ -190,39 +196,39 @@ def test_japan_style_guards_prevent_monetization_spike(game: Game, on_game: Game
     # 独立中銀 + 低インフレ(0%, +2%) + 大量買いオペ + BK-29 買い支え(年 GDP の 20%)
     for end_cpi in (100.0, 102.0):
         isl = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [end_cpi], gdp=gdp)
-        for _ in range(12):
+        for turn in range(1, 13):
             isl.scratch["bond_stats"] = {
                 "underwritten": int(year_gdp * 0.20 / 12),
                 "cb_bought": int(year_gdp * 0.50 / 12),
                 "cb_sold": 0,
             }
-            res = expectations.update(isl, cfg)
+            res = expectations.update(isl, cfg, turn=turn)
             assert res is not None
         assert res["monetization_ratio"] == 0.0
         assert res["monetization"] == 0.0
 
     # 非独立中銀 + 低インフレ(+1%) + 日銀型 QE (cb_bought = 年 GDP の 30%, underwritten = 0)
     boj = _setup_island(game, independent=False, cpi_history=[100.0] * 12 + [101.0], gdp=gdp)
-    for _ in range(12):
+    for turn in range(1, 13):
         boj.scratch["bond_stats"] = {
             "underwritten": 0,
             "cb_bought": int(year_gdp * 0.30 / 12),
             "cb_sold": 0,
         }
-        res_boj = expectations.update(boj, cfg)
+        res_boj = expectations.update(boj, cfg, turn=turn)
         assert res_boj is not None
     assert res_boj["monetization_ratio"] == 0.0
     assert res_boj["monetization"] == 0.0
 
     # 非独立中銀 + 平時の小規模引き受け (12T 合計 = 年 GDP の 4% <= 5% 閾値)
     small_uw = _setup_island(game, independent=False, cpi_history=[100.0] * 13, gdp=gdp)
-    for _ in range(12):
+    for turn in range(1, 13):
         small_uw.scratch["bond_stats"] = {
             "underwritten": int(year_gdp * 0.04 / 12),
             "cb_bought": 0,
             "cb_sold": 0,
         }
-        res_small = expectations.update(small_uw, cfg)
+        res_small = expectations.update(small_uw, cfg, turn=turn)
         assert res_small is not None
     assert res_small["monetization_ratio"] <= 0.05
     assert res_small["monetization"] == 0.0
@@ -236,66 +242,66 @@ def test_fiscal_monetization_triggers_and_decays(game: Game, on_game: Game) -> N
 
     # 1. 非独立中銀で直接引き受け毎ターン月 GDP の 50% (CPI=0% のままでも 2T 目で閾値超え)
     isl = _setup_island(game, independent=False, cpi_history=[100.0] * 13, gdp=gdp)
-    for turn in range(12):
+    for turn in range(1, 13):
         isl.scratch["bond_stats"] = {"underwritten": gdp // 2, "cb_bought": 0, "cb_sold": 0}
-        res = expectations.update(isl, cfg)
+        res = expectations.update(isl, cfg, turn=turn)
         assert res is not None
-        if turn >= 1:
+        if turn >= 2:
             assert res["monetization"] > 0.0
     assert res["monetization_ratio"] == pytest.approx(0.5, abs=1e-6)
     assert res["monetization"] == pytest.approx(0.225, abs=1e-6)
 
     # 2. 独立中銀へ切り替えて引き受けを止めると 12 ターン後に 0.0 へ減衰する
     isl.policy.cb_independent = True
-    for _ in range(12):
+    for turn in range(13, 25):
         isl.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
-        res = expectations.update(isl, cfg)
+        res = expectations.update(isl, cfg, turn=turn)
         assert res is not None
     assert res["monetization_ratio"] == 0.0
     assert res["monetization"] == 0.0
 
     # 3. 非独立中銀 + 高インフレ (+12%) での流通市場純買い入れは over_w = 2/3 で算入
     qe_high = _setup_island(game, independent=False, cpi_history=[100.0] * 12 + [112.0], gdp=gdp)
-    for _ in range(12):
+    for turn in range(1, 13):
         qe_high.scratch["bond_stats"] = {
             "underwritten": 0,
             "cb_bought": int(year_gdp * 0.30 / 12),
             "cb_sold": 0,
         }
-        res_qe = expectations.update(qe_high, cfg)
+        res_qe = expectations.update(qe_high, cfg, turn=turn)
         assert res_qe is not None
     assert res_qe["monetization_ratio"] == pytest.approx(0.20, abs=1e-4)
     assert res_qe["monetization"] == pytest.approx(0.075, abs=1e-4)
 
     # 4. 売りオペで引き受けを相殺・純和が負でも monetization == 0.0
     qt = _setup_island(game, independent=False, cpi_history=[100.0] * 13, gdp=gdp)
-    for _ in range(12):
+    for turn in range(1, 13):
         qt.scratch["bond_stats"] = {
             "underwritten": int(year_gdp * 0.10 / 12),
             "cb_bought": 0,
             "cb_sold": int(year_gdp * 0.20 / 12),
         }
-        res_qt = expectations.update(qt, cfg)
+        res_qt = expectations.update(qt, cfg, turn=turn)
         assert res_qt is not None
     assert res_qt["monetization_ratio"] == 0.0
     assert res_qt["monetization"] == 0.0
 
     # 5. 独立中銀でも高インフレ (+12%) + 大規模 BK-29 買い支え継続時は反応する
     bk29 = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [112.0], gdp=gdp)
-    for _ in range(12):
+    for turn in range(1, 13):
         bk29.scratch["bond_stats"] = {
             "underwritten": int(year_gdp * 0.30 / 12),
             "cb_bought": 0,
             "cb_sold": 0,
         }
-        res_bk = expectations.update(bk29, cfg)
+        res_bk = expectations.update(bk29, cfg, turn=turn)
         assert res_bk is not None
     assert res_bk["monetization_ratio"] == pytest.approx(0.20, abs=1e-4)
     assert res_bk["monetization"] > 0.05
 
 
 def test_edge_cases_old_save_and_snapshot_resume_digest(game: Game, on_game: Game) -> None:
-    """極端値・旧セーブ途中 ON・bond_stats/stats フォールバック・保存再開一致を確かめる。"""
+    """極端値・旧セーブ途中 ON・bond_stats/stats フォールバック・保存再開完全一致を確かめる。"""
     cfg = on_game.config
     s_cfg = cfg.get("inflation_expectations")
     min_rate, max_rate = float(s_cfg["min_rate"]), float(s_cfg["max_rate"])
@@ -309,7 +315,7 @@ def test_edge_cases_old_save_and_snapshot_resume_digest(game: Game, on_game: Gam
     )
     extreme.economy.gdp_history = []
     extreme.scratch["bond_stats"] = {"underwritten": 1_000_000}
-    res_ext = expectations.update(extreme, cfg)
+    res_ext = expectations.update(extreme, cfg, turn=1)
     assert res_ext is not None
     for val in res_ext.values():
         assert math.isfinite(val)
@@ -324,22 +330,22 @@ def test_edge_cases_old_save_and_snapshot_resume_digest(game: Game, on_game: Gam
         gdp=1_000_000,
     )
     assert expectations.KEY not in legacy.economy.ext
-    res_leg = expectations.update(legacy, cfg)
+    res_leg = expectations.update(legacy, cfg, turn=1)
     assert res_leg is not None
     assert res_leg["adaptive"] == pytest.approx(0.40, abs=0.02)
 
     # 3. bond_stats 不在時は island.stats へフォールバックし、bond_stats があればそちらを優先する
     fb = _setup_island(game, independent=False, cpi_history=[100.0] * 13, gdp=1_000_000)
     fb.stats["bonds.underwritten"] = 1_200_000  # 年 GDP の 10%
-    res_fb1 = expectations.update(fb, cfg)
+    res_fb1 = expectations.update(fb, cfg, turn=1)
     assert res_fb1 is not None
     assert res_fb1["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
     fb.scratch["bond_stats"] = {"underwritten": 2_400_000}
-    res_fb2 = expectations.update(fb, cfg)
+    res_fb2 = expectations.update(fb, cfg, turn=2)
     assert res_fb2 is not None
     assert res_fb2["monetization_ratio"] == pytest.approx(0.30, abs=1e-6)
 
-    # 4. ON のまま 24T 通し実行と 12T JSON 保存・再開 12T の world_digest が完全一致
+    # 4. ON のまま 24T 通し実行と 12T JSON 保存・再開 12T の digest・予想値・内訳・履歴が完全一致
     sc = measure.SCENARIOS["small"]
     w_full = generate_world(1, sc.islands, on_game.config, on_game.defs)
     for _ in range(24):
@@ -357,6 +363,172 @@ def test_edge_cases_old_save_and_snapshot_resume_digest(game: Game, on_game: Gam
         on_game.engine.run_turn(w_resumed)
 
     assert simulate.world_digest(w_full) == simulate.world_digest(w_resumed)
+    for iid in w_full.island_ids():
+        full_i = w_full.islands[iid]
+        res_i = w_resumed.islands[iid]
+        assert full_i.economy.ext[expectations.KEY] == res_i.economy.ext[expectations.KEY]
+        assert expectations.components(full_i, on_game.config) == expectations.components(
+            res_i, on_game.config
+        )
+        for stat_key in (
+            expectations.STAT_VALUE,
+            expectations.STAT_ADAPTIVE,
+            expectations.STAT_MONETIZATION,
+            expectations.STAT_MONETIZATION_RATIO,
+        ):
+            assert full_i.stats[stat_key] == res_i.stats[stat_key]
+
+
+def test_on_off_on_toggle_clears_stale_window_and_reinitializes_adaptive(
+    game: Game, on_game: Game
+) -> None:
+    """#8912: config 必須化、OFF 中の実績返却、ON→OFF→ON 時の窓剪定と適応再初期化。"""
+    gdp = 1_000_000
+    isl = _setup_island(
+        game,
+        independent=False,
+        cpi_history=[100.0 * (1.3 ** (i / 12)) for i in range(13)],
+        gdp=gdp,
+    )
+
+    # config 省略は禁止（TypeError）
+    with pytest.raises(TypeError):
+        expectations.expected_inflation(isl)  # type: ignore[call-arg]
+
+    # T1..12: ON で高インフレ(+30%) + 毎ターン月 GDP の 20% 引き受け
+    for turn in range(1, 13):
+        isl.scratch["bond_stats"] = {"underwritten": gdp // 5, "cb_bought": 0, "cb_sold": 0}
+        res = expectations.update(isl, on_game.config, turn=turn)
+        assert res is not None
+    assert res["adaptive"] == pytest.approx(0.30, abs=0.02)
+    assert res["monetization"] > 0.05
+    assert expectations.expected_inflation(isl, on_game.config) == res["value"]
+
+    # T13..25 (13 ターン OFF): 物価は安定 (0%) へ移る。OFF 中は保存済み予想値を返さず実績へ戻る
+    isl.economy.cpi_history = [130.0] * 13
+    isl.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
+    for turn in range(13, 26):
+        assert expectations.update(isl, game.config, turn=turn) is None
+        assert expectations.components(isl, game.config) is None
+        assert expectations.expected_inflation(isl, game.config) == pytest.approx(0.0, abs=1e-9)
+
+    # T26: 再開時は 12T 暦窓外の引き受けが落ち、adaptive も停止前 0.30 を引き継がず 0.0 へ初期化
+    res_resume = expectations.update(isl, on_game.config, turn=26)
+    assert res_resume is not None
+    assert res_resume["monetization_ratio"] == 0.0
+    assert res_resume["monetization"] == 0.0
+    assert res_resume["adaptive"] == 0.0
+    assert res_resume["value"] == 0.0
+    assert isl.economy.ext[expectations.KEY]["mon_history"] == [[26, 0]]
+
+    # 短い空白（5T OFF）では窓内ターンだけ残り窓外が落ち、adaptive も再開時観測から再初期化する
+    short_gap = _setup_island(
+        game,
+        independent=False,
+        cpi_history=[100.0 * (1.3 ** (i / 12)) for i in range(13)],
+        gdp=gdp,
+    )
+    for turn in range(1, 13):
+        short_gap.scratch["bond_stats"] = {"underwritten": gdp // 5, "cb_bought": 0, "cb_sold": 0}
+        expectations.update(short_gap, on_game.config, turn=turn)
+    short_gap.economy.cpi_history = [130.0] * 13
+    short_gap.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
+    # T13..17 OFF → T18 ON: 窓 [7, 18] なので T7..12 の 6 ターン分 (= 1.2M / 12M = 0.10) のみ残る
+    res_short_gap = expectations.update(short_gap, on_game.config, turn=18)
+    assert res_short_gap is not None
+    assert res_short_gap["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
+    assert res_short_gap["adaptive"] == 0.0
+    assert [t for t, _ in short_gap.economy.ext[expectations.KEY]["mon_history"]] == [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        18,
+    ]
+
+
+def test_non_independent_bk29_backstop_and_independent_net_sales(game: Game, on_game: Game) -> None:
+    """#8912 BK-29 分離（実 Bonds 経路含む）と #8914 独立中銀の純売り控除を確かめる。"""
+    cfg = on_game.config
+
+    # 1. 非独立中銀 + 低インフレ(+1%) で、Bonds._make_up と借り換え買い支え(bond_unsold=cut) は
+    #    backstop として分離記録され、monetization == 0.0 を保つ（直接引受とは区別）
+    world = generate_world(1, 3, cfg, on_game.defs)
+    market_isl = next(i for i in world.islands.values() if i.regime["economy"] == "market")
+    market_isl.policy.cb_independent = False
+    market_isl.policy.bond_unsold = CUT
+    market_isl.economy.cpi_history = [100.0] * 12 + [101.0]
+    market_isl.economy.gdp_history = [1_000_000] * 12
+    market_isl.economy.finance["default_turn"] = (
+        1  # 入札を閉じ、借り換えの売れ残り＝BK-29 を発火させる
+    )
+
+    bonds_stage = Bonds()
+    bonds_stage.world = world
+    bonds_stage.bids = {}
+    ctx = StageContext(
+        defs=on_game.defs,
+        config=cfg,
+        registry=on_game.registry,
+        formulas=on_game.engine.formulas,
+        turn=1,
+        seed=world.seed,
+        stage="bonds",
+        before=None,
+    )
+    bonds_stage._make_up(market_isl, ctx, 2_000_000)
+    bonds_stage.issue(market_isl, ctx, 3_000_000, "bond_1y", "bonds_refinanced")
+    assert market_isl.scratch["bond_stats"]["underwritten"] == 5_000_000
+    assert market_isl.scratch["bond_stats"]["backstop"] == 5_000_000
+    res_bk_nonind = expectations.update(market_isl, cfg, turn=1)
+    assert res_bk_nonind is not None
+    assert res_bk_nonind["monetization_ratio"] == 0.0
+    assert res_bk_nonind["monetization"] == 0.0
+
+    # 比較: 同じ非独立 + 低インフレ(+1%) でも policy=underwrite の直接引受なら算入される
+    market_isl.scratch.pop("bond_stats", None)
+    market_isl.policy.bond_unsold = UNDERWRITE
+    bonds_stage.issue(market_isl, ctx, 3_000_000, "bond_1y", "bonds_issued")
+    assert market_isl.scratch["bond_stats"]["underwritten"] == 3_000_000
+    assert market_isl.scratch["bond_stats"].get("backstop", 0) == 0
+    res_uw_nonind = expectations.update(market_isl, cfg, turn=2)
+    assert res_uw_nonind is not None
+    assert res_uw_nonind["monetization_ratio"] == pytest.approx(0.25, abs=1e-6)
+    assert res_uw_nonind["monetization"] > 0.0
+
+    # 2. #8914 数値例: 独立中銀・年 GDP=1,000・高インフレ(+12%, over_w=2/3)・
+    #    12T 窓に残る有効フロー=100 で monetization=0.025 (2.5pt) の翌月、純売り 60 で 0.0 に落ちる
+    ind = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [112.0], gdp=83)
+    ind.economy.gdp_history = [83] * 8 + [84] * 4  # 合計 1,000
+    assert annual_gdp(ind.economy) == 1_000
+    ind.scratch["bond_stats"] = {"underwritten": 150, "cb_bought": 0, "cb_sold": 0}
+    res_t1 = expectations.update(ind, cfg, turn=1)
+    assert res_t1 is not None
+    assert res_t1["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
+    assert res_t1["monetization"] == pytest.approx(0.025, abs=1e-6)
+
+    ind.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 60}
+    res_t2 = expectations.update(ind, cfg, turn=2)
+    assert res_t2 is not None
+    assert res_t2["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
+    assert res_t2["monetization"] == 0.0
+
+    # 3. 独立中銀で通常買いオペ(除外→0)の売り戻し(cb_sold=100)だけを行っても、
+    #    窓内正残高が 0 のため負の貯金を作らず、後続の有効買い支えを隠さない
+    omo_sell = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [112.0], gdp=83)
+    omo_sell.economy.gdp_history = [83] * 8 + [84] * 4
+    omo_sell.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 100, "cb_sold": 0}
+    expectations.update(omo_sell, cfg, turn=1)
+    omo_sell.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 100}
+    res_sell = expectations.update(omo_sell, cfg, turn=2)
+    assert res_sell is not None
+    assert omo_sell.economy.ext[expectations.KEY]["mon_history"] == [[1, 0], [2, 0]]
+    omo_sell.scratch["bond_stats"] = {"underwritten": 150, "cb_bought": 0, "cb_sold": 0}
+    res_after = expectations.update(omo_sell, cfg, turn=3)
+    assert res_after is not None
+    assert res_after["monetization"] == pytest.approx(0.025, abs=1e-6)
 
 
 def test_simulation_japan_vs_fiscal_monetization_divergence(on_game: Game) -> None:
@@ -371,7 +543,7 @@ def test_simulation_japan_vs_fiscal_monetization_divergence(on_game: Game) -> No
         }
         _drive(on_game, w, 36, extra=extra_fn, skip=skip)
         isl = next(iter(w.islands.values()))
-        comp = expectations.components(isl)
+        comp = expectations.components(isl, on_game.config)
         assert comp is not None
         assert annual_gdp(isl.economy) > 0
         return isl, comp
