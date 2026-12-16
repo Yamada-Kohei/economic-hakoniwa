@@ -53,7 +53,8 @@ FX_PREV = "merchant_fx_prev"  # 直前ターン終了時点の統合レートと
 SRC_DIRECT = "d"
 SRC_INVERSE = "i"
 _FOOD_KEY = "food_merchant"  # food_merchant.KEY（循環参照回避用）
-FOOD_FX_ANCHOR_CPI = "fx_anchor_cpi"  # 為替初接続時に滞在中の食料商人が引き継ぐ来訪時 CPI
+FOOD_FX_ANCHOR_CPI = "fx_anchor_cpi"  # 為替連動時に食料商人が来訪・初接続時点で固定する基準物価
+FOOD_FX_RATE = "fx_rate"  # 為替連動時に食料商人が来訪・初接続時点で固定する為替指数（× BASIS）
 
 
 def fx_linked_on(config: GameConfig) -> bool:
@@ -154,6 +155,7 @@ def update_fx(world: WorldState) -> None:
             food_state = state.get(_FOOD_KEY)
             if isinstance(food_state, dict) and food_state.get("active"):
                 food_state.setdefault(FOOD_FX_ANCHOR_CPI, float(food_state.get("cpi", 1.0)))
+                food_state.setdefault(FOOD_FX_RATE, BASIS)
         else:
             prev_index = float(state[FX_INDEX])
             state[FX_INDEX] = max(1e-9, prev_index * _chain_ratio(cur, state.get(FX_PREV)))
@@ -200,10 +202,11 @@ def local_price(
     island: IslandState,
     config: GameConfig,
     anchor: float | None = None,
+    rate: int | None = None,
 ) -> int:
     """商人の自国通貨建て単価。為替連動時は基準物価×連鎖為替を ``scale_price`` で一括丸めする。"""
     if fx_linked_on(config):
-        e = fx_rate(island)
+        e = fx_rate(island) if rate is None else rate
         if e is not None:
             base_cpi = anchor_cpi(island) if anchor is None else anchor
             return scale_price(base_price, mult * base_cpi * (e / BASIS))

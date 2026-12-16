@@ -1364,7 +1364,13 @@ class Market(IslandStage):
         books_by_good: dict[str, Book] = {}
         if trade.started(island):  # 物がないときの海外の食料商人が来るか（FX-73。W-239）
             hungry = self._anyone_hungry(island, ctx)
-            food_merchant.decide(island, hungry, ctx.turn, config.get("foreign_merchant.enabled"))
+            food_merchant.decide(
+                island,
+                hungry,
+                ctx.turn,
+                config.get("foreign_merchant.enabled"),
+                fx_linked=merchant.fx_linked_on(config),
+            )
         self._warehouse_orders(island, ctx, books_by_good)
         self._facility_orders(island, ctx, books_by_good, rates)
         self._services_orders(island, ctx, books_by_good, official)

@@ -19,7 +19,9 @@
   封鎖の強さの割合だけ少なく来る（FX-50）。
 - 値段: 今の海外の商人と同じく、その島の穀物の初めの値段 × foreign_merchant.multiplier × 島の物価
   （FX-59）。島の物価は来始めたターンの前の値で止める（飢饉で物価が上がり、商人の値段がそれを追って
-  つり上がらないように）。
+  つり上がらないように）。為替連動（`foreign_merchant.fx_linked: true`）のときは、来始めたターン
+  （滞在中に初めて為替が付いた場合はそのターン）の為替指数と基準物価を状態に止めて滞在中は固定し、
+  去って来直したときに新しい指数で止め直す。
 - 代金・計画経済の差額・売れ残りは今の海外の商人と同じ（modules/market の _trade_orders と精算）。
 - 品物は国の穀物の備蓄の財（food_reserve.good）。
 """
@@ -36,7 +38,8 @@ from hakoniwa_core.trade import island_state, merchant, qty_of_weight
 from hakoniwa_core.units import QUANTITY_SCALE, scale_price, to_milli
 
 KEY = "food_merchant"  # 島の貿易の状態の欄
-FX_ANCHOR_CPI = merchant.FOOD_FX_ANCHOR_CPI  # 為替初接続時に引き継ぐ来訪時 CPI
+FX_ANCHOR_CPI = merchant.FOOD_FX_ANCHOR_CPI  # 為替連動時に来訪・初接続時点で固定する基準物価
+FX_RATE = merchant.FOOD_FX_RATE  # 為替連動時に来訪・初接続時点で固定する連鎖為替指数（× BASIS）
 # 他の売り手の売れ残りは、島の食べる量（栄養）のこの割合までなら「ない」とみなす（層への取り分と
 # 注文の切り捨てで数単位欠ける分。飢えのわけの見分け food_short_reason の 1% と同じ）
 UNSOLD_SLACK = 0.01
@@ -60,9 +63,38 @@ def active(island: IslandState) -> bool:
     return bool(island_state(island).get(KEY, {}).get("active"))
 
 
-def decide(island: IslandState, hungry: bool, turn: int, enabled: bool = True) -> bool:
+def _lock_fx(island: IslandState, state: dict[str, Any]) -> tuple[float, int] | None:
+    """為替連動時に来訪ターン（または初接続ターン）の基準物価と為替指数を state に固定する。
+
+    すでに両方固定済みならその値を返し、滞在中の為替変動で値段をつり上げない（FX-73）。
+    一度も為替がない孤立島なら None を返す（状態に余計なキーを書かない）。"""
+    if FX_ANCHOR_CPI in state and FX_RATE in state:
+        return float(state[FX_ANCHOR_CPI]), int(state[FX_RATE])
+    fx_r = merchant.fx_rate(island)
+    if fx_r is None:
+        return None
+    if FX_ANCHOR_CPI in state:
+        anchor = float(state[FX_ANCHOR_CPI])
+    elif not merchant.has_fx_history(island):
+        anchor = float(state.get("cpi", 1.0))
+    else:
+        anchor = merchant.anchor_cpi(island)
+    locked_rate = int(state[FX_RATE]) if FX_RATE in state else int(fx_r)
+    state[FX_ANCHOR_CPI] = anchor
+    state[FX_RATE] = locked_rate
+    return anchor, locked_rate
+
+
+def decide(
+    island: IslandState,
+    hungry: bool,
+    turn: int,
+    enabled: bool = True,
+    fx_linked: bool = False,
+) -> bool:
     """市場の段の始めに、このターンに来るかを決めて状態に書く。hungry は前のターンに飢えた家計が
-    あったか。enabled は foreign_merchant.enabled（海外の商人を来させない設定なら来ない）。"""
+    あったか。enabled は foreign_merchant.enabled（海外の商人を来させない設定なら来ない）。
+    fx_linked が真なら来始めたターンの為替指数と基準物価も状態に固定する（FX-73）。"""
     state = state_of(island)
     seen = state.get("seen", {})
     clear = not seen.get("others_unsold", True)  # 記録のない島（初めのターン）は来ない
@@ -77,11 +109,15 @@ def decide(island: IslandState, hungry: bool, turn: int, enabled: bool = True) -
         state["since"] = turn
         state["cpi"] = seen.get("cpi", 1.0)  # 来始めたターンの前の物価で止める
         state.pop(FX_ANCHOR_CPI, None)
+        state.pop(FX_RATE, None)
+        if fx_linked:
+            _lock_fx(island, state)
     state["active"] = now
     if not now:
         state.pop("since", None)
         state.pop("cpi", None)
         state.pop(FX_ANCHOR_CPI, None)
+        state.pop(FX_RATE, None)
     return now
 
 
@@ -107,14 +143,10 @@ def offer(
         return None
     base = initial_prices(defs, config, island.resources).get(good, 1)
     mult = config.get("foreign_merchant.multiplier")
-    if merchant.uses_fx(island, config):
-        if FX_ANCHOR_CPI in state:
-            anchor: float | None = float(state[FX_ANCHOR_CPI])
-        elif not merchant.has_fx_history(island):
-            anchor = float(state.get("cpi", 1.0))
-        else:
-            anchor = None
-        price = merchant.local_price(base, mult, island, config, anchor=anchor)
+    locked = _lock_fx(island, state) if merchant.fx_linked_on(config) else None
+    if locked is not None:
+        anchor, locked_rate = locked
+        price = merchant.local_price(base, mult, island, config, anchor=anchor, rate=locked_rate)
     else:
         price = scale_price(base, mult * state.get("cpi", 1.0))
     return good, qty, price

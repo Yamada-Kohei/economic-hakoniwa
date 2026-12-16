@@ -14,10 +14,11 @@
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
-from hakoniwa_core import ledger, stock
+from hakoniwa_core import ledger, simulate, stock
 from hakoniwa_core.economy import Payer, books, funds, retail
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import plan as planning
@@ -597,6 +598,7 @@ def test_on_first_connect_add_remove_all_rejoin_and_staying_food_merchant_have_n
     merchant.update_fx(world)
     assert island_state(isl)[merchant.FX_ANCHOR_CPI] == pytest.approx(2.0)
     assert food_merchant.state_of(isl)[food_merchant.FX_ANCHOR_CPI] == pytest.approx(1.37)
+    assert food_merchant.state_of(isl)[food_merchant.FX_RATE] == BASIS
     assert merchant.offers(isl, game.defs, config, turn) == offers_iso
     assert merchant.bids(isl, game.defs, config, turn) == bids_iso
     assert merchant.multiplier(isl, config, turn) == pytest.approx(mult_iso)
@@ -631,8 +633,8 @@ def test_on_first_connect_add_remove_all_rejoin_and_staying_food_merchant_have_n
     }
     grain = food_merchant.good_of(config)
     base_grain = initial_prices(game.defs, config, isl.resources)[grain]
-    _, _, food_after_fx = food_merchant.offer(isl, game.defs, config, 0)
-    assert food_after_fx == scale_price(base_grain, mult * 1.37 * (fx_idx / BASIS))
+    # 滞在中の食料商人は FX-73 に従い初接続時の指数（BASIS）と基準物価（1.37）で固定される
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
 
     offers_pre_drop = merchant.offers(isl, game.defs, config, turn)
     bids_pre_drop = merchant.bids(isl, game.defs, config, turn)
@@ -647,7 +649,8 @@ def test_on_first_connect_add_remove_all_rejoin_and_staying_food_merchant_have_n
     assert merchant.bids(isl, game.defs, config, turn) == bids_pre_drop
     assert food_merchant.offer(isl, game.defs, config, 0) == food_pre_drop
 
-    # 別ペア 4（15000）で復帰したターンも据え置き、翌ターン +10%（16500）で連続連動
+    # 別ペア 4（15000）で復帰したターンも据え置き、翌ターン +10%（16500）で通常商人は連動するが、
+    # 滞在中の食料商人は引き続き来訪・初接続時の固定価格を維持する
     fxrates.rates(isl)["4"] = 15000
     assert merchant.offers(isl, game.defs, config, turn) == offers_pre_drop
     assert food_merchant.offer(isl, game.defs, config, 0) == food_pre_drop
@@ -659,16 +662,17 @@ def test_on_first_connect_add_remove_all_rejoin_and_staying_food_merchant_have_n
     merchant.update_fx(world)
     fx_idx2 = round((1.2**0.5) * 1.1 * BASIS)
     assert merchant.fx_rate(isl) == fx_idx2
-    _, _, food_rejoined = food_merchant.offer(isl, game.defs, config, 0)
-    assert food_rejoined == scale_price(base_grain, mult * 1.37 * (fx_idx2 / BASIS))
+    assert food_merchant.offer(isl, game.defs, config, 0) == food_iso
 
-    # 滞在中食料商人が去ると fx_anchor_cpi が削除され、その後新規来訪した食料商人は通常商人と同じ
-    # merchant_fx_anchor_cpi（2.0）を使う（飢饉時 CPI 5.0 を引き継がない）
+    # 滞在中食料商人が去ると fx_anchor_cpi・fx_rate が削除され、その後新規来訪した食料商人は
+    # 通常商人と同じ merchant_fx_anchor_cpi（2.0）と来訪時指数（fx_idx2）で固定される
     food_merchant.remember(isl, 0, False, 0, 5.0, None, False)
-    food_merchant.decide(isl, hungry=False, turn=turn + 1, enabled=True)
+    food_merchant.decide(isl, hungry=False, turn=turn + 1, enabled=True, fx_linked=True)
     assert food_merchant.FX_ANCHOR_CPI not in food_merchant.state_of(isl)
+    assert food_merchant.FX_RATE not in food_merchant.state_of(isl)
     food_merchant.remember(isl, 5 * QUANTITY_SCALE, False, 0, 5.0, None, False)
-    food_merchant.decide(isl, hungry=True, turn=turn + 2, enabled=True)
+    food_merchant.decide(isl, hungry=True, turn=turn + 2, enabled=True, fx_linked=True)
+    assert food_merchant.state_of(isl)[food_merchant.FX_RATE] == fx_idx2
     _, _, food_new = food_merchant.offer(isl, game.defs, config, 0)
     assert food_new == scale_price(base_grain, mult * 2.0 * (fx_idx2 / BASIS))
 
@@ -722,7 +726,9 @@ def test_on_midgame_enable_preserves_exact_quotes_and_rounding_order():
     assert merchant.bids(isl, game_on.defs, game_on.config, turn) == bids_off
     assert food_merchant.offer(isl, game_on.defs, game_on.config, 0) == food_off
 
-    # 次ターンに 15000 → 16500（+10%）で通常・滞在中食料商人とも為替のみ +10%
+    # 次ターンに 15000 → 16500（+10%）で通常商人は為替のみ +10% 連動するが、
+    # 滞在中の食料商人は FX-73 に従い途中 ON 時点の固定価格（food_off）を維持し、
+    # 去って来直したときに新指数 11000（と anchor 2.0）へ切り替わる
     fxrates.rates(isl)["2"] = 16500
     merchant.update_fx(world)
     assert merchant.fx_rate(isl) == 11000
@@ -731,10 +737,115 @@ def test_on_midgame_enable_preserves_exact_quotes_and_rounding_order():
     assert {g: p for g, _, p in merchant.offers(isl, game_on.defs, game_on.config, turn)} == {
         g: scale_price(base_reg[g], mult * 2.0 * 1.1) for g, _, _ in offers_off
     }
+    assert food_merchant.offer(isl, game_on.defs, game_on.config, 0) == food_off
+
     grain = food_merchant.good_of(game_on.config)
     base_grain = initial_prices(game_on.defs, game_on.config, isl.resources)[grain]
+    food_merchant.remember(isl, 0, False, 0, 4.0, None, False)
+    food_merchant.decide(isl, hungry=False, turn=turn + 1, enabled=True, fx_linked=True)
+    food_merchant.remember(isl, 5 * QUANTITY_SCALE, False, 0, 4.0, None, False)
+    food_merchant.decide(isl, hungry=True, turn=turn + 2, enabled=True, fx_linked=True)
     _, _, food_next = food_merchant.offer(isl, game_on.defs, game_on.config, 0)
-    assert food_next == scale_price(base_grain, mult * 1.33 * 1.1)
+    assert food_next == scale_price(base_grain, mult * 2.0 * 1.1)
+
+
+def test_on_food_merchant_locks_fx_at_arrival_across_doubling_snapshot_and_rearrival():
+    """FX-73（#8922・#8926・#8928）: 食料商人は来訪時の為替指数（例: 1.5）と anchor を固定し、
+    滞在中に為替指数が 2 倍へ動いても保存・再開を挟んでも値段が変わらず、去って来直したら
+    新しい指数で止め直す。既定切では固定キーを書かない。"""
+    game = _fx_game(enabled=True)
+    config = game.config
+    game_off = _fx_game(enabled=False)
+    world = generate_world(1, 2, config, game.defs)
+    isl = world.islands[1]
+    turn = 25
+    island_state(isl)["merchant_from"] = turn
+    isl.economy.cpi_history = [100.0, 200.0]
+
+    # 為替初接続（CPI=2.0 で anchor=2.0）のあと、為替指数を 1.5（15000）へ動かす
+    fxrates.rates(isl)["2"] = 10000
+    merchant.update_fx(world)
+    fxrates.rates(isl)["2"] = 15000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 15000
+    assert merchant.anchor_cpi(isl) == pytest.approx(2.0)
+
+    # 国内 CPI が 3.2 へ上がっている状態で食料商人が新規来訪
+    isl.economy.cpi_history = [100.0, 320.0]
+    food_merchant.remember(isl, 5 * QUANTITY_SCALE, False, 0, 3.2, None, False)
+    assert food_merchant.decide(isl, hungry=True, turn=turn, enabled=True, fx_linked=True)
+
+    st = food_merchant.state_of(isl)
+    assert st[food_merchant.FX_ANCHOR_CPI] == pytest.approx(2.0)
+    assert st[food_merchant.FX_RATE] == 15000
+
+    grain = food_merchant.good_of(config)
+    base_grain = initial_prices(game.defs, config, isl.resources)[grain]
+    mult = config.get("foreign_merchant.multiplier")
+    expected_arrival_price = scale_price(base_grain, mult * 2.0 * 1.5)
+    offer_at_arrival = food_merchant.offer(isl, game.defs, config, 0)
+    assert offer_at_arrival is not None
+    assert offer_at_arrival[2] == expected_arrival_price
+
+    # 滞在中に為替指数を 2 倍（1.5 → 3.0 = 30000）へ引き上げる
+    fxrates.rates(isl)["2"] = 30000
+    merchant.update_fx(world)
+    assert merchant.fx_rate(isl) == 30000
+    # 通常商人は 3.0 へ連動するが、滞在中の食料商人は来訪時 1.5 の値段から 1 円も変わらない
+    base_reg = initial_prices(game.defs, config, base_resources(isl))
+    reg_offers = dict((g, p) for g, _, p in merchant.offers(isl, game.defs, config, turn))
+    assert reg_offers["coal"] == scale_price(base_reg["coal"], mult * 2.0 * 3.0)
+    assert food_merchant.offer(isl, game.defs, config, 0) == offer_at_arrival
+
+    # 保存・再開（snapshot_dict JSON 往復）を挟んでも、固定指数 15000 と来訪時指値が維持される
+    payload = json.dumps(simulate.snapshot_dict(world), ensure_ascii=False)
+    resumed_world, _ = simulate.world_from_snapshot_dict(json.loads(payload))
+    resumed_isl = resumed_world.islands[1]
+    assert merchant.fx_rate(resumed_isl) == 30000
+    assert food_merchant.state_of(resumed_isl)[food_merchant.FX_RATE] == 15000
+    assert food_merchant.state_of(resumed_isl)[food_merchant.FX_ANCHOR_CPI] == pytest.approx(2.0)
+    assert food_merchant.offer(resumed_isl, game.defs, config, 0) == offer_at_arrival
+
+    # 再開後の滞在継続ターン（前ターン売れた）でも来訪時の指値が続く
+    food_merchant.remember(
+        resumed_isl, 5 * QUANTITY_SCALE, False, 1 * QUANTITY_SCALE, 3.8, None, False
+    )
+    assert food_merchant.decide(
+        resumed_isl, hungry=False, turn=turn + 1, enabled=True, fx_linked=True
+    )
+    offer_stay = food_merchant.offer(resumed_isl, game.defs, config, 0)
+    assert offer_stay is not None
+    assert offer_stay[2] == expected_arrival_price
+
+    # 一度去ると固定キーが消え、次の来訪で新しい指数 3.0（30000）が固定されて値段が更新される
+    food_merchant.remember(resumed_isl, 0, False, 0, 4.0, None, False)
+    assert not food_merchant.decide(
+        resumed_isl, hungry=False, turn=turn + 2, enabled=True, fx_linked=True
+    )
+    assert food_merchant.FX_RATE not in food_merchant.state_of(resumed_isl)
+    assert food_merchant.FX_ANCHOR_CPI not in food_merchant.state_of(resumed_isl)
+
+    food_merchant.remember(resumed_isl, 5 * QUANTITY_SCALE, False, 0, 4.0, None, False)
+    assert food_merchant.decide(
+        resumed_isl, hungry=True, turn=turn + 3, enabled=True, fx_linked=True
+    )
+    assert food_merchant.state_of(resumed_isl)[food_merchant.FX_RATE] == 30000
+    assert food_merchant.state_of(resumed_isl)[food_merchant.FX_ANCHOR_CPI] == pytest.approx(2.0)
+    offer_rearrival = food_merchant.offer(resumed_isl, game.defs, config, 0)
+    assert offer_rearrival is not None
+    expected_rearrival_price = scale_price(base_grain, mult * 2.0 * 3.0)
+    assert offer_rearrival[2] == expected_rearrival_price
+    assert expected_rearrival_price > expected_arrival_price
+
+    # 既定切（fx_linked=False）での来訪・提示では固定キーを書き込まない
+    world_off = generate_world(1, 2, game_off.config, game_off.defs)
+    isl_off = world_off.islands[1]
+    fxrates.rates(isl_off)["2"] = 15000
+    food_merchant.remember(isl_off, 5 * QUANTITY_SCALE, False, 0, 1.8, None, False)
+    assert food_merchant.decide(isl_off, hungry=True, turn=turn, enabled=True, fx_linked=False)
+    assert food_merchant.offer(isl_off, game_off.defs, game_off.config, 0) is not None
+    assert food_merchant.FX_RATE not in food_merchant.state_of(isl_off)
+    assert food_merchant.FX_ANCHOR_CPI not in food_merchant.state_of(isl_off)
 
 
 def test_on_source_switch_between_inverse_and_direct_does_not_jump():
