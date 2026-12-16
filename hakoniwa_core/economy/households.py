@@ -688,11 +688,15 @@ SHARES_WORTH = "owners_shares_worth"
 
 
 def wealth(island: IslandState, config: GameConfig, layer: str) -> int:
-    """層が取り崩すもとの財産: 預金。資産を持つ層（share を書いた層。資本家階級）は、持っている
-    民営の企業の株の値打ち（純資産。companies.owners_collateral）から株を担保にした借入の残高を
-    引いた分も足す（現実の資本家も財産全体から取り崩す。2026-11-03）。株の値打ちはターンに一度
-    だけ数える。"""
+    """層が取り崩すもとの財産: 預金（外貨預金が有効なら保有外貨の時価評価額も足す）。資産を持つ層
+    （share を書いた層。資本家階級）は、持っている民営の企業の株の値打ち（純資産。
+    companies.owners_collateral）から株を担保にした借入の残高を引いた分も足す（現実の資本家も財産
+    全体から取り崩す。2026-11-03）。株の値打ちはターンに一度だけ数える。"""
+    from hakoniwa_core.trade import deposits as fxdeposits
+
     deposits = ledger.money(island, household(layer))
+    if fxdeposits.enabled(config):
+        deposits += fxdeposits.value_of(island, household(layer))
     if "share" not in layers(config)[layer]:
         return deposits
     shares = island.scratch.get(SHARES_WORTH)

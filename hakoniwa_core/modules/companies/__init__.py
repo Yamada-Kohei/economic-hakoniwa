@@ -308,7 +308,11 @@ def _seized_claims_left(island: IslandState, name: str) -> bool:
 
 
 def dissolve(island: IslandState, ctx: StageContext) -> None:
-    """施設がなく、差し押さえの残りもない企業を消す（民営は預金を株主に返し、株を消す）。"""
+    """施設がなく、差し押さえの残りもない企業を消す（民営は預金を株主に返し、株を消す）。
+    売却できる外貨が残っている民営企業は、最大 MAX_WINDDOWN_TURNS ターンまで為替の市場での
+    売却を待ってから清算する。"""
+    from hakoniwa_core.trade import deposits as fxdeposits
+
     held = {co.firm_of(f) for f in island.facilities}
     owners = {
         f.economy["foreclosed"].get("owner")
@@ -317,11 +321,18 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
     }
     for key in sorted(island.economy.firms, key=int):
         number = int(key)
-        if number in held or co.entity(number) in owners:
-            continue
         rec = island.economy.firms[key]
+        if number in held or co.entity(number) in owners:
+            rec.pop("fx_winddown", None)
+            continue
         if rec[co.OWNER] == OWNER_PRIVATE:
             name = co.entity(number)
+            if fxdeposits.has_sellable_fx(island, name):
+                waited = int(rec.get("fx_winddown", 0)) + 1
+                if waited <= fxdeposits.MAX_WINDDOWN_TURNS:
+                    rec["fx_winddown"] = waited
+                    continue
+            rec.pop("fx_winddown", None)
             arrears.settle(island, Payer(name))
             arrears.write_off(island, name)
             # 担保割れの不足を預金で返せるだけ返し、残りは消える（FM-65。会社の清算）

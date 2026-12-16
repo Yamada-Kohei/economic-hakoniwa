@@ -423,11 +423,14 @@ def _own_worths(island: IslandState) -> dict[int, int]:
         unpaid = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
         value = banks.assets_of(island, f, name) - debt.get(name, 0) - unpaid
         worth[number] = worth.get(number, 0) + value
+    from hakoniwa_core.trade import deposits as fxdeposits
+
     raw: dict[int, int] = {}
     for key, rec in island.economy.firms.items():
         if rec[OWNER] == OWNER_PRIVATE:
             number = int(key)
-            raw[number] = spare(island, number) + worth.get(number, 0)
+            fx_value = fxdeposits.value_of(island, entity(number))
+            raw[number] = spare(island, number) + fx_value + worth.get(number, 0)
     return raw
 
 

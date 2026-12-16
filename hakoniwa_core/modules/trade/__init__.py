@@ -83,6 +83,7 @@ from hakoniwa_core.trade import (
     world_state,
 )
 from hakoniwa_core.trade import cells as route_cells
+from hakoniwa_core.trade import deposits as fxdeposits
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import orders as ship_orders
@@ -842,6 +843,7 @@ class _Round:
         # 貸し手の外貨や発行枠が競合したときは、島番号順に決済して枠から引く。
         for i in ids:
             island = self.world.islands[i]
+            fxdeposits.cleanup_orphans(self.world, island, self.config)
             # 主体 → 通貨 → [(要る額, 払ってよい一番高いレート。None は値幅の上端)]
             needs: dict[str, dict[int, list[tuple[int, int | None]]]] = {}
             floors: dict[str, dict[int, int]] = {}  # 主体 → 通貨 → 受け取ってよい一番低いレート
@@ -1225,6 +1227,15 @@ class _Round:
                 e = fxrates.rate(island, int(key))
                 low, _ = auction.band(e, width)
                 floors.setdefault(bank, {})[int(key)] = e - (e - low) // 2
+        for entity, currencies in sorted(
+            fxdeposits.private_needs(
+                self.world, self.defs, self.config, island, self.turn, width
+            ).items()
+        ):
+            payers[entity] = Payer(entity)
+            mine = needs.setdefault(entity, {})
+            for currency, amount in sorted(currencies.items()):
+                mine.setdefault(currency, []).append((amount, None))
 
     @staticmethod
     def _fx_orders(
@@ -3117,6 +3128,7 @@ class _Round:
             stats.setdefault(f"fx.volume.{key}", 0)
             stats.setdefault(f"fx.dealt.{key}", 0)
         stats["fx.holdings"] = fxmoney.total_value(island, fxrates.rates(island))
+        fxdeposits.write_stats(island, self.config)
         stats["fx.swap.borrowed"] = swap.debt_value(island)  # 融通で借りている額（自国通貨）
         stats["fx.swap.lent"] = swap.claims_value(island, foreign_only=False)
         stats["fx.swap.waived"] = swap.waived_value(island)  # 免除した利子の累計（貸し手。FX-82）

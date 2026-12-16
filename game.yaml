@@ -548,6 +548,21 @@ fx:
     ratio: 1.5
     guard_years: 3
     guard_share: 1
+  # W-55（C13 Step 4a）: 家計と民営企業の外貨預金（通貨逃避と還流。既定は切）。
+  # 資本取引が自由（free）な島で、自国の実質預金金利（預金金利 − 予想インフレ率）に対して
+  # 安全な相手通貨の実質保値（−相手の予想インフレ率 − 予想差を超える過去12か月の値下がり）が
+  # margin を超えるとき、生活費・運転資金の buffer_turns ヶ月分を超えた余剰資金から最大
+  # household_share / firm_share まで、1ターンに step ずつ外貨へ移す。自国の実質金利が回復
+  # したときや手元が buffer_turns を割ったときは為替市場で自国通貨へ戻す。
+  foreign_deposits:
+    enabled: false
+    margin: 0.02
+    full_spread: 0.20
+    household_share: 0.4
+    firm_share: 0.3
+    step: 0.05
+    household_buffer_turns: 6
+    firm_buffer_turns: 6
 
 # 海外の商人（フェーズ3-1）。島の市場で、決まった値段と1ターンの上限で売る（買わない）。港も船も
 # 為替も要らない。代金は島の外に出て消える（仕訳の種類 merchant）。
