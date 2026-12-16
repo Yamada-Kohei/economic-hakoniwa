@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import random
 
 import pytest
 
@@ -17,6 +18,7 @@ from hakoniwa_core.economy import (
     arrears,
     banks,
     expectations,
+    funds,
     household,
     shares,
 )
@@ -26,18 +28,18 @@ from hakoniwa_core.game import Game, load_game
 from hakoniwa_core.modules import build_registry
 from hakoniwa_core.modules.companies import dissolve as dissolve_firms
 from hakoniwa_core.modules.firms import open_bank
-from hakoniwa_core.modules.trade import Trade, check
+from hakoniwa_core.modules.trade import Trade, check, gov_payer
 from hakoniwa_core.simulate import snapshot_dict, world_digest, world_from_snapshot_dict
 from hakoniwa_core.state import OWNER_PRIVATE
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
+from hakoniwa_core.trade import contracts, policy
 from hakoniwa_core.trade import deposits as fxdeposits
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.trade import policy
 from hakoniwa_core.turn import Engine
 from hakoniwa_core.turn.context import StageContext
-from hakoniwa_core.units import BASIS
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE
 from tests.core.test_phase3_3 import run_checked
 
 
@@ -874,6 +876,8 @@ def test_buffer_shortfall_does_not_oversell_pick_when_other_currency_fills(
     world2, home2, safe2, other2, owners_ent, buf2, short2, half_fill = (
         _setup_two_currency_buffer_case(on_game, base_world, other_buy_ratio=0.5)
     )
+    # 選択通貨にも残り不足分を埋められる十分な買い板を用意し、過剰売却と換金不足の両方を検証
+    home2.policy.fx_intervention[str(safe2.id)] = short2
 
     world2.turn += 1
     for isl in world2.islands.values():
@@ -882,12 +886,12 @@ def test_buffer_shortfall_does_not_oversell_pick_when_other_currency_fills(
     opening_home2 = dict(home2.accounts)
     Trade().resolve({}, _stage_ctx(on_game, world2))
 
-    # other2 は半分約定し、safe2 は残り不足分だけを売却（元の 60% 全額は売らない）
+    # other2 は半分約定し、safe2 は残り不足分だけを売却（元の 60% 全額は売らず、手元は buf2 以上）
     sold_other2 = short2 - fxmoney.holding(home2, owners_ent, other2.id)
     sold_safe2 = buf2 - fxmoney.holding(home2, owners_ent, safe2.id)
     assert sold_other2 == half_fill
     assert 0 < sold_safe2 <= (short2 - half_fill) * 105 // 100
-    assert ledger.money(home2, owners_ent) <= buf2 * 103 // 100
+    assert buf2 <= ledger.money(home2, owners_ent) <= buf2 * 103 // 100
     assert ledger.check(home2, opening_home2, on_game.defs.journal_kinds()) == []
     assert check(world2) == []
 
@@ -1103,8 +1107,13 @@ def test_dissolution_unfilled_fx_follows_priority_and_shareholders(
 def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
     on_game: Game, base_world
 ) -> None:
-    """複数通貨清算で最初の通貨の受取 0 債権者が次通貨へ繰り越され税・株主に飛ばされない。"""
-    # --- ケース 1: 未払い賃金 2 人各 1、通貨 1（1 単位=2）残高 1、通貨 2（1:1）残高 10 ---
+    """複数通貨清算で過払い 0 を守り、受取 0 債権者が次通貨へ繰り越され税・株主に飛ばされない。"""
+    owners_ent = household(OWNERS)
+    eng_ent = household(ENGINEERS)
+    gen_ent = household(GENERAL)
+
+    # --- ケース 1: 賃金 2 人各 1・税 5（cur1: 1単位=2 残高 1、cur2: 1単位=1 残高 10） ---
+    # 評価額 1 の cur2 で各受取人に 1 ずつ払い、過払いせず cur1(評価額 2) を株主へ残す
     world = copy.deepcopy(base_world)
     home, safe = _market_pair(world, on_game.defs)
     other = next(
@@ -1113,9 +1122,6 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
         if isl.id not in (home.id, safe.id) and isl.has_economy
     )
     cur1, cur2 = sorted([safe, other], key=lambda isl: isl.id)
-    owners_ent = household(OWNERS)
-    eng_ent = household(ENGINEERS)
-    gen_ent = household(GENERAL)
 
     fxrates.ensure(world, home, cur1.id)
     fxrates.ensure(world, cur1, home.id)
@@ -1142,6 +1148,7 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
 
     gen_c1_b = fxmoney.holding(home, gen_ent, cur1.id)
     eng_c1_b = fxmoney.holding(home, eng_ent, cur1.id)
+    own_c1_b = fxmoney.holding(home, owners_ent, cur1.id)
     gen_c2_b = fxmoney.holding(home, gen_ent, cur2.id)
     eng_c2_b = fxmoney.holding(home, eng_ent, cur2.id)
     gov_c2_b = fxmoney.holding(home, ledger.GOV, cur2.id)
@@ -1151,23 +1158,18 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
     assert str(firm_num) not in home.economy.firms
     fxdeposits.cleanup_orphans(world, home, on_game.config)
 
-    d_gen_c1 = fxmoney.holding(home, gen_ent, cur1.id) - gen_c1_b
-    d_eng_c1 = fxmoney.holding(home, eng_ent, cur1.id) - eng_c1_b
-    d_gen_c2 = fxmoney.holding(home, gen_ent, cur2.id) - gen_c2_b
-    d_eng_c2 = fxmoney.holding(home, eng_ent, cur2.id) - eng_c2_b
-    # 通貨 1（1 単位）は片方だけ受け取り、もう片方は通貨 2 から 1 単位を必ず受け取る
-    assert sorted([d_gen_c1, d_eng_c1]) == [0, 1]
-    assert (d_gen_c1 == 0 and d_gen_c2 == 1 and d_eng_c2 == 0) or (
-        d_eng_c1 == 0 and d_eng_c2 == 1 and d_gen_c2 == 0
-    )
-    # 税 5・残余 4 が正しく配分される（未弁済賃金を飛ばして株主へ 5 にならない）
+    assert fxmoney.holding(home, gen_ent, cur1.id) == gen_c1_b
+    assert fxmoney.holding(home, eng_ent, cur1.id) == eng_c1_b
+    assert fxmoney.holding(home, owners_ent, cur1.id) == own_c1_b + 1
+    assert fxmoney.holding(home, gen_ent, cur2.id) == gen_c2_b + 1
+    assert fxmoney.holding(home, eng_ent, cur2.id) == eng_c2_b + 1
     assert fxmoney.holding(home, ledger.GOV, cur2.id) == gov_c2_b + 5
-    assert fxmoney.holding(home, owners_ent, cur2.id) == own_c2_b + 4
+    assert fxmoney.holding(home, owners_ent, cur2.id) == own_c2_b + 3
     assert fxmoney.holding(home, firm_ent, cur1.id) == 0
     assert fxmoney.holding(home, firm_ent, cur2.id) == 0
     assert check(world) == []
 
-    # --- ケース 2: 担保割れ不足 2 銀行に各 1、同じ 2 通貨構成で未回収銀行が次通貨へ繰り越される ---
+    # --- ケース 2: 担保割れ不足 2 銀行各 1（cur1: 評価額 2 残高 1、cur2: 評価額 1 残高 10） ---
     world2 = copy.deepcopy(base_world)
     home2, safe2 = _market_pair(world2, on_game.defs)
     other2 = next(
@@ -1213,6 +1215,7 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
 
     ba_c1_b = fxmoney.holding(home2, bank_a, cur1_2.id)
     bb_c1_b = fxmoney.holding(home2, bank_b, cur1_2.id)
+    own2_c1_b = fxmoney.holding(home2, owners_ent, cur1_2.id)
     ba_c2_b = fxmoney.holding(home2, bank_a, cur2_2.id)
     bb_c2_b = fxmoney.holding(home2, bank_b, cur2_2.id)
     ba_book_c2 = fxmoney.book_value(home2, bank_a, cur2_2.id)
@@ -1223,20 +1226,18 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
     assert str(firm2) not in home2.economy.firms
     fxdeposits.cleanup_orphans(world2, home2, on_game.config)
 
-    d_ba_c1 = fxmoney.holding(home2, bank_a, cur1_2.id) - ba_c1_b
-    d_bb_c1 = fxmoney.holding(home2, bank_b, cur1_2.id) - bb_c1_b
-    d_ba_c2 = fxmoney.holding(home2, bank_a, cur2_2.id) - ba_c2_b
-    d_bb_c2 = fxmoney.holding(home2, bank_b, cur2_2.id) - bb_c2_b
-    assert sorted([d_ba_c1, d_bb_c1]) == [0, 1]
-    assert (d_ba_c1 == 0 and d_ba_c2 == 1 and d_bb_c2 == 0) or (
-        d_bb_c1 == 0 and d_bb_c2 == 1 and d_ba_c2 == 0
-    )
+    assert fxmoney.holding(home2, bank_a, cur1_2.id) == ba_c1_b
+    assert fxmoney.holding(home2, bank_b, cur1_2.id) == bb_c1_b
+    assert fxmoney.holding(home2, owners_ent, cur1_2.id) == own2_c1_b + 1
+    assert fxmoney.holding(home2, bank_a, cur2_2.id) == ba_c2_b + 1
+    assert fxmoney.holding(home2, bank_b, cur2_2.id) == bb_c2_b + 1
     assert fxmoney.book_value(home2, bank_a, cur2_2.id) == ba_book_c2  # 回収外貨は簿価 0
     assert fxmoney.book_value(home2, bank_b, cur2_2.id) == bb_book_c2
-    assert fxmoney.holding(home2, owners_ent, cur2_2.id) == own2_c2_b + 9
+    assert fxmoney.holding(home2, owners_ent, cur2_2.id) == own2_c2_b + 8
     assert check(world2) == []
 
-    # --- ケース 3: 上限キャップ再配分（3 人 {100, 1, 1}・レート 100 倍通貨残高 2 + 次通貨 10） ---
+    # --- ケース 3: 過払い 0 の複数通貨繰越（賃金 2 人各 2・cur1=2倍 残高 1 + cur2=1倍 残高 3） ---
+    # cur2 単独では賃金合計 4 に足りず、cur1(2) で片方完済 → 未達のもう片方が cur2 へ繰り越される
     world3 = copy.deepcopy(base_world)
     home3, safe3 = _market_pair(world3, on_game.defs)
     other3 = next(
@@ -1249,8 +1250,8 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
     fxrates.ensure(world3, cur1_3, home3.id)
     fxrates.ensure(world3, home3, cur2_3.id)
     fxrates.ensure(world3, cur2_3, home3.id)
-    fxrates.rates(home3)[str(cur1_3.id)] = 100 * BASIS  # 1 単位 = 自国通貨 100
-    fxrates.rates(cur1_3)[str(home3.id)] = fxrates.inverse(100 * BASIS)
+    fxrates.rates(home3)[str(cur1_3.id)] = 2 * BASIS
+    fxrates.rates(cur1_3)[str(home3.id)] = fxrates.inverse(2 * BASIS)
     fxrates.rates(home3)[str(cur2_3.id)] = BASIS
     fxrates.rates(cur2_3)[str(home3.id)] = BASIS
 
@@ -1260,44 +1261,722 @@ def test_dissolution_multi_currency_carries_unpaid_wage_and_deficiency(
     rec3[shares.SHARES] = {owners_ent: 100}
     rec3[shares.ISSUED] = 100
     rec3["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
-    arrears.add_wages(home3, firm3_ent, gen_ent, 100)
-    arrears.add_wages(home3, firm3_ent, eng_ent, 1)
-    arrears.add_wages(home3, firm3_ent, owners_ent, 1)
-    arrears.add_tax(home3, firm3_ent, 5)
+    arrears.add_wages(home3, firm3_ent, gen_ent, 2)
+    arrears.add_wages(home3, firm3_ent, eng_ent, 2)
+    arrears.add_tax(home3, firm3_ent, 1)
     fxmoney.transfer(
-        world3, cur1_3.id, (cur1_3.id, ledger.CB), (home3.id, firm3_ent), 2, "fx_exchange", 200
+        world3, cur1_3.id, (cur1_3.id, ledger.CB), (home3.id, firm3_ent), 1, "fx_exchange", 2
     )
     fxmoney.transfer(
-        world3, cur2_3.id, (cur2_3.id, ledger.CB), (home3.id, firm3_ent), 10, "fx_exchange", 10
+        world3, cur2_3.id, (cur2_3.id, ledger.CB), (home3.id, firm3_ent), 3, "fx_exchange", 3
     )
 
     gen3_c1_b = fxmoney.holding(home3, gen_ent, cur1_3.id)
     eng3_c1_b = fxmoney.holding(home3, eng_ent, cur1_3.id)
-    own3_c1_b = fxmoney.holding(home3, owners_ent, cur1_3.id)
     gen3_c2_b = fxmoney.holding(home3, gen_ent, cur2_3.id)
     eng3_c2_b = fxmoney.holding(home3, eng_ent, cur2_3.id)
-    own3_c2_b = fxmoney.holding(home3, owners_ent, cur2_3.id)
     gov3_c2_b = fxmoney.holding(home3, ledger.GOV, cur2_3.id)
+    own3_c2_b = fxmoney.holding(home3, owners_ent, cur2_3.id)
 
     dissolve_firms(home3, _stage_ctx(on_game, world3))
     fxdeposits.cleanup_orphans(world3, home3, on_game.config)
 
-    # cur1（2 単位）は gen に上限 1 単位、残り 1 単位が eng か owners の片方へ再配分される
     d3_gen_c1 = fxmoney.holding(home3, gen_ent, cur1_3.id) - gen3_c1_b
     d3_eng_c1 = fxmoney.holding(home3, eng_ent, cur1_3.id) - eng3_c1_b
-    d3_own_c1 = fxmoney.holding(home3, owners_ent, cur1_3.id) - own3_c1_b
-    assert d3_gen_c1 == 1
-    assert sorted([d3_eng_c1, d3_own_c1]) == [0, 1]
-    # 未達 1 人が cur2 から賃金 1 を先に受け取り、税 5、残余 4 が株主（owners）へ渡る
     d3_gen_c2 = fxmoney.holding(home3, gen_ent, cur2_3.id) - gen3_c2_b
     d3_eng_c2 = fxmoney.holding(home3, eng_ent, cur2_3.id) - eng3_c2_b
-    d3_own_c2 = fxmoney.holding(home3, owners_ent, cur2_3.id) - own3_c2_b
-    assert d3_gen_c2 == 0
-    assert (d3_eng_c1 == 0 and d3_eng_c2 == 1 and d3_own_c2 == 4) or (
-        d3_own_c1 == 0 and d3_eng_c2 == 0 and d3_own_c2 == 5
+    assert sorted([d3_gen_c1, d3_eng_c1]) == [0, 1]
+    assert (d3_gen_c1 == 0 and d3_gen_c2 == 2 and d3_eng_c2 == 0) or (
+        d3_eng_c1 == 0 and d3_eng_c2 == 2 and d3_gen_c2 == 0
     )
-    assert fxmoney.holding(home3, ledger.GOV, cur2_3.id) == gov3_c2_b + 5
+    assert fxmoney.holding(home3, ledger.GOV, cur2_3.id) == gov3_c2_b + 1
+    assert fxmoney.holding(home3, owners_ent, cur2_3.id) == own3_c2_b
     assert check(world3) == []
+
+    # --- ケース 4: 無過払い優先（3 人 {100, 1, 1}・税 5・cur1=100倍 残高 2 + cur2=1倍 残高 10） ---
+    world4 = copy.deepcopy(base_world)
+    home4, safe4 = _market_pair(world4, on_game.defs)
+    other4 = next(
+        isl
+        for isl in world4.islands.values()
+        if isl.id not in (home4.id, safe4.id) and isl.has_economy
+    )
+    cur1_4, cur2_4 = sorted([safe4, other4], key=lambda isl: isl.id)
+    fxrates.ensure(world4, home4, cur1_4.id)
+    fxrates.ensure(world4, cur1_4, home4.id)
+    fxrates.ensure(world4, home4, cur2_4.id)
+    fxrates.ensure(world4, cur2_4, home4.id)
+    fxrates.rates(home4)[str(cur1_4.id)] = 100 * BASIS
+    fxrates.rates(cur1_4)[str(home4.id)] = fxrates.inverse(100 * BASIS)
+    fxrates.rates(home4)[str(cur2_4.id)] = BASIS
+    fxrates.rates(cur2_4)[str(home4.id)] = BASIS
+
+    firm4 = co.new_firm(home4, OWNER_PRIVATE, world4.turn)
+    firm4_ent = co.entity(firm4)
+    rec4 = home4.economy.firms[str(firm4)]
+    rec4[shares.SHARES] = {owners_ent: 100}
+    rec4[shares.ISSUED] = 100
+    rec4["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+    arrears.add_wages(home4, firm4_ent, gen_ent, 100)
+    arrears.add_wages(home4, firm4_ent, eng_ent, 1)
+    arrears.add_wages(home4, firm4_ent, owners_ent, 1)
+    arrears.add_tax(home4, firm4_ent, 5)
+    fxmoney.transfer(
+        world4, cur1_4.id, (cur1_4.id, ledger.CB), (home4.id, firm4_ent), 2, "fx_exchange", 200
+    )
+    fxmoney.transfer(
+        world4, cur2_4.id, (cur2_4.id, ledger.CB), (home4.id, firm4_ent), 10, "fx_exchange", 10
+    )
+
+    gen4_c1_b = fxmoney.holding(home4, gen_ent, cur1_4.id)
+    eng4_c1_b = fxmoney.holding(home4, eng_ent, cur1_4.id)
+    own4_c1_b = fxmoney.holding(home4, owners_ent, cur1_4.id)
+    gen4_c2_b = fxmoney.holding(home4, gen_ent, cur2_4.id)
+    eng4_c2_b = fxmoney.holding(home4, eng_ent, cur2_4.id)
+    own4_c2_b = fxmoney.holding(home4, owners_ent, cur2_4.id)
+    gov4_c2_b = fxmoney.holding(home4, ledger.GOV, cur2_4.id)
+
+    dissolve_firms(home4, _stage_ctx(on_game, world4))
+    fxdeposits.cleanup_orphans(world4, home4, on_game.config)
+
+    assert fxmoney.holding(home4, gen_ent, cur1_4.id) == gen4_c1_b + 1
+    assert fxmoney.holding(home4, eng_ent, cur1_4.id) == eng4_c1_b
+    assert fxmoney.holding(home4, owners_ent, cur1_4.id) == own4_c1_b + 1
+    assert fxmoney.holding(home4, gen_ent, cur2_4.id) == gen4_c2_b
+    assert fxmoney.holding(home4, eng_ent, cur2_4.id) == eng4_c2_b + 1
+    assert fxmoney.holding(home4, ledger.GOV, cur2_4.id) == gov4_c2_b + 5
+    assert fxmoney.holding(home4, owners_ent, cur2_4.id) == own4_c2_b + 4
+    assert check(world4) == []
+
+
+def test_dissolution_avoids_overpayment_and_aligns_rounding_across_stages(
+    on_game: Game, base_world
+) -> None:
+    """過払い 0・債権額どおりの支払い優先・端の孤児回収への移管が賃金・税・担保割れで揃う。"""
+    owners_ent = household(OWNERS)
+    eng_ent = household(ENGINEERS)
+    gen_ent = household(GENERAL)
+
+    # ケース A: 債権 1、外貨 A(ID 小・評価額 2) と外貨 B(ID 大・評価額 1) 各 1 単位
+    # → 賃金・税・担保割れ不足のすべてで B(1) により債権額どおり完済し、株主へ A(2) が残る
+    for stage in ("wage", "tax", "deficiency"):
+        world = copy.deepcopy(base_world)
+        home, safe = _market_pair(world, on_game.defs)
+        other = next(
+            isl
+            for isl in world.islands.values()
+            if isl.id not in (home.id, safe.id) and isl.has_economy
+        )
+        cur_a, cur_b = sorted([safe, other], key=lambda isl: isl.id)
+        assert cur_a.id < cur_b.id
+        fxrates.ensure(world, home, cur_a.id)
+        fxrates.ensure(world, cur_a, home.id)
+        fxrates.ensure(world, home, cur_b.id)
+        fxrates.ensure(world, cur_b, home.id)
+        fxrates.rates(home)[str(cur_a.id)] = 2 * BASIS
+        fxrates.rates(cur_a)[str(home.id)] = fxrates.inverse(2 * BASIS)
+        fxrates.rates(home)[str(cur_b.id)] = BASIS
+        fxrates.rates(cur_b)[str(home.id)] = BASIS
+
+        firm_num = co.new_firm(home, OWNER_PRIVATE, world.turn)
+        firm_ent = co.entity(firm_num)
+        rec = home.economy.firms[str(firm_num)]
+        rec[shares.SHARES] = {gen_ent: 100}
+        rec[shares.ISSUED] = 100
+        rec["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+        if stage == "wage":
+            creditor = eng_ent
+            arrears.add_wages(home, firm_ent, creditor, 1)
+        elif stage == "tax":
+            creditor = ledger.GOV
+            arrears.add_tax(home, firm_ent, 1)
+        else:
+            creditor = banks.active_banks(home)[0]
+            co.owe(home, firm_num, {creditor: 1})
+
+        fxmoney.transfer(
+            world, cur_a.id, (cur_a.id, ledger.CB), (home.id, firm_ent), 1, "fx_exchange", 2
+        )
+        fxmoney.transfer(
+            world, cur_b.id, (cur_b.id, ledger.CB), (home.id, firm_ent), 1, "fx_exchange", 1
+        )
+        cred_a_b = fxmoney.holding(home, creditor, cur_a.id)
+        cred_b_b = fxmoney.holding(home, creditor, cur_b.id)
+        sh_a_b = fxmoney.holding(home, gen_ent, cur_a.id)
+        sh_b_b = fxmoney.holding(home, gen_ent, cur_b.id)
+
+        dissolve_firms(home, _stage_ctx(on_game, world))
+        assert str(firm_num) not in home.economy.firms
+        fxdeposits.cleanup_orphans(world, home, on_game.config)
+
+        assert fxmoney.holding(home, creditor, cur_a.id) == cred_a_b
+        assert fxmoney.holding(home, creditor, cur_b.id) == cred_b_b + 1
+        assert fxmoney.holding(home, gen_ent, cur_a.id) == sh_a_b + 1
+        assert fxmoney.holding(home, gen_ent, cur_b.id) == sh_b_b
+        assert check(world) == []
+
+    # ケース B: 端しか残らないケース（債権 1 に対して評価額 2 の外貨 1 単位のみ）
+    # 株主（hh:general）と孤児回収先（hh:owners）を別にし、下位へ渡らず回収先へ移ることを確認
+    for stage in ("wage", "tax", "deficiency"):
+        world = copy.deepcopy(base_world)
+        home, safe = _market_pair(world, on_game.defs)
+        assert (home.economy.households.get(OWNERS) or {}).get("persons", 0) > 0
+        fxrates.ensure(world, home, safe.id)
+        fxrates.ensure(world, safe, home.id)
+        fxrates.rates(home)[str(safe.id)] = 2 * BASIS
+        fxrates.rates(safe)[str(home.id)] = fxrates.inverse(2 * BASIS)
+
+        firm_num = co.new_firm(home, OWNER_PRIVATE, world.turn)
+        firm_ent = co.entity(firm_num)
+        rec = home.economy.firms[str(firm_num)]
+        rec[shares.SHARES] = {gen_ent: 100}  # 株主は hh:general（孤児回収先 hh:owners と別主体）
+        rec[shares.ISSUED] = 100
+        rec["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+        if stage == "wage":
+            creditor = eng_ent
+            arrears.add_wages(home, firm_ent, creditor, 1)
+            arrears.add_tax(home, firm_ent, 5)  # 下位順位も存在するが渡らないことを確認
+        elif stage == "tax":
+            creditor = ledger.GOV
+            arrears.add_tax(home, firm_ent, 1)
+            co.owe(home, firm_num, {banks.active_banks(home)[0]: 5})
+        else:
+            creditor = banks.active_banks(home)[0]
+            co.owe(home, firm_num, {creditor: 1})
+
+        fxmoney.transfer(
+            world, safe.id, (safe.id, ledger.CB), (home.id, firm_ent), 1, "fx_exchange", 2
+        )
+        cred_b = fxmoney.holding(home, creditor, safe.id)
+        gov_b = fxmoney.holding(home, ledger.GOV, safe.id)
+        sh_b = fxmoney.holding(home, gen_ent, safe.id)
+        own_b = fxmoney.holding(home, owners_ent, safe.id)
+
+        dissolve_firms(home, _stage_ctx(on_game, world))
+        assert str(firm_num) not in home.economy.firms
+        # 清算直後は未配分のまま企業口座に 1 単位残っている（計画にも入らない）
+        assert fxmoney.holding(home, firm_ent, safe.id) == 1
+        plans = (home.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
+        assert firm_ent not in plans
+
+        # 孤児回収を通すと株主（hh:general）や下位順位ではなく所定の回収先（hh:owners）へ移る
+        fxdeposits.cleanup_orphans(world, home, on_game.config)
+        assert fxmoney.holding(home, firm_ent, safe.id) == 0
+        assert fxmoney.holding(home, creditor, safe.id) == cred_b
+        if stage == "wage":
+            assert fxmoney.holding(home, ledger.GOV, safe.id) == gov_b
+        assert fxmoney.holding(home, gen_ent, safe.id) == sh_b
+        assert fxmoney.holding(home, owners_ent, safe.id) == own_b + 1
+        assert check(world) == []
+
+    # ケース C: 賃金 3 と 2、外貨 A(評価額 3) と外貨 B(評価額 2) 各 1 単位 → 高レート優先で両方完済
+    world_c = copy.deepcopy(base_world)
+    home_c, safe_c = _market_pair(world_c, on_game.defs)
+    other_c = next(
+        isl
+        for isl in world_c.islands.values()
+        if isl.id not in (home_c.id, safe_c.id) and isl.has_economy
+    )
+    cur_lo, cur_hi = sorted([safe_c, other_c], key=lambda isl: isl.id)
+    fxrates.ensure(world_c, home_c, cur_lo.id)
+    fxrates.ensure(world_c, cur_lo, home_c.id)
+    fxrates.ensure(world_c, home_c, cur_hi.id)
+    fxrates.ensure(world_c, cur_hi, home_c.id)
+    fxrates.rates(home_c)[str(cur_lo.id)] = 2 * BASIS
+    fxrates.rates(cur_lo)[str(home_c.id)] = fxrates.inverse(2 * BASIS)
+    fxrates.rates(home_c)[str(cur_hi.id)] = 3 * BASIS
+    fxrates.rates(cur_hi)[str(home_c.id)] = fxrates.inverse(3 * BASIS)
+
+    firm_c = co.new_firm(home_c, OWNER_PRIVATE, world_c.turn)
+    firm_c_ent = co.entity(firm_c)
+    home_c.economy.firms[str(firm_c)][shares.SHARES] = {owners_ent: 100}
+    home_c.economy.firms[str(firm_c)][shares.ISSUED] = 100
+    home_c.economy.firms[str(firm_c)]["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+    arrears.add_wages(home_c, firm_c_ent, gen_ent, 3)
+    arrears.add_wages(home_c, firm_c_ent, eng_ent, 2)
+    fxmoney.transfer(
+        world_c, cur_lo.id, (cur_lo.id, ledger.CB), (home_c.id, firm_c_ent), 1, "fx_exchange", 2
+    )
+    fxmoney.transfer(
+        world_c, cur_hi.id, (cur_hi.id, ledger.CB), (home_c.id, firm_c_ent), 1, "fx_exchange", 3
+    )
+    gen_hi_b = fxmoney.holding(home_c, gen_ent, cur_hi.id)
+    eng_lo_b = fxmoney.holding(home_c, eng_ent, cur_lo.id)
+    dissolve_firms(home_c, _stage_ctx(on_game, world_c))
+    fxdeposits.cleanup_orphans(world_c, home_c, on_game.config)
+    assert fxmoney.holding(home_c, gen_ent, cur_hi.id) == gen_hi_b + 1
+    assert fxmoney.holding(home_c, eng_ent, cur_lo.id) == eng_lo_b + 1
+    assert check(world_c) == []
+
+    # ケース D: 低レート通貨（rate=0.7）残高 3 で債権 2 完済＋連鎖清算の端は孤児回収先へ移る
+    world_d = copy.deepcopy(base_world)
+    home_d, safe_d = _market_pair(world_d, on_game.defs)
+    other_d = next(
+        isl
+        for isl in world_d.islands.values()
+        if isl.id not in (home_d.id, safe_d.id) and isl.has_economy
+    )
+    fxrates.ensure(world_d, home_d, safe_d.id)
+    fxrates.ensure(world_d, safe_d, home_d.id)
+    fxrates.ensure(world_d, home_d, other_d.id)
+    fxrates.ensure(world_d, other_d, home_d.id)
+    fxrates.rates(home_d)[str(safe_d.id)] = 7_000  # 3 単位 = 評価額 2
+    fxrates.rates(safe_d)[str(home_d.id)] = fxrates.inverse(7_000)
+    fxrates.rates(home_d)[str(other_d.id)] = 2 * BASIS  # 1 単位 = 評価額 2（残債 1 に対し端）
+    fxrates.rates(other_d)[str(home_d.id)] = fxrates.inverse(2 * BASIS)
+
+    child = co.new_firm(home_d, OWNER_PRIVATE, world_d.turn)
+    parent = co.new_firm(home_d, OWNER_PRIVATE, world_d.turn)
+    child_ent, parent_ent = co.entity(child), co.entity(parent)
+    home_d.economy.firms[str(child)][shares.SHARES] = {parent_ent: 100}
+    home_d.economy.firms[str(child)][shares.ISSUED] = 100
+    home_d.economy.firms[str(child)]["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+    home_d.economy.firms[str(parent)][shares.SHARES] = {gen_ent: 100}
+    home_d.economy.firms[str(parent)][shares.ISSUED] = 100
+    arrears.add_wages(home_d, parent_ent, eng_ent, 3)
+    fxmoney.transfer(
+        world_d, safe_d.id, (safe_d.id, ledger.CB), (home_d.id, child_ent), 3, "fx_exchange", 2
+    )
+    fxmoney.transfer(
+        world_d, other_d.id, (other_d.id, ledger.CB), (home_d.id, child_ent), 1, "fx_exchange", 2
+    )
+    eng_s_b = fxmoney.holding(home_d, eng_ent, safe_d.id)
+    eng_o_b = fxmoney.holding(home_d, eng_ent, other_d.id)
+    gen_s_b = fxmoney.holding(home_d, gen_ent, safe_d.id)
+    own_s_b = fxmoney.holding(home_d, owners_ent, safe_d.id)
+
+    dissolve_firms(home_d, _stage_ctx(on_game, world_d))
+    fxdeposits.cleanup_orphans(world_d, home_d, on_game.config)
+    # 高レート other_d(2) を 1 単位（残債 1）、次に safe_d(0.7) を 2 単位（評価額 1）で完済し、
+    # 残る safe_d 1 単位が親の株主 hh:general へ渡る
+    assert fxmoney.holding(home_d, eng_ent, other_d.id) == eng_o_b + 1
+    assert fxmoney.holding(home_d, eng_ent, safe_d.id) == eng_s_b + 2
+    assert fxmoney.holding(home_d, gen_ent, safe_d.id) == gen_s_b + 1
+    assert fxmoney.holding(home_d, owners_ent, safe_d.id) == own_s_b
+    assert check(world_d) == []
+
+
+def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world) -> None:
+    """数百通りの通貨・レート・債権構成で清算配分の 5 不変条件を一括検証する。
+
+    1. 過払い 0（各債権者の受取評価額合計 <= 債権額）
+    2. 順位（先の順位の未弁済が残る間、後の順位へ 1 も渡さない）
+    3. 端の行き先（未配分は清算後の孤児回収先 hh:owners へ移り、別主体の株主へ渡らない）
+    4. 総額保存（通貨ごとに配分合計 + 未配分残高 == 元の残高）
+    5. 払い残しなし（残債に対し過払い 0 で 1 以上追加弁済できる外貨を残して終わらない）
+    """
+    rng = random.Random(20261216)
+    world_tmpl = copy.deepcopy(base_world)
+    home_tmpl, _ = _market_pair(world_tmpl, on_game.defs)
+    peers = [
+        isl.id for isl in world_tmpl.islands.values() if isl.id != home_tmpl.id and isl.has_economy
+    ]
+    assert len(peers) >= 3
+    rate_pool = [
+        3_000,
+        5_000,
+        6_000,
+        7_000,
+        BASIS,
+        15_000,
+        2 * BASIS,
+        3 * BASIS,
+        5 * BASIS,
+        10 * BASIS,
+        100 * BASIS,
+    ]
+    owners_ent = household(OWNERS)
+    eng_ent = household(ENGINEERS)
+    gen_ent = household(GENERAL)
+    active_b = banks.active_banks(home_tmpl)
+    if len(active_b) < 2:
+        free_tile = next(
+            (t.x, t.y)
+            for t in home_tmpl.tiles
+            if t.terrain != "sea" and home_tmpl.facility_at(t.x, t.y) is None
+        )
+        open_bank(home_tmpl, _stage_ctx(on_game, world_tmpl), free_tile, OWNER_PRIVATE)
+        active_b = banks.active_banks(home_tmpl)
+    assert len(active_b) >= 2
+    bank_ids = list(active_b[:2])
+    orphan_checked = 0
+
+    def _assert_no_payable_left(
+        isl_arg,
+        rem_map: dict[int, int],
+        stage_rem: dict[str, int],
+        stage_alloc_map: dict[str, dict[int, int]],
+        idx: int,
+    ) -> None:
+        for holder, left in stage_rem.items():
+            if left <= 0:
+                continue
+            for cid, rem in rem_map.items():
+                if rem <= 0:
+                    continue
+                prev_q = stage_alloc_map.get(holder, {}).get(cid, 0)
+                prev_e = fxrates.to_own(isl_arg, cid, prev_q)
+                for add_q in range(1, rem + 1):
+                    delta = fxrates.to_own(isl_arg, cid, prev_q + add_q) - prev_e
+                    if delta > left:
+                        break
+                    assert delta == 0, (
+                        f"case {idx} payable left: holder={holder} left={left} "
+                        f"cur={cid} rate={fxrates.rate(isl_arg, cid)} rem={rem} add={add_q}"
+                    )
+
+    for case_idx in range(300):
+        isl = copy.deepcopy(home_tmpl)
+        n_cur = rng.randint(1, min(4, len(peers)))
+        chosen_curs = sorted(rng.sample(peers, n_cur))
+        currencies: list[tuple[int, int]] = []
+        orig_by_cur: dict[int, int] = {}
+        for cid in chosen_curs:
+            rate = rng.choice(rate_pool)
+            fxrates.rates(isl)[str(cid)] = rate
+            amt = rng.randint(0, 15)
+            if amt > 0:
+                currencies.append((cid, amt))
+                orig_by_cur[cid] = amt
+
+        wage_candidates = [gen_ent, eng_ent, owners_ent]
+        n_wages = rng.randint(0, 3)
+        orig_wages = {
+            h: rng.choice([1, 2, 3, 5, 10, 25, 100]) for h in rng.sample(wage_candidates, n_wages)
+        }
+        orig_tax = rng.choice([0, 0, 1, 2, 5, 15, 50])
+        n_def = rng.randint(0, min(2, len(bank_ids)))
+        orig_def = {b: rng.choice([1, 2, 3, 5, 20]) for b in rng.sample(bank_ids, n_def)}
+        sh = {gen_ent: 100}
+
+        wages_mut = dict(orig_wages)
+        tax_mut = [orig_tax]
+        def_mut = dict(orig_def)
+        entries = fxdeposits._allocate_fx_entries(
+            isl, currencies, wages_mut, tax_mut, def_mut, sh, case_idx
+        )
+
+        # (4) 総額保存（通貨ごと）
+        used_by_cur: dict[int, int] = {cid: 0 for cid in orig_by_cur}
+        wage_alloc: dict[str, dict[int, int]] = {}
+        tax_alloc: dict[int, int] = {}
+        def_alloc: dict[str, dict[int, int]] = {}
+        eq_total = 0
+        tax_total_qty = 0
+        def_total_qty = 0
+        for cur_id, dest, qty, kind in entries:
+            c = int(cur_id)
+            q = int(qty)
+            d = str(dest)
+            k = str(kind)
+            assert q > 0
+            used_by_cur[c] = used_by_cur.get(c, 0) + q
+            if k == "wage_arrears_paid":
+                wage_alloc.setdefault(d, {})[c] = wage_alloc.get(d, {}).get(c, 0) + q
+            elif k == "tax_arrears_paid":
+                tax_alloc[c] = tax_alloc.get(c, 0) + q
+                tax_total_qty += q
+            elif k == "foreclosure_recovery":
+                def_alloc.setdefault(d, {})[c] = def_alloc.get(d, {}).get(c, 0) + q
+                def_total_qty += q
+            elif k == "equity_return":
+                eq_total += q
+            else:
+                raise AssertionError(f"unexpected kind: {k}")
+
+        rem_by_cur: dict[int, int] = {}
+        for cid, orig_amt in orig_by_cur.items():
+            assert 0 <= used_by_cur[cid] <= orig_amt
+            rem_by_cur[cid] = orig_amt - used_by_cur[cid]
+            assert used_by_cur[cid] + rem_by_cur[cid] == orig_amt
+
+        # (1) 過払い 0（各債権者の受取評価額合計 <= 債権額）
+        rem_wages: dict[str, int] = {}
+        for h, owed in orig_wages.items():
+            paid_eval = sum(fxrates.to_own(isl, c, q) for c, q in wage_alloc.get(h, {}).items())
+            assert paid_eval <= owed, f"case {case_idx} wage overpay {h}: {paid_eval} > {owed}"
+            rem_wages[h] = owed - paid_eval
+            assert wages_mut.get(h, 0) == rem_wages[h]
+
+        tax_paid_eval = sum(fxrates.to_own(isl, c, q) for c, q in tax_alloc.items())
+        assert tax_paid_eval <= orig_tax, f"case {case_idx} tax overpay"
+        rem_tax = orig_tax - tax_paid_eval
+        assert tax_mut[0] == rem_tax
+
+        rem_def: dict[str, int] = {}
+        for b, owed in orig_def.items():
+            dest_b = ledger.GOV if banks.is_failed(isl, b) else b
+            paid_eval = sum(fxrates.to_own(isl, c, q) for c, q in def_alloc.get(dest_b, {}).items())
+            assert paid_eval <= owed, f"case {case_idx} def overpay {b}: {paid_eval} > {owed}"
+            rem_def[b] = owed - paid_eval
+            assert def_mut.get(b, 0) == rem_def[b]
+
+        # (2) 順位（先の順位が残る間は後の順位へ 1 も渡さない）
+        wage_unpaid = any(v > 0 for v in rem_wages.values())
+        tax_unpaid = rem_tax > 0
+        def_unpaid = any(v > 0 for v in rem_def.values())
+        if wage_unpaid:
+            assert tax_total_qty == 0 and def_total_qty == 0 and eq_total == 0
+        elif tax_unpaid:
+            assert def_total_qty == 0 and eq_total == 0
+        elif def_unpaid:
+            assert eq_total == 0
+        else:
+            # 全債権完済なら未配分は 0（全残余が株主へ配分済み）
+            assert all(r == 0 for r in rem_by_cur.values())
+
+        # (5) 払い残しなし（未弁済残債に過払い 0 で 1 以上追加できる外貨を残していない）
+        if wage_unpaid:
+            _assert_no_payable_left(isl, rem_by_cur, rem_wages, wage_alloc, case_idx)
+        elif tax_unpaid:
+            _assert_no_payable_left(
+                isl, rem_by_cur, {ledger.GOV: rem_tax}, {ledger.GOV: tax_alloc}, case_idx
+            )
+        elif def_unpaid:
+            _assert_no_payable_left(isl, rem_by_cur, rem_def, def_alloc, case_idx)
+
+        # (3) 端の行き先: 未配分ありケースの代表 25 件を dissolve → cleanup_orphans まで実機検証
+        if any(r > 0 for r in rem_by_cur.values()) and orphan_checked < 25 and orig_wages:
+            w_end = copy.deepcopy(world_tmpl)
+            h_end = w_end.islands[home_tmpl.id]
+            for cid in chosen_curs:
+                r_val = fxrates.rate(isl, cid)
+                fxrates.ensure(w_end, h_end, cid)
+                fxrates.ensure(w_end, w_end.islands[cid], h_end.id)
+                fxrates.rates(h_end)[str(cid)] = r_val
+                fxrates.rates(w_end.islands[cid])[str(h_end.id)] = fxrates.inverse(r_val)
+            fnum = co.new_firm(h_end, OWNER_PRIVATE, w_end.turn)
+            fent = co.entity(fnum)
+            frec = h_end.economy.firms[str(fnum)]
+            frec[shares.SHARES] = {gen_ent: 100}  # 株主は hh:general（孤児回収先 hh:owners と別）
+            frec[shares.ISSUED] = 100
+            frec["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+            for h_w, amt_w in orig_wages.items():
+                if h_w != owners_ent:
+                    arrears.add_wages(h_end, fent, h_w, amt_w)
+            if not any(h_w != owners_ent for h_w in orig_wages):
+                continue
+            for cid, amt in currencies:
+                fxmoney.transfer(
+                    w_end,
+                    cid,
+                    (cid, ledger.CB),
+                    (h_end.id, fent),
+                    amt,
+                    "fx_exchange",
+                    fxrates.to_own(h_end, cid, amt),
+                )
+            own_before = {cid: fxmoney.holding(h_end, owners_ent, cid) for cid in orig_by_cur}
+            dissolve_firms(h_end, _stage_ctx(on_game, w_end))
+            assert str(fnum) not in h_end.economy.firms
+            # 計画に含まれない未配分額を控えてから孤児回収を実行
+            plans_end = (h_end.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
+            planned_by_cur: dict[int, int] = {}
+            for entry in plans_end.get(fent, []):
+                planned_by_cur[int(entry[0])] = planned_by_cur.get(int(entry[0]), 0) + int(entry[2])
+            unalloc_by_cur = {
+                cid: orig_by_cur[cid] - planned_by_cur.get(cid, 0) for cid in orig_by_cur
+            }
+            fxdeposits.cleanup_orphans(w_end, h_end, on_game.config)
+            for cid, u_amt in unalloc_by_cur.items():
+                assert fxmoney.holding(h_end, fent, cid) == 0
+                # owners_ent は賃金債権者から外しているので、増分は未配分端の孤児回収分と完全一致
+                assert fxmoney.holding(h_end, owners_ent, cid) == own_before[cid] + u_amt
+            assert check(w_end) == []
+            orphan_checked += 1
+
+    assert orphan_checked >= 20
+
+
+def test_fx_order_unchanged_for_existing_actors_when_private_zero(
+    game: Game, on_game: Game, base_world
+) -> None:
+    """選択通貨が決まっても家計・企業の保有と注文がゼロなら板寄せ順と既存約定が OFF と一致する。"""
+    world_base = copy.deepcopy(base_world)
+    home, safe = _market_pair(world_base, on_game.defs)
+    other = next(
+        isl
+        for isl in world_base.islands.values()
+        if isl.id not in (home.id, safe.id) and isl.has_economy
+    )
+    # 選択通貨 cur_pick の ID が非選択通貨 cur_other より小さい構成を作る
+    cur_pick, cur_other = sorted([safe, other], key=lambda isl: isl.id)
+    assert cur_pick.id < cur_other.id
+
+    # cur_pick が逃避先に選ばれるよう予想インフレと金利を設定（cur_other はインフレ高で非選択）
+    _set_expected(home, world_base.turn, 0.30)
+    _set_expected(cur_pick, world_base.turn, 0.01)
+    _set_expected(cur_other, world_base.turn, 0.28)
+    home.policy.deposit_rate = 100
+    for isl in (home, cur_pick, cur_other):
+        isl.policy.capital_controls = policy.FREE
+        isl.policy.embargoes.clear()
+        isl.policy.fx_intervention.clear()
+        isl.policy.fx_peg.clear()
+    for peer in (cur_pick, cur_other):
+        fxrates.ensure(world_base, home, peer.id)
+        fxrates.ensure(world_base, peer, home.id)
+        fxrates.rates(home)[str(peer.id)] = BASIS
+        fxrates.rates(peer)[str(home.id)] = BASIS
+        _seed_cb_reserves(world_base, home, peer, 200_000)
+
+    # 家計・民営企業の外貨保有を 0 にし、手元資金もバッファ以下に絞って外貨注文を 0 件にする
+    for ent in list(fxmoney.holdings(home)):
+        if ent.startswith("hh:") or co.is_firm(ent):
+            for k, (amt, bk) in list(fxmoney.holdings(home)[ent].items()):
+                if amt > 0:
+                    fxmoney.transfer(
+                        world_base,
+                        int(k),
+                        (home.id, ent),
+                        (int(k), ledger.CB),
+                        amt,
+                        "fx_exchange",
+                        bk,
+                    )
+    for layer in fxdeposits.HOUSEHOLD_LAYERS:
+        ent = household(layer)
+        cash = ledger.money(home, ent)
+        if cash > 1:
+            ledger.pay(home, ent, ledger.CB, cash - 1, "tax_income")
+    for fnum in list(home.economy.firms):
+        ent = co.entity(int(fnum))
+        cash = ledger.money(home, ent)
+        if cash > 1:
+            ledger.pay(home, ent, ledger.CB, cash - 1, "tax_corporate")
+
+    # 選択通貨が cur_pick に決まり、かつ家計・企業の外貨保有も注文もゼロであることを事前確認
+    pick, intensity = fxdeposits.active_pick(
+        world_base, on_game.defs, on_game.config, home, world_base.turn + 1
+    )
+    assert pick == cur_pick.id and intensity > 0.0
+    width = fxrates.band_width(on_game.config)
+    assert (
+        fxdeposits.needs_for_pick(
+            home, on_game.defs, on_game.config, pick, intensity, world_base.turn + 1, width
+        )
+        == {}
+    )
+
+    # 政府に 2 通貨（cur_pick と cur_other）の契約支払いを各 5,000 付け、
+    # 政府の利用可能資金を 6,000（両方同時には買えない額）に絞る
+    good = next(iter(on_game.defs.goods))
+    for cid, seller in ((9001, cur_pick), (9002, cur_other)):
+        contracts.contracts(world_base).append(
+            {
+                "id": cid,
+                "seller": seller.id,
+                "buyer": home.id,
+                "proposer": home.id,
+                "good": good,
+                "qty": 5_000 * QUANTITY_SCALE,
+                "price": 1,
+                "currency": seller.id,
+                "turns": 5,
+                "indefinite": False,
+                "state": contracts.ACTIVE,
+                "created": world_base.turn,
+                "start": world_base.turn,
+                "end": world_base.turn + 6,
+                "delivered": 0,
+                "paid": 0,
+                "short": 0,
+                "delivery": contracts.MARKET,
+            }
+        )
+    # 政府・中銀の外貨は 0 にして政府に必ず板で買わせ、商業銀行に各通貨 20,000 の売り板を持たせる
+    # （銀行は家計・民営企業ではないため、家計・民営企業の保有も注文も 0 のまま売り板が立つ）
+    bank_seller = banks.active_banks(home)[0]
+    for peer in (cur_pick, cur_other):
+        for ent in (ledger.GOV, ledger.CB):
+            amt = fxmoney.holding(home, ent, peer.id)
+            if amt > 0:
+                bk = fxmoney.book_value(home, ent, peer.id)
+                fxmoney.transfer(
+                    world_base,
+                    peer.id,
+                    (home.id, ent),
+                    (peer.id, ledger.CB),
+                    amt,
+                    "fx_exchange",
+                    bk,
+                )
+        fxmoney.transfer(
+            world_base,
+            peer.id,
+            (peer.id, ledger.CB),
+            (home.id, bank_seller),
+            20_000,
+            "fx_exchange",
+            20_000,
+        )
+    # 政府の利用可能資金をちょうど 6,000 に調整
+    gp = gov_payer()
+    avail = funds.available(home, gp)
+    if avail > 6_000:
+        ledger.pay(home, ledger.GOV, ledger.CB, avail - 6_000, "tax_corporate")
+    elif avail < 6_000:
+        ledger.pay(home, ledger.CB, ledger.GOV, 6_000 - avail, "grant")
+    assert funds.available(home, gp) == 6_000
+
+    # 同一初期状態から 4a OFF と 4a ON で Trade を 1 ターン実行し、板寄せ順と既存約定を比較
+    w_off = copy.deepcopy(world_base)
+    w_on = copy.deepcopy(world_base)
+
+    def _run_with_spy(g: Game, w) -> tuple[list[int], dict[int, int]]:
+        order: list[int] = []
+        gov_bought: dict[int, int] = {}
+        orig = fxrates.clear
+
+        def spy(world_arg, isl_arg, currency, book, w_arg):
+            if isl_arg.id == home.id:
+                order.append(currency)
+                before_g = fxmoney.holding(isl_arg, ledger.GOV, currency)
+                res = orig(world_arg, isl_arg, currency, book, w_arg)
+                gov_bought[currency] = fxmoney.holding(isl_arg, ledger.GOV, currency) - before_g
+                return res
+            return orig(world_arg, isl_arg, currency, book, w_arg)
+
+        fxrates.clear = spy  # type: ignore[assignment]
+        try:
+            w.turn += 1
+            Trade().resolve({}, _stage_ctx(g, w))
+        finally:
+            fxrates.clear = orig  # type: ignore[assignment]
+        return order, gov_bought
+
+    order_off, bought_off = _run_with_spy(game, w_off)
+    order_on, bought_on = _run_with_spy(on_game, w_on)
+
+    assert cur_pick.id in order_off and cur_other.id in order_off
+    assert order_off.index(cur_pick.id) < order_off.index(cur_other.id)
+    assert order_on == order_off
+
+    h_off = w_off.islands[home.id]
+    h_on = w_on.islands[home.id]
+    # 政府が 2 通貨のうち先に板寄せされる cur_pick を優先購入した結果が 4a 切/入で完全一致する
+    assert bought_off[cur_pick.id] > bought_off[cur_other.id]
+    assert bought_off[cur_pick.id] >= 4_500
+    assert bought_on == bought_off
+    assert fxmoney.holding(h_on, ledger.GOV, cur_pick.id) == fxmoney.holding(
+        h_off, ledger.GOV, cur_pick.id
+    )
+    assert fxmoney.holding(h_on, ledger.GOV, cur_other.id) == fxmoney.holding(
+        h_off, ledger.GOV, cur_other.id
+    )
+    assert ledger.money(h_on, ledger.GOV) == ledger.money(h_off, ledger.GOV)
+    assert fxrates.rates(h_on) == fxrates.rates(h_off)
+    assert check(w_off) == []
+    assert check(w_on) == []
+
+    # 追加確認: 家計が選択通貨のみ新規購入し非選択通貨を持たない月も、板寄せ順は昇順のまま変わらない
+    w_buy = copy.deepcopy(world_base)
+    h_buy = w_buy.islands[home.id]
+    ledger.pay(h_buy, ledger.CB, household(OWNERS), 50_000_000, "grant")
+    order_buy, _ = _run_with_spy(on_game, w_buy)
+    assert order_buy.index(cur_pick.id) < order_buy.index(cur_other.id)
+    assert fxmoney.holding(h_buy, household(OWNERS), cur_pick.id) > 0
+    assert check(w_buy) == []
 
 
 def test_mid_run_toggle_off_and_save_reload_exact_match(

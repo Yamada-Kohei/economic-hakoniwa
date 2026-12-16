@@ -895,8 +895,6 @@ class _Round:
             currencies = set(blocs.currencies_of(self.world, i))
             for entity_needs in needs.values():
                 currencies |= set(entity_needs)
-            if private_pick is not None:
-                currencies.add(private_pick)
             halted = {  # 止まっている商社は外貨を持ったまま、売りも買いもしない（W-159）
                 entity_of(self.config, f)
                 for f in traders_of(island, self.config)
@@ -912,31 +910,59 @@ class _Round:
                 int(k) for k in island.policy.fx_peg
             }
             currencies |= steered
-            # 外貨預金の選択通貨は非選択通貨より後に板寄せし、非選択通貨の売却着金後の最新残高で
-            # バッファ不足の有無を判定する（両通貨に買い手がある月の過剰取り崩し防止）。
+            # 家計・民営企業が非選択通貨を保有しているときだけ、非選択通貨の売却着金後の最新残高で
+            # 選択通貨の要否を判定する（保有も注文もない月に既存主体の板寄せ順を変えない）。
+            base_currencies = currencies - {i}
+            non_pick_held = (
+                fxdeposits.non_pick_holdings(island, private_pick) & base_currencies
+                if private_pick is not None
+                else set()
+            )
+            defer_pick = bool(non_pick_held)
+            if private_pick is not None and not defer_pick:
+                for entity, amount in sorted(
+                    fxdeposits.needs_for_pick(
+                        island,
+                        self.defs,
+                        self.config,
+                        private_pick,
+                        private_intensity,
+                        self.turn,
+                        width,
+                    ).items()
+                ):
+                    payers[entity] = Payer(entity)
+                    needs.setdefault(entity, {}).setdefault(private_pick, []).append((amount, None))
+                    currencies.add(private_pick)
+            elif private_pick is not None:
+                currencies.add(private_pick)
             ordered_currencies = sorted(currencies - {i})
-            if private_pick is not None and private_pick in ordered_currencies:
-                ordered_currencies = [c for c in ordered_currencies if c != private_pick] + [
-                    private_pick
-                ]
+            if defer_pick and private_pick is not None and private_pick in ordered_currencies:
+                last_non_pick = max(non_pick_held)
+                if private_pick < last_non_pick:
+                    ordered_currencies.remove(private_pick)
+                    ordered_currencies.insert(
+                        ordered_currencies.index(last_non_pick) + 1, private_pick
+                    )
             for currency in ordered_currencies:
                 if currency not in self.world.islands:
                     continue
-                fxrates.ensure(self.world, island, currency)
-                if currency == private_pick:
-                    for entity, amount in sorted(
-                        fxdeposits.needs_for_pick(
-                            island,
-                            self.defs,
-                            self.config,
-                            private_pick,
-                            private_intensity,
-                            self.turn,
-                            width,
-                        ).items()
-                    ):
+                if defer_pick and currency == private_pick:
+                    pick_needs = fxdeposits.needs_for_pick(
+                        island,
+                        self.defs,
+                        self.config,
+                        private_pick,
+                        private_intensity,
+                        self.turn,
+                        width,
+                    )
+                    if not pick_needs and currency not in base_currencies:
+                        continue
+                    for entity, amount in sorted(pick_needs.items()):
                         payers[entity] = Payer(entity)
                         needs.setdefault(entity, {}).setdefault(currency, []).append((amount, None))
+                fxrates.ensure(self.world, island, currency)
                 scheduled = sum(  # このターンに効く契約で、この通貨で払い・受け取る額
                     money_of(c["price"], c["qty"])
                     for c in active

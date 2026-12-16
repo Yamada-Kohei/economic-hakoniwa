@@ -34,6 +34,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
@@ -263,6 +265,20 @@ def _entity_want(
     return have + add_qty
 
 
+def non_pick_holdings(island: IslandState, pick: int) -> set[int]:
+    """家計または民営企業が保有している選択通貨 pick 以外の外貨通貨 ID 集合を返す。"""
+    out: set[int] = set()
+    for entity, held in _read_fx(island).items():
+        if not (entity.startswith("hh:") or co.is_firm(entity)):
+            continue
+        for key, (amount, _) in held.items():
+            if amount > 0:
+                cur = int(key)
+                if cur != pick:
+                    out.add(cur)
+    return out
+
+
 def active_pick(
     world: WorldState,
     defs: Defs,
@@ -376,6 +392,124 @@ def _split_capped(
     return [(k, alloc[k]) for k in sorted(alloc) if alloc[k] > 0]
 
 
+def _pay_stage(
+    island: IslandState,
+    rem_by_cur: dict[int, int],
+    owed: dict[str, int],
+    kind: str,
+    dest_fn: Callable[[str], str],
+    rotate: int,
+) -> list[list[object]]:
+    """1 つの優先順位ステージ（未払い賃金・税・担保割れ不足）の債権 owed を、
+    過払い 0 の範囲で複数通貨残高 rem_by_cur から配分し、
+    [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
+
+    - Pass 0: 単一通貨で全受取人の債権を過払い 0（割り切れ）で一括完済できるなら、
+      小額通貨を後段に残すため高レート通貨から優先して完済する。
+    - Pass 1: 高レート降順で、各受取人の受取評価額合計が債権額を超えない範囲を充当する。
+    - どの残存通貨の最小単位でも残債を超えてしまう端は配分せずに残し、呼び出し元が
+      未配分として清算後の孤児回収（hh:owners → hh:general → gov）へ委ねる。
+    """
+    if not any(v > 0 for v in owed.values()):
+        return []
+    rates = {cur_id: max(1, fxrates.rate(island, cur_id)) for cur_id in rem_by_cur}
+    stage_alloc: dict[str, dict[int, int]] = {}
+
+    def _give(holder: str, cur_id: int, add_qty: int) -> None:
+        if add_qty <= 0:
+            return
+        per_cur = stage_alloc.setdefault(holder, {})
+        prev_qty = per_cur.get(cur_id, 0)
+        prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+        new_qty = prev_qty + add_qty
+        new_eval = fxrates.to_own(island, cur_id, new_qty)
+        per_cur[cur_id] = new_qty
+        rem_by_cur[cur_id] -= add_qty
+        left = max(0, owed.get(holder, 0) - (new_eval - prev_eval))
+        if left > 0:
+            owed[holder] = left
+        else:
+            owed.pop(holder, None)
+
+    cur_desc = sorted((c for c, r in rem_by_cur.items() if r > 0), key=lambda c: (-rates[c], c))
+
+    # Pass 0: 単一通貨で全受取人の債権を過払い 0（割り切れ）で一括完済できる通貨（高レート優先）
+    pos = {k: v for k, v in owed.items() if v > 0}
+    for cur_id in cur_desc:
+        rate = rates[cur_id]
+        if all((v * BASIS) % rate == 0 for v in pos.values()):
+            need = {k: (v * BASIS) // rate for k, v in pos.items()}
+            if sum(need.values()) <= rem_by_cur[cur_id]:
+                for holder in sorted(need):
+                    _give(holder, cur_id, need[holder])
+                break
+
+    # Pass 1: 高レート降順で過払い 0（各受取人の評価額合計 <= 債権額）の範囲を充当
+    for cur_id in cur_desc:
+        rate = rates[cur_id]
+        while True:
+            rem = rem_by_cur.get(cur_id, 0)
+            pos = {k: v for k, v in owed.items() if v > 0}
+            if rem <= 0 or not pos:
+                break
+            if rate >= BASIS:
+                caps: dict[str, int] = {}
+                for holder, v in pos.items():
+                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+                    max_total = ((prev_eval + v + 1) * BASIS - 1) // rate
+                    add_cap = max(0, max_total - prev_qty)
+                    if add_cap > 0:
+                        caps[holder] = add_cap
+                if not caps:
+                    break
+                weights = {k: pos[k] for k in caps}
+                given_any = False
+                for holder, qty in _split_capped(rem, weights, caps, rotate):
+                    if qty > 0:
+                        _give(holder, cur_id, qty)
+                        given_any = True
+                if not given_any:
+                    break
+            else:
+                eligible: dict[str, int] = {}
+                for holder, v in pos.items():
+                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+                    max_delta = min(v, fxrates.to_own(island, cur_id, prev_qty + rem) - prev_eval)
+                    if max_delta > 0:
+                        eligible[holder] = max_delta
+                if not eligible:
+                    break
+                avail_own = max(fxrates.to_own(island, cur_id, rem), max(eligible.values()))
+                given_any = False
+                for holder, own_alloc in _split_capped(avail_own, eligible, eligible, rotate):
+                    rem_now = rem_by_cur[cur_id]
+                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+                    need_total = -(-(prev_eval + own_alloc) * BASIS // rate)
+                    add_qty = need_total - prev_qty
+                    if add_qty > rem_now:
+                        max_delta = fxrates.to_own(island, cur_id, prev_qty + rem_now) - prev_eval
+                        if max_delta <= 0:
+                            continue
+                        need_total = -(-(prev_eval + max_delta) * BASIS // rate)
+                        add_qty = need_total - prev_qty
+                    if add_qty > 0:
+                        _give(holder, cur_id, add_qty)
+                        given_any = True
+                if not given_any:
+                    break
+
+    out: list[list[object]] = []
+    for cur_id in sorted(rem_by_cur):
+        for holder in sorted(stage_alloc):
+            qty = stage_alloc[holder].get(cur_id, 0)
+            if qty > 0:
+                out.append([cur_id, dest_fn(holder), qty, kind])
+    return out
+
+
 def _allocate_fx_entries(
     island: IslandState,
     currencies: list[tuple[int, int]],
@@ -385,61 +519,56 @@ def _allocate_fx_entries(
     shareholders: dict[str, int],
     rotate: int,
 ) -> list[list[object]]:
-    """外貨残高 [(通貨, 額)] を、既存の清算順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）で
-    配分した [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。各受取人の実配分で未弁済残高を更新し、
-    未達分は次の通貨へ繰り越す。"""
-    out: list[list[object]] = []
+    """外貨残高 [(通貨, 額)] を全通貨横断で既存の清算順
+    （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）に沿って過払い 0 で配分した
+    [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
+    先の順位に未弁済が残る場合は下の順位へ渡さず打ち切り、払えない端は未配分として
+    清算後の孤児回収へ残す。"""
+    rem_by_cur: dict[int, int] = {}
     for cur_id, amount in currencies:
-        rem = amount
-        if rem <= 0:
-            continue
-        rate = max(1, fxrates.rate(island, cur_id))
+        if amount > 0:
+            rem_by_cur[cur_id] = rem_by_cur.get(cur_id, 0) + amount
+    if not rem_by_cur:
+        return []
 
-        # 1. 未払い賃金（各受取人の実配分で未弁済額を更新し、受取 0 や不足分は次通貨へ繰り越す）
-        pos_w = {k: v for k, v in wages_owed.items() if v > 0}
-        if pos_w and rem > 0:
-            caps_w = {k: -(-v * BASIS // rate) for k, v in pos_w.items()}
-            for holder, qty in _split_capped(rem, pos_w, caps_w, rotate):
-                out.append([cur_id, holder, qty, "wage_arrears_paid"])
-                covered = fxrates.to_own(island, cur_id, qty)
-                left_w = max(0, wages_owed.get(holder, 0) - covered)
-                if left_w > 0:
-                    wages_owed[holder] = left_w
-                else:
-                    wages_owed.pop(holder, None)
-                rem -= qty
+    out: list[list[object]] = []
+    # 1. 未払い賃金
+    out.extend(_pay_stage(island, rem_by_cur, wages_owed, "wage_arrears_paid", lambda k: k, rotate))
+    if any(v > 0 for v in wages_owed.values()):
+        return out
 
-        # 2. 未払いの税
-        if tax_owed[0] > 0 and rem > 0:
-            need_fx = min(rem, -(-tax_owed[0] * BASIS // rate))
-            if need_fx > 0:
-                out.append([cur_id, ledger.GOV, need_fx, "tax_arrears_paid"])
-                tax_owed[0] = max(0, tax_owed[0] - fxrates.to_own(island, cur_id, need_fx))
-                rem -= need_fx
+    # 2. 未払いの税
+    if tax_owed[0] > 0:
+        tax_map = {ledger.GOV: tax_owed[0]}
+        out.extend(_pay_stage(island, rem_by_cur, tax_map, "tax_arrears_paid", lambda k: k, rotate))
+        tax_owed[0] = tax_map.get(ledger.GOV, 0)
+    if tax_owed[0] > 0:
+        return out
 
-        # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ。各行の実配分で次通貨へ繰越）
-        pos_d = {k: v for k, v in deficiency_owed.items() if v > 0}
-        if pos_d and rem > 0:
-            caps_d = {k: -(-v * BASIS // rate) for k, v in pos_d.items()}
-            for bank, qty in _split_capped(rem, pos_d, caps_d, rotate):
-                dest = ledger.GOV if banks.is_failed(island, bank) else bank
-                out.append([cur_id, dest, qty, "foreclosure_recovery"])
-                covered = fxrates.to_own(island, cur_id, qty)
-                left_d = max(0, deficiency_owed.get(bank, 0) - covered)
-                if left_d > 0:
-                    deficiency_owed[bank] = left_d
-                else:
-                    deficiency_owed.pop(bank, None)
-                rem -= qty
+    # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ）
+    out.extend(
+        _pay_stage(
+            island,
+            rem_by_cur,
+            deficiency_owed,
+            "foreclosure_recovery",
+            lambda bank: ledger.GOV if banks.is_failed(island, bank) else bank,
+            rotate,
+        )
+    )
+    if any(v > 0 for v in deficiency_owed.values()):
+        return out
 
-        # 4. 残余は株主の名簿の株数割合で帰属
-        if rem > 0:
-            table = {k: v for k, v in shareholders.items() if v > 0}
-            if not table:
-                table = {ledger.GOV: 1}
-            for holder, qty in shares.split(rem, table, rotate):
-                if qty > 0:
-                    out.append([cur_id, holder, qty, "equity_return"])
+    # 4. 全債権完済後の残余を株主の名簿の株数割合で帰属
+    table = {k: v for k, v in shareholders.items() if v > 0}
+    if not table:
+        table = {ledger.GOV: 1}
+    for cur_id in sorted(c for c, r in rem_by_cur.items() if r > 0):
+        rem = rem_by_cur[cur_id]
+        for holder, qty in shares.split(rem, table, rotate):
+            if qty > 0:
+                out.append([cur_id, holder, qty, "equity_return"])
+        rem_by_cur[cur_id] = 0
     return out
 
 
@@ -502,15 +631,20 @@ def plan_liquidation(
             if not any(entry[1] == name for entry in entries):
                 continue
             updated: list[list[object]] = []
+            incoming_by_cur: dict[int, int] = {}
             for entry in entries:
                 if entry[1] != name:
                     updated.append(entry)
                     continue
-                cur_id, _, qty, _ = entry
+                cur_id = int(entry[0])
+                qty = int(entry[2])
+                if qty > 0:
+                    incoming_by_cur[cur_id] = incoming_by_cur.get(cur_id, 0) + qty
+            if incoming_by_cur:
                 updated.extend(
                     _allocate_fx_entries(
                         island,
-                        [(int(cur_id), int(qty))],
+                        sorted(incoming_by_cur.items()),
                         wages_owed,
                         tax_owed,
                         deficiency_owed,
@@ -518,7 +652,10 @@ def plan_liquidation(
                         rotate,
                     )
                 )
-            plans[src] = updated
+            if updated:
+                plans[src] = updated
+            else:
+                plans.pop(src, None)
 
 
 def _fallback_household(island: IslandState, prefer_owners: bool = False) -> str:
