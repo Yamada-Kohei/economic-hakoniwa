@@ -1594,8 +1594,12 @@ def test_dissolution_avoids_overpayment_and_aligns_rounding_across_stages(
 
     dissolve_firms(home_e, _stage_ctx(on_game, world_e))
     plans_e = (home_e.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
-    assert plans_e.get(parent_e_ent) == [[safe_e.id, eng_ent, 1, "wage_arrears_paid"]]
-    assert plans_e.get(child_e_ent) == [[safe_e.id, eng_ent, 1, "wage_arrears_paid"]]
+    assert [e[:4] for e in plans_e.get(parent_e_ent, [])] == [
+        [safe_e.id, eng_ent, 1, "wage_arrears_paid"]
+    ]
+    assert [e[:4] for e in plans_e.get(child_e_ent, [])] == [
+        [safe_e.id, eng_ent, 1, "wage_arrears_paid"]
+    ]
 
     fxdeposits.cleanup_orphans(world_e, home_e, on_game.config)
     after_e, after_tot_e = _snapshot_totals(home_e)
@@ -1645,7 +1649,9 @@ def test_dissolution_avoids_overpayment_and_aligns_rounding_across_stages(
     plans_f = (home_f.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
     planned_f_qty = sum(int(e[2]) for entries in plans_f.values() for e in entries)
     assert planned_f_qty == 1
-    assert plans_f.get(parent_f_ent) == [[safe_f.id, eng_ent, 1, "wage_arrears_paid"]]
+    assert [e[:4] for e in plans_f.get(parent_f_ent, [])] == [
+        [safe_f.id, eng_ent, 1, "wage_arrears_paid"]
+    ]
     assert child_f_ent not in plans_f
 
     fxdeposits.cleanup_orphans(world_f, home_f, on_game.config)
@@ -1765,7 +1771,7 @@ def test_dissolution_avoids_overpayment_and_aligns_rounding_across_stages(
         before_h, before_tot_h = _snapshot_totals(home_h)
         dissolve_firms(home_h, _stage_ctx(on_game, world_h))
         plans_h = (home_h.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
-        assert plans_h.get(firm_h_ent) == [
+        assert [e[:4] for e in plans_h.get(firm_h_ent, [])] == [
             [safe_h.id, ledger.GOV, exp_gov_add, "foreclosure_recovery"]
         ]
 
@@ -1783,6 +1789,154 @@ def test_dissolution_avoids_overpayment_and_aligns_rounding_across_stages(
             before_h.get(owners_ent, {}).get(safe_h.id, 0) + exp_own_add
         )
         assert check(world_h) == []
+
+    # ケース H-2: 計画作成後に稼働中 2 行が破綻して政府へ合流するケース（#8960）
+    # dissolve_firms() → 2 行破綻 → cleanup_orphans() の順で政府 1 単位、孤児回収先 hh:owners へ
+    # 残り全量（外貨 2 なら 1、外貨 3 で別主体株主予定ありでも 2）、別主体株主 hh:general へ 0 単位
+    for init_qty_h2, exp_own_h2 in ((2, 1), (3, 2)):
+        world_h2 = copy.deepcopy(base_world)
+        home_h2, safe_h2 = _market_pair(world_h2, on_game.defs)
+        fxrates.ensure(world_h2, home_h2, safe_h2.id)
+        fxrates.ensure(world_h2, safe_h2, home_h2.id)
+        fxrates.rates(home_h2)[str(safe_h2.id)] = 15_000
+        fxrates.rates(safe_h2)[str(home_h2.id)] = fxrates.inverse(15_000)
+
+        active_h2 = banks.active_banks(home_h2)
+        while len(active_h2) < 2:
+            free_tile = next(
+                (t.x, t.y)
+                for t in home_h2.tiles
+                if t.terrain != "sea" and home_h2.facility_at(t.x, t.y) is None
+            )
+            open_bank(home_h2, _stage_ctx(on_game, world_h2), free_tile, OWNER_PRIVATE)
+            active_h2 = banks.active_banks(home_h2)
+        b1_h2, b2_h2 = active_h2[:2]
+
+        firm_h2 = co.new_firm(home_h2, OWNER_PRIVATE, world_h2.turn)
+        firm_h2_ent = co.entity(firm_h2)
+        home_h2.economy.firms[str(firm_h2)][shares.SHARES] = {gen_ent: 100}
+        home_h2.economy.firms[str(firm_h2)][shares.ISSUED] = 100
+        home_h2.economy.firms[str(firm_h2)]["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+        co.owe(home_h2, firm_h2, {b1_h2: 1, b2_h2: 1})
+        fxmoney.transfer(
+            world_h2,
+            safe_h2.id,
+            (safe_h2.id, ledger.CB),
+            (home_h2.id, firm_h2_ent),
+            init_qty_h2,
+            "fx_exchange",
+            fxrates.to_own(home_h2, safe_h2.id, init_qty_h2),
+        )
+        before_h2, before_tot_h2 = _snapshot_totals(home_h2)
+
+        # 計画作成時は 2 行とも稼働中のため各行へ 1 単位ずつ配分される
+        dissolve_firms(home_h2, _stage_ctx(on_game, world_h2))
+        plans_h2 = (home_h2.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
+        head_h2 = [e[:4] for e in plans_h2.get(firm_h2_ent, [])]
+        assert [safe_h2.id, b1_h2, 1, "foreclosure_recovery"] in head_h2
+        assert [safe_h2.id, b2_h2, 1, "foreclosure_recovery"] in head_h2
+
+        # 移管前に両行を破綻させてから cleanup_orphans() を実行
+        for b_fail in (b1_h2, b2_h2):
+            fac_bf = banks.facility_of(home_h2, b_fail)
+            assert fac_bf is not None
+            fac_bf.economy["failed"] = world_h2.turn
+            assert banks.is_failed(home_h2, b_fail)
+
+        fxdeposits.cleanup_orphans(world_h2, home_h2, on_game.config)
+        after_h2, after_tot_h2 = _snapshot_totals(home_h2)
+        assert after_tot_h2 == before_tot_h2
+        assert fxmoney.holding(home_h2, firm_h2_ent, safe_h2.id) == 0
+        assert after_h2.get(ledger.GOV, {}).get(safe_h2.id, 0) == (
+            before_h2.get(ledger.GOV, {}).get(safe_h2.id, 0) + 1
+        )
+        assert after_h2.get(owners_ent, {}).get(safe_h2.id, 0) == (
+            before_h2.get(owners_ent, {}).get(safe_h2.id, 0) + exp_own_h2
+        )
+        assert after_h2.get(gen_ent, {}).get(safe_h2.id, 0) == (
+            before_h2.get(gen_ent, {}).get(safe_h2.id, 0)
+        )
+        assert after_h2.get(b1_h2, {}).get(safe_h2.id, 0) == (
+            before_h2.get(b1_h2, {}).get(safe_h2.id, 0)
+        )
+        assert after_h2.get(b2_h2, {}).get(safe_h2.id, 0) == (
+            before_h2.get(b2_h2, {}).get(safe_h2.id, 0)
+        )
+        assert check(world_h2) == []
+
+    # ケース I: 税と破綻行担保割れ不足がともに政府宛てで複数段を跨ぐケース（#8959）
+    # (1) 税 1 + 破綻行 1（計 2）、レート 1.5、外貨 2 → 税に 1 単位、残り 1 単位は hh:owners
+    # (2) 税 1 + 破綻行 2（計 3）、レート 1.5、外貨 2 → 税 1 + 担保割れ 1（評価額 3 == 3）
+    # (3) 税 1 + 稼働行 1（計 2）、レート 1.5、外貨 2 → 計画後に破綻 → 政府 1 + 孤児回収 1
+    for tax_i, def_i, pre_fail_i, exp_gov_i, exp_own_i, exp_kinds_i in (
+        (1, 1, True, 1, 1, {"tax_arrears_paid": 1, "equity_return": 1}),
+        (1, 2, True, 2, 0, {"tax_arrears_paid": 1, "foreclosure_recovery": 1}),
+        (1, 1, False, 1, 1, {"tax_arrears_paid": 1, "equity_return": 1}),
+    ):
+        world_i = copy.deepcopy(base_world)
+        home_i, safe_i = _market_pair(world_i, on_game.defs)
+        fxrates.ensure(world_i, home_i, safe_i.id)
+        fxrates.ensure(world_i, safe_i, home_i.id)
+        fxrates.rates(home_i)[str(safe_i.id)] = 15_000
+        fxrates.rates(safe_i)[str(home_i.id)] = fxrates.inverse(15_000)
+
+        free_tile = next(
+            (t.x, t.y)
+            for t in home_i.tiles
+            if t.terrain != "sea" and home_i.facility_at(t.x, t.y) is None
+        )
+        open_bank(home_i, _stage_ctx(on_game, world_i), free_tile, OWNER_PRIVATE)
+        b_i = banks.bank_list(home_i)[-1]
+        fac_bi = banks.facility_of(home_i, b_i)
+        assert fac_bi is not None
+        if pre_fail_i:
+            fac_bi.economy["failed"] = world_i.turn
+
+        firm_i = co.new_firm(home_i, OWNER_PRIVATE, world_i.turn)
+        firm_i_ent = co.entity(firm_i)
+        home_i.economy.firms[str(firm_i)][shares.SHARES] = {gen_ent: 100}
+        home_i.economy.firms[str(firm_i)][shares.ISSUED] = 100
+        home_i.economy.firms[str(firm_i)]["fx_winddown"] = fxdeposits.MAX_WINDDOWN_TURNS
+        arrears.add_tax(home_i, firm_i_ent, tax_i)
+        co.owe(home_i, firm_i, {b_i: def_i})
+        fxmoney.transfer(
+            world_i,
+            safe_i.id,
+            (safe_i.id, ledger.CB),
+            (home_i.id, firm_i_ent),
+            2,
+            "fx_exchange",
+            fxrates.to_own(home_i, safe_i.id, 2),
+        )
+        before_i, before_tot_i = _snapshot_totals(home_i)
+        jlen_before = len(safe_i.journal)
+        dissolve_firms(home_i, _stage_ctx(on_game, world_i))
+        if not pre_fail_i:
+            fac_bi.economy["failed"] = world_i.turn
+        fxdeposits.cleanup_orphans(world_i, home_i, on_game.config)
+        after_i, after_tot_i = _snapshot_totals(home_i)
+        assert after_tot_i == before_tot_i
+        assert fxmoney.holding(home_i, firm_i_ent, safe_i.id) == 0
+        assert after_i.get(ledger.GOV, {}).get(safe_i.id, 0) == (
+            before_i.get(ledger.GOV, {}).get(safe_i.id, 0) + exp_gov_i
+        )
+        assert after_i.get(owners_ent, {}).get(safe_i.id, 0) == (
+            before_i.get(owners_ent, {}).get(safe_i.id, 0) + exp_own_i
+        )
+        assert after_i.get(gen_ent, {}).get(safe_i.id, 0) == (
+            before_i.get(gen_ent, {}).get(safe_i.id, 0)
+        )
+        # 発行国帳簿の仕訳種別と支払元・受取先も突合（資産振替なので debit=受取先, credit=支払元）
+        kinds_seen: dict[str, int] = {}
+        for je in safe_i.journal[jlen_before:]:
+            kinds_seen[je.kind] = kinds_seen.get(je.kind, 0) + je.amount
+            assert ledger.parse(je.credit)[0] == ledger.nonresident(home_i.id, firm_i_ent)
+            if je.kind in ("tax_arrears_paid", "foreclosure_recovery"):
+                assert ledger.parse(je.debit)[0] == ledger.nonresident(home_i.id, ledger.GOV)
+            elif je.kind == "equity_return":
+                assert ledger.parse(je.debit)[0] == ledger.nonresident(home_i.id, owners_ent)
+        assert kinds_seen == exp_kinds_i
+        assert check(world_i) == []
 
 
 def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world) -> None:
@@ -1845,6 +1999,41 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
     pure_orphan_checked = 0
     multi_failed_checked = 0
     multi_failed_orphan_checked = 0
+    tax_and_failed_checked = 0
+
+    def _assert_journal_destinations(
+        world_arg,
+        home_id: int,
+        jlen_map: dict[int, int],
+        valid_sources: set[str],
+        valid_wages: set[str],
+        has_tax: bool,
+        valid_defs: set[str],
+        valid_eq: set[str],
+        orphan_dest: str,
+        allow_orphan: bool,
+    ) -> None:
+        prefix = f"nr:{home_id}:"
+        for cid, start_len in jlen_map.items():
+            issuer = world_arg.islands[cid]
+            for je in issuer.journal[start_len:]:
+                src_holder = ledger.parse(je.credit)[0]
+                dest_holder = ledger.parse(je.debit)[0]
+                assert src_holder.startswith(prefix)
+                assert dest_holder.startswith(prefix)
+                assert src_holder[len(prefix) :] in valid_sources
+                dest_ent = dest_holder[len(prefix) :]
+                if je.kind == "wage_arrears_paid":
+                    assert dest_ent in valid_wages
+                elif je.kind == "tax_arrears_paid":
+                    assert has_tax and dest_ent == ledger.GOV
+                elif je.kind == "foreclosure_recovery":
+                    assert dest_ent in valid_defs
+                elif je.kind == "equity_return":
+                    allowed = set(valid_eq) | ({orphan_dest} if allow_orphan else set())
+                    assert dest_ent in allowed
+                else:
+                    raise AssertionError(f"unexpected journal kind: {je.kind}")
 
     def _snapshot_island_fx(isl_arg) -> tuple[dict[str, dict[int, int]], dict[int, int]]:
         per_ent: dict[str, dict[int, int]] = {}
@@ -1913,11 +2102,17 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             isl, currencies, wages_mut, tax_mut, def_mut, sh, rotate
         )
 
-        # (4) 総額保存（通貨ごと＋入力外通貨への配分検出）
+        orig_def_by_dest: dict[str, int] = {}
+        for b, owed in orig_def.items():
+            dest_b = ledger.GOV if banks.is_failed(isl, b) else b
+            orig_def_by_dest[dest_b] = orig_def_by_dest.get(dest_b, 0) + owed
+
+        # (4) 総額保存（通貨ごと＋入力外通貨検出）＆ 仕訳ごとの宛先照合
         used_by_cur: dict[int, int] = {}
         wage_alloc: dict[str, dict[int, int]] = {}
         tax_alloc: dict[int, int] = {}
         def_alloc: dict[str, dict[int, int]] = {}
+        cum_alloc: dict[str, dict[int, int]] = {}
         eq_total = 0
         tax_total_qty = 0
         def_total_qty = 0
@@ -1930,14 +2125,21 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             assert c in orig_by_cur, f"case {case_idx} unexpected currency {c} not in {orig_by_cur}"
             used_by_cur[c] = used_by_cur.get(c, 0) + q
             if k == "wage_arrears_paid":
+                assert d in orig_wages, f"case {case_idx} unexpected wage dest {d}"
                 wage_alloc.setdefault(d, {})[c] = wage_alloc.get(d, {}).get(c, 0) + q
+                cum_alloc.setdefault(d, {})[c] = cum_alloc.get(d, {}).get(c, 0) + q
             elif k == "tax_arrears_paid":
+                assert d == ledger.GOV and orig_tax > 0, f"case {case_idx} unexpected tax dest {d}"
                 tax_alloc[c] = tax_alloc.get(c, 0) + q
+                cum_alloc.setdefault(d, {})[c] = cum_alloc.get(d, {}).get(c, 0) + q
                 tax_total_qty += q
             elif k == "foreclosure_recovery":
+                assert d in orig_def_by_dest, f"case {case_idx} unexpected def dest {d}"
                 def_alloc.setdefault(d, {})[c] = def_alloc.get(d, {}).get(c, 0) + q
+                cum_alloc.setdefault(d, {})[c] = cum_alloc.get(d, {}).get(c, 0) + q
                 def_total_qty += q
             elif k == "equity_return":
+                assert d in sh, f"case {case_idx} unexpected equity dest {d}"
                 eq_total += q
             else:
                 raise AssertionError(f"unexpected kind: {k}")
@@ -1950,7 +2152,7 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             rem_by_cur[cid] = orig_amt - used
             assert used + rem_by_cur[cid] == orig_amt
 
-        # (1) 過払い 0（各債権者の受取評価額合計 <= 債権額）
+        # (1) 過払い 0（ステージ別増分および全ステージ通算の累積量評価額 <= 債権合計）
         rem_wages: dict[str, int] = {}
         for h, owed in orig_wages.items():
             paid_eval = sum(fxrates.to_own(isl, c, q) for c, q in wage_alloc.get(h, {}).items())
@@ -1963,19 +2165,41 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
         rem_tax = orig_tax - tax_paid_eval
         assert tax_mut[0] == rem_tax
 
-        orig_def_by_dest: dict[str, int] = {}
-        for b, owed in orig_def.items():
-            dest_b = ledger.GOV if banks.is_failed(isl, b) else b
-            orig_def_by_dest[dest_b] = orig_def_by_dest.get(dest_b, 0) + owed
         rem_def_by_dest: dict[str, int] = {}
         for dest_b, owed in orig_def_by_dest.items():
-            paid_eval = sum(fxrates.to_own(isl, c, q) for c, q in def_alloc.get(dest_b, {}).items())
-            assert paid_eval <= owed, f"case {case_idx} def overpay {dest_b}: {paid_eval} > {owed}"
-            rem_def_by_dest[dest_b] = owed - paid_eval
+            prior_map = tax_alloc if dest_b == ledger.GOV else {}
+            def_map = def_alloc.get(dest_b, {})
+            paid_delta = sum(
+                fxrates.to_own(isl, c, prior_map.get(c, 0) + def_map.get(c, 0))
+                - fxrates.to_own(isl, c, prior_map.get(c, 0))
+                for c in set(prior_map) | set(def_map)
+            )
+            assert paid_delta <= owed, (
+                f"case {case_idx} def overpay {dest_b}: {paid_delta} > {owed}"
+            )
+            rem_def_by_dest[dest_b] = owed - paid_delta
         assert sum(def_mut.values()) == sum(rem_def_by_dest.values())
+
+        # 全ステージ通算の累積評価額チェック（同一受取先への複数段跨ぎ過払い 0）
+        total_owed_by_dest: dict[str, int] = {}
+        for h, owed in orig_wages.items():
+            total_owed_by_dest[h] = total_owed_by_dest.get(h, 0) + owed
+        if orig_tax > 0:
+            total_owed_by_dest[ledger.GOV] = total_owed_by_dest.get(ledger.GOV, 0) + orig_tax
+        for dest_b, owed in orig_def_by_dest.items():
+            total_owed_by_dest[dest_b] = total_owed_by_dest.get(dest_b, 0) + owed
+        for dest_all, cur_map in cum_alloc.items():
+            cum_eval = sum(fxrates.to_own(isl, c, q) for c, q in cur_map.items())
+            assert cum_eval <= total_owed_by_dest.get(dest_all, 0), (
+                f"case {case_idx} cumulative overpay {dest_all}: "
+                f"{cum_eval} > {total_owed_by_dest.get(dest_all, 0)}"
+            )
+
         failed_in_case = sum(1 for b in orig_def if banks.is_failed(isl, b))
         if failed_in_case >= 2:
             multi_failed_checked += 1
+        if orig_tax > 0 and failed_in_case >= 1:
+            tax_and_failed_checked += 1
 
         # (2) 順位（先の順位が残る間は後の順位へ 1 も渡さない）
         wage_unpaid = any(v > 0 for v in rem_wages.values())
@@ -1991,15 +2215,15 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             # 全債権完済なら未配分は 0（全残余が株主へ配分済み）
             assert all(r == 0 for r in rem_by_cur.values())
 
-        # (5) 払い残しなし（未弁済残債に過払い 0 で 1 以上追加できる外貨を残していない）
+        # (5) 払い残しなし（累積量基準で、未弁済残債に過払い 0 で追加できる外貨を残していない）
         if wage_unpaid:
-            _assert_no_payable_left(isl, rem_by_cur, rem_wages, wage_alloc, str(case_idx))
+            _assert_no_payable_left(isl, rem_by_cur, rem_wages, cum_alloc, str(case_idx))
         elif tax_unpaid:
             _assert_no_payable_left(
-                isl, rem_by_cur, {ledger.GOV: rem_tax}, {ledger.GOV: tax_alloc}, str(case_idx)
+                isl, rem_by_cur, {ledger.GOV: rem_tax}, cum_alloc, str(case_idx)
             )
         elif def_unpaid:
-            _assert_no_payable_left(isl, rem_by_cur, rem_def_by_dest, def_alloc, str(case_idx))
+            _assert_no_payable_left(isl, rem_by_cur, rem_def_by_dest, cum_alloc, str(case_idx))
 
         # (3) 端の行き先＆(4) 実残高の通貨別突合:
         # 元の債権構成（賃金・税・担保割れ不足）を 1 件も外さずそのまま実機再現し、
@@ -2063,7 +2287,20 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             assert unalloc_by_cur == rem_by_cur
             assert sum(unalloc_by_cur.values()) > 0
 
+            jlen_end = {cid: len(w_end.islands[cid].journal) for cid in chosen_curs}
             fxdeposits.cleanup_orphans(w_end, h_end, on_game.config)
+            _assert_journal_destinations(
+                w_end,
+                h_end.id,
+                jlen_end,
+                {fent},
+                set(orig_wages),
+                orig_tax > 0,
+                set(orig_def_by_dest),
+                set(),
+                owners_ent,
+                allow_orphan=True,
+            )
             after_ent, after_tot = _snapshot_island_fx(h_end)
             # 移管前後の通貨別実残高が全通貨で完全一致（入力外通貨への配分・増減 0）
             assert after_tot == before_tot
@@ -2090,6 +2327,7 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
     assert pure_orphan_checked >= 15
     assert multi_failed_checked >= 20
     assert multi_failed_orphan_checked >= 3
+    assert tax_and_failed_checked >= 15
 
     # 連鎖清算（親保有＋子移管）の実機 5 不変条件ランダム検証（30 件）
     chain_orphan_checked = 0
@@ -2168,10 +2406,16 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
         assert str(child_n) not in h_ch.economy.firms
         assert str(parent_n) not in h_ch.economy.firms
 
+        ch_def_by_dest: dict[str, int] = {}
+        for b, owed in ch_def.items():
+            db = ledger.GOV if banks.is_failed(h_ch, b) else b
+            ch_def_by_dest[db] = ch_def_by_dest.get(db, 0) + owed
+
         plans_ch = (h_ch.ext.get("trade") or {}).get(fxdeposits.LIQUIDATION) or {}
         ch_wage_alloc: dict[str, dict[int, int]] = {}
         ch_tax_alloc: dict[int, int] = {}
         ch_def_alloc: dict[str, dict[int, int]] = {}
+        ch_cum_alloc: dict[str, dict[int, int]] = {}
         ch_eq_qty = 0
         ch_planned_by_cur: dict[int, int] = {}
         ch_planned_by_dest: dict[str, dict[int, int]] = {}
@@ -2179,7 +2423,8 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
             assert acct in (parent_e, child_e)
             acct_limit = parent_by_cur if acct == parent_e else child_by_cur
             acct_used: dict[int, int] = {}
-            for ec, ed, eq, ek in entries_ch:
+            for entry_ch in entries_ch:
+                ec, ed, eq, ek = entry_ch[:4]
                 c, d, q, k = int(ec), str(ed), int(eq), str(ek)
                 assert q > 0 and c in acct_limit
                 acct_used[c] = acct_used.get(c, 0) + q
@@ -2189,12 +2434,19 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
                     ch_planned_by_dest.get(d, {}).get(c, 0) + q
                 )
                 if k == "wage_arrears_paid":
+                    assert d in ch_wages
                     ch_wage_alloc.setdefault(d, {})[c] = ch_wage_alloc.get(d, {}).get(c, 0) + q
+                    ch_cum_alloc.setdefault(d, {})[c] = ch_cum_alloc.get(d, {}).get(c, 0) + q
                 elif k == "tax_arrears_paid":
+                    assert d == ledger.GOV and ch_tax > 0
                     ch_tax_alloc[c] = ch_tax_alloc.get(c, 0) + q
+                    ch_cum_alloc.setdefault(d, {})[c] = ch_cum_alloc.get(d, {}).get(c, 0) + q
                 elif k == "foreclosure_recovery":
+                    assert d in ch_def_by_dest
                     ch_def_alloc.setdefault(d, {})[c] = ch_def_alloc.get(d, {}).get(c, 0) + q
+                    ch_cum_alloc.setdefault(d, {})[c] = ch_cum_alloc.get(d, {}).get(c, 0) + q
                 elif k == "equity_return":
+                    assert d == gen_ent
                     ch_eq_qty += q
                 else:
                     raise AssertionError(f"unexpected kind {k}")
@@ -2202,7 +2454,7 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
         ch_rem_by_cur = {
             cid: total_by_cur[cid] - ch_planned_by_cur.get(cid, 0) for cid in total_by_cur
         }
-        # (1) 過払い 0
+        # (1) 過払い 0（ステージ別増分および全ステージ通算の累積量評価額 <= 債権合計）
         ch_rem_wages = {}
         for h_w, owed in ch_wages.items():
             paid = sum(fxrates.to_own(h_ch, c, q) for c, q in ch_wage_alloc.get(h_w, {}).items())
@@ -2211,21 +2463,31 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
         ch_tax_paid = sum(fxrates.to_own(h_ch, c, q) for c, q in ch_tax_alloc.items())
         assert ch_tax_paid <= ch_tax
         ch_rem_tax = ch_tax - ch_tax_paid
-        ch_def_by_dest: dict[str, int] = {}
-        for b, owed in ch_def.items():
-            db = ledger.GOV if banks.is_failed(h_ch, b) else b
-            ch_def_by_dest[db] = ch_def_by_dest.get(db, 0) + owed
         ch_rem_def: dict[str, int] = {}
         for db, owed in ch_def_by_dest.items():
-            paid = sum(fxrates.to_own(h_ch, c, q) for c, q in ch_def_alloc.get(db, {}).items())
-            assert paid <= owed
-            ch_rem_def[db] = owed - paid
+            prior_map = ch_tax_alloc if db == ledger.GOV else {}
+            def_map = ch_def_alloc.get(db, {})
+            paid_delta = sum(
+                fxrates.to_own(h_ch, c, prior_map.get(c, 0) + def_map.get(c, 0))
+                - fxrates.to_own(h_ch, c, prior_map.get(c, 0))
+                for c in set(prior_map) | set(def_map)
+            )
+            assert paid_delta <= owed
+            ch_rem_def[db] = owed - paid_delta
+        ch_total_owed: dict[str, int] = dict(ch_wages)
+        if ch_tax > 0:
+            ch_total_owed[ledger.GOV] = ch_total_owed.get(ledger.GOV, 0) + ch_tax
+        for db, owed in ch_def_by_dest.items():
+            ch_total_owed[db] = ch_total_owed.get(db, 0) + owed
+        for dest_all, cur_map in ch_cum_alloc.items():
+            cum_eval = sum(fxrates.to_own(h_ch, c, q) for c, q in cur_map.items())
+            assert cum_eval <= ch_total_owed.get(dest_all, 0)
 
-        # (2) 順位 & (5) 払い残しなし
+        # (2) 順位 & (5) 払い残しなし（累積量基準）
         if any(v > 0 for v in ch_rem_wages.values()):
             assert not ch_tax_alloc and not ch_def_alloc and ch_eq_qty == 0
             _assert_no_payable_left(
-                h_ch, ch_rem_by_cur, ch_rem_wages, ch_wage_alloc, f"chain-{chain_idx}"
+                h_ch, ch_rem_by_cur, ch_rem_wages, ch_cum_alloc, f"chain-{chain_idx}"
             )
         elif ch_rem_tax > 0:
             assert not ch_def_alloc and ch_eq_qty == 0
@@ -2233,19 +2495,32 @@ def test_dissolution_allocation_invariants_randomized(on_game: Game, base_world)
                 h_ch,
                 ch_rem_by_cur,
                 {ledger.GOV: ch_rem_tax},
-                {ledger.GOV: ch_tax_alloc},
+                ch_cum_alloc,
                 f"chain-{chain_idx}",
             )
         elif any(v > 0 for v in ch_rem_def.values()):
             assert ch_eq_qty == 0
             _assert_no_payable_left(
-                h_ch, ch_rem_by_cur, ch_rem_def, ch_def_alloc, f"chain-{chain_idx}"
+                h_ch, ch_rem_by_cur, ch_rem_def, ch_cum_alloc, f"chain-{chain_idx}"
             )
         else:
             assert all(r == 0 for r in ch_rem_by_cur.values())
 
-        # (3) 孤児回収 & (4) 実残高の通貨別突合
+        # (3) 孤児回収 & (4) 実残高の通貨別突合 & 発行国仕訳宛先照合
+        jlen_ch = {cid: len(w_ch.islands[cid].journal) for cid in chosen_curs}
         fxdeposits.cleanup_orphans(w_ch, h_ch, on_game.config)
+        _assert_journal_destinations(
+            w_ch,
+            h_ch.id,
+            jlen_ch,
+            {child_e, parent_e},
+            set(ch_wages),
+            ch_tax > 0,
+            set(ch_def_by_dest),
+            {gen_ent} if ch_eq_qty > 0 else set(),
+            owners_ent,
+            allow_orphan=sum(ch_rem_by_cur.values()) > 0,
+        )
         ch_after_ent, ch_after_tot = _snapshot_island_fx(h_ch)
         assert ch_after_tot == ch_before_tot
         assert child_e not in ch_after_ent and parent_e not in ch_after_ent

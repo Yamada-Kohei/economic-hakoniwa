@@ -399,31 +399,42 @@ def _pay_stage(
     kind: str,
     dest_fn: Callable[[str], str],
     rotate: int,
+    prior_alloc: dict[str, dict[int, int]] | None = None,
 ) -> list[list[object]]:
     """1 つの優先順位ステージ（未払い賃金・税・担保割れ不足）の債権 owed を、
     過払い 0 の範囲で複数通貨残高 rem_by_cur から配分し、
     [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
 
-    - Pass 0: 単一通貨で全受取人の債権を過払い 0（割り切れ）で一括完済できるなら、
-      小額通貨を後段に残すため高レート通貨から優先して完済する。
-    - Pass 1: 高レート降順で、各受取人の受取評価額合計が債権額を超えない範囲を充当する。
+    - ``prior_alloc``（最終受取先 → 通貨 → 既配分累積数量）を引き継ぎ、同一受取先・同一通貨に
+      複数ステージが跨る場合（例: 税と破綻行の担保割れ不足がともに政府宛て）でも累積評価額が
+      債権合計を超えないよう増分評価額で判定する。
+    - Pass 0: 単一通貨で全受取人の債権を過払い 0（増分評価額がちょうど残債と一致）で一括完済
+      できるなら、小額通貨を後段に残すため高レート通貨から優先して完済する。
+    - Pass 1: 高レート降順で、各受取人の累積評価額増分が債権額を超えない範囲を充当する。
     - どの残存通貨の最小単位でも残債を超えてしまう端は配分せずに残し、呼び出し元が
       未配分として清算後の孤児回収（hh:owners → hh:general → gov）へ委ねる。
     """
     if not any(v > 0 for v in owed.values()):
         return []
     rates = {cur_id: max(1, fxrates.rate(island, cur_id)) for cur_id in rem_by_cur}
+    cum_alloc: dict[str, dict[int, int]] = prior_alloc if prior_alloc is not None else {}
     stage_alloc: dict[str, dict[int, int]] = {}
+
+    def _cum_qty(holder: str, cur_id: int) -> int:
+        return cum_alloc.get(dest_fn(holder), {}).get(cur_id, 0)
 
     def _give(holder: str, cur_id: int, add_qty: int) -> None:
         if add_qty <= 0:
             return
+        dest = dest_fn(holder)
+        cum_per_cur = cum_alloc.setdefault(dest, {})
+        prev_cum = cum_per_cur.get(cur_id, 0)
+        prev_eval = fxrates.to_own(island, cur_id, prev_cum)
+        new_cum = prev_cum + add_qty
+        new_eval = fxrates.to_own(island, cur_id, new_cum)
+        cum_per_cur[cur_id] = new_cum
         per_cur = stage_alloc.setdefault(holder, {})
-        prev_qty = per_cur.get(cur_id, 0)
-        prev_eval = fxrates.to_own(island, cur_id, prev_qty)
-        new_qty = prev_qty + add_qty
-        new_eval = fxrates.to_own(island, cur_id, new_qty)
-        per_cur[cur_id] = new_qty
+        per_cur[cur_id] = per_cur.get(cur_id, 0) + add_qty
         rem_by_cur[cur_id] -= add_qty
         left = max(0, owed.get(holder, 0) - (new_eval - prev_eval))
         if left > 0:
@@ -433,18 +444,27 @@ def _pay_stage(
 
     cur_desc = sorted((c for c, r in rem_by_cur.items() if r > 0), key=lambda c: (-rates[c], c))
 
-    # Pass 0: 単一通貨で全受取人の債権を過払い 0（割り切れ）で一括完済できる通貨（高レート優先）
+    # Pass 0: 単一通貨で全受取人の債権を過払い 0（増分評価額が残債と一致）で一括完済できる通貨
     pos = {k: v for k, v in owed.items() if v > 0}
     for cur_id in cur_desc:
         rate = rates[cur_id]
-        if all((v * BASIS) % rate == 0 for v in pos.values()):
-            need = {k: (v * BASIS) // rate for k, v in pos.items()}
-            if sum(need.values()) <= rem_by_cur[cur_id]:
-                for holder in sorted(need):
-                    _give(holder, cur_id, need[holder])
+        need: dict[str, int] = {}
+        exact = True
+        for holder, v in pos.items():
+            prev_qty = _cum_qty(holder, cur_id)
+            prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+            target_eval = prev_eval + v
+            need_total = -(-target_eval * BASIS // rate)
+            if fxrates.to_own(island, cur_id, need_total) != target_eval:
+                exact = False
                 break
+            need[holder] = need_total - prev_qty
+        if exact and sum(need.values()) <= rem_by_cur[cur_id]:
+            for holder in sorted(need):
+                _give(holder, cur_id, need[holder])
+            break
 
-    # Pass 1: 高レート降順で過払い 0（各受取人の評価額合計 <= 債権額）の範囲を充当
+    # Pass 1: 高レート降順で過払い 0（各受取人の累積評価額増分 <= 債権額）の範囲を充当
     for cur_id in cur_desc:
         rate = rates[cur_id]
         while True:
@@ -455,7 +475,7 @@ def _pay_stage(
             if rate >= BASIS:
                 caps: dict[str, int] = {}
                 for holder, v in pos.items():
-                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_qty = _cum_qty(holder, cur_id)
                     prev_eval = fxrates.to_own(island, cur_id, prev_qty)
                     max_total = ((prev_eval + v + 1) * BASIS - 1) // rate
                     add_cap = max(0, max_total - prev_qty)
@@ -474,7 +494,7 @@ def _pay_stage(
             else:
                 eligible: dict[str, int] = {}
                 for holder, v in pos.items():
-                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_qty = _cum_qty(holder, cur_id)
                     prev_eval = fxrates.to_own(island, cur_id, prev_qty)
                     max_delta = min(v, fxrates.to_own(island, cur_id, prev_qty + rem) - prev_eval)
                     if max_delta > 0:
@@ -485,7 +505,7 @@ def _pay_stage(
                 given_any = False
                 for holder, own_alloc in _split_capped(avail_own, eligible, eligible, rotate):
                     rem_now = rem_by_cur[cur_id]
-                    prev_qty = stage_alloc.get(holder, {}).get(cur_id, 0)
+                    prev_qty = _cum_qty(holder, cur_id)
                     prev_eval = fxrates.to_own(island, cur_id, prev_qty)
                     need_total = -(-(prev_eval + own_alloc) * BASIS // rate)
                     add_qty = need_total - prev_qty
@@ -522,8 +542,8 @@ def _allocate_fx_entries(
     """外貨残高 [(通貨, 額)] を全通貨横断で既存の清算順
     （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）に沿って過払い 0 で配分した
     [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
-    先の順位に未弁済が残る場合は下の順位へ渡さず打ち切り、払えない端は未配分として
-    清算後の孤児回収へ残す。"""
+    同一受取先・通貨への累積配分量をステージ横断で引き継ぎ、先の順位に未弁済が残る場合は
+    下の順位へ渡さず打ち切り、払えない端は未配分として清算後の孤児回収へ残す。"""
     rem_by_cur: dict[int, int] = {}
     for cur_id, amount in currencies:
         if amount > 0:
@@ -531,16 +551,25 @@ def _allocate_fx_entries(
     if not rem_by_cur:
         return []
 
+    prior_alloc: dict[str, dict[int, int]] = {}
     out: list[list[object]] = []
     # 1. 未払い賃金
-    out.extend(_pay_stage(island, rem_by_cur, wages_owed, "wage_arrears_paid", lambda k: k, rotate))
+    out.extend(
+        _pay_stage(
+            island, rem_by_cur, wages_owed, "wage_arrears_paid", lambda k: k, rotate, prior_alloc
+        )
+    )
     if any(v > 0 for v in wages_owed.values()):
         return out
 
     # 2. 未払いの税
     if tax_owed[0] > 0:
         tax_map = {ledger.GOV: tax_owed[0]}
-        out.extend(_pay_stage(island, rem_by_cur, tax_map, "tax_arrears_paid", lambda k: k, rotate))
+        out.extend(
+            _pay_stage(
+                island, rem_by_cur, tax_map, "tax_arrears_paid", lambda k: k, rotate, prior_alloc
+            )
+        )
         tax_owed[0] = tax_map.get(ledger.GOV, 0)
     if tax_owed[0] > 0:
         return out
@@ -563,6 +592,7 @@ def _allocate_fx_entries(
             "foreclosure_recovery",
             lambda k: k,
             rotate,
+            prior_alloc,
         )
     )
     for dest, orig_amt in orig_def_by_dest.items():
@@ -656,6 +686,18 @@ def plan_liquidation(
     )
     shareholders = shares.holders(island, number)
 
+    orig_claims: dict[tuple[str, str], int] = {}
+    for h_key, amt in wages_owed.items():
+        orig_claims[("wage_arrears_paid", h_key)] = amt
+    if tax_owed[0] > 0:
+        orig_claims[("tax_arrears_paid", ledger.GOV)] = tax_owed[0]
+    for bank in sorted(deficiency_owed):
+        amt = deficiency_owed[bank]
+        if amt > 0:
+            dest_b = ledger.GOV if banks.is_failed(island, bank) else bank
+            key_def = ("foreclosure_recovery", dest_b)
+            orig_claims[key_def] = orig_claims.get(key_def, 0) + amt
+
     combined = [
         (cur_id, sum(per_src.values()))
         for cur_id, per_src in sorted(source_by_cur.items())
@@ -677,6 +719,7 @@ def plan_liquidation(
         kind = str(entry[3])
         per_src = source_by_cur.get(cur_id, {})
         acct_order = ([name] if name in per_src else []) + sorted(s for s in per_src if s != name)
+        claim_owed = orig_claims.get((kind, dest))
         for acct in acct_order:
             avail = per_src.get(acct, 0)
             if avail <= 0 or need <= 0:
@@ -684,7 +727,19 @@ def plan_liquidation(
             take = min(avail, need)
             per_src[acct] = avail - take
             need -= take
-            assigned.setdefault(acct, []).append([cur_id, dest, take, kind])
+            if claim_owed is not None:
+                rec: list[object] = [
+                    cur_id,
+                    dest,
+                    take,
+                    kind,
+                    name,
+                    f"{name}:{kind}:{dest}",
+                    claim_owed,
+                ]
+            else:
+                rec = [cur_id, dest, take, kind, name]
+            assigned.setdefault(acct, []).append(rec)
 
     if not assigned and not incoming_srcs:
         return
@@ -734,23 +789,62 @@ def _resolve_target(world: WorldState, island: IslandState, dest: str) -> tuple[
     return (island.id, dest)
 
 
+_LIQUIDATION_STAGE_ORDER = (
+    "wage_arrears_paid",
+    "tax_arrears_paid",
+    "foreclosure_recovery",
+    "equity_return",
+)
+
+
+def _transfer_liquidation_fx(
+    world: WorldState,
+    island: IslandState,
+    src_entity: str,
+    cur_id: int,
+    target: tuple[int, str],
+    move: int,
+    kind: str,
+) -> None:
+    if move <= 0 or target == (island.id, src_entity):
+        return
+    if kind == "foreclosure_recovery" and target[0] == island.id and ledger.is_bank(target[1]):
+        book_val = 0
+    else:
+        book_val = fxmoney.cost_of(island, src_entity, cur_id, move)
+    fxmoney.transfer(
+        world,
+        cur_id,
+        (island.id, src_entity),
+        target,
+        move,
+        kind,
+        book_val,
+    )
+
+
 def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) -> None:
     """清算済み企業の残余外貨を移管し、孤児外貨や 0 人家計層の外貨を整合回収する（為替の段冒頭）。
 
     - 清算時に ``plan_liquidation`` が確定した帰属計画（未払い賃金 → 未払いの税 → 担保割れの不足 →
       株主）に従い、残余外貨を移管する（途中 OFF 後も整合を保つ）。
-    - 計画外で消滅済み民営企業 ``firm:<番号>`` に残った外貨があれば、資本家階級（不在なら一般層や
-      政府）へ ``equity_return`` で引き継ぐ。
+    - 計画作成後に貸し手銀行の破綻や家計層の消滅で複数の弁済先が同一の最終受取先（政府など）へ
+      合流した場合も、移管時点で累積評価額が債権合計を超えない範囲に抑え、減額が生じた清算では
+      下位の順位や株主分配へ渡さず残余を孤児回収へ委ねる。
+    - 計画外または減額後に消滅済み民営企業 ``firm:<番号>`` に残った外貨があれば、資本家階級
+      （不在なら一般層や政府）へ ``equity_return`` で引き継ぐ。
     - 外貨預金が有効なとき、存在しないまたは人数 0 の家計層 ``hh:<層>`` に残った外貨は
       ``hh:general``（不在なら ``gov``）へ ``layer_transfer`` で引き継ぐ。
     """
     state = _read_trade_state(island)
     plans = state.get(LIQUIDATION) if state is not None else None
     if isinstance(plans, dict) and plans:
+        # (origin_name) ごとに集約してステージ順に処理する（旧 4 要素形式とも互換）
+        by_origin: dict[str, list[tuple[str, int, str, int, str, str | None, int | None]]] = {}
         for entity in sorted(list(plans)):
             entries = plans.pop(entity, [])
             for entry in entries:
-                if not isinstance(entry, (list, tuple)) or len(entry) != 4:
+                if not isinstance(entry, (list, tuple)) or len(entry) < 4:
                     continue
                 cur_id = int(entry[0])
                 dest = str(entry[1])
@@ -758,29 +852,112 @@ def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) 
                 kind = str(entry[3])
                 if plan_amt <= 0 or cur_id not in world.islands:
                     continue
-                move = min(plan_amt, fxmoney.holding(island, entity, cur_id))
-                if move <= 0:
-                    continue
-                target = _resolve_target(world, island, dest)
-                if target == (island.id, entity):
-                    continue
-                if (
-                    kind == "foreclosure_recovery"
-                    and target[0] == island.id
-                    and ledger.is_bank(target[1])
-                ):
-                    book_val = 0
-                else:
-                    book_val = fxmoney.cost_of(island, entity, cur_id, move)
-                fxmoney.transfer(
-                    world,
-                    cur_id,
-                    (island.id, entity),
-                    target,
-                    move,
-                    kind,
-                    book_val,
+                origin = str(entry[4]) if len(entry) >= 5 and entry[4] is not None else entity
+                claim_key = str(entry[5]) if len(entry) >= 7 and entry[5] is not None else None
+                claim_owed = int(entry[6]) if len(entry) >= 7 and entry[6] is not None else None
+                by_origin.setdefault(origin, []).append(
+                    (entity, cur_id, dest, plan_amt, kind, claim_key, claim_owed)
                 )
+
+        for origin in sorted(by_origin):
+            origin_items = by_origin[origin]
+            paid_qty: dict[tuple[int, str], dict[int, int]] = {}
+            paid_eval: dict[tuple[int, str], int] = {}
+            cap_by_target: dict[tuple[int, str], int] = {}
+            seen_claims: set[str] = set()
+            truncated = False
+
+            extra_kinds = sorted(
+                {it[4] for it in origin_items if it[4] not in _LIQUIDATION_STAGE_ORDER}
+            )
+            for stage_kind in (*_LIQUIDATION_STAGE_ORDER, *extra_kinds):
+                if truncated:
+                    break
+                stage_items = [it for it in origin_items if it[4] == stage_kind]
+                if not stage_items:
+                    continue
+                if stage_kind == "equity_return":
+                    for src_ent, cur_id, dest, plan_amt, kind, _, _ in stage_items:
+                        move = min(plan_amt, fxmoney.holding(island, src_ent, cur_id))
+                        if move <= 0:
+                            continue
+                        target = _resolve_target(world, island, dest)
+                        _transfer_liquidation_fx(world, island, src_ent, cur_id, target, move, kind)
+                    continue
+
+                # 弁済ステージ: 最終受取先ごとにユニークな債権額を上限へ加算し、
+                # (target, cur_id) で合算判定する
+                grouped: dict[tuple[tuple[int, str], int], dict[str, int]] = {}
+                for src_ent, cur_id, dest, plan_amt, _, claim_key, claim_owed in stage_items:
+                    target = _resolve_target(world, island, dest)
+                    if (
+                        claim_key is not None
+                        and claim_owed is not None
+                        and claim_key not in seen_claims
+                    ):
+                        seen_claims.add(claim_key)
+                        cap_by_target[target] = cap_by_target.get(target, 0) + claim_owed
+                    if target == (island.id, src_ent):
+                        continue
+                    per_src = grouped.setdefault((target, cur_id), {})
+                    per_src[src_ent] = per_src.get(src_ent, 0) + plan_amt
+
+                ordered_groups = sorted(
+                    grouped,
+                    key=lambda key: (key[0], -max(1, fxrates.rate(island, key[1])), key[1]),
+                )
+                for target, cur_id in ordered_groups:
+                    per_src = grouped[(target, cur_id)]
+                    avail_by_src: list[tuple[str, int]] = []
+                    group_avail = 0
+                    for src_ent in sorted(per_src):
+                        av = min(per_src[src_ent], fxmoney.holding(island, src_ent, cur_id))
+                        if av > 0:
+                            avail_by_src.append((src_ent, av))
+                            group_avail += av
+                    if group_avail <= 0:
+                        continue
+
+                    prev_qty = paid_qty.setdefault(target, {}).get(cur_id, 0)
+                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
+                    if target in cap_by_target:
+                        rem_cap = max(0, cap_by_target[target] - paid_eval.get(target, 0))
+                        rate = max(1, fxrates.rate(island, cur_id))
+                        max_total = ((prev_eval + rem_cap + 1) * BASIS - 1) // rate
+                        cap_total = min(prev_qty + group_avail, max_total)
+                        if cap_total < prev_qty + group_avail:
+                            best_eval = fxrates.to_own(island, cur_id, cap_total)
+                            if best_eval <= prev_eval:
+                                allow = 0
+                            else:
+                                min_total = max(prev_qty, -(-best_eval * BASIS // rate))
+                                allow = max(0, min(cap_total, min_total) - prev_qty)
+                            truncated = True
+                        else:
+                            allow = group_avail
+                    else:
+                        allow = group_avail
+
+                    moved = 0
+                    need_move = allow
+                    for src_ent, av in avail_by_src:
+                        if need_move <= 0:
+                            break
+                        take = min(av, need_move)
+                        _transfer_liquidation_fx(
+                            world, island, src_ent, cur_id, target, take, stage_kind
+                        )
+                        moved += take
+                        need_move -= take
+                    if moved > 0:
+                        new_qty = prev_qty + moved
+                        paid_qty[target][cur_id] = new_qty
+                        paid_eval[target] = paid_eval.get(target, 0) + (
+                            fxrates.to_own(island, cur_id, new_qty) - prev_eval
+                        )
+                    if moved < group_avail:
+                        truncated = True
+
         if not plans and state is not None:
             state.pop(LIQUIDATION, None)
 
