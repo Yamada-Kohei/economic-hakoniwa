@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w203-(?P<arm>off|on)-(?P<set>long|full)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "set",
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "w203-price-exact",
+   "label": "効果① (b) 式と決済の整合: ON 群で fx_linked 下の提示単価・実約定単価・代金が基準物価×連鎖指数（scale_price 一括丸め）と不一致 0 件、かつ同一板内の未約定含む両側商人注文を前回指数で値付けし直し（公定価格処理含む）再計算したとき同じ注文が仮想でも約定して丸め後約定単価または価格差補助が変わる事例 >= 1 件（1〜240T 縮小前後・食料商人別計上、仮想不成立は fill_changed のみ計上、板入力欠損は未検証扱い、0 件なら未判定）"
+  },
+  {
+   "id": "w203-cpi-decoupled",
+   "label": "効果② (b) CPI 遮断の整合: ON 群で fx_rate・基準単価・アンカー不変かつ CPI 変動時の商人提示単価の変動 0 件（対象観測 0 件なら未判定）"
+  },
+  {
+   "id": "w203-bank-capital",
+   "label": "安全線①: 銀行の自己資本割れ・規制未満件数/不足額・銀行破綻が OFF=0 なら 0、OFF>0 なら 1.20 倍以内"
+  },
+  {
+   "id": "w203-early-default",
+   "label": "安全線②: T1〜T72 早期不払い増加 0、商社・海運業倒産が OFF=0 なら <=2、OFF>0 なら max(OFF+2, floor(1.10*OFF))"
+  },
+  {
+   "id": "w203-japan-type",
+   "label": "安全線③: OFF 基準の低インフレ高債務島 S_jp において不払い/銀行破綻増 0 かつ最終 CPI 島比中央値 0.85〜1.15（S_jp 空なら未判定）"
+  },
+  {
+   "id": "w203-life-retail",
+   "label": "安全線④: stockout・品切れ 1.03倍以内、実質GDP・人口 >=0.98、firm_cascade・小売倒産の悪化なし、崩れ総計 ON <= OFF+30（OFF=0 なら <=30、12組すべて両側集計が揃うまで未判定）"
+  },
+  {
+   "id": "w203-fx-stability",
+   "label": "安全線⑤: 為替張り付き率 ON <= OFF+0.02、終盤100T 外貨保有（OFF>0 島比中央値・合計比）>=0.85（OFF=0 島は別記、有効観測 0 なら未判定）"
+  }
+ ]
+}
