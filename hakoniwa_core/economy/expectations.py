@@ -11,9 +11,9 @@
 - 国債ストックではなく直近12ターンの新規有効マネタイゼーション・フローを年 GDP で割って見る。
 - 独立中央銀行の通常の買いオペは除外し、借り換え買い支え（BK-29）および非独立中央銀行の
   流通市場買いオペは、実績インフレ率が目標以下のあいだ係数 0 とする。
-- 独立中央銀行が保有国債を純売りした場合も、窓内に残る過去の買い支え等の有効フローおよび
-  当月の買い支え寄与の合計を上限として 100% 控除する（除外した通常オペの売り戻しだけで
-  負の残高を作らない）。
+- 独立中央銀行が保有国債を純売りした場合も、窓内に残る過去の買い支え等の正フローに古い順
+  （FIFO）で充当し、残余があれば当月の買い支え寄与から控除する（元のフローと同じターンに
+  窓から落とし、除外した通常オペの売り戻し等で負の残高を作らない）。
 - 有効マネタイゼーション対年 GDP 比が ``monetization_threshold`` 以下のあいだは 0 とする。
 - 記録時のターン番号を保持し、12 ターン暦窓外の履歴を落とすとともに、OFF 等の空白後の
   再開時は適応成分をその時点の観測値から初期化する。
@@ -115,6 +115,7 @@ def _prune_mon_history(raw_hist: object, turn: int) -> list[list[int]]:
             and start_after < t < turn
         ):
             out.append([t, amt])
+    out.sort(key=lambda item: item[0])
     return out
 
 
@@ -195,13 +196,18 @@ def update(island: IslandState, config: GameConfig, turn: int) -> dict[str, floa
     over = max(0.0, pi_yoy - pi_star)
     over_w = over / (over + decay)
     if island.policy.cb_independent:
-        backstop_contrib = round(underwritten * over_w)
+        eff_mon = round(underwritten * over_w)
         if cb_net_buy < 0:
-            prev_pos = max(0, sum(amt for _, amt in pruned_hist))
-            absorb = min(-cb_net_buy, prev_pos + backstop_contrib)
-            eff_mon = backstop_contrib - absorb
-        else:
-            eff_mon = backstop_contrib
+            sell_rem = -cb_net_buy
+            for entry in pruned_hist:
+                if sell_rem <= 0:
+                    break
+                if entry[1] > 0:
+                    take = min(entry[1], sell_rem)
+                    entry[1] -= take
+                    sell_rem -= take
+            if sell_rem > 0 and eff_mon > 0:
+                eff_mon -= min(eff_mon, sell_rem)
     else:
         backstop_eff = min(underwritten, backstop)
         direct = underwritten - backstop_eff

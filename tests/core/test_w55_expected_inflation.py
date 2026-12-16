@@ -498,22 +498,58 @@ def test_non_independent_bk29_backstop_and_independent_net_sales(game: Game, on_
     assert res_uw_nonind["monetization_ratio"] == pytest.approx(0.25, abs=1e-6)
     assert res_uw_nonind["monetization"] > 0.0
 
-    # 2. #8914 数値例: 独立中銀・年 GDP=1,000・高インフレ(+12%, over_w=2/3)・
-    #    12T 窓に残る有効フロー=100 で monetization=0.025 (2.5pt) の翌月、純売り 60 で 0.0 に落ちる
+    # 2. #8914・#8924 回帰: 独立中銀・年 GDP=1,000・高インフレ(+12%, over_w=2/3) で
+    #    T20 に有効フロー +100 (+2.5pt) → T21 に純売り 60 を古い正フローへ充当 (比 0.04, 成分 0)
+    #    → T32 に T20 分が控除ごと 12T 窓から落ち、新規 +100 が相殺されず比 0.10・成分 +2.5pt
     ind = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [112.0], gdp=83)
     ind.economy.gdp_history = [83] * 8 + [84] * 4  # 合計 1,000
     assert annual_gdp(ind.economy) == 1_000
     ind.scratch["bond_stats"] = {"underwritten": 150, "cb_bought": 0, "cb_sold": 0}
-    res_t1 = expectations.update(ind, cfg, turn=1)
-    assert res_t1 is not None
-    assert res_t1["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
-    assert res_t1["monetization"] == pytest.approx(0.025, abs=1e-6)
+    res_t20 = expectations.update(ind, cfg, turn=20)
+    assert res_t20 is not None
+    assert res_t20["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
+    assert res_t20["monetization"] == pytest.approx(0.025, abs=1e-6)
 
     ind.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 60}
-    res_t2 = expectations.update(ind, cfg, turn=2)
-    assert res_t2 is not None
-    assert res_t2["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
-    assert res_t2["monetization"] == 0.0
+    res_t21 = expectations.update(ind, cfg, turn=21)
+    assert res_t21 is not None
+    assert res_t21["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
+    assert res_t21["monetization"] == 0.0
+    assert ind.economy.ext[expectations.KEY]["mon_history"] == [[20, 40], [21, 0]]
+
+    for turn in range(22, 32):
+        ind.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
+        res_mid = expectations.update(ind, cfg, turn=turn)
+        assert res_mid is not None
+        assert res_mid["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
+        assert res_mid["monetization"] == 0.0
+
+    ind.scratch["bond_stats"] = {"underwritten": 150, "cb_bought": 0, "cb_sold": 0}
+    res_t32 = expectations.update(ind, cfg, turn=32)
+    assert res_t32 is not None
+    assert res_t32["monetization_ratio"] == pytest.approx(0.10, abs=1e-6)
+    assert res_t32["monetization"] == pytest.approx(0.025, abs=1e-6)
+    assert ind.economy.ext[expectations.KEY]["mon_history"][0] == [21, 0]
+    assert ind.economy.ext[expectations.KEY]["mon_history"][-1] == [32, 100]
+
+    # 2b. 複数ターンにまたがる FIFO 充当（T1:+60, T2:+60, T3:純売り80 → T1:0, T2:40）
+    fifo = _setup_island(game, independent=True, cpi_history=[100.0] * 12 + [112.0], gdp=83)
+    fifo.economy.gdp_history = [83] * 8 + [84] * 4
+    for t in (1, 2):
+        fifo.scratch["bond_stats"] = {"underwritten": 90, "cb_bought": 0, "cb_sold": 0}
+        expectations.update(fifo, cfg, turn=t)
+    fifo.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 80}
+    res_fifo3 = expectations.update(fifo, cfg, turn=3)
+    assert res_fifo3 is not None
+    assert res_fifo3["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
+    assert fifo.economy.ext[expectations.KEY]["mon_history"] == [[1, 0], [2, 40], [3, 0]]
+    fifo.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
+    res_fifo13 = expectations.update(fifo, cfg, turn=13)
+    assert res_fifo13 is not None
+    assert res_fifo13["monetization_ratio"] == pytest.approx(0.04, abs=1e-6)
+    res_fifo14 = expectations.update(fifo, cfg, turn=14)
+    assert res_fifo14 is not None
+    assert res_fifo14["monetization_ratio"] == 0.0
 
     # 3. 独立中銀で通常買いオペ(除外→0)の売り戻し(cb_sold=100)だけを行っても、
     #    窓内正残高が 0 のため負の貯金を作らず、後続の有効買い支えを隠さない
