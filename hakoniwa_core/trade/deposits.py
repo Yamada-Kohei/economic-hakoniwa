@@ -22,9 +22,10 @@
   株担保借入の取り置きも確保）を超えた余剰資金から、上限割合（``household_share`` / ``firm_share``）
   まで 1 ターン ``step`` ずつ買い増す。買い増し量は値幅の上端で換算し、自国通貨がバッファを
   割り込まないようにする。既に選択通貨を持っていて自国通貨がバッファ以上のあいだは、為替上昇による
-  評価増で売り戻さず外貨建て元本を保ち、バッファ不足時は非選択通貨の換金可否に頼らず選択通貨からも
-  不足額を売り戻す。逃避条件消滅（利上げ・資本規制・債務不履行による市場閉鎖など）のときは
-  為替の市場で売り戻す。
+  評価増で売り戻さず外貨建て元本を保つ。非選択通貨を先に板寄せした後に最新の手元資金で選択通貨の
+  要否を決め、非選択通貨の売却で不足が埋まれば選択通貨を取り崩さず、売れ残ってバッファ不足が
+  残る分だけ選択通貨からも売り戻す。逃避条件消滅（利上げ・資本規制・債務不履行による市場閉鎖など）
+  のときは為替の市場で売り戻す。
 - 企業清算時の帰属: 施設ゼロの民営企業が売却可能な外貨を持つあいだは最大 ``MAX_WINDDOWN_TURNS``
   ターン為替市場での売却を待つ。待っても売れ残った外貨は、企業と株を消す直前に既存の清算順
   （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿の株数割合）で帰属計画を確定し、
@@ -194,7 +195,12 @@ def _firm_buffer(
     if rec is None or rec[co.OWNER] != OWNER_PRIVATE:
         return None
     name = co.entity(number)
-    if rec.get(co.DEFICIENCY) or arrears.total(island, name, arrears.TAX_ARREARS) > 0:
+    if (
+        rec.get(co.DEFICIENCY)
+        or arrears.total(island, name) > 0
+        or arrears.total(island, name, arrears.TAX_ARREARS) > 0
+        or any(x.arrears > 0 for x in banks.loans_by_borrower(island, name))
+    ):
         return None
     built = [f for f in co.members(island, number) if f.built and "foreclosed" not in f.economy]
     if not built:
@@ -257,6 +263,67 @@ def _entity_want(
     return have + add_qty
 
 
+def active_pick(
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    island: IslandState,
+    turn: int,
+) -> tuple[int | None, float]:
+    """外貨預金が動き得る逃避先通貨と強度を返す（無効・銀行不在なら (None, 0.0)）。"""
+    if not enabled(config):
+        return None, 0.0
+    if not banks.active_banks(island):
+        return None, 0.0
+    pick, intensity = pick_currency(world, defs, config, island, turn)
+    if pick is None or intensity <= 0.0:
+        return None, 0.0
+    return pick, intensity
+
+
+def needs_for_pick(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    pick: int,
+    intensity: float,
+    turn: int,
+    width: int,
+) -> dict[str, int]:
+    """選択通貨 pick について、その時点の最新の手元資金から家計・民営企業の目標外貨額を算出する。"""
+    if not enabled(config) or intensity <= 0.0 or not banks.active_banks(island):
+        return {}
+    settings = config.get("fx.foreign_deposits")
+    hh_ratio = to_basis(float(settings["household_share"]) * intensity)
+    firm_ratio = to_basis(float(settings["firm_share"]) * intensity)
+    step_basis = to_basis(float(settings["step"]))
+    out: dict[str, int] = {}
+
+    if hh_ratio > 0:
+        for layer in HOUSEHOLD_LAYERS:
+            h = island.economy.households.get(layer)
+            if h is None or h.get("persons", 0) <= 0:
+                continue
+            entity = household(layer)
+            buf = _household_buffer(island, defs, config, layer)
+            want = _entity_want(island, entity, pick, hh_ratio, step_basis, buf, width)
+            if want > 0:
+                out[entity] = want
+
+    if firm_ratio > 0:
+        for key in sorted(island.economy.firms, key=int):
+            number = int(key)
+            buf = _firm_buffer(island, defs, config, number, turn)
+            if buf is None:
+                continue
+            entity = co.entity(number)
+            want = _entity_want(island, entity, pick, firm_ratio, step_basis, buf, width)
+            if want > 0:
+                out[entity] = want
+
+    return out
+
+
 def private_needs(
     world: WorldState,
     defs: Defs,
@@ -269,42 +336,44 @@ def private_needs(
 
     既定が切、または逃避先通貨がなければ空を返す（既に持っている外貨は為替の市場で還流売却される）。
     """
-    if not enabled(config):
+    pick, intensity = active_pick(world, defs, config, island, turn)
+    if pick is None:
         return {}
-    if not banks.active_banks(island):
-        return {}
-    pick, intensity = pick_currency(world, defs, config, island, turn)
-    if pick is None or intensity <= 0.0:
-        return {}
-    settings = config.get("fx.foreign_deposits")
-    hh_ratio = to_basis(float(settings["household_share"]) * intensity)
-    firm_ratio = to_basis(float(settings["firm_share"]) * intensity)
-    step_basis = to_basis(float(settings["step"]))
-    out: dict[str, dict[int, int]] = {}
+    return {
+        entity: {pick: want}
+        for entity, want in needs_for_pick(
+            island, defs, config, pick, intensity, turn, width
+        ).items()
+    }
 
-    if hh_ratio > 0:
-        for layer in HOUSEHOLD_LAYERS:
-            h = island.economy.households.get(layer)
-            if h is None or h.get("persons", 0) <= 0:
-                continue
-            entity = household(layer)
-            buf = _household_buffer(island, defs, config, layer)
-            want = _entity_want(island, entity, pick, hh_ratio, step_basis, buf, width)
-            if want > 0:
-                out[entity] = {pick: want}
 
-    if firm_ratio > 0:
-        for key in sorted(island.economy.firms, key=int):
-            number = int(key)
-            buf = _firm_buffer(island, defs, config, number, turn)
-            if buf is None:
-                continue
-            entity = co.entity(number)
-            want = _entity_want(island, entity, pick, firm_ratio, step_basis, buf, width)
-            if want > 0:
-                out[entity] = {pick: want}
-
-    return out
+def _split_capped(
+    amount: int,
+    weights: dict[str, int],
+    caps: dict[str, int],
+    rotate: int,
+) -> list[tuple[str, int]]:
+    """amount を weights の比率で配分しつつ、各受取人の上限 caps[k] を超えた分を残りの受取人へ
+    再配分する。"""
+    total_cap = sum(v for v in caps.values() if v > 0)
+    if amount <= 0 or total_cap <= 0:
+        return []
+    if amount >= total_cap:
+        return [(k, caps[k]) for k in sorted(caps) if caps[k] > 0]
+    alloc = {k: 0 for k in weights}
+    active = {k: v for k, v in weights.items() if v > 0 and caps.get(k, 0) > 0}
+    rem = amount
+    while rem > 0 and active:
+        overflow = 0
+        for holder, qty in shares.split(rem, active, rotate):
+            room = caps[holder] - alloc[holder]
+            give = min(qty, room)
+            alloc[holder] += give
+            overflow += qty - give
+            if alloc[holder] >= caps[holder]:
+                active.pop(holder, None)
+        rem = overflow
+    return [(k, alloc[k]) for k in sorted(alloc) if alloc[k] > 0]
 
 
 def _allocate_fx_entries(
@@ -317,7 +386,8 @@ def _allocate_fx_entries(
     rotate: int,
 ) -> list[list[object]]:
     """外貨残高 [(通貨, 額)] を、既存の清算順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）で
-    配分した [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。充当した債権額は引数の残高から差し引く。"""
+    配分した [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。各受取人の実配分で未弁済残高を更新し、
+    未達分は次の通貨へ繰り越す。"""
     out: list[list[object]] = []
     for cur_id, amount in currencies:
         rem = amount
@@ -325,14 +395,11 @@ def _allocate_fx_entries(
             continue
         rate = max(1, fxrates.rate(island, cur_id))
 
-        # 1. 未払い賃金
+        # 1. 未払い賃金（各受取人の実配分で未弁済額を更新し、受取 0 や不足分は次通貨へ繰り越す）
         pos_w = {k: v for k, v in wages_owed.items() if v > 0}
-        total_w = sum(pos_w.values())
-        if total_w > 0 and rem > 0:
-            need_fx = min(rem, -(-total_w * BASIS // rate))
-            for holder, qty in shares.split(need_fx, pos_w, rotate):
-                if qty <= 0:
-                    continue
+        if pos_w and rem > 0:
+            caps_w = {k: -(-v * BASIS // rate) for k, v in pos_w.items()}
+            for holder, qty in _split_capped(rem, pos_w, caps_w, rotate):
                 out.append([cur_id, holder, qty, "wage_arrears_paid"])
                 covered = fxrates.to_own(island, cur_id, qty)
                 left_w = max(0, wages_owed.get(holder, 0) - covered)
@@ -340,9 +407,7 @@ def _allocate_fx_entries(
                     wages_owed[holder] = left_w
                 else:
                     wages_owed.pop(holder, None)
-            if fxrates.to_own(island, cur_id, need_fx) >= total_w:
-                wages_owed.clear()
-            rem -= need_fx
+                rem -= qty
 
         # 2. 未払いの税
         if tax_owed[0] > 0 and rem > 0:
@@ -352,14 +417,11 @@ def _allocate_fx_entries(
                 tax_owed[0] = max(0, tax_owed[0] - fxrates.to_own(island, cur_id, need_fx))
                 rem -= need_fx
 
-        # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ）
+        # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ。各行の実配分で次通貨へ繰越）
         pos_d = {k: v for k, v in deficiency_owed.items() if v > 0}
-        total_d = sum(pos_d.values())
-        if total_d > 0 and rem > 0:
-            need_fx = min(rem, -(-total_d * BASIS // rate))
-            for bank, qty in shares.split(need_fx, pos_d, rotate):
-                if qty <= 0:
-                    continue
+        if pos_d and rem > 0:
+            caps_d = {k: -(-v * BASIS // rate) for k, v in pos_d.items()}
+            for bank, qty in _split_capped(rem, pos_d, caps_d, rotate):
                 dest = ledger.GOV if banks.is_failed(island, bank) else bank
                 out.append([cur_id, dest, qty, "foreclosure_recovery"])
                 covered = fxrates.to_own(island, cur_id, qty)
@@ -368,9 +430,7 @@ def _allocate_fx_entries(
                     deficiency_owed[bank] = left_d
                 else:
                     deficiency_owed.pop(bank, None)
-            if fxrates.to_own(island, cur_id, need_fx) >= total_d:
-                deficiency_owed.clear()
-            rem -= need_fx
+                rem -= qty
 
         # 4. 残余は株主の名簿の株数割合で帰属
         if rem > 0:

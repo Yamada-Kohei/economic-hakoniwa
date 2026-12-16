@@ -889,9 +889,14 @@ class _Round:
             needs[ledger.GOV] = gov_need
             payers[ledger.GOV] = gov_payer()
             self._capital_needs(island, needs, floors, payers, width)
+            private_pick, private_intensity = fxdeposits.active_pick(
+                self.world, self.defs, self.config, island, self.turn
+            )
             currencies = set(blocs.currencies_of(self.world, i))
             for entity_needs in needs.values():
                 currencies |= set(entity_needs)
+            if private_pick is not None:
+                currencies.add(private_pick)
             halted = {  # 止まっている商社は外貨を持ったまま、売りも買いもしない（W-159）
                 entity_of(self.config, f)
                 for f in traders_of(island, self.config)
@@ -907,10 +912,31 @@ class _Round:
                 int(k) for k in island.policy.fx_peg
             }
             currencies |= steered
-            for currency in sorted(currencies - {i}):
+            # 外貨預金の選択通貨は非選択通貨より後に板寄せし、非選択通貨の売却着金後の最新残高で
+            # バッファ不足の有無を判定する（両通貨に買い手がある月の過剰取り崩し防止）。
+            ordered_currencies = sorted(currencies - {i})
+            if private_pick is not None and private_pick in ordered_currencies:
+                ordered_currencies = [c for c in ordered_currencies if c != private_pick] + [
+                    private_pick
+                ]
+            for currency in ordered_currencies:
                 if currency not in self.world.islands:
                     continue
                 fxrates.ensure(self.world, island, currency)
+                if currency == private_pick:
+                    for entity, amount in sorted(
+                        fxdeposits.needs_for_pick(
+                            island,
+                            self.defs,
+                            self.config,
+                            private_pick,
+                            private_intensity,
+                            self.turn,
+                            width,
+                        ).items()
+                    ):
+                        payers[entity] = Payer(entity)
+                        needs.setdefault(entity, {}).setdefault(currency, []).append((amount, None))
                 scheduled = sum(  # このターンに効く契約で、この通貨で払い・受け取る額
                     money_of(c["price"], c["qty"])
                     for c in active
@@ -1227,15 +1253,6 @@ class _Round:
                 e = fxrates.rate(island, int(key))
                 low, _ = auction.band(e, width)
                 floors.setdefault(bank, {})[int(key)] = e - (e - low) // 2
-        for entity, currencies in sorted(
-            fxdeposits.private_needs(
-                self.world, self.defs, self.config, island, self.turn, width
-            ).items()
-        ):
-            payers[entity] = Payer(entity)
-            mine = needs.setdefault(entity, {})
-            for currency, amount in sorted(currencies.items()):
-                mine.setdefault(currency, []).append((amount, None))
 
     @staticmethod
     def _fx_orders(
