@@ -545,18 +545,38 @@ def _allocate_fx_entries(
     if tax_owed[0] > 0:
         return out
 
-    # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は政府へ）
+    # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は最終受取人である政府へ合算して判定）
+    def_by_dest: dict[str, int] = {}
+    banks_by_dest: dict[str, list[str]] = {}
+    for bank in sorted(deficiency_owed):
+        amt = deficiency_owed[bank]
+        if amt > 0:
+            dest = ledger.GOV if banks.is_failed(island, bank) else bank
+            def_by_dest[dest] = def_by_dest.get(dest, 0) + amt
+            banks_by_dest.setdefault(dest, []).append(bank)
+    orig_def_by_dest = dict(def_by_dest)
     out.extend(
         _pay_stage(
             island,
             rem_by_cur,
-            deficiency_owed,
+            def_by_dest,
             "foreclosure_recovery",
-            lambda bank: ledger.GOV if banks.is_failed(island, bank) else bank,
+            lambda k: k,
             rotate,
         )
     )
-    if any(v > 0 for v in deficiency_owed.values()):
+    for dest, orig_amt in orig_def_by_dest.items():
+        paid = orig_amt - def_by_dest.get(dest, 0)
+        for bank in banks_by_dest[dest]:
+            owed = deficiency_owed.get(bank, 0)
+            used = min(owed, paid)
+            paid -= used
+            left = owed - used
+            if left > 0:
+                deficiency_owed[bank] = left
+            else:
+                deficiency_owed.pop(bank, None)
+    if any(v > 0 for v in def_by_dest.values()):
         return out
 
     # 4. 全債権完済後の残余を株主の名簿の株数割合で帰属
@@ -582,22 +602,43 @@ def plan_liquidation(
     """消滅する民営企業 number の残余外貨の帰属を、企業と株を消す直前に確定して記録する。
 
     既存の弁済・株主分配の順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿）に従う。
-    同じターンに先に清算された別企業の帰属先がこの企業を指している場合も、同じ順で最終帰属先へ
-    連鎖的に付け替える。保有外貨も連鎖対象もなければ何も書き込まない。
+    同じターンに先に清算された別企業の帰属先がこの企業を指している場合も、親の保有分と子からの
+    移管分を通貨ごとに合算して弁済・分配を決め、元口座ごとの移管計画へ記録する。保有外貨も
+    連鎖対象もなければ何も書き込まない。
     """
     name = co.entity(number)
     raw_held = _read_fx(island).get(name) or {}
-    currencies = [
-        (int(key), int(amount))
-        for key, (amount, _) in sorted(raw_held.items(), key=lambda kv: int(kv[0]))
-        if int(amount) > 0
-    ]
+    source_by_cur: dict[int, dict[str, int]] = {}
+    for key, (amount, _) in sorted(raw_held.items(), key=lambda kv: int(kv[0])):
+        amt = int(amount)
+        if amt > 0:
+            source_by_cur.setdefault(int(key), {})[name] = amt
+
     trade_state = _read_trade_state(island)
     existing_plans = trade_state.get(LIQUIDATION) if trade_state is not None else None
-    has_incoming = isinstance(existing_plans, dict) and any(
-        entry[1] == name for entries in existing_plans.values() for entry in entries
-    )
-    if not currencies and not has_incoming:
+    incoming_srcs: list[str] = []
+    keep_entries: dict[str, list[list[object]]] = {}
+    if isinstance(existing_plans, dict):
+        for src in sorted(existing_plans):
+            if src == name:
+                continue
+            entries = existing_plans[src]
+            if not any(entry[1] == name for entry in entries):
+                continue
+            incoming_srcs.append(src)
+            kept: list[list[object]] = []
+            for entry in entries:
+                if entry[1] != name:
+                    kept.append(entry)
+                    continue
+                cur_id = int(entry[0])
+                qty = int(entry[2])
+                if qty > 0:
+                    per_src = source_by_cur.setdefault(cur_id, {})
+                    per_src[src] = per_src.get(src, 0) + qty
+            keep_entries[src] = kept
+
+    if not source_by_cur and not incoming_srcs:
         return
 
     raw_wages = claims.get(arrears.WAGES)
@@ -615,47 +656,51 @@ def plan_liquidation(
     )
     shareholders = shares.holders(island, number)
 
-    plans = island_state(island).setdefault(LIQUIDATION, {})
-    if currencies:
-        allocated = _allocate_fx_entries(
-            island, currencies, wages_owed, tax_owed, deficiency_owed, shareholders, rotate
+    combined = [
+        (cur_id, sum(per_src.values()))
+        for cur_id, per_src in sorted(source_by_cur.items())
+        if sum(per_src.values()) > 0
+    ]
+    allocated = (
+        _allocate_fx_entries(
+            island, combined, wages_owed, tax_owed, deficiency_owed, shareholders, rotate
         )
-        if allocated:
-            plans[name] = allocated
+        if combined
+        else []
+    )
 
-    if has_incoming:
-        for src in sorted(list(plans)):
-            if src == name:
+    assigned: dict[str, list[list[object]]] = {}
+    for entry in allocated:
+        cur_id = int(entry[0])
+        dest = str(entry[1])
+        need = int(entry[2])
+        kind = str(entry[3])
+        per_src = source_by_cur.get(cur_id, {})
+        acct_order = ([name] if name in per_src else []) + sorted(s for s in per_src if s != name)
+        for acct in acct_order:
+            avail = per_src.get(acct, 0)
+            if avail <= 0 or need <= 0:
                 continue
-            entries = plans[src]
-            if not any(entry[1] == name for entry in entries):
-                continue
-            updated: list[list[object]] = []
-            incoming_by_cur: dict[int, int] = {}
-            for entry in entries:
-                if entry[1] != name:
-                    updated.append(entry)
-                    continue
-                cur_id = int(entry[0])
-                qty = int(entry[2])
-                if qty > 0:
-                    incoming_by_cur[cur_id] = incoming_by_cur.get(cur_id, 0) + qty
-            if incoming_by_cur:
-                updated.extend(
-                    _allocate_fx_entries(
-                        island,
-                        sorted(incoming_by_cur.items()),
-                        wages_owed,
-                        tax_owed,
-                        deficiency_owed,
-                        shareholders,
-                        rotate,
-                    )
-                )
-            if updated:
-                plans[src] = updated
-            else:
-                plans.pop(src, None)
+            take = min(avail, need)
+            per_src[acct] = avail - take
+            need -= take
+            assigned.setdefault(acct, []).append([cur_id, dest, take, kind])
+
+    if not assigned and not incoming_srcs:
+        return
+    plans = island_state(island).setdefault(LIQUIDATION, {})
+    if assigned.get(name):
+        plans[name] = assigned[name]
+    for src in incoming_srcs:
+        merged = keep_entries[src] + assigned.get(src, [])
+        if merged:
+            plans[src] = merged
+        else:
+            plans.pop(src, None)
+    if not plans:
+        state_now = _read_trade_state(island)
+        if state_now is not None:
+            state_now.pop(LIQUIDATION, None)
 
 
 def _fallback_household(island: IslandState, prefer_owners: bool = False) -> str:
