@@ -24,7 +24,7 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（15 件）
+## 表 A: false が既定の切り替え（16 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
@@ -43,6 +43,7 @@
 | `autoplan.unsold_stop` | 標準の計画が、同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が 85% 未満の間は建て増さない（#713） | W-325 | 不明（1 回目 autoplan-restrain-1202 は成長の線を満たさず不採用: 実質 GDP −7%・plan 種 2 の 726 億→505 億。2 回目の 1202b は原料待ち・電気待ちの形だけを測り、この切り替えは入らず） |
 | `housing.urbanize_jobs.enabled` | 村→町の一段を空いた求人に合わせる。入なら、村の自給の働き手（村の仕事のない働き手）の `housing.urbanize_jobs.ratio` の割合に、通勤圏の空いた求人（施設の足りない人数 − 近くの町でもう仕事を探している働き手）があるときだけ町に育つ（空き求人で育つ所と住み替えの両方。`hakoniwa_core/modules/population/` の urban_gate） | PO-69（12-06 本人のカード「町へ出る速さを直す」。NEC の 3 年の試し） | 測り urbanize-jobs-1206 で線 9 本中 8 本（2〜3 年目の失業 none 9.2→7.9%・plan 3.7→3.0%。不合格は none の 120 ターン目の実質 GDP 入÷切 0.968、線 0.98）。建国の 36 ターンだけ効かせる形・ratio 0.25 も手元で GDP が戻らず。本人のカード「別の直し方を探す」（12-06 13:10 JST）で切のまま、代わりに PO-71 半農半町 |
 | `autoplan.power_room` | 標準の計画が、施設の使う電気が島の発電の余裕に入らなければ建てず、発電所を先に候補に回す（#713）。燃料を島で作れない島では工場が建たなくなる弱みがある | W-325 | 不明（同上。1 回目の不採用の後、電気待ちの形 `stalled_power` に置き換えて入にした） |
+| `inflation_expectations.enabled` | 予想インフレ率（適応的＋独立中銀アンカー成分と、直近 12 ターンの有効マネタイゼーション対年 GDP 比による通貨希釈成分の合成）を毎ターンの記録の段で算出し、`economy.ext["inflation_expectations"]` と統計 `inflation.expected*` へ記録する。Step 3a の段階では算出と記録のみで、経済挙動・UI には影響しない（`hakoniwa_core/economy/expectations.py`・`modules/records/`） | W-55（C13 Step 3a） | 未測定。コードレビュー待ち（Step 3a は算出・記録のみで経済実態は無変更） |
 
 ## 表 B: 0 で切になる切り替え（1 件）
 

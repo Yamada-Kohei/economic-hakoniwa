@@ -920,6 +920,19 @@ central_bank:
   switch_lock_turns: 12 # 独立させる・戻す命令の後、このターン数は戻せない
   collateral_ratio: 0.9 # 担保（国債の時価と延滞のない融資）の値打ちのうち、貸し出しに使える割合
 
+# 予想インフレ率（W-55 / C13 Step 3a。既定は切。入でも算出と記録のみ行い経済挙動は変えない）
+inflation_expectations:
+  enabled: false                # 切なら算出も記録もしない（既存の統計・状態を変えない）
+  short_turns: 3                # 短期の物価の勢いを測るターン数（年率換算）
+  short_weight: 0.3             # 観測インフレ率における短期勢いの重み（残りは直近12ターンの物価上昇率）
+  adaptive_speed: 0.25          # 適応成分の更新速度（1ターンに新しい値へ近づく割合）
+  anchor_weight: 0.3            # 独立した中央銀行の目標 π* へのアンカー重み（目標付近）
+  anchor_decay: 0.05            # 目標からの乖離がこの幅ごとにアンカーと低インフレ抑制が弱まる
+  monetization_threshold: 0.05  # 直近12ターンの有効マネタイゼーション対年GDP比の閾値（これ以下は 0）
+  monetization_weight: 0.5      # 閾値を超えた有効マネタイゼーション対年GDP比から予想インフレ率への係数
+  min_rate: -0.5                # 予想インフレ率の下限（年率）
+  max_rate: 10.0                # 予想インフレ率の上限（年率）
+
 bonds:
   auto_terms: {bond_1y: 1.0}  # 自動の発行の期間（finance.yaml の bond_term）と割合
   # 返す力の比（中央銀行以外の持ち手に払う利子 ÷ 国債と中央銀行からのお金を除く国の収入。年）がこれを
