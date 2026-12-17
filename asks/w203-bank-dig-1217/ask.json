@@ -1,0 +1,135 @@
+{
+ "name": "w203-bank-dig-1217",
+ "commit": "8842e77aba6f826493c10b12863eaa322bafbaa9",
+ "pool": "windows",
+ "files": [
+  "bank_dig.py",
+  "w203_probe.py"
+ ],
+ "patches": [
+  "receiver-limits-v2-8842e77a.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "bankdig-on-s2-limits",
+   "args": [
+    "--limits",
+    "on",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bankdig-on-s2-limits"
+   ],
+   "summary": [
+    "bankdig-on-s2-limits.json",
+    "bankdig-on-s2-limits.w203.json",
+    "bankdig-on-s2-limits.bankdig-summary.json",
+    "bankdig-on-s2-limits.bankdig.jsonl"
+   ],
+   "large": []
+  },
+  {
+   "name": "bankdig-on-s2-nolimits",
+   "args": [
+    "--limits",
+    "off",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bankdig-on-s2-nolimits"
+   ],
+   "summary": [
+    "bankdig-on-s2-nolimits.json",
+    "bankdig-on-s2-nolimits.w203.json",
+    "bankdig-on-s2-nolimits.bankdig-summary.json",
+    "bankdig-on-s2-nolimits.bankdig.jsonl"
+   ],
+   "large": []
+  },
+  {
+   "name": "bankdig-off-s2-limits",
+   "args": [
+    "--limits",
+    "on",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bankdig-off-s2-limits"
+   ],
+   "summary": [
+    "bankdig-off-s2-limits.json",
+    "bankdig-off-s2-limits.w203.json",
+    "bankdig-off-s2-limits.bankdig-summary.json",
+    "bankdig-off-s2-limits.bankdig.jsonl"
+   ],
+   "large": []
+  },
+  {
+   "name": "bankdig-on-s1-limits",
+   "args": [
+    "--limits",
+    "on",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bankdig-on-s1-limits"
+   ],
+   "summary": [
+    "bankdig-on-s1-limits.json",
+    "bankdig-on-s1-limits.w203.json",
+    "bankdig-on-s1-limits.bankdig-summary.json",
+    "bankdig-on-s1-limits.bankdig.jsonl"
+   ],
+   "large": []
+  },
+  {
+   "name": "bankdig-off-s1-limits",
+   "args": [
+    "--limits",
+    "on",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bankdig-off-s1-limits"
+   ],
+   "summary": [
+    "bankdig-off-s1-limits.json",
+    "bankdig-off-s1-limits.w203.json",
+    "bankdig-off-s1-limits.bankdig-summary.json",
+    "bankdig-off-s1-limits.bankdig.jsonl"
+   ],
+   "large": []
+  }
+ ]
+}
