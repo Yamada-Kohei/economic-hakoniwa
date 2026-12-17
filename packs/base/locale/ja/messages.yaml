@@ -336,6 +336,7 @@ private_site_abandoned: "({x}, {y}) の{facility}の工事が進まないまま�
 group_entry_dissolved: "({x}, {y}) の{facility}といっしょに建つはずだった工場が期限までに建たず、{facility}はいつもの採算で続けるかを決めます"
 foreclosure_sold: "売りに出ていた ({x}, {y}) の{facility}が {price:,} で売れ、新しい持ち主のもとで動きます"
 foreclosure_demolished: "買い手のつかなかった ({x}, {y}) の{facility}を取り壊しました"
+receivership_converted: "管財人のもとの ({x}, {y}) の{facility}は、期限までに立て直せず清算に移りました。動かすのをやめ、売れなければ取り壊します"
 private_entry: "民間の資本が ({x}, {y}) に{facility}の建設を始めました（資金 {amount:,}）"
 private_entry_blocked: "民営の{facility}が参入しません（{reason}）"
 entry_block_inputs_missing: "原料の{goods}が島で作られていません"

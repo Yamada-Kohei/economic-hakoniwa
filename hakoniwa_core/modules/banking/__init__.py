@@ -52,6 +52,7 @@ from hakoniwa_core.economy import (
     household,
     in_receivership,
     is_bank,
+    is_seized,
     is_self_supporting,
     owner_entity,
     receivership,
@@ -197,7 +198,11 @@ class Banking(IslandStage):
             loan.rate = rate_of(island, ctx, loan.lender, loan.borrower)
             interest = ledger.interest(balance, loan.rate)
             if loan.purpose == banks.RECEIVER:
-                self._accrue(island, loan, interest)
+                if receivership.limits_on(ctx.config):
+                    # 歯止めが入（BK-56）: 余りから払い、払えない分は残高に足さない
+                    receivership.charge_interest(island, ctx, loan, interest)
+                else:
+                    self._accrue(island, loan, interest)
                 continue
             installment = loan.installment
             if loan.purpose == banks.MORTGAGE:  # 残り ÷ 残りの期間で出し直す
@@ -379,10 +384,12 @@ class Banking(IslandStage):
         """足りない運転資金を貸す。lent に銀行ごとの [貸した額, 断った額（銀行の体力が理由）] を
         足す。"""
         planned = is_planned(ctx.defs, island)
+        limits = receivership.limits_on(ctx.config)
         for f in sorted(island.facilities, key=lambda f: f.id):
-            if in_receivership(f):
+            if in_receivership(f) or (limits and is_seized(f)):
                 # 管財人の施設は、管財人の運転資金だけを借りる（BK-50。変動費の利益が出ている
-                # 間だけ）
+                # 間だけ）。歯止めが入（BK-56）なら、動かさない差し押さえの施設も余りで返し、枠を
+                # 超えた分を消す
                 receivership.fund(island, ctx, f)
                 continue
             if not is_self_supporting(f) or is_bank(ctx.config, f) or not in_business(f):

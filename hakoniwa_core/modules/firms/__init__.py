@@ -894,6 +894,7 @@ class EntryExit(IslandStage):
         ターンが続けば当たる）。"""
         config = ctx.config
         rates = freight_rates.facility_rates(island, ctx.defs, config)
+        limits = receivership.limits_on(config)
         for f in sorted(island.facilities, key=lambda f: f.id):
             seized = f.economy.get(SEIZED)
             if not isinstance(seized, dict):
@@ -908,7 +909,12 @@ class EntryExit(IslandStage):
             seized["price"] = receivership.price_at(
                 config, seized["book"], seized["since"], ctx.turn
             )
-            if not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+            # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を持って
+            # いても取り壊す（在庫を売っている間は「動かない」に数えないので、止まったまま残りうる）
+            due = (
+                limits and not seized.get("run") and receivership.wound_up(config, seized, ctx.turn)
+            )
+            if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
                 continue
             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
             ship_orders.cancel_all(island, config, f)

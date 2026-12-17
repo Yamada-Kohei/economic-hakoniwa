@@ -289,6 +289,8 @@ def close_foreclosure(
     if isinstance(seized, dict) and seized:
         receivership.claims_since(island, f, seized)
         pool -= receivership.repay(island, f, pool)
+        # 歯止め（BK-56）で先に償却した元金と未収の利子も、前からの請求より先に返す
+        pool -= receivership.settle_memo(island, f, pool)
         receivership.write_off(island, f)
     f.economy.pop(SEIZED, None)
     distribute(island, entity, min(pool, ledger.money(island, entity)), seized, kind)
@@ -667,6 +669,11 @@ def _move_everything(island: IslandState, bank: str, target: str) -> None:
         seized = f.economy.get(SEIZED)
         if isinstance(seized, dict) and seized.get("bank") == bank:
             seized["bank"] = target
+        for key in (receivership.WRITTEN, receivership.UNPAID):
+            # 先に償却した元金と未収の利子の請求も引き継ぐ（BK-56）
+            memo = seized.get(key) if isinstance(seized, dict) else None
+            if memo and bank in memo:
+                memo[target] = memo.get(target, 0) + memo.pop(bank)
     reserves = banks.reserves_of(island, bank)
     if reserves > 0:
         ledger.post(island, ledger.reserve(target), ledger.reserve(bank), reserves, "bank_transfer")
