@@ -439,11 +439,12 @@ def test_write_down_beside_a_government_advance_happens_once_and_close_splits_by
     assert seized[receivership.WRITTEN] == {bank: first}  # 償却した分までは戻らない
 
 
-@pytest.mark.parametrize("cash", [False, True])
+@pytest.mark.parametrize("cash", ["none", "written", "all"])
 def test_term_counts_written_down_and_unpaid_claims(game, warmed, limits, cash):  # noqa: F811
     """残高が 0 でも、先に償却した元金か未収の利子が残っていれば、期限で清算に移る（ネオンの 3-a）。
     余りがあれば、償却した元金（貸し倒れの戻り）、未収の利子（利子の収入）の順に返し、返しきれば
-    期限の後も動かし続ける。"""
+    期限の後も動かし続ける。償却した元金だけを返しきり、未収の利子が残るときも清算に移る（ネオンの
+    確かめ #9023 の気づき）。"""
     world, island = _setup(game, warmed)
     ctx = context(game, world, "banking")
     f = _seize(game, world, island)
@@ -459,19 +460,29 @@ def test_term_counts_written_down_and_unpaid_claims(game, warmed, limits, cash):
     seized = f.economy["foreclosed"]
     (bank,) = seized[receivership.WRITTEN]
     need = next_payments(island, game.defs, game.config, f)
-    extra = written + unpaid if cash else 0
+    extra = {"none": 0, "written": written, "all": written + unpaid}[cash]
     ledger.pay(island, household(OWNERS), entity, need + extra, "capital_injection")
     seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
     losses, income = _flow(island, bank, books.WRITE_OFF), _flow(island, bank, books.INTEREST)
     open_books(island)
     receivership.fund(island, ctx, f)
     books_ok(game, island)
-    if not cash:
+    if cash == "none":
         assert not in_receivership(f)  # 返しきれていない請求があるので清算へ
         return
-    assert in_receivership(f)
-    assert not seized.get(receivership.WRITTEN) and not seized.get(receivership.UNPAID)
+    assert not seized.get(receivership.WRITTEN)
     assert _flow(island, bank, books.WRITE_OFF) - losses == -written  # 銀行の段は決算の前
+    if cash == "written":
+        # 元金は返しきり、次の支払いの分の預金も残る（足りない分も元金もない）。
+        # 未収の利子だけで清算へ
+        assert ledger.money(island, entity) == need
+        assert receivership.legal_owed(island, f) == 0
+        assert seized[receivership.UNPAID] == {bank: unpaid}
+        assert _flow(island, bank, books.INTEREST) == income
+        assert not in_receivership(f)
+        return
+    assert in_receivership(f)
+    assert not seized.get(receivership.UNPAID)
     assert _flow(island, bank, books.INTEREST) - income == unpaid
 
 
