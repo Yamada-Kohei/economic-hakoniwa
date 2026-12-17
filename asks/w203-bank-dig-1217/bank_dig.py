@@ -27,10 +27,13 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
-import w203_probe as probe
+# 受付は台本を runpy.run_path で回すので、隣の w203_probe.py を読めるように置き場を足す
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hakoniwa_core import simulate
-from hakoniwa_core.economy import banks, books
+import w203_probe as probe  # noqa: E402
+
+from hakoniwa_core import simulate  # noqa: E402
+from hakoniwa_core.economy import banks, books  # noqa: E402
 
 BEFORE = 36
 AFTER = 12
