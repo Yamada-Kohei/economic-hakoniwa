@@ -1,0 +1,369 @@
+diff --git a/game.yaml b/game.yaml
+index 4d6410ba..75f003a0 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -785,6 +785,14 @@ firms:
+   sale_cut_turns: 6     # 売れなければ売り値を下げる間隔
+   sale_floor: 0.1       # 売り値の下限（帳簿の設備の値打ちに対する割合）
+   sale_turns: 12        # 閉鎖に入った施設を売りに出すターン数（売れなければ借入を返してマスを空ける）
++  # 管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78。W-338。2026-12-17）: 入なら、管財人の運転資金の利子は
++  # 次の支払いを超えた預金から払い（払えない分は残高に足さず銀行の利益にも数えない）、余りで元金を先に返し、預金・
++  # 在庫・今の売り値の和（返す元になる額）を超えて貸さず、超えた分は先に銀行の損に数える（部分直接償却）。
++  # 差し押さえから loan_turns たっても返しきれないか次の支払いに足りない管財人の施設は清算に移り、動かさない
++  # 差し押さえの施設は sale_turns のうちに売れなければ取り壊す。W-203 の 2 回目の測りの入の種 19・島 31 で、
++  # 利子だけで膨らんだ 21 施設の運転資金 2,331.8 億が T1098 に一度に貸し倒れ、銀行 2 行が潰れた。
++  # loan_turns は売り値が下限に着くまでのターン数（0.5 → 0.1 を 6 ターンごとに 0.1 ずつ）。切なら前のまま
++  receiver_limits: {enabled: false, loan_turns: 24}
+   loss_notice_turns: 6  # 国営の独立採算の施設が、このターン数続けて赤字ならプレイヤーに知らせる
+   ebitda_turns: 6       # 融資の審査で見る「利払い前の利益 ＋ 減価償却」を平均するターン数
+ 
+diff --git a/hakoniwa_core/economy/receivership.py b/hakoniwa_core/economy/receivership.py
+index 9fc19c87..712fbc63 100644
+--- a/hakoniwa_core/economy/receivership.py
++++ b/hakoniwa_core/economy/receivership.py
+@@ -14,12 +14,20 @@
+   分を貸す。分割で返さず、利子は残高に足す（遅れにならない）。施設が売れたとき・取り壊すとき・国に移る
+   ときに、施設のお金から未払い賃金・税・前からの貸し手より先に一度に返す。島に動いている銀行が1つも
+   なければ、政府が出す（差し押さえの記録の advance。同じ順で返してもらう）。
++- 歯止めと期限（BK-56・FM-78。W-338。2026-12-17。firms.receiver_limits.enabled が入のとき
++  だけ）: 利子は次の支払いを超えた預金（余り）から払い、払えない分は残高に足さず銀行の利益にも
++  数えず未収の利子として覚える。余りで元金を先に返す。新しく貸すのは「預金 ＋ 在庫 ＋ 今の売り
++  値」（返す元になる額。枠）から今の残高を引いた分まで。残高が枠を超えれば、超えた分を貸し手の損と
++  して先に消し（部分直接償却）、消した額を覚える。差し押さえから firms.receiver_limits.loan_turns
++  たっても返しきれないか、次の支払いに足りなければ、動かすのをやめて清算に移る（会社更生の廃止から
++  破産へ）。動かさない施設は、取り壊す時（wind_up）までに売れなければ取り壊す。切なら前のまま。
+ """
+ 
+ from __future__ import annotations
+ 
+ from typing import Any
+ 
++from hakoniwa_core import facilities as fac
+ from hakoniwa_core import ledger
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.economy import (
+@@ -28,15 +36,20 @@ from hakoniwa_core.economy import (
+     Payer,
+     arrears,
+     banks,
++    books,
+     facility_entity,
+     funds,
+     in_receivership,
+ )
+-from hakoniwa_core.state import Facility, IslandState
++from hakoniwa_core.state import Facility, IslandState, Loan, LogEntry
+ from hakoniwa_core.units import part, to_basis
+ 
+ ADVANCE = "advance"  # 差し押さえの記録: 政府が出した管財人の運転資金（銀行がないとき）
+ SALE_BOOK = "sale_book"  # f.economy: 閉鎖に入ったときの帳簿の設備の値打ち（売り値のもと）
++# 差し押さえの記録（BK-56・FM-78。歯止めが入のときだけ書く）
++UNPAID = "dip_interest"  # 銀行ごとの、払えずに残高に足さなかった利子（未収の利子）
++WRITTEN = "dip_written"  # 銀行ごとの、枠を超えて先に償却した元金（法律の上の請求は残る）
++WIND_UP = "wind_up"  # 動かさない施設を取り壊すターン（売れなければ）
+ 
+ 
+ # --- 売り値 -------------------------------------------------------------------------
+@@ -244,9 +257,13 @@ def viable(island: IslandState, ctx: Any, f: Facility) -> bool:
+ 
+ def fund(island: IslandState, ctx: Any, f: Facility) -> int:
+     """管財人の施設の次のターンの支払いに預金が足りなければ、変動費の利益が出ている間だけ管財人の運転
+-    資金を借りる。借りきれなかった額を返す（変動費の利益が出ていなければ借りずに足りない額）。"""
++    資金を借りる。借りきれなかった額を返す（変動費の利益が出ていなければ借りずに足りない額）。
++    歯止めが入（BK-56・FM-78）なら _fund_limited（動かさない差し押さえの施設も、余りで返し、枠を
++    超えた分を消すために呼ぶ）。"""
+     from hakoniwa_core.economy.start import next_payments
+ 
++    if limits_on(ctx.config):
++        return _fund_limited(island, ctx, f)
+     if not in_receivership(f) or not f.built:
+         return 0
+     entity = facility_entity(f.id)
+@@ -256,3 +273,184 @@ def fund(island: IslandState, ctx: Any, f: Facility) -> int:
+     if not viable(island, ctx, f):
+         return short
+     return lend(island, ctx, f, short)
++
++
++# --- 歯止めと期限（BK-56・FM-78。W-338。2026-12-17） ------------------------------------
++
++
++def limits_on(config: GameConfig) -> bool:
++    """管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78）が入か（既定は切）。"""
++    return bool(config.get("firms.receiver_limits.enabled"))
++
++
++def cover(island: IslandState, config: GameConfig, f: Facility, turn: int) -> int:
++    """管財人の運転資金を返す元になる額（BK-56 の枠）: 施設の預金と、在庫の島の値段と、今の売り
++    値の和。売れたときは買い手が売り値と在庫の値打ちを払い、取り壊すときは国が在庫を島の値段で
++    引き取るので、返せるのは多くてもこの和まで（取り壊すときは売り値の分が入らない）。"""
++    entity = facility_entity(f.id)
++    price = asking_price(config, f, turn) or 0
++    return ledger.money(island, entity) + banks.inventory_value(island, f) + price
++
++
++def spare(island: IslandState, ctx: Any, f: Facility) -> int:
++    """差し押さえた施設の預金のうち、次のターンの支払いを超えた分（余り）。動かさない施設は全部。"""
++    from hakoniwa_core.economy.start import next_payments
++
++    money = ledger.money(island, facility_entity(f.id))
++    need = next_payments(island, ctx.defs, ctx.config, f) if in_receivership(f) else 0
++    return max(0, money - need)
++
++
++def charge_interest(island: IslandState, ctx: Any, loan: Loan, interest: int) -> int:
++    """管財人の運転資金の今月の利子（BK-56。歯止めが入のとき、銀行の段の利払いが呼ぶ）: 施設の
++    余りから払い、払えない分は残高に足さず銀行の利益にも数えず、差し押さえの記録に未収の利子として
++    覚える（売れたときか取り壊すときに、残っている元金の後に返してもらう）。運転資金で自分の利子は
++    払わない（貸して利子に回すと、残高に足すのと同じになる）。払った額を返す。"""
++    if interest <= 0:
++        return 0
++    f = banks.borrower_facility(island, loan.borrower)
++    if f is None:
++        return 0
++    paid = min(interest, spare(island, ctx, f))
++    if paid > 0:
++        ledger.pay(island, loan.borrower, loan.lender, paid, "interest_loan")
++        books.add(island, f.id, books.INTEREST, -paid)
++        books.add(island, banks.bank_number(loan.lender), books.INTEREST, paid)
++    left = interest - paid
++    seized = f.economy.get(SEIZED)
++    if left > 0 and isinstance(seized, dict):
++        memo = seized.setdefault(UNPAID, {})
++        memo[loan.lender] = memo.get(loan.lender, 0) + left
++    stats = island.stats
++    stats["receivership.interest_paid"] = stats.get("receivership.interest_paid", 0) + paid
++    stats["receivership.interest_unpaid"] = stats.get("receivership.interest_unpaid", 0) + left
++    return paid
++
++
++def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
++    """管財人の運転資金の残高（政府の分を入れる）が枠（cover）を超えていれば、超えた分のうち銀行の分（残高の
++    割合）を、貸し手の損として今月消す（部分直接償却。BK-56）。消した額は差し押さえの記録に覚え、売れた
++    ときか取り壊すときに返ってきた分を貸し倒れの戻りに数える。消した額を返す。"""
++    seized = f.economy.get(SEIZED)
++    if not isinstance(seized, dict):
++        return 0
++    rows = [(x, banks.outstanding(island, x)) for x in loans_of(island, facility_entity(f.id))]
++    lent = sum(v for _, v in rows)
++    total = owed(island, f)
++    excess = total - cover(island, ctx.config, f, ctx.turn)
++    if excess <= 0 or lent <= 0:
++        return 0
++    cut = excess * lent // total
++    memo = seized.setdefault(WRITTEN, {})
++    done = 0
++    for i, (loan, value) in enumerate(rows):
++        share = cut - done if i == len(rows) - 1 else cut * value // lent
++        share = min(share, value)
++        if share <= 0:
++            continue
++        banks.write_off(island, loan, share)
++        memo[loan.lender] = memo.get(loan.lender, 0) + share
++        done += share
++    banks.drop_settled(island)
++    stats = island.stats
++    stats["receivership.written_down"] = stats.get("receivership.written_down", 0) + done
++    return done
++
++
++def settle_memo(island: IslandState, f: Facility, budget: int) -> int:
++    """売れたとき・取り壊すとき・国に移るとき（close_foreclosure）に、残っている元金を返した後の
++    お金から budget まで、先に償却した元金（戻りは貸し倒れの戻り）、未収の利子（利子の収入）の順に、
++    銀行ごとの額の割合で返す（BK-56）。返す先の銀行が破綻していれば政府に払う（倒産の分け方の
++    貸し手と同じ）。返した額を返す。歯止めが切の世界では覚えた額がないので何もしない。"""
++    seized = f.economy.get(SEIZED)
++    if not isinstance(seized, dict):
++        return 0
++    entity = facility_entity(f.id)
++    budget = min(budget, ledger.money(island, entity))
++    paid = 0
++    for key, item, sign in ((WRITTEN, books.WRITE_OFF, -1), (UNPAID, books.INTEREST, 1)):
++        memo: dict[str, int] = seized.get(key) or {}
++        total = sum(memo.values())
++        use = min(budget - paid, total)
++        if use <= 0:
++            continue
++        rows = sorted(memo.items())
++        done = 0
++        for i, (bank, value) in enumerate(rows):
++            share = use - done if i == len(rows) - 1 else use * value // total
++            share = min(share, value)
++            if share <= 0:
++                continue
++            if banks.is_failed(island, bank):
++                ledger.pay(island, entity, ledger.GOV, share, "receiver_repayment")
++            else:
++                kind = "interest_loan" if item == books.INTEREST else "receiver_repayment"
++                ledger.pay(island, entity, bank, share, kind)
++                books.add(island, banks.bank_number(bank), item, sign * share)
++                if item == books.INTEREST:
++                    books.add(island, f.id, books.INTEREST, -share)
++            memo[bank] = value - share
++            done += share
++        seized[key] = {b: v for b, v in memo.items() if v > 0}
++        paid += done
++    return paid
++
++
++def wound_up(config: GameConfig, seized: dict[str, Any], turn: int) -> bool:
++    """動かさない差し押さえの施設が、取り壊す時（売れなければ。FM-78）に着いたか。まだ決まって
++    いなければ今から firms.sale_turns 後に決める（閉鎖の途中で倒産した施設と、切から入に替えた
++    世界の施設）。"""
++    end = seized.get(WIND_UP)
++    if end is None:
++        end = seized[WIND_UP] = turn + config.get("firms.sale_turns")
++    return turn >= int(end)
++
++
++def convert(island: IslandState, ctx: Any, f: Facility) -> None:
++    """管財人の施設を清算に移す（FM-78。会社更生・民事再生の廃止から破産へ、米国の Chapter 11
++    から Chapter 7 へ）: 動かすのをやめ（次の雇用の段で全員を解雇する）、firms.sale_turns の間は
++    売りに出したまま買い手を探し、売れなければ在庫を国に引き取らせて取り壊す（参入と撤退の段）。"""
++    seized = f.economy[SEIZED]
++    seized["run"] = False
++    seized[WIND_UP] = ctx.turn + ctx.config.get("firms.sale_turns")
++    f.economy["target"] = 0
++    island.log.append(LogEntry("receivership_converted", fac.where(f)))
++    stats = island.stats
++    stats["firms.receiver_converted"] = stats.get("firms.receiver_converted", 0) + 1
++
++
++def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
++    """歯止めが入のときの管財人の運転資金（BK-56・FM-78）。毎ターン、差し押さえた施設ごとに:
++    1. 余り（次の支払いを超えた預金。動かさない施設は全部）で元金を先に返す（キャッシュスイープ）。
++    2. 残高が枠（預金 ＋ 在庫 ＋ 今の売り値）を超えていれば、超えた分を先に消す（部分直接償却）。
++    3. 動かしている施設で、差し押さえから firms.receiver_limits.loan_turns たっていれば新しく
++       貸さず、残高が残るか次の支払いに足りなければ清算に移す（期限）。
++    4. 期限の前は、変動費の利益が出ている間だけ、枠から残高を引いた分まで足りない分を貸す（枠の
++       分だけ借りられなければ、残りは前と同じく借りられないまま。清算には移さない）。
++    借りきれなかった額を返す。"""
++    from hakoniwa_core.economy.start import next_payments
++
++    seized = f.economy.get(SEIZED)
++    if not isinstance(seized, dict) or not f.built:
++        return 0
++    swept = repay(island, f, spare(island, ctx, f))
++    if swept > 0:
++        stats = island.stats
++        stats["receivership.swept"] = stats.get("receivership.swept", 0) + swept
++    write_down(island, ctx, f)
++    if not in_receivership(f):
++        return 0
++    entity = facility_entity(f.id)
++    short = next_payments(island, ctx.defs, ctx.config, f) - ledger.money(island, entity)
++    term = ctx.config.get("firms.receiver_limits.loan_turns")
++    if ctx.turn - int(seized.get("since", ctx.turn)) >= term:
++        if short > 0 or owed(island, f) > 0:
++            convert(island, ctx, f)
++        return max(0, short)
++    if short <= 0:
++        return 0
++    if not viable(island, ctx, f):
++        return short
++    room = max(0, cover(island, ctx.config, f, ctx.turn) - owed(island, f))
++    piece = min(short, room)
++    return short - piece + lend(island, ctx, f, piece)
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index a4d9f0cb..ff96a7a9 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -52,6 +52,7 @@ from hakoniwa_core.economy import (
+     household,
+     in_receivership,
+     is_bank,
++    is_seized,
+     is_self_supporting,
+     owner_entity,
+     receivership,
+@@ -197,7 +198,11 @@ class Banking(IslandStage):
+             loan.rate = rate_of(island, ctx, loan.lender, loan.borrower)
+             interest = ledger.interest(balance, loan.rate)
+             if loan.purpose == banks.RECEIVER:
+-                self._accrue(island, loan, interest)
++                if receivership.limits_on(ctx.config):
++                    # 歯止めが入（BK-56）: 余りから払い、払えない分は残高に足さない
++                    receivership.charge_interest(island, ctx, loan, interest)
++                else:
++                    self._accrue(island, loan, interest)
+                 continue
+             installment = loan.installment
+             if loan.purpose == banks.MORTGAGE:  # 残り ÷ 残りの期間で出し直す
+@@ -379,10 +384,12 @@ class Banking(IslandStage):
+         """足りない運転資金を貸す。lent に銀行ごとの [貸した額, 断った額（銀行の体力が理由）] を
+         足す。"""
+         planned = is_planned(ctx.defs, island)
++        limits = receivership.limits_on(ctx.config)
+         for f in sorted(island.facilities, key=lambda f: f.id):
+-            if in_receivership(f):
++            if in_receivership(f) or (limits and is_seized(f)):
+                 # 管財人の施設は、管財人の運転資金だけを借りる（BK-50。変動費の利益が出ている
+-                # 間だけ）
++                # 間だけ）。歯止めが入（BK-56）なら、動かさない差し押さえの施設も余りで返し、枠を
++                # 超えた分を消す
+                 receivership.fund(island, ctx, f)
+                 continue
+             if not is_self_supporting(f) or is_bank(ctx.config, f) or not in_business(f):
+diff --git a/hakoniwa_core/modules/failures/__init__.py b/hakoniwa_core/modules/failures/__init__.py
+index 230a2458..e3239b66 100644
+--- a/hakoniwa_core/modules/failures/__init__.py
++++ b/hakoniwa_core/modules/failures/__init__.py
+@@ -289,6 +289,8 @@ def close_foreclosure(
+     if isinstance(seized, dict) and seized:
+         receivership.claims_since(island, f, seized)
+         pool -= receivership.repay(island, f, pool)
++        # 歯止め（BK-56）で先に償却した元金と未収の利子も、前からの請求より先に返す
++        pool -= receivership.settle_memo(island, f, pool)
+         receivership.write_off(island, f)
+     f.economy.pop(SEIZED, None)
+     distribute(island, entity, min(pool, ledger.money(island, entity)), seized, kind)
+@@ -667,6 +669,11 @@ def _move_everything(island: IslandState, bank: str, target: str) -> None:
+         seized = f.economy.get(SEIZED)
+         if isinstance(seized, dict) and seized.get("bank") == bank:
+             seized["bank"] = target
++        for key in (receivership.WRITTEN, receivership.UNPAID):
++            # 先に償却した元金と未収の利子の請求も引き継ぐ（BK-56）
++            memo = seized.get(key) if isinstance(seized, dict) else None
++            if memo and bank in memo:
++                memo[target] = memo.get(target, 0) + memo.pop(bank)
+     reserves = banks.reserves_of(island, bank)
+     if reserves > 0:
+         ledger.post(island, ledger.reserve(target), ledger.reserve(bank), reserves, "bank_transfer")
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 4ebdf5f3..0d391b04 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -894,6 +894,7 @@ class EntryExit(IslandStage):
+         ターンが続けば当たる）。"""
+         config = ctx.config
+         rates = freight_rates.facility_rates(island, ctx.defs, config)
++        limits = receivership.limits_on(config)
+         for f in sorted(island.facilities, key=lambda f: f.id):
+             seized = f.economy.get(SEIZED)
+             if not isinstance(seized, dict):
+@@ -908,7 +909,12 @@ class EntryExit(IslandStage):
+             seized["price"] = receivership.price_at(
+                 config, seized["book"], seized["since"], ctx.turn
+             )
+-            if not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
++            # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を持って
++            # いても取り壊す（在庫を売っている間は「動かない」に数えないので、止まったまま残りうる）
++            due = (
++                limits and not seized.get("run") and receivership.wound_up(config, seized, ctx.turn)
++            )
++            if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+                 continue
+             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
+             ship_orders.cancel_all(island, config, f)
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 134f33ae..26a20359 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -336,6 +336,7 @@ private_site_abandoned: "({x}, {y}) の{facility}の工事が進まないまま
+ group_entry_dissolved: "({x}, {y}) の{facility}といっしょに建つはずだった工場が期限までに建たず、{facility}はいつもの採算で続けるかを決めます"
+ foreclosure_sold: "売りに出ていた ({x}, {y}) の{facility}が {price:,} で売れ、新しい持ち主のもとで動きます"
+ foreclosure_demolished: "買い手のつかなかった ({x}, {y}) の{facility}を取り壊しました"
++receivership_converted: "管財人のもとの ({x}, {y}) の{facility}は、期限までに立て直せず清算に移りました。動かすのをやめ、売れなければ取り壊します"
+ private_entry: "民間の資本が ({x}, {y}) に{facility}の建設を始めました（資金 {amount:,}）"
+ private_entry_blocked: "民営の{facility}が参入しません（{reason}）"
+ entry_block_inputs_missing: "原料の{goods}が島で作られていません"
