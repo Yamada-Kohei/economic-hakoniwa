@@ -894,11 +894,16 @@ class EntryExit(IslandStage):
         ターンが続けば当たる）。"""
         config = ctx.config
         rates = freight_rates.facility_rates(island, ctx.defs, config)
+        limits = receivership.limits_on(config)
         for f in sorted(island.facilities, key=lambda f: f.id):
             seized = f.economy.get(SEIZED)
             if not isinstance(seized, dict):
                 continue
-            if trade_reentry.in_path(config, f):
+            # 歯止めが入（FM-78）なら、清算に移ったか閉鎖の途中で倒産した動かさない海運業も、
+            # 管財人のもとの海運業と同じく船団の帳簿を付け直し、取り壊すときは船団を倉庫へ移す
+            # （W-308 の 1。in_path は管財人が動かしている間だけ当たる）
+            seized_ship = limits and trade_reentry.enabled(config) and trade.is_shipping(config, f)
+            if trade_reentry.in_path(config, f) or seized_ship:
                 # 海運業の売り値は、成約時点の船団の帳簿の残りから出す（W-308。管財中に退役した
                 # 組は売り値に入れない）。帳簿の値打ちを今の船団で付け直す
                 seized["book"] = banks.book_capital(f)
@@ -908,13 +913,19 @@ class EntryExit(IslandStage):
             seized["price"] = receivership.price_at(
                 config, seized["book"], seized["since"], ctx.turn
             )
-            if not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+            # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を持って
+            # いても取り壊す（在庫を売っている間は「動かない」に数えないので、止まったまま残りうる）
+            due = (
+                limits and not seized.get("run") and receivership.wound_up(config, seized, ctx.turn)
+            )
+            if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
                 continue
             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
             ship_orders.cancel_all(island, config, f)
             # 残った在庫は国が市場の値段で引き取り、その代金も同じ順で分ける（回3。E25）
             arrears.sell_stock_to_state(island, facility_entity(f.id), f.stock)
-            reentry_ship = trade_reentry.in_path(config, f)  # 差し押さえを終えると当たらなくなる
+            # 差し押さえを終えると当たらなくなる
+            reentry_ship = trade_reentry.in_path(config, f) or seized_ship
             close_foreclosure(island, f)
             if reentry_ship:
                 # 買い手が付かなかった海運業の船は、組のまま国の倉庫へ（W-308 の 1）
