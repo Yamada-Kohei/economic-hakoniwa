@@ -190,6 +190,8 @@ class Banking(IslandStage):
         planned = is_planned(ctx.defs, island)
         rate_of = ctx.formula("loan_rate")
         due: dict[str, list[tuple[Loan, int, int]]] = {}
+        limits = receivership.limits_on(ctx.config)
+        receiver_due: dict[str, list[tuple[Loan, int]]] = {}  # 歯止めが入（BK-56）の管財人の利子
         margin_call = self._margin_call(island, ctx)
         for loan in sorted(island.loans, key=lambda x: x.id):
             balance = banks.outstanding(island, loan)
@@ -198,9 +200,9 @@ class Banking(IslandStage):
             loan.rate = rate_of(island, ctx, loan.lender, loan.borrower)
             interest = ledger.interest(balance, loan.rate)
             if loan.purpose == banks.RECEIVER:
-                if receivership.limits_on(ctx.config):
-                    # 歯止めが入（BK-56）: 余りから払い、払えない分は残高に足さない
-                    receivership.charge_interest(island, ctx, loan, interest)
+                if limits:
+                    # 歯止めが入（BK-56）: 施設ごとにまとめ、余りから貸し手の利子の割合で払う
+                    receiver_due.setdefault(loan.borrower, []).append((loan, interest))
                 else:
                     self._accrue(island, loan, interest)
                 continue
@@ -213,6 +215,9 @@ class Banking(IslandStage):
                 principal += extra
                 margin_call -= extra
             due.setdefault(loan.borrower, []).append((loan, interest, principal))
+        for _, owing in sorted(receiver_due.items()):
+            # 払えない分は残高に足さず、未収の利子として覚える（差し押さえた施設はほかに借りない）
+            receivership.charge_interest(island, ctx, owing)
         for borrower, rows in sorted(due.items()):
             payer = Payer(borrower)
             short = sum(i + p for _, i, p in rows) - funds.available(island, payer)

@@ -288,9 +288,9 @@ def close_foreclosure(
         pool = ledger.money(island, entity)
     if isinstance(seized, dict) and seized:
         receivership.claims_since(island, f, seized)
-        pool -= receivership.repay(island, f, pool)
-        # 歯止め（BK-56）で先に償却した元金と未収の利子も、前からの請求より先に返す
-        pool -= receivership.settle_memo(island, f, pool)
+        # 歯止め（BK-56）で先に償却した元金と未収の利子があれば、それも前からの請求より先に返す
+        # （なければ前のまま receivership.repay）。決算の後の段なので、戻りは次の月の損益に入れる
+        pool -= receivership.settle(island, f, pool, late=True)
         receivership.write_off(island, f)
     f.economy.pop(SEIZED, None)
     distribute(island, entity, min(pool, ledger.money(island, entity)), seized, kind)

@@ -1,11 +1,12 @@
 """管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78。W-338。2026-12-17）。
 
 切り替え firms.receiver_limits.enabled（既定は切）が入のとき、管財人の運転資金（BK-50）の利子は
-余り（次の支払いを超えた預金）から払い、払えない分は残高に足さず銀行の利益にも数えない。余りで
-元金を先に返し、「預金 ＋ 在庫 ＋ 今の売り値」（枠）を超えて貸さず、超えた分は先に銀行の損として
-消す。差し押さえから firms.receiver_limits.loan_turns たっても返しきれない管財人の施設は清算に
-移り、動かさない差し押さえの施設は firms.sale_turns のうちに売れなければ、売れない在庫を持って
-いても取り壊す。
+余り（次の支払いを超えた預金）から貸し手ごとの割合で払い、払えない分は残高に足さず銀行の利益にも
+数えない。余りで元金を先に返し、「預金 ＋ 在庫 ＋ 今の売り値」（枠）を超えて貸さず、超えた分は先に
+銀行の損として消す。先に消した元金も法律の上の元金として、貸す枠・返す割合・期限に数える（ネオンの
+見直し #9018・#9019）。差し押さえから firms.receiver_limits.loan_turns たっても返しきれない管財人の
+施設は清算に移り、動かさない差し押さえの施設は firms.sale_turns のうちに売れなければ、売れない在庫を
+持っていても取り壊す（海運業の船団は国の倉庫へ）。
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules import failures
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.trade import reentry, shipping_of
 from tests.core.test_finance import books_ok, context, open_books, run
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
@@ -81,14 +83,34 @@ def _charge(game, world, island, f):
     """管財人の運転資金の今月の利子を、銀行の段の利払いと同じ額で取る。(利子の額, 払った額) を
     返す。"""
     ctx = context(game, world, "banking")
+    rows = _interest(game, world, island, f)
+    paid = receivership.charge_interest(island, ctx, rows)
+    return sum(i for _, i in rows), paid
+
+
+def _interest(game, world, island, f):
+    """管財人の運転資金の今月の利子 [(融資, 利子)]（銀行の段の利払いと同じ額）。"""
+    ctx = context(game, world, "banking")
     rate_of = ctx.formula("loan_rate")
-    due = paid = 0
+    rows = []
     for loan in receivership.loans_of(island, facility_entity(f.id)):
         loan.rate = rate_of(island, ctx, loan.lender, loan.borrower)
-        interest = ledger.interest(banks.outstanding(island, loan), loan.rate)
-        due += interest
-        paid += receivership.charge_interest(island, ctx, loan, interest)
-    return due, paid
+        rows.append((loan, ledger.interest(banks.outstanding(island, loan), loan.rate)))
+    return rows
+
+
+def _late(island, bank, item):
+    """銀行の次の月の決算に入れる項目（決算の後の段で入った分。books.LATE）。"""
+    return banks.facility_of(island, bank).economy.get(books.LATE, {}).get(item, 0)
+
+
+def _strip(island, f, price=0):
+    """施設の預金と在庫をなくし、今の売り値を price ほどにする（枠を預金 ＋ 在庫 ＋ 売り値で小さく
+    する）。"""
+    entity = facility_entity(f.id)
+    ledger.pay(island, entity, household(OWNERS), ledger.money(island, entity), "equity_return")
+    f.stock = {}
+    f.economy["foreclosed"]["book"] = price * 2  # 初めの売り値は帳簿の値打ちの 0.5 倍
 
 
 def test_unpaid_interest_is_kept_off_the_balance_and_profit(game, warmed, limits):  # noqa: F811
@@ -206,19 +228,17 @@ def test_loan_above_the_estate_is_written_down_and_recovered_when_sold(game, war
     assert sum(memo.values()) == written
     assert sum(_flow(island, b, books.WRITE_OFF) - losses[b] for b in lenders) == written
     assert sum(f.economy["foreclosed"][receivership.UNPAID].values()) == unpaid
-    # 十分な値段で売れる
+    # 十分な値段で売れる。売れるのは決算の後の段なので、戻りと利子は銀行の次の月の決算に入れる
     price = (left + written + unpaid) * 2
     ledger.pay(island, household(OWNERS), entity, price, "capital_injection")
     own = ledger.money(island, entity) - price
-    income = {b: _flow(island, b, books.INTEREST) for b in lenders}
-    losses = {b: _flow(island, b, books.WRITE_OFF) for b in lenders}
     open_books(island)
     seized = failures.close_foreclosure(island, f, own + price, "foreclosure_sale")
     books_ok(game, island)
     assert not receivership.loans_of(island, entity)
     assert not seized.get(receivership.WRITTEN) and not seized.get(receivership.UNPAID)
-    assert sum(losses[b] - _flow(island, b, books.WRITE_OFF) for b in lenders) == written
-    assert sum(_flow(island, b, books.INTEREST) - income[b] for b in lenders) == unpaid
+    assert sum(_late(island, b, books.WRITE_OFF) for b in lenders) == -written
+    assert sum(_late(island, b, books.INTEREST) for b in lenders) == unpaid
 
 
 def test_receivership_past_its_term_moves_to_liquidation(game, warmed, limits):  # noqa: F811
@@ -313,3 +333,198 @@ def test_turns_with_the_limits_keep_the_books(game, warmed, monkeypatch):  # noq
         )
     assert not any(x.purpose == banks.RECEIVER and x.arrears for x in island.loans)
     assert ledger.money(island, entity) >= 0
+
+
+# --- ネオンの見直し（#9018・#9019）で足した境目 ------------------------------------------
+
+
+def _written_and_unpaid(game, world, island):
+    """未収の利子 1 か月分と、枠（残高の 4 分の 1 の売り値だけ）を超えた分を先に償却した管財人の
+    施設。(施設, 残っている元金, 償却した元金, 未収の利子) を返す。"""
+    f = _seize(game, world, island)
+    unpaid, _ = _charge(game, world, island, f)
+    _strip(island, f, receivership.owed(island, f) // 4)
+    written = receivership.write_down(island, context(game, world, "banking"), f)
+    left = receivership.owed(island, f)
+    assert unpaid > 0 and written > 0 and left > 0
+    return f, left, written, unpaid
+
+
+@pytest.mark.parametrize("stop", ["written", "interest"])
+def test_close_pays_in_order_when_the_money_runs_out(game, warmed, limits, stop):  # noqa: F811
+    """売れたときのお金が途中で尽きても、残っている元金 → 先に償却した元金 → 未収の利子の順に返し、
+    後ろの順位と前からの請求（未払い賃金・税・前からの貸し手）には回らない（BK-56 の⑤）。"""
+    world, island = _setup(game, warmed)
+    f, left, written, unpaid = _written_and_unpaid(game, world, island)
+    entity = facility_entity(f.id)
+    (bank,) = {x.lender for x in receivership.loans_of(island, entity)}
+    pool = left + written // 2 if stop == "written" else left + written + unpaid // 2
+    ledger.pay(island, household(OWNERS), entity, pool * 2, "capital_injection")
+    money = ledger.money(island, entity)
+    open_books(island)
+    seized = failures.close_foreclosure(island, f, pool, "foreclosure_sale")
+    books_ok(game, island)
+    assert not receivership.loans_of(island, entity)  # 残っていた元金は返しきった
+    assert ledger.money(island, entity) == money - pool  # 前からの請求には回らない
+    if stop == "written":
+        assert seized[receivership.WRITTEN] == {bank: written - written // 2}
+        assert seized[receivership.UNPAID] == {bank: unpaid}
+        assert _late(island, bank, books.WRITE_OFF) == -(written // 2)
+        assert _late(island, bank, books.INTEREST) == 0
+    else:
+        assert not seized.get(receivership.WRITTEN)
+        assert seized[receivership.UNPAID] == {bank: unpaid - unpaid // 2}
+        assert _late(island, bank, books.WRITE_OFF) == -written
+        assert _late(island, bank, books.INTEREST) == unpaid // 2
+
+
+def test_written_down_principal_still_counts_against_new_loans(game, warmed, limits):  # noqa: F811
+    """先に償却した元金も法律の上の請求として残るので、売り値や在庫が戻っても、新しく貸すのは
+    枠から「残高 ＋ 償却した額」を引いた分まで（BK-56 の③。ネオンの 1-a）。"""
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island, earning=True)
+    ctx = context(game, world, "banking")
+    _strip(island, f)
+    written = receivership.write_down(island, ctx, f)
+    left = receivership.owed(island, f)
+    assert written > 0 and left < written
+    short = next_payments(island, game.defs, game.config, f)
+    assert short > 0
+    # 売り値が戻って枠が残高を超えても（残高だけを引けば貸せる）、償却した額を引くと貸す余地はない
+    f.economy["foreclosed"]["book"] = written  # 売り値は償却した額の半分
+    assert receivership.cover(island, game.config, f, ctx.turn) > left
+    assert receivership.fund(island, ctx, f) == short
+    assert receivership.owed(island, f) == left
+    # 償却した額を入れてもなお支払いの足りない分の枠があれば、その分は貸す
+    f.economy["foreclosed"]["book"] = (written + left + short) * 4
+    assert receivership.fund(island, ctx, f) == 0
+    assert receivership.owed(island, f) == left + short
+
+
+def test_write_down_beside_a_government_advance_happens_once_and_close_splits_by_legal_principal(
+    game,
+    warmed,
+    limits,  # noqa: F811
+):
+    """政府の立替（ADVANCE）と銀行の運転資金が並ぶとき、枠が同じなら償却は 1 回だけ（冪等。ネオンの
+    4-a）。売れたときは、銀行の法律の上の元金（残高 ＋ 償却した額）と政府の立替の割合で分ける
+    （先に償却した銀行を後回しにしない。2-a）。"""
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)
+    entity = facility_entity(f.id)
+    ctx = context(game, world, "banking")
+    seized = f.economy["foreclosed"]
+    lent = receivership.owed(island, f)
+    (bank,) = {x.lender for x in receivership.loans_of(island, entity)}
+    # 銀行が貸せなかった月に政府が同じ額を立て替えた（どちらも賃金に使い切った）
+    ledger.pay(island, ledger.GOV, entity, lent, "receiver_advance")
+    seized[receivership.ADVANCE] = lent
+    _strip(island, f, lent)  # 枠は法律の上の元金の半分
+    assert receivership.cover(island, game.config, f, ctx.turn) == lent
+    open_books(island)
+    first = receivership.write_down(island, ctx, f)
+    assert first == lent - lent // 2  # 銀行が返してもらえる見込みは枠の半分
+    assert receivership.write_down(island, ctx, f) == 0  # 枠が同じなら次は消さない
+    books_ok(game, island)
+    assert seized[receivership.ADVANCE] == lent  # 政府の立替は消さない
+    assert seized[receivership.WRITTEN] == {bank: first}
+    # 枠の額で売れると、銀行と政府は法律の上の元金（どちらも lent）の割合で半分ずつ受け取る
+    ledger.pay(island, household(OWNERS), entity, lent, "capital_injection")
+    treasury = ledger.money(island, ledger.GOV)
+    open_books(island)
+    seized = failures.close_foreclosure(island, f, lent, "foreclosure_sale")
+    books_ok(game, island)
+    assert ledger.money(island, ledger.GOV) - treasury == lent - lent // 2
+    assert not receivership.loans_of(island, entity)  # 銀行の残高（lent // 2）は返しきった
+    assert seized[receivership.WRITTEN] == {bank: first}  # 償却した分までは戻らない
+
+
+@pytest.mark.parametrize("cash", [False, True])
+def test_term_counts_written_down_and_unpaid_claims(game, warmed, limits, cash):  # noqa: F811
+    """残高が 0 でも、先に償却した元金か未収の利子が残っていれば、期限で清算に移る（ネオンの 3-a）。
+    余りがあれば、償却した元金（貸し倒れの戻り）、未収の利子（利子の収入）の順に返し、返しきれば
+    期限の後も動かし続ける。"""
+    world, island = _setup(game, warmed)
+    ctx = context(game, world, "banking")
+    f = _seize(game, world, island)
+    entity = facility_entity(f.id)
+    unpaid, _ = _charge(game, world, island, f)
+    _strip(island, f)
+    written = receivership.write_down(island, ctx, f)
+    # 残った帳簿の残高（売り値の下限の分）は返し終えた
+    left = receivership.owed(island, f)
+    ledger.pay(island, household(OWNERS), entity, left, "capital_injection")
+    assert receivership.repay(island, f, left) == left
+    assert receivership.owed(island, f) == 0 and written > 0 and unpaid > 0
+    seized = f.economy["foreclosed"]
+    (bank,) = seized[receivership.WRITTEN]
+    need = next_payments(island, game.defs, game.config, f)
+    extra = written + unpaid if cash else 0
+    ledger.pay(island, household(OWNERS), entity, need + extra, "capital_injection")
+    seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    losses, income = _flow(island, bank, books.WRITE_OFF), _flow(island, bank, books.INTEREST)
+    open_books(island)
+    receivership.fund(island, ctx, f)
+    books_ok(game, island)
+    if not cash:
+        assert not in_receivership(f)  # 返しきれていない請求があるので清算へ
+        return
+    assert in_receivership(f)
+    assert not seized.get(receivership.WRITTEN) and not seized.get(receivership.UNPAID)
+    assert _flow(island, bank, books.WRITE_OFF) - losses == -written  # 銀行の段は決算の前
+    assert _flow(island, bank, books.INTEREST) - income == unpaid
+
+
+def test_interest_is_split_among_lenders_when_cash_is_short(game, warmed, limits):  # noqa: F811
+    """2 行が貸していて余りが利子に足りないとき、融資の番号の順の先着でなく、利子の割合で払う
+    （ネオンの 5-a）。"""
+    world, island = _setup(game, warmed, "mixed")
+    f = _seize(game, world, island)
+    entity = facility_entity(f.id)
+    ctx = context(game, world, "banking")
+    (first,) = {x.lender for x in receivership.loans_of(island, entity)}
+    other = next(b for b in banks.active_banks(island) if b != first)
+    lent = receivership.owed(island, f)
+    rate = ctx.formula("loan_rate")(island, ctx, other, entity, lent)
+    banks.lend(island, other, entity, lent, banks.RECEIVER, 1, ctx.turn, rate, 10**9)
+    rows = _interest(game, world, island, f)
+    assert {x.lender for x, _ in rows} == {first, other} and all(i > 0 for _, i in rows)
+    due = sum(i for _, i in rows)
+    need = next_payments(island, game.defs, game.config, f)
+    ledger.pay(island, entity, household(OWNERS), ledger.money(island, entity), "equity_return")
+    ledger.pay(island, household(OWNERS), entity, need + due // 2, "capital_injection")
+    income = {b: _flow(island, b, books.INTEREST) for b in (first, other)}
+    open_books(island)
+    paid = receivership.charge_interest(island, ctx, rows)
+    books_ok(game, island)
+    assert paid == due // 2
+    memo = f.economy["foreclosed"][receivership.UNPAID]
+    for loan, interest in rows:
+        got = _flow(island, loan.lender, books.INTEREST) - income[loan.lender]
+        assert 0 < got < interest  # どちらも一部だけ受け取る
+        assert got + memo[loan.lender] == interest
+        assert abs(got - interest * paid // due) <= 1
+
+
+def test_converted_shipping_receivership_leaves_its_fleet_to_the_warehouse(game, warmed, limits):  # noqa: F811
+    """期限で清算に移った管財人の海運業を取り壊すときも、船団は組のまま国の倉庫へ移す（W-308 の 1。
+    管財人が動かしている間しか当たらない道を通らないと、船が消える。ネオンの 3-b）。"""
+    world, island = _setup(game, warmed)
+    config = game.config
+    assert reentry.enabled(config)
+    f = shipping_of(island, config)
+    assert f is not None and f.built
+    batches = [[world.turn - 10, 1000]]
+    f.economy["fleet"] = [list(b) for b in batches]
+    failures.bankrupt(island, context(game, world, "failures"), f)
+    assert in_receivership(f)
+    receivership.convert(island, context(game, world, "banking"), f)
+    assert not reentry.in_path(config, f)
+    end = f.economy["foreclosed"][receivership.WIND_UP]
+    good = config.get("trade.ship_good")
+    before = sum(q for _, q in island.warehouse.get(good, []))
+    EntryExit()._foreclosures(island, replace(context(game, world, "entry_exit"), turn=end))
+    assert f not in island.facilities
+    assert sum(q for _, q in island.warehouse.get(good, [])) - before == 1000
+    assert any(since == batches[0][0] for since, _ in island.warehouse[good])  # 組のまま
+    assert any(e.kind == "shipping_fleet_to_warehouse" for e in island.log)
