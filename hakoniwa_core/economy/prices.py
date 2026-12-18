@@ -37,6 +37,8 @@ from hakoniwa_core.units import (
 )
 
 Prices = Mapping[str, int]
+# market の切り替え: 燃料と肥料に払える値段を、燃料と肥料が足りているとみた作り方で見る（FM-82）
+SUPPLIED_LIMIT = "supplied_input_limit"
 
 
 def construction_cost(defs: Defs, kind: str, prices: Prices, wage: float) -> float:
@@ -261,10 +263,23 @@ def input_limit(
 
     ahead は、産出物が今の値段のその割合だけ高く売れると見る分（電力の買いだけ。生産の段で1度だけ
     買い上がりなしで買うので、今までどおり market.band を渡す。仮: 電力を料金表で買う形の代わり）。
+
+    機械化した畑の燃料と肥料ありの畑の肥料は、market.supplied_input_limit が入なら、手元の割合に
+    よらず、燃料と肥料が足りているとみた作り方（facilities.supplied。機械の畑はみな機械で、肥料ありの
+    畑はみな肥料ありで動く）で見る（FM-82）。買う量（市場の _input_needs の fuelled=False）と同じ
+    物差し。切なら今の作り方で見るので、燃料を切らして手作業に戻った畑には燃料が要らず、払える値段が
+    0 になる。独立採算の農場は燃料の値段が下がっても買い直さず、手作業のままだった（公開世界の掲示板
+    t/25 #133。肥料を切らした畑の肥料も同じ）。
     """
-    steady = fac.steady(f)  # 畑を作り替えている途中なら、今の作物で見る（回3）
+    full = good in (fac.FUEL, fac.FERTILIZER) and config.get("market").get(SUPPLIED_LIMIT, False)
+
+    def view(g: Facility) -> Facility:
+        seen = fac.steady(g)  # 畑を作り替えている途中なら、今の作物で見る（回3）
+        return fac.supplied(seen) if full else seen
+
+    steady = view(f)
     recipe = fac.recipe_of(defs, steady)
-    if recipe["inputs"].get(good, 0) <= 0 and steady is not f:
+    if recipe["inputs"].get(good, 0) <= 0 and fac.FIELDS in f.economy:
         # 前の作物の畑にだけ要る原料（肥料に化学品を使う綿の畑を、肥料のいらない穀物に替えている
         # 途中など）は、その畑の作り方で払える値段で買う（畑がみなその作り方とみた写しで見る）。
         # 原料あたりの採算は畑の割合によらない（産出・原料・その畑の働き手の賃金が、みな割合に
@@ -279,7 +294,7 @@ def input_limit(
             if share > 0 and recipes[name].get("inputs", {}).get(good, 0) > 0
         ]
         if old:
-            steady = fac.steady(replace(f, recipe=max(old)[1]))
+            steady = view(replace(f, recipe=max(old)[1]))
             recipe = fac.recipe_of(defs, steady)
     qty = recipe["inputs"].get(good, 0)
     if qty <= 0:
