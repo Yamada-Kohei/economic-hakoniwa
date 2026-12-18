@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^ff-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（full 16 組）が、入で切 +30 の内"
+  },
+  {
+   "id": "fuel_price",
+   "label": "燃料（fuel）の値段（島の平均、最後の 50 ターンの平均）の、入÷切 の中央値（full 16 組）が 1.10 以下"
+  },
+  {
+   "id": "treasury_bought",
+   "label": "国庫直轄の農場が買えた燃料の量（full 16 組の合計）が、入で切の 95% 以上"
+  },
+  {
+   "id": "fuel_out",
+   "label": "燃料を全部切らした機械化の農場×ターン（独立採算と国庫直轄の合計、full 16 組の合計）が、入で切以下"
+  },
+  {
+   "id": "growth",
+   "label": "full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "cpi",
+   "label": "full 16 組の最後のターンの物価指数（島の平均）の、入÷切 の中央値が 1.05 以下"
+  }
+ ]
+}
