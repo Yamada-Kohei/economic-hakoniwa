@@ -69,6 +69,26 @@ def test_turn_start_fills_the_head_start_of_islands_from_before(world):
     assert earned == {"agriculture": faded + 5 * FULL - int(head * keep), "textile": 100 * FULL}
 
 
+def test_first_record_counts_industries_the_island_no_longer_has(world):
+    """島の最初の記録のターンは、今は持っていない産業の記録も含めて取る（コデックスの見直し）。今の
+    産業の記録だけで見ると、後から現れた産業の最初の記録を島の最初の記録と取り違える。"""
+    head = _head()
+    a, b = m.Island.objects.order_by("id")[:2]
+    # a: 鉱業は建国のときからあったが、今は累積がない。繊維は 20 ターンから記録がある（技術の移転
+    # などで大きく始まったとしても、建国のときの経験ではない）
+    _set_experience(a, {"textile": [head + 5 * FULL, 0]}, None)
+    _record(a, "mining", [(1, head), (2, head)])
+    _record(a, "textile", [(20, head), (21, head + 5 * FULL)])
+    # b: 順位の記録（experience_rank.）は経験の記録ではないので、最初の記録に数えない
+    _set_experience(b, {"textile": [head + FULL, 0]}, None)
+    m.StatRecord.objects.create(island=b, turn=0, name="experience_rank.textile", value=1.0)
+    _record(b, "textile", [(1, head), (2, head + FULL)])
+    state = WorldRepository(m.World.objects.get()).load()
+    services._fill_experience_start(state)
+    assert state.islands[a.id].ext[experience.START] == {}
+    assert state.islands[b.id].ext[experience.START] == {"textile": head}
+
+
 def test_the_turn_writes_the_record_for_islands_from_before(world):
     a = m.Island.objects.order_by("id").first()
     _set_experience(a, {"textile": [7 * FULL, 0]}, None)

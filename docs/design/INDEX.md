@@ -316,8 +316,8 @@
 | FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 試し（既定は切 | tests/core/test_refinery_cracking.py |
 | FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 決定・既定で入（2026-12-06、測り pool-equity-1206 で線 9 本とも合… | tests/core/test_pool_equity.py |
 | FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_limits.py |
-| FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19、ネオンの見直しの前） | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
-| FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は切（2026-12-19、ネオンの見直しの前 | tests/core/test_farm_input_limit.py |
+| FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
+| FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は切（2026-12-19 | tests/core/test_farm_input_limit.py |
 
 ## [6 国の財政と政策](06-finance.md)
 

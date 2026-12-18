@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 
+from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.economy import experience
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import experience as rankings
@@ -126,15 +127,85 @@ def test_start_from_history_reads_the_first_record_and_the_fades(game):
     assert experience.start_from_history([], None, 5 * FULL, config) == 5 * FULL
     # 建国のときの経験があった産業（最初の記録で 240 ターン分と、その月の産出）
     assert find([(1, head + 1300), (2, head + 2600)]) == head
-    # 使わない年の終わりに 2 回減った
-    series = [(1, head), (12, head), (13, int(head * keep)), (24, int(head * keep) + 500)]
-    series += [(36, int((int(head * keep) + 500) * keep))]
-    assert find(series) == int(int(head * keep) * keep)
-    # 最初の記録が年の終わりで、もう 1 年分減っていた
-    assert find([(1, int(head * keep))]) == int(head * keep)
+    # 使わない年の終わりに 2 回減った（12 と 24 の年の終わり。生産の段は見直しの後に書く）
+    once = int(head * keep)
+    twice = int((once + 500) * keep)
+    assert find([(1, head), (11, head), (12, once), (23, once + 500), (24, twice)]) == int(
+        once * keep
+    )
+    # 1 年の伸びが境に届いた年の終わりは減らない
+    busy = round(
+        config.get("experience.base_turns") * config.get("experience.dormant_share") * FULL
+    )
+    assert find([(1, head), (12, head + busy), (24, head + 2 * busy)]) == head
+    # 最初の記録が年の終わりで、その月に減っていた（建国の年は建国のときの経験からの伸びで見る）
+    assert find([(12, int((head + 300) * keep))], first=12) == int(head * keep)
     # 建国の後に 0 から始めた産業（最初の記録が小さい）と、最初の記録より後に現れた産業は 0
     assert find([(1, 1300), (2, 2600)]) == 0
     assert find([(5, head + 100)], first=1) == 0
     assert find([]) == 0
     # 今の累積より多くはしない
     assert find([(1, head)], now=100 * FULL) == 100 * FULL
+
+
+def _simulate(game, island, amounts, founded: int, turns: int):
+    """建国（ターン founded の後）から turns ターン、産業ごとの 1 ターンの量 amounts(産業, ターン)
+    を足し、生産の段と同じ順（産出を足す → 年の終わりの見直し → 記録）で回す。記録（産業 →
+    [(ターン, 累積)]）と、建国のときの経験の残りが減った年の終わり（産業 → ターン）を返す。"""
+    series: dict[str, list[tuple[int, int]]] = {}
+    faded: dict[str, list[int]] = {}
+    for turn in range(founded + 1, founded + turns + 1):
+        for industry in sorted(experience.table(island)):
+            experience.add(island, industry, amounts(industry, turn))
+        if is_year_end(turn):
+            before = dict(island.ext[experience.START])
+            experience.close_year(island, game.config)
+            for industry, amount in before.items():
+                if island.ext[experience.START].get(industry, 0) < amount:
+                    faded.setdefault(industry, []).append(turn)
+        for industry, (amount, _) in sorted(experience.table(island).items()):
+            series.setdefault(industry, []).append((turn, amount))
+    return series, faded
+
+
+@pytest.mark.parametrize("founded", [0, 11, 17])
+def test_start_from_history_matches_what_close_year_kept(game, founded):
+    """生産の段と同じ順で回した記録から求めた建国のときの経験の残りは、年の終わりの見直しが持ってきた
+    残りとそろう。長く使わず累積が小さくなった産業が、年の終わりの月に 1 年分の境より少し少なく
+    動かした年は、減っても記録の値が上がる（値が下がった回で数えると見落とす。コデックスの見直し）。"""
+    config = game.config
+    island = generate_world(2, 1, config, game.defs).islands[1]
+    head = _head(game)
+    dormant = round(
+        config.get("experience.base_turns") * config.get("experience.dormant_share") * FULL
+    )
+    names = ("agriculture", "mining", "energy", "textile")
+    island.ext[experience.KEY] = {name: [head, 0] for name in names}
+    island.ext[experience.START] = {name: head for name in names}
+    years = 40
+    wake = founded + 34 * 12  # 繊維は 34 年使わず、その年の終わりの月にだけ少し動かす
+    wake += -wake % 12
+
+    def amounts(industry: str, turn: int) -> int:
+        if industry == "agriculture":
+            return 3 * FULL  # 毎月よく動かす
+        if industry == "energy":
+            return dormant // 12 - 50  # 毎月少し（1 年で境に届かない）
+        if industry == "textile":
+            if turn == wake:
+                return dormant - 10
+            return 2 * FULL if turn > wake else 0
+        return 0  # 鉱業は動かさない
+
+    series, faded = _simulate(game, island, amounts, founded, years * 12)
+    first = min(rows[0][0] for rows in series.values())
+    assert first == founded + 1
+    for name in names:
+        rows = series[name]
+        found = experience.start_from_history(rows, first, rows[-1][1], config)
+        assert found == island.ext[experience.START].get(name, 0), name
+    # 繊維は wake の年の終わりに減ったのに、記録の値は前の月より上がっている
+    assert wake in faded["textile"]
+    value = dict(series["textile"])
+    assert value[wake] > value[wake - 1]
+    assert "agriculture" not in faded

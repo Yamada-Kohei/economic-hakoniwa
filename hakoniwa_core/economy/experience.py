@@ -42,6 +42,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
+from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import IslandState, WorldState
 
@@ -168,28 +169,43 @@ def start_from_history(
     """前からの島の、建国のときの経験の今の残り（1000 分の 1 ターン）を、統計の記録から求める
     （FM-81。サーバーがターンの初めに START のない島へ置く）。
 
-    series はその産業の累積の記録（ターン, 累積）を古い順に、first は島のどれかの産業の累積が初めて
-    記録されたターン（記録がまだなければ None）、total は今の累積。
+    series はその産業の累積の記録（ターン, 累積。生産の段が年の終わりの見直しの後に書く値）を古い
+    順に、first は島の経験の記録（今は持っていない産業も含む）のいちばん前のターン（記録がまだ
+    なければ None）、total は今の累積。
 
     - 記録がまだない島（建国から一度も更新していない）は、今の累積を founding.experience_turns まで
       建国のときの経験とみる。
     - 島の最初の記録にその産業があり、その値が建国のときの経験を 1 年分減らした量以上なら、建国の
       ときの経験があった（1 ターンの産出は数ターン分にもならないので、建国の後に 0 から始めた産業と
       取り違えない）。最初の記録より後に現れた産業と、最初の値の小さい産業は 0。
-    - 記録の値が前の記録より下がった回（使わない年の終わりの減り）ごとに、同じ割合で減らす。
+    - 減った回は年の終わりの記録ごとに close_year と同じ判定で決め、同じ割合で減らす: 前の年の
+      終わりの記録（建国の年は建国のときの経験）からの伸びが、使わない年の境（experience.base_turns
+      × dormant_share）に届かなければ、その年の終わりに減った。減らなかった年の伸びはその年に
+      動かした量そのもの（境以上）で、減った年の伸びは (前の年の終わり + その年の量) × (1 − decay)
+      の切り捨てから前の年の終わりを引いた量なので、その年の量（境より少ない）より小さい。記録が
+      前の記録より下がったかでは見ない（長く使わず累積が小さくなった産業は、年の終わりの月に
+      1 年分の境より少し少なく動かすと、減っても値が上がる）。
+    - 記録が建国の後の最初の更新からそろっていて、founding.experience_turns と experience の設定が
+      建国のときから変わっていないことが前提（サーバーは統計を消さず、巻き戻しは戻した先より後の
+      記録だけを消す。どの島も毎ターン更新する）。
     """
+    settings = config.get("experience")
     head = round(config.get("founding.experience_turns") * FULL)
-    keep = 1 - config.get("experience.decay")
+    keep = 1 - settings["decay"]
+    dormant = round(settings["base_turns"] * settings["dormant_share"] * FULL)
     if head <= 0:
         return 0
     if first is None:
         return max(0, min(total, head))
     if not series or series[0][0] != first or series[0][1] < int(head * keep):
         return 0
-    left = head if series[0][1] >= head else int(head * keep)
-    for (_, before), (_, value) in zip(series, series[1:], strict=False):
-        if value < before:
-            left = int(left * keep)
+    left = head
+    base = head  # 前の年の終わりの見直しの後の累積（建国の年は建国のときの経験）
+    for turn, value in series:
+        if is_year_end(turn):
+            if value - base < dormant:
+                left = int(left * keep)
+            base = value
     return max(0, min(total, left))
 
 

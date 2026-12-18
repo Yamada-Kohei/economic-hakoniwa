@@ -239,30 +239,34 @@ def _fill_experience_start(state: WorldState) -> None:
     """建国のときの経験の残り（experience.START。FM-81）の印のない島（前からの島）に、統計の記録から
     求めて置く（世界の移し替え）。称号と世界の順位は、経験の累積からこれを引いた、建国の後に積んだ経験で
     比べる。建国のときの経験があったかとその後の減りは、島の経験の累積の記録（experience.<産業>）の
-    最初の値と、値が下がった回から決める（experience.start_from_history）。
+    最初の値と、年の終わりの記録ごとの 1 年の伸びから決める（experience.start_from_history）。
 
     バックアップの後に行うので、印を置く前のターンへ巻き戻しても、次の更新でもう一度置く。"""
     missing = [i for i in state.island_ids() if experience.START not in state.islands[i].ext]
     if not missing:
         return
     config = get_game().config
-    industries = sorted(
-        {name for i in missing for name in state.islands[i].ext.get(experience.KEY, {})}
-    )
+    wanted = {
+        f"experience.{name}"
+        for i in missing
+        for name in state.islands[i].ext.get(experience.KEY, {})
+    }
     series: dict[int, dict[str, list[tuple[int, int]]]] = {}
     firsts: dict[int, int] = {}
-    if industries:
+    if wanted:
+        # 島の最初の記録のターンは、今は持っていない産業（累積が消えた産業）も含めた経験の記録
+        # すべてから取る（今の産業の記録だけで見ると、消えた産業の分だけ最初の記録を見落とす。
+        # コデックスの見直し）。順位の記録 experience_rank. は頭が違うので入らない
         records = (
-            m.StatRecord.objects.filter(
-                island_id__in=missing, name__in=[f"experience.{name}" for name in industries]
-            )
+            m.StatRecord.objects.filter(island_id__in=missing, name__startswith="experience.")
             .order_by("island_id", "turn")
             .values_list("island_id", "turn", "name", "value")
         )
         for island_id, turn, name, value in records.iterator():
             firsts.setdefault(island_id, turn)
-            rows = series.setdefault(island_id, {}).setdefault(name.split(".", 1)[1], [])
-            rows.append((turn, to_milli(value)))
+            if name in wanted:
+                rows = series.setdefault(island_id, {}).setdefault(name.split(".", 1)[1], [])
+                rows.append((turn, to_milli(value)))
     for island_id in missing:
         island = state.islands[island_id]
         found = series.get(island_id, {})
