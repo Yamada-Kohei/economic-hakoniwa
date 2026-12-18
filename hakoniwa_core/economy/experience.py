@@ -23,14 +23,21 @@ experience.cluster_categories の分類の施設（既定は工場の industry �
 並べるのがふつうで、どの島も同じだけ上がり得意産業の違いにならないため）。汚染も重なるので、
 周りの幸福度と肥沃度は下がります（汚染の仕組みはそのまま）。
 
-称号: 各産業の累積が世界で1位の国に「鉄鋼の国」などの称号を付けます（``world.ext["rankings"]``。
-modules/experience の世界の段 rankings が毎ターン書く。他国からも見える）。
+称号: 各産業の建国の後に積んだ経験が世界で1位の国に「鉄鋼の国」などの称号を付けます
+（``world.ext["rankings"]``。modules/experience の世界の段 rankings が毎ターン書く。他国からも
+見える）。建国の後に積んだ経験は、累積から建国のときの経験の残り（``island.ext["experience_start"]``）
+を引いた量です（FM-81。earned_amounts）。建国のときの経験は生産性には効くが、遊んで積んだ物ではない
+ので、称号と世界の順位では数えない。建国の施設に繊維工場を足した（PO-72）後、建国したばかりの国が、
+繊維を自分で動かして 240 ターン分も積んでいない前からの国を超えて、いきなり繊維の称号を取った（公開
+世界の掲示板 t/25 #135）。建国のときの経験の残りは、累積と同じく使わない年の終わりに減らします
+（close_year）。前からの島には、サーバーがターンの初めに統計の記録から求めて置きます
+（start_from_history）。
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -39,6 +46,9 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import IslandState, WorldState
 
 KEY = "experience"  # island.ext: 産業 → [累積, その年の量]（1000 分の 1 ターン）
+# island.ext: 産業 → 建国のときの経験のうち、累積に残っている量（1000 分の 1 ターン。FM-81）。称号と
+# 世界の順位はこれを引いた量で比べる。この印のない島（移し替えの前の島）は、累積をそのまま比べる
+START = "experience_start"
 RANKINGS = "rankings"  # world.ext: 称号と順位（modules/experience）
 FULL = 1000
 
@@ -95,32 +105,92 @@ def founding_factor(config: GameConfig) -> float:
 
 def start(island: IslandState, config: GameConfig, industries: set[str]) -> None:
     """建国した島の、昔からの産業 industries の累積を founding.experience_turns にする（その年の量は
-    0。年の終わりに減らす判定は、その年に動かした量で見る）。"""
+    0。年の終わりに減らす判定は、その年に動かした量で見る）。同じ量を建国のときの経験の残り（START）
+    にも書く（称号と世界の順位では数えない。FM-81）。"""
+    begun = island.ext.setdefault(START, {})
     amount = round(config.get("founding.experience_turns") * FULL)
     if amount <= 0:
         return
     rows = table(island)
     for industry in sorted(industries):
         rows[industry] = [amount, 0]
+        begun[industry] = amount
+
+
+def drop(island: IslandState, industry: str) -> None:
+    """産業の累積と建国のときの経験の残りを消す（建国で施設を置かなかった昔からの産業）。"""
+    table(island).pop(industry, None)
+    island.ext.get(START, {}).pop(industry, None)
 
 
 def close_year(island: IslandState, config: GameConfig) -> list[str]:
     """年の終わり: その年に動かした量が少ない産業の累積を減らし、その年の量を 0 に戻す。減らした
-    産業を返す。"""
+    産業を返す。建国のときの経験の残り（START）も、累積と同じ割合で減らす（累積から引いた建国の後に
+    積んだ経験も同じ割合で減る。FM-81）。"""
     settings = config.get("experience")
     dormant = round(settings["base_turns"] * settings["dormant_share"] * FULL)
     keep = 1 - settings["decay"]
     faded = []
     rows = table(island)
+    begun = island.ext.get(START, {})
     for industry in sorted(rows):
         entry = rows[industry]
         if entry[1] < dormant:
             entry[0] = int(entry[0] * keep)
+            if industry in begun:
+                begun[industry] = int(begun[industry] * keep)
             faded.append(industry)
         entry[1] = 0
         if entry[0] <= 0:
             del rows[industry]
+    for industry in sorted(begun):
+        if begun[industry] <= 0 or industry not in rows:
+            del begun[industry]
     return faded
+
+
+def earned_amounts(ext: Mapping[str, Any]) -> dict[str, int]:
+    """島の ext から、産業ごとの建国の後に積んだ経験（累積 − 建国のときの経験の残り。1000 分の 1
+    ターン）。0 より多い産業だけ。称号と世界の順位はこの量で比べる（FM-81）。建国のときの経験の
+    残りの印（START）のない島は、累積をそのまま返す。"""
+    begun = ext.get(START) or {}
+    out = {}
+    for industry, (amount, _) in sorted((ext.get(KEY) or {}).items()):
+        value = amount - begun.get(industry, 0)
+        if value > 0:
+            out[industry] = value
+    return out
+
+
+def start_from_history(
+    series: Sequence[tuple[int, int]], first: int | None, total: int, config: GameConfig
+) -> int:
+    """前からの島の、建国のときの経験の今の残り（1000 分の 1 ターン）を、統計の記録から求める
+    （FM-81。サーバーがターンの初めに START のない島へ置く）。
+
+    series はその産業の累積の記録（ターン, 累積）を古い順に、first は島のどれかの産業の累積が初めて
+    記録されたターン（記録がまだなければ None）、total は今の累積。
+
+    - 記録がまだない島（建国から一度も更新していない）は、今の累積を founding.experience_turns まで
+      建国のときの経験とみる。
+    - 島の最初の記録にその産業があり、その値が建国のときの経験を 1 年分減らした量以上なら、建国の
+      ときの経験があった（1 ターンの産出は数ターン分にもならないので、建国の後に 0 から始めた産業と
+      取り違えない）。最初の記録より後に現れた産業と、最初の値の小さい産業は 0。
+    - 記録の値が前の記録より下がった回（使わない年の終わりの減り）ごとに、同じ割合で減らす。
+    """
+    head = round(config.get("founding.experience_turns") * FULL)
+    keep = 1 - config.get("experience.decay")
+    if head <= 0:
+        return 0
+    if first is None:
+        return max(0, min(total, head))
+    if not series or series[0][0] != first or series[0][1] < int(head * keep):
+        return 0
+    left = head if series[0][1] >= head else int(head * keep)
+    for (_, before), (_, value) in zip(series, series[1:], strict=False):
+        if value < before:
+            left = int(left * keep)
+    return max(0, min(total, left))
 
 
 def factor(island: IslandState, config: GameConfig, industry: str | None) -> float:
@@ -182,12 +252,13 @@ def cluster_factor(
 
 
 def leaders(world: WorldState, defs: Defs) -> dict[str, int]:
-    """産業ごとの、累積が世界で1位の島（同じなら番号の小さい島。累積のない産業は入れない）。"""
+    """産業ごとの、建国の後に積んだ経験（earned_amounts）が世界で1位の島（同じなら番号の小さい島。
+    建国の後に積んだ経験のない産業は入れない。FM-81）。"""
     best: dict[str, tuple[int, int]] = {}
     for island_id in world.island_ids():
         island = world.islands[island_id]
-        for industry, (amount, _) in sorted(island.ext.get(KEY, {}).items()):
-            if amount <= 0 or industry not in defs.industries():
+        for industry, amount in earned_amounts(island.ext).items():
+            if industry not in defs.industries():
                 continue
             if industry not in best or amount > best[industry][0]:
                 best[industry] = (amount, island_id)
@@ -195,7 +266,8 @@ def leaders(world: WorldState, defs: Defs) -> dict[str, int]:
 
 
 def strengths(island: IslandState, limit: int = 3) -> list[str]:
-    """島の得意産業: 累積の多い順に limit まで。"""
+    """島の得意産業: 累積の多い順に limit まで（島の中の比べなので、生産性の係数と同じく建国のときの
+    経験も入れた累積で見る。世界の順位と称号は建国の後に積んだ経験で比べる。FM-81）。"""
     rows = island.ext.get(KEY, {})
     ordered = sorted(rows.items(), key=lambda kv: (-kv[1][0], kv[0]))
     return [industry for industry, (amount, _) in ordered[:limit] if amount > 0]

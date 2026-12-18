@@ -464,9 +464,8 @@ def place_start(
             if n >= least and not _fits(island, defs, config, item, pos):
                 break
             _add_facility(island, defs, item["kind"], pos, item.get("recipe"))
-    rows = experience.table(island)
     for industry in sorted(founded - kept):
-        rows.pop(industry, None)
+        experience.drop(island, industry)
 
     if start.get("power_lines"):
         connect_power(island, defs)
