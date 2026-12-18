@@ -343,7 +343,7 @@ def dissolve(island: IslandState, ctx: StageContext) -> None:
                 ledger.pay(island, name, holder, piece, "equity_return")
                 if holder.startswith("hh:"):
                     add_income(island, holder[3:], 0)
-            # 売れ残った外貨は、企業と株を消す直前に弁済・株主分配の順で帰属を確定する
+            # 売れ残った外貨のため、企業と株を消す直前に元の債権一覧と株主名簿を記録する
             fxdeposits.plan_liquidation(island, number, claims, rec.get(co.DEFICIENCY), ctx.turn)
             # ほかの企業の株を持っていれば、株主に株数の割合で渡す（SM-17）
             shares.pass_on(island, number, ctx.turn)

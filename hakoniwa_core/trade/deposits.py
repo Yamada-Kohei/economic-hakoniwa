@@ -27,9 +27,10 @@
   残る分だけ選択通貨からも売り戻す。逃避条件消滅（利上げ・資本規制・債務不履行による市場閉鎖など）
   のときは為替の市場で売り戻す。
 - 企業清算時の帰属: 施設ゼロの民営企業が売却可能な外貨を持つあいだは最大 ``MAX_WINDDOWN_TURNS``
-  ターン為替市場での売却を待つ。待っても売れ残った外貨は、企業と株を消す直前に既存の清算順
-  （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿の株数割合）で帰属計画を確定し、
-  次の為替の段の冒頭で移管する。
+  ターン為替市場での売却を待つ。待っても売れ残った外貨は、企業と株を消す直前に元の債権一覧
+  （未払い賃金・未払いの税・担保割れの不足）と株主名簿だけを記録し、次の為替の段の冒頭
+  （``cleanup_orphans``）で移管時点の最終受取先を解決・合流したうえで既存の清算順
+  （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿の株数割合）により 1 回だけ配分・移管する。
 """
 
 from __future__ import annotations
@@ -67,9 +68,8 @@ from hakoniwa_core.units import BASIS, part, to_basis
 HOUSEHOLD_LAYERS = (OWNERS, ENGINEERS, GENERAL)
 STAT_HOUSEHOLDS = "fx.holdings.households"
 STAT_FIRMS = "fx.holdings.firms"
-LIQUIDATION = (
-    "fx_liquidation"  # island.ext["trade"]: 清算済み企業 → [[通貨, 帰属先, 額, 仕訳種別], ...]
-)
+# island.ext["trade"]: 清算済み企業 → {wages, tax, deficiency, shareholders, rotate}
+LIQUIDATION = "fx_liquidation"
 MAX_WINDDOWN_TURNS = 3  # 施設ゼロの民営企業が外貨売却を待つ最大ターン数
 
 
@@ -580,7 +580,7 @@ def _allocate_fx_entries(
     for bank in sorted(deficiency_owed):
         amt = deficiency_owed[bank]
         if amt > 0:
-            dest = ledger.GOV if banks.is_failed(island, bank) else bank
+            dest = ledger.GOV if (ledger.is_bank(bank) and banks.is_failed(island, bank)) else bank
             def_by_dest[dest] = def_by_dest.get(dest, 0) + amt
             banks_by_dest.setdefault(dest, []).append(bank)
     orig_def_by_dest = dict(def_by_dest)
@@ -629,46 +629,30 @@ def plan_liquidation(
     deficiency: dict[str, int] | None,
     rotate: int,
 ) -> None:
-    """消滅する民営企業 number の残余外貨の帰属を、企業と株を消す直前に確定して記録する。
+    """消滅する民営企業 number の元債権と株主名簿を、企業と株を消す直前に記録する。
 
-    既存の弁済・株主分配の順（未払い賃金 → 未払いの税 → 担保割れの不足 → 株主名簿）に従う。
-    同じターンに先に清算された別企業の帰属先がこの企業を指している場合も、親の保有分と子からの
-    移管分を通貨ごとに合算して弁済・分配を決め、元口座ごとの移管計画へ記録する。保有外貨も
-    連鎖対象もなければ何も書き込まない。
+    解散時点では配分を確定せず、元の債権一覧（未払い賃金・未払いの税・担保割れの不足）と
+    株主名簿のみを保存し、次の為替の段の冒頭（``cleanup_orphans``）で移管時点の最終受取先を
+    解決・合流したうえで ``_allocate_fx_entries`` により 1 回だけ配分・移管する。
+    自身の保有外貨も、先に解散した別企業の株主名簿からの参照もなければ何も書き込まない。
     """
     name = co.entity(number)
     raw_held = _read_fx(island).get(name) or {}
-    source_by_cur: dict[int, dict[str, int]] = {}
-    for key, (amount, _) in sorted(raw_held.items(), key=lambda kv: int(kv[0])):
-        amt = int(amount)
-        if amt > 0:
-            source_by_cur.setdefault(int(key), {})[name] = amt
+    has_own_fx = any(int(amount) > 0 for amount, _ in raw_held.values())
 
     trade_state = _read_trade_state(island)
     existing_plans = trade_state.get(LIQUIDATION) if trade_state is not None else None
-    incoming_srcs: list[str] = []
-    keep_entries: dict[str, list[list[object]]] = {}
+    referenced = False
     if isinstance(existing_plans, dict):
-        for src in sorted(existing_plans):
-            if src == name:
+        for src, rec in existing_plans.items():
+            if src == name or not isinstance(rec, dict):
                 continue
-            entries = existing_plans[src]
-            if not any(entry[1] == name for entry in entries):
-                continue
-            incoming_srcs.append(src)
-            kept: list[list[object]] = []
-            for entry in entries:
-                if entry[1] != name:
-                    kept.append(entry)
-                    continue
-                cur_id = int(entry[0])
-                qty = int(entry[2])
-                if qty > 0:
-                    per_src = source_by_cur.setdefault(cur_id, {})
-                    per_src[src] = per_src.get(src, 0) + qty
-            keep_entries[src] = kept
+            holders = rec.get("shareholders")
+            if isinstance(holders, dict) and int(holders.get(name, 0)) > 0:
+                referenced = True
+                break
 
-    if not source_by_cur and not incoming_srcs:
+    if not has_own_fx and not referenced:
         return
 
     raw_wages = claims.get(arrears.WAGES)
@@ -678,84 +662,22 @@ def plan_liquidation(
         else {}
     )
     raw_tax = claims.get(arrears.TAXES, 0)
-    tax_owed = [int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0]
+    tax_owed = int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0
     deficiency_owed = (
         {str(k): int(v) for k, v in deficiency.items() if int(v) > 0}
         if isinstance(deficiency, dict)
         else {}
     )
-    shareholders = shares.holders(island, number)
+    shareholders = {str(k): int(v) for k, v in shares.holders(island, number).items() if int(v) > 0}
 
-    orig_claims: dict[tuple[str, str], int] = {}
-    for h_key, amt in wages_owed.items():
-        orig_claims[("wage_arrears_paid", h_key)] = amt
-    if tax_owed[0] > 0:
-        orig_claims[("tax_arrears_paid", ledger.GOV)] = tax_owed[0]
-    for bank in sorted(deficiency_owed):
-        amt = deficiency_owed[bank]
-        if amt > 0:
-            dest_b = ledger.GOV if banks.is_failed(island, bank) else bank
-            key_def = ("foreclosure_recovery", dest_b)
-            orig_claims[key_def] = orig_claims.get(key_def, 0) + amt
-
-    combined = [
-        (cur_id, sum(per_src.values()))
-        for cur_id, per_src in sorted(source_by_cur.items())
-        if sum(per_src.values()) > 0
-    ]
-    allocated = (
-        _allocate_fx_entries(
-            island, combined, wages_owed, tax_owed, deficiency_owed, shareholders, rotate
-        )
-        if combined
-        else []
-    )
-
-    assigned: dict[str, list[list[object]]] = {}
-    for entry in allocated:
-        cur_id = int(entry[0])
-        dest = str(entry[1])
-        need = int(entry[2])
-        kind = str(entry[3])
-        per_src = source_by_cur.get(cur_id, {})
-        acct_order = ([name] if name in per_src else []) + sorted(s for s in per_src if s != name)
-        claim_owed = orig_claims.get((kind, dest))
-        for acct in acct_order:
-            avail = per_src.get(acct, 0)
-            if avail <= 0 or need <= 0:
-                continue
-            take = min(avail, need)
-            per_src[acct] = avail - take
-            need -= take
-            if claim_owed is not None:
-                rec: list[object] = [
-                    cur_id,
-                    dest,
-                    take,
-                    kind,
-                    name,
-                    f"{name}:{kind}:{dest}",
-                    claim_owed,
-                ]
-            else:
-                rec = [cur_id, dest, take, kind, name]
-            assigned.setdefault(acct, []).append(rec)
-
-    if not assigned and not incoming_srcs:
-        return
     plans = island_state(island).setdefault(LIQUIDATION, {})
-    if assigned.get(name):
-        plans[name] = assigned[name]
-    for src in incoming_srcs:
-        merged = keep_entries[src] + assigned.get(src, [])
-        if merged:
-            plans[src] = merged
-        else:
-            plans.pop(src, None)
-    if not plans:
-        state_now = _read_trade_state(island)
-        if state_now is not None:
-            state_now.pop(LIQUIDATION, None)
+    plans[name] = {
+        "wages": wages_owed,
+        "tax": tax_owed,
+        "deficiency": deficiency_owed,
+        "shareholders": shareholders,
+        "rotate": int(rotate),
+    }
 
 
 def _fallback_household(island: IslandState, prefer_owners: bool = False) -> str:
@@ -789,12 +711,56 @@ def _resolve_target(world: WorldState, island: IslandState, dest: str) -> tuple[
     return (island.id, dest)
 
 
-_LIQUIDATION_STAGE_ORDER = (
-    "wage_arrears_paid",
-    "tax_arrears_paid",
-    "foreclosure_recovery",
-    "equity_return",
-)
+def _target_key(island: IslandState, target: tuple[int, str]) -> str:
+    return target[1] if target[0] == island.id else abroad.holder_name(target[0], target[1])
+
+
+def _resolve_dest_key(
+    world: WorldState,
+    island: IslandState,
+    dest: str,
+    remaining_pending: set[str],
+    target_by_key: dict[str, tuple[int, str]],
+    *,
+    allow_pending: bool = False,
+) -> str:
+    """移管時点の最終受取先を解決し、target_by_key へ登録したキーを返す。"""
+    if allow_pending and dest in remaining_pending:
+        target_by_key[dest] = (island.id, dest)
+        return dest
+    target = _resolve_target(world, island, dest)
+    key = _target_key(island, target)
+    target_by_key[key] = target
+    return key
+
+
+def _liquidation_order(pending: dict[str, dict[str, object]]) -> list[str]:
+    """連鎖清算で子会社を親会社より先に処理する決定論的順序を返す。"""
+    edges: dict[str, set[str]] = {name: set() for name in pending}
+    indeg: dict[str, int] = {name: 0 for name in pending}
+    for name, rec in pending.items():
+        holders = rec.get("shareholders")
+        if not isinstance(holders, dict):
+            continue
+        for holder, qty in holders.items():
+            if int(qty) > 0 and holder in pending and holder != name and holder not in edges[name]:
+                edges[name].add(holder)
+                indeg[holder] += 1
+
+    def _sort_key(ent: str) -> tuple[int, str]:
+        return (co.number_of(ent) if co.is_firm(ent) else -1, ent)
+
+    order: list[str] = []
+    remaining = set(pending)
+    while remaining:
+        ready = sorted((n for n in remaining if indeg[n] == 0), key=_sort_key)
+        node = ready[0] if ready else min(remaining, key=_sort_key)
+        order.append(node)
+        remaining.remove(node)
+        for nxt in edges[node]:
+            if nxt in remaining:
+                indeg[nxt] -= 1
+    return order
 
 
 def _transfer_liquidation_fx(
@@ -826,140 +792,126 @@ def _transfer_liquidation_fx(
 def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) -> None:
     """清算済み企業の残余外貨を移管し、孤児外貨や 0 人家計層の外貨を整合回収する（為替の段冒頭）。
 
-    - 清算時に ``plan_liquidation`` が確定した帰属計画（未払い賃金 → 未払いの税 → 担保割れの不足 →
-      株主）に従い、残余外貨を移管する（途中 OFF 後も整合を保つ）。
-    - 計画作成後に貸し手銀行の破綻や家計層の消滅で複数の弁済先が同一の最終受取先（政府など）へ
-      合流した場合も、移管時点で累積評価額が債権合計を超えない範囲に抑え、減額が生じた清算では
-      下位の順位や株主分配へ渡さず残余を孤児回収へ委ねる。
-    - 計画外または減額後に消滅済み民営企業 ``firm:<番号>`` に残った外貨があれば、資本家階級
-      （不在なら一般層や政府）へ ``equity_return`` で引き継ぐ。
+    - 解散時に ``plan_liquidation`` が保存した元債権一覧と株主名簿をもとに、移管時点の
+      最終受取先（破綻済み銀行は政府、0 人家計層は代替層、消滅済み企業は資本家階級など）を
+      先に解決・合流させたうえで ``_allocate_fx_entries`` により 1 回だけ配分・移管する
+      （途中 OFF 後も整合を保つ）。
+    - 同じターンに清算される親子企業がある場合は、子会社の株主帰属分を親会社の原資に合流させ、
+      親会社側で合算のうえ最終受取先へ移管する。
+    - 過払い防止で配分できない端や計画外の消滅済み民営企業 ``firm:<番号>`` に残った外貨は、
+      資本家階級（不在なら一般層や政府）へ ``equity_return`` で引き継ぐ。
     - 外貨預金が有効なとき、存在しないまたは人数 0 の家計層 ``hh:<層>`` に残った外貨は
       ``hh:general``（不在なら ``gov``）へ ``layer_transfer`` で引き継ぐ。
     """
     state = _read_trade_state(island)
-    plans = state.get(LIQUIDATION) if state is not None else None
+    plans = state.pop(LIQUIDATION, None) if state is not None else None
     if isinstance(plans, dict) and plans:
-        # (origin_name) ごとに集約してステージ順に処理する（旧 4 要素形式とも互換）
-        by_origin: dict[str, list[tuple[str, int, str, int, str, str | None, int | None]]] = {}
-        for entity in sorted(list(plans)):
-            entries = plans.pop(entity, [])
-            for entry in entries:
-                if not isinstance(entry, (list, tuple)) or len(entry) < 4:
-                    continue
-                cur_id = int(entry[0])
-                dest = str(entry[1])
-                plan_amt = int(entry[2])
-                kind = str(entry[3])
-                if plan_amt <= 0 or cur_id not in world.islands:
-                    continue
-                origin = str(entry[4]) if len(entry) >= 5 and entry[4] is not None else entity
-                claim_key = str(entry[5]) if len(entry) >= 7 and entry[5] is not None else None
-                claim_owed = int(entry[6]) if len(entry) >= 7 and entry[6] is not None else None
-                by_origin.setdefault(origin, []).append(
-                    (entity, cur_id, dest, plan_amt, kind, claim_key, claim_owed)
-                )
+        pending: dict[str, dict[str, object]] = {
+            str(name): rec for name, rec in plans.items() if isinstance(rec, dict)
+        }
+        pool: dict[str, dict[int, dict[str, int]]] = {}
+        raw_fx = _read_fx(island)
+        for name in pending:
+            held = raw_fx.get(name) or {}
+            for key, (amount, _) in sorted(held.items(), key=lambda kv: int(kv[0])):
+                cur_id = int(key)
+                amt = int(amount)
+                if amt > 0 and cur_id in world.islands:
+                    pool.setdefault(name, {}).setdefault(cur_id, {})[name] = amt
 
-        for origin in sorted(by_origin):
-            origin_items = by_origin[origin]
-            paid_qty: dict[tuple[int, str], dict[int, int]] = {}
-            paid_eval: dict[tuple[int, str], int] = {}
-            cap_by_target: dict[tuple[int, str], int] = {}
-            seen_claims: set[str] = set()
-            truncated = False
+        remaining_pending = set(pending)
+        for name in _liquidation_order(pending):
+            remaining_pending.discard(name)
+            source_by_cur = pool.get(name, {})
+            combined = [
+                (cur_id, sum(per_src.values()))
+                for cur_id, per_src in sorted(source_by_cur.items())
+                if sum(per_src.values()) > 0
+            ]
+            if not combined:
+                continue
 
-            extra_kinds = sorted(
-                {it[4] for it in origin_items if it[4] not in _LIQUIDATION_STAGE_ORDER}
+            rec = pending[name]
+            target_by_key: dict[str, tuple[int, str]] = {}
+
+            raw_wages = rec.get("wages")
+            wages_owed: dict[str, int] = {}
+            if isinstance(raw_wages, dict):
+                for holder, amt in sorted(raw_wages.items()):
+                    val = int(amt)
+                    if val > 0:
+                        dest_key = _resolve_dest_key(
+                            world, island, str(holder), remaining_pending, target_by_key
+                        )
+                        wages_owed[dest_key] = wages_owed.get(dest_key, 0) + val
+
+            raw_tax = rec.get("tax", 0)
+            tax_val = int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0
+            tax_owed = [tax_val]
+            if tax_val > 0:
+                target_by_key[ledger.GOV] = (island.id, ledger.GOV)
+
+            raw_def = rec.get("deficiency")
+            deficiency_owed: dict[str, int] = {}
+            if isinstance(raw_def, dict):
+                for bank, amt in sorted(raw_def.items()):
+                    val = int(amt)
+                    if val > 0:
+                        dest_key = _resolve_dest_key(
+                            world, island, str(bank), remaining_pending, target_by_key
+                        )
+                        deficiency_owed[dest_key] = deficiency_owed.get(dest_key, 0) + val
+
+            raw_sh = rec.get("shareholders")
+            shareholders: dict[str, int] = {}
+            if isinstance(raw_sh, dict):
+                for holder, qty in sorted(raw_sh.items()):
+                    val = int(qty)
+                    if val > 0:
+                        dest_key = _resolve_dest_key(
+                            world,
+                            island,
+                            str(holder),
+                            remaining_pending,
+                            target_by_key,
+                            allow_pending=True,
+                        )
+                        shareholders[dest_key] = shareholders.get(dest_key, 0) + val
+
+            raw_rot = rec.get("rotate", 0)
+            rotate = int(raw_rot) if isinstance(raw_rot, int) else 0
+            allocated = _allocate_fx_entries(
+                island,
+                combined,
+                wages_owed,
+                tax_owed,
+                deficiency_owed,
+                shareholders,
+                rotate,
             )
-            for stage_kind in (*_LIQUIDATION_STAGE_ORDER, *extra_kinds):
-                if truncated:
-                    break
-                stage_items = [it for it in origin_items if it[4] == stage_kind]
-                if not stage_items:
-                    continue
-                if stage_kind == "equity_return":
-                    for src_ent, cur_id, dest, plan_amt, kind, _, _ in stage_items:
-                        move = min(plan_amt, fxmoney.holding(island, src_ent, cur_id))
-                        if move <= 0:
-                            continue
-                        target = _resolve_target(world, island, dest)
-                        _transfer_liquidation_fx(world, island, src_ent, cur_id, target, move, kind)
-                    continue
 
-                # 弁済ステージ: 最終受取先ごとにユニークな債権額を上限へ加算し、
-                # (target, cur_id) で合算判定する
-                grouped: dict[tuple[tuple[int, str], int], dict[str, int]] = {}
-                for src_ent, cur_id, dest, plan_amt, _, claim_key, claim_owed in stage_items:
-                    target = _resolve_target(world, island, dest)
-                    if (
-                        claim_key is not None
-                        and claim_owed is not None
-                        and claim_key not in seen_claims
-                    ):
-                        seen_claims.add(claim_key)
-                        cap_by_target[target] = cap_by_target.get(target, 0) + claim_owed
-                    if target == (island.id, src_ent):
-                        continue
-                    per_src = grouped.setdefault((target, cur_id), {})
-                    per_src[src_ent] = per_src.get(src_ent, 0) + plan_amt
-
-                ordered_groups = sorted(
-                    grouped,
-                    key=lambda key: (key[0], -max(1, fxrates.rate(island, key[1])), key[1]),
+            for entry in allocated:
+                cur_id = int(entry[0])
+                dest_key = str(entry[1])
+                need = int(entry[2])
+                kind = str(entry[3])
+                per_src = source_by_cur.get(cur_id, {})
+                acct_order = ([name] if name in per_src else []) + sorted(
+                    s for s in per_src if s != name
                 )
-                for target, cur_id in ordered_groups:
-                    per_src = grouped[(target, cur_id)]
-                    avail_by_src: list[tuple[str, int]] = []
-                    group_avail = 0
-                    for src_ent in sorted(per_src):
-                        av = min(per_src[src_ent], fxmoney.holding(island, src_ent, cur_id))
-                        if av > 0:
-                            avail_by_src.append((src_ent, av))
-                            group_avail += av
-                    if group_avail <= 0:
+                for acct in acct_order:
+                    avail = per_src.get(acct, 0)
+                    if avail <= 0 or need <= 0:
                         continue
-
-                    prev_qty = paid_qty.setdefault(target, {}).get(cur_id, 0)
-                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
-                    if target in cap_by_target:
-                        rem_cap = max(0, cap_by_target[target] - paid_eval.get(target, 0))
-                        rate = max(1, fxrates.rate(island, cur_id))
-                        max_total = ((prev_eval + rem_cap + 1) * BASIS - 1) // rate
-                        cap_total = min(prev_qty + group_avail, max_total)
-                        if cap_total < prev_qty + group_avail:
-                            best_eval = fxrates.to_own(island, cur_id, cap_total)
-                            if best_eval <= prev_eval:
-                                allow = 0
-                            else:
-                                min_total = max(prev_qty, -(-best_eval * BASIS // rate))
-                                allow = max(0, min(cap_total, min_total) - prev_qty)
-                            truncated = True
-                        else:
-                            allow = group_avail
+                    take = min(avail, need)
+                    per_src[acct] = avail - take
+                    need -= take
+                    if dest_key in remaining_pending:
+                        dst_per_src = pool.setdefault(dest_key, {}).setdefault(cur_id, {})
+                        dst_per_src[acct] = dst_per_src.get(acct, 0) + take
                     else:
-                        allow = group_avail
-
-                    moved = 0
-                    need_move = allow
-                    for src_ent, av in avail_by_src:
-                        if need_move <= 0:
-                            break
-                        take = min(av, need_move)
-                        _transfer_liquidation_fx(
-                            world, island, src_ent, cur_id, target, take, stage_kind
-                        )
-                        moved += take
-                        need_move -= take
-                    if moved > 0:
-                        new_qty = prev_qty + moved
-                        paid_qty[target][cur_id] = new_qty
-                        paid_eval[target] = paid_eval.get(target, 0) + (
-                            fxrates.to_own(island, cur_id, new_qty) - prev_eval
-                        )
-                    if moved < group_avail:
-                        truncated = True
-
-        if not plans and state is not None:
-            state.pop(LIQUIDATION, None)
+                        target = target_by_key.get(dest_key, (island.id, dest_key))
+                        _transfer_liquidation_fx(world, island, acct, cur_id, target, take, kind)
 
     held_table = _read_fx(island)
     if not held_table:
