@@ -130,6 +130,7 @@ def test_receiver_lends_the_whole_plan_at_once(game, warmed, budget):  # noqa: F
     short = receivership.plan(island, ctx, f)
     seized["book"] = short * 100  # 枠（売り値）は十分にある
     assert receivership.capacity(island, ctx, f) >= short
+    seized[receivership.UNPAID_MONTHS] = 2  # 前の月まで 2 か月、払えずに借りられなかった
     owed = receivership.owed(island, f)
     open_books(island)
     left = receivership.fund(island, ctx, f)
@@ -296,29 +297,37 @@ def test_wages_unpaid_before_the_seizure_are_left_to_the_claims(game, warmed, mo
 
 
 def test_term_looks_at_the_plan(game, warmed, monkeypatch, budget):  # noqa: F811
-    """期限（FM-78）の「次の支払いに足りない」も資金計画で見る（BK-57 の④）。運転資金を返す分と次の
-    支払いの分はあっても、先に払う未払い賃金の分が足りなければ、期限で清算に移る。切なら前のまま
-    動かし続ける。"""
+    """期限（FM-78）の「次の支払いに足りない」も資金計画で見る（BK-57 の④）。運転資金を返しきって、
+    次の支払いの分の預金はあっても、先に払う未払い賃金の分が足りなければ、期限で清算に移り、その月の
+    うちに全員を解雇する（FM-80）。切なら前のまま動かし続ける。運転資金が残っていると、それだけで
+    期限の清算に当たり、資金計画を見ているかを確かめられない（ネオンの見直し #9133 の 2）。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
     entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     seized = f.economy[SEIZED]
-    owed = receivership.owed(island, f)
-    ledger.pay(island, household(OWNERS), entity, owed, "capital_injection")
-    _unpaid(island, f, owed * 2)
-    seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
-    # 切: 余りで運転資金を返しきり、次の支払いの分があるので動かし続ける
+    payments = next_payments(island, game.defs, game.config, f)
+    # 持ち主が入れたお金（次の支払いを超えた余り）で運転資金を返しきる
+    ledger.pay(island, household(OWNERS), entity, receivership.owed(island, f), "capital_injection")
+    receivership.fund(island, ctx, f)
+    assert receivership.legal_owed(island, f) == 0 and not seized.get(receivership.UNPAID)
+    assert ledger.money(island, entity) == payments
+    _unpaid(island, f, payments // 2)  # 次の支払い ≦ 預金 < 資金計画
+    later = replace(ctx, turn=ctx.turn + 1)
+    seized["since"] = later.turn - game.config.get("firms.receiver_limits.loan_turns")
+    # 切: 運転資金を返しきり、次の支払いの分の預金があるので動かし続ける
     monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "budget", False)
     _, island_off, f_off = copy.deepcopy((world, island, f))
-    receivership.fund(island_off, ctx, f_off)
-    assert receivership.owed(island_off, f_off) == 0 and in_receivership(f_off)
-    # 入: 未払い賃金を払う分を返済に回さず、資金計画に足りないので清算に移る
+    receivership.fund(island_off, later, f_off)
+    assert in_receivership(f_off) and f_off.workers == f.workers
+    # 入: 先に払う未払い賃金の分まで入れた資金計画に足りないので、期限で清算に移る
     monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "budget", True)
     open_books(island)
-    receivership.fund(island, ctx, f)
+    receivership.fund(island, later, f)
     books_ok(game, island)
     assert not in_receivership(f) and is_stopped(f)
+    assert f.workers == 0  # 期限で移した月も、そのうちに全員を解雇する（FM-80）
+    assert receivership.arrears_due(island, f) == 0
     assert _stat(island, "firms.receiver_unpaid") == 0  # 期限の清算（FM-78）
     assert _stat(island, "firms.receiver_converted") == 1
 
@@ -355,29 +364,40 @@ def test_liquidation_month_repays_the_receiver_loan_first_and_lets_everyone_go(
     """清算に移した月（FM-80）は、預金の全部で運転資金を返してから、働き手を全員解雇し（手当は残った
     預金から、足りない分は未払い賃金）、差し押さえの後の未払いの賃金と税を請求の記録に移す。次の雇用の
     段の前に売れても、買い手は前の働き手を引き継がない（#9128 の 1-b・2-b）。動かさない施設の余りは
-    預金の全部（未払いの賃金と税を残さない。1-a）。"""
+    預金の全部（未払いの賃金と税を残さない。1-a）。手当がかかるように、解雇の決まりをふつう（手当は
+    2 か月分）にし、有期の人を外す（市場経済の島の既定は弱いで、手当がない。ネオンの見直し #9133
+    の 1）。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
     entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     seized = f.economy[SEIZED]
-    assert f.workers > 0
+    island.policy.dismissal = dismissal.NORMAL
+    f.economy.pop(dismissal.FIXED_TERM, None)
+    assert f.workers > 0 and dismissal.covered(island, game.defs, game.config, f, ctx.turn)
     f.economy[dismissal.HELD] = 1
     monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: False)
-    _unpaid(island, f, 1_000)
+    _unpaid(island, f, 1_000, 500)
     owed, money = receivership.owed(island, f), ledger.money(island, entity)
     assert 0 < money <= owed  # 差し押さえのときに借りた次の支払いの分が預金にある
-    claimed = _claimed_wages(seized)
+    claimed, taxes = _claimed_wages(seized), seized["claims"].get(arrears.TAXES, 0)
+    severance = _stat(island, "labor.severance")
     seized[receivership.UNPAID_MONTHS] = game.config.get("firms.receiver_limits.unpaid_turns") - 1
     open_books(island)
     receivership.fund(island, ctx, f)
     books_ok(game, island)
     assert not in_receivership(f) and is_stopped(f)
-    assert receivership.owed(island, f) == owed - money  # 預金の全部を運転資金に返した
+    assert (
+        receivership.owed(island, f) == owed - money
+    )  # 預金の全部を、手当より先に運転資金に返した
     assert ledger.money(island, entity) == 0
     assert f.workers == 0 and dismissal.HELD not in f.economy
+    paid = _stat(island, "labor.severance") - severance
+    assert paid > 0  # 全員を解雇して手当がかかった
     assert receivership.arrears_due(island, f) == 0  # 次の雇用の段の初めに払う分は残さない
-    assert _claimed_wages(seized) >= claimed + 1_000  # 手当の足りない分も請求の記録へ
+    # 手当は預金から 1 円も出ず、全部が未払い賃金として請求の記録へ移る（未払いの税も）
+    assert _claimed_wages(seized) == claimed + 1_000 + paid
+    assert seized["claims"][arrears.TAXES] == taxes + 500
     assert seized[receivership.WIND_UP] == ctx.turn + game.config.get("firms.sale_turns")
     # 動かさない施設の余りは預金の全部（未払いの賃金と税があっても残さない）
     ledger.pay(island, household(OWNERS), entity, 5_000, "capital_injection")
@@ -426,6 +446,7 @@ def test_no_receiver_loan_while_every_bank_awaits_resolution(game, warmed, monke
     3-a）。島に銀行がなければ、政府の出せる額の内で全額を立て替えるか、立て替えない。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
+    entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     seized = f.economy[SEIZED]
     _spent(island, f)
@@ -440,10 +461,31 @@ def test_no_receiver_loan_while_every_bank_awaits_resolution(game, warmed, monke
     books_ok(game, island)
     assert receivership.owed(island, f) == owed and receivership.ADVANCE not in seized
     assert seized[receivership.UNPAID_MONTHS] == 1
-    # 島に銀行がなければ、政府の出せる額が貸せる額
+    # 島に銀行がなければ、政府の出せる額が貸せる額。資金計画の全額を出せれば一度に立て替える
     monkeypatch.setattr(banks, "bank_list", lambda island: [])
     gov = funds.available(island, Payer(ledger.GOV, STATE_FACILITIES))
     assert receivership.capacity(island, ctx, f) == max(0, gov)
+    short = receivership.plan(island, ctx, f)  # 預金は 0
+    assert 0 < short <= gov
+    open_books(island)
+    left = receivership.fund(island, replace(ctx, turn=ctx.turn + 1), f)
+    books_ok(game, island)
+    assert left == 0 and seized[receivership.ADVANCE] == short
+    assert ledger.money(island, entity) == short
+    assert receivership.UNPAID_MONTHS not in seized
+    # 全額を出せなければ、1 円も立て替えない（ネオンの見直し #9133 の 4）
+    _spent(island, f)
+    gov = funds.available(island, Payer(ledger.GOV, STATE_FACILITIES))
+    _unpaid(island, f, gov)
+    rest = receivership.plan(island, ctx, f)
+    assert rest > gov
+    seized["book"] = rest * 100
+    open_books(island)
+    left = receivership.fund(island, replace(ctx, turn=ctx.turn + 2), f)
+    books_ok(game, island)
+    assert left == rest and seized[receivership.ADVANCE] == short
+    assert ledger.money(island, entity) == 0
+    assert seized[receivership.UNPAID_MONTHS] == 1
 
 
 def test_facilities_without_outputs_keep_the_old_receivership(game, warmed, budget):  # noqa: F811
@@ -513,3 +555,54 @@ def test_unpaid_wages_after_a_covered_month_are_counted(game, warmed, budget):  
     assert receivership.COVERED not in seized
     receivership.fund(island, replace(ctx, turn=ctx.turn + 3), f)
     assert _stat(island, "receivership.relapsed") == 2  # 全額を借りた次の月の 1 回だけ足した
+
+
+# --- ネオンの試験の見直し（#9133）で足した境目 -------------------------------------------
+
+
+def _lent_by(island, f, bank):
+    """bank が管財人の施設 f に貸している管財人の運転資金の残り。"""
+    entity = facility_entity(f.id)
+    loans = receivership.loans_of(island, entity)
+    return sum(banks.outstanding(island, x) for x in loans if x.lender == bank)
+
+
+@pytest.mark.parametrize("enough", [True, False])
+def test_two_banks_lend_the_whole_plan_together_or_not_at_all(
+    game,
+    warmed,
+    monkeypatch,
+    budget,  # noqa: F811
+    enough,
+):
+    """島に銀行が 2 行あれば、最初の銀行だけでは足りなくても、2 行の貸せる額の和に資金計画の足りない
+    分が収まれば、2 行から合わせて全額を借りる。和でも足りなければ、どちらの銀行も 1 円も貸さない
+    （BK-57 の②。#9128 の 1、ネオンの見直し #9133 の 3）。"""
+    world, island = _setup(game, warmed, "mixed")
+    f = _seize(game, world, island)
+    entity = facility_entity(f.id)
+    ctx = context(game, world, "banking")
+    seized = f.economy[SEIZED]
+    _spent(island, f)
+    _unpaid(island, f, next_payments(island, game.defs, game.config, f) // 2)
+    short = receivership.plan(island, ctx, f)
+    seized["book"] = short * 100  # 枠（売り値）は十分にある
+    first, second = receivership._lenders(island, game.config, seized, ctx.turn)
+    rooms = {first: short // 2, second: short - short // 2 if enough else short // 4}
+    monkeypatch.setattr(
+        receivership, "_room", lambda island, config, bank, turn: rooms.get(bank, 0)
+    )
+    assert receivership.capacity(island, ctx, f) == sum(rooms.values())
+    before = {bank: _lent_by(island, f, bank) for bank in rooms}
+    open_books(island)
+    left = receivership.fund(island, ctx, f)
+    books_ok(game, island)
+    lent = {bank: _lent_by(island, f, bank) - before[bank] for bank in rooms}
+    if enough:
+        assert left == 0 and lent == rooms
+        assert ledger.money(island, entity) == short
+        assert receivership.UNPAID_MONTHS not in seized
+    else:
+        assert left == short and lent == {first: 0, second: 0}
+        assert ledger.money(island, entity) == 0
+        assert seized[receivership.UNPAID_MONTHS] == 1
