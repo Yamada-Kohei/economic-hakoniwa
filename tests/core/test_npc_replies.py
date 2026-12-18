@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -446,8 +447,9 @@ def test_answers_go_before_own_proposals_and_wait_for_admin(game, warmed):  # no
 
 
 def test_declines_when_admin_is_used_up(game, warmed):  # noqa: F811
-    """受けるには行政力が 1 要る。2 か月分の行政力を答えで使い切っていたら、受けられる申し込みも
-    「事務の手が回らない」と断る（列で何か月も待たせない）。"""
+    """受ける命令が行政力を使うときは、2 か月分の行政力を答えで使い切っていたら、受けられる申し込み
+    も「事務の手が回らない」と断る（列で何か月も待たせない）。2026-12-19 から受ける命令の行政力は
+    0（FX-99）なので、答えが列に残っていても行政力では断らない。"""
     world, quarter, ids = _busy_world(game, warmed)
     out = _replies_of(game, world, quarter, ids)[NPC]
     assert any(k == "accept_contract" for k, _, _ in out)
@@ -456,6 +458,15 @@ def test_declines_when_admin_is_used_up(game, warmed):  # noqa: F811
         world.islands[NPC].orders.append(
             OrderState(id=99_990 + n, seq=1 + n, kind="accept_contract", payload={"contract": 1})
         )
+    # 今の定義（受けるは行政力 0）
     out = _replies_of(game, world, quarter, ids)[NPC]
+    assert any(k == "accept_contract" for k, _, _ in out)
+    assert not any("事務" in r for _, _, r in out)
+    # 受けるのに行政力 1 が要る定義（2026-12-18 まで）なら、使い切った分は断る
+    orders = dict(game.defs.orders)
+    orders["accept_contract"] = {**orders["accept_contract"], "admin_cost": 1}
+    tables = {**game.defs.tables, "orders": orders}
+    older = SimpleNamespace(defs=replace(game.defs, tables=tables), config=game.config)
+    out = _replies_of(older, world, quarter, ids)[NPC]
     assert not any(k == "accept_contract" for k, _, _ in out)
     assert any(k == "cancel_contract" and "事務" in r for k, _, r in out)

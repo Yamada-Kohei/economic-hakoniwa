@@ -578,7 +578,9 @@ propose_contract:
       note: {type: string, maxLength: 120}
 
 accept_contract:
-  admin_cost: 1
+  # 相手の出した条件に答えるだけなので、断る・札と同じく 0（FX-99。2026-12-19、エンガラ共和国 t/25 #137・
+  # #140、本人のカード「受ける側だけ 0」）。条件を作る申し込みは 1 のまま（乱発を防ぐ）
+  admin_cost: 0
   secret: true
   payload:
     type: object
@@ -685,7 +687,7 @@ propose_contract_change:
       note: {type: string, maxLength: 120}
 
 accept_contract_change:
-  admin_cost: 1
+  admin_cost: 0  # 変更を受けるのも、相手の出した条件に答えるだけ（FX-99）。変更の申し込みは 1
   payload:
     type: object
     required: [change]
