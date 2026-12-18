@@ -755,7 +755,7 @@
 | UI-110 | Steam 版の Godot の画面は、HTML の見本（UI-100 の見た目と、入口・帯・窓… | 決定（Steam 版） | （未確認） |
 | UI-111 | Steam 版は、ブラウザ版にある画面の働きを落とさない | 決定（Steam 版） | （未確認） |
 | UI-112 | Steam 版は、字の大きさと画面全体の大きさを遊ぶ人が設定で変えられる | 決定（Steam 版） | （未確認） |
-| UI-113 | Steam 版（一人用）は、月の計算と、遊ぶ人や AI の書き換えを重ねない | 決定（Steam 版） | （Steam 版のリポジトリの試験 test_app.py・test_clock.py・test_save_lock.py） |
+| UI-114 | Steam 版（一人用）は、月の計算と、遊ぶ人や AI の書き換えを重ねない | 決定（Steam 版） | （Steam 版のリポジトリの試験 test_app.py・test_clock.py・test_save_lock.py） |
 
 ## [12 確かめ方](12-checks.md)
 
