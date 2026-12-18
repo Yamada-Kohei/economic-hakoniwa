@@ -68,6 +68,14 @@ def test_top_tells_the_site_name(client, world):
     assert data["url"] == "http://testserver/"
 
 
+def test_top_tells_newcomers_what_the_game_is(client, world):
+    """ログインしていない人（検索エンジンも）に、何のゲームかを文で伝え、入門へ案内する。"""
+    body = client.get("/").content.decode()
+    lead = re.search(r'<p class="retro-lead">(.*?)</p>', body, re.S).group(1)
+    assert "経済と政治の仕組みが実際に動きます" in lead
+    assert 'href="/help/start/"' in lead
+
+
 def test_public_pages_have_their_own_description(client, world):
     urls = [
         "/",

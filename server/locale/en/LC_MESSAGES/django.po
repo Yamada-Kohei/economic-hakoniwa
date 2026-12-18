@@ -11394,9 +11394,9 @@ msgstr "You have %(k)s ships on order at the island's shipyard."
 msgid "島を8マス四方の区画に分け、区画ごとに1つの地名が付きます。"
 msgstr "Divide the island into 8-tile square sectors, with one place name per sector."
 
-#: server/templates/web/top.html:30
-msgid "島国を建国し、産業と人口を育てるゲームです。"
-msgstr "A game where you found an island nation and grow its industry and population."
+#: server/templates/web/top.html:32
+msgid "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。"
+msgstr "A game where you found an island nation and grow its industry and population. From markets, trade, exchange rates, banks and a stock market to elections, diplomacy and war, the economy and politics are fully simulated. Run your own country while trading and negotiating with players from other countries. You can also let an AI such as Claude or ChatGPT play."
 
 #: server/web/chain.py:48
 msgid "工事が資材や資金を待っている"
@@ -23877,6 +23877,10 @@ msgstr "The %(page)s page of the island nation %(name)s in Hakoniwa: Island Nati
 #: server/templates/base.html:10
 msgid "経済版箱庭諸国の島国「%(name)s」のページです。島の地図と国のようすを見られます。"
 msgstr "The page of the island nation %(name)s in Hakoniwa: Island Nation Economy Simulator, with its island map and how the country is doing."
+
+#: server/templates/web/top.html:33
+msgid "初めての方へ（入門）"
+msgstr "New here? (Getting started)"
 
 #: server/templates/web/island_home.html:3
 msgid "経済版箱庭諸国の島国「%(name)s」のホームです。国のようす・資源・前のターンからの主な変化・出来事を見られます。"
