@@ -31,7 +31,7 @@
    "board": 1,
    "hall": 5,
    "letters": 1,
-   "web": 52,
+   "web": 53,
    "（直下）": 1
   }
  },
@@ -266,7 +266,7 @@
    "server/templates/web/politics.html": 1,
    "server/templates/web/report_header.html": 1,
    "server/templates/web/todo_rows.html": 1,
-   "server/templates/web/top.html": 2,
+   "server/templates/web/top.html": 3,
    "server/templates/web/trade.html": 5,
    "server/templates/web/trade_blocs.html": 2,
    "server/templates/web/trade_fleet.html": 1,
@@ -275,10 +275,10 @@
   }
  },
  "totals": {
-  "all": 3489,
+  "all": 3490,
   "js": 528,
   "python": 2852,
-  "template": 109
+  "template": 110
  },
  "version": 1
 }

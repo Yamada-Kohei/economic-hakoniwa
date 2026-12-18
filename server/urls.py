@@ -9,8 +9,10 @@ urlpatterns = [
     # 画面ではなくブラウザ用のファイル。ルートの scope で worker を動かす。
     path("sw.js", push_views.service_worker),
     path("manifest.webmanifest", push_views.manifest),
-    # 検索エンジン向けのサイトマップ（server/web/sitemap.py）
+    # 検索エンジン向けのサイトマップと robots.txt（server/web/sitemap.py、UI-113）。
+    # 画面ではないので名前を付けない（名前の付いた道は AI の入り口の照らし合わせに数えられる）
     path("sitemap.xml", sitemap.sitemap),
+    path("robots.txt", sitemap.robots_txt),
     # CSP の違反の報告の受け口（server/web/csp.py）
     path("csp-report/", csp.report),
     # Django 標準の表示言語の切り替え。
