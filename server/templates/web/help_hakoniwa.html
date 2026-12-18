@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block title %}{% translate "箱庭民向けの手引き" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% translate "従来の箱庭諸国・箱庭諸島を遊んだ方のための、経済版箱庭諸国の手引きです。基本の遊び方を手がかりに、このゲームへの読み替えを案内します。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "箱庭民向けの手引き" %}</h1>
 {% include "web/help_guides.html" with current="help_hakoniwa" %}

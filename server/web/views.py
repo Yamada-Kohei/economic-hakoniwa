@@ -61,6 +61,7 @@ def top(request):
     context["counter_svg"] = counter.seven_segment(context["counter"].number)
     context["getters"] = counter.getters()
     context["banner_html"] = top_page.banner_html(request)
+    context["site_jsonld"] = top_page.site_jsonld(request)
     context.update(top_page.site_notes())
     if world is not None:
         base = rankings.default_base(world, own)

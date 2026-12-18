@@ -1,7 +1,9 @@
-"""検索エンジン向けのサイトマップ（/sitemap.xml）。
+"""検索エンジン向けのサイトマップ（/sitemap.xml）と robots.txt（UI-113）。
 
 公開している固定ページと、全ての島の公開ページ（地図）の URL を並べる。
 サイトが検索エンジンにまだ知られていない状態だったので、発見の入口として置く。
+robots.txt はサイトマップの場所を教え、ログインの画面や POST だけの受け口など、
+検索に出しても意味のない所を読みに来ないよう頼む。
 """
 
 from __future__ import annotations
@@ -55,3 +57,29 @@ def sitemap(request) -> HttpResponse:
         )
     lines.append("</urlset>")
     return HttpResponse("\n".join(lines), content_type="application/xml")
+
+
+# robots.txt で読みに来ないよう頼む所。ログインの画面とログインへ転送される所（建国・公電）、
+# POST だけの受け口（MCP・CSP の報告・表示言語の切り替え）。島の画面の地図などが読む /api/ は、
+# 検索エンジンが画面を組み立てるのに要るので外さない。
+ROBOTS_DISALLOW = (
+    "/accounts/",
+    "/found/",
+    "/letters/",
+    "/mcp",
+    "/csp-report/",
+    "/i18n/",
+)
+
+
+@require_GET
+@cache_control(public=True, max_age=3600)
+def robots_txt(request) -> HttpResponse:
+    """検索エンジン向けの robots.txt（UI-113）。全部を読んでよいとし、サイトマップの場所を教える。
+
+    公開サーバーでは Cloudflare が自分の注意書き（content signals）をこの前に足して返す。
+    """
+    lines = ["User-agent: *"]
+    lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
+    lines += ["", f"Sitemap: {request.build_absolute_uri('/sitemap.xml')}"]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")

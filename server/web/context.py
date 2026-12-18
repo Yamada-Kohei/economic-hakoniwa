@@ -1,6 +1,9 @@
-"""全部の画面で使う値（見出しの「自分の島」のリンク、画面ごとの「この画面の手引き」）。"""
+"""全部の画面で使う値（見出しの「自分の島」のリンク、画面ごとの「この画面の手引き」、
+検索エンジンに教える正規の URL）。"""
 
 from __future__ import annotations
+
+from urllib.parse import urlencode
 
 from django.urls import reverse
 
@@ -74,3 +77,25 @@ def site_news(request) -> dict:
 
     news = unseen_updates(request.user)
     return {"site_news": news} if news else {}
+
+
+# 正規の URL（UI-113）に残す問い合わせ。ページ送りの番号だけを残し、地図のマス（x・y）など
+# 同じページの見え方を変えるだけのものは外す（外さないと、検索エンジンが同じページの写しを
+# 別々の URL として数え、どれを載せるか迷う）。
+CANONICAL_QUERY_KEYS = ("page", "p")
+
+
+def canonical_url(request) -> dict:
+    """検索エンジンに教える、このページの正規の URL（<link rel="canonical">、UI-113）。"""
+    if request.method != "GET":
+        return {}
+    query = [
+        (key, value)
+        for key in CANONICAL_QUERY_KEYS
+        for value in request.GET.getlist(key)[:1]
+        if value.isdigit()
+    ]
+    url = request.build_absolute_uri(request.path)
+    if query:
+        url += "?" + urlencode(query)
+    return {"canonical_url": url}

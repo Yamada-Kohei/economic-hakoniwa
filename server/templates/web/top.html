@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% load i18n static calendar_tags %}
+{% block head_extra %}<script type="application/ld+json">{{ site_jsonld|safe }}</script>{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/top.css' %}">
 <div class="retro">
