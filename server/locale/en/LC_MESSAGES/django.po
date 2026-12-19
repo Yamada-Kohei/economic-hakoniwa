@@ -23913,3 +23913,15 @@ msgstr "How to let an AI such as Claude or ChatGPT play Hakoniwa: Island Nation 
 #: server/templates/web/help_start.html:3
 msgid "経済版箱庭諸国を初めて遊ぶ人向けの入門の手引きです。最初の1年にすること、経済体制で変わること、困ったときに見る所を短くまとめました。"
 msgstr "An introductory guide for first-time players of Hakoniwa: Island Nation Economy Simulator: what to do in the first year, what changes with the economic system, and where to look when you are stuck."
+
+#: server/templates/base.html:71 server/templates/web/help_start.html:33
+msgid "Discordコミュニティ"
+msgstr "Discord community"
+
+#: server/templates/web/help_start.html:14 server/templates/web/help_start.html:32
+msgid "プレイヤー同士の交流"
+msgstr "Talking with other players"
+
+#: server/templates/web/help_start.html:33
+msgid "プレイヤー同士で話せる場所として、Discord のサーバー「経済版箱庭諸国」があります。攻略の相談や雑談にどうぞ。"
+msgstr "There is a Discord server, \"Hakoniwa: Island Nation Economy Simulator\", where players can talk with each other — for strategy talk and chat."
