@@ -656,7 +656,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 114 個、うち仮の決まりの表にあるもの 0 個。
+決まり 115 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -774,6 +774,7 @@
 | UI-112 | Steam 版は、字の大きさと画面全体の大きさを遊ぶ人が設定で変えられる | 決定（Steam 版） | （未確認） |
 | UI-113 | 検索エンジンに公開の画面を正しく読ませる | 決定 | tests/web/test_seo.py、tests/web/test_sitemap.py |
 | UI-114 | Steam 版（一人用）は、月の計算と、遊ぶ人や AI の書き換えを重ねない | 決定（Steam 版） | （Steam 版のリポジトリの試験 test_app.py・test_clock.py・test_save_lock.py） |
+| UI-115 | 補助金（生産補助・設備投資補助・救済補助・輸出補助）を出しているのに、補助金の年の予算（`fis`… | 決定 | tests/core/test_phase3_3.py、tests/core/test_subsidy_budget_stats.py、tests/server/test_subsidy_budget.py |
 
 ## [12 確かめ方](12-checks.md)
 

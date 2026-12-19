@@ -45,7 +45,15 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.diplomacy import war
-from hakoniwa_core.economy import SUBSIDIES, Payer, books, entity_of, export_plan, funds
+from hakoniwa_core.economy import (
+    SUBSIDIES,
+    SUBSIDY_CAPPED,
+    Payer,
+    books,
+    entity_of,
+    export_plan,
+    funds,
+)
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
@@ -2917,6 +2925,9 @@ class _Round:
             if paid < amount:
                 stats = island.stats
                 stats["trade.subsidy_unpaid"] = stats.get("trade.subsidy_unpaid", 0) + amount - paid
+                # 補助金の予算の 1 ターンの上限で止まった分（UI-115）
+                if funds.limit_of(island, payer) == funds.BUDGET_LIMIT:
+                    stats[SUBSIDY_CAPPED] = stats.get(SUBSIDY_CAPPED, 0) + amount - paid
             amount = paid
         books.add(island, f.id, books.SUBSIDY, amount)
         island.stats["trade.export_subsidies"] = (

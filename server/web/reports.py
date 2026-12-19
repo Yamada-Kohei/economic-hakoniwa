@@ -45,7 +45,7 @@ from hakoniwa_core.trade import abroad
 from hakoniwa_core.units import from_milli, to_basis
 from server.economy.models import Account, FacilityBook, MarketRecord, Trade
 from server.game import get_game
-from server.web import budget_guide, display, slowdown
+from server.web import budget_guide, display, slowdown, subsidy_budget
 from server.world import models as m
 from server.world.repository import bond_from_row, facility_from_row, load_money
 
@@ -257,6 +257,21 @@ _EXTRA_STATS = [
     ("trade.tariff_unpaid", gettext_lazy("お金が足りず払えなかった関税"), "money"),
     ("trade.export_subsidies", gettext_lazy("輸出補助（1ターン）"), "money"),
     ("trade.subsidy_unpaid", gettext_lazy("予算が足りず払えなかった輸出補助"), "money"),
+    (
+        "subsidy.wanted",
+        gettext_lazy("生産・設備投資・救済の補助金の払うはずだった額（1ターン）"),
+        "money",
+    ),
+    (
+        "subsidy.unpaid",
+        gettext_lazy("予算か国庫が足りず払えなかった生産・設備投資・救済の補助金（1ターン）"),
+        "money",
+    ),
+    (
+        "subsidy.capped",
+        gettext_lazy("補助金の予算の1ターンの上限で払えなかった補助金（輸出補助も含む。1ターン）"),
+        "money",
+    ),
     ("aid.sent", gettext_lazy("資金援助の供与（1ターン）"), "money"),
     ("aid.received", gettext_lazy("資金援助の受入（1ターン）"), "money"),
     ("bop.current", gettext_lazy("経常収支（1ターン）"), "money"),
@@ -1826,6 +1841,8 @@ def fiscal_view(
         "deficit": total_in < total_out,
         "budget": budget_rows,
         "other_spent": other_spent,
+        # 補助金の予算が 0 か足りず、出している補助が払われていない注意（持ち主だけ。UI-115）
+        **(subsidy_budget.view(island, stats) if mine else {}),
         "taxes": stat_rows_policy(policy, currency, display.dismissal_view(island)),
         "position": stat_rows(
             stats,

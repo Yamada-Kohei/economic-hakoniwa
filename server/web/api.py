@@ -1142,6 +1142,8 @@ def orders(request, island_id: int):
     state = load_island(island)
     errors, warnings, notes = [], [], []
     seen: set[tuple[str, bool]] = set()
+    # 送った列（置き換えた後の列）。補助を出す命令の注意が、同じ列の予算の命令を見る（UI-115）
+    queued = [(it.get("kind"), it.get("payload")) for it in items if isinstance(it, dict)]
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             text = display.message("reason_invalid_payload")
@@ -1166,7 +1168,7 @@ def orders(request, island_id: int):
         if once is not None:
             seen.add(once)
         if result.ok:
-            for note in order_notes.notes(island, state, kind, payload or {}):
+            for note in order_notes.notes(island, state, kind, payload or {}, queued):
                 notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)

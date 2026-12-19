@@ -51,6 +51,7 @@ from server.web import (
     shortage_advice,
     slowdown,
     stocks_view,
+    subsidy_budget,
     todo,
 )
 from server.web import politics as politics_views
@@ -832,6 +833,13 @@ def _food_merchant_alerts(here: IslandState) -> list[Alert]:
     ]
 
 
+def _subsidy_alerts(island: m.Island, stats: dict[str, float]) -> list[Alert]:
+    """持ち主にだけ出す補助金の予算の注意（予算が 0 か足りず、出している補助が払われない。
+    UI-115。財政の画面と同じ文）。"""
+    text = subsidy_budget.warning(island, stats)
+    return [Alert(subsidy_budget.KIND, text)] if text else []
+
+
 def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
     """持ち主にだけ出す外交の注意（返事待ちの条約の提案・戦争・破棄の予告）。"""
     out = []
@@ -878,6 +886,7 @@ def _owner_lists(
     「今月すべきこと」（島のホームと国の要約で同じ値から作る。stats は直近の統計、before はその
     前のターンの統計）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
+    alerts += _subsidy_alerts(island, stats)
     alerts += _merchant_alerts(island)
     alerts += _diplomacy_alerts(dip)
     steps = next_steps(island, stats, facilities, goods, hungry, losing)

@@ -11,8 +11,8 @@
 3. 戦争・停戦、体制の選び直し待ち
 4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約
 5. 電力の不足、家計が電気料金を払えない、止まった施設、品不足、買えなかった財、失業の急な増え
-6. 政情・混乱期間・燃料・売りに出した施設・赤字の施設・海外の商人・国債の利回りの上限・
-   休止の間の条約
+6. 政情・混乱期間・燃料・売りに出した施設・赤字の施設・補助金の予算（UI-115）・海外の商人・
+   国債の利回りの上限・休止の間の条約
 7. 貿易圏への加盟の申し込み（代表のとき）、最初の 1 年の手順（工業団地・民営の参入・命令の列）
 8. どの貿易圏にも入っていない、未読の公電・掲示板の返信
 
@@ -79,6 +79,7 @@ ORDER = [
     "fuel",
     "on_sale",
     "losing",
+    "subsidy_budget",
     "merchant",
     "yield_capped",
     "caretaker",
@@ -112,6 +113,7 @@ LINKS: dict[str, tuple[str, str, str]] = {
     "losing": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
     "merchant": ("trade_merchant", "#merchant", gettext_lazy("海外の商人のタブへ")),
     "yield_capped": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
+    "subsidy_budget": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "caretaker": ("island_diplomacy", "", gettext_lazy("外交の画面へ")),
 }
 # 島の番号を付けない行き先

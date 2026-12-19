@@ -5002,6 +5002,10 @@ msgstr "Notice can be given by either party country. Notice given cannot be with
 msgid "予算"
 msgstr "Budget"
 
+#: server/web/reports.py:267
+msgid "予算か国庫が足りず払えなかった生産・設備投資・救済の補助金（1ターン）"
+msgstr "Production, Equipment Investment and Rescue Subsidies Not Paid for Lack of Budget or Treasury Funds (1 Turn)"
+
 #: server/web/reports.py:259
 msgid "予算が足りず払えなかった輸出補助"
 msgstr "Export Subsidy That Could Not Be Paid for Lack of Budget"
@@ -6986,6 +6990,10 @@ msgstr "Proposing Country"
 #: server/templates/web/diplomacy.html:67
 msgid "出した提案"
 msgstr "Proposals Made"
+
+#: server/templates/web/fiscal.html:43
+msgid "出している補助は %(what)s です。補助金の年の予算が 0 だと払われません。"
+msgstr "You are currently giving %(what)s. These are not paid while the annual Subsidy budget is 0."
 
 #: server/templates/web/trade_contracts.html:98
 msgid "出し直す"
@@ -9231,6 +9239,10 @@ msgstr "Treasury keeps shrinking / government bonds keep growing"
 #: server/templates/web/help_start.html:130
 msgid "国庫が苦しくても、教育費は最後に削ります。"
 msgstr "Even when the treasury is strained, education spending is cut last."
+
+#: server/web/subsidy_budget.py:98
+msgid "国庫が足りず、直近のターンの補助 {wanted} のうち {unpaid} が払われませんでした（出している補助: {what}）"
+msgstr "The treasury fell short: of {wanted} in subsidies last turn, {unpaid} was not paid (currently giving {what})"
 
 #: server/web/reports.py:367
 msgid "国庫が足りず払えなかった価格の補助（国の未払い）"
@@ -13710,6 +13722,10 @@ msgstr "Amounts paid from the treasury for rescues or deposit insurance are retu
 msgid "救済補助"
 msgstr "Rescue Subsidy"
 
+#: server/web/subsidy_budget.py:34
+msgid "救済補助 {n} 件"
+msgstr "rescue subsidies: {n}"
+
 #: server/templates/web/facility.html:164
 msgid "救済補助: 赤字の分を、補助金の予算から毎ターン埋めます（割合は 0 でやめる、ほかの値はどれも同じです）。"
 msgstr "Rescue subsidy: covers the deficit each turn from the subsidy budget (set the ratio to 0 to stop; all other values are the same)."
@@ -16788,6 +16804,10 @@ msgstr "Production adjustment and reasons for stopping"
 msgid "生産を止めた理由"
 msgstr "Why production was stopped"
 
+#: server/web/reports.py:262
+msgid "生産・設備投資・救済の補助金の払うはずだった額（1ターン）"
+msgstr "Production, Equipment Investment and Rescue Subsidies Due (1 Turn)"
+
 #: server/templates/web/help.html:4081
 msgid "生産側は施設の売上から仕入れ・電気代・運賃を引き、在庫の増減の値打ちと工事・公務員・教員の賃金などを加えます。"
 msgstr "The production side takes facility sales minus purchases, Electricity Bills and Freight, and adds the value of stock changes and wages for construction, civil servants and teachers etc."
@@ -16836,6 +16856,10 @@ msgstr "Production Target (per turn)"
 #: server/templates/web/help.html:1361
 msgid "生産補助"
 msgstr "Production Subsidy"
+
+#: server/web/subsidy_budget.py:32
+msgid "生産補助 {n} 件"
+msgstr "production subsidies: {n}"
 
 #: server/templates/web/facility.html:163
 msgid "生産補助: 売上の割合を、補助金の予算から毎ターン出します。"
@@ -17409,6 +17433,10 @@ msgstr "Signs in the recent turn. A price where buying and selling did not meet 
 #: server/templates/web/market_good.html:59
 msgid "直近のターンの約定（買い手と売り手の組ごと）"
 msgstr "Trades in the recent turn (for each buyer-seller pair)"
+
+#: server/web/subsidy_budget.py:162
+msgid "直近のターンも補助金の予算か国庫が足りず、補助 {unpaid} が払われませんでした。補助を足すと、払われない分が増えます。"
+msgstr "Last turn, too, the Subsidy budget or the treasury fell short and {unpaid} in subsidies was not paid. Adding a subsidy will increase the unpaid amount."
 
 #: server/templates/web/trade_contracts.html:17
 msgid "直近の不足"
@@ -19466,6 +19494,26 @@ msgstr "For subsidies and defense spending, how the money is used is set by orde
 msgid "補助金の予算が足りなければ、払える分だけ払います。"
 msgstr "If the subsidy budget is not enough, only what can be paid is paid."
 
+#: server/web/subsidy_budget.py:93
+msgid "補助金の予算の 1 ターンの上限 {month} を使い切り、直近のターンの補助 {wanted} のうち {unpaid} が払われませんでした（出している補助: {what}）。補助金の年の予算を増やすか、補助を減らしてください"
+msgstr "The Subsidy budget's per-turn limit of {month} was used up: of {wanted} in subsidies last turn, {unpaid} was not paid (currently giving {what}). Raise the annual Subsidy budget or reduce subsidies"
+
+#: server/web/reports.py:272
+msgid "補助金の予算の1ターンの上限で払えなかった補助金（輸出補助も含む。1ターン）"
+msgstr "Subsidies Not Paid Because the Subsidy Budget's Per-Turn Limit Was Reached (Including Export Subsidies, 1 Turn)"
+
+#: server/web/subsidy_budget.py:151
+msgid "補助金の年の予算が 0 なので、このままでは補助は払われません（建国のときの予算は 0 です）。財政の命令で補助金の年の予算を決めてください（同じ列で決めれば、その予算から払います）。"
+msgstr "The annual Subsidy budget is 0, so this subsidy will not be paid as things stand (the budget is 0 at founding). Set the annual Subsidy budget with a finance order (if you set it in the same queue, the subsidy is paid from that budget)."
+
+#: server/web/subsidy_budget.py:76
+msgid "補助金の年の予算が 0 なので、出している補助（{what}）は払われていません。財政の画面で補助金の年の予算を決めてください"
+msgstr "The annual Subsidy budget is 0, so the subsidies you are giving ({what}) are not being paid. Set the annual Subsidy budget on the Finance screen"
+
+#: server/web/subsidy_budget.py:142
+msgid "補助金の年の予算を 0 にすると、出している補助（{what}）は払われなくなります。"
+msgstr "If you set the annual Subsidy budget to 0, the subsidies you are giving ({what}) will no longer be paid."
+
 #: server/templates/web/fiscal.html:41
 msgid "補助金・国防費は、使い道が命令や軍の状態で決まるため、去年の実績だけを出しています。"
 msgstr "For subsidies and defense spending, how the money is used is set by orders and the state of the military, so only last year's results are shown."
@@ -19914,6 +19962,10 @@ msgstr "Equipment wears a little each turn (Machinery 8%% per year, Steel 3%% pe
 #: server/templates/web/help.html:1377
 msgid "設備投資補助"
 msgstr "Equipment Investment Subsidy"
+
+#: server/web/subsidy_budget.py:33
+msgid "設備投資補助 {n} 件"
+msgstr "equipment investment subsidies: {n}"
 
 #: server/templates/web/help_ai.html:75
 msgid "設定の画面に「Request headers」が出る人"
@@ -21357,6 +21409,10 @@ msgstr "The top partner countries by export and import value. This month's amoun
 #: server/templates/web/trade_contracts.html:185
 msgid "輸出補助"
 msgstr "Export Subsidy"
+
+#: server/web/subsidy_budget.py:35
+msgid "輸出補助 {n} 品目"
+msgstr "export subsidies on goods: {n}"
 
 #: server/web/reports.py:258
 msgid "輸出補助（1ターン）"

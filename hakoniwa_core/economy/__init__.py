@@ -43,6 +43,15 @@ SUBSIDIES = "subsidies"
 EDUCATION = "education"  # 教育費（学校と大学。フェーズ2-3）
 SECURITY = "security"  # 治安費（警察。フェーズ3-4）
 
+# 統計: 補助金の予算から払うはずだった生産・救済・設備投資の補助金と、予算か国庫が足りずに
+# 払えなかった額（1ターン。輸出補助は trade.export_subsidies・trade.subsidy_unpaid。UI-115）
+SUBSIDY_WANTED = "subsidy.wanted"
+SUBSIDY_UNPAID = "subsidy.unpaid"
+# 統計: 払えなかった補助金のうち、国庫ではなく補助金の予算の 1 ターンの上限（年の予算の月割り）で
+# 止まった額（輸出補助も含む。1ターン。UI-115。払った後の使った額は比例で減らした端数で上限に
+# 届かないことがあるので、払うときに funds.limit_of で見分ける）
+SUBSIDY_CAPPED = "subsidy.capped"
+
 GENERAL = "general"  # 一般の労働者の層（仕事のある家計と、村で自給の農業をしている家計）
 OWNERS = "owners"  # 資産を持つ層
 ENGINEERS = "engineers"  # 技術者の層（フェーズ2-3）
@@ -64,6 +73,20 @@ def household(layer: str) -> str:
 
 def facility_entity(number: int) -> str:
     return f"fac:{number}"
+
+
+def count_subsidy(island: IslandState, wanted: int, paid: int, capped: bool = False) -> None:
+    """補助金の予算から払うはずだった額と払えた額を、このターンの統計に足す（UI-115。払えなかった
+    額を画面で知らせるため。払い方は変えない）。capped は、払えなかったのが補助金の予算の 1 ターンの
+    上限で止まったためか（払う側が funds.limit_of で見る）。"""
+    if wanted <= 0:
+        return
+    stats = island.stats
+    short = max(0, wanted - paid)
+    stats[SUBSIDY_WANTED] = stats.get(SUBSIDY_WANTED, 0) + wanted
+    stats[SUBSIDY_UNPAID] = stats.get(SUBSIDY_UNPAID, 0) + short
+    if capped and short:
+        stats[SUBSIDY_CAPPED] = stats.get(SUBSIDY_CAPPED, 0) + short
 
 
 def is_bank(config: GameConfig, f: Facility) -> bool:

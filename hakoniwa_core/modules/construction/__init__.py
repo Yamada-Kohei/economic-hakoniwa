@@ -26,6 +26,7 @@ from hakoniwa_core.economy import (
     arrears,
     banks,
     books,
+    count_subsidy,
     default_accounting,
     dismissal,
     facility_entity,
@@ -662,6 +663,9 @@ def _start_private(island: IslandState, ctx: StageContext, f: Facility) -> None:
     if amount > 0:
         funds.pay(island, payer, entity, amount, "subsidy")
         books.add(island, f.id, books.SUBSIDY, amount)
+    # 完成のときに払えなかった差と、予算の上限で止まったか（UI-115）
+    capped = 0 < due and amount < due and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
+    count_subsidy(island, due, amount, capped)
 
 
 def _open_state_bank(island: IslandState, ctx: StageContext, f: Facility) -> None:
