@@ -14,7 +14,10 @@
    全部の板の後に融通の利払いと返済をする（hakoniwa_core/trade/swap.py）
 5. 二国間契約の履行（船と港の余裕は契約が先に使う）
 6. 圏×財の板寄せ（値幅 trade.bloc_band）。約定は近い島の組から割り当て、代金はその場で決済通貨の
-   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない
+   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない。
+   trade.bloc_average_buyers が入なら、加盟国の値段の平均はこのターンの島の市場に買い手のいた加盟国
+   だけで出し、どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない財には圏の値段を
+   つけない（FX-101）
 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）
@@ -46,6 +49,7 @@ from hakoniwa_core.economy import SUBSIDIES, Payer, books, entity_of, export_pla
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
+from hakoniwa_core.modules.market import GROUP_TRADER
 from hakoniwa_core.modules.records import LedgerCheckFailed
 from hakoniwa_core.modules.trade import tenders as tender_stage
 from hakoniwa_core.orders import defer, fail_deferred, take_deferred
@@ -289,6 +293,10 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
         # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
         self._import_references: dict[int, dict[str, int]] = {}
+        # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に買い手のいた加盟国だけで出す
+        self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
+        # 島 → （買い手のいた財, 商社のほかにも買い手のいた財）。初めて要るときに数える
+        self._buyers: dict[int, tuple[set[str], set[str]]] = {}
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
@@ -1887,6 +1895,28 @@ class _Round:
 
     # --- 5. 圏の市場 ------------------------------------------------------------------------
 
+    def _bidders(self, bloc: dict[str, Any], good: str) -> list[int] | None:
+        """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場にその財の買い手の
+        いた加盟国。売りも買いもない国の初値や古い値段を入れない）。trade.bloc_average_buyers が切
+        なら None（全部の加盟国）。"""
+        if not self.average_buyers:
+            return None
+        return [m for m in bloc["members"] if good in self._buyers_of(m)[0]]
+
+    def _wanted(self, bloc: dict[str, Any], good: str) -> bool:
+        """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにもその財の買い手がいたか
+        （商社の輸出の仕入れだけの国は数えない。輸出する国の仕入れだけで、買い手のいない圏へ出し
+        続けない）。"""
+        return any(good in self._buyers_of(m)[1] for m in bloc["members"])
+
+    def _buyers_of(self, island_id: int) -> tuple[set[str], set[str]]:
+        found = self._buyers.get(island_id)
+        if found is None:
+            island = self.world.islands.get(island_id)
+            found = market_buyers(island) if island is not None else (set(), set())
+            self._buyers[island_id] = found
+        return found
+
     def _blocs(self) -> tuple[dict[tuple[int, str], int], dict[tuple[int, str], int]]:
         unmet: dict[tuple[int, str], int] = {}
         sellers: dict[tuple[int, str], int] = {}
@@ -1912,7 +1942,14 @@ class _Round:
                 )
                 placed = list(zip(buys, bids, strict=True))  # 取り置きをした買い注文
                 fixed = blocs.fixed_price(bloc, good)
-                reference = fixed or blocs.reference(self.world, bloc, good)
+                bidders = self._bidders(bloc, good)
+                reference = fixed or blocs.reference(self.world, bloc, good, bidders)
+                if self.average_buyers and not fixed and not buys and not self._wanted(bloc, good):
+                    # FX-101: どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない
+                    # 財は、値段をつけない（相手がいないので値段がつかない。前の値段や初値が残ると、
+                    # 商社が買い手のいない圏へ輸出して売れ残る。W-349）
+                    blocs.forget_price(bloc, good)
+                    reference = None
                 if reference is None:
                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
                     continue
@@ -1931,7 +1968,7 @@ class _Round:
                     sells,
                     reference,
                     fixed,
-                    partial(blocs.home_average, self.world, bloc, good),
+                    partial(blocs.home_average, self.world, bloc, good, bidders),
                     no_seller_hold,
                 )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
@@ -2208,7 +2245,7 @@ class _Round:
                         # 売れる量を増やさず、値段だけを毎ターン値幅ずつ下げ、圏の石炭の値段が作る
                         # 費用の 1/15 まで崩れた
                         limit = blocs.fixed_price(bloc, good) or blocs.reference(
-                            self.world, bloc, good
+                            self.world, bloc, good, self._bidders(bloc, good)
                         )
                     elif item["age"] < clearance:
                         own = traders.unit_cost(f, good)
@@ -2265,7 +2302,9 @@ class _Round:
             qty = min(qty, left * QUANTITY_SCALE // unit)
         if qty <= 0:
             return None
-        price = blocs.fixed_price(bloc, good) or blocs.reference(self.world, bloc, good)
+        price = blocs.fixed_price(bloc, good) or blocs.reference(
+            self.world, bloc, good, self._bidders(bloc, good)
+        )
         if not price:
             return None
         return Order(qty, price)
@@ -2416,11 +2455,12 @@ class _Round:
         if limit <= 0:
             return None, WHY_PRICE
         fixed = blocs.fixed_price(bloc, good)
-        reference = fixed or blocs.reference(self.world, bloc, good) or price
+        bidders = self._bidders(bloc, good)
+        reference = fixed or blocs.reference(self.world, bloc, good, bidders) or price
         width = to_basis(self.config.get("trade.bloc_band"))
         benchmark = None
         if planned and self.config.get("trade.planned_import_cap"):
-            benchmark = blocs.planned_import_reference(self.world, bloc, good)
+            benchmark = blocs.planned_import_reference(self.world, bloc, good, bidders)
         if benchmark is not None and fixed:
             price, width = fixed, 0
         _, high = auction.band(reference, width)
@@ -2987,7 +3027,12 @@ class _Round:
                 self._import_references[key] = {
                     good: price
                     for good in bloc["prices"]
-                    if (price := blocs.planned_import_reference(self.world, bloc, good)) is not None
+                    if (
+                        price := blocs.planned_import_reference(
+                            self.world, bloc, good, self._bidders(bloc, good)
+                        )
+                    )
+                    is not None
                 }
             view[blocs.PLANNED_IMPORT_REFERENCES] = self._import_references[key]
         charter, share = {}, {}
@@ -3154,6 +3199,21 @@ def bloc_price(
     if result.demand <= 0:
         return max(result.low, min(o.limit or result.low for o in sells))
     return result.price
+
+
+def market_buyers(island: IslandState) -> tuple[set[str], set[str]]:
+    """島の市場に、このターンその財を買いたい人のいた財と、そのうち商社のほかにも買い手のいた財
+    （FX-101。W-349）。買いの注文のほか、売りに出ていなくて注文しなかった量（市場の記録の demand に
+    入る）も数える。商社の買いは輸出する物の仕入れ。"""
+    anyone: set[str] = set()
+    users: set[str] = set()
+    for r in island.markets:
+        if r.demand <= 0:
+            continue
+        anyone.add(r.good)
+        if r.demand - r.buyers.get(GROUP_TRADER, (0, 0))[0] > 0:
+            users.add(r.good)
+    return anyone, users
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:

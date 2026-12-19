@@ -1,0 +1,172 @@
+"""圏の値段の平均を、買い手のいた加盟国だけで出す（trade.bloc_average_buyers、FX-101。W-349）。
+
+公開世界の掲示板 t/25 #80（倭国さん）: 売り買いのない国の電子機器の初値が、為替で決済通貨に直されて
+圏の値段の平均に混じり、商社がその値段だけを見て買い手のいない圏へ輸出し、売れずに倉庫に残った。
+入なら、平均はこのターンの島の市場に買い手のいた加盟国だけで出し、どの加盟国にも商社のほかの買い手が
+なく、圏の市場にも買いの注文がない財には圏の値段をつけない（前の値段も消す）。
+"""
+
+from __future__ import annotations
+
+import copy
+from types import SimpleNamespace
+
+import pytest
+
+from hakoniwa_core.modules.market import GROUP_HOUSEHOLD, GROUP_PRIVATE, GROUP_TRADER
+from hakoniwa_core.modules.trade import check, market_buyers
+from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE, MarketRecord
+from hakoniwa_core.trade import blocs
+from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.units import BASIS
+from tests.core.test_trade import game as game  # noqa: F401
+from tests.core.test_trade import run
+from tests.core.test_trade import traded as traded  # noqa: F401
+
+SWITCH = "bloc_average_buyers"
+
+
+@pytest.fixture
+def switched(game, monkeypatch):
+    monkeypatch.setitem(game.config.raw["trade"], SWITCH, True)
+
+
+def _bloc(world):
+    found = blocs.blocs(world)
+    assert found, "試験の世界に貿易圏がない"
+    return found[0]
+
+
+def _in_bloc_currency(world, bloc, member, good):
+    island = world.islands[member]
+    rate = fxrates.rate(island, bloc["currency"])
+    return island.economy.prices[good] * BASIS // max(1, rate)
+
+
+def _nobody_wants(world, bloc):
+    """値段のある財のうち、どの加盟国にも商社のほかの買い手がなく、圏の買いもなかった財。"""
+    users = set()
+    for m in bloc["members"]:
+        users |= market_buyers(world.islands[m])[1]
+    return [
+        g
+        for g in bloc["prices"]
+        if g not in users and not bloc["demand"].get(g) and not blocs.fixed_price(bloc, g)
+    ]
+
+
+def test_switch_is_off_by_default(game):
+    assert game.config.get(f"trade.{SWITCH}") is False
+
+
+def test_market_buyers_counts_orders_and_waiting_buyers_but_not_traders_alone():
+    island = SimpleNamespace(
+        markets=[
+            # 家計の買い（約定はない）
+            MarketRecord("food", 100, 0, 5_000, 0, PRICE_TRADE, {GROUP_HOUSEHOLD: [5_000, 0]}),
+            # 商社の輸出の仕入れだけ
+            MarketRecord(
+                "coal", 100, 3_000, 3_000, 9_000, PRICE_TRADE, {GROUP_TRADER: [3_000, 3_000]}
+            ),
+            # 商社と工場の両方
+            MarketRecord(
+                "steel",
+                100,
+                4_000,
+                6_000,
+                4_000,
+                PRICE_TRADE,
+                {GROUP_TRADER: [2_000, 2_000], GROUP_PRIVATE: [4_000, 2_000]},
+            ),
+            # 売りに出ていなくて注文しなかった量（持ち越しの記録。注文の別はない）
+            MarketRecord("clothing", 100, 0, 1_200, 0, PRICE_CARRY),
+            # 売りだけ
+            MarketRecord("stone", 100, 0, 0, 7_000, PRICE_TRADE),
+        ]
+    )
+    anyone, users = market_buyers(island)
+    assert anyone == {"food", "coal", "steel", "clothing"}
+    assert users == {"food", "steel", "clothing"}
+
+
+def test_home_average_counts_only_the_given_members(game, traded):
+    world = copy.deepcopy(traded[0])
+    bloc = _bloc(world)
+    members = bloc["members"]
+    assert len(members) >= 2
+    good = "electronics"
+    values = {m: _in_bloc_currency(world, bloc, m, good) for m in members}
+    assert blocs.home_average(world, bloc, good) == sum(values.values()) // len(values)
+    assert blocs.home_average(world, bloc, good, None) == blocs.home_average(world, bloc, good)
+    first, second = members[0], members[1]
+    assert blocs.home_average(world, bloc, good, [first]) == values[first]
+    assert (
+        blocs.home_average(world, bloc, good, [first, second])
+        == (values[first] + values[second]) // 2
+    )
+    assert blocs.home_average(world, bloc, good, []) is None
+    # 圏の値段があればそれが基準。なければ渡した加盟国の平均
+    bloc["prices"][good] = 777
+    assert blocs.reference(world, bloc, good, []) == 777
+    del bloc["prices"][good]
+    assert blocs.reference(world, bloc, good, [second]) == values[second]
+    assert blocs.reference(world, bloc, good, []) is None
+
+
+def test_forget_price_drops_the_price_and_the_last_record_but_keeps_history():
+    bloc = {
+        "prices": {"electronics": 1_000, "coal": 50},
+        "history": {"electronics": [900, 1_000]},
+        "volume": {"electronics": 3},
+        "demand": {"electronics": 4},
+        "supply": {"electronics": 5, "coal": 1},
+    }
+    blocs.forget_price(bloc, "electronics")
+    assert bloc["prices"] == {"coal": 50}
+    assert bloc["history"] == {"electronics": [900, 1_000]}
+    assert "electronics" not in bloc["volume"]
+    assert "electronics" not in bloc["demand"]
+    assert bloc["supply"] == {"coal": 1}
+
+
+def test_switched_off_the_bloc_keeps_prices_for_goods_nobody_wants(game, traded):
+    """切（今まで）: 買い手のいない財にも、加盟国の値段の平均から圏の値段がつき続ける。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 1)
+    assert check(world) == []
+    assert _nobody_wants(world, _bloc(world)), "買い手のいない財がなく、入の試験が効いていない"
+
+
+def test_switched_on_the_bloc_prices_only_goods_someone_wants(game, traded, switched):
+    world = copy.deepcopy(traded[0])
+    before = set(_bloc(world)["prices"])
+    for _ in range(3):
+        run(game, world, 1)
+        assert check(world) == []
+        bloc = _bloc(world)
+        assert _nobody_wants(world, bloc) == []
+    assert set(bloc["prices"]) < before  # 誰も欲しがらない財の値段は消えた
+
+
+def test_switched_on_the_average_leaves_out_members_without_buyers(game, traded, switched):
+    """買いも売りもない財の圏の値段は、買い手のいた加盟国の値段の平均へ寄せる（初値の国を入れない）。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 1)
+    bloc = _bloc(world)
+    checked = 0
+    for good, price in bloc["prices"].items():
+        if bloc["demand"].get(good) or bloc["supply"].get(good) or blocs.fixed_price(bloc, good):
+            continue
+        bidders = [m for m in bloc["members"] if good in market_buyers(world.islands[m])[0]]
+        if not bidders or len(bidders) == len(bloc["members"]):
+            continue
+        target = blocs.home_average(world, bloc, good, bidders)
+        everyone = blocs.home_average(world, bloc, good)
+        before = bloc["history"][good][-2]
+        if target == everyone or before == target:
+            continue
+        # 値幅の中で、買い手のいた加盟国の平均の側へ動いた
+        assert abs(price - target) < abs(before - target) or price == target
+        checked += 1
+    if not checked:
+        pytest.skip("買い手のいない加盟国のある、売り買いのない財がこの世界になかった")

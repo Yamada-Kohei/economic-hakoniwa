@@ -25,6 +25,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
@@ -266,11 +267,17 @@ def take_over(world: WorldState, island: IslandState, bloc: dict[str, Any]) -> s
 # --- 圏の値段と見え方 --------------------------------------------------------------
 
 
-def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
-    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。"""
+def home_average(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
+    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。
+
+    members を渡すと、その加盟国だけで平均する（買い手のいた加盟国だけ。FX-101。W-349）。"""
     currency = bloc["currency"]
     values = []
     for member in bloc["members"]:
+        if members is not None and member not in members:
+            continue
         island = world.islands[member]
         price = island.economy.prices.get(good)
         if not price:
@@ -279,12 +286,25 @@ def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | No
     return sum(values) // len(values) if values else None
 
 
-def reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
-    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均）。"""
-    return bloc["prices"].get(good) or home_average(world, bloc, good)
+def reference(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
+    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均。members は home_average と
+    同じ）。"""
+    return bloc["prices"].get(good) or home_average(world, bloc, good, members)
 
 
-def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
+def forget_price(bloc: dict[str, Any], good: str) -> None:
+    """圏の値段を消す（加盟国のどこにも買い手がなく、圏の市場にも買いの注文がない財。FX-101）。
+    約定した量・買い・売りも消し、値段の記録（history）は残す。"""
+    bloc["prices"].pop(good, None)
+    for name in ("volume", "demand", "supply"):
+        bloc.get(name, {}).pop(good, None)
+
+
+def planned_import_reference(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
     """計画経済の輸入価格の目安（決済通貨。W-329）: 圏の値段の記録（trade.history_turns、既定 60
     ターン）全部の中央値。記録がなければ加盟国の値段の平均。
 
@@ -296,7 +316,7 @@ def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str)
     n = len(history)
     if n:
         return (history[(n - 1) // 2] + history[n // 2]) // 2 or None
-    return home_average(world, bloc, good)
+    return home_average(world, bloc, good, members)
 
 
 def planned_import_limit(high: int, benchmark: int | None, margin: int) -> int:
