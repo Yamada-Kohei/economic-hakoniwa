@@ -94,6 +94,7 @@ ORDER = [
     "merchant",
     "yield_capped",
     "caretaker",
+    "caretaker_contracts",
     "bloc_applicants",
     "tender_open",
     "industrial_zone",
@@ -126,6 +127,7 @@ LINKS: dict[str, tuple[str, str, str]] = {
     "merchant": ("trade_merchant", "#merchant", gettext_lazy("海外の商人のタブへ")),
     "yield_capped": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "caretaker": ("island_diplomacy", "", gettext_lazy("外交の画面へ")),
+    "caretaker_contracts": ("trade_contracts", "#contracts", gettext_lazy("契約のタブへ")),
 }
 # 島の番号を付けない行き先
 PLAIN_LINKS = {

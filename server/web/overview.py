@@ -57,6 +57,7 @@ from server.web import (
 from server.web import politics as politics_views
 from server.web.todo import Alert
 from server.web.trade import directory, food_merchant_view, partner_rows
+from server.web.trade import world_state as trade_world_state
 from server.world import models as m
 from server.world.repository import TILE_FIELDS, facility_from_row, island_from_row
 
@@ -789,6 +790,20 @@ def _mine_alerts(
                 "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
             ).format(count=count)
             out.append(Alert("caretaker", text))
+        # 留守を預かる政府が休止の間に受けた契約（FX-100）。受けた契約は受けたターンの次から始まる
+        # （contracts.accept）ので、受けたターンは始まりの 1 つ前。休止の間に回ったターンは、休止に
+        # したターンの次から、解いたターンまで
+        signed = sum(
+            c.get("caretaker") == island.id
+            and (c.get("start") or 0) > 0
+            and inactive_from < c["start"] - 1 <= resumed
+            for c in trade_world_state(island.world)["contracts"]
+        )
+        if signed:
+            text = gettext(
+                "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
+            ).format(count=signed)
+            out.append(Alert("caretaker_contracts", text))
     return out
 
 

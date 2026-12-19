@@ -856,6 +856,8 @@ def contract_rows(
                 "partner_name": _name(islands, view["partner"]),
                 "proposed_by_me": view["proposer"] == island_id,
                 "aid": bool(c.get("aid")),  # 物の援助（値段 0 の片道の契約。フェーズ3-3）
+                # 休止中・持ち主のいない国の、留守を預かる政府が返事をした契約（FX-100）
+                "caretaker": c.get("caretaker") is not None,
                 "good": view["good"],
                 "good_name": defs.name("goods", view["good"], display.defs_lang(defs)),
                 "unit": defs.unit_name(view["good"], display.defs_lang(defs)),
