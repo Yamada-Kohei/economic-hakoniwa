@@ -3716,7 +3716,23 @@ class Market(IslandStage):
             if tag is not None:  # 上限に使った値札（1-C の見張り）
                 island.stats[f"market.{g}.hungry_tag"] = tag
         hungry_menu = replace(menu, limits={g: c for g, (c, _) in ceilings.items()})
-        for layer in sorted(island.economy.households):
+        # 層の取り分の余りを次の層へ回す（W-279 の 2 回目、LB-49。household.food_share_pass、
+        # 既定は切）: 1 人あたりの実質の使う額の高い層から順に献立を組み、食料の取り分のうち
+        # 頼まなかった量を次の層の取り分に足す。暮らしの楽な層が好みで残した安い食べ物を、
+        # 食費の限りで栄養あたりの値段の安い順に買う貧しい層が後で買える（現実の店でも、残った
+        # 安い物はほかの人が買う）。どの層も自分の人数の割合の取り分は今までどおり持つので、
+        # 品不足のときに減る層はない。切は今までどおり層の名前の順で、取り分は人数の割合だけ
+        share_pass = settings.get("food_share_pass", False)
+        layers = sorted(island.economy.households)
+        if share_pass:
+            layers.sort(
+                key=lambda name: (
+                    -needs.real_income(island, config, planned_of[name], persons[name]),
+                    name,
+                )
+            )
+        passed: dict[str, int] = {}  # 前の層が頼まなかった食料の取り分（W-279）
+        for layer in layers:
             payer = Payer(household(layer))
             # 品物に付く小売りの代金（回7）を先に取り分け、残りで品物とサービスを買う
             keep = self._retail_keep(
@@ -3787,7 +3803,7 @@ class Market(IslandStage):
             # 2. 食料: 売りに出ている量を上限に、一番安く満たす献立から、必需品の上限に収まる分だけ
             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
             need = needs_by_layer.get(layer, 0)
-            caps = {g: int(left_for_households[g] * share) for g in foods}
+            caps = {g: int(left_for_households[g] * share) + passed.get(g, 0) for g in foods}
             if keep_caps and layer == OWNERS:
                 island.economy.ext[OWNERS_FOOD_CAPS] = {g: q for g, q in caps.items() if q > 0}
             food_budget = max(0, cap - paid - wear_cost) + received
@@ -3887,6 +3903,8 @@ class Market(IslandStage):
             for good, qty, _ in tiers:
                 basket[good] = basket.get(good, 0) + qty
             basket = basket if tiers else {g: q for g, (q, _) in plan.items()}
+            if share_pass:  # 頼まなかった取り分（前の層から回ってきた分を含む）を次の層へ
+                passed = {g: max(0, caps[g] - basket.get(g, 0)) for g in foods}
             fed = sum(q * nutritions[g] // QUANTITY_SCALE for g, q in basket.items())
             # 飢えの知らせ（人口の段が「お金がないのか、物がないのか」を見分けるのに使う）:
             # 要る栄養、注文した栄養、売りに出ていた栄養（この層の取り分）、食費、使えるお金
