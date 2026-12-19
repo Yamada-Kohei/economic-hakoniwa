@@ -201,7 +201,8 @@ def test_only_the_owner_sees_the_list_and_screen_json_and_mcp_match(world):
     assert "todo" not in Client().get(f"/api/islands/{island.id}/summary").json()
     for client in (Client(), _logged_in(visitor)):
         page = client.get(f"/islands/{island.id}/home/").content.decode()
-        assert "今月すべきこと" not in page and 'id="todo"' not in page
+        # 見出しで見る（更新履歴の文にも「今月すべきこと」の語が出ることがある。2026-12-19 の更新）
+        assert 'id="todo-title"' not in page and 'id="todo"' not in page
         assert "止まっている施設が" in page  # 誰にでも出す注意は今までどおり
 
 
