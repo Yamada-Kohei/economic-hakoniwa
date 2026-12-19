@@ -1,0 +1,62 @@
+diff --git a/game.yaml b/game.yaml
+index 1b478744..fc569381 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -620,6 +620,10 @@ household:
+   # 40 ターン全部止めた飢饉（none 種 1〜4、70 ターン）の、食費の限りまで注文した飢えた層で、食費の残りが
+   # 食費の 6〜7% から 4% 前後に減り、食費を超えて使うことはなかった（2026-12-02）
+   hungry: {threshold: 0.99, savings: 0.1, steps: [0.5, 0.7, 0.85, 1.0], elasticity: 0.4, reach_ratios: [0.95, 0.9, 0.85]}
++  # 食料の取り分の余りを次の層へ回す（W-279 の 2 回目、LB-49。既定は切）: 1人あたりの実質の使う額の高い
++  # 層から順に献立を組み、人数の割合の取り分のうち頼まなかった量を次の層の取り分に足す（好みで残った
++  # 安い食べ物を、一番安い献立で買う貧しい層が最後に買える）。切は層の名前の順で、取り分は人数の割合だけ
++  food_share_pass: false
+   # 必需品（食べ物・電力・衣料。goods.yaml の need）に使う額の上限（使う額に対する割合。フェーズ3-2）。
+   # 実質の使う額（1人あたり、物価指数で割る）が base_income のとき share で、倍になるごとに fall の割合
+   # だけ下がる（下限 floor）。安い食料の費用との差の分だけ、この上限まで質の高い食料に替える
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 61d6dd16..7c38cc35 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -3636,7 +3636,23 @@ class Market(IslandStage):
+             if tag is not None:  # 上限に使った値札（1-C の見張り）
+                 island.stats[f"market.{g}.hungry_tag"] = tag
+         hungry_menu = replace(menu, limits={g: c for g, (c, _) in ceilings.items()})
+-        for layer in sorted(island.economy.households):
++        # 層の取り分の余りを次の層へ回す（W-279 の 2 回目、LB-49。household.food_share_pass、
++        # 既定は切）: 1 人あたりの実質の使う額の高い層から順に献立を組み、食料の取り分のうち
++        # 頼まなかった量を次の層の取り分に足す。暮らしの楽な層が好みで残した安い食べ物を、
++        # 食費の限りで栄養あたりの値段の安い順に買う貧しい層が後で買える（現実の店でも、残った
++        # 安い物はほかの人が買う）。どの層も自分の人数の割合の取り分は今までどおり持つので、
++        # 品不足のときに減る層はない。切は今までどおり層の名前の順で、取り分は人数の割合だけ
++        share_pass = settings.get("food_share_pass", False)
++        layers = sorted(island.economy.households)
++        if share_pass:
++            layers.sort(
++                key=lambda name: (
++                    -needs.real_income(island, config, planned_of[name], persons[name]),
++                    name,
++                )
++            )
++        passed: dict[str, int] = {}  # 前の層が頼まなかった食料の取り分（W-279）
++        for layer in layers:
+             payer = Payer(household(layer))
+             # 品物に付く小売りの代金（回7）を先に取り分け、残りで品物とサービスを買う
+             keep = self._retail_keep(
+@@ -3711,7 +3727,7 @@ class Market(IslandStage):
+             # 2. 食料: 売りに出ている量を上限に、一番安く満たす献立から、必需品の上限に収まる分だけ
+             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
+             need = needs_by_layer.get(layer, 0)
+-            caps = {g: int(left_for_households[g] * share) for g in foods}
++            caps = {g: int(left_for_households[g] * share) + passed.get(g, 0) for g in foods}
+             food_budget = max(0, cap - paid - wear_cost) + received
+             prefs = food_prefs(defs, config, income)
+             layer_menu = replace(menu, prefs=prefs)
+@@ -3808,6 +3824,8 @@ class Market(IslandStage):
+             for good, qty, _ in tiers:
+                 basket[good] = basket.get(good, 0) + qty
+             basket = basket if tiers else {g: q for g, (q, _) in plan.items()}
++            if share_pass:  # 頼まなかった取り分（前の層から回ってきた分を含む）を次の層へ
++                passed = {g: max(0, caps[g] - basket.get(g, 0)) for g in foods}
+             fed = sum(q * nutritions[g] // QUANTITY_SCALE for g, q in basket.items())
+             # 飢えの知らせ（人口の段が「お金がないのか、物がないのか」を見分けるのに使う）:
+             # 要る栄養、注文した栄養、売りに出ていた栄養（この層の取り分）、食費、使えるお金
