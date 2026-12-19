@@ -14,12 +14,14 @@ import pytest
 from django.core.cache import cache
 from django.test import Client
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from server.accounts import keys
 from server.game import get_game
 from server.orders.models import Order
-from server.web import overview, todo
+from server.web import display, overview, todo
 from server.world import models as m
+from server.world.repository import facility_from_row
 from tests.server.test_ai_players import _keyed, _players, _set_turn, _tool
 from tests.server.test_reports import _stats
 
@@ -330,3 +332,184 @@ def test_unmet_goods_get_a_row_each_with_what_to_build(world):
     assert first["makers"] and all(n in first["text"] for n in first["makers"])
     assert first["url"].endswith("#island-map")
     assert todo.RANK["unmet"] < todo.RANK["unmet_good"] < todo.RANK["unemployment"]
+
+
+def _fuel_change_tender_world(world) -> dict:
+    """2 つ目の島（農場 2 か所）に、燃料が足りず畑の一部を手作業で動かしている農場（国営の独立採算と
+    民営）・相手からの契約の条件の変更の申し込み・札を入れられる入札を置く（掲示板 t/25 #133）。"""
+    (_, owner, _), (first, island, third) = _players(world)
+    _set_turn(world, overview.GUIDE_TURNS + 5)
+    turn = world.turn
+    state_farm, private_farm = island.facilities.filter(kind="farm").order_by("number")
+    for row, fuel in ((state_farm, 300), (private_farm, 960)):
+        row.status = ""
+        row.operating_rate = 1000
+        row.ext = {**(row.ext or {}), "grade": 1}  # 機械化
+        row.economy = {**(row.economy or {}), "fuel_share": fuel}
+        row.save()
+    state_farm.owner, state_farm.accounting = "state", "self_supporting"
+    state_farm.save(update_fields=["owner", "accounting"])
+    contract = {
+        "id": 4,
+        "seller": first.id,
+        "buyer": island.id,
+        "proposer": island.id,
+        "good": "wood",
+        "qty": 50_000,
+        "price": 20,
+        "currency": first.id,
+        "turns": 24,
+        "state": "active",
+        "created": turn - 3,
+        "start": turn - 2,
+        "end": turn + 22,
+        "delivered": 0,
+        "paid": 0,
+        "short": 0,
+    }
+    theirs = {
+        "id": 1,
+        "contract": 4,
+        "proposer": first.id,
+        "qty": 80_000,
+        "price": 25,
+        "turns": None,
+        "indefinite": True,
+        "created": turn - 1,
+        "accepted": None,
+    }
+    mine = {**theirs, "id": 2, "proposer": island.id, "price": 18, "indefinite": False}
+
+    def tender(tid: int, buyer: int, good: str, deadline: int, bids: dict) -> dict:
+        return {
+            "id": tid,
+            "buyer": buyer,
+            "good": good,
+            "qty": 2000,
+            "turns": 6,
+            "cap": 40,
+            "deadline": turn + deadline,
+            "delivery": "market",
+            "created": turn - 1,
+            "state": "open",
+            "bids": bids,
+            "winner": None,
+            "price": None,
+            "contract": None,
+            "closed": None,
+        }
+
+    tenders = [
+        tender(1, third.id, "coal", 3, {}),
+        tender(2, first.id, "wood", 2, {}),
+        tender(3, third.id, "steel", 1, {str(island.id): 30}),  # もう札を入れた
+        tender(4, island.id, "coal", 1, {}),  # 自分の入札
+    ]
+    ext = world.ext or {}
+    world.ext = {
+        **ext,
+        TRADE_KEY: {
+            **(ext.get(TRADE_KEY) or {}),
+            "contracts": [contract],
+            "contract_changes": [theirs, mine],
+            "tenders": tenders,
+        },
+    }
+    world.save(update_fields=["ext"])
+    return {
+        "owner": owner,
+        "island": island,
+        "first": first,
+        "state_farm": state_farm,
+        "private_farm": private_farm,
+        "change": theirs,
+    }
+
+
+def test_fuel_short_farms_contract_changes_and_open_tenders_are_rows(world):
+    """燃料が足りず手作業の農場・相手からの契約の条件の変更の申し込み・札を入れられる入札は、今月
+    すべきことの行になり（掲示板 t/25 #133、倭国さん）、打てる手のある所へ飛ぶ。少しの燃料の不足・
+    自分の変更の申し込み・札を入れた入札と自分の入札は出さない。貿易の画面のいますべきことにも同じ行。"""
+    made = _fuel_change_tender_world(world)
+    island, first = made["island"], made["first"]
+    _, token = keys.issue(made["owner"])
+    rows = _summary(token, island)["todo"]
+    kinds = [r["kind"] for r in rows]
+    assert [k for k in kinds if k in todo.RANK] == sorted(
+        [k for k in kinds if k in todo.RANK], key=todo.RANK.__getitem__
+    )
+    base = f"/islands/{island.id}"
+    # 燃料: 国営の独立採算の農場は国庫直轄に変える手と施設のページ。4% 足りない民営の農場は出さない
+    [farm] = [r for r in rows if r["kind"] == "farm_fuel"]
+    assert farm["url"] == f"{base}/facilities/{made['state_farm'].number}/"
+    assert "石油燃料が要る量の 30% しかなく" in farm["text"] and "国庫直轄" in farm["text"]
+    # 条件の変更: 相手の申し込みだけ。変える項目だけを書く
+    [change] = [r for r in rows if r["kind"] == "contract_change"]
+    assert change["url"] == f"{base}/trade/contracts/#contracts"
+    assert first.name in change["text"] and "契約 4番（こちらが買う: 木材）" in change["text"]
+    [c] = _keyed(token).get(f"/api/islands/{island.id}/trade").json()["contracts"]
+    [ch] = [ch for ch in c["changes"] if not ch["mine"]]  # 契約のタブと同じ見せる単位で書く
+    prefix = display.currency_prefix(c["currency_symbol"])
+    terms = f"1ターン {ch['quantity']:,g} {c['unit']}・1単位 {prefix}{ch['price']:,g}・無期限"
+    assert f"（変えた後: {terms}）" in change["text"]
+    assert "受けなければ申し込みから 12 ターンで消えます" in change["text"]
+    # 入札: 札を入れられる 2 件を 1 行に（締め切りの早い物の日付も）
+    [tender] = [r for r in rows if r["kind"] == "tender_open"]
+    assert tender["url"] == f"{base}/trade/contracts/#tenders"
+    assert "札を入れられる入札が 2 件あります（石炭・木材。" in tender["text"]
+    assert display.turn_text(world.turn + 2) in tender["text"]
+    # 貿易の画面のいますべきことにも同じ行（燃料の農場は貿易の行ではない）
+    trade_rows = _keyed(token).get(f"/api/islands/{island.id}/trade").json()["todo"]
+    assert trade_rows == [r for r in rows if r["kind"] in todo.TRADE_KINDS]
+    assert {"contract_change", "tender_open"} <= {r["kind"] for r in trade_rows}
+    # 命令を列に入れると消える（国庫直轄に変える・変更を受ける・札を入れる）
+    farm_row = made["state_farm"]
+    for seq, (kind, payload) in enumerate(
+        [
+            ("set_accounting", {"x": farm_row.x, "y": farm_row.y, "accounting": "treasury"}),
+            ("accept_contract_change", {"change": made["change"]["id"]}),
+            ("bid_tender", {"tender": 1, "good": "coal", "price": 35}),
+        ],
+        start=1,
+    ):
+        Order.objects.create(island=island, seq=seq, kind=kind, payload=payload)
+    rows = _summary(token, island)["todo"]
+    assert not [r for r in rows if r["kind"] in ("farm_fuel", "contract_change")]
+    [tender] = [r for r in rows if r["kind"] == "tender_open"]
+    assert "札を入れられる入札が 1 件あります（木材。" in tender["text"]
+    # 急ぐ順: 申し込まれた契約の次に条件の変更、燃料の注意の次に燃料の農場、圏の申し込みの次に入札
+    assert todo.RANK["contract"] < todo.RANK["contract_change"] < todo.RANK["tender_claim"]
+    assert todo.RANK["fuel"] < todo.RANK["farm_fuel"] < todo.RANK["on_sale"]
+    assert todo.RANK["bloc_applicants"] < todo.RANK["tender_open"] < todo.RANK["bloc"]
+
+
+def test_fuel_short_farm_rows_point_others_to_the_fuel_page_and_are_capped(world):
+    """国庫直轄・民営の農場は会計方式を変えても買い方が同じか変えられないので、石油燃料の品目の
+    ページへ。燃料の不足が FUEL_SHORT_MIN に届かない農場と機械化していない農場は出さない。多いときは
+    CAP 件と「ほか N か所」。"""
+    (_, _, _), (island, _, _) = _players(world)
+    farm = {"x": 1, "y": 2, "name": "東農場", "fuel_percent": 40}
+    listed = [
+        {**farm, "number": 10, "owner": "state", "accounting": "treasury"},
+        {**farm, "number": 11, "owner": "private", "accounting": "self_supporting"},
+    ]
+    facilities = {"fuel_short": listed, "fuel_short_count": 2}
+    rows = todo._fuel_farms(island, facilities, set())
+    assert [r["url"] for r in rows] == [f"/islands/{island.id}/market/fuel/"] * 2
+    assert all("石油燃料の値段と買えなかった量" in r["text"] for r in rows)
+    many = [{**listed[1], "number": n, "x": n} for n in range(todo.CAP + 3)]
+    rows = todo._fuel_farms(island, {"fuel_short": many, "fuel_short_count": 40}, {(0, 2)})
+    assert len(rows) == todo.CAP + 1
+    more = 40 - 1 - todo.CAP  # 40 か所から、国庫直轄に変える命令を入れた 1 か所と出した行を引く
+    assert rows[-1]["text"] == f"ほかに燃料が足りず手作業で動いている農場が {more} か所あります"
+    assert rows[-1]["url"] == f"/islands/{island.id}/facilities/"
+    # 機械化していない・燃料が少し足りないだけの農場は None
+    f = facility_from_row(island.facilities.filter(kind="farm").first())
+    f.economy["fuel_share"] = 300
+    assert overview.fuel_in_hand(f) is None  # 機械化していない
+    f.ext["grade"] = 1
+    assert overview.fuel_in_hand(f) == 300
+    f.economy["fuel_share"] = fac.FULL - overview.FUEL_SHORT_MIN + 1
+    assert overview.fuel_in_hand(f) is None
+    f.economy["fuel_share"] = fac.FULL - overview.FUEL_SHORT_MIN
+    assert overview.fuel_in_hand(f) == fac.FULL - overview.FUEL_SHORT_MIN

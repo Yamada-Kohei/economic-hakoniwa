@@ -18,8 +18,8 @@ from django.test import Client
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from server.accounts import keys
 from server.orders.models import Order
-from server.web import display, todo
-from tests.server.test_ai_players import _keyed, _players, _tool
+from server.web import display, mcp, todo
+from tests.server.test_ai_players import _keyed, _players, _rpc, _tool
 from tests.server.test_home_todo import _signals, _summary
 from tests.server.test_reports import _stats
 
@@ -413,3 +413,35 @@ def test_summary_trade_has_no_partner_table_without_records(world):
     assert brief["partners"] == []
     page = _client(owner).get(f"/islands/{island.id}/home/").content.decode()
     assert "home-trade-partners" not in page
+
+
+def test_mcp_report_reads_only_the_sections_asked_for(world):
+    """MCP の report は sections で読む所（答えの一番上の表や一覧）を選べ、数や文字の値（島・
+    ターン・通貨など）はいつも付く。契約の多い国で答えが長くて切られ、契約の一覧が読めなかった
+    （公開世界の掲示板 t/25 #142、エンガラ共和国さん）。答えにない名前は、読める所を並べて断る。"""
+    owner, island, _, other_owner = _world_with_offer(world)
+    _, token = keys.issue(owner)
+    full = _keyed(token).get(f"/api/islands/{island.id}/trade").json()
+    asked = ["contracts", "tenders"]
+    text, error = _tool(_keyed(token), "report", island=island.id, page="trade", sections=asked)
+    assert not error, text
+    data = json.loads(text)
+    scalars = {k: v for k, v in full.items() if not isinstance(v, dict | list)}
+    assert data == {**scalars, "contracts": full["contracts"], "tenders": full["tenders"]}
+    assert data["contracts"] and "partner_stats" not in data and "todo" not in data
+    # 配列でなく文字で書かれても読む
+    text, error = _tool(
+        _keyed(token), "report", island=island.id, page="trade", sections="contracts, tenders"
+    )
+    assert not error and json.loads(text) == data
+    # 持ち主だけの所は、ほかの国の答えにない: 読める所を並べて断る
+    _, other_token = keys.issue(other_owner)
+    text, error = _tool(
+        _keyed(other_token), "report", island=island.id, page="trade", sections=["contracts"]
+    )
+    assert error and "contracts" in text and "partner_stats" in text and "tenders" in text
+    # 道具の説明と、長くて切った答えの文に sections を書く
+    _, listed = _rpc(_keyed(token), "tools/list")
+    [report] = [t for t in listed["result"]["tools"] if t["name"] == "report"]
+    assert report["inputSchema"]["properties"]["sections"]["type"] == "array"
+    assert "sections" in mcp._text("x" * (mcp.TEXT_MAX + 1))

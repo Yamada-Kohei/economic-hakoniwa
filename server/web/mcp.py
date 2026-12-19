@@ -385,10 +385,39 @@ def _report(request, args):
         )
     island = _island_id(request, args)
     if page == "market" and args.get("good"):
-        return call_ok(request, "GET", f"/api/islands/{island}/market/{args['good']}")
-    if page == "economy":
-        return call_ok(request, "GET", f"/api/islands/{island}/economy/overview")
-    return call_ok(request, "GET", f"/api/islands/{island}/{page}")
+        data = call_ok(request, "GET", f"/api/islands/{island}/market/{args['good']}")
+    elif page == "economy":
+        data = call_ok(request, "GET", f"/api/islands/{island}/economy/overview")
+    else:
+        data = call_ok(request, "GET", f"/api/islands/{island}/{page}")
+    sections = args.get("sections")
+    return _sections(data, sections) if sections else data
+
+
+def _sections(data: Any, wanted: list[str]) -> Any:
+    """report の答えのうち、読む所（一番上の名前で、値が表や一覧の物）を sections に書いた物だけに
+    する。数や文字の値（島・ターン・通貨など）はいつも残す。答えが長くて切られる国が、後ろの所
+    （page=trade の契約の一覧など）を読めるように（公開世界の掲示板 t/25 #142、エンガラ共和国
+    さん）。答えにない名前があれば、読める所を並べて断る（持ち主だけの所は、ほかの島の答えにない）。"""
+    if isinstance(wanted, str):  # 配列でなく「contracts,tenders」と書かれても読む
+        wanted = [name for name in re.split(r"[\s,、・]+", wanted) if name]
+    if not isinstance(wanted, list) or not all(isinstance(name, str) for name in wanted):
+        raise TypeError("sections")
+    if not isinstance(data, dict):
+        return data
+    parts = [key for key, value in data.items() if isinstance(value, dict | list)]
+    missing = [name for name in wanted if name not in data]
+    if missing:
+        raise ToolError(
+            gettext("この答えにない読む所です: {missing}。読める所は {parts} です").format(
+                missing=gettext("・").join(missing), parts=gettext("・").join(parts)
+            )
+        )
+    return {
+        key: value
+        for key, value in data.items()
+        if key in wanted or not isinstance(value, dict | list)
+    }
 
 
 def _defs(request, args):
@@ -1197,6 +1226,17 @@ TOOLS = [
                 "type": "string",
                 "description": gettext_lazy("page=market のときの財（例 coal）"),
             },
+            "sections": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": 1,
+                "description": gettext_lazy(
+                    "読む所だけを返す（答えの一番上の名前。例 page=trade の overview・"
+                    "partner_stats・tenders・contracts）。数や文字の値（島・ターン・通貨など）は"
+                    "いつも付く。答えが長くて切られるときに使う。答えにない名前は、読める所を"
+                    "並べて断る"
+                ),
+            },
             "island": ISLAND,
         },
         ("page",),
@@ -1894,7 +1934,8 @@ def _text(result: Any) -> str:
     text = result if isinstance(result, str) else _dump(result)
     if len(text) > TEXT_MAX:
         text = text[:TEXT_MAX] + gettext(
-            "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
+            "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は"
+            " sections で読む所を選べます）"
         ).format(max=TEXT_MAX)
     return text
 
