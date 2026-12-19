@@ -146,9 +146,8 @@ def _goods_name(good: str) -> str:
 
 
 def _qty(good: str, units: float) -> str:
-    """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」）。"""
-    value = display.shown(good, units)
-    text = f"{value:,.1f}".removesuffix(".0")
+    """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」。書き方は UI-116 の量の決まり）。"""
+    text = display.quantity_text(display.shown(good, units))
     unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
     return f"{text} {unit}" if unit else text
 

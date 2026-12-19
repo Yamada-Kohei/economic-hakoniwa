@@ -1,7 +1,7 @@
 // マスの情報の欄: 選んだマスと、そこにある施設の詳しい情報を出す（インフラの整備度と並んでいる工事、
 // 施設の技術者、学校と大学の働きを含む）。
 // 島の持ち主には、場所を見て決める命令（建設・建て増し・国の住宅と商店・地名・部隊の移動）と、地図で
-// マスを選んで出す命令（インフラの工事・送電線・開発禁止区域・工業団地とオフィス街）の入口も出す。
+// マスを選んで出す命令（インフラの工事（送電線を含む）・開発禁止区域・工業団地とオフィス街）の入口も出す。
 // 施設ごとの細かい命令（優先度・生産方式・会計方式・国有化と民営化・補助金・銀行への緊急の貸し出しと
 // 破綻処理・施設名・撤去）は施設のページ（server/templates/web/facility.html）で出す（UI-78）。
 // 欄は押したマスのそばに出す小さな窓の中にある（狭い画面では下から出す板。窓の開け閉めと位置は
@@ -9,6 +9,7 @@
 // 出し、窓を閉じても続けられるようにする。命令を足した結果は地図のそばに出す。
 
 import { turnDate } from "../calendar.js";
+import { formatQuantity } from "../quantity.js";
 import { escapeHtml, getJson, sendJson } from "./api.js";
 import { MilitaryTile } from "./military.js";
 import { words } from "../military/common.js";
@@ -19,8 +20,9 @@ const MAX_TILES = 64; // 1つの命令で選べるマスの数（orders.yaml の
 
 // 地図でマスを選んで出す命令（infrastructure は、選んだインフラの種類 kind も送る）
 const MARK_MODES = {
+  // 送電線もインフラの工事の種類の 1 つ（命令 build_power_line と同じ物。入口が 2 つあって紛らわしかったので、
+  // 地図の入口はインフラの工事だけにした。W-345・UI-118）
   infrastructure: { label: "インフラの工事", kind: "build_infrastructure", payload: (tiles, kind) => ({ kind, tiles }) },
-  power_line: { label: "送電線の敷設", kind: "build_power_line", payload: (tiles) => ({ tiles }) },
   no_dev_on: { label: "開発禁止区域の指定", kind: "set_no_development", payload: (tiles) => ({ tiles, value: true }) },
   no_dev_off: { label: "開発禁止区域の解除", kind: "set_no_development", payload: (tiles) => ({ tiles, value: false }) },
   zone_industrial: { label: "工業団地の指定", kind: "set_zone", payload: (tiles) => ({ zone: "industrial", tiles }) },
@@ -279,7 +281,7 @@ export class TilePanel {
     if (f.stock.length) rows.push(["施設在庫", goodsText(f.stock)]);
     for (const fuel of f.fuel_reserves || []) {
       const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
-      rows.push([`${fuel.name}の備え`, `${fuel.amount} ${fuel.unit}（${months}）。目標 ${fuel.target_amount} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
+      rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
     }
     const parts = [`<h3>${escapeHtml(f.name)}</h3>${this.facilityLink(f)}${table(rows)}`];
     if (f.slowdown) parts.push(slowdownHtml(f.slowdown));
@@ -546,7 +548,7 @@ export class TilePanel {
     if (c.labor) bits.push(`建設労働者 ${c.labor.toLocaleString()} 人`);
     if (!d.monument) bits.push(`完成後の従業者 ${(r.workers ?? d.workers).toLocaleString()} 人`);
     const materials = Object.entries(c.materials);
-    if (materials.length) bits.push(`建設資材 ${materials.map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`).join("・")}`);
+    if (materials.length) bits.push(`建設資材 ${materials.map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・")}`);
     if (d.coastal) bits.push("海に面したマスのみ");
     if (d.near_capital != null) bits.push(`首都から ${d.near_capital} マス以内`);
     if (d.max_per_island != null) bits.push(`1国 ${this.islandLimit(d)} か所まで`);
@@ -574,7 +576,7 @@ export class TilePanel {
     if (!this.orders || !d || !d.terrain.includes(terrain)) return "";
     const c = d.construction || {};
     const goods = Object.entries(c.materials || {})
-      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`)
       .join(gettext("・"));
     const cost = interpolate(
       gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
@@ -610,16 +612,24 @@ export class TilePanel {
 
   markButtonsHtml() {
     const buttons = Object.entries(MARK_MODES)
-      .map(([id, m]) => `<button type="button" data-mark="${id}">${m.label}</button>`)
+      .map(([id, m]) => `<button type="button" data-mark="${id}">${escapeHtml(this.markLabel(id))}</button>`)
       .join("");
     return `<div class="mark-buttons"><span class="hint">地図でマスを選択して出す命令:</span> ${buttons}</div>`;
+  }
+
+  /** 地図でマスを選んで出す命令の名前。インフラの工事は、選べる種類（道路・鉄道・上下水道・送電線など）を添える。 */
+  markLabel(id) {
+    const label = MARK_MODES[id].label;
+    if (id !== "infrastructure") return label;
+    const names = Object.values(this.defs.infrastructure || {}).map((d) => d.name).filter(Boolean);
+    return names.length ? `${label}（${names.join("・")}）` : label;
   }
 
   markingHtml() {
     const m = MARK_MODES[this.mode];
     return `
       <div class="marking">
-        <p><strong>${m.label}</strong>: 地図のマスを押して選択してください（再度押すと解除。${MAX_TILES} マスまで）。</p>
+        <p><strong>${escapeHtml(this.markLabel(this.mode))}</strong>: 地図のマスを押して選択してください（再度押すと解除。${MAX_TILES} マスまで）。</p>
         ${this.mode === "infrastructure" ? this.infraChoiceHtml() : ""}
         <p>選択したマス: ${this.marked.size}</p>
         <button type="button" data-action="mark-done"${this.marked.size ? "" : " disabled"}>命令に追加</button>
@@ -634,7 +644,7 @@ export class TilePanel {
       .map(([id, d]) => `<option value="${id}"${id === this.infraKind ? " selected" : ""}>${escapeHtml(d.name)}</option>`)
       .join("");
     const d = kinds[this.infraKind];
-    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`).join("・") : "";
+    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・") : "";
     const cost = d
       ? `1マスを 0% から 100% にするのに 資材 ${materials || "なし"}、作業員 ${d.labor.toLocaleString()} 人・ターン（工期 ${d.turns} ターン以上）。` +
         "工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。"
@@ -825,5 +835,5 @@ function loansHtml(loans) {
 }
 
 function goodsText(list) {
-  return list.map((g) => `${g.name} ${g.amount}${g.unit ? ` ${g.unit}` : ""}`).join("、");
+  return list.map((g) => `${g.name} ${formatQuantity(g.amount)}${g.unit ? ` ${g.unit}` : ""}`).join("、");
 }

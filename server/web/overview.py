@@ -825,9 +825,9 @@ def _food_merchant_alerts(here: IslandState) -> list[Alert]:
                 " {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
             ).format(
                 name=food["name"],
-                quantity=f"{food['quantity']:g}",
+                quantity=display.quantity_text(food["quantity"]),
                 unit=food["unit"],
-                sold=f"{food['sold']:g}",
+                sold=display.quantity_text(food["sold"]),
             ),
         )
     ]

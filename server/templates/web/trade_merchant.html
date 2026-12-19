@@ -48,7 +48,7 @@
     {% else %}
     <section class="panel">
       <p class="muted">{% translate "このタブの中身は島の持ち主だけが見られます。" %}</p>
-      <p><a href="{% url 'island_trade' island.id %}">{% translate "貿易の概要へ" %}</a></p>
+      <p><a class="go" href="{% url 'island_trade' island.id %}">{% translate "貿易の概要へ" %} →</a></p>
     </section>
     {% endif %}
 {% endblock %}

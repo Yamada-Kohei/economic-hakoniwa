@@ -31,9 +31,13 @@ main { padding: 0 16px 24px; max-width: 1100px; margin: 0 auto; }
 .site-header nav { display: flex; gap: 12px; align-items: center; }
 .brand { font-weight: bold; color: var(--navy); text-decoration: none; letter-spacing: 0.1em;
   font-family: "MS PMincho", "ＭＳ Ｐ明朝", "Hiragino Mincho ProN", serif; }
-a { color: #0000ee; }
-a:visited { color: #551a8b; }
-.site-header nav a, .site-header nav a:visited, .island-nav a:visited { color: #0000ee; }
+/* リンクの色（W-343・UI-116）: 紺の字（#102a6b）と見分けやすい紫。開いたことのあるリンクも同じ色にする
+   （前の青 #0000ee と開いたあとの濃い紫 #551a8b は、どちらも紺の字と色合いが近く見分けにくかった）。
+   上の帯と島の画面のタブは、今までどおり青 */
+a, a:visited { color: #8e24aa; }
+/* 画面の中で、ほかの画面・タブ・節へ移るリンク（「〜へ →」の形。W-343・UI-116）。→ だけが次の行へ落ちないように */
+a.go { white-space: nowrap; }
+.site-header nav a, .site-header nav a:visited, .island-nav a, .island-nav a:visited { color: #0000ee; }
 form.inline { display: inline; }
 /* 入札の札の値段の下に出す、自国の通貨での目安（W-322） */
 .tender-own-bid { display: block; margin: 0.2em 0; }
@@ -262,7 +266,7 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
   margin: 0 0 6px; border-bottom: 1px solid var(--border); }
 .island-subnav a { flex: 0 0 auto; padding: 6px 10px; min-height: 36px; text-decoration: none;
   white-space: nowrap; border-bottom: 3px solid transparent; }
-.island-subnav a:visited { color: #0000ee; }
+.island-subnav a, .island-subnav a:visited { color: #0000ee; }
 .island-subnav a:hover { background: var(--pale); }
 .island-subnav a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: bold; color: var(--navy); }
 /* ヘッダーの歯車（アカウント・不具合の報告・ログアウト） */
@@ -309,6 +313,9 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chart-range { display: flex; gap: 4px; align-items: center; }
 .chart-range button { min-height: 28px; padding: 2px 10px; border: 1px solid var(--border); background: var(--panel); border-radius: 4px; }
 .chart-range button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 推移のグラフを折りたたむボタン（W-344・UI-117）。たたんだあとは「グラフを開く」 */
+.chart-fold { min-height: 28px; padding: 2px 10px; border: 1px solid var(--border); background: var(--panel); border-radius: 4px; }
+.chart-fold[aria-expanded="false"] { background: var(--pale); font-weight: bold; }
 .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 .gdp-breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; }
 figure.chart { margin: 0; min-width: 0; --chart-muted: #4f62a0; --chart-grid: #dde7fb; }

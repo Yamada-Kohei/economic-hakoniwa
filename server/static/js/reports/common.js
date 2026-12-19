@@ -5,6 +5,7 @@ import { turnDate } from "../calendar.js";
 import { LineChart } from "../chart/line.js";
 import { PieChart } from "../chart/pie.js";
 import { getJson } from "../island/api.js";
+import { formatQuantity } from "../quantity.js";
 
 const compact = new Intl.NumberFormat("ja-JP", { notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
@@ -39,6 +40,9 @@ export function formatValue(value, unit, currency = "", exact = false) {
     case "ratio":
       return `${value.toFixed(2)} 倍`;
     default:
+      // 量と数（単位の付く統計。W-343）は 10 以上を整数、10 未満を有効数字 2 桁まで。単位のない点数
+      // （幸福度・政情など）は今までどおり
+      if (exact && unit) return `${formatQuantity(value)}${unit}`;
       return `${number.format(value)}${unit || ""}`;
   }
 }

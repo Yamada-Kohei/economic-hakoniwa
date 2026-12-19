@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -11,10 +11,10 @@
   <dl class="good-facts">
     <dt>{% blocktranslate with unit=item.unit %}値段（1{{ unit }}）{% endblocktranslate %}</dt>
     <dd>{{ r.price|default:"-" }}{% if r.change %}（{% translate "前ターン比" %} {{ r.change }}）{% endif %}{% if r.price_kind != "trade" %}<br><small class="muted">{{ r.price_kind_name }}・{% if r.observed_turn is not None %}{% blocktranslate with t=r.observed_turn|turn_date %}最後の約定 {{ t }}{% endblocktranslate %}{% else %}{% translate "約定なし" %}{% endif %}</small>{% endif %}</dd>
-    {% if r.volume is not None %}<dt>{% translate "売買量" %}</dt><dd>{{ r.volume }}（{% translate "買い注文" %} {{ r.demand }}・{% translate "売り注文" %} {{ r.supply }}）</dd>{% endif %}
-    {% if r.unmet %}<dt>{% translate "買えなかった量" %}</dt><dd class="warning">{{ r.unmet }}</dd>{% endif %}
-    <dt>{% translate "生産量" %}</dt><dd>{{ r.production }}</dd>
-    <dt>{% translate "国の倉庫" %}</dt><dd>{{ r.stock }}{% if mine and r.to_state %}（{% translate "倉庫から国営の施設へ" %} {{ r.to_state }}）{% endif %}</dd>
+    {% if r.volume is not None %}<dt>{% translate "売買量" %}</dt><dd>{{ r.volume|qty }}（{% translate "買い注文" %} {{ r.demand|qty }}・{% translate "売り注文" %} {{ r.supply|qty }}）</dd>{% endif %}
+    {% if r.unmet %}<dt>{% translate "買えなかった量" %}</dt><dd class="warning">{{ r.unmet|qty }}</dd>{% endif %}
+    <dt>{% translate "生産量" %}</dt><dd>{{ r.production|qty }}</dd>
+    <dt>{% translate "国の倉庫" %}</dt><dd>{{ r.stock|qty }}{% if mine and r.to_state %}（{% translate "倉庫から国営の施設へ" %} {{ r.to_state|qty }}）{% endif %}</dd>
   </dl>
   <p class="hint">{% blocktranslate with unit=item.unit %}量の単位は {{ unit }}（1 ターン）です。{% endblocktranslate %}{% if r.price_kind != "trade" %} {% translate "このターンは約定しなかったので、値段は約定の値段ではありません（気配・持ち越し・未観測の意味は市場の一覧の下にあります）。" %}{% endif %}</p>
   {% else %}
@@ -30,15 +30,15 @@
   <h2>{% translate "作る施設と使う施設" %}</h2>
   {% if c.short %}<p class="warning">{% blocktranslate count turns=c.streak %}買いたい量の多くが買えない品不足が {{ turns }} ターン続いています。{% plural %}買いたい量の多くが買えない品不足が {{ turns }} ターン続いています。{% endblocktranslate %}</p>{% endif %}
   <dl class="good-facts">
-    <dt>{% translate "作った・使った" %}</dt><dd>{{ c.made }}・{{ c.used }}</dd>
-    {% if c.imported or c.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ c.imported }}・{{ c.exported }}</dd>{% endif %}
+    <dt>{% translate "作った・使った" %}</dt><dd>{{ c.made|qty }}・{{ c.used|qty }}</dd>
+    {% if c.imported or c.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ c.imported|qty }}・{{ c.exported|qty }}</dd>{% endif %}
     <dt>{% translate "作る" %}</dt>
     <dd>{% for k in c.makers %}{{ k.name }}×{{ k.built }}{% if k.stopped %}<span class="warning-cell">{% blocktranslate with n=k.stopped %}（止まり {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% empty %}{% translate "島では作っていません。" %}{% endfor %}
       {% if c.inputs %}<br><small class="muted">{% translate "材料" %}: {{ c.inputs|join:"・" }}</small>{% endif %}</dd>
     {% if c.users %}<dt>{% translate "使う" %}</dt>
     <dd>{% for k in c.users %}{{ k.name }}×{{ k.built }}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% endfor %}</dd>{% endif %}
   </dl>
-  <p class="hint"><a href="{% url 'island_chain' island.id %}#good-{{ item.good }}">{% translate "産業の鎖で前後の品目を見る" %}</a></p>
+  <p class="hint"><a class="go" href="{% url 'island_chain' island.id %}#good-{{ item.good }}">{% translate "産業の鎖で前後の品目を見る" %} →</a></p>
 </section>
 {% endif %}
 {% endwith %}

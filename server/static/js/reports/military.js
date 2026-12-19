@@ -1,6 +1,7 @@
 // 軍の画面。テンプレートに渡された範囲だけを表示し、軍の API で補完しない。
 import { mountOrders } from "./orders.js";
 import { escapeHtml, getJson } from "../island/api.js";
+import { formatQuantity } from "../quantity.js";
 import {
   words, coord, armyName, percent, equipmentText, missingText, statusCell, orderText, table,
   armyOptions, options, field, orderForm, transports, transportForms, bindOrderForms,
@@ -66,7 +67,7 @@ function showTables(defs) {
   }));
   set("reserve", [w.good, w.tons], Object.entries(military.reserve || {}).map(([g, q]) => [defs.goods?.[g]?.name || w[g] || g, q]));
   set("warehouse", [w.good, w.stock], Object.entries(military.warehouse || {}).map(([g, q]) =>
-    [defs.goods?.[g]?.name || w[g] || g, `${q} ${defs.goods?.[g]?.unit || ""}`.trim()]));
+    [defs.goods?.[g]?.name || w[g] || g, `${formatQuantity(q)} ${defs.goods?.[g]?.unit || ""}`.trim()]));
   set("occupied", [w.location, w.owner, w.since], (military.occupied || []).map((t) => [mapLink(t), t.by === -1 ? w.rebels : t.by, t.turn]));
   set("occupying", [w.island, w.location, w.since], (military.occupying || []).map((t) => [t.island, mapLink(t), t.turn]));
   set("prisoners", [w.owner, w.people], Object.entries(military.prisoners?.by_island || {}).map(([i, n]) => [i, n]));

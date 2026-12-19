@@ -1,5 +1,6 @@
 // 軍の画面・島・世界マップで共用する表示と、命令の中身を作る小さな関数。
 import { confirmOrders, escapeHtml, sendJson } from "../island/api.js";
+import { formatQuantity } from "../quantity.js";
 
 export const words = () => document.getElementById("military-text")?.dataset || {};
 export const coord = (row) => `(${row.x}, ${row.y})`;
@@ -52,7 +53,7 @@ export function transports(military) {
 
 export const dutyName = (fleet) => words()[fleet.duty || "none"] || fleet.duty;
 export function goodsText(goods, defs = {}) {
-  return Object.entries(goods || {}).map(([g, q]) => `${defs.goods?.[g]?.name || words()[g] || g}: ${q}`).join("、") || words().none;
+  return Object.entries(goods || {}).map(([g, q]) => `${defs.goods?.[g]?.name || words()[g] || g}: ${formatQuantity(q)}`).join("、") || words().none;
 }
 export function numberField(name, label, { min = 0, step = "1", required = true, value = "" } = {}) {
   return `<label>${escapeHtml(label)} <input name="${name}" type="number" min="${min}" step="${step}" value="${escapeHtml(value)}"${required ? " required" : ""}></label>`;

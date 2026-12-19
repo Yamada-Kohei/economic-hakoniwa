@@ -16,7 +16,7 @@
     {% if s.issuer_room is not None %}<tr><th>{% translate "自国の通貨を作って貸している額" %}</th><td class="num">{{ currency|currency_prefix }}{{ s.issued|floatformat:"0g" }}</td></tr>{% endif %}
     {% if s.issuer_room is not None %}<tr><th>{% translate "自国の通貨を作って貸せる残り" %}</th><td class="num numeric-with-note"><span class="numeric-value">{{ currency|currency_prefix }}{{ s.issuer_room|floatformat:"0g" }}</span> <small class="muted">{% blocktranslate with q=s.issuer_share|floatformat:"0" %}（この通貨を決済に使う国の年の GDP の合計の {{ q }}% まで）{% endblocktranslate %}</small></td></tr>{% endif %}
   </table>
-  <p class="hint">{% translate "借りられる残りが 0 になると、中央銀行は売り支えを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。" %} <a href="#swaps">{% translate "内訳へ" %}</a></p>
+  <p class="hint">{% translate "借りられる残りが 0 になると、中央銀行は売り支えを止め、通貨が安くなります。内訳は下の「中央銀行どうしの融通」にあります。" %} <a class="go" href="#swaps">{% translate "内訳へ" %} →</a></p>
 </section>
 {% endwith %}{% endif %}
 <section class="panel" id="rates">

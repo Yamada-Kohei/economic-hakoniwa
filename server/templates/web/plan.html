@@ -44,10 +44,10 @@
           <td>{% if r.retail_gap is not None %}{% if r.retail_gap < 0 %}<span class="warning">{{ r.retail_gap }}%（{% translate "補助" %}）</span>{% else %}+{{ r.retail_gap }}%{% endif %}{% endif %}</td>
           <td>{% if r.cost %}{{ currency|currency_prefix }}{{ r.cost|floatformat:"-1g" }}{% endif %}</td>
           <td>{% if r.gap is not None %}{% if r.outside %}<span class="warning">{% endif %}{% if r.gap > 0 %}+{% endif %}{{ r.gap }}%{% if r.outside %}</span>{% endif %}{% endif %}</td>
-          <td>{% if r.goal is not None %}{{ r.goal|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
-          <td>{% if r.made %}{{ r.made|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
+          <td>{% if r.goal is not None %}{{ r.goal|qty }} {{ r.unit }}{% endif %}</td>
+          <td>{% if r.made %}{{ r.made|qty }} {{ r.unit }}{% endif %}</td>
           <td>{% if r.achieved is not None %}{{ r.achieved }}%{% endif %}</td>
-          <td>{% if r.next_goal is not None %}{{ r.next_goal|floatformat:"1g" }} {{ r.unit }}{% endif %}</td>
+          <td>{% if r.next_goal is not None %}{{ r.next_goal|qty }} {{ r.unit }}{% endif %}</td>
           <td>{% if r.queue %}<span class="warning">{{ r.queue }}%</span>{% endif %}</td>
         </tr>
         {% endfor %}
@@ -157,11 +157,11 @@
         {% for r in p.export.rows %}
         <tr>
           <td><a href="{% url 'market_good' island.id r.good %}">{{ r.name }}</a></td>
-          <td>{{ r.plan|floatformat:"1g" }} {{ r.unit }}</td>
-          <td>{{ r.sold|floatformat:"1g" }} {{ r.unit }}</td>
+          <td>{{ r.plan|qty }} {{ r.unit }}</td>
+          <td>{{ r.sold|qty }} {{ r.unit }}</td>
           <td>{% if r.price %}{{ r.price|floatformat:"-1g" }} {{ r.currency_name }}{% endif %}</td>
           <td>{% if r.efficiency is not None %}{{ r.efficiency|floatformat:"2" }}{% endif %}</td>
-          <td>{% if r.named is not None %}{% if r.named %}{{ r.named|floatformat:"1g" }} {{ r.unit }}{% else %}{% translate "輸出しない" %}{% endif %}{% endif %}</td>
+          <td>{% if r.named is not None %}{% if r.named %}{{ r.named|exact }} {{ r.unit }}{% else %}{% translate "輸出しない" %}{% endif %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

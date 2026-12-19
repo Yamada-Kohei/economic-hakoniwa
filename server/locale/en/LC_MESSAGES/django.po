@@ -897,6 +897,10 @@ msgstr "GDP and GDP per capita are amounts for 1 turn (1 month); the price incre
 msgid "GDP の内訳"
 msgstr "GDP breakdown"
 
+#: server/templates/web/island_home.html:46
+msgid "GDP の内訳へ"
+msgstr "To the GDP breakdown"
+
 #: server/templates/web/top.html:40
 msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。"
 msgstr "Sorted by GDP, largest first (countries that cannot be converted for lack of an exchange rate come last). Click a column name to sort by it. Change vs. previous shows the rise or fall from the previous turn's GDP ranking (the previous turn's GDP is also converted at the current rate for comparison)."
@@ -2191,8 +2195,8 @@ msgid "「施設の建設」で大学を増やすか、「移民の受け入れ�
 msgstr "Increase universities with \"Build Facility\", or accept engineers with \"Immigration Policy\"."
 
 #: server/web/display.py:1246
-msgid "「施設の建設」で発電所を増やし、「送電線の敷設」でつなげられます。発電所の原料も確かめてください。"
-msgstr "Increase power plants with \"Build Facility\", and connect them with \"Build Power Lines\". Also check the power plants' raw materials."
+msgid "「施設の建設」で発電所を増やし、「インフラの工事」の送電線でつなげられます。発電所の原料も確かめてください。"
+msgstr "Increase power plants with \"Build Facility\", and connect them with power lines in \"Infrastructure Works\". Also check the power plants' raw materials."
 
 #: server/templates/web/help_start.html:86
 msgid "「概要」で港・商社・船・契約、「為替」で通貨と外貨"
@@ -2287,16 +2291,16 @@ msgid "「追加」（Add）を押します。"
 msgstr "Press \"Add\"."
 
 #: server/web/display.py:1251
-msgid "「送電線の敷設」で発電所と施設をつなげられます。"
-msgstr "With \"Build Power Lines\" you can connect power plants and facilities."
+msgid "「インフラの工事」の送電線で発電所と施設をつなげられます。"
+msgstr "With power lines in \"Infrastructure Works\" you can connect power plants and facilities."
 
 #: server/web/display.py:1256
-msgid "「送電線の敷設」で電力を使う町や施設につなげられます。"
-msgstr "With \"Build Power Lines\" you can connect them to towns and facilities that use electricity."
+msgid "「インフラの工事」の送電線で電力を使う町や施設につなげられます。"
+msgstr "With power lines in \"Infrastructure Works\" you can connect them to towns and facilities that use electricity."
 
 #: server/web/slowdown.py:55
-msgid "「送電線の敷設」で電気を使う町や施設をつなぐ"
-msgstr "Connect towns and facilities that use electricity via \"Lay Power Lines\""
+msgid "「インフラの工事」の送電線で電気を使う町や施設をつなぐ"
+msgstr "Connect towns and facilities that use electricity with power lines in \"Infrastructure Works\""
 
 #: server/templates/web/help.html:3126
 msgid "「重点産業の変更」で先に資材を配る産業を選びます。選べる産業は3つまでです。"
@@ -3494,6 +3498,10 @@ msgstr "Not used yet"
 msgid "まだ借りられる額"
 msgstr "Amount still borrowable"
 
+#: server/templates/web/trade.html:28
+msgid "まだ借りられる額 %(c)s%(r)s（限度額 %(c)s%(l)s）"
+msgstr "Can still borrow %(c)s%(r)s (limit %(c)s%(l)s)"
+
 #: server/templates/web/country.html:55
 #: server/templates/web/news.html:23
 msgid "まだ出来事がありません。"
@@ -3693,6 +3701,14 @@ msgstr "Credits"
 #: server/templates/web/help.html:4108
 msgid "グラフの欠測は線を切り、観測された 0 は 0 と表示します。"
 msgstr "Missing data in graphs breaks the line; an observed 0 is shown as 0."
+
+#: server/templates/web/chart_range.html:9
+msgid "グラフをたたむ"
+msgstr "Fold the charts"
+
+#: server/templates/web/chart_range.html:9
+msgid "グラフを開く"
+msgstr "Show the charts"
 
 #: server/templates/web/help.html:3839
 msgid "ゲームが行動を止める約束ではありません。約束があっても核施設は建てられ、核も撃てます。破ると違反として記録され、信用に傷が付きます。"
@@ -3924,8 +3940,8 @@ msgstr "Turn Log"
 
 #: server/templates/web/facility.html:84
 #: server/templates/web/island_home.html:91
-msgid "ターンログをすべて見る"
-msgstr "View the full turn log"
+msgid "ターンログへ"
+msgstr "To the turn log"
 
 #: server/web/mcp.py:1118
 msgid "ターンログ（from〜to、24 ターン分まで。省くと最後のターン）。kind で出来事の種類、facility で施設の種類を絞れます。公開してよい行だけを返します。"
@@ -4681,6 +4697,10 @@ msgstr "World population"
 #: server/templates/web/rankings.html:78
 msgid "世界の企業"
 msgstr "Firms of the World"
+
+#: server/templates/web/facilities.html:119
+msgid "世界の企業へ"
+msgstr "To the Firms of the World"
 
 #: server/web/mcp.py:1329
 msgid "世界の島の一覧（番号・国名・持ち主・自分の島か・AI の印・気候・世界マップの位置）と、全部の島の最近の出来事（recent）・ゲームの更新履歴（updates）・管理人より（message）・リンク集（links）。"
@@ -6080,6 +6100,10 @@ msgstr "Borrowing"
 msgid "借りている額"
 msgstr "Amount Borrowed"
 
+#: server/templates/web/trade.html:28
+msgid "借りている額 %(c)s%(b)s"
+msgstr "Borrowed %(c)s%(b)s"
+
 #: server/templates/web/help_fx.html:76
 msgid "借りは外貨の額のままなので、自国通貨に直すと重くなります。利子も外貨で払います。"
 msgstr "Debt remains the amount of foreign currency, so converted into your currency it becomes heavier. Interest is also paid in foreign currency."
@@ -6547,8 +6571,8 @@ msgid "入札と罰金の決まり"
 msgstr "Bid and Penalty Rules"
 
 #: server/templates/web/trade.html:41
-msgid "入札の一覧"
-msgstr "Bid List"
+msgid "入札の一覧へ"
+msgstr "To the bid list"
 
 #: server/web/todo.py:443
 msgid "入札の契約 {contract}番で届かなかった分の罰金を、取るか許すか契約をやめるかを選べます（決めないと発生から {turns} ターン後に取ります）"
@@ -8258,8 +8282,8 @@ msgid "命令の列を置き換える"
 msgstr "Replace the order queue"
 
 #: server/templates/web/island_home.html:37
-msgid "命令の列を見る"
-msgstr "View the order queue"
+msgid "命令の列へ"
+msgstr "To the order queue"
 
 #: server/web/mcp.py:329
 msgid "命令の列・行政力・今の政策（税・予算・金融）・最近の命令の結果"
@@ -9691,8 +9715,8 @@ msgid "地図でこのマスを見る"
 msgstr "View This Tile on the Map"
 
 #: server/templates/web/facility.html:204
-msgid "地図でこのマスを開く"
-msgstr "Open This Tile on the Map"
+msgid "地図のこのマスへ"
+msgstr "To this tile on the map"
 
 #: server/templates/web/facility.html:10
 msgid "地図でマス (%(x)s, %(y)s) を見る"
@@ -10594,8 +10618,8 @@ msgid "契約のタブへ"
 msgstr "To the contracts tab"
 
 #: server/templates/web/trade.html:35
-msgid "契約の一覧"
-msgstr "Contract List"
+msgid "契約の一覧へ"
+msgstr "To the contract list"
 
 #: server/templates/web/help.html:2429
 msgid "契約の代金は約束した通貨で支払います。買う国が決済時にその通貨を用意できなければ、不足する分は支払えません。外貨は中央銀行の手持ちや為替の市場から用意されますが、足りるか確認してください。条約の提案フォームで結ぶ契約の品物は、買う国の市場で売りに出されます。援助の条項はお金の約束で、送る国が約束の通貨を持ち、送金を命令する必要があります。別の命令で送る品物の援助も、受け取る国の市場に出ます。"
@@ -16317,8 +16341,8 @@ msgid "為替と国際収支（レートごとに前のターンに市場で売�
 msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change). How exchange rates work is in guide(which=fx))"
 
 #: server/templates/web/finance.html:16
-msgid "為替と融通の残り"
-msgstr "Remaining Foreign Exchange and swaps"
+msgid "為替の画面へ"
+msgstr "To the foreign exchange screen"
 
 #: server/templates/web/fx.html:93
 msgid "為替と資本取引の政策"
@@ -16927,6 +16951,10 @@ msgstr "View items before and after in the industry chain"
 msgid "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とその理由も見られます。"
 msgstr "On the industry chain screen, a list of items in shortage and the number of turns continuing for each item are shown. Producing facilities, stopped facilities and their reasons can also be seen."
 
+#: server/templates/web/island_home.html:22
+msgid "産業の鎖へ"
+msgstr "To the industry chains"
+
 #: server/web/overview.py:939
 #: server/web/todo.py:232
 msgid "産業の鎖を見る"
@@ -17215,8 +17243,8 @@ msgid "発電は {left}% 売れ残っています"
 msgstr "{left}% of generated power is going unsold"
 
 #: server/web/views.py:779
-msgid "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「送電線の敷設」と、インフラの工事の「送電線」は同じ物です）。"
-msgstr "It is not connected to a power grid with a power plant. Connect it by laying power lines (\"Build Power Lines\" on the map and \"Power Lines\" in infrastructure works are the same thing)."
+msgid "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「インフラの工事」で種類の「送電線」を選びます）。"
+msgstr "It is not connected to a power grid with a power plant. Connect it by laying power lines (choose \"Infrastructure Works\" on the map and pick the \"Power Lines\" type)."
 
 #: server/templates/web/help.html:295
 msgid "発電所のない送電網にある施設は「送電網につながっていません」と表示されます。"
@@ -18804,8 +18832,8 @@ msgid "自国のどのページにも上に出る帯。押すと命令の列の�
 msgstr "A band shown at the top of every page of your own country. Pressing it goes to the order queue page, where you can reorder, cancel and see results up to the previous turn"
 
 #: server/templates/web/world.html:36
-msgid "自国の命令の列"
-msgstr "Your own country's order queue"
+msgid "自国の命令の列へ"
+msgstr "To your own country's order queue"
 
 #: server/templates/web/help.html:3770
 msgid "自国の地図でミサイル基地のマスを選び、相手の島の地図へ進んで、狙うマスを押します。数と基地を確かめてから命令に追加してください。"
@@ -19043,6 +19071,10 @@ msgstr "If a ship shortage continues, the shipping business buys Transport Ships
 #: server/templates/web/trade.html:30
 msgid "船と港"
 msgstr "Ships and ports"
+
+#: server/templates/web/trade.html:35
+msgid "船と港へ"
+msgstr "To ships and ports"
 
 #: server/templates/web/help.html:1846
 msgid "船と運び方"
@@ -20168,7 +20200,7 @@ msgid "警察署は「治安費」で警察官を雇います。建物だけで�
 msgstr "A Police Station hires police officers with the \"Public Order Budget.\" The building alone does not work, and the public order budget at founding is zero."
 
 #: server/templates/web/politics.html:98
-msgid "警察署は政府の建物と同じ作りの施設で、建設の欄から建てられます。住民 1000 人あたり %(n)s 人の警官がいれば、暴動の害の %(e)s%% を抑えます（人件費は予算の「治安」から）。報道と集会を制限・統制すると、政情がその分（+%(l)s・+%(c)s）上がりますが、不満がたまり、政情が暴動の境を切ると、たまった不満がまとめて噴き出します。議会のある体制（民主主義）では統制できません。"
+msgid "警察署は政府の建物と同じ作りの施設で、建設の欄から建てられます。住民 1,000 人あたり %(n)s 人の警官がいれば、暴動の害の %(e)s%% を抑えます（人件費は予算の「治安」から）。報道と集会を制限・統制すると、政情がその分（+%(l)s・+%(c)s）上がりますが、不満がたまり、政情が暴動の境を切ると、たまった不満がまとめて噴き出します。議会のある体制（民主主義）では統制できません。"
 msgstr "A police station is a facility built like a government building and can be built from the construction section. If there are %(n)s police officers per 1,000 residents, %(e)s%% of riot damage is suppressed (personnel costs come from the budget's \"Public Order\"). Restricting or controlling the press and assemblies raises stability by that amount (+%(l)s, +%(c)s), but frustration builds up, and when stability cuts below the riot threshold, the accumulated frustration erupts all at once. It cannot be controlled under regimes with a parliament (democracy)."
 
 #: server/templates/web/help.html:2940
@@ -20262,8 +20294,8 @@ msgid "財政で賃金と失業手当を調べる"
 msgstr "Check Wages and Unemployment Benefits in Finance"
 
 #: server/templates/web/island_home.html:21
-msgid "財政と失業手当"
-msgstr "Finance and unemployment benefits"
+msgid "財政と失業手当へ"
+msgstr "To finance and unemployment benefits"
 
 #: server/web/reports.py:224
 msgid "財政の収入（国債の発行を除く）"
@@ -20503,6 +20535,10 @@ msgstr "Lending"
 msgid "貸している額"
 msgstr "Amount Lent"
 
+#: server/templates/web/trade.html:28
+msgid "貸している額 %(c)s%(n)s"
+msgstr "Lent %(c)s%(n)s"
+
 #: server/web/display.py:1045
 msgid "貸し倒れ"
 msgstr "Loan Write-Off"
@@ -20602,10 +20638,6 @@ msgstr "Trade Overview"
 #: server/templates/web/trade_merchant.html:51
 msgid "貿易の概要へ"
 msgstr "To Trade Overview"
-
-#: server/templates/web/island_home.html:78
-msgid "貿易の画面"
-msgstr "Trade screen"
 
 #: server/web/todo.py:101
 #: server/web/todo.py:274
@@ -21402,8 +21434,8 @@ msgid "輸出入に入るのは、商社の貿易圏の売買、政府の二国�
 msgstr "Exports and imports include Trading Company bloc trading, government bilateral contracts, and trading with foreign merchants."
 
 #: server/templates/web/island_home.html:78
-msgid "輸出入の額の大きい上位の相手国です。今月の額・主な品目・全部の相手と経路ごとの内訳は"
-msgstr "The top partner countries by export and import value. This month's amounts, main goods, and the breakdown for all partners and by route are on"
+msgid "輸出入の額の大きい上位の相手国です。今月の額・主な品目・全部の相手と経路ごとの内訳は貿易の画面にあります。"
+msgstr "The top partner countries by export and import value. This month's amounts, main goods, and the breakdown for all partners and by route are on the Trade screen."
 
 #: server/templates/web/help.html:2083
 #: server/templates/web/trade_contracts.html:185
@@ -23067,8 +23099,8 @@ msgid "電力が余っているのに電気料金が高く、買うと採算が�
 msgstr "A facility that, even though electricity is surplus, did not buy because electricity charges are high and buying would not pay is shown as \"Electricity charges are high and it does not pay,\" and a facility that bought less than needed because it lacked money is shown as \"Not enough money to buy electricity.\""
 
 #: server/templates/web/help.html:279
-msgid "電力が供給されるのは、発電所のある送電網につながった施設と町だけです。施設と町のマスはそのまま送電網の節になり、ほかのマスは送電線の整備度が30%%以上でつながります（送電線は、地図の「送電線の敷設」でも、インフラの工事の「送電線」でも引けます。同じ物です）。上下左右につながったまとまりが、1つの送電網です。"
-msgstr "Electricity is supplied only to facilities and towns connected to a Power Grid with a power plant. Facility and town tiles themselves become Power Grid nodes, and other tiles connect if their Power Lines development level is 30%% or more (lay power lines with \"Build Power Lines\" on the map or \"Power Lines\" in infrastructure works; they are the same thing). A connected cluster joined up, down, left, and right is one Power Grid."
+msgid "電力が供給されるのは、発電所のある送電網につながった施設と町だけです。施設と町のマスはそのまま送電網の節になり、ほかのマスは送電線の整備度が30%%以上でつながります（送電線は、地図の「インフラの工事」で種類の「送電線」を選んで引きます）。上下左右につながったまとまりが、1つの送電網です。"
+msgstr "Electricity is supplied only to facilities and towns connected to a Power Grid with a power plant. Facility and town tiles themselves become Power Grid nodes, and other tiles connect if their Power Lines development level is 30%% or more (lay power lines by choosing \"Infrastructure Works\" on the map and picking the \"Power Lines\" type). A connected cluster joined up, down, left, and right is one Power Grid."
 
 #: server/templates/web/help.html:290
 msgid "電力が届かないときの表示"

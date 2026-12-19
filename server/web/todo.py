@@ -406,9 +406,10 @@ def _contracts(
                 partner=c["partner_name"],
                 side=c["side_name"],
                 good=c["good_name"],
-                quantity=f"{c['quantity']:,g}",
+                quantity=display.exact_number_text(c["quantity"]),
                 unit=c["unit"],
-                price=f"{display.currency_prefix(c['currency_symbol'])}{c['price']:,g}",
+                price=display.currency_prefix(c["currency_symbol"])
+                + display.exact_number_text(c["price"]),
             ),
             url,
             gettext("契約のタブへ"),

@@ -486,6 +486,7 @@ def trade_data(
     ]
     data["policy"] = policy_view(world, here, islands)
     data["overview"] = overview(data, stats, currency)
+    data["overview"]["swap"] = swap_room(here, config)
     data["orders"] = trade_orders(island)
     # いますべきこと（ホームの今月すべきことの貿易の行。overview は todo を通してこのモジュールを
     # 読むので、ここで読む）
@@ -1648,6 +1649,25 @@ def foreign_bond_rows(
             slot[k] += r[k]
     order = {ledger.GOV: 0, ledger.CB: 1, abroad.BANKS: 2}
     return sorted(merged.values(), key=lambda r: (order[r["holder"]], r["issuer"]))
+
+
+def swap_room(here: IslandState, config: Any) -> dict[str, Any]:
+    """貿易の概要に出す中央銀行どうしの融通の残り（W-343。為替のタブの頭の「中央銀行どうしの
+    融通の残り」と同じ数）: 借りている額・まだ借りられる額（GDP の記録がなければ None で上限
+    なし）・借りられる限度額・貸している額。どれも自国通貨。"""
+    borrowed = swap.debt_value(here)
+    room = swap.quota_room(here, config)
+    lent = sum(
+        fxrates.to_own(here, int(key), amount)
+        for key, borrowers in swap.lent(here).items()
+        for amount in borrowers.values()
+    )
+    return {
+        "borrowed": borrowed,
+        "room": room,
+        "limit": borrowed + room if room is not None else None,
+        "lent": lent,
+    }
 
 
 def swap_view(

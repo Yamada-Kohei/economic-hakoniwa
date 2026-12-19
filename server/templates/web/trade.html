@@ -21,29 +21,34 @@
       {% with o=trade.overview %}
       <table class="info trade-overview">
         <tr><th>{% translate "入っている貿易圏" %}</th>
-          <td>{% for b in o.blocs %}<a href="{% url 'trade_blocs' island.id %}#blocs">{{ b.name }}</a>{% if b.is_rep %} {% translate "（代表）" %}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}<span class="warning">{% translate "どの貿易圏にも入っていません" %}</span>{% if mine %} <a href="{% url 'trade_blocs' island.id %}#other-blocs">{% translate "入れる圏を見る" %}</a>{% endif %}{% endfor %}</td></tr>
+          <td>{% for b in o.blocs %}<a href="{% url 'trade_blocs' island.id %}#blocs">{{ b.name }}</a>{% if b.is_rep %} {% translate "（代表）" %}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}<span class="warning">{% translate "どの貿易圏にも入っていません" %}</span>{% if mine %} <a class="go" href="{% url 'trade_blocs' island.id %}#other-blocs">{% translate "入れる圏を見る" %} →</a>{% endif %}{% endfor %}</td></tr>
         {% for row in o.rows %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
+        {% if mine and o.swap %}{% with w=o.swap c=currency|currency_prefix %}
+        <tr id="swap-summary"><th>{% translate "中央銀行どうしの融通" %}</th>
+          <td>{% blocktranslate with b=w.borrowed|floatformat:"0g" %}借りている額 {{ c }}{{ b }}{% endblocktranslate %}{% translate "・" %}{% if w.room is None %}<span class="muted">{% translate "まだ GDP の記録がなく、上限はありません" %}</span>{% else %}<span{% if w.room <= 0 %} class="warning"{% endif %}>{% blocktranslate with r=w.room|floatformat:"0g" l=w.limit|floatformat:"0g" %}まだ借りられる額 {{ c }}{{ r }}（限度額 {{ c }}{{ l }}）{% endblocktranslate %}</span>{% endif %}{% if w.lent %}{% translate "・" %}{% blocktranslate with n=w.lent|floatformat:"0g" %}貸している額 {{ c }}{{ n }}{% endblocktranslate %}{% endif %}
+            <a class="go" href="{% url 'island_fx' island.id %}#swap-room">{% translate "為替の画面へ" %} →</a></td></tr>
+        {% endwith %}{% endif %}
         {% if mine %}
         {% with s=o.shipments %}
         <tr><th>{% translate "運ぶ途中の荷" %}</th>
-          <td>{% if s.count %}{% blocktranslate with e=s.export_tons|floatformat:"-1g" i=s.import_tons|floatformat:"-1g" n=s.count %}輸出 {{ e }} トン・輸入 {{ i }} トン（{{ n }} 件）{% endblocktranslate %}{% else %}<span class="muted">{% translate "ありません" %}</span>{% endif %}
-            <a href="{% url 'trade_fleet' island.id %}#fleet">{% translate "船と港" %}</a></td></tr>
+          <td>{% if s.count %}{% blocktranslate with e=s.export_tons|qty i=s.import_tons|qty n=s.count %}輸出 {{ e }} トン・輸入 {{ i }} トン（{{ n }} 件）{% endblocktranslate %}{% else %}<span class="muted">{% translate "ありません" %}</span>{% endif %}
+            <a class="go" href="{% url 'trade_fleet' island.id %}#fleet">{% translate "船と港へ" %} →</a></td></tr>
         {% endwith %}
         {% with c=o.contracts %}
         <tr><th>{% translate "二国間契約" %}</th>
           <td>{% blocktranslate with n=c.active %}有効 {{ n }} 件{% endblocktranslate %}{% if c.offered %}・<strong class="warning">{% blocktranslate with n=c.offered %}相手からの申し込み {{ n }} 件{% endblocktranslate %}</strong>{% endif %}{% if c.waiting %}・{% blocktranslate with n=c.waiting %}相手の返事待ち {{ n }} 件{% endblocktranslate %}{% endif %}{% if c.short %}・<span class="warning">{% blocktranslate with n=c.short %}直近に届けきれなかった {{ n }} 件{% endblocktranslate %}</span>{% endif %}
-            <a href="{% url 'trade_contracts' island.id %}#contracts">{% translate "契約の一覧" %}</a></td></tr>
+            <a class="go" href="{% url 'trade_contracts' island.id %}#contracts">{% translate "契約の一覧へ" %} →</a></td></tr>
         {% endwith %}
         {% endif %}
         <tr><th>{% translate "入札" %}</th>
           <td>{% blocktranslate with n=trade.tenders.open|length %}受付中 {{ n }} 件{% endblocktranslate %}
             {% if mine %}{% if o.tenders.bid %}{% blocktranslate with n=o.tenders.bid %}・札を入れた入札 {{ n }} 件{% endblocktranslate %}{% endif %}{% if o.tenders.to_decide %} <strong class="warning">{% blocktranslate with n=o.tenders.to_decide %}罰金を決める契約 {{ n }} 件{% endblocktranslate %}</strong>{% endif %}{% endif %}
-            <a href="{% url 'trade_contracts' island.id %}#tenders">{% translate "入札の一覧" %}</a></td></tr>
+            <a class="go" href="{% url 'trade_contracts' island.id %}#tenders">{% translate "入札の一覧へ" %} →</a></td></tr>
         {% for row in stats %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
       </table>
       {% endwith %}
       {% if mine and not trade.todo %}<p class="muted">{% translate "いま貿易で急いですることはありません。" %}</p>{% endif %}
-      {% if not stats %}
+      {% if not stats and not trade.overview.rows %}
       <p class="muted">{% translate "未集計です。" %}</p>
       {% endif %}
     </section>

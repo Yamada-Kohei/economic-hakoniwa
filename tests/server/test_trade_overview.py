@@ -121,15 +121,22 @@ def test_overview_first_and_details_in_tabs(world):
 
 def test_overview_stats_are_rows_of_the_overview_table(world):
     """貿易の数（統計の行）は概要の表の行として出し、別の表やアコーディオンに分けない。
-    統計が無いときは「未集計です。」の注記だけを残す。"""
+    統計が無いときは「未集計です。」の注記だけを残す。上の概要の行（輸出・輸入・貿易収支）は、
+    下の統計の行に 2 度は出さない（W-343。前は同じ表に同じ行が 2 度出ていた）。"""
     owner, island, _, _ = _world_with_offer(world)
-    page = _client(owner).get(f"/islands/{island.id}/trade/").content.decode()
+    _stats(island, world.turn - 1, {"trade.tariffs": 300, "ships": 2})
+    browser = _client(owner)
+    page = browser.get(f"/islands/{island.id}/trade/").content.decode()
     overview = _section(page, "trade-overview")
     assert overview.count("<table") == 1 and "<details" not in overview
     assert "貿易の数をすべて見る" not in page and "未集計です。" not in overview
     table = re.search(r'<table class="info trade-overview">.*?</table>', overview, re.S).group(0)
-    # 圏の行・概要の行（輸出・輸入・収支）・荷の行・契約の行のあとに、統計の行が続く
+    # 圏の行・概要の行（輸出・輸入・収支）・荷の行・契約の行・入札の行のあとに、統計の行が続く
     assert table.count("<tr>") >= 9
+    rows = browser.get(f"/api/islands/{island.id}/trade").json()["overview"]["rows"]
+    assert len(rows) == 3
+    for row in rows:
+        assert table.count(f"<tr><th>{row['label']}</th>") == 1, row["label"]
 
 
 def test_what_to_do_now_is_the_home_todo_trade_rows(world):
