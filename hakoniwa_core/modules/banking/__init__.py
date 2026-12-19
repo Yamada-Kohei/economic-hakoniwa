@@ -62,10 +62,11 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import add_income, layer_of, owners_spare
 from hakoniwa_core.economy.prices import variable_profit
-from hakoniwa_core.economy.start import next_payments
+from hakoniwa_core.economy.start import next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, Loan, LogEntry
 from hakoniwa_core.trade import is_trader, traders
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
 
@@ -413,7 +414,14 @@ class Banking(IslandStage):
                 continue
             self._walled = 0
             trader_planned = planned and (imports == 0 or traders.is_planned(island))
-            short = self._borrow(island, ctx, f, short, lent, trader_planned)
+            # 民営の海運業の船の代金（前注文の払いと市場で買う船）は、運転資金で借りずに持ち主の
+            # 出資で賄う（FX-103。運転資金は 6 ターンで返す借りで、審査は元金の返済を見ないため、
+            # 運賃の稼ぎで返せない船の代金を借りて遅れ、倒れていた）
+            ships = 0
+            if ship_orders.owner_funded(ctx.config, f):
+                ships = min(short, ships_to_buy(island, ctx.config, f))
+            if short > ships:
+                short = self._borrow(island, ctx, f, short - ships, lent, trader_planned) + ships
             if imports > 0 and short > 0 and self._walled > 0:
                 # 銀行の体力（自己資本比率・大口融資の規制・新しく貸さない期間）で借りきれなかった
                 # （FX-62 の取り逃した儲けに数えない）
@@ -433,6 +441,10 @@ class Banking(IslandStage):
                 # 利益を見ずに出資する（回6・FX-60）
                 payer = Payer(owner)
                 self._top_up(island, ctx, f, owner, short)
+                if owner == household(OWNERS) and ship_orders.owner_funded(ctx.config, f):
+                    # 船の代金を借りずに出資で賄う海運業（FX-103）には、資産を持つ層は暮らしの
+                    # 分を残して出す（FM-58。注文の前に見た持ち主の出せるお金と同じ物差し）
+                    short = min(short, owners_spare(island, ctx.defs, ctx.config))
             else:
                 continue
             self._inject(island, f, payer, short)
