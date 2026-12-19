@@ -15,6 +15,7 @@
 悪い向きに 2.5 を超えたら「変動の外」（fail、1 件ずつ見る）。超えず、幅が上限以内なら「受け入れ」（pass）、
 上限を超えたら「見分けられない」（hold、会議へ）。判定は 8 本ずつで出す。悪い向きの差 = 差 × 悪い向き
 （①④ は 差、⑤ は 切 − 入）。⑤ の和は、組ごとに 8 本ずつの 16 本ともに数のある島で、3 通りとも同じ島を使う。
+16 本のどれかに数の無い島があれば、組・島・数の無い本を表に書く（無ければ書かない）。
 
 ■ 割れ（有利な方を採らず会議に戻す、hold）の決め方（司会の答えと #9239）
 - 0.202 を両側から抜いた 7 本ずつ: 判定が 8 本ずつと違えば割れ。
@@ -343,6 +344,18 @@ def build_data(base: dict[str, Any], new: dict[tuple[str, str, str], dict]) -> d
 def _fx_islands(d: dict[str, Any], values: tuple[str, ...]) -> list[str]:
     runs = [d["on"][v] for v in values] + [d["off"][v] for v in values]
     return sorted(set.intersection(*(set(r["fx"]) for r in runs)), key=int)
+
+
+def fx_dropped(data: dict[str, dict[str, Any]]) -> list[tuple[str, list[str], dict[str, list[str]]]]:
+    """⑤ の和で外した島: 組の 16 本のどれかに数が無い島と、数の無い本（無ければ空）。"""
+    out = []
+    for pk in PAIRS:
+        runs = {f"{'入' if side == 'on' else '切'} {SPEED[v]}": set(data[pk][side][v]["fx"])
+                for side in ("on", "off") for v in ALL8}
+        gone = sorted(set.union(*runs.values()) - set.intersection(*runs.values()), key=int)
+        if gone:
+            out.append((pk, gone, {i: [name for name, isl in runs.items() if i not in isl] for i in gone}))
+    return out
 
 
 def _value(rec: dict[str, Any], key: str, islands: list[str]) -> float:
@@ -675,6 +688,16 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         res, final, info = judge3(data, m)
         keep_res[m["id"]] = (res, final, info)
         _versions_md(md, m, res, final, info)
+    dropped = fx_dropped(data)
+    if dropped:
+        md.append("⑤ の和で外した島（組の 16 本のどれかに数が無く、3 通りとも比べに入れなかった島）:")
+        md.append("")
+        md.append("| 組 | 外した島 | 数の無い本 |")
+        md.append("|---|---|---|")
+        for pk, gone, missing in dropped:
+            for i in gone:
+                md.append(f"| {pk} | {i} | {'・'.join(missing[i])} |")
+        md.append("")
 
     # ① 推し
     md.append("### ① 推しの線: 銀行の破綻の数と、規制の下限を下回った銀行の月の数")
@@ -738,6 +761,9 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         elif m["id"] == "w203-j2-fx":
             extra = (f"本人が線を替えるなら（推し、新しい 4 つの値）: {fx_new_word}（中央値 {_num(f4['median'], 3)}、"
                      f"島 {f4['n']}、合計比 {_num(f4['sum_ratio'], 3)} は参考）")
+            if dropped:
+                extra += "。16 本のどれかに数が無く和から外した島: " + "・".join(
+                    f"{pk} の島 {','.join(gone)}" for pk, gone, _missing in dropped)
         else:
             extra = (f"本人が線を替えるなら（推し）: 1 件ずつ自然か不具合かを見る（件数は新しい 4 つの値で 入 "
                      f"{tot4['on']}・切 {tot4['off']}）")
