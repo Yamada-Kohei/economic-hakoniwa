@@ -1,0 +1,181 @@
+{
+ "name": "w352-quota-dig-1219",
+ "commit": "00a30b764a41efb952afbdbfba3164267212695a",
+ "pool": "any",
+ "files": [
+  "w352_quota_dig.py",
+  "w352_measure.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w352q-off-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-off-small-s2"
+   ],
+   "summary": [
+    "w352q-off-small-s2.json",
+    "w352q-off-small-s2.w352.json",
+    "w352q-off-small-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-on-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-on-small-s2"
+   ],
+   "summary": [
+    "w352q-on-small-s2.json",
+    "w352q-on-small-s2.w352.json",
+    "w352q-on-small-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-off-plan-s4"
+   ],
+   "summary": [
+    "w352q-off-plan-s4.json",
+    "w352q-off-plan-s4.w352.json",
+    "w352q-off-plan-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-on-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-on-plan-s4"
+   ],
+   "summary": [
+    "w352q-on-plan-s4.json",
+    "w352q-on-plan-s4.w352.json",
+    "w352q-on-plan-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-off-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-off-plan-s2"
+   ],
+   "summary": [
+    "w352q-off-plan-s2.json",
+    "w352q-off-plan-s2.w352.json",
+    "w352q-off-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-on-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-on-plan-s2"
+   ],
+   "summary": [
+    "w352q-on-plan-s2.json",
+    "w352q-on-plan-s2.w352.json",
+    "w352q-on-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-off-open-s2"
+   ],
+   "summary": [
+    "w352q-off-open-s2.json",
+    "w352q-off-open-s2.w352.json",
+    "w352q-off-open-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352q-on-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352q-on-open-s2"
+   ],
+   "summary": [
+    "w352q-on-open-s2.json",
+    "w352q-on-open-s2.w352.json",
+    "w352q-on-open-s2.dig.json"
+   ],
+   "large": []
+  }
+ ]
+}
