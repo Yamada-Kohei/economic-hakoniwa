@@ -69,7 +69,11 @@ orders:
   # 最低 base_admin_power、最大 max_admin_power。命令ごとの消費は orders.yaml の admin_cost。
   base_admin_power: 1   # どの国でも1ターンに実行できる命令の数
   max_admin_power: 5    # 強大な国でもこれまで
-  max_queue: 30         # 前もって並べておける命令の数
+  # 前もって並べておける命令の数（命令の列の上限。OV-30・W-350）は、次のターンの行政力の queue_months
+  # か月分で、少なくとも base_queue 件。1ターンに実行できる数（行政力）は変えず、使い残しもためない
+  # （2026-11-13 本人）。並べておける予定の数だけを行政力に合わせる。更新が4時間おきなら12か月分は2日分
+  base_queue: 30        # どの国でも前もって並べておける命令の数（行政力が低くてもこれだけは並べられる）
+  queue_months: 12      # 行政力の何か月分まで並べておけるか（1年分）
 
 world:
   cells_per_island: 2   # 世界マップの区画数は島数のおよそこの倍
