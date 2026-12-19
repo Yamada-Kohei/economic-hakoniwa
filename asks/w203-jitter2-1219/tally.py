@@ -42,7 +42,10 @@
     ある島、切の平均が 0 の島は別に数える）の 10 組を通した中央値が 0.85 以上。0.85 の出どころ: 12-15 の線
     （島ごとの比の中央値と合計比がどちらも 0.85 以上）の中央値の半分をそのまま残す。合計比と比の低い島は参考。
   - ④ firm_cascade 新しい線: 件数をやめ、1 件ずつ自然か不具合かを見る（12-01 の本人の決まり）。集計では
-    決めない（verdict は hold、新しい 4 つの値の本ごとの件数を並べる）。
+    決めない。司会の答え: 新しい 4 つの値の入の側に 1 件でもあれば hold（1 件ずつ見終わるまで全体も保留）、
+    1 件も無ければ pass（見る件が無い）。見るのは入の側のすべての件で、種・島・発端の企業で切の側と突き合わせて
+    「入だけ」「両方」に分け、#9166 の 5 つに分ける。表には本ごとの件数と、件ごとの組・値・島・ターン・発端の
+    企業（.json の collapse.found）と、切の側の同じ島の件の機械の下見を並べる。
 
 ■ 倒産の割合（#9237 の 2。小売が変動の外のときに見る物。新しい 4 つの値で両側をそろえる）
 倒産の割合 = 店の倒産の数 ÷ 動いている店の延べ数（店 × 月。.dig-shops.json の run を足す）。T1〜240 と
@@ -52,7 +55,8 @@ T241 からに分ける。店の数の行 t はターン t の計算の前の数
 ■ 全部の線を保留にする時
 この回しの出力（.json・.w203.json・.dig-fac.json・.dig-shops.json）が欠けている、.json に digest か
 collapse.counts が無い、arm や price_speed が名前と違う、W-338・W-339 の切り替えか code_fingerprint が
-4 回目と違う、店の数がターンの数だけ無い、同じ組の 16 本の中に digest が同じ本がある。
+4 回目と違う、店の数がターンの数だけ無い、同じ組の 16 本の中に digest が同じ本がある、.json の collapse.found の
+firm_cascade の件の数が collapse.counts と違う。
 
 使い方:
     python tally.py --manifest MANIFEST.json --out OUT_DIR        （受付の集計）
@@ -215,6 +219,12 @@ def record(summary: dict[str, Any], probe: dict[str, Any], fac: dict[str, Any],
         "firm_cascade": int(counts.get("firm_cascade", 0)),
         "stockout": int(counts.get("stockout", 0)),
         "fx": fx,
+        # 連鎖倒産の件（関門の数え方で島ごとに 1 件）: [島, 始まったターン, 当たったターンの数, 企業（多い順）]
+        "fc_events": [
+            [int(e.get("island")), int(e.get("first")), int(e.get("turns", 0)), list(e.get("what") or [])]
+            for e in (summary["collapse"].get("found") or [])
+            if isinstance(e, dict) and e.get("kind") == "firm_cascade"
+        ],
     }
     if shops is not None:
         rec["shops"] = shop_counts(shops)
@@ -320,6 +330,9 @@ def checks(base: dict[str, Any], new: dict[tuple[str, str, str], dict]) -> list[
                         problems.append(f"{name}: {k} が 4 回目の同じ側と違う（{r[k]} と {ref[side]['2000'][k]}）")
                 if r["code_fingerprint"] != fp:
                     problems.append(f"{name}: code_fingerprint が 4 回目と違う")
+                if len(r["fc_events"]) != r["firm_cascade"]:
+                    problems.append(f"{name}: collapse.found の firm_cascade の件の数（{len(r['fc_events'])}）が "
+                                    f"collapse.counts（{r['firm_cascade']}）と違う")
                 if r["digest"] in seen:
                     problems.append(f"{name}: digest が {seen[r['digest']]} と同じ（揺らしが当たっていない）")
                 seen.setdefault(r["digest"], f"{side}{v}")
@@ -446,6 +459,27 @@ def judge3(data: dict[str, dict[str, Any]],
         check = "8 本ずつが見分けられないので、そのまま保留（4 本ずつでは確かめない）"
     final = "split" if reasons else v8
     return res, final, {"check4": check, "reasons": reasons}
+
+
+def fc_on_events(data: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """新しい 4 つの値の入の側の連鎖倒産の件と、同じ組の切の側（新しい 4 つの値）の同じ島の件の機械の下見。"""
+    out = []
+    for pk in PAIRS:
+        offs = [(v, ev) for v in NEW4 for ev in data[pk]["off"][v].get("fc_events", [])]
+        for v in NEW4:
+            for island, first, turns, firms in data[pk]["on"][v].get("fc_events", []):
+                same_isl = [(vo, ev) for vo, ev in offs if ev[0] == island]
+                same_firm = [(vo, ev) for vo, ev in same_isl if set(ev[3]) & set(firms)]
+                if same_firm:
+                    hint = "両方の候補（同じ島・同じ企業）"
+                elif same_isl:
+                    hint = "同じ島（企業は違う）"
+                else:
+                    hint = "入だけの候補"
+                off_text = "；".join(f"{SPEED[vo]} T{ev[1]} {'・'.join(ev[3]) or '-'}" for vo, ev in same_isl) or "無し"
+                out.append({"pair": pk, "value": v, "island": island, "first": first, "turns": turns,
+                            "firms": firms, "off_text": off_text, "hint": hint})
+    return out
 
 
 def fx_median(data: dict[str, dict[str, Any]], values: tuple[str, ...]) -> dict[str, Any]:
@@ -774,8 +808,7 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         if any(on_c) or any(off_c):
             fc_rows.append((pk, on_c, off_c))
     if fc_rows:
-        md.append("新しい 4 つの値で連鎖倒産のあった組（本ごとの件数。並びは price_speed 0.1985・0.1995・0.2005・0.2015。"
-                  "1 件ずつは各本の .dig-fac.json を dig_analyze.py の cascade で見る）:")
+        md.append("新しい 4 つの値で連鎖倒産のあった組（本ごとの件数。並びは price_speed 0.1985・0.1995・0.2005・0.2015）:")
         md.append("")
         md.append("| 組 | 入 | 切 |")
         md.append("|---|---|---|")
@@ -784,6 +817,20 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         md.append("")
     else:
         md.append("新しい 4 つの値では、入にも切にも連鎖倒産は無かった。")
+        md.append("")
+    fc_events = fc_on_events(data)
+    if fc_events:
+        md.append(f"1 件ずつ見る件（新しい 4 つの値の入の側のすべて、{len(fc_events)} 件）。件は関門の数え方で島ごとに 1 件"
+                  "（始まったターンと当たったターンの数、企業は多い順に 5 つまで）。種・島・発端の企業で切の側と突き合わせて"
+                  "「入だけ」「両方」に分け、#9166 の 5 つ（自然な動き・不具合・集計の見かけ・時点のずれ・原因未確定）に"
+                  "分ける。右の 2 列は、同じ組の切の側（新しい 4 つの値）の同じ島の件を機械で並べた下見で、分けた結果では"
+                  "ない。中身は各本の .dig-fac.json を dig_analyze.py の cascade で見る。")
+        md.append("")
+        md.append("| 組 | 値 | 島 | ターン | 発端の企業 | 切の側の同じ島（値・ターン・企業） | 下見 |")
+        md.append("|---|---|---|---|---|---|---|")
+        for ev in fc_events:
+            md.append(f"| {ev['pair']} | {SPEED[ev['value']]} | {ev['island']} | T{ev['first']} から {ev['turns']} ターン | "
+                      f"{'・'.join(ev['firms']) or '-'} | {ev['off_text']} | {ev['hint']} |")
         md.append("")
 
     # 前の線（参考）
@@ -811,10 +858,15 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
             if dropped:
                 head += "。外した島: " + "・".join(
                     f"{dd['pair']} の島 {','.join(dd['gone'])}" for dd in dropped)
+        elif tot4["on"] == 0:
+            verdict = "pass"
+            head = (f"{who}: 件数をやめ、1 件ずつ自然か不具合かを見る。新しい 4 つの値の入の側に連鎖倒産が無く、"
+                    f"見る件が無い（合格、司会の答え）。切の側は {tot4['off']} 件")
         else:
             verdict = "hold"
-            head = (f"{who}: 件数をやめ、1 件ずつ自然か不具合かを見る。集計では決めない（保留）。新しい 4 つの値で "
-                    f"入 {tot4['on']}・切 {tot4['off']} 件（本ごとは table.md）")
+            head = (f"{who}: 件数をやめ、1 件ずつ自然か不具合かを見る。新しい 4 つの値の入の側の {tot4['on']} 件"
+                    f"（切の側 {tot4['off']} 件）を 1 件ずつ見終わるまで保留（件ごとの組・値・島・ターン・発端の企業は"
+                    "table.md）")
         lines_out.append({
             "id": m["id"],
             "verdict": verdict,
