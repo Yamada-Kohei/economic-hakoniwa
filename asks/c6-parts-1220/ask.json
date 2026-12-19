@@ -1,0 +1,102 @@
+{
+ "name": "c6-parts-1220",
+ "commit": "ee3b9787afbe907b01eb00f201a4f8d5676f874d",
+ "pool": "any",
+ "files": [
+  "c6_parts.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "c6pa-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "c6pa-plan-s1"
+   ],
+   "summary": [
+    "c6pa-plan-s1.json",
+    "c6pa-plan-s1.parts.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6pa-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "c6pa-plan-s3"
+   ],
+   "summary": [
+    "c6pa-plan-s3.json",
+    "c6pa-plan-s3.parts.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6pa-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "c6pa-plan-s4"
+   ],
+   "summary": [
+    "c6pa-plan-s4.json",
+    "c6pa-plan-s4.parts.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6pa-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "c6pa-open-s1"
+   ],
+   "summary": [
+    "c6pa-open-s1.json",
+    "c6pa-open-s1.parts.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "c6pa-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "c6pa-independent-s1"
+   ],
+   "summary": [
+    "c6pa-independent-s1.json",
+    "c6pa-independent-s1.parts.json"
+   ],
+   "large": []
+  }
+ ]
+}
