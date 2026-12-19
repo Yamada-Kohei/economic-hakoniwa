@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block title %}{{ thread.title }} - {{ thread.board.name }}{% endblock %}
+{% block meta_description %}{% blocktranslate with board=thread.board.name title=thread.title %}経済版箱庭諸国の掲示板「{{ board }}」のスレッド「{{ title }}」です。{% endblocktranslate %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/board.css' %}">
 <div class="board-page bthread" data-thread="{{ thread.id }}">

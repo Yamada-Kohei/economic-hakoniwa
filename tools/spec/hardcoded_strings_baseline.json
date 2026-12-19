@@ -21,7 +21,7 @@
    "server/letters": 70,
    "server/orders": 26,
    "server/settings.py": 7,
-   "server/turns": 75,
+   "server/turns": 76,
    "server/web": 1446,
    "server/world": 146
   },
@@ -31,7 +31,7 @@
    "board": 1,
    "hall": 5,
    "letters": 1,
-   "web": 52,
+   "web": 53,
    "（直下）": 1
   }
  },
@@ -196,7 +196,7 @@
    "server/turns/management/commands/run_turn.py": 3,
    "server/turns/migrations/0001_initial.py": 9,
    "server/turns/models.py": 9,
-   "server/turns/services.py": 28,
+   "server/turns/services.py": 29,
    "server/web/admin.py": 1,
    "server/web/api.py": 20,
    "server/web/apps.py": 1,
@@ -266,7 +266,7 @@
    "server/templates/web/politics.html": 1,
    "server/templates/web/report_header.html": 1,
    "server/templates/web/todo_rows.html": 1,
-   "server/templates/web/top.html": 2,
+   "server/templates/web/top.html": 3,
    "server/templates/web/trade.html": 5,
    "server/templates/web/trade_blocs.html": 2,
    "server/templates/web/trade_fleet.html": 1,
@@ -275,10 +275,10 @@
   }
  },
  "totals": {
-  "all": 3489,
+  "all": 3491,
   "js": 528,
-  "python": 2852,
-  "template": 109
+  "python": 2853,
+  "template": 110
  },
  "version": 1
 }

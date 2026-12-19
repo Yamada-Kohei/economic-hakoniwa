@@ -474,6 +474,16 @@ def steady(f: Facility) -> Facility:
     return replace(f, economy=economy)
 
 
+def supplied(f: Facility) -> Facility:
+    """燃料と肥料が手元に足りているとみた写し（燃料の手元の割合 FUEL_SHARE と肥料の手元の割合
+    FERTILIZER_SHARE を外す。recipe_of の fuelled=False と同じ作り方になる。機械の傷みはそのまま）。
+    燃料と肥料に払える値段の見込みに使う（prices.input_limit。掲示板 t/25 #133）。"""
+    if FUEL_SHARE not in f.economy and FERTILIZER_SHARE not in f.economy:
+        return f
+    economy = {k: v for k, v in f.economy.items() if k not in (FUEL_SHARE, FERTILIZER_SHARE)}
+    return replace(f, economy=economy)
+
+
 def grow_turns(defs: Defs, kind: str, recipe: str) -> int:
     """作り方 recipe の作物が蒔いてから収穫まで育つターン数（育つ期間のない作り方は 0）。"""
     return int(defs.facilities[kind]["recipes"][recipe].get("grow_turns", 0))

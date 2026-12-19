@@ -119,6 +119,8 @@ DB の表は、マス（`Tile`）・施設（`Facility`）・在庫（`Stock`、
 | `/help/hakoniwa/` | 従来の箱庭を遊んだ人向けの手引き（違いと読み替え。MCP の guide は which=hakoniwa） |
 | `/accounts/keys/` | AI 用の鍵を作る・取り消す（見出しの自分の名前から開く。鍵は作ったときに1度だけ見せる） |
 
+検索エンジン向けの `/robots.txt` と `/sitemap.xml` は画面ではなく、`server/web/sitemap.py` が返します（決まりは設計書 11 の UI-113）。
+
 画面の JavaScript は `server/static/js/` にあり、ビルドなしの ES モジュールです。
 `map/` が俯瞰図（`overlays/` に重ねて表示する情報を1ファイルずつ足せる）、`island/` がマスの情報と命令の列、
 `founding/` が建国の画面です。`chart/` は外部のライブラリを使わない小さな折れ線グラフ、`reports/` は
