@@ -207,7 +207,7 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
         if key in answered:
             continue  # 返事は 1 つの申し込みに 1 度（命令が行政力で繰り越されても、出し直さない）
         answered[key] = ctx.calendar.turn
-        terms = _terms_of(c, island.id)
+        terms = terms_of(c, island.id)
         verdict = judge(ctx, island, terms, memory)
         if verdict.answer == ACCEPT:
             if cost > 0 and room < cost:
@@ -254,7 +254,7 @@ def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Pro
         if key in answered:
             continue
         answered[key] = ctx.calendar.turn
-        terms = _terms_of(c, island.id)
+        terms = terms_of(c, island.id)
         new = replace(
             terms,
             qty=ch["qty"] if ch.get("qty") is not None else terms.qty,
@@ -726,14 +726,7 @@ def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
             continue
         partner = c["buyer"] if c["seller"] == island_id else c["seller"]
         if c.get("short_turn") == turn and c.get("short", 0) > 0:
-            why = c.get("short_why")
-            at_fault = (
-                c["seller"]
-                if why in ("goods", "port")
-                else c["buyer"]
-                if why in ("money", "fx", "ships")
-                else None
-            )
+            at_fault = fault_of(c)
             # 同じ契約の不足は 1 年に 1 度だけ数える（続けて届かない月を 1 つずつ数えると、1 つの
             # 契約のつまずきだけで取引をやめてしまう）
             key = str(c["id"])
@@ -743,6 +736,17 @@ def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
         if c.get("cancelled_by") == partner and c["id"] not in seen:
             seen.append(c["id"])
             grudges.setdefault(str(partner), []).append(turn)
+
+
+def fault_of(c: dict[str, Any]) -> int | None:
+    """契約の直近の不足が、どちらの国のせいか（不足のわけ goods・port は売る国、money・fx・ships は
+    買う国。封鎖・禁輸はどちらのせいでもなく None）。留守を預かる政府の返事（FX-100）も使う。"""
+    why = c.get("short_why")
+    if why in ("goods", "port"):
+        return c["seller"]
+    if why in ("money", "fx", "ships"):
+        return c["buyer"]
+    return None
 
 
 def _forget_old(ctx: Context, memory: dict) -> None:
@@ -794,7 +798,8 @@ def _find_contract(world: WorldState, contract_id: int) -> dict[str, Any] | None
     return next((c for c in _contracts(world) if c["id"] == contract_id), None)
 
 
-def _terms_of(c: dict[str, Any], island_id: int) -> Terms:
+def terms_of(c: dict[str, Any], island_id: int) -> Terms:
+    """契約 c の条件を、島 island_id の側から見た物（留守を預かる政府の返事 FX-100 も使う）。"""
     side = "buy" if c["buyer"] == island_id else "sell"
     partner = c["seller"] if side == "buy" else c["buyer"]
     return Terms(

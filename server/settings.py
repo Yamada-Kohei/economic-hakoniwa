@@ -40,6 +40,9 @@
 - HAKONIWA_LETTERS_PER_DAY: 1つの島が 24 時間に送れる手紙の数（既定 50。送りすぎの歯止め）
 - HAKONIWA_LETTERS_TO_UNOWNED: 持ち主のいない島（NPC ユーザー）にも公電を送れるか（既定 0。一人用の
   Steam 版だけ 1 にする。公開の世界では読む人がいないので送らせない。2026-12-05）
+- HAKONIWA_CARETAKER_UNOWNED: 持ち主のいない島に届いた二国間契約の申し込みに、留守を預かる政府が
+  返事をするか（既定 1。島を読むときに印 ext["unattended"] を付ける。設計書 FX-100。一人用の
+  Steam 版は持ち主のいない島を NPC ユーザーが動かし、返事の係がもう答えるので 0 にする。2026-12-19）
 - HAKONIWA_VAPID_PUBLIC_KEY / HAKONIWA_VAPID_PRIVATE_KEY: ブラウザ通知の鍵（未設定なら無効）
 - HAKONIWA_VAPID_CONTACT: 通知の連絡先（mailto: か https://ホスト名。末尾の / は送れない）
 - HAKONIWA_HALL_PER_DAY: 1つの島が 24 時間に国際会議場に出せる声明の数（既定 10。出しすぎの歯止め）
@@ -310,6 +313,7 @@ HAKONIWA_LOGIN_POST_WINDOW_SECONDS = int(os.environ.get("HAKONIWA_LOGIN_POST_WIN
 HAKONIWA_THROTTLE_KEEP_HOURS = int(os.environ.get("HAKONIWA_THROTTLE_KEEP_HOURS", "24"))
 HAKONIWA_LETTERS_PER_DAY = int(os.environ.get("HAKONIWA_LETTERS_PER_DAY", "50"))
 HAKONIWA_LETTERS_TO_UNOWNED = os.environ.get("HAKONIWA_LETTERS_TO_UNOWNED", "0") == "1"
+HAKONIWA_CARETAKER_UNOWNED = os.environ.get("HAKONIWA_CARETAKER_UNOWNED", "1") == "1"
 HAKONIWA_HALL_PER_DAY = int(os.environ.get("HAKONIWA_HALL_PER_DAY", "10"))
 HAKONIWA_BUG_REPORTS_PER_DAY = int(os.environ.get("HAKONIWA_BUG_REPORTS_PER_DAY", "10"))
 HAKONIWA_STEAM_REPORTS_PER_IP_DAY = int(os.environ.get("HAKONIWA_STEAM_REPORTS_PER_IP_DAY", "30"))

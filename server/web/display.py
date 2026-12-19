@@ -2443,6 +2443,38 @@ def warehouse_standing(island) -> dict[str, Any]:
     return out
 
 
+def _short_number(value: Any) -> str:
+    """量や値段を 3 けた区切りで。小数は末尾の 0 を落とす（1,000・0.05・38,000.5）。"""
+    if not _is_number(value):
+        return str(value)
+    if float(value).is_integer():
+        return f"{int(value):,}"
+    return f"{value:,.3f}".rstrip("0").rstrip(".")
+
+
+def standing_short(row: dict[str, Any]) -> str:
+    """市場の一覧に出す決まった売り買いの短い文（売る 1,000 トン・指値 38,000 など）。
+
+    row は warehouse_standing の 1 行（見せる単位）。一覧の欄が長く表が横に伸びていたので、
+    向き・量・指値と放出だけにし、残りのターンと前のターンの結果は資源のページで見る
+    （掲示板 t/25 #17・#23、倭国さんのまとめ Q.2086）。
+    """
+    defs = get_game().defs
+    good = row.get("good", "")
+    action = {
+        "buy": gettext("買う"),
+        "sell": gettext("売る"),
+        "reserve": gettext("備蓄"),
+    }.get(row.get("kind"), "")
+    unit = defs.unit_name(good, defs_lang(defs))
+    text = f"{action} {_short_number(row.get('quantity', 0))} {unit}"
+    if row.get("limit"):
+        text += gettext("・指値 {limit}").format(limit=_short_number(row["limit"]))
+    if row.get("release"):
+        text += gettext("・放出 {release}").format(release=_short_number(row["release"]))
+    return text
+
+
 def policy_view(island, mine: bool = True) -> dict[str, Any]:
     """島の今の政策（税率と失業手当は %、予算と最低賃金はお金）。命令の入力の初めの値に使う。"""
     policy = island.policy or {}
