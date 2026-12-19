@@ -489,28 +489,35 @@ def test_the_import_need_this_turn_is_the_first_turn_valued_at_the_bid(game, tra
     assert {c: sum(v) for c, v in now.items()} == step
 
 
-@pytest.mark.parametrize("switched_on", [False, True])
+@pytest.mark.parametrize(
+    ("switched_on", "due_first"), [(False, True), (True, True), (True, False), (False, False)]
+)
 def test_traders_get_this_turns_payment_only_when_switched_on(
-    game, traded, monkeypatch, switched_on
+    game, traded, monkeypatch, switched_on, due_first
 ):
     """fx.import_due_bid が入のときだけ、為替の段は商社の注文に、needs と同じ並びのこのターンに
-    払う分を渡す（政府と銀行には渡さない）。切なら今までどおり渡さない。"""
+    払う分を渡す（政府と銀行には渡さない）。切なら今までどおり渡さない。部分 2 の切り替え
+    fx.import_due_first は、import_due_bid が入のときだけ注文に渡る（切なら入と同じ既定の扱い）。"""
     monkeypatch.setitem(game.config.raw["fx"], "import_due_bid", switched_on)
+    monkeypatch.setitem(game.config.raw["fx"], "import_due_first", due_first)
     world = copy.deepcopy(traded)
     _importer(game, world)  # 輸入の見込みのある商社がなければ飛ばす
     calls = []
     original = trade_stage._Round._fx_orders
 
     def spy(island, book, entity, payer, currency, needs, *rest):
-        calls.append((entity, needs, rest[-1]))
+        calls.append((entity, needs, rest[-2], rest[-1]))
         return original(island, book, entity, payer, currency, needs, *rest)
 
     monkeypatch.setattr(trade_stage._Round, "_fx_orders", staticmethod(spy))
     _round(game, world)._fx()
-    given = [(entity, needs, now) for entity, needs, now in calls if now is not None]
+    given = [(entity, needs, now) for entity, needs, now, _ in calls if now is not None]
+    firsts = {first for *_, first in calls}
     if switched_on:
         assert given
         assert all(len(now) == len(needs) for _, needs, now in given)
         assert all(entity != ledger.GOV and not ledger.is_bank(entity) for entity, _, _ in given)
+        assert firsts == {due_first}
     else:
         assert not given
+        assert firsts == {True}
