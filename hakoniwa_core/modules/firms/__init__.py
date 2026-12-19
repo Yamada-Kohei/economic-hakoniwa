@@ -891,7 +891,8 @@ class EntryExit(IslandStage):
         壊す。売り値は差し押さえたときの帳簿の値打ちから firms.sale_cut_turns ごとに下げ、下限で
         止める（economy/receivership.py）。取り壊すのは、売れないまま、動かない・変動費の赤字が
         続く・直す採算の合わないまま設備が傷みきる、のどれかに当たったときだけ（動かしていない施設は動かない
-        ターンが続けば当たる）。"""
+        ターンが続けば当たる）。firms.receiver_awaits_cargo が入なら、運ぶ途中の荷のある商社は荷が
+        着いてから取り壊す（FM-83。_await_cargo）。"""
         config = ctx.config
         rates = freight_rates.facility_rates(island, ctx.defs, config)
         limits = receivership.limits_on(config)
@@ -913,12 +914,19 @@ class EntryExit(IslandStage):
             seized["price"] = receivership.price_at(
                 config, seized["book"], seized["since"], ctx.turn
             )
-            # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を持って
-            # いても取り壊す（在庫を売っている間は「動かない」に数えないので、止まったまま残りうる）
-            due = (
-                limits and not seized.get("run") and receivership.wound_up(config, seized, ctx.turn)
-            )
-            if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+            # 運ぶ途中の荷を待っている商社（FM-83）は、畳むと決めたので取り壊しの決まりを見直さない
+            if not trade_traders.awaiting_cargo(f):
+                # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を
+                # 持っていても取り壊す（在庫を売っている間は「動かない」に数えないので、止まった
+                # まま残りうる）
+                due = (
+                    limits
+                    and not seized.get("run")
+                    and receivership.wound_up(config, seized, ctx.turn)
+                )
+                if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+                    continue
+            if self._await_cargo(island, ctx, f):
                 continue
             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
             ship_orders.cancel_all(island, config, f)
@@ -936,6 +944,34 @@ class EntryExit(IslandStage):
             island.log.append(LogEntry("foreclosure_demolished", fac.where(f)))
             stats = island.stats
             stats["firms.demolished"] = stats.get("firms.demolished", 0) + 1
+
+    @staticmethod
+    def _await_cargo(island: IslandState, ctx: StageContext, f: Facility) -> bool:
+        """取り壊しの決まりに当たった管財人の商社に運ぶ途中の荷があれば、取り壊さずに着くのを待つか
+        （FM-83。W-351。firms.receiver_awaits_cargo が入のときだけ）。待つなら True。
+
+        商社は圏の市場で買った荷の代金を約定のときに払っているので、取り壊すと、払い済みの荷が
+        着いたときに受け取る商社がなく、代金なしで国の倉庫に入る（貸し手が荷の値打ちを失う）。
+        待ち始めたターンを差し押さえの記録に残し、新しい仕入れを止める（手元と着いた荷は売る）。
+        荷が 0 になるか、待ち始めてから firms.sale_turns たてば待たない（港の混みなどで着くのが
+        遅れても待ち続けない）。"""
+        config = ctx.config
+        if not config.get("firms.receiver_awaits_cargo") or not trade.is_trader(config, f):
+            return False
+        if trade_traders.cargo_in_transit(f) <= 0:
+            return False
+        seized = f.economy[SEIZED]
+        since = seized.get(trade_traders.AWAIT_CARGO)
+        if since is None:
+            seized[trade_traders.AWAIT_CARGO] = ctx.turn
+            trade_traders.stop_buying(f)
+            island.log.append(LogEntry("receivership_awaiting_cargo", fac.where(f)))
+            stats = island.stats
+            stats["firms.receiver_awaiting_cargo"] = (
+                stats.get("firms.receiver_awaiting_cargo", 0) + 1
+            )
+            return True
+        return ctx.turn - since < config.get("firms.sale_turns")
 
     # --- 民営工場の参入 ---------------------------------------------------------------
 
