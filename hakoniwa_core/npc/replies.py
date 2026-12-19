@@ -173,9 +173,10 @@ def _answers_waiting(island: IslandState) -> bool:
 
 def _in_admin_order(ctx: Context, proposals: list[Proposal]) -> list[Proposal]:
     """命令の列は行政力（1 ターンに 1〜5）の足りない所で止まり、後ろの命令はみな次の月へ回る。
-    そこで、行政力を使わない命令（断る・札）を先に、次に届いた申し込みへの答え（受ける・署名）、
-    最後に自分から始める申し込み（申し込み直し・自分の不足から・添え書きだけの変更の申し込み）の
-    順に並べる。行政力の足りない月に遅れるのは、自分から始める物にする。列に入れる側（Steam の
+    そこで、行政力を使わない命令（断る・札。2026-12-19 から受ける・変更を受けるも 0）を先に、次に
+    届いた申し込みへの答えで行政力を使う物（署名）、最後に自分から始める申し込み（申し込み直し・
+    自分の不足から・添え書きだけの変更の申し込み）の順に並べる。行政力の足りない月に遅れるのは、
+    自分から始める物にする。列に入れる側（Steam の
     npc.py・測りの台本）は、前の月から残った答えを今月の命令より先に置く（2026-12-05 の測りで、
     行政力 1 の島で「受ける」が残り、次の月の新しい命令に毎月先を越されて 2〜3 か月遅れた）。"""
 
@@ -190,10 +191,12 @@ def _in_admin_order(ctx: Context, proposals: list[Proposal]) -> list[Proposal]:
 
 
 def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int) -> list[Proposal]:
-    """届いた契約の申し込みに返事をする（古い申し込みから）。受けるには行政力が 1 要る（断るは 0）。
-    2 か月の行政力（room）を使い切ったら、残りは「事務の手が回らない」と断る（列で待たせ続けると、
-    行政力 1 の島に申し込みが重なった月に返事が 3 か月以上届かない。相手は申し込み直せる）。"""
+    """届いた契約の申し込みに返事をする（古い申し込みから）。受ける命令が行政力を使うときは、2 か月
+    の行政力（room）を使い切ったら、残りは「事務の手が回らない」と断る（列で待たせ続けると、行政力
+    1 の島に申し込みが重なった月に返事が 3 か月以上届かない。相手は申し込み直せる）。受ける命令の
+    行政力は定義データのとおりに見る（2026-12-19 から 0。FX-99。0 なら行政力では断らない）。"""
     out: list[Proposal] = []
+    cost = ctx.defs.orders.get("accept_contract", {}).get("admin_cost", 1)
     answered = memory["answered"]
     for c in _contracts(ctx.world):
         if c["state"] != "proposed" or island.id not in (c["seller"], c["buyer"]):
@@ -207,7 +210,7 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
         terms = _terms_of(c, island.id)
         verdict = judge(ctx, island, terms, memory)
         if verdict.answer == ACCEPT:
-            if room <= 0:
+            if cost > 0 and room < cost:
                 verdict = Verdict(
                     DECLINE,
                     gettext(
@@ -215,7 +218,7 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
                         "ください"
                     ),
                 )
-            room -= 1
+            room -= cost
         note = {"note": verdict.reason}
         if verdict.answer == ACCEPT:
             payload: dict[str, Any] = {"contract": c["id"], **note}

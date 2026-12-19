@@ -33,6 +33,11 @@
     <a href="{% url 'signup' %}">{% translate "登録して建国する" %}</a> ・ <a href="{% url 'login' %}">{% translate "ログイン" %}</a> ・ <a href="{% url 'help_start' %}">{% translate "初めての方へ（入門）" %}</a></p>
 {% endif %}
 
+<div class="discord-banner">
+  <span>{% translate "プレイヤー同士の交流はDiscordで" %}</span>
+  <a href="https://discord.gg/5RF7DXws7" target="_blank" rel="noopener">{% translate "Discordコミュニティ" %}</a>
+</div>
+
 {% if world %}
 {% if recent %}
 <div class="ticker" aria-hidden="true"><div class="ticker-line">{% for e in recent|slice:":3" %}【{{ e.name }}】{{ e.text }}　　{% endfor %}</div></div>
