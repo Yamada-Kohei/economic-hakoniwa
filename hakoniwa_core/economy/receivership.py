@@ -23,6 +23,15 @@
   上の元金の割合で分ける。差し押さえから firms.receiver_limits.loan_turns たっても返しきれないか、
   次の支払いに足りなければ、動かすのをやめて清算に移る（会社更生の廃止から破産へ）。動かさない
   施設は、取り壊す時（wind_up）までに売れなければ取り壊す。切なら前のまま。
+- 資金計画と、賃金を払えない管財の清算（BK-57・FM-79・FM-80。W-339。2026-12-19。歯止めが入で
+  firms.receiver_limits.budget も入のときだけ）: 作り方に産出のある施設は、次の雇用の段の初めに
+  何より先に払う差し押さえの後の未払いの賃金と税を、次の支払いに足した額（来月の資金計画）で見る。
+  足りない分は、期限の内で、審査に通り、枠に収まり、貸し手が全部を貸せるときだけ一度に貸し、一部
+  なら貸さない（一部だけ貸すと未払い賃金に消え、原料を買えない）。動かしている施設の余り（利子と
+  返済の元）と期限の判定も資金計画で見る。差し押さえの後の賃金か税を払えずに残し、全額を借りられ
+  ない月が firms.receiver_limits.unpaid_turns 続けば清算に移る。清算に移した月（期限でも）は、
+  預金の全部で運転資金を返し、働き手を全員解雇して、差し押さえの後の請求を記録に移す。海運業は
+  その月に取り壊す。
 """
 
 from __future__ import annotations
@@ -52,6 +61,11 @@ SALE_BOOK = "sale_book"  # f.economy: 閉鎖に入ったときの帳簿の設備
 UNPAID = "dip_interest"  # 銀行ごとの、払えずに残高に足さなかった利子（未収の利子）
 WRITTEN = "dip_written"  # 銀行ごとの、枠を超えて先に償却した元金（法律の上の請求は残る）
 WIND_UP = "wind_up"  # 動かさない施設を取り壊すターン（売れなければ）
+# 差し押さえの記録（BK-57・FM-79。資金計画が入のときだけ書く）
+# 差し押さえの後の賃金か税を払えずに残し、資金計画の全額を借りられなかった月が続いた数（FM-79）
+UNPAID_MONTHS = "unpaid_months"
+# 資金計画の全額が預金か借入でそろったターン（次の月にまた未払いが出たかを数える。BK-57 の⑥）
+COVERED = "plan_covered"
 
 
 # --- 売り値 -------------------------------------------------------------------------
@@ -285,6 +299,58 @@ def limits_on(config: GameConfig) -> bool:
     return bool(config.get("firms.receiver_limits.enabled"))
 
 
+def budget_on(config: GameConfig) -> bool:
+    """管財人の資金計画と賃金を払えない管財の清算（BK-57・FM-79・FM-80）が入か（既定は切。歯止めが
+    入のときだけ効く）。"""
+    return limits_on(config) and bool(config.get("firms.receiver_limits.budget"))
+
+
+def budgeted(ctx: Any, f: Facility) -> bool:
+    """資金計画（BK-57）と賃金を払えない管財の清算（FM-79）が当たる施設か: 入のときの、作り方に産出
+    のある施設（管財人の運転資金の審査 viable を、全力の変動費の利益で見られる施設）。海運業・商社・
+    港・土木業者・運送業・証券取引所のように作り方に産出のない施設は、変動費の利益が賃金の分だけ負に
+    なって審査（BK-50）にいつも通らず、管財人は前から貸さない。この施設は前のまま（資金計画に未払いを
+    足さず、清算までの月も数えない。審査の見直しは別の項目。ネオンの見直し #9128 の 3-c）。"""
+    return budget_on(ctx.config) and bool(fac.recipe_of(ctx.defs, fac.steady(f))["outputs"])
+
+
+def arrears_due(island: IslandState, f: Facility) -> int:
+    """施設が残している未払い賃金と未払いの税（差し押さえの後の分。前の分は差し押さえのときに請求の
+    記録へ移る）。次の雇用の段の初めに何より先に払う（回3）。"""
+    entity = facility_entity(f.id)
+    return arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
+
+
+def plan(island: IslandState, ctx: Any, f: Facility) -> int:
+    """管財人の施設の来月の支払いの見込み: 次の支払い（start.next_payments）。資金計画の当たる施設
+    （BK-57。budgeted）なら、先に払う未払いの賃金と税を足す。"""
+    from hakoniwa_core.economy.start import next_payments
+
+    need = next_payments(island, ctx.defs, ctx.config, f)
+    if budgeted(ctx, f):
+        need += arrears_due(island, f)
+    return need
+
+
+def capacity(island: IslandState, ctx: Any, f: Facility) -> int:
+    """管財人の運転資金を今貸せる額の見込み（lend と同じ順の貸し手の、自己資本比率の規制と準備の
+    最低限の残りの和。島に銀行がなければ政府の出せる額）。先に貸した銀行の分で、施設の預金のある
+    銀行の準備は増えるだけなので、この額までは lend が全部貸せる。島の銀行がみな破綻して処理を待つ
+    間（破綻から処理までのターン）は 0: BK-50 のとおり新しく貸さず、政府も立て替えない（立て替え
+    ると、処理で切り捨てる破綻した銀行の預金に入る。ネオンの見直し #9128 の 3-a）。"""
+    if not banks.active_banks(island):
+        if banks.bank_list(island):
+            return 0
+        return max(0, funds.available(island, Payer(ledger.GOV, STATE_FACILITIES)))
+    seized = f.economy.get(SEIZED)
+    if not isinstance(seized, dict):
+        return 0
+    config = ctx.config
+    return sum(
+        _room(island, config, bank, ctx.turn) for bank in _lenders(island, config, seized, ctx.turn)
+    )
+
+
 def cover(island: IslandState, config: GameConfig, f: Facility, turn: int) -> int:
     """管財人の運転資金を返す元になる額（BK-56 の枠）: 施設の預金と、在庫の島の値段と、今の売り
     値の和。売れたときは買い手が売り値と在庫の値打ちを払い、取り壊すときは国が在庫を島の値段で
@@ -295,11 +361,11 @@ def cover(island: IslandState, config: GameConfig, f: Facility, turn: int) -> in
 
 
 def spare(island: IslandState, ctx: Any, f: Facility) -> int:
-    """差し押さえた施設の預金のうち、次のターンの支払いを超えた分（余り）。動かさない施設は全部。"""
-    from hakoniwa_core.economy.start import next_payments
-
+    """差し押さえた施設の預金のうち、次のターンの支払い（資金計画の当たる施設は、先に払う未払いの
+    賃金と税も。BK-57 の③）を超えた分（余り）。動かさない施設は全部（未払いの賃金と税より運転資金を
+    先に返す。ネオンの見直し #9128 の 1-a）。"""
     money = ledger.money(island, facility_entity(f.id))
-    need = next_payments(island, ctx.defs, ctx.config, f) if in_receivership(f) else 0
+    need = plan(island, ctx, f) if in_receivership(f) else 0
     return max(0, money - need)
 
 
@@ -516,7 +582,8 @@ def wound_up(config: GameConfig, seized: dict[str, Any], turn: int) -> bool:
 def convert(island: IslandState, ctx: Any, f: Facility) -> None:
     """管財人の施設を清算に移す（FM-78。会社更生・民事再生の廃止から破産へ、米国の Chapter 11
     から Chapter 7 へ）: 動かすのをやめ（次の雇用の段で全員を解雇する）、firms.sale_turns の間は
-    売りに出したまま買い手を探し、売れなければ在庫を国に引き取らせて取り壊す（参入と撤退の段）。"""
+    売りに出したまま買い手を探し、売れなければ在庫を国に引き取らせて取り壊す（参入と撤退の段）。
+    資金計画が入なら、その月のうちに清算の始めの始末をする（FM-80。_wind_down）。"""
     seized = f.economy[SEIZED]
     seized["run"] = False
     seized[WIND_UP] = ctx.turn + ctx.config.get("firms.sale_turns")
@@ -524,6 +591,41 @@ def convert(island: IslandState, ctx: Any, f: Facility) -> None:
     island.log.append(LogEntry("receivership_converted", fac.where(f)))
     stats = island.stats
     stats["firms.receiver_converted"] = stats.get("firms.receiver_converted", 0) + 1
+    if budget_on(ctx.config):
+        _wind_down(island, ctx, f, seized)
+
+
+def _wind_down(island: IslandState, ctx: Any, f: Facility, seized: dict[str, Any]) -> None:
+    """清算に移した月の始末（FM-80。資金計画が入のとき。期限 FM-78 で移したときも。ネオンの見直し
+    #9128 の 1-b・2-b・3-c）:
+    1. 預金の全部で管財人の運転資金を返す（動かさない施設の余りは預金の全部。BK-56 の①②の順）。
+       残すと、次のターンの雇用の段の未払いの支払いと賃金の段の解雇手当が、運転資金より先に使う。
+    2. 働き手を全員解雇し、手当は残った預金から払う（足りない分は未払い賃金）。差し押さえの後の
+       未払いの賃金と税は請求の記録に移し、売れたとき・取り壊すときに運転資金の後に分ける。次の雇用
+       の段の前に売れたり国有化されたりしても、買い手が前の働き手と手当を背負わない。
+    3. 海運業（W-308 の再参入が入）は、止まると居抜きの売りの輪にも国の引き取りにも入らず、後継の
+       会社も置けないので、売りに出す月を待たずに、その月の参入と撤退の段で取り壊す（船団は組のまま
+       国の倉庫へ）。"""
+    from hakoniwa_core.economy import dismissal
+    from hakoniwa_core.trade import is_shipping
+    from hakoniwa_core.trade import reentry as trade_reentry
+
+    for key in (UNPAID_MONTHS, COVERED):
+        seized.pop(key, None)
+    swept = settle(island, f, spare(island, ctx, f), late=False)
+    if swept > 0:
+        stats = island.stats
+        stats["receivership.swept"] = stats.get("receivership.swept", 0) + swept
+    write_down(island, ctx, f)
+    # 雇用の段が止まった施設にするのと同じ始末を、手当を今払って先にする
+    dismissal.on_removal(island, ctx.defs, ctx.config, f, ctx.turn)
+    for key in (dismissal.HELD, dismissal.CARRY, dismissal.NEEDS, dismissal.FIXED_TERM):
+        f.economy.pop(key, None)
+    f.workers = 0
+    f.ext.pop("short_wages", None)
+    claims_since(island, f, seized)
+    if trade_reentry.enabled(ctx.config) and is_shipping(ctx.config, f):
+        seized[WIND_UP] = ctx.turn
 
 
 def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
@@ -537,9 +639,10 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
        移す（期限）。
     4. 期限の前は、変動費の利益が出ている間だけ、枠から法律の上の元金を引いた分まで足りない分を
        貸す（枠の分だけ借りられなければ、残りは前と同じく借りられないまま。清算には移さない）。
+       資金計画の当たる施設（BK-57・FM-79。budgeted）は、次の支払いに先に払う未払いの賃金と税を
+       足して見て（余りと期限の判定も）、全部を貸せるときだけ貸す（_fund_plan）。期限は先に見るので、
+       期限に着いた月は貸さず、清算までの月も数えない（同じ月に二度は清算に移さない）。
     借りきれなかった額を返す。"""
-    from hakoniwa_core.economy.start import next_payments
-
     seized = f.economy.get(SEIZED)
     if not isinstance(seized, dict) or not f.built:
         return 0
@@ -551,12 +654,14 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
     if not in_receivership(f):
         return 0
     entity = facility_entity(f.id)
-    short = next_payments(island, ctx.defs, ctx.config, f) - ledger.money(island, entity)
+    short = plan(island, ctx, f) - ledger.money(island, entity)
     term = ctx.config.get("firms.receiver_limits.loan_turns")
     if ctx.turn - int(seized.get("since", ctx.turn)) >= term:
         if short > 0 or legal_owed(island, f) > 0 or seized.get(UNPAID):
             convert(island, ctx, f)
         return max(0, short)
+    if budgeted(ctx, f):
+        return _fund_plan(island, ctx, f, short)
     if short <= 0:
         return 0
     if not viable(island, ctx, f):
@@ -564,3 +669,48 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
     room = max(0, cover(island, ctx.config, f, ctx.turn) - legal_owed(island, f))
     piece = min(short, room)
     return short - piece + lend(island, ctx, f, piece)
+
+
+def _fund_plan(island: IslandState, ctx: Any, f: Facility, short: int) -> int:
+    """資金計画の当たる施設（BK-57・FM-79）の、期限の前の貸し方。来月の資金計画（先に払う未払いの
+    賃金と税 ＋ 次の支払い）の足りない分 short を、変動費の利益が出ていて、枠から法律の上の元金を
+    引いた残りに収まり、貸し手が全部を貸せるときだけ一度に貸す（一部だけ貸すと、翌月の初めに未払い
+    賃金を払って消え、原料と電気を買えない）。貸さなかった月に差し押さえの後の未払いの賃金か税が
+    残っていれば数え、firms.receiver_limits.unpaid_turns 続けば清算に移す（FM-79。会社更生の廃止
+    から破産へ）。資金計画の全額が預金か借入でそろった月と、払えずに残した分のない月で数え直す。
+    そろった次の月にまた未払いがあれば receivership.relapsed に数える（解雇手当や法人税が資金計画を
+    削った分。ネオンの見直し #9128 の観察点）。借りきれなかった額を返す。"""
+    seized = f.economy[SEIZED]
+    stats = island.stats
+    due = arrears_due(island, f)
+    if due > 0 and seized.get(COVERED) == ctx.turn - 1:
+        stats["receivership.relapsed"] = stats.get("receivership.relapsed", 0) + 1
+    if short <= 0:
+        _covered(seized, ctx.turn)
+        return 0
+    room = max(0, cover(island, ctx.config, f, ctx.turn) - legal_owed(island, f))
+    left = short
+    if viable(island, ctx, f) and short <= min(room, capacity(island, ctx, f)):
+        left = lend(island, ctx, f, short)
+        if left <= 0:
+            _covered(seized, ctx.turn)
+            return 0
+    seized.pop(COVERED, None)
+    stats["receivership.unfunded"] = stats.get("receivership.unfunded", 0) + 1
+    if due <= 0:
+        seized.pop(UNPAID_MONTHS, None)
+        return left
+    months = int(seized.get(UNPAID_MONTHS, 0)) + 1
+    if months < ctx.config.get("firms.receiver_limits.unpaid_turns"):
+        seized[UNPAID_MONTHS] = months
+        return left
+    seized.pop(UNPAID_MONTHS, None)
+    convert(island, ctx, f)
+    stats["firms.receiver_unpaid"] = stats.get("firms.receiver_unpaid", 0) + 1
+    return left
+
+
+def _covered(seized: dict[str, Any], turn: int) -> None:
+    """資金計画の全額が預金か借入でそろった月: 清算までの月を数え直し、そろったターンを覚える。"""
+    seized.pop(UNPAID_MONTHS, None)
+    seized[COVERED] = turn

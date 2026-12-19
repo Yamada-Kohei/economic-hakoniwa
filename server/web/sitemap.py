@@ -77,7 +77,7 @@ ROBOTS_DISALLOW = (
 def robots_txt(request) -> HttpResponse:
     """検索エンジン向けの robots.txt（UI-113）。全部を読んでよいとし、サイトマップの場所を教える。
 
-    公開サーバーでは Cloudflare が自分の注意書き（content signals）をこの前に足して返す。
+    公開サーバーでもこの内容がそのまま返る（Cloudflare は何も足さない。2026-12-19 に確かめた）。
     """
     lines = ["User-agent: *"]
     lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
