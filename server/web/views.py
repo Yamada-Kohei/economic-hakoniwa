@@ -1026,9 +1026,11 @@ def _help_context() -> dict:
         "interval_hours": f"{interval_minutes / 60:g}" if interval_minutes else "",
         "base_admin": game.config.get("orders.base_admin_power"),
         "max_admin": game.config.get("orders.max_admin_power"),
-        # 前もって並べられる命令の数: 行政力の queue_months か月分、最低 base_queue 件（OV-30）
+        # 前もって並べられる命令の数: 行政力の queue_months か月分、最低 base_queue 件（OV-30）。
+        # 手引きの例には、行政力の最大（体制の足し引きの前）の国が並べられる数を出す
         "base_queue": game.config.get("orders.base_queue"),
         "queue_months": game.config.get("orders.queue_months"),
+        "queue_most": display.queue_limit(game.config.get("orders.max_admin_power")),
         "power_fuel_turns": game.config.get("founding.power_fuel_turns"),
         "admin_per_office": _admin_people(defs),
         # 金融と企業（フェーズ2-2）の説明に出す数

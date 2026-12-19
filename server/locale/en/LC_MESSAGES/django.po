@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-19 07:45+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-19 07:51+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1896
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください）"
@@ -574,11 +574,11 @@ msgstr "Price per unit"
 msgid "1回の額"
 msgstr "Amount per time"
 
-#: server/web/views.py:1345
+#: server/web/views.py:1347
 msgid "1国 {max} か所まで"
 msgstr "Up to {max} per country"
 
-#: server/web/views.py:1340
+#: server/web/views.py:1342
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
@@ -1763,7 +1763,7 @@ msgstr "{name} (island {island_id}) turn {turn}"
 msgid "{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}"
 msgstr "{name} (island {island_id}) turn {turn} overlay: {overlay_name}"
 
-#: server/web/views.py:1223
+#: server/web/views.py:1225
 msgid "{n} 万"
 msgstr "{n}0 thousand"
 
@@ -1898,7 +1898,7 @@ msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,}
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
-#: server/web/views.py:1312
+#: server/web/views.py:1314
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
 
@@ -1964,7 +1964,7 @@ msgstr "."
 msgid "。このターンに {count} 人が亡くなりました"
 msgstr ". {count} people died this turn"
 
-#: server/web/views.py:1327
+#: server/web/views.py:1329
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
@@ -7149,8 +7149,8 @@ msgid "切れたら国の倉庫の石炭を使います（国営は倉庫から�
 msgstr "When it runs out, coal in the state warehouse is used (state-run directly from the warehouse; private from the market under \"Reserve Release Rules\"). Before warehouse coal runs out, consider imports or a hydroelectric power plant."
 
 #: server/templates/web/help.html:4045
-msgid "列には、行政力の %(months)s か月分（少なくとも %(base)s 件）まで前もって並べられます。行政力が上がれば並べられる数も増えます。行政力が下がって上限を超えても、並べてある命令は消えず、上限を下回るまで新しく足せないだけです。"
-msgstr "The queue can hold orders lined up in advance up to %(months)s months' worth of your Administrative Power (at least %(base)s orders). As your Administrative Power rises, you can line up more. If it falls and the queue goes over the limit, the orders already lined up are not removed; you just cannot add new ones until the queue is below the limit."
+msgid "列には、行政力の %(months)s か月分（少なくとも %(base)s 件。行政力 %(power)s なら %(most)s 件）まで前もって並べられます。行政力が上がれば並べられる数も増えます。行政力が下がって上限を超えても、並べてある命令は消えず、上限を下回るまで新しく足せないだけです。"
+msgstr "The queue can hold orders lined up in advance up to %(months)s months' worth of your Administrative Power (at least %(base)s orders; %(most)s orders at Administrative Power %(power)s). As your Administrative Power rises, you can line up more. If it falls and the queue goes over the limit, the orders already lined up are not removed; you just cannot add new ones until the queue is below the limit."
 
 #: server/web/api.py:332
 msgid "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
@@ -15952,7 +15952,7 @@ msgstr "Orders are placed in tiers of multipliers of the usual price, and if hig
 msgid "海に戻す"
 msgstr "Return to the sea"
 
-#: server/web/views.py:1335
+#: server/web/views.py:1337
 msgid "海に面したマスのみ"
 msgstr "Only tiles facing the sea"
 
@@ -17021,7 +17021,7 @@ msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts han
 msgid "町の6つの段階"
 msgstr "The Six Stages of Towns"
 
-#: server/web/views.py:1330
+#: server/web/views.py:1332
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
 msgstr "Enter a town tile (up to {shops} per town{more})"
 
@@ -23597,7 +23597,7 @@ msgstr "Deaths from starvation (1 turn)"
 msgid "首都"
 msgstr "Capital"
 
-#: server/web/views.py:1337
+#: server/web/views.py:1339
 msgid "首都から {cells} マス以内"
 msgstr "Within {cells} tiles of the capital"
 

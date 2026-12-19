@@ -88,5 +88,8 @@ def test_guides_say_orders_go_one_or_two_at_a_time_and_queue_only_for_absence(cl
     general = client.get("/help/").content.decode()
     assert f"命令の列には{room}が" in start
     assert "何日か見に来られないとき" in start
-    assert f"列には、{room}。" in general
+    high = get_game().config.get("orders.max_admin_power")
+    most = max(base, high * months)
+    example = f"（少なくとも {base} 件。行政力 {high} なら {most} 件）まで前もって並べられます。"
+    assert f"列には、行政力の {months} か月分{example}" in general
     assert "並べてある命令は消えず" in general
