@@ -729,6 +729,16 @@ set_import_quota:
       good: {type: string}
       quantity: {type: number, minimum: 0}  # 1ターンの輸入の上限（省くとやめる）
 
+set_export_cap:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [good]
+    additionalProperties: false
+    properties:
+      good: {type: string}
+      quantity: {type: number, minimum: 0}  # 1ターンの商社の輸出の上限（0 は輸出しない。省くとやめる。W-348）
+
 set_embargo:
   admin_cost: 1
   parliament: majority

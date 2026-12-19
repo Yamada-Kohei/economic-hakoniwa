@@ -122,6 +122,7 @@ WHY_SELLERS = "sellers"  # 圏の売りが足りないか、売りの指値が�
 WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
 WHY_FUNDS = "funds"  # 払うお金（商社の預金）が足りない（決済通貨が自国の通貨のとき）
 WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで買った
+WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
 WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
@@ -271,6 +272,8 @@ class _Round:
             world, self.defs, self.config, self.turn, self.islands.keys()
         )
         self.quota_left: dict[tuple[int, str], int] = {}  # (島, 財) → 輸入の割り当ての残り
+        # (島, 財) → 輸出の上限の残り（W-348。全部の圏の売り注文で使う）
+        self.export_left: dict[tuple[int, str], int] = {}
         self.cargo = self.state.setdefault("cargo", {"loaded": {}, "unloaded": {}})
         # (島, 通貨) → このターンに政府が外貨建ての契約の払いに用意した外貨
         self.contract_fx: dict[tuple[int, int], _ContractFx] = {}
@@ -2237,6 +2240,9 @@ class _Round:
             cap_q = policy.quota(island, good)
             if cap_q is not None:
                 self.quota_left.setdefault((m, good), cap_q)
+            cap_x = policy.export_cap(island, good)
+            if cap_x is not None:
+                self.export_left.setdefault((m, good), cap_x)
             for f in traders_of(island, self.config, self.turn):  # 止まった商社は注文しない
                 item = traders.goods_of(f).get(good)
                 if item is None:
@@ -2249,6 +2255,9 @@ class _Round:
                     qty = min(stock.total(f.stock, good), self._port_room(island, good))
                     if unit > 0:
                         qty = min(qty, left * QUANTITY_SCALE // unit)
+                    qty, hit = self._under_export_cap(m, good, qty)
+                    if hit:  # 輸出の上限（W-348）を使い切った
+                        item["why"] = WHY_EXPORT_CAP
                     if qty <= 0:
                         continue
                     limit = None
@@ -2275,6 +2284,9 @@ class _Round:
                     and item.get(traders.REEXPORT_BLOC) == bloc["id"]
                 ):
                     order = self._reexport_order(island, f, item, good, bloc, left)
+                    if order is not None:  # 輸出の上限（W-348）は輸出し直す分にも
+                        capped, _ = self._under_export_cap(m, good, order.quantity)
+                        order = Order(capped, order.limit) if capped > 0 else None
                     if order is not None:  # 輸出の荷に替えた持ちすぎの分（FX-64）
                         sells.append(order)
                         asks.append(_Bid(m, f, entity, good))
@@ -2296,6 +2308,18 @@ class _Round:
         for order, ask in zip(sells, asks, strict=True):
             self.islands[ask.island].port_used -= weight(self.defs, good, order.quantity)
         return buys, sells, bids, asks
+
+    def _under_export_cap(self, m: int, good: str, qty: int) -> tuple[int, bool]:
+        """輸出の上限（W-348・FS-31）の残りで売り注文の量を縮め、残りから引く。返すのは (量,
+        上限を使い切ったか)。上限のない財はそのまま。"""
+        key = (m, good)
+        if key not in self.export_left or qty <= 0:
+            return qty, False
+        rest = max(0, self.export_left[key])
+        hit = qty >= rest
+        qty = min(qty, rest)
+        self.export_left[key] = rest - qty
+        return qty, hit
 
     def _reexport_order(
         self,

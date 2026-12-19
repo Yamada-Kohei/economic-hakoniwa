@@ -57,6 +57,7 @@ accept_contract_change: 二国間契約の条件の変更を受ける
 set_tariff: 関税
 set_export_subsidy: 輸出補助
 set_import_quota: 輸入の割り当て
+set_export_cap: 輸出の上限
 set_embargo: 禁輸
 set_ship_lending: 船の貸し出し
 send_aid: 援助

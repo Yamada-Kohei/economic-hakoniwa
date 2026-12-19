@@ -369,6 +369,10 @@ msgstr "(all)"
 msgid "/api/ で始まる場所（?の後ろも書ける）"
 msgstr "A path starting with /api/ (a query string after ? is allowed)"
 
+#: server/templates/web/help.html:2103
+msgid "0 にすると、商社はその財を輸出しません。輸出の見込みを立てず、手元の輸出の荷は島の市場に戻して売ります。輸入は続きます。"
+msgstr "At 0, Trading Companies do not export the good. They make no export plans for it, and export cargo on hand is returned to the island market and sold. Imports continue."
+
 #: server/templates/web/help.html:2696
 msgid "1 つのスレッドは 1000 件で書けなくなります。"
 msgstr "A thread can no longer be posted to once it reaches 1000 posts."
@@ -510,6 +514,10 @@ msgstr "Per turn, infantry can move up to 8 tiles of plain, and armored units up
 #: server/templates/web/trade_merchant.html:20
 msgid "1ターンの上限"
 msgstr "Per-turn cap"
+
+#: server/templates/web/trade_contracts.html:200
+msgid "1ターンの上限（0 で輸出しない。空にするとやめる）"
+msgstr "Per-turn cap (0 to stop exports; leave empty to remove the cap)"
 
 #: server/templates/web/trade_contracts.html:193
 msgid "1ターンの上限（空にするとやめる）"
@@ -1549,6 +1557,10 @@ msgstr "{name}: {amount} per 1{unit} of {good_name}"
 msgid "{name}: {good_name} 1ターン {quantity} {unit}まで"
 msgstr "{name}: {good_name} up to {quantity} {unit} per turn"
 
+#: server/web/display.py:2048
+msgid "{name}: {good_name} 輸出しない"
+msgstr "{name}: {good_name} do not export"
+
 #: server/web/display.py:1703
 msgid "{name}: {goods_name}を{action}"
 msgstr "{name}: {action} {goods_name}"
@@ -1948,9 +1960,9 @@ msgstr ", what your island lacks can be seen on the island's \"Industry chains\"
 msgid "、船の貸し出しは"
 msgstr ", ship lending is"
 
-#: server/templates/web/trade.html:98
-msgid "、関税・輸出補助・輸入の割り当て・禁輸・援助は"
-msgstr ", tariffs, export subsidies, import quotas, embargoes and aid are"
+#: server/templates/web/trade.html:103
+msgid "、関税・輸出補助・輸入の割り当て・輸出の上限・禁輸・援助は"
+msgstr ", tariffs, export subsidies, import quotas, export caps, embargoes and aid are"
 
 #: server/web/todo.py:273
 #: server/web/todo.py:276
@@ -2278,9 +2290,9 @@ msgstr "On \"Finance\", see the treasury and budget. Budgets are annual amounts,
 msgid "「財政」で国庫・予算・失業手当を、「金融」で銀行と国債を見ます。建国直後の手元資金があっても、その先の支払いが続くか確かめます。"
 msgstr "On \"Finance\" see treasury, budget and unemployment benefits; on \"Money\" see banks and government bonds. Even if there are funds on hand right after founding, check whether later payments continue."
 
-#: server/templates/web/help.html:2071
-msgid "「貿易」の画面で、財ごとの「関税」「輸出補助」「輸入の割り当て」と、相手国を指定する「禁輸」を命令できます。"
-msgstr "On the \"Trade\" screen, for each good you can order \"Tariff\", \"Export Subsidy\" and \"Import Quota\", and \"Embargo\" specifying a partner country."
+#: server/templates/web/help.html:2072
+msgid "「貿易」の画面で、財ごとの「関税」「輸出補助」「輸入の割り当て」「輸出の上限」と、相手国を指定する「禁輸」を命令できます。"
+msgstr "On the \"Trade\" screen, for each good you can order \"Tariff\", \"Export Subsidy\", \"Import Quota\" and \"Export Cap\", and \"Embargo\" specifying a partner country."
 
 #: server/templates/web/help.html:2262
 msgid "「資本取引の制限」は「自由」「政府と中央銀行だけ」「禁止」から選びます。"
@@ -5087,6 +5099,10 @@ msgstr "Bilateral Contract"
 #: server/web/views.py:382
 msgid "二国間契約と入札"
 msgstr "Bilateral contracts and bidding"
+
+#: server/templates/web/help.html:2104
+msgid "二国間契約と援助の分は数えません。量を示さずに命令すると上限をやめます。武器・弾薬などの軍事品は、もともと商社が扱わず、国どうしの契約と援助でだけ動きます。"
+msgstr "Bilateral contracts and aid are not counted. Ordering without specifying an amount stops the cap. Arms such as weapons and ammunition are never handled by Trading Companies to begin with, and move only through contracts and aid between countries."
 
 #: server/templates/web/help.html:2095
 msgid "二国間契約の分は割り当てに数えません。量を示さずに命令すると割り当てをやめます。"
@@ -8667,6 +8683,10 @@ msgstr "One trading company can handle up to %(capacity)s tons by weight per tur
 #: server/templates/web/help.html:1915
 msgid "商社が1つもなくなった島には、12ターン後に新しい商社が開きます。民営で開く資金がなければ、さらに12ターン後に国が開きます。"
 msgstr "On an island where all trading companies are gone, a new trading company opens 12 turns later. If there are no funds to open one privately, the state opens one another 12 turns later."
+
+#: server/templates/web/trade_contracts.html:201
+msgid "商社が貿易圏の市場で1ターンに売る量（輸出の荷と、売れ残った輸入の荷を輸出し直す分）の上限です。島の市場で輸出に向けて買う量も、手元の輸出の荷と合わせてここまでにします。0 にすると商社はその資源を輸出せず、手元の輸出の荷は島の市場に戻して売ります。輸入は続きます。国どうしの契約と援助は数えません。武器・弾薬などの軍事品は、もともと商社が扱わず、国どうしの契約と援助でだけ動きます。"
+msgstr "The cap on what Trading Companies sell on the Trade Bloc market in one turn (export cargo, plus unsold imported cargo being re-exported). What they buy on the island market for export, together with the export cargo they hold, is kept to the same amount. At 0, Trading Companies do not export the good, and export cargo on hand is returned to the island market and sold. Imports continue. Bilateral contracts and aid are not counted. Arms such as weapons and ammunition are never handled by Trading Companies to begin with, and move only through contracts and aid between countries."
 
 #: server/templates/web/help.html:2078
 msgid "商社が貿易圏の市場で買った荷を下ろすとき、約定の値段に為替と関税の率を掛けた額を、商社が国庫へ払います。率は %% で決め、0 にするとやめます。"
@@ -20428,6 +20448,10 @@ msgstr "Good"
 msgid "財 1 単位あたりの額を決め、商社が貿易圏の市場で売れた量の分を、補助金の予算から商社へ払います。額を 0 にするとやめます。"
 msgstr "Set an amount per unit of a good, and pay the Trading Company from the subsidy budget for the quantity sold on the Trade Bloc market. Set the amount to 0 to stop."
 
+#: server/templates/web/help.html:2102
+msgid "財ごとに 1 か月（1 ターン）に商社が輸出できる量の上限を決め、商社が貿易圏の市場で売る量（輸出の荷と、売れ残った輸入の荷を輸出し直す分）を、島全体でその量までに抑えます。島の市場で輸出に向けて買う量も、手元の輸出の荷と合わせてその量までです。"
+msgstr "Set a cap per good on the quantity Trading Companies can export in one month (1 turn), and keep the quantity they sell on the Trade Bloc market (export cargo, plus unsold imported cargo being re-exported) to that amount for the whole island. The quantity they buy on the island market for export, together with the export cargo they hold, is also kept to that amount."
+
 #: server/templates/web/help.html:2094
 msgid "財ごとに 1 か月（1 ターン）に輸入できる量の上限を決め、商社が貿易圏の市場で買う量を、島全体でその量までに抑えます。"
 msgstr "Set a cap per good on the quantity that can be imported in one month (1 turn), and keep the quantity Trading Companies buy on the Trade Bloc market to that amount for the whole island."
@@ -21560,6 +21584,19 @@ msgstr "How Exports and Imports Are Decided"
 #: server/templates/web/help.html:2322
 msgid "輸出と輸入はGDPにも入ります。"
 msgstr "Exports and imports also enter GDP."
+
+#: server/templates/web/help.html:2099
+#: server/templates/web/trade_contracts.html:198
+msgid "輸出の上限"
+msgstr "Export Cap"
+
+#: server/web/trade.py:146
+msgid "輸出の上限まで売りに出した"
+msgstr "Offered Up to the Export Cap"
+
+#: server/templates/web/trade_contracts.html:156
+msgid "輸出の上限（1ターン）"
+msgstr "Export Cap (1 Turn)"
 
 #: server/templates/web/trade.html:73
 msgid "輸出の品目の内訳（額、1ターン）"
@@ -23049,20 +23086,20 @@ msgid "関税の決まりや固定価格が変わると、すべての加盟国�
 msgstr "When tariff rules or fixed prices change, a notice appears in the logs of all member countries."
 
 #: server/templates/web/trade_contracts.html:177
-msgid "関税は、商社が貿易圏の市場で買った荷を下ろすときに、約定の値段を自国通貨に直した額に率を掛けて国庫に払います（契約と海外の商人にはかからず、圏が関税をなくす決まりなら圏の市場でもかかりません）。輸出補助は、商社が圏の市場で売れた量に応じて国庫の補助金の予算から払います。輸入の割り当ては、商社が圏の市場で1ターンに買える量の上限です。禁輸は、どちらかの国が決めていれば、その国との圏の市場の売り買いと契約（援助を含む）が止まります。"
-msgstr "A tariff is paid to the treasury by a Trading Company, when unloading cargo bought on the Trade Bloc market, at the rate times the filled price converted to domestic currency (it does not apply to contracts or foreign merchants, and if the bloc has a rule removing tariffs, it does not apply on the bloc market either). An Export Subsidy is paid from the treasury's subsidy budget according to the quantity a Trading Company sold on the bloc market. An import quota is the cap on the quantity a Trading Company can buy on the bloc market in 1 turn. An embargo, if either country sets it, stops bloc market trading and contracts (including aid) with that country."
+msgid "関税は、商社が貿易圏の市場で買った荷を下ろすときに、約定の値段を自国通貨に直した額に率を掛けて国庫に払います（契約と海外の商人にはかからず、圏が関税をなくす決まりなら圏の市場でもかかりません）。輸出補助は、商社が圏の市場で売れた量に応じて国庫の補助金の予算から払います。輸入の割り当ては、商社が圏の市場で1ターンに買える量の上限で、輸出の上限は、商社が圏の市場で1ターンに売る量の上限です（0 なら輸出しません）。禁輸は、どちらかの国が決めていれば、その国との圏の市場の売り買いと契約（援助を含む）が止まります。"
+msgstr "A tariff is paid to the treasury by a Trading Company, when unloading cargo bought on the Trade Bloc market, at the rate times the filled price converted to domestic currency (it does not apply to contracts or foreign merchants, and if the bloc has a rule removing tariffs, it does not apply on the bloc market either). An Export Subsidy is paid from the treasury's subsidy budget according to the quantity a Trading Company sold on the bloc market. An import quota is the cap on the quantity a Trading Company can buy on the bloc market in 1 turn, and an export cap is the cap on the quantity it sells on the bloc market in 1 turn (at 0, it does not export). An embargo, if either country sets it, stops bloc market trading and contracts (including aid) with that country."
 
 #: server/templates/web/help_fx.html:127
 msgid "関税・輸入の割り当て・輸出補助"
 msgstr "Tariffs, Import Quotas & Export Subsidies"
 
-#: server/templates/web/trade_contracts.html:170
-msgid "関税・輸出補助・輸入の割り当てはありません。"
-msgstr "There are no tariffs, Export Subsidies, or import quotas."
+#: server/templates/web/trade_contracts.html:171
+msgid "関税・輸出補助・輸入の割り当て・輸出の上限はありません。"
+msgstr "There are no tariffs, Export Subsidies, import quotas, or export caps."
 
 #: server/templates/web/trade_contracts.html:151
-msgid "関税・輸出補助・輸入の割り当て・禁輸・援助（開くと出ます）"
-msgstr "Tariffs, Export Subsidies, Import Quotas, Embargoes & Aid (open to show)"
+msgid "関税・輸出補助・輸入の割り当て・輸出の上限・禁輸・援助（開くと出ます）"
+msgstr "Tariffs, Export Subsidies, Import Quotas, Export Caps, Embargoes & Aid (open to show)"
 
 #: server/templates/web/trade_contracts.html:156
 msgid "関税率"

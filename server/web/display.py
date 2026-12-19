@@ -1377,6 +1377,7 @@ ORDER_UNITS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "bid_tender": ("good", (), ("price",)),
     "set_export_subsidy": ("good", (), ("amount",)),
     "set_import_quota": ("good", ("quantity",), ()),
+    "set_export_cap": ("good", ("quantity",), ()),  # 輸出の上限（W-348）
     "send_aid": ("good", ("quantity",), ()),
     "bloc_settings": ("fixed_good", (), ("fixed_price",)),
     "set_official_price": ("good", (), ("price",)),
@@ -2040,9 +2041,11 @@ def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
         return gettext("{name}: {good_name} 1{unit}あたり {amount}").format(
             name=name, good_name=good_name, unit=unit, amount=f"{amount:,}"
         )
-    if kind == "set_import_quota":
+    if kind in ("set_import_quota", "set_export_cap"):
         if "quantity" not in payload:
             return gettext("{name}をやめる: {good_name}").format(name=name, good_name=good_name)
+        if kind == "set_export_cap" and not payload["quantity"]:
+            return gettext("{name}: {good_name} 輸出しない").format(name=name, good_name=good_name)
         quantity = exact_number_text(payload["quantity"])
         return gettext("{name}: {good_name} 1ターン {quantity} {unit}まで").format(
             name=name, good_name=good_name, quantity=quantity, unit=unit

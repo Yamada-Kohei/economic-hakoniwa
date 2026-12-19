@@ -60,6 +60,7 @@ accept_contract_change: Accept Bilateral Contract Change
 set_tariff: Set Tariff
 set_export_subsidy: Set Export Subsidy
 set_import_quota: Set Import Quota
+set_export_cap: Set Export Cap
 set_embargo: Set Embargo
 set_ship_lending: Ship Lending
 send_aid: Send Aid

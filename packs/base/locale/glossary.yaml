@@ -2648,6 +2648,13 @@ orders:
     ko: 수입 할당 설정
     ru: Установка импортной квоты
     de: Importquote festlegen
+  set_export_cap:
+    ja: 輸出の上限
+    en: Set Export Cap
+    zh: 设置出口上限
+    ko: 수출 상한 설정
+    ru: Установка потолка экспорта
+    de: Exportobergrenze festlegen
   set_embargo:
     ja: 禁輸
     en: Set Embargo

@@ -100,7 +100,7 @@
       <p class="muted">{% translate "契約を申し込める相手の国がまだありません。" %}</p>
       {% endif %}
       <p class="trade-notice" aria-live="polite"></p>
-      <p class="hint">{% translate "貿易圏に入る・作る・抜けるのは" %}<a href="{% url 'trade_blocs' island.id %}">{% translate "貿易圏" %}</a>{% translate "、関税・輸出補助・輸入の割り当て・禁輸・援助は" %}<a href="{% url 'trade_contracts' island.id %}#trade-policy">{% translate "契約のタブの奥（産業政策と援助）" %}</a>{% translate "、船の貸し出しは" %}<a href="{% url 'trade_fleet' island.id %}#fleet">{% translate "船と港" %}</a>{% translate "にあります。" %}</p>
+      <p class="hint">{% translate "貿易圏に入る・作る・抜けるのは" %}<a href="{% url 'trade_blocs' island.id %}">{% translate "貿易圏" %}</a>{% translate "、関税・輸出補助・輸入の割り当て・輸出の上限・禁輸・援助は" %}<a href="{% url 'trade_contracts' island.id %}#trade-policy">{% translate "契約のタブの奥（産業政策と援助）" %}</a>{% translate "、船の貸し出しは" %}<a href="{% url 'trade_fleet' island.id %}#fleet">{% translate "船と港" %}</a>{% translate "にあります。" %}</p>
       <div id="orders" class="report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
            data-forms="" data-heading="{% translate '貿易の命令' %}"></div>
     </section>

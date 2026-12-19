@@ -11,6 +11,11 @@
   予算（subsidies）から商社に払う。商社は補助を見込んで島で高く買い、圏で安く売れる。
 - 輸入の割り当て（import_quotas。財 → 1ターンの量）: 商社の圏の市場の買い注文を、島全体でそこまでに
   する（契約の分は数えない）。
+- 輸出の上限（export_caps。財 → 1ターンの量。W-348・FS-31）: 商社の圏の市場の売り注文（輸出の荷と、
+  持ちすぎの輸入の荷を輸出し直す分）を島全体でそこまでにし、島の市場で輸出に向けて買う量も、手元の
+  輸出の荷と合わせてそこまでにする（契約と援助の分は数えない）。0 は輸出しない: 輸出の見込みを
+  立てず（traders.prospects）、手元の輸出の荷は島の市場に戻して売る。軍事品は前から商社が扱わない
+  （MI-17）ので決められない。
 - 禁輸（embargoes。相手の島 → 財、空ならすべての財）: 圏の市場でその国との組を割り当てず、その国との
   契約（援助を含む）は届けない。どちらかの国が禁輸していれば止まる。
 - 為替の介入（fx_intervention。通貨 → 毎ターン買う額、マイナスは売る）と固定相場（fx_peg。通貨 →
@@ -83,6 +88,16 @@ def export_subsidy(island: IslandState, good: str) -> int:
 def quota(island: IslandState, good: str) -> int | None:
     """財の1ターンの輸入の上限（1000 分の 1 単位。決めていなければ None）。"""
     return island.policy.import_quotas.get(good)
+
+
+def export_cap(island: IslandState, good: str) -> int | None:
+    """財の1ターンの商社の輸出の上限（1000 分の 1 単位。決めていなければ None。W-348）。"""
+    return island.policy.export_caps.get(good)
+
+
+def export_banned(island: IslandState, good: str) -> bool:
+    """輸出の上限が 0 で、商社が財を輸出しないか（W-348）。"""
+    return island.policy.export_caps.get(good) == 0
 
 
 def embargoes(island: IslandState, partner: int, good: str) -> bool:
@@ -190,6 +205,31 @@ def set_import_quota(island: IslandState, payload: dict[str, Any], ctx: StageCon
     qty = round(payload["quantity"] * QUANTITY_SCALE)
     island.policy.import_quotas[good] = qty
     island.log.append(LogEntry("import_quota_set", {"good": good, "amount": qty / QUANTITY_SCALE}))
+
+
+def check_export_cap(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
+    _check_economy(island)
+    good = _check_good(payload, defs)
+    if defs.goods[good].get("arms"):
+        # 軍事品は商社が扱わず、国どうしの契約と物の援助でだけ動く（MI-17）
+        raise OrderFailed("reason_arms_not_traded")
+
+
+def set_export_cap(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
+    """商社の輸出の上限（1ターンの量。0 は輸出しない。quantity を省くとやめる。W-348）。"""
+    good = payload["good"]
+    if payload.get("quantity") is None:
+        island.policy.export_caps.pop(good, None)
+        island.log.append(LogEntry("export_cap_removed", {"good": good}))
+        return
+    qty = round(payload["quantity"] * QUANTITY_SCALE)
+    island.policy.export_caps[good] = qty
+    if qty == 0:
+        island.log.append(LogEntry("export_cap_zero", {"good": good}))
+    else:
+        island.log.append(
+            LogEntry("export_cap_set", {"good": good, "amount": qty / QUANTITY_SCALE})
+        )
 
 
 def check_embargo(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
@@ -327,6 +367,7 @@ ORDERS = {
     "set_ship_lending": (set_ship_lending, check_ship_lending),
     "set_export_subsidy": (set_export_subsidy, check_export_subsidy),
     "set_import_quota": (set_import_quota, check_import_quota),
+    "set_export_cap": (set_export_cap, check_export_cap),
     "set_embargo": (set_embargo, check_embargo),
     "set_capital_controls": (set_capital_controls, check_capital_controls),
     "set_fx_intervention": (set_fx_intervention, check_fx_intervention),
