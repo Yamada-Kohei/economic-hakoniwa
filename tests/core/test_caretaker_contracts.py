@@ -215,6 +215,153 @@ def test_declines_a_partner_that_keeps_breaking_contracts(game, warmed):  # noqa
     assert c["state"] == contracts.ENDED and "約束" in _note(c)
 
 
+def _active(world, number, seller, buyer, good, qty, price, **extra):
+    """結んでいる契約を 1 つ置く（量は 1000 分の 1 単位、値段は留守の国の通貨）。"""
+    turn = world.turn
+    c = {
+        "id": number,
+        "seller": seller,
+        "buyer": buyer,
+        "proposer": seller,
+        "good": good,
+        "qty": qty,
+        "price": price,
+        "currency": AWAY,
+        "turns": 12,
+        "indefinite": False,
+        "state": contracts.ACTIVE,
+        "created": turn - 2,
+        "start": turn - 1,
+        "end": turn + 11,
+        "delivered": 0,
+        "paid": 0,
+        "short": 0,
+        "delivery": "market",
+        **extra,
+    }
+    contracts.contracts(world).append(c)
+    return c
+
+
+def test_sells_for_twelve_turns_at_most(game, warmed):  # noqa: F811
+    """売れる余りは国の倉庫の在庫を 1 年で割った分なので、売りは 12 ターンまで（見直し役の
+    指摘）。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=10_000, supply=30_000)
+    long = _offer(world, OTHER, "buy", "wood", 2.0, turns=13)
+    _reply(game, world)
+    assert long["state"] == contracts.ENDED and "12 ターンより長い売り" in _note(long)
+    ok = _offer(world, OTHER, "buy", "wood", 2.0, turns=12)
+    _reply(game, world)
+    assert ok["state"] == contracts.ACTIVE
+
+
+def test_deals_only_in_its_own_currency(game, warmed):  # noqa: F811
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    c["currency"] = OTHER  # 申し込む国の通貨建て
+    _reply(game, world)
+    currency = world.islands[AWAY].names.get("currency", world.islands[AWAY].name)
+    assert c["state"] == contracts.ENDED and f"{currency}建て" in _note(c)
+
+
+def test_goods_aid_does_not_block_buying(game, warmed):  # noqa: F811
+    """値段 0 の物の援助は「同じ品の契約」に数えない（小さな援助で買いを止められないように）。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    _active(world, 9_001, THIRD, AWAY, "wood", 1, 0, aid=True)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ACTIVE
+
+
+def test_its_own_pending_offer_blocks_a_second_contract(game, warmed):  # noqa: F811
+    """休止の前に自分が出した同じ品・同じ向きの申し込みが残っていれば、もう 1 つは受けない。"""
+    world = _fresh(warmed, mark=None)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    payload = {
+        "partner": THIRD,
+        "side": "buy",
+        "good": "wood",
+        "quantity": 2.0,
+        "price": world.islands[AWAY].economy.prices["wood"],
+        "currency": AWAY,
+        "turns": 12,
+    }
+    assert contracts.propose(world, world.islands[AWAY], payload, world.turn + 1) is None
+    world.islands[AWAY].ext["inactive"] = True
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ENDED and "返事を待っている" in _note(c)
+
+
+def _spending(world, price):
+    """留守の国の前のターンの政府の支出を、木材 15 単位分（2 割で 3 単位分）にする。"""
+    world.islands[AWAY].economy.spending = {"civil_servants": price * 15}
+
+
+def test_payments_add_up_against_the_budget(game, warmed):  # noqa: F811
+    """返事の係の予算の線（政府の支出の 2 割）は契約ごとなので、留守の間は結んでいる買いの払いと
+    合わせて見る（見直し役の指摘）。"""
+    world = _fresh(warmed)
+    price = world.islands[AWAY].economy.prices["wood"]
+    _spending(world, price)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)  # 1 か月 2 単位分で、2 割（3 単位分）の内
+    _reply(game, world)
+    assert c["state"] == contracts.ACTIVE
+    _market(world.islands[AWAY], "steel", demand=10_000, volume=4_000, supply=4_000)
+    steel = world.islands[AWAY].economy.prices["steel"]
+    more = _offer(world, THIRD, "sell", "steel", round(2 * price / steel, 3))
+    _reply(game, world)
+    assert more["state"] == contracts.ENDED and "予算" in _note(more)
+
+
+def test_a_heavy_debt_burden_halves_the_budget(game, warmed, monkeypatch):  # noqa: F811
+    from hakoniwa_core.economy import debt
+
+    world = _fresh(warmed)
+    price = world.islands[AWAY].economy.prices["wood"]
+    _spending(world, price)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    monkeypatch.setattr(debt, "burden", lambda island: 1.0)  # 返す力の比が財政再建の線を超える
+    c = _offer(world, OTHER, "sell", "wood", 2.0)  # 2 単位分は 1 割（1.5 単位分）を超える
+    _reply(game, world)
+    assert c["state"] == contracts.ENDED and "予算" in _note(c)
+
+
+def test_counts_a_partners_past_shortfalls(game, warmed):  # noqa: F811
+    """相手のせいの不足は、後のターンに届いていても、覚えの期間（24 ターン）の中なら数える。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    for n in range(3):
+        _active(
+            world,
+            9_100 + n,
+            OTHER,
+            AWAY,
+            "steel",
+            1_000,
+            1,
+            short=0,
+            short_why="goods",
+            short_turn=world.turn - 5,
+        )
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ENDED and "約束" in _note(c)
+
+
+def test_a_vanished_proposer_is_left_alone(game, warmed):  # noqa: F811
+    """申し込んだ島が消えた申し込みには触らない（相手のログを書けない。見直し役の指摘）。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    del world.islands[OTHER]
+    assert _reply(game, world) == 0 and c["state"] == contracts.PROPOSED
+
+
 # --- どの国に効くか ------------------------------------------------------------------------
 
 

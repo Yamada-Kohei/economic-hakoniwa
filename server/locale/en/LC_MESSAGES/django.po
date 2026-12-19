@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-19 07:54+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-19 08:22+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1936
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -582,11 +582,11 @@ msgstr "Price per unit"
 msgid "1回の額"
 msgstr "Amount per time"
 
-#: server/web/views.py:1351
+#: server/web/views.py:1354
 msgid "1国 {max} か所まで"
 msgstr "Up to {max} per country"
 
-#: server/web/views.py:1346
+#: server/web/views.py:1349
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
@@ -1407,17 +1407,25 @@ msgstr "Trading volume of {good}"
 msgid "{good}の生産量"
 msgstr "Production of {good}"
 
-#: hakoniwa_core/trade/caretaker.py:120
+#: hakoniwa_core/trade/caretaker.py:139
 msgid "{good}はもう契約で売っているため、留守の間は増やしません"
 msgstr "We already sell {good} under a contract, so we will not add more while the owner is away"
 
-#: hakoniwa_core/trade/caretaker.py:118
+#: hakoniwa_core/trade/caretaker.py:137
 msgid "{good}はもう契約で買っているため、留守の間は増やしません"
 msgstr "We already buy {good} under a contract, so we will not add more while the owner is away"
 
 #: hakoniwa_core/npc/replies.py:295
 msgid "{good}は今は要りません"
 msgstr "We do not need {good} now"
+
+#: hakoniwa_core/trade/caretaker.py:148
+msgid "{good}は前に出した売りの申し込みの返事を待っているため、留守の間は増やしません"
+msgstr "We are still waiting for a reply to our earlier offer to sell {good}, so we will not add more while the owner is away"
+
+#: hakoniwa_core/trade/caretaker.py:144
+msgid "{good}は前に出した買いの申し込みの返事を待っているため、留守の間は増やしません"
+msgstr "We are still waiting for a reply to our earlier offer to buy {good}, so we will not add more while the owner is away"
 
 #: hakoniwa_core/npc/replies.py:370
 msgid "{good}は国内で使う分しかなく、売れる余りがありません"
@@ -1428,11 +1436,11 @@ msgid "{good}は国内で買い注文の約{share}割が満たされず、値段
 msgstr "About {share}0% of our buy orders for {good} go unfilled and the price is fair, so we accept"
 
 #: hakoniwa_core/npc/replies.py:321
-#: hakoniwa_core/trade/caretaker.py:76
+#: hakoniwa_core/trade/caretaker.py:84
 msgid "{good}は国内で足りているため、今は買いません"
 msgstr "We have enough {good} at home, so we will not buy now"
 
-#: hakoniwa_core/trade/caretaker.py:74
+#: hakoniwa_core/trade/caretaker.py:82
 msgid "{good}は国内で足りないため、売りません"
 msgstr "{good} is short at home, so we will not sell it"
 
@@ -1548,7 +1556,7 @@ msgstr "I cannot answer {method}"
 msgid "{missing} が要ります"
 msgstr "{missing} is required"
 
-#: server/web/overview.py:1019
+#: server/web/overview.py:1020
 msgid "{names}は、買いたい量に対して売りが足りませんでした。"
 msgstr "Supply fell short of what buyers wanted for {names}. "
 
@@ -1701,7 +1709,7 @@ msgstr "{name} has stopped ({status})"
 msgid "{name}が破綻し、処理を待っています。救済・引き継ぎ・清算から選びます（選ばなければ次のターンに引き継ぎ）"
 msgstr "{name} has failed and awaits a decision. Choose bailout, takeover, or liquidation (if you do not choose, it will be taken over next turn)"
 
-#: server/web/overview.py:903
+#: server/web/overview.py:904
 msgid "{name}と{state}です"
 msgstr "It is {name}, {state}"
 
@@ -1742,7 +1750,7 @@ msgstr "Release of {name}: {count} tiles"
 msgid "{name}は{fuel}が要る量の {percent}% しかなく、残りの機械の畑を手作業で動かしています"
 msgstr "{name} has only {percent}% of the {fuel} it needs and is working the rest of its mechanized fields by hand"
 
-#: server/web/overview.py:1026
+#: server/web/overview.py:1027
 msgid "{name}は、{advice}。"
 msgstr "{name}: {advice}. "
 
@@ -1935,7 +1943,7 @@ msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,}
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
-#: server/web/views.py:1318
+#: server/web/views.py:1321
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
 
@@ -2001,11 +2009,11 @@ msgstr "."
 msgid "。このターンに {count} 人が亡くなりました"
 msgstr ". {count} people died this turn"
 
-#: server/web/views.py:1333
+#: server/web/views.py:1336
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
-#: server/web/overview.py:1328
+#: server/web/overview.py:1329
 msgid "。商人に払った額には、公定価格との差を政府が払った {gap} を含みます（輸入の額は買い手が公定価格で払った額）"
 msgstr ". The amount paid to merchants includes {gap} the government paid to cover the gap from official prices (imports are what buyers paid at official prices)"
 
@@ -3259,7 +3267,7 @@ msgstr "None"
 msgid "なし（圏の市場で買った荷に関税をかけない決まり）"
 msgstr "None (rule not to levy tariffs on cargo bought on the bloc market)"
 
-#: server/web/overview.py:1016
+#: server/web/overview.py:1017
 msgid "など"
 msgstr "etc."
 
@@ -3525,7 +3533,7 @@ msgstr "The money economy has not started yet."
 msgid "まだスレッドがありません。"
 msgstr "There are no threads yet."
 
-#: server/web/overview.py:1055
+#: server/web/overview.py:1056
 msgid "まだ一度も更新されていません。初めの施設 {count} か所は「稼働準備中」で、次の更新で動き出します。命令を出さなくても島は動きます"
 msgstr "This island has not been updated yet. Its first {count} facilities are \"preparing to operate\" and will start at the next update. The island keeps running even if you issue no orders"
 
@@ -5659,7 +5667,7 @@ msgstr "Furlough Allowance"
 msgid "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
 msgstr "While you were away, {count} ceasefires / peace settlements were concluded on your behalf (see the diplomacy screen)"
 
-#: server/web/overview.py:802
+#: server/web/overview.py:803
 msgid "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
 msgstr "While you were away, {count} contracts were concluded on your behalf (see the trade screen)"
 
@@ -6616,7 +6624,7 @@ msgstr "Tabs in the Entrance"
 msgid "入国者数（移住。帰国者を含む。1ターン）"
 msgstr "Number of Arrivals (immigration, including returnees. 1 turn)"
 
-#: server/web/overview.py:1183
+#: server/web/overview.py:1184
 msgid "入国者数（移住。帰国者を含む）"
 msgstr "Arrivals (migration, including returnees)"
 
@@ -7142,7 +7150,7 @@ msgstr "Number of People Wishing to Emigrate under Emigration Restrictions (per 
 msgid "出国者数（移住。1ターン）"
 msgstr "Number of Emigrants (immigration out. 1 turn)"
 
-#: server/web/overview.py:1184
+#: server/web/overview.py:1185
 msgid "出国者数（移住）"
 msgstr "Departures (migration)"
 
@@ -7180,7 +7188,7 @@ msgstr "There are no events."
 msgid "出来事も目標を動かします。債務不履行は15ポイント下げ、36ターンかけて元に戻ります。体制を変えた後の混乱期間と、首都の政府の建物が壊れている間は、それぞれ10ポイント下げます。"
 msgstr "Events also move the target. A default lowers it by 15 points and returns to normal over 36 turns. During the confusion period after changing the regime and while the capital's government building is broken, each lowers it by 10 points."
 
-#: server/web/overview.py:1180
+#: server/web/overview.py:1181
 msgid "出生数"
 msgstr "Births"
 
@@ -8296,7 +8304,7 @@ msgstr "Intervention buying by order is separate from this passive cap."
 msgid "命令に追加"
 msgstr "Add to Orders"
 
-#: server/web/overview.py:989
+#: server/web/overview.py:990
 #: server/web/todo.py:119
 msgid "命令のページへ"
 msgstr "To the orders page"
@@ -8333,7 +8341,7 @@ msgstr "The order list changed on another screen or tool after you read it. Relo
 msgid "命令の列が次の月へ残ったり、議会で否決されたりすることがあります。1ターン分より重い命令も、先頭で行政力がまだ使われていなければ、その月の行政力を全部使って実行されます。途中で行政力が足りなくなった命令から下は翌月以降へ繰り越されます。政情が悪化すると行政力も減り、暴動や内戦につながります。税・賃金・物価・失業と、命令の結果を一緒に確かめます。"
 msgstr "The order queue may carry over to the next month or be rejected by parliament. An order heavier than one turn's worth is also carried out using all of that month's Administrative Power, if it is at the front and no Administrative Power has been used yet. Orders from the one where Administrative Power runs out onward carry over to the next month or later. If stability worsens, Administrative Power also falls, leading to riots and civil war. Check taxes, wages, prices, unemployment together with order results."
 
-#: server/web/overview.py:1168
+#: server/web/overview.py:1169
 msgid "命令の列が空です。命令は次の更新のときに上から実行されます（1ターンに実行できる数は行政力まで）"
 msgstr "The order queue is empty. Orders are executed from the top at the next update (the number executable per turn is limited by administrative capacity)"
 
@@ -8853,6 +8861,7 @@ msgid "国のページ・記念碑・賞"
 msgstr "Country Page, Monuments, and Awards"
 
 #: hakoniwa_core/npc/replies.py:341
+#: hakoniwa_core/trade/caretaker.py:167
 msgid "国の予算に、この契約の払いの余裕がありません"
 msgstr "Our budget has no room for this contract's payments"
 
@@ -8898,7 +8907,7 @@ msgstr "Target amount to stock in the state warehouse"
 msgid "国の倉庫に備える補給の目標（トン）"
 msgstr "Target stock of supplies in the state warehouse (tons)"
 
-#: server/web/overview.py:1029
+#: server/web/overview.py:1030
 msgid "国の倉庫に在庫があれば、市場の画面の「国の倉庫の売り買い」で売り出せます。"
 msgstr "If the state warehouse has stock, you can sell it with \"State warehouse trade\" on the market screen."
 
@@ -9170,7 +9179,7 @@ msgid "国内の借り入れ・投資・国債の利払いにも効きます。�
 msgstr "It also affects domestic borrowing, investment, and government bond interest. It cannot be ordered if the central bank is independent."
 
 #: hakoniwa_core/npc/replies.py:366
-#: hakoniwa_core/trade/caretaker.py:127
+#: hakoniwa_core/trade/caretaker.py:157
 msgid "国内の食べ物が足りないため、食べ物は売れません"
 msgstr "Food is short at home, so we cannot sell food"
 
@@ -9858,7 +9867,7 @@ msgstr "Map Record"
 msgid "地図はドラッグで移動、Ctrl＋ホイールか＋－ボタンで拡大縮小できます。スマートフォンでは2本指で拡大縮小できます。通常のホイールはページをスクロールします。"
 msgstr "Drag to move the map; zoom with Ctrl + wheel or the + / − buttons. On a smartphone, pinch with two fingers to zoom. A plain wheel scrolls the page."
 
-#: server/web/overview.py:988
+#: server/web/overview.py:989
 #: server/web/todo.py:311
 msgid "地図へ"
 msgstr "To the map"
@@ -10988,7 +10997,7 @@ msgstr "Amount households bought × (retail − wholesale) goes into the treasur
 msgid "家計が電気料金を払えず、要る電気の {percent}% を使えていません"
 msgstr "Households cannot pay their electricity bills and are not using {percent}% of the electricity they need"
 
-#: server/web/overview.py:1090
+#: server/web/overview.py:1091
 msgid "家計が電気料金を払えず、電気を控えています（発電は売れ残っています）。命令の欄で、{remedies}を考えます"
 msgstr "Households cannot pay their electricity bills and are conserving power (generated power is going unsold). Consider {remedies} in the orders column"
 
@@ -11597,7 +11606,7 @@ msgstr "The work takes about half a year at full pace. Workers' wages, fuel and 
 msgid "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。理由はターンログに出ます。"
 msgstr "No industrial park (market / mixed economy; use \"Designate Industrial Park / Office District\"). Raw materials or construction materials are not made on the island (make them domestically, or put them up for sale from the state warehouse). Not profitable, or the bank will not lend. The reason appears in the turn log."
 
-#: server/web/overview.py:1117
+#: server/web/overview.py:1118
 msgid "工業団地に、民営の{name}に合う空いたマスがありません（地形・資源・通勤圏）。合うマスを工業団地にしてください"
 msgstr "There is no empty tile in the industrial zone suitable for a private {name} (terrain, resources, commuting range). Designate a suitable tile as industrial zone"
 
@@ -11714,7 +11723,7 @@ msgstr "From a resource name in the market table, you can open the page for each
 msgid "市場の買い方に注意: 国庫直轄の指値は「今の値段」までで、独立採算や民営のような1割の上乗せがありません。約定の値段が今の値段より上に決まるターンには、値段が少し上がっただけでも原料を買えないことがあります（学校・大学は国庫直轄でも1割増しまで出します）。"
 msgstr "Note on market buying: limit orders directly under the treasury go only up to \"the current price\", with no 10% markup like independent accounting or private facilities. In a turn where the execution price is set above the current price, even a small price rise can leave raw materials unbought (schools and universities pay up to 10% more even when directly under the treasury)."
 
-#: server/web/overview.py:990
+#: server/web/overview.py:991
 #: server/web/todo.py:113
 #: server/web/todo.py:114
 msgid "市場を見る"
@@ -14123,7 +14132,7 @@ msgstr "Privatization of a Facility"
 msgid "施設の状態の言葉"
 msgstr "Facility State Wording"
 
-#: server/web/overview.py:991
+#: server/web/overview.py:992
 #: server/web/todo.py:118
 #: server/web/todo.py:120
 msgid "施設の状態を見る"
@@ -15399,7 +15408,7 @@ msgstr "There are no stopped factories."
 msgid "止まっている施設が {count} か所あります"
 msgstr "There are {count} stopped facilities"
 
-#: server/web/overview.py:1141
+#: server/web/overview.py:1142
 msgid "止まっている施設が {count} か所あります。施設の画面で、人手・原料・電力のどれが足りないかを見ます"
 msgstr "There are {count} stopped facilities. On the facilities screen, check which of labor, materials, or electricity is lacking"
 
@@ -15471,7 +15480,7 @@ msgstr "Records through the ages"
 msgid "死亡数（餓死を除く。1ターン）"
 msgstr "Deaths (excluding starvation, per turn)"
 
-#: server/web/overview.py:1181
+#: server/web/overview.py:1182
 msgid "死亡数（餓死を除く）"
 msgstr "Deaths (excluding starvation)"
 
@@ -15638,7 +15647,7 @@ msgstr "In a democratic country, some orders are voted on in Parliament just bef
 msgid "民主主義は政情が下がる動きが遅い代わりに、大きな決定に議会が要り、報道統制や出国の制限ができません。"
 msgstr "In a Democracy, political stability falls more slowly, but major decisions require Parliament, and press controls and emigration restrictions cannot be imposed."
 
-#: server/web/overview.py:1132
+#: server/web/overview.py:1133
 msgid "民営の{name}が参入しません（{reason}）"
 msgstr "A private {name} will not enter ({reason})"
 
@@ -15658,7 +15667,7 @@ msgstr "A private firm can be bought out whole by the government. The price is t
 msgid "民営の企業は株を出していて、株主が株数の割合で配当を受け取ります。初めは資本家階級がどの企業の株も全部持っています。"
 msgstr "Private firms issue shares, and shareholders receive dividends in proportion to the shares they hold. At first the capitalist class holds all the shares of every firm."
 
-#: server/web/overview.py:1104
+#: server/web/overview.py:1105
 msgid "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"
 msgstr "Private factories can only be built on industrial zone tiles. Choose an empty flat tile near the capital on the map and use \"Designate industrial zone\"; private companies will then build factories where they see a profit"
 
@@ -16047,7 +16056,7 @@ msgstr "Orders are placed in tiers of multipliers of the usual price, and if hig
 msgid "海に戻す"
 msgstr "Return to the sea"
 
-#: server/web/views.py:1341
+#: server/web/views.py:1344
 msgid "海に面したマスのみ"
 msgstr "Only tiles facing the sea"
 
@@ -16073,7 +16082,7 @@ msgstr "Difference from the Official Price received by the government from forei
 msgid "海外の商人から買った額（政府が払った公定価格との差を含む。1ターン）"
 msgstr "Amount bought from foreign merchants (including the difference from the Official Price paid by the government, per turn)"
 
-#: server/web/overview.py:843
+#: server/web/overview.py:844
 msgid "海外の商人が持ってくる量と買っていく量が減っています（今は初めの {share}%。あと {left} ターン来て、その後は来なくなります）"
 msgstr "Foreign merchants are bringing and buying less (currently {share}% of the initial amount. They will come for {left} more turns, then stop coming)"
 
@@ -16097,7 +16106,7 @@ msgstr "To the foreign merchants tab"
 msgid "海外の商人の売り値は島の側では変えられません。"
 msgstr "Foreign merchants' selling prices cannot be changed from the island's side."
 
-#: server/web/overview.py:857
+#: server/web/overview.py:858
 msgid "海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます（あと {left} ターン来て、その後は来なくなります）"
 msgstr "Foreign merchants will start bringing and buying less in {soon} turns (they will come for {left} more turns, then stop coming)"
 
@@ -16209,7 +16218,7 @@ msgstr "Port"
 msgid "港がありません"
 msgstr "No port"
 
-#: hakoniwa_core/trade/caretaker.py:125
+#: hakoniwa_core/trade/caretaker.py:155
 msgid "港がないため、船で運ぶ品の契約は結べません"
 msgstr "We have no port, so we cannot conclude contracts for goods carried by ship"
 
@@ -16605,8 +16614,8 @@ msgid "無期限"
 msgstr "No time limit"
 
 #: server/templates/web/help.html:2018
-msgid "無期限の契約と、%(turns)s ターンより長い契約は受けません。同じ品を同じ向き（買い・売り）で結んでいる契約があるときも受けず、同じターンに同じ品の申し込みが重なったら、単価のいちばんよい 1 つだけを受けます。同じ品を売りと買いの両方で申し込まれたら、国内で足りていれば買いを、足りなければ売りを断ります。"
-msgstr "It does not accept indefinite contracts or contracts longer than %(turns)s turns. It also declines when it already has a contract for the same good in the same direction (buying or selling), and when several proposals for the same good arrive in the same turn, it accepts only the one with the best unit price. If the same good is proposed for both buying and selling, it declines the buying side when there is enough at home, and the selling side when there is not."
+msgid "無期限の契約と、%(turns)s ターンより長い契約（売りは %(sell_turns)s ターンより長い契約）は受けません。払いも受け取りも、留守の国の通貨建ての契約だけを受けます。同じ品を同じ向き（買い・売り）で結んでいる契約（物の援助は除く）や、前に出した同じ品・同じ向きの申し込みがあるときも受けず、同じターンに同じ品の申し込みが重なったら、単価のいちばんよい 1 つだけを受けます。同じ品を売りと買いの両方で申し込まれたら、国内で足りていれば買いを、足りなければ売りを断ります。"
+msgstr "It does not accept indefinite contracts or contracts longer than %(turns)s turns (for selling, longer than %(sell_turns)s turns). It accepts only contracts in the away country's own currency, for both paying and receiving. It also declines when it already has a contract for the same good in the same direction (buying or selling; goods aid does not count) or an earlier offer of its own for the same good and direction, and when several proposals for the same good arrive in the same turn, it accepts only the one with the best unit price. If the same good is proposed for both buying and selling, it declines the buying side when there is enough at home, and the selling side when there is not."
 
 #: server/templates/web/trade_contracts.html:218
 #: server/templates/web/trade_propose_form.html:14
@@ -17044,7 +17053,7 @@ msgstr "View items before and after in the industry chain"
 msgid "産業の鎖の画面では、品不足の品目の一覧と、品目ごとに続いているターン数が出ます。作る施設と、止まっている施設とその理由も見られます。"
 msgstr "On the industry chain screen, a list of items in shortage and the number of turns continuing for each item are shown. Producing facilities, stopped facilities and their reasons can also be seen."
 
-#: server/web/overview.py:992
+#: server/web/overview.py:993
 #: server/web/todo.py:262
 msgid "産業の鎖を見る"
 msgstr "View industry chains"
@@ -17132,7 +17141,7 @@ msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts han
 msgid "町の6つの段階"
 msgstr "The Six Stages of Towns"
 
-#: server/web/views.py:1336
+#: server/web/views.py:1339
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
 msgstr "Enter a town tile (up to {shops} per town{more})"
 
@@ -17279,11 +17288,19 @@ msgstr "Field color (crop condition)"
 msgid "畑へ戻る人と村へ逃れる人"
 msgstr "People returning to fields and people fleeing to villages"
 
-#: hakoniwa_core/trade/caretaker.py:113
+#: hakoniwa_core/trade/caretaker.py:133
+msgid "留守の間は、{currency}建ての契約だけを結びます"
+msgstr "While the owner is away, we conclude only contracts in {currency}"
+
+#: hakoniwa_core/trade/caretaker.py:129
+msgid "留守の間は、{turns} ターンより長い売りの契約は結べません"
+msgstr "While the owner is away, we cannot conclude contracts to sell for longer than {turns} turns"
+
+#: hakoniwa_core/trade/caretaker.py:122
 msgid "留守の間は、{turns} ターンより長い契約は結べません"
 msgstr "While the owner is away, we cannot conclude contracts longer than {turns} turns"
 
-#: hakoniwa_core/trade/caretaker.py:110
+#: hakoniwa_core/trade/caretaker.py:118
 msgid "留守の間は、無期限の契約は結べません"
 msgstr "While the owner is away, we cannot conclude indefinite contracts"
 
@@ -17567,7 +17584,7 @@ msgstr "Recent shortage"
 msgid "直近の主な指標"
 msgstr "Main recent indicators"
 
-#: server/web/overview.py:1156
+#: server/web/overview.py:1157
 msgid "直近の損益が赤字の施設が {count} か所あります。施設の画面で、売上と賃金・仕入れのどれが重いかを見ます"
 msgstr "There are {count} facilities whose recent profit and loss is in the red. On the facilities screen, check which of sales, wages, or purchases weighs heaviest"
 
@@ -20571,8 +20588,8 @@ msgid "買うのに使えるのは、その国の通貨の外貨だけです。�
 msgstr "Only foreign currency in that country's currency can be used to buy. The government buys the foreign currency it needs on the FX market, and the Central Bank uses only the foreign currency it holds (foreign reserves)."
 
 #: server/templates/web/help.html:2019
-msgid "買うのは、その国の市場で足りない品（そのターンの買い注文の %(short)s%% 以上が満たされなかった品）だけです。単価は国内の相場の %(premium)s%% 増しまで、量は足りない分の %(slack)s 倍まで、1 か月の払いは前のターンの政府の支出の %(budget)s%% までで、外貨で払う契約は手持ちの外貨で %(months)s か月分払えるときだけ受けます。"
-msgstr "It buys only goods that are short in that country's market (goods for which %(short)s%% or more of that turn's buy orders went unfilled). The unit price may be at most %(premium)s%% above the domestic market price, the amount at most %(slack)s times the shortfall, and the monthly payment at most %(budget)s%% of the previous turn's government spending; a contract paid in foreign currency is accepted only when the foreign currency on hand covers %(months)s months of payments."
+msgid "買うのは、その国の市場で足りない品（そのターンの買い注文の %(short)s%% 以上が満たされなかった品）だけです。単価は国内の相場の %(premium)s%% 増しまで、量は足りない分の %(slack)s 倍までです。1 か月の払いは、結んでいる買いの契約の払いと合わせて、前のターンの政府の支出（利払いと貿易の払いを除く）の %(budget)s%% まで（国の借金の利払いが重い間は %(tight)s%% まで）です。"
+msgstr "It buys only goods that are short in that country's market (goods for which %(short)s%% or more of that turn's buy orders went unfilled). The unit price may be at most %(premium)s%% above the domestic market price, and the amount at most %(slack)s times the shortfall. The monthly payment, together with the payments of the buying contracts it already has, may be at most %(budget)s%% of the previous turn's government spending excluding interest and trade payments (at most %(tight)s%% while the interest burden on the national debt is heavy)."
 
 #: server/templates/web/help.html:2302
 msgid "買うのは、外国の利回りからその通貨の過去1年の値下がりの率を引いた値が、自国の利回りより1ポイント以上高い通貨の国債です。"
@@ -21479,7 +21496,7 @@ msgstr "Export"
 msgid "輸出 %(e)s トン・輸入 %(i)s トン（%(n)s 件）"
 msgstr "Exports %(e)s tons; imports %(i)s tons (%(n)s cases)"
 
-#: server/web/overview.py:1316
+#: server/web/overview.py:1317
 msgid "輸出 {exports}・輸入 {imports}（うち海外の商人に払った額 {merchant}）"
 msgstr "Exports {exports} / Imports {imports} (of which paid to foreign merchants: {merchant})"
 
@@ -21767,7 +21784,7 @@ msgstr "If there is no reply, it lapses on %(date)s"
 msgid "返事のわけは「（留守を預かる政府）」で始まる添え書きで届き、契約の表に「留守を預かる政府が返事をした」と出ます。条件が合わずに断ったときは、どこを直せば受けるかが添え書きに書かれるので、直して申し込み直せます。"
 msgstr "The reason for each reply arrives as a note beginning with \"（留守を預かる政府）\" (caretaker government; the note is written in the game's language), and the contract table shows \"Answered by the caretaker government\". When it declines because the terms do not fit, the note says what to change for it to accept, so you can adjust the terms and propose again."
 
-#: server/web/overview.py:896
+#: server/web/overview.py:897
 msgid "返事をしていない条約の提案が {count} 件あります"
 msgstr "There are {count} treaty proposals you have not replied to"
 
@@ -23243,7 +23260,7 @@ msgstr "Electricity is supplied only to facilities and towns connected to a Powe
 msgid "電力が届かないときの表示"
 msgstr "Display When Electricity Does Not Reach"
 
-#: server/web/overview.py:1079
+#: server/web/overview.py:1080
 msgid "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"
 msgstr "Electricity is insufficient. Check the power plants' fuel and the area connected by power lines"
 
@@ -23620,11 +23637,11 @@ msgstr "Meal quality is the quality of food eaten averaged by the amount eaten. 
 msgid "食料が買えるようになり、町に人手の足りない仕事があれば、逃れた人は1ターンに1割ずつ町へ戻ります。"
 msgstr "When food can be bought again and there are jobs short of workers in town, people who fled return to town at a rate of 10% per turn."
 
-#: server/web/overview.py:874
+#: server/web/overview.py:875
 msgid "食料が足りず、海外の商人が{name}を割高で売りに来ています（このターンは {quantity} {unit}のうち {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
 msgstr "Food is short, and a foreign merchant has come to sell {name} at a high price (this turn, {sold} of {quantity} {unit} were sold. They will stop coming when the island's food recovers)"
 
-#: server/web/overview.py:1068
+#: server/web/overview.py:1069
 msgid "食料が足りていません。市場で、売りが足りないのか、お金が足りず買えないのかを見ます"
 msgstr "Food is insufficient. At the market, check whether there is too little for sale or not enough money to buy"
 
@@ -23672,11 +23689,11 @@ msgstr "Food spending is kept within the spending cap for necessities."
 msgid "食料難で農村へ移った人数（1ターン）"
 msgstr "People who moved to rural areas due to food shortage (1 turn)"
 
-#: server/web/overview.py:1188
+#: server/web/overview.py:1189
 msgid "食料難による都市から農村への移住者数"
 msgstr "Migrants from cities to the countryside due to food shortages"
 
-#: server/web/overview.py:1193
+#: server/web/overview.py:1194
 msgid "食料難の後に農村から都市へ戻った人数"
 msgstr "People who returned from the countryside to cities after the food shortage"
 
@@ -23721,7 +23738,7 @@ msgstr "Signs before famine"
 msgid "飢えの蓄えと食べ物の不足"
 msgstr "Hunger reserves and food shortage"
 
-#: server/web/overview.py:1182
+#: server/web/overview.py:1183
 msgid "餓死者数"
 msgstr "Starvation deaths"
 
@@ -23736,7 +23753,7 @@ msgstr "Deaths from starvation (1 turn)"
 msgid "首都"
 msgstr "Capital"
 
-#: server/web/views.py:1343
+#: server/web/views.py:1346
 msgid "首都から {cells} マス以内"
 msgstr "Within {cells} tiles of the capital"
 
@@ -24001,7 +24018,7 @@ msgstr "(waiting for port unloading capacity)"
 msgid "（生産性 %(v)s 倍）"
 msgstr "(productivity ×%(v)s)"
 
-#: hakoniwa_core/trade/caretaker.py:151
+#: hakoniwa_core/trade/caretaker.py:188
 msgid "（留守を預かる政府）{reason}"
 msgstr "(Caretaker government) {reason}"
 

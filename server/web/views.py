@@ -1298,7 +1298,10 @@ def _trade_help(game) -> dict:
         "caretaker_buy_premium": f"{npc_replies.BUY_PREMIUM * 100:g}",
         "caretaker_qty_slack": f"{npc_replies.QTY_SLACK:g}",
         "caretaker_budget": f"{npc_replies.BUDGET_SHARE * 100:g}",
-        "caretaker_fx_months": npc_replies.FX_MONTHS,
+        "caretaker_budget_tight": f"{npc_replies.BUDGET_SHARE_TIGHT * 100:g}",
+        "caretaker_sell_turns": min(
+            config.get("trade.caretaker_max_turns"), npc_replies.SPARE_SPREAD
+        ),
         "caretaker_sell_discount": f"{npc_replies.SELL_DISCOUNT * 100:g}",
         "caretaker_spare_spread": npc_replies.SPARE_SPREAD,
     }

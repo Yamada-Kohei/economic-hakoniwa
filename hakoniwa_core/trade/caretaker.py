@@ -11,11 +11,12 @@ t/25 #149 のエンガラ共和国の案）。
 
 決め方は NPC ユーザーの返事の係（``npc/replies.py`` の ``judge``。GT-50）を、条件を変えて
 返さない形で使う（国内で足りない品を相場の 1 割増しまで買い、売れる余りのある品を 5% 引き
-まで売る）。その前に留守の間の決まりを見る: 無期限と長い契約は受けない、同じ品・同じ向きの
-契約は 1 つまで（同じターンに重なれば単価のよい 1 つ）、売りと買いが重なれば国内の様子に
-合わない向きを断る、港のない国は船で運ぶ品を受けない、国内の食べ物が足りない間は食べ物を
-売らない。返事の係が見る統計（食べ物の充足・財政再建）は月の終わりに作るので、貿易の段では
-その月の島の市場の記録で見る。
+まで売る）。その前に留守の間の決まりを見る: 無期限と長い契約（売りは 12 ターンより長い物）は
+受けない、自国の通貨建ての契約だけ、同じ品・同じ向きの契約は 1 つまで（同じターンに重なれば
+単価のよい 1 つ）、売りと買いが重なれば国内の様子に合わない向きを断る、港のない国は船で運ぶ品
+を受けない、国内の食べ物が足りない間は食べ物を売らない、買いの払いは結んでいる買いの契約と
+合わせて政府の支出の 2 割まで。返事の係が見る統計（食べ物の充足・財政再建）は月の終わりに
+作るので、貿易の段ではその月の島の市場の記録と、国の借金の記録で見る。
 
 測りの世界にはどちらの印もないので、ここは何もしない。一人用（Steam 版）は持ち主のいない島
 を NPC ユーザーが動かすので、サーバーが印を付けない（設定 ``HAKONIWA_CARETAKER_UNOWNED``）。
@@ -31,8 +32,11 @@ from hakoniwa_core.diplomacy import is_inactive
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.trade import contracts, lighters, port_of, unit_weight
+from hakoniwa_core.units import money_of
 
 UNATTENDED = "unattended"  # 島の ext: 持ち主のいない島の印（サーバーが読むときに付ける。FX-100）
+# 政府が貿易（契約・運賃・使用料）に払う支出の項目（modules/trade の GOV_ITEM）
+TRADE_ITEM = "trade"
 BUY = "buy"
 SELL = "sell"
 
@@ -56,6 +60,10 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
         island_id = c["buyer"] if c["proposer"] == c["seller"] else c["seller"]
         island = world.islands.get(island_id)
         if island is None or not island.has_economy or not runs(island):
+            continue
+        if c["proposer"] not in world.islands:
+            # 申し込んだ島が消えた（管理画面で島を消した。PL-58）。受けても断っても相手の
+            # ログを書けないので触らない（申し込みのまま 12 ターンで流れる）
             continue
         side = BUY if c["buyer"] == island_id else SELL
         groups.setdefault((island_id, c["good"], side), []).append(c)
@@ -108,16 +116,38 @@ def _decide(
     good_name = _name(defs, good)
     if c.get("indefinite"):
         return False, gettext("留守の間は、無期限の契約は結べません")
-    longest = config.get("trade.caretaker_max_turns")
-    if c.get("turns") is None or c["turns"] > longest:
-        return False, gettext("留守の間は、{turns} ターンより長い契約は結べません").format(
-            turns=longest
-        )
+    if side == BUY:
+        longest = config.get("trade.caretaker_max_turns")
+        if c.get("turns") is None or c["turns"] > longest:
+            text = gettext("留守の間は、{turns} ターンより長い契約は結べません")
+            return False, text.format(turns=longest)
+    else:
+        # 売れる余りは国の倉庫の在庫を 1 年で割った分なので、それより長い売りは在庫より多くを
+        # 約束する
+        longest = min(config.get("trade.caretaker_max_turns"), replies.SPARE_SPREAD)
+        if c.get("turns") is None or c["turns"] > longest:
+            text = gettext("留守の間は、{turns} ターンより長い売りの契約は結べません")
+            return False, text.format(turns=longest)
+    if c["currency"] != island.id:
+        # 為替の動きを見て決め直す人がいないので、払いも受け取りも自国の通貨にする
+        text = gettext("留守の間は、{currency}建ての契約だけを結びます")
+        return False, text.format(currency=island.names.get("currency", island.name))
     if _holding(world, island.id, good, side):
         text = (
             gettext("{good}はもう契約で買っているため、留守の間は増やしません")
             if side == BUY
             else gettext("{good}はもう契約で売っているため、留守の間は増やしません")
+        )
+        return False, text.format(good=good_name)
+    if _offered(world, island.id, good, side):
+        text = (
+            gettext(
+                "{good}は前に出した買いの申し込みの返事を待っているため、留守の間は増やしません"
+            )
+            if side == BUY
+            else gettext(
+                "{good}は前に出した売りの申し込みの返事を待っているため、留守の間は増やしません"
+            )
         )
         return False, text.format(good=good_name)
     if unit_weight(defs, good) > 0 and port_of(island, config) is None:
@@ -128,7 +158,14 @@ def _decide(
     memory = {"grudges": _grudges(world, island.id, turn), "countered": {}}
     ctx = Context(world, defs, config, Calendar(turn), frozenset({island.id}), {island.id: memory})
     verdict = replies.judge(ctx, island, replies.terms_of(c, island.id), memory, counter=False)
-    return verdict.answer == replies.ACCEPT, verdict.reason
+    if verdict.answer != replies.ACCEPT:
+        return False, verdict.reason
+    if side == BUY:
+        # 返事の係の予算の線は 1 つの契約ごとなので、留守の間は結んでいる買いの払いと合わせて見る
+        cost = money_of(c["price"], c["qty"])  # 自国の通貨建て（上で確かめた）
+        if _payments(world, island) + cost > _budget(island, config):
+            return False, gettext("国の予算に、この契約の払いの余裕がありません")
+    return True, verdict.reason
 
 
 def _answer(
@@ -161,12 +198,63 @@ def _rank(world: WorldState, island: IslandState, c: dict[str, Any], side: str) 
 
 
 def _holding(world: WorldState, island_id: int, good: str, side: str) -> bool:
-    """同じ品を同じ向きで結んでいる契約があるか（このターンに受けて次のターンから効く物も含む）。"""
+    """同じ品を同じ向きで結んでいる契約があるか（このターンに受けて次のターンから効く物も含む）。
+    物の援助（値段 0 の片道の契約）は数えない（相手が小さな援助を送るだけで、買いを止められない
+    ように）。"""
     key = "buyer" if side == BUY else "seller"
     return any(
-        c[key] == island_id and c["good"] == good and c["state"] == contracts.ACTIVE
+        c[key] == island_id
+        and c["good"] == good
+        and c["state"] == contracts.ACTIVE
+        and not c.get("aid")
         for c in contracts.contracts(world)
     )
+
+
+def _offered(world: WorldState, island_id: int, good: str, side: str) -> bool:
+    """休止の前などに自分が出した、同じ品・同じ向きの申し込みが返事待ちで残っているか（相手が後で
+    受けると、同じ品の契約が 2 つになる）。"""
+    key = "buyer" if side == BUY else "seller"
+    return any(
+        c[key] == island_id
+        and c["proposer"] == island_id
+        and c["good"] == good
+        and c["state"] == contracts.PROPOSED
+        for c in contracts.contracts(world)
+    )
+
+
+def _payments(world: WorldState, island: IslandState) -> int:
+    """結んでいる買いの契約の 1 か月の払いの合計（自国の通貨。今のレートで直す。物の援助は 0）。"""
+    from hakoniwa_core.npc import replies
+
+    total = 0
+    for c in contracts.contracts(world):
+        if c["buyer"] != island.id or c["state"] != contracts.ACTIVE or c.get("aid"):
+            continue
+        rate = replies.rate_in_own(world, island, c["currency"])
+        total += money_of(replies.own_price(c["price"], rate), c["qty"])
+    return total
+
+
+def _budget(island: IslandState, config: GameConfig) -> int:
+    """留守の政府が契約の払いに使える 1 か月の額: 前のターンの政府の支出（利払いと、契約の払いを
+    含む貿易の払いを除く。払いが枠を育てないように）の 2 割。国の借金の返す力の比が財政再建の線に
+    当たる間は 1 割（返事の係の線 GT-50。財政再建の判定が読む統計は月の終わりに作るので、ここでは
+    国の借金の記録から返す力の比を出す。失業の多い間に財政再建を休む決まりは見ず、厳しい側に倒す）。"""
+    from hakoniwa_core import autoplan
+    from hakoniwa_core.economy import debt
+    from hakoniwa_core.npc import replies
+
+    base = sum(v for k, v in island.economy.spending.items() if k not in ("bonds", TRADE_ITEM))
+    tight = False
+    if config.get("autoplan.fiscal_consolidation"):
+        burden = debt.burden(island)
+        tight = burden >= autoplan.FISCAL_LIMIT or (
+            burden >= autoplan.CONSOLIDATION_WATCH and autoplan._debt_rising(island)
+        )
+    share = replies.BUDGET_SHARE_TIGHT if tight else replies.BUDGET_SHARE
+    return int(base * share)
 
 
 def _short(island: IslandState, good: str) -> bool:
@@ -205,10 +293,9 @@ def _grudges(world: WorldState, island_id: int, turn: int) -> dict[str, list[int
         partner = c["buyer"] if c["seller"] == island_id else c["seller"]
         if c.get("cancelled_by") == partner:
             out.setdefault(str(partner), []).append(c.get("end") or turn)
-        short_turn = c.get("short_turn")
+        short_turn = c.get("short_turn")  # 直近の不足のターン（後のターンに届いても残る）
         if (
             short_turn is not None
-            and c.get("short", 0) > 0
             and turn - short_turn < replies.GRUDGE_TURNS
             and replies.fault_of(c) == partner
         ):

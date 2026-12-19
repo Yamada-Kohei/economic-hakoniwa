@@ -65,7 +65,7 @@ def test_an_offer_to_an_ownerless_island_is_answered_in_the_same_turn(client, wo
         "good": "coal",
         "quantity": 1,
         "price": 1,
-        "currency": own.id,
+        "currency": other.id,  # 留守の政府は自国の通貨建ての契約だけを結ぶ
         "turns": 12,
     }
     Order.objects.create(island=own, seq=1, kind="propose_contract", payload=payload)
@@ -144,4 +144,4 @@ def test_help_explains_the_caretaker_replies(client, world):
     html = client.get("/help/").content.decode()
     longest = get_game().config.get("trade.caretaker_max_turns")
     assert "休止中の国と持ち主のいない国への契約の申し込み" in html
-    assert f"{longest} ターンより長い契約は受けません" in html
+    assert f"{longest} ターンより長い契約（売りは 12 ターンより長い契約）は受けません" in html
