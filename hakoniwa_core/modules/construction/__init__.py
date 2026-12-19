@@ -402,6 +402,15 @@ class Construction(IslandStage):
         f.built = True
         f.workers = 0
         f.status = stops.STARTING
+        hookup = f.ext.pop(fac.HOOKUP, None)
+        if hookup:
+            # 民営の工場が工事に含めて引いた引き込みの送電線（FM-84）。引いた後の維持は公共事業が
+            # 受け持つ
+            line = infra.power_kind(ctx.defs)
+            for x, y in hookup.get("tiles", ()):
+                if island.in_bounds(x, y):
+                    infra.set_level(island.tile(x, y), line, infra.FULL)
+            infrastructure.forget_upkeep(island)
         for key in (
             "waiting",
             "short_funds",

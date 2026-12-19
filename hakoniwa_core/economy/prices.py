@@ -61,6 +61,15 @@ def site_cost(defs: Defs, config: GameConfig, kind: str, prices: Prices, wage: f
     return materials + labor * wage
 
 
+def hookup_cost(hookup: Mapping[str, Any], prices: Prices, wage: float) -> float:
+    """民営の工場の引き込みの送電線で増える建設費（FM-84）: 送電線の資材（hookup["materials"]、
+    1000 分の 1）の代金と、人手（hookup["labor"]、人・ターン）の賃金。"""
+    materials = sum(
+        prices.get(g, 0) * q / QUANTITY_SCALE for g, q in hookup.get("materials", {}).items()
+    )
+    return materials + hookup.get("labor", 0) * wage
+
+
 def capital_cost(defs: Defs, config: GameConfig, kind: str, prices: Prices, wage: float) -> float:
     """1ターンの設備の費用: 建設費の利子と、設備の傷み（回6。economy/equipment.py。設備を持たない
     施設は建設費を firms.depreciation_turns ターンで割った分）。"""

@@ -74,7 +74,7 @@ from dataclasses import replace
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, stock, stops, trade
+from hakoniwa_core import infra, ledger, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
@@ -118,6 +118,7 @@ from hakoniwa_core.economy.households import draw_founders, founders_room, owner
 from hakoniwa_core.economy.prices import (
     construction_cost,
     expected_price,
+    hookup_cost,
     plan_own_materials,
     site_cost,
     site_material_cost,
@@ -139,6 +140,7 @@ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledg
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.market import MISSED
+from hakoniwa_core.modules.production import hookup_line, unplugged_users
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
@@ -210,6 +212,52 @@ def needs_site_work(
     if retail.is_shop(defs, kind) or island.facility_at(*pos) is not None:
         return False
     return _open_tile(island.tile(*pos))
+
+
+def grid_hookup(
+    island: IslandState,
+    ctx: StageContext,
+    kind: str,
+    rname: str,
+    pos: tuple[int, int],
+    goods: set[str] | None = None,
+) -> dict[str, Any] | tuple[str, dict[str, Any]] | None:
+    """民営の工場 kind（作り方 rname）を pos に建てるときの引き込みの送電線（firms.grid_hookup。
+    FM-84）: 電力を使う作り方で、pos が発電所のある送電網につながっていなければ、新しく引くマス
+    tiles と、その資材 materials（送電網の 1 マス分の資材 × マスの数。1000 分の 1）と人手 labor
+    （1 マス分の人手 × マスの数。人・ターン）。資材は、goods（島で作られているか売りに出ている財）に
+    そろわなければ infrastructure.yaml の fallback（木の柱）。goods を渡さなければ定義の資材。
+
+    切り替えが切か、電力を使わないか、もうつながっているか、店・建て増し（施設のマスを新しく
+    取らない）なら None。陸づたいに届かないか島に発電所がなければ ("no_grid", {})、資材が
+    そろわなければ ("materials", {"goods": [...]})（参入を止めるわけ）。"""
+    defs, config = ctx.defs, ctx.config
+    if not config.get("firms.grid_hookup"):
+        return None
+    power = config.get("power.good")
+    if not defs.facilities[kind]["recipes"][rname].get("inputs", {}).get(power):
+        return None
+    if retail.is_shop(defs, kind) or fac.expansion_target(island, kind, *pos) is not None:
+        return None
+    tiles = hookup_line(island, defs, config, *pos)
+    if tiles is None:
+        return ("no_grid", {})
+    if not tiles:
+        return None
+    line = infra.power_kind(defs)
+    spec = defs.infrastructure[line]
+    materials = spec["materials"]
+    if goods is not None and set(materials) - goods:
+        fallback = spec.get("fallback")
+        if fallback is None or set(fallback) - goods:
+            return ("materials", {"goods": sorted(set(materials) - goods)})
+        materials = fallback
+    n = len(tiles)
+    return {
+        "tiles": [[x, y] for x, y in tiles],
+        "materials": {g: int(q) * n for g, q in sorted(materials.items())},
+        "labor": round(spec.get("labor", 0) * n),
+    }
 
 
 def average_prices(island: IslandState, turns: int) -> dict[str, int]:
@@ -605,6 +653,15 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             built = capital  # 小さく建てるときも、全力の 1 つ分に直した建設費（造成も同じ割合）
             if needs_site_work(island, defs, config, kind, pos):  # 空き地の造成（FM-61）
                 built += round_money(site_cost(defs, config, kind, prices, wage))
+            hookup = grid_hookup(island, ctx, kind, rname, pos)  # 引き込みの送電線（FM-84）
+            if isinstance(hookup, tuple):
+                continue  # 発電所のある送電網へつなげない
+            if hookup is not None:
+                # 線は小さく建てる工場（FM-85）も全部の長さ。built は全力の 1 つ分に直した額
+                # なので、線の費用も × 1000 / portion に直して足す（_try_enter の full_equivalent
+                # と同じ見方）
+                line_cost = round_money(hookup_cost(hookup, prices, wage))
+                built += round_money(full_equivalent(line_cost, portion))
             if not small_on:
                 # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
@@ -1374,6 +1431,14 @@ class EntryExit(IslandStage):
                 # 小さく建てる（FM-85）なら、造成もその大きさの分
                 works_cost = site_cost(defs, config, kind, prices, wage)
                 capital += round_money(fac.by_part(works_cost, portion))
+            # 発電所のある送電網から離れたマスなら、引き込みの送電線を自分で引く（FM-84）。線は
+            # 小さく建てる工場（FM-85）も全部の長さなので、大きさで割らずに足す
+            hookup = grid_hookup(island, ctx, kind, rname, pos, supplied | on_sale)
+            if isinstance(hookup, tuple):
+                blocks.append((estimate, kind, *hookup))
+                continue
+            if hookup is not None:
+                capital += round_money(hookup_cost(hookup, prices, wage))
             group = groups.get((kind, rname, portion))  # 同じ大きさで見た組だけ（FM-85）
             r = 0.0
             if group is None or small_on:
@@ -1447,6 +1512,7 @@ class EntryExit(IslandStage):
                 prefer=prefer,
                 earnings=share,
                 portion=portion,
+                hookup=hookup,
             )
             if failure is None:
                 built = island.facilities[-1]
@@ -2720,12 +2786,17 @@ class EntryExit(IslandStage):
         prefer: int | None = None,
         earnings: int | None = None,
         portion: int = fac.FULL,
+        hookup: dict[str, Any] | None = None,
     ) -> tuple[str, dict[str, Any]] | None:
         """民営工場の工事を始める。建てられなければ、そのわけ（_finance）。
 
         portion は小さく建てる大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）。新しく建てる
         施設と、小さく建てた施設の建て増しの工事に PART として付け、動き出しの支払いと審査の利益も
         その大きさで見る。
+
+        hookup は引き込みの送電線（grid_hookup。FM-84）。その資材と人手を工事に足し、完成のときに
+        送電網を引く（建設費 capital にはもう足してある）。小さく建てる工場も線は全部の長さで、
+        資材と人手は大きさで割らない。
 
         earnings を渡すと、融資の審査の返済の余裕をその利益で見る（組の原料の工場。FM-72）。
 
@@ -2812,6 +2883,14 @@ class EntryExit(IslandStage):
             }
             turns = defs.facilities[kind]["construction"]["turns"] + works["turns"]
             f.ext["build_total"] = turns * fac.FULL
+        if hookup and not tileless and grade is None:
+            # 引き込みの送電線（FM-84）: 人手は工期の全部に割って足す
+            turns = -(-fac.total_progress(defs, f) // fac.FULL)
+            f.ext[fac.HOOKUP] = {
+                "tiles": [list(t) for t in hookup["tiles"]],
+                "labor": -(-int(hookup["labor"]) // max(1, turns)),
+                "materials": dict(hookup["materials"]),
+            }
         if target is not None:
             f.ext[fac.EXPANDS] = target.id
             if grade is not None:
@@ -2941,6 +3020,8 @@ class EntryExit(IslandStage):
         supplied = self._supplied(island, ctx)
         tax = island.policy.corporate_tax / BASIS
         keep = settings["ebitda_turns"]
+        hookup_on = config.get("firms.grid_hookup")
+        unplugged: set[int] | None = None
         offers = []
         for f in sorted(island.facilities, key=lambda f: f.id):
             if not is_on_sale(f) or not f.built:
@@ -2957,6 +3038,12 @@ class EntryExit(IslandStage):
                 continue
             elif f.owner != OWNER_PRIVATE or not private_allowed(defs, island, f.kind):
                 continue
+            if hookup_on:
+                # 発電所のある送電網につながっていない施設は、買っても動けないので買わない（FM-84）
+                if unplugged is None:
+                    unplugged = unplugged_users(island, defs, config.get("power.good"))
+                if f.id in unplugged:
+                    continue
             price = receivership.asking_price(config, f, ctx.turn)
             if price is None:
                 continue

@@ -61,6 +61,9 @@ GRADE_TO = "grade_to"
 # 使う。直しの前から工事中だった農場（移行で段階だけそろえた）は持たず、手作業の資材で建つ
 GRADE_BUILD = "grade_build"
 SITE_WORK = "site_work"  # ext: 空き地に建てる民営の工場の造成 {labor, materials}（FM-61）
+# ext: 民営の工場の引き込みの送電線 {tiles, labor, materials}（FM-84。完成のときに tiles へ
+# 送電網を引く）
+HOOKUP = "hookup"
 # ext: 工事の資材のうち、建てる施設の作り方が産む物を、工事の人手でその場で作る分（W-289。森の
 # 伐採場が切った木で小屋を建てる）
 # {"materials": {財: 量（1000 分の 1）}, "labor": 1 ターンに足す人手}
@@ -914,7 +917,8 @@ def total_progress(defs: Defs, f: Facility) -> int:
 
 def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     """工事 f の資材の合計。隠して建てる施設（ext["materials_factor"]。MI-62）は定義より多い。
-    空き地の工場（FM-61）は造成の資材（ext["site_work"]）を足す。"""
+    空き地の工場（FM-61）は造成の資材（ext["site_work"]）を、引き込みの送電線を引く民営の工場
+    （FM-84）はその資材（ext["hookup"]）を足す。"""
     materials = defs.facilities[f.kind]["construction"].get("materials", {})
     if f.ext.get(CRANE) and EXPANDS in f.ext:  # クレーンを入れる工事（W-310）
         materials = defs.facilities[f.kind]["crane"]["materials"]
@@ -940,10 +944,10 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
         out = dict(materials)
     else:
         out = {g: round(q * factor) for g, q in materials.items()}
-    site = f.ext.get(SITE_WORK)
-    if site:
-        for good, qty in site.get("materials", {}).items():
-            out[good] = out.get(good, 0) + int(qty)
+    for work in (f.ext.get(SITE_WORK), f.ext.get(HOOKUP)):  # 造成（FM-61）と引き込み（FM-84）
+        if work:
+            for good, qty in work.get("materials", {}).items():
+                out[good] = out.get(good, 0) + int(qty)
     own = f.ext.get(OWN_MATERIALS)
     if own:  # その場で作る資材は買わない（W-289）
         for good, qty in own.get("materials", {}).items():
@@ -966,11 +970,13 @@ def progress_labor(defs: Defs, f: Facility) -> int:
 
 
 def site_labor(f: Facility) -> int:
-    """工事の人手に足す作業員: 空き地の工場の造成（FM-61）と、資材をその場で作る分（W-289）。
-    どちらもない工事は 0。"""
-    site = f.ext.get(SITE_WORK)
-    own = f.ext.get(OWN_MATERIALS)
-    return (int(site.get("labor", 0)) if site else 0) + (int(own.get("labor", 0)) if own else 0)
+    """工事の人手に足す作業員: 空き地の工場の造成（FM-61）、資材をその場で作る分（W-289）と、
+    引き込みの送電線（FM-84）。どれもない工事は 0。"""
+    return sum(
+        int(extra.get("labor", 0))
+        for extra in (f.ext.get(SITE_WORK), f.ext.get(OWN_MATERIALS), f.ext.get(HOOKUP))
+        if extra
+    )
 
 
 def own_materials(defs: Defs, kind: str, recipe: str | None = None) -> dict[str, int]:

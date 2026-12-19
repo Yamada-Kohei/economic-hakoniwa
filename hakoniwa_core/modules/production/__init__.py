@@ -64,7 +64,7 @@ from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
 from hakoniwa_core.economy.stats import inflation
-from hakoniwa_core.geo import components, distance, within
+from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
@@ -176,6 +176,55 @@ def _kept_on_grid(done: int, avail: int, wanted: int, keep: int) -> int:
     paid = min(wanted, max(0, avail - keep))
     could = min(wanted, max(0, avail - done))
     return max(0, could - paid)
+
+
+def hookup_line(
+    island: IslandState, defs: Defs, config: Any, x: int, y: int
+) -> list[tuple[int, int]] | None:
+    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
+    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
+    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
+    数え方は Production._grids と同じ。"""
+    power = config.get("power.good")
+    nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
+    nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
+    plants = {
+        (f.x, f.y)
+        for f in island.facilities
+        if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
+    }
+    powered: set[tuple[int, int]] = set()
+    for group in components(island, nodes | {(x, y)}):
+        if plants.intersection(group):
+            powered.update(group)
+    if (x, y) in powered:
+        return []
+    if not powered:
+        return None
+    path = shortest_path(
+        island, powered, (x, y), lambda p: fac.is_land(defs, island.tile(*p).terrain)
+    )
+    if path is None:
+        return None
+    return [p for p in path if p != (x, y) and p not in nodes]
+
+
+def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
+    """電力を使う建った施設のうち、発電所（止まっているものも数える）のない送電網にある施設の番号
+    （Production._unplugged と同じ数え方）。"""
+    grid_of = Production._grids(island, defs)
+    powered = set()
+    users = []
+    for f in island.facilities:
+        if not f.built or not fac.located(f):
+            continue
+        recipe = fac.recipe_of(defs, f)
+        if recipe["outputs"].get(power):
+            powered.add(grid_of[(f.x, f.y)])
+        elif recipe["inputs"].get(power):
+            users.append(f)
+    # 町の中の店（回7）は、町のマスの送電網で見る
+    return {f.id for f in users if grid_of.get(fac.position(f)) not in powered}
 
 
 class Production(IslandStage):
@@ -966,19 +1015,7 @@ class Production(IslandStage):
         状態を「電力不足」ではなく「送電網につながっていない」にして、送電線を引けば動くと分かるように
         する。
         """
-        grid_of = self._grids(island, ctx.defs)
-        powered = set()
-        users = []
-        for f in island.facilities:
-            if not f.built or not fac.located(f):
-                continue
-            recipe = fac.recipe_of(ctx.defs, f)
-            if recipe["outputs"].get(power):
-                powered.add(grid_of[(f.x, f.y)])
-            elif recipe["inputs"].get(power):
-                users.append(f)
-        # 町の中の店（回7）は、町のマスの送電網で見る
-        return {f.id for f in users if grid_of.get(fac.position(f)) not in powered}
+        return unplugged_users(island, ctx.defs, power)
 
     @staticmethod
     def _grids(island: IslandState, defs: Defs) -> dict[tuple[int, int], int]:
