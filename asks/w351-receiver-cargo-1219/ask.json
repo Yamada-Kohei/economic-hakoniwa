@@ -1,0 +1,652 @@
+{
+ "name": "w351-receiver-cargo-1219",
+ "commit": "eff51acd7a0dc3434145b9180e19c7cc9740e9c2",
+ "pool": "any",
+ "files": [
+  "receiver_cargo_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rc-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-plan-s1"
+   ],
+   "summary": [
+    "rc-off-full-plan-s1.json",
+    "rc-off-full-plan-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-plan-s2"
+   ],
+   "summary": [
+    "rc-off-full-plan-s2.json",
+    "rc-off-full-plan-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-plan-s3"
+   ],
+   "summary": [
+    "rc-off-full-plan-s3.json",
+    "rc-off-full-plan-s3.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-plan-s4"
+   ],
+   "summary": [
+    "rc-off-full-plan-s4.json",
+    "rc-off-full-plan-s4.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-none-s1"
+   ],
+   "summary": [
+    "rc-off-full-none-s1.json",
+    "rc-off-full-none-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-none-s2"
+   ],
+   "summary": [
+    "rc-off-full-none-s2.json",
+    "rc-off-full-none-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-independent-s1"
+   ],
+   "summary": [
+    "rc-off-full-independent-s1.json",
+    "rc-off-full-independent-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-independent-s2"
+   ],
+   "summary": [
+    "rc-off-full-independent-s2.json",
+    "rc-off-full-independent-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-small-s1"
+   ],
+   "summary": [
+    "rc-off-full-small-s1.json",
+    "rc-off-full-small-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-small-s2"
+   ],
+   "summary": [
+    "rc-off-full-small-s2.json",
+    "rc-off-full-small-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-small-s3"
+   ],
+   "summary": [
+    "rc-off-full-small-s3.json",
+    "rc-off-full-small-s3.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-small-s4"
+   ],
+   "summary": [
+    "rc-off-full-small-s4.json",
+    "rc-off-full-small-s4.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-open-s1"
+   ],
+   "summary": [
+    "rc-off-full-open-s1.json",
+    "rc-off-full-open-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-off-full-open-s2"
+   ],
+   "summary": [
+    "rc-off-full-open-s2.json",
+    "rc-off-full-open-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-war-s1"
+   ],
+   "summary": [
+    "rc-off-full-war-s1.json",
+    "rc-off-full-war-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-off-full-war-s2"
+   ],
+   "summary": [
+    "rc-off-full-war-s2.json",
+    "rc-off-full-war-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-plan-s1"
+   ],
+   "summary": [
+    "rc-on-full-plan-s1.json",
+    "rc-on-full-plan-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-plan-s2"
+   ],
+   "summary": [
+    "rc-on-full-plan-s2.json",
+    "rc-on-full-plan-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-plan-s3"
+   ],
+   "summary": [
+    "rc-on-full-plan-s3.json",
+    "rc-on-full-plan-s3.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-plan-s4"
+   ],
+   "summary": [
+    "rc-on-full-plan-s4.json",
+    "rc-on-full-plan-s4.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-none-s1"
+   ],
+   "summary": [
+    "rc-on-full-none-s1.json",
+    "rc-on-full-none-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-none-s2"
+   ],
+   "summary": [
+    "rc-on-full-none-s2.json",
+    "rc-on-full-none-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-independent-s1"
+   ],
+   "summary": [
+    "rc-on-full-independent-s1.json",
+    "rc-on-full-independent-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-independent-s2"
+   ],
+   "summary": [
+    "rc-on-full-independent-s2.json",
+    "rc-on-full-independent-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-small-s1"
+   ],
+   "summary": [
+    "rc-on-full-small-s1.json",
+    "rc-on-full-small-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-small-s2"
+   ],
+   "summary": [
+    "rc-on-full-small-s2.json",
+    "rc-on-full-small-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-small-s3"
+   ],
+   "summary": [
+    "rc-on-full-small-s3.json",
+    "rc-on-full-small-s3.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-small-s4"
+   ],
+   "summary": [
+    "rc-on-full-small-s4.json",
+    "rc-on-full-small-s4.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-open-s1"
+   ],
+   "summary": [
+    "rc-on-full-open-s1.json",
+    "rc-on-full-open-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rc-on-full-open-s2"
+   ],
+   "summary": [
+    "rc-on-full-open-s2.json",
+    "rc-on-full-open-s2.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-war-s1"
+   ],
+   "summary": [
+    "rc-on-full-war-s1.json",
+    "rc-on-full-war-s1.cargo.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rc-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rc-on-full-war-s2"
+   ],
+   "summary": [
+    "rc-on-full-war-s2.json",
+    "rc-on-full-war-s2.cargo.json"
+   ],
+   "large": []
+  }
+ ]
+}
