@@ -1,0 +1,831 @@
+{
+ "name": "w203-jitter-1219",
+ "commit": "8842e77aba6f826493c10b12863eaa322bafbaa9",
+ "pool": "windows",
+ "files": [
+  "w203_jitter.py",
+  "w203_dig.py",
+  "w203_probe.py",
+  "bank_dig.py",
+  "dig-targets.json"
+ ],
+ "patches": [
+  "receiver-limits-w339-8842e77a.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "jit-0199-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0199-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0199-long-plan-s17.json",
+    "jit-0199-long-plan-s17.dig-fac.json",
+    "jit-0199-long-plan-s17.dig-target.json",
+    "jit-0199-long-plan-s17.dig-island.json",
+    "jit-0199-long-plan-s17.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0201-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0201-long-plan-s17.json",
+    "jit-0201-long-plan-s17.dig-fac.json",
+    "jit-0201-long-plan-s17.dig-target.json",
+    "jit-0201-long-plan-s17.dig-island.json",
+    "jit-0201-long-plan-s17.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0202-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0202-long-plan-s17.json",
+    "jit-0202-long-plan-s17.dig-fac.json",
+    "jit-0202-long-plan-s17.dig-target.json",
+    "jit-0202-long-plan-s17.dig-island.json",
+    "jit-0202-long-plan-s17.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0199-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0199-long-plan-s18.json",
+    "jit-0199-long-plan-s18.dig-fac.json",
+    "jit-0199-long-plan-s18.dig-target.json",
+    "jit-0199-long-plan-s18.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0201-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0201-long-plan-s18.json",
+    "jit-0201-long-plan-s18.dig-fac.json",
+    "jit-0201-long-plan-s18.dig-target.json",
+    "jit-0201-long-plan-s18.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0202-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0202-long-plan-s18.json",
+    "jit-0202-long-plan-s18.dig-fac.json",
+    "jit-0202-long-plan-s18.dig-target.json",
+    "jit-0202-long-plan-s18.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0199-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0199-long-plan-s19.json",
+    "jit-0199-long-plan-s19.dig-fac.json",
+    "jit-0199-long-plan-s19.dig-target.json",
+    "jit-0199-long-plan-s19.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0201-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0201-long-plan-s19.json",
+    "jit-0201-long-plan-s19.dig-fac.json",
+    "jit-0201-long-plan-s19.dig-target.json",
+    "jit-0201-long-plan-s19.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "1200",
+    "--name",
+    "jit-0202-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "jit-0202-long-plan-s19.json",
+    "jit-0202-long-plan-s19.dig-fac.json",
+    "jit-0202-long-plan-s19.dig-target.json",
+    "jit-0202-long-plan-s19.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-plan-s1",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-plan-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0199-full-plan-s1"
+   ],
+   "summary": [
+    "jit-0199-full-plan-s1.json",
+    "jit-0199-full-plan-s1.dig-fac.json",
+    "jit-0199-full-plan-s1.dig-target.json",
+    "jit-0199-full-plan-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-plan-s1",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-plan-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0201-full-plan-s1"
+   ],
+   "summary": [
+    "jit-0201-full-plan-s1.json",
+    "jit-0201-full-plan-s1.dig-fac.json",
+    "jit-0201-full-plan-s1.dig-target.json",
+    "jit-0201-full-plan-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-plan-s1",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-plan-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0202-full-plan-s1"
+   ],
+   "summary": [
+    "jit-0202-full-plan-s1.json",
+    "jit-0202-full-plan-s1.dig-fac.json",
+    "jit-0202-full-plan-s1.dig-target.json",
+    "jit-0202-full-plan-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0199-full-plan-s2"
+   ],
+   "summary": [
+    "jit-0199-full-plan-s2.json",
+    "jit-0199-full-plan-s2.dig-fac.json",
+    "jit-0199-full-plan-s2.dig-target.json",
+    "jit-0199-full-plan-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0201-full-plan-s2"
+   ],
+   "summary": [
+    "jit-0201-full-plan-s2.json",
+    "jit-0201-full-plan-s2.dig-fac.json",
+    "jit-0201-full-plan-s2.dig-target.json",
+    "jit-0201-full-plan-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0202-full-plan-s2"
+   ],
+   "summary": [
+    "jit-0202-full-plan-s2.json",
+    "jit-0202-full-plan-s2.dig-fac.json",
+    "jit-0202-full-plan-s2.dig-target.json",
+    "jit-0202-full-plan-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0199-full-plan-s3"
+   ],
+   "summary": [
+    "jit-0199-full-plan-s3.json",
+    "jit-0199-full-plan-s3.dig-fac.json",
+    "jit-0199-full-plan-s3.dig-target.json",
+    "jit-0199-full-plan-s3.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0201-full-plan-s3"
+   ],
+   "summary": [
+    "jit-0201-full-plan-s3.json",
+    "jit-0201-full-plan-s3.dig-fac.json",
+    "jit-0201-full-plan-s3.dig-target.json",
+    "jit-0201-full-plan-s3.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0202-full-plan-s3"
+   ],
+   "summary": [
+    "jit-0202-full-plan-s3.json",
+    "jit-0202-full-plan-s3.dig-fac.json",
+    "jit-0202-full-plan-s3.dig-target.json",
+    "jit-0202-full-plan-s3.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-independent-s1",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-independent-s1",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0199-full-independent-s1"
+   ],
+   "summary": [
+    "jit-0199-full-independent-s1.json",
+    "jit-0199-full-independent-s1.dig-fac.json",
+    "jit-0199-full-independent-s1.dig-target.json",
+    "jit-0199-full-independent-s1.bankdig-summary.json",
+    "jit-0199-full-independent-s1.bankdig.jsonl",
+    "jit-0199-full-independent-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-independent-s1",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-independent-s1",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0201-full-independent-s1"
+   ],
+   "summary": [
+    "jit-0201-full-independent-s1.json",
+    "jit-0201-full-independent-s1.dig-fac.json",
+    "jit-0201-full-independent-s1.dig-target.json",
+    "jit-0201-full-independent-s1.bankdig-summary.json",
+    "jit-0201-full-independent-s1.bankdig.jsonl",
+    "jit-0201-full-independent-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-independent-s1",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-independent-s1",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0202-full-independent-s1"
+   ],
+   "summary": [
+    "jit-0202-full-independent-s1.json",
+    "jit-0202-full-independent-s1.dig-fac.json",
+    "jit-0202-full-independent-s1.dig-target.json",
+    "jit-0202-full-independent-s1.bankdig-summary.json",
+    "jit-0202-full-independent-s1.bankdig.jsonl",
+    "jit-0202-full-independent-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-independent-s2",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-independent-s2",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0199-full-independent-s2"
+   ],
+   "summary": [
+    "jit-0199-full-independent-s2.json",
+    "jit-0199-full-independent-s2.dig-fac.json",
+    "jit-0199-full-independent-s2.dig-target.json",
+    "jit-0199-full-independent-s2.bankdig-summary.json",
+    "jit-0199-full-independent-s2.bankdig.jsonl",
+    "jit-0199-full-independent-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-independent-s2",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-independent-s2",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0201-full-independent-s2"
+   ],
+   "summary": [
+    "jit-0201-full-independent-s2.json",
+    "jit-0201-full-independent-s2.dig-fac.json",
+    "jit-0201-full-independent-s2.dig-target.json",
+    "jit-0201-full-independent-s2.bankdig-summary.json",
+    "jit-0201-full-independent-s2.bankdig.jsonl",
+    "jit-0201-full-independent-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-independent-s2",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-independent-s2",
+    "--banks",
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "jit-0202-full-independent-s2"
+   ],
+   "summary": [
+    "jit-0202-full-independent-s2.json",
+    "jit-0202-full-independent-s2.dig-fac.json",
+    "jit-0202-full-independent-s2.dig-target.json",
+    "jit-0202-full-independent-s2.bankdig-summary.json",
+    "jit-0202-full-independent-s2.bankdig.jsonl",
+    "jit-0202-full-independent-s2.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-open-s1",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-open-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0199-full-open-s1"
+   ],
+   "summary": [
+    "jit-0199-full-open-s1.json",
+    "jit-0199-full-open-s1.dig-fac.json",
+    "jit-0199-full-open-s1.dig-target.json",
+    "jit-0199-full-open-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-open-s1",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-open-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0201-full-open-s1"
+   ],
+   "summary": [
+    "jit-0201-full-open-s1.json",
+    "jit-0201-full-open-s1.dig-fac.json",
+    "jit-0201-full-open-s1.dig-target.json",
+    "jit-0201-full-open-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-open-s1",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-open-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0202-full-open-s1"
+   ],
+   "summary": [
+    "jit-0202-full-open-s1.json",
+    "jit-0202-full-open-s1.dig-fac.json",
+    "jit-0202-full-open-s1.dig-target.json",
+    "jit-0202-full-open-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0199-full-small-s1",
+   "args": [
+    "--price-speed",
+    "0.199",
+    "--dig-key",
+    "full-small-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0199-full-small-s1"
+   ],
+   "summary": [
+    "jit-0199-full-small-s1.json",
+    "jit-0199-full-small-s1.dig-fac.json",
+    "jit-0199-full-small-s1.dig-target.json",
+    "jit-0199-full-small-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0201-full-small-s1",
+   "args": [
+    "--price-speed",
+    "0.201",
+    "--dig-key",
+    "full-small-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0201-full-small-s1"
+   ],
+   "summary": [
+    "jit-0201-full-small-s1.json",
+    "jit-0201-full-small-s1.dig-fac.json",
+    "jit-0201-full-small-s1.dig-target.json",
+    "jit-0201-full-small-s1.w203.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "jit-0202-full-small-s1",
+   "args": [
+    "--price-speed",
+    "0.202",
+    "--dig-key",
+    "full-small-s1",
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "jit-0202-full-small-s1"
+   ],
+   "summary": [
+    "jit-0202-full-small-s1.json",
+    "jit-0202-full-small-s1.dig-fac.json",
+    "jit-0202-full-small-s1.dig-target.json",
+    "jit-0202-full-small-s1.w203.json"
+   ],
+   "large": []
+  }
+ ]
+}
