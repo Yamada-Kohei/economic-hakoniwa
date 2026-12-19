@@ -1,0 +1,139 @@
+{
+ "name": "w352-deposit-dig-1219",
+ "commit": "00a30b764a41efb952afbdbfba3164267212695a",
+ "pool": "any",
+ "files": [
+  "w352_quota_dig2.py",
+  "w352_measure.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w352d-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-off-plan-s4"
+   ],
+   "summary": [
+    "w352d-off-plan-s4.json",
+    "w352d-off-plan-s4.w352.json",
+    "w352d-off-plan-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352d-on-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-on-plan-s4"
+   ],
+   "summary": [
+    "w352d-on-plan-s4.json",
+    "w352d-on-plan-s4.w352.json",
+    "w352d-on-plan-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352d-off-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-off-plan-s2"
+   ],
+   "summary": [
+    "w352d-off-plan-s2.json",
+    "w352d-off-plan-s2.w352.json",
+    "w352d-off-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352d-on-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-on-plan-s2"
+   ],
+   "summary": [
+    "w352d-on-plan-s2.json",
+    "w352d-on-plan-s2.w352.json",
+    "w352d-on-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352d-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-off-open-s1"
+   ],
+   "summary": [
+    "w352d-off-open-s1.json",
+    "w352d-off-open-s1.w352.json",
+    "w352d-off-open-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w352d-on-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w352d-on-open-s1"
+   ],
+   "summary": [
+    "w352d-on-open-s1.json",
+    "w352d-on-open-s1.w352.json",
+    "w352d-on-open-s1.dig.json"
+   ],
+   "large": []
+  }
+ ]
+}
