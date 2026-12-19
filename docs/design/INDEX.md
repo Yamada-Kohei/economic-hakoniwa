@@ -235,7 +235,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 77 個、うち仮の決まりの表にあるもの 0 個。
+決まり 79 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -271,7 +271,7 @@
 | FM-30 | 施設の定義に産業の分類 `industry`（農業・鉱業・鉄鋼・非鉄・機械・自動車・繊維・石油・… | 決定 | （未確認） |
 | FM-31 | 経験: 島×産業ごとに施設が出した産出の倍率（稼働率×生産性）を足して数え、係数を累積の対数で上… | 決定 | tests/core/test_phase3_3.py、tests/core/test_recession_round1.py |
 | FM-32 | 集積: 工場（分類が industry の施設）だけに、半径の中の同じ産業のほかの施設1つごとに… | 決定 | tests/core/test_phase3_3.py |
-| FM-33 | 各産業の累積が世界1位の国に「鋼都」（鉄鋼）などの称号を付け、統計の画面に得意産業と世界の順位を… | 決定 | （未確認） |
+| FM-33 | 各産業の累積が世界1位の国に「鋼都」（鉄鋼）などの称号を付け、統計の画面に得意産業と世界の順位を… | 決定（比べる量は FM-81 で建国の後に積んだ経験に） | （未確認） |
 | FM-34 | 暴動で止まるのは都市のマスの近くの施設で、農林水産業（農場・漁港・牧場・製材所）は止まらない（暴… | 決定 | tests/core/test_phase3_4.py |
 | FM-35 | 商業・サービス業（島に1つの店）は倒産と撤退をせず、持ち主は経済体制の既定（細部はタブ 4 LB… | 置き換え（回7 | tests/core/test_balance_round4.py |
 | FM-36 | 施設の束としての企業を主体にする | 決定 | tests/core/test_balance_round7.py |
@@ -316,6 +316,8 @@
 | FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 試し（既定は切 | tests/core/test_refinery_cracking.py |
 | FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 決定・既定で入（2026-12-06、測り pool-equity-1206 で線 9 本とも合… | tests/core/test_pool_equity.py |
 | FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_limits.py |
+| FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
+| FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は切（2026-12-19 | tests/core/test_farm_input_limit.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -466,7 +468,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 96 個、うち仮の決まりの表にあるもの 5 個。
+決まり 97 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -566,6 +568,7 @@
 | FX-96 | 命令の添え書き（2026-12-05、NPC ユーザーの返事の係と一緒に）: 契約の命令（`pr`… | 決定 | tests/core/test_npc_replies.py |
 | FX-97 | 港のない島のはしけ（2026-12-06、本人の決め「他国の船を借りる＋浜からはしけで少しだけ揚… | 実装済み・既定は入（2026-12-06、測り lighter2-1206 で線 4 本とも合格… | tests/core/test_lighter.py |
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
+| FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -662,7 +665,7 @@
 | UI-17 | 絵はテーマごとに置き、ないものは色付きのひし形と箱で描く | 決定 | tests/server/test_theme_sprites.py |
 | UI-18 | 世界マップは区画ごとに島の形を 1 マス 1 ピクセルで描き、気候帯・貿易圏の縁取り・港・荷のあ… | 決定 | tests/server/test_phase3_2.py、tests/server/test_trade.py |
 | UI-19 | 統計の順位は部門ごと（GDP・1 人あたり GDP・人口・幸福度・輸出額）で誰にでも見せる | 決定 | tests/server/test_phase3_3.py |
-| UI-20 | 得意産業と称号（各産業の経験の累積の世界 1 位）は誰にでも見せる | 決定 | tests/server/test_phase3_3.py |
+| UI-20 | 得意産業と称号（各産業の建国の後に積んだ経験の世界 1 位 | 決定 | tests/server/test_phase3_3.py |
 | UI-21 | 産業の鎖の画面（持ち主だけ）は品目ごとに作った量・使った量・売買・輸出入・値段と作る施設と使う施… | 決定 | tests/server/test_phase3_2.py |
 | UI-22 | ターンログは文の種類と引数（名前）だけを保存し、文面は表示のときに作る | 決定 | tests/core/test_log_messages.py |
 | UI-23 | 島の画面と国の要約の「注意」は同じ文で、画面の値を言葉にしただけ（先の見込みは入れない） | 決定 | tests/server/test_codex_turn300_fixes.py |

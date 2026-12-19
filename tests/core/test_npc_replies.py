@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -446,8 +447,9 @@ def test_answers_go_before_own_proposals_and_wait_for_admin(game, warmed):  # no
 
 
 def test_declines_when_admin_is_used_up(game, warmed):  # noqa: F811
-    """受けるには行政力が 1 要る。2 か月分の行政力を答えで使い切っていたら、受けられる申し込みも
-    「事務の手が回らない」と断る（列で何か月も待たせない）。"""
+    """受ける命令が行政力を使うときは、2 か月分の行政力を答えで使い切っていたら、受けられる申し込み
+    も「事務の手が回らない」と断る（列で何か月も待たせない）。2026-12-19 から受ける命令の行政力は
+    0（FX-99）なので、答えが列に残っていても行政力では断らない。"""
     world, quarter, ids = _busy_world(game, warmed)
     out = _replies_of(game, world, quarter, ids)[NPC]
     assert any(k == "accept_contract" for k, _, _ in out)
@@ -456,6 +458,48 @@ def test_declines_when_admin_is_used_up(game, warmed):  # noqa: F811
         world.islands[NPC].orders.append(
             OrderState(id=99_990 + n, seq=1 + n, kind="accept_contract", payload={"contract": 1})
         )
+    # 今の定義（受けるは行政力 0）
     out = _replies_of(game, world, quarter, ids)[NPC]
+    assert any(k == "accept_contract" for k, _, _ in out)
+    assert not any("事務" in r for _, _, r in out)
+    # 受けるのに行政力 1 が要る定義（2026-12-18 まで）なら、使い切った分は断る
+    orders = dict(game.defs.orders)
+    orders["accept_contract"] = {**orders["accept_contract"], "admin_cost": 1}
+    tables = {**game.defs.tables, "orders": orders}
+    older = SimpleNamespace(defs=replace(game.defs, tables=tables), config=game.config)
+    out = _replies_of(older, world, quarter, ids)[NPC]
+    assert not any(k == "accept_contract" for k, _, _ in out)
+    assert any(k == "cancel_contract" and "事務" in r for k, _, r in out)
+
+
+def test_zero_cost_accepts_go_first_when_signing_used_up_the_room(game, warmed):  # noqa: F811
+    """行政力を使う答え（条約の署名）で 2 か月分の行政力を使い切っていても、行政力 0 の受ける命令
+    （FX-99）は事務の手を理由に断らずに受け、列では行政力を使う署名より先に並ぶ（コデックスの
+    見直し #9152 の足しの試験）。受けるのに行政力 1 が要る前の定義なら、同じ世界で事務で断る。"""
+    world, quarter, ids = _busy_world(game, warmed)
+    pact = {"partner": NPC, "clauses": [{"type": "non_aggression"}]}
+    assert treaties.propose(world, game.config, world.islands[PLAYER], pact, world.turn) is None
+    island = world.islands[NPC]
+    island.stats["admin_power"] = 1
+    for n in range(replies.ANSWER_MONTHS):  # 行政力 1 の 2 か月分の署名が列に残っている
+        island.orders.append(
+            OrderState(id=99_980 + n, seq=1 + n, kind="sign_treaty", payload={"treaty": 1})
+        )
+    ctx = _ctx(game, world, quarter)
+    assert replies._admin_room(ctx, island) == 0
+    out = _replies_of(game, world, quarter, ids)[NPC]
+    kinds = [k for k, _, _ in out]
+    assert {"accept_contract", "sign_treaty", "bid_tender"} <= set(kinds)
+    assert not any("事務" in r for _, _, r in out)
+    assert kinds.index("accept_contract") < kinds.index("sign_treaty")
+    # 署名の後に決まる札（行政力 0）も署名より先に並ぶ（行政力の順で並べ替えている）
+    assert kinds.index("bid_tender") < kinds.index("sign_treaty")
+    ranks = [(game.defs.orders[k]["admin_cost"] > 0, k not in replies.ANSWERS) for k in kinds]
+    assert ranks == sorted(ranks)
+    orders = dict(game.defs.orders)
+    orders["accept_contract"] = {**orders["accept_contract"], "admin_cost": 1}
+    tables = {**game.defs.tables, "orders": orders}
+    older = SimpleNamespace(defs=replace(game.defs, tables=tables), config=game.config)
+    out = _replies_of(older, world, quarter, ids)[NPC]
     assert not any(k == "accept_contract" for k, _, _ in out)
     assert any(k == "cancel_contract" and "事務" in r for k, _, r in out)

@@ -15,11 +15,13 @@ from django.utils import timezone
 
 from hakoniwa_core import i18n as core_i18n
 from hakoniwa_core import ledger
+from hakoniwa_core.economy import experience
 from hakoniwa_core.economy.start import start_economy
 from hakoniwa_core.founding import refound
 from hakoniwa_core.modules.trade import check as trade_check
 from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
+from hakoniwa_core.units import to_milli
 from server.game import get_game
 from server.orders.models import Order, OrderQueueLock
 from server.turns.models import Backup, TurnLog
@@ -175,6 +177,7 @@ def _run_update(
             _check_defs_cover(state)
             _make_backup(world, state)
             _start_economies(state)
+            _fill_experience_start(state)
             report = game.engine.run_turn(state)
             logger.info("ターン %s の段ごとの時間（秒）: %s", report.turn, report.seconds)
             repo.save(state)
@@ -230,6 +233,52 @@ def _start_economies(state: WorldState) -> None:
         if not island.has_economy:
             start_economy(island, game.defs, game.config, state.turn, migrated=True)
             logger.info("島 %s にお金と経済を始めました", island_id)
+
+
+def _fill_experience_start(state: WorldState) -> None:
+    """建国のときの経験の残り（experience.START。FM-81）の印のない島（前からの島）に、統計の記録から
+    求めて置く（世界の移し替え）。称号と世界の順位は、経験の累積からこれを引いた、建国の後に積んだ経験で
+    比べる。建国のときの経験があったかとその後の減りは、島の経験の累積の記録（experience.<産業>）の
+    最初の値と、年の終わりの記録ごとの 1 年の伸びから決める（experience.start_from_history）。
+
+    バックアップの後に行うので、印を置く前のターンへ巻き戻しても、次の更新でもう一度置く。"""
+    missing = [i for i in state.island_ids() if experience.START not in state.islands[i].ext]
+    if not missing:
+        return
+    config = get_game().config
+    wanted = {
+        f"experience.{name}"
+        for i in missing
+        for name in state.islands[i].ext.get(experience.KEY, {})
+    }
+    series: dict[int, dict[str, list[tuple[int, int]]]] = {}
+    firsts: dict[int, int] = {}
+    if wanted:
+        # 島の最初の記録のターンは、今は持っていない産業（累積が消えた産業）も含めた経験の記録
+        # すべてから取る（今の産業の記録だけで見ると、消えた産業の分だけ最初の記録を見落とす。
+        # コデックスの見直し）。順位の記録 experience_rank. は頭が違うので入らない
+        records = (
+            m.StatRecord.objects.filter(island_id__in=missing, name__startswith="experience.")
+            .order_by("island_id", "turn")
+            .values_list("island_id", "turn", "name", "value")
+        )
+        for island_id, turn, name, value in records.iterator():
+            firsts.setdefault(island_id, turn)
+            if name in wanted:
+                rows = series.setdefault(island_id, {}).setdefault(name.split(".", 1)[1], [])
+                rows.append((turn, to_milli(value)))
+    for island_id in missing:
+        island = state.islands[island_id]
+        found = series.get(island_id, {})
+        begun = {}
+        for industry, (total, _) in sorted(island.ext.get(experience.KEY, {}).items()):
+            left = experience.start_from_history(
+                found.get(industry, []), firsts.get(island_id), total, config
+            )
+            if left > 0:
+                begun[industry] = left
+        island.ext[experience.START] = begun
+        logger.info("島 %s に建国のときの経験の残りを置きました: %s", island_id, begun)
 
 
 # --- バックアップと巻き戻し ---------------------------------------------------

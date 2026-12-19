@@ -9,7 +9,9 @@ official.py）を使い、順位は丸める前の基準の通貨での額で決
 直して比べる。
 
 得意産業と称号は、各産業の経験の累積（Island.ext["experience"]）と、世界の段 rankings が書いた
-称号（World.ext["rankings"]["titles"]）から作る。誰にでも見せる。
+称号（World.ext["rankings"]["titles"]）から作る。誰にでも見せる。産業ごとの経験の上位は、称号と同じく
+建国の後に積んだ経験（累積 − 建国のときの経験の残り。FM-81）で並べて見せる。島の得意産業は、島の中の
+比べなので累積のまま。
 """
 
 from __future__ import annotations
@@ -296,12 +298,11 @@ def _row(
 
 
 def _experience(world: m.World) -> dict[str, list[tuple[int, int]]]:
-    """産業 → [(累積, 島の番号)]（累積の多い順。同じなら番号の小さい島が上）。"""
+    """産業 → [(建国の後に積んだ経験, 島の番号)]（多い順。同じなら番号の小さい島が上。FM-81）。"""
     out: dict[str, list[tuple[int, int]]] = {}
     for island_id, ext in world.islands.values_list("id", "ext"):
-        for industry, (amount, _) in ((ext or {}).get(experience.KEY) or {}).items():
-            if amount > 0:
-                out.setdefault(industry, []).append((amount, island_id))
+        for industry, amount in experience.earned_amounts(ext or {}).items():
+            out.setdefault(industry, []).append((amount, island_id))
     for rows in out.values():
         rows.sort(key=lambda r: (-r[0], r[1]))
     return out
@@ -310,7 +311,7 @@ def _experience(world: m.World) -> dict[str, list[tuple[int, int]]]:
 def industry_rows(
     world: m.World, islands: dict[int, dict[str, Any]] | None = None
 ) -> list[dict[str, Any]]:
-    """産業ごとの称号を持つ国と、経験の累積の上位の国。"""
+    """産業ごとの称号を持つ国と、建国の後に積んだ経験の上位の国（FM-81）。"""
     defs = get_game().defs
     islands = islands if islands is not None else directory(world)
     titles = ((world.ext or {}).get(experience.RANKINGS) or {}).get("titles", {})

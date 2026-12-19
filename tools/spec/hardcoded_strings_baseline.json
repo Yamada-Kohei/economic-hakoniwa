@@ -21,7 +21,7 @@
    "server/letters": 70,
    "server/orders": 26,
    "server/settings.py": 7,
-   "server/turns": 75,
+   "server/turns": 76,
    "server/web": 1446,
    "server/world": 146
   },
@@ -196,7 +196,7 @@
    "server/turns/management/commands/run_turn.py": 3,
    "server/turns/migrations/0001_initial.py": 9,
    "server/turns/models.py": 9,
-   "server/turns/services.py": 28,
+   "server/turns/services.py": 29,
    "server/web/admin.py": 1,
    "server/web/api.py": 20,
    "server/web/apps.py": 1,
@@ -275,9 +275,9 @@
   }
  },
  "totals": {
-  "all": 3490,
+  "all": 3491,
   "js": 528,
-  "python": 2852,
+  "python": 2853,
   "template": 110
  },
  "version": 1
