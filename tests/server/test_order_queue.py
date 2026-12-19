@@ -53,7 +53,7 @@ def test_add_one_keeps_orders_added_elsewhere_and_checks_like_the_list(client, w
     assert island.orders.count() == 2
     assert _post(client, _url(island, "/items"), {**demolish, "confirm": True}).status_code == 200
 
-    limit = get_game().config.get("orders.max_queue")
+    limit = client.get(_url(island)).json()["max_queue"]
     Order.objects.bulk_create(
         [Order(island=island, seq=10 + i, kind="rename_island") for i in range(limit)]
     )
@@ -64,7 +64,8 @@ def test_add_one_keeps_orders_added_elsewhere_and_checks_like_the_list(client, w
 
 def test_add_one_rechecks_queue_limit_after_lock(client, world, monkeypatch):
     island = _own_island(client)
-    monkeypatch.setitem(get_game().config.raw["orders"], "max_queue", 1)
+    monkeypatch.setitem(get_game().config.raw["orders"], "base_queue", 1)
+    monkeypatch.setitem(get_game().config.raw["orders"], "queue_months", 0)  # 上限 1 件
     lock_queue = turn_services.order_write_blocked
 
     def lock_after_another_append(island: Island) -> bool:
@@ -74,6 +75,75 @@ def test_add_one_rechecks_queue_limit_after_lock(client, world, monkeypatch):
     monkeypatch.setattr(turn_services, "order_write_blocked", lock_after_another_append)
     assert _post(client, _url(island, "/items"), RENAME).status_code == 400
     assert island.orders.filter(status="pending").count() == 1
+
+
+def test_queue_limit_follows_admin_power(client, world):
+    """並べておける命令の数は、次のターンの行政力の orders.queue_months か月分で、少なくとも
+    orders.base_queue 件（OV-30・W-350）。命令の API と国の要約（MCP の summary）で同じ値を出し、
+    上限に届くと足せず、断る文に上限・行政力・月数を書く。ほかの国の人には出さない。"""
+    island = _own_island(client)
+    config = get_game().config
+    base, months = config.get("orders.base_queue"), config.get("orders.queue_months")
+    high = config.get("orders.max_admin_power")
+    assert high * months > base  # 行政力の高い国は前の決まり（どの国も base 件）より多く並べられる
+    island.stats.all().delete()
+    island.stats.create(turn=1, name="admin_power", value=1)
+    assert client.get(_url(island)).json()["max_queue"] == max(base, months)  # 低い国も base 件
+    island.stats.create(turn=2, name="admin_power", value=high)
+    limit = high * months
+    data = client.get(_url(island)).json()
+    assert data["admin_power"] == high and data["max_queue"] == limit
+    assert client.get(f"/api/islands/{island.id}/summary").json()["orders"]["max_queue"] == limit
+    Order.objects.bulk_create(
+        [Order(island=island, seq=i + 1, kind="rename_island") for i in range(limit - 1)]
+    )
+    last = _post(client, _url(island, "/items"), RENAME)
+    assert last.status_code == 200 and last.json()["max_queue"] == limit  # 上限までは足せる
+    full = _post(client, _url(island, "/items"), RENAME)
+    assert full.status_code == 400
+    text = full.json()["error"]
+    assert f"{limit} 件まで" in text and f"行政力 {high} の {months} か月分" in text, text
+    assert f"少なくとも {base} 件" in text
+    assert island.orders.filter(status="pending").count() == limit
+    _login(client, "other")
+    assert "max_queue" not in client.get(_url(island)).json()
+
+
+def test_queue_over_the_limit_keeps_orders_and_refuses_more(client, world):
+    """行政力が下がって列が上限を超えても、並べてある命令は消さず、新しく足せないだけ（OV-30）。
+    丸ごとの置き換えは今の列の数までなら通り（並べ替え・入れ替え）、増やす置き換えは断る。
+    消して上限を下回れば、また足せる。"""
+    island = _own_island(client)
+    config = get_game().config
+    base, months = config.get("orders.base_queue"), config.get("orders.queue_months")
+    high = config.get("orders.max_admin_power")
+    island.stats.all().delete()
+    island.stats.create(turn=1, name="admin_power", value=high)
+    count = high * months
+    names = [f"名{i}" for i in range(count)]
+    for i, name in enumerate(names):
+        Order.objects.create(island=island, seq=i + 1, kind="rename_island", payload={"name": name})
+    island.stats.create(turn=2, name="admin_power", value=1)  # 行政力が下がった
+    low = max(base, months)
+    assert low < count
+    data = client.get(_url(island)).json()
+    assert data["max_queue"] == low and len(data["orders"]) == count  # 消さない
+    assert _post(client, _url(island, "/items"), RENAME).status_code == 400
+    # 丸ごとの置き換え: 同じ数なら通る（逆の順に並べ替え、1 つを別の命令に入れ替える）
+    swapped = [{"kind": "rename_island", "payload": {"name": n}} for n in reversed(names)]
+    swapped[0] = RENAME
+    res = client.put(_url(island), {"orders": swapped}, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    assert [o["payload"]["name"] for o in res.json()["orders"]][:2] == ["新しい名前", names[-2]]
+    more = client.put(_url(island), {"orders": [*swapped, RENAME]}, content_type="application/json")
+    assert more.status_code == 400 and f"{low} 件まで" in more.json()["error"]
+    assert island.orders.filter(status="pending").count() == count
+    # 消して上限を下回れば、また足せる
+    pending = island.orders.filter(status="pending")
+    drop = list(pending.order_by("-seq").values_list("pk", flat=True)[: count - low + 1])
+    Order.objects.filter(pk__in=drop).delete()
+    assert pending.count() == low - 1
+    assert _post(client, _url(island, "/items"), RENAME).status_code == 200
 
 
 def test_remove_and_reorder_one_at_a_time(client, world):
@@ -182,6 +252,9 @@ def test_mcp_add_and_remove_one_order(played):
     ).json()["added"]
     summary = json.loads(_tool(ai, "summary"))
     assert [o["id"] for o in summary["orders"]["pending"]] == [added["added"], browser_added]
+    # 並べておける命令の数（OV-30）も、画面の API と同じ値を AI の道具に出す
+    shown = browser.get(_url(own)).json()["max_queue"]
+    assert added["max_queue"] == summary["orders"]["max_queue"] == shown
     site = own.facilities.exclude(kind="housing").first()
     asked = json.loads(_tool(ai, "add_order", kind="demolish", payload={"x": site.x, "y": site.y}))
     assert asked["saved"] is False and "confirm: true" in asked["next"]

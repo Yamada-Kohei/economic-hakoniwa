@@ -1133,12 +1133,13 @@ def orders(request, island_id: int):
             raise TypeError
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest(gettext("orders の一覧を JSON で送ってください"))
-    limit = get_game().config.get("orders.max_queue")
-    if len(items) > limit:
-        return _json(
-            {"error": gettext("命令は {limit} 個まで並べられます").format(limit=limit)},
-            status=400,
-        )
+    power = display.admin_power(island, display.latest_stats(island)[1])
+    # 並べておける数は行政力に合わせる（OV-30）。行政力が下がって列が上限を超えていても、今の列の数
+    # までなら置き換えられる（並べ替え・消す・入れ替えのため。並べてある命令を消させない）
+    if len(items) > display.queue_limit(power) and len(items) > (
+        island.orders.filter(status="pending").count()
+    ):
+        return _json({"error": display.queue_full_text(power)}, status=400)
     state = load_island(island)
     errors, warnings, notes = [], [], []
     seen: set[tuple[str, bool]] = set()
@@ -1326,8 +1327,10 @@ def order_items(request, island_id: int):
         return HttpResponseBadRequest(gettext("JSON で送ってください"))
     if not isinstance(body, dict) or not isinstance(body.get("payload", {}), dict):
         return HttpResponseBadRequest(gettext("命令は1つずつ {kind, payload} の形で送ってください"))
-    limit = get_game().config.get("orders.max_queue")
-    full = {"error": gettext("命令は {limit} 個まで並べられます").format(limit=limit)}
+    # 並べておける数は次のターンの行政力の決めた月数分（OV-30。下がって超えた列には足せない）
+    power = display.admin_power(island, display.latest_stats(island)[1])
+    limit = display.queue_limit(power)
+    full = {"error": display.queue_full_text(power)}
     pending = island.orders.filter(status="pending")
     if pending.count() >= limit:
         return _json(full, status=400)
@@ -1590,6 +1593,8 @@ def _orders_view(island: m.Island, mine: bool = True) -> dict[str, Any]:
     labels = display.facility_labels(island)  # 施設への命令の文に種類と作る物を（W-262）
     return {
         "admin_power": admin_power,
+        # 前もって並べておける命令の数（持ち主だけ。OV-30。行政力の決めた月数分、最低の件数あり）
+        **({"max_queue": display.queue_limit(admin_power)} if mine else {}),
         "policy": (
             budget_guide.attach(display.policy_view(island), island)
             if mine

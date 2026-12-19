@@ -40,7 +40,7 @@
 | OV-17 | 定義データは文字列の名前で参照し、DB の外部キーにしない。世界は読み込んだパックの版を持ち、移し替えがないまま定義が消えたら更新を止める | 決定 | | tests/server/test_turns.py::test_removed_definition_stops_update |
 | OV-18 | 式は名前の付いた差し替え口で、`formulas` で別の関数に替えられる。モジュール固有の状態は島・マス・世界の `ext` に入れる | 決定 | `formulas` | tests/core/test_engine.py::test_formula_override |
 | OV-19 | コード中に数値を直接書かず、定義データか `game.yaml` に置く。関門の目安と標準の計画の数はルールではないので例外 | 決定 | | （未確認） |
-| OV-20 | 命令は受付時と実行時の 2 回検証する。行政力の範囲で上から実行し、足りなくなった所で止めて残りは次のターンに回す。失敗は理由をターンログに書き、命令を失敗にする（外交・部隊・貿易の命令は後の世界の段が断ることがあり、そのときも命令を実行済みから失敗に直す） | 決定 | `orders.base_admin_power`, `orders.max_admin_power`, `orders.max_queue` | tests/core/test_rules.py::test_orders_run_in_turn, ::test_admin_power_limits_orders, ::test_admin_power_from_civil_servants |
+| OV-20 | 命令は受付時と実行時の 2 回検証する。行政力の範囲で上から実行し、足りなくなった所で止めて残りは次のターンに回す。失敗は理由をターンログに書き、命令を失敗にする（外交・部隊・貿易の命令は後の世界の段が断ることがあり、そのときも命令を実行済みから失敗に直す） | 決定 | `orders.base_admin_power`, `orders.max_admin_power` | tests/core/test_rules.py::test_orders_run_in_turn, ::test_admin_power_limits_orders, ::test_admin_power_from_civil_servants |
 | OV-21 | 画面用の別の計算を持たず、施設の収支や統計はターン更新で保存した記録から作る。記録を残す期間は設定で決める | 決定 | `records.journal_turns`, `records.trades_turns`, `records.books_turns`, `records.history_turns` | （未確認） |
 | OV-22 | DB 固有の書き方をせず Django の ORM だけを使い、SQLite と PostgreSQL のどちらでも動かす。自動テストは両方で回す | 決定 | | tests/server/test_settings.py |
 | OV-23 | 巻き戻しは世界全体を同じ時点にそろえる。後に建国した島は建国時の姿に戻し、実行した命令は待ちに戻し、書く前に帳簿と島をまたぐお金・荷を確かめる | 決定 | `backups.keep` | tests/server/test_turns.py::test_rollback_restores_state |
@@ -50,6 +50,7 @@
 | OV-28 | 更新が走っている間は、命令の列の書き換えを受け付けない（409。更新が読んだ列と食い違わせない）。PostgreSQL では島ごとに命令専用の行に鎖をかけるので、別の島の書き換えは並行して進められる。更新は先に受け付けた書き換えが終わってから命令を読み込む。強制終了などで印だけが残ったときは、次の呼び出しが印を外して更新をやり直し、管理者にメールする。残った印の判定には、PostgreSQL では世界の行の鎖と印を立てた直後の短い猶予、SQLite では印の古さを使う | 決定 | `HAKONIWA_UPDATE_STALE_MINUTES`（環境変数） | tests/server/test_turns.py::test_leftover_updating_mark_is_cleared_after_the_stale_limit, ::test_orders_are_refused_while_an_update_is_running, ::test_row_lock_tells_a_running_update_from_a_leftover_mark, ::test_orders_saved_while_waiting_for_the_queue_lock_run_this_turn, ::test_order_writes_on_different_islands_can_overlap |
 | OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項目の型違い・ありえない値を送られても 500 にせず、400 台で断る | 決定 | | tests/server/test_bad_input.py |
 | OV-27 | 登録は誰でもできる。守りは同じ接続元から登録できる数、パスワードの試しすぎの上限、管理画面での非表示 | 決定 | `accounts.signups_per_ip`, `accounts.remember_days` | tests/server/test_web.py |
+| OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `orders.queue_months` か月分で、少なくとも `orders.base_queue` 件。1 ターンに実行できる数（行政力）は変えず、使い残しもためない（2026-11-13 本人「何もしなかったら溜まるのはおかしい」）。行政力が下がって列が上限を超えても並べてある命令は消さず、上限を下回るまで新しく足せないだけ（丸ごとの置き換えは今の列の数までなら通り、並べ替えと消すはいつでもできる）。上限は持ち主の命令の列の答え（JSON API・MCP の `report page=orders`・`set_orders`・`add_order`・`remove_order`）と国の要約の `orders.max_queue` に出し、命令のページに 1 行で添える。足せないときの文には上限・行政力・月数・最低の件数を書く。手引き（詳しい仕組みの「前もって並べる」と入門）も同じ決まりで書く。前は行政力によらず同じ数で、行政力の高い国ほど早く列が尽きた（W-350。公開世界の掲示板 t/25 #56、t/36 の Q.2010） | 決定 | `orders.base_queue`, `orders.queue_months`, `orders.base_admin_power`, `orders.max_admin_power` | tests/server/test_order_queue.py::test_queue_limit_follows_admin_power, ::test_queue_over_the_limit_keeps_orders_and_refuses_more, tests/server/test_help_start.py::test_guides_say_orders_go_one_or_two_at_a_time_and_queue_only_for_absence |
 
 ### 仮の決まり
 
@@ -151,7 +152,9 @@
 
 ### 命令の扱い
 
-プレイヤーはいつでも命令を並べられ、並べておける数は `orders.max_queue` までです。受付時にコアで中身を検証し、形の誤りはその場で画面に返します。実行時にもう一度検証し（資材が足りない、マスが埋まったなど）、失敗した命令は理由をターンログに書き、命令の結果を失敗にします。外交・部隊・貿易の命令は、命令の段では世界の段への申し送り（`hakoniwa_core/orders.py` の `defer`）を積むだけで、断るかどうかは後の段が決めます。後の段で断られたときは、積んだ命令の番号をたどって命令を実行済みから失敗に直し（`fail_deferred`）、理由を付けます。行政力は 1 ターンに実行できる命令の数で、中央省庁で働く公務員の数で増え、最低 `orders.base_admin_power`・最大 `orders.max_admin_power` です。命令ごとの消費は `orders.yaml` の `admin_cost` で、名前の変更は消費しません。足りなくなった所で止め、残りは次のターンに回します。議会の要る命令は実行の前に命令の関門（`add_order_gate`）で採決します（タブ 10）。ほかの国に見せるかどうか（`orders.yaml` の `secret`）はタブ 11、行政力の中身はタブ 6 にあります。
+プレイヤーはいつでも命令を並べられ、並べておける数は次のターンの行政力の `orders.queue_months` か月分（少なくとも `orders.base_queue` 件）までです（下の「並べておける数」）。受付時にコアで中身を検証し、形の誤りはその場で画面に返します。実行時にもう一度検証し（資材が足りない、マスが埋まったなど）、失敗した命令は理由をターンログに書き、命令の結果を失敗にします。外交・部隊・貿易の命令は、命令の段では世界の段への申し送り（`hakoniwa_core/orders.py` の `defer`）を積むだけで、断るかどうかは後の段が決めます。後の段で断られたときは、積んだ命令の番号をたどって命令を実行済みから失敗に直し（`fail_deferred`）、理由を付けます。行政力は 1 ターンに実行できる命令の数で、中央省庁で働く公務員の数で増え、最低 `orders.base_admin_power`・最大 `orders.max_admin_power` です。命令ごとの消費は `orders.yaml` の `admin_cost` で、名前の変更は消費しません。足りなくなった所で止め、残りは次のターンに回します。議会の要る命令は実行の前に命令の関門（`add_order_gate`）で採決します（タブ 10）。ほかの国に見せるかどうか（`orders.yaml` の `secret`）はタブ 11、行政力の中身はタブ 6 にあります。
+
+並べておける数（OV-30）: 命令の列は、何日か見に来られない人がその間の分を前もって入れておくための物です。1 ターンに実行できる数は行政力の分だけで、使い残しは持ち越しません（行政力をためると、何もしない国ほど後でまとめて動けることになり、現実の役所の決裁の速さと合わない）。その代わり、並べておける予定の数を行政力に合わせ、行政力の `orders.queue_months` か月分にします。行政力の高い国ほど 1 ターンに多く実行するので、同じ数のままだと早く列が尽きます。月数でそろえると、どの国も同じ期間の予定を並べておけます（現実の政府も、予算と事業の予定は 1 年の単位で組みます）。行政力の低い国は月数分が少なくなりすぎるので、少なくとも `orders.base_queue` 件は並べられます（前の決まりの数で、これより減る国は出しません）。上限の元にする行政力は、画面に出す次のターンの行政力です（更新の後は記録の値、建国から最初の更新の前は最低の行政力に体制と政情の足し引きをした値）。政情が乱れたり公務員が減ったりして行政力が下がり、列が上限を超えたときは、並べてある命令を消さず、上限を下回るまで新しく足せないだけにします。AI の道具が使う丸ごとの置き換えは、今の列の数までなら上限を超えていても通します（並べ替え・入れ替えのたびに命令を減らさせない）。上限はコアではなく受付（`server/web/api.py` の命令の列の入り口と `display.queue_limit`）が見ます。NPC ユーザーの命令はターンの中で作るので、この上限は使いません。
 
 ### 保存・バックアップ・巻き戻し
 
@@ -170,7 +173,7 @@
 | 場面 | 誰が・何を | どれくらいの間に | 元に戻る道 | 現実の例 | 設定の名前 |
 | --- | --- | --- | --- | --- | --- |
 | 足りない | 行政力が足りなければ命令はそこで止まり、残りは列に残って次のターンに回る（遅らせる役: 命令の列）。1 ターンの計算が更新の間隔を超えると、次の呼び出しは「更新中」で何もしない。更新中に命令の列を書き換えようとすると断られ、少し待ってもう一度送る | そのターン | 次のターンに続きを実行する。中央省庁の公務員を増やす | 政府の決裁の滞り | `orders.base_admin_power`, `orders.max_admin_power`, `turn.interval_minutes` |
-| 余る | 並べられる命令が上限を超えると受け付けない。バックアップと記録は決めた数・期間を超えた分から消す | 受付時／毎ターン | 命令を消す・実行を待つ。記録の期間は設定で延ばせる | | `orders.max_queue`, `backups.keep`, `records.journal_turns`, `records.trades_turns`, `records.books_turns` |
+| 余る | 並べられる命令が上限（次のターンの行政力の決めた月数分、少なくとも決めた件数。OV-30）に届くと新しく受け付けない。行政力が下がって上限を超えた列は消さず、上限を下回るまで足せない（丸ごとの置き換えは今の列の数まで）。バックアップと記録は決めた数・期間を超えた分から消す | 受付時／毎ターン | 命令を消す・実行を待つ・中央省庁の公務員を増やして行政力を上げる。記録の期間は設定で延ばせる | 年度の執行計画（政府は予算と事業の予定を 1 年の単位で組み、決裁の速さを超えては進めない） | `orders.base_queue`, `orders.queue_months`, `backups.keep`, `records.journal_turns`, `records.trades_turns`, `records.books_turns` |
 | 0 になる | 島が 0 の世界でも段は回る（フェーズ0 の空の世界）。段の途中で例外が出たら何も書かず、ターンを進めず、管理者にメールする。帳簿や世界の確かめが合わないときも同じ | そのターン | 不具合を直して `run_turn --force`、または巻き戻し。更新中の印が残った場合は次の呼び出しが自動で外す（OV-28） | | `backups.keep` |
 | 一部だけ（層の中の少しの人、島の中の 1 か所） | 一部の島が前のフェーズのまま → `upgrade` の段がその島だけを 1 度移し替える。一部の定義が DB にあるのにパックから消えた → 更新を止める | 移し替えはその回の最初のターン | 移し替えの手順をパックに同梱する | | |
 | 持ち主・相手がいない | 長く操作しない島は「休止中」の印を付けて残し、自動の処理だけを続ける（自動で消さず、管理者が管理画面で休止・無人にする）。貿易圏の代表が休止中なら加盟国が引き継ぐ（タブ 9） | 管理者が決めるまで | 持ち主が戻って命令を出す | 行政の自動運転 | |
@@ -197,3 +200,4 @@
 | 日付 | 見つけた場面 | 設計に足したこと |
 | --- | --- | --- |
 | 2026-10-17 | 設計書の整理で書き直した。境目の表は設計書の本文と `docs/` から埋めた（rework-design.md 2.2 にこの仕組みの行はない） | 更新の間隔を名前（`turn.interval_minutes`）で書き、段の表を `docs/modules.md` に寄せた。世界の確かめは記録の段の最後ではなく別の段 `trade_check` にした。丸めの置き場所は `units.py` に統一した |
+| 2026-12-19 | W-350（公開世界の掲示板 t/25 #56、t/36 の Q.2010）: 並べておける命令の数が行政力によらず同じだったので、行政力の高い国ほど早く列が尽き、何日か空ける人が困った。行政力をためる案は 2026-11-13 に本人が断っている | 並べておける数を行政力の月数分にし（OV-30）、少なくとも前の数は残した。行政力が下がって上限を超えた列は消さず、足せないだけにした。丸ごとの置き換えは今の列の数まで通す |

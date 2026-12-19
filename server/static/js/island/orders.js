@@ -76,6 +76,17 @@ export function queueSummary(items, adminPower) {
   return interpolate(gettext("次のターンの命令 %(count)s 件（行政力 %(total)s／%(admin_power)s）%(rest)s"), { count: items.length, total, admin_power: adminPower, rest }, true);
 }
 
+/**
+ * 命令のページに出す、並べておける数の 1 行（OV-30）。上限は次のターンの行政力の決めた月数分
+ * （少なくとも決めた件数）で、サーバーの答えの max_queue。行政力が下がって列が上限を超えても、
+ * 並べてある命令は消えず、上限を下回るまで新しく足せないだけ。
+ */
+export function queueRoom(count, limit) {
+  if (!limit) return "";
+  if (count < limit) return interpolate(gettext("並べておけるのは %(limit)s 件までです（行政力に合わせて変わります）。"), { limit }, true);
+  return interpolate(gettext("並べておけるのは %(limit)s 件までで、いまは列がいっぱいです。並べてある命令は消えませんが、%(limit)s 件を下回るまで新しく足せません（行政力が上がると増えます）。"), { limit }, true);
+}
+
 /** ページの上の帯（data-orders-bar-text）の数を、今の列に合わせる。 */
 export function updateBar(items, adminPower) {
   const text = queueSummary(items, adminPower);
@@ -105,6 +116,7 @@ export class OrderQueue {
     this.items = [];
     this.recent = [];
     this.adminPower = 0;
+    this.maxQueue = 0;
     this.mine = true;
     this.warnings = new Map(); // 命令の番号 → 文
     this.message = "";
@@ -141,6 +153,7 @@ export class OrderQueue {
     this.mine = this.items.every((o) => o.id != null);
     this.recent = data.recent || this.recent;
     this.adminPower = data.admin_power;
+    this.maxQueue = data.max_queue ?? this.maxQueue; // 前もって並べておける命令の数（OV-30）
     if (data.warnings) this.warnings = new Map(data.warnings.map((w) => [w.id, w.text]));
     updateBar(this.items, this.adminPower);
   }
@@ -258,6 +271,7 @@ export class OrderQueue {
     this.el.innerHTML = `
       <h2>${escapeHtml(this.heading)}</h2>
       <p>${summary}</p>
+      ${this.mine && this.maxQueue ? `<p class="hint">${escapeHtml(queueRoom(this.items.length, this.maxQueue))}</p>` : ""}
       <ol class="order-list">${rows.join("") || `<li class="muted">${empty}</li>`}</ol>
       <p class="message" aria-live="polite">${escapeHtml(this.message)}</p>
       <h3>${gettext("前のターンまでの命令の結果")}</h3>

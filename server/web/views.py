@@ -706,7 +706,9 @@ def help_start_page(request):
             ],
             "commute": game.config.get("labor.commute_radius"),
             "base_admin": game.config.get("orders.base_admin_power"),
-            "max_queue": game.config.get("orders.max_queue"),  # 前もって並べられる命令の数
+            # 前もって並べられる命令の数: 行政力の queue_months か月分、最低 base_queue 件（OV-30）
+            "base_queue": game.config.get("orders.base_queue"),
+            "queue_months": game.config.get("orders.queue_months"),
             "power_fuel_turns": game.config.get("founding.power_fuel_turns"),
             "careful": _careful_help(game.config),
         },
@@ -1024,7 +1026,9 @@ def _help_context() -> dict:
         "interval_hours": f"{interval_minutes / 60:g}" if interval_minutes else "",
         "base_admin": game.config.get("orders.base_admin_power"),
         "max_admin": game.config.get("orders.max_admin_power"),
-        "max_queue": game.config.get("orders.max_queue"),  # 前もって並べられる命令の数
+        # 前もって並べられる命令の数: 行政力の queue_months か月分、最低 base_queue 件（OV-30）
+        "base_queue": game.config.get("orders.base_queue"),
+        "queue_months": game.config.get("orders.queue_months"),
         "power_fuel_turns": game.config.get("founding.power_fuel_turns"),
         "admin_per_office": _admin_people(defs),
         # 金融と企業（フェーズ2-2）の説明に出す数
