@@ -1,0 +1,448 @@
+{
+ "full-independent-s1": {
+  "1": [
+   "food"
+  ],
+  "11": [
+   "food",
+   "meat"
+  ],
+  "13": [
+   "food"
+  ],
+  "16": [
+   "cotton"
+  ],
+  "22": [
+   "food"
+  ],
+  "23": [
+   "fish"
+  ],
+  "25": [
+   "chemicals",
+   "clothing"
+  ],
+  "27": [
+   "automobile"
+  ],
+  "28": [
+   "cotton"
+  ],
+  "29": [
+   "clothing",
+   "food",
+   "meat"
+  ],
+  "30": [
+   "aluminium",
+   "auto_parts"
+  ],
+  "31": [
+   "cotton"
+  ],
+  "33": [
+   "aluminium"
+  ],
+  "34": [
+   "clothing",
+   "food",
+   "meat"
+  ],
+  "36": [
+   "auto_parts",
+   "automobile"
+  ],
+  "37": [
+   "clothing"
+  ],
+  "40": [
+   "machinery"
+  ],
+  "42": [
+   "automobile"
+  ],
+  "43": [
+   "food",
+   "clothing"
+  ],
+  "46": [
+   "machinery",
+   "aluminium"
+  ],
+  "47": [
+   "clothing",
+   "meat",
+   "food"
+  ],
+  "50": [
+   "fish",
+   "clothing"
+  ],
+  "7": [
+   "chemicals",
+   "machinery",
+   "automobile"
+  ]
+ },
+ "full-independent-s2": {
+  "1": [
+   "aluminium"
+  ],
+  "10": [
+   "machinery"
+  ],
+  "12": [
+   "automobile"
+  ],
+  "14": [
+   "food",
+   "meat"
+  ],
+  "15": [
+   "aluminium",
+   "clothing"
+  ],
+  "16": [
+   "meat",
+   "cotton"
+  ],
+  "17": [
+   "meat"
+  ],
+  "18": [
+   "aluminium"
+  ],
+  "20": [
+   "fish",
+   "food",
+   "meat",
+   "chemicals"
+  ],
+  "21": [
+   "aluminium"
+  ],
+  "23": [
+   "chemicals"
+  ],
+  "30": [
+   "aluminium"
+  ],
+  "31": [
+   "chemicals",
+   "automobile"
+  ],
+  "35": [
+   "fish"
+  ],
+  "4": [
+   "meat"
+  ],
+  "40": [
+   "cotton"
+  ],
+  "45": [
+   "aluminium"
+  ],
+  "47": [
+   "food"
+  ],
+  "49": [
+   "aluminium"
+  ],
+  "8": [
+   "fish"
+  ],
+  "9": [
+   "aluminium"
+  ]
+ },
+ "full-open-s1": {
+  "1": [
+   "meat"
+  ],
+  "10": [
+   "machinery",
+   "steel",
+   "clothing",
+   "cotton",
+   "consumer_goods"
+  ],
+  "13": [
+   "food"
+  ],
+  "14": [
+   "fuel",
+   "steel",
+   "fish",
+   "chemicals",
+   "machinery"
+  ],
+  "18": [
+   "aluminium"
+  ],
+  "20": [
+   "meat",
+   "fish",
+   "steel"
+  ],
+  "21": [
+   "auto_parts",
+   "automobile"
+  ],
+  "27": [
+   "aluminium"
+  ],
+  "29": [
+   "fish"
+  ],
+  "31": [
+   "meat"
+  ],
+  "32": [
+   "clothing",
+   "steel",
+   "machinery"
+  ],
+  "35": [
+   "clothing",
+   "building_materials"
+  ],
+  "42": [
+   "automobile"
+  ],
+  "45": [
+   "auto_parts",
+   "automobile"
+  ],
+  "49": [
+   "food"
+  ],
+  "8": [
+   "fish",
+   "cotton",
+   "chemicals"
+  ]
+ },
+ "full-plan-s1": {
+  "1": [
+   "meat",
+   "food"
+  ],
+  "12": [
+   "transport_ship"
+  ],
+  "22": [
+   "meat",
+   "chemicals"
+  ],
+  "25": [
+   "fish",
+   "chemicals",
+   "food"
+  ],
+  "29": [
+   "chemicals"
+  ],
+  "3": [
+   "automobile"
+  ],
+  "30": [
+   "clothing"
+  ],
+  "31": [
+   "building_materials",
+   "meat",
+   "food",
+   "chemicals",
+   "automobile"
+  ],
+  "33": [
+   "automobile"
+  ],
+  "36": [
+   "aluminium",
+   "automobile"
+  ],
+  "42": [
+   "cotton"
+  ],
+  "45": [
+   "luxury_crop"
+  ],
+  "5": [
+   "fish",
+   "meat",
+   "building_materials"
+  ],
+  "6": [
+   "aluminium",
+   "clothing"
+  ],
+  "7": [
+   "cotton",
+   "fish"
+  ],
+  "9": [
+   "automobile"
+  ]
+ },
+ "full-plan-s2": {
+  "1": [
+   "building_materials"
+  ],
+  "13": [
+   "chemicals"
+  ],
+  "15": [
+   "aluminium",
+   "automobile",
+   "transport_ship"
+  ],
+  "18": [
+   "automobile"
+  ],
+  "31": [
+   "chemicals",
+   "automobile",
+   "iron_ore",
+   "steel",
+   "machinery"
+  ],
+  "33": [
+   "automobile"
+  ],
+  "34": [
+   "food"
+  ],
+  "36": [
+   "transport_ship"
+  ],
+  "45": [
+   "aluminium",
+   "auto_parts",
+   "automobile"
+  ],
+  "48": [
+   "automobile"
+  ]
+ },
+ "full-plan-s3": {
+  "21": [
+   "clothing"
+  ],
+  "25": [
+   "auto_parts",
+   "chemicals",
+   "fish",
+   "building_materials",
+   "meat"
+  ],
+  "27": [
+   "automobile"
+  ],
+  "3": [
+   "automobile"
+  ],
+  "32": [
+   "fish",
+   "chemicals",
+   "cotton",
+   "aluminium",
+   "automobile"
+  ],
+  "33": [
+   "clothing"
+  ],
+  "34": [
+   "chemicals"
+  ],
+  "36": [
+   "cotton",
+   "clothing"
+  ],
+  "37": [
+   "clothing"
+  ],
+  "4": [
+   "meat"
+  ],
+  "43": [
+   "meat",
+   "food",
+   "fish",
+   "cotton",
+   "clothing"
+  ],
+  "46": [
+   "chemicals",
+   "fuel",
+   "automobile"
+  ],
+  "48": [
+   "aluminium"
+  ],
+  "49": [
+   "building_materials",
+   "machinery"
+  ],
+  "8": [
+   "fuel",
+   "food",
+   "meat"
+  ]
+ },
+ "full-small-s1": {
+  "2": [
+   "clothing",
+   "machinery"
+  ]
+ },
+ "long-plan-s17": {
+  "3": [
+   "automobile"
+  ],
+  "36": [
+   "auto_parts"
+  ],
+  "9": [
+   "automobile"
+  ]
+ },
+ "long-plan-s18": {
+  "24": [
+   "aluminium",
+   "auto_parts"
+  ],
+  "3": [
+   "aluminium",
+   "auto_parts",
+   "automobile"
+  ],
+  "33": [
+   "aluminium",
+   "auto_parts",
+   "automobile"
+  ],
+  "39": [
+   "automobile"
+  ],
+  "48": [
+   "aluminium"
+  ],
+  "9": [
+   "aluminium"
+  ]
+ },
+ "long-plan-s19": {
+  "39": [
+   "automobile",
+   "aluminium"
+  ],
+  "9": [
+   "machinery",
+   "steel",
+   "chemicals"
+  ]
+ }
+}

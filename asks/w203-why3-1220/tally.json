@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "w203-why3-same",
+   "label": "記録だけの回し 12 本の最後のターンの状態の指紋（digest）が、w203-jitter2-1219 の同じ引数の本（expected.json）と全部同じで、足した記録（.why-island.json・.why-fac.json）がそろって読めれば pass。digest の違う本・欠け・読めない記録が 1 つでもあれば hold（記録がゲームの中身を変えたか、回し方が違う。見てから決める）。わけの読みはこの線ではしない"
+  }
+ ]
+}
