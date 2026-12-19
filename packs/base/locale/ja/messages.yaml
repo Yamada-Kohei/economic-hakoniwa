@@ -354,6 +354,7 @@ entry_block_materials: "工事の資材の{goods}が島で作られておらず�
 entry_block_no_grid: "建てられるマスから、発電所のある送電網まで陸づたいに送電線を引けません"
 entry_block_no_zone: "地形の合う空いた工業団地のマスがありません（農場と漁港は指定のない空き地もありません）"
 entry_block_no_town: "商店の入る枠の空いた町がありません（町が育つと枠が増えます）"
+entry_block_no_grid_town: "商店の入る枠の空いた町が、どれも発電所のある送電網につながっていません"
 entry_block_no_commercial: "空いた商業地のマスがありません"
 entry_block_large_store_banned: "大きな店の出店を禁止しています"
 entry_block_large_store_waiting: "百貨店の出店の申請が、許されるのを待っています"

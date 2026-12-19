@@ -140,7 +140,7 @@ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledg
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.market import MISSED
-from hakoniwa_core.modules.production import hookup_line, unplugged_users
+from hakoniwa_core.modules.production import hookup_line, powered_tiles, unplugged_users
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
@@ -2284,9 +2284,18 @@ class EntryExit(IslandStage):
         shop = services.staff_by_tile(island, config)
         occupied = island.facilities_by_tile()
         open_land = kind in config.get("firms.open_land")
+        dark = False  # 枠の空いた町がどれも発電所のある送電網につながっていない（FM-84）
         if retail.is_shop(defs, kind):  # 町の中の店（回7）: 枠の空いた町のマス
             occupied = {}
             towns = {pos for pos, _ in retail.free_towns(island, defs, config)}
+            power = config.get("power.good")
+            uses_power = defs.facilities[kind]["recipes"][rname].get("inputs", {}).get(power)
+            if towns and uses_power and config.get("firms.grid_hookup"):
+                # 店は町の送電網の電力で動く。町へ送電線を引くのは店ではないので、発電所のある
+                # 送電網につながった町にだけ入る（FM-84。前は送電網のない町に入り、一度も動かずに
+                # 閉じた）
+                towns &= powered_tiles(island, defs, power)
+                dark = not towns
         zone = defs.facilities[kind].get("zone") or ZONE_INDUSTRIAL
         spots = []
         fitting = 0
@@ -2320,6 +2329,8 @@ class EntryExit(IslandStage):
         if not spots:
             if fitting:
                 return "no_workers"
+            if dark:
+                return "no_grid_town"  # 枠の空いた町に電気が来ていない（FM-84）
             if retail.is_shop(defs, kind):
                 return "no_town"  # 店の枠の空いた町がない（回7）
             return "no_commercial" if zone == ZONE_COMMERCIAL else "no_zone"

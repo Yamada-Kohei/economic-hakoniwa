@@ -227,6 +227,18 @@ def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
     return {f.id for f in users if grid_of.get(fac.position(f)) not in powered}
 
 
+def powered_tiles(island: IslandState, defs: Defs, power: str) -> set[tuple[int, int]]:
+    """発電所（建っているもの。止まっていても数える）のある送電網のマス（FM-84。店の入る町を選ぶ）。
+    送電網の数え方は Production._grids と同じ。"""
+    grid_of = Production._grids(island, defs)
+    powered = {
+        grid_of[(f.x, f.y)]
+        for f in island.facilities
+        if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
+    }
+    return {pos for pos, grid in grid_of.items() if grid in powered}
+
+
 class Production(IslandStage):
     name = "production"
 

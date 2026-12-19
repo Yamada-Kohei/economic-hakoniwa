@@ -1,9 +1,10 @@
-"""民営の工場の引き込みの送電線（FM-84。W-200 の残り・台帳 C6。切り替え firms.grid_hookup、既定は切）。
+"""民営の工場の引き込みの送電線（FM-84。台帳 W-356。切り替え firms.grid_hookup、既定は切）。
 
 電力を使う民営の工場が、発電所のある送電網から離れた工業団地のマスに建つと、誰も送電線を引かず
 一度も動かずに閉じ、居抜きで買われてはまた閉じた（12-20 の数え: 電力を使う民営の工事の 3〜5%）。
 入なら、つなぐ一番短い送電線の資材と人手を工事に足して建設費に入れ、完成のときに送電網を引く。
-居抜きの売りでも、つながっていない施設は買わない。
+居抜きの売りでも、つながっていない施設は買わない。町の中の店は、発電所のある送電網につながった
+町にだけ入る（2 版。測り fm84-grid-hookup-1220 で、送電網のない町の店が一度も動かずに閉じた）。
 """
 
 from __future__ import annotations
@@ -12,13 +13,18 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger
-from hakoniwa_core.economy import GENERAL, OWNERS, household
+from hakoniwa_core.economy import GENERAL, OWNERS, household, retail
 from hakoniwa_core.economy.prices import construction_cost, hookup_cost, initial_prices
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import firms
 from hakoniwa_core.modules.construction import Construction
 from hakoniwa_core.modules.firms import EntryExit, grid_hookup
-from hakoniwa_core.modules.production import hookup_line, reaches_power, unplugged_users
+from hakoniwa_core.modules.production import (
+    hookup_line,
+    powered_tiles,
+    reaches_power,
+    unplugged_users,
+)
 from hakoniwa_core.state import OWNER_PRIVATE, Facility
 from hakoniwa_core.state.generate import generate_world
 from tests.core.test_finance import context, island_of
@@ -189,3 +195,80 @@ def test_sale_skips_unplugged_facilities(game, world, switch, monkeypatch):
     switch(True)
     EntryExit()._sell_on_sale(island, ctx, 1)
     assert f.id not in seen
+
+
+SHOP = "shop"  # 町の中の店（回7）。町の送電網の電力で動く
+
+
+def _plants_removed(game, island) -> None:
+    power = game.config.get("power.good")
+    island.facilities[:] = [
+        f for f in island.facilities if not fac.recipe_of(game.defs, f)["outputs"].get(power)
+    ]
+
+
+def test_powered_tiles_agree_with_unplugged_users(game, world):
+    """発電所のある送電網のマス（店の町を選ぶ物差し）は、施設の「送電網につながっていない」と同じ
+    数え方。発電所がなければ 1 マスもない。"""
+    island = island_of(world, "market")
+    defs, power = game.defs, game.config.get("power.good")
+    pos, _ = _off_grid(game, island, 1)
+    island.facilities.append(
+        Facility(
+            id=island.next_facility_id(),
+            kind=KIND,
+            x=pos[0],
+            y=pos[1],
+            recipe="default",
+            owner=OWNER_PRIVATE,
+            built=True,
+        )
+    )
+    powered = powered_tiles(island, defs, power)
+    unplugged = unplugged_users(island, defs, power)
+    users = [
+        f
+        for f in island.facilities
+        if f.built and fac.located(f) and fac.recipe_of(defs, f)["inputs"].get(power)
+    ]
+    assert users and unplugged
+    for f in users:
+        assert (f.id in unplugged) == (fac.position(f) not in powered)
+    _plants_removed(game, island)
+    assert powered_tiles(island, defs, power) == set()
+
+
+def test_shops_open_only_in_towns_on_a_powered_grid(game, world, switch, monkeypatch):
+    """入なら、店は発電所のある送電網につながった町にだけ入る（人の多い町が暗ければ次の町へ）。
+    切なら前のまま、人の多い町から選ぶ。"""
+    island = island_of(world, "market")
+    defs, config = game.defs, game.config
+    ctx = context(game, world, "entry_exit")
+    towns = [pos for pos, _ in retail.free_towns(island, defs, config)]
+    switch(False)
+    site = EntryExit()._site(island, ctx, SHOP, "default")
+    assert not isinstance(site, str), site
+    first = site[0]
+    assert first in towns
+    switch(True)
+    assert EntryExit()._site(island, ctx, SHOP, "default")[0] == first  # 明るい町は同じ
+    lit = powered_tiles(island, defs, config.get("power.good")) - {first}
+    monkeypatch.setattr(firms, "powered_tiles", lambda *args: lit)
+    site = EntryExit()._site(island, ctx, SHOP, "default")
+    assert not isinstance(site, str), site
+    assert site[0] != first and site[0] in lit and site[0] in towns
+    switch(False)
+    assert EntryExit()._site(island, ctx, SHOP, "default")[0] == first
+
+
+def test_shops_wait_when_no_town_has_power(game, world, switch):
+    """島に発電所がなければ、入では店は入らず、わけ no_grid_town を残す（切は前のまま町に入る）。"""
+    island = island_of(world, "market")
+    ctx = context(game, world, "entry_exit")
+    _plants_removed(game, island)
+    switch(False)
+    assert not isinstance(EntryExit()._site(island, ctx, SHOP, "default"), str)
+    switch(True)
+    assert EntryExit()._site(island, ctx, SHOP, "default") == "no_grid_town"
+    text = game.defs.name("messages", "entry_block_no_grid_town", "ja")
+    assert text.startswith("商店の入る枠の空いた町が")
