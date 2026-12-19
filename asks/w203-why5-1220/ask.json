@@ -1,0 +1,1441 @@
+{
+ "name": "w203-why5-1220",
+ "commit": "8842e77aba6f826493c10b12863eaa322bafbaa9",
+ "pool": "windows",
+ "files": [
+  "w203_why5.py",
+  "w203_why.py",
+  "w203_jitter2.py",
+  "w203_dig.py",
+  "w203_probe.py",
+  "bank_dig.py",
+  "dig-targets.json"
+ ],
+ "patches": [
+  "receiver-limits-w339-8842e77a.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "why5-on1985-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1985-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1985-long-plan-s19.json",
+    "why5-on1985-long-plan-s19.why-island.json",
+    "why5-on1985-long-plan-s19.why-fac.json",
+    "why5-on1985-long-plan-s19.why-shops.json",
+    "why5-on1985-long-plan-s19.why5-plan.json",
+    "why5-on1985-long-plan-s19.why5-fx.json",
+    "why5-on1985-long-plan-s19.why5-fuel.json",
+    "why5-on1985-long-plan-s19.why5-pop.json",
+    "why5-on1985-long-plan-s19.why5-layers.json",
+    "why5-on1985-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1985-long-plan-s19.dig-fac.json",
+    "why5-on1985-long-plan-s19.dig-shops.json",
+    "why5-on1985-long-plan-s19.dig-target.json",
+    "why5-on1985-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1985-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1985-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1985-long-plan-s19.json",
+    "why5-off1985-long-plan-s19.why-island.json",
+    "why5-off1985-long-plan-s19.why-fac.json",
+    "why5-off1985-long-plan-s19.why-shops.json",
+    "why5-off1985-long-plan-s19.why5-plan.json",
+    "why5-off1985-long-plan-s19.why5-fx.json",
+    "why5-off1985-long-plan-s19.why5-fuel.json",
+    "why5-off1985-long-plan-s19.why5-pop.json",
+    "why5-off1985-long-plan-s19.why5-layers.json",
+    "why5-off1985-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1985-long-plan-s19.dig-fac.json",
+    "why5-off1985-long-plan-s19.dig-shops.json",
+    "why5-off1985-long-plan-s19.dig-target.json",
+    "why5-off1985-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1995-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1995-long-plan-s19.json",
+    "why5-on1995-long-plan-s19.why-island.json",
+    "why5-on1995-long-plan-s19.why-fac.json",
+    "why5-on1995-long-plan-s19.why-shops.json",
+    "why5-on1995-long-plan-s19.why5-plan.json",
+    "why5-on1995-long-plan-s19.why5-fx.json",
+    "why5-on1995-long-plan-s19.why5-fuel.json",
+    "why5-on1995-long-plan-s19.why5-pop.json",
+    "why5-on1995-long-plan-s19.why5-layers.json",
+    "why5-on1995-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-long-plan-s19.dig-fac.json",
+    "why5-on1995-long-plan-s19.dig-shops.json",
+    "why5-on1995-long-plan-s19.dig-target.json",
+    "why5-on1995-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1995-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1995-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1995-long-plan-s19.json",
+    "why5-off1995-long-plan-s19.why-island.json",
+    "why5-off1995-long-plan-s19.why-fac.json",
+    "why5-off1995-long-plan-s19.why-shops.json",
+    "why5-off1995-long-plan-s19.why5-plan.json",
+    "why5-off1995-long-plan-s19.why5-fx.json",
+    "why5-off1995-long-plan-s19.why5-fuel.json",
+    "why5-off1995-long-plan-s19.why5-pop.json",
+    "why5-off1995-long-plan-s19.why5-layers.json",
+    "why5-off1995-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1995-long-plan-s19.dig-fac.json",
+    "why5-off1995-long-plan-s19.dig-shops.json",
+    "why5-off1995-long-plan-s19.dig-target.json",
+    "why5-off1995-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2005-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2005-long-plan-s19.json",
+    "why5-on2005-long-plan-s19.why-island.json",
+    "why5-on2005-long-plan-s19.why-fac.json",
+    "why5-on2005-long-plan-s19.why-shops.json",
+    "why5-on2005-long-plan-s19.why5-plan.json",
+    "why5-on2005-long-plan-s19.why5-fx.json",
+    "why5-on2005-long-plan-s19.why5-fuel.json",
+    "why5-on2005-long-plan-s19.why5-pop.json",
+    "why5-on2005-long-plan-s19.why5-layers.json",
+    "why5-on2005-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-long-plan-s19.dig-fac.json",
+    "why5-on2005-long-plan-s19.dig-shops.json",
+    "why5-on2005-long-plan-s19.dig-target.json",
+    "why5-on2005-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2005-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2005-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2005-long-plan-s19.json",
+    "why5-off2005-long-plan-s19.why-island.json",
+    "why5-off2005-long-plan-s19.why-fac.json",
+    "why5-off2005-long-plan-s19.why-shops.json",
+    "why5-off2005-long-plan-s19.why5-plan.json",
+    "why5-off2005-long-plan-s19.why5-fx.json",
+    "why5-off2005-long-plan-s19.why5-fuel.json",
+    "why5-off2005-long-plan-s19.why5-pop.json",
+    "why5-off2005-long-plan-s19.why5-layers.json",
+    "why5-off2005-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2005-long-plan-s19.dig-fac.json",
+    "why5-off2005-long-plan-s19.dig-shops.json",
+    "why5-off2005-long-plan-s19.dig-target.json",
+    "why5-off2005-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2015-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2015-long-plan-s19.json",
+    "why5-on2015-long-plan-s19.why-island.json",
+    "why5-on2015-long-plan-s19.why-fac.json",
+    "why5-on2015-long-plan-s19.why-shops.json",
+    "why5-on2015-long-plan-s19.why5-plan.json",
+    "why5-on2015-long-plan-s19.why5-fx.json",
+    "why5-on2015-long-plan-s19.why5-fuel.json",
+    "why5-on2015-long-plan-s19.why5-pop.json",
+    "why5-on2015-long-plan-s19.why5-layers.json",
+    "why5-on2015-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-long-plan-s19.dig-fac.json",
+    "why5-on2015-long-plan-s19.dig-shops.json",
+    "why5-on2015-long-plan-s19.dig-target.json",
+    "why5-on2015-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2015-long-plan-s19",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s19",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2015-long-plan-s19",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2015-long-plan-s19.json",
+    "why5-off2015-long-plan-s19.why-island.json",
+    "why5-off2015-long-plan-s19.why-fac.json",
+    "why5-off2015-long-plan-s19.why-shops.json",
+    "why5-off2015-long-plan-s19.why5-plan.json",
+    "why5-off2015-long-plan-s19.why5-fx.json",
+    "why5-off2015-long-plan-s19.why5-fuel.json",
+    "why5-off2015-long-plan-s19.why5-pop.json",
+    "why5-off2015-long-plan-s19.why5-layers.json",
+    "why5-off2015-long-plan-s19.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2015-long-plan-s19.dig-fac.json",
+    "why5-off2015-long-plan-s19.dig-shops.json",
+    "why5-off2015-long-plan-s19.dig-target.json",
+    "why5-off2015-long-plan-s19.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1985-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1985-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1985-long-plan-s18.json",
+    "why5-on1985-long-plan-s18.why-island.json",
+    "why5-on1985-long-plan-s18.why-fac.json",
+    "why5-on1985-long-plan-s18.why-shops.json",
+    "why5-on1985-long-plan-s18.why5-plan.json",
+    "why5-on1985-long-plan-s18.why5-fx.json",
+    "why5-on1985-long-plan-s18.why5-fuel.json",
+    "why5-on1985-long-plan-s18.why5-pop.json",
+    "why5-on1985-long-plan-s18.why5-layers.json",
+    "why5-on1985-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1985-long-plan-s18.dig-fac.json",
+    "why5-on1985-long-plan-s18.dig-shops.json",
+    "why5-on1985-long-plan-s18.dig-target.json",
+    "why5-on1985-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1985-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1985-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1985-long-plan-s18.json",
+    "why5-off1985-long-plan-s18.why-island.json",
+    "why5-off1985-long-plan-s18.why-fac.json",
+    "why5-off1985-long-plan-s18.why-shops.json",
+    "why5-off1985-long-plan-s18.why5-plan.json",
+    "why5-off1985-long-plan-s18.why5-fx.json",
+    "why5-off1985-long-plan-s18.why5-fuel.json",
+    "why5-off1985-long-plan-s18.why5-pop.json",
+    "why5-off1985-long-plan-s18.why5-layers.json",
+    "why5-off1985-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1985-long-plan-s18.dig-fac.json",
+    "why5-off1985-long-plan-s18.dig-shops.json",
+    "why5-off1985-long-plan-s18.dig-target.json",
+    "why5-off1985-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1995-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1995-long-plan-s18.json",
+    "why5-on1995-long-plan-s18.why-island.json",
+    "why5-on1995-long-plan-s18.why-fac.json",
+    "why5-on1995-long-plan-s18.why-shops.json",
+    "why5-on1995-long-plan-s18.why5-plan.json",
+    "why5-on1995-long-plan-s18.why5-fx.json",
+    "why5-on1995-long-plan-s18.why5-fuel.json",
+    "why5-on1995-long-plan-s18.why5-pop.json",
+    "why5-on1995-long-plan-s18.why5-layers.json",
+    "why5-on1995-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-long-plan-s18.dig-fac.json",
+    "why5-on1995-long-plan-s18.dig-shops.json",
+    "why5-on1995-long-plan-s18.dig-target.json",
+    "why5-on1995-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1995-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1995-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1995-long-plan-s18.json",
+    "why5-off1995-long-plan-s18.why-island.json",
+    "why5-off1995-long-plan-s18.why-fac.json",
+    "why5-off1995-long-plan-s18.why-shops.json",
+    "why5-off1995-long-plan-s18.why5-plan.json",
+    "why5-off1995-long-plan-s18.why5-fx.json",
+    "why5-off1995-long-plan-s18.why5-fuel.json",
+    "why5-off1995-long-plan-s18.why5-pop.json",
+    "why5-off1995-long-plan-s18.why5-layers.json",
+    "why5-off1995-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1995-long-plan-s18.dig-fac.json",
+    "why5-off1995-long-plan-s18.dig-shops.json",
+    "why5-off1995-long-plan-s18.dig-target.json",
+    "why5-off1995-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2005-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2005-long-plan-s18.json",
+    "why5-on2005-long-plan-s18.why-island.json",
+    "why5-on2005-long-plan-s18.why-fac.json",
+    "why5-on2005-long-plan-s18.why-shops.json",
+    "why5-on2005-long-plan-s18.why5-plan.json",
+    "why5-on2005-long-plan-s18.why5-fx.json",
+    "why5-on2005-long-plan-s18.why5-fuel.json",
+    "why5-on2005-long-plan-s18.why5-pop.json",
+    "why5-on2005-long-plan-s18.why5-layers.json",
+    "why5-on2005-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-long-plan-s18.dig-fac.json",
+    "why5-on2005-long-plan-s18.dig-shops.json",
+    "why5-on2005-long-plan-s18.dig-target.json",
+    "why5-on2005-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2005-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2005-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2005-long-plan-s18.json",
+    "why5-off2005-long-plan-s18.why-island.json",
+    "why5-off2005-long-plan-s18.why-fac.json",
+    "why5-off2005-long-plan-s18.why-shops.json",
+    "why5-off2005-long-plan-s18.why5-plan.json",
+    "why5-off2005-long-plan-s18.why5-fx.json",
+    "why5-off2005-long-plan-s18.why5-fuel.json",
+    "why5-off2005-long-plan-s18.why5-pop.json",
+    "why5-off2005-long-plan-s18.why5-layers.json",
+    "why5-off2005-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2005-long-plan-s18.dig-fac.json",
+    "why5-off2005-long-plan-s18.dig-shops.json",
+    "why5-off2005-long-plan-s18.dig-target.json",
+    "why5-off2005-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2015-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2015-long-plan-s18.json",
+    "why5-on2015-long-plan-s18.why-island.json",
+    "why5-on2015-long-plan-s18.why-fac.json",
+    "why5-on2015-long-plan-s18.why-shops.json",
+    "why5-on2015-long-plan-s18.why5-plan.json",
+    "why5-on2015-long-plan-s18.why5-fx.json",
+    "why5-on2015-long-plan-s18.why5-fuel.json",
+    "why5-on2015-long-plan-s18.why5-pop.json",
+    "why5-on2015-long-plan-s18.why5-layers.json",
+    "why5-on2015-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-long-plan-s18.dig-fac.json",
+    "why5-on2015-long-plan-s18.dig-shops.json",
+    "why5-on2015-long-plan-s18.dig-target.json",
+    "why5-on2015-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2015-long-plan-s18",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s18",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2015-long-plan-s18",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2015-long-plan-s18.json",
+    "why5-off2015-long-plan-s18.why-island.json",
+    "why5-off2015-long-plan-s18.why-fac.json",
+    "why5-off2015-long-plan-s18.why-shops.json",
+    "why5-off2015-long-plan-s18.why5-plan.json",
+    "why5-off2015-long-plan-s18.why5-fx.json",
+    "why5-off2015-long-plan-s18.why5-fuel.json",
+    "why5-off2015-long-plan-s18.why5-pop.json",
+    "why5-off2015-long-plan-s18.why5-layers.json",
+    "why5-off2015-long-plan-s18.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2015-long-plan-s18.dig-fac.json",
+    "why5-off2015-long-plan-s18.dig-shops.json",
+    "why5-off2015-long-plan-s18.dig-target.json",
+    "why5-off2015-long-plan-s18.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1985-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1985-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1985-long-plan-s17.json",
+    "why5-on1985-long-plan-s17.why-island.json",
+    "why5-on1985-long-plan-s17.why-fac.json",
+    "why5-on1985-long-plan-s17.why-shops.json",
+    "why5-on1985-long-plan-s17.why5-plan.json",
+    "why5-on1985-long-plan-s17.why5-fx.json",
+    "why5-on1985-long-plan-s17.why5-fuel.json",
+    "why5-on1985-long-plan-s17.why5-pop.json",
+    "why5-on1985-long-plan-s17.why5-layers.json",
+    "why5-on1985-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1985-long-plan-s17.dig-fac.json",
+    "why5-on1985-long-plan-s17.dig-shops.json",
+    "why5-on1985-long-plan-s17.dig-target.json",
+    "why5-on1985-long-plan-s17.dig-island.json",
+    "why5-on1985-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1985-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1985-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1985-long-plan-s17.json",
+    "why5-off1985-long-plan-s17.why-island.json",
+    "why5-off1985-long-plan-s17.why-fac.json",
+    "why5-off1985-long-plan-s17.why-shops.json",
+    "why5-off1985-long-plan-s17.why5-plan.json",
+    "why5-off1985-long-plan-s17.why5-fx.json",
+    "why5-off1985-long-plan-s17.why5-fuel.json",
+    "why5-off1985-long-plan-s17.why5-pop.json",
+    "why5-off1985-long-plan-s17.why5-layers.json",
+    "why5-off1985-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1985-long-plan-s17.dig-fac.json",
+    "why5-off1985-long-plan-s17.dig-shops.json",
+    "why5-off1985-long-plan-s17.dig-target.json",
+    "why5-off1985-long-plan-s17.dig-island.json",
+    "why5-off1985-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on1995-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on1995-long-plan-s17.json",
+    "why5-on1995-long-plan-s17.why-island.json",
+    "why5-on1995-long-plan-s17.why-fac.json",
+    "why5-on1995-long-plan-s17.why-shops.json",
+    "why5-on1995-long-plan-s17.why5-plan.json",
+    "why5-on1995-long-plan-s17.why5-fx.json",
+    "why5-on1995-long-plan-s17.why5-fuel.json",
+    "why5-on1995-long-plan-s17.why5-pop.json",
+    "why5-on1995-long-plan-s17.why5-layers.json",
+    "why5-on1995-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-long-plan-s17.dig-fac.json",
+    "why5-on1995-long-plan-s17.dig-shops.json",
+    "why5-on1995-long-plan-s17.dig-target.json",
+    "why5-on1995-long-plan-s17.dig-island.json",
+    "why5-on1995-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off1995-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off1995-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off1995-long-plan-s17.json",
+    "why5-off1995-long-plan-s17.why-island.json",
+    "why5-off1995-long-plan-s17.why-fac.json",
+    "why5-off1995-long-plan-s17.why-shops.json",
+    "why5-off1995-long-plan-s17.why5-plan.json",
+    "why5-off1995-long-plan-s17.why5-fx.json",
+    "why5-off1995-long-plan-s17.why5-fuel.json",
+    "why5-off1995-long-plan-s17.why5-pop.json",
+    "why5-off1995-long-plan-s17.why5-layers.json",
+    "why5-off1995-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-off1995-long-plan-s17.dig-fac.json",
+    "why5-off1995-long-plan-s17.dig-shops.json",
+    "why5-off1995-long-plan-s17.dig-target.json",
+    "why5-off1995-long-plan-s17.dig-island.json",
+    "why5-off1995-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2005-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2005-long-plan-s17.json",
+    "why5-on2005-long-plan-s17.why-island.json",
+    "why5-on2005-long-plan-s17.why-fac.json",
+    "why5-on2005-long-plan-s17.why-shops.json",
+    "why5-on2005-long-plan-s17.why5-plan.json",
+    "why5-on2005-long-plan-s17.why5-fx.json",
+    "why5-on2005-long-plan-s17.why5-fuel.json",
+    "why5-on2005-long-plan-s17.why5-pop.json",
+    "why5-on2005-long-plan-s17.why5-layers.json",
+    "why5-on2005-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-long-plan-s17.dig-fac.json",
+    "why5-on2005-long-plan-s17.dig-shops.json",
+    "why5-on2005-long-plan-s17.dig-target.json",
+    "why5-on2005-long-plan-s17.dig-island.json",
+    "why5-on2005-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2005-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2005-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2005-long-plan-s17.json",
+    "why5-off2005-long-plan-s17.why-island.json",
+    "why5-off2005-long-plan-s17.why-fac.json",
+    "why5-off2005-long-plan-s17.why-shops.json",
+    "why5-off2005-long-plan-s17.why5-plan.json",
+    "why5-off2005-long-plan-s17.why5-fx.json",
+    "why5-off2005-long-plan-s17.why5-fuel.json",
+    "why5-off2005-long-plan-s17.why5-pop.json",
+    "why5-off2005-long-plan-s17.why5-layers.json",
+    "why5-off2005-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2005-long-plan-s17.dig-fac.json",
+    "why5-off2005-long-plan-s17.dig-shops.json",
+    "why5-off2005-long-plan-s17.dig-target.json",
+    "why5-off2005-long-plan-s17.dig-island.json",
+    "why5-off2005-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-on2015-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-on2015-long-plan-s17.json",
+    "why5-on2015-long-plan-s17.why-island.json",
+    "why5-on2015-long-plan-s17.why-fac.json",
+    "why5-on2015-long-plan-s17.why-shops.json",
+    "why5-on2015-long-plan-s17.why5-plan.json",
+    "why5-on2015-long-plan-s17.why5-fx.json",
+    "why5-on2015-long-plan-s17.why5-fuel.json",
+    "why5-on2015-long-plan-s17.why5-pop.json",
+    "why5-on2015-long-plan-s17.why5-layers.json",
+    "why5-on2015-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-long-plan-s17.dig-fac.json",
+    "why5-on2015-long-plan-s17.dig-shops.json",
+    "why5-on2015-long-plan-s17.dig-target.json",
+    "why5-on2015-long-plan-s17.dig-island.json",
+    "why5-on2015-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-off2015-long-plan-s17",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "long-plan-s17",
+    "--dig-island-all",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "900",
+    "--name",
+    "why5-off2015-long-plan-s17",
+    "--island-monthly"
+   ],
+   "summary": [
+    "why5-off2015-long-plan-s17.json",
+    "why5-off2015-long-plan-s17.why-island.json",
+    "why5-off2015-long-plan-s17.why-fac.json",
+    "why5-off2015-long-plan-s17.why-shops.json",
+    "why5-off2015-long-plan-s17.why5-plan.json",
+    "why5-off2015-long-plan-s17.why5-fx.json",
+    "why5-off2015-long-plan-s17.why5-fuel.json",
+    "why5-off2015-long-plan-s17.why5-pop.json",
+    "why5-off2015-long-plan-s17.why5-layers.json",
+    "why5-off2015-long-plan-s17.why5-firms.json"
+   ],
+   "large": [
+    "why5-off2015-long-plan-s17.dig-fac.json",
+    "why5-off2015-long-plan-s17.dig-shops.json",
+    "why5-off2015-long-plan-s17.dig-target.json",
+    "why5-off2015-long-plan-s17.dig-island.json",
+    "why5-off2015-long-plan-s17.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-full-plan-s1",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "full-plan-s1",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "193",
+    "--name",
+    "why5-on1995-full-plan-s1"
+   ],
+   "summary": [
+    "why5-on1995-full-plan-s1.json",
+    "why5-on1995-full-plan-s1.why-island.json",
+    "why5-on1995-full-plan-s1.why-fac.json",
+    "why5-on1995-full-plan-s1.why-shops.json",
+    "why5-on1995-full-plan-s1.why5-plan.json",
+    "why5-on1995-full-plan-s1.why5-fx.json",
+    "why5-on1995-full-plan-s1.why5-fuel.json",
+    "why5-on1995-full-plan-s1.why5-pop.json",
+    "why5-on1995-full-plan-s1.why5-layers.json",
+    "why5-on1995-full-plan-s1.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-full-plan-s1.dig-fac.json",
+    "why5-on1995-full-plan-s1.dig-shops.json",
+    "why5-on1995-full-plan-s1.dig-target.json",
+    "why5-on1995-full-plan-s1.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-full-plan-s1",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "full-plan-s1",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "276",
+    "--name",
+    "why5-on2015-full-plan-s1"
+   ],
+   "summary": [
+    "why5-on2015-full-plan-s1.json",
+    "why5-on2015-full-plan-s1.why-island.json",
+    "why5-on2015-full-plan-s1.why-fac.json",
+    "why5-on2015-full-plan-s1.why-shops.json",
+    "why5-on2015-full-plan-s1.why5-plan.json",
+    "why5-on2015-full-plan-s1.why5-fx.json",
+    "why5-on2015-full-plan-s1.why5-fuel.json",
+    "why5-on2015-full-plan-s1.why5-pop.json",
+    "why5-on2015-full-plan-s1.why5-layers.json",
+    "why5-on2015-full-plan-s1.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-full-plan-s1.dig-fac.json",
+    "why5-on2015-full-plan-s1.dig-shops.json",
+    "why5-on2015-full-plan-s1.dig-target.json",
+    "why5-on2015-full-plan-s1.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1985-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "80",
+    "--name",
+    "why5-on1985-full-plan-s2"
+   ],
+   "summary": [
+    "why5-on1985-full-plan-s2.json",
+    "why5-on1985-full-plan-s2.why-island.json",
+    "why5-on1985-full-plan-s2.why-fac.json",
+    "why5-on1985-full-plan-s2.why-shops.json",
+    "why5-on1985-full-plan-s2.why5-plan.json",
+    "why5-on1985-full-plan-s2.why5-fx.json",
+    "why5-on1985-full-plan-s2.why5-fuel.json",
+    "why5-on1985-full-plan-s2.why5-pop.json",
+    "why5-on1985-full-plan-s2.why5-layers.json",
+    "why5-on1985-full-plan-s2.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1985-full-plan-s2.dig-fac.json",
+    "why5-on1985-full-plan-s2.dig-shops.json",
+    "why5-on1985-full-plan-s2.dig-target.json",
+    "why5-on1985-full-plan-s2.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "361",
+    "--name",
+    "why5-on1995-full-plan-s2"
+   ],
+   "summary": [
+    "why5-on1995-full-plan-s2.json",
+    "why5-on1995-full-plan-s2.why-island.json",
+    "why5-on1995-full-plan-s2.why-fac.json",
+    "why5-on1995-full-plan-s2.why-shops.json",
+    "why5-on1995-full-plan-s2.why5-plan.json",
+    "why5-on1995-full-plan-s2.why5-fx.json",
+    "why5-on1995-full-plan-s2.why5-fuel.json",
+    "why5-on1995-full-plan-s2.why5-pop.json",
+    "why5-on1995-full-plan-s2.why5-layers.json",
+    "why5-on1995-full-plan-s2.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-full-plan-s2.dig-fac.json",
+    "why5-on1995-full-plan-s2.dig-shops.json",
+    "why5-on1995-full-plan-s2.dig-target.json",
+    "why5-on1995-full-plan-s2.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-full-plan-s2",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "full-plan-s2",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "409",
+    "--name",
+    "why5-on2015-full-plan-s2"
+   ],
+   "summary": [
+    "why5-on2015-full-plan-s2.json",
+    "why5-on2015-full-plan-s2.why-island.json",
+    "why5-on2015-full-plan-s2.why-fac.json",
+    "why5-on2015-full-plan-s2.why-shops.json",
+    "why5-on2015-full-plan-s2.why5-plan.json",
+    "why5-on2015-full-plan-s2.why5-fx.json",
+    "why5-on2015-full-plan-s2.why5-fuel.json",
+    "why5-on2015-full-plan-s2.why5-pop.json",
+    "why5-on2015-full-plan-s2.why5-layers.json",
+    "why5-on2015-full-plan-s2.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-full-plan-s2.dig-fac.json",
+    "why5-on2015-full-plan-s2.dig-shops.json",
+    "why5-on2015-full-plan-s2.dig-target.json",
+    "why5-on2015-full-plan-s2.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1995-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.1995",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "118",
+    "--name",
+    "why5-on1995-full-plan-s3"
+   ],
+   "summary": [
+    "why5-on1995-full-plan-s3.json",
+    "why5-on1995-full-plan-s3.why-island.json",
+    "why5-on1995-full-plan-s3.why-fac.json",
+    "why5-on1995-full-plan-s3.why-shops.json",
+    "why5-on1995-full-plan-s3.why5-plan.json",
+    "why5-on1995-full-plan-s3.why5-fx.json",
+    "why5-on1995-full-plan-s3.why5-fuel.json",
+    "why5-on1995-full-plan-s3.why5-pop.json",
+    "why5-on1995-full-plan-s3.why5-layers.json",
+    "why5-on1995-full-plan-s3.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1995-full-plan-s3.dig-fac.json",
+    "why5-on1995-full-plan-s3.dig-shops.json",
+    "why5-on1995-full-plan-s3.dig-target.json",
+    "why5-on1995-full-plan-s3.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "313",
+    "--name",
+    "why5-on2005-full-plan-s3"
+   ],
+   "summary": [
+    "why5-on2005-full-plan-s3.json",
+    "why5-on2005-full-plan-s3.why-island.json",
+    "why5-on2005-full-plan-s3.why-fac.json",
+    "why5-on2005-full-plan-s3.why-shops.json",
+    "why5-on2005-full-plan-s3.why5-plan.json",
+    "why5-on2005-full-plan-s3.why5-fx.json",
+    "why5-on2005-full-plan-s3.why5-fuel.json",
+    "why5-on2005-full-plan-s3.why5-pop.json",
+    "why5-on2005-full-plan-s3.why5-layers.json",
+    "why5-on2005-full-plan-s3.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-full-plan-s3.dig-fac.json",
+    "why5-on2005-full-plan-s3.dig-shops.json",
+    "why5-on2005-full-plan-s3.dig-target.json",
+    "why5-on2005-full-plan-s3.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-full-plan-s3",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "full-plan-s3",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "50",
+    "--name",
+    "why5-on2015-full-plan-s3"
+   ],
+   "summary": [
+    "why5-on2015-full-plan-s3.json",
+    "why5-on2015-full-plan-s3.why-island.json",
+    "why5-on2015-full-plan-s3.why-fac.json",
+    "why5-on2015-full-plan-s3.why-shops.json",
+    "why5-on2015-full-plan-s3.why5-plan.json",
+    "why5-on2015-full-plan-s3.why5-fx.json",
+    "why5-on2015-full-plan-s3.why5-fuel.json",
+    "why5-on2015-full-plan-s3.why5-pop.json",
+    "why5-on2015-full-plan-s3.why5-layers.json",
+    "why5-on2015-full-plan-s3.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-full-plan-s3.dig-fac.json",
+    "why5-on2015-full-plan-s3.dig-shops.json",
+    "why5-on2015-full-plan-s3.dig-target.json",
+    "why5-on2015-full-plan-s3.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-full-independent-s1",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "full-independent-s1",
+    "--banks",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "84",
+    "--name",
+    "why5-on2005-full-independent-s1"
+   ],
+   "summary": [
+    "why5-on2005-full-independent-s1.json",
+    "why5-on2005-full-independent-s1.why-island.json",
+    "why5-on2005-full-independent-s1.why-fac.json",
+    "why5-on2005-full-independent-s1.why-shops.json",
+    "why5-on2005-full-independent-s1.why5-plan.json",
+    "why5-on2005-full-independent-s1.why5-fx.json",
+    "why5-on2005-full-independent-s1.why5-fuel.json",
+    "why5-on2005-full-independent-s1.why5-pop.json",
+    "why5-on2005-full-independent-s1.why5-layers.json",
+    "why5-on2005-full-independent-s1.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-full-independent-s1.dig-fac.json",
+    "why5-on2005-full-independent-s1.dig-shops.json",
+    "why5-on2005-full-independent-s1.dig-target.json",
+    "why5-on2005-full-independent-s1.bankdig-summary.json",
+    "why5-on2005-full-independent-s1.bankdig.jsonl",
+    "why5-on2005-full-independent-s1.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-full-independent-s1",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "full-independent-s1",
+    "--banks",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "60",
+    "--name",
+    "why5-on2015-full-independent-s1"
+   ],
+   "summary": [
+    "why5-on2015-full-independent-s1.json",
+    "why5-on2015-full-independent-s1.why-island.json",
+    "why5-on2015-full-independent-s1.why-fac.json",
+    "why5-on2015-full-independent-s1.why-shops.json",
+    "why5-on2015-full-independent-s1.why5-plan.json",
+    "why5-on2015-full-independent-s1.why5-fx.json",
+    "why5-on2015-full-independent-s1.why5-fuel.json",
+    "why5-on2015-full-independent-s1.why5-pop.json",
+    "why5-on2015-full-independent-s1.why5-layers.json",
+    "why5-on2015-full-independent-s1.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-full-independent-s1.dig-fac.json",
+    "why5-on2015-full-independent-s1.dig-shops.json",
+    "why5-on2015-full-independent-s1.dig-target.json",
+    "why5-on2015-full-independent-s1.bankdig-summary.json",
+    "why5-on2015-full-independent-s1.bankdig.jsonl",
+    "why5-on2015-full-independent-s1.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on1985-full-independent-s2",
+   "args": [
+    "--price-speed",
+    "0.1985",
+    "--dig-key",
+    "full-independent-s2",
+    "--banks",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "283",
+    "--name",
+    "why5-on1985-full-independent-s2"
+   ],
+   "summary": [
+    "why5-on1985-full-independent-s2.json",
+    "why5-on1985-full-independent-s2.why-island.json",
+    "why5-on1985-full-independent-s2.why-fac.json",
+    "why5-on1985-full-independent-s2.why-shops.json",
+    "why5-on1985-full-independent-s2.why5-plan.json",
+    "why5-on1985-full-independent-s2.why5-fx.json",
+    "why5-on1985-full-independent-s2.why5-fuel.json",
+    "why5-on1985-full-independent-s2.why5-pop.json",
+    "why5-on1985-full-independent-s2.why5-layers.json",
+    "why5-on1985-full-independent-s2.why5-firms.json"
+   ],
+   "large": [
+    "why5-on1985-full-independent-s2.dig-fac.json",
+    "why5-on1985-full-independent-s2.dig-shops.json",
+    "why5-on1985-full-independent-s2.dig-target.json",
+    "why5-on1985-full-independent-s2.bankdig-summary.json",
+    "why5-on1985-full-independent-s2.bankdig.jsonl",
+    "why5-on1985-full-independent-s2.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2005-full-independent-s2",
+   "args": [
+    "--price-speed",
+    "0.2005",
+    "--dig-key",
+    "full-independent-s2",
+    "--banks",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "143",
+    "--name",
+    "why5-on2005-full-independent-s2"
+   ],
+   "summary": [
+    "why5-on2005-full-independent-s2.json",
+    "why5-on2005-full-independent-s2.why-island.json",
+    "why5-on2005-full-independent-s2.why-fac.json",
+    "why5-on2005-full-independent-s2.why-shops.json",
+    "why5-on2005-full-independent-s2.why5-plan.json",
+    "why5-on2005-full-independent-s2.why5-fx.json",
+    "why5-on2005-full-independent-s2.why5-fuel.json",
+    "why5-on2005-full-independent-s2.why5-pop.json",
+    "why5-on2005-full-independent-s2.why5-layers.json",
+    "why5-on2005-full-independent-s2.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2005-full-independent-s2.dig-fac.json",
+    "why5-on2005-full-independent-s2.dig-shops.json",
+    "why5-on2005-full-independent-s2.dig-target.json",
+    "why5-on2005-full-independent-s2.bankdig-summary.json",
+    "why5-on2005-full-independent-s2.bankdig.jsonl",
+    "why5-on2005-full-independent-s2.w203.json"
+   ]
+  },
+  {
+   "name": "why5-on2015-full-open-s1",
+   "args": [
+    "--price-speed",
+    "0.2015",
+    "--dig-key",
+    "full-open-s1",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "109",
+    "--name",
+    "why5-on2015-full-open-s1"
+   ],
+   "summary": [
+    "why5-on2015-full-open-s1.json",
+    "why5-on2015-full-open-s1.why-island.json",
+    "why5-on2015-full-open-s1.why-fac.json",
+    "why5-on2015-full-open-s1.why-shops.json",
+    "why5-on2015-full-open-s1.why5-plan.json",
+    "why5-on2015-full-open-s1.why5-fx.json",
+    "why5-on2015-full-open-s1.why5-fuel.json",
+    "why5-on2015-full-open-s1.why5-pop.json",
+    "why5-on2015-full-open-s1.why5-layers.json",
+    "why5-on2015-full-open-s1.why5-firms.json"
+   ],
+   "large": [
+    "why5-on2015-full-open-s1.dig-fac.json",
+    "why5-on2015-full-open-s1.dig-shops.json",
+    "why5-on2015-full-open-s1.dig-target.json",
+    "why5-on2015-full-open-s1.w203.json"
+   ]
+  }
+ ]
+}
