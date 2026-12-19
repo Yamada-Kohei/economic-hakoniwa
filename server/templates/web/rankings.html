@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static calendar_tags %}
 {% block title %}{% translate "順位" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% translate "経済版箱庭諸国の全部の国の人口・GDP・失業率・物価などの統計と順位です。お金の額は公式の基準の通貨に直して比べています。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "統計の順位" %}</h1>
 {% include "web/world_nav.html" with current="rankings" %}

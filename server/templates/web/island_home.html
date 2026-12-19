@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% blocktranslate with name=island.name %}経済版箱庭諸国の島国「{{ name }}」のホームです。国のようす・資源・前のターンからの主な変化・出来事を見られます。{% endblocktranslate %}{% endblock %}
 {% block content %}
 {% include "web/island_head.html" %}
 

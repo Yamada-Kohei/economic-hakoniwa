@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import subprocess
 from datetime import date, datetime
 from functools import cache
@@ -14,6 +15,7 @@ import yaml
 from django.db.models import Max, Q
 from django.templatetags.static import static
 from django.utils import timezone
+from django.utils.translation import get_language, gettext
 
 from server.turns.models import TurnLog
 from server.web import display
@@ -113,6 +115,24 @@ def banner_html(request) -> str:
     home = request.build_absolute_uri("/")
     image = request.build_absolute_uri(static(BANNER))
     return f'<a href="{home}"><img src="{image}" width="88" height="31" alt="経済版箱庭諸国"></a>'
+
+
+def site_jsonld(request) -> str:
+    """検索エンジンにサイトの名前を教える構造化データ（schema.org の WebSite、UI-113）。
+
+    `<script type="application/ld+json">` の中身。実行される JavaScript ではないので
+    CSP の script-src には当たらない。`<` などは \\u の形にして、文の中から script を
+    閉じられないようにする。
+    """
+    data = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": gettext("経済版箱庭諸国"),
+        "url": request.build_absolute_uri("/"),
+        "inLanguage": get_language() or "ja",
+    }
+    text = json.dumps(data, ensure_ascii=False)
+    return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
 def site_notes() -> dict[str, Any]:
