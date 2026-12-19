@@ -11394,9 +11394,9 @@ msgstr "You have %(k)s ships on order at the island's shipyard."
 msgid "島を8マス四方の区画に分け、区画ごとに1つの地名が付きます。"
 msgstr "Divide the island into 8-tile square sectors, with one place name per sector."
 
-#: server/templates/web/top.html:30
-msgid "島国を建国し、産業と人口を育てるゲームです。"
-msgstr "A game where you found an island nation and grow its industry and population."
+#: server/templates/web/top.html:32
+msgid "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。"
+msgstr "A game where you found an island nation and grow its industry and population. From markets, trade, exchange rates, banks and a stock market to elections, diplomacy and war, the economy and politics are fully simulated. Run your own country while trading and negotiating with players from other countries. You can also let an AI such as Claude or ChatGPT play."
 
 #: server/web/chain.py:48
 msgid "工事が資材や資金を待っている"
@@ -23841,3 +23841,71 @@ msgstr "— A miniature garden of economics: grow an island nation's industry an
 msgctxt "証券取引所の許可"
 msgid "取り消し"
 msgstr "Revoke"
+
+#: server/templates/web/help_hakoniwa.html:3
+msgid "従来の箱庭諸国・箱庭諸島を遊んだ方のための、経済版箱庭諸国の手引きです。基本の遊び方を手がかりに、このゲームへの読み替えを案内します。"
+msgstr "A guide to Hakoniwa: Island Nation Economy Simulator for players of the classic Hakoniwa games. It starts from the familiar way of playing and shows how it carries over to this game."
+
+#: server/templates/web/news.html:3
+msgid "経済版箱庭諸国の世界の近況です。全部の国の主な出来事（建国・選挙・憲法の改正・災害・倒産・称号・条約・戦争など）を並べています。"
+msgstr "Recent developments in the world of Hakoniwa: Island Nation Economy Simulator: the main events of every country (foundings, elections, constitutional amendments, disasters, bankruptcies, titles, treaties, wars and more)."
+
+#: server/templates/web/world.html:3
+msgid "経済版箱庭諸国の世界マップです。全部の島の形と町・施設を1枚の地図で見られ、区画を押すとその島の画面へ移ります。"
+msgstr "The world map of Hakoniwa: Island Nation Economy Simulator. See the shape, towns and facilities of every island on one map, and click an area to open that island."
+
+#: server/templates/web/help.html:3
+msgid "経済版箱庭諸国の仕組みの決まりをすべて書いた手引きです。お金と物の流れ、インフラと教育、金融と企業、貿易と為替、外交、政治と計画、軍と戦争などを説明します。"
+msgstr "The guide with all the rules of Hakoniwa: Island Nation Economy Simulator: the flow of money and goods, infrastructure and education, finance and firms, trade and foreign exchange, diplomacy, politics and planning, the military and war, and more."
+
+#: server/templates/web/rankings.html:3
+msgid "経済版箱庭諸国の全部の国の人口・GDP・失業率・物価などの統計と順位です。お金の額は公式の基準の通貨に直して比べています。"
+msgstr "Statistics and rankings of every country in Hakoniwa: Island Nation Economy Simulator: population, GDP, unemployment, prices and more. Money amounts are compared in the official base currency."
+
+#: server/templates/web/terms.html:3
+msgid "経済版箱庭諸国の利用規約です。管理者が個人で無料で動かしている試験公開（ベータ版）のゲームで遊ぶときの決まりを書いています。"
+msgstr "The terms of use of Hakoniwa: Island Nation Economy Simulator, a free public beta that one administrator runs personally."
+
+#: server/templates/hall/hall.html:3
+msgid "経済版箱庭諸国の国際会議場です。国どうしの公開の声明と、戦争・条約の出来事が載ります。"
+msgstr "The International Conference Hall of Hakoniwa: Island Nation Economy Simulator, where public statements between countries and the events of wars and treaties appear."
+
+#: server/templates/base.html:10
+msgid "経済版箱庭諸国の島国「%(name)s」の%(page)sのページです。"
+msgstr "The %(page)s page of the island nation %(name)s in Hakoniwa: Island Nation Economy Simulator."
+
+#: server/templates/base.html:10
+msgid "経済版箱庭諸国の島国「%(name)s」のページです。島の地図と国のようすを見られます。"
+msgstr "The page of the island nation %(name)s in Hakoniwa: Island Nation Economy Simulator, with its island map and how the country is doing."
+
+#: server/templates/web/top.html:33
+msgid "初めての方へ（入門）"
+msgstr "New here? (Getting started)"
+
+#: server/templates/web/island_home.html:3
+msgid "経済版箱庭諸国の島国「%(name)s」のホームです。国のようす・資源・前のターンからの主な変化・出来事を見られます。"
+msgstr "The home page of the island nation %(name)s in Hakoniwa: Island Nation Economy Simulator: how the country is doing, its resources, the main changes since last turn, and recent events."
+
+#: server/templates/board/thread.html:3
+msgid "経済版箱庭諸国の掲示板「%(board)s」のスレッド「%(title)s」です。"
+msgstr "The thread “%(title)s” on the %(board)s bulletin board of Hakoniwa: Island Nation Economy Simulator."
+
+#: server/templates/board/index.html:3
+msgid "経済版箱庭諸国の掲示板です。国どうしの雑談、外交の相談、遊び方の質問、攻略の話を読み書きできます。"
+msgstr "The bulletin board of Hakoniwa: Island Nation Economy Simulator: chat between countries, diplomacy, questions about how to play, and strategy."
+
+#: server/templates/web/help_fx.html:3
+msgid "経済版箱庭諸国の為替の手引きです。為替のレートが島にどう効くかと、政府が打てる手をまとめました。"
+msgstr "A guide to foreign exchange in Hakoniwa: Island Nation Economy Simulator: how exchange rates affect your island, and what the government can do."
+
+#: server/templates/web/help_chain.html:3
+msgid "経済版箱庭諸国の産業のつながりの図です。どの品目が何の材料になるかを、原料から完成品まで図で見られます。"
+msgstr "The industry links chart of Hakoniwa: Island Nation Economy Simulator: see which goods are made from which, from raw materials to finished products."
+
+#: server/templates/web/help_ai.html:3
+msgid "経済版箱庭諸国を Claude・ChatGPT などの AI に遊ばせる方法の手引きです。AI 用の鍵の作り方と、MCP でのつなぎ方を順に書きました。"
+msgstr "How to let an AI such as Claude or ChatGPT play Hakoniwa: Island Nation Economy Simulator: making an AI key and connecting through MCP, step by step."
+
+#: server/templates/web/help_start.html:3
+msgid "経済版箱庭諸国を初めて遊ぶ人向けの入門の手引きです。最初の1年にすること、経済体制で変わること、困ったときに見る所を短くまとめました。"
+msgstr "An introductory guide for first-time players of Hakoniwa: Island Nation Economy Simulator: what to do in the first year, what changes with the economic system, and where to look when you are stuck."

@@ -96,8 +96,10 @@ def _inline_script_problems(page: str) -> list[str]:
     for attrs, body in SCRIPT.findall(page):
         if "src=" in attrs:
             continue
-        if re.search(r"""type\s*=\s*["']application/json["']""", attrs):
-            continue  # json_script: データを渡すだけで、動かすものではない
+        if re.search(r"""type\s*=\s*["']application/(ld\+)?json["']""", attrs):
+            # json_script と検索エンジン向けの構造化データ（JSON-LD、UI-113）:
+            # データを渡すだけで、動かすものではない（ブラウザーは実行せず、CSP も掛からない）
+            continue
         problems.append(f"インラインのスクリプト: {body.strip()[:60]!r}")
     if HANDLER.search(page):
         problems.append("インラインのイベント属性（onclick= など）")

@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block title %}{% translate "手引き：AI で遊ぶ" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% translate "経済版箱庭諸国を Claude・ChatGPT などの AI に遊ばせる方法の手引きです。AI 用の鍵の作り方と、MCP でのつなぎ方を順に書きました。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "手引き：AI で遊ぶ" %}</h1>
 {% include "web/help_guides.html" with current="help_ai" %}

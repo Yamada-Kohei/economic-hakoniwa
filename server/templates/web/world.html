@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n static calendar_tags %}
 {% block title %}{% translate "世界マップ" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% translate "経済版箱庭諸国の世界マップです。全部の島の形と町・施設を1枚の地図で見られ、区画を押すとその島の画面へ移ります。" %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/military.css' %}">
 {% include "web/military_text.html" %}
