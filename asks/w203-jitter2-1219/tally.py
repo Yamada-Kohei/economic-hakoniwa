@@ -30,17 +30,19 @@
 ■ 線
 - 決めた線: ④ 小売の倒産（.dig-fac.json の店の facility_bankrupt の行、上限 174 件）・④ 品切れの崩れ
   （stockout、上限 11 件）。
-- 本人の答え待ちの線（① 銀行・④ firm_cascade・⑤ 為替）: 判定は今の線（#9189 の形、上限 0.0085 億・1 件・
-  0.154 兆）を上の比べ方で出す。会議の推しの線（本人が替えると決めたら使う）は、新しい 4 つの値だけで出し、
-  8 本ずつは参考にする。
-  - ① 推し: 銀行の破綻の数（bank_failures_total）と規制の下限を下回った銀行の月の数（under_regulatory_turns）。
+- ① 銀行・④ firm_cascade・⑤ 為替: 12-19 19:09 JST に本人が線を替えると決めた（コーディネーターのカード。
+  「これから回す新しい本だけで、新しい線で判定します。今までの結果には当て直しません。」）。新しい線（細かい数は
+  会議 #9237 の物）を新しい 4 つの値だけ（両側 4 本ずつ）で判定し、8 本ずつは参考。前の線（#9189 の形、上限
+  0.0085 億・1 件・0.154 兆）は上の比べ方で出し、参考として並べる。
+  - ① 新しい線: 銀行の破綻の数（bank_failures_total）と規制の下限を下回った銀行の月の数（under_regulatory_turns）。
     どちらかの判定値が悪い向きに 2.5 を超えたら落ち。超えなければ「悪化は見つからなかった」と書き、幅を添える
     （「悪化は小さいと確かめた」とは書かない）。替えるわけ（結果とは別）: 不足額は、割れの月が記録されるかが
     月の中の順番で決まり、実害を映さない。
-  - ⑤ 推し: 島ごとの比（入 4 本の平均 ÷ 切 4 本の平均、終盤 100 ターンの外貨の持ち高の月平均、8 本ともに数の
+  - ⑤ 新しい線: 島ごとの比（入 4 本の平均 ÷ 切 4 本の平均、終盤 100 ターンの外貨の持ち高の月平均、8 本ともに数の
     ある島、切の平均が 0 の島は別に数える）の 10 組を通した中央値が 0.85 以上。0.85 の出どころ: 12-15 の線
     （島ごとの比の中央値と合計比がどちらも 0.85 以上）の中央値の半分をそのまま残す。合計比と比の低い島は参考。
-  - ④ firm_cascade 推し: 件数をやめ、1 件ずつ自然か不具合かを見る（12-01 の本人の決まり）。集計では決めない。
+  - ④ firm_cascade 新しい線: 件数をやめ、1 件ずつ自然か不具合かを見る（12-01 の本人の決まり）。集計では
+    決めない（verdict は hold、新しい 4 つの値の本ごとの件数を並べる）。
 
 ■ 倒産の割合（#9237 の 2。小売が変動の外のときに見る物。新しい 4 つの値で両側をそろえる）
 倒産の割合 = 店の倒産の数 ÷ 動いている店の延べ数（店 × 月。.dig-shops.json の run を足す）。T1〜240 と
@@ -346,15 +348,21 @@ def _fx_islands(d: dict[str, Any], values: tuple[str, ...]) -> list[str]:
     return sorted(set.intersection(*(set(r["fx"]) for r in runs)), key=int)
 
 
-def fx_dropped(data: dict[str, dict[str, Any]]) -> list[tuple[str, list[str], dict[str, list[str]]]]:
-    """⑤ の和で外した島: 組の 16 本のどれかに数が無い島と、数の無い本（無ければ空）。"""
+def fx_dropped(data: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """⑤ で外した島: 組の 16 本のどれかに数が無い島（前の線の和から外した）と、数の無い本（無ければ空）。
+    new4 は、新しい 4 つの値の本に数が無く、島ごとの比の中央値からも外した島。"""
     out = []
     for pk in PAIRS:
-        runs = {f"{'入' if side == 'on' else '切'} {SPEED[v]}": set(data[pk][side][v]["fx"])
-                for side in ("on", "off") for v in ALL8}
+        runs = {(side, v): set(data[pk][side][v]["fx"]) for side in ("on", "off") for v in ALL8}
         gone = sorted(set.union(*runs.values()) - set.intersection(*runs.values()), key=int)
         if gone:
-            out.append((pk, gone, {i: [name for name, isl in runs.items() if i not in isl] for i in gone}))
+            lack = {i: [(side, v) for (side, v), isl in runs.items() if i not in isl] for i in gone}
+            out.append({
+                "pair": pk,
+                "gone": gone,
+                "missing": {i: [f"{'入' if side == 'on' else '切'} {SPEED[v]}" for side, v in lack[i]] for i in gone},
+                "new4": [i for i in gone if any(v in NEW4 for _side, v in lack[i])],
+            })
     return out
 
 
@@ -560,31 +568,33 @@ def _num(v: float | None, digits: int = 3) -> str:
 
 
 def _versions_md(md: list[str], m: dict[str, Any], res: list[dict[str, Any]], final: str,
-                 info: dict[str, Any]) -> None:
+                 info: dict[str, Any], ref: bool = False) -> None:
     r8, r7, r4 = res
     u = m["unit"]
     lim = f"{_fmt(m['limit'], m)} {u}"
     same = "8 本ずつと同じ" if r7["verdict"] == r8["verdict"] else "8 本ずつと違う → 割れ"
     md.append(f"| {m['name']} の比べ方 | 差（10 組の和） | 判定値 | 見分けられる幅 | 上限 | 判定・確かめ |")
     md.append("|---|---|---|---|---|---|")
-    md.append(f"| 8 本ずつ（判定） | {_fmt(r8['d'], m, True)} {u} | {_z(r8['z'])} | {_fmt(r8['width'], m)} {u} | "
-              f"{lim} | {WORDS[r8['verdict']]} |")
+    md.append(f"| 8 本ずつ{'' if ref else '（判定）'} | {_fmt(r8['d'], m, True)} {u} | {_z(r8['z'])} | "
+              f"{_fmt(r8['width'], m)} {u} | {lim} | {WORDS[r8['verdict']]} |")
     md.append(f"| 0.202 抜き（7 本ずつ） | {_fmt(r7['d'], m, True)} {u} | {_z(r7['z'])} | {_fmt(r7['width'], m)} {u} | "
               f"{lim} | {WORDS[r7['verdict']]}（{same}） |")
     md.append(f"| 新しい 4 つの値だけ（4 本ずつ、確かめ） | {_fmt(r4['d'], m, True)} {u} | {_z(r4['z'])} | "
               f"{_fmt(r4['width'], m)} {u}（書くだけ） | - | {info['check4']} |")
-    md.append(f"| **結論** | | | | | **{WORDS[final]}** |")
+    md.append(f"| **{'前の線での結論（参考）' if ref else '結論'}** | | | | | **{WORDS[final]}** |")
     md.append("")
     if info["reasons"]:
         md.append("割れのわけ: " + "；".join(info["reasons"]) + "。")
         md.append("")
 
 
-def _note3(m: dict[str, Any], res: list[dict[str, Any]], final: str, info: dict[str, Any]) -> str:
+def _note3(m: dict[str, Any], res: list[dict[str, Any]], final: str, info: dict[str, Any],
+           ref: bool = False) -> str:
     r8, r7, r4 = res
     u = m["unit"]
     parts = [
-        (f"8 本ずつ（判定）: 差 {_fmt(r8['d'], m, True)}{u}・判定値 {_z(r8['z'])}・幅 {_fmt(r8['width'], m)}{u}"
+        (f"8 本ずつ{'' if ref else '（判定）'}: 差 {_fmt(r8['d'], m, True)}{u}・判定値 {_z(r8['z'])}・幅 "
+         f"{_fmt(r8['width'], m)}{u}"
          f"（上限 {_fmt(m['limit'], m)}{u}）・{WORDS[r8['verdict']]}"),
         (f"0.202 抜き（7 本ずつ）: 差 {_fmt(r7['d'], m, True)}{u}・判定値 {_z(r7['z'])}・幅 "
          f"{_fmt(r7['width'], m)}{u}・{WORDS[r7['verdict']]}"),
@@ -678,29 +688,17 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
                   f"{_num(p['off_bk'], 2)}・{_num(p['off_exp'], 0)}・{_num(p['off_new'], 2)} |")
     md.append("")
 
-    md.append("## 本人の答え待ちの線（① 銀行・④ firm_cascade・⑤ 為替）")
+    md.append("## ① 銀行・④ firm_cascade・⑤ 為替（12-19 19:09 JST に本人が線を替えると決めた）")
     md.append("")
-    md.append("判定は今の線（#9189 の形）で、比べ方と割れの決め方は決めた線と同じ（⑤ の悪い向きの差は 切 − 入）。"
-              "会議の推しの線は、本人が替えると決めたら使う結果として並べる（新しい 4 つの値だけで判定、8 本ずつは参考）。")
+    md.append("本人の決め: 銀行は不足額をやめ、破綻した銀行の数と、自己資本が下限を割った月の数で見る。firm_cascade は"
+              "件数をやめ、1 件ずつ自然か不具合かを見る（12-01 の決まりと同じ形）。外貨は全部の島の合計をやめ、"
+              "島ごとの比の中央値で見る。これから回す新しい本だけで新しい線で判定し、今までの結果には当て直さない。"
+              "細かい数（判定値 2.5・中央値 0.85）は会議 #9237 の物。判定は新しい 4 つの値だけ（両側 4 本ずつ）で、"
+              "8 本ずつと前の線（#9189 の形）は参考。")
     md.append("")
-    keep_res = {}
-    for m in KEEP:
-        res, final, info = judge3(data, m)
-        keep_res[m["id"]] = (res, final, info)
-        _versions_md(md, m, res, final, info)
-    dropped = fx_dropped(data)
-    if dropped:
-        md.append("⑤ の和で外した島（組の 16 本のどれかに数が無く、3 通りとも比べに入れなかった島）:")
-        md.append("")
-        md.append("| 組 | 外した島 | 数の無い本 |")
-        md.append("|---|---|---|")
-        for pk, gone, missing in dropped:
-            for i in gone:
-                md.append(f"| {pk} | {i} | {'・'.join(missing[i])} |")
-        md.append("")
 
-    # ① 推し
-    md.append("### ① 推しの線: 銀行の破綻の数と、規制の下限を下回った銀行の月の数")
+    # ① 新しい線
+    md.append("### ① 銀行の破綻の数と、規制の下限を下回った銀行の月の数（判定）")
     md.append("")
     md.append("| 数 | 新しい 4 つの値（判定）: 差・判定値・幅 | 8 本ずつ（参考）: 差・判定値・幅 |")
     md.append("|---|---|---|")
@@ -716,15 +714,20 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
                           f"{_fmt(r4['width'], m)}{m['unit']}")
     bank_new_word = "落ち（判定値が悪い向きに 2.5 を超えた）" if bank_new_bad else "悪化は見つからなかった"
     md.append("")
-    md.append(f"推しの線での結果: **{bank_new_word}**（新しい 4 つの値、両側 4 本ずつ）。")
+    md.append(f"結果: **{bank_new_word}**（新しい 4 つの値、両側 4 本ずつ。どちらかの判定値が悪い向きに 2.5 を超えたら"
+              "落ち。超えなくても「悪化は小さいと確かめた」とは書かず、幅を添える）。")
     md.append("")
 
-    # ⑤ 推し
+    # ⑤ 新しい線
     f4 = fx_median(data, NEW4)
     f8 = fx_median(data, ALL8)
-    fx_new_ok = f4["median"] is not None and f4["median"] >= FX_MEDIAN_LINE
-    fx_new_word = "通る（中央値が 0.85 以上）" if fx_new_ok else "落ち（中央値が 0.85 未満）"
-    md.append("### ⑤ 推しの線: 島ごとの比の中央値（0.85 以上）")
+    if f4["median"] is None:
+        fx_new, fx_new_word = "hold", "比べられる島が無い（保留）"
+    elif f4["median"] >= FX_MEDIAN_LINE:
+        fx_new, fx_new_word = "pass", "通る（中央値が 0.85 以上）"
+    else:
+        fx_new, fx_new_word = "fail", "落ち（中央値が 0.85 未満）"
+    md.append("### ⑤ 島ごとの比の中央値（0.85 以上、判定）")
     md.append("")
     md.append("| 本 | 中央値（島の数） | 合計比（参考） | 切の平均が 0 の島（入も 0・入は正） "
               "| 組ごとの合計の向き（悪い・良い・同じ） |")
@@ -734,7 +737,7 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         md.append(f"| {label} | {_num(f['median'], 3)}（{f['n']}） | {_num(f['sum_ratio'], 3)} | "
                   f"{f['zero_zero']}・{f['zero_pos']} | {dr['bad']}・{dr['good']}・{dr['zero']} |")
     md.append("")
-    md.append(f"推しの線での結果: **{fx_new_word}**。中央値が通っても、大きく悪くなった島はわけを見る。"
+    md.append(f"結果: **{fx_new_word}**。中央値が通っても、大きく悪くなった島はわけを見る（種 17 も捨てない）。"
               "新しい 4 つの値で、比のいちばん低い 10 島と、減り（切の平均 − 入の平均）のいちばん大きい 10 島:")
     md.append("")
     md.append("| 並べ方 | 比 | 組 | 島 | 入の平均（億） | 切の平均（億） |")
@@ -743,34 +746,79 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         for ratio, pk, i, m_on, m_off in rows:
             md.append(f"| {label} | {ratio:.3f} | {pk} | {i} | {m_on / 1e8:,.1f} | {m_off / 1e8:,.1f} |")
     md.append("")
+    dropped = fx_dropped(data)
+    if dropped:
+        md.append("⑤ で外した島（組の 16 本のどれかに数が無い島。前の線の和からは 3 通りとも外し、新しい 4 つの値の本に"
+                  "数が無ければ中央値からも外した）:")
+        md.append("")
+        md.append("| 組 | 外した島 | 数の無い本 | 中央値からも外した |")
+        md.append("|---|---|---|---|")
+        for dd in dropped:
+            for i in dd["gone"]:
+                md.append(f"| {dd['pair']} | {i} | {'・'.join(dd['missing'][i])} | "
+                          f"{'はい' if i in dd['new4'] else 'いいえ'} |")
+        md.append("")
 
-    # firm_cascade 推し
-    md.append("### ④ firm_cascade 推しの線: 件数をやめ、1 件ずつ自然か不具合かを見る（集計では決めない）")
+    # firm_cascade 新しい線
+    md.append("### ④ firm_cascade: 件数をやめ、1 件ずつ自然か不具合かを見る（集計では決めない）")
     md.append("")
     tot4 = {s: sum(data[pk][s][v]["firm_cascade"] for pk in PAIRS for v in NEW4) for s in ("on", "off")}
     tot8 = {s: sum(data[pk][s][v]["firm_cascade"] for pk in PAIRS for v in ALL8) for s in ("on", "off")}
-    md.append(f"件数（参考）: 新しい 4 つの値で 入 {tot4['on']}・切 {tot4['off']}（4 本ずつの和）、8 本ずつで "
-              f"入 {tot8['on']}・切 {tot8['off']}。1 件ずつは各本の .dig-fac.json を dig_analyze.py の "
-              "cascade で見る。")
+    md.append(f"件数: 新しい 4 つの値で 入 {tot4['on']}・切 {tot4['off']}（4 本ずつの和）。参考: 8 本ずつで "
+              f"入 {tot8['on']}・切 {tot8['off']}。")
     md.append("")
+    fc_rows = []
+    for pk in PAIRS:
+        on_c = [data[pk]["on"][v]["firm_cascade"] for v in NEW4]
+        off_c = [data[pk]["off"][v]["firm_cascade"] for v in NEW4]
+        if any(on_c) or any(off_c):
+            fc_rows.append((pk, on_c, off_c))
+    if fc_rows:
+        md.append("新しい 4 つの値で連鎖倒産のあった組（本ごとの件数。並びは price_speed 0.1985・0.1995・0.2005・0.2015。"
+                  "1 件ずつは各本の .dig-fac.json を dig_analyze.py の cascade で見る）:")
+        md.append("")
+        md.append("| 組 | 入 | 切 |")
+        md.append("|---|---|---|")
+        for pk, on_c, off_c in fc_rows:
+            md.append(f"| {pk} | {'・'.join(map(str, on_c))} | {'・'.join(map(str, off_c))} |")
+        md.append("")
+    else:
+        md.append("新しい 4 つの値では、入にも切にも連鎖倒産は無かった。")
+        md.append("")
 
+    # 前の線（参考）
+    md.append("### 前の線（#9189 の形。参考、判定には使わない）")
+    md.append("")
+    md.append("比べ方と割れの決め方は決めた線と同じ（⑤ の悪い向きの差は 切 − 入）。")
+    md.append("")
+    keep_res = {}
+    for m in KEEP:
+        res, final, info = judge3(data, m)
+        keep_res[m["id"]] = (res, final, info)
+        _versions_md(md, m, res, final, info, ref=True)
+
+    who = "新しい線（12-19 19:09 JST に本人が替えると決めた。会議 #9237 の数）"
     for m in KEEP:
         res, final, info = keep_res[m["id"]]
         if m["id"] == "w203-j2-bank":
-            extra = f"本人が線を替えるなら（推し、新しい 4 つの値）: {bank_new_word}（" + "；".join(bank_parts) + "）"
+            verdict = "fail" if bank_new_bad else "pass"
+            head = f"{who}、新しい 4 つの値・両側 4 本ずつ: {bank_new_word}（" + "；".join(bank_parts) + "）"
         elif m["id"] == "w203-j2-fx":
-            extra = (f"本人が線を替えるなら（推し、新しい 4 つの値）: {fx_new_word}（中央値 {_num(f4['median'], 3)}、"
-                     f"島 {f4['n']}、合計比 {_num(f4['sum_ratio'], 3)} は参考）")
+            verdict = fx_new
+            head = (f"{who}、新しい 4 つの値・両側 4 本ずつ: 島ごとの比の中央値で {fx_new_word}（中央値 "
+                    f"{_num(f4['median'], 3)}、島 {f4['n']}。合計比 {_num(f4['sum_ratio'], 3)} は参考。比の低い島・減りの"
+                    "大きい島は table.md で、わけを見る）")
             if dropped:
-                extra += "。16 本のどれかに数が無く和から外した島: " + "・".join(
-                    f"{pk} の島 {','.join(gone)}" for pk, gone, _missing in dropped)
+                head += "。外した島: " + "・".join(
+                    f"{dd['pair']} の島 {','.join(dd['gone'])}" for dd in dropped)
         else:
-            extra = (f"本人が線を替えるなら（推し）: 1 件ずつ自然か不具合かを見る（件数は新しい 4 つの値で 入 "
-                     f"{tot4['on']}・切 {tot4['off']}）")
+            verdict = "hold"
+            head = (f"{who}: 件数をやめ、1 件ずつ自然か不具合かを見る。集計では決めない（保留）。新しい 4 つの値で "
+                    f"入 {tot4['on']}・切 {tot4['off']} 件（本ごとは table.md）")
         lines_out.append({
             "id": m["id"],
-            "verdict": VERDICT[final],
-            "note": "本人の答え待ち（12-15 の線を替えるか）。今の線: " + _note3(m, res, final, info) + "。" + extra,
+            "verdict": verdict,
+            "note": head + "。参考の前の線: " + _note3(m, res, final, info, ref=True),
         })
 
     md.append("## 参考（判定には使わない）")
