@@ -1,0 +1,539 @@
+{
+  "name": "w203-dig-1219",
+  "commit": "8842e77aba6f826493c10b12863eaa322bafbaa9",
+  "pool": "windows",
+  "files": [
+    "w203_dig.py",
+    "w203_probe.py",
+    "bank_dig.py",
+    "dig-targets.json"
+  ],
+  "patches": [
+    "receiver-limits-w339-8842e77a.diff"
+  ],
+  "needs": [],
+  "runs": [
+    {
+      "name": "dig-off-long-plan-s17",
+      "args": [
+        "--dig-key",
+        "long-plan-s17",
+        "--dig-island-all",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "17",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-off-long-plan-s17",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-off-long-plan-s17.json",
+        "dig-off-long-plan-s17.dig-fac.json",
+        "dig-off-long-plan-s17.dig-target.json",
+        "dig-off-long-plan-s17.dig-island.json"
+      ],
+      "large": [
+        "dig-off-long-plan-s17.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-long-plan-s17",
+      "args": [
+        "--dig-key",
+        "long-plan-s17",
+        "--dig-island-all",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "17",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-on-long-plan-s17",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-on-long-plan-s17.json",
+        "dig-on-long-plan-s17.dig-fac.json",
+        "dig-on-long-plan-s17.dig-target.json",
+        "dig-on-long-plan-s17.dig-island.json"
+      ],
+      "large": [
+        "dig-on-long-plan-s17.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-long-plan-s18",
+      "args": [
+        "--dig-key",
+        "long-plan-s18",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "18",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-off-long-plan-s18",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-off-long-plan-s18.json",
+        "dig-off-long-plan-s18.dig-fac.json",
+        "dig-off-long-plan-s18.dig-target.json"
+      ],
+      "large": [
+        "dig-off-long-plan-s18.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-long-plan-s18",
+      "args": [
+        "--dig-key",
+        "long-plan-s18",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "18",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-on-long-plan-s18",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-on-long-plan-s18.json",
+        "dig-on-long-plan-s18.dig-fac.json",
+        "dig-on-long-plan-s18.dig-target.json"
+      ],
+      "large": [
+        "dig-on-long-plan-s18.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-long-plan-s19",
+      "args": [
+        "--dig-key",
+        "long-plan-s19",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "19",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-off-long-plan-s19",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-off-long-plan-s19.json",
+        "dig-off-long-plan-s19.dig-fac.json",
+        "dig-off-long-plan-s19.dig-target.json"
+      ],
+      "large": [
+        "dig-off-long-plan-s19.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-long-plan-s19",
+      "args": [
+        "--dig-key",
+        "long-plan-s19",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "19",
+        "--turns",
+        "1200",
+        "--name",
+        "dig-on-long-plan-s19",
+        "--island-monthly"
+      ],
+      "summary": [
+        "dig-on-long-plan-s19.json",
+        "dig-on-long-plan-s19.dig-fac.json",
+        "dig-on-long-plan-s19.dig-target.json"
+      ],
+      "large": [
+        "dig-on-long-plan-s19.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-plan-s1",
+      "args": [
+        "--dig-key",
+        "full-plan-s1",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-off-full-plan-s1"
+      ],
+      "summary": [
+        "dig-off-full-plan-s1.json",
+        "dig-off-full-plan-s1.dig-fac.json",
+        "dig-off-full-plan-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-off-full-plan-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-plan-s1",
+      "args": [
+        "--dig-key",
+        "full-plan-s1",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-on-full-plan-s1"
+      ],
+      "summary": [
+        "dig-on-full-plan-s1.json",
+        "dig-on-full-plan-s1.dig-fac.json",
+        "dig-on-full-plan-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-on-full-plan-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-plan-s2",
+      "args": [
+        "--dig-key",
+        "full-plan-s2",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "dig-off-full-plan-s2"
+      ],
+      "summary": [
+        "dig-off-full-plan-s2.json",
+        "dig-off-full-plan-s2.dig-fac.json",
+        "dig-off-full-plan-s2.dig-target.json"
+      ],
+      "large": [
+        "dig-off-full-plan-s2.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-plan-s2",
+      "args": [
+        "--dig-key",
+        "full-plan-s2",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "2",
+        "--turns",
+        "500",
+        "--name",
+        "dig-on-full-plan-s2"
+      ],
+      "summary": [
+        "dig-on-full-plan-s2.json",
+        "dig-on-full-plan-s2.dig-fac.json",
+        "dig-on-full-plan-s2.dig-target.json"
+      ],
+      "large": [
+        "dig-on-full-plan-s2.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-plan-s3",
+      "args": [
+        "--dig-key",
+        "full-plan-s3",
+        "--arm",
+        "off",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "500",
+        "--name",
+        "dig-off-full-plan-s3"
+      ],
+      "summary": [
+        "dig-off-full-plan-s3.json",
+        "dig-off-full-plan-s3.dig-fac.json",
+        "dig-off-full-plan-s3.dig-target.json"
+      ],
+      "large": [
+        "dig-off-full-plan-s3.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-plan-s3",
+      "args": [
+        "--dig-key",
+        "full-plan-s3",
+        "--arm",
+        "on",
+        "--scenario",
+        "plan",
+        "--seed",
+        "3",
+        "--turns",
+        "500",
+        "--name",
+        "dig-on-full-plan-s3"
+      ],
+      "summary": [
+        "dig-on-full-plan-s3.json",
+        "dig-on-full-plan-s3.dig-fac.json",
+        "dig-on-full-plan-s3.dig-target.json"
+      ],
+      "large": [
+        "dig-on-full-plan-s3.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-independent-s1",
+      "args": [
+        "--dig-key",
+        "full-independent-s1",
+        "--banks",
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--name",
+        "dig-off-full-independent-s1"
+      ],
+      "summary": [
+        "dig-off-full-independent-s1.json",
+        "dig-off-full-independent-s1.dig-fac.json",
+        "dig-off-full-independent-s1.dig-target.json",
+        "dig-off-full-independent-s1.bankdig-summary.json",
+        "dig-off-full-independent-s1.bankdig.jsonl"
+      ],
+      "large": [
+        "dig-off-full-independent-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-independent-s1",
+      "args": [
+        "--dig-key",
+        "full-independent-s1",
+        "--banks",
+        "--arm",
+        "on",
+        "--scenario",
+        "independent",
+        "--seed",
+        "1",
+        "--turns",
+        "300",
+        "--name",
+        "dig-on-full-independent-s1"
+      ],
+      "summary": [
+        "dig-on-full-independent-s1.json",
+        "dig-on-full-independent-s1.dig-fac.json",
+        "dig-on-full-independent-s1.dig-target.json",
+        "dig-on-full-independent-s1.bankdig-summary.json",
+        "dig-on-full-independent-s1.bankdig.jsonl"
+      ],
+      "large": [
+        "dig-on-full-independent-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-independent-s2",
+      "args": [
+        "--dig-key",
+        "full-independent-s2",
+        "--banks",
+        "--arm",
+        "off",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--name",
+        "dig-off-full-independent-s2"
+      ],
+      "summary": [
+        "dig-off-full-independent-s2.json",
+        "dig-off-full-independent-s2.dig-fac.json",
+        "dig-off-full-independent-s2.dig-target.json",
+        "dig-off-full-independent-s2.bankdig-summary.json",
+        "dig-off-full-independent-s2.bankdig.jsonl"
+      ],
+      "large": [
+        "dig-off-full-independent-s2.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-independent-s2",
+      "args": [
+        "--dig-key",
+        "full-independent-s2",
+        "--banks",
+        "--arm",
+        "on",
+        "--scenario",
+        "independent",
+        "--seed",
+        "2",
+        "--turns",
+        "300",
+        "--name",
+        "dig-on-full-independent-s2"
+      ],
+      "summary": [
+        "dig-on-full-independent-s2.json",
+        "dig-on-full-independent-s2.dig-fac.json",
+        "dig-on-full-independent-s2.dig-target.json",
+        "dig-on-full-independent-s2.bankdig-summary.json",
+        "dig-on-full-independent-s2.bankdig.jsonl"
+      ],
+      "large": [
+        "dig-on-full-independent-s2.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-open-s1",
+      "args": [
+        "--dig-key",
+        "full-open-s1",
+        "--arm",
+        "off",
+        "--scenario",
+        "open",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-off-full-open-s1"
+      ],
+      "summary": [
+        "dig-off-full-open-s1.json",
+        "dig-off-full-open-s1.dig-fac.json",
+        "dig-off-full-open-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-off-full-open-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-open-s1",
+      "args": [
+        "--dig-key",
+        "full-open-s1",
+        "--arm",
+        "on",
+        "--scenario",
+        "open",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-on-full-open-s1"
+      ],
+      "summary": [
+        "dig-on-full-open-s1.json",
+        "dig-on-full-open-s1.dig-fac.json",
+        "dig-on-full-open-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-on-full-open-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-off-full-small-s1",
+      "args": [
+        "--dig-key",
+        "full-small-s1",
+        "--arm",
+        "off",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-off-full-small-s1"
+      ],
+      "summary": [
+        "dig-off-full-small-s1.json",
+        "dig-off-full-small-s1.dig-fac.json",
+        "dig-off-full-small-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-off-full-small-s1.w203.json"
+      ]
+    },
+    {
+      "name": "dig-on-full-small-s1",
+      "args": [
+        "--dig-key",
+        "full-small-s1",
+        "--arm",
+        "on",
+        "--scenario",
+        "small",
+        "--seed",
+        "1",
+        "--turns",
+        "500",
+        "--name",
+        "dig-on-full-small-s1"
+      ],
+      "summary": [
+        "dig-on-full-small-s1.json",
+        "dig-on-full-small-s1.dig-fac.json",
+        "dig-on-full-small-s1.dig-target.json"
+      ],
+      "large": [
+        "dig-on-full-small-s1.w203.json"
+      ]
+    }
+  ]
+}
