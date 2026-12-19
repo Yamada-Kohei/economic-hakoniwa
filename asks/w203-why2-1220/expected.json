@@ -1,0 +1,180 @@
+{
+ "about": "w203-jitter2-1219 の同じ引数の本の digest と code_fingerprint（受付の要約 .json から写した）",
+ "runs": {
+  "why2-on1995-long-plan-s17": {
+   "source": "j2-on1995-long-plan-s17",
+   "digest": "cd6c437271eaee204aa5f2d13be955992d5cc57a19218b601bc1519a35cb2f89",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9144.897120500002
+  },
+  "why2-on2015-long-plan-s17": {
+   "source": "j2-on2015-long-plan-s17",
+   "digest": "549ac747a4aa843f839cebfa3156e86feb273559c89e0a72ec1619cc854a1ea9",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9243.286755100002
+  },
+  "why2-on1985-long-plan-s18": {
+   "source": "j2-on1985-long-plan-s18",
+   "digest": "430399b59092d0eefa9553f64ae004e83a820515cf28440b5303a90f7be549d5",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 11547.429426799998
+  },
+  "why2-on1995-long-plan-s18": {
+   "source": "j2-on1995-long-plan-s18",
+   "digest": "3d9e0e36aca173ce732a515cd9aae901e4bdb6c531895f3ec6683ccffd3f10c7",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9516.489850599999
+  },
+  "why2-on2005-long-plan-s18": {
+   "source": "j2-on2005-long-plan-s18",
+   "digest": "e73fd9161dc7b1853130e362f5d6f3409480a8944724b35455f6ea08bf0ec3d1",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9480.0334467
+  },
+  "why2-on2015-long-plan-s18": {
+   "source": "j2-on2015-long-plan-s18",
+   "digest": "6e221f2a70081f3ea121063662d32ccc607524fe238da4d250a40a6590923ec4",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 11434.859595400001
+  },
+  "why2-off1985-long-plan-s18": {
+   "source": "j2-off1985-long-plan-s18",
+   "digest": "be23a884f651347e6044c9a9b7c4aba40cd50a00ec9048d174240a7f4afe0ed9",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9710.8620749
+  },
+  "why2-off1995-long-plan-s18": {
+   "source": "j2-off1995-long-plan-s18",
+   "digest": "89206080d3982f9b5f555c52db93752403aa93af7c5bb0c2a0547e6ff092a44d",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9708.5679847
+  },
+  "why2-off2005-long-plan-s18": {
+   "source": "j2-off2005-long-plan-s18",
+   "digest": "3eb23b469e4d059c27f388e3b305f148d1ef6d998668c0d74d2fa1f2426d61c5",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 11726.6303593
+  },
+  "why2-off2015-long-plan-s18": {
+   "source": "j2-off2015-long-plan-s18",
+   "digest": "993611c0cb27dbebddde42ae4190bc42213d4cf4c8830fd0b985e3e170256893",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9575.8395561
+  },
+  "why2-on1995-long-plan-s19": {
+   "source": "j2-on1995-long-plan-s19",
+   "digest": "10a1a9964d05caf078ae00e36458b6734d2013661629949454fd73230cf0c2e2",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9154.833217699997
+  },
+  "why2-on2005-long-plan-s19": {
+   "source": "j2-on2005-long-plan-s19",
+   "digest": "3275db278fa91a15dbb2ecb7375e7cfcdf44598f41b8ad97caea1dc494bf72ce",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 1200,
+   "seconds": 9519.064767300002
+  },
+  "why2-on1995-full-plan-s1": {
+   "source": "j2-on1995-full-plan-s1",
+   "digest": "8fa6da719f6e1c7e1b941c704dc126b7f92903815a5c0a3a456359c83a5400ba",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3089.0408070999983
+  },
+  "why2-on2015-full-plan-s1": {
+   "source": "j2-on2015-full-plan-s1",
+   "digest": "ed5f48d8335cdb58ade426546fbf8079761076ecb8f3485503c927c92d2aa0c3",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3172.979166500005
+  },
+  "why2-on1985-full-plan-s2": {
+   "source": "j2-on1985-full-plan-s2",
+   "digest": "3c92301b5471611f344e898109c6d1b2d13c9ab88247ed4ace1467455764a22e",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3073.724724200005
+  },
+  "why2-on1995-full-plan-s2": {
+   "source": "j2-on1995-full-plan-s2",
+   "digest": "13e55c2faf6ccf314883144f266adb57648ed4f5a2abdbc2cc21c8d84259fb21",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3128.561363599998
+  },
+  "why2-on2015-full-plan-s2": {
+   "source": "j2-on2015-full-plan-s2",
+   "digest": "2f750c7435c0bb69a2be105e4235ad985a7c3c529ad6bf776a7aaeed9e95d7f9",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3058.4735579000044
+  },
+  "why2-on1995-full-plan-s3": {
+   "source": "j2-on1995-full-plan-s3",
+   "digest": "e2ffd6c0ba36318d65b8bebeab18c101a6eed370c932253634eff11c623462da",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3784.743728200001
+  },
+  "why2-on2005-full-plan-s3": {
+   "source": "j2-on2005-full-plan-s3",
+   "digest": "9f8d759a2d34382a6b8d3b29e8a470e5a2122581c63117ddb1a3bb9e488ad10b",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3782.8940759000016
+  },
+  "why2-on2015-full-plan-s3": {
+   "source": "j2-on2015-full-plan-s3",
+   "digest": "18eacf6a3c1c1b26eaa2e27c935fe9da90e489ec8fb93ba9d626daafbbc6b717",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3769.2295176999996
+  },
+  "why2-on2005-full-independent-s1": {
+   "source": "j2-on2005-full-independent-s1",
+   "digest": "8e02d2b36442b92efc45eee312728cb41a3818aa362900bac586a09d0928c323",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 300,
+   "seconds": 1674.3693971
+  },
+  "why2-on2015-full-independent-s1": {
+   "source": "j2-on2015-full-independent-s1",
+   "digest": "09a35bfb141857e9b5132555a6cafe13531e139743b0d63356f42eebd1d4d800",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 300,
+   "seconds": 1674.9820259
+  },
+  "why2-on1985-full-independent-s2": {
+   "source": "j2-on1985-full-independent-s2",
+   "digest": "2cdb13e815ae0577fb92de3a1d7f92827c1e7024659f8bb2a8134e7371f2d11d",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 300,
+   "seconds": 1671.0576804000002
+  },
+  "why2-on2005-full-independent-s2": {
+   "source": "j2-on2005-full-independent-s2",
+   "digest": "ba4e13267b9a1d6d876e0ee7fc88ced354b9c759cd98c89afc850da9e70799dc",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 300,
+   "seconds": 1670.67167
+  },
+  "why2-on2015-full-open-s1": {
+   "source": "j2-on2015-full-open-s1",
+   "digest": "b3c2568287e216b7efa27613f04f388dba2636bfd4917a4160db87b60222497a",
+   "code_fingerprint": "9357a4242c4c43b2b0fb19372fdff966afe2885b60a228e34480c246519df689",
+   "turns": 500,
+   "seconds": 3571.0495742
+  }
+ }
+}
