@@ -317,6 +317,9 @@ def reserve_for_contracts(
                 books.add_sector(island, books.WAREHOUSE, "purchases", cost)
             taken = f.economy.setdefault(CONTRACT_TAKEN, {})
             taken[good] = taken.get(good, 0) + qty
+            # 品目ごとの量（記録だけ。市場の画面で持ち主に見せる。W-346）
+            key = f"{CONTRACT_RESERVED}.{good}"
+            island.stats[key] = island.stats.get(key, 0) + from_milli(qty)
             missing -= qty
             moved_total += qty
     if moved_total:

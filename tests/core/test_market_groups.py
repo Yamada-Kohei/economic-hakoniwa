@@ -4,7 +4,22 @@ from __future__ import annotations
 
 import copy
 
-from hakoniwa_core.modules.market import BUYER_GROUPS, GROUP_HOUSEHOLD, GROUP_STATE
+from hakoniwa_core import ledger
+from hakoniwa_core.economy import Payer, household
+from hakoniwa_core.market import auction
+from hakoniwa_core.market.auction import Order
+from hakoniwa_core.modules.market import (
+    BUYER_GROUPS,
+    GROUP_CONTRACT,
+    GROUP_HOUSEHOLD,
+    GROUP_STATE,
+    GROUP_WAREHOUSE,
+    HOUSEHOLD,
+    STORE,
+    Party,
+    _by_group,
+)
+from hakoniwa_core.trade import traders
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import run
 from tests.core.test_finance import warmed as warmed  # noqa: F401
@@ -22,12 +37,53 @@ def test_groups_add_up_to_the_market_record(game, warmed):
                 continue
             seen += 1
             assert set(r.buyers) | set(r.sellers) <= set(BUYER_GROUPS)
-            assert sum(b for _, b in r.buyers.values()) == r.volume, r.good
+            assert sum(b[1] for b in r.buyers.values()) == r.volume, r.good
             assert sum(s for _, s in r.sellers.values()) == r.volume, r.good
             assert sum(o for o, _ in r.sellers.values()) == r.supply, r.good
-            assert all(0 <= b <= o for o, b in r.buyers.values()), r.good
+            # 買い手は [注文した量, 約定した量, 品物が足りずに買えなかった量]（W-346）
+            assert all(len(b) == 3 for b in r.buyers.values()), r.good
+            assert all(0 <= b[1] <= b[0] for b in r.buyers.values()), r.good
+            assert all(0 <= b[2] <= b[0] - b[1] for b in r.buyers.values()), r.good
             groups |= set(r.buyers)
     assert seen > 0 and {GROUP_HOUSEHOLD, GROUP_STATE} <= groups
+
+
+def _household(layer: str = "general") -> Party:
+    return Party(HOUSEHOLD, household(layer), Payer(household(layer)), layer=layer)
+
+
+def test_unfilled_buys_split_into_short_of_goods_and_limit_too_low():
+    """W-346: 買えなかった量を、指値が市場の値段に届いていたのに物が足りなかった量（3つ目）と、
+    指値が届かなかった量（残り）に分ける。"""
+    buys = [(Order(100, 110), _household()), (Order(100, 90), _household())]
+    sells = [Order(50, 100)]
+    result = auction.clear([o for o, _ in buys], sells, 100)
+    assert result.price == 110 and result.bought == [50, 0]
+    # 110 の指値の家計は 50 が物の足りない分、90 の指値の家計の 100 は指値が届かなかった分
+    assert _by_group(None, buys, result.bought, result) == {GROUP_HOUSEHOLD: [200, 50, 50]}
+    # 渡さなければ前の形（[注文した量, 約定した量]）
+    assert _by_group(None, buys, result.bought) == {GROUP_HOUSEHOLD: [200, 50]}
+
+
+def test_no_sellers_means_short_and_no_match_means_limit_too_low():
+    """W-346: 売りが1つもなければ買えなかった量は全部「品物が足りなかった」、売りがあって1つも
+    約定しなければ全部「指値が届かなかった」（気配の値段とは比べない）。"""
+    buys = [(Order(100, 110), _household())]
+    none = auction.clear([o for o, _ in buys], [], 100)
+    assert _by_group(None, buys, none.bought, none) == {GROUP_HOUSEHOLD: [100, 0, 100]}
+    apart = auction.clear([o for o, _ in buys], [Order(50, 111)], 101)
+    assert apart.volume == 0 and apart.supply == 50
+    assert _by_group(None, buys, apart.bought, apart) == {GROUP_HOUSEHOLD: [100, 0, 0]}
+
+
+def test_contract_buys_are_their_own_group():
+    """W-346: 輸出の二国間契約で売る分を政府が買う注文は、ほかの国の倉庫の買いと分ける。"""
+    contract = Party(STORE, ledger.GOV, Payer(ledger.GOV, traders.CONTRACT_SUPPLY))
+    store = Party(STORE, ledger.GOV, Payer(ledger.GOV))
+    buys = [(Order(10, 100), contract), (Order(20, 100), store)]
+    result = auction.clear([o for o, _ in buys], [Order(30, 90)], 100)
+    groups = _by_group(None, buys, result.bought, result)
+    assert groups == {GROUP_CONTRACT: [10, 10, 0], GROUP_WAREHOUSE: [20, 20, 0]}
 
 
 def test_trade_by_good_adds_up_to_the_trade_totals(game, warmed):

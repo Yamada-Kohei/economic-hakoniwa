@@ -78,9 +78,25 @@ msgstr "Saving \"%(name)s\"."
 msgid "「%(name)s」を命令に追加しました。%(warning)s"
 msgstr "Added \"%(name)s\" to the orders.%(warning)s"
 
+#: server/static/js/reports/good.js:90
+msgid "「品物が足りなかった」は、市場の値段以上の指値で買おうとしたのに物が足りずに買えなかった量です（売りが1つもなかったときは全部）。「指値が届かなかった」は、指値が市場の値段に届かずに買えなかった量です（売りがあっても1つも約定しなかったときは全部）。"
+msgstr "\"Goods ran short\" is the amount that could not be bought although the limit price was at or above the market price, because there were not enough goods (all of it when there were no sellers at all). \"Limit too low\" is the amount that could not be bought because the limit price did not reach the market price (all of it when there were sellers but no deal was made)."
+
+#: server/static/js/reports/good.js:83
+msgid "うち品物が足りなかった"
+msgstr "Of Which: Goods Ran Short"
+
+#: server/static/js/reports/good.js:84
+msgid "うち指値が届かなかった"
+msgstr "Of Which: Limit Too Low"
+
 #: server/static/js/island/panel.js:345
 msgid "かかった費用（直近 %(turns)s ターンの合計）"
 msgstr "Cost (total over the last %(turns)s turns)"
+
+#: server/static/js/reports/good.js:103
+msgid "このほか市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ %(amount)s を移しました（上の表の注文と約定には入りません）。"
+msgstr "Besides this, before the market %(amount)s was moved from producers' spare stock to the state warehouse for export contracts (not counted in the orders and deals in the table above)."
 
 #: server/static/js/island/orders.js:498
 msgid "このターンに中央銀行に直接引き受けさせる額"
@@ -230,6 +246,10 @@ msgstr[1] "%(count)s official dispatches have arrived"
 msgid "切り替えた後 %(turns)s ターンは戻せません。"
 msgstr "After switching, it cannot be changed back for %(turns)s turns."
 
+#: server/static/js/reports/good.js:79
+msgid "別"
+msgstr "Group"
+
 #: server/static/js/island/orders.js:375
 msgid "前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"
 msgstr "Previous turn: offered %(offered)s, filled %(filled)s, spent %(spent)s"
@@ -329,10 +349,18 @@ msgstr "Open State Stock Exchange"
 msgid "国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。"
 msgstr "Shortfalls in the treasury are issued by auction each turn and bought by banks."
 
+#: server/static/js/reports/good.js:85
+msgid "売り注文"
+msgstr "Sell Orders"
+
 #: server/static/js/island/orders.js:413
 #: server/static/js/island/orders.js:424
 msgid "売る"
 msgstr "Sell"
+
+#: server/static/js/reports/good.js:86
+msgid "売れた量"
+msgstr "Sold"
 
 #: server/static/js/island/orders.js:46
 msgid "売れ行きが落ちても、施設が1か月に減らせる人は前の月の決まった割合と、自然に辞める人（月 %(attrition)s%）まで。余った人は雇ったまま賃金を払い、作る量だけ落とします。強いほど不況で失業が増えにくい代わりに、余った人の賃金と解雇手当で会社の採算が悪くなります。計画経済の国営施設、運送業・港・海運業・商社・銀行・店、畑の農場は外です。次のターンの雇用から効きます。"
@@ -582,6 +610,10 @@ msgstr "In a planned economy the state bank is part of the government, so the ce
 msgid "記録がありません"
 msgstr "No records"
 
+#: server/static/js/reports/good.js:69
+msgid "記録はありません。"
+msgstr "There are no records."
+
 #: server/static/js/island/orders.js:421
 msgid "設定はありません。"
 msgstr "No settings."
@@ -608,6 +640,10 @@ msgstr "Loading..."
 msgid "読み込めませんでした"
 msgstr "Could not load"
 
+#: server/static/js/reports/good.js:80
+msgid "買い注文"
+msgstr "Buy Orders"
+
 #: server/static/js/island/orders.js:413
 #: server/static/js/island/orders.js:424
 msgid "買う"
@@ -616,6 +652,14 @@ msgstr "Buy"
 #: server/static/js/island/orders.js:619
 msgid "買うときは指値を入れてください。"
 msgstr "Enter a limit price when buying."
+
+#: server/static/js/reports/good.js:81
+msgid "買えた量"
+msgstr "Bought"
+
+#: server/static/js/reports/good.js:82
+msgid "買えなかった量"
+msgstr "Could Not Buy"
 
 #: server/static/js/island/orders.js:401
 msgid "賃金と失業手当"

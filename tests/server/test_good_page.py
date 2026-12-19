@@ -112,3 +112,30 @@ def test_buyer_and_seller_groups_show_who_could_not_buy(client, world):
     assert "groups" not in client.get(f"/api/islands/{island.id}/market/food").json()
     html = client.get(f"/islands/{island.id}/market/food/").content.decode()
     assert 'data-slot="groups"' not in html
+
+
+def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, world):
+    """W-346: 買えなかった量を「品物が足りなかった量」short と「指値が届かなかった量」below に
+    分け（分けを残す前の記録は None）、輸出の契約の分の政府の買いを別の行にする。市場の前に契約の
+    分として作り手から国の倉庫へ移した量も持ち主に出す。"""
+    from server.economy.models import MarketRecord
+    from tests.server.test_reports import _stats
+
+    island = _own_island(client)
+    _market(island)
+    MarketRecord.objects.filter(island=island, turn=4).update(
+        buyers={"household": [2000, 1500, 200], "contract": [1000, 400, 600], "state": [800, 0]},
+        sellers={"private": [2000, 1900]},
+    )
+    _stats(island, 4, {"trade.contract_reserved.food": 3.0})
+    data = client.get(f"/api/islands/{island.id}/market/food").json()
+    rows = {r["group"]: r for r in data["groups"]}
+    assert rows["household"]["unfilled"] == rows["household"]["short"] + rows["household"]["below"]
+    assert rows["household"]["short"] < rows["household"]["below"]
+    assert rows["contract"]["name"] == "国の倉庫（輸出の契約の分）"
+    assert rows["contract"]["short"] == rows["contract"]["unfilled"] > 0
+    assert rows["contract"]["below"] == 0
+    assert rows["state"]["short"] is None and rows["state"]["below"] is None  # 前の形の記録
+    assert data["contract_reserved"] > 0
+    _login(client, "other")
+    assert "contract_reserved" not in client.get(f"/api/islands/{island.id}/market/food").json()

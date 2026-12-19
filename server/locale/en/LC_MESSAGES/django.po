@@ -2063,8 +2063,8 @@ msgid "「使い切れない目安」は、これより積んでも使い道が�
 msgstr "\"Unusable guideline\" is a guideline for an amount beyond which there is no use even if budgeted. It appears only for public works, housing, education and public order funds."
 
 #: server/templates/web/market.html:32
-msgid "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、"
-msgstr "\"From warehouse to state facilities\" is the amount state facilities drew from the state warehouse before buying on the market. \"Standing orders\" are settings to buy, sell or stockpile every turn,"
+msgid "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「輸出の契約へ（市場の前）」は、市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ移した量で、売り注文と売買量には入りません。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、"
+msgstr "\"From warehouse to state facilities\" is the amount state facilities drew from the state warehouse before buying on the market. \"To export contracts (before market)\" is the amount moved before the market from producers' spare stock to the state warehouse for export contracts; it is not counted in sell orders or trade volume. \"Standing orders\" are settings to buy, sell or stockpile every turn,"
 
 #: server/web/slowdown.py:49
 msgid "「値段の上限（公共料金など）の変更」で{good}の上限を外すか費用より上げる"
@@ -8883,6 +8883,10 @@ msgstr "Use the state warehouse first, and buy lacking materials with public wor
 msgid "国の倉庫・補助金・国防費の目安"
 msgstr "Guides for State Warehouse, Subsidies, and Defense Spending"
 
+#: server/web/reports.py:1302
+msgid "国の倉庫（輸出の契約の分）"
+msgstr "State Warehouse (Export Contracts)"
+
 #: server/templates/web/help.html:3928
 msgid "国の公開ページ"
 msgstr "Country Public Page"
@@ -11687,8 +11691,8 @@ msgid "市場経済・混合経済へ移るとき"
 msgstr "When Moving to a Market Economy or Mixed Economy"
 
 #: server/web/mcp.py:231
-msgid "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には備蓄の入れ替えなどの note）と、持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の商人・家計・国の倉庫・政府の工事）ごとの注文・約定・買えなかった量 groups。画面と同じく、その財の国の倉庫の売り買い warehouse_trade と決まった売り買い warehouse_standing と、資源ごとの補助金 set_subsidy は set_orders で出す。決まった売り買いの設定・前の結果は品目ごとの warehouse_standing に入る）"
-msgstr "Market (each good's price; price_kind, the kind of price (trade: a deal was made, quote: a quotation, carry: carried over, none: not observed yet. A price that is not a deal has trading volume 0, and observed_turn is the last turn a deal was made); trading volume; the quantity that could not be bought; and the national warehouse stock. For the owner also the quantity handed from the national warehouse to state-owned facilities (to_state) and, for stopped facilities, owner_name (state-owned or private). If you set good, you get that good's history and deals (for the government's grain group, notes such as stockpile turnover) and, for the owner, groups, the orders, deals, and quantity that could not be bought by kind of buyer and seller (state-owned or private facilities, trading companies, overseas merchants, households, the national warehouse, government construction). As on the screen, the national warehouse's buying and selling of that good (warehouse_trade), standing trades (warehouse_standing), and the subsidy for each resource (set_subsidy) are issued with set_orders. The settings and previous results of standing trades go into warehouse_standing for each item)"
+msgid "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、市場の前に輸出の契約の分として作り手から国の倉庫へ移した量 contract と、止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には備蓄の入れ替えなどの note）と、持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の商人・家計・国の倉庫・国の倉庫の輸出の契約の分・政府の工事）ごとの注文・約定・買えなかった量 groups（買えなかった量のうち、品物が足りなかった量 short と指値が届かなかった量 below）と、市場の前に契約へ移した量 contract_reserved。画面と同じく、その財の国の倉庫の売り買い warehouse_trade と決まった売り買い warehouse_standing と、資源ごとの補助金 set_subsidy は set_orders で出す。決まった売り買いの設定・前の結果は品目ごとの warehouse_standing に入る）"
+msgstr "Market (each good's price; price_kind, the kind of price (trade: a deal was made, quote: a quotation, carry: carried over, none: not observed yet. A price that is not a deal has trading volume 0, and observed_turn is the last turn a deal was made); trading volume; the quantity that could not be bought; and the national warehouse stock. For the owner also the quantity handed from the national warehouse to state-owned facilities (to_state), the quantity moved before the market from producers to the national warehouse for export contracts (contract) and, for stopped facilities, owner_name (state-owned or private). If you set good, you get that good's history and deals (for the government's grain group, notes such as stockpile turnover) and, for the owner, groups, the orders, deals, and quantity that could not be bought by kind of buyer and seller (state-owned or private facilities, trading companies, overseas merchants, households, the national warehouse, the national warehouse's export contract share, government construction; of the quantity that could not be bought, short is what goods ran short for and below is what the limit price did not reach), and contract_reserved, the quantity moved to export contracts before the market. As on the screen, the national warehouse's buying and selling of that good (warehouse_trade), standing trades (warehouse_standing), and the subsidy for each resource (set_subsidy) are issued with set_orders. The settings and previous results of standing trades go into warehouse_standing for each item)"
 
 #: server/templates/web/help.html:2443
 msgid "布告には理由を添えられ（200字まで）、国際会議場に載ります。"
@@ -21387,6 +21391,14 @@ msgstr "Exports and imports also enter GDP."
 #: server/templates/web/trade.html:73
 msgid "輸出の品目の内訳（額、1ターン）"
 msgstr "Breakdown of Export Items (Amount, 1 Turn)"
+
+#: server/web/reports.py:481
+msgid "輸出の契約の分として作り手から国の倉庫へ移した{good}（1ターン）"
+msgstr "{good} moved from producers to the state warehouse for export contracts (1 turn)"
+
+#: server/templates/web/market.html:16
+msgid "輸出の契約へ（市場の前）"
+msgstr "To Export Contracts (Before Market)"
 
 #: server/templates/web/help.html:1904
 msgid "輸出の荷が圏で売れ残り続けると、指値を外して売り、それでも売れなければ島の市場に戻して売ります。"

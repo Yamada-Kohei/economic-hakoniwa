@@ -418,8 +418,8 @@ def _goods(
     island: m.Island, stats: dict[str, float], currency: str, mine: bool = False
 ) -> list[dict[str, Any]]:
     """財ごとの値段と値段の種類（約定・気配・持ち越し・未観測）と最後に約定したターン・売買量・
-    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量（市場の画面の表と
-    同じ。W-171・W-225）。"""
+    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の
+    契約の分として作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
     keep = (
         "good",
         "name",
@@ -434,6 +434,7 @@ def _goods(
         "production",
         "stock",
         "to_state",
+        "contract",
     )
     return [
         {k: r[k] for k in keep if k in r}

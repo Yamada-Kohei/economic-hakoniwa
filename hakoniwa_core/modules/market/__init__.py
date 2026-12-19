@@ -275,7 +275,9 @@ GROUP_PRIVATE = "private"  # 民営の施設（同上）
 GROUP_TRADER = "trader"  # 商社（輸出の買いと輸入の売り）
 GROUP_MERCHANT = "merchant"  # 海外の商人
 GROUP_HOUSEHOLD = "household"  # 家計
-GROUP_WAREHOUSE = "warehouse"  # 国の倉庫（契約で売る分を政府が買う注文を含む）
+GROUP_WAREHOUSE = "warehouse"  # 国の倉庫（備蓄・決まった売り買いなど。輸出の契約の分は下の別）
+# 国の倉庫のうち、輸出の二国間契約で売る分を政府が買う注文（W-346。前は国の倉庫に入れていた）
+GROUP_CONTRACT = "contract"
 GROUP_GOVERNMENT = "government"  # 政府の工事（公共事業・国の住宅・首都の建て替え）
 BUYER_GROUPS = (
     GROUP_STATE,
@@ -284,6 +286,7 @@ BUYER_GROUPS = (
     GROUP_MERCHANT,
     GROUP_HOUSEHOLD,
     GROUP_WAREHOUSE,
+    GROUP_CONTRACT,
     GROUP_GOVERNMENT,
 )
 
@@ -293,6 +296,8 @@ def party_group(config: GameConfig, party: Party) -> str:
     if party.kind in (HOUSEHOLD, SUBSISTENCE):
         return GROUP_HOUSEHOLD
     if party.kind == STORE:
+        if party.payer.item == traders.CONTRACT_SUPPLY:
+            return GROUP_CONTRACT
         return GROUP_WAREHOUSE
     if party.kind == MERCHANT:
         return GROUP_MERCHANT
@@ -305,19 +310,46 @@ def party_group(config: GameConfig, party: Party) -> str:
 
 
 def _by_group(
-    config: GameConfig, orders: Sequence[tuple[Order, Party]], filled: Sequence[int]
+    config: GameConfig,
+    orders: Sequence[tuple[Order, Party]],
+    filled: Sequence[int],
+    result: auction.Result | None = None,
 ) -> dict[str, list[int]]:
     """注文の量と約定した量を、注文を出した者の別ごとに足す（[注文した量, 約定した量]）。
 
     売れ残りの値引きの売り（MK-41）は、1回目に出して売れ残った分の出し直しなので、注文の量に
-    2度数えず、約定した量だけ足す（市場の記録の supply と同じ数え方）。"""
+    2度数えず、約定した量だけ足す（市場の記録の supply と同じ数え方）。
+
+    買いの注文（result を渡したとき）は、3つ目に「品物が足りずに買えなかった量」を足す（W-346）:
+    買えなかった量のうち、指値が市場の値段（ふだんの板寄せの約定の値段）に届いていた注文の分と、
+    売りが1つも出ていなかったときの全部。残り（買えなかった量 − 3つ目）は「指値が届かなかった
+    量」で、売りがあったのに折り合わなかったとき（約定なし）の全部もこちら。記録だけで計算には
+    使わない。"""
     out: dict[str, list[int]] = {}
+    size = 2 if result is None else 3
     for k, (order, party) in enumerate(orders):
-        row = out.setdefault(party_group(config, party), [0, 0])
+        row = out.setdefault(party_group(config, party), [0] * size)
+        got = filled[k] if k < len(filled) else 0
         if not party.clearance:
             row[0] += order.quantity
-        row[1] += filled[k] if k < len(filled) else 0
+        row[1] += got
+        if result is not None and order.quantity > got and _short_of_goods(order, result):
+            row[2] += order.quantity - got
     return out
+
+
+def _short_of_goods(order: Order, result: auction.Result) -> bool:
+    """買い注文の買えなかった分が「品物が足りなかった」か（偽なら「指値が届かなかった」。W-346）。
+
+    売りが1つもなければ品物が足りない。売りがあって1つも約定しなければ、どの買いの指値も売りの
+    指値に届かなかった（気配の値段は売りと買いの指値の真ん中なので、指値と比べない）。約定が
+    あれば、指値が市場の値段以上なら、その値段で買う気があったのに物が足りなかった（_outlet の
+    short と同じ見分け方）。"""
+    if result.supply <= 0:
+        return True
+    if result.volume <= 0:
+        return False
+    return auction.buy_limit(order, result.high) >= result.price
 
 
 def per_good(taxes: int | Mapping[str, int]) -> Any:
@@ -6176,7 +6208,7 @@ class Market(IslandStage):
                 demand - signal.volume,
             )
             if book is not None:
-                record.buyers = _by_group(ctx.config, book.buys, result.bought)
+                record.buyers = _by_group(ctx.config, book.buys, result.bought, result)
                 record.sellers = _by_group(ctx.config, book.sells, result.sold)
             island.markets.append(record)
             supply[good] = result.supply

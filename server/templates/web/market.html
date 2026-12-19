@@ -13,7 +13,7 @@
           <thead><tr>
             <th>{% translate "資源" %}</th><th>{% translate "値段（1単位）" %}</th><th>{% translate "前ターン比" %}</th>
             <th>{% translate "売買量" %}</th><th>{% translate "買い注文" %}</th><th>{% translate "売り注文" %}</th>
-            <th>{% translate "買えなかった量" %}</th><th>{% translate "生産量" %}</th><th>{% translate "国の倉庫" %}</th>{% if mine %}<th>{% translate "倉庫から国営の施設へ" %}</th><th>{% translate "国の倉庫の決まった売り買い" %}</th>{% endif %}<th>{% translate "単位" %}</th>
+            <th>{% translate "買えなかった量" %}</th><th>{% translate "生産量" %}</th><th>{% translate "国の倉庫" %}</th>{% if mine %}<th>{% translate "倉庫から国営の施設へ" %}</th><th>{% translate "輸出の契約へ（市場の前）" %}</th><th>{% translate "国の倉庫の決まった売り買い" %}</th>{% endif %}<th>{% translate "単位" %}</th>
           </tr></thead>
           <tbody>
             {% for r in rows %}
@@ -22,14 +22,14 @@
               <td>{{ r.price|default:"-" }}{% if r.price_kind != "trade" %}<sup class="muted" title="{{ r.price_kind_name }}">*</sup>{% endif %}</td><td>{{ r.change|default:"" }}</td>
               <td class="num">{{ r.volume|default:"-"|qty }}</td><td class="num">{{ r.demand|default:"-"|qty }}</td><td class="num">{{ r.supply|default:"-"|qty }}</td>
               <td class="num{% if r.unmet %} warning-cell{% endif %}">{{ r.unmet|default:""|qty }}</td>
-              <td class="num">{{ r.production|qty }}</td><td class="num">{{ r.stock|qty }}</td>{% if mine %}<td class="num">{{ r.to_state|default:""|qty }}</td><td>{% if r.warehouse_standing %}{{ r.warehouse_standing.text }}{% with last=r.warehouse_standing.last %}{% if last %}<br><small>前のターン: 出した量 {{ last.offered|qty }}・約定 {{ last.filled|qty }}・使ったお金 {{ currency|currency_prefix }}{{ last.spent|floatformat:"0g" }}{% if last.reason_name %}・{{ last.reason_name }}{% endif %}</small>{% endif %}{% endwith %}<br>{% endif %}<a href="{% url 'market_good' island.id r.good %}#actions">{% if r.warehouse_standing %}{% translate "変える・止める" %}{% else %}{% translate "置く" %}{% endif %}</a></td>{% endif %}<td>{{ r.unit }}</td>
+              <td class="num">{{ r.production|qty }}</td><td class="num">{{ r.stock|qty }}</td>{% if mine %}<td class="num">{{ r.to_state|default:""|qty }}</td><td class="num">{{ r.contract|default:""|qty }}</td><td>{% if r.warehouse_standing %}{{ r.warehouse_standing.text }}{% with last=r.warehouse_standing.last %}{% if last %}<br><small>前のターン: 出した量 {{ last.offered|qty }}・約定 {{ last.filled|qty }}・使ったお金 {{ currency|currency_prefix }}{{ last.spent|floatformat:"0g" }}{% if last.reason_name %}・{{ last.reason_name }}{% endif %}</small>{% endif %}{% endwith %}<br>{% endif %}<a href="{% url 'market_good' island.id r.good %}#actions">{% if r.warehouse_standing %}{% translate "変える・止める" %}{% else %}{% translate "置く" %}{% endif %}</a></td>{% endif %}<td>{{ r.unit }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       <p class="hint">{% translate "資源名を押すと、その資源のページ（値段と量の推移・作る施設と使う施設・命令）を開きます。買い注文・売り注文は、そのターンに買いたかった量と売りたかった量の合計です（約定しなかった分を含みます）。* の値段は約定の値段ではありません（下の「約定しなかった資源」）。" %}</p>
-      {% if mine %}<p class="hint">{% translate "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、" %}<a href="{% url 'help' %}#standing">{% translate "手引き" %}</a>{% translate "に決まりがあります。" %}</p>{% endif %}
+      {% if mine %}<p class="hint">{% translate "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「輸出の契約へ（市場の前）」は、市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ移した量で、売り注文と売買量には入りません。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、" %}<a href="{% url 'help' %}#standing">{% translate "手引き" %}</a>{% translate "に決まりがあります。" %}</p>{% endif %}
       <p class="hint">{% translate "量は実物に近い単位で出します（重さの財はトンで、1 人が 1 か月に食べる食料は 0.05 トンほど）。値段はその単位 1 つあたりです。" %}</p>
       {% else %}
       <p class="muted">{% translate "記録がありません。" %}</p>

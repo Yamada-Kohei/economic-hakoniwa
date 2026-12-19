@@ -491,6 +491,11 @@ _GOODS_STATS = {
         gettext_noop("国の倉庫から国営の施設に渡した{good}（1ターン）"),
         "good",
     ),
+    # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。W-346）
+    "trade.contract_reserved.": (
+        gettext_noop("輸出の契約の分として作り手から国の倉庫へ移した{good}（1ターン）"),
+        "good",
+    ),
     # 品目ごとの輸出と輸入の額（W-72）。円グラフは頭の「輸出・」をそろえて外し、品目の名前で出す
     "export.": (gettext_noop("輸出・{good}"), "money"),
     "import.": (gettext_noop("輸入・{good}"), "money"),
@@ -727,6 +732,7 @@ PRIVATE_PREFIXES = (
     "happiness_part.",  # 幸福度の内訳（W-172。幸福度そのものは誰にでも）
     "warehouse.to_state.",
     "warehouse.food_refill",
+    "trade.contract_reserved.",  # 契約の量は貿易の契約と同じく持ち主だけ（W-346）
 )  # 持ち主だけに見せる統計
 PUBLIC_MILITARY_STATS = ("military.soldiers",)  # 国全体の兵の数は誰にでも（MI-55）
 
@@ -1166,7 +1172,8 @@ def market_table(
 ) -> list[dict]:
     """財ごとの直近のターンの値段・値段の種類（約定・気配・持ち越し・未観測）と最後に約定した
     ターン・前のターンからの変わり方・売買の量・買いたかった量と売りたかった量（注文）・生産量・
-    国の倉庫の在庫。持ち主（mine）には、国の倉庫から国営の施設に渡した量も（W-225）。"""
+    国の倉庫の在庫。持ち主（mine）には、国の倉庫から国営の施設に渡した量（W-225）と、市場の前に
+    輸出の契約の分として作り手から国の倉庫へ移した量 contract（W-346）も。"""
     defs = get_game().defs
     turn = market_turn(island)
     now, before = {}, {}
@@ -1182,7 +1189,15 @@ def market_table(
         made = stats.get(f"production.{good}", 0)
         stock = stats.get(f"stock.{good}", 0)
         to_state = stats.get(f"warehouse.to_state.{good}", 0) if mine else 0
-        if record is None and not made and not stock and not to_state and good not in standing:
+        contract = stats.get(f"trade.contract_reserved.{good}", 0) if mine else 0
+        if (
+            record is None
+            and not made
+            and not stock
+            and not to_state
+            and not contract
+            and good not in standing
+        ):
             continue
         kind = price_kind(record, before.get(good))
         row: dict[str, Any] = {
@@ -1197,6 +1212,7 @@ def market_table(
         }
         if mine:
             row["to_state"] = display.shown(good, to_state)
+            row["contract"] = display.shown(good, contract)
             if good in standing:
                 row["warehouse_standing"] = standing[good]
         if record is not None:
@@ -1271,6 +1287,19 @@ def market_series(
         data["trades"] = trades(island, state, good, turn) if turn is not None else []
         data["short"] = short_facilities(island, state, good)
         data["groups"] = market_groups(good, latest)
+        # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。市場の
+        # 注文と約定には入らない。W-346）。直近の市場のターンの分
+        reserved = 0.0
+        if turn is not None:
+            reserved = (
+                m.StatRecord.objects.filter(
+                    island=island, turn=turn, name=f"trade.contract_reserved.{good}"
+                )
+                .values_list("value", flat=True)
+                .first()
+                or 0.0
+            )
+        data["contract_reserved"] = round(get_game().defs.shown_amount(good, reserved), 3)
         data["warehouse_standing"] = display.warehouse_standing(island).get(good)
     return data
 
@@ -1284,6 +1313,8 @@ GROUP_NAMES = {
     "merchant": gettext_lazy("海外の商人"),
     "household": gettext_lazy("家計"),
     "warehouse": gettext_lazy("国の倉庫"),
+    # 輸出の二国間契約で売る分を、国が市場の売れ残りから買う注文（W-346。前は国の倉庫に入れていた）
+    "contract": gettext_lazy("国の倉庫（輸出の契約の分）"),
     "government": gettext_lazy("政府の工事"),
 }
 
@@ -1291,7 +1322,11 @@ GROUP_NAMES = {
 def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]]:
     """直近のターンの市場の、買い手と売り手の別ごとの注文の量と約定した量（W-72・W-258）。誰が
     買えなかったか・誰が売れ残したかを見る。買い手と売り手のどちらにも出なかった別は除く。別を
-    残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。"""
+    残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。
+
+    買えなかった量は、「品物が足りなかった量」（指値が市場の値段に届いていたのに物が足りなかった
+    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。分けを
+    残す前の記録（買い手の値が [注文した量, 約定した量] の 2 つ）は、どちらも None。"""
     if record is None:
         return []
     buyers, sellers = record.buyers or {}, record.sellers or {}
@@ -1300,15 +1335,22 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
         buy, sell = buyers.get(group), sellers.get(group)
         if not buy and not sell:
             continue
-        ordered, bought = buy or (0, 0)
+        ordered, bought = (buy or (0, 0))[:2]
         offered, sold = sell or (0, 0)
+        unfilled = max(0, ordered - bought)
+        short_qty = below_qty = None
+        if buy and len(buy) > 2:
+            short = min(unfilled, max(0, buy[2]))
+            short_qty, below_qty = _qty(good, short), _qty(good, unfilled - short)
         rows.append(
             {
                 "group": group,
                 "name": GROUP_NAMES[group],
                 "buy": _qty(good, ordered),
                 "bought": _qty(good, bought),
-                "unfilled": _qty(good, max(0, ordered - bought)),
+                "unfilled": _qty(good, unfilled),
+                "short": short_qty,
+                "below": below_qty,
                 "sell": _qty(good, offered),
                 "sold": _qty(good, sold),
             }
