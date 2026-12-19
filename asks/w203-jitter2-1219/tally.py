@@ -1,7 +1,7 @@
 """W-203 の揺らしの回しの 2 回目（w203-jitter2-1219）の集計。
 
 2026-12-19 の会議の結論（掲示板 #9237、全文は共有フォルダの meeting-w203-jitter-conclusion.md）で決めた
-比べ方を、走らせる前に固定した物。
+比べ方を、結果を見る前に固定した物。割れの決め方は、その後の司会の答えとコデックスの指摘（#9239）で直した。
 
 ■ 使う本（組ごと）
 - 入 8 本・切 8 本: market.price_speed 0.1985・0.199・0.1995・0.200・0.2005・0.201・0.2015・0.202。
@@ -13,9 +13,18 @@
 組ごとの差 =（入 n 本の平均 − 切 n 本の平均）、分散 =（入の不偏分散 + 切の不偏分散）÷ 2。
 判定値 = 差の 10 組の和 ÷ √(分散の 10 組の和 × 2 ÷ n)、見分けられる幅 = 2.5 × √(分散の 10 組の和 × 2 ÷ n)。
 悪い向きに 2.5 を超えたら「変動の外」（fail、1 件ずつ見る）。超えず、幅が上限以内なら「受け入れ」（pass）、
-上限を超えたら「見分けられない」（hold、会議へ）。
-8 本ずつ・0.202 を両側から抜いた 7 本ずつ・新しい 4 つの値だけの 4 本ずつ、の 3 通りを計算し、3 通りの判定が
-同じならその判定、1 つでも違えば有利な方を採らず「割れた」（hold、会議へ）。
+上限を超えたら「見分けられない」（hold、会議へ）。判定は 8 本ずつで出す。悪い向きの差 = 差 × 悪い向き
+（①④ は 差、⑤ は 切 − 入）。⑤ の和は、組ごとに 8 本ずつの 16 本ともに数のある島で、3 通りとも同じ島を使う。
+
+■ 割れ（有利な方を採らず会議に戻す、hold）の決め方（司会の答えと #9239）
+- 0.202 を両側から抜いた 7 本ずつ: 判定が 8 本ずつと違えば割れ。
+- 新しい 4 つの値だけの 4 本ずつ: すでに結果を見た本が差をゆがめていないかの確かめ。4 本ずつの幅は表に
+  書くだけで、判定には使わない。
+  - 8 本ずつが「変動の外」: 4 本ずつの悪い向きの差が 8 本ずつの悪い向きの差の半分以上なら割れなし、
+    そうでなければ割れ。
+  - 8 本ずつが「受け入れ」: 4 本ずつが変動の外（悪い向きに 2.5 超え）か、4 本ずつの悪い向きの差が 8 本ずつの
+    見分けられる幅を超えたら割れ。どちらでもなければ割れなし。
+  - 8 本ずつが「見分けられない」: そのまま保留（4 本ずつでは確かめない）。
 
 ■ 線
 - 決めた線: ④ 小売の倒産（.dig-fac.json の店の facility_bankrupt の行、上限 174 件）・④ 品切れの崩れ
@@ -93,6 +102,7 @@ NO202 = tuple(v for v in ALL8 if v != "2020")
 NEW4 = ("1985", "1995", "2005", "2015")
 VERSIONS = (("8 本ずつ", ALL8), ("0.202 抜き（7 本ずつ）", NO202), ("新しい 4 つの値だけ（4 本ずつ）", NEW4))
 Z_LIMIT = 2.5
+HALF = 0.5  # 8 本ずつが変動の外の時、4 本ずつの悪い向きの差に求める 8 本ずつの悪い向きの差の割合
 MERCHANT_END = 240
 FX_MEDIAN_LINE = 0.85
 
@@ -129,7 +139,7 @@ WORDS = {
     "outside": "変動の外",
     "accept": "変動の内・幅が上限以内（受け入れ）",
     "indistinct": "見分けられない（幅が上限を超える）",
-    "split": "3 通りの判定が割れた（会議に戻す）",
+    "split": "割れた（会議に戻す）",
     "notfound": "悪化は見つからなかった",
 }
 
@@ -341,14 +351,16 @@ def _value(rec: dict[str, Any], key: str, islands: list[str]) -> float:
     return float(rec[key])
 
 
-def judge(data: dict[str, dict[str, Any]], m: dict[str, Any], values: tuple[str, ...]) -> dict[str, Any]:
+def judge(data: dict[str, dict[str, Any]], m: dict[str, Any], values: tuple[str, ...],
+          isl_values: tuple[str, ...] | None = None) -> dict[str, Any]:
+    """values の本で比べる。⑤ の島は isl_values（無ければ values）の本すべてに数のある島。"""
     n = len(values)
     total_d = 0.0
     total_var = 0.0
     per_pair = []
     for pk in PAIRS:
         d = data[pk]
-        isl = _fx_islands(d, values) if m["key"] == "fx" else []
+        isl = _fx_islands(d, isl_values or values) if m["key"] == "fx" else []
         on = [_value(d["on"][v], m["key"], isl) for v in values]
         off = [_value(d["off"][v], m["key"], isl) for v in values]
         diff = statistics.fmean(on) - statistics.fmean(off)
@@ -375,10 +387,44 @@ def judge(data: dict[str, dict[str, Any]], m: dict[str, Any], values: tuple[str,
             "verdict": verdict, "per_pair": per_pair}
 
 
-def judge3(data: dict[str, dict[str, Any]], m: dict[str, Any]) -> tuple[list[dict[str, Any]], str]:
-    res = [judge(data, m, values) for _label, values in VERSIONS]
-    verdicts = {r["verdict"] for r in res}
-    return res, (res[0]["verdict"] if len(verdicts) == 1 else "split")
+def judge3(data: dict[str, dict[str, Any]],
+           m: dict[str, Any]) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    """8 本ずつで判定し、頭の説明の「割れの決め方」で割れを決める。⑤ の島は 3 通りとも 8 本ずつの島。"""
+    res = [judge(data, m, values, ALL8) for _label, values in VERSIONS]
+    r8, r7, r4 = res
+    v8 = r8["verdict"]
+    u = m["unit"]
+    d8w = r8["d"] * m["worse"]
+    d4w = r4["d"] * m["worse"]
+    reasons = []
+    if r7["verdict"] != v8:
+        reasons.append(f"0.202 抜きの 7 本ずつの判定（{WORDS[r7['verdict']]}）が 8 本ずつと違う")
+    if v8 == "outside":
+        half = HALF * d8w
+        if d4w >= half:
+            check = (f"悪い向きの差 {_fmt(d4w, m, True)}{u} が 8 本ずつの悪い向きの差の半分 "
+                     f"{_fmt(half, m, True)}{u} 以上（割れなし）")
+        else:
+            check = (f"悪い向きの差 {_fmt(d4w, m, True)}{u} が 8 本ずつの悪い向きの差の半分 "
+                     f"{_fmt(half, m, True)}{u} に届かない（割れ）")
+            reasons.append("新しい 4 つの値の悪い向きの差が 8 本ずつの半分に届かない")
+    elif v8 == "accept":
+        bad = []
+        if r4["z_bad"] > Z_LIMIT:
+            bad.append(f"新しい 4 つの値だけで変動の外（判定値 {_z(r4['z'])}）")
+        if d4w > r8["width"]:
+            bad.append(f"新しい 4 つの値の悪い向きの差 {_fmt(d4w, m, True)}{u} が 8 本ずつの見分けられる幅 "
+                       f"{_fmt(r8['width'], m)}{u} を超えた")
+        if bad:
+            check = "・".join(bad) + "（割れ）"
+            reasons += bad
+        else:
+            check = (f"変動の外でなく（判定値 {_z(r4['z'])}）、悪い向きの差 {_fmt(d4w, m, True)}{u} が "
+                     f"8 本ずつの見分けられる幅 {_fmt(r8['width'], m)}{u} 以内（割れなし）")
+    else:
+        check = "8 本ずつが見分けられないので、そのまま保留（4 本ずつでは確かめない）"
+    final = "split" if reasons else v8
+    return res, final, {"check4": check, "reasons": reasons}
 
 
 def fx_median(data: dict[str, dict[str, Any]], values: tuple[str, ...]) -> dict[str, Any]:
@@ -500,22 +546,42 @@ def _num(v: float | None, digits: int = 3) -> str:
     return "-" if v is None else f"{v:,.{digits}f}".replace("-", "−")
 
 
-def _versions_md(md: list[str], m: dict[str, Any], res: list[dict[str, Any]], final: str) -> None:
-    md.append(f"| {m['name']} の比べ方 | 差（10 組の和） | 判定値 | 見分けられる幅 | 上限 | 判定 |")
+def _versions_md(md: list[str], m: dict[str, Any], res: list[dict[str, Any]], final: str,
+                 info: dict[str, Any]) -> None:
+    r8, r7, r4 = res
+    u = m["unit"]
+    lim = f"{_fmt(m['limit'], m)} {u}"
+    same = "8 本ずつと同じ" if r7["verdict"] == r8["verdict"] else "8 本ずつと違う → 割れ"
+    md.append(f"| {m['name']} の比べ方 | 差（10 組の和） | 判定値 | 見分けられる幅 | 上限 | 判定・確かめ |")
     md.append("|---|---|---|---|---|---|")
-    for (label, _values), r in zip(VERSIONS, res, strict=True):
-        md.append(f"| {label} | {_fmt(r['d'], m, True)} {m['unit']} | {_z(r['z'])} | {_fmt(r['width'], m)} "
-                  f"{m['unit']} | {_fmt(m['limit'], m)} {m['unit']} | {WORDS[r['verdict']]} |")
+    md.append(f"| 8 本ずつ（判定） | {_fmt(r8['d'], m, True)} {u} | {_z(r8['z'])} | {_fmt(r8['width'], m)} {u} | "
+              f"{lim} | {WORDS[r8['verdict']]} |")
+    md.append(f"| 0.202 抜き（7 本ずつ） | {_fmt(r7['d'], m, True)} {u} | {_z(r7['z'])} | {_fmt(r7['width'], m)} {u} | "
+              f"{lim} | {WORDS[r7['verdict']]}（{same}） |")
+    md.append(f"| 新しい 4 つの値だけ（4 本ずつ、確かめ） | {_fmt(r4['d'], m, True)} {u} | {_z(r4['z'])} | "
+              f"{_fmt(r4['width'], m)} {u}（書くだけ） | - | {info['check4']} |")
     md.append(f"| **結論** | | | | | **{WORDS[final]}** |")
     md.append("")
+    if info["reasons"]:
+        md.append("割れのわけ: " + "；".join(info["reasons"]) + "。")
+        md.append("")
 
 
-def _note3(m: dict[str, Any], res: list[dict[str, Any]], final: str) -> str:
-    parts = []
-    for (label, _values), r in zip(VERSIONS, res, strict=True):
-        parts.append(f"{label}: 差 {_fmt(r['d'], m, True)}{m['unit']}・判定値 {_z(r['z'])}・幅 "
-                     f"{_fmt(r['width'], m)}{m['unit']}・{WORDS[r['verdict']]}")
-    return "；".join(parts) + f"（上限 {_fmt(m['limit'], m)}{m['unit']}）→ {WORDS[final]}"
+def _note3(m: dict[str, Any], res: list[dict[str, Any]], final: str, info: dict[str, Any]) -> str:
+    r8, r7, r4 = res
+    u = m["unit"]
+    parts = [
+        (f"8 本ずつ（判定）: 差 {_fmt(r8['d'], m, True)}{u}・判定値 {_z(r8['z'])}・幅 {_fmt(r8['width'], m)}{u}"
+         f"（上限 {_fmt(m['limit'], m)}{u}）・{WORDS[r8['verdict']]}"),
+        (f"0.202 抜き（7 本ずつ）: 差 {_fmt(r7['d'], m, True)}{u}・判定値 {_z(r7['z'])}・幅 "
+         f"{_fmt(r7['width'], m)}{u}・{WORDS[r7['verdict']]}"),
+        (f"新しい 4 つの値だけ（4 本ずつ、確かめ）: 差 {_fmt(r4['d'], m, True)}{u}・判定値 {_z(r4['z'])}・幅 "
+         f"{_fmt(r4['width'], m)}{u}（書くだけ）・{info['check4']}"),
+    ]
+    tail = f" → {WORDS[final]}"
+    if info["reasons"]:
+        tail += "（" + "；".join(info["reasons"]) + "）"
+    return "；".join(parts) + tail
 
 
 def _per_pair_md(md: list[str], m: dict[str, Any], res8: dict[str, Any]) -> None:
@@ -535,7 +601,8 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
     md = ["# w203-jitter2-1219 の集計（2026-12-19 の会議の結論 #9237 の比べ方）", ""]
     md.append("入と切を 8 本ずつ（price_speed 0.1985・0.199・0.1995・0.200・0.2005・0.201・0.2015・0.202）並べた。"
               "新しい 4 つの値（0.1985・0.1995・0.2005・0.2015）はこの回しだけの本で、両側とも 4 本ずつ。"
-              "比べ方は tally.py の頭の説明のとおり（走らせる前に固定）。悪い向きは ①④ が多い向き、⑤ が少ない向き。")
+              "比べ方と割れの決め方は tally.py の頭の説明のとおり（結果を見る前に固定）。悪い向きは ①④ が多い向き、"
+              "⑤ が少ない向き。")
     md.append("")
     lines_out = []
     if problems:
@@ -557,11 +624,13 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
     md.append("## 決めた線（小売・品切れ）")
     md.append("")
     for m in DECIDED:
-        res, final = judge3(data, m)
-        _versions_md(md, m, res, final)
-        lines_out.append({"id": m["id"], "verdict": VERDICT[final], "note": _note3(m, res, final)})
-    md.append("3 通りの判定が 1 つでも違えば、有利な方を採らず会議に戻す（#9237）。新しい 4 つの値だけの 4 本ずつは、"
-              "今の分散の見積もりでは幅が上限を超えやすい（「受け入れ」になりにくい）。")
+        res, final, info = judge3(data, m)
+        _versions_md(md, m, res, final, info)
+        lines_out.append({"id": m["id"], "verdict": VERDICT[final], "note": _note3(m, res, final, info)})
+    md.append("判定は 8 本ずつ。割れ（有利な方を採らず会議に戻す）は、0.202 抜きの 7 本ずつの判定が 8 本ずつと違う時と、"
+              "新しい 4 つの値だけの 4 本ずつの確かめで外れた時（8 本ずつが変動の外なら、4 本ずつの悪い向きの差が "
+              "8 本ずつの半分に届かない。受け入れなら、4 本ずつが変動の外か、4 本ずつの悪い向きの差が 8 本ずつの見分けられる"
+              "幅を超えた）。8 本ずつが見分けられないなら、そのまま保留。4 本ずつの幅は書くだけ（司会の答えと #9239）。")
     md.append("")
 
     md.append("## 倒産の割合（#9237 の 2。新しい 4 つの値で両側 4 本ずつ、10 組の和を 1 本あたりにした数）")
@@ -598,14 +667,14 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
 
     md.append("## 本人の答え待ちの線（① 銀行・④ firm_cascade・⑤ 為替）")
     md.append("")
-    md.append("判定は今の線（#9189 の形）。会議の推しの線は、本人が替えると決めたら使う結果として並べる"
-              "（新しい 4 つの値だけで判定、8 本ずつは参考）。")
+    md.append("判定は今の線（#9189 の形）で、比べ方と割れの決め方は決めた線と同じ（⑤ の悪い向きの差は 切 − 入）。"
+              "会議の推しの線は、本人が替えると決めたら使う結果として並べる（新しい 4 つの値だけで判定、8 本ずつは参考）。")
     md.append("")
     keep_res = {}
     for m in KEEP:
-        res, final = judge3(data, m)
-        keep_res[m["id"]] = (res, final)
-        _versions_md(md, m, res, final)
+        res, final, info = judge3(data, m)
+        keep_res[m["id"]] = (res, final, info)
+        _versions_md(md, m, res, final, info)
 
     # ① 推し
     md.append("### ① 推しの線: 銀行の破綻の数と、規制の下限を下回った銀行の月の数")
@@ -663,7 +732,7 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
     md.append("")
 
     for m in KEEP:
-        res, final = keep_res[m["id"]]
+        res, final, info = keep_res[m["id"]]
         if m["id"] == "w203-j2-bank":
             extra = f"本人が線を替えるなら（推し、新しい 4 つの値）: {bank_new_word}（" + "；".join(bank_parts) + "）"
         elif m["id"] == "w203-j2-fx":
@@ -675,7 +744,7 @@ def build(base: dict[str, Any], new: dict[tuple[str, str, str], dict], problems:
         lines_out.append({
             "id": m["id"],
             "verdict": VERDICT[final],
-            "note": "本人の答え待ち（12-15 の線を替えるか）。今の線: " + _note3(m, res, final) + "。" + extra,
+            "note": "本人の答え待ち（12-15 の線を替えるか）。今の線: " + _note3(m, res, final, info) + "。" + extra,
         })
 
     md.append("## 参考（判定には使わない）")
