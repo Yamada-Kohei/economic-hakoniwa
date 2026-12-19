@@ -32,6 +32,7 @@ from server.web import (
     food_signal,
     founding,
     good_page,
+    households,
     military,
     overview,
     rankings,
@@ -313,6 +314,22 @@ def fiscal_page(request, island_id: int):
         bonds=reports.bond_rows(island, context["currency"], context["mine"]),
     )
     return render(request, "web/fiscal.html", context)
+
+
+HOUSEHOLDS_OTHERS_NOTE = gettext_lazy("家計の買い物の中身は、島の持ち主だけが見られます。")
+
+
+def households_page(request, island_id: int):
+    """家計（W-346・UI-120）: 家計の使う額の予定と使った額、品目ごとに注文に取り置いた額・使った額・
+    指値の範囲・買えなかったわけ（品物が足りなかった・指値が届かなかった）。中身は持ち主だけ。"""
+    island, context, stats = _report(request, island_id, "households", gettext("家計"))
+    if context["mine"]:
+        context["households"] = households.households_view(
+            island, context["stats_turn"], stats, context["currency"]
+        )
+    else:
+        context["note"] = HOUSEHOLDS_OTHERS_NOTE
+    return render(request, "web/households.html", context)
 
 
 def finance_page(request, island_id: int):

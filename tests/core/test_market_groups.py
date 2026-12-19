@@ -5,7 +5,8 @@ from __future__ import annotations
 import copy
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import Payer, household
+from hakoniwa_core.economy import Payer, books, household
+from hakoniwa_core.economy.retail import good_of as retail_good
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.market import (
@@ -15,6 +16,10 @@ from hakoniwa_core.modules.market import (
     GROUP_STATE,
     GROUP_WAREHOUSE,
     HOUSEHOLD,
+    HOUSEHOLDS_HOUSING,
+    HOUSEHOLDS_POWER,
+    HOUSEHOLDS_RESERVED,
+    HOUSEHOLDS_SPENT,
     STORE,
     Party,
     _by_group,
@@ -99,3 +104,35 @@ def test_trade_by_good_adds_up_to_the_trade_totals(game, warmed):
             assert parts == stats.get(f"trade.{side}s", 0), (island.id, side)
             traded += parts
     assert traded > 0
+
+
+def test_household_spending_adds_up_to_the_household_accounts(game, warmed):
+    """W-346（家計の画面）: 財ごとに家計が暮らしの買い物に払った額（代金・運賃・消費税、直売・
+    屋台の小売りも）と、電気と住宅の資材に払った額の合計は、家計の勘定（品物・運賃・税・住まいの
+    資材・電気）に合う（株の売買の手数料も家計の品物に入るが、この試験のターンには無い）。
+    払った額は、直売・屋台の分のある小売りのほかは、注文に取り置いた額を超えない。"""
+    world = copy.deepcopy(warmed)
+    run(game, world, 1)
+    retail = retail_good(game.config)
+    checked = housing = 0
+    for island in world.islands.values():
+        flows = books.sector(island, books.HOUSEHOLDS)
+        if not island.has_economy or not flows:
+            continue
+        stats = island.stats
+        spent = {
+            k.removeprefix(HOUSEHOLDS_SPENT): v
+            for k, v in stats.items()
+            if k.startswith(HOUSEHOLDS_SPENT)
+        }
+        items = ("goods", "freight", "tax", "housing", "electricity")
+        paid_all = sum(spent.values()) + stats.get(HOUSEHOLDS_POWER, 0)
+        paid_all += stats.get(HOUSEHOLDS_HOUSING, 0)
+        assert paid_all == sum(flows.get(k, 0) for k in items), island.id
+        for good, paid in spent.items():
+            if good != retail:
+                assert paid <= stats.get(HOUSEHOLDS_RESERVED + good, 0), (island.id, good)
+        checked += 1
+        housing += stats.get(HOUSEHOLDS_HOUSING, 0)
+    assert checked > 0
+    assert housing > 0  # 住宅の資材の買いも数えている

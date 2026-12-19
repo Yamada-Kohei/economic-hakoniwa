@@ -57,6 +57,7 @@ from server.web import changes as changes_views
 from server.web import country as country_views
 from server.web import diplomacy as diplomacy_views
 from server.web import facility_page as facility_views
+from server.web import households as households_view
 from server.web import military as military_views
 from server.web import news as news_views
 from server.web import politics as politics_views
@@ -956,6 +957,21 @@ def fiscal(request, island_id: int):
             "bonds": reports.bond_rows(island, _currency(island), mine),
         }
     )
+
+
+@require_GET
+def households(request, island_id: int):
+    """家計のページ（W-346・UI-120）と同じ中身（島の持ち主だけ）: 家計の使う額の予定と使った額
+    （summary）、品目ごとの取り置いた額・使った額・預金に戻した額・指値の範囲・家計の買い注文と
+    買えた量・買えなかった量の分け（rows）。"""
+    island = get_object_or_404(m.Island, pk=island_id)
+    if not _mine(request, island):
+        return _json(
+            {"error": gettext("家計の買い物の中身は島の持ち主だけが見られます")}, status=403
+        )
+    turn, stats = display.latest_stats(island)
+    view = households_view.households_view(island, turn, stats, _currency(island))
+    return _json({"island": island.id, "stats_turn": turn, **view})
 
 
 @require_GET

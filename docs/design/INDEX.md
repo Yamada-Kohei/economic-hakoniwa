@@ -656,7 +656,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 118 個、うち仮の決まりの表にあるもの 0 個。
+決まり 119 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -778,7 +778,8 @@
 | UI-116 | 画面の数とリンクを読みやすくする（倭国さんの要望、掲示板 t/34 #12、まとめ t/36 の… | 決定 | tests/core/test_quantity_text.py、tests/server/test_screen_readability.py、tests/server/test_trade_overview.py |
 | UI-117 | 推移のグラフは、見出しの横の「グラフをたたむ」でたためる（倭国さんの要望、掲示板 t/25 #6… | 決定 | tests/server/test_screen_readability.py |
 | UI-118 | 送電線を引く画面の入口は、地図の「インフラの工事」で種類の「送電線」を選ぶ 1 つにする（倭国さ… | 決定 | tests/server/test_screen_readability.py |
-| UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_market_groups.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
+| UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
+| UI-120 | 経済の入口に持ち主だけの「家計」のタブを足し、家計の使う額の予定と使った額、品目ごとの買い物を見… | 決定 | tests/core/test_market_groups.py、tests/server/test_households_page.py |
 
 ## [12 確かめ方](12-checks.md)
 

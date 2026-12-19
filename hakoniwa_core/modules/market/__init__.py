@@ -214,6 +214,24 @@ FOOD_MERCHANT = "food_merchant"
 # 資本家階級の食料の取り分（家計に残る売りの量 × 層の人数の割合。財 → 量）。次のターンの生産の段が、
 # 電気代の前に手元に残す食べ物の額（owners_food_keep）を数えるのに使う
 OWNERS_FOOD_CAPS = "owners_food_caps"
+# island.scratch: 家計の買い注文の、財 → [取り置いた額, 一番低い指値, 一番高い指値]（W-346。家計の
+# 画面の記録だけ。_note_household_orders）
+HOUSEHOLD_ORDERS = "household_orders"
+# island.scratch: 家計が財ごとに払った額（代金・運賃・消費税。直売・屋台の小売りも。W-346 の
+# 記録だけ）
+HOUSEHOLD_SPENT = "household_spent"
+# 統計（W-346。家計の画面。記録だけで計算には使わない）: 使う額の予定（電気・小売りの代金・品物と
+# サービスの合計）、品物とサービスの予算、電気に払った額、住宅の資材に払った額（使う額の予定の外）、
+# 財ごとの取り置いた額と使った額、買えなかった分があった財の指値の範囲（一番低い・一番高い）。
+# 財ごとの額と指値は暮らしの買い物だけで、住宅の資材は入れない
+HOUSEHOLDS_PLANNED = "households.planned"
+HOUSEHOLDS_BUDGET = "households.budget"
+HOUSEHOLDS_POWER = "households.power"
+HOUSEHOLDS_HOUSING = "households.housing"
+HOUSEHOLDS_RESERVED = "households.reserved."
+HOUSEHOLDS_SPENT = "households.spent."
+HOUSEHOLDS_LIMIT_LOW = "households.limit_low."
+HOUSEHOLDS_LIMIT_HIGH = "households.limit_high."
 
 
 @dataclass
@@ -1603,6 +1621,7 @@ class Market(IslandStage):
             self._clear(island, ctx, good, books_by_good, official, persons, results, stale)
         self._retail(island, ctx, books_by_good, official, persons, results, stale)
         self._record_shortages(books_by_good, results, stale)
+        self._record_households(island, books_by_good, results)
         self._warehouse_results(island, ctx, books_by_good, results)
         # 国内で買い足した契約の分も、施設への払い出しと今夜の傷みの前に取り分ける
         traders.hold_for_contracts(island, defs, config, ctx.turn)
@@ -1703,6 +1722,7 @@ class Market(IslandStage):
         lot = lots.lot_of(ctx.config, ctx.defs.goods, good)
         if lot > 1:  # 1 つずつ数える財は 1 単位の倍で買う（MK-52）
             self._whole_buys(island, good, book, lot)
+        self._note_household_orders(island, good, book)
         held = (
             []
             if official.get(good)
@@ -1724,6 +1744,53 @@ class Market(IslandStage):
             book.buys[k] = buy
         books_by_good[good] = book
         self._contract_round(island, ctx, good, book, keep, held, results, stale)
+
+    @staticmethod
+    def _record_households(
+        island: IslandState, books_by_good: dict[str, Book], results: dict[str, auction.Result]
+    ) -> None:
+        """家計の画面の統計を残す（W-346。記録だけで計算には使わない）: 電気に払った額（生産の段の
+        電気の板寄せ）、財ごとの取り置いた額と使った額、家計の暮らしの買い注文に買えなかった分が
+        あった財の指値の範囲。住宅の資材に払った額は約定のところで足してある。"""
+        stats = island.stats
+        power = sum(island.scratch.get("household_power", {}).values())
+        if power:
+            stats[HOUSEHOLDS_POWER] = power
+        orders = island.scratch.get(HOUSEHOLD_ORDERS, {})
+        spent = island.scratch.get(HOUSEHOLD_SPENT, {})
+        for good in sorted(set(orders) | set(spent)):
+            reserved, low, high = orders.get(good, (0, None, None))
+            if reserved:
+                stats[HOUSEHOLDS_RESERVED + good] = reserved
+            if spent.get(good):
+                stats[HOUSEHOLDS_SPENT + good] = spent[good]
+            book, result = books_by_good.get(good), results.get(good)
+            if low is None or book is None or result is None:
+                continue
+            short = any(
+                order.quantity > (result.bought[k] if k < len(result.bought) else 0)
+                for k, (order, party) in enumerate(book.buys)
+                if party.kind == HOUSEHOLD and party.layer != "housing"
+            )
+            if short:
+                stats[HOUSEHOLDS_LIMIT_LOW + good] = low
+                stats[HOUSEHOLDS_LIMIT_HIGH + good] = high
+
+    @staticmethod
+    def _note_household_orders(island: IslandState, good: str, book: Book) -> None:
+        """家計の買い注文の取り置いた額と指値の範囲を、財ごとに残す（W-346。家計の画面の記録だけで、
+        計算には使わない）。取り置きを分け合う段（Party.pool）は、まとめて取り置いた頭の分だけ数える。
+        住宅の資材（使う額の予定の外で、財産の一部と住宅ローンで買う）は入れない。"""
+        plan = island.scratch.setdefault(HOUSEHOLD_ORDERS, {})
+        for order, party in book.buys:
+            if party.kind != HOUSEHOLD or party.layer == "housing" or order.quantity <= 0:
+                continue
+            row = plan.setdefault(good, [0, None, None])
+            if party.pool is None:
+                row[0] += party.reserved
+            if order.limit is not None:
+                row[1] = order.limit if row[1] is None else min(row[1], order.limit)
+                row[2] = order.limit if row[2] is None else max(row[2], order.limit)
 
     @staticmethod
     def _whole_buys(island: IslandState, good: str, book: Book, lot: int) -> None:
@@ -2222,6 +2289,8 @@ class Market(IslandStage):
             levy, subsidy = planning.split_gap(gap)  # 計画経済の島は取引税か価格の補助（PL-60）
             paid = island.scratch.setdefault(retail.PAID, {})
             paid[layer] = paid.get(layer, 0) + amount + gap
+            spent = island.scratch.setdefault(HOUSEHOLD_SPENT, {})  # 記録だけ（W-346）
+            spent[good] = spent.get(good, 0) + amount + gap
             funds.pay(island, payer, seller, amount - subsidy, "sale")
             funds.pay(island, payer, ledger.GOV, levy, "tax_consumption")
             planning.note_gap(island, levy, subsidy, seller, shop.id)
@@ -3797,6 +3866,10 @@ class Market(IslandStage):
                 )
                 budget = max(0, min(available, budget + extra))
             island.scratch.setdefault("household_budget", {})[layer] = budget
+            # 家計の画面の記録だけ（W-346）: 使う額の予定と、品物とサービスの予算
+            stats = island.stats
+            stats[HOUSEHOLDS_PLANNED] = stats.get(HOUSEHOLDS_PLANNED, 0) + planned_of[layer]
+            stats[HOUSEHOLDS_BUDGET] = stats.get(HOUSEHOLDS_BUDGET, 0) + budget
             share = persons[layer] / total_persons
             income = needs.real_income(island, config, planned, persons[layer])
             cap = round_money(planned * needs.necessity_share(config, income))
@@ -5666,6 +5739,13 @@ class Market(IslandStage):
             if buyer.kind == HOUSEHOLD:
                 number = seller.facility.id if seller.facility is not None else None
                 planning.note_gap(island, levy, short, entity, number)
+                # 記録だけ（W-346）: 暮らしの買い物は財ごとに、住宅の資材はまとめて
+                if buyer.layer == "housing":
+                    stats = island.stats
+                    stats[HOUSEHOLDS_HOUSING] = stats.get(HOUSEHOLDS_HOUSING, 0) + paid
+                else:
+                    spent = island.scratch.setdefault(HOUSEHOLD_SPENT, {})
+                    spent[good] = spent.get(good, 0) + paid
             (buyer.pool or buyer).reserved -= paid
             # 売り手の運賃は、いま受け取った代金から払う
             ledger.pay(island, seller.payer.entity, carrier, seller_freight, "freight")

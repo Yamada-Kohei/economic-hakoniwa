@@ -461,6 +461,11 @@ _EXTRA_STATS = [
     ("warehouse.food_refill", gettext_lazy("穀物の備蓄の買い足しに払った額（1ターン）"), "money"),
     ("banks.merged", gettext_lazy("銀行の合併（1ターン）"), ""),
     ("households.support", gettext_lazy("家計の支え合いで送ったお金（1ターン）"), "money"),
+    # 家計の画面（W-346・UI-120。持ち主だけに見せる）
+    ("households.planned", gettext_lazy("家計の使う額の予定（1ターン）"), "money"),
+    ("households.budget", gettext_lazy("家計の品物とサービスの予算（1ターン）"), "money"),
+    ("households.power", gettext_lazy("家計が電気に払った額（1ターン）"), "money"),
+    ("households.housing", gettext_lazy("家計が住宅の資材に払った額（1ターン）"), "money"),
     ("retail.need", gettext_lazy("家計の小売りの要る量（1ターン）"), "good:retail"),
     ("retail.sold", gettext_lazy("店の小売りの販売量（1ターン）"), "good:retail"),
     (
@@ -496,6 +501,10 @@ _GOODS_STATS = {
         gettext_noop("輸出の契約の分として作り手から国の倉庫へ移した{good}（1ターン）"),
         "good",
     ),
+    # 家計が品目ごとに注文に取り置いた額と使った額（運賃と消費税を含む。W-346・UI-120。持ち主
+    # だけ）。円グラフは頭の「家計が使った額・」をそろえて外し、品目の名前で出す
+    "households.reserved.": (gettext_noop("家計が取り置いた額・{good}"), "money"),
+    "households.spent.": (gettext_noop("家計が使った額・{good}"), "money"),
     # 品目ごとの輸出と輸入の額（W-72）。円グラフは頭の「輸出・」をそろえて外し、品目の名前で出す
     "export.": (gettext_noop("輸出・{good}"), "money"),
     "import.": (gettext_noop("輸入・{good}"), "money"),
@@ -733,6 +742,15 @@ PRIVATE_PREFIXES = (
     "warehouse.to_state.",
     "warehouse.food_refill",
     "trade.contract_reserved.",  # 契約の量は貿易の契約と同じく持ち主だけ（W-346）
+    # 家計の画面の記録（W-346・UI-120）は、市場の約定の相手と同じく持ち主だけ。家計の支え合い
+    # （households.support）は今までどおり誰にでも
+    "households.planned",
+    "households.budget",
+    "households.power",
+    "households.housing",
+    "households.reserved.",
+    "households.spent.",
+    "households.limit_",
 )  # 持ち主だけに見せる統計
 PUBLIC_MILITARY_STATS = ("military.soldiers",)  # 国全体の兵の数は誰にでも（MI-55）
 

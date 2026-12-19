@@ -362,6 +362,10 @@ table.goods tr.chosen td { background: #fff3e0; }
 table.money-table td { text-align: right; }
 table.money-table tr.group th { font-weight: bold; color: var(--fg); padding-top: 8px; }
 table.money-table tr.total th, table.money-table tr.total td { font-weight: bold; border-top: 1px solid var(--border); }
+/* 家計の画面（UI-120）: 使う額の予定の内訳を字下げする。品目ごとの表は列が多いので、見出しは折り返して幅を抑え、品目の名前と数は折り返さない */
+table.households-summary th.level-1 { padding-left: 1.5em; }
+table.households-table th { white-space: normal; }
+table.households-table td { white-space: nowrap; }
 tr.muted-row td { color: #6a7aa0; }
 table.report-table { font-size: 0.9em; }
 table.report-table td { white-space: nowrap; }

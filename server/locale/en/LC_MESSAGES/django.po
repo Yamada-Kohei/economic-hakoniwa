@@ -2098,6 +2098,10 @@ msgstr "\"Last year's total\" is the amount used last year (the last 12 turns); 
 msgid "「名前#秘密」と書くと、秘密から作った◆の印（トリップ）が付き、同じ秘密なら同じ印になります。秘密そのものは画面に出ません。"
 msgstr "Writing \"Name#secret\" attaches a ◆ mark (tripcode) made from the secret; the same secret gives the same mark. The secret itself does not appear on screen."
 
+#: server/templates/web/households.html:50
+msgid "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。"
+msgstr "\"Goods ran short\" is the quantity that could not be bought although the limit price reached the market price, because there were not enough goods (all of it when there were no sellers at all). \"Limit too low\" is the quantity that could not be bought because the limit price was below the market price. The household limit price is shown only for items where some could not be bought. Quantities are the same as the \"Households\" row on the item page."
+
 #: server/templates/web/help.html:3937
 msgid "「国のカード」の画面では、国旗・国名・首都・元首・人口・GDP・節目と地図を1枚の絵にして、PNGで保存できます。地図の見た目は「通常」と「季節の色（絵はがき）」から選べます。地図の画面の「書き出し」でも、地図だけの一枚絵を同じように保存できます。"
 msgstr "On the \"Country Card\" screen, you can combine the flag, country name, capital, head of state, population, GDP, milestones and map into a single picture and save it as a PNG. The map's look can be chosen from \"Normal\" and \"Seasonal colors (postcard)\". From \"Export\" on the map screen, you can also save a picture of the map alone in the same way."
@@ -5018,6 +5022,18 @@ msgstr "The month after the announcement, new shares are offered at a discount. 
 msgid "予告は当事国のどちらからでも出せます。出した予告は取り消せず、出し直しもできません。"
 msgstr "Notice can be given by either party country. Notice given cannot be withdrawn, nor can it be given again."
 
+#: server/web/households.py:150
+msgid "予定から電気と小売りの代金の分を除き、支え合いで受け取った額と飢えて崩した預金を足して、手元のお金までに抑えた額。品目ごとの注文はこの額から決める"
+msgstr "Planned spending minus electricity and retail, plus money received through Household Mutual Support and savings drawn when hungry, capped at the money on hand. Orders for each item are set from this amount"
+
+#: server/web/households.py:180
+msgid "予定より使わずに預金に残した額"
+msgstr "Left in deposits (spent less than planned)"
+
+#: server/web/households.py:182
+msgid "予定を超えて使った額（預金から）"
+msgstr "Spent beyond the plan (from deposits)"
+
 #: server/web/display.py:2403
 msgid "予算"
 msgstr "Budget"
@@ -5667,6 +5683,10 @@ msgstr "Dots of human figures appear on housing tiles. The number of dots increa
 msgid "住宅の段階が下がった"
 msgstr "Housing stage has dropped"
 
+#: server/web/households.py:191
+msgid "住宅の資材に払った額（予定の外）"
+msgstr "Paid for housing materials (outside the plan)"
+
 #: server/web/display.py:2687
 msgid "住宅への投資（1ターン）"
 msgstr "Investment in Housing (1 turn)"
@@ -5950,6 +5970,18 @@ msgstr "The amount used is twice as much for coal as for petroleum fuel. \"Cheap
 msgid "使う順番は、必需品とサービスを買った残りから、持っている車の燃料、自動車、ぜいたく品の順です。自動車を買うのは、燃料代を引いた残りの %(share)s%% までです。"
 msgstr "The order of use is: after buying necessities and services, fuel for cars owned, then cars, then luxuries, from what remains. Cars are bought only up to %(share)s%% of what remains after fuel costs."
 
+#: server/web/households.py:136
+msgid "使う額の予定"
+msgstr "Planned spending"
+
+#: server/web/households.py:184
+msgid "使う額の予定 − 電気 − 小売りの代金 − 品物とサービスに使った額"
+msgstr "Planned spending − electricity − retail − spent on goods and services"
+
+#: server/templates/web/households.html:63
+msgid "使う額の予定・品物とサービスの予算・電気（1ターン）"
+msgstr "Planned spending, budget for goods and services, electricity (1 turn)"
+
 #: server/templates/accounts/api_keys.html:39
 msgid "使える"
 msgstr "Can Be Used"
@@ -5966,6 +5998,14 @@ msgstr "Used"
 msgid "使った国には大きな違反と信用の傷が記録されます。"
 msgstr "The country that used it is recorded with a major violation and a stain on its credit."
 
+#: server/templates/web/households.html:29
+msgid "使った額"
+msgstr "Spent"
+
+#: server/templates/web/households.html:65
+msgid "使った額の内訳（1ターン）"
+msgstr "Spending breakdown (1 turn)"
+
 #: server/web/reports.py:515
 msgid "使った額・{name}"
 msgstr "Amount Used / {name}"
@@ -5977,6 +6017,14 @@ msgstr "Using %(b)s tons; free %(f)s tons"
 #: server/templates/web/fx.html:48
 msgid "使っている外国の通貨はまだありません。貿易圏に入る（決済通貨がほかの国の通貨のとき）か、ほかの国の通貨で契約を結ぶと、その通貨とのレートが決まります。"
 msgstr "There are no foreign currencies in use yet. If you join a trade bloc (when the settlement currency is another country's currency) or conclude a contract in another country's currency, the rate with that currency is set."
+
+#: server/web/households.py:171
+msgid "使わずに預金に戻した額"
+msgstr "Returned to deposits unused"
+
+#: server/templates/web/households.html:16
+msgid "使わなかった取り置き（買えなかった分と、指値より安く買えた分）は、そのターンのうちにほかの品目には回さず預金に戻り、次のターンからの使う額（財産の一定の割合）に入ります。小売りだけは、店で買えなかった分を直売・屋台で割高に買います。"
+msgstr "Reserved money that was not used (what could not be bought, and what was bought below the limit price) is not moved to other items within the turn: it goes back to deposits and becomes part of the amount to spend from the next turn on (a fixed share of wealth). Only for retail, what could not be bought at shops is bought at direct sales and stalls at a higher price."
 
 #: server/templates/web/help_ai.html:274
 msgid "使わなくなった AI の鍵も取り消しておきます。鍵の一覧の「最後に使ったターン」で、使われているかが分かります。"
@@ -7834,6 +7882,14 @@ msgstr "Cancel"
 msgid "取り立て"
 msgstr "Requisition"
 
+#: server/web/households.py:173
+msgid "取り置いたのに払わなかった分（買えなかった分と、指値より安く買えた分）。そのターンのうちにほかの品目には回さない"
+msgstr "Money reserved but not paid (what could not be bought, and what was bought below the limit price). It is not moved to other items within the turn"
+
+#: server/templates/web/households.html:29
+msgid "取り置いた額"
+msgstr "Reserved"
+
 #: server/templates/web/help.html:1271
 msgid "取り置きの見積もりと予算の枠"
 msgstr "Set-Aside Estimates and Budget Allowance"
@@ -8449,6 +8505,22 @@ msgstr "Facilities that can make an out-of-stock item may review it without wait
 msgid "品切れの財を作れる民営の施設は、作り方の見直しの順番を待たずに毎ターン見直します。農場が作付けを替えても、蒔き直した畑は育つまで収穫できません。"
 msgstr "Private facilities that can make an out-of-stock good review their production method every turn without waiting for the review order. Even if a farm changes its crop, a replanted field cannot be harvested until it grows."
 
+#: server/templates/web/households.html:31
+msgid "品物が足りなかった"
+msgstr "Goods Ran Short"
+
+#: server/web/households.py:165
+msgid "品物とサービスに使った額"
+msgstr "Spent on goods and services"
+
+#: server/web/households.py:148
+msgid "品物とサービスの予算"
+msgstr "Budget for goods and services"
+
+#: server/web/households.py:157
+msgid "品物とサービスの注文に取り置いた額"
+msgstr "Reserved for orders of goods and services"
+
 #: server/templates/web/help.html:2138
 msgid "品物の援助は、届くと受け取る国の市場で売りに出され、倉庫に備蓄する扱いにはなりません。"
 msgstr "Aid in goods, when it arrives, is put up for sale in the receiving country's market and is not treated as stockpiled in a warehouse."
@@ -8457,6 +8529,10 @@ msgstr "Aid in goods, when it arrives, is put up for sale in the receiving count
 msgid "品物を売る働きは別の品目「小売り」です。家計は電力と町を育てる資材を除き、品物と一緒に小売りを買います。"
 msgstr "The work of selling goods is a separate item, \"Retail\". Households buy Retail together with goods, except for electricity and materials that grow towns."
 
+#: server/templates/web/households.html:29
+msgid "品目"
+msgstr "Item"
+
 #: server/templates/web/help.html:1221
 msgid "品目「サービス」は飲食・理美容・娯楽・修理などのその場の働きです。蓄えたり輸出したりできません。"
 msgstr "The item \"Services\" is on-the-spot work such as food and drink, hairdressing, entertainment, and repairs. It cannot be stored or exported."
@@ -8464,6 +8540,14 @@ msgstr "The item \"Services\" is on-the-spot work such as food and drink, hairdr
 #: server/templates/web/help.html:1200
 msgid "品目ごとに、買いたい量より売りに出た量が足りない分が、買いたい量の %(share)s%% 以上あるターンを、品不足のターンと数えます。"
 msgstr "For each item, a turn in which the amount offered for sale fell short of the amount wanted by at least %(share)s%% of the amount wanted is counted as a shortage turn."
+
+#: server/web/households.py:159
+msgid "品目ごとに「量 × 指値」で取り置いた額。どの値段で約定しても払えるように指値で数えるので、予算より多くなることがある"
+msgstr "Reserved per item as quantity × limit price. It is counted at the limit price so that any deal price can be paid, so it can be more than the budget"
+
+#: server/templates/web/households.html:64
+msgid "品目ごとに使った額（1ターン）"
+msgstr "Spending per item (1 turn)"
 
 #: server/templates/web/help_start.html:84
 msgid "品目ごとの作った量・使った量・輸出入と、止まった工場が待っている物。どの品目が何の材料になるかは"
@@ -8476,6 +8560,10 @@ msgstr "Amounts produced, used, exported and imported per item, and what stopped
 #: server/templates/web/help.html:950
 msgid "品目ごとの比重は「好みの重み ×（質を加味した栄養あたりの値段 ÷ 売りに出ている品目のうち最も安い値段）の −%(e)s 乗」です。"
 msgstr "The weight of each item is \"preference weight × (price per quality-adjusted nutrition ÷ the cheapest price among items on sale) to the power of −%(e)s\"."
+
+#: server/templates/web/households.html:24
+msgid "品目ごとの買い物"
+msgstr "Purchases by Item"
 
 #: server/templates/web/help.html:970
 msgid "品目ごとの購入量は、売りに出た量のうち家計の取り分を上限とします。"
@@ -9965,6 +10053,10 @@ msgstr "For an item not put up for sale, its \"amount wanted\" is counted with t
 msgid "売りに出ていない品目の買いたい量"
 msgstr "Amount Wanted for Items Not Put Up for Sale"
 
+#: server/templates/web/households.html:17
+msgid "売りに出ていない品目や、売りに出ている量を超える分に使うはずだった額は、注文を出す前に、品目によってほかの品目に回すか、注文に入れずに預金に残します（この額は表には出ません）。住宅の資材は使う額の予定の外で、財産の一部と住宅ローンで買います。株の売買の手数料は入れていません。"
+msgstr "Money meant for items that are not on sale, or for more than is on sale, is settled before ordering: depending on the item it is moved to other items or kept in deposits without being ordered (this amount is not shown in the tables). Housing materials are outside planned spending and are bought with part of wealth and mortgages. Fees for trading shares are not included."
+
 #: server/templates/web/help.html:1019
 msgid "売りに出ていない月は、買いたい量が記録され、作り手や商社を呼ぶ合図になります。"
 msgstr "In a month when it is not put up for sale, the amount wanted is recorded and becomes a signal calling producers and trading companies."
@@ -10910,6 +11002,18 @@ msgstr "Households"
 msgid "家計がサービスに使うのは、必需品を買った残りの一部です。所得が増えるとその割合が増え、ふだんは残りの4割ほど、実質の使う額が倍になるごとに5ポイントずつ増えて、25%%から60%%の間で動きます。"
 msgstr "What households spend on services is part of what remains after buying necessities. As income grows that share grows; usually about 40%% of the remainder, increasing by 5 points each time the real amount spent doubles, moving between 25%% and 60%%."
 
+#: server/web/reports.py:453
+msgid "家計が住宅の資材に払った額（1ターン）"
+msgstr "Households' spending on housing materials (1 turn)"
+
+#: server/web/reports.py:492
+msgid "家計が使った額・{good}"
+msgstr "Household spending / {good}"
+
+#: server/web/reports.py:491
+msgid "家計が取り置いた額・{good}"
+msgstr "Household reservations / {good}"
+
 #: server/web/reports.py:385
 msgid "家計が持つ自動車"
 msgstr "Automobiles Held by Households"
@@ -10917,6 +11021,10 @@ msgstr "Automobiles Held by Households"
 #: server/templates/web/help.html:3080
 msgid "家計が買った量 ×（小売 − 卸）は、プラスなら取引税として国庫に入り、マイナスなら価格の補助として国庫が売り手に払います（市場の段の終わりに差し引き）。"
 msgstr "Amount households bought × (retail − wholesale) goes into the treasury as a transaction tax if positive, and if negative the treasury pays the seller as a price subsidy (netted at the end of the market stage)."
+
+#: server/web/reports.py:452
+msgid "家計が電気に払った額（1ターン）"
+msgstr "Households' spending on electricity (1 turn)"
 
 #: server/web/overview.py:645
 msgid "家計が電気料金を払えず、要る電気の {percent}% を使えていません"
@@ -10929,6 +11037,18 @@ msgstr "Households cannot pay their electricity bills and are conserving power (
 #: server/templates/web/help.html:275
 msgid "家計と施設の預金は銀行が預かります（下の「金融と企業」を参照）。国営の施設は、国庫直轄（売上も費用も国庫）か独立採算かを命令で選べます（地図で施設のマスを選択し「国営施設の会計方式の変更」）。"
 msgstr "Household and facility deposits are held by banks (see \"Finance and Firms\" below). State facilities can choose by order between direct treasury control (sales and costs both to the treasury) and independent accounting (select a state facility tile on the map and use \"Change Accounting Method of State Facilities\")."
+
+#: server/templates/web/households.html:8
+msgid "家計のお金"
+msgstr "Household Money"
+
+#: server/web/reports.py:450
+msgid "家計の使う額の予定（1ターン）"
+msgstr "Households' planned spending (1 turn)"
+
+#: server/web/reports.py:451
+msgid "家計の品物とサービスの予算（1ターン）"
+msgstr "Households' budget for goods and services (1 turn)"
 
 #: server/web/reports.py:449
 msgid "家計の小売りの要る量（1ターン）"
@@ -10945,6 +11065,10 @@ msgstr "Each household layer builds two menus from the nutrition it needs each m
 #: server/templates/web/help.html:921
 msgid "家計の層は、毎月要る栄養（層の人数 × 1人1か月に食べる量）を、穀物・魚・肉・食品の4品目に分けて購入します。"
 msgstr "Household groups buy the nutrition needed each month (group population × amount eaten per person per month) divided among 4 items: grain, fish, meat, and food."
+
+#: server/templates/web/households.html:30
+msgid "家計の指値"
+msgstr "Household Limit Price"
 
 #: server/templates/web/help.html:420
 msgid "家計の支え合い: 仕事のない家計が食べ物を買いきれないとき、働いている家計（一般と技術者）が、可処分所得の1割までを上限に、足りない分を所得の割合で分けて送ります。受けたお金は食べ物に先に使います。"
@@ -10970,6 +11094,19 @@ msgstr "Household Menu (how food is bought)"
 msgid "家計の生産"
 msgstr "Household Production"
 
+#: server/templates/web/households.html:19
+#: server/templates/web/households.html:52
+msgid "家計の記録はまだありません。次のターンの更新から残ります。"
+msgstr "There are no household records yet. They will be kept from the next turn's update."
+
+#: server/web/views.py:319
+msgid "家計の買い物の中身は、島の持ち主だけが見られます。"
+msgstr "Only the island's owner can see what households buy."
+
+#: server/web/api.py:970
+msgid "家計の買い物の中身は島の持ち主だけが見られます"
+msgstr "Only the island's owner can see what households buy"
+
 #: server/templates/web/help.html:3062
 msgid "家計の買い物（食料・衣料・ぜいたく品・サービス・小売り・電気）は小売の値段で払い、消費税はかかりません。"
 msgstr "Household shopping (food, clothing, luxury goods, services, retail, electricity) is paid at retail prices, and no consumption tax applies."
@@ -10985,6 +11122,10 @@ msgstr "Households first buy necessities (electricity, food, clothing), allocate
 #: server/templates/web/help.html:126
 msgid "家計は、仕事のある労働者階級・失業している家計・技術者・資本家階級に分けて数えます。"
 msgstr "Households are counted divided into the working labor class, unemployed households, engineers, and the capitalist class."
+
+#: server/templates/web/households.html:15
+msgid "家計は、所得と財産（預金を含む）から、そのターンに使う額の予定を決めます。品物とサービスは、品目ごとに「量 × 指値」のお金を取り置いて注文し、約定した値段で買えた分だけ払います（運賃と消費税を含む）。"
+msgstr "Households set the amount they plan to spend each turn from their income and wealth (including deposits). For goods and services they reserve quantity × limit price for each item when ordering, and pay only for what they manage to buy, at the deal price (including freight and consumption tax)."
 
 #: server/templates/web/help.html:1500
 msgid "家計は、預金の5%%までを毎ターン、金利が高く危なくない銀行へ移します。"
@@ -11005,6 +11146,10 @@ msgstr "Rations to households are up to the same amount per person, not by amoun
 #: server/web/reports.py:1372
 msgid "家計（{layer}）"
 msgstr "Households ({layer})"
+
+#: server/web/mcp.py:255
+msgid "家計（持ち主だけ。使う額の予定・電気・小売りの代金・品物とサービスの予算・注文に取り置いた額・使った額・使わずに預金に戻した額と予定との差 summary、品目ごとの取り置いた額 reserved・使った額 spent・預金に戻した額 returned（小売りは直売・屋台に回すので null）・市場の値段 price・家計の指値の範囲 limits（買えなかった分があった品目だけ）・家計の買い注文 ordered・買えた量 bought・買えなかった量のうち品物が足りなかった量 short と指値が届かなかった量 below の rows。使わなかった取り置き（買えなかった分と指値より安く買えた分）は、そのターンのうちにほかの品目には回さず預金に戻る）"
+msgstr "Households (owner only. summary: planned spending, electricity, retail, the budget for goods and services, the amount reserved for orders, the amount spent, the amount returned to deposits unused, and the difference from the plan; rows: for each item, reserved, spent and returned (the amounts reserved for orders, spent, and returned to deposits; returned is null for retail, whose unbought share goes to direct sales and stalls), the market price price, the range of household limit prices limits (only for items where some could not be bought), household buy orders ordered, the quantity bought, and of what could not be bought, the quantity for which goods ran short short and the quantity for which the limit price was too low below. Reserved money that was not used (what could not be bought and what was bought below the limit price) is not moved to other items within the turn but goes back to deposits)"
 
 #: server/templates/web/help.html:818
 msgid "寒冷の島は、家庭で使う電力が多くなります。"
@@ -11079,6 +11224,10 @@ msgstr "Retail cannot be made cheaper than a set ratio of the wholesale price (3
 #: server/templates/web/help.html:1227
 msgid "小売り"
 msgstr "Retail"
+
+#: server/web/households.py:142
+msgid "小売りの代金に払った額"
+msgstr "Paid for retail"
 
 #: server/web/display.py:2157
 msgid "小売を据え置く財 {held}"
@@ -11628,6 +11777,10 @@ msgstr "Goods put on the market are sold each turn at the island's current price
 msgid "市場に食料があっても、お金のない家計は買えません。物が足りないのか、家計の所得が足りないのかを確かめます。"
 msgstr "Even if there is food on the market, households without money cannot buy it. Check whether goods are lacking, or household income is lacking."
 
+#: server/templates/web/households.html:30
+msgid "市場の値段"
+msgstr "Market Price"
+
 #: server/web/overview.py:445
 msgid "市場の売りが足りず買えません"
 msgstr "Cannot buy: the market does not have enough for sale"
@@ -11916,6 +12069,10 @@ msgstr "Floor space is added only when there is a facility short of labor in com
 #: server/web/reports.py:453
 msgid "店で買いきれず直売・屋台で買った小売り（1ターン）"
 msgstr "Retail bought at direct sales or stalls because shops ran out (1 turn)"
+
+#: server/web/households.py:144
+msgid "店と直売・屋台に払った額"
+msgstr "Paid to shops and to direct sales and stalls"
 
 #: server/templates/web/facilities.html:86
 msgid "店の場所"
@@ -12674,6 +12831,10 @@ msgstr "Things That Do Not Return Even If Returned"
 msgid "所得"
 msgstr "Income"
 
+#: server/web/households.py:138
+msgid "所得と財産から決めた、このターンに使うつもりの額"
+msgstr "The amount households plan to spend this turn, set from income and wealth"
+
 #: server/templates/web/help.html:943
 msgid "所得には1人あたりの実質の消費支出（物価指数で割った額）を用い、必需品の支出上限と同じ物差しで測ります。"
 msgstr "Income uses real consumption spending per person (the amount divided by the price index), measured with the same measure as the spending cap for necessities."
@@ -13039,6 +13200,10 @@ msgstr "Amount to Hold (Imports)"
 #: server/templates/web/help.html:2753
 msgid "指を置く（スマホは押す）と元の書き込みが浮き出ます。"
 msgstr "Placing a finger (on a phone, tapping) makes the original post pop up."
+
+#: server/templates/web/households.html:31
+msgid "指値が届かなかった"
+msgstr "Limit Too Low"
 
 #: server/templates/web/help.html:1366
 msgid "指定が重なれば、率は合計されます。"
@@ -17406,6 +17571,10 @@ msgstr "Cannot convert"
 msgid "直売・屋台の小売りの売上（1ターン）"
 msgstr "Sales from direct sales and stall retail (per turn)"
 
+#: server/templates/web/households.html:38
+msgid "直売・屋台へ"
+msgstr "To direct sales and stalls"
+
 #: server/templates/web/help_fx.html:43
 msgid "直接は売り買いしない国の通貨のレートは、両方の国が使っている通貨を通して計算した目安です。"
 msgstr "Exchange rates for currencies of countries that do not trade directly are a guide calculated through a currency both countries use."
@@ -18110,6 +18279,10 @@ msgstr "About {months} months' worth"
 #: server/web/display.py:2852
 msgid "約定"
 msgstr "Trade executed"
+
+#: server/web/households.py:167
+msgid "約定した値段で払った額。運賃と消費税を含む"
+msgstr "Paid at the deal price, including freight and consumption tax"
 
 #: server/templates/web/trade_blocs.html:30
 msgid "約定した量"
@@ -20341,6 +20514,10 @@ msgstr "To the finance screen"
 #: server/web/mcp.py:251
 msgid "財政（国庫の収入と支出・予算・税率・国債の一覧）"
 msgstr "Finance (the treasury's revenue and spending, the budget, tax rates, and the list of government bonds)"
+
+#: server/web/households.py:193
+msgid "財産の一部と住宅ローンで払う手入れと床を足す資材。品目の表には入れない"
+msgstr "Materials for upkeep and added floor space, paid from part of wealth and mortgages; not included in the item table"
 
 #: server/templates/web/terms.html:60
 msgid "責任"
@@ -23209,6 +23386,10 @@ msgstr "A method using Electronics reduces factory manpower and can raise growth
 msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
 msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
 
+#: server/web/households.py:140
+msgid "電気に払った額"
+msgstr "Paid for electricity"
+
 #: server/web/overview.py:679
 msgid "電気の公定価格を下げる・失業手当を出す"
 msgstr "Lower the official electricity price / pay unemployment benefits"
@@ -23322,6 +23503,10 @@ msgstr "Deposits are placed only with banks whose capital adequacy ratio is at o
 #: server/templates/web/facilities.html:18
 msgid "預金"
 msgstr "Deposit"
+
+#: server/templates/web/households.html:29
+msgid "預金に戻した額"
+msgstr "Returned to Deposits"
 
 #: server/templates/web/help.html:1497
 msgid "預金の乗り換えと取り付け"
