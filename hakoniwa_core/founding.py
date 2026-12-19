@@ -473,7 +473,7 @@ def place_start(
         stock.add(island.warehouse, good, qty, turn, defs.goods)
     # 国の穀物の備蓄（economy/reserve.py）
     reserve.stock_up(island, defs, config, turn)
-    _prime_inputs(island, defs, config)
+    _prime_inputs(island, defs, config, turn)
 
 
 FIT_MAX = 10  # fit を書いた施設を置く数の上限の既定（start_island.yaml の max）
@@ -534,11 +534,17 @@ def _fits(
     return supply > 0 and need > 0 and need >= supply * share
 
 
-def _prime_inputs(island: IslandState, defs: Defs, config: GameConfig) -> None:
+def _prime_inputs(island: IslandState, defs: Defs, config: GameConfig, turn: int = 0) -> None:
     """初めの施設に、最初のターンに全力で動ける分の投入財を倉庫から渡しておく。発電所は燃料を
-    founding.power_fuel_turns ターン分（民営の発電所は国の倉庫から買えないため）。"""
+    founding.power_fuel_turns ターン分（民営の発電所は国の倉庫から買えないため）。
+
+    founding.carried_inputs に書いた投入財（財ごとのターン数）を使う施設は、その投入財をその
+    ターン数分、倉庫を通さずに自分の在庫として持つ（PO-73。寒い島の化学繊維の繊維工場の化学品:
+    建国のときは世界のどこでも作っていない）。0 の財は持たない（既定は 0 で切）。
+    """
     power = config.get("power.good")
     fuel_turns = config.get("founding.power_fuel_turns")
+    carried = config.get("founding.carried_inputs") or {}
     for f in island.facilities:
         recipe = fac.recipe_of(defs, f)
         turns = fuel_turns if power in recipe["outputs"] else 1
@@ -546,6 +552,10 @@ def _prime_inputs(island: IslandState, defs: Defs, config: GameConfig) -> None:
             if good != power:
                 batches = stock.take_batches(island.warehouse, good, qty * turns)
                 stock.put_batches(f.stock, good, batches)
+        for good, carry in sorted(carried.items()):
+            qty = recipe["inputs"].get(good, 0)
+            if qty and carry > 0:
+                stock.add(f.stock, good, qty * carry, turn, defs.goods)
 
 
 def _start_site(
