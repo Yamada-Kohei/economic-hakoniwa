@@ -14,6 +14,7 @@ import dataclasses
 
 import pytest
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import OWNERS, household
 from hakoniwa_core.economy.households import food_cost
@@ -207,3 +208,52 @@ def test_kept_on_grid_counts_only_what_each_grid_cut():
     for avail, wanted, keep in ((1000, 500, 400), (500, 800, 400), (300, 200, 400), (0, 100, 50)):
         old = min(wanted, avail) - min(wanted, max(0, avail - keep))
         assert _kept_on_grid(0, avail, wanted, keep) == old
+
+
+def test_kept_on_grid_when_the_cash_is_below_the_keep_from_the_start():
+    """境目（ネオンの確かめ #9617）: 初めから手元のお金 300 が残す額 400 に届かず、送電網 3 つが
+    それぞれ 200 を頼む。どの網でも買えず取り置きが戻るので使えるお金は 300 のまま、削った額は
+    200・100・0 で、和は手元のお金 300（残す額 400 や頼んだ額の和 600 ではない）。"""
+    from hakoniwa_core.modules.production import _kept_on_grid
+
+    done, cuts = 0, []
+    for _ in range(3):
+        cut = _kept_on_grid(done, 300, 200, 400)
+        cuts.append(cut)
+        done += cut
+    assert cuts == [200, 100, 0]
+    assert done == 300
+
+
+@pytest.mark.parametrize("curve", [False, True])
+@pytest.mark.parametrize("short", [False, True])
+def test_two_grids_cut_no_more_than_the_cash_and_the_keep(game, base, monkeypatch, curve, short):
+    """送電網が 2 つの島を生産の段に通す（ネオンの確かめ #9617）: 2 つ目の網の分を足しても、削った額
+    （power.owners_keep_food）は手元のお金と残す額を超えない。島の住宅を半分ずつ 2 つの網に分け、
+    手元のお金はちょうど残す額か、切で払う電気代の 4 分の 1（1 つの網の頼む額にも届かない。前の網で
+    削った分を持ち回らなければ、2 つの網で手元のお金の 2 倍を削ったと数える）。"""
+    housing = fac.housing_kind(game.config)
+    grids = Production.__dict__["_grids"].__func__
+    split_used = []
+
+    def split(island, defs):
+        grid_of = grids(island, defs)
+        homes = sorted((f.x, f.y) for f in island.facilities if f.kind == housing and fac.on_map(f))
+        cut = homes[len(homes) // 2]
+        out = {pos: g * 2 + (pos >= cut) for pos, g in grid_of.items()}
+        split_used.append({out[pos] for pos in homes})
+        return out
+
+    monkeypatch.setattr(Production, "_grids", staticmethod(split))
+    _, food, _ = produce(game, base, settings(game, False, curve), 0)
+    plenty = 100 * food
+    _, _, after_off = produce(game, base, settings(game, False, curve), plenty)
+    bill = food + plenty - after_off  # 切で払う電気代（2 つの網の和）
+    assert bill > 0
+    extra = bill // 4 - food if short else 0
+    on, keep, after_on = produce(game, base, settings(game, True, curve), extra)
+    assert all(len(used) >= 2 for used in split_used)  # 住宅が 2 つの網にある
+    cash = keep + extra
+    cut = on.stats["power.owners_keep_food"]
+    assert 0 < cut <= min(cash, keep)
+    assert after_on == cash  # 残す額に届かない手元のお金は電気に使わない
