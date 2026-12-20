@@ -733,14 +733,13 @@ class OtherCurrencies:
           預けた currency の請求（FX-83）がある貸し手は、元本を自国の通貨では受け取らない（商社の
           預かりは外貨だけで、自国の通貨では戻せない）。
         - 留守の発行した国（貸し手 = 発行した国。最後の手で作って貸した分）は、自分では圏に入れない
-          ので、どの外貨でも値打ちを出せれば受け取る。値打ちは国際収支と同じ見方（組のレートがあれば
-          そのレート、なければ共通の通貨を通した値。balance.value_of）。"""
+          ので、どの外貨でも値打ちを出せれば受け取る（_pair_rate）。"""
         world = self.world
         lender = world.islands.get(lender_id)
         if lender is None or not lender.has_economy:
             return None
         if lender_id == currency:
-            paid = fxrates.cross(world, lender, paid_in)
+            paid = _pair_rate(world, lender, paid_in)
             return (BASIS, paid) if paid is not None and paid > 0 else None
         settles = self._settles.get(lender_id)
         if settles is None:
@@ -831,6 +830,12 @@ class OtherCurrencies:
         balance.value_of と同じ）。"""
         world = self.world
         lender = world.islands[lender_id]
+        if lender_id == currency and not fxrates.has_rate(lender, paid_in):
+            # 留守の発行した国が、組のレートのない外貨を初めて受け取る: 換えたレートを、その組の
+            # 初めのレートとして置く（置かないと、ターンの終わりの評価は 1 対 1 になり、次の
+            # ターンからは為替の段が置く初めのレート〔賃金の比〕で換えることになって、換え方が
+            # 跳ねる。ネオンの見直し #9608）
+            fxrates.rates(lender)[str(paid_in)] = rates[1]
         value = spent * rates[1] // BASIS  # 貸し手の通貨に直した、受け取った外貨の値打ち
         fxmoney.transfer(
             world,
@@ -866,6 +871,18 @@ class OtherCurrencies:
         ):
             row = island_state(island).setdefault(table, {}).setdefault(str(currency), {})
             row[str(other)] = row.get(str(other), 0) + amount
+
+
+def _pair_rate(world: WorldState, island: IslandState, currency: int) -> int | None:
+    """FX-104: 島から見た通貨 currency の 1 単位の値打ち（島の通貨 × BASIS）。組のレートがあれば
+    そのレート、なければ相手の島にあるこの組のレートの逆数（同じ組のレートは 1 つ。fx.ensure と
+    同じ）、それもなければ共通の通貨を通した値（fx.cross）。出せなければ None。"""
+    if fxrates.has_rate(island, currency):
+        return fxrates.rate(island, currency)
+    there = world.islands.get(currency)
+    if there is not None and fxrates.has_rate(there, island.id):
+        return fxrates.inverse(fxrates.rate(there, island.id))
+    return fxrates.cross(world, island, currency)
 
 
 def _needed(rates: tuple[int, int], amount: int) -> int:

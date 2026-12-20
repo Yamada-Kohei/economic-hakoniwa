@@ -254,20 +254,31 @@ def test_issuer_room_comes_back_when_the_owner_returns(on):
     assert swap.issued_out(issuer) == 0
 
 
-@pytest.mark.parametrize("valued", ["own rate", "cross rate", "none"])
-def test_an_absent_issuer_outside_every_other_bloc_takes_any_currency_it_can_value(on, valued):
-    """留守の発行国は自分では圏に入れないので、ほかの圏に入っていなくても、借り手の余ったどの外貨
-    でも、値打ちを出せれば受け取る（組のレートか、共通の通貨を通した値。ネオンの見直し #9587）。
-    値打ちを出せない外貨は受け取らない。"""
-    world = _world(on)
+def _issuer_alone(world, valued):
+    """発行国を Z の圏だけに残し、W の値打ちの出し方を valued にする（どれでも 1 W = 0.5 Z）。"""
     w_bloc = next(b for b in blocs.blocs(world) if b["currency"] == W)
-    w_bloc["members"].remove(Z)  # 発行国は Z の圏だけ
+    w_bloc["members"].remove(Z)
     issuer = world.islands[Z]
     if valued != "own rate":
         del fxrates.rates(issuer)[str(W)]
-    if valued == "cross rate":  # 1 B = 1 Z、1 B = 2 W なので、1 W = 0.5 Z（組のレートと同じ）
+    if valued == "cross rate":  # 1 B = 1 Z、1 B = 2 W なので、1 W = 0.5 Z
         fxrates.rates(issuer)[str(B)] = BASIS
         fxrates.rates(world.islands[W])[str(B)] = 2 * BASIS
+    if valued == "other side":  # W の島にこの組のレート 1 Z = 2 W がある（共通の通貨なら 0.25）
+        fxrates.rates(world.islands[W])[str(Z)] = 2 * BASIS
+        fxrates.rates(issuer)[str(B)] = BASIS
+        fxrates.rates(world.islands[W])[str(B)] = 4 * BASIS
+    return issuer
+
+
+@pytest.mark.parametrize("valued", ["own rate", "cross rate", "other side", "none"])
+def test_an_absent_issuer_outside_every_other_bloc_takes_any_currency_it_can_value(on, valued):
+    """留守の発行国は自分では圏に入れないので、ほかの圏に入っていなくても、借り手の余ったどの外貨
+    でも、値打ちを出せれば受け取る（ネオンの見直し #9587）。値打ちは、組のレート、相手の島にある
+    この組のレートの逆数（同じ組のレートは 1 つ。共通の通貨より先）、共通の通貨を通した値の順
+    （#9608）。値打ちを出せない外貨は受け取らない。"""
+    world = _world(on)
+    issuer = _issuer_alone(world, valued)
     dues = _dues(on, world)
     swap.service(world, on.config)
 
@@ -279,9 +290,32 @@ def test_an_absent_issuer_outside_every_other_bloc_takes_any_currency_it_can_val
         assert str(Z) not in row
         assert _w(world, Z) == 2 * dues[Z] + 2 * FROM_ISSUER
         assert swap.issued_out(issuer) == FROM_ISSUER
-        # 発行国の帳簿の値打ちと国際収支は、同じ見方（1 W = 0.5 Z）
+        # 発行国の帳簿の値打ちと国際収支は、同じ見方（1 W = 0.5 Z）。換えたレートが組のレートになる
         assert fxmoney.holdings(issuer)[ledger.CB][str(W)][1] == dues[Z] + FROM_ISSUER
+        assert fxrates.rate(issuer, W) == BASIS // 2
     assert str(L) not in row  # 圏の貸し手 2 は W の圏にいるので、W で返す
+    _balanced(world)
+
+
+def test_an_absent_issuer_keeps_the_rate_it_was_first_paid_at(on):
+    """組のレートのない W を初めて受け取った留守の発行国は、換えたレートをその組の初めのレートと
+    して置く。次のターンの為替の段（fx.ensure）が賃金の比のレートを置かず、2 ターン目も同じレートで
+    換える（ネオンの見直し #9608）。"""
+    world = _world(on, held=100_000)
+    issuer = _issuer_alone(world, "cross rate")
+    swap.service(world, on.config)
+    assert fxrates.rate(issuer, W) == BASIS // 2
+    assert 0 < swap.owed(world.islands[B])[str(Z)][str(Z)] < FROM_ISSUER  # 一部だけ返した
+    assert fxrates.initial_rate(issuer, world.islands[W]) != BASIS // 2  # 賃金の比は違う
+
+    fxrates.ensure(world, issuer, W)  # 次のターンの為替の段（持っている通貨の組を置く）
+    _give(world, B, W, 1_000_000)
+    for island in world.islands.values():
+        island.scratch.pop(balance.KEY, None)
+    swap.service(world, on.config)
+    assert str(Z) not in swap.owed(world.islands[B]).get(str(Z), {})
+    repaid = island_state(issuer)[swap.REPAID_OTHER_LENT][str(Z)][str(B)]
+    assert 0 <= _w(world, Z) - 2 * repaid <= 4  # 2 ターンとも 1 W = 0.5 Z（端数の切り上げだけ）
     _balanced(world)
 
 
