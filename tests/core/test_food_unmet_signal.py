@@ -11,21 +11,28 @@ from types import SimpleNamespace
 
 import pytest
 
-from hakoniwa_core.economy import GENERAL, freight, funds, household, retail
+from hakoniwa_core.economy import GENERAL, Payer, facility_entity, freight, funds, household, retail
 from hakoniwa_core.economy.prices import initial_prices, unit_floor
 from hakoniwa_core.market import auction
+from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.market import (
     CLEARING,
+    FACILITY,
     FOOD_UNPLACED_LIMIT,
+    FOOD_UNPLACED_SPARE,
+    HOUSEHOLD,
+    Book,
     FoodMenu,
     Market,
+    Party,
     food_orders,
     food_prefs,
     food_unmet,
+    held_back_buys_leftover,
 )
 from hakoniwa_core.modules.population import FED, HUNGER
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, WorldState
-from hakoniwa_core.units import QUANTITY_SCALE, to_basis
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, to_basis
 from tests.core.test_finance import context, island_of
 from tests.core.test_finance import game as game  # noqa: F401
 from tests.core.test_finance import warmed as warmed  # noqa: F401
@@ -127,18 +134,53 @@ def test_households_record_preferred_food_held_back_by_a_small_offer(
         assert FOOD_UNPLACED_LIMIT not in target.scratch
 
 
+def test_a_planned_island_records_no_held_back_food(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    monkeypatch,
+):
+    """計画経済の島は、入でも取り分で止まった食料を数えない（売りに出ていない物は行列と生産目標
+    に数える今のまま。ネオンの見直し #9567）。"""
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "planned")
+    for state in island.economy.households.values():
+        state[FED] = 1000
+        state[HUNGER] = 0.0
+    offered = {"grain": 10**12, "fish": 10**12, "meat": 10**12, "food": Q}
+    base, unplaced_off, _ = _orders(game, world, copy.deepcopy(island), offered, False, monkeypatch)
+    placed, unplaced, target = _orders(game, world, island, offered, True, monkeypatch)
+    assert placed == base
+    assert unplaced == unplaced_off
+    assert FOOD_UNPLACED_LIMIT not in target.scratch
+    assert FOOD_UNPLACED_SPARE not in target.scratch
+    assert not any(k.endswith(".food_unmet") for k in target.stats)
+
+
 def test_unused_shares_of_other_layers_offset_the_signal():
     """層ごとの取り分の使い残し（家計に残る売りの量 − 層が注文した量の合計）で埋まる分は
-    数えない。"""
+    数えない。使い残しの量は、売れ残りを売れたとみるかの見極めに残す。"""
     island = make_namespace()
     menu = type("Menu", (), {"limits": {"food": 120}})()
     Market._food_unplaced(island, menu, {"food": 100}, {"food": 900}, {"food": 950})
     assert island.scratch["unplaced"]["food"] == 50
     assert island.scratch[FOOD_UNPLACED_LIMIT]["food"] == 120
+    assert island.scratch[FOOD_UNPLACED_SPARE]["food"] == 50
     island = make_namespace()
     Market._food_unplaced(island, menu, {"food": 100}, {"food": 900}, {"food": 1000})
     assert "food" not in island.scratch.get("unplaced", {})
     assert "food" not in island.scratch.get(FOOD_UNPLACED_LIMIT, {})
+    assert "food" not in island.scratch.get(FOOD_UNPLACED_SPARE, {})
+
+
+def test_the_leftover_counts_as_sold_only_within_the_unused_shares():
+    """売れ残りを売れたとみるのは、取り分で止まった家計がいて、約定価格がその指値以下で、売れ残りが
+    ほかの層の使い残しの内のときだけ。"""
+    assert held_back_buys_leftover(120, 100, 5, 5)
+    assert held_back_buys_leftover(120, 120, 1, 50)
+    assert not held_back_buys_leftover(None, 100, 5, 5)  # 止まった家計がいない
+    assert not held_back_buys_leftover(120, 121, 5, 5)  # 約定価格が止まった家計の指値より高い
+    assert not held_back_buys_leftover(120, 100, 0, 5)  # 売れ残りがない
+    assert not held_back_buys_leftover(120, 100, 6, 5)  # 使い残しでは説明できない余り
 
 
 def make_namespace():
@@ -163,11 +205,19 @@ def _seller(game):
     return world, island, factory
 
 
-@pytest.mark.parametrize("signal", [False, True])
-def test_a_leftover_from_the_shares_does_not_block_the_price_rise(game, signal):  # noqa: F811
-    """取り分の切り捨てで数単位だけ売れ残っても、家計が止まって注文しなかった量があれば、売り手は
-    売り切れたとみて値上げする（売れた量の記録は変えない）。合図がなければ今までどおり動かない
-    （売れ残りが、ふだん持っておく在庫の内）。"""
+@pytest.mark.parametrize(
+    ("signal", "spare", "raised"), [(False, 0, False), (True, 1, True), (True, 0, False)]
+)
+def test_a_leftover_from_the_shares_does_not_block_the_price_rise(
+    game,  # noqa: F811
+    signal,
+    spare,
+    raised,
+):
+    """取り分の切り捨てで数単位だけ売れ残っても、家計が止まって注文しなかった量があり、売れ残りが
+    ほかの層の使い残しの内なら、売り手は売り切れたとみて値上げする（売れた量の記録は変えない）。
+    合図がないか、使い残しより多く売れ残ったら今までどおり動かない（売れ残りが、ふだん持っておく
+    在庫の内）。"""
     world, island, factory = _seller(game)
     ctx = context(game, world, "market")
     factory.stock = {GOOD: [[world.turn, 3 * Q]]}
@@ -187,6 +237,7 @@ def test_a_leftover_from_the_shares_does_not_block_the_price_rise(game, signal):
     if signal:
         island.scratch.setdefault("unplaced", {})[GOOD] = Q
         island.scratch.setdefault(FOOD_UNPLACED_LIMIT, {})[GOOD] = limit
+        island.scratch.setdefault(FOOD_UNPLACED_SPARE, {})[GOOD] = spare
     island.scratch[CLEARING] = (
         market._transport_entity(island, ctx),
         freight.Routes(island, game.defs),
@@ -201,7 +252,98 @@ def test_a_leftover_from_the_shares_does_not_block_the_price_rise(game, signal):
     after = factory.economy["ask"][GOOD]
     sales = factory.economy["sales"][GOOD]
     assert sales[0] == order.quantity and sales[1] == order.quantity - 1
-    if signal:
+    if raised:
         assert after > before
     else:
         assert after == before
+
+
+def _hand_market(game, sellers, extra, spare):
+    """手で組んだ板（約定価格は今の値段 = 費用の下限の 2 倍）で希望価格を見直す。sellers は売り手
+    ごとの (希望価格 ÷ 費用の下限, 売りの量, 売れた量)。希望価格 ÷ 費用の下限が None の売り手は、
+    約定価格と、止まった家計の指値（値幅の上端）から運賃を引いた値段の真ん中に置く（約定価格より
+    高く、値上げの上限より低い）。取り分で止まった家計の買えなかった量 extra と、ほかの層の使い残し
+    spare を置く。売り手ごとに (見直しの前, 後) の希望価格を返す。"""
+    island = make_island(game)
+    island.regime["economy"] = "market"
+    home(game, island, 5, 6, 6000)
+    factories = [
+        add(
+            island,
+            "consumer_goods_factory",
+            10,
+            13,
+            owner=OWNER_PRIVATE,
+            accounting=ACCOUNTING_SELF,
+        )
+        for _ in sellers
+    ]
+    with_economy(game, island)
+    world = WorldState(seed=1, turn=0, islands={island.id: island})
+    ctx = context(game, world, "market")
+    wage = factories[0].economy["wage"]
+    full = unit_floor(game.defs, game.config, factories[0], GOOD, island.economy.prices, wage, 0)
+    price = 2 * full  # 費用の下限より上（下限で止まらない）
+    island.economy.prices[GOOD] = price
+    low, high = auction.band(price, to_basis(game.config.get("market.band")))
+    rates = freight.facility_rates(island, game.defs, game.config)
+    book = Book()
+    for f, (times, offered, _) in zip(factories, sellers, strict=True):
+        f.accounting = ACCOUNTING_SELF
+        f.economy["expected"] = {GOOD: 20 * Q}
+        if times is None:
+            ask = (price + high * (BASIS - rates.get(f.id, 0)) // BASIS) // 2
+            assert price < ask < high * (BASIS - rates.get(f.id, 0)) // BASIS
+        else:
+            ask = round(times * full)
+        f.economy["ask"][GOOD] = ask
+        seller = Party(FACILITY, facility_entity(f.id), Payer(facility_entity(f.id)), facility=f)
+        book.sells.append((Order(offered, ask), seller))
+    volume = sum(done for _, _, done in sellers)
+    buyer = Party(HOUSEHOLD, household(GENERAL), Payer(household(GENERAL)), layer=GENERAL)
+    book.buys.append((Order(volume, high), buyer))
+    result = auction.Result(
+        price=price,
+        volume=volume,
+        demand=volume,
+        supply=sum(offered for _, offered, _ in sellers),
+        low=low,
+        high=high,
+        bought=[volume],
+        sold=[done for _, _, done in sellers],
+    )
+    if extra:
+        island.scratch["unplaced"] = {GOOD: extra}
+        island.scratch[FOOD_UNPLACED_LIMIT] = {GOOD: high}
+        island.scratch[FOOD_UNPLACED_SPARE] = {GOOD: spare}
+    before = [f.economy["ask"][GOOD] for f in factories]
+    Market()._update_prices(island, ctx, {GOOD: book}, {GOOD: result})
+    return list(zip(before, [f.economy["ask"][GOOD] for f in factories], strict=True))
+
+
+@pytest.mark.parametrize(("extra", "spare", "raised"), [(Q, 6, True), (4, 6, True), (Q, 5, False)])
+def test_sellers_count_the_leftover_as_sold_together_or_not_at_all(
+    game,  # noqa: F811
+    extra,
+    spare,
+    raised,
+):
+    """同じ指値で 3 単位ずつ売れ残った売り手が 2 つあると、売れ残りの合計 6 がほかの層の使い残しの
+    内ならどちらも売り切れたとみて値上げし、超えたらどちらも売れたとみない（前は買えなかった量までを
+    施設の番号の若い順に売れたとみたので、買えなかった量 4 では番号の若い売り手だけが値上げした。
+    ネオンの見直し #9567）。"""
+    sellers = [(2, 3 * Q, 3 * Q - 3), (2, 3 * Q, 3 * Q - 3)]
+    for before, after in _hand_market(game, sellers, extra, spare):
+        assert (after > before) is raised
+        if not raised:
+            assert after == before
+
+
+def test_a_seller_asking_above_the_price_is_not_raised_by_the_held_back_food(game):  # noqa: F811
+    """希望価格が約定価格より高くて売れ残った売り手は、止まった家計がいても売れたとみない（値上げの
+    上限まで間があっても値上げしない）。同じ板で約定価格以下の端数だけ売れ残った売り手は値上げする
+    （ネオンの見直し #9567）。"""
+    sellers = [(2, 3 * Q, 3 * Q - 1), (None, 3 * Q, 0)]
+    (cheap_before, cheap_after), (dear_before, dear_after) = _hand_market(game, sellers, Q, 1)
+    assert cheap_after > cheap_before
+    assert dear_after <= dear_before

@@ -1156,6 +1156,25 @@ def food_unmet_signal_on(config: GameConfig) -> bool:
 # island.scratch: 家計が売りに出た量で止まって注文しなかった食料（MK-54）の、注文していれば付けた
 # 指値（財 → 指値）。売り手の値上げの上限（買えなかった買い手の一番高い指値）に足す
 FOOD_UNPLACED_LIMIT = "food_unplaced_limit"
+# island.scratch: 同じ財の、家計に残る売りの量のうちどの層も頼まなかった量（財 → 量。MK-54）。
+# 売れ残りがこの内なら、売り手みなが売り切れたとみる（held_back_buys_leftover）
+FOOD_UNPLACED_SPARE = "food_unplaced_spare"
+
+
+def held_back_buys_leftover(would: int | None, price: int, leftover: int, spare: int) -> bool:
+    """売り手みなの売れ残り leftover（希望価格が約定価格以下で売れ残った量の合計）を、取り分で
+    止まった家計が買ったとみて、売り切れとして希望価格を見直すか（MK-54・W-355、ネオンの見直し
+    #9567）。
+
+    取り分で止まった家計（注文していれば付けた指値 would）がいて、約定価格 price がその指値以下で、
+    売れ残りが、家計に残る売りの量のうちどの層も頼まなかった量 spare（層ごとの取り分の切り捨ての
+    端数と、その財を欲しがらなかった層の取り分）に収まるときだけ。止まった家計は spare より多く
+    欲しかったので、取り分がなければ売れ残りは全部売れていた。spare より多く売れ残ったら、取り分
+    では説明できない余りなので、どの売り手も売れたとみない（前は買えなかった量までを施設の番号の
+    若い順に売れたとみたので、同じ指値の売り手の間で値上げが偏りえた）。約定価格が指値より高ければ、
+    止まった家計はその値段では買わないので、売れたとみない。
+    """
+    return would is not None and would >= price and 0 < leftover <= spare
 
 
 # island.scratch: 市場の記録を残したときの、財ごとの (記録の需要, 記録の約定量, 本当の買えなかった量
@@ -4189,9 +4208,11 @@ class Market(IslandStage):
         値段が上がらないと、食品工場の払える原料の値段（産出物の値段で決まる）も上がらず、穀物が
         足りないときに工場だけが買えずに止まった（公開の世界の島 2、T308〜T319）。消費財の上限で
         ほかの物に回した分と同じく、買えなかった量として値段の見直し・売れ行きの見込み・品不足の
-        合図に数える。注文していれば付けた指値（値幅の上端）は、売り手の値上げの上限に足す。"""
+        合図に数える。注文していれば付けた指値（値幅の上端）は、売り手の値上げの上限に足し、ほかの層
+        の使い残しの量は、売れ残りを売れたとみるかの見極め（held_back_buys_leftover）に残す。"""
         unplaced = island.scratch.setdefault("unplaced", {})
         limits = island.scratch.setdefault(FOOD_UNPLACED_LIMIT, {})
+        spares = island.scratch.setdefault(FOOD_UNPLACED_SPARE, {})
         for good, qty in sorted(more.items()):
             spare = max(0, left.get(good, 0) - ordered.get(good, 0))
             extra = qty - spare
@@ -4199,6 +4220,7 @@ class Market(IslandStage):
                 continue
             unplaced[good] = unplaced.get(good, 0) + extra
             limits[good] = max(limits.get(good, 0), menu.limits[good])
+            spares[good] = spare
             island.stats[f"market.{good}.food_unmet"] = extra
 
     def _service_buys(
@@ -6751,10 +6773,8 @@ class Market(IslandStage):
                 )
             ]
             # 取り分で止まって注文しなかった家計（MK-54）: 注文していれば付けた指値を値上げの上限に
-            # 足し、その量（absorb）までは、約定価格より高くない指値で売れ残った分を売れたとみる（層
-            # ごとの取り分の切り捨てで残った数単位の売れ残りで、品不足なのに値上げが止まらない）
+            # 足す（売れ残りを売れたとみるかは、売り手ごとの売れ残りを数えてから決める）
             would = island.scratch.get(FOOD_UNPLACED_LIMIT, {}).get(good)
-            absorb = extra if would is not None else 0
             if would is not None and extra > 0:
                 unfilled.append(would)
             ceiling = max(unfilled) if unfilled else None
@@ -6797,15 +6817,21 @@ class Market(IslandStage):
                 f = island.facility(fid)
                 assert f is not None
                 f.economy.setdefault("late_sales", {})[good] = entry
+            # MK-54: 売れ残りが、取り分で止まった家計が買えた分（ほかの層の使い残し）の内なら、
+            # 売り手みなが売り切れたとみる（施設の番号で一部の売り手だけを売れたとみない）
+            absorb = held_back_buys_leftover(
+                would,
+                result.price,
+                sum(max(0, o - d - p) for o, d, p in sold.values()),
+                island.scratch.get(FOOD_UNPLACED_SPARE, {}).get(good, 0),
+            )
             for fid, entry in sorted(sold.items()):
                 offered, done, priced_out = entry
                 f = island.facility(fid)
                 assert f is not None
                 f.economy.setdefault("sales", {})[good] = entry
-                if absorb > 0:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
-                    take = min(absorb, max(0, offered - done - priced_out))
-                    absorb -= take
-                    done += take
+                if absorb:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
+                    done = max(done, offered - priced_out)
                 asks = f.economy.setdefault("ask", {})
                 before = asks.get(good, result.price)
                 expected = f.economy.get("expected", {}).get(good, 0)
