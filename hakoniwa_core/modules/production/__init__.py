@@ -456,6 +456,9 @@ class Production(IslandStage):
             if population
         }
         budgets = self._household_budgets(island, ctx) if curve else {}
+        # 資本家階級は電気代を、手元のお金から1ターン分の食べ物の額を残して払う（LB-50、
+        # power.owners_keep_food。所得は市場の段より後に入る。計画経済の公定価格の島は今のまま）
+        keep_food = self._owners_keep_food(island, ctx) if has_money and not fixed else {}
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
@@ -515,7 +518,7 @@ class Production(IslandStage):
                 if curve and b.layer:
                     budget = budgets.get(b.layer, 0) * b.need // max(1, layer_needs[b.layer])
                     for qty, limit in self._household_steps(
-                        island, ctx, b, budget, (band_low, high), power
+                        island, ctx, b, budget, (band_low, high), power, keep_food.get(b.layer, 0)
                     ):
                         buy_orders.append(Order(qty, limit, config.get("power.household_priority")))
                         owners.append(i)
@@ -535,7 +538,10 @@ class Production(IslandStage):
                     # 税込みで払える量。1単位の税を切り捨てて足した値段で割ると、取り置く額
                     # （代金にまとめて掛けた税）が使えるお金を超え、ターンが止まった（測りの
                     # open-s2 の t=361 の次）。消費財の _afford と同じく、税を除いたお金で量を決める
-                    money = funds.available(island, b.payer) * BASIS // (BASIS + b.tax)
+                    # LB-50: 資本家階級は食べ物の額を残した残りで払う
+                    keep = keep_food.get(b.layer or "", 0)
+                    money = max(0, funds.available(island, b.payer) - keep)
+                    money = money * BASIS // (BASIS + b.tax)
                     qty = min(qty, qty_for(money, limit))
                     b.reserved = money_of(limit, qty) + part(money_of(limit, qty), b.tax)
                     funds.commit(island, b.payer, b.reserved)
@@ -662,6 +668,34 @@ class Production(IslandStage):
         return "supply"
 
     @staticmethod
+    def _owners_keep_food(island: IslandState, ctx: StageContext) -> dict[str, int]:
+        """LB-50（2026-12-20、W-238 の残りの 2 回目。power.owners_keep_food、既定は切）: 入のとき、
+        資本家階級が電気代を払う前に手元に残す額（層 → 額）。層の人数分の1ターンの食べ物の額
+        （いちばん安い食べ物を前のターンの値段で、税と運賃込み。株担保の返済で残す BK-58 と同じ
+        数え方）。
+
+        生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得（配当・利子・層の間の
+        移り）は市場の段より後に入るので、電気代はターンの初めの預金から払う。電気の予算は使う額の
+        見込みで決まり（LB-47 の段の注文は見込みから食べ物の額を除くが、手元のお金からは除かない。
+        既定の1本の注文は除かない）、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
+        （記録だけの回し w238-owners-why-1220 の入・種 2 の島 26、T210〜213: 初めの 3 ターン分の
+        うち電気代が 2.1 ターン分）。働く層は賃金が生産の段の後・市場の段の前に入るので今のまま。
+        現実の家計も、お金が足りなければ食べ物を先に取り、電気を削る。"""
+        from hakoniwa_core.economy import OWNERS
+        from hakoniwa_core.economy.households import food_cost
+
+        if not ctx.config.get("power.owners_keep_food"):
+            return {}
+        h = island.economy.households.get(OWNERS)
+        if h is None or h["persons"] <= 0:
+            return {}
+        keep = food_cost(island, ctx.defs, ctx.config, h["persons"])
+        if keep <= 0:
+            return {}
+        island.stats["power.owners_keep_food"] = keep
+        return {OWNERS: keep}
+
+    @staticmethod
     def _household_budgets(island: IslandState, ctx: StageContext) -> dict[str, int]:
         """家計の層ごとの電気の予算（消費税込み。LB-47）: 使う額 × power.household_share と、使う額
         から食べ物の見込み額（要る栄養を前のターンの一番安い食料の値段で買う額、税込み）を除いた残りの
@@ -698,6 +732,7 @@ class Production(IslandStage):
         budget: int,
         band: tuple[int, int],
         power: str,
+        keep: int = 0,
     ) -> list[tuple[int, int]]:
         """家計の層の電気の段の注文（量, 指値。高い指値から。LB-47）。
 
@@ -707,6 +742,7 @@ class Production(IslandStage):
         （税込み）で払える量の少ないほうで、要る量より多くは買わない。どの値段で約定しても払う額は
         curve_cost を超えないので、その額を1つ取り置く。使えるお金が足りなければどの段も同じ割合で
         減らす（衣料の _household_curve と同じ）。b.curve に予算の縛りのない曲線を残す（UI-89）。
+        keep は使えるお金から先に除いて残す額（資本家階級の食べ物の額。LB-50）。
         """
         config = ctx.config
         low, high = band
@@ -726,7 +762,7 @@ class Production(IslandStage):
         b.curve = orders(10**18)  # 予算の縛りのない曲線
         out = orders(budget) if budget > 0 else []
         cost = curve_cost(out, 0, b.tax)
-        money = funds.available(island, b.payer)
+        money = max(0, funds.available(island, b.payer) - keep)
         if cost > money:
             out = [(q * money // cost, lim) for q, lim in out] if cost > 0 else []
             out = [(q, lim) for q, lim in out if q > 0]

@@ -705,6 +705,7 @@ def hungry_food_orders(
     budget: int,
     steps: list[float],
     ratios: tuple[float, ...] = (),
+    within_budget: bool = False,
 ) -> list[tuple[str, int, int]]:
     """飢えている家計の食料の注文（財, 量, 指値）の並び（回3。W-285 で作り直した）。急ぐ段から
     並べる。
@@ -725,10 +726,16 @@ def hungry_food_orders(
     超えないので合計で B 以下）。前は指値の基準を「飢える前の値段」にしていたが、飢えていない
     ターンにしか書き換わらず、長い飢饉では今の値段よりずっと低いまま残り、お金のある層まで要る量の
     半分しか買えなかった（none 種 1 T277 島 5）。
+
+    within_budget（MK-55 の 2 版、household.food_within_budget）のときは、献立を指値で全部買うと
+    食費の限りを超える層は、段に分ける前に、売りに出ている量の内で一番安く満たす献立へ寄せる
+    （cheaper_hungry_basket。お金の足りない家計は、量を減らす前に安い食料へ替える）。
     """
     if need <= 0 or budget <= 0:
         return []
     basket = hungry_basket(need, shares, offered, menu)
+    if within_budget:
+        basket = cheaper_hungry_basket(need, basket, offered, menu, budget)
     whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
     if not basket or whole <= 0:
         return []
@@ -789,6 +796,39 @@ def hungry_basket(
         short -= qty * menu.nutritions[good] // QUANTITY_SCALE
     basket = {g: q for g, q in sorted(basket.items()) if q > 0}
     return basket if nutrition(basket) > 0 else {}
+
+
+def cheaper_hungry_basket(
+    need: int, basket: dict[str, int], offered: dict[str, int], menu: FoodMenu, budget: int
+) -> dict[str, int]:
+    """MK-55 の 2 版（2026-12-20、W-238 の残りの 2 回目）: 飢えている家計の献立 basket（好みの
+    献立。hungry_basket）を指値（menu.limits。飢えた家計の上限）で全部買うと食費の限り budget を
+    超えるとき、売りに出ている量 offered の内で一番安く満たす献立（food_cheapest）から、寄せた献立を
+    指値で全部買っても budget に収まる所まで（upgrade_cap）だけ好みの献立へ寄せた献立。全部買える
+    なら basket のまま。一番安い献立も買えなければ一番安い献立（段の指値で減らすのは
+    hungry_food_orders）。
+
+    前は、飢えた資本家階級が手元の 1 ターン分の食べ物の額（一番安い食料の額）を、肉や加工食品の多い
+    好みの献立のまま値幅の上端で買い、要る量の 3 割台しか食べられずに亡くなった（記録だけの回し
+    w238-owners-why-1220 の入・種 2 の島 26、T210〜213）。現実の家計も、お金が足りなければ量を減らす
+    前に安い主食へ替える。"""
+
+    def nutrition(items: dict[str, int]) -> int:
+        return sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in items.items())
+
+    whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
+    if not basket or whole <= budget:
+        return basket
+    cheap = food_cheapest(need, menu.values, menu.costs(), menu.nutritions, offered)
+    if not cheap:
+        return basket
+    mixed = dict(upgrade_food(cheap, basket, menu.unit, upgrade_cap(cheap, basket, menu, budget)))
+    # 混ぜたときの量の丸めで要る量に届かなければ、量の一番多い財に足す（food_orders と同じ）
+    got = nutrition(mixed)
+    if mixed and got < need:
+        good = max(mixed, key=lambda g: (mixed[g], g))
+        mixed[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
+    return {g: q for g, q in sorted(mixed.items()) if q > 0} or basket
 
 
 def hungry_ceiling(top: int, asks: list[tuple[int, int]], want: int) -> tuple[int, int | None]:
@@ -3530,7 +3570,8 @@ class Market(IslandStage):
         }
         hungry_settings = settings["hungry"]
         steps = hungry_settings["steps"]  # 食料の注文を分ける段（累積の割合。最後は 1）
-        # MK-55: 飢えていない層の好みの献立へ寄せるのを、使える額で全部買える所まで（food_orders）
+        # MK-55: 好みの献立へ寄せるのを、使える額で全部買える所まで（飢えていない層は food_orders、
+        # 2 版から飢えている層も hungry_food_orders）
         within = settings.get("food_within_budget", False)
         # 飢えた家計の指値の上限（W-285）: 値幅の上端か、値引きでない売りを安い順に並べて、島の
         # 飢えた家計の献立の量の合計に届く所の値札の高いほう。値札を見て、要る分が買える所の値段
@@ -3655,6 +3696,7 @@ class Market(IslandStage):
                     budget,
                     hungry_settings["steps"],
                     tuple(hungry_settings.get("reach_ratios", ())),
+                    within,
                 )
                 state.pop(ANCHOR, None)
                 food_budget = budget
