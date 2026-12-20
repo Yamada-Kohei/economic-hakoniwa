@@ -237,7 +237,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 82 個、うち仮の決まりの表にあるもの 0 個。
+決まり 83 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -323,6 +323,7 @@
 | FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
 | FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は切（2026-12-19 | tests/core/test_farm_input_limit.py |
 | FM-83 | 管財人の商社は運ぶ途中の荷が着いてから畳む（2026-12-19、W-351 | 実装済み・既定は切（2026-12-19 | tests/core/test_export_plan.py、tests/core/test_receiver_cargo.py |
+| FM-85 | 小さく建てる（2026-12-20、台帳 W-288 | 実装済み・既定は切（2026-12-20、本人のカード「小さく建てる」 | tests/core/test_small_entry.py |
 
 ## [6 国の財政と政策](06-finance.md)
 

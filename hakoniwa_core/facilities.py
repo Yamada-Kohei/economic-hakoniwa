@@ -43,6 +43,10 @@ FINISHED = "finished"  # 工事が終わったターン（ext。回6）
 # 働く場所（SITE）と建て増す施設の番号（EXPANDS）を ext に持つ。済むと建て増す施設に合わせる
 SIZE = "size"
 EXPANDS = "expands"
+# 小さく建てた施設（FM-85。W-288）: ext の PART は、全力の 1 つ分に対する大きさ（1000 分の 1。書いて
+# いなければ 1000）。働き手・原料・産出・資材・人手・設備・汚染が全力の PART / 1000 倍（規模 n なら
+# さらに n 倍。units）。建て増しの工事に付けると、済んだとき建て増す施設の PART にその分を足す
+PART = "part"
 CRANE = "crane"  # 港の荷役のクレーン（工事の札にも、入った港にも付く。W-310）
 # 農場の段階（W-190。FM-50・FM-51）: ext の GRADE は段階（書いていなければ 0 = 手作業）。段階を
 # 上げる工事は建て増しと同じくマスを取らない工事で、上げる先の段階（GRADE_TO）を ext に持つ。
@@ -87,6 +91,41 @@ def productivity_of(f: Facility) -> int:
 def size_of(f: Facility) -> int:
     """施設の規模（建て増した数 + 1）。"""
     return int(f.ext.get(SIZE, 1))
+
+
+def part_of(f: Facility) -> int:
+    """小さく建てた施設の大きさ（全力の 1 つ分に対する 1000 分の 1。FM-85）。ふつうは 1000。"""
+    return int(f.ext.get(PART, FULL))
+
+
+def units(f: Facility) -> int | float:
+    """施設の大きさ（全力の 1 つ分を 1 とした数）: 規模。小さく建てた施設（FM-85）は規模 × PART /
+    1000（小数）。"""
+    part = f.ext.get(PART)
+    if part is None:
+        return size_of(f)
+    return size_of(f) * int(part) / FULL
+
+
+def scaled(f: Facility, amount: Any) -> Any:
+    """規模 1・全力の 1 つ分の量 amount を、施設 f の大きさの分に（units 倍）。ふつうの施設は
+    amount × 規模（前と同じ計算）。小さく建てた施設（FM-85）は、整数なら切り上げ（人数・人手・
+    賃金を足りない側に丸めない）。"""
+    part = f.ext.get(PART)
+    if part is None:
+        return amount * size_of(f)
+    if isinstance(amount, int):
+        return -(-amount * size_of(f) * int(part) // FULL)
+    return amount * size_of(f) * int(part) / FULL
+
+
+def by_part(amount: Any, part: int) -> Any:
+    """全力の 1 つ分の量 amount の part / 1000（FM-85。整数は切り上げ）。1000 なら amount。"""
+    if part == FULL:
+        return amount
+    if isinstance(amount, int):
+        return -(-amount * part // FULL)
+    return amount * part / FULL
 
 
 # 1 マスに入る規模の上限の既定（facilities.yaml の max_size を書いていない施設）。15km 四方ほどの
@@ -246,6 +285,10 @@ def expansion_problem(
 ) -> tuple[str, dict[str, Any]] | None:
     """施設 target を建て増せないときは (理由, 引数)。"""
     kind = target.kind
+    if PART in target.ext:
+        # 小さく建てた施設（FM-85）は、売れ行きを見て足りない分だけ大きくなる（民営の建て増し）。
+        # 国有化した後も、命令の建て増し（全力の 1 つ分ずつ）と段階の工事はしない
+        return ("reason_small_expand", {"facility": kind})
     if grade_steps(defs, kind):  # 農場は規模でなく段階を上げる（W-190。FM-50）
         return grade_problem(defs, island, target)
     limit = max_size(defs, kind)
@@ -307,10 +350,38 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
             table = _unfertilized(defs, f.kind, table, fertilized)
         recipe = _blend(defs, f.kind, f.recipe, tuple(sorted(table.items())))
     size = size_of(f)
+    part = f.ext.get(PART)
+    if part is not None:  # 小さく建てた施設（FM-85）: 全力の 規模 × PART / 1000 倍
+        return parted(recipe, size * int(part))
     return recipe if size == 1 else _sized(recipe, size)
 
 
 _SIZED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+_PARTED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+
+
+def parted(recipe: Mapping[str, Any], milli: int) -> Mapping[str, Any]:
+    """全力の milli / 1000 の大きさの施設の作り方（FM-85）: 原料は切り上げ、産出は切り捨て（小さく
+    しても、ただで物が増えないように）。"""
+    key = (id(recipe), milli)
+    found = _PARTED.get(key)
+    if found is not None and found[0] is recipe:
+        return found[1]
+    if len(_PARTED) > 4096:
+        _PARTED.clear()
+    parted = MappingProxyType(
+        {
+            **recipe,
+            "inputs": MappingProxyType(
+                {g: -(-q * milli // FULL) for g, q in recipe["inputs"].items()}
+            ),
+            "outputs": MappingProxyType(
+                {g: q * milli // FULL for g, q in recipe["outputs"].items()}
+            ),
+        }
+    )
+    _PARTED[key] = (recipe, parted)
+    return parted
 
 
 def _sized(recipe: Mapping[str, Any], size: int) -> Mapping[str, Any]:
@@ -718,8 +789,8 @@ def scaled_workers(defs: Defs, kind: str, labor: float) -> int:
 def workers_of(defs: Defs, f: Facility) -> int:
     """施設 f の今の作り方で全力で動くのに要る労働者の数（規模の分を含む）。"""
     if grade_steps(defs, f.kind):  # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）
-        return scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)) * size_of(f)
-    return workers_needed(defs, f.kind, f.recipe) * size_of(f)
+        return scaled(f, scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)))
+    return scaled(f, workers_needed(defs, f.kind, f.recipe))
 
 
 def engineers_needed(defs: Defs, kind: str) -> int:
@@ -729,7 +800,7 @@ def engineers_needed(defs: Defs, kind: str) -> int:
 
 def engineers_of(defs: Defs, f: Facility) -> int:
     """施設 f が全力で動くのに要る技術者の数（規模の分を含む）。"""
-    return engineers_needed(defs, f.kind) * size_of(f)
+    return scaled(f, engineers_needed(defs, f.kind))
 
 
 def engineer_wage_of(config: GameConfig, f: Facility | None, wage: Any) -> Any:
@@ -760,6 +831,11 @@ def labor_cost(
                 else recipe_labor(defs, kind, f.recipe)
             )
     general = scaled_workers(defs, kind, labor) - engineers
+    if f is not None and PART in f.ext:  # 小さく建てた施設（FM-85）: 雇う人数（切り上げ）の分
+        pay = scaled(f, general) * wage
+        if engineers:
+            pay += scaled(f, engineers) * engineer_wage_of(config, f, wage)
+        return pay
     size = size_of(f) if f is not None else 1
     if not engineers:
         return general * wage * size
@@ -832,8 +908,9 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     elif GRADE_BUILD in f.ext and not f.built and not f.ext.get("repair"):
         # 段階の作り方で新しく建てる農場（W-257）は、その段階までの工事の資材も足す
         materials = build_spec(defs, f.kind, f.recipe)[1]
-    # 建て増した施設の直し（戦争・暴動で壊れた後）は規模の分だけ資材が要る（段6 A3）
-    factor = f.ext.get("materials_factor", 1) * size_of(f)
+    # 建て増した施設の直し（戦争・暴動で壊れた後）は規模の分だけ資材が要る（段6 A3）。小さく建てた
+    # 施設とその建て増しの工事は、その大きさの分（FM-85）
+    factor = f.ext.get("materials_factor", 1) * units(f)
     out = dict(materials) if factor == 1 else {g: round(q * factor) for g, q in materials.items()}
     site = f.ext.get(SITE_WORK)
     if site:
@@ -848,6 +925,16 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
             else:
                 out.pop(good, None)
     return out
+
+
+def progress_labor(defs: Defs, f: Facility) -> int:
+    """工事 f が 1 ターンに 1000 進む人手: 定義の工事の人手（小さく建てた施設とその建て増しの工事は
+    その大きさの分。FM-85）と、造成・その場で作る資材の分（site_labor）。"""
+    labor = defs.facilities[f.kind]["construction"].get("labor", 0)
+    part = f.ext.get(PART)
+    if part is not None:
+        labor = by_part(labor, int(part))
+    return labor + site_labor(f)
 
 
 def site_labor(f: Facility) -> int:
@@ -885,7 +972,7 @@ def own_material_labor(
 def construction_labor(defs: Defs, f: Facility) -> int:
     """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
     は labor_factor 倍。W-310）。"""
-    labor = defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f)
+    labor = scaled(f, defs.facilities[f.kind]["construction"].get("labor", 0))
     if f.ext.get(CRANE) and EXPANDS in f.ext:
         labor = defs.facilities[f.kind]["crane"]["labor"]
     factor = f.ext.get("labor_factor", 1)

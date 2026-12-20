@@ -1458,9 +1458,8 @@ class SiteFunds:
     def cost(self, f: Facility, workers: int) -> int:
         """工事 f が workers 人で進んだ後、市場で資材に払う額の見込み（運賃を含む）。"""
         defs, config = self.ctx.defs, self.ctx.config
-        cdef = defs.facilities[f.kind]["construction"]
         total = fac.total_progress(defs, f)
-        labor = cdef.get("labor", 0) + fac.site_labor(f)
+        labor = fac.progress_labor(defs, f)
         rate = min(fac.ratio(workers, labor), fac.material_ratio(defs, f))
         after = min(f.progress + rate, total)
         width = to_basis(config.get("market.band"))
@@ -6451,7 +6450,7 @@ class Market(IslandStage):
                 if not recipe["outputs"].get(good) or fac.switch_problem(defs, island, f, name):
                     continue
                 probe = productivity.probe(
-                    island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f)
+                    island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f), fac.part_of(f)
                 )
                 floor = unit_floor(defs, config, probe, good, prices, wage, rate)
                 if f.owner == OWNER_PRIVATE and is_self_supporting(f):

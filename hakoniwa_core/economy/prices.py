@@ -382,7 +382,7 @@ def unit_floor(
     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
     if include_wear:
-        worn = equipment.yearly_wear(defs, config, f.kind, prices) * fac.size_of(f)
+        worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
         cost += round_money(worn / TURNS_PER_YEAR)
     if len(outputs) > 1:
         reference = initial_prices(defs, config)
@@ -598,7 +598,7 @@ def plan_own_materials(island: IslandState, defs: Defs, config: GameConfig, f: F
     made: dict[str, int] = {}
     labor = 0
     for good, qty in sorted(own.items()):
-        qty = qty * fac.size_of(f)
+        qty = fac.scaled(f, qty)  # 規模の分（小さく建てる施設はその大きさの分。FM-85）
         if good in offered or (state and stock.total(island.warehouse, good) >= qty):
             continue  # 買える（売りがあるか、国の倉庫にある）
         need = fac.own_material_labor(defs, f.kind, f.recipe, good, qty, rate)
@@ -748,7 +748,7 @@ def _pending_supply(
         if qty <= 0:
             return
         running = min(fac.FULL, f.economy.get("target", fac.FULL)) / fac.FULL
-        amount = qty * fac.productivity_of(f) / fac.FULL * fac.size_of(f) * share / fac.FULL
+        amount = fac.scaled(f, qty * fac.productivity_of(f) / fac.FULL) * share / fac.FULL
         for i in range(offset - 1, ahead):
             out[i] += sign * amount * running
 

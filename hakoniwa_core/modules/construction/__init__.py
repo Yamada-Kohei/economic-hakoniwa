@@ -321,9 +321,9 @@ class Construction(IslandStage):
         for f in sorted(island.facilities, key=lambda f: f.id):
             if f.built:
                 continue
-            cdef = defs.facilities[f.kind]["construction"]
             materials = fac.material_ratio(defs, f)
-            labor = cdef.get("labor", 0) + fac.site_labor(f)  # 空き地の工場は造成の分（FM-61）
+            # 空き地の工場は造成の分（FM-61）、小さく建てた施設はその大きさの分（FM-85）
+            labor = fac.progress_labor(defs, f)
             # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
             # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
             contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
@@ -460,6 +460,15 @@ def rescale_target(defs: Defs, config: GameConfig, f: Facility, size: int) -> No
         f.economy["target"] = f.economy["target"] * (size - 1) // size
 
 
+def rescale_part(defs: Defs, config: GameConfig, f: Facility, before: int, after: int) -> None:
+    """小さく建てた施設 f（FM-85）が大きさ before から after（全力の 1 つ分に対する 1000 分の 1）に
+    なったときの操業目標の割り直し（rescale_target と同じ施設だけ、before / after 倍）。"""
+    power = config.get("power.good")
+    outputs = fac.recipe_of(defs, f)["outputs"]
+    if "target" in f.economy and any(g != power for g in outputs) and after > 0:
+        f.economy["target"] = f.economy["target"] * before // after
+
+
 def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> None:
     """建て増しの工事が済んだ（段6 A3）: 建て増す施設の規模を 1 つ上げ、工事にかかった設備の額と
     新品の設備を足し、工事の残りの資材を国の倉庫に移して、工事を取り除く。建て増す施設がもうない
@@ -501,7 +510,23 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
             target.economy["capital"] = target.economy.get("capital", 0) + paid
         return
     grade = site.ext.get(fac.GRADE_TO)
-    if grade is None:
+    grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
+    after = fac.FULL
+    if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
+        # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
+        # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
+        before = fac.size_of(target) * fac.part_of(target)
+        grown = fac.part_of(site)
+        after = before + grown
+        target.ext.pop(fac.SIZE, None)
+        target.ext.pop(fac.PART, None)
+        if after % fac.FULL:
+            target.ext[fac.PART] = after
+        elif after > fac.FULL:
+            target.ext[fac.SIZE] = after // fac.FULL
+        size = fac.size_of(target)
+        rescale_part(defs, ctx.config, target, before, after)
+    elif grade is None:
         size = fac.size_of(target) + 1
         target.ext[fac.SIZE] = size
         rescale_target(defs, ctx.config, target, size)
@@ -509,7 +534,12 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         size = fac.size_of(target)
         _raise_grade(island, defs, target, int(grade))
     island.facilities.remove(site)
-    if grade is None:
+    if grown is not None:
+        share = round(after * 100 / fac.FULL)
+        island.log.append(
+            LogEntry("facility_grown", {"facility": target.kind, "x": x, "y": y, "share": share})
+        )
+    elif grade is None:
         island.log.append(
             LogEntry("facility_expanded", {"facility": target.kind, "x": x, "y": y, "size": size})
         )
@@ -518,7 +548,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     from hakoniwa_core.economy import equipment
 
     if grade is None:
-        equipment.expand(defs, target)
+        equipment.expand(defs, target, part=fac.FULL if grown is None else grown)
     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
     freight.forget(island)
     if is_private_site(site):
@@ -530,7 +560,8 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     elif grade is None and is_self_supporting(target):
         # 足した規模の分の運転資金を出資する（新しく建てたときの fund_facility の規模 1 つ分）
         payer = Payer(ledger.GOV, CONSTRUCTION)
-        amount = operating_capital(island, defs, ctx.config, target, payer) // size
+        amount = operating_capital(island, defs, ctx.config, target, payer)
+        amount = amount // size if grown is None else amount * grown // after
         if amount > 0:
             entity = facility_entity(target.id)
             funds.pay(island, payer, entity, amount, "capital_injection")
