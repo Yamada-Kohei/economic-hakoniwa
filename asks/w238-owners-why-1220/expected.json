@@ -1,0 +1,22 @@
+{
+ "off-none-s1": {
+  "digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+  "owners_money": 34,
+  "starved": 610
+ },
+ "off-none-s2": {
+  "digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+  "owners_money": 70,
+  "starved": 826
+ },
+ "on-none-s1": {
+  "digest": "2faaf0b7ac848a806eff50a3e326987b5291a141305483999ca03badf2d9f0cb",
+  "owners_money": 13,
+  "starved": 0
+ },
+ "on-none-s2": {
+  "digest": "ad90ab3f5657d3ba9578bba84d0ebd2f53ce80ffe2011cf1fc4d285a9a863f07",
+  "owners_money": 26,
+  "starved": 95
+ }
+}

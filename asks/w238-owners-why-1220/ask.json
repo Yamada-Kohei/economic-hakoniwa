@@ -1,0 +1,94 @@
+{
+ "name": "w238-owners-why-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "owners_why_probe.py"
+ ],
+ "patches": [
+  "w238.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "ow-off-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ow-off-none-s1"
+   ],
+   "summary": [
+    "ow-off-none-s1.json",
+    "ow-off-none-s1.owners.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "ow-off-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ow-off-none-s2"
+   ],
+   "summary": [
+    "ow-off-none-s2.json",
+    "ow-off-none-s2.owners.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "ow-on-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ow-on-none-s1"
+   ],
+   "summary": [
+    "ow-on-none-s1.json",
+    "ow-on-none-s1.owners.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "ow-on-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ow-on-none-s2"
+   ],
+   "summary": [
+    "ow-on-none-s2.json",
+    "ow-on-none-s2.owners.jsonl.gz"
+   ],
+   "large": []
+  }
+ ]
+}

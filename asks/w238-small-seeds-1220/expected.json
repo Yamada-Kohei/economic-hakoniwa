@@ -1,0 +1,42 @@
+{
+ "off-small-s1": {
+  "digest": "2cc5bec4e1bce39e4e30d9c06b479f4551127b8c4abe9e07cfbd04e356a55e6c",
+  "owners_money": 5,
+  "starved": 0
+ },
+ "off-small-s2": {
+  "digest": "c219a7c9cc1ddc8b60bbf8b6aaf9d0364b8a6ff9867cdc5336b0df40c3ee1aae",
+  "owners_money": 8,
+  "starved": 19
+ },
+ "off-small-s3": {
+  "digest": "adebe1b038bf793ebd0328410a6ae77e8b2385b6f1a64bf0dc68db2d81e7de1c",
+  "owners_money": 0,
+  "starved": 0
+ },
+ "off-small-s4": {
+  "digest": "919de71354f1258d2f7daa281be9ea6712ef8bbe56aecb3707e58199ae121d56",
+  "owners_money": 0,
+  "starved": 0
+ },
+ "on-small-s1": {
+  "digest": "0c5b4f7a3355589422d557615d2f1d7f9c8bc73eb4e0a7775a253fd15272688a",
+  "owners_money": 0,
+  "starved": 0
+ },
+ "on-small-s2": {
+  "digest": "07986361823c083ef7ae08bf0c465f575afc0b9004fb3e81977affe3460e5b46",
+  "owners_money": 0,
+  "starved": 0
+ },
+ "on-small-s3": {
+  "digest": "c532d30185f644540b9353a5159bfd17f0cf70ee0c16bcf49d36739851f18134",
+  "owners_money": 1,
+  "starved": 0
+ },
+ "on-small-s4": {
+  "digest": "2fcc216201bac1cbd0b53a7f178b351f9d24cb59c2a18bbf7a9dc4d058b2469d",
+  "owners_money": 0,
+  "starved": 0
+ }
+}

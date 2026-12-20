@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^ks-(?P<arm>off|on)-small-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "same-world-1to4",
+   "label": "種 1〜4 の 8 本の、最後のターンの指紋と、資本家階級がお金で食べきれなかった島×ターン・飢えで亡くなった人が、測り w238-keep-food-1220 の small の同じ種・同じ側と同じ（記録だけの回しで世界が変わっていない）"
+  }
+ ]
+}

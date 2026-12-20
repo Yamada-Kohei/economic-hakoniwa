@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^ow-(?P<arm>off|on)-none-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "same-world",
+   "label": "4 本とも、最後のターンの指紋と、資本家階級がお金で食べきれなかった島×ターンの数が、元の測り（w238-keep-food-1220 の none の同じ種・同じ側）と同じ（記録だけの回しで世界が変わっていない）"
+  }
+ ]
+}
