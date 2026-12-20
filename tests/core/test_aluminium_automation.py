@@ -230,18 +230,24 @@ def test_loading_reports_an_automates_without_a_plain_source(versions):
     ):
         problems = list(_check_facility("toy", entry, tables))
         assert [p[2] for p in problems] == [("recipes", "x_automated", AUTOMATES)]
-    bare = _normalize_facility(
-        {
-            "category": "industry",
-            "terrain": ["plain"],
-            "construction": {"turns": 1},
-            "workers": 100,
-            "recipes": {"default": plain, "x_automated": {AUTOMATES: "default"}},
-        }
-    )
-    assert [p[2] for p in _check_facility("toy", bare, tables)] == [
-        ("recipes", "x_automated", AUTOMATES)
-    ]
+    # automation の無い施設は、名前が automated の作り方でも知らせる（ネオンの見直し #9585 の 1。
+    # automated は automation から作るので、automation のある施設では確かめない）
+    for name in ("x_automated", AUTOMATED):
+        bare = _normalize_facility(
+            {
+                "category": "industry",
+                "terrain": ["plain"],
+                "construction": {"turns": 1},
+                "workers": 100,
+                "recipes": {"default": plain, name: {AUTOMATES: "default"}},
+            }
+        )
+        assert [p[2] for p in _check_facility("toy", bare, tables)] == [
+            ("recipes", name, AUTOMATES)
+        ], name
+    built = _toy({"default": plain})
+    assert built["recipes"][AUTOMATED][AUTOMATES] == "default"
+    assert list(_check_facility("toy", built, tables)) == []
 
 
 def test_the_schema_keeps_inputs_out_of_an_automates_recipe(versions):

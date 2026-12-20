@@ -25,7 +25,10 @@ AUTOMATED = "automated"  # 施設の automation から作る、電子機器を�
 AUTOMATES = "automates"
 ELECTRONICS = "electronics"
 DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り方
-OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)  # 電子機器がなければ基本の作り方に戻す作り方
+# 電子機器がなければ基本の作り方に戻す作り方。名前で決まるのはこの 2 つで、定義で automates を
+# 書いた作り方（アルミ版の自動化 aluminium_automated。MI-70）も戻り、戻り先は automates の作り方
+# （modules/production の _fall_back）
+OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)
 
 
 @dataclass(frozen=True)
@@ -218,7 +221,9 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
             path = ("recipes", rname, "requires_resource")
             message = f"{resource} は鉱業資源（mining: true の財）ではありません"
             yield ("facilities", fid, path, message)
-        if rname != AUTOMATED:
+        # automated は automation から作るので確かめない。automation の無い施設に書いた
+        # automated は、ほかの作り方と同じく確かめる（読み込みで埋まらないまま残るため）
+        if rname != AUTOMATED or "automation" not in entry:
             yield from _check_automates(fid, entry, rname, recipe)
     yield from _check_facility_zone(fid, entry)
 

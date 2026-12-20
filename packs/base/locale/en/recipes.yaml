@@ -57,10 +57,10 @@ copper_smelter_automated: Automated Smelting with Electronics
 electronics_plant_automated: Automated Production with Electronics
 textile_mill_automated: Automated Production with Electronics
 auto_parts_plant_automated: Automated Production with Electronics
-auto_parts_plant_aluminium_automated: Automated Production from Steel & Aluminium
+auto_parts_plant_aluminium_automated: Automated Production from Steel & Aluminium with Electronics
 automobile_plant_automated: Automated Assembly with Electronics
 shipyard_automated: Automated Shipbuilding with Electronics
-shipyard_aluminium_automated: Automated Shipbuilding from Steel & Aluminium
+shipyard_aluminium_automated: Automated Shipbuilding from Steel & Aluminium with Electronics
 government_office_default: Paper & Manual Office Work
 bank_default: Manual Counters & Ledgers
 school_default: Textbooks & Blackboard
