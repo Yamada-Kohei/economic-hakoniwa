@@ -1,0 +1,654 @@
+{
+ "name": "mi70-alu-elec-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "alu_elec_probe.py"
+ ],
+ "patches": [
+  "mi70.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "ae-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-plan-s1"
+   ],
+   "summary": [
+    "ae-off-full-plan-s1.json",
+    "ae-off-full-plan-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-plan-s2"
+   ],
+   "summary": [
+    "ae-off-full-plan-s2.json",
+    "ae-off-full-plan-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-plan-s3"
+   ],
+   "summary": [
+    "ae-off-full-plan-s3.json",
+    "ae-off-full-plan-s3.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-plan-s4"
+   ],
+   "summary": [
+    "ae-off-full-plan-s4.json",
+    "ae-off-full-plan-s4.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-none-s1"
+   ],
+   "summary": [
+    "ae-off-full-none-s1.json",
+    "ae-off-full-none-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-none-s2"
+   ],
+   "summary": [
+    "ae-off-full-none-s2.json",
+    "ae-off-full-none-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-independent-s1"
+   ],
+   "summary": [
+    "ae-off-full-independent-s1.json",
+    "ae-off-full-independent-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-independent-s2"
+   ],
+   "summary": [
+    "ae-off-full-independent-s2.json",
+    "ae-off-full-independent-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-small-s1"
+   ],
+   "summary": [
+    "ae-off-full-small-s1.json",
+    "ae-off-full-small-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-small-s2"
+   ],
+   "summary": [
+    "ae-off-full-small-s2.json",
+    "ae-off-full-small-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-small-s3"
+   ],
+   "summary": [
+    "ae-off-full-small-s3.json",
+    "ae-off-full-small-s3.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-small-s4"
+   ],
+   "summary": [
+    "ae-off-full-small-s4.json",
+    "ae-off-full-small-s4.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-open-s1"
+   ],
+   "summary": [
+    "ae-off-full-open-s1.json",
+    "ae-off-full-open-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-off-full-open-s2"
+   ],
+   "summary": [
+    "ae-off-full-open-s2.json",
+    "ae-off-full-open-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-war-s1"
+   ],
+   "summary": [
+    "ae-off-full-war-s1.json",
+    "ae-off-full-war-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-off-full-war-s2"
+   ],
+   "summary": [
+    "ae-off-full-war-s2.json",
+    "ae-off-full-war-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-plan-s1"
+   ],
+   "summary": [
+    "ae-on-full-plan-s1.json",
+    "ae-on-full-plan-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-plan-s2"
+   ],
+   "summary": [
+    "ae-on-full-plan-s2.json",
+    "ae-on-full-plan-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-plan-s3"
+   ],
+   "summary": [
+    "ae-on-full-plan-s3.json",
+    "ae-on-full-plan-s3.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-plan-s4"
+   ],
+   "summary": [
+    "ae-on-full-plan-s4.json",
+    "ae-on-full-plan-s4.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-none-s1"
+   ],
+   "summary": [
+    "ae-on-full-none-s1.json",
+    "ae-on-full-none-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-none-s2"
+   ],
+   "summary": [
+    "ae-on-full-none-s2.json",
+    "ae-on-full-none-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-independent-s1"
+   ],
+   "summary": [
+    "ae-on-full-independent-s1.json",
+    "ae-on-full-independent-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-independent-s2"
+   ],
+   "summary": [
+    "ae-on-full-independent-s2.json",
+    "ae-on-full-independent-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-small-s1"
+   ],
+   "summary": [
+    "ae-on-full-small-s1.json",
+    "ae-on-full-small-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-small-s2"
+   ],
+   "summary": [
+    "ae-on-full-small-s2.json",
+    "ae-on-full-small-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-small-s3"
+   ],
+   "summary": [
+    "ae-on-full-small-s3.json",
+    "ae-on-full-small-s3.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-small-s4"
+   ],
+   "summary": [
+    "ae-on-full-small-s4.json",
+    "ae-on-full-small-s4.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-open-s1"
+   ],
+   "summary": [
+    "ae-on-full-open-s1.json",
+    "ae-on-full-open-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "ae-on-full-open-s2"
+   ],
+   "summary": [
+    "ae-on-full-open-s2.json",
+    "ae-on-full-open-s2.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-war-s1"
+   ],
+   "summary": [
+    "ae-on-full-war-s1.json",
+    "ae-on-full-war-s1.alu.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ae-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "ae-on-full-war-s2"
+   ],
+   "summary": [
+    "ae-on-full-war-s2.json",
+    "ae-on-full-war-s2.alu.json"
+   ],
+   "large": []
+  }
+ ]
+}
