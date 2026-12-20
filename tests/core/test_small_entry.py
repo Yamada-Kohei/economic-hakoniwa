@@ -9,7 +9,7 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import equipment
+from hakoniwa_core.economy import GENERAL, OWNERS, equipment, household
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.modules import firms
 from hakoniwa_core.modules.construction import Construction, _merge_expansion
@@ -347,6 +347,128 @@ def test_entry_price_is_solved_at_the_small_size(monkeypatch, game, sample):
     turns = game.config.get("firms.price_turns")
     island.economy.finance["shortages"] = {"clothing": [q // 25] * turns}  # 輸入が 8 割を売る
     assert firms.entry_price(island, ctx, "clothing") == pytest.approx(5 * 10**8)
+
+
+def _line(monkeypatch, line_cost):
+    """衣料の工場の場所は、いつも引き込みの送電線（FM-84）が要るとみる（線の費用 line_cost）。"""
+    hookup = {"tiles": [[4, 3]], "materials": {"wood": 3000}, "labor": 120}
+    monkeypatch.setattr(
+        firms, "grid_hookup", lambda island, ctx, kind, *a: dict(hookup) if kind == MILL else None
+    )
+    monkeypatch.setattr(firms, "hookup_cost", lambda *a: line_cost)
+    return hookup
+
+
+def test_small_entry_pays_the_whole_hookup_line(monkeypatch, game, sample):
+    """引き込みの送電線（FM-84）と合わせると、小さく建てる工場も線は全部の長さ: 建設費に線の費用を
+    大きさで割らずに足し、場所の見込みの利益率はそれを全力の 1 つ分に直した額で見る。工事にも
+    線をそのまま渡す。"""
+    island, ctx, _ = entry_setup(monkeypatch, game, sample)
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    seen, calls = [], []
+
+    def entry_return(*a):
+        if a[2] != MILL:
+            return 0
+        if len(a) == 8:  # 場所を決めた後の見込み（建設費は全力の 1 つ分に直した額）
+            seen.append(a[6])
+        return 10
+
+    def build(self, island, ctx, kind, recipe, pos, capital, *args, **kwargs):
+        f = Facility(id=island.next_facility_id(), kind=kind, recipe=recipe, x=-30, y=-30)
+        island.facilities.append(f)
+        calls.append((kind, capital, kwargs.get("portion"), kwargs.get("hookup")))
+        return None
+
+    monkeypatch.setitem(ctx.formulas, "entry_return", entry_return)
+    monkeypatch.setattr(EntryExit, "_build", build)
+    before = {f.id for f in island.facilities}
+    assert EntryExit()._try_enter(island, ctx, [])
+    ((kind, plain, portion, hookup),) = calls
+    assert (kind, portion, hookup) == (MILL, 250, None)
+    assert seen == [pytest.approx(plain * fac.FULL / 250)]
+    island.facilities = [f for f in island.facilities if f.id in before]
+    calls.clear()
+    seen.clear()
+    line = _line(monkeypatch, 1_000_000)
+    assert EntryExit()._try_enter(island, ctx, [])
+    ((kind, capital, portion, hookup),) = calls
+    assert (kind, portion, hookup) == (MILL, 250, line)
+    assert capital == plain + 1_000_000  # 線は大きさで割らない
+    assert seen == [pytest.approx((plain + 1_000_000) * fac.FULL / 250)]
+
+
+def test_entry_price_counts_the_line_at_the_full_unit(monkeypatch, game, sample):
+    """参入が見合う値段（entry_price）は全力の 1 つ分に直した建設費で解くので、小さく建てる
+    大きさ（250）では線の費用を × 1000 / 250 にして足す（_try_enter と同じ見方）。全力なら
+    そのまま。"""
+    island, ctx, _ = entry_setup(monkeypatch, game, sample)
+    monkeypatch.setattr(firms, "average_prices", lambda *a: {"clothing": 10**9})
+    seen = []
+
+    def entry_return(*a):
+        if (a[2], a[3]) != (MILL, "default"):
+            return 0.0
+        seen.append(a[6])
+        return a[4]["clothing"] / 10**8
+
+    monkeypatch.setitem(ctx.formulas, "entry_return", entry_return)
+    monkeypatch.setattr(EntryExit, "_threshold", lambda *a: 1)
+    switch = game.config.raw["firms"]["small_entry"]
+    for on, factor in ((False, 1), (True, 4)):
+        monkeypatch.setitem(switch, "enabled", on)
+        with monkeypatch.context() as m:
+            m.setattr(firms, "grid_hookup", lambda *a: None)
+            seen.clear()
+            assert firms.entry_price(island, ctx, "clothing") is not None
+            plain = set(seen)
+        _line(monkeypatch, 1_000_000)
+        seen.clear()
+        assert firms.entry_price(island, ctx, "clothing") is not None
+        assert len(plain) == 1 and set(seen) == {plain.pop() + factor * 1_000_000}
+
+
+def test_small_build_carries_the_whole_hookup_line(game, sample):
+    """小さく建てる工場（FM-85）の工事も、引き込みの送電線（FM-84）の資材と人手は全部の長さ:
+    施設の資材と人手だけがその大きさの分で、線の分は割らずに足す。"""
+    island, ctx = sample
+    defs = game.defs
+    prices = initial_prices(defs, game.config)
+    hookup = {"tiles": [[4, 3], [5, 3]], "materials": {"wood": 2000, "steel": 1000}, "labor": 100}
+    owners, general = household(OWNERS), household(GENERAL)
+    ledger.pay(island, general, owners, ledger.money(island, general) // 2, "layer_transfer")
+    pos = next(
+        (t.x, t.y)
+        for t in sorted(island.tiles, key=lambda t: (t.y, t.x))
+        if fac.is_land(defs, t.terrain) and island.facility_at(t.x, t.y) is None
+    )
+    before = {f.id for f in island.facilities}
+    capital = 10**6
+    failure = EntryExit()._build(
+        island,
+        ctx,
+        MILL,
+        "default",
+        pos,
+        capital,
+        prices,
+        0,
+        earnings=capital,
+        portion=500,
+        hookup=hookup,
+    )
+    assert failure is None, failure
+    f = next(f for f in island.facilities if f.id not in before)
+    assert f.ext[fac.PART] == 500
+    turns = -(-fac.total_progress(defs, f) // fac.FULL)
+    assert f.ext[fac.HOOKUP]["labor"] == -(-100 // turns)
+    assert f.ext[fac.HOOKUP]["materials"] == hookup["materials"]
+    plain = copy.deepcopy(f)
+    del plain.ext[fac.HOOKUP]
+    with_line, without = fac.materials_of(defs, f), fac.materials_of(defs, plain)
+    for good in set(with_line) | set(without):
+        assert with_line.get(good, 0) - without.get(good, 0) == hookup["materials"].get(good, 0)
+    assert fac.progress_labor(defs, f) - fac.progress_labor(defs, plain) == -(-100 // turns)
 
 
 def test_group_makers_are_sized_to_the_small_user(game, sample):
