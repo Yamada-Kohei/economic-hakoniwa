@@ -14,14 +14,15 @@ from types import SimpleNamespace
 import pytest
 
 from hakoniwa_core import stock
+from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.market import GROUP_HOUSEHOLD, GROUP_PRIVATE, GROUP_TRADER
-from hakoniwa_core.modules.trade import MARKET_WHY, WHY_BUYERS, check, market_buyers
+from hakoniwa_core.modules.trade import MARKET_WHY, WHY_BUYERS, WHY_MONEY, check, market_buyers
 from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE, MarketRecord
 from hakoniwa_core.trade import blocs, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS
+from tests.core.test_trade import _context, run
 from tests.core.test_trade import game as game  # noqa: F401
-from tests.core.test_trade import run
 from tests.core.test_trade import traded as traded  # noqa: F401
 
 SWITCH = "bloc_average_buyers"
@@ -208,3 +209,91 @@ def test_switched_on_unsold_exports_of_a_good_without_a_price_say_no_buyers(game
         item = traders.goods_of(f)[good]
         assert item[MARKET_WHY] == WHY_BUYERS
         assert item["why"] == WHY_BUYERS
+
+
+def test_switched_on_a_member_buying_only_for_traders_is_left_out(game, traded, switched):
+    """案 B（ネオンの見直し #9512・#9581）: 加盟国 A に商社のほかの買い手があり、加盟国 B
+    には商社の輸出の仕入れだけがある財は、平均に A だけを入れる。買いも売りもない財の圏の
+    値段は、B の値段を入れずに A の値段の水準へ寄る（案 C に戻ると B も入る）。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 1)
+    bloc = _bloc(world)
+    first, second = bloc["members"][:2]
+    good = "electronics"
+    for m in bloc["members"]:
+        island = world.islands[m]
+        island.markets = [r for r in island.markets if r.good != good]
+    world.islands[first].markets.append(
+        MarketRecord(good, 100, 1_000, 1_000, 1_000, PRICE_TRADE, {GROUP_PRIVATE: [1_000, 1_000]})
+    )
+    world.islands[second].markets.append(
+        MarketRecord(good, 100, 2_000, 2_000, 5_000, PRICE_TRADE, {GROUP_TRADER: [2_000, 2_000]})
+    )
+    # B の値段は A の 4 倍ほどにしておく（平均に入れば分かる）
+    a_value = _in_bloc_currency(world, bloc, first, good)
+    b_island = world.islands[second]
+    rate = fxrates.rate(b_island, bloc["currency"])
+    b_island.economy.prices[good] = 4 * a_value * rate // BASIS + 1
+    assert _in_bloc_currency(world, bloc, second, good) > 2 * a_value
+
+    round_ = trade_stage._Round(world, _context(game, world))
+    assert round_._bidders(bloc, good) == [first]
+    assert round_._wanted(bloc, good)
+    bloc["prices"].pop(good, None)
+    assert blocs.reference(world, bloc, good, round_._bidders(bloc, good)) == a_value
+    assert blocs.home_average(world, bloc, good, [first, second]) != a_value
+    quiet = SimpleNamespace(demand=0, supply=0, low=1, high=10**15, price=0)
+    price = trade_stage.bloc_price(
+        quiet,
+        [],
+        [],
+        a_value,
+        None,
+        lambda: blocs.home_average(world, bloc, good, round_._bidders(bloc, good)),
+        False,
+    )
+    assert price == a_value
+
+
+def test_switched_on_reexport_keeps_the_import_reason_when_the_price_goes(game, traded, switched):
+    """値段がある状態から消えるターンに、輸入の荷を輸出し直す売り（FX-64）が売れなかったときは、圏の
+    市場のわけ（MARKET_WHY）だけを「圏の買いが足りない」にし、輸入の側で先に書いたわけ（why）は
+    上書きしない（ネオンの見直し #9581 の 2 番）。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 1)
+    bloc = _bloc(world)
+    gone = sorted(g for g in bloc.get("history", {}) if g not in bloc["prices"])
+    assert gone, "値段の消えた財がない"
+    cargo = []
+    for m in bloc["members"]:
+        island = world.islands[m]
+        if traders.is_planned(island):
+            continue
+        for f in traders_of(island, game.config):
+            for good in gone:
+                item = traders.entry(f, good)
+                if stock.total(f.stock, good) > 0 or item.get("transit", 0) > 0:
+                    continue
+                item.pop("bm", None)  # 輸入の注文（_import_order）は出さない
+                item.update({"dir": traders.IMPORT, "age": 0, "why": WHY_MONEY})
+                item[traders.REEXPORT] = 1_000
+                item[traders.REEXPORT_BLOC] = bloc["id"]
+                item[traders.REEXPORT_AGE] = 0
+                item["held"] = [1_000, 1_000]
+                stock.put_batches(f.stock, good, [[world.turn, 1_000]])
+                cargo.append((f, good))
+            break
+    assert cargo
+    for good in {g for _, g in cargo}:  # 前の値段を戻し、このターンに消えるようにする
+        bloc["prices"][good] = bloc["history"][good][-1]
+    run(game, world, 1)
+    assert check(world) == []
+    bloc = _bloc(world)
+    checked = [
+        (f, good) for f, good in cargo if good not in bloc["prices"] and stock.total(f.stock, good)
+    ]
+    assert checked, "値段の消えた財を輸出し直した商社がない"
+    for f, good in checked:
+        item = traders.goods_of(f)[good]
+        assert item[MARKET_WHY] == WHY_BUYERS
+        assert item["why"] == WHY_MONEY

@@ -293,7 +293,8 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
         # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
         self._import_references: dict[int, dict[str, int]] = {}
-        # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に買い手のいた加盟国だけで出す
+        # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に商社のほかに買い手のいた
+        # 加盟国だけで出す
         self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
         # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
         self._buyers: dict[int, set[str]] = {}
