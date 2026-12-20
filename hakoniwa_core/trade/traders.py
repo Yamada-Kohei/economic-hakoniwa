@@ -838,8 +838,11 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
     clearance = config.get("trade.clearance_turns")
     planned = is_planned(island)
     room_x = _export_cap_room(island, traders, clearance)
-    out: list[HomeOrder] = []
+    # 商社ごとの (商社, 出す注文, 輸出に向けた買い, 扱える重さの残り)。注文の並びは商社ごとの
+    # まま（売り・計画の分の買い・売れ残りの分の買い）
+    per: list[tuple[Facility, list[HomeOrder], list[tuple[str, int, int, int]], list[int]]] = []
     for f in traders:
+        out: list[HomeOrder] = []
         budget = capacity(config, f)  # 扱える重さの残り
         if (
             planned
@@ -911,35 +914,42 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                 else p.export_limit
             )
             buys.append((good, want, min(want, planned_x), limit))
-        # 輸出の計画の分（PL-62）と売れ残りの分は、配る順が違うので別の注文にする（FX-77）。扱える
-        # 重さは計画の分に先に充てる（財の名前の順で先の売れ残りの荷に取られないように）
-        # 輸出の上限（W-348）のある財は、島全体の手元の輸出の荷と買う量の合計を上限までにする
-        # （room_x。商社の順に配る）
+        per.append((f, out, buys, [budget]))
+    # 輸出の計画の分（PL-62）と売れ残りの分は、配る順が違うので別の注文にする（FX-77）。扱える
+    # 重さは計画の分に先に充てる（財の名前の順で先の売れ残りの荷に取られないように）
+    # 輸出の上限（W-348）のある財は、島全体の手元の輸出の荷と買う量の合計を上限までにする
+    # （room_x）。全部の商社の計画の分を先に、売れ残りの分を後に、それぞれ商社の順に配る（1 社ずつ
+    # 両方を配ると、前の商社の売れ残りの分が後の商社の計画の分より先に上限を使った。ネオンの見直し
+    # #9575 の 2）
+    rests: list[list[tuple[str, int, int]]] = []
+    for f, out, buys, budget in per:
         rest: list[tuple[str, int, int]] = []
         for good, want, plan_qty, limit in buys:
             unit = unit_weight(defs, good)
             if good in room_x:
-                want = min(want, room_x[good])
-                plan_qty = min(plan_qty, want)
+                plan_qty = min(plan_qty, room_x[good])
             if unit > 0:
-                plan_qty = min(plan_qty, max(0, budget) * QUANTITY_SCALE // unit)
+                plan_qty = min(plan_qty, max(0, budget[0]) * QUANTITY_SCALE // unit)
             if plan_qty > 0:
                 out.append(HomeOrder(f, good, "buy", plan_qty, limit, plan=True))
-                budget -= plan_qty * unit // QUANTITY_SCALE
+                budget[0] -= plan_qty * unit // QUANTITY_SCALE
                 if good in room_x:
                     room_x[good] -= plan_qty
             rest.append((good, want - plan_qty, limit))
+        rests.append(rest)
+    for (f, out, _, budget), rest in zip(per, rests, strict=True):
         for good, qty, limit in rest:
             unit = unit_weight(defs, good)
             if good in room_x:
                 qty = min(qty, room_x[good])
             if unit > 0:
-                qty = min(qty, max(0, budget) * QUANTITY_SCALE // unit)
+                qty = min(qty, max(0, budget[0]) * QUANTITY_SCALE // unit)
             if qty > 0:
                 out.append(HomeOrder(f, good, "buy", qty, limit))
-                budget -= qty * unit // QUANTITY_SCALE
+                budget[0] -= qty * unit // QUANTITY_SCALE
                 if good in room_x:
                     room_x[good] -= qty
+    out = [o for _, mine, _, _ in per for o in mine]
     # 輸出の計画の分（PL-62）を先に出す: 市場の段は注文の順に商社のお金を取り置くので、後に回すと
     # 売れ残りの輸出の買いにお金を先に取られ、計画の分を買えなかった
     return sorted(out, key=lambda o: not o.plan)
@@ -1313,7 +1323,10 @@ def update_targets(
             cap_x = policy.export_cap(island, good)
             xcap = cap
             if cap_x is not None:
-                xcap = min(cap, cap_x // max(1, exporters.get(good, 1)))
+                split = cap_x // max(1, exporters.get(good, 1))
+                if cap_x > 0:  # 小さな上限を輸出する商社で分けて 0 に切り捨てない（#9575 の補足）
+                    split = max(1, split)
+                xcap = min(cap, split)
             if direction == EXPORT and can_export:
                 assert p is not None
                 key = (p.export_bloc, good)

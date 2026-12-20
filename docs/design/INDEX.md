@@ -365,7 +365,7 @@
 | FS-28 | 国の倉庫の決まった売り買い（W-235）: 命令 `set_warehouse_standing`… | 決定（2026-11-03 実装） | tests/core/test_warehouse_standing.py |
 | FS-29 | 備蓄の設定: 目安の量・買い入れの上限の値段・放出の値段（買い入れの上限より高く）を決める | 決定（2026-11-03 実装） | tests/core/test_warehouse_standing.py |
 | FS-30 | 閉じた施設から国が引き取った在庫（FM-22 の後）は、国が持つと決めた分を倉庫に残し、残りだけ… | 決定（2026-11-08 実装） | tests/core/test_report9_warehouse_contract.py |
-| FS-31 | 輸出の上限（2026-12-19、W-348 | 決定 | tests/core/test_phase3_3.py |
+| FS-31 | 輸出の上限（2026-12-19、W-348 | 決定 | tests/core/test_export_plan.py、tests/core/test_phase3_3.py |
 
 ## [7 お金と銀行](07-banking.md)
 

@@ -385,6 +385,29 @@ def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
         assert traders.goods_of(f).get(good, {}).get("x", 0) <= cap
 
 
+def test_small_positive_export_cap_is_not_split_down_to_zero(game, base):
+    """W-348: 輸出の上限を輸出する商社の数で分けた分が 1 に届かなくても、正の上限なら狙う量の天井を
+    0 に切り捨てない（上限 1 を 2 社で分けて 0 にすると、0 を置いたのと同じく輸出が止まる。島全体の
+    買う量は島の市場の段で上限までにする。ネオンの見直し #9575 の補足）。"""
+    world = copy.deepcopy(base)
+    found = _exporter(game, world)
+    assert found is not None, "輸出する島がない"
+    island_id, good, _ = found
+    island = world.islands[island_id]
+    first = next(
+        f
+        for f in traders.traders_of(island, game.config)
+        if traders.goods_of(f).get(good, {}).get("dir") == traders.EXPORT
+    )
+    second = copy.deepcopy(first)
+    second.id = island.next_facility_id()
+    island.facilities.append(second)
+    island.policy.export_caps = {good: 1}
+    traders.update_targets(island, game.defs, game.config, {}, {}, world.turn)
+    xs = [traders.goods_of(f).get(good, {}).get("x", 0) for f in (first, second)]
+    assert max(xs) == 1
+
+
 def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
     """W-348: 上限 0 の財は輸出の見込みを立てず（輸出の荷を買わない）、手元の輸出の荷は島の市場に
     戻して売る。輸入の向きは変えない。"""

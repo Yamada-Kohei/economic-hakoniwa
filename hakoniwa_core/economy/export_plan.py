@@ -90,6 +90,7 @@ from hakoniwa_core.trade import blocs as blocs_
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import fx_priority, tradable_goods, traders, traders_of, unit_weight
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade import policy as trade_policy
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money, to_basis
 
 KEY = planning.EXPORT
@@ -470,6 +471,9 @@ def update(
         goal = goals.get(good, 0)
         qty = goal if good in names else _approach(before.get(good, 0), goal, speed)
         qty -= seen["returned"].get(good, 0)
+        cap_x = trade_policy.export_cap(island, good)
+        if cap_x is not None:  # 近づけた後も、輸出の上限（W-348）で頭打ちにする
+            qty = min(qty, cap_x)
         if qty > 0:
             plan[good] = qty
     state["plan"] = plan
@@ -680,6 +684,9 @@ def _choose(
             # 前のターンに目標に届かなかった（原料・人・電気が足りない）: 作れた量を上限に見る
             # （達成率は目標に対する割合なので、全力の産出に掛けると作れる量を見誤る）
             room = min(room, round_money(made * QUANTITY_SCALE) - domestic)
+        cap_x = trade_policy.export_cap(island, good)
+        if cap_x is not None:  # 品目ごとの輸出の上限（W-348。0 は prospects で圏から外れる）
+            room = min(room, cap_x)
         if room <= 0:
             continue
         if good in imported:
