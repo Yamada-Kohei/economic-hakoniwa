@@ -113,6 +113,16 @@ evict:  # 補償つきの立ち退き（W-287、PO-74。game.yaml の housing.ev
       x: {type: integer, minimum: 0}        # 人の住む町のマス（家・店・引っ越しの補償を払って取り壊す）
       y: {type: integer, minimum: 0}
 
+reclaim:  # 浅瀬を埋め立てて平地にする（埋め立ての現場を置く。工事が済むと平地になる。W-293）
+  admin_cost: 1
+  payload:
+    type: object
+    required: [x, y]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}        # 陸に上下左右で接した、何も建っていない浅瀬のマス
+      y: {type: integer, minimum: 0}
+
 clear_forest:  # 森を切り開いて平地にする（伐採の現場を置く。工事が済むと平地になり、木材は国の倉庫へ）
   admin_cost: 1
   payload:

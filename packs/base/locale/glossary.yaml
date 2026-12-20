@@ -191,6 +191,14 @@ facilities:
     ko: 벌채 현장
     ru: Участок расчистки леса
     de: Rodungsstelle
+  reclamation_site:
+    ja: 埋め立ての現場
+    en: Land Reclamation Site
+    zh: 填海工地
+    ko: 매립 현장
+    ru: Участок намыва территории
+    de: Landgewinnungsbaustelle
+    uncertain: [zh, ko, ru, de]
   bank:
     ja: 銀行
     en: Bank
@@ -2336,6 +2344,12 @@ orders:
     ru: Геологоразведка
     de: Prospektierung
   build_power_line:
+    ja: 送電線の敷設
+    en: Build Power Lines
+    zh: 铺设输电线
+    ko: 송전선 부설
+    ru: Прокладка линий электропередач
+    de: Stromleitungen verlegen
   clear_forest:
     ja: 森の伐採
     en: Forest Clearing
@@ -2343,12 +2357,14 @@ orders:
     ko: 산림 벌채
     ru: Расчистка леса
     de: Rodung
-    ja: 送電線の敷設
-    en: Build Power Lines
-    zh: 铺设输电线
-    ko: 송전선 부설
-    ru: Прокладка линий электропередач
-    de: Stromleitungen verlegen
+  reclaim:
+    ja: 浅瀬の埋め立て
+    en: Land Reclamation
+    zh: 浅滩填海
+    ko: 얕은 바다 매립
+    ru: Засыпка мелководья
+    de: Aufschüttung von Flachwasser
+    uncertain: [zh, ko, ru, de]
   build_infrastructure:
     ja: インフラの工事
     en: Infrastructure Works

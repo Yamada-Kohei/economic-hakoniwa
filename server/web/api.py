@@ -29,7 +29,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import freight
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
-from hakoniwa_core.modules import production
+from hakoniwa_core.modules import production, reclamation
 from hakoniwa_core.naming import default_place_style, place_of, place_styles
 from hakoniwa_core.orders import OrderCheck, check_order
 from hakoniwa_core.trade import ships as trade_ships
@@ -621,7 +621,25 @@ def tile(request, island_id: int, x: int, y: int):
     water = _water(row, f)
     if water is not None:  # 水力発電所の見込み（W-148）
         data["water" if f is None else "facility_water"] = water
+    if mine and f is None and reclamation.reclaimable(d, row.terrain):
+        data["reclaim"] = _reclaim(row)
     return _json(data)
+
+
+def _reclaim(row: m.Tile) -> dict[str, Any]:
+    """浅瀬の埋め立て（W-293）の見込み: 埋め立てられないわけ（なければ None）と、工期・人手と、
+    今の値段と平均賃金で数えた費用（島の年の GDP に対する割合も）。島の持ち主にだけ出す。"""
+    game = get_game()
+    state = load_island(row.island)
+    found = reclamation.problem(state, game.defs, game.config, row.x, row.y)
+    est = reclamation.estimate(state, game.defs, game.config)
+    return {
+        "reason": None if found is None else display.message(found[0], **found[1]),
+        "turns": round(est.turns),
+        "labor": est.labor,
+        "cost": display.money_text(est.cost, _currency(row.island)),
+        "gdp_share": round(est.cost / est.gdp, 2) if est.gdp > 0 else None,
+    }
 
 
 def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:

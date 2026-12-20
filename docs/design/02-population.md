@@ -129,7 +129,7 @@
 
 気候帯は世界マップの行を上から `climate.zones` の順（寒冷・温帯・熱帯）に `climate.shares` の割合で分け、島の気候は建国した区画で決まります。気候帯ごとの産出の倍率と家計の電力の倍率は `climate.yaml` にあり、作り方の factors に climate があるとき、作る物の倍率を生産性に掛けます。倍率が 0 の作り方（寒冷の綿など）は、その気候の島では使えません。寒冷の島は家計の電力の要る量が多くなります。前のフェーズから移し替えた島は気候帯を区画から決め、倍率を `climate.blend_turns` かけて効かせます。亜熱帯と季節は入れません。
 
-肥沃度は、島を作るときに平地のマスへ `climate.fertility` の幅で `climate.fertility_cell` マスほどのまとまりで配り、作り方の factors に fertility がある施設（農場・牧場）の産出に掛けます。汚染のあるマスは、汚染のあったターンが 1 年分たまるごとに `climate.fertility_loss` 下がります（下限 `climate.fertility_floor`）。移し替えた島の肥沃度は 1 のままです。
+肥沃度は、島を作るときに平地のマスへ `climate.fertility` の幅で `climate.fertility_cell` マスほどのまとまりで配り、作り方の factors に fertility がある施設（農場・牧場）の産出に掛けます。汚染のあるマスは、汚染のあったターンが 1 年分たまるごとに `climate.fertility_loss` 下がります（下限 `climate.fertility_floor`）。移し替えた島の肥沃度は 1 のままです。浅瀬を埋め立てた平地の肥沃度は `reclamation.fertility`（0.5。塩気のある土。タブ 8 の IN-45）で、戻りません。
 
 ### 首都と名前
 

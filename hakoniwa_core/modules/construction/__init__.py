@@ -339,6 +339,11 @@ def _where(f: Facility) -> dict[str, int]:
     return {"x": x, "y": y}
 
 
+def _land_works(config: GameConfig) -> tuple[str, str]:
+    """済むと地形を変えて消える現場（森の伐採 IN-44・浅瀬の埋め立て IN-45）の施設の種類。"""
+    return (config.get("clearing.facility"), config.get("reclamation.facility"))
+
+
 class Construction(IslandStage):
     """工事中の施設とインフラの公共事業を、手元の資材と雇えた人手の分だけ進める。"""
 
@@ -371,8 +376,9 @@ class Construction(IslandStage):
             # 進んだ分だけ資材を使う。引き算で決めるので、工事全体でちょうど定義の量になる
             for good, qty in sorted(fac.materials_of(defs, f).items()):
                 stock.take(f.stock, good, qty * f.progress // total - qty * before // total)
-            # 伐採の現場は建って動く施設にならない。済んだら段 clearing が平地にして取り除く
-            if f.progress >= total and f.kind != ctx.config.get("clearing.facility"):
+            # 伐採と埋め立ての現場は建って動く施設にならない。済んだら段 clearing・reclamation が
+            # 平地にして取り除く
+            if f.progress >= total and f.kind not in _land_works(ctx.config):
                 self._complete(island, f, ctx)
         infrastructure.progress(island, ctx)
 

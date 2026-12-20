@@ -79,6 +79,7 @@ construction_looks:
   ranch: field
   lumber_camp: field
   forest_clearing: field     # 森の伐採（IN-44）: 切り開いた土と木の骨組み
+  reclamation_site: harbor   # 浅瀬の埋め立て（IN-45）: 護岸のケーソンと消波ブロック、杭打ちのクレーン
   mine: dig                   # 切り崩した岩の斜面とショベル
   quarry: dig
   oil_well: dig

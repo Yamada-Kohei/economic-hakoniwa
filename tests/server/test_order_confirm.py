@@ -269,3 +269,31 @@ def test_eviction_shows_residents_compensation_and_parliament(client, world, mon
     # 議会のない体制でも命令は出せる（撤去もできる）。議会の行は出さない
     state.regime["politics"] = "authoritarian"
     assert order_confirm.confirmations(ctx, "evict", payload)[2] == "戻せません。"
+
+
+def test_reclamation_shows_turns_cost_and_gdp_share(client, world):
+    """浅瀬の埋め立て（IN-45）は戻せないので、工期・人手と今の値段の費用（年の GDP の何倍か）を
+    見せて聞く。断られる埋め立て（沖の海など）には確かめの文を出さない。"""
+    from hakoniwa_core.modules import reclamation
+    from server.game import get_game
+    from server.world.repository import load_island
+
+    island = _own_island(client)
+    state = load_island(island)
+    game = get_game()
+    tile = next(
+        t
+        for t in state.tiles
+        if t.terrain == "shallows"
+        and reclamation.problem(state, game.defs, game.config, t.x, t.y) is None
+    )
+    state.economy.gdp_history = [1_000_000] * 12
+    ctx = order_confirm.Context(island, state)
+    [note] = order_confirm.confirmations(ctx, "reclaim", {"x": tile.x, "y": tile.y})
+    est = reclamation.estimate(state, game.defs, game.config)
+    assert f"({tile.x}, {tile.y}) の浅瀬を埋め立てて平地にします" in note
+    assert f"全力で {round(est.turns)} ターン" in note and f"作業員は {est.labor:,} 人" in note
+    assert f"（島の 1 年の GDP の {est.cost / 12_000_000:.2f} 倍）" in note
+    assert "海に戻りません" in note
+    sea = next(t for t in state.tiles if t.terrain == "sea")
+    assert order_confirm.confirmations(ctx, "reclaim", {"x": sea.x, "y": sea.y}) == []

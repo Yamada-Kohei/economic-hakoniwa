@@ -743,3 +743,18 @@ msgstr "Evict with compensation (Add to Orders)"
 #: server/static/js/island/panel.js:433
 msgid "人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"
 msgstr "An inhabited town can be demolished only by eviction, with the treasury paying compensation for homes, shops and moving (countries with a parliament need a majority vote)."
+#: server/static/js/island/panel.js:608
+msgid "今の値段と賃金で %(cost)s"
+msgstr "%(cost)s at current prices and wages"
+
+#: server/static/js/island/panel.js:610
+msgid "今の値段と賃金で %(cost)s（島の 1 年の GDP の %(share)s 倍）"
+msgstr "%(cost)s at current prices and wages (%(share)s times the island's yearly GDP)"
+
+#: server/static/js/island/panel.js:619
+msgid "浅瀬の埋め立て（平地にする）"
+msgstr "Land reclamation (make plain)"
+
+#: server/static/js/island/panel.js:622
+msgid "陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"
+msgstr "Fill shallows that touch land on a side with sand and rock to make plain land (major state works). Wages, fuel, machinery and building materials are paid from public works, and months short of hands or goods are slower. The money paid is not returned, and reclaimed shallows do not return to the sea. The reclaimed land is salty and poor for farming."

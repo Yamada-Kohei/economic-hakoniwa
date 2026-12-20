@@ -24271,3 +24271,10 @@ msgstr "Requires a majority in Parliament (the Administrative Power is spent eve
 #: server/web/order_confirm.py:536
 msgid "戻せません。"
 msgstr "This cannot be undone."
+#: server/web/order_confirm.py:451
+msgid "（島の 1 年の GDP の {share} 倍）"
+msgstr " ({share} times the island's yearly GDP)"
+
+#: server/web/order_confirm.py:456
+msgid "({x}, {y}) の浅瀬を埋め立てて平地にします（国の大工事）。工期は全力で {turns} ターン、作業員は {labor} 人で、今の値段と賃金では {cost}{share}を公共事業費から払います。人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません（埋め立てた土地は塩気があり、畑には向きません）。"
+msgstr "Reclaim the shallows at ({x}, {y}) into plain land (major state works). The work takes {turns} turns at full pace with {labor} workers, and at current prices and wages {cost}{share} is paid from public works. Months short of hands or goods are slower. The money paid is not returned, and reclaimed shallows do not return to the sea (the reclaimed land is salty and poor for farming)."

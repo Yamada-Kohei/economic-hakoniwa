@@ -436,6 +436,40 @@ def _clear_forest(ctx: Context, p: dict[str, Any]) -> list[str]:
     ]
 
 
+def _reclaim(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """浅瀬の埋め立て（IN-45）: 平地になった浅瀬は戻らない。工期・人手と、今の値段と平均賃金で
+    数えた費用（島の年の GDP に対する割合）も添える。"""
+    from hakoniwa_core.modules import reclamation
+
+    x, y = p.get("x"), p.get("y")
+    if not isinstance(x, int) or not isinstance(y, int):
+        return []
+    game = get_game()
+    if reclamation.problem(ctx.state, game.defs, game.config, x, y) is not None:
+        return []  # 断るわけは命令の確かめ（check_order）と実行のときに出る
+    est = reclamation.estimate(ctx.state, game.defs, game.config)
+    share = (
+        gettext("（島の 1 年の GDP の {share} 倍）").format(share=f"{est.cost / est.gdp:.2f}")
+        if est.gdp > 0
+        else ""
+    )
+    return [
+        gettext(
+            "({x}, {y}) の浅瀬を埋め立てて平地にします（国の大工事）。工期は全力で {turns} ターン、"
+            "作業員は {labor} 人で、今の値段と賃金では {cost}{share}を公共事業費から払います。"
+            "人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません"
+            "（埋め立てた土地は塩気があり、畑には向きません）。"
+        ).format(
+            x=x,
+            y=y,
+            turns=round(est.turns),
+            labor=f"{est.labor:,}",
+            cost=display.money_text(est.cost, ctx.currency),
+            share=share,
+        )
+    ]
+
+
 def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     """強制移住（W-286）: 出る所と着く所の人口・住める数・過密の度合いの変わりと、運ぶ費用と
     政情の下がり。"""
@@ -607,6 +641,7 @@ RULES = {
     "set_export_subsidy": _export_subsidy,
     "demolish": _demolish,
     "clear_forest": _clear_forest,
+    "reclaim": _reclaim,
     "force_relocate": _force_relocate,
     "evict": _evict,
     "disband_unit": _disband_unit,

@@ -364,7 +364,7 @@ export class TilePanel {
       : "";
     const f = t.facility;
     if (!f) {
-      if (!this.defs.terrain[t.terrain]?.land) return "";
+      if (!this.defs.terrain[t.terrain]?.land) return this.reclaimForm(t);
       const choices = this.buildChoices(t.terrain);
       if (!choices.length) return `<p class="muted">この地形に建設できる施設はありません。</p>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${placeForm}`;
       const options = choices
@@ -599,6 +599,40 @@ export class TilePanel {
         </form>`;
   }
 
+  /** 浅瀬の埋め立ての命令の欄（IN-45）。何も建っていない浅瀬のマスで、島の持ち主にだけ（タイルの API の
+   * reclaim）。工期・人手・費用の見込みと、埋め立てられないわけ（あれば、命令に足すボタンは出さない）。 */
+  reclaimForm(t) {
+    const r = t.reclaim;
+    const d = this.defs.facilities.reclamation_site;
+    if (!this.orders || !r || !d) return "";
+    const goods = Object.entries(d.construction?.materials || {})
+      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .join(gettext("・"));
+    const cost = interpolate(
+      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
+      { turns: r.turns, labor: (r.labor || 0).toLocaleString(), goods },
+      true,
+    );
+    const total = r.gdp_share == null
+      ? interpolate(gettext("今の値段と賃金で %(cost)s"), { cost: r.cost }, true)
+      : interpolate(
+        gettext("今の値段と賃金で %(cost)s（島の 1 年の GDP の %(share)s 倍）"),
+        { cost: r.cost, share: r.gdp_share },
+        true,
+      );
+    const action = r.reason
+      ? `<p class="warning">${escapeHtml(r.reason)}</p>`
+      : `<button type="submit">${escapeHtml(gettext("命令に追加"))}</button>`;
+    return `
+        <form class="actions" data-form="reclaim">
+          <h4>${escapeHtml(gettext("浅瀬の埋め立て（平地にする）"))}</h4>
+          <p class="hint">${escapeHtml(cost)}</p>
+          <p class="hint">${escapeHtml(total)}</p>
+          <p class="hint">${escapeHtml(gettext("陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"))}</p>
+          ${action}
+        </form>`;
+  }
+
   /** 地下建設の数値は定義の hide からだけ読む。API にない間は指定を送らない。 */
   hideField(kind) {
     const w = words();
@@ -735,6 +769,8 @@ export class TilePanel {
       this.addOrder("build", payload);
     } else if (form.dataset.form === "clear") {
       this.addOrder("clear_forest", { x, y });
+    } else if (form.dataset.form === "reclaim") {
+      this.addOrder("reclaim", { x, y });
     } else if (form.dataset.form === "explore") {
       this.addOrder("explore", { resource: data.get("resource"), x, y });
     } else if (form.dataset.form === "expand") {
