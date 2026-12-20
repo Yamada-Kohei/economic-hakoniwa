@@ -1,0 +1,623 @@
+{
+ "name": "collapse-recount-w355-1220",
+ "commit": "cb621bf452e99c9d0726c321213f97ce2804580d",
+ "pool": "any",
+ "files": [
+  "food_unmet_probe.py"
+ ],
+ "patches": [
+  "w355.diff",
+  "recount.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rcfu-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-plan-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-plan-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-plan-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-plan-s3"
+   ],
+   "summary": [
+    "rcfu-off-full-plan-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-plan-s4"
+   ],
+   "summary": [
+    "rcfu-off-full-plan-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-none-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-none-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-none-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-none-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-independent-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-independent-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-independent-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-independent-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-small-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-small-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-small-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-small-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-small-s3"
+   ],
+   "summary": [
+    "rcfu-off-full-small-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-small-s4"
+   ],
+   "summary": [
+    "rcfu-off-full-small-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-open-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-open-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-off-full-open-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-open-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-war-s1"
+   ],
+   "summary": [
+    "rcfu-off-full-war-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-off-full-war-s2"
+   ],
+   "summary": [
+    "rcfu-off-full-war-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-plan-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-plan-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-plan-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-plan-s3"
+   ],
+   "summary": [
+    "rcfu-on-full-plan-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-plan-s4"
+   ],
+   "summary": [
+    "rcfu-on-full-plan-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-none-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-none-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-none-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-none-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-independent-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-independent-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-independent-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-independent-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-small-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-small-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-small-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-small-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-small-s3"
+   ],
+   "summary": [
+    "rcfu-on-full-small-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-small-s4"
+   ],
+   "summary": [
+    "rcfu-on-full-small-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-open-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-open-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rcfu-on-full-open-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-open-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-war-s1"
+   ],
+   "summary": [
+    "rcfu-on-full-war-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rcfu-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rcfu-on-full-war-s2"
+   ],
+   "summary": [
+    "rcfu-on-full-war-s2.json"
+   ],
+   "large": []
+  }
+ ]
+}

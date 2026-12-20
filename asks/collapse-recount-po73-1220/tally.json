@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^rcfc-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "digest",
+   "label": "全 32 本の指紋と、今の決まりの崩れの数が、元の測り（po73-founding-chem-1220）と同じ（記録だけの数え直しで世界が変わっていない）"
+  }
+ ]
+}

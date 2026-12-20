@@ -1,0 +1,482 @@
+{
+ "off-full-independent-s1": {
+  "digest": "246845cea48cd22e19011c4585ec540e2abc4bf9095ff11fa38cb012b557be84",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 16,
+   "no_trade": 5,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-independent-s2": {
+  "digest": "fcc7af217fdc6ff7128949dcd02eb9b5e016715a4d471620fd20b20289154ec3",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 19,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-none-s1": {
+  "digest": "4c0bcda02dd2994d0d0b9bfada31b322d667502cbe8b3796a2a83fc870164fc5",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 27,
+   "no_trade": 4,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 2,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-none-s2": {
+  "digest": "c64fc91d12a876b0e441fe7c2ef9d4610ac5cd4596f75a731ae66e296b596995",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 29,
+   "no_trade": 3,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-open-s1": {
+  "digest": "d02ccb1a972b01d06ac8b63ade1aff36fcc0330ec5d53992ae13f1d8a89fba0b",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 30,
+   "no_trade": 7,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 1,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-open-s2": {
+  "digest": "ad5f25851acca06008bc285b19da37381f8433729e646ab9c61526b526cec3ab",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 29,
+   "no_trade": 6,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-plan-s1": {
+  "digest": "5d319bf3b038b316272c928b821c145ff6867d5ce3ce4b11b77aaae744152b22",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 33,
+   "no_trade": 4,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 2,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-plan-s2": {
+  "digest": "994ddfef6a8b79b572e05d29bb05083ff123b332e365bbf5cee3f0d9d05df4a7",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 31,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 2,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-plan-s3": {
+  "digest": "849b4c00300257e83290feef1f98c480c35e18c200f89c0e645fb3d36eca0ac6",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 36,
+   "no_trade": 4,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-plan-s4": {
+  "digest": "3589896062a13130083cb7529f577fdfddc5c0349ee6138570df10f577c448dc",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 31,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-small-s1": {
+  "digest": "e93f71eab92bd922b8652439a1995e6fc5dd0d480b9421bbe3b00c63585cd8fb",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 3,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-small-s2": {
+  "digest": "09f25fe2e608b3fb493b6aaca16a59809262d5af2a229bb0f15ae41557572492",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 3,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-small-s3": {
+  "digest": "2450538d6d5350066a75a533646a0b4d19825da6c37e3b469db5276b6767b12b",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 1,
+   "no_trade": 0,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-small-s4": {
+  "digest": "f378ef8423b2ca251359fd8726892fa58b53c2817b1db050046f57c4f2b1c19d",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 4,
+   "no_trade": 0,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-war-s1": {
+  "digest": "bc6c5fdbe8b926d9984b88b323d01fd184dd2d14b2fa1c487e39a0c45e47bbdb",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 3,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "off-full-war-s2": {
+  "digest": "9242e721b6c4a8f372faaf92dc7d4ca4e790631d5fb8eed555095d8868dd2cd7",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 7,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-independent-s1": {
+  "digest": "1b0a991b1193643c7f826dcab5df79418e7b920ef4e2db06278ad4b90137e866",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 19,
+   "no_trade": 3,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-independent-s2": {
+  "digest": "be84e6bc5aacf193a3c2263cb8245f0b5f804578d843a392aa2ac932799a4c1e",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 17,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-none-s1": {
+  "digest": "538fafce2f9993b6e4c8313490928900a91257f000bd98ea8760019adb09b3c1",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 35,
+   "no_trade": 9,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 2,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-none-s2": {
+  "digest": "206cd5c1d6375f1f347684eadb87f3d5f159945a6e7ff57c54d00bd33f192658",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 35,
+   "no_trade": 11,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 3,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-open-s1": {
+  "digest": "8653acb135a173546d43e0352698c837252f7bd0a3e87956045b9dffce461d68",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 33,
+   "no_trade": 3,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 2,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-open-s2": {
+  "digest": "bd98ab7ac9358548af0744db504a2302b155c69c47a9b2a71c88dbd12e8ba54c",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 31,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 2,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-plan-s1": {
+  "digest": "4b73c9bf2741d26a2038314d048e6a1328af704bc0de63507a810d42f7dafe05",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 31,
+   "no_trade": 3,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-plan-s2": {
+  "digest": "1bbb01f44d0b45c527aebe5c7ebfaa9ee0a36692350d3d0f6b5987d51d76425b",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 32,
+   "no_trade": 4,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-plan-s3": {
+  "digest": "b405ff1c4f5703d1a4c8a3fd17fca9417f62ae860581fd9727aac57398171aaf",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 30,
+   "no_trade": 6,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 1,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-plan-s4": {
+  "digest": "fc51a13125499d3f2f334c86efb38203a53cf0d1624cc6e06db1b660275cb299",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 38,
+   "no_trade": 3,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 1,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-small-s1": {
+  "digest": "fc17f9a98018483dde0458fa880e90b0d4e3655125a574c52935bddb286acee7",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 3,
+   "no_trade": 0,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-small-s2": {
+  "digest": "5b1c435b48f02e2c4f3031d4bfcc53ea475955de74419a2dcd07d318d70dfe3d",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 4,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-small-s3": {
+  "digest": "7a946e1b595111d6a7bd39f02b222bc14a6a77fa1f892806500f52e7f7be5263",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 2,
+   "no_trade": 1,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-small-s4": {
+  "digest": "9a1a97ecf5f3e2b979b8aab09584e6a96922520b6bf1b8dee6884faf131d6259",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 4,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-war-s1": {
+  "digest": "22d94c285b7c05ea682648ade2afd77721b0f7faf5d9222a5b8b6e5b7425923a",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 3,
+   "no_trade": 2,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 1,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ },
+ "on-full-war-s2": {
+  "digest": "923b54e78bfa4fe00107432df028cf5a6f5fec40813c15fe70b3b458944241e9",
+  "counts": {
+   "famine": 0,
+   "population_drop": 0,
+   "stockout": 6,
+   "no_trade": 0,
+   "herding": 0,
+   "unpaid_wages": 0,
+   "bank_rescue": 0,
+   "silent_stop": 0,
+   "firm_cascade": 0,
+   "starved_without_benefit": 0
+  }
+ }
+}

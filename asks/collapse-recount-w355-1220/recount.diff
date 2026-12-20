@@ -1,0 +1,169 @@
+diff --git a/hakoniwa_core/gate.py b/hakoniwa_core/gate.py
+index 2bab7801..c9081e8b 100644
+--- a/hakoniwa_core/gate.py
++++ b/hakoniwa_core/gate.py
+@@ -145,6 +145,29 @@ COLLAPSE_KINDS = (
+ # 崩れに入れず、別に数える動き（12-02。P1）。herding の中の、作る物は替えず作り方だけ替えた分
+ # （肥料や機械化が同じ頃に広まる。現実の技術の広まり方で、値段が崩れる群れとは別）
+ TREND_KINDS = ("tech_spread",)
++# 崩れの数え方の会議（2026-12-20、W-288 の 3 版の後）のための数え直し。記録だけで、崩れの数にも
++# 目安にも入れない（世界は変えない）。品切れ（stockout）の決まりを替えたときの数を並べる
++RECOUNT_KINDS = (
++    "stockout_any",
++    "stockout_offered",
++    "stockout_offered_rest",
++    "stockout_world",
++    "stockout_rest",
++    "stockout_recent",
++)
++RECENT_MADE_TURNS = 60  # 案 c: 品切れの始まる前のこのターン数の内に島で作った財だけ
++RECOUNT_TITLES = {
++    "stockout_any": "（案 a）作ったことに関わらず、買いたい人がいるのに1年ほど売りに出ない財",
++    "stockout_offered": "（案 a'）島で一度は売りに出た財が、買いたい人がいるのに1年ほど"
++    "売りに出ない",
++    "stockout_offered_rest": "（案 a'+b）案 a' から、海外の商人が島を去った後で、その月に世界のどの"
++    "島にも売りのない財を除いたもの",
++    "stockout_world": "（案 b の別の欄）今の品切れのうち、海外の商人が島を去った後で、その月に"
++    "世界のどの島にも売りのない財",
++    "stockout_rest": "（案 b）今の品切れから、別の欄の分を除いたもの",
++    "stockout_recent": "（案 c）始まる前の 5 年の内に島で作った財が、買いたい人がいるのに1年ほど"
++    "売りに出ない",
++}
+ TREND_TITLES = {
+     "tech_spread": "同じ種類の施設の多くが、作る物は替えず作り方だけ替えた（技術の広まり）",
+ }
+@@ -205,6 +228,17 @@ class Watch:
+     falls: list[tuple[int, int]] = field(default_factory=list)  # (ターン, 企業) 差し押さえか閉鎖
+     unaided: list[float] = field(default_factory=list)  # 失業手当 0 のターンの飢えで亡くなった人
+     hits: dict[str, Hit] = field(default_factory=dict)
++    # 数え直し（RECOUNT_KINDS。記録だけ）: 財 → 直近の「売りに出ない」（初めのターンから）と、当たり
++    missing_any: dict[str, list[bool]] = field(default_factory=dict)
++    last_made: dict[str, int] = field(default_factory=dict)  # 財 → 島で最後に作ったターン
++    recount: dict[str, Hit] = field(default_factory=dict)
++
++    def recount_hit(self, kind: str, turn: int, what: str, since: int) -> None:
++        h = self.recount.setdefault(kind, Hit(first=since))
++        if h.last != turn:
++            h.turns += 1
++            h.last = turn
++        h.what[what] += 1
+ 
+     def hit(self, kind: str, turn: int, what: str = "", since: int | None = None) -> None:
+         h = self.hits.setdefault(kind, Hit(first=turn if since is None else since))
+@@ -258,6 +292,8 @@ class Recorder:
+     def __init__(self, world: WorldState, defs: Defs, config: GameConfig) -> None:
+         self.defs = defs
+         self.config = config
++        # 数え直しの案 b（記録だけ）: その月に世界のどこかで売りに出た財。record() で毎ターン入れる
++        self.world_offered: set[str] = set()
+         self.retail = retail.good_of(config)
+         # 人の手間が値段の財（サービスと小売り）は、物価でなく賃金に対する値段で見る（回7 後半。
+         # 賃金が物の値段より速く上がると、人の手間の値段は物価に対して上がる。現実のボーモル効果）
+@@ -293,6 +329,14 @@ class Recorder:
+     def record(self, world: WorldState) -> None:
+         self.turns.append(world.turn)
+         self.titles = dict(world.ext.get(experience.RANKINGS, {}).get("titles", {}))
++        # 数え直しの案 b: その月に、世界のどこかの島で売りに出た財（記録だけ）
++        self.world_offered = {
++            m.good
++            for i in world.islands.values()
++            if i.has_economy
++            for m in i.markets
++            if m.supply > 0
++        }
+         for island in world.islands.values():
+             rec = self.islands.get(island.id)
+             if rec is None or not island.has_economy:
+@@ -390,15 +434,48 @@ class Recorder:
+             for k, v in s.items()
+             if k.startswith("production.") and v > 0
+         )
++        for k, v in s.items():  # 数え直しの案 c（記録だけ）: 財ごとの最後に作ったターン
++            if k.startswith("production.") and v > 0:
++                w.last_made[k.removeprefix("production.")] = turn
+         # 店が売りに出ていなくても、直売・屋台が売った小売りは品切れでない（回7）
+         stalls = s.get("retail.direct", 0) > 0
++        from hakoniwa_core import trade  # 数え直しの案 b だけで使う（読むだけ）
++        from hakoniwa_core.trade import merchant
++
++        # 貿易の状態の無い島で merchant.active を呼ぶと、島の ext に空の状態を作るので先に見る
++        merchant_here = trade.KEY in island.ext and merchant.active(island, self.config, turn)
+         for m in island.markets:
+             good = m.good
++            # 数え直しの案 a（記録だけ）: 売りに出たことがあるかに関わらず、初めのターンから見る
++            empty = m.demand > 0 and m.supply <= 0 and not (good == self.retail and stalls)
++            seen = w.missing_any.setdefault(good, [])
++            seen.append(empty)
++            del seen[:-STOCKOUT_TURNS]
++            if empty and sum(seen) >= STOCKOUT_MISSING:
++                w.recount_hit("stockout_any", turn, good, turn - len(seen) + 1 + seen.index(True))
+             if m.supply > 0 or good in w.missing:
+                 gone = m.demand > 0 and m.supply <= 0 and not (good == self.retail and stalls)
+                 recent = w.missing.setdefault(good, [])
+                 recent.append(gone)
+                 del recent[:-STOCKOUT_TURNS]
++                if gone and sum(recent) >= STOCKOUT_MISSING:
++                    since = turn - len(recent) + 1 + recent.index(True)
++                    # 数え直しの案 b（記録だけ）: 商人が島を去った後で、その月に世界のどこにも
++                    # 売りのない財
++                    world_gone = good not in self.world_offered and not merchant_here
++                    # 案 a'（記録だけ）: 作ったことの決まりを外す。案 a'+b はそこから世界に売りの
++                    # ない財を除く
++                    w.recount_hit("stockout_offered", turn, good, since)
++                    if not world_gone:
++                        w.recount_hit("stockout_offered_rest", turn, good, since)
++                    # 案 b: 今の決まりの当たりを 2 つの欄に分ける
++                    if good in w.made:
++                        kind = "stockout_world" if world_gone else "stockout_rest"
++                        w.recount_hit(kind, turn, good, since)
++                    # 案 c（記録だけ）: 始まる前の RECENT_MADE_TURNS の内に作った財だけ
++                    last = w.last_made.get(good)
++                    if last is not None and since - last <= RECENT_MADE_TURNS:
++                        w.recount_hit("stockout_recent", turn, good, since)
+                 # 島で作ったことのある財だけ（初めの在庫で売っただけの、作れない財は数えない）
+                 if gone and good in w.made and sum(recent) >= STOCKOUT_MISSING:
+                     since = turn - len(recent) + 1 + recent.index(True)
+@@ -529,6 +606,29 @@ class Recorder:
+                 )
+         return out
+ 
++    def recount_counts(self) -> dict[str, int]:
++        """数え直し（RECOUNT_KINDS）の種類ごとの、当たった島の数（記録だけ）。"""
++        found = Counter(kind for w in self.watch.values() for kind in w.recount)
++        return {kind: found.get(kind, 0) for kind in RECOUNT_KINDS}
++
++    def recount_found(self) -> list[dict]:
++        """数え直しの当たり（島ごと・種類ごとに 1 つ）。形は collapses と同じ。"""
++        out = []
++        for iid, w in sorted(self.watch.items()):
++            rec = self.islands[iid]
++            for kind in RECOUNT_KINDS:
++                h = w.recount.get(kind)
++                if h is None:
++                    continue
++                what = [k for k, _ in h.what.most_common(5)]
++                line = f"島 {iid}（{rec.regime}）: {RECOUNT_TITLES[kind]}（{h.first} ターン目から"
++                line += f" {h.turns} ターン{'、' + '・'.join(what) if what else ''}）"
++                out.append(
++                    {"kind": kind, "island": iid, "first": h.first, "turns": h.turns}
++                    | {"what": what, "line": line}
++                )
++        return out
++
+     def collapse_counts(self) -> dict[str, int]:
+         """崩れの種類ごとの、当たった島の数。"""
+         return self._counts(COLLAPSE_KINDS)
+diff --git a/hakoniwa_core/measure.py b/hakoniwa_core/measure.py
+index e5ff8bf8..4f967d20 100644
+--- a/hakoniwa_core/measure.py
++++ b/hakoniwa_core/measure.py
+@@ -700,6 +700,9 @@ def collapse(scenario: str, seed: int, recorder: gate.Recorder) -> dict[str, Any
+         "found": found,
+         # 崩れに入れず別に数える動き（技術の広まり。P1）。前の結果にはない
+         "trends": recorder.trend_counts(),
++        # 崩れの数え方の会議（2026-12-20）のための数え直し。記録だけで崩れの数には入れない
++        "recount": recorder.recount_counts(),
++        "recount_found": recorder.recount_found(),
+     }
+ 
+ 
