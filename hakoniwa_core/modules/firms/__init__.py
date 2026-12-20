@@ -412,7 +412,11 @@ def rank_entries(
     大きさで分けないと、小さく建てる使う工場の組（原料の工場も小さい）の見込みが、ほかの組の全力の
     原料の工場の候補にも付き、小さい原料の工場で見た組の採算と融資の審査で全力の工場を建ててしまう
     （W-288 の Codex の見直し）。全力の参入だけ（切り替えが切）なら大きさはどれも全力で、組を
-    (原料の工場, 作り方) ごとに持つのと同じ。"""
+    (原料の工場, 作り方) ごとに持つのと同じ。
+
+    ここで付けた見込みは並べるためだけの物。小さく建てる切り替えが入なら、場所では単体と組の採算を
+    それぞれの売れる見込みの割合で出し直して良いほうを採る（EntryExit._try_enter。Codex の見直し
+    #9432）。"""
     ranked = list(candidates)
     for (mkind, mname, mpart), group in groups.items():
         for i, c in enumerate(ranked):
@@ -1319,6 +1323,10 @@ class EntryExit(IslandStage):
                     continue
                 add(kind, rname, recipe, fill, portion)
         threshold = self._threshold(island, ctx)
+        # 原料の工場の単体の売れる見込みの割合（FM-85。同じ鍵なら見込みの一番高い候補の割合）
+        singles: dict[tuple[str, str, int], float] = {}
+        for c in sorted(candidates) if small_on else ():
+            singles[(c[1], c[2], c[7])] = c[4]
         for estimate, kind, rname, capital, fill, rate, subsidy, portion in rank_entries(
             candidates, groups
         )[:3]:
@@ -1352,7 +1360,8 @@ class EntryExit(IslandStage):
                 works_cost = site_cost(defs, config, kind, prices, wage)
                 capital += round_money(fac.by_part(works_cost, portion))
             group = groups.get((kind, rname, portion))  # 同じ大きさで見た組だけ（FM-85）
-            if group is None:
+            r = 0.0
+            if group is None or small_on:
                 r = ctx.formula("entry_return")(
                     island,
                     ctx,
@@ -1363,8 +1372,10 @@ class EntryExit(IslandStage):
                     full_equivalent(capital, portion),
                     pos,
                 )
-            else:  # 組の原料の工場は、組の見込みで見る（使う工場の建設費は今の値段で。FM-72）
-                _, gkind, gname, makers, _, gportion = group
+            if group is not None:
+                # 組の原料の工場は、組の見込みで見る（使う工場の建設費は今の値段で。FM-72）
+                single = r
+                _, gkind, gname, makers, gfill, gportion = group
                 main = round_money(construction_cost(defs, gkind, prices, wage))
                 own = round_money(construction_cost(defs, kind, prices, wage))
                 if portion != fac.FULL:  # 小さく建てる原料の工場（FM-85）
@@ -1382,6 +1393,15 @@ class EntryExit(IslandStage):
                     None,
                     gportion,
                 )
+                if small_on:
+                    # 入のとき（FM-85）は、単体と組の採算をそれぞれの売れる見込みの割合で場所で
+                    # 出し、良いほうを採る。採った根拠で融資の審査（組の稼ぎの見込み）と組の印も
+                    # 決める（W-288 の Codex の見直し #9432。単体と組の見込みと割合を混ぜない）
+                    alone = singles.get((kind, rname, portion), fill)
+                    if single * alone >= r * gfill:
+                        group, r, fill = None, single, alone
+                    else:
+                        fill = gfill
             if r * fill <= threshold:
                 args = {"rate": r * fill * 100, "need": threshold * 100}
                 blocks.append((estimate, kind, "unprofitable_site", args))

@@ -14,6 +14,7 @@ from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.modules import firms
 from hakoniwa_core.modules.construction import Construction, _merge_expansion
 from hakoniwa_core.modules.firms import (
+    GROUP_FOR,
     EntryExit,
     group_inner,
     group_size,
@@ -238,6 +239,118 @@ def test_group_score_goes_only_to_the_maker_built_at_its_size():
     assert rank_entries([other], groups) == [other]
 
 
+PARTS, AUTO = "auto_parts_plant", "automobile_plant"
+
+
+def basis_setup(monkeypatch, game, sample, maker_return):
+    """自動車部品を作る所がなく、自動車が足りない市場経済の島（試験のため、手に入る財・売れる見込みの
+    割合・見込み・場所を差し替える）。Codex の見直し #9432 の例: 小さく建てる自動車工場（125、売れる
+    見込みの割合 0.6）の部品は全力の部品工場の 0.5 つ分で、部品工場は 125。部品工場の単体の売れる
+    見込みの割合は 0.6 × 0.5 = 0.3。組の見込みは 0.20（組の点 0.20 × 0.6 = 0.12）、要る利益率は
+    0.10。部品工場の単体の見込みは maker_return。"""
+    island, ctx = sample
+    island.facilities = [f for f in island.facilities if f.kind not in (AUTO, PARTS)]
+    every = set(game.defs.goods) - {"auto_parts", "automobile"}
+    monkeypatch.setattr(EntryExit, "_supplied", staticmethod(lambda _i, _c: set(every)))
+    monkeypatch.setattr(EntryExit, "_pipeline", staticmethod(lambda _i, _c: set()))
+    monkeypatch.setattr(EntryExit, "_coming", staticmethod(lambda _i, _c: set()))
+    monkeypatch.setattr(
+        EntryExit, "_makers", staticmethod(lambda *a: {"auto_parts": (PARTS, "default")})
+    )
+
+    def fill(recipe, *a):
+        return 0.6 if "automobile" in recipe["outputs"] else 0.0
+
+    def small(defs, config, kind, recipe, full, *a):
+        return (full, 125) if kind == AUTO else (full, fac.FULL)
+
+    monkeypatch.setattr(EntryExit, "_fill", staticmethod(fill))
+    monkeypatch.setattr(EntryExit, "_small_fill", staticmethod(small))
+    monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda _i, _c: 0.10))
+    monkeypatch.setattr(EntryExit, "_site", lambda *a: ((3, 3), 0))
+    monkeypatch.setattr(firms, "needs_site_work", lambda *a: False)
+    monkeypatch.setattr(firms, "group_size", lambda *a: 0.5)
+    monkeypatch.setattr(firms, "group_return", lambda *a, **k: 0.20)
+    monkeypatch.setitem(
+        ctx.formulas, "entry_return", lambda *a: maker_return if a[2] == PARTS else 0.0
+    )
+    earnings = []
+
+    def group_earnings(*a):
+        earnings.append(a[2])
+        return 4321
+
+    monkeypatch.setattr(firms, "group_earnings", group_earnings)
+    built = []
+
+    def build(self, island, ctx, kind, recipe, pos, *args, **kwargs):
+        f = Facility(id=island.next_facility_id(), kind=kind, recipe=recipe, x=-30, y=-30)
+        island.facilities.append(f)
+        built.append((kind, kwargs.get("portion"), kwargs.get("earnings")))
+        return None
+
+    monkeypatch.setattr(EntryExit, "_build", build)
+    return island, ctx, built, earnings
+
+
+def test_maker_better_on_its_own_is_built_on_its_own(monkeypatch, game, sample):
+    """入のとき、組のある原料の工場は、場所で単体と組の採算をそれぞれの売れる見込みの割合で出し、
+    良いほうを採って、組の稼ぎの見込み（group_earnings）と組の印（GROUP_FOR）もその根拠で決める
+    （W-288 の Codex の見直し #9432 の ①）。前は、単体の点 0.50 × 0.3 = 0.15 が組の点 0.12 より
+    高い候補を、場所の審査で組の見込みと単体の売れる見込みの割合（0.20 × 0.3 = 0.06）で見て
+    断っていた。単体で建て、組の印は付けない。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.50)
+    blocks = []
+    assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert built == [(PARTS, 125, None)]
+    assert earnings == []
+    assert GROUP_FOR not in island.facilities[-1].ext
+
+
+def test_maker_better_in_its_group_is_built_for_the_group(monkeypatch, game, sample):
+    """組の点（0.20 × 0.6 = 0.12）のほうが単体（0.30 × 0.3 = 0.09）より高い候補は、組の見込みで
+    場所を見て、組の稼ぎの見込みで融資を審査し、組の印を付ける。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.30)
+    blocks = []
+    assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert built == [(PARTS, 125, 4321)]
+    assert earnings == [AUTO]
+    assert island.facilities[-1].ext[GROUP_FOR]["kind"] == AUTO
+
+
+def test_maker_ranked_on_its_own_but_losing_at_its_site_is_built_for_the_group(
+    monkeypatch, game, sample
+):
+    """並べたときは単体の見込み（島の普通の運賃で 0.50）が高くても、選んだ場所で単体が赤字（-1.0）
+    なら、場所で組の採算（0.20 × 0.6 = 0.12）を採って組で建てる（並べたときの根拠のまま運ぶと、
+    組なら合う原料の工場を断る。12 島 90 ターンの短い回しで全力の綿の農場が 11 回）。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.50)
+    monkeypatch.setitem(
+        ctx.formulas,
+        "entry_return",
+        lambda *a: (0.50 if len(a) == 7 else -1.0) if a[2] == PARTS else 0.0,
+    )
+    blocks = []
+    assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert built == [(PARTS, 125, 4321)]
+    assert earnings == [AUTO]
+    assert island.facilities[-1].ext[GROUP_FOR]["kind"] == AUTO
+
+
+def test_switched_off_group_makers_keep_the_fm72_site_check(monkeypatch, game, sample):
+    """切のときは main の FM-72 のまま: 組のある原料の工場は、並べた根拠によらず組の見込みで場所を
+    見る（Codex の見直し #9432「切のときの FM-72 は従来どおりで構いません」）。全力の自動車工場の
+    部品工場の単体の点 0.50 × 0.3 = 0.15 は組の点 0.12 より高いが、場所の審査は 0.20 × 0.3。"""
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.50)
+    blocks = []
+    assert not EntryExit()._try_enter(island, ctx, blocks, False)
+    assert built == []
+    assert [b[2] for b in blocks if b[1] == PARTS] == ["unprofitable_site"]
+
+
 def test_small_wages_pay_the_people_hired(game):
     """小さく建てた施設の賃金の人数は、雇う人数（全体と技術者をそれぞれ切り上げ、一般はその差。
     workers_of − engineers_of）と同じ（W-288 の Codex の見直し ②。一般 90 人・技術者 10 人の
@@ -369,6 +482,44 @@ def merge(island, ctx, before, grown):
     _merge_expansion(island, site, ctx)
     assert island.facilities == [target]
     return target
+
+
+def test_growth_site_left_alone_becomes_a_facility_of_its_own_size(game, sample):
+    """建て増す元の施設が工事の間に消えたら、建て増しの工事はその大きさの新しい施設になる（part_from
+    を外す）。設備はその大きさの新品（kit_of）で、払った資材（後と前の新品の差）との違いは丸めの分
+    だけ: 資材ごとに 1000 分の 1 が 1 つまで（W-288 の Codex の見直し #9432 の ③ の例外。倍 1 の定義
+    で 952 通りのうち 21 通り、百貨店の鋼と森の伐採の機械。倍 20 では 0）。"""
+    island, ctx = sample
+    defs = game.defs
+    site = Facility(
+        id=island.next_facility_id(), kind=MILL, x=-2, y=-2, owner=OWNER_PRIVATE, built=False
+    )
+    site.ext[fac.EXPANDS] = 10**6  # もうない施設
+    site.ext[fac.SITE] = [2, 2]
+    site.ext[fac.PART] = 250
+    site.ext[fac.PART_FROM] = 375
+    paid = dict(fac.materials_of(defs, site))
+    island.facilities = [site]
+    _merge_expansion(island, site, ctx)
+    assert island.facilities == [site] and site.built and (site.x, site.y) == (2, 2)
+    assert fac.PART_FROM not in site.ext and site.ext[fac.PART] == 250
+    assert equipment.holdings(defs, site) == dict(equipment.kit_of(defs, site)) == paid
+    worst = 0
+    for kind in sorted(defs.facilities):
+        if not small_allowed(defs, kind):
+            continue
+        for before in range(125, fac.FULL, 125):
+            for grown in range(125, fac.FULL - before + 1, 125):
+                f = Facility(
+                    id=1, kind=kind, x=0, y=0, recipe=sorted(defs.facilities[kind]["recipes"])[0]
+                )
+                f.ext[fac.PART] = grown
+                f.ext[fac.PART_FROM] = before
+                spent = fac.materials_of(defs, f)
+                f.ext.pop(fac.PART_FROM)
+                for good, q in equipment.kit_of(defs, f).items():
+                    worst = max(worst, abs(spent.get(good, 0) - q))
+    assert worst <= 1
 
 
 def test_growth_site_adds_its_share_and_becomes_full_at_one_unit(game, sample):
