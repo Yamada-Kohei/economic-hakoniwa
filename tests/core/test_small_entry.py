@@ -220,6 +220,73 @@ def test_small_entry_on_goods_on_sale_is_sized_to_what_is_short(game):
     assert EntryExit._small_fill(*args, short, demand, {}, prices, 1, {"grain"})[1] == 250
 
 
+def test_small_entry_on_sale_where_one_month_without_imports_crosses_a_step(game):
+    """コデックスの見直し（#9616）の 2 例。全力の産出を 1,000 と見て、毎月の買いたい量 200
+    （値段の合図あり）、島に作る所なし、輸入が売りに出ている品。足りない量が 120 の 6 か月なら、
+    大きさは 125、品切れの敷居 62.5 を 6 か月とも越えて 0.96。輸入 80 が 1 か月だけ途切れて
+    足りない量が 200 になると、平均 133.3 が刻みをまたいで大きさが 250 になり、敷居が 125 に
+    上がって越えるのが 1 か月だけになる。小さな大きさの合図が消え、全力の工場の値段の合図
+    （0.2）に戻る（逆転。5 版の境目）。"""
+    defs, config = game.defs, game.config
+    recipe = mill_recipe(game)
+    per = recipe["outputs"]["clothing"] // 1000  # 全力の産出の 1000 分の 1
+    settings = config.get("firms")
+    prices = {"clothing": 10**9}
+    demand = {"clothing": [200 * per] * 6}
+    args = (defs, config, MILL, recipe)
+    steady = {"clothing": [120 * per] * 6}
+    full = EntryExit._fill(recipe, steady, demand, {}, prices, 1, settings)
+    assert full == pytest.approx(0.2)
+    assert EntryExit._small_fill(*args, full, steady, demand, {}, prices, 1, {"clothing"}) == (
+        pytest.approx(0.96),
+        125,
+    )
+    lapse = {"clothing": [120 * per] * 5 + [200 * per]}
+    full = EntryExit._fill(recipe, lapse, demand, {}, prices, 1, settings)
+    assert full == pytest.approx(0.2)
+    assert EntryExit._small_fill(*args, full, lapse, demand, {}, prices, 1, {"clothing"}) == (
+        full,
+        fac.FULL,
+    )
+
+
+def test_small_entry_in_the_six_months_after_merchants_leave(game):
+    """海外の商人が毎月 80 を売っていた品（全力の産出を 1,000 と見て、買いたい量 200、足りない
+    量 120）から商人が去った後の 6 か月（コデックスの見直し #9616）。去った月から足りない量は
+    200。1・2 か月目は平均が刻みをまたいで大きさが 250 になり、品切れの合図に要る 3 か月が
+    そろわないので、全力の工場の値段の合図（0.2）に戻る（逆転）。3 か月目からは 250 の大きさで
+    品切れの合図が出る。6 か月目には直近 firms.price_turns ターンの売りがみな 0 になり、売りに
+    出ていない品として買いたい量でも見る。"""
+    defs, config = game.defs, game.config
+    recipe = mill_recipe(game)
+    per = recipe["outputs"]["clothing"] // 1000
+    turns = config.get("firms.price_turns")
+    assert turns == 6
+    settings = config.get("firms")
+    prices = {"clothing": 10**9}
+    demand = {"clothing": [200 * per] * turns}
+    got = []
+    for gone in range(turns + 1):  # 商人が去ってからの月数
+        shortages = {"clothing": [120 * per] * (turns - gone) + [200 * per] * gone}
+        supply = {"clothing": [80 * per] * (turns - gone) + [0] * gone}
+        on_sale = {g for g, h in supply.items() if any(h)}  # _try_enter・entry_price と同じ
+        full = EntryExit._fill(recipe, shortages, demand, {}, prices, 1, settings)
+        assert full == pytest.approx(0.2)
+        fill, portion = EntryExit._small_fill(
+            defs, config, MILL, recipe, full, shortages, demand, {}, prices, 1, on_sale
+        )
+        got.append((round(fill, 4), portion))
+    assert got == [
+        (0.96, 125),  # 商人が売っている間
+        (0.2, fac.FULL),  # 1 か月目: 平均 133.3 → 250、敷居 125 を越えるのは 1 か月
+        (0.2, fac.FULL),  # 2 か月目: 平均 146.7 → 250、2 か月
+        (0.64, 250),  # 3 か月目: 平均 160 → 250、3 か月で合図
+        (0.6933, 250),
+        (0.7467, 250),
+        (0.8, 250),  # 6 か月目: 売りがみな 0。買いたい量 200 → 250、値段の合図も 0.8
+    ]
+
+
 def entry_setup(monkeypatch, game, sample):
     """衣料を作る所も売る者もなく、全力の 2 割の衣料が足りない市場経済の島。資金・場所の審査は
     通す。"""
