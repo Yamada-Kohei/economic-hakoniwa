@@ -823,13 +823,10 @@ class _Round:
         受け取った分を下端まで売る。次のターンからの払いの分は、中央銀行に残っている外貨で足りない
         分だけを前もって買う。市場の厚みには、このターンに効く契約の代金を足す（fxrates.depth）。
         fx.import_due_bid（FX-102）なら、商社も輸入の外貨のうちこのターンに払う分を段に分けずに買い、
-        賃金の自国通貨が足りないときに売るのは足りない分だけにする（_fx_orders）。fx.import_due_first
-        （FX-102 の部分 2）なら、持ち高と買ってよい量を全部の財のこのターンの分へ先に当てる。"""
+        賃金の自国通貨が足りないときに売るのは足りない分だけにする（_fx_orders）。"""
         width = fxrates.band_width(self.config)
         keep = self.config.get("fx.keep_turns")
         due_bid = bool(self.config.get("fx.import_due_bid"))
-        # FX-102 の部分 2（fx.import_due_first）: 全部の財のこのターンの分を先に当てるか
-        due_first = bool(self.config.get("fx.import_due_first")) if due_bid else True
         active = contracts.active(self.world, self.turn)
         dues: dict[int, dict[int, int]] = {}
         for contract in active:
@@ -956,7 +953,6 @@ class _Round:
                         entity in keep_all,
                         caps.get(entity, {}).get(currency),
                         dues_now.get(entity, {}).get(currency),
-                        due_first,
                     )
                     if short.get(entity, 0) > 0:  # 売る分は、次の通貨の分から引く
                         have = fxmoney.holding(island, entity, currency)
@@ -1258,7 +1254,6 @@ class _Round:
         keep: bool = False,
         cap: int | None = None,
         now: list[int] | None = None,
-        first: bool = True,
     ) -> None:
         """1つの主体の、1つの通貨の注文。持ち高をこのターンに払う代金 due（政府の契約）と引き合う
         輸入から順に当て、足りない分を買い、余った分を売る。due の足りない分は、値幅の上端の1つの
@@ -1269,9 +1264,7 @@ class _Round:
         now（FX-102。fx.import_due_bid が入のときの商社）は needs と同じ並びの、そのうちこのターンに
         払う輸入の代金: 財ごとに持ち高を先にこの分へ当て、足りない分は段に分けず 1 つの指値で買う
         （次のターンからの分は今までどおり段に分ける）。賃金の自国通貨が足りないときに売るのも足りない
-        分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。first（fx.import_due_first、
-        FX-102 の部分 2）は、持ち高と買ってよい量を全部の財のこのターンの分へ先に当てるか
-        （_fx_import_orders）。"""
+        分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。"""
         have = fxmoney.holding(island, entity, currency)
         if short > 0 and have > 0:  # 賃金を払う自国通貨が足りない: 足りない分は値を選ばず売る
             urgent = min(have, -(-short * BASIS // max(1, reference)))
@@ -1293,7 +1286,7 @@ class _Round:
             return
         if now is not None:
             _Round._fx_import_orders(
-                island, book, entity, payer, needs, now, left, reference, width, cap, first
+                island, book, entity, payer, needs, now, left, reference, width, cap
             )
             return
         for amount, limit in sorted(needs, key=lambda n: -(n[1] or 10**18)):
@@ -1317,41 +1310,14 @@ class _Round:
         reference: int,
         width: int,
         cap: int | None,
-        first: bool = True,
     ) -> None:
         """FX-102: 商社の輸入の外貨の買い（fx.import_due_bid）。持ち高 left と買ってよい量 cap を、
         まず全部の財のこのターンに払う分 now へ当て（引き合うレートの高い財から）、足りない分を段に
         分けず 1 つの指値で買う。次のターンからの分（needs の額 − now）は、残りを同じ順で当て、
         足りない分を今までどおり段に分けて買う（このターンの払いを先にそろえる。財ごとに次のターン
         からの分まで当てる形の試しでは、レートの高い財の先の分が持ち高と cap を先に使い、買い
-        切れない件の減りが 6 割ほどに留まった。W-352）。
-
-        first（fx.import_due_first）が切なら、この「全部の財のこのターンの分を先に」（FX-102 の
-        部分 2。2026-12-19 の会議 #9231 で本人に聞く）を使わず、財の順と当てる量は今までどおり
-        （引き合うレートの高い財から、その財の分を全部当ててから次の財へ）にする。財の中では持ち高を
-        先にこのターンの分へ当て、足りないこのターンの分を 1 つの指値、残りを段で買う。"""
+        切れない件の減りが 6 割ほどに留まった。W-352）。"""
         order = sorted(range(len(needs)), key=lambda k: -(needs[k][1] or 10**18))
-        if not first:
-            for k in order:
-                amount, limit = needs[k]
-                cover = min(left, amount)
-                left -= cover
-                want = amount - cover if cap is None else min(amount - cover, cap)
-                if want <= 0 or not (limit is None or limit > reference):
-                    continue
-                single = min(want, max(0, now[k] - cover))
-                got = 0
-                if single > 0:
-                    got += fxrates.add_buy(
-                        island, book, entity, payer, single, reference, width, limit, single=True
-                    )
-                if want > single:
-                    got += fxrates.add_buy(
-                        island, book, entity, payer, want - single, reference, width, limit
-                    )
-                if cap is not None:
-                    cap -= got
-            return
         for k in order:
             limit = needs[k][1]
             cover = min(left, now[k])
