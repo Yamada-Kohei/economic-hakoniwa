@@ -162,14 +162,57 @@ def test_small_fill_catches_what_the_full_signal_misses(game):
     )
 
 
+def test_small_entry_is_kept_where_it_sells_under_half(game):
+    """小さく建てても半分売れない大きさ（売れる見込みの割合が firms.entry_gap に届かない）でも、
+    小さく建てる（W-288 の 4 版の初めの形はそこでやめたが、3 版の 90 ターンの記録で、90 ターンの内に
+    閉じる割合は半分売れる見込みの工場と同じ 3 割ほどだった。やめると、衣料の無い島で値段が上がって
+    買いたい量が減ったとたんに参入が止まり、衣料の値段が上がり続けた。12-20 の試し）。"""
+    defs, config = game.defs, game.config
+    recipe = mill_recipe(game)
+    q = recipe["outputs"]["clothing"]
+    small_q = fac.parted(recipe, 125)["outputs"]["clothing"]
+    turns = config.get("firms.price_turns")
+    settings = config.get("firms")
+    prices = {"clothing": 10**9}
+    demand = {"clothing": [q // 40] * turns}  # 島の買いたい量は最小の大きさの 2 割
+    full = EntryExit._fill(recipe, {}, demand, {}, prices, 1, settings)
+    fill, portion = EntryExit._small_fill(
+        defs, config, MILL, recipe, full, {}, demand, {}, prices, 1
+    )
+    assert portion == 125
+    assert fill == pytest.approx((q // 40) / small_q)
+    assert full < fill < settings["entry_gap"]
+
+
+def test_small_entry_is_only_for_goods_nobody_sells_on_the_island(game):
+    """島の市場で直近 firms.price_turns ターンに売りに出ていた品（海外の商人の輸入なども）は小さく
+    建てない（W-288 の 4 版。売り手のいない品を作り始めるのが小さく建てるわけ。輸入で足りている品に
+    小さく建てると、島の買いたい量が小さな工場の 3 分の 1 ほどしかなく、3 版の 90 ターンの記録で
+    機械の工場の 4 割近く・建材の工場の 7 割が倒れた）。"""
+    defs, config = game.defs, game.config
+    recipe = mill_recipe(game)
+    q = recipe["outputs"]["clothing"]
+    turns = config.get("firms.price_turns")
+    settings = config.get("firms")
+    prices = {"clothing": 10**9}
+    demand = {"clothing": [q // 12] * turns}
+    full = EntryExit._fill(recipe, {}, demand, {}, prices, 1, settings)
+    args = (defs, config, MILL, recipe, full, {}, demand, {}, prices, 1)
+    assert EntryExit._small_fill(*args)[1] == 125
+    assert EntryExit._small_fill(*args, {"clothing"}) == (full, fac.FULL)
+    assert EntryExit._small_fill(*args, {"grain"})[1] == 125  # 産出物でない品は見ない
+
+
 def entry_setup(monkeypatch, game, sample):
-    """衣料を作る所がなく、全力の 2 割の衣料が足りない市場経済の島。資金・場所の審査は通す。"""
+    """衣料を作る所も売る者もなく、全力の 2 割の衣料が足りない市場経済の島。資金・場所の審査は
+    通す。"""
     island, ctx = sample
     island.facilities = [f for f in island.facilities if f.kind != MILL]
     q = mill_recipe(game)["outputs"]["clothing"]
     turns = game.config.get("firms.price_turns")
     island.economy.finance["shortages"] = {"clothing": [q // 5] * turns}
     island.economy.finance["demand"] = {"clothing": [q // 5] * turns}
+    island.economy.finance.setdefault("supply", {})["clothing"] = [0] * turns
     monkeypatch.setattr(firms, "average_prices", lambda *a: {})
     monkeypatch.setattr(EntryExit, "_threshold", lambda *a: 0)
     monkeypatch.setattr(EntryExit, "_site", lambda *a: ((3, 3), 0))
@@ -195,6 +238,26 @@ def test_entry_builds_a_small_mill_only_when_switched_on(monkeypatch, game, samp
     monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
     assert EntryExit()._try_enter(island, ctx, [])
     assert [b for b in built if b[0] == MILL] == [(MILL, 250)]
+
+
+def test_entry_price_is_solved_at_the_small_size(monkeypatch, game, sample):
+    """参入が見合う値段（entry_price）も、参入（_try_enter）と同じく小さく建てる大きさ（と売れる
+    見込みの割合）で解く。衣料を島で売る者がいれば、切と同じ全力の値段（4 版）。見込みは衣料の
+    値段に比例（10 億で 10）、全力の売れる見込みの割合 0.2、小さく（250）0.8、要る利益率 1。"""
+    island, ctx, _ = entry_setup(monkeypatch, game, sample)
+    monkeypatch.setattr(firms, "average_prices", lambda *a: {"clothing": 10**9})
+    monkeypatch.setitem(
+        ctx.formulas,
+        "entry_return",
+        lambda *a: a[4]["clothing"] / 10**8 if (a[2], a[3]) == (MILL, "default") else 0.0,
+    )
+    monkeypatch.setattr(EntryExit, "_threshold", lambda *a: 1)
+    switch = game.config.raw["firms"]["small_entry"]
+    assert firms.entry_price(island, ctx, "clothing") == pytest.approx(5 * 10**8)  # 切: 全力
+    monkeypatch.setitem(switch, "enabled", True)
+    assert firms.entry_price(island, ctx, "clothing") == pytest.approx(1.25 * 10**8)
+    island.economy.finance["supply"]["clothing"][-1] = 1  # 輸入が売りに出た
+    assert firms.entry_price(island, ctx, "clothing") == pytest.approx(5 * 10**8)
 
 
 def test_group_makers_are_sized_to_the_small_user(game, sample):

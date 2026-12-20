@@ -554,6 +554,8 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
     capacity = EntryExit._capacity(island, ctx)
     busy = EntryExit._pipeline(island, ctx)
     small_on = settings["small_entry"]["enabled"]  # 小さく建てる（FM-85）
+    supply = island.economy.finance.get("supply", {})
+    on_sale = {g for g, h in supply.items() if any(h)} if small_on else set()  # 4 版
     best = None
     for kind, fdef in sorted(defs.facilities.items()):
         if not private_allowed(defs, island, kind):
@@ -582,7 +584,17 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
                 fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
                 fill, portion = EntryExit._small_fill(
-                    defs, config, kind, recipe, fill, shortages, demand, capacity, prices, cost
+                    defs,
+                    config,
+                    kind,
+                    recipe,
+                    fill,
+                    shortages,
+                    demand,
+                    capacity,
+                    prices,
+                    cost,
+                    on_sale,
                 )
                 if fill <= 0:
                     continue
@@ -1258,6 +1270,7 @@ class EntryExit(IslandStage):
                             capacity,
                             prices,
                             cost,
+                            on_sale,
                         )
                 if fill <= 0:
                     continue  # 参入の合図（品切れか高い値段）がない
@@ -1817,6 +1830,7 @@ class EntryExit(IslandStage):
         capacity: dict[str, int],
         prices: dict[str, int],
         cost: float,
+        on_sale: frozenset[str] | set[str] = frozenset(),
     ) -> tuple[float, int]:
         """小さく建てる（FM-85）ときの売れる見込みの割合と大きさ（全力の 1 つ分の 1000 分の 1）。
         全力の工場の売れる見込みの割合 fill が品切れの合図の敷居（firms.entry_gap）に届かず、島に
@@ -1826,10 +1840,20 @@ class EntryExit(IslandStage):
 
         全力の工場が半分以上売れる島では小さく建てない（費用はみな大きさに比例し、規模の経済を
         入れていないので、比べると小さいほうがいつも見合ってしまい、全力の工場の参入を小さな工場が
-        置き換えて、島の産出が減った。12-20 の短い試し）。"""
+        置き換えて、島の産出が減った。12-20 の短い試し）。
+
+        産出物のどれかが島の市場で直近 firms.price_turns ターンに売りに出ていた（on_sale。海外の
+        商人・商社・国の倉庫の売りも数える）なら小さく建てない（4 版）。売り手のいない品を作り始める
+        のが小さく建てるわけで、輸入の出回っている品に小さく建てると、島の買い手が足りずに売れ残り、
+        3 版の 90 ターンの記録（2 つの種）で機械の工場の 3 分の 1（71 のうち 24）・建材の工場の
+        7 割（39 のうち 28）が倒れた。小さく建てても半分売れない大きさでも、小さくする（4 版の初めの
+        形はそこでやめたが、衣料の無い島で値段が上がり続けたので外した。設計書 05-firms の FM-85
+        の説明）。"""
         settings = config.get("firms")
         if fill >= settings["entry_gap"]:
             return fill, fac.FULL
+        if on_sale & set(recipe["outputs"]):
+            return fill, fac.FULL  # 島で売りに出ている品（輸入を含む）は小さくしない（4 版）
         portion = small_part(defs, kind, recipe, shortages, demand, capacity, small_unit(config))
         if portion is None:
             return fill, fac.FULL
