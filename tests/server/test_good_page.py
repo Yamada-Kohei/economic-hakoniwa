@@ -139,3 +139,25 @@ def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, wo
     assert data["contract_reserved"] > 0
     _login(client, "other")
     assert "contract_reserved" not in client.get(f"/api/islands/{island.id}/market/food").json()
+
+
+def test_contract_reserve_of_a_turn_without_its_market_shows_in_the_market_now(client, world):
+    """ネオンの見直し #9571 の 1: 作り手の余りが全部輸出の契約の分に回って、統計の最後のターンに
+    その財の市場の記録が無いとき、品目のページの「今の市場」には市場の一覧と同じ統計の最後のターンの
+    契約の分を出す。買い手と売り手の別の下の契約の分（API の contract_reserved）は、その表と同じ
+    この財の最後の市場の記録のターンの分（ここではターン 4 で、契約の分は無い）。"""
+    from tests.server.test_reports import _stats
+
+    island = _own_island(client)
+    _market(island)  # 食品の市場の記録はターン 3・4
+    _stats(island, 5, {"gdp": 1.0, "trade.contract_reserved.food": 3000.0})
+    page = client.get(f"/islands/{island.id}/market/food/")
+    assert page.context["item"]["row"]["contract"] > 0
+    now = page.content.decode().split('id="good-now"')[1].split("</section>")[0]
+    assert "輸出の契約へ（市場の前）" in now
+    data = client.get(f"/api/islands/{island.id}/market/food").json()
+    assert data["latest"]["turn"] == 4
+    assert data["contract_reserved"] == 0
+    _login(client, "other")
+    html = client.get(f"/islands/{island.id}/market/food/").content.decode()
+    assert "輸出の契約へ（市場の前）" not in html

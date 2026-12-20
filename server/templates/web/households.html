@@ -35,7 +35,7 @@
         <tr>
           <td><a href="{% url 'market_good' island.id r.good %}">{{ r.name }}</a></td>
           <td class="num">{{ r.reserved }}</td><td class="num">{{ r.spent }}</td>
-          <td class="num">{% if r.retail %}<small class="muted">{% translate "直売・屋台へ" %}</small>{% else %}{{ r.returned }}{% endif %}</td>
+          <td class="num">{% if r.retail %}-{% else %}{{ r.returned }}{% endif %}</td>
           <td class="num">{{ r.price|default:"-" }}</td><td class="num">{{ r.limits }}</td>
           <td class="num">{% if r.ordered is None %}-{% else %}{{ r.ordered|qty }}{% endif %}</td>
           <td class="num">{% if r.bought is None %}-{% else %}{{ r.bought|qty }}{% endif %}</td>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
   </div>
-  <p class="hint">{% translate "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。" %}</p>
+  <p class="hint">{% translate "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。小売りの「預金に戻した額」は出しません（店で買えなかった分の取り置きを直売・屋台の支払いに回し、その残りを預金に戻すので、品目ごとには分けられません）。" %}</p>
   {% else %}
   <p class="muted">{% translate "家計の記録はまだありません。次のターンの更新から残ります。" %}</p>
   {% endif %}

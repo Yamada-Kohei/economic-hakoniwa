@@ -1306,7 +1306,10 @@ def market_series(
         data["short"] = short_facilities(island, state, good)
         data["groups"] = market_groups(good, latest)
         # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。市場の
-        # 注文と約定には入らない。W-346）。直近の市場のターンの分
+        # 注文と約定には入らない。W-346）。上の買い手と売り手の別（groups）と同じ、この財の最後の
+        # 市場の記録のターンの分。品目のページの「今の市場」と市場の一覧は、統計の最後のターンの
+        # 分を market_table から出す（そのターンに作り手の余りが全部契約の分に移って市場に出な
+        # かった財は、ここでは前の市場のターンの分になる。ネオンの見直し #9571 の 1）
         reserved = 0.0
         if turn is not None:
             reserved = (

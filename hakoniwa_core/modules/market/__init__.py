@@ -1779,15 +1779,20 @@ class Market(IslandStage):
     @staticmethod
     def _note_household_orders(island: IslandState, good: str, book: Book) -> None:
         """家計の買い注文の取り置いた額と指値の範囲を、財ごとに残す（W-346。家計の画面の記録だけで、
-        計算には使わない）。取り置きを分け合う段（Party.pool）は、まとめて取り置いた頭の分だけ数える。
-        住宅の資材（使う額の予定の外で、財産の一部と住宅ローンで買う）は入れない。"""
+        計算には使わない）。取り置きを分け合う段（Party.pool）は、まとめて取り置いた頭の分を
+        1 回だけ数える（頭の注文の量が 1 つずつ数える財の切り捨てで 0 になっても、ほかの段が残れば
+        数える。ネオンの見直し #9571 の 2）。住宅の資材（使う額の予定の外で、財産の一部と住宅
+        ローンで買う）は入れない。"""
         plan = island.scratch.setdefault(HOUSEHOLD_ORDERS, {})
+        seen: set[int] = set()  # 取り置きを数えた頭
         for order, party in book.buys:
             if party.kind != HOUSEHOLD or party.layer == "housing" or order.quantity <= 0:
                 continue
             row = plan.setdefault(good, [0, None, None])
-            if party.pool is None:
-                row[0] += party.reserved
+            head = party.pool or party
+            if id(head) not in seen:
+                seen.add(id(head))
+                row[0] += head.reserved
             if order.limit is not None:
                 row[1] = order.limit if row[1] is None else min(row[1], order.limit)
                 row[2] = order.limit if row[2] is None else max(row[2], order.limit)

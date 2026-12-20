@@ -2099,8 +2099,8 @@ msgid "「名前#秘密」と書くと、秘密から作った◆の印（トリ
 msgstr "Writing \"Name#secret\" attaches a ◆ mark (tripcode) made from the secret; the same secret gives the same mark. The secret itself does not appear on screen."
 
 #: server/templates/web/households.html:50
-msgid "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。"
-msgstr "\"Goods ran short\" is the quantity that could not be bought although the limit price reached the market price, because there were not enough goods (all of it when there were no sellers at all). \"Limit too low\" is the quantity that could not be bought because the limit price was below the market price. The household limit price is shown only for items where some could not be bought. Quantities are the same as the \"Households\" row on the item page."
+msgid "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。小売りの「預金に戻した額」は出しません（店で買えなかった分の取り置きを直売・屋台の支払いに回し、その残りを預金に戻すので、品目ごとには分けられません）。"
+msgstr "\"Goods ran short\" is the quantity that could not be bought although the limit price reached the market price, because there were not enough goods (all of it when there were no sellers at all). \"Limit too low\" is the quantity that could not be bought because the limit price was below the market price. The household limit price is shown only for items where some could not be bought. Quantities are the same as the \"Households\" row on the item page. \"Returned to Deposits\" is not shown for retail (the reserve for what could not be bought at shops pays for direct sales and stalls, and only the rest returns to deposits, so it cannot be split by item)."
 
 #: server/templates/web/help.html:3937
 msgid "「国のカード」の画面では、国旗・国名・首都・元首・人口・GDP・節目と地図を1枚の絵にして、PNGで保存できます。地図の見た目は「通常」と「季節の色（絵はがき）」から選べます。地図の画面の「書き出し」でも、地図だけの一枚絵を同じように保存できます。"
@@ -5023,8 +5023,8 @@ msgid "予告は当事国のどちらからでも出せます。出した予告�
 msgstr "Notice can be given by either party country. Notice given cannot be withdrawn, nor can it be given again."
 
 #: server/web/households.py:150
-msgid "予定から電気と小売りの代金の分を除き、支え合いで受け取った額と飢えて崩した預金を足して、手元のお金までに抑えた額。品目ごとの注文はこの額から決める"
-msgstr "Planned spending minus electricity and retail, plus money received through Household Mutual Support and savings drawn when hungry, capped at the money on hand. Orders for each item are set from this amount"
+msgid "予定から、電気に払った額と、小売りの代金の見込みの取り分け（前のターンまでに小売りに払った割合で見込んだ額で、上の小売りに払った額とは違う）を除き、支え合いで受け取った額と飢えて崩した預金を足して、手元のお金までに抑えた額。品目ごとの注文はこの額から決める"
+msgstr "Planned spending minus the electricity paid and the expected retail set-aside (estimated from the share paid for retail up to the previous turn, which differs from the retail paid above), plus money received through Household Mutual Support and savings drawn when hungry, capped at the money on hand. Orders for each item are set from this amount"
 
 #: server/web/households.py:180
 msgid "予定より使わずに預金に残した額"
@@ -17570,10 +17570,6 @@ msgstr "Cannot convert"
 #: server/web/reports.py:456
 msgid "直売・屋台の小売りの売上（1ターン）"
 msgstr "Sales from direct sales and stall retail (per turn)"
-
-#: server/templates/web/households.html:38
-msgid "直売・屋台へ"
-msgstr "To direct sales and stalls"
 
 #: server/templates/web/help_fx.html:43
 msgid "直接は売り買いしない国の通貨のレートは、両方の国が使っている通貨を通して計算した目安です。"

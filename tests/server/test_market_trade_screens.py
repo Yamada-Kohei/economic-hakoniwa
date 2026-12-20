@@ -119,6 +119,10 @@ def test_market_table_shows_contract_reserve_only_to_owner(world):
     other = {r["good"]: r for r in reports.market_table(island, stats, "¥")}
     assert mine[good]["contract"] == display.shown(good, 4)
     assert good not in other  # ほかに何もない品目は、ほかの国の表には出ない
+    # 在庫があってほかの国の表にも行が出る品目でも、契約の量は出さない（ネオンの見直し #9573 の 1）
+    stats = {name: 4, f"stock.{good}": 10}
+    other = {r["good"]: r for r in reports.market_table(island, stats, "¥")}
+    assert "contract" not in other[good]
     assert reports.visible(name, mine=True)
     assert not reports.visible(name, mine=False)
     assert reports.stat_label(name)[0] != name

@@ -14,7 +14,7 @@
     {% if r.volume is not None %}<dt>{% translate "売買量" %}</dt><dd>{{ r.volume|qty }}（{% translate "買い注文" %} {{ r.demand|qty }}・{% translate "売り注文" %} {{ r.supply|qty }}）</dd>{% endif %}
     {% if r.unmet %}<dt>{% translate "買えなかった量" %}</dt><dd class="warning">{{ r.unmet|qty }}</dd>{% endif %}
     <dt>{% translate "生産量" %}</dt><dd>{{ r.production|qty }}</dd>
-    <dt>{% translate "国の倉庫" %}</dt><dd>{{ r.stock|qty }}{% if mine and r.to_state %}（{% translate "倉庫から国営の施設へ" %} {{ r.to_state|qty }}）{% endif %}</dd>
+    <dt>{% translate "国の倉庫" %}</dt><dd>{{ r.stock|qty }}{% if mine and r.to_state %}（{% translate "倉庫から国営の施設へ" %} {{ r.to_state|qty }}）{% endif %}{% if mine and r.contract %}（{% translate "輸出の契約へ（市場の前）" %} {{ r.contract|qty }}）{% endif %}</dd>
   </dl>
   <p class="hint">{% blocktranslate with unit=item.unit %}量の単位は {{ unit }}（1 ターン）です。{% endblocktranslate %}{% if r.price_kind != "trade" %} {% translate "このターンは約定しなかったので、値段は約定の値段ではありません（気配・持ち越し・未観測の意味は市場の一覧の下にあります）。" %}{% endif %}</p>
   {% else %}

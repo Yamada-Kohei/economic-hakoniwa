@@ -77,7 +77,11 @@ def test_the_owner_sees_planned_spent_and_why_goods_could_not_be_bought(client, 
     assert rows[shop]["retail"] and rows[shop]["returned"] is None
     assert rows[shop]["ordered"] is None  # 市場の記録のない品目の量の欄は空
     html = page.content.decode()
-    assert "品目ごとの買い物" in html and "直売・屋台へ" in html
+    assert "品目ごとの買い物" in html
+    # 小売りの行の「預金に戻した額」は - で、表の下の注にわけを書く（ネオンの見直し #9571 の 4）
+    retail_row = html.split(f'/market/{shop}/"')[1].split("</tr>")[0]
+    assert '<td class="num">-</td>' in retail_row
+    assert "小売りの「預金に戻した額」は出しません" in html
     assert f'href="/islands/{island.id}/market/food/"' in html
     # API も同じ中身
     data = client.get(f"/api/islands/{island.id}/households").json()
@@ -140,3 +144,53 @@ def test_turns_before_the_records_say_there_is_nothing_yet(client, world):
     page = client.get(f"/islands/{island.id}/households/")
     assert page.context["households"] == {"summary": [], "rows": []}
     assert "家計の記録はまだありません。" in page.content.decode()
+
+
+def test_old_buyer_records_and_single_limits_read_safely(client, world):
+    """ネオンの見直し #9573 の 2: 買い手の記録が分けを残す前の 2 要素のターン（[注文, 約定]）は、
+    「品物が足りなかった」「指値が届かなかった」を None（画面は -）で読む。指値の上限と下限が同じ
+    品目は 1 つの値段で、買えなかった分の無い品目（指値の記録が無い）は空で出す。"""
+    island = _own_island(client)
+    _households(island)
+    MarketRecord.objects.filter(island=island, turn=4, good="food").update(
+        buyers={"household": [2000, 1500], "state": [500, 500, 0]}
+    )
+    MarketRecord.objects.create(
+        island=island,
+        turn=4,
+        good="grain",
+        price=50,
+        volume=1000,
+        demand=1000,
+        supply=1200,
+        buyers={"household": [1000, 1000, 0]},
+    )
+    _stats(
+        island,
+        4,
+        {
+            "households.reserved.grain": 300,
+            "households.spent.grain": 250,
+            "households.limit_low.clothing": 70,
+            "households.limit_high.clothing": 70,
+            "households.reserved.clothing": 140,
+            "households.spent.clothing": 0,
+        },
+    )
+    page = client.get(f"/islands/{island.id}/households/")
+    rows = {r["good"]: r for r in page.context["households"]["rows"]}
+    food = rows["food"]
+    assert food["ordered"] == display.amount(2000, "food")
+    assert food["bought"] == display.amount(1500, "food")
+    assert food["short"] is None and food["below"] is None
+    currency = page.context["currency"]
+    assert rows["clothing"]["limits"] == display.price_text("clothing", 70, currency)
+    assert rows["grain"]["limits"] == ""
+    assert rows["grain"]["short"] == display.amount(0, "grain")
+    html = page.content.decode()
+    food_row = html.split(f'/islands/{island.id}/market/food/"')[1].split("</tr>")[0]
+    assert food_row.count('<td class="num">-</td>') == 2  # 品物が足りなかった・指値が届かなかった
+    data = client.get(f"/api/islands/{island.id}/households").json()
+    api = {r["good"]: r for r in data["rows"]}
+    assert api["food"]["short"] is None and api["food"]["below"] is None
+    assert api["clothing"]["limits"] == rows["clothing"]["limits"]

@@ -16,11 +16,14 @@ from hakoniwa_core.modules.market import (
     GROUP_STATE,
     GROUP_WAREHOUSE,
     HOUSEHOLD,
+    HOUSEHOLD_ORDERS,
     HOUSEHOLDS_HOUSING,
     HOUSEHOLDS_POWER,
     HOUSEHOLDS_RESERVED,
     HOUSEHOLDS_SPENT,
     STORE,
+    Book,
+    Market,
     Party,
     _by_group,
 )
@@ -136,3 +139,18 @@ def test_household_spending_adds_up_to_the_household_accounts(game, warmed):
         housing += stats.get(HOUSEHOLDS_HOUSING, 0)
     assert checked > 0
     assert housing > 0  # 住宅の資材の買いも数えている
+
+
+def test_household_reserve_of_a_pool_is_counted_once_even_if_its_head_is_cut(game, warmed):
+    """ネオンの見直し #9571 の 2: 取り置きを分け合う段（Party.pool）の頭の注文の量が、1 つずつ数える
+    財の切り捨てで 0 になっても、ほかの段の注文が残れば、頭の取り置きを 1 回だけ数える（指値の範囲は
+    残った段から）。"""
+    island = next(iter(copy.deepcopy(warmed).islands.values()))
+    island.scratch.pop(HOUSEHOLD_ORDERS, None)
+    head = _household()
+    head.reserved = 5000
+    second, third = _household(), _household()
+    second.pool = third.pool = head
+    book = Book(buys=[(Order(0, 120), head), (Order(10, 100), second), (Order(10, 80), third)])
+    Market._note_household_orders(island, "coal", book)
+    assert island.scratch[HOUSEHOLD_ORDERS]["coal"] == [5000, 80, 100]
