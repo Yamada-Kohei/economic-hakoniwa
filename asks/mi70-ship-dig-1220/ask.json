@@ -1,0 +1,134 @@
+{
+ "name": "mi70-ship-dig-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "ship_dig_probe.py"
+ ],
+ "patches": [
+  "mi70.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sd-off-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sd-off-independent-s2"
+   ],
+   "summary": [
+    "sd-off-independent-s2.json",
+    "sd-off-independent-s2.ship.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sd-on-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sd-on-independent-s2"
+   ],
+   "summary": [
+    "sd-on-independent-s2.json",
+    "sd-on-independent-s2.ship.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sd-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sd-off-plan-s1"
+   ],
+   "summary": [
+    "sd-off-plan-s1.json",
+    "sd-off-plan-s1.ship.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sd-on-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sd-on-plan-s1"
+   ],
+   "summary": [
+    "sd-on-plan-s1.json",
+    "sd-on-plan-s1.ship.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sd-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sd-off-open-s1"
+   ],
+   "summary": [
+    "sd-off-open-s1.json",
+    "sd-off-open-s1.ship.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sd-on-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sd-on-open-s1"
+   ],
+   "summary": [
+    "sd-on-open-s1.json",
+    "sd-on-open-s1.ship.json"
+   ],
+   "large": []
+  }
+ ]
+}
