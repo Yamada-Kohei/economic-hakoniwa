@@ -1,0 +1,1137 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb897..020b29f 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -703,6 +703,33 @@ equipment:
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
++# 鉄くずと都市鉱山（W-58 の E35。設計書 5 FM-88、hakoniwa_core/economy/recycling.py）。既定は切。
++# 入のとき、設備の傷み・取り除いた施設に残った設備・家計の自動車と運送業のトラックの廃車・土木業者の重機の傷み・
++# 電子機器を使う作り方で使った電子機器・寿命の船の金属が、島の都市鉱山（捨てた物のうち、まだ集めていない
++# くず）に入る。回収業者（facilities.yaml の scrap_yard）が集めて鉄くず・銅くずとして売り、電炉
++# （electric_furnace）と銅の精錬所の作り方 scrap が溶かす。定義を読み込むときに効く（変えたらサーバーを
++# 再起動する）
++recycling:
++  enabled: false
++  # 捨てた物 1 単位に入っている金属（くずの量）。作り方の基本の形から: 機械工場は鋼鉄 4 で機械 2、自動車は
++  # 部品工場の鋼鉄 3.2 と組み立ての鋼鉄 2.2 で 200 台、造船所は鋼鉄 1.5 で輸送船 0.25、電子機器工場は銅 1
++  # と機械 0.4 で 2（機械は鋼鉄 2）。銅の代わりにアルミで作った電子機器も、ここでは銅の作り方の中身で数える
++  content:
++    steel: {iron_scrap: 1}
++    machinery: {iron_scrap: 2}
++    automobile: {iron_scrap: 0.027}
++    transport_ship: {iron_scrap: 6}
++    electronics: {copper_scrap: 0.5, iron_scrap: 0.4}
++  # 島じゅうの回収業者が 1 ターンに集められる都市鉱山の割合（散らばったくずを見つけて運ぶには時間がかかる。
++  # 都市鉱山の 6 割ほどを半年で集められる。仮）
++  reach: 0.15
++  # 集めないまま埋め立てられ、散らばって拾えなくなる割合（年。業者が十分いれば捨てた金属の約 9 割が戻る:
++  # reach ÷（reach ＋ loss ÷ 12）。米国の鋼の再生の割合は 2019 年に自動車 96%・建物の鋼材 97%・家電 78%・
++  # 鉄筋 59%・全体 69%（鉄鋼協会と鉄鋼再生協会）。仮）
++  loss: 0.2
++  # 民営の回収業者が新しく建つのは、手の届くくずで、今の業者とあわせて全力のこの割合より多く動けるときだけ
++  entry_share: 0.5
++
+ automation:
+   grace_turns: 3        # 電子機器を使う作り方で、電子機器が手元にないまま基本の作り方に戻すまでのターン数（MI-43）
+ 
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index cd0dbbf..f50a749 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.defs.kinds import is_variant
++from hakoniwa_core.defs.kinds import is_recycled, is_variant
+ from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+@@ -814,14 +814,18 @@ def _underused(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
+     売れない・人手が足りないなど、同じ物を作る施設を増やしても役に立たないので建てない（工事が
+     済んだばかりで、まだ動いていない施設も数える）。発電所はいつも使われる分だけ動くので見ない
+     （足りるかは発電の余裕で決める）。投入財が手に入らずに止まっている施設も見ない（投入財の
+-    いらない作り方なら役に立つ）。
++    いらない作り方なら役に立つ）。回収したくずで作る施設（電炉など）も見ない（くずの集まる量で
++    動くので、動ききっていなくても、くずのいらない作り方なら役に立つ。FM-88）。
+     """
+     power = config.get("power.good")
+     spec = defs.facilities[kind]["recipes"][recipe]
+     outputs = set(spec["outputs"]) - {power}
+     made = _made(island, defs)
+     for f in island.facilities:
+-        if f.built and outputs & set(fac.recipe_of(defs, f)["outputs"]):
++        if not f.built:
++            continue
++        current = fac.recipe_of(defs, f)
++        if outputs & set(current["outputs"]) and not is_recycled(current):
+             if _waits_for_input(config, f, power):
+                 # 島で作っていない（輸入に頼る）投入財を待っているなら、同じ投入財を使う施設を
+                 # 増やしても役に立たない（フェーズ3-2）
+@@ -981,6 +985,10 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
+             if water is not None and f.x >= 0
+             else 1.0
+         )
++        if is_recycled(recipe):
++            # 回収したくずで作る施設（電炉など）は、くずの集まる量で動くので、前のターンに動いた
++            # 割合の分だけ数える（工事中は数えない。FM-88）
++            share = share * f.operating_rate / fac.FULL if f.built else 0.0
+         for good, qty in recipe["outputs"].items():
+             supply[good] = supply.get(good, 0) + (0 if stuck else round(qty * share))
+         for good, qty in recipe["inputs"].items():
+@@ -1046,11 +1054,13 @@ def _producers(
+     prices, wage = _prices_wage(island, defs, config)
+     found = []
+     for kind, fdef in defs.facilities.items():
+-        if fdef.get("buildable") is False:
+-            continue
++        if fdef.get("buildable") is False or fdef.get("urban_mine"):
++            continue  # 回収業者は都市鉱山の量で動くので、標準の計画は建てない（FM-88）
+         for rname, recipe in fdef["recipes"].items():
+             if is_variant(rname, recipe):  # 標準の計画は電子機器・農場の段階を見ない
+                 continue
++            if is_recycled(recipe):  # 鉄くず・銅くずで作る作り方も見ない（FM-88）
++                continue
+             if good in recipe["outputs"] and _feasible(defs, island, kind, rname, traded):
+                 inside = _feasible(defs, island, kind, rname)  # 輸入に頼らない作り方を先に
+                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
+@@ -1071,7 +1081,7 @@ def _users(
+         if fdef.get("buildable") is False:
+             continue
+         for rname, recipe in fdef["recipes"].items():
+-            if is_variant(rname, recipe):
++            if is_variant(rname, recipe) or is_recycled(recipe):
+                 continue
+             if (
+                 good in recipe["inputs"]
+diff --git a/hakoniwa_core/defs/kinds.py b/hakoniwa_core/defs/kinds.py
+index eb8dbe2..04988fb 100644
+--- a/hakoniwa_core/defs/kinds.py
++++ b/hakoniwa_core/defs/kinds.py
+@@ -134,6 +134,13 @@ def is_variant(name: str, recipe: Mapping[str, Any]) -> bool:
+     return name == AUTOMATED or recipe.get("grade", 0) > 0 or bool(recipe.get("operating_variant"))
+ 
+ 
++def is_recycled(recipe: Mapping[str, Any]) -> bool:
++    """回収した物（鉄くず・銅くず）で作る作り方か（FM-88。電炉と銅の精錬所の作り方 scrap）。
++    初めの値段と公定価格の原価、標準の計画の建設候補には入れない（値段は鉱石から作る作り方で決め、
++    回収業者の作れる量は島の都市鉱山で決まるので）。民営の参入と見直し、作り方の変更の命令では選べる。"""
++    return bool(recipe.get("recycled"))
++
++
+ def _normalize_settlement(entry: dict[str, Any]) -> dict[str, Any]:
+     entry = dict(entry)
+     entry["materials"] = _milli_map(entry.get("materials", {}))
+diff --git a/hakoniwa_core/defs/loader.py b/hakoniwa_core/defs/loader.py
+index dbc4fa4..9218f31 100644
+--- a/hakoniwa_core/defs/loader.py
++++ b/hakoniwa_core/defs/loader.py
+@@ -63,6 +63,7 @@ class _Loader:
+             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
+             for kind, entries in tables.items()
+         }
++        self._drop_gated_entries(tables)
+         self._drop_gated_recipes(tables)
+         self._cross_check(tables, origins)
+ 
+@@ -76,6 +77,18 @@ class _Loader:
+             packs=tuple(found[n] for n in order),
+         )
+ 
++    def _drop_gated_entries(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
++        """財と施設の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す（鉄くずと
++        都市鉱山の財と施設。FM-88）。作り方の切り替えと同じく、切のままなら読み込んだ定義は変わらない。"""
++        for kind in ("goods", "facilities"):
++            entries = tables[kind]
++            for entry_id in [
++                i
++                for i, e in entries.items()
++                if "requires_setting" in e and not self._setting_on(e["requires_setting"])
++            ]:
++                del entries[entry_id]
++
+     def _drop_gated_recipes(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
+         既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 60781dc..1ee509e 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -156,8 +156,15 @@ def yearly_cost(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str
+     return yearly_wear(defs, config, f.kind, prices) * fac.size_of(f) + cost * rate
+ 
+ 
+-def wear(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str, int]) -> tuple[int, int]:
+-    """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。"""
++def wear(
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    prices: Mapping[str, int],
++    sink: dict[str, int] | None = None,
++) -> tuple[int, int]:
++    """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。sink を渡すと、傷んだ
++    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。"""
+     have = holdings(defs, f)
+     before = value(have, prices)
+     worn: dict[str, int] = {}
+@@ -166,6 +173,10 @@ def wear(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str, int])
+         worn[good] = gone
+         have[good] = qty - gone
+     _store(defs, f, have)
++    if sink is not None:
++        for good, gone in worn.items():
++            if gone > 0:
++                sink[good] = sink.get(good, 0) + gone
+     return value(worn, prices), before
+ 
+ 
+diff --git a/hakoniwa_core/economy/needs.py b/hakoniwa_core/economy/needs.py
+index 4fd3953..0b6d144 100644
+--- a/hakoniwa_core/economy/needs.py
++++ b/hakoniwa_core/economy/needs.py
+@@ -37,6 +37,7 @@ from hakoniwa_core import politics
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import recycling
+ from hakoniwa_core.state import IslandState
+ from hakoniwa_core.units import QUANTITY_SCALE, round_money, to_milli
+ 
+@@ -215,10 +216,13 @@ def close_cars(island: IslandState, config: GameConfig) -> None:
+     bought = island.scratch.get("household_goods", {})
+     plans = island.scratch.get(PLAN, {})
+     total = 0
++    scrapped = 0  # 廃車にした台数（鉄くずと都市鉱山。FM-88）
+     for layer, h in sorted(island.economy.households.items()):
+         owned = h.get(CARS, 0)
+         got = bought.get(layer, {}).get(good, 0)
+-        owned = max(0, owned - wear_per_turn(config, owned)) + got
++        worn = min(owned, wear_per_turn(config, owned))
++        scrapped += worn
++        owned = owned - worn + got
+         if owned or CARS in h:
+             h[CARS] = owned
+         total += owned
+@@ -232,6 +236,8 @@ def close_cars(island: IslandState, config: GameConfig) -> None:
+             ]
+             plan["fuel_ratio"] = min(QUANTITY_SCALE, sum(used)) if used else QUANTITY_SCALE
+     island.stats["cars.households"] = total / QUANTITY_SCALE
++    if scrapped > 0:  # 廃車の鉄は都市鉱山へ（入のときだけ）
++        recycling.discard(island, config, {good: scrapped})
+ 
+ 
+ def satisfaction(
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 1ca02ae..4f6ca0e 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -21,7 +21,7 @@ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.defs.kinds import is_variant
++from hakoniwa_core.defs.kinds import is_recycled, is_variant
+ from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
+ from hakoniwa_core.exploration import base_resources
+ from hakoniwa_core.market import auction
+@@ -160,12 +160,16 @@ def _solve_prices(
+         wage = config.get("labor.initial_wage")
+     markup = 1 + settings["markup"]
+     reference = settings.get("reference") or {}
+-    made = None if resources is None else fac.producible_goods(defs, resources)
++    # 鉄くずの回収と電炉（FM-88）でつながる財も、島の作れる物に数えない（その作り方は値段の基準に
++    # しないので、数えると鉄鉱石のない島の鋼鉄を使う物の値段が、切のときと変わる）
++    made = None if resources is None else fac.producible_goods(defs, resources, recycled=False)
+     producers: dict[str, list[tuple[str, str, Mapping[str, Any]]]] = {}
+     for kind, fdef in defs.facilities.items():
+         for rname, recipe in fdef["recipes"].items():
+             if is_variant(rname, recipe):  # 電子機器・農場の段階の作り方は、値段の基準にしない
+                 continue
++            if is_recycled(recipe):  # 鉄くず・銅くずで作る作り方も基準にしない（FM-88）
++                continue
+             if resources is not None and made is not None and not _usable(recipe, resources, made):
+                 continue
+             for good in recipe["outputs"]:
+diff --git a/hakoniwa_core/economy/recycling.py b/hakoniwa_core/economy/recycling.py
+new file mode 100644
+index 0000000..c9e0e44
+--- /dev/null
++++ b/hakoniwa_core/economy/recycling.py
+@@ -0,0 +1,168 @@
++"""鉄くずと都市鉱山（W-58 の E35。設計書 5 施設と企業 FM-88）。切り替え recycling.enabled
++（既定は切）。
++
++入のとき、捨てた物の金属を島の都市鉱山（``economy.ext["urban_mine"]``: くずの財 → まだ集めて
++いない量。1000 分の 1）にためます。
++
++- 入る物（``discard``。1 単位に入っている金属は recycling.content）: 設備の傷み（決算の段）、
++  取り除いた施設に残った設備（閉鎖・倒産と差し押さえの取り壊し・取り壊しの命令。
++  ``scrap_facility``）、家計の自動車（市場の段）と運送業のトラック（雇用の段）の廃車、土木業者の
++  重機の傷み（雇用の段）、電子機器を使う作り方（自動化・電子化）で使った電子機器（生産の段）、
++  寿命の船（貿易の段）。
++- 出る物: 回収業者（定義の ``urban_mine`` の施設）が集めた分（生産の段。``collect``）と、集めない
++  まま失われる分（年 recycling.loss。決算の段の ``close_turn``）。
++- 回収業者は、島じゅうの業者で 1 ターンに都市鉱山の recycling.reach の割合まで集められます。業者が
++  多ければ全力の産出の割合で分け（``share``）、届かない分だけ雇う人数と稼働率を下げます（止まった
++  わけ scrap）。くずの値段が人手の費用に届かなければ、ほかの工場と同じく作る量を下げ、閉じます。
++- 民営の回収業者が新しく建つのは、手の届くくずで、今の業者とあわせて全力の recycling.entry_share の
++  割合より多く動けるときだけです（``entry_room``）。
++
++切のときは何も書かず、読み込んだ定義にも鉄くず・銅くず・回収業者・電炉がありません（定義の
++requires_setting）。
++"""
++
++from __future__ import annotations
++
++from collections.abc import Mapping
++
++from hakoniwa_core import facilities as fac
++from hakoniwa_core import scale
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import is_stopped
++from hakoniwa_core.state import Facility, IslandState
++from hakoniwa_core.units import from_milli
++
++URBAN_MINE = "urban_mine"  # economy.ext: くずの財 → 都市鉱山の量（1000 分の 1）
++DISCARDED = "urban_mine_discarded"  # economy.ext: 前の決算から入った量（統計の後に消す）
++FULL = fac.FULL
++
++
++def enabled(config: GameConfig) -> bool:
++    try:
++        return bool(config.get("recycling.enabled"))
++    except KeyError:
++        return False
++
++
++def pool(island: IslandState) -> dict[str, int]:
++    """都市鉱山（くずの財 → まだ集めていない量）。"""
++    return island.economy.ext.get(URBAN_MINE, {})
++
++
++def content(config: GameConfig, good: str) -> Mapping[str, float]:
++    """捨てた財 good 1 単位に入っている金属（くずの財 → 量）。game.yaml の数は国の大きさの倍 1 の
++    数なので、1 単位が倍の分だけ大きくなる財（大きな貨物船。scale.GROWN）には倍を掛ける。"""
++    per = config.get("recycling.content").get(good, {})
++    if good in scale.GROWN:
++        k = scale.people(config)
++        return {scrap: qty * k for scrap, qty in per.items()}
++    return per
++
++
++def discard(island: IslandState, config: GameConfig, goods: Mapping[str, int]) -> None:
++    """捨てた物（財 → 量。1000 分の 1）の金属を都市鉱山に入れる。切なら何もしない。"""
++    if not enabled(config) or not island.has_economy:
++        return
++    mine = island.economy.ext.setdefault(URBAN_MINE, {})
++    added = island.economy.ext.setdefault(DISCARDED, {})
++    for good, qty in sorted(goods.items()):
++        if qty <= 0:
++            continue
++        for scrap, per in sorted(content(config, good).items()):
++            amount = round(qty * per)
++            if amount > 0:
++                mine[scrap] = mine.get(scrap, 0) + amount
++                added[scrap] = added.get(scrap, 0) + amount
++
++
++def scrap_facility(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> None:
++    """取り除く施設 f に残った設備（建てたときの資材の残り）の金属を都市鉱山に入れる。"""
++    if not enabled(config):
++        return
++    from hakoniwa_core.economy import equipment
++
++    if equipment.has_equipment(defs, config, f):
++        discard(island, config, equipment.holdings(defs, f))
++
++
++def is_yard(defs: Defs, f: Facility) -> bool:
++    """回収業者（定義の urban_mine）か。"""
++    return bool(defs.facilities[f.kind].get("urban_mine"))
++
++
++def _yards(island: IslandState, defs: Defs) -> list[Facility]:
++    """島で動ける回収業者（建ち終わり、閉鎖の途中でも差し押さえで止まってもいない）。"""
++    return [
++        y
++        for y in island.facilities
++        if y.built and fac.located(y) and is_yard(defs, y) and not is_stopped(y)
++    ]
++
++
++def available(island: IslandState, config: GameConfig, good: str) -> int:
++    """このターンに島じゅうの回収業者が集められるくず good の量（都市鉱山 × recycling.reach）。"""
++    return round(pool(island).get(good, 0) * config.get("recycling.reach"))
++
++
++def capacity(island: IslandState, defs: Defs, good: str) -> int:
++    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。"""
++    return sum(fac.outputs_of(defs, y).get(good, 0) for y in _yards(island, defs))
++
++
++def share(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
++    """回収業者 f がこのターンに動ける割合（1000 分の 1）: 手の届くくず ÷ 島の業者の全力。"""
++    found = FULL
++    for good in fac.recipe_of(defs, f)["outputs"]:
++        total = capacity(island, defs, good)
++        if total > 0:
++            found = min(found, fac.ratio(available(island, config, good), total))
++    return found
++
++
++def reach_crew(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int | None:
++    """回収業者 f が手の届くくずで要る働き手（全力の働き手 × share）。全力まで届けば None（ふだんの
++    決め方のまま）。雇う人数は、これと売れ行き・原料で決まるふだんの人数の少ないほう。"""
++    reach = share(island, defs, config, f)
++    if reach >= FULL:
++        return None
++    return fac.scale(fac.workers_of(defs, f), reach)
++
++
++def collect(island: IslandState, good: str, qty: int) -> None:
++    """回収業者が集めた量を都市鉱山から引く。"""
++    mine = island.economy.ext.get(URBAN_MINE)
++    if not mine or qty <= 0:
++        return
++    mine[good] = max(0, mine.get(good, 0) - qty)
++
++
++def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, recipe: str) -> bool:
++    """民営の施設 kind が作り方 recipe で新しく建てられるか（回収業者だけを見る）: 手の届くくずで、
++    今の業者とあわせて全力の recycling.entry_share の割合より多く動けるとき。"""
++    if not defs.facilities[kind].get("urban_mine"):
++        return True
++    need = config.get("recycling.entry_share")
++    for good, qty in defs.facilities[kind]["recipes"][recipe]["outputs"].items():
++        if available(island, config, good) <= (capacity(island, defs, good) + qty) * need:
++            return False
++    return True
++
++
++def close_turn(island: IslandState, config: GameConfig) -> None:
++    """決算の段の終わり: 集めないまま失われる分（年 recycling.loss）を引き、統計を残す。"""
++    if not enabled(config) or not island.has_economy:
++        return
++    ext = island.economy.ext
++    mine = ext.get(URBAN_MINE, {})
++    added = ext.pop(DISCARDED, {})
++    rate = config.get("recycling.loss") / YEAR
++    for good in sorted(set(mine) | set(added)):
++        have = mine.get(good, 0)
++        lost = round(have * rate)
++        if lost > 0:
++            mine[good] = have - lost
++        island.stats[f"recycling.urban_mine.{good}"] = from_milli(mine.get(good, 0))
++        island.stats[f"recycling.discarded.{good}"] = from_milli(added.get(good, 0))
++        island.stats[f"recycling.lost.{good}"] = from_milli(lost)
+diff --git a/hakoniwa_core/economy/trucks.py b/hakoniwa_core/economy/trucks.py
+index e703dac..aa689ba 100644
+--- a/hakoniwa_core/economy/trucks.py
++++ b/hakoniwa_core/economy/trucks.py
+@@ -28,7 +28,7 @@ from __future__ import annotations
+ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+-from hakoniwa_core.economy import books
++from hakoniwa_core.economy import books, recycling
+ from hakoniwa_core.state import Facility, IslandState
+ from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money, to_milli
+ 
+@@ -51,8 +51,11 @@ def commission(island: IslandState, config: GameConfig, f: Facility) -> int:
+     """傷んだトラックを除き、在庫の自動車（市場で買った分）をトラックに移す。移した量を返す。"""
+     settings = _settings(config)
+     have = owned(f)
+-    have -= round_money(have * settings["wear"] / YEAR + 0.5)
++    worn = round_money(have * settings["wear"] / YEAR + 0.5)
++    have -= worn
+     good = settings["good"]
++    if worn > 0:  # 廃車にしたトラックの鉄は都市鉱山へ（鉄くずと都市鉱山が入のとき。FM-88）
++        recycling.discard(island, config, {good: worn})
+     qty = stock.total(f.stock, good)
+     if qty > 0:
+         stock.take(f.stock, good, qty)
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 985d3d5..2fb8a49 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -1103,18 +1103,24 @@ def climate_unusable_recipes(defs: Defs, climate: str | None) -> list[str]:
+     )
+ 
+ 
+-def producible_goods(defs: Defs, resources: Iterable[str], climate: str | None = None) -> set[str]:
++def producible_goods(
++    defs: Defs, resources: Iterable[str], climate: str | None = None, recycled: bool = True
++) -> set[str]:
+     """地下資源 resources のある島で、施設の生産方式をつないで生産できる資源。
+ 
+     要る地下資源があり、原料をみな島で生産できる生産方式の産出を、増えなくなるまで足していく。
+     climate を渡すと、その気候帯で使えない作り方（寒冷の島の綿・嗜好品など）は数えない。
++    recycled=False なら、都市鉱山の回収業者（定義の urban_mine）と、くずで作る作り方（recycled）を
++    数えない（初めの値段は地下資源から作る原価で決める。鉄くずと都市鉱山 FM-88）。
+     """
+     resources = set(resources)
+     recipes = [
+         r
+         for f in defs.facilities.values()
++        if recycled or not f.get("urban_mine")
+         for r in f["recipes"].values()
+-        if (r.get("requires_resource") is None or r["requires_resource"] in resources)
++        if (recycled or not r.get("recycled"))
++        and (r.get("requires_resource") is None or r["requires_resource"] in resources)
+         and climate_allows(defs, climate, r)
+     ]
+     made: set[str] = set()
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index 08baa05..2be5ea1 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -74,6 +74,7 @@ from hakoniwa_core.economy import (
+     is_self_supporting,
+     owner_entity,
+     power_fuel,
++    recycling,
+     stocks,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
+@@ -111,6 +112,8 @@ class Accounts(IslandStage):
+         late_fees = stocks.take_late(island)
+         worn_total = 0
+         conditions = []
++        # 傷んだ設備の資材（鉄くずと都市鉱山が入のときだけ数える。FM-88）
++        discarded: dict[str, int] | None = {} if recycling.enabled(config) else None
+         for f in sorted(island.facilities, key=lambda f: f.id):
+             if not f.built or fac.is_housing(config, f):
+                 continue
+@@ -122,7 +125,7 @@ class Accounts(IslandStage):
+                     items[item] = items.get(item, 0) + amount
+             items[books.INVENTORY] = inventory.get(f.id, 0)
+             if equipment.has_equipment(ctx.defs, config, f):
+-                worn, before = equipment.wear(ctx.defs, config, f, prices)
++                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded)
+                 worn_total += worn
+                 conditions.append(equipment.condition(f))
+                 items[books.DEPRECIATION] = self._wear_off(f, worn, before)
+@@ -136,6 +139,9 @@ class Accounts(IslandStage):
+                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
+             rows.append((f, items))
+         island.stats["equipment.wear"] = worn_total
++        if discarded is not None:
++            recycling.discard(island, config, discarded)
++            recycling.close_turn(island, config)
+         if conditions:
+             island.stats["equipment.condition"] = sum(conditions) / len(conditions) / fac.FULL
+         self._subsidies(island, ctx, rows)
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index a8c805d..22a7dfa 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -35,6 +35,7 @@ from hakoniwa_core.economy import (
+     is_private_site,
+     is_self_supporting,
+     owner_entity,
++    recycling,
+     retail,
+ )
+ from hakoniwa_core.economy import plan as planning
+@@ -264,6 +265,7 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
+     sell_leftover_stock(island, f)
+     close_accounts(island, f)
+     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
++    recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
+     island.facilities.remove(f)
+ 
+ 
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index 280ccef..739be22 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -71,6 +71,7 @@ from hakoniwa_core.economy import (
+     is_stopped,
+     is_transport,
+     payer_of,
++    recycling,
+     services,
+     stocks,
+     trucks,
+@@ -1343,7 +1344,13 @@ class Employment(IslandStage):
+             return banks.staff_wanted(island, config, ctx.defs, f)
+         if f.built and stocks.is_exchange(config, f):  # 証券取引所は直近の手数料の収入に合わせて
+             return stocks.staff_wanted(island, config, ctx.defs, f)
+-        return fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
++        need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
++        if f.built and recycling.enabled(config) and recycling.is_yard(ctx.defs, f):
++            # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）
++            crew = recycling.reach_crew(island, ctx.defs, config, f)
++            if crew is not None:
++                return min(need, crew)
++        return need
+ 
+     def _bounds(
+         self,
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 435290e..6b012f2 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -107,6 +107,7 @@ from hakoniwa_core.economy import (
+     power_fuel,
+     productivity,
+     receivership,
++    recycling,
+     retail,
+     services,
+     shares,
+@@ -442,6 +443,8 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+                     continue
+             if fac.recipe_problem(defs, island, kind, rname) is not None:
+                 continue
++            if not recycling.entry_room(island, defs, config, kind, rname):
++                continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+             site = EntryExit()._site(island, ctx, kind, rname)  # 建てる場所の生産性と運賃で見る
+             if isinstance(site, str):
+                 continue  # 建てる場所がない
+@@ -931,6 +934,7 @@ class EntryExit(IslandStage):
+                 # 買い手が付かなかった海運業の船は、組のまま国の倉庫へ（W-308 の 1）
+                 trade_reentry.fleet_to_warehouse(island, config, f)
+             take_over_stock(island, ctx, f)
++            recycling.scrap_facility(island, ctx.defs, config, f)  # 残った設備の金属（FM-88）
+             fac.vacate(island, f)
+             freight_rates.forget(island)
+             island.log.append(LogEntry("foreclosure_demolished", fac.where(f)))
+@@ -1031,6 +1035,8 @@ class EntryExit(IslandStage):
+             for rname, recipe in sorted(fdef["recipes"].items()):
+                 if fac.recipe_problem(defs, island, kind, rname) is not None:
+                     continue  # 鉱業資源がないか、気候で使えない（フェーズ3-2）
++                if not recycling.entry_room(island, defs, config, kind, rname):
++                    continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+                 if (
+                     is_variant(rname, recipe)
+                     or not recipe["outputs"]
+@@ -1295,6 +1301,8 @@ class EntryExit(IslandStage):
+                 continue
+             if fac.size_of(f) >= fac.max_size(defs, f.kind):
+                 continue
++            if not recycling.entry_room(island, defs, config, f.kind, f.recipe):
++                continue  # 回収業者は手の届くくずが足りるときだけ建て増す（FM-88）
+             recipe = defs.facilities[f.kind]["recipes"][f.recipe]
+             if building & set(recipe["outputs"]):
+                 continue
+@@ -1533,12 +1541,15 @@ class EntryExit(IslandStage):
+     @staticmethod
+     def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
+         """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
+-        使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。"""
++        使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、島の都市鉱山で
++        手の届く割合の分だけ数える（FM-88。全力で数えると、くずが集まらないのに電炉が建つ）。"""
+         total: dict[str, int] = {}
+         for f in island.facilities:
+             if not f.built or is_stopped(f):
+                 continue
+             worn = fac.equipment_cap(f)
++            if recycling.is_yard(ctx.defs, f):
++                worn = min(worn, recycling.share(island, ctx.defs, ctx.config, f))
+             for g, qty in fac.recipe_of(ctx.defs, f).get(side, {}).items():
+                 total[g] = total.get(g, 0) + fac.scale(qty, worn)
+         return total
+@@ -1720,7 +1731,8 @@ class EntryExit(IslandStage):
+     @staticmethod
+     def _expandable(island: IslandState, ctx: StageContext, good: str) -> bool:
+         """good を作る施設を、島のどこかに新しく建てられるか（数の上限・地下資源・地形で見る。
+-        工業団地の指定はプレイヤーが足せるので見ない）。"""
++        工業団地の指定はプレイヤーが足せるので見ない。回収業者は手の届くくずが足りるときだけ。
++        FM-88）。"""
+         defs = ctx.defs
+         occupied = island.facilities_by_tile()
+         for kind, fdef in sorted(defs.facilities.items()):
+@@ -1730,6 +1742,8 @@ class EntryExit(IslandStage):
+             for rname, recipe in sorted(fdef["recipes"].items()):
+                 if good not in recipe.get("outputs", {}):
+                     continue
++                if not recycling.entry_room(island, defs, ctx.config, kind, rname):
++                    continue
+                 for tile in island.tiles:
+                     if (tile.x, tile.y) in occupied:
+                         continue
+@@ -1781,6 +1795,8 @@ class EntryExit(IslandStage):
+                         continue
+                     if fac.recipe_problem(defs, island, kind, rname) is not None:
+                         continue
++                    if not recycling.entry_room(island, defs, ctx.config, kind, rname):
++                        continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+                     choices.append((-len(recipe["inputs"]), kind, rname))
+             if not choices:
+                 return None
+@@ -2892,6 +2908,7 @@ def remove_facility(island: IslandState, ctx: StageContext, f: Facility) -> None
+     sell_leftover_stock(island, f)
+     close_accounts(island, f)
+     take_over_stock(island, ctx, f)
++    recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
+     fac.vacate(island, f)
+     freight_rates.forget(island)
+ 
+diff --git a/hakoniwa_core/modules/infrastructure/__init__.py b/hakoniwa_core/modules/infrastructure/__init__.py
+index fa835b7..36078f7 100644
+--- a/hakoniwa_core/modules/infrastructure/__init__.py
++++ b/hakoniwa_core/modules/infrastructure/__init__.py
+@@ -114,7 +114,8 @@ class Works:
+             return dict(spec["materials"])
+         chosen = self.island.scratch.setdefault(MATERIALS, {})
+         if kind not in chosen:
+-            producible = producible_goods(self.defs, self.island.resources)
++            # 地下資源から作れる物で見る（鉄くずの回収と電炉の道は数えない。FM-88）
++            producible = producible_goods(self.defs, self.island.resources, recycled=False)
+             chosen[kind] = all(
+                 good in producible and self._available(good, qty)
+                 for good, qty in spec["materials"].items()
+diff --git a/hakoniwa_core/modules/infrastructure/machines.py b/hakoniwa_core/modules/infrastructure/machines.py
+index 190d909..299a883 100644
+--- a/hakoniwa_core/modules/infrastructure/machines.py
++++ b/hakoniwa_core/modules/infrastructure/machines.py
+@@ -29,7 +29,7 @@ from __future__ import annotations
+ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+-from hakoniwa_core.economy import books
++from hakoniwa_core.economy import books, recycling
+ from hakoniwa_core.state import Facility, IslandState
+ from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money, to_milli
+ 
+@@ -64,8 +64,11 @@ def commission(island: IslandState, config: GameConfig, f: Facility) -> int:
+     """傷んだ重機を除き、在庫の機械（市場で買った分）を重機に移す。移した量を返す。"""
+     s = settings(config)
+     have = owned(f)
+-    have -= round_money(have * s["wear"] / YEAR + 0.5)
++    worn = round_money(have * s["wear"] / YEAR + 0.5)
++    have -= worn
+     good = s["good"]
++    if worn > 0:  # 使えなくなった重機の鉄は都市鉱山へ（鉄くずと都市鉱山が入のとき。FM-88）
++        recycling.discard(island, config, {good: worn})
+     qty = stock.total(f.stock, good)
+     if qty > 0:
+         stock.take(f.stock, good, qty)
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index e66dad0..3faa463 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -58,6 +58,7 @@ from hakoniwa_core.economy import (
+     payer_of,
+     power_fuel,
+     productivity,
++    recycling,
+     stocks,
+ )
+ from hakoniwa_core.economy import plan as planning
+@@ -187,6 +188,9 @@ class Production(IslandStage):
+         produced: dict[str, int] = {}
+         # 施設が使った投入財（電力を除く。産業の鎖の画面。フェーズ3-2）
+         used_up: dict[str, int] = {}
++        # 鉄くずと都市鉱山（FM-88）: 電子機器を使う作り方で使い終えた電子機器と、回収業者が集めた量
++        recycle = recycling.enabled(config)
++        spent_electronics = 0
+         for run in runs:
+             f, rate, cause = run.f, run.rate, run.cause
+             if f.id in served and served[f.id] < rate:
+@@ -214,6 +218,8 @@ class Production(IslandStage):
+                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
+                     used = stock.take(f.stock, good, fac.scale(need, rate))
+                     used_up[good] = used_up.get(good, 0) + used
++                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
++                        spent_electronics += used
+                     if not public:
+                         books.stock_moved(island, f.id, good, -used)
+             out_rate = ctx.formula("output_rate")(island, f, rate, ctx)
+@@ -226,6 +232,8 @@ class Production(IslandStage):
+                 amount = fac.scale(qty, out_rate)
+                 # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
+                 produced[good] = produced.get(good, 0) + amount
++                if recycle and recycling.is_yard(defs, f):
++                    recycling.collect(island, good, amount)  # 集めた分を都市鉱山から引く
+                 if good != power:
+                     # 1 つずつ数える財は作りかけを持ち越し、仕上がった 1 単位ずつ在庫に入れる
+                     # （MK-52）
+@@ -233,6 +241,8 @@ class Production(IslandStage):
+                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
+                     books.stock_moved(island, f.id, good, amount)
+             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
++        if spent_electronics > 0:
++            recycling.discard(island, config, {ELECTRONICS: spent_electronics})
+         for good, amount in sorted(produced.items()):
+             island.stats[f"production.{good}"] = from_milli(amount)
+         for good, amount in sorted(used_up.items()):
+@@ -311,6 +321,18 @@ class Production(IslandStage):
+             whole = contracts.full(ctx.defs, ctx.config, f)
+             done = f.economy.get(contracts.DELIVERED, 0)
+             rate = min(rate, done * fac.FULL // whole if whole > 0 else 0)
++        if cargo is None and recycling.enabled(ctx.config) and recycling.is_yard(ctx.defs, f):
++            # 回収業者は手の届くくず（都市鉱山 × recycling.reach を島の業者で分けた分）までしか
++            # 動けない。それで雇う人数を縛ったときだけ、止まったわけを scrap にする（売れ行きや
++            # 原料で縛ったときは、ふだんのわけ。FM-88）
++            reach = recycling.share(island, ctx.defs, ctx.config, f)
++            if reach < fac.FULL:
++                rate = min(rate, reach)
++                crew = fac.scale(fac.workers_of(ctx.defs, f), reach)
++                if crew < fac.labor_demand(ctx.defs, f, ctx.turn, power):
++                    # 雇ったのは雇用の段に見た手の届く分（economy["wanted"]）。この段の初めに
++                    # 生産性を計算し直すと手の届く分が少しずれるので、少ないほうと比べる
++                    cargo, few = min(crew, f.economy.get("wanted", crew)), stops.SCRAP
+         if cargo is not None and f.workers >= cargo:
+             # 港・商社は扱う荷に、小さい銀行は預金と融資に合わせて少なく雇う（定義の人数に足りなく
+             # ても労働者不足ではない）
+diff --git a/hakoniwa_core/stops.py b/hakoniwa_core/stops.py
+index 47b5cdf..ee84686 100644
+--- a/hakoniwa_core/stops.py
++++ b/hakoniwa_core/stops.py
+@@ -39,6 +39,7 @@ CARGO = "cargo"  # 港・海運業・商社: 扱う荷や航海中の船の数
+ BUSINESS = "business"  # 小さい銀行: 預金と融資の大きさに合わせて少なく雇う
+ TRADING = "trading"  # 小さい証券取引所: 株の売り買いの手数料に合わせて少なく雇う
+ ORDERS = "orders"  # 土木業者: 受けた工事に合わせて少なく雇う（W-270）
++SCRAP = "scrap"  # 回収業者: 手の届くくず（都市鉱山）に合わせて少なく雇う（FM-88）
+ INPUT = "input"  # 原料が品切れ（":財"）
+ INPUT_PRICE = "input_price"  # 原料が高くて採算が合わない（":財"）
+ FUNDS = "funds"  # 原料を買うお金が足りない（":財"）
+@@ -127,6 +128,7 @@ REASONS: dict[str, Reason] = {
+         _r(BUSINESS, SALES, stop_mark=False),
+         _r(TRADING, SALES, stop_mark=False),
+         _r(ORDERS, SALES, stop_mark=False),
++        _r(SCRAP, INPUTS, stop_mark=False),
+         _r(INPUT, INPUTS, tail=GOOD, furlough=True, input_short=True, caps_target=True),
+         _r(INPUT_PRICE, INPUTS, tail=GOOD, input_short=True, caps_target=True),
+         _r(FUNDS, G_FUNDS, tail=GOOD, input_short=True, caps_target=True),
+diff --git a/hakoniwa_core/trade/ships.py b/hakoniwa_core/trade/ships.py
+index 1c2a4d4..b13f908 100644
+--- a/hakoniwa_core/trade/ships.py
++++ b/hakoniwa_core/trade/ships.py
+@@ -33,7 +33,7 @@ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import books
++from hakoniwa_core.economy import books, recycling
+ from hakoniwa_core.state import Facility, IslandState, LogEntry
+ from hakoniwa_core.trade import ports_of, shipping_of
+ from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money, to_milli
+@@ -169,6 +169,8 @@ def scrap(island: IslandState, config: GameConfig, turn: int) -> int:
+         f.economy["capital"] = capital - capital * gone // before
+         f.economy["depreciated"] = done - done * gone // before
+         island.log.append(LogEntry("ships_scrapped", {"count": from_milli(gone)}))
++        # 解体した船の鉄は都市鉱山へ（鉄くずと都市鉱山が入のとき。FM-88）
++        recycling.discard(island, config, {config.get("trade.ship_good"): gone})
+     return gone
+ 
+ 
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 399be06..6532150 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -186,6 +186,34 @@ steel_mill:
+       outputs: {steel: 5}
+   sprite: steel_mill
+ 
++# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 鉄くずを電気で溶かして鋼鉄にする（高炉の製鉄所はコークスの熱で鉄鉱石から鉄を作ってから鋼にする）。
++# 現実の電炉は溶かすのに 1 トン 440kWh ほど（理屈の下限 300kWh）、鉄くず 1.1 トンほどで鋼 1 トン
++# （鉄くずの 9 割ほどが鋼になる）。鉄を作る段（コークス炉・焼結・高炉）がないので人手と建てる費用が
++# 少ない（米国の新しい電炉は 1 トン 1 人時ほど、1998 年の米国の平均は 4 人時弱。米エネルギー省の鉄鋼の
++# 資料）。ここでは 1 トンあたりの働き手を製鉄所の半分、電気を製鉄所の 2 倍、建てる資材を製鉄所の
++# 3 分の 1 ほどにした（仮）。1 単位の大きさは製鉄所の 5 分の 1（仮。英語版ウィキペディア「Minimill」:
++# 電炉の工場は年 20〜40 万米トンほどが多く、高炉の一貫製鉄所は年 200 万米トンより大きくないと採算が
++# 合わない。出典の注はない。IndustryWeek 2004 年: 米ニューコアの初めの電炉は年 6 万米トン、1996 年に
++# 動き出した電炉は年 180 万米トン）。島で出るくずの量に合わせて小さく建ち、くずが多ければ建て増す。
++# 作り方は recycled（回収した物で作る）なので、鋼鉄の初めの値段は製鉄所で決まり、標準の計画は建てない
++# （民営の参入と命令で建つ）
++electric_furnace:
++  requires_setting: recycling.enabled
++  category: industry
++  industry: steel
++  terrain: [plain]
++  construction: {turns: 4, labor: 80, materials: {building_materials: 2, machinery: 0.4}}
++  workers: {general: 180, engineer: 20}
++  pollution: {amount: 1, radius: 1}
++  factors: {infra: 0.6, education: 0.5}
++  recipes:
++    default:
++      recycled: true
++      inputs: {iron_scrap: 1.1, electricity: 2}
++      outputs: {steel: 1}
++  sprite: electric_furnace
++
+ building_materials_plant:
+   category: industry
+   industry: mining
+@@ -369,8 +397,41 @@ copper_smelter:
+     default:
+       inputs: {copper_ore: 12, electricity: 8}
+       outputs: {copper: 4}
++    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。現実の
++    # 銅の再生は鉱石から作るより使うエネルギーが最大 85% 少なく（世界資源研究所）、銅くず 1.1 トンほどで
++    # 銅 1 トン。電気は鉱石の作り方の 4 分の 1 にした（仮）。recycled なので銅の初めの値段は鉱石で決まる
++    scrap:
++      requires_setting: recycling.enabled
++      recycled: true
++      inputs: {copper_scrap: 4.4, electricity: 2}
++      outputs: {copper: 4}
+   sprite: copper_smelter
+ 
++# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 島の都市鉱山（捨てた設備・取り壊した施設・廃車・使い終えた電子機器・寿命の船の金属で、まだ集めていない
++# 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
++# 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
++# 動けず、雇う人も減らす。止まったわけ scrap）。くずの値段が人手の費用に届かなければ、ほかの工場と同じく
++# 作る量を下げ、閉じる。働き手は 1 単位 240 人（製鉄所の 1 単位 400 人より少なく、鉄鉱石の鉱山の 1 単位
++# 約 67 人より多い。仮）。燃料と電気はトラックとシュレッダーの分（1 トン 8kg・40kWh ほど）
++scrap_yard:
++  requires_setting: recycling.enabled
++  urban_mine: true
++  category: industry
++  terrain: [plain]
++  construction: {turns: 3, labor: 300, materials: {building_materials: 8, machinery: 1}}
++  workers: {general: 600}
++  pollution: {amount: 1, radius: 1}
++  factors: {infra: 0.8, education: 0.2}
++  recipes:
++    default:
++      inputs: {fuel: 0.02, electricity: 0.1}
++      outputs: {iron_scrap: 2.5}
++    copper:
++      inputs: {fuel: 0.02, electricity: 0.1}
++      outputs: {copper_scrap: 2.5}
++  sprite: scrap_yard
++
+ electronics_plant:
+   category: industry
+   industry: electronics
+diff --git a/packs/base/data/goods.yaml b/packs/base/data/goods.yaml
+index 3eecc47..93415a3 100644
+--- a/packs/base/data/goods.yaml
++++ b/packs/base/data/goods.yaml
+@@ -59,6 +59,10 @@ retail:             {tier: 3, unit: person_month, shelf_life: 0, consumer: true,
+ copper_ore:         {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 3}
+ copper:             {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3}
+ electronics:        {tier: 3, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 2}
++# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。回収業者が島の
++# 都市鉱山から集めて売り、電炉と銅の精錬所が溶かす
++iron_scrap:         {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
++copper_scrap:       {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
+ weapons:            {tier: 3, unit: set, arms: true, freight_weight: 0.002}
+ ammunition:         {tier: 3, unit: ton, display_scale: 25, arms: true, freight_weight: 1}
+ military_vehicle:   {tier: 3, unit: piece, arms: true, freight_weight: 1.6}
+diff --git a/packs/base/locale/en/facilities.yaml b/packs/base/locale/en/facilities.yaml
+index 6f5bc18..696b773 100644
+--- a/packs/base/locale/en/facilities.yaml
++++ b/packs/base/locale/en/facilities.yaml
+@@ -39,6 +39,8 @@ oil_well: Oil Well
+ refinery: Refinery
+ aluminium_smelter: Aluminium Smelter
+ copper_smelter: Copper Smelter
++scrap_yard: Scrap Yard
++electric_furnace: Electric Arc Furnace
+ electronics_plant: Electronics Plant
+ arms_plant: Arms Plant
+ textile_mill: Textile Mill
+diff --git a/packs/base/locale/en/goods.yaml b/packs/base/locale/en/goods.yaml
+index c000e8e..c30715c 100644
+--- a/packs/base/locale/en/goods.yaml
++++ b/packs/base/locale/en/goods.yaml
+@@ -32,6 +32,8 @@ uranium_ore: Uranium Ore
+ nuclear_warhead: Nuclear Warhead
+ copper: Copper
+ electronics: Electronics
++iron_scrap: Iron Scrap
++copper_scrap: Copper Scrap
+ weapons: Weapons
+ ammunition: Ammunition
+ military_vehicle: Military Vehicle
+diff --git a/packs/base/locale/en/recipes.yaml b/packs/base/locale/en/recipes.yaml
+index 652d463..eeb0e1a 100644
+--- a/packs/base/locale/en/recipes.yaml
++++ b/packs/base/locale/en/recipes.yaml
+@@ -54,6 +54,10 @@ consumer_goods_factory_automated: Automated Production with Electronics
+ refinery_automated: Automated Refining with Electronics
+ aluminium_smelter_automated: Automated Smelting with Electronics
+ copper_smelter_automated: Automated Smelting with Electronics
++copper_smelter_scrap: Refine from Copper Scrap
++scrap_yard_default: Collect Iron Scrap
++scrap_yard_copper: Collect Copper Scrap
++electric_furnace_default: Melt Iron Scrap
+ electronics_plant_automated: Automated Production with Electronics
+ textile_mill_automated: Automated Production with Electronics
+ auto_parts_plant_automated: Automated Production with Electronics
+diff --git a/packs/base/locale/glossary.yaml b/packs/base/locale/glossary.yaml
+index f7cca1d..336ae30 100644
+--- a/packs/base/locale/glossary.yaml
++++ b/packs/base/locale/glossary.yaml
+@@ -282,6 +282,20 @@ facilities:
+     ko: 구리 제련소
+     ru: Медный завод
+     de: Kupferhütte
++  scrap_yard:
++    ja: 回収業者
++    en: Scrap Yard
++    zh: 废料回收场
++    ko: 고철 회수장
++    ru: Пункт приёма металлолома
++    de: Schrottplatz
++  electric_furnace:
++    ja: 電炉
++    en: Electric Arc Furnace
++    zh: 电弧炉
++    ko: 전기로
++    ru: Электродуговая печь
++    de: Elektrolichtbogenofen
+   electronics_plant:
+     ja: 電子機器工場
+     en: Electronics Plant
+@@ -654,6 +668,20 @@ goods:
+     ko: 전자 기기
+     ru: Электроника
+     de: Elektronik
++  iron_scrap:
++    ja: 鉄くず
++    en: Iron Scrap
++    zh: 废钢
++    ko: 철 스크랩
++    ru: Железный лом
++    de: Eisenschrott
++  copper_scrap:
++    ja: 銅くず
++    en: Copper Scrap
++    zh: 废铜
++    ko: 구리 스크랩
++    ru: Медный лом
++    de: Kupferschrott
+   weapons:
+     ja: 武器
+     en: Weapons
+@@ -1531,6 +1559,34 @@ recipes:
+     ko: 전자 기기로 자동화 제련
+     ru: Автоматизированная плавка с электроникой
+     de: Mit Elektronik automatisiert verhütten
++  copper_smelter_scrap:
++    ja: 銅くずから精錬
++    en: Refine from Copper Scrap
++    zh: 用废铜冶炼
++    ko: 구리 스크랩으로 제련
++    ru: Переплавка медного лома
++    de: Aus Kupferschrott raffinieren
++  scrap_yard_default:
++    ja: 鉄くずを集める
++    en: Collect Iron Scrap
++    zh: 回收废钢
++    ko: 철 스크랩 수집
++    ru: Сбор железного лома
++    de: Eisenschrott sammeln
++  scrap_yard_copper:
++    ja: 銅くずを集める
++    en: Collect Copper Scrap
++    zh: 回收废铜
++    ko: 구리 스크랩 수집
++    ru: Сбор медного лома
++    de: Kupferschrott sammeln
++  electric_furnace_default:
++    ja: 鉄くずを溶かす
++    en: Melt Iron Scrap
++    zh: 熔化废钢
++    ko: 철 스크랩 용해
++    ru: Переплавка железного лома
++    de: Eisenschrott schmelzen
+   electronics_plant_automated:
+     ja: 電子機器で自動化して製造
+     en: Automated Production with Electronics
+diff --git a/packs/base/locale/ja/facilities.yaml b/packs/base/locale/ja/facilities.yaml
+index d9c9ae3..a0d6224 100644
+--- a/packs/base/locale/ja/facilities.yaml
++++ b/packs/base/locale/ja/facilities.yaml
+@@ -36,6 +36,8 @@ oil_well: 油井
+ refinery: 製油所
+ aluminium_smelter: アルミ精錬所
+ copper_smelter: 銅の精錬所
++scrap_yard: 回収業者
++electric_furnace: 電炉
+ electronics_plant: 電子機器工場
+ arms_plant: 兵器工場
+ textile_mill: 繊維工場
+diff --git a/packs/base/locale/ja/goods.yaml b/packs/base/locale/ja/goods.yaml
+index 8b6406e..3f7d903 100644
+--- a/packs/base/locale/ja/goods.yaml
++++ b/packs/base/locale/ja/goods.yaml
+@@ -29,6 +29,8 @@ uranium_ore: ウラン鉱石
+ nuclear_warhead: 核弾頭
+ copper: 銅
+ electronics: 電子機器
++iron_scrap: 鉄くず
++copper_scrap: 銅くず
+ weapons: 武器
+ ammunition: 弾薬
+ military_vehicle: 軍用車両
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 26a2035..7aa5f63 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -262,6 +262,7 @@ facility_stopped_cargo: "({x}, {y}) の{facility}は、扱う荷がないため
+ facility_stopped_business: "({x}, {y}) の{facility}は、預金と融資がないため停止しました"
+ facility_stopped_trading: "({x}, {y}) の{facility}は、株の売り買いの手数料の収入がないため停止しました"
+ facility_stopped_orders: "({x}, {y}) の{facility}は、受けた工事がないため休んでいます"
++facility_stopped_scrap: "({x}, {y}) の{facility}は、集められるくずがないため休んでいます"
+ infrastructure_stalled_funds: "インフラの工事が、公共事業費が足りず進んでいません"
+ funds_limit_budget: "公共事業費は、このターンに使える年の予算（12 分の 1）を使い切っています。国庫にはまだお金があるので、年の予算を上げると進みます"
+ funds_limit_treasury: "公共事業費の年の予算は残っていますが、国庫のお金が足りません。年の予算を上げても、国庫が増えるまでは進みません"
+@@ -677,6 +678,7 @@ status_equipment: "設備の傷み"
+ status_recipe_change: "生産方式の切り替えで稼働半分"
+ status_cargo: "扱う荷に合わせて操業"
+ status_orders: "受けた工事に合わせて操業"
++status_scrap: "集められるくずに合わせて操業"
+ status_business: "預金と融資の大きさに合わせて操業"
+ status_trading: "株の売り買いの手数料に合わせて操業"
+ status_construction: "建設中"
+diff --git a/packs/base/locale/ja/recipes.yaml b/packs/base/locale/ja/recipes.yaml
+index 9f0c260..812cd30 100644
+--- a/packs/base/locale/ja/recipes.yaml
++++ b/packs/base/locale/ja/recipes.yaml
+@@ -53,6 +53,10 @@ refinery_automated: 電子機器で自動化して精製
+ refinery_petrochemical: 化学品寄りに精製
+ aluminium_smelter_automated: 電子機器で自動化して精錬
+ copper_smelter_automated: 電子機器で自動化して精錬
++copper_smelter_scrap: 銅くずから精錬
++scrap_yard_default: 鉄くずを集める
++scrap_yard_copper: 銅くずを集める
++electric_furnace_default: 鉄くずを溶かす
+ electronics_plant_automated: 電子機器で自動化して製造
+ textile_mill_automated: 電子機器で自動化して製造
+ auto_parts_plant_automated: 電子機器で自動化して製造
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index b825a50..cb8b5ea 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -66,6 +66,8 @@
+     "buildable": {"type": "boolean", "description": "命令で建てられるか。false は自動で建つもの（町など）。書かなければ true"},
+     "zone": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "このマスの指定（office など）があるマスにだけ建つ"},
+     "tileless": {"type": "boolean", "description": "マスを持たない施設（運送業など）"},
++    "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 recycling.enabled）。その設定が真のときだけ、この施設を定義に入れる（切り替え。定義を読み込むとき。FM-88）"},
++    "urban_mine": {"type": "boolean", "description": "真なら回収業者（FM-88）: 産出は島の都市鉱山から集めた分で、島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで。集めた分を都市鉱山から引く。標準の計画は建てない"},
+     "site": {"enum": ["town"], "description": "town: 町の中に置く施設（マスを取らず、町のマスに属する。町の段階ごとの数の上限は game.yaml の retail.slots。回7 の商店）"},
+     "public_service": {"type": "boolean", "description": "公務員の施設。賃金を国庫が払い、行政の仕事をする"},
+     "construction": {
+@@ -195,6 +197,7 @@
+           "requires_resource": {"type": "string", "description": "島で選んだ鉱業資源がこれのときだけ使える"},
+           "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 firms.refinery_cracking）。その設定が真のときだけ、この作り方を定義に入れる（切り替え。定義を読み込むとき）"},
+           "operating_variant": {"type": "boolean", "description": "真なら初めの値段・民営の参入と参入価格・標準の計画の建設候補から外す。操業中の見直しや作り方の変更の命令では選べる"},
++          "recycled": {"type": "boolean", "description": "真なら回収した物（鉄くず・銅くず）で作る作り方（FM-88）: 初めの値段と公定価格の原価、標準の計画の建設候補から外す（値段は鉱石から作る作り方で決める）。民営の参入・見直しと作り方の変更の命令では選べる"},
+           "grow_turns": {"type": "integer", "minimum": 1, "description": "作物が蒔いてから収穫まで育つターン数（書けば畑を少しずつ作り替える）"},
+           "factors": {"$ref": "#/$defs/factors", "description": "この作り方の生産性の係数の重み（書かなければ施設の factors）"},
+           "labor": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "全力で動くのに要る一般の労働者の割合（書かなければ 1。技術者の数は変えない。電子機器を使う作り方、フェーズ4-4）"},
+diff --git a/schemas/goods.schema.json b/schemas/goods.schema.json
+index 02cb7bc..47da9cd 100644
+--- a/schemas/goods.schema.json
++++ b/schemas/goods.schema.json
+@@ -21,6 +21,7 @@
+     },
+     "mining": {"type": "boolean", "description": "鉱業資源か（持つ島の鉱山などで採れる）"},
+     "vein_only": {"type": "boolean", "description": "建国では選べず、鉱脈（world.veins）としてだけ置かれる鉱業資源（ウラン鉱石。フェーズ4-3）"},
++    "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 recycling.enabled）。その設定が真のときだけ、この財を定義に入れる（切り替え。定義を読み込むとき。FM-88）"},
+     "arms": {"type": "boolean", "description": "軍事品か（フェーズ4-2）。貿易圏の市場と商社には出さず、国どうしの契約と物の援助でだけ動く（買うのは国だけ）"},
+     "consumer": {"type": "boolean", "description": "家計が買う財か（物価指数に入れる）"},
+     "freight_weight": {"type": "number", "minimum": 0, "description": "船で運ぶときの 1 単位の重さ（トン。フェーズ3-1）。書かない財は島の外へ運べない。0 は自分で航海して届く物（輸送船）"},
