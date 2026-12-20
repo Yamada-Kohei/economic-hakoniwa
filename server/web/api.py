@@ -1133,13 +1133,11 @@ def orders(request, island_id: int):
             raise TypeError
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest(gettext("orders の一覧を JSON で送ってください"))
-    power = display.admin_power(island, display.latest_stats(island)[1])
     # 並べておける数は行政力に合わせる（OV-30）。行政力が下がって列が上限を超えていても、今の列の数
     # までなら置き換えられる（並べ替え・消す・入れ替えのため。並べてある命令を消させない）
-    if len(items) > display.queue_limit(power) and len(items) > (
-        island.orders.filter(status="pending").count()
-    ):
-        return _json({"error": display.queue_full_text(power)}, status=400)
+    limit, full = _queue_room(island)
+    if len(items) > limit and len(items) > island.orders.filter(status="pending").count():
+        return _json(full, status=400)
     state = load_island(island)
     errors, warnings, notes = [], [], []
     seen: set[tuple[str, bool]] = set()
@@ -1192,6 +1190,11 @@ def orders(request, island_id: int):
         if stale is not None:
             return stale
         old = Order.objects.filter(island=island, status="pending")
+        # 島の命令の鎖を取った後で、行政力と上限を取り直してもう一度（検証の間にほかの画面で
+        # 待ちが減ったり、ターンが進んで行政力が下がったりしても、上限を超えて列を増やさない）
+        limit, full = _queue_room(island)
+        if len(items) > limit and len(items) > old.count():
+            return _json(full, status=400)
         marks = _ai_marks(request, old, items)
         old.delete()
         Order.objects.bulk_create(
@@ -1207,6 +1210,14 @@ def orders(request, island_id: int):
             ]
         )
     return _json({**_orders_view(island), "warnings": warnings, "notes": notes})
+
+
+def _queue_room(island: m.Island) -> tuple[int, dict[str, str]]:
+    """命令の列に並べておける数と、届いたときに断る答え（OV-30）。
+
+    次のターンの行政力（画面に出す値）から求める。受付は島の命令の鎖を取る前と後の 2 度呼ぶ。"""
+    power = display.admin_power(island, display.latest_stats(island)[1])
+    return display.queue_limit(power), {"error": display.queue_full_text(power)}
 
 
 def _ai_marks(request, old, items: list[dict]) -> list[bool]:
@@ -1328,9 +1339,7 @@ def order_items(request, island_id: int):
     if not isinstance(body, dict) or not isinstance(body.get("payload", {}), dict):
         return HttpResponseBadRequest(gettext("命令は1つずつ {kind, payload} の形で送ってください"))
     # 並べておける数は次のターンの行政力の決めた月数分（OV-30。下がって超えた列には足せない）
-    power = display.admin_power(island, display.latest_stats(island)[1])
-    limit = display.queue_limit(power)
-    full = {"error": display.queue_full_text(power)}
+    limit, full = _queue_room(island)
     pending = island.orders.filter(status="pending")
     if pending.count() >= limit:
         return _json(full, status=400)
@@ -1363,6 +1372,9 @@ def order_items(request, island_id: int):
     with transaction.atomic():
         if turn_services.order_write_blocked(island):
             return _json({"error": BUSY_TEXT}, status=409)
+        # 鎖を取った後で、行政力と上限も取り直す（検証の間にターンが進んで行政力が下がっても
+        # 上限どおりにする）
+        limit, full = _queue_room(island)
         queue = pending.aggregate(count=Count("pk"), top=Max("seq"))
         if queue["count"] >= limit:
             return _json(full, status=400)

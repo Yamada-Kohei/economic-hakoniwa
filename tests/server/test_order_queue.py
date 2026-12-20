@@ -138,12 +138,93 @@ def test_queue_over_the_limit_keeps_orders_and_refuses_more(client, world):
     more = client.put(_url(island), {"orders": [*swapped, RENAME]}, content_type="application/json")
     assert more.status_code == 400 and f"{low} 件まで" in more.json()["error"]
     assert island.orders.filter(status="pending").count() == count
+    # 減らす置き換えは、まだ上限より多くても通る（例 60 → 45）。足すのはまだ断る
+    fewer = (count + low) // 2
+    assert low < fewer < count
+    res = client.put(_url(island), {"orders": swapped[:fewer]}, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    assert island.orders.filter(status="pending").count() == fewer
+    assert _post(client, _url(island, "/items"), RENAME).status_code == 400
     # 消して上限を下回れば、また足せる
     pending = island.orders.filter(status="pending")
-    drop = list(pending.order_by("-seq").values_list("pk", flat=True)[: count - low + 1])
+    drop = list(pending.order_by("-seq").values_list("pk", flat=True)[: fewer - low + 1])
     Order.objects.filter(pk__in=drop).delete()
     assert pending.count() == low - 1
     assert _post(client, _url(island, "/items"), RENAME).status_code == 200
+
+
+def test_replace_rechecks_queue_limit_after_lock(client, world, monkeypatch):
+    """丸ごとの置き換えも、島の命令の鎖を取った後で上限と今の列の数を見直す（OV-30、ネオンの
+    見直し #9506）。上限を超えた列を同じ数で置き換える間に、ほかの画面で待ちが減ったら、断って
+    列を増やさない。"""
+    island = _own_island(client)
+    monkeypatch.setitem(get_game().config.raw["orders"], "base_queue", 2)
+    monkeypatch.setitem(get_game().config.raw["orders"], "queue_months", 0)  # 上限 2 件
+    names = [f"名{i}" for i in range(5)]
+    for i, name in enumerate(names):  # 上限を超えた列（行政力が下がった後と同じ）
+        Order.objects.create(island=island, seq=i + 1, kind="rename_island", payload={"name": name})
+    pending = island.orders.filter(status="pending")
+    lock_queue = turn_services.order_write_blocked
+
+    def lock_after_another_delete(island: Island) -> bool:
+        pending.filter(pk=pending.order_by("seq").first().pk).delete()  # ほかの画面で 1 件消した
+        return lock_queue(island)
+
+    monkeypatch.setattr(turn_services, "order_write_blocked", lock_after_another_delete)
+    same = [{"kind": "rename_island", "payload": {"name": n}} for n in reversed(names)]
+    res = client.put(_url(island), {"orders": same}, content_type="application/json")
+    assert res.status_code == 400 and "2 件まで" in res.json()["error"]
+    assert pending.count() == len(names) - 1  # 消えた分は戻さず、列は増えない
+
+
+def test_add_and_replace_recheck_admin_power_after_lock(client, world, monkeypatch):
+    """確かめの間にターンが進んで行政力が下がったら、鎖を取った後に取り直した上限で断る（1 件足す
+    受付と丸ごとの置き換えの両方。OV-30、ネオンの見直し #9506）。"""
+    island = _own_island(client)
+    config = get_game().config
+    base, months = config.get("orders.base_queue"), config.get("orders.queue_months")
+    high = config.get("orders.max_admin_power")
+    island.stats.all().delete()
+    island.stats.create(turn=1, name="admin_power", value=high)
+    low = max(base, months)  # 行政力 1 の上限
+    assert low < high * months
+    lock_queue = turn_services.order_write_blocked
+
+    def lock_after_a_turn(island: Island) -> bool:
+        island.stats.update_or_create(turn=2, name="admin_power", defaults={"value": 1})
+        return lock_queue(island)
+
+    monkeypatch.setattr(turn_services, "order_write_blocked", lock_after_a_turn)
+    # 丸ごとの置き換え: 確かめの時の上限には収まるが、鎖の後の行政力 1 の上限を超える
+    many = [{"kind": "rename_island", "payload": {"name": f"名{i}"}} for i in range(low + 1)]
+    res = client.put(_url(island), {"orders": many}, content_type="application/json")
+    assert res.status_code == 400 and f"{low} 件まで" in res.json()["error"]
+    assert not island.orders.filter(status="pending").exists()
+    # 1 件足す: 列が鎖の後の上限（行政力 1）に届いていれば断る
+    island.stats.filter(turn=2).delete()
+    Order.objects.bulk_create(
+        [Order(island=island, seq=i + 1, kind="rename_island") for i in range(low)]
+    )
+    res = _post(client, _url(island, "/items"), RENAME)
+    assert res.status_code == 400 and f"{low} 件まで" in res.json()["error"]
+    assert island.orders.filter(status="pending").count() == low
+
+
+def test_new_country_queue_limit_is_the_base(client, world):
+    """建国の直後（最初の更新の前で統計が無い）は、行政力が最低（権威主義でも +1）なので、
+    並べておける数は orders.base_queue 件（OV-30。前の決まりの数を割らない）。"""
+    island = _own_island(client)
+    config = get_game().config
+    base, months = config.get("orders.base_queue"), config.get("orders.queue_months")
+    first = config.get("orders.base_admin_power") + 1  # 権威主義の足し分まで
+    assert first * months <= base
+    island.stats.all().delete()
+    assert client.get(_url(island)).json()["max_queue"] == base
+    island.regime = {**island.regime, "politics": "authoritarian"}
+    island.save()
+    data = client.get(_url(island)).json()
+    assert data["admin_power"] == first and data["max_queue"] == base
+    assert client.get(f"/api/islands/{island.id}/summary").json()["orders"]["max_queue"] == base
 
 
 def test_remove_and_reorder_one_at_a_time(client, world):
