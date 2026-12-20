@@ -1104,21 +1104,28 @@ def _help_context() -> dict:
 
 
 def _grade_help(game) -> list[dict]:
-    """手引きの「施設の建て増しと農場の段階」に出す、段階ごとの人手と収穫の割合と工事の資材（W-190）。"""
+    """手引きの「施設の建て増しと農場の段階」に出す、段階ごとの人手と収穫の割合と工事の資材（W-190）。
+    段階のある施設が農場のほかにもあるとき（W-208 の切り替えが入）は、段階の名前の前に施設の名前を
+    付ける。"""
     defs = game.defs
+    graded = [kind for kind, fdef in defs.facilities.items() if fdef.get("grade_steps")]
     out = []
     for kind, fdef in defs.facilities.items():
+        facility = defs.name("facilities", kind, display.defs_lang(defs))
         for step, raw in zip(fdef.get("grade_steps", ()), fdef.get("grades", ()), strict=True):
+            name = display.message(f"grade_{step['name']}")
             out.append(
                 {
-                    "facility": defs.name("facilities", kind, display.defs_lang(defs)),
-                    "name": display.message(f"grade_{step['name']}"),
+                    "facility": facility,
+                    "name": f"{facility} {name}" if len(graded) > 1 else name,
                     "labor": f"{raw['labor'] * 100:g}",
                     "output": f"{raw['output'] * 100:g}",
                     "materials": display.goods_list(step["materials"]),
                     "turns": step["turns"],
                     "machines": step["machines"],
-                    "chemicals": bool(raw.get("scale_inputs")),
+                    # 肥料ありの方式の化学品を倍にする段階（農場の近代化）。牧場の穀物や林業場の
+                    # 燃料を倍にする段階には出さない
+                    "chemicals": fac.FERTILIZER in raw.get("scale_inputs", {}),
                 }
             )
     return out

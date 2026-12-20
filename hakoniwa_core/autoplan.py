@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_recycled, is_variant
+from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
 from hakoniwa_core.economy import arrears, debt, equipment, needs, services
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
@@ -1803,14 +1803,16 @@ def _clearing_order(
 
 # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で
 # 雇いきれない人数が働き手のこの割合を超えているとき（人手が足りない）。近代化は、機械化した農場が
-# あり、食料の足りない国で新しい農場の平地もないとき
+# あり、食料の足りない国で新しい農場の平地もないとき。牧場・漁港・林業場の段階（W-208。切り替え
+# firms.ranch_fishery_lumber_grades）も同じ 2 つの合図で上げる。段階ごとにどちらの合図で上げるかは
+# facilities.yaml の grades の when
 GRADE_SCARCE = 0.5
 GRADE_UNFILLED = 0.02
 
 
 def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[str, dict] | None:
-    """国営の農場の段階を 1 つ上げる命令（FM-52）。段階の工事は 1 島に 1 つずつ。上げる先の資材が
-    倉庫にも島の施設の産出にもなければ上げない。"""
+    """国営の農場の段階を 1 つ上げる命令（FM-52。段階のある牧場・漁港・林業場も。W-208）。段階の
+    工事は 1 島に 1 つずつ。上げる先の資材が倉庫にも島の施設の産出にもなければ上げない。"""
     if not island.has_economy:
         return None
     farms = [
@@ -1840,7 +1842,8 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
             continue
         grade = fac.grade_of(f)
         step = fac.grade_steps(defs, f.kind)[grade]
-        if not (scarce if grade == 0 else hungry):
+        # 段階ごとの上げるとき（W-208。農場は機械化が人手、近代化が食料。林業場の近代化は人手）
+        if not (scarce if step["when"] == WHEN_SCARCE else hungry):
             continue
         if any(
             stock.total(island.warehouse, g) < q and g not in made
