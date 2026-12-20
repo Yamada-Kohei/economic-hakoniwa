@@ -61,6 +61,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
     CONSTRUCTION,
     GENERAL,
+    OWNERS,
     WAREHOUSE,
     Payer,
     arrears,
@@ -209,6 +210,10 @@ RESERVE_SEEN = "reserve_seen"
 RESERVE_REFILL = "food_reserve_refill"  # island.scratch: このターンの穀物の備蓄の買い足しの注文
 # island.scratch: 物がないときの海外の食料商人の売り（注文, 削ったか, 商人の値段）
 FOOD_MERCHANT = "food_merchant"
+# economy.ext: LB-50 の 3 版（power.owners_keep_food が入のときだけ書く）。前のターンの市場の段の
+# 資本家階級の食料の取り分（家計に残る売りの量 × 層の人数の割合。財 → 量）。次のターンの生産の段が、
+# 電気代の前に手元に残す食べ物の額（owners_food_keep）を数えるのに使う
+OWNERS_FOOD_CAPS = "owners_food_caps"
 
 
 @dataclass
@@ -728,14 +733,14 @@ def hungry_food_orders(
     半分しか買えなかった（none 種 1 T277 島 5）。
 
     within_budget（MK-55 の 2 版、household.food_within_budget）のときは、献立を指値で全部買うと
-    食費の限りを超える層は、段に分ける前に、売りに出ている量の内で一番安く満たす献立へ寄せる
+    食費の限りを超える層は、段に分ける前に、層の取り分から先に詰めた一番安く満たす献立へ寄せる
     （cheaper_hungry_basket。お金の足りない家計は、量を減らす前に安い食料へ替える）。
     """
     if need <= 0 or budget <= 0:
         return []
     basket = hungry_basket(need, shares, offered, menu)
     if within_budget:
-        basket = cheaper_hungry_basket(need, basket, offered, menu, budget)
+        basket = cheaper_hungry_basket(need, basket, shares, offered, menu, budget)
     whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
     if not basket or whole <= 0:
         return []
@@ -798,15 +803,56 @@ def hungry_basket(
     return basket if nutrition(basket) > 0 else {}
 
 
-def cheaper_hungry_basket(
-    need: int, basket: dict[str, int], offered: dict[str, int], menu: FoodMenu, budget: int
+def hungry_cheapest(
+    need: int, shares: dict[str, int], offered: dict[str, int], menu: FoodMenu
 ) -> dict[str, int]:
-    """MK-55 の 2 版（2026-12-20、W-238 の残りの 2 回目）: 飢えている家計の献立 basket（好みの
-    献立。hungry_basket）を指値（menu.limits。飢えた家計の上限）で全部買うと食費の限り budget を
-    超えるとき、売りに出ている量 offered の内で一番安く満たす献立（food_cheapest）から、寄せた献立を
-    指値で全部買っても budget に収まる所まで（upgrade_cap）だけ好みの献立へ寄せた献立。全部買える
-    なら basket のまま。一番安い献立も買えなければ一番安い献立（段の指値で減らすのは
-    hungry_food_orders）。
+    """MK-55 の 3 版（2026-12-21）: 飢えている家計の一番安く満たす献立（財 → 量）。要る量 need を、
+    層の取り分 shares（家計に残る売りの量の、人数の割合の分）の内で、栄養あたりの値段（質を足さな
+    い。menu.costs）の安い順に詰め、足りない分は、売りに出ている量 offered のうち取り分の外の残りか
+    ら、同じく安い順に足す（hungry_basket と同じく、ほかの層の分にも手を伸ばす）。それでも足りなけれ
+    ば、足りないまま（売りに出ている量より多くは頼まない）。
+
+    2 版は売りに出ている量 offered だけで詰めたので、軍・備蓄・指値の高い施設（家計より先に約定する
+    買い）が安い食料を全部取る場面では、買えない安い食料に食費を寄せ、ほかの買える食料を逃しえた
+    （ネオンの見直し #9563 の 3）。"""
+    costs = menu.costs()
+    order = sorted(menu.values, key=lambda g: (costs[g], g))
+    got = dict.fromkeys(order, 0)  # 財 → 栄養
+    left = need
+    rooms = (
+        {g: shares.get(g, 0) for g in order},
+        {g: max(0, offered.get(g, 0) - shares.get(g, 0)) for g in order},
+    )
+    for room in rooms:
+        for good in order:
+            if left <= 0:
+                break
+            take = max(0, min(room[good] * menu.nutritions[good] // QUANTITY_SCALE, left))
+            got[good] += take
+            left -= take
+    return {g: -(-n * QUANTITY_SCALE // menu.nutritions[g]) for g, n in got.items() if n > 0}
+
+
+def cheaper_hungry_basket(
+    need: int,
+    basket: dict[str, int],
+    shares: dict[str, int],
+    offered: dict[str, int],
+    menu: FoodMenu,
+    budget: int,
+) -> dict[str, int]:
+    """MK-55 の 2 版（2026-12-20、W-238 の残りの 2 回目）・3 版（2026-12-21）: 飢えている家計の献立
+    basket（好みの献立。hungry_basket）を指値（menu.limits。飢えた家計の上限）で全部買うと食費の限り
+    budget を超えるとき、一番安く満たす献立（hungry_cheapest。層の取り分 shares から先に詰め、足りな
+    い分だけ売りに出ている量 offered の残りを見る）から、寄せた献立を指値で全部買っても budget に収
+    まる所までだけ好みの献立へ寄せた献立。全部買えるなら basket のまま。一番安い献立も買えなければ一
+    番安い献立（段の指値で減らすのは hungry_food_orders）。好みの献立のほうが指値で数えて安ければ
+    basket のまま。
+
+    寄せる割合は、二つの献立を指値で買う額の間の、budget の所（指値で数えた額で直に補間する。3 版
+    ）。2 版は見込みの値段 menu.unit で数えた上限（upgrade_cap）で upgrade_food に渡したので、飢えた
+    家計の上限（hungry_ceiling）が財ごとに大きく跳ねて、指値では一番安い献立のほうが安いのに見込みの
+    値段では高い、という珍しい場面で寄せずに好みの献立のまま残った（ネオンの見直し #9563 の 3）。
 
     前は、飢えた資本家階級が手元の 1 ターン分の食べ物の額（一番安い食料の額）を、肉や加工食品の多い
     好みの献立のまま値幅の上端で買い、要る量の 3 割台しか食べられずに亡くなった（記録だけの回し
@@ -816,18 +862,33 @@ def cheaper_hungry_basket(
     def nutrition(items: dict[str, int]) -> int:
         return sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in items.items())
 
-    whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
-    if not basket or whole <= budget:
+    def at_limit(items: dict[str, int]) -> int:
+        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in items.items())
+
+    high = at_limit(basket)
+    if not basket or high <= budget:
         return basket
-    cheap = food_cheapest(need, menu.values, menu.costs(), menu.nutritions, offered)
-    if not cheap:
+    cheap = hungry_cheapest(need, shares, offered, menu)
+    low = at_limit(cheap)
+    if not cheap or high <= low:  # 好みの献立のほうが指値で安い（寄せても安くならない）
         return basket
-    mixed = dict(upgrade_food(cheap, basket, menu.unit, upgrade_cap(cheap, basket, menu, budget)))
-    # 混ぜたときの量の丸めで要る量に届かなければ、量の一番多い財に足す（food_orders と同じ）
+    if budget <= low:
+        mixed = dict(cheap)
+    else:
+        mix = (budget - low) / (high - low)
+        goods = sorted(set(cheap) | set(basket))
+        mixed = {
+            g: round_money(cheap.get(g, 0) + mix * (basket.get(g, 0) - cheap.get(g, 0)))
+            for g in goods
+        }
+    # 混ぜたときの量の丸めで栄養が欠ければ、量の一番多い財に足す（food_orders と同じ）。足すのは
+    # 二つの献立の少ないほうの栄養まで（売りが足りず要る量に届かない献立もある。売りに出ている量
+    # より多くは頼まない）
+    target = min(need, nutrition(cheap), nutrition(basket))
     got = nutrition(mixed)
-    if mixed and got < need:
+    if mixed and got < target:
         good = max(mixed, key=lambda g: (mixed[g], g))
-        mixed[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
+        mixed[good] += -(-(target - got) * QUANTITY_SCALE // menu.nutritions[good])
     return {g: q for g, q in sorted(mixed.items()) if q > 0} or basket
 
 
@@ -856,6 +917,51 @@ def _hungry_cost(orders: list[tuple[str, int, int]], menu: FoodMenu) -> int:
     return sum(
         curve_cost(sorted(t, key=lambda o: -o[1]), menu.rate, menu.tax[g])
         for g, t in by_good.items()
+    )
+
+
+def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
+    """LB-50 の 3 版（2026-12-21、power.owners_keep_food）: 資本家階級の 1 ターンの食べ物を、市場の
+    段と同じ見方で買う額。層の要る量（layer_food_needs）を、前のターンの市場の段の層の取り分（
+    economy.ext の OWNERS_FOOD_CAPS）の内で一番安く満たす献立（food_cheapest。取り分で足りない分は、
+    市場の段と同じく、取り分のあった財のうち質を足した栄養あたりの値段の一番安い財に足す）にし、今の
+    値段の値幅の上端（市場の段の家計の指値）で、家計の運賃と税を含めて買う額。取り分の記録がなければ
+    （入にした初めのターン）、値段のある食料を量の縛りなしで一番安く満たす献立。生産の段（電気代）は
+    市場の段より前にあるので、このターンの売りの量はまだ分からず、前のターンの取り分を見込みにする（
+    現実の家計も、先月の店の品ぞろえと値段から今月の食費を見積もる）。
+
+    2 版は households.food_cost（一番安い食料を前のターンの値段で、量の縛りなし。BK-58 と同じ）だっ
+    たので、(1) 市場の段は値幅の上端（前の値段の 1.1 倍）で取り置くのに 1.0 倍しか残さず、(2) 一番安
+    い食料が売りに出た量では足りずに高い食料で買う分を見ず、残した額で食べきれなかった（2 回目の測り
+    の入で残った 23 件。記録だけの回し w238-owners-why2-1220・ネオンの見直し #9563。independent 種 2
+    の島 5 の T12 は、売りに出た魚が足りず穀物で買い、献立の額が残した額の 2.1 倍だった）。"""
+    defs, config = ctx.defs, ctx.config
+    need = layer_food_needs(island, ctx).get(OWNERS, 0)
+    prices = island.economy.prices
+    foods = sorted(g for g, d in defs.goods.items() if "food" in d and prices.get(g, 0) > 0)
+    if need <= 0 or not foods:
+        return 0
+    taxes = planning.rates(island, config, defs.goods)
+    dual = planning.is_dual(island)
+    width = to_basis(config.get("market.band"))
+    rate = island.economy.freight.get("household", 0)
+    nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
+    qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
+    values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
+        g: (prices[g] * (BASIS + taxes[g]) / BASIS if dual else prices[g])
+        / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
+        for g in foods
+    }
+    costs = {g: v * (1 + qualities[g]) for g, v in values.items()}
+    recorded = island.economy.ext.get(OWNERS_FOOD_CAPS)
+    if recorded is None:
+        caps = {g: need * QUANTITY_SCALE for g in foods}  # 縛りなし（要る量を十分に超える量）
+    else:
+        caps = {g: int(recorded.get(g, 0)) for g in foods}
+    cheap = food_cheapest(need, values, costs, nutritions, caps)
+    return sum(
+        gross_cost(auction.band(prices[g], width)[1], q, rate, taxes[g])
+        for g, q in sorted(cheap.items())
     )
 
 
@@ -3573,6 +3679,9 @@ class Market(IslandStage):
         # MK-55: 好みの献立へ寄せるのを、使える額で全部買える所まで（飢えていない層は food_orders、
         # 2 版から飢えている層も hungry_food_orders）
         within = settings.get("food_within_budget", False)
+        # LB-50 の 3 版: 資本家階級の食料の取り分を、次のターンの生産の段が電気代の前に残す額の見込
+        # みに使うので残す（power.owners_keep_food が入のときだけ）
+        keep_caps = bool(config.get("power.owners_keep_food"))
         # 飢えた家計の指値の上限（W-285）: 値幅の上端か、値引きでない売りを安い順に並べて、島の
         # 飢えた家計の献立の量の合計に届く所の値札の高いほう。値札を見て、要る分が買える所の値段
         # まで出す（物が足りず、島の外の商人のように値幅の上端より高く売る者しか残っていなくても、
@@ -3680,6 +3789,8 @@ class Market(IslandStage):
             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
             need = needs_by_layer.get(layer, 0)
             caps = {g: int(left_for_households[g] * share) for g in foods}
+            if keep_caps and layer == OWNERS:
+                island.economy.ext[OWNERS_FOOD_CAPS] = {g: q for g, q in caps.items() if q > 0}
             food_budget = max(0, cap - paid - wear_cost) + received
             prefs = food_prefs(defs, config, income)
             layer_menu = replace(menu, prefs=prefs)

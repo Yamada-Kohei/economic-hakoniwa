@@ -1,6 +1,7 @@
 """LB-50（power.owners_keep_food、W-238 の残りの 2 回目）: 資本家階級は電気代を、手元のお金から
-層の人数分の1ターンの食べ物の額（いちばん安い食べ物、税と運賃込み。BK-58 と同じ数え方）を残した
-残りで払う。
+層の1ターンの食べ物の額を残した残りで払う。3 版（2026-12-21）から、残す額は市場の段と同じ見方
+（今の値段の値幅の上端、前のターンの市場の段の層の取り分の内で一番安く満たす献立。市場の段の
+owners_food_keep）で数え、統計 power.owners_keep_food は残したために電気の取り置きから削った額。
 
 生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得は市場の段より後に入る。切では、
 預金が使う額の見込みより少ないと電気代が食べ物の額まで使い、飢えた（記録だけの回し
@@ -16,6 +17,7 @@ import pytest
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import OWNERS, household
 from hakoniwa_core.economy.households import food_cost
+from hakoniwa_core.modules.market import OWNERS_FOOD_CAPS, owners_food_keep
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state.generate import generate_world
 from tests.core.test_finance import context
@@ -44,23 +46,24 @@ def settings(game, keep, curve=False):
     return dataclasses.replace(game.config, raw=raw)
 
 
-def produce(game, base, config, extra, economy="market"):
-    """島を写し、資本家階級の預金を「1ターン分の食べ物の額 + extra」にして生産の段だけを回す。
-    (島, 食べ物の額, 回した後の資本家階級の預金) を返す。"""
+def produce(game, base, config, extra, economy="market", prepare=None):
+    """島を写し、資本家階級の預金を「残す食べ物の額（owners_food_keep）+ extra」にして生産の段だけを
+    回す。prepare(島) は回す前に島を直す。(島, 残す額, 回した後の資本家階級の預金) を返す。"""
     world = copy.deepcopy(base)
     island = next(i for i in world.islands.values() if i.regime["economy"] == economy)
+    if prepare is not None:
+        prepare(island)
     island.stats = {}
     island.scratch.pop("household_power", None)  # 前のターンの払った額
     owners = household(OWNERS)
-    persons = island.economy.households[OWNERS]["persons"]
-    food = food_cost(island, game.defs, config, persons)
+    ctx = dataclasses.replace(context(game, world, "production"), config=config)
+    food = owners_food_keep(island, ctx)
     money = ledger.money(island, owners)
     target = food + extra
     if money > target:
         ledger.pay(island, owners, ledger.GOV, money - target, "subsidy")
     elif money < target:
         ledger.pay(island, ledger.GOV, owners, target - money, "subsidy")
-    ctx = dataclasses.replace(context(game, world, "production"), config=config)
     Production().run_island(island, ctx)
     return island, food, ledger.money(island, owners)
 
@@ -81,7 +84,9 @@ def test_owners_pay_the_power_bill_after_keeping_food(game, base, curve, economy
     assert after_off < food
     assert after_on == food
     assert on.stats["power.household.owners"] == 0
-    assert on.stats["power.owners_keep_food"] == food
+    # 残したために電気の取り置きから削った額: 切で電気に払った額以上で、残す額まで（3 版）
+    assert food - after_off <= on.stats["power.owners_keep_food"] <= food
+    assert "power.owners_keep_food" not in off.stats
 
 
 @pytest.mark.parametrize("curve", [False, True])
@@ -104,6 +109,7 @@ def test_plenty_of_money_buys_the_same_power(game, base):
     on, _, after_on = produce(game, base, settings(game, True), extra)
     assert on.stats["power.household.owners"] == off.stats["power.household.owners"] > 0
     assert after_on == after_off
+    assert "power.owners_keep_food" not in on.stats  # 削った額がなければ数えない（3 版）
 
 
 def test_other_layers_keep_their_power(game, base):
@@ -114,3 +120,68 @@ def test_other_layers_keep_their_power(game, base):
         key = f"power.household.{layer}"
         if key in off.stats:
             assert on.stats[key] == off.stats[key]
+
+
+# --- 3 版（2026-12-21、ネオンの見直し #9563 の 2・4）--------------------------------------------
+
+
+def test_planned_islands_with_official_power_prices_are_left_alone(game, base):
+    """計画経済の公定価格の島は、入でも電気の買い方を変えない（市場の段より前に払う電気代も公定
+    価格で、配給の順位で分ける）。資本家階級のいない島なので、市場経済の島の層を写して置く。"""
+    donor = next(i for i in base.islands.values() if i.regime["economy"] == "market")
+
+    def with_owners(island):
+        island.economy.households[OWNERS] = copy.deepcopy(donor.economy.households[OWNERS])
+
+    off, food, after_off = produce(game, base, settings(game, False), 0, "planned", with_owners)
+    on, _, after_on = produce(game, base, settings(game, True), 0, "planned", with_owners)
+    assert food > 0
+    assert on.stats.get("power.household.owners") == off.stats.get("power.household.owners")
+    assert after_on == after_off
+    assert "power.owners_keep_food" not in on.stats
+
+
+def test_keep_is_the_cheapest_food_at_the_top_of_the_band(game, base):
+    """残す額は、売りの量の縛りがなければ、一番安い食料を今の値段の値幅の上端（市場の段の家計の
+    指値。値段の 1.1 倍）で買う額（2 版は前の値段の 1.0 倍の food_cost）。"""
+    world = copy.deepcopy(base)
+    island = next(i for i in world.islands.values() if i.regime["economy"] == "market")
+    island.economy.ext.pop(OWNERS_FOOD_CAPS, None)
+    ctx = context(game, world, "production")
+    keep = owners_food_keep(island, ctx)
+    food = food_cost(island, game.defs, game.config, island.economy.households[OWNERS]["persons"])
+    assert food * 1.09 <= keep <= food * 1.11
+
+
+def test_keep_follows_last_turns_share_of_the_food_on_sale(game, base):
+    """前のターンの市場の段の取り分に一番安い食料がなければ、ほかの食料で満たす額を残す（売りに出た
+    魚が足りず穀物で買った independent 種 2 の島 5 の T12 の形）。"""
+    world = copy.deepcopy(base)
+    island = next(i for i in world.islands.values() if i.regime["economy"] == "market")
+    ctx = context(game, world, "production")
+    prices = island.economy.prices
+    foods = [g for g, d in game.defs.goods.items() if "food" in d and prices.get(g, 0) > 0]
+    cheapest = min(foods, key=lambda g: (prices[g] / game.defs.goods[g]["food"]["nutrition"], g))
+    plenty = 10**15
+    island.economy.ext[OWNERS_FOOD_CAPS] = {g: plenty for g in foods}
+    whole = owners_food_keep(island, ctx)
+    island.economy.ext[OWNERS_FOOD_CAPS] = {g: plenty for g in foods if g != cheapest}
+    without = owners_food_keep(island, ctx)
+    island.economy.ext.pop(OWNERS_FOOD_CAPS)
+    assert owners_food_keep(island, ctx) == whole  # 記録がなければ縛りなし
+    assert without > whole
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_market_records_the_owners_share_only_when_on(game, base, monkeypatch, on):
+    """入のときだけ、市場の段が資本家階級の食料の取り分を次のターンのために残す（切は状態を変えない）。"""
+    monkeypatch.setitem(game.config.get("power"), "owners_keep_food", on)
+    world = copy.deepcopy(base)
+    run(game, world, 1)
+    for island in world.islands.values():
+        h = island.economy.households.get(OWNERS)
+        recorded = island.economy.ext.get(OWNERS_FOOD_CAPS)
+        if not on or h is None:
+            assert recorded is None
+            continue
+        assert recorded and all(q > 0 for q in recorded.values())

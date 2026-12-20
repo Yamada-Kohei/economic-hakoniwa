@@ -141,3 +141,82 @@ def test_keep_food_leaves_other_borrowers_alone(game, warmed, monkeypatch):  # n
     assert pledge_keep(island, ctx, f"fac:{f.id}") == 0
     monkeypatch.setitem(game.config.get("loans"), "pledge_keep_food", False)
     assert pledge_keep(island, ctx, household(OWNERS)) == 0
+
+
+# --- BK-58 の統計の数え方（3 版、2026-12-21。ネオンの見直し #9563 の 1）--------------------------
+
+
+def test_keep_food_switch_is_off_by_default(game):  # noqa: F811
+    loans = game.config.get("loans")
+    assert loans["pledge_keep_food"] is False
+    assert loans["pledge_keep_food_turns"] == 2
+
+
+def _keep_and_short(game, world, extra_loans=0):  # noqa: F811
+    """資本家階級の手元を「残す額の半分 + 1」にし、払えない株担保の借入を持たせる。"""
+    from hakoniwa_core.economy import funds
+    from hakoniwa_core.economy.funds import Payer
+    from hakoniwa_core.modules.banking import pledge_keep
+
+    island, owners, loan = _short_owners(game, world)
+    bank = banks.active_banks(island)[0]
+    for _ in range(extra_loans):
+        banks.lend(island, bank, owners, 10**6, banks.PLEDGE, 1, world.turn - 1, 0)
+    ledger.pay(island, owners, ledger.GOV, ledger.money(island, owners) - 1, "subsidy")
+    keep = pledge_keep(island, context(game, world, "banking"), owners)
+    assert keep > 0
+    ledger.pay(island, ledger.GOV, owners, keep // 2, "subsidy")
+    return island, owners, keep, funds.available(island, Payer(owners))
+
+
+def test_kept_food_is_not_counted_once_per_loan(game, warmed, monkeypatch):  # noqa: F811
+    """払えない借入がいくつあっても、残したために払わなかった額は手元を超えない（2 版は借入ごとに同
+    じ手元で数え、借入の数だけ重ねた）。"""
+    monkeypatch.setitem(game.config.get("loans"), "pledge_after_dividends", False)
+    monkeypatch.setitem(game.config.get("loans"), "pledge_keep_food", True)
+    world = copy.deepcopy(warmed)
+    island, owners, keep, money = _keep_and_short(game, world, extra_loans=2)
+    assert money < keep
+    Banking()._service_loans(
+        island, context(game, world, "banking"), {b: [0, 0] for b in banks.bank_list(island)}
+    )
+    assert island.stats["loans.pledge_food_kept"] == money  # 手元を全部残した（1 回だけ数える）
+
+
+def test_kept_food_is_counted_after_dividends_only(game, warmed, monkeypatch):  # noqa: F811
+    """配当の後に払う形では、残したために払わなかった額は最後の払いでだけ数える。銀行の段では数えず、
+    配当で後払いを全部払っても食べ物の額が残れば 0（2 版は銀行の段で数えた分が残った）。"""
+    monkeypatch.setitem(game.config.get("loans"), "pledge_after_dividends", True)
+    monkeypatch.setitem(game.config.get("loans"), "pledge_keep_food", True)
+    world = copy.deepcopy(warmed)
+    island, owners, keep, _ = _keep_and_short(game, world, extra_loans=1)
+    Banking()._service_loans(
+        island, context(game, world, "banking"), {b: [0, 0] for b in banks.bank_list(island)}
+    )
+    assert "loans.pledge_food_kept" not in island.stats
+    by_id = {x.id: x for x in island.loans}
+    later = island.scratch[PLEDGE_LATER]
+    due = sum(min(left, banks.outstanding(island, by_id[i])) for i, left in later.items())
+    ledger.pay(island, ledger.GOV, owners, due + 2 * keep, "subsidy")
+    settle_pledge_later(island, context(game, world, "entry_exit"))
+    assert island.stats.get("loans.pledge_food_kept", 0) == 0
+    assert all(by_id[i].arrears == 0 for i in later)
+
+
+def test_kept_food_after_dividends_is_counted_once(game, warmed, monkeypatch):  # noqa: F811
+    """配当の後でも払いきれなければ、残したために払わなかった額は、その時の手元から数えて 1 回だけ
+    （借入が 2 つでも手元を超えない）。"""
+    monkeypatch.setitem(game.config.get("loans"), "pledge_after_dividends", True)
+    monkeypatch.setitem(game.config.get("loans"), "pledge_keep_food", True)
+    world = copy.deepcopy(warmed)
+    island, owners, keep, money = _keep_and_short(game, world, extra_loans=1)
+    Banking()._service_loans(
+        island, context(game, world, "banking"), {b: [0, 0] for b in banks.bank_list(island)}
+    )
+    from hakoniwa_core.economy import funds
+    from hakoniwa_core.economy.funds import Payer
+
+    left = funds.available(island, Payer(owners))
+    assert 0 < left < keep  # 銀行の段では残す額を割らずに払い、手元は残す額より少ない
+    settle_pledge_later(island, context(game, world, "entry_exit"))
+    assert island.stats["loans.pledge_food_kept"] == left

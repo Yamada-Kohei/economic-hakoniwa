@@ -18,6 +18,7 @@ from hakoniwa_core.modules.market import (
     food_prefs,
     gross_cost,
     hungry_basket,
+    hungry_cheapest,
     hungry_food_orders,
     upgrade_cap,
 )
@@ -197,7 +198,84 @@ def test_cheaper_hungry_basket_uses_only_what_is_offered(game):
     cheapest = min(menu.values, key=lambda g: (menu.costs()[g], g))
     offered = {g: (10**12 if g != cheapest else 0) for g in menu.values}
     best = hungry_basket(NEED, offered, offered, menu)
-    basket = cheaper_hungry_basket(NEED, best, offered, menu, low)
+    basket = cheaper_hungry_basket(NEED, best, offered, offered, menu, low)
     assert basket.get(cheapest, 0) == 0
     got = sum(q * menu.nutritions[g] // 1000 for g, q in basket.items())
     assert got >= NEED
+
+
+# --- MK-55 の 3 版（2026-12-21、ネオンの見直し #9563 の 3）---------------------------------------
+
+
+def nourished(basket, menu):
+    return sum(q * menu.nutritions[g] // 1000 for g, q in basket.items())
+
+
+def test_hungry_cheapest_takes_the_layers_share_first(game):
+    """一番安い献立は層の取り分から先に詰める。一番安い食料が売りに出ていても、家計より先に約定する
+    買い（軍・備蓄・指値の高い施設）が全部取って層の取り分が 0 なら、取り分のある食料で満たす（2 版
+    は売りに出ている量で詰め、買えない一番安い食料に食費を寄せた）。"""
+    menu = rich_menu(game)
+    costs = menu.costs()
+    cheapest = min(menu.values, key=lambda g: (costs[g], g))
+    plenty = 10**12
+    offered = dict.fromkeys(menu.values, plenty)
+    shares = {g: (plenty if g != cheapest else 0) for g in menu.values}
+    basket = hungry_cheapest(NEED, shares, offered, menu)
+    assert basket.get(cheapest, 0) == 0
+    assert nourished(basket, menu) >= NEED
+
+
+def test_hungry_cheapest_reaches_past_the_share_only_for_the_shortfall(game):
+    """取り分で足りない分は、売りに出ている量のうち取り分の外の残りから安い順に足す（ほかの層の分にも
+    手を伸ばす）。売りに出ている量より多くは頼まない。"""
+    menu = rich_menu(game)
+    costs = menu.costs()
+    cheapest, second = sorted(menu.values, key=lambda g: (costs[g], g))[:2]
+    half = NEED // 2 * 1000 // menu.nutritions[cheapest]
+    # 取り分は一番安い食料の要る量の半分だけ。取り分の外に一番安い食料も二番目も十分にある
+    basket = hungry_cheapest(NEED, {cheapest: half}, {cheapest: 10 * half, second: 10**12}, menu)
+    assert set(basket) == {cheapest}  # 足りない分も、取り分の外の一番安い食料から
+    assert nourished(basket, menu) >= NEED
+    # 売りに出ている量が要る量に届かなければ、届かないまま（ない物は頼まない）
+    short = hungry_cheapest(NEED, {}, {cheapest: half}, menu)
+    assert short == {cheapest: half}
+
+
+def two_foods(unit, limits):
+    """一番安い食料 a（栄養あたり 1）と好みの食料 b（2）の献立。見込みの値段 unit と指値 limits は
+    わざと食い違わせる（飢えた家計の上限が財ごとに跳ねた形）。"""
+    return FoodMenu(
+        values={"a": 1.0, "b": 2.0},
+        nutritions={"a": 1000, "b": 1000},
+        qualities={"a": 0.0, "b": 0.0},
+        unit=unit,
+        limits=limits,
+        rate=0,
+        tax=0,
+        elasticity=1.0,
+    )
+
+
+def test_cheaper_hungry_basket_mixes_by_the_limits():
+    """寄せる割合は指値で数えた額で直に決める。見込みの値段では一番安い献立のほうが高いのに、指値
+    では好みの献立のほうが高い場面でも、指値で全部買っても食費の限りに収まる所まで一番安い献立へ寄せる
+    （2 版は見込みの値段で数えた上限で寄せず、好みの献立のまま指値で食費を超えた）。"""
+    menu = two_foods(unit={"a": 300, "b": 100}, limits={"a": 330, "b": 1000})
+    plenty = 10**12
+    caps = {"a": plenty, "b": plenty}
+    best = {"b": NEED}
+    budget = 500_000  # 一番安い献立は指値で 330,000、好みの献立は 1,000,000
+    basket = cheaper_hungry_basket(NEED, best, caps, caps, menu, budget)
+    spent = sum(gross_cost(menu.limits[g], q, 0, menu.tax[g]) for g, q in basket.items())
+    assert basket.get("a", 0) > 0
+    assert spent <= budget + 1  # 量の丸めの 1 まで
+    assert nourished(basket, menu) >= NEED
+
+
+def test_cheaper_hungry_basket_keeps_the_basket_that_is_cheaper_at_the_limits():
+    """好みの献立のほうが指値で数えて安ければ、好みの献立のまま（寄せても安くならない）。"""
+    menu = two_foods(unit={"a": 100, "b": 300}, limits={"a": 1000, "b": 330})
+    caps = {"a": 10**12, "b": 10**12}
+    best = {"b": NEED}
+    assert cheaper_hungry_basket(NEED, best, caps, caps, menu, 200_000) == best

@@ -124,6 +124,8 @@ class _Buyer:
     reserved: int = 0
     # 家計の段の注文（LB-47）で、予算の縛りのない値段の曲線（量, 指値）。払えない量を数える（UI-89）
     curve: list[tuple[int, int]] | None = None
+    # 使えるお金で縛る前の取り置きの額（税込み）。LB-50 の統計（残したために削った額）に使う
+    wanted: int = 0
 
 
 def output_rate(island: IslandState, f: Facility, rate: int, ctx: StageContext) -> int:
@@ -459,6 +461,8 @@ class Production(IslandStage):
         # 資本家階級は電気代を、手元のお金から1ターン分の食べ物の額を残して払う（LB-50、
         # power.owners_keep_food。所得は市場の段より後に入る。計画経済の公定価格の島は今のまま）
         keep_food = self._owners_keep_food(island, ctx) if has_money and not fixed else {}
+        # LB-50 の統計: 層 → [初めの使えるお金, 使えるお金で縛る前の取り置きの額の合計]
+        held: dict[str, list[int]] = {}
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
@@ -517,11 +521,16 @@ class Production(IslandStage):
                 first.append(len(buy_orders))
                 if curve and b.layer:
                     budget = budgets.get(b.layer, 0) * b.need // max(1, layer_needs[b.layer])
+                    keep = keep_food.get(b.layer, 0)
+                    if keep:
+                        held.setdefault(b.layer, [funds.available(island, b.payer), 0])
                     for qty, limit in self._household_steps(
-                        island, ctx, b, budget, (band_low, high), power, keep_food.get(b.layer, 0)
+                        island, ctx, b, budget, (band_low, high), power, keep
                     ):
                         buy_orders.append(Order(qty, limit, config.get("power.household_priority")))
                         owners.append(i)
+                    if keep:
+                        held[b.layer][1] += b.wanted
                     continue
                 qty, limit = b.need, None
                 if fixed:
@@ -540,6 +549,9 @@ class Production(IslandStage):
                     # open-s2 の t=361 の次）。消費財の _afford と同じく、税を除いたお金で量を決める
                     # LB-50: 資本家階級は食べ物の額を残した残りで払う
                     keep = keep_food.get(b.layer or "", 0)
+                    if keep and b.layer:
+                        start = held.setdefault(b.layer, [funds.available(island, b.payer), 0])
+                        start[1] += money_of(limit, qty) + part(money_of(limit, qty), b.tax)
                     money = max(0, funds.available(island, b.payer) - keep)
                     money = money * BASIS // (BASIS + b.tax)
                     qty = min(qty, qty_for(money, limit))
@@ -627,6 +639,7 @@ class Production(IslandStage):
             value += money_of(result.price, result.volume)
         for key, amount in totals.items():
             island.stats[f"power.{key}"] = from_milli(amount)
+        self._count_kept_food(island, keep_food, held)
         self._home_stats(island, totals, notice, layer_needs, layer_got)
         if has_money:
             economy.ext["power_grid_prices"] = grid_prices
@@ -670,9 +683,10 @@ class Production(IslandStage):
     @staticmethod
     def _owners_keep_food(island: IslandState, ctx: StageContext) -> dict[str, int]:
         """LB-50（2026-12-20、W-238 の残りの 2 回目。power.owners_keep_food、既定は切）: 入のとき、
-        資本家階級が電気代を払う前に手元に残す額（層 → 額）。層の人数分の1ターンの食べ物の額
-        （いちばん安い食べ物を前のターンの値段で、税と運賃込み。株担保の返済で残す BK-58 と同じ
-        数え方）。
+        資本家階級が電気代を払う前に手元に残す額（層 → 額）。層の1ターンの食べ物を、市場の段と同じ
+        見方（今の値段の値幅の上端、前のターンの市場の段の層の取り分の内で一番安く満たす献立、家計の
+        運賃と税を含む）で買う額（市場の段の owners_food_keep。3 版、2026-12-21。2 版は BK-58 と同じ
+        households.food_cost で、前のターンの値段の 1.0 倍・量の縛りなしだった）。
 
         生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得（配当・利子・層の間の
         移り）は市場の段より後に入るので、電気代はターンの初めの預金から払う。電気の予算は使う額の
@@ -682,18 +696,33 @@ class Production(IslandStage):
         うち電気代が 2.1 ターン分）。働く層は賃金が生産の段の後・市場の段の前に入るので今のまま。
         現実の家計も、お金が足りなければ食べ物を先に取り、電気を削る。"""
         from hakoniwa_core.economy import OWNERS
-        from hakoniwa_core.economy.households import food_cost
+        from hakoniwa_core.modules.market import owners_food_keep
 
         if not ctx.config.get("power.owners_keep_food"):
             return {}
         h = island.economy.households.get(OWNERS)
         if h is None or h["persons"] <= 0:
             return {}
-        keep = food_cost(island, ctx.defs, ctx.config, h["persons"])
+        keep = owners_food_keep(island, ctx)
         if keep <= 0:
             return {}
-        island.stats["power.owners_keep_food"] = keep
         return {OWNERS: keep}
+
+    @staticmethod
+    def _count_kept_food(
+        island: IslandState, keep_food: dict[str, int], held: dict[str, list[int]]
+    ) -> None:
+        """LB-50 の統計 power.owners_keep_food（3 版）: 食べ物の額を残したために、資本家階級の電気の
+        注文の取り置きから削った額。層の初めの使えるお金 A、使えるお金で縛る前の取り置きの額の合計
+        D、残す額 K から、min(D, A) − min(D, max(0, A − K))（BK-58 の loans.pledge_food_kept と同じ
+        数え方。取り置き（指値）で数えるので、約定の値段で払う額の差はこれ以下）。電気代を払っても
+        食べ物の額が残る預金なら 0。2 版は残す基準の額を毎ターン書いていた（ネオンの見直し #9563 の
+        2）。"""
+        for layer, keep in keep_food.items():
+            start, wanted = held.get(layer, (0, 0))
+            cut = min(wanted, start) - min(wanted, max(0, start - keep))
+            if cut > 0:
+                island.stats["power.owners_keep_food"] = cut
 
     @staticmethod
     def _household_budgets(island: IslandState, ctx: StageContext) -> dict[str, int]:
@@ -762,6 +791,7 @@ class Production(IslandStage):
         b.curve = orders(10**18)  # 予算の縛りのない曲線
         out = orders(budget) if budget > 0 else []
         cost = curve_cost(out, 0, b.tax)
+        b.wanted = cost
         money = max(0, funds.available(island, b.payer) - keep)
         if cost > money:
             out = [(q * money // cost, lim) for q, lim in out] if cost > 0 else []

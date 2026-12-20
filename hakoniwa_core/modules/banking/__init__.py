@@ -100,14 +100,22 @@ def pledge_keep(island: IslandState, ctx: StageContext, borrower: str) -> int:
     return food_cost(island, ctx.defs, ctx.config, h["persons"]) * turns
 
 
-def _count_kept(island: IslandState, owed: int, money: int, keep: int) -> None:
-    """BK-58 の統計: 食べ物の額を残したために払わなかった額（払えたのに残した分）。"""
+def _count_kept(island: IslandState, owed: int, money: int, keep: int, already: int = 0) -> int:
+    """BK-58 の統計 loans.pledge_food_kept: 食べ物の額を残したために払わなかった額（払えたのに残した
+    分）を足し、足した額を返す。money は今の使えるお金、already は同じ借り手の同じ払いの、前の借入
+    までに残したために払わなかった額（残さなければ前の借入にそれだけ多く払い、手元はそれだけ少な
+    かった）。借入がいくつあっても、合計は min(返す額, 初めのお金) − min(返す額, 初めのお金 − keep)
+    で、手元と keep を超えない（3 版、2026-12-21。前は借入ごとに同じ手元で数え、払えない借入の数だけ
+    重ねて数えた。ネオンの見直し #9563 の 1）。"""
     if keep <= 0:
-        return
-    kept = min(owed, money) - min(owed, max(0, money - keep))
+        return 0
+    paid = min(owed, max(0, money - keep))
+    could = min(owed, max(0, money - already))
+    kept = max(0, could - paid)
     if kept > 0:
         stats = island.stats
         stats["loans.pledge_food_kept"] = stats.get("loans.pledge_food_kept", 0) + kept
+    return kept
 
 
 def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
@@ -119,6 +127,7 @@ def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
     if not later:
         return
     by_id = {x.id: x for x in island.loans}
+    kept = 0  # BK-58 の統計: 前の借入までに残したために払わなかった額（借り手は資本家階級だけ）
     for loan_id, left in sorted(later.items()):
         loan = by_id.get(loan_id)
         if loan is None:
@@ -127,7 +136,8 @@ def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
         due = min(left, balance)
         money = funds.available(island, Payer(loan.borrower))
         keep = pledge_keep(island, ctx, loan.borrower)
-        _count_kept(island, due, money, keep)
+        # 統計はここ（配当の後の最後の払い）で数える。銀行の段の _pay_pledge_now では数えない
+        kept += _count_kept(island, due, money, keep, kept)
         paid = min(due, max(0, money - keep))
         banks.repay(island, loan, paid)
         if paid < due:
@@ -280,13 +290,14 @@ class Banking(IslandStage):
                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
             later = bool(ctx.config.get("loans").get("pledge_after_dividends", False))
+            kept = 0  # BK-58 の統計: この借り手の前の借入までに残したために払わなかった額
             for loan, interest, principal in rows:
                 # BK-58: 資本家階級の株担保の借入は、次のターンの食べ物の額を残して払う（入のとき）
                 keep = pledge_keep(island, ctx, borrower) if loan.purpose == banks.PLEDGE else 0
                 if later and loan.purpose == banks.PLEDGE and borrower == household(OWNERS):
                     self._pay_pledge_now(island, loan, interest, principal, keep)
                     continue
-                self._pay_loan(island, loan, interest, principal, keep)
+                kept += self._pay_loan(island, loan, interest, principal, keep, kept)
                 if loan.purpose in (banks.MORTGAGE, banks.PLEDGE):
                     self._write_off_mortgage(island, ctx, loan)
 
@@ -305,7 +316,10 @@ class Banking(IslandStage):
         # 払えなかった利子は残高に足される（_pay_loan）ので、後で返す額は元金として返す
         left = interest - paid_interest + principal - paid_principal
         arrears = loan.arrears
-        self._pay_loan(island, loan, interest, principal, keep)
+        # 残したために払わなかった額は、配当の後の最後の払い（settle_pledge_later）で数える（ここで
+        # 数えると、後で払えた分まで残したことになり、後で払えなければ同じ額を 2 回数えた。ネオンの
+        # 見直し #9563 の 1）
+        self._pay_loan(island, loan, interest, principal, keep, count=False)
         loan.arrears = arrears
         if left > 0:
             island.scratch.setdefault(PLEDGE_LATER, {})[loan.id] = left
@@ -365,13 +379,21 @@ class Banking(IslandStage):
 
     @staticmethod
     def _pay_loan(
-        island: IslandState, loan: Loan, interest: int, principal: int, keep: int = 0
-    ) -> None:
-        """利子と元金を払う。足りなければ払えるだけ払い、遅れの回数を 1 つ増やす。keep（BK-58）は
-        手元に残す額（資本家階級の次のターンの食べ物。ほかの借り手は 0）。"""
+        island: IslandState,
+        loan: Loan,
+        interest: int,
+        principal: int,
+        keep: int = 0,
+        already: int = 0,
+        count: bool = True,
+    ) -> int:
+        """利子と元金を払う。足りなければ払えるだけ払い、遅れの回数を 1 つ増やす。keep（BK-58）は手
+        元に残す額（資本家階級の次のターンの食べ物。ほかの借り手は 0）。count なら残したために払わな
+        かった額を統計に数え（already は同じ借り手の前の借入までに数えた額。_count_kept）、数えた額
+        を返す。"""
         borrower = loan.borrower
         available = funds.available(island, Payer(borrower))
-        _count_kept(island, interest + principal, available, keep)
+        kept = _count_kept(island, interest + principal, available, keep, already) if count else 0
         money = max(0, available - keep)
         paid_interest = min(interest, money)
         paid_principal = min(principal, money - paid_interest)
@@ -393,6 +415,7 @@ class Banking(IslandStage):
             loan.arrears += 1
         else:
             loan.arrears = 0
+        return kept
 
     @staticmethod
     def _refinance(island: IslandState, ctx: StageContext, loan: Loan, short: int) -> None:
