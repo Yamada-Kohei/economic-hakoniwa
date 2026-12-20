@@ -6,7 +6,10 @@ subsidies）の月割りから払い、足りなければ比例で減らす（FM
 製油所は、補助を出しても予算が 0 で払われず、動かなかった）。持ち主に、ホームの「注意」と
 「今月すべきこと」・財政の画面・補助を出す命令の注意で、同じことを知らせる。
 
-どの値も今の島の政策と直近のターンの統計を読むだけで、ターンの計算は変えない。
+輸出補助は、独立採算の商社に払うときだけ補助金の予算を使う。国庫直轄の商社（計画経済の国営など）の
+輸出補助は予算を使わず帳簿にだけ残るので、予算の注意には数えない（exports_from_budget）。
+
+どの値も今の島の政策と施設と直近のターンの統計を読むだけで、ターンの計算は変えない。
 """
 
 from __future__ import annotations
@@ -16,14 +19,23 @@ from typing import Any
 
 from django.utils.translation import gettext, gettext_lazy
 
+from hakoniwa_core import ledger
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import SUBSIDIES, SUBSIDY_CAPPED, SUBSIDY_UNPAID, SUBSIDY_WANTED
+from hakoniwa_core.economy import (
+    SUBSIDIES,
+    SUBSIDY_CAPPED,
+    SUBSIDY_UNPAID,
+    SUBSIDY_WANTED,
+    default_accounting,
+    entity_of,
+)
+from hakoniwa_core.state.model import ACCOUNTING_SELF, OWNER_STATE
+from server.game import get_game
 from server.web import display
 from server.world import models as m
+from server.world.repository import facility_from_row, island_from_row
 
 KIND = "subsidy_budget"  # 「注意」と「今月すべきこと」の種類（todo.ORDER）
-EXPORT_PAID = "trade.export_subsidies"  # 輸出補助の払えた額（1ターン）
-EXPORT_UNPAID = "trade.subsidy_unpaid"  # 輸出補助の払えなかった額（1ターン）
 EXPORT = "export"  # 輸出補助の数え（品目の数）
 
 # 出している補助の数の文（種類ごと。輸出補助は品目の数）
@@ -40,17 +52,39 @@ def _year(policy: Mapping[str, Any]) -> int:
     return int((policy.get("budget") or {}).get(SUBSIDIES, 0) or 0)
 
 
-def live(policy: Mapping[str, Any], turn: int) -> dict[str, int]:
-    """次のターンにも払う補助の数（種類 → 件数。輸出補助は品目の数）。turn は済んだターン
-    （補助金は期限のターン until まで払う）。"""
+def exports_from_budget(island: m.Island) -> bool:
+    """島の輸出補助を補助金の予算から払うか。建った商社のどれかが独立採算なら払う（国庫直轄の
+    商社の輸出補助は予算を使わない。貿易の段の _export_subsidy）。商社がまだなければ、これから建てる
+    国営の商社の会計の既定（経済体制の state_accounting）で見る。"""
+    game = get_game()
+    kind = game.config.get("trade.trader_facility")
+    rows = island.facilities.filter(kind=kind, built=True)
+    if rows.exists():
+        return any(entity_of(game.config, facility_from_row(r)) != ledger.GOV for r in rows)
+    state = island_from_row(island)
+    return default_accounting(game.defs, state, kind, OWNER_STATE) == ACCOUNTING_SELF
+
+
+def live(policy: Mapping[str, Any], turn: int, exports: bool = True) -> dict[str, int]:
+    """次のターンにも補助金の予算から払う補助の数（種類 → 件数。輸出補助は品目の数）。turn は
+    済んだターン（補助金は期限のターン until まで払う）。exports が偽なら輸出補助を数えない
+    （国庫直轄の商社しかない島。exports_from_budget）。"""
     out: dict[str, int] = {}
     for s in policy.get("subsidies") or []:
         if s.get("until", 0) > turn and s.get("rate", 0) > 0:
             out[s["kind"]] = out.get(s["kind"], 0) + 1
-    exports = sum(1 for amount in (policy.get("export_subsidies") or {}).values() if amount > 0)
     if exports:
-        out[EXPORT] = exports
+        n = sum(1 for amount in (policy.get("export_subsidies") or {}).values() if amount > 0)
+        if n:
+            out[EXPORT] = n
     return out
+
+
+def _live(island: m.Island) -> dict[str, int]:
+    """島がいま補助金の予算から払う補助の数（live）。"""
+    policy = island.policy or {}
+    exports = any(amount > 0 for amount in (policy.get("export_subsidies") or {}).values())
+    return live(policy, island.world.turn, exports and exports_from_budget(island))
 
 
 def what(counts: Mapping[str, int]) -> str:
@@ -65,9 +99,10 @@ def warning(island: m.Island, stats: Mapping[str, float]) -> str | None:
 
     出している補助があって年の予算が 0 なら、払われていないこと。予算があっても直近のターンに
     払えなかった補助があれば、その額と、1 ターンの上限を使い切ったのか（払うときに上限で止まった
-    額 subsidy.capped がある）、国庫が足りなかったのか。"""
+    額 subsidy.capped がある）、国庫が足りなかったのか。額は補助金の予算から払う分だけ（独立採算の
+    商社への輸出補助を含み、国庫直轄の商社の輸出補助は含まない。subsidy.wanted・subsidy.unpaid）。"""
     policy = island.policy or {}
-    counts = live(policy, island.world.turn)
+    counts = _live(island)
     if not counts:
         return None
     year = _year(policy)
@@ -76,10 +111,10 @@ def warning(island: m.Island, stats: Mapping[str, float]) -> str | None:
             "補助金の年の予算が 0 なので、出している補助（{what}）は払われていません。"
             "財政の画面で補助金の年の予算を決めてください"
         ).format(what=what(counts))
-    unpaid = stats.get(SUBSIDY_UNPAID, 0) + stats.get(EXPORT_UNPAID, 0)
+    unpaid = stats.get(SUBSIDY_UNPAID, 0)
     if unpaid <= 0:
         return None
-    wanted = stats.get(SUBSIDY_WANTED, 0) + stats.get(EXPORT_PAID, 0) + stats.get(EXPORT_UNPAID, 0)
+    wanted = stats.get(SUBSIDY_WANTED, 0)
     currency = (island.names or {}).get("currency_symbol", "")
     month = year // TURNS_PER_YEAR
     values = {
@@ -102,8 +137,7 @@ def warning(island: m.Island, stats: Mapping[str, float]) -> str | None:
 
 def view(island: m.Island, stats: Mapping[str, float]) -> dict[str, Any]:
     """財政の画面に出す補助金の予算の注意と、出している補助の数の文（持ち主だけ）。"""
-    counts = live(island.policy or {}, island.world.turn)
-    return {"subsidy_warning": warning(island, stats) or "", "subsidies_live": what(counts)}
+    return {"subsidy_warning": warning(island, stats) or "", "subsidies_live": what(_live(island))}
 
 
 def _giving(kind: str, payload: Mapping[str, Any]) -> bool:
@@ -129,14 +163,17 @@ def order_notes(
 ) -> list[str]:
     """補助を出す命令（set_subsidy・set_export_subsidy）と、補助金の予算を 0 にする予算の命令
     （set_budget）への注意。queued は命令の列の（種類, 中身）。None なら待っている命令の列を読む
-    （列を丸ごと置き換える送りは、送った列を渡す）。"""
+    （列を丸ごと置き換える送りは、送った列を渡す）。国庫直轄の商社しかない島の輸出補助は補助金の
+    予算を使わないので、注意しない。"""
     policy = island.policy or {}
     if queued is None:
         queued = island.orders.filter(status="pending").values_list("kind", "payload")
     if kind == "set_budget":
         value = payload.get(SUBSIDIES)
-        counts = live(policy, island.world.turn)
-        if isinstance(value, int | float) and value <= 0 and counts:
+        if not (isinstance(value, int | float) and value <= 0):
+            return []
+        counts = _live(island)
+        if counts:
             return [
                 gettext(
                     "補助金の年の予算を 0 にすると、出している補助（{what}）は払われなくなります。"
@@ -144,6 +181,8 @@ def order_notes(
             ]
         return []
     if kind not in ("set_subsidy", "set_export_subsidy") or not _giving(kind, payload):
+        return []
+    if kind == "set_export_subsidy" and not exports_from_budget(island):
         return []
     if _queued_year(_year(policy), queued) <= 0:
         return [
@@ -154,7 +193,7 @@ def order_notes(
             )
         ]
     _, stats = display.latest_stats(island)
-    unpaid = stats.get(SUBSIDY_UNPAID, 0) + stats.get(EXPORT_UNPAID, 0)
+    unpaid = stats.get(SUBSIDY_UNPAID, 0)
     if unpaid > 0:
         currency = (island.names or {}).get("currency_symbol", "")
         return [

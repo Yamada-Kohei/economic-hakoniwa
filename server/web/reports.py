@@ -259,12 +259,12 @@ _EXTRA_STATS = [
     ("trade.subsidy_unpaid", gettext_lazy("予算が足りず払えなかった輸出補助"), "money"),
     (
         "subsidy.wanted",
-        gettext_lazy("生産・設備投資・救済の補助金の払うはずだった額（1ターン）"),
+        gettext_lazy("補助金の予算から払うはずだった補助金（輸出補助も含む。1ターン）"),
         "money",
     ),
     (
         "subsidy.unpaid",
-        gettext_lazy("予算か国庫が足りず払えなかった生産・設備投資・救済の補助金（1ターン）"),
+        gettext_lazy("予算か国庫が足りず払えなかった補助金（輸出補助も含む。1ターン）"),
         "money",
     ),
     (

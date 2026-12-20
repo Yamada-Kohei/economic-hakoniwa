@@ -266,6 +266,9 @@ class Accounts(IslandStage):
         total = sum(wanted.values())
         payer = Payer(ledger.GOV, SUBSIDIES)
         money = funds.available(island, payer)
+        # 予算か国庫が足りずに削るとき、どちらで止まったかを画面で知らせる（UI-115）。払う前に見る
+        # （払うと市中銀行の準備が動き、国庫の引き出せる額が変わることがある）
+        capped = total > money and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
         paid = 0
         for f, items in rows:
             amount = wanted.get(f.id, 0)
@@ -276,8 +279,6 @@ class Accounts(IslandStage):
             funds.pay(island, payer, facility_entity(f.id), amount, "subsidy")
             items[books.SUBSIDY] = items.get(books.SUBSIDY, 0) + amount
             paid += amount
-        # 予算か国庫が足りずに削った分と、どちらで止まったかを画面で知らせる（UI-115）
-        capped = paid < total and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
         count_subsidy(island, total, paid, capped)
 
     @staticmethod

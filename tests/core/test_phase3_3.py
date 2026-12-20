@@ -286,23 +286,24 @@ def test_export_subsidies_are_paid_from_the_subsidy_budget(game, base):
 
 
 def test_export_subsidies_cut_by_the_monthly_cap_are_counted(game, base):
-    """補助金の予算の 1 ターンの上限で払えなかった輸出補助は、上限で止まった額 subsidy.capped にも
-    数える（UI-115。国庫が足りなかったのと画面で分けるため）。"""
+    """補助金の予算の 1 ターンの上限で払えなかった輸出補助は、ほかの補助金と同じ払えなかった額
+    subsidy.unpaid と、上限で止まった額 subsidy.capped にも数える（UI-115。国庫が足りなかったのと
+    画面で分けるため。輸出補助だけの trade.subsidy_unpaid は前のまま）。"""
     world = copy.deepcopy(base)
     for island in world.islands.values():
         island.policy.export_subsidies = dict.fromkeys(_all_goods(game), 5)
         island.policy.budget["subsidies"] = 12  # 1 ターンの上限 1
-    unpaid, capped = [], []
+    unpaid, exports, capped = [], [], []
 
     def each(w):
         stats = [i.stats for i in w.islands.values()]
-        unpaid.append(
-            sum(s.get("trade.subsidy_unpaid", 0) + s.get("subsidy.unpaid", 0) for s in stats)
-        )
+        unpaid.append(sum(s.get("subsidy.unpaid", 0) for s in stats))
+        exports.append(sum(s.get("trade.subsidy_unpaid", 0) for s in stats))
         capped.append(sum(s.get("subsidy.capped", 0) for s in stats))
 
     run(game, world, 4, each)
-    assert sum(unpaid) > 0
+    assert sum(exports) > 0
+    assert all(u >= e for u, e in zip(unpaid, exports, strict=True))
     assert capped == unpaid
 
 

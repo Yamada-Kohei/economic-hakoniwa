@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 from django.urls import reverse
 
+from server.game import get_game
 from server.web import overview, reports, subsidy_budget
 from server.world import models as m
 from tests.server.test_phase1 import _login, _own_island
@@ -81,9 +82,11 @@ def test_no_notice_when_the_budget_pays_or_nothing_is_given(client, world):
 def test_unpaid_subsidies_say_whether_the_cap_or_the_treasury_ran_out(client, world):
     """予算があっても払えなかった補助があれば、1 ターンの上限を使い切ったのか国庫が足りなかった
     のかを、払うはずだった額と払えなかった額と一緒に出す。上限で止まったかは、払うときに数えた
-    subsidy.capped で見る（使った額は比例で減らした端数で上限に届かないことがある）。"""
+    subsidy.capped で見る（使った額は比例で減らした端数で上限に届かないことがある）。額は
+    subsidy.wanted と subsidy.unpaid だけ（独立採算の商社への輸出補助も入っているので、輸出補助
+    だけの trade.* を足さない。ネオンの見直し #9519）。"""
     island = _own_island(client)
-    _give(island, 120_000)  # 1 ターンの上限 10,000
+    _give(island, 120_000, {"steel": 5})  # 1 ターンの上限 10,000
     turn = island.world.turn
     _stats(
         island,
@@ -91,8 +94,8 @@ def test_unpaid_subsidies_say_whether_the_cap_or_the_treasury_ran_out(client, wo
         {
             "subsidy.wanted": 30_000,
             "subsidy.unpaid": 20_000,
-            "trade.export_subsidies": 0,
-            "trade.subsidy_unpaid": 0,
+            "trade.export_subsidies": 5_000,
+            "trade.subsidy_unpaid": 3_000,
             "subsidy.capped": 20_000,
             "spent.subsidies": 9_997,
         },
@@ -172,3 +175,42 @@ def test_the_new_statistics_have_names():
     assert "払うはずだった" in str(label) and str(unit) == "money"
     label, unit = reports.stat_label("subsidy.capped")
     assert "上限" in str(label) and str(unit) == "money"
+
+
+def _trader_rows(island: m.Island):
+    return island.facilities.filter(kind=get_game().config.get("trade.trader_facility"))
+
+
+def test_exports_of_treasury_traders_are_left_out_of_the_notice(client, world):
+    """国庫直轄の商社（計画経済の国営など）しかない島の輸出補助は、補助金の予算を使わず帳簿にだけ
+    残るので、予算 0 の注意・財政の画面・命令の注意に数えない（ネオンの見直し #9519）。"""
+    island = _own_island(client)
+    assert _trader_rows(island).filter(built=True).exists()
+    _trader_rows(island).update(owner="state", accounting="treasury")
+    _give(island, 0, {"steel": 5})
+    text = subsidy_budget.warning(island, {})
+    assert "生産補助 1 件" in text and "輸出補助" not in text
+    island.policy = {**island.policy, "subsidies": []}
+    island.save(update_fields=["policy"])
+    assert subsidy_budget.warning(island, {}) is None
+    data = client.get(f"/api/islands/{island.id}/fiscal").json()["fiscal"]
+    assert data["subsidy_warning"] == "" and data["subsidies_live"] == ""
+    assert not _check(client, island, "set_export_subsidy", {"good": "steel", "amount": 5})
+    assert not _check(client, island, "set_budget", {"subsidies": 0})
+    # 独立採算の商社が 1 つでもあれば、輸出補助も補助金の予算から払う
+    _trader_rows(island).update(accounting="self_supporting")
+    assert "輸出補助 1 品目" in subsidy_budget.warning(island, {})
+
+
+def test_without_a_trader_the_regime_decides(client, world):
+    """商社がまだない島は、これから建てる国営の商社の会計の既定（経済体制）で見る。"""
+    island = _own_island(client)
+    _trader_rows(island).update(built=False)
+    _give(island, 0, {"steel": 5})
+    island.policy = {**island.policy, "subsidies": []}
+    island.save(update_fields=["policy"])
+    assert island.regime["economy"] == "market"  # 国営も独立採算
+    assert "輸出補助 1 品目" in subsidy_budget.warning(island, {})
+    island.regime = {**island.regime, "economy": "planned"}  # 国営は国庫直轄
+    island.save(update_fields=["regime"])
+    assert subsidy_budget.warning(island, {}) is None

@@ -5003,8 +5003,8 @@ msgid "予算"
 msgstr "Budget"
 
 #: server/web/reports.py:267
-msgid "予算か国庫が足りず払えなかった生産・設備投資・救済の補助金（1ターン）"
-msgstr "Production, Equipment Investment and Rescue Subsidies Not Paid for Lack of Budget or Treasury Funds (1 Turn)"
+msgid "予算か国庫が足りず払えなかった補助金（輸出補助も含む。1ターン）"
+msgstr "Subsidies Not Paid for Lack of Budget or Treasury Funds (Including Export Subsidies, 1 Turn)"
 
 #: server/web/reports.py:259
 msgid "予算が足りず払えなかった輸出補助"
@@ -16804,10 +16804,6 @@ msgstr "Production adjustment and reasons for stopping"
 msgid "生産を止めた理由"
 msgstr "Why production was stopped"
 
-#: server/web/reports.py:262
-msgid "生産・設備投資・救済の補助金の払うはずだった額（1ターン）"
-msgstr "Production, Equipment Investment and Rescue Subsidies Due (1 Turn)"
-
 #: server/templates/web/help.html:4081
 msgid "生産側は施設の売上から仕入れ・電気代・運賃を引き、在庫の増減の値打ちと工事・公務員・教員の賃金などを加えます。"
 msgstr "The production side takes facility sales minus purchases, Electricity Bills and Freight, and adds the value of stock changes and wages for construction, civil servants and teachers etc."
@@ -19489,6 +19485,10 @@ msgstr "Cash paid from the treasury as subsidies (in a planned economy, price su
 #: server/templates/web/help.html:1318
 msgid "補助金と国防費は、使い道が命令や軍の状態で決まるため、「使い切れない目安」は出ず、去年の合計と最大の月の年換算だけを出します。"
 msgstr "For subsidies and defense spending, how the money is used is set by orders and the state of the military, so no \"amount that cannot be used up\" guide is shown; only last year's total and the largest month annualized are shown."
+
+#: server/web/reports.py:262
+msgid "補助金の予算から払うはずだった補助金（輸出補助も含む。1ターン）"
+msgstr "Subsidies Due from the Subsidy Budget (Including Export Subsidies, 1 Turn)"
 
 #: server/templates/web/help.html:2087
 msgid "補助金の予算が足りなければ、払える分だけ払います。"

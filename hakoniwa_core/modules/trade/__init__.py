@@ -47,9 +47,9 @@ from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.diplomacy import war
 from hakoniwa_core.economy import (
     SUBSIDIES,
-    SUBSIDY_CAPPED,
     Payer,
     books,
+    count_subsidy,
     entity_of,
     export_plan,
     funds,
@@ -2913,7 +2913,8 @@ class _Round:
         self, island: IslandState, f: Facility, entity: str, good: str, qty: int
     ) -> None:
         """輸出補助（フェーズ3-3）: 圏の市場で売れた量 × 1 単位あたりの額を、国庫の補助金の予算から
-        商社に払う（予算が足りなければ払える分だけ）。国庫直轄の商社は帳簿にだけ残す。"""
+        商社に払う（予算が足りなければ払える分だけ）。国庫直轄の商社は帳簿にだけ残す（補助金の予算を
+        使わないので、補助金の予算の統計 subsidy.* にも数えない。UI-115）。"""
         rate = policy.export_subsidy(island, good)
         if rate <= 0 or qty <= 0:
             return
@@ -2921,13 +2922,14 @@ class _Round:
         if entity != ledger.GOV:
             payer = Payer(ledger.GOV, SUBSIDIES)
             paid = min(amount, funds.available(island, payer))
+            # 足りないとき、予算の上限と国庫のどちらで止まったかは払う前に見る（払うと市中銀行の
+            # 準備が動き、国庫の引き出せる額が変わることがある。UI-115）
+            capped = paid < amount and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
             funds.pay(island, payer, entity, paid, "export_subsidy")
             if paid < amount:
                 stats = island.stats
                 stats["trade.subsidy_unpaid"] = stats.get("trade.subsidy_unpaid", 0) + amount - paid
-                # 補助金の予算の 1 ターンの上限で止まった分（UI-115）
-                if funds.limit_of(island, payer) == funds.BUDGET_LIMIT:
-                    stats[SUBSIDY_CAPPED] = stats.get(SUBSIDY_CAPPED, 0) + amount - paid
+            count_subsidy(island, amount, paid, capped)  # 生産補助などと同じ統計にも（UI-115）
             amount = paid
         books.add(island, f.id, books.SUBSIDY, amount)
         island.stats["trade.export_subsidies"] = (
