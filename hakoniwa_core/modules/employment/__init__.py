@@ -1346,8 +1346,10 @@ class Employment(IslandStage):
             return stocks.staff_wanted(island, config, ctx.defs, f)
         need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
         if f.built and recycling.enabled(config) and recycling.is_yard(ctx.defs, f):
-            # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）
+            # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）。縛った人数は
+            # 生産の段の止まったわけのために残す（ネオンの見直し #9589）
             crew = recycling.reach_crew(island, ctx.defs, config, f)
+            recycling.hold_crew(island, f, crew, need)
             if crew is not None:
                 return min(need, crew)
         return need

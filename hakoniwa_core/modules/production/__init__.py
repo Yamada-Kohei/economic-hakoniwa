@@ -324,15 +324,22 @@ class Production(IslandStage):
         if cargo is None and recycling.enabled(ctx.config) and recycling.is_yard(ctx.defs, f):
             # 回収業者は手の届くくず（都市鉱山 × recycling.reach を島の業者で分けた分）までしか
             # 動けない。それで雇う人数を縛ったときだけ、止まったわけを scrap にする（売れ行きや
-            # 原料で縛ったときは、ふだんのわけ。FM-88）
+            # 原料で縛ったときは、ふだんのわけ。FM-88）。縛った人数は、雇用の段で縛った人数
+            # （recycling.held_crew）と、この段の手の届く分の人数の少ないほう。雇用の段と生産の段の
+            # 間に都市鉱山が増えたり（トラックと重機の廃車）、この段の初めに生産性を計算し直したり
+            # して手の届く分がずれても、労働者不足と取り違えない（ネオンの見直し #9589）
+            limits = []
             reach = recycling.share(island, ctx.defs, ctx.config, f)
             if reach < fac.FULL:
                 rate = min(rate, reach)
                 crew = fac.scale(fac.workers_of(ctx.defs, f), reach)
                 if crew < fac.labor_demand(ctx.defs, f, ctx.turn, power):
-                    # 雇ったのは雇用の段に見た手の届く分（economy["wanted"]）。この段の初めに
-                    # 生産性を計算し直すと手の届く分が少しずれるので、少ないほうと比べる
-                    cargo, few = min(crew, f.economy.get("wanted", crew)), stops.SCRAP
+                    limits.append(crew)
+            held = recycling.held_crew(island, f)
+            if held is not None:
+                limits.append(held)
+            if limits:
+                cargo, few = min(limits), stops.SCRAP
         if cargo is not None and f.workers >= cargo:
             # 港・商社は扱う荷に、小さい銀行は預金と融資に合わせて少なく雇う（定義の人数に足りなく
             # ても労働者不足ではない）

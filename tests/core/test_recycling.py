@@ -4,6 +4,8 @@
 切のときは定義に鉄くず・銅くず・回収業者・電炉がなく、何も書かない。入のときは、捨てた物（設備の
 傷み・取り除いた施設・廃車・使い終えた電子機器・寿命の船）の金属を島の都市鉱山にため、回収業者が
 1 ターンに recycling.reach の割合まで集め、集めない分は年 recycling.loss の割合で失われる。
+回収業者の参入・建て増し・作り方の見直しと電炉の原料の見積もりは、たまった量でなく、直近に捨てた量
+から見込む続けて集められる量で見る（ネオンの見直し #9589）。
 """
 
 from __future__ import annotations
@@ -13,23 +15,26 @@ import dataclasses
 import pytest
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import stops
+from hakoniwa_core import stock, stops
 from hakoniwa_core.autoplan import _producers, _users
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR, world_calendar
 from hakoniwa_core.defs import load_defs
-from hakoniwa_core.defs.kinds import is_recycled
-from hakoniwa_core.economy import equipment, needs, recycling
+from hakoniwa_core.defs.kinds import AUTOMATED, ELECTRONICS, is_recycled
+from hakoniwa_core.economy import equipment, needs, recycling, trucks
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.economy.start import init_facility
 from hakoniwa_core.game import Game
 from hakoniwa_core.modules import build_registry, construction
+from hakoniwa_core.modules.employment import Employment
+from hakoniwa_core.modules.infrastructure import machines
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state import OWNER_PRIVATE, Facility
+from hakoniwa_core.trade import ship_exit, ships
 from hakoniwa_core.turn import Engine
 from tests.core.test_balance_round4 import _ctx_of
+from tests.core.test_rules import add, home, make_island, run, with_economy
 from tests.core.test_rules import game as base_game  # noqa: F401  （試験の部品を使い回す）
-from tests.core.test_rules import make_island, run, with_economy
 
 IRON = "iron_scrap"
 
@@ -75,6 +80,20 @@ def _fill(island, config, reachable: float) -> None:
     }
 
 
+def _kept(config) -> float:
+    """業者が十分いるとき、捨てた量のうち続けて集められる割合（約 0.9）。"""
+    reach = config.get("recycling.reach")
+    return reach / (reach + config.get("recycling.loss") / TURNS_PER_YEAR)
+
+
+def _flow(island, config, steady: float, good: str = IRON) -> None:
+    """続けて集められるくず good の見込み（recycling.sustained）が steady（1000 分の 1）になるだけ、
+    直近 recycling.flow_turns ターンに同じ量を捨てたことにする。"""
+    per_turn = round(steady / _kept(config))
+    flows = island.economy.ext.setdefault(recycling.FLOW, {})
+    flows[good] = [per_turn] * config.get("recycling.flow_turns")
+
+
 def test_it_is_off_by_default(base_game):  # noqa: F811
     defs = base_game.defs
     assert base_game.config.get("recycling.enabled") is False
@@ -116,7 +135,9 @@ def test_the_metal_content_follows_the_recipes(recycle):
 
     assert recycling.content(config, "steel") == {IRON: 1}
     assert iron("machinery") == pytest.approx(steel_per("machinery_plant", "machinery"))
-    per_car = steel_per("auto_parts_plant", "auto_parts") + steel_per(
+    cars = recipe("automobile_plant")
+    parts_per_car = cars["inputs"]["auto_parts"] / cars["outputs"]["automobile"]
+    per_car = steel_per("auto_parts_plant", "auto_parts") * parts_per_car + steel_per(
         "automobile_plant", "automobile"
     )
     assert iron("automobile") == pytest.approx(per_car)
@@ -194,6 +215,29 @@ def test_discards_fill_the_urban_mine_and_some_of_it_is_lost(recycle):
     assert island.stats[f"recycling.discarded.{IRON}"] == 0
 
 
+def test_what_can_be_kept_up_follows_the_discards_not_the_pile(recycle):
+    """続けて集められる量の見込みは、直近 recycling.flow_turns ターンに捨てた量の平均 × reach ÷
+    （reach ＋ 1 ターンに失われる割合）。都市鉱山にたまった量は見ない（ネオンの見直し #9589:
+    たまった量 × reach は、つり合ったときに集まる量の最大 10 倍に見える）。"""
+    island, config = _island(recycle), recycle.config
+    keep = config.get("recycling.flow_turns")
+    _fill(island, config, 1_000_000)  # 長年たまった都市鉱山
+    assert recycling.sustained(island, config, IRON) == 0  # 捨てた記録がなければ 0
+    recycling.discard(island, config, {"steel": 6000})
+    recycling.close_turn(island, config)
+    assert island.economy.ext[recycling.FLOW] == {IRON: [6000]}
+    assert recycling.sustained(island, config, IRON) == round(6000 * _kept(config))
+    assert 0.89 < _kept(config) < 0.91
+    for _ in range(keep):  # その後は捨てない
+        recycling.close_turn(island, config)
+    assert island.economy.ext[recycling.FLOW][IRON] == [0] * keep  # 直近の分だけ残す
+    assert recycling.sustained(island, config, IRON) == 0
+    for _ in range(keep // 2):
+        recycling.discard(island, config, {"steel": 2000})
+        recycling.close_turn(island, config)
+    assert recycling.sustained(island, config, IRON) == round(1000 * _kept(config))
+
+
 def test_worn_equipment_is_counted(recycle):
     island = _island(recycle)
     mill = _add(recycle, island, "steel_mill", 6, 6)
@@ -203,6 +247,115 @@ def test_worn_equipment_is_counted(recycle):
     after = equipment.holdings(recycle.defs, mill)
     assert sink == {g: before[g] - after[g] for g in before if before[g] > after[g]}
     assert sink.get("machinery", 0) > 0
+
+
+def test_the_accounts_stage_sends_worn_equipment_to_the_mine(recycle):
+    """決算の段を通して: 傷んだ設備の金属が都市鉱山に入り、捨てた量の記録も残る。"""
+    island = _island(recycle)
+    _add(recycle, island, "steel_mill", 6, 6)
+    run(recycle, island, ["accounts"])
+    thrown = round(island.stats[f"recycling.discarded.{IRON}"] * 1000)
+    assert thrown > 0
+    assert island.economy.ext[recycling.FLOW] == {IRON: [thrown]}
+    assert recycling.pool(island)[IRON] == thrown - round(
+        island.stats[f"recycling.lost.{IRON}"] * 1000
+    )
+
+
+def test_spent_electronics_go_to_the_mine_as_copper_and_iron(recycle, monkeypatch):
+    """電子機器を使う作り方（自動化）で使い終えた電子機器は、銅くずと鉄くずになる（銅くずの入口。
+    測りでは電子機器が使われず、通っていなかった。ネオンの見直し #9591）。"""
+    island, config = _island(recycle), recycle.config
+    plant = _add(recycle, island, "building_materials_plant", 6, 6, recipe=AUTOMATED)
+    plant.stock = {
+        "stone": [[0, 400_000]],
+        "wood": [[0, 100_000]],
+        ELECTRONICS: [[0, 10_000]],
+    }
+    plant.workers = fac.workers_of(recycle.defs, plant)
+    monkeypatch.setattr(Production, "_power_market", lambda self, *args: {})
+    run(recycle, island, ["production"])
+    used = 10_000 - stock.total(plant.stock, ELECTRONICS)
+    assert used > 0
+    per = recycling.content(config, ELECTRONICS)
+    assert recycling.pool(island) == {
+        "copper_scrap": round(used * per["copper_scrap"]),
+        IRON: round(used * per[IRON]),
+    }
+
+
+def test_ships_at_the_end_of_their_life_go_to_the_mine_but_surplus_ships_do_not(recycle):
+    """寿命で解体した船の鉄は都市鉱山へ。余った船の手放し（FX-95）の船は鋼を国の倉庫へ直に戻す
+    ので、都市鉱山には入れない（二重に数えない。ネオンの見直し #9591）。"""
+    island, config = _island(recycle), recycle.config
+    fleet = _add(recycle, island, config.get("trade.shipping_facility"), 6, 6)
+    life = config.get("trade.ship_life")
+    fleet.economy["fleet"] = [[0, 2000], [life, 1000]]
+    assert ships.scrap(island, config, life) == 2000
+    per_ship = recycling.content(config, "transport_ship")[IRON]
+    assert recycling.pool(island) == {IRON: round(2000 * per_ship)}
+    # 余った古い船の手放し（試験の島は国庫が空なので、鋼の値段 0 で買い取りの額を 0 にする）
+    island, turn = _island(recycle), 1000
+    fleet = _add(recycle, island, config.get("trade.shipping_facility"), 6, 6)
+    idle = config.get("trade.ship_exit.idle_turns")
+    fleet.economy.update(
+        {
+            "fleet": [[turn - int(life * 0.9), 3000]],
+            "busy": {},
+            "ships_wanted": 0,
+            ship_exit.EXIT_USED: [0] * idle,
+            ship_exit.EXIT_SHORT: [0] * idle,
+        }
+    )
+    island.economy.prices["steel"] = 0
+    assert ship_exit.exit_idle(island, recycle.defs, config, turn) == 1000
+    assert stock.total(island.warehouse, "steel") > 0
+    assert recycling.pool(island) == {}
+
+
+def test_worn_trucks_and_machines_go_to_the_mine(recycle):
+    """運送業のトラックと土木業者の重機の傷んだ分（雇用の段）も都市鉱山へ。"""
+    island, config = _island(recycle), recycle.config
+    hauler = next(f for f in island.facilities if f.kind == config.get("freight.facility"))
+    hauler.economy[trucks.TRUCKS] = 600_000
+    trucks.commission(island, config, hauler)
+    gone = 600_000 - hauler.economy[trucks.TRUCKS]
+    assert gone > 0
+    car = recycling.content(config, "automobile")[IRON]
+    assert recycling.pool(island) == {IRON: round(gone * car)}
+    builder = _add(recycle, island, config.get("contractor.facility"), 8, 6)
+    builder.economy[machines.MACHINES] = 60_000
+    machines.commission(island, config, builder)
+    worn = 60_000 - builder.economy[machines.MACHINES]
+    assert worn > 0
+    assert recycling.pool(island) == {IRON: round(gone * car) + worn * 2}
+
+
+def test_a_firm_taken_down_leaves_its_metal(recycle):
+    """民営の施設を取り除く所（modules/firms の remove_facility。閉鎖と倒産）も残った設備の金属を
+    都市鉱山へ入れる。"""
+    from hakoniwa_core.modules.firms import remove_facility
+
+    island = _island(recycle)
+    mill = _add(recycle, island, "steel_mill", 6, 6, owner=OWNER_PRIVATE)
+    kit = equipment.holdings(recycle.defs, mill)
+    remove_facility(island, _ctx_of(recycle, island), mill)
+    assert mill not in island.facilities
+    assert recycling.pool(island) == {IRON: kit["machinery"] * 2}
+    # 土木業者は設備を持たないが、持っていた重機の鉄は残る（ネオンの見直し #9589）
+    builder = _add(recycle, island, recycle.config.get("contractor.facility"), 8, 6)
+    builder.economy[machines.MACHINES] = 3_000
+    remove_facility(island, _ctx_of(recycle, island), builder)
+    assert recycling.pool(island) == {IRON: kit["machinery"] * 2 + 3_000 * 2}
+    # 農場の economy["machines"] は機械化の割合で、重機ではない（数えない）
+    farm = _add(recycle, island, "farm", 10, 6)
+    farm.economy[fac.MACHINES] = fac.FULL
+    before = recycling.pool(island)[IRON]
+    recycling.scrap_facility(island, recycle.defs, recycle.config, farm)
+    assert recycling.pool(island)[IRON] - before == sum(
+        round(qty * recycling.content(recycle.config, g).get(IRON, 0))
+        for g, qty in equipment.holdings(recycle.defs, farm).items()
+    )
 
 
 def test_a_removed_facility_leaves_its_metal(recycle):
@@ -247,6 +400,17 @@ def test_yards_share_what_they_can_reach(recycle):
     assert recycling.reach_crew(island, defs, config, a) is None
 
 
+def test_yards_closing_or_seized_do_not_share(recycle):
+    """閉鎖の途中と差し押さえで止まった回収業者は、手の届くくずを分ける相手に数えない。"""
+    island, a, b, full = _two_yards(recycle)
+    defs, config = recycle.defs, recycle.config
+    _fill(island, config, full / 4)
+    both = recycling.share(island, defs, config, a)
+    b.economy["closing"] = 1
+    assert recycling.share(island, defs, config, a) == pytest.approx(2 * both, abs=2)
+    assert recycling.capacity(island, defs, IRON) == fac.outputs_of(defs, a)[IRON]
+
+
 def _ready(game, island, *yards):
     """燃料を置き、雇用の段と同じく、手の届くくずの分だけ雇ったことにする。"""
     for y in yards:
@@ -280,53 +444,190 @@ def test_a_yard_held_back_by_sales_keeps_the_usual_reason(recycle):
     assert found.rate <= fac.FULL // 10
 
 
-def test_the_yards_take_what_they_collect_from_the_mine(recycle, monkeypatch):
-    island, a, b, full = _two_yards(recycle)
-    config = recycle.config
-    _fill(island, config, full / 4)
-    _ready(recycle, island, a, b)
-    # 電力は送電網から足りるだけ届く（発電所を置く代わり）
+def _hiring_yards(game, monkeypatch):
+    """町の近くに回収業者 2 つを置いてお金の経済を始めた島（雇用の段から通して動かす試験用）。
+    電力は送電網から足りるだけ届く（発電所を置く代わり）。"""
+    island = make_island(game)
+    island.regime["economy"] = "market"
+    home(game, island, 7, 7, 30_000, level="city")
+    a = add(island, "scrap_yard", 6, 6, owner=OWNER_PRIVATE, stock={"fuel": 10_000})
+    b = add(island, "scrap_yard", 8, 6, owner=OWNER_PRIVATE, stock={"fuel": 10_000})
+    with_economy(game, island)  # 置いた施設は入の定義の値段で始める
     monkeypatch.setattr(Production, "_power_market", lambda self, *args: {})
+    full = sum(fac.outputs_of(game.defs, y)[IRON] for y in (a, b))
+    return island, a, b, full
+
+
+def test_the_yards_hire_and_collect_what_they_can_reach(recycle, monkeypatch):
+    """雇用の段から生産の段まで通して: 回収業者は手の届く分の人だけ雇い（_wanted）、その分だけ
+    集めて都市鉱山から引き、止まったわけは scrap（ネオンの見直し #9591）。"""
+    island, a, b, full = _hiring_yards(recycle, monkeypatch)
+    defs, config = recycle.defs, recycle.config
+    _fill(island, config, full / 4)
+    crew = recycling.reach_crew(island, defs, config, a)
+    assert crew is not None and crew < fac.workers_of(defs, a)
     before = recycling.pool(island)[IRON]
     reachable = recycling.available(island, config, IRON)
-    run(recycle, island, ["production"])
+    run(recycle, island, ["employment", "production"])
     made = round(island.stats[f"production.{IRON}"] * 1000)
     assert 0 < made <= reachable
     assert recycling.pool(island)[IRON] == before - made
-    assert a.status == stops.SCRAP
+    for y in (a, b):
+        assert y.workers == crew
+        assert y.status == stops.SCRAP
 
 
-def test_new_yards_need_scrap_within_reach(recycle):
+def test_scrap_arriving_after_hiring_is_not_a_worker_shortage(recycle, monkeypatch):
+    """雇用の段で手の届く分に合わせて少なく雇った後、生産の段までに都市鉱山が増えて全力まで届く
+    ようになっても（トラックと重機の廃車は雇用の段で入る）、止まったわけは働き手不足でなく scrap
+    （ネオンの見直し #9589 の 2）。"""
+    island, a, b, full = _hiring_yards(recycle, monkeypatch)
+    defs, config = recycle.defs, recycle.config
+    _fill(island, config, full / 4)
+    original = Production.run_island
+
+    def more_scrap_first(self, island, ctx):
+        recycling.discard(island, config, {"steel": full * 100})
+        assert recycling.share(island, defs, config, a) == fac.FULL
+        original(self, island, ctx)
+
+    monkeypatch.setattr(Production, "run_island", more_scrap_first)
+    run(recycle, island, ["employment", "production"])
+    assert a.workers < fac.workers_of(defs, a)
+    assert (a.status, b.status) == (stops.SCRAP, stops.SCRAP)
+
+
+def test_hiring_remembers_the_crew_held_back_for_scrap(recycle):
+    """雇用の段（Employment._wanted）は、手の届くくずで売れ行きの人数より少なく雇うときだけ、その
+    人数をそのターンの島の一時の記録に残す。"""
+    island, a, b, full = _two_yards(recycle)
+    defs, config = recycle.defs, recycle.config
+    power = config.get("power.good")
+    ctx = _ctx_of(recycle, island)
+    a.stock = {"fuel": [[0, 10_000]]}  # 燃料があれば売れ行きの分（全力）を雇いたい
+    need = fac.labor_demand(defs, a, ctx.turn, power)
+    _fill(island, config, full / 4)
+    crew = recycling.reach_crew(island, defs, config, a)
+    assert crew is not None and 0 < crew < need
+    assert Employment._wanted(island, ctx, a, 1000) == crew
+    assert recycling.held_crew(island, a) == crew
+    _fill(island, config, full * 2)
+    assert Employment._wanted(island, ctx, a, 1000) == need
+    assert recycling.held_crew(island, a) is None
+
+
+def test_a_yard_does_not_switch_to_scrap_it_cannot_collect(recycle):
+    """回収業者の作り方の見直し（_recipe_profits）は、続けて集められるくずで動ける割合を利益に
+    掛けて比べ、その割合が recycling.entry_share に届かない作り方へは替えない。銅くずが捨てられて
+    いない島で、銅くずが高くても銅くずの作り方に替えて止まらない（ネオンの見直し #9589 の 1）。
+    銅くずの作り方のまま銅くずが来なくなれば、鉄くずの作り方のほうが利益が大きく見える。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    yard = _add(recycle, island, "scrap_yard", 6, 6, owner=OWNER_PRIVATE)
+    out = fac.outputs_of(defs, yard)[IRON]
+    _flow(island, config, out * 2)
+    island.economy.finance["demand"] = {"copper_scrap": [5000], IRON: [5000]}
+    prices = dict(island.economy.prices)
+    prices["copper_scrap"] = prices[IRON] * 10  # 銅くずが高く、島で品切れ
+    ctx = _ctx_of(recycle, island)
+    args = (prices, {"fuel", "electricity"}, 0, set(), {"copper_scrap"}, {})
+    assert "copper" not in EntryExit._recipe_profits(island, ctx, yard, *args)
+    _flow(island, config, out * 2, good="copper_scrap")  # 銅くずも捨てられるようになると替えられる
+    profits = EntryExit._recipe_profits(island, ctx, yard, *args)
+    assert profits["copper"] > profits["default"] > 0
+    island.economy.ext[recycling.FLOW]["copper_scrap"] = [0]  # 銅くずが来なくなった
+    fac.switch_recipe(defs, yard, "copper", 0)
+    profits = EntryExit._recipe_profits(island, ctx, yard, *args)
+    assert profits["copper"] == 0 < profits["default"]
+
+
+def test_new_yards_need_scrap_that_keeps_coming(recycle):
+    """新しい回収業者は、続けて集められるくずで、今の業者とあわせて全力の recycling.entry_share
+    より多く動けるときだけ建つ。都市鉱山にたまった量では建たない。"""
     island = _island(recycle)
     defs, config = recycle.defs, recycle.config
     out = defs.facilities["scrap_yard"]["recipes"]["default"]["outputs"][IRON]
     need = config.get("recycling.entry_share")
-    _fill(island, config, out * need * 0.9)
+    _fill(island, config, out * 100)  # たまった分は多いが、
+    assert not recycling.entry_room(island, defs, config, "scrap_yard", "default")  # 捨てる量 0
+    _flow(island, config, out * need * 0.9)
     assert not recycling.entry_room(island, defs, config, "scrap_yard", "default")
-    _fill(island, config, out * need * 1.1)
+    _flow(island, config, out * need * 1.1)
     assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
     assert not recycling.entry_room(island, defs, config, "scrap_yard", "copper")  # 銅くずはない
-    # 回収業者のほかは見ない
+    _add(recycle, island, "scrap_yard", 6, 6, owner=OWNER_PRIVATE)  # 1 つ建つと、
+    assert not recycling.entry_room(island, defs, config, "scrap_yard", "default")  # 2 つ目は待つ
+    _flow(island, config, out * 2 * need * 1.1)
+    assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
+    # くずを使わない施設は見ない
+    assert recycling.entry_room(island, defs, config, "steel_mill", "default")
+
+
+def test_a_yard_is_small_beside_what_an_island_throws_away(recycle):
+    """回収業者 1 つの全力（規模 1）は、国の大きさの倍 20 の世界で 1 ターンに鉄くず 5。島で
+    捨てる鉄くず（測り e35-recycling-1220 で 1 ターン 7〜30）より小さく、くずが増えれば建て増す
+    （現実の業者も製鉄所よりずっと小さく、1 つの地域にいくつもある）。産出 1 トンあたりの働き手は
+    240 人。"""
+    yard = recycle.defs.facilities["scrap_yard"]
+    out = yard["recipes"]["default"]["outputs"][IRON]
+    assert out * 20 == 5_000  # 試験は国の大きさの倍 1（tests/conftest.py）
+    assert yard["recipes"]["copper"]["outputs"]["copper_scrap"] == out
+    assert fac.workers_needed(recycle.defs, "scrap_yard") * 1000 / out == pytest.approx(240)
+
+
+def test_a_furnace_needs_scrap_that_keeps_coming(recycle):
+    """電炉（くずを使う作り方）は、続けて集められるくずから島の使い手が全力で使う量を引いた
+    空きが、新しい電炉（建て増しなら増やす分）の全力の使う量の firms.entry_gap 倍あるときだけ
+    建つ。回収業者をまだ建てられても、続けて集められる量より多くは集まらない（回収業者を 10 分の 1
+    にした短い試しで、12 島に電炉が 11〜13 建ち、全力の 1〜2 割しか動かなかった）。"""
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    use = defs.facilities["electric_furnace"]["recipes"]["default"]["inputs"][IRON]
+    gap = config.get("firms.entry_gap")
+    _fill(island, config, use * 100)  # たまった分は多いが、捨てる量は 0
+    assert not recycling.entry_room(island, defs, config, "electric_furnace", "default")
+    _flow(island, config, use * gap * 0.9)
+    assert recycling.entry_room(island, defs, config, "scrap_yard", "default")  # 業者は建てられる
+    assert not recycling.entry_room(island, defs, config, "electric_furnace", "default")
+    _flow(island, config, use * gap * 1.1)
     assert recycling.entry_room(island, defs, config, "electric_furnace", "default")
+    furnace = _add(recycle, island, "electric_furnace", 6, 6, owner=OWNER_PRIVATE)
+    assert recycling.in_use(island, defs, IRON) == use
+    # 建った電炉の使う分を引くと、次の電炉（建て増しも同じ）の空きはない
+    assert not recycling.entry_room(island, defs, config, "electric_furnace", "default")
+    _flow(island, config, use + use * gap * 1.1)
+    assert recycling.entry_room(island, defs, config, "electric_furnace", "default")
+    furnace.economy["closing"] = 1  # 閉じる途中の電炉は使い手に数えない
+    assert recycling.in_use(island, defs, IRON) == 0
+    # 銅くずの精錬も同じ（銅くずは捨てられていない）
+    assert not recycling.entry_room(island, defs, config, "copper_smelter", "scrap")
+    assert recycling.entry_room(island, defs, config, "copper_smelter", "default")
 
 
-def test_entry_counts_yards_only_as_far_as_they_reach(recycle):
-    """民営の参入の見積もりは、回収業者を手の届く割合の分だけ数える。くずが足りず回収業者も
-    これ以上建たない島には、電炉が建たない（FM-88。全力で数えた 1 回目の試しでは、くずの集まる
-    量より大きな電炉が建ち、ほとんど動かなかった）。"""
+def test_entry_counts_yards_only_as_far_as_the_scrap_keeps_coming(recycle):
+    """民営の参入の見積もりは、回収業者を続けて集められるくずで動ける割合の分だけ数える。くずが
+    足りず回収業者もこれ以上建たない島には、電炉が建たない（FM-88。全力で数えた 1 回目の試しでは、
+    くずの集まる量より大きな電炉が建ち、ほとんど動かなかった）。都市鉱山にたまった量では数えない
+    （たまった分を集め終えると足りなくなる。ネオンの見直し #9589、small の種 8 の島 4）。"""
     from hakoniwa_core.modules.firms import EntryExit
 
     island, a, b, full = _two_yards(recycle)
     defs, config = recycle.defs, recycle.config
     ctx = _ctx_of(recycle, island)
     furnace = defs.facilities["electric_furnace"]["recipes"]["default"]
-    need = config.get("firms.entry_gap") * furnace["inputs"][IRON]
-    _fill(island, config, need * 0.8)  # 電炉 1 つの参入に要る空きに届かない
+    out = fac.outputs_of(defs, a)[IRON]
+    room = config.get("recycling.entry_share") * (full + out)  # 3 つ目の業者が建つのに要る量
+    _fill(island, config, full * 2)  # 今は全力で集められるほどたまっているが、
+    _flow(island, config, room * 0.8)  # 続けて集められる量では業者 2 つも全力で動けない
+    assert recycling.share(island, defs, config, a) == fac.FULL
     capacity = EntryExit._capacity(island, ctx)
-    assert capacity[IRON] == pytest.approx(need * 0.8, rel=0.01)
+    assert capacity[IRON] == pytest.approx(room * 0.8, rel=0.01)
     assert not EntryExit._expandable(island, ctx, IRON)  # 回収業者も建たない
+    assert capacity[IRON] < config.get("firms.entry_gap") * furnace["inputs"][IRON]
     assert EntryExit._inputs_capped(island, ctx, furnace, capacity, {}, {}, {}) == IRON
-    _fill(island, config, full * 2)  # くずが多ければ、回収業者は全力で数える
+    _flow(island, config, full * 2)  # 捨てる量が多ければ、回収業者は全力で数える
     capacity = EntryExit._capacity(island, ctx)
     assert capacity[IRON] == sum(fac.outputs_of(defs, y)[IRON] for y in (a, b))
     assert EntryExit._inputs_capped(island, ctx, furnace, capacity, {}, {}, {}) is None
@@ -349,6 +650,9 @@ def test_the_standard_plan_counts_a_furnace_by_what_it_made(recycle):
     furnace.operating_rate = fac.FULL // 4
     furnace.status = stops.TARGET
     assert _flows(island, defs, config)[0].get("steel", 0) == pytest.approx(whole / 4, abs=1)
+    furnace.built = False  # 工事中の電炉は数えない
+    assert _flows(island, defs, config)[0].get("steel", 0) == 0
+    furnace.built = True
     assert not _underused(island, defs, config, "steel_mill", "default")
     mill = _add(recycle, island, "steel_mill", 8, 6)
     mill.operating_rate = fac.FULL // 4

@@ -412,24 +412,32 @@ copper_smelter:
 # 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
 # 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
 # 動けず、雇う人も減らす。止まったわけ scrap）。くずの値段が人手の費用に届かなければ、ほかの工場と同じく
-# 作る量を下げ、閉じる。働き手は 1 単位 240 人（製鉄所の 1 単位 400 人より少なく、鉄鉱石の鉱山の 1 単位
-# 約 67 人より多い。仮）。燃料と電気はトラックとシュレッダーの分（1 トン 8kg・40kWh ほど）
+# 作る量を下げ、閉じる。働き手は産出 1 トンあたり 240 人（製鉄所の産出 1 トンあたり 400 人より少なく、
+# 鉄鉱石の鉱山の産出 1 トンあたり約 67 人より多い。仮）。燃料と電気はトラックとシュレッダーの分（1 トン
+# 8kg・40kWh ほど）。1 つの大きさ（規模 1 の産出）は鉄くず 0.25（国の大きさの倍 20 の世界で 1 ターン 5）。
+# 現実の回収業者は製鉄所よりずっと小さく、1 つの地域にいくつもある（米地質調査所「鉱物の要約 2026」の鉄と
+# 鋼のくず: 大手 5 社が 2023 年に 354 か所で 2,600 万トン、1 か所あたり年 7 万トンほど。米国の鉄と鋼のくずの
+# 見かけの消費は 2025 年に 5,700 万トン、1 人あたり年 0.17 トンほどで、74 万人の地域なら年 13 万トン、
+# 大手の 1 か所の 1.7 倍ほど）。島で捨てる鉄くずは 1 ターン 7〜30 ほど（測り e35-recycling-1220。標準の
+# 計画の世界の 500 ターン目に島 1 つ約 74 万人）。前の 1 つ 1 ターン 50 では 1 つで島の量の 2〜7 倍になり、
+# 参入を続けて集められるくずで見ると建たなかった（ネオンの見直し #9589 の直しの後の短い試し）。産出 1 トン
+# あたりの働き手・燃料・電気・建てる資材と人手・汚染は前のまま（どれも 10 分の 1 にした）
 scrap_yard:
   requires_setting: recycling.enabled
   urban_mine: true
   category: industry
   terrain: [plain]
-  construction: {turns: 3, labor: 300, materials: {building_materials: 8, machinery: 1}}
-  workers: {general: 600}
-  pollution: {amount: 1, radius: 1}
+  construction: {turns: 3, labor: 30, materials: {building_materials: 0.8, machinery: 0.1}}
+  workers: {general: 60}
+  pollution: {amount: 0.1, radius: 1}
   factors: {infra: 0.8, education: 0.2}
   recipes:
     default:
-      inputs: {fuel: 0.02, electricity: 0.1}
-      outputs: {iron_scrap: 2.5}
+      inputs: {fuel: 0.002, electricity: 0.01}
+      outputs: {iron_scrap: 0.25}
     copper:
-      inputs: {fuel: 0.02, electricity: 0.1}
-      outputs: {copper_scrap: 2.5}
+      inputs: {fuel: 0.002, electricity: 0.01}
+      outputs: {copper_scrap: 0.25}
   sprite: scrap_yard
 
 electronics_plant:

@@ -444,7 +444,7 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             if fac.recipe_problem(defs, island, kind, rname) is not None:
                 continue
             if not recycling.entry_room(island, defs, config, kind, rname):
-                continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+                continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
             site = EntryExit()._site(island, ctx, kind, rname)  # 建てる場所の生産性と運賃で見る
             if isinstance(site, str):
                 continue  # 建てる場所がない
@@ -674,10 +674,16 @@ class EntryExit(IslandStage):
         売り出しが直近の平均に効く前に、次の農場が替えていた）。島で品切れの財（missing）は、
         買いたい量によらず選べる（作る量は操業目標が買えなかった量に合わせるので余らない。回4。
         飢饉で村の人が畑に戻ると、市場で買いたい量が農場1つの産出の半分に届かず、穀物に戻らな
-        かった）。"""
+        かった）。
+
+        回収業者（FM-88）は、続けて集められるくずで動ける割合（recycling.outlook）を利益に掛けて
+        比べ、その割合が recycling.entry_share に届かない作り方へは替えない（銅くずのない島で
+        銅くずの作り方に替えて止まらないように。ネオンの見直し #9589）。"""
         defs, config = ctx.defs, ctx.config
         power = config.get("power.good")
         gap = config.get("firms.entry_gap")
+        yard = recycling.is_yard(defs, f)
+        room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
         finance = island.economy.finance
         demand = finance.get("demand", {})
         now = fac.recipe_of(defs, f)["inputs"]
@@ -705,6 +711,9 @@ class EntryExit(IslandStage):
                 or any(g in (busy or ()) for g in recipe["outputs"] if g != power and g not in made)
             ):
                 continue
+            reach = recycling.outlook(island, defs, config, f, name) if yard else fac.FULL
+            if name != f.recipe and reach <= room:
+                continue  # 続けて集められるくずが足りない作り方へは替えない（回収業者。FM-88）
             probe = productivity.probe(island, defs, config, f.kind, name, (f.x, f.y), size)
             grow = fac.grow_turns(defs, f.kind, name)
             priced = prices
@@ -724,7 +733,8 @@ class EntryExit(IslandStage):
                     },
                 }
             costed = EntryExit._costed(priced, imports or {}, recipe)
-            out[name] = variable_profit(defs, config, probe, costed, wage, rate)
+            profit = variable_profit(defs, config, probe, costed, wage, rate)
+            out[name] = fac.scale(profit, reach) if yard else profit
         return out
 
     def _exits(self, island: IslandState, ctx: StageContext) -> None:
@@ -1036,7 +1046,7 @@ class EntryExit(IslandStage):
                 if fac.recipe_problem(defs, island, kind, rname) is not None:
                     continue  # 鉱業資源がないか、気候で使えない（フェーズ3-2）
                 if not recycling.entry_room(island, defs, config, kind, rname):
-                    continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+                    continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
                 if (
                     is_variant(rname, recipe)
                     or not recipe["outputs"]
@@ -1302,7 +1312,7 @@ class EntryExit(IslandStage):
             if fac.size_of(f) >= fac.max_size(defs, f.kind):
                 continue
             if not recycling.entry_room(island, defs, config, f.kind, f.recipe):
-                continue  # 回収業者は手の届くくずが足りるときだけ建て増す（FM-88）
+                continue  # 回収業者は続けて集められるくずが足りるときだけ建て増す（FM-88）
             recipe = defs.facilities[f.kind]["recipes"][f.recipe]
             if building & set(recipe["outputs"]):
                 continue
@@ -1541,15 +1551,17 @@ class EntryExit(IslandStage):
     @staticmethod
     def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
         """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
-        使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、島の都市鉱山で
-        手の届く割合の分だけ数える（FM-88。全力で数えると、くずが集まらないのに電炉が建つ）。"""
+        使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、続けて集められる
+        くずで動ける割合の分だけ数える（FM-88。recycling.outlook。全力で数えると、くずが集まらないの
+        に電炉が建つ。たまった量 × reach で数えると、たまった分を集め終えた後のくずの足りなさが見え
+        ない。ネオンの見直し #9589）。"""
         total: dict[str, int] = {}
         for f in island.facilities:
             if not f.built or is_stopped(f):
                 continue
             worn = fac.equipment_cap(f)
             if recycling.is_yard(ctx.defs, f):
-                worn = min(worn, recycling.share(island, ctx.defs, ctx.config, f))
+                worn = min(worn, recycling.outlook(island, ctx.defs, ctx.config, f))
             for g, qty in fac.recipe_of(ctx.defs, f).get(side, {}).items():
                 total[g] = total.get(g, 0) + fac.scale(qty, worn)
         return total
@@ -1731,7 +1743,7 @@ class EntryExit(IslandStage):
     @staticmethod
     def _expandable(island: IslandState, ctx: StageContext, good: str) -> bool:
         """good を作る施設を、島のどこかに新しく建てられるか（数の上限・地下資源・地形で見る。
-        工業団地の指定はプレイヤーが足せるので見ない。回収業者は手の届くくずが足りるときだけ。
+        工業団地の指定はプレイヤーが足せるので見ない。回収業者は続けて集められるくずが足りるときだけ。
         FM-88）。"""
         defs = ctx.defs
         occupied = island.facilities_by_tile()
@@ -1796,7 +1808,7 @@ class EntryExit(IslandStage):
                     if fac.recipe_problem(defs, island, kind, rname) is not None:
                         continue
                     if not recycling.entry_room(island, defs, ctx.config, kind, rname):
-                        continue  # 回収業者は手の届くくずが足りるときだけ（FM-88）
+                        continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
                     choices.append((-len(recipe["inputs"]), kind, rname))
             if not choices:
                 return None
