@@ -66,6 +66,16 @@ def recovery(f, grp="other", period="t121_end"):
     return (f.get("collected") or {}).get(key, 0), (f.get("discarded") or {}).get(key, 0)
 
 
+def check_line(check, got, want):
+    """切の確かめの 1 本の最後の指紋を、1 回目の切と比べた 1 行（同じでも違っても出す）。"""
+    head = f"切の確かめ（{CHECK}）の最後の指紋: "
+    if check is None or got is None:
+        return head + f"出力が無い（1 回目の切 {CHECK_PAIR} は {want[:8]}…）。判定は保留"
+    if got == want:
+        return head + f"1 回目の切 {CHECK_PAIR} と同じ（{got[:8]}…）"
+    return head + f"1 回目の切 {CHECK_PAIR} と違う（{got[:8]}…、1 回目は {want[:8]}…）。判定は保留"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest")
@@ -203,6 +213,8 @@ def main():
             f" {share:.3f}、実質 GDP {ratio('real_gdp'):.3f} 倍、人口 {ratio('population'):.3f} 倍、"
             f"物価指数の入÷切の中央値 {cpi_mid:.3f}"
         ),
+        "",
+        check_line(check, got_digest, want),
         "",
         "## 参考（線の外）",
         "",
