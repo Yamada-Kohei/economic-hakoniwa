@@ -768,15 +768,9 @@ def _mine_alerts(
                 ),
             )
         )
-    ext = island.ext or {}
-    resumed = ext.get("resumed_turn")
-    inactive_from = ext.get("inactive_from")
-    if (
-        not island.inactive
-        and resumed is not None
-        and inactive_from is not None
-        and 0 <= island.world.turn - resumed < GUIDE_TURNS
-    ):
+    window = _resumed_window(island)
+    if window is not None:
+        inactive_from, resumed = window
         treaties = ((island.world.ext or {}).get("diplomacy") or {}).get("treaties", [])
         count = sum(
             t.get("caretaker") == island.id
@@ -790,21 +784,45 @@ def _mine_alerts(
                 "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
             ).format(count=count)
             out.append(Alert("caretaker", text))
-        # 留守を預かる政府が休止の間に受けた契約（FX-100）。受けた契約は受けたターンの次から始まる
-        # （contracts.accept）ので、受けたターンは始まりの 1 つ前。休止の間に回ったターンは、休止に
-        # したターンの次から、解いたターンまで
-        signed = sum(
-            c.get("caretaker") == island.id
-            and (c.get("start") or 0) > 0
-            and inactive_from < c["start"] - 1 <= resumed
-            for c in trade_world_state(island.world)["contracts"]
-        )
-        if signed:
-            text = gettext(
-                "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
-            ).format(count=signed)
-            out.append(Alert("caretaker_contracts", text))
-    return out
+    return out + _caretaker_contract_alerts(island)
+
+
+def _resumed_window(island: m.Island) -> tuple[int, int] | None:
+    """休止を解いてから GUIDE_TURNS ターンの内なら（休止にしたターン, 解いたターン）。"""
+    ext = island.ext or {}
+    resumed = ext.get("resumed_turn")
+    inactive_from = ext.get("inactive_from")
+    if (
+        not island.inactive
+        and resumed is not None
+        and inactive_from is not None
+        and 0 <= island.world.turn - resumed < GUIDE_TURNS
+    ):
+        return inactive_from, resumed
+    return None
+
+
+def _caretaker_contract_alerts(island: m.Island) -> list[Alert]:
+    """休止を解いた国に、留守を預かる政府が休止の間に受けた契約の数（FX-100。ホームと貿易の画面の
+    「いますべきこと」に出す。ネオンの見直し #9502）。受けた契約は受けたターンの次から始まる
+    （contracts.accept）ので、受けたターンは始まりの 1 つ前。休止の間に回ったターンは、休止にした
+    ターンの次から、解いたターンまで。"""
+    window = _resumed_window(island)
+    if window is None:
+        return []
+    inactive_from, resumed = window
+    signed = sum(
+        c.get("caretaker") == island.id
+        and (c.get("start") or 0) > 0
+        and inactive_from < c["start"] - 1 <= resumed
+        for c in trade_world_state(island.world)["contracts"]
+    )
+    if not signed:
+        return []
+    text = gettext("休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）").format(
+        count=signed
+    )
+    return [Alert("caretaker_contracts", text)]
 
 
 def _fuel_alerts(island: m.Island, mine: bool, viewer: int | None = None) -> list[Alert]:
@@ -912,7 +930,7 @@ def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
 def trade_todo(island: m.Island) -> list[dict[str, Any]]:
     """貿易の画面の「いますべきこと」（W-247 (6)）: 今月すべきことの貿易の種類の行
     （持ち主だけ）。"""
-    return todo.trade_rows(island, _merchant_alerts(island))
+    return todo.trade_rows(island, _merchant_alerts(island) + _caretaker_contract_alerts(island))
 
 
 def _owner_lists(

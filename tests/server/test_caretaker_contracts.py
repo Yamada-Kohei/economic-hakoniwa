@@ -134,10 +134,18 @@ def test_resumed_island_is_told_about_contracts_concluded_while_away(world, monk
     browser.force_login(owner)
     home = browser.get(f"/islands/{island.id}/home/").content.decode()
     assert notice in home and f"/islands/{island.id}/trade/contracts/#contracts" in home
-    marks = [r["caretaker"] for r in ai.get(f"/api/islands/{island.id}/trade").json()["contracts"]]
-    assert marks == [True] * len(rows)
+    trade = ai.get(f"/api/islands/{island.id}/trade").json()
+    assert [r["caretaker"] for r in trade["contracts"]] == [True] * len(rows)
+    # 貿易の画面の「いますべきこと」にも同じ行（ネオンの見直し #9502）
+    [row] = [r for r in trade["todo"] if r["kind"] == "caretaker_contracts"]
+    assert row["text"] == notice and row["url"].endswith("/trade/contracts/#contracts")
     _set_turn(world, 12 + overview.GUIDE_TURNS)
     assert notice not in ai.get(f"/api/islands/{island.id}/summary").json()["alerts"]
+    assert not [
+        r
+        for r in ai.get(f"/api/islands/{island.id}/trade").json()["todo"]
+        if r["kind"] == "caretaker_contracts"
+    ]
 
 
 def test_help_explains_the_caretaker_replies(client, world):

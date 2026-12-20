@@ -470,10 +470,12 @@ def _change_terms(c: dict[str, Any], ch: dict[str, Any]) -> str:
 
 
 def _contract_changes(
-    island: m.Island, contracts: list[dict[str, Any]], pending: set
+    island: m.Island, contracts: list[dict[str, Any]], pending: set, answered: set
 ) -> list[dict[str, Any]]:
-    """相手から届いた、二国間契約の条件の変更の申し込み（FX-70）。受ける命令を列に入れた物は出さない。
-    受けなければ申し込みから KEEP_ENDED ターンで消える（契約のタブで受ける。掲示板 t/25 #133）。"""
+    """相手から届いた、二国間契約の条件の変更の申し込み（FX-70）。受ける命令を列に入れた物と、契約を
+    やめる命令を列に入れた契約の物（やめると変更の申し込みも消える。answered は契約の返事とやめる
+    命令の契約の番号。ネオンの見直し #9502）は出さない。受けなければ申し込みから KEEP_ENDED ターンで
+    消える（契約のタブで受ける。掲示板 t/25 #133）。"""
     url = reverse("trade_contracts", args=[island.id]) + "#contracts"
     link = gettext("契約のタブへ")
     rows = [
@@ -494,6 +496,7 @@ def _contract_changes(
             link,
         )
         for c in contracts
+        if c["id"] not in answered
         for ch in c["changes"]
         if not ch["mine"] and ch["id"] not in pending
     ]
@@ -642,6 +645,7 @@ def _blocs(island: m.Island, state: dict[str, list]) -> list[dict[str, Any]]:
 TRADE_KINDS = (
     "contract",
     "contract_change",
+    "caretaker_contracts",
     "tender_claim",
     "tender_open",
     "merchant",
@@ -658,7 +662,7 @@ def _trade_itemized(island: m.Island, pending: dict[str, set]) -> list[dict[str,
     contracts = _contract_list(island, state, names) if state["contracts"] else []
     return (
         _contracts(island, contracts, pending["contract"])
-        + _contract_changes(island, contracts, pending["change"])
+        + _contract_changes(island, contracts, pending["change"], pending["contract"])
         + _tender_claims(island, state, pending["tender"])
         + _open_tenders(island, state, names, pending["bid"])
         + _blocs(island, state)
@@ -669,7 +673,7 @@ def trade_rows(island: m.Island, alerts: list[Alert]) -> list[dict[str, Any]]:
     """今月すべきことのうち、貿易の種類（TRADE_KINDS）の行だけ（貿易の画面の「いますべきこと」）。
     rows と同じ作り方で、貿易の行だけを作る（次にすることに貿易の種類はなく、貿易の行が代わる
     「注意」もないので、rows の答えから TRADE_KINDS の行を抜いたものと同じになる）。alerts は
-    持ち主の「注意」（海外の商人の行だけを使う）。"""
+    持ち主の「注意」（海外の商人と、休止の間に留守の政府が受けた契約の行だけを使う）。"""
     out = _trade_itemized(island, _pending(island))
     out += [_alert_row(island, a) for a in alerts if a.kind in TRADE_KINDS]
     out.sort(key=lambda r: RANK.get(r["kind"], len(ORDER)))

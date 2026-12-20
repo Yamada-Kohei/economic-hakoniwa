@@ -403,7 +403,7 @@ def _sections(data: Any, wanted: list[str]) -> Any:
         wanted = [name for name in re.split(r"[\s,、・]+", wanted) if name]
     if not isinstance(wanted, list) or not all(isinstance(name, str) for name in wanted):
         raise TypeError("sections")
-    if not isinstance(data, dict):
+    if not wanted or not isinstance(data, dict):  # 区切りの字だけなら選ばない（全部を返す）
         return data
     parts = [key for key, value in data.items() if isinstance(value, dict | list)]
     missing = [name for name in wanted if name not in data]

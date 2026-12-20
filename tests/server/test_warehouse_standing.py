@@ -71,6 +71,11 @@ def test_market_list_standing_is_short(world):
     reserve = {"good": "grain", "kind": "reserve", "quantity": 0.05, "limit": 1200.5}
     reserve["release"] = 2400
     assert display.standing_short(reserve) == "備蓄 0.05 トン・指値 1,200.5・放出 2,400"
+    # 買いの指値、トン以外の単位、整数の小数（末尾の 0 を落とす）。残りのターンは出さない
+    # （ネオンの見直し #9504）
+    cars = {"good": "automobile", "kind": "buy", "quantity": 1000.0, "limit": 2500.0}
+    cars["turns"] = 12
+    assert display.standing_short(cars) == "買う 1,000 台・指値 2,500"
 
 
 def test_standing_is_private_and_pending_buys_are_secret(client, world):

@@ -132,7 +132,7 @@ def _decide(
         # 為替の動きを見て決め直す人がいないので、払いも受け取りも自国の通貨にする
         text = gettext("留守の間は、{currency}建ての契約だけを結びます")
         return False, text.format(currency=island.names.get("currency", island.name))
-    if _holding(world, island.id, good, side):
+    if _holding(world, island.id, good, side, turn):
         text = (
             gettext("{good}はもう契約で買っているため、留守の間は増やしません")
             if side == BUY
@@ -157,15 +157,16 @@ def _decide(
         return False, gettext("国内の食べ物が足りないため、食べ物は売れません")
     memory = {"grudges": _grudges(world, island.id, turn), "countered": {}}
     ctx = Context(world, defs, config, Calendar(turn), frozenset({island.id}), {island.id: memory})
-    verdict = replies.judge(ctx, island, replies.terms_of(c, island.id), memory, counter=False)
-    if verdict.answer != replies.ACCEPT:
-        return False, verdict.reason
+    terms = replies.terms_of(c, island.id)
+    # 返事の係の予算の線は 1 つの契約ごとなので、留守の間は結んでいる買いの払いと合わせた残りを
+    # 線にする（断るときに返す「量は予算に合わせて」も、この残りで決まる。ネオンの見直し #9497）
+    budget = None
     if side == BUY:
-        # 返事の係の予算の線は 1 つの契約ごとなので、留守の間は結んでいる買いの払いと合わせて見る
-        cost = money_of(c["price"], c["qty"])  # 自国の通貨建て（上で確かめた）
-        if _payments(world, island) + cost > _budget(island, config):
-            return False, gettext("国の予算に、この契約の払いの余裕がありません")
-    return True, verdict.reason
+        budget = max(0, _budget(island, config) - _payments(world, island, turn))
+    verdict = replies.judge(
+        ctx, island, terms, memory, counter=False, caretaker=True, budget=budget
+    )
+    return verdict.answer == replies.ACCEPT, verdict.reason
 
 
 def _answer(
@@ -197,16 +198,17 @@ def _rank(world: WorldState, island: IslandState, c: dict[str, Any], side: str) 
     return own if side == BUY else -own
 
 
-def _holding(world: WorldState, island_id: int, good: str, side: str) -> bool:
-    """同じ品を同じ向きで結んでいる契約があるか（このターンに受けて次のターンから効く物も含む）。
-    物の援助（値段 0 の片道の契約）は数えない（相手が小さな援助を送るだけで、買いを止められない
-    ように）。"""
+def _holding(world: WorldState, island_id: int, good: str, side: str, turn: int) -> bool:
+    """同じ品を同じ向きで、次のターンにも効いている契約があるか（このターンに受けて次のターンから効く
+    物も含む）。受けた契約は次のターンから効くので、このターンで終わる契約は数えない（終わる契約の
+    最後のターンに届いた続きの申し込みを受けられるように。ネオンの見直し #9497）。物の援助（値段 0
+    の片道の契約）は数えない（相手が小さな援助を送るだけで、買いを止められないように）。"""
     key = "buyer" if side == BUY else "seller"
     return any(
         c[key] == island_id
         and c["good"] == good
-        and c["state"] == contracts.ACTIVE
         and not c.get("aid")
+        and contracts.next_turn_terms(world, c, turn) is not None
         for c in contracts.contracts(world)
     )
 
@@ -224,16 +226,21 @@ def _offered(world: WorldState, island_id: int, good: str, side: str) -> bool:
     )
 
 
-def _payments(world: WorldState, island: IslandState) -> int:
-    """結んでいる買いの契約の 1 か月の払いの合計（自国の通貨。今のレートで直す。物の援助は 0）。"""
+def _payments(world: WorldState, island: IslandState, turn: int) -> int:
+    """次のターンにも効いている買いの契約の 1 か月の払いの合計（自国の通貨。今のレートで直す。物の
+    援助は 0）。このターンで終わる契約は、受ける契約と払いが重ならないので数えない（_holding と
+    同じ）。"""
     from hakoniwa_core.npc import replies
 
     total = 0
     for c in contracts.contracts(world):
-        if c["buyer"] != island.id or c["state"] != contracts.ACTIVE or c.get("aid"):
+        if c["buyer"] != island.id or c.get("aid"):
             continue
-        rate = replies.rate_in_own(world, island, c["currency"])
-        total += money_of(replies.own_price(c["price"], rate), c["qty"])
+        terms = contracts.next_turn_terms(world, c, turn)  # このターンに受けた条件の変更も当てる
+        if terms is None:
+            continue
+        rate = replies.rate_in_own(world, island, terms["currency"])
+        total += money_of(replies.own_price(terms["price"], rate), terms["qty"])
     return total
 
 

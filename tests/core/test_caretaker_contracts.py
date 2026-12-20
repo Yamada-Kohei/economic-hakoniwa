@@ -276,6 +276,133 @@ def test_goods_aid_does_not_block_buying(game, warmed):  # noqa: F811
     assert c["state"] == contracts.ACTIVE
 
 
+def test_goods_aid_does_not_block_selling(game, warmed):  # noqa: F811
+    """物の援助を受けていても、売れる余りのある品は売る（返事の係の「売りながら買う約束はしない」に
+    物の援助を数えない。小さな援助を送るだけで売りを止められないように。ネオンの見直し #9497）。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=10_000, supply=30_000)
+    _active(world, 9_001, THIRD, AWAY, "wood", 1, 0, aid=True)  # 留守の国が木材の援助を受けている
+    c = _offer(world, OTHER, "buy", "wood", 2.0)  # 留守の国が売る
+    _reply(game, world)
+    assert c["state"] == contracts.ACTIVE and c["seller"] == AWAY
+
+
+# --- 終わる契約の最後のターン（ネオンの見直し #9497） --------------------------------------------
+# 受けた契約は次のターンから効くので、このターンで終わる契約とは重ならない。最後のターンに届いた
+# 続きの申し込みは受け、1 ターン早い申し込みは重なるので断る。
+
+
+def test_takes_a_renewal_offered_in_the_last_turn(game, warmed):  # noqa: F811
+    world = _fresh(warmed)
+    price = world.islands[AWAY].economy.prices["wood"]
+    _spending(world, price)  # 払いの枠は 1 か月 3 単位分
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    turn = world.turn + 1  # 返事をするターン
+    old = _active(world, 9_001, OTHER, AWAY, "wood", 2_000, price, end=turn + 2)
+    early = _offer(world, OTHER, "sell", "wood", 2.0)  # 今の契約は次のターンも効く
+    _reply(game, world)
+    assert early["state"] == contracts.ENDED and "もう契約で買っている" in _note(early)
+    old["end"] = turn + 1  # 今の契約はこのターンで終わる
+    renewal = _offer(world, OTHER, "sell", "wood", 2.0)  # 終わる契約の払いと合わせると枠を超える
+    _reply(game, world)
+    assert renewal["state"] == contracts.ACTIVE and renewal["start"] == turn + 1
+
+
+def test_takes_a_sale_renewal_offered_in_the_last_turn(game, warmed):  # noqa: F811
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=10_000, supply=30_000)
+    turn = world.turn + 1
+    price = world.islands[AWAY].economy.prices["wood"]
+    old = _active(world, 9_001, AWAY, OTHER, "wood", 2_000, price, end=turn + 2)
+    early = _offer(world, OTHER, "buy", "wood", 2.0)  # 今の売りは次のターンも効く
+    _reply(game, world)
+    assert early["state"] == contracts.ENDED and "もう契約で売っている" in _note(early)
+    old["end"] = turn + 1
+    c = _offer(world, OTHER, "buy", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ACTIVE and c["seller"] == AWAY
+
+
+def _accepted_change(world, contract, turns):
+    """留守の国が休止の前に出した、契約を turns ターン延ばす条件の変更を、相手がこのターンに受けた
+    形（変更はターンの終わりの close で効く。FX-70）。"""
+    change = {
+        "id": 1,
+        "contract": contract["id"],
+        "proposer": AWAY,
+        "qty": None,
+        "price": None,
+        "turns": turns,
+        "indefinite": False,
+        "created": world.turn,
+        "accepted": world.turn + 1,
+    }
+    contracts.changes(world).append(change)
+    return change
+
+
+def test_a_last_turn_contract_extended_this_turn_still_counts(game, warmed):  # noqa: F811
+    """最後のターンの契約でも、このターンに受けた条件の変更で延びるなら、次のターンに効く契約に
+    数える（同じ品の 2 つ目も、払いの枠も。見直し役の指摘）。"""
+    world = _fresh(warmed)
+    price = world.islands[AWAY].economy.prices["wood"]
+    _spending(world, price)  # 払いの枠は 1 か月 3 単位分
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    turn = world.turn + 1
+    wood = _active(world, 9_001, OTHER, AWAY, "wood", 2_000, price, end=turn + 1)
+    _accepted_change(world, wood, 12)
+    c = _offer(world, THIRD, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ENDED and "もう契約で買っている" in _note(c)
+    contracts.changes(world).clear()
+    wood["good"] = "steel"  # 別の品の最後のターンの買い（2 単位分）を延ばすと、払いの枠に数える
+    _accepted_change(world, wood, 12)
+    more = _offer(world, THIRD, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert more["state"] == contracts.ENDED and "予算" in _note(more)
+
+
+def test_takes_only_the_best_price_when_sale_offers_compete(game, warmed):  # noqa: F811
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=10_000, supply=30_000)
+    cheap = _offer(world, OTHER, "buy", "wood", 1.0, factor=1.0)
+    dear = _offer(world, THIRD, "buy", "wood", 1.0, factor=1.2)
+    _reply(game, world)
+    assert dear["state"] == contracts.ACTIVE
+    assert cheap["state"] == contracts.ENDED and "もう契約で売っている" in _note(cheap)
+
+
+def test_a_contract_ending_this_turn_does_not_use_up_the_budget(game, warmed):  # noqa: F811
+    world = _fresh(warmed)
+    price = world.islands[AWAY].economy.prices["wood"]
+    _spending(world, price)  # 払いの枠は 1 か月 3 単位分
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    turn = world.turn + 1
+    steel = _active(world, 9_002, THIRD, AWAY, "steel", 2_000, price, end=turn + 2)  # 2 単位分
+    first = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert first["state"] == contracts.ENDED and "予算" in _note(first)
+    steel["end"] = turn + 1
+    second = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert second["state"] == contracts.ACTIVE
+
+
+def test_a_sale_ending_this_turn_does_not_block_buying(game, warmed):  # noqa: F811
+    """返事の係の「売りながら買う約束はしない」も、このターンで終わる売りは数えない。"""
+    world = _fresh(warmed)
+    _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
+    turn = world.turn + 1
+    sale = _active(world, 9_003, AWAY, THIRD, "wood", 1_000, 1, end=turn + 2)
+    early = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert early["state"] == contracts.ENDED and "輸出している" in _note(early)
+    sale["end"] = turn + 1
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
+    _reply(game, world)
+    assert c["state"] == contracts.ACTIVE
+
+
 def test_its_own_pending_offer_blocks_a_second_contract(game, warmed):  # noqa: F811
     """休止の前に自分が出した同じ品・同じ向きの申し込みが残っていれば、もう 1 つは受けない。"""
     world = _fresh(warmed, mark=None)

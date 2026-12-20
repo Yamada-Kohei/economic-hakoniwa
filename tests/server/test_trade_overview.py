@@ -434,6 +434,16 @@ def test_mcp_report_reads_only_the_sections_asked_for(world):
         _keyed(token), "report", island=island.id, page="trade", sections="contracts, tenders"
     )
     assert not error and json.loads(text) == data
+    # 空の配列・空の文字・区切りの字だけは、選ばずに全部を返す。配列でも文字でもない物は断る
+    # （ネオンの見直し #9497・#9504）
+    whole, error = _tool(_keyed(token), "report", island=island.id, page="trade")
+    assert not error
+    for empty in ([], "", " , "):
+        text, error = _tool(_keyed(token), "report", island=island.id, page="trade", sections=empty)
+        assert not error and json.loads(text) == json.loads(whole), empty
+    for bad in (5, {"contracts": 1}, [1]):
+        text, error = _tool(_keyed(token), "report", island=island.id, page="trade", sections=bad)
+        assert error, bad
     # 持ち主だけの所は、ほかの国の答えにない: 読める所を並べて断る
     _, other_token = keys.issue(other_owner)
     text, error = _tool(

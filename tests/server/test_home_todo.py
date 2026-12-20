@@ -514,3 +514,70 @@ def test_fuel_short_farm_rows_point_others_to_the_fuel_page_and_are_capped(world
     assert overview.fuel_in_hand(f) is None
     f.economy["fuel_share"] = fac.FULL - overview.FUEL_SHORT_MIN
     assert overview.fuel_in_hand(f) == fac.FULL - overview.FUEL_SHORT_MIN
+
+
+def test_rows_stay_for_orders_that_do_not_answer_and_go_with_a_cancel(world):
+    """国庫直轄に変えない会計方式の命令や札の取り下げ（値段のない札）を列に入れても、燃料の農場と
+    入札の行は消えない。契約をやめる命令を列に入れた契約の、条件の変更の申し込みは出さない（やめると
+    申し込みも消える）。止まった農場は燃料の農場の行に出さず、止まった施設の行に出す（ネオンの見直し
+    #9502・#9504）。"""
+    made = _fuel_change_tender_world(world)
+    island = made["island"]
+    _, token = keys.issue(made["owner"])
+    farm_row = made["state_farm"]
+    farm_url = f"/islands/{island.id}/facilities/{farm_row.number}/"
+    for seq, (kind, payload) in enumerate(
+        [
+            ("set_accounting", {"x": farm_row.x, "y": farm_row.y, "accounting": "self_supporting"}),
+            ("bid_tender", {"tender": 1, "good": "coal", "price": None}),
+        ],
+        start=1,
+    ):
+        Order.objects.create(island=island, seq=seq, kind=kind, payload=payload)
+    rows = _summary(token, island)["todo"]
+    [farm] = [r for r in rows if r["kind"] == "farm_fuel"]
+    assert farm["url"] == farm_url
+    [tender] = [r for r in rows if r["kind"] == "tender_open"]
+    assert "札を入れられる入札が 2 件あります（石炭・木材。" in tender["text"]
+    assert [r for r in rows if r["kind"] == "contract_change"]
+    Order.objects.create(island=island, seq=3, kind="cancel_contract", payload={"contract": 4})
+    rows = _summary(token, island)["todo"]
+    assert not [r for r in rows if r["kind"] == "contract_change"]
+    assert [r for r in rows if r["kind"] == "farm_fuel"]  # やめる命令は農場の行に関わらない
+    _stop(farm_row)
+    rows = _summary(token, island)["todo"]
+    assert not [r for r in rows if r["kind"] == "farm_fuel"]
+    assert [r for r in rows if r["kind"] == "stopped" and r["url"] == farm_url]
+
+
+def test_tender_row_names_three_goods_and_leaves_out_tenders_it_cannot_bid(world):
+    """札を入れられる入札の品目は TENDER_GOODS まで名前を出し、残りは「など」。罰金を 1 度払い
+    きれずに入札に加われない間は、行を出さない（契約のタブの can_bid と同じ。ネオンの見直し
+    #9504）。"""
+    made = _fuel_change_tender_world(world)
+    island = made["island"]
+    _, token = keys.issue(made["owner"])
+    assert todo.TENDER_GOODS == 3
+    state = world.ext[TRADE_KEY]
+    wood = state["tenders"][1]
+    state["tenders"] += [
+        {**wood, "id": 5, "good": "grain", "deadline": world.turn + 4},
+        {**wood, "id": 6, "good": "steel", "deadline": world.turn + 5},
+    ]
+    world.save(update_fields=["ext"])
+    [tender] = [r for r in _summary(token, island)["todo"] if r["kind"] == "tender_open"]
+    assert "札を入れられる入札が 4 件あります（石炭・木材・穀物など。" in tender["text"]
+    assert "鋼鉄" not in tender["text"]
+    debt = {
+        "id": 1,
+        "contract": 9,
+        "payer": island.id,
+        "payee": made["first"].id,
+        "amount": 100,
+        "due": world.turn,
+        "late": True,
+        "turn": world.turn - 1,
+    }
+    state["tender_debts"] = [debt]
+    world.save(update_fields=["ext"])
+    assert not [r for r in _summary(token, island)["todo"] if r["kind"] == "tender_open"]

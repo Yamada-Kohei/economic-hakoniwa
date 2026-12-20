@@ -76,20 +76,22 @@ def test_swap_limit_stays_the_quota_when_borrowing_is_over_it(client, world, mon
     html = client.get(f"/islands/{own.id}/fx/").content.decode()
     head = html[html.index('id="swap-room"') : html.index('id="rates"')]
     assert "1,200,000</span>" in head and "年の GDP の 10%" in head
+    assert "限度額を上回っています" in head  # 上回るわけの注記（ネオンの見直し #9497）
 
-    # 借りの再編を受けて枠を絞っている年（既定の guard_share は 1 なので、試験では半分にする）。
-    # 借りを枠の内側に戻し、計算の中身の残り（quota_room）が画面の限度額と同じ枠を使うことも
-    # 確かめる
+    # 借りの再編を受けて枠を絞っている年（既定の guard_share は 1 なので、試験では 4 分の 1 に
+    # する。割合の端数 2.5% を丸めずに出す）。借りを枠の内側に戻し、計算の中身の残り（quota_room）
+    # が画面の限度額と同じ枠を使うことも確かめる
     trade["swap_relief_left"] = 2
     trade["swap_owed"] = {str(c): {str(c): 100_000}}
     own.save(update_fields=["ext"])
-    monkeypatch.setitem(get_game().config.raw["fx"]["swap_relief"], "guard_share", 0.5)
+    monkeypatch.setitem(get_game().config.raw["fx"]["swap_relief"], "guard_share", 0.25)
     swaps = client.get(f"/api/islands/{own.id}/fx").json()["swaps"]
-    assert swaps["limit"] == 600_000 and swaps["quota"] == pytest.approx(5)
+    assert swaps["limit"] == 300_000 and swaps["quota"] == pytest.approx(2.5)
     assert 0 < swaps["room"] == swaps["limit"] - swaps["borrowed"]
     html = client.get(f"/islands/{own.id}/fx/").content.decode()
     head = html[html.index('id="swap-room"') : html.index('id="rates"')]
-    assert "600,000</span>" in head and "年の GDP の 5%" in head
+    assert "300,000</span>" in head and "年の GDP の 2.5%" in head
+    assert "限度額を上回っています" not in head
 
 
 def test_fx_guide_page_points_at_the_new_parts(client, world):

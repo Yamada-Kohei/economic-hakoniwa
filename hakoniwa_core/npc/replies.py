@@ -276,10 +276,19 @@ def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Pro
 
 
 def judge(
-    ctx: Context, island: IslandState, terms: Terms, memory: dict, counter: bool = True
+    ctx: Context,
+    island: IslandState,
+    terms: Terms,
+    memory: dict,
+    counter: bool = True,
+    caretaker: bool = False,
+    budget: int | None = None,
 ) -> Verdict:
     """条件 terms の契約を受けるか、断るか、条件を変えて返すか。counter が偽なら条件を変えて返さない
-    （条件の変更の申し込みへの返事）。"""
+    （条件の変更の申し込みへの返事）。caretaker が真なら留守を預かる政府の返事（FX-100）で、売り
+    ながら買う約束の確かめに、このターンで終わる契約を数えない（_trading）。budget を渡すと、買いの
+    払いの線を契約ごとの線（_budget_limit）の代わりにその額にする（留守の政府が結んでいる買いと
+    合わせた残り。断るときに「量は予算に合わせて」と返す量が、後の確かめとずれないように）。"""
     world, defs = ctx.world, ctx.defs
     good_name = defs.name("goods", terms.good)
     blocked = _blocked(world, island, terms.partner, terms.good)
@@ -294,7 +303,8 @@ def judge(
             return Verdict(DECLINE, gettext("国の守りの物は売りません"))
         return Verdict(DECLINE, gettext("{good}は今は要りません").format(good=good_name))
     other_side = "sell" if terms.side == "buy" else "buy"
-    if _trading(world, island.id, terms.good, other_side):
+    after = ctx.calendar.turn if caretaker else None
+    if _trading(world, island.id, terms.good, other_side, after):
         # 同じ財を売りながら買う（買いながら売る）約束はしない（国内の市場の売れ残りと買えなかった
         # 注文が同じ月にあっても、それは値段の合わない所で、国として出し入れする物ではない）
         text = (
@@ -308,11 +318,13 @@ def judge(
         >= COUNTER_WAIT
     )
     if terms.side == "buy":
-        return _judge_buy(ctx, island, terms, can_counter)
+        return _judge_buy(ctx, island, terms, can_counter, budget)
     return _judge_sell(ctx, island, terms, can_counter)
 
 
-def _judge_buy(ctx: Context, island: IslandState, terms: Terms, can_counter: bool) -> Verdict:
+def _judge_buy(
+    ctx: Context, island: IslandState, terms: Terms, can_counter: bool, budget: int | None = None
+) -> Verdict:
     world, defs = ctx.world, ctx.defs
     good_name = defs.name("goods", terms.good)
     ref = island.economy.prices.get(terms.good)
@@ -333,7 +345,7 @@ def _judge_buy(ctx: Context, island: IslandState, terms: Terms, can_counter: boo
         new = replace(new, currency=island.id, price=own_price(new.price, rate))
         rate = BASIS
         reasons.append(gettext("払いは自国の通貨で"))
-    limit = _budget_limit(island, ctx)
+    limit = _budget_limit(island, ctx) if budget is None else budget
     cost = money_of(own_price(new.price, rate), new.qty)
     if cost > limit:
         qty = _floor_qty(new.qty * limit // max(1, cost))
@@ -785,13 +797,29 @@ def _contracts(world: WorldState) -> list[dict[str, Any]]:
     return world.ext.get("trade", {}).get("contracts", [])
 
 
-def _trading(world: WorldState, island_id: int, good: str, side: str) -> bool:
-    """島が財 good を side（buy・sell）の側で、効いているか申し込み中の契約で扱っているか。"""
+def _trading(
+    world: WorldState, island_id: int, good: str, side: str, after: int | None = None
+) -> bool:
+    """島が財 good を side（buy・sell）の側で、効いているか申し込み中の契約で扱っているか。物の援助
+    （値段 0 の片道の契約。相手の承諾なしに効く）は数えない（相手が小さな援助を送るだけで、その品の
+    売り・買いを止められないように。ネオンの見直し #9497）。
+
+    after（ターン）を渡すのは留守を預かる政府の返事（FX-100）で、効いている契約は次のターン
+    after + 1 にも効く物だけを数える（このターンに受けた条件の変更で延びる物は数え、このターンで
+    終わる物は数えない。受けた契約は次のターンから効くので、終わる契約とは重ならない）。"""
+    from hakoniwa_core.trade import contracts
+
     key = "buyer" if side == "buy" else "seller"
-    return any(
-        c[key] == island_id and c["good"] == good and c["state"] in ("proposed", "active")
-        for c in _contracts(world)
-    )
+    for c in _contracts(world):
+        if c[key] != island_id or c["good"] != good or c.get("aid"):
+            continue
+        if c["state"] == "proposed":
+            return True
+        if c["state"] == "active" and (
+            after is None or contracts.next_turn_terms(world, c, after) is not None
+        ):
+            return True
+    return False
 
 
 def _find_contract(world: WorldState, contract_id: int) -> dict[str, Any] | None:
