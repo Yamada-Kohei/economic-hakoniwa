@@ -1,0 +1,249 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..6065b310 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -437,6 +437,11 @@ trade:
+   # FX-94（W-273・C8。12-04 fx94-fxstop-1203 で 5 本とも合格し既定で入）: 圏の市場で売りが 1 つもない財は、買いだけでは値段を上げず、
+   # 加盟国の値段の平均へ寄せる（今までは毎ターン値幅の上端まで上げ、誰も売らない財の値段が積み上がった）
+   bloc_no_seller_hold: true
++  # FX-101（W-349。公開世界の掲示板 t/25 #80・まとめ t/36 Q.2037 の倭国さんの案 2。既定は切。測りの後に
++  # 入れ替える）: 圏の値段の平均を、このターンの島の市場に買い手（商社の輸出の買いを除く）のいた加盟国
++  # だけで出す。どの加盟国にも買い手がなく、圏の市場にも買いの注文がない財には圏の値段をつけない（前の
++  # 値段も消す）。売り買いのない国の初値が平均に混じり、商社が買い手のいない圏へ輸出して売れ残っていた
++  bloc_average_buyers: false
+   trader_cut: 0.05      # 商社の取り分（値段の差のうち、これだけは残す）
+   trader_capacity: 40   # 商社1社が1ターンに扱える重さ（トン。輸出と輸入の合計）
+   plan_fx_reserved: 0   # 計画経済の国営の商社が、財の名前の順で後に来ても外貨を先に取り置く財（財の定義の fx_priority がこれ以下。0 は取り置かない。FX-76。1 にすると輸出の計画の上でも停電・崩れが悪くなった）
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index d300772f..05dd7f70 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -14,7 +14,10 @@
+    全部の板の後に融通の利払いと返済をする（hakoniwa_core/trade/swap.py）
+ 5. 二国間契約の履行（船と港の余裕は契約が先に使う）
+ 6. 圏×財の板寄せ（値幅 trade.bloc_band）。約定は近い島の組から割り当て、代金はその場で決済通貨の
+-   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない
++   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない。
++   trade.bloc_average_buyers が入なら、加盟国の値段の平均はこのターンの島の市場に商社のほかの買い手
++   のいた加盟国だけで出し、どの加盟国にもその買い手がなく、圏の市場にも買いの注文がない財には圏の
++   値段をつけない（FX-101）
+ 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
+ 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
+    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）
+@@ -46,6 +49,7 @@ from hakoniwa_core.economy import SUBSIDIES, Payer, books, entity_of, export_pla
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.market.auction import Order
+ from hakoniwa_core.military import naval
++from hakoniwa_core.modules.market import GROUP_TRADER
+ from hakoniwa_core.modules.records import LedgerCheckFailed
+ from hakoniwa_core.modules.trade import tenders as tender_stage
+ from hakoniwa_core.orders import defer, fail_deferred, take_deferred
+@@ -289,6 +293,10 @@ class _Round:
+         self._shippings: dict[int, Facility | None] = {}
+         # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
+         self._import_references: dict[int, dict[str, int]] = {}
++        # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に買い手のいた加盟国だけで出す
++        self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
++        # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
++        self._buyers: dict[int, set[str]] = {}
+ 
+     def run(self) -> None:
+         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+@@ -1887,6 +1895,27 @@ class _Round:
+ 
+     # --- 5. 圏の市場 ------------------------------------------------------------------------
+ 
++    def _bidders(self, bloc: dict[str, Any], good: str) -> list[int] | None:
++        """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場に、商社のほかに
++        その財の買い手のいた加盟国。売りも買いもない国の初値や古い値段を入れない）。
++        trade.bloc_average_buyers が切なら None（全部の加盟国）。"""
++        if not self.average_buyers:
++            return None
++        return [m for m in bloc["members"] if good in self._buyers_of(m)]
++
++    def _wanted(self, bloc: dict[str, Any], good: str) -> bool:
++        """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにその財の買い手がいたか（平均に
++        入れる加盟国と同じ数え方。商社の輸出の仕入れだけの国は数えない）。"""
++        return any(good in self._buyers_of(m) for m in bloc["members"])
++
++    def _buyers_of(self, island_id: int) -> set[str]:
++        found = self._buyers.get(island_id)
++        if found is None:
++            island = self.world.islands.get(island_id)
++            found = market_buyers(island) if island is not None else set()
++            self._buyers[island_id] = found
++        return found
++
+     def _blocs(self) -> tuple[dict[tuple[int, str], int], dict[tuple[int, str], int]]:
+         unmet: dict[tuple[int, str], int] = {}
+         sellers: dict[tuple[int, str], int] = {}
+@@ -1912,7 +1941,20 @@ class _Round:
+                 )
+                 placed = list(zip(buys, bids, strict=True))  # 取り置きをした買い注文
+                 fixed = blocs.fixed_price(bloc, good)
+-                reference = fixed or blocs.reference(self.world, bloc, good)
++                bidders = self._bidders(bloc, good)
++                reference = fixed or blocs.reference(self.world, bloc, good, bidders)
++                if self.average_buyers and not fixed and not buys and not self._wanted(bloc, good):
++                    # FX-101: どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない
++                    # 財は、値段をつけない（相手がいないので値段がつかない。前の値段や初値が残ると、
++                    # 商社が買い手のいない圏へ輸出して売れ残る。W-349）。売りに出した輸出の荷の
++                    # 売れなかったわけは「圏の買いが足りない」（貿易の画面。ネオンの見直し #9512）
++                    blocs.forget_price(bloc, good)
++                    reference = None
++                    for ask in asks:
++                        item = traders.entry(ask.facility, good)
++                        item[MARKET_WHY] = WHY_BUYERS
++                        if "why" not in item:
++                            item["why"] = WHY_BUYERS
+                 if reference is None:
+                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
+                     continue
+@@ -1931,7 +1973,7 @@ class _Round:
+                     sells,
+                     reference,
+                     fixed,
+-                    partial(blocs.home_average, self.world, bloc, good),
++                    partial(blocs.home_average, self.world, bloc, good, bidders),
+                     no_seller_hold,
+                 )
+                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
+@@ -2208,7 +2250,7 @@ class _Round:
+                         # 売れる量を増やさず、値段だけを毎ターン値幅ずつ下げ、圏の石炭の値段が作る
+                         # 費用の 1/15 まで崩れた
+                         limit = blocs.fixed_price(bloc, good) or blocs.reference(
+-                            self.world, bloc, good
++                            self.world, bloc, good, self._bidders(bloc, good)
+                         )
+                     elif item["age"] < clearance:
+                         own = traders.unit_cost(f, good)
+@@ -2265,7 +2307,9 @@ class _Round:
+             qty = min(qty, left * QUANTITY_SCALE // unit)
+         if qty <= 0:
+             return None
+-        price = blocs.fixed_price(bloc, good) or blocs.reference(self.world, bloc, good)
++        price = blocs.fixed_price(bloc, good) or blocs.reference(
++            self.world, bloc, good, self._bidders(bloc, good)
++        )
+         if not price:
+             return None
+         return Order(qty, price)
+@@ -2416,11 +2460,12 @@ class _Round:
+         if limit <= 0:
+             return None, WHY_PRICE
+         fixed = blocs.fixed_price(bloc, good)
+-        reference = fixed or blocs.reference(self.world, bloc, good) or price
++        bidders = self._bidders(bloc, good)
++        reference = fixed or blocs.reference(self.world, bloc, good, bidders) or price
+         width = to_basis(self.config.get("trade.bloc_band"))
+         benchmark = None
+         if planned and self.config.get("trade.planned_import_cap"):
+-            benchmark = blocs.planned_import_reference(self.world, bloc, good)
++            benchmark = blocs.planned_import_reference(self.world, bloc, good, bidders)
+         if benchmark is not None and fixed:
+             price, width = fixed, 0
+         _, high = auction.band(reference, width)
+@@ -2987,7 +3032,12 @@ class _Round:
+                 self._import_references[key] = {
+                     good: price
+                     for good in bloc["prices"]
+-                    if (price := blocs.planned_import_reference(self.world, bloc, good)) is not None
++                    if (
++                        price := blocs.planned_import_reference(
++                            self.world, bloc, good, self._bidders(bloc, good)
++                        )
++                    )
++                    is not None
+                 }
+             view[blocs.PLANNED_IMPORT_REFERENCES] = self._import_references[key]
+         charter, share = {}, {}
+@@ -3156,6 +3206,18 @@ def bloc_price(
+     return result.price
+ 
+ 
++def market_buyers(island: IslandState) -> set[str]:
++    """島の市場に、このターン商社のほかにその財を買いたい人のいた財（FX-101。W-349）。買いの注文の
++    ほか、売りに出ていなくて注文しなかった量（市場の記録の demand に入る）も数える。商社の買いは輸出
++    する物の仕入れで、外国の需要を取り次ぐ派生の需要なので数えない（2026-12-20 のネオンの見直し
++    #9512。前の版は、圏の値段の平均に入れる加盟国には商社の仕入れだけの国も数えていた）。"""
++    users: set[str] = set()
++    for r in island.markets:
++        if r.demand - r.buyers.get(GROUP_TRADER, (0, 0))[0] > 0:
++            users.add(r.good)
++    return users
++
++
+ def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
+     """島に見せる契約（次のターンの市場の段で、売る国の政府が足りない分を買う。画面にも出す）。"""
+     selling = c["seller"] == island_id
+diff --git a/hakoniwa_core/trade/blocs.py b/hakoniwa_core/trade/blocs.py
+index cce93688..eba75699 100644
+--- a/hakoniwa_core/trade/blocs.py
++++ b/hakoniwa_core/trade/blocs.py
+@@ -25,6 +25,7 @@
+ 
+ from __future__ import annotations
+ 
++from collections.abc import Collection
+ from typing import Any
+ 
+ from hakoniwa_core.state import IslandState, LogEntry, WorldState
+@@ -266,11 +267,17 @@ def take_over(world: WorldState, island: IslandState, bloc: dict[str, Any]) -> s
+ # --- 圏の値段と見え方 --------------------------------------------------------------
+ 
+ 
+-def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
+-    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。"""
++def home_average(
++    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
++) -> int | None:
++    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。
++
++    members を渡すと、その加盟国だけで平均する（買い手のいた加盟国だけ。FX-101。W-349）。"""
+     currency = bloc["currency"]
+     values = []
+     for member in bloc["members"]:
++        if members is not None and member not in members:
++            continue
+         island = world.islands[member]
+         price = island.economy.prices.get(good)
+         if not price:
+@@ -279,12 +286,25 @@ def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | No
+     return sum(values) // len(values) if values else None
+ 
+ 
+-def reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
+-    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均）。"""
+-    return bloc["prices"].get(good) or home_average(world, bloc, good)
++def reference(
++    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
++) -> int | None:
++    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均。members は home_average と
++    同じ）。"""
++    return bloc["prices"].get(good) or home_average(world, bloc, good, members)
++
++
++def forget_price(bloc: dict[str, Any], good: str) -> None:
++    """圏の値段を消す（加盟国のどこにも買い手がなく、圏の市場にも買いの注文がない財。FX-101）。
++    約定した量・買い・売りも消し、値段の記録（history）は残す。"""
++    bloc["prices"].pop(good, None)
++    for name in ("volume", "demand", "supply"):
++        bloc.get(name, {}).pop(good, None)
+ 
+ 
+-def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
++def planned_import_reference(
++    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
++) -> int | None:
+     """計画経済の輸入価格の目安（決済通貨。W-329）: 圏の値段の記録（trade.history_turns、既定 60
+     ターン）全部の中央値。記録がなければ加盟国の値段の平均。
+ 
+@@ -296,7 +316,7 @@ def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str)
+     n = len(history)
+     if n:
+         return (history[(n - 1) // 2] + history[n // 2]) // 2 or None
+-    return home_average(world, bloc, good)
++    return home_average(world, bloc, good, members)
+ 
+ 
+ def planned_import_limit(high: int, benchmark: int | None, margin: int) -> int:

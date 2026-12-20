@@ -1,0 +1,1317 @@
+{
+ "note": "w349-bloc-buyers-1219（asks 70fbe846、版は main 61515c59 に w349.diff）の切と入（前の版、案 C）の run ごとの <run>.bloc.json と、<run>.json の collapse.counts・digest・code_fingerprint の写し",
+ "pairs": {
+  "independent-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "independent",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 273272445065.92947,
+     "bloc_volume": 2588995.6670000018,
+     "blocs": 1,
+     "cpi_mean": 126.57924637668785,
+     "dropped": 0,
+     "no_buyer_stock": 12369.008000000009,
+     "population": 31800325,
+     "priced_turns": 7696,
+     "real_gdp": 24342545062.647232,
+     "stale_turns": 1580,
+     "turns": 300,
+     "unsold_export": 173681.61999999895
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 2,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 22,
+     "unpaid_wages": 0
+    },
+    "digest": "01e59113c5fc535809914a80ae799b00edd418c08d6fc0b1b9bd7eb76c73a453",
+    "run": "bb-off-full-independent-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "independent",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 278578091314.5574,
+     "bloc_volume": 2536006.713999998,
+     "blocs": 1,
+     "cpi_mean": 128.65573827164297,
+     "dropped": 4,
+     "no_buyer_stock": 142.42499999999998,
+     "population": 31853506,
+     "priced_turns": 5990,
+     "real_gdp": 23186213142.36513,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 165762.7609999995
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 19,
+     "unpaid_wages": 0
+    },
+    "digest": "f97d36fe84eb9894532d663d97655f0c42c74a2d65139c22fcc1082966044629",
+    "run": "bb-on-full-independent-s1"
+   }
+  },
+  "independent-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "independent",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 346859911634.2077,
+     "bloc_volume": 2760488.317000004,
+     "blocs": 1,
+     "cpi_mean": 133.00094969449293,
+     "dropped": 0,
+     "no_buyer_stock": 14375.883000000002,
+     "population": 31906772,
+     "priced_turns": 7748,
+     "real_gdp": 24087511975.07793,
+     "stale_turns": 1556,
+     "turns": 300,
+     "unsold_export": 169977.70700000014
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 2,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 22,
+     "unpaid_wages": 0
+    },
+    "digest": "05d1c59255faa90d417dd70071ad4af0b01dd4629c6eb84b9f24d9072d94d46d",
+    "run": "bb-off-full-independent-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "independent",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 338545378383.95874,
+     "bloc_volume": 2856235.7679999988,
+     "blocs": 1,
+     "cpi_mean": 139.8838408550103,
+     "dropped": 6,
+     "no_buyer_stock": 1921.0,
+     "population": 31872479,
+     "priced_turns": 6263,
+     "real_gdp": 23616848306.5793,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 166492.9040000001
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 7,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 24,
+     "unpaid_wages": 0
+    },
+    "digest": "eb130e432ac61d96f4d1f3bf548866bdb6fb04c592bcff138046a306a79ffe0c",
+    "run": "bb-on-full-independent-s2"
+   }
+  },
+  "none-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "none",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 0.0,
+     "bloc_volume": 0.0,
+     "blocs": 0,
+     "cpi_mean": 114.48356818438182,
+     "dropped": 0,
+     "no_buyer_stock": 0.0,
+     "population": 31856414,
+     "priced_turns": 0,
+     "real_gdp": 10855002593.917526,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 0.0
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 2,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 32,
+     "unpaid_wages": 0
+    },
+    "digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+    "run": "bb-off-full-none-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "none",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 0.0,
+     "bloc_volume": 0.0,
+     "blocs": 0,
+     "cpi_mean": 114.48356818438182,
+     "dropped": 0,
+     "no_buyer_stock": 0.0,
+     "population": 31856414,
+     "priced_turns": 0,
+     "real_gdp": 10855002593.917526,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 0.0
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 2,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 32,
+     "unpaid_wages": 0
+    },
+    "digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+    "run": "bb-on-full-none-s1"
+   }
+  },
+  "none-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "none",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 0.0,
+     "bloc_volume": 0.0,
+     "blocs": 0,
+     "cpi_mean": 114.27232695838687,
+     "dropped": 0,
+     "no_buyer_stock": 0.0,
+     "population": 31847086,
+     "priced_turns": 0,
+     "real_gdp": 11268574532.280552,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 0.0
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 33,
+     "unpaid_wages": 0
+    },
+    "digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+    "run": "bb-off-full-none-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "none",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 0.0,
+     "bloc_volume": 0.0,
+     "blocs": 0,
+     "cpi_mean": 114.27232695838687,
+     "dropped": 0,
+     "no_buyer_stock": 0.0,
+     "population": 31847086,
+     "priced_turns": 0,
+     "real_gdp": 11268574532.280552,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 0.0
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 33,
+     "unpaid_wages": 0
+    },
+    "digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+    "run": "bb-on-full-none-s2"
+   }
+  },
+  "open-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "open",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 227007800680.23407,
+     "bloc_volume": 5256550.896999989,
+     "blocs": 1,
+     "cpi_mean": 142.3840533683316,
+     "dropped": 0,
+     "no_buyer_stock": 6803.5060000000085,
+     "population": 37056704,
+     "priced_turns": 12948,
+     "real_gdp": 28765311855.195854,
+     "stale_turns": 2388,
+     "turns": 500,
+     "unsold_export": 538039.0350000223
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 2,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 37,
+     "unpaid_wages": 0
+    },
+    "digest": "78d3182c6b0f621a8a9aceebaca3796be654c84900f94bda87d20af20b77c572",
+    "run": "bb-off-full-open-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "open",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 322889808517.59467,
+     "bloc_volume": 5851628.435000012,
+     "blocs": 1,
+     "cpi_mean": 142.4272708874034,
+     "dropped": 20,
+     "no_buyer_stock": 1069.62,
+     "population": 37062084,
+     "priced_turns": 10282,
+     "real_gdp": 28068264624.920063,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 510817.85199997807
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 9,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 33,
+     "unpaid_wages": 0
+    },
+    "digest": "b556a234a5392db0c53b92f5639977fc5a0e4ef60d8426ac805d389a53b82c3b",
+    "run": "bb-on-full-open-s1"
+   }
+  },
+  "open-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "open",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 357023001308.7044,
+     "bloc_volume": 6109360.3019999955,
+     "blocs": 1,
+     "cpi_mean": 141.33139093245592,
+     "dropped": 0,
+     "no_buyer_stock": 13105.707000000055,
+     "population": 37045703,
+     "priced_turns": 12948,
+     "real_gdp": 28959654216.43084,
+     "stale_turns": 2421,
+     "turns": 500,
+     "unsold_export": 477999.96400000004
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 2,
+     "herding": 0,
+     "no_trade": 10,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 31,
+     "unpaid_wages": 0
+    },
+    "digest": "96bd35f279ca1e7020cf98513fc07b3d8e964c9384636a0c72d1e5e0f5343c2a",
+    "run": "bb-off-full-open-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "open",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 357488706257.0979,
+     "bloc_volume": 6169561.771999992,
+     "blocs": 1,
+     "cpi_mean": 146.86085738629538,
+     "dropped": 17,
+     "no_buyer_stock": 500.873,
+     "population": 36961558,
+     "priced_turns": 10434,
+     "real_gdp": 28848979941.95265,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 489786.91100000596
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 9,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 32,
+     "unpaid_wages": 0
+    },
+    "digest": "992a8b576194d7359377a7f4ad1aebb60f27fabc6dde1c717db9626ef145047a",
+    "run": "bb-on-full-open-s2"
+   }
+  },
+  "plan-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 470833976935.8397,
+     "bloc_volume": 5863223.86800001,
+     "blocs": 1,
+     "cpi_mean": 140.5869175222582,
+     "dropped": 0,
+     "no_buyer_stock": 9158.459,
+     "population": 37100546,
+     "priced_turns": 12896,
+     "real_gdp": 27643825874.74666,
+     "stale_turns": 2153,
+     "turns": 500,
+     "unsold_export": 362365.5569999989
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 7,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 37,
+     "unpaid_wages": 0
+    },
+    "digest": "89e4614c54f3a3ff89f80e5b2fbaeb0bac3d7e87e8c463a1d13e8392ceb0e752",
+    "run": "bb-off-full-plan-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 489051634998.5035,
+     "bloc_volume": 5897337.897999999,
+     "blocs": 1,
+     "cpi_mean": 136.5375654073449,
+     "dropped": 12,
+     "no_buyer_stock": 428.32499999999993,
+     "population": 37068571,
+     "priced_turns": 10445,
+     "real_gdp": 28124598848.16462,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 364786.8229999993
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 31,
+     "unpaid_wages": 0
+    },
+    "digest": "1e422b10cee5aa28ff917bc2664358d10052ab1fbb117f09628890c61b0e996f",
+    "run": "bb-on-full-plan-s1"
+   }
+  },
+  "plan-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 553612260026.3181,
+     "bloc_volume": 6542956.900000004,
+     "blocs": 1,
+     "cpi_mean": 136.47619092043922,
+     "dropped": 0,
+     "no_buyer_stock": 14359.935999999985,
+     "population": 36745789,
+     "priced_turns": 12948,
+     "real_gdp": 28857037070.405785,
+     "stale_turns": 2336,
+     "turns": 500,
+     "unsold_export": 374527.7159999967
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 30,
+     "unpaid_wages": 0
+    },
+    "digest": "12f45921855eb8a310382a7ee28a8e2ff9db80782642b442e4c54da6681352f5",
+    "run": "bb-off-full-plan-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 529746067251.1595,
+     "bloc_volume": 6240703.813000009,
+     "blocs": 1,
+     "cpi_mean": 138.13561464608105,
+     "dropped": 20,
+     "no_buyer_stock": 595.5249999999997,
+     "population": 36826929,
+     "priced_turns": 10213,
+     "real_gdp": 28649276513.884754,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 356328.70800000004
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 26,
+     "unpaid_wages": 0
+    },
+    "digest": "7692972226cbf852c8b4775961309685874949d175fcd63bd58a2878e0407e68",
+    "run": "bb-on-full-plan-s2"
+   }
+  },
+  "plan-s3": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "3",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 518752793437.11536,
+     "bloc_volume": 6065754.894999977,
+     "blocs": 1,
+     "cpi_mean": 151.24932162241524,
+     "dropped": 0,
+     "no_buyer_stock": 13809.233000000126,
+     "population": 36972036,
+     "priced_turns": 12922,
+     "real_gdp": 28285673661.268852,
+     "stale_turns": 2479,
+     "turns": 500,
+     "unsold_export": 375947.4119999989
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 3,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 27,
+     "unpaid_wages": 0
+    },
+    "digest": "066f729dacd524715f0971d8f1914caf5483914762b1e990739acbb5d3f3701a",
+    "run": "bb-off-full-plan-s3"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "3",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 583592051946.8181,
+     "bloc_volume": 6291429.777999991,
+     "blocs": 1,
+     "cpi_mean": 150.7092257769501,
+     "dropped": 6,
+     "no_buyer_stock": 83.42299999999999,
+     "population": 36668970,
+     "priced_turns": 10435,
+     "real_gdp": 27882945871.23165,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 382609.8609999985
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 3,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 31,
+     "unpaid_wages": 0
+    },
+    "digest": "a27722ab0416062426e87aa437a0e445323bd49ea3e3a46e7ab4a24bfc990e7e",
+    "run": "bb-on-full-plan-s3"
+   }
+  },
+  "plan-s4": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "4",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 522113784877.2437,
+     "bloc_volume": 6644602.031000004,
+     "blocs": 1,
+     "cpi_mean": 137.45253613334188,
+     "dropped": 0,
+     "no_buyer_stock": 16737.870000000363,
+     "population": 37325438,
+     "priced_turns": 12948,
+     "real_gdp": 29122656225.453365,
+     "stale_turns": 2264,
+     "turns": 500,
+     "unsold_export": 366686.67199999775
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 34,
+     "unpaid_wages": 0
+    },
+    "digest": "2d50a6db39eed9a94697a2fb9b2f9526018ee73f3773661ead43a99b372b7ee1",
+    "run": "bb-off-full-plan-s4"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "plan",
+      "--seed",
+      "4",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 712895430432.9922,
+     "bloc_volume": 6582795.270999988,
+     "blocs": 1,
+     "cpi_mean": 149.72420525994156,
+     "dropped": 6,
+     "no_buyer_stock": 369.417,
+     "population": 37039200,
+     "priced_turns": 10404,
+     "real_gdp": 28266149559.344303,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 311532.74300000624
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 4,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 31,
+     "unpaid_wages": 0
+    },
+    "digest": "7910be1a6836ae446c33e034ddfef9d9321dde036cb2bd676212b0401479632d",
+    "run": "bb-on-full-plan-s4"
+   }
+  },
+  "small-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 78062076182.05693,
+     "bloc_volume": 269589.7589999993,
+     "blocs": 1,
+     "cpi_mean": 171.943430197497,
+     "dropped": 0,
+     "no_buyer_stock": 211.42199999999997,
+     "population": 2817822,
+     "priced_turns": 12896,
+     "real_gdp": 2271366178.6337724,
+     "stale_turns": 3071,
+     "turns": 500,
+     "unsold_export": 253214.51600000044
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 3,
+     "unpaid_wages": 0
+    },
+    "digest": "2cc5bec4e1bce39e4e30d9c06b479f4551127b8c4abe9e07cfbd04e356a55e6c",
+    "run": "bb-off-full-small-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "1",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 74283616302.81601,
+     "bloc_volume": 219984.05400000018,
+     "blocs": 1,
+     "cpi_mean": 171.55062250498668,
+     "dropped": 23,
+     "no_buyer_stock": 271.548,
+     "population": 2900292,
+     "priced_turns": 9688,
+     "real_gdp": 2252914334.1781254,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 46684.98299999984
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 1,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 3,
+     "unpaid_wages": 0
+    },
+    "digest": "bb311130652271d27e8a0daba6ce7c5a848cb0eaa67249e1ab1a1a8a89ca6527",
+    "run": "bb-on-full-small-s1"
+   }
+  },
+  "small-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 9403397556.646994,
+     "bloc_volume": 146332.33299999987,
+     "blocs": 1,
+     "cpi_mean": 162.68356935705538,
+     "dropped": 0,
+     "no_buyer_stock": 3886.0319999999847,
+     "population": 3031448,
+     "priced_turns": 12948,
+     "real_gdp": 2070432279.573773,
+     "stale_turns": 3290,
+     "turns": 500,
+     "unsold_export": 48274.749999999854
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 4,
+     "unpaid_wages": 0
+    },
+    "digest": "c219a7c9cc1ddc8b60bbf8b6aaf9d0364b8a6ff9867cdc5336b0df40c3ee1aae",
+    "run": "bb-off-full-small-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "2",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 6064536192.417997,
+     "bloc_volume": 132541.594,
+     "blocs": 1,
+     "cpi_mean": 176.86142003021905,
+     "dropped": 28,
+     "no_buyer_stock": 87.247,
+     "population": 3088904,
+     "priced_turns": 8806,
+     "real_gdp": 1975206052.1283007,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 42923.695999999356
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 2,
+     "unpaid_wages": 0
+    },
+    "digest": "0e000847258a46216892a51029b0f0e8576e024a61417d158b52ab719d522d4a",
+    "run": "bb-on-full-small-s2"
+   }
+  },
+  "small-s3": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "3",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 27212191987.041977,
+     "bloc_volume": 105754.33099999976,
+     "blocs": 1,
+     "cpi_mean": 174.9600750063651,
+     "dropped": 0,
+     "no_buyer_stock": 3190.507999999997,
+     "population": 3072558,
+     "priced_turns": 12896,
+     "real_gdp": 2036480202.5502155,
+     "stale_turns": 4369,
+     "turns": 500,
+     "unsold_export": 30523.957000000006
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 3,
+     "unpaid_wages": 0
+    },
+    "digest": "adebe1b038bf793ebd0328410a6ae77e8b2385b6f1a64bf0dc68db2d81e7de1c",
+    "run": "bb-off-full-small-s3"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "3",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 35986507259.96403,
+     "bloc_volume": 139493.09899999984,
+     "blocs": 1,
+     "cpi_mean": 188.24965106445245,
+     "dropped": 30,
+     "no_buyer_stock": 147.15600000000003,
+     "population": 2955126,
+     "priced_turns": 8576,
+     "real_gdp": 2184153488.7180815,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 36858.00100000001
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 2,
+     "unpaid_wages": 0
+    },
+    "digest": "bd86831dc5d99091ce379b32df1035f46db7d99602e5f81f407633e01aaf4778",
+    "run": "bb-on-full-small-s3"
+   }
+  },
+  "small-s4": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "4",
+      "--turns",
+      "500"
+     ],
+     "arm": "off",
+     "bloc_value": 41379134611.35709,
+     "bloc_volume": 240067.29099999962,
+     "blocs": 1,
+     "cpi_mean": 193.1309581423298,
+     "dropped": 0,
+     "no_buyer_stock": 16121.91000000009,
+     "population": 2948947,
+     "priced_turns": 12896,
+     "real_gdp": 2103072857.7442853,
+     "stale_turns": 2848,
+     "turns": 500,
+     "unsold_export": 114391.65299999896
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 3,
+     "unpaid_wages": 0
+    },
+    "digest": "919de71354f1258d2f7daa281be9ea6712ef8bbe56aecb3707e58199ae121d56",
+    "run": "bb-off-full-small-s4"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "small",
+      "--seed",
+      "4",
+      "--turns",
+      "500"
+     ],
+     "arm": "on",
+     "bloc_value": 52844042569.148026,
+     "bloc_volume": 157810.53799999983,
+     "blocs": 1,
+     "cpi_mean": 173.26594254033304,
+     "dropped": 35,
+     "no_buyer_stock": 799.033,
+     "population": 2952747,
+     "priced_turns": 9465,
+     "real_gdp": 2010315080.8158076,
+     "stale_turns": 0,
+     "turns": 500,
+     "unsold_export": 38247.856000000065
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 2,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 4,
+     "unpaid_wages": 0
+    },
+    "digest": "d24489f55486a4e84a22afc2bcf3a8c3956f55b34ecd0adf037ed0944e4d5163",
+    "run": "bb-on-full-small-s4"
+   }
+  },
+  "war-s1": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "war",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 63149386743.84317,
+     "bloc_volume": 538676.0820000017,
+     "blocs": 1,
+     "cpi_mean": 128.6313327593814,
+     "dropped": 0,
+     "no_buyer_stock": 15603.026999999998,
+     "population": 7753004,
+     "priced_turns": 7696,
+     "real_gdp": 5511128386.395097,
+     "stale_turns": 1889,
+     "turns": 300,
+     "unsold_export": 63032.68200000005
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 8,
+     "unpaid_wages": 0
+    },
+    "digest": "98c562b11b601f6a22015d52a607d290dd4c8b99e652fd3d2e2a4c3d9f96fd61",
+    "run": "bb-off-full-war-s1"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "war",
+      "--seed",
+      "1",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 68708140443.23491,
+     "bloc_volume": 543102.6699999991,
+     "blocs": 1,
+     "cpi_mean": 133.7516328702877,
+     "dropped": 12,
+     "no_buyer_stock": 111.135,
+     "population": 7761595,
+     "priced_turns": 5713,
+     "real_gdp": 5571113175.192776,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 56218.411000000015
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 1,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 4,
+     "unpaid_wages": 0
+    },
+    "digest": "ea29811f9ffcafd331e090965f65cdfb424bbab3e5b6763ac1704d012d4a33b4",
+    "run": "bb-on-full-war-s1"
+   }
+  },
+  "war-s2": {
+   "off": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "war",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "off",
+     "bloc_value": 79878938973.22495,
+     "bloc_volume": 623988.4350000008,
+     "blocs": 1,
+     "cpi_mean": 157.53135263291637,
+     "dropped": 0,
+     "no_buyer_stock": 16482.643,
+     "population": 7697724,
+     "priced_turns": 7722,
+     "real_gdp": 5843841072.884361,
+     "stale_turns": 1687,
+     "turns": 300,
+     "unsold_export": 80265.40399999995
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 5,
+     "unpaid_wages": 0
+    },
+    "digest": "f1b5f22ec345acb25b2d01a4f0a87318070b41c1e55157e589c104d446fc3e0f",
+    "run": "bb-off-full-war-s2"
+   },
+   "on_c": {
+    "bloc": {
+     "args": [
+      "--scenario",
+      "war",
+      "--seed",
+      "2",
+      "--turns",
+      "300"
+     ],
+     "arm": "on",
+     "bloc_value": 82948372385.00488,
+     "bloc_volume": 605553.6249999994,
+     "blocs": 1,
+     "cpi_mean": 150.24477758480526,
+     "dropped": 33,
+     "no_buyer_stock": 157.83800000000005,
+     "population": 7692838,
+     "priced_turns": 5880,
+     "real_gdp": 5568608854.982197,
+     "stale_turns": 0,
+     "turns": 300,
+     "unsold_export": 48712.80800000001
+    },
+    "code_fingerprint": "c2fc416448cab303ea6efa123bfb204bdc42b56ef04b62111aa75eda60df76e9",
+    "collapse": {
+     "bank_rescue": 0,
+     "famine": 0,
+     "firm_cascade": 0,
+     "herding": 0,
+     "no_trade": 0,
+     "population_drop": 0,
+     "silent_stop": 0,
+     "starved_without_benefit": 0,
+     "stockout": 4,
+     "unpaid_wages": 0
+    },
+    "digest": "428154efdbd22da9d7e55eaa69086da728778c7c28b770885df0134a91c872aa",
+    "run": "bb-on-full-war-s2"
+   }
+  }
+ }
+}

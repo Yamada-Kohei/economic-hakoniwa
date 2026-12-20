@@ -1,0 +1,334 @@
+{
+ "name": "w349-bloc-buyers2-1220",
+ "commit": "61515c5983419c4def898a4974a14eec5c6587dc",
+ "pool": "any",
+ "files": [
+  "bloc_buyers_probe.py"
+ ],
+ "patches": [
+  "w349v2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "bb2-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-plan-s1"
+   ],
+   "summary": [
+    "bb2-on-full-plan-s1.json",
+    "bb2-on-full-plan-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-plan-s2"
+   ],
+   "summary": [
+    "bb2-on-full-plan-s2.json",
+    "bb2-on-full-plan-s2.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-plan-s3"
+   ],
+   "summary": [
+    "bb2-on-full-plan-s3.json",
+    "bb2-on-full-plan-s3.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-plan-s4"
+   ],
+   "summary": [
+    "bb2-on-full-plan-s4.json",
+    "bb2-on-full-plan-s4.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-none-s1"
+   ],
+   "summary": [
+    "bb2-on-full-none-s1.json",
+    "bb2-on-full-none-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-none-s2"
+   ],
+   "summary": [
+    "bb2-on-full-none-s2.json",
+    "bb2-on-full-none-s2.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-independent-s1"
+   ],
+   "summary": [
+    "bb2-on-full-independent-s1.json",
+    "bb2-on-full-independent-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-independent-s2"
+   ],
+   "summary": [
+    "bb2-on-full-independent-s2.json",
+    "bb2-on-full-independent-s2.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-small-s1"
+   ],
+   "summary": [
+    "bb2-on-full-small-s1.json",
+    "bb2-on-full-small-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-small-s2"
+   ],
+   "summary": [
+    "bb2-on-full-small-s2.json",
+    "bb2-on-full-small-s2.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-small-s3"
+   ],
+   "summary": [
+    "bb2-on-full-small-s3.json",
+    "bb2-on-full-small-s3.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-small-s4"
+   ],
+   "summary": [
+    "bb2-on-full-small-s4.json",
+    "bb2-on-full-small-s4.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-open-s1"
+   ],
+   "summary": [
+    "bb2-on-full-open-s1.json",
+    "bb2-on-full-open-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "bb2-on-full-open-s2"
+   ],
+   "summary": [
+    "bb2-on-full-open-s2.json",
+    "bb2-on-full-open-s2.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-war-s1"
+   ],
+   "summary": [
+    "bb2-on-full-war-s1.json",
+    "bb2-on-full-war-s1.bloc.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bb2-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "bb2-on-full-war-s2"
+   ],
+   "summary": [
+    "bb2-on-full-war-s2.json",
+    "bb2-on-full-war-s2.bloc.json"
+   ],
+   "large": []
+  }
+ ]
+}
