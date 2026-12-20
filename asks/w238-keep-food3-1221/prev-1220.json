@@ -1,0 +1,10530 @@
+{
+"off": {
+"independent-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 22,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 8892926,
+"gdp": 9894559665,
+"output.real": 7807201068.739999,
+"population": 24229438,
+"t": 12
+},
+{
+"employed": 10305952,
+"gdp": 12097843843,
+"output.real": 10540356803.894001,
+"population": 24475251,
+"t": 24
+},
+{
+"employed": 11333518,
+"gdp": 13538722037,
+"output.real": 12653201175.976,
+"population": 24745856,
+"t": 36
+},
+{
+"employed": 12017443,
+"gdp": 15228439092,
+"output.real": 14759753340.247002,
+"population": 25036480,
+"t": 48
+},
+{
+"employed": 12238572,
+"gdp": 15772008338,
+"output.real": 15191120554.089003,
+"population": 25341893,
+"t": 60
+},
+{
+"employed": 12088151,
+"gdp": 16465649564,
+"output.real": 15478422253.487995,
+"population": 25660322,
+"t": 72
+},
+{
+"employed": 12241936,
+"gdp": 17809580480,
+"output.real": 16815420226.303999,
+"population": 25982553,
+"t": 84
+},
+{
+"employed": 12443606,
+"gdp": 18654695147,
+"output.real": 17716575469.276997,
+"population": 26295056,
+"t": 96
+},
+{
+"employed": 12492765,
+"gdp": 19468757923,
+"output.real": 18209159825.663006,
+"population": 26608482,
+"t": 108
+},
+{
+"employed": 12561210,
+"gdp": 20689669089,
+"output.real": 19107064735.613007,
+"population": 26923988,
+"t": 120
+},
+{
+"employed": 12793680,
+"gdp": 21503863391,
+"output.real": 20089783774.704998,
+"population": 27242185,
+"t": 132
+},
+{
+"employed": 12785214,
+"gdp": 21975436616,
+"output.real": 20504676157.465,
+"population": 27561153,
+"t": 144
+},
+{
+"employed": 12956943,
+"gdp": 23182202076,
+"output.real": 21226976191.877003,
+"population": 27881035,
+"t": 156
+},
+{
+"employed": 13139162,
+"gdp": 23964076099,
+"output.real": 21626997587.63399,
+"population": 28199692,
+"t": 168
+},
+{
+"employed": 13303514,
+"gdp": 26104051026,
+"output.real": 22738638709.219994,
+"population": 28515714,
+"t": 180
+},
+{
+"employed": 13335044,
+"gdp": 26067529141,
+"output.real": 22096734129.189,
+"population": 28833439,
+"t": 192
+},
+{
+"employed": 13213654,
+"gdp": 26720297669,
+"output.real": 22120032585.533,
+"population": 29156924,
+"t": 204
+},
+{
+"employed": 13312724,
+"gdp": 27521947771,
+"output.real": 22691308510.350002,
+"population": 29487232,
+"t": 216
+},
+{
+"employed": 13394263,
+"gdp": 27928088214,
+"output.real": 22551931256.700996,
+"population": 29819029,
+"t": 228
+},
+{
+"employed": 13357248,
+"gdp": 27531472933,
+"output.real": 21329739061.451,
+"population": 30146670,
+"t": 240
+},
+{
+"employed": 13184496,
+"gdp": 27074723225,
+"output.real": 20841869181.378002,
+"population": 30479542,
+"t": 252
+},
+{
+"employed": 13590384,
+"gdp": 28707312029,
+"output.real": 21681222619.303,
+"population": 30815061,
+"t": 264
+},
+{
+"employed": 13897045,
+"gdp": 30592403917,
+"output.real": 22685746627.663002,
+"population": 31144724,
+"t": 276
+},
+{
+"employed": 14086353,
+"gdp": 31549082018,
+"output.real": 23225928680.24701,
+"population": 31473966,
+"t": 288
+},
+{
+"employed": 14087336,
+"gdp": 31966121573,
+"output.real": 22751532221.026997,
+"population": 31800325,
+"t": 300
+}
+],
+"digest": "01e59113c5fc535809914a80ae799b00edd418c08d6fc0b1b9bd7eb76c73a453",
+"from": "kf2-off-full-independent-s1",
+"keep": {
+"args": [
+"--scenario",
+"independent",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 126.57924637668785,
+"money": {
+"jobless": 34
+},
+"pledge_food_kept": 0,
+"population": 31800325,
+"power_all_dark": 31,
+"power_all_n": 15000,
+"power_all_sum": 14960.40438924953,
+"power_bought": 4548774226,
+"power_dark": {
+"engineers": 81,
+"general": 31,
+"jobless": 31,
+"owners": 7
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14948,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14911.435824366084,
+"general": 14961.411667845827,
+"jobless": 14910.421083018055,
+"owners": 10188.672568525475
+},
+"real_gdp": 24342545062.647232,
+"short": {
+"engineers": 220,
+"general": 208,
+"jobless": 208,
+"owners": 204
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 449969794
+},
+"turns": 300
+},
+"independent-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 22,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 8608010,
+"gdp": 9603823255,
+"output.real": 7686354249.538001,
+"population": 24232791,
+"t": 12
+},
+{
+"employed": 10295054,
+"gdp": 11772482730,
+"output.real": 10221479709.273003,
+"population": 24500164,
+"t": 24
+},
+{
+"employed": 11236760,
+"gdp": 13613593409,
+"output.real": 12965814580.755999,
+"population": 24786277,
+"t": 36
+},
+{
+"employed": 11725067,
+"gdp": 14665124983,
+"output.real": 14213398274.778997,
+"population": 25084471,
+"t": 48
+},
+{
+"employed": 12075153,
+"gdp": 16158634985,
+"output.real": 15574991405.072998,
+"population": 25391363,
+"t": 60
+},
+{
+"employed": 12196039,
+"gdp": 17264541164,
+"output.real": 16667686073.363003,
+"population": 25709948,
+"t": 72
+},
+{
+"employed": 12299924,
+"gdp": 18201787313,
+"output.real": 17257710813.236,
+"population": 26033241,
+"t": 84
+},
+{
+"employed": 12451521,
+"gdp": 19064537480,
+"output.real": 18056360928.307995,
+"population": 26362733,
+"t": 96
+},
+{
+"employed": 12593927,
+"gdp": 20264527962,
+"output.real": 19103018080.047997,
+"population": 26695040,
+"t": 108
+},
+{
+"employed": 12732825,
+"gdp": 21846424471,
+"output.real": 20172688383.05299,
+"population": 27016260,
+"t": 120
+},
+{
+"employed": 12813758,
+"gdp": 22858364068,
+"output.real": 20835830354.922005,
+"population": 27336353,
+"t": 132
+},
+{
+"employed": 12968290,
+"gdp": 24341550295,
+"output.real": 21813175778.05701,
+"population": 27662703,
+"t": 144
+},
+{
+"employed": 13081779,
+"gdp": 25260819983,
+"output.real": 22158305975.099995,
+"population": 27983692,
+"t": 156
+},
+{
+"employed": 13124008,
+"gdp": 26220016809,
+"output.real": 22621898213.927006,
+"population": 28302171,
+"t": 168
+},
+{
+"employed": 13225177,
+"gdp": 27121383361,
+"output.real": 23495941112.747005,
+"population": 28628668,
+"t": 180
+},
+{
+"employed": 13282211,
+"gdp": 28562006616,
+"output.real": 23978788456.741997,
+"population": 28958497,
+"t": 192
+},
+{
+"employed": 13453831,
+"gdp": 29111512822,
+"output.real": 23993108323.647003,
+"population": 29284454,
+"t": 204
+},
+{
+"employed": 13517453,
+"gdp": 29384908364,
+"output.real": 23530539658.115997,
+"population": 29608617,
+"t": 216
+},
+{
+"employed": 13530635,
+"gdp": 30290054596,
+"output.real": 23260605606.101,
+"population": 29929750,
+"t": 228
+},
+{
+"employed": 13397480,
+"gdp": 30793459633,
+"output.real": 22271553027.2,
+"population": 30257200,
+"t": 240
+},
+{
+"employed": 13606840,
+"gdp": 31463701633,
+"output.real": 22505292771.214005,
+"population": 30584689,
+"t": 252
+},
+{
+"employed": 13696913,
+"gdp": 31981996264,
+"output.real": 22261115487.042007,
+"population": 30914260,
+"t": 264
+},
+{
+"employed": 13805444,
+"gdp": 32492934687,
+"output.real": 22739617147.810997,
+"population": 31246573,
+"t": 276
+},
+{
+"employed": 13922008,
+"gdp": 32693739574,
+"output.real": 23279342785.757996,
+"population": 31577184,
+"t": 288
+},
+{
+"employed": 13960216,
+"gdp": 32197604997,
+"output.real": 22768348246.176003,
+"population": 31906772,
+"t": 300
+}
+],
+"digest": "05d1c59255faa90d417dd70071ad4af0b01dd4629c6eb84b9f24d9072d94d46d",
+"from": "kf2-off-full-independent-s2",
+"keep": {
+"args": [
+"--scenario",
+"independent",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 133.00094969449293,
+"money": {
+"jobless": 27,
+"owners": 6
+},
+"pledge_food_kept": 0,
+"population": 31906772,
+"power_all_dark": 42,
+"power_all_n": 15000,
+"power_all_sum": 14925.825968473951,
+"power_bought": 4476412927,
+"power_dark": {
+"engineers": 92,
+"general": 42,
+"jobless": 42,
+"owners": 14
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14944,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14876.859339357463,
+"general": 14926.825674839565,
+"jobless": 14872.21274493706,
+"owners": 10160.398214316834
+},
+"real_gdp": 24087511975.07793,
+"short": {
+"engineers": 223,
+"general": 215,
+"jobless": 178,
+"owners": 206
+},
+"starved": 32,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 32
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 0.9963139614389418,
+"write_off": 674600070
+},
+"turns": 300
+},
+"none-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 32,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 7659333,
+"gdp": 8332685716,
+"output.real": 6793320093.14,
+"population": 24233878,
+"t": 12
+},
+{
+"employed": 8521788,
+"gdp": 9608732413,
+"output.real": 8456469921.292998,
+"population": 24484582,
+"t": 24
+},
+{
+"employed": 8640180,
+"gdp": 9413501060,
+"output.real": 8979651686.687998,
+"population": 24758147,
+"t": 36
+},
+{
+"employed": 9043168,
+"gdp": 10237199998,
+"output.real": 10146665972.490004,
+"population": 25042215,
+"t": 48
+},
+{
+"employed": 9268814,
+"gdp": 10672781310,
+"output.real": 10838486805.229002,
+"population": 25329316,
+"t": 60
+},
+{
+"employed": 9452035,
+"gdp": 10935078575,
+"output.real": 11144737716.457998,
+"population": 25621923,
+"t": 72
+},
+{
+"employed": 9500163,
+"gdp": 11233975977,
+"output.real": 11534602259.487,
+"population": 25921059,
+"t": 84
+},
+{
+"employed": 9555701,
+"gdp": 11337708521,
+"output.real": 11650062123.918001,
+"population": 26224453,
+"t": 96
+},
+{
+"employed": 9731688,
+"gdp": 11696181893,
+"output.real": 12056964684.399996,
+"population": 26526582,
+"t": 108
+},
+{
+"employed": 9753856,
+"gdp": 11773972707,
+"output.real": 12130884049.831999,
+"population": 26829186,
+"t": 120
+},
+{
+"employed": 9679913,
+"gdp": 11774028093,
+"output.real": 12069038857.365,
+"population": 27137773,
+"t": 132
+},
+{
+"employed": 9862315,
+"gdp": 12096937877,
+"output.real": 12067905879.750996,
+"population": 27452162,
+"t": 144
+},
+{
+"employed": 9885587,
+"gdp": 12356099267,
+"output.real": 12124950719.657,
+"population": 27768113,
+"t": 156
+},
+{
+"employed": 10094316,
+"gdp": 12627378297,
+"output.real": 12336219381.417004,
+"population": 28085325,
+"t": 168
+},
+{
+"employed": 10102149,
+"gdp": 12830302874,
+"output.real": 12301824526.194992,
+"population": 28407434,
+"t": 180
+},
+{
+"employed": 10329719,
+"gdp": 13137346327,
+"output.real": 12068581983.163,
+"population": 28736018,
+"t": 192
+},
+{
+"employed": 10192900,
+"gdp": 13067300168,
+"output.real": 11821072081.666002,
+"population": 29068156,
+"t": 204
+},
+{
+"employed": 10278599,
+"gdp": 13356396621,
+"output.real": 11863081745.118,
+"population": 29402196,
+"t": 216
+},
+{
+"employed": 10103295,
+"gdp": 13042480360,
+"output.real": 11586317546.293003,
+"population": 29730030,
+"t": 228
+},
+{
+"employed": 9863819,
+"gdp": 12626208519,
+"output.real": 11155149692.317,
+"population": 30086924,
+"t": 240
+},
+{
+"employed": 9958152,
+"gdp": 13136551028,
+"output.real": 11381654322.276001,
+"population": 30435073,
+"t": 252
+},
+{
+"employed": 9533631,
+"gdp": 12261962876,
+"output.real": 10636761939.166998,
+"population": 30774336,
+"t": 264
+},
+{
+"employed": 9446243,
+"gdp": 11963641552,
+"output.real": 10234451639.274,
+"population": 31147231,
+"t": 276
+},
+{
+"employed": 9061102,
+"gdp": 11116819663,
+"output.real": 9476680718.243,
+"population": 31493830,
+"t": 288
+},
+{
+"employed": 9102953,
+"gdp": 11291566253,
+"output.real": 9118460486.801998,
+"population": 31856414,
+"t": 300
+}
+],
+"digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+"from": "kf2-off-full-none-s1",
+"keep": {
+"args": [
+"--scenario",
+"none",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 114.48356818438182,
+"money": {
+"jobless": 20,
+"owners": 34
+},
+"pledge_food_kept": 0,
+"population": 31856414,
+"power_all_dark": 761,
+"power_all_n": 15000,
+"power_all_sum": 14208.759391835405,
+"power_bought": 4275480847,
+"power_dark": {
+"engineers": 809,
+"general": 759,
+"jobless": 910,
+"owners": 738
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14950,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14185.033763246292,
+"general": 14234.995629894285,
+"jobless": 14032.669865406182,
+"owners": 9460.351255654572
+},
+"real_gdp": 10855002593.917526,
+"short": {
+"engineers": 399,
+"general": 291,
+"jobless": 417,
+"owners": 221
+},
+"starved": 610,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 610
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 20.892528943300295,
+"write_off": 12447814
+},
+"turns": 300
+},
+"none-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 33,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 7618184,
+"gdp": 8211930937,
+"output.real": 6643348620.0720005,
+"population": 24230901,
+"t": 12
+},
+{
+"employed": 8560299,
+"gdp": 9663420284,
+"output.real": 8513106565.145,
+"population": 24479204,
+"t": 24
+},
+{
+"employed": 8611037,
+"gdp": 9489123843,
+"output.real": 9077223687.048,
+"population": 24755779,
+"t": 36
+},
+{
+"employed": 9163403,
+"gdp": 10391616945,
+"output.real": 10286204272.282001,
+"population": 25038578,
+"t": 48
+},
+{
+"employed": 9291646,
+"gdp": 10639048990,
+"output.real": 10794306439.587004,
+"population": 25324168,
+"t": 60
+},
+{
+"employed": 9405259,
+"gdp": 10998927790,
+"output.real": 11136360419.069,
+"population": 25614587,
+"t": 72
+},
+{
+"employed": 9539239,
+"gdp": 11300280195,
+"output.real": 11516637078.205997,
+"population": 25909642,
+"t": 84
+},
+{
+"employed": 9687798,
+"gdp": 11606171448,
+"output.real": 11862759890.288006,
+"population": 26207633,
+"t": 96
+},
+{
+"employed": 9760079,
+"gdp": 11827653603,
+"output.real": 12161352275.707996,
+"population": 26506033,
+"t": 108
+},
+{
+"employed": 9882674,
+"gdp": 11970764554,
+"output.real": 12319738465.514006,
+"population": 26809961,
+"t": 120
+},
+{
+"employed": 9912035,
+"gdp": 12150757668,
+"output.real": 12398704711.656,
+"population": 27119182,
+"t": 132
+},
+{
+"employed": 10031536,
+"gdp": 12508761254,
+"output.real": 12418403960.528002,
+"population": 27430167,
+"t": 144
+},
+{
+"employed": 9958810,
+"gdp": 12568952883,
+"output.real": 12094879794.090004,
+"population": 27746673,
+"t": 156
+},
+{
+"employed": 9929881,
+"gdp": 12637992089,
+"output.real": 11844076180.522,
+"population": 28064089,
+"t": 168
+},
+{
+"employed": 10007066,
+"gdp": 13001376950,
+"output.real": 11746588663.519001,
+"population": 28381430,
+"t": 180
+},
+{
+"employed": 10103378,
+"gdp": 13113658340,
+"output.real": 11782225920.390001,
+"population": 28704413,
+"t": 192
+},
+{
+"employed": 10173898,
+"gdp": 13135756049,
+"output.real": 11823451440.419003,
+"population": 29037509,
+"t": 204
+},
+{
+"employed": 10011122,
+"gdp": 13045354599,
+"output.real": 11556371720.363008,
+"population": 29375039,
+"t": 216
+},
+{
+"employed": 10202919,
+"gdp": 13269171562,
+"output.real": 11857526777.935003,
+"population": 29719201,
+"t": 228
+},
+{
+"employed": 9799592,
+"gdp": 12730300370,
+"output.real": 11260710213.739002,
+"population": 30066815,
+"t": 240
+},
+{
+"employed": 9749476,
+"gdp": 12964190428,
+"output.real": 11456854268.718002,
+"population": 30417690,
+"t": 252
+},
+{
+"employed": 9709717,
+"gdp": 13030989773,
+"output.real": 11422682826.384003,
+"population": 30774823,
+"t": 264
+},
+{
+"employed": 9510508,
+"gdp": 11768170284,
+"output.real": 10190739570.977001,
+"population": 31136792,
+"t": 276
+},
+{
+"employed": 9207311,
+"gdp": 11665270268,
+"output.real": 10005094387.354,
+"population": 31495838,
+"t": 288
+},
+{
+"employed": 9547901,
+"gdp": 12079640493,
+"output.real": 10081622557.231997,
+"population": 31847086,
+"t": 300
+}
+],
+"digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+"from": "kf2-off-full-none-s2",
+"keep": {
+"args": [
+"--scenario",
+"none",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 114.27232695838687,
+"money": {
+"jobless": 19,
+"owners": 70
+},
+"pledge_food_kept": 0,
+"population": 31847086,
+"power_all_dark": 679,
+"power_all_n": 15000,
+"power_all_sum": 14305.122763807782,
+"power_bought": 4233057107,
+"power_dark": {
+"engineers": 729,
+"general": 679,
+"jobless": 794,
+"owners": 687
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14950,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14271.111325934118,
+"general": 14320.986490776268,
+"jobless": 14157.404445320051,
+"owners": 9516.526640773218
+},
+"real_gdp": 11268574532.280552,
+"short": {
+"engineers": 408,
+"general": 297,
+"jobless": 428,
+"owners": 254
+},
+"starved": 826,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 826
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 10.849978098604327,
+"write_off": 17112966
+},
+"turns": 300
+},
+"open-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 2,
+"herding": 0,
+"no_trade": 4,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 37,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 8898009,
+"gdp": 9787308680,
+"output.real": 7707295432.223001,
+"population": 24230668,
+"t": 12
+},
+{
+"employed": 10348336,
+"gdp": 11912471964,
+"output.real": 10375109978.899002,
+"population": 24482294,
+"t": 24
+},
+{
+"employed": 11391623,
+"gdp": 13595164795,
+"output.real": 12837891167.566996,
+"population": 24751193,
+"t": 36
+},
+{
+"employed": 12041417,
+"gdp": 15396622971,
+"output.real": 14717528343.124996,
+"population": 25033521,
+"t": 48
+},
+{
+"employed": 12215366,
+"gdp": 15804848997,
+"output.real": 15027314938.228996,
+"population": 25326127,
+"t": 60
+},
+{
+"employed": 12189722,
+"gdp": 16418424561,
+"output.real": 15349861557.311,
+"population": 25631724,
+"t": 72
+},
+{
+"employed": 12119259,
+"gdp": 17461433750,
+"output.real": 15938101422.692,
+"population": 25944745,
+"t": 84
+},
+{
+"employed": 12273569,
+"gdp": 18747693104,
+"output.real": 17212497706.328003,
+"population": 26255041,
+"t": 96
+},
+{
+"employed": 12489361,
+"gdp": 20161627034,
+"output.real": 18112131663.047997,
+"population": 26570248,
+"t": 108
+},
+{
+"employed": 12612576,
+"gdp": 21130414499,
+"output.real": 19049408274.608997,
+"population": 26886364,
+"t": 120
+},
+{
+"employed": 12741100,
+"gdp": 22236181049,
+"output.real": 19819440588.181004,
+"population": 27201590,
+"t": 132
+},
+{
+"employed": 12836685,
+"gdp": 23069814907,
+"output.real": 20054816743.871998,
+"population": 27514857,
+"t": 144
+},
+{
+"employed": 12884169,
+"gdp": 24250962760,
+"output.real": 21074631616.111,
+"population": 27831199,
+"t": 156
+},
+{
+"employed": 12984286,
+"gdp": 25011006531,
+"output.real": 21284810799.785995,
+"population": 28152741,
+"t": 168
+},
+{
+"employed": 13168287,
+"gdp": 26005178075,
+"output.real": 21312410586.795002,
+"population": 28468775,
+"t": 180
+},
+{
+"employed": 13106874,
+"gdp": 26839361654,
+"output.real": 21680202633.392,
+"population": 28783371,
+"t": 192
+},
+{
+"employed": 13335533,
+"gdp": 28569662212,
+"output.real": 22840662727.509003,
+"population": 29099614,
+"t": 204
+},
+{
+"employed": 13384941,
+"gdp": 28829866598,
+"output.real": 22643884822.325,
+"population": 29420788,
+"t": 216
+},
+{
+"employed": 13396765,
+"gdp": 29343505339,
+"output.real": 22437841750.025993,
+"population": 29744154,
+"t": 228
+},
+{
+"employed": 13341761,
+"gdp": 29250428342,
+"output.real": 21767453390.686996,
+"population": 30077158,
+"t": 240
+},
+{
+"employed": 13300892,
+"gdp": 30391433471,
+"output.real": 21893818984.29,
+"population": 30408881,
+"t": 252
+},
+{
+"employed": 13597770,
+"gdp": 31734466638,
+"output.real": 22086111732.989,
+"population": 30741461,
+"t": 264
+},
+{
+"employed": 13628533,
+"gdp": 30633132380,
+"output.real": 21521464426.544,
+"population": 31069603,
+"t": 276
+},
+{
+"employed": 13603154,
+"gdp": 31032728908,
+"output.real": 21295223185.788998,
+"population": 31399402,
+"t": 288
+},
+{
+"employed": 13933289,
+"gdp": 32143445101,
+"output.real": 21847438312.868,
+"population": 31732648,
+"t": 300
+},
+{
+"employed": 14228518,
+"gdp": 33622806685,
+"output.real": 22440976538.466995,
+"population": 32064933,
+"t": 312
+},
+{
+"employed": 14576890,
+"gdp": 34979722358,
+"output.real": 23252202432.783,
+"population": 32391532,
+"t": 324
+},
+{
+"employed": 14550813,
+"gdp": 33988068176,
+"output.real": 22797718331.755,
+"population": 32711510,
+"t": 336
+},
+{
+"employed": 14305401,
+"gdp": 33713626317,
+"output.real": 22784157446.535995,
+"population": 33043267,
+"t": 348
+},
+{
+"employed": 14585181,
+"gdp": 34443421349,
+"output.real": 23278376783.563004,
+"population": 33379934,
+"t": 360
+},
+{
+"employed": 14727981,
+"gdp": 35100109331,
+"output.real": 23465560580.793,
+"population": 33710856,
+"t": 372
+},
+{
+"employed": 14785542,
+"gdp": 35287686884,
+"output.real": 23101355118.74,
+"population": 34032237,
+"t": 384
+},
+{
+"employed": 15107436,
+"gdp": 36441333188,
+"output.real": 23496686530.128002,
+"population": 34354917,
+"t": 396
+},
+{
+"employed": 15307869,
+"gdp": 36663396919,
+"output.real": 23875750339.75299,
+"population": 34674875,
+"t": 408
+},
+{
+"employed": 15431839,
+"gdp": 36647563018,
+"output.real": 23399025998.213,
+"population": 34996519,
+"t": 420
+},
+{
+"employed": 15599797,
+"gdp": 38426924775,
+"output.real": 24403787314.69101,
+"population": 35319151,
+"t": 432
+},
+{
+"employed": 15595967,
+"gdp": 39260143562,
+"output.real": 24875095300.867992,
+"population": 35634352,
+"t": 444
+},
+{
+"employed": 15743812,
+"gdp": 39478402899,
+"output.real": 25136554109.798,
+"population": 35942895,
+"t": 456
+},
+{
+"employed": 15951370,
+"gdp": 41245424030,
+"output.real": 25320667536.337,
+"population": 36250534,
+"t": 468
+},
+{
+"employed": 16030095,
+"gdp": 40666462395,
+"output.real": 25605289723.126003,
+"population": 36559334,
+"t": 480
+},
+{
+"employed": 16336247,
+"gdp": 42102627180,
+"output.real": 25846403145.619995,
+"population": 36862197,
+"t": 492
+}
+],
+"digest": "78d3182c6b0f621a8a9aceebaca3796be654c84900f94bda87d20af20b77c572",
+"from": "kf2-off-full-open-s1",
+"keep": {
+"args": [
+"--scenario",
+"open",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 142.3840533683316,
+"money": {
+"jobless": 41,
+"owners": 10
+},
+"pledge_food_kept": 0,
+"population": 37056704,
+"power_all_dark": 518,
+"power_all_n": 25000,
+"power_all_sum": 24410.194439046507,
+"power_bought": 8086266450,
+"power_dark": {
+"engineers": 568,
+"general": 518,
+"jobless": 517,
+"owners": 9
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24930,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24361.31241102195,
+"general": 24411.188473491035,
+"jobless": 24342.344180492102,
+"owners": 16958.459057091262
+},
+"real_gdp": 28765311855.195854,
+"short": {
+"engineers": 304,
+"general": 285,
+"jobless": 253,
+"owners": 282
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 1198933410
+},
+"turns": 500
+},
+"open-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 2,
+"herding": 0,
+"no_trade": 10,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 31,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 8637328,
+"gdp": 9628703792,
+"output.real": 7641486513.463997,
+"population": 24231859,
+"t": 12
+},
+{
+"employed": 10386050,
+"gdp": 11803886964,
+"output.real": 10186264048.947004,
+"population": 24497306,
+"t": 24
+},
+{
+"employed": 11119975,
+"gdp": 13461635394,
+"output.real": 12776400210.742,
+"population": 24783532,
+"t": 36
+},
+{
+"employed": 11863468,
+"gdp": 14884664192,
+"output.real": 14498904550.886997,
+"population": 25081304,
+"t": 48
+},
+{
+"employed": 12105255,
+"gdp": 16106012817,
+"output.real": 15443468166.533,
+"population": 25387280,
+"t": 60
+},
+{
+"employed": 12286047,
+"gdp": 17416663506,
+"output.real": 16526622462.972002,
+"population": 25703272,
+"t": 72
+},
+{
+"employed": 12266804,
+"gdp": 18181304086,
+"output.real": 17106377068.631998,
+"population": 26026596,
+"t": 84
+},
+{
+"employed": 12468489,
+"gdp": 19407094212,
+"output.real": 18142473881.653,
+"population": 26354829,
+"t": 96
+},
+{
+"employed": 12508062,
+"gdp": 20058875539,
+"output.real": 18458090099.292,
+"population": 26686872,
+"t": 108
+},
+{
+"employed": 12651432,
+"gdp": 21243194261,
+"output.real": 19323858643.997,
+"population": 27007416,
+"t": 120
+},
+{
+"employed": 12716438,
+"gdp": 22539905830,
+"output.real": 20306611171.547005,
+"population": 27328781,
+"t": 132
+},
+{
+"employed": 12894828,
+"gdp": 23892809653,
+"output.real": 21128677979.606995,
+"population": 27653518,
+"t": 144
+},
+{
+"employed": 13065420,
+"gdp": 25192756851,
+"output.real": 21956411299.184,
+"population": 27973714,
+"t": 156
+},
+{
+"employed": 13174574,
+"gdp": 25835328335,
+"output.real": 22143931719.346996,
+"population": 28290680,
+"t": 168
+},
+{
+"employed": 13236548,
+"gdp": 27316378807,
+"output.real": 22701289889.625996,
+"population": 28606349,
+"t": 180
+},
+{
+"employed": 13302156,
+"gdp": 27804859390,
+"output.real": 22588348637.265007,
+"population": 28921360,
+"t": 192
+},
+{
+"employed": 13309183,
+"gdp": 28794000708,
+"output.real": 23313741579.193993,
+"population": 29235028,
+"t": 204
+},
+{
+"employed": 13430874,
+"gdp": 30298927422,
+"output.real": 23247105701.167,
+"population": 29549524,
+"t": 216
+},
+{
+"employed": 13458712,
+"gdp": 30939177185,
+"output.real": 22759343600.450005,
+"population": 29859852,
+"t": 228
+},
+{
+"employed": 13283250,
+"gdp": 30325697751,
+"output.real": 21791355850.295998,
+"population": 30183553,
+"t": 240
+},
+{
+"employed": 13438436,
+"gdp": 31487702799,
+"output.real": 22574070465.64,
+"population": 30514843,
+"t": 252
+},
+{
+"employed": 13540994,
+"gdp": 31093360151,
+"output.real": 22120359674.045002,
+"population": 30849661,
+"t": 264
+},
+{
+"employed": 13598718,
+"gdp": 32783131221,
+"output.real": 22436423549.409004,
+"population": 31182426,
+"t": 276
+},
+{
+"employed": 13811559,
+"gdp": 34009516013,
+"output.real": 22653544928.383003,
+"population": 31509066,
+"t": 288
+},
+{
+"employed": 14062666,
+"gdp": 34135043618,
+"output.real": 22917155763.26799,
+"population": 31838061,
+"t": 300
+},
+{
+"employed": 14343644,
+"gdp": 34948142319,
+"output.real": 23782070308.83701,
+"population": 32168694,
+"t": 312
+},
+{
+"employed": 14484005,
+"gdp": 35487252871,
+"output.real": 23868759978.066994,
+"population": 32497890,
+"t": 324
+},
+{
+"employed": 14622309,
+"gdp": 35712612029,
+"output.real": 24536651062.402004,
+"population": 32821834,
+"t": 336
+},
+{
+"employed": 14521492,
+"gdp": 34585012076,
+"output.real": 23637117755.557995,
+"population": 33143275,
+"t": 348
+},
+{
+"employed": 14790093,
+"gdp": 36764929886,
+"output.real": 25357550354.11899,
+"population": 33463057,
+"t": 360
+},
+{
+"employed": 14835561,
+"gdp": 36614121474,
+"output.real": 25023562554.107,
+"population": 33786260,
+"t": 372
+},
+{
+"employed": 14995240,
+"gdp": 37590233392,
+"output.real": 25505439348.45601,
+"population": 34103475,
+"t": 384
+},
+{
+"employed": 15113630,
+"gdp": 38862863241,
+"output.real": 26553332918.82699,
+"population": 34423400,
+"t": 396
+},
+{
+"employed": 15190752,
+"gdp": 37505371874,
+"output.real": 25238824184.22399,
+"population": 34735791,
+"t": 408
+},
+{
+"employed": 15318464,
+"gdp": 38474572484,
+"output.real": 26270501895.088,
+"population": 35048404,
+"t": 420
+},
+{
+"employed": 15282050,
+"gdp": 38559121085,
+"output.real": 25945882578.866005,
+"population": 35359241,
+"t": 432
+},
+{
+"employed": 15616382,
+"gdp": 40708185091,
+"output.real": 26764522514.734993,
+"population": 35663472,
+"t": 444
+},
+{
+"employed": 15528862,
+"gdp": 38875689833,
+"output.real": 25504900747.423,
+"population": 35967668,
+"t": 456
+},
+{
+"employed": 15966429,
+"gdp": 41079958596,
+"output.real": 26681625764.415997,
+"population": 36266641,
+"t": 468
+},
+{
+"employed": 16233677,
+"gdp": 42942878660,
+"output.real": 27711660068.823994,
+"population": 36562529,
+"t": 480
+},
+{
+"employed": 16152955,
+"gdp": 40985135978,
+"output.real": 26656074911.27801,
+"population": 36855411,
+"t": 492
+}
+],
+"digest": "96bd35f279ca1e7020cf98513fc07b3d8e964c9384636a0c72d1e5e0f5343c2a",
+"from": "kf2-off-full-open-s2",
+"keep": {
+"args": [
+"--scenario",
+"open",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 141.33139093245592,
+"money": {
+"jobless": 34,
+"owners": 17
+},
+"pledge_food_kept": 0,
+"population": 37045703,
+"power_all_dark": 211,
+"power_all_n": 25000,
+"power_all_sum": 24766.07704179023,
+"power_bought": 8119561788,
+"power_dark": {
+"engineers": 261,
+"general": 211,
+"jobless": 211,
+"owners": 36
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24933,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24717.195266590676,
+"general": 24767.09222493964,
+"jobless": 24701.257416835993,
+"owners": 16939.03650438177
+},
+"real_gdp": 28959654216.43084,
+"short": {
+"engineers": 265,
+"general": 258,
+"jobless": 219,
+"owners": 252
+},
+"starved": 90,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 90
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 1.0208452244344308,
+"write_off": 638913376
+},
+"turns": 500
+},
+"plan-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 7,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 37,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 9299572,
+"gdp": 10544589680,
+"output.real": 8323849522.418999,
+"population": 24227938,
+"t": 12
+},
+{
+"employed": 10565233,
+"gdp": 12481999063,
+"output.real": 11071669609.269001,
+"population": 24480206,
+"t": 24
+},
+{
+"employed": 11510643,
+"gdp": 13830504349,
+"output.real": 13034981178.432,
+"population": 24755211,
+"t": 36
+},
+{
+"employed": 12001130,
+"gdp": 15024428172,
+"output.real": 14495956171.762,
+"population": 25047902,
+"t": 48
+},
+{
+"employed": 12185767,
+"gdp": 15880944096,
+"output.real": 14909547314.789,
+"population": 25354974,
+"t": 60
+},
+{
+"employed": 12241718,
+"gdp": 16911891312,
+"output.real": 15909754578.933002,
+"population": 25672704,
+"t": 72
+},
+{
+"employed": 12306229,
+"gdp": 18204202523,
+"output.real": 17191576182.121002,
+"population": 25993273,
+"t": 84
+},
+{
+"employed": 12458990,
+"gdp": 19236880536,
+"output.real": 18080817023.745,
+"population": 26318093,
+"t": 96
+},
+{
+"employed": 12638682,
+"gdp": 20258156314,
+"output.real": 18904650573.977,
+"population": 26648904,
+"t": 108
+},
+{
+"employed": 12734431,
+"gdp": 21103901585,
+"output.real": 19742595870.063995,
+"population": 26981491,
+"t": 120
+},
+{
+"employed": 12863045,
+"gdp": 22066261054,
+"output.real": 20185796029.518,
+"population": 27308672,
+"t": 132
+},
+{
+"employed": 12982631,
+"gdp": 23383057219,
+"output.real": 20877750032.339005,
+"population": 27628414,
+"t": 144
+},
+{
+"employed": 13088642,
+"gdp": 24749022599,
+"output.real": 21954162778.88,
+"population": 27940708,
+"t": 156
+},
+{
+"employed": 13135716,
+"gdp": 25876070263,
+"output.real": 21860106925.191998,
+"population": 28261757,
+"t": 168
+},
+{
+"employed": 13091908,
+"gdp": 25788859915,
+"output.real": 22131625105.82,
+"population": 28583804,
+"t": 180
+},
+{
+"employed": 13237957,
+"gdp": 26844889109,
+"output.real": 22326752674.843998,
+"population": 28898269,
+"t": 192
+},
+{
+"employed": 13308649,
+"gdp": 27651668256,
+"output.real": 23106089478.187,
+"population": 29216404,
+"t": 204
+},
+{
+"employed": 13310287,
+"gdp": 27866677154,
+"output.real": 22420260610.516994,
+"population": 29529908,
+"t": 216
+},
+{
+"employed": 13424824,
+"gdp": 29044034295,
+"output.real": 22777064491.46,
+"population": 29852609,
+"t": 228
+},
+{
+"employed": 13569609,
+"gdp": 28942093480,
+"output.real": 21828799790.074,
+"population": 30177138,
+"t": 240
+},
+{
+"employed": 13513703,
+"gdp": 28954622476,
+"output.real": 21632144402.508,
+"population": 30503343,
+"t": 252
+},
+{
+"employed": 13701190,
+"gdp": 30423935506,
+"output.real": 22658060199.20799,
+"population": 30832916,
+"t": 264
+},
+{
+"employed": 13686296,
+"gdp": 30361965059,
+"output.real": 21992202128.206997,
+"population": 31157927,
+"t": 276
+},
+{
+"employed": 13980960,
+"gdp": 31573195362,
+"output.real": 22269015971.715004,
+"population": 31484698,
+"t": 288
+},
+{
+"employed": 14035307,
+"gdp": 31662415273,
+"output.real": 22643465191.830997,
+"population": 31816199,
+"t": 300
+},
+{
+"employed": 14324180,
+"gdp": 32598422401,
+"output.real": 22708017008.855,
+"population": 32149705,
+"t": 312
+},
+{
+"employed": 14309604,
+"gdp": 32707297310,
+"output.real": 22741642920.587997,
+"population": 32485780,
+"t": 324
+},
+{
+"employed": 14534470,
+"gdp": 33773930726,
+"output.real": 23137534287.082993,
+"population": 32812893,
+"t": 336
+},
+{
+"employed": 14690391,
+"gdp": 34116610478,
+"output.real": 23399675281.22599,
+"population": 33136944,
+"t": 348
+},
+{
+"employed": 14621723,
+"gdp": 34137684482,
+"output.real": 23354694429.222996,
+"population": 33459664,
+"t": 360
+},
+{
+"employed": 14834726,
+"gdp": 35785565790,
+"output.real": 24545369811.882004,
+"population": 33777677,
+"t": 372
+},
+{
+"employed": 15080200,
+"gdp": 35465214133,
+"output.real": 24115238787.489006,
+"population": 34098256,
+"t": 384
+},
+{
+"employed": 15002582,
+"gdp": 35530049128,
+"output.real": 23970726662.542995,
+"population": 34418166,
+"t": 396
+},
+{
+"employed": 15189499,
+"gdp": 37382732499,
+"output.real": 24336033817.571,
+"population": 34733713,
+"t": 408
+},
+{
+"employed": 15383832,
+"gdp": 36473396476,
+"output.real": 24400055574.329002,
+"population": 35051841,
+"t": 420
+},
+{
+"employed": 15862823,
+"gdp": 38582487603,
+"output.real": 25918684606.634987,
+"population": 35369796,
+"t": 432
+},
+{
+"employed": 15744107,
+"gdp": 38022928896,
+"output.real": 25438577322.932995,
+"population": 35680405,
+"t": 444
+},
+{
+"employed": 15604023,
+"gdp": 38284560679,
+"output.real": 25600828377.343,
+"population": 35988291,
+"t": 456
+},
+{
+"employed": 16006153,
+"gdp": 39936517020,
+"output.real": 26446667732.021996,
+"population": 36297905,
+"t": 468
+},
+{
+"employed": 16085726,
+"gdp": 39409255222,
+"output.real": 26260380230.605007,
+"population": 36604038,
+"t": 480
+},
+{
+"employed": 16220773,
+"gdp": 39300693322,
+"output.real": 25892031960.514004,
+"population": 36901635,
+"t": 492
+}
+],
+"digest": "89e4614c54f3a3ff89f80e5b2fbaeb0bac3d7e87e8c463a1d13e8392ceb0e752",
+"from": "kf2-off-full-plan-s1",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 140.5869175222582,
+"money": {
+"jobless": 28,
+"owners": 4
+},
+"pledge_food_kept": 0,
+"population": 37100546,
+"power_all_dark": 461,
+"power_all_n": 25000,
+"power_all_sum": 24453.917440927624,
+"power_bought": 8119600629,
+"power_dark": {
+"engineers": 511,
+"general": 461,
+"jobless": 460,
+"owners": 24
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24938,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24405.05415666969,
+"general": 24454.91566472553,
+"jobless": 24395.279214943093,
+"owners": 16919.159755602963
+},
+"real_gdp": 27643825874.74666,
+"short": {
+"engineers": 298,
+"general": 280,
+"jobless": 228,
+"owners": 284
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 1205413708
+},
+"turns": 500
+},
+"plan-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 4,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 30,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 9118606,
+"gdp": 10349025777,
+"output.real": 8368966612.107,
+"population": 24231941,
+"t": 12
+},
+{
+"employed": 10526043,
+"gdp": 12024789904,
+"output.real": 10614555972.516996,
+"population": 24498960,
+"t": 24
+},
+{
+"employed": 11341388,
+"gdp": 13467837112,
+"output.real": 12783452058.427002,
+"population": 24785923,
+"t": 36
+},
+{
+"employed": 11865522,
+"gdp": 14789178766,
+"output.real": 14376032558.838,
+"population": 25082334,
+"t": 48
+},
+{
+"employed": 12097682,
+"gdp": 16315657537,
+"output.real": 15738554395.118998,
+"population": 25393305,
+"t": 60
+},
+{
+"employed": 12212157,
+"gdp": 16932344440,
+"output.real": 16240859490.836,
+"population": 25714479,
+"t": 72
+},
+{
+"employed": 12266339,
+"gdp": 17698887217,
+"output.real": 17014205286.192999,
+"population": 26038277,
+"t": 84
+},
+{
+"employed": 12450864,
+"gdp": 18925380583,
+"output.real": 18195682139.648006,
+"population": 26360681,
+"t": 96
+},
+{
+"employed": 12546295,
+"gdp": 19900437941,
+"output.real": 18851620511.659004,
+"population": 26677506,
+"t": 108
+},
+{
+"employed": 12705873,
+"gdp": 21465123959,
+"output.real": 20253951507.729,
+"population": 26993499,
+"t": 120
+},
+{
+"employed": 12775924,
+"gdp": 22337267146,
+"output.real": 20831956174.64201,
+"population": 27307781,
+"t": 132
+},
+{
+"employed": 12838524,
+"gdp": 22796218213,
+"output.real": 20812075264.676,
+"population": 27622134,
+"t": 144
+},
+{
+"employed": 13016504,
+"gdp": 24434201177,
+"output.real": 21936261327.17201,
+"population": 27931873,
+"t": 156
+},
+{
+"employed": 13129860,
+"gdp": 25162902184,
+"output.real": 22203324906.600002,
+"population": 28240914,
+"t": 168
+},
+{
+"employed": 13085098,
+"gdp": 26080432497,
+"output.real": 22646745836.997997,
+"population": 28551613,
+"t": 180
+},
+{
+"employed": 13175442,
+"gdp": 27082950254,
+"output.real": 22772442578.267,
+"population": 28865802,
+"t": 192
+},
+{
+"employed": 13101185,
+"gdp": 27155448225,
+"output.real": 22476708706.979996,
+"population": 29180617,
+"t": 204
+},
+{
+"employed": 13252502,
+"gdp": 28334217933,
+"output.real": 23725963875.978,
+"population": 29491545,
+"t": 216
+},
+{
+"employed": 13385725,
+"gdp": 29335931395,
+"output.real": 22923927274.864006,
+"population": 29802618,
+"t": 228
+},
+{
+"employed": 13408974,
+"gdp": 29006133932,
+"output.real": 22001942074.482,
+"population": 30119789,
+"t": 240
+},
+{
+"employed": 13448299,
+"gdp": 30341672407,
+"output.real": 22779983566.647007,
+"population": 30440975,
+"t": 252
+},
+{
+"employed": 13666295,
+"gdp": 31338453063,
+"output.real": 22658645590.834003,
+"population": 30759201,
+"t": 264
+},
+{
+"employed": 13736084,
+"gdp": 31499080297,
+"output.real": 22705939496.042995,
+"population": 31078940,
+"t": 276
+},
+{
+"employed": 13936472,
+"gdp": 31789575477,
+"output.real": 22456462350.879997,
+"population": 31407719,
+"t": 288
+},
+{
+"employed": 13978872,
+"gdp": 32158010888,
+"output.real": 22846272446.348007,
+"population": 31735108,
+"t": 300
+},
+{
+"employed": 14167925,
+"gdp": 33671562796,
+"output.real": 23408361706.071,
+"population": 32062274,
+"t": 312
+},
+{
+"employed": 14324734,
+"gdp": 34300669745,
+"output.real": 24246144247.935997,
+"population": 32382113,
+"t": 324
+},
+{
+"employed": 14431458,
+"gdp": 33891371551,
+"output.real": 23985085545.275997,
+"population": 32695547,
+"t": 336
+},
+{
+"employed": 14556327,
+"gdp": 33616757717,
+"output.real": 23680737593.723,
+"population": 32998942,
+"t": 348
+},
+{
+"employed": 14714654,
+"gdp": 34185390353,
+"output.real": 24493616249.23301,
+"population": 33304157,
+"t": 360
+},
+{
+"employed": 14981807,
+"gdp": 35495079048,
+"output.real": 25197928690.914005,
+"population": 33607332,
+"t": 372
+},
+{
+"employed": 15050206,
+"gdp": 35567908232,
+"output.real": 25053341540.281998,
+"population": 33916207,
+"t": 384
+},
+{
+"employed": 15150334,
+"gdp": 36465553986,
+"output.real": 25627627127.21001,
+"population": 34221975,
+"t": 396
+},
+{
+"employed": 15507293,
+"gdp": 38267077525,
+"output.real": 26114514079.619995,
+"population": 34526374,
+"t": 408
+},
+{
+"employed": 15311067,
+"gdp": 36441608954,
+"output.real": 25603738691.968998,
+"population": 34828339,
+"t": 420
+},
+{
+"employed": 15224945,
+"gdp": 36301498618,
+"output.real": 25626542051.637997,
+"population": 35123565,
+"t": 432
+},
+{
+"employed": 15433974,
+"gdp": 36858251186,
+"output.real": 25182891697.585007,
+"population": 35414615,
+"t": 444
+},
+{
+"employed": 15720660,
+"gdp": 38972977958,
+"output.real": 27446462036.533005,
+"population": 35703053,
+"t": 456
+},
+{
+"employed": 15777176,
+"gdp": 37793971996,
+"output.real": 26479850281.299004,
+"population": 35992729,
+"t": 468
+},
+{
+"employed": 15866224,
+"gdp": 38833487407,
+"output.real": 26842821804.466,
+"population": 36277820,
+"t": 480
+},
+{
+"employed": 16345095,
+"gdp": 40138817202,
+"output.real": 28326119345.918007,
+"population": 36561061,
+"t": 492
+}
+],
+"digest": "12f45921855eb8a310382a7ee28a8e2ff9db80782642b442e4c54da6681352f5",
+"from": "kf2-off-full-plan-s2",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 136.47619092043922,
+"money": {
+"jobless": 33,
+"owners": 24
+},
+"pledge_food_kept": 0,
+"population": 36745789,
+"power_all_dark": 218,
+"power_all_n": 25000,
+"power_all_sum": 24753.04453086143,
+"power_bought": 8078937397,
+"power_dark": {
+"engineers": 268,
+"general": 218,
+"jobless": 218,
+"owners": 42
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24943,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24704.137151737497,
+"general": 24754.047393600467,
+"jobless": 24698.049393007994,
+"owners": 16936.935336324896
+},
+"real_gdp": 28857037070.405785,
+"short": {
+"engineers": 271,
+"general": 265,
+"jobless": 225,
+"owners": 278
+},
+"starved": 78,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 78
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.9960872180915785,
+"write_off": 1160005204
+},
+"turns": 500
+},
+"plan-s3": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 3,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 27,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7185080,
+"gdp": 9639345122,
+"output.real": 8552944091.056002,
+"population": 24021540,
+"t": 1
+},
+{
+"employed": 9242834,
+"gdp": 10384752116,
+"output.real": 8216799411.996999,
+"population": 24228696,
+"t": 12
+},
+{
+"employed": 10591940,
+"gdp": 12588969383,
+"output.real": 11223714306.948002,
+"population": 24493932,
+"t": 24
+},
+{
+"employed": 11524728,
+"gdp": 14345422737,
+"output.real": 13633067860.665003,
+"population": 24776459,
+"t": 36
+},
+{
+"employed": 12055378,
+"gdp": 15781992833,
+"output.real": 15182425395.203003,
+"population": 25069088,
+"t": 48
+},
+{
+"employed": 12077599,
+"gdp": 16127971257,
+"output.real": 15397436944.209002,
+"population": 25376419,
+"t": 60
+},
+{
+"employed": 12275639,
+"gdp": 17280604122,
+"output.real": 16471969442.921,
+"population": 25696322,
+"t": 72
+},
+{
+"employed": 12404834,
+"gdp": 18494647268,
+"output.real": 17264417813.140003,
+"population": 26019370,
+"t": 84
+},
+{
+"employed": 12541085,
+"gdp": 19986897015,
+"output.real": 18243297583.065,
+"population": 26338781,
+"t": 96
+},
+{
+"employed": 12642969,
+"gdp": 21257098722,
+"output.real": 19134901559.123997,
+"population": 26663074,
+"t": 108
+},
+{
+"employed": 12785900,
+"gdp": 22595692535,
+"output.real": 19831202740.744995,
+"population": 26996000,
+"t": 120
+},
+{
+"employed": 12865639,
+"gdp": 23232112419,
+"output.real": 19732120884.404,
+"population": 27329997,
+"t": 132
+},
+{
+"employed": 12898901,
+"gdp": 25251986497,
+"output.real": 21020860139.200996,
+"population": 27661223,
+"t": 144
+},
+{
+"employed": 13049248,
+"gdp": 26152940121,
+"output.real": 21734956838.546997,
+"population": 27989487,
+"t": 156
+},
+{
+"employed": 13131828,
+"gdp": 27483041497,
+"output.real": 22109931884.095005,
+"population": 28313770,
+"t": 168
+},
+{
+"employed": 13222668,
+"gdp": 28696544654,
+"output.real": 22699724257.633,
+"population": 28633239,
+"t": 180
+},
+{
+"employed": 13413709,
+"gdp": 30398235032,
+"output.real": 23459144941.194,
+"population": 28950764,
+"t": 192
+},
+{
+"employed": 13469165,
+"gdp": 31226550563,
+"output.real": 23647928399.316994,
+"population": 29262107,
+"t": 204
+},
+{
+"employed": 13406479,
+"gdp": 31923015083,
+"output.real": 23346447534.707993,
+"population": 29575107,
+"t": 216
+},
+{
+"employed": 13371690,
+"gdp": 32367424159,
+"output.real": 22834549346.840004,
+"population": 29889667,
+"t": 228
+},
+{
+"employed": 13455806,
+"gdp": 32576611421,
+"output.real": 22479381371.719,
+"population": 30208383,
+"t": 240
+},
+{
+"employed": 13462499,
+"gdp": 32885108956,
+"output.real": 22759444751.096996,
+"population": 30533644,
+"t": 252
+},
+{
+"employed": 13624171,
+"gdp": 33481872259,
+"output.real": 22658929268.512997,
+"population": 30857167,
+"t": 264
+},
+{
+"employed": 13758832,
+"gdp": 34386192547,
+"output.real": 22651069862.847008,
+"population": 31182994,
+"t": 276
+},
+{
+"employed": 14095934,
+"gdp": 36024476883,
+"output.real": 23470085019.802002,
+"population": 31506151,
+"t": 288
+},
+{
+"employed": 14211592,
+"gdp": 36251179002,
+"output.real": 23169015784.211994,
+"population": 31828154,
+"t": 300
+},
+{
+"employed": 14393181,
+"gdp": 37965628825,
+"output.real": 23937043911.306,
+"population": 32153265,
+"t": 312
+},
+{
+"employed": 14199521,
+"gdp": 36581097073,
+"output.real": 23000285222.994003,
+"population": 32472189,
+"t": 324
+},
+{
+"employed": 14396671,
+"gdp": 37274336149,
+"output.real": 23755892234.464005,
+"population": 32789272,
+"t": 336
+},
+{
+"employed": 14611236,
+"gdp": 37758252983,
+"output.real": 24626343294.830986,
+"population": 33103607,
+"t": 348
+},
+{
+"employed": 14599906,
+"gdp": 37527184317,
+"output.real": 24328240392.68299,
+"population": 33416045,
+"t": 360
+},
+{
+"employed": 14694423,
+"gdp": 38924389990,
+"output.real": 24028767820.937008,
+"population": 33735807,
+"t": 372
+},
+{
+"employed": 14839390,
+"gdp": 38378461859,
+"output.real": 23808973166.286003,
+"population": 34050871,
+"t": 384
+},
+{
+"employed": 15084272,
+"gdp": 40635901134,
+"output.real": 25454043427.404003,
+"population": 34363403,
+"t": 396
+},
+{
+"employed": 15296684,
+"gdp": 40917587957,
+"output.real": 25136231680.477997,
+"population": 34675924,
+"t": 408
+},
+{
+"employed": 15288450,
+"gdp": 40115562085,
+"output.real": 25102543545.851997,
+"population": 34986110,
+"t": 420
+},
+{
+"employed": 15662082,
+"gdp": 41827826957,
+"output.real": 26002373843.558,
+"population": 35292310,
+"t": 432
+},
+{
+"employed": 15730513,
+"gdp": 42106821526,
+"output.real": 26090730251.185997,
+"population": 35597613,
+"t": 444
+},
+{
+"employed": 15741534,
+"gdp": 42437694608,
+"output.real": 26187017673.012005,
+"population": 35899303,
+"t": 456
+},
+{
+"employed": 16145217,
+"gdp": 43129876861,
+"output.real": 26903596617.557,
+"population": 36199521,
+"t": 468
+},
+{
+"employed": 16159296,
+"gdp": 42270710846,
+"output.real": 26225542558.26201,
+"population": 36488132,
+"t": 480
+},
+{
+"employed": 16300620,
+"gdp": 43979856075,
+"output.real": 27118644836.34901,
+"population": 36778344,
+"t": 492
+}
+],
+"digest": "066f729dacd524715f0971d8f1914caf5483914762b1e990739acbb5d3f3701a",
+"from": "kf2-off-full-plan-s3",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"3",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 151.24932162241524,
+"money": {
+"jobless": 25,
+"owners": 6
+},
+"pledge_food_kept": 0,
+"population": 36972036,
+"power_all_dark": 233,
+"power_all_n": 25000,
+"power_all_sum": 24719.711212616152,
+"power_bought": 8197175171,
+"power_dark": {
+"engineers": 283,
+"general": 233,
+"jobless": 232,
+"owners": 5
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24944,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24670.80913741058,
+"general": 24720.717935724417,
+"jobless": 24665.71582158404,
+"owners": 16955.787506014054
+},
+"real_gdp": 28285673661.268852,
+"short": {
+"engineers": 304,
+"general": 289,
+"jobless": 249,
+"owners": 276
+},
+"starved": 58,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 58
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.9931814037865511,
+"write_off": 673256460
+},
+"turns": 500
+},
+"plan-s4": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 4,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 34,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7125598,
+"gdp": 9565922894,
+"output.real": 8475157947.141997,
+"population": 24021643,
+"t": 1
+},
+{
+"employed": 9358952,
+"gdp": 10417330433,
+"output.real": 8300065315.448,
+"population": 24231099,
+"t": 12
+},
+{
+"employed": 10684810,
+"gdp": 12581231547,
+"output.real": 11112024429.53,
+"population": 24495539,
+"t": 24
+},
+{
+"employed": 11501654,
+"gdp": 14263854228,
+"output.real": 13381237653.935001,
+"population": 24776577,
+"t": 36
+},
+{
+"employed": 11980141,
+"gdp": 15478031800,
+"output.real": 14490693494.262003,
+"population": 25073868,
+"t": 48
+},
+{
+"employed": 12207857,
+"gdp": 16528101504,
+"output.real": 15296274659.839,
+"population": 25383869,
+"t": 60
+},
+{
+"employed": 12243153,
+"gdp": 17670454621,
+"output.real": 16371293169.217,
+"population": 25706448,
+"t": 72
+},
+{
+"employed": 12197023,
+"gdp": 18726551200,
+"output.real": 17007938581.405,
+"population": 26031136,
+"t": 84
+},
+{
+"employed": 12445013,
+"gdp": 20128981759,
+"output.real": 18243051871.393,
+"population": 26362647,
+"t": 96
+},
+{
+"employed": 12509122,
+"gdp": 20728445843,
+"output.real": 18645290184.614002,
+"population": 26697506,
+"t": 108
+},
+{
+"employed": 12626452,
+"gdp": 21884168971,
+"output.real": 19450215719.206,
+"population": 27035257,
+"t": 120
+},
+{
+"employed": 12805706,
+"gdp": 23278177282,
+"output.real": 20110056203.06,
+"population": 27362290,
+"t": 132
+},
+{
+"employed": 12901299,
+"gdp": 24575449956,
+"output.real": 21189758962.602,
+"population": 27680607,
+"t": 144
+},
+{
+"employed": 12911780,
+"gdp": 25680161681,
+"output.real": 21651346266.053,
+"population": 28005596,
+"t": 156
+},
+{
+"employed": 13050133,
+"gdp": 25636902632,
+"output.real": 21492073611.11899,
+"population": 28330125,
+"t": 168
+},
+{
+"employed": 13143349,
+"gdp": 27675628368,
+"output.real": 22541175011.019997,
+"population": 28658118,
+"t": 180
+},
+{
+"employed": 13245772,
+"gdp": 28857392408,
+"output.real": 22755154912.109005,
+"population": 28979722,
+"t": 192
+},
+{
+"employed": 13372378,
+"gdp": 30356946372,
+"output.real": 23655893876.187,
+"population": 29302800,
+"t": 204
+},
+{
+"employed": 13397408,
+"gdp": 30832078226,
+"output.real": 23786536786.269005,
+"population": 29634990,
+"t": 216
+},
+{
+"employed": 13523935,
+"gdp": 31879416913,
+"output.real": 24133393349.892994,
+"population": 29975731,
+"t": 228
+},
+{
+"employed": 13430435,
+"gdp": 31490044838,
+"output.real": 22431309635.414997,
+"population": 30319337,
+"t": 240
+},
+{
+"employed": 13652107,
+"gdp": 32170231542,
+"output.real": 22251094140.426003,
+"population": 30657446,
+"t": 252
+},
+{
+"employed": 13807950,
+"gdp": 32977044849,
+"output.real": 22323261386.091,
+"population": 31000335,
+"t": 264
+},
+{
+"employed": 13994856,
+"gdp": 34398792386,
+"output.real": 23284182456.763004,
+"population": 31340687,
+"t": 276
+},
+{
+"employed": 14060192,
+"gdp": 34222289026,
+"output.real": 23139817532.520992,
+"population": 31673777,
+"t": 288
+},
+{
+"employed": 14125726,
+"gdp": 34048373409,
+"output.real": 23301539857.811,
+"population": 32004337,
+"t": 300
+},
+{
+"employed": 14235463,
+"gdp": 34469177284,
+"output.real": 23291461383.764996,
+"population": 32334663,
+"t": 312
+},
+{
+"employed": 14491748,
+"gdp": 35064353897,
+"output.real": 24421065249.845005,
+"population": 32668432,
+"t": 324
+},
+{
+"employed": 14700018,
+"gdp": 36033115347,
+"output.real": 24966523130.756004,
+"population": 32998188,
+"t": 336
+},
+{
+"employed": 14836239,
+"gdp": 35691535500,
+"output.real": 24960465938.522,
+"population": 33328052,
+"t": 348
+},
+{
+"employed": 14609900,
+"gdp": 34872465856,
+"output.real": 24106580380.218002,
+"population": 33657334,
+"t": 360
+},
+{
+"employed": 14852001,
+"gdp": 36049005977,
+"output.real": 25342343815.530003,
+"population": 33988233,
+"t": 372
+},
+{
+"employed": 14999128,
+"gdp": 36379088371,
+"output.real": 24613343516.26,
+"population": 34313650,
+"t": 384
+},
+{
+"employed": 15208323,
+"gdp": 37034219780,
+"output.real": 25540665303.993,
+"population": 34636643,
+"t": 396
+},
+{
+"employed": 15254606,
+"gdp": 37498446595,
+"output.real": 25635650018.659,
+"population": 34954675,
+"t": 408
+},
+{
+"employed": 15533215,
+"gdp": 38156907150,
+"output.real": 26639875581.520996,
+"population": 35269775,
+"t": 420
+},
+{
+"employed": 15929395,
+"gdp": 39083129915,
+"output.real": 27419580872.918,
+"population": 35582023,
+"t": 432
+},
+{
+"employed": 15926561,
+"gdp": 38674333940,
+"output.real": 26517229868.517,
+"population": 35890062,
+"t": 444
+},
+{
+"employed": 15868329,
+"gdp": 39719448351,
+"output.real": 27267337445.912003,
+"population": 36197207,
+"t": 456
+},
+{
+"employed": 16211886,
+"gdp": 40058490468,
+"output.real": 27836443716.942,
+"population": 36505187,
+"t": 468
+},
+{
+"employed": 16249543,
+"gdp": 39861702272,
+"output.real": 27390340733.537994,
+"population": 36814947,
+"t": 480
+},
+{
+"employed": 16480914,
+"gdp": 40590603836,
+"output.real": 27597348728.31499,
+"population": 37120518,
+"t": 492
+}
+],
+"digest": "2d50a6db39eed9a94697a2fb9b2f9526018ee73f3773661ead43a99b372b7ee1",
+"from": "kf2-off-full-plan-s4",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"4",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 137.45253613334188,
+"money": {
+"jobless": 21,
+"owners": 18
+},
+"pledge_food_kept": 0,
+"population": 37325438,
+"power_all_dark": 373,
+"power_all_n": 25000,
+"power_all_sum": 24529.29362820341,
+"power_bought": 8222434835,
+"power_dark": {
+"engineers": 423,
+"general": 373,
+"jobless": 373,
+"owners": 16
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24941,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24480.38204909265,
+"general": 24530.31178887615,
+"jobless": 24474.284976976367,
+"owners": 16928.526854294276
+},
+"real_gdp": 29122656225.453365,
+"short": {
+"engineers": 265,
+"general": 259,
+"jobless": 189,
+"owners": 251
+},
+"starved": 190,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 190
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 1.018407077927965,
+"write_off": 1131449011
+},
+"turns": 500
+},
+"small-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 3,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 540698,
+"gdp": 752234008,
+"output.real": 672555487.038,
+"population": 1921711,
+"t": 1
+},
+{
+"employed": 725442,
+"gdp": 822628071,
+"output.real": 670389440.444,
+"population": 1939915,
+"t": 12
+},
+{
+"employed": 834943,
+"gdp": 1059131643,
+"output.real": 977831037.394,
+"population": 1963149,
+"t": 24
+},
+{
+"employed": 864802,
+"gdp": 1045162711,
+"output.real": 1094953850.139,
+"population": 1988451,
+"t": 36
+},
+{
+"employed": 952098,
+"gdp": 1216310496,
+"output.real": 1299715743.782,
+"population": 2013158,
+"t": 48
+},
+{
+"employed": 983217,
+"gdp": 1408841376,
+"output.real": 1455802695.406,
+"population": 2037589,
+"t": 60
+},
+{
+"employed": 983498,
+"gdp": 1428253011,
+"output.real": 1504900317.3639998,
+"population": 2059774,
+"t": 72
+},
+{
+"employed": 965321,
+"gdp": 1695622592,
+"output.real": 1704092801.752,
+"population": 2081803,
+"t": 84
+},
+{
+"employed": 991875,
+"gdp": 1835304635,
+"output.real": 1711126739.1139998,
+"population": 2103977,
+"t": 96
+},
+{
+"employed": 989496,
+"gdp": 1903534349,
+"output.real": 1790762533.814,
+"population": 2126586,
+"t": 108
+},
+{
+"employed": 1005366,
+"gdp": 1960068282,
+"output.real": 1622508562.1839998,
+"population": 2148559,
+"t": 120
+},
+{
+"employed": 1021549,
+"gdp": 1994314328,
+"output.real": 1630577230.8899999,
+"population": 2169742,
+"t": 132
+},
+{
+"employed": 1036196,
+"gdp": 2165349906,
+"output.real": 1772370832.882,
+"population": 2189933,
+"t": 144
+},
+{
+"employed": 1041553,
+"gdp": 2247366862,
+"output.real": 1632557617.7319999,
+"population": 2210885,
+"t": 156
+},
+{
+"employed": 1046092,
+"gdp": 2450760316,
+"output.real": 1839039540.8379998,
+"population": 2231951,
+"t": 168
+},
+{
+"employed": 1053576,
+"gdp": 2663933732,
+"output.real": 1947908654.2979999,
+"population": 2252225,
+"t": 180
+},
+{
+"employed": 1057991,
+"gdp": 2772629157,
+"output.real": 1915055584.2059999,
+"population": 2270748,
+"t": 192
+},
+{
+"employed": 1054856,
+"gdp": 2880761954,
+"output.real": 1911853211.112,
+"population": 2290127,
+"t": 204
+},
+{
+"employed": 1054501,
+"gdp": 2960785949,
+"output.real": 1773839776.1759999,
+"population": 2309478,
+"t": 216
+},
+{
+"employed": 1077424,
+"gdp": 3197934056,
+"output.real": 1802701205.23,
+"population": 2332258,
+"t": 228
+},
+{
+"employed": 1058456,
+"gdp": 3330964773,
+"output.real": 1732986926.802,
+"population": 2357617,
+"t": 240
+},
+{
+"employed": 1068575,
+"gdp": 3145638500,
+"output.real": 1691382683.568,
+"population": 2383186,
+"t": 252
+},
+{
+"employed": 1075763,
+"gdp": 3106635279,
+"output.real": 1748424779.658,
+"population": 2408059,
+"t": 264
+},
+{
+"employed": 1075440,
+"gdp": 3199073540,
+"output.real": 1705610898.39,
+"population": 2431945,
+"t": 276
+},
+{
+"employed": 1131921,
+"gdp": 3664524750,
+"output.real": 2118055568.4980001,
+"population": 2456155,
+"t": 288
+},
+{
+"employed": 1111597,
+"gdp": 3425612680,
+"output.real": 1856585474.26,
+"population": 2477954,
+"t": 300
+},
+{
+"employed": 1077807,
+"gdp": 3351846389,
+"output.real": 1625092390.515,
+"population": 2500787,
+"t": 312
+},
+{
+"employed": 1160511,
+"gdp": 3517472155,
+"output.real": 1892561510.0429997,
+"population": 2521738,
+"t": 324
+},
+{
+"employed": 1135676,
+"gdp": 3555886412,
+"output.real": 1895248999.024,
+"population": 2544682,
+"t": 336
+},
+{
+"employed": 1192440,
+"gdp": 3929797170,
+"output.real": 2031657002.7440002,
+"population": 2566626,
+"t": 348
+},
+{
+"employed": 1095164,
+"gdp": 3380159112,
+"output.real": 1601638168.0439997,
+"population": 2587587,
+"t": 360
+},
+{
+"employed": 1171594,
+"gdp": 3963548820,
+"output.real": 2044577514.842,
+"population": 2608586,
+"t": 372
+},
+{
+"employed": 1158599,
+"gdp": 3854478975,
+"output.real": 1848380138.504,
+"population": 2628569,
+"t": 384
+},
+{
+"employed": 1183667,
+"gdp": 3901860669,
+"output.real": 1964289862.575,
+"population": 2648455,
+"t": 396
+},
+{
+"employed": 1149046,
+"gdp": 3554173203,
+"output.real": 1798016594.617,
+"population": 2668977,
+"t": 408
+},
+{
+"employed": 1129770,
+"gdp": 3571559545,
+"output.real": 1798133031.758,
+"population": 2687711,
+"t": 420
+},
+{
+"employed": 1232682,
+"gdp": 4160933468,
+"output.real": 2060099740.472,
+"population": 2706265,
+"t": 432
+},
+{
+"employed": 1196227,
+"gdp": 3865837771,
+"output.real": 1969108772.316,
+"population": 2725616,
+"t": 444
+},
+{
+"employed": 1143592,
+"gdp": 3650478667,
+"output.real": 1840678391.828,
+"population": 2745386,
+"t": 456
+},
+{
+"employed": 1230121,
+"gdp": 4056491591,
+"output.real": 2095512839.624,
+"population": 2765418,
+"t": 468
+},
+{
+"employed": 1178531,
+"gdp": 3844969648,
+"output.real": 1872121590.6690001,
+"population": 2785251,
+"t": 480
+},
+{
+"employed": 1222297,
+"gdp": 4126656264,
+"output.real": 2133475056.48,
+"population": 2805137,
+"t": 492
+}
+],
+"digest": "2cc5bec4e1bce39e4e30d9c06b479f4551127b8c4abe9e07cfbd04e356a55e6c",
+"from": "kf2-off-full-small-s1",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 171.943430197497,
+"money": {
+"jobless": 6,
+"owners": 5
+},
+"pledge_food_kept": 0,
+"population": 2817822,
+"power_all_dark": 14,
+"power_all_n": 2000,
+"power_all_sum": 1971.622423433068,
+"power_bought": 717404239,
+"power_dark": {
+"engineers": 18,
+"general": 14,
+"jobless": 14,
+"owners": 2
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1996,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1967.7108334310833,
+"general": 1971.7037115188832,
+"jobless": 1967.6871991884043,
+"owners": 1498.2105537454938
+},
+"real_gdp": 2271366178.6337724,
+"short": {
+"engineers": 48,
+"general": 48,
+"jobless": 30,
+"owners": 51
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.08072239556341887,
+"write_off": 1099534
+},
+"turns": 500
+},
+"small-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 4,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 526149,
+"gdp": 721741137,
+"output.real": 636628875.704,
+"population": 1921742,
+"t": 1
+},
+{
+"employed": 680301,
+"gdp": 764355933,
+"output.real": 631053261.072,
+"population": 1939453,
+"t": 12
+},
+{
+"employed": 824496,
+"gdp": 1018589559,
+"output.real": 922803348.244,
+"population": 1960969,
+"t": 24
+},
+{
+"employed": 906512,
+"gdp": 1143977897,
+"output.real": 1092560956.362,
+"population": 1982580,
+"t": 36
+},
+{
+"employed": 956670,
+"gdp": 1234923793,
+"output.real": 1206026525.6799998,
+"population": 2004166,
+"t": 48
+},
+{
+"employed": 944387,
+"gdp": 1326963126,
+"output.real": 1305901402.352,
+"population": 2026001,
+"t": 60
+},
+{
+"employed": 953610,
+"gdp": 1504586011,
+"output.real": 1434415388.588,
+"population": 2049868,
+"t": 72
+},
+{
+"employed": 969399,
+"gdp": 1546159092,
+"output.real": 1456002853.4680002,
+"population": 2074835,
+"t": 84
+},
+{
+"employed": 1008183,
+"gdp": 1624392525,
+"output.real": 1516614240.4620001,
+"population": 2101259,
+"t": 96
+},
+{
+"employed": 1015247,
+"gdp": 1732898995,
+"output.real": 1547416021.314,
+"population": 2126465,
+"t": 108
+},
+{
+"employed": 1006182,
+"gdp": 1798696011,
+"output.real": 1632390106.5740001,
+"population": 2153385,
+"t": 120
+},
+{
+"employed": 1031809,
+"gdp": 1950508617,
+"output.real": 1620628415.356,
+"population": 2181114,
+"t": 132
+},
+{
+"employed": 1048411,
+"gdp": 2244613740,
+"output.real": 1884972256.094,
+"population": 2208754,
+"t": 144
+},
+{
+"employed": 1056351,
+"gdp": 2212001857,
+"output.real": 1691635276.08,
+"population": 2234211,
+"t": 156
+},
+{
+"employed": 1063053,
+"gdp": 2327688946,
+"output.real": 1828392096.9999998,
+"population": 2258022,
+"t": 168
+},
+{
+"employed": 1056316,
+"gdp": 2083134512,
+"output.real": 1658119048.206,
+"population": 2284802,
+"t": 180
+},
+{
+"employed": 1073850,
+"gdp": 2319442095,
+"output.real": 1748102851.03,
+"population": 2312955,
+"t": 192
+},
+{
+"employed": 1085387,
+"gdp": 2497486256,
+"output.real": 1871313805.93,
+"population": 2341210,
+"t": 204
+},
+{
+"employed": 1089160,
+"gdp": 2592799600,
+"output.real": 1838889788.508,
+"population": 2368479,
+"t": 216
+},
+{
+"employed": 1053070,
+"gdp": 2402619168,
+"output.real": 1586263187.776,
+"population": 2395909,
+"t": 228
+},
+{
+"employed": 1033879,
+"gdp": 2391840245,
+"output.real": 1564448522.616,
+"population": 2423322,
+"t": 240
+},
+{
+"employed": 1028004,
+"gdp": 2722001577,
+"output.real": 1648313439.324,
+"population": 2452931,
+"t": 252
+},
+{
+"employed": 1107205,
+"gdp": 2812409669,
+"output.real": 1721642003.1920002,
+"population": 2481819,
+"t": 264
+},
+{
+"employed": 1099959,
+"gdp": 2508514755,
+"output.real": 1656582687.152,
+"population": 2510903,
+"t": 276
+},
+{
+"employed": 1107430,
+"gdp": 2939476234,
+"output.real": 1701441770.572,
+"population": 2539775,
+"t": 288
+},
+{
+"employed": 1186884,
+"gdp": 3378365731,
+"output.real": 1970710041.616,
+"population": 2568149,
+"t": 300
+},
+{
+"employed": 1195468,
+"gdp": 3245402658,
+"output.real": 1955290279.1200001,
+"population": 2596001,
+"t": 312
+},
+{
+"employed": 1170500,
+"gdp": 3388225356,
+"output.real": 1938927169.308,
+"population": 2624291,
+"t": 324
+},
+{
+"employed": 1200952,
+"gdp": 3131745754,
+"output.real": 1799938452.412,
+"population": 2652355,
+"t": 336
+},
+{
+"employed": 1256443,
+"gdp": 3500739241,
+"output.real": 2029738304.26,
+"population": 2680437,
+"t": 348
+},
+{
+"employed": 1182425,
+"gdp": 3088999218,
+"output.real": 1822070623.308,
+"population": 2705704,
+"t": 360
+},
+{
+"employed": 1176124,
+"gdp": 3177074694,
+"output.real": 1838763555.488,
+"population": 2732838,
+"t": 372
+},
+{
+"employed": 1223571,
+"gdp": 3374763354,
+"output.real": 1993878814.464,
+"population": 2760938,
+"t": 384
+},
+{
+"employed": 1207396,
+"gdp": 3139465076,
+"output.real": 1838264552.0479999,
+"population": 2789140,
+"t": 396
+},
+{
+"employed": 1171681,
+"gdp": 2935132599,
+"output.real": 1674859658.5479999,
+"population": 2817822,
+"t": 408
+},
+{
+"employed": 1176862,
+"gdp": 3062343021,
+"output.real": 1767884190.0440001,
+"population": 2846064,
+"t": 420
+},
+{
+"employed": 1335348,
+"gdp": 3759127426,
+"output.real": 2203000643.204,
+"population": 2874243,
+"t": 432
+},
+{
+"employed": 1268231,
+"gdp": 3437042628,
+"output.real": 2001321360.702,
+"population": 2902214,
+"t": 444
+},
+{
+"employed": 1219803,
+"gdp": 3186014826,
+"output.real": 1914219505.592,
+"population": 2930420,
+"t": 456
+},
+{
+"employed": 1244967,
+"gdp": 3259951437,
+"output.real": 1945765928.028,
+"population": 2956460,
+"t": 468
+},
+{
+"employed": 1207086,
+"gdp": 3098985003,
+"output.real": 1826631682.684,
+"population": 2983713,
+"t": 480
+},
+{
+"employed": 1211745,
+"gdp": 3226624648,
+"output.real": 1903602605.948,
+"population": 3012241,
+"t": 492
+}
+],
+"digest": "c219a7c9cc1ddc8b60bbf8b6aaf9d0364b8a6ff9867cdc5336b0df40c3ee1aae",
+"from": "kf2-off-full-small-s2",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 162.68356935705538,
+"money": {
+"jobless": 3,
+"owners": 8
+},
+"pledge_food_kept": 0,
+"population": 3031448,
+"power_all_dark": 0,
+"power_all_n": 2000,
+"power_all_sum": 1999.1873475581226,
+"power_bought": 750916620,
+"power_dark": {
+"engineers": 4
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1994,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1995.2785311418625,
+"general": 1999.2779209961998,
+"jobless": 1993.2840188694038,
+"owners": 1498.5497771386226
+},
+"real_gdp": 2070432279.573773,
+"short": {
+"engineers": 20,
+"general": 19,
+"jobless": 15,
+"owners": 27
+},
+"starved": 19,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 19
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.08666999229105624,
+"write_off": 25794003
+},
+"turns": 500
+},
+"small-s3": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 0,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 3,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 576698,
+"gdp": 776051145,
+"output.real": 687684048.3199999,
+"population": 1921736,
+"t": 1
+},
+{
+"employed": 757008,
+"gdp": 810302008,
+"output.real": 626299590.5320001,
+"population": 1938386,
+"t": 12
+},
+{
+"employed": 843934,
+"gdp": 1048944389,
+"output.real": 961772564.736,
+"population": 1961846,
+"t": 24
+},
+{
+"employed": 945203,
+"gdp": 1225803683,
+"output.real": 1124562829.164,
+"population": 1986813,
+"t": 36
+},
+{
+"employed": 967188,
+"gdp": 1243307425,
+"output.real": 1199641447.4520001,
+"population": 2013700,
+"t": 48
+},
+{
+"employed": 995130,
+"gdp": 1457278904,
+"output.real": 1336494571.8839998,
+"population": 2040641,
+"t": 60
+},
+{
+"employed": 1003826,
+"gdp": 1465146041,
+"output.real": 1349296962.564,
+"population": 2068268,
+"t": 72
+},
+{
+"employed": 1011916,
+"gdp": 1537344157,
+"output.real": 1434364079.328,
+"population": 2095526,
+"t": 84
+},
+{
+"employed": 1020367,
+"gdp": 1650466825,
+"output.real": 1401865026.0920002,
+"population": 2122745,
+"t": 96
+},
+{
+"employed": 1030390,
+"gdp": 1771807951,
+"output.real": 1482042435.272,
+"population": 2149233,
+"t": 108
+},
+{
+"employed": 1030487,
+"gdp": 1895626866,
+"output.real": 1465550839.81,
+"population": 2175346,
+"t": 120
+},
+{
+"employed": 1048507,
+"gdp": 2143997237,
+"output.real": 1649223802.078,
+"population": 2202381,
+"t": 132
+},
+{
+"employed": 1045519,
+"gdp": 2062158695,
+"output.real": 1533426964.976,
+"population": 2229451,
+"t": 144
+},
+{
+"employed": 1066032,
+"gdp": 2261645712,
+"output.real": 1681662336.208,
+"population": 2257511,
+"t": 156
+},
+{
+"employed": 1076483,
+"gdp": 2090065065,
+"output.real": 1522706376.096,
+"population": 2285423,
+"t": 168
+},
+{
+"employed": 1067254,
+"gdp": 2455575826,
+"output.real": 1670818952.192,
+"population": 2313762,
+"t": 180
+},
+{
+"employed": 1079041,
+"gdp": 2659960138,
+"output.real": 1812753477.3079998,
+"population": 2341512,
+"t": 192
+},
+{
+"employed": 1095268,
+"gdp": 2831869199,
+"output.real": 1818931607.782,
+"population": 2368487,
+"t": 204
+},
+{
+"employed": 1110640,
+"gdp": 2873018344,
+"output.real": 1879023644.06,
+"population": 2397004,
+"t": 216
+},
+{
+"employed": 1084749,
+"gdp": 2771207951,
+"output.real": 1810036938.0679998,
+"population": 2426555,
+"t": 228
+},
+{
+"employed": 1073334,
+"gdp": 2623792511,
+"output.real": 1645364305.376,
+"population": 2456513,
+"t": 240
+},
+{
+"employed": 1103148,
+"gdp": 2740537667,
+"output.real": 1658457116.412,
+"population": 2486026,
+"t": 252
+},
+{
+"employed": 1137461,
+"gdp": 2895725630,
+"output.real": 1727216158.5760002,
+"population": 2514027,
+"t": 264
+},
+{
+"employed": 1142066,
+"gdp": 2984920086,
+"output.real": 1799523936.6160002,
+"population": 2543205,
+"t": 276
+},
+{
+"employed": 1133333,
+"gdp": 3007646184,
+"output.real": 1796371507.596,
+"population": 2572382,
+"t": 288
+},
+{
+"employed": 1143983,
+"gdp": 2957243809,
+"output.real": 1865092072.3240001,
+"population": 2601557,
+"t": 300
+},
+{
+"employed": 1180110,
+"gdp": 3063740693,
+"output.real": 1863160705.408,
+"population": 2630476,
+"t": 312
+},
+{
+"employed": 1177669,
+"gdp": 3148761149,
+"output.real": 1881179725.276,
+"population": 2659245,
+"t": 324
+},
+{
+"employed": 1201465,
+"gdp": 3012873394,
+"output.real": 1865358207.335,
+"population": 2687895,
+"t": 336
+},
+{
+"employed": 1221482,
+"gdp": 3331929966,
+"output.real": 1995164773.44,
+"population": 2716233,
+"t": 348
+},
+{
+"employed": 1201657,
+"gdp": 3196226334,
+"output.real": 1879870997.668,
+"population": 2744402,
+"t": 360
+},
+{
+"employed": 1175810,
+"gdp": 3085844957,
+"output.real": 1837158691.9039998,
+"population": 2773430,
+"t": 372
+},
+{
+"employed": 1197556,
+"gdp": 3161877080,
+"output.real": 1909364615.3799999,
+"population": 2803231,
+"t": 384
+},
+{
+"employed": 1209211,
+"gdp": 3077895365,
+"output.real": 1811144675.984,
+"population": 2832681,
+"t": 396
+},
+{
+"employed": 1324836,
+"gdp": 3648672182,
+"output.real": 2265709747.276,
+"population": 2861888,
+"t": 408
+},
+{
+"employed": 1266582,
+"gdp": 3425693245,
+"output.real": 2099294085.612,
+"population": 2890725,
+"t": 420
+},
+{
+"employed": 1241890,
+"gdp": 3013818055,
+"output.real": 1885278593.2680001,
+"population": 2919354,
+"t": 432
+},
+{
+"employed": 1327352,
+"gdp": 3773265798,
+"output.real": 2138266125.248,
+"population": 2947951,
+"t": 444
+},
+{
+"employed": 1347706,
+"gdp": 3672604459,
+"output.real": 2240435033.2520003,
+"population": 2974699,
+"t": 456
+},
+{
+"employed": 1324344,
+"gdp": 3704614760,
+"output.real": 2126283461.58,
+"population": 3001496,
+"t": 468
+},
+{
+"employed": 1368281,
+"gdp": 4083697544,
+"output.real": 2310350880.936,
+"population": 3028703,
+"t": 480
+},
+{
+"employed": 1335104,
+"gdp": 3867076807,
+"output.real": 2128727354.756,
+"population": 3054179,
+"t": 492
+}
+],
+"digest": "adebe1b038bf793ebd0328410a6ae77e8b2385b6f1a64bf0dc68db2d81e7de1c",
+"from": "kf2-off-full-small-s3",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"3",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 174.9600750063651,
+"money": {
+"jobless": 1
+},
+"pledge_food_kept": 0,
+"population": 3072558,
+"power_all_dark": 0,
+"power_all_n": 2000,
+"power_all_sum": 1998.5918855428883,
+"power_bought": 667646158,
+"power_dark": {
+"engineers": 4
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1996,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1994.689279957141,
+"general": 1998.6709615973373,
+"jobless": 1994.908015883356,
+"owners": 1498.7287059504013
+},
+"real_gdp": 2036480202.5502155,
+"short": {
+"engineers": 16,
+"general": 16,
+"jobless": 13,
+"owners": 15
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.07939814037865506,
+"write_off": 0
+},
+"turns": 500
+},
+"small-s4": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 3,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 554337,
+"gdp": 768713912,
+"output.real": 685147281.37,
+"population": 1921715,
+"t": 1
+},
+{
+"employed": 591338,
+"gdp": 787159894,
+"output.real": 629893178.149,
+"population": 1938037,
+"t": 12
+},
+{
+"employed": 819432,
+"gdp": 949303351,
+"output.real": 892887467.9489999,
+"population": 1960565,
+"t": 24
+},
+{
+"employed": 939803,
+"gdp": 1159271656,
+"output.real": 1134019345.0370002,
+"population": 1984131,
+"t": 36
+},
+{
+"employed": 969833,
+"gdp": 1189407834,
+"output.real": 1155052529.979,
+"population": 2007906,
+"t": 48
+},
+{
+"employed": 994508,
+"gdp": 1367978695,
+"output.real": 1333959417.0779998,
+"population": 2034493,
+"t": 60
+},
+{
+"employed": 1000346,
+"gdp": 1350770048,
+"output.real": 1246955589.605,
+"population": 2062100,
+"t": 72
+},
+{
+"employed": 983342,
+"gdp": 1457695777,
+"output.real": 1356871315.6399999,
+"population": 2088844,
+"t": 84
+},
+{
+"employed": 975965,
+"gdp": 1532880346,
+"output.real": 1363438862.896,
+"population": 2116142,
+"t": 96
+},
+{
+"employed": 990380,
+"gdp": 1601544149,
+"output.real": 1471680266.0679998,
+"population": 2143793,
+"t": 108
+},
+{
+"employed": 996155,
+"gdp": 1653880798,
+"output.real": 1487491998.4359999,
+"population": 2169821,
+"t": 120
+},
+{
+"employed": 1045883,
+"gdp": 1892165831,
+"output.real": 1574941058.792,
+"population": 2195053,
+"t": 132
+},
+{
+"employed": 1059915,
+"gdp": 2201715241,
+"output.real": 1751269056.719,
+"population": 2219845,
+"t": 144
+},
+{
+"employed": 1068509,
+"gdp": 2205586768,
+"output.real": 1774293313.901,
+"population": 2243267,
+"t": 156
+},
+{
+"employed": 1077124,
+"gdp": 2399469685,
+"output.real": 1881922664.9189997,
+"population": 2267708,
+"t": 168
+},
+{
+"employed": 1086230,
+"gdp": 2653918652,
+"output.real": 2054914500.717,
+"population": 2293124,
+"t": 180
+},
+{
+"employed": 1071424,
+"gdp": 2524861788,
+"output.real": 1835879163.0059998,
+"population": 2317972,
+"t": 192
+},
+{
+"employed": 1073220,
+"gdp": 2893309897,
+"output.real": 1903441510.0879998,
+"population": 2342568,
+"t": 204
+},
+{
+"employed": 1068469,
+"gdp": 2896267525,
+"output.real": 1792766536.4899998,
+"population": 2368341,
+"t": 216
+},
+{
+"employed": 1094497,
+"gdp": 3062682601,
+"output.real": 1893503196.894,
+"population": 2394440,
+"t": 228
+},
+{
+"employed": 1080199,
+"gdp": 2936800866,
+"output.real": 1784491646.102,
+"population": 2420700,
+"t": 240
+},
+{
+"employed": 1146288,
+"gdp": 3013565748,
+"output.real": 1855255704.614,
+"population": 2446349,
+"t": 252
+},
+{
+"employed": 1114287,
+"gdp": 2843937594,
+"output.real": 1696814954.988,
+"population": 2472023,
+"t": 264
+},
+{
+"employed": 1176630,
+"gdp": 3161372489,
+"output.real": 1798512485.272,
+"population": 2498128,
+"t": 276
+},
+{
+"employed": 1185584,
+"gdp": 3352914119,
+"output.real": 1833695766.26,
+"population": 2523967,
+"t": 288
+},
+{
+"employed": 1182005,
+"gdp": 3531923028,
+"output.real": 1934154949.2129998,
+"population": 2548519,
+"t": 300
+},
+{
+"employed": 1146545,
+"gdp": 3219856542,
+"output.real": 1887923309.024,
+"population": 2575183,
+"t": 312
+},
+{
+"employed": 1134622,
+"gdp": 3058679617,
+"output.real": 1773071214.874,
+"population": 2601734,
+"t": 324
+},
+{
+"employed": 1208651,
+"gdp": 3264556711,
+"output.real": 2036927600.187,
+"population": 2627308,
+"t": 336
+},
+{
+"employed": 1220781,
+"gdp": 3611469748,
+"output.real": 2085935762.719,
+"population": 2651821,
+"t": 348
+},
+{
+"employed": 1191939,
+"gdp": 3614217703,
+"output.real": 1928568252.2099998,
+"population": 2674721,
+"t": 360
+},
+{
+"employed": 1214274,
+"gdp": 3933637640,
+"output.real": 2094250438.5059998,
+"population": 2699061,
+"t": 372
+},
+{
+"employed": 1190615,
+"gdp": 3776240500,
+"output.real": 1938360144.78,
+"population": 2723512,
+"t": 384
+},
+{
+"employed": 1200932,
+"gdp": 3778422992,
+"output.real": 1992117201.632,
+"population": 2746114,
+"t": 396
+},
+{
+"employed": 1192198,
+"gdp": 3757362565,
+"output.real": 1967874982.272,
+"population": 2770092,
+"t": 408
+},
+{
+"employed": 1215931,
+"gdp": 3744884061,
+"output.real": 2087689430.44,
+"population": 2794717,
+"t": 420
+},
+{
+"employed": 1273149,
+"gdp": 4056928973,
+"output.real": 2262536713.122,
+"population": 2818625,
+"t": 432
+},
+{
+"employed": 1255540,
+"gdp": 3755265118,
+"output.real": 2157898457.066,
+"population": 2842853,
+"t": 444
+},
+{
+"employed": 1235854,
+"gdp": 3702456920,
+"output.real": 2056820398.38,
+"population": 2866836,
+"t": 456
+},
+{
+"employed": 1250874,
+"gdp": 3702356794,
+"output.real": 2088355705.0600002,
+"population": 2890267,
+"t": 468
+},
+{
+"employed": 1289081,
+"gdp": 3889331943,
+"output.real": 2174945279.24,
+"population": 2913213,
+"t": 480
+},
+{
+"employed": 1348819,
+"gdp": 4416218721,
+"output.real": 2529764976.99,
+"population": 2935574,
+"t": 492
+}
+],
+"digest": "919de71354f1258d2f7daa281be9ea6712ef8bbe56aecb3707e58199ae121d56",
+"from": "kf2-off-full-small-s4",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"4",
+"--turns",
+"500"
+],
+"arm": "off",
+"cpi_mean": 193.1309581423298,
+"money": {
+"jobless": 5
+},
+"pledge_food_kept": 0,
+"population": 2948947,
+"power_all_dark": 0,
+"power_all_n": 2000,
+"power_all_sum": 1999.920370068353,
+"power_bought": 657237060,
+"power_dark": {
+"engineers": 4
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1992,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1996.0,
+"general": 2000.0,
+"jobless": 1992.0,
+"owners": 1500.0
+},
+"real_gdp": 2103072857.7442853,
+"short": {
+"engineers": 42,
+"general": 39,
+"jobless": 28,
+"owners": 40
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.0794,
+"write_off": 322924974
+},
+"turns": 500
+},
+"war-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 0,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 8,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 1685302,
+"gdp": 2288607442,
+"output.real": 2035628165.0019999,
+"population": 5765240,
+"t": 1
+},
+{
+"employed": 2293236,
+"gdp": 2547896307,
+"output.real": 1993365742.6860003,
+"population": 5817019,
+"t": 12
+},
+{
+"employed": 2533669,
+"gdp": 2883683100,
+"output.real": 2570677982.754,
+"population": 5878829,
+"t": 24
+},
+{
+"employed": 2731823,
+"gdp": 3263477538,
+"output.real": 3157100006.2219996,
+"population": 5947906,
+"t": 36
+},
+{
+"employed": 2830402,
+"gdp": 3445224509,
+"output.real": 3361830488.9740005,
+"population": 6020162,
+"t": 48
+},
+{
+"employed": 2902174,
+"gdp": 3800592571,
+"output.real": 3742844968.542,
+"population": 6093747,
+"t": 60
+},
+{
+"employed": 2896881,
+"gdp": 3924173939,
+"output.real": 3711933857.315,
+"population": 6172063,
+"t": 72
+},
+{
+"employed": 2886223,
+"gdp": 3942299949,
+"output.real": 3697834307.064,
+"population": 6246511,
+"t": 84
+},
+{
+"employed": 2942351,
+"gdp": 4405008755,
+"output.real": 4206310731.7000003,
+"population": 6320272,
+"t": 96
+},
+{
+"employed": 2968277,
+"gdp": 4740026451,
+"output.real": 4401180569.337999,
+"population": 6404796,
+"t": 108
+},
+{
+"employed": 2992871,
+"gdp": 4941817327,
+"output.real": 4685123246.0060005,
+"population": 6487368,
+"t": 120
+},
+{
+"employed": 3049649,
+"gdp": 5029785442,
+"output.real": 4559680813.924001,
+"population": 6569438,
+"t": 132
+},
+{
+"employed": 3077974,
+"gdp": 5347166103,
+"output.real": 4969978118.952,
+"population": 6654570,
+"t": 144
+},
+{
+"employed": 3145301,
+"gdp": 5759321868,
+"output.real": 5057485828.916,
+"population": 6739309,
+"t": 156
+},
+{
+"employed": 3145886,
+"gdp": 6013696271,
+"output.real": 5379798315.877001,
+"population": 6825630,
+"t": 168
+},
+{
+"employed": 3175071,
+"gdp": 6105782299,
+"output.real": 5381695147.794001,
+"population": 6911198,
+"t": 180
+},
+{
+"employed": 3235504,
+"gdp": 6423389483,
+"output.real": 5650306096.216,
+"population": 6997130,
+"t": 192
+},
+{
+"employed": 3254199,
+"gdp": 6670317598,
+"output.real": 5912704500.84,
+"population": 7081633,
+"t": 204
+},
+{
+"employed": 3297960,
+"gdp": 6900057908,
+"output.real": 5840150258.767001,
+"population": 7167082,
+"t": 216
+},
+{
+"employed": 3283157,
+"gdp": 7114168669,
+"output.real": 5850419362.585001,
+"population": 7253852,
+"t": 228
+},
+{
+"employed": 3311803,
+"gdp": 6983422765,
+"output.real": 5866283028.326,
+"population": 7339200,
+"t": 240
+},
+{
+"employed": 3319003,
+"gdp": 6836412175,
+"output.real": 5498234469.436998,
+"population": 7425192,
+"t": 252
+},
+{
+"employed": 3301157,
+"gdp": 6674392539,
+"output.real": 5346804644.009999,
+"population": 7508894,
+"t": 264
+},
+{
+"employed": 3328960,
+"gdp": 6924421284,
+"output.real": 5497459562.453,
+"population": 7593645,
+"t": 276
+},
+{
+"employed": 3208369,
+"gdp": 6862137296,
+"output.real": 5116651039.431,
+"population": 7679871,
+"t": 288
+},
+{
+"employed": 3333832,
+"gdp": 7363264418,
+"output.real": 5766745999.688999,
+"population": 7767712,
+"t": 300
+}
+],
+"digest": "98c562b11b601f6a22015d52a607d290dd4c8b99e652fd3d2e2a4c3d9f96fd61",
+"from": "kf2-off-full-war-s1",
+"keep": {
+"args": [
+"--scenario",
+"war",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 128.6313327593814,
+"money": {
+"jobless": 6
+},
+"pledge_food_kept": 0,
+"population": 7753004,
+"power_all_dark": 5,
+"power_all_n": 3600,
+"power_all_sum": 3587.8355768219008,
+"power_bought": 1175179393,
+"power_dark": {
+"engineers": 17,
+"general": 5,
+"jobless": 5,
+"owners": 5
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 3600,
+"general": 3600,
+"jobless": 3585,
+"owners": 2400
+},
+"power_sum": {
+"engineers": 3576.0973330938587,
+"general": 3588.0784933859686,
+"jobless": 3573.664678966543,
+"owners": 2388.9916973153104
+},
+"real_gdp": 5511128386.395097,
+"short": {
+"engineers": 38,
+"general": 37,
+"jobless": 40,
+"owners": 31
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 3600,
+"unaffordable_sum": 0.23839070189327533,
+"write_off": 323315
+},
+"turns": 300
+},
+"war-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 0,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 5,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 1708957,
+"gdp": 2294081911,
+"output.real": 2031168793.1739998,
+"population": 5765178,
+"t": 1
+},
+{
+"employed": 2296359,
+"gdp": 2505897234,
+"output.real": 1948606758.2649999,
+"population": 5815990,
+"t": 12
+},
+{
+"employed": 2521908,
+"gdp": 2804446969,
+"output.real": 2520230472.642,
+"population": 5879688,
+"t": 24
+},
+{
+"employed": 2776112,
+"gdp": 3406959716,
+"output.real": 3268836912.681,
+"population": 5947631,
+"t": 36
+},
+{
+"employed": 2870241,
+"gdp": 3723652870,
+"output.real": 3607152378.855001,
+"population": 6015444,
+"t": 48
+},
+{
+"employed": 2898395,
+"gdp": 3882087150,
+"output.real": 3727069352.0969996,
+"population": 6085946,
+"t": 60
+},
+{
+"employed": 2928455,
+"gdp": 4263059671,
+"output.real": 3995236659.8620005,
+"population": 6161610,
+"t": 72
+},
+{
+"employed": 2883734,
+"gdp": 4472845594,
+"output.real": 4147152126.0769997,
+"population": 6230938,
+"t": 84
+},
+{
+"employed": 2952079,
+"gdp": 4878819834,
+"output.real": 4453043881.3220005,
+"population": 6306601,
+"t": 96
+},
+{
+"employed": 2991348,
+"gdp": 5204930031,
+"output.real": 4693775186.838,
+"population": 6383153,
+"t": 108
+},
+{
+"employed": 3024210,
+"gdp": 5689490140,
+"output.real": 4895573996.686,
+"population": 6459504,
+"t": 120
+},
+{
+"employed": 3074793,
+"gdp": 6146964174,
+"output.real": 5098532936.958,
+"population": 6534367,
+"t": 132
+},
+{
+"employed": 3094183,
+"gdp": 6419087911,
+"output.real": 5411300708.943999,
+"population": 6615500,
+"t": 144
+},
+{
+"employed": 3116876,
+"gdp": 6809684346,
+"output.real": 5493449642.283,
+"population": 6698123,
+"t": 156
+},
+{
+"employed": 3167326,
+"gdp": 7043076099,
+"output.real": 5511230251.986,
+"population": 6781789,
+"t": 168
+},
+{
+"employed": 3206205,
+"gdp": 7215111689,
+"output.real": 5781909860.03,
+"population": 6865872,
+"t": 180
+},
+{
+"employed": 3251233,
+"gdp": 7555527633,
+"output.real": 5781458204.828,
+"population": 6948922,
+"t": 192
+},
+{
+"employed": 3219353,
+"gdp": 7503409073,
+"output.real": 5468463292.957001,
+"population": 7030241,
+"t": 204
+},
+{
+"employed": 3288146,
+"gdp": 7761660306,
+"output.real": 5585976993.777,
+"population": 7115626,
+"t": 216
+},
+{
+"employed": 3226819,
+"gdp": 8133457023,
+"output.real": 5458852264.6779995,
+"population": 7202435,
+"t": 228
+},
+{
+"employed": 3351511,
+"gdp": 8673890828,
+"output.real": 5794582228.804,
+"population": 7289791,
+"t": 240
+},
+{
+"employed": 3347903,
+"gdp": 8704372766,
+"output.real": 5737524237.299,
+"population": 7376239,
+"t": 252
+},
+{
+"employed": 3367592,
+"gdp": 8515770070,
+"output.real": 5462318765.591999,
+"population": 7462876,
+"t": 264
+},
+{
+"employed": 3332075,
+"gdp": 8436849754,
+"output.real": 5523222803.616,
+"population": 7546130,
+"t": 276
+},
+{
+"employed": 3461131,
+"gdp": 9152704115,
+"output.real": 5904842323.536,
+"population": 7624742,
+"t": 288
+},
+{
+"employed": 3514830,
+"gdp": 9840000273,
+"output.real": 6100265300.606999,
+"population": 7703101,
+"t": 300
+}
+],
+"digest": "f1b5f22ec345acb25b2d01a4f0a87318070b41c1e55157e589c104d446fc3e0f",
+"from": "kf2-off-full-war-s2",
+"keep": {
+"args": [
+"--scenario",
+"war",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "off",
+"cpi_mean": 157.53135263291637,
+"money": {
+"jobless": 5
+},
+"pledge_food_kept": 0,
+"population": 7697724,
+"power_all_dark": 2,
+"power_all_n": 3600,
+"power_all_sum": 3596.112021507842,
+"power_bought": 1149531377,
+"power_dark": {
+"engineers": 14,
+"general": 2,
+"jobless": 2,
+"owners": 1
+},
+"power_food_kept": 0,
+"power_n": {
+"engineers": 3600,
+"general": 3600,
+"jobless": 3586,
+"owners": 2400
+},
+"power_sum": {
+"engineers": 3584.3571521848994,
+"general": 3596.356899122428,
+"jobless": 3582.3380257854965,
+"owners": 2397.3339802811493
+},
+"real_gdp": 5843841072.884361,
+"short": {
+"engineers": 61,
+"general": 61,
+"jobless": 51,
+"owners": 43
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 3600,
+"unaffordable_sum": 0.23839070189327533,
+"write_off": 179872941
+},
+"turns": 300
+}
+},
+"v2on": {
+"independent-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 16,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 8892957,
+"gdp": 9894552646,
+"output.real": 7807199974.100998,
+"population": 24229437,
+"t": 12
+},
+{
+"employed": 10310600,
+"gdp": 12089284110,
+"output.real": 10533929242.661001,
+"population": 24475263,
+"t": 24
+},
+{
+"employed": 11314626,
+"gdp": 13565149768,
+"output.real": 12712778400.287003,
+"population": 24746619,
+"t": 36
+},
+{
+"employed": 12016899,
+"gdp": 15322770160,
+"output.real": 14760732660.729002,
+"population": 25039453,
+"t": 48
+},
+{
+"employed": 12160767,
+"gdp": 15788971418,
+"output.real": 15077846924.713001,
+"population": 25348219,
+"t": 60
+},
+{
+"employed": 12131463,
+"gdp": 16404017606,
+"output.real": 15492384718.673998,
+"population": 25666824,
+"t": 72
+},
+{
+"employed": 12207139,
+"gdp": 17542334741,
+"output.real": 16600865276.256004,
+"population": 25992388,
+"t": 84
+},
+{
+"employed": 12369151,
+"gdp": 18521741590,
+"output.real": 17403468969.615997,
+"population": 26315708,
+"t": 96
+},
+{
+"employed": 12524620,
+"gdp": 19511949470,
+"output.real": 18040561762.564,
+"population": 26633111,
+"t": 108
+},
+{
+"employed": 12706486,
+"gdp": 20609079104,
+"output.real": 19283235216.278996,
+"population": 26955300,
+"t": 120
+},
+{
+"employed": 12776444,
+"gdp": 21906215910,
+"output.real": 20129774040.148006,
+"population": 27275022,
+"t": 132
+},
+{
+"employed": 12884252,
+"gdp": 22701546720,
+"output.real": 20709497310.019005,
+"population": 27592915,
+"t": 144
+},
+{
+"employed": 13058645,
+"gdp": 24054467098,
+"output.real": 21664387749.136997,
+"population": 27911516,
+"t": 156
+},
+{
+"employed": 13162853,
+"gdp": 25301233651,
+"output.real": 22487895131.13099,
+"population": 28228875,
+"t": 168
+},
+{
+"employed": 13227420,
+"gdp": 26315548355,
+"output.real": 23228280591.760002,
+"population": 28544744,
+"t": 180
+},
+{
+"employed": 13184258,
+"gdp": 25822609942,
+"output.real": 22497945725.972996,
+"population": 28860488,
+"t": 192
+},
+{
+"employed": 13406583,
+"gdp": 27561859977,
+"output.real": 23122991270.992004,
+"population": 29181372,
+"t": 204
+},
+{
+"employed": 13443347,
+"gdp": 28488634496,
+"output.real": 23286623473.061005,
+"population": 29503336,
+"t": 216
+},
+{
+"employed": 13477375,
+"gdp": 28464730219,
+"output.real": 22754800766.572998,
+"population": 29827760,
+"t": 228
+},
+{
+"employed": 13564876,
+"gdp": 29669832714,
+"output.real": 22929156184.604008,
+"population": 30155943,
+"t": 240
+},
+{
+"employed": 13342208,
+"gdp": 28716643243,
+"output.real": 21637035469.732994,
+"population": 30483582,
+"t": 252
+},
+{
+"employed": 13387747,
+"gdp": 28578841518,
+"output.real": 21424606142.425003,
+"population": 30813425,
+"t": 264
+},
+{
+"employed": 13745739,
+"gdp": 29795608021,
+"output.real": 22209383134.038994,
+"population": 31144820,
+"t": 276
+},
+{
+"employed": 13860251,
+"gdp": 30846788608,
+"output.real": 22514629810.767998,
+"population": 31471872,
+"t": 288
+},
+{
+"employed": 14120441,
+"gdp": 32607487066,
+"output.real": 23320454836.981003,
+"population": 31804021,
+"t": 300
+}
+],
+"digest": "6b6e96243b6209763c0888ebb8ca925d2dc00484efe485cd49b5d27daffb2cda",
+"from": "kf2-on-full-independent-s1",
+"keep": {
+"args": [
+"--scenario",
+"independent",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 129.18757408509,
+"money": {
+"jobless": 32
+},
+"pledge_food_kept": 470535097,
+"population": 31804021,
+"power_all_dark": 36,
+"power_all_n": 15000,
+"power_all_sum": 14942.337312143063,
+"power_bought": 4542673606,
+"power_dark": {
+"engineers": 86,
+"general": 36,
+"jobless": 36,
+"owners": 13
+},
+"power_food_kept": 3053593215,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14948,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14893.40489461653,
+"general": 14943.341133530206,
+"jobless": 14892.643163640072,
+"owners": 10172.81726170199
+},
+"real_gdp": 23530886179.975414,
+"short": {
+"engineers": 211,
+"general": 198,
+"jobless": 191,
+"owners": 194
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 351665438
+},
+"turns": 300
+},
+"independent-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 15,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 8608105,
+"gdp": 9603845046,
+"output.real": 7686364086.074001,
+"population": 24232795,
+"t": 12
+},
+{
+"employed": 10313545,
+"gdp": 11813306838,
+"output.real": 10244213115.529001,
+"population": 24500104,
+"t": 24
+},
+{
+"employed": 11206802,
+"gdp": 13581213329,
+"output.real": 12941404186.531002,
+"population": 24785662,
+"t": 36
+},
+{
+"employed": 11941494,
+"gdp": 14876522457,
+"output.real": 14394649086.718996,
+"population": 25086702,
+"t": 48
+},
+{
+"employed": 12052002,
+"gdp": 16016788362,
+"output.real": 15457440406.022995,
+"population": 25397986,
+"t": 60
+},
+{
+"employed": 12286056,
+"gdp": 17358314699,
+"output.real": 16764584532.578999,
+"population": 25719457,
+"t": 72
+},
+{
+"employed": 12285931,
+"gdp": 18267167433,
+"output.real": 17189406168.42,
+"population": 26042342,
+"t": 84
+},
+{
+"employed": 12391302,
+"gdp": 19011946386,
+"output.real": 17599765733.726997,
+"population": 26371366,
+"t": 96
+},
+{
+"employed": 12571531,
+"gdp": 20595946577,
+"output.real": 19089907249.804,
+"population": 26697192,
+"t": 108
+},
+{
+"employed": 12684059,
+"gdp": 21554056768,
+"output.real": 19865255459.886997,
+"population": 27018356,
+"t": 120
+},
+{
+"employed": 12794415,
+"gdp": 22990434289,
+"output.real": 20956405685.711998,
+"population": 27336068,
+"t": 132
+},
+{
+"employed": 12937206,
+"gdp": 23838123934,
+"output.real": 21193698694.861,
+"population": 27654384,
+"t": 144
+},
+{
+"employed": 13038646,
+"gdp": 25184901358,
+"output.real": 22040013806.070007,
+"population": 27970445,
+"t": 156
+},
+{
+"employed": 13187239,
+"gdp": 26775457241,
+"output.real": 23117256204.176,
+"population": 28289277,
+"t": 168
+},
+{
+"employed": 13293548,
+"gdp": 27674237717,
+"output.real": 23184765737.35,
+"population": 28606965,
+"t": 180
+},
+{
+"employed": 13360708,
+"gdp": 29115686980,
+"output.real": 24208907183.476006,
+"population": 28921247,
+"t": 192
+},
+{
+"employed": 13331916,
+"gdp": 29389979257,
+"output.real": 23563602381.196003,
+"population": 29234168,
+"t": 204
+},
+{
+"employed": 13378443,
+"gdp": 30209448027,
+"output.real": 23629905767.328007,
+"population": 29557560,
+"t": 216
+},
+{
+"employed": 13360583,
+"gdp": 30077097191,
+"output.real": 22845616622.606,
+"population": 29883194,
+"t": 228
+},
+{
+"employed": 13429455,
+"gdp": 30475270892,
+"output.real": 22485514596.228996,
+"population": 30209392,
+"t": 240
+},
+{
+"employed": 13536424,
+"gdp": 30801217591,
+"output.real": 23046128434.351994,
+"population": 30538956,
+"t": 252
+},
+{
+"employed": 13458874,
+"gdp": 30320687825,
+"output.real": 22093689695.784996,
+"population": 30870255,
+"t": 264
+},
+{
+"employed": 13691349,
+"gdp": 30634941650,
+"output.real": 21913001351.264,
+"population": 31202777,
+"t": 276
+},
+{
+"employed": 14176402,
+"gdp": 33408353754,
+"output.real": 23472318666.943996,
+"population": 31536821,
+"t": 288
+},
+{
+"employed": 14171443,
+"gdp": 33844338226,
+"output.real": 23284757340.788,
+"population": 31865445,
+"t": 300
+}
+],
+"digest": "a603e8a1c5e24a3a2e4b5929250bbc6136cb1f322345f64a446fa8b7673e543a",
+"from": "kf2-on-full-independent-s2",
+"keep": {
+"args": [
+"--scenario",
+"independent",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 133.24315693439866,
+"money": {
+"jobless": 31,
+"owners": 1
+},
+"pledge_food_kept": 410781578,
+"population": 31865445,
+"power_all_dark": 38,
+"power_all_n": 15000,
+"power_all_sum": 14944.130320150178,
+"power_bought": 4478304655,
+"power_dark": {
+"engineers": 88,
+"general": 38,
+"jobless": 38,
+"owners": 10
+},
+"power_food_kept": 3037486662,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14942,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14895.174067729677,
+"general": 14945.129040270866,
+"jobless": 14888.066109731313,
+"owners": 10178.74225365592
+},
+"real_gdp": 24062761038.79377,
+"short": {
+"engineers": 198,
+"general": 189,
+"jobless": 170,
+"owners": 177
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 0.993181403786551,
+"write_off": 313922686
+},
+"turns": 300
+},
+"none-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 34,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 7659344,
+"gdp": 8332692093,
+"output.real": 6793342486.612002,
+"population": 24233884,
+"t": 12
+},
+{
+"employed": 8524899,
+"gdp": 9611400757,
+"output.real": 8460986108.446999,
+"population": 24484516,
+"t": 24
+},
+{
+"employed": 8642315,
+"gdp": 9414409830,
+"output.real": 8987760710.471998,
+"population": 24757933,
+"t": 36
+},
+{
+"employed": 9028057,
+"gdp": 10230442038,
+"output.real": 10139572434.512001,
+"population": 25041825,
+"t": 48
+},
+{
+"employed": 9272637,
+"gdp": 10639658903,
+"output.real": 10810804142.470999,
+"population": 25328677,
+"t": 60
+},
+{
+"employed": 9368969,
+"gdp": 10821750928,
+"output.real": 10978350824.410002,
+"population": 25620016,
+"t": 72
+},
+{
+"employed": 9560738,
+"gdp": 11307475266,
+"output.real": 11573128640.731,
+"population": 25916803,
+"t": 84
+},
+{
+"employed": 9566365,
+"gdp": 11369375055,
+"output.real": 11677894048.476002,
+"population": 26216507,
+"t": 96
+},
+{
+"employed": 9614606,
+"gdp": 11584542261,
+"output.real": 11898825238.698002,
+"population": 26523599,
+"t": 108
+},
+{
+"employed": 9757373,
+"gdp": 11797152761,
+"output.real": 12208640516.605999,
+"population": 26830789,
+"t": 120
+},
+{
+"employed": 9701282,
+"gdp": 11802743287,
+"output.real": 12206123123.052996,
+"population": 27144712,
+"t": 132
+},
+{
+"employed": 9756788,
+"gdp": 11966731541,
+"output.real": 12040767187.977001,
+"population": 27459997,
+"t": 144
+},
+{
+"employed": 9875959,
+"gdp": 12246797700,
+"output.real": 12026111057.271,
+"population": 27779956,
+"t": 156
+},
+{
+"employed": 9874151,
+"gdp": 12324044707,
+"output.real": 12059030749.385996,
+"population": 28103487,
+"t": 168
+},
+{
+"employed": 10025235,
+"gdp": 12698430467,
+"output.real": 12155961689.71,
+"population": 28428338,
+"t": 180
+},
+{
+"employed": 10117701,
+"gdp": 12927264284,
+"output.real": 12062231262.374002,
+"population": 28746498,
+"t": 192
+},
+{
+"employed": 10149373,
+"gdp": 12878516750,
+"output.real": 11738169914.993002,
+"population": 29085428,
+"t": 204
+},
+{
+"employed": 10237055,
+"gdp": 13110803004,
+"output.real": 11629355982.957994,
+"population": 29416452,
+"t": 216
+},
+{
+"employed": 10102056,
+"gdp": 13214990945,
+"output.real": 11398834958.046999,
+"population": 29751814,
+"t": 228
+},
+{
+"employed": 9893784,
+"gdp": 12648700148,
+"output.real": 11046381569.793995,
+"population": 30090071,
+"t": 240
+},
+{
+"employed": 9610967,
+"gdp": 12354669419,
+"output.real": 10831368832.003,
+"population": 30422833,
+"t": 252
+},
+{
+"employed": 9439605,
+"gdp": 11943836005,
+"output.real": 10362011251.343,
+"population": 30787768,
+"t": 264
+},
+{
+"employed": 9236648,
+"gdp": 11837408441,
+"output.real": 9890137163.292997,
+"population": 31141922,
+"t": 276
+},
+{
+"employed": 8999500,
+"gdp": 11330445714,
+"output.real": 9265633470.952,
+"population": 31500142,
+"t": 288
+},
+{
+"employed": 8864625,
+"gdp": 11017703659,
+"output.real": 8723197727.199999,
+"population": 31854492,
+"t": 300
+}
+],
+"digest": "f5b17e9260d3c968dd50eb80f850e14dc784773ad5a4e7620da167fda712aaf6",
+"from": "kf2-on-full-none-s1",
+"keep": {
+"args": [
+"--scenario",
+"none",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 115.167095004871,
+"money": {
+"jobless": 20,
+"owners": 7
+},
+"pledge_food_kept": 1393521362,
+"population": 31854492,
+"power_all_dark": 762,
+"power_all_n": 15000,
+"power_all_sum": 14223.702777218532,
+"power_bought": 4278473249,
+"power_dark": {
+"engineers": 804,
+"general": 758,
+"jobless": 851,
+"owners": 708
+},
+"power_food_kept": 2337420655,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14950,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14191.21432981937,
+"general": 14239.02175984502,
+"jobless": 14087.185625149534,
+"owners": 9487.022602765113
+},
+"real_gdp": 10609955083.222698,
+"short": {
+"engineers": 418,
+"general": 312,
+"jobless": 437,
+"owners": 208
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 8.751070668578356,
+"write_off": 4422546
+},
+"turns": 300
+},
+"none-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 2,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 33,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 7618269,
+"gdp": 8211866325,
+"output.real": 6643296821.618,
+"population": 24230900,
+"t": 12
+},
+{
+"employed": 8560288,
+"gdp": 9663394347,
+"output.real": 8513199615.784998,
+"population": 24479195,
+"t": 24
+},
+{
+"employed": 8607233,
+"gdp": 9483443833,
+"output.real": 9063398119.411999,
+"population": 24755796,
+"t": 36
+},
+{
+"employed": 9165471,
+"gdp": 10401305038,
+"output.real": 10312250212.120998,
+"population": 25038709,
+"t": 48
+},
+{
+"employed": 9362474,
+"gdp": 10728281683,
+"output.real": 10916416432.940002,
+"population": 25323842,
+"t": 60
+},
+{
+"employed": 9404295,
+"gdp": 10992760956,
+"output.real": 11133753883.134,
+"population": 25613560,
+"t": 72
+},
+{
+"employed": 9516558,
+"gdp": 11239959420,
+"output.real": 11459077423.317001,
+"population": 25908553,
+"t": 84
+},
+{
+"employed": 9652862,
+"gdp": 11535648176,
+"output.real": 11852850128.021004,
+"population": 26207127,
+"t": 96
+},
+{
+"employed": 9774774,
+"gdp": 11862604286,
+"output.real": 12197875032.874,
+"population": 26505546,
+"t": 108
+},
+{
+"employed": 9898659,
+"gdp": 11876479144,
+"output.real": 12259795742.98,
+"population": 26809624,
+"t": 120
+},
+{
+"employed": 9879598,
+"gdp": 12157194612,
+"output.real": 12440430259.999,
+"population": 27118739,
+"t": 132
+},
+{
+"employed": 10024159,
+"gdp": 12428271992,
+"output.real": 12359124408.555992,
+"population": 27430434,
+"t": 144
+},
+{
+"employed": 10082696,
+"gdp": 12711446350,
+"output.real": 12529128262.960999,
+"population": 27746410,
+"t": 156
+},
+{
+"employed": 9970984,
+"gdp": 12563824640,
+"output.real": 12137333955.998,
+"population": 28065232,
+"t": 168
+},
+{
+"employed": 10063334,
+"gdp": 12748838087,
+"output.real": 11947871461.011002,
+"population": 28385728,
+"t": 180
+},
+{
+"employed": 10329592,
+"gdp": 13417553763,
+"output.real": 12176747724.700005,
+"population": 28704326,
+"t": 192
+},
+{
+"employed": 10185539,
+"gdp": 13187901609,
+"output.real": 11760384554.057,
+"population": 29032705,
+"t": 204
+},
+{
+"employed": 10129525,
+"gdp": 13387535859,
+"output.real": 11830014915.266998,
+"population": 29366585,
+"t": 216
+},
+{
+"employed": 10079065,
+"gdp": 13131661232,
+"output.real": 11697553796.105,
+"population": 29709500,
+"t": 228
+},
+{
+"employed": 10092276,
+"gdp": 13234379440,
+"output.real": 11732156951.200003,
+"population": 30058172,
+"t": 240
+},
+{
+"employed": 9980832,
+"gdp": 13188380876,
+"output.real": 11751811343.204,
+"population": 30415346,
+"t": 252
+},
+{
+"employed": 9783464,
+"gdp": 12902607421,
+"output.real": 11283594886.213999,
+"population": 30776037,
+"t": 264
+},
+{
+"employed": 9396708,
+"gdp": 11839031269,
+"output.real": 10114766886.571999,
+"population": 31134100,
+"t": 276
+},
+{
+"employed": 9199184,
+"gdp": 11629973312,
+"output.real": 9797257766.902,
+"population": 31489633,
+"t": 288
+},
+{
+"employed": 9210300,
+"gdp": 11503323248,
+"output.real": 9553008473.526,
+"population": 31847688,
+"t": 300
+}
+],
+"digest": "e61ee7acddb6d3dbb1ce6479dfca702594f46f82115a65f38f1e56a4d9d65775",
+"from": "kf2-on-full-none-s2",
+"keep": {
+"args": [
+"--scenario",
+"none",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 114.08759319984068,
+"money": {
+"jobless": 20,
+"owners": 14
+},
+"pledge_food_kept": 1882479246,
+"population": 31847688,
+"power_all_dark": 646,
+"power_all_n": 15000,
+"power_all_sum": 14336.706386319065,
+"power_bought": 4243996456,
+"power_dark": {
+"engineers": 695,
+"general": 645,
+"jobless": 743,
+"owners": 620
+},
+"power_food_kept": 2205048479,
+"power_n": {
+"engineers": 15000,
+"general": 15000,
+"jobless": 14950,
+"owners": 10200
+},
+"power_sum": {
+"engineers": 14301.57660813097,
+"general": 14351.561163087268,
+"jobless": 14197.427294945948,
+"owners": 9572.09705062789
+},
+"real_gdp": 11149885827.57933,
+"short": {
+"engineers": 426,
+"general": 315,
+"jobless": 449,
+"owners": 217
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 15000,
+"unaffordable_sum": 11.060367060293723,
+"write_off": 0
+},
+"turns": 300
+},
+"open-s1": {
+"collapse": {
+"bank_rescue": 1,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 5,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 36,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 8897417,
+"gdp": 9787156720,
+"output.real": 7707044786.766999,
+"population": 24230657,
+"t": 12
+},
+{
+"employed": 10332514,
+"gdp": 11862415816,
+"output.real": 10375760699.231998,
+"population": 24482404,
+"t": 24
+},
+{
+"employed": 11325902,
+"gdp": 13462170993,
+"output.real": 12714957052.102999,
+"population": 24750983,
+"t": 36
+},
+{
+"employed": 11990815,
+"gdp": 15060252732,
+"output.real": 14507826969.880005,
+"population": 25035255,
+"t": 48
+},
+{
+"employed": 12105374,
+"gdp": 15497236695,
+"output.real": 14818332096.612,
+"population": 25328491,
+"t": 60
+},
+{
+"employed": 12097639,
+"gdp": 16447816208,
+"output.real": 15724505761.629997,
+"population": 25638990,
+"t": 72
+},
+{
+"employed": 12165898,
+"gdp": 17441439784,
+"output.real": 16600657094.104998,
+"population": 25951232,
+"t": 84
+},
+{
+"employed": 12261128,
+"gdp": 18486291480,
+"output.real": 17464128188.299,
+"population": 26273330,
+"t": 96
+},
+{
+"employed": 12414776,
+"gdp": 19449458326,
+"output.real": 17673727302.343002,
+"population": 26599888,
+"t": 108
+},
+{
+"employed": 12614704,
+"gdp": 20714155667,
+"output.real": 18997033231.758003,
+"population": 26924950,
+"t": 120
+},
+{
+"employed": 12825590,
+"gdp": 22053587692,
+"output.real": 20339403102.104,
+"population": 27246030,
+"t": 132
+},
+{
+"employed": 12966722,
+"gdp": 22954859284,
+"output.real": 20754034874.476994,
+"population": 27562151,
+"t": 144
+},
+{
+"employed": 13053334,
+"gdp": 24421100736,
+"output.real": 21576700234.704,
+"population": 27881724,
+"t": 156
+},
+{
+"employed": 13074803,
+"gdp": 25258578336,
+"output.real": 22094155675.42,
+"population": 28201597,
+"t": 168
+},
+{
+"employed": 13182063,
+"gdp": 25833772168,
+"output.real": 21790156866.643,
+"population": 28522539,
+"t": 180
+},
+{
+"employed": 13109808,
+"gdp": 26569834797,
+"output.real": 22189877867.098,
+"population": 28846142,
+"t": 192
+},
+{
+"employed": 13212970,
+"gdp": 26518848909,
+"output.real": 22020354567.804005,
+"population": 29171484,
+"t": 204
+},
+{
+"employed": 13405230,
+"gdp": 28134778109,
+"output.real": 23023810169.32,
+"population": 29499236,
+"t": 216
+},
+{
+"employed": 13426758,
+"gdp": 28357560206,
+"output.real": 22707435474.301003,
+"population": 29825149,
+"t": 228
+},
+{
+"employed": 13514644,
+"gdp": 29107984949,
+"output.real": 22405342388.480995,
+"population": 30156754,
+"t": 240
+},
+{
+"employed": 13711881,
+"gdp": 30250835351,
+"output.real": 22575870125.503006,
+"population": 30482167,
+"t": 252
+},
+{
+"employed": 13845321,
+"gdp": 31017152401,
+"output.real": 22753240563.352,
+"population": 30808578,
+"t": 264
+},
+{
+"employed": 13775175,
+"gdp": 30313088434,
+"output.real": 21561692492.699,
+"population": 31137381,
+"t": 276
+},
+{
+"employed": 13977162,
+"gdp": 30888375223,
+"output.real": 22286056804.295002,
+"population": 31469411,
+"t": 288
+},
+{
+"employed": 14472264,
+"gdp": 34169896536,
+"output.real": 24086069622.590996,
+"population": 31799620,
+"t": 300
+},
+{
+"employed": 14414056,
+"gdp": 33214361893,
+"output.real": 23814202356.086,
+"population": 32124848,
+"t": 312
+},
+{
+"employed": 14369987,
+"gdp": 32585995101,
+"output.real": 22873558785.489002,
+"population": 32453660,
+"t": 324
+},
+{
+"employed": 14380569,
+"gdp": 33573244389,
+"output.real": 23232390622.015,
+"population": 32783023,
+"t": 336
+},
+{
+"employed": 14320489,
+"gdp": 31828226416,
+"output.real": 22363894414.872997,
+"population": 33109735,
+"t": 348
+},
+{
+"employed": 14551480,
+"gdp": 34024316279,
+"output.real": 23961937176.731003,
+"population": 33431620,
+"t": 360
+},
+{
+"employed": 14836559,
+"gdp": 35016688534,
+"output.real": 24326587429.61401,
+"population": 33754410,
+"t": 372
+},
+{
+"employed": 15123887,
+"gdp": 35963802115,
+"output.real": 25117468534.782005,
+"population": 34073808,
+"t": 384
+},
+{
+"employed": 15215035,
+"gdp": 36153769352,
+"output.real": 24411914359.158005,
+"population": 34383891,
+"t": 396
+},
+{
+"employed": 15386026,
+"gdp": 36616729472,
+"output.real": 24666300904.23,
+"population": 34690884,
+"t": 408
+},
+{
+"employed": 15581896,
+"gdp": 38634947592,
+"output.real": 25601335849.718998,
+"population": 34989063,
+"t": 420
+},
+{
+"employed": 15739675,
+"gdp": 38275144175,
+"output.real": 25640043753.677,
+"population": 35289071,
+"t": 432
+},
+{
+"employed": 15511201,
+"gdp": 37171068623,
+"output.real": 24871607004.547,
+"population": 35591279,
+"t": 444
+},
+{
+"employed": 15770768,
+"gdp": 37955385275,
+"output.real": 25290198121.116997,
+"population": 35895784,
+"t": 456
+},
+{
+"employed": 16098512,
+"gdp": 40087317326,
+"output.real": 26460579389.561996,
+"population": 36199174,
+"t": 468
+},
+{
+"employed": 16230711,
+"gdp": 40202699282,
+"output.real": 27045928960.108997,
+"population": 36494555,
+"t": 480
+},
+{
+"employed": 16341910,
+"gdp": 40987468804,
+"output.real": 26647290752.31501,
+"population": 36785968,
+"t": 492
+}
+],
+"digest": "32d61f53da2ac276c12e84541ba5f9087c7764bc3caab76b1e5bd04f9987f3dc",
+"from": "kf2-on-full-open-s1",
+"keep": {
+"args": [
+"--scenario",
+"open",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 141.2762483580126,
+"money": {
+"jobless": 37
+},
+"pledge_food_kept": 624989321,
+"population": 36980724,
+"power_all_dark": 607,
+"power_all_n": 25000,
+"power_all_sum": 24360.923889424514,
+"power_bought": 8076322093,
+"power_dark": {
+"engineers": 657,
+"general": 607,
+"jobless": 607,
+"owners": 19
+},
+"power_food_kept": 6153977741,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24943,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24312.020303990743,
+"general": 24361.921381618933,
+"jobless": 24305.791618443305,
+"owners": 16954.454159060013
+},
+"real_gdp": 28272576681.502308,
+"short": {
+"engineers": 284,
+"general": 263,
+"jobless": 247,
+"owners": 256
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 855698079
+},
+"turns": 500
+},
+"open-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 30,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 8637465,
+"gdp": 9628828939,
+"output.real": 7641537056.443998,
+"population": 24231865,
+"t": 12
+},
+{
+"employed": 10385048,
+"gdp": 11777197461,
+"output.real": 10181171641.598,
+"population": 24497356,
+"t": 24
+},
+{
+"employed": 11058673,
+"gdp": 13358601352,
+"output.real": 12571641538.963999,
+"population": 24782919,
+"t": 36
+},
+{
+"employed": 11684665,
+"gdp": 14410042238,
+"output.real": 14087357038.718998,
+"population": 25078400,
+"t": 48
+},
+{
+"employed": 11971850,
+"gdp": 15765532175,
+"output.real": 15350505770.417992,
+"population": 25386148,
+"t": 60
+},
+{
+"employed": 12114841,
+"gdp": 16813288907,
+"output.real": 16130543288.973997,
+"population": 25703598,
+"t": 72
+},
+{
+"employed": 12225634,
+"gdp": 17824974194,
+"output.real": 17083743524.373997,
+"population": 26021558,
+"t": 84
+},
+{
+"employed": 12385540,
+"gdp": 18668757369,
+"output.real": 17815210268.913998,
+"population": 26341931,
+"t": 96
+},
+{
+"employed": 12488188,
+"gdp": 19819544186,
+"output.real": 18437621173.095,
+"population": 26658431,
+"t": 108
+},
+{
+"employed": 12633379,
+"gdp": 21213851510,
+"output.real": 19721956210.25999,
+"population": 26976874,
+"t": 120
+},
+{
+"employed": 12825936,
+"gdp": 22497958220,
+"output.real": 20377246942.288002,
+"population": 27291491,
+"t": 132
+},
+{
+"employed": 12929178,
+"gdp": 23576035671,
+"output.real": 21079977695.281994,
+"population": 27608500,
+"t": 144
+},
+{
+"employed": 13058790,
+"gdp": 25196502922,
+"output.real": 21646871752.849,
+"population": 27921210,
+"t": 156
+},
+{
+"employed": 13177463,
+"gdp": 26581292980,
+"output.real": 22317458003.733997,
+"population": 28231644,
+"t": 168
+},
+{
+"employed": 13251883,
+"gdp": 28040146376,
+"output.real": 23139226211.493996,
+"population": 28539608,
+"t": 180
+},
+{
+"employed": 13257974,
+"gdp": 28443184378,
+"output.real": 23163041836.550995,
+"population": 28849798,
+"t": 192
+},
+{
+"employed": 13289878,
+"gdp": 29910159184,
+"output.real": 23349746086.223003,
+"population": 29163409,
+"t": 204
+},
+{
+"employed": 13457827,
+"gdp": 30591484379,
+"output.real": 22764689907.117,
+"population": 29481116,
+"t": 216
+},
+{
+"employed": 13374352,
+"gdp": 31327750529,
+"output.real": 23045890521.512005,
+"population": 29803614,
+"t": 228
+},
+{
+"employed": 13453611,
+"gdp": 32517242102,
+"output.real": 22308760408.342003,
+"population": 30127167,
+"t": 240
+},
+{
+"employed": 13702873,
+"gdp": 33385905726,
+"output.real": 23400576392.672,
+"population": 30449923,
+"t": 252
+},
+{
+"employed": 13677749,
+"gdp": 32963856215,
+"output.real": 22689509667.422997,
+"population": 30777123,
+"t": 264
+},
+{
+"employed": 13999922,
+"gdp": 34347037348,
+"output.real": 23046985383.14199,
+"population": 31103129,
+"t": 276
+},
+{
+"employed": 13926645,
+"gdp": 34375673530,
+"output.real": 22851388866.321995,
+"population": 31420213,
+"t": 288
+},
+{
+"employed": 14191240,
+"gdp": 35217388250,
+"output.real": 23678258092.640003,
+"population": 31741672,
+"t": 300
+},
+{
+"employed": 14328104,
+"gdp": 35751646982,
+"output.real": 24121084360.308994,
+"population": 32062337,
+"t": 312
+},
+{
+"employed": 14208699,
+"gdp": 35366187615,
+"output.real": 23544111625.714,
+"population": 32386742,
+"t": 324
+},
+{
+"employed": 14218132,
+"gdp": 35054859950,
+"output.real": 23568074033.324005,
+"population": 32712521,
+"t": 336
+},
+{
+"employed": 14468286,
+"gdp": 36075077958,
+"output.real": 24277191288.00199,
+"population": 33034679,
+"t": 348
+},
+{
+"employed": 14524648,
+"gdp": 35233500789,
+"output.real": 23703877067.147,
+"population": 33351645,
+"t": 360
+},
+{
+"employed": 14715493,
+"gdp": 37052110174,
+"output.real": 24828731127.27601,
+"population": 33668840,
+"t": 372
+},
+{
+"employed": 14718295,
+"gdp": 37096910989,
+"output.real": 24216506383.893005,
+"population": 33972049,
+"t": 384
+},
+{
+"employed": 15100721,
+"gdp": 38791682168,
+"output.real": 26081426429.677998,
+"population": 34281029,
+"t": 396
+},
+{
+"employed": 15238277,
+"gdp": 39296447592,
+"output.real": 25650407977.765995,
+"population": 34587767,
+"t": 408
+},
+{
+"employed": 15335434,
+"gdp": 38784238813,
+"output.real": 25628366981.35599,
+"population": 34892675,
+"t": 420
+},
+{
+"employed": 15304867,
+"gdp": 39584309449,
+"output.real": 25902088130.348,
+"population": 35200338,
+"t": 432
+},
+{
+"employed": 15669961,
+"gdp": 40116526523,
+"output.real": 26177926070.753006,
+"population": 35508714,
+"t": 444
+},
+{
+"employed": 15899640,
+"gdp": 41356123468,
+"output.real": 27297735240.277992,
+"population": 35813311,
+"t": 456
+},
+{
+"employed": 15849228,
+"gdp": 41902798168,
+"output.real": 27550137708.491,
+"population": 36109784,
+"t": 468
+},
+{
+"employed": 15916614,
+"gdp": 41956512222,
+"output.real": 27346999348.950005,
+"population": 36404541,
+"t": 480
+},
+{
+"employed": 16177655,
+"gdp": 42578202720,
+"output.real": 28241766080.167004,
+"population": 36698993,
+"t": 492
+}
+],
+"digest": "e9bc0357af48423b577c704ac89ebb51db54fcb13c45c2d01f6c21b0eaacbd02",
+"from": "kf2-on-full-open-s2",
+"keep": {
+"args": [
+"--scenario",
+"open",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 142.9915942872019,
+"money": {
+"jobless": 32
+},
+"pledge_food_kept": 831188747,
+"population": 36895643,
+"power_all_dark": 288,
+"power_all_n": 25000,
+"power_all_sum": 24678.176354593674,
+"power_bought": 8061126070,
+"power_dark": {
+"engineers": 338,
+"general": 288,
+"jobless": 287,
+"owners": 39
+},
+"power_food_kept": 6535900477,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24938,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24629.303435804723,
+"general": 24679.16394811146,
+"jobless": 24619.60556726583,
+"owners": 16927.588197959085
+},
+"real_gdp": 29244357442.439816,
+"short": {
+"engineers": 285,
+"general": 275,
+"jobless": 219,
+"owners": 261
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993181403786551,
+"write_off": 1120512472
+},
+"turns": 500
+},
+"plan-s1": {
+"collapse": {
+"bank_rescue": 1,
+"famine": 0,
+"firm_cascade": 2,
+"herding": 0,
+"no_trade": 9,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 33,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7170307,
+"gdp": 9629775102,
+"output.real": 8555209065.817999,
+"population": 24021663,
+"t": 1
+},
+{
+"employed": 9299627,
+"gdp": 10544708864,
+"output.real": 8323973057.430998,
+"population": 24227938,
+"t": 12
+},
+{
+"employed": 10543634,
+"gdp": 12444479122,
+"output.real": 11052071190.018002,
+"population": 24479985,
+"t": 24
+},
+{
+"employed": 11540571,
+"gdp": 13764331960,
+"output.real": 12950472185.116999,
+"population": 24754392,
+"t": 36
+},
+{
+"employed": 11995220,
+"gdp": 15228616624,
+"output.real": 14728350839.165997,
+"population": 25045784,
+"t": 48
+},
+{
+"employed": 12122417,
+"gdp": 15938725399,
+"output.real": 14913086894.285002,
+"population": 25352847,
+"t": 60
+},
+{
+"employed": 12217087,
+"gdp": 17026666784,
+"output.real": 16120514555.051998,
+"population": 25670025,
+"t": 72
+},
+{
+"employed": 12318826,
+"gdp": 18272867324,
+"output.real": 17235725587.12,
+"population": 25993830,
+"t": 84
+},
+{
+"employed": 12449082,
+"gdp": 19354058294,
+"output.real": 17887687266.227997,
+"population": 26316426,
+"t": 96
+},
+{
+"employed": 12550455,
+"gdp": 20273769469,
+"output.real": 18514387296.865,
+"population": 26641215,
+"t": 108
+},
+{
+"employed": 12701457,
+"gdp": 21354347365,
+"output.real": 19423087951.19901,
+"population": 26961193,
+"t": 120
+},
+{
+"employed": 12793923,
+"gdp": 22443025825,
+"output.real": 20081154306.535004,
+"population": 27279778,
+"t": 132
+},
+{
+"employed": 12902217,
+"gdp": 23385001224,
+"output.real": 21043617451.313,
+"population": 27598479,
+"t": 144
+},
+{
+"employed": 12999041,
+"gdp": 24332295340,
+"output.real": 21541258501.470005,
+"population": 27920892,
+"t": 156
+},
+{
+"employed": 13114394,
+"gdp": 25780260716,
+"output.real": 22481687148.156998,
+"population": 28237971,
+"t": 168
+},
+{
+"employed": 13237804,
+"gdp": 26780218159,
+"output.real": 22316411534.325993,
+"population": 28555714,
+"t": 180
+},
+{
+"employed": 13278127,
+"gdp": 27803830857,
+"output.real": 23250450549.196,
+"population": 28879151,
+"t": 192
+},
+{
+"employed": 13315342,
+"gdp": 28136372988,
+"output.real": 23259359646.701996,
+"population": 29208450,
+"t": 204
+},
+{
+"employed": 13406707,
+"gdp": 29106644136,
+"output.real": 23497070719.786003,
+"population": 29537584,
+"t": 216
+},
+{
+"employed": 13492045,
+"gdp": 29826634319,
+"output.real": 23450359059.590996,
+"population": 29861924,
+"t": 228
+},
+{
+"employed": 13402375,
+"gdp": 29931023231,
+"output.real": 22763354599.552994,
+"population": 30186088,
+"t": 240
+},
+{
+"employed": 13538489,
+"gdp": 29266025758,
+"output.real": 21839849611.878998,
+"population": 30518759,
+"t": 252
+},
+{
+"employed": 13464838,
+"gdp": 28998366533,
+"output.real": 21418929975.470005,
+"population": 30861332,
+"t": 264
+},
+{
+"employed": 13693802,
+"gdp": 30206797500,
+"output.real": 22174964217.859993,
+"population": 31197427,
+"t": 276
+},
+{
+"employed": 13824897,
+"gdp": 30701604226,
+"output.real": 22187601476.917004,
+"population": 31531687,
+"t": 288
+},
+{
+"employed": 14191672,
+"gdp": 32930853200,
+"output.real": 23518727412.151,
+"population": 31868662,
+"t": 300
+},
+{
+"employed": 14338835,
+"gdp": 33561583793,
+"output.real": 23963111581.866005,
+"population": 32200284,
+"t": 312
+},
+{
+"employed": 14447265,
+"gdp": 33529206337,
+"output.real": 23618856007.487007,
+"population": 32531195,
+"t": 324
+},
+{
+"employed": 14350962,
+"gdp": 32715377882,
+"output.real": 23211851983.731,
+"population": 32868471,
+"t": 336
+},
+{
+"employed": 14592880,
+"gdp": 33567300651,
+"output.real": 23591347183.247,
+"population": 33203257,
+"t": 348
+},
+{
+"employed": 14594526,
+"gdp": 33485711010,
+"output.real": 22906775607.454002,
+"population": 33535286,
+"t": 360
+},
+{
+"employed": 14810671,
+"gdp": 35090848253,
+"output.real": 24040253120.980003,
+"population": 33870953,
+"t": 372
+},
+{
+"employed": 15032544,
+"gdp": 36360693565,
+"output.real": 24876645804.223995,
+"population": 34205162,
+"t": 384
+},
+{
+"employed": 15147019,
+"gdp": 35868308622,
+"output.real": 24391407932.507,
+"population": 34538520,
+"t": 396
+},
+{
+"employed": 15218042,
+"gdp": 35799366430,
+"output.real": 24808271666.543995,
+"population": 34864443,
+"t": 408
+},
+{
+"employed": 15278751,
+"gdp": 36718345817,
+"output.real": 25141148964.947002,
+"population": 35184404,
+"t": 420
+},
+{
+"employed": 15617595,
+"gdp": 37396866362,
+"output.real": 25150109692.009003,
+"population": 35500940,
+"t": 432
+},
+{
+"employed": 15907870,
+"gdp": 39345816732,
+"output.real": 26718119912.514996,
+"population": 35826094,
+"t": 444
+},
+{
+"employed": 15976545,
+"gdp": 39126609540,
+"output.real": 25460266356.778,
+"population": 36144906,
+"t": 456
+},
+{
+"employed": 16120682,
+"gdp": 39302439108,
+"output.real": 26464342741.695004,
+"population": 36458881,
+"t": 468
+},
+{
+"employed": 16257415,
+"gdp": 40096403231,
+"output.real": 27024851701.374004,
+"population": 36772422,
+"t": 480
+},
+{
+"employed": 16556065,
+"gdp": 40808473153,
+"output.real": 27261217602.17,
+"population": 37082949,
+"t": 492
+}
+],
+"digest": "31c1633979698e0aace58963a35d0ef968652a8bc0a8f3807bef8a71fec6fa01",
+"from": "kf2-on-full-plan-s1",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 141.55828254600922,
+"money": {
+"jobless": 41
+},
+"pledge_food_kept": 430546943,
+"population": 37288144,
+"power_all_dark": 517,
+"power_all_n": 25000,
+"power_all_sum": 24436.33991630544,
+"power_bought": 8122608238,
+"power_dark": {
+"engineers": 567,
+"general": 517,
+"jobless": 517,
+"owners": 39
+},
+"power_food_kept": 6290369569,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24950,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24387.387707311842,
+"general": 24437.34726668924,
+"jobless": 24388.471572398907,
+"owners": 16933.822605937326
+},
+"real_gdp": 28339791918.032978,
+"short": {
+"engineers": 257,
+"general": 240,
+"jobless": 239,
+"owners": 240
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993183263407896,
+"write_off": 714403948
+},
+"turns": 500
+},
+"plan-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 9,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 34,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7144966,
+"gdp": 9688652186,
+"output.real": 8612518566.316,
+"population": 24021545,
+"t": 1
+},
+{
+"employed": 9119108,
+"gdp": 10349851370,
+"output.real": 8369493504.208,
+"population": 24231943,
+"t": 12
+},
+{
+"employed": 10525519,
+"gdp": 12071457032,
+"output.real": 10621501494.921,
+"population": 24498924,
+"t": 24
+},
+{
+"employed": 11329568,
+"gdp": 13541654334,
+"output.real": 12970582598.960007,
+"population": 24785621,
+"t": 36
+},
+{
+"employed": 11824660,
+"gdp": 14559601943,
+"output.real": 14078895787.577003,
+"population": 25084570,
+"t": 48
+},
+{
+"employed": 12087342,
+"gdp": 15756290279,
+"output.real": 15528121212.463001,
+"population": 25390863,
+"t": 60
+},
+{
+"employed": 12198397,
+"gdp": 17024858949,
+"output.real": 16448198671.340004,
+"population": 25706160,
+"t": 72
+},
+{
+"employed": 12287753,
+"gdp": 17870777456,
+"output.real": 17112402241.164997,
+"population": 26028210,
+"t": 84
+},
+{
+"employed": 12415680,
+"gdp": 18924744211,
+"output.real": 18037945455.732002,
+"population": 26348558,
+"t": 96
+},
+{
+"employed": 12507201,
+"gdp": 19852286437,
+"output.real": 18797801657.776,
+"population": 26669415,
+"t": 108
+},
+{
+"employed": 12697256,
+"gdp": 21155632821,
+"output.real": 19798006773.16401,
+"population": 26988809,
+"t": 120
+},
+{
+"employed": 12788623,
+"gdp": 22473613031,
+"output.real": 20351645501.954002,
+"population": 27300902,
+"t": 132
+},
+{
+"employed": 12922199,
+"gdp": 23484646852,
+"output.real": 20980895473.508003,
+"population": 27611700,
+"t": 144
+},
+{
+"employed": 13018688,
+"gdp": 24572023494,
+"output.real": 21304454893.890003,
+"population": 27923685,
+"t": 156
+},
+{
+"employed": 13128071,
+"gdp": 26343229157,
+"output.real": 22394772327.942993,
+"population": 28232013,
+"t": 168
+},
+{
+"employed": 13222243,
+"gdp": 27847095433,
+"output.real": 23506846743.798,
+"population": 28544158,
+"t": 180
+},
+{
+"employed": 13320021,
+"gdp": 28717898400,
+"output.real": 24094322567.549007,
+"population": 28859357,
+"t": 192
+},
+{
+"employed": 13422383,
+"gdp": 29430836378,
+"output.real": 24040576583.038,
+"population": 29177393,
+"t": 204
+},
+{
+"employed": 13360742,
+"gdp": 29824122259,
+"output.real": 23547922235.949997,
+"population": 29496248,
+"t": 216
+},
+{
+"employed": 13311132,
+"gdp": 29680540496,
+"output.real": 23205747820.529003,
+"population": 29815832,
+"t": 228
+},
+{
+"employed": 13343905,
+"gdp": 29969597559,
+"output.real": 22599079454.448,
+"population": 30135752,
+"t": 240
+},
+{
+"employed": 13510260,
+"gdp": 30315515958,
+"output.real": 22418377523.870007,
+"population": 30448394,
+"t": 252
+},
+{
+"employed": 13734570,
+"gdp": 31413519385,
+"output.real": 22786816221.163,
+"population": 30765863,
+"t": 264
+},
+{
+"employed": 13784767,
+"gdp": 30716421364,
+"output.real": 22077025252.305996,
+"population": 31084326,
+"t": 276
+},
+{
+"employed": 13950476,
+"gdp": 33414793654,
+"output.real": 23446865057.715996,
+"population": 31396824,
+"t": 288
+},
+{
+"employed": 14242126,
+"gdp": 35319059922,
+"output.real": 23762153745.145004,
+"population": 31709620,
+"t": 300
+},
+{
+"employed": 14185720,
+"gdp": 34134849791,
+"output.real": 23044899226.724,
+"population": 32025616,
+"t": 312
+},
+{
+"employed": 14128236,
+"gdp": 33281373533,
+"output.real": 23071268542.23201,
+"population": 32341841,
+"t": 324
+},
+{
+"employed": 14387194,
+"gdp": 34614539182,
+"output.real": 23681649100.268,
+"population": 32653884,
+"t": 336
+},
+{
+"employed": 14446956,
+"gdp": 33819330029,
+"output.real": 23734928402.72,
+"population": 32970662,
+"t": 348
+},
+{
+"employed": 14645983,
+"gdp": 34640991318,
+"output.real": 24258817457.237003,
+"population": 33285225,
+"t": 360
+},
+{
+"employed": 14568724,
+"gdp": 35195916127,
+"output.real": 24356282334.065,
+"population": 33597947,
+"t": 372
+},
+{
+"employed": 15055318,
+"gdp": 36360107168,
+"output.real": 24748812747.534004,
+"population": 33910605,
+"t": 384
+},
+{
+"employed": 15212790,
+"gdp": 37162115155,
+"output.real": 25586506683.160004,
+"population": 34210684,
+"t": 396
+},
+{
+"employed": 15291594,
+"gdp": 37109247420,
+"output.real": 25384111853.691,
+"population": 34513382,
+"t": 408
+},
+{
+"employed": 15423134,
+"gdp": 38210603959,
+"output.real": 26182472433.208004,
+"population": 34820738,
+"t": 420
+},
+{
+"employed": 15749753,
+"gdp": 39253422887,
+"output.real": 26618078874.863003,
+"population": 35125876,
+"t": 432
+},
+{
+"employed": 15782534,
+"gdp": 38429954992,
+"output.real": 26940918503.747,
+"population": 35426637,
+"t": 444
+},
+{
+"employed": 15859535,
+"gdp": 39985888717,
+"output.real": 27406434060.434,
+"population": 35726262,
+"t": 456
+},
+{
+"employed": 16053909,
+"gdp": 39126339218,
+"output.real": 27150638754.896,
+"population": 36026556,
+"t": 468
+},
+{
+"employed": 15890581,
+"gdp": 38887816417,
+"output.real": 27004655618.40199,
+"population": 36322996,
+"t": 480
+},
+{
+"employed": 16106866,
+"gdp": 40129526192,
+"output.real": 27651991412.836,
+"population": 36613838,
+"t": 492
+}
+],
+"digest": "cc941fbc32bed46b2fab18fb8249ff7c7b60a4c2c26710536f5e35d5e708985f",
+"from": "kf2-on-full-plan-s2",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 138.94446892681788,
+"money": {
+"jobless": 33
+},
+"pledge_food_kept": 980500619,
+"population": 36809731,
+"power_all_dark": 204,
+"power_all_n": 25000,
+"power_all_sum": 24765.094170461816,
+"power_bought": 8082293148,
+"power_dark": {
+"engineers": 254,
+"general": 204,
+"jobless": 204,
+"owners": 42
+},
+"power_food_kept": 5986725256,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24928,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24716.15268230481,
+"general": 24766.093089999322,
+"jobless": 24695.905250645483,
+"owners": 16925.20212781684
+},
+"real_gdp": 28788226707.28742,
+"short": {
+"engineers": 303,
+"general": 295,
+"jobless": 226,
+"owners": 284
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993181403786551,
+"write_off": 961679044
+},
+"turns": 500
+},
+"plan-s3": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 8,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 35,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7185080,
+"gdp": 9639345122,
+"output.real": 8552944091.056002,
+"population": 24021540,
+"t": 1
+},
+{
+"employed": 9242888,
+"gdp": 10384736599,
+"output.real": 8216818122.279,
+"population": 24228695,
+"t": 12
+},
+{
+"employed": 10582011,
+"gdp": 12584059639,
+"output.real": 11232717363.099997,
+"population": 24493838,
+"t": 24
+},
+{
+"employed": 11576603,
+"gdp": 14474463644,
+"output.real": 13719593474.397999,
+"population": 24776941,
+"t": 36
+},
+{
+"employed": 12060851,
+"gdp": 15891774800,
+"output.real": 15166553067.342001,
+"population": 25071851,
+"t": 48
+},
+{
+"employed": 12197753,
+"gdp": 16266748414,
+"output.real": 15447689665.441004,
+"population": 25378372,
+"t": 60
+},
+{
+"employed": 12218334,
+"gdp": 17529672176,
+"output.real": 16410858937.144,
+"population": 25693429,
+"t": 72
+},
+{
+"employed": 12320026,
+"gdp": 18587239499,
+"output.real": 16969380753.360003,
+"population": 26015924,
+"t": 84
+},
+{
+"employed": 12338804,
+"gdp": 19515367258,
+"output.real": 17706921002.801994,
+"population": 26337947,
+"t": 96
+},
+{
+"employed": 12544484,
+"gdp": 21035572488,
+"output.real": 18676950702.369995,
+"population": 26656621,
+"t": 108
+},
+{
+"employed": 12696680,
+"gdp": 22154897083,
+"output.real": 19418161004.83,
+"population": 26973905,
+"t": 120
+},
+{
+"employed": 12843436,
+"gdp": 23724765007,
+"output.real": 20250193534.478004,
+"population": 27292398,
+"t": 132
+},
+{
+"employed": 12991093,
+"gdp": 25127633783,
+"output.real": 21317915913.579006,
+"population": 27611249,
+"t": 144
+},
+{
+"employed": 13070896,
+"gdp": 26097230804,
+"output.real": 21468451274.776997,
+"population": 27927932,
+"t": 156
+},
+{
+"employed": 13185866,
+"gdp": 27620604176,
+"output.real": 22310288801.514004,
+"population": 28243154,
+"t": 168
+},
+{
+"employed": 13267857,
+"gdp": 29070293837,
+"output.real": 22574629230.116993,
+"population": 28556011,
+"t": 180
+},
+{
+"employed": 13329646,
+"gdp": 29924972012,
+"output.real": 23131089543.464005,
+"population": 28876908,
+"t": 192
+},
+{
+"employed": 13381552,
+"gdp": 31382858054,
+"output.real": 23488683052.736004,
+"population": 29201133,
+"t": 204
+},
+{
+"employed": 13568777,
+"gdp": 32880253729,
+"output.real": 24118458225.871994,
+"population": 29521292,
+"t": 216
+},
+{
+"employed": 13435746,
+"gdp": 32359437275,
+"output.real": 23062566041.801006,
+"population": 29846191,
+"t": 228
+},
+{
+"employed": 13527507,
+"gdp": 33108761111,
+"output.real": 22334129458.050995,
+"population": 30171072,
+"t": 240
+},
+{
+"employed": 13548170,
+"gdp": 32473749015,
+"output.real": 21730266568.579002,
+"population": 30497513,
+"t": 252
+},
+{
+"employed": 13599367,
+"gdp": 33369232911,
+"output.real": 22301401998.143,
+"population": 30822650,
+"t": 264
+},
+{
+"employed": 13928774,
+"gdp": 34470563612,
+"output.real": 22693723990.568005,
+"population": 31144405,
+"t": 276
+},
+{
+"employed": 14150116,
+"gdp": 36074219914,
+"output.real": 22975362478.154007,
+"population": 31461343,
+"t": 288
+},
+{
+"employed": 14107190,
+"gdp": 36891683985,
+"output.real": 23078583858.575,
+"population": 31773777,
+"t": 300
+},
+{
+"employed": 14283605,
+"gdp": 38183676573,
+"output.real": 23758397801.734993,
+"population": 32086436,
+"t": 312
+},
+{
+"employed": 14352719,
+"gdp": 36888745785,
+"output.real": 23534922547.637993,
+"population": 32394266,
+"t": 324
+},
+{
+"employed": 14401366,
+"gdp": 36627493479,
+"output.real": 23219975856.498997,
+"population": 32708708,
+"t": 336
+},
+{
+"employed": 14345632,
+"gdp": 37326936968,
+"output.real": 23789751837.849003,
+"population": 33021807,
+"t": 348
+},
+{
+"employed": 14477593,
+"gdp": 37240247543,
+"output.real": 24099435667.542007,
+"population": 33333876,
+"t": 360
+},
+{
+"employed": 14745330,
+"gdp": 39020261375,
+"output.real": 24507603000.347996,
+"population": 33643686,
+"t": 372
+},
+{
+"employed": 15029079,
+"gdp": 40856309360,
+"output.real": 24673367831.660004,
+"population": 33941027,
+"t": 384
+},
+{
+"employed": 15164781,
+"gdp": 40564861985,
+"output.real": 25288324637.332,
+"population": 34241736,
+"t": 396
+},
+{
+"employed": 15254836,
+"gdp": 41463395307,
+"output.real": 25592293294.094,
+"population": 34542253,
+"t": 408
+},
+{
+"employed": 15329622,
+"gdp": 41230761800,
+"output.real": 25080929236.68199,
+"population": 34841447,
+"t": 420
+},
+{
+"employed": 15458488,
+"gdp": 43092295450,
+"output.real": 25964220997.446003,
+"population": 35137890,
+"t": 432
+},
+{
+"employed": 15814522,
+"gdp": 43678371555,
+"output.real": 27087813270.061996,
+"population": 35437481,
+"t": 444
+},
+{
+"employed": 15809935,
+"gdp": 42608530482,
+"output.real": 26014457109.306,
+"population": 35736788,
+"t": 456
+},
+{
+"employed": 15993018,
+"gdp": 43945127750,
+"output.real": 26758540398.637997,
+"population": 36034955,
+"t": 468
+},
+{
+"employed": 16005489,
+"gdp": 42829807014,
+"output.real": 25838883880.392994,
+"population": 36332150,
+"t": 480
+},
+{
+"employed": 16087877,
+"gdp": 44787432969,
+"output.real": 27079679116.572006,
+"population": 36626902,
+"t": 492
+}
+],
+"digest": "b0780c2d84e124c90eded12ff9cf2e991c164dd6c2024b4a3dd359055e5fd56b",
+"from": "kf2-on-full-plan-s3",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"3",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 154.9992322831019,
+"money": {
+"jobless": 28
+},
+"pledge_food_kept": 468942009,
+"population": 36821108,
+"power_all_dark": 142,
+"power_all_n": 25000,
+"power_all_sum": 24816.72850323759,
+"power_bought": 8211921555,
+"power_dark": {
+"engineers": 192,
+"general": 142,
+"jobless": 142,
+"owners": 9
+},
+"power_food_kept": 7400851829,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24940,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24767.813998897094,
+"general": 24817.73593223507,
+"jobless": 24758.499951626032,
+"owners": 16965.355805229072
+},
+"real_gdp": 28312680563.910526,
+"short": {
+"engineers": 307,
+"general": 295,
+"jobless": 235,
+"owners": 281
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.9931814037865511,
+"write_off": 628945971
+},
+"turns": 500
+},
+"plan-s4": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 5,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 35,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 7125598,
+"gdp": 9565922894,
+"output.real": 8475157947.141997,
+"population": 24021643,
+"t": 1
+},
+{
+"employed": 9361871,
+"gdp": 10419536483,
+"output.real": 8302479992.305999,
+"population": 24231111,
+"t": 12
+},
+{
+"employed": 10679847,
+"gdp": 12597597570,
+"output.real": 11125742187.842999,
+"population": 24495226,
+"t": 24
+},
+{
+"employed": 11515118,
+"gdp": 14408555935,
+"output.real": 13534166886.129004,
+"population": 24773976,
+"t": 36
+},
+{
+"employed": 11943158,
+"gdp": 15619034624,
+"output.real": 14624176951.605997,
+"population": 25069589,
+"t": 48
+},
+{
+"employed": 12082356,
+"gdp": 16462390729,
+"output.real": 15476216745.685999,
+"population": 25378312,
+"t": 60
+},
+{
+"employed": 12264067,
+"gdp": 17650164183,
+"output.real": 16427773189.073002,
+"population": 25693540,
+"t": 72
+},
+{
+"employed": 12341583,
+"gdp": 18448018835,
+"output.real": 16806167403.833,
+"population": 26013015,
+"t": 84
+},
+{
+"employed": 12478464,
+"gdp": 19490992202,
+"output.real": 17968941715.370007,
+"population": 26337579,
+"t": 96
+},
+{
+"employed": 12524520,
+"gdp": 19876638846,
+"output.real": 18059326277.883,
+"population": 26665337,
+"t": 108
+},
+{
+"employed": 12701581,
+"gdp": 21921078169,
+"output.real": 19723339734.644997,
+"population": 26996049,
+"t": 120
+},
+{
+"employed": 12754201,
+"gdp": 23118892752,
+"output.real": 20215194392.970997,
+"population": 27323719,
+"t": 132
+},
+{
+"employed": 12835586,
+"gdp": 23789545683,
+"output.real": 20739143368.517994,
+"population": 27652634,
+"t": 144
+},
+{
+"employed": 13090152,
+"gdp": 25915618001,
+"output.real": 21994681268.957,
+"population": 27979979,
+"t": 156
+},
+{
+"employed": 13117393,
+"gdp": 26386002572,
+"output.real": 22124969864.251003,
+"population": 28299223,
+"t": 168
+},
+{
+"employed": 13264976,
+"gdp": 28827558052,
+"output.real": 23160564236.103012,
+"population": 28620700,
+"t": 180
+},
+{
+"employed": 13414291,
+"gdp": 28925176741,
+"output.real": 23285839436.456997,
+"population": 28940546,
+"t": 192
+},
+{
+"employed": 13310339,
+"gdp": 29563897546,
+"output.real": 22955215358.272003,
+"population": 29259468,
+"t": 204
+},
+{
+"employed": 13380932,
+"gdp": 30424167488,
+"output.real": 23306521181.684006,
+"population": 29583216,
+"t": 216
+},
+{
+"employed": 13510200,
+"gdp": 30880984341,
+"output.real": 23516219721.412006,
+"population": 29906583,
+"t": 228
+},
+{
+"employed": 13541621,
+"gdp": 32364632207,
+"output.real": 23779298546.545002,
+"population": 30230784,
+"t": 240
+},
+{
+"employed": 13580359,
+"gdp": 31380940909,
+"output.real": 22726041173.093994,
+"population": 30557988,
+"t": 252
+},
+{
+"employed": 13591543,
+"gdp": 32025583895,
+"output.real": 22270658276.505997,
+"population": 30890237,
+"t": 264
+},
+{
+"employed": 13801316,
+"gdp": 33700426372,
+"output.real": 23494585607.559,
+"population": 31224892,
+"t": 276
+},
+{
+"employed": 13984542,
+"gdp": 34415814559,
+"output.real": 23377535089.920002,
+"population": 31555386,
+"t": 288
+},
+{
+"employed": 14252880,
+"gdp": 34954827086,
+"output.real": 23311311383.451004,
+"population": 31880704,
+"t": 300
+},
+{
+"employed": 14192263,
+"gdp": 34341850651,
+"output.real": 22700533081.117004,
+"population": 32194661,
+"t": 312
+},
+{
+"employed": 14367100,
+"gdp": 34638033902,
+"output.real": 23682371701.656006,
+"population": 32516367,
+"t": 324
+},
+{
+"employed": 14528755,
+"gdp": 35891716534,
+"output.real": 24307643638.839985,
+"population": 32848664,
+"t": 336
+},
+{
+"employed": 14631294,
+"gdp": 35398833597,
+"output.real": 24138293380.852005,
+"population": 33179993,
+"t": 348
+},
+{
+"employed": 14800635,
+"gdp": 36464484450,
+"output.real": 24903048186.368,
+"population": 33503959,
+"t": 360
+},
+{
+"employed": 14770264,
+"gdp": 36634120452,
+"output.real": 24388836361.16,
+"population": 33828493,
+"t": 372
+},
+{
+"employed": 14850361,
+"gdp": 36746779525,
+"output.real": 24910796565.938995,
+"population": 34149869,
+"t": 384
+},
+{
+"employed": 15111179,
+"gdp": 37795502749,
+"output.real": 25126944088.296993,
+"population": 34467796,
+"t": 396
+},
+{
+"employed": 15109363,
+"gdp": 37623676837,
+"output.real": 24752581259.415,
+"population": 34790299,
+"t": 408
+},
+{
+"employed": 15508949,
+"gdp": 39154746487,
+"output.real": 26064473363.675003,
+"population": 35106399,
+"t": 420
+},
+{
+"employed": 15338512,
+"gdp": 38951772119,
+"output.real": 25996754666.962997,
+"population": 35419598,
+"t": 432
+},
+{
+"employed": 15705129,
+"gdp": 39889958729,
+"output.real": 26900653351.333992,
+"population": 35731837,
+"t": 444
+},
+{
+"employed": 15723255,
+"gdp": 40682387182,
+"output.real": 27136361014.935993,
+"population": 36039239,
+"t": 456
+},
+{
+"employed": 16077337,
+"gdp": 41196628113,
+"output.real": 27459716668.559,
+"population": 36342202,
+"t": 468
+},
+{
+"employed": 16233988,
+"gdp": 42269756236,
+"output.real": 28297441832.559998,
+"population": 36649530,
+"t": 480
+},
+{
+"employed": 16330138,
+"gdp": 41115720464,
+"output.real": 27489747044.477,
+"population": 36951547,
+"t": 492
+}
+],
+"digest": "cd3c321c8d524ddc48da3105ef3fbca11b582ea9acb6c7ac5d1cdebf377f3b68",
+"from": "kf2-on-full-plan-s4",
+"keep": {
+"args": [
+"--scenario",
+"plan",
+"--seed",
+"4",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 143.16678287241305,
+"money": {
+"jobless": 23
+},
+"pledge_food_kept": 1071378398,
+"population": 37148815,
+"power_all_dark": 428,
+"power_all_n": 25000,
+"power_all_sum": 24516.415772984048,
+"power_bought": 8192322646,
+"power_dark": {
+"engineers": 478,
+"general": 428,
+"jobless": 424,
+"owners": 3
+},
+"power_food_kept": 6175609581,
+"power_n": {
+"engineers": 25000,
+"general": 25000,
+"jobless": 24944,
+"owners": 17000
+},
+"power_sum": {
+"engineers": 24467.495039003934,
+"general": 24517.416548622215,
+"jobless": 24463.999487670964,
+"owners": 16963.070144834946
+},
+"real_gdp": 29046128326.449512,
+"short": {
+"engineers": 258,
+"general": 250,
+"jobless": 199,
+"owners": 224
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 25000,
+"unaffordable_sum": 0.993179544165206,
+"write_off": 641831324
+},
+"turns": 500
+},
+"small-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 0,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 4,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 540698,
+"gdp": 752234008,
+"output.real": 672555487.038,
+"population": 1921711,
+"t": 1
+},
+{
+"employed": 725444,
+"gdp": 822630388,
+"output.real": 670391697.832,
+"population": 1939914,
+"t": 12
+},
+{
+"employed": 834958,
+"gdp": 1059179314,
+"output.real": 977876837.2739999,
+"population": 1963150,
+"t": 24
+},
+{
+"employed": 869122,
+"gdp": 1045815979,
+"output.real": 1085599820.089,
+"population": 1988462,
+"t": 36
+},
+{
+"employed": 949771,
+"gdp": 1207903827,
+"output.real": 1287330711.448,
+"population": 2013206,
+"t": 48
+},
+{
+"employed": 981089,
+"gdp": 1345598957,
+"output.real": 1370204241.7719998,
+"population": 2037775,
+"t": 60
+},
+{
+"employed": 947061,
+"gdp": 1334714729,
+"output.real": 1283192120.666,
+"population": 2057722,
+"t": 72
+},
+{
+"employed": 989952,
+"gdp": 1579457493,
+"output.real": 1525479788.8739998,
+"population": 2078011,
+"t": 84
+},
+{
+"employed": 969095,
+"gdp": 1690552644,
+"output.real": 1664338052.46,
+"population": 2100463,
+"t": 96
+},
+{
+"employed": 991085,
+"gdp": 1783761072,
+"output.real": 1733521738.43,
+"population": 2123283,
+"t": 108
+},
+{
+"employed": 1006689,
+"gdp": 1982497329,
+"output.real": 1849014590.8400002,
+"population": 2144423,
+"t": 120
+},
+{
+"employed": 1017239,
+"gdp": 2193210739,
+"output.real": 1893346840.998,
+"population": 2164595,
+"t": 132
+},
+{
+"employed": 1030855,
+"gdp": 2315878609,
+"output.real": 1943594204.1580002,
+"population": 2184740,
+"t": 144
+},
+{
+"employed": 1037149,
+"gdp": 2531907536,
+"output.real": 1940579656.4700003,
+"population": 2205927,
+"t": 156
+},
+{
+"employed": 1040154,
+"gdp": 2580594079,
+"output.real": 1751243097.918,
+"population": 2226175,
+"t": 168
+},
+{
+"employed": 1045530,
+"gdp": 2742911136,
+"output.real": 1734368027.496,
+"population": 2246426,
+"t": 180
+},
+{
+"employed": 1041310,
+"gdp": 2813228298,
+"output.real": 1686394734.3300002,
+"population": 2267281,
+"t": 192
+},
+{
+"employed": 1060447,
+"gdp": 3198667687,
+"output.real": 1747575912.0379999,
+"population": 2290949,
+"t": 204
+},
+{
+"employed": 1063161,
+"gdp": 3061261046,
+"output.real": 1631216620.792,
+"population": 2314250,
+"t": 216
+},
+{
+"employed": 1053629,
+"gdp": 3044950653,
+"output.real": 1622675258.922,
+"population": 2337979,
+"t": 228
+},
+{
+"employed": 1069974,
+"gdp": 3506644282,
+"output.real": 1615303585.944,
+"population": 2361109,
+"t": 240
+},
+{
+"employed": 1051953,
+"gdp": 3459060637,
+"output.real": 1717334991.722,
+"population": 2382788,
+"t": 252
+},
+{
+"employed": 1049831,
+"gdp": 3600225807,
+"output.real": 1764740507.388,
+"population": 2407382,
+"t": 264
+},
+{
+"employed": 1048586,
+"gdp": 3698661825,
+"output.real": 1720688972.748,
+"population": 2432716,
+"t": 276
+},
+{
+"employed": 1079728,
+"gdp": 3763561467,
+"output.real": 1791695834.8739998,
+"population": 2457673,
+"t": 288
+},
+{
+"employed": 1133135,
+"gdp": 3973623079,
+"output.real": 1834634639.76,
+"population": 2482123,
+"t": 300
+},
+{
+"employed": 1151162,
+"gdp": 4033208779,
+"output.real": 2017425958.1939998,
+"population": 2506448,
+"t": 312
+},
+{
+"employed": 1157571,
+"gdp": 4303447827,
+"output.real": 2038377971.0740001,
+"population": 2530805,
+"t": 324
+},
+{
+"employed": 1148868,
+"gdp": 4211585040,
+"output.real": 2009395622.6899998,
+"population": 2554075,
+"t": 336
+},
+{
+"employed": 1153690,
+"gdp": 4646653941,
+"output.real": 2101430125.0620003,
+"population": 2578553,
+"t": 348
+},
+{
+"employed": 1156146,
+"gdp": 4477075158,
+"output.real": 1892525479.482,
+"population": 2602966,
+"t": 360
+},
+{
+"employed": 1212577,
+"gdp": 4697021625,
+"output.real": 2043179391.836,
+"population": 2627544,
+"t": 372
+},
+{
+"employed": 1174908,
+"gdp": 4885823470,
+"output.real": 1972632003.36,
+"population": 2651842,
+"t": 384
+},
+{
+"employed": 1240755,
+"gdp": 4938949899,
+"output.real": 2265035366.306,
+"population": 2675799,
+"t": 396
+},
+{
+"employed": 1156493,
+"gdp": 4570048754,
+"output.real": 1822147112.672,
+"population": 2698226,
+"t": 408
+},
+{
+"employed": 1171463,
+"gdp": 4683879150,
+"output.real": 1863039136.99,
+"population": 2720356,
+"t": 420
+},
+{
+"employed": 1211687,
+"gdp": 4863784666,
+"output.real": 1983701737.2259998,
+"population": 2743066,
+"t": 432
+},
+{
+"employed": 1268594,
+"gdp": 5328347732,
+"output.real": 2286666263.844,
+"population": 2765046,
+"t": 444
+},
+{
+"employed": 1230574,
+"gdp": 4969356355,
+"output.real": 2134752841.628,
+"population": 2786741,
+"t": 456
+},
+{
+"employed": 1171489,
+"gdp": 4619592970,
+"output.real": 1882139332.7259998,
+"population": 2808671,
+"t": 468
+},
+{
+"employed": 1232560,
+"gdp": 4976411403,
+"output.real": 2125754868.2080002,
+"population": 2830274,
+"t": 480
+},
+{
+"employed": 1314362,
+"gdp": 5395587423,
+"output.real": 2248980031.3739996,
+"population": 2851671,
+"t": 492
+}
+],
+"digest": "0c5b4f7a3355589422d557615d2f1d7f9c8bc73eb4e0a7775a253fd15272688a",
+"from": "kf2-on-full-small-s1",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"1",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 238.2547757942409,
+"money": {
+"jobless": 5
+},
+"pledge_food_kept": 99858355,
+"population": 2865910,
+"power_all_dark": 29,
+"power_all_n": 2000,
+"power_all_sum": 1956.8952596097688,
+"power_bought": 715430810,
+"power_dark": {
+"engineers": 33,
+"general": 29,
+"jobless": 29,
+"owners": 5
+},
+"power_food_kept": 794314373,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1992,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1952.9826839575846,
+"general": 1956.9807056374752,
+"jobless": 1948.742349032416,
+"owners": 1494.0358721923553
+},
+"real_gdp": 2179392161.3881426,
+"short": {
+"engineers": 41,
+"general": 41,
+"jobless": 24,
+"owners": 39
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.07939442113596518,
+"write_off": 0
+},
+"turns": 500
+},
+"small-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 4,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 526149,
+"gdp": 721741137,
+"output.real": 636628875.704,
+"population": 1921742,
+"t": 1
+},
+{
+"employed": 680285,
+"gdp": 764342929,
+"output.real": 631031076.6159999,
+"population": 1939451,
+"t": 12
+},
+{
+"employed": 825772,
+"gdp": 1018925127,
+"output.real": 926042945.9000001,
+"population": 1960905,
+"t": 24
+},
+{
+"employed": 911950,
+"gdp": 1157399051,
+"output.real": 1122597598.852,
+"population": 1982570,
+"t": 36
+},
+{
+"employed": 968866,
+"gdp": 1248340275,
+"output.real": 1206265923.812,
+"population": 2004224,
+"t": 48
+},
+{
+"employed": 944749,
+"gdp": 1249311361,
+"output.real": 1215362617.256,
+"population": 2025961,
+"t": 60
+},
+{
+"employed": 966539,
+"gdp": 1460228163,
+"output.real": 1340603181.584,
+"population": 2049108,
+"t": 72
+},
+{
+"employed": 972496,
+"gdp": 1527762636,
+"output.real": 1406848092.328,
+"population": 2074296,
+"t": 84
+},
+{
+"employed": 1005436,
+"gdp": 1602309476,
+"output.real": 1445856971.01,
+"population": 2100264,
+"t": 96
+},
+{
+"employed": 1019901,
+"gdp": 1771854103,
+"output.real": 1578082948.366,
+"population": 2127657,
+"t": 108
+},
+{
+"employed": 1028891,
+"gdp": 1820264106,
+"output.real": 1586701661.49,
+"population": 2155405,
+"t": 120
+},
+{
+"employed": 1036744,
+"gdp": 1875570600,
+"output.real": 1616150473.8140001,
+"population": 2181975,
+"t": 132
+},
+{
+"employed": 1040877,
+"gdp": 2112823166,
+"output.real": 1696136569.348,
+"population": 2206503,
+"t": 144
+},
+{
+"employed": 1049598,
+"gdp": 2291527647,
+"output.real": 1739210168.292,
+"population": 2231675,
+"t": 156
+},
+{
+"employed": 1059252,
+"gdp": 2327186846,
+"output.real": 1867161275.4959998,
+"population": 2259283,
+"t": 168
+},
+{
+"employed": 1064919,
+"gdp": 2395244506,
+"output.real": 1748805897.334,
+"population": 2286159,
+"t": 180
+},
+{
+"employed": 1076641,
+"gdp": 2591799957,
+"output.real": 1972491768.284,
+"population": 2311779,
+"t": 192
+},
+{
+"employed": 1076915,
+"gdp": 2651108086,
+"output.real": 1884191945.75,
+"population": 2334060,
+"t": 204
+},
+{
+"employed": 1058188,
+"gdp": 2441828718,
+"output.real": 1632377698.3739998,
+"population": 2358970,
+"t": 216
+},
+{
+"employed": 1077277,
+"gdp": 2622916119,
+"output.real": 1720593991.552,
+"population": 2384701,
+"t": 228
+},
+{
+"employed": 1043047,
+"gdp": 2450775372,
+"output.real": 1501735183.89,
+"population": 2411940,
+"t": 240
+},
+{
+"employed": 1100260,
+"gdp": 2787066853,
+"output.real": 1703564058.7979999,
+"population": 2438185,
+"t": 252
+},
+{
+"employed": 1117816,
+"gdp": 2668361095,
+"output.real": 1723639271.734,
+"population": 2465005,
+"t": 264
+},
+{
+"employed": 1101530,
+"gdp": 2720312768,
+"output.real": 1787758069.55,
+"population": 2491984,
+"t": 276
+},
+{
+"employed": 1113922,
+"gdp": 2989448778,
+"output.real": 1791896254.264,
+"population": 2519380,
+"t": 288
+},
+{
+"employed": 1120932,
+"gdp": 2840655787,
+"output.real": 1885243320.032,
+"population": 2546602,
+"t": 300
+},
+{
+"employed": 1124387,
+"gdp": 2833124789,
+"output.real": 1841339864.7559998,
+"population": 2574820,
+"t": 312
+},
+{
+"employed": 1155439,
+"gdp": 2902915949,
+"output.real": 1806257467.2199998,
+"population": 2602734,
+"t": 324
+},
+{
+"employed": 1118172,
+"gdp": 2729196483,
+"output.real": 1786017403.792,
+"population": 2631162,
+"t": 336
+},
+{
+"employed": 1061189,
+"gdp": 2540626131,
+"output.real": 1524385370.564,
+"population": 2659583,
+"t": 348
+},
+{
+"employed": 1091045,
+"gdp": 2667443611,
+"output.real": 1619735826.072,
+"population": 2688148,
+"t": 360
+},
+{
+"employed": 1156741,
+"gdp": 3161987691,
+"output.real": 1856467989.718,
+"population": 2715957,
+"t": 372
+},
+{
+"employed": 1190365,
+"gdp": 3067634002,
+"output.real": 1808944678.7919998,
+"population": 2742983,
+"t": 384
+},
+{
+"employed": 1216612,
+"gdp": 3077056813,
+"output.real": 1799434382.1699998,
+"population": 2771460,
+"t": 396
+},
+{
+"employed": 1240632,
+"gdp": 3350139522,
+"output.real": 1895423309.1639998,
+"population": 2800648,
+"t": 408
+},
+{
+"employed": 1248639,
+"gdp": 3315526897,
+"output.real": 1892538114.9,
+"population": 2829053,
+"t": 420
+},
+{
+"employed": 1236688,
+"gdp": 3198641285,
+"output.real": 1825205676.0119998,
+"population": 2857385,
+"t": 432
+},
+{
+"employed": 1211533,
+"gdp": 3291591777,
+"output.real": 1924437121.276,
+"population": 2885804,
+"t": 444
+},
+{
+"employed": 1239938,
+"gdp": 3399135674,
+"output.real": 1879149271.6959999,
+"population": 2913781,
+"t": 456
+},
+{
+"employed": 1301587,
+"gdp": 3653214503,
+"output.real": 2073404566.12,
+"population": 2941413,
+"t": 468
+},
+{
+"employed": 1265776,
+"gdp": 3270196051,
+"output.real": 1821682297.072,
+"population": 2968662,
+"t": 480
+},
+{
+"employed": 1351043,
+"gdp": 3778630941,
+"output.real": 2162610439.192,
+"population": 2996782,
+"t": 492
+}
+],
+"digest": "07986361823c083ef7ae08bf0c465f575afc0b9004fb3e81977affe3460e5b46",
+"from": "kf2-on-full-small-s2",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"2",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 179.83305281154415,
+"money": {
+"jobless": 4
+},
+"pledge_food_kept": 94797655,
+"population": 3015281,
+"power_all_dark": 0,
+"power_all_n": 2000,
+"power_all_sum": 1998.2665065408517,
+"power_bought": 747386356,
+"power_dark": {
+"engineers": 4
+},
+"power_food_kept": 585671515,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1994,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1994.3503321409016,
+"general": 1998.349807306237,
+"jobless": 1992.3446104518387,
+"owners": 1498.3492310211072
+},
+"real_gdp": 1951621118.4942224,
+"short": {
+"engineers": 26,
+"general": 25,
+"jobless": 17,
+"owners": 25
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.07939442113596518,
+"write_off": 0
+},
+"turns": 500
+},
+"small-s3": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 1,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 3,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 576698,
+"gdp": 776051145,
+"output.real": 687684048.3199999,
+"population": 1921736,
+"t": 1
+},
+{
+"employed": 757029,
+"gdp": 810286145,
+"output.real": 626292196.776,
+"population": 1938386,
+"t": 12
+},
+{
+"employed": 844148,
+"gdp": 1049730114,
+"output.real": 962236717.892,
+"population": 1961844,
+"t": 24
+},
+{
+"employed": 945755,
+"gdp": 1239446360,
+"output.real": 1144678590.468,
+"population": 1986925,
+"t": 36
+},
+{
+"employed": 965496,
+"gdp": 1248205188,
+"output.real": 1222742940.688,
+"population": 2013866,
+"t": 48
+},
+{
+"employed": 989890,
+"gdp": 1354045649,
+"output.real": 1234940254.908,
+"population": 2041350,
+"t": 60
+},
+{
+"employed": 1005423,
+"gdp": 1443088077,
+"output.real": 1301238443.784,
+"population": 2069137,
+"t": 72
+},
+{
+"employed": 1011818,
+"gdp": 1552097002,
+"output.real": 1384739346.788,
+"population": 2097023,
+"t": 84
+},
+{
+"employed": 1016184,
+"gdp": 1680051470,
+"output.real": 1392071999.18,
+"population": 2123362,
+"t": 96
+},
+{
+"employed": 1020252,
+"gdp": 1785103627,
+"output.real": 1445309129.4759998,
+"population": 2148210,
+"t": 108
+},
+{
+"employed": 1025174,
+"gdp": 1923557538,
+"output.real": 1477854162.256,
+"population": 2174861,
+"t": 120
+},
+{
+"employed": 1037443,
+"gdp": 2059381787,
+"output.real": 1562522821.42,
+"population": 2202186,
+"t": 132
+},
+{
+"employed": 1050259,
+"gdp": 2201811136,
+"output.real": 1644573082.8559997,
+"population": 2228631,
+"t": 144
+},
+{
+"employed": 1058163,
+"gdp": 2271840854,
+"output.real": 1623698298.5679998,
+"population": 2253298,
+"t": 156
+},
+{
+"employed": 1058087,
+"gdp": 2286997534,
+"output.real": 1557304087.3600001,
+"population": 2280931,
+"t": 168
+},
+{
+"employed": 1073654,
+"gdp": 2397176877,
+"output.real": 1687895602.712,
+"population": 2309467,
+"t": 180
+},
+{
+"employed": 1048188,
+"gdp": 2428129905,
+"output.real": 1730511504.87,
+"population": 2338561,
+"t": 192
+},
+{
+"employed": 1082063,
+"gdp": 2640537301,
+"output.real": 1776786173.7399998,
+"population": 2366487,
+"t": 204
+},
+{
+"employed": 1037251,
+"gdp": 2339459732,
+"output.real": 1585237381.706,
+"population": 2392797,
+"t": 216
+},
+{
+"employed": 1069313,
+"gdp": 2562780722,
+"output.real": 1672622440.6720002,
+"population": 2421187,
+"t": 228
+},
+{
+"employed": 1108579,
+"gdp": 2677778165,
+"output.real": 1739260346.64,
+"population": 2447813,
+"t": 240
+},
+{
+"employed": 1057184,
+"gdp": 2554487830,
+"output.real": 1538621476.5559998,
+"population": 2475089,
+"t": 252
+},
+{
+"employed": 1089484,
+"gdp": 3054510896,
+"output.real": 1643685030.66,
+"population": 2502941,
+"t": 264
+},
+{
+"employed": 1080876,
+"gdp": 2487702768,
+"output.real": 1484767388.184,
+"population": 2530615,
+"t": 276
+},
+{
+"employed": 1155879,
+"gdp": 2893796305,
+"output.real": 1684463698.6160002,
+"population": 2559369,
+"t": 288
+},
+{
+"employed": 1156161,
+"gdp": 3223851802,
+"output.real": 1706380859.74,
+"population": 2587673,
+"t": 300
+},
+{
+"employed": 1146088,
+"gdp": 3078086273,
+"output.real": 1700620657.272,
+"population": 2615688,
+"t": 312
+},
+{
+"employed": 1166644,
+"gdp": 3032284969,
+"output.real": 1712392728.996,
+"population": 2643516,
+"t": 324
+},
+{
+"employed": 1238962,
+"gdp": 3258924209,
+"output.real": 1794022416.764,
+"population": 2670949,
+"t": 336
+},
+{
+"employed": 1195545,
+"gdp": 2723616356,
+"output.real": 1663392245.19,
+"population": 2698419,
+"t": 348
+},
+{
+"employed": 1183732,
+"gdp": 3160580375,
+"output.real": 1655215604.876,
+"population": 2726400,
+"t": 360
+},
+{
+"employed": 1147427,
+"gdp": 2698215367,
+"output.real": 1618215173.96,
+"population": 2753993,
+"t": 372
+},
+{
+"employed": 1229066,
+"gdp": 3305774779,
+"output.real": 1733323431.296,
+"population": 2781598,
+"t": 384
+},
+{
+"employed": 1252196,
+"gdp": 3131746727,
+"output.real": 1833664915.564,
+"population": 2809065,
+"t": 396
+},
+{
+"employed": 1279542,
+"gdp": 3622661113,
+"output.real": 2110625601.008,
+"population": 2836535,
+"t": 408
+},
+{
+"employed": 1247006,
+"gdp": 3339094552,
+"output.real": 1958301628.9559999,
+"population": 2863603,
+"t": 420
+},
+{
+"employed": 1187332,
+"gdp": 2797706045,
+"output.real": 1718576139.6599998,
+"population": 2891067,
+"t": 432
+},
+{
+"employed": 1256224,
+"gdp": 3504158259,
+"output.real": 2044267019.2879996,
+"population": 2918763,
+"t": 444
+},
+{
+"employed": 1316727,
+"gdp": 3629380662,
+"output.real": 2065553192.9199998,
+"population": 2946023,
+"t": 456
+},
+{
+"employed": 1296760,
+"gdp": 3573353161,
+"output.real": 2058875812.9359999,
+"population": 2973443,
+"t": 468
+},
+{
+"employed": 1316419,
+"gdp": 4012747605,
+"output.real": 2125842832.632,
+"population": 2998821,
+"t": 480
+},
+{
+"employed": 1354750,
+"gdp": 3980482259,
+"output.real": 1916139597.992,
+"population": 3022203,
+"t": 492
+}
+],
+"digest": "c532d30185f644540b9353a5159bfd17f0cf70ee0c16bcf49d36739851f18134",
+"from": "kf2-on-full-small-s3",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"3",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 211.00965954042454,
+"money": {
+"jobless": 1,
+"owners": 1
+},
+"pledge_food_kept": 196941637,
+"population": 3039613,
+"power_all_dark": 0,
+"power_all_n": 2000,
+"power_all_sum": 1994.22520386321,
+"power_bought": 663607874,
+"power_dark": {
+"engineers": 4
+},
+"power_food_kept": 614896501,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1996,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1990.3342453695523,
+"general": 1994.3033435151694,
+"jobless": 1990.467493752739,
+"owners": 1494.387300779818
+},
+"real_gdp": 1979949495.7675185,
+"short": {
+"engineers": 19,
+"general": 21,
+"jobless": 15,
+"owners": 19
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.07939814037865506,
+"write_off": 224399299
+},
+"turns": 500
+},
+"small-s4": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 4,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 554337,
+"gdp": 768713912,
+"output.real": 685147281.37,
+"population": 1921715,
+"t": 1
+},
+{
+"employed": 591338,
+"gdp": 787160491,
+"output.real": 629893629.0469999,
+"population": 1938036,
+"t": 12
+},
+{
+"employed": 819379,
+"gdp": 949203173,
+"output.real": 892862443.842,
+"population": 1960561,
+"t": 24
+},
+{
+"employed": 939009,
+"gdp": 1168887740,
+"output.real": 1150316904.2929997,
+"population": 1984148,
+"t": 36
+},
+{
+"employed": 967080,
+"gdp": 1214709486,
+"output.real": 1201140256.813,
+"population": 2008270,
+"t": 48
+},
+{
+"employed": 990660,
+"gdp": 1356924736,
+"output.real": 1323274529.164,
+"population": 2035209,
+"t": 60
+},
+{
+"employed": 931317,
+"gdp": 1243793524,
+"output.real": 1209409293.376,
+"population": 2063127,
+"t": 72
+},
+{
+"employed": 984180,
+"gdp": 1359467562,
+"output.real": 1288069069.637,
+"population": 2090406,
+"t": 84
+},
+{
+"employed": 983993,
+"gdp": 1453170985,
+"output.real": 1359118503.0400002,
+"population": 2117359,
+"t": 96
+},
+{
+"employed": 1019819,
+"gdp": 1573139557,
+"output.real": 1444525281.455,
+"population": 2143805,
+"t": 108
+},
+{
+"employed": 1001061,
+"gdp": 1653801486,
+"output.real": 1444421829.04,
+"population": 2169564,
+"t": 120
+},
+{
+"employed": 1040152,
+"gdp": 1819234199,
+"output.real": 1504511441.358,
+"population": 2195458,
+"t": 132
+},
+{
+"employed": 1060925,
+"gdp": 1950366298,
+"output.real": 1587845834.278,
+"population": 2221879,
+"t": 144
+},
+{
+"employed": 1061438,
+"gdp": 1908107270,
+"output.real": 1505350974.473,
+"population": 2246646,
+"t": 156
+},
+{
+"employed": 1066593,
+"gdp": 1950009033,
+"output.real": 1511945726.04,
+"population": 2272554,
+"t": 168
+},
+{
+"employed": 1065284,
+"gdp": 1892488958,
+"output.real": 1510075814.74,
+"population": 2299359,
+"t": 180
+},
+{
+"employed": 1093057,
+"gdp": 2315400990,
+"output.real": 1720176897.58,
+"population": 2326557,
+"t": 192
+},
+{
+"employed": 1111444,
+"gdp": 2532085041,
+"output.real": 1782836242.758,
+"population": 2352737,
+"t": 204
+},
+{
+"employed": 1120670,
+"gdp": 2846715326,
+"output.real": 1866856721.172,
+"population": 2379275,
+"t": 216
+},
+{
+"employed": 1076638,
+"gdp": 2744248107,
+"output.real": 1706342826.916,
+"population": 2405842,
+"t": 228
+},
+{
+"employed": 1035170,
+"gdp": 2684124784,
+"output.real": 1611908810.12,
+"population": 2432296,
+"t": 240
+},
+{
+"employed": 1034320,
+"gdp": 2773098305,
+"output.real": 1538186607.972,
+"population": 2458339,
+"t": 252
+},
+{
+"employed": 1115235,
+"gdp": 2978811305,
+"output.real": 1768528980.625,
+"population": 2485021,
+"t": 264
+},
+{
+"employed": 1180586,
+"gdp": 3309793015,
+"output.real": 1906731871.76,
+"population": 2512932,
+"t": 276
+},
+{
+"employed": 1159676,
+"gdp": 3199338640,
+"output.real": 1743044672.963,
+"population": 2539941,
+"t": 288
+},
+{
+"employed": 1169348,
+"gdp": 3219120154,
+"output.real": 1909607559.151,
+"population": 2567347,
+"t": 300
+},
+{
+"employed": 1173707,
+"gdp": 3134591282,
+"output.real": 1886585004.868,
+"population": 2594575,
+"t": 312
+},
+{
+"employed": 1139600,
+"gdp": 3404681764,
+"output.real": 1739812688.826,
+"population": 2622137,
+"t": 324
+},
+{
+"employed": 1215402,
+"gdp": 3385603443,
+"output.real": 1959749308.8460002,
+"population": 2648902,
+"t": 336
+},
+{
+"employed": 1233172,
+"gdp": 3640229182,
+"output.real": 1999161387.1999998,
+"population": 2675537,
+"t": 348
+},
+{
+"employed": 1264189,
+"gdp": 3802389613,
+"output.real": 2029774886.27,
+"population": 2702415,
+"t": 360
+},
+{
+"employed": 1278052,
+"gdp": 3658802382,
+"output.real": 2092596475.0259998,
+"population": 2729334,
+"t": 372
+},
+{
+"employed": 1223493,
+"gdp": 3782844276,
+"output.real": 1868531489.612,
+"population": 2755063,
+"t": 384
+},
+{
+"employed": 1257271,
+"gdp": 3974391097,
+"output.real": 2054625164.71,
+"population": 2779910,
+"t": 396
+},
+{
+"employed": 1266896,
+"gdp": 4168393314,
+"output.real": 1978822430.23,
+"population": 2806098,
+"t": 408
+},
+{
+"employed": 1314550,
+"gdp": 3972369350,
+"output.real": 2088994039.5000002,
+"population": 2831536,
+"t": 420
+},
+{
+"employed": 1319522,
+"gdp": 4257247629,
+"output.real": 2120161476.0760002,
+"population": 2855844,
+"t": 432
+},
+{
+"employed": 1326294,
+"gdp": 3739701835,
+"output.real": 1957779923.16,
+"population": 2880277,
+"t": 444
+},
+{
+"employed": 1317366,
+"gdp": 4243111259,
+"output.real": 1942329666.184,
+"population": 2904859,
+"t": 456
+},
+{
+"employed": 1326683,
+"gdp": 4428823781,
+"output.real": 2103455239.5039997,
+"population": 2928996,
+"t": 468
+},
+{
+"employed": 1315608,
+"gdp": 4321973468,
+"output.real": 2072402474.7159996,
+"population": 2954127,
+"t": 480
+},
+{
+"employed": 1385327,
+"gdp": 4628666544,
+"output.real": 2325879204.674,
+"population": 2979032,
+"t": 492
+}
+],
+"digest": "2fcc216201bac1cbd0b53a7f178b351f9d24cb59c2a18bbf7a9dc4d058b2469d",
+"from": "kf2-on-full-small-s4",
+"keep": {
+"args": [
+"--scenario",
+"small",
+"--seed",
+"4",
+"--turns",
+"500"
+],
+"arm": "on",
+"cpi_mean": 209.26353250702311,
+"money": {
+"jobless": 3
+},
+"pledge_food_kept": 25887437,
+"population": 2995434,
+"power_all_dark": 4,
+"power_all_n": 2000,
+"power_all_sum": 1993.3384645892727,
+"power_bought": 658256084,
+"power_dark": {
+"engineers": 8,
+"general": 4,
+"jobless": 4
+},
+"power_food_kept": 726394764,
+"power_n": {
+"engineers": 2000,
+"general": 2000,
+"jobless": 1994,
+"owners": 1500
+},
+"power_sum": {
+"engineers": 1989.421904479972,
+"general": 1993.4174565160654,
+"jobless": 1987.4527841497647,
+"owners": 1498.55455452873
+},
+"real_gdp": 1966133786.7110593,
+"short": {
+"engineers": 34,
+"general": 31,
+"jobless": 27,
+"owners": 32
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 500,
+"unaffordable_n": 2000,
+"unaffordable_sum": 0.0794,
+"write_off": 102728368
+},
+"turns": 500
+},
+"war-s1": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 7,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 1685302,
+"gdp": 2288607442,
+"output.real": 2035628165.0019999,
+"population": 5765240,
+"t": 1
+},
+{
+"employed": 2293313,
+"gdp": 2548064725,
+"output.real": 1993507344.388,
+"population": 5817019,
+"t": 12
+},
+{
+"employed": 2535554,
+"gdp": 2890270795,
+"output.real": 2569868644.9500003,
+"population": 5878831,
+"t": 24
+},
+{
+"employed": 2680844,
+"gdp": 3170310823,
+"output.real": 2981570121.228,
+"population": 5948152,
+"t": 36
+},
+{
+"employed": 2821582,
+"gdp": 3528220008,
+"output.real": 3449098824.7339997,
+"population": 6022375,
+"t": 48
+},
+{
+"employed": 2875552,
+"gdp": 3748790262,
+"output.real": 3641959937.392,
+"population": 6096198,
+"t": 60
+},
+{
+"employed": 2873356,
+"gdp": 3849044446,
+"output.real": 3660587357.7180004,
+"population": 6173837,
+"t": 72
+},
+{
+"employed": 2857333,
+"gdp": 4051725961,
+"output.real": 3674372517.8899994,
+"population": 6242757,
+"t": 84
+},
+{
+"employed": 2886952,
+"gdp": 4650709624,
+"output.real": 4084476796.266,
+"population": 6313297,
+"t": 96
+},
+{
+"employed": 2943901,
+"gdp": 4783449451,
+"output.real": 4346704332.92,
+"population": 6397403,
+"t": 108
+},
+{
+"employed": 2970860,
+"gdp": 4972213267,
+"output.real": 4438370365.866,
+"population": 6478936,
+"t": 120
+},
+{
+"employed": 2992474,
+"gdp": 5079272352,
+"output.real": 4484836687.622001,
+"population": 6561079,
+"t": 132
+},
+{
+"employed": 3048436,
+"gdp": 5156424135,
+"output.real": 4637017920.938,
+"population": 6644657,
+"t": 144
+},
+{
+"employed": 3164622,
+"gdp": 5694281115,
+"output.real": 5172417676.944,
+"population": 6728953,
+"t": 156
+},
+{
+"employed": 3163205,
+"gdp": 6030516669,
+"output.real": 5436323775.000999,
+"population": 6812160,
+"t": 168
+},
+{
+"employed": 3158731,
+"gdp": 6021760852,
+"output.real": 5242445464.833,
+"population": 6894268,
+"t": 180
+},
+{
+"employed": 3188515,
+"gdp": 6291962771,
+"output.real": 5461234619.4939995,
+"population": 6977452,
+"t": 192
+},
+{
+"employed": 3157802,
+"gdp": 6185264274,
+"output.real": 5316282507.662999,
+"population": 7061063,
+"t": 204
+},
+{
+"employed": 3268517,
+"gdp": 6784852601,
+"output.real": 5741435247.747999,
+"population": 7142419,
+"t": 216
+},
+{
+"employed": 3284558,
+"gdp": 6883384069,
+"output.real": 5656452780.403999,
+"population": 7222657,
+"t": 228
+},
+{
+"employed": 3196859,
+"gdp": 6646704843,
+"output.real": 5529292519.0,
+"population": 7308564,
+"t": 240
+},
+{
+"employed": 3220984,
+"gdp": 6712673051,
+"output.real": 5342878136.539999,
+"population": 7394250,
+"t": 252
+},
+{
+"employed": 3393974,
+"gdp": 7317083316,
+"output.real": 5877654459.058999,
+"population": 7477803,
+"t": 264
+},
+{
+"employed": 3372815,
+"gdp": 7355189117,
+"output.real": 5722220513.52,
+"population": 7563265,
+"t": 276
+},
+{
+"employed": 3350275,
+"gdp": 6908933912,
+"output.real": 5051560324.901,
+"population": 7650160,
+"t": 288
+},
+{
+"employed": 3404294,
+"gdp": 7174596224,
+"output.real": 5215520980.676,
+"population": 7737982,
+"t": 300
+}
+],
+"digest": "94ac17554b48e6ea486dd39e7dfab59de667f339e8a6a35e1349b978899cc2ee",
+"from": "kf2-on-full-war-s1",
+"keep": {
+"args": [
+"--scenario",
+"war",
+"--seed",
+"1",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 146.09666366126638,
+"money": {
+"jobless": 8
+},
+"pledge_food_kept": 235195427,
+"population": 7730154,
+"power_all_dark": 3,
+"power_all_n": 3600,
+"power_all_sum": 3585.4433851310387,
+"power_bought": 1173314471,
+"power_dark": {
+"engineers": 15,
+"general": 3,
+"jobless": 3,
+"owners": 3
+},
+"power_food_kept": 627477322,
+"power_n": {
+"engineers": 3600,
+"general": 3600,
+"jobless": 3586,
+"owners": 2400
+},
+"power_sum": {
+"engineers": 3573.7018752399586,
+"general": 3585.688067134689,
+"jobless": 3572.1291193634293,
+"owners": 2388.384131231853
+},
+"real_gdp": 5217376178.340227,
+"short": {
+"engineers": 50,
+"general": 48,
+"jobless": 51,
+"owners": 46
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 3600,
+"unaffordable_sum": 0.23839070189327533,
+"write_off": 332361233
+},
+"turns": 300
+},
+"war-s2": {
+"collapse": {
+"bank_rescue": 0,
+"famine": 0,
+"firm_cascade": 0,
+"herding": 0,
+"no_trade": 1,
+"population_drop": 0,
+"silent_stop": 0,
+"starved_without_benefit": 0,
+"stockout": 7,
+"unpaid_wages": 0
+},
+"curve": [
+{
+"employed": 1708957,
+"gdp": 2294081911,
+"output.real": 2031168793.1739998,
+"population": 5765178,
+"t": 1
+},
+{
+"employed": 2296406,
+"gdp": 2505934796,
+"output.real": 1948639415.657,
+"population": 5815990,
+"t": 12
+},
+{
+"employed": 2508132,
+"gdp": 2798585866,
+"output.real": 2505973098.398,
+"population": 5879649,
+"t": 24
+},
+{
+"employed": 2733175,
+"gdp": 3255525185,
+"output.real": 3106799616.9570003,
+"population": 5947836,
+"t": 36
+},
+{
+"employed": 2835845,
+"gdp": 3637533175,
+"output.real": 3574139665.0860004,
+"population": 6017684,
+"t": 48
+},
+{
+"employed": 2872730,
+"gdp": 3861045319,
+"output.real": 3694260164.3630004,
+"population": 6090277,
+"t": 60
+},
+{
+"employed": 2943127,
+"gdp": 4406467716,
+"output.real": 4059610880.8869996,
+"population": 6166926,
+"t": 72
+},
+{
+"employed": 2919005,
+"gdp": 4294202451,
+"output.real": 4023452455.5020003,
+"population": 6236672,
+"t": 84
+},
+{
+"employed": 2941314,
+"gdp": 4844331548,
+"output.real": 4198743774.439001,
+"population": 6313545,
+"t": 96
+},
+{
+"employed": 2973975,
+"gdp": 4951412536,
+"output.real": 4299876965.583,
+"population": 6394328,
+"t": 108
+},
+{
+"employed": 3005054,
+"gdp": 5272851047,
+"output.real": 4533723474.7369995,
+"population": 6475328,
+"t": 120
+},
+{
+"employed": 3081227,
+"gdp": 5493497270,
+"output.real": 4690463789.672,
+"population": 6555689,
+"t": 132
+},
+{
+"employed": 3113123,
+"gdp": 5799736413,
+"output.real": 4870046304.156,
+"population": 6638697,
+"t": 144
+},
+{
+"employed": 3105786,
+"gdp": 5995269314,
+"output.real": 4907076411.18,
+"population": 6721161,
+"t": 156
+},
+{
+"employed": 3147101,
+"gdp": 6303539010,
+"output.real": 5086724273.287,
+"population": 6802989,
+"t": 168
+},
+{
+"employed": 3185675,
+"gdp": 6504199825,
+"output.real": 5184659068.967999,
+"population": 6883744,
+"t": 180
+},
+{
+"employed": 3207490,
+"gdp": 6956541804,
+"output.real": 5412033347.1189995,
+"population": 6962528,
+"t": 192
+},
+{
+"employed": 3206823,
+"gdp": 7218598247,
+"output.real": 5452214468.99,
+"population": 7041860,
+"t": 204
+},
+{
+"employed": 3224827,
+"gdp": 7390426034,
+"output.real": 5473717381.93,
+"population": 7120909,
+"t": 216
+},
+{
+"employed": 3284785,
+"gdp": 7460222442,
+"output.real": 5533727880.823999,
+"population": 7201539,
+"t": 228
+},
+{
+"employed": 3261860,
+"gdp": 7707898029,
+"output.real": 5515866838.930001,
+"population": 7283633,
+"t": 240
+},
+{
+"employed": 3269239,
+"gdp": 7619401684,
+"output.real": 5313978722.108999,
+"population": 7367096,
+"t": 252
+},
+{
+"employed": 3237133,
+"gdp": 7484826861,
+"output.real": 5199500984.857,
+"population": 7450578,
+"t": 264
+},
+{
+"employed": 3338143,
+"gdp": 7910077140,
+"output.real": 5419788376.117,
+"population": 7533154,
+"t": 276
+},
+{
+"employed": 3380153,
+"gdp": 8447408616,
+"output.real": 5652214207.423,
+"population": 7613136,
+"t": 288
+},
+{
+"employed": 3406815,
+"gdp": 8435781077,
+"output.real": 5643874275.501,
+"population": 7692529,
+"t": 300
+}
+],
+"digest": "93245f50741859f792f612fcea102295f06c5093a18471487b380434f9481ed6",
+"from": "kf2-on-full-war-s2",
+"keep": {
+"args": [
+"--scenario",
+"war",
+"--seed",
+"2",
+"--turns",
+"300"
+],
+"arm": "on",
+"cpi_mean": 152.6879576544949,
+"money": {
+"jobless": 4
+},
+"pledge_food_kept": 91149837,
+"population": 7683354,
+"power_all_dark": 0,
+"power_all_n": 3600,
+"power_all_sum": 3598.3900291082236,
+"power_bought": 1150875551,
+"power_dark": {
+"engineers": 12
+},
+"power_food_kept": 748109874,
+"power_n": {
+"engineers": 3600,
+"general": 3600,
+"jobless": 3584,
+"owners": 2400
+},
+"power_sum": {
+"engineers": 3586.6365735984477,
+"general": 3598.634616720152,
+"jobless": 3582.6376746594965,
+"owners": 2398.642949964263
+},
+"real_gdp": 5351363017.010531,
+"short": {
+"engineers": 55,
+"general": 55,
+"jobless": 36,
+"owners": 40
+},
+"starved": 0,
+"starved_by": {
+"engineers": 0,
+"general": 0,
+"jobless": 0,
+"owners": 0
+},
+"turns": 300,
+"unaffordable_n": 3600,
+"unaffordable_sum": 0.23839070189327533,
+"write_off": 0
+},
+"turns": 300
+}
+}
+}
