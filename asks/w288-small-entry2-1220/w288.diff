@@ -1,0 +1,1258 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..eae45c70 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -767,6 +767,13 @@ firms:
+   shortage_turns: 3
+   entry_gap: 0.5        # 品切れと見る足りない量（新しい工場の全力の産出に対する割合）
+   cost_ratio: 1.2
++  # 小さく建てる（FM-85。台帳 W-288。2026-12-20）: 入なら、島にその品を作る所がない（動いている施設の全力の
++  # 産出が 0）とき、民営の参入は島の直近の買いたい量・足りない量に合う大きさ（全力の 1 つ分の unit 刻みに
++  # 切り上げ、1 つ分未満）の工場で建つ。働き手・原料と産出・資材・人手・建設費・設備・汚染はみな大きさに比例し、
++  # 売り逃しが続けば、売り逃した分だけ全力の 1 つ分まで建て増す。島の需要が全力の工場の 1 割ほどしかない島で、
++  # 品切れの合図（entry_gap × 全力）に届かず、売り手のいない品（公開世界 T319 の衣料 0 の 21 島）が作られな
++  # かった。店・数の決まった施設（鉱山・油井など）は小さく建てない。既定は切（測りの後に入れ替える）
++  small_entry: {enabled: false, unit: 0.125}
+   # 撤退と倒産
+   # 作り方の見直し（フェーズ3-2）。作り方が複数ある民営の施設は、このターン数ごとに変動費の利益が一番大きい
+   # 作り方を選び、今より recipe_margin の割合以上大きければ替える（替えた次のターンは稼働率が半分）
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index cd0dbbf0..33651a87 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -548,7 +548,7 @@ def _budget_order(
+     prices = island.economy.prices
+     repairs = int(
+         sum(
+-            equipment.yearly_wear(defs, config, f.kind, prices) * fac.size_of(f)
++            fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
+             for f in island.facilities
+             if f.owner == OWNER_STATE and equipment.has_equipment(defs, config, f)
+         )
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 60781dc5..2a3326c3 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -55,6 +55,8 @@ def kit_of(defs: Defs, f: Facility) -> Mapping[str, int]:
+         base = dict(base)
+         for good, qty in fac.grade_kit(defs, f).items():
+             base[good] = base.get(good, 0) + qty
++    if fac.PART in f.ext:  # 小さく建てた施設（FM-85）は、その大きさの分
++        return fac.part_amounts(base, size * fac.part_of(f))
+     return base if size == 1 else {g: q * size for g, q in base.items()}
+ 
+ 
+@@ -153,7 +155,7 @@ def yearly_cost(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str
+     （もう払った設備の利子は数えない）。直すかどうかの比べに使う。"""
+     rate = config.get("market.initial_prices.capital_rate")
+     cost = value(wants(defs, config, f), prices)
+-    return yearly_wear(defs, config, f.kind, prices) * fac.size_of(f) + cost * rate
++    return fac.scaled(f, yearly_wear(defs, config, f.kind, prices)) + cost * rate
+ 
+ 
+ def wear(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str, int]) -> tuple[int, int]:
+@@ -247,3 +249,15 @@ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
+     for good, qty in kit(defs, f.kind).items():
+         have[good] = have.get(good, 0) + qty * added
+     _store(defs, f, have)
++
++
++def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
++    """小さく建てた施設が大きくなった（FM-85）: 大きくなった後の新品の設備（kit_of）と、前の新品の
++    設備 before の差を、今の設備に足す（建て増しの工事の資材と同じ量。fac.materials_of）。f の
++    大きさは呼ぶ前に上げておく。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
++    if EQUIPMENT not in f.economy:
++        return  # 書いていなければ新品のまま
++    have = dict(f.economy[EQUIPMENT])
++    for good, qty in kit_of(defs, f).items():
++        have[good] = have.get(good, 0) + qty - before.get(good, 0)
++    _store(defs, f, have)
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 1ca02ae9..fe1004c4 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -382,7 +382,7 @@ def unit_floor(
+     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
+     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
+     if include_wear:
+-        worn = equipment.yearly_wear(defs, config, f.kind, prices) * fac.size_of(f)
++        worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
+         cost += round_money(worn / TURNS_PER_YEAR)
+     if len(outputs) > 1:
+         reference = initial_prices(defs, config)
+@@ -598,7 +598,7 @@ def plan_own_materials(island: IslandState, defs: Defs, config: GameConfig, f: F
+     made: dict[str, int] = {}
+     labor = 0
+     for good, qty in sorted(own.items()):
+-        qty = qty * fac.size_of(f)
++        qty = fac.scaled(f, qty)  # 規模の分（小さく建てる施設はその大きさの分。FM-85）
+         if good in offered or (state and stock.total(island.warehouse, good) >= qty):
+             continue  # 買える（売りがあるか、国の倉庫にある）
+         need = fac.own_material_labor(defs, f.kind, f.recipe, good, qty, rate)
+@@ -748,7 +748,7 @@ def _pending_supply(
+         if qty <= 0:
+             return
+         running = min(fac.FULL, f.economy.get("target", fac.FULL)) / fac.FULL
+-        amount = qty * fac.productivity_of(f) / fac.FULL * fac.size_of(f) * share / fac.FULL
++        amount = fac.scaled(f, qty * fac.productivity_of(f) / fac.FULL) * share / fac.FULL
+         for i in range(offset - 1, ahead):
+             out[i] += sign * amount * running
+ 
+diff --git a/hakoniwa_core/economy/productivity.py b/hakoniwa_core/economy/productivity.py
+index 218642e3..d4489ceb 100644
+--- a/hakoniwa_core/economy/productivity.py
++++ b/hakoniwa_core/economy/productivity.py
+@@ -121,13 +121,17 @@ def probe(
+     recipe: str,
+     pos: tuple[int, int] | None = None,
+     size: int = 1,
++    part: int | None = None,
+ ) -> Facility:
+     """建てる前の見込みの計算に使う仮の施設（生産性を入れておく）。pos がなければ場所によらない
+-    係数（教育）だけを掛ける。size は建っている施設の作り方を替える見込みのときの規模（段6 A3）。"""
++    係数（教育）だけを掛ける。size は建っている施設の作り方を替える見込みのときの規模（段6 A3）。
++    part は小さく建てる・小さく建てた施設の大きさ（FM-85。1000 分の 1）。"""
+     x, y = pos if pos is not None else (-1, -1)
+     f = Facility(id=-1, kind=kind, x=x, y=y, recipe=recipe, built=True)
+     if size != 1:
+         f.ext["size"] = size
++    if part is not None and part != FULL:
++        f.ext[fac.PART] = part
+     value = productivity(island, defs, config, defs.facilities[kind]["recipes"][recipe], x, y)
+     if value != FULL:
+         f.economy["productivity"] = value
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 985d3d54..aac4a18f 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -43,6 +43,14 @@ FINISHED = "finished"  # 工事が終わったターン（ext。回6）
+ # 働く場所（SITE）と建て増す施設の番号（EXPANDS）を ext に持つ。済むと建て増す施設に合わせる
+ SIZE = "size"
+ EXPANDS = "expands"
++# 小さく建てた施設（FM-85。W-288）: ext の PART は、全力の 1 つ分に対する大きさ（1000 分の 1。書いて
++# いなければ 1000）。働き手・原料・産出・資材・人手・設備・汚染が全力の PART / 1000 倍（規模 n なら
++# さらに n 倍。units）。建て増しの工事に付けると、済んだとき建て増す施設の PART にその分を足す
++PART = "part"
++# 小さく建てた施設の建て増しの工事（FM-85）: ext の PART_FROM は、建て増す前の施設の大きさ（1000
++# 分の 1）。工事の資材は、建て増した後と前の新品の設備の差（part_amounts。済んだとき設備に足す量と
++# 同じ）
++PART_FROM = "part_from"
+ CRANE = "crane"  # 港の荷役のクレーン（工事の札にも、入った港にも付く。W-310）
+ # 農場の段階（W-190。FM-50・FM-51）: ext の GRADE は段階（書いていなければ 0 = 手作業）。段階を
+ # 上げる工事は建て増しと同じくマスを取らない工事で、上げる先の段階（GRADE_TO）を ext に持つ。
+@@ -89,6 +97,48 @@ def size_of(f: Facility) -> int:
+     return int(f.ext.get(SIZE, 1))
+ 
+ 
++def part_of(f: Facility) -> int:
++    """小さく建てた施設の大きさ（全力の 1 つ分に対する 1000 分の 1。FM-85）。ふつうは 1000。"""
++    return int(f.ext.get(PART, FULL))
++
++
++def units(f: Facility) -> int | float:
++    """施設の大きさ（全力の 1 つ分を 1 とした数）: 規模。小さく建てた施設（FM-85）は規模 × PART /
++    1000（小数）。"""
++    part = f.ext.get(PART)
++    if part is None:
++        return size_of(f)
++    return size_of(f) * int(part) / FULL
++
++
++def scaled(f: Facility, amount: Any) -> Any:
++    """規模 1・全力の 1 つ分の量 amount を、施設 f の大きさの分に（units 倍）。ふつうの施設は
++    amount × 規模（前と同じ計算）。小さく建てた施設（FM-85）は、整数なら切り上げ（人数・人手・
++    賃金を足りない側に丸めない）。"""
++    part = f.ext.get(PART)
++    if part is None:
++        return amount * size_of(f)
++    if isinstance(amount, int):
++        return -(-amount * size_of(f) * int(part) // FULL)
++    return amount * size_of(f) * int(part) / FULL
++
++
++def by_part(amount: Any, part: int) -> Any:
++    """全力の 1 つ分の量 amount の part / 1000（FM-85。整数は切り上げ）。1000 なら amount。"""
++    if part == FULL:
++        return amount
++    if isinstance(amount, int):
++        return -(-amount * part // FULL)
++    return amount * part / FULL
++
++
++def part_amounts(amounts: Mapping[str, Any], part: int) -> dict[str, int]:
++    """全力の 1 つ分の資材・設備の量 amounts の、大きさ part（1000 分の 1）の分（FM-85。丸める）。
++    小さく建てた施設の新品の設備（equipment.kit_of）と、その工事・建て増しの工事の資材で同じ丸めを
++    使う（建て増しの資材と設備に足す量を、建て増した後と前のこの値の差にそろえる）。"""
++    return {g: round(q * (part / FULL)) for g, q in amounts.items()}
++
++
+ # 1 マスに入る規模の上限の既定（facilities.yaml の max_size を書いていない施設）。15km 四方ほどの
+ # マス（国の大きさ 20 倍）に大きな工場が 10 ほど並ぶ見立ての仮の値で、現実の数から出していない。
+ # 測りで土地が足りるかを見て直す
+@@ -246,6 +296,10 @@ def expansion_problem(
+ ) -> tuple[str, dict[str, Any]] | None:
+     """施設 target を建て増せないときは (理由, 引数)。"""
+     kind = target.kind
++    if PART in target.ext:
++        # 小さく建てた施設（FM-85）は、売れ行きを見て足りない分だけ大きくなる（民営の建て増し）。
++        # 国有化した後も、命令の建て増し（全力の 1 つ分ずつ）と段階の工事はしない
++        return ("reason_small_expand", {"facility": kind})
+     if grade_steps(defs, kind):  # 農場は規模でなく段階を上げる（W-190。FM-50）
+         return grade_problem(defs, island, target)
+     limit = max_size(defs, kind)
+@@ -307,10 +361,38 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+             table = _unfertilized(defs, f.kind, table, fertilized)
+         recipe = _blend(defs, f.kind, f.recipe, tuple(sorted(table.items())))
+     size = size_of(f)
++    part = f.ext.get(PART)
++    if part is not None:  # 小さく建てた施設（FM-85）: 全力の 規模 × PART / 1000 倍
++        return parted(recipe, size * int(part))
+     return recipe if size == 1 else _sized(recipe, size)
+ 
+ 
+ _SIZED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
++_PARTED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
++
++
++def parted(recipe: Mapping[str, Any], milli: int) -> Mapping[str, Any]:
++    """全力の milli / 1000 の大きさの施設の作り方（FM-85）: 原料は切り上げ、産出は切り捨て（小さく
++    しても、ただで物が増えないように）。"""
++    key = (id(recipe), milli)
++    found = _PARTED.get(key)
++    if found is not None and found[0] is recipe:
++        return found[1]
++    if len(_PARTED) > 4096:
++        _PARTED.clear()
++    parted = MappingProxyType(
++        {
++            **recipe,
++            "inputs": MappingProxyType(
++                {g: -(-q * milli // FULL) for g, q in recipe["inputs"].items()}
++            ),
++            "outputs": MappingProxyType(
++                {g: q * milli // FULL for g, q in recipe["outputs"].items()}
++            ),
++        }
++    )
++    _PARTED[key] = (recipe, parted)
++    return parted
+ 
+ 
+ def _sized(recipe: Mapping[str, Any], size: int) -> Mapping[str, Any]:
+@@ -718,8 +800,8 @@ def scaled_workers(defs: Defs, kind: str, labor: float) -> int:
+ def workers_of(defs: Defs, f: Facility) -> int:
+     """施設 f の今の作り方で全力で動くのに要る労働者の数（規模の分を含む）。"""
+     if grade_steps(defs, f.kind):  # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）
+-        return scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)) * size_of(f)
+-    return workers_needed(defs, f.kind, f.recipe) * size_of(f)
++        return scaled(f, scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)))
++    return scaled(f, workers_needed(defs, f.kind, f.recipe))
+ 
+ 
+ def engineers_needed(defs: Defs, kind: str) -> int:
+@@ -729,7 +811,7 @@ def engineers_needed(defs: Defs, kind: str) -> int:
+ 
+ def engineers_of(defs: Defs, f: Facility) -> int:
+     """施設 f が全力で動くのに要る技術者の数（規模の分を含む）。"""
+-    return engineers_needed(defs, f.kind) * size_of(f)
++    return scaled(f, engineers_needed(defs, f.kind))
+ 
+ 
+ def engineer_wage_of(config: GameConfig, f: Facility | None, wage: Any) -> Any:
+@@ -760,6 +842,15 @@ def labor_cost(
+                 else recipe_labor(defs, kind, f.recipe)
+             )
+     general = scaled_workers(defs, kind, labor) - engineers
++    if f is not None and PART in f.ext:
++        # 小さく建てた施設（FM-85）: 雇う人数の分。雇う人数は全体と技術者をそれぞれ切り上げ、一般は
++        # その差（workers_of − engineers_of）。職種ごとに切り上げて足すと、雇う人数より 1 人多く
++        # 払う大きさがある
++        crew = scaled(f, engineers)
++        pay = (scaled(f, general + engineers) - crew) * wage
++        if engineers:
++            pay += crew * engineer_wage_of(config, f, wage)
++        return pay
+     size = size_of(f) if f is not None else 1
+     if not engineers:
+         return general * wage * size
+@@ -832,9 +923,23 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
+     elif GRADE_BUILD in f.ext and not f.built and not f.ext.get("repair"):
+         # 段階の作り方で新しく建てる農場（W-257）は、その段階までの工事の資材も足す
+         materials = build_spec(defs, f.kind, f.recipe)[1]
+-    # 建て増した施設の直し（戦争・暴動で壊れた後）は規模の分だけ資材が要る（段6 A3）
+-    factor = f.ext.get("materials_factor", 1) * size_of(f)
+-    out = dict(materials) if factor == 1 else {g: round(q * factor) for g, q in materials.items()}
++    # 建て増した施設の直し（戦争・暴動で壊れた後）は規模の分だけ資材が要る（段6 A3）。小さく建てた
++    # 施設とその建て増しの工事は、その大きさの分（FM-85）
++    factor = f.ext.get("materials_factor", 1) * units(f)
++    start = f.ext.get(PART_FROM)
++    if start is not None:
++        # 小さく建てた施設の建て増し（FM-85）: 建て増した後と前の新品の設備の差（済んだとき設備に
++        # 足す量と同じ。工事ごとに丸めると、払った資材の合計と新品の設備が食い違う大きさがある）
++        after = part_amounts(materials, int(start) + part_of(f))
++        had = part_amounts(materials, int(start))
++        out = {g: after[g] - had[g] for g in materials}
++        extra = f.ext.get("materials_factor", 1)
++        if extra != 1:
++            out = {g: round(q * extra) for g, q in out.items()}
++    elif factor == 1:
++        out = dict(materials)
++    else:
++        out = {g: round(q * factor) for g, q in materials.items()}
+     site = f.ext.get(SITE_WORK)
+     if site:
+         for good, qty in site.get("materials", {}).items():
+@@ -850,6 +955,16 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
+     return out
+ 
+ 
++def progress_labor(defs: Defs, f: Facility) -> int:
++    """工事 f が 1 ターンに 1000 進む人手: 定義の工事の人手（小さく建てた施設とその建て増しの工事は
++    その大きさの分。FM-85）と、造成・その場で作る資材の分（site_labor）。"""
++    labor = defs.facilities[f.kind]["construction"].get("labor", 0)
++    part = f.ext.get(PART)
++    if part is not None:
++        labor = by_part(labor, int(part))
++    return labor + site_labor(f)
++
++
+ def site_labor(f: Facility) -> int:
+     """工事の人手に足す作業員: 空き地の工場の造成（FM-61）と、資材をその場で作る分（W-289）。
+     どちらもない工事は 0。"""
+@@ -885,7 +1000,7 @@ def own_material_labor(
+ def construction_labor(defs: Defs, f: Facility) -> int:
+     """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
+     は labor_factor 倍。W-310）。"""
+-    labor = defs.facilities[f.kind]["construction"].get("labor", 0) * size_of(f)
++    labor = scaled(f, defs.facilities[f.kind]["construction"].get("labor", 0))
+     if f.ext.get(CRANE) and EXPANDS in f.ext:
+         labor = defs.facilities[f.kind]["crane"]["labor"]
+     factor = f.ext.get("labor_factor", 1)
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index a8c805da..9c696b01 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -321,9 +321,9 @@ class Construction(IslandStage):
+         for f in sorted(island.facilities, key=lambda f: f.id):
+             if f.built:
+                 continue
+-            cdef = defs.facilities[f.kind]["construction"]
+             materials = fac.material_ratio(defs, f)
+-            labor = cdef.get("labor", 0) + fac.site_labor(f)  # 空き地の工場は造成の分（FM-61）
++            # 空き地の工場は造成の分（FM-61）、小さく建てた施設はその大きさの分（FM-85）
++            labor = fac.progress_labor(defs, f)
+             # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
+             # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
+             contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
+@@ -460,6 +460,15 @@ def rescale_target(defs: Defs, config: GameConfig, f: Facility, size: int) -> No
+         f.economy["target"] = f.economy["target"] * (size - 1) // size
+ 
+ 
++def rescale_part(defs: Defs, config: GameConfig, f: Facility, before: int, after: int) -> None:
++    """小さく建てた施設 f（FM-85）が大きさ before から after（全力の 1 つ分に対する 1000 分の 1）に
++    なったときの操業目標の割り直し（rescale_target と同じ施設だけ、before / after 倍）。"""
++    power = config.get("power.good")
++    outputs = fac.recipe_of(defs, f)["outputs"]
++    if "target" in f.economy and any(g != power for g in outputs) and after > 0:
++        f.economy["target"] = f.economy["target"] * before // after
++
++
+ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> None:
+     """建て増しの工事が済んだ（段6 A3）: 建て増す施設の規模を 1 つ上げ、工事にかかった設備の額と
+     新品の設備を足し、工事の残りの資材を国の倉庫に移して、工事を取り除く。建て増す施設がもうない
+@@ -476,6 +485,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+             return
+         site.ext.pop(fac.EXPANDS, None)
+         site.ext.pop(fac.SITE, None)
++        site.ext.pop(fac.PART_FROM, None)  # 新しい施設の資材は、その大きさの分（FM-85）
+         if island.facility_at(x, y) is None:
+             site.x, site.y = x, y
+             for other in island.facilities:  # 同じ施設のほかの建て増しは、この新しい施設を建て増す
+@@ -500,8 +510,28 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+             paid = site.economy.get("capital", 0)
+             target.economy["capital"] = target.economy.get("capital", 0) + paid
+         return
++    from hakoniwa_core.economy import equipment
++
+     grade = site.ext.get(fac.GRADE_TO)
+-    if grade is None:
++    grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
++    after = fac.FULL
++    had: dict[str, int] = {}  # 大きくなる前の新品の設備（FM-85）
++    if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
++        # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
++        # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
++        had = dict(equipment.kit_of(defs, target))
++        before = fac.size_of(target) * fac.part_of(target)
++        grown = fac.part_of(site)
++        after = before + grown
++        target.ext.pop(fac.SIZE, None)
++        target.ext.pop(fac.PART, None)
++        if after % fac.FULL:
++            target.ext[fac.PART] = after
++        elif after > fac.FULL:
++            target.ext[fac.SIZE] = after // fac.FULL
++        size = fac.size_of(target)
++        rescale_part(defs, ctx.config, target, before, after)
++    elif grade is None:
+         size = fac.size_of(target) + 1
+         target.ext[fac.SIZE] = size
+         rescale_target(defs, ctx.config, target, size)
+@@ -509,15 +539,20 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         size = fac.size_of(target)
+         _raise_grade(island, defs, target, int(grade))
+     island.facilities.remove(site)
+-    if grade is None:
++    if grown is not None:
++        share = round(after * 100 / fac.FULL)
++        island.log.append(
++            LogEntry("facility_grown", {"facility": target.kind, "x": x, "y": y, "share": share})
++        )
++    elif grade is None:
+         island.log.append(
+             LogEntry("facility_expanded", {"facility": target.kind, "x": x, "y": y, "size": size})
+         )
+     if not island.has_economy:
+         return
+-    from hakoniwa_core.economy import equipment
+-
+-    if grade is None:
++    if grown is not None:  # 足すのは大きくなった後と前の新品の設備の差（工事の資材と同じ量）
++        equipment.grow(defs, target, had)
++    elif grade is None:
+         equipment.expand(defs, target)
+     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
+     freight.forget(island)
+@@ -530,7 +565,8 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+     elif grade is None and is_self_supporting(target):
+         # 足した規模の分の運転資金を出資する（新しく建てたときの fund_facility の規模 1 つ分）
+         payer = Payer(ledger.GOV, CONSTRUCTION)
+-        amount = operating_capital(island, defs, ctx.config, target, payer) // size
++        amount = operating_capital(island, defs, ctx.config, target, payer)
++        amount = amount // size if grown is None else amount * grown // after
+         if amount > 0:
+             entity = facility_entity(target.id)
+             funds.pay(island, payer, entity, amount, "capital_injection")
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 435290e9..dafb9313 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -69,7 +69,7 @@ banking.entry_roe_margin」を超え、政策金利が今の銀行の預金金
+ from __future__ import annotations
+ 
+ import math
+-from collections.abc import Callable, Iterator
++from collections.abc import Callable, Iterator, Mapping
+ from dataclasses import replace
+ from typing import Any
+ 
+@@ -264,7 +264,7 @@ def site_value(island: IslandState, ctx: StageContext, f: Facility, freight: int
+         return None
+     prices = average_prices(island, ctx.config.get("firms.price_turns"))
+     numerator = entry_return(island, ctx, f.kind, f.recipe, prices, freight, 1, fac.position(f))
+-    return numerator * fac.size_of(f) / threshold
++    return fac.scaled(f, numerator) / threshold
+ 
+ 
+ # 組で建てた原料の工場の印（FM-72）: {"kind": 使う工場, "recipe": 作り方, "until": 期限のターン,
+@@ -312,6 +312,116 @@ def inner_cost(
+     return max(0, round(cost * QUANTITY_SCALE / qty))
+ 
+ 
++def small_unit(config: GameConfig) -> int:
++    """小さく建てる大きさの刻み（FM-85。全力の 1 つ分に対する 1000 分の 1）。"""
++    unit = round(config.get("firms.small_entry")["unit"] * fac.FULL)
++    return max(1, min(fac.FULL, unit))
++
++
++def small_allowed(defs: Defs, kind: str) -> bool:
++    """小さく建てられる施設の種類か（FM-85）。町の中の店（小売りの合図で別に建つ）・マスを持たない
++    施設・記念碑・島に建てられる数の決まった施設（鉱山・油井など。小さく建てると数の枠を使う）は
++    建てない。"""
++    fdef = defs.facilities[kind]
++    if retail.is_shop(defs, kind) or fdef.get("tileless") or fdef.get("monument"):
++        return False
++    return not fdef.get("max_per_island")
++
++
++def round_up(milli: float, unit: int) -> int:
++    """milli（1000 分の 1）を刻み unit の倍数に切り上げる（少なくとも unit）。"""
++    whole = math.ceil(milli - 1e-9)
++    return max(unit, -(-whole // unit) * unit)
++
++
++def full_equivalent(amount: Any, portion: int) -> Any:
++    """全力の portion / 1000 の大きさの施設の額 amount を、全力の 1 つ分に直す（FM-85。見込みの
++    利益率は大きさによらないので、全力の 1 つ分の見込みと比べる）。portion が 1000 なら amount。"""
++    return amount if portion == fac.FULL else amount * fac.FULL / portion
++
++
++def small_part(
++    defs: Defs,
++    kind: str,
++    recipe: Mapping[str, Any],
++    shortages: dict[str, list[int]],
++    demand: dict[str, list[int]],
++    capacity: dict[str, int],
++    unit: int,
++) -> int | None:
++    """小さく建てる大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）: 作り方 recipe の産出物を
++    島で作る所がない（動いている施設の全力の産出がどれも 0）とき、財ごとの直近の買いたい量と
++    足りない量の平均の大きいほう ÷ 全力の産出 の一番大きい値を、刻み unit に切り上げた大きさ。
++    作る所がある・合図の量がない・全力の 1 つ分に届く・小さく建てられない施設なら None。"""
++    if not small_allowed(defs, kind):
++        return None
++    best = 0.0
++    for g, qty in recipe["outputs"].items():
++        if capacity.get(g, 0) > 0:
++            return None
++        if qty <= 0:
++            continue
++        wanted = demand.get(g, [])
++        short = shortages.get(g, [])
++        level = max(
++            sum(wanted) / len(wanted) if wanted else 0.0,
++            sum(short) / len(short) if short else 0.0,
++        )
++        best = max(best, level / qty)
++    if best <= 0:
++        return None
++    portion = round_up(best * fac.FULL, unit)
++    return portion if portion < fac.FULL else None
++
++
++def maker_part(defs: Defs, kind: str, need: float, portion: int, unit: int) -> int:
++    """組（FM-72）の使う工場を全力の portion / 1000 で建てるとき（FM-85）の、原料の工場 kind 1 つの
++    大きさ: 使う量（need × portion。原料の工場の全力の 1 つ分に対する 1000 分の 1）が 1 つ分に
++    届かず小さく建てられる施設なら、刻みに切り上げた大きさ。届くか、小さく建てられなければ全力。"""
++    total = need * portion
++    if total >= fac.FULL or not small_allowed(defs, kind):
++        return fac.FULL
++    return min(fac.FULL, round_up(total, unit))
++
++
++def small_growth(f: Facility, history: list[int], unit: int) -> tuple[int, float]:
++    """小さく建てた施設 f（FM-85）を建て増す大きさ（全力の 1 つ分に対する 1000 分の 1）と、その
++    売れる見込みの割合: 売り逃した量の平均（f の全力に対する 1000 分の 1。market の
++    record_missed）を全力の 1 つ分に対する量に直し、刻み unit に切り上げた大きさ（1 つ分まで）。"""
++    have = fac.part_of(f)
++    missed = sum(history) / len(history) * have / fac.FULL
++    portion = min(fac.FULL - have, round_up(missed, unit))
++    return portion, min(1.0, missed / portion)
++
++
++# 参入の候補と組（FM-72）の型（rank_entries）
++EntryCandidate = tuple[float, str, str, int, float, int, int, int]
++EntryGroup = tuple[float, str, str, dict[str, Any], float, int]
++
++
++def rank_entries(
++    candidates: list[EntryCandidate], groups: Mapping[tuple[str, str, int], EntryGroup]
++) -> list[EntryCandidate]:
++    """参入の候補（見込み × 売れる見込みの割合, 施設, 作り方, 建設費, 売れる見込みの割合, 補助の率,
++    先に払う補助, 建てる大きさ）を、見込みの高い順に並べる（FM-72・FM-85）。
++
++    組（FM-72）の原料の工場の候補は、組の見込みと売れる見込みの割合に上げる（単体の見込みのほうが
++    高ければそのまま）。組は (原料の工場, 作り方, 建てる大きさ) ごとで、上げるのはその大きさで建てる
++    候補だけ。施設と作り方ごとに見込みの一番高い候補を 1 つ残す。
++
++    大きさで分けないと、小さく建てる使う工場の組（原料の工場も小さい）の見込みが、ほかの組の全力の
++    原料の工場の候補にも付き、小さい原料の工場で見た組の採算と融資の審査で全力の工場を建ててしまう
++    （W-288 の Codex の見直し）。全力の参入だけ（切り替えが切）なら大きさはどれも全力で、組を
++    (原料の工場, 作り方) ごとに持つのと同じ。"""
++    ranked = list(candidates)
++    for (mkind, mname, mpart), group in groups.items():
++        for i, c in enumerate(ranked):
++            if (c[1], c[2], c[7]) == (mkind, mname, mpart) and c[0] < group[0]:
++                ranked[i] = (group[0], *c[1:4], group[4], *c[5:])
++    best = {(c[1], c[2]): c for c in sorted(ranked)}
++    return sorted(best.values(), reverse=True)
++
++
+ def group_size(defs: Defs, recipe: dict[str, Any], good: str, mrecipe: dict[str, Any]) -> float:
+     """使う工場 1 つが全力で使う原料 good を、原料の工場いくつ分で作るか（need。FM-72）。"""
+     return recipe["inputs"][good] / mrecipe["outputs"][good]
+@@ -324,18 +434,30 @@ def group_inner(
+     rname: str,
+     makers: dict[str, tuple[str, str]],
+     prices: dict[str, int],
+-) -> tuple[dict[str, int], int, float]:
++    portion: int = fac.FULL,
++) -> tuple[dict[str, int], float, float]:
+     """組（FM-72）の見積もりのもと: 組の中の原料を原料の工場の変動費にした値段、原料の工場の
+-    建設費の和（要る数 need を整数に切り上げ）、原料の工場の設備の年の傷みの和。"""
++    建設費の和（要る数 need を整数に切り上げ）、原料の工場の設備の年の傷みの和。
++
++    portion は使う工場を小さく建てるとき（FM-85）の大きさ。そのときの原料の工場は maker_part の
++    大きさ（1 つ分に届けば全力を要る数だけ）で、建設費と傷みの和は使う工場の全力の 1 つ分に直した
++    額（× 1000 / portion）。"""
+     defs, config = ctx.defs, ctx.config
+     recipe = defs.facilities[kind]["recipes"][rname]
+     wage = island.economy.average_wage
+     inner = dict(prices)
+-    capital = 0
++    capital: float = 0
+     worn = 0.0
++    unit = small_unit(config) if portion != fac.FULL else fac.FULL
+     for good, (mkind, mname) in sorted(makers.items()):
+         mrecipe = defs.facilities[mkind]["recipes"][mname]
+-        count = math.ceil(group_size(defs, recipe, good, mrecipe) - 1e-9)
++        need = group_size(defs, recipe, good, mrecipe)
++        if portion == fac.FULL:
++            count: float = math.ceil(need - 1e-9)
++        else:
++            mpart = maker_part(defs, mkind, need, portion, unit)
++            pieces = 1 if mpart < fac.FULL else math.ceil(need * portion / fac.FULL - 1e-9)
++            count = pieces * mpart / portion
+         capital += count * round_money(construction_cost(defs, mkind, prices, wage))
+         worn += count * equipment.yearly_wear(defs, config, mkind, prices)
+         inner[good] = inner_cost(island, ctx, mkind, mname, good, prices)
+@@ -350,11 +472,13 @@ def group_return(
+     makers: dict[str, tuple[str, str]],
+     prices: dict[str, int],
+     freight: int,
+-    capital: int,
++    capital: float,
+     pos: tuple[int, int] | None = None,
++    portion: int = fac.FULL,
+ ) -> float:
+     """組の参入（FM-44 の組。FM-72）の見込みの年の利益率: 使う工場 kind と、島で作られていない
+-    原料を作る工場（makers）をひと組で見る。
++    原料を作る工場（makers）をひと組で見る。使う工場を小さく建てるとき（FM-85）は、portion に
++    その大きさを渡し、capital は使う工場の全力の 1 つ分の額で渡す（group_inner）。
+ 
+     - 建設費は使う工場の capital と、原料の工場の建設費 × 要る数（need を整数に切り上げ）の和。
+     - 組の中の原料は、島の値段でなく原料の工場の変動費で数える（島の値段はだれも作っていないので
+@@ -364,7 +488,7 @@ def group_return(
+     前は原料の工場を単体で、今の原料の値段で見たので、部品の値段が原価割れのままの島では部品
+     工場が要る利益率に届かず、自動車工場も部品工場も建たなかった（W-26。HAL の 6 組で、民営の
+     自動車工場は 500 ターンで 1 か所）。"""
+-    inner, extra, worn = group_inner(island, ctx, kind, rname, makers, prices)
++    inner, extra, worn = group_inner(island, ctx, kind, rname, makers, prices, portion)
+     total = capital + extra
+     if total <= 0:
+         return 0.0
+@@ -382,17 +506,22 @@ def group_earnings(
+     prices: dict[str, int],
+     freight: int,
+     capital: int,
++    portion: int = fac.FULL,
+ ) -> int:
+     """組（FM-72）の変動費の利益（1ターン）のうち、原料の工場の分（建設費の割合で分ける）。
+     原料の工場の融資の審査に使う（銀行は組の事業として返せるかを見る。単体の部品工場は買い手が
+-    建つまで売れず、審査に通らない）。"""
+-    inner, extra, _ = group_inner(island, ctx, kind, rname, makers, prices)
++    建つまで売れず、審査に通らない）。使う工場を小さく建てる組（FM-85）は、その大きさの分。"""
++    inner, extra, _ = group_inner(island, ctx, kind, rname, makers, prices, portion)
+     probe = productivity.probe(island, ctx.defs, ctx.config, kind, rname, None)
+     profit = variable_profit(
+         ctx.defs, ctx.config, probe, inner, island.economy.average_wage, freight
+     )
+     total = capital + extra
+-    return round(profit * extra / total) if total > 0 else 0
++    if total <= 0:
++        return 0
++    if portion == fac.FULL:
++        return round(profit * extra / total)
++    return round(profit * extra / total * portion / fac.FULL)
+ 
+ 
+ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None:
+@@ -420,6 +549,7 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+     demand = island.economy.finance.get("demand", {})
+     capacity = EntryExit._capacity(island, ctx)
+     busy = EntryExit._pipeline(island, ctx)
++    small_on = settings["small_entry"]["enabled"]  # 小さく建てる（FM-85）
+     best = None
+     for kind, fdef in sorted(defs.facilities.items()):
+         if not private_allowed(defs, island, kind):
+@@ -442,18 +572,29 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+                     continue
+             if fac.recipe_problem(defs, island, kind, rname) is not None:
+                 continue
+-            site = EntryExit()._site(island, ctx, kind, rname)  # 建てる場所の生産性と運賃で見る
++            portion = fac.FULL
++            if small_on:
++                # 小さく建てる（FM-85）: _try_enter と同じ大きさと、その大きさの売れる見込みの割合
++                cost = unit_cost(defs, config, kind, recipe, prices, wage)
++                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                fill, portion = EntryExit._small_fill(
++                    defs, config, kind, recipe, fill, shortages, demand, capacity, prices, cost
++                )
++                if fill <= 0:
++                    continue
++            site = EntryExit()._site(island, ctx, kind, rname, portion)  # 建てる場所の生産性と運賃
+             if isinstance(site, str):
+                 continue  # 建てる場所がない
+             pos, freight = site
+-            built = capital
++            built = capital  # 小さく建てるときも、全力の 1 つ分に直した建設費（造成も同じ割合）
+             if needs_site_work(island, defs, config, kind, pos):  # 空き地の造成（FM-61）
+                 built += round_money(site_cost(defs, config, kind, prices, wage))
+-            # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
+-            cost = unit_cost(defs, config, kind, recipe, prices, wage)
+-            fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+-            if fill <= 0:
+-                continue
++            if not small_on:
++                # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
++                cost = unit_cost(defs, config, kind, recipe, prices, wage)
++                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                if fill <= 0:
++                    continue
+             low = max(1, prices.get(good, 1))
+             if makers is None:
+                 r1, r2 = (
+@@ -463,7 +604,16 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+             else:
+                 r1, r2 = (
+                     group_return(
+-                        island, ctx, kind, rname, makers, {**prices, good: p}, freight, built, pos
++                        island,
++                        ctx,
++                        kind,
++                        rname,
++                        makers,
++                        {**prices, good: p},
++                        freight,
++                        built,
++                        pos,
++                        portion,
+                     )
+                     for p in (low, 2 * low)
+                 )
+@@ -678,7 +828,9 @@ class EntryExit(IslandStage):
+         finance = island.economy.finance
+         demand = finance.get("demand", {})
+         now = fac.recipe_of(defs, f)["inputs"]
+-        size = fac.size_of(f)  # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3）
++        # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3。小さく建てた施設はその
++        # 大きさの分。FM-85）
++        size = fac.units(f)
+         made = fac.field_goods(defs, f)  # 畑を作り替えている途中の前の作物も、作っている物と見る
+         wage = f.economy.get("wage", 0)
+         sole = _sole_food(island, defs, f)
+@@ -994,23 +1146,30 @@ class EntryExit(IslandStage):
+         on_sale = {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
+         expandable: dict[str, bool] = {}
+         room = funds.available(island, Payer(ledger.GOV, SUBSIDIES))
+-        candidates = []
++        small_on = settings["small_entry"]["enabled"]  # 小さく建てる（FM-85）
++        unit = small_unit(config) if small_on else fac.FULL
++        candidates: list[EntryCandidate] = []
+         coming = self._coming(island, ctx)
+-        # 組で見て採算に合う原料の工場（FM-72）: (原料の工場, 作り方) → (見込み, 使う工場, 作り方,
+-        # 原料の工場の組, 使う工場の売れる見込みの割合)
+-        groups: dict[tuple[str, str], tuple[float, str, str, dict[str, Any], float]] = {}
+-
+-        def add(kind: str, rname: str, recipe: dict[str, Any], fill: float) -> None:
++        # 組で見て採算に合う原料の工場（FM-72）: (原料の工場, 作り方, 建てる大きさ) → (見込み, 使う
++        # 工場, 作り方, 原料の工場の組, 使う工場の売れる見込みの割合, 使う工場の大きさ)。小さく
++        # 建てる組（FM-85）の原料の工場は組ごとに大きさが違うので、大きさも鍵にする（rank_entries）
++        groups: dict[tuple[str, str, int], EntryGroup] = {}
++
++        def add(
++            kind: str, rname: str, recipe: dict[str, Any], fill: float, portion: int = fac.FULL
++        ) -> None:
+             if shops is not None and (shelf in recipe["outputs"]) != shops:
+                 return  # 店の参入と工場の参入は別の回で数える（FM-69）
+             full = round_money(construction_cost(defs, kind, prices, wage))
+             rate = capital_subsidy(island, kind, recipe)
++            if portion != fac.FULL:  # 小さく建てる（FM-85）: 建設費はその大きさの分
++                full = round_money(full * portion / fac.FULL)
+             subsidy = min(part(full, rate), room)  # 先に払える分だけを補助として見る
+             capital = full - subsidy
+             estimate = ctx.formula("entry_return")(
+-                island, ctx, kind, rname, prices, typical, capital
++                island, ctx, kind, rname, prices, typical, full_equivalent(capital, portion)
+             )
+-            candidates.append((estimate * fill, kind, rname, capital, fill, rate, subsidy))
++            candidates.append((estimate * fill, kind, rname, capital, fill, rate, subsidy, portion))
+ 
+         def viable(kind: str, rname: str, recipe: dict[str, Any], fill: float) -> bool:
+             """新しい工場の工事の資材が島で手に入り、見込みの利益率 × 売れる見込みの割合が参入に
+@@ -1040,14 +1199,30 @@ class EntryExit(IslandStage):
+                 if shops is not None and (shelf in recipe["outputs"]) != shops:
+                     continue  # 店と工場は別の回で見る（FM-69）
+                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
++                portion = fac.FULL  # 小さく建てる大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）
+                 if shelf in recipe["outputs"]:  # 店は小売りの合図だけで見る（FM-69）
+                     fill = self._shop_fill(
+                         island, ctx, recipe, shortages, demand, capacity, prices, cost
+                     )
+                 else:
+                     fill = self._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                    if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
++                        fill, portion = self._small_fill(
++                            defs,
++                            config,
++                            kind,
++                            recipe,
++                            fill,
++                            shortages,
++                            demand,
++                            capacity,
++                            prices,
++                            cost,
++                        )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
++                # 建てる大きさの作り方（原料の品切れと空きは、その大きさの使う量で見る）
++                used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
+                 missing = sorted(
+                     set(recipe.get("inputs", {}))
+                     - set(recipe.get("optional_inputs", ()))
+@@ -1065,26 +1240,34 @@ class EntryExit(IslandStage):
+                     group = None
+                     if not group_cooling(island, ctx, kind):
+                         main = round_money(construction_cost(defs, kind, prices, wage))
+-                        r = group_return(island, ctx, kind, rname, makers, prices, typical, main)
++                        r = group_return(
++                            island, ctx, kind, rname, makers, prices, typical, main, None, portion
++                        )
+                         if r * fill > self._threshold(island, ctx):
+-                            group = (r * fill, kind, rname, makers, fill)
++                            group = (r * fill, kind, rname, makers, fill, portion)
+                     for good, (mkind, mname) in sorted(makers.items()):
+                         mrecipe = defs.facilities[mkind]["recipes"][mname]
+                         need = group_size(defs, recipe, good, mrecipe)
+-                        add(mkind, mname, mrecipe, min(1.0, fill * need))
++                        mpart = fac.FULL
++                        if portion == fac.FULL:
++                            add(mkind, mname, mrecipe, min(1.0, fill * need))
++                        else:  # 小さく建てる使う工場の原料の工場も、使う量に合う大きさで（FM-85）
++                            mpart = maker_part(defs, mkind, need, portion, unit)
++                            mfill = min(1.0, fill * need * portion / mpart)
++                            add(mkind, mname, mrecipe, mfill, mpart)
+                         if group is not None:
+-                            before = groups.get((mkind, mname))
++                            before = groups.get((mkind, mname, mpart))
+                             if before is None or before[0] < group[0]:
+-                                groups[(mkind, mname)] = group
++                                groups[(mkind, mname, mpart)] = group
+                     continue
+-                short = self._inputs_short(recipe, shortages, settings)
++                short = self._inputs_short(used, shortages, settings)
+                 if short:  # 原料が品切れ続きで、新しい工場は原料を買えない
+                     # 新しい工場が採算に合うなら、原料の工場もいっしょに候補にする（組の参入を
+                     # 品切れにも。2026-11-02）
+                     if viable(kind, rname, recipe, fill):
+                         # 国営も含めて原料の工場が工事中の原料は待つ（coming）
+                         for mkind, mname, mfill in self._short_makers(
+-                            island, ctx, recipe, fill, shortages, supplied, busy | coming
++                            island, ctx, used, fill, shortages, supplied, busy | coming
+                         ):
+                             mrecipe = defs.facilities[mkind]["recipes"][mname]
+                             if self._inputs_capped(
+@@ -1094,23 +1277,15 @@ class EntryExit(IslandStage):
+                             add(mkind, mname, mrecipe, mfill)
+                     blocks.append((0.0, kind, "inputs_short", {"good": short}))
+                     continue
+-                capped = self._inputs_capped(
+-                    island, ctx, recipe, capacity, uses, demand, expandable
+-                )
++                capped = self._inputs_capped(island, ctx, used, capacity, uses, demand, expandable)
+                 if capped:  # 原料に空きがなく、作る施設もこれ以上建てられない
+                     blocks.append((0.0, kind, "inputs_capped", {"good": capped}))
+                     continue
+-                add(kind, rname, recipe, fill)
+-        for (mkind, mname), group in groups.items():
+-            # 組の原料の工場は、組の見込みで並べる
+-            for i, c in enumerate(candidates):
+-                if (c[1], c[2]) == (mkind, mname) and c[0] < group[0]:
+-                    candidates[i] = (group[0], *c[1:4], group[4], *c[5:])
+-        candidates = list({(c[1], c[2]): c for c in sorted(candidates)}.values())
++                add(kind, rname, recipe, fill, portion)
+         threshold = self._threshold(island, ctx)
+-        for estimate, kind, rname, capital, fill, rate, subsidy in sorted(candidates, reverse=True)[
+-            :3
+-        ]:
++        for estimate, kind, rname, capital, fill, rate, subsidy, portion in rank_entries(
++            candidates, groups
++        )[:3]:
+             if estimate <= threshold:
+                 if threshold == float("inf"):
+                     blocks.append((estimate, kind, "no_bank", {}))
+@@ -1124,7 +1299,7 @@ class EntryExit(IslandStage):
+             if unavailable:  # 工事の資材が島で作られておらず、売りに出てもいない
+                 blocks.append((estimate, kind, "materials", {"goods": unavailable}))
+                 continue
+-            site = self._site(island, ctx, kind, rname)
++            site = self._site(island, ctx, kind, rname, portion)
+             if isinstance(site, str):
+                 blocks.append((estimate, kind, site, {}))
+                 continue
+@@ -1137,18 +1312,39 @@ class EntryExit(IslandStage):
+                 if unavailable:
+                     blocks.append((estimate, kind, "materials", {"goods": unavailable}))
+                     continue
+-                capital += round_money(site_cost(defs, config, kind, prices, wage))
+-            group = groups.get((kind, rname))
++                # 小さく建てる（FM-85）なら、造成もその大きさの分
++                works_cost = site_cost(defs, config, kind, prices, wage)
++                capital += round_money(fac.by_part(works_cost, portion))
++            group = groups.get((kind, rname, portion))  # 同じ大きさで見た組だけ（FM-85）
+             if group is None:
+                 r = ctx.formula("entry_return")(
+-                    island, ctx, kind, rname, prices, freight, capital, pos
++                    island,
++                    ctx,
++                    kind,
++                    rname,
++                    prices,
++                    freight,
++                    full_equivalent(capital, portion),
++                    pos,
+                 )
+             else:  # 組の原料の工場は、組の見込みで見る（使う工場の建設費は今の値段で。FM-72）
+-                _, gkind, gname, makers, _ = group
++                _, gkind, gname, makers, _, gportion = group
+                 main = round_money(construction_cost(defs, gkind, prices, wage))
+-                extra = capital - round_money(construction_cost(defs, kind, prices, wage))
++                own = round_money(construction_cost(defs, kind, prices, wage))
++                if portion != fac.FULL:  # 小さく建てる原料の工場（FM-85）
++                    own = round_money(own * portion / fac.FULL)
++                extra = full_equivalent(capital - own, gportion)  # 使う工場の全力の 1 つ分に直す
+                 r = group_return(
+-                    island, ctx, gkind, gname, makers, prices, freight, main + max(0, extra)
++                    island,
++                    ctx,
++                    gkind,
++                    gname,
++                    makers,
++                    prices,
++                    freight,
++                    main + max(0, extra),
++                    None,
++                    gportion,
+                 )
+             if r * fill <= threshold:
+                 args = {"rate": r * fill * 100, "need": threshold * 100}
+@@ -1165,7 +1361,7 @@ class EntryExit(IslandStage):
+             if group is not None:
+                 main = round_money(construction_cost(defs, group[1], prices, wage))
+                 share = group_earnings(
+-                    island, ctx, group[1], group[2], group[3], prices, freight, main
++                    island, ctx, group[1], group[2], group[3], prices, freight, main, group[5]
+                 )
+             failure = self._build(
+                 island,
+@@ -1179,6 +1375,7 @@ class EntryExit(IslandStage):
+                 (rate, subsidy),
+                 prefer=prefer,
+                 earnings=share,
++                portion=portion,
+             )
+             if failure is None:
+                 built = island.facilities[-1]
+@@ -1293,7 +1490,9 @@ class EntryExit(IslandStage):
+                 continue
+             if f.economy.get("entered", -(10**9)) > recent or fac.pending_expansions(island, f):
+                 continue
+-            if fac.size_of(f) >= fac.max_size(defs, f.kind):
++            # 小さく建てた施設（FM-85）は、全力の 1 つ分に届くまで、売り逃した分だけ大きくなる
++            small = fac.PART in f.ext and fac.size_of(f) == 1 and fac.part_of(f) < fac.FULL
++            if not small and fac.size_of(f) >= fac.max_size(defs, f.kind):
+                 continue
+             recipe = defs.facilities[f.kind]["recipes"][f.recipe]
+             if building & set(recipe["outputs"]):
+@@ -1306,26 +1505,44 @@ class EntryExit(IslandStage):
+                 or equipment.condition(f) + step < equipment.level(config, f)
+             ):
+                 continue
+-            fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
+-            if self._inputs_short(recipe, shortages, settings) or self._inputs_capped(
+-                island, ctx, recipe, capacity, uses, demand, expandable
++            portion = fac.FULL  # 建て増す大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）
++            if small:
++                portion, fill = small_growth(f, history, small_unit(config))
++            else:
++                fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
++            used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
++            if self._inputs_short(used, shortages, settings) or self._inputs_capped(
++                island, ctx, used, capacity, uses, demand, expandable
+             ):
+                 continue
+             materials = defs.facilities[f.kind]["construction"].get("materials", {})
+             if set(materials) - supplied - on_sale - set(fac.own_materials(defs, f.kind, f.recipe)):
+                 continue
+-            need = fac.workers_needed(defs, f.kind)
++            need = fac.by_part(fac.workers_needed(defs, f.kind), portion)
+             radius = fac.commute_radius(defs, config, f.kind)
+-            spots = self._expansion_spots(island, ctx, f.kind, f.recipe, need, radius, shop)
+-            if (f.x, f.y) not in spots:
+-                continue  # 通勤圏に雇える人が足りない
++            if small:  # 小さく建てた施設は建て増しの場所の一覧に入らない（_expansion_spots）
++                if self._idle_near(island, defs, (f.x, f.y), radius, shop) * 2 < need:
++                    continue  # 通勤圏に雇える人が足りない
++            else:
++                spots = self._expansion_spots(island, ctx, f.kind, f.recipe, need, radius, shop)
++                if (f.x, f.y) not in spots:
++                    continue  # 通勤圏に雇える人が足りない
+             full = round_money(construction_cost(defs, f.kind, prices, wage))
++            if portion != fac.FULL:
++                full = round_money(full * portion / fac.FULL)
+             part_rate = capital_subsidy(island, f.kind, recipe)
+             room = funds.available(island, Payer(ledger.GOV, SUBSIDIES))
+             subsidy = min(part(full, part_rate), room)
+             capital = full - subsidy
+             estimate = ctx.formula("entry_return")(
+-                island, ctx, f.kind, f.recipe, prices, rate, capital, (f.x, f.y)
++                island,
++                ctx,
++                f.kind,
++                f.recipe,
++                prices,
++                rate,
++                full_equivalent(capital, portion),
++                (f.x, f.y),
+             )
+             if estimate * fill <= threshold:
+                 continue
+@@ -1339,6 +1556,7 @@ class EntryExit(IslandStage):
+                 prices,
+                 rate,
+                 (part_rate, subsidy),
++                portion=portion,
+             )
+             if failure is None:
+                 building |= set(recipe["outputs"])
+@@ -1378,6 +1596,7 @@ class EntryExit(IslandStage):
+                 or "foreclosed" in f.economy
+                 or not fac.on_map(f)
+                 or f.economy.get("entered", -(10**9)) > recent
++                or fac.PART in f.ext  # 小さく建てた農場は全力の 1 つ分に届いてから（FM-85）
+                 or fac.grade_problem(defs, island, f, private=True) is not None
+             ):
+                 continue
+@@ -1530,6 +1749,41 @@ class EntryExit(IslandStage):
+                 best = max(best, min(1.0, sum(history) / len(history) / qty))
+         return best
+ 
++    @staticmethod
++    def _small_fill(
++        defs: Defs,
++        config: GameConfig,
++        kind: str,
++        recipe: Mapping[str, Any],
++        fill: float,
++        shortages: dict[str, list[int]],
++        demand: dict[str, list[int]],
++        capacity: dict[str, int],
++        prices: dict[str, int],
++        cost: float,
++    ) -> tuple[float, int]:
++        """小さく建てる（FM-85）ときの売れる見込みの割合と大きさ（全力の 1 つ分の 1000 分の 1）。
++        全力の工場の売れる見込みの割合 fill が品切れの合図の敷居（firms.entry_gap）に届かず、島に
++        作り方の産出物を作る所がなく、島の買いたい量・足りない量に合う大きさ（small_part）が全力の
++        1 つ分に届かなければ、その大きさの作り方で _fill を出す。小さく建てても売れる見込みが大きく
++        ならなければ、全力の (fill, 1000) のまま。
++
++        全力の工場が半分以上売れる島では小さく建てない（費用はみな大きさに比例し、規模の経済を
++        入れていないので、比べると小さいほうがいつも見合ってしまい、全力の工場の参入を小さな工場が
++        置き換えて、島の産出が減った。12-20 の短い試し）。"""
++        settings = config.get("firms")
++        if fill >= settings["entry_gap"]:
++            return fill, fac.FULL
++        portion = small_part(defs, kind, recipe, shortages, demand, capacity, small_unit(config))
++        if portion is None:
++            return fill, fac.FULL
++        small = EntryExit._fill(
++            fac.parted(recipe, portion), shortages, demand, capacity, prices, cost, settings
++        )
++        if small <= fill:
++            return fill, fac.FULL
++        return small, portion
++
+     @staticmethod
+     def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
+         """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
+@@ -1854,7 +2108,7 @@ class EntryExit(IslandStage):
+         return banks.entry_rate(island, ctx.defs, ctx.config)
+ 
+     def _site(
+-        self, island: IslandState, ctx: StageContext, kind: str, rname: str
++        self, island: IslandState, ctx: StageContext, kind: str, rname: str, portion: int = fac.FULL
+     ) -> tuple[tuple[int, int], int] | str:
+         """建てる場所: 空いた工業団地のマスのうち、通勤圏の失業者と商業・サービス業の店で働く人
+         （ほかの施設は店から引き抜ける。回4）が要る人数の半分以上いて、運賃の率が最も低いマス。
+@@ -1868,9 +2122,12 @@ class EntryExit(IslandStage):
+         ほかの工場も、空いた工業団地のマスにも建て増しの場所にも建てられなければ、指定のない人の
+         住んでいないマスに建つ（FM-61。2026-11-10）。そのマスでは造成の費用（firms.site_work）を
+         足す（needs_site_work）。前は工業団地を指定しない国で建材工場と食品工場が建たず、木材や
+-        穀物が増えてもその先が作られなかった（X870 の quick で島×ターン 5,436 と 1,387）。"""
++        穀物が増えてもその先が作られなかった（X870 の quick で島×ターン 5,436 と 1,387）。
++
++        portion は小さく建てるとき（FM-85）の大きさ（全力の 1 つ分に対する 1000 分の 1）。要る人数は
++        その大きさの分で、ほかの施設の建て増しの場所には建てない（小さな新しい工場として建つ）。"""
+         defs, config = ctx.defs, ctx.config
+-        need = fac.workers_needed(defs, kind)
++        need = fac.by_part(fac.workers_needed(defs, kind), portion)
+         radius = fac.commute_radius(defs, config, kind)
+         shop = services.staff_by_tile(island, config)
+         occupied = island.facilities_by_tile()
+@@ -1894,7 +2151,7 @@ class EntryExit(IslandStage):
+             fitting += 1
+             if self._idle_near(island, defs, (tile.x, tile.y), radius, shop) * 2 >= need:
+                 spots.append((tile.x, tile.y))
+-        if not spots and not retail.is_shop(defs, kind):
++        if not spots and not retail.is_shop(defs, kind) and portion == fac.FULL:
+             # 空いたマスがなければ、同じ作り方の民営の同じ施設を建て増す（段6 A3）
+             spots = self._expansion_spots(island, ctx, kind, rname, need, radius, shop)
+         industrial = zone == ZONE_INDUSTRIAL and not open_land
+@@ -1958,6 +2215,8 @@ class EntryExit(IslandStage):
+                 continue
+             if "closing" in f.economy or "foreclosed" in f.economy or not fac.on_map(f):
+                 continue
++            if fac.PART in f.ext:
++                continue  # 小さく建てた施設（FM-85）は、自分の売れ行きで大きくなる（_invest）
+             if fac.size_of(f) + fac.pending_expansions(island, f) >= limit:
+                 continue
+             if EntryExit._idle_near(island, defs, (f.x, f.y), radius, shop) * 2 >= need:
+@@ -2374,9 +2633,14 @@ class EntryExit(IslandStage):
+         grade: tuple[int, int] | None = None,
+         prefer: int | None = None,
+         earnings: int | None = None,
++        portion: int = fac.FULL,
+     ) -> tuple[str, dict[str, Any]] | None:
+         """民営工場の工事を始める。建てられなければ、そのわけ（_finance）。
+ 
++        portion は小さく建てる大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）。新しく建てる
++        施設と、小さく建てた施設の建て増しの工事に PART として付け、動き出しの支払いと審査の利益も
++        その大きさで見る。
++
+         earnings を渡すと、融資の審査の返済の余裕をその利益で見る（組の原料の工場。FM-72）。
+ 
+         prefer は組で建てた原料の工場の企業（FM-72）。その企業が出せればその企業が出し、出せずに
+@@ -2391,7 +2655,7 @@ class EntryExit(IslandStage):
+         defs, config = ctx.defs, ctx.config
+         wage = island.economy.average_wage
+         if grade is None:
+-            probe = productivity.probe(island, defs, config, kind, rname, pos)
++            probe = productivity.probe(island, defs, config, kind, rname, pos, part=portion)
+             if earnings is None:
+                 earnings = variable_profit(defs, config, probe, prices, wage, rate)
+             # 資材の値上がりに備えて建設費を1割多めに用意し、動き出すときの支払い
+@@ -2446,14 +2710,19 @@ class EntryExit(IslandStage):
+             economy={"capital": 0},
+             ext={"private_entry": True},
+         )
++        if portion != fac.FULL:  # 小さく建てる（FM-85）: 工事も施設もその大きさ
++            f.ext[fac.PART] = portion
+         if retail.is_shop(defs, kind) or target is not None:
+             f.ext[fac.SITE] = [pos[0], pos[1]]
+         elif grade is None and needs_site_work(island, defs, config, kind, pos):
+-            # 工業団地の外の空き地: 造成の資材と作業員を足し、工期を延ばす（FM-61）
++            # 工業団地の外の空き地: 造成の資材と作業員を足し、工期を延ばす（FM-61）。小さく建てる
++            # 工場（FM-85）は、その大きさの分
+             works = config.get("firms.site_work")
+             f.ext[fac.SITE_WORK] = {
+-                "labor": int(works["labor"]),
+-                "materials": {g: int(q) for g, q in works["materials"].items()},
++                "labor": fac.by_part(int(works["labor"]), portion),
++                "materials": {
++                    g: fac.by_part(int(q), portion) for g, q in works["materials"].items()
++                },
+             }
+             turns = defs.facilities[kind]["construction"]["turns"] + works["turns"]
+             f.ext["build_total"] = turns * fac.FULL
+@@ -2463,6 +2732,8 @@ class EntryExit(IslandStage):
+                 step = fac.grade_steps(defs, kind)[grade[0] - 1]
+                 f.ext[fac.GRADE_TO] = grade[0]
+                 f.ext["build_total"] = step["turns"] * fac.FULL
++            elif fac.PART in target.ext:  # 小さく建てた施設の建て増し（FM-85）: 資材は新品の差で
++                f.ext[fac.PART_FROM] = fac.size_of(target) * fac.part_of(target)
+             if "firm" in target.economy:
+                 f.economy["firm"] = target.economy["firm"]
+         else:
+@@ -2504,17 +2775,13 @@ class EntryExit(IslandStage):
+             args = {"facility": kind, "x": pos[0], "y": pos[1], "grade": step["name"]}
+             island.log.append(LogEntry("grade_started", args))
+             return None
+-        island.log.append(
+-            LogEntry(
+-                "private_entry",
+-                {
+-                    "facility": kind,
+-                    "x": pos[0],
+-                    "y": pos[1],
+-                    "amount": amount + max(0, upfront),
+-                },
+-            )
+-        )
++        args = {"facility": kind, "x": pos[0], "y": pos[1], "amount": amount + max(0, upfront)}
++        if portion != fac.FULL:  # 小さく建てる・小さく建てた施設の建て増し（FM-85）
++            args["share"] = round(portion * 100 / fac.FULL)
++            entry = "private_growth" if target is not None else "private_entry_small"
++            island.log.append(LogEntry(entry, args))
++        else:
++            island.log.append(LogEntry("private_entry", args))
+         stats = island.stats
+         stats["firms.entered"] = stats.get("firms.entered", 0) + 1
+         return None
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 0c8b9a7c..fffed9e5 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1282,9 +1282,8 @@ class SiteFunds:
+     def cost(self, f: Facility, workers: int) -> int:
+         """工事 f が workers 人で進んだ後、市場で資材に払う額の見込み（運賃を含む）。"""
+         defs, config = self.ctx.defs, self.ctx.config
+-        cdef = defs.facilities[f.kind]["construction"]
+         total = fac.total_progress(defs, f)
+-        labor = cdef.get("labor", 0) + fac.site_labor(f)
++        labor = fac.progress_labor(defs, f)
+         rate = min(fac.ratio(workers, labor), fac.material_ratio(defs, f))
+         after = min(f.progress + rate, total)
+         width = to_basis(config.get("market.band"))
+@@ -6266,7 +6265,7 @@ class Market(IslandStage):
+                 if not recipe["outputs"].get(good) or fac.switch_problem(defs, island, f, name):
+                     continue
+                 probe = productivity.probe(
+-                    island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f)
++                    island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f), fac.part_of(f)
+                 )
+                 floor = unit_floor(defs, config, probe, good, prices, wage, rate)
+                 if f.owner == OWNER_PRIVATE and is_self_supporting(f):
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index e66dad0d..94bc3a10 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -961,7 +961,7 @@ class Production(IslandStage):
+             if not pollution or not f.built or f.operating_rate <= 0 or not fac.on_map(f):
+                 continue
+             # 建て増した施設は規模の分だけ多く汚す（段6 A3）
+-            amount = fac.scale(to_milli(pollution["amount"]) * fac.size_of(f), f.operating_rate)
++            amount = fac.scale(fac.scaled(f, to_milli(pollution["amount"])), f.operating_rate)
+             radius = pollution["radius"]
+             for pos in within(island, (f.x, f.y), radius):
+                 share = amount * (radius + 1 - distance(pos, (f.x, f.y))) // (radius + 1)
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 26a20359..a28fc147 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -113,6 +113,7 @@ reason_out_of_bounds: "島の範囲外のマスです"
+ reason_wrong_terrain: "{facility}は{terrain}には建設できません"
+ reason_tile_occupied: "そのマスには既に施設があります"
+ reason_cannot_expand: "{facility}は建て増せません（マスの土地や資源をそのまま使う施設です）"
++reason_small_expand: "{facility}は小さく建てた施設なので、命令では建て増せません（民営のうちは売れ行きを見て大きくなります）"
+ reason_expand_unbuilt: "{facility}は工事が済んでから建て増せます"
+ reason_private_expand: "民営の{facility}は国の命令では建て増せません"
+ reason_private_site_taken: "({x}, {y}) には民営の{facility}が先に建ち始めています。国の命令では建て増せないので、ほかのマスに建ててください"
+@@ -225,6 +226,7 @@ reason_capital_closed: "資本取引を制限しているため、外国の国
+ # 建設と生産
+ construction_done: "({x}, {y}) の{facility}が完成しました"
+ facility_expanded: "({x}, {y}) の{facility}の建て増しが済み、規模 {size} になりました"
++facility_grown: "({x}, {y}) の{facility}の建て増しが済み、全力の {share}% の大きさになりました"
+ expansion_dropped: "({x}, {y}) の{facility}の建て増しをやめ、資材を国の倉庫に戻しました（施設が取り壊されたか、持ち主が替わったため）"
+ construction_no_workers: "({x}, {y}) の{facility}の工事は、通勤圏で労働者を雇えないため進んでいません"
+ construction_no_materials: "({x}, {y}) の{facility}の工事は、資材（{goods}）が手に入らないため進んでいません"
+@@ -338,6 +340,8 @@ foreclosure_sold: "売りに出ていた ({x}, {y}) の{facility}が {price:,} 
+ foreclosure_demolished: "買い手のつかなかった ({x}, {y}) の{facility}を取り壊しました"
+ receivership_converted: "管財人のもとの ({x}, {y}) の{facility}は、期限までに立て直せず清算に移りました。動かすのをやめ、売れなければ取り壊します"
+ private_entry: "民間の資本が ({x}, {y}) に{facility}の建設を始めました（資金 {amount:,}）"
++private_entry_small: "民間の資本が ({x}, {y}) に{facility}を全力の {share}% の大きさで建て始めました（資金 {amount:,}。島の買いたい量に合わせた大きさで、売れれば建て増します）"
++private_growth: "({x}, {y}) の{facility}を全力の {share}% 分だけ建て増し始めました（資金 {amount:,}。売り逃した分）"
+ private_entry_blocked: "民営の{facility}が参入しません（{reason}）"
+ entry_block_inputs_missing: "原料の{goods}が島で作られていません"
+ entry_block_inputs_short: "原料の{good}が品切れ続きです"
