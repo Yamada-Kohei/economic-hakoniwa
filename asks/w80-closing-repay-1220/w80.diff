@@ -1,0 +1,65 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..a37a9822 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -785,6 +785,13 @@ firms:
+   sale_cut_turns: 6     # 売れなければ売り値を下げる間隔
+   sale_floor: 0.1       # 売り値の下限（帳簿の設備の値打ちに対する割合）
+   sale_turns: 12        # 閉鎖に入った施設を売りに出すターン数（売れなければ借入を返してマスを空ける）
++  # 閉める施設の借入を企業が返す（FM-89。W-80 の下調べ。2026-12-20）: 入なら、閉鎖を終える施設（売れないまま
++  # sale_turns たったか、次の返済を払えなくなった）は、預金で先に未払いの賃金と税を払い、借入と未払いの残りに
++  # 預金が足りなければ、属する民営の企業の預金（未払いの税の分は残す）で全部を払えるときだけ企業から回して
++  # 返し、倒産させずに閉じる。企業でも全部を払えなければ今までどおり倒産（動かさない差し押さえ）。切なら前のまま
++  # （借入を先に返し、未払いの賃金は残りの預金から）。短い回し 4 本の倒産 121 件のうち 17 件は、企業の預金で
++  # 払えたのに閉鎖の途中で倒産していた（企業は 36 ターン融資の実績なしとみられ、施設は銀行が取り壊していた）
++  closing_repay: {enabled: false}
+   # 管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78。W-338。2026-12-17）: 入なら、管財人の運転資金の利子は
+   # 次の支払いを超えた預金から払い（払えない分は残高に足さず銀行の利益にも数えない）、余りで元金を先に返し、預金・
+   # 在庫・今の売り値の和（返す元になる額）を超えて貸さず、超えた分は先に銀行の損に数える（部分直接償却）。
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 435290e9..a487abfe 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -874,6 +874,8 @@ class EntryExit(IslandStage):
+         servable = ledger.money(island, entity) >= banks.debt_service(island, entity, ctx.turn)
+         if waited < ctx.config.get("firms.sale_turns") and servable:
+             return
++        if ctx.config.get("firms.closing_repay").get("enabled", False):
++            firm_repays_closing(island, f)
+         for loan in sorted(banks.loans_by_borrower(island, entity), key=lambda x: x.id):
+             amount = min(banks.outstanding(island, loan), ledger.money(island, entity))
+             banks.repay(island, loan, amount)
+@@ -2881,6 +2883,33 @@ def open_bank(island: IslandState, ctx: StageContext, pos: tuple[int, int], owne
+     return f
+ 
+ 
++def firm_repays_closing(island: IslandState, f: Facility) -> None:
++    """閉鎖を終える民営の施設の借入を、属する企業が返す（FM-89。切り替え firms.closing_repay）。
++
++    先に施設の預金で未払いの賃金と税を払い（借入より先。remove_facility と倒産と同じ順）、借入と
++    未払いの残りに預金が足りなければ、民営の企業の預金（未払いの税の分は残す。companies.spare）で
++    全部を払えるときだけ、その差を企業から回す（内部補助。companies.draw）。全部を払えない企業から
++    は回さない（回しても倒産は避けられず、貸し手に早く渡るだけで、企業のほかの施設の元手が減る。
++    不足は今までどおり倒産の後に企業への担保のない債権になる。FM-65）。現実の会社も、工場を閉める
++    ときは会社の借入として自分の預金で返し、返せないときだけ貸し手が担保を取る。"""
++    entity = facility_entity(f.id)
++    payer = Payer(entity)
++    arrears.settle(island, payer)
++    need = (
++        banks.debt_of(island, entity)
++        + arrears.total(island, entity)
++        + arrears.total(island, entity, arrears.TAX_ARREARS)
++        - ledger.money(island, entity)
++    )
++    number = companies.private_firm_of(island, f)
++    if need <= 0 or number is None or companies.spare(island, number) < need:
++        return
++    moved = companies.draw(island, f, need)
++    arrears.settle(island, payer)
++    stats = island.stats
++    stats["firms.closing_repaid"] = stats.get("firms.closing_repaid", 0) + moved
++
++
+ def remove_facility(island: IslandState, ctx: StageContext, f: Facility) -> None:
+     """閉鎖した民営施設の在庫を国が市場の値段で引き取り、預金を未払い賃金 → 未払いの税 → 借入の
+     順に払って残りを出資者に返し、出資を消して、在庫を国の倉庫に移して取り除く。"""
