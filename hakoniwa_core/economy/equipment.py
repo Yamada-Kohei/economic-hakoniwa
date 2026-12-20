@@ -56,7 +56,7 @@ def kit_of(defs: Defs, f: Facility) -> Mapping[str, int]:
         for good, qty in fac.grade_kit(defs, f).items():
             base[good] = base.get(good, 0) + qty
     if fac.PART in f.ext:  # 小さく建てた施設（FM-85）は、その大きさの分
-        return {g: round(q * fac.units(f)) for g, q in base.items()}
+        return fac.part_amounts(base, size * fac.part_of(f))
     return base if size == 1 else {g: q * size for g, q in base.items()}
 
 
@@ -240,14 +240,24 @@ def keep(f: Facility) -> dict[str, int]:
     return {k: f.economy[k] for k in (EQUIPMENT, CONDITION, fac.MACHINES) if k in f.economy}
 
 
-def expand(defs: Defs, f: Facility, added: int = 1, part: int = FULL) -> None:
+def expand(defs: Defs, f: Facility, added: int = 1) -> None:
     """建て増し（段6 A3）: 新しく足した規模の分の新品の設備を、今の設備に足す。f の規模は呼ぶ
-    前に上げておく（今の設備は上げる前の規模の分）。小さく建てた施設の建て増し（FM-85）は、足した
-    大きさ part（全力の 1 つ分に対する 1000 分の 1）の分。"""
+    前に上げておく（今の設備は上げる前の規模の分）。"""
     if EQUIPMENT not in f.economy:
         return  # 書いていなければ新品のまま
     have = dict(f.economy[EQUIPMENT])
     for good, qty in kit(defs, f.kind).items():
-        add = qty * added if part == FULL else round(qty * added * part / FULL)
-        have[good] = have.get(good, 0) + add
+        have[good] = have.get(good, 0) + qty * added
+    _store(defs, f, have)
+
+
+def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
+    """小さく建てた施設が大きくなった（FM-85）: 大きくなった後の新品の設備（kit_of）と、前の新品の
+    設備 before の差を、今の設備に足す（建て増しの工事の資材と同じ量。fac.materials_of）。f の
+    大きさは呼ぶ前に上げておく。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
+    if EQUIPMENT not in f.economy:
+        return  # 書いていなければ新品のまま
+    have = dict(f.economy[EQUIPMENT])
+    for good, qty in kit_of(defs, f).items():
+        have[good] = have.get(good, 0) + qty - before.get(good, 0)
     _store(defs, f, have)

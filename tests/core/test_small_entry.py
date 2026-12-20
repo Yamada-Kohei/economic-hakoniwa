@@ -8,7 +8,9 @@ import copy
 import pytest
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core import ledger
 from hakoniwa_core.economy import equipment
+from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.modules import firms
 from hakoniwa_core.modules.construction import Construction, _merge_expansion
 from hakoniwa_core.modules.firms import (
@@ -16,6 +18,8 @@ from hakoniwa_core.modules.firms import (
     group_inner,
     group_size,
     maker_part,
+    rank_entries,
+    small_allowed,
     small_growth,
     small_part,
     small_unit,
@@ -210,6 +214,136 @@ def test_group_makers_are_sized_to_the_small_user(game, sample):
     mpart = maker_part(defs, "auto_parts_plant", need, 250, 125)
     pieces = 1 if mpart < fac.FULL else -(-need * 250 // fac.FULL)
     assert small == pytest.approx(one * pieces * mpart / 250)
+
+
+def test_group_score_goes_only_to_the_maker_built_at_its_size():
+    """組（FM-72）の見込みは、その組で見た大きさで建てる原料の工場の候補にだけ付く（W-288 の Codex
+    の見直し ①）。同じ原料の工場を、小さく建てる使う工場の組 A（原料の工場は 125）と全力の組 B
+    （1000）が使うとき、A の見込みが 1000 の候補にも付くと、並べたとき建設費の大きい 1000 の候補が
+    残り、125 で見た組の採算と融資の審査で全力の工場を建てた。"""
+    maker = ("auto_parts_plant", "default")
+    group_a = (0.20, "automobile_plant", "default", {"auto_parts": maker}, 0.5, 250)
+    group_b = (0.12, "machinery_plant", "default", {"auto_parts": maker}, 0.6, fac.FULL)
+    groups = {(*maker, 125): group_a, (*maker, fac.FULL): group_b}
+    small = (0.05, *maker, 100, 0.4, 0, 0, 125)  # 単体の見込みはどちらも 0.10 未満
+    full = (0.08, *maker, 800, 0.3, 0, 0, fac.FULL)
+    ranked = rank_entries([full, small], groups)
+    assert ranked == [(0.20, *maker, 100, 0.5, 0, 0, 125)]
+    assert groups[(maker[0], maker[1], ranked[0][7])] is group_a
+    # 単体の見込みのほうが高い候補は、その見込みと売れる見込みの割合のまま
+    alone = (0.15, *maker, 800, 0.3, 0, 0, fac.FULL)
+    assert rank_entries([alone], groups) == [alone]
+    # 組のない大きさの候補には付かない
+    other = (0.05, *maker, 400, 0.4, 0, 0, 500)
+    assert rank_entries([other], groups) == [other]
+
+
+def test_small_wages_pay_the_people_hired(game):
+    """小さく建てた施設の賃金の人数は、雇う人数（全体と技術者をそれぞれ切り上げ、一般はその差。
+    workers_of − engineers_of）と同じ（W-288 の Codex の見直し ②。一般 90 人・技術者 10 人の
+    8 分の 1 は 13 人で、職種ごとに切り上げて足すと 14 人分払った）。"""
+    defs, config = game.defs, game.config
+    kinds = [
+        k
+        for k in sorted(defs.facilities)
+        if small_allowed(defs, k) and fac.engineers_needed(defs, k) > 0
+    ]
+    assert kinds
+    for kind in kinds:
+        rname = sorted(defs.facilities[kind]["recipes"])[0]
+        for part in range(125, fac.FULL, 125):
+            f = Facility(id=1, kind=kind, x=0, y=0, recipe=rname, built=True)
+            f.ext[fac.PART] = part
+            f.economy["engineer_wage"] = 3
+            crew = fac.engineers_of(defs, f)
+            paid = fac.labor_cost(defs, config, kind, 1, f)
+            assert paid == fac.workers_of(defs, f) - crew + 3 * crew, (kind, part)
+
+
+def test_small_growth_pays_and_adds_the_difference_of_new_kits(game):
+    """小さく建てた施設の建て増しは、工事の資材も、済んだとき設備に足す量も「建て増した後と前の
+    新品の設備の差」（W-288 の Codex の見直し ③。工事ごとに丸めると、払った資材の合計と新品の
+    設備が丸めの分だけ食い違った）。新品のまま建て増せば、設備はその大きさの新品と同じ。"""
+    defs = game.defs
+    kinds = [
+        k
+        for k in sorted(defs.facilities)
+        if small_allowed(defs, k) and any(q > 0 for q in equipment.kit(defs, k).values())
+    ]
+    assert kinds
+
+    def facility(kind, part, built=True):
+        rname = sorted(defs.facilities[kind]["recipes"])[0]
+        f = Facility(id=1, kind=kind, x=0, y=0, recipe=rname, built=built)
+        if part != fac.FULL:
+            f.ext[fac.PART] = part
+        return f
+
+    for kind in kinds:
+        goods = equipment.kit(defs, kind)
+        for before in range(125, fac.FULL, 125):
+            for grown in range(125, fac.FULL - before + 1, 125):
+                first = facility(kind, before, built=False)
+                site = facility(kind, grown, built=False)
+                site.ext[fac.PART_FROM] = before
+                paid = dict(fac.materials_of(defs, first))
+                for g, q in fac.materials_of(defs, site).items():
+                    paid[g] = paid.get(g, 0) + q
+                new = equipment.kit_of(defs, facility(kind, before + grown))
+                assert {g: paid.get(g, 0) for g in goods} == dict(new), (kind, before, grown)
+                target = facility(kind, before)
+                had = dict(equipment.kit_of(defs, target))
+                target.economy[equipment.EQUIPMENT] = dict(had)
+                target.ext.pop(fac.PART)
+                if before + grown != fac.FULL:
+                    target.ext[fac.PART] = before + grown
+                equipment.grow(defs, target, had)
+                assert target.economy[equipment.EQUIPMENT] == dict(new), (kind, before, grown)
+
+
+def test_growth_site_of_a_small_facility_keeps_the_size_it_grows_from(game, sample):
+    """小さく建てた施設を建て増す民営の工事（_build）は、建て増す前の大きさ（PART_FROM）を持ち、
+    資材は建て増した後と前の新品の設備の差（W-288 の Codex の見直し ③）。"""
+    island, ctx = sample
+    defs, config = game.defs, game.config
+    # 出資できる持ち主のいる、小さく建てられる民営の施設を小さく建てた施設にする（この試験が見るのは
+    # 工事の大きさと資材）
+    mine = [
+        f
+        for f in island.facilities
+        if f.owner == OWNER_PRIVATE
+        and f.built
+        and fac.on_map(f)
+        and fac.size_of(f) == 1
+        and small_allowed(defs, f.kind)
+        and any(q > 0 for q in equipment.kit(defs, f.kind).values())
+    ]
+    target = max(mine, key=lambda f: (ledger.money(island, firms.owner_entity(f)), -f.id))
+    target.ext[fac.PART] = 250
+    prices = initial_prices(defs, config)
+    wage = island.economy.average_wage
+    capital = round(firms.construction_cost(defs, target.kind, prices, wage) * 125 / fac.FULL)
+    before = {f.id for f in island.facilities}
+    failure = EntryExit()._build(
+        island,
+        ctx,
+        target.kind,
+        target.recipe,
+        (target.x, target.y),
+        capital,
+        prices,
+        0,
+        earnings=capital,
+        portion=125,
+    )
+    assert failure is None, failure
+    site = next(f for f in island.facilities if f.id not in before)
+    assert site.ext[fac.EXPANDS] == target.id
+    assert (site.ext[fac.PART], site.ext[fac.PART_FROM]) == (125, 250)
+    kit = equipment.kit(defs, target.kind)
+    after = fac.part_amounts(kit, 375)
+    had = fac.part_amounts(kit, 250)
+    assert fac.materials_of(defs, site) == {g: after[g] - had[g] for g in kit}
 
 
 def test_small_growth_follows_missed_sales():

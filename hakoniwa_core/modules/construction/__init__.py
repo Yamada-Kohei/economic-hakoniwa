@@ -485,6 +485,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
             return
         site.ext.pop(fac.EXPANDS, None)
         site.ext.pop(fac.SITE, None)
+        site.ext.pop(fac.PART_FROM, None)  # 新しい施設の資材は、その大きさの分（FM-85）
         if island.facility_at(x, y) is None:
             site.x, site.y = x, y
             for other in island.facilities:  # 同じ施設のほかの建て増しは、この新しい施設を建て増す
@@ -509,12 +510,16 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
             paid = site.economy.get("capital", 0)
             target.economy["capital"] = target.economy.get("capital", 0) + paid
         return
+    from hakoniwa_core.economy import equipment
+
     grade = site.ext.get(fac.GRADE_TO)
     grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
     after = fac.FULL
+    had: dict[str, int] = {}  # 大きくなる前の新品の設備（FM-85）
     if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
         # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
         # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
+        had = dict(equipment.kit_of(defs, target))
         before = fac.size_of(target) * fac.part_of(target)
         grown = fac.part_of(site)
         after = before + grown
@@ -545,10 +550,10 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         )
     if not island.has_economy:
         return
-    from hakoniwa_core.economy import equipment
-
-    if grade is None:
-        equipment.expand(defs, target, part=fac.FULL if grown is None else grown)
+    if grown is not None:  # 足すのは大きくなった後と前の新品の設備の差（工事の資材と同じ量）
+        equipment.grow(defs, target, had)
+    elif grade is None:
+        equipment.expand(defs, target)
     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
     freight.forget(island)
     if is_private_site(site):

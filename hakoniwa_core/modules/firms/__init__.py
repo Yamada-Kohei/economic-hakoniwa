@@ -394,6 +394,34 @@ def small_growth(f: Facility, history: list[int], unit: int) -> tuple[int, float
     return portion, min(1.0, missed / portion)
 
 
+# 参入の候補と組（FM-72）の型（rank_entries）
+EntryCandidate = tuple[float, str, str, int, float, int, int, int]
+EntryGroup = tuple[float, str, str, dict[str, Any], float, int]
+
+
+def rank_entries(
+    candidates: list[EntryCandidate], groups: Mapping[tuple[str, str, int], EntryGroup]
+) -> list[EntryCandidate]:
+    """参入の候補（見込み × 売れる見込みの割合, 施設, 作り方, 建設費, 売れる見込みの割合, 補助の率,
+    先に払う補助, 建てる大きさ）を、見込みの高い順に並べる（FM-72・FM-85）。
+
+    組（FM-72）の原料の工場の候補は、組の見込みと売れる見込みの割合に上げる（単体の見込みのほうが
+    高ければそのまま）。組は (原料の工場, 作り方, 建てる大きさ) ごとで、上げるのはその大きさで建てる
+    候補だけ。施設と作り方ごとに見込みの一番高い候補を 1 つ残す。
+
+    大きさで分けないと、小さく建てる使う工場の組（原料の工場も小さい）の見込みが、ほかの組の全力の
+    原料の工場の候補にも付き、小さい原料の工場で見た組の採算と融資の審査で全力の工場を建ててしまう
+    （W-288 の Codex の見直し）。全力の参入だけ（切り替えが切）なら大きさはどれも全力で、組を
+    (原料の工場, 作り方) ごとに持つのと同じ。"""
+    ranked = list(candidates)
+    for (mkind, mname, mpart), group in groups.items():
+        for i, c in enumerate(ranked):
+            if (c[1], c[2], c[7]) == (mkind, mname, mpart) and c[0] < group[0]:
+                ranked[i] = (group[0], *c[1:4], group[4], *c[5:])
+    best = {(c[1], c[2]): c for c in sorted(ranked)}
+    return sorted(best.values(), reverse=True)
+
+
 def group_size(defs: Defs, recipe: dict[str, Any], good: str, mrecipe: dict[str, Any]) -> float:
     """使う工場 1 つが全力で使う原料 good を、原料の工場いくつ分で作るか（need。FM-72）。"""
     return recipe["inputs"][good] / mrecipe["outputs"][good]
@@ -1156,11 +1184,12 @@ class EntryExit(IslandStage):
         room = funds.available(island, Payer(ledger.GOV, SUBSIDIES))
         small_on = settings["small_entry"]["enabled"]  # 小さく建てる（FM-85）
         unit = small_unit(config) if small_on else fac.FULL
-        candidates = []
+        candidates: list[EntryCandidate] = []
         coming = self._coming(island, ctx)
-        # 組で見て採算に合う原料の工場（FM-72）: (原料の工場, 作り方) → (見込み, 使う工場, 作り方,
-        # 原料の工場の組, 使う工場の売れる見込みの割合)
-        groups: dict[tuple[str, str], tuple[float, str, str, dict[str, Any], float]] = {}
+        # 組で見て採算に合う原料の工場（FM-72）: (原料の工場, 作り方, 建てる大きさ) → (見込み, 使う
+        # 工場, 作り方, 原料の工場の組, 使う工場の売れる見込みの割合, 使う工場の大きさ)。小さく
+        # 建てる組（FM-85）の原料の工場は組ごとに大きさが違うので、大きさも鍵にする（rank_entries）
+        groups: dict[tuple[str, str, int], EntryGroup] = {}
 
         def add(
             kind: str, rname: str, recipe: dict[str, Any], fill: float, portion: int = fac.FULL
@@ -1255,6 +1284,7 @@ class EntryExit(IslandStage):
                     for good, (mkind, mname) in sorted(makers.items()):
                         mrecipe = defs.facilities[mkind]["recipes"][mname]
                         need = group_size(defs, recipe, good, mrecipe)
+                        mpart = fac.FULL
                         if portion == fac.FULL:
                             add(mkind, mname, mrecipe, min(1.0, fill * need))
                         else:  # 小さく建てる使う工場の原料の工場も、使う量に合う大きさで（FM-85）
@@ -1262,9 +1292,9 @@ class EntryExit(IslandStage):
                             mfill = min(1.0, fill * need * portion / mpart)
                             add(mkind, mname, mrecipe, mfill, mpart)
                         if group is not None:
-                            before = groups.get((mkind, mname))
+                            before = groups.get((mkind, mname, mpart))
                             if before is None or before[0] < group[0]:
-                                groups[(mkind, mname)] = group
+                                groups[(mkind, mname, mpart)] = group
                     continue
                 short = self._inputs_short(used, shortages, settings)
                 if short:  # 原料が品切れ続きで、新しい工場は原料を買えない
@@ -1288,15 +1318,9 @@ class EntryExit(IslandStage):
                     blocks.append((0.0, kind, "inputs_capped", {"good": capped}))
                     continue
                 add(kind, rname, recipe, fill, portion)
-        for (mkind, mname), group in groups.items():
-            # 組の原料の工場は、組の見込みで並べる
-            for i, c in enumerate(candidates):
-                if (c[1], c[2]) == (mkind, mname) and c[0] < group[0]:
-                    candidates[i] = (group[0], *c[1:4], group[4], *c[5:])
-        candidates = list({(c[1], c[2]): c for c in sorted(candidates)}.values())
         threshold = self._threshold(island, ctx)
-        for estimate, kind, rname, capital, fill, rate, subsidy, portion in sorted(
-            candidates, reverse=True
+        for estimate, kind, rname, capital, fill, rate, subsidy, portion in rank_entries(
+            candidates, groups
         )[:3]:
             if estimate <= threshold:
                 if threshold == float("inf"):
@@ -1327,7 +1351,7 @@ class EntryExit(IslandStage):
                 # 小さく建てる（FM-85）なら、造成もその大きさの分
                 works_cost = site_cost(defs, config, kind, prices, wage)
                 capital += round_money(fac.by_part(works_cost, portion))
-            group = groups.get((kind, rname))
+            group = groups.get((kind, rname, portion))  # 同じ大きさで見た組だけ（FM-85）
             if group is None:
                 r = ctx.formula("entry_return")(
                     island,
@@ -2744,6 +2768,8 @@ class EntryExit(IslandStage):
                 step = fac.grade_steps(defs, kind)[grade[0] - 1]
                 f.ext[fac.GRADE_TO] = grade[0]
                 f.ext["build_total"] = step["turns"] * fac.FULL
+            elif fac.PART in target.ext:  # 小さく建てた施設の建て増し（FM-85）: 資材は新品の差で
+                f.ext[fac.PART_FROM] = fac.size_of(target) * fac.part_of(target)
             if "firm" in target.economy:
                 f.economy["firm"] = target.economy["firm"]
         else:

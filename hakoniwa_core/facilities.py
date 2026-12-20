@@ -47,6 +47,10 @@ EXPANDS = "expands"
 # いなければ 1000）。働き手・原料・産出・資材・人手・設備・汚染が全力の PART / 1000 倍（規模 n なら
 # さらに n 倍。units）。建て増しの工事に付けると、済んだとき建て増す施設の PART にその分を足す
 PART = "part"
+# 小さく建てた施設の建て増しの工事（FM-85）: ext の PART_FROM は、建て増す前の施設の大きさ（1000
+# 分の 1）。工事の資材は、建て増した後と前の新品の設備の差（part_amounts。済んだとき設備に足す量と
+# 同じ）
+PART_FROM = "part_from"
 CRANE = "crane"  # 港の荷役のクレーン（工事の札にも、入った港にも付く。W-310）
 # 農場の段階（W-190。FM-50・FM-51）: ext の GRADE は段階（書いていなければ 0 = 手作業）。段階を
 # 上げる工事は建て増しと同じくマスを取らない工事で、上げる先の段階（GRADE_TO）を ext に持つ。
@@ -126,6 +130,13 @@ def by_part(amount: Any, part: int) -> Any:
     if isinstance(amount, int):
         return -(-amount * part // FULL)
     return amount * part / FULL
+
+
+def part_amounts(amounts: Mapping[str, Any], part: int) -> dict[str, int]:
+    """全力の 1 つ分の資材・設備の量 amounts の、大きさ part（1000 分の 1）の分（FM-85。丸める）。
+    小さく建てた施設の新品の設備（equipment.kit_of）と、その工事・建て増しの工事の資材で同じ丸めを
+    使う（建て増しの資材と設備に足す量を、建て増した後と前のこの値の差にそろえる）。"""
+    return {g: round(q * (part / FULL)) for g, q in amounts.items()}
 
 
 # 1 マスに入る規模の上限の既定（facilities.yaml の max_size を書いていない施設）。15km 四方ほどの
@@ -831,10 +842,14 @@ def labor_cost(
                 else recipe_labor(defs, kind, f.recipe)
             )
     general = scaled_workers(defs, kind, labor) - engineers
-    if f is not None and PART in f.ext:  # 小さく建てた施設（FM-85）: 雇う人数（切り上げ）の分
-        pay = scaled(f, general) * wage
+    if f is not None and PART in f.ext:
+        # 小さく建てた施設（FM-85）: 雇う人数の分。雇う人数は全体と技術者をそれぞれ切り上げ、一般は
+        # その差（workers_of − engineers_of）。職種ごとに切り上げて足すと、雇う人数より 1 人多く
+        # 払う大きさがある
+        crew = scaled(f, engineers)
+        pay = (scaled(f, general + engineers) - crew) * wage
         if engineers:
-            pay += scaled(f, engineers) * engineer_wage_of(config, f, wage)
+            pay += crew * engineer_wage_of(config, f, wage)
         return pay
     size = size_of(f) if f is not None else 1
     if not engineers:
@@ -911,7 +926,20 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     # 建て増した施設の直し（戦争・暴動で壊れた後）は規模の分だけ資材が要る（段6 A3）。小さく建てた
     # 施設とその建て増しの工事は、その大きさの分（FM-85）
     factor = f.ext.get("materials_factor", 1) * units(f)
-    out = dict(materials) if factor == 1 else {g: round(q * factor) for g, q in materials.items()}
+    start = f.ext.get(PART_FROM)
+    if start is not None:
+        # 小さく建てた施設の建て増し（FM-85）: 建て増した後と前の新品の設備の差（済んだとき設備に
+        # 足す量と同じ。工事ごとに丸めると、払った資材の合計と新品の設備が食い違う大きさがある）
+        after = part_amounts(materials, int(start) + part_of(f))
+        had = part_amounts(materials, int(start))
+        out = {g: after[g] - had[g] for g in materials}
+        extra = f.ext.get("materials_factor", 1)
+        if extra != 1:
+            out = {g: round(q * extra) for g, q in out.items()}
+    elif factor == 1:
+        out = dict(materials)
+    else:
+        out = {g: round(q * factor) for g, q in materials.items()}
     site = f.ext.get(SITE_WORK)
     if site:
         for good, qty in site.get("materials", {}).items():
