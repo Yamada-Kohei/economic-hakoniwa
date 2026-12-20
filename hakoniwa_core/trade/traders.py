@@ -439,8 +439,8 @@ def awaiting_cargo(f: Facility) -> bool:
 
 def stop_buying(f: Facility) -> None:
     """新しい仕入れを止める（FM-83）: 財ごとの輸出と輸入の狙う量、輸入の荷の持つ量（FX-66）、
-    頭打ちにする前の輸出の狙う量（W-307）を 0 にする。向きは変えないので、手元と着いた荷は今までの
-    とおり、輸入の荷は島の市場で、輸出の荷は圏の市場で売る。"""
+    頭打ちにする前の輸出の狙う量（W-307）を 0 にし、輸出の計画の分（PL-62）を外す。向きは変えない
+    ので、手元と着いた荷は今までのとおり、輸入の荷は島の市場で、輸出の荷は圏の市場で売る。"""
     for item in goods_of(f).values():
         item["x"] = 0
         item["m"] = 0
@@ -448,6 +448,7 @@ def stop_buying(f: Facility) -> None:
             item["hold"] = 0
         if UNCAPPED_X in item:
             item[UNCAPPED_X] = 0
+        item.pop(PLAN_X, None)
 
 
 # economy.ext: 国の穀物の備蓄を輸入で積む形（W-239。FS-25。modules/market の _reserve_limit）の

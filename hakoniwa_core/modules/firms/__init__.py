@@ -2986,7 +2986,8 @@ def restart(
 ) -> None:
     """売れた施設を新しい持ち主の下で動き出させる（設備の額は買った値段にする）。管財人が動かして
     いた施設（running）は、働き手・操業目標・賃金をそのまま引き継いで動き続ける（FM-60）。止まって
-    いた施設は、少しずつ動き出す。"""
+    いた施設は、少しずつ動き出す。firms.receiver_awaits_cargo が入なら、止まっていた商社も荷の記録
+    を引き継ぐ（FM-83。_trade_records）。"""
     f.owner = owner
     f.accounting = default_accounting(ctx.defs, island, f.kind, owner)
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
@@ -2999,15 +3000,36 @@ def restart(
         freight_rates.forget(island)
         return
     worn = equipment.keep(f)  # 設備は傷んだまま引き継ぐ（回6）
+    records = _trade_records(ctx.config, f)
     init_facility(
         island, ctx.defs, ctx.config, f, dict(island.economy.prices), island.economy.average_wage
     )
     f.economy.update(worn)
+    f.economy.update(records)
     f.economy["capital"] = price
     step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
     f.economy["target"] = step
     f.status = stops.STARTING
     freight_rates.forget(island)
+
+
+def _trade_records(config: GameConfig, f: Facility) -> dict[str, Any]:
+    """止まっていた商社が持ち主を替えて動き出すときに引き継ぐ荷の記録（FM-83。W-351。
+    firms.receiver_awaits_cargo が入のときだけ。切なら空で、前のまま記録は消える）。
+
+    商社の荷の記録（財ごとの向き・仕入れ値・手元と運ぶ途中の荷の量）は経済の欄の trade にあり、
+    動き出させるときの init_facility が経済の欄を作り直すと消える。荷そのもの（手元の在庫と船の上の
+    荷）は施設に残るので、記録が消えると、手元の荷も後から着いた荷も向きのないまま売りに出され
+    ない。清算に移った商社（FM-78）が荷を待つ間（FM-83）に売れたり国有化されたりすると当たる
+    （2026-12-20 のネオンの見直し #9508 の 2）。狙う量は 0 にして（stop_buying）、仕入れは次の貿易の
+    段で見直す（動き出したばかりの施設と同じく、持っている荷を売るところから始める）。"""
+    if not config.get("firms.receiver_awaits_cargo") or not trade.is_trader(config, f):
+        return {}
+    records = f.economy.get("trade")
+    if not records:
+        return {}
+    trade_traders.stop_buying(f)
+    return {"trade": records}
 
 
 # --- 命令: 指定 ---------------------------------------------------------------------

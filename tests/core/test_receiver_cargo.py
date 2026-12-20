@@ -18,9 +18,9 @@ from hakoniwa_core import stock, trade
 from hakoniwa_core.economy import arrears, in_receivership, is_stopped, receivership
 from hakoniwa_core.log import format_log
 from hakoniwa_core.modules import failures
-from hakoniwa_core.modules.firms import EntryExit
-from hakoniwa_core.state import OWNER_PRIVATE
-from hakoniwa_core.trade import setup, traders, traders_of
+from hakoniwa_core.modules.firms import EntryExit, nationalize
+from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE
+from hakoniwa_core.trade import offtake, setup, traders, traders_of
 from hakoniwa_core.units import money_of
 from tests.core.test_finance import context, run
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
@@ -178,11 +178,13 @@ def test_an_awaiting_trader_only_sells(game, warmed, awaits):  # noqa: F811
     export["dir"] = traders.EXPORT
     export["x"] = 5_000
     export[traders.UNCAPPED_X] = 8_000
+    export[traders.PLAN_X] = 3_000  # 輸出の計画の分（PL-62。体制が替わった島のとき）も外す
     _due(game, f)
     ctx = context(game, world, "entry_exit")
     EntryExit()._foreclosures(island, ctx)
     assert traders.awaiting_cargo(f)
     assert export["x"] == 0 and export[traders.UNCAPPED_X] == 0
+    assert traders.PLAN_X not in export
     orders = traders.home_orders(island, game.defs, game.config, ctx.turn)
     orders = [o for o in orders if o.facility is f]
     assert any(o.good == GOOD and o.side == "sell" for o in orders)
@@ -283,3 +285,134 @@ def test_cargo_landing_after_the_trader_closes_goes_to_the_state_only_when_off(
     assert not trade.world_state(world)["shipments"] or all(
         s.get("facility") != f.id for s in trade.world_state(world)["shipments"]
     )
+
+
+@pytest.mark.parametrize("waiting", [False, True])
+def test_an_awaiting_trader_ends_its_offtake_contracts_at_once(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    awaits,
+    monkeypatch,
+    waiting,
+):
+    """荷を待って畳む商社の引き取り契約（W-307）は、解約の予告（trade.contract_cancel_turns）を
+    待たずにやめる。新しい仕入れを止めたのに、予告の間に島の作り手から買い続けないように
+    （2026-12-20 のネオンの見直し #9508 の 1）。待っていない商社の契約は残る。"""
+    monkeypatch.setitem(game.config.raw["trade"]["offtake"], "enabled", True)
+    world, island = _setup(game, warmed)
+    f = _seized_trader(game, world, island)
+    maker = next(
+        m for m in island.facilities if m is not f and m.built and "closing" not in m.economy
+    )
+    offtake.contracts(island).append(
+        {
+            "id": 1,
+            "trader": f.id,
+            "maker": maker.id,
+            "good": GOOD,
+            "qty": 1_000,
+            "start": world.turn,
+            "recent": [],
+            "short": 0,
+        }
+    )
+    if waiting:
+        _at_sea(island, f)
+        _due(game, f)
+        EntryExit()._foreclosures(island, context(game, world, "entry_exit"))
+        assert traders.awaiting_cargo(f)
+    offtake.propose(island, game.defs, game.config, world.turn + 1)
+    assert any(c["trader"] == f.id for c in offtake.contracts(island)) is not waiting
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_trader_nationalized_while_it_waits_in_liquidation_keeps_its_cargo_records(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    monkeypatch,
+    on,
+):
+    """清算に移った商社（FM-78。動かさない差し押さえ）が荷を待つ間に国有化されて動き出しても、
+    荷の記録（向き・仕入れ値・手元と運ぶ途中の荷）を引き継ぎ、手元の荷を島の市場で売りに出す。
+    狙う量は 0 から見直す（2026-12-20 のネオンの見直し #9508 の 2。前は経済の欄を作り直して
+    記録が消え、後から着いた荷も向きのないまま売りに出されなかった）。切なら前のまま記録は
+    消える。"""
+    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    monkeypatch.setitem(game.config.raw["firms"], "receiver_awaits_cargo", on)
+    world, island = _setup(game, warmed)
+    f = _seized_trader(game, world, island)
+    receivership.convert(island, context(game, world, "banking"), f)  # 清算に移す（FM-78）
+    assert is_stopped(f)
+    item = _at_sea(island, f)
+    stock.put_batches(f.stock, GOOD, [[world.turn, 5_000]])  # 先に着いていた荷
+    item["held"][0] += 5_000
+    if on:
+        f.economy["foreclosed"][receivership.WIND_UP] = world.turn + 1  # 取り壊す時に着いた
+        EntryExit()._foreclosures(island, context(game, world, "entry_exit"))
+        assert f in island.facilities and traders.awaiting_cargo(f)
+    nationalize(island, {"x": f.x, "y": f.y}, context(game, world, "execute_orders"))
+    assert f.owner == OWNER_STATE and not is_stopped(f)
+    assert not traders.awaiting_cargo(f)
+    if not on:
+        assert "trade" not in f.economy  # 前のまま
+        return
+    item = traders.goods_of(f)[GOOD]
+    assert item["dir"] == traders.IMPORT
+    assert item["transit"] == CARGO and item["held"][0] == CARGO + 5_000
+    assert item["m"] == 0 and item["x"] == 0 and item["hold"] == 0
+    orders = traders.home_orders(island, game.defs, game.config, world.turn + 1)
+    assert any(o.facility is f and o.good == GOOD and o.side == "sell" for o in orders)
+
+
+def test_a_running_trader_sells_while_it_waits_and_closes_when_its_cargo_lands(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    awaits,
+    sold,
+    monkeypatch,
+):
+    """管財人が動かしている商社（FM-59。島 2 と同じ道）を 2 ターン通して回す（帳簿と運ぶ途中の荷の
+    突き合わせは毎ターン確かめる）。前のターンの終わりに待ち始めた商社は、待つ間は手元の荷を島の市場で
+    売り、圏の市場の新しい買いも輸出のための島の買いもしない。荷が着いた月に取り壊し、手元に残った荷と
+    着いた荷は国が市場の値段で引き取る（2026-12-20 のネオンの見直し #9508 の 3）。"""
+    # 居抜きの売りで買い手が付くと待つ道を通らないので、この試験では買い手を付けない
+    monkeypatch.setattr(EntryExit, "_sell_on_sale", lambda self, island, ctx, slots: 0)
+    world, island = _setup(game, warmed)
+    f = _seized_trader(game, world, island)
+    item = _sail(game, world, island, f, arrive=world.turn + 2)
+    stock.put_batches(f.stock, GOOD, [[world.turn, 5_000]])  # 先に着いていた荷
+    item["held"][0] += 5_000
+    _due(game, f)
+    EntryExit()._foreclosures(island, replace(context(game, world, "entry_exit"), turn=world.turn))
+    assert traders.awaiting_cargo(f) and f in island.facilities
+    seen = []
+    real = traders.home_orders
+
+    def spy(island_, defs, config, turn):
+        out = real(island_, defs, config, turn)
+        if island_ is island:
+            seen.append([o for o in out if o.facility is f])
+        return out
+
+    monkeypatch.setattr(traders, "home_orders", spy)
+    state = trade.world_state(world)
+
+    def boats():
+        return {s["id"] for s in state["shipments"] if s.get("facility") == f.id}
+
+    before = boats()
+    run(game, world, 1)
+    # 待つ間: 手元の荷を売りに出し、買いの注文は出さない。新しい便も積まない
+    assert f in island.facilities and traders.awaiting_cargo(f)
+    mine = [o for turn_orders in seen for o in turn_orders]
+    assert any(o.good == GOOD and o.side == "sell" for o in mine)
+    assert all(o.side == "sell" for o in mine)
+    assert boats() == before
+    assert all(i.get("m", 0) == 0 and i.get("x", 0) == 0 for i in traders.goods_of(f).values())
+    assert item["transit"] == CARGO
+    # 荷が着いた月に取り壊し、国が市場の値段で引き取る（代金なしで国の倉庫に入る荷はない）
+    run(game, world, 1)
+    assert f not in island.facilities
+    assert _kinds(island, "foreclosure_demolished") == 1
+    assert _kinds(island, "cargo_to_warehouse") == 0
+    assert sold and sold[-1].get(GOOD, 0) >= CARGO
