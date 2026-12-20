@@ -340,6 +340,57 @@ def test_maker_ranked_on_its_own_but_losing_at_its_site_is_built_for_the_group(
     assert island.facilities[-1].ext[GROUP_FOR]["kind"] == AUTO
 
 
+def test_maker_ranked_by_its_group_but_better_alone_at_its_site_is_built_alone(
+    monkeypatch, game, sample
+):
+    """並べたときは組の点（0.20 × 0.6 = 0.12）が単体（0.30 × 0.3 = 0.09）より高くて組の見込みで
+    順位が上がった候補でも、選んだ場所で単体の点（0.50 × 0.3 = 0.15）が組より高ければ、単体で
+    建て、組の稼ぎの見込みも組の印も使わない（Codex の 3 回目の見直し #9454 の足してほしい試験の
+    1）。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.30)
+    monkeypatch.setitem(
+        ctx.formulas,
+        "entry_return",
+        lambda *a: (0.30 if len(a) == 7 else 0.50) if a[2] == PARTS else 0.0,
+    )
+    ranked = []
+    original = firms.rank_entries
+
+    def rank(candidates, found):
+        ranked.extend(original(candidates, found))
+        return ranked
+
+    monkeypatch.setattr(firms, "rank_entries", rank)
+    blocks = []
+    assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    # 並べたときは組の見込みで並んでいた（組の売れる見込みの割合 0.6。単体なら 0.3）
+    assert [c[4] for c in ranked if c[1] == PARTS] == [0.6]
+    assert built == [(PARTS, 125, None)]
+    assert earnings == []
+    assert GROUP_FOR not in island.facilities[-1].ext
+
+
+def test_maker_tied_at_its_site_is_built_alone(monkeypatch, game, sample):
+    """場所で単体の点と組の点が同じ（単体 0.50 × 0.3 = 組 0.25 × 0.6 = 0.15）なら単体で建てる（組の
+    使う工場が建つかに頼らない形を先に採る。Codex の 3 回目の見直し #9454 の足してほしい試験の 2）。
+    並べたときは単体 0.30 × 0.3 = 0.09 で、組の見込みで並んでいた。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.30)
+    monkeypatch.setattr(firms, "group_return", lambda *a, **k: 0.25)
+    monkeypatch.setitem(
+        ctx.formulas,
+        "entry_return",
+        lambda *a: (0.30 if len(a) == 7 else 0.50) if a[2] == PARTS else 0.0,
+    )
+    assert 0.50 * 0.3 == 0.25 * 0.6  # 浮動小数点でも同じ点
+    blocks = []
+    assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert built == [(PARTS, 125, None)]
+    assert earnings == []
+    assert GROUP_FOR not in island.facilities[-1].ext
+
+
 def test_switched_off_group_makers_keep_the_fm72_site_check(monkeypatch, game, sample):
     """切のときは main の FM-72 のまま: 組のある原料の工場は、並べた根拠によらず組の見込みで場所を
     見る（Codex の見直し #9432「切のときの FM-72 は従来どおりで構いません」）。全力の自動車工場の
