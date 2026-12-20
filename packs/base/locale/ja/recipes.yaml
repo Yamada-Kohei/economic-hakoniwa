@@ -56,8 +56,10 @@ copper_smelter_automated: 電子機器で自動化して精錬
 electronics_plant_automated: 電子機器で自動化して製造
 textile_mill_automated: 電子機器で自動化して製造
 auto_parts_plant_automated: 電子機器で自動化して製造
+auto_parts_plant_aluminium_automated: 鋼鉄とアルミから電子機器で自動化して製造
 automobile_plant_automated: 電子機器で自動化して組み立て
 shipyard_automated: 電子機器で自動化して建造
+shipyard_aluminium_automated: 鋼鉄とアルミから電子機器で自動化して建造
 government_office_default: 紙と人手の事務
 bank_default: 人手の窓口と帳簿
 school_default: 教科書と黒板

@@ -19,6 +19,10 @@ from hakoniwa_core.units import to_milli
 Problem = tuple[str, str, tuple[str | int, ...], str]
 Tables = Mapping[str, Mapping[str, Mapping[str, Any]]]
 AUTOMATED = "automated"  # 施設の automation から作る、電子機器を使う作り方の名前
+# 電子機器を使う作り方の、元の作り方の名前（automated と、アルミ版の自動化
+# aluminium_automated。MI-70）。定義では、この項目だけを書いた作り方を、元の作り方と
+# 施設の automation から読み込みで埋める
+AUTOMATES = "automates"
 ELECTRONICS = "electronics"
 DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り方
 OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)  # 電子機器がなければ基本の作り方に戻す作り方
@@ -68,15 +72,33 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
     }
     entry = _normalize_grades(entry)
     automation = entry.get("automation")
-    if automation:  # 電子機器を使う作り方 automated（MI-43）: 既定の作り方と同じ産出を少ない人手で
-        base = entry["recipes"][automation.get("from", "default")]
+    if automation:
+        entry["recipes"] = _automate(entry["recipes"], automation)
+    return entry
+
+
+def _automate(recipes: dict[str, Any], automation: Mapping[str, Any]) -> dict[str, Any]:
+    """電子機器を使う作り方（MI-43）: 元の作り方と同じ投入と産出に電子機器を足し、一般の労働者を
+    automation の labor の割合にした作り方。automated（元は automation の from、書かなければ
+    default）を足し、定義で automates（元の作り方の名前）だけを書いた作り方（アルミ版の自動化
+    aluminium_automated。MI-70）も同じ電子機器と人手で埋める。元が自動化の作り方か、無い作り方の
+    ときは埋めない（読み込みの確かめ _check_facility が知らせる）。"""
+
+    def automated(source: str) -> dict[str, Any]:
+        base = recipes[source]
         inputs = dict(base["inputs"])
         inputs[ELECTRONICS] = inputs.get(ELECTRONICS, 0) + to_milli(automation["electronics"])
-        entry["recipes"] = {
-            **entry["recipes"],
-            AUTOMATED: {**base, "inputs": inputs, "labor": automation["labor"]},
-        }
-    return entry
+        return {**base, "inputs": inputs, "labor": automation["labor"], AUTOMATES: source}
+
+    out = dict(recipes)
+    for name, recipe in recipes.items():
+        source = recipe.get(AUTOMATES)
+        if source is None or source not in recipes or AUTOMATES in recipes[source]:
+            continue
+        gate = {k: recipe[k] for k in ("requires_setting",) if k in recipe}
+        out[name] = {**automated(source), **gate}
+    out[AUTOMATED] = automated(automation.get("from", "default"))
+    return out
 
 
 def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
@@ -129,9 +151,14 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def is_variant(name: str, recipe: Mapping[str, Any]) -> bool:
-    """自動化や農場の段階、操業の見直しに使う追加の作り方か。
+    """自動化（アルミ版の自動化も。MI-70）や農場の段階、操業の見直しに使う追加の作り方か。
     初めの値段・参入と参入価格・標準の計画の建設候補は基本の作り方から選ぶ。"""
-    return name == AUTOMATED or recipe.get("grade", 0) > 0 or bool(recipe.get("operating_variant"))
+    return (
+        name == AUTOMATED
+        or AUTOMATES in recipe
+        or recipe.get("grade", 0) > 0
+        or bool(recipe.get("operating_variant"))
+    )
 
 
 def _normalize_settlement(entry: dict[str, Any]) -> dict[str, Any]:
@@ -191,7 +218,30 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
             path = ("recipes", rname, "requires_resource")
             message = f"{resource} は鉱業資源（mining: true の財）ではありません"
             yield ("facilities", fid, path, message)
+        if rname != AUTOMATED:
+            yield from _check_automates(fid, entry, rname, recipe)
     yield from _check_facility_zone(fid, entry)
+
+
+def _check_automates(
+    fid: str, entry: Mapping[str, Any], rname: str, recipe: Mapping[str, Any]
+) -> Iterator[Problem]:
+    """定義で automates を書いた作り方（アルミ版の自動化。MI-70）の元の作り方を確かめる。"""
+    source = recipe.get(AUTOMATES)
+    if source is None:
+        return
+    recipes = entry["recipes"]
+    if (
+        "automation" not in entry
+        or entry.get("grades")
+        or source not in recipes
+        or AUTOMATES in recipes[source]
+    ):
+        message = (
+            f"automates（{source}）は、automation があり段階（grades）のない施設の、"
+            "同じ施設の自動化でない作り方だけを指せます"
+        )
+        yield ("facilities", fid, ("recipes", rname, AUTOMATES), message)
 
 
 def _check_settlement(sid: str, entry: Mapping[str, Any], tables: Tables) -> Iterator[Problem]:

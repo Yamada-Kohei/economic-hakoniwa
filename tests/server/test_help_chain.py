@@ -31,6 +31,25 @@ def test_amounts_are_the_shown_amounts_from_the_recipes():
     assert {g for g, _ in default["in"]} == set(inputs)
 
 
+def test_automated_recipes_carry_the_mark_for_dotted_lines(monkeypatch):
+    """電子機器で自動化した作り方には auto の印を付け、図はその作り方だけが使う物の線を点線にする。
+    切のときは automated だけ。入のときはアルミ版の自動化（MI-70）にも付く。"""
+
+    def marks() -> dict[tuple[str, str], bool]:
+        data = chain_map.chain_data()
+        return {(f["id"], r["id"]): r["auto"] for f in data["facs"] for r in f["r"]}
+
+    off = marks()
+    assert {k for k, auto in off.items() if auto} == {k for k in off if k[1] == "automated"}
+    from tests.core.test_aluminium_automation import _game
+
+    monkeypatch.setattr(chain_map, "get_game", lambda: _game(True))
+    on = marks()
+    for kind in ("shipyard", "auto_parts_plant"):
+        assert on[(kind, "aluminium_automated")] and on[(kind, "automated")], kind
+        assert not on[(kind, "aluminium")] and not on[(kind, "default")], kind
+
+
 @pytest.mark.django_db
 def test_chain_guide_page_carries_the_data_and_is_linked(client, world):
     page = client.get("/help/chain/").content.decode()
