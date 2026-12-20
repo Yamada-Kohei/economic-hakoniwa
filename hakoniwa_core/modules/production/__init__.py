@@ -58,6 +58,7 @@ from hakoniwa_core.economy import (
     payer_of,
     power_fuel,
     productivity,
+    recycling,
     stocks,
 )
 from hakoniwa_core.economy import plan as planning
@@ -187,6 +188,9 @@ class Production(IslandStage):
         produced: dict[str, int] = {}
         # 施設が使った投入財（電力を除く。産業の鎖の画面。フェーズ3-2）
         used_up: dict[str, int] = {}
+        # 鉄くずと都市鉱山（FM-88）: 電子機器を使う作り方で使い終えた電子機器と、回収業者が集めた量
+        recycle = recycling.enabled(config)
+        spent_electronics = 0
         for run in runs:
             f, rate, cause = run.f, run.rate, run.cause
             if f.id in served and served[f.id] < rate:
@@ -214,6 +218,8 @@ class Production(IslandStage):
                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
                     used = stock.take(f.stock, good, fac.scale(need, rate))
                     used_up[good] = used_up.get(good, 0) + used
+                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
+                        spent_electronics += used
                     if not public:
                         books.stock_moved(island, f.id, good, -used)
             out_rate = ctx.formula("output_rate")(island, f, rate, ctx)
@@ -226,6 +232,8 @@ class Production(IslandStage):
                 amount = fac.scale(qty, out_rate)
                 # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
                 produced[good] = produced.get(good, 0) + amount
+                if recycle and recycling.is_yard(defs, f):
+                    recycling.collect(island, good, amount)  # 集めた分を都市鉱山から引く
                 if good != power:
                     # 1 つずつ数える財は作りかけを持ち越し、仕上がった 1 単位ずつ在庫に入れる
                     # （MK-52）
@@ -233,6 +241,8 @@ class Production(IslandStage):
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
                     books.stock_moved(island, f.id, good, amount)
             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
+        if spent_electronics > 0:
+            recycling.discard(island, config, {ELECTRONICS: spent_electronics})
         for good, amount in sorted(produced.items()):
             island.stats[f"production.{good}"] = from_milli(amount)
         for good, amount in sorted(used_up.items()):
@@ -311,6 +321,18 @@ class Production(IslandStage):
             whole = contracts.full(ctx.defs, ctx.config, f)
             done = f.economy.get(contracts.DELIVERED, 0)
             rate = min(rate, done * fac.FULL // whole if whole > 0 else 0)
+        if cargo is None and recycling.enabled(ctx.config) and recycling.is_yard(ctx.defs, f):
+            # 回収業者は手の届くくず（都市鉱山 × recycling.reach を島の業者で分けた分）までしか
+            # 動けない。それで雇う人数を縛ったときだけ、止まったわけを scrap にする（売れ行きや
+            # 原料で縛ったときは、ふだんのわけ。FM-88）
+            reach = recycling.share(island, ctx.defs, ctx.config, f)
+            if reach < fac.FULL:
+                rate = min(rate, reach)
+                crew = fac.scale(fac.workers_of(ctx.defs, f), reach)
+                if crew < fac.labor_demand(ctx.defs, f, ctx.turn, power):
+                    # 雇ったのは雇用の段に見た手の届く分（economy["wanted"]）。この段の初めに
+                    # 生産性を計算し直すと手の届く分が少しずれるので、少ないほうと比べる
+                    cargo, few = min(crew, f.economy.get("wanted", crew)), stops.SCRAP
         if cargo is not None and f.workers >= cargo:
             # 港・商社は扱う荷に、小さい銀行は預金と融資に合わせて少なく雇う（定義の人数に足りなく
             # ても労働者不足ではない）

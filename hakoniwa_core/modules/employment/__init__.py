@@ -71,6 +71,7 @@ from hakoniwa_core.economy import (
     is_stopped,
     is_transport,
     payer_of,
+    recycling,
     services,
     stocks,
     trucks,
@@ -1343,7 +1344,13 @@ class Employment(IslandStage):
             return banks.staff_wanted(island, config, ctx.defs, f)
         if f.built and stocks.is_exchange(config, f):  # 証券取引所は直近の手数料の収入に合わせて
             return stocks.staff_wanted(island, config, ctx.defs, f)
-        return fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
+        need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
+        if f.built and recycling.enabled(config) and recycling.is_yard(ctx.defs, f):
+            # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）
+            crew = recycling.reach_crew(island, ctx.defs, config, f)
+            if crew is not None:
+                return min(need, crew)
+        return need
 
     def _bounds(
         self,
