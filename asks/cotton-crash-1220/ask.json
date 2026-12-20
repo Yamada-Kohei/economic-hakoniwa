@@ -1,0 +1,172 @@
+{
+ "name": "cotton-crash-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "cotton_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "cc-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cc-plan-s1"
+   ],
+   "summary": [
+    "cc-plan-s1.json",
+    "cc-plan-s1.cotton.jsonl.gz",
+    "cc-plan-s1.others.jsonl.gz",
+    "cc-plan-s1.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cc-plan-s2"
+   ],
+   "summary": [
+    "cc-plan-s2.json",
+    "cc-plan-s2.cotton.jsonl.gz",
+    "cc-plan-s2.others.jsonl.gz",
+    "cc-plan-s2.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cc-plan-s3"
+   ],
+   "summary": [
+    "cc-plan-s3.json",
+    "cc-plan-s3.cotton.jsonl.gz",
+    "cc-plan-s3.others.jsonl.gz",
+    "cc-plan-s3.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cc-plan-s4"
+   ],
+   "summary": [
+    "cc-plan-s4.json",
+    "cc-plan-s4.cotton.jsonl.gz",
+    "cc-plan-s4.others.jsonl.gz",
+    "cc-plan-s4.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cc-open-s1"
+   ],
+   "summary": [
+    "cc-open-s1.json",
+    "cc-open-s1.cotton.jsonl.gz",
+    "cc-open-s1.others.jsonl.gz",
+    "cc-open-s1.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cc-open-s2"
+   ],
+   "summary": [
+    "cc-open-s2.json",
+    "cc-open-s2.cotton.jsonl.gz",
+    "cc-open-s2.others.jsonl.gz",
+    "cc-open-s2.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cc-independent-s1"
+   ],
+   "summary": [
+    "cc-independent-s1.json",
+    "cc-independent-s1.cotton.jsonl.gz",
+    "cc-independent-s1.others.jsonl.gz",
+    "cc-independent-s1.events.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cc-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cc-independent-s2"
+   ],
+   "summary": [
+    "cc-independent-s2.json",
+    "cc-independent-s2.cotton.jsonl.gz",
+    "cc-independent-s2.others.jsonl.gz",
+    "cc-independent-s2.events.json"
+   ],
+   "large": []
+  }
+ ]
+}

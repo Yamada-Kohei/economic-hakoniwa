@@ -1,0 +1,146 @@
+{
+ "independent-s1": {
+  "digest": "01e59113c5fc535809914a80ae799b00edd418c08d6fc0b1b9bd7eb76c73a453",
+  "args": [
+   "--scenario",
+   "independent",
+   "--seed",
+   "1",
+   "--turns",
+   "300"
+  ],
+  "turns": 300,
+  "gate_cotton_below_02_islands": [
+   10
+  ]
+ },
+ "independent-s2": {
+  "digest": "05d1c59255faa90d417dd70071ad4af0b01dd4629c6eb84b9f24d9072d94d46d",
+  "args": [
+   "--scenario",
+   "independent",
+   "--seed",
+   "2",
+   "--turns",
+   "300"
+  ],
+  "turns": 300,
+  "gate_cotton_below_02_islands": [
+   8,
+   16,
+   19,
+   29,
+   40
+  ]
+ },
+ "open-s1": {
+  "digest": "78d3182c6b0f621a8a9aceebaca3796be654c84900f94bda87d20af20b77c572",
+  "args": [
+   "--scenario",
+   "open",
+   "--seed",
+   "1",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   8,
+   22,
+   29,
+   30,
+   31,
+   37,
+   41,
+   49
+  ]
+ },
+ "open-s2": {
+  "digest": "96bd35f279ca1e7020cf98513fc07b3d8e964c9384636a0c72d1e5e0f5343c2a",
+  "args": [
+   "--scenario",
+   "open",
+   "--seed",
+   "2",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   15,
+   23
+  ]
+ },
+ "plan-s1": {
+  "digest": "89e4614c54f3a3ff89f80e5b2fbaeb0bac3d7e87e8c463a1d13e8392ceb0e752",
+  "args": [
+   "--scenario",
+   "plan",
+   "--seed",
+   "1",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   28,
+   29,
+   34,
+   41,
+   43
+  ]
+ },
+ "plan-s2": {
+  "digest": "12f45921855eb8a310382a7ee28a8e2ff9db80782642b442e4c54da6681352f5",
+  "args": [
+   "--scenario",
+   "plan",
+   "--seed",
+   "2",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   22,
+   50
+  ]
+ },
+ "plan-s3": {
+  "digest": "066f729dacd524715f0971d8f1914caf5483914762b1e990739acbb5d3f3701a",
+  "args": [
+   "--scenario",
+   "plan",
+   "--seed",
+   "3",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   7,
+   19,
+   22,
+   26,
+   28,
+   34,
+   37
+  ]
+ },
+ "plan-s4": {
+  "digest": "2d50a6db39eed9a94697a2fb9b2f9526018ee73f3773661ead43a99b372b7ee1",
+  "args": [
+   "--scenario",
+   "plan",
+   "--seed",
+   "4",
+   "--turns",
+   "500"
+  ],
+  "turns": 500,
+  "gate_cotton_below_02_islands": [
+   11,
+   19
+  ]
+ }
+}
