@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from server.game import get_game
 from server.web import display
 from server.world import models as m
 from tests.server.test_trade import _trading_world
@@ -24,8 +25,9 @@ def test_fx_api_has_market_amounts_and_swap_room(client, world):
     assert rate["offered"] is not None and rate["wanted"] is not None
     swaps = data["swaps"]
     assert {"limit", "lent_total", "borrowed_change", "lent_change"} <= set(swaps)
-    if swaps["room"] is not None:
-        assert swaps["limit"] == swaps["borrowed"] + swaps["room"]
+    assert (swaps["limit"] is None) == (swaps["room"] is None)
+    if swaps["room"] is not None:  # 限度額は借りを引く前の枠そのもの（掲示板 t/25 #157）
+        assert swaps["room"] == max(0, swaps["limit"] - swaps["borrowed"])
     assert swaps["borrowed_change"] is not None  # 前のターンの記録がある
     [currency] = data["policy"]["currencies"]
     assert currency["id"] == second.id
@@ -54,6 +56,40 @@ def test_fx_page_shows_swap_room_and_checks_empty_markets(client, world):
     client.logout()
     html = client.get(f"/islands/{own.id}/fx/").content.decode()
     assert 'id="swap-room"' not in html
+
+
+def test_swap_limit_stays_the_quota_when_borrowing_is_over_it(client, world, monkeypatch):
+    """掲示板 t/25 #157: 借りが枠を超えた国（自国の通貨が安くなって借りの値打ちが膨らんだ、GDP が
+    減った）でも、借りられる限度額は年の GDP × fx.swap_quota で、借りと同じ額に出さない（まだ借り
+    られる額は 0）。借りの再編（FX-92）で枠を絞っている年は、絞った額と割合を出す。"""
+    own, second, _ = _trading_world(client)
+    c = second.id  # 圏の決済通貨（圏を作った国の通貨）
+    own.economy = {**own.economy, "gdp_history": [1_000_000] * 12}  # 年の GDP 1,200 万
+    trade = own.ext.setdefault("trade", {})
+    trade["swap_owed"] = {str(c): {str(c): 50_000_000}}  # 枠（120 万）をはるかに超える借り
+    trade.pop("swap_relief_left", None)
+    own.save(update_fields=["economy", "ext"])
+
+    swaps = client.get(f"/api/islands/{own.id}/fx").json()["swaps"]
+    assert swaps["limit"] == 1_200_000 and swaps["quota"] == pytest.approx(10)
+    assert swaps["borrowed"] > swaps["limit"] and swaps["room"] == 0
+    html = client.get(f"/islands/{own.id}/fx/").content.decode()
+    head = html[html.index('id="swap-room"') : html.index('id="rates"')]
+    assert "1,200,000</span>" in head and "年の GDP の 10%" in head
+
+    # 借りの再編を受けて枠を絞っている年（既定の guard_share は 1 なので、試験では半分にする）。
+    # 借りを枠の内側に戻し、計算の中身の残り（quota_room）が画面の限度額と同じ枠を使うことも
+    # 確かめる
+    trade["swap_relief_left"] = 2
+    trade["swap_owed"] = {str(c): {str(c): 100_000}}
+    own.save(update_fields=["ext"])
+    monkeypatch.setitem(get_game().config.raw["fx"]["swap_relief"], "guard_share", 0.5)
+    swaps = client.get(f"/api/islands/{own.id}/fx").json()["swaps"]
+    assert swaps["limit"] == 600_000 and swaps["quota"] == pytest.approx(5)
+    assert 0 < swaps["room"] == swaps["limit"] - swaps["borrowed"]
+    html = client.get(f"/islands/{own.id}/fx/").content.decode()
+    head = html[html.index('id="swap-room"') : html.index('id="rates"')]
+    assert "600,000</span>" in head and "年の GDP の 5%" in head
 
 
 def test_fx_guide_page_points_at_the_new_parts(client, world):

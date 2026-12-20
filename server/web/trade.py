@@ -20,7 +20,7 @@ from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import is_stopped
+from hakoniwa_core.economy import debt, is_stopped
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import contract_view
 from hakoniwa_core.naming import facility_name
@@ -52,7 +52,7 @@ from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import tenders as tender_rules
-from hakoniwa_core.units import BASIS, QUANTITY_SCALE, from_milli
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, from_milli, part, to_basis
 from server.economy.models import Account
 from server.game import get_game
 from server.web import display, reports
@@ -1652,6 +1652,41 @@ def foreign_bond_rows(
     return sorted(merged.values(), key=lambda r: (order[r["holder"]], r["issuer"]))
 
 
+def _swap_guard_share(here: IslandState) -> float | None:
+    """借りの再編（FX-92）を受けて借りられる枠を絞っている年のうちなら、絞る割合
+    （fx.swap_relief.guard_share）。そうでなければ None。"""
+    if here.ext.get(KEY, {}).get(swap.RELIEF_LEFT, 0) <= 0:
+        return None
+    return (get_game().config.get("fx.swap_relief") or {}).get("guard_share", 1)
+
+
+def swap_limit(here: IslandState) -> int | None:
+    """融通で借りられる額の合計の上限（自国通貨）。借りている額を引く前の枠そのもので、
+    hakoniwa_core/trade/swap.py の quota_room と同じ数え方（年の GDP × fx.swap_quota。借りの再編を
+    受けた島は、決めた年数のあいだ guard_share を掛けて絞る）。GDP の記録がなければ None（上限なし。
+    建国の最初のターン）。
+
+    前は「借り＋まだ借りられる額」で出していて、借りが枠を超えた国（自国の通貨が安くなって借りの
+    値打ちが膨らんだ、GDP が減った）では借りと同じ額に見えた（掲示板 t/25 #157）。画面と API の
+    出し方だけで、枠の計算は変えない。"""
+    gdp = debt.annual_gdp(here.economy)
+    if gdp <= 0:
+        return None
+    limit = part(gdp, to_basis(get_game().config.get("fx.swap_quota")))
+    guard = _swap_guard_share(here)
+    if guard is not None:
+        limit = part(limit, to_basis(guard))
+    return limit
+
+
+def swap_quota_percent(here: IslandState) -> float:
+    """swap_limit の、年の GDP に対する割合（%。小数 2 桁に丸める）。枠を絞っている年は絞った
+    割合。"""
+    share = get_game().config.get("fx.swap_quota")
+    guard = _swap_guard_share(here)
+    return round(share * (guard if guard is not None else 1) * 100, 2)
+
+
 def swap_view(
     world_view: WorldState,
     here: IslandState,
@@ -1661,7 +1696,7 @@ def swap_view(
     """中央銀行どうしの融通（フェーズ3-3 の続き。hakoniwa_core/trade/swap.py）: 借りている相手と
     貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利（年率 %）、まだ借りられる額と、
     決済通貨を発行した国なら、まだ新しく作って貸せる額。上限の割合は %。為替のタブの頭に出す
-    借りの限度額（limit）と貸している額（lent）、1 ターンの増加（changes。UI-80）も。"""
+    借りの限度額（limit。swap_limit）と貸している額（lent）、1 ターンの増加（changes。UI-80）も。"""
     config = get_game().config
     view = swap.view(world_view, here, config)
     for field, rows in (("lender", view["owed"]), ("borrower", view["lent"])):
@@ -1674,9 +1709,9 @@ def swap_view(
             maker = other if field == "lender" else here.id
             row["issued"] = row["currency"] == maker
             row["rate"] = row["rate"] * 100 / BASIS
-    view["quota"] = config.get("fx.swap_quota") * 100
+    view["quota"] = swap_quota_percent(here)
     view["issuer_share"] = config.get("fx.swap_issuer_share") * 100
-    view["limit"] = view["borrowed"] + view["room"] if view["room"] is not None else None
+    view["limit"] = swap_limit(here)
     view["lent_total"] = sum(row["own"] for row in view["lent"])
     changes = changes or {}
     view["borrowed_change"] = changes.get("fx.swap.borrowed")
