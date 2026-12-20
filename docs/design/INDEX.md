@@ -573,7 +573,7 @@
 | FX-97 | 港のない島のはしけ（2026-12-06、本人の決め「他国の船を借りる＋浜からはしけで少しだけ揚… | 実装済み・既定は入（2026-12-06、測り lighter2-1206 で線 4 本とも合格… | tests/core/test_lighter.py |
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
 | FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
-| FX-101 | 圏の値段の平均を買い手のいた加盟国だけで出す（2026-12-19、W-349 | 実装済み・既定は切 | tests/core/test_bloc_average_buyers.py |
+| FX-101 | 圏の値段の平均を買い手のいた加盟国だけで出す（2026-12-19、W-349 | 実装済み・既定は切（2026-12-19 | tests/core/test_bloc_average_buyers.py |
 
 ## [10 政治と体制](10-politics.md)
 

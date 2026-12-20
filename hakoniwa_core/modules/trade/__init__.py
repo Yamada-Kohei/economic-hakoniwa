@@ -15,9 +15,9 @@
 5. 二国間契約の履行（船と港の余裕は契約が先に使う）
 6. 圏×財の板寄せ（値幅 trade.bloc_band）。約定は近い島の組から割り当て、代金はその場で決済通貨の
    島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない。
-   trade.bloc_average_buyers が入なら、加盟国の値段の平均はこのターンの島の市場に買い手のいた加盟国
-   だけで出し、どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない財には圏の値段を
-   つけない（FX-101）
+   trade.bloc_average_buyers が入なら、加盟国の値段の平均はこのターンの島の市場に商社のほかの買い手
+   のいた加盟国だけで出し、どの加盟国にもその買い手がなく、圏の市場にも買いの注文がない財には圏の
+   値段をつけない（FX-101）
 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）
@@ -295,8 +295,8 @@ class _Round:
         self._import_references: dict[int, dict[str, int]] = {}
         # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に買い手のいた加盟国だけで出す
         self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
-        # 島 → （買い手のいた財, 商社のほかにも買い手のいた財）。初めて要るときに数える
-        self._buyers: dict[int, tuple[set[str], set[str]]] = {}
+        # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
+        self._buyers: dict[int, set[str]] = {}
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
@@ -1896,24 +1896,23 @@ class _Round:
     # --- 5. 圏の市場 ------------------------------------------------------------------------
 
     def _bidders(self, bloc: dict[str, Any], good: str) -> list[int] | None:
-        """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場にその財の買い手の
-        いた加盟国。売りも買いもない国の初値や古い値段を入れない）。trade.bloc_average_buyers が切
-        なら None（全部の加盟国）。"""
+        """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場に、商社のほかに
+        その財の買い手のいた加盟国。売りも買いもない国の初値や古い値段を入れない）。
+        trade.bloc_average_buyers が切なら None（全部の加盟国）。"""
         if not self.average_buyers:
             return None
-        return [m for m in bloc["members"] if good in self._buyers_of(m)[0]]
+        return [m for m in bloc["members"] if good in self._buyers_of(m)]
 
     def _wanted(self, bloc: dict[str, Any], good: str) -> bool:
-        """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにもその財の買い手がいたか
-        （商社の輸出の仕入れだけの国は数えない。輸出する国の仕入れだけで、買い手のいない圏へ出し
-        続けない）。"""
-        return any(good in self._buyers_of(m)[1] for m in bloc["members"])
+        """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにその財の買い手がいたか（平均に
+        入れる加盟国と同じ数え方。商社の輸出の仕入れだけの国は数えない）。"""
+        return any(good in self._buyers_of(m) for m in bloc["members"])
 
-    def _buyers_of(self, island_id: int) -> tuple[set[str], set[str]]:
+    def _buyers_of(self, island_id: int) -> set[str]:
         found = self._buyers.get(island_id)
         if found is None:
             island = self.world.islands.get(island_id)
-            found = market_buyers(island) if island is not None else (set(), set())
+            found = market_buyers(island) if island is not None else set()
             self._buyers[island_id] = found
         return found
 
@@ -1947,9 +1946,15 @@ class _Round:
                 if self.average_buyers and not fixed and not buys and not self._wanted(bloc, good):
                     # FX-101: どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない
                     # 財は、値段をつけない（相手がいないので値段がつかない。前の値段や初値が残ると、
-                    # 商社が買い手のいない圏へ輸出して売れ残る。W-349）
+                    # 商社が買い手のいない圏へ輸出して売れ残る。W-349）。売りに出した輸出の荷の
+                    # 売れなかったわけは「圏の買いが足りない」（貿易の画面。ネオンの見直し #9512）
                     blocs.forget_price(bloc, good)
                     reference = None
+                    for ask in asks:
+                        item = traders.entry(ask.facility, good)
+                        item[MARKET_WHY] = WHY_BUYERS
+                        if "why" not in item:
+                            item["why"] = WHY_BUYERS
                 if reference is None:
                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
                     continue
@@ -3201,19 +3206,16 @@ def bloc_price(
     return result.price
 
 
-def market_buyers(island: IslandState) -> tuple[set[str], set[str]]:
-    """島の市場に、このターンその財を買いたい人のいた財と、そのうち商社のほかにも買い手のいた財
-    （FX-101。W-349）。買いの注文のほか、売りに出ていなくて注文しなかった量（市場の記録の demand に
-    入る）も数える。商社の買いは輸出する物の仕入れ。"""
-    anyone: set[str] = set()
+def market_buyers(island: IslandState) -> set[str]:
+    """島の市場に、このターン商社のほかにその財を買いたい人のいた財（FX-101。W-349）。買いの注文の
+    ほか、売りに出ていなくて注文しなかった量（市場の記録の demand に入る）も数える。商社の買いは輸出
+    する物の仕入れで、外国の需要を取り次ぐ派生の需要なので数えない（2026-12-20 のネオンの見直し
+    #9512。前の版は、圏の値段の平均に入れる加盟国には商社の仕入れだけの国も数えていた）。"""
     users: set[str] = set()
     for r in island.markets:
-        if r.demand <= 0:
-            continue
-        anyone.add(r.good)
         if r.demand - r.buyers.get(GROUP_TRADER, (0, 0))[0] > 0:
             users.add(r.good)
-    return anyone, users
+    return users
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
