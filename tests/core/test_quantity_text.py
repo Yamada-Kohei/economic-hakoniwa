@@ -51,7 +51,8 @@ def test_log_amounts_are_written_like_the_screens():
     per_unit = defs.shown_amount("grain", 1)
     unit = defs.unit_name("grain", "ja")
     text = format_log(defs, "goods_spoiled", {"good": "grain", "amount": 1_234_567})
-    assert f"{round(1_234_567 * per_unit):,} {unit}" in text and "e+" not in text
+    # 期待の字も quantity_text で作る（round は偶数への丸めで四捨五入と違う。#9530）
+    assert f"{quantity_text(1_234_567 * per_unit)} {unit}" in text and "e+" not in text
     small = format_log(defs, "goods_spoiled", {"good": "grain", "amount": 0.1 / per_unit})
     assert f" 0.1 {unit}" in small
     both = format_log(
@@ -60,6 +61,6 @@ def test_log_amounts_are_written_like_the_screens():
         {"good": "grain", "amount": 30_000_000, "filled": 12_345.6, "reason": "-"},
     )
     assert re.findall(r"([\d,.]+) " + unit, both) == [
-        f"{round(30_000_000 * per_unit):,}",
-        f"{round(12_345.6 * per_unit):,}",
+        quantity_text(30_000_000 * per_unit),
+        quantity_text(12_345.6 * per_unit),
     ]

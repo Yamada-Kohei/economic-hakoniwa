@@ -46,12 +46,12 @@ function showTables(defs) {
   set("units", [w.id, w.kind, w.island, w.location, w.soldiers, w.equipment, w.status, w.missing, w.order, w.aboard,
     w.role, w.fought, w.stores, w.hungry, w.requisition],
     (military.units || []).map((u) => [u.id, armyName(u, defs), `${u.island ?? "—"}${u.abroad ? ` (${w.abroad})` : ""}`, u.aboard ? "—" : mapLink(u),
-      `${u.soldiers} / ${u.soldiers_full ?? "—"}`, equipmentText(u, defs), statusCell(u), missingText(u, defs),
+      `${formatQuantity(u.soldiers)} / ${u.soldiers_full != null ? formatQuantity(u.soldiers_full) : "—"}`, equipmentText(u, defs), statusCell(u), missingText(u, defs),
       orderText(u.order), u.aboard ?? w.none, w[u.role] || w.none, u.fought ?? 0, goodsText(u.stores, defs),
       u.hungry ? w.yes : w.no, u.requisition ? w.yes : w.no]));
   set("fleets", [w.id, w.kind, w.ships, w.location, w.docked, w.crew, w.status, w.missing, w.order, w.duty, w.steps, w.cargo, w.stores, w.capacity],
     (military.fleets || []).map((f) => [f.id, armyName(f, defs), f.ships, coord(f),
-      f.docked ? w.yes : w.no, `${f.soldiers} / ${f.soldiers_full}`, statusCell(f), missingText(f, defs),
+      f.docked ? w.yes : w.no, `${formatQuantity(f.soldiers)} / ${formatQuantity(f.soldiers_full)}`, statusCell(f), missingText(f, defs),
       orderText(f.order), dutyName(f), f.steps_left, f.capacity > 0 ? f.cargo.join(", ") || w.none : "—", goodsText(f.goods, defs),
       f.capacity > 0 ? f.capacity : "—"]));
   set("seen", [w.id, w.kind, w.location, w.status, w.turn],
@@ -65,12 +65,13 @@ function showTables(defs) {
       b.stock != null ? `${b.stock} / ${b.missile_base ?? b.air_defense}` : "—",
       b.warhead != null ? `${b.warheads ?? 0} / ${b.warhead}` : "—"];
   }));
-  set("reserve", [w.good, w.tons], Object.entries(military.reserve || {}).map(([g, q]) => [defs.goods?.[g]?.name || w[g] || g, q]));
+  set("reserve", [w.good, w.tons], Object.entries(military.reserve || {}).map(([g, q]) =>
+    [defs.goods?.[g]?.name || w[g] || g, formatQuantity(q)]));
   set("warehouse", [w.good, w.stock], Object.entries(military.warehouse || {}).map(([g, q]) =>
     [defs.goods?.[g]?.name || w[g] || g, `${formatQuantity(q)} ${defs.goods?.[g]?.unit || ""}`.trim()]));
   set("occupied", [w.location, w.owner, w.since], (military.occupied || []).map((t) => [mapLink(t), t.by === -1 ? w.rebels : t.by, t.turn]));
   set("occupying", [w.island, w.location, w.since], (military.occupying || []).map((t) => [t.island, mapLink(t), t.turn]));
-  set("prisoners", [w.owner, w.people], Object.entries(military.prisoners?.by_island || {}).map(([i, n]) => [i, n]));
+  set("prisoners", [w.owner, w.people], Object.entries(military.prisoners?.by_island || {}).map(([i, n]) => [i, formatQuantity(n)]));
   set("enemy", [w.id, w.owner, w.kind, w.location, w.status, w.turn], (military.enemy_units || []).map((u) =>
     [u.id, u.owner, armyName(u, defs), mapLink(u), u.current ? w.current : w.previous, u.turn]));
 }

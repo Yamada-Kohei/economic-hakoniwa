@@ -10,7 +10,7 @@
       <h2>{% translate "商社" %}</h2>
       <p class="hint">{% translate "商社は加盟している圏の値段と島の値段を見て、財ごとに輸出か輸入を自動で選び、狙う量を少しずつ見直します。輸出する物は島の市場で買って港の倉庫に置き、輸入した物は届いてから島の市場で売ります。輸入する物は、届くまでの分と港の倉庫の分を合わせて「持つ量」まで持ちます。" %}</p>
       {% for f in trade.traders %}
-      <h3><a href="{% url 'island' island.id %}?x={{ f.x }}&amp;y={{ f.y }}">{{ f.name }}</a> <small class="muted">({{ f.x }}, {{ f.y }})・{{ f.owner_name }}{% if f.built %}・{% blocktranslate with n=f.workers %}{{ n }} 人{% endblocktranslate %}{% else %}・{% translate "建設中" %}{% endif %}{% if f.status_text %}・{{ f.status_text }}{% endif %}</small></h3>
+      <h3><a href="{% url 'island' island.id %}?x={{ f.x }}&amp;y={{ f.y }}">{{ f.name }}</a> <small class="muted">({{ f.x }}, {{ f.y }})・{{ f.owner_name }}{% if f.built %}・{% blocktranslate with n=f.workers|qty %}{{ n }} 人{% endblocktranslate %}{% else %}・{% translate "建設中" %}{% endif %}{% if f.status_text %}・{{ f.status_text }}{% endif %}</small></h3>
       {% if f.goods %}
       <div class="table-scroll">
         <table class="goods traders-table">
@@ -44,7 +44,7 @@
       <table class="info">
         {% with s=trade.fleet.shipping %}
         {% if s %}
-        <tr><th>{% translate "輸送船" %}</th><td>{% blocktranslate with n=s.ships|floatformat:"-2" c=s.capacity_tons|qty %}{{ n }} 隻（1航海で合計 {{ c }} トン積めます）{% endblocktranslate %}{% if s.on_order %}<small class="muted">{% blocktranslate with k=s.on_order|floatformat:"-2" %}島の造船所に {{ k }} 隻を注文しています。{% endblocktranslate %}</small>{% endif %}</td></tr>
+        <tr><th>{% translate "輸送船" %}</th><td>{% blocktranslate with n=s.ships|qty c=s.capacity_tons|qty %}{{ n }} 隻（1航海で合計 {{ c }} トン積めます）{% endblocktranslate %}{% if s.on_order %}<small class="muted">{% blocktranslate with k=s.on_order|qty %}島の造船所に {{ k }} 隻を注文しています。{% endblocktranslate %}</small>{% endif %}</td></tr>
         <tr><th>{% translate "航海に使っている量" %}</th><td>{{ s.busy_tons|qty }} {% translate "トン" %}（{% widthratio s.busy_share 1 100 %}%）
           {# 使っている量と空いている量を1本の棒で（不具合報告 #4） #}
           <span class="capacity-bar" role="img" aria-label="{% blocktranslate with b=s.busy_tons|qty f=s.free_tons|qty %}使っている {{ b }} トン・空いている {{ f }} トン{% endblocktranslate %}"><span class="capacity-busy" style="width: {% widthratio s.busy_share 1 100 %}%"></span></span></td></tr>

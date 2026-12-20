@@ -26,6 +26,9 @@ test("10 未満は小数第 1 位まで、0 になってしまう小さな量だ
 
 test("数でない物は - にする", () => {
   for (const v of [null, undefined, "", NaN, Infinity, "abc"]) assert.equal(formatQuantity(v), "-");
+  // 真偽値と空白だけの文字も（Number(true) は 1、Number(" ") は 0 になる。ネオンの見直し #9524）
+  for (const v of [true, false, " ", "\t"]) assert.equal(formatQuantity(v), "-");
+  assert.equal(formatQuantity("12.5"), "13", "数の文字は数として書く");
 });
 
 /** テンプレートの形（.section-head の中に見出し・期間の切り替え・ボタン、同じ箱に .charts と表）をまねる。 */
@@ -60,8 +63,8 @@ function element(classes = [], id = "") {
   return node;
 }
 
-function page(key = "island_economy") {
-  const box = element(["section"]);
+function page(key = "island_economy", boxId = "", chartsId = "charts") {
+  const box = element(["section"], boxId);
   const head = element(["section-head"]);
   const range = element(["chart-range"]);
   const button = element(["chart-fold"]);
@@ -71,7 +74,7 @@ function page(key = "island_economy") {
   button.dataset.openLabel = "グラフを開く";
   button.setAttribute("aria-expanded", "true");
   head.append(element(["h2"]), range, button);
-  const charts = element(["charts"], "charts");
+  const charts = element(["charts"], chartsId);
   const table = element(["table"]);
   box.append(head, charts, table);
   return { root: { querySelectorAll: () => [button] }, button, range, charts, table };
@@ -104,14 +107,40 @@ test("グラフの折りたたみは同じ箱の .charts と期間の切り替�
   assert.equal(table.hidden, false, "表は隠さない");
   assert.equal(button.getAttribute("aria-expanded"), "false");
   assert.equal(button.textContent, "グラフを開く");
-  assert.equal(items.get("chart-fold:island_economy:0"), "1");
+  assert.equal(items.get("chart-fold:island_economy:charts"), "1", "グラフの id で覚える");
 
   const again = page();
   setup(again.root);
   assert.equal(again.charts.hidden, true, "次に開いたときもたたんだまま");
   again.button.listeners.click();
   assert.equal(again.charts.hidden, false);
-  assert.equal(items.has("chart-fold:island_economy:0"), false);
+  assert.equal(items.has("chart-fold:island_economy:charts"), false);
+});
+
+test("持ち主にだけ出る箱があっても、ほかの国の画面と同じ箱を覚える（id で覚える）", () => {
+  // 施設の一覧: 持ち主には帳簿（#book-detail）と国全体の統計の 2 つ、ほかの国の人には統計の 1 つだけ。
+  // 何番目かで覚えると、持ち主の 1 つ目とほかの国の 1 つ目が違う箱になる（ネオンの見直し #9524）
+  const items = storage();
+  const book = page("island_facilities", "book-detail", "book-charts");
+  const stats = page("island_facilities");
+  setup({ querySelectorAll: () => [book.button, stats.button] });
+  stats.button.listeners.click();
+  assert.equal(items.get("chart-fold:island_facilities:charts"), "1");
+  const other = page("island_facilities");
+  setup(other.root);
+  assert.equal(other.charts.hidden, true, "ほかの国の画面でも統計のグラフはたたんだまま");
+  const otherBook = page("island_facilities", "book-detail", "book-charts");
+  setup(otherBook.root);
+  assert.equal(otherBook.charts.hidden, false, "帳簿はたたんでいない");
+});
+
+test("id が無い箱は、画面の中で何番目のボタンかで覚える", () => {
+  const items = storage();
+  const first = page("island_trade", "", "");
+  const second = page("island_trade", "", "");
+  setup({ querySelectorAll: () => [first.button, second.button] });
+  second.button.listeners.click();
+  assert.equal(items.get("chart-fold:island_trade:1"), "1");
 });
 
 test("グラフの無い箱ではボタンを出さない", () => {

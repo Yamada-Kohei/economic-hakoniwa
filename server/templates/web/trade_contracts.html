@@ -160,7 +160,7 @@
               <td>{{ g.name }}</td>
               <td>{% if g.tariff is not None %}{{ g.tariff|floatformat:"-2" }}%{% else %}-{% endif %}</td>
               <td>{% if g.subsidy %}{{ currency|currency_prefix }}{{ g.subsidy|floatformat:"-1g" }}{% else %}-{% endif %}</td>
-              <td>{% if g.quota is not None %}{{ g.quota }} {{ g.unit }}{% else %}-{% endif %}</td>
+              <td>{% if g.quota is not None %}{{ g.quota|exact }} {{ g.unit }}{% else %}-{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>

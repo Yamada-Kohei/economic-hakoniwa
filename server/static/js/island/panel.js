@@ -622,7 +622,7 @@ export class TilePanel {
     const label = MARK_MODES[id].label;
     if (id !== "infrastructure") return label;
     const names = Object.values(this.defs.infrastructure || {}).map((d) => d.name).filter(Boolean);
-    return names.length ? `${label}（${names.join("・")}）` : label;
+    return names.length ? `${label}（${names.join(gettext("・"))}）` : label;
   }
 
   markingHtml() {

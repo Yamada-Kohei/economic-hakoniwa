@@ -2181,7 +2181,8 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
             label = defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good
             qty = entry.get("quantity", 0)
             unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
-            rows.append(f"{label} {gettext('輸出しない') if not qty else f'{qty:,} {unit}'}")
+            amount = f"{exact_number_text(qty)} {unit}"
+            rows.append(f"{label} {gettext('輸出しない') if not qty else amount}")
         return f"{name}: " + ("、".join(rows) or gettext("名指しをやめる（全部の財を自動で選ぶ）"))
     return ""
 
@@ -2785,13 +2786,16 @@ QUANTITY_UNITS = (
 
 def exact_number_text(value: Any) -> str:
     """命令に書いた量のように、書いたとおりの数の書き方（W-343・UI-116）: 三桁区切りを付け、
-    小数は書いた桁まで出す（丸めない。:g のように 1e+06 とも書かない）。数でない物はそのまま
-    文字にする。"""
+    小数は書いた桁まで出す（丸めない。:g のように 1e+06 とも書かない。小数第 6 位より下は落とし、
+    それで 0 になる小さな数は 0）。数でない物と無限大・非数はそのまま文字にする。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    if not math.isfinite(value):
         return str(value)
     if isinstance(value, int) or float(value).is_integer():
         return f"{int(value):,}"
-    return f"{value:,.6f}".rstrip("0").rstrip(".")
+    text = f"{value:,.6f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-", "-0") else text
 
 
 def is_quantity_unit(unit: str) -> bool:

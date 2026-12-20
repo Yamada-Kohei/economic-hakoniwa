@@ -7,7 +7,7 @@
 <section class="panel" id="facility-view" data-number="{{ number }}">
   <h2>{{ name }} <small class="heading-date">{% blocktranslate with n=number %}施設番号 {{ n }}{% endblocktranslate %}</small></h2>
   <p>
-    {% if on_map %}<a href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% blocktranslate %}地図でマス ({{ x }}, {{ y }}) を見る{% endblocktranslate %}</a>
+    {% if on_map %}<a class="go" href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% blocktranslate %}地図でマス ({{ x }}, {{ y }}) を見る{% endblocktranslate %} →</a>
     {% else %}<span class="muted">{% translate "マスを持たない施設です（地図には出ません）" %}</span>{% endif %}
     ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %} →</a>
   </p>

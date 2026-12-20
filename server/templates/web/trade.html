@@ -25,7 +25,7 @@
         {% for row in o.rows %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
         {% if mine and o.swap %}{% with w=o.swap c=currency|currency_prefix %}
         <tr id="swap-summary"><th>{% translate "中央銀行どうしの融通" %}</th>
-          <td>{% blocktranslate with b=w.borrowed|floatformat:"0g" %}借りている額 {{ c }}{{ b }}{% endblocktranslate %}{% translate "・" %}{% if w.room is None %}<span class="muted">{% translate "まだ GDP の記録がなく、上限はありません" %}</span>{% else %}<span{% if w.room <= 0 %} class="warning"{% endif %}>{% blocktranslate with r=w.room|floatformat:"0g" l=w.limit|floatformat:"0g" %}まだ借りられる額 {{ c }}{{ r }}（限度額 {{ c }}{{ l }}）{% endblocktranslate %}</span>{% endif %}{% if w.lent %}{% translate "・" %}{% blocktranslate with n=w.lent|floatformat:"0g" %}貸している額 {{ c }}{{ n }}{% endblocktranslate %}{% endif %}
+          <td>{% blocktranslate with b=w.borrowed|floatformat:"0g" %}借りている額 {{ c }}{{ b }}{% endblocktranslate %}{% translate "・" %}{% if w.room is None %}<span class="muted">{% translate "まだ GDP の記録がなく、上限はありません" %}</span>{% else %}<span{% if w.room <= 0 %} class="warning-cell"{% endif %}>{% blocktranslate with r=w.room|floatformat:"0g" l=w.limit|floatformat:"0g" %}まだ借りられる額 {{ c }}{{ r }}（限度額 {{ c }}{{ l }}）{% endblocktranslate %}</span>{% endif %}{% if w.lent %}{% translate "・" %}{% blocktranslate with n=w.lent|floatformat:"0g" %}貸している額 {{ c }}{{ n }}{% endblocktranslate %}{% endif %}
             <a class="go" href="{% url 'island_fx' island.id %}#swap-room">{% translate "為替の画面へ" %} →</a></td></tr>
         {% endwith %}{% endif %}
         {% if mine %}

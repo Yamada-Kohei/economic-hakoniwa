@@ -60,6 +60,11 @@ def test_order_amounts_are_written_as_entered():
     assert display.exact_number_text(1234.5) == "1,234.5"
     assert display.exact_number_text(0.125) == "0.125"
     assert display.exact_number_text("abc") == "abc"
+    # 小数第 6 位より下は落とし、それで 0 になる小さな数は 0（"-0" にしない。#9530）
+    assert display.exact_number_text(1e-7) == "0"
+    assert display.exact_number_text(-4e-7) == "0"
+    assert display.exact_number_text(-1.5e-6) == "-0.000002"
+    assert display.exact_number_text(float("inf")) == "inf"
     # 契約や入札の量のテンプレートのフィルター（丸めない）
     assert exact(62.5) == "62.5" and exact(1_234_567) == "1,234,567" and exact(None) is None
     text = display.describe_order(
@@ -68,6 +73,12 @@ def test_order_amounts_are_written_as_entered():
     shown = display.shown("grain", 1_234_567)
     assert display.exact_number_text(shown) in text and "e+" not in text
     assert re.search(r"\d{1,3}(,\d{3})+ ", text), text
+    # 輸出の計画の名指しの量も同じ書き方（:, の 1e-05 のような書き方にしない。#9530）
+    plan = display.describe_order(
+        "set_export_plan", {"plans": [{"good": "grain", "quantity": 1_234_567}]}
+    )
+    assert display.exact_number_text(display.shown("grain", 1_234_567)) in plan, plan
+    assert "e-" not in plan and "e+" not in plan
 
 
 def test_trade_overview_shows_the_swap_room_to_the_owner(world):
