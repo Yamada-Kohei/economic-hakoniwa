@@ -14,6 +14,8 @@ ship_scrap:           {type: journal}   # 船の解体の買い取り（政府 �
 electricity:          {type: journal}   # 電気代（使う施設と家計 → 発電所）
 freight:              {type: journal}   # 運賃（売り手と買い手 → 運送業）
 relocation_freight:   {type: journal}   # 強制移住の運ぶ費用（政府 → 運送業。W-286）
+eviction_compensation: {type: journal}  # 立ち退きの家と店の補償（政府 → 家計の層・民営の店。W-287）
+eviction_freight:     {type: journal}   # 立ち退きの引っ越しの運賃（政府 → 運送業。W-287）
 works_contract:       {type: journal}   # 公共事業の請負の代金（政府 → 土木業者。届けた工事の出来高。W-270。12-06 まで contract で二国間契約と同じ名だった）
 stock_trade:          {type: journal}   # 株の代金（買い手 → 売り手。月 1 回の売り買い。SM-10）
 stock_fee:            {type: journal}   # 株の売買の手数料と上場の料金（買い手・売り手・上場する企業 → 証券取引所。SM-04）

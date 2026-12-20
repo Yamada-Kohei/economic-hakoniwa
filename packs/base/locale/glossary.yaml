@@ -1689,6 +1689,22 @@ finance:
     ko: 강제 이주 운임
     ru: Фрахт принудительного переселения
     de: Fracht für Zwangsumsiedlung
+  eviction_compensation:
+    ja: 立ち退きの補償
+    en: Eviction Compensation
+    zh: 征收搬迁补偿
+    ko: 수용 이주 보상
+    ru: Компенсация при выселении
+    de: Enteignungsentschädigung
+    uncertain: [zh, ko, ru, de]
+  eviction_freight:
+    ja: 立ち退きの引っ越しの運賃
+    en: Eviction Moving Freight
+    zh: 征收搬迁运费
+    ko: 수용 이주 운임
+    ru: Фрахт переезда при выселении
+    de: Umzugsfracht bei Enteignung
+    uncertain: [zh, ko, ru, de]
   contract:
     ja: 二国間契約の代金
     en: Bilateral Contract Payment
@@ -2304,6 +2320,14 @@ orders:
     ko: 강제 이주
     ru: Принудительное переселение
     de: Zwangsumsiedlung
+  evict:
+    ja: 立ち退き（補償つき）
+    en: Compensated Eviction
+    zh: 有偿征收搬迁
+    ko: 보상부 수용 이주
+    ru: Выселение с компенсацией
+    de: Enteignung mit Entschädigung
+    uncertain: [zh, ko, ru, de]
   explore:
     ja: 探鉱
     en: Prospecting

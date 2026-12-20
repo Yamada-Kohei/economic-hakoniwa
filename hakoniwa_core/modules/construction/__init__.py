@@ -233,6 +233,16 @@ def check_demolish(island: IslandState, payload: dict[str, Any], defs: Defs) -> 
         raise OrderFailed("reason_private_demolish", facility=f.kind)
 
 
+def check_demolish_settings(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """取り壊しの確かめ（設定の要る所）: 補償つきの立ち退きが入のとき、補償の要る体制（民主主義）の
+    国は、人の住む町を命令 demolish で取り壊せない（命令 evict で補償してから。W-287、PO-74）。"""
+    from hakoniwa_core.modules.population import eviction
+
+    eviction.check_demolish(island, payload, defs, config)
+
+
 def demolish(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """施設を取り壊す。施設がなければ、マスのインフラ（送電網など）と並んでいる工事をすべて外す。
 
@@ -684,5 +694,12 @@ def _open_state_bank(island: IslandState, ctx: StageContext, f: Facility) -> Non
 
 def register(registry: Registry) -> None:
     registry.add_order(OrderHandler("build", execute=build, check=check_build))
-    registry.add_order(OrderHandler("demolish", execute=demolish, check=check_demolish))
+    registry.add_order(
+        OrderHandler(
+            "demolish",
+            execute=demolish,
+            check=check_demolish,
+            check_settings=check_demolish_settings,
+        )
+    )
     registry.add_stage(Construction())

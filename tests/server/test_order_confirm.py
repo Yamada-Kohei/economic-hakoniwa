@@ -235,3 +235,37 @@ def test_forced_relocation_shows_both_towns_cost_and_stability(client, world):
         order_confirm.confirmations(order_confirm.Context(island, state), "force_relocate", payload)
         == []
     )
+
+
+def test_eviction_shows_residents_compensation_and_parliament(client, world, monkeypatch):
+    """補償つきの立ち退き（W-287）は戻せないので、立ち退く人と補償の内わけ・議会の採決を見せて聞く。
+    切り替えが切のときと、払えないときは確かめの文を出さない（命令の確かめが断る）。"""
+    from hakoniwa_core.economy import debt
+    from hakoniwa_core.modules.population import eviction, homes_of
+    from server.game import get_game
+    from server.world.repository import load_island
+
+    island = _own_island(client)
+    state = load_island(island)
+    game = get_game()
+    state.regime["politics"] = "democracy"
+    pos = next(
+        p
+        for p in sorted(homes_of(state, game.config))
+        if p != state.capital and state.tile(*p).population > 0
+    )
+    payload = {"x": pos[0], "y": pos[1]}
+    ctx = order_confirm.Context(island, state)
+    assert order_confirm.confirmations(ctx, "evict", payload) == []  # 切り替えが切
+    monkeypatch.setitem(game.config.get("housing"), "eviction", {"enabled": True})
+    debt.underwrite(state, 1_000_000_000, 12, 200, 0)
+    plan = eviction.plan(game.defs, game.config, state, payload)
+    notes = order_confirm.confirmations(ctx, "evict", payload)
+    assert len(notes) == 3
+    assert f"({pos[0]}, {pos[1]}) の町の {plan.residents:,} 人に立ち退いてもらい" in notes[0]
+    assert "補償は国庫から" in notes[1] and "引っ越しの運賃" in notes[1]
+    assert f"国の床 {plan.public_floor:,} 人分" in notes[1]
+    assert "議会の過半数" in notes[2] and "戻せません" in notes[2]
+    # 議会のない体制でも命令は出せる（撤去もできる）。議会の行は出さない
+    state.regime["politics"] = "authoritarian"
+    assert order_confirm.confirmations(ctx, "evict", payload)[2] == "戻せません。"

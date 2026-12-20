@@ -377,6 +377,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
 
         info["crowded"] = max(0, population - fac.housing_capacity(defs, f))
         info["relocate"] = relocation.allowed(full, defs)
+        # 補償つきの立ち退き（W-287）: 人の住む町を壊すのに立ち退きの命令が要るか（切り替えが入）
+        from hakoniwa_core.modules.population import eviction
+
+        info["evict"] = eviction.needs_eviction(full, defs, config, pos)
         levels = defs.settlement_levels()
         if levels.index(level) + 1 < len(levels):
             following = levels[levels.index(level) + 1]
@@ -1553,6 +1557,7 @@ FACILITY_ORDERS = frozenset(
     {
         "rename_facility",
         "demolish",
+        "evict",
         "set_priority",
         "change_recipe",
         "set_accounting",

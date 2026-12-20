@@ -488,6 +488,54 @@ def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     ]
 
 
+def _evict(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """補償つきの立ち退き（W-287、PO-74）: 立ち退く人と、補償の内わけ（家・店・引っ越し）と議会。"""
+    from hakoniwa_core import politics
+    from hakoniwa_core.modules.population import eviction
+    from hakoniwa_core.registry import OrderFailed
+
+    game = get_game()
+    try:
+        plan = eviction.plan(game.defs, game.config, ctx.state, p)
+    except OrderFailed:
+        return []  # 断るわけは命令の確かめ（check_order）と実行のときに出る
+
+    def money(value: int) -> str:
+        return display.money_text(value, ctx.currency)
+
+    way = (
+        gettext("いちばん近いほかの町まで道のり {steps} マス").format(steps=f"{plan.steps:g}")
+        if plan.steps is not None
+        else gettext("陸でつながる町がないので上限の率")
+    )
+    lines = [
+        gettext(
+            "({x}, {y}) の町の {count} 人に立ち退いてもらい、町と中の店を取り壊します。"
+            "住んでいた人は空きのある町へ移り、入れなければ近い町に詰めて住みます。"
+        ).format(x=plan.pos[0], y=plan.pos[1], count=f"{plan.residents:,}"),
+        gettext(
+            "補償は国庫から {total}: 家（家計の床 {own} 人分の値打ち）{homes}・"
+            "民営の店の設備 {shops}・引っ越しの運賃（{way}）{freight}。"
+            "国の床 {public} 人分は国の物なので払いません。"
+        ).format(
+            total=money(plan.total),
+            own=f"{plan.own_floor:,}",
+            homes=money(sum(plan.homes.values())),
+            shops=money(sum(plan.shops.values())),
+            way=way,
+            freight=money(plan.freight),
+            public=f"{plan.public_floor:,}",
+        ),
+    ]
+    if politics.has_parliament(ctx.state, game.defs):
+        lines.append(
+            gettext("議会の過半数の賛成が要ります（否決されても行政力は使います）。戻せません。")
+        )
+    else:
+        lines.append(gettext("戻せません。"))
+    return lines
+
+
 def _disband_unit(ctx: Context, p: dict[str, Any]) -> list[str]:
     return [
         gettext("部隊（{unit} 番）を解散します。兵は未配属に、装備は国の倉庫に戻ります。").format(
@@ -560,6 +608,7 @@ RULES = {
     "demolish": _demolish,
     "clear_forest": _clear_forest,
     "force_relocate": _force_relocate,
+    "evict": _evict,
     "disband_unit": _disband_unit,
     "declare_war": _declare_war,
     "cancel_contract": _cancel_contract,

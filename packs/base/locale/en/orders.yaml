@@ -8,6 +8,7 @@ build: Build Facility
 demolish: Demolish
 build_housing: Housing Construction (State Floors)
 force_relocate: Forced Relocation
+evict: Compensated Eviction
 explore: Prospecting
 clear_forest: Forest Clearing
 build_power_line: Build Power Lines

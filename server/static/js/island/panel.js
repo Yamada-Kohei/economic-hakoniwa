@@ -428,7 +428,12 @@ export class TilePanel {
     } else if (f.crane?.installed) {
       parts.push(`<p class="hint">${escapeHtml(f.crane.note)}</p>`);
     }
-    if (isHousing && !t.capital) {
+    if (isHousing && !t.capital && f.evict) {
+      // 補償つきの立ち退き（W-287）: 民主主義の国は、人の住む町を撤去でなく立ち退きで取り壊す
+      parts.push(`
+        <p class="actions"><button type="button" data-action="evict">${escapeHtml(gettext("立ち退き（補償つき・命令に追加）"))}</button></p>
+        <p class="hint">${escapeHtml(gettext("人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"))}</p>`);
+    } else if (isHousing && !t.capital) {
       // 町（住宅地）は施設のページを持たないので、撤去は地図に残す（UI-77）
       parts.push(`<p class="actions"><button type="button" data-action="demolish">撤去（命令に追加）</button></p>`);
     }
@@ -681,6 +686,9 @@ export class TilePanel {
     } else if (button.dataset.action === "demolish") {
       // 戻せない命令なので、命令の列に足すときにサーバーの確かめを聞く（UI-75）
       this.addOrder("demolish", { x: this.tile.x, y: this.tile.y });
+    } else if (button.dataset.action === "evict") {
+      // 補償つきの立ち退き（W-287）。補償の額と議会は、サーバーの確かめの文で出る
+      this.addOrder("evict", { x: this.tile.x, y: this.tile.y });
     }
   }
 

@@ -735,3 +735,11 @@ msgstr "(administrative power %(cost)s)"
 msgctxt "証券取引所の許可"
 msgid "取り消し"
 msgstr "Revoke"
+
+#: server/static/js/island/panel.js:432
+msgid "立ち退き（補償つき・命令に追加）"
+msgstr "Evict with compensation (Add to Orders)"
+
+#: server/static/js/island/panel.js:433
+msgid "人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"
+msgstr "An inhabited town can be demolished only by eviction, with the treasury paying compensation for homes, shops and moving (countries with a parliament need a majority vote)."

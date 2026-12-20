@@ -24247,3 +24247,27 @@ msgstr "Talking with other players"
 #: server/templates/web/help_start.html:33
 msgid "プレイヤー同士で話せる場所として、Discord のサーバー「経済版箱庭諸国」があります。攻略の相談や雑談にどうぞ。"
 msgstr "There is a Discord server, \"Hakoniwa: Island Nation Economy Simulator\", where players can talk with each other — for strategy talk and chat."
+
+#: server/web/order_confirm.py:508
+msgid "いちばん近いほかの町まで道のり {steps} マス"
+msgstr "distance to the nearest other town {steps} tiles"
+
+#: server/web/order_confirm.py:510
+msgid "陸でつながる町がないので上限の率"
+msgstr "the maximum rate, as no other town is connected by land"
+
+#: server/web/order_confirm.py:513
+msgid "({x}, {y}) の町の {count} 人に立ち退いてもらい、町と中の店を取り壊します。住んでいた人は空きのある町へ移り、入れなければ近い町に詰めて住みます。"
+msgstr "The {count} residents of the town at ({x}, {y}) are evicted, and the town and the shops in it are demolished. The residents move to towns with room; if none can take them, they crowd into nearby towns."
+
+#: server/web/order_confirm.py:517
+msgid "補償は国庫から {total}: 家（家計の床 {own} 人分の値打ち）{homes}・民営の店の設備 {shops}・引っ越しの運賃（{way}）{freight}。国の床 {public} 人分は国の物なので払いません。"
+msgstr "Compensation of {total} from the treasury: homes (value of household floors for {own} people) {homes} · equipment of private shops {shops} · moving freight ({way}) {freight}. State floors for {public} people belong to the state, so nothing is paid for them."
+
+#: server/web/order_confirm.py:533
+msgid "議会の過半数の賛成が要ります（否決されても行政力は使います）。戻せません。"
+msgstr "Requires a majority in Parliament (the Administrative Power is spent even if it is rejected). This cannot be undone."
+
+#: server/web/order_confirm.py:536
+msgid "戻せません。"
+msgstr "This cannot be undone."
