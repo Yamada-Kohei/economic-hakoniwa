@@ -185,3 +185,25 @@ def test_market_records_the_owners_share_only_when_on(game, base, monkeypatch, o
             assert recorded is None
             continue
         assert recorded and all(q > 0 for q in recorded.values())
+
+
+def test_kept_on_grid_counts_only_what_each_grid_cut():
+    """統計の数え方（ネオンの確かめ #9595）: 送電網ごとに、その網の注文の直前の使えるお金で数え、
+    前の網までに削った額を持ち回る。どの網でも削らなければ 0 で、削った額の和は残す額を超えない。
+    送電網が 1 つなら前の数え方 min(D, A) − min(D, max(0, A − K)) と同じ。"""
+    from hakoniwa_core.modules.production import _kept_on_grid
+
+    # 網が 2 つ: 初め 1000・残す額 400・網ごとに 500 を頼み、網 1 で 100 を払って残りの取り置き
+    # が戻る
+    first = _kept_on_grid(0, 1000, 500, 400)
+    second = _kept_on_grid(first, 900, 500, 400)
+    # 前は初めのお金と注文の合計で min(1000, 1000) − min(1000, 600) = 400 と数えた
+    assert first == second == 0
+    # どちらの網でも削る: 初め 500・残す額 400・網ごとに 300 を頼み、網 1 で 100 を払う
+    first = _kept_on_grid(0, 500, 300, 400)
+    second = _kept_on_grid(first, 400, 300, 400)
+    assert (first, second) == (200, 200)
+    assert first + second <= 400
+    for avail, wanted, keep in ((1000, 500, 400), (500, 800, 400), (300, 200, 400), (0, 100, 50)):
+        old = min(wanted, avail) - min(wanted, max(0, avail - keep))
+        assert _kept_on_grid(0, avail, wanted, keep) == old

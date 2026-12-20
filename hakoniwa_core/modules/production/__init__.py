@@ -162,6 +162,22 @@ def reaches_power(
     return bool(plants & set(group))
 
 
+def _kept_on_grid(done: int, avail: int, wanted: int, keep: int) -> int:
+    """LB-50 の統計（power.owners_keep_food）の 1 つの送電網の分: 資本家階級が食べ物の額 keep を
+    残したために、この網の電気の注文の取り置きから削った額。avail はこの網の注文の直前の使えるお金、
+    wanted は使えるお金で縛る前の取り置きの額、done は前の網までに削った額。
+
+    残したときに取り置く額 min(wanted, max(0, avail − keep)) と、残さなかったとき（前の網で削った
+    分もそこで使っていたとき）に取り置けた額 min(wanted, max(0, avail − done)) の差（0 未満は 0）。
+    網の間で使い残した取り置きは戻るので、初めの使えるお金と網の注文の合計で数えると、どの網でも
+    削っていないのに削ったと数えた（ネオンの確かめ #9595）。送電網が 1 つなら前の数え方
+    min(D, A) − min(D, max(0, A − K)) と同じで、網を足し上げても keep を超えない（BK-58 の
+    loans.pledge_food_kept の already と同じ持ち回り）。"""
+    paid = min(wanted, max(0, avail - keep))
+    could = min(wanted, max(0, avail - done))
+    return max(0, could - paid)
+
+
 class Production(IslandStage):
     name = "production"
 
@@ -461,8 +477,8 @@ class Production(IslandStage):
         # 資本家階級は電気代を、手元のお金から1ターン分の食べ物の額を残して払う（LB-50、
         # power.owners_keep_food。所得は市場の段より後に入る。計画経済の公定価格の島は今のまま）
         keep_food = self._owners_keep_food(island, ctx) if has_money and not fixed else {}
-        # LB-50 の統計: 層 → [初めの使えるお金, 使えるお金で縛る前の取り置きの額の合計]
-        held: dict[str, list[int]] = {}
+        # LB-50 の統計: 層 → 前の送電網までに食べ物の額を残したために削った額（_kept_on_grid）
+        held: dict[str, int] = {}
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
@@ -522,15 +538,15 @@ class Production(IslandStage):
                 if curve and b.layer:
                     budget = budgets.get(b.layer, 0) * b.need // max(1, layer_needs[b.layer])
                     keep = keep_food.get(b.layer, 0)
-                    if keep:
-                        held.setdefault(b.layer, [funds.available(island, b.payer), 0])
+                    avail = funds.available(island, b.payer)
                     for qty, limit in self._household_steps(
                         island, ctx, b, budget, (band_low, high), power, keep
                     ):
                         buy_orders.append(Order(qty, limit, config.get("power.household_priority")))
                         owners.append(i)
                     if keep:
-                        held[b.layer][1] += b.wanted
+                        done = held.get(b.layer, 0)
+                        held[b.layer] = done + _kept_on_grid(done, avail, b.wanted, keep)
                     continue
                 qty, limit = b.need, None
                 if fixed:
@@ -549,10 +565,12 @@ class Production(IslandStage):
                     # open-s2 の t=361 の次）。消費財の _afford と同じく、税を除いたお金で量を決める
                     # LB-50: 資本家階級は食べ物の額を残した残りで払う
                     keep = keep_food.get(b.layer or "", 0)
+                    avail = funds.available(island, b.payer)
                     if keep and b.layer:
-                        start = held.setdefault(b.layer, [funds.available(island, b.payer), 0])
-                        start[1] += money_of(limit, qty) + part(money_of(limit, qty), b.tax)
-                    money = max(0, funds.available(island, b.payer) - keep)
+                        wanted = money_of(limit, qty) + part(money_of(limit, qty), b.tax)
+                        done = held.get(b.layer, 0)
+                        held[b.layer] = done + _kept_on_grid(done, avail, wanted, keep)
+                    money = max(0, avail - keep)
                     money = money * BASIS // (BASIS + b.tax)
                     qty = min(qty, qty_for(money, limit))
                     b.reserved = money_of(limit, qty) + part(money_of(limit, qty), b.tax)
@@ -710,17 +728,14 @@ class Production(IslandStage):
 
     @staticmethod
     def _count_kept_food(
-        island: IslandState, keep_food: dict[str, int], held: dict[str, list[int]]
+        island: IslandState, keep_food: dict[str, int], held: dict[str, int]
     ) -> None:
         """LB-50 の統計 power.owners_keep_food（3 版）: 食べ物の額を残したために、資本家階級の電気の
-        注文の取り置きから削った額。層の初めの使えるお金 A、使えるお金で縛る前の取り置きの額の合計
-        D、残す額 K から、min(D, A) − min(D, max(0, A − K))（BK-58 の loans.pledge_food_kept と同じ
-        数え方。取り置き（指値）で数えるので、約定の値段で払う額の差はこれ以下）。電気代を払っても
+        注文の取り置きから削った額（送電網ごとに _kept_on_grid で数えた額の和）。電気代を払っても
         食べ物の額が残る預金なら 0。2 版は残す基準の額を毎ターン書いていた（ネオンの見直し #9563 の
         2）。"""
-        for layer, keep in keep_food.items():
-            start, wanted = held.get(layer, (0, 0))
-            cut = min(wanted, start) - min(wanted, max(0, start - keep))
+        for layer in keep_food:
+            cut = held.get(layer, 0)
             if cut > 0:
                 island.stats["power.owners_keep_food"] = cut
 
