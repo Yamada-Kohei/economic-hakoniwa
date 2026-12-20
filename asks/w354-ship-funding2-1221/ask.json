@@ -1,0 +1,354 @@
+{
+ "name": "w354-ship-funding2-1221",
+ "commit": "ee3b9787afbe907b01eb00f201a4f8d5676f874d",
+ "pool": "any",
+ "files": [
+  "ship_funding2_probe.py"
+ ],
+ "patches": [
+  "w354v2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sf2-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-plan-s1"
+   ],
+   "summary": [
+    "sf2-on-full-plan-s1.json",
+    "sf2-on-full-plan-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-plan-s2"
+   ],
+   "summary": [
+    "sf2-on-full-plan-s2.json",
+    "sf2-on-full-plan-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-plan-s3"
+   ],
+   "summary": [
+    "sf2-on-full-plan-s3.json",
+    "sf2-on-full-plan-s3.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-plan-s4"
+   ],
+   "summary": [
+    "sf2-on-full-plan-s4.json",
+    "sf2-on-full-plan-s4.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-none-s1"
+   ],
+   "summary": [
+    "sf2-on-full-none-s1.json",
+    "sf2-on-full-none-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-none-s2"
+   ],
+   "summary": [
+    "sf2-on-full-none-s2.json",
+    "sf2-on-full-none-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-independent-s1"
+   ],
+   "summary": [
+    "sf2-on-full-independent-s1.json",
+    "sf2-on-full-independent-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-independent-s2"
+   ],
+   "summary": [
+    "sf2-on-full-independent-s2.json",
+    "sf2-on-full-independent-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-small-s1"
+   ],
+   "summary": [
+    "sf2-on-full-small-s1.json",
+    "sf2-on-full-small-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-small-s2"
+   ],
+   "summary": [
+    "sf2-on-full-small-s2.json",
+    "sf2-on-full-small-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-small-s3"
+   ],
+   "summary": [
+    "sf2-on-full-small-s3.json",
+    "sf2-on-full-small-s3.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-small-s4"
+   ],
+   "summary": [
+    "sf2-on-full-small-s4.json",
+    "sf2-on-full-small-s4.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-open-s1"
+   ],
+   "summary": [
+    "sf2-on-full-open-s1.json",
+    "sf2-on-full-open-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sf2-on-full-open-s2"
+   ],
+   "summary": [
+    "sf2-on-full-open-s2.json",
+    "sf2-on-full-open-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-war-s1"
+   ],
+   "summary": [
+    "sf2-on-full-war-s1.json",
+    "sf2-on-full-war-s1.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-on-full-war-s2"
+   ],
+   "summary": [
+    "sf2-on-full-war-s2.json",
+    "sf2-on-full-war-s2.ships.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sf2-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sf2-off-full-independent-s2"
+   ],
+   "summary": [
+    "sf2-off-full-independent-s2.json",
+    "sf2-off-full-independent-s2.ships.json"
+   ],
+   "large": []
+  }
+ ]
+}

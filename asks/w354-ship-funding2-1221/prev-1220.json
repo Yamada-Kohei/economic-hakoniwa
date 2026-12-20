@@ -1,0 +1,8774 @@
+{
+ "off": {
+  "independent-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 22,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 8892926,
+     "gdp": 9894559665,
+     "output.real": 7807201068.739999,
+     "t": 12
+    },
+    {
+     "employed": 10305952,
+     "gdp": 12097843843,
+     "output.real": 10540356803.894001,
+     "t": 24
+    },
+    {
+     "employed": 11333518,
+     "gdp": 13538722037,
+     "output.real": 12653201175.976,
+     "t": 36
+    },
+    {
+     "employed": 12017443,
+     "gdp": 15228439092,
+     "output.real": 14759753340.247002,
+     "t": 48
+    },
+    {
+     "employed": 12238572,
+     "gdp": 15772008338,
+     "output.real": 15191120554.089003,
+     "t": 60
+    },
+    {
+     "employed": 12088151,
+     "gdp": 16465649564,
+     "output.real": 15478422253.487995,
+     "t": 72
+    },
+    {
+     "employed": 12241936,
+     "gdp": 17809580480,
+     "output.real": 16815420226.303999,
+     "t": 84
+    },
+    {
+     "employed": 12443606,
+     "gdp": 18654695147,
+     "output.real": 17716575469.276997,
+     "t": 96
+    },
+    {
+     "employed": 12492765,
+     "gdp": 19468757923,
+     "output.real": 18209159825.663006,
+     "t": 108
+    },
+    {
+     "employed": 12561210,
+     "gdp": 20689669089,
+     "output.real": 19107064735.613007,
+     "t": 120
+    },
+    {
+     "employed": 12793680,
+     "gdp": 21503863391,
+     "output.real": 20089783774.704998,
+     "t": 132
+    },
+    {
+     "employed": 12785214,
+     "gdp": 21975436616,
+     "output.real": 20504676157.465,
+     "t": 144
+    },
+    {
+     "employed": 12956943,
+     "gdp": 23182202076,
+     "output.real": 21226976191.877003,
+     "t": 156
+    },
+    {
+     "employed": 13139162,
+     "gdp": 23964076099,
+     "output.real": 21626997587.63399,
+     "t": 168
+    },
+    {
+     "employed": 13303514,
+     "gdp": 26104051026,
+     "output.real": 22738638709.219994,
+     "t": 180
+    },
+    {
+     "employed": 13335044,
+     "gdp": 26067529141,
+     "output.real": 22096734129.189,
+     "t": 192
+    },
+    {
+     "employed": 13213654,
+     "gdp": 26720297669,
+     "output.real": 22120032585.533,
+     "t": 204
+    },
+    {
+     "employed": 13312724,
+     "gdp": 27521947771,
+     "output.real": 22691308510.350002,
+     "t": 216
+    },
+    {
+     "employed": 13394263,
+     "gdp": 27928088214,
+     "output.real": 22551931256.700996,
+     "t": 228
+    },
+    {
+     "employed": 13357248,
+     "gdp": 27531472933,
+     "output.real": 21329739061.451,
+     "t": 240
+    },
+    {
+     "employed": 13184496,
+     "gdp": 27074723225,
+     "output.real": 20841869181.378002,
+     "t": 252
+    },
+    {
+     "employed": 13590384,
+     "gdp": 28707312029,
+     "output.real": 21681222619.303,
+     "t": 264
+    },
+    {
+     "employed": 13897045,
+     "gdp": 30592403917,
+     "output.real": 22685746627.663002,
+     "t": 276
+    },
+    {
+     "employed": 14086353,
+     "gdp": 31549082018,
+     "output.real": 23225928680.24701,
+     "t": 288
+    },
+    {
+     "employed": 14087336,
+     "gdp": 31966121573,
+     "output.real": 22751532221.026997,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 5,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "01e59113c5fc535809914a80ae799b00edd418c08d6fc0b1b9bd7eb76c73a453",
+   "from": "sf-off-full-independent-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "independent",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 126.57924637668785,
+    "defaulted": 6,
+    "defaulted_paid_share": 3.3718267127126715,
+    "defaulted_ships": 6.0,
+    "delivered_ships": 17.0,
+    "fleet_end": 28.314000000000004,
+    "fleet_sum": 22974.245000000003,
+    "late_cancelled": 4,
+    "no_shipping_turns": 13,
+    "ordered_ships": 35.0,
+    "orders_private": 16,
+    "orders_state": 19,
+    "owner_injected": 60982027230,
+    "population": 31800325,
+    "real_gdp": 24342545062.647232,
+    "refused_private_turns": 19,
+    "refused_state_turns": 41,
+    "seized_private": 5,
+    "seized_state": 0,
+    "ship_short_turns": 969,
+    "turns": 300,
+    "working_lent": 411364024606,
+    "working_loans": 11745
+   },
+   "turns": 300
+  },
+  "independent-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 22,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 8608010,
+     "gdp": 9603823255,
+     "output.real": 7686354249.538001,
+     "t": 12
+    },
+    {
+     "employed": 10295054,
+     "gdp": 11772482730,
+     "output.real": 10221479709.273003,
+     "t": 24
+    },
+    {
+     "employed": 11236760,
+     "gdp": 13613593409,
+     "output.real": 12965814580.755999,
+     "t": 36
+    },
+    {
+     "employed": 11725067,
+     "gdp": 14665124983,
+     "output.real": 14213398274.778997,
+     "t": 48
+    },
+    {
+     "employed": 12075153,
+     "gdp": 16158634985,
+     "output.real": 15574991405.072998,
+     "t": 60
+    },
+    {
+     "employed": 12196039,
+     "gdp": 17264541164,
+     "output.real": 16667686073.363003,
+     "t": 72
+    },
+    {
+     "employed": 12299924,
+     "gdp": 18201787313,
+     "output.real": 17257710813.236,
+     "t": 84
+    },
+    {
+     "employed": 12451521,
+     "gdp": 19064537480,
+     "output.real": 18056360928.307995,
+     "t": 96
+    },
+    {
+     "employed": 12593927,
+     "gdp": 20264527962,
+     "output.real": 19103018080.047997,
+     "t": 108
+    },
+    {
+     "employed": 12732825,
+     "gdp": 21846424471,
+     "output.real": 20172688383.05299,
+     "t": 120
+    },
+    {
+     "employed": 12813758,
+     "gdp": 22858364068,
+     "output.real": 20835830354.922005,
+     "t": 132
+    },
+    {
+     "employed": 12968290,
+     "gdp": 24341550295,
+     "output.real": 21813175778.05701,
+     "t": 144
+    },
+    {
+     "employed": 13081779,
+     "gdp": 25260819983,
+     "output.real": 22158305975.099995,
+     "t": 156
+    },
+    {
+     "employed": 13124008,
+     "gdp": 26220016809,
+     "output.real": 22621898213.927006,
+     "t": 168
+    },
+    {
+     "employed": 13225177,
+     "gdp": 27121383361,
+     "output.real": 23495941112.747005,
+     "t": 180
+    },
+    {
+     "employed": 13282211,
+     "gdp": 28562006616,
+     "output.real": 23978788456.741997,
+     "t": 192
+    },
+    {
+     "employed": 13453831,
+     "gdp": 29111512822,
+     "output.real": 23993108323.647003,
+     "t": 204
+    },
+    {
+     "employed": 13517453,
+     "gdp": 29384908364,
+     "output.real": 23530539658.115997,
+     "t": 216
+    },
+    {
+     "employed": 13530635,
+     "gdp": 30290054596,
+     "output.real": 23260605606.101,
+     "t": 228
+    },
+    {
+     "employed": 13397480,
+     "gdp": 30793459633,
+     "output.real": 22271553027.2,
+     "t": 240
+    },
+    {
+     "employed": 13606840,
+     "gdp": 31463701633,
+     "output.real": 22505292771.214005,
+     "t": 252
+    },
+    {
+     "employed": 13696913,
+     "gdp": 31981996264,
+     "output.real": 22261115487.042007,
+     "t": 264
+    },
+    {
+     "employed": 13805444,
+     "gdp": 32492934687,
+     "output.real": 22739617147.810997,
+     "t": 276
+    },
+    {
+     "employed": 13922008,
+     "gdp": 32693739574,
+     "output.real": 23279342785.757996,
+     "t": 288
+    },
+    {
+     "employed": 13960216,
+     "gdp": 32197604997,
+     "output.real": 22768348246.176003,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 1,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "05d1c59255faa90d417dd70071ad4af0b01dd4629c6eb84b9f24d9072d94d46d",
+   "from": "sf-off-full-independent-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "independent",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 133.00094969449293,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.6063794750875321,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 12.0,
+    "fleet_end": 27.219,
+    "fleet_sum": 23516.08899999998,
+    "late_cancelled": 3,
+    "no_shipping_turns": 102,
+    "ordered_ships": 18.0,
+    "orders_private": 3,
+    "orders_state": 15,
+    "owner_injected": 38897995446,
+    "population": 31906772,
+    "real_gdp": 24087511975.07793,
+    "refused_private_turns": 0,
+    "refused_state_turns": 9,
+    "seized_private": 6,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 385616348729,
+    "working_loans": 11316
+   },
+   "turns": 300
+  },
+  "none-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 32,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 7659333,
+     "gdp": 8332685716,
+     "output.real": 6793320093.14,
+     "t": 12
+    },
+    {
+     "employed": 8521788,
+     "gdp": 9608732413,
+     "output.real": 8456469921.292998,
+     "t": 24
+    },
+    {
+     "employed": 8640180,
+     "gdp": 9413501060,
+     "output.real": 8979651686.687998,
+     "t": 36
+    },
+    {
+     "employed": 9043168,
+     "gdp": 10237199998,
+     "output.real": 10146665972.490004,
+     "t": 48
+    },
+    {
+     "employed": 9268814,
+     "gdp": 10672781310,
+     "output.real": 10838486805.229002,
+     "t": 60
+    },
+    {
+     "employed": 9452035,
+     "gdp": 10935078575,
+     "output.real": 11144737716.457998,
+     "t": 72
+    },
+    {
+     "employed": 9500163,
+     "gdp": 11233975977,
+     "output.real": 11534602259.487,
+     "t": 84
+    },
+    {
+     "employed": 9555701,
+     "gdp": 11337708521,
+     "output.real": 11650062123.918001,
+     "t": 96
+    },
+    {
+     "employed": 9731688,
+     "gdp": 11696181893,
+     "output.real": 12056964684.399996,
+     "t": 108
+    },
+    {
+     "employed": 9753856,
+     "gdp": 11773972707,
+     "output.real": 12130884049.831999,
+     "t": 120
+    },
+    {
+     "employed": 9679913,
+     "gdp": 11774028093,
+     "output.real": 12069038857.365,
+     "t": 132
+    },
+    {
+     "employed": 9862315,
+     "gdp": 12096937877,
+     "output.real": 12067905879.750996,
+     "t": 144
+    },
+    {
+     "employed": 9885587,
+     "gdp": 12356099267,
+     "output.real": 12124950719.657,
+     "t": 156
+    },
+    {
+     "employed": 10094316,
+     "gdp": 12627378297,
+     "output.real": 12336219381.417004,
+     "t": 168
+    },
+    {
+     "employed": 10102149,
+     "gdp": 12830302874,
+     "output.real": 12301824526.194992,
+     "t": 180
+    },
+    {
+     "employed": 10329719,
+     "gdp": 13137346327,
+     "output.real": 12068581983.163,
+     "t": 192
+    },
+    {
+     "employed": 10192900,
+     "gdp": 13067300168,
+     "output.real": 11821072081.666002,
+     "t": 204
+    },
+    {
+     "employed": 10278599,
+     "gdp": 13356396621,
+     "output.real": 11863081745.118,
+     "t": 216
+    },
+    {
+     "employed": 10103295,
+     "gdp": 13042480360,
+     "output.real": 11586317546.293003,
+     "t": 228
+    },
+    {
+     "employed": 9863819,
+     "gdp": 12626208519,
+     "output.real": 11155149692.317,
+     "t": 240
+    },
+    {
+     "employed": 9958152,
+     "gdp": 13136551028,
+     "output.real": 11381654322.276001,
+     "t": 252
+    },
+    {
+     "employed": 9533631,
+     "gdp": 12261962876,
+     "output.real": 10636761939.166998,
+     "t": 264
+    },
+    {
+     "employed": 9446243,
+     "gdp": 11963641552,
+     "output.real": 10234451639.274,
+     "t": 276
+    },
+    {
+     "employed": 9061102,
+     "gdp": 11116819663,
+     "output.real": 9476680718.243,
+     "t": 288
+    },
+    {
+     "employed": 9102953,
+     "gdp": 11291566253,
+     "output.real": 9118460486.801998,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+   "from": "sf-off-full-none-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "none",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 114.48356818438182,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 0.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 18970.0,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 0.0,
+    "orders_private": 0,
+    "orders_state": 0,
+    "owner_injected": 1182327718,
+    "population": 31856414,
+    "real_gdp": 10855002593.917526,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 244018413,
+    "working_loans": 301
+   },
+   "turns": 300
+  },
+  "none-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 33,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 7618184,
+     "gdp": 8211930937,
+     "output.real": 6643348620.0720005,
+     "t": 12
+    },
+    {
+     "employed": 8560299,
+     "gdp": 9663420284,
+     "output.real": 8513106565.145,
+     "t": 24
+    },
+    {
+     "employed": 8611037,
+     "gdp": 9489123843,
+     "output.real": 9077223687.048,
+     "t": 36
+    },
+    {
+     "employed": 9163403,
+     "gdp": 10391616945,
+     "output.real": 10286204272.282001,
+     "t": 48
+    },
+    {
+     "employed": 9291646,
+     "gdp": 10639048990,
+     "output.real": 10794306439.587004,
+     "t": 60
+    },
+    {
+     "employed": 9405259,
+     "gdp": 10998927790,
+     "output.real": 11136360419.069,
+     "t": 72
+    },
+    {
+     "employed": 9539239,
+     "gdp": 11300280195,
+     "output.real": 11516637078.205997,
+     "t": 84
+    },
+    {
+     "employed": 9687798,
+     "gdp": 11606171448,
+     "output.real": 11862759890.288006,
+     "t": 96
+    },
+    {
+     "employed": 9760079,
+     "gdp": 11827653603,
+     "output.real": 12161352275.707996,
+     "t": 108
+    },
+    {
+     "employed": 9882674,
+     "gdp": 11970764554,
+     "output.real": 12319738465.514006,
+     "t": 120
+    },
+    {
+     "employed": 9912035,
+     "gdp": 12150757668,
+     "output.real": 12398704711.656,
+     "t": 132
+    },
+    {
+     "employed": 10031536,
+     "gdp": 12508761254,
+     "output.real": 12418403960.528002,
+     "t": 144
+    },
+    {
+     "employed": 9958810,
+     "gdp": 12568952883,
+     "output.real": 12094879794.090004,
+     "t": 156
+    },
+    {
+     "employed": 9929881,
+     "gdp": 12637992089,
+     "output.real": 11844076180.522,
+     "t": 168
+    },
+    {
+     "employed": 10007066,
+     "gdp": 13001376950,
+     "output.real": 11746588663.519001,
+     "t": 180
+    },
+    {
+     "employed": 10103378,
+     "gdp": 13113658340,
+     "output.real": 11782225920.390001,
+     "t": 192
+    },
+    {
+     "employed": 10173898,
+     "gdp": 13135756049,
+     "output.real": 11823451440.419003,
+     "t": 204
+    },
+    {
+     "employed": 10011122,
+     "gdp": 13045354599,
+     "output.real": 11556371720.363008,
+     "t": 216
+    },
+    {
+     "employed": 10202919,
+     "gdp": 13269171562,
+     "output.real": 11857526777.935003,
+     "t": 228
+    },
+    {
+     "employed": 9799592,
+     "gdp": 12730300370,
+     "output.real": 11260710213.739002,
+     "t": 240
+    },
+    {
+     "employed": 9749476,
+     "gdp": 12964190428,
+     "output.real": 11456854268.718002,
+     "t": 252
+    },
+    {
+     "employed": 9709717,
+     "gdp": 13030989773,
+     "output.real": 11422682826.384003,
+     "t": 264
+    },
+    {
+     "employed": 9510508,
+     "gdp": 11768170284,
+     "output.real": 10190739570.977001,
+     "t": 276
+    },
+    {
+     "employed": 9207311,
+     "gdp": 11665270268,
+     "output.real": 10005094387.354,
+     "t": 288
+    },
+    {
+     "employed": 9547901,
+     "gdp": 12079640493,
+     "output.real": 10081622557.231997,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+   "from": "sf-off-full-none-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "none",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 114.27232695838687,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 0.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 18945.0,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 0.0,
+    "orders_private": 0,
+    "orders_state": 0,
+    "owner_injected": 1184079954,
+    "population": 31847086,
+    "real_gdp": 11268574532.280552,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 221066913,
+    "working_loans": 253
+   },
+   "turns": 300
+  },
+  "open-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 2,
+    "herding": 0,
+    "no_trade": 4,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 37,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 8898009,
+     "gdp": 9787308680,
+     "output.real": 7707295432.223001,
+     "t": 12
+    },
+    {
+     "employed": 10348336,
+     "gdp": 11912471964,
+     "output.real": 10375109978.899002,
+     "t": 24
+    },
+    {
+     "employed": 11391623,
+     "gdp": 13595164795,
+     "output.real": 12837891167.566996,
+     "t": 36
+    },
+    {
+     "employed": 12041417,
+     "gdp": 15396622971,
+     "output.real": 14717528343.124996,
+     "t": 48
+    },
+    {
+     "employed": 12215366,
+     "gdp": 15804848997,
+     "output.real": 15027314938.228996,
+     "t": 60
+    },
+    {
+     "employed": 12189722,
+     "gdp": 16418424561,
+     "output.real": 15349861557.311,
+     "t": 72
+    },
+    {
+     "employed": 12119259,
+     "gdp": 17461433750,
+     "output.real": 15938101422.692,
+     "t": 84
+    },
+    {
+     "employed": 12273569,
+     "gdp": 18747693104,
+     "output.real": 17212497706.328003,
+     "t": 96
+    },
+    {
+     "employed": 12489361,
+     "gdp": 20161627034,
+     "output.real": 18112131663.047997,
+     "t": 108
+    },
+    {
+     "employed": 12612576,
+     "gdp": 21130414499,
+     "output.real": 19049408274.608997,
+     "t": 120
+    },
+    {
+     "employed": 12741100,
+     "gdp": 22236181049,
+     "output.real": 19819440588.181004,
+     "t": 132
+    },
+    {
+     "employed": 12836685,
+     "gdp": 23069814907,
+     "output.real": 20054816743.871998,
+     "t": 144
+    },
+    {
+     "employed": 12884169,
+     "gdp": 24250962760,
+     "output.real": 21074631616.111,
+     "t": 156
+    },
+    {
+     "employed": 12984286,
+     "gdp": 25011006531,
+     "output.real": 21284810799.785995,
+     "t": 168
+    },
+    {
+     "employed": 13168287,
+     "gdp": 26005178075,
+     "output.real": 21312410586.795002,
+     "t": 180
+    },
+    {
+     "employed": 13106874,
+     "gdp": 26839361654,
+     "output.real": 21680202633.392,
+     "t": 192
+    },
+    {
+     "employed": 13335533,
+     "gdp": 28569662212,
+     "output.real": 22840662727.509003,
+     "t": 204
+    },
+    {
+     "employed": 13384941,
+     "gdp": 28829866598,
+     "output.real": 22643884822.325,
+     "t": 216
+    },
+    {
+     "employed": 13396765,
+     "gdp": 29343505339,
+     "output.real": 22437841750.025993,
+     "t": 228
+    },
+    {
+     "employed": 13341761,
+     "gdp": 29250428342,
+     "output.real": 21767453390.686996,
+     "t": 240
+    },
+    {
+     "employed": 13300892,
+     "gdp": 30391433471,
+     "output.real": 21893818984.29,
+     "t": 252
+    },
+    {
+     "employed": 13597770,
+     "gdp": 31734466638,
+     "output.real": 22086111732.989,
+     "t": 264
+    },
+    {
+     "employed": 13628533,
+     "gdp": 30633132380,
+     "output.real": 21521464426.544,
+     "t": 276
+    },
+    {
+     "employed": 13603154,
+     "gdp": 31032728908,
+     "output.real": 21295223185.788998,
+     "t": 288
+    },
+    {
+     "employed": 13933289,
+     "gdp": 32143445101,
+     "output.real": 21847438312.868,
+     "t": 300
+    },
+    {
+     "employed": 14228518,
+     "gdp": 33622806685,
+     "output.real": 22440976538.466995,
+     "t": 312
+    },
+    {
+     "employed": 14576890,
+     "gdp": 34979722358,
+     "output.real": 23252202432.783,
+     "t": 324
+    },
+    {
+     "employed": 14550813,
+     "gdp": 33988068176,
+     "output.real": 22797718331.755,
+     "t": 336
+    },
+    {
+     "employed": 14305401,
+     "gdp": 33713626317,
+     "output.real": 22784157446.535995,
+     "t": 348
+    },
+    {
+     "employed": 14585181,
+     "gdp": 34443421349,
+     "output.real": 23278376783.563004,
+     "t": 360
+    },
+    {
+     "employed": 14727981,
+     "gdp": 35100109331,
+     "output.real": 23465560580.793,
+     "t": 372
+    },
+    {
+     "employed": 14785542,
+     "gdp": 35287686884,
+     "output.real": 23101355118.74,
+     "t": 384
+    },
+    {
+     "employed": 15107436,
+     "gdp": 36441333188,
+     "output.real": 23496686530.128002,
+     "t": 396
+    },
+    {
+     "employed": 15307869,
+     "gdp": 36663396919,
+     "output.real": 23875750339.75299,
+     "t": 408
+    },
+    {
+     "employed": 15431839,
+     "gdp": 36647563018,
+     "output.real": 23399025998.213,
+     "t": 420
+    },
+    {
+     "employed": 15599797,
+     "gdp": 38426924775,
+     "output.real": 24403787314.69101,
+     "t": 432
+    },
+    {
+     "employed": 15595967,
+     "gdp": 39260143562,
+     "output.real": 24875095300.867992,
+     "t": 444
+    },
+    {
+     "employed": 15743812,
+     "gdp": 39478402899,
+     "output.real": 25136554109.798,
+     "t": 456
+    },
+    {
+     "employed": 15951370,
+     "gdp": 41245424030,
+     "output.real": 25320667536.337,
+     "t": 468
+    },
+    {
+     "employed": 16030095,
+     "gdp": 40666462395,
+     "output.real": 25605289723.126003,
+     "t": 480
+    },
+    {
+     "employed": 16336247,
+     "gdp": 42102627180,
+     "output.real": 25846403145.619995,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 3,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "78d3182c6b0f621a8a9aceebaca3796be654c84900f94bda87d20af20b77c572",
+   "from": "sf-off-full-open-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "open",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 142.3840533683316,
+    "defaulted": 3,
+    "defaulted_paid_share": 1.1788035552718075,
+    "defaulted_ships": 3.0,
+    "delivered_ships": 26.0,
+    "fleet_end": 38.989,
+    "fleet_sum": 30566.762000000177,
+    "late_cancelled": 17,
+    "no_shipping_turns": 331,
+    "ordered_ships": 46.0,
+    "orders_private": 18,
+    "orders_state": 28,
+    "owner_injected": 77439900631,
+    "population": 37056704,
+    "real_gdp": 28765311855.195854,
+    "refused_private_turns": 45,
+    "refused_state_turns": 44,
+    "seized_private": 7,
+    "seized_state": 0,
+    "ship_short_turns": 908,
+    "turns": 500,
+    "working_lent": 486984107589,
+    "working_loans": 18295
+   },
+   "turns": 500
+  },
+  "open-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 2,
+    "herding": 0,
+    "no_trade": 10,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 31,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 8637328,
+     "gdp": 9628703792,
+     "output.real": 7641486513.463997,
+     "t": 12
+    },
+    {
+     "employed": 10386050,
+     "gdp": 11803886964,
+     "output.real": 10186264048.947004,
+     "t": 24
+    },
+    {
+     "employed": 11119975,
+     "gdp": 13461635394,
+     "output.real": 12776400210.742,
+     "t": 36
+    },
+    {
+     "employed": 11863468,
+     "gdp": 14884664192,
+     "output.real": 14498904550.886997,
+     "t": 48
+    },
+    {
+     "employed": 12105255,
+     "gdp": 16106012817,
+     "output.real": 15443468166.533,
+     "t": 60
+    },
+    {
+     "employed": 12286047,
+     "gdp": 17416663506,
+     "output.real": 16526622462.972002,
+     "t": 72
+    },
+    {
+     "employed": 12266804,
+     "gdp": 18181304086,
+     "output.real": 17106377068.631998,
+     "t": 84
+    },
+    {
+     "employed": 12468489,
+     "gdp": 19407094212,
+     "output.real": 18142473881.653,
+     "t": 96
+    },
+    {
+     "employed": 12508062,
+     "gdp": 20058875539,
+     "output.real": 18458090099.292,
+     "t": 108
+    },
+    {
+     "employed": 12651432,
+     "gdp": 21243194261,
+     "output.real": 19323858643.997,
+     "t": 120
+    },
+    {
+     "employed": 12716438,
+     "gdp": 22539905830,
+     "output.real": 20306611171.547005,
+     "t": 132
+    },
+    {
+     "employed": 12894828,
+     "gdp": 23892809653,
+     "output.real": 21128677979.606995,
+     "t": 144
+    },
+    {
+     "employed": 13065420,
+     "gdp": 25192756851,
+     "output.real": 21956411299.184,
+     "t": 156
+    },
+    {
+     "employed": 13174574,
+     "gdp": 25835328335,
+     "output.real": 22143931719.346996,
+     "t": 168
+    },
+    {
+     "employed": 13236548,
+     "gdp": 27316378807,
+     "output.real": 22701289889.625996,
+     "t": 180
+    },
+    {
+     "employed": 13302156,
+     "gdp": 27804859390,
+     "output.real": 22588348637.265007,
+     "t": 192
+    },
+    {
+     "employed": 13309183,
+     "gdp": 28794000708,
+     "output.real": 23313741579.193993,
+     "t": 204
+    },
+    {
+     "employed": 13430874,
+     "gdp": 30298927422,
+     "output.real": 23247105701.167,
+     "t": 216
+    },
+    {
+     "employed": 13458712,
+     "gdp": 30939177185,
+     "output.real": 22759343600.450005,
+     "t": 228
+    },
+    {
+     "employed": 13283250,
+     "gdp": 30325697751,
+     "output.real": 21791355850.295998,
+     "t": 240
+    },
+    {
+     "employed": 13438436,
+     "gdp": 31487702799,
+     "output.real": 22574070465.64,
+     "t": 252
+    },
+    {
+     "employed": 13540994,
+     "gdp": 31093360151,
+     "output.real": 22120359674.045002,
+     "t": 264
+    },
+    {
+     "employed": 13598718,
+     "gdp": 32783131221,
+     "output.real": 22436423549.409004,
+     "t": 276
+    },
+    {
+     "employed": 13811559,
+     "gdp": 34009516013,
+     "output.real": 22653544928.383003,
+     "t": 288
+    },
+    {
+     "employed": 14062666,
+     "gdp": 34135043618,
+     "output.real": 22917155763.26799,
+     "t": 300
+    },
+    {
+     "employed": 14343644,
+     "gdp": 34948142319,
+     "output.real": 23782070308.83701,
+     "t": 312
+    },
+    {
+     "employed": 14484005,
+     "gdp": 35487252871,
+     "output.real": 23868759978.066994,
+     "t": 324
+    },
+    {
+     "employed": 14622309,
+     "gdp": 35712612029,
+     "output.real": 24536651062.402004,
+     "t": 336
+    },
+    {
+     "employed": 14521492,
+     "gdp": 34585012076,
+     "output.real": 23637117755.557995,
+     "t": 348
+    },
+    {
+     "employed": 14790093,
+     "gdp": 36764929886,
+     "output.real": 25357550354.11899,
+     "t": 360
+    },
+    {
+     "employed": 14835561,
+     "gdp": 36614121474,
+     "output.real": 25023562554.107,
+     "t": 372
+    },
+    {
+     "employed": 14995240,
+     "gdp": 37590233392,
+     "output.real": 25505439348.45601,
+     "t": 384
+    },
+    {
+     "employed": 15113630,
+     "gdp": 38862863241,
+     "output.real": 26553332918.82699,
+     "t": 396
+    },
+    {
+     "employed": 15190752,
+     "gdp": 37505371874,
+     "output.real": 25238824184.22399,
+     "t": 408
+    },
+    {
+     "employed": 15318464,
+     "gdp": 38474572484,
+     "output.real": 26270501895.088,
+     "t": 420
+    },
+    {
+     "employed": 15282050,
+     "gdp": 38559121085,
+     "output.real": 25945882578.866005,
+     "t": 432
+    },
+    {
+     "employed": 15616382,
+     "gdp": 40708185091,
+     "output.real": 26764522514.734993,
+     "t": 444
+    },
+    {
+     "employed": 15528862,
+     "gdp": 38875689833,
+     "output.real": 25504900747.423,
+     "t": 456
+    },
+    {
+     "employed": 15966429,
+     "gdp": 41079958596,
+     "output.real": 26681625764.415997,
+     "t": 468
+    },
+    {
+     "employed": 16233677,
+     "gdp": 42942878660,
+     "output.real": 27711660068.823994,
+     "t": 480
+    },
+    {
+     "employed": 16152955,
+     "gdp": 40985135978,
+     "output.real": 26656074911.27801,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 5,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "96bd35f279ca1e7020cf98513fc07b3d8e964c9384636a0c72d1e5e0f5343c2a",
+   "from": "sf-off-full-open-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "open",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 141.33139093245592,
+    "defaulted": 6,
+    "defaulted_paid_share": 4.144841946185228,
+    "defaulted_ships": 6.0,
+    "delivered_ships": 27.0,
+    "fleet_end": 41.417,
+    "fleet_sum": 32040.813000000024,
+    "late_cancelled": 17,
+    "no_shipping_turns": 60,
+    "ordered_ships": 50.0,
+    "orders_private": 20,
+    "orders_state": 30,
+    "owner_injected": 71354082996,
+    "population": 37045703,
+    "real_gdp": 28959654216.43084,
+    "refused_private_turns": 39,
+    "refused_state_turns": 27,
+    "seized_private": 8,
+    "seized_state": 0,
+    "ship_short_turns": 1315,
+    "turns": 500,
+    "working_lent": 824935034748,
+    "working_loans": 17020
+   },
+   "turns": 500
+  },
+  "plan-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 7,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 37,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 9299572,
+     "gdp": 10544589680,
+     "output.real": 8323849522.418999,
+     "t": 12
+    },
+    {
+     "employed": 10565233,
+     "gdp": 12481999063,
+     "output.real": 11071669609.269001,
+     "t": 24
+    },
+    {
+     "employed": 11510643,
+     "gdp": 13830504349,
+     "output.real": 13034981178.432,
+     "t": 36
+    },
+    {
+     "employed": 12001130,
+     "gdp": 15024428172,
+     "output.real": 14495956171.762,
+     "t": 48
+    },
+    {
+     "employed": 12185767,
+     "gdp": 15880944096,
+     "output.real": 14909547314.789,
+     "t": 60
+    },
+    {
+     "employed": 12241718,
+     "gdp": 16911891312,
+     "output.real": 15909754578.933002,
+     "t": 72
+    },
+    {
+     "employed": 12306229,
+     "gdp": 18204202523,
+     "output.real": 17191576182.121002,
+     "t": 84
+    },
+    {
+     "employed": 12458990,
+     "gdp": 19236880536,
+     "output.real": 18080817023.745,
+     "t": 96
+    },
+    {
+     "employed": 12638682,
+     "gdp": 20258156314,
+     "output.real": 18904650573.977,
+     "t": 108
+    },
+    {
+     "employed": 12734431,
+     "gdp": 21103901585,
+     "output.real": 19742595870.063995,
+     "t": 120
+    },
+    {
+     "employed": 12863045,
+     "gdp": 22066261054,
+     "output.real": 20185796029.518,
+     "t": 132
+    },
+    {
+     "employed": 12982631,
+     "gdp": 23383057219,
+     "output.real": 20877750032.339005,
+     "t": 144
+    },
+    {
+     "employed": 13088642,
+     "gdp": 24749022599,
+     "output.real": 21954162778.88,
+     "t": 156
+    },
+    {
+     "employed": 13135716,
+     "gdp": 25876070263,
+     "output.real": 21860106925.191998,
+     "t": 168
+    },
+    {
+     "employed": 13091908,
+     "gdp": 25788859915,
+     "output.real": 22131625105.82,
+     "t": 180
+    },
+    {
+     "employed": 13237957,
+     "gdp": 26844889109,
+     "output.real": 22326752674.843998,
+     "t": 192
+    },
+    {
+     "employed": 13308649,
+     "gdp": 27651668256,
+     "output.real": 23106089478.187,
+     "t": 204
+    },
+    {
+     "employed": 13310287,
+     "gdp": 27866677154,
+     "output.real": 22420260610.516994,
+     "t": 216
+    },
+    {
+     "employed": 13424824,
+     "gdp": 29044034295,
+     "output.real": 22777064491.46,
+     "t": 228
+    },
+    {
+     "employed": 13569609,
+     "gdp": 28942093480,
+     "output.real": 21828799790.074,
+     "t": 240
+    },
+    {
+     "employed": 13513703,
+     "gdp": 28954622476,
+     "output.real": 21632144402.508,
+     "t": 252
+    },
+    {
+     "employed": 13701190,
+     "gdp": 30423935506,
+     "output.real": 22658060199.20799,
+     "t": 264
+    },
+    {
+     "employed": 13686296,
+     "gdp": 30361965059,
+     "output.real": 21992202128.206997,
+     "t": 276
+    },
+    {
+     "employed": 13980960,
+     "gdp": 31573195362,
+     "output.real": 22269015971.715004,
+     "t": 288
+    },
+    {
+     "employed": 14035307,
+     "gdp": 31662415273,
+     "output.real": 22643465191.830997,
+     "t": 300
+    },
+    {
+     "employed": 14324180,
+     "gdp": 32598422401,
+     "output.real": 22708017008.855,
+     "t": 312
+    },
+    {
+     "employed": 14309604,
+     "gdp": 32707297310,
+     "output.real": 22741642920.587997,
+     "t": 324
+    },
+    {
+     "employed": 14534470,
+     "gdp": 33773930726,
+     "output.real": 23137534287.082993,
+     "t": 336
+    },
+    {
+     "employed": 14690391,
+     "gdp": 34116610478,
+     "output.real": 23399675281.22599,
+     "t": 348
+    },
+    {
+     "employed": 14621723,
+     "gdp": 34137684482,
+     "output.real": 23354694429.222996,
+     "t": 360
+    },
+    {
+     "employed": 14834726,
+     "gdp": 35785565790,
+     "output.real": 24545369811.882004,
+     "t": 372
+    },
+    {
+     "employed": 15080200,
+     "gdp": 35465214133,
+     "output.real": 24115238787.489006,
+     "t": 384
+    },
+    {
+     "employed": 15002582,
+     "gdp": 35530049128,
+     "output.real": 23970726662.542995,
+     "t": 396
+    },
+    {
+     "employed": 15189499,
+     "gdp": 37382732499,
+     "output.real": 24336033817.571,
+     "t": 408
+    },
+    {
+     "employed": 15383832,
+     "gdp": 36473396476,
+     "output.real": 24400055574.329002,
+     "t": 420
+    },
+    {
+     "employed": 15862823,
+     "gdp": 38582487603,
+     "output.real": 25918684606.634987,
+     "t": 432
+    },
+    {
+     "employed": 15744107,
+     "gdp": 38022928896,
+     "output.real": 25438577322.932995,
+     "t": 444
+    },
+    {
+     "employed": 15604023,
+     "gdp": 38284560679,
+     "output.real": 25600828377.343,
+     "t": 456
+    },
+    {
+     "employed": 16006153,
+     "gdp": 39936517020,
+     "output.real": 26446667732.021996,
+     "t": 468
+    },
+    {
+     "employed": 16085726,
+     "gdp": 39409255222,
+     "output.real": 26260380230.605007,
+     "t": 480
+    },
+    {
+     "employed": 16220773,
+     "gdp": 39300693322,
+     "output.real": 25892031960.514004,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 5,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "89e4614c54f3a3ff89f80e5b2fbaeb0bac3d7e87e8c463a1d13e8392ceb0e752",
+   "from": "sf-off-full-plan-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 140.5869175222582,
+    "defaulted": 5,
+    "defaulted_paid_share": 3.810986562089695,
+    "defaulted_ships": 6.0,
+    "delivered_ships": 21.0,
+    "fleet_end": 37.88199999999999,
+    "fleet_sum": 30614.92799999999,
+    "late_cancelled": 20,
+    "no_shipping_turns": 67,
+    "ordered_ships": 48.0,
+    "orders_private": 23,
+    "orders_state": 24,
+    "owner_injected": 79459529472,
+    "population": 37100546,
+    "real_gdp": 27643825874.74666,
+    "refused_private_turns": 44,
+    "refused_state_turns": 19,
+    "seized_private": 6,
+    "seized_state": 0,
+    "ship_short_turns": 1677,
+    "turns": 500,
+    "working_lent": 1291911065331,
+    "working_loans": 22852
+   },
+   "turns": 500
+  },
+  "plan-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 4,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 30,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 9118606,
+     "gdp": 10349025777,
+     "output.real": 8368966612.107,
+     "t": 12
+    },
+    {
+     "employed": 10526043,
+     "gdp": 12024789904,
+     "output.real": 10614555972.516996,
+     "t": 24
+    },
+    {
+     "employed": 11341388,
+     "gdp": 13467837112,
+     "output.real": 12783452058.427002,
+     "t": 36
+    },
+    {
+     "employed": 11865522,
+     "gdp": 14789178766,
+     "output.real": 14376032558.838,
+     "t": 48
+    },
+    {
+     "employed": 12097682,
+     "gdp": 16315657537,
+     "output.real": 15738554395.118998,
+     "t": 60
+    },
+    {
+     "employed": 12212157,
+     "gdp": 16932344440,
+     "output.real": 16240859490.836,
+     "t": 72
+    },
+    {
+     "employed": 12266339,
+     "gdp": 17698887217,
+     "output.real": 17014205286.192999,
+     "t": 84
+    },
+    {
+     "employed": 12450864,
+     "gdp": 18925380583,
+     "output.real": 18195682139.648006,
+     "t": 96
+    },
+    {
+     "employed": 12546295,
+     "gdp": 19900437941,
+     "output.real": 18851620511.659004,
+     "t": 108
+    },
+    {
+     "employed": 12705873,
+     "gdp": 21465123959,
+     "output.real": 20253951507.729,
+     "t": 120
+    },
+    {
+     "employed": 12775924,
+     "gdp": 22337267146,
+     "output.real": 20831956174.64201,
+     "t": 132
+    },
+    {
+     "employed": 12838524,
+     "gdp": 22796218213,
+     "output.real": 20812075264.676,
+     "t": 144
+    },
+    {
+     "employed": 13016504,
+     "gdp": 24434201177,
+     "output.real": 21936261327.17201,
+     "t": 156
+    },
+    {
+     "employed": 13129860,
+     "gdp": 25162902184,
+     "output.real": 22203324906.600002,
+     "t": 168
+    },
+    {
+     "employed": 13085098,
+     "gdp": 26080432497,
+     "output.real": 22646745836.997997,
+     "t": 180
+    },
+    {
+     "employed": 13175442,
+     "gdp": 27082950254,
+     "output.real": 22772442578.267,
+     "t": 192
+    },
+    {
+     "employed": 13101185,
+     "gdp": 27155448225,
+     "output.real": 22476708706.979996,
+     "t": 204
+    },
+    {
+     "employed": 13252502,
+     "gdp": 28334217933,
+     "output.real": 23725963875.978,
+     "t": 216
+    },
+    {
+     "employed": 13385725,
+     "gdp": 29335931395,
+     "output.real": 22923927274.864006,
+     "t": 228
+    },
+    {
+     "employed": 13408974,
+     "gdp": 29006133932,
+     "output.real": 22001942074.482,
+     "t": 240
+    },
+    {
+     "employed": 13448299,
+     "gdp": 30341672407,
+     "output.real": 22779983566.647007,
+     "t": 252
+    },
+    {
+     "employed": 13666295,
+     "gdp": 31338453063,
+     "output.real": 22658645590.834003,
+     "t": 264
+    },
+    {
+     "employed": 13736084,
+     "gdp": 31499080297,
+     "output.real": 22705939496.042995,
+     "t": 276
+    },
+    {
+     "employed": 13936472,
+     "gdp": 31789575477,
+     "output.real": 22456462350.879997,
+     "t": 288
+    },
+    {
+     "employed": 13978872,
+     "gdp": 32158010888,
+     "output.real": 22846272446.348007,
+     "t": 300
+    },
+    {
+     "employed": 14167925,
+     "gdp": 33671562796,
+     "output.real": 23408361706.071,
+     "t": 312
+    },
+    {
+     "employed": 14324734,
+     "gdp": 34300669745,
+     "output.real": 24246144247.935997,
+     "t": 324
+    },
+    {
+     "employed": 14431458,
+     "gdp": 33891371551,
+     "output.real": 23985085545.275997,
+     "t": 336
+    },
+    {
+     "employed": 14556327,
+     "gdp": 33616757717,
+     "output.real": 23680737593.723,
+     "t": 348
+    },
+    {
+     "employed": 14714654,
+     "gdp": 34185390353,
+     "output.real": 24493616249.23301,
+     "t": 360
+    },
+    {
+     "employed": 14981807,
+     "gdp": 35495079048,
+     "output.real": 25197928690.914005,
+     "t": 372
+    },
+    {
+     "employed": 15050206,
+     "gdp": 35567908232,
+     "output.real": 25053341540.281998,
+     "t": 384
+    },
+    {
+     "employed": 15150334,
+     "gdp": 36465553986,
+     "output.real": 25627627127.21001,
+     "t": 396
+    },
+    {
+     "employed": 15507293,
+     "gdp": 38267077525,
+     "output.real": 26114514079.619995,
+     "t": 408
+    },
+    {
+     "employed": 15311067,
+     "gdp": 36441608954,
+     "output.real": 25603738691.968998,
+     "t": 420
+    },
+    {
+     "employed": 15224945,
+     "gdp": 36301498618,
+     "output.real": 25626542051.637997,
+     "t": 432
+    },
+    {
+     "employed": 15433974,
+     "gdp": 36858251186,
+     "output.real": 25182891697.585007,
+     "t": 444
+    },
+    {
+     "employed": 15720660,
+     "gdp": 38972977958,
+     "output.real": 27446462036.533005,
+     "t": 456
+    },
+    {
+     "employed": 15777176,
+     "gdp": 37793971996,
+     "output.real": 26479850281.299004,
+     "t": 468
+    },
+    {
+     "employed": 15866224,
+     "gdp": 38833487407,
+     "output.real": 26842821804.466,
+     "t": 480
+    },
+    {
+     "employed": 16345095,
+     "gdp": 40138817202,
+     "output.real": 28326119345.918007,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 2,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "12f45921855eb8a310382a7ee28a8e2ff9db80782642b442e4c54da6681352f5",
+   "from": "sf-off-full-plan-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 136.47619092043922,
+    "defaulted": 2,
+    "defaulted_paid_share": 1.4119424998351873,
+    "defaulted_ships": 2.0,
+    "delivered_ships": 17.0,
+    "fleet_end": 41.83900000000001,
+    "fleet_sum": 31063.521999999943,
+    "late_cancelled": 21,
+    "no_shipping_turns": 8,
+    "ordered_ships": 42.0,
+    "orders_private": 10,
+    "orders_state": 32,
+    "owner_injected": 54586881789,
+    "population": 36745789,
+    "real_gdp": 28857037070.405785,
+    "refused_private_turns": 13,
+    "refused_state_turns": 25,
+    "seized_private": 3,
+    "seized_state": 0,
+    "ship_short_turns": 1166,
+    "turns": 500,
+    "working_lent": 1749220636639,
+    "working_loans": 24022
+   },
+   "turns": 500
+  },
+  "plan-s3": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 3,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 27,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7185080,
+     "gdp": 9639345122,
+     "output.real": 8552944091.056002,
+     "t": 1
+    },
+    {
+     "employed": 9242834,
+     "gdp": 10384752116,
+     "output.real": 8216799411.996999,
+     "t": 12
+    },
+    {
+     "employed": 10591940,
+     "gdp": 12588969383,
+     "output.real": 11223714306.948002,
+     "t": 24
+    },
+    {
+     "employed": 11524728,
+     "gdp": 14345422737,
+     "output.real": 13633067860.665003,
+     "t": 36
+    },
+    {
+     "employed": 12055378,
+     "gdp": 15781992833,
+     "output.real": 15182425395.203003,
+     "t": 48
+    },
+    {
+     "employed": 12077599,
+     "gdp": 16127971257,
+     "output.real": 15397436944.209002,
+     "t": 60
+    },
+    {
+     "employed": 12275639,
+     "gdp": 17280604122,
+     "output.real": 16471969442.921,
+     "t": 72
+    },
+    {
+     "employed": 12404834,
+     "gdp": 18494647268,
+     "output.real": 17264417813.140003,
+     "t": 84
+    },
+    {
+     "employed": 12541085,
+     "gdp": 19986897015,
+     "output.real": 18243297583.065,
+     "t": 96
+    },
+    {
+     "employed": 12642969,
+     "gdp": 21257098722,
+     "output.real": 19134901559.123997,
+     "t": 108
+    },
+    {
+     "employed": 12785900,
+     "gdp": 22595692535,
+     "output.real": 19831202740.744995,
+     "t": 120
+    },
+    {
+     "employed": 12865639,
+     "gdp": 23232112419,
+     "output.real": 19732120884.404,
+     "t": 132
+    },
+    {
+     "employed": 12898901,
+     "gdp": 25251986497,
+     "output.real": 21020860139.200996,
+     "t": 144
+    },
+    {
+     "employed": 13049248,
+     "gdp": 26152940121,
+     "output.real": 21734956838.546997,
+     "t": 156
+    },
+    {
+     "employed": 13131828,
+     "gdp": 27483041497,
+     "output.real": 22109931884.095005,
+     "t": 168
+    },
+    {
+     "employed": 13222668,
+     "gdp": 28696544654,
+     "output.real": 22699724257.633,
+     "t": 180
+    },
+    {
+     "employed": 13413709,
+     "gdp": 30398235032,
+     "output.real": 23459144941.194,
+     "t": 192
+    },
+    {
+     "employed": 13469165,
+     "gdp": 31226550563,
+     "output.real": 23647928399.316994,
+     "t": 204
+    },
+    {
+     "employed": 13406479,
+     "gdp": 31923015083,
+     "output.real": 23346447534.707993,
+     "t": 216
+    },
+    {
+     "employed": 13371690,
+     "gdp": 32367424159,
+     "output.real": 22834549346.840004,
+     "t": 228
+    },
+    {
+     "employed": 13455806,
+     "gdp": 32576611421,
+     "output.real": 22479381371.719,
+     "t": 240
+    },
+    {
+     "employed": 13462499,
+     "gdp": 32885108956,
+     "output.real": 22759444751.096996,
+     "t": 252
+    },
+    {
+     "employed": 13624171,
+     "gdp": 33481872259,
+     "output.real": 22658929268.512997,
+     "t": 264
+    },
+    {
+     "employed": 13758832,
+     "gdp": 34386192547,
+     "output.real": 22651069862.847008,
+     "t": 276
+    },
+    {
+     "employed": 14095934,
+     "gdp": 36024476883,
+     "output.real": 23470085019.802002,
+     "t": 288
+    },
+    {
+     "employed": 14211592,
+     "gdp": 36251179002,
+     "output.real": 23169015784.211994,
+     "t": 300
+    },
+    {
+     "employed": 14393181,
+     "gdp": 37965628825,
+     "output.real": 23937043911.306,
+     "t": 312
+    },
+    {
+     "employed": 14199521,
+     "gdp": 36581097073,
+     "output.real": 23000285222.994003,
+     "t": 324
+    },
+    {
+     "employed": 14396671,
+     "gdp": 37274336149,
+     "output.real": 23755892234.464005,
+     "t": 336
+    },
+    {
+     "employed": 14611236,
+     "gdp": 37758252983,
+     "output.real": 24626343294.830986,
+     "t": 348
+    },
+    {
+     "employed": 14599906,
+     "gdp": 37527184317,
+     "output.real": 24328240392.68299,
+     "t": 360
+    },
+    {
+     "employed": 14694423,
+     "gdp": 38924389990,
+     "output.real": 24028767820.937008,
+     "t": 372
+    },
+    {
+     "employed": 14839390,
+     "gdp": 38378461859,
+     "output.real": 23808973166.286003,
+     "t": 384
+    },
+    {
+     "employed": 15084272,
+     "gdp": 40635901134,
+     "output.real": 25454043427.404003,
+     "t": 396
+    },
+    {
+     "employed": 15296684,
+     "gdp": 40917587957,
+     "output.real": 25136231680.477997,
+     "t": 408
+    },
+    {
+     "employed": 15288450,
+     "gdp": 40115562085,
+     "output.real": 25102543545.851997,
+     "t": 420
+    },
+    {
+     "employed": 15662082,
+     "gdp": 41827826957,
+     "output.real": 26002373843.558,
+     "t": 432
+    },
+    {
+     "employed": 15730513,
+     "gdp": 42106821526,
+     "output.real": 26090730251.185997,
+     "t": 444
+    },
+    {
+     "employed": 15741534,
+     "gdp": 42437694608,
+     "output.real": 26187017673.012005,
+     "t": 456
+    },
+    {
+     "employed": 16145217,
+     "gdp": 43129876861,
+     "output.real": 26903596617.557,
+     "t": 468
+    },
+    {
+     "employed": 16159296,
+     "gdp": 42270710846,
+     "output.real": 26225542558.26201,
+     "t": 480
+    },
+    {
+     "employed": 16300620,
+     "gdp": 43979856075,
+     "output.real": 27118644836.34901,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 3,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "066f729dacd524715f0971d8f1914caf5483914762b1e990739acbb5d3f3701a",
+   "from": "sf-off-full-plan-s3",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "3",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 151.24932162241524,
+    "defaulted": 3,
+    "defaulted_paid_share": 1.6989489834795297,
+    "defaulted_ships": 3.0,
+    "delivered_ships": 23.0,
+    "fleet_end": 42.99000000000001,
+    "fleet_sum": 31197.231000000233,
+    "late_cancelled": 11,
+    "no_shipping_turns": 415,
+    "ordered_ships": 37.0,
+    "orders_private": 14,
+    "orders_state": 23,
+    "owner_injected": 61480016635,
+    "population": 36972036,
+    "real_gdp": 28285673661.268852,
+    "refused_private_turns": 26,
+    "refused_state_turns": 46,
+    "seized_private": 10,
+    "seized_state": 0,
+    "ship_short_turns": 1449,
+    "turns": 500,
+    "working_lent": 2083661929204,
+    "working_loans": 22569
+   },
+   "turns": 500
+  },
+  "plan-s4": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 4,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 34,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7125598,
+     "gdp": 9565922894,
+     "output.real": 8475157947.141997,
+     "t": 1
+    },
+    {
+     "employed": 9358952,
+     "gdp": 10417330433,
+     "output.real": 8300065315.448,
+     "t": 12
+    },
+    {
+     "employed": 10684810,
+     "gdp": 12581231547,
+     "output.real": 11112024429.53,
+     "t": 24
+    },
+    {
+     "employed": 11501654,
+     "gdp": 14263854228,
+     "output.real": 13381237653.935001,
+     "t": 36
+    },
+    {
+     "employed": 11980141,
+     "gdp": 15478031800,
+     "output.real": 14490693494.262003,
+     "t": 48
+    },
+    {
+     "employed": 12207857,
+     "gdp": 16528101504,
+     "output.real": 15296274659.839,
+     "t": 60
+    },
+    {
+     "employed": 12243153,
+     "gdp": 17670454621,
+     "output.real": 16371293169.217,
+     "t": 72
+    },
+    {
+     "employed": 12197023,
+     "gdp": 18726551200,
+     "output.real": 17007938581.405,
+     "t": 84
+    },
+    {
+     "employed": 12445013,
+     "gdp": 20128981759,
+     "output.real": 18243051871.393,
+     "t": 96
+    },
+    {
+     "employed": 12509122,
+     "gdp": 20728445843,
+     "output.real": 18645290184.614002,
+     "t": 108
+    },
+    {
+     "employed": 12626452,
+     "gdp": 21884168971,
+     "output.real": 19450215719.206,
+     "t": 120
+    },
+    {
+     "employed": 12805706,
+     "gdp": 23278177282,
+     "output.real": 20110056203.06,
+     "t": 132
+    },
+    {
+     "employed": 12901299,
+     "gdp": 24575449956,
+     "output.real": 21189758962.602,
+     "t": 144
+    },
+    {
+     "employed": 12911780,
+     "gdp": 25680161681,
+     "output.real": 21651346266.053,
+     "t": 156
+    },
+    {
+     "employed": 13050133,
+     "gdp": 25636902632,
+     "output.real": 21492073611.11899,
+     "t": 168
+    },
+    {
+     "employed": 13143349,
+     "gdp": 27675628368,
+     "output.real": 22541175011.019997,
+     "t": 180
+    },
+    {
+     "employed": 13245772,
+     "gdp": 28857392408,
+     "output.real": 22755154912.109005,
+     "t": 192
+    },
+    {
+     "employed": 13372378,
+     "gdp": 30356946372,
+     "output.real": 23655893876.187,
+     "t": 204
+    },
+    {
+     "employed": 13397408,
+     "gdp": 30832078226,
+     "output.real": 23786536786.269005,
+     "t": 216
+    },
+    {
+     "employed": 13523935,
+     "gdp": 31879416913,
+     "output.real": 24133393349.892994,
+     "t": 228
+    },
+    {
+     "employed": 13430435,
+     "gdp": 31490044838,
+     "output.real": 22431309635.414997,
+     "t": 240
+    },
+    {
+     "employed": 13652107,
+     "gdp": 32170231542,
+     "output.real": 22251094140.426003,
+     "t": 252
+    },
+    {
+     "employed": 13807950,
+     "gdp": 32977044849,
+     "output.real": 22323261386.091,
+     "t": 264
+    },
+    {
+     "employed": 13994856,
+     "gdp": 34398792386,
+     "output.real": 23284182456.763004,
+     "t": 276
+    },
+    {
+     "employed": 14060192,
+     "gdp": 34222289026,
+     "output.real": 23139817532.520992,
+     "t": 288
+    },
+    {
+     "employed": 14125726,
+     "gdp": 34048373409,
+     "output.real": 23301539857.811,
+     "t": 300
+    },
+    {
+     "employed": 14235463,
+     "gdp": 34469177284,
+     "output.real": 23291461383.764996,
+     "t": 312
+    },
+    {
+     "employed": 14491748,
+     "gdp": 35064353897,
+     "output.real": 24421065249.845005,
+     "t": 324
+    },
+    {
+     "employed": 14700018,
+     "gdp": 36033115347,
+     "output.real": 24966523130.756004,
+     "t": 336
+    },
+    {
+     "employed": 14836239,
+     "gdp": 35691535500,
+     "output.real": 24960465938.522,
+     "t": 348
+    },
+    {
+     "employed": 14609900,
+     "gdp": 34872465856,
+     "output.real": 24106580380.218002,
+     "t": 360
+    },
+    {
+     "employed": 14852001,
+     "gdp": 36049005977,
+     "output.real": 25342343815.530003,
+     "t": 372
+    },
+    {
+     "employed": 14999128,
+     "gdp": 36379088371,
+     "output.real": 24613343516.26,
+     "t": 384
+    },
+    {
+     "employed": 15208323,
+     "gdp": 37034219780,
+     "output.real": 25540665303.993,
+     "t": 396
+    },
+    {
+     "employed": 15254606,
+     "gdp": 37498446595,
+     "output.real": 25635650018.659,
+     "t": 408
+    },
+    {
+     "employed": 15533215,
+     "gdp": 38156907150,
+     "output.real": 26639875581.520996,
+     "t": 420
+    },
+    {
+     "employed": 15929395,
+     "gdp": 39083129915,
+     "output.real": 27419580872.918,
+     "t": 432
+    },
+    {
+     "employed": 15926561,
+     "gdp": 38674333940,
+     "output.real": 26517229868.517,
+     "t": 444
+    },
+    {
+     "employed": 15868329,
+     "gdp": 39719448351,
+     "output.real": 27267337445.912003,
+     "t": 456
+    },
+    {
+     "employed": 16211886,
+     "gdp": 40058490468,
+     "output.real": 27836443716.942,
+     "t": 468
+    },
+    {
+     "employed": 16249543,
+     "gdp": 39861702272,
+     "output.real": 27390340733.537994,
+     "t": 480
+    },
+    {
+     "employed": 16480914,
+     "gdp": 40590603836,
+     "output.real": 27597348728.31499,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 3,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "2d50a6db39eed9a94697a2fb9b2f9526018ee73f3773661ead43a99b372b7ee1",
+   "from": "sf-off-full-plan-s4",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "4",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 137.45253613334188,
+    "defaulted": 4,
+    "defaulted_paid_share": 2.8532173259142017,
+    "defaulted_ships": 4.0,
+    "delivered_ships": 25.0,
+    "fleet_end": 47.33,
+    "fleet_sum": 31071.08599999992,
+    "late_cancelled": 24,
+    "no_shipping_turns": 232,
+    "ordered_ships": 56.0,
+    "orders_private": 17,
+    "orders_state": 39,
+    "owner_injected": 68054537565,
+    "population": 37325438,
+    "real_gdp": 29122656225.453365,
+    "refused_private_turns": 17,
+    "refused_state_turns": 45,
+    "seized_private": 7,
+    "seized_state": 0,
+    "ship_short_turns": 1121,
+    "turns": 500,
+    "working_lent": 917383813145,
+    "working_loans": 16819
+   },
+   "turns": 500
+  },
+  "small-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 3,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 540698,
+     "gdp": 752234008,
+     "output.real": 672555487.038,
+     "t": 1
+    },
+    {
+     "employed": 725442,
+     "gdp": 822628071,
+     "output.real": 670389440.444,
+     "t": 12
+    },
+    {
+     "employed": 834943,
+     "gdp": 1059131643,
+     "output.real": 977831037.394,
+     "t": 24
+    },
+    {
+     "employed": 864802,
+     "gdp": 1045162711,
+     "output.real": 1094953850.139,
+     "t": 36
+    },
+    {
+     "employed": 952098,
+     "gdp": 1216310496,
+     "output.real": 1299715743.782,
+     "t": 48
+    },
+    {
+     "employed": 983217,
+     "gdp": 1408841376,
+     "output.real": 1455802695.406,
+     "t": 60
+    },
+    {
+     "employed": 983498,
+     "gdp": 1428253011,
+     "output.real": 1504900317.3639998,
+     "t": 72
+    },
+    {
+     "employed": 965321,
+     "gdp": 1695622592,
+     "output.real": 1704092801.752,
+     "t": 84
+    },
+    {
+     "employed": 991875,
+     "gdp": 1835304635,
+     "output.real": 1711126739.1139998,
+     "t": 96
+    },
+    {
+     "employed": 989496,
+     "gdp": 1903534349,
+     "output.real": 1790762533.814,
+     "t": 108
+    },
+    {
+     "employed": 1005366,
+     "gdp": 1960068282,
+     "output.real": 1622508562.1839998,
+     "t": 120
+    },
+    {
+     "employed": 1021549,
+     "gdp": 1994314328,
+     "output.real": 1630577230.8899999,
+     "t": 132
+    },
+    {
+     "employed": 1036196,
+     "gdp": 2165349906,
+     "output.real": 1772370832.882,
+     "t": 144
+    },
+    {
+     "employed": 1041553,
+     "gdp": 2247366862,
+     "output.real": 1632557617.7319999,
+     "t": 156
+    },
+    {
+     "employed": 1046092,
+     "gdp": 2450760316,
+     "output.real": 1839039540.8379998,
+     "t": 168
+    },
+    {
+     "employed": 1053576,
+     "gdp": 2663933732,
+     "output.real": 1947908654.2979999,
+     "t": 180
+    },
+    {
+     "employed": 1057991,
+     "gdp": 2772629157,
+     "output.real": 1915055584.2059999,
+     "t": 192
+    },
+    {
+     "employed": 1054856,
+     "gdp": 2880761954,
+     "output.real": 1911853211.112,
+     "t": 204
+    },
+    {
+     "employed": 1054501,
+     "gdp": 2960785949,
+     "output.real": 1773839776.1759999,
+     "t": 216
+    },
+    {
+     "employed": 1077424,
+     "gdp": 3197934056,
+     "output.real": 1802701205.23,
+     "t": 228
+    },
+    {
+     "employed": 1058456,
+     "gdp": 3330964773,
+     "output.real": 1732986926.802,
+     "t": 240
+    },
+    {
+     "employed": 1068575,
+     "gdp": 3145638500,
+     "output.real": 1691382683.568,
+     "t": 252
+    },
+    {
+     "employed": 1075763,
+     "gdp": 3106635279,
+     "output.real": 1748424779.658,
+     "t": 264
+    },
+    {
+     "employed": 1075440,
+     "gdp": 3199073540,
+     "output.real": 1705610898.39,
+     "t": 276
+    },
+    {
+     "employed": 1131921,
+     "gdp": 3664524750,
+     "output.real": 2118055568.4980001,
+     "t": 288
+    },
+    {
+     "employed": 1111597,
+     "gdp": 3425612680,
+     "output.real": 1856585474.26,
+     "t": 300
+    },
+    {
+     "employed": 1077807,
+     "gdp": 3351846389,
+     "output.real": 1625092390.515,
+     "t": 312
+    },
+    {
+     "employed": 1160511,
+     "gdp": 3517472155,
+     "output.real": 1892561510.0429997,
+     "t": 324
+    },
+    {
+     "employed": 1135676,
+     "gdp": 3555886412,
+     "output.real": 1895248999.024,
+     "t": 336
+    },
+    {
+     "employed": 1192440,
+     "gdp": 3929797170,
+     "output.real": 2031657002.7440002,
+     "t": 348
+    },
+    {
+     "employed": 1095164,
+     "gdp": 3380159112,
+     "output.real": 1601638168.0439997,
+     "t": 360
+    },
+    {
+     "employed": 1171594,
+     "gdp": 3963548820,
+     "output.real": 2044577514.842,
+     "t": 372
+    },
+    {
+     "employed": 1158599,
+     "gdp": 3854478975,
+     "output.real": 1848380138.504,
+     "t": 384
+    },
+    {
+     "employed": 1183667,
+     "gdp": 3901860669,
+     "output.real": 1964289862.575,
+     "t": 396
+    },
+    {
+     "employed": 1149046,
+     "gdp": 3554173203,
+     "output.real": 1798016594.617,
+     "t": 408
+    },
+    {
+     "employed": 1129770,
+     "gdp": 3571559545,
+     "output.real": 1798133031.758,
+     "t": 420
+    },
+    {
+     "employed": 1232682,
+     "gdp": 4160933468,
+     "output.real": 2060099740.472,
+     "t": 432
+    },
+    {
+     "employed": 1196227,
+     "gdp": 3865837771,
+     "output.real": 1969108772.316,
+     "t": 444
+    },
+    {
+     "employed": 1143592,
+     "gdp": 3650478667,
+     "output.real": 1840678391.828,
+     "t": 456
+    },
+    {
+     "employed": 1230121,
+     "gdp": 4056491591,
+     "output.real": 2095512839.624,
+     "t": 468
+    },
+    {
+     "employed": 1178531,
+     "gdp": 3844969648,
+     "output.real": 1872121590.6690001,
+     "t": 480
+    },
+    {
+     "employed": 1222297,
+     "gdp": 4126656264,
+     "output.real": 2133475056.48,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "2cc5bec4e1bce39e4e30d9c06b479f4551127b8c4abe9e07cfbd04e356a55e6c",
+   "from": "sf-off-full-small-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 171.943430197497,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 0.0,
+    "fleet_end": 0.0,
+    "fleet_sum": 1677.0,
+    "late_cancelled": 7,
+    "no_shipping_turns": 0,
+    "ordered_ships": 9.0,
+    "orders_private": 5,
+    "orders_state": 4,
+    "owner_injected": 949961934,
+    "population": 2817822,
+    "real_gdp": 2271366178.6337724,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 829,
+    "turns": 500,
+    "working_lent": 28253030622,
+    "working_loans": 690
+   },
+   "turns": 500
+  },
+  "small-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 4,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 526149,
+     "gdp": 721741137,
+     "output.real": 636628875.704,
+     "t": 1
+    },
+    {
+     "employed": 680301,
+     "gdp": 764355933,
+     "output.real": 631053261.072,
+     "t": 12
+    },
+    {
+     "employed": 824496,
+     "gdp": 1018589559,
+     "output.real": 922803348.244,
+     "t": 24
+    },
+    {
+     "employed": 906512,
+     "gdp": 1143977897,
+     "output.real": 1092560956.362,
+     "t": 36
+    },
+    {
+     "employed": 956670,
+     "gdp": 1234923793,
+     "output.real": 1206026525.6799998,
+     "t": 48
+    },
+    {
+     "employed": 944387,
+     "gdp": 1326963126,
+     "output.real": 1305901402.352,
+     "t": 60
+    },
+    {
+     "employed": 953610,
+     "gdp": 1504586011,
+     "output.real": 1434415388.588,
+     "t": 72
+    },
+    {
+     "employed": 969399,
+     "gdp": 1546159092,
+     "output.real": 1456002853.4680002,
+     "t": 84
+    },
+    {
+     "employed": 1008183,
+     "gdp": 1624392525,
+     "output.real": 1516614240.4620001,
+     "t": 96
+    },
+    {
+     "employed": 1015247,
+     "gdp": 1732898995,
+     "output.real": 1547416021.314,
+     "t": 108
+    },
+    {
+     "employed": 1006182,
+     "gdp": 1798696011,
+     "output.real": 1632390106.5740001,
+     "t": 120
+    },
+    {
+     "employed": 1031809,
+     "gdp": 1950508617,
+     "output.real": 1620628415.356,
+     "t": 132
+    },
+    {
+     "employed": 1048411,
+     "gdp": 2244613740,
+     "output.real": 1884972256.094,
+     "t": 144
+    },
+    {
+     "employed": 1056351,
+     "gdp": 2212001857,
+     "output.real": 1691635276.08,
+     "t": 156
+    },
+    {
+     "employed": 1063053,
+     "gdp": 2327688946,
+     "output.real": 1828392096.9999998,
+     "t": 168
+    },
+    {
+     "employed": 1056316,
+     "gdp": 2083134512,
+     "output.real": 1658119048.206,
+     "t": 180
+    },
+    {
+     "employed": 1073850,
+     "gdp": 2319442095,
+     "output.real": 1748102851.03,
+     "t": 192
+    },
+    {
+     "employed": 1085387,
+     "gdp": 2497486256,
+     "output.real": 1871313805.93,
+     "t": 204
+    },
+    {
+     "employed": 1089160,
+     "gdp": 2592799600,
+     "output.real": 1838889788.508,
+     "t": 216
+    },
+    {
+     "employed": 1053070,
+     "gdp": 2402619168,
+     "output.real": 1586263187.776,
+     "t": 228
+    },
+    {
+     "employed": 1033879,
+     "gdp": 2391840245,
+     "output.real": 1564448522.616,
+     "t": 240
+    },
+    {
+     "employed": 1028004,
+     "gdp": 2722001577,
+     "output.real": 1648313439.324,
+     "t": 252
+    },
+    {
+     "employed": 1107205,
+     "gdp": 2812409669,
+     "output.real": 1721642003.1920002,
+     "t": 264
+    },
+    {
+     "employed": 1099959,
+     "gdp": 2508514755,
+     "output.real": 1656582687.152,
+     "t": 276
+    },
+    {
+     "employed": 1107430,
+     "gdp": 2939476234,
+     "output.real": 1701441770.572,
+     "t": 288
+    },
+    {
+     "employed": 1186884,
+     "gdp": 3378365731,
+     "output.real": 1970710041.616,
+     "t": 300
+    },
+    {
+     "employed": 1195468,
+     "gdp": 3245402658,
+     "output.real": 1955290279.1200001,
+     "t": 312
+    },
+    {
+     "employed": 1170500,
+     "gdp": 3388225356,
+     "output.real": 1938927169.308,
+     "t": 324
+    },
+    {
+     "employed": 1200952,
+     "gdp": 3131745754,
+     "output.real": 1799938452.412,
+     "t": 336
+    },
+    {
+     "employed": 1256443,
+     "gdp": 3500739241,
+     "output.real": 2029738304.26,
+     "t": 348
+    },
+    {
+     "employed": 1182425,
+     "gdp": 3088999218,
+     "output.real": 1822070623.308,
+     "t": 360
+    },
+    {
+     "employed": 1176124,
+     "gdp": 3177074694,
+     "output.real": 1838763555.488,
+     "t": 372
+    },
+    {
+     "employed": 1223571,
+     "gdp": 3374763354,
+     "output.real": 1993878814.464,
+     "t": 384
+    },
+    {
+     "employed": 1207396,
+     "gdp": 3139465076,
+     "output.real": 1838264552.0479999,
+     "t": 396
+    },
+    {
+     "employed": 1171681,
+     "gdp": 2935132599,
+     "output.real": 1674859658.5479999,
+     "t": 408
+    },
+    {
+     "employed": 1176862,
+     "gdp": 3062343021,
+     "output.real": 1767884190.0440001,
+     "t": 420
+    },
+    {
+     "employed": 1335348,
+     "gdp": 3759127426,
+     "output.real": 2203000643.204,
+     "t": 432
+    },
+    {
+     "employed": 1268231,
+     "gdp": 3437042628,
+     "output.real": 2001321360.702,
+     "t": 444
+    },
+    {
+     "employed": 1219803,
+     "gdp": 3186014826,
+     "output.real": 1914219505.592,
+     "t": 456
+    },
+    {
+     "employed": 1244967,
+     "gdp": 3259951437,
+     "output.real": 1945765928.028,
+     "t": 468
+    },
+    {
+     "employed": 1207086,
+     "gdp": 3098985003,
+     "output.real": 1826631682.684,
+     "t": 480
+    },
+    {
+     "employed": 1211745,
+     "gdp": 3226624648,
+     "output.real": 1903602605.948,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "c219a7c9cc1ddc8b60bbf8b6aaf9d0364b8a6ff9867cdc5336b0df40c3ee1aae",
+   "from": "sf-off-full-small-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 162.68356935705538,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 1751.0,
+    "late_cancelled": 16,
+    "no_shipping_turns": 0,
+    "ordered_ships": 17.0,
+    "orders_private": 13,
+    "orders_state": 4,
+    "owner_injected": 1818843872,
+    "population": 3031448,
+    "real_gdp": 2070432279.573773,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 580,
+    "turns": 500,
+    "working_lent": 21868576953,
+    "working_loans": 845
+   },
+   "turns": 500
+  },
+  "small-s3": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 3,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 576698,
+     "gdp": 776051145,
+     "output.real": 687684048.3199999,
+     "t": 1
+    },
+    {
+     "employed": 757008,
+     "gdp": 810302008,
+     "output.real": 626299590.5320001,
+     "t": 12
+    },
+    {
+     "employed": 843934,
+     "gdp": 1048944389,
+     "output.real": 961772564.736,
+     "t": 24
+    },
+    {
+     "employed": 945203,
+     "gdp": 1225803683,
+     "output.real": 1124562829.164,
+     "t": 36
+    },
+    {
+     "employed": 967188,
+     "gdp": 1243307425,
+     "output.real": 1199641447.4520001,
+     "t": 48
+    },
+    {
+     "employed": 995130,
+     "gdp": 1457278904,
+     "output.real": 1336494571.8839998,
+     "t": 60
+    },
+    {
+     "employed": 1003826,
+     "gdp": 1465146041,
+     "output.real": 1349296962.564,
+     "t": 72
+    },
+    {
+     "employed": 1011916,
+     "gdp": 1537344157,
+     "output.real": 1434364079.328,
+     "t": 84
+    },
+    {
+     "employed": 1020367,
+     "gdp": 1650466825,
+     "output.real": 1401865026.0920002,
+     "t": 96
+    },
+    {
+     "employed": 1030390,
+     "gdp": 1771807951,
+     "output.real": 1482042435.272,
+     "t": 108
+    },
+    {
+     "employed": 1030487,
+     "gdp": 1895626866,
+     "output.real": 1465550839.81,
+     "t": 120
+    },
+    {
+     "employed": 1048507,
+     "gdp": 2143997237,
+     "output.real": 1649223802.078,
+     "t": 132
+    },
+    {
+     "employed": 1045519,
+     "gdp": 2062158695,
+     "output.real": 1533426964.976,
+     "t": 144
+    },
+    {
+     "employed": 1066032,
+     "gdp": 2261645712,
+     "output.real": 1681662336.208,
+     "t": 156
+    },
+    {
+     "employed": 1076483,
+     "gdp": 2090065065,
+     "output.real": 1522706376.096,
+     "t": 168
+    },
+    {
+     "employed": 1067254,
+     "gdp": 2455575826,
+     "output.real": 1670818952.192,
+     "t": 180
+    },
+    {
+     "employed": 1079041,
+     "gdp": 2659960138,
+     "output.real": 1812753477.3079998,
+     "t": 192
+    },
+    {
+     "employed": 1095268,
+     "gdp": 2831869199,
+     "output.real": 1818931607.782,
+     "t": 204
+    },
+    {
+     "employed": 1110640,
+     "gdp": 2873018344,
+     "output.real": 1879023644.06,
+     "t": 216
+    },
+    {
+     "employed": 1084749,
+     "gdp": 2771207951,
+     "output.real": 1810036938.0679998,
+     "t": 228
+    },
+    {
+     "employed": 1073334,
+     "gdp": 2623792511,
+     "output.real": 1645364305.376,
+     "t": 240
+    },
+    {
+     "employed": 1103148,
+     "gdp": 2740537667,
+     "output.real": 1658457116.412,
+     "t": 252
+    },
+    {
+     "employed": 1137461,
+     "gdp": 2895725630,
+     "output.real": 1727216158.5760002,
+     "t": 264
+    },
+    {
+     "employed": 1142066,
+     "gdp": 2984920086,
+     "output.real": 1799523936.6160002,
+     "t": 276
+    },
+    {
+     "employed": 1133333,
+     "gdp": 3007646184,
+     "output.real": 1796371507.596,
+     "t": 288
+    },
+    {
+     "employed": 1143983,
+     "gdp": 2957243809,
+     "output.real": 1865092072.3240001,
+     "t": 300
+    },
+    {
+     "employed": 1180110,
+     "gdp": 3063740693,
+     "output.real": 1863160705.408,
+     "t": 312
+    },
+    {
+     "employed": 1177669,
+     "gdp": 3148761149,
+     "output.real": 1881179725.276,
+     "t": 324
+    },
+    {
+     "employed": 1201465,
+     "gdp": 3012873394,
+     "output.real": 1865358207.335,
+     "t": 336
+    },
+    {
+     "employed": 1221482,
+     "gdp": 3331929966,
+     "output.real": 1995164773.44,
+     "t": 348
+    },
+    {
+     "employed": 1201657,
+     "gdp": 3196226334,
+     "output.real": 1879870997.668,
+     "t": 360
+    },
+    {
+     "employed": 1175810,
+     "gdp": 3085844957,
+     "output.real": 1837158691.9039998,
+     "t": 372
+    },
+    {
+     "employed": 1197556,
+     "gdp": 3161877080,
+     "output.real": 1909364615.3799999,
+     "t": 384
+    },
+    {
+     "employed": 1209211,
+     "gdp": 3077895365,
+     "output.real": 1811144675.984,
+     "t": 396
+    },
+    {
+     "employed": 1324836,
+     "gdp": 3648672182,
+     "output.real": 2265709747.276,
+     "t": 408
+    },
+    {
+     "employed": 1266582,
+     "gdp": 3425693245,
+     "output.real": 2099294085.612,
+     "t": 420
+    },
+    {
+     "employed": 1241890,
+     "gdp": 3013818055,
+     "output.real": 1885278593.2680001,
+     "t": 432
+    },
+    {
+     "employed": 1327352,
+     "gdp": 3773265798,
+     "output.real": 2138266125.248,
+     "t": 444
+    },
+    {
+     "employed": 1347706,
+     "gdp": 3672604459,
+     "output.real": 2240435033.2520003,
+     "t": 456
+    },
+    {
+     "employed": 1324344,
+     "gdp": 3704614760,
+     "output.real": 2126283461.58,
+     "t": 468
+    },
+    {
+     "employed": 1368281,
+     "gdp": 4083697544,
+     "output.real": 2310350880.936,
+     "t": 480
+    },
+    {
+     "employed": 1335104,
+     "gdp": 3867076807,
+     "output.real": 2128727354.756,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "adebe1b038bf793ebd0328410a6ae77e8b2385b6f1a64bf0dc68db2d81e7de1c",
+   "from": "sf-off-full-small-s3",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "3",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 174.9600750063651,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 2.0,
+    "fleet_end": 2.0,
+    "fleet_sum": 1857.0,
+    "late_cancelled": 3,
+    "no_shipping_turns": 0,
+    "ordered_ships": 7.0,
+    "orders_private": 5,
+    "orders_state": 2,
+    "owner_injected": 2260386229,
+    "population": 3072558,
+    "real_gdp": 2036480202.5502155,
+    "refused_private_turns": 6,
+    "refused_state_turns": 1,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 186,
+    "turns": 500,
+    "working_lent": 8685726427,
+    "working_loans": 487
+   },
+   "turns": 500
+  },
+  "small-s4": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 3,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 554337,
+     "gdp": 768713912,
+     "output.real": 685147281.37,
+     "t": 1
+    },
+    {
+     "employed": 591338,
+     "gdp": 787159894,
+     "output.real": 629893178.149,
+     "t": 12
+    },
+    {
+     "employed": 819432,
+     "gdp": 949303351,
+     "output.real": 892887467.9489999,
+     "t": 24
+    },
+    {
+     "employed": 939803,
+     "gdp": 1159271656,
+     "output.real": 1134019345.0370002,
+     "t": 36
+    },
+    {
+     "employed": 969833,
+     "gdp": 1189407834,
+     "output.real": 1155052529.979,
+     "t": 48
+    },
+    {
+     "employed": 994508,
+     "gdp": 1367978695,
+     "output.real": 1333959417.0779998,
+     "t": 60
+    },
+    {
+     "employed": 1000346,
+     "gdp": 1350770048,
+     "output.real": 1246955589.605,
+     "t": 72
+    },
+    {
+     "employed": 983342,
+     "gdp": 1457695777,
+     "output.real": 1356871315.6399999,
+     "t": 84
+    },
+    {
+     "employed": 975965,
+     "gdp": 1532880346,
+     "output.real": 1363438862.896,
+     "t": 96
+    },
+    {
+     "employed": 990380,
+     "gdp": 1601544149,
+     "output.real": 1471680266.0679998,
+     "t": 108
+    },
+    {
+     "employed": 996155,
+     "gdp": 1653880798,
+     "output.real": 1487491998.4359999,
+     "t": 120
+    },
+    {
+     "employed": 1045883,
+     "gdp": 1892165831,
+     "output.real": 1574941058.792,
+     "t": 132
+    },
+    {
+     "employed": 1059915,
+     "gdp": 2201715241,
+     "output.real": 1751269056.719,
+     "t": 144
+    },
+    {
+     "employed": 1068509,
+     "gdp": 2205586768,
+     "output.real": 1774293313.901,
+     "t": 156
+    },
+    {
+     "employed": 1077124,
+     "gdp": 2399469685,
+     "output.real": 1881922664.9189997,
+     "t": 168
+    },
+    {
+     "employed": 1086230,
+     "gdp": 2653918652,
+     "output.real": 2054914500.717,
+     "t": 180
+    },
+    {
+     "employed": 1071424,
+     "gdp": 2524861788,
+     "output.real": 1835879163.0059998,
+     "t": 192
+    },
+    {
+     "employed": 1073220,
+     "gdp": 2893309897,
+     "output.real": 1903441510.0879998,
+     "t": 204
+    },
+    {
+     "employed": 1068469,
+     "gdp": 2896267525,
+     "output.real": 1792766536.4899998,
+     "t": 216
+    },
+    {
+     "employed": 1094497,
+     "gdp": 3062682601,
+     "output.real": 1893503196.894,
+     "t": 228
+    },
+    {
+     "employed": 1080199,
+     "gdp": 2936800866,
+     "output.real": 1784491646.102,
+     "t": 240
+    },
+    {
+     "employed": 1146288,
+     "gdp": 3013565748,
+     "output.real": 1855255704.614,
+     "t": 252
+    },
+    {
+     "employed": 1114287,
+     "gdp": 2843937594,
+     "output.real": 1696814954.988,
+     "t": 264
+    },
+    {
+     "employed": 1176630,
+     "gdp": 3161372489,
+     "output.real": 1798512485.272,
+     "t": 276
+    },
+    {
+     "employed": 1185584,
+     "gdp": 3352914119,
+     "output.real": 1833695766.26,
+     "t": 288
+    },
+    {
+     "employed": 1182005,
+     "gdp": 3531923028,
+     "output.real": 1934154949.2129998,
+     "t": 300
+    },
+    {
+     "employed": 1146545,
+     "gdp": 3219856542,
+     "output.real": 1887923309.024,
+     "t": 312
+    },
+    {
+     "employed": 1134622,
+     "gdp": 3058679617,
+     "output.real": 1773071214.874,
+     "t": 324
+    },
+    {
+     "employed": 1208651,
+     "gdp": 3264556711,
+     "output.real": 2036927600.187,
+     "t": 336
+    },
+    {
+     "employed": 1220781,
+     "gdp": 3611469748,
+     "output.real": 2085935762.719,
+     "t": 348
+    },
+    {
+     "employed": 1191939,
+     "gdp": 3614217703,
+     "output.real": 1928568252.2099998,
+     "t": 360
+    },
+    {
+     "employed": 1214274,
+     "gdp": 3933637640,
+     "output.real": 2094250438.5059998,
+     "t": 372
+    },
+    {
+     "employed": 1190615,
+     "gdp": 3776240500,
+     "output.real": 1938360144.78,
+     "t": 384
+    },
+    {
+     "employed": 1200932,
+     "gdp": 3778422992,
+     "output.real": 1992117201.632,
+     "t": 396
+    },
+    {
+     "employed": 1192198,
+     "gdp": 3757362565,
+     "output.real": 1967874982.272,
+     "t": 408
+    },
+    {
+     "employed": 1215931,
+     "gdp": 3744884061,
+     "output.real": 2087689430.44,
+     "t": 420
+    },
+    {
+     "employed": 1273149,
+     "gdp": 4056928973,
+     "output.real": 2262536713.122,
+     "t": 432
+    },
+    {
+     "employed": 1255540,
+     "gdp": 3755265118,
+     "output.real": 2157898457.066,
+     "t": 444
+    },
+    {
+     "employed": 1235854,
+     "gdp": 3702456920,
+     "output.real": 2056820398.38,
+     "t": 456
+    },
+    {
+     "employed": 1250874,
+     "gdp": 3702356794,
+     "output.real": 2088355705.0600002,
+     "t": 468
+    },
+    {
+     "employed": 1289081,
+     "gdp": 3889331943,
+     "output.real": 2174945279.24,
+     "t": 480
+    },
+    {
+     "employed": 1348819,
+     "gdp": 4416218721,
+     "output.real": 2529764976.99,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "919de71354f1258d2f7daa281be9ea6712ef8bbe56aecb3707e58199ae121d56",
+   "from": "sf-off-full-small-s4",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "4",
+     "--turns",
+     "500"
+    ],
+    "arm": "off",
+    "cpi_mean": 193.1309581423298,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 1852.0,
+    "late_cancelled": 7,
+    "no_shipping_turns": 0,
+    "ordered_ships": 8.0,
+    "orders_private": 3,
+    "orders_state": 5,
+    "owner_injected": 789415547,
+    "population": 2948947,
+    "real_gdp": 2103072857.7442853,
+    "refused_private_turns": 1,
+    "refused_state_turns": 2,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 185,
+    "turns": 500,
+    "working_lent": 7167688950,
+    "working_loans": 660
+   },
+   "turns": 500
+  },
+  "war-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 8,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 1685302,
+     "gdp": 2288607442,
+     "output.real": 2035628165.0019999,
+     "t": 1
+    },
+    {
+     "employed": 2293236,
+     "gdp": 2547896307,
+     "output.real": 1993365742.6860003,
+     "t": 12
+    },
+    {
+     "employed": 2533669,
+     "gdp": 2883683100,
+     "output.real": 2570677982.754,
+     "t": 24
+    },
+    {
+     "employed": 2731823,
+     "gdp": 3263477538,
+     "output.real": 3157100006.2219996,
+     "t": 36
+    },
+    {
+     "employed": 2830402,
+     "gdp": 3445224509,
+     "output.real": 3361830488.9740005,
+     "t": 48
+    },
+    {
+     "employed": 2902174,
+     "gdp": 3800592571,
+     "output.real": 3742844968.542,
+     "t": 60
+    },
+    {
+     "employed": 2896881,
+     "gdp": 3924173939,
+     "output.real": 3711933857.315,
+     "t": 72
+    },
+    {
+     "employed": 2886223,
+     "gdp": 3942299949,
+     "output.real": 3697834307.064,
+     "t": 84
+    },
+    {
+     "employed": 2942351,
+     "gdp": 4405008755,
+     "output.real": 4206310731.7000003,
+     "t": 96
+    },
+    {
+     "employed": 2968277,
+     "gdp": 4740026451,
+     "output.real": 4401180569.337999,
+     "t": 108
+    },
+    {
+     "employed": 2992871,
+     "gdp": 4941817327,
+     "output.real": 4685123246.0060005,
+     "t": 120
+    },
+    {
+     "employed": 3049649,
+     "gdp": 5029785442,
+     "output.real": 4559680813.924001,
+     "t": 132
+    },
+    {
+     "employed": 3077974,
+     "gdp": 5347166103,
+     "output.real": 4969978118.952,
+     "t": 144
+    },
+    {
+     "employed": 3145301,
+     "gdp": 5759321868,
+     "output.real": 5057485828.916,
+     "t": 156
+    },
+    {
+     "employed": 3145886,
+     "gdp": 6013696271,
+     "output.real": 5379798315.877001,
+     "t": 168
+    },
+    {
+     "employed": 3175071,
+     "gdp": 6105782299,
+     "output.real": 5381695147.794001,
+     "t": 180
+    },
+    {
+     "employed": 3235504,
+     "gdp": 6423389483,
+     "output.real": 5650306096.216,
+     "t": 192
+    },
+    {
+     "employed": 3254199,
+     "gdp": 6670317598,
+     "output.real": 5912704500.84,
+     "t": 204
+    },
+    {
+     "employed": 3297960,
+     "gdp": 6900057908,
+     "output.real": 5840150258.767001,
+     "t": 216
+    },
+    {
+     "employed": 3283157,
+     "gdp": 7114168669,
+     "output.real": 5850419362.585001,
+     "t": 228
+    },
+    {
+     "employed": 3311803,
+     "gdp": 6983422765,
+     "output.real": 5866283028.326,
+     "t": 240
+    },
+    {
+     "employed": 3319003,
+     "gdp": 6836412175,
+     "output.real": 5498234469.436998,
+     "t": 252
+    },
+    {
+     "employed": 3301157,
+     "gdp": 6674392539,
+     "output.real": 5346804644.009999,
+     "t": 264
+    },
+    {
+     "employed": 3328960,
+     "gdp": 6924421284,
+     "output.real": 5497459562.453,
+     "t": 276
+    },
+    {
+     "employed": 3208369,
+     "gdp": 6862137296,
+     "output.real": 5116651039.431,
+     "t": 288
+    },
+    {
+     "employed": 3333832,
+     "gdp": 7363264418,
+     "output.real": 5766745999.688999,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "98c562b11b601f6a22015d52a607d290dd4c8b99e652fd3d2e2a4c3d9f96fd61",
+   "from": "sf-off-full-war-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "war",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 128.6313327593814,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 2.2059999999999995,
+    "fleet_sum": 5398.455000000001,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 1.0,
+    "orders_private": 1,
+    "orders_state": 0,
+    "owner_injected": 6366001573,
+    "population": 7753004,
+    "real_gdp": 5511128386.395097,
+    "refused_private_turns": 1,
+    "refused_state_turns": 1,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 156,
+    "turns": 300,
+    "working_lent": 40856433535,
+    "working_loans": 1814
+   },
+   "turns": 300
+  },
+  "war-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 5,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 1708957,
+     "gdp": 2294081911,
+     "output.real": 2031168793.1739998,
+     "t": 1
+    },
+    {
+     "employed": 2296359,
+     "gdp": 2505897234,
+     "output.real": 1948606758.2649999,
+     "t": 12
+    },
+    {
+     "employed": 2521908,
+     "gdp": 2804446969,
+     "output.real": 2520230472.642,
+     "t": 24
+    },
+    {
+     "employed": 2776112,
+     "gdp": 3406959716,
+     "output.real": 3268836912.681,
+     "t": 36
+    },
+    {
+     "employed": 2870241,
+     "gdp": 3723652870,
+     "output.real": 3607152378.855001,
+     "t": 48
+    },
+    {
+     "employed": 2898395,
+     "gdp": 3882087150,
+     "output.real": 3727069352.0969996,
+     "t": 60
+    },
+    {
+     "employed": 2928455,
+     "gdp": 4263059671,
+     "output.real": 3995236659.8620005,
+     "t": 72
+    },
+    {
+     "employed": 2883734,
+     "gdp": 4472845594,
+     "output.real": 4147152126.0769997,
+     "t": 84
+    },
+    {
+     "employed": 2952079,
+     "gdp": 4878819834,
+     "output.real": 4453043881.3220005,
+     "t": 96
+    },
+    {
+     "employed": 2991348,
+     "gdp": 5204930031,
+     "output.real": 4693775186.838,
+     "t": 108
+    },
+    {
+     "employed": 3024210,
+     "gdp": 5689490140,
+     "output.real": 4895573996.686,
+     "t": 120
+    },
+    {
+     "employed": 3074793,
+     "gdp": 6146964174,
+     "output.real": 5098532936.958,
+     "t": 132
+    },
+    {
+     "employed": 3094183,
+     "gdp": 6419087911,
+     "output.real": 5411300708.943999,
+     "t": 144
+    },
+    {
+     "employed": 3116876,
+     "gdp": 6809684346,
+     "output.real": 5493449642.283,
+     "t": 156
+    },
+    {
+     "employed": 3167326,
+     "gdp": 7043076099,
+     "output.real": 5511230251.986,
+     "t": 168
+    },
+    {
+     "employed": 3206205,
+     "gdp": 7215111689,
+     "output.real": 5781909860.03,
+     "t": 180
+    },
+    {
+     "employed": 3251233,
+     "gdp": 7555527633,
+     "output.real": 5781458204.828,
+     "t": 192
+    },
+    {
+     "employed": 3219353,
+     "gdp": 7503409073,
+     "output.real": 5468463292.957001,
+     "t": 204
+    },
+    {
+     "employed": 3288146,
+     "gdp": 7761660306,
+     "output.real": 5585976993.777,
+     "t": 216
+    },
+    {
+     "employed": 3226819,
+     "gdp": 8133457023,
+     "output.real": 5458852264.6779995,
+     "t": 228
+    },
+    {
+     "employed": 3351511,
+     "gdp": 8673890828,
+     "output.real": 5794582228.804,
+     "t": 240
+    },
+    {
+     "employed": 3347903,
+     "gdp": 8704372766,
+     "output.real": 5737524237.299,
+     "t": 252
+    },
+    {
+     "employed": 3367592,
+     "gdp": 8515770070,
+     "output.real": 5462318765.591999,
+     "t": 264
+    },
+    {
+     "employed": 3332075,
+     "gdp": 8436849754,
+     "output.real": 5523222803.616,
+     "t": 276
+    },
+    {
+     "employed": 3461131,
+     "gdp": 9152704115,
+     "output.real": 5904842323.536,
+     "t": 288
+    },
+    {
+     "employed": 3514830,
+     "gdp": 9840000273,
+     "output.real": 6100265300.606999,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 1,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "f1b5f22ec345acb25b2d01a4f0a87318070b41c1e55157e589c104d446fc3e0f",
+   "from": "sf-off-full-war-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "war",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "off",
+    "cpi_mean": 157.53135263291637,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.307627647229074,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 4.0,
+    "fleet_end": 5.404,
+    "fleet_sum": 5426.964000000003,
+    "late_cancelled": 3,
+    "no_shipping_turns": 0,
+    "ordered_ships": 9.0,
+    "orders_private": 3,
+    "orders_state": 6,
+    "owner_injected": 6761539385,
+    "population": 7697724,
+    "real_gdp": 5843841072.884361,
+    "refused_private_turns": 3,
+    "refused_state_turns": 4,
+    "seized_private": 1,
+    "seized_state": 0,
+    "ship_short_turns": 154,
+    "turns": 300,
+    "working_lent": 67817981814,
+    "working_loans": 1888
+   },
+   "turns": 300
+  }
+ },
+ "v1on": {
+  "independent-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 21,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 8892926,
+     "gdp": 9894559665,
+     "output.real": 7807201068.739999,
+     "t": 12
+    },
+    {
+     "employed": 10305952,
+     "gdp": 12097843843,
+     "output.real": 10540356803.894001,
+     "t": 24
+    },
+    {
+     "employed": 11333518,
+     "gdp": 13538722037,
+     "output.real": 12653201175.976,
+     "t": 36
+    },
+    {
+     "employed": 12017443,
+     "gdp": 15228439092,
+     "output.real": 14759753340.247002,
+     "t": 48
+    },
+    {
+     "employed": 12238572,
+     "gdp": 15772008338,
+     "output.real": 15191120554.089003,
+     "t": 60
+    },
+    {
+     "employed": 12088151,
+     "gdp": 16465649564,
+     "output.real": 15478422253.487995,
+     "t": 72
+    },
+    {
+     "employed": 12241936,
+     "gdp": 17809580480,
+     "output.real": 16815420226.303999,
+     "t": 84
+    },
+    {
+     "employed": 12443606,
+     "gdp": 18654695147,
+     "output.real": 17716575469.276997,
+     "t": 96
+    },
+    {
+     "employed": 12492765,
+     "gdp": 19468757923,
+     "output.real": 18209159825.663006,
+     "t": 108
+    },
+    {
+     "employed": 12561210,
+     "gdp": 20689669089,
+     "output.real": 19107064735.613007,
+     "t": 120
+    },
+    {
+     "employed": 12793680,
+     "gdp": 21503863391,
+     "output.real": 20089783774.704998,
+     "t": 132
+    },
+    {
+     "employed": 12785214,
+     "gdp": 21975436616,
+     "output.real": 20504676157.465,
+     "t": 144
+    },
+    {
+     "employed": 12956943,
+     "gdp": 23182202076,
+     "output.real": 21226976191.877003,
+     "t": 156
+    },
+    {
+     "employed": 13162047,
+     "gdp": 24021592259,
+     "output.real": 21721322102.1,
+     "t": 168
+    },
+    {
+     "employed": 13289259,
+     "gdp": 26440470131,
+     "output.real": 22884799508.696,
+     "t": 180
+    },
+    {
+     "employed": 13326667,
+     "gdp": 26204257882,
+     "output.real": 22220095327.207996,
+     "t": 192
+    },
+    {
+     "employed": 13237579,
+     "gdp": 26793330166,
+     "output.real": 22006723543.275993,
+     "t": 204
+    },
+    {
+     "employed": 13291597,
+     "gdp": 27098970833,
+     "output.real": 22207387235.057003,
+     "t": 216
+    },
+    {
+     "employed": 13276101,
+     "gdp": 27233858006,
+     "output.real": 21801505120.477997,
+     "t": 228
+    },
+    {
+     "employed": 13300345,
+     "gdp": 27774633078,
+     "output.real": 21558738917.536,
+     "t": 240
+    },
+    {
+     "employed": 13535739,
+     "gdp": 28466606443,
+     "output.real": 22187774410.547,
+     "t": 252
+    },
+    {
+     "employed": 13568974,
+     "gdp": 29101835070,
+     "output.real": 21898753177.018,
+     "t": 264
+    },
+    {
+     "employed": 13912673,
+     "gdp": 30927067344,
+     "output.real": 22921778463.477997,
+     "t": 276
+    },
+    {
+     "employed": 13801138,
+     "gdp": 30173859188,
+     "output.real": 22266320605.399998,
+     "t": 288
+    },
+    {
+     "employed": 13790090,
+     "gdp": 29916211185,
+     "output.real": 21643015083.994995,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 1,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "fe65fcb65c0148840b7a48ec6c45655e854ee1e8d56fcda73f3d17dcf7d5cd67",
+   "from": "sf-on-full-independent-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "independent",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 125.64102596474679,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.6758081956893234,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 11.0,
+    "fleet_end": 23.694999999999997,
+    "fleet_sum": 22943.009000000016,
+    "late_cancelled": 4,
+    "no_shipping_turns": 24,
+    "ordered_ships": 27.0,
+    "orders_private": 4,
+    "orders_state": 23,
+    "owner_injected": 50672313219,
+    "population": 31836092,
+    "real_gdp": 23915666839.760292,
+    "refused_private_turns": 101,
+    "refused_state_turns": 42,
+    "seized_private": 1,
+    "seized_state": 0,
+    "ship_short_turns": 1119,
+    "turns": 300,
+    "working_lent": 413283692885,
+    "working_loans": 11635
+   },
+   "turns": 300
+  },
+  "independent-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 22,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 8608010,
+     "gdp": 9603823255,
+     "output.real": 7686354249.538001,
+     "t": 12
+    },
+    {
+     "employed": 10295054,
+     "gdp": 11772482730,
+     "output.real": 10221479709.273003,
+     "t": 24
+    },
+    {
+     "employed": 11236760,
+     "gdp": 13613593409,
+     "output.real": 12965814580.755999,
+     "t": 36
+    },
+    {
+     "employed": 11725067,
+     "gdp": 14665124983,
+     "output.real": 14213398274.778997,
+     "t": 48
+    },
+    {
+     "employed": 12075153,
+     "gdp": 16158634985,
+     "output.real": 15574991405.072998,
+     "t": 60
+    },
+    {
+     "employed": 12196039,
+     "gdp": 17264541164,
+     "output.real": 16667686073.363003,
+     "t": 72
+    },
+    {
+     "employed": 12299924,
+     "gdp": 18201787313,
+     "output.real": 17257710813.236,
+     "t": 84
+    },
+    {
+     "employed": 12451521,
+     "gdp": 19064537480,
+     "output.real": 18056360928.307995,
+     "t": 96
+    },
+    {
+     "employed": 12593927,
+     "gdp": 20264527962,
+     "output.real": 19103018080.047997,
+     "t": 108
+    },
+    {
+     "employed": 12732825,
+     "gdp": 21846424471,
+     "output.real": 20172688383.05299,
+     "t": 120
+    },
+    {
+     "employed": 12813758,
+     "gdp": 22858364068,
+     "output.real": 20835830354.922005,
+     "t": 132
+    },
+    {
+     "employed": 12968290,
+     "gdp": 24341550295,
+     "output.real": 21813175778.05701,
+     "t": 144
+    },
+    {
+     "employed": 13081779,
+     "gdp": 25256692345,
+     "output.real": 22157788999.11199,
+     "t": 156
+    },
+    {
+     "employed": 13158487,
+     "gdp": 26506362845,
+     "output.real": 23069486154.24,
+     "t": 168
+    },
+    {
+     "employed": 13165965,
+     "gdp": 26706364156,
+     "output.real": 23000556484.778004,
+     "t": 180
+    },
+    {
+     "employed": 13326181,
+     "gdp": 28227047856,
+     "output.real": 23825901130.718994,
+     "t": 192
+    },
+    {
+     "employed": 13388261,
+     "gdp": 28656267378,
+     "output.real": 23578240831.943,
+     "t": 204
+    },
+    {
+     "employed": 13496934,
+     "gdp": 29434654790,
+     "output.real": 23463876423.101006,
+     "t": 216
+    },
+    {
+     "employed": 13418207,
+     "gdp": 29528791026,
+     "output.real": 23125264039.659992,
+     "t": 228
+    },
+    {
+     "employed": 13474099,
+     "gdp": 29823136566,
+     "output.real": 21964897947.931995,
+     "t": 240
+    },
+    {
+     "employed": 13625081,
+     "gdp": 31279853175,
+     "output.real": 23147564181.964012,
+     "t": 252
+    },
+    {
+     "employed": 13820563,
+     "gdp": 31523708215,
+     "output.real": 22872482229.554,
+     "t": 264
+    },
+    {
+     "employed": 13887378,
+     "gdp": 31874516647,
+     "output.real": 23054653689.811996,
+     "t": 276
+    },
+    {
+     "employed": 14077515,
+     "gdp": 32162763544,
+     "output.real": 23409148209.100002,
+     "t": 288
+    },
+    {
+     "employed": 14069416,
+     "gdp": 31747649052,
+     "output.real": 23384111799.562996,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 1,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "e4b6327efed875b3d0db9caa2873579953f297efaaa7868be683409282f46ff6",
+   "from": "sf-on-full-independent-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "independent",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 131.77166336189654,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.6140536738559084,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 10.0,
+    "fleet_end": 33.18099999999999,
+    "fleet_sum": 23616.414999999983,
+    "late_cancelled": 3,
+    "no_shipping_turns": 0,
+    "ordered_ships": 14.0,
+    "orders_private": 1,
+    "orders_state": 13,
+    "owner_injected": 28826878929,
+    "population": 31914493,
+    "real_gdp": 24119936656.957035,
+    "refused_private_turns": 24,
+    "refused_state_turns": 14,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 362696173159,
+    "working_loans": 11137
+   },
+   "turns": 300
+  },
+  "none-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 32,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 7659333,
+     "gdp": 8332685716,
+     "output.real": 6793320093.14,
+     "t": 12
+    },
+    {
+     "employed": 8521788,
+     "gdp": 9608732413,
+     "output.real": 8456469921.292998,
+     "t": 24
+    },
+    {
+     "employed": 8640180,
+     "gdp": 9413501060,
+     "output.real": 8979651686.687998,
+     "t": 36
+    },
+    {
+     "employed": 9043168,
+     "gdp": 10237199998,
+     "output.real": 10146665972.490004,
+     "t": 48
+    },
+    {
+     "employed": 9268814,
+     "gdp": 10672781310,
+     "output.real": 10838486805.229002,
+     "t": 60
+    },
+    {
+     "employed": 9452035,
+     "gdp": 10935078575,
+     "output.real": 11144737716.457998,
+     "t": 72
+    },
+    {
+     "employed": 9500163,
+     "gdp": 11233975977,
+     "output.real": 11534602259.487,
+     "t": 84
+    },
+    {
+     "employed": 9555701,
+     "gdp": 11337708521,
+     "output.real": 11650062123.918001,
+     "t": 96
+    },
+    {
+     "employed": 9731688,
+     "gdp": 11696181893,
+     "output.real": 12056964684.399996,
+     "t": 108
+    },
+    {
+     "employed": 9753856,
+     "gdp": 11773972707,
+     "output.real": 12130884049.831999,
+     "t": 120
+    },
+    {
+     "employed": 9679913,
+     "gdp": 11774028093,
+     "output.real": 12069038857.365,
+     "t": 132
+    },
+    {
+     "employed": 9862315,
+     "gdp": 12096937877,
+     "output.real": 12067905879.750996,
+     "t": 144
+    },
+    {
+     "employed": 9885587,
+     "gdp": 12356099267,
+     "output.real": 12124950719.657,
+     "t": 156
+    },
+    {
+     "employed": 10094316,
+     "gdp": 12627378297,
+     "output.real": 12336219381.417004,
+     "t": 168
+    },
+    {
+     "employed": 10102149,
+     "gdp": 12830302874,
+     "output.real": 12301824526.194992,
+     "t": 180
+    },
+    {
+     "employed": 10329719,
+     "gdp": 13137346327,
+     "output.real": 12068581983.163,
+     "t": 192
+    },
+    {
+     "employed": 10192900,
+     "gdp": 13067300168,
+     "output.real": 11821072081.666002,
+     "t": 204
+    },
+    {
+     "employed": 10278599,
+     "gdp": 13356396621,
+     "output.real": 11863081745.118,
+     "t": 216
+    },
+    {
+     "employed": 10103295,
+     "gdp": 13042480360,
+     "output.real": 11586317546.293003,
+     "t": 228
+    },
+    {
+     "employed": 9863819,
+     "gdp": 12626208519,
+     "output.real": 11155149692.317,
+     "t": 240
+    },
+    {
+     "employed": 9958152,
+     "gdp": 13136551028,
+     "output.real": 11381654322.276001,
+     "t": 252
+    },
+    {
+     "employed": 9533631,
+     "gdp": 12261962876,
+     "output.real": 10636761939.166998,
+     "t": 264
+    },
+    {
+     "employed": 9446243,
+     "gdp": 11963641552,
+     "output.real": 10234451639.274,
+     "t": 276
+    },
+    {
+     "employed": 9061102,
+     "gdp": 11116819663,
+     "output.real": 9476680718.243,
+     "t": 288
+    },
+    {
+     "employed": 9102953,
+     "gdp": 11291566253,
+     "output.real": 9118460486.801998,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "5ed25906afb5bf40c27fa82ceea5b2ef5ccd817f1dc254e15543f77faa9b3d7c",
+   "from": "sf-on-full-none-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "none",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 114.48356818438182,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 0.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 18970.0,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 0.0,
+    "orders_private": 0,
+    "orders_state": 0,
+    "owner_injected": 1182327718,
+    "population": 31856414,
+    "real_gdp": 10855002593.917526,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 244018413,
+    "working_loans": 301
+   },
+   "turns": 300
+  },
+  "none-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 33,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 7618184,
+     "gdp": 8211930937,
+     "output.real": 6643348620.0720005,
+     "t": 12
+    },
+    {
+     "employed": 8560299,
+     "gdp": 9663420284,
+     "output.real": 8513106565.145,
+     "t": 24
+    },
+    {
+     "employed": 8611037,
+     "gdp": 9489123843,
+     "output.real": 9077223687.048,
+     "t": 36
+    },
+    {
+     "employed": 9163403,
+     "gdp": 10391616945,
+     "output.real": 10286204272.282001,
+     "t": 48
+    },
+    {
+     "employed": 9291646,
+     "gdp": 10639048990,
+     "output.real": 10794306439.587004,
+     "t": 60
+    },
+    {
+     "employed": 9405259,
+     "gdp": 10998927790,
+     "output.real": 11136360419.069,
+     "t": 72
+    },
+    {
+     "employed": 9539239,
+     "gdp": 11300280195,
+     "output.real": 11516637078.205997,
+     "t": 84
+    },
+    {
+     "employed": 9687798,
+     "gdp": 11606171448,
+     "output.real": 11862759890.288006,
+     "t": 96
+    },
+    {
+     "employed": 9760079,
+     "gdp": 11827653603,
+     "output.real": 12161352275.707996,
+     "t": 108
+    },
+    {
+     "employed": 9882674,
+     "gdp": 11970764554,
+     "output.real": 12319738465.514006,
+     "t": 120
+    },
+    {
+     "employed": 9912035,
+     "gdp": 12150757668,
+     "output.real": 12398704711.656,
+     "t": 132
+    },
+    {
+     "employed": 10031536,
+     "gdp": 12508761254,
+     "output.real": 12418403960.528002,
+     "t": 144
+    },
+    {
+     "employed": 9958810,
+     "gdp": 12568952883,
+     "output.real": 12094879794.090004,
+     "t": 156
+    },
+    {
+     "employed": 9929881,
+     "gdp": 12637992089,
+     "output.real": 11844076180.522,
+     "t": 168
+    },
+    {
+     "employed": 10007066,
+     "gdp": 13001376950,
+     "output.real": 11746588663.519001,
+     "t": 180
+    },
+    {
+     "employed": 10103378,
+     "gdp": 13113658340,
+     "output.real": 11782225920.390001,
+     "t": 192
+    },
+    {
+     "employed": 10173898,
+     "gdp": 13135756049,
+     "output.real": 11823451440.419003,
+     "t": 204
+    },
+    {
+     "employed": 10011122,
+     "gdp": 13045354599,
+     "output.real": 11556371720.363008,
+     "t": 216
+    },
+    {
+     "employed": 10202919,
+     "gdp": 13269171562,
+     "output.real": 11857526777.935003,
+     "t": 228
+    },
+    {
+     "employed": 9799592,
+     "gdp": 12730300370,
+     "output.real": 11260710213.739002,
+     "t": 240
+    },
+    {
+     "employed": 9749476,
+     "gdp": 12964190428,
+     "output.real": 11456854268.718002,
+     "t": 252
+    },
+    {
+     "employed": 9709717,
+     "gdp": 13030989773,
+     "output.real": 11422682826.384003,
+     "t": 264
+    },
+    {
+     "employed": 9510508,
+     "gdp": 11768170284,
+     "output.real": 10190739570.977001,
+     "t": 276
+    },
+    {
+     "employed": 9207311,
+     "gdp": 11665270268,
+     "output.real": 10005094387.354,
+     "t": 288
+    },
+    {
+     "employed": 9547901,
+     "gdp": 12079640493,
+     "output.real": 10081622557.231997,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "6fb72f6352d83b0cca89e62b1df8daeafdafc350d1d7d7f803f863c7baf9004a",
+   "from": "sf-on-full-none-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "none",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 114.27232695838687,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 0.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 18945.0,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 0.0,
+    "orders_private": 0,
+    "orders_state": 0,
+    "owner_injected": 1184079954,
+    "population": 31847086,
+    "real_gdp": 11268574532.280552,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 0,
+    "turns": 300,
+    "working_lent": 221066913,
+    "working_loans": 253
+   },
+   "turns": 300
+  },
+  "open-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 2,
+    "herding": 0,
+    "no_trade": 7,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 33,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 8898009,
+     "gdp": 9787308680,
+     "output.real": 7707295432.223001,
+     "t": 12
+    },
+    {
+     "employed": 10348336,
+     "gdp": 11912471964,
+     "output.real": 10375109978.899002,
+     "t": 24
+    },
+    {
+     "employed": 11391623,
+     "gdp": 13595164795,
+     "output.real": 12837891167.566996,
+     "t": 36
+    },
+    {
+     "employed": 12041417,
+     "gdp": 15396622971,
+     "output.real": 14717528343.124996,
+     "t": 48
+    },
+    {
+     "employed": 12215366,
+     "gdp": 15804848997,
+     "output.real": 15027314938.228996,
+     "t": 60
+    },
+    {
+     "employed": 12189722,
+     "gdp": 16418424561,
+     "output.real": 15349861557.311,
+     "t": 72
+    },
+    {
+     "employed": 12119259,
+     "gdp": 17461433750,
+     "output.real": 15938101422.692,
+     "t": 84
+    },
+    {
+     "employed": 12273569,
+     "gdp": 18747693104,
+     "output.real": 17212497706.328003,
+     "t": 96
+    },
+    {
+     "employed": 12489361,
+     "gdp": 20161627034,
+     "output.real": 18112131663.047997,
+     "t": 108
+    },
+    {
+     "employed": 12612576,
+     "gdp": 21130414499,
+     "output.real": 19049408274.608997,
+     "t": 120
+    },
+    {
+     "employed": 12741100,
+     "gdp": 22236181049,
+     "output.real": 19819440588.181004,
+     "t": 132
+    },
+    {
+     "employed": 12836684,
+     "gdp": 23069537769,
+     "output.real": 20054664101.27,
+     "t": 144
+    },
+    {
+     "employed": 12868951,
+     "gdp": 24142988959,
+     "output.real": 20985785883.558006,
+     "t": 156
+    },
+    {
+     "employed": 13054835,
+     "gdp": 25644410715,
+     "output.real": 21816619748.39,
+     "t": 168
+    },
+    {
+     "employed": 13141493,
+     "gdp": 26070228089,
+     "output.real": 21643647197.838,
+     "t": 180
+    },
+    {
+     "employed": 13097598,
+     "gdp": 26346392646,
+     "output.real": 21662122921.769997,
+     "t": 192
+    },
+    {
+     "employed": 13318495,
+     "gdp": 27746992763,
+     "output.real": 22286947859.709003,
+     "t": 204
+    },
+    {
+     "employed": 13397579,
+     "gdp": 28638055874,
+     "output.real": 22650712080.524998,
+     "t": 216
+    },
+    {
+     "employed": 13388153,
+     "gdp": 29495297606,
+     "output.real": 22845810775.445,
+     "t": 228
+    },
+    {
+     "employed": 13395546,
+     "gdp": 28889901399,
+     "output.real": 22024841138.047005,
+     "t": 240
+    },
+    {
+     "employed": 13370045,
+     "gdp": 29075180171,
+     "output.real": 21475896846.355003,
+     "t": 252
+    },
+    {
+     "employed": 13533938,
+     "gdp": 30206786189,
+     "output.real": 21735914055.532997,
+     "t": 264
+    },
+    {
+     "employed": 13811038,
+     "gdp": 31516832134,
+     "output.real": 22336177563.156,
+     "t": 276
+    },
+    {
+     "employed": 13808935,
+     "gdp": 31026687403,
+     "output.real": 21654907627.83301,
+     "t": 288
+    },
+    {
+     "employed": 14082789,
+     "gdp": 31801992230,
+     "output.real": 21835403010.766003,
+     "t": 300
+    },
+    {
+     "employed": 14181625,
+     "gdp": 32719108621,
+     "output.real": 22553407531.268005,
+     "t": 312
+    },
+    {
+     "employed": 14227009,
+     "gdp": 33316204361,
+     "output.real": 22869195893.882,
+     "t": 324
+    },
+    {
+     "employed": 14674901,
+     "gdp": 35355179233,
+     "output.real": 24368778223.155994,
+     "t": 336
+    },
+    {
+     "employed": 14529611,
+     "gdp": 33814825478,
+     "output.real": 22822377731.116,
+     "t": 348
+    },
+    {
+     "employed": 14838437,
+     "gdp": 35497403043,
+     "output.real": 23747623679.364998,
+     "t": 360
+    },
+    {
+     "employed": 14723932,
+     "gdp": 36009692251,
+     "output.real": 23953854697.082,
+     "t": 372
+    },
+    {
+     "employed": 15054325,
+     "gdp": 37538908933,
+     "output.real": 24937013357.15699,
+     "t": 384
+    },
+    {
+     "employed": 15315954,
+     "gdp": 37205687484,
+     "output.real": 24546977917.60701,
+     "t": 396
+    },
+    {
+     "employed": 15342244,
+     "gdp": 37215215724,
+     "output.real": 24414428247.083996,
+     "t": 408
+    },
+    {
+     "employed": 15142803,
+     "gdp": 35347984137,
+     "output.real": 23619526307.278996,
+     "t": 420
+    },
+    {
+     "employed": 15503858,
+     "gdp": 37568899457,
+     "output.real": 25299503873.005,
+     "t": 432
+    },
+    {
+     "employed": 15521601,
+     "gdp": 37773025471,
+     "output.real": 24668840706.466,
+     "t": 444
+    },
+    {
+     "employed": 15831248,
+     "gdp": 39127160277,
+     "output.real": 25535380830.47801,
+     "t": 456
+    },
+    {
+     "employed": 16107538,
+     "gdp": 39532274944,
+     "output.real": 25554699777.062008,
+     "t": 468
+    },
+    {
+     "employed": 16136524,
+     "gdp": 40605411817,
+     "output.real": 26346800056.07801,
+     "t": 480
+    },
+    {
+     "employed": 16133707,
+     "gdp": 40624796037,
+     "output.real": 26263565603.76399,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "ed081eeb5f507e9593f1bea97f92c3bcd2de35fff0d4cc4c7889ec7453671e1c",
+   "from": "sf-on-full-open-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "open",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 143.15274564826228,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.9999436915002679,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 9.0,
+    "fleet_end": 37.010000000000005,
+    "fleet_sum": 30034.89000000013,
+    "late_cancelled": 16,
+    "no_shipping_turns": 15,
+    "ordered_ships": 34.0,
+    "orders_private": 15,
+    "orders_state": 19,
+    "owner_injected": 56491179524,
+    "population": 36842839,
+    "real_gdp": 28009130745.28338,
+    "refused_private_turns": 22,
+    "refused_state_turns": 23,
+    "seized_private": 1,
+    "seized_state": 0,
+    "ship_short_turns": 1111,
+    "turns": 500,
+    "working_lent": 497947012204,
+    "working_loans": 18133
+   },
+   "turns": 500
+  },
+  "open-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 5,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 33,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 8637328,
+     "gdp": 9628703792,
+     "output.real": 7641486513.463997,
+     "t": 12
+    },
+    {
+     "employed": 10386050,
+     "gdp": 11803886964,
+     "output.real": 10186264048.947004,
+     "t": 24
+    },
+    {
+     "employed": 11119975,
+     "gdp": 13461635394,
+     "output.real": 12776400210.742,
+     "t": 36
+    },
+    {
+     "employed": 11863468,
+     "gdp": 14884664192,
+     "output.real": 14498904550.886997,
+     "t": 48
+    },
+    {
+     "employed": 12105255,
+     "gdp": 16106012817,
+     "output.real": 15443468166.533,
+     "t": 60
+    },
+    {
+     "employed": 12286047,
+     "gdp": 17416663506,
+     "output.real": 16526622462.972002,
+     "t": 72
+    },
+    {
+     "employed": 12266804,
+     "gdp": 18181304086,
+     "output.real": 17106377068.631998,
+     "t": 84
+    },
+    {
+     "employed": 12468489,
+     "gdp": 19407094212,
+     "output.real": 18142473881.653,
+     "t": 96
+    },
+    {
+     "employed": 12508062,
+     "gdp": 20058875539,
+     "output.real": 18458090099.292,
+     "t": 108
+    },
+    {
+     "employed": 12651432,
+     "gdp": 21243194261,
+     "output.real": 19323858643.997,
+     "t": 120
+    },
+    {
+     "employed": 12716438,
+     "gdp": 22539905830,
+     "output.real": 20306611171.547005,
+     "t": 132
+    },
+    {
+     "employed": 12894828,
+     "gdp": 23892809653,
+     "output.real": 21128677979.606995,
+     "t": 144
+    },
+    {
+     "employed": 13065420,
+     "gdp": 25192756851,
+     "output.real": 21956411299.184,
+     "t": 156
+    },
+    {
+     "employed": 13174550,
+     "gdp": 25835027870,
+     "output.real": 22143771925.746998,
+     "t": 168
+    },
+    {
+     "employed": 13249501,
+     "gdp": 27278985934,
+     "output.real": 22667163118.364998,
+     "t": 180
+    },
+    {
+     "employed": 13384995,
+     "gdp": 28469301440,
+     "output.real": 23241274985.807003,
+     "t": 192
+    },
+    {
+     "employed": 13438504,
+     "gdp": 29300493625,
+     "output.real": 24095485388.493,
+     "t": 204
+    },
+    {
+     "employed": 13414794,
+     "gdp": 29894914624,
+     "output.real": 23042101192.141,
+     "t": 216
+    },
+    {
+     "employed": 13427989,
+     "gdp": 31246896609,
+     "output.real": 23176452598.923016,
+     "t": 228
+    },
+    {
+     "employed": 13119429,
+     "gdp": 29625484294,
+     "output.real": 21023328363.066,
+     "t": 240
+    },
+    {
+     "employed": 13337336,
+     "gdp": 31030119888,
+     "output.real": 22109077900.590996,
+     "t": 252
+    },
+    {
+     "employed": 13585714,
+     "gdp": 31668957874,
+     "output.real": 21926884320.737007,
+     "t": 264
+    },
+    {
+     "employed": 13731421,
+     "gdp": 33029724217,
+     "output.real": 22790730833.518005,
+     "t": 276
+    },
+    {
+     "employed": 13763607,
+     "gdp": 33141276446,
+     "output.real": 22791697784.144,
+     "t": 288
+    },
+    {
+     "employed": 14067592,
+     "gdp": 34281010714,
+     "output.real": 23477993796.842995,
+     "t": 300
+    },
+    {
+     "employed": 14273191,
+     "gdp": 34991061488,
+     "output.real": 23908567703.553,
+     "t": 312
+    },
+    {
+     "employed": 14413703,
+     "gdp": 36067355697,
+     "output.real": 24442621489.14,
+     "t": 324
+    },
+    {
+     "employed": 14433419,
+     "gdp": 35574092862,
+     "output.real": 24706915754.984997,
+     "t": 336
+    },
+    {
+     "employed": 14578765,
+     "gdp": 35566884424,
+     "output.real": 25206646308.072994,
+     "t": 348
+    },
+    {
+     "employed": 14314495,
+     "gdp": 34642820362,
+     "output.real": 24379969008.01501,
+     "t": 360
+    },
+    {
+     "employed": 14723673,
+     "gdp": 36971710192,
+     "output.real": 25454955518.788002,
+     "t": 372
+    },
+    {
+     "employed": 15045334,
+     "gdp": 37679805415,
+     "output.real": 25789577792.972008,
+     "t": 384
+    },
+    {
+     "employed": 15175756,
+     "gdp": 38319701310,
+     "output.real": 26243055779.929993,
+     "t": 396
+    },
+    {
+     "employed": 15125866,
+     "gdp": 36574983555,
+     "output.real": 25035159194.539993,
+     "t": 408
+    },
+    {
+     "employed": 15273485,
+     "gdp": 37965369734,
+     "output.real": 26162263071.454002,
+     "t": 420
+    },
+    {
+     "employed": 15512946,
+     "gdp": 38188939299,
+     "output.real": 26009493100.158997,
+     "t": 432
+    },
+    {
+     "employed": 15592601,
+     "gdp": 38497453743,
+     "output.real": 26265854146.941998,
+     "t": 444
+    },
+    {
+     "employed": 15932252,
+     "gdp": 40252511604,
+     "output.real": 27354416090.26,
+     "t": 456
+    },
+    {
+     "employed": 16011950,
+     "gdp": 41540568515,
+     "output.real": 28078287245.818993,
+     "t": 468
+    },
+    {
+     "employed": 15831379,
+     "gdp": 39911545744,
+     "output.real": 26327129750.089005,
+     "t": 480
+    },
+    {
+     "employed": 16271276,
+     "gdp": 42460942181,
+     "output.real": 28547675657.087,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "430684d94ad29fb19e2fa758409d4b127250f6a939709f676400d5ae7087b8da",
+   "from": "sf-on-full-open-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "open",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 140.94941636396842,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 22.0,
+    "fleet_end": 45.665000000000006,
+    "fleet_sum": 31879.0350000001,
+    "late_cancelled": 7,
+    "no_shipping_turns": 131,
+    "ordered_ships": 29.0,
+    "orders_private": 11,
+    "orders_state": 18,
+    "owner_injected": 52164555152,
+    "population": 36994000,
+    "real_gdp": 29178902968.667133,
+    "refused_private_turns": 56,
+    "refused_state_turns": 11,
+    "seized_private": 2,
+    "seized_state": 0,
+    "ship_short_turns": 991,
+    "turns": 500,
+    "working_lent": 763099723170,
+    "working_loans": 16572
+   },
+   "turns": 500
+  },
+  "plan-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 5,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 36,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7170307,
+     "gdp": 9629775102,
+     "output.real": 8555209065.817999,
+     "t": 1
+    },
+    {
+     "employed": 9299572,
+     "gdp": 10544589680,
+     "output.real": 8323849522.418999,
+     "t": 12
+    },
+    {
+     "employed": 10565233,
+     "gdp": 12481999063,
+     "output.real": 11071669609.269001,
+     "t": 24
+    },
+    {
+     "employed": 11510643,
+     "gdp": 13830504349,
+     "output.real": 13034981178.432,
+     "t": 36
+    },
+    {
+     "employed": 12001130,
+     "gdp": 15024428172,
+     "output.real": 14495956171.762,
+     "t": 48
+    },
+    {
+     "employed": 12185767,
+     "gdp": 15880944096,
+     "output.real": 14909547314.789,
+     "t": 60
+    },
+    {
+     "employed": 12241718,
+     "gdp": 16911891312,
+     "output.real": 15909754578.933002,
+     "t": 72
+    },
+    {
+     "employed": 12306229,
+     "gdp": 18204202523,
+     "output.real": 17191576182.121002,
+     "t": 84
+    },
+    {
+     "employed": 12458990,
+     "gdp": 19236880536,
+     "output.real": 18080817023.745,
+     "t": 96
+    },
+    {
+     "employed": 12638682,
+     "gdp": 20258156314,
+     "output.real": 18904650573.977,
+     "t": 108
+    },
+    {
+     "employed": 12734431,
+     "gdp": 21103901585,
+     "output.real": 19742595870.063995,
+     "t": 120
+    },
+    {
+     "employed": 12863045,
+     "gdp": 22066261054,
+     "output.real": 20185796029.518,
+     "t": 132
+    },
+    {
+     "employed": 12982631,
+     "gdp": 23383037929,
+     "output.real": 20877743683.787003,
+     "t": 144
+    },
+    {
+     "employed": 13085518,
+     "gdp": 24851027640,
+     "output.real": 22059674784.439995,
+     "t": 156
+    },
+    {
+     "employed": 13103995,
+     "gdp": 25312749777,
+     "output.real": 21721949916.111,
+     "t": 168
+    },
+    {
+     "employed": 13178207,
+     "gdp": 26048732732,
+     "output.real": 22153742701.351997,
+     "t": 180
+    },
+    {
+     "employed": 13209516,
+     "gdp": 26614860557,
+     "output.real": 22642235486.347996,
+     "t": 192
+    },
+    {
+     "employed": 13339556,
+     "gdp": 26924968108,
+     "output.real": 22526222804.816998,
+     "t": 204
+    },
+    {
+     "employed": 13418677,
+     "gdp": 28324195355,
+     "output.real": 22833758164.647003,
+     "t": 216
+    },
+    {
+     "employed": 13351864,
+     "gdp": 28510131335,
+     "output.real": 22384489869.285,
+     "t": 228
+    },
+    {
+     "employed": 13385269,
+     "gdp": 28663593250,
+     "output.real": 21732499474.495,
+     "t": 240
+    },
+    {
+     "employed": 13589199,
+     "gdp": 29711122482,
+     "output.real": 22374729991.873997,
+     "t": 252
+    },
+    {
+     "employed": 13767771,
+     "gdp": 30689591043,
+     "output.real": 22543226678.94401,
+     "t": 264
+    },
+    {
+     "employed": 13993897,
+     "gdp": 30515995134,
+     "output.real": 22109344147.842003,
+     "t": 276
+    },
+    {
+     "employed": 13889883,
+     "gdp": 30771027527,
+     "output.real": 21851863804.623,
+     "t": 288
+    },
+    {
+     "employed": 14146313,
+     "gdp": 32666073863,
+     "output.real": 22793850187.031998,
+     "t": 300
+    },
+    {
+     "employed": 14156347,
+     "gdp": 31896921338,
+     "output.real": 22971484519.699,
+     "t": 312
+    },
+    {
+     "employed": 13978133,
+     "gdp": 31164249116,
+     "output.real": 21584752941.452995,
+     "t": 324
+    },
+    {
+     "employed": 14335143,
+     "gdp": 32527131367,
+     "output.real": 22919506906.329002,
+     "t": 336
+    },
+    {
+     "employed": 14544047,
+     "gdp": 33810291241,
+     "output.real": 23541341272.507,
+     "t": 348
+    },
+    {
+     "employed": 14737260,
+     "gdp": 34342254484,
+     "output.real": 23774857151.688995,
+     "t": 360
+    },
+    {
+     "employed": 14836330,
+     "gdp": 35125802689,
+     "output.real": 24115141910.005,
+     "t": 372
+    },
+    {
+     "employed": 15086960,
+     "gdp": 36209073839,
+     "output.real": 25127486513.71301,
+     "t": 384
+    },
+    {
+     "employed": 15218050,
+     "gdp": 36003370486,
+     "output.real": 25192017002.347,
+     "t": 396
+    },
+    {
+     "employed": 15114433,
+     "gdp": 35164777045,
+     "output.real": 24764823373.74601,
+     "t": 408
+    },
+    {
+     "employed": 15457284,
+     "gdp": 36909762376,
+     "output.real": 25194154639.543,
+     "t": 420
+    },
+    {
+     "employed": 15570614,
+     "gdp": 37233038270,
+     "output.real": 25152757357.005993,
+     "t": 432
+    },
+    {
+     "employed": 15868397,
+     "gdp": 38664255747,
+     "output.real": 26267815767.483,
+     "t": 444
+    },
+    {
+     "employed": 15853168,
+     "gdp": 37808839991,
+     "output.real": 25758410696.930992,
+     "t": 456
+    },
+    {
+     "employed": 16159995,
+     "gdp": 39410157551,
+     "output.real": 27153198054.554,
+     "t": 468
+    },
+    {
+     "employed": 16219230,
+     "gdp": 38162414505,
+     "output.real": 26558031201.197998,
+     "t": 480
+    },
+    {
+     "employed": 16327200,
+     "gdp": 40139383922,
+     "output.real": 27275673279.053997,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 1,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "38fa047806da5a7e720c7fcf8f7d770a4b5b954a7c409a15558f0917910f569c",
+   "from": "sf-on-full-plan-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 136.99877490302964,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.5687750637869736,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 22.0,
+    "fleet_end": 38.67900000000001,
+    "fleet_sum": 30057.560000000252,
+    "late_cancelled": 32,
+    "no_shipping_turns": 50,
+    "ordered_ships": 56.0,
+    "orders_private": 22,
+    "orders_state": 34,
+    "owner_injected": 77715205014,
+    "population": 37096848,
+    "real_gdp": 28382658738.660023,
+    "refused_private_turns": 166,
+    "refused_state_turns": 28,
+    "seized_private": 1,
+    "seized_state": 0,
+    "ship_short_turns": 2166,
+    "turns": 500,
+    "working_lent": 1183236928784,
+    "working_loans": 21177
+   },
+   "turns": 500
+  },
+  "plan-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 4,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 27,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7144966,
+     "gdp": 9688652186,
+     "output.real": 8612518566.316,
+     "t": 1
+    },
+    {
+     "employed": 9118606,
+     "gdp": 10349025777,
+     "output.real": 8368966612.107,
+     "t": 12
+    },
+    {
+     "employed": 10526043,
+     "gdp": 12024789904,
+     "output.real": 10614555972.516996,
+     "t": 24
+    },
+    {
+     "employed": 11341388,
+     "gdp": 13467837112,
+     "output.real": 12783452058.427002,
+     "t": 36
+    },
+    {
+     "employed": 11865522,
+     "gdp": 14789178766,
+     "output.real": 14376032558.838,
+     "t": 48
+    },
+    {
+     "employed": 12097682,
+     "gdp": 16315657537,
+     "output.real": 15738554395.118998,
+     "t": 60
+    },
+    {
+     "employed": 12212157,
+     "gdp": 16932344440,
+     "output.real": 16240859490.836,
+     "t": 72
+    },
+    {
+     "employed": 12266339,
+     "gdp": 17698887217,
+     "output.real": 17014205286.192999,
+     "t": 84
+    },
+    {
+     "employed": 12450864,
+     "gdp": 18925380583,
+     "output.real": 18195682139.648006,
+     "t": 96
+    },
+    {
+     "employed": 12546295,
+     "gdp": 19900437941,
+     "output.real": 18851620511.659004,
+     "t": 108
+    },
+    {
+     "employed": 12705873,
+     "gdp": 21465123959,
+     "output.real": 20253951507.729,
+     "t": 120
+    },
+    {
+     "employed": 12775924,
+     "gdp": 22337267146,
+     "output.real": 20831956174.64201,
+     "t": 132
+    },
+    {
+     "employed": 12838524,
+     "gdp": 22796218213,
+     "output.real": 20812075264.676,
+     "t": 144
+    },
+    {
+     "employed": 13016504,
+     "gdp": 24434201177,
+     "output.real": 21936261327.17201,
+     "t": 156
+    },
+    {
+     "employed": 13129457,
+     "gdp": 25182275905,
+     "output.real": 22275727485.253006,
+     "t": 168
+    },
+    {
+     "employed": 13118558,
+     "gdp": 26504209225,
+     "output.real": 22920645546.528008,
+     "t": 180
+    },
+    {
+     "employed": 13229526,
+     "gdp": 27459947031,
+     "output.real": 23261394763.457,
+     "t": 192
+    },
+    {
+     "employed": 13206269,
+     "gdp": 27681283808,
+     "output.real": 22827931876.667,
+     "t": 204
+    },
+    {
+     "employed": 13340557,
+     "gdp": 29071453201,
+     "output.real": 23477654649.16401,
+     "t": 216
+    },
+    {
+     "employed": 13343806,
+     "gdp": 29697722079,
+     "output.real": 23084442363.065,
+     "t": 228
+    },
+    {
+     "employed": 13414503,
+     "gdp": 30247063716,
+     "output.real": 22582560630.395,
+     "t": 240
+    },
+    {
+     "employed": 13672548,
+     "gdp": 31059132921,
+     "output.real": 23012352524.611,
+     "t": 252
+    },
+    {
+     "employed": 13738868,
+     "gdp": 32023127305,
+     "output.real": 23254654665.257,
+     "t": 264
+    },
+    {
+     "employed": 13867027,
+     "gdp": 32180644502,
+     "output.real": 23212803803.429005,
+     "t": 276
+    },
+    {
+     "employed": 14126747,
+     "gdp": 32616343339,
+     "output.real": 23304342145.155003,
+     "t": 288
+    },
+    {
+     "employed": 14089022,
+     "gdp": 32765776672,
+     "output.real": 23078576877.757004,
+     "t": 300
+    },
+    {
+     "employed": 14169398,
+     "gdp": 33476054382,
+     "output.real": 23792468319.043995,
+     "t": 312
+    },
+    {
+     "employed": 14370886,
+     "gdp": 33674615496,
+     "output.real": 24084961014.768997,
+     "t": 324
+    },
+    {
+     "employed": 14388526,
+     "gdp": 33806863048,
+     "output.real": 23791292776.709007,
+     "t": 336
+    },
+    {
+     "employed": 14514652,
+     "gdp": 34143339306,
+     "output.real": 24178026445.99101,
+     "t": 348
+    },
+    {
+     "employed": 14727536,
+     "gdp": 35215531157,
+     "output.real": 24616828432.35,
+     "t": 360
+    },
+    {
+     "employed": 14927658,
+     "gdp": 36987606602,
+     "output.real": 25276871063.240997,
+     "t": 372
+    },
+    {
+     "employed": 15232016,
+     "gdp": 37646018484,
+     "output.real": 26544172337.48501,
+     "t": 384
+    },
+    {
+     "employed": 15365774,
+     "gdp": 38562622670,
+     "output.real": 26012945503.269,
+     "t": 396
+    },
+    {
+     "employed": 15054478,
+     "gdp": 35274755129,
+     "output.real": 24675769981.250996,
+     "t": 408
+    },
+    {
+     "employed": 15393668,
+     "gdp": 36922399354,
+     "output.real": 26536300146.762,
+     "t": 420
+    },
+    {
+     "employed": 15640038,
+     "gdp": 37863687965,
+     "output.real": 26778717760.843,
+     "t": 432
+    },
+    {
+     "employed": 15473653,
+     "gdp": 36238699124,
+     "output.real": 25980521165.215004,
+     "t": 444
+    },
+    {
+     "employed": 15967066,
+     "gdp": 38989340096,
+     "output.real": 27866344357.062004,
+     "t": 456
+    },
+    {
+     "employed": 15904174,
+     "gdp": 38791733779,
+     "output.real": 27093923020.515,
+     "t": 468
+    },
+    {
+     "employed": 16029488,
+     "gdp": 39648473900,
+     "output.real": 27764396109.162987,
+     "t": 480
+    },
+    {
+     "employed": 16301873,
+     "gdp": 40771867316,
+     "output.real": 28461926530.102,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "f40c2afa5e914d99026e4a8f08e30c81039d5fba5e0ebbc589b985cd30718168",
+   "from": "sf-on-full-plan-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 137.87491905483566,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.9998856319808538,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 27.0,
+    "fleet_end": 48.315,
+    "fleet_sum": 31973.96099999989,
+    "late_cancelled": 25,
+    "no_shipping_turns": 0,
+    "ordered_ships": 56.0,
+    "orders_private": 12,
+    "orders_state": 44,
+    "owner_injected": 59209253347,
+    "population": 36826523,
+    "real_gdp": 28605040047.753063,
+    "refused_private_turns": 90,
+    "refused_state_turns": 45,
+    "seized_private": 2,
+    "seized_state": 0,
+    "ship_short_turns": 1807,
+    "turns": 500,
+    "working_lent": 1934244032525,
+    "working_loans": 24272
+   },
+   "turns": 500
+  },
+  "plan-s3": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 1,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 31,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7185080,
+     "gdp": 9639345122,
+     "output.real": 8552944091.056002,
+     "t": 1
+    },
+    {
+     "employed": 9242834,
+     "gdp": 10384752116,
+     "output.real": 8216799411.996999,
+     "t": 12
+    },
+    {
+     "employed": 10591940,
+     "gdp": 12588969383,
+     "output.real": 11223714306.948002,
+     "t": 24
+    },
+    {
+     "employed": 11524728,
+     "gdp": 14345422737,
+     "output.real": 13633067860.665003,
+     "t": 36
+    },
+    {
+     "employed": 12055378,
+     "gdp": 15781992833,
+     "output.real": 15182425395.203003,
+     "t": 48
+    },
+    {
+     "employed": 12077599,
+     "gdp": 16127971257,
+     "output.real": 15397436944.209002,
+     "t": 60
+    },
+    {
+     "employed": 12275639,
+     "gdp": 17280604122,
+     "output.real": 16471969442.921,
+     "t": 72
+    },
+    {
+     "employed": 12404834,
+     "gdp": 18494647268,
+     "output.real": 17264417813.140003,
+     "t": 84
+    },
+    {
+     "employed": 12541085,
+     "gdp": 19986897015,
+     "output.real": 18243297583.065,
+     "t": 96
+    },
+    {
+     "employed": 12642969,
+     "gdp": 21257098722,
+     "output.real": 19134901559.123997,
+     "t": 108
+    },
+    {
+     "employed": 12785900,
+     "gdp": 22595692535,
+     "output.real": 19831202740.744995,
+     "t": 120
+    },
+    {
+     "employed": 12865639,
+     "gdp": 23232112419,
+     "output.real": 19732120884.404,
+     "t": 132
+    },
+    {
+     "employed": 12898901,
+     "gdp": 25251986497,
+     "output.real": 21020860139.200996,
+     "t": 144
+    },
+    {
+     "employed": 13049256,
+     "gdp": 26152931522,
+     "output.real": 21734981035.626995,
+     "t": 156
+    },
+    {
+     "employed": 13140677,
+     "gdp": 27488572236,
+     "output.real": 22057300227.967007,
+     "t": 168
+    },
+    {
+     "employed": 13241530,
+     "gdp": 28652249543,
+     "output.real": 22747009931.79799,
+     "t": 180
+    },
+    {
+     "employed": 13338271,
+     "gdp": 29992419045,
+     "output.real": 23161179014.227005,
+     "t": 192
+    },
+    {
+     "employed": 13443453,
+     "gdp": 31393012064,
+     "output.real": 23750313272.902008,
+     "t": 204
+    },
+    {
+     "employed": 13372369,
+     "gdp": 31897375027,
+     "output.real": 23091786510.923004,
+     "t": 216
+    },
+    {
+     "employed": 13422219,
+     "gdp": 31088483873,
+     "output.real": 22577512700.38,
+     "t": 228
+    },
+    {
+     "employed": 13325362,
+     "gdp": 31274044965,
+     "output.real": 21955638678.998005,
+     "t": 240
+    },
+    {
+     "employed": 13531200,
+     "gdp": 32903990884,
+     "output.real": 22452745342.159992,
+     "t": 252
+    },
+    {
+     "employed": 13732260,
+     "gdp": 33719429385,
+     "output.real": 23063184109.98199,
+     "t": 264
+    },
+    {
+     "employed": 13934374,
+     "gdp": 34834917497,
+     "output.real": 23487532163.127,
+     "t": 276
+    },
+    {
+     "employed": 13950590,
+     "gdp": 34854643804,
+     "output.real": 22780312814.294003,
+     "t": 288
+    },
+    {
+     "employed": 14218755,
+     "gdp": 36471169902,
+     "output.real": 23725308257.374004,
+     "t": 300
+    },
+    {
+     "employed": 14535814,
+     "gdp": 37092643571,
+     "output.real": 24204716504.32099,
+     "t": 312
+    },
+    {
+     "employed": 14279028,
+     "gdp": 36553927044,
+     "output.real": 24203577599.526997,
+     "t": 324
+    },
+    {
+     "employed": 14476126,
+     "gdp": 36491387799,
+     "output.real": 24147172936.738003,
+     "t": 336
+    },
+    {
+     "employed": 14565370,
+     "gdp": 36905426412,
+     "output.real": 24558960080.522003,
+     "t": 348
+    },
+    {
+     "employed": 14604829,
+     "gdp": 37751867753,
+     "output.real": 24804934661.434006,
+     "t": 360
+    },
+    {
+     "employed": 14733919,
+     "gdp": 38545069358,
+     "output.real": 24504244903.702995,
+     "t": 372
+    },
+    {
+     "employed": 14831213,
+     "gdp": 38526327256,
+     "output.real": 24880703498.756004,
+     "t": 384
+    },
+    {
+     "employed": 14756744,
+     "gdp": 38450352968,
+     "output.real": 23761896629.949,
+     "t": 396
+    },
+    {
+     "employed": 15049270,
+     "gdp": 40004593965,
+     "output.real": 25352584801.857002,
+     "t": 408
+    },
+    {
+     "employed": 15287786,
+     "gdp": 39906504791,
+     "output.real": 25305594821.755,
+     "t": 420
+    },
+    {
+     "employed": 15321673,
+     "gdp": 40408267351,
+     "output.real": 25764205195.45799,
+     "t": 432
+    },
+    {
+     "employed": 15545188,
+     "gdp": 42097898505,
+     "output.real": 26762286734.222,
+     "t": 444
+    },
+    {
+     "employed": 15881465,
+     "gdp": 41761784071,
+     "output.real": 26134922604.289993,
+     "t": 456
+    },
+    {
+     "employed": 15849341,
+     "gdp": 41867154901,
+     "output.real": 25978862254.455,
+     "t": 468
+    },
+    {
+     "employed": 16126398,
+     "gdp": 42674785243,
+     "output.real": 26293445099.982998,
+     "t": 480
+    },
+    {
+     "employed": 16190301,
+     "gdp": 43062324074,
+     "output.real": 26190784420.951,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "da5142933c865c0e57f2b15ddfd387162160a62547b6c81f74b24813be7fb107",
+   "from": "sf-on-full-plan-s3",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "3",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 151.1002828877202,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 24.0,
+    "fleet_end": 39.236000000000004,
+    "fleet_sum": 31559.93400000011,
+    "late_cancelled": 6,
+    "no_shipping_turns": 196,
+    "ordered_ships": 30.0,
+    "orders_private": 11,
+    "orders_state": 19,
+    "owner_injected": 59126429904,
+    "population": 36733640,
+    "real_gdp": 28311497811.421734,
+    "refused_private_turns": 103,
+    "refused_state_turns": 17,
+    "seized_private": 2,
+    "seized_state": 0,
+    "ship_short_turns": 959,
+    "turns": 500,
+    "working_lent": 2084021778251,
+    "working_loans": 23117
+   },
+   "turns": 500
+  },
+  "plan-s4": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 2,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 34,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 7125598,
+     "gdp": 9565922894,
+     "output.real": 8475157947.141997,
+     "t": 1
+    },
+    {
+     "employed": 9358952,
+     "gdp": 10417330433,
+     "output.real": 8300065315.448,
+     "t": 12
+    },
+    {
+     "employed": 10684810,
+     "gdp": 12581231547,
+     "output.real": 11112024429.53,
+     "t": 24
+    },
+    {
+     "employed": 11501654,
+     "gdp": 14263854228,
+     "output.real": 13381237653.935001,
+     "t": 36
+    },
+    {
+     "employed": 11980141,
+     "gdp": 15478031800,
+     "output.real": 14490693494.262003,
+     "t": 48
+    },
+    {
+     "employed": 12207857,
+     "gdp": 16528101504,
+     "output.real": 15296274659.839,
+     "t": 60
+    },
+    {
+     "employed": 12243153,
+     "gdp": 17670454621,
+     "output.real": 16371293169.217,
+     "t": 72
+    },
+    {
+     "employed": 12197023,
+     "gdp": 18726551200,
+     "output.real": 17007938581.405,
+     "t": 84
+    },
+    {
+     "employed": 12445013,
+     "gdp": 20128981759,
+     "output.real": 18243051871.393,
+     "t": 96
+    },
+    {
+     "employed": 12509122,
+     "gdp": 20728445843,
+     "output.real": 18645290184.614002,
+     "t": 108
+    },
+    {
+     "employed": 12626452,
+     "gdp": 21884168971,
+     "output.real": 19450215719.206,
+     "t": 120
+    },
+    {
+     "employed": 12805706,
+     "gdp": 23278177282,
+     "output.real": 20110056203.06,
+     "t": 132
+    },
+    {
+     "employed": 12901299,
+     "gdp": 24575449956,
+     "output.real": 21189758962.602,
+     "t": 144
+    },
+    {
+     "employed": 12910605,
+     "gdp": 25671611209,
+     "output.real": 21636465826.408,
+     "t": 156
+    },
+    {
+     "employed": 13087867,
+     "gdp": 25976217497,
+     "output.real": 21676897977.603,
+     "t": 168
+    },
+    {
+     "employed": 13125349,
+     "gdp": 27889130598,
+     "output.real": 22626080920.204,
+     "t": 180
+    },
+    {
+     "employed": 13246582,
+     "gdp": 28166110549,
+     "output.real": 22372385400.435,
+     "t": 192
+    },
+    {
+     "employed": 13314679,
+     "gdp": 29713798942,
+     "output.real": 23639914694.732006,
+     "t": 204
+    },
+    {
+     "employed": 13389221,
+     "gdp": 30830360003,
+     "output.real": 23922005996.669003,
+     "t": 216
+    },
+    {
+     "employed": 13415787,
+     "gdp": 31478592506,
+     "output.real": 23802922930.815998,
+     "t": 228
+    },
+    {
+     "employed": 13509207,
+     "gdp": 31849330198,
+     "output.real": 22570663738.878998,
+     "t": 240
+    },
+    {
+     "employed": 13699023,
+     "gdp": 33646985378,
+     "output.real": 23631891832.309002,
+     "t": 252
+    },
+    {
+     "employed": 13701893,
+     "gdp": 32329627454,
+     "output.real": 22499336354.010994,
+     "t": 264
+    },
+    {
+     "employed": 13902439,
+     "gdp": 33034703139,
+     "output.real": 22788843829.621006,
+     "t": 276
+    },
+    {
+     "employed": 14006395,
+     "gdp": 34406476077,
+     "output.real": 22887536285.493996,
+     "t": 288
+    },
+    {
+     "employed": 14093085,
+     "gdp": 32393818134,
+     "output.real": 22410720806.635,
+     "t": 300
+    },
+    {
+     "employed": 14470117,
+     "gdp": 34310028868,
+     "output.real": 23677443304.967003,
+     "t": 312
+    },
+    {
+     "employed": 14388652,
+     "gdp": 34312068579,
+     "output.real": 23442793086.399,
+     "t": 324
+    },
+    {
+     "employed": 14625783,
+     "gdp": 35009568219,
+     "output.real": 23422353259.46,
+     "t": 336
+    },
+    {
+     "employed": 14515737,
+     "gdp": 34425480916,
+     "output.real": 23519133016.605003,
+     "t": 348
+    },
+    {
+     "employed": 14797668,
+     "gdp": 35627823410,
+     "output.real": 24700991755.069008,
+     "t": 360
+    },
+    {
+     "employed": 14824396,
+     "gdp": 36081753167,
+     "output.real": 24965597997.729996,
+     "t": 372
+    },
+    {
+     "employed": 14890416,
+     "gdp": 35875421624,
+     "output.real": 24291277043.035007,
+     "t": 384
+    },
+    {
+     "employed": 15342393,
+     "gdp": 38379122150,
+     "output.real": 26483297002.319,
+     "t": 396
+    },
+    {
+     "employed": 15595821,
+     "gdp": 39642806471,
+     "output.real": 27322250407.075996,
+     "t": 408
+    },
+    {
+     "employed": 15579526,
+     "gdp": 39010513049,
+     "output.real": 26715709756.385998,
+     "t": 420
+    },
+    {
+     "employed": 15724466,
+     "gdp": 38325379260,
+     "output.real": 25936816683.31801,
+     "t": 432
+    },
+    {
+     "employed": 15643897,
+     "gdp": 38602891813,
+     "output.real": 26083868471.527996,
+     "t": 444
+    },
+    {
+     "employed": 16047978,
+     "gdp": 39536745621,
+     "output.real": 26461060078.779995,
+     "t": 456
+    },
+    {
+     "employed": 16129212,
+     "gdp": 39869229510,
+     "output.real": 27320195289.291004,
+     "t": 468
+    },
+    {
+     "employed": 16094143,
+     "gdp": 40044833394,
+     "output.real": 27109369404.524994,
+     "t": 480
+    },
+    {
+     "employed": 16558271,
+     "gdp": 41363585436,
+     "output.real": 28061765018.465996,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "428a10f98cfdb04defa69af091ac81c63b05e96e7cdd0a0180d44a9d1e18ab10",
+   "from": "sf-on-full-plan-s4",
+   "ships": {
+    "args": [
+     "--scenario",
+     "plan",
+     "--seed",
+     "4",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 139.30690339649863,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.9999956322910575,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 13.0,
+    "fleet_end": 41.991,
+    "fleet_sum": 31277.65999999994,
+    "late_cancelled": 9,
+    "no_shipping_turns": 0,
+    "ordered_ships": 28.0,
+    "orders_private": 8,
+    "orders_state": 20,
+    "owner_injected": 46437273596,
+    "population": 37340081,
+    "real_gdp": 28836844972.2974,
+    "refused_private_turns": 33,
+    "refused_state_turns": 29,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 360,
+    "turns": 500,
+    "working_lent": 1038220141159,
+    "working_loans": 14911
+   },
+   "turns": 500
+  },
+  "small-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 4,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 540698,
+     "gdp": 752234008,
+     "output.real": 672555487.038,
+     "t": 1
+    },
+    {
+     "employed": 725442,
+     "gdp": 822628071,
+     "output.real": 670389440.444,
+     "t": 12
+    },
+    {
+     "employed": 834943,
+     "gdp": 1059131643,
+     "output.real": 977831037.394,
+     "t": 24
+    },
+    {
+     "employed": 864802,
+     "gdp": 1045162711,
+     "output.real": 1094953850.139,
+     "t": 36
+    },
+    {
+     "employed": 952098,
+     "gdp": 1216310496,
+     "output.real": 1299715743.782,
+     "t": 48
+    },
+    {
+     "employed": 983217,
+     "gdp": 1408841376,
+     "output.real": 1455802695.406,
+     "t": 60
+    },
+    {
+     "employed": 983498,
+     "gdp": 1428253011,
+     "output.real": 1504900317.3639998,
+     "t": 72
+    },
+    {
+     "employed": 965321,
+     "gdp": 1695622592,
+     "output.real": 1704092801.752,
+     "t": 84
+    },
+    {
+     "employed": 991875,
+     "gdp": 1835304635,
+     "output.real": 1711126739.1139998,
+     "t": 96
+    },
+    {
+     "employed": 989496,
+     "gdp": 1903534349,
+     "output.real": 1790762533.814,
+     "t": 108
+    },
+    {
+     "employed": 1005366,
+     "gdp": 1960068282,
+     "output.real": 1622508562.1839998,
+     "t": 120
+    },
+    {
+     "employed": 1021549,
+     "gdp": 1994314328,
+     "output.real": 1630577230.8899999,
+     "t": 132
+    },
+    {
+     "employed": 1036196,
+     "gdp": 2165349906,
+     "output.real": 1772370832.882,
+     "t": 144
+    },
+    {
+     "employed": 1041553,
+     "gdp": 2247366862,
+     "output.real": 1632557617.7319999,
+     "t": 156
+    },
+    {
+     "employed": 1046092,
+     "gdp": 2450760316,
+     "output.real": 1839039540.8379998,
+     "t": 168
+    },
+    {
+     "employed": 1053576,
+     "gdp": 2663933732,
+     "output.real": 1947908654.2979999,
+     "t": 180
+    },
+    {
+     "employed": 1057991,
+     "gdp": 2772629157,
+     "output.real": 1915055584.2059999,
+     "t": 192
+    },
+    {
+     "employed": 1054856,
+     "gdp": 2880761954,
+     "output.real": 1911853211.112,
+     "t": 204
+    },
+    {
+     "employed": 1054501,
+     "gdp": 2960785949,
+     "output.real": 1773839776.1759999,
+     "t": 216
+    },
+    {
+     "employed": 1077424,
+     "gdp": 3197934056,
+     "output.real": 1802701205.23,
+     "t": 228
+    },
+    {
+     "employed": 1058456,
+     "gdp": 3330929278,
+     "output.real": 1732979189.842,
+     "t": 240
+    },
+    {
+     "employed": 1065514,
+     "gdp": 3146549735,
+     "output.real": 1696319743.646,
+     "t": 252
+    },
+    {
+     "employed": 1115385,
+     "gdp": 3372043007,
+     "output.real": 1854109948.974,
+     "t": 264
+    },
+    {
+     "employed": 1115817,
+     "gdp": 3455123363,
+     "output.real": 1943055251.384,
+     "t": 276
+    },
+    {
+     "employed": 1109838,
+     "gdp": 3414229785,
+     "output.real": 1724324732.54,
+     "t": 288
+    },
+    {
+     "employed": 1138347,
+     "gdp": 3559167050,
+     "output.real": 2041181790.192,
+     "t": 300
+    },
+    {
+     "employed": 1107646,
+     "gdp": 3476757747,
+     "output.real": 1840259341.5770001,
+     "t": 312
+    },
+    {
+     "employed": 1125451,
+     "gdp": 3715030594,
+     "output.real": 1951380673.059,
+     "t": 324
+    },
+    {
+     "employed": 1151257,
+     "gdp": 3620261200,
+     "output.real": 2002926785.724,
+     "t": 336
+    },
+    {
+     "employed": 1109486,
+     "gdp": 3378672439,
+     "output.real": 1792675506.221,
+     "t": 348
+    },
+    {
+     "employed": 1157837,
+     "gdp": 3623310503,
+     "output.real": 1883745669.932,
+     "t": 360
+    },
+    {
+     "employed": 1117050,
+     "gdp": 3545542380,
+     "output.real": 1939032432.434,
+     "t": 372
+    },
+    {
+     "employed": 1124010,
+     "gdp": 3501530178,
+     "output.real": 1850434283.342,
+     "t": 384
+    },
+    {
+     "employed": 1209949,
+     "gdp": 3971148241,
+     "output.real": 2142471530.998,
+     "t": 396
+    },
+    {
+     "employed": 1213911,
+     "gdp": 3939059150,
+     "output.real": 2141077616.6620002,
+     "t": 408
+    },
+    {
+     "employed": 1084000,
+     "gdp": 3245005455,
+     "output.real": 1552853563.791,
+     "t": 420
+    },
+    {
+     "employed": 1218683,
+     "gdp": 3982032784,
+     "output.real": 2239911060.1,
+     "t": 432
+    },
+    {
+     "employed": 1230101,
+     "gdp": 3935413366,
+     "output.real": 2150771569.9709997,
+     "t": 444
+    },
+    {
+     "employed": 1233980,
+     "gdp": 3968667213,
+     "output.real": 2203778617.1670003,
+     "t": 456
+    },
+    {
+     "employed": 1205677,
+     "gdp": 3858647810,
+     "output.real": 2115675112.547,
+     "t": 468
+    },
+    {
+     "employed": 1268677,
+     "gdp": 4387056355,
+     "output.real": 2460368022.9849997,
+     "t": 480
+    },
+    {
+     "employed": 1198794,
+     "gdp": 3869529512,
+     "output.real": 2151047773.298,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 1,
+    "unknown": 0
+   },
+   "digest": "67a17a0a62b386fcff5849f4c83c7663d1439da360dffd3c5ecf85609ffe7dcf",
+   "from": "sf-on-full-small-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "1",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 171.81670986227428,
+    "defaulted": 1,
+    "defaulted_paid_share": 0.9999828645610183,
+    "defaulted_ships": 1.0,
+    "delivered_ships": 4.0,
+    "fleet_end": 4.388,
+    "fleet_sum": 2035.1930000000023,
+    "late_cancelled": 3,
+    "no_shipping_turns": 0,
+    "ordered_ships": 8.0,
+    "orders_private": 3,
+    "orders_state": 5,
+    "owner_injected": 2305996401,
+    "population": 2857109,
+    "real_gdp": 2339881776.5751686,
+    "refused_private_turns": 0,
+    "refused_state_turns": 4,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 324,
+    "turns": 500,
+    "working_lent": 31413196794,
+    "working_loans": 642
+   },
+   "turns": 500
+  },
+  "small-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 4,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 526149,
+     "gdp": 721741137,
+     "output.real": 636628875.704,
+     "t": 1
+    },
+    {
+     "employed": 680301,
+     "gdp": 764355933,
+     "output.real": 631053261.072,
+     "t": 12
+    },
+    {
+     "employed": 824496,
+     "gdp": 1018589559,
+     "output.real": 922803348.244,
+     "t": 24
+    },
+    {
+     "employed": 906512,
+     "gdp": 1143977897,
+     "output.real": 1092560956.362,
+     "t": 36
+    },
+    {
+     "employed": 956670,
+     "gdp": 1234923793,
+     "output.real": 1206026525.6799998,
+     "t": 48
+    },
+    {
+     "employed": 944387,
+     "gdp": 1326963126,
+     "output.real": 1305901402.352,
+     "t": 60
+    },
+    {
+     "employed": 953610,
+     "gdp": 1504586011,
+     "output.real": 1434415388.588,
+     "t": 72
+    },
+    {
+     "employed": 969399,
+     "gdp": 1546159092,
+     "output.real": 1456002853.4680002,
+     "t": 84
+    },
+    {
+     "employed": 1008183,
+     "gdp": 1624392525,
+     "output.real": 1516614240.4620001,
+     "t": 96
+    },
+    {
+     "employed": 1015247,
+     "gdp": 1732898995,
+     "output.real": 1547416021.314,
+     "t": 108
+    },
+    {
+     "employed": 1006182,
+     "gdp": 1798696011,
+     "output.real": 1632390106.5740001,
+     "t": 120
+    },
+    {
+     "employed": 1031809,
+     "gdp": 1950508617,
+     "output.real": 1620628415.356,
+     "t": 132
+    },
+    {
+     "employed": 1048411,
+     "gdp": 2244613740,
+     "output.real": 1884972256.094,
+     "t": 144
+    },
+    {
+     "employed": 1056351,
+     "gdp": 2212001857,
+     "output.real": 1691635276.08,
+     "t": 156
+    },
+    {
+     "employed": 1063053,
+     "gdp": 2327688946,
+     "output.real": 1828392096.9999998,
+     "t": 168
+    },
+    {
+     "employed": 1056316,
+     "gdp": 2083134512,
+     "output.real": 1658119048.206,
+     "t": 180
+    },
+    {
+     "employed": 1073850,
+     "gdp": 2319442095,
+     "output.real": 1748102851.03,
+     "t": 192
+    },
+    {
+     "employed": 1085387,
+     "gdp": 2497486256,
+     "output.real": 1871313805.93,
+     "t": 204
+    },
+    {
+     "employed": 1089160,
+     "gdp": 2592799600,
+     "output.real": 1838889788.508,
+     "t": 216
+    },
+    {
+     "employed": 1053070,
+     "gdp": 2402619168,
+     "output.real": 1586263187.776,
+     "t": 228
+    },
+    {
+     "employed": 1033879,
+     "gdp": 2391802900,
+     "output.real": 1564442458.492,
+     "t": 240
+    },
+    {
+     "employed": 1027997,
+     "gdp": 2721610178,
+     "output.real": 1648594071.724,
+     "t": 252
+    },
+    {
+     "employed": 1103843,
+     "gdp": 2788704460,
+     "output.real": 1703360386.304,
+     "t": 264
+    },
+    {
+     "employed": 1106354,
+     "gdp": 2655522612,
+     "output.real": 1666811035.584,
+     "t": 276
+    },
+    {
+     "employed": 1152203,
+     "gdp": 3114912087,
+     "output.real": 1901773055.672,
+     "t": 288
+    },
+    {
+     "employed": 1151849,
+     "gdp": 3028604369,
+     "output.real": 1808250290.697,
+     "t": 300
+    },
+    {
+     "employed": 1174555,
+     "gdp": 3176499392,
+     "output.real": 1904661294.1079998,
+     "t": 312
+    },
+    {
+     "employed": 1202339,
+     "gdp": 2950090856,
+     "output.real": 1799926718.8760002,
+     "t": 324
+    },
+    {
+     "employed": 1158277,
+     "gdp": 3021619506,
+     "output.real": 1836691641.5239997,
+     "t": 336
+    },
+    {
+     "employed": 1216270,
+     "gdp": 3243365494,
+     "output.real": 1905454644.5640001,
+     "t": 348
+    },
+    {
+     "employed": 1154287,
+     "gdp": 2994470766,
+     "output.real": 1797733690.3040001,
+     "t": 360
+    },
+    {
+     "employed": 1203235,
+     "gdp": 3349215885,
+     "output.real": 1901584472.94,
+     "t": 372
+    },
+    {
+     "employed": 1203727,
+     "gdp": 3179322627,
+     "output.real": 1912325250.42,
+     "t": 384
+    },
+    {
+     "employed": 1163470,
+     "gdp": 3042282724,
+     "output.real": 1732142284.868,
+     "t": 396
+    },
+    {
+     "employed": 1194884,
+     "gdp": 3218253129,
+     "output.real": 1879844363.4559999,
+     "t": 408
+    },
+    {
+     "employed": 1234728,
+     "gdp": 3499647455,
+     "output.real": 2030680012.008,
+     "t": 420
+    },
+    {
+     "employed": 1291067,
+     "gdp": 3633255733,
+     "output.real": 2087364371.068,
+     "t": 432
+    },
+    {
+     "employed": 1300474,
+     "gdp": 3459979880,
+     "output.real": 2028125548.972,
+     "t": 444
+    },
+    {
+     "employed": 1289077,
+     "gdp": 3419160677,
+     "output.real": 1951778222.8600001,
+     "t": 456
+    },
+    {
+     "employed": 1331078,
+     "gdp": 3746405419,
+     "output.real": 2312640245.204,
+     "t": 468
+    },
+    {
+     "employed": 1325793,
+     "gdp": 3838435698,
+     "output.real": 2233240870.5880003,
+     "t": 480
+    },
+    {
+     "employed": 1312652,
+     "gdp": 3497776584,
+     "output.real": 2042956730.0,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "064321063313a7c96f52c46b539cd7ebf6085c8ef664c11fe3f086412b487095",
+   "from": "sf-on-full-small-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "2",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 167.8049651353517,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 1731.0,
+    "late_cancelled": 24,
+    "no_shipping_turns": 0,
+    "ordered_ships": 25.0,
+    "orders_private": 16,
+    "orders_state": 9,
+    "owner_injected": 883069942,
+    "population": 3037270,
+    "real_gdp": 2184883981.2474217,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 681,
+    "turns": 500,
+    "working_lent": 18956218580,
+    "working_loans": 712
+   },
+   "turns": 500
+  },
+  "small-s3": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 3,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 576698,
+     "gdp": 776051145,
+     "output.real": 687684048.3199999,
+     "t": 1
+    },
+    {
+     "employed": 757008,
+     "gdp": 810302008,
+     "output.real": 626299590.5320001,
+     "t": 12
+    },
+    {
+     "employed": 843934,
+     "gdp": 1048944389,
+     "output.real": 961772564.736,
+     "t": 24
+    },
+    {
+     "employed": 945203,
+     "gdp": 1225803683,
+     "output.real": 1124562829.164,
+     "t": 36
+    },
+    {
+     "employed": 967188,
+     "gdp": 1243307425,
+     "output.real": 1199641447.4520001,
+     "t": 48
+    },
+    {
+     "employed": 995130,
+     "gdp": 1457278904,
+     "output.real": 1336494571.8839998,
+     "t": 60
+    },
+    {
+     "employed": 1003826,
+     "gdp": 1465146041,
+     "output.real": 1349296962.564,
+     "t": 72
+    },
+    {
+     "employed": 1011916,
+     "gdp": 1537344157,
+     "output.real": 1434364079.328,
+     "t": 84
+    },
+    {
+     "employed": 1020367,
+     "gdp": 1650466825,
+     "output.real": 1401865026.0920002,
+     "t": 96
+    },
+    {
+     "employed": 1030390,
+     "gdp": 1771807951,
+     "output.real": 1482042435.272,
+     "t": 108
+    },
+    {
+     "employed": 1030487,
+     "gdp": 1895626866,
+     "output.real": 1465550839.81,
+     "t": 120
+    },
+    {
+     "employed": 1048507,
+     "gdp": 2143997237,
+     "output.real": 1649223802.078,
+     "t": 132
+    },
+    {
+     "employed": 1045519,
+     "gdp": 2062158695,
+     "output.real": 1533426964.976,
+     "t": 144
+    },
+    {
+     "employed": 1066032,
+     "gdp": 2261645712,
+     "output.real": 1681662336.208,
+     "t": 156
+    },
+    {
+     "employed": 1076483,
+     "gdp": 2090065065,
+     "output.real": 1522706376.096,
+     "t": 168
+    },
+    {
+     "employed": 1067254,
+     "gdp": 2455575826,
+     "output.real": 1670818952.192,
+     "t": 180
+    },
+    {
+     "employed": 1079041,
+     "gdp": 2659960138,
+     "output.real": 1812753477.3079998,
+     "t": 192
+    },
+    {
+     "employed": 1095268,
+     "gdp": 2831869199,
+     "output.real": 1818931607.782,
+     "t": 204
+    },
+    {
+     "employed": 1110640,
+     "gdp": 2873018344,
+     "output.real": 1879023644.06,
+     "t": 216
+    },
+    {
+     "employed": 1084749,
+     "gdp": 2771207951,
+     "output.real": 1810036938.0679998,
+     "t": 228
+    },
+    {
+     "employed": 1073342,
+     "gdp": 2623799781,
+     "output.real": 1645378081.1759999,
+     "t": 240
+    },
+    {
+     "employed": 1102631,
+     "gdp": 2742839568,
+     "output.real": 1656123622.0279999,
+     "t": 252
+    },
+    {
+     "employed": 1156485,
+     "gdp": 3001534465,
+     "output.real": 1803177179.196,
+     "t": 264
+    },
+    {
+     "employed": 1150149,
+     "gdp": 2940108172,
+     "output.real": 1752085212.175,
+     "t": 276
+    },
+    {
+     "employed": 1166727,
+     "gdp": 2965150793,
+     "output.real": 1726990029.448,
+     "t": 288
+    },
+    {
+     "employed": 1182591,
+     "gdp": 3013364641,
+     "output.real": 1932322477.239,
+     "t": 300
+    },
+    {
+     "employed": 1172627,
+     "gdp": 3053738949,
+     "output.real": 1876209109.672,
+     "t": 312
+    },
+    {
+     "employed": 1193146,
+     "gdp": 3023697097,
+     "output.real": 1843377179.14,
+     "t": 324
+    },
+    {
+     "employed": 1135888,
+     "gdp": 2841448895,
+     "output.real": 1791780804.86,
+     "t": 336
+    },
+    {
+     "employed": 1150028,
+     "gdp": 2894966713,
+     "output.real": 1760249158.8600001,
+     "t": 348
+    },
+    {
+     "employed": 1189300,
+     "gdp": 3277974160,
+     "output.real": 1908924370.028,
+     "t": 360
+    },
+    {
+     "employed": 1239441,
+     "gdp": 3342276660,
+     "output.real": 1953285575.5040002,
+     "t": 372
+    },
+    {
+     "employed": 1239734,
+     "gdp": 3331016353,
+     "output.real": 1979740023.468,
+     "t": 384
+    },
+    {
+     "employed": 1167886,
+     "gdp": 3005300762,
+     "output.real": 1824911589.676,
+     "t": 396
+    },
+    {
+     "employed": 1200694,
+     "gdp": 3208576422,
+     "output.real": 1937095369.3439999,
+     "t": 408
+    },
+    {
+     "employed": 1222019,
+     "gdp": 3245928623,
+     "output.real": 1992848449.1559997,
+     "t": 420
+    },
+    {
+     "employed": 1290317,
+     "gdp": 3508445891,
+     "output.real": 2129897196.292,
+     "t": 432
+    },
+    {
+     "employed": 1370240,
+     "gdp": 3636880974,
+     "output.real": 2216207499.3,
+     "t": 444
+    },
+    {
+     "employed": 1343726,
+     "gdp": 3643808517,
+     "output.real": 2269796233.744,
+     "t": 456
+    },
+    {
+     "employed": 1317279,
+     "gdp": 3649607778,
+     "output.real": 2144323203.8240001,
+     "t": 468
+    },
+    {
+     "employed": 1349431,
+     "gdp": 3654883044,
+     "output.real": 2213511674.152,
+     "t": 480
+    },
+    {
+     "employed": 1324168,
+     "gdp": 3457604014,
+     "output.real": 2094086481.056,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "dc42b1aa1c14a97cff49fb5e098c945a2f7b9b00f76960d1c055198f9e2d1b03",
+   "from": "sf-on-full-small-s3",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "3",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 169.11712719261715,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 1.0,
+    "fleet_sum": 1876.0,
+    "late_cancelled": 2,
+    "no_shipping_turns": 0,
+    "ordered_ships": 3.0,
+    "orders_private": 3,
+    "orders_state": 0,
+    "owner_injected": 1530676148,
+    "population": 3065244,
+    "real_gdp": 2079128999.672841,
+    "refused_private_turns": 0,
+    "refused_state_turns": 0,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 83,
+    "turns": 500,
+    "working_lent": 5887776779,
+    "working_loans": 461
+   },
+   "turns": 500
+  },
+  "small-s4": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 1,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 4,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 554337,
+     "gdp": 768713912,
+     "output.real": 685147281.37,
+     "t": 1
+    },
+    {
+     "employed": 591338,
+     "gdp": 787159894,
+     "output.real": 629893178.149,
+     "t": 12
+    },
+    {
+     "employed": 819432,
+     "gdp": 949303351,
+     "output.real": 892887467.9489999,
+     "t": 24
+    },
+    {
+     "employed": 939803,
+     "gdp": 1159271656,
+     "output.real": 1134019345.0370002,
+     "t": 36
+    },
+    {
+     "employed": 969833,
+     "gdp": 1189407834,
+     "output.real": 1155052529.979,
+     "t": 48
+    },
+    {
+     "employed": 994508,
+     "gdp": 1367978695,
+     "output.real": 1333959417.0779998,
+     "t": 60
+    },
+    {
+     "employed": 1000346,
+     "gdp": 1350770048,
+     "output.real": 1246955589.605,
+     "t": 72
+    },
+    {
+     "employed": 983342,
+     "gdp": 1457695777,
+     "output.real": 1356871315.6399999,
+     "t": 84
+    },
+    {
+     "employed": 975965,
+     "gdp": 1532880346,
+     "output.real": 1363438862.896,
+     "t": 96
+    },
+    {
+     "employed": 990380,
+     "gdp": 1601544149,
+     "output.real": 1471680266.0679998,
+     "t": 108
+    },
+    {
+     "employed": 996155,
+     "gdp": 1653880798,
+     "output.real": 1487491998.4359999,
+     "t": 120
+    },
+    {
+     "employed": 1045883,
+     "gdp": 1892165831,
+     "output.real": 1574941058.792,
+     "t": 132
+    },
+    {
+     "employed": 1059915,
+     "gdp": 2201715241,
+     "output.real": 1751269056.719,
+     "t": 144
+    },
+    {
+     "employed": 1068509,
+     "gdp": 2205586768,
+     "output.real": 1774293313.901,
+     "t": 156
+    },
+    {
+     "employed": 1077124,
+     "gdp": 2399469685,
+     "output.real": 1881922664.9189997,
+     "t": 168
+    },
+    {
+     "employed": 1086230,
+     "gdp": 2653918652,
+     "output.real": 2054914500.717,
+     "t": 180
+    },
+    {
+     "employed": 1071424,
+     "gdp": 2524861788,
+     "output.real": 1835879163.0059998,
+     "t": 192
+    },
+    {
+     "employed": 1073220,
+     "gdp": 2893309897,
+     "output.real": 1903441510.0879998,
+     "t": 204
+    },
+    {
+     "employed": 1068469,
+     "gdp": 2896267525,
+     "output.real": 1792766536.4899998,
+     "t": 216
+    },
+    {
+     "employed": 1094497,
+     "gdp": 3062682601,
+     "output.real": 1893503196.894,
+     "t": 228
+    },
+    {
+     "employed": 1080185,
+     "gdp": 2936772819,
+     "output.real": 1784476246.102,
+     "t": 240
+    },
+    {
+     "employed": 1134307,
+     "gdp": 3060546716,
+     "output.real": 1921364013.3779998,
+     "t": 252
+    },
+    {
+     "employed": 1121865,
+     "gdp": 3117595971,
+     "output.real": 1899813993.9600003,
+     "t": 264
+    },
+    {
+     "employed": 1141977,
+     "gdp": 3180273572,
+     "output.real": 1856307738.776,
+     "t": 276
+    },
+    {
+     "employed": 1166818,
+     "gdp": 3345255410,
+     "output.real": 1870909545.21,
+     "t": 288
+    },
+    {
+     "employed": 1182245,
+     "gdp": 3369343213,
+     "output.real": 2036893160.276,
+     "t": 300
+    },
+    {
+     "employed": 1192848,
+     "gdp": 3419340781,
+     "output.real": 1935921952.75,
+     "t": 312
+    },
+    {
+     "employed": 1192006,
+     "gdp": 3289650867,
+     "output.real": 1882904114.537,
+     "t": 324
+    },
+    {
+     "employed": 1218940,
+     "gdp": 3745161327,
+     "output.real": 2133177063.224,
+     "t": 336
+    },
+    {
+     "employed": 1144451,
+     "gdp": 3267004610,
+     "output.real": 1808897681.692,
+     "t": 348
+    },
+    {
+     "employed": 1193660,
+     "gdp": 3314704615,
+     "output.real": 1896333609.176,
+     "t": 360
+    },
+    {
+     "employed": 1191096,
+     "gdp": 3533118975,
+     "output.real": 1855244795.3999999,
+     "t": 372
+    },
+    {
+     "employed": 1209929,
+     "gdp": 3485627228,
+     "output.real": 1879128273.6200001,
+     "t": 384
+    },
+    {
+     "employed": 1182705,
+     "gdp": 3291124884,
+     "output.real": 1914476391.5839999,
+     "t": 396
+    },
+    {
+     "employed": 1285752,
+     "gdp": 4046800605,
+     "output.real": 2172466311.56,
+     "t": 408
+    },
+    {
+     "employed": 1283599,
+     "gdp": 4082650074,
+     "output.real": 2310344160.842,
+     "t": 420
+    },
+    {
+     "employed": 1186925,
+     "gdp": 3465741072,
+     "output.real": 2027707125.0300002,
+     "t": 432
+    },
+    {
+     "employed": 1177224,
+     "gdp": 3607055816,
+     "output.real": 2024420947.834,
+     "t": 444
+    },
+    {
+     "employed": 1284158,
+     "gdp": 4017522578,
+     "output.real": 2272486047.156,
+     "t": 456
+    },
+    {
+     "employed": 1243429,
+     "gdp": 3728541296,
+     "output.real": 2097717922.6,
+     "t": 468
+    },
+    {
+     "employed": 1250439,
+     "gdp": 3737530762,
+     "output.real": 2008724536.4769998,
+     "t": 480
+    },
+    {
+     "employed": 1288085,
+     "gdp": 3782260823,
+     "output.real": 2093377796.542,
+     "t": 492
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "c9b91d90a25fcc6fdc6cbfe11f68fd66e6170805d9682a1313aa42e6a3ac53e6",
+   "from": "sf-on-full-small-s4",
+   "ships": {
+    "args": [
+     "--scenario",
+     "small",
+     "--seed",
+     "4",
+     "--turns",
+     "500"
+    ],
+    "arm": "on",
+    "cpi_mean": 188.9783727719715,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 1.0,
+    "fleet_end": 1.005,
+    "fleet_sum": 1882.1050000000241,
+    "late_cancelled": 3,
+    "no_shipping_turns": 0,
+    "ordered_ships": 4.0,
+    "orders_private": 0,
+    "orders_state": 4,
+    "owner_injected": 902308525,
+    "population": 2944589,
+    "real_gdp": 2065104085.606517,
+    "refused_private_turns": 0,
+    "refused_state_turns": 2,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 84,
+    "turns": 500,
+    "working_lent": 6742743299,
+    "working_loans": 413
+   },
+   "turns": 500
+  },
+  "war-s1": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 8,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 1685302,
+     "gdp": 2288607442,
+     "output.real": 2035628165.0019999,
+     "t": 1
+    },
+    {
+     "employed": 2293236,
+     "gdp": 2547896307,
+     "output.real": 1993365742.6860003,
+     "t": 12
+    },
+    {
+     "employed": 2533669,
+     "gdp": 2883683100,
+     "output.real": 2570677982.754,
+     "t": 24
+    },
+    {
+     "employed": 2731823,
+     "gdp": 3263477538,
+     "output.real": 3157100006.2219996,
+     "t": 36
+    },
+    {
+     "employed": 2830402,
+     "gdp": 3445224509,
+     "output.real": 3361830488.9740005,
+     "t": 48
+    },
+    {
+     "employed": 2902174,
+     "gdp": 3800592571,
+     "output.real": 3742844968.542,
+     "t": 60
+    },
+    {
+     "employed": 2896881,
+     "gdp": 3924173939,
+     "output.real": 3711933857.315,
+     "t": 72
+    },
+    {
+     "employed": 2886223,
+     "gdp": 3942299949,
+     "output.real": 3697834307.064,
+     "t": 84
+    },
+    {
+     "employed": 2942351,
+     "gdp": 4405008755,
+     "output.real": 4206310731.7000003,
+     "t": 96
+    },
+    {
+     "employed": 2968277,
+     "gdp": 4740026451,
+     "output.real": 4401180569.337999,
+     "t": 108
+    },
+    {
+     "employed": 2992871,
+     "gdp": 4941817327,
+     "output.real": 4685123246.0060005,
+     "t": 120
+    },
+    {
+     "employed": 3049649,
+     "gdp": 5029785442,
+     "output.real": 4559680813.924001,
+     "t": 132
+    },
+    {
+     "employed": 3077974,
+     "gdp": 5347166103,
+     "output.real": 4969978118.952,
+     "t": 144
+    },
+    {
+     "employed": 3145301,
+     "gdp": 5759321868,
+     "output.real": 5057485828.916,
+     "t": 156
+    },
+    {
+     "employed": 3145886,
+     "gdp": 6013696271,
+     "output.real": 5379798315.877001,
+     "t": 168
+    },
+    {
+     "employed": 3175071,
+     "gdp": 6105782299,
+     "output.real": 5381695147.794001,
+     "t": 180
+    },
+    {
+     "employed": 3235504,
+     "gdp": 6423389483,
+     "output.real": 5650306096.216,
+     "t": 192
+    },
+    {
+     "employed": 3254199,
+     "gdp": 6670317598,
+     "output.real": 5912704500.84,
+     "t": 204
+    },
+    {
+     "employed": 3297960,
+     "gdp": 6900057908,
+     "output.real": 5840150258.767001,
+     "t": 216
+    },
+    {
+     "employed": 3283157,
+     "gdp": 7114168669,
+     "output.real": 5850419362.585001,
+     "t": 228
+    },
+    {
+     "employed": 3311805,
+     "gdp": 6983422277,
+     "output.real": 5866282883.566,
+     "t": 240
+    },
+    {
+     "employed": 3318962,
+     "gdp": 6836250263,
+     "output.real": 5498183974.4210005,
+     "t": 252
+    },
+    {
+     "employed": 3335456,
+     "gdp": 6857128766,
+     "output.real": 5432405837.5130005,
+     "t": 264
+    },
+    {
+     "employed": 3258367,
+     "gdp": 6847818481,
+     "output.real": 5477633235.162,
+     "t": 276
+    },
+    {
+     "employed": 3170156,
+     "gdp": 6689973505,
+     "output.real": 5202890448.97,
+     "t": 288
+    },
+    {
+     "employed": 3346044,
+     "gdp": 7308410390,
+     "output.real": 5570366055.208999,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "8cd24ac525a3d99cb6c7f8b16502ea84a101bac7270b49177a4aee8c3de1bb27",
+   "from": "sf-on-full-war-s1",
+   "ships": {
+    "args": [
+     "--scenario",
+     "war",
+     "--seed",
+     "1",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 130.49099590463308,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 2.0,
+    "fleet_end": 2.051,
+    "fleet_sum": 5396.1510000000035,
+    "late_cancelled": 0,
+    "no_shipping_turns": 0,
+    "ordered_ships": 2.0,
+    "orders_private": 1,
+    "orders_state": 1,
+    "owner_injected": 4325791233,
+    "population": 7749008,
+    "real_gdp": 5477143682.039645,
+    "refused_private_turns": 0,
+    "refused_state_turns": 1,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 201,
+    "turns": 300,
+    "working_lent": 39674517501,
+    "working_loans": 1755
+   },
+   "turns": 300
+  },
+  "war-s2": {
+   "collapse": {
+    "bank_rescue": 0,
+    "famine": 0,
+    "firm_cascade": 0,
+    "herding": 0,
+    "no_trade": 0,
+    "population_drop": 0,
+    "silent_stop": 0,
+    "starved_without_benefit": 0,
+    "stockout": 5,
+    "unpaid_wages": 0
+   },
+   "curve": [
+    {
+     "employed": 1708957,
+     "gdp": 2294081911,
+     "output.real": 2031168793.1739998,
+     "t": 1
+    },
+    {
+     "employed": 2296359,
+     "gdp": 2505897234,
+     "output.real": 1948606758.2649999,
+     "t": 12
+    },
+    {
+     "employed": 2521908,
+     "gdp": 2804446969,
+     "output.real": 2520230472.642,
+     "t": 24
+    },
+    {
+     "employed": 2776112,
+     "gdp": 3406959716,
+     "output.real": 3268836912.681,
+     "t": 36
+    },
+    {
+     "employed": 2870241,
+     "gdp": 3723652870,
+     "output.real": 3607152378.855001,
+     "t": 48
+    },
+    {
+     "employed": 2898395,
+     "gdp": 3882087150,
+     "output.real": 3727069352.0969996,
+     "t": 60
+    },
+    {
+     "employed": 2928455,
+     "gdp": 4263059671,
+     "output.real": 3995236659.8620005,
+     "t": 72
+    },
+    {
+     "employed": 2883734,
+     "gdp": 4472845594,
+     "output.real": 4147152126.0769997,
+     "t": 84
+    },
+    {
+     "employed": 2952079,
+     "gdp": 4878819834,
+     "output.real": 4453043881.3220005,
+     "t": 96
+    },
+    {
+     "employed": 2991348,
+     "gdp": 5204930031,
+     "output.real": 4693775186.838,
+     "t": 108
+    },
+    {
+     "employed": 3024210,
+     "gdp": 5689490140,
+     "output.real": 4895573996.686,
+     "t": 120
+    },
+    {
+     "employed": 3074793,
+     "gdp": 6146964174,
+     "output.real": 5098532936.958,
+     "t": 132
+    },
+    {
+     "employed": 3094183,
+     "gdp": 6419087911,
+     "output.real": 5411300708.943999,
+     "t": 144
+    },
+    {
+     "employed": 3116876,
+     "gdp": 6809684346,
+     "output.real": 5493449642.283,
+     "t": 156
+    },
+    {
+     "employed": 3167326,
+     "gdp": 7043076099,
+     "output.real": 5511230251.986,
+     "t": 168
+    },
+    {
+     "employed": 3206205,
+     "gdp": 7215111689,
+     "output.real": 5781909860.03,
+     "t": 180
+    },
+    {
+     "employed": 3251233,
+     "gdp": 7555527633,
+     "output.real": 5781458204.828,
+     "t": 192
+    },
+    {
+     "employed": 3219353,
+     "gdp": 7503409073,
+     "output.real": 5468463292.957001,
+     "t": 204
+    },
+    {
+     "employed": 3288146,
+     "gdp": 7761660306,
+     "output.real": 5585976993.777,
+     "t": 216
+    },
+    {
+     "employed": 3226819,
+     "gdp": 8133457023,
+     "output.real": 5458852264.6779995,
+     "t": 228
+    },
+    {
+     "employed": 3351511,
+     "gdp": 8673890828,
+     "output.real": 5794582228.804,
+     "t": 240
+    },
+    {
+     "employed": 3347906,
+     "gdp": 8704329867,
+     "output.real": 5737734396.515,
+     "t": 252
+    },
+    {
+     "employed": 3379013,
+     "gdp": 8406782488,
+     "output.real": 5459956121.624001,
+     "t": 264
+    },
+    {
+     "employed": 3395241,
+     "gdp": 8800508348,
+     "output.real": 5784050447.269001,
+     "t": 276
+    },
+    {
+     "employed": 3341524,
+     "gdp": 9013657903,
+     "output.real": 5645564600.458,
+     "t": 288
+    },
+    {
+     "employed": 3409908,
+     "gdp": 8601025327,
+     "output.real": 5616294100.161001,
+     "t": 300
+    }
+   ],
+   "default_owner_guess": {
+    "private": 0,
+    "state": 0,
+    "unknown": 0
+   },
+   "digest": "6a2cb519aa68ce93cd2d7c51e7aa7f2769351cf8710b8cf17c73d2a5aec88ead",
+   "from": "sf-on-full-war-s2",
+   "ships": {
+    "args": [
+     "--scenario",
+     "war",
+     "--seed",
+     "2",
+     "--turns",
+     "300"
+    ],
+    "arm": "on",
+    "cpi_mean": 155.93366284198933,
+    "defaulted": 0,
+    "defaulted_paid_share": 0.0,
+    "defaulted_ships": 0.0,
+    "delivered_ships": 2.0,
+    "fleet_end": 3.183,
+    "fleet_sum": 5435.613999999995,
+    "late_cancelled": 2,
+    "no_shipping_turns": 0,
+    "ordered_ships": 8.0,
+    "orders_private": 3,
+    "orders_state": 5,
+    "owner_injected": 5775421756,
+    "population": 7697206,
+    "real_gdp": 5762424228.698248,
+    "refused_private_turns": 6,
+    "refused_state_turns": 4,
+    "seized_private": 0,
+    "seized_state": 0,
+    "ship_short_turns": 128,
+    "turns": 300,
+    "working_lent": 67036519157,
+    "working_loans": 1861
+   },
+   "turns": 300
+  }
+ }
+}
