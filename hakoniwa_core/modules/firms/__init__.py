@@ -1843,22 +1843,26 @@ class EntryExit(IslandStage):
         置き換えて、島の産出が減った。12-20 の短い試し）。
 
         産出物のどれかが島の市場で直近 firms.price_turns ターンに売りに出ていた（on_sale。海外の
-        商人・商社・国の倉庫の売りも数える）なら小さく建てない（4 版）。売り手のいない品を作り始める
-        のが小さく建てるわけで、輸入の出回っている品に小さく建てると、島の買い手が足りずに売れ残り、
-        3 版の 90 ターンの記録（2 つの種）で機械の工場の 3 分の 1（71 のうち 24）・建材の工場の
-        7 割（39 のうち 28）が倒れた。小さく建てても半分売れない大きさでも、小さくする（4 版の初めの
-        形はそこでやめたが、衣料の無い島で値段が上がり続けたので外した。設計書 05-firms の FM-85
-        の説明）。"""
+        商人・商社・国の倉庫の売りも数える）なら、足りない量（買いたい量 − 売りに出た量）だけで見る
+        （5 版）: 大きさは足りない量に合わせ、売れる見込みは品切れの合図（足りない量が小さな大きさの
+        産出の firms.entry_gap 以上のターンが firms.shortage_turns 以上）だけで出す。値段の合図は
+        売りに出た量を引かない買いたい量で見るので、輸入の出回っている品では使わない。3 版は買いたい
+        量に合う大きさで建て、輸入の出回っている品で島の買い手が足りずに売れ残り、90 ターンの記録
+        （2 つの種）で機械の工場の 3 分の 1（71 のうち 24）・建材の工場の 7 割（39 のうち 28）が
+        倒れた。4 版は売りに出ている品には小さく建てなかったが、輸入が買いたい量の半分に届かない島の
+        衣料も止め、32 本の測りで衣料の線に届かなかった。小さく建てても半分売れない大きさでも、
+        小さくする（4 版の初めの形はそこでやめたが、衣料の無い島で値段が上がり続けたので外した。
+        設計書 05-firms の FM-85 の説明）。"""
         settings = config.get("firms")
         if fill >= settings["entry_gap"]:
             return fill, fac.FULL
-        if on_sale & set(recipe["outputs"]):
-            return fill, fac.FULL  # 島で売りに出ている品（輸入を含む）は小さくしない（4 版）
-        portion = small_part(defs, kind, recipe, shortages, demand, capacity, small_unit(config))
+        # 島で売りに出ている品（輸入を含む）があれば、足りない量だけで見る（5 版）
+        wanted = {} if on_sale & set(recipe["outputs"]) else demand
+        portion = small_part(defs, kind, recipe, shortages, wanted, capacity, small_unit(config))
         if portion is None:
             return fill, fac.FULL
         small = EntryExit._fill(
-            fac.parted(recipe, portion), shortages, demand, capacity, prices, cost, settings
+            fac.parted(recipe, portion), shortages, wanted, capacity, prices, cost, settings
         )
         if small <= fill:
             return fill, fac.FULL

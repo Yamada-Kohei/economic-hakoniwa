@@ -184,23 +184,40 @@ def test_small_entry_is_kept_where_it_sells_under_half(game):
     assert full < fill < settings["entry_gap"]
 
 
-def test_small_entry_is_only_for_goods_nobody_sells_on_the_island(game):
-    """島の市場で直近 firms.price_turns ターンに売りに出ていた品（海外の商人の輸入なども）は小さく
-    建てない（W-288 の 4 版。売り手のいない品を作り始めるのが小さく建てるわけ。輸入で足りている品に
-    小さく建てると、島の買いたい量が小さな工場の 3 分の 1 ほどしかなく、3 版の 90 ターンの記録で
-    機械の工場の 4 割近く・建材の工場の 7 割が倒れた）。"""
+def test_small_entry_on_goods_on_sale_is_sized_to_what_is_short(game):
+    """島の市場で直近 firms.price_turns ターンに売りに出ていた品（海外の商人の輸入なども）は、
+    足りない量（買いたい量 − 売りに出た量）だけで見る（W-288 の 5 版）。大きさは足りない量に合わせ、
+    売れる見込みは品切れの合図だけで出す（値段の合図は輸入を引かない買いたい量で見るので使わない）。
+    輸入で足りている品には小さく建てず（3 版の 90 ターンの記録で、輸入の出回る機械の工場の
+    3 分の 1・建材の工場の 7 割が倒れた）、輸入の少ない品には足りない分の大きさで建てる（4 版は
+    輸入が少しでもあれば止め、衣料の線に届かなかった）。"""
     defs, config = game.defs, game.config
     recipe = mill_recipe(game)
     q = recipe["outputs"]["clothing"]
+    small_q = fac.parted(recipe, 250)["outputs"]["clothing"]
     turns = config.get("firms.price_turns")
     settings = config.get("firms")
     prices = {"clothing": 10**9}
-    demand = {"clothing": [q // 12] * turns}
-    full = EntryExit._fill(recipe, {}, demand, {}, prices, 1, settings)
-    args = (defs, config, MILL, recipe, full, {}, demand, {}, prices, 1)
-    assert EntryExit._small_fill(*args)[1] == 125
-    assert EntryExit._small_fill(*args, {"clothing"}) == (full, fac.FULL)
-    assert EntryExit._small_fill(*args, {"grain"})[1] == 125  # 産出物でない品は見ない
+    demand = {"clothing": [q // 5] * turns}  # 島の買いたい量は全力の 2 割
+    short = {"clothing": [q * 3 // 20] * turns}  # 輸入が 4 分の 1 を売る: 足りないのは全力の 15%
+    covered = {"clothing": [q // 25] * turns}  # 輸入が 8 割を売る: 足りないのは全力の 4%
+    full = EntryExit._fill(recipe, short, demand, {}, prices, 1, settings)
+    assert full == pytest.approx(0.2)  # 値段の合図（買いたい量 ÷ 全力）。品切れの合図は届かない
+    args = (defs, config, MILL, recipe, full)
+    # 売りに出ていなければ、買いたい量に合う大きさ（全力の 2 割 → 250）で値段の合図も見る（3 版）
+    assert EntryExit._small_fill(*args, short, demand, {}, prices, 1) == (
+        pytest.approx((q // 5) / small_q),
+        250,
+    )
+    # 売りに出ていれば、足りない量に合う大きさ（全力の 15% → 250）で、品切れの合図だけ
+    fill, portion = EntryExit._small_fill(*args, short, demand, {}, prices, 1, {"clothing"})
+    assert portion == 250
+    assert fill == pytest.approx((q * 3 // 20) / small_q)
+    # 輸入で 8 割足りていれば、足りない量（全力の 4%）は最小の大きさ（125）の産出の半分に届かず全力
+    on_sale = {"clothing"}
+    assert EntryExit._small_fill(*args, covered, demand, {}, prices, 1, on_sale) == (full, fac.FULL)
+    # 産出物でない品の売りは見ない
+    assert EntryExit._small_fill(*args, short, demand, {}, prices, 1, {"grain"})[1] == 250
 
 
 def entry_setup(monkeypatch, game, sample):
@@ -242,8 +259,9 @@ def test_entry_builds_a_small_mill_only_when_switched_on(monkeypatch, game, samp
 
 def test_entry_price_is_solved_at_the_small_size(monkeypatch, game, sample):
     """参入が見合う値段（entry_price）も、参入（_try_enter）と同じく小さく建てる大きさ（と売れる
-    見込みの割合）で解く。衣料を島で売る者がいれば、切と同じ全力の値段（4 版）。見込みは衣料の
-    値段に比例（10 億で 10）、全力の売れる見込みの割合 0.2、小さく（250）0.8、要る利益率 1。"""
+    見込みの割合）で解く。衣料を島で売る者がいても、足りない量が小さな大きさの産出の半分以上なら
+    小さな大きさで、輸入で足りていれば切と同じ全力の値段（5 版）。見込みは衣料の値段に比例（10 億で
+    10）、全力の売れる見込みの割合 0.2、小さく（250）0.8、要る利益率 1。"""
     island, ctx, _ = entry_setup(monkeypatch, game, sample)
     monkeypatch.setattr(firms, "average_prices", lambda *a: {"clothing": 10**9})
     monkeypatch.setitem(
@@ -256,7 +274,11 @@ def test_entry_price_is_solved_at_the_small_size(monkeypatch, game, sample):
     assert firms.entry_price(island, ctx, "clothing") == pytest.approx(5 * 10**8)  # 切: 全力
     monkeypatch.setitem(switch, "enabled", True)
     assert firms.entry_price(island, ctx, "clothing") == pytest.approx(1.25 * 10**8)
-    island.economy.finance["supply"]["clothing"][-1] = 1  # 輸入が売りに出た
+    island.economy.finance["supply"]["clothing"][-1] = 1  # 輸入が少し売りに出た
+    assert firms.entry_price(island, ctx, "clothing") == pytest.approx(1.25 * 10**8)
+    q = mill_recipe(game)["outputs"]["clothing"]
+    turns = game.config.get("firms.price_turns")
+    island.economy.finance["shortages"] = {"clothing": [q // 25] * turns}  # 輸入が 8 割を売る
     assert firms.entry_price(island, ctx, "clothing") == pytest.approx(5 * 10**8)
 
 
