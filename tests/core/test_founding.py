@@ -190,6 +190,27 @@ def test_cold_mill_carries_chemicals(game):
     assert all(stock.total(f.stock, "chemicals") == 0 for f in warm.facilities)
 
 
+def test_carried_inputs_are_held_once_and_never_power(game):
+    """founding.carried_inputs に倉庫にある財を書いても、倉庫から渡す 1 ターン分と二重には持たず
+    （倉庫からは渡さない）、電力を書いても在庫には持たない。量は在庫の単位の整数に丸める（PO-73、
+    ネオンの見直し #9583）。"""
+    defs = game.defs
+    off = found_island(defs, game.config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    carried = {"chemicals": 0, "wood": 2.5, "electricity": 4}
+    founding = {**game.config.raw["founding"], "carried_inputs": carried}
+    config = dataclasses.replace(game.config, raw={**game.config.raw, "founding": founding})
+    on = found_island(defs, config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    users = [f for f in on.facilities if "wood" in fac.recipe_of(defs, f)["inputs"]]
+    assert users
+    for f in users:
+        held = stock.total(f.stock, "wood")
+        assert held == round(fac.recipe_of(defs, f)["inputs"]["wood"] * 2.5)
+        assert isinstance(held, int)
+    given = sum(fac.recipe_of(defs, f)["inputs"]["wood"] for f in users)
+    assert stock.total(on.warehouse, "wood") == stock.total(off.warehouse, "wood") + given
+    assert all(stock.total(f.stock, "electricity") == 0 for f in on.facilities)
+
+
 def test_start_island_climate_must_exist(game):
     """start_island.yaml の if_climate に無い気候帯を書くと定義の確かめで落ちる（PO-72）。"""
     from hakoniwa_core.defs import kinds

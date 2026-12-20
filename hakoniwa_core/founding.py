@@ -540,7 +540,9 @@ def _prime_inputs(island: IslandState, defs: Defs, config: GameConfig, turn: int
 
     founding.carried_inputs に書いた投入財（財ごとのターン数）を使う施設は、その投入財をその
     ターン数分、倉庫を通さずに自分の在庫として持つ（PO-73。寒い島の化学繊維の繊維工場の化学品:
-    建国のときは世界のどこでも作っていない）。0 の財は持たない（既定は 0 で切）。
+    建国のときは世界のどこでも作っていない）。その財は倉庫からは渡さない（倉庫にある財を書いても
+    二重に持たない）。電力は在庫に持てないので書いても持たない。0 の財は持たない（既定は 0 で切）。
+    量は在庫の単位の整数に丸める（ターン数に小数を書いても在庫が整数のままになる）。
     """
     power = config.get("power.good")
     fuel_turns = config.get("founding.power_fuel_turns")
@@ -549,13 +551,14 @@ def _prime_inputs(island: IslandState, defs: Defs, config: GameConfig, turn: int
         recipe = fac.recipe_of(defs, f)
         turns = fuel_turns if power in recipe["outputs"] else 1
         for good, qty in sorted(recipe["inputs"].items()):
-            if good != power:
-                batches = stock.take_batches(island.warehouse, good, qty * turns)
-                stock.put_batches(f.stock, good, batches)
-        for good, carry in sorted(carried.items()):
-            qty = recipe["inputs"].get(good, 0)
-            if qty and carry > 0:
-                stock.add(f.stock, good, qty * carry, turn, defs.goods)
+            if good == power:
+                continue
+            carry = carried.get(good, 0)
+            if carry > 0:
+                stock.add(f.stock, good, round(qty * carry), turn, defs.goods)
+                continue
+            batches = stock.take_batches(island.warehouse, good, qty * turns)
+            stock.put_batches(f.stock, good, batches)
 
 
 def _start_site(
