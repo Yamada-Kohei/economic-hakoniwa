@@ -13,6 +13,9 @@ simulate を --gate --out つきで回し、毎ターン数える:
 - 閉鎖を終えてマスを空けた施設、差し押さえの終わりで取りはぐれた賃金・企業への債権に回った担保割れ・
   企業が返した担保割れ・清算で消えた担保割れ（額はどれも目安）、倒産の印のついた企業
 - 最後の 50 ターンの平均の実質 GDP、最後のターンの人口・物価指数（島の平均）
+- 台帳 C12 の W-238 の残りの確かめ（FM-89 とは別。読むだけ）: 資本家階級が株を担保に借りていた島×ターン、
+  追い証（Banking._margin_call）が出た島×ターンと額、そのうち追い証が資本家階級の預金以上だった島×ターン、
+  借入の残高 ÷（担保の値打ち × firms.pledge_ratio）のいちばん大きい値
 
     python closing_repay_probe.py --arm off|on --scenario plan --seed 1 --turns 500 --name cr-on-full-plan-s1
 """
@@ -24,8 +27,9 @@ import os
 import sys
 
 from hakoniwa_core import ledger, simulate
-from hakoniwa_core.economy import SEIZED, arrears, banks, facility_entity
+from hakoniwa_core.economy import OWNERS, SEIZED, arrears, banks, facility_entity, household, stocks
 from hakoniwa_core.economy import companies as co
+from hakoniwa_core.modules import banking as banking_mod
 from hakoniwa_core.modules import companies as companies_mod
 from hakoniwa_core.modules import failures
 from hakoniwa_core.modules import firms as firms_mod
@@ -75,10 +79,15 @@ def main(argv: list[str]) -> int:
         "deficiency_paid": 0,  # 企業が返した担保割れ（目安）
         "deficiency_vanished": 0,  # 企業の清算で消えた担保割れ（目安）
         "firm_marks": 0,  # 倒産の印のついた企業×ターン
+        "pledge_turns": 0,  # W-238: 資本家階級が株を担保に借りていた島×ターン
+        "margin_calls": 0,  # W-238: 追い証が出た島×ターン
+        "margin_sum": 0,  # W-238: 追い証の額（島ごとの通貨の合計。目安）
+        "margin_all": 0,  # W-238: 追い証が資本家階級の預金以上だった島×ターン
+        "cover_use_max": 0.0,  # W-238: 借入の残高 ÷（担保の値打ち × firms.pledge_ratio）のいちばん大きい値
         "real_gdp": 0.0,
         "population": 0,
         "cpi_mean": 0.0,
-        "events": [],  # 払える場面・倒産・返した記録（はじめの 300 件）
+        "events": [],  # 払える場面・倒産・返した・追い証の記録（はじめの 300 件）
     }
     gdp_history: list[float] = []
     state = {"turn": 0, "finishing": None, "fell": False}
@@ -207,6 +216,33 @@ def main(argv: list[str]) -> int:
         return result
 
     companies_mod.dissolve = dissolve
+    original_margin = banking_mod.Banking._margin_call
+
+    def margin_call(island, ctx):
+        value = original_margin(island, ctx)
+        borrower = household(OWNERS)
+        held = sum(
+            banks.outstanding(island, x)
+            for x in banks.loans_by_borrower(island, borrower)
+            if x.purpose == banks.PLEDGE
+        )
+        if held > 0:
+            out["pledge_turns"] += 1
+            cover = co.owners_collateral(island, stocks.enabled(ctx.config)) * ctx.config.get(
+                "firms.pledge_ratio"
+            )
+            if cover > 0:
+                out["cover_use_max"] = max(out["cover_use_max"], held / cover)
+            if value > 0:
+                money = ledger.money(island, borrower)
+                out["margin_calls"] += 1
+                out["margin_sum"] += value
+                if value >= money:
+                    out["margin_all"] += 1
+                note("margin_call", island=island.id, amount=value, held=held, deposit=money)
+        return value
+
+    banking_mod.Banking._margin_call = staticmethod(margin_call)
     original = simulate.load_game
 
     def load_game(path=None):

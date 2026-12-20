@@ -1,7 +1,8 @@
 """w80-closing-repay-1220 の集計: 施設の倒産（閉鎖の途中・返済の遅れ）・崩れ・実質 GDP と人口・物価指数を
 切／入で並べ、合格線（tally.json）を判定する。企業の余りで払えたのに倒産した件・閉鎖を終える場面と企業の余りで
 払える場面・その後の同じ企業の別の施設の倒産・入で企業が返した件と額・閉じた施設・取りはぐれた賃金と担保割れ・
-倒産の印のついた企業は参考に並べる。"""
+倒産の印のついた企業は参考に並べる。台帳 C12 の W-238 の残り（株担保の追い証）の数も、FM-89 とは別に参考に
+並べる（切の側は main と同じ動き）。"""
 
 import argparse
 import json
@@ -31,6 +32,10 @@ KEYS = (
     "deficiency_paid",
     "deficiency_vanished",
     "firm_marks",
+    "pledge_turns",
+    "margin_calls",
+    "margin_sum",
+    "margin_all",
     "turns",
     "real_gdp",
     "population",
@@ -64,6 +69,7 @@ def main():
         return sum(((d.get("summary") or {}).get("collapse") or {}).get("counts", {}).values())
 
     tot = {arm: dict.fromkeys(KEYS, 0) for arm in ("off", "on")}
+    cover_max = {"off": 0.0, "on": 0.0}
     cpi_ratios = []
     lines = [
         "## full の組（切 → 入）",
@@ -88,6 +94,7 @@ def main():
             t["collapse"] += collapse(d)
             for k in KEYS[1:]:
                 t[k] += s.get(k, 0)
+            cover_max[arm] = max(cover_max[arm], s.get("cover_use_max", 0.0))
         if so.get("cpi_mean"):
             cpi_ratios.append(sn.get("cpi_mean", 0) / so["cpi_mean"])
 
@@ -142,6 +149,15 @@ def main():
         f"入 {n['deficiency_carried']:,}、企業が返した担保割れ 切 {o['deficiency_paid']:,}・"
         f"入 {n['deficiency_paid']:,}、企業の清算で消えた担保割れ 切 {o['deficiency_vanished']:,}・"
         f"入 {n['deficiency_vanished']:,}",
+        "",
+        "## W-238 の残りの確かめ（FM-89 とは別。切の側は main と同じ動き）",
+        "",
+        f"- 資本家階級が株を担保に借りていた島×ターン 切 {o['pledge_turns']:,}・入 {n['pledge_turns']:,}。"
+        f"追い証が出た島×ターン 切 {o['margin_calls']}・入 {n['margin_calls']}（額の目安 切 "
+        f"{o['margin_sum']:,}・入 {n['margin_sum']:,}）、うち追い証が資本家階級の預金以上だった島×ターン 切 "
+        f"{o['margin_all']}・入 {n['margin_all']}",
+        f"- 借入の残高 ÷（担保の値打ち × firms.pledge_ratio）のいちばん大きい値 切 {cover_max['off']:.3f}・"
+        f"入 {cover_max['on']:.3f}（1 を超えると追い証が出る）",
         "",
     ]
     whole = pairs == PAIRS
