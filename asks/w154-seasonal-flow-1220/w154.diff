@@ -1,0 +1,349 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..41fa4335 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -117,6 +117,10 @@ climate:
+   # その年の雨のぶれ（W-148。12月に島ごとに引く倍率。正規分布を min〜max で切る）。水力発電所の出力が
+   # 渇水の年に落ちる。気候帯の雨の多さは climate.yaml の rainfall
+   rain: {sigma: 0.15, min: 0.5, max: 1.4}
++  # 水力発電所に月ごとの川の流れ（climate.yaml の flow。雪解けと雨季・乾季）とダムの湖（facilities.yaml の
++  # water.storage）を効かせるか（W-154。FM-87）。切なら湖が季節の流れを全部ならしたものとみて、年に 1 度の
++  # 雨のぶれだけを見る。定義を読むときに効く（変えたらサーバーを再起動する）。既定は切
++  seasonal_flow: false
+   fertility: [0.7, 1.3] # 平地のマスの肥沃度の幅（島を作るときにまとまりで配る）
+   fertility_cell: 5     # まとまりの大きさの目安（マス）
+   fertility_terrain: plain
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index cd0dbbf0..9f789250 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -975,9 +975,10 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
+         imports = frozenset() if power in recipe["outputs"] else traded
+         stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
+         water = nature.water_spec(recipe)
+-        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）
++        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）。季節の流れを
++        # 見るときも月ごとの水でなく年の平均の見込みで数える（W-154）
+         share = (
+-            nature.water_factor(island, defs, water, f.x, f.y)
++            nature.water_outlook(island, defs, water, f.x, f.y)
+             if water is not None and f.x >= 0
+             else 1.0
+         )
+diff --git a/hakoniwa_core/defs/loader.py b/hakoniwa_core/defs/loader.py
+index dbc4fa4f..c86a17b1 100644
+--- a/hakoniwa_core/defs/loader.py
++++ b/hakoniwa_core/defs/loader.py
+@@ -59,6 +59,8 @@ class _Loader:
+ 
+         # 国の大きさの倍（段6 A3。hakoniwa_core/scale.py）は正規化の前に掛ける
+         scale.apply_defs(tables, scale.people(self.config))
++        # 季節の流れとダムの湖（W-154）は、切り替えが切なら正規化の前に外す（作り方に写る前に）
++        self._drop_seasonal_flow(tables)
+         tables = {
+             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
+             for kind, entries in tables.items()
+@@ -94,6 +96,19 @@ class _Loader:
+                 if name not in gated or self._setting_on(gated[name])
+             }
+ 
++    def _drop_seasonal_flow(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
++        """game.yaml の climate.seasonal_flow が切なら、気候帯の月ごとの川の流れ（climate.yaml
++        の flow）と水力発電所のダムの湖（facilities.yaml の water.storage）を定義から外す
++        （W-154。FM-87）。外せば水力発電所は年に1度の雨のぶれだけを見る（W-148 のまま）。"""
++        if self._setting_on("climate.seasonal_flow"):
++            return
++        for zone in tables["climate"].values():
++            zone.pop("flow", None)
++        for entry in tables["facilities"].values():
++            water = entry.get("water")
++            if isinstance(water, dict):
++                water.pop("storage", None)
++
+     def _setting_on(self, name: str) -> bool:
+         try:
+             return bool(self.config.get(name))
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index e66dad0d..7d772d77 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -37,7 +37,7 @@ from typing import Any
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra, ledger, lots, nature, stock, stops
+-from hakoniwa_core.dates import is_year_end
++from hakoniwa_core.dates import is_year_end, month_of
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import ELECTRONICS, OPTIONAL_RECIPES
+ from hakoniwa_core.economy import (
+@@ -174,6 +174,7 @@ class Production(IslandStage):
+             f.economy.pop("late_sales", None)
+             fac.step_fields(defs, f, ctx.turn)  # 畑の作付けを進める（回3）
+             fac.fit_fields(defs, f, power)  # 肥料の届かない前の作物の畑は肥料なしで（回7）
++            nature.start_flow(island, defs, f, month_of(ctx.turn))  # その月の川の水と湖（W-154）
+             productivity.update(island, defs, config, f)
+         runs = [
+             self._prepare(island, f, ctx, power)
+@@ -187,6 +188,7 @@ class Production(IslandStage):
+         produced: dict[str, int] = {}
+         # 施設が使った投入財（電力を除く。産業の鎖の画面。フェーズ3-2）
+         used_up: dict[str, int] = {}
++        worked: dict[int, int] = {}  # 施設の番号 → このターンの稼働率（湖から使った水。W-154）
+         for run in runs:
+             f, rate, cause = run.f, run.rate, run.cause
+             if f.id in served and served[f.id] < rate:
+@@ -233,6 +235,10 @@ class Production(IslandStage):
+                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
+                     books.stock_moved(island, f.id, good, amount)
+             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
++            worked[f.id] = rate
++        for f in island.facilities:  # 動かなかった水力発電所の湖にも水は流れ込む（W-154）
++            if nature.FLOW in f.ext:
++                nature.end_flow(defs, f, worked.get(f.id, 0))
+         for good, amount in sorted(produced.items()):
+             island.stats[f"production.{good}"] = from_milli(amount)
+         for good, amount in sorted(used_up.items()):
+diff --git a/hakoniwa_core/nature.py b/hakoniwa_core/nature.py
+index 2939b987..eda86203 100644
+--- a/hakoniwa_core/nature.py
++++ b/hakoniwa_core/nature.py
+@@ -10,11 +10,22 @@
+ 出力が決まります。水は周り（facilities.yaml の water.radius 以内）の陸のマスに降った雨が集まった
+ ものです。マスの地形ごとに集める量が違い（山は多く、森は土にしみこませて少なく、平地はわずか）、同じマスの水は、近くの
+ 水力発電所どうしで等分に分け合います。出力は「集まった水 × 気候帯の雨の多さ × その年の
+-雨のぶれ」が water.full に届けば全力で、届かなければ割合で下がります（ダムの湖が
+-季節の流れをならすので、月ごとの流れは見ません）。雨のぶれは年に1度（12月）島ごとに引き、
+-島の ``ext["rain"]`` に持ちます。出力が water.min に届かないマスには建てられません
++雨のぶれ」が water.full に届けば全力で、届かなければ割合で下がります。雨のぶれは年に1度（12月）
++島ごとに引き、島の ``ext["rain"]`` に持ちます。出力が water.min に届かないマスには建てられません
+ （placement_problem）。
+ 
++季節の流れとダムの湖（W-154。game.yaml の climate.seasonal_flow が入のとき）: 川の流れは月ごとに
++変わり（climate.yaml の flow。寒冷は雪解けの 5〜6 月に多く凍る冬に少ない、熱帯は雨季に多く乾季に
++少ない）、水力発電所はダムの湖（facilities.yaml の water.storage。全力の水の何か月分か）にためて
++使います。毎月、その年の平均の流れ（全力まで）を出し続け、湖からあふれる分は全力まで多く使い、
++湖が空になれば流れ込む分だけで動きます。湖の水は施設の ``ext["lake"]``、その月に使う水と使える
++水は ``ext["water_flow"]`` に持ちます（生産の段の初めに決め、終わりに売れた分だけ湖から引く）。
++建てたばかりの発電所の湖は空で、流れ込む水でたまります（日本のダムは動かす前の試験湛水で、湖を
++一番上まで上げてから一番下まで下げる）。建てる前の見込みと、計画が数える作る量は、平年の月ごとの
++流れで湖を使って出せる年の平均です（water_outlook）。
++切のときは定義を読むときに flow と storage を外すので、湖が季節の流れを全部ならしたものとみて、
++年に1度の雨のぶれだけを見ます（W-148 のまま）。
++
+ 前のフェーズから移し替えた島（migrate）は、気候帯を世界マップの区画（島が world.default_islands の
+ ときの区画の数で数える）から決め、倍率を climate.blend_turns ターンかけて 1 から効かせます
+ （``island.ext["climate_blend"]``: 残りのターン数）。肥沃度は 1 のままです。
+@@ -43,6 +54,10 @@ FERTILITY = "fertility"  # tile.ext: 肥沃度（1000 分の 1）
+ FALLOUT = "fallout"  # tile.ext: 核の汚染の残り（1000 分の 1。半減期で減る。MI-46）
+ POLLUTED = "polluted_turns"  # tile.ext: 肥沃度が下がるまでにたまった、汚染のあったターン数
+ RAIN = "rain"  # island.ext: その年の雨の倍率 {"factor": 1000 分の 1, "turn": 引いたターン}
++LAKE = "lake"  # facility.ext: ダムの湖の水（全力の水の何か月分かの 1000 分の 1。W-154）
++# facility.ext: その月に使う水と使える水（全力の水を 1000 とする）
++# {"release": .., "avail": ..}（W-154）
++FLOW = "water_flow"
+ FULL = 1000
+ STRETCH = 1.5  # 肥沃度の点の間をならすと幅が狭まるので、真ん中から広げる倍率
+ 
+@@ -249,6 +264,77 @@ def water_share(island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int
+     return sum(w / (1 + sum(1 for c in rivals if pos in c)) for pos, w in mine.items())
+ 
+ 
++def water_ratio(
++    island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int, weather: bool = True
++) -> float:
++    """(x, y) の水力発電所に流れ込む水の年の平均（全力の水を 1 として。1 を超えることもある）。
++    weather が偽なら、その年の雨のぶれは見ない。"""
++    rain = rainfall(defs, island) * (rain_year(island) if weather else 1.0)
++    return water_share(island, defs, spec, x, y) * rain / spec["full"]
++
++
++def flow_of(defs: Defs, island: IslandState, month: int) -> float | None:
++    """気候帯の、月 month（1〜12）の川の流れの倍率（年の平均を 1 に直した値。W-154）。季節の流れを
++    見ないとき（climate.yaml に flow がないか、切り替えが切で外したとき）は None。"""
++    values = _zone_spec(defs, island).get("flow")
++    total = sum(values) if values else 0
++    if total <= 0:
++        return None
++    return values[(month - 1) % len(values)] * len(values) / total
++
++
++def lake_release(inflow: float, lake: float, mean: float, storage: float) -> tuple[float, float]:
++    """ダムの湖の使い方（W-154）: その月に使う水と使える水（全力の水を 1 として）。使える水は
++    湖の水とその月に流れ込む水。その年の平均の流れ mean（全力まで）を出し続け、湖（storage）から
++    あふれる分は全力まで多く使い、湖が空になれば使える分だけ使う。"""
++    avail = lake + inflow
++    return min(1.0, avail, max(min(mean, 1.0), avail - storage)), avail
++
++
++def normal_year(defs: Defs, island: IslandState, mean: float, storage: float) -> float:
++    """平年の月ごとの流れで、湖を使って出せる出力の年の平均（全力を 1 として。W-154）。湖が空の
++    ところから 3 年回した最後の年の平均（湖の水の初めの量が消える）。"""
++    lake, total = 0.0, 0.0
++    for _ in range(3):
++        total = 0.0
++        for month in range(1, YEAR + 1):
++            flow = flow_of(defs, island, month)
++            use, avail = lake_release(mean * (1.0 if flow is None else flow), lake, mean, storage)
++            lake = min(storage, avail - use)
++            total += use
++    return total / YEAR
++
++
++def _plant_at(island: IslandState, defs: Defs, x: int, y: int) -> Any:
++    """(x, y) に建っている、川の水で動く施設（なければ None）。"""
++    for f in island.facilities:
++        if f.x == x and f.y == y and f.built:
++            recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
++            if recipe is not None and water_spec(recipe) is not None:
++                return f
++    return None
++
++
++def water_outlook(
++    island: IslandState,
++    defs: Defs,
++    spec: Mapping[str, Any],
++    x: int,
++    y: int,
++    weather: bool = True,
++) -> float:
++    """(x, y) の水力発電所の、年の平均の出力の見込み（全力を 1 として 1 まで）。weather が偽なら、
++    その年の雨のぶれは見ない。
++
++    季節の流れを見るとき（W-154）は、平年の月ごとの流れで湖を使って出せる年の平均。建てる前の
++    見込みと、計画が発電所の作る量を数えるとき（月ごとの水で計画が揺れないように）に使う。"""
++    mean = water_ratio(island, defs, spec, x, y, weather)
++    storage = spec.get("storage")
++    if storage is None or flow_of(defs, island, 1) is None:
++        return min(1.0, mean)
++    return normal_year(defs, island, mean, storage)
++
++
+ def water_factor(
+     island: IslandState,
+     defs: Defs,
+@@ -258,6 +344,50 @@ def water_factor(
+     weather: bool = True,
+ ) -> float:
+     """(x, y) の水力発電所の出力の倍率（全力を 1 として 1 まで）。weather が偽なら、その年の
+-    雨のぶれは見ない（建てられるかを決めるときと、画面の見込み）。"""
+-    rain = rainfall(defs, island) * (rain_year(island) if weather else 1.0)
+-    return min(1.0, water_share(island, defs, spec, x, y) * rain / spec["full"])
++    雨のぶれは見ない（建てられるかを決めるときと、画面の見込み）。
++
++    季節の流れを見るとき（W-154）は、建っている発電所の weather が真の値はその月に使う水（生産の
++    段の初めに決めたもの）。まだ決めていない発電所と、建てる前の見込みは water_outlook。"""
++    if weather and spec.get("storage") is not None:
++        f = _plant_at(island, defs, x, y)
++        if f is not None and FLOW in f.ext:
++            return f.ext[FLOW]["release"] / FULL
++    return water_outlook(island, defs, spec, x, y, weather)
++
++
++def lake_of(
++    island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int
++) -> float | None:
++    """(x, y) に建っている水力発電所のダムの湖の水（全力の水の何か月分か。W-154）。季節の流れを
++    見ないときと、発電所がないときは None。"""
++    if spec.get("storage") is None or flow_of(defs, island, 1) is None:
++        return None
++    f = _plant_at(island, defs, x, y)
++    return None if f is None else f.ext.get(LAKE, 0) / FULL
++
++
++def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
++    """生産の段の初めに、水力発電所 f のその月に使う水と使える水を決めて ext["water_flow"] に置く
++    （W-154。季節の流れを見ないとき・建っていないときは置かない）。"""
++    recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
++    spec = water_spec(recipe) if recipe is not None else None
++    flow = flow_of(defs, island, month)
++    if spec is None or spec.get("storage") is None or flow is None or not f.built or f.x < 0:
++        f.ext.pop(FLOW, None)
++        return
++    mean = water_ratio(island, defs, spec, f.x, f.y)
++    lake = f.ext.get(LAKE, 0) / FULL
++    use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
++    f.ext[FLOW] = {"release": round(use * FULL), "avail": round(avail * FULL)}
++
++
++def end_flow(defs: Defs, f: Any, rate: int) -> None:
++    """生産の段の終わりに、水力発電所 f の湖の水を、その月に使える水から動いた分（使う水 × 稼働率
++    rate（1000 分の 1））を引いた量にする（湖に入りきらない分はあふれる。W-154）。"""
++    flow = f.ext.get(FLOW)
++    if flow is None:
++        return
++    spec = water_spec(defs.facilities[f.kind]["recipes"][f.recipe]) or {}
++    room = round(spec.get("storage", 0) * FULL)
++    used = flow["release"] * max(0, min(FULL, rate)) // FULL
++    f.ext[LAKE] = max(0, min(room, flow["avail"] - used))
+diff --git a/packs/base/data/climate.yaml b/packs/base/data/climate.yaml
+index 3319a65b..76f1a70f 100644
+--- a/packs/base/data/climate.yaml
++++ b/packs/base/data/climate.yaml
+@@ -3,13 +3,25 @@
+ #   0 はその気候では作れない（その作り方は使えない）。
+ # household_power: 家計の電力の要る量の倍率（書かなければ 1）
+ # rainfall: 雨の多さの倍率（書かなければ 1）。水力発電所に集まる水の量に掛かる（W-148）
++# flow: 月ごとの川の流れの倍率（1〜12 月。年の平均を 1 に直して使う）。水力発電所に流れ込む水に掛かる
++#   （W-154。game.yaml の climate.seasonal_flow が入のときだけ。ダムの湖は facilities.yaml の water.storage）。
++#   どれも現実の月ごとの流量・発電量の比（年の平均を 1）を小数 2 桁にしたもの
+ cold:
+   outputs: {grain: 0.7, meat: 1.0, cotton: 0, luxury_crop: 0, wood: 1.2, fish: 1.3}
+   household_power: 1.3
+   rainfall: 0.85   # 冬は凍って流れが細る
++  # 雪解けの 5〜6 月に多く、凍る冬に少ない。フィンランドのケミ川の河口の 1949〜1992 年の月平均の流量
++  # （GRDC 6854700。上流のダムで冬の流れが少し増えている）
++  flow: [0.53, 0.51, 0.43, 0.51, 2.98, 1.89, 0.97, 0.86, 0.98, 0.95, 0.80, 0.59]
+ temperate:
+   outputs: {grain: 1.0, meat: 1.0, cotton: 0.6, luxury_crop: 0, wood: 1.0, fish: 1.0}
+   rainfall: 1.0
++  # 雪解けと梅雨・夏の雨に多く、冬に少ない。山梨県企業局の水力発電所の合計の月ごとの発電量（令和元〜4 年度の
++  # 4 年の平均。川の流れの多い月は発電所の全力で頭打ちになる）
++  flow: [0.40, 0.36, 0.65, 0.98, 1.51, 1.49, 1.65, 1.39, 1.29, 1.11, 0.66, 0.53]
+ tropical:
+   outputs: {grain: 0.8, meat: 0.6, cotton: 1.0, luxury_crop: 1.0, wood: 1.1, fish: 0.8}
+   rainfall: 1.3    # 雨季のある熱帯は水が多い
++  # 雨季（7〜10 月）に多く、乾季（1〜5 月）に少ない。メコン川のパクセの 1980〜1993 年の月平均の流量
++  # （GRDC 2469260）
++  flow: [0.31, 0.24, 0.21, 0.20, 0.28, 0.77, 1.59, 2.71, 2.66, 1.70, 0.88, 0.45]
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 399be06c..14cec3ca 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -283,6 +283,10 @@ hydro_power_plant:
+     runoff: {mountain: 1.0, forest: 0.25, plain: 0.03}
+     full: 26
+     min: 0.3
++    # ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が入のときだけ）。
++    # 月ごとの流れ（climate.yaml の flow）をためて、平均の流れを出し続ける。季節をならしきれない大きさ
++    # （ノルウェーの水力の湖は全体で年の発電量の約 6 割をためるが、流れ込み式・調整池式の多い国ではずっと少ない）
++    storage: 2
+   recipes:
+     default:
+       outputs: {electricity: 20}
+diff --git a/schemas/climate.schema.json b/schemas/climate.schema.json
+index 410cdeb7..bf54449b 100644
+--- a/schemas/climate.schema.json
++++ b/schemas/climate.schema.json
+@@ -12,6 +12,7 @@
+     },
+     "household_power": {"type": "number", "exclusiveMinimum": 0, "description": "家計の電力の要る量の倍率（書かなければ 1）"},
+     "rainfall": {"type": "number", "exclusiveMinimum": 0, "description": "雨の多さの倍率（書かなければ 1）。水力発電所に集まる水の量に掛かる（W-148）"},
++    "flow": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 12, "maxItems": 12, "description": "月ごとの川の流れの倍率（1〜12 月。年の平均を 1 に直して使う）。水力発電所に流れ込む水に掛かる（W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"},
+     "override": {"const": true}
+   }
+ }
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index b825a509..ed0020e4 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -51,7 +51,8 @@
+           "description": "地形ごとに、マスが集める水の量（山を 1 とする）"
+         },
+         "full": {"type": "number", "exclusiveMinimum": 0, "description": "全力で動くのに要る水の量（山のマス何個分か）"},
+-        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"}
++        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"},
++        "storage": {"type": "number", "minimum": 0, "description": "ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"}
+       }
+     },
+     "near_capital": {"type": "integer", "minimum": 0, "description": "首都のマスからこのマス数以内にだけ建てられる"},
