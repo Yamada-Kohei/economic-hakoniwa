@@ -22,7 +22,7 @@ from hakoniwa_core.economy import (
     household,
     receivership,
 )
-from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.modules.firms import EntryExit, firm_repays_closing
 from tests.core.test_finance import context, island_of
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
@@ -114,3 +114,57 @@ def test_unpaid_wages_come_before_the_loan(game, warmed, monkeypatch):  # noqa: 
     EntryExit._finish_closing(island, late, f)
     assert arrears.total(island, facility_entity(f.id)) == 0
     assert sum(f.economy[SEIZED]["claims"][arrears.WAGES].values()) == 0
+
+
+def test_firm_pays_wages_and_taxes_left_on_the_facility_with_the_loan(game, warmed, monkeypatch):  # noqa: F811
+    """入なら、施設の預金で未払いの賃金と税を払いきれないときも、企業は借入と未払いの残りを
+    まとめて全部回し、回した後にもう一度未払いの賃金と税を払う（借入より先）。施設は倒産させずに
+    閉じる（ネオンの見直し #9601 の 1 番: companies.draw の後の 2 回目の arrears.settle の道）。"""
+    wages, tax, money = LOAN // 5, LOAN // 20, LOAN // 10
+    island, f, number, late = _closing(
+        game, warmed, monkeypatch, True, 3 * LOAN, wages=wages, money=money
+    )
+    entity = facility_entity(f.id)
+    arrears.add_tax(island, entity, tax)
+    owed = _debt(island, f)
+    firm_repays_closing(island, f)
+    # 回した直後に未払いの賃金と税は払い終え、施設の預金には借入の分だけが残る
+    assert arrears.total(island, entity) == 0
+    assert arrears.total(island, entity, arrears.TAX_ARREARS) == 0
+    assert ledger.money(island, entity) == owed
+    assert island.stats["firms.closing_repaid"] == owed + wages + tax - money
+    EntryExit._finish_closing(island, late, f)
+    assert f not in island.facilities
+    assert not any(e.kind == "facility_bankrupt" for e in island.log)
+    assert companies.DEFAULTED not in companies.record(island, number)
+    assert island.stats["firms.closing_repaid"] == owed + wages + tax - money
+
+
+def test_firm_keeps_the_amount_of_its_own_unpaid_tax(game, warmed, monkeypatch):  # noqa: F811
+    """入でも、企業に未払いの法人税があれば、その分は回さずに残す（companies.spare）。預金から
+    未払いの税を引いた分で全部を払えなければ回さず倒産、払えれば回して閉じ、企業の未払いの税は
+    そのまま残る（ネオンの見直し #9601 の 1 番: 企業の未払いの税の道）。"""
+    tax = LOAN // 4
+    owners = household(OWNERS)
+
+    island, f, number, late = _closing(game, warmed, monkeypatch, True, 0)
+    firm = companies.entity(number)
+    owed = _debt(island, f)
+    arrears.add_tax(island, firm, tax)
+    ledger.pay(island, owners, firm, owed + tax - 1, "test_top_up")
+    EntryExit._finish_closing(island, late, f)
+    assert isinstance(f.economy.get(SEIZED), dict)
+    assert "firms.closing_repaid" not in island.stats
+    assert ledger.money(island, firm) == owed + tax - 1
+    assert arrears.total(island, firm, arrears.TAX_ARREARS) == tax
+
+    island, f, number, late = _closing(game, warmed, monkeypatch, True, 0)
+    firm = companies.entity(number)
+    owed = _debt(island, f)
+    arrears.add_tax(island, firm, tax)
+    ledger.pay(island, owners, firm, owed + tax, "test_top_up")
+    EntryExit._finish_closing(island, late, f)
+    assert f not in island.facilities
+    assert island.stats["firms.closing_repaid"] == owed
+    assert arrears.total(island, firm, arrears.TAX_ARREARS) == tax
+    assert ledger.money(island, firm) >= tax
