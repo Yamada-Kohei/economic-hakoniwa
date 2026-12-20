@@ -223,7 +223,8 @@ def test_interest_is_paid_in_another_currency_before_it_is_waived(game, monkeypa
 
 
 def test_issuer_room_does_not_come_back_when_repaid_in_another_currency(on):
-    """発行国に W で返した元本は、出回った Z が戻らないので、作って貸せる枠（FX-81）を戻さない。"""
+    """発行国に W で返した元本は、出回った Z が戻らないので、留守のあいだは作って貸せる枠
+    （FX-81）を戻さない。"""
     world = _world(on)
     for island in world.islands.values():
         island.economy.gdp_history = [10_000_000] * 12
@@ -231,6 +232,139 @@ def test_issuer_room_does_not_come_back_when_repaid_in_another_currency(on):
     swap.service(world, on.config)
     assert swap.debt_in(world.islands[B], Z) == 0
     assert swap.issuer_room(world, world.islands[Z], on.config) == before
+
+
+def test_issuer_room_comes_back_when_the_owner_returns(on):
+    """発行国の持ち主が戻れば（留守の印が消えれば）、W で返された元本の数えを外して枠を戻す
+    （ネオンの見直し #9587）。数えるのは元本だけで、利子は数えない。"""
+    world = _world(on)
+    for island in world.islands.values():
+        island.economy.gdp_history = [10_000_000] * 12
+    issuer = world.islands[Z]
+    before = swap.issuer_room(world, issuer, on.config)
+    swap.service(world, on.config)
+    assert island_state(issuer)[swap.ISSUED_OUT] == FROM_ISSUER  # 利子の分は入らない
+
+    issuer.ext.pop("unattended")
+    assert swap.issued_out(issuer) == 0
+    assert swap.issuer_room(world, issuer, on.config) == before + FROM_ISSUER
+    swap.service(world, on.config)
+    assert swap.ISSUED_OUT not in island_state(issuer)
+    issuer.ext["unattended"] = True  # また留守になっても、前の数えは戻らない
+    assert swap.issued_out(issuer) == 0
+
+
+@pytest.mark.parametrize("valued", ["own rate", "cross rate", "none"])
+def test_an_absent_issuer_outside_every_other_bloc_takes_any_currency_it_can_value(on, valued):
+    """留守の発行国は自分では圏に入れないので、ほかの圏に入っていなくても、借り手の余ったどの外貨
+    でも、値打ちを出せれば受け取る（組のレートか、共通の通貨を通した値。ネオンの見直し #9587）。
+    値打ちを出せない外貨は受け取らない。"""
+    world = _world(on)
+    w_bloc = next(b for b in blocs.blocs(world) if b["currency"] == W)
+    w_bloc["members"].remove(Z)  # 発行国は Z の圏だけ
+    issuer = world.islands[Z]
+    if valued != "own rate":
+        del fxrates.rates(issuer)[str(W)]
+    if valued == "cross rate":  # 1 B = 1 Z、1 B = 2 W なので、1 W = 0.5 Z（組のレートと同じ）
+        fxrates.rates(issuer)[str(B)] = BASIS
+        fxrates.rates(world.islands[W])[str(B)] = 2 * BASIS
+    dues = _dues(on, world)
+    swap.service(world, on.config)
+
+    row = swap.owed(world.islands[B]).get(str(Z), {})
+    if valued == "none":
+        assert row[str(Z)] == FROM_ISSUER + dues[Z]  # 利子は借りに足した
+        assert _w(world, Z) == 0
+    else:
+        assert str(Z) not in row
+        assert _w(world, Z) == 2 * dues[Z] + 2 * FROM_ISSUER
+        assert swap.issued_out(issuer) == FROM_ISSUER
+        # 発行国の帳簿の値打ちと国際収支は、同じ見方（1 W = 0.5 Z）
+        assert fxmoney.holdings(issuer)[ledger.CB][str(W)][1] == dues[Z] + FROM_ISSUER
+    assert str(L) not in row  # 圏の貸し手 2 は W の圏にいるので、W で返す
+    _balanced(world)
+
+
+def _deposits_world(on, claims):
+    """貸し手 2 が計画経済で、中央銀行の Z（持ち高 20,000 と貸し 60,000）に国営の商社の預かりの
+    請求 claims がある世界。"""
+    world = _world(on)
+    _give(world, L, Z, 20_000)
+    for island in world.islands.values():
+        island.scratch.pop(balance.KEY, None)
+    export_plan.state_of(world.islands[L])[export_plan.DEPOSIT] = copy.deepcopy(claims)
+    return world
+
+
+def test_a_planned_lenders_deposit_claims_move_to_the_currency_it_is_repaid_in(on):
+    """貸し手の中央銀行が貸していた Z に国営の商社の預かり（FX-83）が入っていれば、元本を W で
+    返したとき、商社の Z の請求のうち、中央銀行の Z の資産（持ち高と貸し）に預かりが占める割合の
+    分を、受け取った W の請求に振り替え、為替の段の後の払い戻しで商社に戻る（ネオンの見直し
+    #9587）。"""
+    world = _deposits_world(on, {"a": {str(Z): 30_000}, "b": {str(Z): 10_000}})
+    lender = world.islands[L]
+    swap.service(world, on.config)
+
+    assert swap.debt_in(world.islands[B], Z) == 0
+    # 預かり 40,000 ÷ 資産 80,000 = 半分。返した元本 60,000 Z の半分の請求を、受け取った 30,000 W の
+    # 半分に振り替える（主体ごとの請求の割合で）
+    claims = export_plan.state_of(lender)[export_plan.DEPOSIT]
+    assert claims == {
+        "a": {str(Z): 7_500, str(W): 11_250},
+        "b": {str(Z): 2_500, str(W): 3_750},
+    }
+    _balanced(world)
+    export_plan.withdraw_deposits(world, lender)
+    assert export_plan.DEPOSIT not in export_plan.state_of(lender)
+    assert fxmoney.holding(lender, "a", W) == 11_250
+    assert fxmoney.holding(lender, "b", Z) == 2_500
+    assert check(world) == []
+
+
+def test_shifting_deposit_claims_splits_them_and_leaves_the_own_currency(game):
+    """請求の振り替え: 預かりが資産の半分なら返った元本の半分の請求を、受け取った外貨の同じ割合へ
+    主体ごとに振り替え、全部なら全部を振り替える。自国の通貨で返ったときは振り替えない。"""
+    world = generate_world(1, 2, game.config, game.defs)
+    one = world.islands[1]
+    export_plan.state_of(one)[export_plan.DEPOSIT] = {"a": {"7": 300}, "b": {"7": 100, "8": 50}}
+    assert export_plan.shift_deposits(one, 7, 8, 200, 100, 800) == 100  # 預かり 400 ÷ 資産 800
+    rows = export_plan.state_of(one)[export_plan.DEPOSIT]
+    assert rows == {"a": {"7": 225, "8": 37}, "b": {"7": 75, "8": 62}}
+    assert export_plan.shift_deposits(one, 7, 1, 200, 100, 800) == 0  # 自国の通貨
+    assert export_plan.shift_deposits(one, 7, 9, 1_000, 500, 300) == 300  # 預かりが資産の全部
+    rows = export_plan.state_of(one)[export_plan.DEPOSIT]
+    assert rows == {"a": {"8": 37, "9": 112}, "b": {"8": 62, "9": 37}}
+    assert export_plan.shift_deposits(one, 7, 9, 1_000, 500, 300) == 0
+
+
+@pytest.mark.parametrize("claims", [False, True])
+def test_a_lender_with_deposit_claims_takes_no_principal_in_its_own_currency(on, claims):
+    """国営の商社の預かりの Z の請求がある貸し手には、元本を自国の通貨では返さない（商社の預かりは
+    外貨だけで、自国の通貨では戻せない）。利子は自国の通貨でも受け取る。請求がなければ自国の通貨
+    でも元本を受け取る。"""
+    world = _deposits_world(on, {"a": {str(Z): 30_000}}) if claims else _world(on)
+    island = world.islands[B]
+    fxmoney.transfer(  # W を使い切らせ、貸し手 2 の通貨を持たせる
+        world, W, (B, ledger.CB), (W, ledger.CB), _w(world, B), "fx_exchange"
+    )
+    fxrates.rates(island)[str(L)] = BASIS
+    _give(world, B, L, 1_000_000)
+    for each in world.islands.values():
+        each.scratch.pop(balance.KEY, None)
+    dues = _dues(on, world)
+    swap.service(world, on.config)
+
+    paid = island_state(island)[swap.REPAID_OTHER_OWED][str(Z)][str(L)]
+    if claims:
+        assert swap.owed(island)[str(Z)][str(L)] == FROM_LENDER
+        assert paid == dues[L]
+        assert export_plan.state_of(world.islands[L])[export_plan.DEPOSIT] == {
+            "a": {str(Z): 30_000}
+        }
+    else:
+        assert str(L) not in swap.owed(island).get(str(Z), {})
+        assert paid == FROM_LENDER + dues[L]
+    _balanced(world)
 
 
 def test_island_order_does_not_change_paying_in_another_currency(on, monkeypatch):
