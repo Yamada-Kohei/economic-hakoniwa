@@ -1,0 +1,94 @@
+{
+ "name": "w288-none-starve-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "starve_probe.py"
+ ],
+ "patches": [
+  "w288.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sv-off-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sv-off-none-s1"
+   ],
+   "summary": [
+    "sv-off-none-s1.json",
+    "sv-off-none-s1.starve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-off-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sv-off-none-s2"
+   ],
+   "summary": [
+    "sv-off-none-s2.json",
+    "sv-off-none-s2.starve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sv-on-none-s1"
+   ],
+   "summary": [
+    "sv-on-none-s1.json",
+    "sv-on-none-s1.starve.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sv-on-none-s2"
+   ],
+   "summary": [
+    "sv-on-none-s2.json",
+    "sv-on-none-s2.starve.json"
+   ],
+   "large": []
+  }
+ ]
+}
