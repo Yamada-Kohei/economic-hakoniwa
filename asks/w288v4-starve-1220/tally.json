@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "same-world",
+   "label": "切と入が測り w288-small-entry4-1220 と同じ世界（3 組とも、指紋と飢えで亡くなった人が同じ）"
+  }
+ ]
+}

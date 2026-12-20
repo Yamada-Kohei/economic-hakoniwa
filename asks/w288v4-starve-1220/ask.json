@@ -1,0 +1,203 @@
+{
+ "name": "w288v4-starve-1220",
+ "commit": "68258bc4caeea81ab05923d02645798452e10ab8",
+ "pool": "any",
+ "files": [
+  "starve_probe.py"
+ ],
+ "patches": [
+  "w288v4-w238v2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sv-off-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sv-off-none-s2"
+   ],
+   "summary": [
+    "sv-off-none-s2.json",
+    "sv-off-none-s2.starve.json",
+    "sv-off-none-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sv-on-none-s2"
+   ],
+   "summary": [
+    "sv-on-none-s2.json",
+    "sv-on-none-s2.starve.json",
+    "sv-on-none-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on238-none-s2",
+   "args": [
+    "--arm",
+    "on238",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sv-on238-none-s2"
+   ],
+   "summary": [
+    "sv-on238-none-s2.json",
+    "sv-on238-none-s2.starve.json",
+    "sv-on238-none-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sv-off-open-s2"
+   ],
+   "summary": [
+    "sv-off-open-s2.json",
+    "sv-off-open-s2.starve.json",
+    "sv-off-open-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sv-on-open-s2"
+   ],
+   "summary": [
+    "sv-on-open-s2.json",
+    "sv-on-open-s2.starve.json",
+    "sv-on-open-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on238-open-s2",
+   "args": [
+    "--arm",
+    "on238",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sv-on238-open-s2"
+   ],
+   "summary": [
+    "sv-on238-open-s2.json",
+    "sv-on238-open-s2.starve.json",
+    "sv-on238-open-s2.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-off-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sv-off-small-s1"
+   ],
+   "summary": [
+    "sv-off-small-s1.json",
+    "sv-off-small-s1.starve.json",
+    "sv-off-small-s1.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sv-on-small-s1"
+   ],
+   "summary": [
+    "sv-on-small-s1.json",
+    "sv-on-small-s1.starve.json",
+    "sv-on-small-s1.rows.jsonl.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "sv-on238-small-s1",
+   "args": [
+    "--arm",
+    "on238",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sv-on238-small-s1"
+   ],
+   "summary": [
+    "sv-on238-small-s1.json",
+    "sv-on238-small-s1.starve.json",
+    "sv-on238-small-s1.rows.jsonl.gz"
+   ],
+   "large": []
+  }
+ ]
+}

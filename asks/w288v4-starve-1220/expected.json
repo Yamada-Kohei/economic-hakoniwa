@@ -1,0 +1,26 @@
+{
+ "sv-off-none-s2": {
+  "digest": "c64fc91d12a876b0e441fe7c2ef9d4610ac5cd4596f75a731ae66e296b596995",
+  "starved": 20
+ },
+ "sv-on-none-s2": {
+  "digest": "2b7f4837d623e1c9136fc72fdb57c6ca2c31e4d5f7f73f21570939862a3602c4",
+  "starved": 1223
+ },
+ "sv-off-open-s2": {
+  "digest": "ad5f25851acca06008bc285b19da37381f8433729e646ab9c61526b526cec3ab",
+  "starved": 116
+ },
+ "sv-on-open-s2": {
+  "digest": "e519b9aaa064e2f3404b341a4b3d86e906a34aed9d4e8d10f0189f4e16bb7dc8",
+  "starved": 401
+ },
+ "sv-off-small-s1": {
+  "digest": "e93f71eab92bd922b8652439a1995e6fc5dd0d480b9421bbe3b00c63585cd8fb",
+  "starved": 0
+ },
+ "sv-on-small-s1": {
+  "digest": "306e17049146086842448177fecf875515fed55f1a989fb88d9b8aaf22425b35",
+  "starved": 266
+ }
+}
