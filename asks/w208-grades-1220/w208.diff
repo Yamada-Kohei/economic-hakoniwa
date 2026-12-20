@@ -1,0 +1,256 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..bca4ccb1 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -711,6 +711,10 @@ firms:
+   # 入れると民営の製油所は見直しで（変動費の利益が大きければ）替え、国営は命令で替えられる。
+   # 定義を読み込むときに効く（変えたらサーバーを再起動する）。既定は切（測りの後に入れ替える）
+   refinery_cracking: false
++  # 牧場・漁港・林業場の段階（W-208。FM-86。農場の段階 FM-50〜FM-52 と同じ形の機械化・近代化）を定義に
++  # 入れるか。facilities.yaml の grades の requires_setting で読み込むときに効く（変えたらサーバーを
++  # 再起動する）。入で動かした世界を切に戻すと、段階の作り方が定義から消えるので戻さない。既定は切
++  ranch_fishery_lumber_grades: false
+   operating_turns: 2    # 独立採算の施設に、出資で初めに持たせる手元の資金（支払いのターン数分）
+   depreciation_turns: 240  # 設備の減価償却のターン数（20年）
+   payout: 0.5           # 税引き後の利益のうち、配当（民営）・国庫への納付（国営）に回す割合
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index cd0dbbf0..ec3afd1d 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.defs.kinds import is_variant
++from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_variant
+ from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+@@ -1793,14 +1793,16 @@ def _clearing_order(
+ 
+ # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で
+ # 雇いきれない人数が働き手のこの割合を超えているとき（人手が足りない）。近代化は、機械化した農場が
+-# あり、食料の足りない国で新しい農場の平地もないとき
++# あり、食料の足りない国で新しい農場の平地もないとき。牧場・漁港・林業場の段階（W-208。切り替え
++# firms.ranch_fishery_lumber_grades）も同じ 2 つの合図で上げる。段階ごとにどちらの合図で上げるかは
++# facilities.yaml の grades の when
+ GRADE_SCARCE = 0.5
+ GRADE_UNFILLED = 0.02
+ 
+ 
+ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[str, dict] | None:
+-    """国営の農場の段階を 1 つ上げる命令（FM-52）。段階の工事は 1 島に 1 つずつ。上げる先の資材が
+-    倉庫にも島の施設の産出にもなければ上げない。"""
++    """国営の農場の段階を 1 つ上げる命令（FM-52。段階のある牧場・漁港・林業場も。W-208）。段階の
++    工事は 1 島に 1 つずつ。上げる先の資材が倉庫にも島の施設の産出にもなければ上げない。"""
+     if not island.has_economy:
+         return None
+     farms = [
+@@ -1830,7 +1832,8 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
+             continue
+         grade = fac.grade_of(f)
+         step = fac.grade_steps(defs, f.kind)[grade]
+-        if not (scarce if grade == 0 else hungry):
++        # 段階ごとの上げるとき（W-208。農場は機械化が人手、近代化が食料。林業場の近代化は人手）
++        if not (scarce if step["when"] == WHEN_SCARCE else hungry):
+             continue
+         if any(
+             stock.total(island.warehouse, g) < q and g not in made
+diff --git a/hakoniwa_core/defs/kinds.py b/hakoniwa_core/defs/kinds.py
+index eb8dbe28..9472ed6b 100644
+--- a/hakoniwa_core/defs/kinds.py
++++ b/hakoniwa_core/defs/kinds.py
+@@ -22,6 +22,9 @@ AUTOMATED = "automated"  # 施設の automation から作る、電子機器を
+ ELECTRONICS = "electronics"
+ DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り方
+ OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)  # 電子機器がなければ基本の作り方に戻す作り方
++# 標準の計画が段階を上げるとき（facilities.yaml の grades の when。W-208）
++WHEN_SCARCE = "scarce"  # 島の人手が足りないとき（機械化）
++WHEN_HUNGRY = "hungry"  # 食料が足りず、新しい農場の平地もないとき（近代化）
+ 
+ 
+ @dataclass(frozen=True)
+@@ -123,6 +126,9 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
+                 "turns": grade["construction"]["turns"],
+                 "materials": _milli_map(grade["construction"]["materials"]),
+                 "machines": bool(grade.get("machines")),
++                # 標準の計画が上げるとき（W-208）: 人手が足りない（scarce）か、食料が
++                # 足りない（hungry）
++                "when": grade.get("when", WHEN_SCARCE if number == 1 else WHEN_HUNGRY),
+             }
+         )
+     return {**entry, "recipes": recipes, "grade_steps": steps}
+diff --git a/hakoniwa_core/defs/loader.py b/hakoniwa_core/defs/loader.py
+index dbc4fa4f..05d6fbef 100644
+--- a/hakoniwa_core/defs/loader.py
++++ b/hakoniwa_core/defs/loader.py
+@@ -59,6 +59,8 @@ class _Loader:
+ 
+         # 国の大きさの倍（段6 A3。hakoniwa_core/scale.py）は正規化の前に掛ける
+         scale.apply_defs(tables, scale.people(self.config))
++        # 段階は正規化で作り方に広がるので、切り替えで外す段階は正規化の前に外す（W-208）
++        self._drop_gated_grades(tables)
+         tables = {
+             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
+             for kind, entries in tables.items()
+@@ -94,6 +96,28 @@ class _Loader:
+                 if name not in gated or self._setting_on(gated[name])
+             }
+ 
++    def _drop_gated_grades(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
++        """段階の requires_setting（game.yaml の設定の名前）が偽の段階を、その上の段階ごと定義から
++        外す（W-208。段階 n の作り方は段階 n-1 の作り方から作るので、上の段階だけは残せない）。
++        段階が 1 つも残らない施設は grades を持たないので、切のままなら読み込んだ定義が前と同じに
++        なる。"""
++        for entry in tables["facilities"].values():
++            grades = entry.get("grades")
++            if not grades:
++                continue
++            kept = []
++            for grade in grades:
++                gate = grade.get("requires_setting")
++                if gate is not None and not self._setting_on(gate):
++                    break
++                kept.append(grade)
++            if len(kept) == len(grades):
++                continue
++            if kept:
++                entry["grades"] = kept
++            else:
++                del entry["grades"]
++
+     def _setting_on(self, name: str) -> bool:
+         try:
+             return bool(self.config.get(name))
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 50db3023..00994fbf 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -160,13 +160,14 @@ class Records(IslandStage):
+             stats["food.ratio"] = food["ratio"] / fac.FULL
+             stats["food.need"] = from_milli(food["need"])
+             stats["food.supplied"] = from_milli(food["supplied"])
+-        grades = [
+-            fac.grade_of(f)
+-            for f in island.facilities
+-            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind)
+-        ]
+-        if grades:  # 農場の段階の平均（0 手作業・1 機械化・2 近代化。W-190）
+-            stats["farm.grade"] = sum(grades) / len(grades)
++        grades: dict[str, list[int]] = {}
++        for f in island.facilities:
++            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind):
++                grades.setdefault(f.kind, []).append(fac.grade_of(f))
++        # 施設の種類ごとの段階の平均（0 手作業・1 機械化・2 近代化）。農場は farm.grade（W-190）、
++        # 段階のある牧場・漁港・林業場は ranch.grade など（W-208。切り替えが入のときだけ）
++        for kind, found in sorted(grades.items()):
++            stats[f"{kind}.grade"] = sum(found) / len(found)
+         demand = stats.get("power.demand", 0)
+         if demand:  # 電力の不足率（買いたかった量のうち届かなかった割合）
+             stats["power.shortage"] = max(0.0, 1 - stats.get("power.used", 0) / demand)
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 399be06c..e754cced 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -83,6 +83,29 @@ lumber_camp:
+   recipes:
+     default:
+       outputs: {wood: 10}
++  # 林業場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。ゲームには森の蓄積（切りすぎで減る）がないので、産出は変えずに人手を減らす。
++  # mechanized（機械化。チェーンソーと集材機、1950〜60 年代）: 働き手が 4 割、燃料を毎ターン使う。
++  # modern（近代化。ハーベスタとフォワーダ、1980 年代から）: 働き手が 12%、燃料は 2 倍。北欧の伐採は
++  # 1970 年代に作業員 1 人 1 日約 10m³ だったのが、今の機械は 1 台 1 日 200〜300m³（Södra）。手作業から見て
++  # 1 人あたり約 8 倍にした。近代化も人手が足りない国で上げる（when: scarce）。資材は機械と鋼鉄で、傷むと
++  # 手作業に戻る（FM-51）
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1
++      inputs: {fuel: 0.15}
++      machines: true
++      construction: {turns: 2, materials: {machinery: 1, steel: 2}}
++    - name: modern
++      requires_setting: firms.ranch_fishery_lumber_grades
++      when: scarce
++      labor: 0.12
++      output: 1
++      scale_inputs: {fuel: 2}
++      machines: true
++      construction: {turns: 3, materials: {machinery: 3, steel: 3}}
+   sprite: lumber_camp
+ 
+ quarry:
+@@ -169,6 +192,20 @@ fishing_port:
+   recipes:
+     default:
+       outputs: {fish: 24}
++  # 漁港の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。mechanized（機械化。動力船・冷凍・魚群探知機）: 働き手が 4 割、産出が 2 割増え、
++  # 燃料を多く使う（燃料代は水揚げの約 15%。EU の漁船は燃料の高かった 2022 年に 22%）。漁業と養殖で
++  # 働く人 1 人の年の生産はヨーロッパ 21.4 トン・アジア 2.5 トン（2006 年）と、機械の船の多い地域が約 8 倍。
++  # ゲームには魚の資源量（取りすぎで減る）がないので、産出を大きく上げる段は入れず、1 人あたり 3 倍の
++  # 機械化の 1 段だけ。資材は機械と鋼鉄で、傷むと手作業に戻る（FM-51）
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1.2
++      inputs: {fuel: 0.5}
++      machines: true
++      construction: {turns: 3, materials: {machinery: 3, steel: 8}}
+   sprite: fishing_port
+ 
+ steel_mill:
+@@ -537,6 +574,28 @@ ranch:
+     default:
+       inputs: {grain: 4}
+       outputs: {meat: 5}
++  # 牧場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。mechanized（機械化。給餌と糞尿の始末の機械）: 働き手が 4 割（アメリカの肥育豚は、
++  # 増体 100 ポンドに要る人手が 1992〜2004 年に 0.89 → 0.15 時間、一貫経営で約半分）、燃料を少し使う
++  # （売上の約 3%。アメリカ中西部の豚の燃料・潤滑油・電気は 2020 年に売上の 3.4%）。資材は機械と鋼鉄で、
++  # 傷むと手作業に戻る（FM-51）。
++  # modern（近代化。改良品種と配合飼料・畜舎）: 産出が 1.5 倍、穀物は 1.05 倍で、肉 1 あたりの飼料が
++  # 約 3 割減る（ブロイラーの飼料要求率は 1950→2000 年に 3.0 → 1.95、肥育豚の飼料は 1992→2004 年に
++  # 383 → 214 ポンド）。資材は畜舎の建材。食料が足りず新しい平地もない国で上げる
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1
++      inputs: {fuel: 0.06}
++      machines: true
++      construction: {turns: 2, materials: {machinery: 1, steel: 3}}
++    - name: modern
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1.5
++      scale_inputs: {grain: 1.05}
++      construction: {turns: 3, materials: {building_materials: 15}}
+   sprite: ranch
+ 
+ # 自動車部品工場（回7 後半。W-76）。エンジン・足回り・座席・電装などの部品を作り、自動車工場へ売ります。
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index b825a509..9cd5d19e 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -159,6 +159,8 @@
+         "properties": {
+           "name": {"type": "string", "pattern": "^[a-z][a-z0-9]*$", "description": "段階の名前（作り方の名前の後ろに付く）"},
+           "requires_input": {"type": "string", "description": "前の段階の作り方のうち、この財を使うものだけを元にする（近代化は肥料のある作り方から）"},
++          "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 firms.ranch_fishery_lumber_grades）。その設定が偽なら、この段階とその上の段階を定義に入れない（切り替え。定義を読み込むとき。W-208）"},
++          "when": {"enum": ["scarce", "hungry"], "description": "標準の計画がこの段階に上げるとき。scarce は島の人手が足りないとき、hungry は食料が足りず新しい農場の平地もないとき。書かなければ段階 1 は scarce、段階 2 からは hungry（W-208）"},
+           "labor": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "一般の労働者の割合（手作業を 1 として）"},
+           "output": {"type": "number", "exclusiveMinimum": 0, "description": "元の作り方に対する産出の倍率"},
+           "inputs": {"$ref": "#/$defs/amounts", "description": "元の作り方の投入に足す、毎ターンの投入（燃料）"},
+@@ -180,7 +182,7 @@
+           }
+         }
+       },
+-      "description": "農場の段階（W-190。FM-50）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
++      "description": "農場の段階（W-190。FM-50）。牧場・漁港・林業場も同じ形（W-208。FM-86、切り替え）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
+     },
+     "recipes": {
+       "type": "object",
