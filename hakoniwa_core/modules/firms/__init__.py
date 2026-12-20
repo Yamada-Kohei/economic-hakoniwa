@@ -1042,6 +1042,8 @@ class EntryExit(IslandStage):
         servable = ledger.money(island, entity) >= banks.debt_service(island, entity, ctx.turn)
         if waited < ctx.config.get("firms.sale_turns") and servable:
             return
+        if ctx.config.get("firms.closing_repay").get("enabled", False):
+            firm_repays_closing(island, f)
         for loan in sorted(banks.loans_by_borrower(island, entity), key=lambda x: x.id):
             amount = min(banks.outstanding(island, loan), ledger.money(island, entity))
             banks.repay(island, loan, amount)
@@ -3230,6 +3232,33 @@ def open_bank(island: IslandState, ctx: StageContext, pos: tuple[int, int], owne
     if f.id not in island.economy.banks:
         island.economy.banks.append(f.id)
     return f
+
+
+def firm_repays_closing(island: IslandState, f: Facility) -> None:
+    """閉鎖を終える民営の施設の借入を、属する企業が返す（FM-89。切り替え firms.closing_repay）。
+
+    先に施設の預金で未払いの賃金と税を払い（借入より先。remove_facility と倒産と同じ順）、借入と
+    未払いの残りに預金が足りなければ、民営の企業の預金（未払いの税の分は残す。companies.spare）で
+    全部を払えるときだけ、その差を企業から回す（内部補助。companies.draw）。全部を払えない企業から
+    は回さない（回しても倒産は避けられず、貸し手に早く渡るだけで、企業のほかの施設の元手が減る。
+    不足は今までどおり倒産の後に企業への担保のない債権になる。FM-65）。現実の会社も、工場を閉める
+    ときは会社の借入として自分の預金で返し、返せないときだけ貸し手が担保を取る。"""
+    entity = facility_entity(f.id)
+    payer = Payer(entity)
+    arrears.settle(island, payer)
+    need = (
+        banks.debt_of(island, entity)
+        + arrears.total(island, entity)
+        + arrears.total(island, entity, arrears.TAX_ARREARS)
+        - ledger.money(island, entity)
+    )
+    number = companies.private_firm_of(island, f)
+    if need <= 0 or number is None or companies.spare(island, number) < need:
+        return
+    moved = companies.draw(island, f, need)
+    arrears.settle(island, payer)
+    stats = island.stats
+    stats["firms.closing_repaid"] = stats.get("firms.closing_repaid", 0) + moved
 
 
 def remove_facility(island: IslandState, ctx: StageContext, f: Facility) -> None:
