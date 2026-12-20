@@ -444,7 +444,7 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             if fac.recipe_problem(defs, island, kind, rname) is not None:
                 continue
             if not recycling.entry_room(island, defs, config, kind, rname):
-                continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
+                continue  # 回収業者と電炉などは続けて集まるくずが足りるときだけ（FM-88）
             site = EntryExit()._site(island, ctx, kind, rname)  # 建てる場所の生産性と運賃で見る
             if isinstance(site, str):
                 continue  # 建てる場所がない
@@ -1046,7 +1046,7 @@ class EntryExit(IslandStage):
                 if fac.recipe_problem(defs, island, kind, rname) is not None:
                     continue  # 鉱業資源がないか、気候で使えない（フェーズ3-2）
                 if not recycling.entry_room(island, defs, config, kind, rname):
-                    continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
+                    continue  # 回収業者と電炉などは続けて集まるくずが足りるときだけ（FM-88）
                 if (
                     is_variant(rname, recipe)
                     or not recipe["outputs"]
@@ -1312,7 +1312,7 @@ class EntryExit(IslandStage):
             if fac.size_of(f) >= fac.max_size(defs, f.kind):
                 continue
             if not recycling.entry_room(island, defs, config, f.kind, f.recipe):
-                continue  # 回収業者は続けて集められるくずが足りるときだけ建て増す（FM-88）
+                continue  # 回収業者と電炉などは続けて集まるくずが足りるときだけ建て増す（FM-88）
             recipe = defs.facilities[f.kind]["recipes"][f.recipe]
             if building & set(recipe["outputs"]):
                 continue
@@ -1808,7 +1808,7 @@ class EntryExit(IslandStage):
                     if fac.recipe_problem(defs, island, kind, rname) is not None:
                         continue
                     if not recycling.entry_room(island, defs, ctx.config, kind, rname):
-                        continue  # 回収業者は続けて集められるくずが足りるときだけ（FM-88）
+                        continue  # 回収業者と電炉などは続けて集まるくずが足りるときだけ（FM-88）
                     choices.append((-len(recipe["inputs"]), kind, rname))
             if not choices:
                 return None
