@@ -1,5 +1,5 @@
 """造船所と自動車部品工場のアルミ版の自動化（MI-70。公開世界の掲示板 t/25 #154、切り替え
-automation.aluminium_versions、既定は切）。
+automation.aluminium_versions、既定は入。2026-12-21 に切から入にした）。
 
 切のときは定義に入らない。入のときは、アルミ版（aluminium）と同じ投入と産出に、鋼鉄版の自動化
 （automated）と同じ電子機器を足し、一般の労働者を同じ割合に減らした作り方 aluminium_automated が
@@ -55,16 +55,23 @@ def versions():
     return _game(True)
 
 
-def test_it_is_off_by_default(base_game):  # noqa: F811
-    assert base_game.config.get("automation.aluminium_versions") is False
+@pytest.fixture(scope="module")
+def plain():
+    """切にした定義（入にする前の定義）。"""
+    return _game(False)
+
+
+def test_it_is_on_by_default(base_game, plain):  # noqa: F811
+    assert base_game.config.get("automation.aluminium_versions") is True
     for kind in KINDS:
-        assert NAME not in base_game.defs.facilities[kind]["recipes"]
+        assert NAME in base_game.defs.facilities[kind]["recipes"]
+        assert NAME not in plain.defs.facilities[kind]["recipes"]
 
 
-def test_turning_it_on_adds_only_the_new_recipe(base_game, versions):  # noqa: F811
+def test_turning_it_on_adds_only_the_new_recipe(plain, versions):
     """入にしても、ほかの作り方（鋼鉄版の自動化も）と並びは切と同じ。足すのは 2 つの施設だけ。"""
     for kind, spec in versions.defs.facilities.items():
-        off = base_game.defs.facilities[kind]["recipes"]
+        off = plain.defs.facilities[kind]["recipes"]
         on = spec["recipes"]
         assert [n for n in on if n != NAME] == list(off), kind
         assert all(on[n] == off[n] for n in off), kind
@@ -108,10 +115,10 @@ def test_aluminium_and_automation_stay_separate_choices(versions):
         assert saved_manual == saved_automated, kind
 
 
-def test_initial_prices_and_the_standard_plan_do_not_use_it(base_game, versions, monkeypatch):  # noqa: F811
+def test_initial_prices_and_the_standard_plan_do_not_use_it(plain, versions, monkeypatch):
     """初めの値段は切と同じ。標準の計画は（島で作れても）この作り方を建てる候補にしない。"""
     assert initial_prices(versions.defs, versions.config) == initial_prices(
-        base_game.defs, base_game.config
+        plain.defs, plain.config
     )
     monkeypatch.setattr(autoplan, "_feasible", lambda *_args: True)  # どの作り方も作れる島と見る
     island = make_island(versions)

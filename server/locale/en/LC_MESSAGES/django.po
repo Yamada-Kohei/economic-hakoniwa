@@ -23096,6 +23096,10 @@ msgstr "Electronics are made at an Electronics Plant from Copper, Chemicals, Mac
 msgid "電子機器は毎ターン使うので、手に入らないまま続くと基本の作り方に戻ります。"
 msgstr "Electronics are used each turn, so if they remain unavailable, it returns to the basic method."
 
+#: server/templates/web/help.html:790
+msgid "造船所と自動車部品工場では、アルミを使う作り方も電子機器で自動化できます。電子機器が手に入らないまま続くと、自動化しないアルミの作り方に戻ります。"
+msgstr "Shipyards and Auto Parts Plants can also automate their aluminium method with electronics. If electronics remain unavailable, they return to the aluminium method without automation."
+
 #: server/templates/web/help.html:782
 msgid "電子機器を使う作り方"
 msgstr "Methods Using Electronics"

@@ -897,7 +897,7 @@
 | MI-67 | 陸の部隊の大きさは国の大きさの倍（PO-49）に合わせる: 部隊 1 つの兵・装備・重さを倍にし… | 決定 | tests/core/test_scale.py |
 | MI-68 | 探鉱（2026-11-12、W-234）: 国は命令 `explore` で、まだ持っていない鉱… | 決定 | test_exploration |
 | MI-69 | 代わりの材料（2026-11-12、W-234）: 電子機器工場に、銅の代わりにアルミを使う作り… | 決定 | test_exploration |
-| MI-70 | アルミ版の自動化（2026-12-20、公開世界の掲示板 t/25 #154 | 実装済み・既定は切（2026-12-20 | tests/core/test_aluminium_automation.py |
+| MI-70 | アルミ版の自動化（2026-12-20、公開世界の掲示板 t/25 #154 | 実装済み・既定は入（2026-12-21 | tests/core/test_aluminium_automation.py |
 
 ## [16 株式市場](16-stocks.md)
 
