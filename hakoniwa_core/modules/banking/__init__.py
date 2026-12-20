@@ -60,7 +60,7 @@ from hakoniwa_core.economy import (
     stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
-from hakoniwa_core.economy.households import add_income, layer_of, owners_spare
+from hakoniwa_core.economy.households import add_income, food_cost, layer_of, owners_spare
 from hakoniwa_core.economy.prices import variable_profit
 from hakoniwa_core.economy.start import next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
@@ -74,10 +74,47 @@ from hakoniwa_core.units import BASIS, part, to_basis
 PLEDGE_LATER = "pledge_later"
 
 
+def pledge_keep(island: IslandState, ctx: StageContext, borrower: str) -> int:
+    """BK-58（loans.pledge_keep_food。W-238 の残り）: 資本家階級が株担保の借入を返すとき（銀行の段・
+    配当の後の後払い・追い証）に手元に残す、食べ物の額（層の人数分のいちばん安い食べ物。税と運賃を
+    含む。households.food_cost）の loans.pledge_keep_food_turns ターン分。切り替えが切か、借り手が
+    資本家階級でなければ 0。
+
+    資本家階級の買い物は次のターンの市場の段で今の預金から払うので、返済が預金を空にすると次の
+    ターンに食べ物を買えずに飢え、遅れが loans.arrears_limit 回続いて焦げ付くまで飢えが続いた
+    （W-288 の測りの命令なしの島。300 ターンの記録で、お金で食べられなかったターンの前のターンは
+    95 回のうち 93 回、配当の後の後払いが銀行の段の後のいちばん大きな出だった）。現実の家計も借金
+    より先に食べ、払えない分が遅れになる（差し押さえでも、標準的な世帯の 2 か月分の生計費を勘案した
+    66 万円までのお金は取れない。民事執行法 131 条 3 号・施行令 1 条）。1 ターン分だけだと、次の
+    市場の段の指値（値幅の上端）・好みの献立・小売りの代金で食べきれない島が残った（90 ターンの
+    回し）。"""
+    if borrower != household(OWNERS):
+        return 0
+    settings = ctx.config.get("loans")
+    if not settings.get("pledge_keep_food", False):
+        return 0
+    h = island.economy.households.get(OWNERS)
+    if h is None or h["persons"] <= 0:
+        return 0
+    turns = max(1, int(settings.get("pledge_keep_food_turns", 1)))
+    return food_cost(island, ctx.defs, ctx.config, h["persons"]) * turns
+
+
+def _count_kept(island: IslandState, owed: int, money: int, keep: int) -> None:
+    """BK-58 の統計: 食べ物の額を残したために払わなかった額（払えたのに残した分）。"""
+    if keep <= 0:
+        return
+    kept = min(owed, money) - min(owed, max(0, money - keep))
+    if kept > 0:
+        stats = island.stats
+        stats["loans.pledge_food_kept"] = stats.get("loans.pledge_food_kept", 0) + kept
+
+
 def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
     """W-238（loans.pledge_after_dividends）: 銀行の段で払いきれなかった資本家階級の株担保の借入の
     返済を、配当の入った後（参入と退出の段の初め。出資に回す前）に払う。ここでも足りなければ遅れの
-    回数を 1 つ増やし、続けて loans.arrears_limit 回なら残りを銀行の損として消す。"""
+    回数を 1 つ増やし、続けて loans.arrears_limit 回なら残りを銀行の損として消す。BK-58 が入なら、
+    次のターンの食べ物の額は残す（pledge_keep）。"""
     later = island.scratch.pop(PLEDGE_LATER, None)
     if not later:
         return
@@ -88,7 +125,10 @@ def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
             continue
         balance = banks.outstanding(island, loan)
         due = min(left, balance)
-        paid = min(due, funds.available(island, Payer(loan.borrower)))
+        money = funds.available(island, Payer(loan.borrower))
+        keep = pledge_keep(island, ctx, loan.borrower)
+        _count_kept(island, due, money, keep)
+        paid = min(due, max(0, money - keep))
         banks.repay(island, loan, paid)
         if paid < due:
             loan.arrears += 1
@@ -241,29 +281,31 @@ class Banking(IslandStage):
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
             later = bool(ctx.config.get("loans").get("pledge_after_dividends", False))
             for loan, interest, principal in rows:
+                # BK-58: 資本家階級の株担保の借入は、次のターンの食べ物の額を残して払う（入のとき）
+                keep = pledge_keep(island, ctx, borrower) if loan.purpose == banks.PLEDGE else 0
                 if later and loan.purpose == banks.PLEDGE and borrower == household(OWNERS):
-                    self._pay_pledge_now(island, loan, interest, principal)
+                    self._pay_pledge_now(island, loan, interest, principal, keep)
                     continue
-                self._pay_loan(island, loan, interest, principal)
+                self._pay_loan(island, loan, interest, principal, keep)
                 if loan.purpose in (banks.MORTGAGE, banks.PLEDGE):
                     self._write_off_mortgage(island, ctx, loan)
 
     def _pay_pledge_now(
-        self, island: IslandState, loan: Loan, interest: int, principal: int
+        self, island: IslandState, loan: Loan, interest: int, principal: int, keep: int = 0
     ) -> None:
         """W-238（loans.pledge_after_dividends）: 資本家階級の株担保の借入は、銀行の段で払えるだけ
         払い、
         足りない分は遅れにせず、配当の入った後（参入と退出の段の初め、settle_pledge_later）に払う。
         配当は銀行の段より後に入るので、ターンの終わりには足りるのに、銀行の段で預金が足りずに遅れ、
         3 回続いて焦げ付いていた（9 ターン目に半分ほどの島。担保の株は借入の数十倍あった）。
-        月の返済を月の収入から払う、現実の返し方に合わせる。"""
-        money = funds.available(island, Payer(loan.borrower))
+        月の返済を月の収入から払う、現実の返し方に合わせる。keep（BK-58）は手元に残す食べ物の額。"""
+        money = max(0, funds.available(island, Payer(loan.borrower)) - keep)
         paid_interest = min(interest, money)
         paid_principal = min(principal, money - paid_interest)
         # 払えなかった利子は残高に足される（_pay_loan）ので、後で返す額は元金として返す
         left = interest - paid_interest + principal - paid_principal
         arrears = loan.arrears
-        self._pay_loan(island, loan, interest, principal)
+        self._pay_loan(island, loan, interest, principal, keep)
         loan.arrears = arrears
         if left > 0:
             island.scratch.setdefault(PLEDGE_LATER, {})[loan.id] = left
@@ -322,9 +364,15 @@ class Banking(IslandStage):
         stats[key] = stats.get(key, 0) + left
 
     @staticmethod
-    def _pay_loan(island: IslandState, loan: Loan, interest: int, principal: int) -> None:
+    def _pay_loan(
+        island: IslandState, loan: Loan, interest: int, principal: int, keep: int = 0
+    ) -> None:
+        """利子と元金を払う。足りなければ払えるだけ払い、遅れの回数を 1 つ増やす。keep（BK-58）は
+        手元に残す額（資本家階級の次のターンの食べ物。ほかの借り手は 0）。"""
         borrower = loan.borrower
-        money = funds.available(island, Payer(borrower))
+        available = funds.available(island, Payer(borrower))
+        _count_kept(island, interest + principal, available, keep)
+        money = max(0, available - keep)
         paid_interest = min(interest, money)
         paid_principal = min(principal, money - paid_interest)
         if paid_interest:

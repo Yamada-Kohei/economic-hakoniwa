@@ -583,6 +583,27 @@ def upgrade_food(
     return {g: q for g, q in out.items() if q > 0}
 
 
+def upgrade_cap(cheap: dict[str, int], best: dict[str, int], menu: FoodMenu, budget: int) -> int:
+    """MK-55: upgrade_food の予算 cap（見込みの値段 menu.unit で数えた額）のうち、寄せた献立を
+    指値（値幅の上端、運賃と税を含む）で全部買っても budget に収まる所。cheap を指値で買えなければ
+    cheap の費用（寄せない）、best を指値で買えれば best の費用（どこまでも寄せてよい）。その間は、
+    どちらの値段で数えても費用が寄せる割合に比例するとみて、同じ割合の所。"""
+
+    def at_unit(basket: dict[str, int]) -> int:
+        return sum(money_of(menu.unit[g], q) for g, q in basket.items())
+
+    def at_limit(basket: dict[str, int]) -> int:
+        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
+
+    low_u, high_u = at_unit(cheap), at_unit(best)
+    low_l, high_l = at_limit(cheap), at_limit(best)
+    if high_u <= low_u or high_l <= low_l or budget >= high_l:
+        return high_u
+    if budget <= low_l:
+        return low_u
+    return low_u + (high_u - low_u) * (budget - low_l) // (high_l - low_l)
+
+
 def food_prefs(defs: Defs, config: GameConfig, income: float) -> dict[str, float]:
     """家計の層の好みの重み a（LB-20。食料の財ごと、合計 1）。
 
@@ -642,17 +663,26 @@ class FoodMenu:
 
 
 def food_orders(
-    need: int, caps: dict[str, int], menu: FoodMenu, food_budget: int, budget: int
+    need: int,
+    caps: dict[str, int],
+    menu: FoodMenu,
+    food_budget: int,
+    budget: int,
+    within_budget: bool = False,
 ) -> dict[str, tuple[int, int]]:
     """食料の要る量 need（栄養）を、いま売りに出ている量 caps で財ごとに割り振った注文
     （量, 指値）。
 
     一番安く満たす献立 L（food_cheapest）から、必需品の上限 food_budget に収まる分だけ好みの
     献立 D（food_split）へ寄せ（upgrade_food）、使う額 budget を超える分は、どの財も同じ割合で
-    減らす。
+    減らす。within_budget（MK-55、household.food_within_budget）のときは、寄せるのを、寄せた献立を
+    指値で全部買っても budget に収まる所までにする（お金の足りない家計は、量を減らす前に安い食料へ
+    替える）。
     """
     cheap = food_cheapest(need, menu.values, menu.costs(), menu.nutritions, caps)
     best = food_split(need, menu.values, menu.nutritions, caps, menu.prefs, menu.elasticity)
+    if within_budget:
+        food_budget = min(food_budget, upgrade_cap(cheap, best, menu, budget))
     amounts = upgrade_food(cheap, best, menu.unit, food_budget)
     # 混ぜたときの量の丸めと栄養の切り捨てで要る量に届かなければ、量の一番多い財に足す（人数の
     # 少ない層は量が 1000 分の 1 の単位で数個しかなく、財が増えると丸めで毎ターン少し飢えた）
@@ -3500,6 +3530,8 @@ class Market(IslandStage):
         }
         hungry_settings = settings["hungry"]
         steps = hungry_settings["steps"]  # 食料の注文を分ける段（累積の割合。最後は 1）
+        # MK-55: 飢えていない層の好みの献立へ寄せるのを、使える額で全部買える所まで（food_orders）
+        within = settings.get("food_within_budget", False)
         # 飢えた家計の指値の上限（W-285）: 値幅の上端か、値引きでない売りを安い順に並べて、島の
         # 飢えた家計の献立の量の合計に届く所の値札の高いほう。値札を見て、要る分が買える所の値段
         # まで出す（物が足りず、島の外の商人のように値幅の上端より高く売る者しか残っていなくても、
@@ -3629,7 +3661,7 @@ class Market(IslandStage):
                 plan = {}
             else:
                 tiers = []
-                plan = food_orders(need, caps, layer_menu, food_budget, budget)
+                plan = food_orders(need, caps, layer_menu, food_budget, budget, within)
             wish = need
             if hungry and desire is None and layer == GENERAL:
                 # 食べ物が買えずに畑に戻った働き手とその家族（modules/employment の back_to_fields）
@@ -3649,7 +3681,7 @@ class Market(IslandStage):
                         continue
                     enough = -(-wish * QUANTITY_SCALE // nutritions[good])
                     maybe = food_orders(
-                        wish, {**caps, good: enough}, layer_menu, food_budget, budget
+                        wish, {**caps, good: enough}, layer_menu, food_budget, budget, within
                     )
                     qty = maybe.get(good, (0, 0))[0]
                     if qty <= 0:
