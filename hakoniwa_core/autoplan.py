@@ -979,9 +979,10 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
         imports = frozenset() if power in recipe["outputs"] else traded
         stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
         water = nature.water_spec(recipe)
-        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）
+        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）。季節の流れを
+        # 見るときも月ごとの水でなく年の平均の見込みで数える（W-154）
         share = (
-            nature.water_factor(island, defs, water, f.x, f.y)
+            nature.water_outlook(island, defs, water, f.x, f.y)
             if water is not None and f.x >= 0
             else 1.0
         )

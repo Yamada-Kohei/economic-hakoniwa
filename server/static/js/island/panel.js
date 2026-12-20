@@ -232,6 +232,8 @@ export class TilePanel {
       rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
       if (water) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
+      // ダムの湖（W-154）: 月ごとの川の流れをためて使う。乾季や冬に湖が空になると、流れ込む分だけで動く
+      if (water && water.lake != null) rows.push(["ダムの湖の水", `全力の水の ${water.lake} か月分（ためられるのは ${water.storage} か月分）`]);
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {

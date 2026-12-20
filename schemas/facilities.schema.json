@@ -51,7 +51,8 @@
           "description": "地形ごとに、マスが集める水の量（山を 1 とする）"
         },
         "full": {"type": "number", "exclusiveMinimum": 0, "description": "全力で動くのに要る水の量（山のマス何個分か）"},
-        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"}
+        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"},
+        "storage": {"type": "number", "minimum": 0, "description": "ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"}
       }
     },
     "near_capital": {"type": "integer", "minimum": 0, "description": "首都のマスからこのマス数以内にだけ建てられる"},

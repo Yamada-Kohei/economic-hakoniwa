@@ -680,6 +680,10 @@ def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
         out["percent"] = round(nature.water_factor(island, defs, spec, row.x, row.y) * 100)
         out["year"] = round(nature.rain_year(island) * 100)
         out["site"] = round(here * 100)
+        lake = nature.lake_of(island, defs, spec, row.x, row.y)
+        if lake is not None:  # ダムの湖の水と、ためられる量（全力の水の何か月分か。W-154）
+            out["lake"] = round(lake, 1)
+            out["storage"] = spec["storage"]
     return out
 
 

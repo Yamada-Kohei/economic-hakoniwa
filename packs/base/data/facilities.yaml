@@ -348,6 +348,10 @@ hydro_power_plant:
     runoff: {mountain: 1.0, forest: 0.25, plain: 0.03}
     full: 26
     min: 0.3
+    # ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が入のときだけ）。
+    # 月ごとの流れ（climate.yaml の flow）をためて、平均の流れを出し続ける。季節をならしきれない大きさ
+    # （ノルウェーの水力の湖は全体で年の発電量の約 6 割をためるが、流れ込み式・調整池式の多い国ではずっと少ない）
+    storage: 2
   recipes:
     default:
       outputs: {electricity: 20}
