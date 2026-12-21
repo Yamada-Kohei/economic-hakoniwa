@@ -472,7 +472,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 99 個、うち仮の決まりの表にあるもの 5 個。
+決まり 100 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -574,6 +574,7 @@
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
 | FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
 | FX-100 | 休止中の国と持ち主のいない国の、契約の申し込みへの返事（2026-12-19、公開世界の掲示板 … | 実装済み（2026-12-19） | tests/core/test_caretaker_contracts.py、tests/server/test_caretaker_contracts.py |
+| FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は切 | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
 
 ## [10 政治と体制](10-politics.md)
@@ -826,7 +827,7 @@
 
 ## [15 軍事と戦争](15-military.md)
 
-決まり 69 個、うち仮の決まりの表にあるもの 3 個。
+決まり 70 個、うち仮の決まりの表にあるもの 3 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -899,6 +900,7 @@
 | MI-67 | 陸の部隊の大きさは国の大きさの倍（PO-49）に合わせる: 部隊 1 つの兵・装備・重さを倍にし… | 決定 | tests/core/test_scale.py |
 | MI-68 | 探鉱（2026-11-12、W-234）: 国は命令 `explore` で、まだ持っていない鉱… | 決定 | test_exploration |
 | MI-69 | 代わりの材料（2026-11-12、W-234）: 電子機器工場に、銅の代わりにアルミを使う作り… | 決定 | test_exploration |
+| MI-70 | アルミ版の自動化（2026-12-20、公開世界の掲示板 t/25 #154 | 実装済み・既定は入（2026-12-21 | tests/core/test_aluminium_automation.py |
 
 ## [16 株式市場](16-stocks.md)
 

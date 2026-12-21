@@ -20,11 +20,12 @@ from hakoniwa_core.units import to_milli
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "packs" / "base" / "data"
 # 試験は国の大きさの倍 1（tests/conftest.py）。切り替えで定義から外れる作り方・財・施設
-# （requires_setting）も見るので、製油所の化学品寄りの作り方と、鉄くずと都市鉱山（FM-88）を入れた
-# 定義を読む
+# （requires_setting）も見るので、製油所の化学品寄りの作り方と、鉄くずと都市鉱山（FM-88）と、
+# 造船所と部品工場のアルミ版の自動化（MI-70）を入れた定義を読む
 _CONFIG = load_config(default_config_path())
 _CONFIG.raw["firms"]["refinery_cracking"] = True
 _CONFIG.raw["recycling"]["enabled"] = True
+_CONFIG.raw["automation"]["aluminium_versions"] = True
 DEFS = load_defs(_CONFIG)
 # 遊ぶ世界の国の大きさの倍（施設の資材とインフラの資材はこの倍で大きくなる。hakoniwa_core/scale.py）
 PEOPLE = yaml.safe_load((ROOT / "game.yaml").read_text(encoding="utf-8"))["scale"]["people"]
@@ -59,8 +60,15 @@ def test_facility_amounts_are_converted_when_loaded(fid):
     if "crane" in spec:
         assert loaded["crane"]["materials"] == milli(spec["crane"]["materials"])
     for name, recipe in spec.get("recipes", {}).items():
-        assert loaded["recipes"][name]["inputs"] == milli(recipe.get("inputs")), name
-        assert loaded["recipes"][name]["outputs"] == milli(recipe.get("outputs")), name
+        # automates だけを書いた作り方（アルミ版の自動化。MI-70）は、元の作り方の量に施設の
+        # automation の電子機器を足した量になる
+        source = spec["recipes"][recipe["automates"]] if "automates" in recipe else recipe
+        inputs = milli(source.get("inputs"))
+        if "automates" in recipe:
+            extra = to_milli(spec["automation"]["electronics"])
+            inputs["electronics"] = inputs.get("electronics", 0) + extra
+        assert loaded["recipes"][name]["inputs"] == inputs, name
+        assert loaded["recipes"][name]["outputs"] == milli(source.get("outputs")), name
     for step, grade in zip(loaded.get("grade_steps", []), spec.get("grades", []), strict=True):
         assert step["materials"] == milli(grade["construction"]["materials"])
 
