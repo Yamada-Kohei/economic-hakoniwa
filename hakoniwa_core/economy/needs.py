@@ -37,6 +37,7 @@ from hakoniwa_core import politics
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.economy import recycling
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.units import QUANTITY_SCALE, round_money, to_milli
 
@@ -215,10 +216,13 @@ def close_cars(island: IslandState, config: GameConfig) -> None:
     bought = island.scratch.get("household_goods", {})
     plans = island.scratch.get(PLAN, {})
     total = 0
+    scrapped = 0  # 廃車にした台数（鉄くずと都市鉱山。FM-88）
     for layer, h in sorted(island.economy.households.items()):
         owned = h.get(CARS, 0)
         got = bought.get(layer, {}).get(good, 0)
-        owned = max(0, owned - wear_per_turn(config, owned)) + got
+        worn = min(owned, wear_per_turn(config, owned))
+        scrapped += worn
+        owned = owned - worn + got
         if owned or CARS in h:
             h[CARS] = owned
         total += owned
@@ -232,6 +236,8 @@ def close_cars(island: IslandState, config: GameConfig) -> None:
             ]
             plan["fuel_ratio"] = min(QUANTITY_SCALE, sum(used)) if used else QUANTITY_SCALE
     island.stats["cars.households"] = total / QUANTITY_SCALE
+    if scrapped > 0:  # 廃車の鉄は都市鉱山へ（入のときだけ）
+        recycling.discard(island, config, {good: scrapped})
 
 
 def satisfaction(
