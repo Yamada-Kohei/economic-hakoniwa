@@ -280,6 +280,8 @@
 | 電子機器で自動化して製造 | Automated Production with Electronics |
 | 電子機器で自動化して組み立て | Automated Assembly with Electronics |
 | 電子機器で自動化して建造 | Automated Shipbuilding with Electronics |
+| 鋼鉄とアルミから電子機器で自動化して製造 | Automated Production from Steel & Aluminium with Electronics |
+| 鋼鉄とアルミから電子機器で自動化して建造 | Automated Shipbuilding from Steel & Aluminium with Electronics |
 | 紙と人手の事務 | Paper & Manual Office Work |
 | 人手の窓口と帳簿 | Manual Counters & Ledgers |
 | 教科書と黒板 | Textbooks & Blackboard |

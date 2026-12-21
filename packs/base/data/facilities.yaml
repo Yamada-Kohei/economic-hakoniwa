@@ -630,6 +630,11 @@ auto_parts_plant:
     aluminium:
       inputs: {steel: 1.8, aluminium: 0.7, chemicals: 0.8, clothing: 0.12, machinery: 0.2, electricity: 1.5}
       outputs: {auto_parts: 200}
+    # アルミ版を電子機器で自動化した作り方（MI-70。公開世界の掲示板 t/25 #154）。投入と産出は aluminium の
+    # 作り方に、一般の労働者の割合と毎ターンの電子機器は上の automation に従って、定義の読み込みで作る
+    aluminium_automated:
+      automates: aluminium
+      requires_setting: automation.aluminium_versions
 
 # 自動車工場（フェーズ3-2）。部品を組み立て、車体を作って塗ります。量は台（1 ターン全力で 200 台）。
 # 材料は実物の1台の割合に合わせる（回6。台帳 2026-10-19 W-75）: 鋼鉄を 1 として、アルミ 0.17、樹脂・ゴム・
@@ -913,6 +918,10 @@ shipyard:
     aluminium:            # 鋼鉄の 3 割をアルミに替える（フェーズ3-2）
       inputs: {steel: 1.05, aluminium: 0.225, machinery: 0.25, electricity: 1.25}
       outputs: {transport_ship: 0.25}
+    # アルミ版を電子機器で自動化した作り方（MI-70。公開世界の掲示板 t/25 #154）。自動車部品工場と同じ形
+    aluminium_automated:
+      automates: aluminium
+      requires_setting: automation.aluminium_versions
     warship:              # フェーズ4-2: 小さな軍艦。10 ターンで 1 隻
       inputs: {steel: 1.6, machinery: 0.3, electronics: 0.2, electricity: 1.25}
       outputs: {warship: 0.1}

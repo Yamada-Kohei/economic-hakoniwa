@@ -12,6 +12,7 @@ from typing import Any
 
 from django.utils.translation import gettext
 
+from hakoniwa_core.defs.kinds import AUTOMATES
 from server.game import get_game
 from server.web import display
 
@@ -93,6 +94,8 @@ def chain_data() -> dict[str, Any]:
                 "in": _amounts(r.get("inputs", {})),
                 "out": _amounts(r.get("outputs", {})),
                 "labor": r.get("labor", 1),
+                # 電子機器で自動化した作り方（automated とアルミ版の自動化。MI-43・MI-70）の印
+                "auto": AUTOMATES in r,
                 "grade": r.get("grade", 0),
                 "res": bool(r.get("requires_resource")),
                 "grow": r.get("grow_turns"),
