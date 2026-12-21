@@ -45,6 +45,7 @@ from hakoniwa_core.trade import (
 )
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade.caretaker import UNATTENDED
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, to_basis
 
@@ -703,17 +704,97 @@ def test_closed_bloc_needs_approval_and_leaving_moves_the_currency(game, traded)
     assert bloc["prices"]["coal"] == max(1, 1000 * fxrates.rate(b, a.id) // BASIS)
 
 
-def test_take_over_needs_an_inactive_representative(game, traded):
+def test_take_over_needs_an_inactive_representative(game, traded, monkeypatch):
+    # 持ち主のいない国の引き継ぎ（FX-13）の切り替えは切にして見る（既定が替わっても落ちないように）
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", False)
     world = copy.deepcopy(traded[0])
     world_state(world)["blocs"] = []
     a, b = world.islands[1], world.islands[2]
     blocs.create(world, a, "試験の圏", True, world.turn)
     (bloc,) = blocs.blocs(world)
     blocs.join(world, b, bloc)
-    assert blocs.take_over(world, b, bloc) == "reason_bloc_rep_active"
+    assert blocs.take_over(world, b, bloc, game.config) == "reason_bloc_rep_active"
     a.ext["inactive"] = True
-    assert blocs.take_over(world, b, bloc) is None
+    assert blocs.take_over(world, b, bloc, game.config) is None
     assert bloc["rep"] == b.id
+
+
+def test_an_unowned_representative_can_be_taken_over_only_with_the_switch(
+    game, traded, monkeypatch
+):
+    """持ち主のいない国（FX-100 の印 unattended）が代表の圏は、切り替え trade.bloc_take_over_unowned
+    が入のときだけ引き継げる（FX-13。公開世界の掲示板 t/25 #161・#162）。切なら今までどおり。"""
+    world = copy.deepcopy(traded[0])
+    world_state(world)["blocs"] = []
+    a, b, c = (world.islands[i] for i in (1, 2, 3))
+    blocs.create(world, a, "試験の圏", True, world.turn)
+    (bloc,) = blocs.blocs(world)
+    for island in (b, c):
+        assert blocs.join(world, island, bloc) is None
+    a.ext[UNATTENDED] = True
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", False)
+    assert blocs.take_over(world, b, bloc, game.config) == "reason_bloc_rep_active"
+    assert bloc["rep"] == a.id
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", True)
+    for island in (a, b, c):
+        island.log.clear()
+    assert blocs.take_over(world, b, bloc, game.config) is None
+    assert bloc["rep"] == b.id
+    assert [e.kind for e in b.log] == ["bloc_rep_received"]
+    for island in (a, c):
+        assert [e.kind for e in island.log] == ["bloc_rep_changed"]
+    # 同じターンに後から出した国は、代表がもう遊んでいる国になったので断られる（島の番号の順）
+    assert blocs.take_over(world, c, bloc, game.config) == "reason_bloc_rep_active_unowned"
+    assert bloc["rep"] == b.id
+    # 決済通貨は自動では替わらない（引き継いだ国が替える）
+    assert bloc["currency"] == a.id
+    # 加盟していない国は引き継げない
+    d = world.islands[4]
+    assert blocs.take_over(world, d, bloc, game.config) == "reason_bloc_not_member"
+
+
+def test_taking_over_and_changing_the_currency_run_in_the_same_turn(game, traded, monkeypatch):
+    """持ち主のいない国の代表を引き継ぐ命令の後に、決済通貨を替える命令を並べれば、行政力が足りれば
+    同じターンに替わる（貿易の段で、申し送りを命令の順に決める。FX-13）。"""
+    world = copy.deepcopy(traded[0])
+    world_state(world)["blocs"] = []
+    a, b = world.islands[1], world.islands[2]
+    blocs.create(world, a, "試験の圏", True, world.turn)
+    (bloc,) = blocs.blocs(world)
+    assert blocs.join(world, b, bloc) is None
+    a.ext[UNATTENDED] = True
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", True)
+    monkeypatch.setitem(game.config.raw["orders"], "base_admin_power", 5)
+    for island in world.islands.values():
+        island.orders.clear()
+    queue_orders(
+        b,
+        [
+            ("take_over_bloc", {"bloc": bloc["id"]}),
+            ("bloc_settings", {"bloc": bloc["id"], "currency": b.id}),
+        ],
+    )
+    game.engine.run_turn(world)
+    (bloc,) = blocs.blocs(world)
+    assert bloc["rep"] == b.id and bloc["currency"] == b.id
+    kinds = [e.kind for e in b.log]
+    assert "bloc_rep_received" in kinds and "bloc_currency_changed" in kinds
+    assert "trade_request_failed" not in kinds
+
+
+def test_can_take_over_follows_the_marks_and_the_switch(game, monkeypatch):
+    """画面とターンの中で同じ決まり（FX-13）: 休止中はいつでも、持ち主のいない国は切り替えが入の
+    ときだけ。"""
+    config = game.config
+    monkeypatch.setitem(config.raw["trade"], "bloc_take_over_unowned", False)
+    assert blocs.can_take_over(True, False, config) is True
+    assert blocs.can_take_over(True, True, config) is True  # 休止中で持ち主もいない
+    assert blocs.can_take_over(False, True, config) is False
+    assert blocs.can_take_over(False, False, config) is False
+    monkeypatch.setitem(config.raw["trade"], "bloc_take_over_unowned", True)
+    assert blocs.can_take_over(False, True, config) is True
+    assert blocs.can_take_over(True, True, config) is True
+    assert blocs.can_take_over(False, False, config) is False
 
 
 # --- 海外の商人 -----------------------------------------------------------------------------
