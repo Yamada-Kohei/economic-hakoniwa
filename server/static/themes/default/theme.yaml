@@ -44,7 +44,7 @@ facilities:
   ranch:                    {color: "#a8c46a", height: 0.5}
   automobile_plant:         {color: "#4a6fa5", height: 2.5}
   auto_parts_plant:         {color: "#5b7fb0", height: 2}       # 回7 後半
-  scrap_yard:               {color: "#8d7f6a", height: 1}       # 回収業者（鉄くずと都市鉱山 FM-88。既定は切）
+  scrap_yard:               {color: "#8d7f6a", height: 1}       # 回収業者（鉄くずと都市鉱山 FM-88）
   electric_furnace:         {color: "#9a5a48", height: 2.5}     # 電炉（同じく FM-88）
   # 記念碑（フェーズ4-1）
   monument_monolith:        {color: "#2f3236", height: 3}
@@ -311,7 +311,7 @@ sprites:
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg
   facility/copper_smelter: sprites/facility/copper_smelter.svg
-  # 鉄くずと都市鉱山（FM-88。既定は切: game.yaml の recycling.enabled。切の世界には建たない）
+  # 鉄くずと都市鉱山（FM-88。game.yaml の recycling.enabled。切の世界には建たない）
   facility/scrap_yard: sprites/facility/scrap_yard.svg
   facility/scrap_yard+copper_scrap: sprites/facility/scrap_yard+copper_scrap.svg
   facility/electric_furnace: sprites/facility/electric_furnace.svg

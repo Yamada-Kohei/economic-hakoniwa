@@ -1,6 +1,6 @@
 """手引きの「鉄くずと都市鉱山」の節（設計書 5 の FM-88）。
 
-切り替え recycling.enabled が入の世界だけ節を出す。
+切り替え recycling.enabled が入の世界だけ節を出す（2026-12-21 に既定を入にした）。
 """
 
 from __future__ import annotations
@@ -19,9 +19,20 @@ def switched_on(monkeypatch):
     monkeypatch.setitem(get_game().config.get("recycling"), "enabled", True)
 
 
-def test_the_section_is_not_shown_when_switched_off(client, world):
-    """切の世界（既定）には回収業者も電炉も建たないので、節を出さない。"""
-    assert get_game().config.get("recycling.enabled") is False
+@pytest.fixture
+def switched_off(monkeypatch):
+    """鉄くずと都市鉱山のない世界にする（既定を入にする前に切で作った世界）。"""
+    monkeypatch.setitem(get_game().config.get("recycling"), "enabled", False)
+
+
+def test_the_section_is_shown_by_default(client, world):
+    """既定（入）の世界では節を出す。"""
+    assert get_game().config.get("recycling.enabled") is True
+    assert 'id="recycling"' in client.get("/help/").content.decode()
+
+
+def test_the_section_is_not_shown_when_switched_off(client, world, switched_off):
+    """切の世界には回収業者も電炉も建たないので、節を出さない。"""
     page = client.get("/help/").content.decode()
     assert 'id="recycling"' not in page
     assert "都市鉱山" not in page

@@ -1,5 +1,5 @@
 """鉄くずと都市鉱山（W-58 の E35。設計書 5 施設と企業 FM-88。切り替え recycling.enabled、
-既定は切）。
+2026-12-21 に既定を入にした）。
 
 切のときは定義に鉄くず・銅くず・回収業者・電炉がなく、何も書かない。入のときは、捨てた物（設備の
 傷み・取り除いた施設・廃車・使い終えた電子機器・寿命の船）の金属を島の都市鉱山にため、回収業者が
@@ -52,8 +52,14 @@ def recycle():
     return _game(True)
 
 
+@pytest.fixture(scope="module")
+def off():
+    """切の世界（既定を入にする前の形。切で作った世界を比べる）。"""
+    return _game(False)
+
+
 def _add(game, island, kind, x, y, recipe="default", **kw) -> Facility:
-    """入の定義で施設を置く（tests.core.test_rules.add は切の定義で値段を引くので使わない）。"""
+    """入の定義で施設を置く（値段も入の定義で引く）。"""
     f = Facility(id=island.next_facility_id(), kind=kind, x=x, y=y, recipe=recipe, built=True, **kw)
     island.facilities.append(f)
     prices = initial_prices(game.defs, game.config)
@@ -94,18 +100,26 @@ def _flow(island, config, steady: float, good: str = IRON) -> None:
     flows[good] = [per_turn] * config.get("recycling.flow_turns")
 
 
-def test_it_is_off_by_default(base_game):  # noqa: F811
+def test_it_is_on_by_default(base_game):  # noqa: F811
     defs = base_game.defs
-    assert base_game.config.get("recycling.enabled") is False
+    assert base_game.config.get("recycling.enabled") is True
+    assert {"iron_scrap", "copper_scrap"} <= set(defs.goods)
+    assert {"scrap_yard", "electric_furnace"} <= set(defs.facilities)
+    assert "scrap" in defs.facilities["copper_smelter"]["recipes"]
+
+
+def test_the_definitions_when_off(off):
+    defs = off.defs
+    assert off.config.get("recycling.enabled") is False
     assert not {"iron_scrap", "copper_scrap"} & set(defs.goods)
     assert not {"scrap_yard", "electric_furnace"} & set(defs.facilities)
     assert "scrap" not in defs.facilities["copper_smelter"]["recipes"]
 
 
-def test_nothing_is_written_when_off(base_game):  # noqa: F811
-    island = _island(base_game)
-    recycling.discard(island, base_game.config, {"machinery": 5000})
-    recycling.close_turn(island, base_game.config)
+def test_nothing_is_written_when_off(off):
+    island = _island(off)
+    recycling.discard(island, off.config, {"machinery": 5000})
+    recycling.close_turn(island, off.config)
     assert recycling.URBAN_MINE not in island.economy.ext
     assert not [key for key in island.stats if key.startswith("recycling.")]
 
@@ -165,27 +179,27 @@ def test_a_ship_holds_more_metal_in_a_bigger_country(recycle):
     assert recycling.content(bigger, "machinery") == recycling.content(recycle.config, "machinery")
 
 
-def test_initial_prices_ignore_the_recycled_recipes(base_game, recycle):  # noqa: F811
+def test_initial_prices_ignore_the_recycled_recipes(off, recycle):
     """鉄鋼・銅の初めの値段は鉱石から作る原価で決まり、入でも変わらない。くずは回収業者の原価から。"""
-    off = initial_prices(base_game.defs, base_game.config)
+    before = initial_prices(off.defs, off.config)
     on = initial_prices(recycle.defs, recycle.config)
-    assert {good: on[good] for good in off} == off
+    assert {good: on[good] for good in before} == before
     assert 0 < on[IRON] < on["steel"]
     assert 0 < on["copper_scrap"]
 
 
-def test_island_prices_count_only_what_the_resources_can_make(base_game, recycle):  # noqa: F811
+def test_island_prices_count_only_what_the_resources_can_make(off, recycle):
     """鉄鉱石のない島で、鉄くずの回収と電炉の道を「島で作れる物」に数えない（数えると、鋼鉄を使う物の
     島の初めの値段が切のときと変わる）。画面の「島で作れる物」には数える。"""
     oil = ["crude_oil"]
     assert "steel" in fac.producible_goods(recycle.defs, oil)
     assert "steel" not in fac.producible_goods(recycle.defs, oil, recycled=False)
-    assert fac.producible_goods(base_game.defs, oil) == fac.producible_goods(
+    assert fac.producible_goods(off.defs, oil) == fac.producible_goods(
         recycle.defs, oil, recycled=False
     )
-    off = initial_prices(base_game.defs, base_game.config, oil)
+    before = initial_prices(off.defs, off.config, oil)
     on = initial_prices(recycle.defs, recycle.config, oil)
-    assert {good: on[good] for good in off} == off
+    assert {good: on[good] for good in before} == before
 
 
 def test_the_standard_plan_builds_no_yard_and_no_furnace(recycle):

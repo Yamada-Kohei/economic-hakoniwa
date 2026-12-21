@@ -59,7 +59,7 @@ retail:             {tier: 3, unit: person_month, shelf_life: 0, consumer: true,
 copper_ore:         {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 3}
 copper:             {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3}
 electronics:        {tier: 3, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 2}
-# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。回収業者が島の
+# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。回収業者が島の
 # 都市鉱山から集めて売り、電炉と銅の精錬所が溶かす
 iron_scrap:         {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
 copper_scrap:       {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
