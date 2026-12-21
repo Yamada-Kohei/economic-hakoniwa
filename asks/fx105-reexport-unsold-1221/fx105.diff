@@ -1,0 +1,106 @@
+diff --git a/game.yaml b/game.yaml
+index 83bb8973..ecefbd9a 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -448,6 +448,13 @@ trade:
+   # [売れ残ったターン数, 値下げを始めたときの島の値段に掛ける倍]。島の値段は動かさない（アウトレット）
+   dispose: [[12, 0.5], [24, 0.1]]
+   dispose_write_off: 36  # このターン数売れ残れば廃棄して帳簿の損にする（棚卸資産の除却）
++  # FX-105（台帳 C4。2026-12-21。既定は切。測りの後に入れ替える）: 入なら、計画経済でない島の商社は、島の
++  # 市場に買い手がいなくて（買いたい量が 0）島の売り手が売りに出している（島の余りがある）ターンが、輸入の
++  # 荷を持ったまま clearance_turns 続いた財の手元の荷を、全部輸出し直す荷（FX-64 の reexport）にして圏で
++  # 売る。切なら前のまま、持ちすぎの線を超えた分だけを輸出し直し、残りは 36 ターンの廃棄まで持つ。荷を持つ
++  # 間は向きを変えないので、綿の繊維工場が去った島で島の綿花の余りに輸出の買い手がつかず、値段が初めの
++  # 0.2 倍を割った（cotton-crash-1220）
++  reexport_unsold_imports: false
+   entry_threshold: 0.8  # 島の商社の扱った重さが、12 ターン平均で上限のこの割合を超えたら、民営の商社が開く
+   entry_turns: 12       # 民営の商社の開業を見るターン数。商社がなくなった島は、このターン数の後に開き直す
+   # 商社の建て増し（W-308。会議 #3335・#4633）: 扱える重さで取り逃した引き合う輸入が直近 entry_turns ターンの
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index c2c4bb15..0fc38690 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -141,6 +141,9 @@ EXPORTED = "xs"
+ # modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
+ IMPORT_TRY = "mt"
+ WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
++# 島の市場に買い手のいないまま輸入の荷を持っていたターン数（FX-105。trade.reexport_unsold_imports が
++# 入のときだけ書く）
++NO_BUYERS = "nb"
+ 
+ 
+ def is_planned(island: IslandState) -> bool:
+@@ -1131,6 +1134,8 @@ def update_targets(
+                 importers[good] = importers.get(good, 0) + 1
+     planned = is_planned(island)
+     capped = planned and config.get("trade.planned_import_cap")
++    # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）
++    unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
+     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
+     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
+     exporters: dict[str, int] = {}
+@@ -1288,6 +1293,8 @@ def update_targets(
+                 item["age"] += 1
+             else:
+                 item["age"] = 0
++            if unsold_on:
++                reexport_unsold(config, item, record, stock.total(f.stock, good), supply)
+             if not planned and _write_off(island, config, f, good, item):
+                 held = 0
+             if (
+@@ -1300,6 +1307,55 @@ def update_targets(
+                 goods_of(f).pop(good, None)
+ 
+ 
++def reexport_unsold(
++    config: GameConfig,
++    item: dict[str, Any],
++    record: MarketRecord | None,
++    total: int,
++    supply: int,
++) -> None:
++    """島に買い手のいない輸入の荷を、全部輸出し直す荷に替える（FX-105。台帳 C4。
++    trade.reexport_unsold_imports）。貿易の段の終わり（update_targets）に、向きを決めた後の財ごとに呼ぶ。
++
++    持ちすぎの値下げと輸出し直し（FX-64）は、持ちすぎの線（狙う量 × 在庫の目安）を超えた分だけを
++    輸出し直し、線の内の分は島で売るつもりで残す。島の買い手が去る（綿の繊維工場が化学の作り方へ
++    替えた・倒れた）と線の内の分も売れず、狙う量が 0 のまま 12 ターンたつと値下げの段
++    （trade.dispose）が先に立って 2 回目の輸出し直しも始まらず、36 ターンの廃棄まで荷が残る。荷が
++    残っている間は向きを変えないので、その間は島の売り手の余りを輸出に買えず、島の値段が売りだけで
++    毎ターン値幅ずつ下がった（記録だけの回し cotton-crash-1220）。
++
++    島の市場に買いたい量がなく（ほかの商社の輸出の買いも買い手に数える）、島の売り手（施設と国の
++    倉庫。supply は home_supply の量）が売りに出している（島の余りが向きの鍵で輸出に出られない）
++    ターンが、輸入の向きの荷を手元に持ったまま trade.clearance_turns 続いたら、手元の荷を全部、
++    輸出し直す荷（REEXPORT。FX-64 と同じく、圏の今の値段を指値に圏で売る。輸出補助は付かない）に
++    する。続く間は毎ターン手元の全部に合わせる（後から着いた荷も足す。keep_reexport が圏で売れずに
++    外した荷も、同じターンのうちに替え直す）。買い手が出るか島の売り手がいなくなれば数え直す（替えた
++    荷は FX-64 と同じく、売り切るか keep_reexport が島に戻すまで輸出し直す荷のまま）。島の売り手の
++    いない財は替えない（買い手の来ない月もある機械や鋼材の荷を、次の買い手の前に圏へ出して積み直す
++    行ったり来たりをしない。売れ残りは前のまま FX-20 の値下げと廃棄）。輸出し直す圏がなければ
++    替えない。輸出の向きの荷（島で買った輸出の荷）は替えない。荷がなくなれば、向きはいつもの決まりで
++    見直す（島の売り手の余りを輸出して引き合えば輸出へ）。"""
++    if (
++        item.get("dir") != IMPORT
++        or total <= 0
++        or supply <= 0
++        or (record is not None and record.demand > 0)
++    ):
++        item.pop(NO_BUYERS, None)
++        return
++    item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
++    if item[NO_BUYERS] < config.get("trade.clearance_turns"):
++        return
++    bloc = resale_bloc(item)
++    if bloc is None:
++        return
++    if not item.get(REEXPORT):
++        item[REEXPORT_AGE] = 0
++    item[REEXPORT] = total
++    item[REEXPORT_BLOC] = bloc
++    item.pop(OUTLET, None)
++
++
+ def _write_off(
+     island: IslandState, config: GameConfig, f: Facility, good: str, item: dict[str, Any]
+ ) -> bool:
