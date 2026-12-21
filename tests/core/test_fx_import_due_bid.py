@@ -1,4 +1,4 @@
-"""FX-102（W-352）: 商社の輸入の外貨のこのターンの払い（fx.import_due_bid。既定は切）。
+"""FX-102（W-352）: 商社の輸入の外貨のこのターンの払い（fx.import_due_bid。既定は入）。
 
 - 入なら、商社は輸入の外貨のうちこのターンに払う分を段に分けず、値幅の上端と輸入が引き合う一番高い
   レートの低いほうの 1 本の指値で買う。次のターンからの分は今までどおり 5 段
@@ -82,8 +82,8 @@ def _top(game, limit):
     return min(auction.band(REFERENCE, fxrates.band_width(game.config))[1], limit)
 
 
-def test_the_switch_is_off_by_default(game):
-    assert game.config.get("fx.import_due_bid") is False
+def test_the_switch_is_on_by_default(game):
+    assert game.config.get("fx.import_due_bid") is True
 
 
 def test_add_buy_single_is_one_order_at_the_top(game, world):
