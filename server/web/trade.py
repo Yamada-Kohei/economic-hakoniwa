@@ -57,7 +57,7 @@ from server.economy.models import Account
 from server.game import get_game
 from server.web import display, reports
 from server.world import models as m
-from server.world.repository import facility_from_row, island_from_row, load_money
+from server.world.repository import facility_from_row, island_from_row, load_money, unattended
 
 # 貿易の画面と API に出す統計（持ち主に出す分と、ほかの人に出す国全体の数）
 TRADE_STATS = [
@@ -206,9 +206,13 @@ def world_state(world: m.World) -> dict[str, list[dict[str, Any]]]:
 
 
 def directory(world: m.World) -> dict[int, dict[str, Any]]:
-    """世界の島の番号 → 国名・通貨の名前と記号・世界マップの位置・休止中か。"""
+    """世界の島の番号 → 国名・通貨の名前と記号・世界マップの位置・休止中か・持ち主のいない島の
+    印を付ける島か（FX-100 の unattended。島を読むときと同じ見方）。"""
     out = {}
-    for row in world.islands.order_by("id").values("id", "name", "names", "wx", "wy", "inactive"):
+    rows = world.islands.order_by("id").values(
+        "id", "name", "names", "wx", "wy", "inactive", "owner_id"
+    )
+    for row in rows:
         names = row["names"] or {}
         out[row["id"]] = {
             "name": row["name"],
@@ -217,6 +221,7 @@ def directory(world: m.World) -> dict[int, dict[str, Any]]:
             "wx": row["wx"],
             "wy": row["wy"],
             "inactive": row["inactive"],
+            "unattended": unattended(row["owner_id"]),
         }
     # 同じ名前の通貨がほかの島にもあれば、国名を前に付ける
     labels = currency_labels({i: (e["name"], e["currency"]) for i, e in out.items()})
@@ -798,10 +803,17 @@ def _member_bloc(
         if home:
             row["gap"] = _percent(own, home, 1)  # 圏が島より何 % 高いか
     rep = islands.get(bloc["rep"], {})
+    other_rep = bloc["rep"] != here.id
+    inactive = bool(rep.get("inactive"))
     view.update(
         rate=e / BASIS,
-        is_rep=bloc["rep"] == here.id,
-        rep_inactive=bool(rep.get("inactive")) and bloc["rep"] != here.id,
+        is_rep=not other_rep,
+        rep_inactive=inactive and other_rep,
+        # 代表を引き継ぐ命令が通るか（FX-13）: 代表が休止中か、切り替え
+        # trade.bloc_take_over_unowned が入で持ち主のいない国のとき。ターンの中の決まり
+        # （blocs.take_over）と同じ関数で見る
+        can_take_over=other_rep
+        and blocs.can_take_over(inactive, bool(rep.get("unattended")), get_game().config),
         leaving=here.id in bloc.get("leaving", []),
         applicants=[{"id": i, "name": _name(islands, i)} for i in bloc.get("applicants", [])],
     )
