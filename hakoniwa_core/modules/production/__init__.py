@@ -213,12 +213,15 @@ class Production(IslandStage):
                     # かったのは、電気料金が発電所の費用に届かなかったため
                     cause = stops.NONE if rate > 0 else unsold.get(f.id, stops.NO_DEMAND)
             public = is_public_service(defs, f)  # 学校の教材は、買ったときに政府の消費に数える
+            # 使い終える電子機器: 自動化（アルミ版の自動化も。MI-70）と電子化の作り方の分。
+            # 部品として製品に入る電子機器（軍艦など）は、製品を捨てるときに都市鉱山に入る
+            spends = f.recipe in OPTIONAL_RECIPES or AUTOMATES in run.recipe
             for good, need in sorted(run.recipe["inputs"].items()):
                 if good != power:
                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
                     used = stock.take(f.stock, good, fac.scale(need, rate))
                     used_up[good] = used_up.get(good, 0) + used
-                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
+                    if recycle and good == ELECTRONICS and spends:
                         spent_electronics += used
                     if not public:
                         books.stock_moved(island, f.id, good, -used)

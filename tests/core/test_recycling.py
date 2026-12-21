@@ -298,6 +298,41 @@ def test_spent_electronics_go_to_the_mine_as_copper_and_iron(recycle, monkeypatc
     }
 
 
+def _produce(game, monkeypatch, kind, recipe, goods):
+    """施設 kind を作り方 recipe で 1 ターン動かす（投入は goods を 100 ずつ）。島と、使った
+    電子機器の量（1000 分の 1）を返す。"""
+    island = _island(game)
+    plant = _add(game, island, kind, 6, 6, recipe=recipe)
+    plant.stock = {good: [[0, 100_000]] for good in goods}
+    plant.workers = fac.workers_of(game.defs, plant)
+    monkeypatch.setattr(Production, "_power_market", lambda self, *args: {})
+    run(game, island, ["production"])
+    return island, 100_000 - stock.total(plant.stock, ELECTRONICS)
+
+
+def test_the_aluminium_automation_spends_electronics_too(recycle, monkeypatch):
+    """アルミ版の自動化（MI-70）も自動化の作り方で、使い終えた電子機器は都市鉱山に入る（両方を入に
+    した形。前は作り方の名前 automated と digital だけを見ていて、入らなかった）。"""
+    assert "aluminium_automated" in recycle.defs.facilities["auto_parts_plant"]["recipes"]
+    goods = ("steel", "aluminium", "chemicals", "clothing", "machinery", ELECTRONICS)
+    island, used = _produce(recycle, monkeypatch, "auto_parts_plant", "aluminium_automated", goods)
+    assert used > 0
+    per = recycling.content(recycle.config, ELECTRONICS)
+    assert recycling.pool(island) == {
+        "copper_scrap": round(used * per["copper_scrap"]),
+        IRON: round(used * per[IRON]),
+    }
+
+
+def test_electronics_built_into_a_warship_wait_for_the_ship(recycle, monkeypatch):
+    """部品として製品に入る電子機器（軍艦の作り方）は、作るときには都市鉱山に入れない（製品を捨てる
+    ときに、製品の金属として入る）。"""
+    goods = ("steel", "machinery", ELECTRONICS)
+    island, used = _produce(recycle, monkeypatch, "shipyard", "warship", goods)
+    assert used > 0
+    assert recycling.pool(island) == {}
+
+
 def test_ships_at_the_end_of_their_life_go_to_the_mine_but_surplus_ships_do_not(recycle):
     """寿命で解体した船の鉄は都市鉱山へ。余った船の手放し（FX-95）の船は鋼を国の倉庫へ直に戻す
     ので、都市鉱山には入れない（二重に数えない。ネオンの見直し #9591）。"""
