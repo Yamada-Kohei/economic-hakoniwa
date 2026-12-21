@@ -6,6 +6,7 @@
 - UI-117: 推移のグラフを折りたたむボタン（動きは tests/js/quantity.test.mjs）
 - UI-118: 送電線を引く入口は地図の「インフラの工事」だけ（地図のボタンは
   tests/js/power-line-entry.test.mjs）
+- UI-121: 幅の広い表は、スマホでは表の中だけを横に送る（英語の表示で画面ごと横に動いていた）
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from server.game import get_game
 from server.web import display, views
 from server.web.templatetags.display_tags import exact, qty
 from tests.server.test_ai_players import _players
+from tests.server.test_reports import _stats
 
 pytestmark = pytest.mark.django_db
 
@@ -126,6 +128,26 @@ def test_links_to_other_screens_end_with_an_arrow(world):
     page = _client(owner).get(f"/islands/{island.id}/home/").content.decode()
     assert f'<a class="go" href="/islands/{island.id}/orders/">命令の列へ →</a>' in page
     assert f'<a class="go" href="/islands/{island.id}/log/">ターンログへ →</a>' in page
+
+
+def test_wide_tables_scroll_inside_their_own_box(world):
+    """ホームの資源の表と経済の GDP の内訳の表は、狭い画面では表の中だけを横に送る（英語のスマホで
+    表が画面の幅を超え、画面ごと横に動いていた）。"""
+    (owner, _, _), (island, _, _) = _players(world)
+    values = {"stock.grain": 1_000, "gdp": 100, "gdp.spending": 100, "gdp.spend.households": 100}
+    _stats(island, 1, values)
+    world.turn = 1
+    world.save(update_fields=["turn"])
+    browser = _client(owner)
+    home = browser.get(f"/islands/{island.id}/home/").content.decode()
+    assert re.search(r'<div class="table-scroll">\s*<table class="goods wrap-heads">', home)
+    economy = browser.get(f"/islands/{island.id}/economy/").content.decode()
+    tables = re.findall(r'<table class="goods money-table" aria-labelledby="gdp-side-', economy)
+    boxed = re.findall(
+        r'<div class="table-scroll">\s*<table class="goods money-table" aria-labelledby="gdp-side-',
+        economy,
+    )
+    assert tables and len(boxed) == len(tables)
 
 
 def test_chart_pages_have_the_fold_button(world):

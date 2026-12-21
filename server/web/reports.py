@@ -441,6 +441,17 @@ _EXTRA_STATS = [
     ("stocks.held.gov", gettext_lazy("政府が持つ上場株（時価）"), "money"),
     ("stocks.held.foreign", gettext_lazy("外国が持つ上場株（時価）"), "money"),
     ("loans.pledge_seized", gettext_lazy("銀行が担保で取った株の額（1ターン）"), "money"),
+    # 株を担保にした借入の返済（W-238）: 配当の後に払った額と、層の食べ物の額を残して払わなかった額
+    (
+        "loans.pledge_paid_late",
+        gettext_lazy("株を担保にした借入の返済のうち配当の後に払った額（1ターン）"),
+        "money",
+    ),
+    (
+        "loans.pledge_food_kept",
+        gettext_lazy("株を担保にした借入の返済のうち食べ物の額を残して払わなかった額（1ターン）"),
+        "money",
+    ),
     # 回7 後半: 企業の中のお金の融通・休業・銀行の合併
     ("firms.pooled", gettext_lazy("企業の中でほかの施設の手元から回したお金（1ターン）"), "money"),
     (
@@ -556,10 +567,8 @@ def stat_label(name: str) -> tuple[str, str]:
             ("_new", gettext("新しく借りた額（{name}、1ターン）")),
         ):
             if rest.endswith(suffix):
-                return template.format(
-                    name=display.message("loan_" + rest.removesuffix(suffix))
-                ), "money"
-        return gettext("融資の残高（{name}）").format(name=display.message("loan_" + rest)), "money"
+                return template.format(name=_loan_name(rest.removesuffix(suffix))), "money"
+        return gettext("融資の残高（{name}）").format(name=_loan_name(rest)), "money"
     if head == "layer":
         layer, _, field = rest.partition(".")
         if field in LAYER_FIELDS:
@@ -582,6 +591,12 @@ def stat_label(name: str) -> tuple[str, str]:
             ), ""
         return gettext("{industry}の経験の世界の順位").format(industry=industry), gettext(" 位")
     return name, ""
+
+
+def _loan_name(purpose: str) -> str:
+    """融資の使い道（Loan.purpose）の、今の言語での表示名（messages.yaml の loan_<使い道>）。"""
+    defs = get_game().defs
+    return defs.name("messages", f"loan_{purpose}", display.defs_lang(defs))
 
 
 # 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ

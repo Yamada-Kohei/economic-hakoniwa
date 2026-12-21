@@ -57,12 +57,14 @@
   <section class="panel">
     <h2>{% translate "資源（国の倉庫の在庫・当ターンの生産量と市場）" %}</h2>
     {% if goods %}
-      <table class="goods">
+      <div class="table-scroll">
+      <table class="goods wrap-heads">
         <thead><tr><th>{% translate "資源" %}</th><th>{% translate "在庫" %}</th><th>{% translate "生産量" %}</th><th>{% translate "売買量" %}</th><th>{% translate "単位" %}</th><th>{% translate "値段（1単位）" %}</th></tr></thead>
         <tbody>
           {% for g in goods %}<tr><td>{{ g.name }}</td><td class="num">{{ g.stock|qty }}</td><td class="num">{{ g.production|qty }}</td><td class="num">{{ g.volume|qty }}</td><td>{{ g.unit }}</td><td>{{ g.price|default:"-" }}{% if g.price_kind_name != "約定" %} <small class="muted">{{ g.price_kind_name }}</small>{% endif %}</td></tr>{% endfor %}
         </tbody>
       </table>
+      </div>
     {% else %}
       <p class="muted">{% translate "記録がありません。" %}</p>
     {% endif %}
@@ -72,10 +74,12 @@
 {% if trade.partners %}
 <section class="panel" id="home-trade-partners">
   <h2>{% translate "貿易の相手国" %}{% if stats_turn is not None %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% endif %}</h2>
-  <table class="info trade-partners">
+  <div class="table-scroll">
+  <table class="info trade-partners wrap-heads">
     <tr><th>{% translate "相手" %}</th><th>{% translate "輸出（直近1年）" %}</th><th>{% translate "輸入（直近1年）" %}</th></tr>
     {% for row in trade.partners %}<tr><th>{{ row.name }}</th><td class="num">{{ row.exports_year }}</td><td class="num">{{ row.imports_year }}</td></tr>{% endfor %}
   </table>
+  </div>
   <p class="hint">{% translate "輸出入の額の大きい上位の相手国です。今月の額・主な品目・全部の相手と経路ごとの内訳は貿易の画面にあります。" %} <a class="go" href="{% url 'island_trade' island.id %}#trade-partners">{% translate "貿易の画面へ" %} →</a></p>
 </section>
 {% endif %}

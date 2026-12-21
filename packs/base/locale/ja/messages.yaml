@@ -769,6 +769,7 @@ loan_working: "運転資金"
 loan_construction: "建設資金"
 loan_mortgage: "住宅ローン"
 loan_pledge: "株を担保にした借入"
+loan_receiver: "管財人の運転資金"
 
 # 政治（フェーズ3-4）
 none: "なし"

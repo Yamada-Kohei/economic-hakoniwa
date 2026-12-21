@@ -35,8 +35,9 @@ main { padding: 0 16px 24px; max-width: 1100px; margin: 0 auto; }
    （前の青 #0000ee と開いたあとの濃い紫 #551a8b は、どちらも紺の字と色合いが近く見分けにくかった）。
    上の帯と島の画面のタブは、今までどおり青 */
 a, a:visited { color: #8e24aa; }
-/* 画面の中で、ほかの画面・タブ・節へ移るリンク（「〜へ →」の形。W-343・UI-116）。→ だけが次の行へ落ちないように */
-a.go { white-space: nowrap; }
+/* 画面の中で、ほかの画面・タブ・節へ移るリンク（「〜へ →」の形。W-343・UI-116）。→ だけが次の行へ落ちないように、
+   ひとまとまりで次の行へ送る。1 行に入らない長さのとき（英語のスマホ）だけ、中で折り返す */
+a.go { display: inline-block; }
 .site-header nav a, .site-header nav a:visited, .island-nav a, .island-nav a:visited { color: #0000ee; }
 form.inline { display: inline; }
 /* 入札の札の値段の下に出す、自国の通貨での目安（W-322） */
@@ -58,9 +59,9 @@ dialog.bug-report::backdrop { background: rgba(0, 0, 0, 0.4); }
 .island-list small { margin-left: 8px; color: #6a7aa0; }
 .map-wrap { position: relative; border: 1px solid var(--border); background: #1d3f66; }
 #island-map { display: block; width: 100%; height: min(82vh, 900px); touch-action: none; cursor: grab; }
-.map-buttons { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-buttons { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .map-buttons button { width: 40px; height: 40px; font-size: 20px; }
-.map-buttons .map-ruler-toggle { font-size: 12px; padding: 0; }
+.map-buttons .map-ruler-toggle { width: auto; min-width: 40px; font-size: 12px; padding: 0 4px; }
 .map-buttons .map-ruler-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .muted { color: #6a7aa0; }
 .error { color: #c62828; }
@@ -97,6 +98,9 @@ table.goods td:nth-child(n+2), table.goods th:nth-child(n+2) { text-align: right
 .stocks-table th:first-child, .stocks-table td:first-child { min-width: 9em; }
 .table-scroll th { white-space: nowrap; }
 table.market-table td { white-space: nowrap; }
+/* 横に送る箱（.table-scroll）の中でも、見出しと項目の名前を折り返す表（ホームの資源・相手国、金額の表）。
+   狭い画面でも、なるべく横に送らずに読めるようにする（UI-121） */
+table.wrap-heads th, table.money-table th { white-space: normal; }
 /* 見出しは折り返して表の幅を抑え、資源の列は横に送っても残す（不具合報告 #5: 右の列が隠れて読みにくい） */
 table.market-table thead th { white-space: normal; vertical-align: bottom; min-width: 3.5em; }
 table.market-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
@@ -259,7 +263,7 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .orders-bar:hover { background: #e3edff; }
 .orders-bar:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .orders-bar[aria-current="page"] { background: var(--head); }
-.orders-bar-go { margin-left: auto; color: var(--accent); white-space: nowrap; }
+.orders-bar-go { margin-left: auto; color: var(--accent); }
 .orders-brief { font-size: 0.9em; }
 /* 入口の中の小さなタブ（UI-71）: 入口の帯の下に、下線で今のタブを示す */
 .island-subnav { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; max-width: 100%;
