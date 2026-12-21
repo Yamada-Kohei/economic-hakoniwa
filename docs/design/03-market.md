@@ -45,7 +45,7 @@
 | MK-23 | 電力は生産の段で送電網ごとに同じ板寄せで売り買いする。売りは発電所（希望価格。1単位の変動費より安くは売らないが、値幅の上端（公共料金の上限）がそれより低ければ上端で売る）、買いは施設（採算の合う電気料金まで）と家計の層（2026-11-12 から、値段が高いほど少なく買う段の注文で、払う額は使う額の `power.household_share` まで。タブ 4 LB-47）。値幅の中では指値の高い買いから約定し、値幅の上端でも足りなければ優先順位の低い所から停電する | 決定（家計の段の注文は設定 `power.household_curve`（既定は切）で入れた。X870 で切と入を比べてから既定を入にする。切の間は前の形: 家計の層ごとに1本の注文で、指値は使う額の `power.household_share` ÷ 要る量。電気料金がこれを超えると層の全員が買わない） | `power.household_priority`, `power.household_use`, `power.household_share`, `power.household_curve` | tests/core/test_rules.py::test_power_market_serves_by_priority_and_needs_grid, tests/core/test_shocks.py::test_power_outage_moves_price_within_band_and_recovers, tests/core/test_household_power_curve.py |
 | MK-24 | 発電所の売り値の下限（1単位の変動費）には燃料の運賃を入れる。火力発電所の燃料の分は在庫の取得原価の平均と今の値段の安いほうで見る（タブ 5 FM-64）。政府が公共料金の上限を決めると、電力の値幅の上端がそこで止まる | 決定 |  | （未確認） |
 | MK-25 | 島の中の運賃は、売り手と買い手がそれぞれ「約定価格×自分の運賃の率」を運送業に払う。約定は道のりの近い組から割り当て、指値は率で割り戻してから出す。電力とサービスにはかからない | 決定 | `freight.per_step`, `freight.max_rate` | tests/core/test_rules.py::test_market_pairs_nearest_buyers_and_sellers |
-| MK-26 | 運賃の率は施設ごとの見込み。取引の相手になりうる所を近い順に自分の量に届くまで数えた平均の道のりから出し、相手で埋まらない分は拠点（首都・都市以上の町・港）までの道のりで数える | 決定 | `freight.per_step`, `freight.max_rate`, `freight.hub_level` | tests/core/test_rules.py::test_freight_depends_on_distance_to_trading_partners, tests/core/test_infrastructure.py::test_roads_shorten_freight |
+| MK-26 | 運賃の率は施設ごとの見込み。取引の相手になりうる所を近い順に自分の量に届くまで数えた平均の道のりから出し、相手で埋まらない分は拠点（首都・都市以上の町）までの道のりで数える | 決定 | `freight.per_step`, `freight.max_rate`, `freight.hub_level` | tests/core/test_rules.py::test_freight_depends_on_distance_to_trading_partners, tests/core/test_infrastructure.py::test_roads_shorten_freight |
 | MK-27 | 運送業は島に1つ（マスを持たない施設）。前のターンの運賃の決めた割合を賃金で割った人数の運転手を島のどこからでも雇い、人手が足りない割合だけ次の率を割り増す。参入・撤退・倒産はしない | 決定 | `freight.facility`, `freight.labor_share`, `freight.max_surcharge` | tests/core/test_rules.py::test_transport_keeps_freight_income_to_hire_drivers |
 | MK-28 | 運送業は自動車をトラックとして買い、1台を運転手の決めた人数分と数える。トラックは燃料を使い、年に傷む。運転手より安く使えるときだけ買い、燃料がなければ動かない | 決定 | `freight.trucks.good`, `freight.trucks.drivers`, `freight.trucks.fuel.fuel`, `freight.trucks.wear`, `freight.trucks.max_share`, `freight.trucks.catch_up`, `freight.trucks.fuel_turns` | tests/core/test_phase3_2.py::test_transport_buys_trucks_when_they_cost_less_than_drivers, ::test_trucks_replace_drivers_only_while_they_have_fuel |
 | MK-29 | 初めの値段は、建国と移し替えのときに定義データのレシピから「原価＋上乗せ」で解く。原価は投入財・賃金・設備の利子と減価償却。作り方が複数なら島で使える安い方、電力は決めた発電所の原価。建国の施設の産業（昔からの産業）は建国の経験の係数の生産性で作るとみて、1 単位の原価をその係数で割る | 決定 | `founding.experience_turns`, `market.initial_prices.markup`, `market.initial_prices.capital_rate`, `market.initial_prices.reference.electricity`, `market.initial_prices.default`, `labor.initial_wage`, `firms.depreciation_turns` | tests/core/test_rules.py::test_initial_prices_use_recipes_the_island_can_run, tests/core/test_recession_round1.py::test_founding_industries_start_with_experience_and_cheaper_prices |
@@ -175,10 +175,11 @@
 
 ### 島の中の運賃と運送業
 
+- 重さと道のりで数える運賃と鉄道の貨物は、タブ 18 で設計している（作るまでは、この節の決まりのまま）。
 - 島の中の輸送はお金の運賃で払う。物は売り手から買い手まで運ばれ、売り手と買い手がそれぞれ「約定価格×自分の運賃の率」を島の運送業に払う。率は道のり 1 あたり `freight.per_step` を売り手と買い手が半分ずつで、1 人の率の上限は `freight.max_rate`。
 - 板寄せの前に買いの指値を（1＋率）で、売りの指値を（1−率）で割っておくので、運賃を払っても指値より不利にならず、取り置くお金も足りる。買いの指値は「指値＋運賃（切り捨て）」が払える額に収まる一番高い値段にする（ただ割って切り捨てると端数の分だけ 1 低くなり、値幅の上端で決めた原料の買いが、上端に張り付いた売りと最初のターンにほぼ必ずすれ違っていた。2026-11-01）。約定は道のりの近い組から割り当てる。
 - 率は施設ごとの見込み: 取引の相手になりうる所（売る物なら買う施設・工事・住民、買う物なら作る施設）を近い順に、全力で動いたときの自分の量に届くまで数えた平均の道のりを、財の金額で平均する。住民は一番近い住んでいるマスまで運ぶ。
-- 相手で埋まらない分は拠点（首都のマス、`freight.hub_level` 以上の町、港）までの道のりで数える。家計の率は住んでいるマスから一番近い売り手までの率を人口で平均し、国の倉庫は首都にあるので 0。拠点にも行けない離れ小島は上限の率になる。
+- 相手で埋まらない分は拠点（首都のマス、`freight.hub_level` 以上の町）までの道のりで数える（前の文は港も拠点と書いていたが、コードには入っていなかった。タブ 18 の LF-06 で足す）。家計の率は住んでいるマスから一番近い売り手までの率を人口で平均し、国の倉庫は首都にあるので 0。拠点にも行けない離れ小島は上限の率になる。
 - 道のりは陸のマスをたどる歩数で、道路と鉄道の整備度で短くなる（係数はタブ 8）。電力（送電網で送る）とサービス（その場で使う）には運賃がかからない。
 - 運送業は島に 1 つずつ、マスを持たない施設 `transport`。前のターンの運賃（割り増し前）×`freight.labor_share`÷賃金の人数の運転手を、通勤圏を見ず島のどこからでも雇う。人手が足りない割合だけ次の率を割り増す（上限 `freight.max_surcharge`）。
 - 運送業の持ち主と会計は経済体制の既定（市場経済は民営、混合経済は国営、計画経済は国庫直轄）。建国と移し替えで作り、参入・撤退と倒産の対象にしない。
