@@ -72,6 +72,7 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -1231,8 +1232,10 @@ def update_targets(
                 importers[good] = importers.get(good, 0) + 1
     planned = is_planned(island)
     capped = planned and config.get("trade.planned_import_cap")
-    # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）
+    # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）。輸出し直す圏は
+    # 島の入っている圏だけ（#9659）
     unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
+    members = views(island)
     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
     exporters: dict[str, int] = {}
@@ -1404,7 +1407,7 @@ def update_targets(
             else:
                 item["age"] = 0
             if unsold_on:
-                reexport_unsold(config, item, record, stock.total(f.stock, good), supply)
+                reexport_unsold(config, item, record, stock.total(f.stock, good), supply, members)
             if not planned and _write_off(island, config, f, good, item):
                 held = 0
             if (
@@ -1423,6 +1426,7 @@ def reexport_unsold(
     record: MarketRecord | None,
     total: int,
     supply: int,
+    members: Mapping[str, Any],
 ) -> None:
     """島に買い手のいない輸入の荷を、全部輸出し直す荷に替える（FX-105。台帳 C4。
     trade.reexport_unsold_imports）。貿易の段の終わり（update_targets）に、向きを決めた後の財ごとに呼ぶ。
@@ -1444,7 +1448,16 @@ def reexport_unsold(
     いない財は替えない（買い手の来ない月もある機械や鋼材の荷を、次の買い手の前に圏へ出して積み直す
     行ったり来たりをしない。売れ残りは前のまま FX-20 の値下げと廃棄）。輸出し直す圏がなければ
     替えない。輸出の向きの荷（島で買った輸出の荷）は替えない。荷がなくなれば、向きはいつもの決まりで
-    見直す（島の売り手の余りを輸出して引き合えば輸出へ）。"""
+    見直す（島の売り手の余りを輸出して引き合えば輸出へ）。
+
+    輸出し直す圏は島の入っている圏（members。views の圏）だけから選ぶ（member_resale_bloc。#9659。
+    圏の外の島は圏の市場で買うだけで売らない決まりで、圏の外から買った荷の買う圏は選ばない）。圏を
+    替えたら、圏で売れなかったターン数を数え直す。圏で売り切ると、圏の段（_settle_bloc）は REEXPORT
+    だけを外し、輸出し直す圏と圏で売れなかったターン数が残る。入のときは、ここで消す（残った古い圏を
+    FX-64 の resale_bloc が先に拾わないように）。"""
+    if not item.get(REEXPORT):
+        item.pop(REEXPORT_BLOC, None)
+        item.pop(REEXPORT_AGE, None)
     if (
         item.get("dir") != IMPORT
         or total <= 0
@@ -1456,14 +1469,30 @@ def reexport_unsold(
     item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
     if item[NO_BUYERS] < config.get("trade.clearance_turns"):
         return
-    bloc = resale_bloc(item)
+    bloc = member_resale_bloc(item, members)
     if bloc is None:
         return
-    if not item.get(REEXPORT):
+    if not item.get(REEXPORT) or item.get(REEXPORT_BLOC) != bloc:
         item[REEXPORT_AGE] = 0
     item[REEXPORT] = total
     item[REEXPORT_BLOC] = bloc
     item.pop(OUTLET, None)
+
+
+def member_resale_bloc(item: dict[str, Any], members: Mapping[str, Any]) -> int | None:
+    """島に買い手のいない輸入の荷を輸出し直す圏（FX-105。#9659）: 島の入っている圏（members）の
+    うち、輸出し直している圏、なければ輸出の見込みの一番よい圏（bx。入っている圏の中で一番
+    高く売れる圏）、なければ荷を買う圏（bm）。FX-64 の resale_bloc は荷を買う圏を先に選び、
+    入っているかを見ない（圏の外から買う道 W-324 の荷では、入っていない圏を選ぶ。切の指紋を
+    変えないよう別の件）。"""
+    current = item.get(REEXPORT_BLOC)
+    if item.get(REEXPORT) and current is not None and str(current) in members:
+        return current
+    for key in ("bx", "bm"):
+        bloc = item.get(key)
+        if bloc is not None and str(bloc) in members:
+            return bloc
+    return None
 
 
 def _write_off(
