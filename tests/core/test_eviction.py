@@ -12,10 +12,21 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import Payer, debt, funds, household
+from hakoniwa_core.economy import (
+    GENERAL,
+    OWNERS,
+    Payer,
+    arrears,
+    banks,
+    debt,
+    facility_entity,
+    funds,
+    household,
+)
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules import construction
 from hakoniwa_core.modules import politics as politics_mod
 from hakoniwa_core.modules.population import eviction, homes_of
 from hakoniwa_core.orders import check_order
@@ -170,6 +181,133 @@ def test_private_shops_get_their_equipment_value_before_they_close(switched, wor
     paid = [j for j in island.journal if j.kind == eviction.COMPENSATION and j.amount == 400_000]
     assert paid
     books_ok(game, island)
+
+
+def _foreclosed_shop(game, world, lent=10_000_000):
+    """首都でない人の住む町の中の民営の店を、差し押さえ中にする（請求: 未払い賃金 100,000・未払いの
+    税 50,000・貸し手 lent）。店のお金は前の持ち主に返し、働き手と在庫もなくして、分ける額を補償か
+    足した額だけにする。(島, 町のマス, 店, 請求, 貸し手の銀行)。"""
+    island, _ = _setup(game, world)
+    shop = next(
+        s
+        for s in sorted(island.facilities, key=lambda f: f.id)
+        if s.ext.get(fac.SITE)
+        and tuple(s.ext[fac.SITE]) != island.capital
+        and island.tile(*s.ext[fac.SITE]).population > 0
+    )
+    town = tuple(shop.ext[fac.SITE])
+    entity = facility_entity(shop.id)
+    ledger.pay(island, entity, household(OWNERS), ledger.money(island, entity), "equity_return")
+    shop.owner = "private"
+    shop.workers = 0
+    shop.stock.clear()
+    shop.economy["capital"] = 500_000
+    shop.economy["depreciated"] = 100_000
+    bank = banks.active_banks(island)[0]
+    claims = {
+        arrears.WAGES: {household(GENERAL): 100_000},
+        arrears.TAXES: 50_000,
+        arrears.LOANS: {bank: lent},
+    }
+    shop.economy["foreclosed"] = {
+        "bank": bank,
+        "since": world.turn,
+        "price": 0,
+        "book": 400_000,
+        "claims": claims,
+        "owner": household(OWNERS),
+        "run": False,
+    }
+    return island, town, shop, claims, bank
+
+
+def _returned_to_owner(island, shop):
+    """店から持ち主へ返したお金の仕訳（出資の払い戻し）の額。"""
+    entity = facility_entity(shop.id)
+    return sum(
+        j.amount
+        for j in island.journal
+        if j.kind == "equity_return" and ledger.parse(j.credit)[0] == entity
+    )
+
+
+def test_a_foreclosed_shops_compensation_goes_to_its_creditors_first(switched, world):
+    """差し押さえ中の店の補償（設備の帳簿の値打ち）は、差し押さえを終えて未払い賃金 → 未払いの税 →
+    貸し手の順に払い、元の持ち主へは余りだけ（ネオンの見直し #9627。担保の物の補償金から債権者へ払う
+    物上代位）。前は取り壊しの預金の分け方が差し押さえの請求を見ず、補償が丸ごと元の持ち主へ抜けた。"""
+    game = switched
+    island, town, shop, claims, bank = _foreclosed_shop(game, world)
+    _fund(island, world)
+    p = eviction.plan(game.defs, game.config, island, _payload(town))
+    assert p.shops[shop.id] == 400_000
+    ctx = context(game, world)
+    open_books(island)
+    eviction.evict(island, _payload(town), ctx)
+    assert shop not in island.facilities
+    assert claims[arrears.WAGES] == {} and claims[arrears.TAXES] == 0
+    assert claims[arrears.LOANS] == {bank: 10_000_000 - (400_000 - 150_000)}
+    assert _returned_to_owner(island, shop) == 0
+    books_ok(game, island)
+
+
+def test_demolishing_a_town_settles_its_foreclosed_shop_by_the_claims(game, world):
+    """撤去で町と一緒に取り壊す差し押さえ中の店も同じ（切り替えによらない。ネオンの見直し #9627）。
+    請求を払いきった余りだけが元の持ち主へ戻る。"""
+    assert not game.config.get("housing.eviction.enabled")
+    island, town, shop, claims, bank = _foreclosed_shop(game, world, lent=1_000_000)
+    island.regime["politics"] = "authoritarian"
+    entity = facility_entity(shop.id)
+    ctx = context(game, world)
+    open_books(island)
+    ledger.pay(island, household(OWNERS), entity, 1_300_000, "capital_injection")
+    construction.demolish(island, _payload(town), ctx)
+    assert shop not in island.facilities and island.facility_at(*town) is None
+    assert claims[arrears.WAGES] == {} and claims[arrears.TAXES] == 0
+    assert claims[arrears.LOANS] == {}
+    assert _returned_to_owner(island, shop) == 1_300_000 - 150_000 - 1_000_000
+    books_ok(game, island)
+
+
+def test_removing_a_town_drops_its_public_housing_works(switched, world):
+    """立ち退きで町を取り壊すと、そのマスに並んでいた国の住宅の工事（PO-55）も取り下げる。残すと、同じ
+    ターンの住宅の段が更地に町を建て直していた（ネオンの見直し #9627）。ほかのマスの工事は残す。"""
+    game = switched
+    island, town = _setup(game, world)
+    _fund(island, world)
+    state = politics_mod.politics.state_of(island)
+    state.update({"seats": 0.9, "elected": 50.0, "support": 50.0})
+    homes = homes_of(island, game.config)
+    other = next(p for p in sorted(homes) if p != town)
+    floor = fac.floor_of(game.defs, homes[town])
+    pub.state(island)["works"] = [
+        {"x": town[0], "y": town[1], "floor": floor + 50},
+        {"x": other[0], "y": other[1], "floor": fac.floor_of(game.defs, homes[other]) + 50},
+    ]
+    island.orders.append(
+        OrderState(id=999_002, seq=1, kind="evict", payload=_payload(town), status=ORDER_PENDING)
+    )
+    game.engine.run_turn(world)
+    order = next(o for o in island.orders if o.id == 999_002)
+    assert order.status == "done", (order.status, order.reason)
+    assert island.facility_at(*town) is None  # 住宅の段が町を建て直していない
+    assert [(w["x"], w["y"]) for w in pub.works_pending(island)] == [other]
+    assert any(
+        e.kind == "housing_works_dropped" and (e.args["x"], e.args["y"]) == town for e in island.log
+    )
+
+
+def test_demolishing_a_town_drops_its_public_housing_works(game, world):
+    """撤去で町を取り壊したときも同じ（切り替えによらない）。国の住宅の置き場のない島では何も作らない。"""
+    island, town = _setup(game, world)
+    island.regime["politics"] = "authoritarian"
+    ctx = context(game, world)
+    island.economy.housing.pop(pub.PUBLIC, None)
+    assert not pub.drop_works(island, town)
+    assert pub.PUBLIC not in island.economy.housing
+    pub.state(island)["works"] = [{"x": town[0], "y": town[1], "floor": 999}]
+    construction.demolish(island, _payload(town), ctx)
+    assert pub.works_pending(island) == []
+    assert island.facility_at(*town) is None
 
 
 def test_planned_economy_pays_only_the_move(switched, world):

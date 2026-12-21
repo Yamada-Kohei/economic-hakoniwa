@@ -1557,7 +1557,6 @@ FACILITY_ORDERS = frozenset(
     {
         "rename_facility",
         "demolish",
-        "evict",
         "set_priority",
         "change_recipe",
         "set_accounting",

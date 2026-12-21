@@ -34,11 +34,13 @@ from hakoniwa_core.economy import (
     funds,
     is_bank,
     is_private_site,
+    is_seized,
     is_self_supporting,
     owner_entity,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
+from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import plan_own_materials, site_material_cost
 from hakoniwa_core.economy.start import fund_facility, init_facility, operating_capital
 from hakoniwa_core.modules import infrastructure
@@ -267,13 +269,28 @@ def demolish(island: IslandState, payload: dict[str, Any], ctx: StageContext) ->
 
 
 def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
-    """施設を島から取り除く（取り壊しと、終わった探鉱隊。MI-68）。働いている人は解雇し、在庫は国の
-    倉庫に戻し、独立採算の施設の預金は持ち主に返す。"""
+    """施設を島から取り除く（取り壊し・立ち退きと、終わった探鉱隊。MI-68）。働いている人は解雇し、在庫は
+    国の倉庫に戻し、独立採算の施設の預金は持ち主に返す。差し押さえ中の施設（町と一緒に取り壊す店）の
+    預金は、差し押さえを終えて請求の順に払い、余りだけを元の持ち主に返す。町を取り除くときは、そのマスに
+    並んでいる国の住宅の工事も取り下げる。"""
+    from hakoniwa_core.modules.failures import close_foreclosure
+
     # まだ働いている人は全員解雇し、手当を払う（預金の分け方より先。LB-43）
     dismissal.on_removal(island, ctx.defs, ctx.config, f, ctx.turn)
     ship_orders.cancel_all(island, ctx.config, f)  # 造船所の前注文（FX-60）
     sell_leftover_stock(island, f)
-    close_accounts(island, f)
+    if is_seized(f):
+        # 差し押さえ中の店（W-287 の見直し #9627）: 預金（立ち退きの補償・在庫の代金を含む）は、
+        # 管財人の運転資金 → 未払い賃金 → 未払いの税 → 貸し手の順に払い、余りだけを元の持ち主へ
+        # （差し押さえた施設を取り壊す firms._foreclosures と同じ。担保の物の補償金から先に債権者へ
+        # 払う物上代位）。close_accounts は差し押さえの請求を見ず、預金を全部持ち主へ返してしまう
+        close_foreclosure(island, f)
+    else:
+        close_accounts(island, f)
+    if fac.is_housing(ctx.config, f) and pub.drop_works(island, (f.x, f.y)):
+        # 町を取り除いたマスに並んでいた国の住宅の工事は取り下げる（W-287 の見直し #9627。残すと、
+        # 同じターンの住宅の段が更地に町を建て直す）
+        island.log.append(LogEntry("housing_works_dropped", {"x": f.x, "y": f.y}))
     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
     island.facilities.remove(f)
 

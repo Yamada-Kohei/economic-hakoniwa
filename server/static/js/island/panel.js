@@ -429,7 +429,9 @@ export class TilePanel {
       parts.push(`<p class="hint">${escapeHtml(f.crane.note)}</p>`);
     }
     if (isHousing && !t.capital && f.evict) {
-      // 補償つきの立ち退き（W-287）: 民主主義の国は、人の住む町を撤去でなく立ち退きで取り壊す
+      // 補償つきの立ち退き（W-287）: 民主主義の国は、人の住む町を撤去でなく立ち退きで取り壊す。ボタンは
+      // 補償の要る体制（f.evict が真）にだけ出す。権威主義・全体主義の国は撤去のボタンのままで、立ち退きの
+      // 命令は JSON API と MCP から出せる（ネオンの見直し #9627）
       parts.push(`
         <p class="actions"><button type="button" data-action="evict">${escapeHtml(gettext("立ち退き（補償つき・命令に追加）"))}</button></p>
         <p class="hint">${escapeHtml(gettext("人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"))}</p>`);
