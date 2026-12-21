@@ -27,6 +27,7 @@ from hakoniwa_core.state import (
     ACCOUNTING_SELF,
     OWNER_STATE,
     ZONE_INDUSTRIAL,
+    Facility,
     IslandState,
     Tile,
 )
@@ -56,6 +57,7 @@ from server.web import (
 from server.web import politics as politics_views
 from server.web.todo import Alert
 from server.web.trade import directory, food_merchant_view, partner_rows
+from server.web.trade import world_state as trade_world_state
 from server.world import models as m
 from server.world.repository import TILE_FIELDS, facility_from_row, island_from_row
 
@@ -64,6 +66,9 @@ BONDS_DUE_TURNS = 12  # このターン数のうちに満期になる国債を�
 LOG_TURNS_MAX = 24  # 差分とターンログで1回に返すターン数
 GUIDE_TURNS = 12  # 建国からこのターン数の間、持ち主に「次にすること」と画面の使い方を出す
 NEXT_STEPS_MAX = 3  # 「次にすること」に出す数
+# 機械化した農場の燃料が要る量のこれだけ（1000 分の 1）以上足りないとき、持ち主に知らせる（少しの
+# 取りこぼしは出さない。今月すべきことの買えなかった財の目安 5% と同じ）
+FUEL_SHORT_MIN = 50
 
 
 def _currency(island: m.Island) -> str:
@@ -232,6 +237,17 @@ def exploration_brief(island: m.Island) -> dict[str, Any] | None:
     }
 
 
+def fuel_in_hand(f: Facility) -> int | None:
+    """機械化した農場の、要る燃料のうち手元にある割合（1000 分の 1）。足りない分の機械の畑は手作業で
+    動く（FM-51）。手元の割合が要る量より FUEL_SHORT_MIN 以上少ないときだけ返し、ほかは None。"""
+    if not f.built or fac.GRADE not in f.ext:
+        return None
+    share = f.economy.get(fac.FUEL_SHARE)
+    if share is None or fac.FULL - share < FUEL_SHORT_MIN:
+        return None
+    return share
+
+
 def _facility_rows(island: m.Island) -> list[m.Facility]:
     housing = fac.housing_kind(get_game().config)
     return list(island.facilities.exclude(kind=housing).order_by("number"))
@@ -243,11 +259,12 @@ def facility_state(
     """止まった施設、満たない稼働のわけごとの数、工事中の施設、稼働準備中（まだ動いたことがない）の
     施設の数（地図の施設の状態と同じ。誰にでも。隠した施設は持ち主と見つけた国だけ。MI-62）。
     持ち主には、生産調整中の施設ごとの目標を下げたわけと打てる手（W-250）も出す（止まった施設の
-    行にも slowdown を付ける）。"""
+    行にも slowdown を付ける）。燃料が足りず機械の畑の一部を手作業で動かしている農場（fuel_short。
+    手元の燃料の割合・国営か民営か・会計方式。止まった施設は除く）も持ち主にだけ出す。"""
     game = get_game()
     state = display.island_for_naming(island)
     facts = slowdown.Facts(island, state) if mine else None
-    stopped, works, slowed = [], [], []
+    stopped, works, slowed, fuel_short = [], [], [], []
     reasons: dict[str, int] = defaultdict(int)
     rows = [r for r in _facility_rows(island) if display.sees_facility(r, mine, viewer)]
     starting = 0
@@ -289,7 +306,21 @@ def facility_state(
             continue
         why = slowdown.explain(facts, f) if facts is not None else None
         # 地図の止まった印（赤い点）と同じ（理由の表 stops。準備中・荷や客に合わせた操業は除く）
-        if stops.stopped_mark(game.config, row.status, row.operating_rate, f.ext):
+        marked = stops.stopped_mark(game.config, row.status, row.operating_rate, f.ext)
+        fuel = fuel_in_hand(f) if mine and not marked else None
+        if fuel is not None:  # 燃料が足りず、畑の一部を手作業で動かしている農場（FM-51）
+            fuel_short.append(
+                {
+                    "number": row.number,
+                    "name": facility_name(game.defs, game.config, state, f),
+                    "x": x,
+                    "y": y,
+                    "fuel_percent": fuel * 100 // fac.FULL,
+                    "owner": f.owner,
+                    "accounting": f.accounting,
+                }
+            )
+        if marked:
             stopped.append(
                 {
                     "number": row.number,
@@ -336,7 +367,16 @@ def facility_state(
         "partial": [
             {"status_text": t, "count": n} for t, n in sorted(reasons.items(), key=lambda r: -r[1])
         ],
-        **({"slowdown_count": len(slowed), "slowdown": slowed[:LIST_MAX]} if mine else {}),
+        **(
+            {
+                "slowdown_count": len(slowed),
+                "slowdown": slowed[:LIST_MAX],
+                "fuel_short_count": len(fuel_short),
+                "fuel_short": fuel_short[:LIST_MAX],
+            }
+            if mine
+            else {}
+        ),
         "on_sale_count": len(on_sale),
         "on_sale": on_sale[:LIST_MAX],
         "construction_count": len(works),
@@ -728,15 +768,9 @@ def _mine_alerts(
                 ),
             )
         )
-    ext = island.ext or {}
-    resumed = ext.get("resumed_turn")
-    inactive_from = ext.get("inactive_from")
-    if (
-        not island.inactive
-        and resumed is not None
-        and inactive_from is not None
-        and 0 <= island.world.turn - resumed < GUIDE_TURNS
-    ):
+    window = _resumed_window(island)
+    if window is not None:
+        inactive_from, resumed = window
         treaties = ((island.world.ext or {}).get("diplomacy") or {}).get("treaties", [])
         count = sum(
             t.get("caretaker") == island.id
@@ -750,7 +784,45 @@ def _mine_alerts(
                 "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
             ).format(count=count)
             out.append(Alert("caretaker", text))
-    return out
+    return out + _caretaker_contract_alerts(island)
+
+
+def _resumed_window(island: m.Island) -> tuple[int, int] | None:
+    """休止を解いてから GUIDE_TURNS ターンの内なら（休止にしたターン, 解いたターン）。"""
+    ext = island.ext or {}
+    resumed = ext.get("resumed_turn")
+    inactive_from = ext.get("inactive_from")
+    if (
+        not island.inactive
+        and resumed is not None
+        and inactive_from is not None
+        and 0 <= island.world.turn - resumed < GUIDE_TURNS
+    ):
+        return inactive_from, resumed
+    return None
+
+
+def _caretaker_contract_alerts(island: m.Island) -> list[Alert]:
+    """休止を解いた国に、留守を預かる政府が休止の間に受けた契約の数（FX-100。ホームと貿易の画面の
+    「いますべきこと」に出す。ネオンの見直し #9502）。受けた契約は受けたターンの次から始まる
+    （contracts.accept）ので、受けたターンは始まりの 1 つ前。休止の間に回ったターンは、休止にした
+    ターンの次から、解いたターンまで。"""
+    window = _resumed_window(island)
+    if window is None:
+        return []
+    inactive_from, resumed = window
+    signed = sum(
+        c.get("caretaker") == island.id
+        and (c.get("start") or 0) > 0
+        and inactive_from < c["start"] - 1 <= resumed
+        for c in trade_world_state(island.world)["contracts"]
+    )
+    if not signed:
+        return []
+    text = gettext("休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）").format(
+        count=signed
+    )
+    return [Alert("caretaker_contracts", text)]
 
 
 def _fuel_alerts(island: m.Island, mine: bool, viewer: int | None = None) -> list[Alert]:
@@ -858,7 +930,7 @@ def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
 def trade_todo(island: m.Island) -> list[dict[str, Any]]:
     """貿易の画面の「いますべきこと」（W-247 (6)）: 今月すべきことの貿易の種類の行
     （持ち主だけ）。"""
-    return todo.trade_rows(island, _merchant_alerts(island))
+    return todo.trade_rows(island, _merchant_alerts(island) + _caretaker_contract_alerts(island))
 
 
 def _owner_lists(

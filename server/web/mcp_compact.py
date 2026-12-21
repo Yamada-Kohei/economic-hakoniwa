@@ -30,6 +30,7 @@ CUTS: dict[tuple[str, ...], int] = {
     ("losing",): 8,
     ("bonds_due",): 8,
     ("facilities", "slowdown"): 8,
+    ("facilities", "fuel_short"): 8,
     ("facilities", "construction"): 8,
     ("firms", "list"): 5,
     ("trade", "partners"): 5,
