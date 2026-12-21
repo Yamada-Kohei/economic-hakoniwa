@@ -315,10 +315,13 @@ def test_owners_buy_floor_with_their_own_savings_and_mortgage(game, base):
     island.economy.housing["stock"] = {}
     # 資産を持つ層の手元の預金は、出資の直後などに使う額で尽きることがある（40 ターンの世界の道筋
     # 次第。2026-11-10 の LB-44・MK-41 で道筋が変わり、手元が尽きたターンに当たった）。住宅の買いを
-    # 確かめるので、一般の層から預金を移して手元を持たせる
+    # 確かめるので、一般の層から預金を移して手元を持たせる。2026-12-21 に FX-102
+    # （fx.import_due_bid）を既定で入にした道筋では、500 万を移しても、このターンの消費の注文が
+    # 手元を使い切って住宅の資材に回らず、住宅ローンも借りられなかった（毎ターンの返済の分だけ
+    # 残高が減った）ので、2,000 万を移す
     from hakoniwa_core import ledger
 
-    ledger.pay(island, household(GENERAL), owners, 5_000_000, "layer_transfer")
+    ledger.pay(island, household(GENERAL), owners, 20_000_000, "layer_transfer")
     # 住宅ローンの毎ターンの返済は所得の housing.dti まで。他の借り（出資の質入れなど）の返済で
     # その枠が埋まった月に当たると借りられない（世界の道筋次第）ので、直近の所得を 10 倍にして
     # 枠を空ける
