@@ -324,6 +324,28 @@ def test_entry_builds_a_small_mill_only_when_switched_on(monkeypatch, game, samp
     assert [b for b in built if b[0] == MILL] == [(MILL, 250)]
 
 
+def test_small_entry_does_not_wait_for_the_room_of_a_closed_maker(monkeypatch, game, sample):
+    """今ある施設の使い残しの力を見る参入（FM-91）も入のとき: 閉じた工場の使い残しが記録に残って
+    いても、今、島に作る所がなければ小さく建てる。全力の工場の見込みは使い残しの分だけ下がる。"""
+    island, ctx, built = entry_setup(monkeypatch, game, sample)
+    q = mill_recipe(game)["outputs"]["clothing"]
+    turns = game.config.get("firms.price_turns")
+    island.economy.finance[firms.SPARE] = {"clothing": [{"": q}] * turns}
+    monkeypatch.setitem(game.config.raw["firms"], "entry_spare", True)
+    assert not EntryExit()._try_enter(island, ctx, [])
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    assert EntryExit()._try_enter(island, ctx, [])
+    assert [b for b in built if b[0] == MILL] == [(MILL, 250)]
+    # 全力の半分を超えて足りない島: 記録がなければ全力で建ち、使い残しの記録があれば小さく建つ
+    for record, size in (({}, fac.FULL), ({"clothing": [{"": q}] * turns}, 750)):
+        island.facilities = [f for f in island.facilities if f.kind != MILL]
+        island.economy.finance["shortages"] = {"clothing": [q * 3 // 4] * turns}
+        island.economy.finance[firms.SPARE] = record
+        built.clear()
+        assert EntryExit()._try_enter(island, ctx, [])
+        assert [b for b in built if b[0] == MILL] == [(MILL, size)]
+
+
 def test_entry_price_is_solved_at_the_small_size(monkeypatch, game, sample):
     """参入が見合う値段（entry_price）も、参入（_try_enter）と同じく小さく建てる大きさ（と売れる
     見込みの割合）で解く。衣料を島で売る者がいても、足りない量が小さな大きさの産出の半分以上なら

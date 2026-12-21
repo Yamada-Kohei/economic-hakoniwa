@@ -218,7 +218,7 @@ def test_entry_price_does_not_read_the_record(on, monkeypatch):
     """参入が見合う値段（売りに出ない財の値段を上げる先）は、入でも記録を見ない（作り手が原料で
     止まって売りに出ないとき、値段が上がらないと原料に高く出せない）。"""
     seen = _spy(monkeypatch)
-    monkeypatch.setattr(EntryExit, "_site", lambda self, island, ctx, kind, rname: ((8, 8), 0))
+    monkeypatch.setattr(EntryExit, "_site", lambda *a: ((8, 8), 0))
     monkeypatch.setattr(firms, "needs_site_work", lambda *a: False)
     island = _market_island(on)
     island.economy.finance[SPARE] = {"grain": [{"": 10**9}] * 6}
