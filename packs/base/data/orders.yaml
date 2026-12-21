@@ -551,7 +551,7 @@ take_over_bloc:
     required: [bloc]
     additionalProperties: false
     properties:
-      bloc: {type: integer, minimum: 1}     # 代表の島が休止中のときだけ
+      bloc: {type: integer, minimum: 1}     # 代表の島が休止中か、持ち主のいない国のとき（trade.bloc_take_over_unowned）だけ
 
 propose_contract:
   admin_cost: 1
