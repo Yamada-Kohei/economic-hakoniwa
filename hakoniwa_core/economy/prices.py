@@ -21,7 +21,7 @@ from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_variant
+from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
@@ -160,11 +160,15 @@ def _solve_prices(
         wage = config.get("labor.initial_wage")
     markup = 1 + settings["markup"]
     reference = settings.get("reference") or {}
-    made = None if resources is None else fac.producible_goods(defs, resources)
+    # 鉄くずの回収と電炉（FM-88）でつながる財も、島の作れる物に数えない（その作り方は値段の基準に
+    # しないので、数えると鉄鉱石のない島の鋼鉄を使う物の値段が、切のときと変わる）
+    made = None if resources is None else fac.producible_goods(defs, resources, recycled=False)
     producers: dict[str, list[tuple[str, str, Mapping[str, Any]]]] = {}
     for kind, fdef in defs.facilities.items():
         for rname, recipe in fdef["recipes"].items():
             if is_variant(rname, recipe):  # 電子機器・農場の段階の作り方は、値段の基準にしない
+                continue
+            if is_recycled(recipe):  # 鉄くず・銅くずで作る作り方も基準にしない（FM-88）
                 continue
             if resources is not None and made is not None and not _usable(recipe, resources, made):
                 continue

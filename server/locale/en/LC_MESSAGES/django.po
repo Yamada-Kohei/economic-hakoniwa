@@ -23929,3 +23929,11 @@ msgstr "Talking with other players"
 #: server/templates/web/help_start.html:33
 msgid "プレイヤー同士で話せる場所として、Discord のサーバー「経済版箱庭諸国」があります。攻略の相談や雑談にどうぞ。"
 msgstr "There is a Discord server, \"Hakoniwa: Island Nation Economy Simulator\", where players can talk with each other — for strategy talk and chat."
+
+#: server/web/display.py:1302
+msgid "回収業者は、島の都市鉱山（捨てた設備・廃車・使い終えた電子機器の金属）のうち手の届く分だけ集めます。くずが増えれば集める量も戻ります。"
+msgstr "Scrap yards collect only the share they can reach of the island's urban mine (the metal in discarded equipment, scrapped cars and used-up electronics). As more scrap piles up, they collect more again."
+
+#: server/web/views.py:860
+msgid "回収業者が、島で集められるくずの量に合わせて動いています。不具合ではありません。"
+msgstr "The scrap yard is working at the level the island's collectable scrap allows. This is not a bug."
