@@ -576,7 +576,7 @@
 | FX-100 | 休止中の国と持ち主のいない国の、契約の申し込みへの返事（2026-12-19、公開世界の掲示板 … | 実装済み（2026-12-19） | tests/core/test_caretaker_contracts.py、tests/server/test_caretaker_contracts.py |
 | FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は入（2026-12-21、測り w352-import-due-1219 で線 … | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
-| FX-106 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 既定は切（測りとネオンの見直しの後に入にするかを決める）（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
+| FX-110 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 既定は切（測りとネオンの見直しの後に入にするかを決める）（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
 
 ## [10 政治と体制](10-politics.md)
 

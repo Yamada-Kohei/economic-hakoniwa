@@ -20,7 +20,7 @@ min(1, 2u)）÷ 1 隻を 1 ターン全部使ったときに運ぶ量です（�
 値段 ÷ 延べ隻数、u は同じターンの運んだ量 ÷ 船団を全部使ったときの量。船が余れば運航費まで下がり、
 半分より多く使えば、船の傷みまで回収する全部の費用で止まります。
 
-船に払う一番高い値段（タブ 9 FX-106。trade.foreign_carrier.caps_ship_price、既定は切）は、
+船に払う一番高い値段（タブ 9 FX-110。trade.foreign_carrier.caps_ship_price、既定は切）は、
 寿命まで休まず使った船の費用が、外国の船（FX-88）を借りる運賃と同じになる値段です（most_to_pay）。
 
 港は荷の積み下ろしを 1 ターンに trade.port_capacity トンまで扱い、直近の扱った量の平均 ×
@@ -54,13 +54,13 @@ from hakoniwa_core.units import (
 MILLI = QUANTITY_SCALE
 
 
-# --- 船の値段の上げ止め（FX-106） ----------------------------------------------------
+# --- 船の値段の上げ止め（FX-110） ----------------------------------------------------
 
 BID = "ship_bid"  # 海運業の economy: このターンに市場で船を買いに出した値段（上げ止めが働く島だけ）
 
 
 def charter_caps_price(island: IslandState, defs: Defs, config: GameConfig) -> bool:
-    """海運業が、外国の船を借りるより高くつく値段では船を買わない島か（FX-106。
+    """海運業が、外国の船を借りるより高くつく値段では船を買わない島か（FX-110。
     trade.foreign_carrier.caps_ship_price）。借りる外国の船（FX-88）が来ない設定と、船の値段を政府が
     公定価格で決めている島（計画経済）では働かない。"""
     settings = config.get("trade.foreign_carrier")
@@ -80,7 +80,7 @@ def abroad_price(island: IslandState, defs: Defs, config: GameConfig) -> int:
 
 
 def most_to_pay(island: IslandState, defs: Defs, config: GameConfig) -> int | None:
-    """海運業が船 1 隻に払う一番高い値段（FX-106）: 船を寿命まで休まず使ったときの費用（運航費と船の
+    """海運業が船 1 隻に払う一番高い値段（FX-110）: 船を寿命まで休まず使ったときの費用（運航費と船の
     傷み）が、同じ荷を外国の船（FX-88）に運ばせる運賃と同じになる値段。上げ止めの働かない島は
     None。"""
     if not charter_caps_price(island, defs, config):
@@ -95,7 +95,7 @@ def most_to_pay(island: IslandState, defs: Defs, config: GameConfig) -> int | No
 def ship_value(
     island: IslandState, defs: Defs, config: GameConfig, price: int | None = None
 ) -> int:
-    """海運業から見た船 1 隻の値打ち: 値段 price（渡さなければ今の値段）。上げ止め（FX-106）の働く
+    """海運業から見た船 1 隻の値打ち: 値段 price（渡さなければ今の値段）。上げ止め（FX-110）の働く
     島では、払う一番高い値段まで（それより高い値段で買い替える人はいない）。"""
     if price is None:
         price = island.economy.prices.get(config.get("trade.ship_good"), 0)
@@ -330,7 +330,7 @@ def _estimate(island: IslandState, defs: Defs, config: GameConfig, f: Facility) 
 def full_rate(island: IslandState, defs: Defs, config: GameConfig) -> int:
     """満船時の運賃（荷 1 トン × 区画 1 つあたり。島の自国通貨）: 船を半分より多く使ったときの、
     運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。船の値段の上げ止め
-    （FX-106）の働く島では、島の船の値段が外国の値段より高ければ、外国の値段で見る（外国の船会社は
+    （FX-110）の働く島では、島の船の値段が外国の値段より高ければ、外国の値段で見る（外国の船会社は
     船を外国で買う）。"""
     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
     if charter_caps_price(island, defs, config):

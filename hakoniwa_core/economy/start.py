@@ -220,7 +220,7 @@ def _ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
     want = f.economy.get("ships_wanted", 0)
     if want <= 0:
         return ordered
-    # 買い注文の指値（値幅の上端。船の値段の上げ止め FX-106 が働く島では、買いに出した値段まで）で
+    # 買い注文の指値（値幅の上端。船の値段の上げ止め FX-110 が働く島では、買いに出した値段まで）で
     # 見る
     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
     price += part(price, to_basis(config.get("market.band")))
