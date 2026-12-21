@@ -756,7 +756,7 @@ class _Round:
         if kind == "leave_bloc":
             return blocs.leave(island, bloc)
         if kind == "take_over_bloc":
-            return blocs.take_over(self.world, island, bloc)
+            return blocs.take_over(self.world, island, bloc, self.config)
         if bloc["rep"] != island.id:
             return "reason_bloc_not_rep"
         if kind == "bloc_settings":
