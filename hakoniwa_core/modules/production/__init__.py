@@ -39,7 +39,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, lots, nature, stock, stops
 from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import ELECTRONICS, OPTIONAL_RECIPES
+from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
 from hakoniwa_core.economy import (
     Payer,
     banks,
@@ -266,13 +266,17 @@ class Production(IslandStage):
 
     @staticmethod
     def _fall_back(island: IslandState, f: Facility, ctx: StageContext) -> None:
-        """電子機器を使う作り方（automated・digital。MI-43）で、電子機器が手元にないまま
-        automation.grace_turns ターンたったら、基本の作り方に戻す。国営は市場の見直しで戻らず、
-        人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが遅い。
+        """電子機器を使う作り方（automated・digital・アルミ版の自動化。MI-43・MI-70）で、電子機器が
+        手元にないまま automation.grace_turns ターンたったら、基本の作り方に戻す。国営は市場の見直し
+        で戻らず、人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが
+        遅い。戻す先は自動化する前の作り方（作り方の automates。アルミ版の自動化はアルミ版へ）で、
+        学校と大学の digital は default。
 
         猶予の数え始めは、作り方を替えたターンと工事が終わったターンの遅い方。建てた時点で
         この作り方になっている施設は替えた記録がないので、完成したターンから数える（Q.1007）。"""
-        if f.recipe not in OPTIONAL_RECIPES or not f.built:
+        fdef = ctx.defs.facilities[f.kind]
+        recipe = fdef["recipes"].get(f.recipe, {})
+        if (f.recipe not in OPTIONAL_RECIPES and AUTOMATES not in recipe) or not f.built:
             return
         never = -(10**9)
         started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
@@ -280,8 +284,7 @@ class Production(IslandStage):
             return
         if stock.total(f.stock, ELECTRONICS) > 0:
             return
-        fdef = ctx.defs.facilities[f.kind]
-        base = fdef.get("automation", {}).get("from", "default")
+        base = recipe.get(AUTOMATES) or fdef.get("automation", {}).get("from", "default")
         fac.switch_recipe(ctx.defs, f, base if base in fdef["recipes"] else "default", ctx.turn)
         island.log.append(
             LogEntry(
