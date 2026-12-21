@@ -189,9 +189,22 @@ export class OrderQueue {
     if (j < 0 || j >= this.items.length) return this.saving;
     const ids = this.items.map((o) => o.id);
     [ids[i], ids[j]] = [ids[j], ids[i]];
+    return this.sequence(ids, gettext("順番を変えました。"));
+  }
+
+  /** 列の i 番目を一番上へ動かし、ほかは順のまま 1 つずつ下げる（掲示板 t/25 #64・#73、倭国さん）。 */
+  toTop(i) {
+    if (i <= 0 || i >= this.items.length) return this.saving;
+    const ids = this.items.map((o) => o.id);
+    ids.unshift(...ids.splice(i, 1));
+    return this.sequence(ids, gettext("一番上へ動かしました。"));
+  }
+
+  /** 並べ替えた列（上からの命令の番号）を POST .../orders/sequence で送る。 */
+  sequence(ids, message) {
     return this.send(async () => {
       const res = await sendJson(this.sequenceUrl, "POST", { ids });
-      if (res.ok) return { data: res.data, message: gettext("順番を変えました。") };
+      if (res.ok) return { data: res.data, message };
       return { message: failure(res), reload: true };
     });
   }
@@ -238,6 +251,7 @@ export class OrderQueue {
       const warning = this.warnings.get(o.id);
       const buttons = this.mine ? `
           <span class="order-buttons">
+            <button type="button" data-top="${i}" aria-label="${gettext("一番上へ")}" title="${gettext("一番上へ")}"${i === 0 ? " disabled" : ""}>⤒</button>
             <button type="button" data-move="-1" data-index="${i}" aria-label="${gettext("上へ")}"${i === 0 ? " disabled" : ""}>↑</button>
             <button type="button" data-move="1" data-index="${i}" aria-label="${gettext("下へ")}"${i === this.items.length - 1 ? " disabled" : ""}>↓</button>
             <button type="button" data-remove="${i}" aria-label="${gettext("消す")}">×</button>
@@ -275,6 +289,8 @@ export class OrderQueue {
     if (button.dataset.move) {
       const i = Number(button.dataset.index);
       this.move(i, i + Number(button.dataset.move));
+    } else if (button.dataset.top) {
+      this.toTop(Number(button.dataset.top));
     } else if (button.dataset.remove) {
       this.remove(Number(button.dataset.remove));
     } else if (button.dataset.stopSubsidy) {

@@ -319,7 +319,7 @@
 | FM-79 | 賃金を払えない管財の清算（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
 | FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
 | FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
-| FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は切（2026-12-19 | tests/core/test_farm_input_limit.py |
+| FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は入（2026-12-19 | tests/core/test_farm_input_limit.py |
 | FM-88 | 鉄くずと都市鉱山（2026-12-20、W-58 の E35 | 実装済み・既定は切（2026-12-20、形は本人に決めるカードで聞いている間のおすすめの形 | tests/core/test_recycling.py |
 
 ## [6 国の財政と政策](06-finance.md)
@@ -472,7 +472,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 99 個、うち仮の決まりの表にあるもの 5 個。
+決まり 100 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -573,6 +573,7 @@
 | FX-97 | 港のない島のはしけ（2026-12-06、本人の決め「他国の船を借りる＋浜からはしけで少しだけ揚… | 実装済み・既定は入（2026-12-06、測り lighter2-1206 で線 4 本とも合格… | tests/core/test_lighter.py |
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
 | FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
+| FX-100 | 休止中の国と持ち主のいない国の、契約の申し込みへの返事（2026-12-19、公開世界の掲示板 … | 実装済み（2026-12-19） | tests/core/test_caretaker_contracts.py、tests/server/test_caretaker_contracts.py |
 | FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は切 | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
 
@@ -680,7 +681,7 @@
 | UI-26 | AI は AI 用の鍵で入る | 決定 | tests/server/test_ai_players.py |
 | UI-27 | AI の鍵を持つ国と、鍵を最後に使ってから 1 年の間の国には、国の一覧と国の画面に「AI」の印… | 決定 | tests/server/test_ai_players.py |
 | UI-28 | 国の要約と前のターンからの差分は、画面と同じ値を集めて短くしたもの | 決定 | tests/server/test_ai_players.py |
-| UI-29 | MCP のつなぎ先は状態を持たず、道具はサーバーの中で JSON API を同じアカウントで呼ぶ… | 決定 | tests/server/test_ai_players.py |
+| UI-29 | MCP のつなぎ先は状態を持たず、道具はサーバーの中で JSON API を同じアカウントで呼ぶ… | 決定 | tests/server/test_ai_players.py、tests/server/test_trade_overview.py |
 | UI-30 | 命令・画面・画面に出す値・地図の重ね表示を足したり変えたりしたら、同じ PR で JSON AP… | 決定 | tests/server/test_ai_parity.py |
 | UI-31 | 管理は Django の管理サイトで行う: 更新の一時停止、巻き戻し、何ターンかまとめて進める、… | 決定 | tests/server/test_country.py、tests/server/test_letters.py、tests/server/test_turns.py、tests/server/test_web.py |
 | UI-32 | 同じ接続元からの登録は管理者が設定で数を決める（家族・学校・携帯回線で 1 つの接続元を分け合う… | 決定 | tests/server/test_phase1.py |
@@ -717,7 +718,7 @@
 | UI-63 | ターンログは出来事の種類と施設の種類で絞れる | 決定（2026-11-08） | tests/server/test_screens_notices.py |
 | UI-64 | 不具合の報告を送った人に、扱いを見せる | 決定（2026-11-08） | tests/server/test_feedback.py |
 | UI-65 | 産業の鎖の画面は誰にでも見せる | 決定（2026-11-08、本人 2026-10-25「産業の鎖は他の人も見れていいかな」） | tests/server/test_screens_notices.py |
-| UI-66 | 休止を解いた国に、休止の間に代わりに結んだ停戦と講和（PL-56）を知らせる | 決定（2026-11-08） | tests/server/test_screens_notices.py |
+| UI-66 | 休止を解いた国に、休止の間に代わりに結んだ停戦と講和（PL-56）と二国間契約（FX-100）を… | 決定（2026-11-08、契約は 2026-12-19） | tests/server/test_caretaker_contracts.py、tests/server/test_screens_notices.py |
 | UI-67 | 国債の利回りが上限（`bonds.max_yield`）に張り付いたら知らせる | 決定（2026-11-08） | tests/server/test_screens_notices.py |
 | UI-68 | 貿易の画面の海運業の船は、隻の小数（「0.5 隻分」）でなく積める量で出す: 輸送船の数と 1 … | 決定（2026-11-08、掲示板 #20・#22 倭国さん） | tests/server/test_screens_notices.py |
 | UI-69 | 島の地図の元のデータか画面の部品を読み込めなかったら、地図の上に「地図を読み込めませんでした | 決定（2026-11-08） | tests/server/test_screens_notices.py |
@@ -822,7 +823,7 @@
 | GT-47 | 測りは、途中の写しから続きを回して、通しで回したのと同じ結果を出せるようにする（quick の … | 決定 | tests/core/test_measure_resume.py |
 | GT-48 | 1 島 300 ターンの関門の試験の、原料の行き止まりで作れない財（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_dead_end.py |
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
-| GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_npc_replies.py |
+| GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
 
 ## [15 軍事と戦争](15-military.md)
 
