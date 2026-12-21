@@ -488,7 +488,7 @@
 | FX-10 | 運賃は「荷1トン×区画1つ」あたりで、直近の費用（船員の賃金・燃料・船の傷み）÷ 運んだ量 ×（… | 決定（割り方は 2026-11-12 に FX-74 で置き換えた） | tests/core/test_trade.py |
 | FX-11 | 船は決めたターン数使ったら解体する（代わりの船が届くまでは使い続ける | 決定 | tests/core/test_balance_round6.py、tests/core/test_trade.py |
 | FX-12 | 国は命令で貿易圏を作り、作った国が代表 | 決定 | tests/core/test_trade.py、tests/server/test_phase3_3.py |
-| FX-13 | 代表は別の加盟国に譲れ、代表の島が休止中ならほかの加盟国が引き継げる | 決定（持ち主のいない国の分は 2026-12-21 実装済み・既定は切） | tests/core/test_trade.py、tests/server/test_trade.py |
+| FX-13 | 代表は別の加盟国に譲れ、代表の島が休止中ならほかの加盟国が引き継げる | 決定（持ち主のいない国の分は 2026-12-21 から既定で入・一人用は切） | tests/core/test_trade.py、tests/server/test_trade.py |
 | FX-14 | 圏の市場は圏×財ごとに貿易の段で板寄せ（値段は決済通貨） | 決定 | tests/core/test_trade.py |
 | FX-15 | 圏内の固定価格のある財は値幅0で板寄せし、余った側を量に比例して分ける | 決定 | tests/core/test_phase3_3.py |
 | FX-16 | 商社はオフィス街のマスに建ち島にいくつも置ける独立採算の施設 | 決定 | tests/core/test_trade.py |
