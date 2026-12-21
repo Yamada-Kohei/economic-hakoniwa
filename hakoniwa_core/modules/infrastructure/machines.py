@@ -29,7 +29,7 @@ from __future__ import annotations
 from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
-from hakoniwa_core.economy import books
+from hakoniwa_core.economy import books, recycling
 from hakoniwa_core.state import Facility, IslandState
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money, to_milli
 
@@ -64,8 +64,11 @@ def commission(island: IslandState, config: GameConfig, f: Facility) -> int:
     """傷んだ重機を除き、在庫の機械（市場で買った分）を重機に移す。移した量を返す。"""
     s = settings(config)
     have = owned(f)
-    have -= round_money(have * s["wear"] / YEAR + 0.5)
+    worn = round_money(have * s["wear"] / YEAR + 0.5)
+    have -= worn
     good = s["good"]
+    if worn > 0:  # 使えなくなった重機の鉄は都市鉱山へ（鉄くずと都市鉱山が入のとき。FM-88）
+        recycling.discard(island, config, {good: worn})
     qty = stock.total(f.stock, good)
     if qty > 0:
         stock.take(f.stock, good, qty)

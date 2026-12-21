@@ -32,6 +32,8 @@ uranium_ore: Uranium Ore
 nuclear_warhead: Nuclear Warhead
 copper: Copper
 electronics: Electronics
+iron_scrap: Iron Scrap
+copper_scrap: Copper Scrap
 weapons: Weapons
 ammunition: Ammunition
 military_vehicle: Military Vehicle

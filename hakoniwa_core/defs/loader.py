@@ -63,6 +63,7 @@ class _Loader:
             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
             for kind, entries in tables.items()
         }
+        self._drop_gated_entries(tables)
         self._drop_gated_recipes(tables)
         self._cross_check(tables, origins)
 
@@ -75,6 +76,18 @@ class _Loader:
             locales=freeze(locales),
             packs=tuple(found[n] for n in order),
         )
+
+    def _drop_gated_entries(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """財と施設の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す（鉄くずと
+        都市鉱山の財と施設。FM-88）。作り方の切り替えと同じく、切のままなら読み込んだ定義は変わらない。"""
+        for kind in ("goods", "facilities"):
+            entries = tables[kind]
+            for entry_id in [
+                i
+                for i, e in entries.items()
+                if "requires_setting" in e and not self._setting_on(e["requires_setting"])
+            ]:
+                del entries[entry_id]
 
     def _drop_gated_recipes(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
