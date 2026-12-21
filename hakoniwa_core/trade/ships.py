@@ -20,6 +20,9 @@ min(1, 2u)）÷ 1 隻を 1 ターン全部使ったときに運ぶ量です（�
 値段 ÷ 延べ隻数、u は同じターンの運んだ量 ÷ 船団を全部使ったときの量。船が余れば運航費まで下がり、
 半分より多く使えば、船の傷みまで回収する全部の費用で止まります。
 
+船に払う一番高い値段（タブ 9 FX-106。trade.foreign_carrier.caps_ship_price、既定は切）は、
+寿命まで休まず使った船の費用が、外国の船（FX-88）を借りる運賃と同じになる値段です（most_to_pay）。
+
 港は荷の積み下ろしを 1 ターンに trade.port_capacity トンまで扱い、直近の扱った量の平均 ×
 trade.port_labor 人を雇います。使用料は荷 1 トンあたり
 「trade.port_labor × 平均賃金 ×（1 + trade.cost_markup）」です。
@@ -33,12 +36,71 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import books, recycling
+from hakoniwa_core.economy import books, recycling, retail
+from hakoniwa_core.economy import plan as planning
+from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.state import Facility, IslandState, LogEntry
 from hakoniwa_core.trade import ports_of, shipping_of
-from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money, to_milli
+from hakoniwa_core.units import (
+    QUANTITY_SCALE,
+    from_milli,
+    money_of,
+    round_money,
+    scale_price,
+    to_milli,
+)
 
 MILLI = QUANTITY_SCALE
+
+
+# --- 船の値段の上げ止め（FX-106） ----------------------------------------------------
+
+BID = "ship_bid"  # 海運業の economy: このターンに市場で船を買いに出した値段（上げ止めが働く島だけ）
+
+
+def charter_caps_price(island: IslandState, defs: Defs, config: GameConfig) -> bool:
+    """海運業が、外国の船を借りるより高くつく値段では船を買わない島か（FX-106。
+    trade.foreign_carrier.caps_ship_price）。借りる外国の船（FX-88）が来ない設定と、船の値段を政府が
+    公定価格で決めている島（計画経済）では働かない。"""
+    settings = config.get("trade.foreign_carrier")
+    if not (settings.get("enabled") and settings.get("caps_ship_price", False)):
+        return False
+    return not (
+        planning.is_planned(island, defs)
+        and config.get("trade.ship_good") in planning.official(island)
+    )
+
+
+def abroad_price(island: IslandState, defs: Defs, config: GameConfig) -> int:
+    """外国の船会社が船 1 隻を買う値段（島の通貨）: 初めの値段 × 島の物価。海外の商人（FX-27）と同じ
+    見方で、外国の値段は島の中の品薄では動かない。"""
+    base = initial_prices(defs, config, base_resources(island))
+    return scale_price(base.get(config.get("trade.ship_good"), 1), retail.cpi(island))
+
+
+def most_to_pay(island: IslandState, defs: Defs, config: GameConfig) -> int | None:
+    """海運業が船 1 隻に払う一番高い値段（FX-106）: 船を寿命まで休まず使ったときの費用（運航費と船の
+    傷み）が、同じ荷を外国の船（FX-88）に運ばせる運賃と同じになる値段。上げ止めの働かない島は
+    None。"""
+    if not charter_caps_price(island, defs, config):
+        return None
+    rate = config.get("trade.foreign_carrier.rate")
+    life = config.get("trade.ship_life")
+    run = _ship_run_cost(island, config)
+    # 運航費 + 値段 ÷ 寿命 = rate ×（運航費 + 外国の値段 ÷ 寿命）を、値段について解く
+    return max(1, round_money(rate * abroad_price(island, defs, config) + (rate - 1) * run * life))
+
+
+def ship_value(
+    island: IslandState, defs: Defs, config: GameConfig, price: int | None = None
+) -> int:
+    """海運業から見た船 1 隻の値打ち: 値段 price（渡さなければ今の値段）。上げ止め（FX-106）の働く
+    島では、払う一番高い値段まで（それより高い値段で買い替える人はいない）。"""
+    if price is None:
+        price = island.economy.prices.get(config.get("trade.ship_good"), 0)
+    top = most_to_pay(island, defs, config)
+    return price if top is None else min(price, top)
 
 
 # --- 船団 --------------------------------------------------------------------------
@@ -141,7 +203,7 @@ def commission(island: IslandState, defs: Defs, config: GameConfig, turn: int) -
     stock.take(f.stock, good, qty)
     # 船は設備（設備の額に足し、減価償却で費用にする）。GDP では買ったときの在庫の増えを、そのまま
     # 設備への投資として残す（在庫の減りに数えない）
-    value = money_of(island.economy.prices.get(good, 0), qty)
+    value = money_of(ship_value(island, defs, config), qty)
     f.economy["capital"] = f.economy.get("capital", 0) + value
     add_ships(f, qty, turn)
     island.log.append(LogEntry("ships_commissioned", {"count": from_milli(qty)}))
@@ -246,27 +308,34 @@ def fuel_wanted(island: IslandState, config: GameConfig, f: Facility) -> dict[st
 # --- 運賃と使用料 --------------------------------------------------------------------
 
 
-def freight_rate(island: IslandState, config: GameConfig, f: Facility | None = None) -> int:
+def freight_rate(
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility | None = None
+) -> int:
     """船の運賃（荷 1 トン × 区画 1 つあたり。自国通貨）。"""
     f = f or shipping_of(island, config)
     if f is None:
         return 0
     if "rate" in f.economy:
         return f.economy["rate"]
-    return _estimate(island, config, f)
+    return _estimate(island, defs, config, f)
 
 
-def _estimate(island: IslandState, config: GameConfig, f: Facility) -> int:
+def _estimate(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
     """実績がないときの運賃: 船を半分使ったとき（u = 0.5）の今の値段での見積もり。船がなければ
     資本費は 0（FX-74）。"""
-    wear = _ship_wear(island, config) if fleet(f) > 0 else 0
+    wear = _ship_wear(island, defs, config) if fleet(f) > 0 else 0
     return _rate(config, _ship_run_cost(island, config), wear, 0.5)
 
 
-def full_rate(island: IslandState, config: GameConfig) -> int:
+def full_rate(island: IslandState, defs: Defs, config: GameConfig) -> int:
     """満船時の運賃（荷 1 トン × 区画 1 つあたり。島の自国通貨）: 船を半分より多く使ったときの、
-    運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。"""
-    return _rate(config, _ship_run_cost(island, config), _ship_wear(island, config), 1.0)
+    運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。船の値段の上げ止め
+    （FX-106）の働く島では、島の船の値段が外国の値段より高ければ、外国の値段で見る（外国の船会社は
+    船を外国で買う）。"""
+    price = island.economy.prices.get(config.get("trade.ship_good"), 0)
+    if charter_caps_price(island, defs, config):
+        price = min(price, abroad_price(island, defs, config))
+    return _rate(config, _ship_run_cost(island, config), price / config.get("trade.ship_life"), 1.0)
 
 
 def _full_use(config: GameConfig) -> float:
@@ -293,14 +362,14 @@ def _ship_run_cost(island: IslandState, config: GameConfig) -> float:
     return config.get("trade.ship_crew") * wage + fuel
 
 
-def _ship_wear(island: IslandState, config: GameConfig) -> float:
-    """船 1 隻の 1 ターンの傷み（今の船の値段 ÷ 寿命）。"""
-    return island.economy.prices.get(config.get("trade.ship_good"), 0) / config.get(
-        "trade.ship_life"
-    )
+def _ship_wear(island: IslandState, defs: Defs, config: GameConfig) -> float:
+    """船 1 隻の 1 ターンの傷み（今の船の値打ち ÷ 寿命）。"""
+    return ship_value(island, defs, config) / config.get("trade.ship_life")
 
 
-def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value: int) -> None:
+def close_turn(
+    island: IslandState, defs: Defs, config: GameConfig, carried: int, fuel_value: int
+) -> None:
     """船の運賃を見直す。carried はこのターンに運び出した量（トン × 区画。1000 分の 1）。"""
     from hakoniwa_core.trade import ship_exit  # 余った船の手放し（W-298）。循環を避けて、ここで読む
 
@@ -309,7 +378,7 @@ def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value
         return
     keep = config.get("trade.cost_turns")
     wage_bill = f.economy.get("wage", 0) * f.workers
-    wear = round_money(_ship_wear(island, config) * from_milli(fleet(f)))
+    wear = round_money(_ship_wear(island, defs, config) * from_milli(fleet(f)))
     sunk = f.economy.pop("sunk_value", 0)  # 沈んだ船の値段も船の傷みと同じ費用（MI-35）
     costs = [*f.economy.get("costs", []), wage_bill + fuel_value + wear + sunk][-keep:]
     f.economy["used"] = [*f.economy.get("used", []), busy(f)][-keep:]

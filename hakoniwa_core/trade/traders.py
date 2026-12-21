@@ -543,12 +543,12 @@ def prospects(
     far = far_views(island) if config.get("trade.far_import") else {}
     cut = to_basis(config.get("trade.trader_cut"))
     fee = ships.port_fee(island, config)
-    freight = ships.freight_rate(island, config)
+    freight = ships.freight_rate(island, defs, config)
     if lighter:
         # 港のない島（はしけ）: 使用料はなく、外国の船の満船の運賃 × 外国の船の倍率 × はしけの倍率
         fee = 0
         freight = round(
-            ships.full_rate(island, config)
+            ships.full_rate(island, defs, config)
             * config.get("trade.foreign_carrier.rate")
             * lighter_rate(config, island)
         )

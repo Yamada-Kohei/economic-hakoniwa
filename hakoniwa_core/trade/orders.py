@@ -10,9 +10,10 @@
 足りない）の平均を隻数に直した分（1隻に切り上げ。少なくとも1隻）と、寿命の来る船の買い替え（FX-11）の
 大きいほうから、手元の船と注文済みで届いていない船を引いた分。注文は1隻単位です。
 
-代金（1隻の値段は注文のときの島の値段）は、注文のときに trade.order_deposit、造船所が作り上げた
-割合に合わせて trade.order_progress、引き渡しで残りを払います（現実の新造船の契約の、契約・起工・
-進水・引き渡しの分割払い）。払えない分は次のターンに持ち越し、次の支払いの見込み
+代金（1隻の値段は注文のときの島の値段。船の値段の上げ止め FX-106 が働く島では、外国の船を借りるのと
+同じ費用になる値段まで。造る費用がそれに収まる造船所だけが受ける）は、注文のときに
+trade.order_deposit、造船所が作り上げた割合に合わせて trade.order_progress、引き渡しで残りを払います
+（現実の新造船の契約の、契約・起工・進水・引き渡しの分割払い）。払えない分は次のターンに持ち越し、次の支払いの見込み
 （economy/start.py の next_payments）に入れて、運転資金を借りるか持ち主が出します。
 
 造船所は、手元の輸送船（作った船と売れ残りの船）を古い注文から順に取り置き（取り置いた船は市場に
@@ -53,8 +54,10 @@ from hakoniwa_core.economy import (
     is_stopped,
     payer_of,
 )
+from hakoniwa_core.economy import freight as freight_rates
+from hakoniwa_core.economy.prices import subsidized_floor
 from hakoniwa_core.state import Facility, IslandState, LogEntry
-from hakoniwa_core.trade import shipping_of
+from hakoniwa_core.trade import shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money
 
 MILLI = QUANTITY_SCALE
@@ -133,6 +136,15 @@ def _due_turn(defs: Defs, config: GameConfig, f: Facility, qty: int, turn: int) 
     return turn + -(-(backlog(f) + qty) // out)
 
 
+def _cost(island: IslandState, defs: Defs, config: GameConfig, yard: Facility, turn: int) -> int:
+    """造船所 yard が船 1 隻を造る費用（変動費と設備の傷み。市場で売る一番安い値段と同じ）。"""
+    good = config.get("trade.ship_good")
+    rate = freight_rates.facility_rates(island, defs, config).get(yard.id, 0)
+    wage = yard.economy.get("wage", 0)
+    prices = island.economy.prices
+    return subsidized_floor(island, defs, config, yard, good, prices, wage, rate, turn)
+
+
 # --- 注文する隻数 ------------------------------------------------------------------
 
 
@@ -156,8 +168,6 @@ def short_ships(config: GameConfig, f: Facility) -> int:
 
 def order_wanted(island: IslandState, config: GameConfig, f: Facility, turn: int) -> int:
     """海運業 f が造船所に注文する船（1000 分の 1 隻。1隻単位）。"""
-    from hakoniwa_core.trade import ships
-
     life = config.get("trade.ship_life")
     ahead = config.get("trade.ship_order_turns")
     retiring = sum(q for since, q in f.economy.get("fleet", []) if turn + ahead - since >= life)
@@ -179,8 +189,14 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
     want = order_wanted(island, config, f, turn)
     if want <= 0:
         return 0
+    price = ships.ship_value(island, defs, config)
+    if price < island.economy.prices.get(config.get("trade.ship_good"), 0):
+        # 船の値段の上げ止め（FX-106）で島の値段より安く頼むときは、造る費用がその値段に収まる
+        # 造船所だけが受ける。どこも受けなければ市場で買う（輸入の船を待つ）
+        candidates = [y for y in candidates if _cost(island, defs, config, y, turn) <= price]
+        if not candidates:
+            return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
-    price = island.economy.prices.get(config.get("trade.ship_good"), 0)
     payer = payer_of(defs, config, f)
     payee = entity_of(config, yard)
     deposit = config.get("trade.order_deposit")

@@ -1,0 +1,239 @@
+"""輸送船の値段の上げ止め（FX-106。W-330 の 4 回目、公開世界の掲示板 t/25 #164）: 海運業は、外国の船
+（FX-88）を借りるより高くつく値段では船を買わない（trade.foreign_carrier.caps_ship_price）。外国の船の
+運賃は、島の中でつり上がった船の値段を映さない。"""
+
+from __future__ import annotations
+
+import copy
+from types import SimpleNamespace
+
+import pytest
+
+from hakoniwa_core.economy import plan as planning
+from hakoniwa_core.economy import retail, start
+from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.exploration import base_resources
+from hakoniwa_core.market import auction
+from hakoniwa_core.modules.trade import check
+from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade import orders, reentry, shipping_of, ships, traders
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money
+from tests.core.test_recession_round1 import context
+from tests.core.test_ship_orders import _setup, base  # noqa: F401
+from tests.core.test_trade import game, traded  # noqa: F401
+from tests.core.test_trade import run as run_world
+
+WIDTH = BASIS // 10  # 値幅 10%
+
+
+@pytest.fixture
+def capped(game, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "caps_ship_price", True)
+
+
+def _island(game, traded, economy="market", times=None):  # noqa: F811
+    """貿易の始まった世界の島 1。times なら、船の値段をその倍（外国の値段を 1 とする）にする。"""
+    world = copy.deepcopy(traded[0])
+    island = world.islands[1]
+    island.regime["economy"] = economy
+    if times is not None:
+        ship = game.config.get("trade.ship_good")
+        abroad = ships.abroad_price(island, game.defs, game.config)
+        island.economy.prices[ship] = round_money(abroad * times)
+    return island
+
+
+def _price(game, island):  # noqa: F811
+    return island.economy.prices[game.config.get("trade.ship_good")]
+
+
+def test_default_is_off(game):  # noqa: F811
+    assert game.config.get("trade.foreign_carrier.caps_ship_price") is False
+
+
+def test_the_price_abroad_is_the_starting_price_times_the_price_level(game, traded):  # noqa: F811
+    """外国の船の値段は初めの値段 × 島の物価（海外の商人と同じ）で、島の船の値段では動かない。"""
+    island = _island(game, traded, times=20)
+    start_price = initial_prices(game.defs, game.config, base_resources(island))
+    expected = start_price[game.config.get("trade.ship_good")] * retail.cpi(island)
+    assert abs(ships.abroad_price(island, game.defs, game.config) - expected) <= 1
+
+
+def test_the_limit_is_where_owning_costs_as_much_as_hiring(game, capped, traded):  # noqa: F811
+    """払う一番高い値段の船を休まず使う運賃は、外国の船の運賃（満船時の運賃 × rate）と同じになる。
+    それより安い船なら、自分の船のほうが安い。"""
+    config, defs = game.config, game.defs
+    island = _island(game, traded, times=20)
+    top = ships.most_to_pay(island, defs, config)
+    run_cost = ships._ship_run_cost(island, config)
+    life = config.get("trade.ship_life")
+    foreign = ships.full_rate(island, defs, config) * config.get("trade.foreign_carrier.rate")
+    assert abs(ships._rate(config, run_cost, top / life, 1.0) - foreign) <= 1
+    assert ships.abroad_price(island, defs, config) < top < _price(game, island)
+
+
+@pytest.mark.parametrize("case", ["off", "no_foreign_carrier", "official_price"])
+def test_no_limit_without_ships_to_hire_or_with_an_official_price(
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    monkeypatch,
+    case,
+):
+    settings = game.config.raw["trade"]["foreign_carrier"]
+    monkeypatch.setitem(settings, "caps_ship_price", case != "off")
+    monkeypatch.setitem(settings, "enabled", case != "no_foreign_carrier")
+    island = _island(game, traded, times=20)
+    ship = game.config.get("trade.ship_good")
+    if case == "official_price":
+        island.regime["economy"] = "planned"
+        monkeypatch.setattr(planning, "official", lambda _: {ship: _price(game, island)})
+    assert ships.most_to_pay(island, game.defs, game.config) is None
+    assert ships.ship_value(island, game.defs, game.config) == _price(game, island)
+    # 外国の船の運賃は、今までどおり島の船の値段から数える
+    wear = _price(game, island) / game.config.get("trade.ship_life")
+    run_cost = ships._ship_run_cost(island, game.config)
+    assert ships.full_rate(island, game.defs, game.config) == ships._rate(
+        game.config, run_cost, wear, 1.0
+    )
+
+
+@pytest.mark.parametrize("floor", [0, 10**12])  # 圏に船の売りがない・ある
+@pytest.mark.parametrize("times", [1, 20])
+def test_market_bid_stops_at_the_limit(game, capped, traded, monkeypatch, floor, times):  # noqa: F811
+    """圏に売りがあっても、上げ止めより高くは買いに出ない（前は値幅の上端で買いに出続けた）。"""
+    from hakoniwa_core.modules.market import Market
+
+    ship = game.config.get("trade.ship_good")
+    monkeypatch.setattr(
+        traders, "prospects", lambda *_a, **_k: {ship: SimpleNamespace(import_floor=floor)}
+    )
+    island = _island(game, traded, times=times)
+    island.markets = [MarketRecord(ship, _price(game, island), 0, 1000, 0)]
+    price = _price(game, island)
+    usual = auction.band(price, WIDTH)[1] if floor else price
+    top = ships.most_to_pay(island, game.defs, game.config)
+    limit = Market._ship_limit(island, context(game), ship, WIDTH)
+    assert limit == min(usual, top)
+    assert (limit == top) == (times == 20)
+
+
+def test_an_inflated_price_comes_back_down(game, capped, traded):  # noqa: F811
+    """つり上がった島の値段は、上げ止めの値段の買いだけが並ぶ月に、値幅ずつ下がる。"""
+    from hakoniwa_core.economy import Payer
+    from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
+
+    ship = game.config.get("trade.ship_good")
+    island = _island(game, traded, times=20)
+    before = _price(game, island)
+    limit = Market._ship_limit(island, context(game), ship, WIDTH)
+    party = Party(FACILITY, "fac:1", Payer("fac:1"))
+    book = Book(buys=[(auction.Order(1000, limit), party)])
+    result = auction.clear([o for o, _ in book.buys], [], before)
+    island.markets = []
+    Market._record(island, context(game), {ship: book}, {ship: result}, {})
+    assert _price(game, island) == auction.band(before, WIDTH)[0]
+
+
+def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noqa: F811
+    """島の船の値段が 20 倍になっても、外国の船の運賃は外国の値段のとき（1 倍）と同じで、自分の船の
+    運賃はその外国の船の運賃を超えない。"""
+    config, defs = game.config, game.defs
+    rates, own = {}, {}
+    for times in (1, 20):
+        island = _island(game, traded, times=times)
+        f = shipping_of(island, config)
+        for key in ("costs", "carried", "used", "capital_costs", "fleets", "rate"):
+            f.economy.pop(key, None)
+        rates[times] = ships.full_rate(island, defs, config)
+        used = round(ships.fleet(f) * ships._full_use(config))
+        ships.close_turn(island, defs, config, used, 0)
+        own[times] = f.economy["rate"]
+    assert rates[1] == rates[20]
+    assert own[1] < own[20] <= rates[20] * config.get("trade.foreign_carrier.rate") + 1
+
+
+def test_ships_are_ordered_at_the_limit(game, capped, base):  # noqa: F811
+    """島の造船所への注文も上げ止めの値段で出す（造る費用がその値段に収まる造船所だけが受ける）。"""
+    config, defs = game.config, game.defs
+    world, island, f, yard = _setup(game, base)
+    island.regime["economy"] = "market"
+    ship = config.get("trade.ship_good")
+    island.economy.prices[ship] *= 20
+    turn = world.turn + 1
+    top = ships.most_to_pay(island, defs, config)
+    assert orders._cost(island, defs, config, yard, turn) <= top
+    assert orders.place(island, defs, config, f, turn) > 0
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["price"] == top
+
+
+def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base):  # noqa: F811
+    """造る費用が上げ止めの値段より高い造船所は注文を受けず、海運業は市場で買う形（輸入の船を待つ）に
+    なる。上げ止めが効いていない間（島の値段のほうが安い）は、今までどおり注文する。"""
+    config, defs = game.config, game.defs
+    world, island, f, yard = _setup(game, base)
+    island.regime["economy"] = "market"
+    ship = config.get("trade.ship_good")
+    island.economy.prices["steel"] *= 100
+    turn = world.turn + 1
+    top = ships.most_to_pay(island, defs, config)
+    assert orders._cost(island, defs, config, yard, turn) > top
+    usual = island.economy.prices[ship]
+    island.economy.prices[ship] = top * 2
+    assert orders.place(island, defs, config, f, turn) == -1
+    assert orders.ORDERS not in yard.economy
+    island.economy.prices[ship] = usual
+    assert usual < top
+    assert orders.place(island, defs, config, f, turn) > 0
+
+
+def test_expected_payment_and_new_ships_are_valued_at_the_limit(game, capped, traded):  # noqa: F811
+    """次の支払いの見込み・船団に入れた船の設備の額・後を継ぐ会社の元手も、上げ止めの値段で見る。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    island = _island(game, traded, times=20)
+    f = shipping_of(island, config)
+    top = ships.most_to_pay(island, defs, config)
+    f.economy.pop("ship_order_due", None)
+    f.economy["ships_wanted"] = QUANTITY_SCALE
+    f.economy[ships.BID] = top
+    assert start._ships_to_buy(island, config, f) == top
+    island.warehouse.pop(ship, None)
+    assert reentry.warehouse_offer(island, defs, config, 1) == ([], top)
+    f.stock[ship] = [[1, 500]]
+    capital = f.economy.get("capital", 0)
+    assert ships.commission(island, defs, config, 1) == 500
+    assert f.economy["capital"] - capital == money_of(top, 500)
+
+
+def test_turns_run_with_an_inflated_price_and_the_books_balance(game, capped, traded):  # noqa: F811
+    """船がなく船の値段がつり上がった世界から回しても、お金・外貨・荷の帳簿が合い、買いに出た値段は
+    上げ止めを超えず、島の値段は上がらない。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    world = copy.deepcopy(traded[0])
+    before = {}
+    for i, island in world.islands.items():
+        f = shipping_of(island, config)
+        f.economy["fleet"], f.economy["busy"] = [], {}
+        f.economy["ships_short"] = [1] * config.get("trade.cost_turns")
+        if ship in planning.official(island):
+            continue
+        before[i] = round_money(ships.abroad_price(island, defs, config) * 20)
+        island.economy.prices[ship] = before[i]
+    assert before
+    bids = []
+
+    def each(w):
+        assert check(w) == []
+        assert fxmoney.reconcile(w) == []
+        for i in before:
+            f = shipping_of(w.islands[i], config)
+            if f is not None and ships.BID in f.economy:
+                bids.append(f.economy[ships.BID] / ships.abroad_price(w.islands[i], defs, config))
+
+    run_world(game, world, 6, each)
+    assert bids
+    assert max(bids) < 3  # 20 倍の値段では買いに出ない
+    assert all(_price(game, world.islands[i]) <= p for i, p in before.items())

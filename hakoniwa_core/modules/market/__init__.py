@@ -5062,6 +5062,10 @@ class Market(IslandStage):
             if want > 0:
                 good = config.get("trade.ship_good")
                 vessels[good] = (want, self._ship_limit(island, ctx, good, width))
+            # 船の値段の上げ止め（FX-106）が働く島では、買いに出す値段を次の支払いの見込みにも使う
+            shipping.economy.pop(ships.BID, None)
+            if vessels and ships.charter_caps_price(island, defs, config):
+                shipping.economy[ships.BID] = vessels[good][1]
             name = facility_entity(shipping.id)
             # 燃料を先に取り置き、残りのお金で船を買う（船の買い替えで燃料が削られ、船が出せずに
             # 「船が足りない」になって、また船を買う回り方にならないように。回6）
@@ -5123,6 +5127,8 @@ class Market(IslandStage):
         """海運業が市場で船を買う指値: ふだんは値幅の上端。market.ship_bid_needs_seller が入
         なら、前の月に島の市場に船の売りが無く、入っている圏にも売りが無い（輸入が引き合う値段
         import_floor が無い）ときは今の値段のまま（W-330 の 3 回目、2026-12-05）。
+        trade.foreign_carrier.caps_ship_price が入なら、どちらも、外国の船を借りるのと同じ費用に
+        なる値段まで（FX-106。ships.most_to_pay）。
 
         誰も売っていない船を値幅の上端で買いに出ると、片側だけの気配（W-290）がそれを次の値段に
         し、売り 0・約定 0 のまま値段が毎月 1 割ずつ上がり続けた。Steam の 40 年の通しで輸送船が
@@ -5130,6 +5136,9 @@ class Market(IslandStage):
         輸入の値段まで上げて商社の輸入を呼ぶ。"""
         price = island.economy.prices.get(good, 1)
         high = auction.band(price, width)[1]
+        top = ships.most_to_pay(island, ctx.defs, ctx.config)
+        if top is not None:
+            price, high = min(price, top), min(high, top)
         if not ctx.config.get("market").get("ship_bid_needs_seller", False):
             return high
         record = next((r for r in island.markets if r.good == good), None)
