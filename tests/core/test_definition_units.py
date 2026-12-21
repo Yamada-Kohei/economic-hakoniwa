@@ -73,12 +73,26 @@ def works():
             yield f"grade:{fid}:{step['name']}", step["materials"], step["turns"]
 
 
+# 施設でなく土地を作る工事の目安（工期のターン数の幅, 資材の見せるトンの幅）。浅瀬の埋め立て
+# （IN-45、W-293）は、工期が香港の新空港の島ほど（3 年）、資材（護岸の建材と浚渫の燃料と機械）が
+# 遊ぶ世界で数百万トン（1 マスを陸にする）
+LAND_WORKS = {"facility:reclamation_site": ((24, 60), (100_000, 20_000_000))}
+
+
 @pytest.mark.parametrize(("name", "materials", "turns"), list(works()))
 def test_works_are_on_a_real_scale(name, materials, turns):
-    """施設の工事の資材は数百〜数万トン（商店 250 トン〜原子力 7 万トン）、工期は 1〜2 年。"""
-    assert 1 <= turns <= 24, name
+    """施設の工事の資材は数百〜数万トン（商店 250 トン〜原子力 7 万トン）、工期は 1〜2 年。土地を
+    作る工事は LAND_WORKS の幅（桁の書き間違いを見るのは同じ）。"""
+    (fewest, most), (lightest, heaviest) = LAND_WORKS.get(name, ((1, 24), (100, 200_000)))
+    assert fewest <= turns <= most, name
     if materials:
-        assert 100 <= shown_tons(materials) <= 200_000, (name, shown_tons(materials))
+        assert lightest <= shown_tons(materials) <= heaviest, (name, shown_tons(materials))
+
+
+def test_land_works_are_listed_by_their_real_names():
+    """土地を作る工事の目安は、今ある工事の名前にだけ置く（名前が変わったら目安が効かなくなる）。"""
+    names = {name for name, _, _ in works()}
+    assert set(LAND_WORKS) <= names
 
 
 @pytest.mark.parametrize("iid", sorted(DEFS.infrastructure))

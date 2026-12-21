@@ -129,6 +129,9 @@ def reclaim(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> 
     check_reclaim(island, payload, ctx.defs, ctx.config)
     x, y = payload["x"], payload["y"]
     construction.build(island, {"facility": site_kind(ctx.config), "x": x, "y": y}, ctx)
+    # 現場のマスは運賃の道の重みに入る（freight._weights）。同じターンの前の命令（立ち退きの運賃
+    # など）が作った道と率を捨てる（ネオンの確かめ #9646）
+    freight.forget(island)
     if island.log and island.log[-1].kind == "construction_started":
         island.log.pop()  # 「埋め立ての現場の建設を始めました」でなく、埋め立ての文にする
     island.log.append(LogEntry("reclamation_started", {"x": x, "y": y}))

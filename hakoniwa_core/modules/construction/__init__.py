@@ -293,6 +293,10 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
         island.log.append(LogEntry("housing_works_dropped", {"x": f.x, "y": f.y}))
     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
     island.facilities.remove(f)
+    # 陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は運賃の道の重みに入るので、同じターンの
+    # 後の命令と段のために道と率を捨てる（ネオンの確かめ #9646。陸の施設は重みに入らない）
+    if fac.on_map(f) and not fac.is_land(ctx.defs, island.tile(f.x, f.y).terrain):
+        freight.forget(island)
 
 
 def close_accounts(island: IslandState, f: Facility) -> None:

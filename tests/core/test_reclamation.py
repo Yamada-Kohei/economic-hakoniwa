@@ -13,7 +13,7 @@ from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.economy import debt, freight
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.game import load_game
-from hakoniwa_core.modules import reclamation
+from hakoniwa_core.modules import construction, reclamation
 from hakoniwa_core.modules.construction import Construction
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.modules.reclamation import Reclamation
@@ -234,6 +234,26 @@ def test_freight_reaches_a_site_on_the_shallows(game, world):
     site.progress = fac.total_progress(game.defs, site)
     Reclamation().run_island(island, ctx_of(game, world, "reclamation"))
     assert freight.WEIGHTS not in island.scratch and "freight_rates" not in island.scratch
+
+
+def test_orders_in_the_same_turn_drop_stale_freight_paths(game, world):
+    """同じターンの命令の段で、前の命令（立ち退きの運賃など）が運賃の道を作った後に埋め立てを始める
+    か現場を取り壊すと、運賃の道と率を捨てる（ネオンの確かめ #9646。前は古い重みがそのターンだけ
+    残った）。"""
+    island = world.islands[1]
+    tile = free_shallows(game, island)[0]
+    i = tile.y * island.size + tile.x
+    ctx = ctx_of(game, world, "execute_orders")
+    freight.facility_rates(island, game.defs, game.config)
+    assert freight._weights(island, game.defs)[i] == 0
+    reclamation.reclaim(island, {"x": tile.x, "y": tile.y}, ctx)
+    assert freight.WEIGHTS not in island.scratch and "freight_rates" not in island.scratch
+    assert freight._weights(island, game.defs)[i] == 10
+    freight.facility_rates(island, game.defs, game.config)
+    construction.demolish(island, {"x": tile.x, "y": tile.y}, ctx)
+    assert island.facility_at(tile.x, tile.y) is None and tile.terrain == "shallows"
+    assert freight.WEIGHTS not in island.scratch and "freight_rates" not in island.scratch
+    assert freight._weights(island, game.defs)[i] == 0
 
 
 def test_a_site_on_the_shallows_does_not_relay_the_grid(game, world):
