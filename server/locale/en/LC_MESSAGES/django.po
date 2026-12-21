@@ -23186,8 +23186,8 @@ msgid "電気料金は送電網ごとの市場で決まります。命令で電�
 msgstr "Electricity prices are determined by the market for each Power Grid. You can also set a cap (utility price) on electricity prices by order."
 
 #: server/templates/web/help.html:790
-msgid "電炉は鉄くずと電力で鋼鉄を作ります。高炉の製鉄所より働き手と建てる資材が少なく、電力を多く使い、1つの大きさは小さめです。民営の電炉は、島で続けて集められる鉄くずに、ほかの使い手の分を引いても空きがあるときだけ建ちます。"
-msgstr "Electric Arc Furnaces make steel from iron scrap and electricity. Compared with a blast-furnace Steel Mill they need fewer workers and less construction material and use more electricity, and each one is smaller. Private Electric Arc Furnaces are built only when the iron scrap the island can keep collecting still has room after the needs of other users."
+msgid "電炉は鉄くずと電力で鋼鉄を作ります。作る鋼鉄の量あたりでは、高炉の製鉄所より働き手と建てる資材が少なく、電力を多く使います。1つの大きさは小さめです。民営の電炉は、島で続けて集められる鉄くずに、ほかの使い手の分を引いても十分な空きがあるときだけ建ちます。"
+msgstr "Electric Arc Furnaces make steel from iron scrap and electricity. For the same amount of steel, they need fewer workers and less construction material than a blast-furnace Steel Mill, and use more electricity. Each one is smaller. Private Electric Arc Furnaces are built only when the iron scrap the island can keep collecting still has enough room after the needs of other users."
 
 #: server/templates/web/help.html:3310
 msgid "需要・資材・電力・売れ残りを見ながら使う必要があります。"
