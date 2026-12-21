@@ -794,7 +794,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 50 個、うち仮の決まりの表にあるもの 0 個。
+決まり 51 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -848,6 +848,7 @@
 | GT-48 | 1 島 300 ターンの関門の試験の、原料の行き止まりで作れない財（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_dead_end.py |
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
+| GT-51 | 標準の計画の電気料金の上限の見直し（2026-12-21、台帳 9b の W-254 | 実装済み・既定は切 | tests/core/test_power_cap_review.py |
 
 ## [15 軍事と戦争](15-military.md)
 

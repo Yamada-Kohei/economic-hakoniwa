@@ -92,6 +92,14 @@ CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前�
 国の倉庫の年の予算は、その買い入れに足りるまで上げます。ふだんの月の穀物の蓄えと入れ替えは、計画に
 よらず国の穀物の備蓄（economy/reserve.py。W-186 の直し 回1）がします。
 電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にします。
+切り替え autoplan.power_cap_review（W-254。既定は切）が入なら、民営の発電所が建てられる島で、
+自分で付けた上限を 1 年に 1 度まで見直します。上限に張り付いて電気が足りないターンが続き、国の
+発電所の工事もないときは、新しい火力発電所の原価（民営の参入と同じ式。燃料を島で作っているか
+商社が輸入している作り方の一番安い物）× firms.cost_ratio × POWER_CAP_ROOM まで（1 回に今の
+上限の POWER_CAP_STEP 倍まで）上げ、足りていて原価が下がったときは下げます（初めの値段の
+POWER_CAP 倍より下げない）。燃料を輸入に頼る島で、燃料費の上がった火力が上限の下で採算に合わず、
+止まった発電所の代わりも建たないまま停電が続いていたため（規制料金の燃料費調整と料金の改定に
+当たる）。
 公定価格の改定（2026-12-03 本人の決め。測りの世界の遊び手のいない国だけの動き）: 計画経済の島
 では、PRICE_REVIEW_YEARS 年ごとに公定価格を改定します。島で作っている財は命令
 review_official_prices で今の原価に、島で作らず商社が輸入している財は命令 set_official_price で
@@ -124,7 +132,7 @@ from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.i18n import gettext_noop
 from hakoniwa_core.modules import infrastructure as public_works
-from hakoniwa_core.modules.firms import private_allowed, state_crop_choices
+from hakoniwa_core.modules.firms import average_prices, private_allowed, state_crop_choices
 from hakoniwa_core.modules.market import MERCHANT
 from hakoniwa_core.state import (
     ORDER_PENDING,
@@ -197,6 +205,15 @@ UNDERUSED = 0.7  # 同じ物を作る施設の稼働率がこれより低い間�
 UNSOLD = 0.85
 RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
 POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
+# 電気料金の上限の見直し（W-254。切り替え autoplan.power_cap_review、既定は切）
+POWER_CAP_KEY = "autoplan_power_cap"  # island.ext: [見直したターン, そのとき付けた上限]
+# 上げ直す上限は、新しい火力の原価 × firms.cost_ratio のこの倍（値段の合図に余地を残す）
+POWER_CAP_ROOM = 1.25
+POWER_CAP_STEP = 1.5  # 1 回の見直しで上げるのは、今の上限のこの倍まで（料金の改定は少しずつ）
+POWER_CAP_NEAR = 0.95  # 電気の値段が上限のこの割合以上で、
+# 売れた量が買いたい量のこの割合より少ないターンを「上限の下で足りない」と数える
+POWER_CAP_SHORT = 0.95
+POWER_CAP_DOWN = 0.05  # 見直しの値が今の上限よりこの割合を超えて下がり、足りていれば下げる
 BENEFIT = 40  # 失業手当（平均賃金に対する %）
 SALE_TURNS = 2  # 国の倉庫から一度に売りに出す量（島の施設が使う量の何ターン分か）
 OFFER_TURNS = 5  # 民営の工事が待っていない資材は、直近このターン数に売りに出ていなければ売りに出す
@@ -248,7 +265,7 @@ def _plan_rest(
         _labor_policy_order(island),
         _budget_order(island, defs, config, turn),
         _tax_order(island, config, turn),
-        _price_cap_order(island, defs, config),
+        _price_cap_order(island, defs, config, turn),
         _zone_order(island, defs, config),
         _commercial_order(island, defs, config),
         _water_order(island, defs, config),
@@ -786,16 +803,115 @@ def _security_cost(island: IslandState, defs: Defs, config: GameConfig) -> int:
 
 
 def _price_cap_order(
-    island: IslandState, defs: Defs, config: GameConfig
+    island: IslandState, defs: Defs, config: GameConfig, turn: int = 0
 ) -> tuple[str, dict] | None:
-    """電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にする（1度だけ）。"""
+    """電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にする（1度だけ）。
+
+    切り替え autoplan.power_cap_review が入なら、付けた後も _power_cap_review で見直す（W-254）。"""
     power = config.get("power.good")
-    if not island.has_economy or power in island.policy.price_cap:
+    if not island.has_economy:
         return None
+    if power in island.policy.price_cap:
+        if not config.get("autoplan.power_cap_review"):
+            return None
+        return _power_cap_review(island, defs, config, turn, power)
     initial = initial_prices(defs, config, base_resources(island)).get(power, 0)
     if initial <= 0 or island.economy.prices.get(power, 0) <= initial * POWER_CAP:
         return None
     return ("set_price_cap", {"good": power, "price": int(initial * POWER_CAP)})
+
+
+def _power_cap_review(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int, power: str
+) -> tuple[str, dict] | None:
+    """自分で付けた電気料金の上限の見直し（W-254）。
+
+    見るのは、民営の発電所が建てられる島（計画経済は公定価格なので見ない）で、上限が標準の
+    計画の付けた値（初めの値段の POWER_CAP 倍か、前の見直しの値）のときだけ。前の見直しから
+    1 年たつまでは見ない。新しい火力の原価（_thermal_cost）× firms.cost_ratio × POWER_CAP_ROOM を
+    見直しの値とし、上限の下で足りない（_short_at_cap）のに国の発電所の工事がなければ、今の上限の
+    POWER_CAP_STEP 倍までそこへ上げる。足りていて見直しの値が POWER_CAP_DOWN を超えて下がれば、
+    そこへ下げる（初めの値段の POWER_CAP 倍より下げない）。"""
+    if planning.is_planned(island, defs):
+        return None
+    initial = initial_prices(defs, config, base_resources(island)).get(power, 0)
+    if initial <= 0:
+        return None
+    floor = int(initial * POWER_CAP)
+    current = island.policy.price_cap[power]
+    seen = island.ext.get(POWER_CAP_KEY)
+    if current != floor and (not seen or current != seen[1]):
+        return None  # 遊ぶ人が命令で替えた上限には触らない
+    if seen and turn - seen[0] < TURNS_PER_YEAR:
+        return None
+    cost = _thermal_cost(island, defs, config, power)
+    if cost is None:
+        return None  # 民営の火力が建てられないか、燃料が島で手に入らない
+    target = max(floor, int(cost * config.get("firms.cost_ratio") * POWER_CAP_ROOM))
+    short = _short_at_cap(island, config, power, current)
+    if short and target > current:
+        if _power_site(island, defs, power):
+            return None  # 国の発電所の工事を待つ
+        price = min(target, int(current * POWER_CAP_STEP))
+    elif not short and target < current * (1 - POWER_CAP_DOWN):
+        price = target
+    else:
+        return None
+    if price == current:
+        return None
+    island.ext[POWER_CAP_KEY] = [turn, price]
+    return ("set_price_cap", {"good": power, "price": price})
+
+
+def _thermal_cost(island: IslandState, defs: Defs, config: GameConfig, power: str) -> float | None:
+    """新しい火力発電所の電気 1 単位の原価（W-254）: 民営の参入が値段の合図に使うのと同じ式
+    （直近 firms.price_turns ターンの平均の値段、島の平均賃金、unit_cost）。民営が建てられる施設の、
+    燃料を使う作り方のうち、燃料を島で作っているか商社が輸入している（民営の参入が「島で手に入る」と
+    見る）物の一番安いもの。なければ None。"""
+    prices = average_prices(island, config.get("firms.price_turns"))
+    wage = island.economy.average_wage
+    have = _made(island, defs) | trade_traders.imported(island, config)
+    best = None
+    for kind, fdef in sorted(defs.facilities.items()):
+        if not private_allowed(defs, island, kind):
+            continue
+        for rname, recipe in sorted(fdef["recipes"].items()):
+            fuels = set(recipe["inputs"]) - set(recipe.get("optional_inputs", ()))
+            if not recipe["outputs"].get(power) or not fuels or fuels - have:
+                continue
+            if fac.recipe_problem(defs, island, kind, rname) is not None:
+                continue
+            cost = unit_cost(defs, config, kind, recipe, prices, wage)
+            if cost > 0 and (best is None or cost < best):
+                best = cost
+    return best
+
+
+def _short_at_cap(island: IslandState, config: GameConfig, power: str, cap: int) -> bool:
+    """直近 firms.price_turns ターンのうち firms.shortage_turns ターン以上、電気の値段が上限の
+    POWER_CAP_NEAR 以上で、売れた量が買いたい量の POWER_CAP_SHORT より少なかったか（W-254）。"""
+    keep = config.get("firms.price_turns")
+    finance = island.economy.finance
+    demand = finance.get("demand", {}).get(power, [])[-keep:]
+    sold = finance.get("sold", {}).get(power, [])[-keep:]
+    prices = island.economy.price_history.get(power, [])[-keep:]
+    n = min(len(demand), len(sold), len(prices))
+    if n == 0:
+        return False
+    hits = sum(
+        1
+        for want, got, price in zip(demand[-n:], sold[-n:], prices[-n:], strict=True)
+        if want > 0 and price >= cap * POWER_CAP_NEAR and got < want * POWER_CAP_SHORT
+    )
+    return hits >= config.get("firms.shortage_turns")
+
+
+def _power_site(island: IslandState, defs: Defs, power: str) -> bool:
+    """国の発電所の工事があるか（W-254。あれば上限の見直しで上げるのを待つ）。"""
+    return any(
+        not f.built and f.owner == OWNER_STATE and fac.recipe_of(defs, f)["outputs"].get(power)
+        for f in island.facilities
+    )
 
 
 # --- 何を建てるか ---------------------------------------------------------------
