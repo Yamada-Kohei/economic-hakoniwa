@@ -368,7 +368,7 @@ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> d
         start(island, config, turn)
     if turn >= state.get("review", 0):
         review(island, defs, config, turn)
-    elif not defs.goods.keys() <= state.get("costs", {}).keys():
+    elif not defs.goods.keys() <= state.get("costs", {}).keys() & state["prices"].keys():
         for good, cost in solve_costs(island, defs, config).items():
             state["prices"].setdefault(good, cost)
     if state.pop(FRESH, False):

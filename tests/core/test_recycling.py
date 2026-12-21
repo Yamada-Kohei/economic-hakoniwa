@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 
 import pytest
@@ -23,7 +24,7 @@ from hakoniwa_core.defs import load_defs
 from hakoniwa_core.defs.kinds import AUTOMATED, ELECTRONICS, is_recycled
 from hakoniwa_core.economy import equipment, needs, recycling, trucks
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.prices import add_missing_prices, initial_prices
 from hakoniwa_core.economy.start import init_facility
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.game import Game
@@ -219,6 +220,13 @@ def test_planned_islands_price_scrap_when_an_old_world_is_switched_on(off, recyc
     assert makes_fuel == {True, False}  # 原価を解ける島と、解けない島
     before = {i.id: dict(planning.official(i)) for i in planned}
     assert all(IRON not in prices for prices in before.values())
+    # 入にしたターンに、ほかの財だけを名指しした改定の命令で原価を先に解いても抜けない
+    named = copy.deepcopy(planned[0])
+    add_missing_prices(named, defs, config)
+    planning.revise(named, defs, config, ["coal"])
+    assert IRON not in planning.official(named)
+    planning.prepare(named, defs, config, world.turn + 1)
+    assert planning.official(named)[IRON] == planning.state_of(named)["costs"][IRON]
     run_world(recycle, world, 1)
     first = initial_prices(defs, config)
     for island in planned:
