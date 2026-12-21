@@ -574,7 +574,7 @@
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
 | FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
 | FX-100 | 休止中の国と持ち主のいない国の、契約の申し込みへの返事（2026-12-19、公開世界の掲示板 … | 実装済み（2026-12-19） | tests/core/test_caretaker_contracts.py、tests/server/test_caretaker_contracts.py |
-| FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は切 | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
+| FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は入（2026-12-21、測り w352-import-due-1219 で線 … | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
 | FX-106 | 商社の荷の値打ちは、売れるまで買った値段で数える（2026-12-22、公開世界の掲示板 t/2… | 実装済み・既定は切（2026-12-22 | tests/core/test_cargo_at_cost.py |
 
