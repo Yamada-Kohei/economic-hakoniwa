@@ -170,6 +170,13 @@ def test_unused_shares_of_other_layers_offset_the_signal():
     assert "food" not in island.scratch.get("unplaced", {})
     assert "food" not in island.scratch.get(FOOD_UNPLACED_LIMIT, {})
     assert "food" not in island.scratch.get(FOOD_UNPLACED_SPARE, {})
+    # 飢えた層がほかの層の取り分まで注文した（注文の合計が家計に残る売りの量より多い）ときは、使い
+    # 残しは 0 で、止まった量は全部数える（ネオンの確かめ #9642 の任意の試験）
+    island = make_namespace()
+    Market._food_unplaced(island, menu, {"food": 100}, {"food": 1200}, {"food": 950})
+    assert island.scratch["unplaced"]["food"] == 100
+    assert island.scratch[FOOD_UNPLACED_LIMIT]["food"] == 120
+    assert island.scratch[FOOD_UNPLACED_SPARE]["food"] == 0
 
 
 def test_the_leftover_counts_as_sold_only_within_the_unused_shares():
@@ -258,12 +265,13 @@ def test_a_leftover_from_the_shares_does_not_block_the_price_rise(
         assert after == before
 
 
-def _hand_market(game, sellers, extra, spare):
+def _hand_market(game, sellers, extra, spare, *, limit_below_price=False):
     """手で組んだ板（約定価格は今の値段 = 費用の下限の 2 倍）で希望価格を見直す。sellers は売り手
     ごとの (希望価格 ÷ 費用の下限, 売りの量, 売れた量)。希望価格 ÷ 費用の下限が None の売り手は、
     約定価格と、止まった家計の指値（値幅の上端）から運賃を引いた値段の真ん中に置く（約定価格より
     高く、値上げの上限より低い）。取り分で止まった家計の買えなかった量 extra と、ほかの層の使い残し
-    spare を置く。売り手ごとに (見直しの前, 後) の希望価格を返す。"""
+    spare を置く。止まった家計の指値は値幅の上端（limit_below_price なら約定価格の 1 つ下）。売り手
+    ごとに (見直しの前, 後) の希望価格を返す。"""
     island = make_island(game)
     island.regime["economy"] = "market"
     home(game, island, 5, 6, 6000)
@@ -314,7 +322,7 @@ def _hand_market(game, sellers, extra, spare):
     )
     if extra:
         island.scratch["unplaced"] = {GOOD: extra}
-        island.scratch[FOOD_UNPLACED_LIMIT] = {GOOD: high}
+        island.scratch[FOOD_UNPLACED_LIMIT] = {GOOD: price - 1 if limit_below_price else high}
         island.scratch[FOOD_UNPLACED_SPARE] = {GOOD: spare}
     before = [f.economy["ask"][GOOD] for f in factories]
     Market()._update_prices(island, ctx, {GOOD: book}, {GOOD: result})
@@ -337,6 +345,17 @@ def test_sellers_count_the_leftover_as_sold_together_or_not_at_all(
         assert (after > before) is raised
         if not raised:
             assert after == before
+
+
+def test_held_back_food_below_the_price_raises_no_seller(game):  # noqa: F811
+    """止まった家計の指値が約定価格より低ければ、売れ残りが使い残しの内でも売れたとみず、どの売り手
+    も値上げしない（その値段では買わないので。指値が値幅の上端なら同じ板で値上げする。ネオンの確かめ
+    #9642 の任意の試験）。"""
+    sellers = [(2, 3 * Q, 3 * Q - 3), (2, 3 * Q, 3 * Q - 3)]
+    for before, after in _hand_market(game, sellers, Q, 6, limit_below_price=True):
+        assert after == before
+    for before, after in _hand_market(game, sellers, Q, 6):
+        assert after > before
 
 
 def test_a_seller_asking_above_the_price_is_not_raised_by_the_held_back_food(game):  # noqa: F811
