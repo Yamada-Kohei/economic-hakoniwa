@@ -319,6 +319,49 @@ def test_an_absent_issuer_keeps_the_rate_it_was_first_paid_at(on):
     _balanced(world)
 
 
+@pytest.mark.parametrize("first", ["W1", "W2"])
+def test_first_rates_are_placed_after_every_payment_of_the_turn(on, first):
+    """留守の発行国の初めのレートは、そのターンの払いを終えてから置くので、別の外貨で返す借り手が
+    重なっても、島の順で結果が変わらない（ネオンの確かめ #9625）。発行国は共通の通貨 C だけを
+    知り、W1 は C を、W2 は W1 だけを知る世界: W2 の値打ちは、W1 のレートが置かれた次のターンから
+    出せる。first は、番号の先の借り手（島 1）が返す外貨。"""
+    b1, b2, z, w1, w2, c = 1, 2, 3, 4, 5, 6
+    world = generate_world(1, 6, on.config, on.defs)
+    _bloc(world, z, [b1, b2, z])
+    payer = {"W1": b1, "W2": b2} if first == "W1" else {"W1": b2, "W2": b1}
+    for island, currency, rate in (
+        (z, c, BASIS),  # 1 C = 1 Z
+        (w1, c, 2 * BASIS),  # 1 C = 2 W1 なので、1 W1 = 0.5 Z
+        (w2, w1, 2 * BASIS),  # 1 W1 = 2 W2 なので、1 W2 = 0.25 Z
+        (payer["W1"], z, BASIS),
+        (payer["W1"], w1, BASIS),
+        (payer["W2"], z, BASIS),
+        (payer["W2"], w2, BASIS),
+    ):
+        fxrates.rates(world.islands[island])[str(currency)] = rate
+    world.islands[z].policy.policy_rate = 600
+    for borrower in (b1, b2):
+        swap._book(world, z, borrower, z, FROM_ISSUER)
+    _give(world, payer["W1"], w1, 1_000_000)
+    _give(world, payer["W2"], w2, 1_000_000)
+    world.islands[z].ext["unattended"] = True
+    for island in world.islands.values():
+        island.scratch.pop(balance.KEY, None)
+    issuer = world.islands[z]
+
+    swap.service(world, on.config)
+    assert str(z) not in swap.owed(world.islands[payer["W1"]])
+    assert swap.owed(world.islands[payer["W2"]])[str(z)][str(z)] > FROM_ISSUER  # 利子を足した
+    assert fxrates.rate(issuer, w1) == BASIS // 2
+    assert not fxrates.has_rate(issuer, w2)
+    _balanced(world)
+
+    swap.service(world, on.config)  # 次のターン: W1 のレートを通して W2 の値打ちを出せる
+    assert str(z) not in swap.owed(world.islands[payer["W2"]])
+    assert fxrates.rate(issuer, w2) == BASIS // 4
+    _balanced(world)
+
+
 def _deposits_world(on, claims):
     """貸し手 2 が計画経済で、中央銀行の Z（持ち高 20,000 と貸し 60,000）に国営の商社の預かりの
     請求 claims がある世界。"""

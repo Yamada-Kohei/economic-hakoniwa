@@ -548,6 +548,8 @@ def service(world: WorldState, config: GameConfig) -> None:
         _repay(world, config, island, currency, left)
         if by_other is not None:
             by_other.repay(island, currency)  # 通貨の余りで返した残りの元本を、ほかの外貨で
+    if other is not None:
+        other.place_first_rates()  # 留守の発行した国の初めのレートは、払い終えてからまとめて置く
     relieve(world, config)  # 1 年に 1 度の借りの再編（FX-92。切り替えが切なら何もしない）
 
 
@@ -677,6 +679,9 @@ class OtherCurrencies:
         # 処理を始める時点で、国営の商社が預けた通貨 Z の請求（FX-83）がある (貸し手の島, Z)
         self.claims = claims
         self._settles: dict[int, set[int]] = {}  # 貸し手の島 → 受け取る通貨
+        # (留守の発行した国, 外貨) → 組のレートがなかった外貨を受け取ったときに換えたレート
+        # （place_first_rates で、払い終えてから置く）
+        self.first_rates: dict[tuple[int, int], int] = {}
 
     @classmethod
     def start(cls, world: WorldState, config: GameConfig) -> OtherCurrencies | None:
@@ -755,6 +760,18 @@ class OtherCurrencies:
         paid_rate = fxrates.rate(lender, paid_in)
         return (owed_rate, paid_rate) if owed_rate > 0 and paid_rate > 0 else None
 
+    def place_first_rates(self) -> None:
+        """留守の発行した国が、組のレートのなかった外貨を受け取ったときに換えたレートを、その組の
+        初めのレートとして置く（置かないと、ターンの終わりの評価は 1 対 1 になり、次のターンからは
+        為替の段が置く初めのレート〔賃金の比〕で換えることになって、換え方が跳ねる。ネオンの見直し
+        #9608）。払い終えてからまとめて置く（途中で置くと、後の借り手の共通の通貨を通した値が
+        変わり、島の順で結果が変わる。#9625）。"""
+        for (lender_id, paid_in), rate_now in sorted(self.first_rates.items()):
+            lender = self.world.islands[lender_id]
+            if not fxrates.has_rate(lender, paid_in):
+                fxrates.rates(lender)[str(paid_in)] = rate_now
+        self.first_rates.clear()
+
     def pay_interest(self, borrower: IslandState, lender: int, currency: int, due: int) -> int:
         """通貨 currency の利子 due のうち、ほかの外貨で払えた額を返す（貸し手が受け取る外貨を、
         通貨の番号の順に使う）。"""
@@ -826,16 +843,15 @@ class OtherCurrencies:
         kind: str,
     ) -> None:
         """通貨 currency の利子か元本 amount を、外貨 paid_in の spent で払う（kind は INTEREST か
-        KIND）。国際収支は受け渡した外貨の値で、両側に同じ値を入れる（貸し手の側は rates の値打ち。
-        balance.value_of と同じ）。"""
+        KIND）。国際収支は受け渡した外貨の値で、両側に同じ値を入れる（貸し手の側は rates の値打ちを
+        values で渡す。留守の発行した国の初めのレートを置く前は、balance.value_of の共通の通貨を
+        通した値と違うことがあるため）。"""
         world = self.world
         lender = world.islands[lender_id]
         if lender_id == currency and not fxrates.has_rate(lender, paid_in):
-            # 留守の発行した国が、組のレートのない外貨を初めて受け取る: 換えたレートを、その組の
-            # 初めのレートとして置く（置かないと、ターンの終わりの評価は 1 対 1 になり、次の
-            # ターンからは為替の段が置く初めのレート〔賃金の比〕で換えることになって、換え方が
-            # 跳ねる。ネオンの見直し #9608）
-            fxrates.rates(lender)[str(paid_in)] = rates[1]
+            # 留守の発行した国が、組のレートのない外貨を受け取る: 換えたレートを、その組の初めの
+            # レートとして覚えておく（place_first_rates）
+            self.first_rates.setdefault((lender_id, paid_in), rates[1])
         value = spent * rates[1] // BASIS  # 貸し手の通貨に直した、受け取った外貨の値打ち
         fxmoney.transfer(
             world,
