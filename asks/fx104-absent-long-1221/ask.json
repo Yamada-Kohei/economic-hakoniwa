@@ -1,0 +1,460 @@
+{
+ "name": "fx104-absent-long-1221",
+ "commit": "3fee87282e849788f744bf4611494d02778b2739",
+ "pool": "any",
+ "files": [
+  "fx104_long_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fx104l-off-stay-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "stay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-stay-plan-s1"
+   ],
+   "summary": [
+    "fx104l-off-stay-plan-s1.json",
+    "fx104l-off-stay-plan-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-stay-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "stay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-stay-plan-s1"
+   ],
+   "summary": [
+    "fx104l-on-stay-plan-s1.json",
+    "fx104l-on-stay-plan-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-return-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "return",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-return-plan-s1"
+   ],
+   "summary": [
+    "fx104l-off-return-plan-s1.json",
+    "fx104l-off-return-plan-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-return-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "return",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-return-plan-s1"
+   ],
+   "summary": [
+    "fx104l-on-return-plan-s1.json",
+    "fx104l-on-return-plan-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-stay-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "stay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-stay-plan-s2"
+   ],
+   "summary": [
+    "fx104l-off-stay-plan-s2.json",
+    "fx104l-off-stay-plan-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-stay-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "stay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-stay-plan-s2"
+   ],
+   "summary": [
+    "fx104l-on-stay-plan-s2.json",
+    "fx104l-on-stay-plan-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-return-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "return",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-return-plan-s2"
+   ],
+   "summary": [
+    "fx104l-off-return-plan-s2.json",
+    "fx104l-off-return-plan-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-return-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "return",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-return-plan-s2"
+   ],
+   "summary": [
+    "fx104l-on-return-plan-s2.json",
+    "fx104l-on-return-plan-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-stay-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "stay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-stay-independent-s1"
+   ],
+   "summary": [
+    "fx104l-off-stay-independent-s1.json",
+    "fx104l-off-stay-independent-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-stay-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "stay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-stay-independent-s1"
+   ],
+   "summary": [
+    "fx104l-on-stay-independent-s1.json",
+    "fx104l-on-stay-independent-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-return-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "return",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-return-independent-s1"
+   ],
+   "summary": [
+    "fx104l-off-return-independent-s1.json",
+    "fx104l-off-return-independent-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-return-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "return",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-return-independent-s1"
+   ],
+   "summary": [
+    "fx104l-on-return-independent-s1.json",
+    "fx104l-on-return-independent-s1.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-stay-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "stay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-stay-independent-s2"
+   ],
+   "summary": [
+    "fx104l-off-stay-independent-s2.json",
+    "fx104l-off-stay-independent-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-stay-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "stay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-stay-independent-s2"
+   ],
+   "summary": [
+    "fx104l-on-stay-independent-s2.json",
+    "fx104l-on-stay-independent-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-off-return-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--variant",
+    "return",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-off-return-independent-s2"
+   ],
+   "summary": [
+    "fx104l-off-return-independent-s2.json",
+    "fx104l-off-return-independent-s2.fx104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx104l-on-return-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--variant",
+    "return",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--bloc-at",
+    "60",
+    "--absent-at",
+    "100",
+    "--return-at",
+    "220",
+    "--name",
+    "fx104l-on-return-independent-s2"
+   ],
+   "summary": [
+    "fx104l-on-return-independent-s2.json",
+    "fx104l-on-return-independent-s2.fx104.json"
+   ],
+   "large": []
+  }
+ ]
+}
