@@ -25,10 +25,12 @@ COLUMNS = [
         "wood",
         "stone",
         "iron_ore",
+        "iron_scrap",  # 鉄くずと銅くずは都市鉱山から集める原料（FM-88。切の世界の定義には無い）
         "coal",
         "crude_oil",
         "bauxite",
         "copper_ore",
+        "copper_scrap",
         "uranium_ore",
     ],
     [
