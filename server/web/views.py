@@ -990,6 +990,25 @@ def _stocks_help(config) -> dict | None:
     }
 
 
+def _recycling_help(config) -> dict | None:
+    """手引きの「鉄くずと都市鉱山」に出す数（設計書 5 の FM-88）。
+
+    切の世界は None で、節を出さない。
+    """
+    if not config.get("recycling.enabled"):
+        return None
+
+    def percent(value: float) -> str:
+        return f"{value * 100:g}"
+
+    return {
+        "reach": percent(config.get("recycling.reach")),
+        "loss": percent(config.get("recycling.loss")),
+        "entry_share": percent(config.get("recycling.entry_share")),
+        "flow_turns": config.get("recycling.flow_turns"),
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -1043,6 +1062,8 @@ def _help_context() -> dict:
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
+        # 鉄くずと都市鉱山（FM-88。入の世界だけ節を出す）
+        "recycling_help": _recycling_help(game.config),
         # 国債の債務不履行の罰
         "default_premium": f"{game.config.get('bonds.default_premium') * 100:g}",
         "default_decay": game.config.get("bonds.default_decay_turns"),
