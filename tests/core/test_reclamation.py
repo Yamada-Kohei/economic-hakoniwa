@@ -10,11 +10,12 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import geo, nature, stock
 from hakoniwa_core.autoplan import queue_orders
-from hakoniwa_core.economy import debt
+from hakoniwa_core.economy import debt, freight
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import reclamation
 from hakoniwa_core.modules.construction import Construction
+from hakoniwa_core.modules.production import Production
 from hakoniwa_core.modules.reclamation import Reclamation
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import ORDER_DONE, Facility
@@ -135,6 +136,113 @@ def test_a_harbor_keeps_its_way_to_the_sea(game, world):
     assert check(game, island, tile.x, tile.y).ok
 
 
+def _harbor_with_two_shallows(game, island):
+    """港を、上下左右の陸でないマスがちょうど浅瀬 2 つ（どちらも埋め立てられる）の陸のマスに置く。
+    (港, 浅瀬 A, 浅瀬 B)。"""
+    for land in sorted(
+        (t.x, t.y)
+        for t in island.tiles
+        if fac.is_land(game.defs, t.terrain) and island.facility_at(t.x, t.y) is None
+    ):
+        shallows = [
+            q
+            for q in geo.neighbors4(island, land)
+            if island.tile(*q).terrain == "shallows" and island.facility_at(*q) is None
+        ]
+        if len(shallows) < 2:
+            continue
+        a, b = shallows[:2]
+        for q in geo.neighbors4(island, land):
+            if q not in (a, b) and not is_land(game, island, q):
+                island.tile(*q).terrain = "plain"
+        if any(reclamation.problem(island, game.defs, game.config, *q) is not None for q in (a, b)):
+            continue
+        port = Facility(id=island.next_facility_id(), kind="port", x=land[0], y=land[1])
+        island.facilities.append(port)
+        return port, a, b
+    raise AssertionError("浅瀬 2 つに接した陸のマスがない")
+
+
+def _site_at(island, pos):
+    """埋め立ての現場（工事中）を pos に置く。"""
+    site = Facility(
+        id=island.next_facility_id(),
+        kind="reclamation_site",
+        x=pos[0],
+        y=pos[1],
+        owner="state",
+        built=False,
+    )
+    island.facilities.append(site)
+    return site
+
+
+def test_two_sites_cannot_close_a_harbor_between_them(game, world):
+    """埋め立ての現場のある浅瀬は海に数えない（ネオンの見直し #9629）。港の海が浅瀬 A と B だけの
+    とき、A の工事中に B は埋め立てられない（前は A がまだ浅瀬なので通り、両方済むと港が海を
+    失った）。"""
+    island = world.islands[1]
+    port, a, b = _harbor_with_two_shallows(game, island)
+    assert check(game, island, *a).ok and check(game, island, *b).ok
+    _site_at(island, a)
+    found = check(game, island, *b)
+    assert found.reason == "reason_reclaim_cuts_harbor"
+    assert found.args == {"facility": "port", "fx": port.x, "fy": port.y}
+
+
+def test_a_harbor_cannot_rely_on_shallows_under_reclamation(game, world):
+    """海が埋め立ての工事中の浅瀬だけの陸のマスには、港を建てられない（済むと海を失うので）。"""
+    island = world.islands[1]
+    port, a, b = _harbor_with_two_shallows(game, island)
+    island.facilities.remove(port)
+    island.tile(*b).terrain = "plain"
+    land = (port.x, port.y)
+    assert fac.placement_problem(game.defs, island, "port", *land, expand=True) != (
+        "reason_not_coastal",
+        {"facility": "port"},
+    )
+    _site_at(island, a)
+    assert fac.placement_problem(game.defs, island, "port", *land, expand=True) == (
+        "reason_not_coastal",
+        {"facility": "port"},
+    )
+
+
+def test_freight_reaches_a_site_on_the_shallows(game, world):
+    """浅瀬の工事の現場は、運賃の道では道のない陸のマスと同じ重み（ネオンの見直し #9629。前は海と
+    同じ 0 で、拠点からの道のりが無く運賃がいつも上限だった）。済んだら運賃の道を計算し直す。"""
+    tile, site = start(game, world)
+    island = world.islands[1]
+    pos = (tile.x, tile.y)
+    freight.forget(island)
+    weights = freight._weights(island, game.defs)
+    assert weights[pos[1] * island.size + pos[0]] == 10
+    land = next(p for p in geo.neighbors4(island, pos) if is_land(game, island, p))
+    routes = freight.Routes(island, game.defs)
+    assert routes.between(land, pos) == routes.between(pos, land) is not None
+    assert pos in freight.distances(island, game.defs, game.config)
+    # ほかのマスの重みは、現場の無いときと同じ
+    island.facilities.remove(site)
+    freight.forget(island)
+    without = freight._weights(island, game.defs)
+    i = pos[1] * island.size + pos[0]
+    assert without[i] == 0 and without[:i] + without[i + 1 :] == weights[:i] + weights[i + 1 :]
+    island.facilities.append(site)
+    # 済んだら運賃の道と率を捨てる（地形と施設が変わる）
+    freight.facility_rates(island, game.defs, game.config)
+    freight._weights(island, game.defs)
+    site.progress = fac.total_progress(game.defs, site)
+    Reclamation().run_island(island, ctx_of(game, world, "reclamation"))
+    assert freight.WEIGHTS not in island.scratch and "freight_rates" not in island.scratch
+
+
+def test_a_site_on_the_shallows_does_not_relay_the_grid(game, world):
+    """浅瀬の工事の現場は送電網を中継しない（ネオンの見直し #9629。平地になってから線を引く）。"""
+    tile, site = start(game, world)
+    island = world.islands[1]
+    assert (tile.x, tile.y) not in Production._grids(island, game.defs)
+
+
 def test_the_order_starts_a_state_works(game, world):
     tile, site = start(game, world)
     island = world.islands[1]
@@ -213,6 +321,19 @@ def test_the_estimate_counts_wages_and_materials_at_todays_prices(game, world):
     goods = sum(money_of(prices.get(g, 0), q) for g, q in spec["materials"].items())
     assert est.cost == wages + goods and est.cost > 0
     assert est.gdp == debt.annual_gdp(island.economy)
+
+
+def test_the_estimate_pays_at_least_the_minimum_wage(game, world):
+    """見込みの賃金は工事の作業員に払う額（平均賃金。最低賃金より下げない。ネオンの見直し
+    #9629）。"""
+    island = world.islands[1]
+    island.policy.minimum_wage = island.economy.average_wage * 2
+    est = reclamation.estimate(island, game.defs, game.config)
+    spec = game.defs.facilities["reclamation_site"]["construction"]
+    wages = round(spec["labor"] * est.turns * island.policy.minimum_wage)
+    prices = island.economy.prices
+    goods = sum(money_of(prices.get(g, 0), q) for g, q in spec["materials"].items())
+    assert est.cost == wages + goods
 
 
 def test_the_materials_need_no_quarry(game):

@@ -13,7 +13,7 @@ from typing import Any
 from hakoniwa_core import nature, stock, stops
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.geo import distance, is_coastal, within
+from hakoniwa_core.geo import distance, neighbors4, within
 from hakoniwa_core.state import (
     OWNER_STATE,
     ZONE_COMMERCIAL,
@@ -763,6 +763,15 @@ def shop_slots(defs: Defs, town: Facility, island: IslandState | None = None) ->
     return max(slots, int(island.tile(town.x, town.y).population // per))
 
 
+def open_water(defs: Defs, island: IslandState, pos: tuple[int, int]) -> bool:
+    """海として数えるマスか: 陸でなく、施設も置かれていない（港などの海への出口の確かめ）。
+
+    陸でないマスに置ける施設は埋め立ての現場（W-293）だけで、済めば陸になるので、工事中から海に
+    数えない（ネオンの見直し #9629。並べて埋め立てる・工事中の浅瀬の隣に港を建てると、済んだときに
+    港が海を失っていた）。"""
+    return not is_land(defs, island.tile(*pos).terrain) and island.facility_at(*pos) is None
+
+
 def vacate(island: IslandState, f: Facility) -> None:
     """閉鎖・倒産・破綻処理で施設を島から取り除く（プレイヤーの取り壊しの命令ではない）。
 
@@ -1117,7 +1126,9 @@ def placement_problem(
             return expansion_problem(defs, island, occupant)
     if zone is None and tile.zone in (ZONE_OFFICE, ZONE_COMMERCIAL) and not fdef.get("site"):
         return ("reason_office_zone" if tile.zone == ZONE_OFFICE else "reason_commercial_zone", {})
-    if fdef.get("coastal") and not is_coastal(island, (x, y), lambda t: is_land(defs, t)):
+    if fdef.get("coastal") and not any(
+        open_water(defs, island, p) for p in neighbors4(island, (x, y))
+    ):
         return ("reason_not_coastal", {"facility": kind})
     limit = island_limit(defs, island, kind)
     if (

@@ -23,7 +23,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import geo, nature
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import debt
+from hakoniwa_core.economy import debt, freight
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.modules import construction
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
@@ -62,15 +62,15 @@ def _is_land(defs: Defs, terrain: str) -> bool:
 
 
 def cut_off(island: IslandState, defs: Defs, pos: Pos) -> Facility | None:
-    """pos を陸にすると海に出られなくなる施設（上下左右の陸でないマスが pos だけの、
-    定義に coastal のある施設。工事中を含む）。なければ None。"""
+    """pos を陸にすると海に出られなくなる施設（上下左右の海が pos だけの、定義に coastal のある
+    施設。工事中を含む）。なければ None。ほかの埋め立ての現場のある浅瀬は、済めば陸になるので海に
+    数えない（fac.open_water。ネオンの見直し #9629: 2 マスを並べて埋め立てると、どちらの命令の
+    ときも相手のマスが海に見えて通り、両方済むと港が海を失っていた）。"""
     for near in geo.neighbors4(island, pos):
         f = island.facility_at(*near)
         if f is None or not defs.facilities.get(f.kind, {}).get("coastal"):
             continue
-        water = [
-            p for p in geo.neighbors4(island, near) if not _is_land(defs, island.tile(*p).terrain)
-        ]
+        water = [p for p in geo.neighbors4(island, near) if fac.open_water(defs, island, p)]
         if water == [pos]:
             return f
     return None
@@ -105,7 +105,12 @@ def estimate(island: IslandState, defs: Defs, config: GameConfig) -> Estimate:
     turns = spec["turns"] * planning.build_factor(island, defs)
     materials = dict(spec.get("materials", {}))
     prices = island.economy.prices
-    wages = round(spec.get("labor", 0) * turns * island.economy.average_wage)
+    # 賃金は工事の作業員に払う額（雇用の段の _site_wage と同じ: 平均賃金、最低賃金より下げない）
+    wage = max(
+        island.economy.average_wage or config.get("labor.initial_wage"),
+        island.policy.minimum_wage,
+    )
+    wages = round(spec.get("labor", 0) * turns * wage)
     goods = sum(money_of(prices.get(g, 0), q) for g, q in sorted(materials.items()))
     return Estimate(
         turns, spec.get("labor", 0), materials, wages + goods, debt.annual_gdp(island.economy)
@@ -146,6 +151,7 @@ class Reclamation(IslandStage):
         tile.ext[nature.FERTILITY] = round(ctx.config.get("reclamation.fertility") * nature.FULL)
         f.workers = 0  # 工事が済んだ人は、建設が済んだときと同じく次の月に職を探す（手当はない）
         construction.remove(island, f, ctx)  # 使い残しの資材は国の倉庫へ
+        freight.forget(island)  # マスの地形と施設が変わったので、運賃の道と率を計算し直す
         island.log.append(LogEntry("reclaimed", {"x": f.x, "y": f.y}))
 
 

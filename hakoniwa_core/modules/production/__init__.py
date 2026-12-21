@@ -1031,8 +1031,14 @@ class Production(IslandStage):
 
     @staticmethod
     def _grids(island: IslandState, defs: Defs) -> dict[tuple[int, int], int]:
-        """送電網: 施設や住宅のマスと、電力を通す送電網のマスの、上下左右につながったまとまり。"""
-        nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
+        """送電網: 施設や住宅のマスと、電力を通す送電網のマスの、上下左右につながったまとまり。
+        陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は送電網を中継しない（ネオンの見直し
+        #9629。工事中だけ入り江の対岸とつながり、済むと切れていた。平地になってから線を引く）。"""
+        nodes = {
+            (f.x, f.y)
+            for f in island.facilities
+            if fac.on_map(f) and fac.is_land(defs, island.tile(f.x, f.y).terrain)
+        }
         nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
         grid_of = {}
         for i, group in enumerate(components(island, nodes)):
