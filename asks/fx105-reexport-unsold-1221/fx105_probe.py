@@ -9,6 +9,8 @@ game.yaml の 1 つの値を切り替える（切 = 前のまま、入 = 入）�
     圏で売れずに島へ戻されて同じターンに替え直した分は数えない）と、そのときの量（converted_qty）
   - locked: 商社が輸入の向きの荷を手元に持ち、島の市場に買いたい量が無く、島の売り手（施設と国の倉庫。
     traders.home_supply の量）が売りに出していた（商社 × 財 × ターン）。向きの鍵で島の余りを輸出に買えない形
+  - locked_re: locked のうち、手元の荷に輸出し直す荷（REEXPORT。FX-64 か FX-105）があった分（圏で売っている間も
+    向きは輸入のままなので、島の余りを輸出に買えない）。locked − locked_re がまだ輸出し直していない分
   - idle: 同じく買いたい量が無いが、島の売り手も売りに出していなかった（商社 × 財 × ターン。FX-105 は替えない）
   - written_off: 商社が廃棄した荷の量（trade.dispose_write_off。ログ trader_written_off の amount の和）
   - starved: 飢えで亡くなった人
@@ -151,6 +153,7 @@ def main(argv: list[str]) -> int:
         "converted": {},  # 財 → FX-105 が全部を輸出し直す荷にした回
         "converted_qty": {},  # 財 → そのときの手元の荷の量（数の単位）
         "locked": {},  # 財 → 向きの鍵で島の余りを輸出に買えない（商社 × 財 × ターン）
+        "locked_re": {},  # 財 → locked のうち、輸出し直す荷（REEXPORT）があった分
         "idle": {},  # 財 → 買い手も島の売り手もいない輸入の荷（商社 × 財 × ターン）
         "written_off": {},  # 財 → 商社が廃棄した荷の量
     }
@@ -207,6 +210,8 @@ def main(argv: list[str]) -> int:
                             continue
                         if traders.home_supply(island, rec)[0] > 0:
                             _add(out["locked"], good, 1)
+                            if item.get(traders.REEXPORT, 0) > 0:
+                                _add(out["locked_re"], good, 1)
                         else:
                             _add(out["idle"], good, 1)
                 for entry in island.log:

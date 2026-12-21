@@ -162,7 +162,8 @@ def main():
             for g, c in v[arm]["low_by_good"].items():
                 low_goods[arm][g] = low_goods[arm].get(g, 0) + c
             merge(fx_tot[arm], {k: arms[arm]["fx"].get(k, {}) for k in
-                                ("converted", "converted_qty", "locked", "idle", "written_off")})
+                                ("converted", "converted_qty", "locked", "locked_re", "idle",
+                                 "written_off")})
             merge(ref[arm], {k: v2 for k, v2 in arms[arm]["fx"].items() if k.startswith("unmet_")})
         if v["off"]["cpi"]:
             cpi_ratios.append(v["on"]["cpi"] / v["off"]["cpi"])
@@ -217,7 +218,8 @@ def main():
         "",
         "0.2 倍割れは市場と混合の島の数。替えた回は、FX-105 が商社の手元の輸入の荷を全部輸出し直す荷にした回"
         "（商社 × 財の売れ残りごとに 1 回）。向きの鍵は、商社が輸入の向きの荷を手元に持ち、島の市場に買いたい量が"
-        "無く、島の売り手（施設と国の倉庫。traders.home_supply）が売りに出していた（商社 × 財 × ターン）。売り手なしは、"
+        "無く、島の売り手（施設と国の倉庫。traders.home_supply）が売りに出していた（商社 × 財 × ターン）。括弧の中は"
+        "そのうち輸出し直す荷（FX-64 か FX-105）があった分（圏で売っている間も向きは輸入のまま）。売り手なしは、"
         "同じく買いたい量が無く島の売り手もいなかった（FX-105 は替えない）。廃棄は商社が trade.dispose_write_off で廃棄"
         "した荷の量。",
         "",
@@ -234,11 +236,12 @@ def main():
     def g(d, k, good):
         return (d.get(k) or {}).get(good, 0)
 
-    for good in sorted(goods, key=lambda x: -(g(f0, "locked", x) + g(f1, "locked", x))):
+    for good in sorted(goods, key=lambda x: (-(g(f0, "locked", x) + g(f1, "locked", x)), x)):
         lines.append(
             f"| {good} | {low_goods['off'].get(good, 0)} → {low_goods['on'].get(good, 0)} "
             f"| {g(f1, 'converted', good):,} | {g(f1, 'converted_qty', good):,.0f} "
-            f"| {g(f0, 'locked', good):,} → {g(f1, 'locked', good):,} "
+            f"| {g(f0, 'locked', good):,}（{g(f0, 'locked_re', good):,}）→ "
+            f"{g(f1, 'locked', good):,}（{g(f1, 'locked_re', good):,}） "
             f"| {g(f0, 'idle', good):,} → {g(f1, 'idle', good):,} "
             f"| {g(f0, 'written_off', good):,.0f} → {g(f1, 'written_off', good):,.0f} |"
         )
