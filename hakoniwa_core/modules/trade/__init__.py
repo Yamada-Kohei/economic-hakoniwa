@@ -756,7 +756,7 @@ class _Round:
         if kind == "leave_bloc":
             return blocs.leave(island, bloc)
         if kind == "take_over_bloc":
-            return blocs.take_over(self.world, island, bloc)
+            return blocs.take_over(self.world, island, bloc, self.config)
         if bloc["rep"] != island.id:
             return "reason_bloc_not_rep"
         if kind == "bloc_settings":
@@ -1272,9 +1272,9 @@ class _Round:
         cap は needs のために買ってよい量の上限（商社の1ターン分と使えるお金。FX-61）。
 
         now（FX-102。fx.import_due_bid が入のときの商社）は needs と同じ並びの、そのうちこのターンに
-        払う輸入の代金: 財ごとに持ち高を先にこの分へ当て、足りない分は段に分けず 1 つの指値で買う
-        （次のターンからの分は今までどおり段に分ける）。賃金の自国通貨が足りないときに売るのも足りない
-        分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。"""
+        払う輸入の代金: 持ち高を全部の財のこのターンの分へ先に当て、足りない分は段に分けず 1 つの
+        指値で買う（次のターンからの分は今までどおり段に分ける）。賃金の自国通貨が足りないときに売る
+        のも足りない分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。"""
         have = fxmoney.holding(island, entity, currency)
         if short > 0 and have > 0:  # 賃金を払う自国通貨が足りない: 足りない分は値を選ばず売る
             urgent = min(have, -(-short * BASIS // max(1, reference)))
