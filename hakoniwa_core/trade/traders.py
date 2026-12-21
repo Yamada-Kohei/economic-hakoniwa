@@ -85,6 +85,7 @@ from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import (
     blocs,
     fx_priority,
+    is_trader,
     island_state,
     lighter_rate,
     lighters,
@@ -1095,6 +1096,44 @@ def unit_cost(f: Facility, good: str) -> int:
     """持っている荷の 1 単位あたりの仕入れ値。"""
     qty, value = entry(f, good)["held"]
     return value * QUANTITY_SCALE // qty if qty > 0 else 0
+
+
+# island.scratch: 市場の段の前の、商社ごとの荷の仕入れ値の合計（施設の番号 → 額。FX-106）
+CARGO_OPENING = "trader_cargo_opening"
+
+
+def cargo_book(f: Facility) -> int:
+    """持っている荷（運ぶ途中を含む）の仕入れ値の合計。沈んだ荷や占領で取り立てられた荷のように、
+    無くなったのにまだ held から外していない分は、平均の仕入れ値で除く（_forget_lost と同じ数え方。
+    ここでは記録を書き換えない）。"""
+    total = 0
+    for good, item in f.economy.get("trade", {}).get("goods", {}).items():
+        qty, value = item.get("held", (0, 0))
+        left = stock.total(f.stock, good) + item.get("transit", 0)
+        total += value - value * (qty - left) // qty if qty > left else value
+    return total
+
+
+def open_cargo_book(island: IslandState, config: GameConfig) -> None:
+    """市場の段の初めに、商社ごとの荷の仕入れ値の合計を覚える（決算の段が cargo_changes で増減を
+    数える。FX-106。GDP の分も損益の分も切なら覚えない）。"""
+    if any(config.get("trade.cargo_at_cost").values()):
+        island.scratch[CARGO_OPENING] = {
+            f.id: cargo_book(f) for f in island.facilities if is_trader(config, f)
+        }
+
+
+def cargo_changes(island: IslandState, config: GameConfig) -> dict[int, int]:
+    """商社ごとの、このターンの荷の仕入れ値の増減（施設の番号 → 額。FX-106）。市場の段で覚えて
+    いなければ空。"""
+    opening = island.scratch.get(CARGO_OPENING)
+    if opening is None:
+        return {}
+    return {
+        f.id: cargo_book(f) - opening.get(f.id, 0)
+        for f in island.facilities
+        if is_trader(config, f)
+    }
 
 
 # --- 狙う量と向き ------------------------------------------------------------------
