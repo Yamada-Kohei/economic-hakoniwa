@@ -280,10 +280,9 @@ def facility_state(
                     "kind_name": display.facility_label(f),
                     "x": x,
                     "y": y,
-                    "progress": round(row.progress / 1000, 1),
-                    "turns": game.defs.facilities.get(row.kind, {})
-                    .get("construction", {})
-                    .get("turns"),
+                    "progress": round(row.progress / fac.FULL, 1),
+                    # 施設のページの「工期」と同じ、造成・体制・段階・地下で延びた工期
+                    "turns": -(-fac.total_progress(game.defs, f) // fac.FULL),
                     "status_text": text,
                 }
             )
