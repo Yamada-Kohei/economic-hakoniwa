@@ -66,6 +66,8 @@
     "buildable": {"type": "boolean", "description": "命令で建てられるか。false は自動で建つもの（町など）。書かなければ true"},
     "zone": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "このマスの指定（office など）があるマスにだけ建つ"},
     "tileless": {"type": "boolean", "description": "マスを持たない施設（運送業など）"},
+    "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 recycling.enabled）。その設定が真のときだけ、この施設を定義に入れる（切り替え。定義を読み込むとき。FM-88）"},
+    "urban_mine": {"type": "boolean", "description": "真なら回収業者（FM-88）: 産出は島の都市鉱山から集めた分で、島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで。集めた分を都市鉱山から引く。標準の計画は建てない"},
     "site": {"enum": ["town"], "description": "town: 町の中に置く施設（マスを取らず、町のマスに属する。町の段階ごとの数の上限は game.yaml の retail.slots。回7 の商店）"},
     "public_service": {"type": "boolean", "description": "公務員の施設。賃金を国庫が払い、行政の仕事をする"},
     "construction": {
@@ -147,7 +149,7 @@
         "labor": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "電子機器を使う作り方（automated）の一般の労働者の割合"},
         "electronics": {"type": "number", "exclusiveMinimum": 0, "description": "電子機器を使う作り方が全力で動いたときに1ターンに足す電子機器（傷んだ分の買い替え）"}
       },
-      "description": "電子機器を使う作り方（フェーズ4-4）。書くと、既定の作り方（default）と同じ産出を少ない人手で作る作り方 automated を定義の読み込みで足す"
+      "description": "電子機器を使う作り方（フェーズ4-4）。書くと、既定の作り方（default）と同じ産出を少ない人手で作る作り方 automated を定義の読み込みで足す。作り方に automates を書くと、その作り方の自動化も同じ labor と electronics で作る（MI-70）"
     },
     "grades": {
       "type": "array",
@@ -195,10 +197,17 @@
           "requires_resource": {"type": "string", "description": "島で選んだ鉱業資源がこれのときだけ使える"},
           "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 firms.refinery_cracking）。その設定が真のときだけ、この作り方を定義に入れる（切り替え。定義を読み込むとき）"},
           "operating_variant": {"type": "boolean", "description": "真なら初めの値段・民営の参入と参入価格・標準の計画の建設候補から外す。操業中の見直しや作り方の変更の命令では選べる"},
+          "recycled": {"type": "boolean", "description": "真なら回収した物（鉄くず・銅くず）で作る作り方（FM-88）: 初めの値段と公定価格の原価、標準の計画の建設候補から外す（値段は鉱石から作る作り方で決める）。民営の参入・見直しと作り方の変更の命令では選べる"},
           "grow_turns": {"type": "integer", "minimum": 1, "description": "作物が蒔いてから収穫まで育つターン数（書けば畑を少しずつ作り替える）"},
           "factors": {"$ref": "#/$defs/factors", "description": "この作り方の生産性の係数の重み（書かなければ施設の factors）"},
           "labor": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "全力で動くのに要る一般の労働者の割合（書かなければ 1。技術者の数は変えない。電子機器を使う作り方、フェーズ4-4）"},
-          "education_scale": {"type": "number", "minimum": 1, "description": "学校と大学の定員・育てる技術者の数の倍率（書かなければ 1。教材に電子機器を使う作り方、フェーズ4-4）"}
+          "education_scale": {"type": "number", "minimum": 1, "description": "学校と大学の定員・育てる技術者の数の倍率（書かなければ 1。教材に電子機器を使う作り方、フェーズ4-4）"},
+          "automates": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "この作り方は、名前の作り方を電子機器で自動化した物（MI-70。例 アルミ版の自動化 aluminium_automated）。投入と産出は元の作り方に、一般の労働者の割合と電子機器は施設の automation に従って、定義の読み込みで作る。一緒に書けるのは requires_setting だけ"}
+        },
+        "dependentSchemas": {
+          "automates": {
+            "not": {"anyOf": [{"required": ["inputs"]}, {"required": ["outputs"]}, {"required": ["labor"]}, {"required": ["education_scale"]}, {"required": ["grow_turns"]}, {"required": ["factors"]}, {"required": ["requires_resource"]}, {"required": ["operating_variant"]}]}
+          }
         }
       },
       "description": "作り方。複数あれば建てるときに選ぶ"

@@ -282,6 +282,20 @@ facilities:
     ko: 구리 제련소
     ru: Медный завод
     de: Kupferhütte
+  scrap_yard:
+    ja: 回収業者
+    en: Scrap Yard
+    zh: 废料回收场
+    ko: 고철 회수장
+    ru: Пункт приёма металлолома
+    de: Schrottplatz
+  electric_furnace:
+    ja: 電炉
+    en: Electric Arc Furnace
+    zh: 电弧炉
+    ko: 전기로
+    ru: Электродуговая печь
+    de: Elektrolichtbogenofen
   electronics_plant:
     ja: 電子機器工場
     en: Electronics Plant
@@ -654,6 +668,20 @@ goods:
     ko: 전자 기기
     ru: Электроника
     de: Elektronik
+  iron_scrap:
+    ja: 鉄くず
+    en: Iron Scrap
+    zh: 废钢
+    ko: 철 스크랩
+    ru: Железный лом
+    de: Eisenschrott
+  copper_scrap:
+    ja: 銅くず
+    en: Copper Scrap
+    zh: 废铜
+    ko: 구리 스크랩
+    ru: Медный лом
+    de: Kupferschrott
   weapons:
     ja: 武器
     en: Weapons
@@ -1531,6 +1559,34 @@ recipes:
     ko: 전자 기기로 자동화 제련
     ru: Автоматизированная плавка с электроникой
     de: Mit Elektronik automatisiert verhütten
+  copper_smelter_scrap:
+    ja: 銅くずから精錬
+    en: Refine from Copper Scrap
+    zh: 用废铜冶炼
+    ko: 구리 스크랩으로 제련
+    ru: Переплавка медного лома
+    de: Aus Kupferschrott raffinieren
+  scrap_yard_default:
+    ja: 鉄くずを集める
+    en: Collect Iron Scrap
+    zh: 回收废钢
+    ko: 철 스크랩 수집
+    ru: Сбор железного лома
+    de: Eisenschrott sammeln
+  scrap_yard_copper:
+    ja: 銅くずを集める
+    en: Collect Copper Scrap
+    zh: 回收废铜
+    ko: 구리 스크랩 수집
+    ru: Сбор медного лома
+    de: Kupferschrott sammeln
+  electric_furnace_default:
+    ja: 鉄くずを溶かす
+    en: Melt Iron Scrap
+    zh: 熔化废钢
+    ko: 철 스크랩 용해
+    ru: Переплавка железного лома
+    de: Eisenschrott schmelzen
   electronics_plant_automated:
     ja: 電子機器で自動化して製造
     en: Automated Production with Electronics
@@ -1552,6 +1608,13 @@ recipes:
     ko: 전자 기기로 자동화 제조
     ru: Автоматизированное производство с электроникой
     de: Mit Elektronik automatisiert fertigen
+  auto_parts_plant_aluminium_automated:
+    ja: 鋼鉄とアルミから電子機器で自動化して製造
+    en: Automated Production from Steel & Aluminium with Electronics
+    zh: 由钢铁和铝用电子设备自动化制造
+    ko: 강철과 알루미늄으로 전자 기기로 자동화 제조
+    ru: Автоматизированное производство из стали и алюминия с электроникой
+    de: Aus Stahl und Aluminium mit Elektronik automatisiert gefertigt
   automobile_plant_automated:
     ja: 電子機器で自動化して組み立て
     en: Automated Assembly with Electronics
@@ -1566,6 +1629,13 @@ recipes:
     ko: 전자 기기로 자동화 건조
     ru: Автоматизированное судостроение с электроникой
     de: Mit Elektronik automatisiert bauen
+  shipyard_aluminium_automated:
+    ja: 鋼鉄とアルミから電子機器で自動化して建造
+    en: Automated Shipbuilding from Steel & Aluminium with Electronics
+    zh: 由钢铁和铝用电子设备自动化建造
+    ko: 강철과 알루미늄으로 전자 기기로 자동화 건조
+    ru: Автоматизированное судостроение из стали и алюминия с электроникой
+    de: Aus Stahl und Aluminium mit Elektronik automatisiert gebaut
   government_office_default:
     ja: 紙と人手の事務
     en: Paper & Manual Office Work
