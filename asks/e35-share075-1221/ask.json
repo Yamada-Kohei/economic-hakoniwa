@@ -1,0 +1,384 @@
+{
+ "name": "e35-share075-1221",
+ "commit": "0f91dc7ae7cccd6edf246542bac101192c57c793",
+ "pool": "any",
+ "files": [
+  "share_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "s075-on-full-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-plan-s1"
+   ],
+   "summary": [
+    "s075-on-full-plan-s1.json",
+    "s075-on-full-plan-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-plan-s2"
+   ],
+   "summary": [
+    "s075-on-full-plan-s2.json",
+    "s075-on-full-plan-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-plan-s3"
+   ],
+   "summary": [
+    "s075-on-full-plan-s3.json",
+    "s075-on-full-plan-s3.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-plan-s4"
+   ],
+   "summary": [
+    "s075-on-full-plan-s4.json",
+    "s075-on-full-plan-s4.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-none-s1"
+   ],
+   "summary": [
+    "s075-on-full-none-s1.json",
+    "s075-on-full-none-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-none-s2"
+   ],
+   "summary": [
+    "s075-on-full-none-s2.json",
+    "s075-on-full-none-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-independent-s1"
+   ],
+   "summary": [
+    "s075-on-full-independent-s1.json",
+    "s075-on-full-independent-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-independent-s2"
+   ],
+   "summary": [
+    "s075-on-full-independent-s2.json",
+    "s075-on-full-independent-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-small-s1"
+   ],
+   "summary": [
+    "s075-on-full-small-s1.json",
+    "s075-on-full-small-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-small-s2"
+   ],
+   "summary": [
+    "s075-on-full-small-s2.json",
+    "s075-on-full-small-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-small-s3"
+   ],
+   "summary": [
+    "s075-on-full-small-s3.json",
+    "s075-on-full-small-s3.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-small-s4"
+   ],
+   "summary": [
+    "s075-on-full-small-s4.json",
+    "s075-on-full-small-s4.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-open-s1"
+   ],
+   "summary": [
+    "s075-on-full-open-s1.json",
+    "s075-on-full-open-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "s075-on-full-open-s2"
+   ],
+   "summary": [
+    "s075-on-full-open-s2.json",
+    "s075-on-full-open-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-war-s1"
+   ],
+   "summary": [
+    "s075-on-full-war-s1.json",
+    "s075-on-full-war-s1.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-on-full-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--share",
+    "0.75",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "s075-on-full-war-s2"
+   ],
+   "summary": [
+    "s075-on-full-war-s2.json",
+    "s075-on-full-war-s2.recycling.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "s075-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "s075-off-full-small-s2"
+   ],
+   "summary": [
+    "s075-off-full-small-s2.json",
+    "s075-off-full-small-s2.recycling.json"
+   ],
+   "large": []
+  }
+ ]
+}
