@@ -472,7 +472,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 98 個、うち仮の決まりの表にあるもの 5 個。
+決まり 99 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -574,6 +574,7 @@
 | FX-98 | 輸出の値段のならし（W-331、2026-12-06）: `trade.export_price`… | 実装済み・既定は切 | tests/core/test_export_price_smoothing.py |
 | FX-99 | 契約の命令の行政力（2026-12-19、公開世界の掲示板 t/25 #137・#140 のエン… | 実装済み（2026-12-19） | tests/core/test_npc_replies.py、tests/core/test_trade.py |
 | FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は切 | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
+| FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
 
 ## [10 政治と体制](10-politics.md)
 
