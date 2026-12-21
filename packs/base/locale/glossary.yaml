@@ -1608,6 +1608,13 @@ recipes:
     ko: 전자 기기로 자동화 제조
     ru: Автоматизированное производство с электроникой
     de: Mit Elektronik automatisiert fertigen
+  auto_parts_plant_aluminium_automated:
+    ja: 鋼鉄とアルミから電子機器で自動化して製造
+    en: Automated Production from Steel & Aluminium with Electronics
+    zh: 由钢铁和铝用电子设备自动化制造
+    ko: 강철과 알루미늄으로 전자 기기로 자동화 제조
+    ru: Автоматизированное производство из стали и алюминия с электроникой
+    de: Aus Stahl und Aluminium mit Elektronik automatisiert gefertigt
   automobile_plant_automated:
     ja: 電子機器で自動化して組み立て
     en: Automated Assembly with Electronics
@@ -1622,6 +1629,13 @@ recipes:
     ko: 전자 기기로 자동화 건조
     ru: Автоматизированное судостроение с электроникой
     de: Mit Elektronik automatisiert bauen
+  shipyard_aluminium_automated:
+    ja: 鋼鉄とアルミから電子機器で自動化して建造
+    en: Automated Shipbuilding from Steel & Aluminium with Electronics
+    zh: 由钢铁和铝用电子设备自动化建造
+    ko: 강철과 알루미늄으로 전자 기기로 자동화 건조
+    ru: Автоматизированное судостроение из стали и алюминия с электроникой
+    de: Aus Stahl und Aluminium mit Elektronik automatisiert gebaut
   government_office_default:
     ja: 紙と人手の事務
     en: Paper & Manual Office Work
