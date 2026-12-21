@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatQuantity } from "../../server/static/js/quantity.js";
-import { foldTargets, setup } from "../../server/static/js/chart-fold.js";
+import { foldKey, foldTargets, setup } from "../../server/static/js/chart-fold.js";
 
 test("10 以上は整数に四捨五入して三桁区切り", () => {
   assert.equal(formatQuantity(17806.9), "17,807");
@@ -141,6 +141,62 @@ test("id が無い箱は、画面の中で何番目のボタンかで覚える",
   setup({ querySelectorAll: () => [first.button, second.button] });
   second.button.listeners.click();
   assert.equal(items.get("chart-fold:island_trade:1"), "1");
+});
+
+test("箱の id で覚えた箱は、ほかの箱のたたみに響かない（.charts に id が無いとき）", () => {
+  // 3 つの分かれ道（.charts の id・箱の id・何番目か）のうち、箱の id の道（ネオンの見直し #9638）
+  const items = storage();
+  const book = page("island_facilities", "book-detail", "");
+  const stats = page("island_facilities");
+  setup({ querySelectorAll: () => [book.button, stats.button] });
+  book.button.listeners.click();
+  assert.equal(items.get("chart-fold:island_facilities:book-detail"), "1");
+  assert.equal(items.size, 1);
+  assert.equal(book.charts.hidden, true);
+  assert.equal(stats.charts.hidden, false, "統計のグラフはたたまない");
+});
+
+test(".charts の id を箱の id より先に見る", () => {
+  storage();
+  const { button } = page("island_facilities", "book-detail", "book-charts");
+  assert.equal(foldKey(button, "island_facilities", 0), "island_facilities:book-charts");
+});
+
+test("1 つの箱に見出しと .charts の組を 2 つ並べても、組ごとにたたんで覚える", () => {
+  const items = storage();
+  const first = page("island_economy", "detail", "first-charts");
+  // 同じ箱（#detail）に 2 つ目の組（見出しとボタン、.charts）を足す
+  const box = first.charts.parentElement;
+  const head = element(["section-head"]);
+  const button = element(["chart-fold"]);
+  button.hidden = true;
+  button.dataset.foldKey = "island_economy";
+  button.dataset.foldLabel = "グラフをたたむ";
+  button.dataset.openLabel = "グラフを開く";
+  button.setAttribute("aria-expanded", "true");
+  head.append(element(["h2"]), button);
+  const charts = element(["charts"], "second-charts");
+  box.append(head, charts);
+  assert.deepEqual(foldTargets(first.button).charts, [first.charts]);
+  assert.deepEqual(foldTargets(button).charts, [charts]);
+  setup({ querySelectorAll: () => [first.button, button] });
+  button.listeners.click();
+  assert.equal(items.get("chart-fold:island_economy:second-charts"), "1");
+  assert.equal(charts.hidden, true);
+  assert.equal(first.charts.hidden, false, "1 つ目の組はたたまない");
+});
+
+test("id の無い箱の番号は、前に id の付いた箱があってもずれない", () => {
+  // 条件で出る id の付いた箱の後ろに id の無い箱があっても、id の無いボタンだけで数える（#9638）
+  const items = storage();
+  const owner = page("island_trade", "owner-only", "");
+  const plain = page("island_trade", "", "");
+  setup({ querySelectorAll: () => [owner.button, plain.button] });
+  plain.button.listeners.click();
+  assert.equal(items.get("chart-fold:island_trade:0"), "1");
+  const other = page("island_trade", "", "");
+  setup(other.root);
+  assert.equal(other.charts.hidden, true, "id の付いた箱が出ない画面でも同じ箱を覚える");
 });
 
 test("グラフの無い箱ではボタンを出さない", () => {

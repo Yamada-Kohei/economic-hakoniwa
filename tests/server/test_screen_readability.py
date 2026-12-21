@@ -60,11 +60,14 @@ def test_order_amounts_are_written_as_entered():
     assert display.exact_number_text(1234.5) == "1,234.5"
     assert display.exact_number_text(0.125) == "0.125"
     assert display.exact_number_text("abc") == "abc"
-    # 小数第 6 位より下は落とし、それで 0 になる小さな数は 0（"-0" にしない。#9530）
+    # 小数第 6 位までに丸め、それで 0 になる小さな数は 0（"-0" にしない。#9530・#9638）
     assert display.exact_number_text(1e-7) == "0"
     assert display.exact_number_text(-4e-7) == "0"
     assert display.exact_number_text(-1.5e-6) == "-0.000002"
+    assert display.exact_number_text(-0.0) == "0"
     assert display.exact_number_text(float("inf")) == "inf"
+    assert display.exact_number_text(float("nan")) == "nan"
+    assert display.exact_number_text(True) == "True", "真偽値は数として書かない"
     # 契約や入札の量のテンプレートのフィルター（丸めない）
     assert exact(62.5) == "62.5" and exact(1_234_567) == "1,234,567" and exact(None) is None
     text = display.describe_order(
@@ -79,6 +82,13 @@ def test_order_amounts_are_written_as_entered():
     )
     assert display.exact_number_text(display.shown("grain", 1_234_567)) in plan, plan
     assert "e-" not in plan and "e+" not in plan
+    # 見せる単位で :, なら 2.5e-05 のように書かれる小さな量も、書いたとおりの小数で（#9638）
+    tiny = 0.000001
+    assert "e-" in f"{get_game().defs.shown_amount('grain', tiny):,}"
+    small = display.describe_order(
+        "set_export_plan", {"plans": [{"good": "grain", "quantity": tiny}]}
+    )
+    assert re.search(r" 0\.0000\d+ ", small) and "e-" not in small, small
 
 
 def test_trade_overview_shows_the_swap_room_to_the_owner(world):

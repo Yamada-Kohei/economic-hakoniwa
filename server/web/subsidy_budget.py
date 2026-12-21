@@ -6,8 +6,10 @@ subsidies）の月割りから払い、足りなければ比例で減らす（FM
 製油所は、補助を出しても予算が 0 で払われず、動かなかった）。持ち主に、ホームの「注意」と
 「今月すべきこと」・財政の画面・補助を出す命令の注意で、同じことを知らせる。
 
-輸出補助は、独立採算の商社に払うときだけ補助金の予算を使う。国庫直轄の商社（計画経済の国営など）の
-輸出補助は予算を使わず帳簿にだけ残るので、予算の注意には数えない（exports_from_budget）。
+輸出補助は、独立採算の商社に払うときだけ補助金の予算を使う。国庫直轄の商社（計画経済で命令から
+建てた商社や、計画経済へ移るときに国有にした商社）の輸出補助は予算を使わず帳簿にだけ残るので、
+予算の注意には数えない（exports_from_budget）。建国・移し替え・再開業で自動で開く商社は、どの
+経済体制でも独立採算。
 
 どの値も今の島の政策と施設と直近のターンの統計を読むだけで、ターンの計算は変えない。
 """
@@ -28,6 +30,7 @@ from hakoniwa_core.economy import (
     SUBSIDY_WANTED,
     default_accounting,
     entity_of,
+    is_stopped,
 )
 from hakoniwa_core.state.model import ACCOUNTING_SELF, OWNER_STATE
 from server.game import get_game
@@ -53,14 +56,19 @@ def _year(policy: Mapping[str, Any]) -> int:
 
 
 def exports_from_budget(island: m.Island) -> bool:
-    """島の輸出補助を補助金の予算から払うか。建った商社のどれかが独立採算なら払う（国庫直轄の
-    商社の輸出補助は予算を使わない。貿易の段の _export_subsidy）。商社がまだなければ、これから建てる
-    国営の商社の会計の既定（経済体制の state_accounting）で見る。"""
+    """島の輸出補助を補助金の予算から払うか。動いている商社のどれかが独立採算なら払う（国庫直轄の
+    商社の輸出補助は予算を使わない。貿易の段の _export_subsidy）。閉鎖の途中の商社と、差し押さえて
+    管財人が動かしていない商社は輸出しないので見ない（貿易の段の traders_of と同じ。ネオンの見直し
+    #9636）。建った商社がどれも止まっていれば、動き出したときに払う相手として建った商社で見る。
+    商社がまだなければ、これから建てる国営の商社の会計の既定（経済体制の state_accounting）で見る
+    （自動で開く商社はどの体制でも独立採算だが、開いた後は建った商社の会計で見るので、ずれは商社の
+    無い間だけで、その間は輸出補助も払われない）。"""
     game = get_game()
     kind = game.config.get("trade.trader_facility")
-    rows = island.facilities.filter(kind=kind, built=True)
-    if rows.exists():
-        return any(entity_of(game.config, facility_from_row(r)) != ledger.GOV for r in rows)
+    built = [facility_from_row(r) for r in island.facilities.filter(kind=kind, built=True)]
+    running = [f for f in built if not is_stopped(f)] or built
+    if running:
+        return any(entity_of(game.config, f) != ledger.GOV for f in running)
     state = island_from_row(island)
     return default_accounting(game.defs, state, kind, OWNER_STATE) == ACCOUNTING_SELF
 

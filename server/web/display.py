@@ -2789,8 +2789,9 @@ QUANTITY_UNITS = (
 
 def exact_number_text(value: Any) -> str:
     """命令に書いた量のように、書いたとおりの数の書き方（W-343・UI-116）: 三桁区切りを付け、
-    小数は書いた桁まで出す（丸めない。:g のように 1e+06 とも書かない。小数第 6 位より下は落とし、
-    それで 0 になる小さな数は 0）。数でない物と無限大・非数はそのまま文字にする。"""
+    小数は書いた桁まで出す（:g のように有効数字で丸めたり 1e+06 と書いたりしない。小数第 6 位までに
+    丸め、それで 0 になる小さな数は 0）。数でない物（真偽値を含む）と無限大・非数はそのまま文字に
+    する。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return str(value)
     if not math.isfinite(value):

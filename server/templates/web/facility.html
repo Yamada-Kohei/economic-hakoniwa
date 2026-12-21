@@ -63,7 +63,7 @@
     <h2 data-slot="title">{% translate "帳簿の推移" %}</h2>
     {% include "web/chart_range.html" %}
   </div>
-  <div class="charts">
+  <div class="charts" id="book-charts">
     <figure class="chart" data-chart="flows"><figcaption>{% translate "収支（1ターン）" %}</figcaption></figure>
     <figure class="chart" data-chart="balance"><figcaption>{% translate "預金・借入・在庫の値打ち" %}</figcaption></figure>
   </div>

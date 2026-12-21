@@ -182,8 +182,9 @@ def _trader_rows(island: m.Island):
 
 
 def test_exports_of_treasury_traders_are_left_out_of_the_notice(client, world):
-    """国庫直轄の商社（計画経済の国営など）しかない島の輸出補助は、補助金の予算を使わず帳簿にだけ
-    残るので、予算 0 の注意・財政の画面・命令の注意に数えない（ネオンの見直し #9519）。"""
+    """国庫直轄の商社（計画経済で命令から建てた商社や、計画経済へ移るときに国有にした商社）しかない
+    島の輸出補助は、補助金の予算を使わず帳簿にだけ残るので、予算 0 の注意・財政の画面・命令の注意に
+    数えない（ネオンの見直し #9519）。"""
     island = _own_island(client)
     assert _trader_rows(island).filter(built=True).exists()
     _trader_rows(island).update(owner="state", accounting="treasury")
@@ -214,3 +215,68 @@ def test_without_a_trader_the_regime_decides(client, world):
     island.regime = {**island.regime, "economy": "planned"}  # 国営は国庫直轄
     island.save(update_fields=["regime"])
     assert subsidy_budget.warning(island, {}) is None
+
+
+def _second_trader(island: m.Island, accounting: str) -> m.Facility:
+    """建った商社をもう 1 つ（今の商社の行を写して、空いたマスに）置く。"""
+    row = _trader_rows(island).filter(built=True).order_by("number").first()
+    used = set(island.facilities.values_list("x", "y"))
+    row.pk = None
+    row.number = max(island.facilities.values_list("number", flat=True)) + 1
+    row.x, row.y = next((x, y) for x in range(64) for y in range(64) if (x, y) not in used)
+    row.owner, row.accounting = "state", accounting
+    row.save()
+    return row
+
+
+def test_one_self_supporting_trader_among_treasury_traders_counts_the_exports(client, world):
+    """国庫直轄の商社と独立採算の商社が 1 つずつある島は、独立採算の商社への輸出補助を補助金の予算
+    から払うので、輸出補助も数える（ネオンの見直し #9636 の試験の抜け 1）。"""
+    island = _own_island(client)
+    _trader_rows(island).update(owner="state", accounting="treasury")
+    _give(island, 0, {"steel": 5})
+    assert "輸出補助" not in subsidy_budget.warning(island, {})
+    _second_trader(island, "self_supporting")
+    assert _trader_rows(island).filter(built=True, accounting="treasury").exists()
+    assert "輸出補助 1 品目" in subsidy_budget.warning(island, {})
+    notes = _check(client, island, "set_export_subsidy", {"good": "steel", "amount": 5})
+    assert any("補助金の年の予算が 0" in n for n in notes)
+
+
+def test_a_stopped_self_supporting_trader_does_not_count(client, world):
+    """閉鎖の途中の商社と、差し押さえて管財人が動かしていない商社は輸出しないので、動いている商社
+    だけで見る（貿易の段の traders_of と同じ。ネオンの見直し #9636）。建った商社がどれも止まって
+    いれば、動き出したときに払う相手として建った商社で見る。"""
+    island = _own_island(client)
+    _trader_rows(island).update(owner="state", accounting="treasury")
+    _give(island, 0, {"steel": 5})
+    second = _second_trader(island, "self_supporting")
+    second.economy = {**second.economy, "closing": island.world.turn}
+    second.save(update_fields=["economy"])
+    assert "輸出補助" not in subsidy_budget.warning(island, {})
+    second.economy = {"foreclosed": {"run": False}}
+    second.save(update_fields=["economy"])
+    assert "輸出補助" not in subsidy_budget.warning(island, {})
+    second.economy = {"foreclosed": {"run": True}}  # 管財人が動かしている商社は輸出する
+    second.save(update_fields=["economy"])
+    assert "輸出補助 1 品目" in subsidy_budget.warning(island, {})
+    second.economy = {"foreclosed": {"run": False}}
+    second.save(update_fields=["economy"])
+    _trader_rows(island).exclude(pk=second.pk).update(economy={"closing": island.world.turn})
+    assert "輸出補助 1 品目" in subsidy_budget.warning(island, {})
+    # どれも止まっていても、経済体制の既定（市場経済は独立採算）でなく建った商社の会計で見る
+    _trader_rows(island).update(accounting="treasury")
+    assert island.regime["economy"] == "market"
+    assert "輸出補助" not in subsidy_budget.warning(island, {})
+
+
+def test_treasury_traders_export_orders_get_no_unpaid_note(client, world):
+    """国庫直轄の商社しかない島は、予算があってほかの補助が直近のターンに払えなかったときも、輸出
+    補助の命令には「払われませんでした」の注意を添えない（ネオンの見直し #9636 の試験の抜け 2）。"""
+    island = _own_island(client)
+    _trader_rows(island).update(owner="state", accounting="treasury")
+    _give(island, 120_000, {"steel": 5})
+    _stats(island, island.world.turn, {"subsidy.wanted": 30_000, "subsidy.unpaid": 20_000})
+    subsidy = {"kind": "production", "good": "consumer_goods", "rate": 10, "turns": 12}
+    assert any("払われませんでした" in n for n in _check(client, island, "set_subsidy", subsidy))
+    assert not _check(client, island, "set_export_subsidy", {"good": "steel", "amount": 5})
