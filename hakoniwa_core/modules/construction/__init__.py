@@ -35,6 +35,7 @@ from hakoniwa_core.economy import (
     is_private_site,
     is_self_supporting,
     owner_entity,
+    recycling,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
@@ -264,6 +265,7 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
     sell_leftover_stock(island, f)
     close_accounts(island, f)
     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
+    recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
     island.facilities.remove(f)
 
 
