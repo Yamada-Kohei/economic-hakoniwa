@@ -114,7 +114,8 @@ class Works:
             return dict(spec["materials"])
         chosen = self.island.scratch.setdefault(MATERIALS, {})
         if kind not in chosen:
-            producible = producible_goods(self.defs, self.island.resources)
+            # 地下資源から作れる物で見る（鉄くずの回収と電炉の道は数えない。FM-88）
+            producible = producible_goods(self.defs, self.island.resources, recycled=False)
             chosen[kind] = all(
                 good in producible and self._available(good, qty)
                 for good, qty in spec["materials"].items()
