@@ -1,0 +1,109 @@
+diff --git a/game.yaml b/game.yaml
+index 4240589..43ea04c 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -713,14 +713,15 @@ equipment:
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+-# 鉄くずと都市鉱山（W-58 の E35。設計書 5 FM-88、hakoniwa_core/economy/recycling.py）。既定は切。
++# 鉄くずと都市鉱山（W-58 の E35。設計書 5 FM-88、hakoniwa_core/economy/recycling.py）。2026-12-21 に既定を入にした
++# （本人「適切なタイミングでオンにしてください」。入で動かした世界は切に戻さない: くずの財と施設が定義から外れて読めなくなる）。
+ # 入のとき、設備の傷み・取り除いた施設に残った設備・家計の自動車と運送業のトラックの廃車・土木業者の重機の傷み・
+ # 電子機器を使う作り方で使った電子機器・寿命の船の金属が、島の都市鉱山（捨てた物のうち、まだ集めていない
+ # くず）に入る。回収業者（facilities.yaml の scrap_yard）が集めて鉄くず・銅くずとして売り、電炉
+ # （electric_furnace）と銅の精錬所の作り方 scrap が溶かす。定義を読み込むときに効く（変えたらサーバーを
+ # 再起動する）
+ recycling:
+-  enabled: false
++  enabled: true
+   # 捨てた物 1 単位に入っている金属（くずの量）。作り方の基本の形から: 機械工場は鋼鉄 4 で機械 2、自動車は
+   # 部品工場の鋼鉄 3.2 と組み立ての鋼鉄 2.2 で 200 台、造船所は鋼鉄 1.5 で輸送船 0.25、電子機器工場は銅 1
+   # と機械 0.4 で 2（機械は鋼鉄 2）。銅の代わりにアルミで作った電子機器も、ここでは銅の作り方の中身で数える。
+diff --git a/hakoniwa_core/economy/recycling.py b/hakoniwa_core/economy/recycling.py
+index ca59832..8632cc4 100644
+--- a/hakoniwa_core/economy/recycling.py
++++ b/hakoniwa_core/economy/recycling.py
+@@ -1,5 +1,5 @@
+ """鉄くずと都市鉱山（W-58 の E35。設計書 5 施設と企業 FM-88）。切り替え recycling.enabled
+-（既定は切）。
++（2026-12-21 に既定を入）。
+ 
+ 入のとき、捨てた物の金属を島の都市鉱山（``economy.ext["urban_mine"]``: くずの財 → まだ集めて
+ いない量。1000 分の 1）にためます。
+@@ -7,8 +7,8 @@
+ - 入る物（``discard``。1 単位に入っている金属は recycling.content）: 設備の傷み（決算の段）、
+   取り除いた施設に残った設備（閉鎖・倒産と差し押さえの取り壊し・取り壊しの命令。
+   ``scrap_facility``）、家計の自動車（市場の段）と運送業のトラック（雇用の段）の廃車、土木業者の
+-  重機の傷み（雇用の段）、電子機器を使う作り方（自動化・電子化）で使った電子機器（生産の段）、
+-  寿命の船（貿易の段）。
++  重機の傷み（雇用の段）、電子機器を使う作り方（自動化とアルミ版の自動化 MI-70・電子化）で使い
++  終えた電子機器（生産の段。部品として製品に入る分は製品を捨てるときに入る）、寿命の船（貿易の段）。
+ - 出る物: 回収業者（定義の ``urban_mine`` の施設）が集めた分（生産の段。``collect``）と、集めない
+   まま失われる分（年 recycling.loss。決算の段の ``close_turn``）。
+ - 回収業者は、島じゅうの業者で 1 ターンに都市鉱山の recycling.reach の割合まで集められます。業者が
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 5e3e2d6..4c96635 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -213,12 +213,15 @@ class Production(IslandStage):
+                     # かったのは、電気料金が発電所の費用に届かなかったため
+                     cause = stops.NONE if rate > 0 else unsold.get(f.id, stops.NO_DEMAND)
+             public = is_public_service(defs, f)  # 学校の教材は、買ったときに政府の消費に数える
++            # 使い終える電子機器: 自動化（アルミ版の自動化も。MI-70）と電子化の作り方の分。
++            # 部品として製品に入る電子機器（軍艦など）は、製品を捨てるときに都市鉱山に入る
++            spends = f.recipe in OPTIONAL_RECIPES or AUTOMATES in run.recipe
+             for good, need in sorted(run.recipe["inputs"].items()):
+                 if good != power:
+                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
+                     used = stock.take(f.stock, good, fac.scale(need, rate))
+                     used_up[good] = used_up.get(good, 0) + used
+-                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
++                    if recycle and good == ELECTRONICS and spends:
+                         spent_electronics += used
+                     if not public:
+                         books.stock_moved(island, f.id, good, -used)
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index eba26f5..4436cac 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -186,7 +186,7 @@ steel_mill:
+       outputs: {steel: 5}
+   sprite: steel_mill
+ 
+-# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
+ # 鉄くずを電気で溶かして鋼鉄にする（高炉の製鉄所はコークスの熱で鉄鉱石から鉄を作ってから鋼にする）。
+ # 現実の電炉は溶かすのに 1 トン 440kWh ほど（理屈の下限 300kWh）、鉄くず 1.1 トンほどで鋼 1 トン
+ # （鉄くずの 9 割ほどが鋼になる）。鉄を作る段（コークス炉・焼結・高炉）がないので人手と建てる費用が
+@@ -397,7 +397,7 @@ copper_smelter:
+     default:
+       inputs: {copper_ore: 12, electricity: 8}
+       outputs: {copper: 4}
+-    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。現実の
++    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。現実の
+     # 銅の再生は鉱石から作るより使うエネルギーが最大 85% 少なく（世界資源研究所）、銅くず 1.1 トンほどで
+     # 銅 1 トン。電気は鉱石の作り方の 4 分の 1 にした（仮）。recycled なので銅の初めの値段は鉱石で決まる
+     scrap:
+@@ -407,7 +407,7 @@ copper_smelter:
+       outputs: {copper: 4}
+   sprite: copper_smelter
+ 
+-# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
+ # 島の都市鉱山（捨てた設備・取り壊した施設・廃車・使い終えた電子機器・寿命の船の金属で、まだ集めていない
+ # 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
+ # 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
+diff --git a/packs/base/data/goods.yaml b/packs/base/data/goods.yaml
+index 93415a3..61184da 100644
+--- a/packs/base/data/goods.yaml
++++ b/packs/base/data/goods.yaml
+@@ -59,7 +59,7 @@ retail:             {tier: 3, unit: person_month, shelf_life: 0, consumer: true,
+ copper_ore:         {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 3}
+ copper:             {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3}
+ electronics:        {tier: 3, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 2}
+-# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。回収業者が島の
++# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。回収業者が島の
+ # 都市鉱山から集めて売り、電炉と銅の精錬所が溶かす
+ iron_scrap:         {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
+ copper_scrap:       {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
