@@ -144,6 +144,31 @@ test("命令のページに並べておける数の 1 行を出し、いっぱ�
   assert.equal(queueRoom(2, 0), ""); // 上限を知らない答え（ほかの国の列）には何も出さない
 });
 
+test("一番上へのボタンは、押した命令を先頭へ動かし、ほかは順のまま 1 つずつ下げる（掲示板 t/25 #64・#73）", async () => {
+  const state = server();
+  state.orders = [1, 2, 3, 4].map((id) => ({ id, kind: `k${id}`, payload: {}, cost: 1, text: `命令${id}` }));
+  state.next = 5;
+  const q = queue({ page: true, heading: "命令の列" });
+  await settle();
+  await q.saving;
+  // 先頭の命令のボタンは押せず、ほかの命令には付く
+  const tops = [...q.el.innerHTML.matchAll(/<button type="button" data-top="(\d+)"[^>]*?( disabled)?>⤒<\/button>/g)];
+  assert.deepEqual(tops.map((m) => [m[1], Boolean(m[2])]), [["0", true], ["1", false], ["2", false], ["3", false]]);
+  await q.toTop(2);
+  assert.deepEqual(state.calls.at(-1), { url: "/api/islands/1/orders/sequence", method: "POST", body: { ids: [3, 1, 2, 4] } });
+  assert.deepEqual(q.items.map((o) => o.id), [3, 1, 2, 4]);
+  assert.equal(q.message, "一番上へ動かしました。");
+  // 押したボタンからも同じ動き
+  await q.handleClick({ target: { closest: () => ({ dataset: { top: "3" } }) } });
+  await q.saving;
+  assert.deepEqual(state.calls.at(-1).body, { ids: [4, 3, 1, 2] });
+  // 先頭と列の外は何も送らない
+  const sent = state.calls.length;
+  await q.toTop(0);
+  await q.toTop(9);
+  assert.equal(state.calls.length, sent);
+});
+
 test("帯の文は、先頭の命令が行政力を超えてもそのターンに実行される数え方", () => {
   assert.equal(queueSummary([{ cost: 3 }, { cost: 1 }], 2), "次のターンの命令 2 件（行政力 4／2）・1 件は次のターン以降に回ります");
   assert.equal(queueSummary([], 5), "次のターンの命令 0 件（行政力 0／5）");
