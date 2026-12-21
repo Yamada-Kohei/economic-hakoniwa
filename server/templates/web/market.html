@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -22,14 +22,14 @@
               <td>{{ r.price|default:"-" }}{% if r.price_kind != "trade" %}<sup class="muted" title="{{ r.price_kind_name }}">*</sup>{% endif %}</td><td>{{ r.change|default:"" }}</td>
               <td>{{ r.volume|default:"-" }}</td><td>{{ r.demand|default:"-" }}</td><td>{{ r.supply|default:"-" }}</td>
               <td{% if r.unmet %} class="warning-cell"{% endif %}>{{ r.unmet|default:"" }}</td>
-              <td>{{ r.production }}</td><td>{{ r.stock }}</td>{% if mine %}<td>{{ r.to_state|default:"" }}</td><td>{% if r.warehouse_standing %}{{ r.warehouse_standing.text }}{% with last=r.warehouse_standing.last %}{% if last %}<br><small>前のターン: 出した量 {{ last.offered }}・約定 {{ last.filled }}・使ったお金 {{ last.spent }} {{ currency }}{% if last.reason_name %}・{{ last.reason_name }}{% endif %}</small>{% endif %}{% endwith %}<br>{% endif %}<a href="{% url 'market_good' island.id r.good %}#actions">{% if r.warehouse_standing %}{% translate "変える・止める" %}{% else %}{% translate "置く" %}{% endif %}</a></td>{% endif %}<td>{{ r.unit }}</td>
+              <td>{{ r.production }}</td><td>{{ r.stock }}</td>{% if mine %}<td>{{ r.to_state|default:"" }}</td><td>{% if r.warehouse_standing %}<span title="{{ r.warehouse_standing.text }}">{{ r.warehouse_standing|standing_short }}</span><br>{% endif %}<a href="{% url 'market_good' island.id r.good %}#actions">{% if r.warehouse_standing %}{% translate "詳しく・変える" %}{% else %}{% translate "置く" %}{% endif %}</a></td>{% endif %}<td>{{ r.unit }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       <p class="hint">{% translate "資源名を押すと、その資源のページ（値段と量の推移・作る施設と使う施設・命令）を開きます。買い注文・売り注文は、そのターンに買いたかった量と売りたかった量の合計です（約定しなかった分を含みます）。* の値段は約定の値段ではありません（下の「約定しなかった資源」）。" %}</p>
-      {% if mine %}<p class="hint">{% translate "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、" %}<a href="{% url 'help' %}#standing">{% translate "手引き" %}</a>{% translate "に決まりがあります。" %}</p>{% endif %}
+      {% if mine %}<p class="hint">{% translate "「倉庫から国営の施設へ」は、国営の施設が市場で買う前に国の倉庫から引き出した量です。「決まった売り買い」は毎ターン買う・売る・備蓄する設定で、" %}<a href="{% url 'help' %}#standing">{% translate "手引き" %}</a>{% translate "に決まりがあります。" %}{% translate "一覧の欄は短くしてあります。残りのターンと前のターンの結果は「詳しく・変える」から資源のページで見られます。" %}</p>{% endif %}
       <p class="hint">{% translate "量は実物に近い単位で出します（重さの財はトンで、1 人が 1 か月に食べる食料は 0.05 トンほど）。値段はその単位 1 つあたりです。" %}</p>
       {% else %}
       <p class="muted">{% translate "記録がありません。" %}</p>

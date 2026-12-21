@@ -408,23 +408,40 @@ def void_change(world: WorldState, change: dict[str, Any]) -> None:
             )
 
 
+def _changed_terms(change: dict[str, Any], turn: int) -> dict[str, Any]:
+    """ターン turn に受けた変更で替わる契約の項目（量・値段・期間。新しい期間は次のターンから数え
+    直す）。"""
+    out: dict[str, Any] = {}
+    if change["qty"] is not None:
+        out["qty"] = change["qty"]
+    if change["price"] is not None:
+        out["price"] = change["price"]
+    if change["indefinite"]:
+        out.update(turns=None, indefinite=True, end=None)
+    elif change["turns"] is not None:
+        out.update(turns=change["turns"], indefinite=False, end=turn + 1 + change["turns"])
+    return out
+
+
+def next_turn_terms(world: WorldState, c: dict[str, Any], turn: int) -> dict[str, Any] | None:
+    """契約 c が次のターン（turn + 1）にも効くなら、そのときの条件（このターンに受けた条件の変更は
+    ターンの終わりの close で効くので、先に当てた写し。受けた変更がなければ c そのもの）。効かない
+    （このターンで終わる・申し込みのまま・終わった）なら None。留守を預かる政府の返事（FX-100）が、
+    受ける契約（次のターンから効く）と重なる契約と払いを数えるのに使う。"""
+    if c["state"] == ACTIVE and _changeable(c):
+        for ch in changes(world):
+            if ch["contract"] == c["id"] and ch.get("accepted") is not None:
+                c = {**c, **_changed_terms(ch, turn)}
+                break
+    return c if running(c, turn + 1) else None
+
+
 def _apply_change(
     world: WorldState, contract: dict[str, Any], change: dict[str, Any], turn: int
 ) -> None:
     """受けた変更を効かせる（受けたターンの終わりに、満期を見る前に呼ぶ）。新しい期間は
     次のターンから数え直す。"""
-    if change["qty"] is not None:
-        contract["qty"] = change["qty"]
-    if change["price"] is not None:
-        contract["price"] = change["price"]
-    if change["indefinite"]:
-        contract["turns"] = None
-        contract["indefinite"] = True
-        contract["end"] = None
-    elif change["turns"] is not None:
-        contract["turns"] = change["turns"]
-        contract["indefinite"] = False
-        contract["end"] = turn + 1 + change["turns"]
+    contract.update(_changed_terms(change, turn))
     for side in ("seller", "buyer"):
         island = world.islands.get(contract[side])
         if island is not None:

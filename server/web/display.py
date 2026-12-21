@@ -1299,6 +1299,10 @@ STATUS_HINTS = {
             "「インフラの工事」や「予算の変更」の公共事業費で、土木業者の受ける工事を増やせます。"
         )
     ),
+    "scrap": gettext_lazy(
+        "回収業者は、島の都市鉱山（捨てた設備・廃車・使い終えた電子機器の金属）のうち手の届く分だけ"
+        "集めます。くずが増えれば集める量も戻ります。"
+    ),
     "business": gettext_lazy("「銀行の政策の変更」や「金融政策の変更」で融資の条件を見直せます。"),
     "trading": gettext_lazy(
         "上場する企業と株の売り買いが増えると、職員を増やします。様子は「株式市場」の画面で見られます。"
@@ -2441,6 +2445,38 @@ def warehouse_standing(island) -> dict[str, Any]:
             row["last"] = last
         out[good] = row
     return out
+
+
+def _short_number(value: Any) -> str:
+    """量や値段を 3 けた区切りで。小数は末尾の 0 を落とす（1,000・0.05・38,000.5）。"""
+    if not _is_number(value):
+        return str(value)
+    if float(value).is_integer():
+        return f"{int(value):,}"
+    return f"{value:,.3f}".rstrip("0").rstrip(".")
+
+
+def standing_short(row: dict[str, Any]) -> str:
+    """市場の一覧に出す決まった売り買いの短い文（売る 1,000 トン・指値 38,000 など）。
+
+    row は warehouse_standing の 1 行（見せる単位）。一覧の欄が長く表が横に伸びていたので、
+    向き・量・指値と放出だけにし、残りのターンと前のターンの結果は資源のページで見る
+    （掲示板 t/25 #17・#23、倭国さんのまとめ Q.2086）。
+    """
+    defs = get_game().defs
+    good = row.get("good", "")
+    action = {
+        "buy": gettext("買う"),
+        "sell": gettext("売る"),
+        "reserve": gettext("備蓄"),
+    }.get(row.get("kind"), "")
+    unit = defs.unit_name(good, defs_lang(defs))
+    text = f"{action} {_short_number(row.get('quantity', 0))} {unit}"
+    if row.get("limit"):
+        text += gettext("・指値 {limit}").format(limit=_short_number(row["limit"]))
+    if row.get("release"):
+        text += gettext("・放出 {release}").format(release=_short_number(row["release"]))
+    return text
 
 
 def policy_view(island, mine: bool = True) -> dict[str, Any]:

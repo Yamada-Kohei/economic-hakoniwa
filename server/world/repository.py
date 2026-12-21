@@ -16,6 +16,8 @@ from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from typing import Any
 
+from django.conf import settings
+
 from hakoniwa_core.modules.records import opening_stats
 from hakoniwa_core.state import (
     Bond,
@@ -29,6 +31,7 @@ from hakoniwa_core.state import (
     WorldState,
 )
 from hakoniwa_core.state.serialize import build
+from hakoniwa_core.trade import caretaker
 from server.economy import models as em
 from server.game import get_game
 from server.orders.models import Order
@@ -224,13 +227,19 @@ def island_from_row(row: m.Island) -> IslandState:
     """島の行から、マス・施設・在庫・お金を除いた島の状態を作る（それぞれ別に読む）。
 
     休止中の印（管理画面で付ける）は ext["inactive"] に写す（貿易圏の代表の引き継ぎで使う。
-    フェーズ3-1）。
+    フェーズ3-1）。持ち主のいない島には ext["unattended"] を付ける（留守を預かる政府が契約の
+    申し込みに返事をする。FX-100。一人用は持ち主のいない島を NPC ユーザーが動かすので、設定
+    HAKONIWA_CARETAKER_UNOWNED を切にして付けない）。
     """
     ext = dict(row.ext or {})
     if row.inactive:
         ext["inactive"] = True
     else:
         ext.pop("inactive", None)
+    if row.owner_id is None and settings.HAKONIWA_CARETAKER_UNOWNED:
+        ext[caretaker.UNATTENDED] = True
+    else:
+        ext.pop(caretaker.UNATTENDED, None)
     return IslandState(
         id=row.id,
         name=row.name,
