@@ -785,6 +785,7 @@ def test_can_take_over_follows_the_marks_and_the_switch(game, monkeypatch):
     ときだけ。"""
     config = game.config
     assert blocs.can_take_over(True, False, config) is True
+    assert blocs.can_take_over(True, True, config) is True  # 休止中で持ち主もいない
     assert blocs.can_take_over(False, True, config) is False
     assert blocs.can_take_over(False, False, config) is False
     monkeypatch.setitem(config.raw["trade"], "bloc_take_over_unowned", True)

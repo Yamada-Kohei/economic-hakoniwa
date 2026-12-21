@@ -276,14 +276,20 @@ def test_food_merchant_on_merchant_page_and_alerts(client, world):
     assert data["food"]["since"] == turn and data["food"]["cut"] is False
 
 
-def test_representative_on_break_can_be_taken_over(client, world):
+def test_representative_on_break_can_be_taken_over(client, world, monkeypatch):
+    """休止中の代表は引き継げる。見本の代表は持ち主もいない（休止中と持ち主なしの両方の印）ので、
+    切り替え trade.bloc_take_over_unowned が切でも入でも、休止中の文を出す（FX-13）。"""
     own, second, _ = _trading_world(client)
+    assert second.owner_id is None
     m.Island.objects.filter(pk=second.pk).update(inactive=True)
-    data = client.get(f"/api/islands/{own.id}/trade").json()
-    assert data["blocs"][0]["rep_inactive"] is True
-    assert data["blocs"][0]["can_take_over"] is True
-    html = client.get(f"/islands/{own.id}/trade/blocs/").content.decode()
-    assert 'data-order="take_over_bloc"' in html and "休止中です" in html
+    for switch in (False, True):
+        monkeypatch.setitem(get_game().config.raw["trade"], "bloc_take_over_unowned", switch)
+        data = client.get(f"/api/islands/{own.id}/trade").json()
+        assert data["blocs"][0]["rep_inactive"] is True
+        assert data["blocs"][0]["can_take_over"] is True
+        html = client.get(f"/islands/{own.id}/trade/blocs/").content.decode()
+        assert 'data-order="take_over_bloc"' in html and "休止中です" in html
+        assert "持ち主のいない国です" not in html
 
 
 def _bloc_state() -> dict:
