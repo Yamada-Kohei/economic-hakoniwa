@@ -172,6 +172,10 @@ ENTRY_PLEDGE = "entry_pledge"
 # 新しい会社の出資に足す組み立て [(企業の番号, 額)]（_finance が作り、_build と _buy_foreclosed が
 # 引き出す）
 ENTRY_POOL = "entry_pool"
+# economy.finance: 財 → 直近 firms.price_turns ターンの {わけ: 今ある施設の空いた力}（FM-91。
+# firms.entry_spare が入のときだけ書く）。わけは、だれにでも当たる物（売れ行き・動き出す前）が ""、
+# 原料と電力が足りない・高い物はその財の名前
+SPARE = "spare"
 
 NOT_PRIVATE = (
     "admin",
@@ -779,6 +783,63 @@ class EntryExit(IslandStage):
             for key in ("shortages", "demand"):
                 history = finance.setdefault(key, {}).setdefault(good, [0])
                 history[-1] += qty
+        if ctx.config.get("firms.entry_spare") and not is_planned(ctx.defs, island):
+            EntryExit._record_spare(island, ctx, keep)  # 計画経済の島は民営の参入がない（FM-91）
+
+    @staticmethod
+    def _record_spare(island: IslandState, ctx: StageContext, keep: int) -> None:
+        """財ごとの、今ある施設（国営も。工事中・閉鎖中・差し押さえ中を除く）が、新しく建つ施設にも
+        同じく当たるわけで使い残した力（FM-91）を、わけごとに直近 keep ターン残す。
+
+        使い残した力は、作り方の産出 × (設備の傷みで動ける割合 − 稼働率)。わけは施設の止まったわけ
+        （stops）で分ける: 売れ行きに合わせて作る量を下げた（target）と、工事が済んでまだ動いて
+        いない（starting）は、だれにでも当たるので ""。原料が品切れ（input）か高くて採算が合わない
+        （input_price）は、その原料の名前（電力も）。電力不足（power）は電力の名前。資金・賃金・人手・
+        技術者・設備の傷み・送電網につながっていない・災害など、その施設やその場所だけのわけは数えない
+        （新しい施設は新しい資金と設備で、人のいる場所に建つ）。"""
+        defs = ctx.defs
+        power = ctx.config.get("power.good")
+        spare: dict[str, dict[str, int]] = {}
+        for f in island.facilities:
+            if not f.built or is_stopped(f):
+                continue
+            head, tail = stops.split(f.status)
+            if head in (stops.TARGET, stops.STARTING):
+                key = ""
+            elif head in (stops.INPUT, stops.INPUT_PRICE) and tail:
+                key = tail
+            elif head == stops.POWER:
+                key = power
+            else:
+                continue
+            room = fac.equipment_cap(f) - f.operating_rate
+            if room <= 0:
+                continue
+            for good, qty in fac.recipe_of(defs, f).get("outputs", {}).items():
+                amount = fac.scale(qty, room)
+                if amount > 0:
+                    row = spare.setdefault(good, {})
+                    row[key] = row.get(key, 0) + amount
+        history = island.economy.finance.setdefault(SPARE, {})
+        for good in sorted(set(history) | set(spare)):
+            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
+
+    @staticmethod
+    def _spare_for(recipe: dict[str, Any], rows: list[dict[str, int]]) -> list[int]:
+        """記録したターンごとの、作り方 recipe の新しい施設にも当たる使い残しの力（FM-91）:
+        だれにでも当たるわけ（""）と、作り方の原料（なくても動く消耗品は除く）のわけの和。"""
+        optional = set(recipe.get("optional_inputs", ()))
+        keys = {""} | {g for g in recipe.get("inputs", {}) if g not in optional}
+        return [sum(q for k, q in row.items() if k in keys) for row in rows]
+
+    @staticmethod
+    def _spare(island: IslandState, ctx: StageContext) -> dict[str, list[dict[str, int]]] | None:
+        """参入と居抜きの買いで見る使い残しの力の記録（FM-91）。firms.entry_spare が切なら None
+        （前のまま見ない）。参入が見合う値段（entry_price）は、作り手がいても原料で止まって売りに
+        出ない財の値段を上げる先なので見ない。"""
+        if not ctx.config.get("firms.entry_spare"):
+            return None
+        return island.economy.finance.get(SPARE, {})
 
     # --- 撤退 -------------------------------------------------------------------------
 
@@ -1264,6 +1325,7 @@ class EntryExit(IslandStage):
         typical = sum(rates.values()) // len(rates) if rates else 0
         shortages = island.economy.finance.get("shortages", {})
         demand = island.economy.finance.get("demand", {})
+        spare = self._spare(island, ctx)
         capacity = self._capacity(island, ctx)
         uses = self._capacity(island, ctx, "inputs")
         busy = self._pipeline(island, ctx)
@@ -1332,7 +1394,9 @@ class EntryExit(IslandStage):
                         island, ctx, recipe, shortages, demand, capacity, prices, cost
                     )
                 else:
-                    fill = self._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+                    fill = self._fill(
+                        recipe, shortages, demand, capacity, prices, cost, settings, spare
+                    )
                     if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
                         fill, portion = self._small_fill(
                             defs,
@@ -1883,6 +1947,7 @@ class EntryExit(IslandStage):
         prices: dict[str, int],
         cost: int,
         settings: dict[str, Any],
+        spare: dict[str, list[dict[str, int]]] | None = None,
     ) -> float:
         """新しい工場が売れると見込む割合（0 なら参入の合図がない）。
 
@@ -1891,15 +1956,27 @@ class EntryExit(IslandStage):
         なくて値段が前のままの財で、売れない工場が建たないように）。品切れが合図の財は、直近の足りない
         量の平均を全力の産出で割った割合（1まで）だけ売れると見る（工事が重なったときだけの品不足で、
         大きな工場が建たないように）。
+
+        spare（FM-91。firms.entry_spare が入のときの記録 SPARE）を渡すと、今ある施設が新しい工場
+        にも当たるわけ（_spare_for）で使い残した力を見る。使い残しが新しい工場の全力の
+        firms.entry_gap 倍以上のターンが firms.shortage_turns 以上あれば値段の合図を見ず（今の作り手
+        が作る量を増やせば足りる。新しい工場も同じわけで動けない）、品切れの合図はターンごとの足りない
+        量から使い残しを引いて見る。
         """
         best = 0.0
         for g, qty in recipe["outputs"].items():
-            wanted = demand.get(g, [])
-            if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted:
-                share = sum(wanted) / len(wanted) / (capacity.get(g, 0) + qty)
-                best = max(best, min(1.0, share))
             history = shortages.get(g, [])
             gap = settings["entry_gap"] * qty
+            idle = [] if spare is None else EntryExit._spare_for(recipe, spare.get(g, []))
+            held = sum(1 for q in idle if q >= gap) >= settings["shortage_turns"]
+            wanted = demand.get(g, [])
+            if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted and not held:
+                share = sum(wanted) / len(wanted) / (capacity.get(g, 0) + qty)
+                best = max(best, min(1.0, share))
+            if idle and history:
+                # 記録の末尾をそろえる（入にしたばかりで使い残しの記録が短ければ、前は 0 とみる）
+                idle = ([0] * len(history) + idle)[-len(history) :]
+                history = [max(0, short - q) for short, q in zip(history, idle, strict=True)]
             if sum(1 for short in history if short >= gap) >= settings["shortage_turns"]:
                 best = max(best, min(1.0, sum(history) / len(history) / qty))
         return best
@@ -3055,6 +3132,7 @@ class EntryExit(IslandStage):
         rates = freight_rates.facility_rates(island, defs, config)
         shortages = island.economy.finance.get("shortages", {})
         demand = island.economy.finance.get("demand", {})
+        spare = self._spare(island, ctx)
         capacity = self._capacity(island, ctx)
         supplied = self._supplied(island, ctx)
         tax = island.policy.corporate_tax / BASIS
@@ -3124,7 +3202,9 @@ class EntryExit(IslandStage):
                         island, ctx, recipe, shortages, demand, capacity, prices, cost
                     )
                 else:
-                    fill = self._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+                    fill = self._fill(
+                        recipe, shortages, demand, capacity, prices, cost, settings, spare
+                    )
                 if fill <= 0:
                     continue  # 参入の合図（品切れか高い値段）がない
                 estimate = ctx.formula("entry_return")(
