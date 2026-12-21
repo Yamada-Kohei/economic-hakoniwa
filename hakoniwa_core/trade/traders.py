@@ -152,6 +152,9 @@ WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の
 # 差し押さえの記録（f.economy[SEIZED]）: 管財人が畳むと決め、運ぶ途中の荷が着くのを待ち始めたターン
 # （FM-83。W-351。modules/firms の _foreclosures が書く。売れて差し押さえが終われば記録ごと消える）
 AWAIT_CARGO = "await_cargo"
+# 島の市場に買い手のいないまま輸入の荷を持っていたターン数（FX-105。trade.reexport_unsold_imports が
+# 入のときだけ書く）
+NO_BUYERS = "nb"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -1228,6 +1231,8 @@ def update_targets(
                 importers[good] = importers.get(good, 0) + 1
     planned = is_planned(island)
     capped = planned and config.get("trade.planned_import_cap")
+    # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）
+    unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
     exporters: dict[str, int] = {}
@@ -1398,6 +1403,8 @@ def update_targets(
                 item["age"] += 1
             else:
                 item["age"] = 0
+            if unsold_on:
+                reexport_unsold(config, item, record, stock.total(f.stock, good), supply)
             if not planned and _write_off(island, config, f, good, item):
                 held = 0
             if (
@@ -1408,6 +1415,55 @@ def update_targets(
                 and not (capped and item.get("why") == WHY_PRICE)
             ):
                 goods_of(f).pop(good, None)
+
+
+def reexport_unsold(
+    config: GameConfig,
+    item: dict[str, Any],
+    record: MarketRecord | None,
+    total: int,
+    supply: int,
+) -> None:
+    """島に買い手のいない輸入の荷を、全部輸出し直す荷に替える（FX-105。台帳 C4。
+    trade.reexport_unsold_imports）。貿易の段の終わり（update_targets）に、向きを決めた後の財ごとに呼ぶ。
+
+    持ちすぎの値下げと輸出し直し（FX-64）は、持ちすぎの線（狙う量 × 在庫の目安）を超えた分だけを
+    輸出し直し、線の内の分は島で売るつもりで残す。島の買い手が去る（綿の繊維工場が化学の作り方へ
+    替えた・倒れた）と線の内の分も売れず、狙う量が 0 のまま 12 ターンたつと値下げの段
+    （trade.dispose）が先に立って 2 回目の輸出し直しも始まらず、36 ターンの廃棄まで荷が残る。荷が
+    残っている間は向きを変えないので、その間は島の売り手の余りを輸出に買えず、島の値段が売りだけで
+    毎ターン値幅ずつ下がった（記録だけの回し cotton-crash-1220）。
+
+    島の市場に買いたい量がなく（ほかの商社の輸出の買いも買い手に数える）、島の売り手（施設と国の
+    倉庫。supply は home_supply の量）が売りに出している（島の余りが向きの鍵で輸出に出られない）
+    ターンが、輸入の向きの荷を手元に持ったまま trade.clearance_turns 続いたら、手元の荷を全部、
+    輸出し直す荷（REEXPORT。FX-64 と同じく、圏の今の値段を指値に圏で売る。輸出補助は付かない）に
+    する。続く間は毎ターン手元の全部に合わせる（後から着いた荷も足す。keep_reexport が圏で売れずに
+    外した荷も、同じターンのうちに替え直す）。買い手が出るか島の売り手がいなくなれば数え直す（替えた
+    荷は FX-64 と同じく、売り切るか keep_reexport が島に戻すまで輸出し直す荷のまま）。島の売り手の
+    いない財は替えない（買い手の来ない月もある機械や鋼材の荷を、次の買い手の前に圏へ出して積み直す
+    行ったり来たりをしない。売れ残りは前のまま FX-20 の値下げと廃棄）。輸出し直す圏がなければ
+    替えない。輸出の向きの荷（島で買った輸出の荷）は替えない。荷がなくなれば、向きはいつもの決まりで
+    見直す（島の売り手の余りを輸出して引き合えば輸出へ）。"""
+    if (
+        item.get("dir") != IMPORT
+        or total <= 0
+        or supply <= 0
+        or (record is not None and record.demand > 0)
+    ):
+        item.pop(NO_BUYERS, None)
+        return
+    item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
+    if item[NO_BUYERS] < config.get("trade.clearance_turns"):
+        return
+    bloc = resale_bloc(item)
+    if bloc is None:
+        return
+    if not item.get(REEXPORT):
+        item[REEXPORT_AGE] = 0
+    item[REEXPORT] = total
+    item[REEXPORT_BLOC] = bloc
+    item.pop(OUTLET, None)
 
 
 def _write_off(
