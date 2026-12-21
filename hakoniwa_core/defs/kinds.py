@@ -164,6 +164,13 @@ def is_variant(name: str, recipe: Mapping[str, Any]) -> bool:
     )
 
 
+def is_recycled(recipe: Mapping[str, Any]) -> bool:
+    """回収した物（鉄くず・銅くず）で作る作り方か（FM-88。電炉と銅の精錬所の作り方 scrap）。
+    初めの値段と公定価格の原価、標準の計画の建設候補には入れない（値段は鉱石から作る作り方で決め、
+    回収業者の作れる量は島の都市鉱山で決まるので）。民営の参入と見直し、作り方の変更の命令では選べる。"""
+    return bool(recipe.get("recycled"))
+
+
 def _normalize_settlement(entry: dict[str, Any]) -> dict[str, Any]:
     entry = dict(entry)
     entry["materials"] = _milli_map(entry.get("materials", {}))

@@ -54,6 +54,10 @@ consumer_goods_factory_automated: Automated Production with Electronics
 refinery_automated: Automated Refining with Electronics
 aluminium_smelter_automated: Automated Smelting with Electronics
 copper_smelter_automated: Automated Smelting with Electronics
+copper_smelter_scrap: Refine from Copper Scrap
+scrap_yard_default: Collect Iron Scrap
+scrap_yard_copper: Collect Copper Scrap
+electric_furnace_default: Melt Iron Scrap
 electronics_plant_automated: Automated Production with Electronics
 textile_mill_automated: Automated Production with Electronics
 auto_parts_plant_automated: Automated Production with Electronics

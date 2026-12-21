@@ -19,11 +19,12 @@ from hakoniwa_core.units import to_milli
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "packs" / "base" / "data"
-# 試験は国の大きさの倍 1（tests/conftest.py）。切り替えで定義から外れる作り方（requires_setting）も
-# 見るので、製油所の化学品寄りの作り方と、造船所と部品工場のアルミ版の自動化（MI-70）を
-# 入れた定義を読む
+# 試験は国の大きさの倍 1（tests/conftest.py）。切り替えで定義から外れる作り方・財・施設
+# （requires_setting）も見るので、製油所の化学品寄りの作り方と、鉄くずと都市鉱山（FM-88）と、
+# 造船所と部品工場のアルミ版の自動化（MI-70）を入れた定義を読む
 _CONFIG = load_config(default_config_path())
 _CONFIG.raw["firms"]["refinery_cracking"] = True
+_CONFIG.raw["recycling"]["enabled"] = True
 _CONFIG.raw["automation"]["aluminium_versions"] = True
 DEFS = load_defs(_CONFIG)
 # 遊ぶ世界の国の大きさの倍（施設の資材とインフラの資材はこの倍で大きくなる。hakoniwa_core/scale.py）

@@ -29,6 +29,8 @@ uranium_ore: ウラン鉱石
 nuclear_warhead: 核弾頭
 copper: 銅
 electronics: 電子機器
+iron_scrap: 鉄くず
+copper_scrap: 銅くず
 weapons: 武器
 ammunition: 弾薬
 military_vehicle: 軍用車両

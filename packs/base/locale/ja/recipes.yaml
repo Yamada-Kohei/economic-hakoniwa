@@ -53,6 +53,10 @@ refinery_automated: 電子機器で自動化して精製
 refinery_petrochemical: 化学品寄りに精製
 aluminium_smelter_automated: 電子機器で自動化して精錬
 copper_smelter_automated: 電子機器で自動化して精錬
+copper_smelter_scrap: 銅くずから精錬
+scrap_yard_default: 鉄くずを集める
+scrap_yard_copper: 銅くずを集める
+electric_furnace_default: 鉄くずを溶かす
 electronics_plant_automated: 電子機器で自動化して製造
 textile_mill_automated: 電子機器で自動化して製造
 auto_parts_plant_automated: 電子機器で自動化して製造

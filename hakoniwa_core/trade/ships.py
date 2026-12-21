@@ -33,7 +33,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import books
+from hakoniwa_core.economy import books, recycling
 from hakoniwa_core.state import Facility, IslandState, LogEntry
 from hakoniwa_core.trade import ports_of, shipping_of
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money, to_milli
@@ -169,6 +169,8 @@ def scrap(island: IslandState, config: GameConfig, turn: int) -> int:
         f.economy["capital"] = capital - capital * gone // before
         f.economy["depreciated"] = done - done * gone // before
         island.log.append(LogEntry("ships_scrapped", {"count": from_milli(gone)}))
+        # 解体した船の鉄は都市鉱山へ（鉄くずと都市鉱山が入のとき。FM-88）
+        recycling.discard(island, config, {config.get("trade.ship_good"): gone})
     return gone
 
 
