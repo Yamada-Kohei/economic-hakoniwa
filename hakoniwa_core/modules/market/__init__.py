@@ -5,7 +5,8 @@
   指値なし）。次のターンの操業目標に要る投入財のうち手元にない分を、希望価格で買う（変動費の利益が
   0になる値段まで。品切れが続いても、払えない値段まで買い上がらない）。
 - 国の倉庫: 命令 warehouse_trade で決めた量を、指値で売る・買う。船で国の倉庫に届いた腐る物（契約で
-  買った食品など。trade.to_market）は、売り切れるか傷んで捨てられるまで、毎ターン指値なしで売る。
+  買った食品など。trade.to_market）は、売り切れるか傷んで捨てられるまで、毎ターン指値なしで売る
+  （market.landed_ask_by_demand が入なら、欲しい量と売りの量で決めた指値で売る。landed_ask）。
   契約で「市場に出す」と決めた腐らない物は、売り切れるまで毎ターン島の値段（基準の値段）を指値に売る。
 - 工事中の施設（国の工事）: 次の1ターン分の資材のうち、国の倉庫にもない分を、いま売りに
   出ている量まで買う（指値は値幅の上端）。
@@ -48,7 +49,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -667,6 +668,46 @@ def food_orders(
     return plan
 
 
+def food_unmet(
+    need: int,
+    caps: dict[str, int],
+    plan: dict[str, tuple[int, int]],
+    goods: Sequence[str],
+    menu: FoodMenu,
+    food_budget: int,
+    budget: int,
+) -> dict[str, int]:
+    """売りに出た量の取り分 caps で止まって注文しなかった食料の量（財 goods ごと。MK-56・W-359）。
+
+    財ごとに、その財だけ要る量 need いっぱい売りに出ていたとしたとき（ほかは今の取り分のまま）に
+    food_orders が出す注文の量から、今の注文 plan の量を引く（売りに出ていない食料の買いたい量と
+    同じ式。好みと予算で寄せる量なので、取り分が止めなければ 0）。
+    """
+    more: dict[str, int] = {}
+    if need <= 0:
+        return more
+    for good in goods:
+        enough = -(-need * QUANTITY_SCALE // menu.nutritions[good])
+        if caps.get(good, 0) >= enough:  # 取り分で止まることはない
+            continue
+        maybe = food_orders(need, {**caps, good: enough}, menu, food_budget, budget)
+        extra = maybe.get(good, (0, 0))[0] - plan.get(good, (0, 0))[0]
+        if extra > 0:
+            more[good] = extra
+    return more
+
+
+def food_held_back(
+    more: dict[str, int], ordered: dict[str, int], left: dict[str, int]
+) -> dict[str, int]:
+    """層ごとの food_unmet の合計 more のうち、家計に残る売りの量 left をどの層も頼まずに残した分
+    （left − 層の注文の合計 ordered）では埋まらない量（財 → 量。MK-56）。"""
+    return {
+        good: max(0, qty - max(0, left.get(good, 0) - ordered.get(good, 0)))
+        for good, qty in more.items()
+    }
+
+
 def hungry_food_orders(
     need: int,
     shares: dict[str, int],
@@ -817,6 +858,65 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
         d = s * (1 + shortage)
     change = k * (d - s) / max(s, d)
     return scale_price(price, 1 + max(-width, min(width, change)))
+
+
+def landed_ask_by_demand_on(config: GameConfig) -> bool:
+    """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
+    W-359、market.landed_ask_by_demand）。古い設定では切。"""
+    return bool(config.get("market").get("landed_ask_by_demand", False))
+
+
+# island.scratch: 船で届いた傷みやすい食料のうち、飢えていない家計が、売りに出た量の取り分で止まって
+# 注文しなかった量（財 → 量。ほかの層の使い残しで埋まる分は除く。MK-56）
+FOOD_HELD_BACK = "food_held_back"
+
+
+def landed_sells(book: Book | None) -> list[int]:
+    """板の売りのうち、船で国の倉庫に届いた傷みやすい物（trade.to_market）の指値なしの売りの番号。"""
+    return [
+        k
+        for k, (order, party) in enumerate(book.sells if book is not None else ())
+        if party.kind == STORE
+        and party.layer == IMPORTED
+        and order.limit is None
+        and order.quantity > 0
+    ]
+
+
+def landed_ask(
+    bids: Sequence[tuple[int, int, bool]],
+    on_sale: int,
+    held_back: int,
+    reference: int,
+    low: int,
+    update: Callable[[int, int, int, float], int],
+) -> int:
+    """船で国の倉庫に届いた傷みやすい食料の、このターンの売りの指値（MK-56・W-359）。
+
+    欲しい量 W（今の値段 reference 以上の買い注文と、家計が取り分で止まって注文しなかった量
+    held_back の和）を、売りの量 S（on_sale。今の値段以下で売りに出ている分）と比べる。W が S 以上
+    なら、売り切れた売り手の希望価格と同じ式 update（price_update）で、足りない割合だけ上げる。S に
+    届かなければ、余る割合だけ下げる（今の値段 × W ÷ S。値段を問わない売りの指値 low まで）。
+
+    そのうえで、値段を問わずに売ればこのターンに買えた買い手が、買えなくなる値段までは上げない。家計
+    はどの指値も見る。ほかの買い手は、W が S 以上のときは今の値段以上を付けた分だけを見る（足りない
+    物の値段を、安い指値の工場や商社に合わせて下げない）。
+    bids は買い注文の（指値, 量, 家計の注文か）。
+    """
+    wanted = sum(qty for limit, qty, _ in bids if limit >= reference) + held_back
+    surplus = wanted < on_sale
+    if surplus:
+        ask = max(low, reference * wanted // on_sale)
+    else:
+        ask = update(reference, on_sale, on_sale, (wanted - on_sale) / wanted)
+    left = on_sale
+    for limit, qty, home in sorted(bids, key=lambda bid: (-bid[0], not bid[2])):
+        if left <= 0 or limit < low:
+            break
+        left -= qty
+        if home or surplus or limit >= reference:
+            ask = min(ask, limit)
+    return ask
 
 
 def offered_beyond_stock(offered: int, sold: int, keep: int) -> int | None:
@@ -1659,6 +1759,8 @@ class Market(IslandStage):
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
         default = min(low, bounds[1])
         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
+        for k, ask in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
+            sells[k] = replace(sells[k], limit=ask)
         if sells and ctx.config.get("market").get("state_bid_match", False):
             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
             if ask is not None and bounds[0] <= ask <= bounds[1]:
@@ -1692,6 +1794,40 @@ class Market(IslandStage):
         if outlet:
             result = self._outlet(island, ctx, good, book, result, shop, outlet, allocate, stale)
         results[good] = result
+
+    @staticmethod
+    def _landed_asks(
+        island: IslandState, ctx: StageContext, good: str, book: Book, low: int, high: int
+    ) -> dict[int, int]:
+        """船で国の倉庫に届いた傷みやすい食料の売りの指値（売りの番号 → 指値。MK-56、landed_ask）。
+
+        契約の魚や肉は、値段を問わずに売りに出すと、欲しい量が売りの何十倍あっても毎ターン値幅の下端
+        で約定した。飢えていない家計は、売りに出た量 × 人数の割合を切り捨てた取り分までしか頼まない
+        （LB-20）ので、買いの合計が売りにほんの少し届かず、板寄せが余りと見て安い方を選ぶ（公開の
+        世界の島 2 の魚 T310〜T330: 393 → 65.4）。計画経済の島と切のときは空。国の備蓄の買い足しは、
+        市場の記録の需要と同じく欲しい量に数えない。"""
+        landed = landed_sells(book)
+        if (
+            not landed
+            or not landed_ask_by_demand_on(ctx.config)
+            or planning.is_planned(island, ctx.defs)
+        ):
+            return {}
+        reference = island.economy.prices.get(good, 1)
+        update = ctx.formula("price_update")
+        ask = landed_ask(
+            [
+                (auction.buy_limit(o, high), o.quantity, p.kind == HOUSEHOLD)
+                for o, p in book.buys
+                if not p.stockpile
+            ],
+            sum(o.quantity for o, _ in book.sells if auction.sell_limit(o) <= reference),
+            island.scratch.get(FOOD_HELD_BACK, {}).get(good, 0),
+            reference,
+            low,
+            lambda *amounts: update(*amounts, ctx),
+        )
+        return dict.fromkeys(landed, min(ask, high))
 
     @staticmethod
     def _match_state_bids(island: IslandState, good: str, book: Book, ask: int) -> None:
@@ -3535,6 +3671,13 @@ class Market(IslandStage):
             if tag is not None:  # 上限に使った値札（1-C の見張り）
                 island.stats[f"market.{g}.hungry_tag"] = tag
         hungry_menu = replace(menu, limits={g: c for g, (c, _) in ceilings.items()})
+        # MK-56（W-359）: 船で国の倉庫に届いて売りに出た傷みやすい食料の、飢えていない層が取り分で
+        # 止まって注文しなかった量（財 → 量）と、層が注文した量の合計（飢えた層の段も含む）
+        landed: list[str] = []
+        if desire is None and landed_ask_by_demand_on(config):
+            landed = [g for g in foods if landed_sells(books_by_good.get(g))]
+        food_more: dict[str, int] = {}
+        food_ordered: dict[str, int] = {}
         for layer in sorted(island.economy.households):
             payer = Payer(household(layer))
             # 品物に付く小売りの代金（回7）を先に取り分け、残りで品物とサービスを買う
@@ -3630,6 +3773,12 @@ class Market(IslandStage):
             else:
                 tiers = []
                 plan = food_orders(need, caps, layer_menu, food_budget, budget)
+                more = food_unmet(need, caps, plan, landed, layer_menu, food_budget, budget)
+                for good, qty in more.items():
+                    food_more[good] = food_more.get(good, 0) + qty
+            for good in landed:
+                qty = plan.get(good, (0, 0))[0] + sum(q for g, q, _ in tiers if g == good)
+                food_ordered[good] = food_ordered.get(good, 0) + qty
             wish = need
             if hungry and desire is None and layer == GENERAL:
                 # 食べ物が買えずに畑に戻った働き手とその家族（modules/employment の back_to_fields）
@@ -3797,6 +3946,9 @@ class Market(IslandStage):
                     self._household_buy(
                         island, books_by_good, good, qty, limit, rate, tax, layer, priority
                     )
+        if food_more:
+            held = food_held_back(food_more, food_ordered, left_for_households)
+            island.scratch[FOOD_HELD_BACK] = held
         self._housing_orders(island, ctx, books_by_good, rate, offered)
 
     def _service_buys(
