@@ -179,7 +179,7 @@ def test_the_import_need_is_the_targets_valued_at_the_bloc_bid(game, traded):
     assert plan
     keep = game.config.get("fx.keep_turns")
     most = max(item["m"] for item in traders.goods_of(f).values())
-    _, step = r._import_needs(island, f, {})
+    _, step, _ = r._import_needs(island, f, {})
     for _, first, total, limit, _ in plan:
         # 外貨の見込みは 1 ターンに流れる分（狙う量）まで（FX-66）
         assert first == 1_000
@@ -468,3 +468,49 @@ def test_later_turns_share_the_trading_capacity_between_goods(game, traded, monk
     # 見込みに載ることがある。2026-11-18 の MK-47・MK-48 の道筋で出た）
     later = sorted((total - first) // max(1, keep - 1) for _, first, total, _, _ in plan)
     assert [q for q in later if q > 0] == sorted(q for q in got if q > 0)
+
+
+# --- FX-102: このターンの払いの外貨（W-352） ------------------------------------------------------
+
+
+def test_the_import_need_this_turn_is_the_first_turn_valued_at_the_bid(game, traded):
+    """_import_needs の 3 つ目は、1 つ目と同じ並びの、このターンに払う分（1 ターン分の量 × 指値）。
+    通貨ごとの和は 2 つ目（1 ターン分の額）と同じ。"""
+    world = copy.deepcopy(traded)
+    island, f, _ = _importer(game, world)
+    _want_more(f, 1_000)
+    r, plan = _plan(game, world, island, f)
+    full, step, now = r._import_needs(island, f, {})
+    expected: dict[int, list[int]] = {}
+    for currency, first, _, limit, _ in plan:
+        expected.setdefault(currency, []).append(money_of(limit, first))
+    assert now == expected
+    assert {c: len(v) for c, v in now.items()} == {c: len(v) for c, v in full.items()}
+    assert {c: sum(v) for c, v in now.items()} == step
+
+
+@pytest.mark.parametrize("switched_on", [False, True])
+def test_traders_get_this_turns_payment_only_when_switched_on(
+    game, traded, monkeypatch, switched_on
+):
+    """fx.import_due_bid が入のときだけ、為替の段は商社の注文に、needs と同じ並びのこのターンに
+    払う分を渡す（政府と銀行には渡さない）。切なら今までどおり渡さない。"""
+    monkeypatch.setitem(game.config.raw["fx"], "import_due_bid", switched_on)
+    world = copy.deepcopy(traded)
+    _importer(game, world)  # 輸入の見込みのある商社がなければ飛ばす
+    calls = []
+    original = trade_stage._Round._fx_orders
+
+    def spy(island, book, entity, payer, currency, needs, *rest):
+        calls.append((entity, needs, rest[-1]))
+        return original(island, book, entity, payer, currency, needs, *rest)
+
+    monkeypatch.setattr(trade_stage._Round, "_fx_orders", staticmethod(spy))
+    _round(game, world)._fx()
+    given = [(entity, needs, now) for entity, needs, now in calls if now is not None]
+    if switched_on:
+        assert given
+        assert all(len(now) == len(needs) for _, needs, now in given)
+        assert all(entity != ledger.GOV and not ledger.is_bank(entity) for entity, _, _ in given)
+    else:
+        assert not given
