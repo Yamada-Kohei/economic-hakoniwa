@@ -783,8 +783,11 @@ class EntryExit(IslandStage):
             for key in ("shortages", "demand"):
                 history = finance.setdefault(key, {}).setdefault(good, [0])
                 history[-1] += qty
-        if ctx.config.get("firms.entry_spare") and not is_planned(ctx.defs, island):
-            EntryExit._record_spare(island, ctx, keep)  # 計画経済の島は民営の参入がない（FM-91）
+        if ctx.config.get("firms.entry_spare"):
+            if is_planned(ctx.defs, island):  # 民営の参入がない。体制が戻ったとき古い記録を見ない
+                finance.pop(SPARE, None)
+            else:
+                EntryExit._record_spare(island, ctx, keep)  # FM-91
 
     @staticmethod
     def _record_spare(island: IslandState, ctx: StageContext, keep: int) -> None:

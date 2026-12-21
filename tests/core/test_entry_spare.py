@@ -160,7 +160,8 @@ def test_room_is_recorded_by_reason(on):
 
 
 def test_room_is_recorded_only_when_switched_on(on, off):
-    """切なら記録を書かない（前のままの状態）。計画経済の島は民営の参入がないので書かない。"""
+    """切なら記録を書かない（前のままの状態）。計画経済の島は民営の参入がないので書かず、体制が
+    計画経済に変われば前の記録も消す（市場経済に戻ったとき、古い使い残しを見ない）。"""
     for game, want in ((on, True), (off, False)):
         island = _market_island(game)
         f = add(island, "food_factory", 8, 8, owner=OWNER_PRIVATE)
@@ -168,6 +169,8 @@ def test_room_is_recorded_only_when_switched_on(on, off):
         EntryExit._record_shortages(island, _ctx_of(game, island))
         assert (SPARE in island.economy.finance) is want
     island = _market_island(on)
+    EntryExit._record_shortages(island, _ctx_of(on, island))
+    assert SPARE in island.economy.finance
     island.regime["economy"] = "planned"
     EntryExit._record_shortages(island, _ctx_of(on, island))
     assert SPARE not in island.economy.finance
