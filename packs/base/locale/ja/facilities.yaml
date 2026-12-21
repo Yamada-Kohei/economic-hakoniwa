@@ -37,6 +37,8 @@ oil_well: 油井
 refinery: 製油所
 aluminium_smelter: アルミ精錬所
 copper_smelter: 銅の精錬所
+scrap_yard: 回収業者
+electric_furnace: 電炉
 electronics_plant: 電子機器工場
 arms_plant: 兵器工場
 textile_mill: 繊維工場

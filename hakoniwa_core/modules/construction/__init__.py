@@ -37,6 +37,7 @@ from hakoniwa_core.economy import (
     is_seized,
     is_self_supporting,
     owner_entity,
+    recycling,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
@@ -292,6 +293,7 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
         # 同じターンの住宅の段が更地に町を建て直す）
         island.log.append(LogEntry("housing_works_dropped", {"x": f.x, "y": f.y}))
     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
+    recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
     island.facilities.remove(f)
     # 陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は運賃の道の重みに入るので、同じターンの
     # 後の命令と段のために道と率を捨てる（ネオンの確かめ #9646。陸の施設は重みに入らない）

@@ -1235,18 +1235,24 @@ def climate_unusable_recipes(defs: Defs, climate: str | None) -> list[str]:
     )
 
 
-def producible_goods(defs: Defs, resources: Iterable[str], climate: str | None = None) -> set[str]:
+def producible_goods(
+    defs: Defs, resources: Iterable[str], climate: str | None = None, recycled: bool = True
+) -> set[str]:
     """地下資源 resources のある島で、施設の生産方式をつないで生産できる資源。
 
     要る地下資源があり、原料をみな島で生産できる生産方式の産出を、増えなくなるまで足していく。
     climate を渡すと、その気候帯で使えない作り方（寒冷の島の綿・嗜好品など）は数えない。
+    recycled=False なら、都市鉱山の回収業者（定義の urban_mine）と、くずで作る作り方（recycled）を
+    数えない（初めの値段は地下資源から作る原価で決める。鉄くずと都市鉱山 FM-88）。
     """
     resources = set(resources)
     recipes = [
         r
         for f in defs.facilities.values()
+        if recycled or not f.get("urban_mine")
         for r in f["recipes"].values()
-        if (r.get("requires_resource") is None or r["requires_resource"] in resources)
+        if (recycled or not r.get("recycled"))
+        and (r.get("requires_resource") is None or r["requires_resource"] in resources)
         and climate_allows(defs, climate, r)
     ]
     made: set[str] = set()

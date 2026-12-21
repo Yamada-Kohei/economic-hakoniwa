@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_variant
+from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import arrears, debt, equipment, needs, services
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
@@ -814,14 +814,18 @@ def _underused(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
     売れない・人手が足りないなど、同じ物を作る施設を増やしても役に立たないので建てない（工事が
     済んだばかりで、まだ動いていない施設も数える）。発電所はいつも使われる分だけ動くので見ない
     （足りるかは発電の余裕で決める）。投入財が手に入らずに止まっている施設も見ない（投入財の
-    いらない作り方なら役に立つ）。
+    いらない作り方なら役に立つ）。回収したくずで作る施設（電炉など）も見ない（くずの集まる量で
+    動くので、動ききっていなくても、くずのいらない作り方なら役に立つ。FM-88）。
     """
     power = config.get("power.good")
     spec = defs.facilities[kind]["recipes"][recipe]
     outputs = set(spec["outputs"]) - {power}
     made = _made(island, defs)
     for f in island.facilities:
-        if f.built and outputs & set(fac.recipe_of(defs, f)["outputs"]):
+        if not f.built:
+            continue
+        current = fac.recipe_of(defs, f)
+        if outputs & set(current["outputs"]) and not is_recycled(current):
             if _waits_for_input(config, f, power):
                 # 島で作っていない（輸入に頼る）投入財を待っているなら、同じ投入財を使う施設を
                 # 増やしても役に立たない（フェーズ3-2）
@@ -981,6 +985,10 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
             if water is not None and f.x >= 0
             else 1.0
         )
+        if is_recycled(recipe):
+            # 回収したくずで作る施設（電炉など）は、くずの集まる量で動くので、前のターンに動いた
+            # 割合の分だけ数える（工事中は数えない。FM-88）
+            share = share * f.operating_rate / fac.FULL if f.built else 0.0
         for good, qty in recipe["outputs"].items():
             supply[good] = supply.get(good, 0) + (0 if stuck else round(qty * share))
         for good, qty in recipe["inputs"].items():
@@ -1046,10 +1054,12 @@ def _producers(
     prices, wage = _prices_wage(island, defs, config)
     found = []
     for kind, fdef in defs.facilities.items():
-        if fdef.get("buildable") is False:
-            continue
+        if fdef.get("buildable") is False or fdef.get("urban_mine"):
+            continue  # 回収業者は都市鉱山の量で動くので、標準の計画は建てない（FM-88）
         for rname, recipe in fdef["recipes"].items():
             if is_variant(rname, recipe):  # 標準の計画は電子機器・農場の段階を見ない
+                continue
+            if is_recycled(recipe):  # 鉄くず・銅くずで作る作り方も見ない（FM-88）
                 continue
             if good in recipe["outputs"] and _feasible(defs, island, kind, rname, traded):
                 inside = _feasible(defs, island, kind, rname)  # 輸入に頼らない作り方を先に
@@ -1071,7 +1081,7 @@ def _users(
         if fdef.get("buildable") is False:
             continue
         for rname, recipe in fdef["recipes"].items():
-            if is_variant(rname, recipe):
+            if is_variant(rname, recipe) or is_recycled(recipe):
                 continue
             if (
                 good in recipe["inputs"]

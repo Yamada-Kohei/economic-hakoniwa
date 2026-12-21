@@ -169,13 +169,19 @@ def add_buy(
     width: int,
     limit: int | None = None,
     due: bool = False,
+    single: bool = False,
 ) -> int:
     """通貨を qty 買う注文を段に分けて足す。指値は前のレートから、値幅の上端か limit（払ってよい
     一番高いレート）の低いほうまで。払える自国通貨までに減らし、その分を取り置く。足した量を返す。
 
     due はこのターンに払う代金（政府の契約）の分: 段に分けず、値幅の上端の1つの指値にして、ほかの
     買いより先に配る（段に分けると、低い段の指値が売りの段に届かず、厚みの分があっても6割ほどしか
-    買えなかった）。"""
+    買えなかった）。
+
+    single は商社がこのターンに払う輸入の代金の分（FX-102）: 段に分けず、値幅の上端か limit の
+    低いほうの1つの指値にする（ほかの買いより先には配らない）。段の一番下は前のレートちょうどで、
+    中央銀行の受け身の売りの段（前のレートより値幅の 1/5 上から）に届かないので、売りが中央銀行
+    だけの板では約定が多くて 8 割で止まった（W-352）。"""
     if qty <= 0:
         return 0
     high = auction.band(reference, width)[1]
@@ -192,7 +198,7 @@ def add_buy(
     if due:
         book.buys.append((Order(qty, top, priority=1), entity, payer))
         return qty
-    if top <= reference:
+    if single or top <= reference:
         book.buys.append((Order(qty, top), entity, payer))
         return qty
     for j, part_qty in _split(qty):

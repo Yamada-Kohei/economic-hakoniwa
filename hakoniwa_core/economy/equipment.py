@@ -158,8 +158,15 @@ def yearly_cost(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str
     return fac.scaled(f, yearly_wear(defs, config, f.kind, prices)) + cost * rate
 
 
-def wear(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str, int]) -> tuple[int, int]:
-    """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。"""
+def wear(
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    prices: Mapping[str, int],
+    sink: dict[str, int] | None = None,
+) -> tuple[int, int]:
+    """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。sink を渡すと、傷んだ
+    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。"""
     have = holdings(defs, f)
     before = value(have, prices)
     worn: dict[str, int] = {}
@@ -168,6 +175,10 @@ def wear(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str, int])
         worn[good] = gone
         have[good] = qty - gone
     _store(defs, f, have)
+    if sink is not None:
+        for good, gone in worn.items():
+            if gone > 0:
+                sink[good] = sink.get(good, 0) + gone
     return value(worn, prices), before
 
 

@@ -20,7 +20,7 @@
             {% for c in trade.contracts %}
             <tr>
               <td>{% if c.can_propose_change %}<a href="#contract-change-{{ c.id }}" title="{% translate "変更の申し込みの欄へ" %}">{{ c.id }}</a>{% else %}{{ c.id }}{% endif %}</td>
-              <td>{{ c.state_name }}{% if c.aid %}<br><small class="muted">{% translate "物の援助" %}</small>{% endif %}{% if c.tender %}<br><small class="muted">{% blocktranslate with n=c.tender %}入札 {{ n }}番で結んだ{% endblocktranslate %}</small>{% endif %}{% if c.state == "proposed" %}<br><small class="muted">{% if c.proposed_by_me %}{% translate "相手の返事待ち" %}{% else %}{% translate "相手からの申し込み" %}{% endif %}</small>{% endif %}</td>
+              <td>{{ c.state_name }}{% if c.aid %}<br><small class="muted">{% translate "物の援助" %}</small>{% endif %}{% if c.tender %}<br><small class="muted">{% blocktranslate with n=c.tender %}入札 {{ n }}番で結んだ{% endblocktranslate %}</small>{% endif %}{% if c.caretaker %}<br><small class="muted">{% translate "留守を預かる政府が返事をした" %}</small>{% endif %}{% if c.state == "proposed" %}<br><small class="muted">{% if c.proposed_by_me %}{% translate "相手の返事待ち" %}{% else %}{% translate "相手からの申し込み" %}{% endif %}</small>{% endif %}</td>
               <td><a href="{% url 'island_trade' c.partner %}">{{ c.partner_name }}</a></td>
               <td>{{ c.side_name }}</td>
               <td>{{ c.good_name }}</td>

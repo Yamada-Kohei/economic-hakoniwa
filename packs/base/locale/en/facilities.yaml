@@ -40,6 +40,8 @@ oil_well: Oil Well
 refinery: Refinery
 aluminium_smelter: Aluminium Smelter
 copper_smelter: Copper Smelter
+scrap_yard: Scrap Yard
+electric_furnace: Electric Arc Furnace
 electronics_plant: Electronics Plant
 arms_plant: Arms Plant
 textile_mill: Textile Mill

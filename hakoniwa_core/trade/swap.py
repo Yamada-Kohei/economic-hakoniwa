@@ -21,6 +21,12 @@
   （``island.ext["trade"]["swap_waived"]``: 通貨 → 借り手の島 → 額の累計）。
 - 借り手の中央銀行が手元に置く分（同じ平均の 1 ターン分）より多く Z を持ったら、発行した国から先に
   返し、残りを貸し手の国に貸した額に比例して返します。
+- Z を発行した国が留守（休止中の印 ext["inactive"] か、サーバーが持ち主のいない島に付ける印
+  ext["unattended"]。FX-100 と同じ印）なら、fx.swap_repay_other のとき、Z で払いきれない利子と元本
+  を、借り手の中央銀行が余らせているほかの外貨で払います（FX-104。帳消しにはしない）。換えるのは
+  その時の貸し手のレートで、貸し手が損をしない額（切り上げ）。発行した国にほかの外貨で返した元本は、
+  出回った Z が戻らないので、発行した国が留守のあいだは、作って貸せる枠（FX-81）を戻しません（持ち主
+  が戻れば戻す）。
 
 持ち方: 借りた側は ``island.ext["trade"]["swap_owed"]``（通貨 → 貸し手の島 → 額）、貸した側は
 ``island.ext["trade"]["swap_lent"]``（通貨 → 借り手の島 → 額）。発行した国が作って貸した分は、
@@ -39,10 +45,11 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.economy import debt
 from hakoniwa_core.state import IslandState, WorldState
+from hakoniwa_core.trade import KEY as KEY_TRADE
 from hakoniwa_core.trade import balance, blocs, island_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import part, to_basis
+from hakoniwa_core.units import BASIS, part, to_basis
 
 OWED = "swap_owed"  # island.ext["trade"]: 通貨 → 貸し手の島 → 借りている額
 LENT = "swap_lent"  # island.ext["trade"]: 通貨 → 借り手の島 → 貸している額
@@ -66,6 +73,15 @@ CLAIMS_CUT = (
 RELIEF_LAPSED = "swap_relief_lapsed"  # FX-92: 通貨 → 貸し手 → 返し終えていて消せなかった額の累計
 KIND = "fx_swap"  # 貸し借りと返済の仕訳の種類（金融収支）
 INTEREST = "swap_interest"  # 利子の仕訳の種類（所得収支）
+UNATTENDED = "unattended"  # 島の ext: 持ち主のいない島の印（サーバーが付ける。FX-100 と同じ印）
+# FX-104: island.ext["trade"]: 通貨 → 相手の島 → ほかの外貨で払った・受け取った額（その通貨の
+# 額。利子と元本）の累計（借り手の側と貸し手の側）
+REPAID_OTHER_OWED = "swap_repaid_other_owed"
+REPAID_OTHER_LENT = "swap_repaid_other_lent"
+# FX-104: island.ext["trade"]: 発行した国が自国の通貨で作って貸した元本のうち、ほかの外貨で返された
+# 額の累計（利子は数えない）。出回った通貨は戻っていないので、留守のあいだは作って貸せる枠 FX-81 に
+# 数える。持ち主が戻れば（留守の印が消えれば）消す
+ISSUED_OUT = "swap_issued_out"
 
 
 def owed(island: IslandState) -> dict[str, dict[str, int]]:
@@ -115,6 +131,26 @@ def claims_value(island: IslandState, foreign_only: bool = True) -> int:
 def issued(issuer: IslandState) -> int:
     """発行した国の中央銀行が、自国の通貨を新しく作って貸している額の合計。"""
     return sum(lent(issuer).get(str(issuer.id), {}).values())
+
+
+def issued_out(issuer: IslandState) -> int:
+    """FX-104: 発行した国が作って貸した元本のうち、ほかの外貨で返された額の累計（出回った通貨は
+    戻っていないので、留守のあいだは作って貸せる枠に数える。留守でなければ 0）。"""
+    if not absent(issuer):
+        return 0
+    return int(issuer.ext.get(KEY_TRADE, {}).get(ISSUED_OUT, 0))
+
+
+def absent(island: IslandState) -> bool:
+    """FX-104: 島が留守か（休止中の印 PL-56 か、持ち主のいない島の印 FX-100）。"""
+    return blocs.is_inactive(island) or bool(island.ext.get(UNATTENDED))
+
+
+def repaid_other_value(island: IslandState, as_lender: bool) -> int:
+    """FX-104: ほかの外貨で払った（as_lender なら受け取った）融通の利子と元本の累計（自国通貨に
+    直す。発行した国が自国の通貨で貸した分はそのまま）。"""
+    table = island_state(island).get(REPAID_OTHER_LENT if as_lender else REPAID_OTHER_OWED, {})
+    return sum(fxrates.to_own(island, int(key), sum(rows.values())) for key, rows in table.items())
 
 
 def _planned(island: IslandState) -> bool:
@@ -339,11 +375,13 @@ def users_gdp(world: WorldState, currency: int) -> int:
 def issuer_room(world: WorldState, issuer: IslandState, config: GameConfig) -> int | None:
     """発行した国の中央銀行が、まだ新しく作って貸せる額（自国通貨）。上限は、その通貨を使う国の
     年の GDP の合計（users_gdp）の fx.swap_issuer_share から、作って貸している未返済の残りを引いた
-    額（返せば戻る）。GDP の記録がどこにもなければ None。"""
+    額（返せば戻る。ほかの外貨で返された元本は、出回った通貨が戻らないので、発行した国が留守の
+    あいだは戻らない。FX-104）。GDP の記録がどこにもなければ None。"""
     gdp = users_gdp(world, issuer.id)
     if gdp <= 0:
         return None
-    return max(0, part(gdp, to_basis(config.get("fx.swap_issuer_share"))) - issued(issuer))
+    made = issued(issuer) + issued_out(issuer)
+    return max(0, part(gdp, to_basis(config.get("fx.swap_issuer_share"))) - made)
 
 
 def _keep(island: IslandState, currency: int, turns: int) -> int:
@@ -499,16 +537,39 @@ def service(world: WorldState, config: GameConfig) -> None:
         for b in sorted(world.islands)
         for key in sorted(owed(world.islands[b]), key=int)
     }
+    _forget_issued_out(world)  # FX-104: 持ち主が戻った発行した国の枠を戻す
+    # FX-104: 留守の国の通貨の借りを、ほかの外貨でも払う（切り替えが切か、留守の国がなければ None）
+    other = OtherCurrencies.start(world, config)
     # 決済の順もそろえる。受け取りと支払いは外貨の平均簿価に響く。
     for (b, currency), have in opening.items():
         island = world.islands[b]
-        left = _interest(world, config, island, currency, have)
+        by_other = other if other is not None and currency in other.absent else None
+        left = _interest(world, config, island, currency, have, by_other)
         _repay(world, config, island, currency, left)
+        if by_other is not None:
+            by_other.repay(island, currency)  # 通貨の余りで返した残りの元本を、ほかの外貨で
+    if other is not None:
+        other.place_first_rates()  # 留守の発行した国の初めのレートは、払い終えてからまとめて置く
     relieve(world, config)  # 1 年に 1 度の借りの再編（FX-92。切り替えが切なら何もしない）
 
 
+def _forget_issued_out(world: WorldState) -> None:
+    """FX-104: 留守でなくなった発行した国の、ほかの外貨で返された元本の数え（ISSUED_OUT）を消す
+    （作って貸せる枠を戻す。切り替えが切でも消す）。"""
+    for i in sorted(world.islands):
+        island = world.islands[i]
+        state = island.ext.get(KEY_TRADE)
+        if state and ISSUED_OUT in state and not absent(island):
+            del state[ISSUED_OUT]
+
+
 def _interest(
-    world: WorldState, config: GameConfig, island: IslandState, currency: int, have: int
+    world: WorldState,
+    config: GameConfig,
+    island: IslandState,
+    currency: int,
+    have: int,
+    other: OtherCurrencies | None = None,
 ) -> int:
     annual = rate(world, config, currency)
     # 払えない利子を借りに足せるのは、借り手の枠の残りまで（同じ時点の通貨 currency の値。FX-82）
@@ -534,6 +595,8 @@ def _interest(
             )
             have -= paid
         unpaid = due - paid
+        if unpaid > 0 and other is not None:  # FX-104: 留守の国の通貨の利子は、ほかの外貨でも払う
+            unpaid -= other.pay_interest(island, lender, currency, unpaid)
         if unpaid <= 0:
             continue
         added = unpaid if room_fx is None else min(unpaid, max(room_fx, 0))
@@ -592,6 +655,261 @@ def _pay_back(
         )
         _record(world, lender, island.id, currency, amount, -1)
     _book(world, lender, island.id, currency, -amount)
+
+
+class OtherCurrencies:
+    """FX-104: 発行した国が留守の通貨 Z の借りを、借り手の中央銀行が余らせているほかの外貨で払う。
+
+    使える外貨は、処理を始める時点の持ち高（W-71。同じ処理で受け取った分は次のターンから）から、手元に
+    置く分（その外貨で払い・受け取った額の平均の fx.swap_keep_turns ターン分。融通で貸せる余りと同じ
+    数え方）と国営の商社の預かり（FX-83）を引いた余り。処理を始める時点で借りのある通貨・発行した国が
+    留守の通貨・発行した島のない通貨は使わない（自国の通貨は外貨の持ち高に入らない）。払うたびに余りを
+    減らす。受け取る外貨と換え方は rates。"""
+
+    def __init__(
+        self,
+        world: WorldState,
+        absent_ids: set[int],
+        pools: dict[int, dict[int, int]],
+        claims: set[tuple[int, int]],
+    ) -> None:
+        self.world = world
+        self.absent = absent_ids  # 発行した国が留守の通貨
+        self.pools = pools  # 借り手の島 → 外貨 → まだ使える余り
+        # 処理を始める時点で、国営の商社が預けた通貨 Z の請求（FX-83）がある (貸し手の島, Z)
+        self.claims = claims
+        self._settles: dict[int, set[int]] = {}  # 貸し手の島 → 受け取る通貨
+        # (留守の発行した国, 外貨) → 組のレートがなかった外貨を受け取ったときに換えたレート
+        # （place_first_rates で、払い終えてから置く）
+        self.first_rates: dict[tuple[int, int], int] = {}
+
+    @classmethod
+    def start(cls, world: WorldState, config: GameConfig) -> OtherCurrencies | None:
+        """処理を始める時点の余りを写す。切り替えが切か、留守の国がなければ None。"""
+        if not config.get("fx.swap_repay_other"):
+            return None
+        absent_ids = {
+            i
+            for i in sorted(world.islands)
+            if world.islands[i].has_economy and absent(world.islands[i])
+        }
+        if not absent_ids:
+            return None
+        from hakoniwa_core.economy import export_plan  # export_plan は swap を読むので、ここで読む
+
+        turns = config.get("fx.swap_keep_turns")
+        pools: dict[int, dict[int, int]] = {}
+        claims: set[tuple[int, int]] = set()
+        for b in sorted(world.islands):
+            island = world.islands[b]
+            held = export_plan.deposited(island)
+            claims |= {(b, int(k)) for k, v in held.items() if v > 0 and int(k) in absent_ids}
+            debts = owed(island)
+            if not any(int(key) in absent_ids for key in debts):
+                continue
+            pool: dict[int, int] = {}
+            for key, (amount, _) in sorted(
+                fxmoney.holdings(island).get(ledger.CB, {}).items(), key=_by_id
+            ):
+                currency = int(key)
+                issuer = world.islands.get(currency)
+                if (
+                    currency in absent_ids
+                    or key in debts
+                    or issuer is None
+                    or not issuer.has_economy
+                ):
+                    continue
+                spare = amount - _keep(island, currency, turns) - held.get(key, 0)
+                if spare > 0:
+                    pool[currency] = spare
+            if pool:
+                pools[b] = pool
+        return cls(world, absent_ids, pools, claims)
+
+    def rates(
+        self, lender_id: int, paid_in: int, currency: int, principal: bool
+    ) -> tuple[int, int] | None:
+        """貸し手が通貨 currency の借りを外貨 paid_in で受け取るなら、貸し手から見た 1 単位の値打ち
+        (currency の, paid_in の)（貸し手の通貨 × BASIS）。受け取らなければ None。
+
+        - 発行した国のほかの貸し手は、貸し手の通貨と、今入っている貿易圏の決済通貨だけを受け取る。
+          貸し手に両方の組のレートがあること（fx.rate は組がないと黙って 1 を返す）。国営の商社が
+          預けた currency の請求（FX-83）がある貸し手は、元本を自国の通貨では受け取らない（商社の
+          預かりは外貨だけで、自国の通貨では戻せない）。
+        - 留守の発行した国（貸し手 = 発行した国。最後の手で作って貸した分）は、自分では圏に入れない
+          ので、どの外貨でも値打ちを出せれば受け取る（_pair_rate）。"""
+        world = self.world
+        lender = world.islands.get(lender_id)
+        if lender is None or not lender.has_economy:
+            return None
+        if lender_id == currency:
+            paid = _pair_rate(world, lender, paid_in)
+            return (BASIS, paid) if paid is not None and paid > 0 else None
+        settles = self._settles.get(lender_id)
+        if settles is None:
+            settles = {lender_id} | {b["currency"] for b in blocs.member_of(world, lender_id)}
+            self._settles[lender_id] = settles
+        if paid_in not in settles:
+            return None
+        if principal and paid_in == lender_id and (lender_id, currency) in self.claims:
+            return None
+        if not (fxrates.has_rate(lender, paid_in) and fxrates.has_rate(lender, currency)):
+            return None
+        owed_rate = fxrates.rate(lender, currency)
+        paid_rate = fxrates.rate(lender, paid_in)
+        return (owed_rate, paid_rate) if owed_rate > 0 and paid_rate > 0 else None
+
+    def place_first_rates(self) -> None:
+        """留守の発行した国が、組のレートのなかった外貨を受け取ったときに換えたレートを、その組の
+        初めのレートとして置く（置かないと、ターンの終わりの評価は 1 対 1 になり、次のターンからは
+        為替の段が置く初めのレート〔賃金の比〕で換えることになって、換え方が跳ねる。ネオンの見直し
+        #9608）。払い終えてからまとめて置く（途中で置くと、後の借り手の共通の通貨を通した値が
+        変わり、島の順で結果が変わる。#9625）。"""
+        for (lender_id, paid_in), rate_now in sorted(self.first_rates.items()):
+            lender = self.world.islands[lender_id]
+            if not fxrates.has_rate(lender, paid_in):
+                fxrates.rates(lender)[str(paid_in)] = rate_now
+        self.first_rates.clear()
+
+    def pay_interest(self, borrower: IslandState, lender: int, currency: int, due: int) -> int:
+        """通貨 currency の利子 due のうち、ほかの外貨で払えた額を返す（貸し手が受け取る外貨を、
+        通貨の番号の順に使う）。"""
+        pool = self.pools.get(borrower.id)
+        if not pool or due <= 0:
+            return 0
+        paid = 0
+        for paid_in in sorted(pool):
+            if paid >= due:
+                break
+            if pool[paid_in] <= 0:
+                continue
+            rates = self.rates(lender, paid_in, currency, principal=False)
+            if rates is None:
+                continue
+            amount = min(due - paid, _worth(rates, pool[paid_in]))
+            if amount <= 0:
+                continue
+            spent = _needed(rates, amount)
+            self._settle(borrower, lender, currency, paid_in, amount, spent, rates, INTEREST)
+            pool[paid_in] -= spent
+            paid += amount
+        return paid
+
+    def repay(self, borrower: IslandState, currency: int) -> None:
+        """通貨 currency の余りで返した残りの元本を、外貨ごとに（通貨の番号の順）、その外貨を
+        受け取る貸し手のあいだで、借りの全部を返すのに要る外貨の額の比で返す（足りなくても、どの
+        貸し手の借りも同じ割合だけ減る。発行した国を先にしない）。"""
+        pool = self.pools.get(borrower.id)
+        if not pool:
+            return
+        for paid_in in sorted(pool):
+            spare = pool[paid_in]
+            if spare <= 0:
+                continue
+            takers = []
+            for key, amount in sorted(owed(borrower).get(str(currency), {}).items(), key=_by_id):
+                lender = int(key)
+                rates = self.rates(lender, paid_in, currency, principal=True)
+                if amount > 0 and rates is not None:
+                    takers.append((lender, amount, rates, _needed(rates, amount)))
+            total = sum(need for *_, need in takers)
+            if total <= 0:
+                continue
+            left = spare
+            for n, (lender, amount, rates, need) in enumerate(takers):
+                if total <= spare:
+                    give = need
+                else:  # 足りない: 要る外貨の比で分ける（切り捨てた端数は最後の貸し手へ）
+                    give = left if n == len(takers) - 1 else min(left, spare * need // total)
+                    give = min(give, need)
+                settled = min(amount, _worth(rates, give))
+                if settled <= 0:
+                    continue
+                spent = _needed(rates, settled)
+                self._settle(borrower, lender, currency, paid_in, settled, spent, rates, KIND)
+                left -= spent
+            pool[paid_in] = left
+
+    def _settle(
+        self,
+        borrower: IslandState,
+        lender_id: int,
+        currency: int,
+        paid_in: int,
+        amount: int,
+        spent: int,
+        rates: tuple[int, int],
+        kind: str,
+    ) -> None:
+        """通貨 currency の利子か元本 amount を、外貨 paid_in の spent で払う（kind は INTEREST か
+        KIND）。国際収支は受け渡した外貨の値で、両側に同じ値を入れる（貸し手の側は rates の値打ちを
+        values で渡す。留守の発行した国の初めのレートを置く前は、balance.value_of の共通の通貨を
+        通した値と違うことがあるため）。"""
+        world = self.world
+        lender = world.islands[lender_id]
+        if lender_id == currency and not fxrates.has_rate(lender, paid_in):
+            # 留守の発行した国が、組のレートのない外貨を受け取る: 換えたレートを、その組の初めの
+            # レートとして覚えておく（place_first_rates）
+            self.first_rates.setdefault((lender_id, paid_in), rates[1])
+        value = spent * rates[1] // BASIS  # 貸し手の通貨に直した、受け取った外貨の値打ち
+        fxmoney.transfer(
+            world,
+            paid_in,
+            (borrower.id, ledger.CB),
+            (lender_id, ledger.CB),
+            spent,
+            kind,
+            value if paid_in != lender_id else None,
+            values={lender_id: value},
+        )
+        if kind == KIND:
+            # 元本: 融通の残高を、受け渡した外貨の値で両側とも減らす（経常収支 = 金融収支 を保つ。
+            # transfer が入れる外貨の持ち高・非居住者の預金の増減と同じ値）
+            balance.add(lender, "assets.swaps", -value)
+            balance.add(
+                borrower, "liabilities.swaps", -balance.value_of(world, borrower, paid_in, spent)
+            )
+            if lender_id == currency:  # 発行した国が作って貸した分。出回った通貨は戻らない
+                state = island_state(lender)
+                state[ISSUED_OUT] = state.get(ISSUED_OUT, 0) + amount
+            elif paid_in != lender_id:  # 国営の商社の預かりの請求を、受け取った外貨へ振り替える
+                from hakoniwa_core.economy import export_plan  # export_plan は swap を読む
+
+                assets = fxmoney.holding(lender, ledger.CB, currency) + sum(
+                    lent(lender).get(str(currency), {}).values()
+                )
+                export_plan.shift_deposits(lender, currency, paid_in, amount, spent, assets)
+            _book(world, lender_id, borrower.id, currency, -amount)
+        for island, table, other in (
+            (borrower, REPAID_OTHER_OWED, lender_id),
+            (lender, REPAID_OTHER_LENT, borrower.id),
+        ):
+            row = island_state(island).setdefault(table, {}).setdefault(str(currency), {})
+            row[str(other)] = row.get(str(other), 0) + amount
+
+
+def _pair_rate(world: WorldState, island: IslandState, currency: int) -> int | None:
+    """FX-104: 島から見た通貨 currency の 1 単位の値打ち（島の通貨 × BASIS）。組のレートがあれば
+    そのレート、なければ相手の島にあるこの組のレートの逆数（同じ組のレートは 1 つ。fx.ensure と
+    同じ）、それもなければ共通の通貨を通した値（fx.cross）。出せなければ None。"""
+    if fxrates.has_rate(island, currency):
+        return fxrates.rate(island, currency)
+    there = world.islands.get(currency)
+    if there is not None and fxrates.has_rate(there, island.id):
+        return fxrates.inverse(fxrates.rate(there, island.id))
+    return fxrates.cross(world, island, currency)
+
+
+def _needed(rates: tuple[int, int], amount: int) -> int:
+    """FX-104: 貸し手から見た値打ち rates（OtherCurrencies.rates）で、借りの通貨の amount の値打ちに
+    届く外貨の量（切り上げ。貸し手は損をしない）。"""
+    return -(-amount * rates[0] // max(1, rates[1]))
+
+
+def _worth(rates: tuple[int, int], paid: int) -> int:
+    """FX-104: 外貨の paid が、貸し手から見て借りの通貨のいくらに当たるか（切り捨て）。"""
+    return paid * rates[1] // max(1, rates[0])
 
 
 def _by_id(item: tuple[str, int]) -> int:

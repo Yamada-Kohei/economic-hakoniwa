@@ -39,6 +39,7 @@ CARGO = "cargo"  # 港・海運業・商社: 扱う荷や航海中の船の数�
 BUSINESS = "business"  # 小さい銀行: 預金と融資の大きさに合わせて少なく雇う
 TRADING = "trading"  # 小さい証券取引所: 株の売り買いの手数料に合わせて少なく雇う
 ORDERS = "orders"  # 土木業者: 受けた工事に合わせて少なく雇う（W-270）
+SCRAP = "scrap"  # 回収業者: 手の届くくず（都市鉱山）に合わせて少なく雇う（FM-88）
 INPUT = "input"  # 原料が品切れ（":財"）
 INPUT_PRICE = "input_price"  # 原料が高くて採算が合わない（":財"）
 FUNDS = "funds"  # 原料を買うお金が足りない（":財"）
@@ -127,6 +128,7 @@ REASONS: dict[str, Reason] = {
         _r(BUSINESS, SALES, stop_mark=False),
         _r(TRADING, SALES, stop_mark=False),
         _r(ORDERS, SALES, stop_mark=False),
+        _r(SCRAP, INPUTS, stop_mark=False),
         _r(INPUT, INPUTS, tail=GOOD, furlough=True, input_short=True, caps_target=True),
         _r(INPUT_PRICE, INPUTS, tail=GOOD, input_short=True, caps_target=True),
         _r(FUNDS, G_FUNDS, tail=GOOD, input_short=True, caps_target=True),

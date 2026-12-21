@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.accounts import keys
@@ -875,6 +876,12 @@ STATUS_HELP = (
         gettext_lazy("土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"),
     ),
     (
+        "scrap",
+        gettext_lazy(
+            "回収業者が、島で集められるくずの量に合わせて動いています。不具合ではありません。"
+        ),
+    ),
+    (
         "riot",
         gettext_lazy(
             "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"
@@ -1311,6 +1318,18 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
+        "caretaker_max_turns": config.get("trade.caretaker_max_turns"),
+        "caretaker_short": f"{npc_replies.SHORT_SHARE * 100:g}",
+        "caretaker_buy_premium": f"{npc_replies.BUY_PREMIUM * 100:g}",
+        "caretaker_qty_slack": f"{npc_replies.QTY_SLACK:g}",
+        "caretaker_budget": f"{npc_replies.BUDGET_SHARE * 100:g}",
+        "caretaker_budget_tight": f"{npc_replies.BUDGET_SHARE_TIGHT * 100:g}",
+        "caretaker_sell_turns": min(
+            config.get("trade.caretaker_max_turns"), npc_replies.SPARE_SPREAD
+        ),
+        "caretaker_sell_discount": f"{npc_replies.SELL_DISCOUNT * 100:g}",
+        "caretaker_spare_spread": npc_replies.SPARE_SPREAD,
     }
 
 

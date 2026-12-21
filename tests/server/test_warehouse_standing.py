@@ -55,8 +55,27 @@ def test_standing_market_orders_summary_changes_and_mcp_match(played):
     orders = json.loads(_tool(ai, "report", page="orders"))
     assert orders["policy"]["warehouse_standing"] == shown
     html = browser.get(f"/islands/{own.id}/market/").content.decode()
-    assert "決まった売り買い" in html and "出した量" in html
+    # 一覧の欄は短い文だけ。全文は欄の title、前のターンの結果は品目のページ（Q.2086）
+    short = display.standing_short(shown["grain"])
+    assert f'<span title="{shown["grain"]["text"]}">{short}</span>' in html
+    assert "決まった売り買い" in html and "前のターン: 出した量" not in html
     assert f'href="/islands/{own.id}/market/grain/#actions"' in html
+
+
+def test_market_list_standing_is_short(world):
+    """市場の一覧の決まった売り買いは向き・量・指値・放出だけ（掲示板 t/25 #17・#23、Q.2086）。"""
+    sell = {"good": "steel", "kind": "sell", "quantity": 1000, "limit": 38000, "release": 0}
+    assert display.standing_short(sell) == "売る 1,000 トン・指値 38,000"
+    buy = {"good": "grain", "kind": "buy", "quantity": 120000, "limit": None, "release": None}
+    assert display.standing_short(buy) == "買う 120,000 トン"
+    reserve = {"good": "grain", "kind": "reserve", "quantity": 0.05, "limit": 1200.5}
+    reserve["release"] = 2400
+    assert display.standing_short(reserve) == "備蓄 0.05 トン・指値 1,200.5・放出 2,400"
+    # 買いの指値、トン以外の単位、整数の小数（末尾の 0 を落とす）。残りのターンは出さない
+    # （ネオンの見直し #9504）
+    cars = {"good": "automobile", "kind": "buy", "quantity": 1000.0, "limit": 2500.0}
+    cars["turns"] = 12
+    assert display.standing_short(cars) == "買う 1,000 台・指値 2,500"
 
 
 def test_standing_is_private_and_pending_buys_are_secret(client, world):

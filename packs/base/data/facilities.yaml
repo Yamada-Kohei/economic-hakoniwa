@@ -186,6 +186,34 @@ steel_mill:
       outputs: {steel: 5}
   sprite: steel_mill
 
+# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
+# 鉄くずを電気で溶かして鋼鉄にする（高炉の製鉄所はコークスの熱で鉄鉱石から鉄を作ってから鋼にする）。
+# 現実の電炉は溶かすのに 1 トン 440kWh ほど（理屈の下限 300kWh）、鉄くず 1.1 トンほどで鋼 1 トン
+# （鉄くずの 9 割ほどが鋼になる）。鉄を作る段（コークス炉・焼結・高炉）がないので人手と建てる費用が
+# 少ない（米国の新しい電炉は 1 トン 1 人時ほど、1998 年の米国の平均は 4 人時弱。米エネルギー省の鉄鋼の
+# 資料）。ここでは 1 トンあたりの働き手を製鉄所の半分、電気を製鉄所の 2 倍、建てる資材を製鉄所の
+# 3 分の 1 ほどにした（仮）。1 単位の大きさは製鉄所の 5 分の 1（仮。英語版ウィキペディア「Minimill」:
+# 電炉の工場は年 20〜40 万米トンほどが多く、高炉の一貫製鉄所は年 200 万米トンより大きくないと採算が
+# 合わない。出典の注はない。IndustryWeek 2004 年: 米ニューコアの初めの電炉は年 6 万米トン、1996 年に
+# 動き出した電炉は年 180 万米トン）。島で出るくずの量に合わせて小さく建ち、くずが多ければ建て増す。
+# 作り方は recycled（回収した物で作る）なので、鋼鉄の初めの値段は製鉄所で決まり、標準の計画は建てない
+# （民営の参入と命令で建つ）
+electric_furnace:
+  requires_setting: recycling.enabled
+  category: industry
+  industry: steel
+  terrain: [plain]
+  construction: {turns: 4, labor: 80, materials: {building_materials: 2, machinery: 0.4}}
+  workers: {general: 180, engineer: 20}
+  pollution: {amount: 1, radius: 1}
+  factors: {infra: 0.6, education: 0.5}
+  recipes:
+    default:
+      recycled: true
+      inputs: {iron_scrap: 1.1, electricity: 2}
+      outputs: {steel: 1}
+  sprite: electric_furnace
+
 building_materials_plant:
   category: industry
   industry: mining
@@ -369,7 +397,49 @@ copper_smelter:
     default:
       inputs: {copper_ore: 12, electricity: 8}
       outputs: {copper: 4}
+    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。現実の
+    # 銅の再生は鉱石から作るより使うエネルギーが最大 85% 少なく（世界資源研究所）、銅くず 1.1 トンほどで
+    # 銅 1 トン。電気は鉱石の作り方の 4 分の 1 にした（仮）。recycled なので銅の初めの値段は鉱石で決まる
+    scrap:
+      requires_setting: recycling.enabled
+      recycled: true
+      inputs: {copper_scrap: 4.4, electricity: 2}
+      outputs: {copper: 4}
   sprite: copper_smelter
+
+# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
+# 島の都市鉱山（捨てた設備・取り壊した施設・廃車・使い終えた電子機器・寿命の船の金属で、まだ集めていない
+# 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
+# 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
+# 動けず、雇う人も減らす。止まったわけ scrap）。くずの値段が人手の費用に届かなければ、ほかの工場と同じく
+# 作る量を下げ、閉じる。働き手は産出 1 トンあたり 240 人（製鉄所の産出 1 トンあたり 400 人より少なく、
+# 鉄鉱石の鉱山の産出 1 トンあたり約 67 人より多い。仮）。燃料と電気はトラックとシュレッダーの分（1 トン
+# 8kg・40kWh ほど）。1 つの大きさ（規模 1 の産出）は鉄くず 0.25（国の大きさの倍 20 の世界で 1 ターン 5）。
+# 現実の回収業者は製鉄所よりずっと小さく、1 つの地域にいくつもある（米地質調査所「鉱物の要約 2026」の鉄と
+# 鋼のくず: 大手 5 社が 2023 年に 354 か所で 2,600 万トン、1 か所あたり年 7 万トンほど。米国の鉄と鋼のくずの
+# 見かけの消費は 2025 年に 5,700 万トン、人口約 3.4 億人で割ると 1 人あたり年 0.17 トンほどで、74 万人の地域
+# なら年 12.6 万トン、大手の 1 か所の 1.7 倍ほど。354 か所は大手の中核の拠点なので、中小のヤードや解体業者も
+# 入れれば、その地域にいくつもある）。島で捨てる鉄くずは 1 ターン 7〜30 ほど（測り e35-recycling-1220。標準の
+# 計画の世界の 500 ターン目に島 1 つ約 74 万人）。前の 1 つ 1 ターン 50 では 1 つで島の量の 2〜7 倍になり、
+# 参入を続けて集められるくずで見ると建たなかった（ネオンの見直し #9589 の直しの後の短い試し）。産出 1 トン
+# あたりの働き手・燃料・電気・建てる資材と人手・汚染は前のまま（どれも 10 分の 1 にした）
+scrap_yard:
+  requires_setting: recycling.enabled
+  urban_mine: true
+  category: industry
+  terrain: [plain]
+  construction: {turns: 3, labor: 30, materials: {building_materials: 0.8, machinery: 0.1}}
+  workers: {general: 60}
+  pollution: {amount: 0.1, radius: 1}
+  factors: {infra: 0.8, education: 0.2}
+  recipes:
+    default:
+      inputs: {fuel: 0.002, electricity: 0.01}
+      outputs: {iron_scrap: 0.25}
+    copper:
+      inputs: {fuel: 0.002, electricity: 0.01}
+      outputs: {copper_scrap: 0.25}
+  sprite: scrap_yard
 
 electronics_plant:
   category: industry
@@ -590,6 +660,11 @@ auto_parts_plant:
     aluminium:
       inputs: {steel: 1.8, aluminium: 0.7, chemicals: 0.8, clothing: 0.12, machinery: 0.2, electricity: 1.5}
       outputs: {auto_parts: 200}
+    # アルミ版を電子機器で自動化した作り方（MI-70。公開世界の掲示板 t/25 #154）。投入と産出は aluminium の
+    # 作り方に、一般の労働者の割合と毎ターンの電子機器は上の automation に従って、定義の読み込みで作る
+    aluminium_automated:
+      automates: aluminium
+      requires_setting: automation.aluminium_versions
 
 # 自動車工場（フェーズ3-2）。部品を組み立て、車体を作って塗ります。量は台（1 ターン全力で 200 台）。
 # 材料は実物の1台の割合に合わせる（回6。台帳 2026-10-19 W-75）: 鋼鉄を 1 として、アルミ 0.17、樹脂・ゴム・
@@ -873,6 +948,10 @@ shipyard:
     aluminium:            # 鋼鉄の 3 割をアルミに替える（フェーズ3-2）
       inputs: {steel: 1.05, aluminium: 0.225, machinery: 0.25, electricity: 1.25}
       outputs: {transport_ship: 0.25}
+    # アルミ版を電子機器で自動化した作り方（MI-70。公開世界の掲示板 t/25 #154）。自動車部品工場と同じ形
+    aluminium_automated:
+      automates: aluminium
+      requires_setting: automation.aluminium_versions
     warship:              # フェーズ4-2: 小さな軍艦。10 ターンで 1 隻
       inputs: {steel: 1.6, machinery: 0.3, electronics: 0.2, electricity: 1.25}
       outputs: {warship: 0.1}

@@ -75,6 +75,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     owner_entity,
     power_fuel,
+    recycling,
     stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
@@ -112,6 +113,8 @@ class Accounts(IslandStage):
         late_fees = stocks.take_late(island)
         worn_total = 0
         conditions = []
+        # 傷んだ設備の資材（鉄くずと都市鉱山が入のときだけ数える。FM-88）
+        discarded: dict[str, int] | None = {} if recycling.enabled(config) else None
         for f in sorted(island.facilities, key=lambda f: f.id):
             if not f.built or fac.is_housing(config, f):
                 continue
@@ -123,7 +126,7 @@ class Accounts(IslandStage):
                     items[item] = items.get(item, 0) + amount
             items[books.INVENTORY] = inventory.get(f.id, 0)
             if equipment.has_equipment(ctx.defs, config, f):
-                worn, before = equipment.wear(ctx.defs, config, f, prices)
+                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded)
                 worn_total += worn
                 conditions.append(equipment.condition(f))
                 items[books.DEPRECIATION] = self._wear_off(f, worn, before)
@@ -137,6 +140,9 @@ class Accounts(IslandStage):
                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
             rows.append((f, items))
         island.stats["equipment.wear"] = worn_total
+        if discarded is not None:
+            recycling.discard(island, config, discarded)
+            recycling.close_turn(island, config)
         if conditions:
             island.stats["equipment.condition"] = sum(conditions) / len(conditions) / fac.FULL
         self._subsidies(island, ctx, rows)

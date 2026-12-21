@@ -346,6 +346,45 @@ def write_down_deposits(island: IslandState, currency: int, loss: int, assets: i
     return cut - left
 
 
+def shift_deposits(
+    island: IslandState, currency: int, paid_in: int, amount: int, paid: int, assets: int
+) -> int:
+    """FX-104: 中央銀行が融通で貸していた通貨 currency の元本 amount を、外貨 paid_in の paid で
+    返してもらったとき、国営の商社が預けた currency の請求（FX-83）のうち、中央銀行の currency の
+    資産 assets（返済の前。持ち高と貸し）に預かりが占める割合の分を、paid_in の請求に振り替える
+    （受け取った paid_in の同じ割合。為替の段の後の withdraw_deposits で商社に戻る。FX-92 の
+    write_down_deposits と同じ割り方）。主体ごとの請求の割合で分ける。振り替えた currency の量を
+    返す。"""
+    state = island.ext.get(planning.KEY, {}).get(KEY, {})
+    claims = state.get(DEPOSIT)
+    key = str(currency)
+    total = sum(mine.get(key, 0) for mine in (claims or {}).values())
+    if total <= 0 or amount <= 0 or paid <= 0 or assets <= 0 or paid_in == island.id:
+        return 0
+    move = min(total, amount * min(total, assets) // assets)
+    pool = sorted((entity, mine[key]) for entity, mine in claims.items() if mine.get(key, 0) > 0)
+    left = move
+    to = str(paid_in)
+    for n, (entity, held) in enumerate(pool):
+        take = left if n == len(pool) - 1 else min(left, move * held // total)
+        take = min(take, held)
+        if take <= 0:
+            continue
+        mine = claims[entity]
+        mine[key] -= take
+        if mine[key] <= 0:
+            del mine[key]
+        got = take * paid // amount
+        if got > 0:
+            mine[to] = mine.get(to, 0) + got
+        left -= take
+        if not mine:
+            del claims[entity]
+    if not claims:
+        state.pop(DEPOSIT, None)
+    return move - left
+
+
 def deposited(island: IslandState) -> dict[str, int]:
     """通貨 → 中央銀行に預けている外貨の量の合計（請求。FX-83）。"""
     out: dict[str, int] = {}
