@@ -1694,9 +1694,11 @@ def swap_view(
     changes: dict[str, float | None] | None = None,
 ) -> dict[str, Any]:
     """中央銀行どうしの融通（フェーズ3-3 の続き。hakoniwa_core/trade/swap.py）: 借りている相手と
-    貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利（年率 %）、まだ借りられる額と、
-    決済通貨を発行した国なら、まだ新しく作って貸せる額。上限の割合は %。為替のタブの頭に出す
-    借りの限度額（limit。swap_limit）と貸している額（lent）、1 ターンの増加（changes。UI-80）も。"""
+    貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利（年率 %）、ほかの外貨でも返す
+    貸し借りか（repay_other。通貨を発行した国が休止中か持ち主のいない国。FX-104）とその累計、まだ
+    借りられる額と、決済通貨を発行した国なら、まだ新しく作って貸せる額。上限の割合は %。為替の
+    タブの頭に出す借りの限度額（limit。swap_limit）と貸している額（lent）、1 ターンの増加
+    （changes。UI-80）も。"""
     config = get_game().config
     view = swap.view(world_view, here, config)
     for field, rows in (("lender", view["owed"]), ("borrower", view["lent"])):
@@ -1713,6 +1715,7 @@ def swap_view(
     view["issuer_share"] = config.get("fx.swap_issuer_share") * 100
     view["limit"] = swap_limit(here)
     view["lent_total"] = sum(row["own"] for row in view["lent"])
+    view["repay_other"] = any(row["repay_other"] for row in view["owed"] + view["lent"])
     changes = changes or {}
     view["borrowed_change"] = changes.get("fx.swap.borrowed")
     view["lent_change"] = changes.get("fx.swap.lent")

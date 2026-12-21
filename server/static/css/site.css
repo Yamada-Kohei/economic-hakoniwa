@@ -376,6 +376,10 @@ table.ranking-table td:nth-child(3), table.titles-table th, table.titles-table t
 table.ranking-table td:nth-child(2), table.ranking-table th:nth-child(2) { min-width: 6em; }
 table.ranking-table .country-link { align-items: flex-start; }
 table.ranking-table .table-flag { margin-top: 0.2em; }
+/* 融通の表: 相手の欄は国名と注記（作って貸した分・ほかの外貨でも返す）が入るので、狭い画面でも
+   1 文字ずつ割れない幅を持たせ、表の中で横に送る（FX-104） */
+table.swaps-table td:first-child { white-space: nowrap; }
+table.swaps-table td:nth-child(2), table.swaps-table th:nth-child(2) { text-align: left; min-width: 10em; }
 /* 国名の横の小さな推移グラフ（人口・GDP・1人あたり所得の直近2年） */
 .trend-lines { vertical-align: middle; margin-left: 6px; }
 .plain-list { padding-left: 1.2em; margin: 4px 0; }

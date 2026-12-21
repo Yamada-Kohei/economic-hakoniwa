@@ -308,6 +308,17 @@ _EXTRA_STATS = [
         gettext_lazy("融通の借りが借りの再編で帳消しになった額の累計（自国通貨に直す）"),
         "money",
     ),
+    # 留守の国の通貨の融通を、ほかの外貨で受け取った・払った利子と元本の累計（FX-104）
+    (
+        "fx.swap.repaid_other_lent",
+        gettext_lazy("融通の貸しをほかの外貨で返してもらった額の累計（自国通貨に直す）"),
+        "money",
+    ),
+    (
+        "fx.swap.repaid_other_owed",
+        gettext_lazy("融通の借りをほかの外貨で返した額の累計（自国通貨に直す）"),
+        "money",
+    ),
     ("foreign_bonds.gov", gettext_lazy("政府が持つ外国の国債（時価）"), "money"),
     ("foreign_bonds.cb", gettext_lazy("中央銀行が持つ外国の国債（時価）"), "money"),
     ("foreign_bonds.banks", gettext_lazy("市中銀行が持つ外国の国債（時価）"), "money"),

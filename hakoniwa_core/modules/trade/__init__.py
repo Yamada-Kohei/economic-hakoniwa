@@ -3201,6 +3201,9 @@ class _Round:
         # 借りの再編で帳消しにした額の累計（FX-92。貸し手として失った分と、借り手として消えた分）
         stats["fx.swap.relieved_lent"] = swap.relieved_value(island, as_lender=True)
         stats["fx.swap.relieved_owed"] = swap.relieved_value(island, as_lender=False)
+        # 留守の国の通貨の融通を、ほかの外貨で受け取った・払った利子と元本の累計（FX-104）
+        stats["fx.swap.repaid_other_lent"] = swap.repaid_other_value(island, as_lender=True)
+        stats["fx.swap.repaid_other_owed"] = swap.repaid_other_value(island, as_lender=False)
         stats.setdefault("trade.merchant", 0)
         stats.setdefault("trade.merchant_sold", 0)
         stats.setdefault("trade.charter_income", 0)
