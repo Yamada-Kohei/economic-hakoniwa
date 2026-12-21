@@ -704,7 +704,9 @@ def test_closed_bloc_needs_approval_and_leaving_moves_the_currency(game, traded)
     assert bloc["prices"]["coal"] == max(1, 1000 * fxrates.rate(b, a.id) // BASIS)
 
 
-def test_take_over_needs_an_inactive_representative(game, traded):
+def test_take_over_needs_an_inactive_representative(game, traded, monkeypatch):
+    # 持ち主のいない国の引き継ぎ（FX-13）の切り替えは切にして見る（既定が替わっても落ちないように）
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", False)
     world = copy.deepcopy(traded[0])
     world_state(world)["blocs"] = []
     a, b = world.islands[1], world.islands[2]
@@ -730,7 +732,7 @@ def test_an_unowned_representative_can_be_taken_over_only_with_the_switch(
     for island in (b, c):
         assert blocs.join(world, island, bloc) is None
     a.ext[UNATTENDED] = True
-    assert game.config.get("trade.bloc_take_over_unowned") is False  # 既定は切
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", False)
     assert blocs.take_over(world, b, bloc, game.config) == "reason_bloc_rep_active"
     assert bloc["rep"] == a.id
     monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", True)
@@ -784,6 +786,7 @@ def test_can_take_over_follows_the_marks_and_the_switch(game, monkeypatch):
     """画面とターンの中で同じ決まり（FX-13）: 休止中はいつでも、持ち主のいない国は切り替えが入の
     ときだけ。"""
     config = game.config
+    monkeypatch.setitem(config.raw["trade"], "bloc_take_over_unowned", False)
     assert blocs.can_take_over(True, False, config) is True
     assert blocs.can_take_over(True, True, config) is True  # 休止中で持ち主もいない
     assert blocs.can_take_over(False, True, config) is False

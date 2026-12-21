@@ -309,14 +309,16 @@ def test_an_unowned_representative_can_be_taken_over_with_the_switch(client, wor
     assert _bloc_state()["rep"] == second.id and _bloc_state()["currency"] == second.id
     url = f"/api/islands/{own.id}/trade"
     page = f"/islands/{own.id}/trade/blocs/"
-    # 既定（切）: 今までどおり休止中の代表だけ
+    # 切: 今までどおり休止中の代表だけ（既定が替わっても落ちないよう、切り替えは試験の中で入れる）
+    switch = get_game().config.raw["trade"]
+    monkeypatch.setitem(switch, "bloc_take_over_unowned", False)
     bloc = client.get(url).json()["blocs"][0]
     assert bloc["can_take_over"] is False and bloc["rep_inactive"] is False
     assert 'data-order="take_over_bloc"' not in client.get(page).content.decode()
     help_html = client.get("/help/").content.decode()
     assert "代表の国が休止中のときは、加盟国が命令で代表を引き継げます。" in help_html
 
-    monkeypatch.setitem(get_game().config.raw["trade"], "bloc_take_over_unowned", True)
+    monkeypatch.setitem(switch, "bloc_take_over_unowned", True)
     bloc = client.get(url).json()["blocs"][0]
     assert bloc["can_take_over"] is True and bloc["rep_inactive"] is False
     html = client.get(page).content.decode()
