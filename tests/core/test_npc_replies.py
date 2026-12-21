@@ -337,6 +337,41 @@ def test_does_not_buy_what_it_sells(game, warmed):  # noqa: F811
     assert v.answer == replies.DECLINE and "輸出" in v.reason
 
 
+def test_goods_aid_is_not_trading_and_last_turn_contracts_still_count(game, warmed):  # noqa: F811
+    """物の援助（値段 0 の片道の契約。相手の承諾なしに効く）は「売りながら買う」に数えない（援助を
+    送るだけで売りを止められないように。ネオンの見直し #9497）。このターンで終わる契約は、NPC
+    ユーザーの返事では今までどおり数え、留守を預かる政府の返事（caretaker）だけが数えない。"""
+    world = _fresh(warmed)
+    island = world.islands[NPC]
+    _market(island, "wood", demand=10_000, volume=10_000, supply=30_000)  # 余っている
+    gift = {
+        "id": 998,
+        "seller": 3,
+        "buyer": NPC,
+        "proposer": 3,
+        "good": "wood",
+        "qty": 1,
+        "price": 0,
+        "currency": 3,
+        "turns": 12,
+        "state": "active",
+        "start": 1,
+        "end": 99,
+        "aid": True,
+    }
+    world.ext.setdefault("trade", {}).setdefault("contracts", []).append(gift)
+    terms = _terms(world, "sell", "wood", 2_000)
+    assert replies.judge(_ctx(game, world), island, terms, _memory()).answer == replies.ACCEPT
+    del gift["aid"]  # 援助でない買いの契約なら、今までどおり売らない
+    v = replies.judge(_ctx(game, world), island, terms, _memory())
+    assert v.answer == replies.DECLINE and "輸入" in v.reason
+    gift["end"] = world.turn + 2  # 返事のターン（world.turn + 1）で終わる
+    v = replies.judge(_ctx(game, world), island, terms, _memory())
+    assert v.answer == replies.DECLINE and "輸入" in v.reason
+    v = replies.judge(_ctx(game, world), island, terms, _memory(), counter=False, caretaker=True)
+    assert v.answer == replies.ACCEPT
+
+
 # --- 見る情報・締切・二重に入れない（Codex の会議の意見。2026-12-05） ------------------------
 
 

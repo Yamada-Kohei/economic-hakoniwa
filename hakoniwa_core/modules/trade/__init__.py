@@ -55,6 +55,7 @@ from hakoniwa_core.trade import (
     abroad,
     balance,
     blocs,
+    caretaker,
     contracts,
     currency_label,
     fx_priority,
@@ -302,6 +303,15 @@ class _Round:
             ship_exit.exit_idle(island, self.defs, self.config, self.turn)  # W-298（既定は切）
         self.tenders.pay_penalties()
         self._requests()
+        # 休止中・持ち主のいない国に届いた契約の申し込みに、留守を預かる政府が返事をする（FX-100）。
+        # 島の順番によらないよう、全島の契約の命令を済ませた後に見る。受けた契約は次のターンから効く
+        caretaker.reply(
+            self.world,
+            self.defs,
+            self.config,
+            self.turn,
+            self.config.get("trade.contract_cancel_turns"),
+        )
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
             export_plan.withdraw_deposits(self.world, self.world.islands[i])
