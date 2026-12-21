@@ -1,0 +1,426 @@
+"""W-254 の残り（電気料金の上限の見直し GT-51 を入にしても残った 4,009 島×ターン）のわけを分ける、
+記録だけの回し。測り w254-power-cap-1221 の入の腕（autoplan.power_cap_review を入）と同じ計算を回し、
+読むだけで数える（計算は変えない。種と版が同じなので、足りない島×ターンの数も測りと同じになる）。
+
+ネオンの見直し #9697 の頼み: 残った島×ターンを ①上限がまだ見直しの値に届いていない ②燃料の輸入が途切れて
+原価が出ない ③上限は上がったのに参入が断られた（わけも） ④工事中など に分ける。
+
+書く物（{name}.dig.json）:
+
+1. rows: 市場経済の島で、電気の作れる量（市場に出た量 supply）が買いたい量の 95% に届かない島×ターンごとの 1 行
+   - 量（買いたい・作れる・売れた）、値段と上限の初めの値段に対する比、上限の様子（無い・初めの 2 倍・見直した値・
+     ほか）、前の見直しのターン、見直しの値 target（標準の計画と同じ式）、見直しが見る 2 つ（_short_at_cap・
+     _power_site）
+   - 今ある発電所: 種類・作り方・持ち主ごとの数、全力、設備の傷みを引いた全力、止まったわけごとの出なかった量
+   - 工事中の発電所（持ち主・種類・進み・止まったターン）
+   - 燃料（石炭・燃料油）: 島で作っているか、商社が輸入しているか、海外の商人の売りがあるか、商社の狙う量・荷・
+     わけ
+   - 民営の参入が火力をどう見たか（作り方ごと。工場の回の初めに同じ式で計算）: 建ったばかりか工事中（busy）、
+     売れる見込み、合図、島で手に入らない原料、品切れ続きの原料、原料の空き（_inputs_capped。FM-15）、見込みの利益率と
+     要る利益率、上限が見直しの値まで上がったとしたときの見込み、工事の資材、場所。その回の建たないわけ
+2. series: 市場経済の島の電気の [ターン, 買いたい量, 作れる量, 売れた量, 値段の比, 上限の比]
+3. capped: 民営の参入が「原料に空きがなく、作る施設も島に建てられない」（FM-15）で断った回を、体制・施設:作り方・
+   原料・原料の出どころ（imp 商社が輸入・made 島で作っている・mer 海外の商人だけ・other）ごとに数えた物と、
+   そのうち見込みの利益率 × 売れる見込みが要る利益率を超えていた回（ほかの条件は見ない）。同じ島×ターンに
+   2 回数えない
+4. entries: 民営の火力の参入（ターン・島・作り方）
+
+    python w254_dig.py --scenario plan --seed 1 --turns 500 --name w254dig-plan-s1
+
+simulate を --gate --out つきで回す。終了コードは出力ができていれば 0。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from typing import Any
+
+from hakoniwa_core import autoplan as ap
+from hakoniwa_core import facilities as fac
+from hakoniwa_core import simulate
+from hakoniwa_core.defs.kinds import is_variant
+from hakoniwa_core.economy.prices import construction_cost, initial_prices, unit_cost
+from hakoniwa_core.exploration import base_resources
+from hakoniwa_core.modules import firms as firms_mod
+from hakoniwa_core.trade import merchant
+from hakoniwa_core.trade import traders as trade_traders
+from hakoniwa_core.units import round_money
+
+SWITCH = "autoplan.power_cap_review"
+SHORT = 0.95  # 作れる量が買いたい量のこの割合に届かないターンを「足りない」と数える（測りの線 1 と同じ）
+FUELS = ("coal", "fuel")
+
+
+def _r(x: float | None, n: int = 3) -> float | None:
+    return None if x is None else round(float(x), n)
+
+
+def set_switch(raw: dict, path: str, value: Any) -> None:
+    """game.yaml の値を 1 つ替える。名前が無い・型が違えば止める。"""
+    keys = path.split(".")
+    d = raw
+    for k in keys[:-1]:
+        d = d[k]
+    if keys[-1] not in d:
+        raise KeyError(path)
+    if not isinstance(d[keys[-1]], type(value)):
+        raise TypeError(f"{path}: {d[keys[-1]]!r} → {value!r}")
+    d[keys[-1]] = value
+
+
+def take(argv: list[str], flag: str) -> tuple[str | None, list[str]]:
+    if flag not in argv:
+        return None, argv
+    i = argv.index(flag)
+    return argv[i + 1], argv[:i] + argv[i + 2 :]
+
+
+def main(argv: list[str]) -> int:
+    name, rest = take(argv, "--name")
+    if not name:
+        raise SystemExit("--name が要る")
+    out: dict[str, Any] = {
+        "args": rest,
+        "switch": [SWITCH, True],
+        "turns": 0,
+        "cells": 0,  # 市場経済の島×ターン
+        "rows": [],
+        "series": {},
+        "capped": {},
+        "entries": [],
+    }
+    entry = firms_mod.EntryExit
+    views: dict[int, dict] = {}  # 島 → そのターンの民営の参入の火力の見方
+    who: list[str | None] = [None]  # いま _try_enter の工場の回の中か
+    env_of: dict[int, tuple] = {}  # 島 → 参入の見込みを出す値（そのターン。初めて要った時に作る）
+    seen_capped: set[tuple] = set()
+    names: dict[int, tuple[str, str]] = {}  # 作り方の辞書の id → (施設, 作り方)
+
+    def market_economy(island) -> bool:
+        return island.regime.get("economy") == "market"
+
+    def record(island, good):
+        return next((m for m in island.markets if m.good == good), None)
+
+    def env(island, ctx) -> tuple:
+        got = env_of.get(island.id)
+        if got is not None and got[0] == ctx.turn:
+            return got[1]
+        defs, config = ctx.defs, ctx.config
+        settings = config.get("firms")
+        rates = firms_mod.freight_rates.facility_rates(island, defs, config)
+        value = (
+            firms_mod.average_prices(island, settings["price_turns"]),
+            island.economy.average_wage,
+            sum(rates.values()) // len(rates) if rates else 0,
+            entry._capacity(island, ctx),
+            entry._capacity(island, ctx, "inputs"),
+            entry._threshold(island, ctx),
+        )
+        env_of[island.id] = (ctx.turn, value)
+        return value
+
+    def estimate(island, ctx, kind, rname, prices) -> float:
+        """見込みの利益率（_try_enter と同じ式。設備投資補助は見ない）。"""
+        _, wage, typical, _, _, _ = env(island, ctx)
+        base = env(island, ctx)[0]
+        capital = round_money(construction_cost(ctx.defs, kind, base, wage))
+        return ctx.formula("entry_return")(island, ctx, kind, rname, prices, typical, capital)
+
+    def thermal_view(self, island, ctx) -> dict[str, dict]:
+        defs, config = ctx.defs, ctx.config
+        settings = config.get("firms")
+        power = config.get("power.good")
+        prices, wage, _, capacity, uses, need = env(island, ctx)
+        fin = island.economy.finance
+        shortages, demand = fin.get("shortages", {}), fin.get("demand", {})
+        busy = entry._pipeline(island, ctx)
+        supplied = entry._supplied(island, ctx)
+        coming = entry._coming(island, ctx)
+        on_sale = {g for g, h in fin.get("supply", {}).items() if any(h)}
+        want = list(demand.get(power, []))
+        rows: dict[str, dict] = {}
+        for kind, fdef in sorted(defs.facilities.items()):
+            for rname, recipe in sorted(fdef["recipes"].items()):
+                if is_variant(rname, recipe) or power not in recipe["outputs"]:
+                    continue
+                if not recipe.get("inputs"):
+                    continue  # 燃料を使う発電所だけ
+                row: dict[str, Any] = {"private": firms_mod.private_allowed(defs, island, kind)}
+                rows[f"{kind}:{rname}"] = row
+                if not row["private"]:
+                    continue
+                qty = recipe["outputs"][power]
+                cost = unit_cost(defs, config, kind, recipe, prices, wage)
+                fill = entry._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+                est = estimate(island, ctx, kind, rname, prices)
+                # 上限が見直しの値（この作り方の原価で）まで上がり、値段もそこまで上がったとしたら
+                raised = dict(prices)
+                goal = int(cost * settings["cost_ratio"] * ap.POWER_CAP_ROOM)
+                raised[power] = max(prices.get(power, 0), goal)
+                fill_cf = 0.0
+                if want:
+                    fill_cf = min(1.0, sum(want) / len(want) / (capacity.get(power, 0) + qty))
+                est_cf = estimate(island, ctx, kind, rname, raised)
+                materials = defs.facilities[kind]["construction"].get("materials", {})
+                own = set(fac.own_materials(defs, kind, rname))
+                site = self._site(island, ctx, kind, rname)
+                hist = list(shortages.get(power, []))
+                gap = settings["entry_gap"] * qty
+                row.update(
+                    problem=fac.recipe_problem(defs, island, kind, rname),
+                    busy=bool(busy & set(recipe["outputs"])),
+                    price=_r(prices.get(power, 0) / cost if cost else None),
+                    cost=cost,
+                    hits=sum(1 for x in hist if x >= gap),
+                    fill=_r(fill),
+                    est=_r(est, 4),
+                    need=_r(need, 4),
+                    missing=sorted(set(recipe["inputs"]) - supplied - coming),
+                    short=entry._inputs_short(recipe, shortages, settings),
+                    capped=orig_capped(island, ctx, recipe, capacity, uses, demand, {}),
+                    fill_cf=_r(fill_cf),
+                    est_cf=_r(est_cf, 4),
+                    materials=sorted(set(materials) - supplied - on_sale - own),
+                    site=site if isinstance(site, str) else "ok",
+                )
+        return rows
+
+    orig_capped = entry._inputs_capped
+    orig_try = entry._try_enter
+
+    def inputs_capped(island, ctx, recipe, capacity, uses, demand, expandable):
+        good = orig_capped(island, ctx, recipe, capacity, uses, demand, expandable)
+        key = names.get(id(recipe))
+        if good is not None and who[0] and key is not None:
+            once = (ctx.turn, island.id, key, good)
+            if once not in seen_capped:
+                seen_capped.add(once)
+                config = ctx.config
+                settings = config.get("firms")
+                prices, wage, _, cap, _, need = env(island, ctx)
+                shortages = island.economy.finance.get("shortages", {})
+                cost = unit_cost(ctx.defs, config, key[0], recipe, prices, wage)
+                fill = entry._fill(recipe, shortages, demand, cap, prices, cost, settings)
+                viable = fill > 0 and estimate(island, ctx, *key, prices) * fill > need
+                offers = merchant.offers(island, ctx.defs, config, ctx.turn)
+                source = (
+                    "imp"
+                    if good in trade_traders.imported(island, config)
+                    else "made"
+                    if good in entry._made(island, ctx)
+                    else "mer"
+                    if good in {g for g, _, _ in offers}
+                    else "other"
+                )
+                economy = island.regime.get("economy")
+                row = out["capped"].setdefault(
+                    f"{economy}|{key[0]}:{key[1]}|{good}|{source}", [0, 0]
+                )
+                row[0] += 1
+                row[1] += bool(viable)
+        return good
+
+    entry._inputs_capped = staticmethod(inputs_capped)
+
+    def try_enter(self, island, ctx, blocks, shops=None):
+        if shops is True:
+            return orig_try(self, island, ctx, blocks, shops)
+        power = ctx.config.get("power.good")
+        view = None
+        if market_economy(island):
+            old = views.get(island.id)
+            if old is None or old["turn"] != ctx.turn:
+                m = record(island, power)
+                if m is not None and m.demand > 0 and m.supply < m.demand * 0.97:
+                    view = {
+                        "turn": ctx.turn,
+                        "rows": thermal_view(self, island, ctx),
+                        "blocks": [],
+                    }
+                    views[island.id] = view
+            else:
+                view = old
+        count = len(blocks)
+        before = {f.id for f in island.facilities}
+        who[0] = "enter"
+        try:
+            entered = orig_try(self, island, ctx, blocks, shops)
+        finally:
+            who[0] = None
+        if view is not None:
+            for value, kind, reason, _ in blocks[count:]:
+                recipes = ctx.defs.facilities[kind]["recipes"].values()
+                if any(power in r["outputs"] for r in recipes):
+                    view["blocks"].append([kind, reason, _r(value, 4)])
+        if entered:
+            for f in island.facilities:
+                if f.id not in before and power in fac.recipe_of(ctx.defs, f)["outputs"]:
+                    economy = island.regime.get("economy")
+                    out["entries"].append([ctx.turn, island.id, economy, f.kind, f.recipe])
+        return entered
+
+    entry._try_enter = try_enter
+
+    original = simulate.load_game
+
+    def load_game(path=None):
+        game = original(path)
+        set_switch(game.config.raw, SWITCH, True)
+        defs, config = game.defs, game.config
+        power = config.get("power.good")
+        for kind, fdef in defs.facilities.items():
+            for rname, recipe in fdef["recipes"].items():
+                names[id(recipe)] = (kind, rname)
+        run = game.engine.run_turn
+
+        def cap_view(island, init: int) -> dict[str, Any]:
+            """標準の計画の上限の見直し（autoplan._power_cap_review）と同じ見方。"""
+            floor = int(init * ap.POWER_CAP)
+            cap = island.policy.price_cap.get(power)
+            seen = island.ext.get(ap.POWER_CAP_KEY)
+            cost = ap._thermal_cost(island, defs, config, power)
+            target = None
+            if cost is not None:
+                goal = int(cost * config.get("firms.cost_ratio") * ap.POWER_CAP_ROOM)
+                target = max(floor, goal)
+            if cap is None:
+                state = "none"
+            elif seen and cap == seen[1]:
+                state = "reviewed" if cap != floor else "floor"
+            else:
+                state = "floor" if cap == floor else "other"
+            return {
+                "state": state,
+                "cap": _r(cap / init if cap else None),
+                "seen": [seen[0], _r(seen[1] / init)] if seen else None,
+                "target": _r(target / init if target else None),
+                "short": bool(cap) and ap._short_at_cap(island, config, power, cap),
+                "site": ap._power_site(island, defs, power),
+            }
+
+        def plants(island) -> tuple[dict, dict, list]:
+            groups: dict[str, list] = {}  # 種類:作り方:持ち主 → [数, 全力, 傷みを引いた全力]
+            lost: dict[str, int] = {}  # 止まったわけ → 出なかった量（傷みを引いた全力 − 作った量）
+            sites: list = []
+            for f in island.facilities:
+                recipe = defs.facilities[f.kind]["recipes"].get(f.recipe, {})
+                if power not in recipe.get("outputs", {}):
+                    continue
+                if not f.built:
+                    sites.append(
+                        [
+                            f.owner,
+                            f.kind,
+                            f.recipe,
+                            f.progress,
+                            fac.total_progress(defs, f),
+                            int(f.ext.get("stalled_turns", 0) or 0),
+                        ]
+                    )
+                    continue
+                full = fac.outputs_of(defs, f).get(power, 0)
+                able = fac.scale(full, fac.equipment_cap(f))
+                made = fac.scale(full, f.operating_rate)
+                key = f"{f.kind}:{f.recipe}:{f.owner}"
+                row = groups.setdefault(key, [0, 0, 0])
+                row[0] += 1
+                row[1] += full
+                row[2] += able
+                gone = (
+                    "closing"
+                    if "closing" in f.economy
+                    else "foreclosed"
+                    if "foreclosed" in f.economy
+                    else f.status or "-"
+                )
+                if able > made:
+                    k = f"{f.kind}|{f.owner}|{gone}"
+                    lost[k] = lost.get(k, 0) + able - made
+            return groups, lost, sites
+
+        def fuels(island, turn: int) -> dict[str, dict]:
+            made = ap._made(island, defs)
+            imported = trade_traders.imported(island, config)
+            offered = {g for g, _, _ in merchant.offers(island, defs, config, turn)}
+            res = {}
+            for g in FUELS:
+                items = [
+                    it
+                    for f in trade_traders.traders_of(island, config)
+                    if (it := trade_traders.goods_of(f).get(g))
+                ]
+                m = record(island, g)
+                res[g] = {
+                    "made": g in made,
+                    "imp": g in imported,
+                    "mer": g in offered,
+                    "aim": sum(it.get("m", 0) or 0 for it in items),
+                    "held": sum((it.get("held") or [0])[0] or 0 for it in items),
+                    "why": sorted({str(it.get("why")) for it in items if it.get("why")})[:2],
+                    "mkt": None if m is None else [m.price, m.demand, m.supply, m.volume],
+                }
+            return res
+
+        def run_turn(world):
+            env_of.clear()
+            seen_capped.clear()
+            report = run(world)
+            out["turns"] += 1
+            turn = world.turn
+            for island in world.islands.values():
+                if not island.has_economy or not market_economy(island):
+                    continue
+                out["cells"] += 1
+                m = record(island, power)
+                if m is None or m.demand <= 0:
+                    continue
+                init = initial_prices(defs, config, base_resources(island)).get(power, 0)
+                if init <= 0:
+                    continue
+                cap = island.policy.price_cap.get(power)
+                price = _r(island.economy.prices.get(power, 0) / init)
+                out["series"].setdefault(str(island.id), []).append(
+                    [turn, m.demand, m.supply, m.volume, price, _r(cap / init if cap else 0)]
+                )
+                if m.supply >= m.demand * SHORT:
+                    continue
+                groups, lost, sites = plants(island)
+                view = views.get(island.id)
+                fresh = view is not None and view["turn"] == turn
+                block = island.economy.finance.get("entry_block") or {}
+                out["rows"].append(
+                    {
+                        "t": turn,
+                        "i": island.id,
+                        "q": [m.demand, m.supply, m.volume],
+                        "price": price,
+                        "cap": cap_view(island, init),
+                        "plants": groups,
+                        "lost": lost,
+                        "sites": sites,
+                        "fuel": fuels(island, turn),
+                        "entry": view["rows"] if fresh else None,
+                        "blocks": view["blocks"] if fresh else None,
+                        "top": [block.get("facility"), block.get("reason")],
+                    }
+                )
+            return report
+
+        game.engine.run_turn = run_turn
+        return game
+
+    simulate.load_game = load_game
+    code = simulate.main(rest + ["--gate", "--out", f"{name}.json"])
+    with open(f"{name}.dig.json", "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
+    wanted = [f"{name}.json", f"{name}.dig.json"]
+    print("simulate の戻り値", code, "足りない島×ターン", len(out["rows"]), "／", out["cells"])
+    # 受付は 0 以外を落ちとみて出力を取らないので、出力ができていれば 0 で終わる
+    return 0 if all(os.path.exists(w) for w in wanted) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
