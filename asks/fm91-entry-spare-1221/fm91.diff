@@ -1,0 +1,370 @@
+diff --git a/game.yaml b/game.yaml
+index 1328e7cd..07ac0e38 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -312,6 +312,12 @@ market:
+   # 売り切れた農場がそのマイナスを売れ行きに足して見込みが 0 未満になり、品不足なのに止まった（公開の世界の
+   # 島 2 の穀物 T221〜T226）。前の版でマイナスになった見込みは 0 に戻す
+   unmet_without_stockpile: true
++  # MK-54（W-355、既定は切）: 市場経済の島の飢えていない家計が、売りに出た量の取り分で止まって注文しなかった
++  # 好みの食料（加工食品・肉・魚など）を、ほかの層の使い残しで埋まらない分だけ買えなかった量に数え、売り手の
++  # 値上げ・売れ行きの見込み・品不足の合図に使う。切なら今までどおり取り分までしか数えず、食料が足りなくても
++  # 値段が上がらない（公開の世界の島 2 T308〜T319: 食品が売り切れても値段が動かず、食品工場の払える穀物の
++  # 値段も上がらないまま、穀物が買いたい量の 2 割前後足りなくても値段がほぼ動かなかった）
++  food_unmet_signal: false
+   household_priority: 8 # 家計の買い注文の優先順位（値幅の端で止まって割り当てるとき）
+   # 操業目標 = (売れ行きの見込み ＋ (見込み × inventory_turns − 在庫) × inventory_adjust) ÷ 全力の産出
+   sales_smoothing: 0.5  # 売れ行きの見込みを、前のターンに売れた量へ近づける割合
+@@ -814,6 +820,12 @@ firms:
+   shortage_turns: 3
+   entry_gap: 0.5        # 品切れと見る足りない量（新しい工場の全力の産出に対する割合）
+   cost_ratio: 1.2
++  # 今ある施設の使い残しの力を見る参入（FM-91。W-355 の残り。2026-12-21）: 入なら、今ある施設（国営も）が
++  # 新しい工場にも同じく当たるわけ（売れ行き・動き出す前・新しい工場の原料と電力が足りないか高い）で使い残した
++  # 力が、新しい工場の全力の entry_gap 倍以上のターンが直近 price_turns のうち shortage_turns 以上あれば、
++  # 値段の合図では建たず、品切れの合図は足りない量から使い残しを引いて見る（居抜きの買いも同じ）。現実の会社は、
++  # 今の工場が売れ行きか原料で半分止まっている市場に新しい工場を建てない。既定は切（測りの前）
++  entry_spare: false
+   # 撤退と倒産
+   # 作り方の見直し（フェーズ3-2）。作り方が複数ある民営の施設は、このターン数ごとに変動費の利益が一番大きい
+   # 作り方を選び、今より recipe_margin の割合以上大きければ替える（替えた次のターンは稼働率が半分）
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index f6db406b..9c864937 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -170,6 +170,10 @@ ENTRY_PLEDGE = "entry_pledge"
+ # 新しい会社の出資に足す組み立て [(企業の番号, 額)]（_finance が作り、_build と _buy_foreclosed が
+ # 引き出す）
+ ENTRY_POOL = "entry_pool"
++# economy.finance: 財 → 直近 firms.price_turns ターンの {わけ: 今ある施設の空いた力}（FM-91。
++# firms.entry_spare が入のときだけ書く）。わけは、だれにでも当たる物（売れ行き・動き出す前）が ""、
++# 原料と電力が足りない・高い物はその財の名前
++SPARE = "spare"
+ 
+ NOT_PRIVATE = (
+     "admin",
+@@ -556,6 +560,63 @@ class EntryExit(IslandStage):
+             for key in ("shortages", "demand"):
+                 history = finance.setdefault(key, {}).setdefault(good, [0])
+                 history[-1] += qty
++        if ctx.config.get("firms.entry_spare") and not is_planned(ctx.defs, island):
++            EntryExit._record_spare(island, ctx, keep)  # 計画経済の島は民営の参入がない（FM-91）
++
++    @staticmethod
++    def _record_spare(island: IslandState, ctx: StageContext, keep: int) -> None:
++        """財ごとの、今ある施設（国営も。工事中・閉鎖中・差し押さえ中を除く）が、新しく建つ施設にも
++        同じく当たるわけで使い残した力（FM-91）を、わけごとに直近 keep ターン残す。
++
++        使い残した力は、作り方の産出 × (設備の傷みで動ける割合 − 稼働率)。わけは施設の止まったわけ
++        （stops）で分ける: 売れ行きに合わせて作る量を下げた（target）と、工事が済んでまだ動いて
++        いない（starting）は、だれにでも当たるので ""。原料が品切れ（input）か高くて採算が合わない
++        （input_price）は、その原料の名前（電力も）。電力不足（power）は電力の名前。資金・賃金・人手・
++        技術者・設備の傷み・送電網につながっていない・災害など、その施設やその場所だけのわけは数えない
++        （新しい施設は新しい資金と設備で、人のいる場所に建つ）。"""
++        defs = ctx.defs
++        power = ctx.config.get("power.good")
++        spare: dict[str, dict[str, int]] = {}
++        for f in island.facilities:
++            if not f.built or is_stopped(f):
++                continue
++            head, tail = stops.split(f.status)
++            if head in (stops.TARGET, stops.STARTING):
++                key = ""
++            elif head in (stops.INPUT, stops.INPUT_PRICE) and tail:
++                key = tail
++            elif head == stops.POWER:
++                key = power
++            else:
++                continue
++            room = fac.equipment_cap(f) - f.operating_rate
++            if room <= 0:
++                continue
++            for good, qty in fac.recipe_of(defs, f).get("outputs", {}).items():
++                amount = fac.scale(qty, room)
++                if amount > 0:
++                    row = spare.setdefault(good, {})
++                    row[key] = row.get(key, 0) + amount
++        history = island.economy.finance.setdefault(SPARE, {})
++        for good in sorted(set(history) | set(spare)):
++            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
++
++    @staticmethod
++    def _spare_for(recipe: dict[str, Any], rows: list[dict[str, int]]) -> list[int]:
++        """記録したターンごとの、作り方 recipe の新しい施設にも当たる使い残しの力（FM-91）:
++        だれにでも当たるわけ（""）と、作り方の原料（なくても動く消耗品は除く）のわけの和。"""
++        optional = set(recipe.get("optional_inputs", ()))
++        keys = {""} | {g for g in recipe.get("inputs", {}) if g not in optional}
++        return [sum(q for k, q in row.items() if k in keys) for row in rows]
++
++    @staticmethod
++    def _spare(island: IslandState, ctx: StageContext) -> dict[str, list[dict[str, int]]] | None:
++        """参入と居抜きの買いで見る使い残しの力の記録（FM-91）。firms.entry_spare が切なら None
++        （前のまま見ない）。参入が見合う値段（entry_price）は、作り手がいても原料で止まって売りに
++        出ない財の値段を上げる先なので見ない。"""
++        if not ctx.config.get("firms.entry_spare"):
++            return None
++        return island.economy.finance.get(SPARE, {})
+ 
+     # --- 撤退 -------------------------------------------------------------------------
+ 
+@@ -1001,6 +1062,7 @@ class EntryExit(IslandStage):
+         typical = sum(rates.values()) // len(rates) if rates else 0
+         shortages = island.economy.finance.get("shortages", {})
+         demand = island.economy.finance.get("demand", {})
++        spare = self._spare(island, ctx)
+         capacity = self._capacity(island, ctx)
+         uses = self._capacity(island, ctx, "inputs")
+         busy = self._pipeline(island, ctx)
+@@ -1061,7 +1123,9 @@ class EntryExit(IslandStage):
+                         island, ctx, recipe, shortages, demand, capacity, prices, cost
+                     )
+                 else:
+-                    fill = self._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                    fill = self._fill(
++                        recipe, shortages, demand, capacity, prices, cost, settings, spare
++                    )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
+                 missing = sorted(
+@@ -1527,6 +1591,7 @@ class EntryExit(IslandStage):
+         prices: dict[str, int],
+         cost: int,
+         settings: dict[str, Any],
++        spare: dict[str, list[dict[str, int]]] | None = None,
+     ) -> float:
+         """新しい工場が売れると見込む割合（0 なら参入の合図がない）。
+ 
+@@ -1535,15 +1600,27 @@ class EntryExit(IslandStage):
+         なくて値段が前のままの財で、売れない工場が建たないように）。品切れが合図の財は、直近の足りない
+         量の平均を全力の産出で割った割合（1まで）だけ売れると見る（工事が重なったときだけの品不足で、
+         大きな工場が建たないように）。
++
++        spare（FM-91。firms.entry_spare が入のときの記録 SPARE）を渡すと、今ある施設が新しい工場
++        にも当たるわけ（_spare_for）で使い残した力を見る。使い残しが新しい工場の全力の
++        firms.entry_gap 倍以上のターンが firms.shortage_turns 以上あれば値段の合図を見ず（今の作り手
++        が作る量を増やせば足りる。新しい工場も同じわけで動けない）、品切れの合図はターンごとの足りない
++        量から使い残しを引いて見る。
+         """
+         best = 0.0
+         for g, qty in recipe["outputs"].items():
++            history = shortages.get(g, [])
++            gap = settings["entry_gap"] * qty
++            idle = [] if spare is None else EntryExit._spare_for(recipe, spare.get(g, []))
++            held = sum(1 for q in idle if q >= gap) >= settings["shortage_turns"]
+             wanted = demand.get(g, [])
+-            if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted:
++            if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted and not held:
+                 share = sum(wanted) / len(wanted) / (capacity.get(g, 0) + qty)
+                 best = max(best, min(1.0, share))
+-            history = shortages.get(g, [])
+-            gap = settings["entry_gap"] * qty
++            if idle and history:
++                # 記録の末尾をそろえる（入にしたばかりで使い残しの記録が短ければ、前は 0 とみる）
++                idle = ([0] * len(history) + idle)[-len(history) :]
++                history = [max(0, short - q) for short, q in zip(history, idle, strict=True)]
+             if sum(1 for short in history if short >= gap) >= settings["shortage_turns"]:
+                 best = max(best, min(1.0, sum(history) / len(history) / qty))
+         return best
+@@ -2612,6 +2689,7 @@ class EntryExit(IslandStage):
+         rates = freight_rates.facility_rates(island, defs, config)
+         shortages = island.economy.finance.get("shortages", {})
+         demand = island.economy.finance.get("demand", {})
++        spare = self._spare(island, ctx)
+         capacity = self._capacity(island, ctx)
+         supplied = self._supplied(island, ctx)
+         tax = island.policy.corporate_tax / BASIS
+@@ -2673,7 +2751,9 @@ class EntryExit(IslandStage):
+                         island, ctx, recipe, shortages, demand, capacity, prices, cost
+                     )
+                 else:
+-                    fill = self._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                    fill = self._fill(
++                        recipe, shortages, demand, capacity, prices, cost, settings, spare
++                    )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
+                 estimate = ctx.formula("entry_return")(
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 0c8b9a7c..170bac50 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -667,6 +667,35 @@ def food_orders(
+     return plan
+ 
+ 
++def food_unmet(
++    need: int,
++    caps: dict[str, int],
++    plan: dict[str, tuple[int, int]],
++    goods: Sequence[str],
++    menu: FoodMenu,
++    food_budget: int,
++    budget: int,
++) -> dict[str, int]:
++    """売りに出た量の取り分 caps で止まって注文しなかった好みの食料の量（MK-54・W-355）。
++
++    財 goods ごとに、その財だけ要る量 need いっぱい売りに出ていたとしたとき（ほかは今の取り分の
++    まま）に food_orders が出す注文の量から、今の注文 plan の量を引く（売りに出ていない食料の
++    買いたい量と同じ式。好みと予算で寄せる量なので、取り分が止めなければ 0）。
++    """
++    more: dict[str, int] = {}
++    if need <= 0:
++        return more
++    for good in goods:
++        enough = -(-need * QUANTITY_SCALE // menu.nutritions[good])
++        if caps.get(good, 0) >= enough:  # 取り分で止まることはない
++            continue
++        maybe = food_orders(need, {**caps, good: enough}, menu, food_budget, budget)
++        extra = maybe.get(good, (0, 0))[0] - plan.get(good, (0, 0))[0]
++        if extra > 0:
++            more[good] = extra
++    return more
++
++
+ def hungry_food_orders(
+     need: int,
+     shares: dict[str, int],
+@@ -890,6 +919,36 @@ def reprice_by_estimate_on(config: GameConfig) -> bool:
+     return bool(config.get("market").get("material_reprice_by_estimate", False))
+ 
+ 
++def food_unmet_signal_on(config: GameConfig) -> bool:
++    """市場経済の島の飢えていない家計が、売りに出た量で止まって注文しなかった好みの食料を、買えなかった
++    量に数える切り替え（MK-54・W-355、market.food_unmet_signal）。古い設定では切。"""
++    return bool(config.get("market").get("food_unmet_signal", False))
++
++
++# island.scratch: 家計が売りに出た量で止まって注文しなかった食料（MK-54）の、注文していれば付けた
++# 指値（財 → 指値）。売り手の値上げの上限（買えなかった買い手の一番高い指値）に足す
++FOOD_UNPLACED_LIMIT = "food_unplaced_limit"
++# island.scratch: 同じ財の、家計に残る売りの量のうちどの層も頼まなかった量（財 → 量。MK-54）。
++# 売れ残りがこの内なら、売り手みなが売り切れたとみる（held_back_buys_leftover）
++FOOD_UNPLACED_SPARE = "food_unplaced_spare"
++
++
++def held_back_buys_leftover(would: int | None, price: int, leftover: int, spare: int) -> bool:
++    """売り手みなの売れ残り leftover（希望価格が約定価格以下で売れ残った量の合計）を、取り分で
++    止まった家計が買ったとみて、売り切れとして希望価格を見直すか（MK-54・W-355、ネオンの見直し
++    #9567）。
++
++    取り分で止まった家計（注文していれば付けた指値 would）がいて、約定価格 price がその指値以下で、
++    売れ残りが、家計に残る売りの量のうちどの層も頼まなかった量 spare（層ごとの取り分の切り捨ての
++    端数と、その財を欲しがらなかった層の取り分）に収まるときだけ。止まった家計は spare より多く
++    欲しかったので、取り分がなければ売れ残りは全部売れていた。spare より多く売れ残ったら、取り分
++    では説明できない余りなので、どの売り手も売れたとみない（前は買えなかった量までを施設の番号の
++    若い順に売れたとみたので、同じ指値の売り手の間で値上げが偏りえた）。約定価格が指値より高ければ、
++    止まった家計はその値段では買わないので、売れたとみない。
++    """
++    return would is not None and would >= price and 0 < leftover <= spare
++
++
+ # island.scratch: 市場の記録を残したときの、財ごとの (記録の需要, 記録の約定量, 本当の買えなかった量
+ # ＝需要 − 国の倉庫の買い足しと燃料の備えの買いを除いた約定量)。market.unmet_without_stockpile
+ UNMET = "unmet_demand"
+@@ -3535,6 +3594,12 @@ class Market(IslandStage):
+             if tag is not None:  # 上限に使った値札（1-C の見張り）
+                 island.stats[f"market.{g}.hungry_tag"] = tag
+         hungry_menu = replace(menu, limits={g: c for g, (c, _) in ceilings.items()})
++        # MK-54（W-355）: 市場経済の島で、飢えていない層が売りに出た量の取り分で止まって注文しな
++        # かった好みの食料（財 → 量）と、層が注文した食料の合計（飢えた層の段も含む）
++        food_signal = desire is None and food_unmet_signal_on(config)
++        on_sale = [g for g in foods if offered.get(g, 0) > 0]
++        food_more: dict[str, int] = {}
++        food_ordered: dict[str, int] = {}
+         for layer in sorted(island.economy.households):
+             payer = Payer(household(layer))
+             # 品物に付く小売りの代金（回7）を先に取り分け、残りで品物とサービスを買う
+@@ -3630,6 +3695,15 @@ class Market(IslandStage):
+             else:
+                 tiers = []
+                 plan = food_orders(need, caps, layer_menu, food_budget, budget)
++                if food_signal:
++                    more = food_unmet(need, caps, plan, on_sale, layer_menu, food_budget, budget)
++                    for good, qty in more.items():
++                        food_more[good] = food_more.get(good, 0) + qty
++            if food_signal:
++                for good, qty in [(g, q) for g, (q, _) in plan.items()] + [
++                    (g, q) for g, q, _ in tiers
++                ]:
++                    food_ordered[good] = food_ordered.get(good, 0) + qty
+             wish = need
+             if hungry and desire is None and layer == GENERAL:
+                 # 食べ物が買えずに畑に戻った働き手とその家族（modules/employment の back_to_fields）
+@@ -3797,8 +3871,42 @@ class Market(IslandStage):
+                     self._household_buy(
+                         island, books_by_good, good, qty, limit, rate, tax, layer, priority
+                     )
++        if food_signal:
++            self._food_unplaced(island, menu, food_more, food_ordered, left_for_households)
+         self._housing_orders(island, ctx, books_by_good, rate, offered)
+ 
++    @staticmethod
++    def _food_unplaced(
++        island: IslandState,
++        menu: FoodMenu,
++        more: dict[str, int],
++        ordered: dict[str, int],
++        left: dict[str, int],
++    ) -> None:
++        """飢えていない層が取り分で止まって注文しなかった好みの食料 more のうち、家計に残る売りの量
++        left のほかの層の使い残しで埋まらない分を、買えなかった量（scratch["unplaced"]）に足す
++        （MK-54・W-355）。
++
++        家計は売りに出た量の取り分までしか食料を注文せず、残りをほかの食料（多くは安い主食の穀物）に
++        回すので、加工食品や肉が足りなくても買えなかった量が 0 のまま、売り手は値上げしなかった。
++        値段が上がらないと、食品工場の払える原料の値段（産出物の値段で決まる）も上がらず、穀物が
++        足りないときに工場だけが買えずに止まった（公開の世界の島 2、T308〜T319）。消費財の上限で
++        ほかの物に回した分と同じく、買えなかった量として値段の見直し・売れ行きの見込み・品不足の
++        合図に数える。注文していれば付けた指値（値幅の上端）は、売り手の値上げの上限に足し、ほかの層
++        の使い残しの量は、売れ残りを売れたとみるかの見極め（held_back_buys_leftover）に残す。"""
++        unplaced = island.scratch.setdefault("unplaced", {})
++        limits = island.scratch.setdefault(FOOD_UNPLACED_LIMIT, {})
++        spares = island.scratch.setdefault(FOOD_UNPLACED_SPARE, {})
++        for good, qty in sorted(more.items()):
++            spare = max(0, left.get(good, 0) - ordered.get(good, 0))
++            extra = qty - spare
++            if extra <= 0:
++                continue
++            unplaced[good] = unplaced.get(good, 0) + extra
++            limits[good] = max(limits.get(good, 0), menu.limits[good])
++            spares[good] = spare
++            island.stats[f"market.{good}.food_unmet"] = extra
++
+     def _service_buys(
+         self,
+         island: IslandState,
+@@ -6341,6 +6449,11 @@ class Market(IslandStage):
+                     party.kind == MERCHANT and auction.buy_limit(order, result.high) < result.price
+                 )
+             ]
++            # 取り分で止まって注文しなかった家計（MK-54）: 注文していれば付けた指値を値上げの上限に
++            # 足す（売れ残りを売れたとみるかは、売り手ごとの売れ残りを数えてから決める）
++            would = island.scratch.get(FOOD_UNPLACED_LIMIT, {}).get(good)
++            if would is not None and extra > 0:
++                unfilled.append(would)
+             ceiling = max(unfilled) if unfilled else None
+             low, high = auction.band(island.economy.prices.get(good, 1), width)
+             # 売りに出した量、売れた量、希望価格が約定価格より高くて売れなかった量。持ち越せずに
+@@ -6381,11 +6494,21 @@ class Market(IslandStage):
+                 f = island.facility(fid)
+                 assert f is not None
+                 f.economy.setdefault("late_sales", {})[good] = entry
++            # MK-54: 売れ残りが、取り分で止まった家計が買えた分（ほかの層の使い残し）の内なら、
++            # 売り手みなが売り切れたとみる（施設の番号で一部の売り手だけを売れたとみない）
++            absorb = held_back_buys_leftover(
++                would,
++                result.price,
++                sum(max(0, o - d - p) for o, d, p in sold.values()),
++                island.scratch.get(FOOD_UNPLACED_SPARE, {}).get(good, 0),
++            )
+             for fid, entry in sorted(sold.items()):
+-                offered, done, _ = entry
++                offered, done, priced_out = entry
+                 f = island.facility(fid)
+                 assert f is not None
+                 f.economy.setdefault("sales", {})[good] = entry
++                if absorb:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
++                    done = max(done, offered - priced_out)
+                 asks = f.economy.setdefault("ask", {})
+                 before = asks.get(good, result.price)
+                 expected = f.economy.get("expected", {}).get(good, 0)
