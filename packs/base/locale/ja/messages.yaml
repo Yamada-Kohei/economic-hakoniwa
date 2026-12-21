@@ -220,6 +220,7 @@ reason_bloc_no_application: "その国からの加盟の申し込みはありま
 reason_bloc_not_member: "その貿易圏に加盟していません"
 reason_bloc_currency: "決済の通貨は加盟国の通貨から選んでください"
 reason_bloc_rep_active: "代表の国はまだ遊んでいます（引き継げるのは代表が休んでいるときだけです）"
+reason_bloc_rep_active_unowned: "代表の国はまだ遊んでいます（引き継げるのは、代表が休止中か持ち主のいない国のときだけです）"
 reason_bloc_not_rep: "その貿易圏の代表ではありません"
 reason_embargo: "その国とは禁輸しています（どちらかの国が止めています）"
 reason_aid_money: "送るお金が足りません"
