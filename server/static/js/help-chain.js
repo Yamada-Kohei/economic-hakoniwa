@@ -14,7 +14,7 @@ const COLHEAD=['原料','一次加工','加工','組み立て','完成品','使�
 const colOf={}; COLS.forEach((c,i)=>c.forEach(g=>colOf[g]=i));
 
 // 線: 施設の作り方の「使う物 → 作る物」
-const isExtra=r=>r.id==='automated'||r.grade>0;
+const isExtra=r=>r.auto||r.grade>0; // auto: 電子機器で自動化した作り方（アルミ版の自動化も。MI-70）
 const EDGES=new Map();
 const has=(list,g)=>list.some(x=>x[0]===g);
 for(const f of F){
@@ -26,7 +26,7 @@ for(const f of F){
     const ins=new Set(all.flatMap(r=>r.in.map(x=>x[0])));
     for(const i of ins){
       const solid=base.length>0&&base.every(r=>has(r.in,i));
-      const onlyAuto=all.filter(r=>has(r.in,i)).every(r=>r.id==='automated');
+      const onlyAuto=all.filter(r=>has(r.in,i)).every(r=>r.auto);
       const k=i+'>'+o;
       const e=EDGES.get(k)||{i,o,solid:false,auto:true,via:new Set()};
       e.solid=e.solid||solid; e.auto=e.auto&&onlyAuto; e.via.add(f.n);

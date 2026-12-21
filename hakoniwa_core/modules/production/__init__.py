@@ -39,7 +39,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, lots, nature, stock, stops
 from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import ELECTRONICS, OPTIONAL_RECIPES
+from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
 from hakoniwa_core.economy import (
     Payer,
     banks,
@@ -58,6 +58,7 @@ from hakoniwa_core.economy import (
     payer_of,
     power_fuel,
     productivity,
+    recycling,
     stocks,
 )
 from hakoniwa_core.economy import plan as planning
@@ -187,6 +188,9 @@ class Production(IslandStage):
         produced: dict[str, int] = {}
         # 施設が使った投入財（電力を除く。産業の鎖の画面。フェーズ3-2）
         used_up: dict[str, int] = {}
+        # 鉄くずと都市鉱山（FM-88）: 電子機器を使う作り方で使い終えた電子機器と、回収業者が集めた量
+        recycle = recycling.enabled(config)
+        spent_electronics = 0
         for run in runs:
             f, rate, cause = run.f, run.rate, run.cause
             if f.id in served and served[f.id] < rate:
@@ -214,6 +218,8 @@ class Production(IslandStage):
                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
                     used = stock.take(f.stock, good, fac.scale(need, rate))
                     used_up[good] = used_up.get(good, 0) + used
+                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
+                        spent_electronics += used
                     if not public:
                         books.stock_moved(island, f.id, good, -used)
             out_rate = ctx.formula("output_rate")(island, f, rate, ctx)
@@ -226,6 +232,8 @@ class Production(IslandStage):
                 amount = fac.scale(qty, out_rate)
                 # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
                 produced[good] = produced.get(good, 0) + amount
+                if recycle and recycling.is_yard(defs, f):
+                    recycling.collect(island, good, amount)  # 集めた分を都市鉱山から引く
                 if good != power:
                     # 1 つずつ数える財は作りかけを持ち越し、仕上がった 1 単位ずつ在庫に入れる
                     # （MK-52）
@@ -233,6 +241,8 @@ class Production(IslandStage):
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
                     books.stock_moved(island, f.id, good, amount)
             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
+        if spent_electronics > 0:
+            recycling.discard(island, config, {ELECTRONICS: spent_electronics})
         for good, amount in sorted(produced.items()):
             island.stats[f"production.{good}"] = from_milli(amount)
         for good, amount in sorted(used_up.items()):
@@ -256,13 +266,17 @@ class Production(IslandStage):
 
     @staticmethod
     def _fall_back(island: IslandState, f: Facility, ctx: StageContext) -> None:
-        """電子機器を使う作り方（automated・digital。MI-43）で、電子機器が手元にないまま
-        automation.grace_turns ターンたったら、基本の作り方に戻す。国営は市場の見直しで戻らず、
-        人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが遅い。
+        """電子機器を使う作り方（automated・digital・アルミ版の自動化。MI-43・MI-70）で、電子機器が
+        手元にないまま automation.grace_turns ターンたったら、基本の作り方に戻す。国営は市場の見直し
+        で戻らず、人手を減らしたまま電子機器が買えずに止まる。民営の見直しは平均の値段で見るので戻りが
+        遅い。戻す先は自動化する前の作り方（作り方の automates。アルミ版の自動化はアルミ版へ）で、
+        学校と大学の digital は default。
 
         猶予の数え始めは、作り方を替えたターンと工事が終わったターンの遅い方。建てた時点で
         この作り方になっている施設は替えた記録がないので、完成したターンから数える（Q.1007）。"""
-        if f.recipe not in OPTIONAL_RECIPES or not f.built:
+        fdef = ctx.defs.facilities[f.kind]
+        recipe = fdef["recipes"].get(f.recipe, {})
+        if (f.recipe not in OPTIONAL_RECIPES and AUTOMATES not in recipe) or not f.built:
             return
         never = -(10**9)
         started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
@@ -270,8 +284,7 @@ class Production(IslandStage):
             return
         if stock.total(f.stock, ELECTRONICS) > 0:
             return
-        fdef = ctx.defs.facilities[f.kind]
-        base = fdef.get("automation", {}).get("from", "default")
+        base = recipe.get(AUTOMATES) or fdef.get("automation", {}).get("from", "default")
         fac.switch_recipe(ctx.defs, f, base if base in fdef["recipes"] else "default", ctx.turn)
         island.log.append(
             LogEntry(
@@ -311,6 +324,25 @@ class Production(IslandStage):
             whole = contracts.full(ctx.defs, ctx.config, f)
             done = f.economy.get(contracts.DELIVERED, 0)
             rate = min(rate, done * fac.FULL // whole if whole > 0 else 0)
+        if cargo is None and recycling.enabled(ctx.config) and recycling.is_yard(ctx.defs, f):
+            # 回収業者は手の届くくず（都市鉱山 × recycling.reach を島の業者で分けた分）までしか
+            # 動けない。それで雇う人数を縛ったときだけ、止まったわけを scrap にする（売れ行きや
+            # 原料で縛ったときは、ふだんのわけ。FM-88）。縛った人数は、雇用の段で縛った人数
+            # （recycling.held_crew）と、この段の手の届く分の人数の少ないほう。雇用の段と生産の段の
+            # 間に都市鉱山が増えたり（トラックと重機の廃車）、この段の初めに生産性を計算し直したり
+            # して手の届く分がずれても、労働者不足と取り違えない（ネオンの見直し #9589）
+            limits = []
+            reach = recycling.share(island, ctx.defs, ctx.config, f)
+            if reach < fac.FULL:
+                rate = min(rate, reach)
+                crew = fac.scale(fac.workers_of(ctx.defs, f), reach)
+                if crew < fac.labor_demand(ctx.defs, f, ctx.turn, power):
+                    limits.append(crew)
+            held = recycling.held_crew(island, f)
+            if held is not None:
+                limits.append(held)
+            if limits:
+                cargo, few = min(limits), stops.SCRAP
         if cargo is not None and f.workers >= cargo:
             # 港・商社は扱う荷に、小さい銀行は預金と融資に合わせて少なく雇う（定義の人数に足りなく
             # ても労働者不足ではない）
