@@ -92,6 +92,7 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
+from hakoniwa_core.trade import is_shipping, ships
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import money_of, part, to_basis
 
@@ -186,8 +187,10 @@ class Accounts(IslandStage):
     @staticmethod
     def _book_inventory(island: IslandState, ctx: StageContext) -> dict[int, int]:
         """施設ごとの損益の在庫の増減（原価法・低価法。作る物は1単位の原価とそのターンの値段の
-        安い方、仕入れた物はそのターンの値段）。"""
+        安い方、仕入れた物はそのターンの値段）。海運業の船は、海運業が払う一番高い値段まで（FX-110。
+        島の値段がまだ高いうちに、上限の値段で造船所から届いた船の差は、もうけに数えない）。"""
         prices = island.economy.prices
+        ship = ctx.config.get("trade.ship_good")
         rates: dict[int, int] | None = None
         out = {}
         for f in island.facilities:
@@ -212,6 +215,8 @@ class Accounts(IslandStage):
                     )
                     if cost > 0:
                         price = min(price, cost)
+                elif good == ship and f is not None and is_shipping(ctx.config, f):
+                    price = ships.ship_value(island, ctx.defs, ctx.config, price)
                 value += money_of(price, qty)
             out[facility] = value
         return out

@@ -9,11 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from hakoniwa_core.economy import books, retail, start
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.economy import retail, start
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
+from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.trade import check
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.trade import money as fxmoney
@@ -186,6 +187,20 @@ def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base
     island.economy.prices[ship] = usual
     assert usual < top
     assert orders.place(island, defs, config, f, turn) > 0
+
+
+def test_a_ship_delivered_at_the_limit_is_no_paper_profit(game, capped, base):  # noqa: F811
+    """島の値段がまだ高いうちに、上限の値段で造船所から届いた船。値段の差は海運業のもうけに数えない
+    （届いた月に税と配当が掛からない）。造船所の側と、ほかの施設の数え方は変わらない。"""
+    world, island, f, yard = _setup(game, base)
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    island.economy.prices[ship] = 20 * ships.abroad_price(island, defs, config)
+    orders.place(island, defs, config, f, world.turn + 1)
+    (order,) = yard.economy[orders.ORDERS]
+    books.stock_moved(island, f.id, ship, order["qty"])
+    booked = Accounts._book_inventory(island, context(game))
+    assert booked[f.id] == money_of(order["price"], order["qty"])
 
 
 def test_expected_payment_and_new_ships_are_valued_at_the_limit(game, capped, traded):  # noqa: F811
