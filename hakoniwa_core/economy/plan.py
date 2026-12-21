@@ -224,12 +224,14 @@ def rules(island: IslandState, config: GameConfig) -> tuple[float, list[str]]:
 
 def solve_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
     """原価（原価＋1割）を今の平均賃金で解き直して残す。島で作れない財は、前の原価（まだなければ
-    公定価格）に平均賃金の伸びを掛ける。"""
+    公定価格）に平均賃金の伸びを掛ける。前の原価のない、定義に後から加わった財は、島の値段（段
+    upgrade の add_missing_prices が置いた、初めの値段 × 物価の倍率）を前の原価の代わりにする。"""
     state = state_of(island)
     wage = island.economy.average_wage or config.get("labor.initial_wage")
     before = state.get("wage") or wage
     old = state.get("costs") or state.get("prices", {})
-    fixed = {g: max(1, round_money(p * wage / before)) for g, p in old.items()}
+    fixed = {g: p for g, p in island.economy.prices.items() if p > 0}
+    fixed.update((g, max(1, round_money(p * wage / before))) for g, p in old.items())
     solved = cost_prices(defs, config, base_resources(island), wage, fixed)
     state["costs"] = {g: int(solved[g]) for g in sorted(defs.goods) if solved.get(g)}
     state["wage"] = wage
@@ -355,9 +357,10 @@ def _fix_held_retail(island: IslandState, config: GameConfig) -> None:
 
 def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> dict[str, int]:
     """市場の段の初め: 確かめのターンなら原価を解き直して幅を超えた財を改め、公定価格を基準の
-    値段にする。原価をまだ解いていなければ（計画経済に移ったターンと、前の版の島）解く。移った
-    ばかりの島は卸の値段を今の原価に、前の版の島は二重の値段に移し、物価の指数の前の値段を小売に
-    つなぎ直す（PL-60）。"""
+    値段にする。原価をまだ解いていなければ（計画経済に移ったターンと、前の版の島）解く。定義に
+    後から加わった財（前からの世界で切り替えを入にしたときなど）は、次の確かめを待たずに原価から
+    始める（ほかの財の値段は変えない）。移ったばかりの島は卸の値段を今の原価に、前の版の島は二重の
+    値段に移し、物価の指数の前の値段を小売につなぎ直す（PL-60）。"""
     if not is_planned(island, defs):
         return {}
     state = state_of(island)
@@ -365,8 +368,9 @@ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> d
         start(island, config, turn)
     if turn >= state.get("review", 0):
         review(island, defs, config, turn)
-    elif "costs" not in state:
-        solve_costs(island, defs, config)
+    elif not defs.goods.keys() <= state.get("costs", {}).keys():
+        for good, cost in solve_costs(island, defs, config).items():
+            state["prices"].setdefault(good, cost)
     if state.pop(FRESH, False):
         manual = state.get("manual", {})
         for good, cost in state["costs"].items():

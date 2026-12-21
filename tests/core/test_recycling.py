@@ -22,19 +22,23 @@ from hakoniwa_core.dates import TURNS_PER_YEAR, world_calendar
 from hakoniwa_core.defs import load_defs
 from hakoniwa_core.defs.kinds import AUTOMATED, ELECTRONICS, is_recycled
 from hakoniwa_core.economy import equipment, needs, recycling, trucks
+from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.economy.start import init_facility
+from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.game import Game
 from hakoniwa_core.modules import build_registry, construction
 from hakoniwa_core.modules.employment import Employment
 from hakoniwa_core.modules.infrastructure import machines
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state import OWNER_PRIVATE, Facility
+from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import ship_exit, ships
 from hakoniwa_core.turn import Engine
 from tests.core.test_balance_round4 import _ctx_of
 from tests.core.test_rules import add, home, make_island, run, with_economy
 from tests.core.test_rules import game as base_game  # noqa: F401  （試験の部品を使い回す）
+from tests.core.test_trade import run as run_world
 
 IRON = "iron_scrap"
 
@@ -200,6 +204,32 @@ def test_island_prices_count_only_what_the_resources_can_make(off, recycle):
     before = initial_prices(off.defs, off.config, oil)
     on = initial_prices(recycle.defs, recycle.config, oil)
     assert {good: on[good] for good in before} == before
+
+
+def test_planned_islands_price_scrap_when_an_old_world_is_switched_on(off, recycle):
+    """切で動いてきた世界を入にすると、計画経済の島の公定価格に、その最初のターンから鉄くず・銅くずが
+    原価で入り、ほかの財の公定価格は変わらない（ネオンの見直し #9701。前は次の確かめまで入らな
+    かった）。燃料を作れず、くずの原価を解けない島でも、確かめで作る施設のない財の値段
+    （market.initial_prices.default）に落ちない。"""
+    defs, config = recycle.defs, recycle.config
+    world = generate_world(1, 6, off.config, off.defs)
+    run_world(off, world, 2)
+    planned = [i for i in world.islands.values() if planning.is_planned(i, off.defs)]
+    makes_fuel = {"fuel" in fac.producible_goods(defs, base_resources(i)) for i in planned}
+    assert makes_fuel == {True, False}  # 原価を解ける島と、解けない島
+    before = {i.id: dict(planning.official(i)) for i in planned}
+    assert all(IRON not in prices for prices in before.values())
+    run_world(recycle, world, 1)
+    first = initial_prices(defs, config)
+    for island in planned:
+        prices = planning.official(island)
+        assert world.turn < planning.state_of(island)["review"]  # 確かめのターンはまだ
+        assert {good: prices[good] for good in before[island.id]} == before[island.id]
+        for good in (IRON, "copper_scrap"):
+            assert prices[good] == island.economy.prices[good]
+            assert prices[good] == pytest.approx(first[good], rel=0.2)
+        planning.review(island, defs, config, world.turn)
+        assert planning.official(island)[IRON] == pytest.approx(first[IRON], rel=0.2)
 
 
 def test_the_standard_plan_builds_no_yard_and_no_furnace(recycle):
