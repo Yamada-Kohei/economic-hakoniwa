@@ -1,0 +1,59 @@
+{
+ "name": "w359-gdp-why-1222",
+ "commit": "5e03b78bc92beb0fa23524a97104f548e83ae112",
+ "pool": "any",
+ "files": [
+  "gdp_why.py",
+  "landed_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w359w-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w359w-off-full-plan-s4"
+   ],
+   "summary": [
+    "w359w-off-full-plan-s4.json",
+    "w359w-off-full-plan-s4.w359.json",
+    "w359w-off-full-plan-s4.gdpwhy.json"
+   ],
+   "large": [
+    "w359w-off-full-plan-s4.series.json"
+   ]
+  },
+  {
+   "name": "w359w-on-full-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w359w-on-full-plan-s4"
+   ],
+   "summary": [
+    "w359w-on-full-plan-s4.json",
+    "w359w-on-full-plan-s4.w359.json",
+    "w359w-on-full-plan-s4.gdpwhy.json"
+   ],
+   "large": [
+    "w359w-on-full-plan-s4.series.json"
+   ]
+  }
+ ]
+}
