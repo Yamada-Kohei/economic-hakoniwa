@@ -362,7 +362,7 @@ def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
     island_id, good, target = found
     cap = max(1, target // 4)
     world.islands[island_id].policy.export_caps = {good: cap}
-    sent, held = [], []
+    sent, held = [], [_export_cargo(game, world.islands[island_id], good)]
 
     def each(w):
         sent.append(
@@ -380,7 +380,12 @@ def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
 
     run_checked(game, world, 6, each)
     assert max(sent) <= cap
-    assert max(held) <= cap
+    # 圏で売る前に持っていた荷（残った荷とそのターンに売った荷）は、上限か、前からの荷まで。
+    # 上限を超えて買い足すことはない
+    assert all(
+        now + sold <= max(cap, before)
+        for before, now, sold in zip(held, held[1:], sent, strict=False)
+    )
     for f in traders.traders_of(world.islands[island_id], game.config):
         assert traders.goods_of(f).get(good, {}).get("x", 0) <= cap
 

@@ -1,4 +1,4 @@
-"""商社の荷の値打ちは、売れるまで買った値段で数える（FX-106。trade.cargo_at_cost。既定は切）。
+"""商社の荷の値打ちは、売れるまで買った値段で数える（FX-106。trade.cargo_at_cost。既定は入）。
 
 公開世界の掲示板 t/25 #164（エンガラ共和国）: 島の値段が圏の約 18 倍の輸送船を圏で買った月に、海の
 上の荷を島の値段で在庫に数えたので、GDP が 9.1 億から 25.2 億に跳ね、商社のもうけと法人税も増えた。
@@ -42,7 +42,10 @@ ONE = 1000  # 1 単位
 
 @pytest.fixture
 def switches(game, monkeypatch):  # noqa: F811
-    """切り替えを入れ替える（既定はどちらも切）。"""
+    """切り替えを入れ替える（既定はどちらも入）。荷の数え方だけを見るため、船の値段の上げ止め（FX-110）は
+    切にする（入だと、船の荷を島の値段で数える所が上限の値段になる）。"""
+    carrier = game.config.raw["trade"]["foreign_carrier"]
+    monkeypatch.setitem(carrier, "caps_ship_price", False)
 
     def put(gdp: bool = False, profit: bool = False) -> None:
         settings = game.config.raw["trade"]["cargo_at_cost"]
@@ -177,9 +180,13 @@ def quiet(game, base):  # noqa: F811
 # --- 買った月と売れた月 -----------------------------------------------------------------
 
 
-def test_switches_are_off_and_cargo_is_valued_at_the_island_price(game, traded):  # noqa: F811
-    """既定は切。買った月に、まだ売れていない差益が GDP ともうけと法人税に入る（今までの形）。"""
-    assert game.config.get("trade.cargo_at_cost") == {"gdp": False, "profit": False}
+def test_both_switches_are_on_by_default(game):  # noqa: F811
+    assert game.config.get("trade.cargo_at_cost") == {"gdp": True, "profit": True}
+
+
+def test_cargo_is_valued_at_the_island_price_when_switched_off(game, traded, switches):  # noqa: F811
+    """切なら、買った月に、まだ売れていない差益が GDP ともうけと法人税に入る（12-22 までの形）。"""
+    switches(False, False)
     scene = Scene(game, traded[0])
     scene.buyer.economy.prices[SHIP] = HOME_PRICE
     base = Scene(game, traded[0])

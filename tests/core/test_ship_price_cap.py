@@ -52,8 +52,8 @@ def _price(game, island):  # noqa: F811
     return island.economy.prices[game.config.get("trade.ship_good")]
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.foreign_carrier.caps_ship_price") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.foreign_carrier.caps_ship_price") is True
 
 
 def test_the_price_abroad_is_the_starting_price_times_the_price_level(game, traded):  # noqa: F811
@@ -295,9 +295,12 @@ def test_a_yard_without_workers_still_counts_wages(game, capped, base):  # noqa:
     assert orders._cost(island, defs, config, yard, turn) == usual
 
 
-def test_a_ship_is_worth_no_more_than_the_limit_in_the_books(game, capped, base):  # noqa: F811
+def test_a_ship_is_worth_no_more_than_the_limit_in_the_books(game, capped, base, monkeypatch):  # noqa: F811
     """島の値段がまだ高いうちに、上限の値段で造船所から届いた船。値段の差は海運業のもうけにも GDP
-    にも数えない（届いた月に税と配当が掛からない）。商社が圏で買った船も、造船所の作った船も同じ。"""
+    にも数えない（届いた月に税と配当が掛からない）。商社が圏で買った船も、造船所の作った船も同じ
+    （商社の船は、荷を買った値段で数える FX-106 が切のときの形。入なら荷の帳簿の値で数える）。"""
+    for name in ("gdp", "profit"):
+        monkeypatch.setitem(game.config.raw["trade"]["cargo_at_cost"], name, False)
     world, island, f, yard = _setup(game, base)
     config, defs = game.config, game.defs
     ship = config.get("trade.ship_good")

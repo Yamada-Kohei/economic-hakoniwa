@@ -84,11 +84,15 @@ def ready(game, base, switch, refused, profit=10**9):  # noqa: F811
 def test_owners_put_new_capital_into_a_firm_whose_site_ran_dry(game, base, switch, refused):  # noqa: F811
     island, ctx, f, number, rec, need = ready(game, base, switch, refused)
     held, owners = shares.held(rec, OWNERS_NAME), ledger.money(island, OWNERS_NAME)
+    rest = [facility_entity(x.id) for x in island.facilities if x is not f]
+    before = sum(ledger.money(island, e) for e in rest)
     run(island, ctx)
     # 資本家階級が足りない分を企業に払い込み、企業が施設に出資する。新しい株は額面で資本家階級に付く
     assert ledger.money(island, facility_entity(f.id)) == need
     assert ledger.money(island, co.entity(number)) == 0
-    assert ledger.money(island, OWNERS_NAME) == owners - need
+    # 同じ段で、手元の尽きたほかの施設（商社など）にも出すことがあるので、その分を除いて比べる
+    others = sum(ledger.money(island, e) for e in rest) - before
+    assert ledger.money(island, OWNERS_NAME) == owners - need - others
     par = game.config.get("stocks.par")
     assert shares.held(rec, OWNERS_NAME) == held + max(1, need // par)
     assert shares.problems(island) == []
