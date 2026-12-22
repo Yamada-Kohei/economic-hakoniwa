@@ -39,7 +39,7 @@
 | OV-28 | 更新が走っている間は、命令の列の書き換えを受け付けない（409 | 決定 | tests/server/test_turns.py |
 | OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項… | 決定 | tests/core/test_orders.py、tests/server/test_bad_input.py |
 | OV-27 | 登録は誰でもできる | 決定 | tests/server/test_web.py |
-| OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `ord`… | 決定 | tests/server/test_help_start.py、tests/server/test_order_queue.py |
+| OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `ord`… | 決定 | tests/server/test_help_start.py、tests/server/test_mcp_summary_size.py、tests/server/test_order_queue.py |
 | OV-31 | 1 回に作るお金と、物価の指数と、物価に合わせて決める値段には、大きさの限りを置く | 決定 | tests/core/test_money_limits.py |
 
 ## [2 島と町と人口](02-population.md)
@@ -716,7 +716,7 @@
 | UI-37 | 表示名は統計の正式な言い方にそろえる（労働力人口・就業者・完全失業率・自給農家・従業者、労働者階… | 決定 | tests/server/test_map_popover_pies_wording.py |
 | UI-38 | 国の公開ページ（`/islands/<番号>/country/`、JSON API `GET /`… | 決定（4-1 ③） | tests/server/test_country.py |
 | UI-39 | 国ごとの紀年は表示だけで、世界の暦（ターン）は変わらない | 決定（4-1 ③） | tests/server/test_country.py |
-| UI-40 | 放置された国（命令が途絶えた国）は、自動で休止にも無人にもしない | 決定（4-1 ③） | tests/server/test_country.py |
+| UI-40 | 放置された国（命令が途絶えた国）は、自動で休止にも無人にもしない | 決定（4-1 ③） | tests/server/test_admin_rows.py、tests/server/test_country.py |
 | UI-41 | 世界の近況（`/news/`、JSON API `GET /api/news?page=`、MC… | 決定（4-1 ③） | tests/server/test_news_awards.py |
 | UI-42 | 賞は記録を持たず、そのつどターンログと統計から数える（巻き戻せば賞も巻き戻る） | 決定（4-1 ③） | tests/server/test_news_awards.py |
 | UI-43 | 記念碑は命令 `build`（`facility` に `monument_…` | 決定（4-1 ④） | tests/server/test_monuments.py |
