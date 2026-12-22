@@ -5,7 +5,7 @@
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
 import { mountCharts } from "./common.js";
-import { currencyNumber, fillBlocCurrencies } from "./contract-currency.js";
+import { currencyNumber, fillBlocCurrencies, showCurrencyReset } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
 // 入力欄の名前ごとの値の形（ほかは文字）
@@ -102,5 +102,8 @@ document.addEventListener("input", (e) => {
 const proposal = document.querySelector('form[data-order="propose_contract"]');
 if (proposal) {
   proposal.elements.partner.addEventListener("change", () => fillBlocCurrencies(proposal));
+  for (const name of ["currency_of", "price"]) { // 通貨か値段を入れ直したら、戻したという注意は消す
+    proposal.elements[name].addEventListener("input", () => showCurrencyReset(proposal, false));
+  }
   fillBlocCurrencies(proposal);
 }

@@ -21,6 +21,7 @@ from tests.server.test_trade import _trading_world
 pytestmark = pytest.mark.django_db
 
 HINT = "相手の国と同じ貿易圏に入っていれば"
+RESET = 'data-text="この国との契約では前の決済通貨を選べないので、自国の通貨に戻しました。'
 NOTE = "今の貿易圏の様子では選べない"
 
 
@@ -78,10 +79,13 @@ def _notes(client, island, kind, payload) -> list[str]:
 
 def test_partners_list_the_currencies_that_can_be_chosen(client, islands, switch):
     own, issuer, partner = islands
+    url = f"/api/islands/{own.id}/trade"
     switch(False)
+    assert "contract_bloc_currency" not in client.get(url).json()
     for row in _partners(client, own).values():
         assert set(row) == {"id", "name", "currency_name"}  # 切なら今のまま
     switch(True)
+    assert client.get(url).json()["contract_bloc_currency"] is True
     rows = _partners(client, own)
     expected = {
         "currency": issuer.id,
@@ -160,6 +164,13 @@ def test_orders_warn_about_a_currency_that_cannot_be_chosen(client, islands, swi
     for kind, payload in orders:
         [note] = _notes(client, own, kind, payload)
         assert issuer.names["currency"] in note, kind
+    # 1 本の条約に契約の条項がいくつかあれば、選べない通貨を全部、重ねずに並べる
+    fourth = m.Island.objects.create(
+        world=w, name="四つ目の国", wx=9, wy=9, size=32, names={"currency": "ソル"}
+    )
+    clauses = [_clause(own, c) for c in (issuer, partner, fourth, issuer)]
+    [note] = _notes(client, own, "propose_treaty", {"partner": partner.id, "clauses": clauses})
+    assert f"（{issuer.names['currency']}・ソル）" in note
     # どちらかの国の通貨はいつも選べる。切なら、今までどおり何も言わない
     assert _notes(client, own, "propose_contract", _contract(partner, partner)) == []
     switch(False)
@@ -172,10 +183,10 @@ def test_the_proposal_form_offers_the_currencies(client, islands, switch):
     page = f"/islands/{own.id}/trade/"
     switch(False)
     html = client.get(page).content.decode()
-    assert "data-currencies-of" not in html and HINT not in html
+    assert "data-currencies-of" not in html and HINT not in html and RESET not in html
     switch(True)
     html = client.get(page).content.decode()
-    assert html.count("data-currencies-of") == 1 and HINT in html
+    assert html.count("data-currencies-of") == 1 and HINT in html and RESET in html
     name = issuer.names["currency"]
     choices = html.split(f'<template data-currencies-of="{partner.id}">')[1].split("</template>")[0]
     assert f'<option value="{issuer.id}" data-bloc>{name}（北の圏の決済通貨）</option>' == choices

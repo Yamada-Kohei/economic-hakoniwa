@@ -237,17 +237,18 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
 
 def _lost_currency(ctx: Context, c: dict[str, Any]) -> Verdict | None:
     """契約（条約の契約の条項も）の通貨が、申し込みの後に選べなくなっていたら断る（圏を抜けた・
-    決済通貨が替わった。FX-112）。受けても条件を変えて返しても命令が失敗し、返事のないまま流れて
-    しまうため。まだ選べるなら None。"""
+    決済通貨が替わった・切り替えが切に戻った。FX-112）。受けても条件を変えて返しても命令が失敗し、
+    返事のないまま流れてしまうため。まだ選べるなら None。"""
     from hakoniwa_core.trade import contracts
 
     settled = contracts.settled_blocs(ctx.world, ctx.config)
     if contracts.currency_reason(c["currency"], c["seller"], c["buyer"], settled) is None:
         return None
-    return Verdict(
-        DECLINE,
-        gettext("この契約の通貨は、今の貿易圏の様子ではもう選べないため、お受けできません"),
-    )
+    if settled is None:  # 切り替えが切
+        reason = gettext("この契約の通貨は、今の決まりではもう選べないため、お受けできません")
+    else:
+        reason = gettext("この契約の通貨は、今の貿易圏の様子ではもう選べないため、お受けできません")
+    return Verdict(DECLINE, reason)
 
 
 def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Proposal]:

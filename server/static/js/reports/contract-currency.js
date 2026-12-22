@@ -4,7 +4,8 @@
 /**
  * 通貨の欄 currency_of に、選んだ相手との契約で選べる貿易圏の決済通貨を並べ直す。選びは、サーバーが
  * 相手ごとに <template data-currencies-of="国の番号"> で渡す（切り替えが切なら無く、欄は変わらない）。
- * 選んでいた通貨が新しい相手では選べなければ、自国の通貨に戻す。
+ * 選んでいた決済通貨が新しい相手では選べなければ、自国の通貨に戻して、そのことを知らせる（前の通貨の
+ * つもりで入れた値段のまま申し込まないように）。
  */
 export function fillBlocCurrencies(form) {
   const select = form.elements.currency_of;
@@ -14,7 +15,15 @@ export function fillBlocCurrencies(form) {
   const found = form.querySelector(`template[data-currencies-of="${partner}"]`);
   if (found) select.append(found.content.cloneNode(true));
   select.value = chosen;
-  if (select.selectedIndex < 0) select.value = "self";
+  const lost = select.selectedIndex < 0;
+  if (lost) select.value = "self";
+  showCurrencyReset(form, lost);
+}
+
+/** 通貨を自国の通貨に戻したという注意を、出すか消す（文はサーバーが data-text で渡す）。 */
+export function showCurrencyReset(form, shown) {
+  const note = form.querySelector(".currency-reset");
+  if (note) note.textContent = shown ? note.dataset.text : "";
 }
 
 /** 通貨の欄の値から、命令に書く通貨（国の番号）。自国の通貨なら undefined（省くとこちらの通貨）。 */

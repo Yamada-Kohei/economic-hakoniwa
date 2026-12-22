@@ -106,10 +106,15 @@ def _missing(world: WorldState, c: dict[str, Any]) -> bool:
     return any(c[key] not in world.islands for key in ("seller", "buyer", "currency"))
 
 
+def _effective(world: WorldState, c: dict[str, Any], turn: int) -> bool:
+    """turn に履行する契約か。当事者か通貨を発行した国の島が消えた契約は履行せず、ターンの終わりに
+    終える（close）。"""
+    return running(c, turn) and not _missing(world, c)
+
+
 def active(world: WorldState, turn: int) -> list[dict[str, Any]]:
-    """このターンに履行する契約（番号の順）。当事者か通貨を発行した国の島が消えた契約は履行せず、
-    ターンの終わりに終える（close）。"""
-    return [c for c in contracts(world) if running(c, turn) and not _missing(world, c)]
+    """このターンに履行する契約（番号の順）。"""
+    return [c for c in contracts(world) if _effective(world, c, turn)]
 
 
 def of_island(world: WorldState, island_id: int) -> list[dict[str, Any]]:
@@ -494,14 +499,14 @@ def _changed_terms(change: dict[str, Any], turn: int) -> dict[str, Any]:
 def next_turn_terms(world: WorldState, c: dict[str, Any], turn: int) -> dict[str, Any] | None:
     """契約 c が次のターン（turn + 1）にも効くなら、そのときの条件（このターンに受けた条件の変更は
     ターンの終わりの close で効くので、先に当てた写し。受けた変更がなければ c そのもの）。効かない
-    （このターンで終わる・申し込みのまま・終わった）なら None。留守を預かる政府の返事（FX-100）が、
-    受ける契約（次のターンから効く）と重なる契約と払いを数えるのに使う。"""
+    （このターンで終わる・申し込みのまま・終わった・国の島が消えた）なら None。留守を預かる政府の
+    返事（FX-100）が、受ける契約（次のターンから効く）と重なる契約と払いを数えるのに使う。"""
     if c["state"] == ACTIVE and _changeable(c):
         for ch in changes(world):
             if ch["contract"] == c["id"] and ch.get("accepted") is not None:
                 c = {**c, **_changed_terms(ch, turn)}
                 break
-    return c if running(c, turn + 1) else None
+    return c if _effective(world, c, turn + 1) else None
 
 
 def _apply_change(
@@ -607,7 +612,9 @@ def close(world: WorldState, turn: int) -> None:
         contract = find(world, ch["contract"])
         kept = [x for x in changes(world) if x["id"] != ch["id"]]
         world_state(world)["contract_changes"] = kept
-        if contract is not None and contract["state"] == ACTIVE and _changeable(contract):
+        if contract is None or _missing(world, contract):
+            continue  # 国の島が消えた契約は、この後で終える
+        if contract["state"] == ACTIVE and _changeable(contract):
             _apply_change(world, contract, ch, turn)
     # 受けられなかった変更の申し込みは 12 ターンか契約の終わりで消す（FX-70）
     live = {c["id"] for c in contracts(world) if c["state"] == ACTIVE}

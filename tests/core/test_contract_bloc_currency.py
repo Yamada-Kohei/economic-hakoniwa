@@ -282,12 +282,18 @@ def test_leaving_the_bloc_before_the_reply(game, world, on):
 
 
 def test_turning_the_switch_off_keeps_signed_contracts(game, world, monkeypatch):
+    """入から切に戻すと、結んだ契約はそのまま届き、返事待ちの契約と条約は受けられなくなる。NPC
+    ユーザーは、貿易圏のせいにしないわけを添えて断る。"""
     raw = game.config.raw["trade"]
     monkeypatch.setitem(raw, "contract_bloc_currency", True)
     running, waiting = signed(game, world), proposed(game, world)
+    assert turn(game, world, {SELLER: [treaty(clause(world))]}) == {}
+    [t] = treaties.treaties(world)
     monkeypatch.setitem(raw, "contract_bloc_currency", False)
-    assert turn(game, world, {BUYER: [accept(waiting)]}) == {BUYER: [OLD]}
-    assert waiting["state"] == contracts.PROPOSED
+    answer = [kind for kind, p in npc_replies(game, world) if "今の決まりでは" in p["note"]]
+    assert answer == ["cancel_contract", "refuse_treaty"]
+    assert turn(game, world, {BUYER: [accept(waiting), sign(t)]}) == {BUYER: [OLD, OLD]}
+    assert waiting["state"] == contracts.PROPOSED and t["state"] == treaties.PROPOSED
     assert running["currency"] == ISSUER
     delivers(game, world, running)
 
@@ -435,6 +441,40 @@ def test_a_treaty_is_fulfilled_when_the_issuer_leaves_the_world(game, world, on)
     assert t["violations"] == []
 
 
+def test_what_was_under_way_when_the_issuer_leaves_the_world(game, world, on):
+    """海の上の荷はそのまま届く。返事待ちの条約は署名できない。同じターンに受けた条件の変更は、
+    「変えた」と「終わった」が続けて出ないよう、効かせずに契約を終える。終わる契約は、次のターンにも
+    効く契約（留守を預かる政府が重なりと払いを数える）に入らない。"""
+    second_bloc(world, SELLER, BUYER)
+    c = signed(game, world, currency=OTHER)
+    change = {"contract": c["id"], "turns": 30}
+    orders = [treaty(clause(world, OTHER)), ("propose_contract_change", change)]
+    assert turn(game, world, {SELLER: orders}) == {}
+    [t] = treaties.treaties(world)
+    [ch] = contracts.changes(world)
+    [cargo] = [s for s in world_state(world)["shipments"] if s["kind"] == "contract"]
+    assert cargo["ref"] == c["id"]
+    buyer = world.islands[BUYER]
+    assert contracts.accept_change(world, buyer, ch, world.turn + 1) is None
+    assert contracts.next_turn_terms(world, c, world.turn + 1)["turns"] == 30
+
+    del world.islands[OTHER]
+    assert contracts.next_turn_terms(world, c, world.turn + 1) is None
+    settled = contracts.settled_blocs(world, game.config)
+    assert treaties.sign(world, game.config, buyer, t, world.turn + 1, settled) == NEW
+    contracts.close(world, world.turn + 1)
+    assert c["state"] == contracts.ENDED and c["turns"] == 12
+    assert contracts.changes(world) == []
+    for island in (world.islands[SELLER], buyer):
+        kinds = [e.kind for e in island.log if e.kind in ("contract_changed", "contract_ended")]
+        assert kinds == ["contract_ended"]
+    world.turn = cargo["arrive"] - 1
+    before = stock.total(buyer.warehouse, GOOD)
+    trade_stage._Round(world, _context(game, world))._unload()
+    assert stock.total(buyer.warehouse, GOOD) == before + c["qty"]
+    assert cargo not in world_state(world)["shipments"]
+
+
 # --- 条約の契約の条項 -------------------------------------------------------------------------
 
 
@@ -555,3 +595,27 @@ def test_npc_users_answer_and_the_answer_goes_through(game, world, on):
     assert turn(game, world, {BUYER: answer}) == {}
     assert late["state"] == contracts.ENDED and "もう選べない" in late["notes"][-1]["text"]
     assert t["state"] == treaties.REFUSED
+
+
+@pytest.mark.parametrize("side", ["buy", "sell"])
+def test_npc_users_take_a_good_offer_in_the_settlement_currency(game, world, on, side):
+    """値段の見合う申し込みなら、NPC ユーザーは決済通貨のまま受ける（買い手なら払いの 3 か月分の決済
+    通貨を持っているとき、売り手なら余りがあるとき）。次のターンから届く。"""
+    npc = world.islands[BUYER]  # side は NPC ユーザーから見た向き
+    c = proposed(game, world, side="buy" if side == "sell" else "sell", quantity=1)
+    ref = npc.economy.prices[GOOD]
+    c["price"] = fxrates.to_foreign(npc, ISSUER, ref)
+    npc.markets = [r for r in npc.markets if r.good != GOOD]
+    if side == "buy":
+        npc.markets.append(MarketRecord(GOOD, ref, 6_000, 20_000, 6_000))
+        due = 3 * money_of(c["price"], c["qty"])
+        fxmoney.transfer(world, ISSUER, (ISSUER, ledger.CB), (BUYER, ledger.CB), due, "trade")
+        ledger.pay(npc, ledger.CB, ledger.GOV, fxrates.to_own(npc, ISSUER, due), "trade")
+    else:
+        npc.markets.append(MarketRecord(GOOD, ref, 20_000, 20_000, 60_000))
+        stock.add(npc.warehouse, GOOD, 50 * QUANTITY_SCALE, world.turn, game.defs.goods)
+    kind, payload = npc_replies(game, world)[0]
+    assert (kind, payload["contract"]) == ("accept_contract", c["id"])
+    assert turn(game, world, {BUYER: [(kind, payload)]}) == {}
+    assert c["state"] == contracts.ACTIVE and c["currency"] == ISSUER
+    delivers(game, world, c)

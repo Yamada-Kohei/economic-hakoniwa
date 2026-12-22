@@ -73,20 +73,24 @@ def _agreed_currencies(island, kind: str, payload: dict[str, Any]) -> list[tuple
 
 
 def _currency_notes(island, kind: str, payload: dict[str, Any]) -> list[str]:
-    """契約の通貨が、今の貿易圏の様子では選べないとき（FX-112）の注意。貿易圏の決済通貨を選べる
-    切り替えが切なら出さない。"""
+    """契約の通貨が、今の貿易圏の様子では選べないとき（FX-112）の注意（条約の契約の条項がいくつか
+    あれば、選べない通貨を全部）。貿易圏の決済通貨を選べる切り替えが切なら出さない。"""
     if not get_game().config.get("trade.contract_bloc_currency"):
         return []
-    for currency, a, b in _agreed_currencies(island, kind, payload):
-        if isinstance(currency, int) and not trade.currency_allowed(island.world, currency, a, b):
-            return [
-                gettext(
-                    "契約の通貨（{currency}）は、今の貿易圏の様子では選べないので、このままでは命令は"
-                    "断られます。選べるのは、どちらかの国の通貨か、両方の国が入っている貿易圏の"
-                    "決済通貨です。"
-                ).format(currency=display.currency_name(currency))
-            ]
-    return []
+    refused = {  # 通貨の番号（並びは条項の順、重なりなし）
+        currency: None
+        for currency, a, b in _agreed_currencies(island, kind, payload)
+        if isinstance(currency, int) and not trade.currency_allowed(island.world, currency, a, b)
+    }
+    if not refused:
+        return []
+    return [
+        gettext(
+            "契約の通貨（{currency}）は、今の貿易圏の様子では選べないので、このままでは命令は"
+            "断られます。選べるのは、どちらかの国の通貨か、両方の国が入っている貿易圏の"
+            "決済通貨です。"
+        ).format(currency=gettext("・").join(display.currency_name(c) for c in refused))
+    ]
 
 
 def _own_ships(state, config) -> int:

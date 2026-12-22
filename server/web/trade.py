@@ -257,19 +257,19 @@ def trading_islands(world: m.World) -> dict[int, IslandState]:
 
 
 def add_bloc_currencies(
-    partners: list[dict[str, Any]],
-    island_id: int,
-    rows: list[dict[str, Any]],
-    islands: dict[int, dict[str, Any]],
+    data: dict[str, Any], rows: list[dict[str, Any]], islands: dict[int, dict[str, Any]]
 ) -> None:
-    """契約の相手 partners ごとに、どちらの国の通貨でもなくて契約の通貨に選べる物 currencies を足す
-    （島 island_id と相手の両方が入っている貿易圏 rows の決済通貨。番号は命令の currency に書く。
-    FX-112）。選べるかは命令と同じ関数で見る。切り替えが切なら何も足さない。"""
+    """契約の相手 data["partners"] ごとに、どちらの国の通貨でもなくて契約の通貨に選べる物 currencies
+    を足す（島と相手の両方が入っている貿易圏 rows の決済通貨。番号は命令の currency に書く。
+    FX-112）。選べるかは命令と同じ関数で見る。切り替えが切なら何も足さない（入なら、その印
+    contract_bloc_currency も足す）。"""
     if not get_game().config.get("trade.contract_bloc_currency"):
         return
-    settled = contract_states.settlements(rows, {island_id, *(p["id"] for p in partners)})
+    data["contract_bloc_currency"] = True
+    own, partners = data["island"], data["partners"]
+    settled = contract_states.settlements(rows, {own, *(p["id"] for p in partners)})
     for partner in partners:
-        pair = (island_id, partner["id"])
+        pair = (own, partner["id"])
         partner["currencies"] = [
             {
                 "currency": currency,
@@ -515,7 +515,7 @@ def trade_data(
         for i in trading_islands(world)
         if i != island.id
     ]
-    add_bloc_currencies(data["partners"], island.id, state["blocs"], islands)
+    add_bloc_currencies(data, state["blocs"], islands)
     defs = get_game().defs
     allowed = set(contract_goods(defs))
     data["goods"] = [
