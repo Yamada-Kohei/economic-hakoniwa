@@ -1906,7 +1906,7 @@ class EntryExit(IslandStage):
             for g, extra in self._extra_outputs(defs, f, upper, step).items():
                 unsold = extra - max(0, min(extra, room.get(g, 0)))
                 value = money_of(prices.get(g, 0), unsold)
-                gain -= value - part(value, rate)
+                gain -= value - freight_rates.fee(value, rate, g)
         worn = sum(
             money_of(prices.get(g, 0), q) * equipment.wear_rate(config, g)
             for g, q in step["materials"].items()

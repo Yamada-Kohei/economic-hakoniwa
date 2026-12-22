@@ -93,6 +93,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
+from hakoniwa_core.economy.freight import on as freight_on
 from hakoniwa_core.economy.households import SUPPORT, add_income, consumption
 from hakoniwa_core.economy.prices import (
     SITE_USUAL,
@@ -413,8 +414,12 @@ def _lowest_ask(ctx, island: IslandState, order: Order, party: Party, good: str)
     if f is None:
         return order.limit
     wage = f.economy.get("wage", 0)
+    rate = party.freight
+    if freight_rates.by_weight(ctx.config):
+        # 注文の率は売る物だけの率。費用に入れる原料の運賃は、原料ごとの率を持つ施設の率で数える
+        rate = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
     floor = subsidized_floor(
-        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, party.freight, ctx.turn
+        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, rate, ctx.turn
     )
     if floor <= 0:
         return order.limit
@@ -529,6 +534,13 @@ def curve_cost(orders: list[tuple[int, int]], freight: int, tax: int) -> int:
         total += qty
         most = max(most, gross_cost(limit, total, freight, tax))
     return most
+
+
+def curves_cost(
+    curves: Mapping[str, list[tuple[int, int]]], freight: int, taxes: Mapping[str, int]
+) -> int:
+    """財ごとの段の注文（財 → 段）の、払う額の上限（curve_cost）の合計。"""
+    return sum(curve_cost(t, freight_on(freight, g), taxes[g]) for g, t in curves.items())
 
 
 def food_split(
@@ -649,7 +661,10 @@ def upgrade_cap(cheap: dict[str, int], best: dict[str, int], menu: FoodMenu, bud
         return sum(money_of(menu.unit[g], q) for g, q in basket.items())
 
     def at_limit(basket: dict[str, int]) -> int:
-        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
+        return sum(
+            gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
+            for g, q in basket.items()
+        )
 
     low_u, high_u = at_unit(cheap), at_unit(best)
     low_l, high_l = at_limit(cheap), at_limit(best)
@@ -705,7 +720,7 @@ class FoodMenu:
     qualities: dict[str, float]
     unit: dict[str, int]  # 1単位の見込みの値段（運賃と税を含む）
     limits: dict[str, int]  # 指値（値幅の上端）
-    rate: int  # 運賃の率
+    rate: int  # 運賃の率（財の率は freight_on で取る）
     tax: dict[str, int]  # 財ごとの消費税の率（計画経済の島は小売 ÷ 卸 − 1。PL-60）
     elasticity: float  # 好みの献立の値段への反応 e（household.food_elasticity）
     prefs: dict[str, float] = field(default_factory=dict)  # 好みの重み a（food_prefs）
@@ -747,7 +762,9 @@ def food_orders(
         good = max(amounts, key=lambda g: (amounts[g], g))
         amounts[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
     plan = {g: (q, menu.limits[g]) for g, q in sorted(amounts.items())}
-    cost = sum(gross_cost(lim, q, menu.rate, menu.tax[g]) for g, (q, lim) in plan.items())
+    cost = sum(
+        gross_cost(lim, q, freight_on(menu.rate, g), menu.tax[g]) for g, (q, lim) in plan.items()
+    )
     if cost > budget and cost > 0:
         plan = {g: (q * budget // cost, lim) for g, (q, lim) in plan.items()}
     return plan
@@ -823,7 +840,10 @@ def hungry_food_orders(
     basket = hungry_basket(need, shares, offered, menu)
     if within_budget:
         basket = cheaper_hungry_basket(need, basket, shares, offered, menu, budget)
-    whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
+    whole = sum(
+        gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
+        for g, q in basket.items()
+    )
     if not basket or whole <= 0:
         return []
     orders: list[tuple[str, int, int]] = []
@@ -945,7 +965,10 @@ def cheaper_hungry_basket(
         return sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in items.items())
 
     def at_limit(items: dict[str, int]) -> int:
-        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in items.items())
+        return sum(
+            gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
+            for g, q in items.items()
+        )
 
     high = at_limit(basket)
     if not basket or high <= budget:
@@ -996,10 +1019,15 @@ def _hungry_cost(orders: list[tuple[str, int, int]], menu: FoodMenu) -> int:
     by_good: dict[str, list[tuple[int, int]]] = {}
     for good, qty, limit in orders:
         by_good.setdefault(good, []).append((qty, limit))
-    return sum(
-        curve_cost(sorted(t, key=lambda o: -o[1]), menu.rate, menu.tax[g])
-        for g, t in by_good.items()
-    )
+    curves = {g: sorted(t, key=lambda o: -o[1]) for g, t in by_good.items()}
+    return curves_cost(curves, menu.rate, menu.tax)
+
+
+def _compared_price(price: int, tax: int, freight: int) -> float:
+    """家計が食料の献立を選ぶ時に比べる 1 単位の値段: 値段 ×（1 + 税 + 運賃）。税も運賃も卸の値段に
+    掛けて足す（実際の払い gross_cost と同じ。税に運賃を掛けると、価格の補助が付いた主食では運賃が
+    軽く、取引税の高い食料では重く見える）。"""
+    return price * (BASIS + tax + freight) / BASIS
 
 
 def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
@@ -1026,11 +1054,12 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     taxes = planning.rates(island, config, defs.goods)
     dual = planning.is_dual(island)
     width = to_basis(config.get("market.band"))
-    rate = island.economy.freight.get("household", 0)
+    rates = {g: freight_rates.last_household(island, g) for g in foods}
     nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
     qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
+    by_weight = freight_rates.by_weight(config)
     values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
-        g: (prices[g] * (BASIS + taxes[g]) / BASIS if dual else prices[g])
+        g: _compared_price(prices[g], taxes[g] if dual else 0, rates[g] if by_weight else 0)
         / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
         for g in foods
     }
@@ -1042,7 +1071,7 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
         caps = {g: int(recorded.get(g, 0)) for g in foods}
     cheap = food_cheapest(need, values, costs, nutritions, caps)
     return sum(
-        gross_cost(auction.band(prices[g], width)[1], q, rate, taxes[g])
+        gross_cost(auction.band(prices[g], width)[1], q, rates[g], taxes[g])
         for g, q in sorted(cheap.items())
     )
 
@@ -1540,9 +1569,10 @@ def input_cost(
     total = 0
     for good, qty in needs:
         usual, _ = Market._bid(ctx, f, good, prices, rate, good in official, subsidy)
-        limit = net_limit(usual, rate, 0)
+        freight = freight_on(rate, good)
+        limit = net_limit(usual, freight, 0)
         if limit > 0:
-            total += gross_cost(limit, qty, rate, 0)
+            total += gross_cost(limit, qty, freight, 0)
     return total
 
 
@@ -1591,7 +1621,7 @@ class SiteFunds:
                 sites = [s for s in self.island.facilities if not s.built]
                 self.rates = freight_rates.rates_of(self.island, defs, config, sites)
             limit = material_limit(self.island, config, good, width)
-            amount += gross_cost(limit, buy, self.rates.get(f.id, 0), 0)
+            amount += gross_cost(limit, buy, freight_on(self.rates.get(f.id, 0), good), 0)
         return amount
 
     def repairs(self) -> int:
@@ -1633,7 +1663,7 @@ class Market(IslandStage):
         island.scratch[retail.UNRETAILED] = (services.good_of(config), retail.good_of(config))
         rates = freight_rates.facility_rates(island, defs, config)
         hh_rate = island.scratch["freight_household"]
-        island.economy.freight["household"] = hh_rate  # 次のターンの公共事業の資材の見積もりに使う
+        freight_rates.keep_household(island, hh_rate)  # 次のターンの公共事業の資材の見積もりに使う
         self._switch_recipes(island, ctx)
         for f in island.facilities:
             f.economy.pop("fuel_restock_short", None)
@@ -2633,7 +2663,7 @@ class Market(IslandStage):
             if not state:
                 # 民営は、次のターンの支払いの見込みを残したお金で直す（直して返済が遅れない）。
                 # 企業の施設は、足りない分を企業の預金から回す（回7）
-                cost = sum(gross_cost(lim, q, rate, 0) for q, lim in plan.values())
+                cost = self._plan_cost(plan, rate, 0)
                 need = cost + next_payments(island, defs, config, f)
                 companies.draw(island, f, need - funds.available(island, payer))
                 spare = funds.available(island, payer) - next_payments(island, defs, config, f)
@@ -2643,19 +2673,28 @@ class Market(IslandStage):
             else:
                 priority = fac.priority_of(defs, config, f)
             for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
-                party = Party(REPAIR, facility_entity(f.id), payer, rate, 0, f)
+                freight = freight_on(rate, good)
+                party = Party(REPAIR, facility_entity(f.id), payer, freight, 0, f)
                 party.estimate = limit == material_limit(island, config, good, width)
-                party.reserved = gross_cost(limit, qty, rate, 0)
+                party.reserved = gross_cost(limit, qty, freight, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
                 claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
 
     @staticmethod
+    def _plan_cost(plan: dict[str, tuple[int, int]], freight: int, tax: int) -> int:
+        """plan（財 →（量, 指値））の注文が指値で約定したときに払う額の合計（運賃と税を含む）。"""
+        return sum(
+            gross_cost(limit, qty, freight_on(freight, good), tax)
+            for good, (qty, limit) in plan.items()
+        )
+
+    @classmethod
     def _afford_within(
-        plan: dict[str, tuple[int, int]], money: int, freight: int
+        cls, plan: dict[str, tuple[int, int]], money: int, freight: int
     ) -> dict[str, tuple[int, int]]:
         """plan の注文を、どの財も同じ割合で減らして money に収める。"""
-        cost = sum(gross_cost(limit, qty, freight, 0) for qty, limit in plan.values())
+        cost = cls._plan_cost(plan, freight, 0)
         if cost <= money:
             return plan
         out = {}
@@ -2893,7 +2932,7 @@ class Market(IslandStage):
             rate = rates.get(f.id, 0)
             payer = payer_of(defs, config, f)
             name = facility_entity(f.id)
-            seller = Party(FACILITY, name, Payer(entity_of(config, f), payer.item), rate, 0, f)
+            owner = Payer(entity_of(config, f), payer.item)
             subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
             for good in sorted(recipe["outputs"]):
                 if good == power:
@@ -2915,7 +2954,8 @@ class Market(IslandStage):
                 )
                 variable = 0
                 cut_ask = None
-                regular_seller = seller
+                freight = freight_on(rate, good)
+                seller = regular_seller = Party(FACILITY, name, owner, freight, 0, f)
                 if markdown:
                     variable = unit_floor(
                         defs,
@@ -2939,11 +2979,11 @@ class Market(IslandStage):
                     # 店の付け値（MK-42）: 持ち越せない小売りも値段なしで出さず、変動費に上乗せして
                     # 売りに出す（国営の店も。上限は運賃込みで屋台の値段 × retail.posted_cap、
                     # 変動費は下回らない）。混合経済の値段の上限と下限はその後に効かせる
-                    posted = retail.posted_price(island, config, f, floor, stall, rate)
+                    posted = retail.posted_price(island, config, f, floor, stall, freight)
                     f.economy.setdefault("ask", {})[good] = posted
                     _, high = auction.band(prices.get(good, 1), width, caps.get(good))
                     limit = floored_limit(
-                        posted if cut_ask is None else cut_ask, variable, rate, high
+                        posted if cut_ask is None else cut_ask, variable, freight, high
                     )
                     if floors.get(good):
                         limit = max(limit, floors[good])
@@ -2956,7 +2996,9 @@ class Market(IslandStage):
                     low, high = auction.band(
                         prices.get(good, 1), width, caps.get(good) if good not in official else None
                     )
-                    limit = floored_limit(ask if cut_ask is None else cut_ask, variable, rate, high)
+                    limit = floored_limit(
+                        ask if cut_ask is None else cut_ask, variable, freight, high
+                    )
                     held = total - expiring
                     # 見切り売り（持ち越せる期間のある物。W-285）は値段の上限の財も出す（値引きは
                     # 上限の内側）。下限と公定価格の財は出さない
@@ -2967,7 +3009,7 @@ class Market(IslandStage):
                         and (perishable or not caps.get(good))
                         and not island.policy.price_floor.get(good)
                     )
-                    sale = clearance_sale(ctx, f, good, held, floor, low, rate, eligible)
+                    sale = clearance_sale(ctx, f, good, held, floor, low, freight, eligible)
                     if sale is not None:
                         qty, cut = sale
                         party = replace(seller, clearance=True)
@@ -2987,6 +3029,8 @@ class Market(IslandStage):
                 total -= ship_orders.reserved(config, f, good)
                 if good in used or good == power or total <= 0:
                     continue
+                freight = freight_on(rate, good)
+                seller = Party(FACILITY, name, owner, freight, 0, f)
                 expiring = stock.expiring(f.stock, good, ctx.turn, defs.goods)
                 if expiring:
                     self._add(books_by_good, good, "sell", Order(expiring), seller)
@@ -2997,7 +3041,7 @@ class Market(IslandStage):
                 if good in official:  # 計画経済: 公定価格で売る（3 の作った物と同じ）
                     order = Order(total - expiring, 0)
                 else:
-                    limit = floored_limit(low, floor, rate, high)
+                    limit = floored_limit(low, floor, freight, high)
                     if caps.get(good):
                         limit = min(limit, caps[good])
                     order = Order(total - expiring, limit)
@@ -3015,7 +3059,7 @@ class Market(IslandStage):
             if not needs:
                 continue
             bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
-            plan = {g: (q, net_limit(bids[g][0], rate, 0)) for g, q in needs}
+            plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
             charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
             if charge is not None and self._over_budget(island, payer, plan, rate, cap):
                 # お金が足りなければ、混ぜる物（製鉄所の鉄くず。FM-88）を先にあきらめ、鉄鉱石と
@@ -3029,8 +3073,8 @@ class Market(IslandStage):
             else:
                 most = {
                     g: self._step_up(
-                        net_limit(b[0], rate, 0),
-                        net_limit(b[1], rate, 0),
+                        net_limit(b[0], freight_on(rate, g), 0),
+                        net_limit(b[1], freight_on(rate, g), 0),
                         last.get(g) if g in outbid else None,
                         width,
                     )
@@ -3052,14 +3096,13 @@ class Market(IslandStage):
             budget = None
             if match_bid and cap is not None:
                 # 板寄せで財を一つずつ扱っても、雇用の段で施設に分けた枠を超えない。
-                cost = sum(gross_cost(lim, q, rate, 0) for q, lim in plan.values())
-                budget = _StateBidBudget(cap - cost)
+                budget = _StateBidBudget(cap - self._plan_cost(plan, rate, 0))
             for good, (qty, limit) in sorted(plan.items()):
                 if limit <= 0:  # どの値段でも採算が合わない原料は注文しない（指値 0 の買いが気配を
                     # 押し下げ、売りのある財の値段が毎ターン値幅ずつ下がり続けた。2026-10-31）
                     f.economy.setdefault("short", {})[good] = "price"
                     continue
-                party = Party(FACILITY, name, payer, rate, 0, f)
+                party = Party(FACILITY, name, payer, freight_on(rate, good), 0, f)
                 party.public = public
                 if match_bid and good not in official:
                     # 上げるのは、今の値段の値幅の上端と、いつもの値段（household.usual_price_turns
@@ -3076,7 +3119,7 @@ class Market(IslandStage):
                         high = min(high, auction.band(usual, width)[1])
                     party.state_bid_limit = high
                     party.state_bid_budget = budget
-                party.reserved = gross_cost(limit, qty, rate, 0)
+                party.reserved = gross_cost(limit, qty, party.freight, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
         for hold_payer, amount, _ in holds.values():  # 施設がなくなっていた分
@@ -3167,12 +3210,14 @@ class Market(IslandStage):
                     limit = official.get(good, now.get(good, prices.get(good, 0)))
                 else:
                     limit = official.get(good, prices.get(good, 0))
-                qty, cost = self._within_money(money, want, limit, rate, 0)
+                freight = freight_on(rate, good)
+                qty, cost = self._within_money(money, want, limit, freight, 0)
                 if qty < want:
                     f.economy.setdefault("fuel_restock_short", {})[good] = "funds"
                 if qty <= 0 or limit <= 0:
                     continue
-                party = Party(FACILITY, facility_entity(f.id), payer, rate, 0, f, fuel_reserve=True)
+                name = facility_entity(f.id)
+                party = Party(FACILITY, name, payer, freight, 0, f, fuel_reserve=True)
                 party.reserved = cost
                 funds.commit(island, payer, cost)
                 money -= cost
@@ -3301,7 +3346,8 @@ class Market(IslandStage):
         """
         price = prices.get(good, 0)
         _, high = auction.band(price, to_basis(ctx.config.get("market.band")))
-        usual = high + part(high, rate)
+        freight = freight_on(rate, good)
+        usual = high + part(high, freight)
         if fixed or is_public_service(ctx.defs, f):  # 学校と大学は今の値段の band 増しまで買う
             return usual, usual
         wage = f.economy.get("wage", 0)
@@ -3311,7 +3357,7 @@ class Market(IslandStage):
             return min(usual, limit), limit
         limit = input_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy=subsidy)
         if not is_self_supporting(f):
-            return price + part(price, rate), limit
+            return price + part(price, freight), limit
         return min(usual, limit), limit
 
     @staticmethod
@@ -3368,13 +3414,14 @@ class Market(IslandStage):
         """ふだんの指値で取り置いた後に残るお金で、指値を上げたい指値 most（_step_up）の方へ上げる
         （どの財も同じ割合。量は減らさない）。品切れが続くときに、採算の合う値段まで買い上がれる
         ように。cap は使えるお金の上限（LB-45 で分けられた額）。"""
-        cost = sum(gross_cost(lim, q, freight, 0) for q, lim in plan.values())
+        cost = cls._plan_cost(plan, freight, 0)
         money = funds.available(island, payer)
         if cap is not None:
             money = min(money, cap)
         spare = money - cost
         extra = sum(
-            gross_cost(most[g], q, freight, 0) - gross_cost(lim, q, freight, 0)
+            gross_cost(most[g], q, freight_on(freight, g), 0)
+            - gross_cost(lim, q, freight_on(freight, g), 0)
             for g, (q, lim) in plan.items()
             if most.get(g, 0) > lim
         )
@@ -3386,7 +3433,7 @@ class Market(IslandStage):
             for g, (q, lim) in plan.items()
         }
         # 運賃の切り捨ての誤差で取り置けるお金を超えるなら上げない（取り置きは足りないと止まる）
-        if sum(gross_cost(lim, q, freight, 0) for q, lim in raised.values()) > cost + spare:
+        if cls._plan_cost(raised, freight, 0) > cost + spare:
             return plan
         return raised
 
@@ -3472,8 +3519,9 @@ class Market(IslandStage):
                 needs.append((good, want))
         return needs
 
-    @staticmethod
+    @classmethod
     def _over_budget(
+        cls,
         island: IslandState,
         payer: Payer,
         plan: dict[str, tuple[int, int]],
@@ -3484,10 +3532,11 @@ class Market(IslandStage):
         money = funds.available(island, payer)
         if cap is not None:
             money = min(money, cap)
-        return sum(gross_cost(limit, qty, freight, 0) for qty, limit in plan.values()) > money
+        return cls._plan_cost(plan, freight, 0) > money
 
-    @staticmethod
+    @classmethod
     def _afford(
+        cls,
         island: IslandState,
         payer: Payer,
         plan: dict[str, tuple[int, int]],
@@ -3496,7 +3545,7 @@ class Market(IslandStage):
         cap: int | None = None,
     ) -> dict[str, tuple[int, int]]:
         """取り置けるお金（cap があればそれまで）に収まるように、どの財の量も同じ割合で減らす。"""
-        cost = sum(gross_cost(limit, qty, freight, tax) for qty, limit in plan.values())
+        cost = cls._plan_cost(plan, freight, tax)
         money = funds.available(island, payer)
         if cap is not None:
             money = min(money, cap)
@@ -3507,10 +3556,11 @@ class Market(IslandStage):
         for good, (qty, limit) in plan.items():
             scaled = qty * money // cost if cost > 0 else 0
             # 切り捨ての誤差で取り置けるお金を超えないように、残りのお金で買える量までにする
-            scaled = min(scaled, qty_for(left * BASIS // (BASIS + freight + tax), limit))
+            rate = freight_on(freight, good)
+            scaled = min(scaled, qty_for(left * BASIS // (BASIS + rate + tax), limit))
             if scaled > 0:
                 out[good] = (scaled, limit)
-                left -= gross_cost(limit, scaled, freight, tax)
+                left -= gross_cost(limit, scaled, rate, tax)
         return out
 
     def _rebuild_orders(
@@ -3647,9 +3697,10 @@ class Market(IslandStage):
                     funds.limit_of(island, payer) if payer.entity == ledger.GOV else True
                 )
             for good, (qty, limit) in sorted(afforded.items()):
-                party = Party(SITE, facility_entity(f.id), payer, rate, 0, f)
+                freight = freight_on(rate, good)
+                party = Party(SITE, facility_entity(f.id), payer, freight, 0, f)
                 party.estimate = limit == material_limit(island, config, good, width)
-                party.reserved = gross_cost(limit, qty, rate, 0)
+                party.reserved = gross_cost(limit, qty, freight, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
                 claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
@@ -3770,8 +3821,9 @@ class Market(IslandStage):
         afforded = self._afford(island, payer, plan, rate, 0)
         self._unfunded(island, plan, afforded)
         for good, (qty, limit) in sorted(afforded.items()):
-            party = Party(WORKS, ledger.GOV, payer, rate, 0, estimate=True)
-            party.reserved = gross_cost(limit, qty, rate, 0)
+            freight = freight_on(rate, good)
+            party = Party(WORKS, ledger.GOV, payer, freight, 0, estimate=True)
+            party.reserved = gross_cost(limit, qty, freight, 0)
             funds.commit(island, payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
             claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
@@ -3803,8 +3855,15 @@ class Market(IslandStage):
         foods = sorted(g for g, d in defs.goods.items() if "food" in d)
         nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
         qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
-        values = {  # 質を足した栄養あたりの値段（計画経済の島は小売の値段で比べる）
-            g: (prices.get(g, 1) * (BASIS + taxes[g]) / BASIS if dual else prices.get(g, 1))
+        # 質を足した栄養あたりの値段。計画経済の島は小売の値段で、運賃が財で違う（重さで数える）
+        # 間は家に届く値段で比べる
+        by_weight = freight_rates.by_weight(config)
+        values = {
+            g: _compared_price(
+                prices.get(g, 1),
+                taxes[g] if dual else 0,
+                freight_on(rate, g) if by_weight else 0,
+            )
             / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
             for g in foods
         }
@@ -3821,7 +3880,10 @@ class Market(IslandStage):
             values=values,
             nutritions=nutritions,
             qualities=qualities,
-            unit={g: prices.get(g, 1) * (BASIS + rate + taxes[g]) // BASIS for g in foods},
+            unit={
+                g: prices.get(g, 1) * (BASIS + freight_on(rate, g) + taxes[g]) // BASIS
+                for g in foods
+            },
             limits={g: auction.band(prices.get(g, 1), width)[1] for g in foods},
             rate=rate,
             tax={g: taxes[g] for g in foods},
@@ -3984,13 +4046,13 @@ class Market(IslandStage):
                 if offered.get(good, 0) <= 0:
                     # 買いたい量は、衣料の分の予算で真ん中の値段で払える量まで（W-176 の車と同じ）
                     centre = needs.centre_price(island, config, good)
-                    tax = taxes[good]
-                    qty = min(qty, qty_for(wear_budget * BASIS // (BASIS + rate + tax), centre))
+                    gross = BASIS + freight_on(rate, good) + taxes[good]
+                    qty = min(qty, qty_for(wear_budget * BASIS // gross, centre))
                     wanted[good] = wanted.get(good, 0) + qty
                     if desire is not None:
                         desire[good] = desire.get(good, 0) + qty
                     continue
-                spent = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
+                spent = curves_cost(wear, rate, taxes)
                 wear[good] = elastic_orders(
                     qty,
                     full,
@@ -3999,10 +4061,10 @@ class Market(IslandStage):
                     settings["price_curve"],
                     auction.band(prices.get(good, 1), width),
                     max(0, wear_budget - spent),
-                    rate,
+                    freight_on(rate, good),
                     taxes[good],
                 )
-            wear_cost = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
+            wear_cost = curves_cost(wear, rate, taxes)
             # 2. 食料: 売りに出ている量を上限に、一番安く満たす献立から、必需品の上限に収まる分だけ
             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
             need = needs_by_layer.get(layer, 0)
@@ -4071,7 +4133,9 @@ class Market(IslandStage):
                     wanted[good] = wanted.get(good, 0) + qty
                     if desire is not None:
                         desire[good] = desire.get(good, 0) + qty
-            food_cost = sum(gross_cost(lim, q, rate, taxes[g]) for g, (q, lim) in plan.items())
+            food_cost = sum(
+                gross_cost(lim, q, freight_on(rate, g), taxes[g]) for g, (q, lim) in plan.items()
+            )
             if tiers:  # 飢えた家計は食費を先に取る（食料に使い切らなかった分は預金に残る）
                 food_cost = min(budget, _hungry_cost(tiers, layer_menu))
                 # 財ごとに段を1つの取り置き（curve_cost）で出す（Party.pool。どの値段で約定しても
@@ -4085,7 +4149,7 @@ class Market(IslandStage):
                         books_by_good,
                         good,
                         sorted(curve, key=lambda o: -o[1]),
-                        rate,
+                        freight_on(rate, good),
                         taxes[good],
                         layer,
                         priority,
@@ -4096,15 +4160,16 @@ class Market(IslandStage):
                     g: [(q * max(0, left) // wear_cost, lim) for q, lim in t]
                     for g, t in wear.items()
                 }
-                wear_cost = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
+                wear_cost = curves_cost(wear, rate, taxes)
             for good, (qty, limit) in sorted(plan.items()):
-                tax = taxes[good]
+                freight, tax = freight_on(rate, good), taxes[good]
                 self._household_food(
-                    island, books_by_good, good, qty, limit, rate, tax, layer, priority, steps
+                    island, books_by_good, good, qty, limit, freight, tax, layer, priority, steps
                 )
             for good, curve in sorted(wear.items()):
+                freight, tax = freight_on(rate, good), taxes[good]
                 self._household_curve(
-                    island, books_by_good, good, curve, rate, taxes[good], layer, priority
+                    island, books_by_good, good, curve, freight, tax, layer, priority
                 )
             # 3. 必需品の残りのうち、所得に応じた割合をサービスに使う（バランス調整）。食料が
             #    足りないとき（売りに出ている量で足りないか、前のターンに食べきれなかったとき）は、
@@ -4131,7 +4196,8 @@ class Market(IslandStage):
             }
             short = fac.FULL - min(fac.ratio(fed, need), state.get(FED, fac.FULL))
             food_usual = sum(
-                gross_cost(menu.limits[g], q, rate, taxes[g]) for g, q in basket.items()
+                gross_cost(menu.limits[g], q, freight_on(rate, g), taxes[g])
+                for g, q in basket.items()
             )
             usual_food_budget = max(0, cap - paid - wear_cost)
             hold = max(0, usual_food_budget - food_usual) * short // fac.FULL
@@ -4186,7 +4252,7 @@ class Market(IslandStage):
                 g: gross_cost(
                     scale_price(usual[g], max(tiers)),
                     layer_share(offered[g], planned, all_planned),
-                    rate,
+                    freight_on(rate, g),
                     taxes[g],
                 )
                 for g in open_goods
@@ -4202,16 +4268,17 @@ class Market(IslandStage):
                 extra = int(ideal) - portions[good]
                 if extra > 0:
                     top = scale_price(usual[good], max(tiers))
-                    qty = qty_for(extra * BASIS // (BASIS + rate + taxes[good]), top)
+                    gross = BASIS + freight_on(rate, good) + taxes[good]
+                    qty = qty_for(extra * BASIS // gross, top)
                     unplaced[good] = unplaced.get(good, 0) + qty
             for good in open_goods:
                 price = usual[good]
                 now = prices.get(good, 0)
                 portion = portions[good]
-                tax = taxes[good]
-                for qty, limit in consumer_tiers(portion, price, tiers, rate, tax, now, low):
+                freight, tax = freight_on(rate, good), taxes[good]
+                for qty, limit in consumer_tiers(portion, price, tiers, freight, tax, now, low):
                     self._household_buy(
-                        island, books_by_good, good, qty, limit, rate, tax, layer, priority
+                        island, books_by_good, good, qty, limit, freight, tax, layer, priority
                     )
         if food_signal:
             self._food_unplaced(island, menu, food_more, food_ordered, left_for_households)
@@ -4398,14 +4465,14 @@ class Market(IslandStage):
                 auction.band(prices.get(good, 1), width)[1],
                 scale_price(usual, max(settings["consumer_goods_tiers"])),
             )
-            tax = taxes[good]
-            cost = gross_cost(limit, qty, rate, tax)
+            freight, tax = freight_on(rate, good), taxes[good]
+            cost = gross_cost(limit, qty, freight, tax)
             if cost > spend - used:
                 qty = qty * max(0, spend - used) // cost if cost > 0 else 0
-                cost = gross_cost(limit, qty, rate, tax)
+                cost = gross_cost(limit, qty, freight, tax)
             if qty > 0:
                 self._household_buy(
-                    island, books_by_good, good, qty, limit, rate, tax, layer, priority
+                    island, books_by_good, good, qty, limit, freight, tax, layer, priority
                 )
                 used += cost
         want = needs.cars_wanted(config, owned, desired)
@@ -4415,8 +4482,8 @@ class Market(IslandStage):
         price = usual_price(island, car, settings["usual_price_turns"], settings["reprice_turns"])
         room = min(round_money((spend - used) * settings["cars"]["share"]), spend - used)
         top = scale_price(price, max(settings["consumer_goods_tiers"]))
-        tax = taxes.get(car, island.policy.consumption_tax)
-        one = gross_cost(top, QUANTITY_SCALE, rate, tax)
+        freight, tax = freight_on(rate, car), taxes.get(car, island.policy.consumption_tax)
+        one = gross_cost(top, QUANTITY_SCALE, freight, tax)
         if one > 0:
             want = min(want, max(0, room) * QUANTITY_SCALE // one)
         if want <= 0:
@@ -4435,13 +4502,13 @@ class Market(IslandStage):
         want = min(want, mine)
         if want <= 0:
             return used
-        room = min(room, gross_cost(top, want, rate, tax))
+        room = min(room, gross_cost(top, want, freight, tax))
         bought = 0
         for qty, limit in consumer_tiers(
             room,
             price,
             settings["consumer_goods_tiers"],
-            rate,
+            freight,
             tax,
             prices.get(car, 0),
             settings["consumer_goods_low_tiers"],
@@ -4449,9 +4516,11 @@ class Market(IslandStage):
             qty = min(qty, want - bought)
             if qty <= 0:
                 break
-            self._household_buy(island, books_by_good, car, qty, limit, rate, tax, layer, priority)
+            self._household_buy(
+                island, books_by_good, car, qty, limit, freight, tax, layer, priority
+            )
             bought += qty
-            used += gross_cost(limit, qty, rate, tax)
+            used += gross_cost(limit, qty, freight, tax)
         return used
 
     def _household_buy(
@@ -4643,11 +4712,11 @@ class Market(IslandStage):
         share = to_basis(config.get("household.housing_share"))
         cash = part(ledger.money(island, payer.entity), share)
         cash = min(cash, funds.available(island, payer))
-        fix_cost = sum(gross_cost(lim, q, rate, 0) for q, lim in fix.values())
+        fix_cost = self._plan_cost(fix, rate, 0)
         if fix_cost > cash and fix_cost > 0:
             fix = {g: (q * cash // fix_cost, lim) for g, (q, lim) in fix.items()}
         cash -= min(cash, fix_cost)
-        grow_cost = sum(gross_cost(lim, q, rate, 0) for q, lim in grow.values())
+        grow_cost = self._plan_cost(grow, rate, 0)
         ltv = config.get("housing.ltv")
         loan = 0
         if grow_cost > 0:
@@ -4662,15 +4731,16 @@ class Market(IslandStage):
             for good, (qty, limit) in sorted(plan.items()):
                 # 予算で割り戻した量でも、代金と運賃の丸めで使えるお金を少し超えることがある
                 room = funds.available(island, payer)
-                cost = gross_cost(limit, qty, rate, 0)
+                freight = freight_on(rate, good)
+                cost = gross_cost(limit, qty, freight, 0)
                 if cost > room:
                     qty = qty * max(0, room) // cost
-                    while qty > 0 and gross_cost(limit, qty, rate, 0) > room:
+                    while qty > 0 and gross_cost(limit, qty, freight, 0) > room:
                         qty -= 1
                 if qty <= 0:
                     continue
-                party = Party(HOUSEHOLD, household(layer), payer, rate, 0, layer="housing")
-                party.reserved = gross_cost(limit, qty, rate, 0)
+                party = Party(HOUSEHOLD, household(layer), payer, freight, 0, layer="housing")
+                party.reserved = gross_cost(limit, qty, freight, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
                 if is_growth:
@@ -5457,7 +5527,7 @@ class Market(IslandStage):
         # 商社
         for order in traders.home_orders(island, defs, config, ctx.turn):
             f = order.facility
-            rate = rates.get(f.id, 0)
+            rate = freight_on(rates.get(f.id, 0), order.good)
             payer = Payer(entity_of(config, f))
             party = Party(
                 FACILITY, facility_entity(f.id), payer, rate, 0, f, site=site, sites=sites
@@ -5519,10 +5589,11 @@ class Market(IslandStage):
                 for good, (qty, limit) in sorted(
                     self._afford(island, payer, plan, hh_rate, 0).items()
                 ):
+                    freight = freight_on(hh_rate, good)
                     party = Party(
-                        FACILITY, name, payer, hh_rate, 0, shipping, site=site, sites=sites
+                        FACILITY, name, payer, freight, 0, shipping, site=site, sites=sites
                     )
-                    party.reserved = gross_cost(limit, qty, hh_rate, 0)
+                    party.reserved = gross_cost(limit, qty, freight, 0)
                     funds.commit(island, payer, party.reserved)
                     self._add(books_by_good, good, "buy", Order(qty, limit), party)
 
@@ -5629,13 +5700,15 @@ class Market(IslandStage):
             wages = f.economy.get("wanted", 0) * f.economy.get("wage", 0)
             plan = self._equipment_room(island, ctx, f, payer, plan, car, rate, turns, wages, fuel)
         for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
-            party = Party(FACILITY, name, payer, rate, 0, f)
-            party.reserved = gross_cost(limit, qty, rate, 0)
+            freight = freight_on(rate, good)
+            party = Party(FACILITY, name, payer, freight, 0, f)
+            party.reserved = gross_cost(limit, qty, freight, 0)
             funds.commit(island, payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit), party)
 
-    @staticmethod
+    @classmethod
     def _equipment_room(
+        cls,
         island: IslandState,
         ctx: StageContext,
         f: Facility,
@@ -5664,16 +5737,17 @@ class Market(IslandStage):
         owed = arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
         keep = turns * (wages + due) + fuel + owed
         qty, limit = plan[good]
-        others = sum(gross_cost(lim, q, rate, 0) for g, (q, lim) in plan.items() if g != good)
+        others = cls._plan_cost({g: v for g, v in plan.items() if g != good}, rate, 0)
+        freight = freight_on(rate, good)
         number = companies.private_firm_of(island, f)
         firm = companies.spare(island, number) if number is not None else 0
         have = funds.available(island, payer)
         room = have + firm - keep - others
-        can = min(qty, qty_for(max(0, room) * BASIS // (BASIS + rate), limit))
+        can = min(qty, qty_for(max(0, room) * BASIS // (BASIS + freight), limit))
         out = {g: v for g, v in plan.items() if g != good}
         if can <= 0:
             return out
-        companies.draw(island, f, others + gross_cost(limit, can, rate, 0) - have)
+        companies.draw(island, f, others + gross_cost(limit, can, freight, 0) - have)
         out[good] = (can, limit)
         return out
 
@@ -5716,8 +5790,9 @@ class Market(IslandStage):
                     island, ctx, f, payer, plan, machine, rate, turns, wages, fuel
                 )
             for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
-                party = Party(FACILITY, name, payer, rate, 0, f)
-                party.reserved = gross_cost(limit, qty, rate, 0)
+                freight = freight_on(rate, good)
+                party = Party(FACILITY, name, payer, freight, 0, f)
+                party.reserved = gross_cost(limit, qty, freight, 0)
                 funds.commit(island, payer, party.reserved)
                 self._add(books_by_good, good, "buy", Order(qty, limit), party)
 
@@ -5734,12 +5809,14 @@ class Market(IslandStage):
         for record in island.trades[start:]:
             f = found.get(record.buyer)
             if f is not None:
-                cost = record.amount + part(record.amount, rates.get(f.id, 0))
+                fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
+                cost = record.amount + fee
                 traders.bought_home(f, record.good, record.quantity, cost)
             f = found.get(record.seller)
             if f is not None:
                 cost = traders.sold_home(f, record.good, record.quantity)
-                received = record.amount - part(record.amount, rates.get(f.id, 0))
+                fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
+                received = record.amount - fee
                 traders.cover_price_gap(island, f, record.seller, cost, received)
 
     @classmethod
@@ -6868,7 +6945,8 @@ class Market(IslandStage):
                 rate = rates.get(f.id, 0)
                 if ceiling is not None and ask > before:
                     # 板寄せに出す指値（運賃を足した値段）が、買えなかった買い手の指値を超えない
-                    ask = min(ask, max(before, ceiling * (BASIS - rate) // BASIS))
+                    net = ceiling * (BASIS - freight_on(rate, good)) // BASIS
+                    ask = min(ask, max(before, net))
                 ask = max(low, min(high, ask))
                 wage = f.economy.get("wage", 0)
                 floor = subsidized_floor(

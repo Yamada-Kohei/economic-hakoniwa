@@ -430,8 +430,8 @@ def island_map(request, island_id: int):
     """島のマスと施設。マスの値は y * size + x の順に並べる。
 
     infra は種類ごとの整備度（%）の並び、infra_queue はインフラの工事の列（[種類, x, y]）。
-    ?freight=1 のときだけ、陸のマスごとの拠点までの運賃の率（freight、1万分の1。海は null）も返す
-    （計算が重いので、重ね表示で選んだときだけ読む）。
+    ?freight=1 のときだけ、陸のマスごとの拠点までの運賃（freight。海は null。単位は freight_unit。
+    _freight）も返す（計算が重いので、重ね表示で選んだときだけ読む）。
     ?changes=1 のときだけ、持ち主に、前のターンから変わったマス（changed）も返す。
     """
     island = get_object_or_404(m.Island, pk=island_id)
@@ -568,14 +568,27 @@ def _sea_traffic(island: m.Island) -> int:
 
 
 def _freight(island: m.Island) -> dict[str, Any]:
-    """陸のマスごとの、拠点（首都と大きな町）まで運ぶときの片側の運賃の率（1万分の1）と上限。"""
+    """陸のマスごとの、拠点（首都と大きな町）まで運ぶときの運賃（freight）と、その単位（freight_unit）。
+
+    rate: 片側の運賃の率（1万分の1）。拠点に行けないマスは上限（freight_max）の率。
+    ton: 荷 1 トンを運ぶ運賃（自国通貨。売り手と買い手の分の合計）。運賃を重さで数えるとき
+    （freight.weight）は率が財ごとに違うので、こちらを出す。上限はなく、拠点に行けないマスは null。
+    """
     game = get_game()
     state = load_island(island)
-    rates = freight.hub_rates(state, game.defs, game.config)
     size = island.size
+    values: dict[tuple[int, int], float]
+    if freight.by_weight(game.config):
+        costs = freight.hub_costs(state, game.defs, game.config)
+        values = {pos: display.weight_price(cost) for pos, cost in costs.items()}
+        unit, top = "ton", None
+    else:
+        values = dict(freight.hub_rates(state, game.defs, game.config))
+        unit, top = "rate", to_basis(game.config.get("freight.max_rate"))
     return {
-        "freight": [rates.get((i % size, i // size)) for i in range(size * size)],
-        "freight_max": to_basis(game.config.get("freight.max_rate")),
+        "freight": [values.get((i % size, i // size)) for i in range(size * size)],
+        "freight_max": top,
+        "freight_unit": unit,
     }
 
 

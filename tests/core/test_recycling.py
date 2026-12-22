@@ -24,6 +24,7 @@ from hakoniwa_core.defs import load_defs
 from hakoniwa_core.defs.kinds import AUTOMATED, ELECTRONICS, is_recycled
 from hakoniwa_core.economy import equipment, facility_entity, needs, recycling, trucks
 from hakoniwa_core.economy import plan as planning
+from hakoniwa_core.economy.freight import GoodsRate
 from hakoniwa_core.economy.prices import (
     add_missing_prices,
     charge_limit,
@@ -1178,6 +1179,25 @@ def test_a_mill_pays_for_scrap_only_what_it_saves(recycle):
     dear = {**prices, IRON: most * 2}
     fac.refresh_charge(defs, mill, order=True)
     assert Market._bid(ctx, mill, IRON, dear, 0, False)[0] == pytest.approx(most, abs=2)
+
+
+def test_a_mill_counts_scrap_freight_at_its_own_rate(recycle):
+    """運賃の率が財ごとに違っても（重さの運賃。freight.weight）、鉄くずに払える値段は、くずの代金に
+    くずの率で掛けた運賃で数える。上限は運賃込みなので、くずの率だけが上がっても変わらず、減らせる
+    鉄鉱石の率が上がれば高くなる。"""
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    mill = _mill(recycle, island)
+    wage, prices = mill.economy["wage"], dict(island.economy.prices)
+
+    def limit(**rates):
+        rate = GoodsRate(300, {**dict.fromkeys(defs.goods, 300), **rates})
+        return charge_limit(defs, config, mill, IRON, prices, wage, rate)
+
+    flat = charge_limit(defs, config, mill, IRON, prices, wage, 300)
+    assert limit() == flat > 0
+    assert limit(**{IRON: 5000}) == pytest.approx(flat, abs=2)
+    assert limit(iron_ore=5000) > flat * 1.05
 
 
 def test_a_mill_gives_up_scrap_first_when_short_of_money(recycle):
