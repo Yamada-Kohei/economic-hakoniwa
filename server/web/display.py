@@ -2805,6 +2805,30 @@ def admin_power(island: m.Island, stats: dict[str, float]) -> int:
     return politics.adjust_admin(island_from_row(island), get_game().defs, config, low, low, high)
 
 
+def queue_limit(power: int) -> int:
+    """次のターンの行政力が power の国が、前もって並べておける命令の数（OV-30・W-350）。
+
+    行政力の orders.queue_months か月分で、少なくとも orders.base_queue 件。1 ターンに実行できる数
+    （行政力）は変えず、使い残しもためない。並べておける予定の数だけを行政力に合わせる。
+    """
+    config = get_game().config
+    return max(config.get("orders.base_queue"), power * config.get("orders.queue_months"))
+
+
+def queue_full_text(power: int) -> str:
+    """命令の列が上限に届いて、足せないときの文（上限・行政力・月数・最低の数）。"""
+    config = get_game().config
+    return gettext(
+        "命令の列に並べられるのは {limit} 件までです（行政力 {power} の {months} か月分。"
+        "少なくとも {base} 件）"
+    ).format(
+        limit=queue_limit(power),
+        power=power,
+        months=config.get("orders.queue_months"),
+        base=config.get("orders.base_queue"),
+    )
+
+
 def summary(stats: dict[str, float], currency: str = "") -> list[dict[str, Any]]:
     """国勢の表の行。currency はお金の額に付ける通貨記号。"""
     return [

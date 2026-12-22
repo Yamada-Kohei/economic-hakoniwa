@@ -1201,7 +1201,8 @@ def print_summary(d: dict) -> None:
         print(f"[赤字の施設] ({x['x']},{x['y']}) #{x['number']} {x['name']} {x['profit_total']}")
     o = d.get("orders")
     if o:
-        print(f"[命令] 行政力 {o['admin_power']}、列 {len(o['pending'])} 件")
+        room = f"（{o['max_queue']} 件まで）" if o.get("max_queue") else ""
+        print(f"[命令] 行政力 {o['admin_power']}、列 {len(o['pending'])} 件{room}")
         for x in o["pending"]:
             print(f"  待ち: {x['text']}")
         if o["last_results"]:

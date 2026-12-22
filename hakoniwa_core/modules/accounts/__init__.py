@@ -10,6 +10,9 @@
 傷み。economy/prices.py の unit_floor）とそのターンの値段の安い方」、仕入れた物はそのターンの値段。
 作って売れていない物を売り値で数えてもうけにすると、建国の1ターン目に売れ残りのもうけに法人税と配当を
 払った。GDP（economy/books.py）は、国の計算の決まりどおりそのターンの値段で数えます。
+商社の荷（圏で買って運ぶ途中の荷を含む）は、trade.cargo_at_cost の gdp が入なら GDP を、profit が入
+なら損益を、買った値段の増減で数え、差益は売れたターンに出します（FX-106。trade/traders.py の
+cargo_changes）。
 
 設備の傷み（回6。hakoniwa_core/economy/equipment.py）: 物を作る施設の設備をこの段で1ターン分傷ませ、
 減価償却は「帳簿の設備の値打ち（設備の額 − 償却済み）× 傷んだ資材の値打ち ÷ 傷む前の設備の値打ち」
@@ -94,6 +97,7 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
+from hakoniwa_core.trade import traders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import money_of, part, to_basis
 
@@ -106,8 +110,14 @@ class Accounts(IslandStage):
             return
         config = ctx.config
         prices = island.economy.prices
-        island.scratch["inventory_changes"] = books.inventory_changes(island, prices)
+        changes = books.inventory_changes(island, prices)
         inventory = self._book_inventory(island, ctx)
+        cargo = traders.cargo_changes(island, config)  # 商社の荷は買った値段で数える（FX-106）
+        if config.get("trade.cargo_at_cost.gdp"):
+            changes.update(cargo)
+        if config.get("trade.cargo_at_cost.profit"):
+            inventory.update(cargo)
+        island.scratch["inventory_changes"] = changes
         flows = books.facility_items(island)
         valuation, realized = self._valuation(island, ctx)
         rows: list[tuple[Facility, dict[str, int]]] = []
