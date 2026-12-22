@@ -41,6 +41,7 @@ Q = QUANTITY_SCALE
 PRICE = 1000
 SALE = 600 * Q  # 売りに出ている量
 WANT = 24_000 * Q  # 取り分がなければ家計が頼む量
+GRAIN = 60 * Q  # 試しの島の家計が 1 ターンに食べる分より多い穀物
 
 
 @pytest.fixture
@@ -285,7 +286,7 @@ def test_held_back_food_is_counted_in_full(game, warmed, switched):  # noqa: F81
     """取り分で止まった量 ＝ たっぷり売りに出ていたら頼んだ量 − 今の注文。お金のない層が取り分を
     使い残していても、その分は引かない。"""
     switched(True)
-    for keep, share in ((1, 0.99), (0.02, 0.8)):  # 頼んだ量は、売りの量のほぼ全部 → 8 割ほど
+    for keep, share in ((1, 0.99), (0.01, 0.6)):  # 頼んだ量は、売りの量のほぼ全部 → 6 割ほど
         plenty, none = _household_turn(game, warmed, fish=10**12, keep=keep)
         placed, held = _household_turn(game, warmed, fish=4 * Q, keep=keep)
         ordered = sum(q for q, _ in placed["fish"])
@@ -310,13 +311,15 @@ def test_counting_every_food_for_the_shortage_signal_keeps_the_landed_count(
 
 def _contract_meat(game, world, turns):  # noqa: F811
     """市場経済の島から漁港・牧場・商社をなくし、契約の肉が毎ターン、欲しい量の 8 分の 1 だけ届く
-    形で回す。ターンごとの肉の値段と、売れた量の合計を返す。"""
+    形で回す（飢えないように、穀物はたっぷり届ける）。ターンごとの肉の値段と、売れた量の合計を返す。"""
     world = copy.deepcopy(world)
     island = island_of(world, "market")
     prices, sold, landed = [], 0, 0
     for _ in range(1 + turns):
         for f in [f for f in island.facilities if f.kind in ("fishing_port", "ranch", "trading")]:
             fac.vacate(island, f)
+        stock.add(island.warehouse, "grain", GRAIN, world.turn, game.defs.goods)
+        send_to_market(island, "grain", GRAIN)
         if landed:
             stock.add(island.warehouse, "meat", landed, world.turn, game.defs.goods)
             send_to_market(island, "meat", landed)

@@ -1,4 +1,5 @@
-"""W-287 の補償つきの立ち退き（命令 evict、PO-74。切り替え housing.eviction.enabled、既定は切）。
+"""W-287 の補償つきの立ち退き（命令 evict、PO-74。切り替え housing.eviction.enabled）。
+2026-12-22 から既定で入。
 
 切り替えが入のとき、民主主義の国は人の住む町を撤去（demolish）で取り壊せず、立ち退き（evict。議会の
 過半数）で家計の床・民営の店の設備・引っ越しの運賃を国庫から払ってから取り壊す。
@@ -83,9 +84,13 @@ def _fund(island, world, amount=100_000_000):
     debt.underwrite(island, amount, 12, 200, world.turn)
 
 
-def test_switch_off_keeps_demolish_and_refuses_evict(game, world):
+def test_switch_is_on_by_default(game):
+    assert game.config.get("housing.eviction.enabled") is True
+
+
+def test_switch_off_keeps_demolish_and_refuses_evict(game, world, monkeypatch):
+    monkeypatch.setitem(game.config.get("housing"), "eviction", {"enabled": False})
     island, town = _setup(game, world)
-    assert not game.config.get("housing.eviction.enabled")
     assert check_order(game.defs, game.registry, island, "demolish", _payload(town)).ok
     found = check_order(game.defs, game.registry, island, "evict", _payload(town))
     assert not found.ok and found.reason == "reason_eviction_off"
@@ -250,10 +255,11 @@ def test_a_foreclosed_shops_compensation_goes_to_its_creditors_first(switched, w
     books_ok(game, island)
 
 
-def test_demolishing_a_town_settles_its_foreclosed_shop_by_the_claims(game, world):
+@pytest.mark.parametrize("on", [False, True])
+def test_demolishing_a_town_settles_its_foreclosed_shop_by_the_claims(game, world, monkeypatch, on):
     """撤去で町と一緒に取り壊す差し押さえ中の店も同じ（切り替えによらない。ネオンの見直し #9627）。
     請求を払いきった余りだけが元の持ち主へ戻る。"""
-    assert not game.config.get("housing.eviction.enabled")
+    monkeypatch.setitem(game.config.get("housing"), "eviction", {"enabled": on})
     island, town, shop, claims, bank = _foreclosed_shop(game, world, lent=1_000_000)
     island.regime["politics"] = "authoritarian"
     entity = facility_entity(shop.id)

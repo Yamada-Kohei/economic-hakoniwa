@@ -38,7 +38,7 @@
 | PL-11 | 支持率は政情に実質賃金の1年の伸びを足し、失業率の1年の伸びを引いたもの | 決定 | `politics.support.wage`, `politics.support.unemployment` | tests/core/test_phase3_4.py::test_parliament_votes_by_seats_and_support |
 | PL-12 | 民主主義の島は決めたターンごとに選挙を自動で行い、支持率を与党の議席の割合にする。政党は作らない。命令「議会の解散」で今の支持率で選び直せる | 決定 | `politics.election_turns` | tests/core/test_phase3_4.py::test_parliament_votes_by_seats_and_support |
 | PL-13 | 議会の要る命令（`orders.yaml` の `parliament`）は実行するときに採決する。賛成の割合 = 与党の議席 ＋（今の支持率 − 選挙のときの支持率）× 振れ。過半数は 1/2 を超えたら、3分の2 は 2/3 以上で通る | 決定 | `politics.parliament.swing`, `politics.parliament.majority`, `politics.parliament.two_thirds` | tests/core/test_phase3_4.py::test_majority_needs_more_than_half_and_two_thirds_is_inclusive |
-| PL-14 | 議会が要る命令は、税率の大きな変更・国有化・民営化・中央銀行の独立の切り替え・関税・禁輸・資本取引の制限・移民の受け入れと出国・公定価格の改定・宣戦布告・条約の提案と署名と破棄・補償つきの立ち退き（タブ 2 PO-74。切り替えが入のときだけ出せる）（過半数）、憲法改正と経済体制の変更（3分の2） | 決定 | `politics.parliament.tax_points` | tests/core/test_phase3_4.py::test_only_big_tax_changes_need_a_vote, tests/core/test_phase3_4.py::test_no_vote_without_parliament |
+| PL-14 | 議会が要る命令は、税率の大きな変更・国有化・民営化・中央銀行の独立の切り替え・関税・禁輸・資本取引の制限・移民の受け入れと出国・公定価格の改定・宣戦布告・条約の提案と署名と破棄・補償つきの立ち退き（タブ 2 PO-74、2026-12-22 から既定で出せる）（過半数）、憲法改正と経済体制の変更（3分の2） | 決定 | `politics.parliament.tax_points` | tests/core/test_phase3_4.py::test_only_big_tax_changes_need_a_vote, tests/core/test_phase3_4.py::test_no_vote_without_parliament |
 | PL-15 | 否決された命令も行政力を使い、何も変えず、わけをターンログに書く | 決定 |  | tests/core/test_phase3_4.py::test_rejected_order_is_logged_and_changes_nothing |
 | PL-16 | 共和制は選挙で支持率が決めた値を超えると、次の決めたターン数だけ R を足す。新しい国家元首の名前はプレイヤーが決める（共和制だけ） | 決定 | `politics.republic.support`, `politics.republic.turns` | tests/core/test_phase3_4.py::test_leader_can_be_renamed_only_in_a_republic |
 | PL-17 | 君主制は R を足し、君主の年齢をデータで持つ。継承などの君主の出来事は後からモジュールで足す | 決定（出来事は後から） | `politics.monarch_age` | （未確認） |
@@ -110,7 +110,7 @@
 
 | 体制 | 得意 | 苦手 |
 | --- | --- | --- |
-| 民主主義 | 政情が下がる動きが遅い、R が正 | 大きな命令に議会が要る。報道を統制できない。出国を止められない。人の住む町は補償つきの立ち退きでしか取り壊せない（`compensated_eviction`。切り替え `housing.eviction.enabled` が入のとき。タブ 2 PO-74） |
+| 民主主義 | 政情が下がる動きが遅い、R が正 | 大きな命令に議会が要る。報道を統制できない。出国を止められない。人の住む町は補償つきの立ち退きでしか取り壊せない（`compensated_eviction`。切り替え `housing.eviction.enabled`、2026-12-22 から既定で入。タブ 2 PO-74） |
 | 権威主義 | 行政力 ＋1。命令で建てる国の工事とインフラの工期が短い | 政情の動きが速い、R が 0。出国は許可制まで |
 | 全体主義 | 労働の動員 | 幸福度の上限。政情の動きが最も速い、R が負。出国は禁止まで |
 | 君主制 | R が正（君主の権威）。君主の年齢を持つ | — |

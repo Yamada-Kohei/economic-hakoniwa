@@ -256,6 +256,7 @@ def test_eviction_shows_residents_compensation_and_parliament(client, world, mon
     )
     payload = {"x": pos[0], "y": pos[1]}
     ctx = order_confirm.Context(island, state)
+    monkeypatch.setitem(game.config.get("housing"), "eviction", {"enabled": False})
     assert order_confirm.confirmations(ctx, "evict", payload) == []  # 切り替えが切
     monkeypatch.setitem(game.config.get("housing"), "eviction", {"enabled": True})
     debt.underwrite(state, 1_000_000_000, 12, 200, 0)
