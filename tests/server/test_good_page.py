@@ -135,6 +135,8 @@ def test_unmet_amount_is_not_shrunk_by_reserve_buys(client, world):
     assert shown() == before * 2.5
     page = client.get(f"/islands/{island.id}/market/").content.decode()
     assert f'warning-cell">{display.quantity_text(shown())}<' in page
+    latest = client.get(f"/api/islands/{island.id}/market/food").json()["latest"]
+    assert latest["unmet"] == pytest.approx(shown(), abs=0.001)  # 品目の API にも同じ量を出す
     row.update(demand=3000, volume=4000)  # 備えの買いが多くても 0 にならない
     assert shown() == before * 2.5
 

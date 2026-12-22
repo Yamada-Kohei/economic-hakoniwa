@@ -1324,6 +1324,7 @@ def market_series(
             "volume": _qty(good, latest.volume),
             "demand": _qty(good, latest.demand),
             "supply": _qty(good, latest.supply),
+            "unmet": _qty(good, display.unmet(latest)),
         }
     if mine:
         state = display.island_for_naming(island)
