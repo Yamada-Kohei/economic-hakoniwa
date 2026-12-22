@@ -108,6 +108,26 @@ def test_withdrawn_goods_stats_are_owner_only():
     assert reports.stat_label(name)[0] != name
 
 
+def test_market_table_shows_contract_reserve_only_to_owner(world):
+    """W-346: 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量を、持ち主にだけ市場の
+    表と統計に出す（契約の中身は貿易の契約と同じく持ち主だけ）。"""
+    island = Island.objects.filter(world=world).order_by("id").first()
+    good = next(iter(get_game().defs.goods))
+    name = f"trade.contract_reserved.{good}"
+    stats = {name: 4}
+    mine = {r["good"]: r for r in reports.market_table(island, stats, "¥", mine=True)}
+    other = {r["good"]: r for r in reports.market_table(island, stats, "¥")}
+    assert mine[good]["contract"] == display.shown(good, 4)
+    assert good not in other  # ほかに何もない品目は、ほかの国の表には出ない
+    # 在庫があってほかの国の表にも行が出る品目でも、契約の量は出さない（ネオンの見直し #9573 の 1）
+    stats = {name: 4, f"stock.{good}": 10}
+    other = {r["good"]: r for r in reports.market_table(island, stats, "¥")}
+    assert "contract" not in other[good]
+    assert reports.visible(name, mine=True)
+    assert not reports.visible(name, mine=False)
+    assert reports.stat_label(name)[0] != name
+
+
 def test_reserve_rotation_note_on_grain_trades():
     """W-222: 穀物の約定で、政府どうしの組は備蓄の入れ替えと分かる説明を付ける。"""
     grain = get_game().config.get("food_reserve")["good"]

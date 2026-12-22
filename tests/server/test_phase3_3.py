@@ -43,6 +43,7 @@ def test_trade_page_shows_policy_and_aid_forms_to_the_owner(client, world):
         tariffs={"coal": 1250},
         export_subsidies={"steel": 7},
         import_quotas={"coal": 2500},
+        export_caps={"coal": 0, "wood": 1000},
         embargoes={str(third.id): ["coal"]},
     )
     _set_policy(second, embargoes={str(own.id): []})
@@ -51,6 +52,12 @@ def test_trade_page_shows_policy_and_aid_forms_to_the_owner(client, world):
     goods = {g["good"]: g for g in rules["goods"]}
     assert goods["coal"]["tariff"] == 12.5 and goods["coal"]["quota"] == 62.5
     assert goods["steel"]["subsidy"] == 0.3 and goods["steel"]["tariff"] is None
+    # 輸出の上限（W-348）: 0 は輸出しない。軍事品は商社が扱わないので選べない（MI-17）
+    assert goods["coal"]["export_cap"] == 0 and goods["steel"]["export_cap"] is None
+    assert goods["wood"]["export_cap"] > 0
+    capped = {g["good"] for g in data["export_cap_goods"]}
+    assert "coal" in capped and "weapons" not in capped
+    assert "weapons" in {g["good"] for g in data["goods"]}
     assert rules["embargoes"] == [
         {"partner": third.id, "partner_name": third.name, "goods": ["石炭"]}
     ]
@@ -61,6 +68,9 @@ def test_trade_page_shows_policy_and_aid_forms_to_the_owner(client, world):
     html = client.get(f"/islands/{own.id}/trade/contracts/").content.decode()
     for kind in ("set_tariff", "set_export_subsidy", "set_import_quota", "set_embargo", "send_aid"):
         assert f'data-order="{kind}"' in html
+    assert 'data-order="set_export_cap"' in html and "輸出の上限（1ターン）" in html
+    # 書いた量は丸めずに書く（UI-116 の exact。62.5 トンの割り当て・25 m³ の上限）
+    assert "<td>62.5 トン</td>" in html and "<td>25 m³</td>" in html
     assert "この国に禁輸している国" in html
     assert 'id="trade-policy"' in html and "<details" in html  # 奥に畳む（W-247 (7)）
     assert "圏内の関税" in client.get(f"/islands/{own.id}/trade/blocs/").content.decode()
@@ -385,6 +395,13 @@ def test_island_and_economy_pages_show_strengths_and_titles(client, world):
             "輸入の割り当て: 石炭 1ターン 62.5 トンまで",
         ),
         ("set_import_quota", {"good": "coal"}, "輸入の割り当てをやめる: 石炭"),
+        (
+            "set_export_cap",
+            {"good": "coal", "quantity": 2.5},
+            "輸出の上限: 石炭 1ターン 62.5 トンまで",
+        ),
+        ("set_export_cap", {"good": "coal", "quantity": 0}, "輸出の上限: 石炭 輸出しない"),
+        ("set_export_cap", {"good": "coal"}, "輸出の上限をやめる: 石炭"),
         ("set_capital_controls", {"mode": "official"}, "資本取引の制限: 政府と中央銀行だけ"),
         ("set_fx_peg", {"currency": 2, "rate": 0}, "固定相場をやめる: "),
     ],
@@ -449,6 +466,7 @@ def test_policy_orders_are_accepted(client, world):
         ("set_tariff", {"good": "coal", "rate": 10}),
         ("set_export_subsidy", {"good": "coal", "amount": 5}),
         ("set_import_quota", {"good": "coal", "quantity": 3}),
+        ("set_export_cap", {"good": "coal", "quantity": 0}),
         ("set_embargo", {"partner": other.id, "good": "coal"}),
         ("send_aid", {"partner": other.id, "amount": 10}),
         ("set_capital_controls", {"mode": "closed"}),

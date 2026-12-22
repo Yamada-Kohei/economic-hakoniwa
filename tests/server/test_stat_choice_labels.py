@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import pytest
+from django.utils import translation
 
+from hakoniwa_core.economy import banks
 from server.turns.services import run_turn
 from server.web import reports
 from tests.server.test_stocks_page import _market_island
@@ -39,6 +41,16 @@ def test_the_statistics_picker_shows_no_internal_name(client, world):
         ("fx.swap.repaid_other_owed", "融通の借りをほかの外貨で返した額の累計", "money"),
         ("infra.auto_queued", "役所が公共事業費の残りで並べたインフラの工事", " マス"),
         ("labor.term_ended", "有期の契約を更新せずに辞めてもらった人（1ターン）", "人"),
+        (
+            "loans.pledge_food_kept",
+            "株を担保にした借入の返済のうち食べ物の額を残して払わなかった額（1ターン）",
+            "money",
+        ),
+        (
+            "loans.pledge_paid_late",
+            "株を担保にした借入の返済のうち配当の後に払った額（1ターン）",
+            "money",
+        ),
         ("market.grain.at_prev", "穀物の前のターンの値段で売り買いできた量", "good:grain"),
         ("partner.merchant.imports", "輸入・海外の商人", "money"),
         ("partner.merchant.exports.coal", "輸出・海外の商人・石炭", "money"),
@@ -66,3 +78,18 @@ def test_a_trading_partner_island_is_named(world):
     island = world.islands.first()
     shown, _ = reports.stat_label(f"partner.{island.id}.exports")
     assert shown == f"輸出・{island.name}"
+
+
+@pytest.mark.parametrize("lang", ["ja", "en"])
+@pytest.mark.parametrize(
+    "purpose",
+    [banks.WORKING, banks.CONSTRUCTION, banks.MORTGAGE, banks.PLEDGE, banks.RECEIVER],
+)
+def test_every_loan_purpose_has_a_name(world, purpose, lang):
+    """融資の残高・新しい借入・貸し倒れは、使い道の名前で出る。管財人の運転資金は loan_receiver の
+    まま、英語の表示では使い道が日本語のまま出ていた。"""
+    with translation.override(lang):
+        for name in (f"loans.{purpose}", f"loans.{purpose}_new", f"loans.{purpose}_write_off"):
+            label, unit = reports.stat_label(name)
+            assert "loan_" not in str(label) and str(unit) == "money"
+            assert lang == "ja" or str(label).isascii(), label

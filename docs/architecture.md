@@ -78,8 +78,8 @@ DB の表は、マス（`Tile`）・施設（`Facility`）・在庫（`Stock`、
 `ext["inactive"]` に写します（貿易圏の代表の引き継ぎで使う）。持ち主のいない島には、読み込むときに
 `ext["unattended"]` を付けます（留守を預かる政府が契約の申し込みに返事をする。設計書 FX-100。
 切り替え `trade.bloc_take_over_unowned` が入なら、貿易圏の代表の引き継ぎでも使う。FX-13。
-設定 `HAKONIWA_CARETAKER_UNOWNED` を切にすると付けない）。どちらかの印がある国の通貨で借りた中央銀行の
-融通は、ほかの外貨でも返せます（FX-104）。
+設定 `HAKONIWA_CARETAKER_UNOWNED` を切にすると付けず、その切り替えもサーバーが切にする。`server/game.py`）。
+どちらかの印がある国の通貨で借りた中央銀行の融通は、ほかの外貨でも返せます（FX-104）。
 
 お金は `economy` アプリの表に入ります。勘定（`Account`、名前と残高）と国債の銘柄（`Bond`）は毎ターン島ごとに
 書き直し、仕訳（`JournalEntry`）・約定（`Trade`）・施設の帳簿（`FacilityBook`）は `game.yaml` の

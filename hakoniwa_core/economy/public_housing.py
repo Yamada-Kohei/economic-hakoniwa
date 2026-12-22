@@ -95,6 +95,21 @@ def works_pending(island: IslandState) -> list[dict[str, Any]]:
     return state(island)["works"]
 
 
+def drop_works(island: IslandState, pos: tuple[int, int]) -> bool:
+    """マス pos に並んでいる命令の工事（PO-55）を取り下げる。町を取り壊したとき（撤去・立ち退き）に
+    呼ぶ。残すと、同じターンの住宅の段が空いたマスに町を建て直す（W-287 の見直し #9627）。
+    取り下げたかを返す。国の住宅の置き場のない島では何も作らない（指紋を変えない）。"""
+    held = island.economy.housing.get(PUBLIC)
+    works = held.get("works") if isinstance(held, dict) else None
+    if not works:
+        return False
+    keep = [w for w in works if (w["x"], w["y"]) != tuple(pos)]
+    if len(keep) == len(works):
+        return False
+    held["works"] = keep
+    return True
+
+
 def tile_total(island: IslandState) -> int:
     """島の国の床の合計（人数の単位）。"""
     return sum(floor_of(f) for f in island.facilities if f.ext.get(PUBLIC))

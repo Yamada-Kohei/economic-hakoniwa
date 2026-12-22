@@ -25,6 +25,7 @@
     <section class="panel">
       <h2>{% translate "予算と使った額" %}</h2>
       <p class="hint">{% translate "予算は1年（12ターン）分で、毎ターンその12分の1まで使います。国庫が足りないときは、利払い・公務員・失業手当などの支払いが先になります。" %}</p>
+      {% if fiscal.subsidy_warning %}<p class="warning" id="subsidy-warning">{{ fiscal.subsidy_warning }}</p>{% endif %}
       <div class="table-scroll">
         <table class="goods budget-table">
           <thead><tr><th>{% translate "項目" %}</th><th>{% translate "年の予算" %}</th><th>{% translate "1ターンの上限" %}</th><th>{% translate "このターンに使った額" %}</th>{% if mine %}<th>{% translate "去年の合計" %}</th><th>{% translate "最大の月の年換算" %}</th><th>{% translate "使い切れない目安" %}</th>{% endif %}</tr></thead>
@@ -39,6 +40,7 @@
         {% for b in fiscal.budget %}{% if b.limit != "—" %}<li><strong>{{ b.name }}</strong>: {{ b.note }}{% if b.parts %}<br><small class="muted">{{ b.parts }}。{% translate "命令で新しい工事を足すと増えます。" %}</small>{% endif %}</li>{% endif %}{% endfor %}
           {% for b in fiscal.budget %}{% if b.item == "warehouse" %}<li>{{ b.parts }}</li>{% endif %}{% endfor %}
           <li>{% translate "補助金・国防費は、使い道が命令や軍の状態で決まるため、去年の実績だけを出しています。" %}</li>
+          {% if fiscal.subsidies_live %}<li><strong>{% translate "補助金" %}</strong>: {% blocktranslate with what=fiscal.subsidies_live %}出している補助は {{ what }} です。補助金の年の予算が 0 だと払われません。{% endblocktranslate %}</li>{% endif %}
       </ul>{% endif %}
     </section>
 
