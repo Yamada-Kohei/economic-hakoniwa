@@ -26,11 +26,11 @@ _EXACT = 2**53
 
 
 def _number(text: str) -> float | int:
-    """小数点か指数のある数。整数に等しければ整数にする（_EXACT より大きければ小数のまま）。"""
+    """小数点か指数のある数。整数に等しければ整数にする（_EXACT 以上なら小数のまま）。"""
     value = float(text)
     if not math.isfinite(value):  # 1e999 のような、大きすぎて inf になる数
         raise ValueError("JSON の数が大きすぎます")
-    return int(value) if value.is_integer() and abs(value) <= _EXACT else value
+    return int(value) if value.is_integer() and abs(value) < _EXACT else value
 
 
 def loads(raw: bytes | str) -> Any:

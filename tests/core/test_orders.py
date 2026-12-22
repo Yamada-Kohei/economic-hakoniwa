@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 
+from hakoniwa_core.defs.freeze import thaw
 from hakoniwa_core.game import load_game
 from hakoniwa_core.nightly import OrderMaker
 from hakoniwa_core.orders import MAX_NUMBER, PayloadValidator, check_order
@@ -52,6 +53,20 @@ def _with_each_number(value, new):
             yield from ([*value[:n], v, *value[n + 1 :]] for v in _with_each_number(item, new))
 
 
+def _fields(schema, name=""):
+    """命令の中身の形にある全部の欄の、名前と形。"""
+    yield name, schema
+    for key, sub in schema.get("properties", {}).items():
+        yield from _fields(sub, key)
+    for sub in (
+        schema.get("items"),
+        schema.get("additionalProperties"),
+        *schema.get("prefixItems", ()),
+    ):
+        if isinstance(sub, dict):
+            yield from _fields(sub, name)
+
+
 def test_integer_fields_take_only_numbers_written_as_integers():
     """整数の欄は、整数の形で書いた数だけを通す（OV-29）。数の欄は、どちらの形で書いてもよい。"""
     for schema in ({"type": "integer"}, {"type": ["integer", "null"]}):
@@ -79,6 +94,8 @@ def test_numbers_have_a_size_limit():
         assert valid(MAX_NUMBER) and valid(-MAX_NUMBER)
         for number in (MAX_NUMBER + 1, -MAX_NUMBER - 1, 10**400, -(10**400), 1e306, -1e306):
             assert not valid(number)
+        for number in (float("nan"), float("inf"), -float("inf")):
+            assert not valid(number)
 
     game, _, island = setup([])
 
@@ -90,11 +107,37 @@ def test_numbers_have_a_size_limit():
     assert bad.reason == "reason_invalid_payload"
     assert bad.details[0].startswith("construction: ")
     # もっと低い限りのある欄（orders.yaml の maximum）
-    assert check("set_labor_policy", {"minimum_wage": 10**9}).ok
-    assert check("set_labor_policy", {"minimum_wage": 10**9 + 1}).reason == bad.reason
+    assert check("set_labor_policy", {"minimum_wage": 10**8}).ok
+    assert check("set_labor_policy", {"minimum_wage": 10**8 + 1}).reason == bad.reason
     for kind in ("set_official_price", "set_retail_price", "set_price_floor"):
         assert check(kind, {"good": "grain", "price": 10**12}).reason != bad.reason
         assert check(kind, {"good": "grain", "price": 10**12 + 1}).reason == bad.reason
+
+
+# 値段・量・レートの欄の大きさの限り（OV-29。財の数や人数と掛けるので、ほかの数より低い）。
+# 同じ名前で意味の違う欄は（命令, 欄）で書く
+LOWER_LIMITS = {
+    **dict.fromkeys(("price", "fixed_price", "cap", "limit", "release"), 10**12),
+    ("set_export_subsidy", "amount"): 10**12,  # 1 単位あたりの補助
+    ("set_staff_plan", "cap"): None,  # 働く人の数の上限
+    **dict.fromkeys(("quantity", "food", "ammunition", "fuel"), 10**9),
+    "minimum_wage": 10**8,
+    "rate": 10**6,
+}
+
+
+def test_every_field_has_a_type_and_prices_and_quantities_have_lower_limits():
+    """数の大きさは type を見る所で確かめるので、どの欄にも type（か enum・const）を書く。値段・量・
+    レートの欄には、もっと低い限り（maximum）も書く。"""
+    limited = 0
+    for kind, order in load_game().defs.orders.items():
+        for name, schema in _fields(thaw(order["payload"])):
+            assert schema.keys() & {"type", "enum", "const"}, (kind, name)
+            limit = LOWER_LIMITS.get((kind, name), LOWER_LIMITS.get(name))
+            if limit is not None:
+                assert schema["maximum"] <= limit, (kind, name)
+                limited += 1
+    assert limited >= 30
 
 
 def test_every_kind_checks_its_numbers_when_queued_and_when_run(monkeypatch):

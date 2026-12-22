@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,6 +26,11 @@ def _is_whole(_checker: Any, value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_number(checker: Any, value: Any) -> bool:
+    """整数か小数。NaN と無限大は数に入れない。"""
+    return _is_whole(checker, value) or (isinstance(value, float) and math.isfinite(value))
+
+
 def _type_and_size(
     validator: Any, types: Any, value: Any, schema: Any
 ) -> Iterator[ValidationError]:
@@ -41,7 +47,9 @@ def _type_and_size(
 PayloadValidator = extend(
     Draft202012Validator,
     validators={"type": _type_and_size},
-    type_checker=Draft202012Validator.TYPE_CHECKER.redefine("integer", _is_whole),
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine_many(
+        {"integer": _is_whole, "number": _is_number}
+    ),
 )
 
 

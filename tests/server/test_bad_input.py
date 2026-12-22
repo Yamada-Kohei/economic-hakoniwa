@@ -141,6 +141,9 @@ def test_integers_written_as_decimals_are_read_as_integers(player):
     read = jsonbody.loads("[3.0, -2.0, 1e2, 0.0, 2.5, 1e300]")
     assert read == [3, -2, 100, 0, 2.5, 1e300]
     assert [type(v) for v in read] == [int, int, int, int, float, float]
+    # 小数が 1 刻みを保てる限り（2 の 53 乗）からは、別の数が丸まって整数になりうるので小数のまま
+    read = jsonbody.loads("[9007199254740991.0, 9007199254740991.6]")
+    assert [type(v) for v in read] == [int, float]
 
     client, island = player
     url = f"/api/islands/{island.id}/orders/items"
