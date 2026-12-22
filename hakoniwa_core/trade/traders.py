@@ -384,12 +384,24 @@ FOREIGN_SUPPLY = "foreign_supply"
 TRADER_SHORT = "trader_short"
 
 
-def home_unmet(island: IslandState, record: MarketRecord | None) -> int:
+def unmet_of(config: GameConfig, record: MarketRecord) -> int:
+    """市場の記録 record の、島の買い手が買えなかった量（貿易と国の返事の側の見方。W-378）。
+
+    記録の需要（demand）は国の倉庫の備蓄の買い足しと発電所の燃料の備えの買いを除いた量なのに、
+    約定量（volume）はそれを含むので、引き算では備えの買いが約定した分だけ小さく出て、0 にもなる。
+    切り替え trade.unmet_without_stockpile が入なら、市場の段が記録に残した本当の量（unmet）を使う。
+    量を残していない記録は、今までどおり引き算。"""
+    if record.unmet is not None and config.get("trade").get("unmet_without_stockpile", False):
+        return record.unmet
+    return max(0, record.demand - record.volume)
+
+
+def home_unmet(island: IslandState, config: GameConfig, record: MarketRecord | None) -> int:
     """島の市場で買えなかった量のうち、商社自身の輸出の買いを除いた分（輸入が要る量。PL-62）。"""
     if record is None:
         return 0
     own = island.scratch.get(TRADER_SHORT, {}).get(record.good, 0)
-    return max(0, record.demand - record.volume - own)
+    return max(0, unmet_of(config, record) - own)
 
 
 @dataclass
@@ -1448,7 +1460,7 @@ def update_targets(
                 and p is not None
                 and p.import_price_capped
                 and not viable_import
-                and home_unmet(island, record) > 0
+                and home_unmet(island, config, record) > 0
                 and not (now is not None and tried[0] == now and tried[1] > 0)
             )
             if (
@@ -1472,7 +1484,8 @@ def update_targets(
                 can_import = (
                     p is not None
                     and p.import_bloc is not None
-                    and home_unmet(island, record) > 0  # 商社自身の輸出の買いは除く（PL-62）
+                    # 商社自身の輸出の買いは除く（PL-62）
+                    and home_unmet(island, config, record) > 0
                 )
             direction = item.get("dir")
             if held <= 0:  # 荷が残っている間は向きを変えない（売り切ってから）
@@ -1532,7 +1545,7 @@ def update_targets(
             elif direction == IMPORT and can_import:
                 assert record is not None
                 if planned:  # 商社自身の輸出の買いの届かない分は除く（PL-62）
-                    unmet = home_unmet(island, record)
+                    unmet = home_unmet(island, config, record)
                 else:
                     # 足りない量は、約定の値段以上を付けたのに買えなかった量（本当の品不足。FX-65。
                     # 自分の売りの指値が高くて買われなかった分を品不足に数えない）
