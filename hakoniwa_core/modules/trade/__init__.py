@@ -2436,6 +2436,9 @@ class _Round:
         仕入れの見込みを残した預金から運賃と使用料も払う）で、1 ターンに流れる分をその順に、余りを
         足りない分を埋める注文に同じ順に配る。外貨で縮んだ量のまま、扱える重さ（輸出の荷の分を引いた
         残り）を同じ形で割り振る。約定しなかった分の重さは、今どおり板寄せの後に戻す（_refund）。
+        仕入れを続ける決まり（FX-111）が入なら、前の圏の値段では儲けの残らない財の注文は、
+        1 ターンに流れる分も、引き合う財の足りない分を埋める注文の後に配る（約定しにくい注文が、
+        引き合う財の枠を先に取らないように。ネオン #9763）。
         計画経済の島の商社は割り振らない（注文は前のまま）。"""
         self.alloc = {}
         for i in self.ids:
@@ -2447,6 +2450,8 @@ class _Round:
                 continue
             # 持ち主・通貨ごとの注文: (商社, 財, 量, 流れる分, 1 単位のお金)
             groups: dict[tuple[str, int], list[tuple[Facility, str, int, int, int]]] = {}
+            steady_on = traders.steady_import(island, self.config)
+            late: set[tuple[int, str]] = set()  # 儲けの残らない財（FX-111。流れる分も後に配る）
             for f in traders_of(island, self.config, self.turn):
                 entity = entity_of(self.config, f)
                 for good, item in sorted(traders.goods_of(f).items()):
@@ -2473,6 +2478,9 @@ class _Round:
                     else:  # 借りた船の運賃は決済通貨で払う
                         unit += terms.charter
                     flow = min(want, item["m"])
+                    if steady_on and terms.profit <= 0:
+                        flow = 0
+                        late.add((f.id, good))
                     rank = terms.profit / max(1, terms.cost)
                     groups.setdefault((entity, currency), []).append(
                         (f, good, want, flow, unit, rank)
@@ -2512,7 +2520,7 @@ class _Round:
                 ]
                 if not rows2:
                     continue
-                flows = [min(qty, m) for _, qty, _, _, m in rows2]
+                flows = [0 if (f.id, good) in late else min(qty, m) for good, qty, _, _, m in rows2]
                 got = traders.share_by_rank(
                     flows,
                     [qty - fl for (_, qty, _, _, _), fl in zip(rows2, flows, strict=True)],

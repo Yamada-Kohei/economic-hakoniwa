@@ -18,6 +18,7 @@ import pytest
 
 from hakoniwa_core import stock
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, traders, traders_of
@@ -163,7 +164,9 @@ def test_a_sale_keeps_the_good_for_the_clearance_turns(game, importer, switched_
     assert sell(line, 0, 0, 0) is None  # 売れなければ付かない
     assert sell(line, 1, 0, 0) == turns
     assert good in traders.steady_goods(island, game.config)
-    assert sell(0, 0, 0, 0) == turns  # 売る荷がないターン（運ぶ途中だけ）は数えない
+    item["transit"] = 100
+    assert sell(0, 0, 0, 0) == turns  # 運ぶ途中の荷が着くのを待つターンは数えない
+    item["transit"] = 0
     assert sell(line, 0, 0, 0) == turns - 1  # 売れないターンは減らす
     assert sell(line, 5, 0, 0) == turns  # また売れれば戻す
     # 持ちすぎの線を超えて取り分なしで出したターンは、売れても戻さない
@@ -174,6 +177,20 @@ def test_a_sale_keeps_the_good_for_the_clearance_turns(game, importer, switched_
     assert good not in traders.steady_goods(island, game.config)
     item["m"] = 0  # やめるところの財の荷が売れても付かない
     assert sell(1, 1, 0, 0) is None
+
+
+def test_the_mark_runs_out_when_nothing_is_in_hand_or_on_the_way(game, importer, switched_on):
+    """圏の値段が高い、外貨がないなどで仕入れられず、手元にも運ぶ途中にも荷がないターンが続けば、続ける
+    印は外れる（売り注文が出ないからと印だけが残らない。ネオン #9763）。"""
+    _, island, f, good, item = importer
+    turns = game.config.get("trade.clearance_turns")
+    item.update(m=1000, held=[0, 0], transit=0)
+    item[traders.STEADY] = turns
+    for left in range(turns - 1, 0, -1):
+        traders.record_home_sales(island, game.defs, game.config, f, good, (0, 0, 0, 0))
+        assert item[traders.STEADY] == left
+    traders.record_home_sales(island, game.defs, game.config, f, good, (0, 0, 0, 0))
+    assert traders.STEADY not in item
 
 
 # --- 引き合うかと圏の指値: 続けている財は取り分を引かない --------------------------------------
@@ -319,6 +336,50 @@ def test_a_dear_bloc_price_does_not_shrink_the_target(game, importer, switched_o
     assert traders.STEADY not in item
     step(game, world, island)
     assert item["hold"] == 0 and item["m"] < 1000
+
+
+def test_goods_without_a_margin_are_ordered_after_the_others(
+    game, importer, monkeypatch, switched_on
+):
+    """限られた決済通貨と扱える重さは、前の圏の値段で儲けの残る財の、足りない分を埋める注文までに
+    先に配る。儲けの残らない財（圏の値段が高いターンの、続けている財）は、余りだけを使う（ネオン
+    #9763）。"""
+    world, island, f, good, item = importer
+    r = _round(game, world)
+    r.ids = [island.id]
+    bloc = blocs.find(world, item["bm"])
+    bloc["currency"] = next(i for i in world.islands if i != island.id)  # 外貨で払う
+    weights = {g: traders.unit_weight(game.defs, g) for g in game.defs.goods}
+    other = next(g for g in sorted(weights) if g != good and weights[g] == weights[good])
+    for x in traders_of(island, game.config):
+        traders.goods_of(x).clear()
+    for g in (good, other):  # 引き合う財 other と、儲けの残らない財 good だけを扱う
+        traders.entry(f, g).update(dir=traders.IMPORT, bm=bloc["id"], m=1000, hold=5000)
+        f.stock.pop(g, None)
+    want = traders.import_want(game.config, traders.goods_of(f)[good])
+    assert want > 1000  # 流れる分 1000 と、足りない分を埋める注文
+
+    def terms(island_, g, bloc_):
+        return trade_stage._ImportTerms(1000, 0, 0, 1000, 100 if g == other else 0, 0), None
+
+    monkeypatch.setattr(r, "_import_terms", terms)
+    monkeypatch.setattr(r, "_import_room", lambda *a, **k: (a[3], None, 0))
+
+    def alloc(units):
+        """決済通貨か扱える重さが units 単位分だけのときの (引き合う財, 儲けの残らない財) の量。"""
+        out = []
+        for money, weight in ((units, 10**9), (10**9, units * weights[good] // 1000)):
+            monkeypatch.setattr(trade_stage.fxmoney, "holding", lambda *a, m=money: m)
+            monkeypatch.setattr(traders, "capacity", lambda *a, w=weight: w)
+            r._allocate()
+            out.append(tuple(r.alloc[(island.id, f.id, g)].qty for g in (other, good)))
+        return out
+
+    assert alloc(want * 2) == [(want, want)] * 2  # 足りていればそのまま
+    assert alloc(want) == [(want, 0)] * 2  # 引き合う財の、足りない分を埋める注文までが先
+    assert alloc(want + want // 2) == [(want, want // 2)] * 2  # 余りは儲けの残らない財へ
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", False)
+    assert alloc(want) == [(want - 1000, 1000)] * 2  # 切なら、流れる分は両方とも先
 
 
 def test_the_mark_goes_when_the_trader_turns_away(game, importer, switched_on, monkeypatch):

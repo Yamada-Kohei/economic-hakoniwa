@@ -893,8 +893,10 @@ def _note_steady(
 ) -> None:
     """市場の段の後に、仕入れを続ける残りのターン数を見直す（FX-111）: 取り分を乗せた値で売りに
     出した荷（持ちすぎの線まで）が売れれば trade.clearance_turns に戻し、売れないか、線を超えて
-    取り分なしで出したターンは 1 つ減らす。売る荷がないターン（運ぶ途中だけ）は変えない。"""
-    if offered <= 0 or not steady_import(island, config):
+    取り分なしで出したターンは 1 つ減らす。売る荷がなく、運ぶ途中の荷が着くのを待つターンは変えず、
+    運ぶ途中の荷もないターン（圏の値段が高い、外貨がないなどで仕入れられていない）は 1 つ減らす
+    （ネオン #9763。空のまま、続ける印だけが残らないように）。"""
+    if not steady_import(island, config) or (offered <= 0 and item.get("transit", 0) > 0):
         return
     left = item.get(STEADY, 0) - 1
     if sold > 0 and _within_line(defs, config, good, item, offered):
