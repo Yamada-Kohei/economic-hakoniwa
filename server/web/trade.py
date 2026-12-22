@@ -256,6 +256,47 @@ def trading_islands(world: m.World) -> dict[int, IslandState]:
     return out
 
 
+def add_bloc_currencies(
+    partners: list[dict[str, Any]],
+    island_id: int,
+    rows: list[dict[str, Any]],
+    islands: dict[int, dict[str, Any]],
+) -> None:
+    """契約の相手 partners ごとに、どちらの国の通貨でもなくて契約の通貨に選べる物 currencies を足す
+    （島 island_id と相手の両方が入っている貿易圏 rows の決済通貨。番号は命令の currency に書く。
+    FX-112）。選べるかは命令と同じ関数で見る。切り替えが切なら何も足さない。"""
+    if not get_game().config.get("trade.contract_bloc_currency"):
+        return
+    settled = contract_states.settlements(rows, {island_id, *(p["id"] for p in partners)})
+    for partner in partners:
+        pair = (island_id, partner["id"])
+        partner["currencies"] = [
+            {
+                "currency": currency,
+                "currency_name": _currency(islands, currency),
+                "blocs": [
+                    b["name"]
+                    for b in rows
+                    if b["currency"] == currency and set(pair) <= set(b["members"])
+                ],
+            }
+            for currency in contract_states.shared_currencies(settled, *pair)
+        ]
+
+
+def currency_allowed(world: m.World, currency: int, a: int, b: int) -> bool:
+    """島 a と島 b の契約の通貨に currency を、今の貿易圏の様子で選べるか（FX-112。切り替えが切なら
+    どちらかの国の通貨だけ）。"""
+    if currency in (a, b):
+        return True
+    if not get_game().config.get("trade.contract_bloc_currency"):
+        return False
+    row = world.islands.filter(pk=currency).first()
+    trading = {currency} if row is not None and started(island_from_row(row)) else set()
+    settled = contract_states.settlements(world_state(world)["blocs"], trading)
+    return currency in contract_states.shared_currencies(settled, a, b)
+
+
 def port_islands(world: m.World) -> set[int]:
     """動いている港（建っていて、閉鎖中・差し押さえ中でない）のある島。"""
     config = get_game().config
@@ -474,6 +515,7 @@ def trade_data(
         for i in trading_islands(world)
         if i != island.id
     ]
+    add_bloc_currencies(data["partners"], island.id, state["blocs"], islands)
     defs = get_game().defs
     allowed = set(contract_goods(defs))
     data["goods"] = [

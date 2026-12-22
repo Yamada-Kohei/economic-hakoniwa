@@ -5,6 +5,7 @@
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
 import { mountCharts } from "./common.js";
+import { currencyNumber, fillBlocCurrencies } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
 // 入力欄の名前ごとの値の形（ほかは文字）
@@ -34,8 +35,11 @@ function payloadOf(kind, form) {
     else if (FLAG_FIELDS.has(key)) payload[key] = value === "true";
     else if (key !== "currency_of") payload[key] = String(value).trim();
   }
-  if (["propose_contract", "send_aid"].includes(kind) && form.elements.currency_of?.value === "partner") {
-    payload.currency = payload.partner; // 契約と援助の通貨は、どちらかの国の通貨（省くとこちらの通貨）
+  if (["propose_contract", "send_aid"].includes(kind)) {
+    // 契約と援助の通貨は、どちらかの国の通貨（省くとこちらの通貨）。契約は、両方の国が入っている
+    // 貿易圏の決済通貨も選べる（FX-112）
+    const currency = currencyNumber(form.elements.currency_of?.value, payload.partner);
+    if (currency !== undefined) payload.currency = currency;
   }
   if (kind === "set_embargo" && !payload.lift) {
     delete payload.lift; // 省くと始める
@@ -93,3 +97,10 @@ document.addEventListener("input", (e) => {
   const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
   note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
 });
+
+// 契約の申し込みの通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨を並べ直す（FX-112）
+const proposal = document.querySelector('form[data-order="propose_contract"]');
+if (proposal) {
+  proposal.elements.partner.addEventListener("change", () => fillBlocCurrencies(proposal));
+  fillBlocCurrencies(proposal);
+}
