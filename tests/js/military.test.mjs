@@ -43,6 +43,9 @@ test("編成の不足は兵と財ごとの表示単位で出し、編成済み�
   assert.equal(missingText({ ...unit, status: "ready" }, defs), "none");
   assert.equal(missingText({ status: "forming", missing: { soldiers: 0, equipment: {} } }, defs), "none");
   assert.doesNotMatch(table(["不足"], [[missingText({ status: "forming", missing: { equipment: { "<script>": 1 } } }, {})]]), /<script>/);
+  // 1,000 以上は三桁区切り（W-343・UI-116。ネオンの見直し #9638）
+  const many = { status: "forming", missing: { soldiers: 1200, equipment: { weapons: 12345.6 } } };
+  assert.equal(missingText(many, defs), "missingSoldiers: 1,200、武器: 12,346 挺");
 });
 
 test("燃料不足の行だけに目標へのリンクを出し、状態は HTML として解釈しない", () => {
@@ -343,6 +346,7 @@ test("命令と装備と割合を元の値から表示する", () => {
   assert.equal(orderText({ type: "dig", left: 0 }), "dig（remaining: 0）");
   assert.equal(orderText(null), "none");
   assert.equal(equipmentText({ equipment: {}, equipment_full: { arms: 12 } }, {}), "arms: 0 / 12");
+  assert.equal(equipmentText({ equipment: { arms: 12345 }, equipment_full: { arms: 20000 } }, {}), "arms: 12,345 / 20,000");
   assert.equal(percent(0.615), "62%");
 });
 

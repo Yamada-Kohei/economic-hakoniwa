@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
+{% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block content %}
+{% include "web/report_header.html" %}
+
+{% if mine %}
+<section class="panel">
+  <h2>{% translate "家計のお金" %}{% if stats_turn is not None %} <small class="heading-date">{{ stats_turn|turn_date }}</small>{% endif %}</h2>
+  {% if households.summary %}
+  <table class="info money-table households-summary">
+    {% for r in households.summary %}
+    <tr{% if r.total %} class="total"{% endif %}><th class="level-{{ r.level }}">{{ r.label }}{% if r.note %}<br><small class="muted">{{ r.note }}</small>{% endif %}</th><td class="num">{{ r.text }}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="hint">{% translate "家計は、所得と財産（預金を含む）から、そのターンに使う額の予定を決めます。品物とサービスは、品目ごとに「量 × 指値」のお金を取り置いて注文し、約定した値段で買えた分だけ払います（運賃と消費税を含む）。" %}</p>
+  <p class="hint">{% translate "使わなかった取り置き（買えなかった分と、指値より安く買えた分）は、そのターンのうちにほかの品目には回さず預金に戻り、次のターンからの使う額（財産の一定の割合）に入ります。小売りだけは、店で買えなかった分を直売・屋台で割高に買います。" %}</p>
+  <p class="hint">{% translate "売りに出ていない品目や、売りに出ている量を超える分に使うはずだった額は、注文を出す前に、品目によってほかの品目に回すか、注文に入れずに預金に残します（この額は表には出ません）。住宅の資材は使う額の予定の外で、財産の一部と住宅ローンで買います。株の売買の手数料は入れていません。" %}</p>
+  {% else %}
+  <p class="muted">{% translate "家計の記録はまだありません。次のターンの更新から残ります。" %}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{% translate "品目ごとの買い物" %}</h2>
+  {% if households.rows %}
+  <div class="table-scroll">
+    <table class="goods households-table">
+      <thead><tr>
+        <th>{% translate "品目" %}</th><th>{% translate "取り置いた額" %}</th><th>{% translate "使った額" %}</th><th>{% translate "預金に戻した額" %}</th>
+        <th>{% translate "市場の値段" %}</th><th>{% translate "家計の指値" %}</th>
+        <th>{% translate "買い注文" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "品物が足りなかった" %}</th><th>{% translate "指値が届かなかった" %}</th><th>{% translate "単位" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for r in households.rows %}
+        <tr>
+          <td><a href="{% url 'market_good' island.id r.good %}">{{ r.name }}</a></td>
+          <td class="num">{{ r.reserved }}</td><td class="num">{{ r.spent }}</td>
+          <td class="num">{% if r.retail %}-{% else %}{{ r.returned }}{% endif %}</td>
+          <td class="num">{{ r.price|default:"-" }}</td><td class="num">{{ r.limits }}</td>
+          <td class="num">{% if r.ordered is None %}-{% else %}{{ r.ordered|qty }}{% endif %}</td>
+          <td class="num">{% if r.bought is None %}-{% else %}{{ r.bought|qty }}{% endif %}</td>
+          <td class="num">{% if r.short is None %}-{% else %}{{ r.short|qty }}{% endif %}</td>
+          <td class="num">{% if r.below is None %}-{% else %}{{ r.below|qty }}{% endif %}</td>
+          <td>{{ r.unit }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">{% translate "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。小売りの「預金に戻した額」は出しません（店で買えなかった分の取り置きを直売・屋台の支払いに回し、その残りを預金に戻すので、品目ごとには分けられません）。" %}</p>
+  {% else %}
+  <p class="muted">{% translate "家計の記録はまだありません。次のターンの更新から残ります。" %}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="section-head">
+    <h2>{% translate "推移" %}</h2>
+    {% include "web/chart_range.html" %}
+  </div>
+  <div class="charts" id="charts" data-url="{% url 'api_island_economy' island.id %}"
+       data-turn="{{ stats_turn|default_if_none:0 }}" data-currency="{{ currency }}">
+    <figure class="chart" data-names="households.planned,households.budget,households.power"><figcaption>{% translate "使う額の予定・品物とサービスの予算・電気（1ターン）" %}</figcaption></figure>
+    <figure class="chart" data-names="households.spent.*"><figcaption>{% translate "品目ごとに使った額（1ターン）" %}</figcaption></figure>
+    <figure class="chart" data-pie="households.spent.*"><figcaption>{% translate "使った額の内訳（1ターン）" %}</figcaption></figure>
+  </div>
+</section>
+
+<script type="module" src="{% static 'js/reports/households.js' %}"></script>
+{% endif %}
+{% endblock %}

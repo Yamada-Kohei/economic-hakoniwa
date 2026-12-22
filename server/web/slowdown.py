@@ -52,7 +52,7 @@ ACTIONS = {
     "recipe": gettext_noop("国営なら「生産方式の変更」で費用の安い作り方に替える"),
     "tariff": gettext_noop("「関税」か「輸入の割り当て」で商社の輸入を抑える"),
     "warehouse": gettext_noop("「国の倉庫のこのターンの売り買い」で買い取る"),
-    "grid": gettext_noop("「送電線の敷設」で電気を使う町や施設をつなぐ"),
+    "grid": gettext_noop("「インフラの工事」の送電線で電気を使う町や施設をつなぐ"),
 }
 KIND_ACTIONS = {
     "price_cap": ("cap", "subsidy"),
@@ -401,7 +401,8 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
 
 def _qty(good: str, milli: float) -> str:
     unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
-    return f"{display.amount(round(milli), good):,g}{f' {unit}' if unit else ''}"
+    amount = display.quantity_text(display.amount(round(milli), good))
+    return f"{amount} {unit}" if unit else amount
 
 
 def _price(good: str, value: float, currency: str) -> str:
