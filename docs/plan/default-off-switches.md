@@ -24,7 +24,7 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（23 件）
+## 表 A: false が既定の切り替え（24 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|

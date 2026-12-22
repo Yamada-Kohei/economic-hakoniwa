@@ -244,14 +244,14 @@ class OrderMaker:
     def _number(self, schema: dict[str, Any]) -> float:
         low = schema.get("minimum", schema.get("exclusiveMinimum"))
         high = schema.get("maximum")
-        if high is not None:
+        if high is not None and high <= 1000:  # 割合（%）など。大きすぎる数を断る上限は下で使う
             pick = self.rng.random()
             if pick < 0.2 and "minimum" in schema:
                 return float(low)
             if pick < 0.4:
                 return float(high)
             return round(self.rng.uniform(low or 0, high), 3)
-        value = self._amount(low, None)
+        value = self._amount(low, high)
         if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
             value = schema["exclusiveMinimum"] + 1
         return round(value, 3)
