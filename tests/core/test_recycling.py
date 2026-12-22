@@ -856,6 +856,56 @@ def test_new_yards_count_only_the_scrap_the_others_leave(recycle):
     assert fills() == pytest.approx([0.3, 0.3], abs=0.01)
 
 
+def test_a_small_yard_needs_scrap_the_others_leave_too(recycle, monkeypatch):
+    """小さく建てる道（FM-85）も、回収業者はくずの残りまで（ネオンの見直し #9828 の確かめ）。業者が
+    まだ工事中だけの島は「島に作る所がない」に当たるので、小さな業者の大きさが出る。くずの足りない
+    電炉がほしがっていても、続けて集められるくずが工事中の業者の全力までなら、小さな業者も建たず、
+    売りに出ないくずの値段を上げる先（entry_price）も出ない。残りに収まる大きさなら建つ。"""
+    from hakoniwa_core.modules import firms
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island, a, b, full = _two_yards(recycle)
+    island.regime["economy"] = "market"  # 民間が建てられる島
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    qty = defs.facilities["scrap_yard"]["recipes"]["default"]["outputs"][IRON]
+    turns = config.get("firms.price_turns")
+    for y in (a, b):
+        y.built = False
+    furnace = _add(recycle, island, "electric_furnace", 10, 6, owner=OWNER_PRIVATE)
+    furnace.status = f"{stops.INPUT}:{IRON}"  # くずが足りれば使う量は、工事中の業者の全力より多い
+    assert recycling.needed(island, defs, IRON) > full + qty
+    # くずは高く、買いたい量の記録は業者 1 つの全力の 2 割（小さく建てる大きさは 250）
+    island.economy.price_history.pop(IRON, None)
+    island.economy.prices[IRON] = 10**6
+    island.economy.finance["demand"] = {IRON: [qty // 5] * turns}
+    # 残りのほかの決まりはどれも通るようにして、くずの残りだけで決まるようにする
+    built = []
+    monkeypatch.setattr(firms, "private_allowed", lambda _d, _i, kind: kind == "scrap_yard")
+    monkeypatch.setattr(firms, "needs_site_work", lambda *_: False)
+    monkeypatch.setattr(firms, "grid_hookup", lambda *_: None)
+    monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda *_: 0.1))
+    monkeypatch.setattr(EntryExit, "_supplied", staticmethod(lambda *_: set(defs.goods)))
+    monkeypatch.setattr(EntryExit, "_site", lambda *_: ((12, 6), 0))
+    monkeypatch.setattr(
+        EntryExit, "_build", lambda *_, portion=fac.FULL, **__: built.append(portion)
+    )
+    monkeypatch.setattr(
+        ctx, "formula", lambda _name: lambda _i, _c, _k, _r, prices, *_: float(prices[IRON])
+    )
+
+    def entry(steady: float):
+        _flow(island, config, steady)
+        assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
+        built.clear()
+        EntryExit()._try_enter(island, ctx, [], shops=False)
+        return built, firms.entry_price(island, ctx, IRON) is not None
+
+    assert entry(full * 0.9) == ([], False)
+    assert entry(full + qty * 0.3) == ([250], True)  # 全力の業者には残りが足りない
+    assert entry(full * 3) == ([fac.FULL], True)
+
+
 def test_yards_expand_only_into_the_scrap_the_others_leave(recycle, monkeypatch):
     """回収業者の建て増しも、くずの残り（続けて集められる量 − 今の業者の全力）まで（FM-88。ネオンの
     見直し #9816）。都市鉱山にたまったくずで業者が全力で動き、売り逃しが続いていても、くずをもう
