@@ -272,9 +272,7 @@ def test_the_proposal_form_shows_prices_with_freight(client, world, carriage_on)
     wood = next(g for g in data["goods"] if g["good"] == "wood")
     for side, ends in (("sell", (here, there)), ("buy", (there, here))):
         for by, arranger in (("seller", ends[0]), ("buyer", ends[1])):
-            unit = freight.per_unit(
-                state, game.defs, game.config, state.turn, "wood", *ends, arranger
-            )
+            unit = freight.per_unit(game.defs, game.config, "wood", *ends, arranger)
             mine = "own" if arranger is here else "partner"
             shown = row["freight"][side][by][mine] * wood["weight"]
             assert shown == pytest.approx(unit / scale, abs=1 / scale)

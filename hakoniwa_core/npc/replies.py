@@ -343,7 +343,7 @@ def _judge_buy(
         text = gettext("{good}は国内で足りているため、今は買いません")
         return Verdict(DECLINE, text.format(good=good_name))
     rate = rate_in_own(world, island, terms.currency)
-    freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
+    freight = freight_in(world, defs, ctx.config, island, terms)
     reasons: list[str] = []
     new = terms
     if own_price(terms.price, rate) - freight > ref * (1 + BUY_PREMIUM):
@@ -393,7 +393,7 @@ def _judge_sell(ctx: Context, island: IslandState, terms: Terms, can_counter: bo
         text = gettext("{good}は国内で使う分しかなく、売れる余りがありません")
         return Verdict(DECLINE, text.format(good=good_name))
     rate = rate_in_own(world, island, terms.currency)
-    freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
+    freight = freight_in(world, defs, ctx.config, island, terms)
     reasons: list[str] = []
     new = terms
     if own_price(terms.price, rate) - freight < ref * (1 - SELL_DISCOUNT):
@@ -423,7 +423,6 @@ def freight_in(
     world: WorldState,
     defs: Defs,
     config: GameConfig,
-    turn: int,
     island: IslandState,
     terms: Terms,
 ) -> int:
@@ -434,9 +433,7 @@ def freight_in(
     if terms.carriage != contract_rules.BY_SELLER or other is None:
         return 0
     seller, buyer = (other, island) if terms.side == "buy" else (island, other)
-    return contract_freight.per_unit(
-        world, defs, config, turn, terms.good, seller, buyer, arranger=island
-    )
+    return contract_freight.per_unit(defs, config, terms.good, seller, buyer, arranger=island)
 
 
 def _price_reason(terms: Terms) -> str:
@@ -590,7 +587,7 @@ def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Propos
         if not ref or spare(island, t["good"]) < terms.qty:
             continue
         rate = rate_in_own(world, island, t["buyer"])
-        freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
+        freight = freight_in(world, defs, ctx.config, island, terms)
         price = max(
             math.ceil(t["cap"] * floor_rate),
             foreign_price(math.ceil(ref * (1 - SELL_DISCOUNT)) + freight, rate),

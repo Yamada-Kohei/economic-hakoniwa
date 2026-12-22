@@ -134,6 +134,61 @@ def test_a_neutral_ship_carrying_enemy_cargo_is_turned_back(game, world):  # noq
     assert ends(carrier=LENDER) == ends(foreign=True) == {None, naval.SUNK}
 
 
+@pytest.mark.parametrize(("duty", "ships_"), [("watch", 3), ("blockade", 1)])
+def test_fleets_that_turn_ships_back_do_not_shield_them(game, world, duty, ships_):  # noqa: F811
+    """追い返すだけの国の艦が同じ海にいても、船の国と戦っている国の艦が沈める船は減らない（国の番号の若
+    い艦だけを見て決めない）。"""
+    turn = world.turn + 1
+    port = {"loaded": turn - 5, "arrive": turn + 1, "carrier": LENDER}  # 買い手の港の前
+
+    def ends():
+        return [end for end, _ in _ends(game, world, True, **port)]
+
+    for enemy in (BUYER, LENDER):
+        war.declare(world, 4, enemy, world.turn)
+    put_fleet(world, game, 4, "corvette", ships_, *cell(world, BUYER), duty=duty)
+    alone = ends()
+    assert set(alone) == {None, naval.SUNK}
+    war.declare(world, ATTACKER, BUYER, world.turn)
+    put_fleet(world, game, ATTACKER, "corvette", ships_, *cell(world, BUYER), duty=duty)
+    both = ends()
+    assert set(both) == {None, naval.SUNK, naval.TURNED}
+    assert [end == naval.SUNK for end in both] == [end == naval.SUNK for end in alone]
+
+
+@pytest.mark.parametrize("duty", ["watch", "blockade"])
+def test_a_buyer_does_not_sink_its_own_cargo(game, world, duty):  # noqa: F811
+    """船出の後に買い手と船の国が戦争になっても、買い手の艦は、自分の荷を運ぶ船を襲わない。船の国の護衛
+    も買い手の艦を撃たず、沈む見込みにも数えない。"""
+    for enemy in (1, LENDER):
+        war.declare(world, BUYER, enemy, world.turn)
+    put_fleet(world, game, BUYER, "corvette", 3, *cell(world, 1), duty=duty)
+    put_fleet(world, game, LENDER, "frigate", 3, 0, 0, duty="escort")
+    fleets = [(f["id"], f["ships"]) for f in world.ext["military"]["units"]]
+    assert _ends(game, world, True, range(20), carrier=LENDER) == [(None, fleets)] * 20
+    path, turn = naval.route_cells(world, BUYER, 1), world.turn + 1
+    assert naval.risk(world, game.defs, game.config, turn, BUYER, path, flag=LENDER) == 0
+
+
+def test_only_escorts_at_war_with_the_attacker_shoot(game, world):  # noqa: F811
+    """中立の買い手の護衛は、船の国と戦っている国の艦を沈めない（結果も変えない）。船の国の護衛は沈める。"""
+    war.declare(world, ATTACKER, LENDER, world.turn)
+    hunter = _watch(world, game, ATTACKER, 1)
+
+    def ends():
+        rows = _ends(game, world, True, carrier=LENDER)
+        return [end for end, _ in rows], {dict(fleets).get(hunter["id"], 0) for _, fleets in rows}
+
+    alone, left = ends()
+    assert left == {hunter["ships"]}
+    put_fleet(world, game, BUYER, "frigate", 3, 0, 0, duty="escort")
+    assert ends() == (alone, left)
+    put_fleet(world, game, LENDER, "frigate", 3, 0, 0, duty="escort")
+    guarded, left = ends()
+    assert min(left) < hunter["ships"]
+    assert guarded.count(naval.SUNK) < alone.count(naval.SUNK)
+
+
 def test_a_blockade_of_the_other_port_still_turns_neutral_ships_back(game, world):  # noqa: F811
     """売り手の港を封じる国が、買い手とも船の国とも戦っていなければ、荷を積んだ船は追い返す。封鎖する国
     の船だけは通る。"""
@@ -216,6 +271,29 @@ def test_ships_are_not_lent_into_waters_where_they_would_be_sunk(  # noqa: F811
     assert _loads(c) == [(FOREIGN.id, 30 * MILLI)]  # 空いている船は島 3 の物だけ
     monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "enabled", False)
     assert _round(game, world)._reach(buyer, bloc, "coal") == 0
+
+
+@pytest.mark.parametrize("duty", ["watch", "blockade"])
+def test_neutral_ships_are_lent_if_they_would_only_be_turned_back(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    duty,
+):
+    """買い手と戦っている国の艦が航路を見張るか封鎖している時、中立の国は、追い返されるだけなら船を貸し、
+    中立の船も沈める命令の国なら貸さない。"""
+    world = copy.deepcopy(traded[0])
+    war.declare(world, 4, BUYER, world.turn)
+    put_fleet(world, game, 4, "corvette", 6, *cell(world, BUYER), duty=duty)
+    seller, buyer = world.islands[1], world.islands[BUYER]
+
+    def lenders():
+        carriage = _round(game, world).carriage
+        return [o.id for o in carriage._lenders(seller, buyer, buyer, "coal")]
+
+    assert lenders() == [1, LENDER]
+    world.islands[4].policy.sink_neutral_ships = True
+    assert lenders() == []
 
 
 def test_lent_ships_go_as_before_when_the_switch_is_off(game, at_war, monkeypatch):  # noqa: F811

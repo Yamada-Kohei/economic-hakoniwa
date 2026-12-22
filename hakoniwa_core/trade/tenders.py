@@ -63,9 +63,9 @@ DUE = "penalty_due"  # 島の貿易の状態: 次のターンに払う罰金（�
 
 # 契約の不足のわけと、わけのある側（入札の罰金と、条約の契約の条項の見張りで 1 つの表。FX-72・
 # PL-47）。上限の順に分ける: 当事者でない国のわけ（第三国の封鎖・外貨の市場の厚み）→ 売り手（物と
-# 港）→ 買い手（お金と船）。船を手配する国のわけ（運賃と船）は、売り手が運ぶ契約（SH-02）なら売り手
-# の側に入る。dock は、買い手に荷を下ろす港がない（SH-02）。条約の条項は、船と港を約束した国のせいに
-# しない（PL-47。TREATY_FAULTS）
+# 港）→ 買い手（代金と、荷を下ろす港 dock）。船を手配する国のわけ（運賃と船）は、買い手が運ぶ契約
+# なら買い手、売り手が運ぶ契約（SH-02）なら売り手の側に入る。同じ組の中で上限が同じなら、先に書いた
+# わけにする。条約の条項は、船と港を約束した国のせいにしない（PL-47。TREATY_FAULTS）
 SHORT_BY_NOBODY = ("blockade", "fx")
 SHORT_BY_SELLER = ("goods", "port")
 SHORT_BY_BUYER = ("money", "dock")
@@ -264,11 +264,11 @@ def split_short(want: int, limits: dict[str, int], by_seller: bool = False) -> d
     out: dict[str, int] = {}
     level = want
     for group in (SHORT_BY_NOBODY, *short_sides(by_seller)):
-        here = [(limits[k], k) for k in group if k in limits]
+        here = [k for k in group if k in limits]
         if not here:
             continue
-        cap, why = min(here)
-        cap = max(0, cap)
+        why = min(here, key=lambda k: limits[k])
+        cap = max(0, limits[why])
         if cap < level:
             out[why] = level - cap
             level = cap

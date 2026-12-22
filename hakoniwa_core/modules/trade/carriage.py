@@ -233,32 +233,41 @@ class ContractCarriage:
     def _assign(
         ships_: list[_Ship], top: int, lot: int, fits: Callable[[int, int], bool] | None = None
     ) -> tuple[_Loads, bool]:
-        """量 top までを ships_ の順に割り当てる。fits（量の合計, 運賃の合計）が偽になる所で止める
-        （お金の限り。渡さなければ限りを考えない）。0 に丸まる運賃は 1 と見る（お金の全くない国が、
-        0.001 トンの荷を毎ターン借りた船で運ばない）。返すのは割り当てと、お金で止まったか。"""
-        loads: _Loads = []
-        total = freight = 0
+        """量 top までを ships_ の順に割り当てる。fits（量の合計, 運賃の合計）が真になる一番多い量ま
+        で（お金の限り。渡さなければ限りを考えない）。0 に丸まる運賃は 1 と見る（お金の全くない国
+        が、0.001 トンの荷を毎ターン借りた船で運ばない）。返すのは割り当てと、お金で止まったか。
+
+        船は運賃の安い順なので、払った後に残るお金は、荷が増えるにつれて（運賃込みの代金のほうが高
+        い船の間は）増えてから減る。売り手の国庫に足りない取り置きがあると、1 隻目の荷の代金だけで
+        は穴が埋まらず、2 隻目まで載せれば払えることがあるので、払いきれる最後の船まで載せる。"""
+        rows: list[tuple[_Ship, int]] = []
+        total = 0
         for ship in ships_:
             want = lots.floor(min(top - total, ship.room), lot)
-            if want <= 0:
-                continue
-            got = want
-            if fits is not None:
-                so_far, paid = total, freight
+            if want > 0:
+                rows.append((ship, want))
+                total += want
+        whole = [(ship, qty, ship.freight(qty)) for ship, qty in rows]
+        if fits is None:
+            return whole, False
+        before = [(0, 0)]  # n 隻目までに載せた荷と、その運賃
+        for ship, qty, cost in whole:
+            load, paid = before[-1]
+            before.append((load + qty, paid + (max(1, cost) if ship.hired else 0)))
+        last = max(n for n, (load, paid) in enumerate(before) if n == 0 or fits(load, paid))
+        loads = whole[:last]
+        if last == len(whole):
+            return loads, False
+        ship, want = rows[last]
+        load, paid = before[last]
 
-                def enough(qty: int, ship: _Ship = ship, so_far=so_far, paid=paid) -> bool:
-                    cost = max(1, ship.freight(qty)) if ship.hired else 0
-                    return fits(so_far + qty, paid + cost)
+        def enough(qty: int) -> bool:
+            return fits(load + qty, paid + (max(1, ship.freight(qty)) if ship.hired else 0))
 
-                got = _most(want, lot, enough)
-            if got > 0:
-                cost = ship.freight(got)
-                loads.append((ship, got, cost))
-                total += got
-                freight += cost
-            if got < want:
-                return loads, True
-        return loads, False
+        got = _most(want, lot, enough)
+        if got > 0:
+            loads.append((ship, got, ship.freight(got)))
+        return loads, True
 
     # --- 運賃の見込み（SH-03） --------------------------------------------------------------
 
@@ -443,13 +452,16 @@ class ContractCarriage:
             return
         have = self._purse(job.buyer, currency)
         if job.by_seller:
+            # 買い手の代金の限りは先に掛ける。売り手の国庫に足りない取り置きがあると、量が多いほど
+            # 代金で穴が埋まって払いやすくなるので、買い手の限りと一緒に探すと 0 まで下がる
+            if price > 0:
+                top = min(top, qty_for(have, price))
 
             def costs(qty: int) -> int:
                 return self.expected(job, qty) + self._port_fee(job, qty)
 
             def fits(qty: int) -> bool:
-                due = money_of(price, qty)
-                return due <= have and costs(qty) <= self._purse(job.seller, currency, due)
+                return costs(qty) <= self._purse(job.seller, currency, money_of(price, qty))
 
             qty = _most(top, job.lot, fits)
             due = money_of(price, qty)
@@ -500,9 +512,11 @@ class ContractCarriage:
         done = sum(qty for _, qty, _ in job.loads)
         c["short"] = job.want - done
         if done < job.want:
-            if done < min(limits.values()):  # 運賃の端の丸めで、見込んだ量に届かなかった
-                limits["freight"], payers["freight"] = done, job.arranger
             why = min(limits, key=lambda k: limits[k])
+            if done < limits[why]:  # 見込んだ量の運賃を払いきれなかった（端の丸めと、国庫の穴）
+                if why not in ("money", "fx") or payers[why] is not job.arranger:
+                    why = "freight"
+                limits[why], payers[why] = done, job.arranger
             r._note_short(c, job.seller, job.buyer, job.want - done, why, payers.get(why))
             if c.get("tender"):
                 r.tenders.record_short(c, job.want, limits, job.blockade_by, job.by_seller)

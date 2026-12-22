@@ -211,10 +211,11 @@ def escort_ships(world: WorldState, defs: Defs, owner: int) -> int:
 
 def fate(world: WorldState, attacker: int, victim: int, flag: int, turn: int) -> str | None:
     """見張りと封鎖の艦（attacker の国）が、買い手 victim の荷を運ぶ flag の国の船（外国の船は
-    NO_FLAG）に会った時にどうするか（SH-07）。自分の国の船は襲わない（None）。船の国と戦っていれば
+    NO_FLAG）に会った時にどうするか（SH-07）。自分の国の船と、自分の国へ届く荷の船は襲わない
+    （None。船出の後に船の国と戦争になっても、自分の荷を自分で沈めない）。船の国と戦っていれば
     沈める。船の国が中立で、買い手と戦っていれば、追い返す（中立の船も沈める命令 set_neutral_ships
     の国は沈める）。"""
-    if attacker == flag:
+    if attacker in (victim, flag):
         return None
     if war.fighting(world, attacker, flag, turn):
         return SUNK
@@ -373,22 +374,29 @@ def _outcome_by_flag(
     watchers: list[dict[str, Any]],
     groups: dict[Cell, dict[int, int]],
 ) -> str | None:
-    """shipment_outcome の、船の国も見る形（SH-07）。買い手の自分の船（flag が victim）では、前の形
-    と同じ乱数を同じ順に引いて同じ結果になる。"""
+    """shipment_outcome の、船の国も見る形（SH-07）。沈める国の艦（封鎖と見張り）を先に見て、追い返
+    す国の艦は後で見る。国の番号の順だと、番号の若い国が追い返すだけの艦を置いた海では、ほかの国が
+    何隻で見張っていても沈まない（沈む見込みの risk は、沈める艦だけを数える）。
+
+    買い手の自分の船（flag が victim）では、前の形と同じ乱数を同じ順に引いて同じ結果になる（売り手の
+    港を、買い手と戦っていない国も一緒に封じている時だけ、順が替わる）。"""
     rng = random.Random(f"{world.seed}:{turn}:convoy:{shipment}")
+    stops: dict[str, list[int]] = {SUNK: [], TURNED: []}  # 封鎖する国ごとの艦の数
     for owner, ships in sorted(groups.get(cell, {}).items()):
-        if owner in (victim, flag):
-            continue
-        if rng.random() < blockade_share(config, ships):
+        if owner not in (victim, flag):
             # 買い手とも船の国とも戦っていない国の封鎖（売り手の港を封じている）は、追い返す
-            return fate(world, owner, victim, flag, turn) or TURNED
+            stops[fate(world, owner, victim, flag, turn) or TURNED].append(ships)
+
+    def stopped(end: str) -> bool:
+        return any(rng.random() < blockade_share(config, ships) for ships in stops[end])
+
+    if stopped(SUNK):
+        return SUNK
     near = [
         h
         for h in watchers
         if fate(world, h["fleet"]["owner"], victim, flag, turn) is not None and _covers(h, cell)
     ]
-    if not near:
-        return None
     cfg = cfg_of(config)
     for nation, count in _escorts(world, defs, turn, victim, flag, near):
         for _ in range(count):  # 護衛は、戦っている相手の艦 1 隻ずつと先に戦う（MI-32）
@@ -404,9 +412,14 @@ def _outcome_by_flag(
                 biggest = max(pool, key=lambda h: (h["fleet"]["ships"], -h["fleet"]["id"]))
                 sink_ships(world, defs, biggest["fleet"], 1, turn)
     near = [h for h in near if h["fleet"]["ships"] > 0 and army.find(world, h["fleet"]["id"])]
-    if near and rng.random() < _found(near):
-        return fate(world, min(h["fleet"]["owner"] for h in near), victim, flag, turn)
-    return None
+
+    def found(end: str) -> bool:
+        those = [h for h in near if fate(world, h["fleet"]["owner"], victim, flag, turn) == end]
+        return bool(those) and rng.random() < _found(those)
+
+    if found(SUNK):
+        return SUNK
+    return TURNED if stopped(TURNED) or found(TURNED) else None
 
 
 # --- 艦が沈む ----------------------------------------------------------------------------

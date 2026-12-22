@@ -232,7 +232,7 @@ def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
 def fuel_to_buy(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
     """海運業が次のターンに買いたい船の燃料（ships.fuel_wanted）の代金（SH-08。
     trade.contract_carriage が入のとき）。市場のふだんの注文と同じ、値幅の上端の指値と運賃で見る。
-    次の支払いに足し、手元の資金で足りなければ、企業の預金・運転資金・持ち主の出資で賄う。
+    次の支払いに足し、手元の資金で足りなければ、運転資金の借りと持ち主の出資で賄う。
 
     次の支払いを賃金と船の代金だけで見ると、お金も燃料も尽きた海運業では 0 になる。船が出ないので
     船員もいらず、借りも出資も受けられないまま、船が港で止まり続ける。"""

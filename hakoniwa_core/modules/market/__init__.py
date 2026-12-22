@@ -3342,10 +3342,12 @@ class Market(IslandStage):
             if is_self_supporting(f):  # 次のターンの賃金と返済の分を残す
                 money -= f.economy.get("wanted", 0) * f.economy.get("wage", 0)
                 money -= banks.debt_service(island, payer.entity, ctx.turn)
-            want = ships.fuel_for(config, good, short)
-            qty, cost = self._within_money(max(0, money), want, ask, rate, 0)
-            if qty <= 0:
+            if money <= 0:
                 break
+            want = ships.fuel_for(config, good, short)
+            qty, cost = self._within_money(money, want, ask, rate, 0)
+            if qty <= 0:  # 並べた順は 1 隻 1 ターンの費用なので、後ろに 1 単位の安い燃料がありうる
+                continue
             party = Party(
                 FACILITY,
                 facility_entity(f.id),
@@ -3368,6 +3370,9 @@ class Market(IslandStage):
         for good, qty in late.items():
             if qty > 0:
                 island.stats[f"trade.ship_fuel_late.{good}"] = from_milli(qty)
+        # 買い足しのわけは発電所の知らせ（power_fuel_notice）だけが読む。言い値ごとに注文を出すの
+        # で、次の言い値で足りた時も「売りが足りない」と残る。船のわけは、ふだんの注文の分だけにする
+        f.economy.pop("fuel_restock_short", None)
         if ships.fuel_short(config, f) <= 0:  # 足りた: ふだんの注文で買えなかったわけを消す
             for good in config.get("trade.ship_fuel"):
                 f.economy.get("short", {}).pop(good, None)

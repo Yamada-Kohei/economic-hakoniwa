@@ -92,7 +92,7 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
             else:
                 buys = []
         for side, offers in ((BUY, buys), (SELL, sells)):
-            ranks = {c["id"]: _rank(world, defs, config, turn, island, c, side) for c in offers}
+            ranks = {c["id"]: _rank(world, defs, config, island, c, side) for c in offers}
             for c in sorted(offers, key=lambda c: (ranks[c["id"]], c["id"])):
                 accept, reason = _decide(world, defs, config, island, c, side, turn)
                 _answer(world, island, c, turn, cancel_wait, accept, reason)
@@ -196,7 +196,6 @@ def _rank(
     world: WorldState,
     defs: Defs,
     config: GameConfig,
-    turn: int,
     island: IslandState,
     c: dict[str, Any],
     side: str,
@@ -207,7 +206,7 @@ def _rank(
 
     own = replies.own_price(c["price"], replies.rate_in_own(world, island, c["currency"]))
     terms = replies.terms_of(c, island.id, config)
-    own -= replies.freight_in(world, defs, config, turn, island, terms)
+    own -= replies.freight_in(world, defs, config, island, terms)
     return own if side == BUY else -own
 
 

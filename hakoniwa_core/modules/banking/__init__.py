@@ -509,7 +509,8 @@ class Banking(IslandStage):
                 ordering = (
                     f.economy.get("ships_wanted", 0) > 0 or f.economy.get("ship_order_due", 0) > 0
                 )
-                if not ordering and not self._viable(island, ctx, f):
+                fuel_only = not ordering and not self._viable(island, ctx, f)
+                if fuel_only:
                     # 燃料がなければ船を出せず、運賃は運航費より高い（FX-74）ので、燃料の代金までは
                     # 出資する（SH-08）。船員の賃金の不足は、今までどおり埋めない
                     short = min(short, fuel_to_buy(island, ctx.defs, ctx.config, f))
@@ -521,6 +522,15 @@ class Banking(IslandStage):
                     # 船の代金を借りずに出資で賄う海運業（FX-103）には、資産を持つ層は暮らしの
                     # 分を残して出す（FM-58。注文の前に見た持ち主の出せるお金と同じ物差し）
                     short = min(short, owners_spare(island, ctx.defs, ctx.config))
+                short = min(short, funds.available(island, payer))
+                if fuel_only:
+                    # 次のターンの賃金（港につないだ船を守る船員）は、燃料より先に払う。それで全部消
+                    # えるなら出さない（燃料の名目で、待機の船員の賃金を払い続けるだけになる）。未払
+                    # いの賃金と税は、出資のたびに減って無くなるので、止めるわけにしない。借りの返済
+                    # は、燃料の注文より後に払う
+                    wages = f.economy.get("wanted", 0) * f.economy.get("wage", 0)
+                    if ledger.money(island, entity) + short <= wages:
+                        continue
             self._inject(island, f, payer, short)
 
     @staticmethod

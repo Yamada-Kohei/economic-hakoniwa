@@ -29,7 +29,7 @@ from tests.core.test_trade_charter import _empty
 
 def _per_unit(game, world, seller, buyer, arranger, good="wood"):  # noqa: F811
     ends = (world.islands[i] for i in (seller, buyer, arranger))
-    return freight.per_unit(world, game.defs, game.config, world.turn + 1, good, *ends)
+    return freight.per_unit(game.defs, game.config, good, *ends)
 
 
 def _dear_ships(game, world, island_id, good="wood"):  # noqa: F811
@@ -57,20 +57,26 @@ def test_the_estimate_is_the_arrangers_own_rate_or_a_foreign_ship(game, warmed):
     assert _per_unit(game, world, PLAYER, NPC, NPC, "transport_ship") == 0
 
 
-def test_the_estimate_follows_the_danger_to_that_ship(game, warmed):  # noqa: F811
-    """船を手配する国の船を沈める艦が見張る航路は、その分だけ高く見る。"""
-    world = _fresh(warmed)
-    calm = _per_unit(game, world, PLAYER, NPC, NPC)
-    war.declare(world, 3, NPC, world.turn)
-    put_fleet(world, game, 3, "corvette", 3, *cell(world, NPC), duty="watch")
-    path = naval.route_cells(world, NPC, PLAYER)
-    risk = naval.risk(world, game.defs, game.config, world.turn + 1, NPC, path)
-    assert risk > 0
-    assert _per_unit(game, world, PLAYER, NPC, NPC) == pytest.approx(calm / (1 - risk), abs=1)
-    # 相手の国が手配する船は中立なので、追い返されるだけで沈まない
-    peaceful = _per_unit(game, world, PLAYER, NPC, PLAYER)
-    war.wars(world).clear()
-    assert _per_unit(game, world, PLAYER, NPC, PLAYER) == peaceful
+def test_an_answer_does_not_give_away_a_hidden_fleet(game, warmed, carriage_on):  # noqa: F811
+    """返事の値段は、航路を見張る艦隊がいてもいなくても同じ。沈む見込みの分を足すと、まだだれも見つけ
+    ていない艦隊（MI-26）のいる航路が、契約を申し込むだけで分かってしまう。"""
+
+    def answer(watched):
+        world = _fresh(warmed)
+        island = world.islands[NPC]
+        _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
+        war.declare(world, 3, NPC, world.turn)
+        if watched:
+            put_fleet(world, game, 3, "submarine", 3, *cell(world, NPC), duty="watch")
+            path = naval.route_cells(world, NPC, PLAYER)
+            assert naval.risk(world, game.defs, game.config, world.turn + 1, NPC, path) > 0
+        dear = island.economy.prices["wood"] * 2
+        terms = replies.Terms(PLAYER, "buy", "wood", 5_000, dear, NPC, 12, carriage=BY_SELLER)
+        return replies.judge(_ctx(game, world), island, terms, _memory())
+
+    calm, watched = answer(False), answer(True)
+    assert calm.answer == replies.COUNTER and calm.counter.carriage == BY_SELLER
+    assert (watched.answer, watched.counter) == (calm.answer, calm.counter)
 
 
 # --- NPC ユーザーの返事 --------------------------------------------------------------------------
@@ -211,9 +217,9 @@ def test_nothing_changes_while_the_switch_is_off(game, warmed):  # noqa: F811
     world = _left_alone(warmed)
     _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
     c = _carried(world, OTHER, "sell", 1.0, 0)
-    island, turn = world.islands[AWAY], world.turn + 1
+    island = world.islands[AWAY]
     terms = replies.terms_of(c, AWAY, game.config)
     assert terms.carriage == BY_BUYER
-    assert replies.freight_in(world, game.defs, game.config, turn, island, terms) == 0
-    rank = caretaker._rank(world, game.defs, game.config, turn, island, c, caretaker.BUY)
+    assert replies.freight_in(world, game.defs, game.config, island, terms) == 0
+    rank = caretaker._rank(world, game.defs, game.config, island, c, caretaker.BUY)
     assert rank == c["price"]

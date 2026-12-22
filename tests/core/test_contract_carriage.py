@@ -14,11 +14,14 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.diplomacy import war
 from hakoniwa_core.economy import (
+    GENERAL,
     Payer,
+    arrears,
     banks,
     books,
     facility_entity,
     funds,
+    household,
     payer_of,
     power_fuel,
 )
@@ -134,7 +137,8 @@ def test_ships_buy_leftover_fuel_at_the_sellers_ask(game, two_islands, carriage_
     assert results["coal"].price == signal and results["coal"].volume == goal
     asked = Market._consumption_result(books["coal"], results["coal"])
     assert (asked.demand, asked.volume) == (0, 0)  # 需要と品不足には数えない
-    assert "coal" not in f.economy["short"]  # 足りたので、買えなかったわけを消す
+    # 足りたので、買えなかったわけを消す。買い足しのわけ（1 つ目の言い値では足りなかった）も残さない
+    assert "coal" not in f.economy["short"] and "fuel_restock_short" not in f.economy
     assert island.stats["trade.ship_fuel_late.coal"] == goal / MILLI
 
 
@@ -164,6 +168,22 @@ def test_the_fuel_that_runs_a_ship_cheapest_goes_first(game, two_islands, carria
     assert stock.total(f.stock, "coal") == 0
     assert stock.total(f.stock, "fuel") > 0
     assert ships.fuel_short(game.config, f) <= 0
+
+
+def test_the_last_coins_go_to_the_fuel_they_can_buy(game, two_islands, carriage_on):  # noqa: F811
+    """1 隻の費用の安い燃料を 1 単位も買えないお金でも、1 単位の安い燃料があれば、そちらを買う。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _dry(game, world, money=0)
+    f.economy["wanted"] = 0
+    per_ship = game.config.get("trade.ship_fuel")
+    ask = 10 * island.economy.prices["coal"]
+    dear = int(ask * per_ship["coal"] / per_ship["fuel"] * 0.9)
+    _set_money(island, facility_entity(f.id), (ask + dear) // 2 // MILLI)
+    books, results = _leftovers(
+        game, world, [("coal", ask, 1000 * MILLI), ("fuel", dear, 1000 * MILLI)]
+    )
+    _second_round(game, world, books, results)
+    assert stock.total(f.stock, "fuel") == 0 and stock.total(f.stock, "coal") > 0
 
 
 def test_fuel_dearer_than_a_foreign_ship_is_left_on_the_shelf(game, two_islands, carriage_on):  # noqa: F811
@@ -267,8 +287,8 @@ def test_the_owner_pays_for_the_fuel(game, two_islands, carriage_on, owner):  # 
     world = copy.deepcopy(two_islands)
     island, f = _broke(game, world, owner)
     need = fuel_to_buy(island, game.defs, game.config, f)
-    wages = 10 * need
-    f.economy["wanted"], f.economy["wage"] = 10, need
+    f.economy["wanted"], f.economy["wage"] = 10, need // 20
+    wages = 10 * f.economy["wage"]
     _set_owners_spare(game, island, 100 * need)
     assert _fund(game, world) == (need if owner == OWNER_PRIVATE else need + wages)
     island, f = _broke(game, world, owner)
@@ -276,6 +296,47 @@ def test_the_owner_pays_for_the_fuel(game, two_islands, carriage_on, owner):  # 
     for good, qty in ships.fuel_wanted(island, game.config, f).items():
         stock.add(f.stock, good, qty, world.turn, game.defs.goods)
     assert _fund(game, world) == (0 if owner == OWNER_PRIVATE else wages)
+
+
+def test_the_owner_does_not_pay_when_wages_would_eat_it_all(game, two_islands, carriage_on):  # noqa: F811
+    """出しても、次のターンの賃金で全部消えて燃料に少しも届かない時は、持ち主は燃料の代金を出さない（出し
+    続けても、燃料の名目で待機の船員の賃金を払うだけになる）。少しでも届くなら出す。燃料の注文より後に払
+    う借りの返済と、出資のたびに減る未払いの賃金では止めない。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _broke(game, world)
+    name = facility_entity(f.id)
+    need = fuel_to_buy(island, game.defs, game.config, f)
+    _set_owners_spare(game, island, 100 * need)
+    bank = banks.bank_list(island)[0]
+    banks.lend(island, bank, name, 24 * need, banks.CONSTRUCTION, 12, world.turn - 1, 0)
+    _set_money(island, name, 0)
+    assert banks.debt_service(island, name, world.turn + 1) == 2 * need
+    arrears.add_wages(island, name, household(GENERAL), 3 * need)
+    f.economy["wanted"], f.economy["wage"] = 1, need
+    assert _fund(game, world) == 0
+    f.economy["wage"] = need - 1
+    assert _fund(game, world) == need
+
+
+def test_fuel_far_dearer_than_the_old_price_is_reached_in_a_few_turns(  # noqa: F811
+    game,  # noqa: F811
+    two_islands,  # noqa: F811
+    carriage_on,  # noqa: F811
+):
+    """売り手の言い値が、品切れの間に止まっていた値段の 4 倍でも、止まった値段で見た出資を何ターンか
+    重ねれば、船団が走れる燃料がそろう（出資の額は、毎ターン、まだ足りない燃料の分から出し
+    直す）。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _broke(game, world)
+    price, turns = island.economy.prices["coal"], game.config.get("trade.fuel_turns")
+    held = []
+    for _ in range(3):
+        _set_owners_spare(game, island, 10**8)
+        _fund(game, world)
+        books, results = _leftovers(game, world, [("coal", 4 * price, 1000 * MILLI)])
+        _second_round(game, world, books, results)
+        held.append(turns * (1 - ships.fuel_short(game.config, f) / (ships.fleet(f) * turns)))
+    assert held[0] > 1 and held[2] > 3, held  # 船団が何ターン走れるか
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -694,6 +755,40 @@ def test_a_seller_in_the_red_waits_only_for_what_the_price_can_pay(  # noqa: F81
     _load(game, world, lambda r: waits.append(r.carriage.jobs[0].goods))
     assert waits == [0 if over else 60 * MILLI]
     assert (c["delivered"], c["short"]) == ((0, 60 * MILLI) if over else (60 * MILLI, 0))
+
+
+@pytest.mark.parametrize(("pays", "ships_of"), [(48, ()), (60, (3, 4))])
+def test_more_cargo_can_fill_the_hole_in_the_sellers_treasury(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    pays,
+    ships_of,
+):
+    """売り手の国庫の手持ちが取り置きに足りない時、荷が少ないと代金が穴に消えて運賃を払えず、多いと
+    払える。買い手が 48 単位までしか払えない時も、20 単位ずつの空いた船に分けて載せる時も、払いきれ
+    る一番多い量を運ぶ（少ない量から見て、0 と決めない）。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 60, price=9_000, carriage=contracts.BY_SELLER)
+    for i in world.islands:
+        if i in ships_of:
+            _idle(game, world, i, 5_000)
+        else:
+            _empty(game, world, i)
+    _purse(world, 2, 1, money_of(9_000, pays * MILLI))
+    carriage = _round(game, world).carriage
+    job = _Job(c, world.islands[1], world.islands[2], world.islands[1], c["qty"], 1)
+    _purse(world, 1, 1, 0)
+    left = pays * 3 // 4 * MILLI  # この量の代金で、やっと穴と運賃を払いきれる
+    hole = money_of(9_000, left) - carriage.expected(job, left) - carriage._port_fee(job, left)
+    shipping = shipping_of(world.islands[1], game.config)
+    ledger.pay(world.islands[1], ledger.GOV, facility_entity(shipping.id), hole, "test")
+    waits = []
+    r = _load(game, world, lambda r: waits.append(r.carriage.jobs[0].goods))
+    assert waits == [pays * MILLI]
+    assert (c["delivered"], c["short"]) == (pays * MILLI, (60 - pays) * MILLI)
+    assert [carrier for carrier, _ in _loads(c)] == [*ships_of, FOREIGN.id]
+    assert r.islands[1].unpaid == r.islands[2].unpaid == 0
 
 
 def test_a_blockade_is_recorded_once(game, traded, carriage_on):  # noqa: F811

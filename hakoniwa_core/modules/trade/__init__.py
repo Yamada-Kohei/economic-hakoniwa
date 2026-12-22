@@ -1577,8 +1577,12 @@ class _Round:
             c["fx"] = {"turn": self.turn, **fx}
         by = payer.id if payer is not None else None
         args = contracts.short_args(self.world, c, missing, why, fx, by)
-        seller.log.append(LogEntry("contract_short", args))
-        buyer.log.append(LogEntry("contract_short", args))
+        for island in (seller, buyer):
+            shown = args
+            if self.carriage is not None and fx is not None and island is not (payer or buyer):
+                # 外貨をどこからいくら用意したかは、足りなかった国だけに見せる（契約の画面と同じ）
+                shown = contracts.short_args(self.world, c, missing, why, None, by)
+            island.log.append(LogEntry("contract_short", shown))
         contracts.note_short(c, why, self.turn, by)
 
     def _settle_contract(
@@ -1832,6 +1836,13 @@ class _Round:
         )
         return self._war_risk(freight, buyer, seller, naval.NO_FLAG)
 
+    def _freight_payer(self, entity: str) -> Payer:
+        """借りた船の運賃を自国の通貨で払う支払い元。契約の荷の船（SH-02）が入なら、政府の払う分は、
+        代金と自分の船の運賃と同じ貿易の項目に付ける。"""
+        if self.carriage is not None and entity == ledger.GOV:
+            return gov_payer()
+        return Payer(entity)
+
     def _pay_foreign(
         self,
         buyer: IslandState,
@@ -1849,7 +1860,7 @@ class _Round:
             return 0
         own = buyer.id == currency
         amount = freight if own else fxrates.to_foreign(buyer, currency, freight)
-        payer = Payer(entity) if own else None
+        payer = self._freight_payer(entity) if own else None
         have = funds.available(buyer, payer) if own else self._fx_left(buyer, entity, currency)
         if have < amount:
             short = amount - have
@@ -1935,7 +1946,7 @@ class _Round:
         amount = freight
         if carrier.id != currency:
             amount = fxrates.to_foreign(carrier, currency, freight)
-        payer = Payer(entity) if buyer.id == currency else None
+        payer = self._freight_payer(entity) if buyer.id == currency else None
         if payer is not None:
             have = funds.available(buyer, payer)
         else:

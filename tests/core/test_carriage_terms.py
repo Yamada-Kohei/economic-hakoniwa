@@ -247,6 +247,8 @@ def test_ships_and_freight_are_split_to_the_side_that_carries():
     assert tenders.split_short(100, limits) == {"goods": 10, "money": 50}
     assert tenders.split_short(100, limits, by_seller=True) == {"ships": 40, "money": 20}
     assert tenders.split_short(100, {"dock": 0, "ships": 0}, by_seller=True) == {"ships": 100}
+    # 荷がない時は、払えない運賃より先に、荷をわけにする
+    assert tenders.split_short(100, {"freight": 0, "goods": 0}, by_seller=True) == {"goods": 100}
 
 
 @pytest.mark.parametrize("carriage", [BY_BUYER, BY_SELLER])
@@ -304,8 +306,8 @@ def test_a_shortage_keeps_its_culprit_after_the_side_changes(game, traded, carri
 
 
 def test_only_the_country_that_lacked_the_currency_sees_how_much(game, traded, carriage_on):  # noqa: F811
-    """売り手が運ぶ契約の運賃の外貨が足りない時の内訳（手持ち・買えた分）は、売り手の契約の一覧にだけ
-    出す。"""
+    """売り手が運ぶ契約の運賃の外貨が足りない時の内訳（手持ち・買えた分）は、売り手の契約の一覧とログに
+    だけ出す。"""
     world = copy.deepcopy(traded[0])
     deals = [
         _deal(game, world, 1, 2, 60, currency=2, price=100, carriage=BY_SELLER),
@@ -323,11 +325,14 @@ def test_only_the_country_that_lacked_the_currency_sees_how_much(game, traded, c
         assert c["short_why"] == "fx" and contracts.fault_of(c) == 1
         assert contract_view(c, 1, world.turn)["fx"]["need"] > 0
         assert contract_view(c, 2, world.turn)["fx"] is None
-    texts = [
-        format_log(game.defs, e.kind, e.args)
-        for e in world.islands[1].log
-        if e.kind == "contract_short"
-    ][-2:]
+    ours, theirs = (
+        [e for e in world.islands[i].log if e.kind == "contract_short"][-2:] for i in (1, 2)
+    )
+    texts = [format_log(game.defs, e.kind, e.args) for e in ours]
+    assert "売る国が、輸送船の運賃に払う" in texts[0] and "買う国が" in texts[1]
+    assert all("reason_args" in e.args for e in ours)
+    assert not any("reason_args" in e.args for e in theirs)
+    texts = [format_log(game.defs, e.kind, e.args) for e in theirs]
     assert "売る国が、輸送船の運賃に払う" in texts[0] and "買う国が" in texts[1]
 
 
