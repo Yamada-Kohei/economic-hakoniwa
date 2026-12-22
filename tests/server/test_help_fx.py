@@ -24,11 +24,16 @@ def test_fx_guide_reads_the_numbers_from_the_settings(client, world):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", ["/help/fx/", "/help/"])
-def test_guides_explain_repaying_an_absent_countrys_currency(client, world, settings, path):
+def test_guides_explain_repaying_an_absent_countrys_currency(
+    client, world, settings, monkeypatch, path
+):
     """留守の国の通貨の融通の借りを、ほかの外貨でも返す決まり（FX-104）を手引きに書く。持ち主の
     いない島を NPC ユーザーが動かす一人用（印を付けない）と、切り替えが切のときは書かない。"""
     text = "中央銀行が余らせているほかの外貨で"
     assert text in client.get(path).content.decode()
+    with monkeypatch.context() as patch:
+        patch.setitem(get_game().config.raw["fx"], "swap_repay_other", False)
+        assert text not in client.get(path).content.decode()
     settings.HAKONIWA_CARETAKER_UNOWNED = False
     assert text not in client.get(path).content.decode()
 
