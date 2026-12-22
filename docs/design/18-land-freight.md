@@ -46,13 +46,13 @@
 | 番号 | 決まり（一行） | 状態 | 設定の名前 | 試験 |
 | --- | --- | --- | --- | --- |
 | LF-01 | 島の中の運賃は、荷の重さ × 道のりで数える。1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（賃金に充てる割合 × 運転手 1 人が 1 ターンに運ぶ量）で、売り手と買い手が半分ずつ払う | 決定（段 1 で作った。既定は切） | `freight.weight.enabled`, `freight.weight.load`, `freight.labor_share` | tests/core/test_land_freight.py::test_rate_is_the_freight_of_the_weight_over_the_price |
-| LF-02 | 運賃の率は財ごとに持つ。施設は売る物・買う物の 1 つずつを相手までの道のりで数え、家計は住んでいるマスごとに一番近い売り手までの道のりを人口で平均する。1 つの率が要る所（画面・大まかな見積もり）は金額で平均した率を使う | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_market_charges_each_side_the_rate_of_the_good, ::test_household_rates_follow_the_nearest_seller_of_each_good, ::test_goods_outside_the_table_are_counted_when_asked, ::test_contract_delivery_pays_the_rate_of_the_good, ::test_costs_and_limits_use_the_rate_of_each_good, ::test_estimates_before_the_market_use_the_last_rate_of_the_good |
+| LF-02 | 運賃の率は財ごとに持つ。施設は売る物・買う物の 1 つずつを相手までの道のりで数え、家計は住んでいるマスごとに一番近い売り手までの道のりを人口で平均する。1 つの率が要る所（画面・大まかな見積もり）は金額で平均した率を使う | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_market_charges_each_side_the_rate_of_the_good, ::test_household_rates_follow_the_nearest_seller_of_each_good, ::test_goods_outside_the_table_are_counted_when_asked, ::test_contract_delivery_pays_the_rate_of_the_good, ::test_costs_and_limits_use_the_rate_of_each_good, ::test_estimates_before_the_market_use_the_last_rate_of_the_good, ::test_food_within_the_budget_is_counted_with_the_rate_of_each_food |
 | LF-03 | 重さのない財（電力・サービス・小売り・自分で動く船）には運賃がかからない | 決定（段 1 で作った。既定は切） |  | tests/core/test_land_freight.py::test_goods_without_weight_pay_nothing |
 | LF-04 | 1 人が払う率の上限は今のまま残す。運賃が値段に見合わない遠い荷は上限で止まり、越えた分の運賃はだれも払わない | 決定（段 1 で作った。既定は切） | `freight.max_rate` | tests/core/test_land_freight.py::test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after |
 | LF-05 | 人手が足りないときの割り増しは、率の上限（LF-04）を掛けた後の、トラックの分に掛ける（今と同じ位置）。1 か所にまとめて施設を渡せる形にし、3PL の割り引き（タブ 17）も同じ所に掛ける。鉄道の分には掛けない | 決定（段 1 で作った。3PL の分はタブ 17 で足す） | `freight.max_surcharge` | tests/core/test_land_freight.py::test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after |
 | LF-06 | 拠点（相手で埋まらない分の道のりを数える点）に、動いている港を足す（建設中・止まっている・占領された港は入れない） | 決定（段 1 で作った。既定は切） | `freight.hub_level` | tests/core/test_land_freight.py::test_working_ports_are_hubs |
 | LF-07 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 決定（段 1 で作った） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_switch_is_off_by_default_and_keeps_one_rate |
-| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（運賃込み）で比べて選ぶ | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_households_compare_foods_by_the_delivered_price |
+| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（運賃込み）で比べて選ぶ | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_households_compare_foods_by_the_delivered_price, ::test_owners_keep_the_price_of_food_delivered_to_their_homes |
 | LF-09 | 地図の運賃の重ね表示は、率でなく、荷 1 トンをそのマスから拠点まで運ぶ運賃（売り手と買い手の合計、割り増し込み）を出す。拠点まで陸でつながらないマスには出さない。JSON API と AI の地図も同じ | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_map_shows_the_freight_of_a_ton_to_the_nearest_hub, tests/server/test_ai_parity.py::test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight |
 | LF-10 | 鉄道の貨物を運ぶ会社は、施設「貨物駅」。国が線路のある平地に建て、島に 1 つまで。建て増しで扱える量が増える。採算と持ち主の扱いは港と同じ | 決定（段 2 で作る） |  |  |
 | LF-11 | 駅は、駅のマスからつながった線路（列車が走れる整備度で、占領されていないマス）の全部で荷を積み下ろしする。施設のマスに線路があれば引き込み線で直に積み、なければ一番近い線路のマスまでトラックで運んで積み替える。家への荷はいつも駅からトラックで配る | 決定（段 2 で作る） |  |  |
@@ -100,7 +100,7 @@
 - 相手の探し方は今のまま（MK-26）で、近い順に自分の量に届くまで数え、埋まらない分は拠点までの道のりで数えます。拠点には動いている港を足します（LF-06）。タブ 3 の MK-26 の本文は港も拠点だと書いていましたが、コードには入っていませんでした。
 - 家計の率も財ごとです。前は家計の買う財の率を同じ重みで平均していたので、軽い消費財も重い穀物も同じ率を払っていました。公共事業の資材・運送業の車と燃料・土木業者の重機・海運業の燃料のように家計の率を借りている所も、買う財の率を使います。
 - 施設がふだん売り買いする財の外の財（設備を直す資材、替えようとしている作り方の原料と産物、商社に残った荷）は、注文や見積もりで初めて要る時に、同じ数え方で足します。
-- 家計の財ごとの率は次のターンまで残し、市場の段より前の見積もり（公共事業の資材の代金と、暮らしの費用の中の食費）に使います。前は家計の平均の率 1 つを残していました。
+- 家計の財ごとの率は次のターンまで残し、市場の段より前の見積もり（公共事業の資材の代金、暮らしの費用の中の食費、資本家階級が電気代の前に残す食べ物の額 LB-50）に使います。前は家計の平均の率 1 つを残していました。
 - 家計が食料の献立を選ぶ時は、栄養あたりの値段を、運賃を足した家に届く値段で比べます（LF-08）。前は率がどの食料も同じだったので、運賃を足しても比べは変わりませんでした。
 - 地図の運賃の重ね表示は、荷 1 トンをそのマスから拠点まで運ぶ運賃に替わります（LF-09）。率は財ごとに違うので、マスの良し悪しを比べる物差しには使えません。
 - 割り増しは、今と同じく、率の上限を掛けた後に掛けます（LF-05）。運送業は、受け取った運賃を割り増しで割り戻した額から雇う人数を決めます（MK-27）。上限を掛ける前に割り増しを掛けると、上限で止まった荷は割り増しを受け取っていないのに割り戻され、人手が足りない時ほど求人が減ってしまいます。段 2 では、上限を掛けた後の率をトラックの分と鉄道の分に分け、トラックの分にだけ割り増しを掛けます。3PL（タブ 17）が契約した施設の運転手の手間を減らす分も、同じ所に施設ごとに掛けます。

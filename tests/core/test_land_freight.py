@@ -18,10 +18,19 @@ from hakoniwa_core.economy.prices import input_limit, unit_floor, variable_profi
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules import market
-from hakoniwa_core.modules.market import FoodMenu, Market
+from hakoniwa_core.modules.market import (
+    OWNERS_FOOD_CAPS,
+    FoodMenu,
+    Market,
+    cheaper_hungry_basket,
+    gross_cost,
+    owners_food_keep,
+    upgrade_cap,
+)
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import offtake, ports_of, unit_tons
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, to_basis
+from tests.core.test_finance import context
 from tests.core.test_rules import add, freight_island, home, make_island, run, with_economy
 from tests.core.test_trade import run as run_world
 
@@ -302,6 +311,50 @@ def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
         by_weight.values[g] == pytest.approx(v * (BASIS + freight.on(by_weight.rate, g)) / BASIS)
         for g, v in plain.items()
     )
+
+
+def test_food_within_the_budget_is_counted_with_the_rate_of_each_food():
+    """食費に収まる所まで好みの献立へ寄せる時（MK-55）の額も、食料ごとの率で数える。"""
+    menu = FoodMenu(
+        values={"grain": 100.0, "fish": 200.0},
+        nutritions={"grain": 1000, "fish": 1000},
+        qualities={},
+        unit={"grain": 100, "fish": 200},
+        limits={"grain": 110, "fish": 220},
+        rate=freight.GoodsRate(1000, {"grain": 3000, "fish": 200}),
+        tax={"grain": 0, "fish": 0},
+        elasticity=1.0,
+    )
+    qty = 5 * QUANTITY_SCALE
+    liked, cheap = {"grain": qty, "fish": qty}, {"grain": 2 * qty}
+    whole = gross_cost(110, qty, 3000, 0) + gross_cost(220, qty, 200, 0)
+    assert upgrade_cap(cheap, liked, menu, whole) == 5 * 100 + 5 * 200
+    assert upgrade_cap(cheap, liked, menu, whole - 1) < 5 * 100 + 5 * 200
+    room = {"grain": 2 * qty, "fish": 2 * qty}
+    assert cheaper_hungry_basket(10_000, liked, room, room, menu, whole) == liked
+    moved = cheaper_hungry_basket(10_000, liked, room, room, menu, whole - 20)
+    assert moved["grain"] > qty > moved["fish"]
+
+
+def test_owners_keep_the_price_of_food_delivered_to_their_homes(on):
+    """電気代の前に残す食べ物の額（LB-50）は、家に届く値段の一番安い食料で数える。"""
+    world = generate_world(1, 3, on.config, on.defs)
+    run_world(on, world, 2)
+    island = next(i for i in world.islands.values() if i.regime["economy"] == "market")
+    ctx = context(on, world, "production")
+    island.economy.ext.pop(OWNERS_FOOD_CAPS, None)  # 前のターンの取り分で縛らない
+    rates = island.economy.freight["household_goods"]
+    foods = [g for g, d in on.defs.goods.items() if "food" in d]
+    rates.update(dict.fromkeys(foods, 0))
+    alone = {}  # その食料だけ運賃がかからない時に残す額
+    for good in foods:
+        rates.update({g: 0 if g == good else 50_000 for g in foods})
+        alone[good] = owners_food_keep(island, ctx)
+    first, second = sorted(alone, key=alone.get)[:2]
+    rates.update(dict.fromkeys(foods, 0))
+    assert owners_food_keep(island, ctx) == alone[first] > 0
+    rates[first] = 50_000  # 一番安い食料が遠い
+    assert owners_food_keep(island, ctx) == alone[second] > alone[first]
 
 
 def test_map_shows_the_freight_of_a_ton_to_the_nearest_hub(on):
