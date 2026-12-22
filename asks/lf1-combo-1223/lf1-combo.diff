@@ -1,0 +1,3999 @@
+diff --git a/game.yaml b/game.yaml
+index 44850a3a..aa25ae40 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -133,6 +133,11 @@ climate:
+   # その年の雨のぶれ（W-148。12月に島ごとに引く倍率。正規分布を min〜max で切る）。水力発電所の出力が
+   # 渇水の年に落ちる。気候帯の雨の多さは climate.yaml の rainfall
+   rain: {sigma: 0.15, min: 0.5, max: 1.4}
++  # 水力発電所に月ごとの川の流れ（climate.yaml の flow。雪解けと雨季・乾季）とダムの湖（facilities.yaml の
++  # water.storage）を効かせるか（W-154。FM-87）。切なら湖が季節の流れを全部ならしたものとみて、年に 1 度の
++  # 雨のぶれだけを見る。定義を読むときに効く（変えたらサーバーを再起動する）。2026-12-23 に既定で入
++  # （測り clgr-flow-1223。本人 12-21「適切なタイミングでオンに」）
++  seasonal_flow: true
+   fertility: [0.7, 1.3] # 平地のマスの肥沃度の幅（島を作るときにまとまりで配る）
+   fertility_cell: 5     # まとまりの大きさの目安（マス）
+   fertility_terrain: plain
+@@ -360,6 +365,11 @@ market:
+   clearance_ratio: 2
+   clearance_turns: 3
+   clearance_floor: 0.5
++  # MK-58（台帳 W-369。2026-12-23 に既定で入。測り clgr-flow-1223）: 入なら、値引きを始めた後に売れ行きの見込みが
++  # 増えた分だけ、値引きに回す線を上げる（始めたときの線よりは下げない）。切なら始めたときの線のまま見るので、
++  # 売れ行きが戻ってふだん持つ在庫がその線を超えると、作った分がいつまでも変動費より安く売れ、値引きが
++  # 終わらない（島にただ 1 つの炭鉱が 117 ターン値引きを続け、赤字で閉じた）
++  clearance_line_rises: true
+   target_step: 0.1      # 売り切れたときに多めに見る量（全力の産出に対する割合）。発電所の余裕
+   expand_margin: 0.2    # 売り切れて、値段が変動費よりこの割合以上高いときに増産する
+   # 要望B（品切れの伝わり方）: 入にすると、supply で買えなかった買い手も指値を上げ、売り手は島の
+@@ -384,11 +394,21 @@ market:
+ 
+ freight:
+   facility: transport   # 運送業の施設（島に1つ、マスを持たない）
+-  per_step: 0.01        # 売り手から買い手までの道のり1あたりの運賃の率（売り手と買い手が半分ずつ払う）
++  # 道のり1あたりの運賃の率（売り手と買い手が半分ずつ払う）。weight が入なら、住民の引っ越し（強制移住と
++  # 立ち退き）の運賃だけに使う
++  per_step: 0.01
+   max_rate: 0.2         # 1人が払う運賃の率の上限
+-  hub_level: city       # 拠点になる町の段階（首都のマスはいつも拠点）。取引の相手が足りない分は拠点まで運ぶ
++  hub_level: city       # 拠点になる町の段階（首都のマスと、weight が入なら動いている港も拠点）。取引の相手が
++                        # 足りない分は拠点まで運ぶ
+   labor_share: 0.6      # 雇う人数 = 前のターンの運賃 × これ ÷ 賃金
+   max_surcharge: 2.0    # 人手が足りないときの運賃の割り増しの上限（倍）
++  # 重さの運賃（設計書 18 の段 1）。入なら、運賃を値段でなく荷の重さ × 道のりで数え、率を財ごとに持つ
++  # （1 トンを 1 マス運ぶ運賃 = 運送業の賃金 ÷（labor_share × load）。per_step は使わない）
++  weight:
++    enabled: true
++    # 運転手 1 人が 1 ターンに運ぶ量（計算のトン × マス）。値段で数える前の形が短い回しで実際に運んでいた量
++    # （1.9〜2.2）と、公開世界の 50 島で運賃の合計の比の中央の値が 1 倍になる量（2.0）から
++    load: 2.0
+   # トラック（フェーズ3-2。hakoniwa_core/economy/trucks.py）。運送業は自動車を買ってトラックにし、
+   # 運転手の代わりに使う。1台を1ターン使う費用（値段 ×（設備の利子 + wear）÷ 12 + 燃料）が
+   # drivers 人の賃金より安ければ買う
+@@ -504,10 +524,11 @@ trade:
+   # 商社の荷の値打ち（FX-106。公開世界の掲示板 t/25 #164）: 入なら、商社が持つ荷（運ぶ途中を含む）の在庫の
+   # 増減を、島のその月の値段でなく買った値段（代金・運賃・港の使用料・関税）で数え、差益は売れた月に出す。
+   # 切なら、島の値段が圏より高い品を買った月に、まだ売れていない差益が GDP と商社のもうけに入る。
++  # 売れ残りの処分（dispose の値下げと dispose_write_off の廃棄）で出た損は、GDP からは引かず、損益だけに出す。
+   # 2 つに分けたのは測りと切り分けのためで、遊ぶ世界ではいつも両方を同じにする
+   cargo_at_cost:
+-    gdp: false      # GDP（生産の側と支出の側）
+-    profit: false   # 商社の損益（法人税・配当・国庫への納付のもと。FM-48 の例外）
++    gdp: true       # GDP（生産の側と支出の側）
++    profit: true    # 商社の損益（法人税・配当・国庫への納付のもと。FM-48 の例外）
+   entry_threshold: 0.8  # 島の商社の扱った重さが、12 ターン平均で上限のこの割合を超えたら、民営の商社が開く
+   entry_turns: 12       # 民営の商社の開業を見るターン数。商社がなくなった島は、このターン数の後に開き直す
+   # 商社の建て増し（W-308。会議 #3335・#4633）: 扱える重さで取り逃した引き合う輸入が直近 entry_turns ターンの
+@@ -526,14 +547,16 @@ trade:
+   # かかる）、運賃は遠い圏の加盟国までの距離で数え、決済通貨（外貨）で払う。外貨の壁・封鎖・禁輸は
+   # そのまま。2026-12-03 に既定を入にした（圏を 2〜3 に割った世界の切／入 11 組で、圏の中の払いに系統的な減りはなく、圏に売りのない品切れが減る。測り w324-split-1203b・w324-angle-1203b）
+   far_import: true
+-  # 次のターンに買う圏・売る圏を、書いたばかりの圏の様子で選び直す（FX-107、既定は切）: 商社の圏は、
+-  # 貿易の段が圏の様子を書く前に選ぶので、注文は 2 つ前のターンの様子で選んだ圏に出ている。入なら、圏の様子を
+-  # 書いた後にもう一度選ぶ（選ぶ順・向き・狙う量はそのまま。選べる圏が 1 つの島では何も変わらない）
+-  fresh_bloc_choice: false
+-  # 輸入の注文を、いくつもの圏に分ける（FX-108、既定は切。fresh_bloc_choice と一緒のときだけ効く）: 引き合う
+-  # 圏が 2 つ以上ある財で、一番よい圏には「買えそうな量 ＋ 注文の 1 割」まで出し、残りを次の圏へ出す。市場経済・
+-  # 混合経済の島の商社だけ（計画経済は外貨を財の順で使うので分けない）。圏の外から買う分（far_import）も分けない
+-  second_bloc_import: false
++  # 次のターンに買う圏・売る圏を、書いたばかりの圏の様子で選び直す（FX-107。圏を重ねた世界の長い測り
++  # fx107-bloc-choice-1222 で、この段の線 5 本と両方の線 2 本が合格し、12-23 に既定で入）: 商社の圏は、貿易の段が
++  # 圏の様子を書く前に選ぶので、切では注文が 2 つ前のターンの様子で選んだ圏に出る。入なら、圏の様子を書いた後に
++  # もう一度選ぶ（向き・狙う量はそのまま。どの加盟国とも禁輸の圏だけ後回しにする。圏が 1 つの島では何も変わらない）
++  fresh_bloc_choice: true
++  # 輸入の注文を、いくつもの圏に分ける（FX-108。fresh_bloc_choice と一緒のときだけ効く。同じ世界を途中で写して
++  # 比べた測り fx108-branch-1222 で線 8 本が全部合格し、12-23 に既定で入）: 引き合う圏が 2 つ以上ある財で、一番
++  # よい圏には「買えそうな量 ＋ 注文の 1 割」まで出し、残りを次の圏へ出す。市場経済・混合経済の島の商社だけ
++  # （計画経済は外貨を財の順で使うので分けない）。圏の外から買う分（far_import）も分けない
++  second_bloc_import: true
+   # 輸出の値段のならし（W-331、既定は切）: 商社が輸出の引き合う値段を、今の圏の値段と圏の値段の
+   # turns ターンの指数平均の高いほうで見る。荷が着いて圏の値段が下がった月に輸出が止まり、船の遅れで品切れになる往復を和らげる
+   export_price_smoothing: {enabled: false, turns: 4}
+@@ -543,6 +566,13 @@ trade:
+   foreign_carrier:
+     enabled: true
+     rate: 1.35
++    # 輸送船の値段の上げ止め（FX-110。W-330 の 4 回目、公開世界の掲示板 t/25 #164）: 入なら、海運業は外国の
++    # 船を借りるより高くつく値段では船を買わない。払うのは、寿命まで休まず使った船の費用（運航費と船の
++    # 傷み）が、外国の船の運賃（rate 倍）と同じになる値段まで。外国の船会社が船を買う値段は、初めの値段 ×
++    # 島の物価（海外の商人と同じ見方）で、島の船の値段がそれより高くても外国の船の運賃に乗せない。
++    # 前は圏に船の売りがある限り値幅の上端で買いに出続け、島の値段が毎月 1 割ずつ上がり、運賃と GDP も
++    # 膨らんだ。公定価格の島では働かない
++    caps_ship_price: true
+   # 港のない島のはしけ（2026-12-06 本人の決め「他国の船を借りる＋浜からはしけで少しだけ揚げる」）: 貿易を
+   # 始めた島に動いている港がなければ、外国の船（foreign_carrier）や圏の他国の船が沖に泊まり、浜から
+   # はしけで 1 ターンに capacity トンまで積み下ろしする（港の 1 割。積む量と下ろす量の合計）。運賃は
+@@ -798,14 +828,15 @@ equipment:
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+-# 鉄くずと都市鉱山（W-58 の E35。設計書 5 FM-88、hakoniwa_core/economy/recycling.py）。既定は切。
++# 鉄くずと都市鉱山（W-58 の E35。設計書 5 FM-88、hakoniwa_core/economy/recycling.py）。2026-12-21 に既定を入にした
++# （本人「適切なタイミングでオンにしてください」。入で動かした世界は切に戻さない: くずの財と施設が定義から外れて読めなくなる）。
+ # 入のとき、設備の傷み・取り除いた施設に残った設備・家計の自動車と運送業のトラックの廃車・土木業者の重機の傷み・
+ # 電子機器を使う作り方で使った電子機器・寿命の船の金属が、島の都市鉱山（捨てた物のうち、まだ集めていない
+ # くず）に入る。回収業者（facilities.yaml の scrap_yard）が集めて鉄くず・銅くずとして売り、電炉
+ # （electric_furnace）と銅の精錬所の作り方 scrap が溶かす。定義を読み込むときに効く（変えたらサーバーを
+ # 再起動する）
+ recycling:
+-  enabled: false
++  enabled: true
+   # 捨てた物 1 単位に入っている金属（くずの量）。作り方の基本の形から: 機械工場は鋼鉄 4 で機械 2、自動車は
+   # 部品工場の鋼鉄 3.2 と組み立ての鋼鉄 2.2 で 200 台、造船所は鋼鉄 1.5 で輸送船 0.25、電子機器工場は銅 1
+   # と機械 0.4 で 2（機械は鋼鉄 2）。銅の代わりにアルミで作った電子機器も、ここでは銅の作り方の中身で数える。
+@@ -826,7 +857,7 @@ recycling:
+   # 鉄筋 59%・全体 69%（鉄鋼協会と鉄鋼再生協会）。仮）
+   loss: 0.2
+   # 民営の回収業者が新しく建つ・建て増す・作り方を替えるのは、続けて集められるくずで、今の業者とあわせて全力の
+-  # この割合より多く動けるときだけ
++  # この割合より多く動けるときだけ（新しく建つ・建て増すのは、今の業者の全力を引いたくずの残りもあるときだけ）
+   entry_share: 0.5
+   # 続けて集められるくずの見込み（回収業者の参入・建て増し・作り方の見直し、電炉と銅くずの精錬の参入と建て
+   # 増し、電炉の原料の空きの見積もり）は、直近のこのターン数に捨てた量の平均 × reach ÷（reach ＋ loss ÷ 12）。
+@@ -834,6 +865,9 @@ recycling:
+   # 銅くずの精錬は、これから島の使い手が全力で使う量を引いた空きが、全力の使う量の firms.entry_gap 倍ある
+   # ときだけ建つ
+   flow_turns: 12
++  # 製鉄所が、鉄くずの値段が鉄鉱石・石炭・鉄を作る人手より安くつくときに、作る鋼鉄の 2 割まで鉄くずを混ぜるか
++  # （定義の steel_mill の charge）。定義を読み込むときに効く（変えたらサーバーを再起動する）
++  mill_charge: true
+ 
+ automation:
+   grace_turns: 3        # 電子機器を使う作り方で、電子機器が手元にないまま基本の作り方に戻すまでのターン数（MI-43）
+@@ -850,6 +884,15 @@ firms:
+   # 入れると民営の製油所は見直しで（変動費の利益が大きければ）替え、国営は命令で替えられる。
+   # 定義を読み込むときに効く（変えたらサーバーを再起動する）。既定は切（測りの後に入れ替える）
+   refinery_cracking: false
++  # 牧場・漁港・林業場の段階（W-208。FM-86。農場の段階 FM-50〜FM-52 と同じ形の機械化・近代化）を定義に
++  # 入れるか。facilities.yaml の grades の requires_setting で読み込むときに効く（変えたらサーバーを
++  # 再起動する）。入で動かした世界を切に戻すと、段階の作り方が定義から消えるので戻さない。2026-12-23 に
++  # 既定で入（下の grade_checks と一緒に。測り clgr-flow-1223）
++  ranch_fishery_lumber_grades: true
++  # 段階を上げる工事（FM-52。農場と、上の切り替えが入なら牧場・漁港・林業場）の採算の確かめを参入とそろえる
++  # （FM-92。W-208 のネオンの見直し #9830）: 入なら、もうけ率を法人税を引いた後で見て、上の段階の燃料や肥料が
++  # 品切れ続きの島では上げない。2026-12-23 に既定で入（測り clgr-flow-1223）
++  grade_checks: true
+   operating_turns: 2    # 独立採算の施設に、出資で初めに持たせる手元の資金（支払いのターン数分）
+   depreciation_turns: 240  # 設備の減価償却のターン数（20年）
+   payout: 0.5           # 税引き後の利益のうち、配当（民営）・国庫への納付（国営）に回す割合
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index 6e1a96a2..07e6561c 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.defs.kinds import is_recycled, is_variant
++from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
+ from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+@@ -974,14 +974,18 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
+     for f in island.facilities:
+         if fac.is_housing(config, f):
+             continue
+-        recipe = fac.recipe_of(defs, f)
++        # 製鉄所に混ぜる鉄くずは当てにせず、混ぜない作り方で数える（標準の計画は回収業者を建てない
++        # ので、鉄くずは島で作れる物に入らず、混ぜた製鉄所を原料のない施設と取り違える。FM-88）
++        recipe = fac.recipe_of(defs, fac.unmixed(defs, f))
+         stuck = f.built and _waits_for_input(config, f, power)
+         imports = frozenset() if power in recipe["outputs"] else traded
+-        stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
++        if not is_recycled(recipe):  # くずで作る施設は、下の前のターンに動いた割合で見る（FM-88）
++            stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
+         water = nature.water_spec(recipe)
+-        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）
++        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）。季節の流れを
++        # 見るときも月ごとの水でなく年の平均の見込みで数える（W-154）
+         share = (
+-            nature.water_factor(island, defs, water, f.x, f.y)
++            nature.water_outlook(island, defs, water, f.x, f.y)
+             if water is not None and f.x >= 0
+             else 1.0
+         )
+@@ -1130,6 +1134,9 @@ def _makeable(
+     seen: frozenset[str],
+     traded: frozenset[str] = frozenset(),
+ ) -> bool:
++    """good を島の中で作れるか（元の原料までたどる）、traded の財か。標準の計画は回収業者も、くずで
++    作る作り方も建てないので、くずからたどる道は数えない（FM-88。数えると、銅鉱石のない島でも銅が
++    作れる物になり、アルミ版で建てていた電子機器工場を、誰も銅を作らない銅の版で建てた）。"""
+     if good in traded:
+         return True
+     if good in seen:
+@@ -1137,9 +1144,9 @@ def _makeable(
+     return any(
+         _recipe_ok(defs, island, recipe, seen | {good}, traded)
+         for fdef in defs.facilities.values()
+-        if fdef.get("buildable") is not False
++        if fdef.get("buildable") is not False and not fdef.get("urban_mine")
+         for recipe in fdef["recipes"].values()
+-        if good in recipe["outputs"]
++        if good in recipe["outputs"] and not is_recycled(recipe)
+     )
+ 
+ 
+@@ -1803,14 +1810,16 @@ def _clearing_order(
+ 
+ # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で
+ # 雇いきれない人数が働き手のこの割合を超えているとき（人手が足りない）。近代化は、機械化した農場が
+-# あり、食料の足りない国で新しい農場の平地もないとき
++# あり、食料の足りない国で新しい農場の平地もないとき。牧場・漁港・林業場の段階（W-208。切り替え
++# firms.ranch_fishery_lumber_grades）も同じ 2 つの合図で上げる。段階ごとにどちらの合図で上げるかは
++# facilities.yaml の grades の when
+ GRADE_SCARCE = 0.5
+ GRADE_UNFILLED = 0.02
+ 
+ 
+ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[str, dict] | None:
+-    """国営の農場の段階を 1 つ上げる命令（FM-52）。段階の工事は 1 島に 1 つずつ。上げる先の資材が
+-    倉庫にも島の施設の産出にもなければ上げない。"""
++    """国営の農場の段階を 1 つ上げる命令（FM-52。段階のある牧場・漁港・林業場も。W-208）。段階の
++    工事は 1 島に 1 つずつ。上げる先の資材が倉庫にも島の施設の産出にもなければ上げない。"""
+     if not island.has_economy:
+         return None
+     farms = [
+@@ -1840,15 +1849,22 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
+             continue
+         grade = fac.grade_of(f)
+         step = fac.grade_steps(defs, f.kind)[grade]
+-        if not (scarce if grade == 0 else hungry):
++        # 段階ごとの上げるとき（W-208。農場は機械化が人手、近代化が食料。林業場の近代化は人手）
++        if not (scarce if step["when"] == WHEN_SCARCE else hungry):
+             continue
+         if any(
+             stock.total(island.warehouse, g) < q and g not in made
+             for g, q in step["materials"].items()
+         ):
+             continue
+-        # 機械化は燃料が島で作られるか国の倉庫にあるときだけ（燃料のない島の機械は手作業のまま働く）
+-        if grade == 0 and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
++        # 燃料を多く使う段階（機械化と、林業場の近代化）は、燃料が島で作られるか国の倉庫にある
++        # ときだけ（燃料のない島の機械は手作業のまま働く）
++        recipes = defs.facilities[f.kind]["recipes"]
++        now, later = (
++            recipes[fac.regrade(defs, f.kind, f.recipe, g)]["inputs"].get(fac.FUEL, 0)
++            for g in (grade, grade + 1)
++        )
++        if later > now and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
+             continue
+         return ("build", {"facility": f.kind, "x": f.x, "y": f.y})
+     return None
+diff --git a/hakoniwa_core/defs/kinds.py b/hakoniwa_core/defs/kinds.py
+index a01b7361..ca89407f 100644
+--- a/hakoniwa_core/defs/kinds.py
++++ b/hakoniwa_core/defs/kinds.py
+@@ -29,6 +29,9 @@ DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り
+ # 書いた作り方（アルミ版の自動化 aluminium_automated。MI-70）も戻り、戻り先は automates の作り方
+ # （modules/production の _fall_back）
+ OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)
++# 標準の計画が段階を上げるとき（facilities.yaml の grades の when。W-208）
++WHEN_SCARCE = "scarce"  # 島の人手が足りないとき（機械化）
++WHEN_HUNGRY = "hungry"  # 食料が足りず、新しい農場の平地もないとき（近代化）
+ 
+ 
+ @dataclass(frozen=True)
+@@ -73,6 +76,13 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
+         }
+         for name, recipe in entry["recipes"].items()
+     }
++    if "charge" in entry:  # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）の割合と量を 1000 分の 1 に
++        charge = entry["charge"]
++        entry["charge"] = {
++            **charge,
++            "share": to_milli(charge["share"]),
++            "per": to_milli(charge["per"]),
++        }
+     entry = _normalize_grades(entry)
+     automation = entry.get("automation")
+     if automation:
+@@ -148,6 +158,9 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
+                 "turns": grade["construction"]["turns"],
+                 "materials": _milli_map(grade["construction"]["materials"]),
+                 "machines": bool(grade.get("machines")),
++                # 標準の計画が上げるとき（W-208）: 人手が足りない（scarce）か、食料が
++                # 足りない（hungry）
++                "when": grade.get("when", WHEN_SCARCE if number == 1 else WHEN_HUNGRY),
+             }
+         )
+     return {**entry, "recipes": recipes, "grade_steps": steps}
+@@ -220,6 +233,10 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
+     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
+     crane = entry.get("crane", {}).get("materials", {})
+     yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
++    if "charge" in entry:
++        charge = entry["charge"]
++        yield from _goods("facilities", fid, ("charge", "good"), (charge["good"],), tables)
++        yield from _goods("facilities", fid, ("charge", "replaces"), charge["replaces"], tables)
+     for rname, recipe in entry["recipes"].items():
+         for side in ("inputs", "outputs"):
+             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)
+diff --git a/hakoniwa_core/defs/loader.py b/hakoniwa_core/defs/loader.py
+index 9218f31e..c665f9cc 100644
+--- a/hakoniwa_core/defs/loader.py
++++ b/hakoniwa_core/defs/loader.py
+@@ -59,6 +59,10 @@ class _Loader:
+ 
+         # 国の大きさの倍（段6 A3。hakoniwa_core/scale.py）は正規化の前に掛ける
+         scale.apply_defs(tables, scale.people(self.config))
++        # 段階は正規化で作り方に広がるので、切り替えで外す段階は正規化の前に外す（W-208）
++        self._drop_gated_grades(tables)
++        # 季節の流れとダムの湖（W-154）は、切り替えが切なら正規化の前に外す（作り方に写る前に）
++        self._drop_seasonal_flow(tables)
+         tables = {
+             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
+             for kind, entries in tables.items()
+@@ -93,6 +97,14 @@ class _Loader:
+         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
+         既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
+         for entry in tables["facilities"].values():
++            charge = entry.get("charge")
++            if charge and "requires_setting" in charge:
++                # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）も、設定が切か、混ぜる物が定義に
++                # ないなら外す
++                if not self._setting_on(charge["requires_setting"]) or (
++                    charge["good"] not in tables["goods"]
++                ):
++                    del entry["charge"]
+             recipes = entry.get("recipes", {})
+             gated = {
+                 name: spec["requires_setting"]
+@@ -107,6 +119,41 @@ class _Loader:
+                 if name not in gated or self._setting_on(gated[name])
+             }
+ 
++    def _drop_gated_grades(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
++        """段階の requires_setting（game.yaml の設定の名前）が偽の段階を、その上の段階ごと定義から
++        外す（W-208。段階 n の作り方は段階 n-1 の作り方から作るので、上の段階だけは残せない）。
++        段階が 1 つも残らない施設は grades を持たないので、切のままなら読み込んだ定義が前と同じに
++        なる。"""
++        for entry in tables["facilities"].values():
++            grades = entry.get("grades")
++            if not grades:
++                continue
++            kept = []
++            for grade in grades:
++                gate = grade.get("requires_setting")
++                if gate is not None and not self._setting_on(gate):
++                    break
++                kept.append(grade)
++            if len(kept) == len(grades):
++                continue
++            if kept:
++                entry["grades"] = kept
++            else:
++                del entry["grades"]
++
++    def _drop_seasonal_flow(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
++        """game.yaml の climate.seasonal_flow が切なら、気候帯の月ごとの川の流れ（climate.yaml
++        の flow）と水力発電所のダムの湖（facilities.yaml の water.storage）を定義から外す
++        （W-154。FM-87）。外せば水力発電所は年に1度の雨のぶれだけを見る（W-148 のまま）。"""
++        if self._setting_on("climate.seasonal_flow"):
++            return
++        for zone in tables["climate"].values():
++            zone.pop("flow", None)
++        for entry in tables["facilities"].values():
++            water = entry.get("water")
++            if isinstance(water, dict):
++                water.pop("storage", None)
++
+     def _setting_on(self, name: str) -> bool:
+         try:
+             return bool(self.config.get(name))
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 179f7423..b9abca9e 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -263,12 +263,14 @@ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
+ 
+ 
+ def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
+-    """小さく建てた施設が大きくなった（FM-85）: 大きくなった後の新品の設備（kit_of）と、前の新品の
+-    設備 before の差を、今の設備に足す（建て増しの工事の資材と同じ量。fac.materials_of）。f の
+-    大きさは呼ぶ前に上げておく。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
++    """工事で設備が増えた（小さく建てた施設が大きくなった FM-85・段階が上がった FM-50）: 工事の後の
++    新品の設備（kit_of）と、前の新品の設備 before の差を、今の設備に足す（工事の資材と同じ量。
++    fac.materials_of）。f の大きさと段階は呼ぶ前に上げておく。書いていない資材は新品とみる
++    （holdings と同じ）。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
+     if EQUIPMENT not in f.economy:
+         return  # 書いていなければ新品のまま
+     have = dict(f.economy[EQUIPMENT])
+     for good, qty in kit_of(defs, f).items():
+-        have[good] = have.get(good, 0) + qty - before.get(good, 0)
++        old = before.get(good, 0)
++        have[good] = have.get(good, old) + qty - old
+     _store(defs, f, have)
+diff --git a/hakoniwa_core/economy/freight.py b/hakoniwa_core/economy/freight.py
+index ad308aa5..3ee12326 100644
+--- a/hakoniwa_core/economy/freight.py
++++ b/hakoniwa_core/economy/freight.py
+@@ -1,22 +1,32 @@
+ """島の中の運賃の率。
+ 
+-物は売り手の施設から買い手まで、陸のマスを上下左右にたどって運ばれます。運賃は道のり
+-1 あたり game.yaml の freight.per_step × 約定価格で、売り手と買い手が半分ずつ島の運送業に払います
+-（1人が払う率の上限は freight.max_rate）。近い施設どうしの取引ほど安くなります。
++物は売り手の施設から買い手まで、陸のマスを上下左右にたどって運ばれます。運賃は荷の重さ ×
++道のりで数え（game.yaml の freight.weight。設計書 18 の LF-01〜LF-07）、売り手と買い手が半分ずつ島の
++運送業に払います。1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（freight.labor_share ×
++freight.weight.load）です（haul_cost）。払いは「約定の額 × 率」で、率は財ごとに「その運賃 ÷ 財の
++値段」から出します（GoodsRate。1人が払う率の上限は freight.max_rate）。財の代金に掛ける率は
++on(率, 財) で取ります（fee は代金から運賃の額まで出します）。近い施設どうしの取引ほど安く、重くて
++安い物ほど高くなります。
++
++freight.weight を切にすると前の形に戻り、どの財も道のり 1 あたり freight.per_step × 約定価格です。
++率は 1 つの整数なので、on はそのまま返します。
+ 
+ 道のりは、陸のマス1つを越えるのに1かかり、道路と鉄道で短くなります（フェーズ2-3）。マスを越える
+ 重さは「1 − 整備度 ×（1 − 定義の path）」（道路 100% で 0.5、鉄道 100% で 0.3。マスごとに軽い方。
+ hakoniwa_core/infra.py の path_weight）で、隣のマスへ移る重さは2マスの重さの平均です。道のりは
+ この重さで一番短い道で測ります（内部では1マスを STEP として整数で持つ）。
+ 
+-板寄せでは取引の相手が決まる前に指値を出すので、率は施設ごとに見込みで決めます。施設が売る物と
+-買う物のそれぞれについて、取引の相手になりうる所（売る物なら、それを買う施設・工事と住民。買う物
+-なら、それを作る施設）を近い順に、全力で動いたときの自分の量に届くまで数えた平均の道のりを出し、
+-財の金額（量 × 今の値段）で平均します。住民は量の限りのない相手で、一番近い住んでいるマスまで
+-運びます。相手で埋まらない分は拠点（首都と、freight.hub_level 以上の町）までの道のりで数え、
+-陸でつながらない相手は数えません。拠点にも行けない分は上限の率です。
+-家計の率は、住んでいるマスごとに食料と消費財の一番近い売り手までの道のりの率を平均し、人口で
+-平均します。市場では、近い相手から順に約定を割り当てます（hakoniwa_core/modules/market）。
++板寄せでは取引の相手が決まる前に指値を出すので、率は施設と財ごとに見込みで決めます。施設が売る物
++と買う物のそれぞれについて、取引の相手になりうる所（売る物なら、それを買う施設・工事と住民。買う物
++なら、それを作る施設）を近い順に、全力で動いたときの自分の量に届くまで数えた平均の道のりを出しま
++す。1 つの率が要る所（画面・場所選び・大まかな見積もり。freight.weight が切の間はどこも）では、財の
++金額（量 × 今の値段）で平均した率を使います。住民は量の限りのない相手で、一番近い住んでいるマス
++まで運びます。相手で埋まらない分は拠点（首都、freight.hub_level 以上の町、freight.weight が入なら
++動いている港）までの道のりで数え、陸でつながらない相手は数えません。拠点にも行けない分は上限の
++率です。
++家計の率は、財ごとに、住んでいるマスごとの一番近い売り手までの道のりの率を、人口で平均します
++（切の間は、食料と消費財の率を平均した 1 つの率）。市場では、近い相手から順に約定を割り当てます
++（hakoniwa_core/modules/market）。
+ 
+ 運送業の人手が足りないときは、足りない割合だけ率を割り増します（economy.freight["surcharge"]、
+ 1万分の1、最大 freight.max_surcharge 倍）。
+@@ -31,13 +41,17 @@ from __future__ import annotations
+ 
+ import heapq
+ from array import array
++from collections.abc import Callable
++from functools import partial
++from typing import Any
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.state import Facility, IslandState
+-from hakoniwa_core.units import BASIS, part, to_basis
++from hakoniwa_core.trade import ports_of, unit_tons
++from hakoniwa_core.units import BASIS, QUANTITY_SCALE, part, round_money, to_basis
+ 
+ Pos = tuple[int, int]
+ 
+@@ -174,8 +188,84 @@ class Routes:
+         return min(found) if found else None
+ 
+ 
++# --- 重さで数える運賃（freight.weight。設計書 18 の段 1） --------------------------------
++
++
++class GoodsRate(int):
++    """財ごとに違う運賃の率（1万分の1。LF-02）。
++
++    整数としては、扱う財の金額で平均した率。1 つの率が要る所（建てるマスの比べ・画面）は整数の
++    まま使い、財の代金に掛ける所は on で財の率を取る。表 goods にない財（設備を直す資材や、替えよう
++    としている作り方の原料）は、初めて要るときに find で数えて表に足す。"""
++
++    goods: dict[str, int]
++    find: Callable[[str], int] | None
++
++    def __new__(
++        cls,
++        mean: int,
++        goods: dict[str, int] | None = None,
++        find: Callable[[str], int] | None = None,
++    ) -> GoodsRate:
++        self = super().__new__(cls, mean)
++        self.goods = {} if goods is None else goods
++        self.find = find
++        return self
++
++    def __deepcopy__(self, memo: dict[int, Any]) -> GoodsRate:
++        # 数と同じく書き換えない物なので、写しを作らない（find の先の島と定義まで写してしまう）
++        return self
++
++    def times(self, ratio: int) -> GoodsRate:
++        """どの財の率も ratio / 1万 倍にした率。"""
++        find = self.find
++        return GoodsRate(
++            part(self, ratio),
++            {g: part(r, ratio) for g, r in self.goods.items()},
++            None if find is None else lambda good: part(find(good), ratio),
++        )
++
++
++def on(rate: int, good: str) -> int:
++    """運賃の率 rate のうち、財 good の代金に掛ける率。率が 1 つなら（重さで数えない間と、マスを
++    持たない施設の 0）その率。"""
++    if not isinstance(rate, GoodsRate):
++        return rate
++    found = rate.goods.get(good)
++    if found is None:
++        found = rate.goods[good] = int(rate) if rate.find is None else rate.find(good)
++    return found
++
++
++def fee(amount: int, rate: int, good: str) -> int:
++    """財 good の代金 amount にかかる片側の運賃（切り捨て）。"""
++    return part(amount, on(rate, good))
++
++
++def by_weight(config: GameConfig) -> bool:
++    """運賃を荷の重さ × 道のりで数えるか（freight.weight）。"""
++    return bool((config.get("freight").get("weight") or {}).get("enabled"))
++
++
++def haul_cost(island: IslandState, config: GameConfig) -> float:
++    """荷 1 トンを道のり 1（道のない陸のマス 1 つ）運ぶ運賃（自国通貨。売り手と買い手の分を合わせた
++    額で、割り増しの前。LF-01）。
++
++    運送業は、運賃の収入の freight.labor_share を賃金に充てて運転手を雇う（payroll）。運転手 1 人が
++    1 ターンに freight.weight.load（トン × マス）を運ぶので、この運賃を受け取ると、運ぶのに要る
++    運転手をちょうど雇える。"""
++    kind = config.get("freight.facility")
++    wage = next((f.economy.get("wage", 0) for f in island.facilities if f.kind == kind), 0)
++    wage = wage or island.economy.average_wage or config.get("labor.initial_wage")
++    return wage / (config.get("freight.labor_share") * config.get("freight.weight.load"))
++
++
++# --- 率の計算 -------------------------------------------------------------------
++
++
+ def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
+-    """拠点のマス: 首都と、game.yaml の freight.hub_level 以上の段階の町。"""
++    """拠点のマス: 首都と、game.yaml の freight.hub_level 以上の段階の町。運賃を重さで数えるとき
++    は、動いている港も（占領された港を除く。LF-06）。"""
+     found = set()
+     if island.capital is not None:
+         found.add(island.capital)
+@@ -188,6 +278,8 @@ def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
+             level = f.ext.get("level") or levels[0]
+             if levels.index(level) >= least:
+                 found.add((f.x, f.y))
++    if by_weight(config):
++        found |= {(p.x, p.y) for p in ports_of(island, config) if not p.ext.get("occupied")}
+     return sorted(found, key=lambda p: (p[1], p[0]))
+ 
+ 
+@@ -219,6 +311,15 @@ def hub_rates(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos,
+     }
+ 
+ 
++def hub_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos, float]:
++    """陸のマスごとの、荷 1 トンを拠点まで運ぶ運賃（自国通貨。売り手と買い手の分を合わせた額で、
++    割り増しを含む）。運賃を重さで数えるときの、地図の重ね表示に使う（率は財ごとに違うので、マスの
++    比べには使えない）。拠点に行けないマスは入らない。"""
++    surcharge = island.economy.freight.get("surcharge", BASIS)
++    step = haul_cost(island, config) * surcharge / BASIS / STEP
++    return {pos: d * step for pos, d in distances(island, defs, config).items()}
++
++
+ def _one_side(distance: int | None, per_step: int, top: int) -> int:
+     """片側の率: 道のり（STEP で1マス）の半分 × per_step（上限 top）。行けなければ上限。"""
+     if distance is None:
+@@ -298,15 +399,42 @@ class _Rates:
+         self.per_step = to_basis(config.get("freight.per_step"))
+         self.top = to_basis(config.get("freight.max_rate"))
+         self.prices = island.economy.prices
++        self.haul = haul_cost(island, config) if by_weight(config) else None
++        if self.haul is not None:
++            # 後から数え足す財（GoodsRate.find）も同じ値段で数える。市場の段の終わりに値段が
++            # 変わっても、同じターンの率が混ざらない
++            self.prices = dict(self.prices)
++        self._slopes: dict[str, float] = {}
+ 
+     def rate(self, distance: int | None) -> int:
+         return _one_side(distance, self.per_step, self.top)
+ 
++    def slope(self, good: str) -> float:
++        """財 good を道のり distance だけ運ぶ片側の率は、distance × これ（1万分の1。重さで数えると
++        き）。1 単位の重さの運賃の半分 ÷ 今の値段。重さのない財は 0（LF-03）。"""
++        assert self.haul is not None
++        found = self._slopes.get(good)
++        if found is None:
++            cost = self.haul * unit_tons(self.defs, good) / (2 * STEP)
++            found = self._slopes[good] = cost * BASIS / max(1, self.prices.get(good, 1))
++        return found
++
++    def _rate_on(self, good: str) -> Callable[[int | None], float]:
++        """財 good の、道のりから片側の率を出す式（上限まで。行けない所は上限。LF-04）。"""
++        if self.haul is None:
++            return self.rate
++        slope, top = self.slope(good), self.top
++        if slope <= 0:
++            return lambda distance: 0
++        return lambda distance: top if distance is None else min(top, distance * slope)
++
+     def facility(self, f: Facility, power: str | None = None) -> int:
+         goods = self.trade.goods.get(f.id)
+         if goods is None:  # まだ建っていない施設（民営工場の参入の場所選び）
+             goods = facility_goods(self.defs, power or "", f) if power is not None else []
+         hub = self._hub(f)
++        if self.haul is not None:
++            return self._by_goods(f, goods, hub)
+         if not goods:
+             return self.rate(hub)
+         weighted = total = 0
+@@ -316,6 +444,34 @@ class _Rates:
+             total += value
+         return weighted // total
+ 
++    def _by_goods(
++        self, f: Facility, goods: list[tuple[str, int, bool]], hub: int | None
++    ) -> GoodsRate:
++        """重さで数えるときの施設の率: 売る物と買う物の 1 つずつ（LF-02）。"""
++        rates: dict[str, int] = {}
++        weighted = total = 0
++        for good, qty, sell in goods:
++            rates[good] = self._cover(f, good, qty, sell, hub)
++            value = max(1, self.prices.get(good, 1)) * qty
++            weighted += value * rates[good]
++            total += value
++        mean = weighted // total if total else 0
++        return GoodsRate(mean, rates, partial(self._other, f, hub))
++
++    def _other(self, f: Facility, hub: int | None, good: str) -> int:
++        """今の売り買いの表にない財の率。工事中の施設の作る物と、ほかの作り方の産物と原料は、その
++        作り方の全力の量で数える（替えるかを比べるとき、今の作り方と同じ物差しになるように。選んだ
++        作り方を先に見る）。商社に残った荷は売り、設備を直す資材などは買いとして、一番近い相手までで
++        数える。"""
++        recipes = self.defs.facilities[f.kind].get("recipes", {})
++        names = sorted(recipes, key=lambda name: (name != f.recipe, name))
++        for side, sell in (("outputs", True), ("inputs", False)):
++            for name in names:
++                qty = recipes[name].get(side, {}).get(good, 0)
++                if qty > 0:
++                    return self._cover(f, good, fac.scaled(f, qty), sell, hub)
++        return self._cover(f, good, QUANTITY_SCALE, "freight_goods" in f.economy, hub)
++
+     def _hub(self, f: Facility) -> int | None:
+         """施設の出発のマス（港がいくつもあればその全部）から一番近い拠点までの道のり。"""
+         found = [d for p in positions(f) if (d := self.hub.get(p)) is not None]
+@@ -335,18 +491,21 @@ class _Rates:
+             d = self.routes.to_homes(here)
+             if d is not None:
+                 found.append((d, None))
++        rate_at = self._rate_on(good)
+         left, total = qty, 0
+         for d, amount in sorted(found, key=lambda p: p[0]):
+             take = left if amount is None else min(left, amount)
+-            total += take * self.rate(d)
++            total += take * rate_at(d)
+             left -= take
+             if left <= 0:
+                 break
+-        total += max(0, left) * self.rate(hub)
+-        return total // qty
++        total += max(0, left) * rate_at(hub)
++        return total // qty if self.haul is None else round_money(total / qty + 0.5)
+ 
+     def household(self) -> int:
+         """住んでいるマスごとの、家計が買う財の一番近い売り手までの率の平均を、人口で平均する。"""
++        if self.haul is not None:
++            return self._household_by_goods()
+         sellers = {
+             g: [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(g, [])]
+             for g in sorted(self.trade.household)
+@@ -367,6 +526,42 @@ class _Rates:
+             total += tile.population * rate
+         return total // people if people else 0
+ 
++    def _household_by_goods(self) -> GoodsRate:
++        """重さで数えるときの家計の率: 財ごと（LF-02）。整数として見た率は、前のターンに家計が買った
++        額で平均する。家計の率を借りる買い物（公共事業の資材・運送業の車と燃料・土木業者の重機・
++        海運業の燃料）の財は、要るときに同じ数え方で足す。"""
++        goods = {
++            g: self._home(g) for g in sorted(self.trade.household) if self.trade.sellers.get(g)
++        }
++        bought = self.island.economy.bought_history
++        spent = {g: (bought.get(g) or [0])[-1] * self.prices.get(g, 0) for g in goods}
++        if not any(spent.values()):  # 建国のターンなど、買った記録がない
++            spent = dict.fromkeys(goods, 1)
++        whole = sum(spent.values())
++        mean = sum(goods[g] * spent[g] for g in goods) // whole if whole else 0
++        return GoodsRate(mean, goods, self._home)
++
++    def _home(self, good: str) -> int:
++        """家計が財 good を買うときの率: 住んでいるマスごとに一番近い売り手（いなければ拠点）まで
++        運ぶ率を、人口で平均する。"""
++        if self.slope(good) <= 0:
++            return 0
++        rate_at = self._rate_on(good)
++        paths = [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(good, [])]
++        size = self.routes.size
++        people = 0
++        total = 0.0
++        for tile in self.island.tiles:
++            if tile.population <= 0:
++                continue
++            index = tile.y * size + tile.x
++            near = [p[index] for p in paths if p[index] >= 0]
++            people += tile.population
++            total += tile.population * rate_at(
++                min(near) if near else self.hub.get((tile.x, tile.y))
++            )
++        return round_money(total / people + 0.5) if people else 0
++
+ 
+ def payroll(island: IslandState, config: GameConfig) -> int:
+     """運送業が賃金に充てる額: 運賃の収入（割り増しの分を除く）× freight.labor_share。
+@@ -384,7 +579,15 @@ def payroll(island: IslandState, config: GameConfig) -> int:
+ 
+ 
+ def _surcharged(island: IslandState, rate: int) -> int:
+-    return rate * island.economy.freight.get("surcharge", BASIS) // BASIS
++    """率の上限を掛けた後の率に、運送業の人手が足りない分の割り増しを掛ける（LF-05）。施設と家計の
++    率はみなここを通る。
++
++    上限の前に掛けると、上限で止まった荷は割り増しを受け取っていないのに payroll が割り戻し、人手が
++    足りないときほど求人が減る。"""
++    surcharge = island.economy.freight.get("surcharge", BASIS)
++    if isinstance(rate, GoodsRate):
++        return rate.times(surcharge)
++    return rate * surcharge // BASIS
+ 
+ 
+ def compute(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict[int, int], int]:
+@@ -442,6 +645,24 @@ def facility_rates(island: IslandState, defs: Defs, config: GameConfig) -> dict[
+     return cached
+ 
+ 
++def keep_household(island: IslandState, rate: int) -> None:
++    """家計の率を残す。次のターンの、市場の段より前の見積もり（公共事業の資材と食費）に使う。"""
++    freight = island.economy.freight
++    freight["household"] = int(rate)
++    if isinstance(rate, GoodsRate):
++        # 写しではなく同じ表を置く（この後の注文で数え足した財も、次のターンの見積もりに要る）
++        freight["household_goods"] = rate.goods
++    else:
++        freight.pop("household_goods", None)
++
++
++def last_household(island: IslandState, good: str) -> int:
++    """keep_household で残した家計の率のうち、財 good の代金に掛ける率（買ったことのない財は、
++    家計の買い物の平均の率）。"""
++    freight = island.economy.freight
++    return freight.get("household_goods", {}).get(good, freight.get("household", 0))
++
++
+ def forget(island: IslandState) -> None:
+     """このターンに計算した率を捨てる（次に使うときに計算し直す）。"""
+     island.scratch.pop("freight_rates", None)
+diff --git a/hakoniwa_core/economy/households.py b/hakoniwa_core/economy/households.py
+index f24577fb..24e20f47 100644
+--- a/hakoniwa_core/economy/households.py
++++ b/hakoniwa_core/economy/households.py
+@@ -297,6 +297,7 @@ def update_owners_cap(island: IslandState, defs: Defs, config: GameConfig, popul
+ def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int) -> int:
+     """persons 人の1ターンの食べ物を、前のターンの値段でいちばん安く買う額（消費税と家計の運賃を
+     含む）。値段のない島では 0。"""
++    from hakoniwa_core.economy import freight as freight_rates
+     from hakoniwa_core.economy import plan as planning
+     from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_milli
+ 
+@@ -304,7 +305,6 @@ def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int)
+         return 0
+     need = to_milli(persons * config.get("population.food_per_person"))
+     prices = island.economy.prices
+-    rate = island.economy.freight.get("household", 0)
+     best = 0
+     for good, gdef in sorted(defs.goods.items()):
+         if "food" not in gdef or prices.get(good, 0) <= 0:
+@@ -312,6 +312,7 @@ def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int)
+         qty = -(-need * QUANTITY_SCALE // to_milli(gdef["food"]["nutrition"]))
+         # 計画経済の島は家計が払う小売の値段で（PL-60。ほかの島は消費税の率）
+         tax = planning.rate_of(island, config, good)
++        rate = freight_rates.last_household(island, good)
+         amount = money_of(prices[good], qty) * (BASIS + rate + tax) // BASIS
+         if best == 0 or amount < best:
+             best = amount
+diff --git a/hakoniwa_core/economy/plan.py b/hakoniwa_core/economy/plan.py
+index 63e5cf44..c8644219 100644
+--- a/hakoniwa_core/economy/plan.py
++++ b/hakoniwa_core/economy/plan.py
+@@ -224,12 +224,14 @@ def rules(island: IslandState, config: GameConfig) -> tuple[float, list[str]]:
+ 
+ def solve_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+     """原価（原価＋1割）を今の平均賃金で解き直して残す。島で作れない財は、前の原価（まだなければ
+-    公定価格）に平均賃金の伸びを掛ける。"""
++    公定価格）に平均賃金の伸びを掛ける。前の原価のない、定義に後から加わった財は、島の値段（段
++    upgrade の add_missing_prices が置いた、初めの値段 × 物価の倍率）を前の原価の代わりにする。"""
+     state = state_of(island)
+     wage = island.economy.average_wage or config.get("labor.initial_wage")
+     before = state.get("wage") or wage
+     old = state.get("costs") or state.get("prices", {})
+-    fixed = {g: max(1, round_money(p * wage / before)) for g, p in old.items()}
++    fixed = {g: p for g, p in island.economy.prices.items() if p > 0}
++    fixed.update((g, max(1, round_money(p * wage / before))) for g, p in old.items())
+     solved = cost_prices(defs, config, base_resources(island), wage, fixed)
+     state["costs"] = {g: int(solved[g]) for g in sorted(defs.goods) if solved.get(g)}
+     state["wage"] = wage
+@@ -355,9 +357,10 @@ def _fix_held_retail(island: IslandState, config: GameConfig) -> None:
+ 
+ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> dict[str, int]:
+     """市場の段の初め: 確かめのターンなら原価を解き直して幅を超えた財を改め、公定価格を基準の
+-    値段にする。原価をまだ解いていなければ（計画経済に移ったターンと、前の版の島）解く。移った
+-    ばかりの島は卸の値段を今の原価に、前の版の島は二重の値段に移し、物価の指数の前の値段を小売に
+-    つなぎ直す（PL-60）。"""
++    値段にする。原価をまだ解いていなければ（計画経済に移ったターンと、前の版の島）解く。定義に
++    後から加わった財（前からの世界で切り替えを入にしたときなど）は、次の確かめを待たずに原価から
++    始める（ほかの財の値段は変えない）。移ったばかりの島は卸の値段を今の原価に、前の版の島は二重の
++    値段に移し、物価の指数の前の値段を小売につなぎ直す（PL-60）。"""
+     if not is_planned(island, defs):
+         return {}
+     state = state_of(island)
+@@ -365,8 +368,9 @@ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> d
+         start(island, config, turn)
+     if turn >= state.get("review", 0):
+         review(island, defs, config, turn)
+-    elif "costs" not in state:
+-        solve_costs(island, defs, config)
++    elif not defs.goods.keys() <= state.get("costs", {}).keys() & state["prices"].keys():
++        for good, cost in solve_costs(island, defs, config).items():
++            state["prices"].setdefault(good, cost)
+     if state.pop(FRESH, False):
+         manual = state.get("manual", {})
+         for good, cost in state["costs"].items():
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index a77ffef7..f96d3192 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -23,6 +23,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import is_recycled, is_variant
+ from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
++from hakoniwa_core.economy.freight import fee as freight_fee
+ from hakoniwa_core.exploration import base_resources
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
+@@ -226,8 +227,8 @@ def variable_profit(
+     """全力で1ターン動いたときの変動費の利益（売上 − 投入財 − 賃金 − 電気代 − 運賃）。
+     賃金は一般の賃金 wage と、施設の技術者の賃金（facilities.labor_cost）。
+ 
+-    freight は施設の運賃の率（1万分の1）。電力は送電網で送るので運賃がかからない。産出は
+-    生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
++    freight は施設の運賃の率（1万分の1。economy/freight.py の財ごとの率も受ける）。電力は送電網で
++    送るので運賃がかからない。産出は生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
+     subsidy は売上に付く生産補助の率（1万分の1）。投入財の買いと操業判断では補助も売上に足す。
+ 
+     商業・サービス業（game.yaml の services）はレシピを持たないので、雇う人数の目安の分だけ
+@@ -245,11 +246,11 @@ def variable_profit(
+     value = 0
+     for good, qty in fac.outputs_of(defs, f).items():
+         amount = money_of(prices.get(good, 0), qty)
+-        value += amount if good == power else amount - part(amount, freight)
++        value += amount if good == power else amount - freight_fee(amount, freight, good)
+         value += part(amount, subsidy)
+     for good, qty in recipe["inputs"].items():
+         amount = money_of(fuel_prices.get(good, prices.get(good, 0)), qty)
+-        value -= amount if good == power else amount + part(amount, freight)
++        value -= amount if good == power else amount + freight_fee(amount, freight, good)
+     return value - fac.labor_cost(defs, config, f.kind, wage, f)
+ 
+ 
+@@ -314,7 +315,7 @@ def input_limit(
+         return 0
+     amount = money_of(prices.get(good, 0), qty)
+     if good != config.get("power.good"):
+-        amount += part(amount, freight)
++        amount += freight_fee(amount, freight, good)
+     seen = dict(prices)
+     if ahead:
+         for g in recipe["outputs"]:
+@@ -325,6 +326,34 @@ def input_limit(
+     return max(0, room * QUANTITY_SCALE // qty)
+ 
+ 
++def charge_limit(
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    good: str,
++    prices: Mapping[str, int],
++    wage: int,
++    freight: int,
++    subsidy: int = 0,
++) -> int:
++    """原料に混ぜられる物 good（製鉄所の鉄くず。FM-88）に払える一番高い値段: 混ぜても混ぜなくても
++    変動費の利益が同じになる値段（減る鉄鉱石・石炭・人手の費用まで。0 以上）。"""
++
++    def profit(g: Facility) -> int:
++        return variable_profit(
++            defs, config, g, dict(prices), wage, freight, subsidy, fuel_prices={}
++        )
++
++    whole = fac.with_charge(f, fac.FULL)
++    qty = fac.recipe_of(defs, whole)["inputs"].get(good, 0)
++    if qty <= 0:
++        return 0
++    amount = money_of(prices.get(good, 0), qty)
++    amount += freight_fee(amount, freight, good)
++    saved = profit(whole) + amount - profit(fac.with_charge(f, 0))
++    return max(0, saved * QUANTITY_SCALE // qty)
++
++
+ def production_subsidy_rate(
+     island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int
+ ) -> int:
+@@ -391,7 +420,7 @@ def unit_floor(
+         fuel_prices = power_fuel.input_prices(defs, config, f, prices)
+     for g, qty in recipe["inputs"].items():
+         amount = money_of(fuel_prices.get(g, prices.get(g, 0)), qty)
+-        cost += amount if g == power else amount + part(amount, freight)
++        cost += amount if g == power else amount + freight_fee(amount, freight, g)
+     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
+     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
+     if include_wear:
+diff --git a/hakoniwa_core/economy/recycling.py b/hakoniwa_core/economy/recycling.py
+index ca59832c..48421c6e 100644
+--- a/hakoniwa_core/economy/recycling.py
++++ b/hakoniwa_core/economy/recycling.py
+@@ -1,5 +1,5 @@
+ """鉄くずと都市鉱山（W-58 の E35。設計書 5 施設と企業 FM-88）。切り替え recycling.enabled
+-（既定は切）。
++（2026-12-21 に既定を入）。
+ 
+ 入のとき、捨てた物の金属を島の都市鉱山（``economy.ext["urban_mine"]``: くずの財 → まだ集めて
+ いない量。1000 分の 1）にためます。
+@@ -7,8 +7,8 @@
+ - 入る物（``discard``。1 単位に入っている金属は recycling.content）: 設備の傷み（決算の段）、
+   取り除いた施設に残った設備（閉鎖・倒産と差し押さえの取り壊し・取り壊しの命令。
+   ``scrap_facility``）、家計の自動車（市場の段）と運送業のトラック（雇用の段）の廃車、土木業者の
+-  重機の傷み（雇用の段）、電子機器を使う作り方（自動化・電子化）で使った電子機器（生産の段）、
+-  寿命の船（貿易の段）。
++  重機の傷み（雇用の段）、電子機器を使う作り方（自動化とアルミ版の自動化 MI-70・電子化）で使い
++  終えた電子機器（生産の段。部品として製品に入る分は製品を捨てるときに入る）、寿命の船（貿易の段）。
+ - 出る物: 回収業者（定義の ``urban_mine`` の施設）が集めた分（生産の段。``collect``）と、集めない
+   まま失われる分（年 recycling.loss。決算の段の ``close_turn``）。
+ - 回収業者は、島じゅうの業者で 1 ターンに都市鉱山の recycling.reach の割合まで集められます。業者が
+@@ -20,7 +20,10 @@
+   量の平均 × reach ÷（reach ＋ 1 ターンに失われる割合）≒ 0.9 で見ます（``sustained``。ネオンの
+   見直し #9589: たまった量 × reach で見ると、続けて集められる量の最大 10 倍に見える。small の種 8 の
+   島 4 では、たまった分で電炉が建ち、集め終えるとくずが足りずに閉じた）。実際に集める量は都市鉱山 ×
+-  reach のまま（``share``）。
++  reach のまま（``share``）。新しい業者は、前の業者の工事と開店を待たずに建つ。買いたい量（くずの
++  足りない使い手の要る量 ``needed`` を含む）と続けて集められる量の、どちらからも今の業者の全力と
++  工事中の業者の分を引き、少ないほうの残りの分だけ売れると見る（modules/firms の _yard_fill）。
++  売り逃しの建て増しと、くずが品切れ続きの電炉などと組で建つ業者も、くずの残りまで（``room_for``）。
+ - くずを使う作り方（電炉と銅くずの精錬）の民営の参入と建て増しは、続けて集められるくずから島の
+   使い手が全力で使う量を引いた空きが、新しい施設の全力の使う量の firms.entry_gap 倍あるときだけです
+   （``entry_room``。回収業者を増やしても、続けて集められる量より多くは集まらない）。
+@@ -34,7 +37,7 @@ from __future__ import annotations
+ from collections.abc import Mapping
+ 
+ from hakoniwa_core import facilities as fac
+-from hakoniwa_core import scale
++from hakoniwa_core import scale, stops
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
+@@ -127,9 +130,22 @@ def available(island: IslandState, config: GameConfig, good: str) -> int:
+     return round(pool(island).get(good, 0) * config.get("recycling.reach"))
+ 
+ 
+-def capacity(island: IslandState, defs: Defs, good: str) -> int:
+-    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。"""
+-    return sum(fac.outputs_of(defs, y).get(good, 0) for y in _yards(island, defs))
++def capacity(island: IslandState, defs: Defs, good: str, worn: bool = False) -> int:
++    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。worn が真なら
++    設備の傷んだ分を除く。"""
++    return sum(
++        fac.scale(fac.outputs_of(defs, y).get(good, 0), fac.equipment_cap(y) if worn else FULL)
++        for y in _yards(island, defs)
++    )
++
++
++def building(island: IslandState, defs: Defs, good: str) -> int:
++    """工事中の回収業者がくず good を全力で集めるようになる量（民営も国営も）。"""
++    return sum(
++        fac.recipe_of(defs, y)["outputs"].get(good, 0)
++        for y in island.facilities
++        if is_yard(defs, y) and not y.built
++    )
+ 
+ 
+ def share(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
+@@ -163,6 +179,23 @@ def sustained(island: IslandState, config: GameConfig, good: str) -> int:
+     return round(sum(history) / len(history) * kept)
+ 
+ 
++def room_for(
++    island: IslandState, defs: Defs, config: GameConfig, outputs: Mapping[str, int]
++) -> float:
++    """産出 outputs の回収業者を足す（新しく建てる・建て増す）とき、足す分が動ける割合の見込み（0〜
++    1）: 続けて集められるくず（``sustained``）から、今の業者の全力（設備の傷んだ分を除く）と工事中の
++    業者の全力を引いた残り ÷ 足す産出。残りがなければ 0（今の業者でもう集めきれる）。
++
++    売れると見込む割合は、合図から建つ業者も、電炉といっしょに建つ業者も、売り逃しで建て増す業者も、
++    この割合までにする。買い手の欲しがる量や、たまったくずで売り切れが続く間の売り逃しだけで見ると、
++    くずの残りがない島でも業者が増え、くずを分け合って倒れる（ネオンの見直し #9778・#9816）。"""
++    found = 1.0
++    for good, qty in outputs.items():
++        running = capacity(island, defs, good, worn=True) + building(island, defs, good)
++        found = min(found, (sustained(island, config, good) - running) / qty)
++    return max(0.0, found)
++
++
+ def outlook(
+     island: IslandState, defs: Defs, config: GameConfig, f: Facility, recipe: str | None = None
+ ) -> int:
+@@ -220,18 +253,40 @@ def collected(defs: Defs, good: str) -> bool:
+ 
+ def in_use(island: IslandState, defs: Defs, good: str) -> int:
+     """島の施設（建ち終わり、止まっていない）がくず good を全力で使う量（規模の分。1000 分の
+-    1）。"""
+-    return sum(
+-        fac.recipe_of(defs, f)["inputs"].get(good, 0)
+-        for f in island.facilities
+-        if f.built and not is_stopped(f)
+-    )
++    1）。くずを混ぜるだけの施設（製鉄所）は、くずがなくても鉄鉱石で動くので、今使っている分だけ。"""
++    total = 0
++    for f in island.facilities:
++        if not f.built or is_stopped(f):
++            continue
++        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
++        if qty and fac.is_charge(defs, f.kind, good):
++            qty = fac.scale(qty, f.operating_rate)
++        total += qty
++    return total
++
++
++def needed(island: IslandState, defs: Defs, good: str) -> int:
++    """くず good が足りれば島の使い手（建ち終わり、止まっていない施設）が使う量（1 ターン。1000 分の
++    1）: くずの品切れ（input）か高さ（input_price）で動けなかった施設は、設備の傷みを除いた全力で、
++    ほかの施設は動いた割合で数える（鋼鉄が売れ残って作る量を下げた電炉の分まで、業者を増やさない。
++    使い残しの力 FM-91 と同じわけの分け方）。くずを混ぜる製鉄所は、今は混ぜていなくても、上限まで
++    混ぜる量で数える。"""
++    total = 0
++    for f in island.facilities:
++        user = fac.with_charge(f, FULL) if fac.is_charge(defs, f.kind, good) else f
++        qty = fac.recipe_of(defs, user)["inputs"].get(good, 0)
++        if not qty or not f.built or is_stopped(f):
++            continue
++        head, tail = stops.split(f.status)
++        starved = head in (stops.INPUT, stops.INPUT_PRICE) and tail == good
++        total += fac.scale(qty, fac.equipment_cap(f) if starved else f.operating_rate)
++    return total
+ 
+ 
+ def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, recipe: str) -> bool:
+     """民営の施設 kind が作り方 recipe で新しく建てられるか（建て増しも同じ）。回収業者は、続けて
+-    集められるくず（``sustained``）で、今の業者とあわせて全力の recycling.entry_share の割合より多く
+-    動けるとき。くずを使う作り方（電炉と銅くずの精錬）は、続けて集められるくずから島の使い手が全力で
++    集められるくず（``sustained``）で、今の業者（工事中も）とあわせて全力の recycling.entry_share の
++    割合より多く動けるとき。くずを使う作り方（電炉と銅くずの精錬）は、続けて集められるくずから島の使い手が全力で
+     使う量（``in_use``）を引いた空きが、新しい施設（建て増しなら増やす分）の全力の使う量の
+     firms.entry_gap 倍あるとき（回収業者を増やしても、続けて集められる量より多くは集まらない。前は
+     回収業者をまだ建てられれば電炉が建ち、回収業者を小さくした短い試しでは 90 ターン目に 12 島で
+@@ -240,7 +295,8 @@ def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
+     if defs.facilities[kind].get("urban_mine"):
+         need = config.get("recycling.entry_share")
+         for good, qty in spec["outputs"].items():
+-            if sustained(island, config, good) <= (capacity(island, defs, good) + qty) * need:
++            full = capacity(island, defs, good) + building(island, defs, good) + qty
++            if sustained(island, config, good) <= full * need:
+                 return False
+         return True
+     if not is_recycled(spec):
+@@ -254,6 +310,41 @@ def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
+     return True
+ 
+ 
++def obtainable(island: IslandState, defs: Defs, config: GameConfig, good: str) -> bool:
++    """くず good を混ぜる施設（製鉄所）が買い注文を出すか: 島で直近に売りに出ているか、民営の回収
++    業者がこれから建てられるだけのくずが出ている（``entry_room``）とき。注文がなければ、電炉のない島
++    ではくずの値段が動かず、業者がいつまでも建たない。どちらでもない島（くずの出ない若い島・民間が
++    建てられない島）では、買えない注文を出し続けない。"""
++    from hakoniwa_core.modules.firms import private_allowed
++
++    if any(island.economy.finance.get("supply", {}).get(good, ())):
++        return True
++    return any(
++        good in spec["outputs"]
++        and private_allowed(defs, island, kind)
++        and entry_room(island, defs, config, kind, name)
++        for kind, fdef in sorted(defs.facilities.items())
++        if fdef.get("urban_mine")
++        for name, spec in sorted(fdef["recipes"].items())
++    )
++
++
++def refresh_charges(island: IslandState, defs: Defs, config: GameConfig) -> None:
++    """雇用の段の初め: くずを混ぜられる施設（製鉄所）が、このターンに混ぜる量と、次の市場で買うかを
++    決める（facilities.refresh_charge）。"""
++    if not island.has_economy:
++        return
++    orders: dict[str, bool] = {}
++    for f in island.facilities:
++        charge = fac.charge_of(defs, f.kind)
++        if charge is None:
++            continue
++        good = charge["good"]
++        if good not in orders:
++            orders[good] = obtainable(island, defs, config, good)
++        fac.refresh_charge(defs, f, orders[good])
++
++
+ def close_turn(island: IslandState, config: GameConfig) -> None:
+     """決算の段の終わり: 集めないまま失われる分（年 recycling.loss）を引き、捨てた量の記録
+     （``sustained`` の見込みに使う）と統計を残す。"""
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index 5e7b3938..3cd2e675 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -160,10 +160,10 @@ def operating_cost(
+     total = fac.labor_cost(defs, config, f.kind, wage, f)
+     for good, qty in recipe["inputs"].items():
+         amount = money_of(prices.get(good, 0), qty)
+-        total += amount if good == power else amount + part(amount, freight)
++        total += amount if good == power else amount + freight_rates.fee(amount, freight, good)
+     for good, qty in recipe["outputs"].items():
+         if good != power:
+-            total += part(money_of(prices.get(good, 0), qty), freight)
++            total += freight_rates.fee(money_of(prices.get(good, 0), qty), freight, good)
+     return total
+ 
+ 
+@@ -220,9 +220,11 @@ def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
+     want = f.economy.get("ships_wanted", 0)
+     if want <= 0:
+         return ordered
+-    # 買い注文の指値（値幅の上端）で見る
++    # 買い注文の指値（値幅の上端。船の値段の上げ止め FX-110 が働く島では、買いに出した値段まで）で
++    # 見る
+     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
+-    return ordered + money_of(price + part(price, to_basis(config.get("market.band"))), want)
++    price += part(price, to_basis(config.get("market.band")))
++    return ordered + money_of(min(price, f.economy.get("ship_bid", price)), want)
+ 
+ 
+ # --- 銀行と運送業 -----------------------------------------------------------------
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 3a1c260e..d016b4d0 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -76,6 +76,11 @@ FUEL_SHARE = (
+ FERTILIZER = "chemicals"  # 肥料ありの畑が使う財
+ # economy: 肥料ありの畑のうち、肥料が手元にある割合（1000 分の 1。なければ全部。FM-53）
+ FERTILIZER_SHARE = "fertilizer_share"
++# 原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）: economy の CHARGE_SHARE は、上限まで
++# 混ぜるのに要る量のうち、手元にある割合（1000 分の 1。なければ 0）。CHARGE_ORDER は、次の市場で
++# 買う印（1。なければ買わない）
++CHARGE_SHARE = "charge_share"
++CHARGE_ORDER = "charge_order"
+ 
+ 
+ def ratio(have: int, need: int) -> int:
+@@ -348,7 +353,11 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+     機械化した農場は、機械の傷みと燃料の手元の割合（FUEL_SHARE）の小さいほうだけ、その割合の畑が
+     手作業で動く（FM-51）。肥料ありの畑は、肥料の手元の割合（FERTILIZER_SHARE）だけ肥料ありで、残りは
+     肥料なしの作り方で動く（FM-53）。fuelled=False は燃料と肥料の手元を見ない作り方で、燃料と肥料を
+-    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。"""
++    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。
++
++    原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
++    なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
++    まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
+     fields = f.economy.get(FIELDS)
+     share = machine_ratio(f) if GRADE in f.ext else FULL
+     if fuelled and GRADE in f.ext:
+@@ -363,6 +372,10 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+         if fertilized < FULL:
+             table = _unfertilized(defs, f.kind, table, fertilized)
+         recipe = _blend(defs, f.kind, f.recipe, tuple(sorted(table.items())))
++    mixed = f.economy.get(CHARGE_SHARE, 0)
++    order = mixed if fuelled or CHARGE_ORDER not in f.economy else FULL
++    if order:
++        recipe = _charged(defs, f.kind, recipe, mixed, order)
+     size = size_of(f)
+     part = f.ext.get(PART)
+     if part is not None:  # 小さく建てた施設（FM-85）: 全力の 規模 × PART / 1000 倍
+@@ -370,6 +383,96 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+     return recipe if size == 1 else _sized(recipe, size)
+ 
+ 
++_CHARGED: dict[tuple[int, int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
++
++
++def charge_of(defs: Defs, kind: str) -> Mapping[str, Any] | None:
++    """施設 kind の原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）。なければ None。"""
++    return defs.facilities[kind].get("charge")
++
++
++def is_charge(defs: Defs, kind: str, good: str) -> bool:
++    """good が施設 kind の原料に混ぜられる物か。"""
++    charge = charge_of(defs, kind)
++    return charge is not None and charge["good"] == good
++
++
++def _charged(
++    defs: Defs, kind: str, recipe: Mapping[str, Any], mixed: int, order: int
++) -> Mapping[str, Any]:
++    """混ぜる物を上限の mixed / 1000 まで混ぜた作り方: 産出は変えず、混ぜる物から作る分だけ
++    replaces の原料と人手を減らす。混ぜる物の量だけは order / 1000 の分にする（買う量を決める
++    とき）。"""
++    charge = charge_of(defs, kind)
++    if charge is None:
++        return recipe
++    key = (id(recipe), mixed, order)
++    found = _CHARGED.get(key)
++    if found is not None and found[0] is recipe:
++        return found[1]
++    if len(_CHARGED) > 4096:
++        _CHARGED.clear()
++    share = charge["share"]
++    inputs = {
++        g: q - q * share * mixed // FULL**2 if g in charge["replaces"] else q
++        for g, q in recipe["inputs"].items()
++    }
++    made = sum(recipe["outputs"].values())
++    inputs[charge["good"]] = -(-made * share * order * charge["per"] // FULL**3)
++    saved = share * mixed / FULL**2 * (1 - charge["labor"])
++    charged = MappingProxyType(
++        {
++            **recipe,
++            "inputs": MappingProxyType(dict(sorted(inputs.items()))),
++            # 混ぜる物は、手元になくても動く消耗品（FM-67）と同じに扱う
++            "optional_inputs": [*recipe.get("optional_inputs", ()), charge["good"]],
++            "labor": recipe.get("labor", 1.0) * (1 - saved),
++        }
++    )
++    _CHARGED[key] = (recipe, charged)
++    return charged
++
++
++def with_charge(f: Facility, mixed: int) -> Facility:
++    """混ぜる物が上限の mixed / 1000 まで手元にあるとみた写し（0 なら混ぜない）。混ぜる物に払える
++    値段の見込みに使う（prices.charge_limit）。"""
++    economy = {k: v for k, v in f.economy.items() if k not in (CHARGE_SHARE, CHARGE_ORDER)}
++    if mixed:
++        economy[CHARGE_SHARE] = mixed
++    return replace(f, economy=economy)
++
++
++def unmixed(defs: Defs, f: Facility) -> Facility:
++    """混ぜる物を混ぜないとみた施設（混ぜる物のない施設はそのまま）。原料の足りなさを、混ぜる物を
++    当てにせずに見るとき（標準の計画の作る量と使う量、作り方の見直し）に使う。"""
++    return with_charge(f, 0) if charge_of(defs, f.kind) else f
++
++
++def refresh_charge(defs: Defs, f: Facility, order: bool) -> None:
++    """原料に混ぜられる物（製鉄所の鉄くず。FM-88）を、このターンにどれだけ混ぜるかを決める（雇用の
++    段の初め。前のターンの市場で買った分）。手元の量が、今の操業目標で上限まで混ぜる量に届かない
++    分は、ふだんの原料で作る（混ぜる物が足りなくても止まらない。燃料 FM-51・肥料 FM-53 と同じ形）。
++    order が真なら、次の市場で上限まで混ぜる量を買う（recycling.obtainable）。"""
++    charge = charge_of(defs, f.kind)
++    if charge is None or not f.built:
++        f.economy.pop(CHARGE_SHARE, None)
++        f.economy.pop(CHARGE_ORDER, None)
++        return
++    good = charge["good"]
++    if order:
++        f.economy[CHARGE_ORDER] = 1
++    else:
++        f.economy.pop(CHARGE_ORDER, None)
++    need = scale(
++        recipe_of(defs, with_charge(f, FULL))["inputs"][good], f.economy.get("target", FULL)
++    )
++    have = min(FULL, stock.total(f.stock, good) * FULL // need) if need > 0 else 0
++    if have > 0:
++        f.economy[CHARGE_SHARE] = have
++    else:
++        f.economy.pop(CHARGE_SHARE, None)
++
++
+ _SIZED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+ _PARTED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+ 
+@@ -811,7 +914,9 @@ def scaled_workers(defs: Defs, kind: str, labor: float) -> int:
+ 
+ def workers_of(defs: Defs, f: Facility) -> int:
+     """施設 f の今の作り方で全力で動くのに要る労働者の数（規模の分を含む）。"""
+-    if grade_steps(defs, f.kind):  # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）
++    if grade_steps(defs, f.kind) or CHARGE_SHARE in f.economy:
++        # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）。製鉄所: 鉄くずを混ぜた分だけ
++        # 減る（FM-88）
+         return scaled(f, scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)))
+     return scaled(f, workers_needed(defs, f.kind, f.recipe))
+ 
+@@ -850,7 +955,7 @@ def labor_cost(
+         if f is not None:
+             labor = (
+                 recipe_of(defs, f).get("labor", 1.0)
+-                if grade_steps(defs, kind)
++                if grade_steps(defs, kind) or CHARGE_SHARE in f.economy
+                 else recipe_labor(defs, kind, f.recipe)
+             )
+     general = scaled_workers(defs, kind, labor) - engineers
+@@ -1048,11 +1153,12 @@ def input_ratio(defs: Defs, f: Facility, power: str) -> tuple[int, str | None]:
+     """手元の原料で今のターンにどれだけ動けるか（1000 分の 1）と、一番足りない原料。
+ 
+     電力（power）は在庫を持たず、生産の段で送電網から買うので数えない。
+-    optional_inputs の消耗品も操業を制限しない（FM-67）。
++    optional_inputs の消耗品と、製鉄所の混ぜる鉄くず（FM-88）も操業を制限しない（FM-67）。
+     """
+     found, short = FULL, None
+-    for good, qty in sorted(recipe_of(defs, f)["inputs"].items()):
+-        if good == power or good in defs.facilities[f.kind].get("optional_inputs", ()):
++    recipe = recipe_of(defs, f)
++    for good, qty in sorted(recipe["inputs"].items()):
++        if good == power or good in recipe.get("optional_inputs", ()):
+             continue
+         r = ratio(stock.total(f.stock, good), qty)
+         if r < found:
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index b849009b..b113f49d 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -9,10 +9,11 @@
+ 在庫の増減は、損益では原価法・低価法で数えます（W-196）: 施設の作る物は「1単位の原価（変動費と設備の
+ 傷み。economy/prices.py の unit_floor）とそのターンの値段の安い方」、仕入れた物はそのターンの値段。
+ 作って売れていない物を売り値で数えてもうけにすると、建国の1ターン目に売れ残りのもうけに法人税と配当を
+-払った。GDP（economy/books.py）は、国の計算の決まりどおりそのターンの値段で数えます。
++払った。GDP（economy/books.py）は、国の計算の決まりどおりそのターンの値段で数えます。輸送船は、値段の
++上げ止め（FX-110）の働く島では、損益でも GDP でも海運業の払う一番高い値段まで（trade/ships.py）。
+ 商社の荷（圏で買って運ぶ途中の荷を含む）は、trade.cargo_at_cost の gdp が入なら GDP を、profit が入
+ なら損益を、買った値段の増減で数え、差益は売れたターンに出します（FX-106。trade/traders.py の
+-cargo_changes）。
++cargo_changes）。売れ残りの処分（値下げの段の売りと廃棄）で出た損は、GDP からは引きません。
+ 
+ 設備の傷み（回6。hakoniwa_core/economy/equipment.py）: 物を作る施設の設備をこの段で1ターン分傷ませ、
+ 減価償却は「帳簿の設備の値打ち（設備の額 − 償却済み）× 傷んだ資材の値打ち ÷ 傷む前の設備の値打ち」
+@@ -96,7 +97,7 @@ from hakoniwa_core.state import (
+     IslandState,
+     LogEntry,
+ )
+-from hakoniwa_core.trade import traders
++from hakoniwa_core.trade import ships, traders
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import money_of, part, to_basis
+ 
+@@ -108,14 +109,14 @@ class Accounts(IslandStage):
+         if not island.has_economy:
+             return
+         config = ctx.config
+-        prices = island.economy.prices
++        prices = ships.stock_prices(island, ctx.defs, config)
+         changes = books.inventory_changes(island, prices)
+         inventory = self._book_inventory(island, ctx)
+-        cargo = traders.cargo_changes(island, config)  # 商社の荷は買った値段で数える（FX-106）
++        # 商社の荷は買った値段で数える。売れ残りの処分の損は、損益だけに出す（FX-106）
+         if config.get("trade.cargo_at_cost.gdp"):
+-            changes.update(cargo)
++            changes.update(traders.cargo_changes(island, config, disposed=False))
+         if config.get("trade.cargo_at_cost.profit"):
+-            inventory.update(cargo)
++            inventory.update(traders.cargo_changes(island, config))
+         island.scratch["inventory_changes"] = changes
+         flows = books.facility_items(island)
+         valuation, realized = self._valuation(island, ctx)
+@@ -198,7 +199,7 @@ class Accounts(IslandStage):
+     def _book_inventory(island: IslandState, ctx: StageContext) -> dict[int, int]:
+         """施設ごとの損益の在庫の増減（原価法・低価法。作る物は1単位の原価とそのターンの値段の
+         安い方、仕入れた物はそのターンの値段）。"""
+-        prices = island.economy.prices
++        prices = ships.stock_prices(island, ctx.defs, ctx.config)
+         rates: dict[int, int] | None = None
+         out = {}
+         for f in island.facilities:
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index e130ca7b..cd830fe4 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -564,11 +564,10 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+     grade = site.ext.get(fac.GRADE_TO)
+     grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
+     after = fac.FULL
+-    had: dict[str, int] = {}  # 大きくなる前の新品の設備（FM-85）
++    had = dict(equipment.kit_of(defs, target))  # 工事の前の新品の設備（FM-85・W-208）
+     if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
+         # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
+         # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
+-        had = dict(equipment.kit_of(defs, target))
+         before = fac.size_of(target) * fac.part_of(target)
+         grown = fac.part_of(site)
+         after = before + grown
+@@ -599,9 +598,11 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         )
+     if not island.has_economy:
+         return
+-    if grown is not None:  # 足すのは大きくなった後と前の新品の設備の差（工事の資材と同じ量）
++    if grown is not None or grade is not None:
++        # 足すのは工事の後と前の新品の設備の差（工事の資材と同じ量）。段階の工事でも足す: 林業場の
++        # 近代化のように、前の段階と同じ資材（機械・鋼鉄）を足す段階がある（W-208）
+         equipment.grow(defs, target, had)
+-    elif grade is None:
++    else:
+         equipment.expand(defs, target)
+     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
+     freight.forget(island)
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index b905ab9b..17b3eda2 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -201,6 +201,7 @@ class Employment(IslandStage):
+         if island.has_economy:
+             settle_arrears(island)
+         planned_now = planning.is_planned(island, defs)
++        recycling.refresh_charges(island, defs, config)  # 製鉄所の転炉に混ぜる鉄くず（FM-88）
+         for f in island.facilities:
+             fac.refresh_fuel(defs, f)  # 燃料の足りない機械の畑は手作業で（FM-51）
+             fac.refresh_fertilizer(defs, f)  # 肥料の足りない畑は肥料なしで（FM-53）
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index b50e77ae..1aedc51e 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -17,7 +17,8 @@
+   （今ある施設の全力の産出 − 今ある施設の全力の使う量か直近の買いたい量の平均の大きい方）がなく、そ
+   の原料を作る施設も島にこれ以上建てられない（鉱山の数の上限など）ときも建たない。
+ - 同じ財を作る民営工場が建設中か、動き出して firms.price_turns ターンたっていなければ、その財では参
+-  入しない（新しい工場が売り出した後の値段と品切れを見てから決める）。
++  入しない（新しい工場が売り出した後の値段と品切れを見てから決める）。小売りを売る店（FM-69）と
++  回収業者（FM-88）は待たず、工事中と開いて間もない分を合図から引いて見る（_shop_fill・_yard_fill）。
+ - 場所: 地形の合う空いた工業団地のマスのうち、通勤圏の失業者が要る人数の半分以上いて、運賃の率が最も
+   低いマス。
+ - 資金: 建設費（今の資材の値段と平均賃金。設備投資補助を引く）の1割増しと、動き出すときの支払い（全
+@@ -78,7 +79,7 @@ from hakoniwa_core import infra, ledger, stock, stops, trade
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.defs.kinds import is_variant
++from hakoniwa_core.defs.kinds import is_recycled, is_variant
+ from hakoniwa_core.economy import (
+     OWNERS,
+     SEIZED,
+@@ -637,7 +638,9 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+             if small_on:
+                 # 小さく建てる（FM-85）: _try_enter と同じ大きさと、その大きさの売れる見込みの割合
+                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
+-                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                fill = EntryExit._plant_fill(
++                    island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
++                )
+                 fill, portion = EntryExit._small_fill(
+                     defs,
+                     config,
+@@ -650,6 +653,7 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+                     prices,
+                     cost,
+                     on_sale,
++                    (island, ctx) if fdef.get("urban_mine") else None,
+                 )
+                 if fill <= 0:
+                     continue
+@@ -672,7 +676,9 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
+             if not small_on:
+                 # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
+                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
+-                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
++                fill = EntryExit._plant_fill(
++                    island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
++                )
+                 if fill <= 0:
+                     continue
+             low = max(1, prices.get(good, 1))
+@@ -973,7 +979,9 @@ class EntryExit(IslandStage):
+         room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
+         finance = island.economy.finance
+         demand = finance.get("demand", {})
+-        now = fac.recipe_of(defs, f)["inputs"]
++        # 今の原料は、鉄くずを混ぜない作り方で見る（製鉄所。混ぜて減った分の鉄鉱石を、替える先の
++        # 作り方で新しく要る分と取り違えない。FM-88）
++        now = fac.recipe_of(defs, fac.unmixed(defs, f))["inputs"]
+         # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3。小さく建てた施設はその
+         # 大きさの分。FM-85）
+         size = fac.units(f)
+@@ -1397,8 +1405,8 @@ class EntryExit(IslandStage):
+                         island, ctx, recipe, shortages, demand, capacity, prices, cost
+                     )
+                 else:
+-                    fill = self._fill(
+-                        recipe, shortages, demand, capacity, prices, cost, settings, spare
++                    fill = self._plant_fill(
++                        island, ctx, kind, recipe, shortages, demand, capacity, prices, cost, spare
+                     )
+                     if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
+                         fill, portion = self._small_fill(
+@@ -1413,6 +1421,7 @@ class EntryExit(IslandStage):
+                             prices,
+                             cost,
+                             on_sale,
++                            (island, ctx) if fdef.get("urban_mine") else None,
+                         )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
+@@ -1460,9 +1469,11 @@ class EntryExit(IslandStage):
+                     # 新しい工場が採算に合うなら、原料の工場もいっしょに候補にする（組の参入を
+                     # 品切れにも。2026-11-02）
+                     if viable(kind, rname, recipe, fill):
+-                        # 国営も含めて原料の工場が工事中の原料は待つ（coming）
++                        # 国営も含めて原料の工場が工事中の原料は待つ（coming）。くずは、開いて
++                        # 間もない業者がいる間も待つ（足りない量に、その業者の分がまだ入っていない）
++                        waiting = self._pipeline(island, ctx, yards=True) | coming
+                         for mkind, mname, mfill in self._short_makers(
+-                            island, ctx, used, fill, shortages, supplied, busy | coming
++                            island, ctx, used, fill, shortages, supplied, waiting
+                         ):
+                             mrecipe = defs.facilities[mkind]["recipes"][mname]
+                             if self._inputs_capped(
+@@ -1733,6 +1744,9 @@ class EntryExit(IslandStage):
+             else:
+                 fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
+             used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
++            fill = self._with_room(island, ctx, f.kind, used, fill)
++            if fill <= 0:
++                continue  # 回収業者: 今の業者でもうくずを集めきれる（FM-88）
+             if self._inputs_short(used, shortages, settings) or self._inputs_capped(
+                 island, ctx, used, capacity, uses, demand, expandable
+             ):
+@@ -1806,6 +1820,7 @@ class EntryExit(IslandStage):
+         on_sale: set[str] = set()
+         rates: dict[int, int] = {}
+         room: dict[str, int] = {}
++        shortages = island.economy.finance.get("shortages", {})
+         for f in sorted(island.facilities, key=lambda x: x.id):
+             steps = fac.grade_steps(defs, f.kind)
+             if (
+@@ -1833,8 +1848,11 @@ class EntryExit(IslandStage):
+             upper = fac.regrade(defs, f.kind, f.recipe, grade + 1)
+             if set(step["materials"]) - supplied - on_sale:
+                 continue  # 機械や用水路の資材が島で作られておらず、売りに出てもいない
+-            if set(defs.facilities[f.kind]["recipes"][upper]["inputs"]) - supplied:
++            above = defs.facilities[f.kind]["recipes"][upper]
++            if set(above["inputs"]) - supplied:
+                 continue  # 燃料や化学品が島で手に入らない
++            if settings["grade_checks"] and self._inputs_short(above, shortages, settings):
++                continue  # 燃料や化学品が品切れ続き（参入と同じ見方。FM-92）
+             rate = rates.get(f.id, 0)
+             estimate, after = self._grade_return(island, ctx, f, upper, step, prices, rate, room)
+             if estimate <= threshold:
+@@ -1881,7 +1899,8 @@ class EntryExit(IslandStage):
+         """段階を上げたときの年のもうけ率: (増える変動費の利益の1年分 − 足す資材の傷みの1年分) ÷
+         工事の費用と、上げた後の変動費の利益（銀行の審査に使う）。上げた後の農場は、機械が新品で、
+         畑がみな上の段階の同じ作物の作り方で動く。room（財ごとの市場の余地。_market_room）を渡すと、
+-        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。"""
++        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。firms.grade_checks が
++        入なら、もうけ率は法人税を引いた後（FM-92）。"""
+         defs, config = ctx.defs, ctx.config
+         wage = f.economy.get("wage", island.economy.average_wage)
+         now = variable_profit(defs, config, f, prices, wage, rate)
+@@ -1892,7 +1911,7 @@ class EntryExit(IslandStage):
+             for g, extra in self._extra_outputs(defs, f, upper, step).items():
+                 unsold = extra - max(0, min(extra, room.get(g, 0)))
+                 value = money_of(prices.get(g, 0), unsold)
+-                gain -= value - part(value, rate)
++                gain -= value - freight_rates.fee(value, rate, g)
+         worn = sum(
+             money_of(prices.get(g, 0), q) * equipment.wear_rate(config, g)
+             for g, q in step["materials"].items()
+@@ -1900,7 +1919,12 @@ class EntryExit(IslandStage):
+         cost = self._grade_cost(defs, f, step, prices, wage)
+         if cost <= 0:
+             return (float("inf") if gain > 0 else 0.0), later
+-        return (gain * YEAR - worn) / cost, later
++        keep = 1.0
++        if config.get(
++            "firms.grade_checks"
++        ):  # 参入の見込み（entry_return）と同じく税引き後（FM-92）
++            keep -= island.policy.corporate_tax / BASIS
++        return (gain * YEAR - worn) * keep / cost, later
+ 
+     @staticmethod
+     def _graded(f: Facility, upper: str, step: dict[str, Any]) -> Facility:
+@@ -1997,6 +2021,7 @@ class EntryExit(IslandStage):
+         prices: dict[str, int],
+         cost: float,
+         on_sale: frozenset[str] | set[str] = frozenset(),
++        yard: tuple[IslandState, StageContext] | None = None,
+     ) -> tuple[float, int]:
+         """小さく建てる（FM-85）ときの売れる見込みの割合と大きさ（全力の 1 つ分の 1000 分の 1）。
+         全力の工場の売れる見込みの割合 fill が品切れの合図の敷居（firms.entry_gap）に届かず、島に
+@@ -2021,7 +2046,9 @@ class EntryExit(IslandStage):
+         設計書 05-firms の FM-85 の説明）。
+ 
+         今ある施設の使い残しの力（FM-91）は渡さない。小さく建てるのは島に作る所がないときだけなので、
+-        記録に残っているのは閉じた施設の分だけになる。"""
++        記録に残っているのは閉じた施設の分だけになる。
++
++        yard（島と段）を渡すと、回収業者の見方（_yard_fill。FM-88）で割合を出す。"""
+         settings = config.get("firms")
+         if fill >= settings["entry_gap"]:
+             return fill, fac.FULL
+@@ -2030,9 +2057,11 @@ class EntryExit(IslandStage):
+         portion = small_part(defs, kind, recipe, shortages, wanted, capacity, small_unit(config))
+         if portion is None:
+             return fill, fac.FULL
+-        small = EntryExit._fill(
+-            fac.parted(recipe, portion), shortages, wanted, capacity, prices, cost, settings
+-        )
++        parted = fac.parted(recipe, portion)
++        if yard is not None:
++            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, prices, cost)
++        else:
++            small = EntryExit._fill(parted, shortages, wanted, capacity, prices, cost, settings)
+         if small <= fill:
+             return fill, fac.FULL
+         return small, portion
+@@ -2056,16 +2085,19 @@ class EntryExit(IslandStage):
+         return total
+ 
+     @staticmethod
+-    def _shop_pending(island: IslandState, ctx: StageContext) -> list[tuple[int, int | None]]:
+-        """小売りを売る店のうち、工事中と開いて firms.price_turns ターンたたない店の、全力の量
+-        （1000 分の 1）と開いたターン（工事中は None）。国営も数える。"""
++    def _opening(
++        island: IslandState, ctx: StageContext, good: str, kinds: Callable[[Facility], bool]
++    ) -> list[tuple[int, int | None]]:
++        """kinds に当たる施設のうち、工事中と動き出して firms.price_turns ターンたたない施設の、
++        財 good の全力の量（1000 分の 1）と動き出したターン（工事中は None）。国営も数える。"""
+         recent = ctx.turn - ctx.config.get("firms.price_turns")
+-        good = retail.good_of(ctx.config)
+         out: list[tuple[int, int | None]] = []
+         for f in island.facilities:
+-            if is_stopped(f) or not retail.sells_retail(ctx.defs, ctx.config, f):
++            if is_stopped(f) or not kinds(f):
++                continue
++            qty = fac.recipe_of(ctx.defs, f)["outputs"].get(good, 0)
++            if not qty:
+                 continue
+-            qty = fac.recipe_of(ctx.defs, f)["outputs"][good]
+             if not f.built:
+                 out.append((qty, None))
+                 continue
+@@ -2074,6 +2106,17 @@ class EntryExit(IslandStage):
+                 out.append((qty, opened))
+         return out
+ 
++    @staticmethod
++    def _shop_pending(island: IslandState, ctx: StageContext) -> list[tuple[int, int | None]]:
++        """小売りを売る店のうち、工事中と開いて firms.price_turns ターンたたない店の、全力の量
++        （1000 分の 1）と開いたターン（工事中は None）。国営も数える。"""
++        return EntryExit._opening(
++            island,
++            ctx,
++            retail.good_of(ctx.config),
++            lambda f: retail.sells_retail(ctx.defs, ctx.config, f),
++        )
++
+     @staticmethod
+     def _shop_stalled(island: IslandState, ctx: StageContext) -> bool:
+         """小売りを売る店の工事のうち、資材が足りないか前のターンに進まなかったものがあるか。"""
+@@ -2085,37 +2128,32 @@ class EntryExit(IslandStage):
+         )
+ 
+     @staticmethod
+-    def _shop_fill(
+-        island: IslandState,
++    def _queued_fill(
+         ctx: StageContext,
+-        recipe: dict[str, Any],
++        good: str,
++        qty: int,
++        pending: list[tuple[int, int | None]],
++        wanted: float,
++        running: int,
+         shortages: dict[str, list[int]],
+-        demand: dict[str, list[int]],
+-        capacity: dict[str, int],
+         prices: dict[str, int],
+         cost: int,
+     ) -> float:
+-        """新しい店が売れると見込む割合（FM-69。0 なら参入の合図がない）。同じ財の店の工事や開店を
+-        待たず、合図から工事中と開いて間もない店の分を引く。
+-
+-        値段が原価の firms.cost_ratio 倍を超えていれば、（直近の買いたい量の平均 − 動いている店の
+-        全力 − 工事中の店の全力）÷ 新しい店の全力。足りない量（屋台と小さな店から買った量）が
+-        合図なら、ターンごとの足りない量から、工事中の店と、そのターンにはまだ開いていなかった店の
+-        全力を引いた残りが、firms.shortage_turns ターン以上 新しい店の全力の firms.entry_gap 倍を
+-        超えたとき、その平均 ÷ 新しい店の全力（開いた後のターンの足りない量には、その店の売った分が
+-        もう入っているので引かない）。どちらも 1 まで。合図は小売りの財だけで見る。"""
++        """工事と開店を待たずに参入を見る施設（店 FM-69・回収業者 FM-88）が、財 good を全力で qty
++        売れると見込む割合（0 なら参入の合図がない）。合図から、工事中と動き出して間もない施設
++        （pending）の分を引く。
++
++        値段が原価の firms.cost_ratio 倍を超えていれば、（買いたい量 wanted − 動いている施設の全力
++        running − 工事中の施設の全力）÷ 新しい施設の全力。足りない量が合図なら、ターンごとの足りない
++        量から、工事中の施設と、そのターンにはまだ動き出していなかった施設の全力を引いた残りが、
++        firms.shortage_turns ターン以上 新しい施設の全力の firms.entry_gap 倍を超えたとき、その平均
++        ÷ 新しい施設の全力（動き出した後のターンの足りない量には、その施設の売った分がもう入って
++        いるので引かない）。どちらも 1 まで。"""
+         settings = ctx.config.get("firms")
+-        good = retail.good_of(ctx.config)
+-        qty = recipe["outputs"][good]
+-        if EntryExit._shop_stalled(island, ctx):
+-            return 0.0  # 資材が入らず止まった店の工事があれば、次の店は着工しない
+-        pending = EntryExit._shop_pending(island, ctx)
+         building = sum(q for q, opened in pending if opened is None)
+         best = 0.0
+-        wanted = demand.get(good, [])
+         if prices.get(good, 0) > settings["cost_ratio"] * cost and wanted:
+-            share = (sum(wanted) / len(wanted) - capacity.get(good, 0) - building) / qty
+-            best = max(best, min(1.0, share))
++            best = max(best, min(1.0, (wanted - running - building) / qty))
+         raw = shortages.get(good, [])
+         history = []
+         for k, short in enumerate(raw):
+@@ -2128,15 +2166,126 @@ class EntryExit(IslandStage):
+         return best
+ 
+     @staticmethod
+-    def _pipeline(island: IslandState, ctx: StageContext) -> set[str]:
++    def _shop_fill(
++        island: IslandState,
++        ctx: StageContext,
++        recipe: dict[str, Any],
++        shortages: dict[str, list[int]],
++        demand: dict[str, list[int]],
++        capacity: dict[str, int],
++        prices: dict[str, int],
++        cost: int,
++    ) -> float:
++        """新しい店が売れると見込む割合（FM-69。0 なら参入の合図がない）。同じ財の店の工事や開店を
++        待たず、合図から工事中と開いて間もない店の分を引く（_queued_fill。買いたい量は直近の平均、
++        足りない量は屋台と小さな店から買った量）。合図は小売りの財だけで見る。"""
++        good = retail.good_of(ctx.config)
++        if EntryExit._shop_stalled(island, ctx):
++            return 0.0  # 資材が入らず止まった店の工事があれば、次の店は着工しない
++        wanted = demand.get(good, [])
++        return EntryExit._queued_fill(
++            ctx,
++            good,
++            recipe["outputs"][good],
++            EntryExit._shop_pending(island, ctx),
++            sum(wanted) / len(wanted) if wanted else 0,
++            capacity.get(good, 0),
++            shortages,
++            prices,
++            cost,
++        )
++
++    @staticmethod
++    def _yard_fill(
++        island: IslandState,
++        ctx: StageContext,
++        recipe: Mapping[str, Any],
++        shortages: dict[str, list[int]],
++        demand: dict[str, list[int]],
++        prices: dict[str, int],
++        cost: float,
++    ) -> float:
++        """新しい回収業者が売れると見込む割合（FM-88。0 なら参入の合図がない）。店（FM-69）と同じく
++        前の業者の工事や開店を待たず、合図から動いている業者と工事中・開いて間もない業者の分を引く
++        （_queued_fill）。業者は電炉 1 つの使う量の 4 分の 1 ほどと小さく、1 つ建つごとに待つと 9
++        ターンに 1 つしか増えない（くずがあり電炉が空いていても、集める力が何十ターンも足りない）。
++        今の業者の全力を引いてあるので、使い残しの力（FM-91）は見ない。
++
++        買いたい量は、直近の平均と、くずが足りれば使い手が使う量（recycling.needed）の大きいほう。
++        くずの足りない電炉は、動けた割合に market.target_step を足した分までしか注文しないので
++        （operating_target）、買いたい量の記録には、足りない分がほとんど出ない。
++
++        集められるくずも同じ引き方で見る: 続けて集められる量から、今の業者の全力と工事中の業者の
++        全力を引いた残りまでしか集められないと見込む（recycling.room_for。ネオンの見直し #9778）。
++
++        資材を待って止まった業者の工事があっても、次の業者を止めない（店は止める）。工事中の業者の
++        全力を合図から引くので、足りない分より多くは着工しない。"""
++        best = 0.0
++        for good, qty in recipe["outputs"].items():
++            history = demand.get(good, [])
++            wanted = max(
++                sum(history) / len(history) if history else 0,
++                recycling.needed(island, ctx.defs, good),
++            )
++            pending = EntryExit._opening(
++                island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)
++            )
++            running = recycling.capacity(island, ctx.defs, good, worn=True)
++            fill = EntryExit._queued_fill(
++                ctx, good, qty, pending, wanted, running, shortages, prices, cost
++            )
++            best = max(
++                best, min(fill, recycling.room_for(island, ctx.defs, ctx.config, {good: qty}))
++            )
++        return best
++
++    @staticmethod
++    def _with_room(
++        island: IslandState, ctx: StageContext, kind: str, recipe: Mapping[str, Any], fill: float
++    ) -> float:
++        """参入の合図を通さずに足す施設 kind（売り逃しの建て増し・品切れの原料の作り手）の、売れると
++        見込む割合 fill。回収業者は、くずの残りで動ける割合（recycling.room_for。FM-88）まで。"""
++        if not ctx.defs.facilities[kind].get("urban_mine"):
++            return fill
++        return min(fill, recycling.room_for(island, ctx.defs, ctx.config, recipe["outputs"]))
++
++    @staticmethod
++    def _plant_fill(
++        island: IslandState,
++        ctx: StageContext,
++        kind: str,
++        recipe: dict[str, Any],
++        shortages: dict[str, list[int]],
++        demand: dict[str, list[int]],
++        capacity: dict[str, int],
++        prices: dict[str, int],
++        cost: int,
++        spare: dict[str, list[dict[str, int]]] | None = None,
++    ) -> float:
++        """店のほかの新しい施設 kind が売れると見込む割合: 回収業者は _yard_fill、ほかは _fill。"""
++        if ctx.defs.facilities[kind].get("urban_mine"):
++            return EntryExit._yard_fill(island, ctx, recipe, shortages, demand, prices, cost)
++        if is_recycled(recipe):
++            # くずを溶かす作り方（電炉と銅くずの精錬。FM-88）では、使い残しの力（FM-91）を見ない。
++            # くずから作るほうが鉱石から作るより安いので、鉱石の作り手に売れ残りがあっても、新しい
++            # 施設は売れる。建ちすぎは、続けて集められるくずの空き（recycling.entry_room）が止める
++            spare = None
++        settings = ctx.config.get("firms")
++        return EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings, spare)
++
++    @staticmethod
++    def _pipeline(island: IslandState, ctx: StageContext, yards: bool = False) -> set[str]:
+         """新しい民営工場が建てている途中か、動き出して firms.price_turns ターンたたない財
+-        （その工場が売り出した後の値段と品切れを見てから、次の参入を決める）。小売りを売る店は
+-        待たせない（工事中と開いて間もない店の分は _shop_fill が合図から引く。FM-69）。"""
++        （その工場が売り出した後の値段と品切れを見てから、次の参入を決める）。小売りを売る店と
++        回収業者は待たせない（工事中と開いて間もない分は _shop_fill・_yard_fill が合図から引く。
++        FM-69・FM-88）。yards が真なら回収業者の集めるくずも数える。"""
+         recent = ctx.turn - ctx.config.get("firms.price_turns")
+         goods: set[str] = set()
+         for f in island.facilities:
+             if retail.sells_retail(ctx.defs, ctx.config, f):
+                 continue
++            if not yards and recycling.is_yard(ctx.defs, f):
++                continue
+             if is_private_site(f) or f.economy.get("entered", -(10**9)) > recent:
+                 goods |= set(ctx.defs.facilities[f.kind]["recipes"][f.recipe]["outputs"])
+         return goods
+@@ -2198,7 +2347,10 @@ class EntryExit(IslandStage):
+             history = shortages.get(good, [])
+             gap = sum(history) / len(history) if history else 0.0
+             need = gap + recipe["inputs"][good] * fill
+-            found.append((mkind, mname, min(1.0, need / max(1, mrecipe["outputs"][good]))))
++            mfill = min(1.0, need / max(1, mrecipe["outputs"][good]))
++            mfill = self._with_room(island, ctx, mkind, mrecipe, mfill)
++            if mfill > 0:  # 回収業者は、今の業者でもうくずを集めきれるなら増やさない（FM-88）
++                found.append((mkind, mname, mfill))
+         return found
+ 
+     @staticmethod
+@@ -2944,7 +3096,9 @@ class EntryExit(IslandStage):
+             earnings, start = grade[1], 0
+         amount = capital + capital // 10 + start * config.get("firms.operating_turns")
+         target = fac.expansion_target(island, kind, *pos)
+-        if target is not None:  # 建て増す施設の今の利益も返済に充てられる
++        if target is not None and grade is None:
++            # 建て増す施設の今の利益も返済に充てられる（段階を上げる工事の利益 grade[1] は、上げた
++            # 後の農場の全部の利益なので、今の利益を足すと二重になる）
+             earnings += variable_profit(
+                 defs, config, target, prices, target.economy.get("wage", wage), rate
+             )
+@@ -3188,8 +3342,11 @@ class EntryExit(IslandStage):
+                     continue  # 管財人のもとの稼ぎを見てから値を付ける
+                 if reentry_ship:
+                     # 海運業の年の傷みは、船の減価（船の値段 × 隻数 ÷ 寿命の年数分）
++                    vessel = trade.ships.ship_value(
++                        island, defs, config, prices.get(config.get("trade.ship_good"), 0)
++                    )
+                     worn = (
+-                        money_of(prices.get(config.get("trade.ship_good"), 0), trade.ships.fleet(f))
++                        money_of(vessel, trade.ships.fleet(f))
+                         * YEAR
+                         // max(1, config.get("trade.ship_life"))
+                     )
+@@ -3208,8 +3365,17 @@ class EntryExit(IslandStage):
+                         island, ctx, recipe, shortages, demand, capacity, prices, cost
+                     )
+                 else:
+-                    fill = self._fill(
+-                        recipe, shortages, demand, capacity, prices, cost, settings, spare
++                    fill = self._plant_fill(
++                        island,
++                        ctx,
++                        f.kind,
++                        recipe,
++                        shortages,
++                        demand,
++                        capacity,
++                        prices,
++                        cost,
++                        spare,
+                     )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
+diff --git a/hakoniwa_core/modules/infrastructure/__init__.py b/hakoniwa_core/modules/infrastructure/__init__.py
+index 36078f7c..3e35d292 100644
+--- a/hakoniwa_core/modules/infrastructure/__init__.py
++++ b/hakoniwa_core/modules/infrastructure/__init__.py
+@@ -398,6 +398,7 @@ def _material_cost(
+ 
+     国の倉庫の在庫と、前のターンに売りに出ていた量までで見積もる（施設の工事の SiteFunds と同じ）。
+     """
++    from hakoniwa_core.economy.freight import last_household
+     from hakoniwa_core.economy.prices import material_limit
+     from hakoniwa_core.units import money_of, part, to_basis
+ 
+@@ -417,7 +418,6 @@ def _material_cost(
+         for good, entry in f.economy.get("sales", {}).items():
+             supply[good] = supply.get(good, 0) + entry[0]
+     width = to_basis(ctx.config.get("market.band"))
+-    rate = island.economy.freight.get("household", 0)
+     total = 0
+     for good, qty in sorted(want.items()):
+         need = qty - have.get(good, 0) - warehouse.get(good, 0)
+@@ -425,7 +425,7 @@ def _material_cost(
+         if buy <= 0:
+             continue
+         amount = money_of(material_limit(island, ctx.config, good, width), buy)
+-        total += amount + part(amount, rate)
++        total += amount + part(amount, last_household(island, good))
+     return total
+ 
+ 
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index daf18b47..774bee8e 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -93,11 +93,13 @@ from hakoniwa_core.economy import (
+ from hakoniwa_core.economy import freight as freight_rates
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
++from hakoniwa_core.economy.freight import on as freight_on
+ from hakoniwa_core.economy.households import SUPPORT, add_income, consumption
+ from hakoniwa_core.economy.prices import (
+     SITE_USUAL,
+     adapt_materials,
+     adapt_usual,
++    charge_limit,
+     initial_prices,
+     input_limit,
+     material_limit,
+@@ -412,8 +414,12 @@ def _lowest_ask(ctx, island: IslandState, order: Order, party: Party, good: str)
+     if f is None:
+         return order.limit
+     wage = f.economy.get("wage", 0)
++    rate = party.freight
++    if freight_rates.by_weight(ctx.config):
++        # 注文の率は売る物だけの率。費用に入れる原料の運賃は、原料ごとの率を持つ施設の率で数える
++        rate = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
+     floor = subsidized_floor(
+-        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, party.freight, ctx.turn
++        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, rate, ctx.turn
+     )
+     if floor <= 0:
+         return order.limit
+@@ -530,6 +536,13 @@ def curve_cost(orders: list[tuple[int, int]], freight: int, tax: int) -> int:
+     return most
+ 
+ 
++def curves_cost(
++    curves: Mapping[str, list[tuple[int, int]]], freight: int, taxes: Mapping[str, int]
++) -> int:
++    """財ごとの段の注文（財 → 段）の、払う額の上限（curve_cost）の合計。"""
++    return sum(curve_cost(t, freight_on(freight, g), taxes[g]) for g, t in curves.items())
++
++
+ def food_split(
+     need: int,
+     values: dict[str, float],
+@@ -648,7 +661,10 @@ def upgrade_cap(cheap: dict[str, int], best: dict[str, int], menu: FoodMenu, bud
+         return sum(money_of(menu.unit[g], q) for g, q in basket.items())
+ 
+     def at_limit(basket: dict[str, int]) -> int:
+-        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
++        return sum(
++            gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
++            for g, q in basket.items()
++        )
+ 
+     low_u, high_u = at_unit(cheap), at_unit(best)
+     low_l, high_l = at_limit(cheap), at_limit(best)
+@@ -704,7 +720,7 @@ class FoodMenu:
+     qualities: dict[str, float]
+     unit: dict[str, int]  # 1単位の見込みの値段（運賃と税を含む）
+     limits: dict[str, int]  # 指値（値幅の上端）
+-    rate: int  # 運賃の率
++    rate: int  # 運賃の率（財の率は freight_on で取る）
+     tax: dict[str, int]  # 財ごとの消費税の率（計画経済の島は小売 ÷ 卸 − 1。PL-60）
+     elasticity: float  # 好みの献立の値段への反応 e（household.food_elasticity）
+     prefs: dict[str, float] = field(default_factory=dict)  # 好みの重み a（food_prefs）
+@@ -746,7 +762,9 @@ def food_orders(
+         good = max(amounts, key=lambda g: (amounts[g], g))
+         amounts[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
+     plan = {g: (q, menu.limits[g]) for g, q in sorted(amounts.items())}
+-    cost = sum(gross_cost(lim, q, menu.rate, menu.tax[g]) for g, (q, lim) in plan.items())
++    cost = sum(
++        gross_cost(lim, q, freight_on(menu.rate, g), menu.tax[g]) for g, (q, lim) in plan.items()
++    )
+     if cost > budget and cost > 0:
+         plan = {g: (q * budget // cost, lim) for g, (q, lim) in plan.items()}
+     return plan
+@@ -822,7 +840,10 @@ def hungry_food_orders(
+     basket = hungry_basket(need, shares, offered, menu)
+     if within_budget:
+         basket = cheaper_hungry_basket(need, basket, shares, offered, menu, budget)
+-    whole = sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in basket.items())
++    whole = sum(
++        gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
++        for g, q in basket.items()
++    )
+     if not basket or whole <= 0:
+         return []
+     orders: list[tuple[str, int, int]] = []
+@@ -944,7 +965,10 @@ def cheaper_hungry_basket(
+         return sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in items.items())
+ 
+     def at_limit(items: dict[str, int]) -> int:
+-        return sum(gross_cost(menu.limits[g], q, menu.rate, menu.tax[g]) for g, q in items.items())
++        return sum(
++            gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
++            for g, q in items.items()
++        )
+ 
+     high = at_limit(basket)
+     if not basket or high <= budget:
+@@ -995,10 +1019,15 @@ def _hungry_cost(orders: list[tuple[str, int, int]], menu: FoodMenu) -> int:
+     by_good: dict[str, list[tuple[int, int]]] = {}
+     for good, qty, limit in orders:
+         by_good.setdefault(good, []).append((qty, limit))
+-    return sum(
+-        curve_cost(sorted(t, key=lambda o: -o[1]), menu.rate, menu.tax[g])
+-        for g, t in by_good.items()
+-    )
++    curves = {g: sorted(t, key=lambda o: -o[1]) for g, t in by_good.items()}
++    return curves_cost(curves, menu.rate, menu.tax)
++
++
++def _compared_price(price: int, tax: int, freight: int) -> float:
++    """家計が食料の献立を選ぶ時に比べる 1 単位の値段: 値段 ×（1 + 税 + 運賃）。税も運賃も卸の値段に
++    掛けて足す（実際の払い gross_cost と同じ。税に運賃を掛けると、価格の補助が付いた主食では運賃が
++    軽く、取引税の高い食料では重く見える）。"""
++    return price * (BASIS + tax + freight) / BASIS
+ 
+ 
+ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
+@@ -1025,11 +1054,14 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
+     taxes = planning.rates(island, config, defs.goods)
+     dual = planning.is_dual(island)
+     width = to_basis(config.get("market.band"))
+-    rate = island.economy.freight.get("household", 0)
++    rates = {g: freight_rates.last_household(island, g) for g in foods}
+     nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
+     qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
++    by_weight = freight_rates.by_weight(config)
+     values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
+-        g: (prices[g] * (BASIS + taxes[g]) / BASIS if dual else prices[g])
++        g: _compared_price(
++            prices[g], taxes[g] if dual or by_weight else 0, rates[g] if by_weight else 0
++        )
+         / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
+         for g in foods
+     }
+@@ -1041,7 +1073,7 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
+         caps = {g: int(recorded.get(g, 0)) for g in foods}
+     cheap = food_cheapest(need, values, costs, nutritions, caps)
+     return sum(
+-        gross_cost(auction.band(prices[g], width)[1], q, rate, taxes[g])
++        gross_cost(auction.band(prices[g], width)[1], q, rates[g], taxes[g])
+         for g, q in sorted(cheap.items())
+     )
+ 
+@@ -1419,7 +1451,8 @@ def clearance_sale(
+ 
+     作り終えた在庫 held が、ふだん持っておく在庫（売れ行きの見込み × inventory_turns）の
+     market.clearance_ratio 倍を超えたまま market.clearance_turns ターン続いたら、超えた分だけを
+-    出す。
++    出す。この線は始めたときのまま見て、market.clearance_line_rises が入なら、売れ行きが戻った分
++    だけ上げる（MK-58）。
+     指値（運賃を払った後に残る額）は、1単位の変動費 floor（今の値段の値幅の下端 low のほうが高ければ
+     そこ。一度に大きく下げない）から始め、値引きの分が売れ残るターンごとに market.band ずつ下げ、
+     変動費の market.clearance_floor 倍で止める。在庫が倍を下回るか、値引きしない売り手（eligible が
+@@ -1444,11 +1477,13 @@ def clearance_sale(
+         line = held - stock.doomed(f.stock, good, ctx.turn, ctx.defs.goods, expected)
+     elif on and eligible and life is None and expected is not None and floor > 0:
+         # 値引きを始めた後は、始めたときの線のまま見る（値引きの売りに先を越されて、ふだんの指値の
+-        # 分が売れず、売れ行きの見込みが縮んで線が下がり、在庫が全部値引きに回らないように）
++        # 分が売れず、売れ行きの見込みが縮んで線が下がり、在庫が全部値引きに回らないように）。
++        # clearance_line_rises が入なら、売れ行きが戻った分だけ線を上げる（MK-58。始めたときの
++        # 線よりは下げない）
+         line = state.get(good, {}).get("line")
+-        if line is None:
++        if line is None or settings["clearance_line_rises"]:
+             normal = round(expected * inventory_turns(ctx, good))
+-            line = round(normal * settings["clearance_ratio"])
++            line = max(line or 0, round(normal * settings["clearance_ratio"]))
+     if line is None or held <= line:
+         if good in state:
+             del state[good]
+@@ -1539,9 +1574,10 @@ def input_cost(
+     total = 0
+     for good, qty in needs:
+         usual, _ = Market._bid(ctx, f, good, prices, rate, good in official, subsidy)
+-        limit = net_limit(usual, rate, 0)
++        freight = freight_on(rate, good)
++        limit = net_limit(usual, freight, 0)
+         if limit > 0:
+-            total += gross_cost(limit, qty, rate, 0)
++            total += gross_cost(limit, qty, freight, 0)
+     return total
+ 
+ 
+@@ -1590,7 +1626,7 @@ class SiteFunds:
+                 sites = [s for s in self.island.facilities if not s.built]
+                 self.rates = freight_rates.rates_of(self.island, defs, config, sites)
+             limit = material_limit(self.island, config, good, width)
+-            amount += gross_cost(limit, buy, self.rates.get(f.id, 0), 0)
++            amount += gross_cost(limit, buy, freight_on(self.rates.get(f.id, 0), good), 0)
+         return amount
+ 
+     def repairs(self) -> int:
+@@ -1632,7 +1668,7 @@ class Market(IslandStage):
+         island.scratch[retail.UNRETAILED] = (services.good_of(config), retail.good_of(config))
+         rates = freight_rates.facility_rates(island, defs, config)
+         hh_rate = island.scratch["freight_household"]
+-        island.economy.freight["household"] = hh_rate  # 次のターンの公共事業の資材の見積もりに使う
++        freight_rates.keep_household(island, hh_rate)  # 次のターンの公共事業の資材の見積もりに使う
+         self._switch_recipes(island, ctx)
+         for f in island.facilities:
+             f.economy.pop("fuel_restock_short", None)
+@@ -2632,7 +2668,7 @@ class Market(IslandStage):
+             if not state:
+                 # 民営は、次のターンの支払いの見込みを残したお金で直す（直して返済が遅れない）。
+                 # 企業の施設は、足りない分を企業の預金から回す（回7）
+-                cost = sum(gross_cost(lim, q, rate, 0) for q, lim in plan.values())
++                cost = self._plan_cost(plan, rate, 0)
+                 need = cost + next_payments(island, defs, config, f)
+                 companies.draw(island, f, need - funds.available(island, payer))
+                 spare = funds.available(island, payer) - next_payments(island, defs, config, f)
+@@ -2642,19 +2678,28 @@ class Market(IslandStage):
+             else:
+                 priority = fac.priority_of(defs, config, f)
+             for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
+-                party = Party(REPAIR, facility_entity(f.id), payer, rate, 0, f)
++                freight = freight_on(rate, good)
++                party = Party(REPAIR, facility_entity(f.id), payer, freight, 0, f)
+                 party.estimate = limit == material_limit(island, config, good, width)
+-                party.reserved = gross_cost(limit, qty, rate, 0)
++                party.reserved = gross_cost(limit, qty, freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
+                 claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
+ 
+     @staticmethod
++    def _plan_cost(plan: dict[str, tuple[int, int]], freight: int, tax: int) -> int:
++        """plan（財 →（量, 指値））の注文が指値で約定したときに払う額の合計（運賃と税を含む）。"""
++        return sum(
++            gross_cost(limit, qty, freight_on(freight, good), tax)
++            for good, (qty, limit) in plan.items()
++        )
++
++    @classmethod
+     def _afford_within(
+-        plan: dict[str, tuple[int, int]], money: int, freight: int
++        cls, plan: dict[str, tuple[int, int]], money: int, freight: int
+     ) -> dict[str, tuple[int, int]]:
+         """plan の注文を、どの財も同じ割合で減らして money に収める。"""
+-        cost = sum(gross_cost(limit, qty, freight, 0) for qty, limit in plan.values())
++        cost = cls._plan_cost(plan, freight, 0)
+         if cost <= money:
+             return plan
+         out = {}
+@@ -2892,7 +2937,7 @@ class Market(IslandStage):
+             rate = rates.get(f.id, 0)
+             payer = payer_of(defs, config, f)
+             name = facility_entity(f.id)
+-            seller = Party(FACILITY, name, Payer(entity_of(config, f), payer.item), rate, 0, f)
++            owner = Payer(entity_of(config, f), payer.item)
+             subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
+             for good in sorted(recipe["outputs"]):
+                 if good == power:
+@@ -2914,7 +2959,8 @@ class Market(IslandStage):
+                 )
+                 variable = 0
+                 cut_ask = None
+-                regular_seller = seller
++                freight = freight_on(rate, good)
++                seller = regular_seller = Party(FACILITY, name, owner, freight, 0, f)
+                 if markdown:
+                     variable = unit_floor(
+                         defs,
+@@ -2938,11 +2984,11 @@ class Market(IslandStage):
+                     # 店の付け値（MK-42）: 持ち越せない小売りも値段なしで出さず、変動費に上乗せして
+                     # 売りに出す（国営の店も。上限は運賃込みで屋台の値段 × retail.posted_cap、
+                     # 変動費は下回らない）。混合経済の値段の上限と下限はその後に効かせる
+-                    posted = retail.posted_price(island, config, f, floor, stall, rate)
++                    posted = retail.posted_price(island, config, f, floor, stall, freight)
+                     f.economy.setdefault("ask", {})[good] = posted
+                     _, high = auction.band(prices.get(good, 1), width, caps.get(good))
+                     limit = floored_limit(
+-                        posted if cut_ask is None else cut_ask, variable, rate, high
++                        posted if cut_ask is None else cut_ask, variable, freight, high
+                     )
+                     if floors.get(good):
+                         limit = max(limit, floors[good])
+@@ -2955,7 +3001,9 @@ class Market(IslandStage):
+                     low, high = auction.band(
+                         prices.get(good, 1), width, caps.get(good) if good not in official else None
+                     )
+-                    limit = floored_limit(ask if cut_ask is None else cut_ask, variable, rate, high)
++                    limit = floored_limit(
++                        ask if cut_ask is None else cut_ask, variable, freight, high
++                    )
+                     held = total - expiring
+                     # 見切り売り（持ち越せる期間のある物。W-285）は値段の上限の財も出す（値引きは
+                     # 上限の内側）。下限と公定価格の財は出さない
+@@ -2966,7 +3014,7 @@ class Market(IslandStage):
+                         and (perishable or not caps.get(good))
+                         and not island.policy.price_floor.get(good)
+                     )
+-                    sale = clearance_sale(ctx, f, good, held, floor, low, rate, eligible)
++                    sale = clearance_sale(ctx, f, good, held, floor, low, freight, eligible)
+                     if sale is not None:
+                         qty, cut = sale
+                         party = replace(seller, clearance=True)
+@@ -2986,6 +3034,8 @@ class Market(IslandStage):
+                 total -= ship_orders.reserved(config, f, good)
+                 if good in used or good == power or total <= 0:
+                     continue
++                freight = freight_on(rate, good)
++                seller = Party(FACILITY, name, owner, freight, 0, f)
+                 expiring = stock.expiring(f.stock, good, ctx.turn, defs.goods)
+                 if expiring:
+                     self._add(books_by_good, good, "sell", Order(expiring), seller)
+@@ -2996,7 +3046,7 @@ class Market(IslandStage):
+                 if good in official:  # 計画経済: 公定価格で売る（3 の作った物と同じ）
+                     order = Order(total - expiring, 0)
+                 else:
+-                    limit = floored_limit(low, floor, rate, high)
++                    limit = floored_limit(low, floor, freight, high)
+                     if caps.get(good):
+                         limit = min(limit, caps[good])
+                     order = Order(total - expiring, limit)
+@@ -3014,7 +3064,13 @@ class Market(IslandStage):
+             if not needs:
+                 continue
+             bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
+-            plan = {g: (q, net_limit(bids[g][0], rate, 0)) for g, q in needs}
++            plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
++            charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
++            if charge is not None and self._over_budget(island, payer, plan, rate, cap):
++                # お金が足りなければ、混ぜる物（製鉄所の鉄くず。FM-88）を先にあきらめ、鉄鉱石と
++                # 石炭を買う
++                del plan[charge], bids[charge]
++                needs = [(g, q) for g, q in needs if g != charge]
+             plan = self._afford(island, payer, plan, rate, 0, cap)
+             short = {g: "funds" for g, q in needs if plan.get(g, (0, 0))[0] < q}
+             if short:  # 取り置けるお金が足りず、要る分を注文できなかった
+@@ -3022,8 +3078,8 @@ class Market(IslandStage):
+             else:
+                 most = {
+                     g: self._step_up(
+-                        net_limit(b[0], rate, 0),
+-                        net_limit(b[1], rate, 0),
++                        net_limit(b[0], freight_on(rate, g), 0),
++                        net_limit(b[1], freight_on(rate, g), 0),
+                         last.get(g) if g in outbid else None,
+                         width,
+                     )
+@@ -3045,14 +3101,13 @@ class Market(IslandStage):
+             budget = None
+             if match_bid and cap is not None:
+                 # 板寄せで財を一つずつ扱っても、雇用の段で施設に分けた枠を超えない。
+-                cost = sum(gross_cost(lim, q, rate, 0) for q, lim in plan.values())
+-                budget = _StateBidBudget(cap - cost)
++                budget = _StateBidBudget(cap - self._plan_cost(plan, rate, 0))
+             for good, (qty, limit) in sorted(plan.items()):
+                 if limit <= 0:  # どの値段でも採算が合わない原料は注文しない（指値 0 の買いが気配を
+                     # 押し下げ、売りのある財の値段が毎ターン値幅ずつ下がり続けた。2026-10-31）
+                     f.economy.setdefault("short", {})[good] = "price"
+                     continue
+-                party = Party(FACILITY, name, payer, rate, 0, f)
++                party = Party(FACILITY, name, payer, freight_on(rate, good), 0, f)
+                 party.public = public
+                 if match_bid and good not in official:
+                     # 上げるのは、今の値段の値幅の上端と、いつもの値段（household.usual_price_turns
+@@ -3069,7 +3124,7 @@ class Market(IslandStage):
+                         high = min(high, auction.band(usual, width)[1])
+                     party.state_bid_limit = high
+                     party.state_bid_budget = budget
+-                party.reserved = gross_cost(limit, qty, rate, 0)
++                party.reserved = gross_cost(limit, qty, party.freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
+         for hold_payer, amount, _ in holds.values():  # 施設がなくなっていた分
+@@ -3160,12 +3215,14 @@ class Market(IslandStage):
+                     limit = official.get(good, now.get(good, prices.get(good, 0)))
+                 else:
+                     limit = official.get(good, prices.get(good, 0))
+-                qty, cost = self._within_money(money, want, limit, rate, 0)
++                freight = freight_on(rate, good)
++                qty, cost = self._within_money(money, want, limit, freight, 0)
+                 if qty < want:
+                     f.economy.setdefault("fuel_restock_short", {})[good] = "funds"
+                 if qty <= 0 or limit <= 0:
+                     continue
+-                party = Party(FACILITY, facility_entity(f.id), payer, rate, 0, f, fuel_reserve=True)
++                name = facility_entity(f.id)
++                party = Party(FACILITY, name, payer, freight, 0, f, fuel_reserve=True)
+                 party.reserved = cost
+                 funds.commit(island, payer, cost)
+                 money -= cost
+@@ -3294,13 +3351,18 @@ class Market(IslandStage):
+         """
+         price = prices.get(good, 0)
+         _, high = auction.band(price, to_basis(ctx.config.get("market.band")))
+-        usual = high + part(high, rate)
++        freight = freight_on(rate, good)
++        usual = high + part(high, freight)
+         if fixed or is_public_service(ctx.defs, f):  # 学校と大学は今の値段の band 増しまで買う
+             return usual, usual
+         wage = f.economy.get("wage", 0)
++        if fac.is_charge(ctx.defs, f.kind, good):
++            # 混ぜる物（製鉄所の鉄くず。FM-88）は、国庫直轄も、混ぜないときより安くつく値段まで
++            limit = charge_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy)
++            return min(usual, limit), limit
+         limit = input_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy=subsidy)
+         if not is_self_supporting(f):
+-            return price + part(price, rate), limit
++            return price + part(price, freight), limit
+         return min(usual, limit), limit
+ 
+     @staticmethod
+@@ -3357,13 +3419,14 @@ class Market(IslandStage):
+         """ふだんの指値で取り置いた後に残るお金で、指値を上げたい指値 most（_step_up）の方へ上げる
+         （どの財も同じ割合。量は減らさない）。品切れが続くときに、採算の合う値段まで買い上がれる
+         ように。cap は使えるお金の上限（LB-45 で分けられた額）。"""
+-        cost = sum(gross_cost(lim, q, freight, 0) for q, lim in plan.values())
++        cost = cls._plan_cost(plan, freight, 0)
+         money = funds.available(island, payer)
+         if cap is not None:
+             money = min(money, cap)
+         spare = money - cost
+         extra = sum(
+-            gross_cost(most[g], q, freight, 0) - gross_cost(lim, q, freight, 0)
++            gross_cost(most[g], q, freight_on(freight, g), 0)
++            - gross_cost(lim, q, freight_on(freight, g), 0)
+             for g, (q, lim) in plan.items()
+             if most.get(g, 0) > lim
+         )
+@@ -3375,7 +3438,7 @@ class Market(IslandStage):
+             for g, (q, lim) in plan.items()
+         }
+         # 運賃の切り捨ての誤差で取り置けるお金を超えるなら上げない（取り置きは足りないと止まる）
+-        if sum(gross_cost(lim, q, freight, 0) for q, lim in raised.values()) > cost + spare:
++        if cls._plan_cost(raised, freight, 0) > cost + spare:
+             return plan
+         return raised
+ 
+@@ -3461,8 +3524,24 @@ class Market(IslandStage):
+                 needs.append((good, want))
+         return needs
+ 
+-    @staticmethod
++    @classmethod
++    def _over_budget(
++        cls,
++        island: IslandState,
++        payer: Payer,
++        plan: dict[str, tuple[int, int]],
++        freight: int,
++        cap: int | None = None,
++    ) -> bool:
++        """買い注文 plan の代金が、取り置けるお金（cap があればそれまで）を超えるか。"""
++        money = funds.available(island, payer)
++        if cap is not None:
++            money = min(money, cap)
++        return cls._plan_cost(plan, freight, 0) > money
++
++    @classmethod
+     def _afford(
++        cls,
+         island: IslandState,
+         payer: Payer,
+         plan: dict[str, tuple[int, int]],
+@@ -3471,7 +3550,7 @@ class Market(IslandStage):
+         cap: int | None = None,
+     ) -> dict[str, tuple[int, int]]:
+         """取り置けるお金（cap があればそれまで）に収まるように、どの財の量も同じ割合で減らす。"""
+-        cost = sum(gross_cost(limit, qty, freight, tax) for qty, limit in plan.values())
++        cost = cls._plan_cost(plan, freight, tax)
+         money = funds.available(island, payer)
+         if cap is not None:
+             money = min(money, cap)
+@@ -3482,10 +3561,11 @@ class Market(IslandStage):
+         for good, (qty, limit) in plan.items():
+             scaled = qty * money // cost if cost > 0 else 0
+             # 切り捨ての誤差で取り置けるお金を超えないように、残りのお金で買える量までにする
+-            scaled = min(scaled, qty_for(left * BASIS // (BASIS + freight + tax), limit))
++            rate = freight_on(freight, good)
++            scaled = min(scaled, qty_for(left * BASIS // (BASIS + rate + tax), limit))
+             if scaled > 0:
+                 out[good] = (scaled, limit)
+-                left -= gross_cost(limit, scaled, freight, tax)
++                left -= gross_cost(limit, scaled, rate, tax)
+         return out
+ 
+     def _rebuild_orders(
+@@ -3622,9 +3702,10 @@ class Market(IslandStage):
+                     funds.limit_of(island, payer) if payer.entity == ledger.GOV else True
+                 )
+             for good, (qty, limit) in sorted(afforded.items()):
+-                party = Party(SITE, facility_entity(f.id), payer, rate, 0, f)
++                freight = freight_on(rate, good)
++                party = Party(SITE, facility_entity(f.id), payer, freight, 0, f)
+                 party.estimate = limit == material_limit(island, config, good, width)
+-                party.reserved = gross_cost(limit, qty, rate, 0)
++                party.reserved = gross_cost(limit, qty, freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
+                 claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
+@@ -3745,8 +3826,9 @@ class Market(IslandStage):
+         afforded = self._afford(island, payer, plan, rate, 0)
+         self._unfunded(island, plan, afforded)
+         for good, (qty, limit) in sorted(afforded.items()):
+-            party = Party(WORKS, ledger.GOV, payer, rate, 0, estimate=True)
+-            party.reserved = gross_cost(limit, qty, rate, 0)
++            freight = freight_on(rate, good)
++            party = Party(WORKS, ledger.GOV, payer, freight, 0, estimate=True)
++            party.reserved = gross_cost(limit, qty, freight, 0)
+             funds.commit(island, payer, party.reserved)
+             self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
+             claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
+@@ -3778,8 +3860,16 @@ class Market(IslandStage):
+         foods = sorted(g for g, d in defs.goods.items() if "food" in d)
+         nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
+         qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
+-        values = {  # 質を足した栄養あたりの値段（計画経済の島は小売の値段で比べる）
+-            g: (prices.get(g, 1) * (BASIS + taxes[g]) / BASIS if dual else prices.get(g, 1))
++        # 質を足した栄養あたりの値段。計画経済の島は小売の値段で、運賃が財で違う（重さで数える）
++        # 間は、どの島も税と運賃を足した家に届く値段で比べる（どちらの率も財で同じ間は、足しても
++        # 比べは変わらない）
++        by_weight = freight_rates.by_weight(config)
++        values = {
++            g: _compared_price(
++                prices.get(g, 1),
++                taxes[g] if dual or by_weight else 0,
++                freight_on(rate, g) if by_weight else 0,
++            )
+             / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
+             for g in foods
+         }
+@@ -3796,7 +3886,10 @@ class Market(IslandStage):
+             values=values,
+             nutritions=nutritions,
+             qualities=qualities,
+-            unit={g: prices.get(g, 1) * (BASIS + rate + taxes[g]) // BASIS for g in foods},
++            unit={
++                g: prices.get(g, 1) * (BASIS + freight_on(rate, g) + taxes[g]) // BASIS
++                for g in foods
++            },
+             limits={g: auction.band(prices.get(g, 1), width)[1] for g in foods},
+             rate=rate,
+             tax={g: taxes[g] for g in foods},
+@@ -3959,13 +4052,13 @@ class Market(IslandStage):
+                 if offered.get(good, 0) <= 0:
+                     # 買いたい量は、衣料の分の予算で真ん中の値段で払える量まで（W-176 の車と同じ）
+                     centre = needs.centre_price(island, config, good)
+-                    tax = taxes[good]
+-                    qty = min(qty, qty_for(wear_budget * BASIS // (BASIS + rate + tax), centre))
++                    gross = BASIS + freight_on(rate, good) + taxes[good]
++                    qty = min(qty, qty_for(wear_budget * BASIS // gross, centre))
+                     wanted[good] = wanted.get(good, 0) + qty
+                     if desire is not None:
+                         desire[good] = desire.get(good, 0) + qty
+                     continue
+-                spent = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
++                spent = curves_cost(wear, rate, taxes)
+                 wear[good] = elastic_orders(
+                     qty,
+                     full,
+@@ -3974,10 +4067,10 @@ class Market(IslandStage):
+                     settings["price_curve"],
+                     auction.band(prices.get(good, 1), width),
+                     max(0, wear_budget - spent),
+-                    rate,
++                    freight_on(rate, good),
+                     taxes[good],
+                 )
+-            wear_cost = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
++            wear_cost = curves_cost(wear, rate, taxes)
+             # 2. 食料: 売りに出ている量を上限に、一番安く満たす献立から、必需品の上限に収まる分だけ
+             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
+             need = needs_by_layer.get(layer, 0)
+@@ -4046,7 +4139,9 @@ class Market(IslandStage):
+                     wanted[good] = wanted.get(good, 0) + qty
+                     if desire is not None:
+                         desire[good] = desire.get(good, 0) + qty
+-            food_cost = sum(gross_cost(lim, q, rate, taxes[g]) for g, (q, lim) in plan.items())
++            food_cost = sum(
++                gross_cost(lim, q, freight_on(rate, g), taxes[g]) for g, (q, lim) in plan.items()
++            )
+             if tiers:  # 飢えた家計は食費を先に取る（食料に使い切らなかった分は預金に残る）
+                 food_cost = min(budget, _hungry_cost(tiers, layer_menu))
+                 # 財ごとに段を1つの取り置き（curve_cost）で出す（Party.pool。どの値段で約定しても
+@@ -4060,7 +4155,7 @@ class Market(IslandStage):
+                         books_by_good,
+                         good,
+                         sorted(curve, key=lambda o: -o[1]),
+-                        rate,
++                        freight_on(rate, good),
+                         taxes[good],
+                         layer,
+                         priority,
+@@ -4071,15 +4166,16 @@ class Market(IslandStage):
+                     g: [(q * max(0, left) // wear_cost, lim) for q, lim in t]
+                     for g, t in wear.items()
+                 }
+-                wear_cost = sum(curve_cost(t, rate, taxes[g]) for g, t in wear.items())
++                wear_cost = curves_cost(wear, rate, taxes)
+             for good, (qty, limit) in sorted(plan.items()):
+-                tax = taxes[good]
++                freight, tax = freight_on(rate, good), taxes[good]
+                 self._household_food(
+-                    island, books_by_good, good, qty, limit, rate, tax, layer, priority, steps
++                    island, books_by_good, good, qty, limit, freight, tax, layer, priority, steps
+                 )
+             for good, curve in sorted(wear.items()):
++                freight, tax = freight_on(rate, good), taxes[good]
+                 self._household_curve(
+-                    island, books_by_good, good, curve, rate, taxes[good], layer, priority
++                    island, books_by_good, good, curve, freight, tax, layer, priority
+                 )
+             # 3. 必需品の残りのうち、所得に応じた割合をサービスに使う（バランス調整）。食料が
+             #    足りないとき（売りに出ている量で足りないか、前のターンに食べきれなかったとき）は、
+@@ -4106,7 +4202,8 @@ class Market(IslandStage):
+             }
+             short = fac.FULL - min(fac.ratio(fed, need), state.get(FED, fac.FULL))
+             food_usual = sum(
+-                gross_cost(menu.limits[g], q, rate, taxes[g]) for g, q in basket.items()
++                gross_cost(menu.limits[g], q, freight_on(rate, g), taxes[g])
++                for g, q in basket.items()
+             )
+             usual_food_budget = max(0, cap - paid - wear_cost)
+             hold = max(0, usual_food_budget - food_usual) * short // fac.FULL
+@@ -4161,7 +4258,7 @@ class Market(IslandStage):
+                 g: gross_cost(
+                     scale_price(usual[g], max(tiers)),
+                     layer_share(offered[g], planned, all_planned),
+-                    rate,
++                    freight_on(rate, g),
+                     taxes[g],
+                 )
+                 for g in open_goods
+@@ -4177,16 +4274,17 @@ class Market(IslandStage):
+                 extra = int(ideal) - portions[good]
+                 if extra > 0:
+                     top = scale_price(usual[good], max(tiers))
+-                    qty = qty_for(extra * BASIS // (BASIS + rate + taxes[good]), top)
++                    gross = BASIS + freight_on(rate, good) + taxes[good]
++                    qty = qty_for(extra * BASIS // gross, top)
+                     unplaced[good] = unplaced.get(good, 0) + qty
+             for good in open_goods:
+                 price = usual[good]
+                 now = prices.get(good, 0)
+                 portion = portions[good]
+-                tax = taxes[good]
+-                for qty, limit in consumer_tiers(portion, price, tiers, rate, tax, now, low):
++                freight, tax = freight_on(rate, good), taxes[good]
++                for qty, limit in consumer_tiers(portion, price, tiers, freight, tax, now, low):
+                     self._household_buy(
+-                        island, books_by_good, good, qty, limit, rate, tax, layer, priority
++                        island, books_by_good, good, qty, limit, freight, tax, layer, priority
+                     )
+         if food_signal:
+             self._food_unplaced(island, menu, food_more, food_ordered, left_for_households)
+@@ -4373,14 +4471,14 @@ class Market(IslandStage):
+                 auction.band(prices.get(good, 1), width)[1],
+                 scale_price(usual, max(settings["consumer_goods_tiers"])),
+             )
+-            tax = taxes[good]
+-            cost = gross_cost(limit, qty, rate, tax)
++            freight, tax = freight_on(rate, good), taxes[good]
++            cost = gross_cost(limit, qty, freight, tax)
+             if cost > spend - used:
+                 qty = qty * max(0, spend - used) // cost if cost > 0 else 0
+-                cost = gross_cost(limit, qty, rate, tax)
++                cost = gross_cost(limit, qty, freight, tax)
+             if qty > 0:
+                 self._household_buy(
+-                    island, books_by_good, good, qty, limit, rate, tax, layer, priority
++                    island, books_by_good, good, qty, limit, freight, tax, layer, priority
+                 )
+                 used += cost
+         want = needs.cars_wanted(config, owned, desired)
+@@ -4390,8 +4488,8 @@ class Market(IslandStage):
+         price = usual_price(island, car, settings["usual_price_turns"], settings["reprice_turns"])
+         room = min(round_money((spend - used) * settings["cars"]["share"]), spend - used)
+         top = scale_price(price, max(settings["consumer_goods_tiers"]))
+-        tax = taxes.get(car, island.policy.consumption_tax)
+-        one = gross_cost(top, QUANTITY_SCALE, rate, tax)
++        freight, tax = freight_on(rate, car), taxes.get(car, island.policy.consumption_tax)
++        one = gross_cost(top, QUANTITY_SCALE, freight, tax)
+         if one > 0:
+             want = min(want, max(0, room) * QUANTITY_SCALE // one)
+         if want <= 0:
+@@ -4410,13 +4508,13 @@ class Market(IslandStage):
+         want = min(want, mine)
+         if want <= 0:
+             return used
+-        room = min(room, gross_cost(top, want, rate, tax))
++        room = min(room, gross_cost(top, want, freight, tax))
+         bought = 0
+         for qty, limit in consumer_tiers(
+             room,
+             price,
+             settings["consumer_goods_tiers"],
+-            rate,
++            freight,
+             tax,
+             prices.get(car, 0),
+             settings["consumer_goods_low_tiers"],
+@@ -4424,9 +4522,11 @@ class Market(IslandStage):
+             qty = min(qty, want - bought)
+             if qty <= 0:
+                 break
+-            self._household_buy(island, books_by_good, car, qty, limit, rate, tax, layer, priority)
++            self._household_buy(
++                island, books_by_good, car, qty, limit, freight, tax, layer, priority
++            )
+             bought += qty
+-            used += gross_cost(limit, qty, rate, tax)
++            used += gross_cost(limit, qty, freight, tax)
+         return used
+ 
+     def _household_buy(
+@@ -4618,11 +4718,11 @@ class Market(IslandStage):
+         share = to_basis(config.get("household.housing_share"))
+         cash = part(ledger.money(island, payer.entity), share)
+         cash = min(cash, funds.available(island, payer))
+-        fix_cost = sum(gross_cost(lim, q, rate, 0) for q, lim in fix.values())
++        fix_cost = self._plan_cost(fix, rate, 0)
+         if fix_cost > cash and fix_cost > 0:
+             fix = {g: (q * cash // fix_cost, lim) for g, (q, lim) in fix.items()}
+         cash -= min(cash, fix_cost)
+-        grow_cost = sum(gross_cost(lim, q, rate, 0) for q, lim in grow.values())
++        grow_cost = self._plan_cost(grow, rate, 0)
+         ltv = config.get("housing.ltv")
+         loan = 0
+         if grow_cost > 0:
+@@ -4637,15 +4737,16 @@ class Market(IslandStage):
+             for good, (qty, limit) in sorted(plan.items()):
+                 # 予算で割り戻した量でも、代金と運賃の丸めで使えるお金を少し超えることがある
+                 room = funds.available(island, payer)
+-                cost = gross_cost(limit, qty, rate, 0)
++                freight = freight_on(rate, good)
++                cost = gross_cost(limit, qty, freight, 0)
+                 if cost > room:
+                     qty = qty * max(0, room) // cost
+-                    while qty > 0 and gross_cost(limit, qty, rate, 0) > room:
++                    while qty > 0 and gross_cost(limit, qty, freight, 0) > room:
+                         qty -= 1
+                 if qty <= 0:
+                     continue
+-                party = Party(HOUSEHOLD, household(layer), payer, rate, 0, layer="housing")
+-                party.reserved = gross_cost(limit, qty, rate, 0)
++                party = Party(HOUSEHOLD, household(layer), payer, freight, 0, layer="housing")
++                party.reserved = gross_cost(limit, qty, freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
+                 if is_growth:
+@@ -5432,7 +5533,7 @@ class Market(IslandStage):
+         # 商社
+         for order in traders.home_orders(island, defs, config, ctx.turn):
+             f = order.facility
+-            rate = rates.get(f.id, 0)
++            rate = freight_on(rates.get(f.id, 0), order.good)
+             payer = Payer(entity_of(config, f))
+             party = Party(
+                 FACILITY, facility_entity(f.id), payer, rate, 0, f, site=site, sites=sites
+@@ -5487,6 +5588,10 @@ class Market(IslandStage):
+             if want > 0:
+                 good = config.get("trade.ship_good")
+                 vessels[good] = (want, self._ship_limit(island, ctx, good, width))
++            # 船の値段の上げ止め（FX-110）が働く島では、買いに出す値段を次の支払いの見込みにも使う
++            shipping.economy.pop(ships.BID, None)
++            if vessels and ships.charter_caps_price(island, defs, config):
++                shipping.economy[ships.BID] = vessels[good][1]
+             name = facility_entity(shipping.id)
+             # 燃料を先に取り置き、残りのお金で船を買う（船の買い替えで燃料が削られ、船が出せずに
+             # 「船が足りない」になって、また船を買う回り方にならないように。回6）
+@@ -5494,10 +5599,11 @@ class Market(IslandStage):
+                 for good, (qty, limit) in sorted(
+                     self._afford(island, payer, plan, hh_rate, 0).items()
+                 ):
++                    freight = freight_on(hh_rate, good)
+                     party = Party(
+-                        FACILITY, name, payer, hh_rate, 0, shipping, site=site, sites=sites
++                        FACILITY, name, payer, freight, 0, shipping, site=site, sites=sites
+                     )
+-                    party.reserved = gross_cost(limit, qty, hh_rate, 0)
++                    party.reserved = gross_cost(limit, qty, freight, 0)
+                     funds.commit(island, payer, party.reserved)
+                     self._add(books_by_good, good, "buy", Order(qty, limit), party)
+ 
+@@ -5548,6 +5654,8 @@ class Market(IslandStage):
+         """海運業が市場で船を買う指値: ふだんは値幅の上端。market.ship_bid_needs_seller が入
+         なら、前の月に島の市場に船の売りが無く、入っている圏にも売りが無い（輸入が引き合う値段
+         import_floor が無い）ときは今の値段のまま（W-330 の 3 回目、2026-12-05）。
++        trade.foreign_carrier.caps_ship_price が入なら、どちらも、外国の船を借りるのと同じ費用に
++        なる値段まで（FX-110。ships.most_to_pay）。
+ 
+         誰も売っていない船を値幅の上端で買いに出ると、片側だけの気配（W-290）がそれを次の値段に
+         し、売り 0・約定 0 のまま値段が毎月 1 割ずつ上がり続けた。Steam の 40 年の通しで輸送船が
+@@ -5555,6 +5663,9 @@ class Market(IslandStage):
+         輸入の値段まで上げて商社の輸入を呼ぶ。"""
+         price = island.economy.prices.get(good, 1)
+         high = auction.band(price, width)[1]
++        top = ships.most_to_pay(island, ctx.defs, ctx.config)
++        if top is not None:
++            price, high = min(price, top), min(high, top)
+         if not ctx.config.get("market").get("ship_bid_needs_seller", False):
+             return high
+         record = next((r for r in island.markets if r.good == good), None)
+@@ -5604,13 +5715,15 @@ class Market(IslandStage):
+             wages = f.economy.get("wanted", 0) * f.economy.get("wage", 0)
+             plan = self._equipment_room(island, ctx, f, payer, plan, car, rate, turns, wages, fuel)
+         for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
+-            party = Party(FACILITY, name, payer, rate, 0, f)
+-            party.reserved = gross_cost(limit, qty, rate, 0)
++            freight = freight_on(rate, good)
++            party = Party(FACILITY, name, payer, freight, 0, f)
++            party.reserved = gross_cost(limit, qty, freight, 0)
+             funds.commit(island, payer, party.reserved)
+             self._add(books_by_good, good, "buy", Order(qty, limit), party)
+ 
+-    @staticmethod
++    @classmethod
+     def _equipment_room(
++        cls,
+         island: IslandState,
+         ctx: StageContext,
+         f: Facility,
+@@ -5639,16 +5752,17 @@ class Market(IslandStage):
+         owed = arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
+         keep = turns * (wages + due) + fuel + owed
+         qty, limit = plan[good]
+-        others = sum(gross_cost(lim, q, rate, 0) for g, (q, lim) in plan.items() if g != good)
++        others = cls._plan_cost({g: v for g, v in plan.items() if g != good}, rate, 0)
++        freight = freight_on(rate, good)
+         number = companies.private_firm_of(island, f)
+         firm = companies.spare(island, number) if number is not None else 0
+         have = funds.available(island, payer)
+         room = have + firm - keep - others
+-        can = min(qty, qty_for(max(0, room) * BASIS // (BASIS + rate), limit))
++        can = min(qty, qty_for(max(0, room) * BASIS // (BASIS + freight), limit))
+         out = {g: v for g, v in plan.items() if g != good}
+         if can <= 0:
+             return out
+-        companies.draw(island, f, others + gross_cost(limit, can, rate, 0) - have)
++        companies.draw(island, f, others + gross_cost(limit, can, freight, 0) - have)
+         out[good] = (can, limit)
+         return out
+ 
+@@ -5691,8 +5805,9 @@ class Market(IslandStage):
+                     island, ctx, f, payer, plan, machine, rate, turns, wages, fuel
+                 )
+             for good, (qty, limit) in sorted(self._afford(island, payer, plan, rate, 0).items()):
+-                party = Party(FACILITY, name, payer, rate, 0, f)
+-                party.reserved = gross_cost(limit, qty, rate, 0)
++                freight = freight_on(rate, good)
++                party = Party(FACILITY, name, payer, freight, 0, f)
++                party.reserved = gross_cost(limit, qty, freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit), party)
+ 
+@@ -5709,13 +5824,16 @@ class Market(IslandStage):
+         for record in island.trades[start:]:
+             f = found.get(record.buyer)
+             if f is not None:
+-                cost = record.amount + part(record.amount, rates.get(f.id, 0))
++                fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
++                cost = record.amount + fee
+                 traders.bought_home(f, record.good, record.quantity, cost)
+             f = found.get(record.seller)
+             if f is not None:
+                 cost = traders.sold_home(f, record.good, record.quantity)
+-                received = record.amount - part(record.amount, rates.get(f.id, 0))
++                fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
++                received = record.amount - fee
+                 traders.cover_price_gap(island, f, record.seller, cost, received)
++                traders.note_disposal(island, ctx.config, f, record.good, cost, received)
+ 
+     @classmethod
+     def _record_shortages(
+@@ -6532,6 +6650,43 @@ class Market(IslandStage):
+             if cap and floors and min(floors) > cap:
+                 no_sellers[good] = min(floors)
+         Market._notice_no_sellers(island, no_sellers)
++        Market._ship_quote(island, ctx, books_by_good)
++
++    @staticmethod
++    def _ship_quote(
++        island: IslandState,
++        ctx: StageContext,
++        books_by_good: dict[str, Book],
++    ) -> None:
++        """輸送船の約定がなく、海運業の払う一番高い値段（FX-110。ships.most_to_pay）より高い買いも
++        なかった月は、島の値段をそこまで一度に下ろす。
++
++        買い手のいない高い値段は、前に付いた値札が残っているだけで、値幅ずつ下げて待つ理由がない。
++        待つ間は、造船所と商社がその値段の値幅の中でしか売りに出せず、海運業は船を買えない（途中から
++        入にした回し w330-midway-1222 で、初めの 12 ターンだけ外国の船に頼る島が 14% 増えた）。
++        商社の輸出の買いのように、もっと高く買う人がいる月は動かさない。約定のあった月も同じ（値引きの
++        売り（MK-41）だけで約定した月は、島の値段は1回目のまま残るが、売買はあった）。国の決めた値段の
++        下限が一番高い値段より上なら、下ろすのは下限まで。"""
++        top = ships.most_to_pay(island, ctx.defs, ctx.config)
++        if top is None:
++            return
++        good = ctx.config.get("trade.ship_good")
++        prices = island.economy.prices
++        target = Market._within_controls(island, ctx, good, top)
++        if prices.get(good, 0) <= max(top, target):
++            return
++        book = books_by_good.get(good)
++        if book is not None and any(
++            order.quantity > 0 and (order.limit is None or order.limit > top)
++            for order, _ in book.buys
++        ):
++            return
++        record = next((r for r in island.markets if r.good == good), None)
++        if record is not None and record.volume > 0:
++            return
++        prices[good] = target
++        if record is not None:
++            record.price, record.kind = target, PRICE_QUOTE
+ 
+     @staticmethod
+     def _controls(island: IslandState, ctx: StageContext, good: str) -> tuple[int, int]:
+@@ -6843,7 +6998,8 @@ class Market(IslandStage):
+                 rate = rates.get(f.id, 0)
+                 if ceiling is not None and ask > before:
+                     # 板寄せに出す指値（運賃を足した値段）が、買えなかった買い手の指値を超えない
+-                    ask = min(ask, max(before, ceiling * (BASIS - rate) // BASIS))
++                    net = ceiling * (BASIS - freight_on(rate, good)) // BASIS
++                    ask = min(ask, max(before, net))
+                 ask = max(low, min(high, ask))
+                 wage = f.economy.get("wage", 0)
+                 floor = subsidized_floor(
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 46b089c2..4716b8ae 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -37,7 +37,7 @@ from typing import Any
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra, ledger, lots, nature, stock, stops
+-from hakoniwa_core.dates import is_year_end
++from hakoniwa_core.dates import is_year_end, month_of
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
+ from hakoniwa_core.economy import (
+@@ -254,6 +254,7 @@ class Production(IslandStage):
+             f.economy.pop("late_sales", None)
+             fac.step_fields(defs, f, ctx.turn)  # 畑の作付けを進める（回3）
+             fac.fit_fields(defs, f, power)  # 肥料の届かない前の作物の畑は肥料なしで（回7）
++            nature.start_flow(island, defs, f, month_of(ctx.turn))  # その月の川の水と湖（W-154）
+             productivity.update(island, defs, config, f)
+         runs = [
+             self._prepare(island, f, ctx, power)
+@@ -270,6 +271,7 @@ class Production(IslandStage):
+         # 鉄くずと都市鉱山（FM-88）: 電子機器を使う作り方で使い終えた電子機器と、回収業者が集めた量
+         recycle = recycling.enabled(config)
+         spent_electronics = 0
++        worked: dict[int, int] = {}  # 施設の番号 → このターンの稼働率（湖から使った水。W-154）
+         for run in runs:
+             f, rate, cause = run.f, run.rate, run.cause
+             if f.id in served and served[f.id] < rate:
+@@ -292,12 +294,15 @@ class Production(IslandStage):
+                     # かったのは、電気料金が発電所の費用に届かなかったため
+                     cause = stops.NONE if rate > 0 else unsold.get(f.id, stops.NO_DEMAND)
+             public = is_public_service(defs, f)  # 学校の教材は、買ったときに政府の消費に数える
++            # 使い終える電子機器: 自動化（アルミ版の自動化も。MI-70）と電子化の作り方の分。
++            # 部品として製品に入る電子機器（軍艦など）は、製品を捨てるときに都市鉱山に入る
++            spends = f.recipe in OPTIONAL_RECIPES or AUTOMATES in run.recipe
+             for good, need in sorted(run.recipe["inputs"].items()):
+                 if good != power:
+                     power_fuel.consume(defs, f, good, fac.scale(need, rate), ctx.turn)
+                     used = stock.take(f.stock, good, fac.scale(need, rate))
+                     used_up[good] = used_up.get(good, 0) + used
+-                    if recycle and good == ELECTRONICS and f.recipe in OPTIONAL_RECIPES:
++                    if recycle and good == ELECTRONICS and spends:
+                         spent_electronics += used
+                     if not public:
+                         books.stock_moved(island, f.id, good, -used)
+@@ -320,8 +325,12 @@ class Production(IslandStage):
+                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
+                     books.stock_moved(island, f.id, good, amount)
+             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
++            worked[f.id] = rate
+         if spent_electronics > 0:
+             recycling.discard(island, config, {ELECTRONICS: spent_electronics})
++        for f in island.facilities:  # 動かなかった水力発電所の湖にも水は流れ込む（W-154）
++            if nature.FLOW in f.ext:
++                nature.end_flow(defs, f, worked.get(f.id, 0))
+         for good, amount in sorted(produced.items()):
+             island.stats[f"production.{good}"] = from_milli(amount)
+         for good, amount in sorted(used_up.items()):
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 50db3023..00994fbf 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -160,13 +160,14 @@ class Records(IslandStage):
+             stats["food.ratio"] = food["ratio"] / fac.FULL
+             stats["food.need"] = from_milli(food["need"])
+             stats["food.supplied"] = from_milli(food["supplied"])
+-        grades = [
+-            fac.grade_of(f)
+-            for f in island.facilities
+-            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind)
+-        ]
+-        if grades:  # 農場の段階の平均（0 手作業・1 機械化・2 近代化。W-190）
+-            stats["farm.grade"] = sum(grades) / len(grades)
++        grades: dict[str, list[int]] = {}
++        for f in island.facilities:
++            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind):
++                grades.setdefault(f.kind, []).append(fac.grade_of(f))
++        # 施設の種類ごとの段階の平均（0 手作業・1 機械化・2 近代化）。農場は farm.grade（W-190）、
++        # 段階のある牧場・漁港・林業場は ranch.grade など（W-208。切り替えが入のときだけ）
++        for kind, found in sorted(grades.items()):
++            stats[f"{kind}.grade"] = sum(found) / len(found)
+         demand = stats.get("power.demand", 0)
+         if demand:  # 電力の不足率（買いたかった量のうち届かなかった割合）
+             stats["power.shortage"] = max(0.0, 1 - stats.get("power.used", 0) / demand)
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index e6240b36..ccad0016 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -21,7 +21,7 @@
+ 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
+ 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
+    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）。書いた様子で、次のターンに売り買いする圏を
+-   選び直す（FX-107・FX-108。既定は切）
++   選び直す（FX-107・FX-108）
+ 
+ お金: 圏の市場の代金は仕訳の種類 trade、契約は contract、運賃は shipping_freight、港の使用料は
+ port_fee、為替は fx_exchange、融通は fx_swap と swap_interest（hakoniwa_core/trade/money.py）。
+@@ -1773,14 +1773,15 @@ class _Round:
+     ) -> int:
+         """carrier の島の船で seller から buyer へ重さ load を運ぶ運賃（carrier の通貨。戦争の危険の
+         上乗せを含む）。"""
+-        rate = ships.freight_rate(carrier, self.config, shipping_of(carrier, self.config))
++        shipping = shipping_of(carrier, self.config)
++        rate = ships.freight_rate(carrier, self.defs, self.config, shipping)
+         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
+         freight = round(freight * lighter_rate(self.config, buyer, seller))  # はしけの端
+         return self._war_risk(freight, buyer, seller)
+ 
+     def _foreign_carrier_freight(self, buyer: IslandState, seller: IslandState, load: int) -> int:
+         """外国の船（FX-88）で seller から buyer へ重さ load を運ぶ運賃（買い手の通貨）。"""
+-        rate = ships.full_rate(buyer, self.config)
++        rate = ships.full_rate(buyer, self.defs, self.config)
+         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
+         freight = round(
+             freight
+@@ -2652,10 +2653,11 @@ class _Round:
+         cut = to_basis(self.config.get("trade.trader_cut"))
+         unit = unit_weight(self.defs, good)
+         home = island.economy.prices.get(good, 0)
++        if good == self.config.get("trade.ship_good"):  # 海運業の払う一番高い値段まで（FX-110）
++            home = ships.ship_value(island, self.defs, self.config)
+         e = fxrates.rate(island, currency)
+-        freight_unit = (
+-            ships.freight_rate(island, self.config) * unit * view.get("cells", 1) // QUANTITY_SCALE
+-        )
++        freight = ships.freight_rate(island, self.defs, self.config)
++        freight_unit = freight * unit * view.get("cells", 1) // QUANTITY_SCALE
+         # 借りた船の運賃（戦争の割増を含む）の直近の実績の 1 単位あたり（FX-63。traders.prospects
+         # と同じ。自国の船の運賃は自国の船で運んだ割合の分だけ）
+         share = view.get("charter_share", {}).get(good, 0)
+@@ -3117,6 +3119,7 @@ class _Round:
+             sold_item = traders.entry(sf, good)
+             taken = traders.take_cost(sold_item, moved)
+             traders.cover_price_gap(seller, sf, ask.entity, taken, value)
++            traders.note_disposal(seller, self.config, sf, good, taken, value)
+             traders.exported(sf, good, moved, currency, money_of(price, moved))
+             traders.add_volume(sf, weight(self.defs, good, moved))
+             self.islands[seller.id].exports += value
+@@ -3201,7 +3204,7 @@ class _Round:
+         for i in self.ids:
+             island = self.world.islands[i]
+             here = self.islands[i]
+-            ships.close_turn(island, self.config, here.carried, here.fuel_value)
++            ships.close_turn(island, self.defs, self.config, here.carried, here.fuel_value)
+             ships.close_port(island, self.config, here.handled)
+             self._keep_missed(island)
+             seen = export_plan.observe(island, self.config)
+@@ -3430,7 +3433,8 @@ class _Round:
+                 / QUANTITY_SCALE
+                 / max(1, self.config.get("trade.ship_capacity"))
+             )
+-            stats["freight.ship_rate"] = ships.freight_rate(island, self.config, shipping)
++            rate = ships.freight_rate(island, self.defs, self.config, shipping)
++            stats["freight.ship_rate"] = rate
+         stats["port.handled"] = here.handled / QUANTITY_SCALE
+         stats["trade.unpaid"] = here.unpaid
+         if fxrates.rates(island):
+diff --git a/hakoniwa_core/nature.py b/hakoniwa_core/nature.py
+index 2939b987..4447e04c 100644
+--- a/hakoniwa_core/nature.py
++++ b/hakoniwa_core/nature.py
+@@ -10,11 +10,23 @@
+ 出力が決まります。水は周り（facilities.yaml の water.radius 以内）の陸のマスに降った雨が集まった
+ ものです。マスの地形ごとに集める量が違い（山は多く、森は土にしみこませて少なく、平地はわずか）、同じマスの水は、近くの
+ 水力発電所どうしで等分に分け合います。出力は「集まった水 × 気候帯の雨の多さ × その年の
+-雨のぶれ」が water.full に届けば全力で、届かなければ割合で下がります（ダムの湖が
+-季節の流れをならすので、月ごとの流れは見ません）。雨のぶれは年に1度（12月）島ごとに引き、
+-島の ``ext["rain"]`` に持ちます。出力が water.min に届かないマスには建てられません
++雨のぶれ」が water.full に届けば全力で、届かなければ割合で下がります。雨のぶれは年に1度（12月）
++島ごとに引き、島の ``ext["rain"]`` に持ちます。出力が water.min に届かないマスには建てられません
+ （placement_problem）。
+ 
++季節の流れとダムの湖（W-154。game.yaml の climate.seasonal_flow が入のとき）: 川の流れは月ごとに
++変わり（climate.yaml の flow。寒冷は雪解けの 5〜6 月に多く凍る冬に少ない、熱帯は雨季に多く乾季に
++少ない）、水力発電所はダムの湖（facilities.yaml の water.storage。全力の水の何か月分か）にためて
++使います。毎月、その年の平均の流れ（全力まで）を出し続け、湖からあふれる分は全力まで多く使い、
++湖が空になれば流れ込む分だけで動きます。湖の水は施設の ``ext["lake"]``、その月に使う水と使える
++水は ``ext["water_flow"]`` に持ちます（生産の段の初めに決め、終わりに売れた分だけ湖から引く）。
++建てたばかりの発電所の湖は空で、流れ込む水でたまります（日本のダムは動かす前の試験湛水で、湖を
++一番上まで上げてから一番下まで下げる）。途中から入にした世界で、前から動いている発電所の湖は、
++その年の雨の多さで動かし続けてきたときの、その月の水から始めます。建てる前の見込みと、計画が数える
++作る量は、平年の月ごとの流れで湖を使って出せる年の平均です（water_outlook）。
++切のときは定義を読むときに flow と storage を外すので、湖が季節の流れを全部ならしたものとみて、
++年に1度の雨のぶれだけを見ます（W-148 のまま）。
++
+ 前のフェーズから移し替えた島（migrate）は、気候帯を世界マップの区画（島が world.default_islands の
+ ときの区画の数で数える）から決め、倍率を climate.blend_turns ターンかけて 1 から効かせます
+ （``island.ext["climate_blend"]``: 残りのターン数）。肥沃度は 1 のままです。
+@@ -43,6 +55,10 @@ FERTILITY = "fertility"  # tile.ext: 肥沃度（1000 分の 1）
+ FALLOUT = "fallout"  # tile.ext: 核の汚染の残り（1000 分の 1。半減期で減る。MI-46）
+ POLLUTED = "polluted_turns"  # tile.ext: 肥沃度が下がるまでにたまった、汚染のあったターン数
+ RAIN = "rain"  # island.ext: その年の雨の倍率 {"factor": 1000 分の 1, "turn": 引いたターン}
++LAKE = "lake"  # facility.ext: ダムの湖の水（全力の水の何か月分かの 1000 分の 1。W-154）
++# facility.ext: その月に使う水と使える水（全力の水を 1000 とする）
++# {"release": .., "avail": ..}（W-154）
++FLOW = "water_flow"
+ FULL = 1000
+ STRETCH = 1.5  # 肥沃度の点の間をならすと幅が狭まるので、真ん中から広げる倍率
+ 
+@@ -249,6 +265,96 @@ def water_share(island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int
+     return sum(w / (1 + sum(1 for c in rivals if pos in c)) for pos, w in mine.items())
+ 
+ 
++def water_ratio(
++    island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int, weather: bool = True
++) -> float:
++    """(x, y) の水力発電所に流れ込む水の年の平均（全力の水を 1 として。1 を超えることもある）。
++    weather が偽なら、その年の雨のぶれは見ない。"""
++    rain = rainfall(defs, island) * (rain_year(island) if weather else 1.0)
++    return water_share(island, defs, spec, x, y) * rain / spec["full"]
++
++
++def flow_of(defs: Defs, island: IslandState, month: int) -> float | None:
++    """気候帯の、月 month（1〜12）の川の流れの倍率（年の平均を 1 に直した値。W-154）。季節の流れを
++    見ないとき（climate.yaml に flow がないか、切り替えが切で外したとき）は None。"""
++    values = _zone_spec(defs, island).get("flow")
++    total = sum(values) if values else 0
++    if total <= 0:
++        return None
++    return values[(month - 1) % len(values)] * len(values) / total
++
++
++def lake_release(inflow: float, lake: float, mean: float, storage: float) -> tuple[float, float]:
++    """ダムの湖の使い方（W-154）: その月に使う水と使える水（全力の水を 1 として）。使える水は
++    湖の水とその月に流れ込む水。その年の平均の流れ mean（全力まで）を出し続け、湖（storage）から
++    あふれる分は全力まで多く使い、湖が空になれば使える分だけ使う。"""
++    avail = lake + inflow
++    return min(1.0, avail, max(min(mean, 1.0), avail - storage)), avail
++
++
++def _run_lake(
++    defs: Defs, island: IslandState, mean: float, storage: float, months: int
++) -> tuple[list[float], float]:
++    """年の平均の流れ込みが mean の場所で、季節の流れのとおりに 1 月に空の湖から months か月動かした
++    ときの、月ごとに使った水と、最後に湖に残る水（W-154）。"""
++    lake, used = 0.0, []
++    for step in range(months):
++        flow = flow_of(defs, island, step % YEAR + 1)
++        use, avail = lake_release(mean * (1.0 if flow is None else flow), lake, mean, storage)
++        lake = min(storage, avail - use)
++        used.append(use)
++    return used, lake
++
++
++def normal_year(defs: Defs, island: IslandState, mean: float, storage: float) -> float:
++    """平年の月ごとの流れで、湖を使って出せる出力の年の平均（全力を 1 として。W-154）。湖が空の
++    ところから 3 年回した最後の年の平均（湖の水の初めの量が消える）。"""
++    used, _ = _run_lake(defs, island, mean, storage, 3 * YEAR)
++    return sum(used[-YEAR:]) / YEAR
++
++
++def normal_lake(defs: Defs, island: IslandState, mean: float, storage: float, month: int) -> float:
++    """年の平均の流れ込みが mean の場所で動かし続けてきた発電所の、月 month（1〜12）の初めの湖の水
++    （全力の水の何か月分か。mean にその年の雨のぶれを入れて渡せば、その年の雨での水。W-154）。"""
++    return _run_lake(defs, island, mean, storage, 2 * YEAR + month - 1)[1]
++
++
++def _runs_before_flow(f: Any) -> bool:
++    """水力発電所 f が、季節の流れを見るようになる前から動いていたか（途中から入にした世界。前の月に
++    動いたのに湖の記録がない。W-154）。建てたばかりの発電所はまだ動いていないので偽。"""
++    return LAKE not in f.ext and f.operating_rate > 0
++
++
++def _plant_at(island: IslandState, defs: Defs, x: int, y: int) -> Any:
++    """(x, y) に建っている、川の水で動く施設（なければ None）。"""
++    for f in island.facilities:
++        if f.x == x and f.y == y and f.built:
++            recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
++            if recipe is not None and water_spec(recipe) is not None:
++                return f
++    return None
++
++
++def water_outlook(
++    island: IslandState,
++    defs: Defs,
++    spec: Mapping[str, Any],
++    x: int,
++    y: int,
++    weather: bool = True,
++) -> float:
++    """(x, y) の水力発電所の、年の平均の出力の見込み（全力を 1 として 1 まで）。weather が偽なら、
++    その年の雨のぶれは見ない。
++
++    季節の流れを見るとき（W-154）は、平年の月ごとの流れで湖を使って出せる年の平均。建てる前の
++    見込みと、計画が発電所の作る量を数えるとき（月ごとの水で計画が揺れないように）に使う。"""
++    mean = water_ratio(island, defs, spec, x, y, weather)
++    storage = spec.get("storage")
++    if storage is None or flow_of(defs, island, 1) is None:
++        return min(1.0, mean)
++    return normal_year(defs, island, mean, storage)
++
++
+ def water_factor(
+     island: IslandState,
+     defs: Defs,
+@@ -258,6 +364,54 @@ def water_factor(
+     weather: bool = True,
+ ) -> float:
+     """(x, y) の水力発電所の出力の倍率（全力を 1 として 1 まで）。weather が偽なら、その年の
+-    雨のぶれは見ない（建てられるかを決めるときと、画面の見込み）。"""
+-    rain = rainfall(defs, island) * (rain_year(island) if weather else 1.0)
+-    return min(1.0, water_share(island, defs, spec, x, y) * rain / spec["full"])
++    雨のぶれは見ない（建てられるかを決めるときと、画面の見込み）。
++
++    季節の流れを見るとき（W-154）は、建っている発電所の weather が真の値はその月に使う水（生産の
++    段の初めに決めたもの）。まだ決めていない発電所と、建てる前の見込みは water_outlook。"""
++    if weather and spec.get("storage") is not None:
++        f = _plant_at(island, defs, x, y)
++        if f is not None and FLOW in f.ext:
++            return f.ext[FLOW]["release"] / FULL
++    return water_outlook(island, defs, spec, x, y, weather)
++
++
++def lake_of(
++    island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int
++) -> float | None:
++    """(x, y) に建っている水力発電所のダムの湖の水（全力の水の何か月分か。W-154）。季節の流れを
++    見ないときと、発電所がないときと、途中から入にした世界でまだ決めていないときは None。"""
++    if spec.get("storage") is None or flow_of(defs, island, 1) is None:
++        return None
++    f = _plant_at(island, defs, x, y)
++    if f is None or _runs_before_flow(f):  # 前から動いていた物の湖は、次の月に決まる
++        return None
++    return f.ext.get(LAKE, 0) / FULL
++
++
++def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
++    """生産の段の初めに、水力発電所 f のその月に使う水と使える水を決めて ext["water_flow"] に置く
++    （W-154。季節の流れを見ないとき・建っていないときは置かない）。"""
++    recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
++    spec = water_spec(recipe) if recipe is not None else None
++    flow = flow_of(defs, island, month)
++    if spec is None or spec.get("storage") is None or flow is None or not f.built or f.x < 0:
++        f.ext.pop(FLOW, None)
++        return
++    mean = water_ratio(island, defs, spec, f.x, f.y)
++    lake = f.ext.get(LAKE, 0) / FULL
++    if _runs_before_flow(f):
++        lake = normal_lake(defs, island, mean, spec["storage"], month)
++    use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
++    f.ext[FLOW] = {"release": round(use * FULL), "avail": round(avail * FULL)}
++
++
++def end_flow(defs: Defs, f: Any, rate: int) -> None:
++    """生産の段の終わりに、水力発電所 f の湖の水を、その月に使える水から動いた分（使う水 × 稼働率
++    rate（1000 分の 1））を引いた量にする（湖に入りきらない分はあふれる。W-154）。"""
++    flow = f.ext.get(FLOW)
++    if flow is None:
++        return
++    spec = water_spec(defs.facilities[f.kind]["recipes"][f.recipe]) or {}
++    room = round(spec.get("storage", 0) * FULL)
++    used = flow["release"] * max(0, min(FULL, rate)) // FULL
++    f.ext[LAKE] = max(0, min(room, flow["avail"] - used))
+diff --git a/hakoniwa_core/trade/__init__.py b/hakoniwa_core/trade/__init__.py
+index c3cb2c14..ee5499ac 100644
+--- a/hakoniwa_core/trade/__init__.py
++++ b/hakoniwa_core/trade/__init__.py
+@@ -268,6 +268,11 @@ def unit_weight(defs: Defs, good: str) -> int:
+     return max(1, round(value)) if value > 0 else 0
+ 
+ 
++def unit_tons(defs: Defs, good: str) -> float:
++    """財 1 単位（計算の量）の重さ（計算のトン。丸めない。重さのない財は 0）。"""
++    return _milli_per_unit(defs, good) / QUANTITY_SCALE
++
++
+ def weight(defs: Defs, good: str, qty: int) -> int:
+     """量 qty（1000 分の 1 単位）の重さ（1000 分の 1 トン。切り上げ）。"""
+     value = _milli_per_unit(defs, good)
+diff --git a/hakoniwa_core/trade/offtake.py b/hakoniwa_core/trade/offtake.py
+index 60d857e0..137a6e5a 100644
+--- a/hakoniwa_core/trade/offtake.py
++++ b/hakoniwa_core/trade/offtake.py
+@@ -65,7 +65,7 @@ from hakoniwa_core.market import auction
+ from hakoniwa_core.state import Facility, IslandState, TradeRecord
+ from hakoniwa_core.trade import KEY as TRADE_KEY
+ from hakoniwa_core.trade import is_trader, island_state, traders, traders_of
+-from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, to_basis
++from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_basis
+ 
+ KEY = "offtake"
+ # 作り手の economy: 財 → このターンに引き受けられなかった量（record_missed が設備投資の合図に足す）
+@@ -312,7 +312,7 @@ def deliver(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
+         f, m, good = by_id[c["trader"]], by_id[c["maker"]], c["good"]
+         qty = min(c["qty"], stock.total(m.stock, good))
+         _, high = auction.band(prices.get(good, 1), width)
+-        unit = high + part(high, rates.get(f.id, 0))
++        unit = high + freight_rates.fee(high, rates.get(f.id, 0), good)
+         room = funds.available(island, Payer(entity_of(config, f)))
+         qty = min(qty, room * QUANTITY_SCALE // max(1, unit))
+         commit = money_of(unit, qty)
+@@ -365,8 +365,8 @@ def settle(
+         result = results.get(good)
+         price = result.price if result is not None and result.volume > 0 else prices.get(good, 1)
+         amount = money_of(price, qty)
+-        buyer_freight = part(amount, rates.get(f.id, 0))
+-        seller_freight = part(amount, rates.get(m.id, 0))
++        buyer_freight = freight_rates.fee(amount, rates.get(f.id, 0), good)
++        seller_freight = freight_rates.fee(amount, rates.get(m.id, 0), good)
+         paid = min(commit, amount + buyer_freight)
+         amount = min(amount, paid)
+         buyer_freight = paid - amount
+diff --git a/hakoniwa_core/trade/orders.py b/hakoniwa_core/trade/orders.py
+index 3edca037..92a8322a 100644
+--- a/hakoniwa_core/trade/orders.py
++++ b/hakoniwa_core/trade/orders.py
+@@ -10,9 +10,10 @@
+ 足りない）の平均を隻数に直した分（1隻に切り上げ。少なくとも1隻）と、寿命の来る船の買い替え（FX-11）の
+ 大きいほうから、手元の船と注文済みで届いていない船を引いた分。注文は1隻単位です。
+ 
+-代金（1隻の値段は注文のときの島の値段）は、注文のときに trade.order_deposit、造船所が作り上げた
+-割合に合わせて trade.order_progress、引き渡しで残りを払います（現実の新造船の契約の、契約・起工・
+-進水・引き渡しの分割払い）。払えない分は次のターンに持ち越し、次の支払いの見込み
++代金（1隻の値段は注文のときの島の値段。船の値段の上げ止め FX-110 が働く島では、外国の船を借りるのと
++同じ費用になる値段まで。造る費用がそれに収まる造船所だけが受ける）は、注文のときに
++trade.order_deposit、造船所が作り上げた割合に合わせて trade.order_progress、引き渡しで残りを払います
++（現実の新造船の契約の、契約・起工・進水・引き渡しの分割払い）。払えない分は次のターンに持ち越し、次の支払いの見込み
+ （economy/start.py の next_payments）に入れて、運転資金を借りるか持ち主が出します。
+ 
+ 造船所は、手元の輸送船（作った船と売れ残りの船）を古い注文から順に取り置き（取り置いた船は市場に
+@@ -63,8 +64,10 @@ from hakoniwa_core.economy import (
+     is_stopped,
+     payer_of,
+ )
++from hakoniwa_core.economy import freight as freight_rates
++from hakoniwa_core.economy.prices import subsidized_floor
+ from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState, LogEntry
+-from hakoniwa_core.trade import shipping_of
++from hakoniwa_core.trade import shipping_of, ships
+ from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, part, round_money, to_basis
+ 
+ MILLI = QUANTITY_SCALE
+@@ -172,6 +175,15 @@ def _due_turn(defs: Defs, config: GameConfig, f: Facility, qty: int, turn: int)
+     return turn + -(-(backlog(f) + qty) // out)
+ 
+ 
++def _cost(island: IslandState, defs: Defs, config: GameConfig, yard: Facility, turn: int) -> int:
++    """造船所 yard が船 1 隻を造る費用（変動費と設備の傷み。市場で売る一番安い値段と同じ）。"""
++    good = config.get("trade.ship_good")
++    rate = freight_rates.facility_rates(island, defs, config).get(yard.id, 0)
++    wage = yard.economy.get("wage") or island.economy.average_wage  # 人を雇う前の造船所
++    prices = island.economy.prices
++    return subsidized_floor(island, defs, config, yard, good, prices, wage, rate, turn)
++
++
+ # --- 注文する隻数 ------------------------------------------------------------------
+ 
+ 
+@@ -195,8 +207,6 @@ def short_ships(config: GameConfig, f: Facility) -> int:
+ 
+ def order_wanted(island: IslandState, config: GameConfig, f: Facility, turn: int) -> int:
+     """海運業 f が造船所に注文する船（1000 分の 1 隻。1隻単位）。"""
+-    from hakoniwa_core.trade import ships
+-
+     life = config.get("trade.ship_life")
+     ahead = config.get("trade.ship_order_turns")
+     retiring = sum(q for since, q in f.economy.get("fleet", []) if turn + ahead - since >= life)
+@@ -287,8 +297,19 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
+     want = order_wanted(island, config, f, turn)
+     if want <= 0:
+         return 0
++    price = ships.ship_value(island, defs, config)
++    top = ships.most_to_pay(island, defs, config)
++    costs: dict[int, int] = {}
++    if top is not None:
++        # 船の値段の上げ止め（FX-110）: 海運業は上限より高くは払わず、造船所は造る費用より安くは
++        # 受けない（市場の売りと同じ）。費用が上限より高い造船所は受けず、どこも受けなければ市場で
++        # 買う（輸入の船を待つ）
++        costs = {y.id: _cost(island, defs, config, y, turn) for y in candidates}
++        candidates = [y for y in candidates if costs[y.id] <= top]
++        if not candidates:
++            return -1
+     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
+-    price = island.economy.prices.get(config.get("trade.ship_good"), 0)
++    price = max(price, costs.get(yard.id, 0))
+     payer = payer_of(defs, config, f)
+     payee = entity_of(config, yard)
+     deposit = config.get("trade.order_deposit")
+diff --git a/hakoniwa_core/trade/reentry.py b/hakoniwa_core/trade/reentry.py
+index df3888b7..2dc0f870 100644
+--- a/hakoniwa_core/trade/reentry.py
++++ b/hakoniwa_core/trade/reentry.py
+@@ -97,14 +97,14 @@ def batch_price(config: GameConfig, unit: int, since: int, turn: int, qty: int)
+ 
+ 
+ def warehouse_offer(
+-    island: IslandState, config: GameConfig, turn: int
++    island: IslandState, defs: Defs, config: GameConfig, turn: int
+ ) -> tuple[list[list[int]], int]:
+     """後継が倉庫から買う船（いちばん古い組から 1 隻まで）と、その代金。
+ 
+     倉庫に船がなければ、組は空で、代金は新しい船 1 隻の今の値段（元手の判定に使う）。
+     """
+     good = config.get("trade.ship_good")
+-    unit = island.economy.prices.get(good, 0)
++    unit = ships.ship_value(island, defs, config)
+     batches = sorted(island.warehouse.get(good, []), key=lambda b: b[0])
+     if not batches:
+         return [], money_of(unit, QUANTITY_SCALE)
+@@ -210,7 +210,7 @@ def place_successor(island: IslandState, ctx: Any) -> Facility | None:
+         return None  # 前のターンに、船がなくて運べなかった荷がない
+     kind = config.get("trade.shipping_facility")
+     owner = trade_setup._owner(defs, island, kind)
+-    offer, ship_price = warehouse_offer(island, config, turn)
++    offer, ship_price = warehouse_offer(island, defs, config, turn)
+     need = ship_price + operating_funds(island, config)
+     have = owner_room(island, defs, config, owner)
+     if have < need:
+diff --git a/hakoniwa_core/trade/ships.py b/hakoniwa_core/trade/ships.py
+index b13f908f..83236716 100644
+--- a/hakoniwa_core/trade/ships.py
++++ b/hakoniwa_core/trade/ships.py
+@@ -20,6 +20,9 @@ min(1, 2u)）÷ 1 隻を 1 ターン全部使ったときに運ぶ量です（
+ 値段 ÷ 延べ隻数、u は同じターンの運んだ量 ÷ 船団を全部使ったときの量。船が余れば運航費まで下がり、
+ 半分より多く使えば、船の傷みまで回収する全部の費用で止まります。
+ 
++船に払う一番高い値段（タブ 9 FX-110。trade.foreign_carrier.caps_ship_price、既定は切）は、
++寿命まで休まず使った船の費用が、外国の船（FX-88）を借りる運賃と同じになる値段です（most_to_pay）。
++
+ 港は荷の積み下ろしを 1 ターンに trade.port_capacity トンまで扱い、直近の扱った量の平均 ×
+ trade.port_labor 人を雇います。使用料は荷 1 トンあたり
+ 「trade.port_labor × 平均賃金 ×（1 + trade.cost_markup）」です。
+@@ -33,14 +36,82 @@ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import books, recycling
++from hakoniwa_core.economy import books, recycling, retail
++from hakoniwa_core.economy import plan as planning
++from hakoniwa_core.economy.prices import initial_prices
++from hakoniwa_core.exploration import base_resources
+ from hakoniwa_core.state import Facility, IslandState, LogEntry
+ from hakoniwa_core.trade import ports_of, shipping_of
+-from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money, to_milli
++from hakoniwa_core.units import (
++    QUANTITY_SCALE,
++    from_milli,
++    money_of,
++    round_money,
++    scale_price,
++    to_milli,
++)
+ 
+ MILLI = QUANTITY_SCALE
+ 
+ 
++# --- 船の値段の上げ止め（FX-110） ----------------------------------------------------
++
++BID = "ship_bid"  # 海運業の economy: このターンに市場で船を買いに出した値段（上げ止めが働く島だけ）
++
++
++def charter_caps_price(island: IslandState, defs: Defs, config: GameConfig) -> bool:
++    """海運業が、外国の船を借りるより高くつく値段では船を買わない島か（FX-110。
++    trade.foreign_carrier.caps_ship_price）。借りる外国の船（FX-88）が来ない設定と、船の値段を政府が
++    公定価格で決めている島（計画経済）では働かない。"""
++    settings = config.get("trade.foreign_carrier")
++    if not (settings.get("enabled") and settings.get("caps_ship_price", False)):
++        return False
++    return not (
++        planning.is_planned(island, defs)
++        and config.get("trade.ship_good") in planning.official(island)
++    )
++
++
++def abroad_price(island: IslandState, defs: Defs, config: GameConfig) -> int:
++    """外国の船会社が船 1 隻を買う値段（島の通貨）: 初めの値段 × 島の物価。海外の商人（FX-27）と同じ
++    見方で、外国の値段は島の中の品薄では動かない。"""
++    base = initial_prices(defs, config, base_resources(island))
++    return scale_price(base.get(config.get("trade.ship_good"), 1), retail.cpi(island))
++
++
++def most_to_pay(island: IslandState, defs: Defs, config: GameConfig) -> int | None:
++    """海運業が船 1 隻に払う一番高い値段（FX-110）: 船を寿命まで休まず使ったときの費用（運航費と船の
++    傷み）が、同じ荷を外国の船（FX-88）に運ばせる運賃と同じになる値段。上げ止めの働かない島は
++    None。"""
++    if not charter_caps_price(island, defs, config):
++        return None
++    rate = config.get("trade.foreign_carrier.rate")
++    life = config.get("trade.ship_life")
++    run = _ship_run_cost(island, config)
++    # 運航費 + 値段 ÷ 寿命 = rate ×（運航費 + 外国の値段 ÷ 寿命）を、値段について解く
++    return max(1, round_money(rate * abroad_price(island, defs, config) + (rate - 1) * run * life))
++
++
++def ship_value(
++    island: IslandState, defs: Defs, config: GameConfig, price: int | None = None
++) -> int:
++    """海運業から見た船 1 隻の値打ち: 値段 price（渡さなければ今の値段）。上げ止め（FX-110）の働く
++    島では、払う一番高い値段まで（それより高い値段で買い替える人はいない）。"""
++    if price is None:
++        price = island.economy.prices.get(config.get("trade.ship_good"), 0)
++    top = most_to_pay(island, defs, config)
++    return price if top is None else min(price, top)
++
++
++def stock_prices(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
++    """在庫の値打ちを数える値段の表: 島の今の値段。船だけは ship_value（FX-110）。島の値段が上限まで
++    下がりきらないうちに、造船所の作った船や商社の運ぶ船が、誰も払わない値段でもうけや GDP に
++    入らないようにする。"""
++    prices, good = island.economy.prices, config.get("trade.ship_good")
++    value = ship_value(island, defs, config)
++    return prices if value == prices.get(good, 0) else {**prices, good: value}
++
++
+ # --- 船団 --------------------------------------------------------------------------
+ 
+ 
+@@ -141,7 +212,7 @@ def commission(island: IslandState, defs: Defs, config: GameConfig, turn: int) -
+     stock.take(f.stock, good, qty)
+     # 船は設備（設備の額に足し、減価償却で費用にする）。GDP では買ったときの在庫の増えを、そのまま
+     # 設備への投資として残す（在庫の減りに数えない）
+-    value = money_of(island.economy.prices.get(good, 0), qty)
++    value = money_of(ship_value(island, defs, config), qty)
+     f.economy["capital"] = f.economy.get("capital", 0) + value
+     add_ships(f, qty, turn)
+     island.log.append(LogEntry("ships_commissioned", {"count": from_milli(qty)}))
+@@ -246,27 +317,34 @@ def fuel_wanted(island: IslandState, config: GameConfig, f: Facility) -> dict[st
+ # --- 運賃と使用料 --------------------------------------------------------------------
+ 
+ 
+-def freight_rate(island: IslandState, config: GameConfig, f: Facility | None = None) -> int:
++def freight_rate(
++    island: IslandState, defs: Defs, config: GameConfig, f: Facility | None = None
++) -> int:
+     """船の運賃（荷 1 トン × 区画 1 つあたり。自国通貨）。"""
+     f = f or shipping_of(island, config)
+     if f is None:
+         return 0
+     if "rate" in f.economy:
+         return f.economy["rate"]
+-    return _estimate(island, config, f)
++    return _estimate(island, defs, config, f)
+ 
+ 
+-def _estimate(island: IslandState, config: GameConfig, f: Facility) -> int:
++def _estimate(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
+     """実績がないときの運賃: 船を半分使ったとき（u = 0.5）の今の値段での見積もり。船がなければ
+     資本費は 0（FX-74）。"""
+-    wear = _ship_wear(island, config) if fleet(f) > 0 else 0
++    wear = _ship_wear(island, defs, config) if fleet(f) > 0 else 0
+     return _rate(config, _ship_run_cost(island, config), wear, 0.5)
+ 
+ 
+-def full_rate(island: IslandState, config: GameConfig) -> int:
++def full_rate(island: IslandState, defs: Defs, config: GameConfig) -> int:
+     """満船時の運賃（荷 1 トン × 区画 1 つあたり。島の自国通貨）: 船を半分より多く使ったときの、
+-    運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。"""
+-    return _rate(config, _ship_run_cost(island, config), _ship_wear(island, config), 1.0)
++    運航費と船の傷みを全部乗せた運賃。外国の船の受け皿（FX-88）の値段の元。船の値段の上げ止め
++    （FX-110）の働く島では、島の船の値段が外国の値段より高ければ、外国の値段で見る（外国の船会社は
++    船を外国で買う）。"""
++    price = island.economy.prices.get(config.get("trade.ship_good"), 0)
++    if charter_caps_price(island, defs, config):
++        price = min(price, abroad_price(island, defs, config))
++    return _rate(config, _ship_run_cost(island, config), price / config.get("trade.ship_life"), 1.0)
+ 
+ 
+ def _full_use(config: GameConfig) -> float:
+@@ -293,14 +371,14 @@ def _ship_run_cost(island: IslandState, config: GameConfig) -> float:
+     return config.get("trade.ship_crew") * wage + fuel
+ 
+ 
+-def _ship_wear(island: IslandState, config: GameConfig) -> float:
+-    """船 1 隻の 1 ターンの傷み（今の船の値段 ÷ 寿命）。"""
+-    return island.economy.prices.get(config.get("trade.ship_good"), 0) / config.get(
+-        "trade.ship_life"
+-    )
++def _ship_wear(island: IslandState, defs: Defs, config: GameConfig) -> float:
++    """船 1 隻の 1 ターンの傷み（今の船の値打ち ÷ 寿命）。"""
++    return ship_value(island, defs, config) / config.get("trade.ship_life")
+ 
+ 
+-def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value: int) -> None:
++def close_turn(
++    island: IslandState, defs: Defs, config: GameConfig, carried: int, fuel_value: int
++) -> None:
+     """船の運賃を見直す。carried はこのターンに運び出した量（トン × 区画。1000 分の 1）。"""
+     from hakoniwa_core.trade import ship_exit  # 余った船の手放し（W-298）。循環を避けて、ここで読む
+ 
+@@ -309,7 +387,7 @@ def close_turn(island: IslandState, config: GameConfig, carried: int, fuel_value
+         return
+     keep = config.get("trade.cost_turns")
+     wage_bill = f.economy.get("wage", 0) * f.workers
+-    wear = round_money(_ship_wear(island, config) * from_milli(fleet(f)))
++    wear = round_money(_ship_wear(island, defs, config) * from_milli(fleet(f)))
+     sunk = f.economy.pop("sunk_value", 0)  # 沈んだ船の値段も船の傷みと同じ費用（MI-35）
+     costs = [*f.economy.get("costs", []), wage_bill + fuel_value + wear + sunk][-keep:]
+     f.economy["used"] = [*f.economy.get("used", []), busy(f)][-keep:]
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index 4ffb3a48..20d48a32 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -32,8 +32,9 @@
+ - いくつもの圏に入っている島では、輸出は一番高く売れる圏（売れ残った荷があれば、その荷を出した圏）、
+   輸入は前のターンに売りのあった圏のうち、払える・引き合いの大きい圏を選ぶ（prospects）。
+   trade.fresh_bloc_choice が入なら、貿易の段の終わりに、書いたばかりの圏の様子で選び直す
+-  （choose_blocs。FX-107）。trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ
+-  輸入の注文を、次の圏へ分ける（split_import。FX-108）。
++  （choose_blocs。FX-107）。そのとき、どの加盟国とも禁輸で約定しない圏は後回しにする。
++  trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ輸入の注文を、次の圏へ分ける
++  （split_import。FX-108）。
+ 
+ 島の市場で前のターンに買い手のいなかった物は輸入せず、島の売り手が売りに出していなかった物は輸出
+ しません。狙う量は島の市場の買いたい量（輸入）と、島の売り手の売りたい量（輸出）までです。島の売り手
+@@ -488,6 +489,15 @@ def home_price(island: IslandState, config: GameConfig, good: str) -> int:
+     return home
+ 
+ 
++def resale_price(island: IslandState, defs: Defs, config: GameConfig, good: str) -> int:
++    """商社が輸入した物を島で売れると見る値段: home_price。輸送船だけは、海運業の払う一番高い値段
++    まで（FX-110。つり上がった島の値段では、輸入しても買い手がいない）。島で仕入れる値段（輸出の
++    判断）には使わない（買い手の払う上限は、売り手の売る値段を下げない）。"""
++    if good == config.get("trade.ship_good"):
++        return ships.ship_value(island, defs, config)
++    return home_price(island, config, good)
++
++
+ # island.ext["trade"]: 圏ごと・財ごとの圏の値段の指数平均（W-331。trade.export_price_smoothing）
+ PRICE_AVERAGE = "bloc_price_average"
+ 
+@@ -612,12 +622,12 @@ def prospects(
+     far = far_views(island) if config.get("trade.far_import") else {}
+     cut = to_basis(config.get("trade.trader_cut"))
+     fee = ships.port_fee(island, config)
+-    freight = ships.freight_rate(island, config)
++    freight = ships.freight_rate(island, defs, config)
+     if lighter:
+         # 港のない島（はしけ）: 使用料はなく、外国の船の満船の運賃 × 外国の船の倍率 × はしけの倍率
+         fee = 0
+         freight = round(
+-            ships.full_rate(island, config)
++            ships.full_rate(island, defs, config)
+             * config.get("trade.foreign_carrier.rate")
+             * lighter_rate(config, island)
+         )
+@@ -631,23 +641,28 @@ def prospects(
+     listed = _listed_exports(island, config)
+     payable = payable_currencies(island, config)
+     split = splits_imports(island, config)
++    # 圏を選び直す決まり（FX-107）が入なら、どの加盟国とも禁輸の圏は、買うのも売るのも後回しにする
++    skip_shut = bool(config.get("trade.fresh_bloc_choice"))
+     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
+     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
+     out: dict[str, Prospect] = {}
+     for good in [only] if only is not None else tradable_goods(defs):
+         p = Prospect(good)
+-        export_rank: tuple[bool, int] | None = None  # 輸出の圏の選び方（荷を出した圏か, 指値）
++        # 輸出の圏の選び方（禁輸でないか, 荷を出した圏か, 指値）
++        export_rank: tuple[bool, bool, int] | None = None
+         unit = unit_weight(defs, good)
+         fee_unit = fee * unit // QUANTITY_SCALE
+         home = home_price(island, config, good)
++        resale = resale_price(island, defs, config, good)
+         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
+         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
+         # 輸出の上限が 0 の財は輸出の見込みを立てない（輸出の荷を買わず、輸出し直さない。W-348）
+         banned = policy.export_banned(island, good)
+-        # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
+-        best: tuple[bool, bool, float] | None = None
++        # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
++        best: tuple[bool, bool, bool, float] | None = None
+         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
+-        plan_best: tuple[bool, int] = (False, 0)  # 計画経済の圏の選び方（払えるか, −値段）
++        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
++        plan_best: tuple[bool, bool, int] = (False, False, 0)
+         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
+         seen = [(key, view, False) for key, view in home_views]
+         if far and not any(_on_sale(view, good, 2) for _, view in home_views):
+@@ -667,10 +682,11 @@ def prospects(
+             sell_price = export_price(island, key, good, price)
+             sell_value = sell_price * e // BASIS
+             limit = sell_value - part(sell_value, cut) - fee_unit + subsidy
++            is_open = not (skip_shut and good in view.get("embargoed", ()))
+             # 輸出の荷が売れ残っている間は、その荷を売りに出した圏で売り続ける（買い手が荷のある圏
+             # へ来る。輸入は売りのあった圏を選ぶので、輸出も前のターンの相手の圏へ移ると、両方が
+             # 毎ターン入れ違い続ける。試し遊び1回目の見直し）。荷がなければ一番高く売れる圏
+-            rank = (listed.get(good) == int(key), limit)
++            rank = (is_open, listed.get(good) == int(key), limit)
+             if (
+                 not outside
+                 and not banned
+@@ -722,7 +738,7 @@ def prospects(
+                 p.import_floor = landed
+             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
+             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
+-                plan_rank = (can_pay, -import_price)
++                plan_rank = (is_open, can_pay, -import_price)
+                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
+                     plan_best = plan_rank
+                     p.import_bloc, p.import_currency = int(key), currency
+@@ -737,25 +753,24 @@ def prospects(
+                     )
+                     p.import_payable = can_pay
+                 continue
+-            own = home - part(home, cut) - freight_unit - fee_unit
++            own = resale - part(resale, cut) - freight_unit - fee_unit
+             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
+             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
+             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
+             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
+             # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
+-            # 注文は為替の板で外貨を買えず止まる）
+-            # 段 2（FX-108）が入なら、どの加盟国とも禁輸で買えない圏は、売りのない圏と同じに見る
+-            offered = on_sale and not (split and good in view.get("embargoed", ()))
+-            rank = (offered, can_pay, (bid - price) / price)
++            # 注文は為替の板で外貨を買えず止まる）。どの加盟国とも禁輸の圏は、待っても約定しないので
++            # 一番後にする（FX-107）
++            rank = (is_open, on_sale, can_pay, (bid - price) / price)
+             if bid > 0 and (best is None or rank > best):
+                 best = rank
+                 p.import_bloc, p.import_currency = int(key), currency
+                 p.import_price, p.import_limit = price, bid
+                 p.import_payable = can_pay
+                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+-            if split and offered and can_pay and bid > price and not outside:
++            if split and is_open and on_sale and can_pay and bid > price and not outside:
+                 import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+-                sources.append((rank[2], int(key), import_rate))
++                sources.append((rank[-1], int(key), import_rate))
+         if sources:  # 開きが同じなら番号の小さい圏が先（import_bloc の選び方と同じ）
+             sources.sort(key=lambda s: -s[0])
+             p.sources = {bloc: rate for _, bloc, rate in sources}
+@@ -1251,6 +1266,9 @@ def unit_cost(f: Facility, good: str) -> int:
+ 
+ # island.scratch: 市場の段の前の、商社ごとの荷の仕入れ値の合計（施設の番号 → 額。FX-106）
+ CARGO_OPENING = "trader_cargo_opening"
++# island.scratch: このターンに、売れ残りの処分（値下げの売りと廃棄）で出た損（施設の番号 → 額。
++# FX-106）
++CARGO_DISPOSED = "trader_cargo_disposed"
+ 
+ 
+ def cargo_book(f: Facility) -> int:
+@@ -1298,14 +1316,41 @@ def drop_lost_cargo(island: IslandState, config: GameConfig) -> None:
+                         item["held"][1] = 0
+ 
+ 
+-def cargo_changes(island: IslandState, config: GameConfig) -> dict[int, int]:
++def note_disposal(
++    island: IslandState,
++    config: GameConfig,
++    f: Facility,
++    good: str,
++    cost: int,
++    received: int | None = None,
++) -> None:
++    """売れ残りの処分（FX-20）で出た損を覚える。GDP からは引かない分（cargo_changes。FX-106。GDP の
++    分も損益の分も切なら覚えない）。廃棄した荷（received が None）は、仕入れ値 cost の全部。売れた
++    荷は、値下げの段（trade.dispose）に入った荷だけ、受け取った額 received が cost に足りない分。
++    ふだんの売りで仕入れ値を割った分は覚えない。"""
++    if not cargo_at_cost(config):
++        return
++    if received is not None and (
++        is_planned(island) or entry(f, good).get("dispose_ref") is None or received >= cost
++    ):
++        return
++    lost = island.scratch.setdefault(CARGO_DISPOSED, {})
++    lost[f.id] = lost.get(f.id, 0) + cost - (received or 0)
++
++
++def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True) -> dict[int, int]:
+     """商社ごとの、このターンの荷の仕入れ値の増減（施設の番号 → 額。FX-106）。市場の段で覚えて
+-    いなければ空。"""
++    いなければ空。
++
++    disposed=False なら、売れ残りの処分で出た損（note_disposal）を引かない。GDP はこちらで数える:
++    処分の荷のその月の値打ちは、処分で受け取った額（廃棄なら 0）と見る。買った値段との差は、売れ
++    残っている間に無くなった値打ちで、その月の生産が減った分ではない。損益では、その月の損にする。"""
+     opening = island.scratch.get(CARGO_OPENING)
+     if opening is None:
+         return {}
++    kept = {} if disposed else island.scratch.get(CARGO_DISPOSED, {})
+     return {
+-        f.id: cargo_book(f) - opening.get(f.id, 0)
++        f.id: cargo_book(f) - opening.get(f.id, 0) + kept.get(f.id, 0)
+         for f in island.facilities
+         if is_trader(config, f)
+     }
+@@ -1669,6 +1714,7 @@ def _write_off(
+         return False
+     amount = stock.take(f.stock, good, total)
+     books.stock_moved(island, f.id, good, -amount)
++    note_disposal(island, config, f, good, item["held"][1])
+     item.update(held=[0, 0], age=0)
+     item.pop("dispose_ref", None)
+     island.log.append(LogEntry("trader_written_off", {"good": good, "amount": from_milli(amount)}))
+diff --git a/packs/base/data/climate.yaml b/packs/base/data/climate.yaml
+index 3319a65b..76f1a70f 100644
+--- a/packs/base/data/climate.yaml
++++ b/packs/base/data/climate.yaml
+@@ -3,13 +3,25 @@
+ #   0 はその気候では作れない（その作り方は使えない）。
+ # household_power: 家計の電力の要る量の倍率（書かなければ 1）
+ # rainfall: 雨の多さの倍率（書かなければ 1）。水力発電所に集まる水の量に掛かる（W-148）
++# flow: 月ごとの川の流れの倍率（1〜12 月。年の平均を 1 に直して使う）。水力発電所に流れ込む水に掛かる
++#   （W-154。game.yaml の climate.seasonal_flow が入のときだけ。ダムの湖は facilities.yaml の water.storage）。
++#   どれも現実の月ごとの流量・発電量の比（年の平均を 1）を小数 2 桁にしたもの
+ cold:
+   outputs: {grain: 0.7, meat: 1.0, cotton: 0, luxury_crop: 0, wood: 1.2, fish: 1.3}
+   household_power: 1.3
+   rainfall: 0.85   # 冬は凍って流れが細る
++  # 雪解けの 5〜6 月に多く、凍る冬に少ない。フィンランドのケミ川の河口の 1949〜1992 年の月平均の流量
++  # （GRDC 6854700。上流のダムで冬の流れが少し増えている）
++  flow: [0.53, 0.51, 0.43, 0.51, 2.98, 1.89, 0.97, 0.86, 0.98, 0.95, 0.80, 0.59]
+ temperate:
+   outputs: {grain: 1.0, meat: 1.0, cotton: 0.6, luxury_crop: 0, wood: 1.0, fish: 1.0}
+   rainfall: 1.0
++  # 雪解けと梅雨・夏の雨に多く、冬に少ない。山梨県企業局の水力発電所の合計の月ごとの発電量（令和元〜4 年度の
++  # 4 年の平均。川の流れの多い月は発電所の全力で頭打ちになる）
++  flow: [0.40, 0.36, 0.65, 0.98, 1.51, 1.49, 1.65, 1.39, 1.29, 1.11, 0.66, 0.53]
+ tropical:
+   outputs: {grain: 0.8, meat: 0.6, cotton: 1.0, luxury_crop: 1.0, wood: 1.1, fish: 0.8}
+   rainfall: 1.3    # 雨季のある熱帯は水が多い
++  # 雨季（7〜10 月）に多く、乾季（1〜5 月）に少ない。メコン川のパクセの 1980〜1993 年の月平均の流量
++  # （GRDC 2469260）
++  flow: [0.31, 0.24, 0.21, 0.20, 0.28, 0.77, 1.59, 2.71, 2.66, 1.70, 0.88, 0.45]
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 24e5909c..4c614748 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -83,6 +83,29 @@ lumber_camp:
+   recipes:
+     default:
+       outputs: {wood: 10}
++  # 林業場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。ゲームには森の蓄積（切りすぎで減る）がないので、産出は変えずに人手を減らす。
++  # mechanized（機械化。チェーンソーと集材機、1950〜60 年代）: 働き手が 4 割、燃料を毎ターン使う。
++  # modern（近代化。ハーベスタとフォワーダ、1980 年代から）: 働き手が 12%、燃料は 2 倍。北欧の伐採は
++  # 1970 年代に作業員 1 人 1 日約 10m³ だったのが、今の機械は 1 台 1 日 200〜300m³（Södra）。手作業から見て
++  # 1 人あたり約 8 倍にした。近代化も人手が足りない国で上げる（when: scarce）。資材は機械と鋼鉄で、傷むと
++  # 手作業に戻る（FM-51）
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1
++      inputs: {fuel: 0.15}
++      machines: true
++      construction: {turns: 2, materials: {machinery: 1, steel: 2}}
++    - name: modern
++      requires_setting: firms.ranch_fishery_lumber_grades
++      when: scarce
++      labor: 0.12
++      output: 1
++      scale_inputs: {fuel: 2}
++      machines: true
++      construction: {turns: 3, materials: {machinery: 3, steel: 3}}
+   sprite: lumber_camp
+ 
+ quarry:
+@@ -169,6 +192,20 @@ fishing_port:
+   recipes:
+     default:
+       outputs: {fish: 24}
++  # 漁港の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。mechanized（機械化。動力船・冷凍・魚群探知機）: 働き手が 4 割、産出が 2 割増え、
++  # 燃料を多く使う（燃料代は水揚げの約 15%。EU の漁船は燃料の高かった 2022 年に 22%）。漁業と養殖で
++  # 働く人 1 人の年の生産はヨーロッパ 21.4 トン・アジア 2.5 トン（2006 年）と、機械の船の多い地域が約 8 倍。
++  # ゲームには魚の資源量（取りすぎで減る）がないので、産出を大きく上げる段は入れず、1 人あたり 3 倍の
++  # 機械化の 1 段だけ。資材は機械と鋼鉄で、傷むと手作業に戻る（FM-51）
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1.2
++      inputs: {fuel: 0.5}
++      machines: true
++      construction: {turns: 3, materials: {machinery: 3, steel: 8}}
+   sprite: fishing_port
+ 
+ steel_mill:
+@@ -184,9 +221,22 @@ steel_mill:
+     default:
+       inputs: {iron_ore: 10, coal: 5, electricity: 5}
+       outputs: {steel: 5}
++  # 転炉に混ぜる鉄くず（設計書 5 FM-88）。溶けた銑鉄の余った熱で溶かすので、電気は増えない。くずから作る
++  # 分だけ、鉄鉱石と石炭（コークス）と、鉄を作る段の人手が要らない。鋼 1 にくず 1.1 と、鉄鉱石から作る分の
++  # 半分の人手（1 トンに電炉と同じ）は電炉と同じ数。混ぜる割合の上限 2 割は、世界の平均の約 1 割（worldsteel
++  # 2018 年: 高炉と転炉の鋼 1 トンに再生の鋼 120kg）と、転炉に入れられる上限の約 3 割（同じ資料）の間（仮）。
++  # 日本では 2023 年の鉄くずの消費 3,702 万トンのうち、転炉が 873 万トン（23.6%）・電炉が 2,310 万トン
++  # （62.4%）を使った（経済産業省の資料）
++  charge:
++    requires_setting: recycling.mill_charge
++    good: iron_scrap
++    share: 0.2
++    per: 1.1
++    replaces: [iron_ore, coal]
++    labor: 0.5
+   sprite: steel_mill
+ 
+-# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
+ # 鉄くずを電気で溶かして鋼鉄にする（高炉の製鉄所はコークスの熱で鉄鉱石から鉄を作ってから鋼にする）。
+ # 現実の電炉は溶かすのに 1 トン 440kWh ほど（理屈の下限 300kWh）、鉄くず 1.1 トンほどで鋼 1 トン
+ # （鉄くずの 9 割ほどが鋼になる）。鉄を作る段（コークス炉・焼結・高炉）がないので人手と建てる費用が
+@@ -311,6 +361,10 @@ hydro_power_plant:
+     runoff: {mountain: 1.0, forest: 0.25, plain: 0.03}
+     full: 26
+     min: 0.3
++    # ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が入のときだけ）。
++    # 月ごとの流れ（climate.yaml の flow）をためて、平均の流れを出し続ける。季節をならしきれない大きさ
++    # （ノルウェーの水力の湖は全体で年の発電量の約 6 割をためるが、流れ込み式・調整池式の多い国ではずっと少ない）
++    storage: 2
+   recipes:
+     default:
+       outputs: {electricity: 20}
+@@ -397,7 +451,7 @@ copper_smelter:
+     default:
+       inputs: {copper_ore: 12, electricity: 8}
+       outputs: {copper: 4}
+-    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。現実の
++    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。現実の
+     # 銅の再生は鉱石から作るより使うエネルギーが最大 85% 少なく（世界資源研究所）、銅くず 1.1 トンほどで
+     # 銅 1 トン。電気は鉱石の作り方の 4 分の 1 にした（仮）。recycled なので銅の初めの値段は鉱石で決まる
+     scrap:
+@@ -407,7 +461,7 @@ copper_smelter:
+       outputs: {copper: 4}
+   sprite: copper_smelter
+ 
+-# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
++# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
+ # 島の都市鉱山（捨てた設備・取り壊した施設・廃車・使い終えた電子機器・寿命の船の金属で、まだ集めていない
+ # 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
+ # 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
+@@ -637,6 +691,28 @@ ranch:
+     default:
+       inputs: {grain: 4}
+       outputs: {meat: 5}
++  # 牧場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
++  # 定義に入らない）。mechanized（機械化。給餌と糞尿の始末の機械）: 働き手が 4 割（アメリカの肥育豚は、
++  # 増体 100 ポンドに要る人手が 1992〜2004 年に 0.89 → 0.15 時間、一貫経営で約半分）、燃料を少し使う
++  # （売上の約 3%。アメリカ中西部の豚の燃料・潤滑油・電気は 2020 年に売上の 3.4%）。資材は機械と鋼鉄で、
++  # 傷むと手作業に戻る（FM-51）。
++  # modern（近代化。改良品種と配合飼料・畜舎）: 産出が 1.5 倍、穀物は 1.05 倍で、肉 1 あたりの飼料が
++  # 約 3 割減る（ブロイラーの飼料要求率は 1950→2000 年に 3.0 → 1.95、肥育豚の飼料は 1992→2004 年に
++  # 383 → 214 ポンド）。資材は畜舎の建材。食料が足りず新しい平地もない国で上げる
++  grades:
++    - name: mechanized
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1
++      inputs: {fuel: 0.06}
++      machines: true
++      construction: {turns: 2, materials: {machinery: 1, steel: 3}}
++    - name: modern
++      requires_setting: firms.ranch_fishery_lumber_grades
++      labor: 0.4
++      output: 1.5
++      scale_inputs: {grain: 1.05}
++      construction: {turns: 3, materials: {building_materials: 15}}
+   sprite: ranch
+ 
+ # 自動車部品工場（回7 後半。W-76）。エンジン・足回り・座席・電装などの部品を作り、自動車工場へ売ります。
+diff --git a/packs/base/data/goods.yaml b/packs/base/data/goods.yaml
+index 93415a3a..61184da9 100644
+--- a/packs/base/data/goods.yaml
++++ b/packs/base/data/goods.yaml
+@@ -59,7 +59,7 @@ retail:             {tier: 3, unit: person_month, shelf_life: 0, consumer: true,
+ copper_ore:         {tier: 1, unit: ton, display_scale: 25, mining: true, freight_weight: 1, fx_priority: 3}
+ copper:             {tier: 2, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3}
+ electronics:        {tier: 3, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 2}
+-# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。回収業者が島の
++# 鉄くずと銅くず（W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。回収業者が島の
+ # 都市鉱山から集めて売り、電炉と銅の精錬所が溶かす
+ iron_scrap:         {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
+ copper_scrap:       {tier: 1, unit: ton, display_scale: 25, freight_weight: 1, fx_priority: 3, requires_setting: recycling.enabled}
+diff --git a/schemas/climate.schema.json b/schemas/climate.schema.json
+index 410cdeb7..bf54449b 100644
+--- a/schemas/climate.schema.json
++++ b/schemas/climate.schema.json
+@@ -12,6 +12,7 @@
+     },
+     "household_power": {"type": "number", "exclusiveMinimum": 0, "description": "家計の電力の要る量の倍率（書かなければ 1）"},
+     "rainfall": {"type": "number", "exclusiveMinimum": 0, "description": "雨の多さの倍率（書かなければ 1）。水力発電所に集まる水の量に掛かる（W-148）"},
++    "flow": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 12, "maxItems": 12, "description": "月ごとの川の流れの倍率（1〜12 月。年の平均を 1 に直して使う）。水力発電所に流れ込む水に掛かる（W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"},
+     "override": {"const": true}
+   }
+ }
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index 08208813..22cd56f6 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -51,7 +51,8 @@
+           "description": "地形ごとに、マスが集める水の量（山を 1 とする）"
+         },
+         "full": {"type": "number", "exclusiveMinimum": 0, "description": "全力で動くのに要る水の量（山のマス何個分か）"},
+-        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"}
++        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"},
++        "storage": {"type": "number", "minimum": 0, "description": "ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"}
+       }
+     },
+     "near_capital": {"type": "integer", "minimum": 0, "description": "首都のマスからこのマス数以内にだけ建てられる"},
+@@ -68,6 +69,20 @@
+     "tileless": {"type": "boolean", "description": "マスを持たない施設（運送業など）"},
+     "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 recycling.enabled）。その設定が真のときだけ、この施設を定義に入れる（切り替え。定義を読み込むとき。FM-88）"},
+     "urban_mine": {"type": "boolean", "description": "真なら回収業者（FM-88）: 産出は島の都市鉱山から集めた分で、島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで。集めた分を都市鉱山から引く。標準の計画は建てない"},
++    "charge": {
++      "type": "object",
++      "required": ["good", "share", "per", "replaces", "labor"],
++      "additionalProperties": false,
++      "description": "原料に混ぜられる物（製鉄所の転炉の鉄くず。FM-88）。島で売りに出ていて、混ぜないときより安くつく値段なら買い、手元にある分だけ混ぜる。手元になくても止まらない",
++      "properties": {
++        "requires_setting": {"type": "string", "description": "game.yaml の設定の名前。その設定が真のときだけ混ぜられる（定義を読み込むとき）"},
++        "good": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "混ぜる物"},
++        "share": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "産出のうち、混ぜる物から作れる割合の上限"},
++        "per": {"type": "number", "exclusiveMinimum": 0, "description": "混ぜる物から作る産出 1 に要る量"},
++        "replaces": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "minItems": 1, "uniqueItems": true, "description": "混ぜる物から作る分だけ要らなくなる投入"},
++        "labor": {"type": "number", "minimum": 0, "maximum": 1, "description": "混ぜる物から作る分の人手（ふだんの作り方の分に比べた割合）"}
++      }
++    },
+     "site": {"enum": ["town"], "description": "town: 町の中に置く施設（マスを取らず、町のマスに属する。町の段階ごとの数の上限は game.yaml の retail.slots。回7 の商店）"},
+     "public_service": {"type": "boolean", "description": "公務員の施設。賃金を国庫が払い、行政の仕事をする"},
+     "construction": {
+@@ -161,6 +176,8 @@
+         "properties": {
+           "name": {"type": "string", "pattern": "^[a-z][a-z0-9]*$", "description": "段階の名前（作り方の名前の後ろに付く）"},
+           "requires_input": {"type": "string", "description": "前の段階の作り方のうち、この財を使うものだけを元にする（近代化は肥料のある作り方から）"},
++          "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 firms.ranch_fishery_lumber_grades）。その設定が偽なら、この段階とその上の段階を定義に入れない（切り替え。定義を読み込むとき。W-208）"},
++          "when": {"enum": ["scarce", "hungry"], "description": "標準の計画がこの段階に上げるとき。scarce は島の人手が足りないとき、hungry は食料が足りず新しい農場の平地もないとき。書かなければ段階 1 は scarce、段階 2 からは hungry（W-208）"},
+           "labor": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "一般の労働者の割合（手作業を 1 として）"},
+           "output": {"type": "number", "exclusiveMinimum": 0, "description": "元の作り方に対する産出の倍率"},
+           "inputs": {"$ref": "#/$defs/amounts", "description": "元の作り方の投入に足す、毎ターンの投入（燃料）"},
+@@ -182,7 +199,7 @@
+           }
+         }
+       },
+-      "description": "農場の段階（W-190。FM-50）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
++      "description": "農場の段階（W-190。FM-50）。牧場・漁港・林業場も同じ形（W-208。FM-86、切り替え）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
+     },
+     "recipes": {
+       "type": "object",
