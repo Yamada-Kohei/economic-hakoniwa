@@ -326,11 +326,11 @@ function showLegend(text) {
   if (legendBox) legendBox.textContent = text;
 }
 
-/** 重ね表示を切り替える。要るデータ（運賃の率など）は、初めて選んだときに地図の API から読む。 */
+/** 重ね表示を切り替える。要るデータ（運賃など）は、初めて選んだときに地図の API から読む。 */
 async function showOverlay(id) {
   const overlay = overlays.find((o) => o.id === id) || null;
   if (overlaySelect) overlaySelect.value = overlay ? overlay.id : "";
-  showLegend(overlayLegend(overlay, state.overlayMode));
+  showLegend(overlayLegend(overlay, state.overlayMode, map));
   if (overlay?.query && overlay.fields.some((f) => map[f] === undefined)) {
     showLegend("読み込み中…");
     try {
@@ -341,7 +341,7 @@ async function showOverlay(id) {
       return;
     }
     if (overlaySelect && overlaySelect.value !== overlay.id) return; // 待つ間に別のものが選ばれた
-    showLegend(overlayLegend(overlay, state.overlayMode));
+    showLegend(overlayLegend(overlay, state.overlayMode, map));
   }
   state.overlay = overlay;
   redraw();
@@ -504,7 +504,7 @@ if (barsToggle) {
   barsToggle.addEventListener("change", () => {
     state.overlayMode = barsToggle.checked ? BARS : FILL;
     writeOverlayMode(storage, state.overlayMode);
-    if (state.overlay) showLegend(overlayLegend(state.overlay, state.overlayMode));
+    if (state.overlay) showLegend(overlayLegend(state.overlay, state.overlayMode, map));
     redraw();
   });
 }

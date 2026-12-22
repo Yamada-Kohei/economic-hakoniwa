@@ -160,10 +160,10 @@ def operating_cost(
     total = fac.labor_cost(defs, config, f.kind, wage, f)
     for good, qty in recipe["inputs"].items():
         amount = money_of(prices.get(good, 0), qty)
-        total += amount if good == power else amount + part(amount, freight)
+        total += amount if good == power else amount + freight_rates.fee(amount, freight, good)
     for good, qty in recipe["outputs"].items():
         if good != power:
-            total += part(money_of(prices.get(good, 0), qty), freight)
+            total += freight_rates.fee(money_of(prices.get(good, 0), qty), freight, good)
     return total
 
 

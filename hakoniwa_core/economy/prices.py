@@ -23,6 +23,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
+from hakoniwa_core.economy.freight import fee as freight_fee
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
@@ -217,8 +218,8 @@ def variable_profit(
     """全力で1ターン動いたときの変動費の利益（売上 − 投入財 − 賃金 − 電気代 − 運賃）。
     賃金は一般の賃金 wage と、施設の技術者の賃金（facilities.labor_cost）。
 
-    freight は施設の運賃の率（1万分の1）。電力は送電網で送るので運賃がかからない。産出は
-    生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
+    freight は施設の運賃の率（1万分の1。economy/freight.py の財ごとの率も受ける）。電力は送電網で
+    送るので運賃がかからない。産出は生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
     subsidy は売上に付く生産補助の率（1万分の1）。投入財の買いと操業判断では補助も売上に足す。
 
     商業・サービス業（game.yaml の services）はレシピを持たないので、雇う人数の目安の分だけ
@@ -236,11 +237,11 @@ def variable_profit(
     value = 0
     for good, qty in fac.outputs_of(defs, f).items():
         amount = money_of(prices.get(good, 0), qty)
-        value += amount if good == power else amount - part(amount, freight)
+        value += amount if good == power else amount - freight_fee(amount, freight, good)
         value += part(amount, subsidy)
     for good, qty in recipe["inputs"].items():
         amount = money_of(fuel_prices.get(good, prices.get(good, 0)), qty)
-        value -= amount if good == power else amount + part(amount, freight)
+        value -= amount if good == power else amount + freight_fee(amount, freight, good)
     return value - fac.labor_cost(defs, config, f.kind, wage, f)
 
 
@@ -305,7 +306,7 @@ def input_limit(
         return 0
     amount = money_of(prices.get(good, 0), qty)
     if good != config.get("power.good"):
-        amount += part(amount, freight)
+        amount += freight_fee(amount, freight, good)
     seen = dict(prices)
     if ahead:
         for g in recipe["outputs"]:
@@ -382,7 +383,7 @@ def unit_floor(
         fuel_prices = power_fuel.input_prices(defs, config, f, prices)
     for g, qty in recipe["inputs"].items():
         amount = money_of(fuel_prices.get(g, prices.get(g, 0)), qty)
-        cost += amount if g == power else amount + part(amount, freight)
+        cost += amount if g == power else amount + freight_fee(amount, freight, g)
     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
     if include_wear:

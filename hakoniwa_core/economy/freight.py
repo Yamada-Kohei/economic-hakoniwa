@@ -25,19 +25,29 @@ hakoniwa_core/infra.py の path_weight）で、隣のマスへ移る重さは2�
 （[財, 量, 売るか] の並び）を売る物と買う物にし、economy["site"]（[x, y]。港のマス）があれば、
 そのマスから道のりを数えます。港がいくつもある島の商社は economy["sites"]（動いている港のマスの
 全部）から、取引の相手に一番近い港までの道のりで数えます（W-317）。
+
+freight.weight が入なら、運賃を値段でなく荷の重さ × 道のりで数えます（設計書 18 の LF-01〜LF-07）。
+1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（freight.labor_share × freight.weight.load）です
+（haul_cost）。払いは今までどおり「約定の額 × 率」で、率は財ごとに「その運賃 ÷ 財の値段」から出し
+ます（GoodsRate）。財の代金に掛ける率は on(率, 財) で取ります。切の間は率が 1 つの整数のままなので、
+on はそのまま返します（fee は代金から運賃の額まで出します）。
 """
 
 from __future__ import annotations
 
 import heapq
 from array import array
+from collections.abc import Callable
+from functools import partial
+from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import Facility, IslandState
-from hakoniwa_core.units import BASIS, part, to_basis
+from hakoniwa_core.trade import ports_of, unit_tons
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, part, round_money, to_basis
 
 Pos = tuple[int, int]
 
@@ -165,8 +175,84 @@ class Routes:
         return min(found) if found else None
 
 
+# --- 重さで数える運賃（freight.weight。設計書 18 の段 1） --------------------------------
+
+
+class GoodsRate(int):
+    """財ごとに違う運賃の率（1万分の1。LF-02）。
+
+    整数としては、扱う財の金額で平均した率。1 つの率が要る所（建てるマスの比べ・画面）は整数の
+    まま使い、財の代金に掛ける所は on で財の率を取る。表 goods にない財（設備を直す資材や、替えよう
+    としている作り方の原料）は、初めて要るときに find で数えて表に足す。"""
+
+    goods: dict[str, int]
+    find: Callable[[str], int] | None
+
+    def __new__(
+        cls,
+        mean: int,
+        goods: dict[str, int] | None = None,
+        find: Callable[[str], int] | None = None,
+    ) -> GoodsRate:
+        self = super().__new__(cls, mean)
+        self.goods = {} if goods is None else goods
+        self.find = find
+        return self
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> GoodsRate:
+        # 数と同じく書き換えない物なので、写しを作らない（find の先の島と定義まで写してしまう）
+        return self
+
+    def times(self, ratio: int) -> GoodsRate:
+        """どの財の率も ratio / 1万 倍にした率。"""
+        find = self.find
+        return GoodsRate(
+            part(self, ratio),
+            {g: part(r, ratio) for g, r in self.goods.items()},
+            None if find is None else lambda good: part(find(good), ratio),
+        )
+
+
+def on(rate: int, good: str) -> int:
+    """運賃の率 rate のうち、財 good の代金に掛ける率。率が 1 つなら（重さで数えない間と、マスを
+    持たない施設の 0）その率。"""
+    if not isinstance(rate, GoodsRate):
+        return rate
+    found = rate.goods.get(good)
+    if found is None:
+        found = rate.goods[good] = int(rate) if rate.find is None else rate.find(good)
+    return found
+
+
+def fee(amount: int, rate: int, good: str) -> int:
+    """財 good の代金 amount にかかる片側の運賃（切り捨て）。"""
+    return part(amount, on(rate, good))
+
+
+def by_weight(config: GameConfig) -> bool:
+    """運賃を荷の重さ × 道のりで数えるか（freight.weight）。"""
+    return bool((config.get("freight").get("weight") or {}).get("enabled"))
+
+
+def haul_cost(island: IslandState, config: GameConfig) -> float:
+    """荷 1 トンを道のり 1（道のない陸のマス 1 つ）運ぶ運賃（自国通貨。売り手と買い手の分を合わせた
+    額で、割り増しの前。LF-01）。
+
+    運送業は、運賃の収入の freight.labor_share を賃金に充てて運転手を雇う（payroll）。運転手 1 人が
+    1 ターンに freight.weight.load（トン × マス）を運ぶので、この運賃を受け取ると、運ぶのに要る
+    運転手をちょうど雇える。"""
+    kind = config.get("freight.facility")
+    wage = next((f.economy.get("wage", 0) for f in island.facilities if f.kind == kind), 0)
+    wage = wage or island.economy.average_wage or config.get("labor.initial_wage")
+    return wage / (config.get("freight.labor_share") * config.get("freight.weight.load"))
+
+
+# --- 率の計算 -------------------------------------------------------------------
+
+
 def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
-    """拠点のマス: 首都と、game.yaml の freight.hub_level 以上の段階の町。"""
+    """拠点のマス: 首都と、game.yaml の freight.hub_level 以上の段階の町。運賃を重さで数えるとき
+    は、動いている港も（占領された港を除く。LF-06）。"""
     found = set()
     if island.capital is not None:
         found.add(island.capital)
@@ -179,6 +265,8 @@ def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
             level = f.ext.get("level") or levels[0]
             if levels.index(level) >= least:
                 found.add((f.x, f.y))
+    if by_weight(config):
+        found |= {(p.x, p.y) for p in ports_of(island, config) if not p.ext.get("occupied")}
     return sorted(found, key=lambda p: (p[1], p[0]))
 
 
@@ -208,6 +296,15 @@ def hub_rates(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos, 
         for t in island.tiles
         if fac.is_land(defs, t.terrain)
     }
+
+
+def hub_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos, float]:
+    """陸のマスごとの、荷 1 トンを拠点まで運ぶ運賃（自国通貨。売り手と買い手の分を合わせた額で、
+    割り増しを含む）。運賃を重さで数えるときの、地図の重ね表示に使う（率は財ごとに違うので、マスの
+    比べには使えない）。拠点に行けないマスは入らない。"""
+    surcharge = island.economy.freight.get("surcharge", BASIS)
+    step = haul_cost(island, config) * surcharge / BASIS / STEP
+    return {pos: d * step for pos, d in distances(island, defs, config).items()}
 
 
 def _one_side(distance: int | None, per_step: int, top: int) -> int:
@@ -289,15 +386,42 @@ class _Rates:
         self.per_step = to_basis(config.get("freight.per_step"))
         self.top = to_basis(config.get("freight.max_rate"))
         self.prices = island.economy.prices
+        self.haul = haul_cost(island, config) if by_weight(config) else None
+        if self.haul is not None:
+            # 後から数え足す財（GoodsRate.find）も同じ値段で数える。市場の段の終わりに値段が
+            # 変わっても、同じターンの率が混ざらない
+            self.prices = dict(self.prices)
+        self._slopes: dict[str, float] = {}
 
     def rate(self, distance: int | None) -> int:
         return _one_side(distance, self.per_step, self.top)
+
+    def slope(self, good: str) -> float:
+        """財 good を道のり distance だけ運ぶ片側の率は、distance × これ（1万分の1。重さで数えると
+        き）。1 単位の重さの運賃の半分 ÷ 今の値段。重さのない財は 0（LF-03）。"""
+        assert self.haul is not None
+        found = self._slopes.get(good)
+        if found is None:
+            cost = self.haul * unit_tons(self.defs, good) / (2 * STEP)
+            found = self._slopes[good] = cost * BASIS / max(1, self.prices.get(good, 1))
+        return found
+
+    def _rate_on(self, good: str) -> Callable[[int | None], float]:
+        """財 good の、道のりから片側の率を出す式（上限まで。行けない所は上限。LF-04）。"""
+        if self.haul is None:
+            return self.rate
+        slope, top = self.slope(good), self.top
+        if slope <= 0:
+            return lambda distance: 0
+        return lambda distance: top if distance is None else min(top, distance * slope)
 
     def facility(self, f: Facility, power: str | None = None) -> int:
         goods = self.trade.goods.get(f.id)
         if goods is None:  # まだ建っていない施設（民営工場の参入の場所選び）
             goods = facility_goods(self.defs, power or "", f) if power is not None else []
         hub = self._hub(f)
+        if self.haul is not None:
+            return self._by_goods(f, goods, hub)
         if not goods:
             return self.rate(hub)
         weighted = total = 0
@@ -306,6 +430,32 @@ class _Rates:
             weighted += value * self._cover(f, good, qty, sell, hub)
             total += value
         return weighted // total
+
+    def _by_goods(
+        self, f: Facility, goods: list[tuple[str, int, bool]], hub: int | None
+    ) -> GoodsRate:
+        """重さで数えるときの施設の率: 売る物と買う物の 1 つずつ（LF-02）。"""
+        rates: dict[str, int] = {}
+        weighted = total = 0
+        for good, qty, sell in goods:
+            rates[good] = self._cover(f, good, qty, sell, hub)
+            value = max(1, self.prices.get(good, 1)) * qty
+            weighted += value * rates[good]
+            total += value
+        mean = weighted // total if total else 0
+        return GoodsRate(mean, rates, partial(self._other, f, hub))
+
+    def _other(self, f: Facility, hub: int | None, good: str) -> int:
+        """今の売り買いの表にない財の率。ほかの作り方の産物と原料は、その作り方の全力の量で数える
+        （替えるかを比べるとき、今の作り方と同じ物差しになるように）。商社に残った荷は売り、設備を
+        直す資材などは買いとして、一番近い相手までで数える。"""
+        recipes = self.defs.facilities[f.kind].get("recipes", {})
+        for side, sell in (("outputs", True), ("inputs", False)):
+            for name in sorted(recipes):
+                qty = recipes[name].get(side, {}).get(good, 0)
+                if qty > 0:
+                    return self._cover(f, good, qty * fac.size_of(f), sell, hub)
+        return self._cover(f, good, QUANTITY_SCALE, "freight_goods" in f.economy, hub)
 
     def _hub(self, f: Facility) -> int | None:
         """施設の出発のマス（港がいくつもあればその全部）から一番近い拠点までの道のり。"""
@@ -326,18 +476,21 @@ class _Rates:
             d = self.routes.to_homes(here)
             if d is not None:
                 found.append((d, None))
+        rate_at = self._rate_on(good)
         left, total = qty, 0
         for d, amount in sorted(found, key=lambda p: p[0]):
             take = left if amount is None else min(left, amount)
-            total += take * self.rate(d)
+            total += take * rate_at(d)
             left -= take
             if left <= 0:
                 break
-        total += max(0, left) * self.rate(hub)
-        return total // qty
+        total += max(0, left) * rate_at(hub)
+        return total // qty if self.haul is None else round_money(total / qty + 0.5)
 
     def household(self) -> int:
         """住んでいるマスごとの、家計が買う財の一番近い売り手までの率の平均を、人口で平均する。"""
+        if self.haul is not None:
+            return self._household_by_goods()
         sellers = {
             g: [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(g, [])]
             for g in sorted(self.trade.household)
@@ -358,6 +511,42 @@ class _Rates:
             total += tile.population * rate
         return total // people if people else 0
 
+    def _household_by_goods(self) -> GoodsRate:
+        """重さで数えるときの家計の率: 財ごと（LF-02）。整数として見た率は、前のターンに家計が買った
+        額で平均する。家計の率を借りる買い物（公共事業の資材・運送業の車と燃料・土木業者の重機・
+        海運業の燃料）の財は、要るときに同じ数え方で足す。"""
+        goods = {
+            g: self._home(g) for g in sorted(self.trade.household) if self.trade.sellers.get(g)
+        }
+        bought = self.island.economy.bought_history
+        spent = {g: (bought.get(g) or [0])[-1] * self.prices.get(g, 0) for g in goods}
+        if not any(spent.values()):  # 建国のターンなど、買った記録がない
+            spent = dict.fromkeys(goods, 1)
+        whole = sum(spent.values())
+        mean = sum(goods[g] * spent[g] for g in goods) // whole if whole else 0
+        return GoodsRate(mean, goods, self._home)
+
+    def _home(self, good: str) -> int:
+        """家計が財 good を買うときの率: 住んでいるマスごとに一番近い売り手（いなければ拠点）まで
+        運ぶ率を、人口で平均する。"""
+        if self.slope(good) <= 0:
+            return 0
+        rate_at = self._rate_on(good)
+        paths = [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(good, [])]
+        size = self.routes.size
+        people = 0
+        total = 0.0
+        for tile in self.island.tiles:
+            if tile.population <= 0:
+                continue
+            index = tile.y * size + tile.x
+            near = [p[index] for p in paths if p[index] >= 0]
+            people += tile.population
+            total += tile.population * rate_at(
+                min(near) if near else self.hub.get((tile.x, tile.y))
+            )
+        return round_money(total / people + 0.5) if people else 0
+
 
 def payroll(island: IslandState, config: GameConfig) -> int:
     """運送業が賃金に充てる額: 運賃の収入（割り増しの分を除く）× freight.labor_share。
@@ -375,7 +564,15 @@ def payroll(island: IslandState, config: GameConfig) -> int:
 
 
 def _surcharged(island: IslandState, rate: int) -> int:
-    return rate * island.economy.freight.get("surcharge", BASIS) // BASIS
+    """率の上限を掛けた後の率に、運送業の人手が足りない分の割り増しを掛ける（LF-05）。施設と家計の
+    率はみなここを通る。
+
+    上限の前に掛けると、上限で止まった荷は割り増しを受け取っていないのに payroll が割り戻し、人手が
+    足りないときほど求人が減る。"""
+    surcharge = island.economy.freight.get("surcharge", BASIS)
+    if isinstance(rate, GoodsRate):
+        return rate.times(surcharge)
+    return rate * surcharge // BASIS
 
 
 def compute(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict[int, int], int]:
@@ -431,6 +628,24 @@ def facility_rates(island: IslandState, defs: Defs, config: GameConfig) -> dict[
         island.scratch["freight_rates"] = cached
         island.scratch["freight_household"] = household
     return cached
+
+
+def keep_household(island: IslandState, rate: int) -> None:
+    """家計の率を残す。次のターンの、市場の段より前の見積もり（公共事業の資材と食費）に使う。"""
+    freight = island.economy.freight
+    freight["household"] = int(rate)
+    if isinstance(rate, GoodsRate):
+        # 写しではなく同じ表を置く（この後の注文で数え足した財も、次のターンの見積もりに要る）
+        freight["household_goods"] = rate.goods
+    else:
+        freight.pop("household_goods", None)
+
+
+def last_household(island: IslandState, good: str) -> int:
+    """keep_household で残した家計の率のうち、財 good の代金に掛ける率（買ったことのない財は、
+    家計の買い物の平均の率）。"""
+    freight = island.economy.freight
+    return freight.get("household_goods", {}).get(good, freight.get("household", 0))
 
 
 def forget(island: IslandState) -> None:

@@ -34,12 +34,17 @@ export function drawsBars(overlay, mode) {
   return Boolean(overlay?.height) && mode === BARS;
 }
 
-/** 凡例: 重ね表示の説明に、棒のときは高さの物差しを添える。 */
-export function overlayLegend(overlay, mode) {
+/** 重ね表示の文。地図のデータで変わる文（運賃の単位）は、地図を受け取る関数で書いてある。 */
+function textOf(text, map) {
+  return (typeof text === "function" ? text(map) : text) || "";
+}
+
+/** 凡例: 重ね表示の説明に、棒のときは高さの物差しを添える。map は地図のデータ（まだ無ければ省く）。 */
+export function overlayLegend(overlay, mode, map) {
   if (!overlay) return "";
-  const parts = [overlay.legend || ""];
+  const parts = [textOf(overlay.legend, map)];
   if (mode === BARS) {
-    parts.push(overlay.height ? overlay.scale || "" : "量のない表示なので、棒にせず塗り分けで示します。");
+    parts.push(overlay.height ? textOf(overlay.scale, map) : "量のない表示なので、棒にせず塗り分けで示します。");
   }
   // 塗り分けで建物を染める重ね表示（C6）
   if (overlay.building && !drawsBars(overlay, mode)) parts.push(buildingNote());

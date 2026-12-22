@@ -83,6 +83,16 @@ test("凡例: 棒のときは高さの物差しを添え、塗り分けのとき
   assert.equal(overlayLegend(null, BARS), "");
 });
 
+test("運賃: 重さで数えるとき（freight_unit が ton）は 1 トンの運賃で、上限がなく、行けないマスは塗らない", () => {
+  const map = { size: 2, freight: [0, 500, 2000, null], freight_max: null, freight_unit: "ton" };
+  close(byId.freight.height(map, 2), 1);
+  close(byId.freight.height(map, 1), 0.25);
+  assert.equal(byId.freight.height(map, 3), null);
+  assert.equal(byId.freight.color(map, 3), null);
+  assert.match(overlayLegend(byId.freight, BARS, map), /荷 1 トンを拠点.*棒の高さは運賃に比例/);
+  assert.doesNotMatch(overlayLegend(byId.freight, BARS, map), /運賃の率/);
+});
+
 test("棒は奥から手前へ（x + y の小さい順に）並べ、値のないマスは飛ばす", () => {
   const n = 3;
   const map = { size: n, population: [9, 4, 1, 0, 9, 9, 9, 9, 9] };
