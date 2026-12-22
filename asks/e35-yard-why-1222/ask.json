@@ -1,0 +1,1216 @@
+{
+ "name": "e35-yard-why-1222",
+ "commit": "40a494c995f11f137a823e269a6b3d95eb9672e6",
+ "pool": "any",
+ "files": [
+  "yard_why.py",
+  "e35_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [
+  "e35.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35w-all15-full-plan-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-all15-full-plan-s1.json",
+    "e35w-all15-full-plan-s1.e35e.json",
+    "e35w-all15-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-plan-s1",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-none15-full-plan-s1.json",
+    "e35w-none15-full-plan-s1.e35e.json",
+    "e35w-none15-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-plan-s1",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-nospare-full-plan-s1.json",
+    "e35w-nospare-full-plan-s1.e35e.json",
+    "e35w-nospare-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-plan-s1",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-freeyard-full-plan-s1.json",
+    "e35w-freeyard-full-plan-s1.e35e.json",
+    "e35w-freeyard-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-plan-s1",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-freefurn-full-plan-s1.json",
+    "e35w-freefurn-full-plan-s1.e35e.json",
+    "e35w-freefurn-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-plan-s1",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-nohook-full-plan-s1.json",
+    "e35w-nohook-full-plan-s1.e35e.json",
+    "e35w-nohook-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-plan-s1",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-plan-s1.json",
+    "e35w-nosmallclose-full-plan-s1.e35e.json",
+    "e35w-nosmallclose-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-plan-s1",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-plan-s1"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-plan-s1.json",
+    "e35w-none15nofx-full-plan-s1.e35e.json",
+    "e35w-none15nofx-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-all15-full-plan-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-all15-full-plan-s2.json",
+    "e35w-all15-full-plan-s2.e35e.json",
+    "e35w-all15-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-plan-s2",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-none15-full-plan-s2.json",
+    "e35w-none15-full-plan-s2.e35e.json",
+    "e35w-none15-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-plan-s2",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-nospare-full-plan-s2.json",
+    "e35w-nospare-full-plan-s2.e35e.json",
+    "e35w-nospare-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-plan-s2",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-freeyard-full-plan-s2.json",
+    "e35w-freeyard-full-plan-s2.e35e.json",
+    "e35w-freeyard-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-plan-s2",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-freefurn-full-plan-s2.json",
+    "e35w-freefurn-full-plan-s2.e35e.json",
+    "e35w-freefurn-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-plan-s2",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-nohook-full-plan-s2.json",
+    "e35w-nohook-full-plan-s2.e35e.json",
+    "e35w-nohook-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-plan-s2",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-plan-s2.json",
+    "e35w-nosmallclose-full-plan-s2.e35e.json",
+    "e35w-nosmallclose-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-plan-s2",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-plan-s2"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-plan-s2.json",
+    "e35w-none15nofx-full-plan-s2.e35e.json",
+    "e35w-none15nofx-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-all15-full-plan-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-all15-full-plan-s3.json",
+    "e35w-all15-full-plan-s3.e35e.json",
+    "e35w-all15-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-plan-s3",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-none15-full-plan-s3.json",
+    "e35w-none15-full-plan-s3.e35e.json",
+    "e35w-none15-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-plan-s3",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-nospare-full-plan-s3.json",
+    "e35w-nospare-full-plan-s3.e35e.json",
+    "e35w-nospare-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-plan-s3",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-freeyard-full-plan-s3.json",
+    "e35w-freeyard-full-plan-s3.e35e.json",
+    "e35w-freeyard-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-plan-s3",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-freefurn-full-plan-s3.json",
+    "e35w-freefurn-full-plan-s3.e35e.json",
+    "e35w-freefurn-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-plan-s3",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-nohook-full-plan-s3.json",
+    "e35w-nohook-full-plan-s3.e35e.json",
+    "e35w-nohook-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-plan-s3",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-plan-s3.json",
+    "e35w-nosmallclose-full-plan-s3.e35e.json",
+    "e35w-nosmallclose-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-plan-s3",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-plan-s3"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-plan-s3.json",
+    "e35w-none15nofx-full-plan-s3.e35e.json",
+    "e35w-none15nofx-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-all15-full-plan-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-all15-full-plan-s4.json",
+    "e35w-all15-full-plan-s4.e35e.json",
+    "e35w-all15-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-plan-s4",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-none15-full-plan-s4.json",
+    "e35w-none15-full-plan-s4.e35e.json",
+    "e35w-none15-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-plan-s4",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-nospare-full-plan-s4.json",
+    "e35w-nospare-full-plan-s4.e35e.json",
+    "e35w-nospare-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-plan-s4",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-freeyard-full-plan-s4.json",
+    "e35w-freeyard-full-plan-s4.e35e.json",
+    "e35w-freeyard-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-plan-s4",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-freefurn-full-plan-s4.json",
+    "e35w-freefurn-full-plan-s4.e35e.json",
+    "e35w-freefurn-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-plan-s4",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-nohook-full-plan-s4.json",
+    "e35w-nohook-full-plan-s4.e35e.json",
+    "e35w-nohook-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-plan-s4",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-plan-s4.json",
+    "e35w-nosmallclose-full-plan-s4.e35e.json",
+    "e35w-nosmallclose-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-plan-s4",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-plan-s4"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-plan-s4.json",
+    "e35w-none15nofx-full-plan-s4.e35e.json",
+    "e35w-none15nofx-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-all15-full-open-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-open-s1"
+   ],
+   "summary": [
+    "e35w-all15-full-open-s1.json",
+    "e35w-all15-full-open-s1.e35e.json",
+    "e35w-all15-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-open-s1",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-open-s1"
+   ],
+   "summary": [
+    "e35w-none15-full-open-s1.json",
+    "e35w-none15-full-open-s1.e35e.json",
+    "e35w-none15-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-open-s1",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-open-s1"
+   ],
+   "summary": [
+    "e35w-nospare-full-open-s1.json",
+    "e35w-nospare-full-open-s1.e35e.json",
+    "e35w-nospare-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-open-s1",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-open-s1"
+   ],
+   "summary": [
+    "e35w-freeyard-full-open-s1.json",
+    "e35w-freeyard-full-open-s1.e35e.json",
+    "e35w-freeyard-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-open-s1",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-open-s1"
+   ],
+   "summary": [
+    "e35w-freefurn-full-open-s1.json",
+    "e35w-freefurn-full-open-s1.e35e.json",
+    "e35w-freefurn-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-open-s1",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-open-s1"
+   ],
+   "summary": [
+    "e35w-nohook-full-open-s1.json",
+    "e35w-nohook-full-open-s1.e35e.json",
+    "e35w-nohook-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-open-s1",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-open-s1"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-open-s1.json",
+    "e35w-nosmallclose-full-open-s1.e35e.json",
+    "e35w-nosmallclose-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-open-s1",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-open-s1"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-open-s1.json",
+    "e35w-none15nofx-full-open-s1.e35e.json",
+    "e35w-none15nofx-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-all15-full-open-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-all15-full-open-s2"
+   ],
+   "summary": [
+    "e35w-all15-full-open-s2.json",
+    "e35w-all15-full-open-s2.e35e.json",
+    "e35w-all15-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15-full-open-s2",
+   "args": [
+    "--off",
+    "all",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15-full-open-s2"
+   ],
+   "summary": [
+    "e35w-none15-full-open-s2.json",
+    "e35w-none15-full-open-s2.e35e.json",
+    "e35w-none15-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nospare-full-open-s2",
+   "args": [
+    "--off",
+    "firms.entry_spare",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nospare-full-open-s2"
+   ],
+   "summary": [
+    "e35w-nospare-full-open-s2.json",
+    "e35w-nospare-full-open-s2.e35e.json",
+    "e35w-nospare-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freeyard-full-open-s2",
+   "args": [
+    "--free",
+    "yard",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freeyard-full-open-s2"
+   ],
+   "summary": [
+    "e35w-freeyard-full-open-s2.json",
+    "e35w-freeyard-full-open-s2.e35e.json",
+    "e35w-freeyard-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-freefurn-full-open-s2",
+   "args": [
+    "--free",
+    "furnace",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-freefurn-full-open-s2"
+   ],
+   "summary": [
+    "e35w-freefurn-full-open-s2.json",
+    "e35w-freefurn-full-open-s2.e35e.json",
+    "e35w-freefurn-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nohook-full-open-s2",
+   "args": [
+    "--off",
+    "firms.grid_hookup",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nohook-full-open-s2"
+   ],
+   "summary": [
+    "e35w-nohook-full-open-s2.json",
+    "e35w-nohook-full-open-s2.e35e.json",
+    "e35w-nohook-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nosmallclose-full-open-s2",
+   "args": [
+    "--off",
+    "firms.small_entry.enabled,firms.closing_repay.enabled",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nosmallclose-full-open-s2"
+   ],
+   "summary": [
+    "e35w-nosmallclose-full-open-s2.json",
+    "e35w-nosmallclose-full-open-s2.e35e.json",
+    "e35w-nosmallclose-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-none15nofx-full-open-s2",
+   "args": [
+    "--off",
+    "all",
+    "--fx",
+    "off",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-none15nofx-full-open-s2"
+   ],
+   "summary": [
+    "e35w-none15nofx-full-open-s2.json",
+    "e35w-none15nofx-full-open-s2.e35e.json",
+    "e35w-none15nofx-full-open-s2.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
