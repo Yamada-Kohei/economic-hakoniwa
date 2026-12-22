@@ -56,16 +56,25 @@ WEIGHTS = "freight_weights"  # island.scratch: マスごとの重さ（整備度
 
 
 def _weights(island: IslandState, defs: Defs) -> bytes:
-    """マスごとの重さ（0 は海。陸は 1〜10 で、10 が道のない陸のマス）。
+    """マスごとの重さ（0 は海。陸は 1〜10 で、10 が道のない陸のマス。浅瀬の埋め立ての現場も 10）。
 
     ターンの中では、整備度が変わるまで island.scratch に置いて使い回す（forget と forget_paths）。
     """
     cached = island.scratch.get(WEIGHTS)
     if cached is None:
         land = {name for name in defs.terrain if fac.is_land(defs, name)}
+        # 陸でないマスに置かれた施設（埋め立ての現場。W-293）は、道のない陸のマスと同じ 10。資材は
+        # 陸続きに運び込むので、海（0）にすると現場へも現場からも道が無く、運賃がいつも上限になって
+        # いた（ネオンの見直し #9629）。ほかの施設は陸にしか建たないので、重みは変わらない
+        sites = {
+            (f.x, f.y)
+            for f in island.facilities
+            if fac.on_map(f) and island.tile(f.x, f.y).terrain not in land
+        }
         # インフラのない陸のマスは path_weight を呼ばずに 10（道のない陸のマス）
         cached = island.scratch[WEIGHTS] = bytes(
-            (infra.path_weight(defs, t) if t.infra else 10) if t.terrain in land else 0
+            ((infra.path_weight(defs, t) if t.infra else 10) if t.terrain in land else 0)
+            or (10 if (t.x, t.y) in sites else 0)
             for t in island.tiles
         )
     return cached

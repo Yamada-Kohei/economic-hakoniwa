@@ -53,7 +53,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade import currency_labels
-from hakoniwa_core.units import BASIS, from_milli, money_of
+from hakoniwa_core.units import BASIS, from_milli, money_of, quantity_text
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
 from server.letters.services import LETTER_LOG
@@ -377,6 +377,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
 
         info["crowded"] = max(0, population - fac.housing_capacity(defs, f))
         info["relocate"] = relocation.allowed(full, defs)
+        # 補償つきの立ち退き（W-287）: 人の住む町を壊すのに立ち退きの命令が要るか（切り替えが入）
+        from hakoniwa_core.modules.population import eviction
+
+        info["evict"] = eviction.needs_eviction(full, defs, config, pos)
         levels = defs.settlement_levels()
         if levels.index(level) + 1 < len(levels):
             following = levels[levels.index(level) + 1]
@@ -749,8 +753,8 @@ def housing_work_why(island: IslandState, f: Facility, work: dict[str, Any] | No
         return "、".join(parts)
     lang = defs_lang(defs)
     have = "・".join(
-        f"{defs.name('goods', g, lang)} {amount(min(stock.total(held, g), q), g):g}/"
-        f"{amount(q, g):g} {defs.unit_name(g, lang)}"
+        f"{defs.name('goods', g, lang)} {quantity_text(amount(min(stock.total(held, g), q), g))}/"
+        f"{quantity_text(amount(q, g))} {defs.unit_name(g, lang)}"
         for g, q in sorted(want.items())
     )
     budget = (island.policy.budget or {}).get(pub.HOUSING, 0) // TURNS_PER_YEAR
@@ -1244,16 +1248,16 @@ STATUS_HINTS = {
     ),
     "power": (
         gettext_lazy(
-            "「施設の建設」で発電所を増やし、「送電線の敷設」でつなげられます。"
+            "「施設の建設」で発電所を増やし、「インフラの工事」の送電線でつなげられます。"
             "発電所の原料も確かめてください。"
         )
     ),
-    "no_grid": gettext_lazy("「送電線の敷設」で発電所と施設をつなげられます。"),
+    "no_grid": gettext_lazy("「インフラの工事」の送電線で発電所と施設をつなげられます。"),
     "halted": gettext_lazy("停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"),
     "riot": gettext_lazy(
         "「予算の変更」で治安費を見直し、食料や失業などの不満の原因を減らせます。"
     ),
-    "no_demand": gettext_lazy("「送電線の敷設」で電力を使う町や施設につなげられます。"),
+    "no_demand": gettext_lazy("「インフラの工事」の送電線で電力を使う町や施設につなげられます。"),
     "input_price_power": (
         gettext_lazy(
             "電気料金が高く、払うと赤字になるので電力を買っていません。電力の「値段の上限（公共料金など）の"
@@ -1381,6 +1385,7 @@ ORDER_UNITS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "bid_tender": ("good", (), ("price",)),
     "set_export_subsidy": ("good", (), ("amount",)),
     "set_import_quota": ("good", ("quantity",), ()),
+    "set_export_cap": ("good", ("quantity",), ()),  # 輸出の上限（W-348）
     "send_aid": ("good", ("quantity",), ()),
     "bloc_settings": ("fixed_good", (), ("fixed_price",)),
     "set_official_price": ("good", (), ("price",)),
@@ -1708,7 +1713,8 @@ def describe_order(
             name=name, goods_name=defs.name("goods", good, defs_lang(defs)), action=action
         )
         if payload.get("kind") != "stop":
-            text += f" {payload.get('quantity', 0):g} {defs.unit_name(good, defs_lang(defs))}"
+            amount = exact_number_text(payload.get("quantity", 0))
+            text += f" {amount} {defs.unit_name(good, defs_lang(defs))}"
             if payload.get("limit"):
                 text += gettext("（指値 {limit}）").format(limit=f"{payload['limit']:,}")
             if payload.get("release"):
@@ -1719,11 +1725,8 @@ def describe_order(
     if kind == "warehouse_trade":
         good = payload.get("good", "")
         side = message("side_" + payload.get("side", ""))
-        qty = (
-            f"{payload.get('quantity', 0):g} {defs.unit_name(good, defs_lang(defs))}"
-            if good in defs.goods
-            else ""
-        )
+        amount = exact_number_text(payload.get("quantity", 0))
+        qty = f"{amount} {defs.unit_name(good, defs_lang(defs))}" if good in defs.goods else ""
         limit = (
             gettext("（指値 {limit}）").format(limit=f"{payload['limit']:,}")
             if payload.get("limit")
@@ -1790,7 +1793,8 @@ def _describe_military(kind: str, payload: dict[str, Any], name: str) -> str:
         if payload.get("reserve"):
             defs = get_game().defs
             goods = gettext("・").join(
-                f"{defs.name('goods', g, defs_lang(defs)) if g in defs.goods else g} {q:g}"
+                f"{defs.name('goods', g, defs_lang(defs)) if g in defs.goods else g} "
+                f"{exact_number_text(q)}"
                 for g, q in payload["reserve"].items()
             )
             parts.append(gettext("備蓄の目標（トン）{goods}").format(goods=goods))
@@ -1839,7 +1843,7 @@ def clause_summary(c: dict[str, Any]) -> str:
             label=label,
             island_name=island_name(c.get("seller")),
             goods_name=goods_name,
-            quantity=f"{quantity:g}",
+            quantity=exact_number_text(quantity),
             unit=unit,
             price=f"{price:,}",
             currency=currency,
@@ -1937,7 +1941,7 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             name=name,
             partner=island_name(payload.get("partner")),
             goods_name=defs.name("goods", good, defs_lang(defs)),
-            quantity=f"{payload.get('quantity', 0):g}",
+            quantity=exact_number_text(payload.get("quantity", 0)),
             unit=unit,
             side=side,
             price=f"{payload.get('price', 0):,}",
@@ -1960,7 +1964,8 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
     if kind == "propose_contract_change":
         parts = []
         if payload.get("quantity") is not None:
-            parts.append(gettext("量 {quantity}").format(quantity=f"{payload['quantity']:g}"))
+            quantity = exact_number_text(payload["quantity"])
+            parts.append(gettext("量 {quantity}").format(quantity=quantity))
         if payload.get("price") is not None:
             parts.append(gettext("値段 {price}").format(price=f"{payload['price']:,}"))
         if payload.get("indefinite"):
@@ -2012,7 +2017,7 @@ def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
     ).format(
         name=name,
         good=defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good,
-        quantity=f"{payload.get('quantity', 0):g}",
+        quantity=exact_number_text(payload.get("quantity", 0)),
         unit=unit,
         turns=payload.get("turns", 0),
         cap=f"{payload.get('cap', 0):,}",
@@ -2044,11 +2049,14 @@ def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
         return gettext("{name}: {good_name} 1{unit}あたり {amount}").format(
             name=name, good_name=good_name, unit=unit, amount=f"{amount:,}"
         )
-    if kind == "set_import_quota":
+    if kind in ("set_import_quota", "set_export_cap"):
         if "quantity" not in payload:
             return gettext("{name}をやめる: {good_name}").format(name=name, good_name=good_name)
+        if kind == "set_export_cap" and not payload["quantity"]:
+            return gettext("{name}: {good_name} 輸出しない").format(name=name, good_name=good_name)
+        quantity = exact_number_text(payload["quantity"])
         return gettext("{name}: {good_name} 1ターン {quantity} {unit}まで").format(
-            name=name, good_name=good_name, quantity=f"{payload['quantity']:g}", unit=unit
+            name=name, good_name=good_name, quantity=quantity, unit=unit
         )
     if kind == "set_ship_lending":
         return f"{name}: " + (gettext("貸す") if payload.get("lend") else gettext("貸さない"))
@@ -2067,7 +2075,7 @@ def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
                 name=name,
                 partner=partner,
                 good_name=good_name,
-                quantity=f"{payload.get('quantity', 0):g}",
+                quantity=exact_number_text(payload.get("quantity", 0)),
                 unit=unit,
                 turns=payload.get("turns", 0),
             )
@@ -2184,7 +2192,8 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
             label = defs.name("goods", good, defs_lang(defs)) if good in defs.goods else good
             qty = entry.get("quantity", 0)
             unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
-            rows.append(f"{label} {gettext('輸出しない') if not qty else f'{qty:,} {unit}'}")
+            amount = f"{exact_number_text(qty)} {unit}"
+            rows.append(f"{label} {gettext('輸出しない') if not qty else amount}")
         return f"{name}: " + ("、".join(rows) or gettext("名指しをやめる（全部の財を自動で選ぶ）"))
     return ""
 
@@ -2804,6 +2813,38 @@ def summary(stats: dict[str, float], currency: str = "") -> list[dict[str, Any]]
 # 船の荷の重さ（freight_weight のトン）の統計の単位と、荷 1 トンあたりのお金の統計（W-30）
 WEIGHT_UNIT = gettext_lazy(" トン")
 WEIGHT_PRICE_STATS = ("freight.ship_rate",)
+# 量と数の統計の単位（W-343・UI-116）: 財の量（good:<財>）とこの単位の統計は quantity_text で
+# 書く（10 以上は整数で三桁区切り、10 未満は小数第 1 位まで。四捨五入で 0 になる小さな量だけ有効数字
+# 2 桁）。幸福度や政情のような点数（単位なし）は今までどおり小数第 1 位まで
+QUANTITY_UNITS = (
+    WEIGHT_UNIT,
+    gettext_lazy("人"),
+    gettext_lazy(" 台"),
+    gettext_lazy(" 隻"),
+    gettext_lazy(" 株"),
+    gettext_lazy(" マス"),
+    "㎡",
+)
+
+
+def exact_number_text(value: Any) -> str:
+    """命令に書いた量のように、書いたとおりの数の書き方（W-343・UI-116）: 三桁区切りを付け、
+    小数は書いた桁まで出す（:g のように有効数字で丸めたり 1e+06 と書いたりしない。小数第 6 位までに
+    丸め、それで 0 になる小さな数は 0）。数でない物（真偽値を含む）と無限大・非数はそのまま文字に
+    する。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    if not math.isfinite(value):
+        return str(value)
+    if isinstance(value, int) or float(value).is_integer():
+        return f"{int(value):,}"
+    text = f"{value:,.6f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-", "-0") else text
+
+
+def is_quantity_unit(unit: str) -> bool:
+    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・㎡）。"""
+    return str(unit).startswith("good:") or any(unit == u for u in QUANTITY_UNITS)
 
 
 def tons(milli: int) -> float:
@@ -2849,6 +2890,7 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
     レート）・good:<財>（その単位）か、数の後ろに付ける文字。
     """
     value = stat_value(key, value, unit)
+    quantity = is_quantity_unit(unit)
     if unit.startswith("good:"):
         unit = " " + get_game().defs.unit_name(
             unit.removeprefix("good:"), defs_lang(get_game().defs)
@@ -2877,6 +2919,8 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
         if value < 1 and text == "100%":  # 99.9% を 100% と出さない（食料充足率。Codex の試し遊び）
             return f"{math.floor(value * 1000) / 10:.1f}%"
         return text
+    if quantity:  # 量と数（W-343）
+        return f"{quantity_text(value)}{unit}"
     if isinstance(value, float) and not value.is_integer():
         return f"{value:,.1f}{unit}"
     return f"{int(value):,}{unit}"

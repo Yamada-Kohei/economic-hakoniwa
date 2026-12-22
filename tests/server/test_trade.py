@@ -4,6 +4,10 @@
 
 from __future__ import annotations
 
+import copy
+import dataclasses
+from types import SimpleNamespace
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.test import override_settings
@@ -169,8 +173,9 @@ def test_trade_api_for_owner(client, world):
     bloc = data["blocs"][0]
     assert bloc["is_rep"] is False and bloc["rep_inactive"] is False
     assert bloc["rate"] > 0 and bloc["applicants"] == [] and bloc["leaving"] is False
-    coal = next(g for g in bloc["goods"] if g["good"] == "coal")
-    assert {"price", "price_own", "home_price", "gap"} <= set(coal)
+    # 圏の値段の行（値段のつくのは、どこかの加盟国に買い手のいる財だけ。FX-101）
+    assert bloc["goods"] and len(bloc["goods"]) == len({g["good"] for g in bloc["goods"]})
+    assert all({"price", "price_own", "home_price", "gap"} <= set(g) for g in bloc["goods"])
     assert data["other_blocs"] == []
 
     # 2つ目の島からの申し込み: こちらは買う側で、受けられる
@@ -353,6 +358,28 @@ def test_an_unowned_representative_can_be_taken_over_with_the_switch(client, wor
     assert bloc["is_rep"] is True and bloc["can_take_over"] is False
 
 
+def test_single_player_turns_the_unowned_take_over_off(monkeypatch):
+    """一人用（設定 HAKONIWA_CARETAKER_UNOWNED が切。持ち主のいない島に印を付けない）では、
+    サーバーが切り替え trade.bloc_take_over_unowned を切にする（FX-13。入のままだと断るわけの文が
+    NPC ユーザーの国と合わない。ネオンの見直し #9657）。公開の世界（設定が入）では game.yaml の
+    まま。"""
+    from server import game as server_game
+
+    base = get_game().config
+
+    def load(*_args):
+        raw = copy.deepcopy(base.raw)
+        raw["trade"]["bloc_take_over_unowned"] = True
+        return SimpleNamespace(config=dataclasses.replace(base, raw=raw))
+
+    monkeypatch.setattr(server_game, "load_game", load)
+    monkeypatch.setattr(server_game, "world_scale", lambda: None)
+    build = server_game.get_game.__wrapped__  # 覚えておいた物でなく、組み立て直す
+    with override_settings(HAKONIWA_CARETAKER_UNOWNED=False):
+        assert build().config.get("trade.bloc_take_over_unowned") is False
+    assert build().config.get("trade.bloc_take_over_unowned") is True
+
+
 # --- 為替 ---------------------------------------------------------------------------------
 
 
@@ -457,6 +484,7 @@ def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world)
     """輸入の注文をいくつもの圏に分ける財（FX-108）は、商社の表（画面・JSON API・MCP で同じ中身）
     に、圏ごとの狙う量を出す。1 つの圏で足りる財は、今までどおり圏の名前だけ。"""
     from hakoniwa_core.trade import KEY, traders
+    from server.web.templatetags.display_tags import qty
 
     own, _, _ = _trading_world(client)
     w = m.World.objects.get()
@@ -481,7 +509,7 @@ def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world)
     assert parts[1]["target"] == 3 * parts[0]["target"]
     assert goods["wood"]["sources"] == [] and goods["wood"]["bloc_name"] == "北の圏"
     html = client.get(f"/islands/{own.id}/trade/fleet/").content.decode()
-    shown = [f"{p['bloc_name']} {p['target']}" for p in parts]
+    shown = [f"{p['bloc_name']} {qty(p['target'])}" for p in parts]
     assert "<br>".join(shown) in html
 
 

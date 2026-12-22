@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static %}
+{% extends "base.html" %}{% load i18n static display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% if mine %}<script type="module" src="{% static 'js/country/flag_maker.js' %}"></script>{% endif %}
@@ -25,7 +25,7 @@
         <tr><th scope="row">{% translate "首都" %}</th><td>{{ c.head.capital|default:"—" }}</td></tr>
         <tr><th scope="row">{% translate "通貨" %}</th><td>{{ c.head.currency|default:"—" }}{% if c.head.currency_symbol %}（{{ c.head.currency_symbol }}）{% endif %}</td></tr>
         <tr><th scope="row">{% translate "体制" %}</th><td>{% for axis, name in c.head.regime.items %}{{ name }}{% if not forloop.last %} ・ {% endif %}{% endfor %}</td></tr>
-        {% if c.head.population is not None %}<tr><th scope="row">{% translate "人口" %}</th><td>{{ c.head.population|floatformat:0 }}{% translate "人" %}</td></tr>{% endif %}
+        {% if c.head.population is not None %}<tr><th scope="row">{% translate "人口" %}</th><td>{{ c.head.population|qty }}{% translate "人" %}</td></tr>{% endif %}
         <tr><th scope="row">{% translate "建国" %}</th><td>{{ c.era.founded }}</td></tr>
         <tr><th scope="row">{% translate "いま" %}</th><td>{{ c.era.now }}（{{ c.era.kind_name }}）</td></tr>
       </tbody>
