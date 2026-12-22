@@ -297,6 +297,7 @@ def update_owners_cap(island: IslandState, defs: Defs, config: GameConfig, popul
 def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int) -> int:
     """persons 人の1ターンの食べ物を、前のターンの値段でいちばん安く買う額（消費税と家計の運賃を
     含む）。値段のない島では 0。"""
+    from hakoniwa_core.economy import freight as freight_rates
     from hakoniwa_core.economy import plan as planning
     from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_milli
 
@@ -304,7 +305,6 @@ def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int)
         return 0
     need = to_milli(persons * config.get("population.food_per_person"))
     prices = island.economy.prices
-    rate = island.economy.freight.get("household", 0)
     best = 0
     for good, gdef in sorted(defs.goods.items()):
         if "food" not in gdef or prices.get(good, 0) <= 0:
@@ -312,6 +312,7 @@ def food_cost(island: IslandState, defs: Defs, config: GameConfig, persons: int)
         qty = -(-need * QUANTITY_SCALE // to_milli(gdef["food"]["nutrition"]))
         # 計画経済の島は家計が払う小売の値段で（PL-60。ほかの島は消費税の率）
         tax = planning.rate_of(island, config, good)
+        rate = freight_rates.last_household(island, good)
         amount = money_of(prices[good], qty) * (BASIS + rate + tax) // BASIS
         if best == 0 or amount < best:
             best = amount
