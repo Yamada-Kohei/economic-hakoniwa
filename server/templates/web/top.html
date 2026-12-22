@@ -1,4 +1,6 @@
 {% extends "base.html" %}{% load i18n static calendar_tags %}
+{# 検索結果の見出しになる題名。名前だけだと何のページか分からないので、何のゲームかを添える（UI-113） #}
+{% block title %}{% translate "経済版箱庭諸国" %} - {% translate "島を育てて国を運営する無料ブラウザゲーム" %}{% endblock %}
 {% block head_extra %}<script type="application/ld+json">{{ site_jsonld|safe }}</script>{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/top.css' %}">
