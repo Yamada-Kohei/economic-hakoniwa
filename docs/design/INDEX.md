@@ -37,7 +37,7 @@
 | OV-25 | 財の量の単位（トン・m³・台・MWh など）は定義データに持ち、画面では「資源」と呼ぶ | 仮（仮の決まりの表あり） | （未確認） |
 | OV-26 | ベータ版は家に置く専用の機械 1 台で動かし（10-25 に VPS から変更）、世界を複数動か… | 決定 | （未確認） |
 | OV-28 | 更新が走っている間は、命令の列の書き換えを受け付けない（409 | 決定 | tests/server/test_turns.py |
-| OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項… | 決定 | tests/server/test_bad_input.py |
+| OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項… | 決定 | tests/core/test_orders.py、tests/server/test_bad_input.py |
 | OV-27 | 登録は誰でもできる | 決定 | tests/server/test_web.py |
 | OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `ord`… | 決定 | tests/server/test_help_start.py、tests/server/test_order_queue.py |
 
@@ -662,7 +662,7 @@
 | PL-55 | 書き込みの歯止め（いいね・通報にも同じ待ち）: 登録してから `HAKONIWA_BOARD_N`… | 決定（W-147） | tests/server/test_board.py |
 | PL-56 | 休止中の島とも、停戦と、休止中の島が賠償を払わず捕虜を返す講和は結べる | 決定（W-96） | tests/core/test_diplomacy.py |
 | PL-57 | 計画経済の島の国営施設は人を抱える（W-198）: 操業目標が下がっても、前のターンに働いていた… | 決定 | tests/core/test_recession_round2.py |
-| PL-58 | 管理画面で島を消すと、その島の終わっていない戦争と条約は次のターンの外交の段で終わる（戦争は ``… | 決定（2026-11-04 W-88） | tests/core/test_diplomacy.py、tests/core/test_military_war.py、tests/server/test_diplomacy.py |
+| PL-58 | 島の行がなくなると、その島の終わっていない戦争と条約は次のターンの外交の段で終わる（2026-1… | 決定（2026-11-04 W-88） | tests/core/test_diplomacy.py、tests/core/test_military_war.py、tests/server/test_diplomacy.py |
 | PL-59 | 人員計画（2026-11-10 | 決定（2026-11-10 | tests/core/test_staff_plan.py |
 | PL-60 | 二重の値段（2026-11-12、W-231 | 決定（2026-11-12 | tests/core/test_phase3_4.py |
 | PL-62 | 輸出の計画（2026-11-13、計画経済の電気不足の案 3）: 国が、外貨を使う順の 1 段の… | 決定（2026-11-13、本人の表の 1-2・2-2・3-1 と B | tests/core/test_export_plan.py |

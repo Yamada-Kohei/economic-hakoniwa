@@ -259,7 +259,7 @@ set_labor_policy:
     minProperties: 1
     additionalProperties: false
     properties:
-      minimum_wage: {type: integer, minimum: 0}                     # 0 で決めない
+      minimum_wage: {type: integer, minimum: 0, maximum: 100000000}  # 0 で決めない
       unemployment_benefit: {type: number, minimum: 0, maximum: 100, description: "平均賃金に対する %"}
       dismissal: {enum: [weak, normal, strong]}                     # 解雇の決まり（LB-43）: 弱い・ふつう・強い
 
@@ -282,7 +282,7 @@ set_price_cap:
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で上限をなくす
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で上限をなくす
 
 set_warehouse_standing:
   admin_cost: 1
@@ -294,9 +294,9 @@ set_warehouse_standing:
     properties:
       good: {type: string}
       kind: {enum: [buy, sell, reserve, stop]}
-      quantity: {type: number, exclusiveMinimum: 0}
-      limit: {type: integer, minimum: 0}
-      release: {type: integer, minimum: 0}
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}
+      limit: {type: integer, minimum: 0, maximum: 1000000000000}
+      release: {type: integer, minimum: 0, maximum: 1000000000000}
       turns: {type: integer, minimum: 1}
 
 warehouse_trade:
@@ -310,8 +310,8 @@ warehouse_trade:
     properties:
       good: {type: string}
       side: {enum: [buy, sell]}
-      quantity: {type: number, exclusiveMinimum: 0}
-      limit: {type: integer, minimum: 0}  # 指値（買いは必ず。売りは 0 か書かなければ指値なし）
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}
+      limit: {type: integer, minimum: 0, maximum: 1000000000000}  # 指値（買いは必ず。売りは 0 か書かなければ指値なし）
 
 set_accounting:
   admin_cost: 1
@@ -553,7 +553,7 @@ bloc_settings:
       # フェーズ3-3: 圏内の関税をなくす決まり（true でなくす）と、圏内の固定価格（決済通貨。0 でやめる）
       no_tariff: {type: boolean}
       fixed_good: {type: string}
-      fixed_price: {type: integer, minimum: 0}
+      fixed_price: {type: integer, minimum: 0, maximum: 1000000000000}
 
 transfer_bloc:
   admin_cost: 1
@@ -585,8 +585,8 @@ propose_contract:
       partner: {type: integer, minimum: 1}  # 相手の島の番号
       side: {enum: [sell, buy]}             # こちらが売るか買うか
       good: {type: string}
-      quantity: {type: number, exclusiveMinimum: 0}  # 1ターンの量
-      price: {type: integer, minimum: 0}    # 1 単位の値段（契約の通貨）
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 1ターンの量
+      price: {type: integer, minimum: 0, maximum: 1000000000000}    # 1 単位の値段（契約の通貨）
       # 契約の通貨（その通貨の国の島の番号）。どちらかの国の通貨か、両国が入っている貿易圏の
       # 決済通貨（FX-112。設定 trade.contract_bloc_currency が入のとき）。省くとこちらの通貨
       currency: {type: integer, minimum: 1}
@@ -636,9 +636,9 @@ open_tender:
     additionalProperties: false
     properties:
       good: {type: string}
-      quantity: {type: number, exclusiveMinimum: 0}  # 1ターンの量
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 1ターンの量
       turns: {type: integer, minimum: 1, maximum: 600}  # 期間（無期限は選べない）
-      cap: {type: integer, minimum: 1}      # 上限の値段（1 単位。こちらの通貨で払う）
+      cap: {type: integer, minimum: 1, maximum: 1000000000000}      # 上限の値段（1 単位。こちらの通貨で払う）
       # 締め切り（何ターン後か。1〜trade.tender.max_open_turns）。締め切りのターンにいちばん安い札の国と結ぶ
       deadline: {type: integer, minimum: 1}
       # 届いた物の行き先（省くと market）: market は売り切れるまで島の市場の値段で売りに出す、
@@ -656,7 +656,7 @@ bid_tender:
       tender: {type: integer, minimum: 1}
       good: {type: string}                  # 入札の品目（入札と違えば断る。値段の単位を決める）
       # 1 単位の値段（出した国の通貨。上限 × trade.tender.floor の切り上げ〜上限）。省くと札を取り下げる
-      price: {type: integer, minimum: 1}
+      price: {type: integer, minimum: 1, maximum: 1000000000000}
 
 cancel_tender:
   admin_cost: 1
@@ -702,8 +702,8 @@ propose_contract_change:
     additionalProperties: false
     properties:
       contract: {type: integer, minimum: 1}
-      quantity: {type: number, exclusiveMinimum: 0}  # 1ターンの量
-      price: {type: integer, minimum: 0}             # 1 単位の値段（契約の通貨）
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 1ターンの量
+      price: {type: integer, minimum: 0, maximum: 1000000000000}             # 1 単位の値段（契約の通貨）
       turns: {type: integer, minimum: 1, maximum: 600}  # 効くターンから数え直す期間
       indefinite: {const: true}                     # 無期限に変える（turns とはどちらか一方）
       # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
@@ -740,7 +740,7 @@ set_export_subsidy:
     additionalProperties: false
     properties:
       good: {type: string}
-      amount: {type: integer, minimum: 0}  # 1 単位あたりの輸出補助（0 でやめる）
+      amount: {type: integer, minimum: 0, maximum: 1000000000000}  # 1 単位あたりの輸出補助（0 でやめる）
 
 set_import_quota:
   admin_cost: 1
@@ -750,7 +750,7 @@ set_import_quota:
     additionalProperties: false
     properties:
       good: {type: string}
-      quantity: {type: number, minimum: 0}  # 1ターンの輸入の上限（省くとやめる）
+      quantity: {type: number, minimum: 0, maximum: 1000000000}  # 1ターンの輸入の上限（省くとやめる）
 
 set_export_cap:
   admin_cost: 1
@@ -760,7 +760,7 @@ set_export_cap:
     additionalProperties: false
     properties:
       good: {type: string}
-      quantity: {type: number, minimum: 0}  # 1ターンの商社の輸出の上限（0 は輸出しない。省くとやめる。W-348）
+      quantity: {type: number, minimum: 0, maximum: 1000000000}  # 1ターンの商社の輸出の上限（0 は輸出しない。省くとやめる。W-348）
 
 set_embargo:
   admin_cost: 1
@@ -796,7 +796,7 @@ send_aid:
       currency: {type: integer, minimum: 1}
       # 物の援助: 財・1ターンの量・期間（値段 0 の片道の契約）
       good: {type: string}
-      quantity: {type: number, exclusiveMinimum: 0}
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}
       turns: {type: integer, minimum: 1, maximum: 600}
 
 set_capital_controls:
@@ -830,7 +830,7 @@ set_fx_peg:
     additionalProperties: false
     properties:
       currency: {type: integer, minimum: 1}
-      rate: {type: number, minimum: 0}  # 相手の通貨 1 が自国通貨でいくらか（0 でやめる）
+      rate: {type: number, minimum: 0, maximum: 1000000}  # 相手の通貨 1 が自国通貨でいくらか（0 でやめる）
 
 set_foreign_bonds:
   admin_cost: 1
@@ -932,7 +932,7 @@ set_official_price:                       # 公定価格の上書き（計画経
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で上書きをやめる（決まりどおりの見直しに戻す）
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で上書きをやめる（決まりどおりの見直しに戻す）
 
 review_official_prices:                   # 公定価格の改定（計画経済だけ。政治の決断）
   admin_cost: 2
@@ -968,7 +968,7 @@ set_retail_price:                         # 小売の値段の上書き（計画
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で上書きをやめる（据え置く財は据え置いた値段、ほかは卸 ×（1 ＋ 取引税の標準の率））
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で上書きをやめる（据え置く財は据え置いた値段、ほかは卸 ×（1 ＋ 取引税の標準の率））
 
 set_priority_industries:                  # 重点産業（計画経済だけ。planning.max_priority まで）
   admin_cost: 1
@@ -1017,7 +1017,7 @@ set_export_plan:                          # 輸出の計画（計画経済だけ
           additionalProperties: false
           properties:
             good: {type: string}
-            quantity: {type: number, minimum: 0}  # 1ターンの量。0 は輸出しない
+            quantity: {type: number, minimum: 0, maximum: 1000000000}  # 1ターンの量。0 は輸出しない
 
 set_price_floor:                          # 値段の下限（混合経済だけ。農産物の支えなど）
   admin_cost: 1
@@ -1027,7 +1027,7 @@ set_price_floor:                          # 値段の下限（混合経済だけ
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で下限をなくす
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で下限をなくす
 
 # --- 外交（フェーズ4-1。hakoniwa_core/modules/diplomacy） ----------------------------------------
 # 宣戦布告・条約の命令は、実行のとき外交の段に回し、島の番号の順に決める。宣戦布告・停戦・講和は、
@@ -1095,15 +1095,15 @@ propose_treaty:                           # 条約の提案（相手が署名す
             open: {type: boolean}                  # 貿易圏: だれでも入れる圏にする（既定 true）
             seller: {type: integer, minimum: 1}    # 契約: 売る国の島の番号
             good: {type: string}                   # 契約: 財
-            quantity: {type: number, exclusiveMinimum: 0}  # 契約: 1 ターンの量
-            price: {type: integer, minimum: 0}     # 契約: 1 単位の値段（契約の通貨）
+            quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 契約: 1 ターンの量
+            price: {type: integer, minimum: 0, maximum: 1000000000000}     # 契約: 1 単位の値段（契約の通貨）
             # 契約・援助: 通貨（どちらかの島の番号。省くと売る国・払う国の通貨）。契約は、両国が
             # 入っている貿易圏の決済通貨も選べる（FX-112。設定 trade.contract_bloc_currency が入のとき）
             currency: {type: integer, minimum: 1}
             turns: {type: integer, minimum: 1, maximum: 600}  # 契約: 期間
             delivery: {enum: [market, warehouse]}  # 契約: 届いた物の行き先（買う国の分。省くと market）
             pegger: {type: integer, minimum: 1}    # 固定相場: 相手の通貨に固定する国の島の番号
-            rate: {type: number, exclusiveMinimum: 0}  # 固定相場: 相手の通貨 1 が pegger の通貨でいくらか
+            rate: {type: number, exclusiveMinimum: 0, maximum: 1000000}  # 固定相場: 相手の通貨 1 が pegger の通貨でいくらか
             payer: {type: integer, minimum: 1}     # 援助: 送る国の島の番号
             amount: {type: integer, minimum: 1}    # 援助: 1 回の額
             period: {type: integer, minimum: 1, maximum: 12}   # 援助: 送る間隔（ターン。既定 1）
@@ -1163,7 +1163,7 @@ set_defense:                              # 国防費の年の額と分け方、
       annual: {type: integer, minimum: 0, description: "国防費の年の額（毎ターンその12分の1まで使う）"}
       personnel_share: {type: integer, minimum: 0, maximum: 100, description: "国防費のうち、兵の賃金と食べ物（defense_personnel）に回す %。残りは装備の買い入れと編成（defense_procurement）"}
       volunteer_wage: {type: number, minimum: 0, maximum: 500, description: "志願の兵の賃金（島の平均賃金に対する %）"}
-      reserve: {type: object, additionalProperties: false, description: "国の倉庫に備蓄しておく量（トン。国防費の装備の分で市場から買う）。外国へ送る補給の元", properties: {food: {type: number, minimum: 0}, ammunition: {type: number, minimum: 0}, fuel: {type: number, minimum: 0}}}
+      reserve: {type: object, additionalProperties: false, description: "国の倉庫に備蓄しておく量（トン。国防費の装備の分で市場から買う）。外国へ送る補給の元", properties: {food: {type: number, minimum: 0, maximum: 1000000000}, ammunition: {type: number, minimum: 0, maximum: 1000000000}, fuel: {type: number, minimum: 0, maximum: 1000000000}}}
 
 recruit:                                  # 志願の兵を集める（失業者から先に。軍の賃金が島の平均賃金より低いと失業者しか集まらない）
   admin_cost: 1
@@ -1343,7 +1343,7 @@ load_supplies:                            # 輸送船団に補給（食べ物・
     properties:
       fleet: {type: integer, minimum: 1, description: "輸送船団の番号"}
       good: {type: string, enum: [food, ammunition, fuel], description: "積む物（食べ物 food・弾薬 ammunition・石油燃料 fuel）"}
-      quantity: {type: number, exclusiveMinimum: 0, description: "積む量（トン）"}
+      quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000, description: "積む量（トン）"}
 
 set_requisition:                          # 占領したマスの在庫を補給に取り立てるかを部隊ごとに決める（初めは取り立てる）
   admin_cost: 0
