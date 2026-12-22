@@ -49,7 +49,11 @@ def restart(monkeypatch):
         get_game.cache_clear()
 
     yield to
+    # ふだんの定義を読み込み直しておく（空のままだと、この後に来たデータベースを使わない試験が、
+    # 読み込みで世界の大きさを見られずに落ちる）
+    monkeypatch.undo()
     get_game.cache_clear()
+    get_game()
 
 
 def _problems(kinds: dict[str, int]) -> list[str]:
