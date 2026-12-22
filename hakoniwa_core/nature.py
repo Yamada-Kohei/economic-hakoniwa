@@ -21,7 +21,8 @@
 湖が空になれば流れ込む分だけで動きます。湖の水は施設の ``ext["lake"]``、その月に使う水と使える
 水は ``ext["water_flow"]`` に持ちます（生産の段の初めに決め、終わりに売れた分だけ湖から引く）。
 建てたばかりの発電所の湖は空で、流れ込む水でたまります（日本のダムは動かす前の試験湛水で、湖を
-一番上まで上げてから一番下まで下げる）。建てる前の見込みと、計画が数える作る量は、平年の月ごとの
+一番上まで上げてから一番下まで下げる）。途中から入にした世界で、前から動いている発電所の湖は、
+平年に動かし続けてきたときのその月の水から始めます。建てる前の見込みと、計画が数える作る量は、平年の月ごとの
 流れで湖を使って出せる年の平均です（water_outlook）。
 切のときは定義を読むときに flow と storage を外すので、湖が季節の流れを全部ならしたものとみて、
 年に1度の雨のぶれだけを見ます（W-148 のまま）。
@@ -291,18 +292,37 @@ def lake_release(inflow: float, lake: float, mean: float, storage: float) -> tup
     return min(1.0, avail, max(min(mean, 1.0), avail - storage)), avail
 
 
+def _run_lake(
+    defs: Defs, island: IslandState, mean: float, storage: float, months: int
+) -> tuple[list[float], float]:
+    """平年の月ごとの流れで、1 月に空の湖から months か月動かしたときの、月ごとに使った水と、最後に
+    湖に残る水（W-154）。"""
+    lake, used = 0.0, []
+    for step in range(months):
+        flow = flow_of(defs, island, step % YEAR + 1)
+        use, avail = lake_release(mean * (1.0 if flow is None else flow), lake, mean, storage)
+        lake = min(storage, avail - use)
+        used.append(use)
+    return used, lake
+
+
 def normal_year(defs: Defs, island: IslandState, mean: float, storage: float) -> float:
     """平年の月ごとの流れで、湖を使って出せる出力の年の平均（全力を 1 として。W-154）。湖が空の
     ところから 3 年回した最後の年の平均（湖の水の初めの量が消える）。"""
-    lake, total = 0.0, 0.0
-    for _ in range(3):
-        total = 0.0
-        for month in range(1, YEAR + 1):
-            flow = flow_of(defs, island, month)
-            use, avail = lake_release(mean * (1.0 if flow is None else flow), lake, mean, storage)
-            lake = min(storage, avail - use)
-            total += use
-    return total / YEAR
+    used, _ = _run_lake(defs, island, mean, storage, 3 * YEAR)
+    return sum(used[-YEAR:]) / YEAR
+
+
+def normal_lake(defs: Defs, island: IslandState, mean: float, storage: float, month: int) -> float:
+    """平年に動かし続けてきた発電所の、月 month（1〜12）の初めの湖の水（全力の水の何か月分か。
+    W-154）。"""
+    return _run_lake(defs, island, mean, storage, 2 * YEAR + month - 1)[1]
+
+
+def _runs_before_flow(f: Any) -> bool:
+    """水力発電所 f が、季節の流れを見るようになる前から動いていたか（途中から入にした世界。前の月に
+    動いたのに湖の記録がない。W-154）。建てたばかりの発電所はまだ動いていないので偽。"""
+    return LAKE not in f.ext and f.operating_rate > 0
 
 
 def _plant_at(island: IslandState, defs: Defs, x: int, y: int) -> Any:
@@ -359,11 +379,13 @@ def lake_of(
     island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int
 ) -> float | None:
     """(x, y) に建っている水力発電所のダムの湖の水（全力の水の何か月分か。W-154）。季節の流れを
-    見ないときと、発電所がないときは None。"""
+    見ないときと、発電所がないときと、途中から入にした世界でまだ決めていないときは None。"""
     if spec.get("storage") is None or flow_of(defs, island, 1) is None:
         return None
     f = _plant_at(island, defs, x, y)
-    return None if f is None else f.ext.get(LAKE, 0) / FULL
+    if f is None or _runs_before_flow(f):  # 前から動いていた物の湖は、次の月に決まる
+        return None
+    return f.ext.get(LAKE, 0) / FULL
 
 
 def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
@@ -377,6 +399,8 @@ def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
         return
     mean = water_ratio(island, defs, spec, f.x, f.y)
     lake = f.ext.get(LAKE, 0) / FULL
+    if _runs_before_flow(f):
+        lake = normal_lake(defs, island, mean, spec["storage"], month)
     use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
     f.ext[FLOW] = {"release": round(use * FULL), "avail": round(avail * FULL)}
 

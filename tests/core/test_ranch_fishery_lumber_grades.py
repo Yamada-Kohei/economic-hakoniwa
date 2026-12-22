@@ -1,4 +1,4 @@
-"""牧場・漁港・林業場の段階（W-208。FM-86。切り替え firms.ranch_fishery_lumber_grades、既定は切）。
+"""牧場・漁港・林業場の段階（W-208。FM-86。切り替え firms.ranch_fishery_lumber_grades、既定は入）。
 
 農場の段階（W-190。FM-50〜FM-52、tests/core/test_farm_grades.py）と同じ形で、facilities.yaml の
 grades の requires_setting で読み込むときに入れる。切なら定義に入らず、入なら手作業の作り方の上に
@@ -82,9 +82,15 @@ def _set_grade(game, f, grade):
 # --- 切り替えと定義 ---------------------------------------------------------------------------
 
 
-def test_it_is_off_by_default_and_the_farm_keeps_its_grades():
+def test_it_is_on_by_default():
     base = load_game()
-    assert base.config.get(f"firms.{SWITCH}") is False
+    assert base.config.get(f"firms.{SWITCH}") is True
+    assert base.config.get("firms.grade_checks") is True  # 採算の確かめ（FM-92）と一緒に入
+    assert [len(fac.grade_steps(base.defs, kind)) for kind in KINDS] == [2, 1, 2]
+
+
+def test_when_it_is_off_the_farm_keeps_its_grades():
+    base = _game(False)
     for kind in KINDS:
         assert not fac.grade_steps(base.defs, kind)
         assert set(base.defs.facilities[kind]["recipes"]) == {"default"}

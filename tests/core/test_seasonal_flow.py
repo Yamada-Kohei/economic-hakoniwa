@@ -1,11 +1,12 @@
-"""水力発電所の季節の流れとダムの湖（W-154。FM-87。切り替え climate.seasonal_flow、既定は切）。
+"""水力発電所の季節の流れとダムの湖（W-154。FM-87。切り替え climate.seasonal_flow、既定は入）。
 
 - 川の流れは月ごとに変わる（climate.yaml の flow。寒冷は雪解け、熱帯は雨季と乾季）
 - 水力発電所はダムの湖（facilities.yaml の water.storage）にためて、その年の平均の流れを出し続け、
   あふれる分は全力まで多く使い、湖が空になれば流れ込む分だけで動く
 - 売れずに使わなかった水は湖に残る
 - 建てる前の見込み（weather が偽）と計画が数える作る量は、平年の月ごとの流れで湖を使って出せる年の
-  平均。建てたばかりの発電所の湖は空
+  平均。建てたばかりの発電所の湖は空。途中から入にした世界で前から動いている発電所は、平年のその月の
+  水から始める
 - 切なら定義を読むときに flow と storage を外すので、今までどおり年に 1 度の雨のぶれだけを見る
 """
 
@@ -78,8 +79,15 @@ def _year(game, island, f, rate=1000):
     return out
 
 
-def test_it_is_off_by_default_and_the_hydro_keeps_the_yearly_rain_only():
+def test_it_is_on_by_default():
     game = load_game()
+    assert game.config.get("climate.seasonal_flow") is True
+    assert _spec(game)["storage"] == 2  # 手引きの「季節の流れとダムの湖」に「2か月分」と書いてある
+    assert all(len(zone["flow"]) == 12 for zone in game.defs.climate.values())
+
+
+def test_when_it_is_off_the_hydro_keeps_the_yearly_rain_only():
+    game = _game(False)
     spec = game.defs.facilities[KIND]["recipes"]["default"]["water"]
     assert "storage" not in spec
     assert all("flow" not in zone for zone in game.defs.climate.values())
@@ -187,6 +195,27 @@ def test_the_production_stage_uses_the_month_and_fills_the_lake(game):
     for _ in range(4):  # 5 月の雪解けで湖にたまる
         game.engine.run_turn(world)
     assert f.ext[nature.FLOW]["avail"] > f.ext[nature.FLOW]["release"]
+
+
+@pytest.mark.parametrize("climate", ["cold", "temperate", "tropical"])
+@pytest.mark.parametrize("month", [1, 4, 9])
+def test_a_dam_running_before_the_switch_starts_as_in_a_normal_year(game, climate, month):
+    """途中から入にした世界: 前から動いている発電所の湖を空から始めると、流れの少ない月に島の水力が
+    一度に落ちる。平年に動かし続けてきたときのその月の水から始め、初めの年も平年と同じに動く。"""
+    island = _island(game, climate)
+    spec = _spec(game)
+    f = _plant(island, 12, 12)
+    f.operating_rate = 1000  # 前の月も動いていた
+    assert nature.lake_of(island, game.defs, spec, 12, 12) is None  # 次の月に決まるまで出さない
+    mean = nature.water_ratio(island, game.defs, spec, 12, 12)
+    start = nature.normal_lake(game.defs, island, mean, spec["storage"], month)
+    nature.start_flow(island, game.defs, f, month)
+    inflow = mean * nature.flow_of(game.defs, island, month)
+    assert f.ext[nature.FLOW]["avail"] == round((start + inflow) * 1000)
+    nature.end_flow(game.defs, f, 1000)
+    after = nature.normal_lake(game.defs, island, mean, spec["storage"], month % 12 + 1)
+    assert f.ext[nature.LAKE] == pytest.approx(after * 1000, abs=2)
+    assert nature.lake_of(island, game.defs, spec, 12, 12) == f.ext[nature.LAKE] / 1000
 
 
 def test_a_new_dam_starts_empty_and_the_plan_counts_the_yearly_outlook(game):

@@ -250,6 +250,7 @@ def test_private_farm_raises_its_own_grade_when_it_pays(game):
 def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
     """段階を上げる工事の融資の審査は、上げた後の農場の利益で返せるかを見る。今の利益を足さない
     （二重に数えると、本当のおよそ 2 倍の利益で審査が通る）。"""
+    from hakoniwa_core.economy.prices import variable_profit
     from hakoniwa_core.modules.firms import EntryExit, average_prices
     from tests.core.test_finance import context
 
@@ -260,6 +261,9 @@ def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
     farm = next(f for f in island.facilities if f.kind == "farm" and f.owner == "private")
     ctx = context(game, world)
     prices = average_prices(island, game.config.get("firms.price_turns"))
+    wage = farm.economy.get("wage", island.economy.average_wage)
+    # 今の利益が 0 だと、足していても気付けない
+    assert variable_profit(game.defs, game.config, farm, prices, wage, 0) != 0
     seen = []
 
     def finance(self, island, ctx, amount, earnings, *args, **kwargs):
@@ -273,13 +277,14 @@ def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
 
 
 def test_grade_checks_look_at_the_return_after_tax_and_at_short_inputs(monkeypatch):
-    """段階を上げる工事の採算の確かめ（FM-92。firms.grade_checks）: 入なら、もうけ率は法人税を引いた
-    後で見て、上の段階の燃料が品切れ続きの島では上げない。既定は切で、前と同じ。"""
+    """段階を上げる工事の採算の確かめ（FM-92。firms.grade_checks）: 入（既定）なら、もうけ率は
+    法人税を引いた後で見て、上の段階の燃料が品切れ続きの島では上げない。切なら前と同じ。"""
     from hakoniwa_core.modules.firms import EntryExit, average_prices
     from tests.core.test_finance import context
 
     game = load_game()
-    assert game.config.get("firms.grade_checks") is False
+    assert game.config.get("firms.grade_checks") is True
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", False)
     game.config.raw["firms"]["recipe_turns"] = 1
     world = generate_world(3, 3, game.config, game.defs)
     for _ in range(12):
@@ -361,6 +366,9 @@ def test_autoplan_mechanizes_state_farms_only_when_hands_are_short(game, world):
     from hakoniwa_core import autoplan
 
     island, farm = _state_farm(world)
+    # 段階のある施設は番号の順に上げるので、農場だけを残す（牧場などは W-208 の試験で見る）
+    graded = {k for k in game.defs.facilities if fac.grade_steps(game.defs, k)} - {"farm"}
+    island.facilities = [f for f in island.facilities if f.kind not in graded]
     _warehouse_for(game, island, 0)
     island.stats["labor"] = 1000
     island.stats["unemployment"] = 0.2  # 人が余っている
