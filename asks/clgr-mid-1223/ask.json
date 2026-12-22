@@ -1,0 +1,654 @@
+{
+ "name": "clgr-mid-1223",
+ "commit": "9cc4d6cc9bb4072e8d909287779ef4e18007cc9f",
+ "pool": "any",
+ "files": [
+  "mid_probe.py",
+  "shared_probe.py",
+  "line_part.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "clgm-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-plan-s1"
+   ],
+   "summary": [
+    "clgm-off-full-plan-s1.json",
+    "clgm-off-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-plan-s2"
+   ],
+   "summary": [
+    "clgm-off-full-plan-s2.json",
+    "clgm-off-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-plan-s3"
+   ],
+   "summary": [
+    "clgm-off-full-plan-s3.json",
+    "clgm-off-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-plan-s4"
+   ],
+   "summary": [
+    "clgm-off-full-plan-s4.json",
+    "clgm-off-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-none-s1"
+   ],
+   "summary": [
+    "clgm-off-full-none-s1.json",
+    "clgm-off-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-none-s2"
+   ],
+   "summary": [
+    "clgm-off-full-none-s2.json",
+    "clgm-off-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-independent-s1"
+   ],
+   "summary": [
+    "clgm-off-full-independent-s1.json",
+    "clgm-off-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-independent-s2"
+   ],
+   "summary": [
+    "clgm-off-full-independent-s2.json",
+    "clgm-off-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-small-s1"
+   ],
+   "summary": [
+    "clgm-off-full-small-s1.json",
+    "clgm-off-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-small-s2"
+   ],
+   "summary": [
+    "clgm-off-full-small-s2.json",
+    "clgm-off-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-small-s3"
+   ],
+   "summary": [
+    "clgm-off-full-small-s3.json",
+    "clgm-off-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-small-s4"
+   ],
+   "summary": [
+    "clgm-off-full-small-s4.json",
+    "clgm-off-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-open-s1"
+   ],
+   "summary": [
+    "clgm-off-full-open-s1.json",
+    "clgm-off-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-off-full-open-s2"
+   ],
+   "summary": [
+    "clgm-off-full-open-s2.json",
+    "clgm-off-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-war-s1"
+   ],
+   "summary": [
+    "clgm-off-full-war-s1.json",
+    "clgm-off-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-off-full-war-s2"
+   ],
+   "summary": [
+    "clgm-off-full-war-s2.json",
+    "clgm-off-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-plan-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-plan-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-plan-s1.json",
+    "clgm-mid-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-plan-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-plan-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-plan-s2.json",
+    "clgm-mid-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-plan-s3",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-plan-s3"
+   ],
+   "summary": [
+    "clgm-mid-full-plan-s3.json",
+    "clgm-mid-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-plan-s4",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-plan-s4"
+   ],
+   "summary": [
+    "clgm-mid-full-plan-s4.json",
+    "clgm-mid-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-none-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-none-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-none-s1.json",
+    "clgm-mid-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-none-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-none-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-none-s2.json",
+    "clgm-mid-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-independent-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-independent-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-independent-s1.json",
+    "clgm-mid-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-independent-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-independent-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-independent-s2.json",
+    "clgm-mid-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-small-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-small-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-small-s1.json",
+    "clgm-mid-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-small-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-small-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-small-s2.json",
+    "clgm-mid-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-small-s3",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-small-s3"
+   ],
+   "summary": [
+    "clgm-mid-full-small-s3.json",
+    "clgm-mid-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-small-s4",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-small-s4"
+   ],
+   "summary": [
+    "clgm-mid-full-small-s4.json",
+    "clgm-mid-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-open-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-open-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-open-s1.json",
+    "clgm-mid-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-open-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgm-mid-full-open-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-open-s2.json",
+    "clgm-mid-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-war-s1",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-war-s1"
+   ],
+   "summary": [
+    "clgm-mid-full-war-s1.json",
+    "clgm-mid-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgm-mid-full-war-s2",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgm-mid-full-war-s2"
+   ],
+   "summary": [
+    "clgm-mid-full-war-s2.json",
+    "clgm-mid-full-war-s2.probe.json"
+   ],
+   "large": []
+  }
+ ]
+}

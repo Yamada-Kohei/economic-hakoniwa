@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^clgm-(?P<arm>off|mid)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "mid_collapse",
+   "label": "途中から入（500 ターンの組は 301、300 ターンの組は 151 ターン目から 4 つとも入）: 崩れの数の合計（full 16 組）が、切 +15 の内"
+  },
+  {
+   "id": "mid_growth",
+   "label": "途中から入: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも切の 98% 以上"
+  },
+  {
+   "id": "mid_cpi",
+   "label": "途中から入: full 16 組の最後のターンの物価指数（島の平均）の、途中から入÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "mid_shortage",
+   "label": "途中から入: 入にした後の電気の不足の平均（島×ターン、full 16 組）が、切 +0.01 の内"
+  }
+ ]
+}
