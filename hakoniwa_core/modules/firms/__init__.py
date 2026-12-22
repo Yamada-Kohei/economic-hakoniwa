@@ -904,7 +904,8 @@ class EntryExit(IslandStage):
         壊す。売り値は差し押さえたときの帳簿の値打ちから firms.sale_cut_turns ごとに下げ、下限で
         止める（economy/receivership.py）。取り壊すのは、売れないまま、動かない・変動費の赤字が
         続く・直す採算の合わないまま設備が傷みきる、のどれかに当たったときだけ（動かしていない施設は動かない
-        ターンが続けば当たる）。"""
+        ターンが続けば当たる）。firms.receiver_awaits_cargo が入なら、運ぶ途中の荷のある商社は荷が
+        着いてから取り壊す（FM-83。_await_cargo）。"""
         config = ctx.config
         rates = freight_rates.facility_rates(island, ctx.defs, config)
         limits = receivership.limits_on(config)
@@ -926,12 +927,19 @@ class EntryExit(IslandStage):
             seized["price"] = receivership.price_at(
                 config, seized["book"], seized["since"], ctx.turn
             )
-            # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を持って
-            # いても取り壊す（在庫を売っている間は「動かない」に数えないので、止まったまま残りうる）
-            due = (
-                limits and not seized.get("run") and receivership.wound_up(config, seized, ctx.turn)
-            )
-            if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+            # 運ぶ途中の荷を待っている商社（FM-83）は、畳むと決めたので取り壊しの決まりを見直さない
+            if not trade_traders.awaiting_cargo(f):
+                # 歯止めが入（FM-78）なら、動かさない施設は取り壊す時に着けば、売れない在庫を
+                # 持っていても取り壊す（在庫を売っている間は「動かない」に数えないので、止まった
+                # まま残りうる）
+                due = (
+                    limits
+                    and not seized.get("run")
+                    and receivership.wound_up(config, seized, ctx.turn)
+                )
+                if not due and not self._exit_signal(island, ctx, f, rates.get(f.id, 0)):
+                    continue
+            if self._await_cargo(island, ctx, f):
                 continue
             # 造船所の前注文は取り消し、返しきれない前払いは請求に足す（FX-60）
             ship_orders.cancel_all(island, config, f)
@@ -950,6 +958,34 @@ class EntryExit(IslandStage):
             island.log.append(LogEntry("foreclosure_demolished", fac.where(f)))
             stats = island.stats
             stats["firms.demolished"] = stats.get("firms.demolished", 0) + 1
+
+    @staticmethod
+    def _await_cargo(island: IslandState, ctx: StageContext, f: Facility) -> bool:
+        """取り壊しの決まりに当たった管財人の商社に運ぶ途中の荷があれば、取り壊さずに着くのを待つか
+        （FM-83。W-351。firms.receiver_awaits_cargo が入のときだけ）。待つなら True。
+
+        商社は圏の市場で買った荷の代金を約定のときに払っているので、取り壊すと、払い済みの荷が
+        着いたときに受け取る商社がなく、代金なしで国の倉庫に入る（貸し手が荷の値打ちを失う）。
+        待ち始めたターンを差し押さえの記録に残し、新しい仕入れを止める（手元と着いた荷は売る）。
+        荷が 0 になるか、待ち始めてから firms.sale_turns たてば待たない（港の混みなどで着くのが
+        遅れても待ち続けない）。"""
+        config = ctx.config
+        if not config.get("firms.receiver_awaits_cargo") or not trade.is_trader(config, f):
+            return False
+        if trade_traders.cargo_in_transit(f) <= 0:
+            return False
+        seized = f.economy[SEIZED]
+        since = seized.get(trade_traders.AWAIT_CARGO)
+        if since is None:
+            seized[trade_traders.AWAIT_CARGO] = ctx.turn
+            trade_traders.stop_buying(f)
+            island.log.append(LogEntry("receivership_awaiting_cargo", fac.where(f)))
+            stats = island.stats
+            stats["firms.receiver_awaiting_cargo"] = (
+                stats.get("firms.receiver_awaiting_cargo", 0) + 1
+            )
+            return True
+        return ctx.turn - since < config.get("firms.sale_turns")
 
     # --- 民営工場の参入 ---------------------------------------------------------------
 
@@ -2982,7 +3018,8 @@ def restart(
 ) -> None:
     """売れた施設を新しい持ち主の下で動き出させる（設備の額は買った値段にする）。管財人が動かして
     いた施設（running）は、働き手・操業目標・賃金をそのまま引き継いで動き続ける（FM-60）。止まって
-    いた施設は、少しずつ動き出す。"""
+    いた施設は、少しずつ動き出す。firms.receiver_awaits_cargo が入なら、止まっていた商社も荷の記録
+    を引き継ぐ（FM-83。_trade_records）。"""
     f.owner = owner
     f.accounting = default_accounting(ctx.defs, island, f.kind, owner)
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
@@ -2995,15 +3032,36 @@ def restart(
         freight_rates.forget(island)
         return
     worn = equipment.keep(f)  # 設備は傷んだまま引き継ぐ（回6）
+    records = _trade_records(ctx.config, f)
     init_facility(
         island, ctx.defs, ctx.config, f, dict(island.economy.prices), island.economy.average_wage
     )
     f.economy.update(worn)
+    f.economy.update(records)
     f.economy["capital"] = price
     step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
     f.economy["target"] = step
     f.status = stops.STARTING
     freight_rates.forget(island)
+
+
+def _trade_records(config: GameConfig, f: Facility) -> dict[str, Any]:
+    """止まっていた商社が持ち主を替えて動き出すときに引き継ぐ荷の記録（FM-83。W-351。
+    firms.receiver_awaits_cargo が入のときだけ。切なら空で、前のまま記録は消える）。
+
+    商社の荷の記録（財ごとの向き・仕入れ値・手元と運ぶ途中の荷の量）は経済の欄の trade にあり、
+    動き出させるときの init_facility が経済の欄を作り直すと消える。荷そのもの（手元の在庫と船の上の
+    荷）は施設に残るので、記録が消えると、手元の荷も後から着いた荷も向きのないまま売りに出され
+    ない。清算に移った商社（FM-78）が荷を待つ間（FM-83）に売れたり国有化されたりすると当たる
+    （2026-12-20 のネオンの見直し #9508 の 2）。狙う量は 0 にして（stop_buying）、仕入れは次の貿易の
+    段で見直す（動き出したばかりの施設と同じく、持っている荷を売るところから始める）。"""
+    if not config.get("firms.receiver_awaits_cargo") or not trade.is_trader(config, f):
+        return {}
+    records = f.economy.get("trade")
+    if not records:
+        return {}
+    trade_traders.stop_buying(f)
+    return {"trade": records}
 
 
 # --- 命令: 指定 ---------------------------------------------------------------------
