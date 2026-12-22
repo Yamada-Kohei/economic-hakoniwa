@@ -140,7 +140,11 @@ def test_plan_table_shows_the_goal_it_measured(client, world):
     rows = [r for r in data["rows"] if r["achieved"] is not None and r["goal"] and r["made"]]
     assert rows
     for r in rows:
-        assert abs(r["made"] / r["goal"] * 100 - r["achieved"]) <= 1.5, r
+        # 目標と作った量は小数第1位に丸めて出すので、その丸めの幅だけ許す（目標が 20 トンほどで
+        # 達成率が 800% を超える財では、丸めだけで 2 ポイントほどずれる）
+        low = (r["made"] - 0.05) / (r["goal"] + 0.05) * 100
+        high = (r["made"] + 0.05) / (r["goal"] - 0.05) * 100
+        assert low - 0.6 <= r["achieved"] <= high + 0.6, r
         assert "next_goal" in r
     html = client.get(f"/islands/{island.id}/plan/").content.decode()
     assert "次のターンの目標" in html

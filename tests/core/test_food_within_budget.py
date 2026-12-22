@@ -69,8 +69,8 @@ def bounds(menu):
     return caps, cost(cheap, menu), cost(best, menu)
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("household.food_within_budget") is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("household.food_within_budget") is True
 
 
 def test_short_budget_buys_cheaper_food_instead_of_less_food(game):

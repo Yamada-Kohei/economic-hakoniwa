@@ -165,14 +165,15 @@ def test_start_island_has_a_textile_mill(game, climate, recipe, cotton_farms):
 
 def test_cold_mill_carries_chemicals(game):
     """founding.carried_inputs に化学品のターン数を書くと、寒い島の化学繊維の繊維工場は化学品をその
-    ターン数分、自分の在庫として持って建国する（PO-73）。既定は 0 で持たない。化学品を使わない施設・
-    綿から作る工場・倉庫には持たせない。"""
+    ターン数分、自分の在庫として持って建国する（PO-73）。既定は 2026-12-22 から 30、0 なら持たない。
+    化学品を使わない施設・綿から作る工場・倉庫には持たせない。"""
     defs = game.defs
-    off = found_island(defs, game.config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
-    assert game.config.get("founding.carried_inputs") == {"chemicals": 0}
+    config = game.config
+    assert config.get("founding.carried_inputs") == {"chemicals": 30}
+    founding = {**config.raw["founding"], "carried_inputs": {"chemicals": 0}}
+    without = dataclasses.replace(config, raw={**config.raw, "founding": founding})
+    off = found_island(defs, without, plan_for(game, seed=1), 1, 3, 4, climate="cold")
     assert all(stock.total(f.stock, "chemicals") == 0 for f in off.facilities)
-    founding = {**game.config.raw["founding"], "carried_inputs": {"chemicals": 30}}
-    config = dataclasses.replace(game.config, raw={**game.config.raw, "founding": founding})
     on = found_island(defs, config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
     mill = next(f for f in on.facilities if f.kind == "textile_mill")
     assert mill.recipe == "synthetic"
