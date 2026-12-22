@@ -648,8 +648,8 @@ def prospects(
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         # 輸出の上限が 0 の財は輸出の見込みを立てない（輸出の荷を買わず、輸出し直さない。W-348）
         banned = policy.export_banned(island, good)
-        # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
-        best: tuple[bool, bool, float] | None = None
+        # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
+        best: tuple[bool, bool, bool, float] | None = None
         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
         # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
         plan_best: tuple[bool, bool, int] = (False, False, 0)
@@ -749,18 +749,18 @@ def prospects(
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
             # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
-            # 注文は為替の板で外貨を買えず止まる）
-            offered = on_sale and is_open  # 禁輸で買えない圏は、売りのない圏と同じに見る
-            rank = (offered, can_pay, (bid - price) / price)
+            # 注文は為替の板で外貨を買えず止まる）。どの加盟国とも禁輸の圏は、待っても約定しないので
+            # 一番後にする（FX-107）
+            rank = (is_open, on_sale, can_pay, (bid - price) / price)
             if bid > 0 and (best is None or rank > best):
                 best = rank
                 p.import_bloc, p.import_currency = int(key), currency
                 p.import_price, p.import_limit = price, bid
                 p.import_payable = can_pay
                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
-            if split and offered and can_pay and bid > price and not outside:
+            if split and is_open and on_sale and can_pay and bid > price and not outside:
                 import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
-                sources.append((rank[2], int(key), import_rate))
+                sources.append((rank[-1], int(key), import_rate))
         if sources:  # 開きが同じなら番号の小さい圏が先（import_bloc の選び方と同じ）
             sources.sort(key=lambda s: -s[0])
             p.sources = {bloc: rate for _, bloc, rate in sources}

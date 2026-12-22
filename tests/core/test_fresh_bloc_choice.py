@@ -116,6 +116,27 @@ def test_a_fully_embargoed_bloc_comes_last(game, warmed, monkeypatch, economy, f
     assert chosen() == (2, 2)
 
 
+@pytest.mark.parametrize("fresh", [True, False])
+def test_an_open_bloc_without_supply_beats_an_embargoed_one(game, warmed, monkeypatch, fresh):  # noqa: F811
+    """開いている圏は、前のターンに売りがなくても、待てば売りが出ることがある。どの加盟国とも禁輸の
+    圏は、売りがあっても安くても約定しないので、その後にする。どの圏とも禁輸なら、売りのあった圏を先に
+    選ぶ今までの順のまま（ネオンの見直し #9786）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", fresh)
+    _, island, _ = _scene(game, warmed)
+    state = island_state(island)["blocs"]
+
+    def chosen():
+        return traders.prospects(island, game.defs, game.config)["steel"].import_bloc
+
+    state["1"]["supply"], state["2"]["embargoed"] = [], ["steel"]
+    for supply in ([], ["steel"]):  # 値段は圏 2 のほうが安い
+        state["2"]["supply"] = supply
+        assert chosen() == (1 if fresh else 2)
+    state["1"].update(supply=["steel"], embargoed=["steel"])
+    state["2"]["supply"] = []
+    assert chosen() == 1
+
+
 def test_exports_leave_the_bloc_that_shut_them_out(game, warmed, monkeypatch):  # noqa: F811
     """荷を売りに出した圏がどの加盟国とも禁輸になれば、売れ残った荷もほかの圏へ出し直す。"""
     monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", True)
