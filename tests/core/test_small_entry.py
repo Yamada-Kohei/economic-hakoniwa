@@ -1,5 +1,6 @@
-"""FM-85「小さく建てる」（W-288。切り替え firms.small_entry、既定は切）: 島に作る所のない物を、
-島の買いたい量・足りない量に合う大きさの工場で建て、売り逃した分だけ全力の 1 つ分まで大きくする。"""
+"""FM-85「小さく建てる」（W-288。切り替え firms.small_entry、2026-12-22 から既定で入）: 島に
+作る所のない物を、島の買いたい量・足りない量に合う大きさの工場で建て、売り逃した分だけ全力の
+1 つ分まで大きくする。"""
 
 from __future__ import annotations
 
@@ -50,8 +51,8 @@ def small_mill(part, built=True, fid=900):
     return f
 
 
-def test_switch_is_off_by_default_and_the_unit_is_an_eighth(game):
-    assert game.config.get("firms.small_entry")["enabled"] is False
+def test_switch_is_on_by_default_and_the_unit_is_an_eighth(game):
+    assert game.config.get("firms.small_entry")["enabled"] is True
     assert small_unit(game.config) == 125
 
 
@@ -289,7 +290,8 @@ def test_small_entry_in_the_six_months_after_merchants_leave(game):
 
 def entry_setup(monkeypatch, game, sample):
     """衣料を作る所も売る者もなく、全力の 2 割の衣料が足りない市場経済の島。資金・場所の審査は
-    通す。"""
+    通す。小さく建てる切り替えは切から始める。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", False)
     island, ctx = sample
     island.facilities = [f for f in island.facilities if f.kind != MILL]
     q = mill_recipe(game)["outputs"]["clothing"]
@@ -300,6 +302,8 @@ def entry_setup(monkeypatch, game, sample):
     monkeypatch.setattr(firms, "average_prices", lambda *a: {})
     monkeypatch.setattr(EntryExit, "_threshold", lambda *a: 0)
     monkeypatch.setattr(EntryExit, "_site", lambda *a: ((3, 3), 0))
+    # 場所は、もう送電網につながっているとみる（引き込みの線 FM-84 は _line を使う試験で見る）
+    monkeypatch.setattr(firms, "grid_hookup", lambda *a: None)
     monkeypatch.setattr(EntryExit, "_supplied", lambda *a: set(game.defs.goods))
     monkeypatch.setattr(EntryExit, "_inputs_capped", lambda *a: None)
     monkeypatch.setitem(ctx.formulas, "entry_return", lambda *a: 10 if a[2] == MILL else 0)
@@ -564,6 +568,8 @@ def basis_setup(monkeypatch, game, sample, maker_return):
     monkeypatch.setattr(EntryExit, "_small_fill", staticmethod(small))
     monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda _i, _c: 0.10))
     monkeypatch.setattr(EntryExit, "_site", lambda *a: ((3, 3), 0))
+    # 場所は、もう送電網につながっているとみる（引き込みの線 FM-84 はほかの試験で見る）
+    monkeypatch.setattr(firms, "grid_hookup", lambda *a: None)
     monkeypatch.setattr(firms, "needs_site_work", lambda *a: False)
     monkeypatch.setattr(firms, "group_size", lambda *a: 0.5)
     monkeypatch.setattr(firms, "group_return", lambda *a, **k: 0.20)
@@ -691,6 +697,7 @@ def test_switched_off_group_makers_keep_the_fm72_site_check(monkeypatch, game, s
     """切のときは main の FM-72 のまま: 組のある原料の工場は、並べた根拠によらず組の見込みで場所を
     見る（Codex の見直し #9432「切のときの FM-72 は従来どおりで構いません」）。全力の自動車工場の
     部品工場の単体の点 0.50 × 0.3 = 0.15 は組の点 0.12 より高いが、場所の審査は 0.20 × 0.3。"""
+    monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", False)
     island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.50)
     blocks = []
     assert not EntryExit()._try_enter(island, ctx, blocks, False)

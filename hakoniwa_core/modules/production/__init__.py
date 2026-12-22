@@ -796,7 +796,7 @@ class Production(IslandStage):
 
     @staticmethod
     def _owners_keep_food(island: IslandState, ctx: StageContext) -> dict[str, int]:
-        """LB-50（2026-12-20、W-238 の残りの 2 回目。power.owners_keep_food、既定は切）: 入のとき、
+        """LB-50（2026-12-20、W-238 の残りの 2 回目。power.owners_keep_food）: 入のとき、
         資本家階級が電気代を払う前に手元に残す額（層 → 額）。層の1ターンの食べ物を、市場の段と同じ
         見方（今の値段の値幅の上端、前のターンの市場の段の層の取り分の内で一番安く満たす献立、家計の
         運賃と税を含む）で買う額（市場の段の owners_food_keep。3 版、2026-12-21。2 版は BK-58 と同じ

@@ -1,5 +1,5 @@
 """今ある施設の使い残しの力を見る参入（W-355 の残り。設計書 5 施設と企業 FM-91。切り替え
-firms.entry_spare、既定は切）。
+firms.entry_spare、2026-12-22 から既定で入）。
 
 入のときは、今ある施設（国営も）が新しい工場にも同じく当たるわけ（売れ行き・動き出す前・新しい工場の
 原料と電力が足りないか高い）で使い残した力を、財ごと・わけごとに直近 firms.price_turns ターン残し、
@@ -64,8 +64,11 @@ def _market_island(game):
     return with_economy(game, island)
 
 
-def test_switch_is_off_by_default():
-    assert load_config(default_config_path()).get("firms.entry_spare") is False
+def test_switch_is_on_by_default_with_the_unmet_food_signal():
+    """食品工場の建ちすぎを抑えるので、market.food_unmet_signal（MK-54）と必ず一緒に入にする。"""
+    config = load_config(default_config_path())
+    assert config.get("firms.entry_spare") is True
+    assert config.get("market.food_unmet_signal") is True
 
 
 def test_without_a_record_the_signals_are_unchanged():

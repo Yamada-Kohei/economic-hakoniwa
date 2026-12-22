@@ -1,11 +1,11 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 07:32+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 12:03+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1950
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
 msgstr "\n…(cut at {max} characters because it is long. Narrow the range and read again. report can return only the parts you name in sections)"
 
-#: server/templates/web/help_start.html:110
+#: server/templates/web/help_start.html:111
 msgid " %(n)s か月分持って建国し、"
 msgstr " found your country holding %(n)s months' worth, and"
 
@@ -250,7 +250,7 @@ msgstr "%(s)s to %(e)s"
 msgid "%(s)s〜（無期限）"
 msgstr "From %(s)s (no fixed term)"
 
-#: server/templates/web/help_start.html:136
+#: server/templates/web/help_start.html:137
 msgid "%(t)s ターンの混乱期間になり、生産性と政情が下がります。その間はもう一度変えられません。"
 msgstr "A confusion period of %(t)s turns follows, lowering productivity and stability. You cannot change it again during that time."
 
@@ -501,7 +501,7 @@ msgstr "%(v)s per turn"
 msgid "1ターンに実行できる命令の数（行政力）は原則1つです。中央省庁の公務員が増えると増え、最大5つまでです。名称・地名の変更は数に含みません。"
 msgstr "You can normally issue 1 order per turn (administrative capacity). It grows as the central ministries gain staff, up to 5. Renaming things and places does not count toward the limit."
 
-#: server/templates/web/help_start.html:43
+#: server/templates/web/help_start.html:44
 msgid "1ターンに実行できる命令は行政力の分だけで、初めはふつう %(n)s つで、権威主義の国は1つ多くあります（命令ごとに重さが違います）。急ぐものから命令の列の上に並べます。"
 msgstr "The orders you can carry out in one turn are limited by your Administrative Power: normally %(n)s at first, and authoritarian countries get one more (each order has a different weight). Line up the urgent ones at the top of the order queue."
 
@@ -609,7 +609,7 @@ msgstr "Up to {max} per country"
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
-#: server/templates/web/help_start.html:60
+#: server/templates/web/help_start.html:61
 msgid "1年ごろ"
 msgstr "About 1 year"
 
@@ -2227,7 +2227,7 @@ msgstr "Being told \"There is no island\""
 msgid "「工業団地・オフィス街の指定」で地形・資源・通勤圏の合う空き地を工業団地にできます。"
 msgstr "With \"Designate Industrial Park / Office District\" you can make vacant land matching terrain, resources and commuting range into an industrial park."
 
-#: server/templates/web/help_start.html:109
+#: server/templates/web/help_start.html:110
 msgid "「市場」で、売りが足りないのか、家計のお金が足りないのかを見ます。売りが足りなければ農場・漁港を建てるか輸入、お金が足りなければ失業手当や働き口を見直します。"
 msgstr "On \"Market\", see whether sales are short or households lack money. If sales are short, build farms or fishing ports or import; if money is short, review unemployment benefits and jobs."
 
@@ -2235,7 +2235,7 @@ msgstr "On \"Market\", see whether sales are short or households lack money. If 
 msgid "「憲法改正」と「経済体制の変更」には3分の2以上が必要です。"
 msgstr "\"Amend Constitution\" and \"Change Economic System\" require at least two-thirds."
 
-#: server/templates/web/help_start.html:94
+#: server/templates/web/help_start.html:95
 msgid "「推移と幸福度」で GDP・物価・失業率などの推移、「財政」で国庫・予算・税、「金融」で銀行・国債・金利"
 msgstr "\"Trends and happiness\" shows trends in GDP, price level, unemployment rate and so on; \"Finance\" shows treasury, budget and taxes; \"Money\" shows banks, government bonds and interest rates"
 
@@ -2255,7 +2255,7 @@ msgstr "On \"Politics\", check \"Regime and political situation\", \"Breakdown o
 msgid "「政治」で政情と議会を確認し、計画経済なら「計画」、混合経済なら「値段の規制」も見ます。「経済」と、上の「世界」の中の「順位」は、国の変化と他国との比較の入口です。"
 msgstr "On \"Politics\" check the political situation and parliament, and if a planned economy also see \"Plan\", if a mixed economy also \"Price controls\". \"Economy\", and \"Rankings\" under \"World\" above, are entry points for your country's changes and comparison with other countries."
 
-#: server/templates/web/help_start.html:115
+#: server/templates/web/help_start.html:116
 msgid "「政治」の政情の目標の内訳で、幸福度・失業・物価のどれが下げているかを見ます。"
 msgstr "In the breakdown of political targets on \"Politics\", see which of happiness, unemployment and price level is pulling it down."
 
@@ -2263,7 +2263,7 @@ msgstr "In the breakdown of political targets on \"Politics\", see which of happ
 msgid "「新しい鍵」に hk_ で始まる長い文字が出ます。これが鍵です。この画面を離れると二度と表示されないので、すぐに写して、AI の設定に入れます。"
 msgstr "A long string starting with hk_ appears in \"New key\". This is the key. It is never shown again once you leave this screen, so copy it at once and put it in the AI settings."
 
-#: server/templates/web/help_start.html:108
+#: server/templates/web/help_start.html:109
 msgid "「施設」の状態で、人手・原料・電力・お金のどれかを見ます。下の「施設の状態の言葉」に、理由ごとの打つ手があります。"
 msgstr "In the state of \"Facilities\", look at one of labor, raw materials, electricity and money. Below, in \"Words for facility states\", there are moves for each reason."
 
@@ -2271,11 +2271,11 @@ msgstr "In the state of \"Facilities\", look at one of labor, raw materials, ele
 msgid "「施設」の画面では、工場ごとの収支に加えて、企業の預金・連結の利益・税・配当を見られます。"
 msgstr "On the \"Facilities\" screen, in addition to income and expenses per plant, you can see firms' deposits, consolidated profit, taxes and dividends."
 
-#: server/templates/web/help_start.html:147
+#: server/templates/web/help_start.html:148
 msgid "「施設」の画面と、地図で施設のマスを押したときに出る言葉です。"
 msgstr "Words shown on the \"Facilities\" screen and when pressing a facility tile on the map."
 
-#: server/templates/web/help_start.html:91
+#: server/templates/web/help_start.html:92
 msgid "「施設の一覧」で施設ごとの状態と収支、企業、町ごとの働き手。「産業の鎖」で"
 msgstr "On \"Facility list\", the state and income/expenses of each facility, firms, and workers by town. On \"Industry chains\""
 
@@ -2287,7 +2287,7 @@ msgstr "Increase universities with \"Build Facility\", or accept engineers with 
 msgid "「施設の建設」で発電所を増やし、「インフラの工事」の送電線でつなげられます。発電所の原料も確かめてください。"
 msgstr "Increase power plants with \"Build Facility\", and connect them with power lines in \"Infrastructure Works\". Also check the power plants' raw materials."
 
-#: server/templates/web/help_start.html:93
+#: server/templates/web/help_start.html:94
 msgid "「概要」で港・商社・船・契約、「為替」で通貨と外貨"
 msgstr "On \"Overview\", ports, trading companies, ships and contracts; on \"Foreign Exchange\", currencies and foreign currency"
 
@@ -2311,7 +2311,7 @@ msgstr "The balance of payments on \"Foreign Exchange\" lists the current accoun
 msgid "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
 msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}. "
 
-#: server/templates/web/help_start.html:56
+#: server/templates/web/help_start.html:57
 msgid "「産業の鎖」で、島で作れていない品目と、それを待って止まっている工場を見ます。足りない物は、作る施設を建てる・国の倉庫から売りに出す（「市場」の画面の「国の倉庫の売り買い」）・港と商社で輸入する、のどれかで補います。"
 msgstr "On \"Industry chains\", see goods not made on the island and plants waiting and stopped for them. Make up for lacking goods by one of: building a facility that makes them, offering them from the state warehouse (\"State warehouse trading\" on the \"Market\" screen), or importing via ports and trading companies."
 
@@ -2351,11 +2351,11 @@ msgstr "You can choose \"Anyone can join\" or \"Leader approval required\" (the 
 msgid "「議会の解散」で今の支持率による選挙をやり直せます。"
 msgstr "With \"Dissolve Parliament\" you can redo the election at the current approval rating."
 
-#: server/templates/web/help_start.html:114
+#: server/templates/web/help_start.html:115
 msgid "「財政」で収入と支出の内訳を見ます。予算は年の額なので、使い切れない額を積んでいないか、税率が低すぎないかを確かめます。"
 msgstr "On \"Finance\", see the breakdown of income and spending. Budgets are annual amounts, so check whether unusable amounts are being budgeted, or tax rates are too low."
 
-#: server/templates/web/help_start.html:58
+#: server/templates/web/help_start.html:59
 msgid "「財政」で国庫と予算を見ます。予算は年の額で、毎月その12分の1ずつ使えます。入力欄の目安（去年使った額・使い切れない額）を見て「予算の変更」をします。国庫が足りない分は国債になります。"
 msgstr "On \"Finance\", see the treasury and budget. Budgets are annual amounts, and one-twelfth can be used each month. Look at the guidelines in the input fields (amount used last year, unusable amount) and do \"Change Budget\". Any shortfall in the treasury becomes government bonds."
 
@@ -2559,7 +2559,7 @@ msgstr "When there is no money to buy"
 msgid "お金が入ると施設は新しく雇う前に未払いを返し、政府は国庫の払う順番で返します。"
 msgstr "When money comes in, facilities repay arrears before hiring anew, and the government repays in the treasury's payment order."
 
-#: server/templates/web/help_start.html:131
+#: server/templates/web/help_start.html:132
 msgid "お金が増えて物価が上がります。"
 msgstr "Money increases and prices rise."
 
@@ -2621,7 +2621,7 @@ msgstr "Money amounts are converted using the coefficient of the official standa
 msgid "お金は国庫から一度だけ送ります。"
 msgstr "Money is sent from the treasury only once."
 
-#: server/templates/web/help_start.html:131
+#: server/templates/web/help_start.html:132
 msgid "お金を増やす命令（金融の政策金利を下げる・中央銀行の国債の買い入れ、為替の介入の買い）"
 msgstr "Orders that increase money (lower the monetary policy rate, central bank government bond purchases, buying in FX intervention)"
 
@@ -2641,7 +2641,7 @@ msgstr " places"
 msgid "くわしくは report の page=stocks（銘柄ごとの値段と株主）"
 msgstr "For details see report page=stocks (price and shareholders per stock)"
 
-#: server/templates/web/help_start.html:105
+#: server/templates/web/help_start.html:106
 msgid "こうなった"
 msgstr "What happened"
 
@@ -2653,7 +2653,7 @@ msgstr "Here"
 msgid "ここに書くのは公開の声明だけです。条約を結ぶには、上の「条約を提案する」から条項を選んで提案してください。"
 msgstr "Write only public statements here. To conclude a treaty, select clauses from \"Propose a treaty\" above and propose it."
 
-#: server/templates/web/help_start.html:63
+#: server/templates/web/help_start.html:64
 msgid "ここまで来たら、詳しい仕組みの手引きで気になる所を読み、貿易・外交・政治へ広げてください。建国から1年のあいだは、「ホーム」の上に「次にすること」も出ます。"
 msgstr "Once you reach here, read the parts of the detailed mechanics guide that interest you, and expand to trade, diplomacy and politics. For one year after founding, \"What to do next\" also appears at the top of \"Home\"."
 
@@ -3094,7 +3094,7 @@ msgstr "That proposal is automatically accepted by the caretaker government on b
 msgid "その日のお客様"
 msgstr "That day's visitors"
 
-#: server/templates/web/help_start.html:133
+#: server/templates/web/help_start.html:134
 msgid "その月にすべての国債が債務不履行になり、中央銀行以外が持つ額面の %(h)s%% が消えます（国債を全部中央銀行が持っていれば、下の罰は付きません）。"
 msgstr "That month, all government bonds default, and %(h)s%% of the face value held by anyone other than the central bank disappears (if the central bank holds all the bonds, the penalty below does not apply)."
 
@@ -3501,7 +3501,7 @@ msgstr "Send a diplomatic cable to another island (private; delivered immediatel
 msgid "ほかの工場も、空いた工業団地のマスにも建て増しの場所にも建てられないときは、指定のない人の住んでいないマスに建ちます。"
 msgstr "Other plants too, when they can be built neither on a vacant industrial park tile nor on an expansion site, are built on an uninhabited tile with no designation."
 
-#: server/templates/web/help_start.html:142
+#: server/templates/web/help_start.html:143
 msgid "ほかの数値（税率・失業手当・予算の多くなど）は、戻せば元の流れに戻ります。ただし、民主主義の国では税率を大きく変える・資本取引・移民の扱い・中央銀行の独立を変えるのに議会の賛成が要り、戻す採決が通らないこともあります。"
 msgstr "Other figures (tax rates, unemployment benefits, many budgets and so on) return to the original flow if restored. However, in a democratic country, changing tax rates greatly, capital transactions, immigration policy, or central bank independence requires parliamentary approval, and a vote to restore may not pass."
 
@@ -3708,7 +3708,7 @@ msgstr " are also welcome. People having an AI (such as Claude or ChatGPT) play"
 msgid "やめる"
 msgstr "Stop"
 
-#: server/templates/web/help_start.html:105
+#: server/templates/web/help_start.html:106
 msgid "よくある理由と、見る所・打つ手"
 msgstr "Common reasons, and where to look and what to do"
 
@@ -4068,7 +4068,7 @@ msgstr "You can choose a theme color from 8 colors (plus \"None\") on the countr
 msgid "デモでは行政力が1減り、暴動では半分に、反乱の前触れでは4分の1になります。"
 msgstr "In a demonstration, Administrative Power drops by 1; in a riot, it is halved; in signs of rebellion, it falls to a quarter."
 
-#: server/templates/web/help_start.html:115
+#: server/templates/web/help_start.html:116
 msgid "デモや暴動が起きた"
 msgstr "A demonstration or riot occurred"
 
@@ -4138,7 +4138,7 @@ msgstr "Browser notifications have been turned off."
 msgid "ブラウザ通知には HTTPS で開いてください（localhost でも試せます）。"
 msgstr "For browser notifications, open the page over HTTPS (you can also try it on localhost)."
 
-#: server/templates/web/help_start.html:77
+#: server/templates/web/help_start.html:78
 msgid "プレイヤーの主な仕事"
 msgstr "The Player's Main Jobs"
 
@@ -4190,7 +4190,7 @@ msgstr "Page (from 1)"
 
 #: server/web/island_nav.py:18
 #: server/web/island_nav.py:18
-#: server/templates/web/help_start.html:89
+#: server/templates/web/help_start.html:90
 msgid "ホーム"
 msgstr "Home"
 
@@ -4218,7 +4218,7 @@ msgstr "A tile's transport development level is the higher of that tile's road a
 msgid "マスの情報"
 msgstr "Tile information"
 
-#: server/templates/web/help_start.html:90
+#: server/templates/web/help_start.html:91
 msgid "マスを押すと、地形・人口・施設の様子が見られます。建設・区域・送電線・地名など、場所への命令もここから出します。施設ごとの命令は窓の「施設のページで命令を出す」から。「重ねて表示」で人口・電力・インフラなどを色で見る。施設の絵は、農場の段階（手作業・機械化・近代化）と作物、鉱山の掘る物、火力発電所の燃料、建て増しした工場の規模で変わる"
 msgstr "Pressing a tile shows its terrain, population, and facilities. Place orders such as construction, zones, power lines, and place names are also added from here. Orders for each facility are issued from \"Issue orders on the facility page\" in the window. With \"Overlay display\" you can view population, electricity, infrastructure, and more in color. A facility's picture changes with the farm's stage (manual, mechanized, modernized) and crop, what a mine digs, a thermal power plant's fuel, and the scale of an expanded factory"
 
@@ -4393,7 +4393,7 @@ msgstr "Press \"AI Key\" next to your login name."
 msgid "ログイン名は国のページなどで誰にでも見えます。メールアドレスや本名は使わないでください。"
 msgstr "Your login name is visible to everyone on pages such as the country page. Do not use an email address or your real name."
 
-#: server/templates/web/help_start.html:116
+#: server/templates/web/help_start.html:117
 msgid "ログイン名を変えたい・国をやり直したい"
 msgstr "Want to Change Your Login Name or Start Your Country Over"
 
@@ -4521,7 +4521,7 @@ msgstr "Raising it brings funds in and tends to make the currency stronger; lowe
 msgid "上にある条項の予告期間が適用されます。複数あるときは最も長い期間です。講和の賠償が未決着の間は破棄できません。"
 msgstr "The notice period of the clause above applies. If there are several, the longest period applies. Denunciation is not possible while peace reparations are unsettled."
 
-#: server/templates/web/help_start.html:77
+#: server/templates/web/help_start.html:78
 msgid "上に加えて基幹産業を国で建てる"
 msgstr "In addition to the above, build core industries as the state"
 
@@ -4635,7 +4635,7 @@ msgstr "Cap"
 msgid "上限 {amount}"
 msgstr "Cap {amount}"
 
-#: server/templates/web/help_start.html:132
+#: server/templates/web/help_start.html:133
 msgid "上限が作る費用より低いと、民営の施設が赤字になります。下限は物価を押し上げます。"
 msgstr "If the cap is lower than the cost of making it, private facilities go into deficit. A floor pushes up the price level."
 
@@ -4669,7 +4669,7 @@ msgstr "When the cap is reached and the foreign currency that can be sold runs o
 msgid "上限の値段（1単位、自国の通貨）"
 msgstr "Cap Price (per unit, in your currency)"
 
-#: server/templates/web/help_start.html:132
+#: server/templates/web/help_start.html:133
 msgid "上限は作る費用より上に。品切れが続いていないかを「市場」で見ます。"
 msgstr "Keep the cap above the cost of making it. Check on \"Market\" whether stockouts continue."
 
@@ -4940,7 +4940,7 @@ msgstr "The central bank sells {sold} of government bonds every turn"
 msgid "中央銀行が売った国債（1ターン）"
 msgstr "Government Bonds Sold by the Central Bank (1 turn)"
 
-#: server/templates/web/help_start.html:134
+#: server/templates/web/help_start.html:135
 msgid "中央銀行が外貨を売り買いしてレートを守ります。"
 msgstr "The central bank buys and sells foreign currency to defend the rate."
 
@@ -5037,7 +5037,7 @@ msgstr "Central Bank Direct Underwriting of Government Bonds (1 turn)"
 msgid "中央銀行の方針と実績を見る"
 msgstr "See the Central Bank's Policy and Results"
 
-#: server/templates/web/help_start.html:135
+#: server/templates/web/help_start.html:136
 msgid "中央銀行の独立（金融）"
 msgstr "Central Bank Independence (Finance)"
 
@@ -5358,7 +5358,7 @@ msgstr "Labor {labor}0%"
 msgid "人手が足りている割合に応じて、暴動で止まる施設と壊れる見込みが減ります。完全に足りていても、減るのは最大で8割までです。"
 msgstr "Depending on the ratio of labor sufficiency, facilities that stop in a riot and the likelihood of breakage decrease. Even when fully sufficient, the reduction is at most 80%."
 
-#: server/templates/web/help_start.html:111
+#: server/templates/web/help_start.html:112
 msgid "人手が足りない"
 msgstr "Labor is short"
 
@@ -5568,7 +5568,7 @@ msgstr "This is another country's facility, so only the same contents as the map
 msgid "他国の航路を出す"
 msgstr "Show Other Countries' Sea Routes"
 
-#: server/templates/web/help_start.html:128
+#: server/templates/web/help_start.html:129
 msgid "代わりに・気をつけること"
 msgstr "Alternatives & Points to Note"
 
@@ -5930,7 +5930,7 @@ msgstr "Regime Characteristics"
 msgid "体制の特色も目標を足し引きします。君主制と民主主義はそれぞれ5ポイント支え、全体主義は5ポイント下げます。共和制では、支持率が50を超える選挙のあと12ターンのあいだ、5ポイント支えます。"
 msgstr "Regime characteristics also add to and subtract from the target. Monarchy and democracy each support it by 5 points, and totalitarianism lowers it by 5 points. In a republic, for 12 turns after an election where support exceeds 50, it supports it by 5 points."
 
-#: server/templates/web/help_start.html:136
+#: server/templates/web/help_start.html:137
 msgid "体制は国の形そのものです。試しに変えないでください。"
 msgstr "The regime is the very form of the country. Do not change it as a trial."
 
@@ -6359,7 +6359,7 @@ msgstr "Value falls (foreign exchange valuation loss)."
 msgid "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。"
 msgstr "Value is in your currency. The central bank's holdings are foreign currency bought up through passive trading (foreign currency reserves)."
 
-#: server/templates/web/help_start.html:75
+#: server/templates/web/help_start.html:76
 #: server/templates/web/trade_contracts.html:37
 #: server/templates/web/trade_contracts.html:61
 msgid "値段"
@@ -6403,7 +6403,7 @@ msgstr "Price Cap"
 msgid "値段の上限と下限"
 msgstr "Price Caps and Floors"
 
-#: server/templates/web/help_start.html:132
+#: server/templates/web/help_start.html:133
 msgid "値段の上限・下限・公定価格（混合経済は「値段の規制」、計画経済は「計画」。電気料金の上限は財政）"
 msgstr "Price caps, floors, and official prices (in a mixed economy, \"Price Regulation\"; in a planned economy, \"Plan\". The cap on electricity charges is under Finance)"
 
@@ -6634,7 +6634,7 @@ msgstr "People who change jobs and move class take the clothing they hold with t
 msgid "働き手が足りない"
 msgstr "Workers Are Short"
 
-#: server/templates/web/help_start.html:137
+#: server/templates/web/help_start.html:138
 msgid "働き手の教育水準は、働く人が %(y)s 年で入れ替わる速さでしか動かないので、予算を戻しても何十年もかけてしか戻りません。教育水準は生産性に効きます。"
 msgstr "Workers' education level only moves at the speed at which working people are replaced over %(y)s years, so even if you restore the budget, it takes decades to come back. Education level affects productivity."
 
@@ -6909,7 +6909,7 @@ msgstr "Announced Public Offerings"
 msgid "公定価格"
 msgstr "Official Price"
 
-#: server/templates/web/help_start.html:75
+#: server/templates/web/help_start.html:76
 msgid "公定価格。足りない物は配給と行列"
 msgstr "Official Price. Goods in shortage are rationing and queues"
 
@@ -7341,7 +7341,7 @@ msgstr "In the turn you switch, operation falls. Wait until the next update and 
 msgid "切り替えた時点で、毎ターンの国債の売買額は0に戻り、銀行への緊急の貸し出しの設定も消えます。国債の売れ残りの扱いが「中央銀行の引き受け」なら「支出を減らす」に変わります。為替介入・固定相場・中央銀行による外国の国債の売り買いもやめます。"
 msgstr "At the point of switching, the per-turn government bond trading amount returns to 0, and the settings for emergency lending to banks also disappear. If the treatment of unsold government bonds is \"central bank underwriting\", it changes to \"reduce spending\". FX intervention, fixed exchange rates, and central bank trading of foreign government bonds also stop."
 
-#: server/templates/web/help_start.html:135
+#: server/templates/web/help_start.html:136
 msgid "切り替えてから %(t)s ターンは戻せません。独立させたときに消えた介入・固定相場・外国の国債の命令と、0 に戻った中央銀行の国債の買い入れは、独立をやめても戻らないので、出し直します。国債の売れ残りを中央銀行が引き受ける決まりも「支出を減らす」に変わります（こちらは独立をやめると戻ります）。"
 msgstr "For %(t)s turns after switching, you cannot switch back. Intervention, fixed-rate and foreign government bond orders that disappeared when independence was granted, and central bank bond purchases returned to 0, do not come back even if you end independence, so issue them again. The rule for the central bank to take up unsold government bonds also changes to \"reduce spending\" (this one does come back when you end independence)."
 
@@ -7357,7 +7357,7 @@ msgstr "Production in the Turn after Switching"
 msgid "切り替える"
 msgstr "Switch"
 
-#: server/templates/web/help_start.html:110
+#: server/templates/web/help_start.html:111
 msgid "切れたら国の倉庫の石炭を使います（国営は倉庫から直に、民営は「備蓄の放出の決まり」で市場から）。倉庫の石炭が尽きる前に、輸入か水力発電所を考えます。"
 msgstr "When it runs out, coal in the state warehouse is used (state-run directly from the warehouse; private from the market under \"Reserve Release Rules\"). Before warehouse coal runs out, consider imports or a hydroelectric power plant."
 
@@ -7439,7 +7439,7 @@ msgstr "Restrictions raise the political situation target by 5, and controls by 
 msgid "制限・統制の間は不満がたまります（制限は1ターンに0.5、統制は1ずつ、30まで）。"
 msgstr "While under restrictions or controls, dissatisfaction accumulates (0.5 per turn for restrictions, 1 per turn for controls, up to 30)."
 
-#: server/templates/web/help_start.html:137
+#: server/templates/web/help_start.html:138
 msgid "削ると学校の稼働が下がり、子どもの学ぶ割合が下がります。"
 msgstr "Cutting it lowers school operation and lowers the ratio of children learning."
 
@@ -7723,7 +7723,7 @@ msgstr "Active Settings"
 msgid "動かしながら"
 msgstr "While Running It"
 
-#: server/templates/web/help_start.html:128
+#: server/templates/web/help_start.html:129
 msgid "動かすと"
 msgstr "When You Move It"
 
@@ -7775,7 +7775,7 @@ msgstr "Chemicals are used for fertilizer (the farm's \"fertilized\" method), co
 msgid "十字"
 msgstr "Cross"
 
-#: server/templates/web/help_start.html:54
+#: server/templates/web/help_start.html:55
 msgid "半年ごろまで"
 msgstr "Up to about half a year"
 
@@ -8155,7 +8155,7 @@ msgstr "Passed"
 msgid "右の数は前のターンからの増え方です。"
 msgstr "The number on the right is the increase since the previous turn."
 
-#: server/templates/web/help_start.html:116
+#: server/templates/web/help_start.html:117
 msgid "右上のログイン名から「アカウント」の画面へ。ログイン名とパスワードを変えられます。「国を手放して建て直す」で今の国を手放すと、島は無人の島として残り、新しい国を建てられます（戦争の最中は手放せません）。"
 msgstr "From the login name at the top right, go to the \"Account\" screen. You can change your login name and password. If you \"give up your country and rebuild\" and give up your current country, the island remains as an uninhabited island and you can found a new country (you cannot give it up during a war)."
 
@@ -8380,7 +8380,7 @@ msgstr "With the \"Export Plan\" order (Administrative Power 1), you can set the
 msgid "命令が否決された理由や政情を「政治」で確認します。計画経済なら「計画」、混合経済なら「値段の規制」も使います。"
 msgstr "Check why an order was rejected and the stability under \"Politics\". In a planned economy also use \"Planning\"; in a mixed economy also use \"Price Controls\"."
 
-#: server/templates/web/help_start.html:113
+#: server/templates/web/help_start.html:114
 msgid "命令が実行されない"
 msgstr "Order not carried out"
 
@@ -8408,7 +8408,7 @@ msgstr "In an order, for each type you set the target, the rate (%%), and the du
 msgid "命令でマスを1つ指すと、そのマスを含む区画の地名を変更できます。行政力は使いません。"
 msgstr "Pointing at one tile with an order lets you rename the place of the district containing that tile. It uses no Administrative Power."
 
-#: server/templates/web/help_start.html:124
+#: server/templates/web/help_start.html:125
 msgid "命令で動かせる数値の中には、上げてから元に戻しても、島が元に戻らないものがあります。「できる」ことと「試しにやってよい」ことは別です。次の数値は、効き方を読んでから動かしてください。どれも現実の経済と同じ仕組みです。"
 msgstr "Some values that orders can move do not return the island to its former state even if raised and then put back. \"Can do\" and \"safe to try\" are different. Read how the following values work before moving them. All work the same way as a real economy."
 
@@ -8461,7 +8461,7 @@ msgstr "JavaScript is required to enter orders."
 
 #: server/templates/web/diplomacy.html:10
 #: server/templates/web/facilities.html:76
-#: server/templates/web/help_start.html:96
+#: server/templates/web/help_start.html:97
 msgid "命令の列"
 msgstr "Order Queue"
 
@@ -8561,7 +8561,7 @@ msgstr "Orders are added to the back of the queue and executed at the turn updat
 msgid "命令は地図・市場・財政などの各ページの右の欄から足します。ここでは並べ替え・取り消しと、前のターンまでの結果を見ます。保存は 1 件ずつなので、ほかの画面で同時に足した命令も消えません。"
 msgstr "Orders are added from the right-hand column of each page — map, market, finance and so on. Here you can reorder and cancel them, and see results up to the previous turn. Saving is one order at a time, so orders added at the same time on other screens are not lost."
 
-#: server/templates/web/help_start.html:113
+#: server/templates/web/help_start.html:114
 msgid "命令は次の更新で、行政力の分だけ列の上から実行され、残りは次のターンに回ります。急ぐ命令を上に並べ替えます。"
 msgstr "At the next update, orders are executed from the top up to the Administrative Power available, and the rest moves to the next turn. Reorder urgent orders to the top."
 
@@ -8705,7 +8705,7 @@ msgstr "Reserved per item as quantity × limit price. It is counted at the limit
 msgid "品目ごとに使った額（1ターン）"
 msgstr "Spending per item (1 turn)"
 
-#: server/templates/web/help_start.html:91
+#: server/templates/web/help_start.html:92
 msgid "品目ごとの作った量・使った量・輸出入と、止まった工場が待っている物。どの品目が何の材料になるかは"
 msgstr "Amounts produced, used, exported and imported per item, and what stopped plants are waiting for. What each item becomes a material for is at"
 
@@ -8914,7 +8914,7 @@ msgid "回復を待つ負傷者"
 msgstr "Wounded Awaiting Recovery"
 
 #: server/templates/web/help_start.html:18
-#: server/templates/web/help_start.html:102
+#: server/templates/web/help_start.html:103
 msgid "困ったとき"
 msgstr "When in Trouble"
 
@@ -8984,13 +8984,13 @@ msgstr "The Fixed Exchange Rate order uses Administrative Power 2."
 msgid "固定相場の防衛では外国の国債を自動で売りません。"
 msgstr "In defending a fixed rate, foreign government bonds are not sold automatically."
 
-#: server/templates/web/help_start.html:134
+#: server/templates/web/help_start.html:135
 msgid "固定相場（為替）"
 msgstr "Fixed Exchange Rate (Foreign Exchange)"
 
 #: server/web/island_nav.py:50
 #: server/templates/web/fx.html:254
-#: server/templates/web/help_start.html:95
+#: server/templates/web/help_start.html:96
 msgid "国"
 msgstr "Country"
 
@@ -8998,7 +8998,7 @@ msgstr "Country"
 msgid "国ごとの通貨と、多くの品目があります。穀物・魚・衣料・建材・機械などを市場で売買し、工場の産物が次の工場の原料になります。"
 msgstr "Each country has its own currency and many items. Grain, fish, clothing, building materials, machinery and more are traded on markets, and one plant's product becomes the next plant's raw material."
 
-#: server/templates/web/help_start.html:74
+#: server/templates/web/help_start.html:75
 msgid "国だけ"
 msgstr "Country Only"
 
@@ -9316,7 +9316,7 @@ msgstr "Government Bond Trading Policy"
 msgid "国債の売買（1ターン）"
 msgstr "Government Bond Trading (1 turn)"
 
-#: server/templates/web/help_start.html:133
+#: server/templates/web/help_start.html:134
 msgid "国債の支払いを止める（財政）"
 msgstr "Stop Government Bond Payments (Fiscal)"
 
@@ -9396,11 +9396,11 @@ msgstr "The small lines next to each country name show the last 2 years of popul
 msgid "国名・地名・施設名の変更は行政力を使いません。"
 msgstr "Renaming countries, places, and facilities uses no Administrative Power."
 
-#: server/templates/web/help_start.html:76
+#: server/templates/web/help_start.html:77
 msgid "国営だけ"
 msgstr "State-Run Only"
 
-#: server/templates/web/help_start.html:76
+#: server/templates/web/help_start.html:77
 msgid "国営と民間。参入は許可制"
 msgstr "State-run and private. Entry is by license"
 
@@ -9522,11 +9522,11 @@ msgstr "The money of the treasury, households, facilities, firms, and banks is s
 msgid "国庫から一度だけ送ります。自国の通貨で送ると、相手の国の政府が自国の通貨（相手から見て外貨）を受け取ります。経常収支の移転に入ります。"
 msgstr "Sent only once from the treasury. Sending in your own currency means the other country's government receives your currency (foreign currency from its side). It counts as a transfer in the current account."
 
-#: server/templates/web/help_start.html:114
+#: server/templates/web/help_start.html:115
 msgid "国庫が減り続ける・国債が増える"
 msgstr "Treasury keeps shrinking / government bonds keep growing"
 
-#: server/templates/web/help_start.html:137
+#: server/templates/web/help_start.html:138
 msgid "国庫が苦しくても、教育費は最後に削ります。"
 msgstr "Even when the treasury is strained, education spending is cut last."
 
@@ -9823,7 +9823,7 @@ msgstr "Abolish Tariffs Within the Bloc"
 msgid "圏内の関税を認める"
 msgstr "Allow Tariffs Within the Bloc"
 
-#: server/templates/web/help_start.html:125
+#: server/templates/web/help_start.html:126
 msgid "土台にあるのは「賃金は下がらない」ことです。施設の賃金は、人手が足りなければ1か月に %(r)s%% まで上がり、物価が上がればこの1年の上がり方の %(a)s%% を追って上がりますが、失業が多くても物価が戻っても下がりません（現実の賃金の下方硬直）。そのため、賃金や物価を一度押し上げる命令は、戻しても上がった賃金を残し、原料と製品の値段を高いままにします。"
 msgstr "Underneath it all is \"wages do not fall\". If labor is short, a facility's wages rise by up to %(r)s%% per month; if prices rise, they follow %(a)s%% of the past year's rise; but they do not fall even when unemployment is high or prices come back (the real-world downward rigidity of wages). So an order that pushes wages or prices up once leaves wages raised even if reversed, and keeps raw material and product prices high."
 
@@ -10130,7 +10130,7 @@ msgstr "Press & Assembly Policy"
 msgid "報道と集会の統制"
 msgstr "Control of Press and Assembly"
 
-#: server/templates/web/help_start.html:138
+#: server/templates/web/help_start.html:139
 msgid "報道と集会の統制（政治）"
 msgstr "Control of Press and Assembly (Politics)"
 
@@ -10513,7 +10513,7 @@ msgstr "Diplomacy Orders"
 msgid "外交の状態"
 msgstr "Diplomacy Status"
 
-#: server/templates/web/help_start.html:95
+#: server/templates/web/help_start.html:96
 msgid "外交の状態（条約と戦争）・軍（兵と部隊）・政治（政情・議会・移民）・計画か値段の規制・国の紹介・日誌・ターンログ（更新で起きたことと、うまくいかなかった理由）"
 msgstr "Diplomacy Status (treaties and war) · Military (soldiers and units) · Politics (stability, parliament, immigration) · Planning or Price Controls · Country Introduction · Journal · Turn Log (what happened at the update and why things did not go well)"
 
@@ -11838,7 +11838,7 @@ msgstr "Where Factories Are Built"
 msgid "工場の材料にならず、ここで使い切られる物です。"
 msgstr "Goods that do not become factory materials and are used up here."
 
-#: server/templates/web/help_start.html:74
+#: server/templates/web/help_start.html:75
 msgid "工場を建てるのは"
 msgstr "Building a factory is"
 
@@ -11851,7 +11851,7 @@ msgstr "Construction period: %(turns)s turns"
 msgid "工期は全力で約半年です。作業員の賃金と燃料・機械は公共事業費から出て、人手や物や予算が足りない月は遅れます。"
 msgstr "The work takes about half a year at full pace. Workers' wages, fuel and machinery are paid from public works, and months short of hands, goods or budget are slower."
 
-#: server/templates/web/help_start.html:107
+#: server/templates/web/help_start.html:108
 msgid "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。理由はターンログに出ます。"
 msgstr "No industrial park (market / mixed economy; use \"Designate Industrial Park / Office District\"). Raw materials or construction materials are not made on the island (make them domestically, or put them up for sale from the state warehouse). Not profitable, or the bank will not lend. The reason appears in the turn log."
 
@@ -11863,7 +11863,7 @@ msgstr "There is no empty tile in the industrial zone suitable for a private {na
 msgid "工業団地・オフィス街"
 msgstr "Industrial park / office district"
 
-#: server/templates/web/help_start.html:77
+#: server/templates/web/help_start.html:78
 msgid "工業団地・税・予算・インフラ"
 msgstr "Industrial Parks, Taxes, Budgets, Infrastructure"
 
@@ -11926,7 +11926,7 @@ msgstr "Market"
 msgid "市場で不足を調べる"
 msgstr "Check shortages at the market"
 
-#: server/templates/web/help_start.html:75
+#: server/templates/web/help_start.html:76
 msgid "市場で決まる（電気料金の上限だけ決められる）"
 msgstr "Decided by the market (only the cap on electricity charges can be set)"
 
@@ -11982,7 +11982,7 @@ msgstr "Note on market buying: limit orders directly under the treasury go only 
 msgid "市場を見る"
 msgstr "View the market"
 
-#: server/templates/web/help_start.html:72
+#: server/templates/web/help_start.html:73
 msgid "市場経済"
 msgstr "Market Economy"
 
@@ -12577,7 +12577,7 @@ msgstr "The stronger it is, the less unemployment rises in a recession, but wage
 msgid "強い攻撃手段を用意する → 維持できる軍と補給路を用意する"
 msgstr "Prepare strong means of attack → Prepare a military you can maintain and supply lines"
 
-#: server/templates/web/help_start.html:138
+#: server/templates/web/help_start.html:139
 msgid "強めた分だけ、その場で政情が上がります。"
 msgstr "Political stability rises on the spot by the amount strengthened."
 
@@ -13002,7 +13002,7 @@ msgstr "War Weariness from Increased War Dead"
 msgid "戦闘の跡"
 msgstr "Traces of Battle"
 
-#: server/templates/web/help_start.html:128
+#: server/templates/web/help_start.html:129
 msgid "戻しても戻らないもの"
 msgstr "Things That Do Not Return Even If Returned"
 
@@ -13985,7 +13985,7 @@ msgstr "Stability runs from 0 to 100 and moves a little toward its target each t
 msgid "政情は「{level}」です"
 msgstr "Political conditions are \"{level}\""
 
-#: server/templates/web/help_start.html:138
+#: server/templates/web/help_start.html:139
 msgid "政情は幸福度・失業・物価の元から直します。"
 msgstr "Political stability is fixed from its sources: happiness, unemployment and prices."
 
@@ -14013,7 +14013,7 @@ msgstr "Politics"
 msgid "政治と計画"
 msgstr "Politics and Planning"
 
-#: server/templates/web/help_start.html:81
+#: server/templates/web/help_start.html:82
 msgid "政治と計画の詳しい仕組み"
 msgstr "Detailed Mechanics of Politics and Planning"
 
@@ -14077,7 +14077,7 @@ msgstr "Policy Rate and Central Bank"
 msgid "政策金利と国債の利回り"
 msgstr "Policy Rate and Government Bond Yields"
 
-#: server/templates/web/help_start.html:135
+#: server/templates/web/help_start.html:136
 msgid "政策金利を中央銀行が自動で決め、政府は介入・固定相場・中央銀行の外国の国債を決められなくなります。"
 msgstr "The central bank decides the policy rate automatically, and the government can no longer decide intervention, fixed exchange rates, or the central bank's foreign government bonds."
 
@@ -14137,7 +14137,7 @@ msgstr "Education and public order costs are the annual cost of running at full 
 msgid "教育費や国営施設の予算など、国庫の同じ項目から払う施設は、予算が足りないとき優先度の高い施設から分けます。"
 msgstr "Facilities paid from the same treasury item, such as education costs and state facility budgets, divide it from the highest priority when the budget is insufficient."
 
-#: server/templates/web/help_start.html:137
+#: server/templates/web/help_start.html:138
 msgid "教育費（財政の予算）"
 msgstr "Education Costs (Finance Budget)"
 
@@ -14153,7 +14153,7 @@ msgstr "The number of civil servants counted is the number that could be hired i
 msgid "数え始めた日"
 msgstr "Day counting started"
 
-#: server/templates/web/help_start.html:128
+#: server/templates/web/help_start.html:129
 msgid "数値（画面）"
 msgstr "Values (Screen)"
 
@@ -14303,7 +14303,7 @@ msgstr "When a facility judges whether to produce, subsidies are also added to s
 msgid "施設が倒産すると、残ったお金と設備や在庫を売った代金は、未払い賃金に真っ先に分けられます（分け方の順は「倒産と差し押さえ」の節のとおりです）。"
 msgstr "When a facility goes bankrupt, its remaining money and the proceeds from selling equipment and stock are divided first to wage arrears (the order of division is as in the \"Bankruptcy and Seizure\" section)."
 
-#: server/templates/web/help_start.html:108
+#: server/templates/web/help_start.html:109
 msgid "施設が止まっている"
 msgstr "Facility is stopped"
 
@@ -14405,7 +14405,7 @@ msgid "施設の民営化"
 msgstr "Privatization of a Facility"
 
 #: server/templates/web/help_start.html:20
-#: server/templates/web/help_start.html:146
+#: server/templates/web/help_start.html:147
 msgid "施設の状態の言葉"
 msgstr "Facility State Wording"
 
@@ -14491,7 +14491,7 @@ msgstr "Deposits of facilities and households are separate from the treasury. Th
 msgid "施設を取り壊してマスを空けます。戻せません。"
 msgstr "Demolish a facility and empty the tile. It cannot be undone."
 
-#: server/templates/web/help_start.html:77
+#: server/templates/web/help_start.html:78
 msgid "施設を国で建て、重点産業と公定価格を決める"
 msgstr "Build facilities as the state, and decide priority industries and official prices"
 
@@ -14622,7 +14622,7 @@ msgstr "How Daily Life Works"
 msgid "暮らしの気配"
 msgstr "Signs of Daily Life"
 
-#: server/templates/web/help_start.html:130
+#: server/templates/web/help_start.html:131
 msgid "暮らしを支えたいなら、失業手当や予算の方が戻しやすい手です。上げるなら少しずつ、施設の収支を見ながら。"
 msgstr "If you want to support daily life, unemployment benefits and budgets are easier moves to reverse. If you raise them, do it little by little, watching facility income and spending."
 
@@ -14675,7 +14675,7 @@ msgstr "Update notices"
 msgid "更新のお知らせを見た印"
 msgstr "Mark that the update notice was seen"
 
-#: server/templates/web/help_start.html:47
+#: server/templates/web/help_start.html:48
 msgid "更新のたびに、「ホーム」の「注意」と「前のターンからの主な変化」、ターンログを見ます。確かめる順は次のとおりです。"
 msgstr "At each update, look at \"Notes\" and \"Main changes since the previous turn\" on \"Home\", and the turn log. The order to check is as follows."
 
@@ -14746,7 +14746,7 @@ msgstr "Longest-lasting country"
 msgid "最も高い賃金"
 msgstr "Highest Wage"
 
-#: server/templates/web/help_start.html:130
+#: server/templates/web/help_start.html:131
 msgid "最低賃金より安い施設の賃金が、すべて最低賃金まで上がります。"
 msgstr "Wages at facilities below the minimum wage all rise to the minimum wage."
 
@@ -14754,7 +14754,7 @@ msgstr "Wages at facilities below the minimum wage all rise to the minimum wage.
 msgid "最低賃金を上げると、それより低い施設の賃金がそこまで上がります。施設の賃金は人手が足りないと上がり、一度上がると下がらないので、最低賃金を後で戻しても上がった賃金は戻りません。原料や資材の値段が高いままになり、止まった工場が動き出さないことがあります。"
 msgstr "Raising the minimum wage raises wages at facilities below it to that level. Facility wages rise when labor is short, and once risen they do not fall, so even if you later restore the minimum wage, risen wages do not return. Raw material and material prices may stay high, and stopped factories may not restart."
 
-#: server/templates/web/help_start.html:130
+#: server/templates/web/help_start.html:131
 msgid "最低賃金を下げても、上がった賃金は下がりません。原料が高いまま工場が採算割れで止まり、戻らないことがあります（公開の世界で、最低賃金を少し上げただけで木材と建材が戻らなくなった例があります）。"
 msgstr "Even if you lower the minimum wage, risen wages do not fall. Raw materials may stay expensive, factories may stop at a loss, and may not return (in the public world, there is an example where just raising the minimum wage a little made wood and building materials not return)."
 
@@ -14762,7 +14762,7 @@ msgstr "Even if you lower the minimum wage, risen wages do not fall. Raw materia
 msgid "最低賃金を決めると、どの施設の賃金もそれを下回りません。"
 msgstr "Setting a minimum wage means no facility's wage falls below it."
 
-#: server/templates/web/help_start.html:130
+#: server/templates/web/help_start.html:131
 msgid "最低賃金（財政の「賃金と失業手当」）"
 msgstr "Minimum Wage (under Finance \"Wages and Unemployment Benefits\")"
 
@@ -14795,7 +14795,7 @@ msgstr "First Turn"
 msgid "最初の元号"
 msgstr "First era name"
 
-#: server/templates/web/help_start.html:45
+#: server/templates/web/help_start.html:46
 msgid "最初の数か月"
 msgstr "First Few Months"
 
@@ -14835,7 +14835,7 @@ msgstr "Last opened at"
 msgid "最後のターン"
 msgstr "Last Turn"
 
-#: server/templates/web/help_start.html:133
+#: server/templates/web/help_start.html:134
 msgid "最後の手です。先に予算と税を見直します。"
 msgstr "This is the last move. First review the budget and taxes."
 
@@ -15580,7 +15580,7 @@ msgstr "Missing Data and 0"
 msgid "次に「市場」で食料と石油燃料の値段・売り・買えなかった量を、「施設」で人手・原料・電力・賃金と収支を見ます。止まっていたら「産業の鎖」へ進みます。"
 msgstr "Next, on \"Market\" see the prices, sales and amounts that could not be bought for food and petroleum fuel, and on \"Facilities\" see labor, raw materials, electricity, wages and income and spending. If stopped, proceed to \"Industry Chains\"."
 
-#: server/templates/web/help_start.html:89
+#: server/templates/web/help_start.html:90
 msgid "次にすること・注意・前のターンからの主な変化・国勢・資源・出来事"
 msgstr "What to Do Next, Notes, Main Changes Since the Previous Turn, National State, Resources, Events"
 
@@ -15649,7 +15649,7 @@ msgstr "Next Update Scheduled:"
 msgid "次の更新時刻は未設定です。手動で進める運用か、予定の設定待ちです。"
 msgstr "The next update time is not set. Either it is operated manually, or it is waiting for a schedule to be set."
 
-#: server/templates/web/help_start.html:133
+#: server/templates/web/help_start.html:134
 msgid "次の月に再開しても取り消せません。国債の利回りに年 %(p)s ポイントの上乗せが付いて %(d)s ターンかけて消え、銀行は %(x)s ターン国債を買わず、損をした銀行は %(c)s ターン新しく貸しません（計画経済を除く）。政情も %(s)s 下がり、%(st)s ターンかけて戻ります。"
 msgstr "It cannot be undone even if payments resume the next month. A premium of %(p)s points per year is added to government bond yields, fading over %(d)s turns; banks do not buy government bonds for %(x)s turns, and banks that took losses do not lend anew for %(c)s turns (except in planned economies). Stability also falls by %(s)s, recovering over %(st)s turns."
 
@@ -15677,7 +15677,7 @@ msgstr "Stop marks"
 msgid "止まった施設の右上の印の記号は、止まった理由です。"
 msgstr "The symbol on the mark at the top right of a stopped facility shows why it stopped."
 
-#: server/templates/web/help_start.html:51
+#: server/templates/web/help_start.html:52
 msgid "止まった施設：「施設」で、人手・原料・電力のどれが足りないかを見ます（下の「施設の状態の言葉」）。"
 msgstr "Stopped facility: on \"Facilities\", see which of labor, raw materials and electricity is lacking (see \"Facility State Wording\" below)."
 
@@ -16052,11 +16052,11 @@ msgstr "Private factories borrow construction funds. 30% of the construction cos
 msgid "民営施設の閉鎖"
 msgstr "Closure of private facilities"
 
-#: server/templates/web/help_start.html:76
+#: server/templates/web/help_start.html:77
 msgid "民間。参入は自由"
 msgstr "Private. Entry is free"
 
-#: server/templates/web/help_start.html:107
+#: server/templates/web/help_start.html:108
 msgid "民間が工場を建てない"
 msgstr "Private sector does not build factories"
 
@@ -16100,11 +16100,11 @@ msgstr "Opening of a private bank (free entry)"
 msgid "民間銀行は、参入の政策が「自由」なら採算を見てオフィス街に開業し、「許可制」なら免許の命令を出したときだけ開業します。"
 msgstr "Private banks open in office districts based on profitability if the entry policy is \"free\", and only when a license order is issued if it is \"license required\"."
 
-#: server/templates/web/help_start.html:74
+#: server/templates/web/help_start.html:75
 msgid "民間（工業団地に）。国も建てられる"
 msgstr "Private (in an industrial park). The state can also build"
 
-#: server/templates/web/help_start.html:74
+#: server/templates/web/help_start.html:75
 msgid "民間（工業団地に）。発電所・鉱山・製鉄所などの基幹産業は国"
 msgstr "Private (in an industrial park). Core industries such as power plants, mines and steel mills are state-run"
 
@@ -16457,7 +16457,7 @@ msgstr "During the confusion period, you cannot change the regime until %(u)s."
 msgid "混乱期間は24ターン続きます。生産性は初め1割下がり、終わりに向けて少しずつ戻ります。政情の目標は10下がります。"
 msgstr "The period of turmoil lasts 24 turns. Productivity falls by 10% at first and gradually returns toward the end. The political stability target falls by 10."
 
-#: server/templates/web/help_start.html:72
+#: server/templates/web/help_start.html:73
 msgid "混合経済"
 msgstr "Mixed Economy"
 
@@ -16770,7 +16770,7 @@ msgstr "How Foreign Exchange works and moves available"
 msgid "為替の効き方と打てる手（別のページ）"
 msgstr "How Foreign Exchange works and moves available (separate page)"
 
-#: server/templates/web/help_start.html:134
+#: server/templates/web/help_start.html:135
 msgid "為替の効き方の「打てる手」"
 msgstr "\"Moves available\" in How Foreign Exchange Works"
 
@@ -16778,7 +16778,7 @@ msgstr "\"Moves available\" in How Foreign Exchange Works"
 msgid "為替の命令"
 msgstr "Foreign Exchange orders"
 
-#: server/templates/web/help_start.html:135
+#: server/templates/web/help_start.html:136
 msgid "為替の命令を出している国は、先に為替の画面を確かめます。"
 msgstr "A country issuing a Foreign Exchange order checks the Foreign Exchange screen first."
 
@@ -17006,7 +17006,7 @@ msgstr "Price Level and Wages"
 msgid "物価の上昇"
 msgstr "Rising Price Level"
 
-#: server/templates/web/help_start.html:131
+#: server/templates/web/help_start.html:132
 msgid "物価の推移を見ながら小さく動かします。"
 msgstr "Move it in small steps while watching the Price Level trend."
 
@@ -17099,7 +17099,7 @@ msgstr "Independent accounting"
 msgid "独立採算では燃料に払える値段までしか買いません。会計方式を国庫直轄に変えると、今の相場で注文します"
 msgstr "Under independent accounting, it buys fuel only up to the price it can afford. If you change its accounting to Direct Treasury Control, it orders at the current market price"
 
-#: server/templates/web/help_start.html:57
+#: server/templates/web/help_start.html:58
 msgid "独立採算の施設には建国のときの手元資金があり、失業手当も初めから払われますが、その後の収支は「施設」で確かめます。"
 msgstr "Facilities with independent accounting have starting funds from founding, and Unemployment Benefits are paid from the start, but later income and expenditure are checked under \"Facilities\"."
 
@@ -17406,11 +17406,11 @@ msgstr "Town"
 msgid "町 {towns} か所、インフラの工事の列 {n} 件"
 msgstr "{towns} towns, {n} items in the infrastructure construction queue"
 
-#: server/templates/web/help_start.html:111
+#: server/templates/web/help_start.html:112
 msgid "町から %(r)s マス以内に住む働き手が足りません。町は人手の足りない働き口の近くで育つので、資材（木材・建材など）がそろうのを待つか、町に近い所に建てます。技術者は大学で育ちます。"
 msgstr "There are not enough workers living within %(r)s tiles of the town. Towns grow near workplaces short of labor, so either wait for materials (wood, building materials, and so on) to be ready, or build close to a town. Engineers are raised at universities."
 
-#: server/templates/web/help_start.html:112
+#: server/templates/web/help_start.html:113
 msgid "町が育たない"
 msgstr "Town does not grow"
 
@@ -17484,7 +17484,7 @@ msgstr "Materials when the town stage rises"
 msgid "町は、人手の足りない働き口の通勤圏で住まいが足りず、資材がそろうと育ちます。都市以上には上下水道も要ります。空き地を残し、働き口と住まいの両方を確認します。幸福度が低いだけで住民が隣の町へ流出する仕組みではありません。"
 msgstr "Towns grow when housing is short in the commuting area of jobs short of labor and materials are ready. Water & Sewage is also needed for City and above. Leave empty land and check both jobs and housing. Low Happiness alone does not cause residents to flow to neighboring towns."
 
-#: server/templates/web/help_start.html:62
+#: server/templates/web/help_start.html:63
 msgid "町は人手の足りない働き口の近くで、資材がそろったときに育ちます。工場を町から遠くへ建てると人が通えません（通えるのは町から %(r)s マス以内）。道路や上下水道は「インフラの工事」で、教育は学校と大学と教育費で、何年もかけて効いてきます。"
 msgstr "Towns grow near workplaces short of labor, when materials are ready. If you build a factory far from a town, people cannot commute (they can commute from within %(r)s tiles of a town). Roads and water/sewerage come from \"Infrastructure Works\"; education comes from schools, universities and education spending, and takes effect over years."
 
@@ -17574,7 +17574,7 @@ msgid "画面の幅に合わせる"
 msgstr "Fit to screen width"
 
 #: server/templates/web/help_start.html:17
-#: server/templates/web/help_start.html:85
+#: server/templates/web/help_start.html:86
 msgid "画面の見取り"
 msgstr "Screen overview"
 
@@ -17674,7 +17674,7 @@ msgstr "Facilities on a power grid with no power plant are shown as \"Not connec
 msgid "発電所の燃料の替え方"
 msgstr "How to change a power plant's fuel"
 
-#: server/templates/web/help_start.html:110
+#: server/templates/web/help_start.html:111
 msgid "発電所の燃料（石炭など）が買えているか、施設が送電網につながっているかを見ます。送電線は海を越えられません。石炭の出ない島でも、発電所は使う石炭を"
 msgstr "Check whether the power plant's fuel (such as coal) is being bought and whether the facility is connected to the power grid. Power lines cannot cross the sea. Even on an island with no coal, the power plant uses coal"
 
@@ -18695,7 +18695,7 @@ msgstr "The current account (trade, services, income, transfers) always equals t
 
 #: server/web/island_nav.py:40
 #: server/web/views.py:191
-#: server/templates/web/help_start.html:94
+#: server/templates/web/help_start.html:95
 msgid "経済"
 msgstr "Economy"
 
@@ -18729,7 +18729,7 @@ msgid "経済・金融"
 msgstr "Economy / Finance"
 
 #: server/templates/web/help_start.html:16
-#: server/templates/web/help_start.html:69
+#: server/templates/web/help_start.html:70
 msgid "経済体制で変わること"
 msgstr "What changes by economic system"
 
@@ -18737,7 +18737,7 @@ msgstr "What changes by economic system"
 msgid "経済体制の変更"
 msgstr "Change Economic System"
 
-#: server/templates/web/help_start.html:136
+#: server/templates/web/help_start.html:137
 msgid "経済体制の変更（政治）"
 msgstr "Change Economic System (politics)"
 
@@ -18745,7 +18745,7 @@ msgstr "Change Economic System (politics)"
 msgid "経済体制の特色"
 msgstr "Characteristics of economic systems"
 
-#: server/templates/web/help_start.html:81
+#: server/templates/web/help_start.html:82
 msgid "経済体制は後から「経済体制の変更」で変えられますが、しばらく混乱期間になります。"
 msgstr "The economic system can be changed later under \"Change Economic System\", but there is a period of turmoil for a while."
 
@@ -18900,7 +18900,7 @@ msgstr "Filtering requires JavaScript. You can read all logs from the paging bel
 msgid "絞る id"
 msgstr "The ids to narrow to"
 
-#: server/templates/web/help_start.html:138
+#: server/templates/web/help_start.html:139
 msgid "統制している間、不満が少しずつたまり（%(m)s まで）、ゆるめた月か、政情が暴動の境を下回った月に、まとめて政情から引かれます。"
 msgstr "While controls are in place, frustration gradually builds up (up to %(m)s), and in the month they are eased, or the month stability falls below the riot threshold, it is all deducted from stability at once."
 
@@ -18956,6 +18956,10 @@ msgstr "Maintenance"
 #: server/web/display.py:2330
 msgid "維持の優先度 {upkeep_priority}"
 msgstr "Maintenance Priority {upkeep_priority}"
+
+#: server/templates/web/help_start.html:43
+msgid "綿の採れない寒い島の繊維工場は、化学品から衣料を作ります。初めの工場は化学品をしばらく分持っていますが、使い切ると止まります。その前に、化学品を輸入するか、製油所を建ててください（製油所は原油から化学品を作ります）。"
+msgstr "Where cotton does not grow, a cold island's textile mill makes clothing from chemicals. Your first mill starts with enough chemicals for a while, but it stops when they run out. Before then, import chemicals or build a refinery, which makes them from crude oil."
 
 #: server/templates/web/help.html:813
 msgid "綿は寒冷では作れませんが、温帯では産出が下がって作れます。嗜好品は熱帯でしか作れません。"
@@ -19315,7 +19319,7 @@ msgstr "Unload in own country"
 msgid "自国で降ろすときは母港の軍港を選びます。"
 msgstr "When unloading in your own country, select the Naval Base of the home port."
 
-#: server/templates/web/help_start.html:96
+#: server/templates/web/help_start.html:97
 msgid "自国のどのページにも上に出る帯。押すと命令の列のページで、並べ替え・取り消しと前のターンまでの結果を見る"
 msgstr "A band shown at the top of every page of your own country. Pressing it goes to the order queue page, where you can reorder, cancel and see results up to the previous turn"
 
@@ -19339,7 +19343,7 @@ msgstr "Other countries' units found on your own island"
 msgid "自国の画面は、ホーム・地図・施設・「資源・市場」・貿易・経済・国の7つの入口から開きます。入口の中は小さなタブで分かれています。上の「自国」を押すとホームに戻ります。"
 msgstr "Your own country's screens open from 7 entrances: Home, Map, Facilities, \"Resources & Market\", Trade, Economy and Country. Inside each entrance is divided by small tabs. Pressing \"Own Country\" at the top returns to Home."
 
-#: server/templates/web/help_start.html:86
+#: server/templates/web/help_start.html:87
 msgid "自国の画面は上の7つの入口から開き、入口の中は小さなタブで分かれます。どの画面にも、上に「この画面の手引き」のリンクがあります。"
 msgstr "Your own country's screens open from the 7 entrances at the top, and inside each entrance is divided by small tabs. Every screen has a link to \"Guide to this screen\" at the top."
 
@@ -20311,7 +20315,7 @@ msgstr "Planned quantities move gradually toward the set quantity each turn (by 
 msgid "計画の量（1ターン）"
 msgstr "Planned Quantity (1 Turn)"
 
-#: server/templates/web/help_start.html:72
+#: server/templates/web/help_start.html:73
 msgid "計画経済"
 msgstr "Planned Economy"
 
@@ -20359,7 +20363,7 @@ msgstr "In a Planned Economy, there is another way to borrow. When a state Tradi
 msgid "計画経済では公定価格が目安です。"
 msgstr "In a Planned Economy, Official Prices are the guide."
 
-#: server/templates/web/help_start.html:136
+#: server/templates/web/help_start.html:137
 msgid "計画経済に移ると民営の施設と銀行はすべて国有になり、資本家の層もなくなります。市場経済に戻しても国営の施設はそのまま残り、民営の施設はまた少しずつしか建ちません。"
 msgstr "When you move to a Planned Economy, all private facilities and banks become state-owned, and the capitalist class disappears. Even if you return to a Market Economy, state facilities remain as they are, and private facilities build up only gradually again."
 
@@ -20564,9 +20568,9 @@ msgstr "Detailed Mechanics"
 msgid "詳しい決まりを知りたい方は、詳しい仕組みの手引きへ"
 msgstr "For detailed rules, see the Detailed Mechanics guide"
 
-#: server/templates/web/help_start.html:107
 #: server/templates/web/help_start.html:108
 #: server/templates/web/help_start.html:109
+#: server/templates/web/help_start.html:110
 msgid "詳しく"
 msgstr "Details"
 
@@ -20772,11 +20776,11 @@ msgstr "Set a cap per good on the quantity that can be imported in one month (1 
 msgid "財ごとに、施設どうし・国の工事・輸出が払う公定価格（卸の値段）と、家計が払う小売の値段の2つがあります。公定価格は原則として据え置きます。原価（今の平均賃金で作る費用に、建国のときの値段と同じ利幅を足した値段）を定期的に確かめ（次は%(t)s）、公定価格との差が ±%(band)s%% を超えた財だけ原価に改めます。小売の値段は、据え置く財は据え置き、ほかの財は公定価格に取引税の標準の率（%(rate)s%%。消費税の率の命令で決めます）を足した値段です。行列や売れ残りでは動きません。小売と卸の差は、プラスなら取引税として国庫に入り、マイナスなら価格の補助として国庫が売り手に払います（払いきれない分は国債で埋めて次のターンに払います）。命令で財ごとに決めた値段は見直しません（0 を決めると上書きをやめます）。行列は、家計が配給で買えなかった割合です。小売の値段を原価より安くすると、行列が長くなります。"
 msgstr "For each good there are two prices: an official price (wholesale) paid by facilities, national works and exports, and a retail price paid by households. As a rule, official prices are kept unchanged. Periodically check the cost price (the cost of making it at current average wages, plus the same margin as the founding price; next check: %(t)s), and revise to cost only the goods whose gap with the official price exceeds ±%(band)s%%. Retail prices: goods set to hold stay as they are; other goods are the official price plus the standard transaction tax rate (%(rate)s%%, set by the consumption-tax-rate order). They do not move with queues or unsold stock. The difference between retail and wholesale goes to the treasury as a transaction tax when positive, and when negative the treasury pays the seller as a price subsidy (any part that cannot be paid is covered by government bonds and paid next turn). Prices set by order for each good are not reviewed (setting 0 stops the override). The queue is the share households could not buy under rationing. Setting a retail price below cost lengthens the queue."
 
-#: server/templates/web/help_start.html:75
+#: server/templates/web/help_start.html:76
 msgid "財ごとに上限と下限を決められる"
 msgstr "Caps and floors can be set for each good"
 
-#: server/templates/web/help_start.html:92
+#: server/templates/web/help_start.html:93
 msgid "財ごとの値段と売買の量、買えなかった量"
 msgstr "Price, traded quantity, and quantity that could not be bought, for each good"
 
@@ -21431,7 +21435,7 @@ msgid "資源を指定すると、その資源を作る施設すべてに、施�
 msgstr "If you specify a resource, pay to all facilities that make that resource; if you specify a facility's tile, pay to that facility, a set share of sales each turn."
 
 #: server/web/island_nav.py:27
-#: server/templates/web/help_start.html:92
+#: server/templates/web/help_start.html:93
 msgid "資源・市場"
 msgstr "Resources & Market"
 
@@ -21567,7 +21571,7 @@ msgstr "Recovery and Mergers When in Deficit"
 msgid "赤字は、売上から仕入れなどを引いた付加価値から、賃金・利子の支払い・設備の傷み（減価償却）を引いた額で数えます。"
 msgstr "A deficit is counted as value added (sales minus purchases and the like) minus wage and interest payments and equipment wear (depreciation)."
 
-#: server/templates/web/help_start.html:132
+#: server/templates/web/help_start.html:133
 msgid "赤字や止まりが %(t)s ターン続いた施設は閉じ、売れなければ取り壊しか倒産です。上限を外しても閉じた施設は戻らず、新しい施設は採算が合うときに島で1ターンに %(n)s つずつしか建たず、工事にも時間がかかります。下限で上がった賃金も残ります。"
 msgstr "A facility in deficit or stalled for %(t)s consecutive turns closes, and if it cannot be sold, it is demolished or goes bankrupt. Even if you remove the cap, closed facilities do not come back, and new facilities are built only %(n)s per turn on the island when they are profitable, and construction also takes time. Wages raised at the floor also remain."
 
@@ -21734,7 +21738,7 @@ msgid "軍（持ち主には兵・士気・練度・国防費・部隊（外国�
 msgstr "Military (for the owner: troops, morale, training, defense spending, units (including the supplies and starvation of units on foreign islands), fleets, bases, positions, prisoners, the tiles occupied and the tiles you occupy, and the numbers of dead and wounded. For other nations: the total troops, defense spending, and the fleets and units they spotted. Rebellions and civil wars are in civil_war (whether one is happening, the total rebel troops, and the number of occupied tiles are visible to everyone; for the owner, also the rebel groups and the number of turns the warning signs have continued). World fleets are api_get /api/world/fleets; the units and occupation in an island's overhead view are the units and occupied of api_get /api/islands/<island>/map (rebel occupation is -1). Whether blockading and watching ships sink or turn back neutral ships carrying an enemy's cargo is the order set_neutral_ships (at first they turn them back))"
 
 #: server/templates/web/help_start.html:19
-#: server/templates/web/help_start.html:123
+#: server/templates/web/help_start.html:124
 msgid "軽く動かさないほうがいい数値"
 msgstr "Numbers Not to Move Lightly"
 
@@ -22139,7 +22143,7 @@ msgstr "Each Interceptor Missile has a 50% chance of bringing down a shell."
 msgid "近い国ほど、多くの人が向かいます。"
 msgstr "The nearer the country, the more people go there."
 
-#: server/templates/web/help_start.html:112
+#: server/templates/web/help_start.html:113
 msgid "近くに人手の足りない働き口がない、資材が買えない、都市から上は上下水道が足りない、のどれかです。「ホーム」の「注意」とターンログに理由が出ます。"
 msgstr "One of: no job nearby that is short of workers, materials cannot be bought, or, for Town and above, Water & Sewage is insufficient. The reason appears in \"Notes\" on Home and in the turn log."
 
@@ -22463,7 +22467,7 @@ msgstr "Under pressure for the currency to weaken, if buys higher than the upper
 msgid "通貨安の圧力で外貨を全部売っても足りなくなると、その月に固定が外れて変動相場に戻り、外貨準備はなくなっています。通貨高の側で守るとお金が増え、物価が上がります。"
 msgstr "Under pressure for the currency to weaken, if selling all foreign currency is not enough, the peg comes off that month and it returns to a floating rate, and foreign reserves are gone. Defending on the strong side increases money and raises prices."
 
-#: server/templates/web/help_start.html:134
+#: server/templates/web/help_start.html:135
 msgid "通貨安の圧力で外貨を全部売っても足りなくなると固定が外れ、使った外貨準備は戻りません。"
 msgstr "Under pressure for the currency to weaken, if selling all foreign currency is not enough, the peg comes off, and the foreign reserves used do not return."
 
@@ -22974,7 +22978,7 @@ msgstr "Borrow in order from the bank with the lowest interest rate, by the amou
 msgid "金利の差と資本取引"
 msgstr "Interest Rate Differences and Capital Transactions"
 
-#: server/templates/web/help_start.html:131
+#: server/templates/web/help_start.html:132
 msgid "金利やお金の量は戻せますが、その間の物価の上昇で上がった賃金は残ります。"
 msgstr "Interest rates and the amount of money can be reversed, but wages raised by price rises in the meantime remain."
 
@@ -23712,7 +23716,7 @@ msgstr "Electricity, Services, and Retail are used on the spot, cannot be stored
 msgid "電力・送電網・原料が足りずに動けなかった分の働き手は、解雇せずに休ませ、賃金の6割を休業手当として払います。物が届くようになれば、すぐ元の仕事に戻れます。"
 msgstr "Workers for the part that could not operate due to lack of electricity, Power Grid, or raw materials are not dismissed but furloughed, and paid 60% of wages as a furlough allowance. When goods arrive, they can return to their original work right away."
 
-#: server/templates/web/help_start.html:110
+#: server/templates/web/help_start.html:111
 msgid "電力不足"
 msgstr "Electricity Shortage"
 
@@ -23732,7 +23736,7 @@ msgstr "Power sufficiency rate"
 msgid "電力需要"
 msgstr "Electricity Demand"
 
-#: server/templates/web/help_start.html:50
+#: server/templates/web/help_start.html:51
 msgid "電力：電力不足なら、発電所の燃料と、送電線でつながっている範囲を見ます。"
 msgstr "Electricity: if there is an electricity shortage, look at power plant fuel and the range connected by power lines."
 
@@ -23992,7 +23996,7 @@ msgstr "When food runs out, training level falls and some soldiers die."
 msgid "食べ物が買えない村の働き手は、食べられなかった割合だけ仕事を休んで畑へ戻り、自給します（少しの不足では戻りません）。畑に戻った人は、食べ物を作る施設（農場・漁港・牧場・食品工場）にだけ勤められます。"
 msgstr "Workers in a village who cannot buy food take time off work in proportion to the amount they could not eat, return to the fields, and feed themselves (they do not return for a small shortage). People who have returned to the fields can work only at facilities that produce food (Farm, Fishing Port, Ranch, Food Factory)."
 
-#: server/templates/web/help_start.html:109
+#: server/templates/web/help_start.html:110
 msgid "食べ物が足りない・飢えている"
 msgstr "Not enough food / starving"
 
@@ -24128,7 +24132,7 @@ msgstr "People who returned from rural areas to cities after a food shortage (1 
 msgid "食料需要量"
 msgstr "Food demand"
 
-#: server/templates/web/help_start.html:49
+#: server/templates/web/help_start.html:50
 msgid "食料：「市場」で穀物・魚・食品の買えなかった量を見ます。物が足りないのか、家計のお金が足りないのかで、打つ手が違います。"
 msgstr "Food: In \"Market\", check the amounts of Grain, Fish, and Food that could not be bought. The right response differs depending on whether goods are short or household money is short."
 
