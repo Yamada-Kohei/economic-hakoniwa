@@ -431,6 +431,10 @@ def fx_page(request, island_id: int):
     data = trade.fx_data(island, context["mine"], context["currency"], history=False)
     context.update(
         fx=data,
+        # 中央銀行に、計画経済の国営の商社の預かり（FX-83）がある
+        trader_deposits=any(
+            "deposits" in row for h in data.get("holdings", ()) for row in h["currencies"]
+        ),
         stats=reports.stat_rows(stats, trade.FX_STATS, context["currency"]),
         bop=reports.stat_rows(stats, trade.BOP_STATS, context["currency"]),
         rate_names=",".join(trade.rate_names(island)),

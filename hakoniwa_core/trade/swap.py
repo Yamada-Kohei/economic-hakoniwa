@@ -537,9 +537,10 @@ def rate(world: WorldState, config: GameConfig, currency: int) -> int:
 
 
 def service(world: WorldState, config: GameConfig) -> None:
-    """為替の後の利払いと返済。支払いには、この処理を始める前の持ち高を使う。"""
+    """為替の後の利払いと返済。支払いには、この処理を始める前の持ち高を使う（国営の商社の預かりは
+    除く。_payable）。"""
     opening = {
-        (b, int(key)): fxmoney.holding(world.islands[b], ledger.CB, int(key))
+        (b, int(key)): _payable(world.islands[b], config, int(key))
         for b in sorted(world.islands)
         for key in sorted(owed(world.islands[b]), key=int)
     }
@@ -557,6 +558,19 @@ def service(world: WorldState, config: GameConfig) -> None:
     if other is not None:
         other.place_first_rates()  # 留守の発行した国の初めのレートは、払い終えてからまとめて置く
     relieve(world, config)  # 1 年に 1 度の借りの再編（FX-92。切り替えが切なら何もしない）
+
+
+def _payable(island: IslandState, config: GameConfig, currency: int) -> int:
+    """借り手の中央銀行が、通貨 currency の利子と元本の支払いに使える量。国営の商社の預かり（FX-83）
+    では払わない（計画経済でなくなった直後のターンは、預かりがまだ中央銀行にある）。計画経済の島の
+    債務の支払い（planning.export.debt_service。FX-86 の案 2）を入れているときは、この直前に預かりを
+    戻し、払う分を商社から受け取っているので、持ち高の全部で払う（預かりの一部が貸し出し中で請求が
+    残っていても、商社が支払いに回した外貨を預かりと数えない）。"""
+    from hakoniwa_core.economy import export_plan  # export_plan は swap を読むので、ここで読む
+
+    if config.get("planning.export.debt_service") and _planned(island):
+        return fxmoney.holding(island, ledger.CB, currency)
+    return export_plan.own_reserves(island, currency)
 
 
 def _forget_issued_out(world: WorldState) -> None:

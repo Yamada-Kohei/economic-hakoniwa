@@ -614,6 +614,91 @@ def test_peg_and_intervention_do_not_sell_the_traders_deposit(game):
     assert trade_stage.check(world) == []
 
 
+def test_central_bank_does_not_buy_foreign_bonds_with_the_traders_deposit(game):
+    """FX-83: 中央銀行の外国の国債の買い（命令 set_foreign_bonds）も、国営の商社の預かりは使わない。
+    国債の段は、貿易の段の終わりに外貨を預けた後に来るので、使うと預かりが国債に替わり、次のターンに
+    商社へ戻せない。政府は、これまでどおり持っている外貨で買う。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.modules.bonds import Bonds
+    from hakoniwa_core.trade import abroad
+
+    world, buyer, currency = _deposit_and_contract(game, 50_000, 60_000)
+    issuer = world.islands[currency]
+    fxmoney.transfer(
+        world, currency, (currency, ledger.CB), (buyer.id, ledger.GOV), 30_000, "trade"
+    )
+    buyer.policy.foreign_bonds = {e: {str(currency): 40_000} for e in (ledger.CB, ledger.GOV)}
+    ctx = context(game, world)
+    bids = abroad.orders(world, ctx)[currency]
+    assert {b.entity: b.budget for b in bids} == {ledger.CB: 10_000, ledger.GOV: 30_000}
+    stage = Bonds()
+    stage.world, stage.bids = world, {b.name: b for b in bids}
+    assert stage.issue(issuer, ctx, 200_000, "bond_1y", "bonds_issued") > 0
+    assert abroad.held(buyer, ledger.CB, currency)[0] > 0  # 自分の分では買えている
+    export_plan.withdraw_deposits(world, buyer)
+    assert fxmoney.holding(buyer, "fac:1", currency) == 50_000
+    assert export_plan.deposited(buyer) == {}
+    # 中央銀行の持ち高が全部預かりなら、何も買わない
+    export_plan.state_of(buyer)[export_plan.DEPOSIT] = {"fac:1": {str(currency): 10**6}}
+    fxmoney.transfer(world, currency, (currency, ledger.CB), (buyer.id, ledger.CB), 20_000, "trade")
+    bids = abroad.orders(world, ctx)[currency]
+    assert {b.entity: b.budget for b in bids}[ledger.CB] == 0
+    assert abroad.reconcile(world) == [] and trade_stage.check(world) == []
+
+
+def test_swap_debts_are_not_paid_with_the_deposit_after_leaving_the_planned_economy(game):
+    """FX-83: 計画経済でなくなった直後のターンは、預かりがまだ中央銀行にある。融通の利子と元本も、
+    その預かりでは払わず、中央銀行が自分で持つ分だけで払う。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.trade import swap
+
+    world, buyer, currency = _deposit_and_contract(game, 50_000, 60_000)
+    issuer_cb = (currency, ledger.CB)
+    swap._lend(world, currency, buyer.id, currency, 40_000)
+    fxmoney.transfer(world, currency, (buyer.id, ledger.CB), issuer_cb, 45_000, "trade")  # 使った
+    del planning.state_of(buyer)["prices"]  # 公定価格がない＝計画経済でない
+    assert export_plan.own_reserves(buyer, currency) == 5_000
+    trade_stage._Round(world, _context(game, world))._plan_debt_service()
+    swap.service(world, game.config)
+    assert 35_000 <= swap.debt_in(buyer, currency) < 40_000  # 自分の 5,000 で利子と元本を払った
+    export_plan.withdraw_deposits(world, buyer)
+    assert fxmoney.holding(buyer, "fac:1", currency) == 50_000
+    assert export_plan.deposited(buyer) == {}
+    assert trade_stage.check(world) == []
+
+
+def test_money_for_the_swap_debts_is_not_taken_for_the_deposit(game, base, monkeypatch):
+    """FX-83・FX-86: 計画経済の借り手の預かりの一部が貸し出し中で、請求が残っていても、国営の商社が
+    利子と元本の支払いに回した外貨は、その請求の分とみなさずに全部を支払いに使う。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.dates import TURNS_PER_YEAR
+    from hakoniwa_core.trade import swap
+
+    assert game.config.get("planning.export.debt_service") is True
+    world = copy.deepcopy(base)
+    island = planned_islands(world)[0]
+    [bloc] = blocs.member_of(world, island.id)
+    currency = bloc["currency"]
+    if currency == island.id:
+        pytest.skip("自国の通貨の圏")
+    swap._lend(world, currency, island.id, currency, 40_000)
+    world.turn += TURNS_PER_YEAR  # 全部が 1 年を超えた元本になる
+    debt = swap.debt_in(island, currency)
+    # 預かりは全部貸し出し中で、手元の外貨は商社の物だけ（持ち高は手で置く）
+    entity = export_plan._entities(island, game.config)[0]
+    export_plan.state_of(island)[export_plan.DEPOSIT] = {entity: {str(currency): debt // 2}}
+    for held in fxmoney.holdings(island).values():
+        held.pop(str(currency), None)
+    fxmoney.holdings(island).setdefault(entity, {})[str(currency)] = [2 * debt, 2 * debt]
+    r = trade_stage._Round(world, _context(game, world))
+    monkeypatch.setattr(r, "_plan_needs", lambda top: {})
+    r._plan_debt_service()
+    assert fxmoney.holding(island, ledger.CB, currency) >= debt
+    swap.service(world, game.config)
+    assert swap.debt_in(island, currency) == 0
+    assert export_plan.deposited(island) == {str(currency): debt // 2}
+
+
 def test_short_planned_island_borrows_by_swap_and_pays_the_central_bank_back_first(game, base):
     """FX-86: 外貨の足りない計画の島は、中央銀行が融通で借りて国営の商社に渡す（国の中のメモに
     残す）。商社は蓄えの目標を超えた外貨を、預ける前にまず中央銀行に戻し、中央銀行は融通を返せる。

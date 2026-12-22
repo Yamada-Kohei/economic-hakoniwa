@@ -20,7 +20,7 @@ from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, lots
-from hakoniwa_core.economy import debt, is_stopped
+from hakoniwa_core.economy import debt, export_plan, is_stopped
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import contract_view
 from hakoniwa_core.naming import facility_name
@@ -1822,7 +1822,9 @@ def swap_view(
 
 def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
     """外貨の持ち高を、政府・中央銀行・商社など（施設の合計）に分けて通貨ごとに。量は外貨の額、
-    帳簿の値打ち（手に入れたときの自国通貨）と今の値打ち（今のレートで自国通貨に直した額）。"""
+    帳簿の値打ち（手に入れたときの自国通貨）と今の値打ち（今のレートで自国通貨に直した額）。
+    中央銀行の行には、計画経済の国営の商社の預かり（FX-83。中央銀行は使わない）があれば
+    deposits。"""
     rates = fxrates.rates(here)
     groups: dict[str, dict[str, list[int]]] = {}
     for entity, currencies in sorted(fxmoney.holdings(here).items()):
@@ -1849,6 +1851,8 @@ def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[
                     "gain": value - book,
                 }
             )
+            if holder == ledger.CB and (kept := export_plan.deposits_held(here, int(key))):
+                rows[-1]["deposits"] = kept
         out.append(
             {
                 "holder": holder,
