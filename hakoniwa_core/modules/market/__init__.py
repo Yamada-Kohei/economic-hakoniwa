@@ -1654,6 +1654,7 @@ class Market(IslandStage):
         if not island.has_economy:
             return
         defs, config = ctx.defs, ctx.config
+        traders.open_cargo_book(island, config)  # 荷が動く前の、商社の荷の仕入れ値（FX-106）
         # 計画経済の公定価格（フェーズ3-4）: 見直しのターンなら解き直し、基準の値段にする
         standing.expire(island, ctx.turn)
         official = planning.prepare(island, defs, config, ctx.turn)
