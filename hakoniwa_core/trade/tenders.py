@@ -63,7 +63,7 @@ DUE = "penalty_due"  # 島の貿易の状態: 次のターンに払う罰金（�
 # 港）→ 買い手（お金と船）。条約の条項は、船と港を約束した国のせいにしない（PL-47。TREATY_FAULTS）
 SHORT_BY_NOBODY = ("blockade", "fx")
 SHORT_BY_SELLER = ("goods", "port")
-SHORT_BY_BUYER = ("money", "ships")
+SHORT_BY_BUYER = ("money", "freight", "ships")
 TREATY_FAULTS = ("goods", "money")
 
 

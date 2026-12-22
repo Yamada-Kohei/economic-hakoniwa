@@ -1,0 +1,620 @@
+"""契約と物の援助の荷の船（タブ 19 の SH-01〜SH-07。trade.contract_carriage が入のときだけ）。
+
+契約の荷は、船を手配する国（arranger。ふつうは買い手、物の援助は送る国）の自分の船、圏の市場の荷を
+積み終わって空いているほかの国の船（運賃の安い順）、外国の船の順に載せます。貿易の段（_Round）から、
+次の順で呼びます。
+
+1. add_freight_dues（為替の段）: 自分の船に載らない残りの運賃の見込みを、代金と一緒に用意する
+2. load_own（契約の段。圏の市場の前）: 自分の船に載る分を届ける。載らない残りのうち、代金と運賃の
+   見込みを払いきれる分の荷・お金・港の枠・はしけの枠を取り分ける。取り分けないと、国庫直轄の商社が
+   運賃の外貨を圏の買い物に使い、番号の後ろの契約が荷や港の枠を先に使ってしまう
+3. finish（圏の市場の後）: 番号の若い契約から 1 つずつ、取り分けた分を戻し、空いた船と外国の船に、
+   代金と運賃を払いきれる分だけ載せる。使わなかった分は、後ろの契約がすぐ使える。届かなかった量と
+   わけは、ここで 1 回だけ記録する
+
+運賃の見込み（expected）は、契約に毎ターン残す freight_log（[[運賃, 量], …]。契約の通貨。直近
+trade.contract_carriage.freight_turns ターン）から出します。残すのは払えた額でなく、「自分の船に載ら
+ない残りを、お金の限りを考えずに、その時に空いている船へ安い順に全部割り当てた時の運賃」です。払えた
+額だけを残すと、払えない月に 0 が入って見込みが下がり、次の月も足りなくなって抜け出せません。"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from hakoniwa_core import ledger, lots, stock
+from hakoniwa_core.diplomacy import war
+from hakoniwa_core.economy import entity_of, funds
+from hakoniwa_core.military import naval
+from hakoniwa_core.modules.trade.common import FOREIGN, ForeignCarrier, gov_payer
+from hakoniwa_core.state import IslandState
+from hakoniwa_core.trade import (
+    blocs,
+    contracts,
+    lighters,
+    one_way_turns,
+    policy,
+    ports_of,
+    ships,
+    unit_weight,
+    weight,
+)
+from hakoniwa_core.trade import cells as route_cells
+from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.units import BASIS, money_of, qty_for
+
+if TYPE_CHECKING:
+    from hakoniwa_core.modules.trade import _Round
+
+FREIGHT_LOG = "freight_log"  # 契約: 直近のターンの [運賃（契約の通貨）, 量]。運賃の見込みの元
+# 契約: 直近のターンに荷を運んだ船。{"turn": ターン, "loads": [[船の国（外国の船は −1）, 量, 運賃],
+# …]}
+CARRIED = "carried"
+
+
+@dataclass
+class _Ship:
+    """契約の荷を載せる船の候補。"""
+
+    carrier: IslandState | ForeignCarrier
+    room: int  # 載せられる量（1000 分の 1 単位）
+    freight: Callable[[int], int]  # 量 → 運賃（契約の通貨）
+    rate: int | None = None  # この国の船を使う時に、契約の通貨に置くレート（もうあれば None）
+    hired: bool = True  # 運賃を払って借りる船か（手配する国の自分の船なら偽）
+
+
+_Loads = list[tuple[_Ship, int, int]]  # [(船, 量, 運賃)]
+
+
+@dataclass
+class _Job:
+    """このターンに届ける契約 1 つ。"""
+
+    c: dict[str, Any]
+    seller: IslandState
+    buyer: IslandState
+    arranger: IslandState  # 船を手配して運賃を払う国（SH-02）
+    want: int  # このターンに届ける量
+    lot: int
+    blocked: bool = False  # 封鎖に止められた
+    blockade_by: int | None = None  # 入札の契約を止めた封鎖の持ち主
+    own_room: int = 0  # 1 回目に見た、手配する国の自分の船に載せられる量
+    own: int = 0  # 1 回目に自分の船で出した量
+    loads: list[list[int]] = field(default_factory=list)  # 画面に出す内訳（CARRIED）
+    # 船を待つ間に取り分けた物（SH-04）
+    goods: int = 0
+    load: int = 0  # 積む港の枠（重さ）
+    landing: int = 0  # はしけで揚げる枠（重さ）
+    money: list[tuple[IslandState, int]] = field(default_factory=list)  # (国, 契約の通貨の額)
+
+    @property
+    def by_seller(self) -> bool:
+        return self.arranger is self.seller
+
+    @property
+    def sold(self) -> bool:
+        """売り手が払う運賃を、売る荷の費用（国の倉庫の仕入れ）に数えるか。売り上げのない物の援助の
+        運賃は、送る国の消費（SH-02）。"""
+        return self.by_seller and not self.c.get("aid")
+
+
+def _most(top: int, lot: int, fits: Callable[[int], bool]) -> int:
+    """top までの lot の倍のうち、fits を満たす一番多い量（fits は、量が増えると満たしにくく
+    なる）。"""
+    top = lots.floor(top, lot)
+    if top <= 0 or fits(top):
+        return max(0, top)
+    low, high = 0, top // lot  # low は満たし、high は満たさない
+    while high - low > 1:
+        middle = (low + high) // 2
+        if fits(middle * lot):
+            low = middle
+        else:
+            high = middle
+    return low * lot
+
+
+def _share(amount: int, qty: int, whole: int) -> int:
+    """whole を運ぶ運賃が amount の時の、qty を運ぶ運賃（切り上げ。少なく見て運べないより、多く用意
+    して戻すほうがよい）。"""
+    return -(-amount * qty // whole)
+
+
+class ContractCarriage:
+    """貿易の段の 1 回（round_）の中で、契約の荷を船に載せる。"""
+
+    def __init__(self, round_: _Round) -> None:
+        self.round = round_
+        self.jobs: list[_Job] = []
+        # (島, 財) → 船を待つ契約のために取り分けた、国の倉庫の荷
+        self.held_goods: dict[tuple[int, str], int] = {}
+
+    # --- 船を手配する国と、候補の船 --------------------------------------------------------
+
+    @staticmethod
+    def arranger(c: dict[str, Any], seller: IslandState, buyer: IslandState) -> IslandState:
+        """船を手配して運賃を払う国（SH-02）。"""
+        return seller if contracts.carriage_of(c) == contracts.BY_SELLER else buyer
+
+    def _lenders(
+        self, seller: IslandState, buyer: IslandState, arranger: IslandState, good: str
+    ) -> list[IslandState]:
+        """船を貸せる国: 契約の相手の国と、どちらかと同じ圏の国のうち、船を貸す命令の国。どちらかと
+        戦っている国と、その財を禁輸している国は除く（圏の荷の船と同じ。_Round._carriage）。"""
+        r = self.round
+        ends = (buyer.id, seller.id)
+        ids = set(ends)
+        for bloc in blocs.blocs(r.world):
+            if any(end in bloc["members"] for end in ends):
+                ids.update(bloc["members"])
+        ids.discard(arranger.id)
+        out = []
+        for i in sorted(ids):
+            if i not in r.islands or not r.world.islands[i].policy.lend_ships:
+                continue
+            if any(i != end and war.fighting(r.world, i, end, r.turn) for end in ends):
+                continue
+            if any(policy.blocked(r.world, i, end, good) for end in ends):
+                continue
+            out.append(r.world.islands[i])
+        return out
+
+    def _rate_of(self, island: IslandState, currency: int) -> int:
+        """島から見た通貨 currency のレート。その通貨を使ったことのない国は、発行した国から見たレー
+        トの逆数、両方が使っている別の通貨を通したレート、賃金の比の順に出す（今のままだと、レートの
+        ない通貨を 1 対 1 と見て、運賃を間違えて比べてしまう）。"""
+        if fxrates.has_rate(island, currency):
+            return fxrates.rate(island, currency)
+        issuer = self.round.world.islands[currency]
+        if fxrates.has_rate(issuer, island.id):
+            return fxrates.inverse(fxrates.rate(issuer, island.id))
+        through = fxrates.cross(self.round.world, island, currency)
+        return max(1, through) if through else fxrates.initial_rate(island, issuer)
+
+    def _lent(self, job: _Job, carrier: IslandState) -> _Ship:
+        """ほかの国の船（空いている分だけ）。"""
+        r, good, currency = self.round, job.c["good"], job.c["currency"]
+        known = fxrates.has_rate(carrier, currency)
+        rate = self._rate_of(carrier, currency)
+
+        def freight(qty: int) -> int:
+            own = r._freight(carrier, job.buyer, job.seller, weight(r.defs, good, qty))
+            return own if carrier.id == currency else own * BASIS // max(1, rate)
+
+        room = lots.floor(r._room_on(carrier, job.buyer, job.seller, good), job.lot)
+        return _Ship(carrier, room, freight, None if known else rate)
+
+    def _foreign(self, job: _Job) -> _Ship:
+        """外国の船（FX-88。お金さえ払えばいつでも借りられる）。"""
+        r, good, currency = self.round, job.c["good"], job.c["currency"]
+
+        def freight(qty: int) -> int:
+            own = r._foreign_carrier_freight(
+                job.buyer, job.seller, weight(r.defs, good, qty), job.arranger
+            )
+            if job.arranger.id == currency:
+                return own
+            return fxrates.to_foreign(job.arranger, currency, own)
+
+        return _Ship(FOREIGN, 10**15, freight)
+
+    def _hired(self, job: _Job, qty: int) -> list[_Ship]:
+        """自分の船の次に当てる船（SH-01）: 空いているほかの国の船を、量 qty を運ぶ運賃の安い順（同
+        じなら積む港に近い順、島の番号の順）に並べ、外国の船を最後に置く。外国の船より高い船は使わな
+        い。"""
+        r = self.round
+        if qty <= 0 or not r._dock(job.buyer):
+            return []
+        foreign = self._foreign(job) if r._foreign_on() else None
+        ceiling = foreign.freight(qty) if foreign is not None else None
+        rows = []
+        for carrier in self._lenders(job.seller, job.buyer, job.arranger, job.c["good"]):
+            ship = self._lent(job, carrier)
+            if ship.room <= 0:
+                continue
+            freight = ship.freight(qty)
+            if ceiling is None or freight <= ceiling:
+                rows.append(((freight, route_cells(carrier, job.seller), carrier.id), ship))
+        rows.sort(key=lambda row: row[0])
+        return [ship for _, ship in rows] + ([foreign] if foreign is not None else [])
+
+    def _own(self, job: _Job) -> _Ship:
+        """手配する国の自分の船。運賃は、代金とほかの船の運賃を払った後に、自国の海運業へ自国の通貨で
+        払えるだけ払う（今までどおり。お金が島の中を回るだけで、外貨はいらない）ので、0 と置く。"""
+        r = self.round
+        room = r._room_on(job.arranger, job.buyer, job.seller, job.c["good"])
+        return _Ship(job.arranger, lots.floor(room, job.lot), lambda qty: 0, hired=False)
+
+    @staticmethod
+    def _assign(
+        ships_: list[_Ship], top: int, lot: int, fits: Callable[[int, int], bool] | None = None
+    ) -> tuple[_Loads, bool]:
+        """量 top までを ships_ の順に割り当てる。fits（量の合計, 運賃の合計）が偽になる所で止める
+        （お金の限り。渡さなければ限りを考えない）。0 に丸まる運賃は 1 と見る（お金の全くない国が、
+        0.001 トンの荷を毎ターン借りた船で運ばない）。返すのは割り当てと、お金で止まったか。"""
+        loads: _Loads = []
+        total = freight = 0
+        for ship in ships_:
+            want = lots.floor(min(top - total, ship.room), lot)
+            if want <= 0:
+                continue
+            got = want
+            if fits is not None:
+                so_far, paid = total, freight
+
+                def enough(qty: int, ship: _Ship = ship, so_far=so_far, paid=paid) -> bool:
+                    cost = max(1, ship.freight(qty)) if ship.hired else 0
+                    return fits(so_far + qty, paid + cost)
+
+                got = _most(want, lot, enough)
+            if got > 0:
+                cost = ship.freight(got)
+                loads.append((ship, got, cost))
+                total += got
+                freight += cost
+            if got < want:
+                return loads, True
+        return loads, False
+
+    # --- 運賃の見込み（SH-03） --------------------------------------------------------------
+
+    def expected(self, job: _Job, qty: int) -> int:
+        """量 qty を、自分の船のほかの船で運ぶ運賃の見込み（契約の通貨）。直近の平均と前のターンの高
+        いほう（運賃や為替が上がり続ける間、平均だけでは毎月少しずつ足りなくなる）。記録がなければ外
+        国の船の運賃、外国の船が来ない設定なら候補の一番高い船の運賃。"""
+        if qty <= 0:
+            return 0
+        log = job.c.get(FREIGHT_LOG) or []
+        whole = sum(q for _, q in log)
+        if whole > 0:
+            amount, units = log[-1]
+            average = _share(sum(a for a, _ in log), qty, whole)
+            return max(average, _share(amount, qty, units)) if units > 0 else average
+        if self.round._foreign_on():
+            return max(1, self._foreign(job).freight(qty))
+        lenders = self._lenders(job.seller, job.buyer, job.arranger, job.c["good"])
+        return max((self._lent(job, o).freight(qty) for o in lenders), default=1)
+
+    def _keep_freight(self, job: _Job, hired: list[_Ship]) -> None:
+        """自分の船に載らない残りを、お金の限りを考えずに全部割り当てた時の運賃を、契約に残す。"""
+        log = job.c.get(FREIGHT_LOG)
+        need = max(0, job.want - job.own_room)
+        loads, _ = self._assign(hired, need, job.lot)
+        qty = sum(q for _, q, _ in loads)
+        if qty <= 0 and (need > 0 or not log):
+            return  # 当てる船が 1 隻もなかったか、いつも自分の船で足りる契約。記録は変えない
+        turns = self.round.config.get("trade.contract_carriage.freight_turns")
+        kept = [*(log or []), [sum(cost for _, _, cost in loads), qty]][-turns:]
+        if any(q > 0 for _, q in kept):
+            job.c[FREIGHT_LOG] = kept
+        else:
+            job.c.pop(FREIGHT_LOG, None)
+
+    def add_freight_dues(
+        self, active: list[dict[str, Any]], dues: dict[int, dict[int, int]]
+    ) -> dict[tuple[int, int], int]:
+        """為替の段で用意する外貨 dues（島 → 通貨 → 額。契約の代金）に、自分の船に載らない残りの運
+        賃の見込みを足す。売り手が手配する契約は、受け取る代金から同じターンに運賃を払えるので、代金
+        で足りない分だけ。自分の船の空きは、番号の若い契約から仮に割り当てる。(島, 通貨) → 運賃（為
+        替の市場の厚みに足す額。足さないと、買う額だけ増えて薄い市場で値が動きすぎる）を返す。"""
+        r = self.round
+        used: dict[int, tuple[int, int]] = {}  # 島 → 仮に割り当てた自分の船（_room_on の used）
+        freights: dict[tuple[int, int], int] = {}
+        for c in active:
+            if c["seller"] not in r.islands or c["buyer"] not in r.islands:
+                continue
+            seller, buyer = r.world.islands[c["seller"]], r.world.islands[c["buyer"]]
+            good, currency = c["good"], c["currency"]
+            if unit_weight(r.defs, good) <= 0 or not r._dock(buyer):
+                continue
+            if policy.blocked(r.world, seller.id, buyer.id, good):
+                continue
+            if naval.blocked(r.world, r.defs, r.config, r.turn, buyer.id, seller.id, good):
+                continue
+            arranger = self.arranger(c, seller, buyer)
+            mine = used.get(arranger.id, (0, 0))
+            own = min(c["qty"], r._room_on(arranger, buyer, seller, good, mine))
+            if own > 0:
+                held = r._held_by(buyer, seller, weight(r.defs, good, own))
+                trip = 2 * one_way_turns(r.config, buyer, seller)
+                used[arranger.id] = (mine[0] + held, mine[1] + held * trip)
+            rest = c["qty"] - own
+            if rest <= 0 or arranger.id == currency:  # 自国の通貨で払うなら、外貨はいらない
+                continue
+            job = _Job(c, seller, buyer, arranger, c["qty"], 1)
+            freight = self.expected(job, rest)
+            due = freight
+            if job.by_seller:
+                due = max(0, freight - money_of(c["price"], c["qty"]))
+            if due > 0:
+                row = dues.setdefault(arranger.id, {})
+                row[currency] = row.get(currency, 0) + due
+            key = (arranger.id, currency)
+            freights[key] = freights.get(key, 0) + freight
+        return freights
+
+    # --- 使える物とお金（取り分けた分を除く） ------------------------------------------------
+
+    def _goods_left(self, seller: IslandState, good: str) -> int:
+        have = stock.total(seller.warehouse, good)
+        return max(0, have - self.held_goods.get((seller.id, good), 0))
+
+    def _port_left(self, job: _Job) -> int:
+        r, good = self.round, job.c["good"]
+        return min(r._port_room(job.seller, good), r._landing_room(job.buyer, good))
+
+    def _purse(self, island: IslandState, currency: int, coming: int = 0) -> int:
+        """政府が契約の荷に払えるお金（契約の通貨）。coming は、払う前に受け取る代金（売り手が運ぶ
+        契約）。"""
+        if island.id == currency:
+            return funds.available(island, gov_payer(), extra=coming)
+        return self.round._fx_left(island, ledger.GOV, currency) + coming
+
+    def _port_fee(self, job: _Job, qty: int) -> int:
+        """売り手が、運賃と同じお金（自国の通貨の国庫）から先に払う、積む港の使用料。契約の通貨が外貨
+        の契約と、お金の動かない国庫直轄の港の分は 0。"""
+        r, seller = self.round, job.seller
+        if seller.id != job.c["currency"]:
+            return 0
+        ports = ports_of(seller, r.config)
+        if not ports:
+            return 0
+        fee = ships.fee_for(seller, r.config, weight(r.defs, job.c["good"], qty))
+        shares = ships.split_by_capacity(r.config, ports, fee)
+        return sum(share for port, share in shares if entity_of(r.config, port) != ledger.GOV)
+
+    def _reserve(self, job: _Job, qty: int, money: list[tuple[IslandState, int]]) -> None:
+        """船を待つ荷 qty と、その代金と運賃を取り分ける（SH-04）。"""
+        r, good, currency = self.round, job.c["good"], job.c["currency"]
+        if qty <= 0:
+            return
+        key = (job.seller.id, good)
+        job.goods = qty
+        self.held_goods[key] = self.held_goods.get(key, 0) + qty
+        job.load = weight(r.defs, good, qty)
+        r.islands[job.seller.id].port_used += job.load
+        if lighters(job.buyer, r.config):
+            job.landing = job.load
+            r.islands[job.buyer.id].landing += job.landing
+        for island, amount in money:
+            if amount <= 0:
+                continue
+            if island.id == currency:
+                funds.commit(island, gov_payer(), amount)
+            else:
+                held = (island.id, currency)
+                r.held_fx[held] = r.held_fx.get(held, 0) + amount
+            job.money.append((island, amount))
+
+    def _release(self, job: _Job) -> None:
+        """取り分けた分を戻す。"""
+        r, currency = self.round, job.c["currency"]
+        if job.goods > 0:
+            self.held_goods[(job.seller.id, job.c["good"])] -= job.goods
+            r.islands[job.seller.id].port_used -= job.load
+            r.islands[job.buyer.id].landing -= job.landing
+        for island, amount in job.money:
+            if island.id == currency:
+                funds.release(island, gov_payer(), amount)
+            else:
+                r.held_fx[(island.id, currency)] -= amount
+        job.goods = job.load = job.landing = 0
+        job.money = []
+
+    # --- 1 回目: 圏の市場の前 ---------------------------------------------------------------
+
+    def load_own(self, c: dict[str, Any], seller: IslandState, buyer: IslandState) -> None:
+        """自分の船に載る分を今までどおり届け、残りの分の荷とお金を取り分けて、船を待たせる。"""
+        r, good, currency = self.round, c["good"], c["currency"]
+        if unit_weight(r.defs, good) <= 0:  # 船のいらない財（輸送船は自分で航海して届く）
+            r._fulfil(c, seller, buyer)
+            return
+        want, lot = r._due_now(c)
+        job = _Job(c, seller, buyer, self.arranger(c, seller, buyer), want, lot)
+        self.jobs.append(job)
+        job.blocked, job.blockade_by = r._blockade(c, seller, buyer)
+        if job.blocked:
+            return
+        own = self._own(job)
+        job.own_room = own.room
+        price = c["price"]
+        top = min(want, own.room, self._goods_left(seller, good), self._port_left(job))
+        if price > 0:
+            top = min(top, qty_for(self._purse(buyer, currency), price))
+        job.own = lots.floor(max(0, top), lot)
+        self._deliver(job, [(own, job.own, 0)])
+        self._wait(job)
+
+    def _wait(self, job: _Job) -> None:
+        """自分の船に載らない残りのうち、代金と運賃の見込みを払いきれる分を取り分ける。代金だけで見て
+        取り分けると、運賃を払えずに毎月流れる契約が、荷とお金と港の枠を毎月ふさぐ。"""
+        r, price, currency = self.round, job.c["price"], job.c["currency"]
+        rest = job.want - job.own
+        if rest <= 0 or not r._dock(job.buyer):
+            return
+        top = min(rest, self._goods_left(job.seller, job.c["good"]), self._port_left(job))
+        if not r._foreign_on():  # 外国の船が来ない設定では、今空いている船に載る分まで
+            top = min(top, sum(ship.room for ship in self._hired(job, rest)))
+        if top <= 0:
+            return
+        have = self._purse(job.buyer, currency)
+        if job.by_seller:
+            mine = self._purse(job.seller, currency)
+
+            def costs(qty: int) -> int:
+                return self.expected(job, qty) + self._port_fee(job, qty)
+
+            def fits(qty: int) -> bool:
+                due = money_of(price, qty)
+                return due <= have and costs(qty) <= mine + due
+
+            qty = _most(top, job.lot, fits)
+            due = money_of(price, qty)
+            money = [(job.buyer, due), (job.seller, max(0, costs(qty) - due))]
+        else:
+
+            def fits(qty: int) -> bool:
+                return money_of(price, qty) + self.expected(job, qty) <= have
+
+            qty = _most(top, job.lot, fits)
+            money = [(job.buyer, money_of(price, qty) + self.expected(job, qty))]
+        self._reserve(job, qty, money)
+
+    # --- 2 回目: 圏の市場の後 ---------------------------------------------------------------
+
+    def finish(self) -> None:
+        """番号の若い契約から、取り分けた分を戻し、空いた船と外国の船に載せて、不足を記録する。"""
+        for job in self.jobs:
+            self._release(job)
+            self._complete(job)
+        self.jobs = []
+
+    def _complete(self, job: _Job) -> None:
+        r, c = self.round, job.c
+        rest = job.want - job.own
+        limits = {"goods": job.own + lots.floor(self._goods_left(job.seller, c["good"]), job.lot)}
+        payers: dict[str, IslandState] = {}  # お金で止まったわけ → 足りなかった国
+        if job.blocked:
+            limits["blockade"] = 0
+        else:
+            hired = self._hired(job, rest)
+            self._keep_freight(job, hired)
+            if rest > 0:
+                line = [self._own(job), *hired] if r._dock(job.buyer) else []
+                self._money_limits(job, line, rest, limits, payers)
+                if not hired or hired[-1].carrier is not FOREIGN:
+                    limits["ships"] = job.own + sum(ship.room for ship in line)
+                limits["port"] = job.own + lots.floor(self._port_left(job), job.lot)
+                top = min(rest, min(limits.values()) - job.own)
+                loads, _ = self._assign(line, top, job.lot, self._payable(job))
+                self._deliver(job, loads)
+                self._count_short_ships(job, loads, limits)
+        done = sum(qty for _, qty, _ in job.loads)
+        c["short"] = job.want - done
+        if done < job.want:
+            if done < min(limits.values()):  # 運賃の端の丸めで、見込んだ量に届かなかった
+                limits["freight"], payers["freight"] = done, job.arranger
+            why = min(limits, key=lambda k: limits[k])
+            payer = payers.get(why, job.buyer)
+            r._note_short(c, job.seller, job.buyer, job.want - done, why, payer)
+            if c.get("tender"):
+                r.tenders.record_short(c, job.want, limits, job.blockade_by)
+        if job.loads:
+            c[CARRIED] = {"turn": r.turn, "loads": job.loads}
+        else:
+            c.pop(CARRIED, None)
+
+    def _payable(self, job: _Job) -> Callable[[int, int], bool]:
+        """荷の量と運賃の合計を、代金を払う買い手と、運賃を払う手配する国が払いきれるか。"""
+        price, currency = job.c["price"], job.c["currency"]
+        have = self._purse(job.buyer, currency)
+        if not job.by_seller:
+            return lambda qty, freight: money_of(price, qty) + freight <= have
+        freight_fits = self._seller_pays(job)
+        return lambda qty, freight: money_of(price, qty) <= have and freight_fits(qty, freight)
+
+    def _seller_pays(self, job: _Job) -> Callable[[int, int], bool]:
+        """売り手が、手持ちと受け取る代金で、運賃と積む港の使用料を払いきれるか。"""
+        price, currency = job.c["price"], job.c["currency"]
+        return lambda qty, freight: (
+            freight + self._port_fee(job, qty)
+            <= self._purse(job.seller, currency, money_of(price, qty))
+        )
+
+    def _money_limits(
+        self,
+        job: _Job,
+        line: list[_Ship],
+        rest: int,
+        limits: dict[str, int],
+        payers: dict[str, IslandState],
+    ) -> None:
+        """お金で止まる量を、わけ（代金 money・運賃 freight・外貨を買えなかった fx）を付けて limits
+        に入れる。わけは、外貨が足りなくても国庫の自国通貨なら足りる時は fx、代金だけで削れる量のほ
+        うが運賃を足して削れる量より多い（か同じ）時は money、ほかは freight。"""
+        price, currency = job.c["price"], job.c["currency"]
+        need = sum(cost for _, _, cost in self._assign(line, rest, job.lot)[0])
+        due = money_of(price, rest)
+
+        def note(why: str, qty: int, payer: IslandState) -> None:
+            if qty < limits.get(why, 10**15):
+                limits[why], payers[why] = qty, payer
+
+        def in_own_money(island: IslandState, have: int, amount: int) -> bool:
+            """外貨は足りないが、国庫の自国通貨なら足りるか（足りないのは、外貨を買えなかったため）。"""
+            if island.id == currency:
+                return False
+            own = funds.available(island, gov_payer())
+            return have + fxrates.to_foreign(island, currency, own) >= amount
+
+        have = self._purse(job.buyer, currency)
+        paid = rest if price <= 0 else lots.floor(min(rest, qty_for(have, price)), job.lot)
+        if job.by_seller:
+            if paid < rest:
+                why = "fx" if in_own_money(job.buyer, have, due) else "money"
+                note(why, job.own + paid, job.buyer)
+            loads, cut = self._assign(line, rest, job.lot, self._seller_pays(job))
+            if cut:
+                mine = self._purse(job.seller, currency, due)
+                why = "fx" if in_own_money(job.seller, mine, need) else "freight"
+                note(why, job.own + sum(q for _, q, _ in loads), job.seller)
+            return
+        loads, cut = self._assign(line, rest, job.lot, self._payable(job))
+        if cut:
+            got = sum(q for _, q, _ in loads)
+            if in_own_money(job.buyer, have, due + need):
+                why = "fx"
+            else:
+                why = "money" if rest - paid >= paid - got else "freight"
+            note(why, job.own + got, job.buyer)
+
+    def _deliver(self, job: _Job, loads: _Loads) -> None:
+        """荷を国の倉庫から出し、代金を払い、船ごとに出す。借りた船の運賃を先に払い、自分の船には残りの
+        お金で払えるだけ払う。"""
+        r, c = self.round, job.c
+        good, currency = c["good"], c["currency"]
+        loads = [(ship, qty, freight) for ship, qty, freight in loads if qty > 0]
+        if not loads:
+            return
+        cargo = [
+            (ship, qty, freight, stock.take_batches(job.seller.warehouse, good, qty))
+            for ship, qty, freight in loads
+        ]
+        r._settle_contract(c, job.seller, job.buyer, sum(qty for _, qty, _ in loads))
+        cargo.sort(key=lambda row: row[0].carrier is job.arranger)
+        for ship, qty, freight, batches in cargo:
+            carrier = ship.carrier
+            if carrier is job.arranger:
+                own = r._freight(carrier, job.buyer, job.seller, weight(r.defs, good, qty))
+                freight = fxrates.to_foreign(carrier, currency, own)
+            elif isinstance(carrier, IslandState) and ship.rate is not None:
+                fxrates.rates(carrier).setdefault(str(currency), ship.rate)
+            r._ship(
+                job.seller,
+                job.buyer,
+                good,
+                batches,
+                None,
+                ledger.GOV,
+                "contract",
+                c["id"],
+                delivery=contracts.delivery_of(c),
+                currency=currency,
+                carrier=carrier,
+                arranger=job.arranger,
+                sold=job.sold,
+            )
+            job.loads.append([carrier.id, qty, freight])
+
+    def _count_short_ships(self, job: _Job, loads: _Loads, limits: dict[str, int]) -> None:
+        """手配する国の海運業の「船が足りない」（SH-05）: 外国の船に回した分と、船がなくて運べなかっ
+        た分だけを数える。ほかの国の空いた船で運べた分や、お金・荷・港が足りずに残った分は、船を買っ
+        ても直らない。港のない島も、船では直らないので数えない。"""
+        r, arranger = self.round, job.arranger
+        missing = sum(qty for ship, qty, _ in loads if ship.carrier is FOREIGN)
+        if "ships" in limits and min(limits, key=lambda k: limits[k]) == "ships":
+            missing += job.want - limits["ships"]
+        if missing > 0 and r._port(arranger) is not None:
+            r.islands[arranger.id].ship_short = True
+            r._short_load(job.buyer, job.seller, job.c["good"], missing, arranger)

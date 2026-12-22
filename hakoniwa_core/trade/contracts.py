@@ -59,6 +59,8 @@ KEEP_ENDED = 12  # 終わった契約を記録に残すターン数
 MARKET = "market"  # 届いた物を島の市場に売りに出す（既定）
 WAREHOUSE = "warehouse"  # 届いた物を国の倉庫に置いておく
 DELIVERIES = (MARKET, WAREHOUSE)
+BY_BUYER = "buyer"  # 買い手の国が船を手配し、運賃を払う（既定）
+BY_SELLER = "seller"  # 売り手の国が船を手配し、運賃を払う（値段は運賃込み。SH-02）
 NOTE_MAX = 120  # 命令に添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
 KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 
@@ -66,6 +68,12 @@ KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 def delivery_of(c: dict[str, Any]) -> str:
     """契約で届いた物の行き先（決める前の契約は市場）。"""
     return c.get("delivery") or MARKET
+
+
+def carriage_of(c: dict[str, Any]) -> str:
+    """荷を運ぶ船を手配し、運賃を払う側（SH-02。trade.contract_carriage が入の時だけ効く）。物の援助
+    はいつも送る国。もらう国が払う形では、もらう国が送る国の通貨を買わないと運べない。"""
+    return BY_SELLER if c.get("aid") else c.get("carriage") or BY_BUYER
 
 
 def running(c: dict[str, Any], turn: int) -> bool:
