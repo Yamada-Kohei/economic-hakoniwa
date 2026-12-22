@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 23:31+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 23:35+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1965
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -372,7 +372,7 @@ msgstr "({x}, {y}) Population {before} → {after} (capacity {cap}, crowding {be
 msgid "(マスなし)"
 msgstr "(no tile)"
 
-#: hakoniwa_core/orders.py:73
+#: hakoniwa_core/orders.py:69
 msgid "(全体)"
 msgstr "(all)"
 
