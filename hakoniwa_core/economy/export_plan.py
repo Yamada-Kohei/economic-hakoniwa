@@ -454,7 +454,9 @@ def update(
     state = state_of(island)
     found = traders.prospects(island, defs, config)
     records = {m.good: m for m in island.markets}
-    working = traders_of(island, config, turn)
+    # 管財人が運ぶ途中の荷を待って畳む商社（タブ 5 FM-83）には計画の分を渡さない（体制が替わって
+    # 計画経済になった島に、倒産した商社が残っていたとき）
+    working = [f for f in traders_of(island, config, turn) if not traders.awaiting_cargo(f)]
     if not found or not working:
         _forget(state)
         _assign(island, defs, config, {}, found, working)
