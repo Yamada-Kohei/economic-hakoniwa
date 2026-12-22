@@ -309,7 +309,9 @@ REPORTS = {
         "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と"
         "為替の政策と、中央銀行どうしの融通 swaps（借りている額 "
         "borrowed・限度額 limit・まだ借りられる"
-        "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change）。"
+        "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。"
+        "owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。"
+        "その累計は repaid_other_owed・repaid_other_lent）。"
         "為替の効き方は guide(which=fx)）"
     ),
     "politics": gettext_lazy(

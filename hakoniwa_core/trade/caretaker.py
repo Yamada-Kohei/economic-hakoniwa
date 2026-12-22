@@ -42,7 +42,8 @@ SELL = "sell"
 
 
 def runs(island: IslandState) -> bool:
-    """留守を預かる政府が契約の申し込みに返事をする島か（休止中か、持ち主のいない島）。"""
+    """留守を預かる政府のいる島か（休止中か、持ち主のいない島）。契約の申し込みに返事をし、その国の
+    通貨の融通の借りはほかの外貨でも返せる（FX-104。swap.py）。"""
     return is_inactive(island) or bool(island.ext.get(UNATTENDED))
 
 

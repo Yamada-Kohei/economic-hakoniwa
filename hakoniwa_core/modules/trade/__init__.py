@@ -20,7 +20,8 @@
    値段をつけない（FX-101）
 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
-   値段とレートを島に書く（``island.ext["trade"]["blocs"]``）
+   値段とレートを島に書く（``island.ext["trade"]["blocs"]``）。書いた様子で、次のターンに売り買いする圏を
+   選び直す（FX-107・FX-108。既定は切）
 
 お金: 圏の市場の代金は仕訳の種類 trade、契約は contract、運賃は shipping_freight、港の使用料は
 port_fee、為替は fx_exchange、融通は fx_swap と swap_interest（hakoniwa_core/trade/money.py）。
@@ -185,6 +186,30 @@ class _Allocated:
 
 
 @dataclass
+class _ImportAsk:
+    """商社・財・圏ごとの輸入の注文を割り振る途中の数（FX-67・FX-108。_allocate）。"""
+
+    trader: Facility
+    good: str
+    bloc: int
+    qty: int  # 船・割り当てで縮めた量。決済通貨を割り振った後は、縮めた後の量
+    flow: int  # そのうち 1 ターンに流れる分
+    unit: int  # 1 単位のお金（指値と、同じお金で払う運賃など）
+    rank: float  # 儲けの割合（島の値段 − 原価）÷ 原価
+    cut_money: int = 0  # 流れる分のうち、決済通貨で削った量
+    why: str | None = None  # 縮めたわけ
+
+
+@dataclass
+class _Split:
+    """いくつもの圏に分けた、このターンの輸入の注文（FX-108）。"""
+
+    parts: dict[int, tuple[int, int]]  # 圏 → (量, そのうち 1 ターンに流れる分)
+    capped: bool  # 分ける前の合計を、輸入の割り当てで縮めた
+    ordered: int | None = None  # 先に開いた圏へ出した量の和（まだどこにも出していなければ None）
+
+
+@dataclass
 class _IslandTurn:
     """このターンの島ごとの数（船・港・運賃の見直し）。"""
 
@@ -295,8 +320,14 @@ class _Round:
         # (島, 主体, 通貨) → 債務の支払い（FX-86 の案 2）で国営の商社に残した燃料と主食の注文の額
         # （支払いで回したターンだけ。外貨を使う順が borrow_rank より下の財には使わない）
         self.plan_kept: dict[tuple[int, str, int], int] = {}
-        # (島, 商社, 財) → 輸入の注文に割り振った量（FX-67。圏の市場の前に _allocate が決める）
-        self.alloc: dict[tuple[int, int, str], _Allocated] = {}
+        # (島, 商社, 財, 圏) → 輸入の注文に割り振った量（FX-67。圏の市場の前に _allocate が決める）
+        self.alloc: dict[tuple[int, int, str, int], _Allocated] = {}
+        # (島, 商社, 財) → いくつもの圏に分けた輸入の注文（FX-108。_allocate が決める）
+        self.splits: dict[tuple[int, int, str], _Split] = {}
+        # (島, 商社, 財) → 圏 → このターンの輸入の注文の出来（次のターンに圏へ分ける目安。
+        # _keep_sources。FX-108 の切り替えが入のときだけ）
+        self.fills: dict[tuple[int, int, str], dict[int, traders.Fill]] = {}
+        self.second = traders.second_bloc(self.config)
         # 島 → 動いている港・海運業の施設（W-236 K-2。船と港の余裕を数える所が 1 ターンに何万回も
         # 探すので、この段の 1 回の中だけ、初めに探した施設への参照を持つ。貿易の段は施設を足さず、
         # 除かず、建った・閉鎖・差し押さえの印も書かないので、探し直しても同じ施設になる。持つのは
@@ -1035,34 +1066,38 @@ class _Round:
             p = found.get(good)
             if p is None or not traders.importable(p) or p.import_bloc != item["bm"]:
                 continue
-            bloc = blocs.find(self.world, item["bm"])
-            if bloc is None:
-                continue
-            terms, _ = self._import_terms(island, good, bloc)
-            if terms is None:
-                continue
-            quota = policy.quota(island, good)
+            quota = cap = policy.quota(island, good)
             if quota is not None:
                 quota = max(0, quota - quota_used.get(good, 0))
             big = 10**18  # 扱える重さは下で財の間に割り振る（FX-67）
-            # 外貨は 1 ターンに流れる分（狙う量）までしか前もって買わない。持つ量を埋める分
-            # （FX-66）は、持っている外貨の余りで買う（埋める分まで外貨を買うと、外貨の足りない島で
-            # 埋まらないまま毎ターン自国通貨を売り続け、通貨が前の 2〜9 倍の速さで下がり、食料も
-            # 輸入できなくなった。2026-11-12 の full と調べ 2・3）
-            want = min(traders.import_want(self.config, item), item["m"])
-            first, _, _ = self._import_room(island, good, bloc, want, big, quota, False, ships_now)
-            # 2 ターン目からは 1 ターンに流れる分（狙う量）で数える（FX-66）
-            each, _, _ = self._import_room(
-                island, good, bloc, item["m"], big, policy.quota(island, good), False, False
-            )
-            if first <= 0 and each <= 0:
-                continue
-            # 外貨の見込みは、品物の代金に決済通貨で払う借りた船の運賃を足す
-            price = terms.limit + terms.charter
-            rank = terms.profit / max(1, terms.cost)
-            rows.append(
-                (good, bloc["currency"], first, each, price, p.import_rate, item["m"], rank)
-            )
+            asked = traders.import_want(self.config, item)
+            # 圏の分け方は割り当ての全部で決め、1 ターン目の量だけを、島のほかの商社の残りで縮める
+            for bloc_id, part_, flow in self._import_parts(good, item, asked, cap):
+                bloc = blocs.find(self.world, bloc_id)
+                rate = p.import_rate if bloc_id == p.import_bloc else p.sources.get(bloc_id)
+                if bloc is None or rate is None:  # 引き合わなくなった 2 番目の圏（FX-108）
+                    continue
+                terms, _ = self._import_terms(island, good, bloc)
+                if terms is None:
+                    continue
+                # 外貨は 1 ターンに流れる分（狙う量）までしか前もって買わない。持つ量を埋める分
+                # （FX-66）は、持っている外貨の余りで買う（埋める分まで外貨を買うと、外貨の足りない
+                # 島で埋まらないまま毎ターン自国通貨を売り続け、通貨が前の 2〜9 倍の速さで下がり、
+                # 食料も輸入できなくなった。2026-11-12 の full と調べ 2・3）
+                want = min(part_, flow)
+                first, _, _ = self._import_room(
+                    island, good, bloc, want, big, quota, False, ships_now
+                )
+                if quota is not None:
+                    quota = max(0, quota - first)
+                # 2 ターン目からは 1 ターンに流れる分（狙う量）で数える（FX-66）
+                each, _, _ = self._import_room(island, good, bloc, flow, big, cap, False, False)
+                if first <= 0 and each <= 0:
+                    continue
+                # 外貨の見込みは、品物の代金に決済通貨で払う借りた船の運賃を足す
+                price = terms.limit + terms.charter
+                rank = terms.profit / max(1, terms.cost)
+                rows.append((good, bloc["currency"], first, each, price, rate, flow, rank))
         units = [unit_weight(self.defs, r[0]) for r in rows]
         ranks = [r[7] for r in rows]
         firsts = traders.share_by_rank(
@@ -1082,6 +1117,28 @@ class _Round:
             quota_used[good] = quota_used.get(good, 0) + first
             out.append((currency, first, first + each * (keep - 1), limit, rate))
         return out
+
+    def _splits(self, item: dict[str, Any]) -> bool:
+        """この財の輸入の注文を、いくつもの圏に分けるか（FX-108。切り替えを切に戻した最初のターンは、
+        分ける圏が財に残っていても分けない）。"""
+        return self.second and traders.SOURCES in item
+
+    def _import_parts(
+        self, good: str, item: dict[str, Any], want: int, quota: int | None
+    ) -> list[tuple[int, int, int]]:
+        """輸入の注文 want（traders.import_want）を、買う圏に分けた [(圏, 量, 1 ターンに流れる分)]。
+        分ける圏（_splits。FX-108）がなければ、全部を item["bm"] に出す。輸入の割り当ては
+        圏に分ける前の合計にかかる（残り quota までに縮めてから分ける）。流れる分は、圏ごとの量に
+        比例して分ける（外貨を前もって買うのは流れる分だけなので、詰まった圏の様子見の分に先に
+        当てると、次の圏で買える分の外貨が減る）。"""
+        flow = item["m"]
+        if not self._splits(item) or want <= 0 or (quota is not None and quota <= 0):
+            return [(item["bm"], want, flow)]
+        if quota is not None:
+            want, flow = min(want, quota), min(flow, quota)
+        lot = lots.shipment(self.config, self.defs.goods, good)
+        parts = traders.split_import(item, want, lot)
+        return [(bloc, qty, flow * qty // want) for bloc, qty in parts.items()]
 
     def _import_needs(
         self,
@@ -1159,18 +1216,30 @@ class _Round:
             if currency == island.id or entity in self.fx_limited.get(island.id, set()):
                 missed += cut_money
         if missed > 0:
-            self.missed.setdefault((island.id, f.id), {})[good] = (
+            goods = self.missed.setdefault((island.id, f.id), {})
+            profit, cost = terms.profit, terms.cost
+            if good in goods and (island.id, f.id, good) in self.splits:  # 先の圏の分（FX-108）
+                qty, profit0, cost0, cut0 = goods[good]
+                profit = (profit * missed + profit0 * qty) // (missed + qty)
+                cost = (cost * missed + cost0 * qty) // (missed + qty)
+                missed, cut_capacity = missed + qty, cut_capacity + cut0
+            goods[good] = (
                 missed,
-                terms.profit,
-                terms.cost,
+                profit,
+                cost,
                 cut_capacity,  # そのうち扱える重さで削った量（商社の建て増しの根拠。W-308）
             )
 
-    def _keep_import_needs(self, island: IslandState) -> None:
+    def _keep_import_needs(
+        self, island: IslandState, found: dict[str, traders.Prospect] | None = None
+    ) -> None:
         """次のターンの1ターン分の輸入の見込み（決済通貨ごと）を商社に書く（FX-61。銀行の段の
         次の支払いの見込みが読む。economy/start.py の next_payments）。記録の段で、狙う量と圏の
-        値段を見直した後に出し直す。"""
-        self.found[island.id] = traders.prospects(island, self.defs, self.config)
+        値段を見直した後に出し直す（圏を選び直した時の見込み found があれば、それを使う）。"""
+        if found is None:
+            found = traders.prospects(island, self.defs, self.config)
+        self._keep_sources(island, found)
+        self.found[island.id] = found
         quota_used: dict[str, int] = {}
         working = {f.id for f in traders_of(island, self.config, self.turn)}
         for f in traders_of(island, self.config):
@@ -1182,6 +1251,31 @@ class _Round:
             need = {str(c): amount for c, amount in sorted(step.items()) if amount > 0}
             if need:
                 state[traders.IMPORT_NEED] = need
+
+    def _keep_sources(self, island: IslandState, found: dict[str, traders.Prospect]) -> None:
+        """FX-108: 次のターンの輸入の注文を分けて出す圏と、その圏で買えそうな量を財に書く
+        （traders.SOURCES。traders.split_import が読む）。引き合う圏が 2 つ以上ある財だけ。
+
+        買えそうな量は、このターンのその圏での買え方と、圏の売れ残りから見積もる
+        （traders.likely_import）。"""
+        split = traders.splits_imports(island, self.config)
+        working = {f.id for f in traders_of(island, self.config, self.turn)} if split else set()
+        for f in traders_of(island, self.config):
+            for good, item in traders.goods_of(f).items():
+                item.pop(traders.SOURCES, None)
+                sources = found[good].sources if good in found else {}
+                if len(sources) < 2 or f.id not in working or item.get("dir") != traders.IMPORT:
+                    continue
+                fills = self.fills.get((island.id, f.id, good), {})
+                rows = []
+                for bloc_id in sources:
+                    bloc = blocs.find(self.world, bloc_id)
+                    if bloc is None:
+                        continue
+                    left = max(0, bloc["supply"].get(good, 0) - bloc["volume"].get(good, 0))
+                    alone = len(fills) == 1  # 全部をその圏に出した
+                    rows.append([bloc_id, traders.likely_import(fills.get(bloc_id), left, alone)])
+                item[traders.SOURCES] = rows
 
     def _keep_missed(self, island: IslandState) -> None:
         """このターンに取り逃した儲けと仕入れ（FX-62）を、財ごとに島の市場の本当の品不足（FX-65）までに
@@ -2053,6 +2147,7 @@ class _Round:
                             item["why"] = WHY_BUYERS
                 if reference is None:
                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
+                    self._keep_fills(bloc, good, placed, {})
                     continue
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
@@ -2097,6 +2192,7 @@ class _Round:
                 # 取り置きは、払って積んだ量のほかを戻す（船や決済通貨で減らした分も戻す）
                 got = {id(buys[b]): n for b, n in settled.items()}
                 self._refund(bloc, good, placed, got, result.price, budgets, money_left)
+                self._keep_fills(bloc, good, placed, got)
                 self._record_bloc(bloc, good, price, result, volume)
                 unmet[key] = result.demand - volume
                 sellers[key] = len({id(a.facility) for a in asks})
@@ -2377,7 +2473,9 @@ class _Round:
                         left -= weight(self.defs, good, order.quantity)
                         budgets[f.id + m * 10**6] = left
                         self.islands[m].port_used += weight(self.defs, good, order.quantity)
-                if item.get("dir") == traders.IMPORT and item.get("bm") == bloc["id"]:
+                split = self.splits.get((m, f.id, good))  # いくつもの圏に分けた注文（FX-108）
+                here = item.get("bm") == bloc["id"] if split is None else bloc["id"] in split.parts
+                if item.get("dir") == traders.IMPORT and here:
                     order = self._import_order(
                         island, f, entity, item, good, bloc, left, money_left
                     )
@@ -2444,6 +2542,7 @@ class _Round:
         残り）を同じ形で割り振る。約定しなかった分の重さは、今どおり板寄せの後に戻す（_refund）。
         計画経済の島の商社は割り振らない（注文は前のまま）。"""
         self.alloc = {}
+        self.splits = {}
         for i in self.ids:
             island = self.world.islands[i]
             if traders.is_planned(island):
@@ -2451,40 +2550,45 @@ class _Round:
                 # 部品が後回しになり、化学品・自動車の工場が止まって品切れが増えた。2026-11-13 の
                 # full と部分ごとに外した比べで、増えた品切れの半分が計画経済の島だった）
                 continue
-            # 持ち主・通貨ごとの注文: (商社, 財, 量, 流れる分, 1 単位のお金)
-            groups: dict[tuple[str, int], list[tuple[Facility, str, int, int, int]]] = {}
+            groups: dict[tuple[str, int], list[_ImportAsk]] = {}  # 持ち主・通貨ごとの注文
+            asks: dict[int, list[_ImportAsk]] = {}  # 商社ごと（財の名前の順）
             for f in traders_of(island, self.config, self.turn):
                 entity = entity_of(self.config, f)
                 for good, item in sorted(traders.goods_of(f).items()):
                     if item.get("dir") != traders.IMPORT or item.get("bm") is None:
                         continue
-                    bloc = blocs.find(self.world, item["bm"])
-                    if bloc is None:
+                    asked = traders.import_want(self.config, item, traders.is_planned(island))
+                    if asked <= 0:
                         continue
-                    terms, _ = self._import_terms(island, good, bloc)
-                    if terms is None:
-                        continue
-                    want = traders.import_want(self.config, item, traders.is_planned(island))
-                    if want <= 0:
-                        continue
-                    want, _, _ = self._import_room(
-                        island, good, bloc, want, 10**18, policy.quota(island, good), False
-                    )
-                    if want <= 0:
-                        continue
-                    currency = bloc["currency"]
-                    unit = terms.limit
-                    if currency == island.id:  # 運賃と使用料も同じお金から払う
-                        unit += terms.freight_unit + terms.fee_unit
-                    else:  # 借りた船の運賃は決済通貨で払う
-                        unit += terms.charter
-                    flow = min(want, item["m"])
-                    rank = terms.profit / max(1, terms.cost)
-                    groups.setdefault((entity, currency), []).append(
-                        (f, good, want, flow, unit, rank)
-                    )
-            money_cut: dict[tuple[int, str], tuple[int, int, str | None]] = {}
-            ranks: dict[tuple[int, str], float] = {}
+                    quota = policy.quota(island, good)
+                    parts = self._import_parts(good, item, asked, quota)
+                    if self._splits(item):  # いくつもの圏に分けた（FX-108）
+                        self.splits[(i, f.id, good)] = _Split(
+                            {b: (qty, flow) for b, qty, flow in parts},
+                            capped=quota is not None and quota < asked,
+                        )
+                    for bloc_id, want, flow in parts:
+                        bloc = blocs.find(self.world, bloc_id)
+                        if bloc is None:
+                            continue
+                        terms, _ = self._import_terms(island, good, bloc)
+                        if terms is None:
+                            continue
+                        want, _, _ = self._import_room(
+                            island, good, bloc, want, 10**18, quota, False
+                        )
+                        if want <= 0:
+                            continue
+                        currency = bloc["currency"]
+                        unit = terms.limit
+                        if currency == island.id:  # 運賃と使用料も同じお金から払う
+                            unit += terms.freight_unit + terms.fee_unit
+                        else:  # 借りた船の運賃は決済通貨で払う
+                            unit += terms.charter
+                        rank = terms.profit / max(1, terms.cost)
+                        ask = _ImportAsk(f, good, bloc_id, want, min(want, flow), unit, rank)
+                        groups.setdefault((entity, currency), []).append(ask)
+                        asks.setdefault(f.id, []).append(ask)
             for (entity, currency), rows in sorted(groups.items()):
                 if currency == island.id:
                     reserve = self.reserve.get((i, entity), 0)
@@ -2492,47 +2596,40 @@ class _Round:
                 else:
                     money = fxmoney.holding(island, entity, currency)
                 got = traders.share_by_rank(
-                    [r[3] for r in rows],
-                    [r[2] - r[3] for r in rows],
-                    [r[4] for r in rows],
+                    [ask.flow for ask in rows],
+                    [ask.qty - ask.flow for ask in rows],
+                    [ask.unit for ask in rows],
                     money,
-                    [r[5] for r in rows],
+                    [ask.rank for ask in rows],
                 )
                 why = WHY_FUNDS if currency == island.id else WHY_MONEY
-                for (f, good, want, flow, _, rank), qty in zip(rows, got, strict=True):
-                    money_cut[(f.id, good)] = (
-                        qty,
-                        max(0, flow - qty),
-                        why if qty < want else None,
-                    )
-                    ranks[(f.id, good)] = rank
+                for ask, qty in zip(rows, got, strict=True):
+                    ask.cut_money = max(0, ask.flow - qty)
+                    ask.why = why if qty < ask.qty else None
+                    ask.qty = qty
             for f in traders_of(island, self.config, self.turn):
+                rows = asks.get(f.id)
+                if not rows:
+                    continue
                 left = traders.capacity(self.config, f)
                 for good, item in traders.goods_of(f).items():  # 輸出の荷も扱える重さを使う
                     if item.get("dir") == traders.EXPORT:
                         left -= weight(self.defs, good, stock.total(f.stock, good))
-                rows2 = [
-                    (good, *money_cut[(f.id, good)], traders.goods_of(f)[good]["m"])
-                    for good in sorted(traders.goods_of(f))
-                    if (f.id, good) in money_cut
-                ]
-                if not rows2:
-                    continue
-                flows = [min(qty, m) for _, qty, _, _, m in rows2]
+                flows = [min(ask.qty, ask.flow) for ask in rows]
                 got = traders.share_by_rank(
                     flows,
-                    [qty - fl for (_, qty, _, _, _), fl in zip(rows2, flows, strict=True)],
-                    [unit_weight(self.defs, r[0]) for r in rows2],
+                    [ask.qty - flow for ask, flow in zip(rows, flows, strict=True)],
+                    [unit_weight(self.defs, ask.good) for ask in rows],
                     left,
-                    [ranks[(f.id, r[0])] for r in rows2],
+                    [ask.rank for ask in rows],
                 )
-                for (good, qty, cut_money, why, _), fl, final in zip(
-                    rows2, flows, got, strict=True
-                ):
-                    cut_capacity = max(0, fl - final)
-                    if final < qty:
-                        why = WHY_CAPACITY
-                    self.alloc[(i, f.id, good)] = _Allocated(final, cut_capacity, cut_money, why)
+                for ask, flow, final in zip(rows, flows, got, strict=True):
+                    self.alloc[(i, f.id, ask.good, ask.bloc)] = _Allocated(
+                        final,
+                        max(0, flow - final),
+                        ask.cut_money,
+                        WHY_CAPACITY if final < ask.qty else ask.why,
+                    )
 
     def _import_terms(
         self, island: IslandState, good: str, bloc: dict[str, Any]
@@ -2659,33 +2756,47 @@ class _Round:
         残り self.quota_left で頭打ち。指値は _import_terms）。狙う量に届かなかったわけを
         item["why"] に書く（貿易の画面。届いたら消す）。商社が自分のお金か扱える重さで買えなかった
         引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。"""
-        item.pop("why", None)
-        item.pop(MARKET_WHY, None)
-        want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
+        split = self.splits.get((island.id, f.id, good))
+        if split is None:
+            want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
+            flow = item["m"]
+        else:  # いくつもの圏に分けた注文の、この圏の分（FX-108）
+            want, flow = split.parts[bloc["id"]]
+        if split is None or split.ordered is None:  # このターンの 1 つ目の注文
+            item.pop("why", None)
+            item.pop(MARKET_WHY, None)
+        fill = None  # 注文の出来（次のターンに圏へ分ける目安。FX-108）
+        if self.second:
+            fill = traders.Fill(want, min(want, flow), room=want)
+            self.fills.setdefault((island.id, f.id, good), {})[bloc["id"]] = fill
         terms, why = self._import_terms(island, good, bloc)
         if terms is None:
             if why is not None:
                 item["why"] = why
             if want > 0:  # 輸入しようとして出せなかった（W-200）
-                item[traders.IMPORT_TRY] = [self.turn, 0]
+                self._keep_try(item, split, 0)
             return None
         currency = bloc["currency"]
         limit = terms.limit
         if want <= 0:
             return None
-        flow = min(want, item["m"])  # 1 ターンに流れる分
+        flow = min(want, flow)  # 1 ターンに流れる分
         quota = self.quota_left.get((island.id, good))
         want, why, cut_capacity = self._import_room(
             island, good, bloc, want, left, quota, flow=flow
         )
+        if why is None and split is not None and split.capped:
+            why = WHY_QUOTA
         # 決済通貨と扱える重さは、圏の市場の前に財の間で儲けの大きい順に割り振った量まで（FX-67）
-        plan = self.alloc.get((island.id, f.id, good))
+        plan = self.alloc.get((island.id, f.id, good, bloc["id"]))
         cut_money = 0
         if plan is not None and plan.qty < want:
             want = plan.qty
             why = plan.why or why
             cut_capacity = max(cut_capacity, plan.cut_capacity)
             cut_money = plan.cut_money
+        if fill is not None:
+            fill.room = self._shared_room(good, left, quota, plan)
         key = (island.id, entity, currency)
         if key not in money_left:
             if island.id == currency:  # 賃金と輸出の仕入れの見込みは残す（FX-61）
@@ -2711,12 +2822,30 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
-        # 輸入しようとしたターンと出せた量（W-200。市場の段の品切れの値段の探りが読む）
-        item[traders.IMPORT_TRY] = [self.turn, max(0, want)]
+        self._keep_try(item, split, max(0, want))
         if want <= 0:
             return None
         money_left[key] -= money_of(limit, want)
         return Order(want, limit)
+
+    def _shared_room(self, good: str, left: int, quota: int | None, plan: _Allocated | None) -> int:
+        """扱える重さ（残り left と、財の間の割り振り plan）と輸入の割り当ての残り quota で頼める量
+        （FX-108）。どの圏で買っても同じ島と商社の枠なので、圏の詰まり（決済通貨・船・禁輸・値段）
+        と分けて数える（traders.likely_import）。"""
+        unit = unit_weight(self.defs, good)
+        room = left * QUANTITY_SCALE // unit if unit > 0 else 10**18
+        if quota is not None:
+            room = min(room, quota)
+        if plan is not None and plan.why == WHY_CAPACITY:
+            room = min(room, plan.qty)
+        return max(0, room)
+
+    def _keep_try(self, item: dict[str, Any], split: _Split | None, qty: int) -> None:
+        """輸入しようとしたターンと出せた量を財に書く（W-200。市場の段の品切れの値段の探りが読む）。
+        いくつもの圏に分けた注文は、圏の分を足す（FX-108）。"""
+        if split is not None:
+            split.ordered = qty = (split.ordered or 0) + qty
+        item[traders.IMPORT_TRY] = [self.turn, qty]
 
     def _plan_fx_queue(
         self, bloc: dict[str, Any], members: list[int]
@@ -2839,6 +2968,25 @@ class _Round:
             else:
                 have = fxmoney.holding(island, key[1], currency)
             money_left[key] = min(money_left[key], have)
+
+    def _keep_fills(
+        self,
+        bloc: dict[str, Any],
+        good: str,
+        placed: list[tuple[Order, _Bid]],
+        got: dict[int, int],
+    ) -> None:
+        """FX-108: 圏×財の板寄せと払いの後、買い注文ごとに買えた量を self.fills に書く（次のターンに
+        圏へ分ける目安）。いくつもの圏に分けた注文が使った輸入の割り当ては、買えなかった分を、同じ財を
+        この後に開く圏で買えるように戻す。"""
+        if not self.second:
+            return
+        for order, bid in placed:
+            key = (bid.island, bid.facility.id, good)
+            bought = got.get(id(order), 0)
+            self.fills[key][bloc["id"]].got = bought
+            if key in self.splits and (bid.island, good) in self.quota_left:
+                self.quota_left[(bid.island, good)] += order.quantity - bought
 
     def _record_bloc(
         self, bloc: dict[str, Any], good: str, price: int, result: auction.Result, volume: int
@@ -3068,6 +3216,10 @@ class _Round:
             }
             traders.keep_price_average(island, self.config)  # 輸出の値段のならし（W-331）
             self._far_views(island, here)
+            found = None
+            if self.config.get("trade.fresh_bloc_choice"):  # FX-107: 次のターンに売る圏・買う圏
+                found = traders.prospects(island, self.defs, self.config)
+                found = traders.choose_blocs(island, self.defs, self.config, found, self.turn)
             # 計画経済の輸出の計画（PL-62）: 圏の様子を書いた後に、次のターンの量を決めて商社に
             # 分ける
             export_plan.update(
@@ -3083,7 +3235,8 @@ class _Round:
             )
             export_plan.deposit_surplus(self.world, island, self.config, self.turn)
             self._site(island)
-            self._keep_import_needs(island)
+            # 計画経済の見込みは、輸出の計画で稼ぐ決済通貨が替わるので、計画の後に出し直す
+            self._keep_import_needs(island, None if traders.is_planned(island) else found)
             state["contracts"] = [
                 {
                     **contract_view(c, i, self.turn),
@@ -3295,6 +3448,9 @@ class _Round:
         # 借りの再編で帳消しにした額の累計（FX-92。貸し手として失った分と、借り手として消えた分）
         stats["fx.swap.relieved_lent"] = swap.relieved_value(island, as_lender=True)
         stats["fx.swap.relieved_owed"] = swap.relieved_value(island, as_lender=False)
+        # 留守の国の通貨の融通を、ほかの外貨で受け取った・払った利子と元本の累計（FX-104）
+        stats["fx.swap.repaid_other_lent"] = swap.repaid_other_value(island, as_lender=True)
+        stats["fx.swap.repaid_other_owed"] = swap.repaid_other_value(island, as_lender=False)
         stats.setdefault("trade.merchant", 0)
         stats.setdefault("trade.merchant_sold", 0)
         stats.setdefault("trade.charter_income", 0)
