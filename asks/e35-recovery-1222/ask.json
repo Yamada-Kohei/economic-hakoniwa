@@ -1,0 +1,1119 @@
+{
+ "name": "e35-recovery-1222",
+ "commit": "40a494c995f11f137a823e269a6b3d95eb9672e6",
+ "pool": "any",
+ "files": [
+  "e35_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [
+  "e35.diff",
+  "yard_entry.diff",
+  "furnace_entry.diff",
+  "mill_charge.diff",
+  "yard_room.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35r-std-off-full-plan-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-off-full-plan-s1"
+   ],
+   "summary": [
+    "e35r-std-off-full-plan-s1.json",
+    "e35r-std-off-full-plan-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-off-full-plan-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-off-full-plan-s1"
+   ],
+   "summary": [
+    "e35r-elec-off-full-plan-s1.json",
+    "e35r-elec-off-full-plan-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-plan-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-plan-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-plan-s1.json",
+    "e35r-std-on-full-plan-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-plan-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-plan-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-plan-s2.json",
+    "e35r-std-on-full-plan-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-plan-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-plan-s3"
+   ],
+   "summary": [
+    "e35r-std-on-full-plan-s3.json",
+    "e35r-std-on-full-plan-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-plan-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-plan-s4"
+   ],
+   "summary": [
+    "e35r-std-on-full-plan-s4.json",
+    "e35r-std-on-full-plan-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-none-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-none-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-none-s1.json",
+    "e35r-std-on-full-none-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-none-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-none-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-none-s2.json",
+    "e35r-std-on-full-none-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-independent-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-independent-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-independent-s1.json",
+    "e35r-std-on-full-independent-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-independent-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-independent-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-independent-s2.json",
+    "e35r-std-on-full-independent-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-small-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-small-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-small-s1.json",
+    "e35r-std-on-full-small-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-small-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-small-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-small-s2.json",
+    "e35r-std-on-full-small-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-small-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-small-s3"
+   ],
+   "summary": [
+    "e35r-std-on-full-small-s3.json",
+    "e35r-std-on-full-small-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-small-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-small-s4"
+   ],
+   "summary": [
+    "e35r-std-on-full-small-s4.json",
+    "e35r-std-on-full-small-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-open-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-open-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-open-s1.json",
+    "e35r-std-on-full-open-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-open-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-on-full-open-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-open-s2.json",
+    "e35r-std-on-full-open-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-war-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-war-s1"
+   ],
+   "summary": [
+    "e35r-std-on-full-war-s1.json",
+    "e35r-std-on-full-war-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-on-full-war-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-on-full-war-s2"
+   ],
+   "summary": [
+    "e35r-std-on-full-war-s2.json",
+    "e35r-std-on-full-war-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-plan-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-plan-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-plan-s1.json",
+    "e35r-elec-on-full-plan-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-plan-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-plan-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-plan-s2.json",
+    "e35r-elec-on-full-plan-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-plan-s3",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-plan-s3"
+   ],
+   "summary": [
+    "e35r-elec-on-full-plan-s3.json",
+    "e35r-elec-on-full-plan-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-plan-s4",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-plan-s4"
+   ],
+   "summary": [
+    "e35r-elec-on-full-plan-s4.json",
+    "e35r-elec-on-full-plan-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-none-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-none-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-none-s1.json",
+    "e35r-elec-on-full-none-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-none-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-none-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-none-s2.json",
+    "e35r-elec-on-full-none-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-independent-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-independent-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-independent-s1.json",
+    "e35r-elec-on-full-independent-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-independent-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-independent-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-independent-s2.json",
+    "e35r-elec-on-full-independent-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-small-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-small-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-small-s1.json",
+    "e35r-elec-on-full-small-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-small-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-small-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-small-s2.json",
+    "e35r-elec-on-full-small-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-small-s3",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-small-s3"
+   ],
+   "summary": [
+    "e35r-elec-on-full-small-s3.json",
+    "e35r-elec-on-full-small-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-small-s4",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-small-s4"
+   ],
+   "summary": [
+    "e35r-elec-on-full-small-s4.json",
+    "e35r-elec-on-full-small-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-open-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-open-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-open-s1.json",
+    "e35r-elec-on-full-open-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-open-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-elec-on-full-open-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-open-s2.json",
+    "e35r-elec-on-full-open-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-war-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-war-s1"
+   ],
+   "summary": [
+    "e35r-elec-on-full-war-s1.json",
+    "e35r-elec-on-full-war-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-elec-on-full-war-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-elec-on-full-war-s2"
+   ],
+   "summary": [
+    "e35r-elec-on-full-war-s2.json",
+    "e35r-elec-on-full-war-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-plan-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-plan-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-plan-s1.json",
+    "e35r-std-mid-full-plan-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-plan-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-plan-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-plan-s2.json",
+    "e35r-std-mid-full-plan-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-plan-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-plan-s3"
+   ],
+   "summary": [
+    "e35r-std-mid-full-plan-s3.json",
+    "e35r-std-mid-full-plan-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-plan-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-plan-s4"
+   ],
+   "summary": [
+    "e35r-std-mid-full-plan-s4.json",
+    "e35r-std-mid-full-plan-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-none-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-none-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-none-s1.json",
+    "e35r-std-mid-full-none-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-none-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-none-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-none-s2.json",
+    "e35r-std-mid-full-none-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-independent-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-independent-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-independent-s1.json",
+    "e35r-std-mid-full-independent-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-independent-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-independent-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-independent-s2.json",
+    "e35r-std-mid-full-independent-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-small-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-small-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-small-s1.json",
+    "e35r-std-mid-full-small-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-small-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-small-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-small-s2.json",
+    "e35r-std-mid-full-small-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-small-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-small-s3"
+   ],
+   "summary": [
+    "e35r-std-mid-full-small-s3.json",
+    "e35r-std-mid-full-small-s3.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-small-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-small-s4"
+   ],
+   "summary": [
+    "e35r-std-mid-full-small-s4.json",
+    "e35r-std-mid-full-small-s4.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-open-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-open-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-open-s1.json",
+    "e35r-std-mid-full-open-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-open-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35r-std-mid-full-open-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-open-s2.json",
+    "e35r-std-mid-full-open-s2.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-war-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-war-s1"
+   ],
+   "summary": [
+    "e35r-std-mid-full-war-s1.json",
+    "e35r-std-mid-full-war-s1.e35e.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35r-std-mid-full-war-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35r-std-mid-full-war-s2"
+   ],
+   "summary": [
+    "e35r-std-mid-full-war-s2.json",
+    "e35r-std-mid-full-war-s2.e35e.json"
+   ],
+   "large": []
+  }
+ ]
+}
