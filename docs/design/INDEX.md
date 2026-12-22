@@ -592,7 +592,7 @@
 | FX-101 | 圏の値段の平均を買い手のいた加盟国だけで出す（2026-12-19、W-349 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_bloc_average_buyers.py |
 | FX-102 | 商社の輸入の外貨のこのターンの払い（2026-12-19、W-352 | 実装済み・既定は入（2026-12-21、測り w352-import-due-1219 で線 … | tests/core/test_fx_import_due_bid.py、tests/core/test_trade_finance.py |
 | FX-103 | 船の前注文の資金繰り（2026-12-20、W-354 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_ship_orders.py |
-| FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
+| FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み（2026-12-21 に既定は切で main へ、2026-12-22 から既定で入 | tests/core/test_swap_repay_other.py、tests/server/test_phase3_3.py |
 | FX-105 | 島に買い手のいない輸入の荷を全部輸出し直す（2026-12-21、台帳 C4「綿花の値段が初めの… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_trader_reexport_unsold.py |
 | FX-106 | 商社の荷の値打ちは、売れるまで買った値段で数える（2026-12-22、公開世界の掲示板 t/2… | 実装済み・既定は切（2026-12-22 | tests/core/test_cargo_at_cost.py |
 | FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は切（2026-12-22） | tests/core/test_fresh_bloc_choice.py |
