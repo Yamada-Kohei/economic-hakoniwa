@@ -1151,6 +1151,81 @@ def test_the_state_opens_a_trading_company_when_private_owners_cannot(game, monk
     assert any(e.kind == "trader_opened_state" for e in island.log)
 
 
+def _busy_trader(game, monkeypatch):
+    """扱える重さいっぱいの商社が 1 社あり、資産を持つ層が出資でき、空いたオフィス街のない島。"""
+    from hakoniwa_core.trade import setup, traders
+
+    world, island = _market_island(game)
+    game.engine.run_turn(world)
+    (f,) = traders_of(island, game.config)
+    full = traders.capacity(game.config, f)
+    traders.state_of(f)["volume"] = [full] * game.config.get("trade.entry_turns")
+    monkeypatch.setattr(setup, "owners_can_fund", lambda island, defs, config: True)
+    taken = island.facilities_by_tile()
+    for tile in island.tiles:  # 建国のオフィス街の空き（銀行の分）をなくす
+        if tile.zone == "office" and (tile.x, tile.y) not in taken:
+            tile.zone = "no_development"
+    return world, island, f
+
+
+def test_a_second_trader_opens_on_open_land_without_a_free_office(game, monkeypatch):
+    """手いっぱいの島では、空いたオフィス街がなければ、首都の近くの空いた平地をオフィス街にして
+    2 社目の民営の商社が開く（trade.entry_open_land。台帳 W-368）。切なら開かない。"""
+    from hakoniwa_core.trade import setup
+
+    world, island, first = _busy_trader(game, monkeypatch)
+    turn = world.turn + 1
+    monkeypatch.setitem(game.config.raw["trade"], "entry_open_land", False)
+    assert setup.entry(island, game.defs, game.config, False, turn) is None
+    monkeypatch.setitem(game.config.raw["trade"], "entry_open_land", True)
+    free = {
+        (t.x, t.y)
+        for t in island.tiles
+        if t.zone == "" and t.terrain == "plain" and (t.x, t.y) not in island.facilities_by_tile()
+    }
+    assert setup.entry(island, game.defs, game.config, True, turn) is None  # 計画経済では開かない
+    opened = setup.entry(island, game.defs, game.config, False, turn)
+    assert opened is not None and opened.owner == "private"
+    assert (opened.x, opened.y) in free
+    assert island.tile(opened.x, opened.y).zone == "office"
+    assert traders_of(island, game.config) == [first, opened]
+    assert any(e.kind == "trader_opened" for e in island.log)
+
+
+def test_a_second_trader_takes_a_free_office_first(game, monkeypatch):
+    """空いたオフィス街があれば、切り替えによらずそこに開く。"""
+    from hakoniwa_core.trade import setup
+
+    world, island, _ = _busy_trader(game, monkeypatch)
+    monkeypatch.setitem(game.config.raw["trade"], "entry_open_land", True)
+    taken = island.facilities_by_tile()
+    far = max(
+        (
+            t
+            for t in island.tiles
+            if t.terrain == "plain" and not t.zone and (t.x, t.y) not in taken
+        ),
+        key=lambda t: (abs(t.x - island.capital[0]) + abs(t.y - island.capital[1]), t.x, t.y),
+    )
+    far.zone = "office"
+    opened = setup.entry(island, game.defs, game.config, False, world.turn + 1)
+    assert opened is not None and (opened.x, opened.y) == (far.x, far.y)
+
+
+def test_a_second_trader_waits_until_the_first_is_busy(game, monkeypatch):
+    """手いっぱいでなく、取り逃した儲けの合図もなければ、空いた平地があっても開かない。"""
+    from hakoniwa_core.trade import setup, traders
+
+    world, island, first = _busy_trader(game, monkeypatch)
+    monkeypatch.setitem(game.config.raw["trade"], "entry_open_land", True)
+    threshold = game.config.get("trade.entry_threshold")
+    traders.state_of(first)["volume"] = [
+        int(traders.capacity(game.config, first) * threshold)
+    ] * game.config.get("trade.entry_turns")
+    traders.state_of(first).pop("missed", None)
+    assert setup.entry(island, game.defs, game.config, False, world.turn + 1) is None
+
+
 # --- 商社の採算（W-157） -----------------------------------------------------------------
 
 

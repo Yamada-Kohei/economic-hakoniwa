@@ -142,10 +142,68 @@ def test_the_ask_stays_within_the_band(game, importer, monkeypatch, switched_on)
     item["m"] = 1000
     price = island.economy.prices[good]
     monkeypatch.setattr(traders, "sell_floor", lambda *a: price * 2)
-    hold_stock(game, world, f, good, item, 100, price * 2)
+    hold_stock(game, world, f, good, item, 1000, price * 2)
     (order,) = asks(game, world, island, f, good)
     _, high = traders.auction.band(price, to_basis(game.config.get("market.band")))
     assert order.limit == high
+
+
+def test_a_scrap_under_one_unit_is_sold_at_any_price(game, importer, monkeypatch):
+    """1 単位に届かない売れ残りの端数は、値段を問わずに売り切る（一番高い買いのわずかに上の値で
+    売りに出続けると、売れないまま、品不足の値上がりも止まる）。"""
+    world, island, f, good, item = importer
+    item["m"] = 1000
+    price = island.economy.prices[good]
+    floor = price * 99 // 100
+    monkeypatch.setattr(traders, "sell_floor", lambda *a: floor)
+
+    def offers(qty):
+        hold_stock(game, world, f, good, item, qty, floor)
+        orders = traders.home_orders(island, game.defs, game.config, world.turn + 1)
+        return [(o.qty, o.limit) for o in orders if o.facility is f and o.good == good]
+
+    assert offers(999) == [(999, floor)]  # 切
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", True)
+    assert offers(999) == [(999, None)]
+    assert offers(1000) == [(1000, with_cut(game, floor))]
+
+
+def test_the_cut_is_given_up_when_nothing_sells_at_it(game, importer, monkeypatch, switched_on):
+    """取り分を乗せた値で clearance_turns ターン続けて 1 つも売れなければ、取り分なしの下限で売る。
+    島の値段が取り分を乗せた値に戻って売れるか、荷がなくなれば、また取り分を乗せる。"""
+    world, island, f, good, item = importer
+    turns = game.config.get("trade.clearance_turns")
+    price = island.economy.prices[good]
+    floor = price * 99 // 100
+    monkeypatch.setattr(traders, "sell_floor", lambda *a: floor)
+    asked = with_cut(game, floor)
+    item.update(m=1000, restock=floor)
+    hold_stock(game, world, f, good, item, 1000, floor)
+
+    def ask():
+        return [o.limit for o in asks(game, world, island, f, good)]
+
+    def sell(sold, at):
+        island.economy.prices[good] = at
+        traders.record_home_sales(island, game.defs, game.config, f, good, (1000, sold, 0, 0))
+        island.economy.prices[good] = price
+        return item.get(traders.STEADY)
+
+    for _ in range(turns):
+        assert ask() == [asked]
+        assert sell(0, price) is None
+    assert ask() == [floor]
+    # 下限まで下げて売れても、続ける印は付かず、次も下限で売る
+    assert sell(10, floor) is None
+    assert ask() == [floor]
+    # 島の値段が取り分を乗せた値に届いて売れれば、印を付けて元の売り方に戻す
+    assert sell(10, asked) == turns
+    assert ask() == [asked]
+    for _ in range(turns):
+        sell(0, price)
+    assert ask() == [floor]
+    traders.record_home_sales(island, game.defs, game.config, f, good, (0, 0, 0, 0))  # 荷がない
+    assert ask() == [asked]
 
 
 # --- 続ける印: 取り分を乗せた値で売れてから clearance_turns ターン -----------------------------

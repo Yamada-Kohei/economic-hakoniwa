@@ -167,6 +167,9 @@ NO_BUYERS = "nb"
 # 財の状態: 仕入れを続ける残りのターン数（FX-111。取り分を乗せた値で輸入の荷が売れたターンに
 # trade.clearance_turns にする。trade.steady_import が入のときだけ書く）
 STEADY = "steady"
+# 財の状態: 取り分を乗せた値で 1 つも売れなかったターンの続いた数（FX-111）。
+# trade.clearance_turns に届いたら、取り分なしの下限で売る
+UNSOLD = "unsold"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -886,6 +889,7 @@ def _note_steady(
     island: IslandState,
     defs: Defs,
     config: GameConfig,
+    f: Facility,
     good: str,
     item: dict[str, Any],
     offered: int,
@@ -895,12 +899,29 @@ def _note_steady(
     出した荷（持ちすぎの線まで）が売れれば trade.clearance_turns に戻し、売れないか、線を超えて
     取り分なしで出したターンは 1 つ減らす。売る荷がなく、運ぶ途中の荷が着くのを待つターンは変えず、
     運ぶ途中の荷もないターン（圏の値段が高い、外貨がないなどで仕入れられていない）は 1 つ減らす
-    （ネオン #9763。空のまま、続ける印だけが残らないように）。"""
-    if not steady_import(island, config) or (offered <= 0 and item.get("transit", 0) > 0):
+    （ネオン #9763。空のまま、続ける印だけが残らないように）。1 単位に届かない端数を値段を問わずに
+    売ったターンは、売る荷がないターンと同じに見る（offered に入らない）。
+
+    取り分を乗せた値で売れないターン（UNSOLD）も数え、trade.clearance_turns 続けば取り分なしの下限で
+    売る（home_orders）。そのまま売れても、島の値段が取り分を乗せた値に届いていなければ、続ける印は
+    付けない。"""
+    if not steady_import(island, config):
+        return
+    limit = config.get("trade.clearance_turns")
+    fair = True  # 取り分の残る値で売れたか
+    if item.get(UNSOLD, 0) >= limit:
+        costs = [x for x in (unit_cost(f, good), item.get("restock") or 0) if x > 0]
+        floor = min(costs, default=0)
+        fair = island.economy.prices.get(good, 0) >= _with_cut(config, floor)
+    if offered <= 0 or (sold > 0 and fair):
+        item.pop(UNSOLD, None)
+    elif sold <= 0:
+        item[UNSOLD] = item.get(UNSOLD, 0) + 1
+    if offered <= 0 and item.get("transit", 0) > 0:
         return
     left = item.get(STEADY, 0) - 1
-    if sold > 0 and _within_line(defs, config, good, item, offered):
-        left = config.get("trade.clearance_turns")
+    if sold > 0 and fair and _within_line(defs, config, good, item, offered):
+        left = limit
     if left > 0:
         item[STEADY] = left
     else:
@@ -988,8 +1009,16 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                     if planned:  # 公定価格で売る（仕入れ値によらず）
                         out.append(HomeOrder(f, good, "sell", held - expiring, 0))
                         continue
+                    if steady and held - expiring < QUANTITY_SCALE:
+                        # 1 単位に届かない売れ残りの端数は、値段を問わずに売り切る（FX-111）
+                        out.append(HomeOrder(f, good, "sell", held - expiring, None))
+                        continue
                     floor = sell_floor(f, good, item, found.get(good))
-                    if steady and _within_line(defs, config, good, item, held - expiring):
+                    if (
+                        steady
+                        and item.get(UNSOLD, 0) < clearance
+                        and _within_line(defs, config, good, item, held - expiring)
+                    ):
                         # ふだんの在庫は、取り分を乗せた値を下限に売る（FX-111）
                         floor = _with_cut(config, floor)
                     limit = min(high, max(floor, low))
@@ -1196,7 +1225,7 @@ def record_home_sales(
     if item is None or item.get("dir") != IMPORT:
         return
     offered, sold, cut_offered, cut_sold = sales
-    _note_steady(island, defs, config, good, item, offered, sold)
+    _note_steady(island, defs, config, f, good, item, offered, sold)
     ratio = config.get("market.clearance_ratio")
     state = item.get(OUTLET)
     if not ratio or is_planned(island):
@@ -1430,6 +1459,7 @@ def update_targets(
             item["dir"] = direction
             if direction != IMPORT or not steady_on:
                 item.pop(STEADY, None)
+                item.pop(UNSOLD, None)
             if price_blocked and direction != EXPORT:
                 item["why"] = WHY_PRICE
             elif (

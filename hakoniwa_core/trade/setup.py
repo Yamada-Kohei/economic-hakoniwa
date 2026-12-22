@@ -253,7 +253,9 @@ def entry(
     - 民営の商社: 島の商社の扱った重さが、直近 trade.entry_turns ターンの平均で上限の
       trade.entry_threshold を超えるか、取り逃した輸入の儲けが参入の線を超え（FX-62。
       _missed_pays）、商社の数が上限に届いておらず、空いたオフィス街のマスがあり、資産を持つ層が出資できれば、
-      もう1つ開く。計画経済の島では開かない。
+      もう1つ開く。計画経済の島では開かない。trade.entry_open_land が入なら、
+      空いたオフィス街のマスがないときは、首都の近くの空いた平地をオフィス街にして開く（1 社目・
+      開き直しと同じ。W-368）。
     """
     from hakoniwa_core.trade import traders  # traders.py がこのモジュールを読まないように
 
@@ -288,6 +290,9 @@ def entry(
     if not owners_can_fund(island, defs, config):
         return None
     spot = _free_office(island, defs, kind)
+    if spot is None and config.get("trade.entry_open_land"):
+        # 空いたオフィス街がなければ、1 社目と同じく首都の近くの空いた平地に（W-368）
+        spot = _office_spot(island, defs, config)
     if spot is None:
         return None
     f = open_trader(island, defs, config, spot, OWNER_PRIVATE)
