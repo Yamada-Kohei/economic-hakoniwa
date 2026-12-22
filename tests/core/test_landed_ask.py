@@ -15,7 +15,7 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.autoplan import plan_turn, queue_orders
-from hakoniwa_core.economy import GENERAL, freight, funds, household, retail
+from hakoniwa_core.economy import GENERAL, OWNERS, freight, funds, household, retail
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import (
     CLEARING,
@@ -25,7 +25,6 @@ from hakoniwa_core.modules.market import (
     Book,
     Market,
     Party,
-    food_held_back,
     landed_ask,
     price_update,
 )
@@ -65,39 +64,52 @@ def _ask(game, bids, held_back=0, on_sale=SALE):
 def test_short_supply_raises_the_ask_like_a_sold_out_seller(game):  # noqa: F811
     """足りないときは、売り切れた売り手の希望価格と同じ式で、足りない割合だけ上げる。"""
     low, high = _band(game)
-    bids = [(high, SALE - 50, True)]  # 取り分の切り捨てで、買いは売りにほんの少し届かない
+    bids = [(high, SALE - 50)]  # 取り分の切り捨てで、買いは売りにほんの少し届かない
     ask = _ask(game, bids, held_back=WANT)
     wanted = SALE - 50 + WANT
     ctx = SimpleNamespace(config=game.config)
     assert ask == price_update(PRICE, SALE, SALE, (wanted - SALE) / wanted, ctx)
     assert PRICE < ask <= high
     assert ask > _ask(game, bids, held_back=SALE // 10) > PRICE  # 足りない割合が大きいほど上がる
-    assert _ask(game, [(high, SALE, True)]) == PRICE  # ちょうど足りていれば動かさない
+    assert _ask(game, [(high, SALE)]) == PRICE  # ちょうど足りていれば動かさない
 
 
 def test_surplus_lowers_the_ask_by_the_surplus_share(game):  # noqa: F811
     """余るときは余る割合だけ下げ、値段を問わない売りの指値（値幅の下端）で止める。"""
     low, high = _band(game)
-    assert _ask(game, [(high, SALE * 97 // 100, True)]) == PRICE * 97 // 100
-    assert _ask(game, [(high, SALE // 2, True)]) == low
+    assert _ask(game, [(high, SALE * 97 // 100)]) == PRICE * 97 // 100
+    assert _ask(game, [(high, SALE // 2)]) == low
     assert _ask(game, []) == low
 
 
-def test_the_ask_never_prices_out_buyers_who_can_buy_today(game):  # noqa: F811
-    """値段を問わずに売れば買えた買い手が、買えなくなる値段までは上げない。"""
+def test_shares_left_by_other_layers_do_not_hide_the_shortage(game):  # noqa: F811
+    """取り分で止まった量は、ほかの層が取り分を使い残していても、欲しい量に全部数える（売り 950 の
+    うち 800 が頼まれ、止まった量が 200 なら、欲しい量は 1,000 で 50 足りない）。"""
     _, high = _band(game)
-    most = (high, SALE - 100 * Q, True)
-    # 飢えた家計の安い段は、足りないときも買えるままにする
-    assert _ask(game, [most, (930, 100 * Q, True)], held_back=WANT) == 930
-    # 売りの量に届かない所の段は、今までも買えないので見ない
-    full = (high, SALE, True)
-    assert _ask(game, [full, (930, 100 * Q, True)], held_back=WANT) > PRICE
-    # 工場や商社は、今の値段以上を付けた分だけ見る（足りない物の値段を安い指値に合わせて下げない）
-    assert _ask(game, [most, (1020, 100 * Q, False)], held_back=WANT) == 1020
-    assert _ask(game, [most, (930, 100 * Q, False)], held_back=WANT) > 1020
-    # 余るときは、安い指値の工場にも売る（腐らせない）
-    some = (high, SALE * 98 // 100, True)
-    assert _ask(game, [some, (930, 100 * Q, False)]) == 930
+    ctx = SimpleNamespace(config=game.config)
+    bids = [(high, 800 * Q)]
+    ask = _ask(game, bids, held_back=200 * Q, on_sale=950 * Q)
+    assert ask == price_update(PRICE, SALE, SALE, 50 / 1000, ctx) > PRICE
+    assert _ask(game, bids, held_back=100 * Q, on_sale=950 * Q) == PRICE * 900 // 950
+
+
+def test_a_raise_does_not_price_out_buyers_at_the_current_price(game):  # noqa: F811
+    """値段を問わずに売れば今の値段で買えた買い手が、値上げで買えなくなる所までは上げない。"""
+    _, high = _band(game)
+    most = (high, SALE - 100 * Q)
+    assert _ask(game, [most, (1020, 100 * Q)], held_back=WANT) == 1020
+    # 売りの量に届かない所の買いは、値段を問わずに売っても買えないので見ない
+    assert _ask(game, [(high, SALE), (1020, 100 * Q)], held_back=WANT) > 1020
+
+
+def test_low_bids_do_not_pull_the_price_down_while_food_is_short(game):  # noqa: F811
+    """足りないときは、今の値段に届かない指値（食費の足りない飢えた層の安い段、安い指値の工場）に
+    合わせて値段を下げない。余るときは、腐らせないように安い指値にも売る。"""
+    _, high = _band(game)
+    most = (high, SALE - 100 * Q)
+    assert _ask(game, [most, (930, 100 * Q)], held_back=WANT) == _ask(game, [most], held_back=WANT)
+    assert _ask(game, [most, (930, 100 * Q)], held_back=WANT) > PRICE
+    assert _ask(game, [(high, SALE * 98 // 100), (930, 100 * Q)]) == 930
 
 
 def _cargo_party():
@@ -122,9 +134,9 @@ def test_stock_building_by_the_state_is_not_wanted_food(game, switched):  # noqa
         assert got[0] == ask if stockpile else PRICE < got[0] <= ask
 
 
-def _clear_cargo(game, regime="market", cap=None):
+def _clear_cargo(game, regime="market", cap=None, poor=0):
     """国の倉庫に届いた魚 600 トンを売りに出し、家計が取り分まで（599.95 トン）を値幅の上端で頼んだ
-    ターンの板寄せと払い。"""
+    ターンの板寄せと払い。poor は、ほかの層が今の値段の 0.93 倍の指値で頼む量。"""
     good = "fish"
     island = make_island(game)
     island.regime["economy"] = regime
@@ -133,7 +145,8 @@ def _clear_cargo(game, regime="market", cap=None):
     island.economy.prices[good] = PRICE
     if cap is not None:
         island.policy.price_cap[good] = cap
-    island.accounts[household(GENERAL)] = 10 * PRICE * SALE // Q
+    for layer in (GENERAL, OWNERS):
+        island.accounts[household(layer)] = 10 * PRICE * SALE // Q
     world = WorldState(seed=1, turn=0, islands={island.id: island})
     stock.add(island.warehouse, good, SALE, world.turn, game.defs.goods)
     send_to_market(island, good, SALE)
@@ -142,6 +155,8 @@ def _clear_cargo(game, regime="market", cap=None):
     market._warehouse_orders(island, ctx, books)
     _, high = _band(game)
     market._household_buy(island, books, good, SALE - 50, high, 0, 0, GENERAL, 8)
+    if poor:
+        market._household_buy(island, books, good, poor, PRICE * 93 // 100, 0, 0, OWNERS, 8)
     island.scratch[FOOD_HELD_BACK] = {good: WANT}
     island.scratch[CLEARING] = (
         market._transport_entity(island, ctx),
@@ -165,6 +180,15 @@ def test_landed_fish_follows_the_wanted_amount(game, switched, enabled):  # noqa
     assert income == result.price * (SALE - 50) // Q
 
 
+def test_a_tiny_cheap_bid_does_not_drag_short_fish_down(game, switched):  # noqa: F811
+    """切り捨ての隙間（0.05 トン）に、食費の足りない層の安い小さな注文が入っても、足りない魚の値段は
+    下がらない。"""
+    switched(True)
+    _, high = _band(game)
+    result, _ = _clear_cargo(game, poor=40)
+    assert PRICE < result.price <= high and result.volume == SALE - 50
+
+
 def test_price_controls_and_planned_islands_keep_their_prices(game, switched):  # noqa: F811
     """混合経済の値段の上限は超えない（上限の値段で売れる）。計画経済の島の売り方は変えない。"""
     switched(True)
@@ -175,26 +199,21 @@ def test_price_controls_and_planned_islands_keep_their_prices(game, switched):  
     assert (planned.price, planned.volume) == (low, SALE - 50)
 
 
-def test_unused_shares_of_other_layers_come_off_the_held_back_amount():
-    """ほかの層が頼まずに残した売りの量で埋まる分は、止まった量に数えない。"""
-    assert food_held_back({"fish": 100}, {"fish": 900}, {"fish": 950}) == {"fish": 50}
-    assert food_held_back({"fish": 100}, {"fish": 900}, {"fish": 1000}) == {"fish": 0}
-    # 飢えた層がほかの層の分まで頼むと、注文の合計が残りの量を超える
-    assert food_held_back({"fish": 100}, {"fish": 1200}, {"fish": 1000}) == {"fish": 100}
-
-
-def _household_turn(game, world, economy="market", cargo=True):
-    """家計の注文だけを組む。魚は 1 単位しか売りに出ておらず、ほかの食料はたっぷりある。"""
+def _household_turn(game, world, economy="market", cargo=True, fish=Q, keep=1):
+    """家計の注文だけを組む。魚は fish しか売りに出ておらず、ほかの食料はたっぷりある。一般の層の
+    預金は keep の割合だけ残す。"""
     island = copy.deepcopy(island_of(world, economy))
     for state in island.economy.households.values():
         state[FED] = 1000
         state[HUNGER] = 0.0
+    deposits = ledger.money(island, household(GENERAL))
+    ledger.pay(island, household(GENERAL), ledger.GOV, int(deposits * (1 - keep)), "grant")
     island.scratch.clear()
     island.scratch["freight_household"] = 0
     retail.prepare(island, game.config)
     party = _cargo_party() if cargo else Party(STORE, ledger.GOV, None)
-    books = {"fish": Book([], [(auction.Order(Q), party)])}
-    offered = {"grain": 10**12, "meat": 10**12, "food": 10**12, "fish": Q}
+    books = {"fish": Book([], [(auction.Order(fish), party)])}
+    offered = {"grain": 10**12, "meat": 10**12, "food": 10**12, "fish": fish}
     Market()._household_orders(island, context(game, world, "market"), books, 0, offered)
     placed = {g: sorted((o.quantity, o.limit) for o, _ in b.buys) for g, b in books.items()}
     return placed, island.scratch.get(FOOD_HELD_BACK)
@@ -216,6 +235,18 @@ def test_households_tell_how_much_landed_food_they_were_held_back_from(
     # 船で届いた物でない売り（国の倉庫の命令の売りなど）と計画経済の島では数えない
     assert _household_turn(game, warmed, cargo=False)[1] is None
     assert _household_turn(game, warmed, "planned")[1] is None
+
+
+def test_held_back_food_is_counted_in_full(game, warmed, switched):  # noqa: F811
+    """取り分で止まった量 ＝ たっぷり売りに出ていたら頼んだ量 − 今の注文。お金のない層が取り分を
+    使い残していても、その分は引かない。"""
+    switched(True)
+    for keep, share in ((1, 0.99), (0.02, 0.8)):  # 頼んだ量は、売りの量のほぼ全部 → 8 割ほど
+        plenty, none = _household_turn(game, warmed, fish=10**12, keep=keep)
+        placed, held = _household_turn(game, warmed, fish=4 * Q, keep=keep)
+        ordered = sum(q for q, _ in placed["fish"])
+        assert ordered == pytest.approx(4 * Q * share, rel=0.02)
+        assert none is None and held == {"fish": sum(q for q, _ in plenty["fish"]) - ordered}
 
 
 def _contract_meat(game, world, turns):  # noqa: F811
