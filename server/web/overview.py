@@ -1642,6 +1642,7 @@ def orders_brief(island: m.Island) -> dict[str, Any]:
     labels = display.facility_labels(island)  # 施設への命令の文に種類と作る物を（W-262）
     return {
         "admin_power": admin_power,
+        "max_queue": display.queue_limit(admin_power),  # 前もって並べておける命令の数（OV-30）
         "pending": [
             {
                 "id": o.id,  # 1 件ずつ消すときの番号（remove_order・DELETE .../items/<番号>）

@@ -488,7 +488,7 @@ def _set_orders(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("admin_power", "orders", "warnings", "notes")
+    keep = ("admin_power", "max_queue", "orders", "warnings", "notes")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -503,7 +503,7 @@ def _add_order(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": ADD_CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("added", "warning", "notes", "admin_power", "orders", "warnings")
+    keep = ("added", "warning", "notes", "admin_power", "max_queue", "orders", "warnings")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -517,7 +517,7 @@ def _remove_order(request, args):
     if status >= 400:
         text = data.get("error") if isinstance(data, dict) else data
         raise ToolError(f"{status}: {text}")
-    keep = ("admin_power", "orders", "warnings")
+    keep = ("admin_power", "max_queue", "orders", "warnings")
     return {k: data[k] for k in keep if k in data}
 
 
