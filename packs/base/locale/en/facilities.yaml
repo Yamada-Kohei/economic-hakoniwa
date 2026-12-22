@@ -35,6 +35,7 @@ port: Port
 shipping: Shipping Company
 shipyard: Shipyard
 trading: Trading Company
+service_office: Business Services Office
 oil_well: Oil Well
 refinery: Refinery
 aluminium_smelter: Aluminium Smelter

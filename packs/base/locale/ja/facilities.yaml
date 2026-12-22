@@ -32,6 +32,7 @@ port: 港
 shipping: 海運会社
 shipyard: 造船所
 trading: 商社
+service_office: サービス事業所
 oil_well: 油井
 refinery: 製油所
 aluminium_smelter: アルミ精錬所

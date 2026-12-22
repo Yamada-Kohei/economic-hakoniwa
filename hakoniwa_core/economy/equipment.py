@@ -162,14 +162,22 @@ def wear(
     f: Facility,
     prices: Mapping[str, int],
     sink: dict[str, int] | None = None,
+    care: float = 0.0,
+    spared: dict[str, int] | None = None,
 ) -> tuple[int, int]:
     """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。sink を渡すと、傷んだ
-    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。"""
+    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。care は企業向けサービスの保守で防ぐ
+    傷みの割合（設計書 17 PS-08）で、spared を渡すと、防いだ資材の量を入れる。"""
     have = holdings(defs, f)
     before = value(have, prices)
     worn: dict[str, int] = {}
     for good, qty in have.items():
-        gone = min(qty, round_money(qty * wear_rate(config, good) / YEAR + 0.5))
+        full = min(qty, round_money(qty * wear_rate(config, good) / YEAR + 0.5))
+        gone = full
+        if care > 0:
+            gone = min(full, round_money(qty * wear_rate(config, good) * (1 - care) / YEAR + 0.5))
+        if spared is not None:
+            spared[good] = full - gone
         worn[good] = gone
         have[good] = qty - gone
     _store(defs, f, have)

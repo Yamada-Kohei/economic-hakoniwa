@@ -1,0 +1,234 @@
+"""企業向けサービス（生産者サービス。W-341。設計書 17）。切り替え producer_services.enabled
+（既定は切）。
+
+オフィス街の事業所（producer_services.facility）が、技術者と一般の働き手を雇って企業向けのサービス
+（producer_services.good。人月）を出し、施設が買います。ためておけず、島の外へ出ず、荷として運ばないので
+運賃もかかりません。買わなくても施設は今までどおり動き、買えばその使い道の分だけ費用が減ります。
+
+料金は競りでなく定価です（list_price）。1 人月の費用（ほとんどが人件費。economy/prices.py の
+subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。売り手のいない島の値段は、
+今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。
+
+使い道（1 つ目）は設備の保守です。施設の設備が 1 か月に傷む分（economy/equipment.py。今の残りに
+比例する）のうち、専門の会社の点検・予定の部品交換・診断で防げる分を減らします。
+
+- 手間: 設備が 1 か月に傷む値打ち（初めの値段で。設備の大きさの物差し）× upkeep.hours ÷ 初めの賃金。
+  値段が動いても要る手間は変わりません。
+- 効き目: 全部の手間を買うと、傷みが upkeep.saving の割合だけ減ります。効き目を upkeep.steps の数の
+  段に等分し、段ごとの手間はその比です（後の段ほど手間がかかる。点検と給油 → 予定の交換 → 診断）。
+- 払える値段: 段ごとに、浮く直し代（減る傷み × 直近の値段の平均 × 浮く割合 repair_share）÷ その段の
+  手間。料金がこれより高い段は頼みません。
+- 足りない月に回す順（rank）: 計画経済の重点産業 → 手間の少ない段 → 施設の優先順位。人月も、国の公共
+  事業費も、この順に回します。
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import Any
+
+from hakoniwa_core import facilities as fac
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+from hakoniwa_core.defs import Defs
+from hakoniwa_core.economy import equipment, productivity
+from hakoniwa_core.economy.prices import subsidized_floor
+from hakoniwa_core.state import ACCOUNTING_SELF, Facility, IslandState
+from hakoniwa_core.units import QUANTITY_SCALE, round_money
+
+# island.scratch: 施設の番号 → このターンの保守。need（全部の手間）・asked（料金に見合う段の手間）・
+# hours（買えた手間。どれも 1000 分の 1 人月）・paid（払った料金）
+BOUGHT = "upkeep_bought"
+# 施設の economy: 上の数に、share（減った傷みの割合。1000 分の 1）と spared（防いだ傷みの値打ち）を
+# 足したもの（画面と AI の道具が読む）
+UPKEEP = "upkeep"
+# 施設の economy: 設備を直したい割合（1000 分の 1）の、直近 1 年の月ごとの列
+LEVELS = "repair_levels"
+PRIORITIES = 10  # 施設の優先順位（0〜9）の数
+
+
+def enabled(config: GameConfig) -> bool:
+    try:
+        return bool(config.get("producer_services.enabled"))
+    except KeyError:
+        return False
+
+
+def settings(config: GameConfig) -> Mapping[str, Any]:
+    return config.get("producer_services")
+
+
+def good_of(config: GameConfig) -> str | None:
+    """企業向けサービスの財（切なら None）。"""
+    return settings(config)["good"] if enabled(config) else None
+
+
+def is_office(config: GameConfig, kind: str) -> bool:
+    """企業向けサービスを出す事業所か（切なら偽）。"""
+    return enabled(config) and kind == settings(config)["facility"]
+
+
+# --- 定価 -------------------------------------------------------------------------
+
+
+def list_price(config: GameConfig, cost: int) -> int:
+    """定価（1 人月）: 1 人月の費用 cost ×（1 ＋ 諸経費と利益の上乗せ）。"""
+    return max(1, round_money(cost * (1 + settings(config)["markup"])))
+
+
+def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility, turn: int) -> int:
+    """建てる前の事業所 office（productivity.probe）が、今の平均の賃金で付ける定価。"""
+    good, wage = settings(config)["good"], island.economy.average_wage
+    office = replace(office, accounting=ACCOUNTING_SELF)  # 生産補助の対象に数える
+    prices = island.economy.prices
+    return list_price(
+        config, subsidized_floor(island, defs, config, office, good, prices, wage, 0, turn)
+    )
+
+
+def standing_quote(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> int:
+    """売り手のいない島の値段: 首都に建つ新しい事業所の定価。"""
+    kind = settings(config)["facility"]
+    recipe = fac.default_recipe(defs, kind)
+    assert recipe is not None
+    office = productivity.probe(island, defs, config, kind, recipe, island.capital)
+    return quote(island, defs, config, office, turn)
+
+
+def entry_prices(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    office: Facility,
+    prices: dict[str, int],
+    turn: int,
+) -> dict[str, int]:
+    """参入の見込みに使う値段。事業所は定価でしか売れないので、今の値段が新しい事業所の定価より
+    高くても定価までで見る（高い見込みで建って、建ってから赤字になるのを防ぐ）。ほかの施設は
+    そのまま。"""
+    if not is_office(config, office.kind):
+        return prices
+    good = settings(config)["good"]
+    top = quote(island, defs, config, office, turn)
+    return {**prices, good: min(top, prices.get(good, top))}
+
+
+def unserved(
+    config: GameConfig, demand: Mapping[str, list[int]], capacity: Mapping[str, int]
+) -> list[int]:
+    """参入と建て増しの合図にする足りない量: 直近の月ごとの買いたい量のうち、今ある事業所がみな
+    全力で動いても足りない分。ためておけず、仕事が戻ってもすぐには人を雇い戻せないので、売りに出た量と
+    比べると、空いた席のある事業所の隣に新しい会社が建ち、どれも仕事が足りずに縮む。"""
+    good = settings(config)["good"]
+    return [max(0, q - capacity.get(good, 0)) for q in demand.get(good, [])]
+
+
+# --- 設備の保守 -------------------------------------------------------------------
+
+
+def rank(config: GameConfig, step: int, priority: int, favored: bool = False) -> int:
+    """保守の注文を回す順（大きいほど先）: 計画経済の重点産業の施設（favored）→ 手間の少ない段
+    （step は 0 から）→ 施設の優先順位（0〜9）。"""
+    steps = len(settings(config)["upkeep"]["steps"])
+    return PRIORITIES * (steps * (2 if favored else 1) - step) + priority
+
+
+def note_level(config: GameConfig, f: Facility) -> None:
+    """設備を直したい割合（equipment.level）を、直近 1 年の月ごとに残す。"""
+    f.economy[LEVELS] = [*f.economy.get(LEVELS, []), equipment.level(config, f)][-YEAR:]
+
+
+def repair_share(defs: Defs, config: GameConfig, f: Facility, good: str) -> float:
+    """今月の傷みを 1 減らすと浮く直し代の、今の値打ちの割合（0〜1）。
+
+    直したい割合まで傷んでいれば、減らした分だけ今月の直しが浮く（1）。直したい割合より多く残って
+    いる資材は、そこまで傷んでから買い足す。それまでの年数の間に、減らした分も同じ率で傷んで
+    「直したい量 ÷ 今の残り」に縮み、浮くのが先になる分の利子も引く。直したい割合は、直近 1 年で一番
+    高かった月で見る（操業は月ごとに上下するが、設備は一番動かす月に合わせて直して残る。その月の割合で
+    見ると、同じ工場が保守を月ごとに頼んだりやめたりする）。農場の機械は、操業目標によらず毎月新品まで
+    直すので、いつも 1。"""
+    if good in equipment.machine_goods(defs, f):
+        return 1.0
+    have = equipment.holdings(defs, f).get(good, 0)
+    goal = max(f.economy.get(LEVELS) or [equipment.level(config, f)])
+    need = fac.scale(equipment.kit_of(defs, f)[good], goal)
+    monthly = equipment.wear_rate(config, good) / YEAR
+    if have <= need or monthly <= 0:
+        return 1.0
+    if need <= 0:
+        return 0.0
+    left = need / have
+    years = math.log(left) / math.log(1 - monthly) / YEAR
+    return left * (1 + config.get("market.initial_prices.capital_rate")) ** -years
+
+
+def upkeep_steps(
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    base: Mapping[str, int],
+    prices: Mapping[str, int],
+) -> list[tuple[int, int]]:
+    """施設 f の保守の段ごとの（手間（1000 分の 1 人月）, 払える一番高い値段）。手間の少ない段から。
+    base は初めの値段（手間の物差し）、prices は設備の資材の直近の値段（浮く直し代）。"""
+    rules = settings(config)["upkeep"]
+    worn = {
+        g: q * equipment.wear_rate(config, g) / YEAR
+        for g, q in equipment.holdings(defs, f).items()
+        if q > 0
+    }
+    size = sum(base.get(g, 0) * q for g, q in worn.items()) / QUANTITY_SCALE
+    worth = (
+        sum(prices.get(g, 0) * q * repair_share(defs, config, f, g) for g, q in worn.items())
+        / QUANTITY_SCALE
+    )
+    hours = rules["hours"] * size / config.get("labor.initial_wage")
+    weights = rules["steps"]
+    out = []
+    for w in weights:
+        qty = round_money(hours * w / sum(weights) * QUANTITY_SCALE)
+        limit = 0
+        if qty > 0:
+            limit = int(worth * rules["saving"] / len(weights) * QUANTITY_SCALE / qty)
+        out.append((qty, limit))
+    return out
+
+
+def upkeep_effect(config: GameConfig, bought: int, need: int) -> float:
+    """手間 need のうち bought を買ったときに防げる傷みの割合。手間の少ない段から数える。"""
+    if bought <= 0 or need <= 0:
+        return 0.0
+    rules = settings(config)["upkeep"]
+    weights = rules["steps"]
+    left = min(1.0, bought / need) * sum(weights)
+    done = 0.0
+    for w in weights:
+        take = min(left, w)
+        done += take / w
+        left -= take
+    return rules["saving"] * done / len(weights)
+
+
+def record(island: IslandState, f: Facility, qty: int, amount: int) -> None:
+    """施設 f が保守を qty 買い、amount 払った。"""
+    entry = island.scratch[BOUGHT][f.id]
+    entry["hours"] += qty
+    entry["paid"] += amount
+
+
+def care(island: IslandState, config: GameConfig, f: Facility) -> float:
+    """このターンに施設 f が買った保守で防げる傷みの割合。"""
+    entry = island.scratch.get(BOUGHT, {}).get(f.id)
+    return 0.0 if entry is None else upkeep_effect(config, entry["hours"], entry["need"])
+
+
+def note_result(island: IslandState, f: Facility, share: float, spared: int) -> None:
+    """このターンの保守の結果を施設に残す。保守を見なかった施設（止まっている・直す採算が合わない・
+    切り替えが切）からは消す。"""
+    entry = island.scratch.get(BOUGHT, {}).get(f.id)
+    if entry is None:
+        f.economy.pop(UPKEEP, None)
+    else:
+        f.economy[UPKEEP] = {**entry, "share": round(share * fac.FULL), "spared": spared}

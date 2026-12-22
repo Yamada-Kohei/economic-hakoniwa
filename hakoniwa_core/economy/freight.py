@@ -274,7 +274,23 @@ def facility_goods(defs: Defs, power: str, f: Facility) -> list[tuple[str, int, 
         goods += [(g, q, False) for g, q in sorted(recipe["inputs"].items())]
     else:
         goods += [(g, q, False) for g, q in fac.step_materials(defs, f).items()]
-    return [(g, q, sell) for g, q, sell in goods if g != power and q > 0]
+    # 売り手が出向いて届ける物（企業向けサービス。設計書 17）は、荷として運ばない
+    return [
+        (g, q, sell)
+        for g, q, sell in goods
+        if g != power and q > 0 and not defs.goods.get(g, {}).get("on_site")
+    ]
+
+
+def _on_site_only(defs: Defs, f: Facility) -> bool:
+    """売り手が出向いて届ける物だけを作り、買う原料のない施設（事業所）か。"""
+    recipe = fac.recipe_of(defs, f)
+    return (
+        f.built
+        and bool(recipe["outputs"])
+        and not recipe["inputs"]
+        and all(defs.goods[g].get("on_site") for g in recipe["outputs"])
+    )
 
 
 class _Rates:
@@ -299,7 +315,7 @@ class _Rates:
             goods = facility_goods(self.defs, power or "", f) if power is not None else []
         hub = self._hub(f)
         if not goods:
-            return self.rate(hub)
+            return 0 if _on_site_only(self.defs, f) else self.rate(hub)
         weighted = total = 0
         for good, qty, sell in goods:
             value = max(1, self.prices.get(good, 1)) * qty
