@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "done",
+   "label": "4 本とも読めた（記録だけ。合否の線はない）"
+  }
+ ]
+}
