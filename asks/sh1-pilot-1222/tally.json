@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "script": "tally.py",
+  "lines": [
+    {"id": "done", "label": "どの走りも最後まで回った（記録だけの下見。合否の線はない）"}
+  ]
+}
