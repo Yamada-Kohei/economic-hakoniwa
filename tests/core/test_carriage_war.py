@@ -212,6 +212,25 @@ def test_a_blockade_of_the_other_port_still_turns_neutral_ships_back(game, world
     assert end(carrier=1) == naval.SUNK  # 封鎖されている国の船
 
 
+@pytest.mark.parametrize("escorts", [0, 3])
+def test_escorts_do_not_lift_a_blockade_that_turns_ships_back(game, world, escorts):  # noqa: F811
+    """見張りの艦がいない海で、買い手の護衛がいても、追い返すだけの封鎖は中立の国の船を追い返す（護衛に
+    撃つ相手がいない時に、封鎖を見ずに終わらない）。"""
+    war.declare(world, ATTACKER, BUYER, world.turn)
+    full = naval.cfg_of(game.config)["blockade_full"]
+    put_fleet(world, game, ATTACKER, "corvette", full, *cell(world, BUYER), duty="blockade")
+    if escorts:
+        put_fleet(world, game, BUYER, "frigate", escorts, 0, 0, duty="escort")
+    turn = world.turn + 1
+    port = {"loaded": turn - 5, "arrive": turn + 1}  # 買い手の港の前
+
+    def ends(**cargo):
+        return {end for end, _ in _ends(game, world, True, range(5), **port, **cargo)}
+
+    assert ends(carrier=LENDER) == ends(foreign=True) == {naval.TURNED}
+    assert ends() == {naval.SUNK}  # 買い手の自分の船
+
+
 def test_escorts_of_the_ships_country_protect_it(game, world):  # noqa: F811
     """護衛は、買い手の国と船の国の物が守る。襲う国と戦っていない国の護衛は撃てないので、見込みを下げ
     ない。"""
