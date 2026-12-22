@@ -164,19 +164,6 @@ def power_level(demand: int, plants: list[tuple[int, int]], ctx: StageContext) -
     return min(fac.FULL, max(step, -(-need * fac.FULL // left)))
 
 
-def recruited(run: _Run, level: int, ctx: StageContext) -> int:
-    """人がいなくて雇いたい数を雇えなかった発電所の、次の操業目標（MK-57）: 雇えた割合で割り戻し、
-    多めに募集する（power.staffing.recruit 倍まで）。賃金を払えない・人員の枠などなら level。"""
-    if run.cause != stops.WORKERS:
-        return level
-    wanted = min(run.f.economy.get("target", fac.FULL), fac.equipment_cap(run.f))
-    got = fac.labor_ratio(ctx.defs, run.f)
-    if got >= wanted:
-        return level
-    most = round(ctx.config.get("power.staffing.recruit") * fac.FULL)
-    return min(fac.FULL, fac.scale(level, min(most, wanted * fac.FULL // max(1, got))))
-
-
 def reaches_power(
     island: IslandState, defs: Defs, config: Any, kind: str, x: int, y: int
 ) -> bool | None:
@@ -767,14 +754,17 @@ class Production(IslandStage):
                 # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
                 # 停電が続いた
                 skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
+                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま。入なら、閉鎖の途中と
+                # 差し押さえで止まった発電所も数えない（数えると、動かない発電所が受け持つ分だけ
+                # ほかの発電所が少なく雇い、閉じ終わるまで 1 年ほど停電が続いた）
+                staffed = ctx.config.get("power.staffing.enabled") and not fixed
                 counted = [
                     (o, fac.equipment_cap(run.f))
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
+                    and not (staffed and is_stopped(run.f))
                 ]
-                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま
-                staffed = ctx.config.get("power.staffing.enabled") and not fixed
                 if staffed:
                     target = ctx.formula("power_level")(demand, counted, ctx)
                 else:
@@ -782,7 +772,7 @@ class Production(IslandStage):
                     target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
                     if "target" in run.f.economy and not is_stopped(run.f):
-                        run.f.economy["target"] = recruited(run, target, ctx) if staffed else target
+                        run.f.economy["target"] = target
             totals["capacity"] += result.supply
             totals["demand"] += sum(b.need for b in buyers)
             totals["used"] += result.volume

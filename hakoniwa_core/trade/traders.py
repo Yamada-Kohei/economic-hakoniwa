@@ -102,6 +102,7 @@ from hakoniwa_core.economy import (
     funds,
     owner_entity,
 )
+from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import (
@@ -933,20 +934,24 @@ def _note_steady(
     出した荷（持ちすぎの線まで）が売れれば trade.clearance_turns に戻し、売れないか、線を超えて
     取り分なしで出したターンは 1 つ減らす。売る荷がなく、運ぶ途中の荷が着くのを待つターンは変えず、
     運ぶ途中の荷もないターン（圏の値段が高い、外貨がないなどで仕入れられていない）は 1 つ減らす
-    （ネオン #9763。空のまま、続ける印だけが残らないように）。1 単位に届かない端数を値段を問わずに
-    売ったターンは、売る荷がないターンと同じに見る（offered に入らない）。
+    （ネオン #9763。空のまま、続ける印だけが残らないように）。1 単位に届かない端数だけを出した
+    ターン（home_orders がアウトレットで売り切る）は、売る荷がないターンと同じに見る。
 
     取り分を乗せた値で売れないターン（UNSOLD）も数え、trade.clearance_turns 続けば取り分なしの下限で
-    売る（home_orders）。そのまま売れても、島の値段が取り分を乗せた値に届いていなければ、続ける印は
-    付けない。"""
+    売る（home_orders）。そのまま売れても、島の値段から運賃を引いた手取りが取り分を乗せた値に届いて
+    いなければ、続ける印は付けない。"""
     if not steady_import(island, config):
         return
+    if offered < QUANTITY_SCALE:
+        offered = sold = 0
     limit = config.get("trade.clearance_turns")
     fair = True  # 取り分の残る値で売れたか
     if item.get(UNSOLD, 0) >= limit:
         costs = [x for x in (unit_cost(f, good), item.get("restock") or 0) if x > 0]
         floor = min(costs, default=0)
-        fair = island.economy.prices.get(good, 0) >= _with_cut(config, floor)
+        price = island.economy.prices.get(good, 0)
+        rate = freight_rates.facility_rates(island, defs, config).get(f.id, 0)
+        fair = price - part(price, rate) >= _with_cut(config, floor)
     if offered <= 0 or (sold > 0 and fair):
         item.pop(UNSOLD, None)
     elif sold <= 0:
@@ -968,7 +973,8 @@ def _note_steady(
 @dataclass
 class HomeOrder:
     """商社が島の市場に出す注文。limit は買いなら運賃を含めて払える額、売りなら手元に残したい額
-    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。"""
+    （None は指値なし）。clearance はアウトレットに出す売り（持ちすぎの分の値下げ FX-64、狙う量が
+    0 の荷の値下げ FX-20、1 単位に届かない端数 FX-111）。"""
 
     facility: Facility
     good: str
@@ -1043,10 +1049,6 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                     if planned:  # 公定価格で売る（仕入れ値によらず）
                         out.append(HomeOrder(f, good, "sell", held - expiring, 0))
                         continue
-                    if steady and held - expiring < QUANTITY_SCALE:
-                        # 1 単位に届かない売れ残りの端数は、値段を問わずに売り切る（FX-111）
-                        out.append(HomeOrder(f, good, "sell", held - expiring, None))
-                        continue
                     parts = None  # いくつもの圏から買う財の、圏ごとの量（FX-108）
                     if SOURCES in item and second_bloc(config):
                         parts = split_import(
@@ -1061,9 +1063,14 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                         # ふだんの在庫は、取り分を乗せた値を下限に売る（FX-111）
                         floor = _with_cut(config, floor)
                     limit = min(high, max(floor, low))
-                    cut = _clearance_order(
-                        config, item, found.get(good), floor, limit, held - expiring
-                    )
+                    if steady and held - expiring < QUANTITY_SCALE:
+                        # 1 単位に届かない端数は、ふだんの指値で売れ残れば、アウトレットで値段を
+                        # 問わずに売り切る（FX-111。島の値段は動かさない）
+                        cut = held - expiring, 1
+                    else:
+                        cut = _clearance_order(
+                            config, item, found.get(good), floor, limit, held - expiring
+                        )
                     if cut is not None:
                         out.append(HomeOrder(f, good, "sell", cut[0], cut[1], clearance=True))
                     # 荷はみな、ふだんの指値でふだんの板寄せ（1回目）に出す。値下げの売りは、1回目で

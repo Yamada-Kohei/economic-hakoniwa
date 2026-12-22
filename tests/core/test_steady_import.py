@@ -17,6 +17,7 @@ import copy
 import pytest
 
 from hakoniwa_core import stock
+from hakoniwa_core.economy import freight
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
@@ -148,9 +149,10 @@ def test_the_ask_stays_within_the_band(game, importer, monkeypatch, switched_on)
     assert order.limit == high
 
 
-def test_a_scrap_under_one_unit_is_sold_at_any_price(game, importer, monkeypatch):
-    """1 単位に届かない売れ残りの端数は、値段を問わずに売り切る（一番高い買いのわずかに上の値で
-    売りに出続けると、売れないまま、品不足の値上がりも止まる）。"""
+def test_a_scrap_under_one_unit_is_also_offered_in_the_outlet(game, importer, monkeypatch):
+    """1 単位に届かない売れ残りの端数は、ふだんの指値で売れ残れば、アウトレットで値段を問わずに
+    売り切る（一番高い買いのわずかに上の値で売りに出続けると、売れないまま、品不足の値上がりも
+    止まる）。端数だけのターンは売る荷がないのと同じで、続ける印は付かない。"""
     world, island, f, good, item = importer
     item["m"] = 1000
     price = island.economy.prices[good]
@@ -159,13 +161,60 @@ def test_a_scrap_under_one_unit_is_sold_at_any_price(game, importer, monkeypatch
 
     def offers(qty):
         hold_stock(game, world, f, good, item, qty, floor)
-        orders = traders.home_orders(island, game.defs, game.config, world.turn + 1)
-        return [(o.qty, o.limit) for o in orders if o.facility is f and o.good == good]
+        return [(o.qty, o.limit, o.clearance) for o in asks(game, world, island, f, good)]
 
-    assert offers(999) == [(999, floor)]  # 切
+    assert offers(999) == [(999, floor, False)]  # 切
     monkeypatch.setitem(game.config.raw["trade"], "steady_import", True)
-    assert offers(999) == [(999, None)]
-    assert offers(1000) == [(1000, with_cut(game, floor))]
+    asked = with_cut(game, floor)
+    assert offers(999) == [(999, 1, True), (999, asked, False)]
+    assert offers(1000) == [(1000, asked, False)]
+    traders.record_home_sales(island, game.defs, game.config, f, good, (999, 999, 0, 0))
+    assert traders.STEADY not in item
+    traders.record_home_sales(island, game.defs, game.config, f, good, (1000, 999, 0, 0))
+    assert item[traders.STEADY] == game.config.get("trade.clearance_turns")
+
+
+def test_a_scrap_sold_in_the_outlet_does_not_move_the_price(game, traded, monkeypatch, switched_on):
+    """ふだんの指値で売れなかった端数はそのターンのうちにアウトレットで売れ、島の値段は、端数を
+    アウトレットに出さなかったときと同じ。"""
+    record, orders = traders.record_home_sales, traders.home_orders
+
+    def turn(where, good, outlet):
+        """端数 0.5 単位だけを持たせて 1 ターン進める: (値引きで売れた量, 島の値段)。"""
+        world = copy.deepcopy(traded)
+        island = world.islands[where[0]]
+        f = island.facility(where[1])
+        item = traders.goods_of(f)[good]
+        for key in (traders.OUTLET, traders.REEXPORT, traders.REEXPORT_BLOC):
+            item.pop(key, None)
+        hold_stock(game, world, f, good, item, 500, island.economy.prices[good])
+        seen = [0, 0]
+
+        def recorded(island_, defs, config, f_, good_, sales):
+            if (island_.id, f_.id, good_) == (*where, good):
+                seen[:] = sales[3], island_.economy.prices[good]
+            return record(island_, defs, config, f_, good_, sales)
+
+        def offered(*args):
+            return [o for o in orders(*args) if outlet or not o.clearance]
+
+        monkeypatch.setattr(traders, "record_home_sales", recorded)
+        monkeypatch.setattr(traders, "home_orders", offered)
+        game.engine.run_turn(world)
+        return seen
+
+    for island in traded.islands.values():
+        if traders.is_planned(island):
+            continue
+        for f in traders_of(island, game.config):
+            for good, item in sorted(traders.goods_of(f).items()):
+                if item.get("dir") != traders.IMPORT or not item.get("m"):
+                    continue
+                sold, price = turn((island.id, f.id), good, True)
+                if sold:
+                    assert price == turn((island.id, f.id), good, False)[1]
+                    return
+    pytest.skip("ふだんの指値で売れない端数がない")
 
 
 def test_the_cut_is_given_up_when_nothing_sells_at_it(game, importer, monkeypatch, switched_on):
@@ -196,8 +245,12 @@ def test_the_cut_is_given_up_when_nothing_sells_at_it(game, importer, monkeypatc
     # 下限まで下げて売れても、続ける印は付かず、次も下限で売る
     assert sell(10, floor) is None
     assert ask() == [floor]
-    # 島の値段が取り分を乗せた値に届いて売れれば、印を付けて元の売り方に戻す
-    assert sell(10, asked) == turns
+    # 島の値段が取り分を乗せた値に運賃を足した額に届いて売れれば、印を付けて元の売り方に戻す
+    # （板に出す指値は運賃を足した値なので、運賃の分が足りないとまた売れ残る。ネオン #9802）
+    rate = freight.facility_rates(island, game.defs, game.config)[f.id]
+    assert rate > 0
+    assert sell(10, asked) is None
+    assert sell(10, -(-asked * BASIS // (BASIS - rate)) + 1) == turns
     assert ask() == [asked]
     for _ in range(turns):
         sell(0, price)

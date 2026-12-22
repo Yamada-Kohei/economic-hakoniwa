@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import stops
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import production
@@ -24,7 +23,7 @@ def game():
 
 
 def _set(game, monkeypatch, enabled=True, **over):
-    staffing = {"enabled": enabled, "reserve": 0.3, "recruit": 1.5} | over
+    staffing = {"enabled": enabled, "reserve": 0.3} | over
     monkeypatch.setitem(game.config.get("power"), "staffing", staffing)
 
 
@@ -106,25 +105,6 @@ def test_official_prices_keep_the_old_rule(game, monkeypatch):
     assert targets[0] == targets[1]
 
 
-def test_a_plant_short_of_workers_recruits_more(game, monkeypatch):
-    """人がいなくて雇えなかった発電所だけ、雇えた割合で割り戻して多めに募集する（1.5 倍まで）。"""
-    _set(game, monkeypatch)
-    ctx = SimpleNamespace(config=game.config, defs=game.defs)
-    _, thermal, _ = _island(game)
-    whole = fac.workers_of(game.defs, thermal)
-
-    def after(hired, cause):
-        thermal.workers = whole * hired // 1000
-        return production.recruited(production._Run(thermal, None, 0, cause), 500, ctx)
-
-    thermal.economy.update(target=500, condition=1000)
-    assert after(400, stops.WORKERS) == 625
-    assert after(250, stops.WORKERS) == 750  # 上限
-    assert after(0, stops.WORKERS) == 750
-    assert after(500, stops.WORKERS) == 500
-    assert after(400, stops.WAGES) == 500  # 賃金を払うお金がない
-
-
 def test_a_halted_plant_is_covered_by_the_others(game, monkeypatch):
     """災害で止まった発電所は力に数えず、動いている発電所が買いたい量と余裕を受け持つ。"""
     _set(game, monkeypatch)
@@ -133,5 +113,20 @@ def test_a_halted_plant_is_covered_by_the_others(game, monkeypatch):
     both = thermal.economy["target"]
     island, thermal, hydro = _island(game)
     hydro.ext["halted_until"] = 10**6
+    run(game, island, ["production"])
+    assert thermal.economy["target"] > both
+
+
+@pytest.mark.parametrize("mark", ["closing", "foreclosed"])
+def test_a_closing_plant_is_not_counted(game, monkeypatch, mark):
+    """閉鎖の途中と差し押さえで止まった発電所は力に数えず、残りの発電所が買いたい量と余裕を
+    受け持つ（数えると、閉じ終わるまでほかの発電所が少なく雇って停電が続く）。"""
+    _set(game, monkeypatch)
+    island, thermal, hydro = _island(game)
+    run(game, island, ["production"])
+    both = thermal.economy["target"]
+    island, thermal, hydro = _island(game)
+    hydro.economy[mark] = {"since": 0} if mark == "foreclosed" else 1
+    hydro.workers = 0
     run(game, island, ["production"])
     assert thermal.economy["target"] > both
