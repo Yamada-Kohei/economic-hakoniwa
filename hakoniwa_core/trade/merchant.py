@@ -31,7 +31,7 @@ from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.trade import island_state
-from hakoniwa_core.units import BASIS, scale_price
+from hakoniwa_core.units import BASIS, MAX_PRICE, scale_price
 
 
 def active(island: IslandState, config: GameConfig, turn: int) -> bool:
@@ -52,6 +52,11 @@ def turns_left(island: IslandState, config: GameConfig, turn: int) -> int:
 def multiplier(island: IslandState, config: GameConfig, turn: int) -> float:
     """初めの値段に掛ける倍率（foreign_merchant.multiplier × 島の物価）。"""
     return config.get("foreign_merchant.multiplier") * retail.cpi(island)
+
+
+def price_at(base: int, factor: float) -> int:
+    """初めの値段 base に倍率を掛けた商人の値段（MAX_PRICE まで。OV-31）。"""
+    return min(MAX_PRICE, scale_price(base, min(factor, MAX_PRICE)))
 
 
 def taper(island: IslandState, config: GameConfig, turn: int) -> float:
@@ -100,7 +105,7 @@ def offers(
             continue
         qty = int(reach(island, cap_of(defs, good)) * share)
         if qty > 0:
-            out.append((good, qty, scale_price(base.get(good, 1), factor)))
+            out.append((good, qty, price_at(base.get(good, 1), factor)))
     return out
 
 
@@ -122,5 +127,5 @@ def bids(
             continue
         qty = int(reach(island, cap_of(defs, good)) * share)
         if qty > 0:
-            out.append((good, qty, scale_price(base.get(good, 1), factor)))
+            out.append((good, qty, price_at(base.get(good, 1), factor)))
     return out

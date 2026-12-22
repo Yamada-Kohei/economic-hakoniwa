@@ -6,7 +6,7 @@
 
 ## [1 全体とターンの流れ](01-overview.md)
 
-決まり 30 個、うち仮の決まりの表にあるもの 1 個。
+決まり 31 個、うち仮の決まりの表にあるもの 1 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -40,6 +40,7 @@
 | OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項… | 決定 | tests/core/test_orders.py、tests/server/test_bad_input.py |
 | OV-27 | 登録は誰でもできる | 決定 | tests/server/test_web.py |
 | OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `ord`… | 決定 | tests/server/test_help_start.py、tests/server/test_order_queue.py |
+| OV-31 | 1 回に作るお金と、海外の商人の値段には、大きさの限りを置く | 決定 | tests/core/test_money_limits.py |
 
 ## [2 島と町と人口](02-population.md)
 
@@ -528,7 +529,7 @@
 | FX-35 | 中央銀行どうしの融通: 受け身の売りに要る外貨が足りない中央銀行は、同じ圏で余っている加盟国の中… | 決定 | tests/core/test_phase3_3.py、tests/core/test_trade.py |
 | FX-36 | 融通で借りられるのは年の GDP の決めた割合まで、発行国が作って貸すのはその国の年の GDP … | 仮（発行国が作って貸す上限の数え方は 2026-11-15 に FX-81 で置き換えた）（仮の決まりの表あり） | tests/core/test_phase3_3.py |
 | FX-37 | 介入: 中央銀行は命令で通貨ごとに毎ターン買う・売る額を決め、買いは値幅の上端・売りは下端の指値 | 決定 | tests/core/test_phase3_3.py |
-| FX-38 | 固定相場: 決めたレートの幅の端で、下に量の限りのない買い、上に持っている外貨の全部の売りを出す | 決定 | tests/core/test_phase3_3.py |
+| FX-38 | 固定相場: 決めたレートの幅の端で、下に量の限りのない買い（作って払う自国通貨は OV-31 の… | 決定 | tests/core/test_phase3_3.py |
 | FX-39 | 中央銀行が独立しているときは、介入・固定相場・中央銀行の外国の国債の命令をやめる | 決定 | tests/core/test_phase3_3.py |
 | FX-40 | 資本取引は自由・政府と中央銀行だけ・禁止の3つ（既定は経済体制の `capital_contro`… | 決定 | tests/core/test_phase3_3.py |
 | FX-41 | 外国の国債は発行国の通貨で、入札と売買の市場に外国の買い手が加わる | 決定 | tests/core/test_phase3_3.py |
@@ -549,7 +550,7 @@
 | FX-56 | 圏の市場で約定した荷を運ぶ船は、買い手の島の船、売り手の島の船、圏のほかの加盟国の船（売り手に近… | 決定（2026-11-02） | tests/core/test_trade_charter.py |
 | FX-57 | 海運業の「船が足りない」（船を買う見込み）は、約定した荷か板寄せの前の注文が、どの国の船にも載ら… | 決定（2026-11-02 | tests/core/test_trade_charter.py |
 | FX-58 | 計画経済の島の商社の圏での売りの指値は、圏の公定の値段があればそれ、なければ圏の今の値段（前の約… | 決定（2026-11-02） | tests/core/test_phase3_4.py |
-| FX-59 | 海外の商人の売り値・買い値は、その島の初めの値段（島で使える作り方の原価＋1割）を元に決める | 決定（2026-11-07） | tests/core/test_recession_round4.py |
+| FX-59 | 海外の商人の売り値・買い値は、その島の初めの値段（島で使える作り方の原価＋1割）を元に決める（1… | 決定（2026-11-07） | tests/core/test_recession_round4.py |
 | FX-60 | 船の前注文（2026-11-10、W-244）: 島に造船所があれば、海運業は船を市場で買う代わ… | 決定（2026-11-10 | tests/core/test_balance_round6.py、tests/core/test_ship_orders.py |
 | FX-61 | 商社の外貨の見込みと貿易金融（2026-11-11、W-269）: 商社は財ごとに「狙う量 − … | 決定（2026-11-11） | tests/core/test_trade_finance.py |
 | FX-62 | 取り逃した儲けでの商社の参入（2026-11-11、W-269）: 商社が自分の担保・出資の枠か… | 決定（2026-11-11） | tests/core/test_trade_finance.py |

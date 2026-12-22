@@ -49,7 +49,7 @@ from hakoniwa_core.trade import KEY as KEY_TRADE
 from hakoniwa_core.trade import balance, blocs, caretaker, island_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import BASIS, part, to_basis
+from hakoniwa_core.units import BASIS, MAX_NUMBER, part, to_basis
 
 OWED = "swap_owed"  # island.ext["trade"]: 通貨 → 貸し手の島 → 借りている額
 LENT = "swap_lent"  # island.ext["trade"]: 通貨 → 借り手の島 → 貸している額
@@ -382,12 +382,14 @@ def issuer_room(world: WorldState, issuer: IslandState, config: GameConfig) -> i
     """発行した国の中央銀行が、まだ新しく作って貸せる額（自国通貨）。上限は、その通貨を使う国の
     年の GDP の合計（users_gdp）の fx.swap_issuer_share から、作って貸している未返済の残りを引いた
     額（返せば戻る。ほかの外貨で返された元本は、出回った通貨が戻らないので、発行した国が留守の
-    あいだは戻らない。FX-104）。GDP の記録がどこにもなければ None。"""
+    あいだは戻らない。FX-104）で、1 度に作るのは MAX_NUMBER まで（OV-31）。GDP の記録が
+    どこにもなければ None。"""
     gdp = users_gdp(world, issuer.id)
     if gdp <= 0:
         return None
     made = issued(issuer) + issued_out(issuer)
-    return max(0, part(gdp, to_basis(config.get("fx.swap_issuer_share"))) - made)
+    room = part(gdp, to_basis(config.get("fx.swap_issuer_share"))) - made
+    return max(0, min(room, MAX_NUMBER))
 
 
 def _keep(island: IslandState, currency: int, turns: int) -> int:
@@ -471,7 +473,7 @@ def available(
         supply = None if made is None else supply + made
     if quota is None:
         return supply if supply is not None else 0
-    return quota if supply is None else min(quota, supply)
+    return min(quota, MAX_NUMBER if supply is None else supply)
 
 
 def draw(

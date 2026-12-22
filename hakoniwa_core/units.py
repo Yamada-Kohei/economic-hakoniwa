@@ -12,6 +12,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 QUANTITY_SCALE = 1000
 BASIS = 10000  # 率の 100%（1万分の1 の単位）
+# 数の大きさの限り。ゲームの釣り合いの数ではなく、ありえない大きさの数を止めるための数なので、定義
+# データでなくここに置く。MAX_NUMBER は、命令に書ける数（プラスもマイナスも。OV-29）と、中央銀行が
+# 1 回に作るお金（OV-31）。MAX_PRICE は、海外の商人の 1 単位の値段（OV-31）で、命令に書ける値段
+# （orders.yaml の maximum）と同じ
+MAX_NUMBER = 10**15
+MAX_PRICE = 10**12
 
 
 def to_milli(value: float | int) -> int:
