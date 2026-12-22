@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import random
 
 import pytest
@@ -160,6 +161,55 @@ def test_start_island_has_a_textile_mill(game, climate, recipe, cotton_farms):
         assert bool(cotton) is cotton_farms, seed
         # 繊維工場は最初のターンに全力で動ける分の原料を持たない（倉庫に綿も化学品もない）が、建つ
         assert "cotton" not in island.warehouse and "chemicals" not in island.warehouse
+
+
+def test_cold_mill_carries_chemicals(game):
+    """founding.carried_inputs に化学品のターン数を書くと、寒い島の化学繊維の繊維工場は化学品をその
+    ターン数分、自分の在庫として持って建国する（PO-73）。既定は 2026-12-22 から 30、0 なら持たない。
+    化学品を使わない施設・綿から作る工場・倉庫には持たせない。"""
+    defs = game.defs
+    config = game.config
+    assert config.get("founding.carried_inputs") == {"chemicals": 30}
+    founding = {**config.raw["founding"], "carried_inputs": {"chemicals": 0}}
+    without = dataclasses.replace(config, raw={**config.raw, "founding": founding})
+    off = found_island(defs, without, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    assert all(stock.total(f.stock, "chemicals") == 0 for f in off.facilities)
+    on = found_island(defs, config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    mill = next(f for f in on.facilities if f.kind == "textile_mill")
+    assert mill.recipe == "synthetic"
+    per_turn = fac.recipe_of(defs, mill)["inputs"]["chemicals"]
+    assert stock.total(mill.stock, "chemicals") == per_turn * 30
+    assert all(stock.total(f.stock, "chemicals") == 0 for f in on.facilities if f is not mill)
+    assert "chemicals" not in on.warehouse
+    # 化学品のほかの在庫と倉庫は、切のときと同じ
+    assert stock.totals(on.warehouse) == stock.totals(off.warehouse)
+    for a, b in zip(on.facilities, off.facilities, strict=True):
+        assert {g: q for g, q in stock.totals(a.stock).items() if g != "chemicals"} == stock.totals(
+            b.stock
+        )
+    warm = found_island(defs, config, plan_for(game, seed=1), 1, 3, 4, climate="temperate")
+    assert all(stock.total(f.stock, "chemicals") == 0 for f in warm.facilities)
+
+
+def test_carried_inputs_are_held_once_and_never_power(game):
+    """founding.carried_inputs に倉庫にある財を書いても、倉庫から渡す 1 ターン分と二重には持たず
+    （倉庫からは渡さない）、電力を書いても在庫には持たない。量は在庫の単位の整数に丸める（PO-73、
+    ネオンの見直し #9583）。"""
+    defs = game.defs
+    off = found_island(defs, game.config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    carried = {"chemicals": 0, "wood": 2.5, "electricity": 4}
+    founding = {**game.config.raw["founding"], "carried_inputs": carried}
+    config = dataclasses.replace(game.config, raw={**game.config.raw, "founding": founding})
+    on = found_island(defs, config, plan_for(game, seed=1), 1, 3, 4, climate="cold")
+    users = [f for f in on.facilities if "wood" in fac.recipe_of(defs, f)["inputs"]]
+    assert users
+    for f in users:
+        held = stock.total(f.stock, "wood")
+        assert held == round(fac.recipe_of(defs, f)["inputs"]["wood"] * 2.5)
+        assert isinstance(held, int)
+    given = sum(fac.recipe_of(defs, f)["inputs"]["wood"] for f in users)
+    assert stock.total(on.warehouse, "wood") == stock.total(off.warehouse, "wood") + given
+    assert all(stock.total(f.stock, "electricity") == 0 for f in on.facilities)
 
 
 def test_start_island_climate_must_exist(game):

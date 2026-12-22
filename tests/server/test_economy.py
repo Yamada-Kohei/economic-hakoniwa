@@ -254,3 +254,32 @@ def test_mountain_tiles_show_the_hydro_outlook_and_plants_show_their_water(clien
     data = client.get(f"/api/islands/{island.id}/tiles/{plant.x},{plant.y}").json()
     assert {"percent", "year", "site"} <= data["facility_water"].keys()
     assert data["facility_water"]["year"] == 100  # 雨のぶれを引く前の年
+
+
+def test_shallows_tiles_show_the_reclamation_outlook_to_the_owner(client, world):
+    """陸に接した浅瀬のマスには、島の持ち主にだけ埋め立ての見込み（工期・人手・今の値段の費用と、
+    埋め立てられないわけ）を出す（W-293）。"""
+    from hakoniwa_core.modules import reclamation
+    from server.world.repository import load_island
+
+    island = _own_island(client)
+    game = get_game()
+    state = load_island(island)
+    shallows = [t for t in state.tiles if t.terrain == "shallows"]
+    found = {
+        (t.x, t.y): reclamation.problem(state, game.defs, game.config, t.x, t.y) for t in shallows
+    }
+    ok = next(pos for pos, problem in found.items() if problem is None)
+    data = client.get(f"/api/islands/{island.id}/tiles/{ok[0]},{ok[1]}").json()
+    reclaim = data["reclaim"]
+    assert reclaim["reason"] is None and reclaim["turns"] > 0 and reclaim["labor"] > 0
+    assert reclaim["cost"]
+    bad = next((pos for pos, problem in found.items() if problem is not None), None)
+    if bad is not None:  # 陸に上下左右で接していない浅瀬など
+        data = client.get(f"/api/islands/{island.id}/tiles/{bad[0]},{bad[1]}").json()
+        assert data["reclaim"]["reason"]
+    sea = next(t for t in state.tiles if t.terrain == "sea")
+    assert "reclaim" not in client.get(f"/api/islands/{island.id}/tiles/{sea.x},{sea.y}").json()
+    other = Island.objects.exclude(pk=island.pk).order_by("id").first()
+    tile = Tile.objects.filter(island=other, terrain="shallows").first()
+    assert "reclaim" not in client.get(f"/api/islands/{other.id}/tiles/{tile.x},{tile.y}").json()

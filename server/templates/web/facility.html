@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {# 施設のページ（UI-72・UI-73）。中身は server/web/facility_page.py。上が「見る」所、下が「打てる手」の箱 #}
@@ -7,9 +7,9 @@
 <section class="panel" id="facility-view" data-number="{{ number }}">
   <h2>{{ name }} <small class="heading-date">{% blocktranslate with n=number %}施設番号 {{ n }}{% endblocktranslate %}</small></h2>
   <p>
-    {% if on_map %}<a href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% blocktranslate %}地図でマス ({{ x }}, {{ y }}) を見る{% endblocktranslate %}</a>
+    {% if on_map %}<a class="go" href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% blocktranslate %}地図でマス ({{ x }}, {{ y }}) を見る{% endblocktranslate %} →</a>
     {% else %}<span class="muted">{% translate "マスを持たない施設です（地図には出ません）" %}</span>{% endif %}
-    ・ <a href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %}</a>
+    ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %} →</a>
   </p>
   <div class="table-scroll">
     <table class="info">
@@ -63,7 +63,7 @@
     <h2 data-slot="title">{% translate "帳簿の推移" %}</h2>
     {% include "web/chart_range.html" %}
   </div>
-  <div class="charts">
+  <div class="charts" id="book-charts">
     <figure class="chart" data-chart="flows"><figcaption>{% translate "収支（1ターン）" %}</figcaption></figure>
     <figure class="chart" data-chart="balance"><figcaption>{% translate "預金・借入・在庫の値打ち" %}</figcaption></figure>
   </div>
@@ -81,7 +81,7 @@
   {% else %}
   <p class="muted">{% translate "この施設についての記録はありません。" %}</p>
   {% endif %}
-  <p><a href="{% url 'turn_log' island.id %}">{% translate "ターンログをすべて見る" %}</a></p>
+  <p><a class="go" href="{% url 'turn_log' island.id %}">{% translate "ターンログへ" %} →</a></p>
 </section>
 
 <section class="panel action-box" id="actions" data-x="{{ x }}" data-y="{{ y }}">
@@ -107,7 +107,7 @@
     <h3>{% translate "荷役のクレーンを入れる" %}</h3>
     <input type="hidden" name="facility" value="{{ facility.crane.facility }}">
     <input type="hidden" name="crane" value="true" data-bool>
-    <p class="hint">{% translate "資材" %} {% for g in facility.crane.materials %}{{ g.name }} {{ g.amount }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %} / {% endif %}{% endfor %} / {% blocktranslate with turns=facility.crane.turns %}工期 {{ turns }} ターン{% endblocktranslate %}</p>
+    <p class="hint">{% translate "資材" %} {% for g in facility.crane.materials %}{{ g.name }} {{ g.amount|qty }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %} / {% endif %}{% endfor %} / {% blocktranslate with turns=facility.crane.turns %}工期 {{ turns }} ターン{% endblocktranslate %}</p>
     {% if facility.crane.problem %}<p class="warning">{% translate "現状では建設できません" %}: {{ facility.crane.problem }}</p>{% endif %}
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
@@ -118,7 +118,7 @@
   <form class="actions facility-action" data-order="build">
     <h3>{{ facility.expand.label }}</h3>
     <input type="hidden" name="facility" value="{{ facility.expand.facility }}">
-    <p class="hint">{% translate "資材" %} {% for g in facility.expand.materials %}{{ g.name }} {{ g.amount }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} ・ {% blocktranslate with turns=facility.expand.turns %}工期 {{ turns }} ターン{% endblocktranslate %}</p>
+    <p class="hint">{% translate "資材" %} {% for g in facility.expand.materials %}{{ g.name }} {{ g.amount|qty }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} ・ {% blocktranslate with turns=facility.expand.turns %}工期 {{ turns }} ターン{% endblocktranslate %}</p>
     {% if facility.expand.problem %}<p class="warning">{% translate "現状では建設できません" %}: {{ facility.expand.problem }}</p>{% endif %}
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
@@ -135,7 +135,7 @@
   <form class="actions facility-action" data-order="change_recipe">
     <h3>{% translate "生産方式の切り替え" %}（{% translate "今" %}: {{ facility.recipe_name }}）</h3>
     {% if recipe_form.electronics %}<p class="hint">{% translate "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。" %}</p>{% endif %}
-    <select name="recipe" aria-label="{% translate '生産方式' %}">{% for r in recipe_form.choices %}<option value="{{ r.recipe }}">{{ r.label }}（{% for g in r.inputs %}{{ g.name }} {{ g.amount }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}）</option>{% endfor %}</select>
+    <select name="recipe" aria-label="{% translate '生産方式' %}">{% for r in recipe_form.choices %}<option value="{{ r.recipe }}">{{ r.label }}（{% for g in r.inputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}）</option>{% endfor %}</select>
     <p class="hint">{{ recipe_form.hint }}</p>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
@@ -201,7 +201,7 @@
   {% if recipe_form.private %}<p class="hint">{% translate "国営の施設は生産方式の切り替えを命令に追加できます。民営の工場は持ち主の企業が採算を見て自分で替えるため、画面からは替えられません。" %}</p>{% endif %}
   {% if not actions %}<p class="muted">{% translate "この施設に出せる命令はありません。" %}</p>{% endif %}
   <p class="facility-notice" aria-live="polite"></p>
-  <p class="hint">{% translate "工事・区域・送電線・住宅・地名・部隊の移動など、場所を見て決める命令は地図で出します。" %}{% if on_map %} <a href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% translate "地図でこのマスを開く" %}</a>{% endif %}</p>
+  <p class="hint">{% translate "工事・区域・送電線・住宅・地名・部隊の移動など、場所を見て決める命令は地図で出します。" %}{% if on_map %} <a class="go" href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% translate "地図のこのマスへ" %} →</a>{% endif %}</p>
   <aside id="orders" class="report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
          data-forms="" data-heading="{% translate '命令の列（次のターン）' %}"></aside>
 </section>

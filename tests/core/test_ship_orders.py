@@ -1,6 +1,10 @@
 """船の前注文（FX-60。2026-11-10、W-244）: 島に造船所があれば、海運業は船を市場で買う代わりに
 造船所に前もって注文し、手付け・建造の間・引き渡しに分けて払う。届かない注文は取り消して前払いを
 返し、海運業が倒産したら前払いは返らない（hakoniwa_core/trade/orders.py）。
+
+資金繰り（FX-103。W-354。trade.order_funding、2026-12-22 から既定で入）: 民営の海運業は代金の全額を
+払える隻数だけ注文し、船の代金は運転資金で借りずに持ち主が出す。払えずに取り消した注文は足りない船の記録を
+数え直し、造船所の手元の船を回す注文は次のターンに届く見込みにする。
 """
 
 from __future__ import annotations
@@ -11,8 +15,18 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import SEIZED, arrears, facility_entity
+from hakoniwa_core.economy import (
+    OWNERS,
+    SEIZED,
+    arrears,
+    banks,
+    facility_entity,
+    household,
+    payer_of,
+)
+from hakoniwa_core.economy.households import living_keep, owners_spare
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.failures import bankrupt
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
 from hakoniwa_core.state.generate import generate_world
@@ -200,3 +214,309 @@ def test_turns_run_with_orders_and_the_books_balance(game, base):
     run(game, world, 2)
     f = shipping_of(island, config)
     assert ships.fleet(f) >= fleet + qty - MILLI  # 届いた船は船団に入る（寿命で消えた船を除く）
+
+
+# --- 資金繰り（FX-103。W-354） -------------------------------------------------------
+
+
+def _set_money(island, entity, amount):
+    """entity の預金をちょうど amount にする（足りない分は国庫から出し、余りは国庫へ戻す）。"""
+    have = ledger.money(island, entity)
+    if have > amount:
+        ledger.pay(island, entity, ledger.GOV, have - amount, "equity_return")
+    elif amount > have:
+        ledger.pay(island, ledger.GOV, entity, amount - have, "capital_injection")
+
+
+def _set_owners_spare(game, island, amount):
+    """資産を持つ層の出せるお金（暮らしの分を残した預金）を amount にする（暮らしの分は預金で変わる
+    ので、寄せ直す）。"""
+    owners = household(OWNERS)
+    for _ in range(20):
+        spare = owners_spare(island, game.defs, game.config)
+        if spare == amount:
+            break
+        _set_money(island, owners, ledger.money(island, owners) - spare + amount)
+    assert abs(owners_spare(island, game.defs, game.config) - amount) <= 1000
+
+
+def _set_owners_room(game, island, amount):
+    """資産を持つ層の出せるお金のうち、注文のときに見る分（暮らしの分をもう 1 ターン分残した額。
+    FX-103）を amount にする。"""
+    owners = household(OWNERS)
+
+    def room():
+        return owners_spare(island, game.defs, game.config) - living_keep(
+            island, game.defs, game.config
+        )
+
+    for _ in range(20):
+        if room() == amount:
+            break
+        _set_money(island, owners, ledger.money(island, owners) - room() + amount)
+    assert abs(room() - amount) <= 1000
+
+
+def _ship_price(game, island):
+    return island.economy.prices[game.config.get("trade.ship_good")]
+
+
+def test_funded_shipping_orders_only_ships_it_can_pay_in_full(game, base, monkeypatch):
+    """入なら、民営の海運業は代金の全額を手元の余りと持ち主の出せるお金で払える隻数だけ注文し、
+    注文済みの船の払い残しも引く。手付けしか払えない分の手付けは次の支払いに足さない。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    assert f.owner == OWNER_PRIVATE
+    price = _ship_price(game, island)
+    ship = money_of(price, MILLI)
+    entity = facility_entity(f.id)
+    turn = world.turn + 1
+    # 手元に 1.5 隻分、持ち主は出せない: 足りない船は 2 隻だが、全額を払える 1 隻だけ
+    _set_money(island, entity, ship * 3 // 2)
+    _set_owners_spare(game, island, 0)
+    assert orders.place(island, game.defs, config, f, turn) == MILLI
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["paid"] == round_money(ship * config.get("trade.order_deposit"))
+    # 次の支払いの見込みは、この注文の次のターンの払いだけ（注文しなかった 1 隻の手付けは入れない）
+    assert f.economy[orders.DUE] == orders._next_due(game.defs, config, yard, f.id)
+    # 手元 1.3 隻分 − 払い残し 0.8 隻分 ＋ 持ち主 0.4 隻分 = 0.9 隻分: もう 1 隻は頼まない
+    _set_owners_room(game, island, ship * 2 // 5)
+    assert orders.place(island, game.defs, config, f, turn) == 0
+    # 持ち主が 0.6 隻分を出せれば 1.1 隻分になり、もう 1 隻頼む
+    _set_owners_room(game, island, ship * 3 // 5)
+    assert orders.place(island, game.defs, config, f, turn) == MILLI
+    assert orders.on_order(island, f) == 2 * MILLI
+
+
+def test_funded_owners_room_keeps_a_second_turn_of_living(game, base, monkeypatch):
+    """入なら、資産を持つ層の出せるお金は、暮らしの分を 2 ターン分残して見る（注文は家計の買い物より
+    前の市場の段で決め、出資は同じターンの銀行の段で、家計がこのターンの暮らしの分を使った後の預金
+    から、次のターンの暮らしの分を残して出す。ネオンの見直し #9569）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    ship = money_of(_ship_price(game, island), MILLI)
+    _set_money(island, facility_entity(f.id), 0)
+    turn = world.turn + 1
+    # 暮らしの分を 1 ターン分だけ残した預金がちょうど 1 隻分: 次のターンの暮らしの分が足りず、
+    # 頼まない
+    _set_owners_spare(game, island, ship)
+    assert living_keep(island, game.defs, config) > 0
+    assert orders.place(island, game.defs, config, f, turn) == 0
+    # 次のターンの暮らしの分も残して 1 隻分を出せれば頼む
+    _set_owners_room(game, island, ship)
+    assert orders.place(island, game.defs, config, f, turn) == MILLI
+
+
+def test_funded_deposit_leaves_the_keep(game, base, monkeypatch):
+    """入なら、注文のときに今払う手付けは、残すお金（_keep。このターンに買う燃料・同じターンの銀行の
+    段で返す借り・次の支払い）を削らない額まで。足りない分は次の支払いの見込みに入り、銀行の段で
+    持ち主が出して、次のターンの初めに払う（ネオンの見直し #9569）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    ship = money_of(_ship_price(game, island), MILLI)
+    entity = facility_entity(f.id)
+    turn = world.turn + 1
+    f.economy["wage"] = ship // 100
+    f.economy["wanted"] = 10  # 次の支払いの見込みが 0.1 隻分
+    keep = orders._keep(island, game.defs, config, f, payer_of(game.defs, config, f), turn)
+    assert keep >= ship // 10  # 次の支払いの 2 ターン分（firms.operating_turns）
+    # 手元は残すお金と 0.1 隻分、持ち主は 2 隻分を出せる: 2 隻を頼み、手付け 0.4 隻分のうち今払う
+    # のは 0.1 隻分だけ
+    _set_money(island, entity, keep + ship // 10)
+    _set_owners_room(game, island, 2 * ship)
+    assert orders.place(island, game.defs, config, f, turn) == 2 * MILLI
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["paid"] == ship // 10
+    assert _money(island, f) == keep
+    deposit = orders._scheduled(config, order, 0)
+    assert f.economy[orders.DUE] >= deposit - order["paid"]
+    # 銀行の段で持ち主が出し、次のターンの初めに手付けの残りを払う
+    lent = {b: [0, 0] for b in banks.bank_list(island)}
+    Banking()._working_capital(island, context(game, world, "banking"), lent)
+    orders.run(island, game.defs, config, turn + 1)
+    assert order["paid"] >= deposit
+
+
+def test_funded_checks_the_full_price_even_without_a_deposit(game, base, monkeypatch):
+    """入なら、手付けの割合を 0 にした設定でも、代金の全額を払える隻数だけ注文する（切なら、手付けが
+    0 なら払えるかを見ずに注文する）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_deposit", 0.0)
+    for on in (False, True):
+        monkeypatch.setitem(game.config.raw["trade"], "order_funding", on)
+        world, island, f, yard = _setup(game, base)
+        ship = money_of(_ship_price(game, island), MILLI)
+        _set_money(island, facility_entity(f.id), ship * 3 // 2)
+        _set_owners_spare(game, island, 0)
+        placed = orders.place(island, game.defs, game.config, f, world.turn + 1)
+        assert placed == (MILLI if on else 2 * MILLI)
+
+
+def test_without_funding_shipping_orders_on_the_deposit_alone(game, base, monkeypatch):
+    """切なら今までどおり、手付けが払えるかだけを見て注文する（W-354 の起き方）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", False)
+    world, island, f, yard = _setup(game, base)
+    ship = money_of(_ship_price(game, island), MILLI)
+    _set_money(island, facility_entity(f.id), ship * 3 // 2)
+    _set_owners_spare(game, island, 0)
+    assert orders.place(island, game.defs, game.config, f, world.turn + 1) == 2 * MILLI
+
+
+def test_funded_ship_dues_come_from_the_owners_not_working_capital(game, base, monkeypatch):
+    """入なら、民営の海運業の船の代金は運転資金で借りず、資産を持つ層が暮らしの分を残して出す。
+    切なら、利益の審査に通れば運転資金を借りる（6 ターンで返す借りで、船の代金を借りて遅れた）。"""
+    lent_working = {}
+    for on in (False, True):
+        monkeypatch.setitem(game.config.raw["trade"], "order_funding", on)
+        world, island, f, yard = _setup(game, base)
+        entity = facility_entity(f.id)
+        orders.place(island, game.defs, game.config, f, world.turn + 1)
+        f.economy[orders.DUE] = money_of(_ship_price(game, island), MILLI)
+        f.economy["ebitda"] = [money_of(_ship_price(game, island), MILLI)] * 6  # 審査に通る
+        _set_money(island, entity, 0)
+        spare = owners_spare(island, game.defs, game.config)
+        assert spare > 0
+        owners = household(OWNERS)
+        before = ledger.money(island, owners)
+        lent = {b: [0, 0] for b in banks.bank_list(island)}
+        Banking()._working_capital(island, context(game, world, "banking"), lent)
+        loans = [x for x in banks.loans_by_borrower(island, entity) if x.purpose == banks.WORKING]
+        lent_working[on] = sum(banks.outstanding(island, x) for x in loans)
+        if on:
+            assert before - ledger.money(island, owners) == spare  # 暮らしの分は残す
+            assert ledger.money(island, entity) == spare
+    assert lent_working[False] > 0
+    assert lent_working[True] == 0
+
+
+def test_funded_default_recounts_the_shortage(game, base, monkeypatch):
+    """入なら、作り上げたのに払えずに取り消した注文は、足りない船の記録を数え直す（数えたままだと、
+    同じターンにまた注文する）。切なら記録は残る。"""
+    for on in (False, True):
+        monkeypatch.setitem(game.config.raw["trade"], "order_funding", on)
+        world, island, f, yard = _setup(game, base)
+        config = game.config
+        good = config.get("trade.ship_good")
+        turn = world.turn + 1
+        orders.place(island, game.defs, config, f, turn)
+        (order,) = yard.economy[orders.ORDERS]
+        stock.add(yard.stock, good, order["qty"], turn, game.defs.goods)  # 作り上げた
+        _set_money(island, facility_entity(f.id), 0)
+        _set_owners_spare(game, island, 0)
+        orders.run(island, game.defs, config, turn + 1)
+        assert order["built"] == order["qty"]
+        assert order["paid"] < money_of(order["price"], order["qty"])  # 払えない
+        before = _money(island, f)
+        orders.run(
+            island, game.defs, config, order["due"] + config.get("trade.order_late_turns") + 1
+        )
+        assert orders.ORDERS not in yard.economy  # 買い手の不履行で取り消した
+        assert _money(island, f) == before  # 払った分は返らない
+        assert ("ships_short" in f.economy) == (not on)
+        assert (orders.SHORT_LOAD in f.economy) == (not on)
+
+
+def test_funded_due_counts_the_ships_the_yard_has_already_built(game, base, monkeypatch):
+    """入なら、造船所の手元の船（作り上げて注文に回していない分）で足りる注文は、次のターンに届く
+    見込みにする（切なら全力で作る見込みのままで、次のターンに代金の全額が払う額になる）。"""
+    for on in (False, True):
+        monkeypatch.setitem(game.config.raw["trade"], "order_funding", on)
+        world, island, f, yard = _setup(game, base)
+        config = game.config
+        good = config.get("trade.ship_good")
+        turn = world.turn + 1
+        stock.add(yard.stock, good, 2 * MILLI, turn - 1, game.defs.goods)  # 売れ残りの 2 隻
+        island.log.clear()
+        assert orders.place(island, game.defs, config, f, turn) == 2 * MILLI
+        (order,) = yard.economy[orders.ORDERS]
+        assert order["due"] == (turn + 1 if on else turn + 8)
+        (entry,) = [e for e in island.log if e.kind == "ship_order_placed"]
+        assert entry.args["turns"] == (1 if on else 8)
+        # 次のターンに手元の船が回って作り上げた扱いになり、代金の全額が払う額になる
+        orders.run(island, game.defs, config, turn + 1)
+        assert order["built"] == order["qty"]
+
+
+def test_funded_due_right_after_the_order_counts_the_yards_built_ships(game, base, monkeypatch):
+    """入なら、注文した直後の次の支払いの見込み（_set_due）も、造船所の手元の船を先に回して数える
+    （届く見込みとそろえる。手元の船で作り上がる注文は次のターンに代金の全額が払う額になり、この
+    ターンの銀行の段で持ち主がその分を出す。ネオンの見直し #9569）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    turn = world.turn + 1
+    stock.add(yard.stock, good, 2 * MILLI, turn - 1, game.defs.goods)  # 売れ残りの 2 隻
+    assert orders.place(island, game.defs, config, f, turn) == 2 * MILLI
+    (order,) = yard.economy[orders.ORDERS]
+    value = money_of(order["price"], order["qty"])
+    assert f.economy[orders.DUE] == value - order["paid"]
+
+
+@pytest.mark.parametrize("cash_share", [1.0, 0.5])
+def test_funded_deposit_waits_for_the_bank_stage_when_the_cash_is_kept(
+    game, base, monkeypatch, cash_share
+):
+    """入なら、手元が残すお金（_keep）以下のとき、注文のときに今払う手付けは 0 で、残すお金を
+    削らない。手付けは次の支払いの見込みに入り、同じターンの銀行の段で持ち主が出して、次のターンの
+    初めに払い終える（ネオンの確かめ #9612 の境目）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    ship = money_of(_ship_price(game, island), MILLI)
+    entity = facility_entity(f.id)
+    turn = world.turn + 1
+    f.economy["wage"] = ship // 100
+    f.economy["wanted"] = 10  # 次の支払いの見込みが 0.1 隻分
+    keep = orders._keep(island, game.defs, config, f, payer_of(game.defs, config, f), turn)
+    cash = round(keep * cash_share)  # ちょうど残す額か、その半分
+    _set_money(island, entity, cash)
+    _set_owners_room(game, island, 3 * ship)
+    assert orders.place(island, game.defs, config, f, turn) == 2 * MILLI
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["paid"] == 0
+    assert _money(island, f) == cash
+    deposit = orders._scheduled(config, order, 0)
+    assert f.economy[orders.DUE] >= deposit
+    lent = {b: [0, 0] for b in banks.bank_list(island)}
+    Banking()._working_capital(island, context(game, world, "banking"), lent)
+    orders.run(island, game.defs, config, turn + 1)
+    assert order["paid"] >= deposit
+
+
+def test_funded_free_ships_leave_out_the_ships_set_aside_for_earlier_orders(
+    game, base, monkeypatch
+):
+    """入なら、造船所の手元の船のうち、前の注文に作り上げて取り置いた分は、新しい注文の届く見込み
+    （_due_turn）と次の支払いの見込み（_next_due）の空きに数えない（_free。ネオンの確かめ #9612 の
+    二重に数えない所）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "order_funding", True)
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    turn = world.turn + 1
+    stock.add(yard.stock, good, 2 * MILLI, turn - 1, game.defs.goods)  # 手元の 2 隻
+    earlier = {
+        "buyer": -1,  # ほかの買い手の前の注文に、作り上げて取り置いた 1 隻
+        "payer": "",
+        "item": "",
+        "qty": MILLI,
+        "built": MILLI,
+        "price": _ship_price(game, island),
+        "paid": 0,
+        "placed": turn - 5,
+        "due": turn,
+    }
+    yard.economy[orders.ORDERS] = [earlier]
+    assert orders._free(config, yard) == MILLI
+    out = orders._out(game.defs, config, yard)
+    assert 0 < out < MILLI
+    assert orders.place(island, game.defs, config, f, turn) == 2 * MILLI
+    order = yard.economy[orders.ORDERS][-1]
+    # 空いている手元の船は 1 隻だけなので、残りの 1 隻は全力で作る見込み
+    assert order["due"] == turn + -(-MILLI // out)
+    # 次の支払いの見込みも、空いた 1 隻と次のターンに作る分までの払い
+    built = MILLI + out
+    assert f.economy[orders.DUE] == orders._scheduled(config, order, built) - order["paid"]

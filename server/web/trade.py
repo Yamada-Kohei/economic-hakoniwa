@@ -57,7 +57,7 @@ from server.economy.models import Account
 from server.game import get_game
 from server.web import display, reports
 from server.world import models as m
-from server.world.repository import facility_from_row, island_from_row, load_money
+from server.world.repository import facility_from_row, island_from_row, load_money, unattended
 
 # 貿易の画面と API に出す統計（持ち主に出す分と、ほかの人に出す国全体の数）
 TRADE_STATS = [
@@ -143,6 +143,7 @@ WHY_NAMES = {
     trade_stage.WHY_BUYERS: gettext_noop("圏の買いが足りないか、買いの値段が安い"),
     trade_stage.WHY_FUNDS: gettext_noop("払うお金（商社の預金）が足りない"),
     trade_stage.WHY_QUOTA: gettext_noop("輸入の割り当ての上限まで買った"),
+    trade_stage.WHY_EXPORT_CAP: gettext_noop("輸出の上限まで売りに出した"),
     trade_stage.WHY_BLOCKADE: gettext_noop("封鎖で船出を断られた"),
     trade_stage.WHY_PRIORITY: gettext_noop(
         "外貨を、燃料・主食や設備など先に使う物に取り置いた（計画経済）"
@@ -206,9 +207,13 @@ def world_state(world: m.World) -> dict[str, list[dict[str, Any]]]:
 
 
 def directory(world: m.World) -> dict[int, dict[str, Any]]:
-    """世界の島の番号 → 国名・通貨の名前と記号・世界マップの位置・休止中か。"""
+    """世界の島の番号 → 国名・通貨の名前と記号・世界マップの位置・休止中か・持ち主のいない島の
+    印を付ける島か（FX-100 の unattended。島を読むときと同じ見方）。"""
     out = {}
-    for row in world.islands.order_by("id").values("id", "name", "names", "wx", "wy", "inactive"):
+    rows = world.islands.order_by("id").values(
+        "id", "name", "names", "wx", "wy", "inactive", "owner_id"
+    )
+    for row in rows:
         names = row["names"] or {}
         out[row["id"]] = {
             "name": row["name"],
@@ -217,6 +222,7 @@ def directory(world: m.World) -> dict[int, dict[str, Any]]:
             "wx": row["wx"],
             "wy": row["wy"],
             "inactive": row["inactive"],
+            "unattended": unattended(row["owner_id"]),
         }
     # 同じ名前の通貨がほかの島にもあれば、国名を前に付ける
     labels = currency_labels({i: (e["name"], e["currency"]) for i, e in out.items()})
@@ -480,12 +486,16 @@ def trade_data(
         for g in display.goods_in_order(defs)
         if g in allowed
     ]
+    # 輸出の上限（W-348）を決められる財: 商社が扱う財（軍事品は契約と援助だけ。MI-17）
+    by_trader = set(tradable_goods(defs))
+    data["export_cap_goods"] = [g for g in data["goods"] if g["good"] in by_trader]
     data["cancel_turns"] = config.get("trade.contract_cancel_turns")
     data["tenders"]["goods"] = [
         g for g in data["goods"] if data["port"] or unit_weight(defs, g["good"]) <= 0
     ]
     data["policy"] = policy_view(world, here, islands)
     data["overview"] = overview(data, stats, currency)
+    data["overview"]["swap"] = swap_room(here, config)
     data["orders"] = trade_orders(island)
     # いますべきこと（ホームの今月すべきことの貿易の行。overview は todo を通してこのモジュールを
     # 読むので、ここで読む）
@@ -518,6 +528,7 @@ TRADE_ORDERS = (
     "set_tariff",
     "set_export_subsidy",
     "set_import_quota",
+    "set_export_cap",
     "set_embargo",
     "send_aid",
     "set_ship_lending",
@@ -735,8 +746,8 @@ def _price_or_none(good: str, price: int | None) -> float | None:
 def policy_view(
     world: m.World, here: IslandState, islands: dict[int, dict[str, Any]]
 ) -> dict[str, Any]:
-    """産業政策（フェーズ3-3）: 財ごとの関税・輸出補助・輸入の割り当て、禁輸している国と、この国に
-    禁輸している国（持ち主向け）。"""
+    """産業政策（フェーズ3-3）: 財ごとの関税・輸出補助・輸入の割り当て・輸出の上限（W-348）、禁輸
+    している国と、この国に禁輸している国（持ち主向け）。"""
     defs = get_game().defs
     rules = here.policy
     goods = []
@@ -745,7 +756,8 @@ def policy_view(
         tariff = policy.tariff_rate(here, good)
         subsidy = policy.export_subsidy(here, good)
         quota = policy.quota(here, good)
-        if not tariff and not subsidy and quota is None:
+        cap = policy.export_cap(here, good)
+        if not tariff and not subsidy and quota is None and cap is None:
             continue
         goods.append(
             {
@@ -755,6 +767,8 @@ def policy_view(
                 "tariff": tariff * 100 / BASIS if tariff else None,  # %
                 "subsidy": display.price(good, subsidy) if subsidy else None,  # 見せる1単位あたり
                 "quota": display.amount(quota, good) if quota is not None else None,
+                # 輸出の上限（W-348。0 は輸出しない）
+                "export_cap": display.amount(cap, good) if cap is not None else None,
             }
         )
     embargoes = [
@@ -798,10 +812,17 @@ def _member_bloc(
         if home:
             row["gap"] = _percent(own, home, 1)  # 圏が島より何 % 高いか
     rep = islands.get(bloc["rep"], {})
+    other_rep = bloc["rep"] != here.id
+    inactive = bool(rep.get("inactive"))
     view.update(
         rate=e / BASIS,
-        is_rep=bloc["rep"] == here.id,
-        rep_inactive=bool(rep.get("inactive")) and bloc["rep"] != here.id,
+        is_rep=not other_rep,
+        rep_inactive=inactive and other_rep,
+        # 代表を引き継ぐ命令が通るか（FX-13）: 代表が休止中か、切り替え
+        # trade.bloc_take_over_unowned が入で持ち主のいない国のとき。ターンの中の決まり
+        # （blocs.take_over）と同じ関数で見る
+        can_take_over=other_rep
+        and blocs.can_take_over(inactive, bool(rep.get("unattended")), get_game().config),
         leaving=here.id in bloc.get("leaving", []),
         applicants=[{"id": i, "name": _name(islands, i)} for i in bloc.get("applicants", [])],
     )
@@ -1650,6 +1671,25 @@ def foreign_bond_rows(
             slot[k] += r[k]
     order = {ledger.GOV: 0, ledger.CB: 1, abroad.BANKS: 2}
     return sorted(merged.values(), key=lambda r: (order[r["holder"]], r["issuer"]))
+
+
+def swap_room(here: IslandState, config: Any) -> dict[str, Any]:
+    """貿易の概要に出す中央銀行どうしの融通の残り（W-343。為替のタブの頭の「中央銀行どうしの
+    融通の残り」と同じ数）: 借りている額・まだ借りられる額（GDP の記録がなければ None で上限
+    なし）・借りられる限度額（swap_limit）・貸している額。どれも自国通貨。"""
+    borrowed = swap.debt_value(here)
+    room = swap.quota_room(here, config)
+    lent = sum(
+        fxrates.to_own(here, int(key), amount)
+        for key, borrowers in swap.lent(here).items()
+        for amount in borrowers.values()
+    )
+    return {
+        "borrowed": borrowed,
+        "room": room,
+        "limit": swap_limit(here),
+        "lent": lent,
+    }
 
 
 def _swap_guard_share(here: IslandState) -> float | None:

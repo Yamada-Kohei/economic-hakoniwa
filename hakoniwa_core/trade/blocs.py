@@ -18,6 +18,12 @@
 加盟の決まり・代表が変わったときは、加盟国すべてのログに知らせます（決済通貨は商社の売り買いに
 すぐ響くため）。
 
+代表を引き継げるのは、代表の島が休止中のとき（印 ext["inactive"]）と、切り替え
+trade.bloc_take_over_unowned が入なら代表の島が持ち主のいない島のとき（印 ext["unattended"]。留守を
+預かる政府の契約の返事 FX-100 と同じ印で、サーバーが島を読むときに付ける。一人用と測りの世界には
+付かない）です（FX-13。2026-12-21、公開世界の掲示板 t/25 #161・#162）。代表も決済通貨も自動では
+替えず、加盟国の命令があったときだけ替わります。
+
 圏の市場の値段は、初めは加盟国の島の値段を為替で決済通貨に直して平均したものです。売り買いのどちら
 かしかない財は、出ている注文の一番よい指値の方へ値幅の中で動き、どちらもない財は、加盟国の島の値段
 の平均に戻します。
@@ -25,11 +31,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import cells, currency_label, distance, next_id, world_state
 from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.trade.caretaker import UNATTENDED
 from hakoniwa_core.units import BASIS, part
 
 PLANNED_IMPORT_REFERENCES = "planned_import_references"  # 圏の様子に載せる財ごとの輸入価格の目安
@@ -253,11 +262,29 @@ def transfer(world: WorldState, bloc: dict[str, Any], to: int) -> str | None:
     return None
 
 
-def take_over(world: WorldState, island: IslandState, bloc: dict[str, Any]) -> str | None:
+def can_take_over(inactive: bool, unattended: bool, config: GameConfig) -> bool:
+    """代表の島をほかの加盟国が引き継げるか（FX-13）: 休止中の島か、切り替え
+    trade.bloc_take_over_unowned が入なら持ち主のいない島（印 unattended）も。
+
+    画面（server/web/trade.py）も同じ決まりで引き継ぐ命令の欄を出すので、印の有無を受け取る形に
+    しておく（画面は島の状態でなく、島の行の休止中の欄と持ち主から見る）。"""
+    return inactive or (unattended and bool(config.get("trade.bloc_take_over_unowned")))
+
+
+def take_over(
+    world: WorldState, island: IslandState, bloc: dict[str, Any], config: GameConfig
+) -> str | None:
+    """代表を引き継ぐ（FX-13）。代表の島が休止中か、切り替えが入で持ち主のいない島のときだけ。
+    同じターンにいくつもの加盟国が出したら、島の番号の順に決めるので先の国が引き継ぎ、後の国は
+    断られる（代表がもう遊んでいる国になるため）。"""
     rep = world.islands.get(bloc["rep"])
     if island.id not in bloc["members"]:
         return "reason_bloc_not_member"
-    if rep is not None and not is_inactive(rep):
+    if rep is not None and not can_take_over(
+        is_inactive(rep), bool(rep.ext.get(UNATTENDED)), config
+    ):
+        if config.get("trade.bloc_take_over_unowned"):
+            return "reason_bloc_rep_active_unowned"
         return "reason_bloc_rep_active"
     _new_rep(world, bloc, island.id)
     return None
@@ -266,11 +293,17 @@ def take_over(world: WorldState, island: IslandState, bloc: dict[str, Any]) -> s
 # --- 圏の値段と見え方 --------------------------------------------------------------
 
 
-def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
-    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。"""
+def home_average(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
+    """加盟国の島の値段を決済通貨に直した平均（どの加盟国にも値段がなければ None）。
+
+    members を渡すと、その加盟国だけで平均する（買い手のいた加盟国だけ。FX-101。W-349）。"""
     currency = bloc["currency"]
     values = []
     for member in bloc["members"]:
+        if members is not None and member not in members:
+            continue
         island = world.islands[member]
         price = island.economy.prices.get(good)
         if not price:
@@ -279,12 +312,25 @@ def home_average(world: WorldState, bloc: dict[str, Any], good: str) -> int | No
     return sum(values) // len(values) if values else None
 
 
-def reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
-    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均）。"""
-    return bloc["prices"].get(good) or home_average(world, bloc, good)
+def reference(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
+    """圏の市場の基準の値段（前の値段。なければ加盟国の値段の平均。members は home_average と
+    同じ）。"""
+    return bloc["prices"].get(good) or home_average(world, bloc, good, members)
 
 
-def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str) -> int | None:
+def forget_price(bloc: dict[str, Any], good: str) -> None:
+    """圏の値段を消す（加盟国のどこにも買い手がなく、圏の市場にも買いの注文がない財。FX-101）。
+    約定した量・買い・売りも消し、値段の記録（history）は残す。"""
+    bloc["prices"].pop(good, None)
+    for name in ("volume", "demand", "supply"):
+        bloc.get(name, {}).pop(good, None)
+
+
+def planned_import_reference(
+    world: WorldState, bloc: dict[str, Any], good: str, members: Collection[int] | None = None
+) -> int | None:
     """計画経済の輸入価格の目安（決済通貨。W-329）: 圏の値段の記録（trade.history_turns、既定 60
     ターン）全部の中央値。記録がなければ加盟国の値段の平均。
 
@@ -296,7 +342,7 @@ def planned_import_reference(world: WorldState, bloc: dict[str, Any], good: str)
     n = len(history)
     if n:
         return (history[(n - 1) // 2] + history[n // 2]) // 2 or None
-    return home_average(world, bloc, good)
+    return home_average(world, bloc, good, members)
 
 
 def planned_import_limit(high: int, benchmark: int | None, margin: int) -> int:

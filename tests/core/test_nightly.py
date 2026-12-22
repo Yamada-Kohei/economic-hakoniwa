@@ -30,10 +30,12 @@ def test_random_orders_pass_the_same_check_as_the_screen(game):
     rng = random.Random(1)
     maker = nightly.OrderMaker(game, world, rng)
     kinds = set()
-    # 命令の種類が増えても1種類あたりの引く回数が減らないように、回数は種類の数の10倍（前は 300、
-    # 4倍、6倍。種類を1つ足すと引く順がずれ、6倍では強制移住 W-286 を足したときに国有化・決算の
-    # 扱い・輸出の計画の3つを引き損ねて余裕の 13 を超えた。PL-62。10倍でも 1 秒ほど）
-    for _ in range(len(maker.kinds) * 10):
+    # 命令の種類が増えても1種類あたりの引く回数が減らないように、回数は種類の数の40倍（前は 300、
+    # 4倍、6倍、10倍。種類を1つ足すと引く順がずれ、6倍では強制移住 W-286 を足したときに国有化・
+    # 決算の扱い・輸出の計画の3つを引き損ねて余裕の 13 を超えた。PL-62。10倍では、立ち退き W-287・
+    # 浅瀬の埋め立て W-293・輸出の上限 W-348 を足したときに建設と決算の扱いを引き損ねた。種 1〜12 で
+    # 引けない種類は 10倍で 12〜15、40倍で 10〜12。40倍でも 1 秒ほど）
+    for _ in range(len(maker.kinds) * 40):
         island = world.islands[rng.choice(world.island_ids())]
         orders, errors = maker.orders(island, 2)
         assert errors == []

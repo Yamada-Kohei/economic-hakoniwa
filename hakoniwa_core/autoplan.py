@@ -548,7 +548,7 @@ def _budget_order(
     prices = island.economy.prices
     repairs = int(
         sum(
-            equipment.yearly_wear(defs, config, f.kind, prices) * fac.size_of(f)
+            fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
             for f in island.facilities
             if f.owner == OWNER_STATE and equipment.has_equipment(defs, config, f)
         )

@@ -102,6 +102,27 @@ demolish:
       x: {type: integer, minimum: 0}
       y: {type: integer, minimum: 0}
 
+evict:  # 補償つきの立ち退き（W-287、PO-74。game.yaml の housing.eviction.enabled が入のときだけ）
+  admin_cost: 2
+  parliament: majority
+  payload:
+    type: object
+    required: [x, y]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}        # 人の住む町のマス（家・店・引っ越しの補償を払って取り壊す）
+      y: {type: integer, minimum: 0}
+
+reclaim:  # 浅瀬を埋め立てて平地にする（埋め立ての現場を置く。工事が済むと平地になる。W-293）
+  admin_cost: 1
+  payload:
+    type: object
+    required: [x, y]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}        # 陸に上下左右で接した、何も建っていない浅瀬のマス
+      y: {type: integer, minimum: 0}
+
 clear_forest:  # 森を切り開いて平地にする（伐採の現場を置く。工事が済むと平地になり、木材は国の倉庫へ）
   admin_cost: 1
   payload:
@@ -551,7 +572,7 @@ take_over_bloc:
     required: [bloc]
     additionalProperties: false
     properties:
-      bloc: {type: integer, minimum: 1}     # 代表の島が休止中のときだけ
+      bloc: {type: integer, minimum: 1}     # 代表の島が休止中か、持ち主のいない国のとき（trade.bloc_take_over_unowned）だけ
 
 propose_contract:
   admin_cost: 1
@@ -728,6 +749,16 @@ set_import_quota:
     properties:
       good: {type: string}
       quantity: {type: number, minimum: 0}  # 1ターンの輸入の上限（省くとやめる）
+
+set_export_cap:
+  admin_cost: 1
+  payload:
+    type: object
+    required: [good]
+    additionalProperties: false
+    properties:
+      good: {type: string}
+      quantity: {type: number, minimum: 0}  # 1ターンの商社の輸出の上限（0 は輸出しない。省くとやめる。W-348）
 
 set_embargo:
   admin_cost: 1

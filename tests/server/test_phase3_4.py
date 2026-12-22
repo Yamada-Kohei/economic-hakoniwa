@@ -186,7 +186,8 @@ def test_politics_page_shows_the_rebuild_materials(client, world):
     data = client.get(f"/api/islands/{island.id}/politics").json()
     assert data["rebuilding"] and data["rebuild"][0]["quantity"] == 132.5
     html = client.get(f"/islands/{island.id}/politics/").content.decode()
-    assert "残りの資材" in html and "建材 132.5" in html
+    # 画面の量は 10 以上なら整数に四捨五入して三桁区切り（W-343・UI-116）
+    assert "残りの資材" in html and "建材 133" in html
 
 
 def test_plan_orders_for_official_price_rules_are_accepted(client, world):

@@ -38,7 +38,7 @@
                 <td>{{ currency|currency_prefix }}{{ g.price_own|floatformat:"-1g" }}</td>
                 <td>{% if g.home_price %}{{ currency|currency_prefix }}{{ g.home_price|floatformat:"-1g" }}{% else %}-{% endif %}</td>
                 <td>{% if g.gap is not None %}{{ g.gap|floatformat:1 }}%{% endif %}</td>
-                <td>{{ g.volume }}</td><td>{{ g.demand }}</td><td>{{ g.supply }}</td><td>{{ g.unit }}</td>
+                <td class="num">{{ g.volume|qty }}</td><td class="num">{{ g.demand|qty }}</td><td class="num">{{ g.supply|qty }}</td><td>{{ g.unit }}</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -98,10 +98,14 @@
         </form>
         {% endif %}
         {% endif %}
-        {% if b.rep_inactive %}
+        {% if b.can_take_over %}
         <form class="actions" data-order="take_over_bloc">
           <strong>{% translate "代表を引き継ぐ" %}</strong>
+          {% if b.rep_inactive %}
           <p class="hint">{% blocktranslate with name=b.rep_name %}代表の{{ name }}は休止中です。加盟国はこの命令で代表を引き継げます。{% endblocktranslate %}</p>
+          {% else %}
+          <p class="hint">{% blocktranslate with name=b.rep_name %}代表の{{ name }}は持ち主のいない国です。加盟国はこの命令で代表を引き継げます。引き継いだ国は、決済通貨を加盟国の通貨に替えられます。{% endblocktranslate %}</p>
+          {% endif %}
           <input type="hidden" name="bloc" value="{{ b.id }}">
           <button type="submit">{% translate "引き継ぐ（命令に追加）" %}</button>
         </form>

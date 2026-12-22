@@ -289,6 +289,101 @@ def test_named_goods_skip_the_sellable_cap_and_none_drops_a_good(game, base):
     assert good not in state["plan"]
 
 
+def test_positive_export_cap_limits_the_export_plan_and_its_goal(game, base):
+    """W-348（FS-31）: 正の輸出の上限は、輸出の計画の量（名指しの量も、前のターンから近づける量も）
+    と、それを足した生産目標・商社の受け持ちも上限までにする。選ぶ段でも上限までと見るので、超えた
+    分の稼ぎをほかの財に回せる（ネオンの見直し #9575 の 1）。"""
+    world = copy.deepcopy(base)
+    config = game.config
+    island, good = exportable(world, game)
+    room = room_of(island, game, good)
+    cap = max(1, room // 4)
+    island.policy.export_caps = {good: cap}
+    state = export_plan.state_of(island)
+    found = trade_traders.prospects(island, game.defs, config)
+    working = traders_of(island, config, world.turn)
+    currency = str(found[good].export_currency)
+    # 選ぶ段: 名指しの量も、名指ししない財の稼ぐ額・売れる見込みまでの量も、上限まで
+    state["named"] = {good: room}
+    goals, _ = export_plan._choose(
+        world, island, game.defs, config, found, no_seen(), {currency: 10**15}, working, {}, {}, {}
+    )
+    assert 0 < goals[good] <= cap
+    # 名指ししない財（ほかの財は名指しの 0 で候補から外し、扱える重さを取り合わせない。圏の値段の
+    # 履歴と国内の行列は消して、値下がりや、行列のある財の原料であることでは外さない）
+    state["named"] = {g: 0 for g in found if g != good}
+    blocs.find(world, found[good].export_bloc).get("history", {}).pop(good, None)
+    planning.state_of(island)["queues"] = {}
+    key = (found[good].export_bloc, good)
+    goals, _ = export_plan._choose(
+        world,
+        island,
+        game.defs,
+        config,
+        found,
+        no_seen(),
+        {currency: 10**15},
+        working,
+        {key: 10 * room},
+        {},
+        {},
+    )
+    assert 0 < goals.get(good, 0) <= cap
+    # 計画の量・生産目標・商社の受け持ち
+    state["named"] = {good: room}
+    state["plan"] = {}
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+    assert 0 < state["plan"][good] <= cap
+    domestic = planning.domestic_goal(island, config, good) or 0
+    assert planning.goal_of(island, config, good) <= domestic + cap
+    assigned = sum(
+        trade_traders.goods_of(f).get(good, {}).get(trade_traders.PLAN_X, 0)
+        for f in traders_of(island, config)
+    )
+    assert 0 < assigned <= cap
+    # 前のターンの量から近づける財も、近づけた後で上限まで（1 ターンでは上限まで下りきらない）
+    state["named"] = {}
+    state["plan"] = {good: room}
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+    assert state["plan"].get(good, 0) <= cap
+
+
+def test_export_cap_room_goes_to_the_plan_of_every_trader_before_the_rest(game, base):
+    """W-348: 輸出の上限のある財は、全部の商社の輸出の計画の分（PL-62）を先に上限の残りから取り、
+    売れ残りの分は後に配る。前の商社の売れ残りの分が、後の商社の計画の分より先に上限を使わない
+    （ネオンの見直し #9575 の 2）。"""
+    world = copy.deepcopy(base)
+    config = game.config
+    island, good = exportable(world, game)
+    [first, *_] = traders_of(island, config)
+    second = copy.deepcopy(first)
+    second.id = island.next_facility_id()
+    island.facilities.append(second)
+    for f in (first, second):
+        trade_traders.goods_of(f).clear()
+        stock.take(f.stock, good, stock.total(f.stock, good))
+    qty = min(3000, trade_traders.capacity_units(game.defs, config, good, first) // 4)
+    assert qty > 0
+    trade_traders.entry(first, good).update({"dir": trade_traders.EXPORT, "x": qty})
+    trade_traders.entry(second, good).update(
+        {"dir": trade_traders.EXPORT, "x": 0, trade_traders.PLAN_X: qty}
+    )
+    assert [f.id for f in traders_of(island, config, world.turn)][-2:] == [first.id, second.id]
+
+    def buys():
+        return sorted(
+            (o.facility.id, o.qty, o.plan)
+            for o in trade_traders.home_orders(island, game.defs, config, world.turn)
+            if o.good == good and o.side == "buy"
+        )
+
+    assert buys() == [(first.id, qty, False), (second.id, qty, True)]
+    island.policy.export_caps = {good: qty}
+    assert buys() == [(second.id, qty, True)]
+    island.policy.export_caps = {good: qty + qty // 2}
+    assert buys() == [(first.id, qty // 2, False), (second.id, qty, True)]
+
+
 def test_set_export_plan_order(game, base):
     """命令 set_export_plan: 計画経済だけ。島の外へ運べる財だけ、重なりなし。表をまるごと置き換え、
     空の表で名指しをやめる。"""
@@ -344,6 +439,28 @@ def test_leaving_the_plan_drops_the_export_plan(game, base):
     for f in traders_of(island, game.config):
         for item in trade_traders.goods_of(f).values():
             assert trade_traders.PLAN_X not in item
+
+
+def test_a_trader_awaiting_its_cargo_gets_no_export_plan(game, base):
+    """管財人が運ぶ途中の荷を待って畳む商社（タブ 5 FM-83）には、輸出の計画の分を渡さない（体制が
+    替わって計画経済になった島に、倒産した商社が残っていたとき。2026-12-20 のネオンの見直し
+    #9508）。"""
+    world = copy.deepcopy(base)
+    island, good = exportable(world, game)
+    config = game.config
+    state = export_plan.state_of(island)
+    # 命令で名指しした量（売れる見込みによらず計画に入る）
+    state["named"] = {good: 1 * QUANTITY_SCALE}
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+
+    def planned(f):
+        return trade_traders.goods_of(f).get(good, {}).get(trade_traders.PLAN_X, 0) > 0
+
+    f = next(f for f in traders_of(island, config) if planned(f))
+    f.economy["foreclosed"] = {"run": True, trade_traders.AWAIT_CARGO: world.turn}
+    assert trade_traders.awaiting_cargo(f) and f in traders_of(island, config)
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+    assert not planned(f)
 
 
 def test_surplus_over_the_reserve_is_deposited_at_the_central_bank_and_comes_back(

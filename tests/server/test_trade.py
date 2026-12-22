@@ -4,7 +4,13 @@
 
 from __future__ import annotations
 
+import copy
+import dataclasses
+from types import SimpleNamespace
+
 import pytest
+from django.contrib.auth import get_user_model
+from django.test import override_settings
 
 from hakoniwa_core import ledger
 from hakoniwa_core.trade import unit_weight
@@ -167,8 +173,9 @@ def test_trade_api_for_owner(client, world):
     bloc = data["blocs"][0]
     assert bloc["is_rep"] is False and bloc["rep_inactive"] is False
     assert bloc["rate"] > 0 and bloc["applicants"] == [] and bloc["leaving"] is False
-    coal = next(g for g in bloc["goods"] if g["good"] == "coal")
-    assert {"price", "price_own", "home_price", "gap"} <= set(coal)
+    # 圏の値段の行（値段のつくのは、どこかの加盟国に買い手のいる財だけ。FX-101）
+    assert bloc["goods"] and len(bloc["goods"]) == len({g["good"] for g in bloc["goods"]})
+    assert all({"price", "price_own", "home_price", "gap"} <= set(g) for g in bloc["goods"])
     assert data["other_blocs"] == []
 
     # 2つ目の島からの申し込み: こちらは買う側で、受けられる
@@ -274,13 +281,103 @@ def test_food_merchant_on_merchant_page_and_alerts(client, world):
     assert data["food"]["since"] == turn and data["food"]["cut"] is False
 
 
-def test_representative_on_break_can_be_taken_over(client, world):
+def test_representative_on_break_can_be_taken_over(client, world, monkeypatch):
+    """休止中の代表は引き継げる。見本の代表は持ち主もいない（休止中と持ち主なしの両方の印）ので、
+    切り替え trade.bloc_take_over_unowned が切でも入でも、休止中の文を出す（FX-13）。"""
     own, second, _ = _trading_world(client)
+    assert second.owner_id is None
     m.Island.objects.filter(pk=second.pk).update(inactive=True)
-    data = client.get(f"/api/islands/{own.id}/trade").json()
-    assert data["blocs"][0]["rep_inactive"] is True
-    html = client.get(f"/islands/{own.id}/trade/blocs/").content.decode()
-    assert 'data-order="take_over_bloc"' in html
+    for switch in (False, True):
+        monkeypatch.setitem(get_game().config.raw["trade"], "bloc_take_over_unowned", switch)
+        data = client.get(f"/api/islands/{own.id}/trade").json()
+        assert data["blocs"][0]["rep_inactive"] is True
+        assert data["blocs"][0]["can_take_over"] is True
+        html = client.get(f"/islands/{own.id}/trade/blocs/").content.decode()
+        assert 'data-order="take_over_bloc"' in html and "休止中です" in html
+        assert "持ち主のいない国です" not in html
+
+
+def _bloc_state() -> dict:
+    from hakoniwa_core.trade import KEY
+
+    (bloc,) = m.World.objects.get().ext[KEY]["blocs"]
+    return bloc
+
+
+def test_an_unowned_representative_can_be_taken_over_with_the_switch(client, world, monkeypatch):
+    """持ち主のいない国が代表の圏（FX-13。公開世界の掲示板 t/25 #161・#162、本人のカード
+    2026-12-21「持ち主なしでも引き継げる」）: 切り替え trade.bloc_take_over_unowned が入のときだけ、
+    貿易の画面と API に引き継ぐ命令の欄を出し、命令を出した国が代表になる。決済通貨は自動では
+    替わらず、引き継ぎの後に並べた設定の命令で替えられる。"""
+    own, second, third = _trading_world(client)
+    assert second.owner_id is None and not second.inactive  # 見本の島は持ち主なし（代表）
+    assert _bloc_state()["rep"] == second.id and _bloc_state()["currency"] == second.id
+    url = f"/api/islands/{own.id}/trade"
+    page = f"/islands/{own.id}/trade/blocs/"
+    # 切: 今までどおり休止中の代表だけ（既定が替わっても落ちないよう、切り替えは試験の中で入れる）
+    switch = get_game().config.raw["trade"]
+    monkeypatch.setitem(switch, "bloc_take_over_unowned", False)
+    bloc = client.get(url).json()["blocs"][0]
+    assert bloc["can_take_over"] is False and bloc["rep_inactive"] is False
+    assert 'data-order="take_over_bloc"' not in client.get(page).content.decode()
+    help_html = client.get("/help/").content.decode()
+    assert "代表の国が休止中のときは、加盟国が命令で代表を引き継げます。" in help_html
+
+    monkeypatch.setitem(switch, "bloc_take_over_unowned", True)
+    bloc = client.get(url).json()["blocs"][0]
+    assert bloc["can_take_over"] is True and bloc["rep_inactive"] is False
+    html = client.get(page).content.decode()
+    assert 'data-order="take_over_bloc"' in html and "持ち主のいない国です" in html
+    assert "休止中か持ち主のいない国のときは" in client.get("/help/").content.decode()
+    # 一人用（持ち主のいない島を NPC ユーザーが動かし、印を付けない）では出さない
+    with override_settings(HAKONIWA_CARETAKER_UNOWNED=False):
+        assert client.get(url).json()["blocs"][0]["can_take_over"] is False
+        assert "休止中か持ち主のいない国のときは" not in client.get("/help/").content.decode()
+    # 持ち主のいる代表は引き継げない
+    rep_owner = get_user_model().objects.create_user("rep_owner", password="a-long-pass-123")
+    m.Island.objects.filter(pk=second.pk).update(owner=rep_owner)
+    assert client.get(url).json()["blocs"][0]["can_take_over"] is False
+    m.Island.objects.filter(pk=second.pk).update(owner=None)
+
+    # 引き継ぐ命令と、決済通貨を自国の通貨に替える命令を並べる
+    body = {
+        "orders": [
+            {"kind": "take_over_bloc", "payload": {"bloc": 1}},
+            {"kind": "bloc_settings", "payload": {"bloc": 1, "currency": own.id}},
+        ]
+    }
+    res = client.put(f"/api/islands/{own.id}/orders", body, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    run_turn(force=True)
+    assert _bloc_state()["rep"] == own.id
+    if _bloc_state()["currency"] != own.id:  # 行政力が 1 なら設定の命令は次のターン
+        run_turn(force=True)
+    assert _bloc_state()["currency"] == own.id
+    assert set(Order.objects.filter(island=own).values_list("status", flat=True)) == {"done"}
+    bloc = client.get(url).json()["blocs"][0]
+    assert bloc["is_rep"] is True and bloc["can_take_over"] is False
+
+
+def test_single_player_turns_the_unowned_take_over_off(monkeypatch):
+    """一人用（設定 HAKONIWA_CARETAKER_UNOWNED が切。持ち主のいない島に印を付けない）では、
+    サーバーが切り替え trade.bloc_take_over_unowned を切にする（FX-13。入のままだと断るわけの文が
+    NPC ユーザーの国と合わない。ネオンの見直し #9657）。公開の世界（設定が入）では game.yaml の
+    まま。"""
+    from server import game as server_game
+
+    base = get_game().config
+
+    def load(*_args):
+        raw = copy.deepcopy(base.raw)
+        raw["trade"]["bloc_take_over_unowned"] = True
+        return SimpleNamespace(config=dataclasses.replace(base, raw=raw))
+
+    monkeypatch.setattr(server_game, "load_game", load)
+    monkeypatch.setattr(server_game, "world_scale", lambda: None)
+    build = server_game.get_game.__wrapped__  # 覚えておいた物でなく、組み立て直す
+    with override_settings(HAKONIWA_CARETAKER_UNOWNED=False):
+        assert build().config.get("trade.bloc_take_over_unowned") is False
+    assert build().config.get("trade.bloc_take_over_unowned") is True
 
 
 # --- 為替 ---------------------------------------------------------------------------------
