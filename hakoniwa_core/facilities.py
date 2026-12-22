@@ -357,7 +357,7 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
 
     原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
     なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
-    まま。混ぜる物が買えなかったターンに、鉄鉱石まで足りなくならないように）。"""
+    まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
     fields = f.economy.get(FIELDS)
     share = machine_ratio(f) if GRADE in f.ext else FULL
     if fuelled and GRADE in f.ext:

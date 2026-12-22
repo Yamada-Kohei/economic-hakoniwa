@@ -2046,7 +2046,7 @@ class EntryExit(IslandStage):
             return fill, fac.FULL
         parted = fac.parted(recipe, portion)
         if yard is not None:
-            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, capacity, prices, cost)
+            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, prices, cost)
         else:
             small = EntryExit._fill(parted, shortages, wanted, capacity, prices, cost, settings)
         if small <= fill:
@@ -2189,7 +2189,6 @@ class EntryExit(IslandStage):
         recipe: Mapping[str, Any],
         shortages: dict[str, list[int]],
         demand: dict[str, list[int]],
-        capacity: dict[str, int],
         prices: dict[str, int],
         cost: float,
     ) -> float:
@@ -2203,6 +2202,11 @@ class EntryExit(IslandStage):
         くずの足りない電炉は、動けた割合に market.target_step を足した分までしか注文しないので
         （operating_target）、買いたい量の記録には、足りない分がほとんど出ない。
 
+        集められるくずも同じ引き方で見る: 続けて集められる量（recycling.sustained）から、今の業者の
+        全力（設備の傷んだ分を除く）と工事中の業者の全力を引いた残りまでしか集められないと見込む。
+        買いたい量だけで見ると、使い手がくずより多く使える島で、くずをもう集めきれる業者がいるのに
+        次が建ち、くずを分け合って倒れる（ネオンの見直し #9778）。
+
         資材を待って止まった業者の工事があっても、次の業者を止めない（店は止める）。工事中の業者の
         全力を合図から引くので、足りない分より多くは着工しない。"""
         best = 0.0
@@ -2212,18 +2216,16 @@ class EntryExit(IslandStage):
                 sum(history) / len(history) if history else 0,
                 recycling.needed(island, ctx.defs, good),
             )
-            fill = EntryExit._queued_fill(
-                ctx,
-                good,
-                qty,
-                EntryExit._opening(island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)),
-                wanted,
-                capacity.get(good, 0),
-                shortages,
-                prices,
-                cost,
+            pending = EntryExit._opening(
+                island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)
             )
-            best = max(best, fill)
+            running = recycling.capacity(island, ctx.defs, good, worn=True)
+            fill = EntryExit._queued_fill(
+                ctx, good, qty, pending, wanted, running, shortages, prices, cost
+            )
+            building = sum(q for q, opened in pending if opened is None)
+            left = recycling.sustained(island, ctx.config, good) - running - building
+            best = max(best, min(fill, max(0.0, left / qty)))
         return best
 
     @staticmethod
@@ -2241,9 +2243,7 @@ class EntryExit(IslandStage):
     ) -> float:
         """店のほかの新しい施設 kind が売れると見込む割合: 回収業者は _yard_fill、ほかは _fill。"""
         if ctx.defs.facilities[kind].get("urban_mine"):
-            return EntryExit._yard_fill(
-                island, ctx, recipe, shortages, demand, capacity, prices, cost
-            )
+            return EntryExit._yard_fill(island, ctx, recipe, shortages, demand, prices, cost)
         if is_recycled(recipe):
             # くずを溶かす作り方（電炉と銅くずの精錬。FM-88）では、使い残しの力（FM-91）を見ない。
             # くずから作るほうが鉱石から作るより安いので、鉱石の作り手に売れ残りがあっても、新しい

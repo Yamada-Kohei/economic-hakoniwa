@@ -15953,8 +15953,8 @@ msgid "民営の企業は株を出していて、株主が株数の割合で配�
 msgstr "Private firms issue shares, and shareholders receive dividends in proportion to the shares they hold. At first the capitalist class holds all the shares of every firm."
 
 #: server/templates/web/help.html:799
-msgid "民営の回収業者が建つ・建て増すのは、島で続けて出るくず（直近 %(n)s ターンに捨てた量から見込みます）で、今の業者と合わせて全力の %(share)s%% より多く動けるときだけです。くずの少ない島には建ちません。国は命令で建てられます。"
-msgstr "Private Scrap Yards are built or expanded only when the scrap the island keeps producing (estimated from what was discarded over the last %(n)s turns) would keep them, together with the existing yards, running above %(share)s%% of full capacity. They are not built on islands with little scrap. The state can build them by order."
+msgid "民営の回収業者が建つ・建て増すのは、島で続けて出るくず（直近 %(n)s ターンに捨てた量から見込みます）が、今の業者が全力で集めても余るときだけです。1つ目の業者は、全力の %(share)s%% より多く動けるときに建ちます。くずの少ない島には建ちません。国は命令で建てられます。"
+msgstr "Private Scrap Yards are built or expanded only when the island keeps producing more scrap (estimated from what was discarded over the last %(n)s turns) than the existing yards would collect at full capacity. The first yard is built when it could run above %(share)s%% of full capacity. They are not built on islands with little scrap. The state can build them by order."
 
 #: server/web/overview.py:1132
 msgid "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"

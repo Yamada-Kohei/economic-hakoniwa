@@ -47,6 +47,7 @@ def test_the_section_reads_the_numbers_from_the_settings(client, world, switched
     assert 'id="recycling"' in page and "鉄くずと都市鉱山" in page
     assert f"都市鉱山の {config.get('recycling.reach') * 100:g}% まで" in page
     assert f"年 {config.get('recycling.loss') * 100:g}% ずつ" in page
+    assert "今の業者が全力で集めても余るときだけ" in page
     assert f"全力の {config.get('recycling.entry_share') * 100:g}% より多く" in page
     assert f"直近 {config.get('recycling.flow_turns')} ターン" in page
     share = from_milli(charge_of(get_game().defs, "steel_mill")["share"])

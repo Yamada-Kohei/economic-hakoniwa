@@ -20,9 +20,9 @@
   量の平均 × reach ÷（reach ＋ 1 ターンに失われる割合）≒ 0.9 で見ます（``sustained``。ネオンの
   見直し #9589: たまった量 × reach で見ると、続けて集められる量の最大 10 倍に見える。small の種 8 の
   島 4 では、たまった分で電炉が建ち、集め終えるとくずが足りずに閉じた）。実際に集める量は都市鉱山 ×
-  reach のまま（``share``）。新しい業者は、前の業者の工事と開店を待たずに建つ（買いたい量とくずの
-  足りない使い手の要る量 ``needed`` から、今の業者と工事中の業者の分を引いて見る。modules/firms の
-  _yard_fill）。
+  reach のまま（``share``）。新しい業者は、前の業者の工事と開店を待たずに建つ。買いたい量（くずの
+  足りない使い手の要る量 ``needed`` を含む）と続けて集められる量の、どちらからも今の業者の全力と
+  工事中の業者の分を引き、少ないほうの残りの分だけ売れると見る（modules/firms の _yard_fill）。
 - くずを使う作り方（電炉と銅くずの精錬）の民営の参入と建て増しは、続けて集められるくずから島の
   使い手が全力で使う量を引いた空きが、新しい施設の全力の使う量の firms.entry_gap 倍あるときだけです
   （``entry_room``。回収業者を増やしても、続けて集められる量より多くは集まらない）。
@@ -129,9 +129,13 @@ def available(island: IslandState, config: GameConfig, good: str) -> int:
     return round(pool(island).get(good, 0) * config.get("recycling.reach"))
 
 
-def capacity(island: IslandState, defs: Defs, good: str) -> int:
-    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。"""
-    return sum(fac.outputs_of(defs, y).get(good, 0) for y in _yards(island, defs))
+def capacity(island: IslandState, defs: Defs, good: str, worn: bool = False) -> int:
+    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。worn が真なら
+    設備の傷んだ分を除く。"""
+    return sum(
+        fac.scale(fac.outputs_of(defs, y).get(good, 0), fac.equipment_cap(y) if worn else FULL)
+        for y in _yards(island, defs)
+    )
 
 
 def building(island: IslandState, defs: Defs, good: str) -> int:
