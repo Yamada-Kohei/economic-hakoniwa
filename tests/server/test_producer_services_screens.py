@@ -254,11 +254,17 @@ def test_statistics_guide_and_chain_picture(switched_on):
 
 
 def test_nothing_is_shown_while_it_is_off(client, world):
-    """切（既定）の世界では、財・節・統計・図のどこにも出ない。"""
+    """切（既定）の世界では、財・節・統計・図のどこにも出ない。
+
+    /api/defs のテーマ（地図の絵のファイルと色の一覧）だけは見ない。画面に出ない描く側の一覧で、
+    切り替えによらず、使わない絵の名前も並ぶ（docs/map-art.md）。
+    """
     assert not ps.enabled(get_game().config)
     island = m.Island.objects.first()
     for url in ("/help/", "/help/chain/", "/api/defs", f"/islands/{island.id}/facilities/"):
         page = _page(client, url)
+        if url == "/api/defs":
+            page = json.dumps({**json.loads(page), "theme": None}, ensure_ascii=False)
         for word in (*NAMES, 'id="upkeep"', "設備の保守で防いだ", GOOD, OFFICE):
             assert word not in page, (url, word)
     assert client.get(f"/islands/{island.id}/market/{GOOD}/").status_code == 404

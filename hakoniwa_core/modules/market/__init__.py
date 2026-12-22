@@ -2419,9 +2419,8 @@ class Market(IslandStage):
         elif party.kind == MERCHANT:
             tier = planning.EXPORTS  # 海外の商人の買い（W-186 回4）
         elif party.kind == UPKEEP:
-            tier = (
-                order.priority
-            )  # 企業向けサービスは、注文に付けた順（producer_services.rank）のまま
+            # 企業向けサービスは、注文に付けた順（producer_services.rank）のまま
+            tier = order.priority
         elif f is not None and planning.is_priority(island, ctx.defs, f):
             tier = planning.PRIORITY
         return tier, layer
