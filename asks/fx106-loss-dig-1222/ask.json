@@ -1,0 +1,124 @@
+{
+ "name": "fx106-loss-dig-1222",
+ "commit": "54c34c24a2fb0d4aa176f4a276e037a37c084c74",
+ "pool": "any",
+ "files": [
+  "cargo_loss_dig.py",
+  "ship_cap_probe.py",
+  "cargo_record.py"
+ ],
+ "patches": [
+  "ship-cap-both3.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "loss-base-full-plan-s1",
+   "args": [
+    "--watch",
+    "47:329",
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "332",
+    "--name",
+    "loss-base-full-plan-s1"
+   ],
+   "summary": [
+    "loss-base-full-plan-s1.loss.json",
+    "loss-base-full-plan-s1.rows.jsonl",
+    "loss-base-full-plan-s1.json",
+    "loss-base-full-plan-s1.cap.json",
+    "loss-base-full-plan-s1.cargo.json"
+   ],
+   "large": [
+    "loss-base-full-plan-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "loss-base-full-plan-s2",
+   "args": [
+    "--watch",
+    "31:315",
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "318",
+    "--name",
+    "loss-base-full-plan-s2"
+   ],
+   "summary": [
+    "loss-base-full-plan-s2.loss.json",
+    "loss-base-full-plan-s2.rows.jsonl",
+    "loss-base-full-plan-s2.json",
+    "loss-base-full-plan-s2.cap.json",
+    "loss-base-full-plan-s2.cargo.json"
+   ],
+   "large": [
+    "loss-base-full-plan-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "loss-capgdp-full-open-s1",
+   "args": [
+    "--watch",
+    "19:340",
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "343",
+    "--name",
+    "loss-capgdp-full-open-s1"
+   ],
+   "summary": [
+    "loss-capgdp-full-open-s1.loss.json",
+    "loss-capgdp-full-open-s1.rows.jsonl",
+    "loss-capgdp-full-open-s1.json",
+    "loss-capgdp-full-open-s1.cap.json",
+    "loss-capgdp-full-open-s1.cargo.json"
+   ],
+   "large": [
+    "loss-capgdp-full-open-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "loss-capgdp-full-plan-s3",
+   "args": [
+    "--watch",
+    "47:324",
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "327",
+    "--name",
+    "loss-capgdp-full-plan-s3"
+   ],
+   "summary": [
+    "loss-capgdp-full-plan-s3.loss.json",
+    "loss-capgdp-full-plan-s3.rows.jsonl",
+    "loss-capgdp-full-plan-s3.json",
+    "loss-capgdp-full-plan-s3.cap.json",
+    "loss-capgdp-full-plan-s3.cargo.json"
+   ],
+   "large": [
+    "loss-capgdp-full-plan-s3.cargo.jsonl.gz"
+   ]
+  }
+ ]
+}
