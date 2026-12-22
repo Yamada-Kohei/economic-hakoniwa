@@ -79,7 +79,7 @@ from hakoniwa_core import infra, ledger, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_variant
+from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import (
     OWNERS,
     SEIZED,
@@ -2242,6 +2242,11 @@ class EntryExit(IslandStage):
             return EntryExit._yard_fill(
                 island, ctx, recipe, shortages, demand, capacity, prices, cost
             )
+        if is_recycled(recipe):
+            # くずを溶かす作り方（電炉と銅くずの精錬。FM-88）では、使い残しの力（FM-91）を見ない。
+            # くずから作るほうが鉱石から作るより安いので、鉱石の作り手に売れ残りがあっても、新しい
+            # 施設は売れる。建ちすぎは、続けて集められるくずの空き（recycling.entry_room）が止める
+            spare = None
         settings = ctx.config.get("firms")
         return EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings, spare)
 

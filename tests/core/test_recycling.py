@@ -716,6 +716,32 @@ def test_a_furnace_needs_scrap_that_keeps_coming(recycle):
     assert recycling.entry_room(island, defs, config, "copper_smelter", "default")
 
 
+def test_a_furnace_enters_beside_idle_ore_mills(recycle):
+    """くずを溶かす作り方（電炉と銅くずの精錬）の参入では、今ある施設の使い残しの力（FM-91）を
+    見ない（FM-88）。くずから作るほうが安いので、鉱石の製鉄所に売れ残りがあっても、新しい電炉は
+    売れる。鉱石から作る施設の参入は、これまでどおり使い残しで止まる。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    turns = config.get("firms.price_turns")
+    for kind, recipe, good, waits in (
+        ("electric_furnace", "default", "steel", False),
+        ("steel_mill", "default", "steel", True),
+        ("copper_smelter", "scrap", "copper", False),
+        ("copper_smelter", "default", "copper", True),
+    ):
+        spec = defs.facilities[kind]["recipes"][recipe]
+        qty = spec["outputs"][good]
+        idle = {good: [{"": qty * 2}] * turns}  # 今ある作り手が、売れ残って力を余らせている
+        args = ({}, {good: [qty] * turns}, {good: qty}, {good: 10**9}, 1)
+        free = EntryExit._plant_fill(island, ctx, kind, spec, *args, None)
+        assert free == pytest.approx(0.5)
+        held = EntryExit._plant_fill(island, ctx, kind, spec, *args, idle)
+        assert held == (0 if waits else free), (kind, recipe)
+
+
 def test_entry_counts_yards_only_as_far_as_the_scrap_keeps_coming(recycle):
     """民営の参入の見積もりは、回収業者を続けて集められるくずで動ける割合の分だけ数える。くずが
     足りず回収業者もこれ以上建たない島には、電炉が建たない（FM-88。全力で数えた 1 回目の試しでは、
