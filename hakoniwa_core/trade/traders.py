@@ -78,7 +78,7 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -1585,6 +1585,7 @@ def choose_blocs(
     config: GameConfig,
     found: dict[str, Prospect],
     turn: int | None = None,
+    gone: Collection[int] = (),
 ) -> dict[str, Prospect]:
     """FX-107: 貿易の段の終わりに、書いたばかりの圏の様子で見た見込み found（prospects）から、次の
     ターンに売る圏（輸出）と買う圏（輸入）を選び直し、選び直した後の見込みを返す。
@@ -1595,29 +1596,35 @@ def choose_blocs(
     出している圏・一番高く売れる圏、輸入は売りのあった圏・払える圏・引き合いの大きい圏）で、向きと
     狙う量は変えない。売る圏が替わると稼ぐ決済通貨、つまり払える圏（W-273）も替わるので、売る圏を
     先に決め、見込みを出し直してから買う圏を決める。止まっている商社（turn を渡したとき）は選び
-    直さない。選べる圏が 1 つの島では、抜けた圏・なくなった圏が残っているときだけ直す。"""
+    直さない。選べる圏が 1 つの島では、抜けた圏・なくなった圏が残っているときだけ直す。
+
+    gone はこのターンに抜けた圏・なくなった圏。選べる圏のない財（最後の圏を抜けて見込みが空の島も）
+    にも、使っていない向きの欄にも残さない（持ちすぎの荷を輸出し直す圏は、両方の欄から選ぶ。
+    resale_bloc）。圏の外の圏（W-324）として見込みが選んだ財の、買う圏にだけ残る。"""
+    none = Prospect("")  # 見込みのない財
     items = [
-        (good, item)
-        for f in traders_of(island, config, turn)
-        for good, item in goods_of(f).items()
-        if good in found
+        (good, item) for f in traders_of(island, config, turn) for good, item in goods_of(f).items()
     ]
     known = {None, *map(int, views(island)), *map(int, far_views(island))}
-    if len(known) <= 2 and all(  # None と、1 つの圏
-        item.get("bx" if item.get("dir") == EXPORT else "bm") in known for _, item in items
+    if (
+        len(known) <= 2
+        and not gone
+        and all(  # None と、1 つの圏
+            item.get("bx" if item.get("dir") == EXPORT else "bm") in known for _, item in items
+        )
     ):
         return found
     moved = False
     for good, item in items:
-        bloc = found[good].export_bloc
-        if item.get("dir") == EXPORT and bloc is not None and item.get("bx") != bloc:
+        bloc, export = found.get(good, none).export_bloc, item.get("dir") == EXPORT
+        if item.get("bx") in gone or (export and bloc not in (None, item.get("bx"))):
             item["bx"] = bloc
-            moved = True
+            moved = moved or export
     if moved:
         found = prospects(island, defs, config)
     for good, item in items:
-        bloc = found[good].import_bloc
-        if item.get("dir") == IMPORT and bloc is not None:
+        bloc = found.get(good, none).import_bloc
+        if item.get("bm") in gone or (item.get("dir") == IMPORT and bloc is not None):
             item["bm"] = bloc
     return found
 

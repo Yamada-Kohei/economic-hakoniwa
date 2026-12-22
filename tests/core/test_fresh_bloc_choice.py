@@ -64,9 +64,9 @@ def _rows(f):
     }
 
 
-def _choose(game, island, turn=None):  # noqa: F811
+def _choose(game, island, turn=None, gone=()):  # noqa: F811
     found = traders.prospects(island, game.defs, game.config)
-    return traders.choose_blocs(island, game.defs, game.config, found, turn)
+    return traders.choose_blocs(island, game.defs, game.config, found, turn, gone)
 
 
 def test_default_is_on(game):  # noqa: F811
@@ -161,7 +161,6 @@ def test_one_bloc_changes_nothing(game, warmed):  # noqa: F811
     _, island, f = _scene(game, warmed)
     del island_state(island)["blocs"]["2"]
     traders.entry(f, "steel")["bm"] = 1
-    traders.entry(f, "steel")["bx"] = 2  # 輸入の荷が前に輸出だったときの圏（いまは使わない）
     before = _rows(f)
     found = traders.prospects(island, game.defs, game.config)
     assert traders.choose_blocs(island, game.defs, game.config, found) is found
@@ -172,8 +171,9 @@ def test_a_bloc_that_is_gone_is_dropped_at_once(game, warmed):  # noqa: F811
     """圏を抜けた・圏がなくなったターンは、残りの圏が 1 つでも、すぐその圏へ替える。"""
     _, island, f = _scene(game, warmed)
     del island_state(island)["blocs"]["2"]
-    _choose(game, island)
-    assert _rows(f)["steel"][4] == 1  # 買う圏は 2 だった
+    traders.entry(f, "steel")["bx"] = 2  # 輸入の荷でも、輸出し直す圏に使うことがある（resale_bloc）
+    _choose(game, island, gone={2})
+    assert _rows(f)["steel"][3:] == (1, 1)  # 買う圏は 2 だった
     _, island, f = _scene(game, warmed)
     del island_state(island)["blocs"]["1"]
     _choose(game, island)
@@ -284,8 +284,52 @@ def test_leaving_a_bloc_leaves_no_trace_of_it(game, traded, monkeypatch):  # noq
         island = world.islands[island_id]
         assert str(SECOND_ID) not in traders.views(island)
         for f in traders_of(island, game.config, world.turn):
-            for direction, _, _, bx, bm in _rows(f).values():
-                assert (bx if direction == traders.EXPORT else bm) != SECOND_ID
+            for _, _, _, bx, bm in _rows(f).values():  # 使っていない向きの欄にも残らない
+                assert SECOND_ID not in (bx, bm)
+
+
+@pytest.mark.parametrize("far", [False, True])
+def test_a_left_bloc_goes_even_without_another_choice(game, warmed, far):  # noqa: F811
+    """圏 2 を抜けて、残った圏 1 に値段のない財（選べる圏がない）でも、圏 2 は残らない。圏の外の圏に
+    なった圏 2 に鋼鉄の売りがあれば（far。W-324）、鋼鉄の買う圏としてだけ残り、売りのない木材の欄
+    には残らない。"""
+    world, island, f = _scene(game, warmed)
+    state = island_state(island)
+    gone = state["blocs"].pop("2")
+    state["blocs"]["1"]["prices"] = {}
+    traders.entry(f, "steel").update(bx=2)
+    traders.entry(f, "wood").update(bx=2, bm=2)
+    if far:
+        gone["supply"] = ["steel"]
+        state["far_blocs"] = {"2": gone}
+    _choose(game, island, gone={2})
+    rows = _rows(f)
+    assert rows["steel"][3:] == (None, 2 if far else None)
+    assert rows["wood"][3:] == (None, None)
+    # 狙う量と向きは変えない
+    assert rows["steel"][:3] == (traders.IMPORT, 0, 4_000)
+    assert rows["wood"][:3] == (traders.EXPORT, 3_000, 0)
+
+
+def test_leaving_the_last_bloc_leaves_nothing(game, warmed):  # noqa: F811
+    """最後の圏を抜けて見込みが空になった島の商社にも、抜けた圏は残らない。"""
+    _, island, f = _scene(game, warmed)
+    island_state(island)["blocs"] = {}
+    traders.entry(f, "steel").update(bx=1)
+    traders.entry(f, "wood").update(bm=2)
+    assert _choose(game, island, gone={1, 2}) == {}
+    assert {row[3:] for row in _rows(f).values()} == {(None, None)}
+
+
+def test_an_outside_bloc_stays_while_its_sellers_rest(game, warmed):  # noqa: F811
+    """抜けた圏と違い、圏の外から買う圏（W-324）は、ほかに選べる圏がなければ、売りが 1 か月消えた
+    だけでは消さない（圏を抜けない世界の計算を変えない）。"""
+    _, island, f = _scene(game, warmed)
+    state = island_state(island)
+    del state["blocs"]["2"]
+    state["blocs"]["1"]["prices"] = {}
+    _choose(game, island)
+    assert _rows(f)["steel"][4] == 2
 
 
 def test_a_world_with_one_bloc_is_unchanged(game, traded, monkeypatch):  # noqa: F811

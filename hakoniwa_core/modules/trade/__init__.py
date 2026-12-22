@@ -3214,6 +3214,7 @@ class _Round:
             fxrates.keep_turnover(island, self.config, here.turnover)
             self._keep_charter(island, here)
             state = island_state(island)
+            before = set(traders.views(island))
             state["blocs"] = {
                 str(b["id"]): self._view(b, i, here) for b in blocs.member_of(self.world, i)
             }
@@ -3222,7 +3223,8 @@ class _Round:
             found = None
             if self.config.get("trade.fresh_bloc_choice"):  # FX-107: 次のターンに売る圏・買う圏
                 found = traders.prospects(island, self.defs, self.config)
-                found = traders.choose_blocs(island, self.defs, self.config, found, self.turn)
+                gone = {int(k) for k in before - set(state["blocs"])}  # 抜けた圏・なくなった圏
+                found = traders.choose_blocs(island, self.defs, self.config, found, self.turn, gone)
             # 計画経済の輸出の計画（PL-62）: 圏の様子を書いた後に、次のターンの量を決めて商社に
             # 分ける
             export_plan.update(
