@@ -1,0 +1,1295 @@
+{
+ "name": "clgr-flow-1223",
+ "commit": "ad65622cbf6ad97e38c7aeb161a550c11786a44d",
+ "pool": "any",
+ "files": [
+  "shared_probe.py",
+  "line_part.py"
+ ],
+ "patches": [
+  "clgr.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "clgr-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-plan-s1"
+   ],
+   "summary": [
+    "clgr-off-full-plan-s1.json",
+    "clgr-off-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-plan-s2"
+   ],
+   "summary": [
+    "clgr-off-full-plan-s2.json",
+    "clgr-off-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-plan-s3"
+   ],
+   "summary": [
+    "clgr-off-full-plan-s3.json",
+    "clgr-off-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-plan-s4"
+   ],
+   "summary": [
+    "clgr-off-full-plan-s4.json",
+    "clgr-off-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-none-s1"
+   ],
+   "summary": [
+    "clgr-off-full-none-s1.json",
+    "clgr-off-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-none-s2"
+   ],
+   "summary": [
+    "clgr-off-full-none-s2.json",
+    "clgr-off-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-independent-s1"
+   ],
+   "summary": [
+    "clgr-off-full-independent-s1.json",
+    "clgr-off-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-independent-s2"
+   ],
+   "summary": [
+    "clgr-off-full-independent-s2.json",
+    "clgr-off-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-small-s1"
+   ],
+   "summary": [
+    "clgr-off-full-small-s1.json",
+    "clgr-off-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-small-s2"
+   ],
+   "summary": [
+    "clgr-off-full-small-s2.json",
+    "clgr-off-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-small-s3"
+   ],
+   "summary": [
+    "clgr-off-full-small-s3.json",
+    "clgr-off-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-small-s4"
+   ],
+   "summary": [
+    "clgr-off-full-small-s4.json",
+    "clgr-off-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-open-s1"
+   ],
+   "summary": [
+    "clgr-off-full-open-s1.json",
+    "clgr-off-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-off-full-open-s2"
+   ],
+   "summary": [
+    "clgr-off-full-open-s2.json",
+    "clgr-off-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-war-s1"
+   ],
+   "summary": [
+    "clgr-off-full-war-s1.json",
+    "clgr-off-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-off-full-war-s2"
+   ],
+   "summary": [
+    "clgr-off-full-war-s2.json",
+    "clgr-off-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-plan-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-plan-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-plan-s1.json",
+    "clgr-cl-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-plan-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-plan-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-plan-s2.json",
+    "clgr-cl-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-plan-s3",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-plan-s3"
+   ],
+   "summary": [
+    "clgr-cl-full-plan-s3.json",
+    "clgr-cl-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-plan-s4",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-plan-s4"
+   ],
+   "summary": [
+    "clgr-cl-full-plan-s4.json",
+    "clgr-cl-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-none-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-none-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-none-s1.json",
+    "clgr-cl-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-none-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-none-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-none-s2.json",
+    "clgr-cl-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-independent-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-independent-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-independent-s1.json",
+    "clgr-cl-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-independent-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-independent-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-independent-s2.json",
+    "clgr-cl-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-small-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-small-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-small-s1.json",
+    "clgr-cl-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-small-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-small-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-small-s2.json",
+    "clgr-cl-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-small-s3",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-small-s3"
+   ],
+   "summary": [
+    "clgr-cl-full-small-s3.json",
+    "clgr-cl-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-small-s4",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-small-s4"
+   ],
+   "summary": [
+    "clgr-cl-full-small-s4.json",
+    "clgr-cl-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-open-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-open-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-open-s1.json",
+    "clgr-cl-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-open-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-cl-full-open-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-open-s2.json",
+    "clgr-cl-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-war-s1",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-war-s1"
+   ],
+   "summary": [
+    "clgr-cl-full-war-s1.json",
+    "clgr-cl-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-cl-full-war-s2",
+   "args": [
+    "--arm",
+    "cl",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-cl-full-war-s2"
+   ],
+   "summary": [
+    "clgr-cl-full-war-s2.json",
+    "clgr-cl-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-plan-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-plan-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-plan-s1.json",
+    "clgr-gr-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-plan-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-plan-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-plan-s2.json",
+    "clgr-gr-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-plan-s3",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-plan-s3"
+   ],
+   "summary": [
+    "clgr-gr-full-plan-s3.json",
+    "clgr-gr-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-plan-s4",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-plan-s4"
+   ],
+   "summary": [
+    "clgr-gr-full-plan-s4.json",
+    "clgr-gr-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-none-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-none-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-none-s1.json",
+    "clgr-gr-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-none-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-none-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-none-s2.json",
+    "clgr-gr-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-independent-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-independent-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-independent-s1.json",
+    "clgr-gr-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-independent-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-independent-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-independent-s2.json",
+    "clgr-gr-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-small-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-small-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-small-s1.json",
+    "clgr-gr-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-small-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-small-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-small-s2.json",
+    "clgr-gr-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-small-s3",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-small-s3"
+   ],
+   "summary": [
+    "clgr-gr-full-small-s3.json",
+    "clgr-gr-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-small-s4",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-small-s4"
+   ],
+   "summary": [
+    "clgr-gr-full-small-s4.json",
+    "clgr-gr-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-open-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-open-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-open-s1.json",
+    "clgr-gr-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-open-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-gr-full-open-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-open-s2.json",
+    "clgr-gr-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-war-s1",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-war-s1"
+   ],
+   "summary": [
+    "clgr-gr-full-war-s1.json",
+    "clgr-gr-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-gr-full-war-s2",
+   "args": [
+    "--arm",
+    "gr",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-gr-full-war-s2"
+   ],
+   "summary": [
+    "clgr-gr-full-war-s2.json",
+    "clgr-gr-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-plan-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-plan-s1"
+   ],
+   "summary": [
+    "clgr-all-full-plan-s1.json",
+    "clgr-all-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-plan-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-plan-s2"
+   ],
+   "summary": [
+    "clgr-all-full-plan-s2.json",
+    "clgr-all-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-plan-s3",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-plan-s3"
+   ],
+   "summary": [
+    "clgr-all-full-plan-s3.json",
+    "clgr-all-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-plan-s4",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-plan-s4"
+   ],
+   "summary": [
+    "clgr-all-full-plan-s4.json",
+    "clgr-all-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-none-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-none-s1"
+   ],
+   "summary": [
+    "clgr-all-full-none-s1.json",
+    "clgr-all-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-none-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-none-s2"
+   ],
+   "summary": [
+    "clgr-all-full-none-s2.json",
+    "clgr-all-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-independent-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-independent-s1"
+   ],
+   "summary": [
+    "clgr-all-full-independent-s1.json",
+    "clgr-all-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-independent-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-independent-s2"
+   ],
+   "summary": [
+    "clgr-all-full-independent-s2.json",
+    "clgr-all-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-small-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-small-s1"
+   ],
+   "summary": [
+    "clgr-all-full-small-s1.json",
+    "clgr-all-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-small-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-small-s2"
+   ],
+   "summary": [
+    "clgr-all-full-small-s2.json",
+    "clgr-all-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-small-s3",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-small-s3"
+   ],
+   "summary": [
+    "clgr-all-full-small-s3.json",
+    "clgr-all-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-small-s4",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-small-s4"
+   ],
+   "summary": [
+    "clgr-all-full-small-s4.json",
+    "clgr-all-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-open-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-open-s1"
+   ],
+   "summary": [
+    "clgr-all-full-open-s1.json",
+    "clgr-all-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-open-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "clgr-all-full-open-s2"
+   ],
+   "summary": [
+    "clgr-all-full-open-s2.json",
+    "clgr-all-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-war-s1",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-war-s1"
+   ],
+   "summary": [
+    "clgr-all-full-war-s1.json",
+    "clgr-all-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "clgr-all-full-war-s2",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "clgr-all-full-war-s2"
+   ],
+   "summary": [
+    "clgr-all-full-war-s2.json",
+    "clgr-all-full-war-s2.probe.json"
+   ],
+   "large": []
+  }
+ ]
+}
