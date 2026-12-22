@@ -1251,6 +1251,9 @@ def unit_cost(f: Facility, good: str) -> int:
 
 # island.scratch: 市場の段の前の、商社ごとの荷の仕入れ値の合計（施設の番号 → 額。FX-106）
 CARGO_OPENING = "trader_cargo_opening"
+# island.scratch: このターンに、売れ残りの処分（値下げの売りと廃棄）で出た損（施設の番号 → 額。
+# FX-106）
+CARGO_DISPOSED = "trader_cargo_disposed"
 
 
 def cargo_book(f: Facility) -> int:
@@ -1298,14 +1301,41 @@ def drop_lost_cargo(island: IslandState, config: GameConfig) -> None:
                         item["held"][1] = 0
 
 
-def cargo_changes(island: IslandState, config: GameConfig) -> dict[int, int]:
+def note_disposal(
+    island: IslandState,
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    cost: int,
+    received: int | None = None,
+) -> None:
+    """売れ残りの処分（FX-20）で出た損を覚える。GDP からは引かない分（cargo_changes。FX-106。GDP の
+    分も損益の分も切なら覚えない）。廃棄した荷（received が None）は、仕入れ値 cost の全部。売れた
+    荷は、値下げの段（trade.dispose）に入った荷だけ、受け取った額 received が cost に足りない分。
+    ふだんの売りで仕入れ値を割った分は覚えない。"""
+    if not cargo_at_cost(config):
+        return
+    if received is not None and (
+        is_planned(island) or entry(f, good).get("dispose_ref") is None or received >= cost
+    ):
+        return
+    lost = island.scratch.setdefault(CARGO_DISPOSED, {})
+    lost[f.id] = lost.get(f.id, 0) + cost - (received or 0)
+
+
+def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True) -> dict[int, int]:
     """商社ごとの、このターンの荷の仕入れ値の増減（施設の番号 → 額。FX-106）。市場の段で覚えて
-    いなければ空。"""
+    いなければ空。
+
+    disposed=False なら、売れ残りの処分で出た損（note_disposal）を引かない。GDP はこちらで数える:
+    処分の荷のその月の値打ちは、処分で受け取った額（廃棄なら 0）と見る。買った値段との差は、売れ
+    残っている間に無くなった値打ちで、その月の生産が減った分ではない。損益では、その月の損にする。"""
     opening = island.scratch.get(CARGO_OPENING)
     if opening is None:
         return {}
+    kept = {} if disposed else island.scratch.get(CARGO_DISPOSED, {})
     return {
-        f.id: cargo_book(f) - opening.get(f.id, 0)
+        f.id: cargo_book(f) - opening.get(f.id, 0) + kept.get(f.id, 0)
         for f in island.facilities
         if is_trader(config, f)
     }
@@ -1669,6 +1699,7 @@ def _write_off(
         return False
     amount = stock.take(f.stock, good, total)
     books.stock_moved(island, f.id, good, -amount)
+    note_disposal(island, config, f, good, item["held"][1])
     item.update(held=[0, 0], age=0)
     item.pop("dispose_ref", None)
     island.log.append(LogEntry("trader_written_off", {"good": good, "amount": from_milli(amount)}))

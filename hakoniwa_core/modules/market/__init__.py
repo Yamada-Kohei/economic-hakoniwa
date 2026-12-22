@@ -5716,6 +5716,7 @@ class Market(IslandStage):
                 cost = traders.sold_home(f, record.good, record.quantity)
                 received = record.amount - part(record.amount, rates.get(f.id, 0))
                 traders.cover_price_gap(island, f, record.seller, cost, received)
+                traders.note_disposal(island, ctx.config, f, record.good, cost, received)
 
     @classmethod
     def _record_shortages(

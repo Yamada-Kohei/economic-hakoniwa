@@ -3117,6 +3117,7 @@ class _Round:
             sold_item = traders.entry(sf, good)
             taken = traders.take_cost(sold_item, moved)
             traders.cover_price_gap(seller, sf, ask.entity, taken, value)
+            traders.note_disposal(seller, self.config, sf, good, taken, value)
             traders.exported(sf, good, moved, currency, money_of(price, moved))
             traders.add_volume(sf, weight(self.defs, good, moved))
             self.islands[seller.id].exports += value
