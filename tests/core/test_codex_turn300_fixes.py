@@ -102,9 +102,10 @@ def test_bond_terms_given_with_fractions_become_whole_shares(game, warmed):
 
 
 def test_bond_terms_refuse_values_that_cannot_be_shares(game, warmed):
-    """NaN・無限大と、足すと無限大になる割合は命令で断る（JSON の API は NaN と Infinity も通し、
-    割合にできずターンの処理が止まった）。大きいだけの数は割合にする。前の命令で小数の割合が入った
+    """NaN・無限大と、大きすぎる数（OV-29）は命令で断る（JSON の API は NaN と Infinity も通し、
+    割合にできずターンの処理が止まった）。限りまでの数は割合にする。前の命令で小数の割合が入った
     島は、移し替えの段で整数に直す。"""
+    from hakoniwa_core.orders import MAX_NUMBER
     from hakoniwa_core.state import ORDER_DONE, ORDER_FAILED
 
     world = copy.deepcopy(warmed)
@@ -113,11 +114,12 @@ def test_bond_terms_refuse_values_that_cannot_be_shares(game, warmed):
         {"bond_5y": float("nan")},
         {"bond_5y": float("inf")},
         {"bond_5y": 1e308, "bond_10y": 1e308},
+        {"bond_5y": 1e305, "bond_10y": 1.0},
     ):
         assert (
             order(game, world, island, "set_bond_policy", {"terms": terms}).status == ORDER_FAILED
         )
-    terms = {"bond_5y": 1e305, "bond_10y": 1.0}
+    terms = {"bond_5y": float(MAX_NUMBER), "bond_10y": 1.0}
     assert order(game, world, island, "set_bond_policy", {"terms": terms}).status == ORDER_DONE
     assert island.policy.bond_terms == {"bond_5y": BASIS}  # 0 に丸まった期間は持たない
     island.policy.bond_terms = {"bond_5y": 3333.3, "bond_10y": 6666.7}

@@ -41,7 +41,7 @@ from hakoniwa_core.modules.bonds import CUT, UNDERWRITE
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
 from hakoniwa_core.modules.population import dwelling_status, work_step_materials
 from hakoniwa_core.naming import facility_name
-from hakoniwa_core.orders import check_order
+from hakoniwa_core.orders import MAX_NUMBER, check_order
 from hakoniwa_core.state import (
     ACCOUNTING_SELF,
     ACCOUNTING_TREASURY,
@@ -1453,7 +1453,10 @@ def _plain_number(value: float) -> float:
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    """単位を直せる数か。大きすぎる数と NaN は直さずに返し、確かめ（check_order）に任せる。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return abs(value) <= MAX_NUMBER
 
 
 def _unit_value(value: Any, scale: float, is_price: bool, to_game: bool) -> Any:
