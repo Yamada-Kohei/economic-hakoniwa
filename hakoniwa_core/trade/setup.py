@@ -262,8 +262,12 @@ def entry(
     kind = config.get("trade.trader_facility")
     current = [f for f in island.facilities if f.kind == kind]
     # 倒産して差し押さえ中の商社は動いていないので、いないものとして開き直す（差し押さえ中のまま
-    # 次の商社が開かず、島の貿易が止まったまま戻らなかった。W-140）
-    if not any(f.built and not is_stopped(f) for f in current) and all(f.built for f in current):
+    # 次の商社が開かず、島の貿易が止まったまま戻らなかった。W-140）。管財人が運ぶ途中の荷を待って
+    # 畳む商社（FM-83）も仕入れないので、いないものとして数える（開き直しを待つ間に遅らせない）
+    working = [
+        f for f in current if f.built and not is_stopped(f) and not traders.awaiting_cargo(f)
+    ]
+    if not working and all(f.built for f in current):
         return _reopen(island, defs, config, turn)
     island_state(island).pop("trader_gone", None)
     limit = fac.island_limit(defs, island, kind)
@@ -271,8 +275,10 @@ def entry(
         return None
     if any(not f.built for f in current):
         return None
-    busy = [traders.volume_share(config, f) for f in traders_of(island, config)]
-    full = [len(traders.state_of(f).get("volume", [])) for f in traders_of(island, config)]
+    # 畳むのを待つ商社（FM-83）は、扱った重さの平均に入れない
+    active = [f for f in traders_of(island, config) if not traders.awaiting_cargo(f)]
+    busy = [traders.volume_share(config, f) for f in active]
+    full = [len(traders.state_of(f).get("volume", [])) for f in active]
     if not busy or min(full) < config.get("trade.entry_turns"):
         return None
     if sum(busy) / len(busy) <= config.get("trade.entry_threshold") and not _missed_pays(

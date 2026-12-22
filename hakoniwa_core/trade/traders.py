@@ -79,7 +79,15 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import Payer, books, entity_of, facility_entity, funds, owner_entity
+from hakoniwa_core.economy import (
+    SEIZED,
+    Payer,
+    books,
+    entity_of,
+    facility_entity,
+    funds,
+    owner_entity,
+)
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import (
@@ -141,6 +149,9 @@ EXPORTED = "xs"
 # modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
 IMPORT_TRY = "mt"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
+# 差し押さえの記録（f.economy[SEIZED]）: 管財人が畳むと決め、運ぶ途中の荷が着くのを待ち始めたターン
+# （FM-83。W-351。modules/firms の _foreclosures が書く。売れて差し押さえが終われば記録ごと消える）
+AWAIT_CARGO = "await_cargo"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -412,6 +423,32 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
     item.setdefault("transit", 0)
     item.setdefault("age", 0)
     return item
+
+
+def cargo_in_transit(f: Facility) -> int:
+    """商社が圏の市場で買って、まだ着いていない荷の量（財をまたいだ 1000 分の 1 単位の和）。"""
+    return sum(max(0, item.get("transit", 0)) for item in goods_of(f).values())
+
+
+def awaiting_cargo(f: Facility) -> bool:
+    """管財人が畳むと決め、運ぶ途中の荷が着くのを待っている商社か（FM-83。W-351）。新しい仕入れをせず、
+    狙う量を見直さず、商社の開き直し（FX-47）の数えでは動いている商社に入れない。"""
+    seized = f.economy.get(SEIZED)
+    return isinstance(seized, dict) and AWAIT_CARGO in seized
+
+
+def stop_buying(f: Facility) -> None:
+    """新しい仕入れを止める（FM-83）: 財ごとの輸出と輸入の狙う量、輸入の荷の持つ量（FX-66）、
+    頭打ちにする前の輸出の狙う量（W-307）を 0 にし、輸出の計画の分（PL-62）を外す。向きは変えない
+    ので、手元と着いた荷は今までのとおり、輸入の荷は島の市場で、輸出の荷は圏の市場で売る。"""
+    for item in goods_of(f).values():
+        item["x"] = 0
+        item["m"] = 0
+        if "hold" in item:
+            item["hold"] = 0
+        if UNCAPPED_X in item:
+            item[UNCAPPED_X] = 0
+        item.pop(PLAN_X, None)
 
 
 # economy.ext: 国の穀物の備蓄を輸入で積む形（W-239。FS-25。modules/market の _reserve_limit）の
@@ -1113,10 +1150,11 @@ def update_targets(
     bloc_unmet は (圏, 財) ごとの圏の買えなかった量、bloc_sellers は (圏, 財) ごとの売りに出した商社
     の数。このターンに圏で売った量（輸出）と島の市場で売った量（輸入）は、商社の
     state_of(f)["turn"]。止まっている商社（turn を渡したとき）は、扱った量の記録だけ残して狙う量は
-    見直さない（注文を出していないので、売れなかった分で狙う量を下げない。W-159）。
+    見直さない（注文を出していないので、売れなかった分で狙う量を下げない。W-159）。管財人が運ぶ途中の
+    荷を待って畳む商社（FM-83）も見直さず、狙う量は 0 のまま（足りない分を分ける商社にも数えない）。
     """
     traders = traders_of(island, config)
-    working = {f.id for f in traders_of(island, config, turn)}
+    working = {f.id for f in traders_of(island, config, turn) if not awaiting_cargo(f)}
     if not traders:
         return
     found = prospects(island, defs, config)
