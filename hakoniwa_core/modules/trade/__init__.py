@@ -2473,6 +2473,8 @@ class _Round:
         cut = to_basis(self.config.get("trade.trader_cut"))
         unit = unit_weight(self.defs, good)
         home = island.economy.prices.get(good, 0)
+        if good == self.config.get("trade.ship_good"):  # 海運業の払う一番高い値段まで（FX-110）
+            home = ships.ship_value(island, self.defs, self.config)
         e = fxrates.rate(island, currency)
         freight = ships.freight_rate(island, self.defs, self.config)
         freight_unit = freight * unit * view.get("cells", 1) // QUANTITY_SCALE

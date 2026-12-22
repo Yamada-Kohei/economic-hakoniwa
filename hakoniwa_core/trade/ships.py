@@ -103,6 +103,15 @@ def ship_value(
     return price if top is None else min(price, top)
 
 
+def stock_prices(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+    """在庫の値打ちを数える値段の表: 島の今の値段。船だけは ship_value（FX-110）。島の値段が上限まで
+    下がりきらないうちに、造船所の作った船や商社の運ぶ船が、誰も払わない値段でもうけや GDP に
+    入らないようにする。"""
+    prices, good = island.economy.prices, config.get("trade.ship_good")
+    value = ship_value(island, defs, config)
+    return prices if value == prices.get(good, 0) else {**prices, good: value}
+
+
 # --- 船団 --------------------------------------------------------------------------
 
 

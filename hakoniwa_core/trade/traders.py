@@ -419,11 +419,14 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
 RESERVE_IMPORT = "reserve_import"
 
 
-def home_price(island: IslandState, config: GameConfig, good: str) -> int:
+def home_price(island: IslandState, defs: Defs, config: GameConfig, good: str) -> int:
     """商社が輸入・輸出を決めるときに見る島の値段。国の穀物の備蓄を輸入で積む形の間は、穀物は島の
     値段と倉庫の買い足しの指値の高いほう（W-239。政府の決まった買いがあれば、輸入業者はその値段で
     仕入れる。売りのない財の島の値段は作り始める値段の中で一番低いものまでしか上がらないので、農場の
-    参入の値段が輸入の原価より安い島では、島の値段だけを見ると輸入されなかった）。"""
+    参入の値段が輸入の原価より安い島では、島の値段だけを見ると輸入されなかった）。輸送船は海運業の
+    払う一番高い値段まで（FX-110。それより高い島の値段では、輸入しても売れない）。"""
+    if good == config.get("trade.ship_good"):
+        return ships.ship_value(island, defs, config)
     home = island.economy.prices.get(good, 0)
     bid = island.economy.ext.get(RESERVE_IMPORT, 0)
     if bid and good == config.get("food_reserve.good"):
@@ -569,7 +572,7 @@ def prospects(
         export_rank: tuple[bool, int] | None = None  # 輸出の圏の選び方（荷を出した圏か, 指値）
         unit = unit_weight(defs, good)
         fee_unit = fee * unit // QUANTITY_SCALE
-        home = home_price(island, config, good)
+        home = home_price(island, defs, config, good)
         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
@@ -1151,7 +1154,7 @@ def update_targets(
             continue
         for good in tradable_goods(defs):
             p = found.get(good)
-            home = home_price(island, config, good)
+            home = home_price(island, defs, config, good)
             record = records.get(good)
             supply, left_over = home_supply(island, record)
             supply += delivered.get(good, 0)  # 引き取り契約で受け取った分（W-307）

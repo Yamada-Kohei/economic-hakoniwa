@@ -97,7 +97,7 @@ def test_reserve_imports_grain_when_no_island_seller_fills_the_refill(game, warm
     assert order.limit == bid
     assert island.economy.ext[trade_traders.RESERVE_IMPORT] == bid
     # 商社は倉庫の指値を島の値段として見て、輸入が引き合う
-    assert trade_traders.home_price(island, game.config, "grain") >= floor.import_floor
+    assert trade_traders.home_price(island, game.defs, game.config, "grain") >= floor.import_floor
     found = trade_traders.prospects(island, game.defs, game.config)["grain"]
     assert trade_traders.importable(found)
     # 一度入ったら、島の売り手に売れ残りが出るまで続ける（買い足しが埋まっても）
@@ -114,7 +114,10 @@ def test_reserve_imports_grain_when_no_island_seller_fills_the_refill(game, warm
     _, books_by_good = _reserve_orders(game, world, island)
     assert books_by_good["grain"].buys[0][0].limit == usual
     assert trade_traders.RESERVE_IMPORT not in island.economy.ext
-    assert trade_traders.home_price(island, game.config, "grain") == island.economy.prices["grain"]
+    assert (
+        trade_traders.home_price(island, game.defs, game.config, "grain")
+        == island.economy.prices["grain"]
+    )
 
 
 def test_reserve_import_bid_clears_rounding_with_another_currency(game, warmed):

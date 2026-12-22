@@ -140,7 +140,7 @@ def _cost(island: IslandState, defs: Defs, config: GameConfig, yard: Facility, t
     """造船所 yard が船 1 隻を造る費用（変動費と設備の傷み。市場で売る一番安い値段と同じ）。"""
     good = config.get("trade.ship_good")
     rate = freight_rates.facility_rates(island, defs, config).get(yard.id, 0)
-    wage = yard.economy.get("wage", 0)
+    wage = yard.economy.get("wage") or island.economy.average_wage  # 人を雇う前の造船所
     prices = island.economy.prices
     return subsidized_floor(island, defs, config, yard, good, prices, wage, rate, turn)
 
@@ -190,13 +190,18 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
     if want <= 0:
         return 0
     price = ships.ship_value(island, defs, config)
-    if price < island.economy.prices.get(config.get("trade.ship_good"), 0):
-        # 船の値段の上げ止め（FX-110）で島の値段より安く頼むときは、造る費用がその値段に収まる
-        # 造船所だけが受ける。どこも受けなければ市場で買う（輸入の船を待つ）
-        candidates = [y for y in candidates if _cost(island, defs, config, y, turn) <= price]
+    top = ships.most_to_pay(island, defs, config)
+    costs: dict[int, int] = {}
+    if top is not None:
+        # 船の値段の上げ止め（FX-110）: 海運業は上限より高くは払わず、造船所は造る費用より安くは
+        # 受けない（市場の売りと同じ）。費用が上限より高い造船所は受けず、どこも受けなければ市場で
+        # 買う（輸入の船を待つ）
+        costs = {y.id: _cost(island, defs, config, y, turn) for y in candidates}
+        candidates = [y for y in candidates if costs[y.id] <= top]
         if not candidates:
             return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
+    price = max(price, costs.get(yard.id, 0))
     payer = payer_of(defs, config, f)
     payee = entity_of(config, yard)
     deposit = config.get("trade.order_deposit")

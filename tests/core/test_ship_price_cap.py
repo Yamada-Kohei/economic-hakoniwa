@@ -13,12 +13,13 @@ from hakoniwa_core.economy import books, retail, start
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.exploration import base_resources
+from hakoniwa_core.gate import GDP_GAP
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.trade import check
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.trade import orders, reentry, shipping_of, ships, traders
+from hakoniwa_core.trade import orders, reentry, shipping_of, ships, traders, traders_of
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money
 from tests.core.test_recession_round1 import context
 from tests.core.test_ship_orders import _setup, base  # noqa: F401
@@ -169,9 +170,11 @@ def test_ships_are_ordered_at_the_limit(game, capped, base):  # noqa: F811
     assert order["price"] == top
 
 
-def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base):  # noqa: F811
-    """造る費用が上げ止めの値段より高い造船所は注文を受けず、海運業は市場で買う形（輸入の船を待つ）に
-    なる。上げ止めが効いていない間（島の値段のほうが安い）は、今までどおり注文する。"""
+@pytest.mark.parametrize("times", [None, 0.99, 1, 2])
+def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base, times):  # noqa: F811
+    """造る費用が上げ止めの値段より高い造船所は、島の値段がいくらでも（None = いつもの値段、上限の
+    すぐ下、ちょうど上限、上限の 2 倍）注文を受けず、海運業は市場で買う形（輸入の船を待つ）に
+    なる。"""
     config, defs = game.config, game.defs
     world, island, f, yard = _setup(game, base)
     island.regime["economy"] = "market"
@@ -179,28 +182,73 @@ def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base
     island.economy.prices["steel"] *= 100
     turn = world.turn + 1
     top = ships.most_to_pay(island, defs, config)
+    assert island.economy.prices[ship] < top
+    if times is not None:
+        island.economy.prices[ship] = round_money(top * times)
     assert orders._cost(island, defs, config, yard, turn) > top
-    usual = island.economy.prices[ship]
-    island.economy.prices[ship] = top * 2
     assert orders.place(island, defs, config, f, turn) == -1
     assert orders.ORDERS not in yard.economy
-    island.economy.prices[ship] = usual
-    assert usual < top
-    assert orders.place(island, defs, config, f, turn) > 0
 
 
-def test_a_ship_delivered_at_the_limit_is_no_paper_profit(game, capped, base):  # noqa: F811
-    """島の値段がまだ高いうちに、上限の値段で造船所から届いた船。値段の差は海運業のもうけに数えない
-    （届いた月に税と配当が掛からない）。造船所の側と、ほかの施設の数え方は変わらない。"""
+def test_an_order_is_never_below_the_cost_of_building(game, capped, base):  # noqa: F811
+    """造る費用が島の値段より高く上限より安い造船所は、造る費用の値段で受ける（造船所が赤字で受けない。
+    市場の売りと同じ）。費用が島の値段より安ければ、今までどおり島の値段。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    for dear in (True, False):
+        world, island, f, yard = _setup(game, base)
+        island.regime["economy"] = "market"
+        turn = world.turn + 1
+        cost = orders._cost(island, defs, config, yard, turn)
+        assert cost < ships.most_to_pay(island, defs, config)
+        market = island.economy.prices[ship] = round_money(cost * (0.8 if dear else 1.1))
+        assert orders.place(island, defs, config, f, turn) > 0
+        (order,) = yard.economy[orders.ORDERS]
+        assert order["price"] == (cost if dear else market)
+
+
+def test_a_yard_without_workers_still_counts_wages(game, capped, base):  # noqa: F811
+    """人を雇う前の造船所（賃金の記録がない）の造る費用は、島の平均賃金で数える。"""
+    config, defs = game.config, game.defs
+    world, island, f, yard = _setup(game, base)
+    turn = world.turn + 1
+    yard.economy["wage"] = island.economy.average_wage
+    usual = orders._cost(island, defs, config, yard, turn)
+    yard.economy.pop("wage")
+    assert orders._cost(island, defs, config, yard, turn) == usual
+
+
+def test_a_ship_is_worth_no_more_than_the_limit_in_the_books(game, capped, base):  # noqa: F811
+    """島の値段がまだ高いうちに、上限の値段で造船所から届いた船。値段の差は海運業のもうけにも GDP
+    にも数えない（届いた月に税と配当が掛からない）。商社が圏で買った船も、造船所の作った船も同じ。"""
     world, island, f, yard = _setup(game, base)
     config, defs = game.config, game.defs
     ship = config.get("trade.ship_good")
     island.economy.prices[ship] = 20 * ships.abroad_price(island, defs, config)
+    top = ships.most_to_pay(island, defs, config)
     orders.place(island, defs, config, f, world.turn + 1)
     (order,) = yard.economy[orders.ORDERS]
+    trader = traders_of(island, config)[0]
     books.stock_moved(island, f.id, ship, order["qty"])
+    books.stock_moved(island, trader.id, ship, 2 * order["qty"])
     booked = Accounts._book_inventory(island, context(game))
     assert booked[f.id] == money_of(order["price"], order["qty"])
+    assert booked[trader.id] == money_of(top, 2 * order["qty"])
+    values = books.inventory_changes(island, ships.stock_prices(island, defs, config))
+    assert values[f.id] == money_of(top, order["qty"])
+    others = {g: p for g, p in island.economy.prices.items() if g != ship}
+    assert {**others, ship: top} == ships.stock_prices(island, defs, config)
+
+
+def test_traders_judge_ships_by_what_shipping_pays(game, capped, traded):  # noqa: F811
+    """商社が船を輸入するか見る島の値段も、海運業の払う上限まで（つり上がった値段で売れると見て、
+    高い船を抱え込まない）。ほかの財の見方は変わらない。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    island = _island(game, traded, times=20)
+    top = ships.most_to_pay(island, defs, config)
+    assert traders.home_price(island, defs, config, ship) == top < island.economy.prices[ship]
+    assert traders.home_price(island, defs, config, "steel") == island.economy.prices["steel"]
 
 
 def test_expected_payment_and_new_ships_are_valued_at_the_limit(game, capped, traded):  # noqa: F811
@@ -243,6 +291,7 @@ def test_turns_run_with_an_inflated_price_and_the_books_balance(game, capped, tr
     def each(w):
         assert check(w) == []
         assert fxmoney.reconcile(w) == []
+        assert max(island.stats["gdp.gap"] for island in w.islands.values()) <= GDP_GAP
         for i in before:
             f = shipping_of(w.islands[i], config)
             if f is not None and ships.BID in f.economy:
