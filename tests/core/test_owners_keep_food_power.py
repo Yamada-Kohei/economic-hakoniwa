@@ -69,8 +69,8 @@ def produce(game, base, config, extra, economy="market", prepare=None):
     return island, food, ledger.money(island, owners)
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("power.owners_keep_food") is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("power.owners_keep_food") is True
 
 
 @pytest.mark.parametrize("curve", [False, True])
@@ -178,6 +178,8 @@ def test_market_records_the_owners_share_only_when_on(game, base, monkeypatch, o
     """入のときだけ、市場の段が資本家階級の食料の取り分を次のターンのために残す（切は状態を変えない）。"""
     monkeypatch.setitem(game.config.get("power"), "owners_keep_food", on)
     world = copy.deepcopy(base)
+    for island in world.islands.values():  # base は既定（入）で回した世界なので、前の分を消しておく
+        island.economy.ext.pop(OWNERS_FOOD_CAPS, None)
     run(game, world, 1)
     for island in world.islands.values():
         h = island.economy.households.get(OWNERS)

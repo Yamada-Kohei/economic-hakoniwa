@@ -146,9 +146,9 @@ def test_keep_food_leaves_other_borrowers_alone(game, warmed, monkeypatch):  # n
 # --- BK-58 の統計の数え方（3 版、2026-12-21。ネオンの見直し #9563 の 1）--------------------------
 
 
-def test_keep_food_switch_is_off_by_default(game):  # noqa: F811
+def test_keep_food_switch_is_on_by_default(game):  # noqa: F811
     loans = game.config.get("loans")
-    assert loans["pledge_keep_food"] is False
+    assert loans["pledge_keep_food"] is True
     assert loans["pledge_keep_food_turns"] == 2
 
 

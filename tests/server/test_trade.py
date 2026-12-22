@@ -169,8 +169,9 @@ def test_trade_api_for_owner(client, world):
     bloc = data["blocs"][0]
     assert bloc["is_rep"] is False and bloc["rep_inactive"] is False
     assert bloc["rate"] > 0 and bloc["applicants"] == [] and bloc["leaving"] is False
-    coal = next(g for g in bloc["goods"] if g["good"] == "coal")
-    assert {"price", "price_own", "home_price", "gap"} <= set(coal)
+    # 圏の値段の行（値段のつくのは、どこかの加盟国に買い手のいる財だけ。FX-101）
+    assert bloc["goods"] and len(bloc["goods"]) == len({g["good"] for g in bloc["goods"]})
+    assert all({"price", "price_own", "home_price", "gap"} <= set(g) for g in bloc["goods"])
     assert data["other_blocs"] == []
 
     # 2つ目の島からの申し込み: こちらは買う側で、受けられる

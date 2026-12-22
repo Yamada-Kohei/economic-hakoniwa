@@ -18,20 +18,22 @@ from tests.core.test_finance import game as game  # noqa: F401
 from tests.core.test_finance import warmed as warmed  # noqa: F401
 
 PLENTY = 10**9  # 魚のほかの食料は、どの層も取り分で頭打ちにならない量
-# 失業者の層（130 人、要る栄養 260）の使う額。食費の限りで、一番安い献立の魚を取り分より多く欲しい
-# （試験は国の大きさの倍 1 の数。tests/conftest.py）
-POOR = 5_000
+# 失業者の層の 1 人あたりの使う額。食費の限りで、一番安い献立の魚を取り分より多く欲しい（試験は国の
+# 大きさの倍 1 の数。tests/conftest.py。層の人数は回した世界しだいなので、1 人あたりで書く）
+POOR = 38
 
 
 def _fish_orders(game, world, fish: int) -> tuple[dict[str, int], dict, float]:
     """魚だけが fish（計算の単位）売りに出ているときの、層ごとの魚の買いの量、失業者の層の食料の
-    注文の記録、失業者の層の人数の割合。失業者の層の使う額は POOR にする。"""
+    注文の記録、失業者の層の人数の割合。失業者の層の使う額は 1 人あたり POOR にする。"""
     island = island_of(world, "market")
+    households = island.economy.households
+    poor = households["jobless"]["persons"] * POOR
     ctx = context(game, world, "market")
     usual = ctx.formulas["consumption"]
 
     def consumption(island, layer, config, inflation):
-        return POOR if layer == "jobless" else usual(island, layer, config, inflation)
+        return poor if layer == "jobless" else usual(island, layer, config, inflation)
 
     ctx = dataclasses.replace(ctx, formulas={**ctx.formulas, "consumption": consumption})
     island.scratch.clear()
@@ -44,19 +46,19 @@ def _fish_orders(game, world, fish: int) -> tuple[dict[str, int], dict, float]:
     for order, party in books["fish"].buys if "fish" in books else ():
         if party.kind == HOUSEHOLD:
             out[party.layer] = out.get(party.layer, 0) + order.quantity
-    households = island.economy.households
     share = households["jobless"]["persons"] / sum(h["persons"] for h in households.values())
     return out, island.scratch[FOOD_ORDERS]["jobless"], share
 
 
-def test_off_is_the_default(game):  # noqa: F811
-    assert game.config.get("household")["food_share_pass"] is False
+def test_on_is_the_default(game):  # noqa: F811
+    assert game.config.get("household")["food_share_pass"] is True
 
 
 def test_the_poorest_layer_buys_the_cheap_fish_others_left(game, warmed, monkeypatch):  # noqa: F811
     # 魚は質を足した栄養あたりの値段が一番安い。ほかの層は好みの献立で魚を少ししか頼まず取り分を
     # 残し、失業者の層は食費の限りで一番安い献立の魚を取り分より多く欲しい
     fish = 20_000
+    monkeypatch.setitem(game.config.get("household"), "food_share_pass", False)
     off, fed_off, share = _fish_orders(game, copy.deepcopy(warmed), fish)
     monkeypatch.setitem(game.config.get("household"), "food_share_pass", True)
     on, fed_on, _ = _fish_orders(game, copy.deepcopy(warmed), fish)
@@ -74,6 +76,7 @@ def test_nothing_moves_when_every_layer_uses_its_share(game, warmed, monkeypatch
     # 魚がほんの少ししか売りに出ていないと、どの層も取り分まで頼み、回す余りがない（品不足のときに
     # 取り分の減る層はない）
     fish = 2_000
+    monkeypatch.setitem(game.config.get("household"), "food_share_pass", False)
     off, _, _ = _fish_orders(game, copy.deepcopy(warmed), fish)
     monkeypatch.setitem(game.config.get("household"), "food_share_pass", True)
     on, _, _ = _fish_orders(game, copy.deepcopy(warmed), fish)

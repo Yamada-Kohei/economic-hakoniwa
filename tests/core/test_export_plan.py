@@ -310,9 +310,10 @@ def test_positive_export_cap_limits_the_export_plan_and_its_goal(game, base):
     )
     assert 0 < goals[good] <= cap
     # 名指ししない財（ほかの財は名指しの 0 で候補から外し、扱える重さを取り合わせない。圏の値段の
-    # 履歴は消して、値下がりでは外さない）
+    # 履歴と国内の行列は消して、値下がりや、行列のある財の原料であることでは外さない）
     state["named"] = {g: 0 for g in found if g != good}
     blocs.find(world, found[good].export_bloc).get("history", {}).pop(good, None)
+    planning.state_of(island)["queues"] = {}
     key = (found[good].export_bloc, good)
     goals, _ = export_plan._choose(
         world,
