@@ -47,6 +47,7 @@ from hakoniwa_core.trade import (
     orders,
     shipping_of,
     ships,
+    traders,
     traders_of,
     weight,
     world_state,
@@ -55,7 +56,7 @@ from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
-from hakoniwa_core.units import QUANTITY_SCALE, money_of
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, to_basis
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
 from tests.core.test_trade import _blockade, _context, game, run, traded  # noqa: F401
 from tests.core.test_trade_charter import _empty, _round
@@ -599,12 +600,16 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
 ):
     """間に圏の市場が開いても、船を待つ契約に取り分けた積む港の枠と外貨は残る。圏の荷が使うのは港の枠の
     残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。"""
-    left = 10_000  # 契約の代金と運賃の見込みを引いた、買い手の外貨の残り
-    market = {}
-    for signed in (False, True):
+
+    def bloc_market(signed, left, only=None):
+        """圏の市場で使った売り手の港の枠と買い手の外貨、買い手が買った財と額、契約。left は、契約の
+        代金と運賃の見込みを引いた外貨の残り。only なら、商社の扱う財をそれだけにする。"""
         world = copy.deepcopy(traded[0])
         for trader in traders_of(world.islands[2], game.config):
             trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+            goods = traders.goods_of(trader)
+            for good in [g for g in goods if only and g != only]:
+                del goods[good]
         c = _deal(game, world, 3, 2, units)
         for i in (2, 3):
             _empty(game, world, i)
@@ -618,11 +623,25 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
         loaded = r.islands[3].port_used
         r._blocs()
         spent = need + left - fxmoney.holding(world.islands[2], ledger.GOV, 1)
-        market[signed] = {"port": r.islands[3].port_used - loaded, "fx": spent}
+        used = {"port": r.islands[3].port_used - loaded, "fx": spent}
+        bought = {
+            s["good"]: sum(money_of(price, qty) for price, qty in s["batches"])
+            for s in world_state(world)["shipments"]
+            if (s["kind"], s["to"], s["loaded"]) == ("bloc", 2, r.turn)
+        }
         r.carriage.finish()
+        return used, bought, c
+
+    # 商社の扱う財は、売りのある物 1 つにする（外貨は儲けの大きい財から割り振るので、売りのない財が
+    # あると何も買わない。圏へ売る荷があると、代金が同じ国庫に入って、使った額が見えない）
+    _, bought, _ = bloc_market(False, 10**9)
+    good = max(bought, key=bought.get)
+    left = 5_000
+    free, _, _ = bloc_market(False, left, good)
+    kept, _, c = bloc_market(True, left, good)
     # 売り手の港は 1 ターンに 100 トンまで（圏の荷の重さは、財ごとに 0.001 トンまで切り上がる）
     room = {"port": (100 - units) * MILLI + 10, "fx": left}[scarce]
-    assert 0 < market[True][scarce] <= room < market[False][scarce]
+    assert 0 < kept[scarce] <= room < free[scarce]
     assert (c["delivered"], c["short"]) == (units * MILLI, 0)
 
 
@@ -684,8 +703,8 @@ def test_what_stopped_the_cargo_is_told_apart(game, traded, carriage_on, why):  
 
 
 def _with_margin(game, freight):  # noqa: F811
-    """運賃の見込みに足す余裕（値段が 1 ターンに動ける幅）を足した額。"""
-    return freight + round(freight * game.config.get("market.band"))
+    """運賃の見込みに足す余裕（値段が 1 ターンに動ける幅、端数は切り捨て）を足した額。"""
+    return freight + part(freight, to_basis(game.config.get("market.band")))
 
 
 def test_a_steady_contract_is_not_short_while_the_freight_rises(game, traded, carriage_on):  # noqa: F811

@@ -411,7 +411,9 @@ def test_the_buyer_hears_that_the_sellers_ship_was_turned_back(  # noqa: F811
     ]
     world_state(world)["shipments"] = ours
     [s] = ours
-    s["arrive"] = world.turn + 1  # 買い手の港の前
+    # 荷を積んで戻り、買い手の港の前まで来たところ（封鎖の艦と同じ区画）
+    s["loaded"], s["arrive"] = world.turn + 1 - 2 * s["oneway"], world.turn + 1
+    assert naval.position(world, s, world.turn + 1) == (cell(world, BUYER), True)
     _round(game, world)._intercept()
     assert s["arrive"] == world.turn + 2 and s["delay"] == 1
     entry = world.islands[BUYER].log[-1]
