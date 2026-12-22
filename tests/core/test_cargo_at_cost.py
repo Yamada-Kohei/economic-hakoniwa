@@ -131,6 +131,11 @@ class Scene:
         items = books.facility_items(self.buyer).get(self.trader.id, {})
         return items.get(books.FREIGHT, 0) + items.get(books.TARIFF, 0)
 
+    def paid(self) -> int:
+        """この月に、買い手の商社が荷のために払った額の全部（代金・運賃・使用料・関税）。"""
+        items = books.facility_items(self.buyer).get(self.trader.id, {})
+        return items.get(books.PURCHASES, 0) + self.costs()
+
     def sell_home(self, good: str, qty: int, price: int) -> int:
         """島の市場で海運業に売る（市場の段と同じ記録だけを付ける）。売った分の仕入れ値を返す。"""
         amount = money_of(price, qty)
@@ -360,10 +365,10 @@ def test_costs_of_landed_cargo_do_not_leak_into_the_lost_cargo(
     assert change() == scene.costs() > 0
 
 
-def test_cargo_record_wiped_by_a_restart_is_worth_nothing(game, traded, switches, monkeypatch):  # noqa: F811
+def test_costs_of_cargo_without_a_record_are_spent_when_paid(game, traded, switches, monkeypatch):  # noqa: F811
     """荷を待つ決まり（FM-83）が切のとき、止まった差し押さえの商社を国が買い取ると荷の記録が消える。
-    その後に着いた便の使用料と関税だけが、量のない荷の仕入れ値として残り続けない（ネオンの見直し
-    #9717）。"""
+    その後に着いた便の使用料と関税は、払った月の費用で終わる。量のない荷の仕入れ値として残り、次に
+    同じ品を買った月に在庫の増えとして戻ることはない（ネオンの見直し #9717・#9729）。"""
     switches(True, True)
     monkeypatch.setitem(game.config.raw["firms"], "receiver_awaits_cargo", False)
     scene = Scene(game, traded[0])
@@ -375,8 +380,39 @@ def test_cargo_record_wiped_by_a_restart_is_worth_nothing(game, traded, switches
     scene.open()
     scene.unload(shipment)
     assert scene.costs() > 0
-    assert traders.entry(scene.trader, CARGO)["held"] == [0, scene.costs()]
+    assert traders.entry(scene.trader, CARGO)["held"] == [0, 0]
     assert traders.cargo_changes(scene.buyer, game.config)[scene.trader.id] == 0
+
+    scene.open()
+    scene.buy(CARGO, 10 * ONE, 1_000_000)
+    assert traders.cargo_changes(scene.buyer, game.config)[scene.trader.id] == scene.paid()
+
+
+def test_costs_left_without_cargo_are_cleared(game, traded, switches):  # noqa: F811
+    """量のない荷に残った額は、次に買った荷の仕入れ値に混ざる前に消す（#9729）: 切の間に残った世界を
+    途中で入にした月は市場の段の初めに（島の市場での仕入れは、荷下ろしより前にある）、引き取り契約の
+    荷を同じ月の市場で売り切って代金だけが後から付いた月は荷下ろしの前に。"""
+    scene = Scene(game, traded[0])
+    held = traders.entry(scene.trader, CARGO)["held"]
+
+    def change():
+        return traders.cargo_changes(scene.buyer, game.config)[scene.trader.id]
+
+    held[:] = [0, 22_330]
+    switches(True, True)
+    scene.open()
+    traders.bought_home(scene.trader, CARGO, ONE, 5_000)
+    stock.add(scene.trader.stock, CARGO, ONE, scene.world.turn, game.defs.goods)
+    assert held == [ONE, 5_000]
+    assert change() == 5_000
+
+    sold = stock.take(scene.trader.stock, CARGO, ONE)
+    assert traders.sold_home(scene.trader, CARGO, sold) == 5_000
+    scene.open()
+    held[:] = [0, 5_000]
+    scene.unload()
+    assert held == [0, 0]
+    assert change() == 0
 
 
 def test_stopped_and_seized_traders_are_counted_too(game, traded, switches):  # noqa: F811
