@@ -1351,13 +1351,13 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
 def _ship_of(
     s: dict[str, Any], island_id: int, islands: dict[int, dict[str, Any]]
 ) -> tuple[int | None, str]:
-    """荷 s を運ぶ、ほかの国から借りた船の国の番号と名前（貸した船の行と自分の船の荷は空）。契約の荷
-    を売る国の船でも運ぶ世界（SH-02）では、買う国の船とは限らないので、自国と相手の国の船も名前を出
-    す。"""
+    """荷 s を運ぶ、ほかの国から借りた船の国の番号と名前（貸した船の行と自分の船の荷は空）。契約と援
+    助の荷は、売る国の船でも運ぶ世界（SH-02）では買う国の船とは限らないので、自国と相手の国の船も名
+    前を出す（圏の荷を手配するのは、いつも買う国）。"""
     carrier = s.get("carrier", s["to"])
     if s.get("foreign"):
         return None, gettext("外国")  # 外国の船（FX-88）
-    if carriage.on() and island_id in (s["from"], s["to"]):
+    if carriage.on() and s["kind"] != "bloc" and island_id in (s["from"], s["to"]):
         if carrier == island_id:
             return None, gettext("自国")
         return carrier, _name(islands, carrier)
