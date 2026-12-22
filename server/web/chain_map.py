@@ -13,6 +13,7 @@ from typing import Any
 from django.utils.translation import gettext
 
 from hakoniwa_core.defs.kinds import AUTOMATES
+from hakoniwa_core.economy import producer_services
 from server.game import get_game
 from server.web import display
 
@@ -45,7 +46,15 @@ COLUMNS = [
         "copper",
     ],
     ["consumer_goods", "machinery", "ammunition"],
-    ["retail", "services", "auto_parts", "transport_ship", "electronics", "weapons"],
+    [
+        "retail",
+        "services",
+        "business_services",
+        "auto_parts",
+        "transport_ship",
+        "electronics",
+        "weapons",
+    ],
     [
         "automobile",
         "military_vehicle",
@@ -154,6 +163,19 @@ def chain_data() -> dict[str, Any]:
             sorted(move),
         ),
         ("school", gettext("学校・大学"), gettext("教材"), sorted(school)),
+        # 企業向けサービス（設計書 17。切り替えが入の世界だけ）
+        *(
+            [
+                (
+                    "upkeep",
+                    gettext("設備の保守"),
+                    gettext("設備を持つ施設が、傷みを減らすために頼む"),
+                    [producer_services.good_of(config)],
+                )
+            ]
+            if producer_services.enabled(config)
+            else []
+        ),
         ("army", gettext("国（軍）"), gettext("兵器は国だけが買う"), arms),
     ]
     return {

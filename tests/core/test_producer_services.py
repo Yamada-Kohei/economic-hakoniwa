@@ -509,8 +509,12 @@ def test_a_short_public_works_budget_is_shared_the_same_way(game, world, monkeyp
     _, buys = upkeep_orders(game, world, island, hours=10**7)
     assert {p.facility.id for _, p in buys} == set(group)  # 同じ順の施設が、みな半分ずつ
     assert sum(p.reserved for _, p in buys) <= money
+    unpaid = island.scratch[ps.BOUGHT]
     for order, p in buys:
-        assert order.quantity == pytest.approx(group[p.facility.id][0] / 2, rel=0.05, abs=2)
+        whole = group[p.facility.id][0]
+        assert order.quantity == pytest.approx(whole / 2, rel=0.05, abs=2)
+        # 買えなかったわけ: 残りはお金が足りなかった分（後の段の分も足されている）
+        assert unpaid[p.facility.id]["unpaid"] >= whole - order.quantity > 0
 
 
 def test_the_order_of_sharing(game):
@@ -565,23 +569,38 @@ def test_fees_are_purchases_and_the_state_covers_its_own(game, world):
 
 def test_each_facility_keeps_what_it_needed_asked_and_got(game, world):
     island = island_of(world, "market")
-    for f in equipped(game, island, OWNER_STATE):
-        note = f.economy.get(ps.UPKEEP)
-        if note is None:
-            continue
-        assert note["need"] >= note["asked"] >= note["hours"] >= 0
-        effect = ps.upkeep_effect(game.config, note["hours"], note["need"])
-        assert note["share"] == round(effect * fac.FULL)
-        assert len(f.economy[ps.LEVELS]) <= TURNS_PER_YEAR
+    noted = 0
+    for owner in (OWNER_STATE, OWNER_PRIVATE):
+        for f in equipped(game, island, owner):
+            note = f.economy.get(ps.UPKEEP)
+            if note is None:
+                continue
+            noted += 1
+            assert note["need"] >= note["asked"] >= note["hours"] + note["unpaid"]
+            assert min(note.values()) >= 0
+            effect = ps.upkeep_effect(game.config, note["hours"], note["need"])
+            assert note["share"] == round(effect * fac.FULL)
+            assert len(f.economy[ps.LEVELS]) <= TURNS_PER_YEAR
+    assert noted > 5
+    stats = island.stats
+    avoided = stats["upkeep.spared"] / (stats["equipment.wear"] + stats["upkeep.spared"])
+    assert stats["upkeep.share"] == pytest.approx(avoided, abs=1e-4) and avoided > 0
 
 
 def test_unsold_months_are_not_spoiled_goods(game, world, monkeypatch):
     """売れ残った人月は、傷んだ品でなく、使われなかった分として記録する。"""
     island = island_of(world, "market")
-    monkeypatch.setattr(equipment, "worthwhile", lambda *a: False)  # 民営はどこも頼まない
+    monkeypatch.setattr(Market, "_upkeep_requests", lambda *a, **k: [])  # だれも頼まない
+    before = {f.id: f.economy["ask"][GOOD] for f in offices(island)}
     run(game, world, 1)
-    assert island.stats["producer_services.unused"] > 0
+    stats = island.stats
+    assert stats["producer_services.unused"] > 0
     assert not [e for e in island.log if e.args.get("good") == GOOD]
+    # 買わなかった月も、統計は 0 で残る（グラフが途切れない）
+    assert [stats[f"upkeep.{k}"] for k in ("hours", "paid", "spared", "share")] == [0, 0, 0, 0]
+    # 売れ残っても定価は下げない（賃金が動いた分だけ動く）
+    for f in offices(island):
+        assert f.economy["ask"][GOOD] == pytest.approx(before[f.id], rel=0.03)
 
 
 def test_going_without_is_not_a_shortage(game, world):

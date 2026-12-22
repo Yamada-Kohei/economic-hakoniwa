@@ -177,7 +177,13 @@ export class TilePanel {
     }
     if (t.zone === "no_development") rows.push(["開発", "禁止区域（町が形成されません）"]);
     if (t.zone === "industrial") rows.push(["区域", "工業団地（民営の工場が採算を見て建ちます）"]);
-    if (t.zone === "office") rows.push(["区域", "オフィス街（銀行・商社・証券取引所が建ちます）"]);
+    if (t.zone === "office") {
+      // 企業向けサービスの事業所（設計書 17）は、切り替えが入の世界の定義にだけある
+      const office = this.defs.facilities?.service_office;
+      rows.push(["区域", office
+        ? interpolate(gettext("オフィス街（銀行・商社・証券取引所・%(office)sが建ちます）"), { office: office.name }, true)
+        : "オフィス街（銀行・商社・証券取引所が建ちます）"]);
+    }
     if (t.zone === "commercial") rows.push(["区域", "商業地（企業が採算を見て百貨店を建てます）"]);
     if (t.capital_buildings?.length) rows.push(["首都の建物", t.capital_buildings.join("・")]);
     const title = t.capital ? `首都 ${t.capital_name || ""}（${t.x}, ${t.y}）` : `(${t.x}, ${t.y})`;
@@ -238,6 +244,9 @@ export class TilePanel {
         const pct = f.equipment * 100;
         rows.push(["設備", `${pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
       }
+      // 企業向けサービス（設計書 17）: 買った設備の保守と、事業所の売れ行き（持ち主だけ。文は施設のページと同じ）
+      if (f.upkeep) rows.push([gettext("設備の保守"), f.upkeep.text]);
+      if (f.office) rows.push([gettext("サービスの売れ行き"), f.office.text]);
       if (f.wage != null) rows.push(["賃金（1人1ターン）", f.wage.toLocaleString()]);
       // 土木業者（W-270）: 受けた工事・届けた工事・全力（直営の作業員の人数に直した単位）と単価
       if (f.contract) {

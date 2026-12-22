@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import producer_services
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
@@ -46,6 +47,7 @@ from server.web import (
     news as news_views,
 )
 from server.web import politics as politics_views
+from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.world.models import Facility, Island, World
 from server.world.services import grid_size
@@ -267,6 +269,12 @@ FACILITY_STATS = [
     "firms.abandoned",
     "services.workers",
     "services.sales",
+    # 企業向けサービス（設計書 17。切り替えが切の世界には統計が無いので出ない）
+    "upkeep.hours",
+    "upkeep.paid",
+    "upkeep.spared",
+    "upkeep.share",
+    "producer_services.unused",
 ]
 
 
@@ -280,6 +288,7 @@ def facilities_page(request, island_id: int):
     context["fuel_reserves"] = display.fuel_reserves(island) if context["mine"] else []
     if context["mine"]:
         context["table"] = reports.facility_rows(island, context["currency"])
+        context["upkeep"] = upkeep_view.island_info(stats, context["currency"])
     else:
         context["note"] = gettext("他国の島のため、国全体の統計と企業の一覧だけを表示しています。")
         context["firms"] = reports.firm_rows(
@@ -1011,6 +1020,18 @@ def _stocks_help(config) -> dict | None:
     }
 
 
+def _upkeep_help(config) -> dict | None:
+    """手引きの「設備の保守（企業向けサービス）」に出す数（設計書 17。切の世界は None で、節を
+    出さない）。"""
+    if not producer_services.enabled(config):
+        return None
+    spec = producer_services.settings(config)
+    return {
+        "saving": f"{spec['upkeep']['saving'] * 100:g}",
+        "markup": f"{spec['markup'] * 100:g}",
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -1064,6 +1085,8 @@ def _help_context() -> dict:
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
+        # 企業向けサービス（設計書 17。入の世界だけ節を出す）
+        "upkeep_help": _upkeep_help(game.config),
         # 国債の債務不履行の罰
         "default_premium": f"{game.config.get('bonds.default_premium') * 100:g}",
         "default_decay": game.config.get("bonds.default_decay_turns"),

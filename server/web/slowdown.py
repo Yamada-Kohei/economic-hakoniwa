@@ -33,10 +33,11 @@ from django.utils.translation import gettext, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics, stops
-from hakoniwa_core.economy import is_self_supporting, is_stopped
+from hakoniwa_core.economy import is_self_supporting, is_stopped, producer_services
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
+from hakoniwa_core.trade import contract_goods
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
 from server.web import display
@@ -378,10 +379,11 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
     defs = get_game().defs
     recipes = defs.facilities.get(f.kind, {}).get("recipes", {})
     bought = facts.imports.get(good, {}) if good else {}
+    impossible = _impossible(good) if good else set()
     notes: list[str] = []
     picked: list[str] = []
     for kind in kinds[:2]:
-        if kind in NOTES:
+        if kind in NOTES and kind not in impossible:
             notes.append(gettext(NOTES[kind]))
         if kind == "imports" and bought.get("merchant", [0])[0] > 0:
             notes.append(gettext(NOTES["merchant"]))
@@ -390,13 +392,28 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
                 continue
             if action == "recipe" and (f.owner != OWNER_STATE or len(recipes) < 2):
                 continue
-            if action not in picked:
+            if action not in picked and action not in impossible:
                 picked.append(action)
     name = defs.name("goods", good, display.defs_lang(defs)) if good else ""
     steps = "、".join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
     return "".join(dict.fromkeys(notes)) + (
         gettext("{steps}ことができます。").format(steps=steps) if steps else ""
     )
+
+
+def _impossible(good: str) -> set[str]:
+    """財 good ではできない手と、当てはまらない一言。ためておけない財（店のサービスなど）は国の
+    倉庫が買わず、島の外へ運べない財は輸出できない。定価の財（企業向けサービス。設計書 17
+    PS-06）は、売れ残っても値段を下げない。"""
+    game = get_game()
+    out = set()
+    if game.defs.goods[good].get("shelf_life") == 0:
+        out.add("warehouse")
+    if good not in contract_goods(game.defs):
+        out.add("export")
+    if good == producer_services.good_of(game.config):
+        out.add("priced_out")
+    return out
 
 
 def _qty(good: str, milli: float) -> str:

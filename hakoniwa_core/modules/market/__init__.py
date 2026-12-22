@@ -2685,8 +2685,7 @@ class Market(IslandStage):
         found = []
         for f in sorted(island.facilities, key=lambda f: f.id):
             if (
-                producer_services.is_office(config, f.kind)
-                or not equipment.has_equipment(defs, config, f)
+                not producer_services.has_upkeep(defs, config, f)
                 or is_stopped(f)
                 or is_seized(f)
                 or fac.is_halted(f, ctx.turn)
@@ -2702,6 +2701,7 @@ class Market(IslandStage):
             table[f.id] = {
                 "need": sum(qty for qty, _ in steps),
                 "asked": sum(qty for qty, limit in steps if limit >= price),
+                "unpaid": 0,
                 "hours": 0,
                 "paid": 0,
             }
@@ -2763,6 +2763,7 @@ class Market(IslandStage):
         )
         for k, (order, f, _, limit) in state.items():
             qty = room[k] if money[k] >= cost[k] else min(room[k], qty_for(money[k], limit))
+            producer_services.note_unpaid(island, f, room[k] - qty)
             if qty > 0:
                 place(order, f, payer, qty, limit)
         for order, f, want, limit in requests:
@@ -2770,10 +2771,11 @@ class Market(IslandStage):
                 continue
             payer = payer_of(defs, config, f)
             keep = next_payments(island, defs, config, f)
-            qty = self._room(island, offered, claimed, payer, good, want)
-            need = gross_cost(limit, qty, 0, 0) + keep
+            room_left = self._room(island, offered, claimed, payer, good, want)
+            need = gross_cost(limit, room_left, 0, 0) + keep
             companies.draw(island, f, need - funds.available(island, payer))
-            qty = min(qty, qty_for(max(0, funds.available(island, payer) - keep), limit))
+            qty = min(room_left, qty_for(max(0, funds.available(island, payer) - keep), limit))
+            producer_services.note_unpaid(island, f, room_left - qty)
             if qty > 0:
                 place(order, f, payer, qty, limit)
 
@@ -6931,6 +6933,7 @@ class Market(IslandStage):
         width = to_basis(ctx.config.get("market.band"))
         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
         unplaced = island.scratch.get("unplaced", {})  # 売りに出ている量を超えて注文しなかった量
+        onsite = producer_services.good_of(ctx.config)
         previous = (
             {
                 f.id: f.economy.pop(ASK_MARKDOWN)
@@ -7015,6 +7018,8 @@ class Market(IslandStage):
                 f = island.facility(fid)
                 assert f is not None
                 f.economy.setdefault("sales", {})[good] = entry
+                if good == onsite:
+                    continue  # 定価は費用だけで決まり、売れ行きで見直さない（設計書 17 PS-06）
                 if absorb:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
                     done = max(done, offered - priced_out)
                 asks = f.economy.setdefault("ask", {})

@@ -39,7 +39,8 @@ from hakoniwa_core.state import ACCOUNTING_SELF, Facility, IslandState
 from hakoniwa_core.units import QUANTITY_SCALE, round_money
 
 # island.scratch: 施設の番号 → このターンの保守。need（全部の手間）・asked（料金に見合う段の手間）・
-# hours（買えた手間。どれも 1000 分の 1 人月）・paid（払った料金）
+# unpaid（事業所に空きはあったのに、お金が足りず頼めなかった手間）・hours（買えた手間）・paid
+# （払った料金）。手間はどれも 1000 分の 1 人月
 BOUGHT = "upkeep_bought"
 # 施設の economy: 上の数に、share（減った傷みの割合。1000 分の 1）と spared（防いだ傷みの値打ち）を
 # 足したもの（画面と AI の道具が読む）
@@ -130,6 +131,11 @@ def note_level(config: GameConfig, f: Facility) -> None:
     f.economy[LEVELS] = [*f.economy.get(LEVELS, []), equipment.level(config, f)][-YEAR:]
 
 
+def has_upkeep(defs: Defs, config: GameConfig, f: Facility) -> bool:
+    """保守の要る施設か（傷む設備を持つ施設。保守を売る事業所は除く）。"""
+    return not is_office(config, f.kind) and equipment.has_equipment(defs, config, f)
+
+
 def repair_share(defs: Defs, config: GameConfig, f: Facility, good: str) -> float:
     """今月の傷みを 1 減らすと浮く直し代の、今の値打ちの割合（0〜1）。
 
@@ -201,6 +207,11 @@ def upkeep_effect(config: GameConfig, bought: int, need: int) -> float:
     return rules["saving"] * done / len(weights)
 
 
+def note_unpaid(island: IslandState, f: Facility, qty: int) -> None:
+    """施設 f が、お金が足りず頼めなかった手間 qty を残す（画面に出す、買えなかったわけ）。"""
+    island.scratch[BOUGHT][f.id]["unpaid"] += qty
+
+
 def record(island: IslandState, f: Facility, qty: int, amount: int) -> None:
     """施設 f が保守を qty 買い、amount 払った。"""
     entry = island.scratch[BOUGHT][f.id]
@@ -212,6 +223,19 @@ def care(island: IslandState, config: GameConfig, f: Facility) -> float:
     """このターンに施設 f が買った保守で防げる傷みの割合。"""
     entry = island.scratch.get(BOUGHT, {}).get(f.id)
     return 0.0 if entry is None else upkeep_effect(config, entry["hours"], entry["need"])
+
+
+def close_turn(island: IslandState, config: GameConfig, worn: int, spared: int) -> None:
+    """島の統計: 設備の保守で防いだ傷みの値打ち spared と、保守がなければ傷んだ分（傷んだ分 worn に
+    防いだ分を足したもの）に対する割合。買った手間と料金（市場の段で足す）は、買わなかった月も 0 で
+    残す。切なら何もしない。"""
+    if not enabled(config):
+        return
+    stats = island.stats
+    stats["upkeep.spared"] = spared
+    stats["upkeep.share"] = round(spared / (worn + spared), 4) if spared > 0 else 0
+    for name in ("upkeep.hours", "upkeep.paid", "producer_services.unused"):
+        stats.setdefault(name, 0)
 
 
 def note_result(island: IslandState, f: Facility, share: float, spared: int) -> None:

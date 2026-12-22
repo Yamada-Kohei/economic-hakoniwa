@@ -28,6 +28,7 @@ from hakoniwa_core.economy import (
     debt,
     entity_of,
     is_public_service,
+    producer_services,
     services,
 )
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
@@ -152,6 +153,20 @@ _EXTRA_STATS = [
     ("equipment.wear", gettext_lazy("施設の設備の傷み（1ターンの値打ちの減り）"), "money"),
     ("equipment.condition", gettext_lazy("施設の設備の平均の残り"), "%"),
     ("equipment.repair", gettext_lazy("施設の設備の直しに使った額（1ターン）"), "money"),
+    # 企業向けサービス（設計書 17）
+    (
+        "upkeep.hours",
+        gettext_lazy("施設が設備の保守に買った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
+    ("upkeep.paid", gettext_lazy("施設が設備の保守に払った料金（1ターン）"), "money"),
+    ("upkeep.spared", gettext_lazy("設備の保守で防いだ傷み（1ターンの値打ち）"), "money"),
+    ("upkeep.share", gettext_lazy("設備の保守で防いだ傷みの割合"), "%"),
+    (
+        "producer_services.unused",
+        gettext_lazy("売れ残った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
     (
         "warehouse.to_state",
         gettext_lazy("国の倉庫から国営の施設に渡した原料の額（1ターン）"),
@@ -1216,6 +1231,9 @@ def market_table(
             (now if r.turn == turn else before)[r.good] = r
     traded = last_trades(island)
     standing = display.warehouse_standing(island) if mine else {}
+    # 企業向けサービスは買えなくても施設は今までどおり動くので、足りない財に数えず（設計書 17
+    # PS-11）、代わりにそのわけを添える。買えなかった分は、買い注文と売買量の差で分かる
+    optional = producer_services.good_of(get_game().config)
     rows = []
     for good in display.goods_in_order(defs):
         record = now.get(good)
@@ -1254,8 +1272,14 @@ def market_table(
                 volume=display.amount(record.volume, good),
                 demand=display.amount(record.demand, good),
                 supply=display.amount(record.supply, good),
-                unmet=display.amount(max(0, record.demand - record.volume), good),
             )
+            if good != optional:
+                row["unmet"] = display.amount(max(0, record.demand - record.volume), good)
+            else:
+                row["note"] = gettext(
+                    "設備を持つ施設が、傷みを減らす保守に買います。買えなくても施設は今までどおり"
+                    "動くので、足りない財には数えません。ためておけず、島の外へも出せません。"
+                )
             previous = before.get(good)
             if previous is not None and previous.price:
                 change = round((record.price / previous.price - 1) * 100, 1)
@@ -1670,6 +1694,7 @@ SECTOR_NAMES = {
     "services": gettext_lazy("商業・サービス業"),
     "shop": gettext_lazy("商業・サービス業"),
     "department_store": gettext_lazy("商業・サービス業"),
+    "service_office": gettext_lazy("商業・サービス業"),
 }
 
 

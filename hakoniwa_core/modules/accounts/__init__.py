@@ -147,8 +147,7 @@ class Accounts(IslandStage):
                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
             rows.append((f, items))
         island.stats["equipment.wear"] = worn_total
-        if producer_services.enabled(config):
-            island.stats["upkeep.spared"] = spared_total
+        producer_services.close_turn(island, config, worn_total, spared_total)
         if discarded is not None:
             recycling.discard(island, config, discarded)
             recycling.close_turn(island, config)
