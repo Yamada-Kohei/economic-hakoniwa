@@ -85,12 +85,13 @@ def turns(game, world, island, n):
         traders.update_targets(island, game.defs, game.config, {}, {}, world.turn + i)
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("trade.reexport_unsold_imports") is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("trade.reexport_unsold_imports") is True
 
 
 def test_switched_off_the_stock_waits_on_the_island(game, base, monkeypatch):
     """切なら前のまま: 島に買い手がいなくても輸出し直す荷にせず、数えもしない（状態を書かない）。"""
+    monkeypatch.setitem(game.config.get("trade"), "reexport_unsold_imports", False)
     world = copy.deepcopy(base)
     island, f, item = unsold(world, game, monkeypatch)
     turns(game, world, island, 5)

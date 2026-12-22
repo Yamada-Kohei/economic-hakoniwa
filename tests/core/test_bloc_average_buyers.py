@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from hakoniwa_core import stock
+from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.market import GROUP_HOUSEHOLD, GROUP_PRIVATE, GROUP_TRADER
 from hakoniwa_core.modules.trade import MARKET_WHY, WHY_BUYERS, WHY_MONEY, check, market_buyers
@@ -22,10 +23,18 @@ from hakoniwa_core.trade import blocs, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS
 from tests.core.test_trade import _context, run
-from tests.core.test_trade import game as game  # noqa: F401
 from tests.core.test_trade import traded as traded  # noqa: F401
 
 SWITCH = "bloc_average_buyers"
+
+
+@pytest.fixture(scope="module")
+def game():
+    """切り替えを切にした設定で世界を回す（買い手のいない財にも圏の値段がついた世界から始めて、入にした
+    ときの違いを見る。2026-12-22 から既定は入）。"""
+    game = load_game()
+    game.config.raw["trade"][SWITCH] = False
+    return game
 
 
 @pytest.fixture
@@ -57,8 +66,8 @@ def _nobody_wants(world, bloc):
     ]
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get(f"trade.{SWITCH}") is False
+def test_switch_is_on_by_default():
+    assert load_game().config.get(f"trade.{SWITCH}") is True
 
 
 def test_market_buyers_counts_orders_and_waiting_buyers_but_not_traders_alone():
