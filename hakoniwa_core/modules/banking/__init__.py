@@ -285,7 +285,8 @@ class Banking(IslandStage):
                     repaying: dict[str, int] = {}
                     for loan, _, principal in rows:
                         repaying[loan.lender] = repaying.get(loan.lender, 0) + principal
-                    short = self._borrow(island, ctx, f, short, lent, planned, repaying)
+                    rolled = sum(p for x, _, p in rows if x.purpose == banks.WORKING)
+                    short = self._borrow(island, ctx, f, short, lent, planned, repaying, rolled)
                 if short > 0 and owner_entity(f) == ledger.GOV:
                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
@@ -589,10 +590,11 @@ class Banking(IslandStage):
         lent: dict[str, list[int]],
         planned: bool,
         repaying: dict[str, int] | None = None,
+        rolled: int = 0,
     ) -> int:
         """金利の低い銀行から順に借りる。1つの銀行から借りられるのは、自己資本比率の規制と、民営施設
-        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金）。借りきれなかった
-        額を返す（審査に通らなければ amount）。"""
+        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金、rolled はそのうち
+        運転資金の分）。借りきれなかった額を返す（審査に通らなければ amount）。"""
         entity = facility_entity(f.id)
         rate_of = ctx.formula("loan_rate")
         offers = []
@@ -607,7 +609,7 @@ class Banking(IslandStage):
             return amount
         rest = 0  # 担保の外で断った分（BK-51）
         if not planned and not self._creditworthy(island, ctx, f, amount, offers):
-            secured = self._trade_secured(island, ctx, f, amount)
+            secured = self._trade_secured(island, ctx, f, amount, rolled)
             if secured <= 0:
                 return amount
             rest = amount - secured
@@ -630,16 +632,23 @@ class Banking(IslandStage):
         return left + rest
 
     def _trade_secured(
-        self, island: IslandState, ctx: StageContext, f: Facility, amount: int
+        self, island: IslandState, ctx: StageContext, f: Facility, amount: int, rolled: int = 0
     ) -> int:
         """商社の輸入の運転資金（貿易金融。BK-51）: 利益で返す力の審査に通らなくても、運転資金の残高
         が担保の値打ち × loans.trade_ratio 以内なら、その分まで貸す（amount まで。借入の割合の審査
         は今どおり）。担保は手元と運ぶ途中の輸入の荷・持っている外貨（traders.trade_collateral）と、
         この借りで買う荷（輸入の見込みのうち持っている外貨で足りない分。信用状で銀行が荷の書類を
         持つのと同じ）。前のターンに借りて外貨に換わらずに残った預金は担保に入れない。商社でなく、
-        計画経済の島の商社でもないときは 0。"""
+        計画経済の島の商社でもないときは 0。
+
+        rolled はこのターンに返す運転資金の元金。loans.trade_rollover が入なら、その分は返した後の
+        残高で枠を見る（借り換え。BK-59）ので、荷が売れるまでは、枠いっぱいに借りた商社も輸入の
+        見込みがないターンの商社も、荷の値打ちの分まで借り直して返せる。"""
+        rolling = rolled if ctx.config.get("loans.trade_rollover") else 0
         imports = self._import_short(island, ctx, f)
-        if imports <= 0:
+        if imports <= 0 and (
+            rolling <= 0 or not is_trader(ctx.config, f) or traders.is_planned(island)
+        ):
             return 0
         entity = facility_entity(f.id)
         held, transit, fx_value = traders.trade_collateral(island, f)
@@ -649,12 +658,12 @@ class Banking(IslandStage):
             for x in banks.loans_by_borrower(island, entity)
             if x.purpose == banks.WORKING
         )
-        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working
+        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working + rolling
         # 借入の割合の審査（借入 ≦ 資産 × loans.max_leverage。借りた分は預金として資産にも入る）
         # に通る分まで
         leverage = ctx.config.get("loans.max_leverage")
-        debt = banks.debt_of(island, entity)
-        assets = banks.assets_of(island, f, entity)
+        debt = banks.debt_of(island, entity) - rolling
+        assets = banks.assets_of(island, f, entity) - rolling
         if leverage < 1:
             room = min(room, int((leverage * assets - debt) / (1 - leverage)))
         return max(0, min(amount, room))

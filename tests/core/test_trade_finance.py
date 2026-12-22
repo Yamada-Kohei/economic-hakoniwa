@@ -4,6 +4,7 @@
   重さで縮む。買うのは賃金と輸出の仕入れの見込みを残したお金だけで、1 ターン分ずつ近づける
 - 次の支払いの見込みに「1 ターン分の輸入の見込み − 持っている外貨」を入れ、荷と外貨とこれから買う
   荷を担保に loans.trade_ratio まで貸す。担保の外は断る。荷は仕入れ値と島の値段の低い方で見る
+- 返す運転資金の元金は、返した後の残高で担保の枠を見て借り換えられる（BK-59、既定は切）
 - 政府が持つ商社でも、借りきれない輸入の分は出資しない。計画経済の商社は前のまま
 - 取り逃した儲けの利回りが参入の線を超えたら民営の商社が開き、銀行の体力の壁では数えない
 """
@@ -327,6 +328,114 @@ def test_trade_finance_lends_up_to_the_collateral(game, traded):
     bank = bank_book.active_banks(island)[0]
     bank_book.lend(island, bank, entity, room + 1, bank_book.WORKING, 6, world.turn, 0)
     assert stage._trade_secured(island, ctx, f, 1_000) == 0
+
+
+def _rollover(game, monkeypatch, on=True):
+    monkeypatch.setitem(game.config.get("loans"), "trade_rollover", on)
+
+
+def _full_to_the_limit(game, world, need=0):
+    """担保の枠いっぱいに運転資金を借りた商社（次の輸入の見込みは need）と、返す元金。"""
+    island, f, currency = _importer(game, world)
+    entity = facility_entity(f.id)
+    _clear_working(island, entity)
+    have = fxmoney.holding(island, entity, currency)
+    traders.state_of(f)[traders.IMPORT_NEED] = {str(currency): have + need}
+    imports = fxrates.to_own(island, currency, need)
+    worth = sum(traders.trade_collateral(island, f)) + imports
+    room = part(worth, to_basis(game.config.get("loans.trade_ratio")))
+    assert room > 0
+    bank = bank_book.active_banks(island)[0]
+    bank_book.lend(island, bank, entity, room, bank_book.WORKING, 6, world.turn, 0)
+    return island, f, entity, room
+
+
+def test_a_trader_at_its_limit_may_roll_over_what_it_repays(game, traded, monkeypatch):
+    """枠いっぱいに借りた商社も、返す元金の分は、返した後の残高で枠を見て借り換えられる（BK-59）。
+    輸入の見込みがないターンも同じ。切なら前のとおり断る。"""
+    world = copy.deepcopy(traded)
+    ctx = _banking_context(game, world)
+    stage = banking_stage.Banking()
+    island, f, _, room = _full_to_the_limit(game, world)
+    due = room // 6
+    for on, got in ((False, 0), (True, due)):
+        _rollover(game, monkeypatch, on)
+        assert stage._trade_secured(island, ctx, f, due, due) == got
+        assert stage._trade_secured(island, ctx, f, due) == 0  # 返す元金がなければ枠は前のまま
+    # 借り換えるのは返す元金の分まで（枠を超えて新しく借りられない）
+    assert stage._trade_secured(island, ctx, f, 3 * due, due) == due
+
+
+def test_the_roll_over_shrinks_with_the_collateral(game, traded, monkeypatch):
+    """荷の値打ちが下がれば、借り換えられるのは担保の枠に収まる分だけ（売れない荷の借りを
+    延ばし続けない）。"""
+    _rollover(game, monkeypatch)
+    world = copy.deepcopy(traded)
+    ctx = _banking_context(game, world)
+    stage = banking_stage.Banking()
+    island, f, _, room = _full_to_the_limit(game, world)
+    due = room // 6
+    ratio = to_basis(game.config.get("loans.trade_ratio"))
+    values = traders.trade_collateral(island, f)
+
+    def worth(share):
+        """担保の値打ちが元の share / 100 倍のとき。"""
+        cut = tuple(v * share // 100 for v in values)
+        monkeypatch.setattr(traders, "trade_collateral", lambda island, f: cut)
+        return max(0, part(sum(cut), ratio) - (room - due))
+
+    left = worth(90)
+    assert 0 < left < due
+    assert stage._trade_secured(island, ctx, f, due, due) == left
+    assert worth(80) == 0
+    assert stage._trade_secured(island, ctx, f, due, due) == 0
+
+
+def test_only_market_traders_roll_over(game, traded, monkeypatch):
+    """計画経済の島の商社と、商社でない施設は対象外。"""
+    _rollover(game, monkeypatch)
+    world = copy.deepcopy(traded)
+    ctx = _banking_context(game, world)
+    stage = banking_stage.Banking()
+    island, f, _, room = _full_to_the_limit(game, world)
+    other = next(
+        x for x in island.facilities if x.built and x not in traders_of(island, game.config)
+    )
+    assert stage._trade_secured(island, ctx, other, room, room) == 0
+    island.ext.setdefault("plan", {})["prices"] = {"grain": 1}
+    assert traders.is_planned(island)
+    assert stage._trade_secured(island, ctx, f, room // 6, room // 6) == 0
+
+
+def test_a_solvent_trader_without_cash_does_not_fall_behind(game, traded, monkeypatch):
+    """荷がまだ売れずに手元のお金が足りない商社: 切なら元金の返済が遅れ（続けば倒産）、入なら
+    足りない分だけ借り換えて遅れず、借りは増えない。"""
+    result = {}
+    for on in (False, True):
+        _rollover(game, monkeypatch, on)
+        world = copy.deepcopy(traded)
+        island, _, entity, room = _full_to_the_limit(game, world)
+        monkeypatch.setattr(banking_stage.Banking, "_creditworthy", lambda *a, **k: False)
+        spare = ledger.money(island, entity) - room // 12  # 手元には返す元金の半分だけ残す
+        assert spare > 0
+        ledger.pay(island, entity, ledger.GOV, spare, "capital_injection")
+        world.turn += 1
+        ctx = _banking_context(game, world)
+        lent = {b: [0, 0] for b in bank_book.bank_list(island)}
+
+        def balance(island=island, entity=entity):
+            return sum(
+                bank_book.outstanding(island, x)
+                for x in bank_book.loans_by_borrower(island, entity)
+            )
+
+        before = balance()
+        banking_stage.Banking()._service_loans(island, ctx, lent)
+        rows = bank_book.loans_by_borrower(island, entity)
+        result[on] = max(x.arrears for x in rows), balance() - before
+    assert result[False][0] == 1
+    assert result[True][0] == 0
+    assert result[True][1] <= 0
 
 
 def test_collateral_takes_the_lower_of_cost_and_island_price(game, traded):
