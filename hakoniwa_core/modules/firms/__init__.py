@@ -2944,7 +2944,9 @@ class EntryExit(IslandStage):
             earnings, start = grade[1], 0
         amount = capital + capital // 10 + start * config.get("firms.operating_turns")
         target = fac.expansion_target(island, kind, *pos)
-        if target is not None:  # 建て増す施設の今の利益も返済に充てられる
+        if target is not None and grade is None:
+            # 建て増す施設の今の利益も返済に充てられる（段階を上げる工事の利益 grade[1] は、上げた
+            # 後の農場の全部の利益なので、今の利益を足すと二重になる）
             earnings += variable_profit(
                 defs, config, target, prices, target.economy.get("wage", wage), rate
             )
