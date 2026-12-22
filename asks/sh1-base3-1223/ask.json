@@ -1,0 +1,96 @@
+{
+ "name": "sh1-base3-1223",
+ "commit": "d238fed72ff37c827f4ad5c0d1a80a835a4753b2",
+ "pool": "any",
+ "files": [
+  "carriage_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sh1b-main-plan-s1",
+   "args": [
+    "--arm",
+    "main",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1b-main-plan-s1"
+   ],
+   "summary": [
+    "sh1b-main-plan-s1.json",
+    "sh1b-main-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1b-main-open-s1",
+   "args": [
+    "--arm",
+    "main",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1b-main-open-s1"
+   ],
+   "summary": [
+    "sh1b-main-open-s1.json",
+    "sh1b-main-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1b-main-plan-s1-plain",
+   "args": [
+    "--arm",
+    "main",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1b-main-plan-s1-plain",
+    "--contracts",
+    "no"
+   ],
+   "summary": [
+    "sh1b-main-plan-s1-plain.json",
+    "sh1b-main-plan-s1-plain.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1b-main-war-s1-plain",
+   "args": [
+    "--arm",
+    "main",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh1b-main-war-s1-plain",
+    "--contracts",
+    "no"
+   ],
+   "summary": [
+    "sh1b-main-war-s1-plain.json",
+    "sh1b-main-war-s1-plain.sh1.json"
+   ],
+   "large": []
+  }
+ ]
+}
