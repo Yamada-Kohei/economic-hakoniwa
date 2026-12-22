@@ -556,6 +556,13 @@ def test_shortage_is_logged_once_after_three_turns(game, warmed):
     island.markets = [MarketRecord("clothing", 100, 95, 100, 95)]  # 9 割 5 分買えれば品不足でない
     records._shortages(island, config)
     assert records.SHORTAGE not in island.economy.ext
+    # 国の備蓄と燃料の備えの買いは、買えた割合に数えない（W-365）: 売りの 60 のうち 40 を備えが
+    # 買い、ほかの買い手は 100 のうち 20 しか買えなかった
+    island.log.clear()
+    island.markets = [MarketRecord("clothing", 100, 60, 100, 60, unmet=80)]
+    for _ in range(3):
+        records._shortages(island, config)
+    assert [e.args["share"] for e in island.log if e.kind == "shortage_continued"] == [20]
 
 
 def test_unsold_goods_are_not_a_shortage(game, warmed):
