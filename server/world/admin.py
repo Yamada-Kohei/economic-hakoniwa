@@ -3,11 +3,11 @@ import random
 from django.contrib import admin, messages
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
-from django.shortcuts import redirect
 
 from server.orders.models import Order
 from server.turns.services import TurnError, run_turn
 from server.world import models as m
+from server.world.admin_base import KeepRowsAdmin
 from server.world.services import create_sample_island, get_or_create_world
 
 # 試し遊び・テスト用に、管理画面からまとめて進めるターン数
@@ -66,6 +66,7 @@ class TileInline(admin.TabularInline):
     fields = ["x", "y", "terrain", "population", "zone", "pollution"]
     readonly_fields = ["x", "y"]
     show_change_link = True
+    can_delete = False  # 1 マスでも欠けると次のターンが止まる（TileAdmin と同じ）
 
     def get_queryset(self, request):
         # 1024 マスすべては重いので、陸地と浅瀬だけ並べる
@@ -73,7 +74,7 @@ class TileInline(admin.TabularInline):
 
 
 @admin.register(m.Island)
-class IslandAdmin(admin.ModelAdmin):
+class IslandAdmin(KeepRowsAdmin):
     """島の管理。放置された国（命令が途絶えた国）は自動で消さず、ここの「命令が途絶えたターン数」と
     「最後のログイン」を見て、休止中にする・無人の島にする（持ち主を外す）を管理者が選ぶ。"""
 
@@ -90,26 +91,11 @@ class IslandAdmin(admin.ModelAdmin):
     list_filter = ["inactive"]
     search_fields = ["name"]
     actions = ["make_inactive", "make_active", "release_owner"]
-
-    # 島を消すと、貿易圏・外貨・融通・契約の相手がいなくなり、次のターンの計算が止まる（W-372）。
-    # 世界を消すときは島も一緒に消えるので、消す権限は残し、島の一覧と画面の「削除」だけを閉じる
-    def get_actions(self, request):
-        actions = super().get_actions(request)
-        actions.pop("delete_selected", None)
-        return actions
-
-    def change_view(self, request, object_id, form_url="", extra_context=None):
-        context = {**(extra_context or {}), "show_delete": False}
-        return super().change_view(request, object_id, form_url, context)
-
-    def delete_view(self, request, object_id, extra_context=None):
-        self.message_user(
-            request,
-            "島は消せません。貿易や外貨の相手がいなくなり、次のターンの計算が止まるためです。"
-            "代わりに、島の一覧の操作で休止中にするか、無人の島にしてください",
-            messages.ERROR,
-        )
-        return redirect("admin:world_island_change", object_id)
+    # 貿易圏・外貨・融通・契約の相手がいなくなる（W-372）
+    kept_because = (
+        "島は消せません。貿易や外貨の相手がいなくなり、次のターンの計算が止まるためです。"
+        "代わりに、島の一覧の操作で休止中にするか、無人の島にしてください"
+    )
 
     def get_queryset(self, request):
         # 命令を最後に実行したターン（実行済みの命令がなければ空）
@@ -237,16 +223,22 @@ class IslandAdmin(admin.ModelAdmin):
 
 
 @admin.register(m.Tile)
-class TileAdmin(admin.ModelAdmin):
+class TileAdmin(KeepRowsAdmin):
     list_display = ["island", "x", "y", "terrain", "population", "zone", "pollution"]
     list_filter = ["terrain", "zone"]
+    kept_because = "マスは消せません。1 つでも欠けると、次のターンの計算が止まるためです"
 
 
 @admin.register(m.Facility)
-class FacilityAdmin(admin.ModelAdmin):
+class FacilityAdmin(KeepRowsAdmin):
     list_display = ["island", "number", "kind", "x", "y", "owner", "built", "workers", "status"]
     list_filter = ["kind", "built", "owner"]
     search_fields = ["name"]
+    # 町（住宅）の中の店が、店のあるマスを失う。預金・借入・出資の残高も帳簿に残る
+    kept_because = (
+        "施設は消せません。町を消すと中の店が行き場をなくして次のターンの計算が止まり、"
+        "ほかの施設も帳簿に残高だけが残るためです。なくすときは、その国の命令「撤去」を使ってください"
+    )
 
 
 @admin.register(m.Stock)
