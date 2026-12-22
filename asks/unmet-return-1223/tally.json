@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^unrt-(?P<arm>off|both)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "both_collapse",
+   "label": "2 つとも入: 崩れの数の合計（full 16 組）が、切 +30 の内"
+  },
+  {
+   "id": "both_growth",
+   "label": "2 つとも入: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも切の 98% 以上"
+  },
+  {
+   "id": "both_cpi",
+   "label": "2 つとも入: full 16 組の最後のターンの物価指数（島の平均）の、入÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "both_traders",
+   "label": "2 つとも入: 商社の倒産の数の合計（full 16 組、体制は問わない）が、「切の 1.2 倍」と「切 +18 件」の大きい方まで"
+  }
+ ]
+}

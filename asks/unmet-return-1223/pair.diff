@@ -1,0 +1,491 @@
+diff --git a/game.yaml b/game.yaml
+index b16d30aef..058268fce 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -504,6 +504,11 @@ trade:
+   # [売れ残ったターン数, 値下げを始めたときの島の値段に掛ける倍]。島の値段は動かさない（アウトレット）
+   dispose: [[12, 0.5], [24, 0.1]]
+   dispose_write_off: 36  # このターン数売れ残れば廃棄して帳簿の損にする（棚卸資産の除却）
++  # 台帳 W-381（FX-20。2026-12-23、既定は切）: 入なら、圏で長く売れ残って島の市場に戻した輸出の荷のうち、今夜
++  # 傷んで捨てる分だけを「捨てられる分」とし、残り（石炭・鉄鉱石・綿花など傷まない財は全部）は次のターンへ
++  # 持ち越せる売りにする。切なら前のまま、どの財も全部を捨てられる分とみるので、いちど約定しても、工場などが
++  # 買った分は同じ値段で売れ残ったほかの売りに回され、島の売りが余っている間は戻した荷が売れない
++  returned_cargo_keeps: false
+   # FX-105（台帳 C4。2026-12-21。12-22 入）: 入なら、計画経済でない島の商社は、島の
+   # 市場に買い手がいなくて（買いたい量が 0）島の売り手が売りに出している（島の余りがある）ターンが、輸入の
+   # 荷を持ったまま clearance_turns 続いた財の手元の荷を、全部輸出し直す荷（FX-64 の reexport）にして圏で
+@@ -518,6 +523,11 @@ trade:
+   cargo_at_cost:
+     gdp: false      # GDP（生産の側と支出の側）
+     profit: false   # 商社の損益（法人税・配当・国庫への納付のもと。FM-48 の例外）
++  # W-378: 入なら、貿易と国の返事の側（計画経済の島の商社が輸入を始めるか・増やすか、輸出の計画の要る外貨、
++  # NPC ユーザーと留守を預かる政府の契約の返事）が見る「島で買えなかった量」を、国の倉庫の備蓄の買い足しと
++  # 発電所の燃料の備えの買いを除いた約定量で数える（値段と作る量の側の market.unmet_without_stockpile と
++  # 同じ数え方）。切なら、備えの買いが約定した分だけ小さく出て、不足を見落とす
++  unmet_without_stockpile: false
+   entry_threshold: 0.8  # 島の商社の扱った重さが、12 ターン平均で上限のこの割合を超えたら、民営の商社が開く
+   entry_turns: 12       # 民営の商社の開業を見るターン数。商社がなくなった島は、このターン数の後に開き直す
+   # 商社の建て増し（W-308。会議 #3335・#4633）: 扱える重さで取り逃した引き合う輸入が直近 entry_turns ターンの
+@@ -536,14 +546,16 @@ trade:
+   # かかる）、運賃は遠い圏の加盟国までの距離で数え、決済通貨（外貨）で払う。外貨の壁・封鎖・禁輸は
+   # そのまま。2026-12-03 に既定を入にした（圏を 2〜3 に割った世界の切／入 11 組で、圏の中の払いに系統的な減りはなく、圏に売りのない品切れが減る。測り w324-split-1203b・w324-angle-1203b）
+   far_import: true
+-  # 次のターンに買う圏・売る圏を、書いたばかりの圏の様子で選び直す（FX-107、既定は切）: 商社の圏は、
+-  # 貿易の段が圏の様子を書く前に選ぶので、注文は 2 つ前のターンの様子で選んだ圏に出ている。入なら、圏の様子を
+-  # 書いた後にもう一度選ぶ（選ぶ順・向き・狙う量はそのまま。選べる圏が 1 つの島では何も変わらない）
+-  fresh_bloc_choice: false
+-  # 輸入の注文を、いくつもの圏に分ける（FX-108、既定は切。fresh_bloc_choice と一緒のときだけ効く）: 引き合う
+-  # 圏が 2 つ以上ある財で、一番よい圏には「買えそうな量 ＋ 注文の 1 割」まで出し、残りを次の圏へ出す。市場経済・
+-  # 混合経済の島の商社だけ（計画経済は外貨を財の順で使うので分けない）。圏の外から買う分（far_import）も分けない
+-  second_bloc_import: false
++  # 次のターンに買う圏・売る圏を、書いたばかりの圏の様子で選び直す（FX-107。圏を重ねた世界の長い測り
++  # fx107-bloc-choice-1222 で、この段の線 5 本と両方の線 2 本が合格し、12-23 に既定で入）: 商社の圏は、貿易の段が
++  # 圏の様子を書く前に選ぶので、切では注文が 2 つ前のターンの様子で選んだ圏に出る。入なら、圏の様子を書いた後に
++  # もう一度選ぶ（向き・狙う量はそのまま。どの加盟国とも禁輸の圏だけ後回しにする。圏が 1 つの島では何も変わらない）
++  fresh_bloc_choice: true
++  # 輸入の注文を、いくつもの圏に分ける（FX-108。fresh_bloc_choice と一緒のときだけ効く。同じ世界を途中で写して
++  # 比べた測り fx108-branch-1222 で線 8 本が全部合格し、12-23 に既定で入）: 引き合う圏が 2 つ以上ある財で、一番
++  # よい圏には「買えそうな量 ＋ 注文の 1 割」まで出し、残りを次の圏へ出す。市場経済・混合経済の島の商社だけ
++  # （計画経済は外貨を財の順で使うので分けない）。圏の外から買う分（far_import）も分けない
++  second_bloc_import: true
+   # 輸出の値段のならし（W-331、既定は切）: 商社が輸出の引き合う値段を、今の圏の値段と圏の値段の
+   # turns ターンの指数平均の高いほうで見る。荷が着いて圏の値段が下がった月に輸出が止まり、船の遅れで品切れになる往復を和らげる
+   export_price_smoothing: {enabled: false, turns: 4}
+diff --git a/hakoniwa_core/economy/export_plan.py b/hakoniwa_core/economy/export_plan.py
+index e95c13841..ebb00d4be 100644
+--- a/hakoniwa_core/economy/export_plan.py
++++ b/hakoniwa_core/economy/export_plan.py
+@@ -633,7 +633,7 @@ def _needs(
+         p = found.get(good)
+         if p is None or p.import_bloc is None or p.import_currency in (None, island.id):
+             continue
+-        queue = traders.home_unmet(island, records.get(good))  # 商社の輸出の買いは除く
++        queue = traders.home_unmet(island, config, records.get(good))  # 商社の輸出の買いは除く
+         bloc = blocs_.find(world, p.import_bloc)
+         if bloc is not None:
+             queue = min(queue, bloc.get("supply", {}).get(good, 0))
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index b905ab9b8..6bbf55c67 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -1507,10 +1507,12 @@ class Employment(IslandStage):
+ 
+     @staticmethod
+     def _surcharge(island: IslandState, ctx: StageContext, wanted: int, hired: int) -> None:
+-        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。"""
++        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。段の
++        初めの取り置き（設備の直し）が前のターンの割り増しで数えた率は捨て、市場に持ち越さない。"""
+         top = to_basis(ctx.config.get("freight.max_surcharge"))
+         short = (wanted - hired) * BASIS // wanted if wanted > 0 else 0
+         island.economy.freight["surcharge"] = min(top, BASIS + short)
++        freight.forget(island)
+ 
+ 
+ def settle_arrears(island: IslandState) -> None:
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index a66fa2a86..c9e7a1abf 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -27,6 +27,8 @@
+ 在庫に置く買い手（施設・工事・倉庫）が買うと、使う前に捨てられるためです。家計の買った量を
+ 超えて売れた分は、同じ値段で売れ残っていたほかの売りに回します（_late_to_eaters）。それもなく
+ 工場が買った分は、買えなかった量に数えて止まった理由に出します（_record_shortages）。
++商社が島に戻した輸出の荷は、指値なしでも傷む分だけをこの扱いにします（trade.returned_cargo_keeps
++が入のとき。W-381）。
+ 
+ 注文は出すときに「量 × 指値」のお金（運賃と消費税を含む）を取り置き、取り置けない分は出せません。
+ 買い注文の指値は運賃と消費税の分だけ、売り注文の指値は運賃の分だけ割って板寄せに出すので、
+@@ -271,6 +273,7 @@ class Party:
+     state_bid_limit: int = 0  # 国庫直轄の原料の指値を売りに合わせる上限（板の値段。0 は対象外）
+     state_bid_budget: _StateBidBudget | None = None  # 割り振りがある施設は原料の注文間で共有する
+     expiring: bool = False  # 指値を付けても、今夜捨てられる組として引き渡す売り（W-297）
++    keeps: bool = False  # 指値なしでも、次のターンへ持ち越せる売り（商社が島に戻した荷。W-381）
+     variable_cost_floor: int | None = None  # W-297 の対象となる通常の売りの変動費
+     # 工事の資材の買いで、指値が積算の値段（economy/prices.py の material_limit）のままの注文。
+     # 民営の工事が買い負けて上げた指値（W-292）や、値幅の上端まで払う直しの注文は偽（積算の
+@@ -5445,6 +5448,8 @@ class Market(IslandStage):
+                 limit = None if order.limit is None else seller_limit(order.limit, rate, high)
+                 if order.clearance:  # 持ちすぎの分の値下げ（FX-64）: アウトレットに出す
+                     party = replace(party, clearance=True)
++                elif order.keeps:  # 島に戻した輸出の荷のうち、今夜は傷まない分（W-381）
++                    party = replace(party, keeps=True)
+                 self._add(books_by_good, order.good, "sell", Order(order.qty, limit), party)
+                 continue
+             # 輸出の買いは、ふだんの買い手と同じく前の値段の market.band 増しまで（引き合う値段まで
+@@ -5780,6 +5785,8 @@ class Market(IslandStage):
+     @staticmethod
+     def _late(order: Order, party: Party) -> bool:
+         """持ち越せない売り（このターンの終わりに捨てられる分）か。"""
++        if party.keeps:
++            return False
+         return party.expiring or (party.facility is not None and order.limit is None)
+ 
+     @classmethod
+@@ -6403,6 +6410,7 @@ class Market(IslandStage):
+             if rise_needs_supplier and good in quoted and result.supply <= 0 and price > before:
+                 rising[good] = (before, record)
+             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
++            record.unmet = max(0, demand - signal.volume)
+             island.scratch.setdefault(UNMET, {})[good] = (
+                 demand,
+                 result.volume,
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 00994fbf9..5a0acd3e0 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -461,7 +461,11 @@ def _shortages(island: IslandState, config) -> None:
+         turns = before.get(record.good, 0) + 1
+         now[record.good] = turns
+         if turns == settings["turns"]:
+-            got = record.volume * 100 // record.demand
++            # 国の倉庫の備蓄と燃料の備えの買いは、買いたい量にも買えた量にも数えない（W-365）
++            unmet = record.unmet
++            if unmet is None:
++                unmet = max(0, record.demand - record.volume)
++            got = (record.demand - unmet) * 100 // record.demand
+             args = {"good": record.good, "turns": turns, "share": got}
+             island.log.append(LogEntry("shortage_continued", args))
+     if now:
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index e6240b366..137a2e0b0 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -21,7 +21,7 @@
+ 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
+ 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
+    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）。書いた様子で、次のターンに売り買いする圏を
+-   選び直す（FX-107・FX-108。既定は切）
++   選び直す（FX-107・FX-108）
+ 
+ お金: 圏の市場の代金は仕訳の種類 trade、契約は contract、運賃は shipping_freight、港の使用料は
+ port_fee、為替は fx_exchange、融通は fx_swap と swap_interest（hakoniwa_core/trade/money.py）。
+diff --git a/hakoniwa_core/npc/replies.py b/hakoniwa_core/npc/replies.py
+index 8270a7c08..c6005cfb9 100644
+--- a/hakoniwa_core/npc/replies.py
++++ b/hakoniwa_core/npc/replies.py
+@@ -31,6 +31,7 @@ import math
+ from dataclasses import dataclass, replace
+ from typing import Any
+ 
++from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.i18n import gettext
+ from hakoniwa_core.npc.mind import Context, Proposal
+ from hakoniwa_core.state import IslandState, WorldState
+@@ -328,7 +329,7 @@ def _judge_buy(
+     world, defs = ctx.world, ctx.defs
+     good_name = defs.name("goods", terms.good)
+     ref = island.economy.prices.get(terms.good)
+-    short, demand = shortfall(island, terms.good)
++    short, demand = shortfall(island, terms.good, ctx.config)
+     if not ref or short <= 0 or short < demand * SHORT_SHARE:
+         text = gettext("{good}は国内で足りているため、今は買いません")
+         return Verdict(DECLINE, text.format(good=good_name))
+@@ -570,7 +571,7 @@ def _own_proposals(ctx: Context, island: IslandState, memory: dict) -> list[Prop
+             continue
+         if defs.goods.get(good, {}).get("arms") or not ref:
+             continue
+-        short, demand = shortfall(island, good)
++        short, demand = shortfall(island, good, ctx.config)
+         if short >= MIN_QTY and short >= demand * SHORT_SHARE:
+             wants.append((-money_of(ref, short), good, short, demand, ref))
+     for _, good, short, demand, ref in sorted(wants):
+@@ -635,11 +636,14 @@ def _propose(terms: Terms, reason: str) -> Proposal:
+ # --- 帳簿を読む（どれも読むだけ。世界の状態に setdefault しない） ------------------------------
+ 
+ 
+-def shortfall(island: IslandState, good: str) -> tuple[int, int]:
+-    """前の月の島の市場で満たされなかった買い注文の量と、買い注文の量（1000 分の 1 単位）。"""
++def shortfall(island: IslandState, good: str, config: GameConfig) -> tuple[int, int]:
++    """前の月の島の市場で満たされなかった買い注文の量（traders.unmet_of）と、買い注文の量
++    （1000 分の 1 単位）。"""
++    from hakoniwa_core.trade.traders import unmet_of
++
+     for r in island.markets:
+         if r.good == good:
+-            return max(0, r.demand - r.volume), r.demand
++            return unmet_of(config, r), r.demand
+     return 0, 0
+ 
+ 
+diff --git a/hakoniwa_core/state/model.py b/hakoniwa_core/state/model.py
+index 5dfdbc792..392920391 100644
+--- a/hakoniwa_core/state/model.py
++++ b/hakoniwa_core/state/model.py
+@@ -146,6 +146,10 @@ class MarketRecord:
+     # 別（BUYER_GROUPS の名前）→ [注文した量, 約定した量]
+     buyers: dict[str, list[int]] = field(default_factory=dict)
+     sellers: dict[str, list[int]] = field(default_factory=dict)
++    # 市場に買えなかった量（W-365。画面と、trade.unmet_without_stockpile が入の貿易と国の返事の側で
++    # 使う）。demand は国の倉庫の買い足しと燃料の備えの買いを除いた量なのに volume はそれを
++    # 含むので、demand − volume では小さく出る。None は量を残さない記録
++    unmet: int | None = None
+ 
+ 
+ @dataclass
+diff --git a/hakoniwa_core/trade/caretaker.py b/hakoniwa_core/trade/caretaker.py
+index c1489c8f5..d5a8995fa 100644
+--- a/hakoniwa_core/trade/caretaker.py
++++ b/hakoniwa_core/trade/caretaker.py
+@@ -77,7 +77,7 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
+             # 売りながら買う約束はしない（GT-50）。国内で足りなければ売りを、足りていれば
+             # 買いを先に断る（返事の係は申し込み中の契約も「扱っている」と見るので、断らずに
+             # 残すと両方が断られる）
+-            keep_buys = _short(island, good)
++            keep_buys = _short(island, good, config)
+             dropped = sells if keep_buys else buys
+             text = (
+                 gettext("{good}は国内で足りないため、売りません")
+@@ -154,7 +154,7 @@ def _decide(
+     if unit_weight(defs, good) > 0 and port_of(island, config) is None:
+         if not lighters(island, config):
+             return False, gettext("港がないため、船で運ぶ品の契約は結べません")
+-    if side == SELL and defs.goods.get(good, {}).get("food") and _food_short(island, defs):
++    if side == SELL and defs.goods.get(good, {}).get("food") and _food_short(island, defs, config):
+         return False, gettext("国内の食べ物が足りないため、食べ物は売れません")
+     memory = {"grudges": _grudges(world, island.id, turn), "countered": {}}
+     ctx = Context(world, defs, config, Calendar(turn), frozenset({island.id}), {island.id: memory})
+@@ -265,24 +265,25 @@ def _budget(island: IslandState, config: GameConfig) -> int:
+     return int(base * share)
+ 
+ 
+-def _short(island: IslandState, good: str) -> bool:
++def _short(island: IslandState, good: str, config: GameConfig) -> bool:
+     """そのターンの島の市場で、品 good の買い注文の 1 割以上が満たされなかったか（返事の係と
+     同じ線）。"""
+     from hakoniwa_core.npc import replies
+ 
+-    short, demand = replies.shortfall(island, good)
++    short, demand = replies.shortfall(island, good, config)
+     return short > 0 and short >= demand * replies.SHORT_SHARE
+ 
+ 
+-def _food_short(island: IslandState, defs: Defs) -> bool:
++def _food_short(island: IslandState, defs: Defs, config: GameConfig) -> bool:
+     """そのターンの島の市場で、食べ物の買い注文の 1 割以上が満たされなかったか（食べ物の充足の統計は
+     月の終わりに作るので、貿易の段では市場の記録で見る）。"""
+     from hakoniwa_core.npc import replies
++    from hakoniwa_core.trade.traders import unmet_of
+ 
+     short = demand = 0
+     for r in island.markets:
+         if defs.goods.get(r.good, {}).get("food"):
+-            short += max(0, r.demand - r.volume)
++            short += unmet_of(config, r)
+             demand += r.demand
+     return short > 0 and short >= demand * replies.SHORT_SHARE
+ 
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index 4ffb3a485..f083a78d8 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -32,8 +32,9 @@
+ - いくつもの圏に入っている島では、輸出は一番高く売れる圏（売れ残った荷があれば、その荷を出した圏）、
+   輸入は前のターンに売りのあった圏のうち、払える・引き合いの大きい圏を選ぶ（prospects）。
+   trade.fresh_bloc_choice が入なら、貿易の段の終わりに、書いたばかりの圏の様子で選び直す
+-  （choose_blocs。FX-107）。trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ
+-  輸入の注文を、次の圏へ分ける（split_import。FX-108）。
++  （choose_blocs。FX-107）。そのとき、どの加盟国とも禁輸で約定しない圏は後回しにする。
++  trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ輸入の注文を、次の圏へ分ける
++  （split_import。FX-108）。
+ 
+ 島の市場で前のターンに買い手のいなかった物は輸入せず、島の売り手が売りに出していなかった物は輸出
+ しません。狙う量は島の市場の買いたい量（輸入）と、島の売り手の売りたい量（輸出）までです。島の売り手
+@@ -383,12 +384,24 @@ FOREIGN_SUPPLY = "foreign_supply"
+ TRADER_SHORT = "trader_short"
+ 
+ 
+-def home_unmet(island: IslandState, record: MarketRecord | None) -> int:
++def unmet_of(config: GameConfig, record: MarketRecord) -> int:
++    """市場の記録 record の、島の買い手が買えなかった量（貿易と国の返事の側の見方。W-378）。
++
++    記録の需要（demand）は国の倉庫の備蓄の買い足しと発電所の燃料の備えの買いを除いた量なのに、
++    約定量（volume）はそれを含むので、引き算では備えの買いが約定した分だけ小さく出て、0 にもなる。
++    切り替え trade.unmet_without_stockpile が入なら、市場の段が記録に残した本当の量（unmet）を使う。
++    量を残していない記録は、今までどおり引き算。"""
++    if record.unmet is not None and config.get("trade").get("unmet_without_stockpile", False):
++        return record.unmet
++    return max(0, record.demand - record.volume)
++
++
++def home_unmet(island: IslandState, config: GameConfig, record: MarketRecord | None) -> int:
+     """島の市場で買えなかった量のうち、商社自身の輸出の買いを除いた分（輸入が要る量。PL-62）。"""
+     if record is None:
+         return 0
+     own = island.scratch.get(TRADER_SHORT, {}).get(record.good, 0)
+-    return max(0, record.demand - record.volume - own)
++    return max(0, unmet_of(config, record) - own)
+ 
+ 
+ @dataclass
+@@ -631,12 +644,15 @@ def prospects(
+     listed = _listed_exports(island, config)
+     payable = payable_currencies(island, config)
+     split = splits_imports(island, config)
++    # 圏を選び直す決まり（FX-107）が入なら、どの加盟国とも禁輸の圏は、買うのも売るのも後回しにする
++    skip_shut = bool(config.get("trade.fresh_bloc_choice"))
+     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
+     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
+     out: dict[str, Prospect] = {}
+     for good in [only] if only is not None else tradable_goods(defs):
+         p = Prospect(good)
+-        export_rank: tuple[bool, int] | None = None  # 輸出の圏の選び方（荷を出した圏か, 指値）
++        # 輸出の圏の選び方（禁輸でないか, 荷を出した圏か, 指値）
++        export_rank: tuple[bool, bool, int] | None = None
+         unit = unit_weight(defs, good)
+         fee_unit = fee * unit // QUANTITY_SCALE
+         home = home_price(island, config, good)
+@@ -644,10 +660,11 @@ def prospects(
+         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
+         # 輸出の上限が 0 の財は輸出の見込みを立てない（輸出の荷を買わず、輸出し直さない。W-348）
+         banned = policy.export_banned(island, good)
+-        # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
+-        best: tuple[bool, bool, float] | None = None
++        # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
++        best: tuple[bool, bool, bool, float] | None = None
+         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
+-        plan_best: tuple[bool, int] = (False, 0)  # 計画経済の圏の選び方（払えるか, −値段）
++        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
++        plan_best: tuple[bool, bool, int] = (False, False, 0)
+         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
+         seen = [(key, view, False) for key, view in home_views]
+         if far and not any(_on_sale(view, good, 2) for _, view in home_views):
+@@ -667,10 +684,11 @@ def prospects(
+             sell_price = export_price(island, key, good, price)
+             sell_value = sell_price * e // BASIS
+             limit = sell_value - part(sell_value, cut) - fee_unit + subsidy
++            is_open = not (skip_shut and good in view.get("embargoed", ()))
+             # 輸出の荷が売れ残っている間は、その荷を売りに出した圏で売り続ける（買い手が荷のある圏
+             # へ来る。輸入は売りのあった圏を選ぶので、輸出も前のターンの相手の圏へ移ると、両方が
+             # 毎ターン入れ違い続ける。試し遊び1回目の見直し）。荷がなければ一番高く売れる圏
+-            rank = (listed.get(good) == int(key), limit)
++            rank = (is_open, listed.get(good) == int(key), limit)
+             if (
+                 not outside
+                 and not banned
+@@ -722,7 +740,7 @@ def prospects(
+                 p.import_floor = landed
+             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
+             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
+-                plan_rank = (can_pay, -import_price)
++                plan_rank = (is_open, can_pay, -import_price)
+                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
+                     plan_best = plan_rank
+                     p.import_bloc, p.import_currency = int(key), currency
+@@ -743,19 +761,18 @@ def prospects(
+             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
+             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
+             # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
+-            # 注文は為替の板で外貨を買えず止まる）
+-            # 段 2（FX-108）が入なら、どの加盟国とも禁輸で買えない圏は、売りのない圏と同じに見る
+-            offered = on_sale and not (split and good in view.get("embargoed", ()))
+-            rank = (offered, can_pay, (bid - price) / price)
++            # 注文は為替の板で外貨を買えず止まる）。どの加盟国とも禁輸の圏は、待っても約定しないので
++            # 一番後にする（FX-107）
++            rank = (is_open, on_sale, can_pay, (bid - price) / price)
+             if bid > 0 and (best is None or rank > best):
+                 best = rank
+                 p.import_bloc, p.import_currency = int(key), currency
+                 p.import_price, p.import_limit = price, bid
+                 p.import_payable = can_pay
+                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+-            if split and offered and can_pay and bid > price and not outside:
++            if split and is_open and on_sale and can_pay and bid > price and not outside:
+                 import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+-                sources.append((rank[2], int(key), import_rate))
++                sources.append((rank[-1], int(key), import_rate))
+         if sources:  # 開きが同じなら番号の小さい圏が先（import_bloc の選び方と同じ）
+             sources.sort(key=lambda s: -s[0])
+             p.sources = {bloc: rate for _, bloc, rate in sources}
+@@ -840,7 +857,8 @@ def importable(p: Prospect | None) -> bool:
+ @dataclass
+ class HomeOrder:
+     """商社が島の市場に出す注文。limit は買いなら運賃を含めて払える額、売りなら手元に残したい額
+-    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。"""
++    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。
++    keeps は、指値なしでも今夜は傷まず、売れ残れば次のターンへ持ち越す売り（W-381）。"""
+ 
+     facility: Facility
+     good: str
+@@ -849,6 +867,7 @@ class HomeOrder:
+     limit: int | None
+     plan: bool = False  # 計画経済の輸出の計画の分の買い（PL-62。配る順が国営施設と同じ）
+     clearance: bool = False
++    keeps: bool = False
+ 
+ 
+ def _dispose_price(config: GameConfig, item: dict[str, Any], price: int, held: int) -> int | None:
+@@ -934,7 +953,14 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+                 # 圏で長く売れ残った輸出の荷は、島の市場に戻して売る（お金を寝かせないように）。
+                 # 輸出の上限を 0 にした財の荷も（W-348）
+                 if cheap is None:
+-                    out.append(HomeOrder(f, good, "sell", held, None))
++                    # 「今夜捨てられる分」は傷む分だけ。残りは次のターンへ持ち越せる（W-381）
++                    keep = 0
++                    if config.get("trade.returned_cargo_keeps"):
++                        keep = held - min(held, stock.expiring(f.stock, good, turn, defs.goods))
++                    if held - keep > 0:
++                        out.append(HomeOrder(f, good, "sell", held - keep, None))
++                    if keep > 0:
++                        out.append(HomeOrder(f, good, "sell", keep, None, keeps=True))
+                 else:  # 狙う量が 0 で長く残る荷は値下げもする（アウトレットはふだんの指値が要る）
+                     out.append(HomeOrder(f, good, "sell", held, low))
+                     out.append(HomeOrder(f, good, "sell", held, min(low, cheap), clearance=True))
+@@ -1388,7 +1414,7 @@ def update_targets(
+                 and p is not None
+                 and p.import_price_capped
+                 and not viable_import
+-                and home_unmet(island, record) > 0
++                and home_unmet(island, config, record) > 0
+                 and not (now is not None and tried[0] == now and tried[1] > 0)
+             )
+             if (
+@@ -1412,7 +1438,8 @@ def update_targets(
+                 can_import = (
+                     p is not None
+                     and p.import_bloc is not None
+-                    and home_unmet(island, record) > 0  # 商社自身の輸出の買いは除く（PL-62）
++                    # 商社自身の輸出の買いは除く（PL-62）
++                    and home_unmet(island, config, record) > 0
+                 )
+             direction = item.get("dir")
+             if held <= 0:  # 荷が残っている間は向きを変えない（売り切ってから）
+@@ -1472,7 +1499,7 @@ def update_targets(
+             elif direction == IMPORT and can_import:
+                 assert record is not None
+                 if planned:  # 商社自身の輸出の買いの届かない分は除く（PL-62）
+-                    unmet = home_unmet(island, record)
++                    unmet = home_unmet(island, config, record)
+                 else:
+                     # 足りない量は、約定の値段以上を付けたのに買えなかった量（本当の品不足。FX-65。
+                     # 自分の売りの指値が高くて買われなかった分を品不足に数えない）
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 3fab7774b..27c287ef9 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -34,6 +34,11 @@ loan_construction: "construction"
+ loan_mortgage: "housing"
+ loan_pledge: "secured by shares"
+ loan_receiver: "receiver's working capital"
++# Size of a facility built smaller than one full unit (display.part_text).
++part_label: "Size"
++facility_part: "{share}% of a full-size facility (built small)"
++facility_part_full: "{share}% of a full-size facility"
++facility_part_added: "{share}% of a full-size facility"
+ # Monument inscription parts with no recorded facts (monuments.auto_text).
+ monument_cause_hunger: "Hunger"
+ monument_cause_war: "War"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index ddfa1ad96..dcedf33ad 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -1117,6 +1117,10 @@ expand_grade: "{grade}への工事"
+ work_crane: "荷役のクレーンの設置"
+ work_expand: "建て増し"
+ works_label: "工事"
++part_label: "大きさ"
++facility_part: "全力の {share}%（小さく建てた施設）"
++facility_part_full: "全力の {share}%"
++facility_part_added: "全力の {share}% 分"
+ work_progress: "{work}: あと {turns} ターン（{status}）"
+ order_crane: "{facility}の荷役のクレーン"
+ order_expand: "{facility}の建て増し"
