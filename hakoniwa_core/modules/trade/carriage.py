@@ -518,7 +518,7 @@ class ContractCarriage:
         self.jobs = []
 
     def _complete(self, job: _Job, kept: int) -> None:
-        """kept は、積む港とはしけの枠を取り分けてあった量。圏の荷の重さは財ごとに 0.001 トンまで
+        """kept は、積む港とはしけの枠を取り分けてあった量。圏の荷の重さは荷ごとに 0.001 トンまで
         切り上がり、枠の残りがその分だけ減ることがあるので、取り分けた量までは枠があると見る。"""
         r, c = self.round, job.c
         rest = job.want - job.own
