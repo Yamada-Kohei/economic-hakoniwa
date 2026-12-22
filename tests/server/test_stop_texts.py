@@ -59,6 +59,9 @@ def test_power_rows_and_unknown_names_read_plainly(world):
     assert "停戦" in display.status_hint(war)
 
 
+# get_game は世界の国の大きさを DB から読むので、DB の印が要る（この試験だけを回すと、DB を使えずに
+# 落ちていた。ほかの試験が先に読んでいれば通った）
+@pytest.mark.django_db
 def test_stop_marks_skip_starting_and_work_that_follows_orders():
     config = get_game().config
     assert stops.stopped_mark(config, stops.TARGET, 0)

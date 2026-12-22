@@ -88,3 +88,11 @@ def test_taken_amount_is_cleared_next_turn(game, monkeypatch):
     trade.island_state(island)["contracts"] = []
     traders.reserve_for_contracts(island, game.defs, game.config)
     assert traders.contract_taken(f, good) == 0
+
+
+def test_reserved_amount_is_recorded_per_good(game, monkeypatch):
+    """W-346: 作り手から倉庫へ取り置いた契約の量を、品目ごとの統計にも残す（市場の画面で持ち主に
+    見せる。記録だけ）。"""
+    island, f, good = _setup(game, monkeypatch)
+    traders.reserve_for_contracts(island, game.defs, game.config)
+    assert island.stats[f"{traders.CONTRACT_RESERVED}.{good}"] == 1.5  # 1500（1000 分の 1 単位）

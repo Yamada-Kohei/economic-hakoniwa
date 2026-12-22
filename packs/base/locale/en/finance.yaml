@@ -13,6 +13,8 @@ ship_purchase: Purchase of Warehoused Ship
 electricity: Electricity Bill
 freight: Freight
 relocation_freight: Forced Relocation Freight
+eviction_compensation: Eviction Compensation
+eviction_freight: Eviction Moving Freight
 contract: Bilateral Contract Payment
 works_contract: Public Works Contract Payment
 wage: Wages

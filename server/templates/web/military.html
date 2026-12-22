@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/military.css' %}">
@@ -19,14 +19,14 @@
 <section class="panel" id="civil-war">
   <h2>{% translate "内戦" %}</h2>
   {% if m.civil_war.active %}
-  <p class="military-warning" role="status">{% blocktranslate with soldiers=m.civil_war.rebels tiles=m.civil_war.held_tiles %}内戦が起きています。反乱軍の兵 {{ soldiers }} 人、占領されたマス {{ tiles }}。{% endblocktranslate %}</p>
+  <p class="military-warning" role="status">{% blocktranslate with soldiers=m.civil_war.rebels|qty tiles=m.civil_war.held_tiles %}内戦が起きています。反乱軍の兵 {{ soldiers }} 人、占領されたマス {{ tiles }}。{% endblocktranslate %}</p>
   {% if mine %}
   <p class="hint">{% blocktranslate with turns=m.civil_war.calm_turns %}内戦の間、政情が落ち着いて続いたターン数: {{ turns }}{% endblocktranslate %}</p>
   <div class="table-scroll"><table class="military-table">
     <thead><tr><th>{% translate "番号" %}</th><th>{% translate "いる場所" %}</th><th>{% translate "兵" %}</th><th>{% translate "武器" %}</th><th>{% translate "士気" %}</th><th>{% translate "飢え" %}</th><th>{% translate "立ち上がったターン" %}</th></tr></thead>
     <tbody>{% for g in m.civil_war.groups %}<tr>
       <td>{{ g.id }}</td><td><a href="{% url 'island' island.id %}?x={{ g.x }}&amp;y={{ g.y }}">({{ g.x }}, {{ g.y }})</a></td>
-      <td>{{ g.soldiers }}</td><td>{{ g.weapons }}</td><td data-percent="{{ g.morale|stringformat:'.4f' }}">{{ g.morale }}</td>
+      <td class="num">{{ g.soldiers|qty }}</td><td class="num">{{ g.weapons|qty }}</td><td data-percent="{{ g.morale|stringformat:'.4f' }}">{{ g.morale }}</td>
       <td>{% if g.hungry %}{% translate "はい" %}{% else %}{% translate "いいえ" %}{% endif %}</td><td>{{ g.since }}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
@@ -40,11 +40,11 @@
 <section class="panel" id="forces">
   <h2>{% translate "兵と国防費" %}</h2>
   <dl class="military-summary">
-    <div><dt>{% translate "兵の数" %}</dt><dd>{{ m.soldiers }}</dd></div>
+    <div><dt>{% translate "兵の数" %}</dt><dd>{{ m.soldiers|qty }}</dd></div>
     {% if mine %}
-    <div><dt>{% translate "志願の兵" %}</dt><dd>{{ m.volunteers }}</dd></div>
-    <div><dt>{% translate "徴兵した兵" %}</dt><dd>{{ m.conscripts }}</dd></div>
-    <div><dt>{% translate "部隊に付いていない兵" %}</dt><dd>{{ m.free_soldiers }}</dd></div>
+    <div><dt>{% translate "志願の兵" %}</dt><dd>{{ m.volunteers|qty }}</dd></div>
+    <div><dt>{% translate "徴兵した兵" %}</dt><dd>{{ m.conscripts|qty }}</dd></div>
+    <div><dt>{% translate "部隊に付いていない兵" %}</dt><dd>{{ m.free_soldiers|qty }}</dd></div>
     <div><dt>{% translate "士気" %}</dt><dd><span data-percent="{{ m.morale|stringformat:'.4f' }}"></span><meter min="0" max="1" value="{{ m.morale|stringformat:'.4f' }}" aria-label="{% translate '士気' %}">{{ m.morale }}</meter></dd></div>
     <div><dt>{% translate "練度" %}</dt><dd><span data-percent="{{ m.training|stringformat:'.4f' }}"></span><meter min="0" max="1" value="{{ m.training|stringformat:'.4f' }}" aria-label="{% translate '練度' %}">{{ m.training }}</meter></dd></div>
     {% endif %}
@@ -56,10 +56,10 @@
     {% for p in m.purchases %}{% if p.short and p.good == "food" %}<p class="military-warning" role="status">{% blocktranslate with name=p.good_name why=p.why_text %}兵の{{ name }}の買い入れが足りませんでした: {{ why }}{% endblocktranslate %}</p>{% endif %}{% endfor %}
     <h3>{% translate "直近のターン" %} <small class="heading-date">{{ stats_turn|turn_date }}</small></h3>
     <div class="table-scroll"><table><tbody>
-      <tr><th>{% translate "払った賃金" %}</th><td>{{ m.wages_paid }} {{ currency }}</td></tr>
-      <tr><th>{% translate "払えなかった賃金" %}</th><td>{{ m.wages_unpaid }} {{ currency }}</td></tr>
-      <tr><th>{% translate "逃げた兵" %}</th><td>{{ m.deserted }}</td></tr>
-      <tr><th>{% translate "亡くなった兵" %}</th><td>{{ m.starved }}</td></tr>
+      <tr><th>{% translate "払った賃金" %}</th><td>{{ currency|currency_prefix }}{{ m.wages_paid|floatformat:"0g" }}</td></tr>
+      <tr><th>{% translate "払えなかった賃金" %}</th><td>{{ currency|currency_prefix }}{{ m.wages_unpaid|floatformat:"0g" }}</td></tr>
+      <tr><th>{% translate "逃げた兵" %}</th><td>{{ m.deserted|qty }}</td></tr>
+      <tr><th>{% translate "亡くなった兵" %}</th><td>{{ m.starved|qty }}</td></tr>
     </tbody></table></div>
     {% if m.purchases %}
     <h3>{% translate "国として買った物（兵の食べ物・弾薬・装備）" %}</h3>
@@ -67,7 +67,7 @@
     <div class="table-scroll"><table>
       <thead><tr><th>{% translate "物" %}</th><th>{% translate "買いたかった量" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "足りなかった理由" %}</th></tr></thead>
       <tbody>
-      {% for p in m.purchases %}<tr><th>{{ p.good_name }}</th><td>{{ p.wanted }} {{ p.unit }}</td><td>{{ p.filled }} {{ p.unit }}</td><td>{% if p.short %}{{ p.why_text }}{% else %}—{% endif %}</td></tr>{% endfor %}
+      {% for p in m.purchases %}<tr><th>{{ p.good_name }}</th><td>{{ p.wanted|qty }} {{ p.unit }}</td><td>{{ p.filled|qty }} {{ p.unit }}</td><td>{% if p.short %}{{ p.why_text }}{% else %}—{% endif %}</td></tr>{% endfor %}
       </tbody>
     </table></div>
     {% endif %}
@@ -75,8 +75,8 @@
   <h3>{% translate "国防費（年の額）" %}</h3>
   <p class="hint">{% translate "「装備の買い入れと編成」は、補給の備蓄・部隊の装備・軍艦などで共通の予算枠です。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。" %}</p>
   <div class="table-scroll"><table><tbody>
-    <tr><th>{% translate "兵の賃金と食べ物" %}</th><td>{{ m.budget.personnel }} {{ currency }}</td></tr>
-    <tr><th>{% translate "装備の買い入れと編成" %}</th><td>{{ m.budget.procurement }} {{ currency }}</td></tr>
+    <tr><th>{% translate "兵の賃金と食べ物" %}</th><td>{{ currency|currency_prefix }}{{ m.budget.personnel|floatformat:"0g" }}</td></tr>
+    <tr><th>{% translate "装備の買い入れと編成" %}</th><td>{{ currency|currency_prefix }}{{ m.budget.procurement|floatformat:"0g" }}</td></tr>
     {% if mine %}
     <tr><th>{% translate "志願の賃金（島の平均賃金に対する割合）" %}</th><td data-percent="{{ m.volunteer_wage|stringformat:'.4f' }}">{{ m.volunteer_wage }}</td></tr>
     <tr><th>{% translate "徴兵の賃金（島の平均賃金に対する割合）" %}</th><td data-percent="{{ m.conscript_wage|stringformat:'.4f' }}">{{ m.conscript_wage }}</td></tr>
@@ -88,8 +88,8 @@
 <section class="panel" id="supply">
   <h2>{% translate "負傷者と補給の備え" %}</h2>
   <dl class="military-summary">
-    <div><dt>{% translate "回復を待つ負傷者" %}</dt><dd>{{ m.wounded }}</dd></div>
-    <div><dt>{% translate "島の外にいる兵" %}</dt><dd>{{ m.abroad }}</dd></div>
+    <div><dt>{% translate "回復を待つ負傷者" %}</dt><dd>{{ m.wounded|qty }}</dd></div>
+    <div><dt>{% translate "島の外にいる兵" %}</dt><dd>{{ m.abroad|qty }}</dd></div>
   </dl>
   <p class="military-warning">{% translate "外国の島にいる部隊は、その島の市場では食べ物を買いません。自国から船で運んだ補給と、占領したマスで取り立てた物だけが頼りです。補給が尽きると飢え、戦う力が落ち、亡くなる兵も出ます。" %}</p>
   <h3>{% translate "国の倉庫に備える目標量" %}</h3><p class="hint">{% translate "現在の在庫ではなく、国防費の装備の分で買い足す目標です。輸送船団に積んで部隊へ運びます。" %}</p><div data-table="reserve"></div>
@@ -101,8 +101,8 @@
   <h3>{% translate "自国が占領しているマス" %}</h3><div data-table="occupying"></div>
   <h3>{% translate "自国の島で見つけた他国の部隊" %}</h3><p class="hint">{% translate "前に見た場所は、現在の位置とは限りません。" %}</p><div data-table="enemy"></div>
   <dl class="military-summary">
-    <div><dt>{% translate "捕らえている捕虜" %}</dt><dd>{{ m.prisoners.total }}</dd></div>
-    <div><dt>{% translate "他国に捕らわれている自国の兵" %}</dt><dd>{{ m.captive }}</dd></div>
+    <div><dt>{% translate "捕らえている捕虜" %}</dt><dd>{{ m.prisoners.total|qty }}</dd></div>
+    <div><dt>{% translate "他国に捕らわれている自国の兵" %}</dt><dd>{{ m.captive|qty }}</dd></div>
   </dl><div data-table="prisoners"></div>
   {% if island.ext.politics.reselect %}
   <p class="military-warning">{% translate "体制が倒れました。体制を選び直してください。" %}{% if m.reselect.until %}{% blocktranslate with until=m.reselect.until|turn_date %}{{ until }}までに決めないと、今の体制のまま固まります。{% endblocktranslate %}{% endif %}</p>
@@ -118,12 +118,12 @@
 <section class="panel" id="war-stats">
   <h2>{% translate "戦争の数（直近の集計）" %} <small class="heading-date">{{ stats_turn|turn_date }}</small></h2>
   <dl class="military-summary">
-    <div><dt>{% translate "戦死した兵" %}</dt><dd>{{ m.stats.killed }}</dd></div>
+    <div><dt>{% translate "戦死した兵" %}</dt><dd>{{ m.stats.killed|qty }}</dd></div>
     <div><dt>{% translate "反乱軍に占領されているマス" %}</dt><dd>{{ m.civil_war.held_tiles }}</dd></div>
-    <div><dt>{% translate "負傷した兵" %}</dt><dd>{{ m.stats.wounded }}</dd></div>
-    <div><dt>{% translate "撃破" %}</dt><dd>{{ m.stats.kills }}</dd></div>
-    <div><dt>{% translate "民間の死者" %}</dt><dd>{{ m.stats.civilian_dead }}</dd></div>
-    <div><dt>{% translate "戦争の難民" %}</dt><dd>{{ m.stats.refugees }}</dd></div>
+    <div><dt>{% translate "負傷した兵" %}</dt><dd>{{ m.stats.wounded|qty }}</dd></div>
+    <div><dt>{% translate "撃破" %}</dt><dd>{{ m.stats.kills|qty }}</dd></div>
+    <div><dt>{% translate "民間の死者" %}</dt><dd>{{ m.stats.civilian_dead|qty }}</dd></div>
+    <div><dt>{% translate "戦争の難民" %}</dt><dd>{{ m.stats.refugees|qty }}</dd></div>
   </dl>
 </section>
 <section class="panel" id="units"><h2>{% translate "陸の部隊" %}</h2><div data-table="units"><p>{% translate "読み込み中…" %}</p></div><p class="hint"><a href="{% url 'island' island.id %}">{% translate "移動の行き先は島の地図で部隊のマスを選んで指定できます。" %}</a></p></section>

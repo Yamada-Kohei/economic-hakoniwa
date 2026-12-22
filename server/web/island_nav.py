@@ -41,6 +41,7 @@ GROUPS: list[tuple[str | Promise, list[tuple[str, str, str | Promise | None]]]] 
         [
             ("economy", "island_economy", gettext_lazy("推移と幸福度")),
             ("fiscal", "island_fiscal", gettext_lazy("財政")),
+            ("households", "island_households", gettext_lazy("家計")),
             ("finance", "island_finance", gettext_lazy("金融")),
             ("stocks", "island_stocks", gettext_lazy("株式市場")),
         ],
@@ -60,9 +61,9 @@ GROUPS: list[tuple[str | Promise, list[tuple[str, str, str | Promise | None]]]] 
 ]
 
 
-# 持ち主にだけ出す貿易のタブ（中身が持ち主だけ。UI-03）。他国の人が URL で開いたときは、
-# そのタブだけ出す
-OWNER_ONLY = {"trade_fleet", "trade_merchant"}
+# 持ち主にだけ出すタブ（中身が持ち主だけ。貿易の船と港・海外の商人は UI-03、経済の家計は
+# UI-120）。他国の人が URL で開いたときは、そのタブだけ出す
+OWNER_ONLY = {"trade_fleet", "trade_merchant", "households"}
 
 
 def _stocks_enabled() -> bool:

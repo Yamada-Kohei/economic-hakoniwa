@@ -112,3 +112,52 @@ def test_buyer_and_seller_groups_show_who_could_not_buy(client, world):
     assert "groups" not in client.get(f"/api/islands/{island.id}/market/food").json()
     html = client.get(f"/islands/{island.id}/market/food/").content.decode()
     assert 'data-slot="groups"' not in html
+
+
+def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, world):
+    """W-346: 買えなかった量を「品物が足りなかった量」short と「指値が届かなかった量」below に
+    分け（分けを残す前の記録は None）、輸出の契約の分の政府の買いを別の行にする。市場の前に契約の
+    分として作り手から国の倉庫へ移した量も持ち主に出す。"""
+    from server.economy.models import MarketRecord
+    from tests.server.test_reports import _stats
+
+    island = _own_island(client)
+    _market(island)
+    MarketRecord.objects.filter(island=island, turn=4).update(
+        buyers={"household": [2000, 1500, 200], "contract": [1000, 400, 600], "state": [800, 0]},
+        sellers={"private": [2000, 1900]},
+    )
+    _stats(island, 4, {"trade.contract_reserved.food": 3.0})
+    data = client.get(f"/api/islands/{island.id}/market/food").json()
+    rows = {r["group"]: r for r in data["groups"]}
+    assert rows["household"]["unfilled"] == rows["household"]["short"] + rows["household"]["below"]
+    assert rows["household"]["short"] < rows["household"]["below"]
+    assert rows["contract"]["name"] == "国の倉庫（輸出の契約の分）"
+    assert rows["contract"]["short"] == rows["contract"]["unfilled"] > 0
+    assert rows["contract"]["below"] == 0
+    assert rows["state"]["short"] is None and rows["state"]["below"] is None  # 前の形の記録
+    assert data["contract_reserved"] > 0
+    _login(client, "other")
+    assert "contract_reserved" not in client.get(f"/api/islands/{island.id}/market/food").json()
+
+
+def test_contract_reserve_of_a_turn_without_its_market_shows_in_the_market_now(client, world):
+    """ネオンの見直し #9571 の 1: 作り手の余りが全部輸出の契約の分に回って、統計の最後のターンに
+    その財の市場の記録が無いとき、品目のページの「今の市場」には市場の一覧と同じ統計の最後のターンの
+    契約の分を出す。買い手と売り手の別の下の契約の分（API の contract_reserved）は、その表と同じ
+    この財の最後の市場の記録のターンの分（ここではターン 4 で、契約の分は無い）。"""
+    from tests.server.test_reports import _stats
+
+    island = _own_island(client)
+    _market(island)  # 食品の市場の記録はターン 3・4
+    _stats(island, 5, {"gdp": 1.0, "trade.contract_reserved.food": 3000.0})
+    page = client.get(f"/islands/{island.id}/market/food/")
+    assert page.context["item"]["row"]["contract"] > 0
+    now = page.content.decode().split('id="good-now"')[1].split("</section>")[0]
+    assert "輸出の契約へ（市場の前）" in now
+    data = client.get(f"/api/islands/{island.id}/market/food").json()
+    assert data["latest"]["turn"] == 4
+    assert data["contract_reserved"] == 0
+    _login(client, "other")
+    html = client.get(f"/islands/{island.id}/market/food/").content.decode()
+    assert "輸出の契約へ（市場の前）" not in html

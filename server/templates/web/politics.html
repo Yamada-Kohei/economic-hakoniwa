@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -23,7 +23,7 @@
     {% endif %}
     <tr><th>{% translate "報道と集会" %}</th><td>{{ p.press_name }}</td></tr>
     {% if p.transition %}<tr><th>{% translate "混乱期間" %}</th><td>{% blocktranslate with u=p.transition.until|turn_date %}{{ u }}まで{% endblocktranslate %}{% if p.productivity %} <small class="muted">{% blocktranslate with v=p.productivity|floatformat:3 %}（生産性 {{ v }} 倍）{% endblocktranslate %}</small>{% endif %}</td></tr>{% endif %}
-    {% if p.rebuilding %}<tr><th>{% translate "首都の建物" %}</th><td>{% translate "新しい体制の建物に建て替えています（資材がそろうと替わります）" %}{% if p.rebuild %}<br><small class="muted">{% translate "残りの資材" %}: {% for r in p.rebuild %}{{ r.name }} {{ r.quantity|floatformat:"1g" }} {{ r.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}</small>{% endif %}</td></tr>{% endif %}
+    {% if p.rebuilding %}<tr><th>{% translate "首都の建物" %}</th><td>{% translate "新しい体制の建物に建て替えています（資材がそろうと替わります）" %}{% if p.rebuild %}<br><small class="muted">{% translate "残りの資材" %}: {% for r in p.rebuild %}{{ r.name }} {{ r.quantity|qty }} {{ r.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}</small>{% endif %}</td></tr>{% endif %}
   </table>
   <p class="hint">{% blocktranslate with demo=p.levels.demo riot=p.levels.riot rebellion=p.levels.rebellion %}政情は 0〜100 で、毎ターン目標に少しずつ近づきます。{{ demo }} を下回るとデモ（行政力が減る）、{{ riot }} を下回ると暴動（行政力が半分になり、町より大きな住宅地の近くの施設が止まり、まれに国営の施設が壊される）、{{ rebellion }} を下回ると反乱の前触れ（暴動の影響が 2 倍になり、この状態が続くと反乱軍が現れて内戦になります）になります。警察の人手が足りていると、止まる施設と壊される施設が減ります。{% endblocktranslate %}</p>
 </section>
@@ -95,7 +95,7 @@
     {% if p.grievance %}<tr><th>{% translate "たまった不満" %}</th><td>{{ p.grievance|floatformat:1 }}</td></tr>{% endif %}
     {% if p.can_mobilize %}<tr><th>{% translate "労働の動員" %}</th><td>{% if p.mobilized %}{% translate "している" %}{% else %}{% translate "していない" %}{% endif %}</td></tr>{% endif %}
   </table>
-  {% with r=p.rules %}<p class="hint">{% blocktranslate with n=r.police_per_1000 e=r.police_effect l=r.press_limited c=r.press_controlled %}警察署は政府の建物と同じ作りの施設で、建設の欄から建てられます。住民 1000 人あたり {{ n }} 人の警官がいれば、暴動の害の {{ e }}% を抑えます（人件費は予算の「治安」から）。報道と集会を制限・統制すると、政情がその分（+{{ l }}・+{{ c }}）上がりますが、不満がたまり、政情が暴動の境を切ると、たまった不満がまとめて噴き出します。議会のある体制（民主主義）では統制できません。{% endblocktranslate %}</p>{% endwith %}
+  {% with r=p.rules %}<p class="hint">{% blocktranslate with n=r.police_per_1000|qty e=r.police_effect l=r.press_limited c=r.press_controlled %}警察署は政府の建物と同じ作りの施設で、建設の欄から建てられます。住民 1,000 人あたり {{ n }} 人の警官がいれば、暴動の害の {{ e }}% を抑えます（人件費は予算の「治安」から）。報道と集会を制限・統制すると、政情がその分（+{{ l }}・+{{ c }}）上がりますが、不満がたまり、政情が暴動の境を切ると、たまった不満がまとめて噴き出します。議会のある体制（民主主義）では統制できません。{% endblocktranslate %}</p>{% endwith %}
   {% if p.can_press %}
   <form class="actions" data-order="set_press">
     <strong>{% translate "報道と集会の扱い" %}</strong>
