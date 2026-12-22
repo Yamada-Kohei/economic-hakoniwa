@@ -874,7 +874,7 @@ def landed_sells(book: Book | None) -> list[int]:
 
 def landed_ask(
     bids: Sequence[tuple[int, int]],
-    on_sale: int,
+    sells: Sequence[tuple[int, int]],
     held_back: int,
     reference: int,
     low: int,
@@ -882,30 +882,42 @@ def landed_ask(
 ) -> int:
     """船で国の倉庫に届いた傷みやすい食料の、このターンの売りの指値（MK-56・W-359）。
 
-    欲しい量 W（今の値段 reference 以上の買い注文と、家計が取り分で止まって注文しなかった量
-    held_back の和）を、売りの量 S（on_sale。今の値段以下で売りに出ている分）と比べる。W が S 以上
-    なら、売り切れた売り手の希望価格と同じ式 update（price_update）で、足りない割合だけ上げる。S に
-    届かなければ、余る割合だけ下げる（今の値段 × W ÷ S。値段を問わない売りの指値 low まで）。
+    bids と sells は板の買いと売りの（指値, 量）。届いた分の売りは指値 0 で sells に入れる。
 
-    そのうえで、指値の高い買いから S まで数え、その中の指値より高くはしない（値段を問わずに売れば
-    このターンに買えた買い手を、値上げで締め出さない）。W が S 以上のときは今の値段以上の指値だけを
-    見る（足りない物の値段を、食費の足りない飢えた層の安い段や、安い指値の工場に合わせて下げない）。
-    bids は買い注文の（指値, 量）。
+    欲しい量（今の値段 reference 以上の買いと、家計が取り分で止まって注文しなかった量 held_back の
+    和）が、今の値段以下で売りに出ている量に足りていれば、売り切れた売り手の希望価格と同じ式 update
+    （price_update）で足りない割合だけ上げ、届かなければ余る割合だけ下げる（値段を問わない売りの
+    指値 low まで）。その値段から下へ、次の 2 つを満たす一番高い値段にする。
+
+    1. 上げた値段で余らせない（足りないとき）: その値段以下の売りの量（今の値段より高い値札で売る
+       漁港や牧場も加わる）が、欲しい量を超えない。超えるまで上げると、値札を追い越された売り手が
+       先に売れて、荷が売れ残って傷む。
+    2. 買い手を締め出さない: 指値の高い買いから、その値段以下の売りの量まで数えて、その中の指値より
+       高くしない。足りないときは今の値段以上の買いだけを見る（足りない物の値段を、食費の足りない
+       飢えた層の安い段や、安い指値の工場に合わせて下げない）。
     """
-    wanted = sum(qty for limit, qty in bids if limit >= reference) + held_back
-    surplus = wanted < on_sale
-    if surplus:
-        ask = max(low, reference * wanted // on_sale)
+
+    def ordered(price: int) -> int:
+        return sum(qty for limit, qty in bids if limit >= price)
+
+    def on_sale(price: int) -> int:
+        return sum(qty for limit, qty in sells if limit <= price)
+
+    wanted, offer = ordered(reference) + held_back, on_sale(reference)
+    short = wanted >= offer
+    if short:
+        top, bottom = update(reference, offer, offer, (wanted - offer) / wanted), reference
     else:
-        ask = update(reference, on_sale, on_sale, (wanted - on_sale) / wanted)
-    lowest = low if surplus else reference
-    left = on_sale
-    for limit, qty in sorted(bids, reverse=True):
-        if left <= 0 or limit < lowest:
-            break
-        left -= qty
-        ask = min(ask, limit)
-    return ask
+        top, bottom = max(low, reference * wanted // offer), low
+    buyers = ordered(bottom)
+
+    def fits(price: int) -> bool:
+        have = on_sale(price)
+        return ordered(price) >= min(have, buyers) and not (short and have > wanted)
+
+    # 条件が変わるのは、買いの指値と、ほかの売り手の値札（そこからその売りが加わる）だけ
+    marks = {top, bottom, *(limit for limit, _ in bids), *(limit - 1 for limit, _ in sells)}
+    return next(p for p in sorted(marks, reverse=True) if bottom <= p <= top and fits(p))
 
 
 def offered_beyond_stock(offered: int, sold: int, keep: int) -> int | None:
@@ -1806,7 +1818,7 @@ class Market(IslandStage):
         update = ctx.formula("price_update")
         ask = landed_ask(
             [(auction.buy_limit(o, high), o.quantity) for o, p in book.buys if not p.stockpile],
-            sum(o.quantity for o, _ in book.sells if auction.sell_limit(o) <= reference),
+            [(auction.sell_limit(o), o.quantity) for o, _ in book.sells],
             island.scratch.get(FOOD_HELD_BACK, {}).get(good, 0),
             reference,
             low,

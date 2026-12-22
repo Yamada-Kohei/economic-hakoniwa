@@ -55,10 +55,12 @@ def _band(game):
     return auction.band(PRICE, to_basis(game.config.get("market.band")))
 
 
-def _ask(game, bids, held_back=0, on_sale=SALE):
+def _ask(game, bids, held_back=0, on_sale=SALE, others=()):
+    """届いた荷 on_sale と、ほかの売り手 others（指値, 量）の売りがある板で決めた指値。"""
     ctx = SimpleNamespace(config=game.config)
     low, _ = _band(game)
-    return landed_ask(bids, on_sale, held_back, PRICE, low, lambda *a: price_update(*a, ctx))
+    sells = [(0, on_sale), *others]
+    return landed_ask(bids, sells, held_back, PRICE, low, lambda *a: price_update(*a, ctx))
 
 
 def test_short_supply_raises_the_ask_like_a_sold_out_seller(game):  # noqa: F811
@@ -80,6 +82,8 @@ def test_surplus_lowers_the_ask_by_the_surplus_share(game):  # noqa: F811
     assert _ask(game, [(high, SALE * 97 // 100)]) == PRICE * 97 // 100
     assert _ask(game, [(high, SALE // 2)]) == low
     assert _ask(game, []) == low
+    # 今の値段ちょうどの値札で売る漁港の分も、今の値段の売りに数える
+    assert _ask(game, [(high, 95 * Q)], on_sale=60 * Q, others=[(PRICE, 40 * Q)]) == 950
 
 
 def test_shares_left_by_other_layers_do_not_hide_the_shortage(game):  # noqa: F811
@@ -100,6 +104,33 @@ def test_a_raise_does_not_price_out_buyers_at_the_current_price(game):  # noqa: 
     assert _ask(game, [most, (1020, 100 * Q)], held_back=WANT) == 1020
     # 売りの量に届かない所の買いは、値段を問わずに売っても買えないので見ない
     assert _ask(game, [(high, SALE), (1020, 100 * Q)], held_back=WANT) > 1020
+
+
+def test_a_raise_stops_below_the_price_tags_that_already_meet_the_demand(game):  # noqa: F811
+    """今の値段の荷だけでは足りなくても、少し高い値札の漁港の売りを足せば足りるなら、その値札を
+    追い越さない（荷だけが売れ残って傷む）。漁港の分を足しても足りなければ、追い越して上げる。"""
+    _, high = _band(game)
+    ctx = SimpleNamespace(config=game.config)
+    bids = [(high, 700 * Q)]
+    port = [(1030, 400 * Q), (1050, 600 * Q)]  # 100 トンの荷のほかに、漁港が 2 つの値札で売る
+    assert _ask(game, bids, on_sale=100 * Q, others=port[:1]) == price_update(
+        PRICE, Q, Q, 600 / 700, ctx
+    )
+    assert _ask(game, bids, on_sale=100 * Q, others=port) == 1049
+    assert _ask(game, bids, 401 * Q, on_sale=100 * Q, others=port) > 1050  # 止まった量も数える
+    # 値上げで買い手が抜けて余る値段までも上げない
+    bids = [(high, 450 * Q), (1040, 250 * Q)]
+    assert _ask(game, bids, on_sale=100 * Q, others=port[:1]) == 1040
+
+
+def test_a_raise_keeps_buyers_whom_the_other_sellers_can_serve(game):  # noqa: F811
+    """荷だけなら高い指値の買いで売り切れても、ほかの売り手の分も合わせれば買える買い手の指値までで
+    止める。"""
+    _, high = _band(game)
+    bids = [(high, 500 * Q), (1040, 100 * Q)]
+    ports = [(1020, 500 * Q)]
+    assert _ask(game, bids, WANT, on_sale=100 * Q, others=ports) == 1040
+    assert _ask(game, bids, WANT, on_sale=100 * Q) > 1040  # 荷だけなら、どのみち買えない
 
 
 def test_low_bids_do_not_pull_the_price_down_while_food_is_short(game):  # noqa: F811
@@ -134,9 +165,10 @@ def test_stock_building_by_the_state_is_not_wanted_food(game, switched):  # noqa
         assert got[0] == ask if stockpile else PRICE < got[0] <= ask
 
 
-def _clear_cargo(game, regime="market", cap=None, poor=0):
+def _clear_cargo(game, regime="market", cap=None, poor=0, port=0, held_back=WANT):
     """国の倉庫に届いた魚 600 トンを売りに出し、家計が取り分まで（599.95 トン）を値幅の上端で頼んだ
-    ターンの板寄せと払い。poor は、ほかの層が今の値段の 0.93 倍の指値で頼む量。"""
+    ターンの板寄せと払い。poor は、ほかの層が今の値段の 0.93 倍の指値で頼む量、port は、ほかの倉庫の
+    売りが今の値段の 1.03 倍の値札で出る量（家計は、その取り分の半分も頼む）。"""
     good = "fish"
     island = make_island(game)
     island.regime["economy"] = regime
@@ -148,16 +180,19 @@ def _clear_cargo(game, regime="market", cap=None, poor=0):
     for layer in (GENERAL, OWNERS):
         island.accounts[household(layer)] = 10 * PRICE * SALE // Q
     world = WorldState(seed=1, turn=0, islands={island.id: island})
-    stock.add(island.warehouse, good, SALE, world.turn, game.defs.goods)
+    stock.add(island.warehouse, good, SALE + port, world.turn, game.defs.goods)
     send_to_market(island, good, SALE)
     ctx = context(game, world, "market")
     market, books, results = Market(), {}, {}
+    if port:
+        order = {"good": good, "side": "sell", "quantity": port, "limit": PRICE * 103 // 100}
+        island.economy.ext["warehouse_orders"] = [order]
     market._warehouse_orders(island, ctx, books)
     _, high = _band(game)
-    market._household_buy(island, books, good, SALE - 50, high, 0, 0, GENERAL, 8)
+    market._household_buy(island, books, good, SALE - 50 + port // 2, high, 0, 0, GENERAL, 8)
     if poor:
         market._household_buy(island, books, good, poor, PRICE * 93 // 100, 0, 0, OWNERS, 8)
-    island.scratch[FOOD_HELD_BACK] = {good: WANT}
+    island.scratch[FOOD_HELD_BACK] = {good: held_back}
     island.scratch[CLEARING] = (
         market._transport_entity(island, ctx),
         freight.Routes(island, game.defs),
@@ -187,6 +222,15 @@ def test_a_tiny_cheap_bid_does_not_drag_short_fish_down(game, switched):  # noqa
     _, high = _band(game)
     result, _ = _clear_cargo(game, poor=40)
     assert PRICE < result.price <= high and result.volume == SALE - 50
+
+
+def test_landed_fish_is_not_left_unsold_behind_dearer_sellers(game, switched):  # noqa: F811
+    """同じ島の少し高い値札の売りで足りているときは、荷がその値札より先に売り切れ、値段はその値札に
+    なる。"""
+    switched(True)
+    result, _ = _clear_cargo(game, port=2 * SALE, held_back=0)
+    assert result.price == PRICE * 103 // 100
+    assert result.sold[0] == SALE and result.sold[1] == result.volume - SALE > 0
 
 
 def test_price_controls_and_planned_islands_keep_their_prices(game, switched):  # noqa: F811
