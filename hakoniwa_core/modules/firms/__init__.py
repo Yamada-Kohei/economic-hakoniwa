@@ -1332,9 +1332,10 @@ class EntryExit(IslandStage):
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         typical = sum(rates.values()) // len(rates) if rates else 0
+        shortages = island.economy.finance.get("shortages", {})
         demand = island.economy.finance.get("demand", {})
+        spare = self._spare(island, ctx)
         capacity = self._capacity(island, ctx)
-        shortages, spare = self._signals(island, ctx, capacity)
         uses = self._capacity(island, ctx, "inputs")
         busy = self._pipeline(island, ctx)
         supplied = self._supplied(island, ctx)
@@ -1692,8 +1693,8 @@ class EntryExit(IslandStage):
         prices = average_prices(island, settings["price_turns"])
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
+        shortages = island.economy.finance.get("shortages", {})
         capacity = self._capacity(island, ctx)
-        shortages, _ = self._signals(island, ctx, capacity)
         uses = self._capacity(island, ctx, "inputs")
         demand = island.economy.finance.get("demand", {})
         building = {
@@ -1741,10 +1742,6 @@ class EntryExit(IslandStage):
             else:
                 fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
             used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
-            if offices:  # ほかの事業所に空いた席があれば、増やさない
-                for good, qty in used["outputs"].items():
-                    short = shortages[good]
-                    fill = min(fill, sum(short) / max(1, len(short)) / qty)
             if self._inputs_short(used, shortages, settings) or self._inputs_capped(
                 island, ctx, used, capacity, uses, demand, expandable
             ):
@@ -2048,25 +2045,6 @@ class EntryExit(IslandStage):
         if small <= fill:
             return fill, fac.FULL
         return small, portion
-
-    def _signals(
-        self, island: IslandState, ctx: StageContext, capacity: Mapping[str, int]
-    ) -> tuple[dict[str, list[int]], dict[str, list[dict[str, int]]] | None]:
-        """参入・居抜きの買い・建て増しの合図にする、直近のターンごとの足りない量と、使い残しの力
-        （FM-91。_spare）。
-
-        企業向けサービス（設計書 17 PS-14）の足りない量は、買いたい量のうち、今ある事業所
-        （capacity）がみな全力で動いても足りない分にする。空いた席はそこで引いてあるので、
-        使い残しの力を重ねては引かない。"""
-        finance = island.economy.finance
-        shortages, spare = finance.get("shortages", {}), self._spare(island, ctx)
-        onsite = producer_services.good_of(ctx.config)
-        if onsite is not None:
-            unserved = producer_services.unserved(ctx.config, finance.get("demand", {}), capacity)
-            shortages = {**shortages, onsite: unserved}
-            if spare is not None:
-                spare = {g: rows for g, rows in spare.items() if g != onsite}
-        return shortages, spare
 
     @staticmethod
     def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
@@ -3198,9 +3176,10 @@ class EntryExit(IslandStage):
         prices = average_prices(island, settings["price_turns"])
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
+        shortages = island.economy.finance.get("shortages", {})
         demand = island.economy.finance.get("demand", {})
+        spare = self._spare(island, ctx)
         capacity = self._capacity(island, ctx)
-        shortages, spare = self._signals(island, ctx, capacity)
         supplied = self._supplied(island, ctx)
         tax = island.policy.corporate_tax / BASIS
         keep = settings["ebitda_turns"]

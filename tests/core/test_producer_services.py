@@ -23,7 +23,7 @@ from hakoniwa_core.economy import producer_services as ps
 from hakoniwa_core.economy.prices import initial_prices, subsidized_floor
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.game import Game
-from hakoniwa_core.modules import build_registry
+from hakoniwa_core.modules import build_registry, firms
 from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.modules.market import (
     MISSED,
@@ -255,20 +255,42 @@ def test_the_company_expands_where_it_stands(game, world):
     assert len([f for f in island.facilities if f.kind == OFFICE]) == 2
 
 
-def test_free_seats_next_door_stop_the_expansion(game, world):
-    """売り逃しが続いても、今ある事業所がみな全力で動けば足りる注文なら、建て増さない。"""
+def test_free_seats_next_door_keep_new_companies_out(game, world, monkeypatch):
+    """今ある事業所が仕事不足で空けている席の分は、足りない量から引く（ほかの品と同じ決まり。タブ 5
+    FM-91）。空いた席で足りる間は、新しい会社は建たない。"""
     island, office, full = _crowded(game, world)
-    demand = island.economy.finance["demand"]
-    demand[GOOD] = [full] * len(demand[GOOD])
-    EntryExit()._invest(island, context(game, world), offices=True)
-    assert fac.pending_expansions(island, office) == 0
+    office.economy.pop(MISSED)  # 建て増しは見ない
+    monkeypatch.setattr(firms, "private_allowed", lambda defs, island, kind: kind == OFFICE)
+    finance = island.economy.finance
+    months = game.config.get("firms.price_turns")
+    finance["shortages"][GOOD] = [full] * months
+    finance.setdefault("spare", {})[GOOD] = [{"": full}] * months
+    ctx = context(game, world)
+    assert EntryExit()._enter(island, ctx) is False
+    finance["spare"][GOOD] = [{}] * months
+    assert EntryExit()._enter(island, ctx) is True
+    assert len([f for f in island.facilities if f.kind == OFFICE]) == 2
 
 
-def test_free_seats_do_not_invite_another_company(game):
-    """合図は、今ある事業所がみな全力で動いても足りない分だけ。"""
-    demand = {GOOD: [500, 900, 1500]}
-    assert ps.unserved(game.config, demand, {GOOD: 1000}) == [0, 0, 500]
-    assert ps.unserved(game.config, demand, {}) == [500, 900, 1500]
+def test_an_island_with_little_work_gets_a_small_office(game, world, monkeypatch):
+    """事業所のない島の注文が全力の事業所の半分に届かなければ、注文に合う大きさで建つ（タブ 5
+    FM-85）。"""
+    island, office, _ = _crowded(game, world)
+    full = game.defs.facilities[OFFICE]["recipes"]["default"]["outputs"][GOOD]
+    island.facilities.remove(office)
+    monkeypatch.setattr(firms, "private_allowed", lambda defs, island, kind: kind == OFFICE)
+    usual = firms.average_prices
+    monkeypatch.setattr(  # 今の値段は十分に高い（見込みは、建つ事業所の定価まで）
+        firms, "average_prices", lambda *args: {**usual(*args), GOOD: 10**6}
+    )
+    finance = island.economy.finance
+    months = game.config.get("firms.price_turns")
+    for key in ("shortages", "demand"):
+        finance[key][GOOD] = [full // 4] * months
+    finance["supply"][GOOD] = [0] * months
+    assert EntryExit()._enter(island, context(game, world)) is True
+    (small,) = [f for f in island.facilities if f.kind == OFFICE]
+    assert fac.part_of(small) == 250
 
 
 # --- 定価（PS-06） -------------------------------------------------------------------

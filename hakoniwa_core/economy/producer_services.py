@@ -115,16 +115,6 @@ def entry_prices(
     return {**prices, good: min(top, prices.get(good, top))}
 
 
-def unserved(
-    config: GameConfig, demand: Mapping[str, list[int]], capacity: Mapping[str, int]
-) -> list[int]:
-    """参入と建て増しの合図にする足りない量: 直近の月ごとの買いたい量のうち、今ある事業所がみな
-    全力で動いても足りない分。ためておけず、仕事が戻ってもすぐには人を雇い戻せないので、売りに出た量と
-    比べると、空いた席のある事業所の隣に新しい会社が建ち、どれも仕事が足りずに縮む。"""
-    good = settings(config)["good"]
-    return [max(0, q - capacity.get(good, 0)) for q in demand.get(good, [])]
-
-
 # --- 設備の保守 -------------------------------------------------------------------
 
 
