@@ -22,8 +22,8 @@
 水は ``ext["water_flow"]`` に持ちます（生産の段の初めに決め、終わりに売れた分だけ湖から引く）。
 建てたばかりの発電所の湖は空で、流れ込む水でたまります（日本のダムは動かす前の試験湛水で、湖を
 一番上まで上げてから一番下まで下げる）。途中から入にした世界で、前から動いている発電所の湖は、
-平年に動かし続けてきたときのその月の水から始めます。建てる前の見込みと、計画が数える作る量は、平年の月ごとの
-流れで湖を使って出せる年の平均です（water_outlook）。
+その年の雨の多さで動かし続けてきたときの、その月の水から始めます。建てる前の見込みと、計画が数える
+作る量は、平年の月ごとの流れで湖を使って出せる年の平均です（water_outlook）。
 切のときは定義を読むときに flow と storage を外すので、湖が季節の流れを全部ならしたものとみて、
 年に1度の雨のぶれだけを見ます（W-148 のまま）。
 
@@ -295,8 +295,8 @@ def lake_release(inflow: float, lake: float, mean: float, storage: float) -> tup
 def _run_lake(
     defs: Defs, island: IslandState, mean: float, storage: float, months: int
 ) -> tuple[list[float], float]:
-    """平年の月ごとの流れで、1 月に空の湖から months か月動かしたときの、月ごとに使った水と、最後に
-    湖に残る水（W-154）。"""
+    """年の平均の流れ込みが mean の場所で、季節の流れのとおりに 1 月に空の湖から months か月動かした
+    ときの、月ごとに使った水と、最後に湖に残る水（W-154）。"""
     lake, used = 0.0, []
     for step in range(months):
         flow = flow_of(defs, island, step % YEAR + 1)
@@ -314,8 +314,8 @@ def normal_year(defs: Defs, island: IslandState, mean: float, storage: float) ->
 
 
 def normal_lake(defs: Defs, island: IslandState, mean: float, storage: float, month: int) -> float:
-    """平年に動かし続けてきた発電所の、月 month（1〜12）の初めの湖の水（全力の水の何か月分か。
-    W-154）。"""
+    """年の平均の流れ込みが mean の場所で動かし続けてきた発電所の、月 month（1〜12）の初めの湖の水
+    （全力の水の何か月分か。mean にその年の雨のぶれを入れて渡せば、その年の雨での水。W-154）。"""
     return _run_lake(defs, island, mean, storage, 2 * YEAR + month - 1)[1]
 
 

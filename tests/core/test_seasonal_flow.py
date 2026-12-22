@@ -199,9 +199,9 @@ def test_the_production_stage_uses_the_month_and_fills_the_lake(game):
 
 @pytest.mark.parametrize("climate", ["cold", "temperate", "tropical"])
 @pytest.mark.parametrize("month", [1, 4, 9])
-def test_a_dam_running_before_the_switch_starts_as_in_a_normal_year(game, climate, month):
+def test_a_dam_running_before_the_switch_starts_with_the_water_it_would_have(game, climate, month):
     """途中から入にした世界: 前から動いている発電所の湖を空から始めると、流れの少ない月に島の水力が
-    一度に落ちる。平年に動かし続けてきたときのその月の水から始め、初めの年も平年と同じに動く。"""
+    一度に落ちる。その年の雨で動かし続けてきたときの、その月の水から始める。"""
     island = _island(game, climate)
     spec = _spec(game)
     f = _plant(island, 12, 12)
