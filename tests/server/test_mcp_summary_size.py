@@ -39,7 +39,7 @@ def test_compact_summary_cuts_lists_then_drops_details():
     assert len(big["indicators"]) == 60 and "slowdown_more" not in big["facilities"]  # 元は替えない
 
 
-def test_long_order_queue_keeps_its_head_and_tells_where_to_read_the_rest():
+def test_long_order_queue_keeps_its_head_and_tells_where_to_read_the_rest(db):
     """行政力の高い国の長い命令の列（OV-30）だけで、答えが上限を超えない。列を置き換える前に全部を
     読むように、AI への説明にも書く（頭だけを送り直すと、残りが消える）。"""
     base = get_game().config.get("orders.base_queue")
