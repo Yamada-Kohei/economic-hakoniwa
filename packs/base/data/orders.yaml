@@ -259,7 +259,7 @@ set_labor_policy:
     minProperties: 1
     additionalProperties: false
     properties:
-      minimum_wage: {type: integer, minimum: 0}                     # 0 で決めない
+      minimum_wage: {type: integer, minimum: 0, maximum: 1000000000}  # 0 で決めない
       unemployment_benefit: {type: number, minimum: 0, maximum: 100, description: "平均賃金に対する %"}
       dismissal: {enum: [weak, normal, strong]}                     # 解雇の決まり（LB-43）: 弱い・ふつう・強い
 
@@ -930,7 +930,7 @@ set_official_price:                       # 公定価格の上書き（計画経
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で上書きをやめる（決まりどおりの見直しに戻す）
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で上書きをやめる（決まりどおりの見直しに戻す）
 
 review_official_prices:                   # 公定価格の改定（計画経済だけ。政治の決断）
   admin_cost: 2
@@ -966,7 +966,7 @@ set_retail_price:                         # 小売の値段の上書き（計画
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で上書きをやめる（据え置く財は据え置いた値段、ほかは卸 ×（1 ＋ 取引税の標準の率））
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で上書きをやめる（据え置く財は据え置いた値段、ほかは卸 ×（1 ＋ 取引税の標準の率））
 
 set_priority_industries:                  # 重点産業（計画経済だけ。planning.max_priority まで）
   admin_cost: 1
@@ -1025,7 +1025,7 @@ set_price_floor:                          # 値段の下限（混合経済だけ
     additionalProperties: false
     properties:
       good: {type: string}
-      price: {type: integer, minimum: 0}  # 0 で下限をなくす
+      price: {type: integer, minimum: 0, maximum: 1000000000000}  # 0 で下限をなくす
 
 # --- 外交（フェーズ4-1。hakoniwa_core/modules/diplomacy） ----------------------------------------
 # 宣戦布告・条約の命令は、実行のとき外交の段に回し、島の番号の順に決める。宣戦布告・停戦・講和は、

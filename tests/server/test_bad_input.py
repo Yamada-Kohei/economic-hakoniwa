@@ -7,6 +7,7 @@ JSON を受ける入り口を、壊れた本文・JSON の型違い・命令の�
 from __future__ import annotations
 
 import json
+import random
 from typing import Any
 
 import pytest
@@ -14,9 +15,15 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client
 
+from hakoniwa_core.nightly import OrderMaker
+from hakoniwa_core.orders import PayloadValidator
+from server import jsonbody
 from server.game import get_game
+from server.orders.models import Order
+from server.turns.services import run_turn
 from server.web import mcp
-from server.world.models import Island
+from server.world.models import Island, World
+from server.world.repository import WorldRepository
 
 pytestmark = pytest.mark.django_db
 
@@ -127,6 +134,73 @@ FOUNDING_BODIES: list[Any] = [
     {"land": [[0, 0]], "capital": [0, 0], "cell": [0, 0], "resources": 5},
     {"land": [[0, 0]], "capital": [0, 0], "cell": [10**30, 0], "seed": 1.5},
 ]
+
+
+def test_integers_written_as_decimals_are_read_as_integers(player):
+    """JSON の 3.0 は 3 と同じ数なので、入り口で整数にする。3.5 は整数の欄で断る。"""
+    read = jsonbody.loads("[3.0, -2.0, 1e2, 0.0, 2.5, 1e300]")
+    assert read == [3, -2, 100, 0, 2.5, 1e300]
+    assert [type(v) for v in read] == [int, int, int, int, float, float]
+
+    client, island = player
+    url = f"/api/islands/{island.id}/orders/items"
+    order = b'{"kind": "build_power_line", "payload": {"tiles": [[%s, 4.0]]}}'
+    assert _send(client, "post", url, order % b"5.0") == 200
+    [stored] = Order.objects.filter(island=island)
+    assert json.dumps(stored.payload) == '{"tiles": [[5, 4]]}'
+    assert _send(client, "post", url, order % b"5.5") == 400
+    assert Order.objects.filter(island=island).count() == 1
+
+
+def _with_numbers(value: Any, number: Any) -> Any:
+    """命令の中身の数を、全部 number に替えた物。"""
+    if isinstance(value, dict):
+        return {k: _with_numbers(v, number) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_with_numbers(v, number) for v in value]
+    return number if type(value) in (int, float) else value
+
+
+@pytest.mark.parametrize("number", [10**400, 1e306, 10**16])
+def test_numbers_too_large_are_refused_for_every_order_kind(player, number):
+    """ありえない大きさの数は、どの種類の命令でも 400 で断る（量や値段の単位を直す所も通る）。"""
+    client, island = player
+    world = WorldRepository(World.objects.get()).load()
+    maker = OrderMaker(get_game(), world, random.Random(1))
+    bodies = []
+    for kind in maker.kinds:
+        shape = PayloadValidator(maker.schemas[kind])
+        tries = (maker.payload(world.islands[island.id], kind) for _ in range(20))
+        payload = next((p for p in tries if shape.is_valid(p)), None)
+        odd = _with_numbers(payload, number)
+        if odd != payload:
+            bodies.append({"kind": kind, "payload": odd})
+    assert len(bodies) >= 80
+    url = f"/api/islands/{island.id}/orders"
+    for n in range(0, len(bodies), 30):  # 1 度に並べられる数ずつ
+        res = client.put(
+            url, json.dumps({"orders": bodies[n : n + 30]}), content_type="application/json"
+        )
+        assert res.status_code == 400
+        assert [e["index"] for e in res.json()["errors"]] == list(range(len(bodies[n : n + 30])))
+    for body in bodies[::4]:
+        assert _send(client, "post", f"{url}/items", body) == 400
+        assert _send(client, "post", f"{url}/check", body) == 200
+    assert not Order.objects.filter(island=island).exists()
+
+
+@pytest.mark.parametrize("tile", [[5.0, 4.0], [10**30, 4]])
+def test_stored_orders_are_checked_again_when_run(player, tile):
+    """もう列にある命令も、実行のときに同じ確かめで失敗になり、後の命令は動く。"""
+    _, island = player
+    line = {"tiles": [tile]}
+    odd = Order.objects.create(island=island, seq=1, kind="build_power_line", payload=line)
+    name = Order.objects.create(island=island, seq=2, kind="rename_island", payload={"name": "後"})
+    run_turn(World.objects.get())
+    odd.refresh_from_db()
+    name.refresh_from_db()
+    assert (odd.status, odd.reason) == ("failed", "reason_invalid_payload")
+    assert name.status == "done"
 
 
 def test_founding_with_odd_shapes_never_500(player):
