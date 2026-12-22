@@ -1,0 +1,494 @@
+{
+ "name": "w254-dig3-1222",
+ "commit": "54c34c24a2fb0d4aa176f4a276e037a37c084c74",
+ "pool": "any",
+ "files": [
+  "w254_dig3.py"
+ ],
+ "patches": [
+  "w254v3.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w254d3-both-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-plan-s5",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-plan-s5.json",
+    "w254d3-both-plan-s5.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-both-plan-s6",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-plan-s6",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-plan-s6.json",
+    "w254d3-both-plan-s6.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-both-plan-s7",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-plan-s7",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-plan-s7.json",
+    "w254d3-both-plan-s7.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-both-plan-s8",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-plan-s8",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-plan-s8.json",
+    "w254d3-both-plan-s8.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-both-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-open-s3",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-open-s3.json",
+    "w254d3-both-open-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-both-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-both-open-s4",
+    "--arm",
+    "both"
+   ],
+   "summary": [
+    "w254d3-both-open-s4.json",
+    "w254d3-both-open-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-plan-s5",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-plan-s5.json",
+    "w254d3-base-plan-s5.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-plan-s6",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-plan-s6",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-plan-s6.json",
+    "w254d3-base-plan-s6.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-plan-s7",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-plan-s7",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-plan-s7.json",
+    "w254d3-base-plan-s7.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-plan-s8",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-plan-s8",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-plan-s8.json",
+    "w254d3-base-plan-s8.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-open-s3",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-open-s3.json",
+    "w254d3-base-open-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-base-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-base-open-s4",
+    "--arm",
+    "base"
+   ],
+   "summary": [
+    "w254d3-base-open-s4.json",
+    "w254d3-base-open-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-plan-s5",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-plan-s5.json",
+    "w254d3-steady-plan-s5.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-plan-s6",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-plan-s6",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-plan-s6.json",
+    "w254d3-steady-plan-s6.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-plan-s7",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-plan-s7",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-plan-s7.json",
+    "w254d3-steady-plan-s7.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-plan-s8",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-plan-s8",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-plan-s8.json",
+    "w254d3-steady-plan-s8.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-open-s3",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-open-s3.json",
+    "w254d3-steady-open-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-steady-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-steady-open-s4",
+    "--arm",
+    "steady"
+   ],
+   "summary": [
+    "w254d3-steady-open-s4.json",
+    "w254d3-steady-open-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-plan-s5",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-plan-s5",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-plan-s5.json",
+    "w254d3-cap-plan-s5.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-plan-s6",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-plan-s6",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-plan-s6.json",
+    "w254d3-cap-plan-s6.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-plan-s7",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-plan-s7",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-plan-s7.json",
+    "w254d3-cap-plan-s7.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-plan-s8",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-plan-s8",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-plan-s8.json",
+    "w254d3-cap-plan-s8.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-open-s3",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-open-s3.json",
+    "w254d3-cap-open-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254d3-cap-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w254d3-cap-open-s4",
+    "--arm",
+    "cap"
+   ],
+   "summary": [
+    "w254d3-cap-open-s4.json",
+    "w254d3-cap-open-s4.dig.json"
+   ],
+   "large": []
+  }
+ ]
+}
