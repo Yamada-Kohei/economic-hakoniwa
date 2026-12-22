@@ -15,11 +15,7 @@ from hakoniwa_core.defs.freeze import thaw
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.registry import OrderFailed, Registry
 from hakoniwa_core.state import ORDER_FAILED, IslandState
-
-# 命令に書ける数の大きさの限り（プラスもマイナスも。OV-29）。ゲームの釣り合いの数ではなく、
-# ありえない大きさの数を断るための数なので、定義データでなくここに置く。もっと低い限りの要る欄は、
-# 定義（orders.yaml）の maximum に書く
-MAX_NUMBER = 10**15
+from hakoniwa_core.units import MAX_NUMBER
 
 
 def _is_whole(_checker: Any, value: Any) -> bool:
