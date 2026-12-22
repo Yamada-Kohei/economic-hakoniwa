@@ -1,0 +1,71 @@
+{
+ "name": "w359-gdp-why3-1222",
+ "commit": "09cb52fc1d2df7d497d75d33bb1fa2f7a93231fc",
+ "pool": "any",
+ "files": [
+  "gdp_why.py",
+  "landed_probe.py"
+ ],
+ "patches": [
+  "ship-cap-both3.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w359x-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--ledger",
+    "off",
+    "--watch",
+    "41,14",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w359x-off-full-plan-s4"
+   ],
+   "summary": [
+    "w359x-off-full-plan-s4.json",
+    "w359x-off-full-plan-s4.w359.json",
+    "w359x-off-full-plan-s4.gdpwhy.json"
+   ],
+   "large": [
+    "w359x-off-full-plan-s4.series.json"
+   ]
+  },
+  {
+   "name": "w359x-cap295-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--ledger",
+    "off",
+    "--watch",
+    "41,14",
+    "--cap-from",
+    "295",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w359x-cap295-full-plan-s4"
+   ],
+   "summary": [
+    "w359x-cap295-full-plan-s4.json",
+    "w359x-cap295-full-plan-s4.w359.json",
+    "w359x-cap295-full-plan-s4.gdpwhy.json"
+   ],
+   "large": [
+    "w359x-cap295-full-plan-s4.series.json"
+   ]
+  }
+ ]
+}
