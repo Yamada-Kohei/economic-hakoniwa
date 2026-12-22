@@ -26,12 +26,13 @@ from hakoniwa_core.economy.freight import Routes, facility_rates
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import CLEARING, FACILITY, Book, Market, Party
 from hakoniwa_core.modules.trade import FOREIGN, check, gov_payer
-from hakoniwa_core.modules.trade.carriage import CARRIED, FREIGHT_LOG, _Job
+from hakoniwa_core.modules.trade.carriage import _Job
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import contracts, shipping_of, ships, weight, world_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
 from tests.core.test_trade import _blockade, _context, game, run, traded  # noqa: F401
 from tests.core.test_trade_charter import _empty, _round

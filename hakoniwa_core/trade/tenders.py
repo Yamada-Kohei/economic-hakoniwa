@@ -8,7 +8,8 @@
 ターンから効く。同じ値段ならくじ）。落とした国と値段はすべての国に見せ、ほかの札は誰にも見せません。
 
 入札で結んだ契約が届かなかった量は、契約の不足の上限の順に「当事者でない国のわけ（第三国の封鎖・
-外貨の市場の厚み）→ 売り手の物と港 → 買い手のお金と船」で分け、わけのある国への罰金
+外貨の市場の厚み）→ 売り手の物と港 → 買い手のお金と船」で分け（売り手が運ぶ入札では、船と運賃は
+売り手のわけ。SH-02）、わけのある国への罰金
 （量 × 契約の値段 × trade.tender.penalty_rate）を
 請求できる罰金（claim）として残します。損をした国は行政力 0 の命令 settle_tender_default で、その
 契約のまだ決めていない罰金をまとめて「取る」「許す」「やめる（取ったうえで契約を終える）」から選び、
@@ -20,12 +21,13 @@ contract_supply）。払えない分は未払いとして残り、払い終わ�
 状態は ``world.ext["trade"]`` に持ちます:
 
 - tenders: 入札。id・buyer（出した島）・good・qty（1ターンの量。1000 分の 1 単位）・turns（期間）・
-  cap（上限の値段。出す国の通貨）・deadline（締め切りのターン）・delivery・created・
+  cap（上限の値段。出す国の通貨）・deadline（締め切りのターン）・delivery・
+  carriage（売り手が船を手配し、値段は運賃込みの入札だけ seller。SH-02）・created・
   state（open・awarded・lapsed・withdrawn）・bids（{島の番号の文字列: 値段}。伏せる）・
   winner・price・contract（落としたときの契約の番号）・closed（落とした・流れた・取り下げたターン）。
 - tender_claims: 請求できる罰金。id・contract・payer（わけのある国）・payee（損をした国）・
   amount（契約の通貨）・currency・qty（届かなかった量。やめる罰金は 0）・why（goods・port・money・
-  ships・blockade・embargo・cancel）・turn（出たターン）。
+  freight・ships・dock・blockade・embargo・cancel）・turn（出たターン）。
 - tender_debts: 取ると決まった罰金の払い。id・contract・payer・payee・amount（払う国の通貨の残り）・
   due（払うターン）・late（1度払いきれなかった。これがあると入札に加われない）・turn。
 """
@@ -40,6 +42,7 @@ from hakoniwa_core.diplomacy import is_inactive
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import KEY, currency_label, next_id, world_state
 from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.trade.contracts import BY_SELLER
 from hakoniwa_core.units import BASIS, from_milli, money_of, part, to_basis, to_milli
 
 OPEN = "open"
@@ -60,11 +63,21 @@ DUE = "penalty_due"  # 島の貿易の状態: 次のターンに払う罰金（�
 
 # 契約の不足のわけと、わけのある側（入札の罰金と、条約の契約の条項の見張りで 1 つの表。FX-72・
 # PL-47）。上限の順に分ける: 当事者でない国のわけ（第三国の封鎖・外貨の市場の厚み）→ 売り手（物と
-# 港）→ 買い手（お金と船）。条約の条項は、船と港を約束した国のせいにしない（PL-47。TREATY_FAULTS）
+# 港）→ 買い手（お金と船）。船を手配する国のわけ（運賃と船）は、売り手が運ぶ契約（SH-02）なら売り手
+# の側に入る。dock は、買い手に荷を下ろす港がない（SH-02）。条約の条項は、船と港を約束した国のせいに
+# しない（PL-47。TREATY_FAULTS）
 SHORT_BY_NOBODY = ("blockade", "fx")
 SHORT_BY_SELLER = ("goods", "port")
-SHORT_BY_BUYER = ("money", "freight", "ships")
-TREATY_FAULTS = ("goods", "money")
+SHORT_BY_BUYER = ("money", "dock")
+SHORT_BY_ARRANGER = ("freight", "ships")
+TREATY_FAULTS = ("goods", "money", "freight")
+
+
+def short_sides(by_seller: bool) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """不足のわけのうち、売り手のわけと、買い手のわけ。by_seller は、売り手が船を手配する契約か。"""
+    if by_seller:
+        return (*SHORT_BY_SELLER, *SHORT_BY_ARRANGER), SHORT_BY_BUYER
+    return SHORT_BY_SELLER, (*SHORT_BY_BUYER, *SHORT_BY_ARRANGER)
 
 
 def tenders(world: WorldState) -> list[dict[str, Any]]:
@@ -141,8 +154,12 @@ def open_tender(
         "contract": None,
         "closed": None,
     }
+    carried = payload.get("carriage") == BY_SELLER
+    if carried:  # 残すのは、売り手が運ぶ時だけ（SH-10）
+        t["carriage"] = BY_SELLER
     tenders(world).append(t)
-    island.log.append(LogEntry("tender_opened", _args(world, t)))
+    kind = "tender_opened_carried" if carried else "tender_opened"
+    island.log.append(LogEntry(kind, _args(world, t)))
     return t
 
 
@@ -241,12 +258,12 @@ def close(world: WorldState, turn: int) -> None:
 # --- 届かなかった分のわけ ------------------------------------------------------------------
 
 
-def split_short(want: int, limits: dict[str, int]) -> dict[str, int]:
+def split_short(want: int, limits: dict[str, int], by_seller: bool = False) -> dict[str, int]:
     """契約の不足を、上限の順にわけごとの量に分ける（FX-72）: 当事者でない国のわけ → 売り手 →
     買い手。返すのは {わけ: 量}（量が 0 のわけは入れない）。"""
     out: dict[str, int] = {}
     level = want
-    for group in (SHORT_BY_NOBODY, SHORT_BY_SELLER, SHORT_BY_BUYER):
+    for group in (SHORT_BY_NOBODY, *short_sides(by_seller)):
         here = [(limits[k], k) for k in group if k in limits]
         if not here:
             continue
@@ -273,7 +290,8 @@ def add_claim(
     why: str,
     turn: int,
 ) -> None:
-    """わけのある国 payer への罰金を、請求できる罰金として残す（休止中の国からは取らない）。"""
+    """わけのある国 payer への罰金を、請求できる罰金として残す（休止中の国からは取らない）。売り手が
+    運ぶ契約（SH-02）の運賃と船のわけは、買い手が運ぶ時と文を分ける。"""
     if amount <= 0:
         return
     island = world.islands.get(payer)
@@ -300,6 +318,8 @@ def add_claim(
         "currency": currency_label(world, c["currency"]),
         "reason": f"tender_why_{why}",
     }
+    if why in SHORT_BY_ARRANGER and payer == c["seller"]:
+        args["reason"] += "_seller"
     for i in (payer, payee):
         if i in world.islands:
             world.islands[i].log.append(LogEntry("tender_claim", args))
@@ -313,15 +333,17 @@ def record_short(
     turn: int,
     *,
     blockade_by: int | None = None,
+    by_seller: bool = False,
 ) -> None:
     """入札の契約の届かなかった量（わけごと）から、わけのある国への罰金を残す。封鎖は、当事者どうしの
     戦争なら宣戦した国のわけ、第三国なら罰金なし。外貨の市場の厚みは誰のわけにもしない。"""
     from hakoniwa_core.diplomacy import war
 
+    of_seller, of_buyer = short_sides(by_seller)
     for why, qty in sorted(parts.items()):
-        if why in SHORT_BY_SELLER:
+        if why in of_seller:
             payer = c["seller"]
-        elif why in SHORT_BY_BUYER:
+        elif why in of_buyer:
             payer = c["buyer"]
         elif why == "blockade":
             if blockade_by is not None and blockade_by not in (c["seller"], c["buyer"]):

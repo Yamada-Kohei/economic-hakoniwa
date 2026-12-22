@@ -42,15 +42,11 @@ from hakoniwa_core.trade import (
 )
 from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
 from hakoniwa_core.units import BASIS, money_of, qty_for
 
 if TYPE_CHECKING:
     from hakoniwa_core.modules.trade import _Round
-
-FREIGHT_LOG = "freight_log"  # 契約: 直近のターンの [運賃（契約の通貨）, 量]。運賃の見込みの元
-# 契約: 直近のターンに荷を運んだ船。{"turn": ターン, "loads": [[船の国（外国の船は −1）, 量, 運賃],
-# …]}
-CARRIED = "carried"
 
 
 @dataclass
@@ -132,16 +128,17 @@ class ContractCarriage:
 
     # --- 船を手配する国と、候補の船 --------------------------------------------------------
 
-    @staticmethod
-    def arranger(c: dict[str, Any], seller: IslandState, buyer: IslandState) -> IslandState:
+    def arranger(self, c: dict[str, Any], seller: IslandState, buyer: IslandState) -> IslandState:
         """船を手配して運賃を払う国（SH-02）。"""
-        return seller if contracts.carriage_of(c) == contracts.BY_SELLER else buyer
+        by = contracts.carriage_of(c, self.round.config)
+        return seller if by == contracts.BY_SELLER else buyer
 
     def _lenders(
         self, seller: IslandState, buyer: IslandState, arranger: IslandState, good: str
     ) -> list[IslandState]:
         """船を貸せる国: 契約の相手の国と、どちらかと同じ圏の国のうち、船を貸す命令の国。どちらかと
-        戦っている国と、その財を禁輸している国は除く（圏の荷の船と同じ。_Round._carriage）。"""
+        戦っている国と、その財を禁輸している国と、船が沈められうる国（SH-07）は除く（圏の荷の船と同
+        じ。_Round._carriage）。"""
         r = self.round
         ends = (buyer.id, seller.id)
         ids = set(ends)
@@ -156,6 +153,8 @@ class ContractCarriage:
             if any(i != end and war.fighting(r.world, i, end, r.turn) for end in ends):
                 continue
             if any(policy.blocked(r.world, i, end, good) for end in ends):
+                continue
+            if r._exposed(r.world.islands[i], buyer, seller):
                 continue
             out.append(r.world.islands[i])
         return out
@@ -223,7 +222,9 @@ class ContractCarriage:
         """手配する国の自分の船。運賃は、代金とほかの船の運賃を払った後に、自国の海運業へ自国の通貨で
         払えるだけ払う（今までどおり。お金が島の中を回るだけで、外貨はいらない）ので、0 と置く。"""
         r = self.round
-        room = r._room_on(job.arranger, job.buyer, job.seller, job.c["good"])
+        room = 0
+        if r._dock(job.buyer):  # 売り手の船でも、買い手に荷を下ろす所がなければ運べない
+            room = r._room_on(job.arranger, job.buyer, job.seller, job.c["good"])
         return _Ship(job.arranger, lots.floor(room, job.lot), lambda qty: 0, hired=False)
 
     @staticmethod
@@ -474,16 +475,19 @@ class ContractCarriage:
         r, c = self.round, job.c
         rest = job.want - job.own
         limits = {"goods": job.own + lots.floor(self._goods_left(job.seller, c["good"]), job.lot)}
-        payers: dict[str, IslandState] = {}  # お金で止まったわけ → 足りなかった国
+        payers = {"ships": job.arranger}  # わけ → お金か船の足りなかった国
         if job.blocked:
             limits["blockade"] = 0
         else:
             hired = self._hired(job, rest)
             self._keep_freight(job, hired)
             if rest > 0:
-                line = [self._own(job), *hired] if r._dock(job.buyer) else []
+                dock = r._dock(job.buyer)
+                line = [self._own(job), *hired] if dock else []
                 self._money_limits(job, line, rest, limits, payers)
-                if not hired or hired[-1].carrier is not FOREIGN:
+                if not dock:  # 荷を下ろす所がないのは、だれが船を手配しても買い手のわけ
+                    limits["dock"] = job.own
+                elif not hired or hired[-1].carrier is not FOREIGN:
                     limits["ships"] = job.own + sum(ship.room for ship in line)
                 limits["port"] = job.own + lots.floor(self._port_left(job), job.lot)
                 top = min(rest, min(limits.values()) - job.own)
@@ -496,10 +500,9 @@ class ContractCarriage:
             if done < min(limits.values()):  # 運賃の端の丸めで、見込んだ量に届かなかった
                 limits["freight"], payers["freight"] = done, job.arranger
             why = min(limits, key=lambda k: limits[k])
-            payer = payers.get(why, job.buyer)
-            r._note_short(c, job.seller, job.buyer, job.want - done, why, payer)
+            r._note_short(c, job.seller, job.buyer, job.want - done, why, payers.get(why))
             if c.get("tender"):
-                r.tenders.record_short(c, job.want, limits, job.blockade_by)
+                r.tenders.record_short(c, job.want, limits, job.blockade_by, job.by_seller)
         if job.loads:
             c[CARRIED] = {"turn": r.turn, "loads": job.loads}
         else:

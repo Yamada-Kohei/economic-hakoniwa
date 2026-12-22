@@ -21,6 +21,8 @@
   電気の燃料（石炭・原油・石油燃料・ウラン鉱）は電気と燃料の見通しの係（power.py）が受け持つので、
   ここからは申し込まない（届いた申し込みへの返事と札はここが受け持つ）。
 - 国の守りの物（軍事品）は売らない。食べ物が足りない月は食べ物を売らない。
+- 売り手が船で運ぶ申し込み（SH-02。値段は運賃込み）は、値段から、こちらが船を手配する時の運賃の目安
+  を引いて、運賃の入らない申し込みと同じ線で比べる（SH-06）。どちらが運ぶかは相手の選んだままにする。
 
 数の線（定数）は、どれも「この国の政府ならこう決める」の線で、結果を合わせるための数ではない。
 """
@@ -31,9 +33,13 @@ import math
 from dataclasses import dataclass, replace
 from typing import Any
 
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.defs import Defs
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.npc.mind import Context, Proposal
 from hakoniwa_core.state import IslandState, WorldState
+from hakoniwa_core.trade import contracts as contract_rules
+from hakoniwa_core.trade import freight as contract_freight
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of
 
 MINISTRY = "replies"
@@ -83,7 +89,8 @@ COUNTER = "counter"
 @dataclass(frozen=True)
 class Terms:
     """契約の条件を NPC ユーザーの側から見た物。side はこちらが buy（買う）か sell（売る）か。
-    qty は 1 ターンの量（1000 分の 1 単位）、price は 1 単位の値段（currency の通貨）。"""
+    qty は 1 ターンの量（1000 分の 1 単位）、price は 1 単位の値段（currency の通貨）。carriage は
+    船を手配して運賃を払う側（SH-02。seller なら値段は運賃込み）。"""
 
     partner: int
     side: str
@@ -93,6 +100,7 @@ class Terms:
     currency: int
     turns: int | None
     indefinite: bool = False
+    carriage: str = contract_rules.BY_BUYER
 
 
 @dataclass(frozen=True)
@@ -207,7 +215,7 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
         if key in answered:
             continue  # 返事は 1 つの申し込みに 1 度（命令が行政力で繰り越されても、出し直さない）
         answered[key] = ctx.calendar.turn
-        terms = terms_of(c, island.id)
+        terms = terms_of(c, island.id, ctx.config)
         verdict = judge(ctx, island, terms, memory)
         if verdict.answer == ACCEPT:
             if cost > 0 and room < cost:
@@ -254,13 +262,15 @@ def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Pro
         if key in answered:
             continue
         answered[key] = ctx.calendar.turn
-        terms = terms_of(c, island.id)
+        terms = terms_of(c, island.id, ctx.config)
+        changed = {**c, "carriage": ch.get("carriage") or c.get("carriage")}
         new = replace(
             terms,
             qty=ch["qty"] if ch.get("qty") is not None else terms.qty,
             price=ch["price"] if ch.get("price") is not None else terms.price,
             turns=ch["turns"] if ch.get("turns") is not None else terms.turns,
             indefinite=bool(ch.get("indefinite")) or terms.indefinite,
+            carriage=contract_rules.carriage_of(changed, ctx.config),
         )
         verdict = judge(ctx, island, new, memory, counter=False)
         if verdict.answer == ACCEPT:
@@ -333,11 +343,12 @@ def _judge_buy(
         text = gettext("{good}は国内で足りているため、今は買いません")
         return Verdict(DECLINE, text.format(good=good_name))
     rate = rate_in_own(world, island, terms.currency)
+    freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
     reasons: list[str] = []
     new = terms
-    if own_price(terms.price, rate) > ref * (1 + BUY_PREMIUM):
-        new = replace(new, price=foreign_price(ref, rate))
-        reasons.append(gettext("値段は国内の相場に合わせて"))
+    if own_price(terms.price, rate) - freight > ref * (1 + BUY_PREMIUM):
+        new = replace(new, price=foreign_price(ref + freight, rate))
+        reasons.append(_price_reason(terms))
     if terms.qty > short * QTY_SLACK:
         new = replace(new, qty=_floor_qty(short))
         reasons.append(gettext("量は国内で足りない分に合わせて"))
@@ -382,11 +393,12 @@ def _judge_sell(ctx: Context, island: IslandState, terms: Terms, can_counter: bo
         text = gettext("{good}は国内で使う分しかなく、売れる余りがありません")
         return Verdict(DECLINE, text.format(good=good_name))
     rate = rate_in_own(world, island, terms.currency)
+    freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
     reasons: list[str] = []
     new = terms
-    if own_price(terms.price, rate) < ref * (1 - SELL_DISCOUNT):
-        new = replace(new, price=foreign_price(ref, rate))
-        reasons.append(gettext("値段は国内の相場に合わせて"))
+    if own_price(terms.price, rate) - freight < ref * (1 - SELL_DISCOUNT):
+        new = replace(new, price=foreign_price(ref + freight, rate))
+        reasons.append(_price_reason(terms))
     if terms.qty > available:
         new = replace(new, qty=_floor_qty(available))
         reasons.append(gettext("量は売れる余りに合わせて"))
@@ -407,14 +419,46 @@ def _judge_sell(ctx: Context, island: IslandState, terms: Terms, can_counter: bo
     return Verdict(COUNTER, _counter_text(ctx, new, reasons), new)
 
 
+def freight_in(
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    island: IslandState,
+    terms: Terms,
+) -> int:
+    """条件の値段 1 単位に入っている運賃を、こちらが船を手配する時の目安で見た額（自国の通貨。
+    SH-06）。買い手が運ぶ契約の値段には入っていないので 0。留守を預かる政府の返事（FX-100）も
+    使う。"""
+    other = world.islands.get(terms.partner)
+    if terms.carriage != contract_rules.BY_SELLER or other is None:
+        return 0
+    seller, buyer = (other, island) if terms.side == "buy" else (island, other)
+    return contract_freight.per_unit(
+        world, defs, config, turn, terms.good, seller, buyer, arranger=island
+    )
+
+
+def _price_reason(terms: Terms) -> str:
+    if terms.carriage == contract_rules.BY_SELLER:
+        return gettext("値段は国内の相場と運賃に合わせて")
+    return gettext("値段は国内の相場に合わせて")
+
+
 def _counter_text(ctx: Context, new: Terms, reasons: list[str]) -> str:
     defs = ctx.defs
     unit = defs.unit_name(new.good)
     amount = defs.shown_amount(new.good, new.qty / QUANTITY_SCALE)
     price = defs.shown_price(new.good, new.price)
-    return gettext(
+    text = gettext(
         "{why}、毎ターン {amount:g} {unit}・1{unit}あたり {price:,}（{currency}）で申し込み直します"
-    ).format(
+    )
+    if new.carriage == contract_rules.BY_SELLER:
+        text = gettext(
+            "{why}、毎ターン {amount:g} {unit}・運賃込みで 1{unit}あたり {price:,}（{currency}）で"
+            "申し込み直します"
+        )
+    return text.format(
         why=gettext("・").join(reasons),
         amount=round(amount, 1),
         unit=unit,
@@ -479,6 +523,7 @@ def _judge_treaty(ctx: Context, island: IslandState, t: dict, memory: dict) -> t
                 c["price"],
                 c["currency"],
                 c["turns"],
+                carriage=contract_rules.carriage_of(c, ctx.config),
             )
             verdict = judge(ctx, island, terms, memory, counter=False)
             if verdict.answer != ACCEPT:
@@ -509,8 +554,9 @@ def _enemy(w: dict, island_id: int) -> int:
 
 def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Proposal]:
     """ほかの国の受付中の入札（W-268）に、売れる余りのある財なら札を入れる（1 つの入札に 1 度）。
-    札の値段は、国内の相場の 5% 引きを出した国の通貨に直した額と、札の下限の高い方。上限を超える
-    なら入れない。札は伏せられるので、添え書きはない。"""
+    札の値段は、国内の相場の 5% 引き（売り手が運ぶ入札なら、運賃の目安を足す。SH-06）を出した国の
+    通貨に直した額と、札の下限の高い方。上限を超えるなら入れない。札は伏せられるので、添え書きは
+    ない。"""
     out: list[Proposal] = []
     world = ctx.world
     floor_rate = ctx.config.get("trade.tender.floor")
@@ -521,7 +567,16 @@ def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Propos
         key = f"b{t['id']}"
         if key in answered or str(island.id) in t.get("bids", {}):
             continue
-        terms = Terms(t["buyer"], "sell", t["good"], t["qty"], t["cap"], t["buyer"], t["turns"])
+        terms = Terms(
+            t["buyer"],
+            "sell",
+            t["good"],
+            t["qty"],
+            t["cap"],
+            t["buyer"],
+            t["turns"],
+            carriage=contract_rules.carriage_of(t, ctx.config),
+        )
         if _blocked(world, island, t["buyer"], t["good"]) is not None:
             continue
         if not _trusted(world, island, t["buyer"], memory):
@@ -535,9 +590,10 @@ def _tender_bids(ctx: Context, island: IslandState, memory: dict) -> list[Propos
         if not ref or spare(island, t["good"]) < terms.qty:
             continue
         rate = rate_in_own(world, island, t["buyer"])
+        freight = freight_in(world, defs, ctx.config, ctx.calendar.turn, island, terms)
         price = max(
             math.ceil(t["cap"] * floor_rate),
-            foreign_price(math.ceil(ref * (1 - SELL_DISCOUNT)), rate),
+            foreign_price(math.ceil(ref * (1 - SELL_DISCOUNT)) + freight, rate),
         )
         if price > t["cap"]:
             continue
@@ -629,6 +685,8 @@ def _propose(terms: Terms, reason: str) -> Proposal:
         payload["indefinite"] = True
     else:
         payload["turns"] = terms.turns or PROPOSE_TURNS
+    if terms.carriage == contract_rules.BY_SELLER:
+        payload["carriage"] = terms.carriage
     return Proposal("propose_contract", payload, reason, MINISTRY)
 
 
@@ -728,8 +786,8 @@ def _trusted(world: WorldState, island: IslandState, partner: int, memory: dict)
 
 
 def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
-    """前の月に相手が契約を守らなかったこと（相手のせいの不足・期間の途中の解約）を覚える。
-    不足のわけ goods・port は売る国、money・fx・ships は買う国のせい。封鎖・禁輸は数えない。"""
+    """前の月に相手が契約を守らなかったこと（相手のせいの不足・期間の途中の解約）を覚える。どちらの
+    国のせいかは contracts.fault_of（封鎖・禁輸は数えない）。"""
     turn = world.turn
     grudges = memory["grudges"]
     seen = memory["seen"]
@@ -738,7 +796,7 @@ def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
             continue
         partner = c["buyer"] if c["seller"] == island_id else c["seller"]
         if c.get("short_turn") == turn and c.get("short", 0) > 0:
-            at_fault = fault_of(c)
+            at_fault = contract_rules.fault_of(c)
             # 同じ契約の不足は 1 年に 1 度だけ数える（続けて届かない月を 1 つずつ数えると、1 つの
             # 契約のつまずきだけで取引をやめてしまう）
             key = str(c["id"])
@@ -748,17 +806,6 @@ def _remember_broken(world: WorldState, island_id: int, memory: dict) -> None:
         if c.get("cancelled_by") == partner and c["id"] not in seen:
             seen.append(c["id"])
             grudges.setdefault(str(partner), []).append(turn)
-
-
-def fault_of(c: dict[str, Any]) -> int | None:
-    """契約の直近の不足が、どちらの国のせいか（不足のわけ goods・port は売る国、money・fx・ships は
-    買う国。封鎖・禁輸はどちらのせいでもなく None）。留守を預かる政府の返事（FX-100）も使う。"""
-    why = c.get("short_why")
-    if why in ("goods", "port"):
-        return c["seller"]
-    if why in ("money", "fx", "ships"):
-        return c["buyer"]
-    return None
 
 
 def _forget_old(ctx: Context, memory: dict) -> None:
@@ -807,8 +854,6 @@ def _trading(
     after（ターン）を渡すのは留守を預かる政府の返事（FX-100）で、効いている契約は次のターン
     after + 1 にも効く物だけを数える（このターンに受けた条件の変更で延びる物は数え、このターンで
     終わる物は数えない。受けた契約は次のターンから効くので、終わる契約とは重ならない）。"""
-    from hakoniwa_core.trade import contracts
-
     key = "buyer" if side == "buy" else "seller"
     for c in _contracts(world):
         if c[key] != island_id or c["good"] != good or c.get("aid"):
@@ -816,7 +861,7 @@ def _trading(
         if c["state"] == "proposed":
             return True
         if c["state"] == "active" and (
-            after is None or contracts.next_turn_terms(world, c, after) is not None
+            after is None or contract_rules.next_turn_terms(world, c, after) is not None
         ):
             return True
     return False
@@ -826,7 +871,7 @@ def _find_contract(world: WorldState, contract_id: int) -> dict[str, Any] | None
     return next((c for c in _contracts(world) if c["id"] == contract_id), None)
 
 
-def terms_of(c: dict[str, Any], island_id: int) -> Terms:
+def terms_of(c: dict[str, Any], island_id: int, config: GameConfig) -> Terms:
     """契約 c の条件を、島 island_id の側から見た物（留守を預かる政府の返事 FX-100 も使う）。"""
     side = "buy" if c["buyer"] == island_id else "sell"
     partner = c["seller"] if side == "buy" else c["buyer"]
@@ -839,6 +884,7 @@ def terms_of(c: dict[str, Any], island_id: int) -> Terms:
         c["currency"],
         c.get("turns"),
         bool(c.get("indefinite")),
+        contract_rules.carriage_of(c, config),
     )
 
 
