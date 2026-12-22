@@ -23,12 +23,15 @@
 #     書いていなければ禁止まで。バランス調整の回3。hakoniwa_core/modules/migration）
 #   forced_relocation: 過密の町の人を、指した町へ強制的に移す命令 force_relocate を出せる（W-286。
 #     hakoniwa_core/modules/population/relocation.py）
+#   compensated_eviction: 人の住む町は、補償つきの立ち退き（命令 evict。議会の過半数）でしか取り壊せない
+#     （game.yaml の housing.eviction.enabled が入のときだけ効く。W-287、PO-74。
+#     hakoniwa_core/modules/population/eviction.py）
 
 # 政治の仕組み
 democracy:
   axis: politics
   capital_building: parliament
-  traits: {stability_bonus: 5, stability_turns_up: 6, stability_turns_down: 12, parliament: true, press_control: false, exit_control: free}
+  traits: {stability_bonus: 5, stability_turns_up: 6, stability_turns_down: 12, parliament: true, press_control: false, exit_control: free, compensated_eviction: true}
 authoritarian:
   axis: politics
   capital_building: official_residence

@@ -22,7 +22,7 @@
   {% endwith %}{% else %}
   <p>{% translate "食料・衣料・電力・実質賃金などが暮らしに影響します。項目ごとの内訳は島の持ち主だけが見られます。" %}</p>
   {% endif %}
-  <p><a href="{% url 'island_market' island.id %}">{% translate "市場で食料・衣料の不足と値段を見る" %}</a> ・ <a href="{% url 'island_facilities' island.id %}">{% translate "施設で電力・雇用を調べる" %}</a> ・ <a href="{% url 'island_fiscal' island.id %}">{% translate "財政で賃金と失業手当を調べる" %}</a> ・ <a href="{% url 'help' %}#island">{% translate "暮らしの仕組み" %}</a></p>
+  <p><a class="go" href="{% url 'island_market' island.id %}">{% translate "市場で食料・衣料の不足と値段を見る" %} →</a> ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設で電力・雇用を調べる" %} →</a> ・ <a class="go" href="{% url 'island_fiscal' island.id %}">{% translate "財政で賃金と失業手当を調べる" %} →</a> ・ <a href="{% url 'help' %}#island">{% translate "暮らしの仕組み" %}</a></p>
 </details>
 
 {% if tiles %}
@@ -45,6 +45,7 @@
     <div>
       <h3 id="gdp-side-{{ forloop.counter }}">{{ group.title }}</h3>
       {% if group.rows %}
+      <div class="table-scroll">
       <table class="goods money-table" aria-labelledby="gdp-side-{{ forloop.counter }}">
         <thead>
           <tr><th scope="col">{% translate "項目" %}</th><th scope="col" class="num">{% translate "今月の額" %}</th><th scope="col" class="num">{% translate "割合" %}</th></tr>
@@ -64,6 +65,7 @@
         </tfoot>
         {% endif %}
       </table>
+      </div>
       {% else %}
       <p class="muted">{% translate "この月の内訳はまだ記録されていません。" %}</p>
       {% endif %}

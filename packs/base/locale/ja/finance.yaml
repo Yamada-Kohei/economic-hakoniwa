@@ -11,6 +11,8 @@ ship_scrap: 船の解体の買い取り
 electricity: 電気代
 freight: 運賃
 relocation_freight: 強制移住の運賃
+eviction_compensation: 立ち退きの補償
+eviction_freight: 立ち退きの引っ越しの運賃
 works_contract: 公共事業の請負の代金
 wage: 賃金
 unemployment_benefit: 失業手当

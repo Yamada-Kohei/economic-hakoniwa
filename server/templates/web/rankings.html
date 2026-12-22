@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{% translate "順位" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "経済版箱庭諸国の全部の国の人口・GDP・失業率・物価などの統計と順位です。お金の額は公式の基準の通貨に直して比べています。" %}{% endblock %}
 {% block content %}
@@ -89,7 +89,7 @@
           <td><a class="country-link" href="{% url 'island_facilities' f.island %}"><img class="table-flag" src="{% url 'island_flag' f.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ f.island_name }}</span></a></td>
           <td>{{ f.owner_name }}</td>
           <td>{{ f.count }}<br><small class="muted">{{ f.kinds }}</small></td>
-          <td class="num">{{ f.workers }}</td>
+          <td class="num">{{ f.workers|qty }}</td>
         </tr>
         {% endfor %}
       </tbody>

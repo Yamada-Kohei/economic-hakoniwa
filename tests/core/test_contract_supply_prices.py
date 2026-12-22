@@ -11,11 +11,15 @@ from hakoniwa_core.economy import Payer, funds
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.fiscal import Budget
 from hakoniwa_core.modules.market import (
+    GROUP_CONTRACT,
+    GROUP_HOUSEHOLD,
     HOUSEHOLD,
+    HOUSEHOLD_ORDERS,
     MERCHANT,
     Book,
     Market,
     Party,
+    _by_group,
 )
 from hakoniwa_core.trade import tenders, traders
 from hakoniwa_core.units import money_of
@@ -140,3 +144,27 @@ def test_home_users_are_served_before_the_contract(game, monkeypatch):
     assert result.demand == 1800 and result.volume == 1000
     assert len(settled) == 2
     assert settled[1].price == result.price  # 上端でなく市場の値段で買う
+
+
+def test_contract_buys_are_recorded_as_their_own_group(game, monkeypatch):
+    """W-346: 国内の買い手の後に売れ残りから買う契約の分の注文は、市場の記録で「国の倉庫（輸出の
+    契約の分）」の別になる。買えなかった分は、指値（値幅の上端）が市場の値段に届いていたので
+    「品物が足りなかった量」。家計の注文の指値の範囲も記録に残る。"""
+    island = island_for(game)
+    island.economy.prices["coal"] = 10000
+    trade.island_state(island)["since"] = 1
+    trade.island_state(island)["contracts"] = [_contract(island, 9000, qty=1000)]
+    Budget().run_island(island, context(game))
+    market = Market()
+    books = {"coal": _book((10000, 1000), buys=((800, 10500),))}
+    market._contract_orders(island, context(game), books)
+    monkeypatch.setattr(Market, "_settle", lambda self, *a: {})
+    from hakoniwa_core.modules.market import CLEARING
+
+    island.scratch[CLEARING] = (None, None)
+    results = {}
+    market._clear(island, context(game), "coal", books, {}, {}, results, {})
+    result = results["coal"]
+    groups = _by_group(game.config, books["coal"].buys, result.bought, result)
+    assert groups == {GROUP_HOUSEHOLD: [800, 800, 0], GROUP_CONTRACT: [1000, 200, 800]}
+    assert island.scratch[HOUSEHOLD_ORDERS]["coal"] == [0, 10500, 10500]

@@ -32,6 +32,7 @@
 | `market` | `market` | 財ごとの板寄せ（施設・家計・工事・国の倉庫・商社・海運業・海外の商人。契約で売る国の政府が足りない分を買う。船で国の倉庫に届いた腐る物は売り切れるまで指値なしで売る）、代金・運賃・消費税の支払い、傷んだ物を捨てる、希望価格と操業目標の見直し。計画経済の財は公定価格（`economy/plan.py`。原則据え置き、原価との差が幅を超えた財だけ見直し、据え置く財の原価との差は補助金）で値幅 0 にし、足りなければ重点産業 → ほかの国営施設と国の工事 → 家計（1人あたり同じ量の配給）→ 輸出の順に配る。混合経済は値段の上限と下限で値幅を止める。体制を変えた後の首都の建物の建て替えの資材を、公共事業費でほかの工事より先に買う。品物の市場の後に、家計が品物と一緒に買う小売りを商店・百貨店から買い、買いきれない分を小さな店と屋台から割高に買う（回7。`economy/retail.py`） |
 | `exploration` | `exploration` | 探鉱隊の進みに稼働率を足し、全力で `explore.turns` ターン分たまったら、島の地質に鉱床があれば鉱業資源に足し、なければ見つからなかったと覚えて、探鉱隊を取り壊す（その月の賃金と仕入れを払った後。MI-68） |
 | `clearing` | `clearing` | 伐採の現場（命令 `clear_forest`）の工事の進んだ分だけ木材を国の倉庫に入れ、工事が済んだらマスを平地（`clearing.to`）にして現場を取り除く（その月の賃金と資材を払った後。IN-44） |
+| `reclamation` | `reclamation` | 埋め立ての現場（命令 `reclaim`）の工事が済んだら、浅瀬のマスを平地（`reclamation.to`）にして肥沃度を `reclamation.fertility` にし、現場を取り除く（その月の賃金と資材を払った後。IN-45） |
 | `operations` | `operations`（全島の段。フェーズ4-2 の③） | 部隊の編成・解散・動き・陣地の命令を島の番号の順に決め、島の兵に合わせて部隊の兵を整え、編成中の部隊に兵と国の倉庫の装備を集め（そろったら使える）、動きの命令の部隊を進め（車両は燃料を使う）、陣地を掘り進める。部隊は世界の状態 `world.ext["military"]` に持つ（`hakoniwa_core/military/army.py`）。艦隊（フェーズ4-2 の③'）の編成・航海（直線の道を速さの区画ずつ。燃料を使い、港では少し）・輸送船団への部隊の載せ降ろしを同じ段で決め、最後に全国の見える範囲を計算し直す（`military/sea.py`・`vision.py`）。戦闘・揚陸・占領・ミサイルは 4-3 でこの段に足す |
 | `trade` | `trade`（全島の段） | 届いた荷を下ろす（関税を払う）、船の解体と就航、貿易圏と契約と援助の命令を決める、為替の板寄せ（島の中央銀行と、相手の通貨を発行した島の中央銀行の受け身の注文つき。介入と固定相場の注文、外国の国債を買う政府と銀行の外貨の買いも）、二国間契約の履行、貿易圏×財の板寄せ（禁輸の組を外し、輸入の割り当てまで。圏の固定価格）と船出、輸出補助、圏から抜ける島と終わった契約の始末、運賃と商社の狙う量の見直し（`hakoniwa_core/trade/`） |
 | `banking` | `banking` | 銀行間と中央銀行への返済、融資の利払いと返済、預金の利子、運転資金の融資（審査・大口融資の規制）、預金の乗り換えと取り付け |
@@ -62,6 +63,7 @@
 | `construction` | `build`・`demolish`（建設・取り壊し） |
 | `exploration` | `explore`（探鉱。MI-68） |
 | `clearing` | `clear_forest`（森の伐採。IN-44） |
+| `reclamation` | `reclaim`（浅瀬の埋め立て。IN-45） |
 | `population` | `build_housing`（国の床を足す工事を列に並べる。資材は住宅費で買う） |
 | `land` | `build_power_line`・`set_no_development`（送電網の工事・開発禁止） |
 | `infrastructure` | `build_infrastructure`（インフラの工事を列に並べる）・`set_public_works`（役所の決まった事業を始める・止める） |
@@ -81,7 +83,7 @@
 | `diplomacy` | `declare_war`（宣戦布告。戦争は次のターンから。民主主義は議会の採決）・`propose_treaty`（条約の提案。条項は停戦・講和・不可侵・同盟と、貿易圏・契約・固定相場・通貨の融通・援助・人の行き来・難民）・`sign_treaty`（相手の出した条約に署名。署名がそろうと効く。民主主義は議会の採決）・`refuse_treaty`・`withdraw_treaty`・`denounce_treaty`（予告つきの破棄。民主主義は議会の採決）。命令の段では申し送りに積むだけで、外交の段で島の番号の順に決める。フェーズ4-1 |
 | `military` | `set_defense`（国防費の年の額と分け方・志願の賃金）・`recruit`（志願兵。失業者から先に）・`conscript`（徴兵。人口に比例してくじ。政情が下がる。民主主義は議会の採決）・`discharge`（除隊）。フェーズ4-2 の② |
 | `operations` | `form_unit`（部隊の編成。兵舎のマスに置く）・`disband_unit`（解散）・`move_unit`（移動。続く命令）・`dig_trench`（陣地を掘る）・`stop_unit`（続く命令を止める）・`form_fleet`（艦隊の編成。軍港のある島の区画）・`sail_fleet`（航海。続く命令）・`load_unit`／`unload_unit`（輸送船団への載せ降ろし）。軍の命令はどれも `secret: always`。命令の段では申し送りに積むだけで、動きの段で島の番号の順に決める。フェーズ4-2 の③ |
-| `trade` | `create_bloc`・`join_bloc`・`leave_bloc`・`bloc_settings`・`transfer_bloc`・`take_over_bloc`（貿易圏）・`propose_contract`・`accept_contract`・`cancel_contract`・`set_contract_delivery`（受け取り方の切り替え、FX-69）・`propose_contract_change`・`accept_contract_change`（条件の変更、FX-70）（二国間契約）・`send_aid`（お金と物の援助）。命令の段では申し送りに積むだけで、貿易の段で島の番号の順に決める。フェーズ3-3 の政策（`trade/policy.py`）: `set_tariff`（関税）・`set_export_subsidy`（輸出補助）・`set_import_quota`（輸入の割り当て）・`set_embargo`（禁輸）・`set_capital_controls`（資本取引の制限）・`set_fx_intervention`（為替の介入）・`set_fx_peg`（固定相場）・`set_foreign_bonds`（外国の国債の売り買い）。命令の段で政策を変え、同じターンの貿易の段と国債の段から効く |
+| `trade` | `create_bloc`・`join_bloc`・`leave_bloc`・`bloc_settings`・`transfer_bloc`・`take_over_bloc`（貿易圏）・`propose_contract`・`accept_contract`・`cancel_contract`・`set_contract_delivery`（受け取り方の切り替え、FX-69）・`propose_contract_change`・`accept_contract_change`（条件の変更、FX-70）（二国間契約）・`send_aid`（お金と物の援助）。命令の段では申し送りに積むだけで、貿易の段で島の番号の順に決める。フェーズ3-3 の政策（`trade/policy.py`）: `set_tariff`（関税）・`set_export_subsidy`（輸出補助）・`set_import_quota`（輸入の割り当て）・`set_export_cap`（輸出の上限、W-348）・`set_embargo`（禁輸）・`set_capital_controls`（資本取引の制限）・`set_fx_intervention`（為替の介入）・`set_fx_peg`（固定相場）・`set_foreign_bonds`（外国の国債の売り買い）。命令の段で政策を変え、同じターンの貿易の段と国債の段から効く |
 
 差し替えられる式は次のとおりです。
 

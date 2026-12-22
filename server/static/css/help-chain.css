@@ -62,7 +62,7 @@
 .chain-page .chip.fin { border-color: var(--fin); background: var(--fin-bg); }
 .chain-page .num { font-variant-numeric: tabular-nums; }
 .chain-page .small { font-size: 0.88em; color: var(--muted); }
-.chain-page .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.chain-page .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
 .chain-page .ind { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .chain-page .ind > h3 { margin: 0; font-size: 1em; border-bottom: 2px solid var(--accent); }
 .chain-page .card { background: #fff; border: 1px solid var(--border); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
