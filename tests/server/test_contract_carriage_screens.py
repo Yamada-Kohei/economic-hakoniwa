@@ -198,9 +198,21 @@ def test_contracts_show_who_arranged_the_ships_and_which_ships_carried(client, w
     assert "売る国の港が足りない" in html
     freight_paid = f"{rows[1]['carried']['ships'][1]['freight']:,}"
     assert freight_paid in html
+    # 受けるボタンのある契約の表でも、値段の欄で運賃込みか分かる（契約 2・3 と、援助 4）
+    table = html.split("contracts-table")[1].split("</table>")[0]
+    assert table.count(SELLER_TEXT) == 2 and "送る国が船を手配" in table
+    assert "買う国が船を手配" not in table
+    # 終わった契約だけになったら、荷を運ぶ船の表は出さない
+    _trade_state(lambda t: [c.update(state="ended") for c in t["contracts"]])
+    html = client.get(f"/islands/{own.id}/trade/contracts/").content.decode()
+    assert "contracts-table" in html and "契約の荷を運ぶ船" not in html
     page = json.loads(_tool(other, "report", page="trade", island=second.id))
     assert page["contracts"] == other.get(f"/api/islands/{second.id}/trade").json()["contracts"]
-    # 運ぶ途中の荷: 売る国の船でも運ぶので、どの荷にも船の国の名前を出す
+
+
+def test_every_cargo_at_sea_names_the_country_of_its_ship(client, world, carriage_on):
+    """売る国の船でも運ぶので、運ぶ途中の荷のどれにも、船の国の名前を出す。"""
+    own, second, third = _sailing_world(client)
     trade = client.get(f"/api/islands/{own.id}/trade").json()
     ships = {(s["direction"], s["partner"], s["carrier_name"]) for s in trade["shipments"]}
     assert ships == {
@@ -423,7 +435,9 @@ def test_tenders_show_the_side_and_whose_fault_it_was(client, world, carriage_on
     assert carriage.tender_why({**claim, "why": "goods"}, running) == ""
 
 
-def test_only_the_side_that_arranges_is_warned_about_having_no_ships(client, world, carriage_on):
+def test_only_the_side_that_arranges_is_warned_about_having_no_ships(
+    client, world, carriage_on, monkeypatch
+):
     own, second, _ = _started(client)
     repo = WorldRepository(m.World.objects.get())
     state = repo.load()
@@ -436,14 +450,14 @@ def test_only_the_side_that_arranges_is_warned_about_having_no_ships(client, wor
     ]
     repo.save(state)
 
-    def warned(kind, payload) -> bool:
+    def warned(kind, payload) -> str:
         res = client.post(
             f"/api/islands/{own.id}/orders/check",
             {"kind": kind, "payload": payload},
             content_type="application/json",
         )
         assert res.json()["ok"], res.content.decode()
-        return any("この島には船がない" in n for n in res.json().get("notes", []))
+        return "".join(n for n in res.json().get("notes", []) if "この島には船がない" in n)
 
     terms = {"partner": second.id, "good": "steel", "quantity": 1, "price": 100, "turns": 6}
     assert warned("propose_contract", {**terms, "side": "buy"})
@@ -455,6 +469,12 @@ def test_only_the_side_that_arranges_is_warned_about_having_no_ships(client, wor
     tender = {"good": "steel", "quantity": 1, "turns": 6, "cap": 100, "deadline": 2}
     assert warned("open_tender", tender)
     assert not warned("open_tender", {**tender, "carriage": "seller"})
+    # 外国の船が来ない設定でも、借りられるのは相手の国と同じ圏の国の船
+    foreign = get_game().config.raw["trade"]["foreign_carrier"]
+    for enabled in (True, False):
+        monkeypatch.setitem(foreign, "enabled", enabled)
+        text = warned("open_tender", tender)
+        assert "相手の国や同じ貿易圏の国の空いた船" in text and ("外国の船" in text) is enabled
 
 
 # --- 手引きと AI の道具の説明 ------------------------------------------------------------------
@@ -463,6 +483,7 @@ def test_only_the_side_that_arranges_is_warned_about_having_no_ships(client, wor
 def test_help_and_tools_explain_the_ships_of_contract_cargo(client, world, carriage_on):
     html = client.get("/help/").content.decode()
     assert "荷は買う国の船で運びます。" not in html
+    assert "どの国の船にも荷が載らなかったときだけ" not in html
     assert "相手の承諾なしに次のターンから相手国の船で運びます" not in html
     for text in (
         "国どうしの契約の荷は、契約で決めた側が手配します",
@@ -470,6 +491,8 @@ def test_help_and_tools_explain_the_ships_of_contract_cargo(client, world, carri
         "札の値段は運賃込みで",
         "船は送る国が手配し、運賃も送る国が払います",
         "船の国で決まります",
+        "外国の船に回したか、運べずに残した荷だけです",
+        "外国の船の運賃も、代金と一緒に用意します",
     ):
         assert text in html, text
     specs = {t["name"]: t["description"] for t in mcp._tool_specs()}

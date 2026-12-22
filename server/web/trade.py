@@ -493,7 +493,7 @@ def trade_data(
     if carried:
         _add_freight(world, here, trading, islands, data)
         if data["fleet"]["shipping"]:
-            data["fleet"]["shipping"]["charter_partners"] = carriage.lent_income(latest, islands)
+            data["fleet"]["shipping"]["charter_partners"] = carriage.lent_income(stats, islands)
     # 輸出の上限（W-348）を決められる財: 商社が扱う財（軍事品は契約と援助だけ。MI-17）
     by_trader = set(tradable_goods(defs))
     data["export_cap_goods"] = [g for g in data["goods"] if g["good"] in by_trader]

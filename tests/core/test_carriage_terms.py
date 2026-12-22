@@ -242,7 +242,8 @@ def test_a_tender_can_ask_the_sellers_to_carry(game, traded, carriage_on):  # no
 
 
 def test_ships_and_freight_are_split_to_the_side_that_carries():
-    """不足の分け方の順: だれのわけでもない物 → 売り手 → 買い手。船と運賃は、船を出す側に入る。"""
+    """不足の分け方の順: だれのわけでもない物 → 売り手 → 買い手。船と運賃は、船を手配する側に入
+    る。"""
     limits = {"goods": 90, "ships": 60, "freight": 70, "money": 40, "dock": 100}
     assert tenders.split_short(100, limits) == {"goods": 10, "money": 50}
     assert tenders.split_short(100, limits, by_seller=True) == {"ships": 40, "money": 20}
@@ -261,7 +262,7 @@ def test_the_side_that_carries_owes_the_tender_penalty(  # noqa: F811
     carriage,
     why,
 ):
-    """入札の契約で、船がない・運賃を払えないターンの罰金は、船を出す側が払う。"""
+    """入札の契約で、船がない・運賃を払えないターンの罰金は、船を手配する側が払う。"""
     world = copy.deepcopy(traded[0])
     payer = 1 if carriage == BY_SELLER else 2
     more = {"carriage": BY_SELLER} if carriage == BY_SELLER else {}

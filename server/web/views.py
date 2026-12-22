@@ -384,8 +384,11 @@ def _trade(request, island_id: int, page: str, title: str, template: str):
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
-    if page == "trade" and context["mine"] and "contract_carriage" in data:
-        context["contract_freight"] = carriage.form_data(data, context["currency"])
+    if context["mine"] and "contract_carriage" in data:
+        if page == "trade":
+            context["contract_freight"] = carriage.form_data(data, context["currency"])
+        elif page == "trade_contracts":  # 荷を運ぶ船の表に出す契約（終わった契約は出さない）
+            context["ship_contracts"] = [c for c in data["contracts"] if c["state"] != "ended"]
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
     return render(request, template, context)

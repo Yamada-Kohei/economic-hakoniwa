@@ -302,7 +302,7 @@ def brief(
                     "good_name": defs.name("goods", c["good"], display.defs_lang(defs)),
                     "short": display.amount(c["short"], c["good"]),
                     "unit": defs.unit_name(c["good"], display.defs_lang(defs)),
-                    "why": c["short_why"],
+                    "why": c.get("short_why", ""),
                     "text": fields["short_text"],
                 }
             )

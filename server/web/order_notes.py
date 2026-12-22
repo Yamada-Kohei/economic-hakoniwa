@@ -67,8 +67,15 @@ def _arranges(island, kind: str, payload: dict[str, Any]) -> bool:
     return carriage.arranger_of(row) == island.id
 
 
-def _foreign_ship_note(config) -> str:
-    """船のない国が契約の荷の船を手配する時の、外国の船の運賃の注意。"""
+def _no_ships_note(config) -> str:
+    """船のない国が契約の荷の船を手配する時の注意（どの国の船を借りられるか、外国の船の運賃）。"""
+    if not config.get("trade.foreign_carrier.enabled"):
+        if carriage.on():
+            return gettext(
+                "この島には船がないので、相手の国や同じ貿易圏の国の空いた船を借りられないと届きま"
+                "せん。"
+            )
+        return gettext("この島には船がないので、貿易圏や条約で空いた船を借りられないと届きません。")
     rate = f"{config.get('trade.foreign_carrier.rate'):g}"
     if carriage.on():
         return gettext(
@@ -95,14 +102,7 @@ def _contract_notes(island, state, kind: str, payload: dict[str, Any]) -> list[s
             )
         )
     elif _own_ships(state, config) <= 0 and _arranges(island, kind, payload):
-        if config.get("trade.foreign_carrier.enabled"):
-            out.append(_foreign_ship_note(config))
-        else:
-            out.append(
-                gettext(
-                    "この島には船がないので、貿易圏や条約で空いた船を借りられないと届きません。"
-                )
-            )
+        out.append(_no_ships_note(config))
     partner = payload.get("partner") if kind == "propose_contract" else None
     if isinstance(partner, int):
         from server.world import models as m

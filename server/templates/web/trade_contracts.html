@@ -25,7 +25,7 @@
               <td>{{ c.side_name }}</td>
               <td>{{ c.good_name }}</td>
               <td>{{ c.quantity|exact }} {{ c.unit }}</td>
-              <td>{{ c.currency_symbol|currency_prefix }}{{ c.price|floatformat:"-1g" }}<br><small class="muted">{{ c.currency_name }}</small></td>
+              <td>{{ c.currency_symbol|currency_prefix }}{{ c.price|floatformat:"-1g" }}<br><small class="muted">{{ c.currency_name }}</small>{% if c.carriage == "seller" %}<br><small class="muted">{{ c.carriage_name }}</small>{% endif %}</td>
               <td>{% if c.start and c.end %}{% blocktranslate with s=c.start|turn_date e=c.end|add:"-1"|turn_date %}{{ s }}〜{{ e }}{% endblocktranslate %}{% elif c.start %}{% blocktranslate with s=c.start|turn_date %}{{ s }}〜（無期限）{% endblocktranslate %}{% elif c.indefinite %}{% translate "無期限" %}{% else %}{% blocktranslate with n=c.turns %}{{ n }} ターン{% endblocktranslate %}{% endif %}</td>
               <td class="num">{{ c.shipped|qty }}</td>
               <td>{% if c.at_sea %}{{ c.at_sea|qty }}<br><small class="muted">{% if c.arrive_first == c.arrive_last %}{% blocktranslate with t=c.arrive_first|turn_date %}{{ t }}に着く見込み{% endblocktranslate %}{% else %}{% blocktranslate with a=c.arrive_first|turn_date b=c.arrive_last|turn_date %}{{ a }}〜{{ b }}に着く見込み{% endblocktranslate %}{% endif %}{% if c.port_wait %}{% translate "（港の荷下ろしの空き待ち）" %}{% endif %}</small>{% else %}-{% endif %}</td>
@@ -42,22 +42,22 @@
           </tbody>
         </table>
       </div>
-      {% if trade.contract_carriage %}
+      {% if ship_contracts %}
       <h3>{% translate "契約の荷を運ぶ船" %}</h3>
       <div class="table-scroll">
         <table class="goods wrap-heads contract-ships">
           <thead><tr><th>{% translate "契約" %}</th><th>{% translate "相手" %}</th><th>{% translate "資源" %}</th><th>{% translate "船を手配する側" %}</th><th>{% translate "直近の荷を運んだ船" %}</th></tr></thead>
           <tbody>
-            {% for c in trade.contracts %}{% if c.state != "ended" %}
+            {% for c in ship_contracts %}
             <tr>
               <td>{{ c.id }}</td><td>{{ c.partner_name }}</td><td>{{ c.good_name }}（{{ c.side_name }}）</td><td>{{ c.carriage_name }}</td>
               <td>{% if c.carried %}{% for s in c.carried.ships %}{{ s.carrier_name }} {{ s.share|floatformat:"-1" }}%{% if s.freight %}{% blocktranslate with s=c.currency_symbol|currency_prefix f=s.freight|floatformat:"0g" %}（運賃 {{ s }}{{ f }}）{% endblocktranslate %}{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}<br><small class="muted">{{ c.carried.turn|turn_date }}</small>{% else %}-{% endif %}</td>
             </tr>
-            {% endif %}{% endfor %}
+            {% endfor %}
           </tbody>
         </table>
       </div>
-      <p class="hint">{% translate "船を手配する側の国が、運賃を払います。荷は、その国の船、圏の市場の荷を積み終わって空いているほかの国の船（運賃の安い順）、外国の船の順に載せ、代金と運賃を払いきれる分だけ送り出します。払った運賃は、払った国にだけ見えます。" %}</p>
+      <p class="hint">{% translate "船を手配する側の国が、運賃を払います。荷は、その国の船、圏の市場の荷を積み終わって空いているほかの国の船（運賃の安い順）、外国の船の順に載せ、代金と運賃を払いきれる分だけ送り出します。払った運賃は、払った国にだけ見えます。船を手配する側も、量や値段と同じように、下の「二国間契約の変更」の欄から変更を申し込めます。" %}</p>
       {% endif %}
       <p class="hint">{% blocktranslate with t=trade.cancel_turns %}売る国は国の倉庫から出し（足りなければ島の市場の通常の売買の後に買い）、買う国は国庫から払って国の倉庫に受け取ります。届いた物は、買う国が決めたとおり、売り切れるまで島の市場の値段で売りに出すか、国の倉庫に置いておきます（傷みやすい物はどちらでもすぐ市場に出します）。相手の国の通貨で払う契約は、中央銀行が持っているその通貨から先に払い、足りない分を政府が為替の市場で買います（1ターンに買えるのは値幅の上端までに売りに出た分だけなので、為替介入で中央銀行に買わせておくと足ります）。資源・通貨・外貨・輸送船の積載量・港の積み下ろし荷が足りないターンは届けられるだけ届け、不足をログに残します。「送り出した量」は売る国の港で積んで代金を払った量の合計で、まだ海の上の荷を含みます（買う国の倉庫や市場に入るのは船が着いてから）。やめる命令から {{ t }} ターン後に終わります。無期限の契約は満期がなく、どちらかがやめる命令を出すまで続きます。条件を変更できる契約は、このページの下の「二国間契約の変更」の欄から量・値段・期間（または無期限）の変更を相手に申し込めます（表の契約番号を押すと、その契約の変更の欄へ飛べます。変える項目だけ入れます。何も入れずに送ると、自分の変更の申し込みを取り下げます）。変更は相手が受けるまで効かず、今の条件のまま続きます。変更の申し込みと受け取り方の切り替えは、それぞれ行政力 1 を使います（変更の受け入れは行政力を使いません）。{% endblocktranslate %}</p>
       {% else %}
