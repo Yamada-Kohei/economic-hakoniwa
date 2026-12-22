@@ -2,16 +2,51 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
+from jsonschema.validators import extend
 
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.freeze import thaw
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.registry import OrderFailed, Registry
 from hakoniwa_core.state import ORDER_FAILED, IslandState
+from hakoniwa_core.units import MAX_NUMBER
+
+
+def _is_whole(_checker: Any, value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(checker: Any, value: Any) -> bool:
+    """整数か小数。NaN と無限大は数に入れない。"""
+    return _is_whole(checker, value) or (isinstance(value, float) and math.isfinite(value))
+
+
+def _type_and_size(
+    validator: Any, types: Any, value: Any, schema: Any
+) -> Iterator[ValidationError]:
+    """JSON Schema の type の確かめに、数の大きさの確かめ（MAX_NUMBER）を足した物。"""
+    rules = Draft202012Validator.VALIDATORS
+    yield from rules["type"](validator, types, value, schema)
+    yield from rules["maximum"](validator, MAX_NUMBER, value, schema)  # 数でない値は見ない
+    yield from rules["minimum"](validator, -MAX_NUMBER, value, schema)
+
+
+# 命令の中身の形の確かめ（OV-29）。JSON Schema の決まりでは 3.0 も整数（integer）に入るが、番号や
+# 座標などの整数の欄には、整数の形で書いた数だけを通す。API が受け取る 3.0 は、入り口で 3 と
+# 読んである（server/jsonbody.py）
+PayloadValidator = extend(
+    Draft202012Validator,
+    validators={"type": _type_and_size},
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine_many(
+        {"integer": _is_whole, "number": _is_number}
+    ),
+)
 
 
 @dataclass(frozen=True)
@@ -28,7 +63,7 @@ def check_order(
     if kind not in defs.orders or kind not in registry.orders:
         return OrderCheck(False, "reason_unknown_order")
     schema = thaw(defs.orders[kind]["payload"])
-    errors = list(Draft202012Validator(schema).iter_errors(payload))
+    errors = list(PayloadValidator(schema).iter_errors(payload))
     if errors:
         details = tuple(
             f"{'/'.join(map(str, e.absolute_path)) or gettext('(全体)')}: {e.message}"

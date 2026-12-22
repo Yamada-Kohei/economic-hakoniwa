@@ -14,6 +14,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import EconomyState
+from hakoniwa_core.units import MAX_PRICE
 
 BASE_CPI = 100.0
 
@@ -61,6 +62,9 @@ def update_cpi(
     new = sum(weights[g] * now[g] for g in goods)
     last = economy.cpi_history[-1] if economy.cpi_history else BASE_CPI
     cpi = last * new / old if old > 0 else last
+    # 前のターンの指数に掛けて続ける数なので、建国のときの MAX_PRICE 倍から MAX_PRICE 分の 1 までに
+    # 収める（OV-31）
+    cpi = max(BASE_CPI / MAX_PRICE, min(BASE_CPI * MAX_PRICE, cpi))
     economy.cpi_history = [*economy.cpi_history, cpi][-keep:]
     for g in sorted(prices):
         economy.price_history[g] = [*economy.price_history.get(g, []), prices[g]][-keep:]
