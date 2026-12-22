@@ -1,0 +1,371 @@
+"""商社が、島で売れている輸入の財の仕入れを止めない（FX-111。trade.steady_import、台帳 9b W-254）。
+
+荷が足りている島では、商社の売りで島の値段が売りの下限（FX-63。取り分なし）まで下がる。輸入が
+引き合うかは取り分（trade.trader_cut）を引いて見るので、売れているのに「引き合わない」となって持つ量が
+0・狙う量が毎ターン 2 割減り、荷が切れてから小さい量で立ち上げ直していた（記録だけの回し
+w254-dig2-1222）。入なら:
+
+- 持ちすぎの線までの荷は、下限に取り分を乗せた値から売る。線を超えた荷は今までどおり
+- その値で売れてから trade.clearance_turns ターンのうちは仕入れを続ける（引き合うかと圏の指値は
+  取り分を引かずに見る）。扱っていない財を始めるのは、取り分が残るときだけ
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from hakoniwa_core import stock
+from hakoniwa_core.game import load_game
+from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.trade import blocs, traders, traders_of
+from hakoniwa_core.units import BASIS, part, to_basis
+
+from .test_trade import run
+from .test_trader_ask import _importer, _round
+
+
+@pytest.fixture(scope="module")
+def game():
+    return load_game()
+
+
+@pytest.fixture(scope="module")
+def traded(game):
+    world = generate_world(7, 4, game.config, game.defs)
+    run(game, world, 30)
+    return world
+
+
+@pytest.fixture
+def switched_on(game, monkeypatch):
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", True)
+
+
+@pytest.fixture
+def importer(game, traded):
+    """輸入している財がある市場経済の島と商社、その財と財の状態（値下げや輸出し直しの途中でない）。"""
+    world = copy.deepcopy(traded)
+    island, f, good, item = _importer(game, world)
+    for key in (traders.OUTLET, traders.REEXPORT, traders.REEXPORT_BLOC, traders.STEADY):
+        item.pop(key, None)
+    return world, island, f, good, item
+
+
+def line_of(game, good, m):
+    turns = stock.target_turns(game.config.get("market.inventory_turns"), game.defs.goods, good)
+    return round(m * turns * game.config.get("market.clearance_ratio"))
+
+
+def hold_stock(game, world, f, good, item, qty, unit_value):
+    """商社に、傷みかけでない荷 qty（仕入れ値 unit_value）を持たせる。"""
+    f.stock.pop(good, None)
+    stock.add(f.stock, good, qty, world.turn, game.defs.goods)
+    item["held"] = [qty, unit_value * qty // 1000]
+    item["transit"] = 0
+
+
+def asks(game, world, island, f, good):
+    return [
+        o
+        for o in traders.home_orders(island, game.defs, game.config, world.turn + 1)
+        if o.facility is f and o.good == good and o.side == "sell" and o.limit is not None
+    ]
+
+
+def with_cut(game, value):
+    cut = to_basis(game.config.get("trade.trader_cut"))
+    return value * BASIS // (BASIS - cut) + 1
+
+
+def home_for(game, p):
+    """圏の今の値段でちょうど引き合う島の値段: (取り分なし, 取り分あり)。間の値段では、取り分を
+    引かなければ引き合い、引けば引き合わない。"""
+    assert p.import_floor > 0, "圏に売りがない"
+    cut = to_basis(game.config.get("trade.trader_cut"))
+    return p.import_floor * (BASIS - cut) // BASIS, p.import_floor
+
+
+# --- 切なら前のまま ---------------------------------------------------------------------------
+
+
+def test_the_switch_is_off_by_default(game):
+    assert game.config.get("trade.steady_import") is False
+
+
+def test_switched_off_sales_leave_no_mark(game, importer):
+    world, island, f, good, item = importer
+    item["m"] = 1000
+    traders.record_home_sales(island, game.defs, game.config, f, good, (500, 500, 0, 0))
+    assert traders.STEADY not in item
+    assert traders.steady_goods(island, game.config) == set()
+    item[traders.STEADY] = 3  # 入のときに付いた印が残っていても、切なら見ない
+    assert traders.steady_goods(island, game.config) == set()
+    assert not traders.prospects(island, game.defs, game.config)[good].steady
+
+
+# --- 売り値: 持ちすぎの線までは取り分を乗せる -------------------------------------------------
+
+
+def test_the_usual_stock_is_offered_with_the_cut_and_the_excess_without(
+    game, importer, monkeypatch
+):
+    world, island, f, good, item = importer
+    item["m"] = 1000
+    line = line_of(game, good, 1000)
+    price = island.economy.prices[good]
+    floor = price * 99 // 100  # 値幅の中に収まる下限
+    monkeypatch.setattr(traders, "sell_floor", lambda *a: floor)
+    asked = with_cut(game, floor)
+    hold_stock(game, world, f, good, item, line, floor)
+    assert [o.limit for o in asks(game, world, island, f, good)] == [floor]  # 切
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", True)
+    assert [o.limit for o in asks(game, world, island, f, good)] == [asked]
+    assert asked - part(asked, to_basis(game.config.get("trade.trader_cut"))) >= floor
+    # 持ちすぎの線を超えた荷は、前のとおり取り分なしの下限で売る
+    hold_stock(game, world, f, good, item, line + 1, floor)
+    assert [o.limit for o in asks(game, world, island, f, good)] == [floor]
+    # 値下げを始めた後の線は、始めたときの線
+    item[traders.OUTLET] = {"turns": 1, "line": line + 1}
+    assert [o.limit for o in asks(game, world, island, f, good)] == [asked]
+    # やめるところの財（狙う量 0）の荷は、値下げを始めたときの線の内でも、早く売り切る
+    item["m"] = 0
+    assert [o.limit for o in asks(game, world, island, f, good)] == [floor]
+
+
+def test_the_ask_stays_within_the_band(game, importer, monkeypatch, switched_on):
+    """取り分を乗せた値が値幅の上端より高ければ、上端で売る（売れずに残らないように）。"""
+    world, island, f, good, item = importer
+    item["m"] = 1000
+    price = island.economy.prices[good]
+    monkeypatch.setattr(traders, "sell_floor", lambda *a: price * 2)
+    hold_stock(game, world, f, good, item, 100, price * 2)
+    (order,) = asks(game, world, island, f, good)
+    _, high = traders.auction.band(price, to_basis(game.config.get("market.band")))
+    assert order.limit == high
+
+
+# --- 続ける印: 取り分を乗せた値で売れてから clearance_turns ターン -----------------------------
+
+
+def test_a_sale_keeps_the_good_for_the_clearance_turns(game, importer, switched_on):
+    _, island, f, good, item = importer
+    turns = game.config.get("trade.clearance_turns")
+    item["m"] = 1000
+    line = line_of(game, good, 1000)
+
+    def sell(*sales):
+        traders.record_home_sales(island, game.defs, game.config, f, good, sales)
+        return item.get(traders.STEADY)
+
+    assert sell(line, 0, 0, 0) is None  # 売れなければ付かない
+    assert sell(line, 1, 0, 0) == turns
+    assert good in traders.steady_goods(island, game.config)
+    assert sell(0, 0, 0, 0) == turns  # 売る荷がないターン（運ぶ途中だけ）は数えない
+    assert sell(line, 0, 0, 0) == turns - 1  # 売れないターンは減らす
+    assert sell(line, 5, 0, 0) == turns  # また売れれば戻す
+    # 持ちすぎの線を超えて取り分なしで出したターンは、売れても戻さない
+    assert sell(line + 1, line + 1, 0, 0) == turns - 1
+    for left in range(turns - 2, 0, -1):
+        assert sell(line, 0, 0, 0) == left
+    assert sell(line, 0, 0, 0) is None
+    assert good not in traders.steady_goods(island, game.config)
+    item["m"] = 0  # やめるところの財の荷が売れても付かない
+    assert sell(1, 1, 0, 0) is None
+
+
+# --- 引き合うかと圏の指値: 続けている財は取り分を引かない --------------------------------------
+
+
+def test_steady_goods_are_judged_and_bid_without_the_cut(game, importer, switched_on):
+    world, island, f, good, item = importer
+    before = traders.prospects(island, game.defs, game.config)
+    assert before[good].import_start == before[good].import_limit and not before[good].steady
+    item[traders.STEADY] = 1
+    after = traders.prospects(island, game.defs, game.config)
+    assert after[good].steady
+    assert after[good].import_start == before[good].import_start
+    assert after[good].import_limit > before[good].import_limit
+    assert after[good].import_rate > before[good].import_rate  # 外貨もその分高いレートまで買う
+    for other, p in after.items():  # ほかの財の見込みは変わらない
+        if other != good:
+            assert p == before[other]
+    # 圏に出す注文の指値も同じ見方（圏の値幅の上端まで）
+    bloc = blocs.find(world, after[good].import_bloc)
+    r = _round(game, world)
+    r.found[island.id] = before
+    old, _ = r._import_terms(island, good, bloc)
+    r.found[island.id] = after
+    new, _ = r._import_terms(island, good, bloc)
+    assert old is not None and new is not None
+    assert new.limit >= old.limit
+    assert new.cost == old.cost  # 原価の見積もりは変えない
+    # 値幅の上端に当たらない島の値段では、見込みの指値と同じ額になり、圏の値段に届く
+    island.economy.prices[good] = sum(home_for(game, after[good])) // 2
+    p = traders.prospects(island, game.defs, game.config)[good]
+    r.found[island.id] = {good: p}
+    terms, _ = r._import_terms(island, good, bloc)
+    assert p.import_bloc == bloc["id"]
+    assert terms.limit == p.import_limit > p.import_price >= p.import_start
+
+
+def test_a_trader_winding_up_does_not_keep_the_good(game, importer, switched_on):
+    """管財人が運ぶ途中の荷を待って畳む商社（FM-83）は仕入れないので、続けている財に数えない。"""
+    _, island, f, good, item = importer
+    for other in traders_of(island, game.config):
+        for x in traders.goods_of(other).values():
+            x.pop(traders.STEADY, None)
+    item[traders.STEADY] = 3
+    f.economy[traders.SEIZED] = {"turn": 1, "run": True}  # 管財人が動かしている商社は仕入れる
+    assert f in traders_of(island, game.config)
+    assert good in traders.steady_goods(island, game.config)
+    f.economy[traders.SEIZED][traders.AWAIT_CARGO] = 1
+    assert f in traders_of(island, game.config)
+    assert good not in traders.steady_goods(island, game.config)
+
+
+# --- 狙う量と持つ量 ---------------------------------------------------------------------------
+
+
+def in_the_cut_band(game, importer):
+    """島の値段を、取り分なしなら引き合い、取り分を引くと引き合わない所に置く。島に買い手がいて、
+    このターンは荷がなく（売り切った）、売れた量は狙う量と同じ。"""
+    world, island, f, good, item = importer
+    p = traders.prospects(island, game.defs, game.config)[good]
+    low, high = home_for(game, p)
+    island.economy.prices[good] = (low + high) // 2
+    item.update(m=1000, hold=3000, held=[500, 500 * low // 1000], transit=0)
+    f.stock.pop(good, None)
+    stock.add(f.stock, good, 500, world.turn, game.defs.goods)
+    island.markets = [m for m in island.markets if m.good != good]
+    island.markets.append(
+        MarketRecord(good, island.economy.prices[good], 1000, 5000, 1500, "trade")
+    )
+    island.scratch[traders.TRUE_SHORT] = {}
+    traders.state_of(f)["turn"] = {"sold": {good: 1000}}
+    q = traders.prospects(island, game.defs, game.config)[good]
+    assert q.import_bloc is not None and q.import_start <= q.import_price
+    return world, island, f, good, item
+
+
+def step(game, world, island):
+    traders.update_targets(island, game.defs, game.config, {}, {}, world.turn + 1)
+
+
+def test_in_the_cut_band_a_selling_good_keeps_its_holding(game, importer, switched_on):
+    world, island, f, good, item = in_the_cut_band(game, importer)
+    item[traders.STEADY] = 2
+    step(game, world, island)
+    assert item["dir"] == traders.IMPORT
+    assert item["m"] >= 1000  # 売れた量のまま（買い手が残っていれば探りで増える）
+    assert item["hold"] > 0
+    assert item[traders.STEADY] == 2  # 数えるのは市場の段の後だけ
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_in_the_cut_band_a_good_without_sales_is_let_go(game, importer, monkeypatch, on):
+    """切のとき、または入でも取り分を乗せた値で売れていない財は、前のとおり持つ量を 0 にして狙う量を
+    下げる（取り分が残らない財を新しく始めない）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", on)
+    world, island, f, good, item = in_the_cut_band(game, importer)
+    if not on:
+        item[traders.STEADY] = 2
+    step(game, world, island)
+    assert item["hold"] == 0
+    assert item["m"] == round(1000 * (1 - game.config.get("trade.target_speed")))
+    if not on:
+        assert traders.STEADY not in item  # 切に戻せば印も消える
+
+
+def test_a_new_trader_starts_only_when_the_cut_is_left(game, importer, switched_on):
+    """島のほかの商社が続けている財でも、扱っていない商社が始めるのは取り分が残るときだけ。"""
+    world, island, f, good, item = in_the_cut_band(game, importer)
+    item[traders.STEADY] = 2
+    g = copy.deepcopy(f)
+    g.id = max(x.id for x in island.facilities) + 1
+    g.economy = {**g.economy}
+    traders.goods_of(g).clear()
+    g.stock.clear()
+    island.facilities.append(g)
+    step(game, world, island)
+    assert item["hold"] > 0
+    assert traders.goods_of(g).get(good, {}).get("dir") != traders.IMPORT
+    # 島の値段が上がって取り分が残れば、新しい商社も始める
+    _, high = home_for(game, traders.prospects(island, game.defs, game.config)[good])
+    island.economy.prices[good] = high * 11 // 10
+    traders.state_of(f)["turn"] = {"sold": {good: 1000}}
+    step(game, world, island)
+    assert traders.goods_of(g)[good]["dir"] == traders.IMPORT
+
+
+def test_a_dear_bloc_price_does_not_shrink_the_target(game, importer, switched_on, monkeypatch):
+    """圏の値段が指値（取り分なし）より高いターンも、売れている財の狙う量と持つ量は落とさない（注文が
+    約定しないだけ）。売れなくなって印が消えれば、前のとおり下げる。"""
+    world, island, f, good, item = in_the_cut_band(game, importer)
+    item[traders.STEADY] = 1
+    real = traders.prospects
+
+    def dear(*args, **kwargs):
+        found = real(*args, **kwargs)
+        found[good].import_price = found[good].import_limit * 2
+        return found
+
+    monkeypatch.setattr(traders, "prospects", dear)
+    step(game, world, island)
+    assert item["hold"] > 0 and item["m"] >= 1000
+    traders.record_home_sales(island, game.defs, game.config, f, good, (500, 0, 0, 0))
+    assert traders.STEADY not in item
+    step(game, world, island)
+    assert item["hold"] == 0 and item["m"] < 1000
+
+
+def test_the_mark_goes_when_the_trader_turns_away(game, importer, switched_on, monkeypatch):
+    """荷を売り切って向きが輸入でなくなれば印を消す（後で輸入に戻ったとき、古い印で始めない）。"""
+    world, island, f, good, item = in_the_cut_band(game, importer)
+    item[traders.STEADY] = 3
+    item["held"] = [0, 0]
+    f.stock.pop(good, None)
+    monkeypatch.setattr(traders, "prospects", lambda *a, **k: {good: traders.Prospect(good)})
+    step(game, world, island)
+    assert item["dir"] is None
+    assert traders.STEADY not in item
+
+
+def test_planned_islands_keep_their_way(game, importer, switched_on):
+    world, island, f, good, item = importer
+    island.ext.setdefault("plan", {})["prices"] = dict(island.economy.prices)
+    assert traders.is_planned(island)
+    item["m"] = 1000
+    traders.record_home_sales(island, game.defs, game.config, f, good, (500, 500, 0, 0))
+    assert traders.STEADY not in item
+    item[traders.STEADY] = 3
+    assert traders.steady_goods(island, game.config) == set()
+    hold_stock(game, world, f, good, item, 100, 1000)
+    assert {o.limit for o in asks(game, world, island, f, good)} == {0}  # 公定価格で売る
+
+
+# --- 世界を回す -------------------------------------------------------------------------------
+
+
+def test_a_world_runs_with_the_switch_on(game, switched_on):
+    """30 ターン回しても、お金と荷の確かめ（trade_check の段）を通り、続ける印が付く。"""
+    world = generate_world(7, 4, game.config, game.defs)
+    seen = 0
+
+    def count(w):
+        nonlocal seen
+        for island in w.islands.values():
+            for f in traders_of(island, game.config):
+                for item in traders.goods_of(f).values():
+                    left = item.get(traders.STEADY)
+                    if left is None:
+                        continue
+                    assert 0 < left <= game.config.get("trade.clearance_turns")
+                    assert item["dir"] == traders.IMPORT
+                    assert not traders.is_planned(island)
+                    seen += 1
+
+    run(game, world, 30, each_turn=count)
+    assert seen > 0

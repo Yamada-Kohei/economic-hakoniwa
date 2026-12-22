@@ -486,7 +486,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 103 個、うち仮の決まりの表にあるもの 5 個。
+決まり 104 個、うち仮の決まりの表にあるもの 5 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -593,6 +593,7 @@
 | FX-103 | 船の前注文の資金繰り（2026-12-20、W-354 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_ship_orders.py |
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み・既定は切（2026-12-21、ネオンの見直し済み、本人の選び「main へ入れる」で… | tests/core/test_swap_repay_other.py |
 | FX-105 | 島に買い手のいない輸入の荷を全部輸出し直す（2026-12-21、台帳 C4「綿花の値段が初めの… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_trader_reexport_unsold.py |
+| FX-111 | 売れている輸入の仕入れを続ける（2026-12-22、台帳 W-364、W-254 の残りの停電… | 実装済み・既定は切（2026-12-22、長い測りの前） | tests/core/test_steady_import.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -848,7 +849,7 @@
 | GT-48 | 1 島 300 ターンの関門の試験の、原料の行き止まりで作れない財（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_dead_end.py |
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
-| GT-51 | 標準の計画の電気料金の上限の見直し（2026-12-21、台帳 9b の W-254 | 実装済み・既定は切 | tests/core/test_power_cap_review.py |
+| GT-51 | 標準の計画の電気料金の上限の見直し（2026-12-21、台帳 9b の W-254 | 実装済み・既定は切（1 回目の測り w254-power-cap-1221 は線 4 本のうち停… | tests/core/test_power_cap_review.py |
 
 ## [15 軍事と戦争](15-military.md)
 

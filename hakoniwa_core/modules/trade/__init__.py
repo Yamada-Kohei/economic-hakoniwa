@@ -2547,6 +2547,10 @@ class _Round:
         if not price:
             return None, WHY_NO_PRICE
         cut = to_basis(self.config.get("trade.trader_cut"))
+        seen = self.found.get(island.id, {}).get(good)
+        if seen is not None and seen.steady:
+            # 続けている財は、取り分を削ってでも仕入れる（FX-111。traders.prospects と同じ見方）
+            cut = 0
         unit = unit_weight(self.defs, good)
         home = island.economy.prices.get(good, 0)
         e = fxrates.rate(island, currency)
