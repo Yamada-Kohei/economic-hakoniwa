@@ -463,6 +463,8 @@ class _Round:
     # --- 1. 荷下ろし -------------------------------------------------------------------
 
     def _unload(self) -> None:
+        for i in self.ids:  # 無くなった荷は、着いた荷の使用料と関税が付く前に記録から外す（FX-106）
+            traders.drop_lost_cargo(self.world.islands[i], self.config)
         waiting = []
         due = sorted(
             (s for s in self.state["shipments"] if s["arrive"] <= self.turn),
@@ -522,8 +524,12 @@ class _Round:
             # 注文（積んだターン）から島で売れる（次のターンの市場の段）までのターン数（FX-66）
             traders.keep_lead(self.config, item, self.turn - s.get("loaded", self.turn) + 1)
             paid = self._pay_fee(island, Payer(entity_of(self.config, f)), port, fee, f)
-            traders.add_cost(f, good, paid)
-            traders.add_cost(f, good, self._tariff(island, s, f, qty))
+            tariff = self._tariff(island, s, f, qty)
+            # 買った値段で数える間は、量の記録が消えた荷（止まった差し押さえの商社が売れた後に着いた
+            # 便）には足さず、この月の費用で終わらせる（FX-106）
+            if item["held"][0] > 0 or not traders.cargo_at_cost(self.config):
+                traders.add_cost(f, good, paid)
+                traders.add_cost(f, good, tariff)
         else:
             stock.put_batches(island.warehouse, good, batches)
             if s.get("facility") is not None:  # 買った商社がなくなった（倒産など）: 国の倉庫へ
