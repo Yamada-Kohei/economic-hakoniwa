@@ -1,4 +1,4 @@
-"""中央銀行が 1 回に作るお金と、海外の商人の値段の大きさの限り（OV-31）。"""
+"""中央銀行が 1 回に作るお金と、物価の指数と、物価に合わせて決める値段の大きさの限り（OV-31）。"""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy import stats
+from hakoniwa_core.economy.prices import add_missing_prices, initial_prices
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.bonds import Bonds
 from hakoniwa_core.trade import food_merchant, merchant, swap
@@ -84,8 +85,30 @@ def test_bonds_issued_for_the_next_turn_have_a_limit(game, warmed):
     assert need > got == MAX_NUMBER
 
 
-def test_merchant_prices_have_a_limit(game, warmed):
-    """海外の商人の売り値と買い値は島の物価に合わせて動くが、1 単位 MAX_PRICE までにする。"""
+def test_price_index_has_a_limit(game, warmed):
+    """物価の指数は前のターンの指数に掛けて続くので、建国のときの MAX_PRICE 倍から MAX_PRICE 分の 1
+    までに収める。"""
+    economy = copy.deepcopy(island_of(warmed, "market")).economy
+    goods = stats.basket(game.defs)
+
+    def index(price, last=None):
+        if last is not None:
+            economy.cpi_history[-1] = last
+        prices = dict.fromkeys(goods, price)
+        return stats.update_cpi(economy, game.defs, game.config, prices, {}, prices)
+
+    index(100)
+    assert index(200, last=150.0) == pytest.approx(300)  # ふつうの大きさでは、値段と同じ割合で動く
+    top, bottom = stats.BASE_CPI * MAX_PRICE, stats.BASE_CPI / MAX_PRICE
+    assert index(800, last=top / 2) == index(1600) == top
+    assert index(800) == pytest.approx(top / 2)  # 限りの所からも、下がる分は動く
+    assert index(200, last=bottom * 2) == index(100) == bottom
+    assert index(200) == pytest.approx(bottom * 2, abs=0)
+
+
+def test_prices_that_follow_the_index_have_a_limit(game, warmed):
+    """初めの値段に物価を掛けて決める値段（海外の商人の売り値と買い値、新しい財の値段）は、1 単位
+    MAX_PRICE までにする。"""
     world = copy.deepcopy(warmed)
     island = island_of(world, "market")
     turn = world.turn + 1
@@ -99,8 +122,7 @@ def test_merchant_prices_have_a_limit(game, warmed):
 
     usual, double = prices(100.0), prices(200.0)
     assert usual and all(p * 2 <= q <= p * 2 + 1 for p, q in zip(usual, double, strict=True))
-    for cpi in (1e15, float("inf")):
-        assert set(prices(cpi)) == {MAX_PRICE}
+    assert set(prices(1e15)) == {MAX_PRICE}
     food = food_merchant.state_of(island)  # 物がないときの海外の食料商人も同じ
     food.update({"active": True, "seen": {"unmet": 10**6}, "cpi": 1e15})
     good, _, price = food_merchant.offer(island, defs, config, 0)
@@ -109,3 +131,7 @@ def test_merchant_prices_have_a_limit(game, warmed):
     base = initial_prices(defs, config, island.resources)[good]
     factor = config.get("foreign_merchant.multiplier")
     assert food_merchant.offer(island, defs, config, 0)[2] == int(base * factor)
+    island.economy.cpi_history[-1] = stats.BASE_CPI * MAX_PRICE
+    del island.economy.prices[good]
+    assert add_missing_prices(island, defs, config) == [good]
+    assert island.economy.prices[good] == MAX_PRICE

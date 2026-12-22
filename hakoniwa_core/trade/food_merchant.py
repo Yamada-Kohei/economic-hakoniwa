@@ -30,7 +30,7 @@ from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.prices import initial_prices, price_at
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.trade import island_state, merchant, qty_of_weight
 from hakoniwa_core.units import QUANTITY_SCALE, to_milli
@@ -104,7 +104,7 @@ def offer(
         return None
     base = initial_prices(defs, config, island.resources).get(good, 1)
     factor = config.get("foreign_merchant.multiplier") * state.get("cpi", 1.0)
-    return good, qty, merchant.price_at(base, factor)
+    return good, qty, price_at(base, factor)
 
 
 def remember(

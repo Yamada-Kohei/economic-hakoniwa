@@ -28,6 +28,7 @@ from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import (
     BASIS,
+    MAX_PRICE,
     QUANTITY_SCALE,
     money_of,
     part,
@@ -566,6 +567,11 @@ def adapt_materials(
             table.pop(good, None)
 
 
+def price_at(base: int, level: float) -> int:
+    """初めの値段 base に、物価などの倍率 level を掛けた値段（1 単位 MAX_PRICE まで。OV-31）。"""
+    return min(MAX_PRICE, scale_price(base, level))
+
+
 def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> list[str]:
     """定義にあって島の値段のない財（前のフェーズから続く島の、新しい品目）に値段を置き、置いた財を
     返す。値段は島の初めの値段に、今の物価指数の倍率を掛けたもの（フェーズ3-2。値段がないと 1 と
@@ -580,7 +586,7 @@ def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> l
     history = island.economy.cpi_history
     level = history[-1] / BASE_CPI if history and history[-1] > 0 else 1.0
     for good in missing:
-        price = max(1, round_money(base.get(good, 1) * level))
+        price = price_at(base.get(good, 1), level)
         prices[good] = price
         island.economy.price_history[good] = [price]
     return missing
