@@ -346,6 +346,28 @@ def test_leaving_the_plan_drops_the_export_plan(game, base):
             assert trade_traders.PLAN_X not in item
 
 
+def test_a_trader_awaiting_its_cargo_gets_no_export_plan(game, base):
+    """管財人が運ぶ途中の荷を待って畳む商社（タブ 5 FM-83）には、輸出の計画の分を渡さない（体制が
+    替わって計画経済になった島に、倒産した商社が残っていたとき。2026-12-20 のネオンの見直し
+    #9508）。"""
+    world = copy.deepcopy(base)
+    island, good = exportable(world, game)
+    config = game.config
+    state = export_plan.state_of(island)
+    # 命令で名指しした量（売れる見込みによらず計画に入る）
+    state["named"] = {good: 1 * QUANTITY_SCALE}
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+
+    def planned(f):
+        return trade_traders.goods_of(f).get(good, {}).get(trade_traders.PLAN_X, 0) > 0
+
+    f = next(f for f in traders_of(island, config) if planned(f))
+    f.economy["foreclosed"] = {"run": True, trade_traders.AWAIT_CARGO: world.turn}
+    assert trade_traders.awaiting_cargo(f) and f in traders_of(island, config)
+    export_plan.update(world, island, game.defs, config, world.turn, no_seen(), {}, {}, {})
+    assert not planned(f)
+
+
 def test_surplus_over_the_reserve_is_deposited_at_the_central_bank_and_comes_back(
     game, base, monkeypatch
 ):
