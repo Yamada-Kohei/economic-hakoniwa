@@ -9,13 +9,21 @@ import copy
 
 import pytest
 
+from hakoniwa_core import stock
 from hakoniwa_core.autoplan import plan_turn, queue_orders
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import check
 from hakoniwa_core.simulate import world_digest
-from hakoniwa_core.trade import blocs, island_state, traders, traders_of
+from hakoniwa_core.trade import (
+    blocs,
+    island_state,
+    traders,
+    traders_of,
+    unit_weight,
+    weight,
+)
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import BASIS
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE
 from tests.core.test_finance import island_of
 from tests.core.test_finance import warmed as warmed  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_fresh_bloc_choice import SECOND_ID, _bloc, _overlap
@@ -64,27 +72,52 @@ def test_the_order_fills_the_best_bloc_first(sources, want, parts):
     assert traders.split_import(item, want) == parts
 
 
-def test_whole_units_are_not_split(game):  # noqa: F811
-    """1 つずつ数える財（MK-52）は、圏ごとの量を 1 単位の倍にそろえ、端は次の圏へ回す。"""
-    item = {"bm": 2, traders.SOURCES: [[2, 1_000], [1, 9_000]]}
-    assert traders.split_import(item, 3_500, 1_000) == {2: 1_500, 1: 2_000}
-    item[traders.SOURCES] = [[2, 0], [1, 9_000]]
-    assert traders.split_import(item, 900, 1_000) == {2: 900}
+def test_whole_units_are_not_split():
+    """1 つずつ数える財（MK-52）は、圏ごとの量を 1 単位の倍にそろえ、端は 1 つ目の圏に足す（板寄せの
+    前に切り捨てる。圏が 1 つのときと同じ）。"""
+    item = {"bm": 2, traders.SOURCES: [[2, 3_000], [1, 99_000]]}
+    assert traders.split_import(item, 12_500, 1_000) == {2: 4_500, 1: 8_000}
+
+
+def test_a_small_order_of_whole_units_stays_in_one_bloc():
+    """様子見の 1 割が 1 単位に届かない小さな注文は分けない。分けると、詰まった 1 つ目の圏に様子見を
+    出せないターンに詰まりを忘れて、全部を戻しては次の圏へ移すのを 1 ターンおきに繰り返す。"""
+    item, want, lot = {"bm": 1}, 3_000, 1_000
+    fills: dict[int, traders.Fill] = {}
+    orders = []
+    # 圏 1 は売れ残りがあるのに買えない（決済通貨・船など）。圏 2 はいくらでも買える
+    for _ in range(6):
+        item[traders.SOURCES] = [
+            [b, traders.likely_import(fills.get(b), 9_000, len(fills) == 1)] for b in (1, 2)
+        ]
+        parts = traders.split_import(item, want, lot)
+        orders.append(parts)
+        fills = {b: traders.Fill(q, q, q, got=0 if b == 1 else q) for b, q in parts.items()}
+    assert orders == [{1: want}] * 6
+    item[traders.SOURCES] = [[1, 0], [2, 99_000]]
+    assert traders.split_import(item, 10 * lot, lot) == {1: lot, 2: 9 * lot}  # 10 単位からは分ける
 
 
 @pytest.mark.parametrize(
     ("fill", "left", "alone", "likely"),
     [
         (None, 700, False, 700),  # 注文しなかった圏: 売れ残り
-        ((1_000, 800, 600), 0, True, 600),  # 売り切れ: 買えた量
-        ((1_000, 800, 600), 5_000, True, 600),  # 流れる分も買えない（通貨・船など）: 買えた量
-        ((1_000, 800, 800), 5_000, True, 5_800),  # 全部を出して買えた: 売れ残りの分も
-        ((500, 400, 400), 5_000, False, 500),  # 分けて出した分が買えた: 出した量
+        ((1_000, 800, 1_000, 600), 0, True, 600),  # 売り切れ: 買えた量
+        ((1_000, 800, 1_000, 600), 5_000, True, 600),  # 流れる分も買えない（通貨・船）: 買えた量
+        ((1_000, 800, 1_000, 800), 5_000, True, 5_800),  # 全部を出して買えた: 売れ残りの分も
+        ((500, 400, 500, 400), 5_000, False, 500),  # 分けて出した分が買えた: 出した量
+        # 扱える重さか割り当てで 500 に縮んだ注文（どの圏で買っても同じ枠）: 詰まりに数えない
+        ((1_000, 600, 500, 500), 5_000, True, 5_500),
+        ((1_000, 600, 500, 500), 0, True, 1_000),
+        ((800, 600, 500, 500), 5_000, False, 800),
+        ((1_000, 600, 500, 200), 5_000, True, 200),  # 縮んだ分も買えない: 買えた量
+        ((1_000, 600, 0, 0), 0, True, 1_000),  # 枠が残っていない
     ],
 )
 def test_the_likely_amount(fill, left, alone, likely):
-    """持つ量を埋める分（asked − flow）は外貨を前もって買わない（FX-66）ので、買えなくても詰まりに
-    数えない。"""
+    """fill は (買いたかった量, 1 ターンに流れる分, 扱える重さと割り当てで頼めた量, 買えた量)。
+    持つ量を埋める分（買いたかった量 − 流れる分）は外貨を前もって買わない（FX-66）ので、買えなくても
+    詰まりに数えない。"""
     fill = traders.Fill(*fill) if fill is not None else None
     assert traders.likely_import(fill, left, alone) == likely
 
@@ -97,7 +130,7 @@ def test_a_cleared_bloc_takes_the_order_back_step_by_step():
         item[traders.SOURCES] = [[1, got], [2, 9_000]]
         part = traders.split_import(item, want)[1]
         first.append(part)
-        got = traders.likely_import(traders.Fill(part, part, part), 9_000, part == want)
+        got = traders.likely_import(traders.Fill(part, part, part, part), 9_000, part == want)
     assert first == [400, 500, 600, 700, 800, 900] + [1_000] * 6
 
 
@@ -150,6 +183,20 @@ def test_a_bloc_that_cannot_be_paid_is_no_source(game, warmed, both):  # noqa: F
     assert list(_sources(game, island)) == [2]
 
 
+@pytest.mark.parametrize("second", [True, False])
+def test_an_embargoed_bloc_is_no_source(game, warmed, monkeypatch, both, second):  # noqa: F811
+    """どの加盟国とも禁輸の圏では 1 単位も買えないので、売りのない圏と同じに見る: 分ける圏にも、
+    1 つ目の圏にも選ばない。切なら今までの選び方のまま。"""
+    monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", second)
+    _, island, _ = _scene(game, warmed)
+    views = island_state(island)["blocs"]
+    views["2"]["embargoed"] = ["steel"]
+    p = traders.prospects(island, game.defs, game.config)["steel"]
+    assert (p.import_bloc, list(p.sources)) == ((1, [1]) if second else (2, []))
+    views["1"]["embargoed"] = ["steel"]  # 売りのある圏がどれも禁輸なら、分けない
+    assert _sources(game, island) == {}
+
+
 def test_planned_islands_and_single_switches_do_not_split(game, warmed, monkeypatch, both):  # noqa: F811
     _, planned, _ = _scene(game, warmed, "planned")
     assert _sources(game, planned) == {}
@@ -168,8 +215,50 @@ def test_the_floor_is_the_average_of_the_blocs_bought_from(game, warmed, both): 
     item["held"] = [1_000, 10**9]  # 帳簿の値は高い
     p = traders.Prospect("steel", import_bloc=2, restock={1: 3_000, 2: 1_000})
     assert traders.sell_floor(f, "steel", item, p) == 1_000
-    item[traders.SOURCES] = [[2, 600], [1, 9_000]]  # 4,000 のうち 1,000 と 3,000
-    assert traders.sell_floor(f, "steel", item, p) == 2_500
+    parts = {2: 1_000, 1: 3_000}  # 狙う量 4,000 の分け方
+    assert traders.sell_floor(f, "steel", item, p, parts) == 2_500
+
+
+def test_the_floor_lasts_while_any_bloc_can_restock(game, warmed, both):  # noqa: F811
+    """1 つ目の圏が禁輸でも、2 つ目の圏から仕入れ直せる間は、仕入れ直しの値を消さない。どの圏からも
+    仕入れ直せなければ帳簿の値。"""
+    _, island, f = _scene(game, warmed)
+    item = traders.entry(f, "steel")
+    item["held"] = [1_000, 9_000_000]
+    parts = {2: 400, 1: 3_600}
+    p = traders.Prospect("steel", import_bloc=2, restock={1: 3_000}, no_restock={2})
+    assert traders.sell_floor(f, "steel", item, p, parts) == 3_000
+    quiet = traders.Prospect("steel", import_bloc=2, no_restock={2})  # 圏 1 で約定がなかった
+    assert traders.sell_floor(f, "steel", item, quiet, parts) == 3_000  # 残した値
+    shut = traders.Prospect("steel", import_bloc=2, no_restock={1, 2})
+    assert traders.sell_floor(f, "steel", item, shut, parts) == traders.unit_cost(f, "steel")
+    assert "restock" not in item
+
+
+def test_the_market_floor_reads_the_split_only_with_the_switch(  # noqa: F811
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    monkeypatch,
+    both,
+):
+    """島の市場の売りの下限は、分けた量で平均する。切に戻した最初のターンは、分ける圏が財に残って
+    いても 1 つ目の圏の値を使う。"""
+    seen = []
+
+    def floor(f, good, item, p, parts=None):
+        seen.append((good, parts))
+        return 1
+
+    _, island, f = _scene(game, warmed)
+    item = traders.entry(f, "steel")
+    item[traders.SOURCES] = [[2, 600], [1, 9_000]]
+    item["held"] = [1_000, 1_000_000]
+    f.stock["steel"] = [[1, 1_000]]
+    monkeypatch.setattr(traders, "sell_floor", floor)
+    traders.home_orders(island, game.defs, game.config, 1)
+    monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", False)
+    traders.home_orders(island, game.defs, game.config, 1)
+    assert seen == [("steel", {2: 1_000, 1: 3_000}), ("steel", None)]
 
 
 # --- 貿易の段 -------------------------------------------------------------------------------
@@ -260,12 +349,83 @@ def test_the_sources_read_the_last_market(game, traded, both):  # noqa: F811
     second = blocs.find(world, SECOND_ID)
     second["supply"][good], second["volume"][good] = 1_000, 300
     blocs.find(world, first)["supply"].pop(good, None)  # 1 つ目の圏は売り切れ
-    r.fills[(island.id, f.id, good)] = {first: traders.Fill(900, 900, got=200)}
+    r.fills[(island.id, f.id, good)] = {first: traders.Fill(900, 900, 900, got=200)}
     p = traders.Prospect(good, import_bloc=first, sources={first: BASIS, SECOND_ID: BASIS})
     r._keep_sources(island, {good: p})
     assert traders.entry(f, good)[traders.SOURCES] == [[first, 200], [SECOND_ID, 700]]
     r._keep_sources(island, {good: traders.Prospect(good, sources={first: BASIS})})
     assert traders.SOURCES not in traders.entry(f, good)  # 引き合う圏が 1 つなら分けない
+
+
+def _market(r, bloc, island, f, good):
+    """圏 bloc の市場を、商社 f の買いが全部約定したことにして閉じる。約定した量を返す。"""
+    buys, _, bids, _ = r._bloc_orders(bloc, [island.id], good, {}, {})
+    placed = [(o, b) for o, b in zip(buys, bids, strict=True) if b.facility is f]
+    r._keep_fills(bloc, good, placed, {id(o): o.quantity for o, _ in placed})
+    return sum(o.quantity for o, _ in placed)
+
+
+@pytest.mark.parametrize("limit", ["weight", "quota", "money"])
+def test_a_limit_of_the_island_is_not_a_jammed_bloc(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    both,
+    monkeypatch,
+    limit,
+):
+    """扱える重さと、ほかの商社が使った後の輸入の割り当ては、どの圏で買っても同じ枠なので、それで
+    縮んだ注文は 1 つ目の圏の詰まりに数えない（数えると、少ない枠を次の圏の高い荷に回す）。
+    決済通貨で縮んだ注文は、その圏の詰まり。"""
+    world, r, island, f, good, first = _plan_split(game, traded, (9_000, 9_000))
+    bloc = blocs.find(world, first)
+    unit = unit_weight(game.defs, good)
+    if limit == "weight":
+        used = sum(
+            weight(game.defs, g, stock.total(f.stock, g))
+            for g, item in traders.goods_of(f).items()
+            if item.get("dir") == traders.EXPORT
+        )
+        room = used + 500 * unit // QUANTITY_SCALE
+        capacity = traders.capacity
+        monkeypatch.setattr(traders, "capacity", lambda c, x: room if x is f else capacity(c, x))
+    r._allocate()
+    if limit == "quota":  # 島のほかの商社が先に使った残り
+        r.quota_left[(island.id, good)] = 500
+    if limit == "money":
+        key = (island.id, f.id, good, first)
+        r.alloc[key] = trade_stage._Allocated(500, 0, 500, trade_stage.WHY_MONEY)
+    got = _market(r, bloc, island, f, good)
+    assert 0 < got <= 500
+    bloc["supply"][good] = bloc["volume"][good] = got  # 売り切れ
+    second = blocs.find(world, SECOND_ID)
+    second["supply"][good], second["volume"][good] = 5_000, 0
+    p = traders.Prospect(good, import_bloc=first, sources={first: BASIS, SECOND_ID: BASIS})
+    r._keep_sources(island, {good: p})
+    item = traders.entry(f, good)
+    parts = traders.split_import(item, 1_000)
+    if limit == "money":
+        assert item[traders.SOURCES] == [[first, got], [SECOND_ID, 5_000]]
+        assert parts == {first: got + 100, SECOND_ID: 900 - got}
+    else:
+        assert parts == {first: 1_000}
+
+
+def test_the_quota_comes_back_only_for_split_orders(game, traded, both):  # noqa: F811
+    """買えなかった分の輸入の割り当てを後の圏のために戻すのは、いくつもの圏に分けた注文だけ。"""
+    world, r, island, f, good, first = _plan_split(game, traded, (300, 9_000), quota=500)
+    r._allocate()
+    bloc = blocs.find(world, first)
+    key = (island.id, good)
+    for split in (True, False):
+        r.quota_left[key] = 500
+        if not split:
+            r.splits.clear()
+        buys, _, bids, _ = r._bloc_orders(bloc, [island.id], good, {}, {})
+        placed = [(o, b) for o, b in zip(buys, bids, strict=True) if b.facility is f]
+        asked = sum(o.quantity for o, _ in placed)
+        assert asked > 0
+        r._keep_fills(bloc, good, placed, {})  # 1 つも約定しなかった
+        assert r.quota_left[key] == (500 if split else 500 - asked)
 
 
 def _run(game, world, turns):  # noqa: F811
@@ -305,9 +465,13 @@ def test_a_world_with_one_bloc_is_unchanged(game, traded, both, monkeypatch):  #
     assert world_digest(old) == world_digest(new)
 
 
-def test_the_stage_module_keeps_no_split_without_the_switch(game, traded):  # noqa: F811
-    """切なら、分ける圏が財に残っていても（切に戻した最初のターン）、段の終わりに消える。"""
+def test_the_first_turn_after_switching_off_does_not_split(game, traded):  # noqa: F811
+    """切に戻した最初のターンは、分ける圏が財に残っていても、注文を分けず、段の終わりに消える。"""
     world, r, island, f, good, first = _plan_split(game, traded, (300, 9_000))
-    assert isinstance(r, trade_stage._Round)
+    item = traders.entry(f, good)
+    assert r._import_parts(good, item, 1_000, None) == [(first, 1_000, 1_000)]
+    r._allocate()
+    assert not r.splits
+    assert {bloc for _, _, g, bloc in r.alloc if g == good} <= {first}
     r._keep_sources(island, traders.prospects(island, game.defs, game.config))
-    assert traders.SOURCES not in traders.entry(f, good)
+    assert traders.SOURCES not in item

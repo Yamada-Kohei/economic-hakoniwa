@@ -102,13 +102,27 @@ def test_a_halted_trader_keeps_its_blocs(game, warmed):  # noqa: F811
 
 
 def test_one_bloc_changes_nothing(game, warmed):  # noqa: F811
-    """選べる圏が 1 つの島では、選び直さない（なくなった圏の番号もそのまま残る。update_targets が
-    次に直す）。"""
+    """圏が 1 つの島で、商社がその圏だけを使っていれば、見込みも出し直さない。"""
     _, island, f = _scene(game, warmed)
     del island_state(island)["blocs"]["2"]
+    traders.entry(f, "steel")["bm"] = 1
+    traders.entry(f, "steel")["bx"] = 2  # 輸入の荷が前に輸出だったときの圏（いまは使わない）
     before = _rows(f)
-    _choose(game, island)
+    found = traders.prospects(island, game.defs, game.config)
+    assert traders.choose_blocs(island, game.defs, game.config, found) is found
     assert _rows(f) == before
+
+
+def test_a_bloc_that_is_gone_is_dropped_at_once(game, warmed):  # noqa: F811
+    """圏を抜けた・圏がなくなったターンは、残りの圏が 1 つでも、すぐその圏へ替える。"""
+    _, island, f = _scene(game, warmed)
+    del island_state(island)["blocs"]["2"]
+    _choose(game, island)
+    assert _rows(f)["steel"][4] == 1  # 買う圏は 2 だった
+    _, island, f = _scene(game, warmed)
+    del island_state(island)["blocs"]["1"]
+    _choose(game, island)
+    assert _rows(f)["wood"][3] == 2  # 売る圏は 1 だった
 
 
 def _overlap(world):
@@ -122,9 +136,12 @@ def _overlap(world):
 
 
 def _stale(game, world):  # noqa: F811
-    """次のターンに買う圏が、いまの圏の様子で選ぶ圏と食い違う注文の数と、輸入の注文の数。"""
+    """次のターンに買う圏が、いまの圏の様子で選ぶ圏と食い違う注文の数と、輸入の注文の数。計画経済の
+    島は、輸出の計画（PL-62）で払える決済通貨が替わるので、計画を立てる時に見る（下の試験）。"""
     stale = total = 0
     for island in world.islands.values():
+        if traders.is_planned(island):
+            continue
         found = traders.prospects(island, game.defs, game.config)
         for f in traders_of(island, game.config, world.turn):
             for good, item in traders.goods_of(f).items():
@@ -162,6 +179,58 @@ def test_the_trade_stage_leaves_no_stale_bloc(game, traded, monkeypatch):  # noq
     assert total > 0 and stale == 0
     stale, total = _run(game, old, TURNS, False, monkeypatch)
     assert total > 0 and stale > 0
+
+
+def test_the_export_plan_sees_the_new_blocs(game, traded, monkeypatch):  # noqa: F811
+    """計画経済の島の輸出の計画（PL-62）は、選び直した後の圏を読む（稼ぐ通貨と、輸入の荷に取って
+    おく重さを、次のターンに注文を出す圏で数える）。"""
+    from hakoniwa_core.modules import trade as trade_stage
+
+    seen = []
+    update = trade_stage.export_plan.update
+
+    def spy(world, island, defs, config, turn, *args):
+        if traders.is_planned(island):
+            found = traders.prospects(island, defs, config)
+            for f in traders_of(island, config, turn):
+                for good, item in traders.goods_of(f).items():
+                    p = found.get(good)
+                    if item.get("dir") == traders.IMPORT and p and p.import_bloc is not None:
+                        seen.append(item["bm"] == p.import_bloc)
+        update(world, island, defs, config, turn, *args)
+
+    monkeypatch.setattr(trade_stage.export_plan, "update", spy)
+    for fresh in (True, False):
+        world = copy.deepcopy(traded[0])
+        _overlap(world)
+        seen.clear()
+        _run(game, world, TURNS, fresh, monkeypatch)
+        assert seen and all(seen) is fresh
+
+
+def test_leaving_a_bloc_leaves_no_trace_of_it(game, traded, monkeypatch):  # noqa: F811
+    """2 つの圏の 1 つを抜けた島の商社には、抜けたターンの終わりに、抜けた圏が残らない（圏の外から
+    買う道 W-324 は切って、選べる圏を 1 つにする）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "far_import", False)
+    world = copy.deepcopy(traded[0])
+    _overlap(world)
+    _run(game, world, 2, True, monkeypatch)
+    used = 0
+    second = blocs.find(world, SECOND_ID)
+    second["leaving"] = [m for m in second["members"] if m != second["rep"]]
+    for island_id in second["leaving"]:
+        for f in traders_of(world.islands[island_id], game.config):
+            for row in _rows(f).values():
+                used += SECOND_ID in (row[3] if row[0] == traders.EXPORT else None, row[4])
+    left = list(second["leaving"])
+    _run(game, world, 1, True, monkeypatch)
+    assert used > 0
+    for island_id in left:
+        island = world.islands[island_id]
+        assert str(SECOND_ID) not in traders.views(island)
+        for f in traders_of(island, game.config, world.turn):
+            for direction, _, _, bx, bm in _rows(f).values():
+                assert (bx if direction == traders.EXPORT else bm) != SECOND_ID
 
 
 def test_a_world_with_one_bloc_is_unchanged(game, traded, monkeypatch):  # noqa: F811

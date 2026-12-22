@@ -1170,6 +1170,7 @@ def trader_rows(
     defs, config = game.defs, game.config
     names = {b["id"]: b["name"] for b in blocs}
     planned = traders.is_planned(here)
+    second = traders.second_bloc(config)
     out = []
     for f in sorted(here.facilities, key=lambda f: f.id):
         if not is_trader(config, f):
@@ -1182,7 +1183,7 @@ def trader_rows(
             bloc = item.get("bx") if direction == traders.EXPORT else item.get("bm")
             target = item.get("x", 0) if direction == traders.EXPORT else item.get("m", 0)
             parts = {}
-            if direction == traders.IMPORT and traders.SOURCES in item:  # FX-108
+            if direction == traders.IMPORT and traders.SOURCES in item and second:  # FX-108
                 lot = lots.shipment(config, defs.goods, good)
                 parts = traders.split_import(item, target, lot)
             goods.append(

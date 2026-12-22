@@ -480,12 +480,16 @@ def test_trade_pages_for_owner_and_others(client, world, page):
     assert "data-order=" not in html and 'id="holdings"' not in html
 
 
-def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world):
+def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world, monkeypatch):
     """輸入の注文をいくつもの圏に分ける財（FX-108）は、商社の表（画面・JSON API・MCP で同じ中身）
-    に、圏ごとの狙う量を出す。1 つの圏で足りる財は、今までどおり圏の名前だけ。"""
+    に、圏ごとの狙う量を出す。1 つの圏で足りる財と、切り替えが切のとき（切に戻した最初のターンは、
+    分ける圏が財に残っている）は、今までどおり圏の名前だけ。"""
     from hakoniwa_core.trade import KEY, traders
     from server.web.templatetags.display_tags import qty
 
+    trade = get_game().config.raw["trade"]
+    monkeypatch.setitem(trade, "fresh_bloc_choice", True)
+    monkeypatch.setitem(trade, "second_bloc_import", True)
     own, _, _ = _trading_world(client)
     w = m.World.objects.get()
     [first] = w.ext[KEY]["blocs"]
@@ -511,6 +515,9 @@ def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world)
     html = client.get(f"/islands/{own.id}/trade/fleet/").content.decode()
     shown = [f"{p['bloc_name']} {qty(p['target'])}" for p in parts]
     assert "<br>".join(shown) in html
+    monkeypatch.setitem(trade, "second_bloc_import", False)
+    goods = {g["good"]: g for g in client.get(url).json()["traders"][0]["goods"]}
+    assert goods["steel"]["sources"] == [] and goods["steel"]["bloc_name"] == "北の圏"
 
 
 def test_help_tells_of_the_second_bloc_only_with_the_switches(client, world, monkeypatch):
