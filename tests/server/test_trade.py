@@ -453,6 +453,48 @@ def test_trade_pages_for_owner_and_others(client, world, page):
     assert "data-order=" not in html and 'id="holdings"' not in html
 
 
+def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world):
+    """輸入の注文をいくつもの圏に分ける財（FX-108）は、商社の表（画面・JSON API・MCP で同じ中身）
+    に、圏ごとの狙う量を出す。1 つの圏で足りる財は、今までどおり圏の名前だけ。"""
+    from hakoniwa_core.trade import KEY, traders
+
+    own, _, _ = _trading_world(client)
+    w = m.World.objects.get()
+    [first] = w.ext[KEY]["blocs"]
+    w.ext[KEY]["blocs"].append({**first, "id": 2, "name": "南の圏"})
+    w.save()
+    url = f"/api/islands/{own.id}/trade"
+    number = client.get(url).json()["traders"][0]["number"]
+    row = m.Facility.objects.get(island=own, number=number)
+    steel = {"dir": "m", "x": 0, "m": 4_000, "held": [0, 0], "transit": 0, "age": 0, "bm": 1}
+    row.economy["trade"] = {
+        "goods": {
+            "steel": {**steel, traders.SOURCES: [[1, 600], [2, 9_000]]},  # 1,000 と 3,000
+            "wood": {**steel, traders.SOURCES: [[1, 5_000], [2, 9_000]]},  # 1 つの圏で足りる
+        }
+    }
+    row.save()
+    goods = {g["good"]: g for g in client.get(url).json()["traders"][0]["goods"]}
+    parts = goods["steel"]["sources"]
+    assert [(p["bloc"], p["bloc_name"]) for p in parts] == [(1, "北の圏"), (2, "南の圏")]
+    assert sum(p["target"] for p in parts) == goods["steel"]["target"]
+    assert parts[1]["target"] == 3 * parts[0]["target"]
+    assert goods["wood"]["sources"] == [] and goods["wood"]["bloc_name"] == "北の圏"
+    html = client.get(f"/islands/{own.id}/trade/fleet/").content.decode()
+    shown = [f"{p['bloc_name']} {p['target']}" for p in parts]
+    assert "<br>".join(shown) in html
+
+
+def test_help_tells_of_the_second_bloc_only_with_the_switches(client, world, monkeypatch):
+    """2 つ目の圏にも注文する（FX-108）は、2 つの切り替えがどちらも入のときだけ手引きに出す。"""
+    text = "一番よい圏で買いきれないと見込んだ分を、次によい圏に注文します"
+    trade = get_game().config.raw["trade"]
+    for fresh, second in ((False, False), (True, False), (False, True), (True, True)):
+        monkeypatch.setitem(trade, "fresh_bloc_choice", fresh)
+        monkeypatch.setitem(trade, "second_bloc_import", second)
+        assert (text in client.get("/help/").content.decode()) is (fresh and second)
+
+
 def test_every_import_shortfall_reason_has_a_name():
     """商社が輸入の狙う量を買えなかったわけ（貿易の段の WHY_*）は、どれも貿易の画面に名前がある。"""
     from hakoniwa_core.modules import trade as trade_stage

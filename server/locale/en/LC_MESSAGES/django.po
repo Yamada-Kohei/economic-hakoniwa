@@ -2430,6 +2430,10 @@ msgstr "One like per person, and likes cannot be put on your own posts."
 msgid "いくつもの圏に入っていれば、輸出は一番高く売れる圏を選びます（売れ残った荷があれば、その荷を出した圏で売り切ってから選び直します）。輸入は前のターンに売りのあった圏を先に選びます。"
 msgstr "If in multiple blocs, exports choose the bloc where they sell highest (if there is unsold cargo, after selling it out in the bloc that issued that cargo, choose again). Imports choose first a bloc where there were sales in the previous turn."
 
+#: server/templates/web/help.html:1907
+msgid "輸入する財を買える圏が2つ以上あれば、一番よい圏で買いきれないと見込んだ分を、次によい圏に注文します（計画経済の島を除く）。圏ごとの量は、貿易の画面の商社の表に出ます。"
+msgstr "If two or more blocs can sell a good you import, the part you are not expected to be able to buy in the best bloc is ordered in the next best one (except on planned-economy islands). The amounts per bloc are shown in the trading company table on the Trade screen."
+
 #: server/templates/web/help.html:3983
 msgid "いつでも"
 msgstr "Any time"

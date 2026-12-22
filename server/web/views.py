@@ -13,7 +13,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.npc import replies as npc_replies
-from hakoniwa_core.trade import contracts, tradable_goods
+from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.accounts import keys
 from server.country import png as flag_png
@@ -1302,6 +1302,8 @@ def _trade_help(game) -> dict:
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
+        "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
         "caretaker_max_turns": config.get("trade.caretaker_max_turns"),
         "caretaker_short": f"{npc_replies.SHORT_SHARE * 100:g}",
