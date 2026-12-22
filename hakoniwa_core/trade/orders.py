@@ -19,6 +19,16 @@
 出さない）、注文の残りの分を操業目標に足して先に作ります（production_goal）。作り上げて残りの代金が
 払われたら引き渡し、海運業はそれを次の貿易の段で船団に入れます（ships.commission）。
 
+資金繰り（FX-103。W-354。trade.order_funding）: 入なら、民営の海運業は、代金の全額を
+手元の余り（次の支払いの firms.operating_turns ターン分・借りの返済・未払いの賃金と税・このターンに
+買う燃料を残した分。_keep）と持ち主の出せるお金（_room）で払える隻数だけ注文し、手付けしか払えない
+分の手付けを次の支払いに足さない。注文のときに今払う手付けも、残した分を削らない額までにし、足りない
+分はこのターンの銀行の段で持ち主が出して、次のターンの初めに払う。船の代金は運転資金で借りず、持ち主
+の出資で賄う（modules/banking の運転資金）。
+入なら、どの海運業の注文も、買い手が払えずに取り消したときに足りない船の記録を数え直し（引き渡しと
+同じ）、届く見込みと次のターンに払う額の見込みは、造船所の手元の船（作り上げて注文に回していない分）
+を先に数える（_due_turn・_next_due）。
+
 取り消し:
 - 届く見込みのターン（注文のときの造船所の全力で、前の注文を作り終えてから作る見込み）を
   trade.order_late_turns 過ぎても作り上がらない注文は取り消し、前払いを造船所の預金から返す。返し
@@ -53,9 +63,9 @@ from hakoniwa_core.economy import (
     is_stopped,
     payer_of,
 )
-from hakoniwa_core.state import Facility, IslandState, LogEntry
+from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState, LogEntry
 from hakoniwa_core.trade import shipping_of
-from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, round_money
+from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, part, round_money, to_basis
 
 MILLI = QUANTITY_SCALE
 ORDERS = "ship_orders"  # 造船所の economy: 受けた前注文（古い順）
@@ -67,6 +77,21 @@ REFUND = "ship_order_refund"  # 仕訳の種類: 前払いの返金
 
 
 # --- 造船所と注文 ------------------------------------------------------------------
+
+
+def funding(config: GameConfig) -> bool:
+    """船の前注文の資金繰り（FX-103。trade.order_funding）が入か。"""
+    return bool(config.get("trade.order_funding"))
+
+
+def owner_funded(config: GameConfig, f: Facility) -> bool:
+    """f が、船の代金を運転資金で借りずに手元と持ち主のお金で払う海運業か（FX-103 が入で、民営の
+    海運業）。"""
+    return (
+        funding(config)
+        and f.owner == OWNER_PRIVATE
+        and f.kind == config.get("trade.shipping_facility")
+    )
 
 
 def builds_ships(defs: Defs, config: GameConfig, f: Facility) -> bool:
@@ -127,9 +152,23 @@ def _out(defs: Defs, config: GameConfig, f: Facility) -> int:
     return fac.outputs_of(defs, f).get(config.get("trade.ship_good"), 0)
 
 
+def _free(config: GameConfig, f: Facility) -> int:
+    """造船所 f の手元の船のうち、注文に回していない分（作りかけで作り上げた分を含む。MK-52）。次の
+    ターンの市場の段の初めに、古い注文から順に回る（run）。"""
+    good = config.get("trade.ship_good")
+    made = stock.total(f.stock, good) + lots.wip(f, good)
+    return max(0, made - sum(o["built"] for o in orders_of(f)))
+
+
 def _due_turn(defs: Defs, config: GameConfig, f: Facility, qty: int, turn: int) -> int:
-    """造船所 f に qty を注文したときに届く見込みのターン（前の注文を作り終えてから全力で作る）。"""
+    """造船所 f に qty を注文したときに届く見込みのターン（前の注文を作り終えてから全力で作る）。
+
+    FX-103 が入なら、造船所の手元の船（_free）を先に数え、足りない分だけを作る見込みにする（手元の
+    船で足りれば次のターン）。"""
     out = max(1, _out(defs, config, f))
+    if funding(config):
+        left = max(0, backlog(f) + qty - _free(config, f))
+        return turn + max(1, -(-left // out))
     return turn + -(-(backlog(f) + qty) // out)
 
 
@@ -170,9 +209,78 @@ def order_wanted(island: IslandState, config: GameConfig, f: Facility, turn: int
     return whole(max(0, want - have))
 
 
+def _keep(
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility, payer: Payer, turn: int
+) -> int:
+    """民営の海運業 f が船の代金に回す前に手元に残すお金（FX-103）: 次の支払い（船の代金を除く）と
+    借りの返済（banks.payments_due）の firms.operating_turns ターン分・未払いの賃金と税・この
+    ターンに買う燃料（値幅の上端で）。重機・トラックを買う前に残すお金（C1）と、燃料の備えの前に
+    残すお金（FM-63）にならう。"""
+    from hakoniwa_core.economy import arrears, banks
+    from hakoniwa_core.economy.start import next_payments, ships_to_buy
+    from hakoniwa_core.trade import ships
+
+    entity = payer.entity
+    operating = next_payments(island, defs, config, f) - ships_to_buy(island, config, f)
+    keep = config.get("firms.operating_turns") * (
+        operating + banks.payments_due(island, entity, turn)
+    )
+    keep += arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
+    band = to_basis(config.get("market.band"))
+    for good, qty in sorted(ships.fuel_wanted(island, config, f).items()):
+        price = island.economy.prices.get(good, 0)
+        keep += money_of(price + part(price, band), qty)
+    return keep
+
+
+def _room(
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility, payer: Payer, keep: int
+) -> int:
+    """民営の海運業 f が新しい注文の代金に回せるお金（FX-103）: 手元の使えるお金から残すお金 keep
+    （_keep）を引いた余りに、持ち主の出せるお金を足し、注文済みの船の払い残しを引いた額。
+
+    持ち主の出せるお金は、企業の施設は企業の預金（companies.spare）、ほかは資産を持つ層の預金から
+    暮らしの分（living_keep）を 2 ターン分残した額。注文は家計の買い物より前の市場の段で決め、出資は
+    同じターンの銀行の段で、家計がこのターンの暮らしの分を使った後の預金から、次のターンの暮らしの
+    分を残して出すため（1 ターン分だけ残すと、出せると見て注文した分をその銀行の段で出せなかった。
+    ネオンの見直し #9569）。"""
+    from hakoniwa_core.economy import companies, households
+
+    number = companies.private_firm_of(island, f)
+    if number is not None:
+        owners = companies.spare(island, number)
+    else:
+        owners = max(
+            0,
+            households.owners_spare(island, defs, config)
+            - households.living_keep(island, defs, config),
+        )
+    left = sum(
+        _value(o) - o["paid"] for y in island.facilities for o in orders_of(y) if o["buyer"] == f.id
+    )
+    return max(0, funds.available(island, payer) - keep) + owners - left
+
+
+def _set_due(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> None:
+    """海運業 f の次の支払いの見込み（DUE）を、今の注文から決め直す（FX-103。注文した次のターンの
+    払いを、このターンの銀行の段で持ち主が出せるように）。"""
+    due = sum(
+        _next_due(defs, config, y, f.id)
+        for y in sorted(island.facilities, key=lambda y: y.id)
+        if orders_of(y)
+    )
+    if due > 0:
+        f.economy[DUE] = due
+    else:
+        f.economy.pop(DUE, None)
+
+
 def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int) -> int:
     """海運業 f が島の造船所に船を注文し、手付けを払う。注文した量を返す。造船所がなければ -1
-    （市場で買う）。手付けが払えずに注文できなかった分の手付けは、次の支払いの見込みに足す。"""
+    （市場で買う）。手付けが払えずに注文できなかった分の手付けは、次の支払いの見込みに足す。
+
+    FX-103 が入なら、民営の海運業は代金の全額を払える隻数（_room）だけ注文し、注文しなかった分の
+    手付けは次の支払いに足さない。"""
     candidates = yards(island, defs, config)
     if not candidates:
         return -1
@@ -186,9 +294,17 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
     deposit = config.get("trade.order_deposit")
     per_ship = round_money(money_of(price, MILLI) * deposit)
     qty = want
-    if payer.entity != payee and per_ship > 0:
-        qty = min(want, funds.available(island, payer) // per_ship * MILLI)
-    if qty < want:
+    funded = owner_funded(config, f)
+    keep = _keep(island, defs, config, f, payer, turn) if funded else 0
+    if payer.entity != payee:
+        if funded:  # 代金の全額を払える隻数だけ（FX-103。手付けの割合によらず全額で見る）
+            unit = money_of(price, MILLI)
+            if unit > 0:
+                room = _room(island, defs, config, f, payer, keep)
+                qty = min(want, max(0, room) // unit * MILLI)
+        elif per_ship > 0:
+            qty = min(want, funds.available(island, payer) // per_ship * MILLI)
+    if qty < want and not funded:
         f.economy[DUE] = f.economy.get(DUE, 0) + per_ship * (want - qty) // MILLI
     if qty <= 0:
         return 0
@@ -204,7 +320,13 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
         "due": _due_turn(defs, config, yard, qty, turn),
     }
     yard.economy.setdefault(ORDERS, []).append(order)
-    _collect(island, config, yard, order, _scheduled(config, order, 0))
+    # FX-103 が入なら、今払う手付けは残すお金（_keep。このターンの燃料と、同じターンの銀行の段で
+    # 返す借りの分も入る）を削らない額まで。足りない分は次の支払いの見込み（_set_due）に入り、この
+    # ターンの銀行の段で持ち主が出して、次のターンの初めに払う
+    limit = max(0, funds.available(island, payer) - keep) if funded else None
+    _collect(island, config, yard, order, _scheduled(config, order, 0), limit)
+    if funded:
+        _set_due(island, defs, config, f)
     island.log.append(
         LogEntry(
             "ship_order_placed",
@@ -222,9 +344,14 @@ def _buyer_payer(o: dict[str, Any]) -> Payer:
 
 
 def _collect(
-    island: IslandState, config: GameConfig, yard: Facility, o: dict[str, Any], due: int
+    island: IslandState,
+    config: GameConfig,
+    yard: Facility,
+    o: dict[str, Any],
+    due: int,
+    limit: int | None = None,
 ) -> None:
-    """注文 o の払うべき額 due まで、買い手が払える分を払う。"""
+    """注文 o の払うべき額 due まで、買い手が払える分（limit があれば limit まで）を払う。"""
     owed = due - o["paid"]
     if owed <= 0:
         return
@@ -232,6 +359,8 @@ def _collect(
     payee = entity_of(config, yard)
     if payer.entity != payee:
         owed = min(owed, funds.available(island, payer))
+        if limit is not None:
+            owed = min(owed, limit)
         funds.pay(island, payer, payee, owed, PAYMENT)
     o["paid"] += max(0, owed)
 
@@ -342,6 +471,11 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
                 _cancel(island, config, yard, o, True, claims)
             elif turn > o["due"] + late:  # 作り上げたのに残りの代金が払われない
                 _cancel(island, config, yard, o, False)
+                if funding(config):
+                    # 払えずに取り消したので、足りない船の記録を数え直す（引き渡しと同じ。数えた
+                    # ままだと、同じターンにまた注文する。FX-103）
+                    buyer.economy.pop("ships_short", None)
+                    buyer.economy.pop(SHORT_LOAD, None)
         # 作りかけ（MK-52。1 隻に仕上がるまで在庫に入らない）も作り上げた割合に数える
         free = (
             stock.total(yard.stock, good)
@@ -386,8 +520,14 @@ def _pay_refunds(island: IslandState, config: GameConfig, yard: Facility) -> Non
 
 def _next_due(defs: Defs, config: GameConfig, yard: Facility, buyer: int) -> int:
     """造船所が次のターンに全力で作ったときに、海運業 buyer が払う代金の見込み（今の払い残しを
-    含む）。"""
+    含む）。
+
+    FX-103 が入なら、造船所の手元の船（_free）も先に回す（届く見込みの _due_turn とそろえる。手元の
+    船で作り上がる注文は、次のターンに代金の全額が払う額になる）。効くのは注文した直後の見込み
+    （_set_due）だけで、市場の段の初めの run の後は手元の船をもう注文に回してある。"""
     room = _out(defs, config, yard)
+    if funding(config):
+        room += _free(config, yard)
     total = 0
     for o in orders_of(yard):
         add = max(0, min(room, o["qty"] - o["built"]))

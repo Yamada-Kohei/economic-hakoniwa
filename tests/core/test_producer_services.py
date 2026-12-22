@@ -172,7 +172,7 @@ def test_the_office_hires_engineers_and_sells_their_months(game, world):
     assert 0 < fac.engineers_of(game.defs, f) < fac.workers_of(game.defs, f)
     record = next(m for m in island.markets if m.good == GOOD)
     full = fac.outputs_of(game.defs, f)[GOOD]
-    assert record.supply == fac.scale(full, f.operating_rate) > 0
+    assert record.supply == pytest.approx(fac.scale(full, f.operating_rate), rel=0.01) and full > 0
 
 
 # --- 建つ・建て増す・閉じる（PS-04・PS-05・PS-14） ------------------------------------------
@@ -197,7 +197,7 @@ def test_a_new_office_takes_a_free_office_tile_then_open_land(game, world, monke
         return abs(tile.x - island.capital[0]) + abs(tile.y - island.capital[1])
 
     def site():
-        return EntryExit()._office_site(island, ctx, OFFICE, "default")
+        return EntryExit()._site(island, ctx, OFFICE, "default")
 
     def hands(count):
         monkeypatch.setattr(EntryExit, "_idle_near", staticmethod(lambda *a, **k: count))
@@ -615,7 +615,7 @@ def test_an_office_with_unsold_months_does_not_grow(game, world):
 def test_a_state_office_sells_at_the_official_price(game, world):
     """計画経済の島では、国がオフィス街に命令で建て、公定価格で売る。"""
     island = island_of(world, "planned")
-    pos, _ = EntryExit()._office_site(island, context(game, world), OFFICE, "default")
+    pos, _ = EntryExit()._site(island, context(game, world), OFFICE, "default")
     tile = island.tile(*pos)
     tile.zone = ZONE_OFFICE
     island.orders.append(

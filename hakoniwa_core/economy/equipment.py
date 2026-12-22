@@ -55,6 +55,8 @@ def kit_of(defs: Defs, f: Facility) -> Mapping[str, int]:
         base = dict(base)
         for good, qty in fac.grade_kit(defs, f).items():
             base[good] = base.get(good, 0) + qty
+    if fac.PART in f.ext:  # 小さく建てた施設（FM-85）は、その大きさの分
+        return fac.part_amounts(base, size * fac.part_of(f))
     return base if size == 1 else {g: q * size for g, q in base.items()}
 
 
@@ -153,7 +155,7 @@ def yearly_cost(defs: Defs, config: GameConfig, f: Facility, prices: Mapping[str
     （もう払った設備の利子は数えない）。直すかどうかの比べに使う。"""
     rate = config.get("market.initial_prices.capital_rate")
     cost = value(wants(defs, config, f), prices)
-    return yearly_wear(defs, config, f.kind, prices) * fac.size_of(f) + cost * rate
+    return fac.scaled(f, yearly_wear(defs, config, f.kind, prices)) + cost * rate
 
 
 def wear(
@@ -265,4 +267,16 @@ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
     have = dict(f.economy[EQUIPMENT])
     for good, qty in kit(defs, f.kind).items():
         have[good] = have.get(good, 0) + qty * added
+    _store(defs, f, have)
+
+
+def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
+    """小さく建てた施設が大きくなった（FM-85）: 大きくなった後の新品の設備（kit_of）と、前の新品の
+    設備 before の差を、今の設備に足す（建て増しの工事の資材と同じ量。fac.materials_of）。f の
+    大きさは呼ぶ前に上げておく。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
+    if EQUIPMENT not in f.economy:
+        return  # 書いていなければ新品のまま
+    have = dict(f.economy[EQUIPMENT])
+    for good, qty in kit_of(defs, f).items():
+        have[good] = have.get(good, 0) + qty - before.get(good, 0)
     _store(defs, f, have)
