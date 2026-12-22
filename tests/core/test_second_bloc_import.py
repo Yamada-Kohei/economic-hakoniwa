@@ -46,6 +46,7 @@ def test_default_is_off(game):  # noqa: F811
 def test_it_needs_the_fresh_choice(game, monkeypatch):  # noqa: F811
     """FX-107 が切なら、この切り替えだけ入にしても効かない。"""
     monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", True)
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", False)
     assert not traders.second_bloc(game.config)
     monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", True)
     assert traders.second_bloc(game.config)
@@ -186,13 +187,13 @@ def test_a_bloc_that_cannot_be_paid_is_no_source(game, warmed, both):  # noqa: F
 @pytest.mark.parametrize("second", [True, False])
 def test_an_embargoed_bloc_is_no_source(game, warmed, monkeypatch, both, second):  # noqa: F811
     """どの加盟国とも禁輸の圏では 1 単位も買えないので、売りのない圏と同じに見る: 分ける圏にも、
-    1 つ目の圏にも選ばない。切なら今までの選び方のまま。"""
+    1 つ目の圏にも選ばない（1 つ目の圏は、選び直す決まり FX-107 だけが入でも同じ）。"""
     monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", second)
     _, island, _ = _scene(game, warmed)
     views = island_state(island)["blocs"]
     views["2"]["embargoed"] = ["steel"]
     p = traders.prospects(island, game.defs, game.config)["steel"]
-    assert (p.import_bloc, list(p.sources)) == ((1, [1]) if second else (2, []))
+    assert (p.import_bloc, list(p.sources)) == (1, [1] if second else [])
     views["1"]["embargoed"] = ["steel"]  # 売りのある圏がどれも禁輸なら、分けない
     assert _sources(game, island) == {}
 

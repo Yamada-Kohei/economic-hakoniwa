@@ -1,5 +1,5 @@
 """次のターンに買う圏・売る圏を、書いたばかりの圏の様子で選び直す（FX-107。切り替え
-trade.fresh_bloc_choice、既定は切）。
+trade.fresh_bloc_choice、2026-12-22 から既定は入）。
 
 商社の圏は、貿易の段が圏の様子を書く前に選ぶので、切では次のターンの注文が 2 つ前のターンの様子で
 選んだ圏に出る。2 つ以上の圏に入っている島だけで効き、圏が 1 つの島では何も変わらない。"""
@@ -69,8 +69,8 @@ def _choose(game, island, turn=None):  # noqa: F811
     return traders.choose_blocs(island, game.defs, game.config, found, turn)
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.fresh_bloc_choice") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.fresh_bloc_choice") is True
 
 
 @pytest.mark.parametrize("economy", ["market", "planned"])
@@ -90,6 +90,40 @@ def test_unsold_exports_stay_in_the_bloc_they_were_offered_in(game, warmed):  # 
     traders.entry(f, "wood")["held"] = [500, 500]
     _choose(game, island)
     assert _rows(f)["wood"][3] == 1
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+@pytest.mark.parametrize("economy", ["market", "planned"])
+def test_a_fully_embargoed_bloc_comes_last(game, warmed, monkeypatch, economy, fresh):  # noqa: F811
+    """どの加盟国とも禁輸の圏では、買いも売りも約定しない。安く買える・高く売れる圏でも後回しに
+    して、ほかの圏を選ぶ。切なら今までの選び方のまま。どの圏とも禁輸なら、選び方は禁輸のないときと
+    同じ（選べる圏が 1 つの島の商社も、その圏に出し続ける）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", fresh)
+    _, island, _ = _scene(game, warmed, economy)
+    state = island_state(island)["blocs"]
+    state["2"]["supply"] = ["steel"]  # 鋼鉄は圏 2 のほうが安く、木材も圏 2 のほうが高い
+
+    def chosen():
+        found = traders.prospects(island, game.defs, game.config)
+        return found["steel"].import_bloc, found["wood"].export_bloc
+
+    assert chosen() == (2, 2)
+    state["2"]["embargoed"] = ["steel", "wood"]
+    assert chosen() == ((1, 1) if fresh else (2, 2))
+    state["1"]["embargoed"] = ["steel", "wood"]
+    assert chosen() == (2, 2)
+    del state["1"]
+    assert chosen() == (2, 2)
+
+
+def test_exports_leave_the_bloc_that_shut_them_out(game, warmed, monkeypatch):  # noqa: F811
+    """荷を売りに出した圏がどの加盟国とも禁輸になれば、売れ残った荷もほかの圏へ出し直す。"""
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", True)
+    _, island, f = _scene(game, warmed)
+    traders.entry(f, "wood")["held"] = [500, 500]
+    island_state(island)["blocs"]["1"]["embargoed"] = ["wood"]
+    _choose(game, island)
+    assert _rows(f)["wood"][3] == 2
 
 
 def test_a_halted_trader_keeps_its_blocs(game, warmed):  # noqa: F811

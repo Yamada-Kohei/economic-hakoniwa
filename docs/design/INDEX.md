@@ -595,8 +595,8 @@
 | FX-104 | 留守の国の通貨の融通の借りを、ほかの外貨で返す（2026-12-20、公開世界の掲示板 t/25… | 実装済み（2026-12-21 に既定は切で main へ、2026-12-22 から既定で入 | tests/core/test_swap_repay_other.py、tests/server/test_phase3_3.py |
 | FX-105 | 島に買い手のいない輸入の荷を全部輸出し直す（2026-12-21、台帳 C4「綿花の値段が初めの… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_trader_reexport_unsold.py |
 | FX-106 | 商社の荷の値打ちは、売れるまで買った値段で数える（2026-12-22、公開世界の掲示板 t/2… | 実装済み・既定は切（2026-12-22 | tests/core/test_cargo_at_cost.py |
-| FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は切（2026-12-22） | tests/core/test_fresh_bloc_choice.py |
-| FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は切（2026-12-22） | tests/core/test_second_bloc_import.py |
+| FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は入（2026-12-22、圏を重ねた世界の測り fx107-bloc-choic… | tests/core/test_fresh_bloc_choice.py |
+| FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は切（2026-12-22 | tests/core/test_second_bloc_import.py |
 
 ## [10 政治と体制](10-politics.md)
 
