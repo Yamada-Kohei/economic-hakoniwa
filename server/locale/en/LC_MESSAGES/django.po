@@ -11968,8 +11968,8 @@ msgid "市場に出す契約の品は、国の倉庫の決まった買い（備�
 msgstr "Contract goods put on the market are first applied to a state warehouse standing purchase of the same item (including reserve restocking), if any, and only the remainder goes to the market. The purchase is also reduced by the amount applied, so there is no double buying. The applied amount appears in the log."
 
 #: server/templates/web/help.html:2000
-msgid "市場に出す物は、売り切れるまで毎ターン島の今の値段で売ります。傷みやすい物（魚や肉など）はどちらを選んでも、届いたらすぐ市場に出します。傷みやすい物の値段は、買いたい量に足りなければ1ターンに最大1割上がり、余れば最大1割下がります。"
-msgstr "Goods put on the market are sold each turn at the island's current price until sold out. Perishable goods (such as fish and meat), whichever you choose, are put on the market as soon as they arrive. The price of perishable goods rises by up to 10% a turn when there is less than people want to buy, and falls by up to 10% a turn when there is more."
+msgid "市場に出す物は、売り切れるまで毎ターン島の今の値段で売ります。傷みやすい物（魚や肉など）はどちらを選んでも、届いたらすぐ市場に出します。傷みやすい物の売り値は、買いたい量に足りなければ1ターンに最大1割上がり、余れば最大1割下がります。"
+msgstr "Goods put on the market are sold each turn at the island's current price until sold out. Perishable goods (such as fish and meat), whichever you choose, are put on the market as soon as they arrive. The selling price of perishable goods rises by up to 10% a turn when there is less than people want to buy, and falls by up to 10% a turn when there is more."
 
 #: server/templates/web/help.html:419
 msgid "市場に食料があっても、お金のない家計は買えません。物が足りないのか、家計の所得が足りないのかを確かめます。"
