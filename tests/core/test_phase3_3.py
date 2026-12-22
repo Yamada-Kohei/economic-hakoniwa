@@ -355,14 +355,14 @@ def _export_cargo(game, island, good):
 
 def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
     """W-348（FS-31）: 輸出の上限は、圏の市場で売って積んだ量・手元の輸出の荷・狙う量をどれも
-    島全体で上限までにする。"""
+    島全体で上限までにする。上限を置く前から上限より多く持っていた荷は、買い足さず、減るだけ。"""
     world = copy.deepcopy(base)
     found = _exporter(game, world)
     assert found is not None, "輸出する島がない"
     island_id, good, target = found
     cap = max(1, target // 4)
     world.islands[island_id].policy.export_caps = {good: cap}
-    sent, held = [], []
+    sent, held = [], [_export_cargo(game, world.islands[island_id], good)]
 
     def each(w):
         sent.append(
@@ -380,7 +380,7 @@ def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
 
     run_checked(game, world, 6, each)
     assert max(sent) <= cap
-    assert max(held) <= cap
+    assert all(now <= max(cap, last) for last, now in zip(held, held[1:], strict=False)), held
     for f in traders.traders_of(world.islands[island_id], game.config):
         assert traders.goods_of(f).get(good, {}).get("x", 0) <= cap
 
