@@ -6,7 +6,7 @@
 
 ## [1 全体とターンの流れ](01-overview.md)
 
-決まり 29 個、うち仮の決まりの表にあるもの 1 個。
+決まり 30 個、うち仮の決まりの表にあるもの 1 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -39,6 +39,7 @@
 | OV-28 | 更新が走っている間は、命令の列の書き換えを受け付けない（409 | 決定 | tests/server/test_turns.py |
 | OV-29 | JSON を受ける入り口は、壊れた本文・オブジェクトでない本文・NaN や Infinity・項… | 決定 | tests/server/test_bad_input.py |
 | OV-27 | 登録は誰でもできる | 決定 | tests/server/test_web.py |
+| OV-30 | 前もって並べておける命令の数（命令の列の上限）は、次のターンの行政力（画面に出す値）の `ord`… | 決定 | tests/server/test_help_start.py、tests/server/test_order_queue.py |
 
 ## [2 島と町と人口](02-population.md)
 
