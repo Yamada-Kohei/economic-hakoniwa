@@ -194,7 +194,10 @@ def propose(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
     rows = contracts(island)
     cancel = config.get("trade.contract_cancel_turns")
     by_id = {f.id: f for f in island.facilities}
-    working = {f.id: f for f in traders_of(island, config)}
+    # 管財人が運ぶ途中の荷を待って畳む商社（タブ 5 FM-83）の契約は、予告を待たずにやめる（新しい
+    # 仕入れを止めたのに、予告の間に作り手から買い続けないように。破産の管財人が続く仕入れの契約を
+    # 解くのと同じ）
+    working = {f.id: f for f in traders_of(island, config) if not traders.awaiting_cargo(f)}
     keep = []
     for c in rows:
         change = c.get("change")
@@ -216,6 +219,8 @@ def propose(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
     found = traders.prospects(island, defs, config)
     unmet = island.scratch.setdefault(UNMET, {})
     for f in traders_of(island, config, turn):
+        if f.id not in working:  # 荷を待って畳む商社は申し込まない（FM-83）
+            continue
         for good in goods(config):
             mine = sorted(
                 (c for c in rows if c["trader"] == f.id and c["good"] == good),
