@@ -27,7 +27,8 @@ economy/experience.py）。年の終わり（12 ターンごと）に、その�
 （フェーズ3-4）は公定価格で値幅 0 にし、発電所は費用に届かなくても売り、足りなければ割当の順位
 （重点産業 → ほかの国営施設 → 家計の配給）で分けます（hakoniwa_core/economy/plan.py）。
 電気代はその場で払い、家計は消費税も払います。
-発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target）。
+発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target。
+power.staffing が入なら、余裕を足した量を同じ割合で受け持つ式 power_level。MK-57）。
 """
 
 from __future__ import annotations
@@ -141,6 +142,39 @@ def power_target(demand: int, capacity: int, ctx: StageContext) -> int:
     """
     step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
     return min(fac.FULL, fac.ratio(demand, capacity) + step)
+
+
+def power_level(demand: int, plants: list[tuple[int, int]], ctx: StageContext) -> int:
+    """発電所の操業目標（1000 分の 1）の、余裕を決めて雇う形（MK-57。power.staffing）: 送電網の
+    買いたい量に余裕 power.staffing.reserve を足した量を、どの発電所も同じ割合で受け持つ。
+
+    plants は (全力で出せる量, 設備の割合)。設備の割合がその割合より低い発電所は設備の割合まで
+    動き、足りない分をほかの発電所が受け持つ（傷みは 1 回だけ数える）。どれも設備の割合まで動いて
+    足りなければ全力。買いたい量が少なくても market.target_step は残す（目標 0 の施設は閉じる）。"""
+    need = demand + round_money(demand * ctx.config.get("power.staffing.reserve"))
+    left = sum(out for out, _ in plants)
+    for out, cap in sorted(plants, key=lambda plant: plant[1]):
+        if need * fac.FULL <= left * cap:
+            break
+        need -= fac.scale(out, cap)
+        left -= out
+    if left <= 0:
+        return fac.FULL
+    step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
+    return min(fac.FULL, max(step, -(-need * fac.FULL // left)))
+
+
+def recruited(run: _Run, level: int, ctx: StageContext) -> int:
+    """人がいなくて雇いたい数を雇えなかった発電所の、次の操業目標（MK-57）: 雇えた割合で割り戻し、
+    多めに募集する（power.staffing.recruit 倍まで）。賃金を払えない・人員の枠などなら level。"""
+    if run.cause != stops.WORKERS:
+        return level
+    wanted = min(run.f.economy.get("target", fac.FULL), fac.equipment_cap(run.f))
+    got = fac.labor_ratio(ctx.defs, run.f)
+    if got >= wanted:
+        return level
+    most = round(ctx.config.get("power.staffing.recruit") * fac.FULL)
+    return min(fac.FULL, fac.scale(level, min(most, wanted * fac.FULL // max(1, got))))
 
 
 def reaches_power(
@@ -733,16 +767,22 @@ class Production(IslandStage):
                 # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
                 # 停電が続いた
                 skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
-                able = sum(
-                    fac.scale(o, fac.equipment_cap(run.f))
+                counted = [
+                    (o, fac.equipment_cap(run.f))
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
-                )
-                target = ctx.formula("power_target")(demand, able, ctx)
+                ]
+                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま
+                staffed = ctx.config.get("power.staffing.enabled") and not fixed
+                if staffed:
+                    target = ctx.formula("power_level")(demand, counted, ctx)
+                else:
+                    able = sum(fac.scale(o, cap) for o, cap in counted)
+                    target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
                     if "target" in run.f.economy and not is_stopped(run.f):
-                        run.f.economy["target"] = target
+                        run.f.economy["target"] = recruited(run, target, ctx) if staffed else target
             totals["capacity"] += result.supply
             totals["demand"] += sum(b.need for b in buyers)
             totals["used"] += result.volume
@@ -1184,3 +1224,4 @@ def register(registry: Registry) -> None:
     )
     registry.add_formula("output_rate", output_rate)
     registry.add_formula("power_target", power_target)
+    registry.add_formula("power_level", power_level)
