@@ -235,7 +235,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 82 個、うち仮の決まりの表にあるもの 0 個。
+決まり 83 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -320,6 +320,7 @@
 | FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
 | FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
 | FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は入（2026-12-19 | tests/core/test_farm_input_limit.py |
+| FM-83 | 管財人の商社は運ぶ途中の荷が着いてから畳む（2026-12-19、W-351 | 実装済み・既定は切（2026-12-19 | tests/core/test_export_plan.py、tests/core/test_receiver_cargo.py |
 | FM-88 | 鉄くずと都市鉱山（2026-12-20、W-58 の E35 | 実装済み・既定は切（2026-12-20、形は本人に決めるカードで聞いている間のおすすめの形 | tests/core/test_recycling.py |
 
 ## [6 国の財政と政策](06-finance.md)
@@ -522,7 +523,7 @@
 | FX-44 | 建国と移し替えで、海運業（輸送船と燃料つき）・首都に一番近い海沿いの港・首都の近くのオフィス街の… | 決定 | tests/core/test_trade.py |
 | FX-45 | 貿易の画面・為替の画面・世界マップは、自国には全部を、他国には国の番号と公表するものだけを出す | 決定 | tests/server/test_trade.py |
 | FX-46 | サーバーが島を作る（建国・サンプルの島）ときに、港と商社を置く（`founding.open_f`… | 決定（W-140） | tests/core/test_trade.py |
-| FX-47 | 倒産して差し押さえられた商社だけが残る島も、動いている商社がない島として開き直す | 決定（W-140） | tests/core/test_trade.py |
+| FX-47 | 倒産して差し押さえられた商社だけが残る島も、動いている商社がない島として開き直す | 決定（W-140 | tests/core/test_receiver_cargo.py、tests/core/test_trade.py |
 | FX-48 | 商社が雇う人数は、直近 `trade.entry_turns` ターンの扱った重さの平均が扱える… | 決定（W-157） | tests/core/test_trade.py |
 | FX-49 | 海外の商人は売りと同じ品目を、初めの値段 × `foreign_merchant.buy_mul`… | 仮 | tests/core/test_recession_round4.py |
 | FX-50 | 戦争で港が封鎖された島には、海外の商人が封鎖の強さ（`military.naval.blocka`… | 仮 | tests/core/test_recession_round4.py |
@@ -560,7 +561,7 @@
 | FX-82 | 融通の払えない利子を借りに足すのは、借り手の枠の残りまで（2026-11-15、FX-81 の後… | 仮（仮の決まりの表あり）（仮の決まりの表あり） | tests/core/test_phase3_3.py |
 | FX-83 | 計画経済の国営の商社は、蓄えの目標を超えた外貨を自国の中央銀行に預ける（2026-11-18、W… | 仮 | tests/core/test_export_plan.py |
 | FX-86 | 外貨の足りない計画経済の島は、優先する輸入のために中央銀行が融通を借りる（2026-11-22、… | 仮 | tests/core/test_export_plan.py |
-| FX-87 | 商社と作り手の引き取り契約（2026-11-23、W-307 | 仮 2026-11-23 の比べ（X870、plan 5 種）で、頭打ち前の狙う量で結んだ契約は… | tests/core/test_offtake.py |
+| FX-87 | 商社と作り手の引き取り契約（2026-11-23、W-307 | 仮 2026-11-23 の比べ（X870、plan 5 種）で、頭打ち前の狙う量で結んだ契約は… | tests/core/test_offtake.py、tests/core/test_receiver_cargo.py |
 | FX-88 | 外国の船の受け皿（2026-11-29、船の市場の設計 D | 決定（2026-11-30 | tests/core/test_foreign_carrier.py |
 | FX-89 | 圏の外から買う道（2026-12-02、W-324 | 入（2026-12-03 に既定を入にした | tests/core/test_far_import.py |
 | FX-90 | 港が 2 つあるときの島の中の運賃（2026-12-02、W-317 | 決定 | tests/core/test_two_port_freight.py |
