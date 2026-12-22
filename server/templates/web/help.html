@@ -4073,7 +4073,7 @@
     <dt>{% translate "前もって並べる" %}</dt>
     <dd>
       <ul>
-        <li>{% blocktranslate with n=max_queue %}列には {{ n }} 件まで前もって並べられます。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with months=queue_months base=base_queue power=max_admin most=queue_most %}列には、行政力の {{ months }} か月分（少なくとも {{ base }} 件。行政力 {{ power }} なら {{ most }} 件）まで前もって並べられます。行政力が上がれば並べられる数も増えます。行政力が下がって上限を超えても、並べてある命令は消えず、上限を下回るまで新しく足せないだけです。{% endblocktranslate %}</li>
         <li>{% translate "並べた命令は、命令のページで順番を入れ替えたり、取り消したりできます。" %}</li>
         <li>{% translate "ふだんは更新ごとに結果を見て少しずつ足し、何日か見に来られないときだけ、その間の分を前もって並べておくのがおすすめです。" %}</li>
       </ul>

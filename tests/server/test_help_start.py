@@ -79,11 +79,17 @@ def test_guides_follow_the_seven_entries_of_the_island_screens(client, world):
 
 @pytest.mark.django_db
 def test_guides_say_orders_go_one_or_two_at_a_time_and_queue_only_for_absence(client, world):
-    """入門の「結果を見てから手を打つ」と、命令を max_queue 件まで並べられることが食い違わない
-    （ふだんは 1〜2 手ずつ、何日か見に来られないときだけ前もって並べる）。"""
-    n = get_game().config.get("orders.max_queue")
+    """入門の「結果を見てから手を打つ」と、命令を行政力の決めた月数分まで並べられること（OV-30）が
+    食い違わない（ふだんは 1〜2 手ずつ、何日か見に来られないときだけ前もって並べる）。"""
+    months = get_game().config.get("orders.queue_months")
+    base = get_game().config.get("orders.base_queue")
+    room = f"行政力の {months} か月分（少なくとも {base} 件）まで前もって並べられます"
     start = client.get("/help/start/").content.decode()
     general = client.get("/help/").content.decode()
-    assert f"命令の列には {n} 件まで前もって並べられますが" in start
+    assert f"命令の列には{room}が" in start
     assert "何日か見に来られないとき" in start
-    assert f"列には {n} 件まで前もって並べられます" in general
+    high = get_game().config.get("orders.max_admin_power")
+    most = max(base, high * months)
+    example = f"（少なくとも {base} 件。行政力 {high} なら {most} 件）まで前もって並べられます。"
+    assert f"列には、行政力の {months} か月分{example}" in general
+    assert "並べてある命令は消えず" in general
