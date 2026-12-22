@@ -1,15 +1,15 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 12:03+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 09:30+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: server/static/js/island/orders.js:507
+#: server/static/js/island/orders.js:521
 msgid "%(count)s 銘柄"
 msgstr "%(count)s issues"
 
-#: server/static/js/island/orders.js:520
+#: server/static/js/island/orders.js:534
 msgid "%(date)sに債務不履行になりました。"
 msgstr "Defaulted on %(date)s."
 
-#: server/static/js/island/orders.js:567
+#: server/static/js/island/orders.js:581
 msgid "%(date)sに出た申請（(%(x)s, %(y)s) の%(name)s）を許す"
 msgstr "Approve the application filed on %(date)s (%(name)s at (%(x)s, %(y)s))"
 
@@ -17,11 +17,11 @@ msgstr "Approve the application filed on %(date)s (%(name)s at (%(x)s, %(y)s))"
 msgid "%(date)sのログを読む"
 msgstr "Read the log for %(date)s"
 
-#: server/static/js/island/orders.js:490
+#: server/static/js/island/orders.js:504
 msgid "%(date)sまでは切り替えられません。"
 msgstr "Cannot be switched until %(date)s."
 
-#: server/static/js/island/orders.js:520
+#: server/static/js/island/orders.js:534
 msgid "%(date)sまでは銀行が国債を買わず、入札では売れません。"
 msgstr "Until %(date)s, banks will not buy government bonds and they cannot be sold at auction."
 
@@ -33,32 +33,32 @@ msgstr "%(label)s (up to %(rate)s% per month, %(months)s months of allowance)"
 msgid "%(name)sから公電: %(subject)s"
 msgstr "Official dispatch from %(name)s: %(subject)s"
 
-#: server/static/js/island/orders.js:504
+#: server/static/js/island/orders.js:518
 msgid "%(name)s（%(turns)sターン）"
 msgstr "%(name)s (%(turns)s turns)"
 
-#: server/static/js/island/orders.js:383
+#: server/static/js/island/orders.js:397
 msgid "%(name)s（%(unit)s）"
 msgstr "%(name)s (%(unit)s)"
 
-#: server/static/js/island/orders.js:458
+#: server/static/js/island/orders.js:472
 msgid "%(name)s（1%(unit)sあたり、0 で上限なし）"
 msgstr "%(name)s (per 1 %(unit)s; 0 means no cap)"
 
-#: server/static/js/island/orders.js:568
+#: server/static/js/island/orders.js:582
 msgid "(%(x)s, %(y)s) の%(name)sの申請を許しました。企業の建設待ちです。"
 msgstr "Approved the application for %(name)s at (%(x)s, %(y)s). Waiting for the company to build it."
 
-#: server/static/js/island/orders.js:282
+#: server/static/js/island/orders.js:296
 msgid "1ターンに売る量"
 msgstr "Amount to sell per turn"
 
-#: server/static/js/island/orders.js:282
+#: server/static/js/island/orders.js:296
 msgid "1ターンに買う量"
 msgstr "Amount to buy per turn"
 
-#: server/static/js/island/orders.js:283
-#: server/static/js/island/orders.js:441
+#: server/static/js/island/orders.js:297
+#: server/static/js/island/orders.js:455
 msgid "1ターンの売り買いの量／備蓄の目標量"
 msgstr "Amount to trade per turn / reserve target amount"
 
@@ -66,15 +66,15 @@ msgstr "Amount to trade per turn / reserve target amount"
 msgid "、"
 msgstr ", "
 
-#: server/static/js/island/orders.js:161
+#: server/static/js/island/orders.js:174
 msgid "「%(name)s」は、もう命令の列に入っています。"
 msgstr "\"%(name)s\" is already in the order queue."
 
-#: server/static/js/island/orders.js:156
+#: server/static/js/island/orders.js:169
 msgid "「%(name)s」を保存中です。"
 msgstr "Saving \"%(name)s\"."
 
-#: server/static/js/island/orders.js:172
+#: server/static/js/island/orders.js:185
 msgid "「%(name)s」を命令に追加しました。%(warning)s"
 msgstr "Added \"%(name)s\" to the orders.%(warning)s"
 
@@ -98,15 +98,15 @@ msgstr "Cost (total over the last %(turns)s turns)"
 msgid "このほか市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ %(amount)s を移しました（上の表の注文と約定には入りません）。"
 msgstr "Besides this, before the market %(amount)s was moved from producers' spare stock to the state warehouse for export contracts (not counted in the orders and deals in the table above)."
 
-#: server/static/js/island/orders.js:514
+#: server/static/js/island/orders.js:528
 msgid "このターンに中央銀行に直接引き受けさせる額"
 msgstr "Amount for the central bank to underwrite directly this turn"
 
-#: server/static/js/island/orders.js:512
+#: server/static/js/island/orders.js:526
 msgid "このターンに追加で入札に出す額"
 msgstr "Additional amount to issue at auction this turn"
 
-#: server/static/js/island/orders.js:427
+#: server/static/js/island/orders.js:441
 msgid "このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。"
 msgstr "Places sell and buy orders at a limit price on this turn's market. Sales are limited to what remains after state works, infrastructure upkeep, and equipment repairs have used the warehouse stock first. Buys are ordered within the yearly budget's \"state warehouse purchases\" allowance."
 
@@ -118,24 +118,24 @@ msgstr "Fell the trees on this tile and pull the stumps to make plain land (stat
 msgid "そのほか（%(count)s 項目）"
 msgstr "Other (%(count)s items)"
 
-#: server/static/js/island/orders.js:513
-#: server/static/js/island/orders.js:515
+#: server/static/js/island/orders.js:527
+#: server/static/js/island/orders.js:529
 msgid "その期間"
 msgstr "Its term"
 
-#: server/static/js/island/orders.js:278
+#: server/static/js/island/orders.js:292
 msgid "なし"
 msgstr "None"
 
-#: server/static/js/island/orders.js:507
+#: server/static/js/island/orders.js:521
 msgid "まだ発行していません"
 msgstr "none issued yet"
 
-#: server/static/js/island/orders.js:440
+#: server/static/js/island/orders.js:454
 msgid "やめる"
 msgstr "Stop"
 
-#: server/static/js/island/orders.js:579
+#: server/static/js/island/orders.js:593
 msgid "やめる（命令に追加）"
 msgstr "Stop (add to orders)"
 
@@ -149,7 +149,7 @@ msgstr ", "
 msgid "・%(late)s 件は次のターン以降に回ります"
 msgstr " - %(late)s of them carry over to the next turn or later"
 
-#: server/static/js/island/orders.js:391
+#: server/static/js/island/orders.js:405
 msgid "・休止（%(why)s）"
 msgstr " - paused (%(why)s)"
 
@@ -161,45 +161,53 @@ msgstr " - guide for the amount that cannot be spent: %(limit)s"
 msgid "・決まった買い（1年）%(standing)s・穀物の買い足し（去年）%(refill)s"
 msgstr " - standing purchases (1 year) %(standing)s - grain top-up purchases (last year) %(refill)s"
 
-#: server/static/js/island/orders.js:391
+#: server/static/js/island/orders.js:405
 msgid "・減らした理由 %(reason)s"
 msgstr " - reduced because: %(reason)s"
 
 #: server/static/js/island/orders.js:38
-#: server/static/js/island/orders.js:527
+#: server/static/js/island/orders.js:541
 msgid "・経済体制の既定"
 msgstr " - default of the economic system"
 
-#: server/static/js/island/orders.js:254
-#: server/static/js/island/orders.js:254
+#: server/static/js/island/orders.js:267
+#: server/static/js/island/orders.js:267
 msgid "一番上へ"
 msgstr "Move to top"
 
-#: server/static/js/island/orders.js:200
+#: server/static/js/island/orders.js:213
 msgid "一番上へ動かしました。"
 msgstr "Moved to the top."
 
-#: server/static/js/island/orders.js:255
+#: server/static/js/island/orders.js:268
 msgid "上へ"
 msgstr "Up"
 
-#: server/static/js/island/orders.js:256
+#: server/static/js/island/orders.js:269
 msgid "下へ"
 msgstr "Down"
 
-#: server/static/js/island/orders.js:486
+#: server/static/js/island/orders.js:87
+msgid "並べておけるのは %(limit)s 件までで、いまは列がいっぱいです。並べてある命令は消えませんが、%(limit)s 件を下回るまで新しく足せません（行政力が上がると増えます）。"
+msgstr "Up to %(limit)s orders can be lined up, and the queue is full now. The orders already lined up stay, but you cannot add new ones until there are fewer than %(limit)s (the limit rises with your Administrative Power)."
+
+#: server/static/js/island/orders.js:86
+msgid "並べておけるのは %(limit)s 件までです（行政力に合わせて変わります）。"
+msgstr "Up to %(limit)s orders can be lined up (this changes with your Administrative Power)."
+
+#: server/static/js/island/orders.js:500
 msgid "中央銀行が毎ターン国債を買う額（マイナスで売る。今: %(text)s）"
 msgstr "Amount of government bonds the central bank buys each turn (negative to sell; now: %(text)s)"
 
-#: server/static/js/island/orders.js:481
+#: server/static/js/island/orders.js:495
 msgid "中央銀行が独立しているため、政策金利（今 %(rate)s%）は中央銀行が物価と失業率を見て決めます。国債の売買・直接の引き受け・銀行への緊急の貸し出しも政府は決められません。"
 msgstr "Because the central bank is independent, it sets the policy rate (now %(rate)s%) by watching prices and unemployment. The government also cannot decide bond purchases and sales, direct underwriting, or emergency lending to banks."
 
-#: server/static/js/island/orders.js:494
+#: server/static/js/island/orders.js:508
 msgid "中央銀行の独立"
 msgstr "Central bank independence"
 
-#: server/static/js/island/orders.js:496
+#: server/static/js/island/orders.js:510
 msgid "中央銀行の独立（今: %(state)s）"
 msgstr "Central bank independence (now: %(state)s)"
 
@@ -215,7 +223,7 @@ msgstr "%(cost)s at current prices and wages"
 msgid "今の値段と賃金で %(cost)s（島の 1 年の GDP の %(share)s 倍）"
 msgstr "%(cost)s at current prices and wages (%(share)s times the island's yearly GDP)"
 
-#: server/static/js/island/orders.js:249
+#: server/static/js/island/orders.js:262
 msgid "以下は行政力が不足するため、次のターン以降に実行されます"
 msgstr "The following run in the next turn or later, for lack of administrative power"
 
@@ -223,39 +231,39 @@ msgstr "The following run in the next turn or later, for lack of administrative 
 msgid "保存に失敗しました。"
 msgstr "Failed to save."
 
-#: server/static/js/island/orders.js:223
+#: server/static/js/island/orders.js:236
 msgid "保存に失敗しました。通信を確かめてください。"
 msgstr "Failed to save. Please check your connection."
 
-#: server/static/js/island/orders.js:440
+#: server/static/js/island/orders.js:454
 msgid "備蓄"
 msgstr "Reserve"
 
-#: server/static/js/island/orders.js:449
+#: server/static/js/island/orders.js:463
 msgid "備蓄の放出の決まり（今: %(state)s）"
 msgstr "Reserve release rule (now: %(state)s)"
 
-#: server/static/js/island/orders.js:282
+#: server/static/js/island/orders.js:296
 msgid "備蓄の目標量"
 msgstr "Reserve target amount"
 
-#: server/static/js/island/orders.js:538
+#: server/static/js/island/orders.js:552
 msgid "免許を出して、開業を待っています。"
 msgstr "A license has been issued; waiting for the bank to open."
 
-#: server/static/js/island/orders.js:538
+#: server/static/js/island/orders.js:552
 msgid "免許を出すと、空いたオフィス街のマスがあれば民間銀行が開業します。"
 msgstr "When a license is issued, a private bank will open if there is a free office-district tile."
 
-#: server/static/js/island/orders.js:539
+#: server/static/js/island/orders.js:553
 msgid "免許を出す（命令に追加）"
 msgstr "Issue a license (add to orders)"
 
-#: server/static/js/island/orders.js:509
+#: server/static/js/island/orders.js:523
 msgid "入札の売れ残り（今: %(name)s）"
 msgstr "Unsold bonds at auction (now: %(name)s)"
 
-#: server/static/js/island/orders.js:456
+#: server/static/js/island/orders.js:470
 msgid "公共料金の上限"
 msgstr "Public charges cap"
 
@@ -265,7 +273,7 @@ msgid_plural "公電が %(count)s 通届きました"
 msgstr[0] "%(count)s official dispatch has arrived"
 msgstr[1] "%(count)s official dispatches have arrived"
 
-#: server/static/js/island/orders.js:490
+#: server/static/js/island/orders.js:504
 msgid "切り替えた後 %(turns)s ターンは戻せません。"
 msgstr "After switching, it cannot be changed back for %(turns)s turns."
 
@@ -273,20 +281,20 @@ msgstr "After switching, it cannot be changed back for %(turns)s turns."
 msgid "別"
 msgstr "Group"
 
-#: server/static/js/island/orders.js:391
+#: server/static/js/island/orders.js:405
 msgid "前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"
 msgstr "Previous turn: offered %(offered)s, filled %(filled)s, spent %(spent)s"
 
-#: server/static/js/island/orders.js:277
+#: server/static/js/island/orders.js:291
 msgid "前のターンまでの命令の結果"
 msgstr "Results of orders up to the previous turn"
 
-#: server/static/js/island/orders.js:587
+#: server/static/js/island/orders.js:601
 msgid "割合（%、0 でやめる）"
 msgstr "Rate (%; 0 to stop)"
 
-#: server/static/js/island/orders.js:410
-#: server/static/js/island/orders.js:449
+#: server/static/js/island/orders.js:424
+#: server/static/js/island/orders.js:463
 msgid "動いている"
 msgstr "running"
 
@@ -294,81 +302,81 @@ msgstr "running"
 msgid "去年 %(last)s・最大の月の年換算 %(peak)s"
 msgstr "Last year %(last)s - biggest month, annualized %(peak)s"
 
-#: server/static/js/island/orders.js:549
+#: server/static/js/island/orders.js:563
 msgid "取引所を開く（命令に追加）"
 msgstr "Open the exchange (add to orders)"
 
-#: server/static/js/island/orders.js:391
+#: server/static/js/island/orders.js:405
 msgid "同じ品目の命令"
 msgstr "an order for the same good"
 
-#: server/static/js/island/orders.js:103
+#: server/static/js/island/orders.js:114
 msgid "命令"
 msgstr "Orders"
 
-#: server/static/js/island/orders.js:326
-#: server/static/js/island/orders.js:401
-#: server/static/js/island/orders.js:406
+#: server/static/js/island/orders.js:340
+#: server/static/js/island/orders.js:415
+#: server/static/js/island/orders.js:420
 msgid "命令に追加"
 msgstr "Add to Orders"
 
-#: server/static/js/island/orders.js:235
+#: server/static/js/island/orders.js:248
 msgid "命令のページで並べ替え・取り消し・前のターンの結果を見る"
 msgstr "Reorder, cancel, and see previous results on the orders page"
 
-#: server/static/js/island/orders.js:411
+#: server/static/js/island/orders.js:425
 msgid "命令の工事がなくても、役所が公共事業費の月割りの残りで、上下水道の足りない町と、施設と町のまわりの道路の工事を1ターンに1か所分ずつ並べます。資材は国の倉庫から使わずに市場で買い、命令で並べた工事の後に進めます。止めると、命令で並べた工事と手入れだけになります。"
 msgstr "Even without ordered works, the office lines up, from the monthly remainder of the public works budget, works for towns short on water and sewerage and roads around facilities and towns, one place per turn. Materials are bought on the market rather than taken from the state warehouse, and the works proceed after ordered works. If stopped, only ordered works and upkeep remain."
 
-#: server/static/js/island/orders.js:271
+#: server/static/js/island/orders.js:284
 msgid "命令はありません。命令は地図・市場・財政などの各ページの右の欄から足します。"
 msgstr "There are no orders. Add orders from the right-hand column of pages such as Map, Market, and Finance."
 
-#: server/static/js/island/orders.js:182
+#: server/static/js/island/orders.js:195
 msgid "命令を消しました。"
 msgstr "Order deleted."
 
-#: server/static/js/island/orders.js:165
+#: server/static/js/island/orders.js:178
 msgid "命令を追加しませんでした。"
 msgstr "The order was not added."
 
-#: server/static/js/island/orders.js:132
+#: server/static/js/island/orders.js:144
 msgid "命令一覧を取得できませんでした。"
 msgstr "Could not fetch the order list."
 
-#: server/static/js/island/orders.js:438
+#: server/static/js/island/orders.js:452
 msgid "品目ごとに1つ。置き直すと入れ替わります。置いた次のターンから動き、結果は市場の画面に出ます。買いは穀物の備蓄の後に予算の残りを使い、足りなければ比例で減らします。備蓄は安いときに目安まで買い、高いときに放出します。"
 msgstr "One per good; setting it again replaces it. It takes effect from the next turn after it is set, and results appear on the Market screen. Buys use the remaining budget after grain reserves, reduced proportionally if short. Reserves buy up to the guideline when cheap and release when expensive."
 
-#: server/static/js/island/orders.js:426
+#: server/static/js/island/orders.js:440
 msgid "国の倉庫のこのターンの売り買い"
 msgstr "State warehouse trading this turn"
 
-#: server/static/js/island/orders.js:436
+#: server/static/js/island/orders.js:450
 msgid "国の倉庫の決まった売り買い"
 msgstr "Standing state warehouse trading"
 
-#: server/static/js/island/orders.js:328
+#: server/static/js/island/orders.js:342
 msgid "国の政策の命令"
 msgstr "National policy orders"
 
-#: server/static/js/island/orders.js:519
+#: server/static/js/island/orders.js:533
 msgid "国債の利払いと償還"
 msgstr "Government bond interest and redemption"
 
-#: server/static/js/island/orders.js:507
+#: server/static/js/island/orders.js:521
 msgid "国債（%(bonds)s）"
 msgstr "Government bonds (%(bonds)s)"
 
-#: server/static/js/island/orders.js:325
+#: server/static/js/island/orders.js:339
 msgid "国名の変更"
 msgstr "Change country name"
 
-#: server/static/js/island/orders.js:547
+#: server/static/js/island/orders.js:561
 msgid "国営の証券取引所を開く"
 msgstr "Open State Stock Exchange"
 
-#: server/static/js/island/orders.js:508
+#: server/static/js/island/orders.js:522
 msgid "国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。"
 msgstr "Shortfalls in the treasury are issued by auction each turn and bought by banks."
 
@@ -376,8 +384,8 @@ msgstr "Shortfalls in the treasury are issued by auction each turn and bought by
 msgid "売り注文"
 msgstr "Sell Orders"
 
-#: server/static/js/island/orders.js:429
-#: server/static/js/island/orders.js:440
+#: server/static/js/island/orders.js:443
+#: server/static/js/island/orders.js:454
 msgid "売る"
 msgstr "Sell"
 
@@ -390,29 +398,29 @@ msgid "売れ行きが落ちても、施設が1か月に減らせる人は前の
 msgstr "Even if sales fall, a facility can cut in a month only up to the set ratio of the previous month plus natural attrition (%(attrition)s% per month). Surplus workers stay employed and paid, and only the amount made is reduced. The stronger the rule, the less unemployment rises in a downturn, but surplus wages and dismissal allowances hurt company finances. Planned-economy state facilities, transport, ports, shipping, trading companies, banks, shops, and field farms are excluded. It takes effect from the next turn's employment."
 
 #: server/static/js/island/orders.js:45
-#: server/static/js/island/orders.js:509
-#: server/static/js/island/orders.js:531
+#: server/static/js/island/orders.js:523
+#: server/static/js/island/orders.js:545
 msgid "変えない"
 msgstr "Do Not Change"
 
-#: server/static/js/island/orders.js:640
+#: server/static/js/island/orders.js:654
 msgid "変える項目を入れてください。"
 msgstr "Enter an item to change."
 
-#: server/static/js/island/orders.js:392
+#: server/static/js/island/orders.js:406
 msgid "変更する"
 msgstr "Edit"
 
-#: server/static/js/island/orders.js:266
+#: server/static/js/island/orders.js:279
 msgid "失敗"
 msgstr "Failed"
 
-#: server/static/js/island/orders.js:420
+#: server/static/js/island/orders.js:434
 msgid "失業手当（平均賃金の %）"
 msgstr "Unemployment benefit (% of the average wage)"
 
-#: server/static/js/island/orders.js:412
-#: server/static/js/island/orders.js:451
+#: server/static/js/island/orders.js:426
+#: server/static/js/island/orders.js:465
 msgid "始める"
 msgstr "Start"
 
@@ -420,15 +428,15 @@ msgstr "Start"
 msgid "安いときは、作る量の %(share)s までを混ぜて作る"
 msgstr "Mixes this in for up to %(share)s of its output when that is cheaper"
 
-#: server/static/js/island/orders.js:266
+#: server/static/js/island/orders.js:279
 msgid "実行"
 msgstr "Done"
 
-#: server/static/js/island/orders.js:570
+#: server/static/js/island/orders.js:584
 msgid "小売り（大きな店の出店）"
 msgstr "Retail (large store openings)"
 
-#: server/static/js/island/orders.js:450
+#: server/static/js/island/orders.js:464
 msgid "島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量まで通常の市場価格で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。"
 msgstr "Goods that no facility on the island makes (such as coal on an island without coal), if a facility could not buy them on the market, are offered from the state warehouse surplus at the usual price, up to the amount facilities need. Works materials, military reserves, and grain reserves are not released. If stopped, warehouse goods reach the market only when sold via \"State warehouse trading this turn\" or \"Standing state warehouse trading\"."
 
@@ -437,7 +445,7 @@ msgstr "Goods that no facility on the island makes (such as coal on an island wi
 msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
 msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
 
-#: server/static/js/island/orders.js:405
+#: server/static/js/island/orders.js:419
 msgid "年の予算"
 msgstr "Yearly budget"
 
@@ -445,51 +453,51 @@ msgstr "Yearly budget"
 msgid "建物のあるマスは、土地でなく建物そのものをこの色に染めています。"
 msgstr "On tiles with a building, the building itself is tinted in this color instead of the land."
 
-#: server/static/js/island/orders.js:410
+#: server/static/js/island/orders.js:424
 msgid "役所の決まった事業（今: %(state)s）"
 msgstr "Standing office works (now: %(state)s)"
 
-#: server/static/js/island/orders.js:398
+#: server/static/js/island/orders.js:412
 msgid "所得税"
 msgstr "Income tax"
 
-#: server/static/js/island/orders.js:431
+#: server/static/js/island/orders.js:445
 msgid "指値（1単位、買いは必須）"
 msgstr "Limit price (per unit; required for buys)"
 
-#: server/static/js/island/orders.js:442
+#: server/static/js/island/orders.js:456
 msgid "指値（買い・備蓄は必須）"
 msgstr "Limit price (required for buys and reserves)"
 
-#: server/static/js/island/orders.js:443
+#: server/static/js/island/orders.js:457
 msgid "放出の値段（備蓄は指値より高く）"
 msgstr "Release price (for reserves, above the limit price)"
 
-#: server/static/js/island/orders.js:496
+#: server/static/js/island/orders.js:510
 msgid "政府の下"
 msgstr "under the government"
 
-#: server/static/js/island/orders.js:499
+#: server/static/js/island/orders.js:513
 msgid "政府の下に戻す"
 msgstr "Return to government control"
 
-#: server/static/js/island/orders.js:497
+#: server/static/js/island/orders.js:511
 msgid "政府の下に戻すと、政策金利と国債の売買を命令で決められます。"
 msgstr "If returned to government control, the policy rate and bond purchases and sales can be set by order."
 
-#: server/static/js/island/orders.js:485
+#: server/static/js/island/orders.js:499
 msgid "政策金利（%）"
 msgstr "Policy rate (%)"
 
-#: server/static/js/island/orders.js:419
+#: server/static/js/island/orders.js:433
 msgid "最低賃金（0 で決めない）"
 msgstr "Minimum wage (0 to leave unset)"
 
-#: server/static/js/island/orders.js:629
+#: server/static/js/island/orders.js:643
 msgid "期間の割合は、どれか1つを 0 より大きくしてください。"
 msgstr "Make at least one term share greater than 0."
 
-#: server/static/js/island/orders.js:588
+#: server/static/js/island/orders.js:602
 msgid "期間（ターン）"
 msgstr "Period (turns)"
 
@@ -505,57 +513,57 @@ msgstr "Forest clearing (make plain)"
 msgid "次のターンの命令 %(count)s 件（行政力 %(total)s／%(admin_power)s）%(rest)s"
 msgstr "Orders for the next turn: %(count)s (administrative power %(total)s/%(admin_power)s)%(rest)s"
 
-#: server/static/js/island/orders.js:410
-#: server/static/js/island/orders.js:449
+#: server/static/js/island/orders.js:424
+#: server/static/js/island/orders.js:463
 msgid "止めている"
 msgstr "stopped"
 
-#: server/static/js/island/orders.js:412
-#: server/static/js/island/orders.js:451
+#: server/static/js/island/orders.js:426
+#: server/static/js/island/orders.js:465
 msgid "止める"
 msgstr "Stop"
 
-#: server/static/js/island/orders.js:521
+#: server/static/js/island/orders.js:535
 msgid "止めると、そのターンにすべての国債が債務不履行になります。額面が切り下がって持っている銀行が損をし、国債の利回りに %(premium)s% が上乗せされます（%(decay)s ターンかけて減ります）。%(exclusion)s ターンは銀行が国債を買わず、入札では売れません（売れ残りは中央銀行が引き受けるか、その分の支出を減らします）。損をした銀行は %(crunch)s ターン新しい融資を止めるので、民営工場の参入と新しい運転資金の借り入れが止まります。"
 msgstr "If stopped, all government bonds default that turn. Face values are written down and holding banks take losses, and %(premium)s% is added to bond yields (decaying over %(decay)s turns). For %(exclusion)s turns banks will not buy government bonds and they cannot be sold at auction (unsold bonds are underwritten by the central bank, or spending is cut by that amount). Banks that took losses stop new lending for %(crunch)s turns, so private factory entry and new working-capital borrowing stop."
 
-#: server/static/js/island/orders.js:392
+#: server/static/js/island/orders.js:406
 msgid "止める命令"
 msgstr "Stop order"
 
-#: server/static/js/island/orders.js:522
+#: server/static/js/island/orders.js:536
 msgid "止める命令を取り消す"
 msgstr "Cancel the stop order"
 
-#: server/static/js/island/orders.js:522
+#: server/static/js/island/orders.js:536
 msgid "止める（債務不履行）"
 msgstr "Stop (default)"
 
-#: server/static/js/island/orders.js:559
+#: server/static/js/island/orders.js:573
 msgid "民間の証券取引所の許可"
 msgstr "License Private Stock Exchange"
 
-#: server/static/js/island/orders.js:553
+#: server/static/js/island/orders.js:567
 msgid "民間の証券取引所の許可の取り消し"
 msgstr "Revoke Private Stock Exchange License"
 
-#: server/static/js/island/orders.js:554
+#: server/static/js/island/orders.js:568
 msgid "民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。"
 msgstr "You have permitted a private stock exchange. If you revoke the permit, a private exchange that has not opened yet will not open."
 
-#: server/static/js/island/orders.js:537
+#: server/static/js/island/orders.js:551
 msgid "民間銀行の免許"
 msgstr "Private bank license"
 
-#: server/static/js/island/orders.js:531
+#: server/static/js/island/orders.js:545
 msgid "民間銀行の参入（今: %(name)s）"
 msgstr "Private bank entry (now: %(name)s)"
 
-#: server/static/js/island/orders.js:399
+#: server/static/js/island/orders.js:413
 msgid "法人税"
 msgstr "Corporate Tax"
 
-#: server/static/js/island/orders.js:342
+#: server/static/js/island/orders.js:356
 msgid "注意: %(text)s"
 msgstr "Note: %(text)s"
 
@@ -563,31 +571,31 @@ msgstr "Note: %(text)s"
 msgid "浅瀬の埋め立て（平地にする）"
 msgstr "Land reclamation (make plain)"
 
-#: server/static/js/island/orders.js:257
+#: server/static/js/island/orders.js:270
 msgid "消す"
 msgstr "Delete"
 
-#: server/static/js/island/orders.js:400
+#: server/static/js/island/orders.js:414
 msgid "消費税"
 msgstr "Consumption tax"
 
-#: server/static/js/island/orders.js:496
+#: server/static/js/island/orders.js:510
 msgid "独立"
 msgstr "independent"
 
-#: server/static/js/island/orders.js:499
+#: server/static/js/island/orders.js:513
 msgid "独立させる"
 msgstr "Make independent"
 
-#: server/static/js/island/orders.js:497
+#: server/static/js/island/orders.js:511
 msgid "独立させると、中央銀行が物価と失業率を見て政策金利を決め、国債の売買と売れ残りの引き受けをやめます。"
 msgstr "If made independent, the central bank sets the policy rate by watching prices and unemployment, and stops bond purchases and sales and underwriting of unsold bonds."
 
-#: server/static/js/island/orders.js:262
+#: server/static/js/island/orders.js:275
 msgid "現状では実行できません: %(warning)s"
 msgstr "Cannot be executed as things stand: %(warning)s"
 
-#: server/static/js/island/orders.js:583
+#: server/static/js/island/orders.js:597
 msgid "生産補助はその資源を作る施設に売上の割合を、設備投資補助はその資源を作る民営工場が新しく建つときに建設費の割合を、補助金の予算から出します。施設ごとの補助金は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。"
 msgstr "Production subsidies pay facilities making the good a share of sales; capital subsidies pay private plants making the good a share of construction cost when newly built, both from the subsidy budget. Per-facility subsidies are granted on the facility page (opened from the facility tile popup on the map or the facility list)."
 
@@ -595,25 +603,25 @@ msgstr "Production subsidies pay facilities making the good a share of sales; ca
 msgid "画面の写真を読めませんでした。「外す」を押すか、別の写真を選んでください。"
 msgstr "The screenshot could not be read. Press "
 
-#: server/static/js/island/orders.js:572
+#: server/static/js/island/orders.js:586
 msgid "百貨店の出店（今: %(name)s）"
 msgstr "Department store openings (now: %(name)s)"
 
-#: server/static/js/island/orders.js:571
+#: server/static/js/island/orders.js:585
 msgid "百貨店は商業地のマスに企業が採算を見て建てます。許可制にすると企業が申請を出し、許すまで建ちません。禁止すると建ちません（町の商店はどれでも建ちます）。"
 msgstr "Department stores are built by companies on commercial tiles when profitable. Under a permit system, companies apply and cannot build until approved. If banned, they are not built (town shops can always be built)."
 
-#: server/static/js/island/orders.js:397
+#: server/static/js/island/orders.js:411
 msgid "税率（%）"
 msgstr "Tax rates (%)"
 
-#: server/static/js/island/orders.js:440
-#: server/static/js/island/orders.js:585
+#: server/static/js/island/orders.js:454
+#: server/static/js/island/orders.js:599
 msgid "種類"
 msgstr "Type"
 
-#: server/static/js/island/orders.js:356
-#: server/static/js/island/orders.js:366
+#: server/static/js/island/orders.js:370
+#: server/static/js/island/orders.js:380
 msgid "空欄の項目は変えません。欄の薄い数字が今の値です。"
 msgstr "Blank items are left unchanged. The pale numbers in the fields are the current values."
 
@@ -621,11 +629,11 @@ msgstr "Blank items are left unchanged. The pale numbers in the fields are the c
 msgid "立ち退き（補償つき・命令に追加）"
 msgstr "Evict with compensation (Add to Orders)"
 
-#: server/static/js/island/orders.js:444
+#: server/static/js/island/orders.js:458
 msgid "続けるターン数（空欄なら止めるまで）"
 msgstr "Turns to continue (blank for until stopped)"
 
-#: server/static/js/island/orders.js:510
+#: server/static/js/island/orders.js:524
 msgid "自動で発行する期間の割合（%）です。何も決めていなければ、自動の発行は1年国債だけです。5年・10年も自動で出したいときは、ここに期間ごとの割合を入れてください（入れた期間だけで割合を決め直します）。"
 msgstr "Shares by term (%) for automatic issuance. If nothing is set, only 1-year bonds are issued automatically. To also issue 5-year and 10-year bonds automatically, enter shares per term here (shares are re-decided using only the terms entered)."
 
@@ -637,7 +645,7 @@ msgstr "No lines to display"
 msgid "解雇の決まり（今: %(name)s）"
 msgstr "Dismissal rule (now: %(name)s)"
 
-#: server/static/js/island/orders.js:494
+#: server/static/js/island/orders.js:508
 msgid "計画経済では国立銀行が政府の一部なので、中央銀行を独立させられません。"
 msgstr "In a planned economy the state bank is part of the government, so the central bank cannot be made independent."
 
@@ -650,19 +658,19 @@ msgstr "No records"
 msgid "記録はありません。"
 msgstr "There are no records."
 
-#: server/static/js/island/orders.js:437
+#: server/static/js/island/orders.js:451
 msgid "設定はありません。"
 msgstr "No settings."
 
-#: server/static/js/island/orders.js:560
+#: server/static/js/island/orders.js:574
 msgid "許すと、上場できる企業と空いたオフィス街がそろった月に、資本家階級の出資で民間の証券取引所が開業します。"
 msgstr "Once licensed, a private stock exchange opens with capital from the capitalist class in the month when there are enough firms able to list and a vacant office-district tile."
 
-#: server/static/js/island/orders.js:561
+#: server/static/js/island/orders.js:575
 msgid "許す（命令に追加）"
 msgstr "Permit (add to orders)"
 
-#: server/static/js/island/orders.js:556
+#: server/static/js/island/orders.js:570
 msgid "許可を取り消す（命令に追加）"
 msgstr "Revoke the permit (add to orders)"
 
@@ -680,12 +688,12 @@ msgstr "Could not load"
 msgid "買い注文"
 msgstr "Buy Orders"
 
-#: server/static/js/island/orders.js:429
-#: server/static/js/island/orders.js:440
+#: server/static/js/island/orders.js:443
+#: server/static/js/island/orders.js:454
 msgid "買う"
 msgstr "Buy"
 
-#: server/static/js/island/orders.js:635
+#: server/static/js/island/orders.js:649
 msgid "買うときは指値を入れてください。"
 msgstr "Enter a limit price when buying."
 
@@ -697,17 +705,17 @@ msgstr "Bought"
 msgid "買えなかった量"
 msgstr "Could Not Buy"
 
-#: server/static/js/island/orders.js:417
+#: server/static/js/island/orders.js:431
 msgid "賃金と失業手当"
 msgstr "Wages and unemployment benefits"
 
-#: server/static/js/island/orders.js:428
-#: server/static/js/island/orders.js:439
-#: server/static/js/island/orders.js:586
+#: server/static/js/island/orders.js:442
+#: server/static/js/island/orders.js:453
+#: server/static/js/island/orders.js:600
 msgid "資源"
 msgstr "Resource"
 
-#: server/static/js/island/orders.js:582
+#: server/static/js/island/orders.js:596
 msgid "資源ごとの補助金"
 msgstr "Subsidies by resource"
 
@@ -715,23 +723,23 @@ msgstr "Subsidies by resource"
 msgid "送っています…"
 msgstr "Sending…"
 
-#: server/static/js/island/orders.js:391
+#: server/static/js/island/orders.js:405
 msgid "逆の向きの注文"
 msgstr "an order in the opposite direction"
 
-#: server/static/js/island/orders.js:430
+#: server/static/js/island/orders.js:444
 msgid "量"
 msgstr "Quantity"
 
-#: server/static/js/island/orders.js:329
+#: server/static/js/island/orders.js:343
 msgid "金融の命令"
 msgstr "Finance orders"
 
-#: server/static/js/island/orders.js:484
+#: server/static/js/island/orders.js:498
 msgid "金融政策"
 msgstr "Monetary policy"
 
-#: server/static/js/island/orders.js:530
+#: server/static/js/island/orders.js:544
 msgid "銀行"
 msgstr "Bank"
 
@@ -739,15 +747,15 @@ msgstr "Bank"
 msgid "陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"
 msgstr "Fill shallows that touch land on a side with sand and rock to make plain land (major state works). Wages, fuel, machinery and building materials are paid from public works, and months short of hands or goods are slower. The money paid is not returned, and reclaimed shallows do not return to the sea. The reclaimed land is salty and poor for farming."
 
-#: server/static/js/island/orders.js:192
+#: server/static/js/island/orders.js:205
 msgid "順番を変えました。"
 msgstr "Order changed."
 
-#: server/static/js/island/orders.js:532
+#: server/static/js/island/orders.js:546
 msgid "預金保護の上限（1人あたり、-1 で無制限。今: %(text)s）"
 msgstr "Deposit protection cap (per person; -1 for unlimited; now: %(text)s)"
 
-#: server/static/js/island/orders.js:548
+#: server/static/js/island/orders.js:562
 msgid "首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。"
 msgstr "Opens a state stock exchange on a vacant office-district tile near the capital (or, failing that, on unzoned plain). The treasury invests the working capital. Private firms that meet the requirements list, and shares trade once a month."
 
@@ -755,19 +763,19 @@ msgstr "Opens a state stock exchange on a vacant office-district tile near the c
 msgid "（%(details)s）"
 msgstr "(%(details)s)"
 
-#: server/static/js/island/orders.js:499
+#: server/static/js/island/orders.js:513
 msgid "（命令に追加）"
 msgstr " (add to orders)"
 
-#: server/static/js/island/orders.js:171
+#: server/static/js/island/orders.js:184
 msgid "（注意: %(note)s）"
 msgstr " (Note: %(note)s)"
 
-#: server/static/js/island/orders.js:169
+#: server/static/js/island/orders.js:182
 msgid "（現状では実行できません: %(warning)s）"
 msgstr " (cannot be executed as things stand: %(warning)s)"
 
-#: server/static/js/island/orders.js:261
+#: server/static/js/island/orders.js:274
 msgid "（行政力 %(cost)s）"
 msgstr "(administrative power %(cost)s)"
 

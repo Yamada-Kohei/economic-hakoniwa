@@ -4,7 +4,7 @@
 // 文で聞き、はいなら confirm を付けて送り直す。右の欄は入力欄と列の数だけ、命令のページは列の全部。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OrderQueue, queueSummary } from "../../server/static/js/island/orders.js";
+import { OrderQueue, queueRoom, queueSummary } from "../../server/static/js/island/orders.js";
 
 const bars = [{ textContent: "" }];
 
@@ -23,7 +23,7 @@ globalThis.document = {
 /** 1 件ずつの API をまねるサーバー。asks があれば、confirm のない足しを 428 で断る。 */
 function server(asks = []) {
   const state = { orders: [], calls: [], next: 1 };
-  const view = () => ({ admin_power: 2, orders: state.orders, recent: [{ turn: 3, status: "failed", text: "古い命令", reason: "わけ" }], warnings: [] });
+  const view = () => ({ admin_power: 2, ...(state.maxQueue ? { max_queue: state.maxQueue } : {}), orders: state.orders, recent: [{ turn: 3, status: "failed", text: "古い命令", reason: "わけ" }], warnings: [] });
   const ok = (data) => ({ ok: true, status: 200, json: async () => data });
   globalThis.fetch = async (url, init = {}) => {
     const body = init.body ? JSON.parse(init.body) : null;
@@ -123,6 +123,25 @@ test("命令のページは列の全部と結果を出し、消す・並べ替�
   await q.remove(0);
   assert.equal(q.message, "その命令はもうありません");
   assert.deepEqual(q.items.map((o) => o.id), [2]);
+});
+
+test("命令のページに並べておける数の 1 行を出し、いっぱいならそう書く（OV-30）", async () => {
+  const state = server();
+  state.maxQueue = 3;
+  state.orders = [1, 2].map((id) => ({ id, kind: `k${id}`, payload: {}, cost: 1, text: `命令${id}` }));
+  state.next = 3;
+  const q = queue({ page: true, heading: "命令の列" });
+  await settle();
+  await q.saving;
+  assert.match(q.el.innerHTML, /並べておけるのは 3 件までです（行政力に合わせて変わります）。/);
+  await q.add("rename_island", { name: "島" });
+  assert.match(q.el.innerHTML, /並べておけるのは 3 件までで、いまは列がいっぱいです。並べてある命令は消えませんが、3 件を下回るまで新しく足せません/);
+  // 各ページの右の欄（入力欄と数の 1 行）には出さない
+  const side = queue();
+  await settle();
+  await side.saving;
+  assert.doesNotMatch(side.el.innerHTML, /並べておけるのは/);
+  assert.equal(queueRoom(2, 0), ""); // 上限を知らない答え（ほかの国の列）には何も出さない
 });
 
 test("一番上へのボタンは、押した命令を先頭へ動かし、ほかは順のまま 1 つずつ下げる（掲示板 t/25 #64・#73）", async () => {
