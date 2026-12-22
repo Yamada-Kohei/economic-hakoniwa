@@ -1,0 +1,407 @@
+diff --git a/game.yaml b/game.yaml
+index cb92a530..74b8ecc7 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -813,6 +813,9 @@ recycling:
+   # 銅くずの精錬は、これから島の使い手が全力で使う量を引いた空きが、全力の使う量の firms.entry_gap 倍ある
+   # ときだけ建つ
+   flow_turns: 12
++  # 製鉄所が、鉄くずの値段が鉄鉱石・石炭・鉄を作る人手より安くつくときに、作る鋼鉄の 2 割まで鉄くずを混ぜるか
++  # （定義の steel_mill の charge）。定義を読み込むときに効く（変えたらサーバーを再起動する）
++  mill_charge: true
+ 
+ automation:
+   grace_turns: 3        # 電子機器を使う作り方で、電子機器が手元にないまま基本の作り方に戻すまでのターン数（MI-43）
+diff --git a/hakoniwa_core/defs/kinds.py b/hakoniwa_core/defs/kinds.py
+index a01b7361..92481ef1 100644
+--- a/hakoniwa_core/defs/kinds.py
++++ b/hakoniwa_core/defs/kinds.py
+@@ -73,6 +73,13 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
+         }
+         for name, recipe in entry["recipes"].items()
+     }
++    if "charge" in entry:  # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）の割合と量を 1000 分の 1 に
++        charge = entry["charge"]
++        entry["charge"] = {
++            **charge,
++            "share": to_milli(charge["share"]),
++            "per": to_milli(charge["per"]),
++        }
+     entry = _normalize_grades(entry)
+     automation = entry.get("automation")
+     if automation:
+@@ -220,6 +227,10 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
+     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
+     crane = entry.get("crane", {}).get("materials", {})
+     yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
++    if "charge" in entry:
++        charge = entry["charge"]
++        yield from _goods("facilities", fid, ("charge", "good"), (charge["good"],), tables)
++        yield from _goods("facilities", fid, ("charge", "replaces"), charge["replaces"], tables)
+     for rname, recipe in entry["recipes"].items():
+         for side in ("inputs", "outputs"):
+             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)
+diff --git a/hakoniwa_core/defs/loader.py b/hakoniwa_core/defs/loader.py
+index 9218f31e..a63ceb6a 100644
+--- a/hakoniwa_core/defs/loader.py
++++ b/hakoniwa_core/defs/loader.py
+@@ -93,6 +93,14 @@ class _Loader:
+         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
+         既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
+         for entry in tables["facilities"].values():
++            charge = entry.get("charge")
++            if charge and "requires_setting" in charge:
++                # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）も、設定が切か、混ぜる物が定義に
++                # ないなら外す
++                if not self._setting_on(charge["requires_setting"]) or (
++                    charge["good"] not in tables["goods"]
++                ):
++                    del entry["charge"]
+             recipes = entry.get("recipes", {})
+             gated = {
+                 name: spec["requires_setting"]
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index a77ffef7..4bdfc735 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -325,6 +325,34 @@ def input_limit(
+     return max(0, room * QUANTITY_SCALE // qty)
+ 
+ 
++def charge_limit(
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    good: str,
++    prices: Mapping[str, int],
++    wage: int,
++    freight: int,
++    subsidy: int = 0,
++) -> int:
++    """原料に混ぜられる物 good（製鉄所の鉄くず。FM-88）に払える一番高い値段: 混ぜても混ぜなくても
++    変動費の利益が同じになる値段（減る鉄鉱石・石炭・人手の費用まで。0 以上）。"""
++
++    def profit(g: Facility) -> int:
++        return variable_profit(
++            defs, config, g, dict(prices), wage, freight, subsidy, fuel_prices={}
++        )
++
++    whole = fac.with_charge(f, fac.FULL)
++    qty = fac.recipe_of(defs, whole)["inputs"].get(good, 0)
++    if qty <= 0:
++        return 0
++    amount = money_of(prices.get(good, 0), qty)
++    amount += part(amount, freight)
++    saved = profit(whole) + amount - profit(fac.with_charge(f, 0))
++    return max(0, saved * QUANTITY_SCALE // qty)
++
++
+ def production_subsidy_rate(
+     island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int
+ ) -> int:
+diff --git a/hakoniwa_core/economy/recycling.py b/hakoniwa_core/economy/recycling.py
+index aaf441a8..f89ee5a2 100644
+--- a/hakoniwa_core/economy/recycling.py
++++ b/hakoniwa_core/economy/recycling.py
+@@ -229,22 +229,26 @@ def collected(defs: Defs, good: str) -> bool:
+ 
+ def in_use(island: IslandState, defs: Defs, good: str) -> int:
+     """島の施設（建ち終わり、止まっていない）がくず good を全力で使う量（規模の分。1000 分の
+-    1）。"""
+-    return sum(
+-        fac.recipe_of(defs, f)["inputs"].get(good, 0)
+-        for f in island.facilities
+-        if f.built and not is_stopped(f)
+-    )
++    1）。くずを混ぜるだけの施設（製鉄所）は、くずがなくても鉄鉱石で動くので、今使っている分だけ。"""
++    total = 0
++    for f in island.facilities:
++        if not f.built or is_stopped(f):
++            continue
++        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
++        if qty and fac.is_charge(defs, f.kind, good):
++            qty = fac.scale(qty, f.operating_rate)
++        total += qty
++    return total
+ 
+ 
+ def needed(island: IslandState, defs: Defs, good: str) -> int:
+     """くず good が足りれば島の使い手（建ち終わり、止まっていない施設）が使う量（1 ターン。1000 分の
+     1）: くずの品切れ（input）か高さ（input_price）で動けなかった施設は、設備の傷みを除いた全力で、
+     ほかの施設は動いた割合で数える（鋼鉄が売れ残って作る量を下げた電炉の分まで、業者を増やさない。
+-    使い残しの力 FM-91 と同じわけの分け方）。"""
++    使い残しの力 FM-91 と同じわけの分け方）。くずを混ぜる製鉄所は、上限まで混ぜる量で数える。"""
+     total = 0
+     for f in island.facilities:
+-        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
++        qty = fac.recipe_of(defs, f, fuelled=False)["inputs"].get(good, 0)
+         if not qty or not f.built or is_stopped(f):
+             continue
+         head, tail = stops.split(f.status)
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 3a1c260e..855d8e05 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -76,6 +76,11 @@ FUEL_SHARE = (
+ FERTILIZER = "chemicals"  # 肥料ありの畑が使う財
+ # economy: 肥料ありの畑のうち、肥料が手元にある割合（1000 分の 1。なければ全部。FM-53）
+ FERTILIZER_SHARE = "fertilizer_share"
++# 原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）: economy の CHARGE_SHARE は、上限まで
++# 混ぜるのに要る量のうち、手元にある割合（1000 分の 1。なければ 0）。CHARGE_ORDER は、島で売りに
++# 出ているので買う印（1。なければ買わない）
++CHARGE_SHARE = "charge_share"
++CHARGE_ORDER = "charge_order"
+ 
+ 
+ def ratio(have: int, need: int) -> int:
+@@ -348,7 +353,11 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+     機械化した農場は、機械の傷みと燃料の手元の割合（FUEL_SHARE）の小さいほうだけ、その割合の畑が
+     手作業で動く（FM-51）。肥料ありの畑は、肥料の手元の割合（FERTILIZER_SHARE）だけ肥料ありで、残りは
+     肥料なしの作り方で動く（FM-53）。fuelled=False は燃料と肥料の手元を見ない作り方で、燃料と肥料を
+-    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。"""
++    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。
++
++    原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
++    なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
++    まま。混ぜる物が買えなかったターンに、鉄鉱石まで足りなくならないように）。"""
+     fields = f.economy.get(FIELDS)
+     share = machine_ratio(f) if GRADE in f.ext else FULL
+     if fuelled and GRADE in f.ext:
+@@ -363,6 +372,10 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+         if fertilized < FULL:
+             table = _unfertilized(defs, f.kind, table, fertilized)
+         recipe = _blend(defs, f.kind, f.recipe, tuple(sorted(table.items())))
++    mixed = f.economy.get(CHARGE_SHARE, 0)
++    order = mixed if fuelled or CHARGE_ORDER not in f.economy else FULL
++    if order:
++        recipe = _charged(defs, f.kind, recipe, mixed, order)
+     size = size_of(f)
+     part = f.ext.get(PART)
+     if part is not None:  # 小さく建てた施設（FM-85）: 全力の 規模 × PART / 1000 倍
+@@ -370,6 +383,88 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+     return recipe if size == 1 else _sized(recipe, size)
+ 
+ 
++_CHARGED: dict[tuple[int, int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
++
++
++def charge_of(defs: Defs, kind: str) -> Mapping[str, Any] | None:
++    """施設 kind の原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）。なければ None。"""
++    return defs.facilities[kind].get("charge")
++
++
++def is_charge(defs: Defs, kind: str, good: str) -> bool:
++    """good が施設 kind の原料に混ぜられる物か。"""
++    charge = charge_of(defs, kind)
++    return charge is not None and charge["good"] == good
++
++
++def _charged(
++    defs: Defs, kind: str, recipe: Mapping[str, Any], mixed: int, order: int
++) -> Mapping[str, Any]:
++    """混ぜる物を上限の mixed / 1000 まで混ぜた作り方: 産出は変えず、混ぜる物から作る分だけ
++    replaces の原料と人手を減らす。混ぜる物の量だけは order / 1000 の分にする（買う量を決める
++    とき）。"""
++    charge = charge_of(defs, kind)
++    if charge is None:
++        return recipe
++    key = (id(recipe), mixed, order)
++    found = _CHARGED.get(key)
++    if found is not None and found[0] is recipe:
++        return found[1]
++    if len(_CHARGED) > 4096:
++        _CHARGED.clear()
++    share = charge["share"]
++    inputs = {
++        g: q - q * share * mixed // FULL**2 if g in charge["replaces"] else q
++        for g, q in recipe["inputs"].items()
++    }
++    made = sum(recipe["outputs"].values())
++    inputs[charge["good"]] = -(-made * share * order * charge["per"] // FULL**3)
++    saved = share * mixed / FULL**2 * (1 - charge["labor"])
++    charged = MappingProxyType(
++        {
++            **recipe,
++            "inputs": MappingProxyType(dict(sorted(inputs.items()))),
++            "labor": recipe.get("labor", 1.0) * (1 - saved),
++        }
++    )
++    _CHARGED[key] = (recipe, charged)
++    return charged
++
++
++def with_charge(f: Facility, mixed: int) -> Facility:
++    """混ぜる物が上限の mixed / 1000 まで手元にあるとみた写し（0 なら混ぜない）。混ぜる物に払える
++    値段の見込みに使う（prices.charge_limit）。"""
++    economy = {k: v for k, v in f.economy.items() if k not in (CHARGE_SHARE, CHARGE_ORDER)}
++    if mixed:
++        economy[CHARGE_SHARE] = mixed
++    return replace(f, economy=economy)
++
++
++def refresh_charge(island: IslandState, defs: Defs, f: Facility) -> None:
++    """原料に混ぜられる物（製鉄所の鉄くず。FM-88）を、このターンにどれだけ混ぜるかを決める（雇用の
++    段の初め。前のターンの市場で買った分）。手元の量が、今の操業目標で上限まで混ぜる量に届かない
++    分は、ふだんの原料で作る（混ぜる物が足りなくても止まらない。燃料 FM-51・肥料 FM-53 と同じ形）。
++    島で直近に売りに出ていれば、次の市場で買う。"""
++    charge = charge_of(defs, f.kind)
++    if charge is None or not f.built or not island.has_economy:
++        f.economy.pop(CHARGE_SHARE, None)
++        f.economy.pop(CHARGE_ORDER, None)
++        return
++    good = charge["good"]
++    if any(island.economy.finance.get("supply", {}).get(good, ())):
++        f.economy[CHARGE_ORDER] = 1
++    else:
++        f.economy.pop(CHARGE_ORDER, None)
++    need = scale(
++        recipe_of(defs, with_charge(f, FULL))["inputs"][good], f.economy.get("target", FULL)
++    )
++    have = min(FULL, stock.total(f.stock, good) * FULL // need) if need > 0 else 0
++    if have > 0:
++        f.economy[CHARGE_SHARE] = have
++    else:
++        f.economy.pop(CHARGE_SHARE, None)
++
++
+ _SIZED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+ _PARTED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+ 
+@@ -811,7 +906,9 @@ def scaled_workers(defs: Defs, kind: str, labor: float) -> int:
+ 
+ def workers_of(defs: Defs, f: Facility) -> int:
+     """施設 f の今の作り方で全力で動くのに要る労働者の数（規模の分を含む）。"""
+-    if grade_steps(defs, f.kind):  # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）
++    if grade_steps(defs, f.kind) or CHARGE_SHARE in f.economy:
++        # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）。製鉄所: 鉄くずを混ぜた分だけ
++        # 減る（FM-88）
+         return scaled(f, scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)))
+     return scaled(f, workers_needed(defs, f.kind, f.recipe))
+ 
+@@ -850,7 +947,7 @@ def labor_cost(
+         if f is not None:
+             labor = (
+                 recipe_of(defs, f).get("labor", 1.0)
+-                if grade_steps(defs, kind)
++                if grade_steps(defs, kind) or CHARGE_SHARE in f.economy
+                 else recipe_labor(defs, kind, f.recipe)
+             )
+     general = scaled_workers(defs, kind, labor) - engineers
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index b905ab9b..3f7dea0e 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -204,6 +204,7 @@ class Employment(IslandStage):
+         for f in island.facilities:
+             fac.refresh_fuel(defs, f)  # 燃料の足りない機械の畑は手作業で（FM-51）
+             fac.refresh_fertilizer(defs, f)  # 肥料の足りない畑は肥料なしで（FM-53）
++            fac.refresh_charge(island, defs, f)  # 製鉄所の転炉に混ぜる鉄くず（FM-88）
+             if planning.STAFF_CAP in f.ext and (not planned_now or f.owner != OWNER_STATE):
+                 # 計画経済をやめた・民営化したら人員の枠は消える（雇わない施設の枠も。PL-59）
+                 f.ext.pop(planning.STAFF_CAP, None)
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 6862ed10..aa873720 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -98,6 +98,7 @@ from hakoniwa_core.economy.prices import (
+     SITE_USUAL,
+     adapt_materials,
+     adapt_usual,
++    charge_limit,
+     initial_prices,
+     input_limit,
+     material_limit,
+@@ -3014,6 +3015,12 @@ class Market(IslandStage):
+                 continue
+             bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
+             plan = {g: (q, net_limit(bids[g][0], rate, 0)) for g, q in needs}
++            charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
++            if charge is not None and self._over_budget(island, payer, plan, rate, cap):
++                # お金が足りなければ、混ぜる物（製鉄所の鉄くず。FM-88）を先にあきらめ、鉄鉱石と
++                # 石炭を買う
++                del plan[charge], bids[charge]
++                needs = [(g, q) for g, q in needs if g != charge]
+             plan = self._afford(island, payer, plan, rate, 0, cap)
+             short = {g: "funds" for g, q in needs if plan.get(g, (0, 0))[0] < q}
+             if short:  # 取り置けるお金が足りず、要る分を注文できなかった
+@@ -3297,6 +3304,10 @@ class Market(IslandStage):
+         if fixed or is_public_service(ctx.defs, f):  # 学校と大学は今の値段の band 増しまで買う
+             return usual, usual
+         wage = f.economy.get("wage", 0)
++        if fac.is_charge(ctx.defs, f.kind, good):
++            # 混ぜる物（製鉄所の鉄くず。FM-88）は、国庫直轄も、混ぜないときより安くつく値段まで
++            limit = charge_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy)
++            return min(usual, limit), limit
+         limit = input_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy=subsidy)
+         if not is_self_supporting(f):
+             return price + part(price, rate), limit
+@@ -3460,6 +3471,20 @@ class Market(IslandStage):
+                 needs.append((good, want))
+         return needs
+ 
++    @staticmethod
++    def _over_budget(
++        island: IslandState,
++        payer: Payer,
++        plan: dict[str, tuple[int, int]],
++        freight: int,
++        cap: int | None = None,
++    ) -> bool:
++        """買い注文 plan の代金が、取り置けるお金（cap があればそれまで）を超えるか。"""
++        money = funds.available(island, payer)
++        if cap is not None:
++            money = min(money, cap)
++        return sum(gross_cost(limit, qty, freight, 0) for qty, limit in plan.values()) > money
++
+     @staticmethod
+     def _afford(
+         island: IslandState,
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 4e18da32..5ccdd5e6 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -184,6 +184,19 @@ steel_mill:
+     default:
+       inputs: {iron_ore: 10, coal: 5, electricity: 5}
+       outputs: {steel: 5}
++  # 転炉に混ぜる鉄くず（設計書 5 FM-88）。溶けた銑鉄の余った熱で溶かすので、電気は増えない。くずから作る
++  # 分だけ、鉄鉱石と石炭（コークス）と、鉄を作る段の人手が要らない。鋼 1 にくず 1.1 と、鉄鉱石から作る分の
++  # 半分の人手（1 トンに電炉と同じ）は電炉と同じ数。混ぜる割合の上限 2 割は、世界の平均の約 1 割（worldsteel
++  # 2018 年: 高炉と転炉の鋼 1 トンに再生の鋼 120kg）と、転炉に入れられる上限の約 3 割（同じ資料）の間（仮）。
++  # 日本では 2023 年の鉄くずの消費 3,702 万トンのうち、転炉が 873 万トン（23.6%）・電炉が 2,310 万トン
++  # （62.4%）を使った（経済産業省の資料）
++  charge:
++    requires_setting: recycling.mill_charge
++    good: iron_scrap
++    share: 0.2
++    per: 1.1
++    replaces: [iron_ore, coal]
++    labor: 0.5
+   sprite: steel_mill
+ 
+ # 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index 08208813..162aa4f6 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -68,6 +68,20 @@
+     "tileless": {"type": "boolean", "description": "マスを持たない施設（運送業など）"},
+     "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 recycling.enabled）。その設定が真のときだけ、この施設を定義に入れる（切り替え。定義を読み込むとき。FM-88）"},
+     "urban_mine": {"type": "boolean", "description": "真なら回収業者（FM-88）: 産出は島の都市鉱山から集めた分で、島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで。集めた分を都市鉱山から引く。標準の計画は建てない"},
++    "charge": {
++      "type": "object",
++      "required": ["good", "share", "per", "replaces", "labor"],
++      "additionalProperties": false,
++      "description": "原料に混ぜられる物（製鉄所の転炉の鉄くず。FM-88）。島で売りに出ていて、混ぜないときより安くつく値段なら買い、手元にある分だけ混ぜる。手元になくても止まらない",
++      "properties": {
++        "requires_setting": {"type": "string", "description": "game.yaml の設定の名前。その設定が真のときだけ混ぜられる（定義を読み込むとき）"},
++        "good": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "混ぜる物"},
++        "share": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "産出のうち、混ぜる物から作れる割合の上限"},
++        "per": {"type": "number", "exclusiveMinimum": 0, "description": "混ぜる物から作る産出 1 に要る量"},
++        "replaces": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "minItems": 1, "uniqueItems": true, "description": "混ぜる物から作る分だけ要らなくなる投入"},
++        "labor": {"type": "number", "minimum": 0, "maximum": 1, "description": "混ぜる物から作る分の人手（ふだんの作り方の分に比べた割合）"}
++      }
++    },
+     "site": {"enum": ["town"], "description": "town: 町の中に置く施設（マスを取らず、町のマスに属する。町の段階ごとの数の上限は game.yaml の retail.slots。回7 の商店）"},
+     "public_service": {"type": "boolean", "description": "公務員の施設。賃金を国庫が払い、行政の仕事をする"},
+     "construction": {
