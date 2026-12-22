@@ -13,7 +13,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.npc import replies as npc_replies
-from hakoniwa_core.trade import contracts, tradable_goods
+from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from server.accounts import keys
 from server.country import png as flag_png
@@ -969,6 +969,7 @@ def help_fx_page(request):
                 "swap_quota": percent("fx.swap_quota"),
                 "swap_issuer_share": percent("fx.swap_issuer_share"),
                 "swap_spread": percent("fx.swap_spread"),
+                "swap_repay_other": swap_repay_other_shown(config),
                 "peg_band": percent("fx.peg_band"),
                 "bank_share": percent("banking.foreign_share"),
                 "bank_step": percent("banking.foreign_step"),
@@ -1285,6 +1286,12 @@ def _diplomacy_help(game) -> dict:
     }
 
 
+def swap_repay_other_shown(config) -> bool:
+    """手引きに、留守の国の通貨の融通の借りをほかの外貨でも返す決まり（FX-104）を出すか。一人用は
+    持ち主のいない島を NPC ユーザーが動かし、留守の国がないので出さない（FX-100 の印の設定）。"""
+    return bool(config.get("fx.swap_repay_other")) and django_settings.HAKONIWA_CARETAKER_UNOWNED
+
+
 def _trade_help(game) -> dict:
     """手引きの「貿易と為替」に出す数（game.yaml の trade・fx・foreign_merchant と定義データ）。"""
     config, defs = game.config, game.defs
@@ -1324,10 +1331,13 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
+        "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
         "caretaker_max_turns": config.get("trade.caretaker_max_turns"),
         "caretaker_short": f"{npc_replies.SHORT_SHARE * 100:g}",

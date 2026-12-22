@@ -430,7 +430,7 @@ def test_goods_without_a_margin_are_ordered_after_the_others(
             monkeypatch.setattr(trade_stage.fxmoney, "holding", lambda *a, m=money: m)
             monkeypatch.setattr(traders, "capacity", lambda *a, w=weight: w)
             r._allocate()
-            out.append(tuple(r.alloc[(island.id, f.id, g)].qty for g in (other, good)))
+            out.append(tuple(r.alloc[(island.id, f.id, g, bloc["id"])].qty for g in (other, good)))
         return out
 
     assert alloc(want * 2) == [(want, want)] * 2  # 足りていればそのまま

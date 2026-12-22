@@ -31,6 +31,11 @@
   いる船、持っている決済通貨、商社の扱える重さ（trade.trader_capacity）で頭打ちになる。決済通貨と
   扱える重さが足りなければ、財の名前の順でなく、1 単位のお金あたりの儲けの大きい財から配る
   （FX-67）。運賃の見込みは、圏の加盟国のうち近い半分までの平均の距離で見る。
+- いくつもの圏に入っている島では、輸出は一番高く売れる圏（売れ残った荷があれば、その荷を出した圏）、
+  輸入は前のターンに売りのあった圏のうち、払える・引き合いの大きい圏を選ぶ（prospects）。
+  trade.fresh_bloc_choice が入なら、貿易の段の終わりに、書いたばかりの圏の様子で選び直す
+  （choose_blocs。FX-107）。trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ
+  輸入の注文を、次の圏へ分ける（split_import。FX-108）。
 
 島の市場で前のターンに買い手のいなかった物は輸入せず、島の売り手が売りに出していなかった物は輸出
 しません。狙う量は島の市場の買いたい量（輸入）と、島の売り手の売りたい量（輸出）までです。島の売り手
@@ -85,7 +90,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, stock
+from hakoniwa_core import ledger, lots, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
@@ -159,6 +164,9 @@ EXPORTED = "xs"
 # modules/trade の _import_order が書き、市場の段の品切れの値段の探りが import_blocked で読む）
 IMPORT_TRY = "mt"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
+# 財の状態: 次のターンの輸入の注文を分けて出す圏（FX-108）。よい順の [圏, 買えそうな量]。貿易の段の
+# 終わりに modules/trade の _keep_sources が書く。引き合う圏が 1 つなら書かない（item["bm"] に全部）
+SOURCES = "src"
 # 差し押さえの記録（f.economy[SEIZED]）: 管財人が畳むと決め、運ぶ途中の荷が着くのを待ち始めたターン
 # （FM-83。W-351。modules/firms の _foreclosures が書く。売れて差し押さえが終われば記録ごと消える）
 AWAIT_CARGO = "await_cargo"
@@ -424,6 +432,9 @@ class Prospect:
     # 圏 → 輸入した荷をその圏で輸出し直して手元に残る 1 単位の値（自国通貨。圏の値段 × 今のレート −
     # 取り分 − 港の使用料。輸出補助は入れない。FX-64 の値下げの止まり）
     resale: dict[int, int] = field(default_factory=dict)
+    # 前のターンに売りがあり、決済通貨を払え、輸入が引き合う入っている圏（よい順。1 つ目は
+    # import_bloc）→ 引き合う一番高いレート（× BASIS）。注文を分ける島だけ（FX-108。splits_imports）
+    sources: dict[int, int] = field(default_factory=dict)
 
 
 def state_of(f: Facility) -> dict[str, Any]:
@@ -439,8 +450,8 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
     """財の状態: dir（向き）、x・m（輸出と輸入の狙う量）、held（[持っている量（運ぶ途中を含む）,
     その仕入れ値]）、transit（運ぶ途中の量）、age（売れ残ったターン数）、bx・bm（使う圏）、hold（輸入の
     荷の持つ量。FX-66）、leads（注文から売れるまでのターン数の実績）、restock（最後の仕入れ直しの値。
-    FX-63）、outlet・reexport（持ちすぎの分の値下げと輸出し直し。FX-64）、steady（仕入れを続ける残りの
-    ターン数。FX-111）。"""
+    FX-63）、outlet・reexport（持ちすぎの分の値下げと輸出し直し。FX-64）、src（輸入の注文を分ける圏と
+    買えそうな量。FX-108）、steady（仕入れを続ける残りのターン数。FX-111）。"""
     item = goods_of(f).setdefault(good, {})
     item.setdefault("x", 0)
     item.setdefault("m", 0)
@@ -590,6 +601,18 @@ def planned_import_available(view: dict[str, Any], good: str, width: int, margin
     return 0 < price <= limit
 
 
+def second_bloc(config: GameConfig) -> bool:
+    """輸入の注文をいくつもの圏に分ける切り替え（FX-108）が効くか。買う圏を選び直す FX-107 と一緒の
+    ときだけ。"""
+    return bool(config.get("trade.second_bloc_import") and config.get("trade.fresh_bloc_choice"))
+
+
+def splits_imports(island: IslandState, config: GameConfig) -> bool:
+    """島の商社が、輸入の注文をいくつもの圏に分けるか（FX-108。計画経済の島は、外貨を財の順で使う
+    （FX-76）ので分けない）。"""
+    return second_bloc(config) and not is_planned(island)
+
+
 def prospects(
     island: IslandState, defs: Defs, config: GameConfig, only: str | None = None
 ) -> dict[str, Prospect]:
@@ -623,6 +646,7 @@ def prospects(
     )
     listed = _listed_exports(island, config)
     payable = payable_currencies(island, config)
+    split = splits_imports(island, config)
     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
     steady = steady_goods(island, config)
@@ -639,6 +663,7 @@ def prospects(
         banned = policy.export_banned(island, good)
         # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
         best: tuple[bool, bool, float] | None = None
+        sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
         plan_best: tuple[bool, int] = (False, 0)  # 計画経済の圏の選び方（払えるか, −値段）
         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
         seen = [(key, view, False) for key, view in home_views]
@@ -739,13 +764,21 @@ def prospects(
             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
             # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
             # 注文は為替の板で外貨を買えず止まる）
-            rank = (on_sale, can_pay, (bid - price) / price)
+            # 段 2（FX-108）が入なら、どの加盟国とも禁輸で買えない圏は、売りのない圏と同じに見る
+            offered = on_sale and not (split and good in view.get("embargoed", ()))
+            rank = (offered, can_pay, (bid - price) / price)
             if bid > 0 and (best is None or rank > best):
                 best = rank
                 p.import_bloc, p.import_currency = int(key), currency
                 p.import_price, p.import_limit, p.import_start = price, bid, start
                 p.import_payable = can_pay
                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+            if split and offered and can_pay and bid > price and not outside:
+                import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+                sources.append((rank[2], int(key), import_rate))
+        if sources:  # 開きが同じなら番号の小さい圏が先（import_bloc の選び方と同じ）
+            sources.sort(key=lambda s: -s[0])
+            p.sources = {bloc: rate for _, bloc, rate in sources}
         out[good] = p
     return out
 
@@ -1014,7 +1047,12 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                         # 1 単位に届かない売れ残りの端数は、値段を問わずに売り切る（FX-111）
                         out.append(HomeOrder(f, good, "sell", held - expiring, None))
                         continue
-                    floor = sell_floor(f, good, item, found.get(good))
+                    parts = None  # いくつもの圏から買う財の、圏ごとの量（FX-108）
+                    if SOURCES in item and second_bloc(config):
+                        parts = split_import(
+                            item, item["m"], lots.shipment(config, defs.goods, good)
+                        )
+                    floor = sell_floor(f, good, item, found.get(good), parts)
                     if (
                         steady
                         and item.get(UNSOLD, 0) < clearance
@@ -1150,18 +1188,30 @@ def first_import_weight(island: IslandState, defs: Defs, f: Facility) -> int:
     return total
 
 
-def sell_floor(f: Facility, good: str, item: dict[str, Any], p: Prospect | None) -> int:
+def sell_floor(
+    f: Facility,
+    good: str,
+    item: dict[str, Any],
+    p: Prospect | None,
+    parts: Mapping[int, int] | None = None,
+) -> int:
     """輸入した荷を島で売る指値の下限（FX-63。低価法）: 帳簿の値（手元と運ぶ途中の荷の平均の仕入れ
     値）と、仕入れ直しの値の安い方。仕入れ直しの値は、買う圏（item["bm"]）で前のターンに約定して
     いればその値を荷ごとに残し、約定がない（買う圏がなくなったときも）ければ残した最後の値を使う。
-    一度も値がなければ帳簿の値。
-    封鎖・禁輸で仕入れ直せない財と、港か圏がない島は帳簿の値（残した値も使わない）。"""
+    一度も値がなければ帳簿の値。いくつもの圏から買う財（parts は 圏 → 量。FX-108）は、圏ごとの値を
+    量で平均する。
+    封鎖・禁輸で仕入れ直せない財（買う圏のどれからも）と、港か圏がない島は帳簿の値（残した値も
+    使わない）。"""
     book = unit_cost(f, good)
-    bloc = item.get("bm")
-    if p is None or (bloc is not None and not _can_restock(p, bloc)):  # 港も圏もない・封鎖・禁輸
+    if parts is None:
+        parts = {} if item.get("bm") is None else {item["bm"]: 1}
+    # 港も圏もない・封鎖・禁輸
+    if p is None or (parts and not any(_can_restock(p, b) for b in parts)):
         item.pop("restock", None)
-    elif bloc is not None and bloc in p.restock:
-        item["restock"] = p.restock[bloc]
+    else:
+        known = [(max(1, qty), p.restock[b]) for b, qty in parts.items() if b in p.restock]
+        if known:
+            item["restock"] = sum(q * v for q, v in known) // sum(q for q, _ in known)
     restock = item.get("restock")
     if restock is None or restock <= 0:
         return book
@@ -1627,6 +1677,49 @@ def update_targets(
                 goods_of(f).pop(good, None)
 
 
+def choose_blocs(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    found: dict[str, Prospect],
+    turn: int | None = None,
+) -> dict[str, Prospect]:
+    """FX-107: 貿易の段の終わりに、書いたばかりの圏の様子で見た見込み found（prospects）から、次の
+    ターンに売る圏（輸出）と買う圏（輸入）を選び直し、選び直した後の見込みを返す。
+
+    update_targets は圏の様子を書く前に走るので、そこで選ぶ圏は前のターンの様子で見たものになる。
+    そのままだと、次のターンの注文は 2 つ前のターンの様子で選んだ圏に出て、もう売りのない圏に買いを
+    出し続け、為替の段の外貨の見込みは圏の食い違う財を飛ばす。選ぶ順は prospects のまま（輸出は荷を
+    出している圏・一番高く売れる圏、輸入は売りのあった圏・払える圏・引き合いの大きい圏）で、向きと
+    狙う量は変えない。売る圏が替わると稼ぐ決済通貨、つまり払える圏（W-273）も替わるので、売る圏を
+    先に決め、見込みを出し直してから買う圏を決める。止まっている商社（turn を渡したとき）は選び
+    直さない。選べる圏が 1 つの島では、抜けた圏・なくなった圏が残っているときだけ直す。"""
+    items = [
+        (good, item)
+        for f in traders_of(island, config, turn)
+        for good, item in goods_of(f).items()
+        if good in found
+    ]
+    known = {None, *map(int, views(island)), *map(int, far_views(island))}
+    if len(known) <= 2 and all(  # None と、1 つの圏
+        item.get("bx" if item.get("dir") == EXPORT else "bm") in known for _, item in items
+    ):
+        return found
+    moved = False
+    for good, item in items:
+        bloc = found[good].export_bloc
+        if item.get("dir") == EXPORT and bloc is not None and item.get("bx") != bloc:
+            item["bx"] = bloc
+            moved = True
+    if moved:
+        found = prospects(island, defs, config)
+    for good, item in items:
+        bloc = found[good].import_bloc
+        if item.get("dir") == IMPORT and bloc is not None:
+            item["bm"] = bloc
+    return found
+
+
 def reexport_unsold(
     config: GameConfig,
     item: dict[str, Any],
@@ -1768,6 +1861,65 @@ def import_want(config: GameConfig, item: dict[str, Any], planned: bool = False)
     hold = item.get("hold", m)
     gap = hold - item["held"][0]
     return max(0, m + round_money(gap * config.get("market.inventory_adjust")))
+
+
+@dataclass
+class Fill:
+    """1 つの圏に出した、このターンの輸入の注文の出来（FX-108）。"""
+
+    asked: int  # その圏で買いたかった量
+    flow: int  # そのうち 1 ターンに流れる分（外貨を前もって買うのはこの分だけ。FX-66）
+    room: int  # 扱える重さと輸入の割り当てで、頼めた量（どの圏で買っても同じ枠）
+    got: int = 0  # 買えた量
+
+
+def likely_import(fill: Fill | None, left: int, alone: bool) -> int:
+    """次のターンに圏で買えそうな量（FX-108）。fill はこのターンのその圏の注文の出来（注文して
+    いなければ None）、left は圏の売れ残り、alone は注文の全部をその圏に出したとき真。
+
+    - 注文しなかった圏: 売れ残り。
+    - 詰まった圏（1 ターンに流れる分から様子見の PROBE を引いた量も買えなかった。売れ残りが
+      あっても、決済通貨・船・禁輸・値段のどれかで買えない）: 買えた量。
+    - 扱える重さか輸入の割り当てで注文が縮み、縮んだ分は買えた圏: 縮む前の量。どの圏で買っても同じ
+      枠なので、圏の詰まりに数えない（数えると、少ない枠を次の圏の高い荷に回してしまう）。
+    - 売り切れた圏: 買えた量。
+    - 全部を出して買えた圏: 買えた量 ＋ 売れ残り（分けなくてよい）。
+    - 分けて出した分が買えた圏: 出した量。split_import が毎ターン PROBE だけ多めに出すので、詰まりが
+      解ければ 1 割ずつ元の圏へ戻る（一度に全部を戻すと、また詰まって行ったり来たりする）。"""
+    if fill is None:
+        return left
+    if fill.got < min(fill.flow, fill.room) * (1 - PROBE):
+        return fill.got
+    if fill.room < fill.asked and fill.got >= fill.room * (1 - PROBE):
+        return max(fill.asked, fill.got + left) if alone else fill.asked
+    if left <= 0:
+        return fill.got
+    return fill.got + left if alone else fill.asked
+
+
+def split_import(item: dict[str, Any], want: int, lot: int = 1) -> dict[int, int]:
+    """輸入の注文 want を、買う圏に分ける（FX-108）: 圏 → 量。分ける圏（SOURCES）がなければ全部を
+    item["bm"] に出す。
+
+    よい圏から順に「買えそうな量 ＋ want × PROBE」まで出し、残りを次の圏へ出す。どの圏にも収まらない
+    分は 1 つ目の圏に足す（品不足が売り手に伝わるように。圏が 1 つのときと同じ）。圏ごとの量は、圏の
+    市場の荷の刻み lot（lots.shipment。1 つずつ数える財）の倍にそろえ、端は 1 つ目の圏に足す。
+    様子見の分が lot に届かない小さな注文は分けない（様子見を出せないターンに詰まりを忘れて、2 つの
+    圏の間を行ったり来たりするため）。"""
+    rows = item.get(SOURCES)
+    step = round_money(want * PROBE)
+    if not rows or step < lot:
+        return {item["bm"]: want}
+    out: dict[int, int] = {}
+    left = want
+    for bloc, likely in rows:
+        take = lots.floor(min(left, likely + step), lot)
+        if take > 0:
+            out[bloc] = take
+            left -= take
+    if left > 0:
+        out[rows[0][0]] = out.get(rows[0][0], 0) + left
+    return out
 
 
 def share_by_rank(
