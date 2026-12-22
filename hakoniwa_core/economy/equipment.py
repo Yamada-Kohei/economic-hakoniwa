@@ -244,6 +244,20 @@ def worthwhile(
     return profit * YEAR >= yearly_cost(defs, config, f, prices)
 
 
+def earned_share(
+    defs: Defs, config: GameConfig, f: Facility, profit: int, prices: Mapping[str, int]
+) -> float:
+    """設備を直して持ち続ける年の費用（yearly_cost）のうち、全力の変動費の利益 profit の 1 年分で
+    賄える割合（0〜1）。設備の値打ちは、買い替える値段と、それが稼ぐ分の小さいほうなので、買い替える
+    値段にこの割合を掛けた物が今の値打ちになる。直す採算の合う施設（worthwhile）と国営は 1。"""
+    if f.owner == OWNER_STATE:
+        return 1.0
+    earned, cost = profit * YEAR, yearly_cost(defs, config, f, prices)
+    if earned <= 0:
+        return 0.0
+    return 1.0 if earned >= cost else earned / cost
+
+
 def install(defs: Defs, f: Facility, good: str, qty: int, cost: int) -> None:
     """直す資材 qty を設備に入れ、代金 cost を設備の額に足す。"""
     if qty <= 0:

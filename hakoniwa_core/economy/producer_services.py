@@ -6,8 +6,9 @@
 運賃もかかりません。買わなくても施設は今までどおり動き、買えばその使い道の分だけ費用が減ります。
 
 料金は競りでなく定価です（list_price）。1 人月の費用（ほとんどが人件費。economy/prices.py の
-subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。売り手のいない島の値段は、
-今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。
+subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。費用は島の事業所の平均で、
+どの事業所も同じ料金で売り（going_rate）、仕事が足りない月は、出した人月の割合で分け合います。売り手の
+いない島の値段は、今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。
 
 使い道（1 つ目）は設備の保守です。施設の設備が 1 か月に傷む分（economy/equipment.py。今の残りに
 比例する）のうち、専門の会社の点検・予定の部品交換・診断で防げる分を減らします。
@@ -17,7 +18,10 @@ subsidized_floor）に、諸経費と利益（producer_services.markup）を上�
 - 効き目: 全部の手間を買うと、傷みが upkeep.saving の割合だけ減ります。効き目を upkeep.steps の数の
   段に等分し、段ごとの手間はその比です（後の段ほど手間がかかる。点検と給油 → 予定の交換 → 診断）。
 - 払える値段: 段ごとに、浮く直し代（減る傷み × 直近の値段の平均 × 浮く割合 repair_share）÷ その段の
-  手間。料金がこれより高い段は頼みません。
+  手間。料金がこれより高い段は頼みません。直す採算の合わない民営の施設は、稼ぎで賄える割合
+  （equipment.earned_share）まで、設備の値打ちを割り引きます。
+- 払うお金: 国の施設の分は公共事業費、民営は仕入れの注文の後に残った預金から。民営の料金は毎月の
+  経費なので、次の支払いの見込み（economy/start.py の next_payments）にも入れます（next_fee）。
 - 足りない月に回す順（rank）: 計画経済の重点産業 → 手間の少ない段 → 施設の優先順位。人月も、国の公共
   事業費も、この順に回します。
 """
@@ -30,13 +34,14 @@ from dataclasses import replace
 from typing import Any
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import equipment, productivity
 from hakoniwa_core.economy.prices import subsidized_floor
-from hakoniwa_core.state import ACCOUNTING_SELF, Facility, IslandState
-from hakoniwa_core.units import QUANTITY_SCALE, round_money
+from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility, IslandState
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
 
 # island.scratch: 施設の番号 → このターンの保守。need（全部の手間）・asked（料金に見合う段の手間）・
 # unpaid（事業所に空きはあったのに、お金が足りず頼めなかった手間）・hours（買えた手間）・paid
@@ -74,9 +79,27 @@ def is_office(config: GameConfig, kind: str) -> bool:
 # --- 定価 -------------------------------------------------------------------------
 
 
-def list_price(config: GameConfig, cost: int) -> int:
+def list_price(config: GameConfig, cost: float) -> int:
     """定価（1 人月）: 1 人月の費用 cost ×（1 ＋ 諸経費と利益の上乗せ）。"""
     return max(1, round_money(cost * (1 + settings(config)["markup"])))
+
+
+def going_rate(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> int | None:
+    """島の料金: 人月を売りに出す事業所の 1 人月の費用を、出す量で平均した定価。どの事業所もこの
+    値段で売る。出す事業所がなければ None。
+
+    事業所ごとの費用に上乗せした値段を付けると、板寄せは安い順に売るので、賃金が 1% 高いだけの
+    事業所が、仕事の減った分をみなかぶって倒れる。2 割の上乗せは、客が少しの値段の差では会社を
+    替えない商売だから成り立つので、値段は相場にそろえ、費用の差は事業所の利益に出す。"""
+    good, prices = settings(config)["good"], island.economy.prices
+    hours = cost = 0
+    for f in island.facilities:
+        if not is_office(config, f.kind) or not f.built or f.ext.get("occupied"):
+            continue
+        qty, wage = stock.total(f.stock, good), f.economy.get("wage", 0)
+        hours += qty
+        cost += qty * subsidized_floor(island, defs, config, f, good, prices, wage, 0, turn)
+    return list_price(config, cost / hours) if hours > 0 else None
 
 
 def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility, turn: int) -> int:
@@ -166,9 +189,11 @@ def upkeep_steps(
     f: Facility,
     base: Mapping[str, int],
     prices: Mapping[str, int],
+    earned: float = 1.0,
 ) -> list[tuple[int, int]]:
     """施設 f の保守の段ごとの（手間（1000 分の 1 人月）, 払える一番高い値段）。手間の少ない段から。
-    base は初めの値段（手間の物差し）、prices は設備の資材の直近の値段（浮く直し代）。"""
+    base は初めの値段（手間の物差し）、prices は設備の資材の直近の値段（浮く直し代）、earned は
+    設備の値打ちのうち稼ぎで賄える割合（equipment.earned_share）。"""
     rules = settings(config)["upkeep"]
     worn = {
         g: q * equipment.wear_rate(config, g) / YEAR
@@ -177,7 +202,8 @@ def upkeep_steps(
     }
     size = sum(base.get(g, 0) * q for g, q in worn.items()) / QUANTITY_SCALE
     worth = (
-        sum(prices.get(g, 0) * q * repair_share(defs, config, f, g) for g, q in worn.items())
+        earned
+        * sum(prices.get(g, 0) * q * repair_share(defs, config, f, g) for g, q in worn.items())
         / QUANTITY_SCALE
     )
     hours = rules["hours"] * size / config.get("labor.initial_wage")
@@ -212,6 +238,16 @@ def note_unpaid(island: IslandState, f: Facility, qty: int) -> None:
     island.scratch[BOUGHT][f.id]["unpaid"] += qty
 
 
+def next_fee(island: IslandState, config: GameConfig, f: Facility) -> int:
+    """民営の施設が次のターンに払う保守の料金の見込み: 前のターンに買った手間と、お金が足りず
+    頼めなかった手間の料金（今の値段で）。国の施設の分は国が払うので 0。"""
+    note = f.economy.get(UPKEEP)
+    if note is None or f.owner != OWNER_PRIVATE or not enabled(config):
+        return 0
+    price = island.economy.prices.get(settings(config)["good"], 0)
+    return money_of(price, note["hours"] + note["unpaid"])
+
+
 def record(island: IslandState, f: Facility, qty: int, amount: int) -> None:
     """施設 f が保守を qty 買い、amount 払った。"""
     entry = island.scratch[BOUGHT][f.id]
@@ -239,8 +275,8 @@ def close_turn(island: IslandState, config: GameConfig, worn: int, spared: int) 
 
 
 def note_result(island: IslandState, f: Facility, share: float, spared: int) -> None:
-    """このターンの保守の結果を施設に残す。保守を見なかった施設（止まっている・直す採算が合わない・
-    切り替えが切）からは消す。"""
+    """このターンの保守の結果を施設に残す。保守を見なかった施設（止まっている・切り替えが切）からは
+    消す。"""
     entry = island.scratch.get(BOUGHT, {}).get(f.id)
     if entry is None:
         f.economy.pop(UPKEEP, None)

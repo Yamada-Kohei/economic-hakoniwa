@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 16:51+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-22 17:46+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1950
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -2730,7 +2730,7 @@ msgstr "Amount used this turn"
 msgid "このターンに国の倉庫の売り買いの命令があったので休みました"
 msgstr "Paused because there was a state warehouse buy or sell order this turn"
 
-#: server/web/producer_services.py:139
+#: server/web/producer_services.py:136
 msgid "このターンは売りに出した手間がありません。"
 msgstr "No person-months were offered for sale this turn."
 
@@ -3944,7 +3944,7 @@ msgstr "Service sales (per turn)"
 msgid "サービスの販売量（1ターン）"
 msgstr "Service sales volume (per turn)"
 
-#: server/web/producer_services.py:98
+#: server/web/producer_services.py:96
 msgid "サービス事業所の人月が足りない（{hours}）"
 msgstr "the business services offices were short of person-months ({hours})"
 
@@ -6897,7 +6897,7 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
 
-#: server/web/producer_services.py:96
+#: server/web/producer_services.py:94
 msgid "公共事業費が足りない（{hours}）"
 msgstr "public works funds were short ({hours})"
 
@@ -9463,8 +9463,8 @@ msgid "国営の施設のお金は施設ごとで、民営企業のように自�
 msgstr "State facility money is per facility and is not pooled automatically like a private firm. The accounting form is either \"direct treasury control\", where sales and costs both go into the treasury, or \"independent accounting\", moving with its own deposits (the two below)."
 
 #: server/templates/web/help.html:1784
-msgid "国営の施設の分は、インフラの維持の後に「公共事業費」から払います。民営の施設は、次のターンの支払いに要る分を残して自分のお金で払います。"
-msgstr "For state facilities it is paid from public works funds, after infrastructure upkeep. Private facilities pay with their own money, keeping back what the next turn's payments need."
+msgid "国営の施設の分は、インフラの維持の後に「公共事業費」から払います。民営の施設は、原料と同じ毎月の経費として自分のお金で払います。"
+msgstr "For state facilities it is paid from public works funds, after infrastructure upkeep. Private facilities pay with their own money, as a monthly running cost like raw materials."
 
 #: server/templates/web/help.html:1760
 msgid "国営の施設の直し"
@@ -10390,7 +10390,7 @@ msgstr "Only up to the foreign currency held can be sold. If the underlying defi
 msgid "売れ残った企業向けサービス（1ターン）"
 msgstr "Unsold Business Services (1 turn)"
 
-#: server/web/producer_services.py:61
+#: server/web/producer_services.py:59
 msgid "売れ残った手間は {unused}です。"
 msgstr " {unused} went unsold."
 
@@ -11635,7 +11635,7 @@ msgstr "Mining resources not on the island (excluding uranium ore) can be search
 msgid "島にない鉱業資源（ウラン鉱石を除く）は、国が探鉱で探せます。一度に探せるのは1つだけです。"
 msgstr "Mining resources not on the island (excluding uranium ore) can be searched for by the state with prospecting. Only one can be searched for at a time."
 
-#: server/web/producer_services.py:100
+#: server/web/producer_services.py:98
 msgid "島にサービス事業所がない（{hours}）"
 msgstr "the island has no business services office ({hours})"
 
@@ -13110,7 +13110,7 @@ msgstr "Move"
 msgid "手に入れたときの値打ち"
 msgstr "Value When Acquired"
 
-#: server/web/producer_services.py:94
+#: server/web/producer_services.py:92
 msgid "手元のお金が足りない（{hours}）"
 msgstr "the facility was short of money ({hours})"
 
@@ -14227,17 +14227,13 @@ msgstr "A tile where the enemy has been driven out and only your own units remai
 msgid "文の説明は"
 msgstr "The text explanation is"
 
-#: server/web/producer_services.py:140
+#: server/web/producer_services.py:137
 msgid "料金は 1 {unit} {price}。売りに出した {offered}のうち {sold}が売れました。"
 msgstr "The fee is {price} per {unit}. Of the {offered} offered, {sold} sold."
 
-#: server/web/producer_services.py:143
-msgid "料金は 1 {unit} {price}（この事業所の定価は {own}）。売りに出した {offered}のうち {sold}が売れました。"
-msgstr "The fee is {price} per {unit} (this office's list price is {own}). Of the {offered} offered, {sold} sold."
-
 #: server/templates/web/help.html:1783
-msgid "料金は競りではなく定価で、1 人月の費用（ほとんどが賃金）に %(markup)s%% を足した値段です。賃金が上がると料金も上がります。"
-msgstr "The fee is a list price, not an auction price: the cost of 1 person-month (mostly wages) plus %(markup)s%%. When wages rise, the fee rises too."
+msgid "料金は競りではなく定価で、1 人月の費用（ほとんどが賃金。島の事業所の平均）に %(markup)s%% を足した値段です。どの事業所も同じ料金で、賃金が上がると料金も上がります。"
+msgstr "The fee is a list price, not an auction price: the cost of 1 person-month (mostly wages, averaged over the island's offices) plus %(markup)s%%. Every office charges the same fee, and when wages rise, the fee rises too."
 
 #: server/country/flag_maker.py:35
 msgid "斜めの二色"
@@ -16411,10 +16407,6 @@ msgstr "Orders are placed in tiers of multipliers against the usual price. If th
 msgid "注文は買い値の平均の倍率の段で出し、一番上の段より高いときは買わずに残します。売りに出ていないときは、買いたい量だけが記録され、作り手や商社の参入の合図になります。"
 msgstr "Orders are placed in tiers of multipliers of the usual price, and if higher than the top tier, it does not buy and leaves it. If not offered for sale, only the desired amount is recorded, signaling entry by producers and trading companies."
 
-#: server/web/producer_services.py:104
-msgid "浮く直し代より料金が高い（{hours}）"
-msgstr "the fee is higher than the repair cost it would save ({hours})"
-
 #: server/templates/web/found.html:25
 msgid "海に戻す"
 msgstr "Return to the sea"
@@ -16562,6 +16554,10 @@ msgstr "A Mixed Economy can set a price cap and floor for each good."
 #: server/templates/web/help.html:1572
 msgid "清算は、融資のすべてを額面の7割で健全な銀行に売ったとして損失を数え、同じように移します。安く買えた分は、買った銀行の得になります。"
 msgstr "Liquidation counts losses as if all loans were sold to a sound bank at 70% of face value, and transfers them in the same way. The discount gained becomes the buying bank's profit."
+
+#: server/web/producer_services.py:102
+msgid "減る傷みの値打ちより料金が高い（{hours}）"
+msgstr "the fee is higher than the value of the wear it would prevent ({hours})"
 
 #: server/web/display.py:1054
 msgid "減価償却"
@@ -20157,11 +20153,11 @@ msgstr "Not Needed"
 msgid "要る外貨（1ターン）"
 msgstr "Foreign Currency Needed (1 Turn)"
 
-#: server/web/producer_services.py:81
+#: server/web/producer_services.py:79
 msgid "要る手間 {need}のうち {hours}を {paid} で買い、設備の傷みを {pct}% 減らしました（防いだ分 {spared}）。"
 msgstr "Bought {hours} of the {need} needed for {paid}, cutting equipment wear by {pct}% ({spared} of wear avoided)."
 
-#: server/web/producer_services.py:92
+#: server/web/producer_services.py:90
 msgid "要る手間 {need}を買っていません。"
 msgstr "Bought none of the {need} needed."
 
@@ -20575,11 +20571,11 @@ msgstr "Wear Avoided by Equipment Maintenance (value in 1 turn)"
 msgid "設備の保守（企業向けサービス）"
 msgstr "Equipment Maintenance (Business Services)"
 
-#: server/web/producer_services.py:59
+#: server/web/producer_services.py:57
 msgid "設備の保守（企業向けサービス）: このターンはどの施設も買っていません。"
 msgstr "Equipment maintenance (Business Services): no facility bought any this turn."
 
-#: server/web/producer_services.py:54
+#: server/web/producer_services.py:52
 msgid "設備の保守（企業向けサービス）: 国全体で {hours}を {paid} で買い、設備の傷みを {pct}% 減らしました（防いだ分 {spared}）。"
 msgstr "Equipment maintenance (Business Services): country-wide, {hours} were bought for {paid}, cutting equipment wear by {pct}% ({spared} of wear avoided)."
 
@@ -21152,7 +21148,7 @@ msgstr "Quantity That Could Not Be Bought"
 msgid "買った代金は島の外から入り、貿易収支では輸出に数えます。"
 msgstr "Payment for purchases comes in from outside the island and counts as exports in the trade balance."
 
-#: server/web/producer_services.py:111
+#: server/web/producer_services.py:109
 msgid "買わなかったわけ: {reasons}。"
 msgstr " Reasons for the rest: {reasons}."
 
@@ -24042,8 +24038,8 @@ msgid "預金金利（銀行の平均）"
 msgstr "Deposit interest rate (bank average)"
 
 #: server/templates/web/help.html:1782
-msgid "頼むのは、傷みが減って浮く直し代が料金より高い分だけです。手間の少ない点検から順に頼みます。"
-msgstr "Facilities order only the part where the repair cost saved by the reduced wear is higher than the fee, starting with inspections, which take the least work."
+msgid "頼むのは、傷みが減って浮く直し代が料金より高い分だけです。手間の少ない点検から順に頼みます。民営の施設は、もうけが直す費用に届かなくなると、手間の多い分からやめていきます。"
+msgstr "Facilities order only the part where the repair cost saved by the reduced wear is higher than the fee, starting with inspections, which take the least work. When a private facility's earnings no longer cover its repairs, it drops the parts that take the most work first."
 
 #: server/templates/web/help.html:2754
 msgid "題名と本文は「検索」で過去ログも含めて探せます。"

@@ -2,8 +2,7 @@
 
 地図のマスの窓・施設のページ・JSON API・MCP の道具が、ここで作る同じ数と文を出す。計算はせず、
 市場の段と決算の段が施設に残した数（hakoniwa_core/economy/producer_services.py の UPKEEP と、
-売れ行き sales・定価 ask）だけを読む。切り替え producer_services.enabled が切の世界では何も
-出さない。
+売れ行き sales）だけを読む。切り替え producer_services.enabled が切の世界では何も出さない。
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ from typing import Any
 from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import producer_services as core
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import quantity_text
@@ -101,7 +99,7 @@ def _upkeep(island: IslandState, f: Facility, note: dict[str, int], currency: st
     reasons = [
         reason.format(hours=_hours(qty))
         for qty, reason in (
-            (need - asked, gettext("浮く直し代より料金が高い（{hours}）")),
+            (need - asked, gettext("減る傷みの値打ちより料金が高い（{hours}）")),
             (unpaid, broke),
             (asked - unpaid - hours, missing),
         )
@@ -123,12 +121,11 @@ def _upkeep(island: IslandState, f: Facility, note: dict[str, int], currency: st
 
 
 def _office(island: IslandState, f: Facility, currency: str) -> dict[str, Any]:
-    """事業所の直近のターンの料金（1 人月。市場の値段）と、売りに出した手間・売れた手間（人月）。
-    この事業所の定価が市場の値段と違うときだけ、list_price も出す（公定価格の島では出さない）。"""
+    """事業所の直近のターンの料金（1 人月。島のどの事業所も同じ）と、売りに出した手間・売れた手間
+    （人月）。"""
     good = _good()
     offered, sold = (f.economy.get("sales", {}).get(good) or [0, 0])[:2]
     price = island.economy.prices.get(good, 0)
-    own = 0 if good in planning.official(island) else f.economy.get("ask", {}).get(good, 0)
     out = {
         "price": display.price_text(good, price, currency),
         "offered": display.amount(offered, good),
@@ -138,16 +135,9 @@ def _office(island: IslandState, f: Facility, currency: str) -> dict[str, Any]:
     if offered <= 0:
         return {**out, "text": gettext("このターンは売りに出した手間がありません。")}
     text = gettext("料金は 1 {unit} {price}。売りに出した {offered}のうち {sold}が売れました。")
-    if own and own != price:
-        out["list_price"] = display.price_text(good, own, currency)
-        text = gettext(
-            "料金は 1 {unit} {price}（この事業所の定価は {own}）。"
-            "売りに出した {offered}のうち {sold}が売れました。"
-        )
     out["text"] = text.format(
         unit=_unit(),
         price=out["price"],
-        own=out.get("list_price"),
         offered=_hours(offered),
         sold=_hours(sold),
     )

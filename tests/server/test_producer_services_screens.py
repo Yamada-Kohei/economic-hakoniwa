@@ -19,7 +19,6 @@ from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
 
-from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import producer_services as ps
 from hakoniwa_core.founding import found_island
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, IslandState
@@ -134,7 +133,8 @@ def test_owners_read_the_same_text_everywhere_and_others_do_not(switched_on):
     _, token = keys.issue(island.owner, "upkeep-test")
     agent = _keyed(token)
     bought = "要る手間 100 人月のうち 40 人月を ¤68,000 で買い、設備の傷みを 9.0% 減らしました"
-    why = "買わなかったわけ: 浮く直し代より料金が高い（40 人月）・{}（5 人月）・{}（15 人月）。"
+    dear = "減る傷みの値打ちより料金が高い（40 人月）"
+    why = f"買わなかったわけ: {dear}・{{}}（5 人月）・{{}}（15 人月）。"
     short = "サービス事業所の人月が足りない"
     texts = {
         public.number: ("upkeep", why.format("公共事業費が足りない", short)),
@@ -163,7 +163,7 @@ def test_owners_read_the_same_text_everywhere_and_others_do_not(switched_on):
 
 
 def test_reasons_when_nothing_was_bought(switched_on):
-    """事業所のない島と、浮く直し代より料金の高い施設。見せる桁で 0 になる端数は書かない。"""
+    """事業所のない島の施設。見せる桁で 0 になる端数は書かない。"""
     island, public, _, office = _island("planned", "no-office")
     f = facility_from_row(public)
     f.economy[ps.UPKEEP] = {**NOTE, "asked": 99_999, "unpaid": 0, "hours": 0, "paid": 0, "share": 0}
@@ -177,16 +177,9 @@ def test_reasons_when_nothing_was_bought(switched_on):
     assert producer_services.facility_info(state, f, "¤") == {}
 
 
-def test_an_office_shows_its_own_list_price_only_when_it_differs(switched_on):
-    island, _, _, office = _island("market", "list-price")
+def test_an_office_that_offered_nothing_says_so(switched_on):
+    island, _, _, office = _island("market", "nothing-offered")
     state, f = _state(island), facility_from_row(office)
-    f.economy["ask"][GOOD] = 1_800
-    info = producer_services.facility_info(state, f, "¤")["office"]
-    assert info["list_price"] == "¤1,800"
-    assert info["text"].startswith("料金は 1 人月 ¤1,700（この事業所の定価は ¤1,800）。")
-    # 公定価格の島では、定価は使わない
-    state.ext[planning.KEY] = {"prices": {GOOD: 1_700}}
-    assert "list_price" not in producer_services.facility_info(state, f, "¤")["office"]
     f.economy["sales"] = {}
     text = producer_services.facility_info(state, f, "¤")["office"]["text"]
     assert text == "このターンは売りに出した手間がありません。"

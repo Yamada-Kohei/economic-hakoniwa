@@ -2670,9 +2670,10 @@ class Market(IslandStage):
         island: IslandState, ctx: StageContext, price: int
     ) -> list[tuple[int, Facility, int, int]]:
         """設備の保守（設計書 17 PS-07〜PS-09）を頼みたい（順, 施設, 手間, 払える値段）を、順の
-        大きいものから。料金 price で引き合う段だけ。民営は、設備を直して使い続ける採算の合う
-        施設だけ（国営は採算を比べない。直しと同じ _repairs）。暴動・災害・占領で止まっている施設
-        には出向けないので頼まない。施設ごとの全部の手間を scratch に残す。"""
+        大きいものから。料金 price で引き合う段だけ。直して使い続ける採算の合わない民営の施設は、
+        稼ぎで賄える割合まで設備の値打ちを割り引く（国営は採算を比べない。直しと同じ _repairs）。
+        暴動・災害・占領で止まっている施設には出向けないので頼まない。施設ごとの全部の手間を
+        scratch に残す。"""
         # firms は market を読むので、ここで読み込む
         from hakoniwa_core.modules.firms import average_prices
 
@@ -2692,12 +2693,12 @@ class Market(IslandStage):
             ):
                 continue
             producer_services.note_level(config, f)
+            earned = 1.0
             if f.owner == OWNER_PRIVATE:
                 wage = f.economy.get("wage", 0)
                 profit = variable_profit(defs, config, f, prices, wage, rates.get(f.id, 0))
-                if not equipment.worthwhile(defs, config, f, profit, prices):
-                    continue
-            steps = producer_services.upkeep_steps(defs, config, f, base, prices)
+                earned = equipment.earned_share(defs, config, f, profit, prices)
+            steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
             table[f.id] = {
                 "need": sum(qty for qty, _ in steps),
                 "asked": sum(qty for qty, limit in steps if limit >= price),
@@ -2724,7 +2725,8 @@ class Market(IslandStage):
     ) -> None:
         """設備の保守（設計書 17）の注文。出ている定価より高くは払わない。人月もお金も、足りなければ
         順（producer_services.rank）の大きい注文から回す。国の施設の分は公共事業費から（インフラの
-        維持の後、設備の直しの前）、民営は次の支払いの分を残した施設の預金と企業の預金から。"""
+        維持の後、設備の直しの前）、民営は施設の預金と企業の預金から（毎月の経費なので、原料と同じく
+        次の支払いの分は残さない。次の支払いの見込みに料金も入れてある）。"""
         defs, config = ctx.defs, ctx.config
         good = producer_services.good_of(config)
         if good is None:
@@ -2770,11 +2772,10 @@ class Market(IslandStage):
             if f.owner != OWNER_PRIVATE:
                 continue
             payer = payer_of(defs, config, f)
-            keep = next_payments(island, defs, config, f)
             room_left = self._room(island, offered, claimed, payer, good, want)
-            need = gross_cost(limit, room_left, 0, 0) + keep
+            need = gross_cost(limit, room_left, 0, 0)
             companies.draw(island, f, need - funds.available(island, payer))
-            qty = min(room_left, qty_for(max(0, funds.available(island, payer) - keep), limit))
+            qty = min(room_left, qty_for(funds.available(island, payer), limit))
             producer_services.note_unpaid(island, f, room_left - qty)
             if qty > 0:
                 place(order, f, payer, qty, limit)
@@ -2995,6 +2996,9 @@ class Market(IslandStage):
         match_state = config.get("market").get("state_bid_match", False)
         shelf = retail.good_of(config)
         onsite = producer_services.good_of(config)
+        going = (
+            None if onsite is None else producer_services.going_rate(island, defs, config, ctx.turn)
+        )
         stall = self._direct_unit(island, config)
         # 島が輸入している原料（W-331。market.import_input_stock が入のときだけ多めに持つ）
         imported_inputs = (
@@ -3079,13 +3083,12 @@ class Market(IslandStage):
                         limit = max(limit, floors[good])
                     self._add(books_by_good, good, "sell", Order(total, limit), regular_seller)
                     continue
-                if good == onsite and good not in official:
-                    # 企業向けサービスの定価（設計書 17 PS-06）: 費用に諸経費と利益を上乗せした値段
-                    # （店の付け値 MK-42 と同じ形）。混合経済の値段の上限と下限はその後に効かせる
-                    posted = producer_services.list_price(config, floor)
-                    f.economy.setdefault("ask", {})[good] = posted
+                if good == onsite and going is not None and good not in official:
+                    # 企業向けサービスの定価（設計書 17 PS-06）: 島の事業所の平均の費用に諸経費と
+                    # 利益を上乗せした値段。混合経済の値段の上限と下限はその後に効かせる
+                    f.economy.setdefault("ask", {})[good] = going
                     _, high = auction.band(prices.get(good, 1), width, caps.get(good))
-                    limit = floored_limit(posted, variable, rate, high)
+                    limit = floored_limit(going, variable, rate, high)
                     if floors.get(good):
                         limit = max(limit, floors[good])
                     self._add(books_by_good, good, "sell", Order(total, limit), regular_seller)
