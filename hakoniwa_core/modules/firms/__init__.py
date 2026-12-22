@@ -1806,6 +1806,7 @@ class EntryExit(IslandStage):
         on_sale: set[str] = set()
         rates: dict[int, int] = {}
         room: dict[str, int] = {}
+        shortages = island.economy.finance.get("shortages", {})
         for f in sorted(island.facilities, key=lambda x: x.id):
             steps = fac.grade_steps(defs, f.kind)
             if (
@@ -1833,8 +1834,11 @@ class EntryExit(IslandStage):
             upper = fac.regrade(defs, f.kind, f.recipe, grade + 1)
             if set(step["materials"]) - supplied - on_sale:
                 continue  # 機械や用水路の資材が島で作られておらず、売りに出てもいない
-            if set(defs.facilities[f.kind]["recipes"][upper]["inputs"]) - supplied:
+            above = defs.facilities[f.kind]["recipes"][upper]
+            if set(above["inputs"]) - supplied:
                 continue  # 燃料や化学品が島で手に入らない
+            if settings["grade_checks"] and self._inputs_short(above, shortages, settings):
+                continue  # 燃料や化学品が品切れ続き（参入と同じ見方。FM-92）
             rate = rates.get(f.id, 0)
             estimate, after = self._grade_return(island, ctx, f, upper, step, prices, rate, room)
             if estimate <= threshold:
@@ -1881,7 +1885,8 @@ class EntryExit(IslandStage):
         """段階を上げたときの年のもうけ率: (増える変動費の利益の1年分 − 足す資材の傷みの1年分) ÷
         工事の費用と、上げた後の変動費の利益（銀行の審査に使う）。上げた後の農場は、機械が新品で、
         畑がみな上の段階の同じ作物の作り方で動く。room（財ごとの市場の余地。_market_room）を渡すと、
-        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。"""
+        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。firms.grade_checks が
+        入なら、もうけ率は法人税を引いた後（FM-92）。"""
         defs, config = ctx.defs, ctx.config
         wage = f.economy.get("wage", island.economy.average_wage)
         now = variable_profit(defs, config, f, prices, wage, rate)
@@ -1900,7 +1905,12 @@ class EntryExit(IslandStage):
         cost = self._grade_cost(defs, f, step, prices, wage)
         if cost <= 0:
             return (float("inf") if gain > 0 else 0.0), later
-        return (gain * YEAR - worn) / cost, later
+        keep = 1.0
+        if config.get(
+            "firms.grade_checks"
+        ):  # 参入の見込み（entry_return）と同じく税引き後（FM-92）
+            keep -= island.policy.corporate_tax / BASIS
+        return (gain * YEAR - worn) * keep / cost, later
 
     @staticmethod
     def _graded(f: Facility, upper: str, step: dict[str, Any]) -> Facility:

@@ -158,7 +158,7 @@ def test_the_grades_follow_the_real_ratios(game):
 # --- 工事と機械（FM-50・FM-51 と同じ）---------------------------------------------------------
 
 
-def test_build_on_a_state_lumber_camp_raises_its_grade(game, world):
+def test_build_on_a_state_lumber_camp_raises_its_grade(game, world, monkeypatch):
     island, camp = _state(world, "lumber_camp")
     defs = game.defs
     before = fac.workers_of(defs, camp)
@@ -176,11 +176,41 @@ def test_build_on_a_state_lumber_camp_raises_its_grade(game, world):
     kit = equipment.kit_of(defs, camp)
     assert kit["machinery"] > 0 and kit["steel"] > 0
     assert any(e.kind == "grade_done" and e.args["facility"] == "lumber_camp" for e in island.log)
+    # 近代化は機械化と同じ資材（機械・鋼鉄）を足す。工事で払った分は今の設備に足される（ネオンの
+    # 見直し #9830。足さないと、残りが全部の 4 分の 1 と見えて、国が同じ物をもう一度買い直していた。
+    # 買い直しで隠れないよう、ここからは直さない世界で見る）
+    monkeypatch.setattr(equipment, "wants", lambda *a, **k: {})
     order(game, world, island, "build", payload)
     _finish(game, world, island, camp)
     assert fac.grade_of(camp) == 2 and camp.recipe == "default_modern"
+    new = equipment.kit_of(defs, camp)
+    assert new["machinery"] > kit["machinery"] and new["steel"] > kit["steel"]
+    have = equipment.holdings(defs, camp)
+    assert all(have[g] > new[g] * 0.95 for g in ("machinery", "steel"))
+    assert fac.machine_ratio(camp) > fac.FULL * 0.95
+    assert before * 0.12 - 1 <= fac.workers_of(defs, camp) < before * 0.17
     top = order(game, world, island, "build", payload)
     assert top.status == "failed" and top.reason.startswith("reason_grade_top")
+
+
+def test_a_grade_adds_its_materials_to_the_worn_equipment(game, world):
+    """段階の工事が済むと、足した資材の分だけ今の設備が増える。前の段階の傷みはそのまま残り、
+    書いていない資材は新品とみる（holdings と同じ）。"""
+    _, camp = _state(world, "lumber_camp")
+    defs = game.defs
+    _set_grade(game, camp, 1)
+    had = dict(equipment.kit_of(defs, camp))
+    camp.economy[equipment.EQUIPMENT] = {"wood": had["wood"], "machinery": had["machinery"] // 2}
+    _set_grade(game, camp, 2)
+    step = fac.grade_steps(defs, "lumber_camp")[1]["materials"]
+    equipment.grow(defs, camp, had)
+    have = camp.economy[equipment.EQUIPMENT]
+    assert have["machinery"] == had["machinery"] // 2 + step["machinery"]
+    assert have["steel"] == had["steel"] + step["steel"]
+    assert have["wood"] == had["wood"]
+    assert fac.machine_ratio(camp) == have["machinery"] * fac.FULL // (
+        had["machinery"] + step["machinery"]
+    )
 
 
 def test_worn_boats_and_missing_fuel_bring_the_port_back_to_hand_work(game, world):
@@ -228,7 +258,7 @@ def _hands(island, short: bool):
             f.workers = 0
 
 
-def test_autoplan_raises_the_lumber_harvester_when_hands_are_short(game, world):
+def test_autoplan_raises_the_lumber_harvester_when_hands_are_short(game, world, monkeypatch):
     island, camp = _state(world, "lumber_camp")
     _stock_up(game, island)
     for f in island.facilities:  # 農場と漁港はいちばん上の段階にして、林業場だけを見る
@@ -241,6 +271,10 @@ def test_autoplan_raises_the_lumber_harvester_when_hands_are_short(game, world):
     _hands(island, short=True)
     found = autoplan._grade_order(island, game.defs, game.config)
     assert found == ("build", {"facility": "lumber_camp", "x": camp.x, "y": camp.y})
+    # 近代化は燃料を 2 倍使うので、燃料が作られず倉庫にもない島では上げない
+    stock.take(island.warehouse, fac.FUEL, stock.total(island.warehouse, fac.FUEL))
+    monkeypatch.setattr(autoplan, "_made", lambda *a: set())
+    assert autoplan._grade_order(island, game.defs, game.config) is None
 
 
 def test_autoplan_raises_the_ranch_to_modern_only_when_food_is_short(game, world, monkeypatch):

@@ -118,6 +118,26 @@ def test_help_page_explains_farm_grades(client, world):
     assert "機械化: 働き手が手作業の34%" in page
     assert "近代化: 働き手が手作業の40%" in page
     assert "default_mechanized" not in page  # 段階の作り方は表に並べず、段階の説明にまとめる
+    assert "<dt>農場の段階</dt>" in page and "農場は、規模でなく段階で集約します。" in page
+    assert "は、近代化も人手が足りないときにします。" not in page
+
+
+def test_help_page_lists_the_grades_of_the_ranch_port_and_lumber_camp(client, world, monkeypatch):
+    """牧場・漁港・林業場の段階（W-208。FM-86）が入る世界では、手引きの段階の説明にも並び、前の段階より
+    多く使う原料も書く。"""
+    from server.web import views
+    from tests.core.test_ranch_fishery_lumber_grades import _game
+
+    shown = views._grade_help(_game(True))
+    monkeypatch.setattr(views, "_grade_help", lambda game: shown)
+    page = client.get("/help/").content.decode()
+    kinds = shown["grade_kinds"]
+    assert set(kinds.split("・")) == {"農場", "牧場", "漁港", "林業場"}
+    assert f"<dt>{kinds}の段階</dt>" in page
+    assert "林業場 近代化: 働き手が手作業の12%" in page
+    assert "石油燃料は、前の段階の2倍使います。" in page
+    assert "穀物は、前の段階の1.05倍使います。" in page
+    assert "林業場は、近代化も人手が足りないときにします。" in page
 
 
 # --- 条約の中・備蓄・積み込みの単位（W-182） ---

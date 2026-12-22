@@ -1162,23 +1162,23 @@
         <li>{% translate "新しく入る会社が空いたマスを見つけられないときも、新しく建てる代わりに、同じ種類の民営の施設を建て増します。" %}</li>
       </ul>
     </dd>
-    <dt>{% translate "農場の段階" %}</dt>
+    <dt>{% blocktranslate with kinds=grade_kinds %}{{ kinds }}の段階{% endblocktranslate %}</dt>
     <dd>
       <ul>
-        <li>{% translate "農場は規模でなく段階で集約します。" %}</li>
-        <li>{% translate "農場のマスに農場を建てる命令は、次の段階への工事になります。工事の間も農場は今の段階のまま動きます。" %}</li>
-        <li>{% translate "段階の作り方を選んで新しく農場を建てると、初めからその段階で建ちます。その代わり、その段階までの工事の工期と資材が、建てる分に足されます。" %}</li>
+        <li>{% blocktranslate with kinds=grade_kinds %}{{ kinds }}は、規模でなく段階で集約します。{% endblocktranslate %}</li>
+        <li>{% translate "段階のある施設のマスに同じ施設を建てる命令は、次の段階への工事になります。工事の間も、施設は今の段階のまま動きます。" %}</li>
+        <li>{% translate "段階の作り方を選んで新しく建てると、初めからその段階で建ちます。その代わり、その段階までの工事の工期と資材が、建てる分に足されます。" %}</li>
       </ul>
       {% translate "農場の段階" as fig_title %}{% translate "農場は手作業から機械化、近代化へ、工事で上がります。手作業は働き手が多く、収穫は少なめで、機械も肥料もありません。機械化は働き手が大きく減り、収穫が少し増え、石油燃料を毎月使い、機械は傷みます。近代化は用水路を引き、肥料（化学品）をたくさん使って、収穫が大きく増えます。標準の計画の国は、人手が足りないとき機械化し、食料が足りず新しい平地もないとき近代化します。" as fig_text %}
       {% include "web/help_figure.html" with src="img/help/farm-grades.svg" width=480 height=388 title=fig_title text=fig_text %}
       <ul>
         {% for g in grades %}
-        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分の畑は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}</li>
+        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
         {% endfor %}
       </ul>
       <ul>
         <li>{% translate "段階が上がると、要らなくなった働き手は仕事のない人の層へ移ります。" %}</li>
-        <li>{% translate "燃料が足りない月は、足りない分の畑が手作業で動きます。燃料を全部切らした農場も、燃料に払える値段は機械で動くとみて出すので、燃料の値段が見合えば買い直して機械に戻ります（肥料ありの畑の肥料も同じです）。" %}</li>
+        <li>{% translate "燃料が足りない月は、足りない分が手作業で動きます。燃料を全部切らした施設も、燃料に払える値段は機械で動くとみて出すので、燃料の値段が見合えば買い直して機械に戻ります（肥料ありの畑の肥料も同じです）。" %}</li>
         <li>{% translate "日本の米は1950年から2000年に約1.7倍、インドの小麦は1960年から2000年に約3倍の収穫になり、手作業・肥料なしから見て全部でおよそ2倍にしています。" %}</li>
       </ul>
     </dd>
@@ -1186,7 +1186,8 @@
     <dd>
       <ul>
         <li>{% translate "標準の計画の国は、人手が足りないときに機械化し、機械化のあと食料が足りず新しい農場の平地もないときに近代化します。" %}</li>
-        <li>{% translate "民営の農場は、浮く賃金と増える収穫が工事費に見合い、銀行の審査が通れば自分で段階を上げます。" %}</li>
+        {% if grade_hands %}<li>{% blocktranslate with kinds=grade_hands %}{{ kinds }}は、近代化も人手が足りないときにします。{% endblocktranslate %}</li>{% endif %}
+        <li>{% translate "民営の施設は、浮く賃金と増える産出が工事費に見合い、銀行の審査が通れば自分で段階を上げます。" %}</li>
       </ul>
     </dd>
     <dt>{% translate "建て増しの命令の出し方" %}</dt>

@@ -272,6 +272,58 @@ def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
     assert seen == [12_345]
 
 
+def test_grade_checks_look_at_the_return_after_tax_and_at_short_inputs(monkeypatch):
+    """段階を上げる工事の採算の確かめ（FM-92。firms.grade_checks）: 入なら、もうけ率は法人税を引いた
+    後で見て、上の段階の燃料が品切れ続きの島では上げない。既定は切で、前と同じ。"""
+    from hakoniwa_core.modules.firms import EntryExit, average_prices
+    from tests.core.test_finance import context
+
+    game = load_game()
+    assert game.config.get("firms.grade_checks") is False
+    game.config.raw["firms"]["recipe_turns"] = 1
+    world = generate_world(3, 3, game.config, game.defs)
+    for _ in range(12):
+        game.engine.run_turn(world)
+    island = world.islands[1]
+    farm = next(f for f in island.facilities if f.kind == "farm" and f.owner == "private")
+    farm.ext.pop(fac.GRADE, None)
+    farm.recipe = fac.regrade(game.defs, "farm", farm.recipe, 0)
+    farm.economy.pop("entered", None)
+    ctx = context(game, world)
+    prices = average_prices(island, game.config.get("firms.price_turns"))
+    step = fac.grade_steps(game.defs, "farm")[0]
+    upper = fac.regrade(game.defs, "farm", farm.recipe, 1)
+    look = (island, ctx, farm, upper, step, prices, 0)
+    before = EntryExit()._grade_return(*look)
+    island.policy.corporate_tax = 2_000  # 20%
+    assert EntryExit()._grade_return(*look) == before
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", True)
+    after = EntryExit()._grade_return(*look)
+    assert after[0] == pytest.approx(before[0] * 0.8) and after[1] == before[1]
+
+    # 民営の農場 1 つだけを見て、工事を決めたか（_build を呼んだか）を数える
+    tried = []
+    monkeypatch.setattr(EntryExit, "_grade_return", lambda *a, **k: (float("inf"), 0))
+    monkeypatch.setattr(EntryExit, "_build", lambda *a, **k: tried.append(1) or ("no_owners", {}))
+    monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda *a: 0.1))
+    monkeypatch.setattr(
+        EntryExit, "_supplied", lambda *a: {fac.FUEL, "chemicals", *step["materials"]}
+    )
+    island.facilities = [farm]
+    fuel = game.defs.facilities["farm"]["recipes"][upper]["inputs"][fac.FUEL]
+    turns = game.config.get("firms.price_turns")
+    island.economy.finance["shortages"] = {fac.FUEL: [fuel] * turns}
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == []  # 燃料が品切れ続き
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", False)
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == [1]  # 切なら前と同じ（見ない）
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", True)
+    island.economy.finance["shortages"] = {fac.FUEL: [0] * turns}
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == [1, 1]
+
+
 def test_private_farm_stays_manual_when_wages_are_low(game):
     """賃金が安く人が余る島では、機械化のもうけ率が参入に要る利益率に届かず、上げない（FM-52）。"""
     from hakoniwa_core.modules.firms import EntryExit, average_prices

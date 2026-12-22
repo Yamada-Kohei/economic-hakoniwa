@@ -1851,8 +1851,14 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
             for g, q in step["materials"].items()
         ):
             continue
-        # 機械化は燃料が島で作られるか国の倉庫にあるときだけ（燃料のない島の機械は手作業のまま働く）
-        if grade == 0 and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
+        # 燃料を多く使う段階（機械化と、林業場の近代化）は、燃料が島で作られるか国の倉庫にある
+        # ときだけ（燃料のない島の機械は手作業のまま働く）
+        recipes = defs.facilities[f.kind]["recipes"]
+        now, later = (
+            recipes[fac.regrade(defs, f.kind, f.recipe, g)]["inputs"].get(fac.FUEL, 0)
+            for g in (grade, grade + 1)
+        )
+        if later > now and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
             continue
         return ("build", {"facility": f.kind, "x": f.x, "y": f.y})
     return None
