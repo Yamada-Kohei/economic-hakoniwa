@@ -54,6 +54,11 @@ from hakoniwa_core.units import (
 MILLI = QUANTITY_SCALE
 
 
+def contract_carriage_on(config: GameConfig) -> bool:
+    """契約の荷の船の決まり（SH-01〜SH-10。trade.contract_carriage）が入か。"""
+    return bool(config.get("trade.contract_carriage.enabled"))
+
+
 # --- 船の値段の上げ止め（FX-110） ----------------------------------------------------
 
 BID = "ship_bid"  # 海運業の economy: このターンに市場で船を買いに出した値段（上げ止めが働く島だけ）
@@ -300,18 +305,38 @@ def burn(island: IslandState, config: GameConfig, f: Facility, load: int, turns:
     return value
 
 
+def fuel_short(config: GameConfig, f: Facility) -> float:
+    """船を全部出したときの trade.fuel_turns ターン分の燃料に足りない分（船 1 隻 × 1 ターンの数。
+    足りていれば 0 以下）。"""
+    ships = fleet(f) / MILLI
+    return ships * config.get("trade.fuel_turns") - _ship_turns(config, f)
+
+
+def fuel_for(config: GameConfig, good: str, ship_turns: float) -> int:
+    """船 1 隻 × 1 ターンの数 ship_turns を、燃料 good で走る量（1000 分の 1 単位。切り上げ）。"""
+    return round_money(to_milli(config.get("trade.ship_fuel")[good]) * ship_turns + 0.999)
+
+
 def fuel_wanted(island: IslandState, config: GameConfig, f: Facility) -> dict[str, int]:
     """海運業が市場で買う燃料: 船を全部出したときの trade.fuel_turns ターン分に足りない分を、今の
     値段で一番安い燃料で。"""
-    turns = config.get("trade.fuel_turns")
-    settings = config.get("trade.ship_fuel")
-    ships = fleet(f) / MILLI
-    short = ships * turns - _ship_turns(config, f)
+    short = fuel_short(config, f)
     if short <= 0:
         return {}
     good = fuel_order(config, island.economy.prices)[0]
-    want = round_money(to_milli(settings[good]) * short + 0.999)
+    want = fuel_for(config, good, short)
     return {good: want} if want > 0 else {}
+
+
+def most_for_fuel(island: IslandState, defs: Defs, config: GameConfig) -> float:
+    """船 1 隻を 1 ターン走らせる燃料に払う一番高い額（SH-08）: 船員の賃金と合わせて、1 隻が休まず
+    運ぶ荷を外国の船（FX-88）に頼んだ時の運賃と同じになる額。それより高い燃料で走るなら、外国の船に
+    任せるほうが荷主には安い。外国の船が来ない設定では、自分の船の満船時の運賃で見る。"""
+    foreign = config.get("trade.foreign_carrier")
+    rate = foreign.get("rate") if foreign.get("enabled") else 1
+    earned = full_rate(island, defs, config) * _full_use(config) * rate
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    return earned - config.get("trade.ship_crew") * wage
 
 
 # --- 運賃と使用料 --------------------------------------------------------------------
