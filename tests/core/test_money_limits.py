@@ -7,7 +7,7 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import stats
+from hakoniwa_core.economy import export_plan, stats
 from hakoniwa_core.economy.prices import add_missing_prices, initial_prices
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.bonds import Bonds
@@ -47,21 +47,57 @@ def test_money_made_to_buy_a_currency_has_a_limit(warmed, rate):
     assert buys(depth=1_000_000, room=0) == (0, 0)
 
 
-def test_currency_lent_by_its_issuer_has_a_limit(game, warmed):
-    """通貨を発行した国の中央銀行が、融通のために 1 ターンに作るお金は MAX_NUMBER まで。"""
+def test_no_empty_buy_order_when_one_unit_costs_more_than_the_limit(warmed):
+    """1 単位も買えないほど高いレートでは、量 0 の買いを出さない（指値だけでレートが動くため）。"""
+    rate = 2 * MAX_NUMBER * BASIS
+    for steer in ("fx_intervention", "fx_peg"):
+        island = copy.deepcopy(island_of(warmed, "market"))
+        setattr(island.policy, steer, {str(CURRENCY): rate})
+        book = fxrates.Book(depth=1_000_000)
+        fxrates.intervention_orders(island, CURRENCY, book, rate, WIDTH)
+        assert book.buys == []
+
+
+def test_usual_lending_by_the_issuer_follows_the_gdp(game, warmed):
+    """ふつうの大きさの国では、融通で作って貸せる額は年の GDP の決めた割合のまま（OV-31 の限りは
+    当たらない）。"""
     world = copy.deepcopy(warmed)
     issuer, borrower = island_of(world, "market"), island_of(world, "mixed")
     borrower.economy.gdp_history = issuer.economy.gdp_history = [10**9]
-    share = game.config.get("fx.swap_issuer_share")
-    assert swap.issuer_room(world, issuer, game.config) == pytest.approx(12 * 10**9 * share)
+    room = swap.issuer_room(world, issuer, game.config)
+    assert room == pytest.approx(12 * 10**9 * game.config.get("fx.swap_issuer_share"))
+    got = swap.draw(world, game.config, borrower.id, issuer.id, 10**6)
+    assert got == 10**6
+    assert swap.issuer_room(world, issuer, game.config) == room - got
 
-    borrower.economy.gdp_history = issuer.economy.gdp_history = [10**20]
-    assert swap.issuer_room(world, issuer, game.config) == MAX_NUMBER
-    limits = swap.LendingLimits(world, game.config)
-    assert swap.available(world, game.config, borrower.id, issuer.id, limits=limits) == MAX_NUMBER
-    issuer.economy.gdp_history = []  # 発行した国に GDP の記録がまだない
-    assert swap.issuer_room(world, issuer, game.config) is None
-    assert swap.available(world, game.config, borrower.id, issuer.id) == MAX_NUMBER
+
+@pytest.mark.parametrize("gdp", [[10**20], []])  # [] は、発行した国に GDP の記録がまだない
+def test_currency_lent_by_its_issuer_has_a_limit(game, warmed, gdp):
+    """通貨を発行した国の中央銀行が、融通のために 1 ターンに作るお金は、借りる国と段（為替の段と、
+    計画経済の優先の輸入）を合わせて MAX_NUMBER まで。"""
+    world, config = copy.deepcopy(warmed), game.config
+    issuer, first, planned = (island_of(world, name) for name in ("market", "mixed", "planned"))
+    first.economy.gdp_history = planned.economy.gdp_history = [10**20]
+    issuer.economy.gdp_history = gdp
+    entity = export_plan._entities(planned, config)[0]
+    half = MAX_NUMBER // 2
+
+    def in_exchange(borrower, amount):  # 為替の段は、始めに数えた枠（limits）を使う
+        return swap.draw(world, config, borrower.id, issuer.id, amount, limits=limits)
+
+    def for_imports(amount):  # 優先の輸入は、枠を呼ぶたびに数え直す
+        return export_plan.borrow_for_imports(world, planned, config, entity, issuer.id, amount)
+
+    limits = swap.LendingLimits(world, config)
+    assert in_exchange(first, half) == half
+    assert in_exchange(planned, half // 2) == half // 2
+    assert for_imports(MAX_NUMBER) == (half - half // 2, "supply")
+    assert for_imports(MAX_NUMBER) == (0, "supply")
+    assert in_exchange(first, MAX_NUMBER) == 0
+    assert swap.issued(issuer) == MAX_NUMBER
+
+    issuer.scratch.clear()  # 次のターンには、また作れる
+    assert for_imports(half) == (half, None)
 
 
 def test_bonds_issued_for_the_next_turn_have_a_limit(game, warmed):
