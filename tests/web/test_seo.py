@@ -1,18 +1,22 @@
-"""検索エンジンに向けた印（UI-113）: robots.txt・正規の URL・画面ごとの説明・サイトの名前。"""
+"""検索エンジンに向けた印（UI-113）: robots.txt・正規の URL・画面ごとの説明・サイトの名前・
+検索に載せない画面。"""
 
 import json
 import re
 
 import pytest
 from django.test import RequestFactory
+from django.urls import ResolverMatch
 
-from server.web.context import canonical_url
+from server.web import urls as web_urls
+from server.web.context import canonical_url, search_noindex
 from server.world import models as m
 from tests.server.conftest import world as world  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
 DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)">')
+NOINDEX = '<meta name="robots" content="noindex">'
 
 
 def _description(client, url: str) -> str:
@@ -68,6 +72,12 @@ def test_top_tells_the_site_name(client, world):
     assert data["url"] == "http://testserver/"
 
 
+def test_top_title_says_what_the_game_is(client, world):
+    """検索結果の見出しになる題名。サイトの名前で始め、何のゲームかを添える。"""
+    title = re.search(r"<title>(.*?)</title>", client.get("/").content.decode()).group(1)
+    assert title == "経済版箱庭諸国 - 島を育てて国を運営する無料ブラウザゲーム"
+
+
 def test_top_tells_newcomers_what_the_game_is(client, world):
     """ログインしていない人（検索エンジンも）に、何のゲームかを文で伝え、入門へ案内する。"""
     body = client.get("/").content.decode()
@@ -105,3 +115,49 @@ def test_island_pages_describe_the_country_and_the_page(client, world):
     fiscal = _description(client, f"/islands/{island.id}/fiscal/")
     assert island.name in page and island.name in home and island.name in fiscal
     assert len({top, page, home, fiscal}) == 4
+
+
+def test_every_island_page_but_the_country_page_is_kept_out_of_search():
+    """島の下の画面は、新しく足した物も、国の紹介のほかは検索に載せない。"""
+    names = [p.name for p in web_urls.urlpatterns if str(p.pattern).startswith("islands/")]
+    assert {"island", "home", "turn_log", "market_good", "facility_page"} <= set(names)
+    request = RequestFactory().get("/")
+    shown = []
+    for name in names:
+        request.resolver_match = ResolverMatch(None, (), {"island_id": 1}, name)
+        if not search_noindex(request):
+            shown.append(name)
+    assert shown == ["island_country"]
+
+
+def test_noindex_mark_is_on_number_pages_only(client, world):
+    island = m.Island.objects.order_by("id").first()
+    base = f"/islands/{island.id}/"
+    hidden = [
+        base,
+        f"{base}home/",
+        f"{base}log/",
+        f"{base}market/",
+        f"{base}facilities/",
+        f"{base}trade/contracts/",
+        "/news/?page=2",
+        "/board/search/?q=a",
+    ]
+    shown = [
+        "/",
+        "/world/",
+        "/rankings/",
+        "/news/",
+        "/news/?page=1",
+        "/help/",
+        "/help/start/",
+        "/board/",
+        "/hall/",
+        f"{base}country/",
+    ]
+    for url in hidden:
+        assert client.get(url).content.decode().count(NOINDEX) == 1, url
+    for url in shown:
+        response = client.get(url)
+        assert response.status_code == 200, url
+        assert NOINDEX not in response.content.decode(), url

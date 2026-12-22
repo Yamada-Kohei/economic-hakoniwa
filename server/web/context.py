@@ -1,5 +1,5 @@
 """全部の画面で使う値（見出しの「自分の島」のリンク、画面ごとの「この画面の手引き」、
-検索エンジンに教える正規の URL）。"""
+検索エンジンに教える正規の URL、検索に載せない画面の印）。"""
 
 from __future__ import annotations
 
@@ -99,3 +99,26 @@ def canonical_url(request) -> dict:
     if query:
         url += "?" + urlencode(query)
     return {"canonical_url": url}
+
+
+# 島の下の画面のうち、検索に載せるもの（UI-113）。ほかは地図と数字の表で、国が違っても文の 7〜9 割が
+# 同じなので載せない。同じような画面が何千枚もあると、検索エンジンに読み物の少ないサイトと見られて、
+# トップや手引きまで載りにくくなる（はっきりした決まりは公表されていない）。
+ISLAND_PAGES_IN_SEARCH = ("island_country",)
+
+
+def search_noindex(request) -> dict:
+    """検索に載せない画面の印（<meta name="robots" content="noindex">、UI-113）。
+
+    島の下の画面（国の紹介のほか）、世界の近況の 2 ページ目から後ろ、掲示板の検索に付ける。
+    島の下に新しく足した画面にも、ISLAND_PAGES_IN_SEARCH に名前を足さない限り付く。
+    """
+    match = getattr(request, "resolver_match", None)
+    if match is None:
+        return {}
+    hidden = (
+        ("island_id" in match.kwargs and match.url_name not in ISLAND_PAGES_IN_SEARCH)
+        or (match.url_name == "news" and request.GET.get("page", "1") != "1")
+        or match.url_name == "board_search"
+    )
+    return {"search_noindex": True} if hidden else {}
