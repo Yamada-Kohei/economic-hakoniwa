@@ -232,7 +232,7 @@ def propose(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
             if (
                 item is not None
                 and item.get("dir") == traders.EXPORT
-                and traders.exportable(p, traders.home_price(island, defs, config, good))
+                and traders.exportable(p, traders.home_price(island, config, good))
             ):
                 # 圏で売れる見込みのうち、島の売り手の売りたい量で抑えた分（頭打ち前 − 頭打ち後）
                 _signal(
@@ -259,8 +259,7 @@ def propose(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
                     total += c["qty"] - _effective(c)
                     del c["change"]
             ask = target - sum(_effective(c) for c in mine)
-            home = traders.home_price(island, defs, config, good)
-            if ask <= 0 or not traders.exportable(p, home):
+            if ask <= 0 or not traders.exportable(p, traders.home_price(island, config, good)):
                 continue
             makers = [m for m in island.facilities if _can_make(defs, config, m, good)]
             room = {m.id: spare(island, defs, config, m, good) for m in makers}

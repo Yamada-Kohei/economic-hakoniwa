@@ -456,19 +456,25 @@ def stop_buying(f: Facility) -> None:
 RESERVE_IMPORT = "reserve_import"
 
 
-def home_price(island: IslandState, defs: Defs, config: GameConfig, good: str) -> int:
+def home_price(island: IslandState, config: GameConfig, good: str) -> int:
     """商社が輸入・輸出を決めるときに見る島の値段。国の穀物の備蓄を輸入で積む形の間は、穀物は島の
     値段と倉庫の買い足しの指値の高いほう（W-239。政府の決まった買いがあれば、輸入業者はその値段で
     仕入れる。売りのない財の島の値段は作り始める値段の中で一番低いものまでしか上がらないので、農場の
-    参入の値段が輸入の原価より安い島では、島の値段だけを見ると輸入されなかった）。輸送船は海運業の
-    払う一番高い値段まで（FX-110。それより高い島の値段では、輸入しても売れない）。"""
-    if good == config.get("trade.ship_good"):
-        return ships.ship_value(island, defs, config)
+    参入の値段が輸入の原価より安い島では、島の値段だけを見ると輸入されなかった）。"""
     home = island.economy.prices.get(good, 0)
     bid = island.economy.ext.get(RESERVE_IMPORT, 0)
     if bid and good == config.get("food_reserve.good"):
         return max(home, bid)
     return home
+
+
+def resale_price(island: IslandState, defs: Defs, config: GameConfig, good: str) -> int:
+    """商社が輸入した物を島で売れると見る値段: home_price。輸送船だけは、海運業の払う一番高い値段
+    まで（FX-110。つり上がった島の値段では、輸入しても買い手がいない）。島で仕入れる値段（輸出の
+    判断）には使わない（買い手の払う上限は、売り手の売る値段を下げない）。"""
+    if good == config.get("trade.ship_good"):
+        return ships.ship_value(island, defs, config)
+    return home_price(island, config, good)
 
 
 # island.ext["trade"]: 圏ごと・財ごとの圏の値段の指数平均（W-331。trade.export_price_smoothing）
@@ -609,7 +615,8 @@ def prospects(
         export_rank: tuple[bool, int] | None = None  # 輸出の圏の選び方（荷を出した圏か, 指値）
         unit = unit_weight(defs, good)
         fee_unit = fee * unit // QUANTITY_SCALE
-        home = home_price(island, defs, config, good)
+        home = home_price(island, config, good)
+        resale = resale_price(island, defs, config, good)
         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
@@ -699,7 +706,7 @@ def prospects(
                     )
                     p.import_payable = can_pay
                 continue
-            own = home - part(home, cut) - freight_unit - fee_unit
+            own = resale - part(resale, cut) - freight_unit - fee_unit
             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
@@ -1192,7 +1199,7 @@ def update_targets(
             continue
         for good in tradable_goods(defs):
             p = found.get(good)
-            home = home_price(island, defs, config, good)
+            home = home_price(island, config, good)
             record = records.get(good)
             supply, left_over = home_supply(island, record)
             supply += delivered.get(good, 0)  # 引き取り契約で受け取った分（W-307）

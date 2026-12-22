@@ -19,6 +19,7 @@ from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.trade import _Round, check
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.trade import blocs, orders, reentry, shipping_of, ships, traders, traders_of
+from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money
 from tests.core.test_recession_round1 import context
@@ -242,15 +243,62 @@ def test_a_ship_is_worth_no_more_than_the_limit_in_the_books(game, capped, base)
     assert {**others, ship: top} == ships.stock_prices(island, defs, config)
 
 
-def test_traders_judge_ships_by_what_shipping_pays(game, capped, traded):  # noqa: F811
-    """商社が船を輸入するか見る島の値段も、海運業の払う上限まで（つり上がった値段で売れると見て、
-    高い船を抱え込まない）。ほかの財の見方は変わらない。"""
+def _quoted(game, traded, market, bloc):  # noqa: F811
+    """島の船の値段が上限の market 倍、圏の船の値段が（島の通貨で）上限の bloc 倍の島。"""
     config, defs = game.config, game.defs
     ship = config.get("trade.ship_good")
-    island = _island(game, traded, times=20)
+    island = _island(game, traded)
+    settings = config.raw["trade"]["foreign_carrier"]
+    kept, settings["caps_ship_price"] = settings["caps_ship_price"], True
     top = ships.most_to_pay(island, defs, config)
-    assert traders.home_price(island, defs, config, ship) == top < island.economy.prices[ship]
-    assert traders.home_price(island, defs, config, "steel") == island.economy.prices["steel"]
+    settings["caps_ship_price"] = kept
+    island.economy.prices[ship] = round_money(top * market)
+    for view in traders.views(island).values():
+        rate = fxrates.rate(island, view["currency"])
+        view["prices"][ship] = round_money(top * bloc * BASIS / rate)
+        view["supply"] = [*view.get("supply", ()), ship]
+    return island
+
+
+def test_importers_look_at_what_shipping_pays(game, capped, traded):  # noqa: F811
+    """商社が船を輸入するか見る島の値段は、海運業の払う上限まで（つり上がった値段で売れると見て、高い
+    船を抱え込まない）。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    high, at_top, dear = (
+        traders.prospects(_quoted(game, traded, market, bloc), defs, config, only=ship)[ship]
+        for market, bloc in ((20, 0.5), (1, 0.5), (20, 5))
+    )
+    assert traders.importable(high)
+    assert (high.import_limit, high.import_rate) == (at_top.import_limit, at_top.import_rate)
+    assert not traders.importable(dear)
+
+
+@pytest.mark.parametrize("bloc", [5, 40])  # 圏の値段が上限と島の値段の間・島の値段より高い
+def test_exporters_look_at_the_market_price(game, traded, monkeypatch, bloc):  # noqa: F811
+    """商社が船を輸出するか見る島の値段は、市場の値段のまま（買い手の払う上限では仕入れられない）。
+    島の値段が上限の 20 倍で圏が 5 倍なら輸出は引き合わず、向きも輸出にならない。外貨の売りの下限に
+    使う率も切と同じ。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    settings = config.raw["trade"]["foreign_carrier"]
+    seen = []
+    for on in (False, True):
+        monkeypatch.setitem(settings, "caps_ship_price", on)
+        island = _quoted(game, traded, market=20, bloc=bloc)
+        price = _price(game, island)
+        island.markets = [MarketRecord(ship, price, 0, 1000, 1000)]  # 島に船の売りがある
+        for f in traders_of(island, config):
+            traders.goods_of(f).pop(ship, None)
+        p = traders.prospects(island, defs, config, only=ship)[ship]
+        traders.update_targets(island, defs, config, {}, {}, 40)
+        ways = {traders.goods_of(f).get(ship, {}).get("dir") for f in traders_of(island, config)}
+        assert (traders.EXPORT in ways) == (bloc == 40)
+        seen.append((ways, p.export_rate, p.export_limit, p.export_bloc))
+    if bloc == 40:  # 圏のほうが高ければ、輸出の見込みは切と同じまま
+        assert seen[0] == seen[1]
+    else:
+        assert seen[0][1:] == seen[1][1:]
 
 
 def test_an_import_bid_for_ships_follows_what_shipping_pays(game, capped, traded):  # noqa: F811
