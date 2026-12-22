@@ -6109,6 +6109,36 @@ class Market(IslandStage):
             if cap and floors and min(floors) > cap:
                 no_sellers[good] = min(floors)
         Market._notice_no_sellers(island, no_sellers)
+        Market._ship_quote(island, ctx, books_by_good)
+
+    @staticmethod
+    def _ship_quote(
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+    ) -> None:
+        """輸送船の約定がなく、海運業の払う一番高い値段（FX-110。ships.most_to_pay）より高い買いも
+        なかった月は、島の値段をそこまで一度に下ろす。
+
+        買い手のいない高い値段は、前に付いた値札が残っているだけで、値幅ずつ下げて待つ理由がない。
+        待つ間は、造船所と商社がその値段の値幅の中でしか売りに出せず、海運業は船を買えない（途中から
+        入にした回し w330-midway-1222 で、初めの 12 ターンだけ外国の船に頼る島が 14% 増えた）。
+        商社の輸出の買いのように、もっと高く買う人がいる月は動かさない（約定のあった月も同じ）。"""
+        top = ships.most_to_pay(island, ctx.defs, ctx.config)
+        good = ctx.config.get("trade.ship_good")
+        prices = island.economy.prices
+        if top is None or prices.get(good, 0) <= top:
+            return
+        book = books_by_good.get(good)
+        if book is not None and any(
+            order.quantity > 0 and (order.limit is None or order.limit > top)
+            for order, _ in book.buys
+        ):
+            return
+        prices[good] = Market._within_controls(island, ctx, good, top)
+        record = next((r for r in island.markets if r.good == good), None)
+        if record is not None:
+            record.price, record.kind = prices[good], PRICE_QUOTE
 
     @staticmethod
     def _controls(island: IslandState, ctx: StageContext, good: str) -> tuple[int, int]:

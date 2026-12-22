@@ -121,21 +121,61 @@ def test_market_bid_stops_at_the_limit(game, capped, traded, monkeypatch, floor,
     assert (limit == top) == (times == 20)
 
 
-def test_an_inflated_price_comes_back_down(game, capped, traded):  # noqa: F811
-    """つり上がった島の値段は、上げ止めの値段の買いだけが並ぶ月に、値幅ずつ下がる。"""
+def _record_month(game, island, buys, sells=(), before=None):  # noqa: F811
+    """船の注文 buys・sells（(量, 指値) の列）だけの月の後の、島の船の値段と市場の記録。"""
     from hakoniwa_core.economy import Payer
     from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
 
     ship = game.config.get("trade.ship_good")
-    island = _island(game, traded, times=20)
-    before = _price(game, island)
-    limit = Market._ship_limit(island, context(game), ship, WIDTH)
-    party = Party(FACILITY, "fac:1", Payer("fac:1"))
-    book = Book(buys=[(auction.Order(1000, limit), party)])
-    result = auction.clear([o for o, _ in book.buys], [], before)
+    if before is not None:
+        island.economy.prices[ship] = before
+    parties = [
+        [
+            (auction.Order(q, limit), Party(FACILITY, f"fac:{side}", Payer(f"fac:{side}")))
+            for q, limit in rows
+        ]
+        for side, rows in enumerate((buys, sells), 1)
+    ]
+    book = Book(buys=parties[0], sells=parties[1])
+    books_, results = {}, {}
+    if buys or sells:
+        orders_ = [[o for o, _ in rows] for rows in parties]
+        books_[ship], results[ship] = book, auction.clear(*orders_, _price(game, island))
     island.markets = []
-    Market._record(island, context(game), {ship: book}, {ship: result}, {})
-    assert _price(game, island) == auction.band(before, WIDTH)[0]
+    Market._record(island, context(game), books_, results, {})
+    record = next((r for r in island.markets if r.good == ship), None)
+    return _price(game, island), record
+
+
+@pytest.mark.parametrize("case", ["bid_at_limit", "no_order", "sellers_only"])
+def test_a_price_nobody_pays_falls_to_the_limit_at_once(game, capped, traded, case):  # noqa: F811
+    """約定がなく、上げ止めより高い買いもない月は、つり上がった島の値段が上げ止めまで一度に下りる。"""
+    island = _island(game, traded, times=20)
+    before, top = _price(game, island), ships.most_to_pay(island, game.defs, game.config)
+    buys = [(1000, top)] if case == "bid_at_limit" else []
+    sells = [(1000, auction.band(before, WIDTH)[0])] if case != "no_order" else []
+    after, record = _record_month(game, island, buys, sells)
+    assert after == top < auction.band(before, WIDTH)[0]
+    assert record is None or (record.price, record.volume) == (top, 0)
+
+
+@pytest.mark.parametrize("case", ["off", "higher_bid", "traded"])
+def test_a_price_somebody_pays_moves_as_before(game, traded, monkeypatch, case):  # noqa: F811
+    """切の時と、上げ止めより高い買い（商社の輸出など）か約定のある月は、値段の動きは今までどおり。"""
+    results = []
+    for on in (False, True):
+        settings = game.config.raw["trade"]["foreign_carrier"]
+        monkeypatch.setitem(settings, "caps_ship_price", True)
+        island = _island(game, traded, times=20)
+        before, top = _price(game, island), ships.most_to_pay(island, game.defs, game.config)
+        low, high = auction.band(before, WIDTH)
+        monkeypatch.setitem(settings, "caps_ship_price", on and case != "off")
+        buys = [(1000, top)] + ([(1000, high)] if case != "off" else [])
+        sells = [(1000, low)] if case == "traded" else []
+        after, record = _record_month(game, island, buys, sells)
+        results.append((after, record.price, record.volume, record.kind))
+    assert results[0] == results[1]
+    assert results[0][0] >= low > top
 
 
 def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noqa: F811
