@@ -1,0 +1,194 @@
+{
+ "name": "w330-midway-1222",
+ "commit": "75723c564c00cf61609f16b048d65d0b233bc751",
+ "pool": "any",
+ "files": [
+  "midway_probe.py"
+ ],
+ "patches": [
+  "ship-cap-both.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "mid-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--name",
+    "mid-open-s1"
+   ],
+   "summary": [
+    "mid-open-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--name",
+    "mid-open-s2"
+   ],
+   "summary": [
+    "mid-open-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-open-s3",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--name",
+    "mid-open-s3"
+   ],
+   "summary": [
+    "mid-open-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-open-s4",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--name",
+    "mid-open-s4"
+   ],
+   "summary": [
+    "mid-open-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--name",
+    "mid-plan-s1"
+   ],
+   "summary": [
+    "mid-plan-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--name",
+    "mid-plan-s2"
+   ],
+   "summary": [
+    "mid-plan-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--name",
+    "mid-plan-s3"
+   ],
+   "summary": [
+    "mid-plan-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--name",
+    "mid-plan-s4"
+   ],
+   "summary": [
+    "mid-plan-s4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--name",
+    "mid-independent-s1"
+   ],
+   "summary": [
+    "mid-independent-s1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--name",
+    "mid-independent-s2"
+   ],
+   "summary": [
+    "mid-independent-s2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-independent-s3",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--name",
+    "mid-independent-s3"
+   ],
+   "summary": [
+    "mid-independent-s3.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mid-independent-s4",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--name",
+    "mid-independent-s4"
+   ],
+   "summary": [
+    "mid-independent-s4.json"
+   ],
+   "large": []
+  }
+ ]
+}
