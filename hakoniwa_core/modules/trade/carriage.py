@@ -43,7 +43,7 @@ from hakoniwa_core.trade import (
 from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
-from hakoniwa_core.units import BASIS, money_of, qty_for
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, qty_for, to_basis
 
 if TYPE_CHECKING:
     from hakoniwa_core.modules.trade import _Round
@@ -127,6 +127,8 @@ class ContractCarriage:
         self.held_goods: dict[tuple[int, str], int] = {}
         # 島 → 燃料がなくて空いている自分の船のうち、「燃料があれば運べた」と数えた分（船の重さ）
         self.unfueled: dict[int, int] = {}
+        # 島 → 着いたのに港で下ろしきれず、沖で待っている荷の重さ（初めて見る時に 1 度だけ数える）
+        self.offshore: dict[int, int] | None = None
 
     # --- 船を手配する国と、候補の船 --------------------------------------------------------
 
@@ -135,13 +137,32 @@ class ContractCarriage:
         by = contracts.carriage_of(c, self.round.config)
         return seller if by == contracts.BY_SELLER else buyer
 
+    def _jammed(self, buyer: IslandState) -> bool:
+        """買い手の港で、1 ターンに積み下ろしできる重さより多い荷が、下ろしきれずに沖で待っている
+        か。待つ荷を運んだ船は、下ろし終わるまで次の荷に使えない。このターンの荷下ろし
+        （_Round._unload）の後に見る。はしけの島は、待つ荷が増える前に積むのを止める
+        （_Round._landing_room）ので見ない。"""
+        r = self.round
+        if not ports_of(buyer, r.config):
+            return False
+        if self.offshore is None:
+            self.offshore = {}
+            for s in r.state["shipments"]:
+                if s["arrive"] <= r.turn:
+                    self.offshore[s["to"]] = self.offshore.get(s["to"], 0) + s["load"]
+        room = ships.island_capacity(buyer, r.config) * QUANTITY_SCALE
+        return self.offshore.get(buyer.id, 0) > room
+
     def _lenders(
         self, seller: IslandState, buyer: IslandState, arranger: IslandState, good: str
     ) -> list[IslandState]:
         """船を貸せる国: 契約の相手の国と、どちらかと同じ圏の国のうち、船を貸す命令の国。どちらかと
         戦っている国と、その財を禁輸している国と、船が沈められうる国（SH-07）は除く（圏の荷の船と同
-        じ。_Round._carriage）。"""
+        じ。_Round._carriage）。買い手の港が混んでいる間は、どの国も貸さない（貸した船が沖で待ち続け
+        る）。"""
         r = self.round
+        if self._jammed(buyer):
+            return []
         ends = (buyer.id, seller.id)
         ids = set(ends)
         for bloc in blocs.blocs(r.world):
@@ -272,11 +293,18 @@ class ContractCarriage:
     # --- 運賃の見込み（SH-03） --------------------------------------------------------------
 
     def expected(self, job: _Job, qty: int) -> int:
-        """量 qty を、自分の船のほかの船で運ぶ運賃の見込み（契約の通貨）。直近の平均と前のターンの高
-        いほう（運賃や為替が上がり続ける間、平均だけでは毎月少しずつ足りなくなる）。記録がなければ外
-        国の船の運賃、外国の船が来ない設定なら候補の一番高い船の運賃。"""
+        """量 qty を、自分の船のほかの船で運ぶ運賃の見込み（契約の通貨）: いつもの運賃（_usual）に、
+        値段が 1 ターンに動ける幅（market.band）の余裕を足す。運賃と為替は毎ターン動くので、前のター
+        ンと同じ額だけを用意すると、上がり続ける間、毎月少しずつ荷が残る。余ったお金は、次のターンに
+        使う。"""
         if qty <= 0:
             return 0
+        usual = self._usual(job, qty)
+        return usual + part(usual, to_basis(self.round.config.get("market.band")))
+
+    def _usual(self, job: _Job, qty: int) -> int:
+        """量 qty を運ぶいつもの運賃: 直近の平均と前のターンの高いほう。記録がなければ外国の船の運
+        賃、外国の船が来ない設定なら候補の一番高い船の運賃。"""
         log = job.c.get(FREIGHT_LOG) or []
         whole = sum(q for _, q in log)
         if whole > 0:
@@ -480,11 +508,14 @@ class ContractCarriage:
     def finish(self) -> None:
         """番号の若い契約から、取り分けた分を戻し、空いた船と外国の船に載せて、不足を記録する。"""
         for job in self.jobs:
+            kept = job.goods
             self._release(job)
-            self._complete(job)
+            self._complete(job, kept)
         self.jobs = []
 
-    def _complete(self, job: _Job) -> None:
+    def _complete(self, job: _Job, kept: int) -> None:
+        """kept は、積む港とはしけの枠を取り分けてあった量。圏の荷の重さは財ごとに 0.001 トンまで
+        切り上がり、枠の残りがその分だけ減ることがあるので、取り分けた量までは枠があると見る。"""
         r, c = self.round, job.c
         rest = job.want - job.own
         limits = {"goods": job.own + lots.floor(self._goods_left(job.seller, c["good"]), job.lot)}
@@ -499,11 +530,11 @@ class ContractCarriage:
                 line = [self._own(job), *hired] if dock else []
                 self._money_limits(job, line, rest, limits, payers)
                 # 荷を下ろす港がない（はしけで揚げきれない分も）のは、だれの船でも買い手のわけ
-                landing = r._landing_room(job.buyer, c["good"]) if dock else 0
+                landing = max(kept, r._landing_room(job.buyer, c["good"])) if dock else 0
                 limits["dock"] = job.own + lots.floor(landing, job.lot)
                 if dock and (not hired or hired[-1].carrier is not FOREIGN):
                     limits["ships"] = job.own + sum(ship.room for ship in line)
-                port = r._port_room(job.seller, c["good"])
+                port = max(kept, r._port_room(job.seller, c["good"]))
                 limits["port"] = job.own + lots.floor(port, job.lot)
                 top = min(rest, min(limits.values()) - job.own)
                 loads, _ = self._assign(line, top, job.lot, self._payable(job))
@@ -630,12 +661,13 @@ class ContractCarriage:
         """手配する国の海運業の「船が足りない」（SH-05）: 外国の船に回した分と、船がなくて運べなかっ
         た分だけを数える。ほかの国の空いた船で運べた分や、お金・荷・港が足りずに残った分は、船を買っ
         ても直らない。燃料があれば自分の空いた船で運べた分も同じ（足りないのは燃料）。港のない島も、
-        船では直らないので数えない。"""
+        船では直らないので数えない。買い手の港が混んでいる間の荷も数えない（船を足しても、沖で待つ船
+        が増えるだけ）。"""
         r, arranger, good = self.round, job.arranger, job.c["good"]
         missing = sum(qty for ship, qty, _ in loads if ship.carrier is FOREIGN)
         if "ships" in limits and min(limits, key=lambda k: limits[k]) == "ships":
             missing += job.want - limits["ships"]
-        if missing <= 0 or r._port(arranger) is None:
+        if missing <= 0 or r._port(arranger) is None or self._jammed(job.buyer):
             return
         counted = self.unfueled.get(arranger.id, 0)
         idle = r._room_on(arranger, job.buyer, job.seller, good, (counted, 0), fueled=True)

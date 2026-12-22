@@ -19,6 +19,7 @@ from hakoniwa_core.economy import (
     arrears,
     banks,
     books,
+    companies,
     facility_entity,
     funds,
     household,
@@ -32,10 +33,25 @@ from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.market import CLEARING, FACILITY, Book, Market, Party
 from hakoniwa_core.modules.trade import FOREIGN, check, gov_payer
 from hakoniwa_core.modules.trade.carriage import _Job
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, OWNER_STATE, Facility
+from hakoniwa_core.state import (
+    ACCOUNTING_SELF,
+    ACCOUNTING_TREASURY,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    Facility,
+)
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.trade import (
+    blocs,
+    contracts,
+    orders,
+    shipping_of,
+    ships,
+    traders_of,
+    weight,
+    world_state,
+)
 from hakoniwa_core.trade import cells as route_cells
-from hakoniwa_core.trade import contracts, orders, shipping_of, ships, weight, world_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
@@ -187,9 +203,17 @@ def test_the_last_coins_go_to_the_fuel_they_can_buy(game, two_islands, carriage_
 
 
 def test_fuel_dearer_than_a_foreign_ship_is_left_on_the_shelf(game, two_islands, carriage_on):  # noqa: F811
+    """1 隻が 1 ターンに運ぶ荷を外国の船に頼んだ時の運賃から、船員の賃金を引いた額まで。"""
     world = copy.deepcopy(two_islands)
     island, f = _dry(game, world, money=10**10)
-    most = ships.most_for_fuel(island, game.defs, game.config)
+    capacity, speed, crew = (
+        game.config.get(f"trade.{k}") for k in ("ship_capacity", "ship_speed", "ship_crew")
+    )
+    cells = route_cells(island, world.islands[2])
+    a_turn = capacity * speed * MILLI // (2 * cells)  # 往復するので、運ぶのは航海の半分
+    foreign = _round(game, world)._foreign_carrier_freight(island, world.islands[2], a_turn)
+    most = foreign - crew * island.economy.average_wage
+    assert ships.most_for_fuel(island, game.defs, game.config) == pytest.approx(most, abs=1)
     per_ship = game.config.get("trade.ship_fuel")["coal"]
     over, under = int(most / per_ship) + 1, int(most / per_ship)
     books, results = _leftovers(game, world, [("coal", over, 1000 * MILLI)])
@@ -261,6 +285,19 @@ def _fund(game, world):  # noqa: F811
     return ledger.money(island, facility_entity(shipping_of(island, game.config).id))
 
 
+def _fuel_bill(game, island, f):  # noqa: F811
+    """燃料の手元が空の船団が、trade.fuel_turns ターン走る石炭の代金を、設定の数から本体とは別に出す
+    （値幅の上端の値段と、市場までの運賃で見る）。"""
+    config = game.config
+    turns, per_ship, band = (
+        config.get(k) for k in ("trade.fuel_turns", "trade.ship_fuel", "market.band")
+    )
+    tons = ships.fleet(f) * turns * per_ship["coal"] / MILLI
+    facility_rates(island, game.defs, config)  # 家計の荷の率（万分率）も一緒に置く
+    rate = island.scratch["freight_household"] / 10_000
+    return tons * island.economy.prices["coal"] * (1 + band) * (1 + rate)
+
+
 def test_the_next_payments_hold_the_fuel(game, two_islands, monkeypatch):  # noqa: F811
     """海運業の次の支払いに、目標の手元に足りない燃料の代金が入る。足りていれば 0、切なら入らない。
     船を注文する前に残すお金（FX-103）には 1 回だけ数える。"""
@@ -271,10 +308,9 @@ def test_the_next_payments_hold_the_fuel(game, two_islands, monkeypatch):  # noq
     assert next_payments(island, game.defs, config, f) == 0  # 切: 何も払わないので、何も届かない
     kept = orders._keep(island, game.defs, config, f, payer, turn)
     monkeypatch.setitem(config.raw["trade"]["contract_carriage"], "enabled", True)
-    (good, qty) = next(iter(ships.fuel_wanted(island, config, f).items()))
-    need = fuel_to_buy(island, game.defs, config, f)
-    assert need == next_payments(island, game.defs, config, f)
-    assert need > money_of(island.economy.prices[good], qty) > 0  # 値幅の上端の値段と運賃で見る
+    [(good, qty)] = ships.fuel_wanted(island, config, f).items()
+    need = next_payments(island, game.defs, config, f)
+    assert good == "coal" and 0 < need == pytest.approx(_fuel_bill(game, island, f), rel=1e-3)
     assert orders._keep(island, game.defs, config, f, payer, turn) == kept
     stock.add(f.stock, good, qty, world.turn, game.defs.goods)
     assert next_payments(island, game.defs, config, f) == 0
@@ -287,6 +323,7 @@ def test_the_owner_pays_for_the_fuel(game, two_islands, carriage_on, owner):  # 
     world = copy.deepcopy(two_islands)
     island, f = _broke(game, world, owner)
     need = fuel_to_buy(island, game.defs, game.config, f)
+    assert 0 < need == pytest.approx(_fuel_bill(game, island, f), rel=1e-3)
     f.economy["wanted"], f.economy["wage"] = 10, need // 20
     wages = 10 * f.economy["wage"]
     _set_owners_spare(game, island, 100 * need)
@@ -296,6 +333,24 @@ def test_the_owner_pays_for_the_fuel(game, two_islands, carriage_on, owner):  # 
     for good, qty in ships.fuel_wanted(island, game.config, f).items():
         stock.add(f.stock, good, qty, world.turn, game.defs.goods)
     assert _fund(game, world) == (0 if owner == OWNER_PRIVATE else wages)
+
+
+@pytest.mark.parametrize("source", ["firm", "bank"])
+def test_a_healthy_company_pays_for_the_fuel_itself(game, two_islands, carriage_on, source):  # noqa: F811
+    """企業の預金があればそれで、稼いでいて審査に通るなら銀行の運転資金で、燃料の代金を用意する。持ち主
+    の出資は、残った分だけ。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _broke(game, world)
+    name, need = facility_entity(f.id), fuel_to_buy(island, game.defs, game.config, f)
+    _set_owners_spare(game, island, 0)
+    assert _fund(game, world) == 0  # どこにもお金がない
+    if source == "firm":
+        firm = f.economy["firm"] = companies.new_firm(island, OWNER_PRIVATE, world.turn)
+        _set_money(island, companies.entity(firm), 100 * need)
+    else:
+        f.economy["ebitda"] = [need] * game.config.get("firms.ebitda_turns")
+    assert _fund(game, world) == need
+    assert banks.debt_of(island, name) == (need if source == "bank" else 0)
 
 
 def test_the_owner_does_not_pay_when_wages_would_eat_it_all(game, two_islands, carriage_on):  # noqa: F811
@@ -442,10 +497,19 @@ def _loads(c):
     return [(carrier, qty) for carrier, qty, _ in c.get(CARRIED, {}).get("loads", [])]
 
 
-def test_cargo_goes_on_own_ships_then_idle_ships_then_a_foreign_ship(game, traded, carriage_on):  # noqa: F811
-    """自分の船 → 空いているほかの国の船（運賃の安い順）→ 外国の船。運賃は、手配する買い手の国が
-    契約の通貨で払いきる。"""
+@pytest.mark.parametrize(("cheap", "dear"), [(1, 4), (4, 1)])
+def test_cargo_goes_on_own_ships_then_idle_ships_then_a_foreign_ship(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    cheap,
+    dear,
+):
+    """自分の船 → 空いているほかの国の船（運賃の安い順。売り手の国が先でも、島の番号順でもない）→
+    外国の船。運賃は、手配する買い手の国が契約の通貨で払いきる。"""
     world = copy.deepcopy(traded[0])
+    for i, rate in ((cheap, 200), (dear, 400)):
+        shipping_of(world.islands[i], game.config).economy["rate"] = rate
     c = _deal(game, world, 1, 2, 90)
     _purse(world, 2, 1, 10**6)
     for i, load in ((1, 5_000), (2, 5_000), (4, 5_000)):
@@ -454,7 +518,7 @@ def test_cargo_goes_on_own_ships_then_idle_ships_then_a_foreign_ship(game, trade
     before = {i: dict(world.islands[i].stats) for i in world.islands}
     r = _load(game, world)
     room = 20 * MILLI  # 5 トンの空きで、隣の島（1 区画）へ 1 ターンに 4 回運べる
-    assert _loads(c) == [(2, room), (1, room), (4, room), (FOREIGN.id, 30 * MILLI)]
+    assert _loads(c) == [(2, room), (cheap, room), (dear, room), (FOREIGN.id, 30 * MILLI)]
     assert (c["delivered"], c["short"]) == (90 * MILLI, 0)
     assert r.islands[2].unpaid == 0
     freights = {carrier: freight for carrier, _, freight in c[CARRIED]["loads"]}
@@ -525,6 +589,58 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     assert r.islands[1].port_used == weight(game.defs, "coal", 60 * MILLI)
 
 
+@pytest.mark.parametrize(("units", "scarce"), [(99, "port"), (60, "fx")])
+def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    units,
+    scarce,
+):
+    """間に圏の市場が開いても、船を待つ契約に取り分けた積む港の枠と外貨は残る。圏の荷が使うのは港の枠の
+    残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。"""
+    left = 10_000  # 契約の代金と運賃の見込みを引いた、買い手の外貨の残り
+    market = {}
+    for signed in (False, True):
+        world = copy.deepcopy(traded[0])
+        for trader in traders_of(world.islands[2], game.config):
+            trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+        c = _deal(game, world, 3, 2, units)
+        for i in (2, 3):
+            _empty(game, world, i)
+        r = _round(game, world)
+        job = _Job(c, world.islands[3], world.islands[2], world.islands[2], c["qty"], 1)
+        need = money_of(c["price"], c["qty"]) + r.carriage.expected(job, c["qty"])
+        _purse(world, 2, 1, need + left)
+        if not signed:
+            contracts.contracts(world).remove(c)
+        r._contracts()
+        loaded = r.islands[3].port_used
+        r._blocs()
+        spent = need + left - fxmoney.holding(world.islands[2], ledger.GOV, 1)
+        market[signed] = {"port": r.islands[3].port_used - loaded, "fx": spent}
+        r.carriage.finish()
+    # 売り手の港は 1 ターンに 100 トンまで（圏の荷の重さは、財ごとに 0.001 トンまで切り上がる）
+    room = {"port": (100 - units) * MILLI + 10, "fx": left}[scarce]
+    assert 0 < market[True][scarce] <= room < market[False][scarce]
+    assert (c["delivered"], c["short"]) == (units * MILLI, 0)
+
+
+def test_money_left_by_one_contract_carries_the_next(game, traded, carriage_on):  # noqa: F811
+    """前の契約が見込みより安い船に載って余った外貨は、同じターンに、後ろの契約が使う。"""
+    world = copy.deepcopy(traded[0])
+    first, second = _deal(game, world, 1, 2, 60), _deal(game, world, 3, 2, 20)
+    _empty(game, world, 2)
+    r = _round(game, world)
+    job = _Job(first, world.islands[1], world.islands[2], world.islands[2], first["qty"], 1)
+    _purse(world, 2, 1, money_of(1_000, first["qty"]) + r.carriage.expected(job, first["qty"]))
+    waits = []
+    _load(game, world, lambda r: waits.extend(job.goods for job in r.carriage.jobs))
+    assert waits == [60 * MILLI, 0]  # 1 回目では、後ろの契約の分のお金がない
+    assert (first["delivered"], second["delivered"]) == (60 * MILLI, 20 * MILLI)
+    assert FOREIGN.id not in {carrier for carrier, _ in _loads(first) + _loads(second)}
+
+
 def test_a_contract_that_cannot_pay_freight_does_not_hold_the_goods(game, traded, carriage_on):  # noqa: F811
     """代金しか払えない契約は、荷も港の枠も取り分けない。同じ荷を待つ後ろの契約が使える。"""
     world = copy.deepcopy(traded[0])
@@ -567,6 +683,32 @@ def test_what_stopped_the_cargo_is_told_apart(game, traded, carriage_on, why):  
     assert r.islands[2].unpaid == 0
 
 
+def _with_margin(game, freight):  # noqa: F811
+    """運賃の見込みに足す余裕（値段が 1 ターンに動ける幅）を足した額。"""
+    return freight + round(freight * game.config.get("market.band"))
+
+
+def test_a_steady_contract_is_not_short_while_the_freight_rises(game, traded, carriage_on):  # noqa: F811
+    """借りた船の運賃が毎月上がっても、代金と運賃を払える契約の荷は残らない。前のターンと同じ額だけを用意
+    すると、上がった分の外貨が毎月足りず、少しずつ残る。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 60)
+    _empty(game, world, 2)
+    freights = []
+
+    def feed(island):
+        if island.id == 1:
+            _put(game, world, c, 2 * c["qty"])
+        return []
+
+    def each(w):
+        assert (c["short"], w.turn) == (0, w.turn)
+        freights.append(sum(freight for _, _, freight in c[CARRIED]["loads"]))
+
+    run(game, world, 8, each, extra=feed)
+    assert freights[-1] > 1.1 * freights[0]  # 8 か月で、1 か月の余裕より大きく上がる
+
+
 def test_the_freight_forecast_does_not_sink_when_money_runs_out(game, traded, carriage_on):  # noqa: F811
     """運賃を払えないターンが続いても、記録には「残りを全部運ぶのに要る運賃」が残る。払えた額（0）を
     残すと見込みが下がり、用意する外貨も減って、いつまでも運べない。"""
@@ -585,25 +727,25 @@ def test_the_freight_forecast_does_not_sink_when_money_runs_out(game, traded, ca
         assert c["delivered"] == 0
         assert c[FREIGHT_LOG] == [[full, 60 * MILLI]] * min(n + 1, turns)
         world.turn += 1
-    job = _Job(c, world.islands[1], world.islands[2], world.islands[2], c["qty"], 1)
-    assert r.carriage.expected(job, 60 * MILLI) == full
+    ready = _with_margin(game, full)
     dues = {}
     freights = r.carriage.add_freight_dues([c], dues)
-    assert dues == {2: {1: full}} and freights == {(2, 1): full}
+    assert dues == {2: {1: ready}} and freights == {(2, 1): ready}
 
 
 def test_the_forecast_follows_a_rising_freight(game, traded, carriage_on):  # noqa: F811
-    """見込みは、直近の平均と前のターンの高いほう。記録がなければ外国の船の運賃。"""
+    """見込みは、直近の平均（荷の量で重みを付ける）と前のターンの高いほうに、値段が 1 ターンに動ける
+    幅の余裕を足した額。記録がなければ外国の船の運賃で見る。"""
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 60)
     carriage = _round(game, world).carriage
     job = _Job(c, world.islands[1], world.islands[2], world.islands[2], c["qty"], 1)
     first = carriage.expected(job, 60 * MILLI)
-    assert first == carriage._foreign(job).freight(60 * MILLI)
+    assert first == _with_margin(game, carriage._foreign(job).freight(60 * MILLI))
     c[FREIGHT_LOG] = [[1_000, 10 * MILLI], [3_000, 10 * MILLI]]
-    assert carriage.expected(job, 20 * MILLI) == 6_000  # 上がっている間は、前のターン
-    c[FREIGHT_LOG] = [[3_000, 10 * MILLI], [1_000, 10 * MILLI]]
-    assert carriage.expected(job, 20 * MILLI) == 4_000  # 下がったら、平均
+    assert carriage.expected(job, 20 * MILLI) == _with_margin(game, 6_000)  # 上がる間は前のターン
+    c[FREIGHT_LOG] = [[10_000, 50 * MILLI], [1_000, 10 * MILLI]]  # 下がったら、合計 ÷ 荷の合計
+    assert carriage.expected(job, 60 * MILLI) == _with_margin(game, 11_000)
 
 
 def test_ships_are_short_only_when_no_country_could_carry(game, traded, carriage_on, monkeypatch):  # noqa: F811
@@ -622,6 +764,29 @@ def test_ships_are_short_only_when_no_country_could_carry(game, traded, carriage
         assert here.ship_short is (case in ("foreign", "none")), case
         assert (here.ship_short_load > 0) is (case in ("foreign", "none")), case
         assert c.get("short_why") == {"poor": "fx", "none": "ships"}.get(case), case
+
+
+@pytest.mark.parametrize("over", [0, 1])
+def test_a_jammed_port_borrows_no_ships_and_asks_for_none(game, traded, carriage_on, over):  # noqa: F811
+    """買い手の港で、1 ターンに積み下ろしできる重さより多い荷が下ろされるのを沖で待っている間は、ほ
+    かの国は船を貸さない（貸した船も沖で待ち続ける）。外国の船に回しても「船が足りない」に数えない
+    （船を足しても、沖で待つ船が増えるだけ）。"""
+    room = ships.island_capacity(traded[0].islands[2], game.config) * MILLI
+    for lent in (True, False):
+        world = copy.deepcopy(traded[0])
+        c = _deal(game, world, 1, 2, 60)
+        _purse(world, 2, 1, 10**6)
+        for i in (2,) if lent else world.islands:
+            _empty(game, world, i)
+        now = world.turn + 1  # 貿易の段のターン
+        world_state(world)["shipments"] = [
+            {"id": 10**9, "to": 2, "arrive": now, "load": room + over},
+            {"id": 10**9 + 1, "to": 2, "arrive": now + 1, "load": room},  # まだ海の上
+            {"id": 10**9 + 2, "to": 1, "arrive": now, "load": room},  # 売り手の港の沖
+        ]
+        here = _load(game, world).islands[2]
+        assert _loads(c) == [(1 if lent and not over else FOREIGN.id, 60 * MILLI)]
+        assert here.ship_short is (not lent and not over)
 
 
 def test_ships_without_fuel_are_not_short_of_ships(game, traded, carriage_on):  # noqa: F811
@@ -690,6 +855,14 @@ def test_the_sender_pays_the_freight_of_aid(game, traded, carriage_on):  # noqa:
     assert books.sector(donor, books.GOVERNMENT)["freight"] - before == freight + port
 
 
+def _spent_on_cargo(island):
+    """国の倉庫の仕入れ（売り手が払う運賃を足す所）と、政府の運賃（積む港の使用料を足す所）。"""
+    return (
+        books.sector(island, books.WAREHOUSE).get("purchases", 0),
+        books.sector(island, books.GOVERNMENT).get("freight", 0),
+    )
+
+
 def test_a_seller_who_carries_pays_from_the_price(game, traded, carriage_on):  # noqa: F811
     """売り手が運ぶ契約: 値段は運賃込みで、買い手は代金だけを払う。売り手は受け取る代金から運賃を払
     い、国の倉庫の仕入れの費用に数える。手持ちがなくても、代金で運賃を払えるだけ運ぶ。"""
@@ -698,7 +871,7 @@ def test_a_seller_who_carries_pays_from_the_price(game, traded, carriage_on):  #
     for i in world.islands:
         _empty(game, world, i)
     _purse(world, 1, 2, 0)
-    before = books.sector(world.islands[1], books.WAREHOUSE).get("purchases", 0)
+    before = _spent_on_cargo(world.islands[1])
     dues = {}
     _round(game, world).carriage.add_freight_dues([c], dues)
     assert dues == {}  # 運賃は受け取る代金で払えるので、外貨を買わない
@@ -708,9 +881,16 @@ def test_a_seller_who_carries_pays_from_the_price(game, traded, carriage_on):  #
     assert r.islands[1].unpaid == r.islands[2].unpaid == 0
     left = fxmoney.holding(world.islands[1], ledger.GOV, 2)
     assert left == money_of(3_000, qty) - freight
-    assert books.sector(world.islands[1], books.WAREHOUSE)["purchases"] > before
-    # 代金が運賃に足りない契約は、足す分のお金が国庫になければ、少しも運べない
+    load = weight(game.defs, "coal", qty)
+    own = r._foreign_carrier_freight(world.islands[2], world.islands[1], load, world.islands[1])
+    port = ships.fee_for(world.islands[1], game.config, load)
+    after = _spent_on_cargo(world.islands[1])
+    assert [b - a for a, b in zip(before, after, strict=True)] == pytest.approx([own, port], abs=2)
+    # 代金が運賃に足りない契約は、足りない分だけ外貨を用意する。そのお金がなければ、少しも運べない
     c["price"] = 100
+    freights = _round(game, world).carriage.add_freight_dues([c], dues)
+    assert freights == {(1, 2): _with_margin(game, freight)}
+    assert dues == {1: {2: _with_margin(game, freight) - money_of(100, qty)}}
     _purse(world, 1, 2, 0)
     _load(game, world)
     assert (c["short_why"], c["short"]) == ("fx", 60 * MILLI)  # 国庫にはあるが、外貨がない
@@ -730,15 +910,22 @@ def test_the_record_shows_the_freight_that_own_ships_really_got(game, traded, ca
     assert r.islands[2].unpaid > 0
 
 
-@pytest.mark.parametrize("over", [0, 1])
+@pytest.mark.parametrize(
+    ("waits_for", "delivered", "margin", "over"),
+    [(60, 60, True, 0), (0, 60, True, 1), (0, 60, False, 0), (0, 0, False, 1)],
+)
 def test_a_seller_in_the_red_waits_only_for_what_the_price_can_pay(  # noqa: F811
     game,  # noqa: F811
     traded,  # noqa: F811
     carriage_on,  # noqa: F811
+    waits_for,
+    delivered,
+    margin,
     over,
 ):
     """売り手の国庫の手持ちが、ほかに取り置いた額より少ない時は、受け取る代金からその足りない分を引い
-    た残りで運賃と港の使用料を払いきれる契約だけが、荷と港の枠を取り分ける。"""
+    た残りで運賃の見込みと港の使用料を払いきれる契約だけが、荷と港の枠を取り分ける。積む時は、見込み
+    でなく実際の運賃を払いきれればよい。"""
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 60, price=9_000, carriage=contracts.BY_SELLER)
     for i in world.islands:
@@ -746,15 +933,17 @@ def test_a_seller_in_the_red_waits_only_for_what_the_price_can_pay(  # noqa: F81
     _purse(world, 2, 1, 10**6)
     carriage = _round(game, world).carriage
     job = _Job(c, world.islands[1], world.islands[2], world.islands[1], c["qty"], 1)
-    costs = carriage.expected(job, job.want) + carriage._port_fee(job, job.want)
+    freight = carriage._foreign(job).freight(job.want)
+    costs = _with_margin(game, freight) if margin else freight
+    costs += carriage._port_fee(job, job.want)
     _purse(world, 1, 1, 0)
     lack = money_of(9_000, job.want) - costs + over
     shipping = shipping_of(world.islands[1], game.config)
     ledger.pay(world.islands[1], ledger.GOV, facility_entity(shipping.id), lack, "test")
     waits = []
     _load(game, world, lambda r: waits.append(r.carriage.jobs[0].goods))
-    assert waits == [0 if over else 60 * MILLI]
-    assert (c["delivered"], c["short"]) == ((0, 60 * MILLI) if over else (60 * MILLI, 0))
+    assert waits == [waits_for * MILLI]
+    assert (c["delivered"], c["short"]) == (delivered * MILLI, (60 - delivered) * MILLI)
 
 
 @pytest.mark.parametrize(("pays", "ships_of"), [(48, ()), (60, (3, 4))])
@@ -836,10 +1025,59 @@ def test_books_agree_with_contracts_on_other_ships(game, traded, carriage_on, fl
             assert i.stats["gdp"] == i.stats["gdp.spending"], (w.turn, i.id)
             assert i.stats["bop.current"] == i.stats["bop.financial"], (w.turn, i.id)
 
+        used.append([{carrier for carrier, _ in _loads(c)} for c in deals])
+
+    used = []
     run(game, world, 5, each, extra=feed)
     assert all(c["delivered"] > 0 for c in deals)
-    carriers = {s.get("carrier", s["to"]) for s in world_state(world)["shipments"]}
-    assert fleet == "none" or carriers - {None}
+    for own, lent, *rest in used:
+        if fleet == "none":  # どの島にも船がないので、全部が外国の船
+            assert own == lent == {FOREIGN.id}
+            assert all(carriers == {FOREIGN.id} for carriers in rest)
+        else:  # 船のない 2 の島が手配する 2 つは、3・4 の島の船。ほかは手配する国の自分の船
+            assert own and own <= {3, 4} and lent and lent <= {3, 4}
+            assert rest == [{4}, {4}, {3}]
+
+
+def test_the_switch_can_be_turned_on_and_off_in_a_running_world(game, traded, monkeypatch):  # noqa: F811
+    """切で始めた契約と物の援助を、途中で入にして、また切に戻す。切の間に出た荷（手配した国の印がない）
+    も入の間に出た荷も届き、船は荷を下ろすと空き、帳簿と外貨が毎ターン合う。援助の運賃は、入の間だけ送る
+    国が払う。"""
+    world = copy.deepcopy(traded[0])
+    deal = _deal(game, world, 1, 2, 60)
+    contracts.aid(
+        world,
+        world.islands[3],
+        {"partner": 2, "good": "coal", "quantity": 20, "turns": 9},
+        world.turn,
+    )
+    gift = contracts.contracts(world)[-1]
+    _empty(game, world, 2)
+    donor, rows = world.islands[3], []
+
+    def feed(island):
+        for c in (deal, gift):
+            if c["seller"] == island.id:
+                _put(game, world, c, 2 * c["qty"])
+        return []
+
+    def each(w):
+        assert check(w) == []
+        assert fxmoney.reconcile(w) == []
+        afloat = world_state(w)["shipments"]
+        for i, island in w.islands.items():
+            busy = shipping_of(island, game.config).economy.get("busy", {})
+            assert set(busy) <= {str(s["id"]) for s in afloat if s.get("carrier", s["to"]) == i}
+        [aid] = [s for s in afloat if s["kind"] == "contract" and s["ref"] == gift["id"]][-1:]
+        rows.append((aid.get("arranger"), books.sector(donor, books.GOVERNMENT).get("freight", 0)))
+        assert deal["short"] == gift["short"] == 0, (w.turn, deal.get("short_why"))
+
+    for on in (False, True, False):
+        monkeypatch.setitem(game.config.raw["trade"]["contract_carriage"], "enabled", on)
+        run(game, world, 2, each, extra=feed)
+    assert [arranger for arranger, _ in rows] == [None, None, 3, 3, None, None]
+    freight = [paid for _, paid in rows]
+    assert min(freight[2:4]) > max(freight[:2] + freight[4:])
 
 
 def test_nothing_is_left_on_the_contract_when_the_switch_is_off(game, traded):  # noqa: F811
@@ -865,3 +1103,31 @@ def test_countries_at_war_or_embargoing_or_not_lending_are_not_asked(game, trade
     assert lenders() == [1]
     world.islands[1].policy.lend_ships = False
     assert lenders() == []
+
+
+@pytest.mark.parametrize(
+    ("groups", "expected"),
+    [
+        ([[1, 2, 3, 4]], [1, 3, 4]),
+        ([[1, 3], [2, 4]], [1, 3, 4]),  # 別々の圏の 2 国の契約なら、両方の圏の国
+        ([[1, 3]], [1, 3]),  # 買い手は圏の外
+        ([[3, 4]], [1]),  # どちらとも同じ圏にいない国の船は、空いていても借りない
+        ([], [1]),
+    ],
+)
+def test_only_the_partner_and_the_members_of_either_bloc_lend(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    groups,
+    expected,
+):
+    world = copy.deepcopy(traded[0])
+    [bloc] = blocs.blocs(world)
+    world_state(world)["blocs"] = [
+        {**copy.deepcopy(bloc), "id": bloc["id"] + n, "members": members}
+        for n, members in enumerate(groups)
+    ]
+    seller, buyer = world.islands[1], world.islands[2]
+    lenders = _round(game, world).carriage._lenders(seller, buyer, buyer, "coal")
+    assert [o.id for o in lenders] == expected

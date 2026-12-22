@@ -286,6 +286,26 @@ def test_the_side_that_carries_owes_the_tender_penalty(  # noqa: F811
     assert ("売る国" if carriage == BY_SELLER else "買う国") in text
 
 
+def test_no_one_pays_when_the_seller_cannot_buy_the_currency_for_freight(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+):
+    """入札の契約で、運賃の外貨を買えなかったターンは、売り手が運ぶ契約でも罰金がない（買い手が運ぶ時
+    の外貨と同じ。国庫のお金が足りない時とは分ける）。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 60, currency=2, price=100, tender=1, carriage=BY_SELLER)
+    for i in world.islands:
+        _empty(game, world, i)
+    _purse(world, 1, 2, 0)
+    _load(game, world)
+    assert (c["short_why"], c["short"], contracts.fault_of(c)) == ("fx", 60 * MILLI, 1)
+    assert tenders.claims(world) == []
+    _purse(world, 1, 1, 0)
+    _load(game, world)
+    assert [claim["why"] for claim in tenders.claims(world)] == ["freight"]
+
+
 # --- 不足のわけ --------------------------------------------------------------------------------
 
 
