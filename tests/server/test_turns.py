@@ -39,9 +39,9 @@ def test_sample_world_has_full_islands(world):
         assert island.tiles.count() == size * size
 
 
-# 島の番号を 1 から振る（空の DB に作るのと同じ）。PostgreSQL の連番は試験を巻き戻しても戻らず、先に
-# 回った試験の数だけ番号がずれる。鉱脈と天気は番号から決まるので、そのままだと、36 ターンの内に
-# 衣料が島の外へ渡らない世界に当たることがある
+# 乱数の種には島の番号も入るので、番号が変わると世界の道筋も変わる。PostgreSQL は試験を巻き戻しても
+# 番号を戻さず、前に回った試験の数で番号が決まる。衣料が 36 ターンのうちに圏へ出ない番号もあるので、
+# 空の DB で setup_dev を打った時と同じく、いつも 1 から振る
 @pytest.mark.django_db(transaction=True, reset_sequences=True)
 def test_setup_dev_sample_produces_and_trades_new_goods() -> None:
     call_command("setup_dev", stdout=StringIO())
