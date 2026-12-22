@@ -1670,20 +1670,21 @@ class _Round:
         seller: IslandState,
         good: str,
         used: tuple[int, int] = (0, 0),
+        fueled: bool = False,
     ) -> int:
         """carrier の島の空いている船と燃料で、seller から buyer へ運べる量（1000 分の 1 単位）。
         S1: 出した船は ships.occupy で使っている重さに入るので、空きは ships.free だけで数える（前は
         このターンに出した重さをもう一度引いていた）。used は、まだ出していないが先に使うと決めた
-        （船の重さ, 船の重さ × 航海のターン数。為替の段の見込み。SH-03）。"""
+        （船の重さ, 船の重さ × 航海のターン数。為替の段の見込み。SH-03）。fueled なら、燃料が足りて
+        いたら運べた量（SH-05）。"""
         f = self._shipping(carrier)
         if f is None or self._port(carrier) is None:
             return 0
         oneway = one_way_turns(self.config, buyer, seller)
         trip = 2 * oneway
-        room = min(
-            ships.free(self.config, f) - used[0],
-            ships.fuel_room(self.config, f, trip) - used[1] // trip,
-        )
+        room = ships.free(self.config, f) - used[0]
+        if not fueled:
+            room = min(room, ships.fuel_room(self.config, f, trip) - used[1] // trip)
         # 船は走る時間の分だけ使う（_ship）ので、運べる重さは、空いている船の重さ ×（片道の
         # ターン数 × 船の速さ ÷ 区画）。近い島へは、1ターンに何度も行き来できる
         room = room * oneway * self.config.get("trade.ship_speed") // route_cells(buyer, seller)

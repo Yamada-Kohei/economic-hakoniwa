@@ -173,7 +173,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
     商社は、賃金に、島の市場で輸出する物を買う額の直近の平均と、次のターンの1ターン分の輸入の見込み
     のうち持っている外貨で足りない分（今のレートで自国通貨に直す。FX-61・BK-51）を足す。計画経済の
     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
-    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。"""
+    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。船の燃料の代金も足す
+    （SH-08。trade.contract_carriage が入のとき）。"""
     wage = f.economy.get("wage", 0)
     if is_transport(config, f):
         return max(f.economy.get("wanted", 0) * wage, freight_rates.payroll(island, config))
@@ -205,6 +206,7 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
         max(fac.scale(cost, f.economy.get("target", fac.FULL)), f.economy.get("wanted", 0) * wage)
         + held
         + ships_to_buy(island, config, f)
+        + fuel_to_buy(island, defs, config, f)
     )
 
 
@@ -225,6 +227,28 @@ def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
     price += part(price, to_basis(config.get("market.band")))
     return ordered + money_of(min(price, f.economy.get("ship_bid", price)), want)
+
+
+def fuel_to_buy(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
+    """海運業が次のターンに買いたい船の燃料（ships.fuel_wanted）の代金（SH-08。
+    trade.contract_carriage が入のとき）。市場のふだんの注文と同じ、値幅の上端の指値と運賃で見る。
+    次の支払いに足し、手元の資金で足りなければ、企業の預金・運転資金・持ち主の出資で賄う。
+
+    次の支払いを賃金と船の代金だけで見ると、お金も燃料も尽きた海運業では 0 になる。船が出ないので
+    船員もいらず、借りも出資も受けられないまま、船が港で止まり続ける。"""
+    from hakoniwa_core.trade import ships  # trade は economy を読むので、ここで読む
+
+    if f.kind != config.get("trade.shipping_facility") or not ships.contract_carriage_on(config):
+        return 0
+    freight_rates.facility_rates(island, defs, config)  # 家計の率も一緒に置く
+    rate = island.scratch["freight_household"]
+    band = to_basis(config.get("market.band"))
+    total = 0
+    for good, qty in ships.fuel_wanted(island, config, f).items():
+        price = island.economy.prices.get(good, 0)
+        cost = money_of(price + part(price, band), qty)
+        total += cost + part(cost, rate)
+    return total
 
 
 # --- 銀行と運送業 -----------------------------------------------------------------

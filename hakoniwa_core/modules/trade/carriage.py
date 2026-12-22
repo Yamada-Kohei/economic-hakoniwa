@@ -125,6 +125,8 @@ class ContractCarriage:
         self.jobs: list[_Job] = []
         # (島, 財) → 船を待つ契約のために取り分けた、国の倉庫の荷
         self.held_goods: dict[tuple[int, str], int] = {}
+        # 島 → 燃料がなくて空いている自分の船のうち、「燃料があれば運べた」と数えた分（船の重さ）
+        self.unfueled: dict[int, int] = {}
 
     # --- 船を手配する国と、候補の船 --------------------------------------------------------
 
@@ -613,11 +615,21 @@ class ContractCarriage:
     def _count_short_ships(self, job: _Job, loads: _Loads, limits: dict[str, int]) -> None:
         """手配する国の海運業の「船が足りない」（SH-05）: 外国の船に回した分と、船がなくて運べなかっ
         た分だけを数える。ほかの国の空いた船で運べた分や、お金・荷・港が足りずに残った分は、船を買っ
-        ても直らない。港のない島も、船では直らないので数えない。"""
-        r, arranger = self.round, job.arranger
+        ても直らない。燃料があれば自分の空いた船で運べた分も同じ（足りないのは燃料）。港のない島も、
+        船では直らないので数えない。"""
+        r, arranger, good = self.round, job.arranger, job.c["good"]
         missing = sum(qty for ship, qty, _ in loads if ship.carrier is FOREIGN)
         if "ships" in limits and min(limits, key=lambda k: limits[k]) == "ships":
             missing += job.want - limits["ships"]
-        if missing > 0 and r._port(arranger) is not None:
+        if missing <= 0 or r._port(arranger) is None:
+            return
+        counted = self.unfueled.get(arranger.id, 0)
+        idle = r._room_on(arranger, job.buyer, job.seller, good, (counted, 0), fueled=True)
+        idle = lots.floor(min(idle, missing), job.lot)
+        if idle > 0:
+            held = r._held_by(job.buyer, job.seller, weight(r.defs, good, idle))
+            self.unfueled[arranger.id] = counted + held
+            missing -= idle
+        if missing > 0:
             r.islands[arranger.id].ship_short = True
-            r._short_load(job.buyer, job.seller, job.c["good"], missing, arranger)
+            r._short_load(job.buyer, job.seller, good, missing, arranger)

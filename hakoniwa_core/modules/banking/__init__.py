@@ -62,7 +62,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import add_income, food_cost, layer_of, owners_spare
 from hakoniwa_core.economy.prices import variable_profit
-from hakoniwa_core.economy.start import next_payments, ships_to_buy
+from hakoniwa_core.economy.start import fuel_to_buy, next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, Loan, LogEntry
 from hakoniwa_core.trade import is_trader, traders
@@ -503,21 +503,24 @@ class Banking(IslandStage):
             owner = owner_entity(f)
             if owner == ledger.GOV:
                 payer = Payer(owner, STATE_FACILITIES)
-            elif (
-                self._viable(island, ctx, f)
-                or f.economy.get("ships_wanted", 0) > 0
-                or f.economy.get("ship_order_due", 0) > 0
-            ):
+            else:
                 # 船を買いたい（造船所に注文した）海運業は、船がなければ稼げないので、変動費の
                 # 利益を見ずに出資する（回6・FX-60）
+                ordering = (
+                    f.economy.get("ships_wanted", 0) > 0 or f.economy.get("ship_order_due", 0) > 0
+                )
+                if not ordering and not self._viable(island, ctx, f):
+                    # 燃料がなければ船を出せず、運賃は運航費より高い（FX-74）ので、燃料の代金までは
+                    # 出資する（SH-08）。船員の賃金の不足は、今までどおり埋めない
+                    short = min(short, fuel_to_buy(island, ctx.defs, ctx.config, f))
+                    if short <= 0:
+                        continue
                 payer = Payer(owner)
                 self._top_up(island, ctx, f, owner, short)
                 if owner == household(OWNERS) and ship_orders.owner_funded(ctx.config, f):
                     # 船の代金を借りずに出資で賄う海運業（FX-103）には、資産を持つ層は暮らしの
                     # 分を残して出す（FM-58。注文の前に見た持ち主の出せるお金と同じ物差し）
                     short = min(short, owners_spare(island, ctx.defs, ctx.config))
-            else:
-                continue
             self._inject(island, f, payer, short)
 
     @staticmethod
