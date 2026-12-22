@@ -780,8 +780,10 @@ def _bloc_trio(world):
 
 
 def _clean_swaps(world, *islands):
-    """試験のため、島の融通の貸し借りと国際収支の流れを消す（貸し借りの相手の側の記録も）。"""
+    """試験のため、島の融通の貸し借りと、免除した利子の累計と、国際収支の流れを消す（貸し借りの
+    相手の側の記録も）。"""
     for island in islands:
+        swap.waived(island).clear()
         for key, row in list(swap.owed(island).items()):
             for lender in list(row):
                 swap._book(world, int(lender), island.id, int(key), -row[lender])
