@@ -307,7 +307,9 @@ REPORTS = {
         "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と"
         "為替の政策と、中央銀行どうしの融通 swaps（借りている額 "
         "borrowed・限度額 limit・まだ借りられる"
-        "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change）。"
+        "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。"
+        "owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。"
+        "その累計は repaid_other_owed・repaid_other_lent）。"
         "為替の効き方は guide(which=fx)）"
     ),
     "politics": gettext_lazy(
@@ -486,7 +488,7 @@ def _set_orders(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("admin_power", "orders", "warnings", "notes")
+    keep = ("admin_power", "max_queue", "orders", "warnings", "notes")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -501,7 +503,7 @@ def _add_order(request, args):
         return {"saved": False, "confirm": data["confirm"], "next": ADD_CONFIRM_HINT}
     if status >= 400:
         raise ToolError(f"{status}: {data if isinstance(data, str) else _dump(data)}")
-    keep = ("added", "warning", "notes", "admin_power", "orders", "warnings")
+    keep = ("added", "warning", "notes", "admin_power", "max_queue", "orders", "warnings")
     return {k: data[k] for k in keep if k in data}
 
 
@@ -515,7 +517,7 @@ def _remove_order(request, args):
     if status >= 400:
         text = data.get("error") if isinstance(data, dict) else data
         raise ToolError(f"{status}: {text}")
-    keep = ("admin_power", "orders", "warnings")
+    keep = ("admin_power", "max_queue", "orders", "warnings")
     return {k: data[k] for k in keep if k in data}
 
 

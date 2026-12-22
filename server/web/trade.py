@@ -19,7 +19,7 @@ from django.db.models import Sum
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger
+from hakoniwa_core import ledger, lots
 from hakoniwa_core.economy import debt, is_stopped
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import contract_view
@@ -1212,6 +1212,7 @@ def trader_rows(
     defs, config = game.defs, game.config
     names = {b["id"]: b["name"] for b in blocs}
     planned = traders.is_planned(here)
+    second = traders.second_bloc(config)
     out = []
     for f in sorted(here.facilities, key=lambda f: f.id):
         if not is_trader(config, f):
@@ -1223,6 +1224,10 @@ def trader_rows(
             transit = item.get("transit", 0)
             bloc = item.get("bx") if direction == traders.EXPORT else item.get("bm")
             target = item.get("x", 0) if direction == traders.EXPORT else item.get("m", 0)
+            parts = {}
+            if direction == traders.IMPORT and traders.SOURCES in item and second:  # FX-108
+                lot = lots.shipment(config, defs.goods, good)
+                parts = traders.split_import(item, target, lot)
             goods.append(
                 {
                     "good": good,
@@ -1243,6 +1248,17 @@ def trader_rows(
                     "age": item.get("age", 0),  # 売れ残ったターン数
                     "bloc": bloc,
                     "bloc_name": names.get(bloc, "") if bloc is not None else "",
+                    # 輸入の注文を 2 つ以上の圏に分けているときの、圏ごとの狙う量（FX-108。よい順）
+                    "sources": [
+                        {
+                            "bloc": b,
+                            "bloc_name": names.get(b, ""),
+                            "target": display.amount(q, good),
+                        }
+                        for b, q in parts.items()
+                    ]
+                    if len(parts) > 1
+                    else [],
                     # 入っていない圏から買っている（圏の外から買う道。W-324）
                     "outside": direction == traders.IMPORT
                     and bloc is not None
@@ -1790,9 +1806,11 @@ def swap_view(
     changes: dict[str, float | None] | None = None,
 ) -> dict[str, Any]:
     """中央銀行どうしの融通（フェーズ3-3 の続き。hakoniwa_core/trade/swap.py）: 借りている相手と
-    貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利（年率 %）、まだ借りられる額と、
-    決済通貨を発行した国なら、まだ新しく作って貸せる額。上限の割合は %。為替のタブの頭に出す
-    借りの限度額（limit。swap_limit）と貸している額（lent）、1 ターンの増加（changes。UI-80）も。"""
+    貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利（年率 %）、ほかの外貨でも返す
+    貸し借りか（repay_other。通貨を発行した国が休止中か持ち主のいない国。FX-104）とその累計、まだ
+    借りられる額と、決済通貨を発行した国なら、まだ新しく作って貸せる額。上限の割合は %。為替の
+    タブの頭に出す借りの限度額（limit。swap_limit）と貸している額（lent）、1 ターンの増加
+    （changes。UI-80）も。"""
     config = get_game().config
     view = swap.view(world_view, here, config)
     for field, rows in (("lender", view["owed"]), ("borrower", view["lent"])):
@@ -1809,6 +1827,7 @@ def swap_view(
     view["issuer_share"] = config.get("fx.swap_issuer_share") * 100
     view["limit"] = swap_limit(here)
     view["lent_total"] = sum(row["own"] for row in view["lent"])
+    view["repay_other"] = any(row["repay_other"] for row in view["owed"] + view["lent"])
     changes = changes or {}
     view["borrowed_change"] = changes.get("fx.swap.borrowed")
     view["lent_change"] = changes.get("fx.swap.lent")

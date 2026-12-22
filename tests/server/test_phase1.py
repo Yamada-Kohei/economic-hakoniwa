@@ -217,7 +217,7 @@ def test_orders_reject_bad_input(client, world):
     assert res.status_code == 400 and res.json()["errors"][0]["index"] == 0
     wrong = {"orders": [{"kind": "set_priority", "payload": {"x": 1, "y": 1, "priority": 99}}]}
     assert client.put(url, wrong, content_type="application/json").status_code == 400
-    limit = get_game().config.get("orders.max_queue")
+    limit = client.get(url).json()["max_queue"]  # 行政力に合わせた上限（OV-30）
     many = {"orders": [{"kind": "rename_island", "payload": {"name": "a"}}] * (limit + 1)}
     assert client.put(url, many, content_type="application/json").status_code == 400
     assert client.put(url, "not json", content_type="application/json").status_code == 400
