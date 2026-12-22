@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import json
 
-from server.web import mcp_compact
+from server.game import get_game
+from server.web import mcp, mcp_compact
 from tests.server.test_ai_players import _keyed, _players, _tool
 
 
@@ -36,6 +37,22 @@ def test_compact_summary_cuts_lists_then_drops_details():
     assert "full: true" in out["trimmed"]
     assert len(out["island"]["producible"]) == 30  # 全部が要る一覧は切らない
     assert len(big["indicators"]) == 60 and "slowdown_more" not in big["facilities"]  # 元は替えない
+
+
+def test_long_order_queue_keeps_its_head_and_tells_where_to_read_the_rest():
+    """行政力の高い国の長い命令の列（OV-30）だけで、答えが上限を超えない。列を置き換える前に全部を
+    読むように、AI への説明にも書く（頭だけを送り直すと、残りが消える）。"""
+    base = get_game().config.get("orders.base_queue")
+    waiting = [{"id": i, "kind": "build_housing", "text": "住宅の建設" * 8} for i in range(72)]
+    orders = {"admin_power": 6, "max_queue": 72, "pending": waiting, "last_results": []}
+    big = {**_big(), "orders": orders}
+    out = mcp_compact.compact_summary(big)
+    assert [o["id"] for o in out["orders"]["pending"]] == list(range(base))
+    assert out["orders"]["pending_more"] == 72 - base and out["orders"]["max_queue"] == 72
+    assert mcp_compact.size(out) < mcp_compact.SUMMARY_LIMIT + 1000
+    assert len(orders["pending"]) == 72 and "pending_more" not in orders  # 元は替えない
+    for text in (mcp.INSTRUCTIONS, mcp.TOOLS_BY_NAME["set_orders"].description):
+        assert "pending_more" in str(text) and "page=orders" in str(text)
 
 
 def test_small_summary_is_untouched():
