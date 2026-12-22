@@ -247,6 +247,31 @@ def test_private_farm_raises_its_own_grade_when_it_pays(game):
     books_ok(game, island)
 
 
+def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
+    """段階を上げる工事の融資の審査は、上げた後の農場の利益で返せるかを見る。今の利益を足さない
+    （二重に数えると、本当のおよそ 2 倍の利益で審査が通る）。"""
+    from hakoniwa_core.modules.firms import EntryExit, average_prices
+    from tests.core.test_finance import context
+
+    world = generate_world(3, 3, game.config, game.defs)
+    for _ in range(12):
+        game.engine.run_turn(world)
+    island = world.islands[1]
+    farm = next(f for f in island.facilities if f.kind == "farm" and f.owner == "private")
+    ctx = context(game, world)
+    prices = average_prices(island, game.config.get("firms.price_turns"))
+    seen = []
+
+    def finance(self, island, ctx, amount, earnings, *args, **kwargs):
+        seen.append(earnings)
+        return ("no_owners", {})
+
+    monkeypatch.setattr(EntryExit, "_finance", finance)
+    spot = (farm.x, farm.y)
+    EntryExit()._build(island, ctx, "farm", farm.recipe, spot, 10**7, prices, 0, grade=(1, 12_345))
+    assert seen == [12_345]
+
+
 def test_private_farm_stays_manual_when_wages_are_low(game):
     """賃金が安く人が余る島では、機械化のもうけ率が参入に要る利益率に届かず、上げない（FM-52）。"""
     from hakoniwa_core.modules.firms import EntryExit, average_prices
