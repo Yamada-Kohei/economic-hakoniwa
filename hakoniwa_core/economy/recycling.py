@@ -20,7 +20,9 @@
   量の平均 × reach ÷（reach ＋ 1 ターンに失われる割合）≒ 0.9 で見ます（``sustained``。ネオンの
   見直し #9589: たまった量 × reach で見ると、続けて集められる量の最大 10 倍に見える。small の種 8 の
   島 4 では、たまった分で電炉が建ち、集め終えるとくずが足りずに閉じた）。実際に集める量は都市鉱山 ×
-  reach のまま（``share``）。
+  reach のまま（``share``）。新しい業者は、前の業者の工事と開店を待たずに建つ（買いたい量とくずの
+  足りない使い手の要る量 ``needed`` から、今の業者と工事中の業者の分を引いて見る。modules/firms の
+  _yard_fill）。
 - くずを使う作り方（電炉と銅くずの精錬）の民営の参入と建て増しは、続けて集められるくずから島の
   使い手が全力で使う量を引いた空きが、新しい施設の全力の使う量の firms.entry_gap 倍あるときだけです
   （``entry_room``。回収業者を増やしても、続けて集められる量より多くは集まらない）。
@@ -34,7 +36,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import scale
+from hakoniwa_core import scale, stops
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
@@ -130,6 +132,15 @@ def available(island: IslandState, config: GameConfig, good: str) -> int:
 def capacity(island: IslandState, defs: Defs, good: str) -> int:
     """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。"""
     return sum(fac.outputs_of(defs, y).get(good, 0) for y in _yards(island, defs))
+
+
+def building(island: IslandState, defs: Defs, good: str) -> int:
+    """工事中の回収業者がくず good を全力で集めるようになる量（民営も国営も）。"""
+    return sum(
+        fac.recipe_of(defs, y)["outputs"].get(good, 0)
+        for y in island.facilities
+        if is_yard(defs, y) and not y.built
+    )
 
 
 def share(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
@@ -228,10 +239,26 @@ def in_use(island: IslandState, defs: Defs, good: str) -> int:
     )
 
 
+def needed(island: IslandState, defs: Defs, good: str) -> int:
+    """くず good が足りれば島の使い手（建ち終わり、止まっていない施設）が使う量（1 ターン。1000 分の
+    1）: くずの品切れ（input）か高さ（input_price）で動けなかった施設は、設備の傷みを除いた全力で、
+    ほかの施設は動いた割合で数える（鋼鉄が売れ残って作る量を下げた電炉の分まで、業者を増やさない。
+    使い残しの力 FM-91 と同じわけの分け方）。"""
+    total = 0
+    for f in island.facilities:
+        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
+        if not qty or not f.built or is_stopped(f):
+            continue
+        head, tail = stops.split(f.status)
+        starved = head in (stops.INPUT, stops.INPUT_PRICE) and tail == good
+        total += fac.scale(qty, fac.equipment_cap(f) if starved else f.operating_rate)
+    return total
+
+
 def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, recipe: str) -> bool:
     """民営の施設 kind が作り方 recipe で新しく建てられるか（建て増しも同じ）。回収業者は、続けて
-    集められるくず（``sustained``）で、今の業者とあわせて全力の recycling.entry_share の割合より多く
-    動けるとき。くずを使う作り方（電炉と銅くずの精錬）は、続けて集められるくずから島の使い手が全力で
+    集められるくず（``sustained``）で、今の業者（工事中も）とあわせて全力の recycling.entry_share の
+    割合より多く動けるとき。くずを使う作り方（電炉と銅くずの精錬）は、続けて集められるくずから島の使い手が全力で
     使う量（``in_use``）を引いた空きが、新しい施設（建て増しなら増やす分）の全力の使う量の
     firms.entry_gap 倍あるとき（回収業者を増やしても、続けて集められる量より多くは集まらない。前は
     回収業者をまだ建てられれば電炉が建ち、回収業者を小さくした短い試しでは 90 ターン目に 12 島で
@@ -240,7 +267,8 @@ def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
     if defs.facilities[kind].get("urban_mine"):
         need = config.get("recycling.entry_share")
         for good, qty in spec["outputs"].items():
-            if sustained(island, config, good) <= (capacity(island, defs, good) + qty) * need:
+            full = capacity(island, defs, good) + building(island, defs, good) + qty
+            if sustained(island, config, good) <= full * need:
                 return False
         return True
     if not is_recycled(spec):

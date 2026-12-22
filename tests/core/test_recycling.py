@@ -665,6 +665,12 @@ def test_new_yards_need_scrap_that_keeps_coming(recycle):
     assert not recycling.entry_room(island, defs, config, "scrap_yard", "default")  # 2 つ目は待つ
     _flow(island, config, out * 2 * need * 1.1)
     assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
+    site = _add(recycle, island, "scrap_yard", 8, 6, owner=OWNER_PRIVATE)
+    site.built = False  # 工事中の業者も数える（前の業者の工事を待たずに参入を見るので）
+    assert recycling.building(island, defs, IRON) == out
+    assert not recycling.entry_room(island, defs, config, "scrap_yard", "default")
+    _flow(island, config, out * 3 * need * 1.1)
+    assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
     # くずを使わない施設は見ない
     assert recycling.entry_room(island, defs, config, "steel_mill", "default")
 
@@ -735,6 +741,81 @@ def test_entry_counts_yards_only_as_far_as_the_scrap_keeps_coming(recycle):
     capacity = EntryExit._capacity(island, ctx)
     assert capacity[IRON] == sum(fac.outputs_of(defs, y)[IRON] for y in (a, b))
     assert EntryExit._inputs_capped(island, ctx, furnace, capacity, {}, {}, {}) is None
+
+
+def test_a_yard_does_not_wait_for_the_one_before(recycle):
+    """回収業者の参入は、店（FM-69）と同じく、前の業者の工事と開店の後の 6 ターンを待たない。合図
+    から、動いている業者と工事中の業者の全力を引いた残りで決める（1 つ建つごとに待つと、くずがあり
+    電炉が空いていても業者がなかなか増えない）。今の業者の全力を引いてあるので、使い残しの力
+    （FM-91）は見ない。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    recipe = defs.facilities["scrap_yard"]["recipes"]["default"]
+    qty = recipe["outputs"][IRON]
+    turns = config.get("firms.price_turns")
+    site = _add(recycle, island, "scrap_yard", 6, 6, owner=OWNER_PRIVATE)
+    site.built = False
+    site.ext["private_entry"] = True  # 民営の工事
+    assert IRON not in EntryExit._pipeline(island, ctx)  # 業者の工事は次の業者を止めない
+    assert IRON in EntryExit._pipeline(island, ctx, yards=True)
+
+    def fill(shortages, demand, capacity, prices):
+        return EntryExit._yard_fill(island, ctx, recipe, shortages, demand, capacity, prices, 1)
+
+    # 値段の合図: 買いたい量から、動いている業者と工事中の業者の全力を引いた残り
+    demand, dear = {IRON: [qty * 5 // 2] * turns}, {IRON: 10**6}
+    assert fill({}, demand, {IRON: qty}, dear) == pytest.approx(0.5)
+    assert fill({}, demand, {IRON: qty * 2}, dear) == 0
+    # 品切れの合図: ターンごとの足りない量から工事中の業者の全力を引いた残り
+    assert fill({IRON: [qty * 3] * turns}, {}, {}, {}) == pytest.approx(1.0)
+    assert fill({IRON: [qty] * turns}, {}, {}, {}) == 0
+    # 使い残しの力の記録があっても、回収業者の合図は消えない（ほかの施設は消える）
+    idle = {IRON: [{"": qty}] * turns}
+    args = (recipe, {}, demand, {IRON: qty}, dear, 1)
+    kept = EntryExit._plant_fill(island, ctx, "scrap_yard", *args, idle)
+    assert kept == pytest.approx(0.5)
+    assert EntryExit._fill(*args, config.get("firms"), idle) == 0
+    # 資材を待つ業者の工事があっても次を止めない（店は止める）。工事中の分は合図からもう引いてある
+    site.ext["waiting"] = ["machinery"]
+    assert fill({}, demand, {IRON: qty}, dear) == pytest.approx(0.5)
+
+
+def test_yards_count_what_a_starved_furnace_needs(recycle):
+    """くずの足りない電炉は、動けた割合に 1 割を足した分までしか注文しない（market の
+    operating_target）ので、買いたい量の記録には足りない分がほとんど出ない。回収業者の参入は、くずの
+    品切れか高さで止まった電炉を全力の使う量で、鋼鉄が売れ残って作る量を下げた電炉を動いた割合の
+    分で見る。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    furnace = _add(recycle, island, "electric_furnace", 6, 6, owner=OWNER_PRIVATE)
+    use = fac.recipe_of(defs, furnace)["inputs"][IRON]
+    furnace.operating_rate = 100
+    for status, needed in (
+        (f"{stops.INPUT}:{IRON}", use),
+        (f"{stops.INPUT_PRICE}:{IRON}", use),
+        (f"{stops.INPUT}:electricity", use // 10),  # 電気の足りない電炉は、くずがあっても動けない
+        (stops.TARGET, use // 10),
+        ("", use // 10),
+    ):
+        furnace.status = status
+        assert recycling.needed(island, defs, IRON) == needed, status
+    recipe = defs.facilities["scrap_yard"]["recipes"]["default"]
+    qty = recipe["outputs"][IRON]
+    order = use * 2 // 10  # 動けた割合 ＋ 1 割の注文は、今の業者の全力より少ない
+    assert order < qty < use
+    args = ({}, {IRON: [order] * config.get("firms.price_turns")}, {IRON: qty}, {IRON: 10**6}, 1)
+    furnace.status = stops.TARGET
+    assert EntryExit._yard_fill(island, ctx, recipe, *args) == 0
+    furnace.status = f"{stops.INPUT}:{IRON}"
+    assert EntryExit._yard_fill(island, ctx, recipe, *args) == pytest.approx(1.0)
+    furnace.economy["closing"] = 1  # 閉じる途中の電炉は使い手に数えない
+    assert recycling.needed(island, defs, IRON) == 0
 
 
 def test_the_standard_plan_counts_a_furnace_by_what_it_made(recycle):
