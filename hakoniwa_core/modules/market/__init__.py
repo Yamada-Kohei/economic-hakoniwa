@@ -4870,8 +4870,9 @@ class Market(IslandStage):
             return order
 
         for good, qty in sorted(trade.to_market(island).items()):
-            # 傷みやすい物は値段を問わず、契約で「市場に出す」と決めた物と閉じた施設から引き取った
-            # 物は島の値段で売りに出す（値崩れさせずに、売れるだけ毎ターン出す）
+            # 傷みやすい物は指値なしで出し（MK-56 が入なら、板寄せの直前に _landed_asks が欲しい量を
+            # 見て指値を付ける）、契約で「市場に出す」と決めた物と閉じた施設から引き取った物は島の
+            # 値段で売りに出す（値崩れさせずに、売れるだけ毎ターン出す）
             perishable = ctx.defs.goods[good].get("shelf_life")
             order = sell(
                 good, qty, None if perishable else island.economy.prices.get(good), IMPORTED
