@@ -1,0 +1,494 @@
+{
+ "name": "sh1-load-1223",
+ "commit": "ad65622cbf6ad97e38c7aeb161a550c11786a44d",
+ "pool": "any",
+ "files": [
+  "carriage_probe.py"
+ ],
+ "patches": [
+  "sh1-code.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sh1l-b5-c10-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c10-plan-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c10-plan-s1.json",
+    "sh1l-b5-c10-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c10-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c10-plan-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c10-plan-s2.json",
+    "sh1l-b5-c10-plan-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c10-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c10-open-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c10-open-s1.json",
+    "sh1l-b5-c10-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c10-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c10-open-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c10-open-s2.json",
+    "sh1l-b5-c10-open-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c14-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c14-plan-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c14-plan-s1.json",
+    "sh1l-b5-c14-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c14-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c14-plan-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c14-plan-s2.json",
+    "sh1l-b5-c14-plan-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c14-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c14-open-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c14-open-s1.json",
+    "sh1l-b5-c14-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c14-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c14-open-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c14-open-s2.json",
+    "sh1l-b5-c14-open-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c18-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.8",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c18-plan-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c18-plan-s1.json",
+    "sh1l-b5-c18-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c18-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.8",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c18-plan-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c18-plan-s2.json",
+    "sh1l-b5-c18-plan-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c18-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.8",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c18-open-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c18-open-s1.json",
+    "sh1l-b5-c18-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c18-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.8",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c18-open-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c18-open-s2.json",
+    "sh1l-b5-c18-open-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c24-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "2.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c24-plan-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c24-plan-s1.json",
+    "sh1l-b5-c24-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c24-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "2.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c24-plan-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c24-plan-s2.json",
+    "sh1l-b5-c24-plan-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c24-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "2.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c24-open-s1"
+   ],
+   "summary": [
+    "sh1l-b5-c24-open-s1.json",
+    "sh1l-b5-c24-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b5-c24-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "2.4",
+    "--buyers",
+    "5",
+    "--name",
+    "sh1l-b5-c24-open-s2"
+   ],
+   "summary": [
+    "sh1l-b5-c24-open-s2.json",
+    "sh1l-b5-c24-open-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b3-c10-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "3",
+    "--name",
+    "sh1l-b3-c10-plan-s1"
+   ],
+   "summary": [
+    "sh1l-b3-c10-plan-s1.json",
+    "sh1l-b3-c10-plan-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b3-c10-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "3",
+    "--name",
+    "sh1l-b3-c10-plan-s2"
+   ],
+   "summary": [
+    "sh1l-b3-c10-plan-s2.json",
+    "sh1l-b3-c10-plan-s2.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b3-c10-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "3",
+    "--name",
+    "sh1l-b3-c10-open-s1"
+   ],
+   "summary": [
+    "sh1l-b3-c10-open-s1.json",
+    "sh1l-b3-c10-open-s1.sh1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1l-b3-c10-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "360",
+    "--contract-load",
+    "1.0",
+    "--buyers",
+    "3",
+    "--name",
+    "sh1l-b3-c10-open-s2"
+   ],
+   "summary": [
+    "sh1l-b3-c10-open-s2.json",
+    "sh1l-b3-c10-open-s2.sh1.json"
+   ],
+   "large": []
+  }
+ ]
+}
