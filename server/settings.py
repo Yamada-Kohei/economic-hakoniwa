@@ -210,6 +210,7 @@ TEMPLATES = [
                 "server.web.context.screen_help",
                 "server.web.context.site_news",
                 "server.web.context.canonical_url",
+                "server.web.context.search_noindex",
                 "server.letters.context.unread_letters",
                 "server.board.context.unread_replies",
             ],
