@@ -702,6 +702,8 @@ class _Round:
     def _requests(self) -> None:
         cancel_wait = self.config.get("trade.contract_cancel_turns")
         voided = self._mutual_change_accepts()
+        # 契約の通貨に選べる決済通貨は、圏の命令を片づける前の様子で見る（FX-112）
+        settled = contracts.settled_blocs(self.world, self.config)
         taken = {i: take_deferred(self.world.islands[i], REQUESTS) for i in self.world.island_ids()}
         self.tenders.before_requests(taken)
         for i, requests in taken.items():
@@ -727,7 +729,7 @@ class _Round:
                     elif req["partner"] not in self.islands:
                         reason = "reason_contract_partner"
                     else:
-                        reason = contracts.propose(self.world, island, req, self.turn)
+                        reason = contracts.propose(self.world, island, req, self.turn, settled)
                         if reason is None:
                             noted = contracts.contracts(self.world)[-1]
                 elif kind in ("accept_contract", "cancel_contract"):
@@ -737,7 +739,7 @@ class _Round:
                         reason = "reason_contract_unknown"
                     elif kind == "accept_contract":
                         reason = contracts.accept(
-                            self.world, island, c, self.turn, req.get("delivery")
+                            self.world, island, c, self.turn, req.get("delivery"), settled
                         )
                     else:
                         reason = contracts.cancel(self.world, island, c, self.turn, cancel_wait)

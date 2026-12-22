@@ -208,7 +208,7 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
             continue  # 返事は 1 つの申し込みに 1 度（命令が行政力で繰り越されても、出し直さない）
         answered[key] = ctx.calendar.turn
         terms = terms_of(c, island.id)
-        verdict = judge(ctx, island, terms, memory)
+        verdict = _lost_currency(ctx, c) or judge(ctx, island, terms, memory)
         if verdict.answer == ACCEPT:
             if cost > 0 and room < cost:
                 verdict = Verdict(
@@ -233,6 +233,21 @@ def _contract_replies(ctx: Context, island: IslandState, memory: dict, room: int
             memory["countered"][_pair_key(terms.partner, terms.good)] = ctx.calendar.turn
             out.append(_propose(verdict.counter, verdict.reason))
     return out
+
+
+def _lost_currency(ctx: Context, c: dict[str, Any]) -> Verdict | None:
+    """契約（条約の契約の条項も）の通貨が、申し込みの後に選べなくなっていたら断る（圏を抜けた・
+    決済通貨が替わった。FX-112）。受けても条件を変えて返しても命令が失敗し、返事のないまま流れて
+    しまうため。まだ選べるなら None。"""
+    from hakoniwa_core.trade import contracts
+
+    settled = contracts.settled_blocs(ctx.world, ctx.config)
+    if contracts.currency_reason(c["currency"], c["seller"], c["buyer"], settled) is None:
+        return None
+    return Verdict(
+        DECLINE,
+        gettext("この契約の通貨は、今の貿易圏の様子ではもう選べないため、お受けできません"),
+    )
 
 
 def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Proposal]:
@@ -480,7 +495,7 @@ def _judge_treaty(ctx: Context, island: IslandState, t: dict, memory: dict) -> t
                 c["currency"],
                 c["turns"],
             )
-            verdict = judge(ctx, island, terms, memory, counter=False)
+            verdict = _lost_currency(ctx, c) or judge(ctx, island, terms, memory, counter=False)
             if verdict.answer != ACCEPT:
                 return False, verdict.reason
             continue

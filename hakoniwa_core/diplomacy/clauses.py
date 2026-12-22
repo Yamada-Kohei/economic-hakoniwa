@@ -42,6 +42,7 @@ from typing import Any
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.diplomacy import war
 from hakoniwa_core.state import WorldState
+from hakoniwa_core.trade.contracts import Settled
 
 CEASEFIRE = "ceasefire"
 PEACE = "peace"
@@ -151,9 +152,15 @@ def clean(
 
 
 def check_set(
-    world: WorldState, clauses: list[dict[str, Any]], a: int, b: int, turn: int
+    world: WorldState,
+    clauses: list[dict[str, Any]],
+    a: int,
+    b: int,
+    turn: int,
+    settled: Settled | None = None,
 ) -> str | None:
-    """条項の組み合わせと、今の戦争の状態との突き合わせ。断るわけがあれば messages の名前。"""
+    """条項の組み合わせと、今の戦争の状態との突き合わせ。断るわけがあれば messages の名前。
+    settled は外交の段の初めの貿易圏の写し（契約の条項の通貨を見る。economic.check）。"""
     kinds = [c["type"] for c in clauses]
     single = [k for k in kinds if k in SINGLE]
     if len(set(single)) != len(single):
@@ -176,7 +183,7 @@ def check_set(
 
     for c in clauses:
         if c["type"] in ECONOMIC:
-            reason = economic.check(world, c, a, b)
+            reason = economic.check(world, c, a, b, settled)
             if reason is not None:
                 return reason
     return None

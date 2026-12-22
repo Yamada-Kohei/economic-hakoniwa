@@ -1,7 +1,7 @@
 """二国間契約（フェーズ3-1）。
 
-一方の政府が命令で「相手・財・1ターンの量・値段・通貨（どちらかの国の通貨）・期間」を示し、相手が
-命令で受けると、次のターンから効きます。売り手の国は国の倉庫から出し（足りなければ、ほかの注文の後に
+一方の政府が命令で「相手・財・1ターンの量・値段・通貨・期間」を示し、相手が命令で受けると、次の
+ターンから効きます。売り手の国は国の倉庫から出し（足りなければ、ほかの注文の後に
 島の市場で買う）、買い手の国は国庫から契約の通貨で払い、届いた物は国の倉庫に入ります。届いた物の行き先は買い手
 が契約ごとに決めます（delivery。2026-10-15 セビーリャさんの決定「契約で選ぶ」）: market（既定）は
 売り切れるまで毎ターン島の市場の値段で売りに出し、warehouse は国の倉庫に置いたまま（命令
@@ -13,6 +13,12 @@ warehouse_trade で売るか使う）にします。傷みやすい物はどち�
 外貨が足りなかったときは、どこからいくら用意できたかを fx に残します。どちらからでも命令でやめられ、
 やめるのは trade.contract_cancel_turns ターン後です。無期限の契約（indefinite。FX-68、W-266）は
 満期がなく、やめる命令から同じターン数の後か、当事者の島が世界から消えたら終わります。
+
+通貨は、どちらかの国の通貨です。切り替え trade.contract_bloc_currency（FX-112。公開世界の掲示板
+t/25 #176）が入なら、両方の国が入っている貿易圏の決済通貨も選べます。見るのは申し込むときと受ける
+とき（条約の契約の条項は提案と署名のとき）で、島の順番によらないよう、どちらもその段の初めに取った
+圏の写し（settled_blocs）で見ます。結んだ後は、圏を抜けても決済通貨が替わっても、契約の通貨は変わり
+ません。通貨を発行した国の島が世界から消えた契約は、当事者の島が消えたときと同じに終わります。
 
 契約は ``world.ext["trade"]["contracts"]`` に辞書で持ちます: id・seller・buyer（島）・proposer・
 good・qty（1ターンの量。1000 分の 1 単位）・price（1 単位の値段。契約の通貨）・currency・
@@ -45,10 +51,12 @@ contracts.close の満期を見る前に効かせます。受けなければ 12 
 
 from __future__ import annotations
 
+from collections.abc import Collection, Iterable
 from typing import Any
 
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
-from hakoniwa_core.trade import currency_label, next_id, world_state
+from hakoniwa_core.trade import KEY, currency_label, next_id, world_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli
 
@@ -61,6 +69,9 @@ WAREHOUSE = "warehouse"  # 届いた物を国の倉庫に置いておく
 DELIVERIES = (MARKET, WAREHOUSE)
 NOTE_MAX = 120  # 命令に添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
 KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
+
+# 貿易圏ごとの（決済通貨, 加盟国）。段の初めに 1 度だけ取る写し（FX-112）
+Settled = list[tuple[int, frozenset[int]]]
 
 
 def delivery_of(c: dict[str, Any]) -> str:
@@ -89,24 +100,76 @@ def find(world: WorldState, contract_id: int) -> dict[str, Any] | None:
     return None
 
 
+def _missing(world: WorldState, c: dict[str, Any]) -> bool:
+    """売る国・買う国・通貨を発行した国のどれかの島が、世界から消えたか（管理画面で島を消した。
+    PL-58）。"""
+    return any(c[key] not in world.islands for key in ("seller", "buyer", "currency"))
+
+
 def active(world: WorldState, turn: int) -> list[dict[str, Any]]:
-    """このターンに履行する契約（番号の順）。"""
-    return [c for c in contracts(world) if running(c, turn)]
+    """このターンに履行する契約（番号の順）。当事者か通貨を発行した国の島が消えた契約は履行せず、
+    ターンの終わりに終える（close）。"""
+    return [c for c in contracts(world) if running(c, turn) and not _missing(world, c)]
 
 
 def of_island(world: WorldState, island_id: int) -> list[dict[str, Any]]:
     return [c for c in contracts(world) if island_id in (c["seller"], c["buyer"])]
 
 
+# --- 契約の通貨（FX-112） ---------------------------------------------------------
+
+
+def settlements(rows: Iterable[dict[str, Any]], trading: Collection[int]) -> Settled:
+    """貿易圏の一覧 rows から、圏ごとの（決済通貨, 加盟国）。通貨を発行した国の島が trading（お金の
+    経済のある島）にない圏は外す。"""
+    return [(b["currency"], frozenset(b["members"])) for b in rows if b["currency"] in trading]
+
+
+def settled_blocs(world: WorldState, config: GameConfig) -> Settled | None:
+    """契約の通貨に選べる決済通貨を見る、今の貿易圏の写し。切り替え trade.contract_bloc_currency が
+    切なら None。圏に入る・圏を作る・決済通貨を替える命令は同じ段の中で島の番号の順に片づくので、
+    段の初めに 1 度だけ取り、その段の申し込みと受ける命令を全部これで見る（FX-01）。"""
+    if not config.get("trade.contract_bloc_currency"):
+        return None
+    trading = {i for i, island in world.islands.items() if island.has_economy}
+    return settlements(world.ext.get(KEY, {}).get("blocs", []), trading)
+
+
+def shared_currencies(settled: Settled, a: int, b: int) -> list[int]:
+    """島 a と島 b の両方が入っている貿易圏の決済通貨（番号の順。a と b の通貨は除く）。"""
+    return sorted({c for c, members in settled if a in members and b in members} - {a, b})
+
+
+def currency_reason(currency: int, a: int, b: int, settled: Settled | None) -> str | None:
+    """島 a と島 b の契約の通貨に currency を選べないなら、そのわけ（選べるなら None）。"""
+    if currency in (a, b):
+        return None
+    if settled is None:
+        return "reason_contract_currency"
+    if currency not in shared_currencies(settled, a, b):
+        return "reason_contract_currency_bloc"
+    return None
+
+
+# --- 申し込みと返事 ---------------------------------------------------------------
+
+
 def propose(
-    world: WorldState, island: IslandState, payload: dict[str, Any], turn: int
+    world: WorldState,
+    island: IslandState,
+    payload: dict[str, Any],
+    turn: int,
+    settled: Settled | None = None,
 ) -> str | None:
+    """申し込む。settled は段の初めの貿易圏の写し（settled_blocs）。省くと、通貨に選べるのは
+    どちらかの国の通貨だけ。"""
     partner = payload["partner"]
     if partner == island.id or partner not in world.islands:
         return "reason_contract_partner"
     currency = payload.get("currency", island.id)
-    if currency not in (island.id, partner):
-        return "reason_contract_currency"
+    reason = currency_reason(currency, island.id, partner, settled)
+    if reason is not None:
+        return reason
     if payload.get("delivery") is not None and payload["side"] == "sell":
         return "reason_contract_delivery"  # 行き先は買い手が決める
     seller, buyer = (island.id, partner) if payload["side"] == "sell" else (partner, island.id)
@@ -173,8 +236,10 @@ def accept(
     contract: dict[str, Any],
     turn: int,
     delivery: str | None = None,
+    settled: Settled | None = None,
 ) -> str | None:
-    """受ける。買い手として受けるなら、届いた物の行き先 delivery も決められる（省くと市場）。"""
+    """受ける。買い手として受けるなら、届いた物の行き先 delivery も決められる（省くと市場）。
+    settled は段の初めの貿易圏の写しで、通貨がもう選べない契約は受けられない（propose と同じ）。"""
     if contract["state"] != PROPOSED:
         return "reason_contract_state"
     if (
@@ -182,6 +247,9 @@ def accept(
         or island.id == contract["proposer"]
     ):
         return "reason_contract_party"
+    reason = currency_reason(contract["currency"], contract["seller"], contract["buyer"], settled)
+    if reason is not None:
+        return reason
     if delivery is not None:
         if island.id != contract["buyer"]:
             return "reason_contract_delivery"
@@ -530,8 +598,8 @@ def start_from_tender(
 
 
 def close(world: WorldState, turn: int) -> None:
-    """期間の終わった契約を終わりにし、終わってしばらくたった契約を消す。当事者の島が世界から消えた
-    有効な契約も終わりにする（無期限の契約が残り続けないように。FX-68）。"""
+    """期間の終わった契約を終わりにし、終わってしばらくたった契約を消す。当事者か通貨を発行した国の
+    島が世界から消えた有効な契約も終わりにする（無期限の契約が残り続けないように。FX-68・FX-112）。"""
     # 受けた変更は、受けたターンの履行が前の条件で済んだ後に、満期を見る前に効かせる（FX-70）
     for ch in list(changes(world)):
         if ch.get("accepted") is None:
@@ -548,7 +616,7 @@ def close(world: WorldState, turn: int) -> None:
     ]
     keep = []
     for c in contracts(world):
-        gone = c["seller"] not in world.islands or c["buyer"] not in world.islands
+        gone = _missing(world, c)
         if c["state"] == ACTIVE and gone and (c["end"] is None or turn + 1 < c["end"]):
             c["end"] = turn + 1
         if c["state"] == ACTIVE and c["end"] is not None and turn + 1 >= c["end"]:
