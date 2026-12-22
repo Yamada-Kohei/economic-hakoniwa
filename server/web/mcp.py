@@ -751,7 +751,7 @@ OVERLAYS = {
     "power": gettext_lazy("電力充足率"),
     "pollution": gettext_lazy("汚染度"),
     "zone": gettext_lazy("工業団地・オフィス街"),
-    "freight": gettext_lazy("運賃の率"),
+    "freight": gettext_lazy("運賃"),
     "works": gettext_lazy("工事中"),
 }
 # 人口の重ね表示の段（この人数以上で数字が1つ上がる。画面の色と同じく桁で濃くなる）
@@ -822,6 +822,19 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
             if mark:
                 put(i, mark)
         return grid, [gettext("I 工業団地  O オフィス街  S 商業地")]
+    if overlay == "freight" and data["freight_unit"] == "ton":
+        costs = data["freight"]
+        top = max((c for c in costs if c is not None), default=0)
+        for i, cost in enumerate(costs):
+            if cost is not None:
+                put(i, _digit(cost, top))
+        return grid, [
+            gettext(
+                "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の"
+                "合計）。この島でいちばん高いマス（{top}）を 9 とした10段。拠点まで陸でつながら"
+                "ないマスには数字がない"
+            ).format(top=display.exact_number_text(top))
+        ]
     if overlay == "freight":
         rates, limit = data["freight"], data["freight_max"]
         reach = [r for r in rates if r is not None and r < limit]

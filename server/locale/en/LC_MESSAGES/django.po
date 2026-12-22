@@ -11777,6 +11777,10 @@ msgstr "You have %(k)s ships on order at the island's shipyard."
 msgid "島を8マス四方の区画に分け、区画ごとに1つの地名が付きます。"
 msgstr "Divide the island into 8-tile square sectors, with one place name per sector."
 
+#: server/templates/web/top.html:3
+msgid "島を育てて国を運営する無料ブラウザゲーム"
+msgstr "A free browser game where you grow an island and run a nation"
+
 #: server/templates/web/top.html:32
 msgid "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。"
 msgstr "A game where you found an island nation and grow its industry and population. From markets, trade, exchange rates, banks and a stock market to elections, diplomacy and war, the economy and politics are fully simulated. Run your own country while trading and negotiating with players from other countries. You can also let an AI such as Claude or ChatGPT play."
@@ -13322,6 +13326,10 @@ msgstr "If collateral is insufficient, cash flow fails."
 #: server/web/mcp.py:831
 msgid "拠点（首都と大きな町）まで運ぶときの運賃の率。この島でいちばん高いマス（{top}）を 9 とした10段。x は上限（{limit}）に届くマス"
 msgstr "The freight rate for carrying goods to a base (the capital or a large town). Ten levels, with the most expensive tile on this island ({top}) as 9. x is a tile that reaches the limit ({limit})"
+
+#: server/web/mcp.py:815
+msgid "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の合計）。この島でいちばん高いマス（{top}）を 9 とした10段。拠点まで陸でつながらないマスには数字がない"
+msgstr "The freight for carrying one ton of goods to a base (the capital, a large town, or a working port), seller's and buyer's shares combined. Ten levels, with the most expensive tile on this island ({top}) as 9. Tiles with no land route to a base have no digit"
 
 #: server/templates/web/island.html:101
 msgid "拡大"
@@ -22622,10 +22630,6 @@ msgstr "After subtracting freight and Port Fees, it does not pay at island price
 #: server/web/reports.py:169
 msgid "運賃の割り増し（運送業の人手不足）"
 msgstr "Freight Surcharge (Transport Manpower Shortage)"
-
-#: server/web/mcp.py:752
-msgid "運賃の率"
-msgstr "The freight rate"
 
 #: server/templates/web/help.html:646
 msgid "運賃の道のり"

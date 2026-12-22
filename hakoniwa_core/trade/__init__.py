@@ -268,6 +268,11 @@ def unit_weight(defs: Defs, good: str) -> int:
     return max(1, round(value)) if value > 0 else 0
 
 
+def unit_tons(defs: Defs, good: str) -> float:
+    """財 1 単位（計算の量）の重さ（計算のトン。丸めない。重さのない財は 0）。"""
+    return _milli_per_unit(defs, good) / QUANTITY_SCALE
+
+
 def weight(defs: Defs, good: str, qty: int) -> int:
     """量 qty（1000 分の 1 単位）の重さ（1000 分の 1 トン。切り上げ）。"""
     value = _milli_per_unit(defs, good)

@@ -65,7 +65,7 @@ from hakoniwa_core.market import auction
 from hakoniwa_core.state import Facility, IslandState, TradeRecord
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade import is_trader, island_state, traders, traders_of
-from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, to_basis
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_basis
 
 KEY = "offtake"
 # 作り手の economy: 財 → このターンに引き受けられなかった量（record_missed が設備投資の合図に足す）
@@ -312,7 +312,7 @@ def deliver(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
         f, m, good = by_id[c["trader"]], by_id[c["maker"]], c["good"]
         qty = min(c["qty"], stock.total(m.stock, good))
         _, high = auction.band(prices.get(good, 1), width)
-        unit = high + part(high, rates.get(f.id, 0))
+        unit = high + freight_rates.fee(high, rates.get(f.id, 0), good)
         room = funds.available(island, Payer(entity_of(config, f)))
         qty = min(qty, room * QUANTITY_SCALE // max(1, unit))
         commit = money_of(unit, qty)
@@ -365,8 +365,8 @@ def settle(
         result = results.get(good)
         price = result.price if result is not None and result.volume > 0 else prices.get(good, 1)
         amount = money_of(price, qty)
-        buyer_freight = part(amount, rates.get(f.id, 0))
-        seller_freight = part(amount, rates.get(m.id, 0))
+        buyer_freight = freight_rates.fee(amount, rates.get(f.id, 0), good)
+        seller_freight = freight_rates.fee(amount, rates.get(m.id, 0), good)
         paid = min(commit, amount + buyer_freight)
         amount = min(amount, paid)
         buyer_freight = paid - amount
