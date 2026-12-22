@@ -5509,11 +5509,19 @@ msgstr "Leader"
 msgid "代表だけができる設定"
 msgstr "Settings Only the Leader Can Make"
 
-#: server/templates/web/trade_blocs.html:104
+#: server/templates/web/trade_blocs.html:105
 msgid "代表の%(name)sは休止中です。加盟国はこの命令で代表を引き継げます。"
 msgstr "The representative, %(name)s, is suspended. A member country can take over as representative with this order."
 
-#: server/templates/web/help.html:1967
+#: server/templates/web/trade_blocs.html:107
+msgid "代表の%(name)sは持ち主のいない国です。加盟国はこの命令で代表を引き継げます。引き継いだ国は、決済通貨を加盟国の通貨に替えられます。"
+msgstr "The representative, %(name)s, is a country with no owner. A member country can take over as representative with this order. The country that takes over can change the settlement currency to a member country's currency."
+
+#: server/templates/web/help.html:1968
+msgid "代表の国が休止中か持ち主のいない国のときは、加盟国が命令で代表を引き継げます。代表も決済通貨も自動では替わらないので、引き継いだ国が決済通貨を加盟国の通貨に替えられます。"
+msgstr "When the leader's country is suspended or has no owner, a member country can take over as leader by order. Neither the leader nor the settlement currency changes automatically, so the country that takes over can change the settlement currency to a member country's currency."
+
+#: server/templates/web/help.html:1970
 msgid "代表の国が休止中のときは、加盟国が命令で代表を引き継げます。"
 msgstr "When the leader's country is suspended, a member country can take over as leader by order."
 

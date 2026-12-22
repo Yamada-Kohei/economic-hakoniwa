@@ -1319,6 +1319,10 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
+        # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
+        "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
+        and django_settings.HAKONIWA_CARETAKER_UNOWNED,
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
         "caretaker_max_turns": config.get("trade.caretaker_max_turns"),
         "caretaker_short": f"{npc_replies.SHORT_SHARE * 100:g}",
