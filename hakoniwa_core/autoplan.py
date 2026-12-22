@@ -206,7 +206,8 @@ UNSOLD = 0.85
 RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
 POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
 # 電気料金の上限の見直し（W-254。切り替え autoplan.power_cap_review、既定は切）
-POWER_CAP_KEY = "autoplan_power_cap"  # island.ext: [見直したターン, そのとき付けた上限]
+# island.ext: [見直したターン, そのとき付けた上限, その前の上限]
+POWER_CAP_KEY = "autoplan_power_cap"
 # 上げ直す上限は、新しい火力の原価 × firms.cost_ratio のこの倍（値段の合図に余地を残す）
 POWER_CAP_ROOM = 1.25
 POWER_CAP_STEP = 1.5  # 1 回の見直しで上げるのは、今の上限のこの倍まで（料金の改定は少しずつ）
@@ -827,8 +828,10 @@ def _power_cap_review(
     """自分で付けた電気料金の上限の見直し（W-254）。
 
     見るのは、民営の発電所が建てられる島（計画経済は公定価格なので見ない）で、上限が標準の
-    計画の付けた値（初めの値段の POWER_CAP 倍か、前の見直しの値）のときだけ。前の見直しから
-    1 年たつまでは見ない。新しい火力の原価（_thermal_cost）× firms.cost_ratio × POWER_CAP_ROOM を
+    計画の付けた値（初めの値段の POWER_CAP 倍か、前の見直しの値）のときだけ。前の見直しが
+    通ってから 1 年たつまでは見ない。命令は 1 ターンに 1 つしか出さない（_plan_rest）ので、見直しの
+    命令はほかの政策の命令に譲ることがある。譲ったターンは上限が前の値のままなので、次のターンに
+    もう一度見る。新しい火力の原価（_thermal_cost）× firms.cost_ratio × POWER_CAP_ROOM を
     見直しの値とし、上限の下で足りない（_short_at_cap）のに国の発電所の工事がなければ、今の上限の
     POWER_CAP_STEP 倍までそこへ上げる。足りていて見直しの値が POWER_CAP_DOWN を超えて下がれば、
     そこへ下げる（初めの値段の POWER_CAP 倍より下げない）。"""
@@ -840,9 +843,9 @@ def _power_cap_review(
     floor = int(initial * POWER_CAP)
     current = island.policy.price_cap[power]
     seen = island.ext.get(POWER_CAP_KEY)
-    if current != floor and (not seen or current != seen[1]):
+    if current != floor and (not seen or current not in seen[1:]):
         return None  # 遊ぶ人が命令で替えた上限には触らない
-    if seen and turn - seen[0] < TURNS_PER_YEAR:
+    if seen and current == seen[1] and turn - seen[0] < TURNS_PER_YEAR:
         return None
     cost = _thermal_cost(island, defs, config, power)
     if cost is None:
@@ -859,7 +862,7 @@ def _power_cap_review(
         return None
     if price == current:
         return None
-    island.ext[POWER_CAP_KEY] = [turn, price]
+    island.ext[POWER_CAP_KEY] = [turn, price, current]
     return ("set_price_cap", {"good": power, "price": price})
 
 

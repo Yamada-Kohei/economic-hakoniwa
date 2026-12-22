@@ -95,7 +95,7 @@ def test_raises_to_the_thermal_cost_when_short_at_the_cap(game, world, on, monke
     target = int(cost * game.config.get("firms.cost_ratio") * autoplan.POWER_CAP_ROOM)
     got = autoplan._price_cap_order(island, game.defs, game.config, 100)
     assert got == ("set_price_cap", {"good": _power(game), "price": target})
-    assert island.ext[autoplan.POWER_CAP_KEY] == [100, target]
+    assert island.ext[autoplan.POWER_CAP_KEY] == [100, target, cap]
 
 
 def test_one_review_raises_at_most_the_step(game, world, on, monkeypatch):
@@ -119,6 +119,30 @@ def test_reviews_once_a_year(game, world, on, monkeypatch):
     assert autoplan._price_cap_order(island, game.defs, game.config, later - 1) is None
     again = autoplan._price_cap_order(island, game.defs, game.config, later)
     assert again[1]["price"] == int(first * autoplan.POWER_CAP_STEP)
+
+
+def test_a_review_that_gave_way_to_another_policy_is_tried_again(game, world, on, monkeypatch):
+    """1 ターンに出す政策の命令は 1 つだけ。見直しの命令がほかの政策に譲って通らなかったターンは、
+    上限が前の値のままなので、1 年待たずに次のターンにもう一度見る（前は「遊ぶ人が替えた上限」と
+    読み違え、見直しがずっと止まった）。"""
+    island = _of(world, "market")
+    cap = _capped(game, island)
+    _short_at(game, island, cap)
+    monkeypatch.setattr(autoplan, "_thermal_cost", lambda *a, **k: cap * 10)
+    first = autoplan._price_cap_order(island, game.defs, game.config, 100)
+    assert first is not None
+    assert autoplan._price_cap_order(island, game.defs, game.config, 101) == first
+    # 2 度目の見直し（前の見直しは通っている）が譲ったときも同じ
+    raised = _capped(game, island, first[1]["price"])
+    _short_at(game, island, raised)
+    second = autoplan._price_cap_order(island, game.defs, game.config, 101 + TURNS_PER_YEAR)
+    assert second[1]["price"] > raised
+    later = 102 + TURNS_PER_YEAR
+    assert autoplan._price_cap_order(island, game.defs, game.config, later) == second
+    # 遊ぶ人が別の値に替えたら、もう触らない
+    _capped(game, island, raised + 7)
+    _short_at(game, island, raised + 7)
+    assert autoplan._price_cap_order(island, game.defs, game.config, later + 100) is None
 
 
 def test_needs_shortage_turns_at_the_cap(game, world, on, monkeypatch):
@@ -171,14 +195,14 @@ def test_lowers_when_the_cost_falls_but_not_below_the_first_cap(game, world, on,
     floor = _floor(game, island)
     raised = int(floor * 1.4)
     _capped(game, island, raised)
-    island.ext[autoplan.POWER_CAP_KEY] = [0, raised]
+    island.ext[autoplan.POWER_CAP_KEY] = [0, raised, floor]
     _short_at(game, island, raised, hits=0)  # 足りている
     monkeypatch.setattr(autoplan, "_thermal_cost", lambda *a, **k: floor / 10)
     got = autoplan._price_cap_order(island, game.defs, game.config, TURNS_PER_YEAR)
     assert got[1]["price"] == floor
     # 少しの下がり（5% 以内）では下げない
     _capped(game, island, raised)
-    island.ext[autoplan.POWER_CAP_KEY] = [0, raised]
+    island.ext[autoplan.POWER_CAP_KEY] = [0, raised, floor]
     ratio = game.config.get("firms.cost_ratio") * autoplan.POWER_CAP_ROOM
     monkeypatch.setattr(autoplan, "_thermal_cost", lambda *a, **k: raised * 0.97 / ratio)
     assert autoplan._price_cap_order(island, game.defs, game.config, TURNS_PER_YEAR) is None
@@ -189,7 +213,7 @@ def test_does_not_lower_while_short(game, world, on, monkeypatch):
     floor = _floor(game, island)
     raised = int(floor * 1.4)
     _capped(game, island, raised)
-    island.ext[autoplan.POWER_CAP_KEY] = [0, raised]
+    island.ext[autoplan.POWER_CAP_KEY] = [0, raised, floor]
     _short_at(game, island, raised)
     monkeypatch.setattr(autoplan, "_thermal_cost", lambda *a, **k: floor / 10)
     assert autoplan._price_cap_order(island, game.defs, game.config, TURNS_PER_YEAR) is None
