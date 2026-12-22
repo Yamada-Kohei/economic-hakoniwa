@@ -352,6 +352,12 @@ def test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight(playe
     rows = [r for r in text.splitlines() if r[:3].strip().isdigit()]
     assert rows[y][4 + x] == "9"
 
+    # 物価の高い国の大きな数も、書いたとおりに出す（1.23457e+06 のように丸めない）
+    big = 1_234_567 * get_game().defs.weight_scale()
+    with monkeypatch.context() as patch:
+        patch.setattr(freight, "hub_costs", lambda *args: costs | {top: big})
+        assert "（1,234,567）" in _tool(ai, "map", overlay="freight")
+
     # 首都も大きな町も港もない島では、どのマスにも運賃が出ない（地図は開ける）
     monkeypatch.setattr(freight, "hubs", lambda *args: [])
     data = browser.get(url).json()

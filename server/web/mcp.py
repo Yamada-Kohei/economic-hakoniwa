@@ -829,7 +829,7 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
                 "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の"
                 "合計）。この島でいちばん高いマス（{top}）を 9 とした10段。拠点まで陸でつながら"
                 "ないマスには数字がない"
-            ).format(top=f"{top:,g}")
+            ).format(top=display.exact_number_text(top))
         ]
     if overlay == "freight":
         rates, limit = data["freight"], data["freight_max"]
