@@ -58,22 +58,53 @@ if (detail) {
       : `<p class="muted">この資源の市場の記録はありません。</p>`;
     if (mine) {
       slot("trades").innerHTML = tradesHtml(data, unit);
-      slot("groups").innerHTML = groupsHtml(data.groups || [], unit);
+      slot("groups").innerHTML = groupsHtml(data.groups || [], unit) + reservedHtml(data.contract_reserved, unit);
       slot("short").innerHTML = shortHtml(data.short || []);
     }
   }
 
-  // 買い手と売り手の別ごとの注文と約定（W-72・W-258）。誰が買えなかったかを見る
+  // 買い手と売り手の別ごとの注文と約定（W-72・W-258）。誰が買えなかったかを見る。買えなかった量は
+  // 「品物が足りなかった」と「指値が届かなかった」に分ける（W-346。分けを残す前の記録は -）
   function groupsHtml(rows, unit) {
-    if (!rows.length) return `<p class="muted">記録はありません。</p>`;
+    if (!rows.length) return `<p class="muted">${escapeHtml(gettext("記録はありません。"))}</p>`;
     const q = (v) => escapeHtml(formatValue(v, unit, "", true));
+    const part = (v) => (v == null ? "-" : q(v));
     const body = rows
       .map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${q(r.buy)}</td><td>${q(r.bought)}</td>
-        <td${r.unfilled > 0 ? ' class="warning"' : ""}>${q(r.unfilled)}</td><td>${q(r.sell)}</td><td>${q(r.sold)}</td></tr>`)
+        <td${r.unfilled > 0 ? ' class="warning"' : ""}>${q(r.unfilled)}</td>
+        <td${r.short > 0 ? ' class="warning"' : ""}>${part(r.short)}</td><td>${part(r.below)}</td>
+        <td>${q(r.sell)}</td><td>${q(r.sold)}</td></tr>`)
       .join("");
+    const head = [
+      gettext("別"),
+      gettext("買い注文"),
+      gettext("買えた量"),
+      gettext("買えなかった量"),
+      gettext("うち品物が足りなかった"),
+      gettext("うち指値が届かなかった"),
+      gettext("売り注文"),
+      gettext("売れた量"),
+    ]
+      .map((t) => `<th>${escapeHtml(t)}</th>`)
+      .join("");
+    const hint = gettext(
+      "「品物が足りなかった」は、市場の値段以上の指値で買おうとしたのに物が足りずに買えなかった量です（売りが1つもなかったときは全部）。「指値が届かなかった」は、指値が市場の値段に届かずに買えなかった量です（売りがあっても1つも約定しなかったときは全部）。",
+    );
     return `<table class="goods groups-table">
-      <thead><tr><th>別</th><th>買い注文</th><th>買えた量</th><th>買えなかった量</th><th>売り注文</th><th>売れた量</th></tr></thead>
-      <tbody>${body}</tbody></table>`;
+      <thead><tr>${head}</tr></thead>
+      <tbody>${body}</tbody></table>
+      <p class="hint">${escapeHtml(hint)}</p>`;
+  }
+
+  // 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。W-346）
+  function reservedHtml(amount, unit) {
+    if (!(amount > 0)) return "";
+    const text = interpolate(
+      gettext("このほか市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ %(amount)s を移しました（上の表の注文と約定には入りません）。"),
+      { amount: formatValue(amount, unit, "", true) },
+      true,
+    );
+    return `<p>${escapeHtml(text)}</p>`;
   }
 
   function tradesHtml(data, unit) {

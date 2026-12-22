@@ -38,7 +38,7 @@
                 <td>{{ currency|currency_prefix }}{{ g.price_own|floatformat:"-1g" }}</td>
                 <td>{% if g.home_price %}{{ currency|currency_prefix }}{{ g.home_price|floatformat:"-1g" }}{% else %}-{% endif %}</td>
                 <td>{% if g.gap is not None %}{{ g.gap|floatformat:1 }}%{% endif %}</td>
-                <td>{{ g.volume }}</td><td>{{ g.demand }}</td><td>{{ g.supply }}</td><td>{{ g.unit }}</td>
+                <td class="num">{{ g.volume|qty }}</td><td class="num">{{ g.demand|qty }}</td><td class="num">{{ g.supply|qty }}</td><td>{{ g.unit }}</td>
               </tr>
               {% endfor %}
             </tbody>

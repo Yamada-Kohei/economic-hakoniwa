@@ -45,7 +45,7 @@ from hakoniwa_core.trade import abroad
 from hakoniwa_core.units import from_milli, to_basis
 from server.economy.models import Account, FacilityBook, MarketRecord, Trade
 from server.game import get_game
-from server.web import budget_guide, display, slowdown
+from server.web import budget_guide, display, slowdown, subsidy_budget
 from server.world import models as m
 from server.world.repository import bond_from_row, facility_from_row, load_money
 
@@ -257,6 +257,21 @@ _EXTRA_STATS = [
     ("trade.tariff_unpaid", gettext_lazy("お金が足りず払えなかった関税"), "money"),
     ("trade.export_subsidies", gettext_lazy("輸出補助（1ターン）"), "money"),
     ("trade.subsidy_unpaid", gettext_lazy("予算が足りず払えなかった輸出補助"), "money"),
+    (
+        "subsidy.wanted",
+        gettext_lazy("補助金の予算から払うはずだった補助金（輸出補助も含む。1ターン）"),
+        "money",
+    ),
+    (
+        "subsidy.unpaid",
+        gettext_lazy("予算か国庫が足りず払えなかった補助金（輸出補助も含む。1ターン）"),
+        "money",
+    ),
+    (
+        "subsidy.capped",
+        gettext_lazy("補助金の予算の1ターンの上限で払えなかった補助金（輸出補助も含む。1ターン）"),
+        "money",
+    ),
     ("aid.sent", gettext_lazy("資金援助の供与（1ターン）"), "money"),
     ("aid.received", gettext_lazy("資金援助の受入（1ターン）"), "money"),
     ("bop.current", gettext_lazy("経常収支（1ターン）"), "money"),
@@ -426,6 +441,17 @@ _EXTRA_STATS = [
     ("stocks.held.gov", gettext_lazy("政府が持つ上場株（時価）"), "money"),
     ("stocks.held.foreign", gettext_lazy("外国が持つ上場株（時価）"), "money"),
     ("loans.pledge_seized", gettext_lazy("銀行が担保で取った株の額（1ターン）"), "money"),
+    # 株を担保にした借入の返済（W-238）: 配当の後に払った額と、層の食べ物の額を残して払わなかった額
+    (
+        "loans.pledge_paid_late",
+        gettext_lazy("株を担保にした借入の返済のうち配当の後に払った額（1ターン）"),
+        "money",
+    ),
+    (
+        "loans.pledge_food_kept",
+        gettext_lazy("株を担保にした借入の返済のうち食べ物の額を残して払わなかった額（1ターン）"),
+        "money",
+    ),
     # 回7 後半: 企業の中のお金の融通・休業・銀行の合併
     ("firms.pooled", gettext_lazy("企業の中でほかの施設の手元から回したお金（1ターン）"), "money"),
     (
@@ -446,6 +472,11 @@ _EXTRA_STATS = [
     ("warehouse.food_refill", gettext_lazy("穀物の備蓄の買い足しに払った額（1ターン）"), "money"),
     ("banks.merged", gettext_lazy("銀行の合併（1ターン）"), ""),
     ("households.support", gettext_lazy("家計の支え合いで送ったお金（1ターン）"), "money"),
+    # 家計の画面（W-346・UI-120。持ち主だけに見せる）
+    ("households.planned", gettext_lazy("家計の使う額の予定（1ターン）"), "money"),
+    ("households.budget", gettext_lazy("家計の品物とサービスの予算（1ターン）"), "money"),
+    ("households.power", gettext_lazy("家計が電気に払った額（1ターン）"), "money"),
+    ("households.housing", gettext_lazy("家計が住宅の資材に払った額（1ターン）"), "money"),
     ("retail.need", gettext_lazy("家計の小売りの要る量（1ターン）"), "good:retail"),
     ("retail.sold", gettext_lazy("店の小売りの販売量（1ターン）"), "good:retail"),
     (
@@ -476,6 +507,15 @@ _GOODS_STATS = {
         gettext_noop("国の倉庫から国営の施設に渡した{good}（1ターン）"),
         "good",
     ),
+    # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。W-346）
+    "trade.contract_reserved.": (
+        gettext_noop("輸出の契約の分として作り手から国の倉庫へ移した{good}（1ターン）"),
+        "good",
+    ),
+    # 家計が品目ごとに注文に取り置いた額と使った額（運賃と消費税を含む。W-346・UI-120。持ち主
+    # だけ）。円グラフは頭の「家計が使った額・」をそろえて外し、品目の名前で出す
+    "households.reserved.": (gettext_noop("家計が取り置いた額・{good}"), "money"),
+    "households.spent.": (gettext_noop("家計が使った額・{good}"), "money"),
     # 品目ごとの輸出と輸入の額（W-72）。円グラフは頭の「輸出・」をそろえて外し、品目の名前で出す
     "export.": (gettext_noop("輸出・{good}"), "money"),
     "import.": (gettext_noop("輸入・{good}"), "money"),
@@ -527,10 +567,8 @@ def stat_label(name: str) -> tuple[str, str]:
             ("_new", gettext("新しく借りた額（{name}、1ターン）")),
         ):
             if rest.endswith(suffix):
-                return template.format(
-                    name=display.message("loan_" + rest.removesuffix(suffix))
-                ), "money"
-        return gettext("融資の残高（{name}）").format(name=display.message("loan_" + rest)), "money"
+                return template.format(name=_loan_name(rest.removesuffix(suffix))), "money"
+        return gettext("融資の残高（{name}）").format(name=_loan_name(rest)), "money"
     if head == "layer":
         layer, _, field = rest.partition(".")
         if field in LAYER_FIELDS:
@@ -553,6 +591,12 @@ def stat_label(name: str) -> tuple[str, str]:
             ), ""
         return gettext("{industry}の経験の世界の順位").format(industry=industry), gettext(" 位")
     return name, ""
+
+
+def _loan_name(purpose: str) -> str:
+    """融資の使い道（Loan.purpose）の、今の言語での表示名（messages.yaml の loan_<使い道>）。"""
+    defs = get_game().defs
+    return defs.name("messages", f"loan_{purpose}", display.defs_lang(defs))
 
 
 # 貿易の相手ごとの統計の、島でない相手の表示名（#5455）。bloc は #5605 より前の記録にだけ
@@ -712,6 +756,16 @@ PRIVATE_PREFIXES = (
     "happiness_part.",  # 幸福度の内訳（W-172。幸福度そのものは誰にでも）
     "warehouse.to_state.",
     "warehouse.food_refill",
+    "trade.contract_reserved.",  # 契約の量は貿易の契約と同じく持ち主だけ（W-346）
+    # 家計の画面の記録（W-346・UI-120）は、市場の約定の相手と同じく持ち主だけ。家計の支え合い
+    # （households.support）は今までどおり誰にでも
+    "households.planned",
+    "households.budget",
+    "households.power",
+    "households.housing",
+    "households.reserved.",
+    "households.spent.",
+    "households.limit_",
 )  # 持ち主だけに見せる統計
 PUBLIC_MILITARY_STATS = ("military.soldiers",)  # 国全体の兵の数は誰にでも（MI-55）
 
@@ -1151,7 +1205,8 @@ def market_table(
 ) -> list[dict]:
     """財ごとの直近のターンの値段・値段の種類（約定・気配・持ち越し・未観測）と最後に約定した
     ターン・前のターンからの変わり方・売買の量・買いたかった量と売りたかった量（注文）・生産量・
-    国の倉庫の在庫。持ち主（mine）には、国の倉庫から国営の施設に渡した量も（W-225）。"""
+    国の倉庫の在庫。持ち主（mine）には、国の倉庫から国営の施設に渡した量（W-225）と、市場の前に
+    輸出の契約の分として作り手から国の倉庫へ移した量 contract（W-346）も。"""
     defs = get_game().defs
     turn = market_turn(island)
     now, before = {}, {}
@@ -1167,7 +1222,15 @@ def market_table(
         made = stats.get(f"production.{good}", 0)
         stock = stats.get(f"stock.{good}", 0)
         to_state = stats.get(f"warehouse.to_state.{good}", 0) if mine else 0
-        if record is None and not made and not stock and not to_state and good not in standing:
+        contract = stats.get(f"trade.contract_reserved.{good}", 0) if mine else 0
+        if (
+            record is None
+            and not made
+            and not stock
+            and not to_state
+            and not contract
+            and good not in standing
+        ):
             continue
         kind = price_kind(record, before.get(good))
         row: dict[str, Any] = {
@@ -1182,6 +1245,7 @@ def market_table(
         }
         if mine:
             row["to_state"] = display.shown(good, to_state)
+            row["contract"] = display.shown(good, contract)
             if good in standing:
                 row["warehouse_standing"] = standing[good]
         if record is not None:
@@ -1256,6 +1320,22 @@ def market_series(
         data["trades"] = trades(island, state, good, turn) if turn is not None else []
         data["short"] = short_facilities(island, state, good)
         data["groups"] = market_groups(good, latest)
+        # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。市場の
+        # 注文と約定には入らない。W-346）。上の買い手と売り手の別（groups）と同じ、この財の最後の
+        # 市場の記録のターンの分。品目のページの「今の市場」と市場の一覧は、統計の最後のターンの
+        # 分を market_table から出す（そのターンに作り手の余りが全部契約の分に移って市場に出な
+        # かった財は、ここでは前の市場のターンの分になる。ネオンの見直し #9571 の 1）
+        reserved = 0.0
+        if turn is not None:
+            reserved = (
+                m.StatRecord.objects.filter(
+                    island=island, turn=turn, name=f"trade.contract_reserved.{good}"
+                )
+                .values_list("value", flat=True)
+                .first()
+                or 0.0
+            )
+        data["contract_reserved"] = round(get_game().defs.shown_amount(good, reserved), 3)
         data["warehouse_standing"] = display.warehouse_standing(island).get(good)
     return data
 
@@ -1269,6 +1349,8 @@ GROUP_NAMES = {
     "merchant": gettext_lazy("海外の商人"),
     "household": gettext_lazy("家計"),
     "warehouse": gettext_lazy("国の倉庫"),
+    # 輸出の二国間契約で売る分を、国が市場の売れ残りから買う注文（W-346。前は国の倉庫に入れていた）
+    "contract": gettext_lazy("国の倉庫（輸出の契約の分）"),
     "government": gettext_lazy("政府の工事"),
 }
 
@@ -1276,7 +1358,11 @@ GROUP_NAMES = {
 def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]]:
     """直近のターンの市場の、買い手と売り手の別ごとの注文の量と約定した量（W-72・W-258）。誰が
     買えなかったか・誰が売れ残したかを見る。買い手と売り手のどちらにも出なかった別は除く。別を
-    残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。"""
+    残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。
+
+    買えなかった量は、「品物が足りなかった量」（指値が市場の値段に届いていたのに物が足りなかった
+    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。分けを
+    残す前の記録（買い手の値が [注文した量, 約定した量] の 2 つ）は、どちらも None。"""
     if record is None:
         return []
     buyers, sellers = record.buyers or {}, record.sellers or {}
@@ -1285,15 +1371,22 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
         buy, sell = buyers.get(group), sellers.get(group)
         if not buy and not sell:
             continue
-        ordered, bought = buy or (0, 0)
+        ordered, bought = (buy or (0, 0))[:2]
         offered, sold = sell or (0, 0)
+        unfilled = max(0, ordered - bought)
+        short_qty = below_qty = None
+        if buy and len(buy) > 2:
+            short = min(unfilled, max(0, buy[2]))
+            short_qty, below_qty = _qty(good, short), _qty(good, unfilled - short)
         rows.append(
             {
                 "group": group,
                 "name": GROUP_NAMES[group],
                 "buy": _qty(good, ordered),
                 "bought": _qty(good, bought),
-                "unfilled": _qty(good, max(0, ordered - bought)),
+                "unfilled": _qty(good, unfilled),
+                "short": short_qty,
+                "below": below_qty,
                 "sell": _qty(good, offered),
                 "sold": _qty(good, sold),
             }
@@ -1826,6 +1919,8 @@ def fiscal_view(
         "deficit": total_in < total_out,
         "budget": budget_rows,
         "other_spent": other_spent,
+        # 補助金の予算が 0 か足りず、出している補助が払われていない注意（持ち主だけ。UI-115）
+        **(subsidy_budget.view(island, stats) if mine else {}),
         "taxes": stat_rows_policy(policy, currency, display.dismissal_view(island)),
         "position": stat_rows(
             stats,

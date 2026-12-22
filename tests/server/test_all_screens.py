@@ -30,6 +30,7 @@ ISLAND_PAGES = [
     "island_chain",
     "island_facilities",
     "island_fiscal",
+    "island_households",
     "island_finance",
     "island_stocks",
     "island_trade",
@@ -64,6 +65,7 @@ ISLAND_APIS = [
     "api_island_log",
     "api_island_facilities",
     "api_island_fiscal",
+    "api_island_households",
     "api_island_market_table",
     "api_island_chain",
     "api_country_diary",
@@ -85,7 +87,13 @@ ISLAND_WRITES = [
     "api_order_sequence",
 ]
 # 持ち主ではない人には断ってよい道（この名前だけは 403 と 404 を許す）
-OWNER_ONLY = {"diary", "api_country_diary", "api_island_chain", "api_facility_book"}
+OWNER_ONLY = {
+    "diary",
+    "api_country_diary",
+    "api_island_chain",
+    "api_facility_book",
+    "api_island_households",
+}
 
 KNOWN = set(
     ISLAND_PAGES

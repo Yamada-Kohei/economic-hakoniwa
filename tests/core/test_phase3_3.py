@@ -285,6 +285,28 @@ def test_export_subsidies_are_paid_from_the_subsidy_budget(game, base):
     assert sum(paid) > 0
 
 
+def test_export_subsidies_cut_by_the_monthly_cap_are_counted(game, base):
+    """補助金の予算の 1 ターンの上限で払えなかった輸出補助は、ほかの補助金と同じ払えなかった額
+    subsidy.unpaid と、上限で止まった額 subsidy.capped にも数える（UI-115。国庫が足りなかったのと
+    画面で分けるため。輸出補助だけの trade.subsidy_unpaid は前のまま）。"""
+    world = copy.deepcopy(base)
+    for island in world.islands.values():
+        island.policy.export_subsidies = dict.fromkeys(_all_goods(game), 5)
+        island.policy.budget["subsidies"] = 12  # 1 ターンの上限 1
+    unpaid, exports, capped = [], [], []
+
+    def each(w):
+        stats = [i.stats for i in w.islands.values()]
+        unpaid.append(sum(s.get("subsidy.unpaid", 0) for s in stats))
+        exports.append(sum(s.get("trade.subsidy_unpaid", 0) for s in stats))
+        capped.append(sum(s.get("subsidy.capped", 0) for s in stats))
+
+    run(game, world, 4, each)
+    assert sum(exports) > 0
+    assert all(u >= e for u, e in zip(unpaid, exports, strict=True))
+    assert capped == unpaid
+
+
 def test_import_quota_stops_bloc_imports_of_the_good(game, base):
     world = copy.deepcopy(base)
     importer = None
@@ -309,6 +331,116 @@ def test_import_quota_stops_bloc_imports_of_the_good(game, base):
         for item in traders.goods_of(f).values()
     }
     assert "quota" in whys
+
+
+def _exporter(game, world):
+    """狙う量の一番大きい輸出をしている島と財と狙う量（なければ None）。"""
+    best = None
+    for island in world.islands.values():
+        for f in traders.traders_of(island, game.config):
+            for good, item in traders.goods_of(f).items():
+                x = item.get("x", 0)
+                if item.get("dir") == traders.EXPORT and x > 0 and (best is None or x > best[2]):
+                    best = (island.id, good, x)
+    return best
+
+
+def _export_cargo(game, island, good):
+    return sum(
+        stock.total(f.stock, good)
+        for f in traders.traders_of(island, game.config)
+        if traders.goods_of(f).get(good, {}).get("dir") == traders.EXPORT
+    )
+
+
+def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
+    """W-348（FS-31）: 輸出の上限は、圏の市場で売って積んだ量・手元の輸出の荷・狙う量をどれも
+    島全体で上限までにする。"""
+    world = copy.deepcopy(base)
+    found = _exporter(game, world)
+    assert found is not None, "輸出する島がない"
+    island_id, good, target = found
+    cap = max(1, target // 4)
+    world.islands[island_id].policy.export_caps = {good: cap}
+    sent, held = [], []
+
+    def each(w):
+        sent.append(
+            sum(
+                q
+                for s in world_state(w)["shipments"]
+                if s["from"] == island_id
+                and s["kind"] == "bloc"
+                and s["good"] == good
+                and s["loaded"] == w.turn
+                for _, q in s["batches"]
+            )
+        )
+        held.append(_export_cargo(game, w.islands[island_id], good))
+
+    run_checked(game, world, 6, each)
+    assert max(sent) <= cap
+    assert max(held) <= cap
+    for f in traders.traders_of(world.islands[island_id], game.config):
+        assert traders.goods_of(f).get(good, {}).get("x", 0) <= cap
+
+
+def test_small_positive_export_cap_is_not_split_down_to_zero(game, base):
+    """W-348: 輸出の上限を輸出する商社の数で分けた分が 1 に届かなくても、正の上限なら狙う量の天井を
+    0 に切り捨てない（上限 1 を 2 社で分けて 0 にすると、0 を置いたのと同じく輸出が止まる。島全体の
+    買う量は島の市場の段で上限までにする。ネオンの見直し #9575 の補足）。"""
+    world = copy.deepcopy(base)
+    found = _exporter(game, world)
+    assert found is not None, "輸出する島がない"
+    island_id, good, _ = found
+    island = world.islands[island_id]
+    first = next(
+        f
+        for f in traders.traders_of(island, game.config)
+        if traders.goods_of(f).get(good, {}).get("dir") == traders.EXPORT
+    )
+    second = copy.deepcopy(first)
+    second.id = island.next_facility_id()
+    island.facilities.append(second)
+    island.policy.export_caps = {good: 1}
+    traders.update_targets(island, game.defs, game.config, {}, {}, world.turn)
+    xs = [traders.goods_of(f).get(good, {}).get("x", 0) for f in (first, second)]
+    assert max(xs) == 1
+
+
+def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
+    """W-348: 上限 0 の財は輸出の見込みを立てず（輸出の荷を買わない）、手元の輸出の荷は島の市場に
+    戻して売る。輸入の向きは変えない。"""
+    world = copy.deepcopy(base)
+    found = _exporter(game, world)
+    assert found is not None, "輸出する島がない"
+    island_id, good, _ = found
+    island = world.islands[island_id]
+    island.policy.export_caps = {good: 0}
+    prospect = traders.prospects(island, game.defs, game.config).get(good)
+    assert prospect is None or (prospect.export_bloc is None and not prospect.resale)
+    placed = traders.home_orders(island, game.defs, game.config, world.turn + 1)
+    orders = [o for o in placed if o.good == good]
+    assert all(o.side == "sell" for o in orders)  # 輸出に向けて買わない
+    for f in traders.traders_of(island, game.config):  # 手元の輸出の荷は島の市場に戻して売る
+        item = traders.goods_of(f).get(good, {})
+        if item.get("dir") == traders.EXPORT and stock.total(f.stock, good) > 0:
+            assert any(o.facility is f and o.side == "sell" for o in orders)
+    sent = []
+
+    def each(w):
+        sent.extend(
+            s
+            for s in world_state(w)["shipments"]
+            if s["from"] == island_id
+            and s["kind"] == "bloc"
+            and s["good"] == good
+            and s["loaded"] == w.turn
+        )
+
+    run_checked(game, world, 4, each)
+    assert sent == []
+    assert _export_cargo(game, world.islands[island_id], good) == 0
 
 
 def test_embargo_stops_trade_between_the_two_countries(game, base):
@@ -370,6 +502,15 @@ def test_policy_orders_check_and_log(game, base):
     assert island.policy.import_quotas["coal"] == 2500
     policy.set_import_quota(island, {"good": "coal"}, ctx)
     assert "coal" not in island.policy.import_quotas
+    policy.set_export_cap(island, {"good": "coal", "quantity": 1.5}, ctx)  # 輸出の上限（W-348）
+    assert island.policy.export_caps["coal"] == 1500
+    policy.set_export_cap(island, {"good": "coal", "quantity": 0}, ctx)
+    assert island.policy.export_caps["coal"] == 0 and policy.export_banned(island, "coal")
+    policy.set_export_cap(island, {"good": "coal"}, ctx)
+    assert "coal" not in island.policy.export_caps
+    with pytest.raises(OrderFailed) as refused:  # 軍事品は商社が扱わない（MI-17）
+        policy.check_export_cap(island, {"good": "weapons", "quantity": 1}, defs)
+    assert refused.value.reason == "reason_arms_not_traded"
     policy.set_embargo(island, {"partner": 2, "good": "coal"}, ctx)
     policy.set_embargo(island, {"partner": 2, "good": "steel"}, ctx)
     assert island.policy.embargoes == {"2": ["coal", "steel"]}
@@ -384,6 +525,7 @@ def test_policy_orders_check_and_log(game, base):
     assert {"tariff_set", "tariff_removed", "import_quota_set", "import_quota_removed"} <= set(
         kinds
     )
+    assert {"export_cap_set", "export_cap_zero", "export_cap_removed"} <= set(kinds)
     assert "embargo_set_good" in kinds and "embargo_lifted_good" in kinds and "embargo_set" in kinds
     for e in island.log:
         if e.kind.startswith("title_"):
