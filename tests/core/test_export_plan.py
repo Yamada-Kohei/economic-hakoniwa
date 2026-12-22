@@ -20,7 +20,7 @@ from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, traders_of
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import traders as trade_traders
-from hakoniwa_core.units import QUANTITY_SCALE, money_of
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of
 from tests.core.test_finance import context
 from tests.core.test_trade import _context, run
 
@@ -521,6 +521,97 @@ def test_surplus_over_the_reserve_is_deposited_at_the_central_bank_and_comes_bac
     assert export_plan.deposited(island) == {str(currency): deposit // 2}
     assert cb() == 0
     assert not fxmoney.reconcile(world)
+
+
+DUE = 40_000  # 下の試験の契約の、1 ターンの代金（決済通貨）
+
+
+def _deposit_and_contract(game, claim, held, lent=0):
+    """国営の商社が中央銀行に外貨を預けている計画経済の島が、その通貨を発行した国から契約で買う
+    3 島の世界。claim は預けた分の請求、held は中央銀行の手元、lent は融通で貸し出している分。
+    (世界, 買う島, 通貨) を返す。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.trade import contracts, island_state, swap
+    from hakoniwa_core.trade import fx as fxrates
+
+    world = generate_world(1, 3, game.config, game.defs)
+    buyer, borrower, issuer = world.islands.values()
+    currency = issuer.id
+    for island in world.islands.values():
+        island_state(island)["since"] = 0
+        island.economy.gdp_history = [10**9] * 12  # 融通の枠に当たらない
+    blocs.create(world, issuer, "試験の圏", True, 0)
+    (bloc,) = blocs.blocs(world)
+    for island in (buyer, borrower):
+        fxrates.rates(island)[str(currency)] = BASIS
+        assert blocs.join(world, island, bloc) is None
+    fxmoney.transfer(
+        world, currency, (currency, ledger.CB), (buyer.id, ledger.CB), held + lent, "trade"
+    )
+    if lent:
+        swap._lend(world, buyer.id, borrower.id, currency, lent)
+    planning.state_of(buyer)["prices"] = {"grain": 1}  # 公定価格がある＝計画経済
+    export_plan.state_of(buyer)[export_plan.DEPOSIT] = {"fac:1": {str(currency): claim}}
+    ledger.pay(buyer, ledger.CB, ledger.GOV, 100 * DUE, "trade")
+    payload = {
+        "partner": currency,
+        "side": "buy",
+        "good": "coal",
+        "quantity": 1,
+        "price": DUE,
+        "currency": currency,
+        "turns": 6,
+    }
+    assert contracts.propose(world, buyer, payload, 0) is None
+    (contract,) = contracts.contracts(world)
+    assert contracts.accept(world, issuer, contract, 0) is None
+    return world, buyer, currency
+
+
+@pytest.mark.parametrize(("claim", "held", "lent"), [(50_000, 60_000, 0), (80_000, 50_000, 30_000)])
+def test_government_contract_does_not_spend_the_traders_deposit(game, claim, held, lent):
+    """FX-83: 国の契約の払いは、国営の商社が中央銀行に預けた外貨を使わない。中央銀行が自分で持つ分
+    だけを先に渡し、足りない分は融通で借りて売る。預かりの一部が貸し出し中（請求が手元より多い）
+    でも、借りた分は売れる。為替の段の後に、手元にあった預かりは全部戻る。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.trade import swap
+
+    world, buyer, currency = _deposit_and_contract(game, claim, held, lent)
+    mine = min(claim, held)  # 手元にある預かり
+    assert export_plan.deposits_held(buyer, currency) == mine
+    assert export_plan.own_reserves(buyer, currency) == held - mine
+    r = trade_stage._Round(world, _context(game, world))
+    r._fx()
+    assert r.contract_fx[(buyer.id, currency)].reserve == held - mine
+    assert fxmoney.holding(buyer, ledger.GOV, currency) >= DUE  # このターンの代金はそろう
+    assert swap.debt_in(buyer, currency) >= DUE - (held - mine)  # 足りない分は借りた
+    export_plan.withdraw_deposits(world, buyer)
+    got = fxmoney.holding(buyer, "fac:1", currency)
+    assert got >= mine  # 貸していた分は、相手が返した分だけ先に戻ることがある
+    assert export_plan.deposited(buyer).get(str(currency), 0) == claim - got
+    assert trade_stage.check(world) == []
+
+
+def test_peg_and_intervention_do_not_sell_the_traders_deposit(game):
+    """FX-83: 介入と固定相場の売りも、国営の商社の預かりは売らない。固定相場は、中央銀行が自分で
+    持つ分が尽きたところで外れる（預かりを準備に数えない）。"""
+    from hakoniwa_core.trade import fx as fxrates
+
+    world, buyer, currency = _deposit_and_contract(game, 50_000, 60_000)
+    key = str(currency)
+    buyer.policy.fx_intervention[key] = -(10**6)
+    book = fxrates.Book(depth=1000, deposits=export_plan.deposits_held(buyer, currency))
+    assert fxrates.intervention_orders(buyer, currency, book, BASIS, 200) is None
+    assert [o.quantity for o, _, _ in book.sells] == [10_000]
+    del buyer.policy.fx_intervention[key]
+
+    buyer.policy.fx_peg[key] = BASIS
+    trade_stage._Round(world, _context(game, world))._fx()
+    assert key not in buyer.policy.fx_peg
+    assert any(e.kind == "fx_peg_broken" for e in buyer.log)
+    export_plan.withdraw_deposits(world, buyer)
+    assert fxmoney.holding(buyer, "fac:1", currency) == 50_000
+    assert trade_stage.check(world) == []
 
 
 def test_short_planned_island_borrows_by_swap_and_pays_the_central_bank_back_first(game, base):

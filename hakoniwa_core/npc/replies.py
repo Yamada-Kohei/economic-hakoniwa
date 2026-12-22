@@ -685,8 +685,12 @@ def foreign_price(own: float, rate: int) -> int:
 
 
 def _fx_enough(island: IslandState, terms: Terms) -> bool:
+    from hakoniwa_core.economy import export_plan
+
     held = island.ext.get("trade", {}).get("fx", {})
     have = sum(held.get(entity, {}).get(str(terms.currency), [0, 0])[0] for entity in ("gov", "cb"))
+    # 国営の商社が中央銀行に預けている分（FX-83）は、契約の払いに使えない
+    have -= export_plan.deposits_held(island, terms.currency)
     return have >= money_of(terms.price, terms.qty) * FX_MONTHS
 
 

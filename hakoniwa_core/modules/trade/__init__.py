@@ -957,7 +957,7 @@ class _Round:
             for currency, amount in sorted(due.items()):
                 # 次のターンからの払いも中央銀行の外貨から先に受け取るので、前もって買うのは
                 # 中央銀行に残っている外貨で足りない分だけ
-                ahead = amount * (keep - 1) - fxmoney.holding(island, ledger.CB, currency)
+                ahead = amount * (keep - 1) - export_plan.own_reserves(island, currency)
                 gov_need[currency] = [(ahead, None)] if ahead > 0 else []
             needs[ledger.GOV] = gov_need
             payers[ledger.GOV] = gov_payer()
@@ -1002,6 +1002,7 @@ class _Round:
                         self.world, self.config, i, currency, limits=lending
                     ),
                     borrow=partial(swap.draw, self.world, self.config, i, currency, limits=lending),
+                    deposits=export_plan.deposits_held(island, currency),
                 )
                 reference = fxrates.rate(island, currency)
                 for entity in sorted(payers):
@@ -1310,12 +1311,13 @@ class _Round:
         中央銀行に払う（為替の市場で中央銀行から買うときと同じ仕訳の種類 fx_exchange。中央銀行の
         売りとして fx.dealt にも数える）。足りない分は、これまでどおり為替の市場で買う
         （_fx_orders）。介入で外貨を買っている通貨では中央銀行の受け身の売りが出ないので、前は政府が
-        板で買えず、外貨を貯めている国でも契約が届かなかった（試し遊び1回目）。"""
+        板で買えず、外貨を貯めている国でも契約が届かなかった（試し遊び1回目）。計画経済の国営の商社が
+        中央銀行に預けている分（FX-83）は使わない（export_plan.own_reserves）。"""
         record = _ContractFx(need=due, had=fxmoney.holding(island, ledger.GOV, currency))
         e = fxrates.rate(island, currency)
         take = min(
             due - record.had,
-            fxmoney.holding(island, ledger.CB, currency),
+            export_plan.own_reserves(island, currency),
             funds.available(island, gov_payer()) * BASIS // max(1, e),
         )
         own = fxrates.to_own(island, currency, take)
