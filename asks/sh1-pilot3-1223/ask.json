@@ -1,0 +1,99 @@
+{
+ "name": "sh1-pilot3-1223",
+ "commit": "5149e6f9e6849320f92a24347a6eb7a75db4f201",
+ "pool": "any",
+ "files": [
+  "fuel_dig.py",
+  "carriage_probe.py"
+ ],
+ "patches": [
+  "sh1-code.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sh1r-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1r-off-plan-s1"
+   ],
+   "summary": [
+    "sh1r-off-plan-s1.json",
+    "sh1r-off-plan-s1.sh1.json",
+    "sh1r-off-plan-s1.fuel.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1r-on-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1r-on-plan-s1"
+   ],
+   "summary": [
+    "sh1r-on-plan-s1.json",
+    "sh1r-on-plan-s1.sh1.json",
+    "sh1r-on-plan-s1.fuel.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1r-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1r-off-open-s1"
+   ],
+   "summary": [
+    "sh1r-off-open-s1.json",
+    "sh1r-off-open-s1.sh1.json",
+    "sh1r-off-open-s1.fuel.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh1r-on-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh1r-on-open-s1"
+   ],
+   "summary": [
+    "sh1r-on-open-s1.json",
+    "sh1r-on-open-s1.sh1.json",
+    "sh1r-on-open-s1.fuel.json"
+   ],
+   "large": []
+  }
+ ]
+}
