@@ -9,6 +9,7 @@ from typing import Any
 from hakoniwa_core.dates import Calendar
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.i18n import gettext
+from hakoniwa_core.units import quantity_text
 
 # 引数の名前ごとに、どの表示名に置き換えるか
 _ARG_KINDS = {
@@ -96,14 +97,20 @@ _PRICE_PER_UNIT = re.compile(r"1\{unit\}あたり ?\{(\w+)")
 
 def _scale_goods_args(
     defs: Defs, good: str, template: str, args: dict[str, Any], shown: dict[str, Any]
-) -> None:
-    """財の文の量と値段を、見せる単位に直す（記録は計算の単位のまま、文にするときだけ）。"""
-    for key in _AMOUNT_BEFORE_UNIT.findall(template):
-        if isinstance(args.get(key), (int, float)):
-            shown[key] = round(defs.shown_amount(good, args[key]), 3)
+) -> str:
+    """財の文の量と値段を、見せる単位に直す（記録は計算の単位のまま、文にするときだけ）。量は
+    画面と同じ書き方の文字にする（W-343・UI-116: 10 以上は整数で三桁区切り、10 未満は小数第 1 位
+    まで。四捨五入で 0 になる小さな量だけ有効数字 2 桁）ので、文面の {amount:g} の書式は外して
+    返す。"""
+    for key in dict.fromkeys(_AMOUNT_BEFORE_UNIT.findall(template)):
+        value = args.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            shown[key] = quantity_text(defs.shown_amount(good, value))
+            template = re.sub(r"\{" + key + r":[^}]*\}", "{" + key + "}", template)
     for key in _PRICE_PER_UNIT.findall(template):
         if isinstance(args.get(key), (int, float)):
             shown[key] = defs.shown_price(good, args[key])
+    return template
 
 
 def format_log(
@@ -127,7 +134,7 @@ def format_log(
     }
     if isinstance(args.get("good"), str):
         shown.setdefault("unit", defs.unit_name(args["good"], lang))
-        _scale_goods_args(defs, args["good"], template, args, shown)
+        template = _scale_goods_args(defs, args["good"], template, args, shown)
     if isinstance(args.get("goods"), list):
         names = [defs.name("goods", g, lang) for g in args["goods"]]
         shown["goods"] = gettext("・").join(names) or defs.name("messages", "none", lang)

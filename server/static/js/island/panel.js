@@ -1,7 +1,7 @@
 // マスの情報の欄: 選んだマスと、そこにある施設の詳しい情報を出す（インフラの整備度と並んでいる工事、
 // 施設の技術者、学校と大学の働きを含む）。
 // 島の持ち主には、場所を見て決める命令（建設・建て増し・国の住宅と商店・地名・部隊の移動）と、地図で
-// マスを選んで出す命令（インフラの工事・送電線・開発禁止区域・工業団地とオフィス街）の入口も出す。
+// マスを選んで出す命令（インフラの工事（送電線を含む）・開発禁止区域・工業団地とオフィス街）の入口も出す。
 // 施設ごとの細かい命令（優先度・生産方式・会計方式・国有化と民営化・補助金・銀行への緊急の貸し出しと
 // 破綻処理・施設名・撤去）は施設のページ（server/templates/web/facility.html）で出す（UI-78）。
 // 欄は押したマスのそばに出す小さな窓の中にある（狭い画面では下から出す板。窓の開け閉めと位置は
@@ -9,6 +9,7 @@
 // 出し、窓を閉じても続けられるようにする。命令を足した結果は地図のそばに出す。
 
 import { turnDate } from "../calendar.js";
+import { formatQuantity } from "../quantity.js";
 import { escapeHtml, getJson, sendJson } from "./api.js";
 import { MilitaryTile } from "./military.js";
 import { words } from "../military/common.js";
@@ -19,8 +20,9 @@ const MAX_TILES = 64; // 1つの命令で選べるマスの数（orders.yaml の
 
 // 地図でマスを選んで出す命令（infrastructure は、選んだインフラの種類 kind も送る）
 const MARK_MODES = {
+  // 送電線もインフラの工事の種類の 1 つ（命令 build_power_line と同じ物。入口が 2 つあって紛らわしかったので、
+  // 地図の入口はインフラの工事だけにした。W-345・UI-118）
   infrastructure: { label: "インフラの工事", kind: "build_infrastructure", payload: (tiles, kind) => ({ kind, tiles }) },
-  power_line: { label: "送電線の敷設", kind: "build_power_line", payload: (tiles) => ({ tiles }) },
   no_dev_on: { label: "開発禁止区域の指定", kind: "set_no_development", payload: (tiles) => ({ tiles, value: true }) },
   no_dev_off: { label: "開発禁止区域の解除", kind: "set_no_development", payload: (tiles) => ({ tiles, value: false }) },
   zone_industrial: { label: "工業団地の指定", kind: "set_zone", payload: (tiles) => ({ zone: "industrial", tiles }) },
@@ -279,7 +281,7 @@ export class TilePanel {
     if (f.stock.length) rows.push(["施設在庫", goodsText(f.stock)]);
     for (const fuel of f.fuel_reserves || []) {
       const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
-      rows.push([`${fuel.name}の備え`, `${fuel.amount} ${fuel.unit}（${months}）。目標 ${fuel.target_amount} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
+      rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
     }
     const parts = [`<h3>${escapeHtml(f.name)}</h3>${this.facilityLink(f)}${table(rows)}`];
     if (f.slowdown) parts.push(slowdownHtml(f.slowdown));
@@ -362,7 +364,7 @@ export class TilePanel {
       : "";
     const f = t.facility;
     if (!f) {
-      if (!this.defs.terrain[t.terrain]?.land) return "";
+      if (!this.defs.terrain[t.terrain]?.land) return this.reclaimForm(t);
       const choices = this.buildChoices(t.terrain);
       if (!choices.length) return `<p class="muted">この地形に建設できる施設はありません。</p>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${placeForm}`;
       const options = choices
@@ -426,7 +428,14 @@ export class TilePanel {
     } else if (f.crane?.installed) {
       parts.push(`<p class="hint">${escapeHtml(f.crane.note)}</p>`);
     }
-    if (isHousing && !t.capital) {
+    if (isHousing && !t.capital && f.evict) {
+      // 補償つきの立ち退き（W-287）: 民主主義の国は、人の住む町を撤去でなく立ち退きで取り壊す。ボタンは
+      // 補償の要る体制（f.evict が真）にだけ出す。権威主義・全体主義の国は撤去のボタンのままで、立ち退きの
+      // 命令は JSON API と MCP から出せる（ネオンの見直し #9627）
+      parts.push(`
+        <p class="actions"><button type="button" data-action="evict">${escapeHtml(gettext("立ち退き（補償つき・命令に追加）"))}</button></p>
+        <p class="hint">${escapeHtml(gettext("人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"))}</p>`);
+    } else if (isHousing && !t.capital) {
       // 町（住宅地）は施設のページを持たないので、撤去は地図に残す（UI-77）
       parts.push(`<p class="actions"><button type="button" data-action="demolish">撤去（命令に追加）</button></p>`);
     }
@@ -546,7 +555,7 @@ export class TilePanel {
     if (c.labor) bits.push(`建設労働者 ${c.labor.toLocaleString()} 人`);
     if (!d.monument) bits.push(`完成後の従業者 ${(r.workers ?? d.workers).toLocaleString()} 人`);
     const materials = Object.entries(c.materials);
-    if (materials.length) bits.push(`建設資材 ${materials.map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`).join("・")}`);
+    if (materials.length) bits.push(`建設資材 ${materials.map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・")}`);
     if (d.coastal) bits.push("海に面したマスのみ");
     if (d.near_capital != null) bits.push(`首都から ${d.near_capital} マス以内`);
     if (d.max_per_island != null) bits.push(`1国 ${this.islandLimit(d)} か所まで`);
@@ -574,7 +583,7 @@ export class TilePanel {
     if (!this.orders || !d || !d.terrain.includes(terrain)) return "";
     const c = d.construction || {};
     const goods = Object.entries(c.materials || {})
-      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`)
       .join(gettext("・"));
     const cost = interpolate(
       gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
@@ -587,6 +596,40 @@ export class TilePanel {
           <p class="hint">${escapeHtml(cost)}</p>
           <p class="hint">${escapeHtml(gettext("このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"))}</p>
           <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
+        </form>`;
+  }
+
+  /** 浅瀬の埋め立ての命令の欄（IN-45）。何も建っていない浅瀬のマスで、島の持ち主にだけ（タイルの API の
+   * reclaim）。工期・人手・費用の見込みと、埋め立てられないわけ（あれば、命令に足すボタンは出さない）。 */
+  reclaimForm(t) {
+    const r = t.reclaim;
+    const d = this.defs.facilities.reclamation_site;
+    if (!this.orders || !r || !d) return "";
+    const goods = Object.entries(d.construction?.materials || {})
+      .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
+      .join(gettext("・"));
+    const cost = interpolate(
+      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
+      { turns: r.turns, labor: (r.labor || 0).toLocaleString(), goods },
+      true,
+    );
+    const total = r.gdp_share == null
+      ? interpolate(gettext("今の値段と賃金で %(cost)s"), { cost: r.cost }, true)
+      : interpolate(
+        gettext("今の値段と賃金で %(cost)s（島の 1 年の GDP の %(share)s 倍）"),
+        { cost: r.cost, share: r.gdp_share },
+        true,
+      );
+    const action = r.reason
+      ? `<p class="warning">${escapeHtml(r.reason)}</p>`
+      : `<button type="submit">${escapeHtml(gettext("命令に追加"))}</button>`;
+    return `
+        <form class="actions" data-form="reclaim">
+          <h4>${escapeHtml(gettext("浅瀬の埋め立て（平地にする）"))}</h4>
+          <p class="hint">${escapeHtml(cost)}</p>
+          <p class="hint">${escapeHtml(total)}</p>
+          <p class="hint">${escapeHtml(gettext("陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"))}</p>
+          ${action}
         </form>`;
   }
 
@@ -610,16 +653,24 @@ export class TilePanel {
 
   markButtonsHtml() {
     const buttons = Object.entries(MARK_MODES)
-      .map(([id, m]) => `<button type="button" data-mark="${id}">${m.label}</button>`)
+      .map(([id, m]) => `<button type="button" data-mark="${id}">${escapeHtml(this.markLabel(id))}</button>`)
       .join("");
     return `<div class="mark-buttons"><span class="hint">地図でマスを選択して出す命令:</span> ${buttons}</div>`;
+  }
+
+  /** 地図でマスを選んで出す命令の名前。インフラの工事は、選べる種類（道路・鉄道・上下水道・送電線など）を添える。 */
+  markLabel(id) {
+    const label = MARK_MODES[id].label;
+    if (id !== "infrastructure") return label;
+    const names = Object.values(this.defs.infrastructure || {}).map((d) => d.name).filter(Boolean);
+    return names.length ? `${label}（${names.join(gettext("・"))}）` : label;
   }
 
   markingHtml() {
     const m = MARK_MODES[this.mode];
     return `
       <div class="marking">
-        <p><strong>${m.label}</strong>: 地図のマスを押して選択してください（再度押すと解除。${MAX_TILES} マスまで）。</p>
+        <p><strong>${escapeHtml(this.markLabel(this.mode))}</strong>: 地図のマスを押して選択してください（再度押すと解除。${MAX_TILES} マスまで）。</p>
         ${this.mode === "infrastructure" ? this.infraChoiceHtml() : ""}
         <p>選択したマス: ${this.marked.size}</p>
         <button type="button" data-action="mark-done"${this.marked.size ? "" : " disabled"}>命令に追加</button>
@@ -634,7 +685,7 @@ export class TilePanel {
       .map(([id, d]) => `<option value="${id}"${id === this.infraKind ? " selected" : ""}>${escapeHtml(d.name)}</option>`)
       .join("");
     const d = kinds[this.infraKind];
-    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`).join("・") : "";
+    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・") : "";
     const cost = d
       ? `1マスを 0% から 100% にするのに 資材 ${materials || "なし"}、作業員 ${d.labor.toLocaleString()} 人・ターン（工期 ${d.turns} ターン以上）。` +
         "工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。"
@@ -671,6 +722,9 @@ export class TilePanel {
     } else if (button.dataset.action === "demolish") {
       // 戻せない命令なので、命令の列に足すときにサーバーの確かめを聞く（UI-75）
       this.addOrder("demolish", { x: this.tile.x, y: this.tile.y });
+    } else if (button.dataset.action === "evict") {
+      // 補償つきの立ち退き（W-287）。補償の額と議会は、サーバーの確かめの文で出る
+      this.addOrder("evict", { x: this.tile.x, y: this.tile.y });
     }
   }
 
@@ -715,6 +769,8 @@ export class TilePanel {
       this.addOrder("build", payload);
     } else if (form.dataset.form === "clear") {
       this.addOrder("clear_forest", { x, y });
+    } else if (form.dataset.form === "reclaim") {
+      this.addOrder("reclaim", { x, y });
     } else if (form.dataset.form === "explore") {
       this.addOrder("explore", { resource: data.get("resource"), x, y });
     } else if (form.dataset.form === "expand") {
@@ -825,5 +881,5 @@ function loansHtml(loans) {
 }
 
 function goodsText(list) {
-  return list.map((g) => `${g.name} ${g.amount}${g.unit ? ` ${g.unit}` : ""}`).join("、");
+  return list.map((g) => `${g.name} ${formatQuantity(g.amount)}${g.unit ? ` ${g.unit}` : ""}`).join("、");
 }

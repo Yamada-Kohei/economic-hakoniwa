@@ -146,9 +146,8 @@ def _goods_name(good: str) -> str:
 
 
 def _qty(good: str, units: float) -> str:
-    """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」）。"""
-    value = display.shown(good, units)
-    text = f"{value:,.1f}".removesuffix(".0")
+    """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」。書き方は UI-116 の量の決まり）。"""
+    text = display.quantity_text(display.shown(good, units))
     unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
     return f"{text} {unit}" if unit else text
 
@@ -437,6 +436,40 @@ def _clear_forest(ctx: Context, p: dict[str, Any]) -> list[str]:
     ]
 
 
+def _reclaim(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """浅瀬の埋め立て（IN-45）: 平地になった浅瀬は戻らない。工期・人手と、今の値段と平均賃金で
+    数えた費用（島の年の GDP に対する割合）も添える。"""
+    from hakoniwa_core.modules import reclamation
+
+    x, y = p.get("x"), p.get("y")
+    if not isinstance(x, int) or not isinstance(y, int):
+        return []
+    game = get_game()
+    if reclamation.problem(ctx.state, game.defs, game.config, x, y) is not None:
+        return []  # 断るわけは命令の確かめ（check_order）と実行のときに出る
+    est = reclamation.estimate(ctx.state, game.defs, game.config)
+    share = (
+        gettext("（島の 1 年の GDP の {share} 倍）").format(share=f"{est.cost / est.gdp:.2f}")
+        if est.gdp > 0
+        else ""
+    )
+    return [
+        gettext(
+            "({x}, {y}) の浅瀬を埋め立てて平地にします（国の大工事）。工期は全力で {turns} ターン、"
+            "作業員は {labor} 人で、今の値段と賃金では {cost}{share}を公共事業費から払います。"
+            "人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません"
+            "（埋め立てた土地は塩気があり、畑には向きません）。"
+        ).format(
+            x=x,
+            y=y,
+            turns=round(est.turns),
+            labor=f"{est.labor:,}",
+            cost=display.money_text(est.cost, ctx.currency),
+            share=share,
+        )
+    ]
+
+
 def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
     """強制移住（W-286）: 出る所と着く所の人口・住める数・過密の度合いの変わりと、運ぶ費用と
     政情の下がり。"""
@@ -487,6 +520,54 @@ def _force_relocate(ctx: Context, p: dict[str, Any]) -> list[str]:
             "出られない人と合わせて上限まで）。着いた先の過密には今の決まりが効きます。戻せません。"
         ).format(cost=cost, steps=f"{plan.steps:g}", drop=f"{drop:.1f}"),
     ]
+
+
+def _evict(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """補償つきの立ち退き（W-287、PO-74）: 立ち退く人と、補償の内わけ（家・店・引っ越し）と議会。"""
+    from hakoniwa_core import politics
+    from hakoniwa_core.modules.population import eviction
+    from hakoniwa_core.registry import OrderFailed
+
+    game = get_game()
+    try:
+        plan = eviction.plan(game.defs, game.config, ctx.state, p)
+    except OrderFailed:
+        return []  # 断るわけは命令の確かめ（check_order）と実行のときに出る
+
+    def money(value: int) -> str:
+        return display.money_text(value, ctx.currency)
+
+    way = (
+        gettext("いちばん近いほかの町まで道のり {steps} マス").format(steps=f"{plan.steps:g}")
+        if plan.steps is not None
+        else gettext("陸でつながる町がないので上限の率")
+    )
+    lines = [
+        gettext(
+            "({x}, {y}) の町の {count} 人に立ち退いてもらい、町と中の店を取り壊します。"
+            "住んでいた人は空きのある町へ移り、入れなければ近い町に詰めて住みます。"
+        ).format(x=plan.pos[0], y=plan.pos[1], count=f"{plan.residents:,}"),
+        gettext(
+            "補償は国庫から {total}: 家（家計の床 {own} 人分の値打ち）{homes}・"
+            "民営の店の設備 {shops}・引っ越しの運賃（{way}）{freight}。"
+            "国の床 {public} 人分は国の物なので払いません。"
+        ).format(
+            total=money(plan.total),
+            own=f"{plan.own_floor:,}",
+            homes=money(sum(plan.homes.values())),
+            shops=money(sum(plan.shops.values())),
+            way=way,
+            freight=money(plan.freight),
+            public=f"{plan.public_floor:,}",
+        ),
+    ]
+    if politics.has_parliament(ctx.state, game.defs):
+        lines.append(
+            gettext("議会の過半数の賛成が要ります（否決されても行政力は使います）。戻せません。")
+        )
+    else:
+        lines.append(gettext("戻せません。"))
+    return lines
 
 
 def _disband_unit(ctx: Context, p: dict[str, Any]) -> list[str]:
@@ -560,7 +641,9 @@ RULES = {
     "set_export_subsidy": _export_subsidy,
     "demolish": _demolish,
     "clear_forest": _clear_forest,
+    "reclaim": _reclaim,
     "force_relocate": _force_relocate,
+    "evict": _evict,
     "disband_unit": _disband_unit,
     "declare_war": _declare_war,
     "cancel_contract": _cancel_contract,

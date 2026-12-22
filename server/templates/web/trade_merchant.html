@@ -5,7 +5,7 @@
       <h2>{% translate "海外の商人" %}</h2>
       {% with mc=trade.merchant %}
       {% if mc.food %}
-      <p class="warning">{% blocktranslate with t=mc.food.since|turn_date n=mc.food.name q=mc.food.quantity|floatformat:"-2g" s=mc.food.sold|floatformat:"-2g" u=mc.food.unit c=currency|currency_prefix p=mc.food.price|floatformat:"-1g" %}食料が足りないため、{{ t }}から海外の商人が{{ n }}を運んできています（このターンは {{ q }} {{ u }}を 1{{ u }}あたり {{ c }}{{ p }} で売りに出し、{{ s }} {{ u }}が売れました）。島の食べ物が戻り、商人の{{ n }}が売れなくなると来なくなります。{% endblocktranslate %}
+      <p class="warning">{% blocktranslate with t=mc.food.since|turn_date n=mc.food.name q=mc.food.quantity|qty s=mc.food.sold|qty u=mc.food.unit c=currency|currency_prefix p=mc.food.price|floatformat:"-1g" %}食料が足りないため、{{ t }}から海外の商人が{{ n }}を運んできています（このターンは {{ q }} {{ u }}を 1{{ u }}あたり {{ c }}{{ p }} で売りに出し、{{ s }} {{ u }}が売れました）。島の食べ物が戻り、商人の{{ n }}が売れなくなると来なくなります。{% endblocktranslate %}
         {% if mc.food.cut %}{% translate "公定価格との差を払う貿易の予算が足りず、商人の持ってくる量を減らしました。" %}{% endif %}</p>
       {% endif %}
       {% if not mc.enabled %}
@@ -20,7 +20,7 @@
           <thead><tr><th>{% translate "資源" %}</th><th>{% translate "売る値段（1単位）" %}</th><th>{% translate "買う値段（1単位）" %}</th><th>{% translate "島の値段" %}</th><th>{% translate "1ターンの上限" %}</th><th>{% translate "単位" %}</th></tr></thead>
           <tbody>
             {% for g in mc.goods %}
-            <tr><td>{{ g.name }}</td><td>{{ currency|currency_prefix }}{{ g.price|floatformat:"-1g" }}</td><td>{% if g.buy_price %}{{ currency|currency_prefix }}{{ g.buy_price|floatformat:"-1g" }}{% else %}-{% endif %}</td><td>{% if g.home_price %}{{ currency|currency_prefix }}{{ g.home_price|floatformat:"-1g" }}{% else %}-{% endif %}</td><td>{{ g.quantity|floatformat:"-2g" }}</td><td>{{ g.unit }}</td></tr>
+            <tr><td>{{ g.name }}</td><td>{{ currency|currency_prefix }}{{ g.price|floatformat:"-1g" }}</td><td>{% if g.buy_price %}{{ currency|currency_prefix }}{{ g.buy_price|floatformat:"-1g" }}{% else %}-{% endif %}</td><td>{% if g.home_price %}{{ currency|currency_prefix }}{{ g.home_price|floatformat:"-1g" }}{% else %}-{% endif %}</td><td>{{ g.quantity|qty }}</td><td>{{ g.unit }}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -48,7 +48,7 @@
     {% else %}
     <section class="panel">
       <p class="muted">{% translate "このタブの中身は島の持ち主だけが見られます。" %}</p>
-      <p><a href="{% url 'island_trade' island.id %}">{% translate "貿易の概要へ" %}</a></p>
+      <p><a class="go" href="{% url 'island_trade' island.id %}">{% translate "貿易の概要へ" %} →</a></p>
     </section>
     {% endif %}
 {% endblock %}

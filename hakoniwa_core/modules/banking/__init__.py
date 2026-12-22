@@ -60,12 +60,13 @@ from hakoniwa_core.economy import (
     stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
-from hakoniwa_core.economy.households import add_income, layer_of, owners_spare
+from hakoniwa_core.economy.households import add_income, food_cost, layer_of, owners_spare
 from hakoniwa_core.economy.prices import variable_profit
-from hakoniwa_core.economy.start import next_payments
+from hakoniwa_core.economy.start import next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, Loan, LogEntry
 from hakoniwa_core.trade import is_trader, traders
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
 
@@ -73,21 +74,71 @@ from hakoniwa_core.units import BASIS, part, to_basis
 PLEDGE_LATER = "pledge_later"
 
 
+def pledge_keep(island: IslandState, ctx: StageContext, borrower: str) -> int:
+    """BK-58（loans.pledge_keep_food。W-238 の残り）: 資本家階級が株担保の借入を返すとき（銀行の段・
+    配当の後の後払い・追い証）に手元に残す、食べ物の額（層の人数分のいちばん安い食べ物。税と運賃を
+    含む。households.food_cost）の loans.pledge_keep_food_turns ターン分。切り替えが切か、借り手が
+    資本家階級でなければ 0。
+
+    資本家階級の買い物は次のターンの市場の段で今の預金から払うので、返済が預金を空にすると次の
+    ターンに食べ物を買えずに飢え、遅れが loans.arrears_limit 回続いて焦げ付くまで飢えが続いた
+    （W-288 の測りの命令なしの島。300 ターンの記録で、お金で食べられなかったターンの前のターンは
+    95 回のうち 93 回、配当の後の後払いが銀行の段の後のいちばん大きな出だった）。現実の家計も借金
+    より先に食べ、払えない分が遅れになる（差し押さえでも、標準的な世帯の 2 か月分の生計費を勘案した
+    66 万円までのお金は取れない。民事執行法 131 条 3 号・施行令 1 条）。1 ターン分だけだと、次の
+    市場の段の指値（値幅の上端）・好みの献立・小売りの代金で食べきれない島が残った（90 ターンの
+    回し）。"""
+    if borrower != household(OWNERS):
+        return 0
+    settings = ctx.config.get("loans")
+    if not settings.get("pledge_keep_food", False):
+        return 0
+    h = island.economy.households.get(OWNERS)
+    if h is None or h["persons"] <= 0:
+        return 0
+    turns = max(1, int(settings.get("pledge_keep_food_turns", 1)))
+    return food_cost(island, ctx.defs, ctx.config, h["persons"]) * turns
+
+
+def _count_kept(island: IslandState, owed: int, money: int, keep: int, already: int = 0) -> int:
+    """BK-58 の統計 loans.pledge_food_kept: 食べ物の額を残したために払わなかった額（払えたのに残した
+    分）を足し、足した額を返す。money は今の使えるお金、already は同じ借り手の同じ払いの、前の借入
+    までに残したために払わなかった額（残さなければ前の借入にそれだけ多く払い、手元はそれだけ少な
+    かった）。借入がいくつあっても、合計は min(返す額, 初めのお金) − min(返す額, 初めのお金 − keep)
+    で、手元と keep を超えない（3 版、2026-12-21。前は借入ごとに同じ手元で数え、払えない借入の数だけ
+    重ねて数えた。ネオンの見直し #9563 の 1）。"""
+    if keep <= 0:
+        return 0
+    paid = min(owed, max(0, money - keep))
+    could = min(owed, max(0, money - already))
+    kept = max(0, could - paid)
+    if kept > 0:
+        stats = island.stats
+        stats["loans.pledge_food_kept"] = stats.get("loans.pledge_food_kept", 0) + kept
+    return kept
+
+
 def settle_pledge_later(island: IslandState, ctx: StageContext) -> None:
     """W-238（loans.pledge_after_dividends）: 銀行の段で払いきれなかった資本家階級の株担保の借入の
     返済を、配当の入った後（参入と退出の段の初め。出資に回す前）に払う。ここでも足りなければ遅れの
-    回数を 1 つ増やし、続けて loans.arrears_limit 回なら残りを銀行の損として消す。"""
+    回数を 1 つ増やし、続けて loans.arrears_limit 回なら残りを銀行の損として消す。BK-58 が入なら、
+    次のターンの食べ物の額は残す（pledge_keep）。"""
     later = island.scratch.pop(PLEDGE_LATER, None)
     if not later:
         return
     by_id = {x.id: x for x in island.loans}
+    kept = 0  # BK-58 の統計: 前の借入までに残したために払わなかった額（借り手は資本家階級だけ）
     for loan_id, left in sorted(later.items()):
         loan = by_id.get(loan_id)
         if loan is None:
             continue
         balance = banks.outstanding(island, loan)
         due = min(left, balance)
-        paid = min(due, funds.available(island, Payer(loan.borrower)))
+        money = funds.available(island, Payer(loan.borrower))
+        keep = pledge_keep(island, ctx, loan.borrower)
+        # 統計はここ（配当の後の最後の払い）で数える。銀行の段の _pay_pledge_now では数えない
+        kept += _count_kept(island, due, money, keep, kept)
+        paid = min(due, max(0, money - keep))
         banks.repay(island, loan, paid)
         if paid < due:
             loan.arrears += 1
@@ -239,30 +290,36 @@ class Banking(IslandStage):
                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
             later = bool(ctx.config.get("loans").get("pledge_after_dividends", False))
+            kept = 0  # BK-58 の統計: この借り手の前の借入までに残したために払わなかった額
             for loan, interest, principal in rows:
+                # BK-58: 資本家階級の株担保の借入は、次のターンの食べ物の額を残して払う（入のとき）
+                keep = pledge_keep(island, ctx, borrower) if loan.purpose == banks.PLEDGE else 0
                 if later and loan.purpose == banks.PLEDGE and borrower == household(OWNERS):
-                    self._pay_pledge_now(island, loan, interest, principal)
+                    self._pay_pledge_now(island, loan, interest, principal, keep)
                     continue
-                self._pay_loan(island, loan, interest, principal)
+                kept += self._pay_loan(island, loan, interest, principal, keep, kept)
                 if loan.purpose in (banks.MORTGAGE, banks.PLEDGE):
                     self._write_off_mortgage(island, ctx, loan)
 
     def _pay_pledge_now(
-        self, island: IslandState, loan: Loan, interest: int, principal: int
+        self, island: IslandState, loan: Loan, interest: int, principal: int, keep: int = 0
     ) -> None:
         """W-238（loans.pledge_after_dividends）: 資本家階級の株担保の借入は、銀行の段で払えるだけ
         払い、
         足りない分は遅れにせず、配当の入った後（参入と退出の段の初め、settle_pledge_later）に払う。
         配当は銀行の段より後に入るので、ターンの終わりには足りるのに、銀行の段で預金が足りずに遅れ、
         3 回続いて焦げ付いていた（9 ターン目に半分ほどの島。担保の株は借入の数十倍あった）。
-        月の返済を月の収入から払う、現実の返し方に合わせる。"""
-        money = funds.available(island, Payer(loan.borrower))
+        月の返済を月の収入から払う、現実の返し方に合わせる。keep（BK-58）は手元に残す食べ物の額。"""
+        money = max(0, funds.available(island, Payer(loan.borrower)) - keep)
         paid_interest = min(interest, money)
         paid_principal = min(principal, money - paid_interest)
         # 払えなかった利子は残高に足される（_pay_loan）ので、後で返す額は元金として返す
         left = interest - paid_interest + principal - paid_principal
         arrears = loan.arrears
-        self._pay_loan(island, loan, interest, principal)
+        # 残したために払わなかった額は、配当の後の最後の払い（settle_pledge_later）で数える（ここで
+        # 数えると、後で払えた分まで残したことになり、後で払えなければ同じ額を 2 回数えた。ネオンの
+        # 見直し #9563 の 1）
+        self._pay_loan(island, loan, interest, principal, keep, count=False)
         loan.arrears = arrears
         if left > 0:
             island.scratch.setdefault(PLEDGE_LATER, {})[loan.id] = left
@@ -321,9 +378,23 @@ class Banking(IslandStage):
         stats[key] = stats.get(key, 0) + left
 
     @staticmethod
-    def _pay_loan(island: IslandState, loan: Loan, interest: int, principal: int) -> None:
+    def _pay_loan(
+        island: IslandState,
+        loan: Loan,
+        interest: int,
+        principal: int,
+        keep: int = 0,
+        already: int = 0,
+        count: bool = True,
+    ) -> int:
+        """利子と元金を払う。足りなければ払えるだけ払い、遅れの回数を 1 つ増やす。keep（BK-58）は手
+        元に残す額（資本家階級の次のターンの食べ物。ほかの借り手は 0）。count なら残したために払わな
+        かった額を統計に数え（already は同じ借り手の前の借入までに数えた額。_count_kept）、数えた額
+        を返す。"""
         borrower = loan.borrower
-        money = funds.available(island, Payer(borrower))
+        available = funds.available(island, Payer(borrower))
+        kept = _count_kept(island, interest + principal, available, keep, already) if count else 0
+        money = max(0, available - keep)
         paid_interest = min(interest, money)
         paid_principal = min(principal, money - paid_interest)
         if paid_interest:
@@ -344,6 +415,7 @@ class Banking(IslandStage):
             loan.arrears += 1
         else:
             loan.arrears = 0
+        return kept
 
     @staticmethod
     def _refinance(island: IslandState, ctx: StageContext, loan: Loan, short: int) -> None:
@@ -413,7 +485,14 @@ class Banking(IslandStage):
                 continue
             self._walled = 0
             trader_planned = planned and (imports == 0 or traders.is_planned(island))
-            short = self._borrow(island, ctx, f, short, lent, trader_planned)
+            # 民営の海運業の船の代金（前注文の払いと市場で買う船）は、運転資金で借りずに持ち主の
+            # 出資で賄う（FX-103。運転資金は 6 ターンで返す借りで、審査は元金の返済を見ないため、
+            # 運賃の稼ぎで返せない船の代金を借りて遅れ、倒れていた）
+            ships = 0
+            if ship_orders.owner_funded(ctx.config, f):
+                ships = min(short, ships_to_buy(island, ctx.config, f))
+            if short > ships:
+                short = self._borrow(island, ctx, f, short - ships, lent, trader_planned) + ships
             if imports > 0 and short > 0 and self._walled > 0:
                 # 銀行の体力（自己資本比率・大口融資の規制・新しく貸さない期間）で借りきれなかった
                 # （FX-62 の取り逃した儲けに数えない）
@@ -433,6 +512,10 @@ class Banking(IslandStage):
                 # 利益を見ずに出資する（回6・FX-60）
                 payer = Payer(owner)
                 self._top_up(island, ctx, f, owner, short)
+                if owner == household(OWNERS) and ship_orders.owner_funded(ctx.config, f):
+                    # 船の代金を借りずに出資で賄う海運業（FX-103）には、資産を持つ層は暮らしの
+                    # 分を残して出す（FM-58。注文の前に見た持ち主の出せるお金と同じ物差し）
+                    short = min(short, owners_spare(island, ctx.defs, ctx.config))
             else:
                 continue
             self._inject(island, f, payer, short)
