@@ -1,0 +1,1487 @@
+{
+ "name": "w330-ship-cap-1222",
+ "commit": "75723c564c00cf61609f16b048d65d0b233bc751",
+ "pool": "any",
+ "files": [
+  "ship_cap_probe.py",
+  "cargo_record.py"
+ ],
+ "patches": [
+  "ship-cap-both.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sc-base-full-plan-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-plan-s1"
+   ],
+   "summary": [
+    "sc-base-full-plan-s1.json",
+    "sc-base-full-plan-s1.cap.json",
+    "sc-base-full-plan-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-plan-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-plan-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-plan-s1"
+   ],
+   "summary": [
+    "sc-cap-full-plan-s1.json",
+    "sc-cap-full-plan-s1.cap.json",
+    "sc-cap-full-plan-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-plan-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-plan-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-plan-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-plan-s1.json",
+    "sc-capgdp-full-plan-s1.cap.json",
+    "sc-capgdp-full-plan-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-plan-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-plan-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-plan-s1"
+   ],
+   "summary": [
+    "sc-capall-full-plan-s1.json",
+    "sc-capall-full-plan-s1.cap.json",
+    "sc-capall-full-plan-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-plan-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-plan-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-plan-s2"
+   ],
+   "summary": [
+    "sc-base-full-plan-s2.json",
+    "sc-base-full-plan-s2.cap.json",
+    "sc-base-full-plan-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-plan-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-plan-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-plan-s2"
+   ],
+   "summary": [
+    "sc-cap-full-plan-s2.json",
+    "sc-cap-full-plan-s2.cap.json",
+    "sc-cap-full-plan-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-plan-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-plan-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-plan-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-plan-s2.json",
+    "sc-capgdp-full-plan-s2.cap.json",
+    "sc-capgdp-full-plan-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-plan-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-plan-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-plan-s2"
+   ],
+   "summary": [
+    "sc-capall-full-plan-s2.json",
+    "sc-capall-full-plan-s2.cap.json",
+    "sc-capall-full-plan-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-plan-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-plan-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-plan-s3"
+   ],
+   "summary": [
+    "sc-base-full-plan-s3.json",
+    "sc-base-full-plan-s3.cap.json",
+    "sc-base-full-plan-s3.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-plan-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-plan-s3",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-plan-s3"
+   ],
+   "summary": [
+    "sc-cap-full-plan-s3.json",
+    "sc-cap-full-plan-s3.cap.json",
+    "sc-cap-full-plan-s3.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-plan-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-plan-s3",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-plan-s3"
+   ],
+   "summary": [
+    "sc-capgdp-full-plan-s3.json",
+    "sc-capgdp-full-plan-s3.cap.json",
+    "sc-capgdp-full-plan-s3.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-plan-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-plan-s3",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-plan-s3"
+   ],
+   "summary": [
+    "sc-capall-full-plan-s3.json",
+    "sc-capall-full-plan-s3.cap.json",
+    "sc-capall-full-plan-s3.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-plan-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-plan-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-plan-s4"
+   ],
+   "summary": [
+    "sc-base-full-plan-s4.json",
+    "sc-base-full-plan-s4.cap.json",
+    "sc-base-full-plan-s4.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-plan-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-plan-s4",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-plan-s4"
+   ],
+   "summary": [
+    "sc-cap-full-plan-s4.json",
+    "sc-cap-full-plan-s4.cap.json",
+    "sc-cap-full-plan-s4.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-plan-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-plan-s4",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-plan-s4"
+   ],
+   "summary": [
+    "sc-capgdp-full-plan-s4.json",
+    "sc-capgdp-full-plan-s4.cap.json",
+    "sc-capgdp-full-plan-s4.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-plan-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-plan-s4",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-plan-s4"
+   ],
+   "summary": [
+    "sc-capall-full-plan-s4.json",
+    "sc-capall-full-plan-s4.cap.json",
+    "sc-capall-full-plan-s4.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-plan-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-none-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-none-s1"
+   ],
+   "summary": [
+    "sc-base-full-none-s1.json",
+    "sc-base-full-none-s1.cap.json",
+    "sc-base-full-none-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-none-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-none-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-none-s1"
+   ],
+   "summary": [
+    "sc-cap-full-none-s1.json",
+    "sc-cap-full-none-s1.cap.json",
+    "sc-cap-full-none-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-none-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-none-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-none-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-none-s1.json",
+    "sc-capgdp-full-none-s1.cap.json",
+    "sc-capgdp-full-none-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-none-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-none-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-none-s1"
+   ],
+   "summary": [
+    "sc-capall-full-none-s1.json",
+    "sc-capall-full-none-s1.cap.json",
+    "sc-capall-full-none-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-none-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-none-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-none-s2"
+   ],
+   "summary": [
+    "sc-base-full-none-s2.json",
+    "sc-base-full-none-s2.cap.json",
+    "sc-base-full-none-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-none-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-none-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-none-s2"
+   ],
+   "summary": [
+    "sc-cap-full-none-s2.json",
+    "sc-cap-full-none-s2.cap.json",
+    "sc-cap-full-none-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-none-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-none-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-none-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-none-s2.json",
+    "sc-capgdp-full-none-s2.cap.json",
+    "sc-capgdp-full-none-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-none-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-none-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-none-s2"
+   ],
+   "summary": [
+    "sc-capall-full-none-s2.json",
+    "sc-capall-full-none-s2.cap.json",
+    "sc-capall-full-none-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-none-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-independent-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-independent-s1"
+   ],
+   "summary": [
+    "sc-base-full-independent-s1.json",
+    "sc-base-full-independent-s1.cap.json",
+    "sc-base-full-independent-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-independent-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-independent-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-independent-s1"
+   ],
+   "summary": [
+    "sc-cap-full-independent-s1.json",
+    "sc-cap-full-independent-s1.cap.json",
+    "sc-cap-full-independent-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-independent-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-independent-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-independent-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-independent-s1.json",
+    "sc-capgdp-full-independent-s1.cap.json",
+    "sc-capgdp-full-independent-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-independent-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-independent-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-independent-s1"
+   ],
+   "summary": [
+    "sc-capall-full-independent-s1.json",
+    "sc-capall-full-independent-s1.cap.json",
+    "sc-capall-full-independent-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-independent-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-independent-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-independent-s2"
+   ],
+   "summary": [
+    "sc-base-full-independent-s2.json",
+    "sc-base-full-independent-s2.cap.json",
+    "sc-base-full-independent-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-independent-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-independent-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-independent-s2"
+   ],
+   "summary": [
+    "sc-cap-full-independent-s2.json",
+    "sc-cap-full-independent-s2.cap.json",
+    "sc-cap-full-independent-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-independent-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-independent-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-independent-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-independent-s2.json",
+    "sc-capgdp-full-independent-s2.cap.json",
+    "sc-capgdp-full-independent-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-independent-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-independent-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-independent-s2"
+   ],
+   "summary": [
+    "sc-capall-full-independent-s2.json",
+    "sc-capall-full-independent-s2.cap.json",
+    "sc-capall-full-independent-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-independent-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-small-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-small-s1"
+   ],
+   "summary": [
+    "sc-base-full-small-s1.json",
+    "sc-base-full-small-s1.cap.json",
+    "sc-base-full-small-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-small-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-small-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-small-s1"
+   ],
+   "summary": [
+    "sc-cap-full-small-s1.json",
+    "sc-cap-full-small-s1.cap.json",
+    "sc-cap-full-small-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-small-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-small-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-small-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-small-s1.json",
+    "sc-capgdp-full-small-s1.cap.json",
+    "sc-capgdp-full-small-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-small-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-small-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-small-s1"
+   ],
+   "summary": [
+    "sc-capall-full-small-s1.json",
+    "sc-capall-full-small-s1.cap.json",
+    "sc-capall-full-small-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-small-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-small-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-small-s2"
+   ],
+   "summary": [
+    "sc-base-full-small-s2.json",
+    "sc-base-full-small-s2.cap.json",
+    "sc-base-full-small-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-small-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-small-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-small-s2"
+   ],
+   "summary": [
+    "sc-cap-full-small-s2.json",
+    "sc-cap-full-small-s2.cap.json",
+    "sc-cap-full-small-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-small-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-small-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-small-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-small-s2.json",
+    "sc-capgdp-full-small-s2.cap.json",
+    "sc-capgdp-full-small-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-small-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-small-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-small-s2"
+   ],
+   "summary": [
+    "sc-capall-full-small-s2.json",
+    "sc-capall-full-small-s2.cap.json",
+    "sc-capall-full-small-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-small-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-small-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-small-s3"
+   ],
+   "summary": [
+    "sc-base-full-small-s3.json",
+    "sc-base-full-small-s3.cap.json",
+    "sc-base-full-small-s3.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-small-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-small-s3",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-small-s3"
+   ],
+   "summary": [
+    "sc-cap-full-small-s3.json",
+    "sc-cap-full-small-s3.cap.json",
+    "sc-cap-full-small-s3.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-small-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-small-s3",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-small-s3"
+   ],
+   "summary": [
+    "sc-capgdp-full-small-s3.json",
+    "sc-capgdp-full-small-s3.cap.json",
+    "sc-capgdp-full-small-s3.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-small-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-small-s3",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-small-s3"
+   ],
+   "summary": [
+    "sc-capall-full-small-s3.json",
+    "sc-capall-full-small-s3.cap.json",
+    "sc-capall-full-small-s3.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-small-s3.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-small-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-small-s4"
+   ],
+   "summary": [
+    "sc-base-full-small-s4.json",
+    "sc-base-full-small-s4.cap.json",
+    "sc-base-full-small-s4.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-small-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-small-s4",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-small-s4"
+   ],
+   "summary": [
+    "sc-cap-full-small-s4.json",
+    "sc-cap-full-small-s4.cap.json",
+    "sc-cap-full-small-s4.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-small-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-small-s4",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-small-s4"
+   ],
+   "summary": [
+    "sc-capgdp-full-small-s4.json",
+    "sc-capgdp-full-small-s4.cap.json",
+    "sc-capgdp-full-small-s4.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-small-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-small-s4",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-small-s4"
+   ],
+   "summary": [
+    "sc-capall-full-small-s4.json",
+    "sc-capall-full-small-s4.cap.json",
+    "sc-capall-full-small-s4.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-small-s4.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-open-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-open-s1"
+   ],
+   "summary": [
+    "sc-base-full-open-s1.json",
+    "sc-base-full-open-s1.cap.json",
+    "sc-base-full-open-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-open-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-open-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-open-s1"
+   ],
+   "summary": [
+    "sc-cap-full-open-s1.json",
+    "sc-cap-full-open-s1.cap.json",
+    "sc-cap-full-open-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-open-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-open-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-open-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-open-s1.json",
+    "sc-capgdp-full-open-s1.cap.json",
+    "sc-capgdp-full-open-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-open-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-open-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-open-s1"
+   ],
+   "summary": [
+    "sc-capall-full-open-s1.json",
+    "sc-capall-full-open-s1.cap.json",
+    "sc-capall-full-open-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-open-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-open-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-base-full-open-s2"
+   ],
+   "summary": [
+    "sc-base-full-open-s2.json",
+    "sc-base-full-open-s2.cap.json",
+    "sc-base-full-open-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-open-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-open-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-cap-full-open-s2"
+   ],
+   "summary": [
+    "sc-cap-full-open-s2.json",
+    "sc-cap-full-open-s2.cap.json",
+    "sc-cap-full-open-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-open-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-open-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capgdp-full-open-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-open-s2.json",
+    "sc-capgdp-full-open-s2.cap.json",
+    "sc-capgdp-full-open-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-open-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-open-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sc-capall-full-open-s2"
+   ],
+   "summary": [
+    "sc-capall-full-open-s2.json",
+    "sc-capall-full-open-s2.cap.json",
+    "sc-capall-full-open-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-open-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-war-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-war-s1"
+   ],
+   "summary": [
+    "sc-base-full-war-s1.json",
+    "sc-base-full-war-s1.cap.json",
+    "sc-base-full-war-s1.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-war-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-war-s1",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-war-s1"
+   ],
+   "summary": [
+    "sc-cap-full-war-s1.json",
+    "sc-cap-full-war-s1.cap.json",
+    "sc-cap-full-war-s1.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-war-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-war-s1",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-war-s1"
+   ],
+   "summary": [
+    "sc-capgdp-full-war-s1.json",
+    "sc-capgdp-full-war-s1.cap.json",
+    "sc-capgdp-full-war-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-war-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-war-s1",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-war-s1"
+   ],
+   "summary": [
+    "sc-capall-full-war-s1.json",
+    "sc-capall-full-war-s1.cap.json",
+    "sc-capall-full-war-s1.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-war-s1.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-base-full-war-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-base-full-war-s2"
+   ],
+   "summary": [
+    "sc-base-full-war-s2.json",
+    "sc-base-full-war-s2.cap.json",
+    "sc-base-full-war-s2.cargo.json"
+   ],
+   "large": [
+    "sc-base-full-war-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-cap-full-war-s2",
+   "args": [
+    "--arm",
+    "cap",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-cap-full-war-s2"
+   ],
+   "summary": [
+    "sc-cap-full-war-s2.json",
+    "sc-cap-full-war-s2.cap.json",
+    "sc-cap-full-war-s2.cargo.json"
+   ],
+   "large": [
+    "sc-cap-full-war-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capgdp-full-war-s2",
+   "args": [
+    "--arm",
+    "capgdp",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capgdp-full-war-s2"
+   ],
+   "summary": [
+    "sc-capgdp-full-war-s2.json",
+    "sc-capgdp-full-war-s2.cap.json",
+    "sc-capgdp-full-war-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capgdp-full-war-s2.cargo.jsonl.gz"
+   ]
+  },
+  {
+   "name": "sc-capall-full-war-s2",
+   "args": [
+    "--arm",
+    "capall",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sc-capall-full-war-s2"
+   ],
+   "summary": [
+    "sc-capall-full-war-s2.json",
+    "sc-capall-full-war-s2.cap.json",
+    "sc-capall-full-war-s2.cargo.json"
+   ],
+   "large": [
+    "sc-capall-full-war-s2.cargo.jsonl.gz"
+   ]
+  }
+ ]
+}
