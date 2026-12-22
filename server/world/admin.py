@@ -3,6 +3,7 @@ import random
 from django.contrib import admin, messages
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
+from django.shortcuts import redirect
 
 from server.orders.models import Order
 from server.turns.services import TurnError, run_turn
@@ -89,6 +90,26 @@ class IslandAdmin(admin.ModelAdmin):
     list_filter = ["inactive"]
     search_fields = ["name"]
     actions = ["make_inactive", "make_active", "release_owner"]
+
+    # 島を消すと、貿易圏・外貨・融通・契約の相手がいなくなり、次のターンの計算が止まる（W-372）。
+    # 世界を消すときは島も一緒に消えるので、消す権限は残し、島の一覧と画面の「削除」だけを閉じる
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)
+        return actions
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        context = {**(extra_context or {}), "show_delete": False}
+        return super().change_view(request, object_id, form_url, context)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        self.message_user(
+            request,
+            "島は消せません。貿易や外貨の相手がいなくなり、次のターンの計算が止まるためです。"
+            "代わりに、島の一覧の操作で休止中にするか、無人の島にしてください",
+            messages.ERROR,
+        )
+        return redirect("admin:world_island_change", object_id)
 
     def get_queryset(self, request):
         # 命令を最後に実行したターン（実行済みの命令がなければ空）

@@ -588,6 +588,25 @@ def test_admin_handles_abandoned_countries(admin_client, players, world):
     assert a.owner is None and m.Island.objects.filter(pk=a.pk).exists()
 
 
+def test_admin_cannot_delete_an_island(admin_client, players, world):
+    """島を消すと、貿易圏・外貨・融通・契約の相手がいなくなって次のターンが止まるので、管理画面からは
+    消せない（W-372）。一覧にも島の画面にも「削除」を出さず、番地を直に開いても断る。世界ごと消す
+    ときは、島も一緒に消える。"""
+    (_, a), _ = players
+    listing = admin_client.get("/admin/world/island/").content.decode()
+    assert 'value="delete_selected"' not in listing and 'value="release_owner"' in listing
+    page = admin_client.get(f"/admin/world/island/{a.id}/change/").content.decode()
+    assert 'name="_save"' in page and f"/admin/world/island/{a.id}/delete/" not in page
+    chosen = {"action": "delete_selected", "_selected_action": [a.id], "post": "yes"}
+    admin_client.post("/admin/world/island/", chosen)
+    for method in (admin_client.get, admin_client.post):
+        res = method(f"/admin/world/island/{a.id}/delete/", {"post": "yes"}, follow=True)
+        assert "島は消せません" in res.content.decode()
+    assert m.Island.objects.filter(pk=a.pk).exists()
+    admin_client.post(f"/admin/world/world/{world.pk}/delete/", {"post": "yes"})
+    assert not m.World.objects.exists() and not m.Island.objects.exists()
+
+
 class _Request:
     user = None
     GET: dict = {}
