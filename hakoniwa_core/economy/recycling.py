@@ -178,6 +178,23 @@ def sustained(island: IslandState, config: GameConfig, good: str) -> int:
     return round(sum(history) / len(history) * kept)
 
 
+def room_for(
+    island: IslandState, defs: Defs, config: GameConfig, outputs: Mapping[str, int]
+) -> float:
+    """産出 outputs の回収業者を足す（新しく建てる・建て増す）とき、足す分が動ける割合の見込み（0〜
+    1）: 続けて集められるくず（``sustained``）から、今の業者の全力（設備の傷んだ分を除く）と工事中の
+    業者の全力を引いた残り ÷ 足す産出。残りがなければ 0（今の業者でもう集めきれる）。
+
+    売れると見込む割合は、合図から建つ業者も、電炉といっしょに建つ業者も、売り逃しで建て増す業者も、
+    この割合までにする。買い手の欲しがる量や、たまったくずで売り切れが続く間の売り逃しだけで見ると、
+    くずの残りがない島でも業者が増え、くずを分け合って倒れる（ネオンの見直し #9778・#9816）。"""
+    found = 1.0
+    for good, qty in outputs.items():
+        running = capacity(island, defs, good, worn=True) + building(island, defs, good)
+        found = min(found, (sustained(island, config, good) - running) / qty)
+    return max(0.0, found)
+
+
 def outlook(
     island: IslandState, defs: Defs, config: GameConfig, f: Facility, recipe: str | None = None
 ) -> int:

@@ -856,6 +856,94 @@ def test_new_yards_count_only_the_scrap_the_others_leave(recycle):
     assert fills() == pytest.approx([0.3, 0.3], abs=0.01)
 
 
+def test_yards_expand_only_into_the_scrap_the_others_leave(recycle, monkeypatch):
+    """回収業者の建て増しも、くずの残り（続けて集められる量 − 今の業者の全力）まで（FM-88。ネオンの
+    見直し #9816）。都市鉱山にたまったくずで業者が全力で動き、売り逃しが続いていても、くずをもう
+    集めきれる業者がいる島では建て増さない。たまった分を集め終えると、くずを分け合って倒れる。"""
+    from hakoniwa_core.modules.firms import EntryExit
+    from hakoniwa_core.modules.market import MISSED
+
+    island, a, b, full = _two_yards(recycle)
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    qty = fac.recipe_of(defs, a)["outputs"][IRON]
+    turns = config.get("firms.invest_turns")
+    for y in (a, b):
+        y.accounting = ACCOUNTING_SELF
+        y.economy[MISSED] = [fac.FULL] * turns  # 毎ターン、全力の分だけ売り逃した
+    _fill(island, config, full * 10)  # 手の届くくずは、今は余るほどたまっている
+    assert recycling.share(island, defs, config, a) == fac.FULL
+    # 残りのほかの決まりはどれも通るようにして、見込みの利益率 1 × 売れる見込みの割合が、要る利益率
+    # 0.5 を超えるかだけで決める
+    built = []
+    spots = {(y.x, y.y) for y in (a, b)}
+    monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda *_: 0.5))
+    monkeypatch.setattr(EntryExit, "_supplied", staticmethod(lambda *_: set(defs.goods)))
+    monkeypatch.setattr(EntryExit, "_expansion_spots", staticmethod(lambda *_: spots))
+    monkeypatch.setattr(EntryExit, "_build", lambda _s, _i, _c, kind, *_, **__: built.append(kind))
+    monkeypatch.setattr(ctx, "formula", lambda _name: lambda *_: 1.0)
+
+    def expansions(steady: float) -> int:
+        _flow(island, config, steady)
+        assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
+        built.clear()
+        EntryExit()._invest(island, ctx)
+        return len(built)
+
+    assert expansions(full * 3) == 1  # くずが余っていれば、売り逃しのとおり（1 ターンに 1 つ）
+    assert expansions(full + qty * 0.6) == 1
+    assert expansions(full + qty * 0.4) == 0  # 増やす分の 4 割しか動けず、採算に届かない
+    assert expansions(full * 0.9) == 0  # 参入の決まり（entry_share）は通っても、残りがない
+
+
+def test_a_furnace_brings_a_yard_only_for_the_scrap_the_others_leave(recycle):
+    """電炉の原料のくずが品切れ続きのとき、いっしょに候補にする回収業者も、くずの残りまで（FM-88。
+    ネオンの見直し #9816）。くずをもう集めきれる業者がいる島では、業者を足しても品切れは減らない。
+    ほかの原料の作り手は、これまでどおり。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island, _, _, full = _two_yards(recycle)
+    island.regime["economy"] = "market"  # 民間が建てられる島
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    furnace = defs.facilities["electric_furnace"]["recipes"]["default"]
+    qty = defs.facilities["scrap_yard"]["recipes"]["default"]["outputs"][IRON]
+    turns = config.get("firms.price_turns")
+
+    def makers(steady: float, recipe=furnace, good=IRON):
+        _flow(island, config, steady)
+        short = {good: [recipe["inputs"][good]] * turns}
+        return EntryExit()._short_makers(island, ctx, recipe, 1.0, short, set(defs.goods), set())
+
+    assert makers(full * 3) == [("scrap_yard", "default", 1.0)]
+    assert makers(full + qty * 0.4) == [("scrap_yard", "default", pytest.approx(0.4, abs=0.01))]
+    assert makers(full * 0.9) == []
+    # 参入の決まり（entry_share）は通っていても、残りがなければ足さない
+    assert recycling.entry_room(island, defs, config, "scrap_yard", "default")
+    plant = defs.facilities["consumer_goods_factory"]["recipes"]["default"]
+    good = next(iter(plant["inputs"]))
+    assert makers(0, plant, good) == makers(full * 3, plant, good) != []
+
+
+def test_the_first_yard_beside_a_furnace_always_has_scrap(recycle):
+    """回収業者のいない島でくずを使う施設といっしょに建つ初めの業者は、くずの残りを別に見なくても、
+    いつも全力で動ける: 使う施設の参入の決まり（続けて集められるくずの空きが、その施設の全力の使う
+    量の firms.entry_gap 倍ある）が、業者 1 つの全力より大きい。"""
+    defs, gap = recycle.defs, recycle.config.get("firms.entry_gap")
+    yard = defs.facilities["scrap_yard"]["recipes"].values()
+    users = [
+        (kind, name, good)
+        for kind, fdef in defs.facilities.items()
+        for name, spec in fdef["recipes"].items()
+        for good in spec["inputs"]
+        if is_recycled(spec) and recycling.collected(defs, good)
+    ]
+    assert {kind for kind, _, _ in users} == {"electric_furnace", "copper_smelter"}
+    for kind, name, good in users:
+        use = defs.facilities[kind]["recipes"][name]["inputs"][good]
+        assert use * gap >= max(spec["outputs"].get(good, 0) for spec in yard), (kind, name)
+
+
 def test_yards_count_what_a_starved_furnace_needs(recycle):
     """くずの足りない電炉は、動けた割合に 1 割を足した分までしか注文しない（market の
     operating_target）ので、買いたい量の記録には足りない分がほとんど出ない。回収業者の参入は、くずの

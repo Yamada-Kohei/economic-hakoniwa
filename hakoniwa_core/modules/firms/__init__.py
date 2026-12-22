@@ -1744,6 +1744,9 @@ class EntryExit(IslandStage):
             else:
                 fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
             used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
+            fill = self._with_room(island, ctx, f.kind, used, fill)
+            if fill <= 0:
+                continue  # 回収業者: 今の業者でもうくずを集めきれる（FM-88）
             if self._inputs_short(used, shortages, settings) or self._inputs_capped(
                 island, ctx, used, capacity, uses, demand, expandable
             ):
@@ -2202,10 +2205,8 @@ class EntryExit(IslandStage):
         くずの足りない電炉は、動けた割合に market.target_step を足した分までしか注文しないので
         （operating_target）、買いたい量の記録には、足りない分がほとんど出ない。
 
-        集められるくずも同じ引き方で見る: 続けて集められる量（recycling.sustained）から、今の業者の
-        全力（設備の傷んだ分を除く）と工事中の業者の全力を引いた残りまでしか集められないと見込む。
-        買いたい量だけで見ると、使い手がくずより多く使える島で、くずをもう集めきれる業者がいるのに
-        次が建ち、くずを分け合って倒れる（ネオンの見直し #9778）。
+        集められるくずも同じ引き方で見る: 続けて集められる量から、今の業者の全力と工事中の業者の
+        全力を引いた残りまでしか集められないと見込む（recycling.room_for。ネオンの見直し #9778）。
 
         資材を待って止まった業者の工事があっても、次の業者を止めない（店は止める）。工事中の業者の
         全力を合図から引くので、足りない分より多くは着工しない。"""
@@ -2223,10 +2224,20 @@ class EntryExit(IslandStage):
             fill = EntryExit._queued_fill(
                 ctx, good, qty, pending, wanted, running, shortages, prices, cost
             )
-            building = sum(q for q, opened in pending if opened is None)
-            left = recycling.sustained(island, ctx.config, good) - running - building
-            best = max(best, min(fill, max(0.0, left / qty)))
+            best = max(
+                best, min(fill, recycling.room_for(island, ctx.defs, ctx.config, {good: qty}))
+            )
         return best
+
+    @staticmethod
+    def _with_room(
+        island: IslandState, ctx: StageContext, kind: str, recipe: Mapping[str, Any], fill: float
+    ) -> float:
+        """参入の合図を通さずに足す施設 kind（売り逃しの建て増し・品切れの原料の作り手）の、売れると
+        見込む割合 fill。回収業者は、くずの残りで動ける割合（recycling.room_for。FM-88）まで。"""
+        if not ctx.defs.facilities[kind].get("urban_mine"):
+            return fill
+        return min(fill, recycling.room_for(island, ctx.defs, ctx.config, recipe["outputs"]))
 
     @staticmethod
     def _plant_fill(
@@ -2326,7 +2337,10 @@ class EntryExit(IslandStage):
             history = shortages.get(good, [])
             gap = sum(history) / len(history) if history else 0.0
             need = gap + recipe["inputs"][good] * fill
-            found.append((mkind, mname, min(1.0, need / max(1, mrecipe["outputs"][good]))))
+            mfill = min(1.0, need / max(1, mrecipe["outputs"][good]))
+            mfill = self._with_room(island, ctx, mkind, mrecipe, mfill)
+            if mfill > 0:  # 回収業者は、今の業者でもうくずを集めきれるなら増やさない（FM-88）
+                found.append((mkind, mname, mfill))
         return found
 
     @staticmethod
