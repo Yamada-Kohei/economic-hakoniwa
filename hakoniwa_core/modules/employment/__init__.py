@@ -1507,10 +1507,12 @@ class Employment(IslandStage):
 
     @staticmethod
     def _surcharge(island: IslandState, ctx: StageContext, wanted: int, hired: int) -> None:
-        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。"""
+        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。段の
+        初めの取り置き（設備の直し）が前のターンの割り増しで数えた率は捨て、市場に持ち越さない。"""
         top = to_basis(ctx.config.get("freight.max_surcharge"))
         short = (wanted - hired) * BASIS // wanted if wanted > 0 else 0
         island.economy.freight["surcharge"] = min(top, BASIS + short)
+        freight.forget(island)
 
 
 def settle_arrears(island: IslandState) -> None:

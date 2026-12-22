@@ -45,6 +45,7 @@ from hakoniwa_core.state import (
     Tile,
     WorldState,
 )
+from hakoniwa_core.units import BASIS
 
 
 @pytest.fixture(scope="module")
@@ -835,6 +836,17 @@ def test_market_pairs_nearest_buyers_and_sellers(game):
         (1, 1, 3),
         (0, 1, 1),
     ]
+
+
+def test_rates_counted_with_the_old_surcharge_do_not_reach_the_market(game):
+    """雇用の段の初めの取り置き（設備の直し）が、前のターンの割り増しで数えた率は捨てる。"""
+    island, far, *_ = freight_island(game)
+    plain = freight.compute(island, game.defs, game.config)[0][far.id]
+    island.economy.freight["surcharge"] = 2 * BASIS  # 前のターンは運転手が足りなかった
+    assert freight.compute(island, game.defs, game.config)[0][far.id] == 2 * plain
+    run(game, island, ["employment"])
+    assert island.economy.freight["surcharge"] == BASIS  # このターンは足りた
+    assert freight.facility_rates(island, game.defs, game.config)[far.id] == plain
 
 
 def test_transport_keeps_freight_income_to_hire_drivers(game):
