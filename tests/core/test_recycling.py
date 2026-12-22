@@ -17,7 +17,7 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock, stops
-from hakoniwa_core.autoplan import _producers, _users
+from hakoniwa_core.autoplan import _feasible, _producers, _users
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR, world_calendar
 from hakoniwa_core.defs import load_defs
@@ -249,6 +249,23 @@ def test_the_standard_plan_builds_no_yard_and_no_furnace(recycle):
     assert not list(_producers(defs, config, island, IRON))
     assert ("copper_smelter", "scrap") not in list(_producers(defs, config, island, "copper"))
     assert not list(_users(defs, config, island, IRON))
+
+
+def test_the_standard_plan_does_not_count_on_scrap(off, recycle):
+    """標準の計画が「島の中で原料を作れる」と見る作り方は、入でも切と同じ（くずからたどらない）。前は
+    入だと、銅鉱石のない島でも銅が、鉄鉱石のない島でも鋼鉄が作れる物になり、国がアルミ版で建てていた
+    電子機器工場を銅の版で建てて、銅を待ったまま動かなかった（2026-12-22、電子機器が手に入る世界の
+    短い試し）。"""
+    recipes = [(k, r) for k, f in off.defs.facilities.items() for r in f["recipes"]]
+    ores = ("bauxite", "coal", "copper_ore", "crude_oil", "iron_ore", "stone")
+    for held in ({*ores}, *({*ores} - {gone} for gone in ores), {"bauxite", "stone"}, set()):
+        plain, on = make_island(off), make_island(recycle)
+        plain.resources, on.resources = sorted(held), sorted(held)
+        seen = {pair: _feasible(off.defs, plain, *pair) for pair in recipes}
+        assert {pair: _feasible(recycle.defs, on, *pair) for pair in recipes} == seen, held
+    on.resources = ["bauxite", "coal", "crude_oil", "iron_ore"]  # 銅鉱石のない島
+    made = [rname for _, rname in _producers(recycle.defs, recycle.config, on, "electronics")]
+    assert made == ["aluminium"]
 
 
 def test_discards_fill_the_urban_mine_and_some_of_it_is_lost(recycle):
@@ -727,7 +744,6 @@ def test_the_standard_plan_counts_a_furnace_by_what_it_made(recycle):
     from hakoniwa_core.autoplan import _flows, _underused
 
     island = _island(recycle)
-    island.resources.append("crude_oil")  # 回収業者の燃料を島で作れる
     defs, config = recycle.defs, recycle.config
     furnace = _add(recycle, island, "electric_furnace", 6, 6, owner=OWNER_PRIVATE)
     furnace.operating_rate = fac.FULL
