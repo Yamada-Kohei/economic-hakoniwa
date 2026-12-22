@@ -17,7 +17,8 @@ from hakoniwa_core.economy.households import food_cost
 from hakoniwa_core.economy.prices import input_limit, unit_floor, variable_profit
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
-from hakoniwa_core.modules.market import Market
+from hakoniwa_core.modules import market
+from hakoniwa_core.modules.market import FoodMenu, Market
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import offtake, ports_of, unit_tons
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, to_basis
@@ -274,6 +275,33 @@ def test_estimates_before_the_market_use_the_last_rate_of_the_good(on):
     freight.keep_household(island, freight.GoodsRate(0, {g: 1000 for g in on.defs.goods}))
     dear = food_cost(island, on.defs, on.config, 1000)
     assert free < dear <= free * 1.1 + 1
+
+
+def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
+    """家計は食料の献立を、家に届く値段（運賃込み）で比べる。率が 1 つの間は、値段のまま比べる
+    （どの食料にも同じ率が掛かるので、比べは同じ）。"""
+    menus = []
+
+    def spy(**kw):
+        menus.append(FoodMenu(**kw))
+        return menus[-1]
+
+    monkeypatch.setattr(market, "FoodMenu", spy)
+    island, *_ = freight_island(on)
+    add(island, "farm", 9, 6)
+    flat = copy.deepcopy(island)
+    run(on, island, ["market"])
+    (by_weight,) = menus
+    monkeypatch.setitem(on.config.raw["freight"]["weight"], "enabled", False)
+    run(on, flat, ["market"])
+    plain = menus[1].values
+    grain = freight.on(by_weight.rate, "grain")
+    assert grain > 0
+    assert by_weight.values["grain"] == pytest.approx(plain["grain"] * (BASIS + grain) / BASIS)
+    assert all(
+        by_weight.values[g] == pytest.approx(v * (BASIS + freight.on(by_weight.rate, g)) / BASIS)
+        for g, v in plain.items()
+    )
 
 
 def test_map_shows_the_freight_of_a_ton_to_the_nearest_hub(on):
