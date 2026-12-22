@@ -70,11 +70,12 @@ def test_deleting_the_world_still_takes_these_rows(admin_client, running):
 
 
 def test_every_table_of_a_turn_is_sorted_by_whether_rows_may_go():
-    """ターンの更新に関わる表を管理画面に足すとき、行を消してよいかを決め忘れない。"""
-    free = {
-        model._meta.label
+    """ターンの更新に関わる表を管理画面に足すとき、行を消してよいかと、消せないわけの文を決め忘れない。"""
+    tables = {
+        model._meta.label: table
         for model, table in admin.site._registry.items()
         if model._meta.app_label in {"world", "economy", "orders", "turns"}
-        and not isinstance(table, KeepRowsAdmin)
     }
-    assert free == FREE
+    kept = {label for label, table in tables.items() if isinstance(table, KeepRowsAdmin)}
+    assert tables.keys() - kept == FREE
+    assert [label for label in kept if not tables[label].kept_because] == []
