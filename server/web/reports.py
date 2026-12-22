@@ -1265,7 +1265,7 @@ def market_table(
                 volume=display.amount(record.volume, good),
                 demand=display.amount(record.demand, good),
                 supply=display.amount(record.supply, good),
-                unmet=display.amount(max(0, record.demand - record.volume), good),
+                unmet=display.amount(display.unmet(record), good),
             )
             previous = before.get(good)
             if previous is not None and previous.price:

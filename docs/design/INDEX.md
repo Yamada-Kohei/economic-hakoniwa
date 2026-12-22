@@ -795,7 +795,7 @@
 | UI-116 | 画面の数とリンクを読みやすくする（倭国さんの要望、掲示板 t/34 #12、まとめ t/36 の… | 決定 | tests/core/test_quantity_text.py、tests/server/test_screen_readability.py、tests/server/test_trade_overview.py |
 | UI-117 | 推移のグラフは、見出しの横の「グラフをたたむ」でたためる（倭国さんの要望、掲示板 t/25 #6… | 決定 | tests/server/test_screen_readability.py |
 | UI-118 | 送電線を引く画面の入口は、地図の「インフラの工事」で種類の「送電線」を選ぶ 1 つにする（倭国さ… | 決定 | tests/server/test_screen_readability.py |
-| UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
+| UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/core/test_power_fuel_reserve.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
 | UI-120 | 経済の入口に持ち主だけの「家計」のタブを足し、家計の使う額の予定と使った額、品目ごとの買い物を見… | 決定 | tests/core/test_market_groups.py、tests/server/test_households_page.py |
 | UI-121 | スマホの幅（320〜390px）では、日本語でも英語でも、画面ごと横に動かない | 決定 | tests/server/test_screen_readability.py、tests/server/test_stat_choice_labels.py |
 

@@ -3025,6 +3025,17 @@ def goods_table(
     return rows
 
 
+def unmet(record: MarketRecord | None) -> int:
+    """市場に買えなかった量（1000 分の 1 単位）。国の倉庫の買い足しと燃料の備えの買いは、
+    買いたかった量にも買えた量にも数えない（W-328・W-365）。量を残す前の記録は、買いたかった量 −
+    売買の量。"""
+    if record is None:
+        return 0
+    if record.unmet is not None:
+        return record.unmet
+    return max(0, record.demand - record.volume)
+
+
 def latest_markets(island: m.Island, turn: int | None) -> dict[str, Any]:
     """ターン turn の財ごとの市場の記録。"""
     if turn is None:

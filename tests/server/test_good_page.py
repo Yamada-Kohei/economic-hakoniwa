@@ -114,6 +114,31 @@ def test_buyer_and_seller_groups_show_who_could_not_buy(client, world):
     assert 'data-slot="groups"' not in html
 
 
+def test_unmet_amount_is_not_shrunk_by_reserve_buys(client, world):
+    """W-365: 国の倉庫の備蓄と発電所の燃料の備えの買いは、買いたかった量に入らず売買の量に入るので、
+    「買えなかった量」は記録の量で出す（引き算では備えの買えた分だけ小さく出る）。量を残す前の記録は
+    今までどおり引き算で出す。"""
+    from server.economy.models import MarketRecord
+    from server.web import display, reports
+
+    island = _own_island(client)
+    _market(island)
+
+    def shown():
+        [row] = [r for r in reports.market_table(island, {}, "") if r["good"] == "food"]
+        return row["unmet"]
+
+    row = MarketRecord.objects.filter(island=island, turn=4)
+    row.update(demand=3000, volume=2000, unmet=None)
+    before = shown()
+    row.update(unmet=2500)  # 備えの買いが 1500 約定し、ほかの買い手は 500 しか買えなかった
+    assert shown() == before * 2.5
+    page = client.get(f"/islands/{island.id}/market/").content.decode()
+    assert f'warning-cell">{display.quantity_text(shown())}<' in page
+    row.update(demand=3000, volume=4000)  # 備えの買いが多くても 0 にならない
+    assert shown() == before * 2.5
+
+
 def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, world):
     """W-346: 買えなかった量を「品物が足りなかった量」short と「指値が届かなかった量」below に
     分け（分けを残す前の記録は None）、輸出の契約の分の政府の買いを別の行にする。市場の前に契約の
