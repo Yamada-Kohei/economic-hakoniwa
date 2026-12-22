@@ -1,0 +1,1091 @@
+{
+ "name": "fx107-bloc-choice-1222",
+ "commit": "acec77cb033c84e366816f4c5e46bd11247007a2",
+ "pool": "any",
+ "files": [
+  "fx107_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fx107-off-plan-o-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-o-s1"
+   ],
+   "summary": [
+    "fx107-off-plan-o-s1.json",
+    "fx107-off-plan-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-o-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-o-s1"
+   ],
+   "summary": [
+    "fx107-one-plan-o-s1.json",
+    "fx107-one-plan-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-o-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-o-s1"
+   ],
+   "summary": [
+    "fx107-two-plan-o-s1.json",
+    "fx107-two-plan-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-o-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-o-s2"
+   ],
+   "summary": [
+    "fx107-off-plan-o-s2.json",
+    "fx107-off-plan-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-o-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-o-s2"
+   ],
+   "summary": [
+    "fx107-one-plan-o-s2.json",
+    "fx107-one-plan-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-o-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-o-s2"
+   ],
+   "summary": [
+    "fx107-two-plan-o-s2.json",
+    "fx107-two-plan-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-o-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-o-s3"
+   ],
+   "summary": [
+    "fx107-off-plan-o-s3.json",
+    "fx107-off-plan-o-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-o-s3",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-o-s3"
+   ],
+   "summary": [
+    "fx107-one-plan-o-s3.json",
+    "fx107-one-plan-o-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-o-s3",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-o-s3"
+   ],
+   "summary": [
+    "fx107-two-plan-o-s3.json",
+    "fx107-two-plan-o-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-o-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-o-s4"
+   ],
+   "summary": [
+    "fx107-off-plan-o-s4.json",
+    "fx107-off-plan-o-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-o-s4",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-o-s4"
+   ],
+   "summary": [
+    "fx107-one-plan-o-s4.json",
+    "fx107-one-plan-o-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-o-s4",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-o-s4"
+   ],
+   "summary": [
+    "fx107-two-plan-o-s4.json",
+    "fx107-two-plan-o-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-p-s1"
+   ],
+   "summary": [
+    "fx107-off-plan-p-s1.json",
+    "fx107-off-plan-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-p-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-p-s1"
+   ],
+   "summary": [
+    "fx107-one-plan-p-s1.json",
+    "fx107-one-plan-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-p-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-p-s1"
+   ],
+   "summary": [
+    "fx107-two-plan-p-s1.json",
+    "fx107-two-plan-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-p-s2"
+   ],
+   "summary": [
+    "fx107-off-plan-p-s2.json",
+    "fx107-off-plan-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-p-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-p-s2"
+   ],
+   "summary": [
+    "fx107-one-plan-p-s2.json",
+    "fx107-one-plan-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-p-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-p-s2"
+   ],
+   "summary": [
+    "fx107-two-plan-p-s2.json",
+    "fx107-two-plan-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-p-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-p-s3"
+   ],
+   "summary": [
+    "fx107-off-plan-p-s3.json",
+    "fx107-off-plan-p-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-p-s3",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-p-s3"
+   ],
+   "summary": [
+    "fx107-one-plan-p-s3.json",
+    "fx107-one-plan-p-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-p-s3",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-p-s3"
+   ],
+   "summary": [
+    "fx107-two-plan-p-s3.json",
+    "fx107-two-plan-p-s3.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-plan-p-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-plan-p-s4"
+   ],
+   "summary": [
+    "fx107-off-plan-p-s4.json",
+    "fx107-off-plan-p-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-plan-p-s4",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-plan-p-s4"
+   ],
+   "summary": [
+    "fx107-one-plan-p-s4.json",
+    "fx107-one-plan-p-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-plan-p-s4",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-plan-p-s4"
+   ],
+   "summary": [
+    "fx107-two-plan-p-s4.json",
+    "fx107-two-plan-p-s4.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-independent-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-off-independent-p-s1"
+   ],
+   "summary": [
+    "fx107-off-independent-p-s1.json",
+    "fx107-off-independent-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-independent-p-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-one-independent-p-s1"
+   ],
+   "summary": [
+    "fx107-one-independent-p-s1.json",
+    "fx107-one-independent-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-independent-p-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-two-independent-p-s1"
+   ],
+   "summary": [
+    "fx107-two-independent-p-s1.json",
+    "fx107-two-independent-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-independent-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-off-independent-p-s2"
+   ],
+   "summary": [
+    "fx107-off-independent-p-s2.json",
+    "fx107-off-independent-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-independent-p-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-one-independent-p-s2"
+   ],
+   "summary": [
+    "fx107-one-independent-p-s2.json",
+    "fx107-one-independent-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-independent-p-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-two-independent-p-s2"
+   ],
+   "summary": [
+    "fx107-two-independent-p-s2.json",
+    "fx107-two-independent-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-open-o-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-open-o-s1"
+   ],
+   "summary": [
+    "fx107-off-open-o-s1.json",
+    "fx107-off-open-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-open-o-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-open-o-s1"
+   ],
+   "summary": [
+    "fx107-one-open-o-s1.json",
+    "fx107-one-open-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-open-o-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-open-o-s1"
+   ],
+   "summary": [
+    "fx107-two-open-o-s1.json",
+    "fx107-two-open-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-open-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-open-p-s2"
+   ],
+   "summary": [
+    "fx107-off-open-p-s2.json",
+    "fx107-off-open-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-open-p-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-open-p-s2"
+   ],
+   "summary": [
+    "fx107-one-open-p-s2.json",
+    "fx107-one-open-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-open-p-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-open-p-s2"
+   ],
+   "summary": [
+    "fx107-two-open-p-s2.json",
+    "fx107-two-open-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-war-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-off-war-p-s1"
+   ],
+   "summary": [
+    "fx107-off-war-p-s1.json",
+    "fx107-off-war-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-war-p-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-one-war-p-s1"
+   ],
+   "summary": [
+    "fx107-one-war-p-s1.json",
+    "fx107-one-war-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-war-p-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-two-war-p-s1"
+   ],
+   "summary": [
+    "fx107-two-war-p-s1.json",
+    "fx107-two-war-p-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-war-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-off-war-p-s2"
+   ],
+   "summary": [
+    "fx107-off-war-p-s2.json",
+    "fx107-off-war-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-war-p-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-one-war-p-s2"
+   ],
+   "summary": [
+    "fx107-one-war-p-s2.json",
+    "fx107-one-war-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-war-p-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "fx107-two-war-p-s2"
+   ],
+   "summary": [
+    "fx107-two-war-p-s2.json",
+    "fx107-two-war-p-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-small-o-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-small-o-s1"
+   ],
+   "summary": [
+    "fx107-off-small-o-s1.json",
+    "fx107-off-small-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-small-o-s1",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-small-o-s1"
+   ],
+   "summary": [
+    "fx107-one-small-o-s1.json",
+    "fx107-one-small-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-small-o-s1",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-small-o-s1"
+   ],
+   "summary": [
+    "fx107-two-small-o-s1.json",
+    "fx107-two-small-o-s1.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-off-small-o-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-off-small-o-s2"
+   ],
+   "summary": [
+    "fx107-off-small-o-s2.json",
+    "fx107-off-small-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-one-small-o-s2",
+   "args": [
+    "--arm",
+    "one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-one-small-o-s2"
+   ],
+   "summary": [
+    "fx107-one-small-o-s2.json",
+    "fx107-one-small-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-two-small-o-s2",
+   "args": [
+    "--arm",
+    "two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fx107-two-small-o-s2"
+   ],
+   "summary": [
+    "fx107-two-small-o-s2.json",
+    "fx107-two-small-o-s2.fx107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx107-time-plan-p-s1",
+   "args": [
+    "--arm",
+    "time",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "200",
+    "--name",
+    "fx107-time-plan-p-s1"
+   ],
+   "summary": [
+    "fx107-time-plan-p-s1.json",
+    "fx107-time-plan-p-s1.fx107.json"
+   ],
+   "large": []
+  }
+ ]
+}
