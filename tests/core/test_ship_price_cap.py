@@ -16,10 +16,10 @@ from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.gate import GDP_GAP
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.accounts import Accounts
-from hakoniwa_core.modules.trade import check
+from hakoniwa_core.modules.trade import _Round, check
 from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.trade import blocs, orders, reentry, shipping_of, ships, traders, traders_of
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.trade import orders, reentry, shipping_of, ships, traders, traders_of
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money
 from tests.core.test_recession_round1 import context
 from tests.core.test_ship_orders import _setup, base  # noqa: F401
@@ -234,8 +234,10 @@ def test_a_ship_is_worth_no_more_than_the_limit_in_the_books(game, capped, base)
     booked = Accounts._book_inventory(island, context(game))
     assert booked[f.id] == money_of(order["price"], order["qty"])
     assert booked[trader.id] == money_of(top, 2 * order["qty"])
-    values = books.inventory_changes(island, ships.stock_prices(island, defs, config))
+    Accounts().run_island(island, context(game))
+    values = island.scratch["inventory_changes"]
     assert values[f.id] == money_of(top, order["qty"])
+    assert values[trader.id] == money_of(top, 2 * order["qty"])
     others = {g: p for g, p in island.economy.prices.items() if g != ship}
     assert {**others, ship: top} == ships.stock_prices(island, defs, config)
 
@@ -249,6 +251,24 @@ def test_traders_judge_ships_by_what_shipping_pays(game, capped, traded):  # noq
     top = ships.most_to_pay(island, defs, config)
     assert traders.home_price(island, defs, config, ship) == top < island.economy.prices[ship]
     assert traders.home_price(island, defs, config, "steel") == island.economy.prices["steel"]
+
+
+def test_an_import_bid_for_ships_follows_what_shipping_pays(game, capped, traded):  # noqa: F811
+    """圏で船を買う指値と原価も、島の船の値段が上限の時と同じ（つり上がった値段では買わない）。"""
+    config, defs = game.config, game.defs
+    ship = config.get("trade.ship_good")
+    world = copy.deepcopy(traded[0])
+    bloc = blocs.member_of(world, 1)[0]
+    island = world.islands[1]
+    island.regime["economy"] = "market"
+    bloc["prices"][ship] = ships.abroad_price(island, defs, config)
+    top = ships.most_to_pay(island, defs, config)
+    terms = []
+    for price in (20 * top, top):
+        island.economy.prices[ship] = price
+        terms.append(_Round(world, context(game))._import_terms(island, ship, bloc))
+    assert terms[0][0] is not None
+    assert terms[0] == terms[1]
 
 
 def test_expected_payment_and_new_ships_are_valued_at_the_limit(game, capped, traded):  # noqa: F811
