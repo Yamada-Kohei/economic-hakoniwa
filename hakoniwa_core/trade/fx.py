@@ -362,7 +362,8 @@ class Peg:
 
 def _printable(amount: int, price: int) -> int:
     """中央銀行が値段 price で買いに出す外貨の量（amount まで）。自国通貨は作って払うので足りなくは
-    ならないが、1 つの通貨を買うために 1 ターンに作る額は MAX_NUMBER までにする（OV-31）。"""
+    ならないが、1 つの通貨を買うために 1 ターンに作る額は MAX_NUMBER までにする（OV-31）。1 単位も
+    買えなければ 0（量 0 の買いの指値がレートを動かさないように、呼ぶ側は注文を出さない）。"""
     return min(amount, MAX_NUMBER * BASIS // price)
 
 
@@ -388,8 +389,9 @@ def intervention_orders(
         upper = max(low, min(high, top))
         # 決めたレートが値幅の外なら、寄せる向きの注文だけを出す（両方を値幅の同じ端に出すと、
         # 自分の買いと売りが互いに当たり、外貨を売っても相手に届かないため）
-        if top > low:
-            book.buys.append((Order(_printable(UNLIMITED, lower), lower), INTERVENE, payer))
+        buy = _printable(UNLIMITED, lower)
+        if top > low and buy > 0:
+            book.buys.append((Order(buy, lower), INTERVENE, payer))
         sell_index = None
         defends = bottom < high  # 決めたレートが値幅より上なら、上の端は守らない（上げる向き）
         if have > 0 and defends:
@@ -398,7 +400,9 @@ def intervention_orders(
         return Peg(pegged, sell_index, upper, defends)
     amount = policy.fx_intervention.get(key, 0)
     if amount > 0:
-        book.buys.append((Order(_printable(amount, high), high), INTERVENE, payer))
+        buy = _printable(amount, high)
+        if buy > 0:
+            book.buys.append((Order(buy, high), INTERVENE, payer))
     elif amount < 0 and have > 0:
         book.sells.append((Order(min(-amount, have), low), INTERVENE, payer))
     if amount:
