@@ -353,6 +353,33 @@ def test_no_dock_is_the_buyers_reason_whoever_carries(game, traded, carriage_on,
     assert not r.islands[2].ship_short and not r.islands[1].ship_short
 
 
+def test_barges_land_what_they_can_and_the_rest_is_the_buyers_reason(game, traded, carriage_on):  # noqa: F811
+    """港のない買い手には、だれの船の荷も、はしけで揚げきれる分だけを届ける。残りは売り手の港でなく、
+    買い手に港がないわけ。揚げる枠は、番号の後ろの契約と二重に使わない。"""
+    world = copy.deepcopy(traded[0])
+    buyer = world.islands[2]
+    kind = game.config.get("trade.port_facility")
+    buyer.facilities = [f for f in buyer.facilities if f.kind != kind]
+    capacity = game.config.get("trade.lighter.capacity")
+    deals = [
+        _deal(game, world, 1, 2, capacity - 4, tender=1),
+        _deal(game, world, 1, 2, capacity, tender=2, carriage=BY_SELLER),
+    ]
+    stock.add(world.islands[1].warehouse, "coal", 60 * MILLI, world.turn, game.defs.goods)
+    _purse(world, 2, 1, 10**6)
+    r = _round(game, world)
+    r.islands[2].afloat = 0
+    r._contracts()
+    assert r.islands[2].landing == capacity * MILLI  # 船を待つ分と、売り手の船が運んだ分
+    r.carriage.finish()
+    assert r.islands[2].landing == capacity * MILLI
+    first, second = deals
+    assert (first["delivered"], first["short"]) == ((capacity - 4) * MILLI, 0)
+    assert (second["delivered"], second["short_why"]) == (4 * MILLI, "dock")
+    assert contracts.fault_of(second) == 2
+    assert [(x["payer"], x["why"]) for x in tenders.claims(world)] == [(2, "dock")]
+
+
 def test_every_reason_has_words(game, traded, carriage_on):  # noqa: F811
     """不足のわけは、ログ・入札の罰金・条約の違反のどれでも、文のある名前になる。"""
     world = copy.deepcopy(traded[0])

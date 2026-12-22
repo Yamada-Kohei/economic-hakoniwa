@@ -484,11 +484,13 @@ class ContractCarriage:
                 dock = r._dock(job.buyer)
                 line = [self._own(job), *hired] if dock else []
                 self._money_limits(job, line, rest, limits, payers)
-                if not dock:  # 荷を下ろす所がないのは、だれが船を手配しても買い手のわけ
-                    limits["dock"] = job.own
-                elif not hired or hired[-1].carrier is not FOREIGN:
+                # 荷を下ろす港がない（はしけで揚げきれない分も）のは、だれの船でも買い手のわけ
+                landing = r._landing_room(job.buyer, c["good"]) if dock else 0
+                limits["dock"] = job.own + lots.floor(landing, job.lot)
+                if dock and (not hired or hired[-1].carrier is not FOREIGN):
                     limits["ships"] = job.own + sum(ship.room for ship in line)
-                limits["port"] = job.own + lots.floor(self._port_left(job), job.lot)
+                port = r._port_room(job.seller, c["good"])
+                limits["port"] = job.own + lots.floor(port, job.lot)
                 top = min(rest, min(limits.values()) - job.own)
                 loads, _ = self._assign(line, top, job.lot, self._payable(job))
                 self._deliver(job, loads)

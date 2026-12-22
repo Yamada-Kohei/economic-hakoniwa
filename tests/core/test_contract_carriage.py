@@ -321,6 +321,22 @@ def test_cargo_goes_on_own_ships_then_idle_ships_then_a_foreign_ship(game, trade
     assert foreign - before[2].get("trade.foreign_load", 0) == weight(game.defs, "coal", 30 * MILLI)
 
 
+def test_goods_counted_one_by_one_stay_whole_on_every_ship(game, traded, carriage_on):  # noqa: F811
+    """1 つずつ数える財（MK-52。自動車）は、船ごとに 1 台の倍だけ載せる。船の空きの端は次の船に回さ
+    ず、残りを次の船に載せる。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 6, good="automobile", price=100_000)
+    _purse(world, 2, 1, 10**7)
+    # 隣の島へは 1 ターンに 4 回運べる（1 台 0.06 トン）ので、船の空きは 2.7 台と 1.9 台
+    for i, load in ((2, 40), (1, 28)):
+        _idle(game, world, i, load)
+    for i in (3, 4):
+        _empty(game, world, i)
+    _load(game, world)
+    assert _loads(c) == [(2, 2 * MILLI), (1, MILLI), (FOREIGN.id, 3 * MILLI)]
+    assert (c["delivered"], c["short"]) == (6 * MILLI, 0)
+
+
 def test_a_ship_dearer_than_the_foreign_ship_is_not_borrowed(game, traded, carriage_on):  # noqa: F811
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 60)
