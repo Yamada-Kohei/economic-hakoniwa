@@ -521,14 +521,14 @@
 | FX-28 | レートは「決済通貨1単位が自国通貨でいくらか」 | 決定 | tests/core/test_trade.py |
 | FX-29 | 注文を出すのはその島の主体: 商社（次の数ターンの輸入の分を残して売り買い）・政府（契約の支払い… | 決定 | tests/core/test_trade.py |
 | FX-30 | 中央銀行は受け身の注文を出す: 前のレートより安い側で市場の厚みの分を買い、高い側で持っている分… | 決定 | tests/core/test_codex_turn300_fixes.py、tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
-| FX-31 | 政府は外貨建ての契約のそのターンに払う分を、中央銀行が持っているその通貨から今のレートで先に受け… | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_playtest_round1_trade.py |
+| FX-31 | 政府は外貨建ての契約のそのターンに払う分を、中央銀行が持っているその通貨（計画経済の国営の商社の… | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_playtest_round1_trade.py |
 | FX-32 | 片側だけの注文は、相手のない量 ÷（相手のない量＋市場の厚み）の割合だけ、出ている一番よい指値へ… | 決定 | tests/core/test_trade.py |
 | FX-33 | 同じ通貨の組のレートは1つ（島 A の板で決まったレートの逆数を島 B の板にも入れる） | 決定 | （未確認） |
 | FX-34 | 受け身の買いは、中央銀行の外国の資産から融通で借りている額を引いた正味が年の GDP の決めた割… | 仮（仮の決まりの表あり） | tests/core/test_phase3_3.py |
 | FX-35 | 中央銀行どうしの融通: 受け身の売りに要る外貨が足りない中央銀行は、同じ圏で余っている加盟国の中… | 決定 | tests/core/test_phase3_3.py、tests/core/test_trade.py |
 | FX-36 | 融通で借りられるのは年の GDP の決めた割合まで、発行国が作って貸すのはその国の年の GDP … | 仮（発行国が作って貸す上限の数え方は 2026-11-15 に FX-81 で置き換えた）（仮の決まりの表あり） | tests/core/test_phase3_3.py |
 | FX-37 | 介入: 中央銀行は命令で通貨ごとに毎ターン買う・売る額を決め、買いは値幅の上端・売りは下端の指値 | 決定 | tests/core/test_phase3_3.py |
-| FX-38 | 固定相場: 決めたレートの幅の端で、下に量の限りのない買い、上に持っている外貨の全部の売りを出す | 決定 | tests/core/test_phase3_3.py |
+| FX-38 | 固定相場: 決めたレートの幅の端で、下に量の限りのない買い、上に持っている外貨（計画経済の国営の… | 決定 | tests/core/test_phase3_3.py |
 | FX-39 | 中央銀行が独立しているときは、介入・固定相場・中央銀行の外国の国債の命令をやめる | 決定 | tests/core/test_phase3_3.py |
 | FX-40 | 資本取引は自由・政府と中央銀行だけ・禁止の3つ（既定は経済体制の `capital_contro`… | 決定 | tests/core/test_phase3_3.py |
 | FX-41 | 外国の国債は発行国の通貨で、入札と売買の市場に外国の買い手が加わる | 決定 | tests/core/test_phase3_3.py |
@@ -597,7 +597,7 @@
 | FX-106 | 商社の荷の値打ちは、売れるまで買った値段で数える（2026-12-22、公開世界の掲示板 t/2… | 実装済み・既定は切（2026-12-22 | tests/core/test_cargo_at_cost.py |
 | FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は切（2026-12-22） | tests/core/test_fresh_bloc_choice.py |
 | FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は切（2026-12-22） | tests/core/test_second_bloc_import.py |
-| FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 設計・既定は切（2026-12-22 |  |
+| FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は切（2026-12-23 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
 
 ## [10 政治と体制](10-politics.md)
 
