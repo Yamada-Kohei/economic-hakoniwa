@@ -7,7 +7,9 @@ import copy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import OWNERS, facility_entity, household
+from hakoniwa_core.economy import OWNERS, banks, facility_entity, household
+from hakoniwa_core.modules.construction import _merge_expansion
+from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.trade import setup as trade_setup
 from hakoniwa_core.trade import traders, traders_of
 from hakoniwa_core.units import QUANTITY_SCALE
@@ -25,6 +27,23 @@ def _rich_owners(island):
     """資産を持つ層に建て増しの代金を出せる預金を作る（試験のためのお金）。"""
     bank = ledger.bank_of(island, household(OWNERS))
     ledger.create(island, household(OWNERS), ledger.DEPOSIT, bank, 10**15, "test_top_up")
+
+
+def _roomy_banks(monkeypatch):
+    """銀行の貸せる額（自己資本と大口融資の規制）に、工事の融資が収まるようにする。"""
+    for name in ("capital_room", "exposure_room"):
+        monkeypatch.setattr(banks, name, lambda *args: 10**15)
+
+
+def _expand(island, ctx, planned):
+    """参入と撤退の段と同じ呼び方（融資の審査は工場の建て増しと同じ）。"""
+    stage = EntryExit()
+    return trade_setup.expand(
+        island,
+        ctx,
+        planned,
+        lambda f, amount, earnings: stage._trader_loans(island, ctx, f, amount, earnings),
+    )
 
 
 def _missed_every_turn(game, f, profit):  # noqa: F811
@@ -53,14 +72,58 @@ def test_a_trader_expands_when_capacity_cuts_pay_and_the_switch_is_on(game, trad
     ctx = _context(game, world)
     _rich_owners(island)
     _missed_every_turn(game, f, 10**12)  # 引き合う輸入を扱える重さで取り逃し続けた
-    assert trade_setup.expand(island, ctx, False) is None  # 既定は切
+    assert _expand(island, ctx, False) is None  # 既定は切
     monkeypatch.setitem(game.config.raw["trade"], "trader_expand", True)
-    assert trade_setup.expand(island, ctx, True) is None  # 計画経済の島では建て増さない（第 1 版）
-    site = trade_setup.expand(island, ctx, False)
+    assert _expand(island, ctx, True) is None  # 計画経済の島では建て増さない（第 1 版）
+    site = _expand(island, ctx, False)
     assert site is not None and fac.expansion_of(site) == f.id
     assert site.ext.get("private_entry") and ledger.money(island, facility_entity(site.id)) > 0
-    assert trade_setup.expand(island, ctx, False) is None  # 工事中の商社は重ねて建て増さない
+    assert _expand(island, ctx, False) is None  # 工事中の商社は重ねて建て増さない
     assert fac.pending_expansions(island, f) == 1
+
+
+def test_the_works_are_paid_by_the_owner_and_construction_loans(game, traded, monkeypatch):  # noqa: F811
+    """2 版: 工事の代金は、工場の建て増しと同じく持ち主の出資と建設資金の融資で賄う。工事が済むと
+    融資は商社へ移り、返し始めるターンが決まる。"""
+    monkeypatch.setitem(game.config.raw["trade"], "trader_expand", True)
+    world = copy.deepcopy(traded[0])
+    island, f = _trader(world, game)
+    ctx = _context(game, world)
+    _roomy_banks(monkeypatch)
+    _rich_owners(island)
+    _missed_every_turn(game, f, 10**12)
+    site = _expand(island, ctx, False)
+    entity = facility_entity(site.id)
+    [loan] = banks.loans_by_borrower(island, entity)
+    amount = ledger.money(island, entity)  # 出資 ＋ 融資
+    assert loan.purpose == banks.CONSTRUCTION
+    share = banks.outstanding(island, loan) / amount
+    assert abs(share - (1 - game.config.get("firms.equity_share"))) < 0.001
+    assert loan.repay_from > ctx.turn + 10**8  # 工事の間は元金を返さない
+    _merge_expansion(island, site, ctx)
+    assert fac.size_of(f) == 2 and not banks.loans_by_borrower(island, entity)
+    [moved] = [
+        x
+        for x in banks.loans_by_borrower(island, facility_entity(f.id))
+        if x.purpose == banks.CONSTRUCTION
+    ]
+    assert moved is loan
+    assert loan.repay_from == ctx.turn + 1 + game.config.get("loans.grace_turns")
+
+
+def test_losses_that_eat_the_missed_profit_stop_the_loan(game, traded, monkeypatch):  # noqa: F811
+    """融資の審査は、取り逃した儲けと直近の損益の平均の和で返せるかを見る。"""
+    monkeypatch.setitem(game.config.raw["trade"], "trader_expand", True)
+    world = copy.deepcopy(traded[0])
+    island, f = _trader(world, game)
+    ctx = _context(game, world)
+    _roomy_banks(monkeypatch)
+    _rich_owners(island)
+    _missed_every_turn(game, f, 10**9)
+    f.economy["profits"] = [-(10**9)] * 12
+    assert _expand(island, ctx, False) is None
+    f.economy["profits"] = [0] * 12
+    assert _expand(island, ctx, False) is not None
 
 
 def test_a_trader_does_not_expand_on_money_cuts_or_past_the_size_limit(game, traded, monkeypatch):  # noqa: F811
@@ -77,10 +140,10 @@ def test_a_trader_does_not_expand_on_money_cuts_or_past_the_size_limit(game, tra
     for other in traders_of(island, game.config, world.turn):
         if other is not f:
             traders.state_of(other)["missed_cap"] = []
-    assert trade_setup.expand(island, ctx, False) is None
+    assert _expand(island, ctx, False) is None
     _missed_every_turn(game, f, 10**12)
     f.ext[fac.SIZE] = game.config.get("trade.trader_max_size")  # もう上限の規模
-    assert trade_setup.expand(island, ctx, False) is None
+    assert _expand(island, ctx, False) is None
 
 
 def test_capacity_cuts_are_kept_apart_from_money_cuts(game, traded):  # noqa: F811

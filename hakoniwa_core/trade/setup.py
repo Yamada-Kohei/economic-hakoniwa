@@ -17,6 +17,7 @@ firms.operating_turns ターン分。国が出すときは、1つにつき国庫
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -64,6 +65,8 @@ GOV_SHARE = 0.1  # 国が貿易の施設1つに出す運転資金は、国庫の
 # 海運業の位置。マスを持たない施設は負の位置に置く。運送業が (-1, -1) を使い、サーバーは島の中で
 # 位置が重ならないように保存するので、別の位置にする
 SHIPPING_POS = (-2, -2)
+# 建て増しの融資の元金を返し始めるターンの印（工事が済んだときに決める。_merge_expansion）
+AFTER_WORKS = 10**9
 
 
 def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
@@ -301,7 +304,9 @@ def entry(
     return f
 
 
-def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
+def expand(
+    island: IslandState, ctx: Any, planned: bool, borrow: Callable[..., list | None]
+) -> Facility | None:
     """商社の建て増し（W-308。参入と撤退の段）。島で 1 ターンに 1 社まで。
 
     扱える重さで取り逃した引き合う輸入（trade/__init__.py の _keep_missed の missed_cap。
@@ -309,9 +314,14 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
     ターンの半分以上のターンにあり、その儲けを年に直して、建て増しの費用（工事の資材と人手の
     1.1 倍）と取り逃した仕入れの自己資金の和で割った利回りが、民営工場の参入と同じ線（借りる
     金利 + firms.entry_margin）を超え、規模が trade.trader_max_size に届いていなければ、
-    建て増しの工事を始める。民営の商社は持ち主（資産を持つ層）が暮らしの分を残した預金で工事の
-    代金を出資できなければ、国営の商社は国の建設の予算が足りなければ見送る。計画経済の島では
-    建て増さない（第 1 版）。"""
+    建て増しの工事を始める。計画経済の島では建て増さない（第 1 版）。
+
+    民営の商社は、工場の建て増しと同じく、持ち主（資産を持つ層）の出資と建設資金の融資で工事の
+    代金を賄う（2 版、2026-12-23。1 版は持ち主が全額を出す形で、工事費が持ち主の余りの何倍もあって
+    建て増しが起きなかった）。borrow(施設, 要る額, 1 ターンの利益) は融資の組み立て
+    [(銀行, 額, 金利)] で、審査に通らなければ None（firms の段の _trader_loans）。利益は、取り逃した
+    儲けと直近の損益の平均の和。持ち主が暮らしの分を残した預金で出資の分を出せなければ見送る。
+    国営の商社は、国の建設の予算が足りなければ見送る。"""
     from hakoniwa_core.economy.households import owners_spare
     from hakoniwa_core.economy.prices import construction_cost
     from hakoniwa_core.modules.construction import start_expansion
@@ -341,20 +351,32 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
         capital = amount + round_money(missed_cost * own_share)
         if profit * TURNS_PER_YEAR / max(1, capital) <= line:
             continue
-        owner = owner_entity(f)
-        if f.owner == OWNER_PRIVATE:
-            have = owners_spare(island, defs, config) if owner == household(OWNERS) else 0
-            if owner != household(OWNERS):
-                have = funds.available(island, Payer(owner))
-        else:
-            have = funds.available(island, Payer(ledger.GOV, CONSTRUCTION))
-        if have < amount:
+        if f.owner != OWNER_PRIVATE:
+            if funds.available(island, Payer(ledger.GOV, CONSTRUCTION)) < amount:
+                continue
+            return start_expansion(island, ctx, f)
+        recent = f.economy.get("profits") or [0]
+        loans = borrow(f, amount, profit + sum(recent) // len(recent))
+        if loans is None:
             continue
+        equity = amount - sum(piece for _, piece, _ in loans)
+        owner = owner_entity(f)
+        if owner == household(OWNERS):
+            have = owners_spare(island, defs, config)
+        else:
+            have = funds.available(island, Payer(owner))
+        if have < equity:
+            continue
+        # 民営の工事は、持ち主の出資と融資のお金で払う（民営工場の建て増しと同じ）
         site = start_expansion(island, ctx, f)
-        if f.owner == OWNER_PRIVATE:
-            # 民営の工事は持ち主が出資したお金で払う（民営工場の建て増しと同じ）
-            site.ext["private_entry"] = True
-            invest(island, owner, facility_entity(site.id), amount)
+        site.ext["private_entry"] = True
+        entity = facility_entity(site.id)
+        invest(island, owner, entity, equity)
+        term = config.get("loans.construction_turns")
+        for bank, piece, rate in loans:
+            banks.lend(
+                island, bank, entity, piece, banks.CONSTRUCTION, term, ctx.turn, rate, AFTER_WORKS
+            )
         return site
     return None
 

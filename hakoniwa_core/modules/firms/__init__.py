@@ -741,7 +741,12 @@ class EntryExit(IslandStage):
         self._bank_entry(island, ctx)
         stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
-        trade_setup.expand(island, ctx, is_planned(ctx.defs, island))  # 商社の建て増し（W-308）
+        trade_setup.expand(  # 商社の建て増し（W-308）
+            island,
+            ctx,
+            is_planned(ctx.defs, island),
+            lambda f, amount, earnings: self._trader_loans(island, ctx, f, amount, earnings),
+        )
         # 海運の後継の会社（W-308。切り替えが切なら何もしない）
         trade_reentry.place_successor(island, ctx)
         # 土木業者の参入（W-270。埋まらなかった工事が続けば、資産を持つ層が出資して開く。IN-35）
@@ -2649,6 +2654,16 @@ class EntryExit(IslandStage):
         island.scratch[ENTRY_PLEDGE] = pledge_plan
         island.scratch[ENTRY_POOL] = pool
         return plan
+
+    def _trader_loans(
+        self, island: IslandState, ctx: StageContext, f: Facility, amount: int, earnings: int
+    ) -> list[tuple[str, int, int]] | None:
+        """商社 f の建て増し（W-308 の 2 版）の建設資金の融資の組み立て: [(銀行, 額, 金利)]。
+        工場の建て増しと同じ審査（_finance）に通らなければ None。"""
+        plan = self._finance(island, ctx, amount, earnings, f.kind, f)
+        for key in ("entry_investor", ENTRY_PLEDGE, ENTRY_POOL):  # 参入の途中の控えを残さない
+            island.scratch.pop(key, None)
+        return plan if isinstance(plan, list) else None
 
     def _announce_offering(
         self,
