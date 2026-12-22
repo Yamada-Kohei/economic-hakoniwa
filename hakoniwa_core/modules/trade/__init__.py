@@ -443,6 +443,8 @@ class _Round:
     # --- 1. 荷下ろし -------------------------------------------------------------------
 
     def _unload(self) -> None:
+        for i in self.ids:  # 無くなった荷は、着いた荷の使用料と関税が付く前に記録から外す（FX-106）
+            traders.drop_lost_cargo(self.world.islands[i], self.config)
         waiting = []
         due = sorted(
             (s for s in self.state["shipments"] if s["arrive"] <= self.turn),

@@ -20,6 +20,7 @@ import pytest
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import books, entity_of
 from hakoniwa_core.military import occupation
+from hakoniwa_core.modules import firms
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.market import Market
@@ -119,6 +120,16 @@ class Scene:
     def land(self) -> None:
         """いちばん新しい荷を買い手の港で下ろす。"""
         self.round._deliver(self.buyer, self.shipment(), port_of(self.buyer, self.game.config))
+
+    def unload(self, *shipments: dict) -> None:
+        """渡した荷だけが港に着いた月の、荷下ろしの段を動かす。"""
+        world_state(self.world)["shipments"] = [{**s, "arrive": self.world.turn} for s in shipments]
+        self.round._unload()
+
+    def costs(self) -> int:
+        """この月に、買い手の商社が払った運賃・使用料・関税。"""
+        items = books.facility_items(self.buyer).get(self.trader.id, {})
+        return items.get(books.FREIGHT, 0) + items.get(books.TARIFF, 0)
 
     def sell_home(self, good: str, qty: int, price: int) -> int:
         """島の市場で海運業に売る（市場の段と同じ記録だけを付ける）。売った分の仕入れ値を返す。"""
@@ -288,6 +299,84 @@ def test_lost_cargo_leaves_at_its_average_cost(game, traded, switches):  # noqa:
     traders._forget_lost(f)  # 貿易の段の終わりに記録から外しても、数えは変わらない
     assert traders.entry(f, "fuel")["held"] == [2000, 40_000]
     assert change() == -40_000
+
+
+@pytest.mark.parametrize("stopped", [False, True])
+@pytest.mark.parametrize("how", ["sunk", "taken"])
+def test_costs_of_landed_cargo_do_not_leak_into_the_lost_cargo(
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    switches,
+    how,
+    stopped,
+):
+    """同じ品の便が 2 つあり、片方が沈むか取り立てられた月に、もう片方が着く: 減るのは無くなった荷の
+    仕入れ値だけで、着いた荷の使用料と関税は残った荷に全部付く（ネオンの見直し #9717）。止まって
+    差し押さえられた商社（貿易の段の終わりに記録を見直さない）でも、次の月に着く便でも同じ。"""
+    switches(True, True)
+    scene = Scene(game, traded[0])
+    scene.trader.stock.clear()
+    traders.goods_of(scene.trader).clear()
+    scene.bloc["no_tariff"] = False
+    good = "fuel"  # 占領軍が取り立てる財
+    scene.buyer.policy.tariffs[good] = 1000
+    qty = 10 * ONE
+    cost = scene.buy(good, qty, 1_000_000)
+    lost = scene.shipment()
+    assert scene.buy(good, qty, 1_000_000) == cost
+    first = scene.shipment()
+    scene.buy(good, qty, 1_000_000)
+    second = scene.shipment()
+    if stopped:
+        scene.trader.ext["halted_until"] = scene.world.turn + 5
+        scene.trader.economy["foreclosed"] = {"since": scene.world.turn}
+        assert scene.trader not in traders_of(scene.buyer, game.config)
+
+    def change():
+        return traders.cargo_changes(scene.buyer, game.config)[scene.trader.id]
+
+    if how == "taken":
+        scene.open()
+        scene.unload(lost)
+        assert change() == scene.costs() > 0
+
+    scene.open()
+    if how == "sunk":
+        scene.round._sink_cargo(scene.buyer, lost)
+    else:
+        f = scene.trader
+        ctx = _context(game, scene.world)
+        tile = scene.buyer.tile(f.x, f.y)
+        got = occupation.requisition(scene.world, ctx, scene.buyer, tile, {good: qty})
+        assert got == {good: qty}
+        # 3 便の平均の仕入れ値で減る（着いた 1 便だけが使用料と関税を払っている）
+        cost = traders.entry(f, good)["held"][1] // 3
+    scene.unload(first)
+    assert scene.costs() > 0
+    assert change() == scene.costs() - cost
+
+    scene.open()
+    scene.unload(second)
+    assert change() == scene.costs() > 0
+
+
+def test_cargo_record_wiped_by_a_restart_is_worth_nothing(game, traded, switches, monkeypatch):  # noqa: F811
+    """荷を待つ決まり（FM-83）が切のとき、止まった差し押さえの商社を国が買い取ると荷の記録が消える。
+    その後に着いた便の使用料と関税だけが、量のない荷の仕入れ値として残り続けない（ネオンの見直し
+    #9717）。"""
+    switches(True, True)
+    monkeypatch.setitem(game.config.raw["firms"], "receiver_awaits_cargo", False)
+    scene = Scene(game, traded[0])
+    scene.trader.stock.clear()
+    scene.buy(CARGO, 10 * ONE, 1_000_000)
+    shipment = scene.shipment()
+    firms.restart(scene.buyer, _context(game, scene.world), scene.trader, OWNER_STATE, 1, False)
+    assert traders.goods_of(scene.trader) == {}
+    scene.open()
+    scene.unload(shipment)
+    assert scene.costs() > 0
+    assert traders.entry(scene.trader, CARGO)["held"] == [0, scene.costs()]
+    assert traders.cargo_changes(scene.buyer, game.config)[scene.trader.id] == 0
 
 
 def test_stopped_and_seized_traders_are_counted_too(game, traded, switches):  # noqa: F811

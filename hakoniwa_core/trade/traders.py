@@ -1140,24 +1140,45 @@ CARGO_OPENING = "trader_cargo_opening"
 
 
 def cargo_book(f: Facility) -> int:
-    """持っている荷（運ぶ途中を含む）の仕入れ値の合計。沈んだ荷や占領で取り立てられた荷のように、
-    無くなったのにまだ held から外していない分は、平均の仕入れ値で除く（_forget_lost と同じ数え方。
-    ここでは記録を書き換えない）。"""
+    """持っている荷（運ぶ途中を含む）の仕入れ値の合計。無くなったのにまだ held から外していない
+    分は、平均の仕入れ値で除く（_forget_lost と同じ数え方。ここでは記録を書き換えない）。量のない
+    荷（止まった差し押さえの商社が売れて荷の記録が消えた後に、着いた便の使用料と関税だけが付いた
+    物）は 0。"""
     total = 0
     for good, item in f.economy.get("trade", {}).get("goods", {}).items():
         qty, value = item.get("held", (0, 0))
+        if qty <= 0:
+            continue
         left = stock.total(f.stock, good) + item.get("transit", 0)
         total += value - value * (qty - left) // qty if qty > left else value
     return total
 
 
+def cargo_at_cost(config: GameConfig) -> bool:
+    """商社の荷を買った値段で数えるか（FX-106。GDP の分か損益の分のどちらかが入）。"""
+    return any(config.get("trade.cargo_at_cost").values())
+
+
 def open_cargo_book(island: IslandState, config: GameConfig) -> None:
     """市場の段の初めに、商社ごとの荷の仕入れ値の合計を覚える（決算の段が cargo_changes で増減を
     数える。FX-106。GDP の分も損益の分も切なら覚えない）。"""
-    if any(config.get("trade.cargo_at_cost").values()):
+    if cargo_at_cost(config):
         island.scratch[CARGO_OPENING] = {
             f.id: cargo_book(f) for f in island.facilities if is_trader(config, f)
         }
+
+
+def drop_lost_cargo(island: IslandState, config: GameConfig) -> None:
+    """荷下ろしの前に、沈んだ荷と、占領軍や反乱軍に取り立てられた荷を、仕入れ値の記録から外す
+    （FX-106。GDP の分も損益の分も切なら、前のまま貿易の段の終わりの update_targets で外す）。
+
+    後で外すと、同じ月に着いた便の使用料と関税や、新しく買った荷の代金の一部が、平均に混じって
+    無くなった荷の損に入る。update_targets は止まっている商社と差し押さえられた商社の記録を
+    見直さないので、ここでは全部の商社を見る（2026-12-22 のネオンの見直し #9717）。"""
+    if cargo_at_cost(config):
+        for f in island.facilities:
+            if is_trader(config, f):
+                _forget_lost(f)
 
 
 def cargo_changes(island: IslandState, config: GameConfig) -> dict[int, int]:
