@@ -1,0 +1,99 @@
+--- a/hakoniwa_core/economy/recycling.py
++++ b/hakoniwa_core/economy/recycling.py
+@@ -127,9 +127,13 @@
+     return round(pool(island).get(good, 0) * config.get("recycling.reach"))
+ 
+ 
+-def capacity(island: IslandState, defs: Defs, good: str) -> int:
+-    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。"""
+-    return sum(fac.outputs_of(defs, y).get(good, 0) for y in _yards(island, defs))
++def capacity(island: IslandState, defs: Defs, good: str, worn: bool = False) -> int:
++    """島の回収業者がくず good を全力で集めたときの量（作り方の産出 × 規模 × 生産性）。worn が真なら
++    設備の傷んだ分を除く。"""
++    return sum(
++        fac.scale(fac.outputs_of(defs, y).get(good, 0), fac.equipment_cap(y) if worn else FULL)
++        for y in _yards(island, defs)
++    )
+ 
+ 
+ def building(island: IslandState, defs: Defs, good: str) -> int:
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -357,7 +357,7 @@
+ 
+     原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
+     なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
+-    まま。混ぜる物が買えなかったターンに、鉄鉱石まで足りなくならないように）。"""
++    まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
+     fields = f.economy.get(FIELDS)
+     share = machine_ratio(f) if GRADE in f.ext else FULL
+     if fuelled and GRADE in f.ext:
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -2045,7 +2045,7 @@
+             return fill, fac.FULL
+         parted = fac.parted(recipe, portion)
+         if yard is not None:
+-            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, capacity, prices, cost)
++            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, prices, cost)
+         else:
+             small = EntryExit._fill(parted, shortages, wanted, capacity, prices, cost, settings)
+         if small <= fill:
+@@ -2188,7 +2188,6 @@
+         recipe: Mapping[str, Any],
+         shortages: dict[str, list[int]],
+         demand: dict[str, list[int]],
+-        capacity: dict[str, int],
+         prices: dict[str, int],
+         cost: float,
+     ) -> float:
+@@ -2202,6 +2201,11 @@
+         くずの足りない電炉は、動けた割合に market.target_step を足した分までしか注文しないので
+         （operating_target）、買いたい量の記録には、足りない分がほとんど出ない。
+ 
++        集められるくずも同じ引き方で見る: 続けて集められる量（recycling.sustained）から、今の業者の
++        全力（設備の傷んだ分を除く）と工事中の業者の全力を引いた残りまでしか集められないと見込む。
++        買いたい量だけで見ると、使い手がくずより多く使える島で、くずをもう集めきれる業者がいるのに
++        次が建ち、くずを分け合って倒れる（ネオンの見直し #9778）。
++
+         資材を待って止まった業者の工事があっても、次の業者を止めない（店は止める）。工事中の業者の
+         全力を合図から引くので、足りない分より多くは着工しない。"""
+         best = 0.0
+@@ -2211,18 +2215,16 @@
+                 sum(history) / len(history) if history else 0,
+                 recycling.needed(island, ctx.defs, good),
+             )
++            pending = EntryExit._opening(
++                island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)
++            )
++            running = recycling.capacity(island, ctx.defs, good, worn=True)
+             fill = EntryExit._queued_fill(
+-                ctx,
+-                good,
+-                qty,
+-                EntryExit._opening(island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)),
+-                wanted,
+-                capacity.get(good, 0),
+-                shortages,
+-                prices,
+-                cost,
++                ctx, good, qty, pending, wanted, running, shortages, prices, cost
+             )
+-            best = max(best, fill)
++            building = sum(q for q, opened in pending if opened is None)
++            left = recycling.sustained(island, ctx.config, good) - running - building
++            best = max(best, min(fill, max(0.0, left / qty)))
+         return best
+ 
+     @staticmethod
+@@ -2240,9 +2242,7 @@
+     ) -> float:
+         """店のほかの新しい施設 kind が売れると見込む割合: 回収業者は _yard_fill、ほかは _fill。"""
+         if ctx.defs.facilities[kind].get("urban_mine"):
+-            return EntryExit._yard_fill(
+-                island, ctx, recipe, shortages, demand, capacity, prices, cost
+-            )
++            return EntryExit._yard_fill(island, ctx, recipe, shortages, demand, prices, cost)
+         if is_recycled(recipe):
+             # くずを溶かす作り方（電炉と銅くずの精錬。FM-88）では、使い残しの力（FM-91）を見ない。
+             # くずから作るほうが鉱石から作るより安いので、鉱石の作り手に売れ残りがあっても、新しい

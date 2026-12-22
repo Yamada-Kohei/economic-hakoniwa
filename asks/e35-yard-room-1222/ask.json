@@ -1,0 +1,620 @@
+{
+ "name": "e35-yard-room-1222",
+ "commit": "40a494c995f11f137a823e269a6b3d95eb9672e6",
+ "pool": "any",
+ "files": [
+  "yard_why.py",
+  "e35_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [
+  "e35.diff",
+  "yard_entry.diff",
+  "furnace_entry.diff",
+  "mill_charge.diff",
+  "yard_room.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35y-room-full-plan-s1",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-plan-s1"
+   ],
+   "summary": [
+    "e35y-room-full-plan-s1.json",
+    "e35y-room-full-plan-s1.e35e.json",
+    "e35y-room-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-room-full-plan-s2",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-plan-s2"
+   ],
+   "summary": [
+    "e35y-room-full-plan-s2.json",
+    "e35y-room-full-plan-s2.e35e.json",
+    "e35y-room-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-room-full-plan-s3",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-plan-s3"
+   ],
+   "summary": [
+    "e35y-room-full-plan-s3.json",
+    "e35y-room-full-plan-s3.e35e.json",
+    "e35y-room-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-room-full-plan-s4",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-plan-s4"
+   ],
+   "summary": [
+    "e35y-room-full-plan-s4.json",
+    "e35y-room-full-plan-s4.e35e.json",
+    "e35y-room-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-room-full-open-s1",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-open-s1"
+   ],
+   "summary": [
+    "e35y-room-full-open-s1.json",
+    "e35y-room-full-open-s1.e35e.json",
+    "e35y-room-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-room-full-open-s2",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-room-full-open-s2"
+   ],
+   "summary": [
+    "e35y-room-full-open-s2.json",
+    "e35y-room-full-open-s2.e35e.json",
+    "e35y-room-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-roomelec-full-plan-s1",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-roomelec-full-plan-s1"
+   ],
+   "summary": [
+    "e35y-roomelec-full-plan-s1.json",
+    "e35y-roomelec-full-plan-s1.e35e.json",
+    "e35y-roomelec-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-roomelec-full-plan-s2",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-roomelec-full-plan-s2"
+   ],
+   "summary": [
+    "e35y-roomelec-full-plan-s2.json",
+    "e35y-roomelec-full-plan-s2.e35e.json",
+    "e35y-roomelec-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-roomelec-full-open-s1",
+   "args": [
+    "--yard",
+    "room",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-roomelec-full-open-s1"
+   ],
+   "summary": [
+    "e35y-roomelec-full-open-s1.json",
+    "e35y-roomelec-full-open-s1.e35e.json",
+    "e35y-roomelec-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-plan-s1",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-plan-s1"
+   ],
+   "summary": [
+    "e35y-now-full-plan-s1.json",
+    "e35y-now-full-plan-s1.e35e.json",
+    "e35y-now-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-plan-s2",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-plan-s2"
+   ],
+   "summary": [
+    "e35y-now-full-plan-s2.json",
+    "e35y-now-full-plan-s2.e35e.json",
+    "e35y-now-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-plan-s3",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-plan-s3"
+   ],
+   "summary": [
+    "e35y-now-full-plan-s3.json",
+    "e35y-now-full-plan-s3.e35e.json",
+    "e35y-now-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-plan-s4",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-plan-s4"
+   ],
+   "summary": [
+    "e35y-now-full-plan-s4.json",
+    "e35y-now-full-plan-s4.e35e.json",
+    "e35y-now-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-open-s1",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-open-s1"
+   ],
+   "summary": [
+    "e35y-now-full-open-s1.json",
+    "e35y-now-full-open-s1.e35e.json",
+    "e35y-now-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-now-full-open-s2",
+   "args": [
+    "--yard",
+    "now",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-now-full-open-s2"
+   ],
+   "summary": [
+    "e35y-now-full-open-s2.json",
+    "e35y-now-full-open-s2.e35e.json",
+    "e35y-now-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-plan-s1",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-plan-s1"
+   ],
+   "summary": [
+    "e35y-left-full-plan-s1.json",
+    "e35y-left-full-plan-s1.e35e.json",
+    "e35y-left-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-plan-s2",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-plan-s2"
+   ],
+   "summary": [
+    "e35y-left-full-plan-s2.json",
+    "e35y-left-full-plan-s2.e35e.json",
+    "e35y-left-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-plan-s3",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-plan-s3"
+   ],
+   "summary": [
+    "e35y-left-full-plan-s3.json",
+    "e35y-left-full-plan-s3.e35e.json",
+    "e35y-left-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-plan-s4",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-plan-s4"
+   ],
+   "summary": [
+    "e35y-left-full-plan-s4.json",
+    "e35y-left-full-plan-s4.e35e.json",
+    "e35y-left-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-open-s1",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-open-s1"
+   ],
+   "summary": [
+    "e35y-left-full-open-s1.json",
+    "e35y-left-full-open-s1.e35e.json",
+    "e35y-left-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-left-full-open-s2",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-left-full-open-s2"
+   ],
+   "summary": [
+    "e35y-left-full-open-s2.json",
+    "e35y-left-full-open-s2.e35e.json",
+    "e35y-left-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-leftelec-full-plan-s1",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-leftelec-full-plan-s1"
+   ],
+   "summary": [
+    "e35y-leftelec-full-plan-s1.json",
+    "e35y-leftelec-full-plan-s1.e35e.json",
+    "e35y-leftelec-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-leftelec-full-plan-s2",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-leftelec-full-plan-s2"
+   ],
+   "summary": [
+    "e35y-leftelec-full-plan-s2.json",
+    "e35y-leftelec-full-plan-s2.e35e.json",
+    "e35y-leftelec-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35y-leftelec-full-open-s1",
+   "args": [
+    "--yard",
+    "left",
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35y-leftelec-full-open-s1"
+   ],
+   "summary": [
+    "e35y-leftelec-full-open-s1.json",
+    "e35y-leftelec-full-open-s1.e35e.json",
+    "e35y-leftelec-full-open-s1.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
