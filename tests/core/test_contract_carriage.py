@@ -529,6 +529,44 @@ def test_a_seller_who_carries_pays_from_the_price(game, traded, carriage_on):  #
     assert (c["short_why"], c["short"]) == ("freight", 60 * MILLI)
 
 
+def test_the_record_shows_the_freight_that_own_ships_really_got(game, traded, carriage_on):  # noqa: F811
+    """自分の船の運賃は、代金を払った残りのお金で払えるだけ。画面に出す記録も、払えた額にする。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 10, currency=2)
+    ships.occupy(shipping_of(world.islands[2], game.config), 10**9, 0)
+    _purse(world, 2, 2, money_of(1_000, 10 * MILLI) + 5)
+    r = _load(game, world)
+    assert c[CARRIED]["loads"] == [[2, 10 * MILLI, 5]]
+    assert r.islands[2].unpaid > 0
+
+
+@pytest.mark.parametrize("over", [0, 1])
+def test_a_seller_in_the_red_waits_only_for_what_the_price_can_pay(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    over,
+):
+    """売り手の国庫の手持ちが、ほかに取り置いた額より少ない時は、受け取る代金からその足りない分を引い
+    た残りで運賃と港の使用料を払いきれる契約だけが、荷と港の枠を取り分ける。"""
+    world = copy.deepcopy(traded[0])
+    c = _deal(game, world, 1, 2, 60, price=9_000, carriage=contracts.BY_SELLER)
+    for i in world.islands:
+        _empty(game, world, i)
+    _purse(world, 2, 1, 10**6)
+    carriage = _round(game, world).carriage
+    job = _Job(c, world.islands[1], world.islands[2], world.islands[1], c["qty"], 1)
+    costs = carriage.expected(job, job.want) + carriage._port_fee(job, job.want)
+    _purse(world, 1, 1, 0)
+    lack = money_of(9_000, job.want) - costs + over
+    shipping = shipping_of(world.islands[1], game.config)
+    ledger.pay(world.islands[1], ledger.GOV, facility_entity(shipping.id), lack, "test")
+    waits = []
+    _load(game, world, lambda r: waits.append(r.carriage.jobs[0].goods))
+    assert waits == [0 if over else 60 * MILLI]
+    assert (c["delivered"], c["short"]) == ((0, 60 * MILLI) if over else (60 * MILLI, 0))
+
+
 def test_a_blockade_is_recorded_once(game, traded, carriage_on):  # noqa: F811
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 10)

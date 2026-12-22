@@ -34,6 +34,7 @@ CUTS: dict[tuple[str, ...], int] = {
     ("facilities", "construction"): 8,
     ("firms", "list"): 5,
     ("trade", "partners"): 5,
+    ("contract_cargo", "short"): 5,
 }
 # それでも大きい時に外す順（前ほど先に外す）と、外した物を読む道具
 DROP_ORDER = (
@@ -49,6 +50,7 @@ DROP_ORDER = (
     ("services", "report page=market"),
     ("public_works", "report page=facilities"),
     ("budget_shares", "report page=fiscal"),
+    ("contract_cargo", "report page=trade"),
     ("trade", "report page=trade"),
     ("goods", "report page=market"),
     ("facilities", "report page=facilities"),

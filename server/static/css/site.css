@@ -101,6 +101,8 @@ table.market-table td { white-space: nowrap; }
 /* 横に送る箱（.table-scroll）の中でも、見出しと項目の名前を折り返す表（ホームの資源・相手国、金額の表）。
    狭い画面でも、なるべく横に送らずに読めるようにする（UI-121） */
 table.wrap-heads th, table.money-table th { white-space: normal; }
+/* 契約の荷を運ぶ船の表は文が多いので、左にそろえる（設計書 19 の SH-09） */
+table.goods.contract-ships th:nth-child(n+2), table.goods.contract-ships td:nth-child(n+2) { text-align: left; }
 /* 見出しは折り返して表の幅を抑え、資源の列は横に送っても残す（不具合報告 #5: 右の列が隠れて読みにくい） */
 table.market-table thead th { white-space: normal; vertical-align: bottom; min-width: 3.5em; }
 table.market-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }

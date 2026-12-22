@@ -2025,12 +2025,13 @@ class _Round:
         carrier: IslandState | ForeignCarrier | None = None,
         arranger: IslandState | None = None,
         sold: bool = False,
-    ) -> None:
+    ) -> int:
         """荷を買い手の島の船に積んで出す。積む港の使用料（売り手が払う）、船の運賃（買い手が自国の
         海運業に払う）、燃料を払い、運ぶ途中の荷を記録する（契約の荷は届いた物の行き先も）。S1:
         carrier を渡すと、その国の船に積み、運賃を決済通貨でその国の海運業に払う
         （_pay_carrier）。arranger は船を手配して運賃を払う国（渡さなければ買い手。SH-02）、sold は
-        その運賃を売る荷の費用に数えるか（_book_freight）。"""
+        その運賃を売る荷の費用に数えるか（_book_freight）。払った運賃（arranger の自国通貨）を返
+        す。"""
         carrier = carrier or buyer
         arranger = arranger or buyer
         foreign = carrier is FOREIGN
@@ -2050,6 +2051,7 @@ class _Round:
         # 船（重さのない財は、自分で航海して届く船など）
         shipping = None if foreign else shipping_of(carrier, self.config)
         arrive = self.turn + oneway
+        paid = 0
         if foreign and load > 0:  # 外国の船（FX-88）: 島の船も燃料も使わず、運賃を島の外へ払う
             assert currency is not None
             arrive = self.turn + 2 * oneway
@@ -2108,6 +2110,7 @@ class _Round:
         loaded = self.cargo["loaded"]
         loaded[good] = loaded.get(good, 0) + qty
         self.islands[buyer.id].shipments.append(shipment_id)
+        return paid
 
     def _war_risk(
         self, freight: int, buyer: IslandState, seller: IslandState, flag: int | None = None

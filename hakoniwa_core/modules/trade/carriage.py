@@ -441,14 +441,13 @@ class ContractCarriage:
             return
         have = self._purse(job.buyer, currency)
         if job.by_seller:
-            mine = self._purse(job.seller, currency)
 
             def costs(qty: int) -> int:
                 return self.expected(job, qty) + self._port_fee(job, qty)
 
             def fits(qty: int) -> bool:
                 due = money_of(price, qty)
-                return due <= have and costs(qty) <= mine + due
+                return due <= have and costs(qty) <= self._purse(job.seller, currency, due)
 
             qty = _most(top, job.lot, fits)
             due = money_of(price, qty)
@@ -588,12 +587,9 @@ class ContractCarriage:
         cargo.sort(key=lambda row: row[0].carrier is job.arranger)
         for ship, qty, freight, batches in cargo:
             carrier = ship.carrier
-            if carrier is job.arranger:
-                own = r._freight(carrier, job.buyer, job.seller, weight(r.defs, good, qty))
-                freight = fxrates.to_foreign(carrier, currency, own)
-            elif isinstance(carrier, IslandState) and ship.rate is not None:
+            if isinstance(carrier, IslandState) and ship.rate is not None:
                 fxrates.rates(carrier).setdefault(str(currency), ship.rate)
-            r._ship(
+            paid = r._ship(
                 job.seller,
                 job.buyer,
                 good,
@@ -608,6 +604,8 @@ class ContractCarriage:
                 arranger=job.arranger,
                 sold=job.sold,
             )
+            if not ship.hired:  # 自分の船には、残りのお金で払えた分だけ
+                freight = fxrates.to_foreign(job.arranger, currency, paid)
             job.loads.append([carrier.id, qty, freight])
 
     def _count_short_ships(self, job: _Job, loads: _Loads, limits: dict[str, int]) -> None:

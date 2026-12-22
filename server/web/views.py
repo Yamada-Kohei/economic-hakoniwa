@@ -24,6 +24,7 @@ from server.letters.services import own_island
 from server.turns.models import TurnLog
 from server.web import (
     awards,
+    carriage,
     chain,
     chain_map,
     counter,
@@ -383,6 +384,8 @@ def _trade(request, island_id: int, page: str, title: str, template: str):
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
+    if page == "trade" and context["mine"] and "contract_carriage" in data:
+        context["contract_freight"] = carriage.form_data(data, context["currency"])
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
     return render(request, template, context)
@@ -1322,6 +1325,8 @@ def _trade_help(game) -> dict:
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 契約の荷の船を手配する側を選べ、ほかの国の空いた船にも載せるか（SH-01・SH-02）
+        "contract_carriage": carriage.on(),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
         "caretaker_max_turns": config.get("trade.caretaker_max_turns"),
         "caretaker_short": f"{npc_replies.SHORT_SHARE * 100:g}",

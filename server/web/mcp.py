@@ -45,7 +45,7 @@ from server import jsonbody
 from server.accounts import keys
 from server.game import get_game
 from server.letters import services as letter_services
-from server.web import display, mcp_compact
+from server.web import carriage, display, mcp_compact
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -1043,8 +1043,33 @@ def _hidden_reports() -> frozenset[str]:
     return frozenset() if stocks.enabled(get_game().config) else frozenset({"stocks"})
 
 
+# 契約の荷の船の決まり（設計書 19 の SH-01〜SH-10。trade.contract_carriage）が入の世界だけ、道具の説
+# 明に足す文
+CARRIAGE_NOTES = {
+    "report": gettext_lazy(
+        "。trade の契約の荷の船: contracts の各行に、船を手配して運賃を払う側 carriage（buyer は"
+        "買う国で運賃は別、seller は売る国で値段は運賃込み。払うのが自国なら pays_freight が"
+        "真）、前に運んだ船の内訳 carried（ships の kind は own が手配した国の船・lent がほかの"
+        "国の船・foreign が外国の船、share は割合（%）、freight は運賃で払った国にだけ）、"
+        "届かなかったわけ short_text。1 単位の運賃の目安は、partners の freight（荷 1 トン分。"
+        "sell・buy はこちらが売る時・買う時、その中の buyer・seller は手配する側、own は自国の"
+        "通貨・partner は相手の国の通貨）に goods の weight を掛けた物。手配する側は、"
+        "propose_contract・propose_contract_change・open_tender と条約の契約の条項の carriage で"
+        "選ぶ。貸した船の収入の相手は fleet.shipping.charter_partners"
+    ),
+    "summary": gettext_lazy(
+        "自分の島なら、契約と援助の荷を運んだ船（contract_cargo。自国が手配した荷をどの国の船が"
+        "何割運んだか shares・払った運賃 freight・届ききらなかった契約とわけ short）も。"
+    ),
+    "changes": gettext_lazy(
+        "自分の島なら、前のターンに契約と援助の荷を運んだ船と届かなかったわけ（contract_cargo）も。"
+    ),
+}
+
+
 def _tool_specs() -> list[dict[str, Any]]:
-    """tools/list の答え。この世界にない画面は report の page から外す。"""
+    """tools/list の答え。この世界にない画面は report の page から外し、契約の荷の船の決まりが入の
+    世界なら、その中身の読み方を足す。"""
     specs = [t.spec() for t in TOOLS]
     hidden = _hidden_reports()
     if hidden:
@@ -1053,6 +1078,9 @@ def _tool_specs() -> list[dict[str, Any]]:
                 spec["description"] = str(_report_description(hidden))
                 page = spec["inputSchema"]["properties"]["page"]
                 page["enum"] = [p for p in page["enum"] if p not in hidden]
+    if carriage.on():
+        for spec in specs:
+            spec["description"] += str(CARRIAGE_NOTES.get(spec["name"], ""))
     return specs
 
 

@@ -18,7 +18,7 @@ from django.utils.translation import gettext
 from hakoniwa_core.trade import lighters, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
-from server.web import subsidy_budget
+from server.web import carriage, subsidy_budget, trade
 
 # 契約の命令と、こちらが買い手か（None は契約を見ないと分からない）
 CONTRACT_KINDS = {"propose_contract": None, "open_tender": True, "bid_tender": False}
@@ -32,7 +32,7 @@ def notes(
     読んだ島の状態。queued は命令の列の（種類, 中身）で、列を丸ごと置き換える送りが渡す（None なら
     待っている命令の列を読む。補助金の予算を同じ列で決めたかを見るため）。"""
     if kind in CONTRACT_KINDS or kind == "accept_contract":
-        return _contract_notes(state, kind, payload)
+        return _contract_notes(island, state, kind, payload)
     if kind == "set_warehouse_standing" and payload.get("kind") == "buy":
         return _standing_buy_notes(state, payload.get("good"))
     if kind in ("set_subsidy", "set_export_subsidy", "set_budget"):
@@ -46,7 +46,43 @@ def _own_ships(state, config) -> int:
     return trade_ships.fleet(f) if f is not None else 0
 
 
-def _contract_notes(state, kind: str, payload: dict[str, Any]) -> list[str]:
+def _arranges(island, kind: str, payload: dict[str, Any]) -> bool:
+    """契約の命令 kind の荷の船を、命令を出す国 island が手配するか（SH-02）。手配する側を選べない
+    世界では、今までどおり、買う側にも売る側にも船がないことを知らせる。"""
+    if not carriage.on():
+        return True
+    by_seller = payload.get("carriage") == carriage.SELLER
+    if kind == "open_tender":
+        return not by_seller
+    if kind == "propose_contract":
+        return (payload.get("side") == "sell") == by_seller
+    state = trade.world_state(island.world)
+    rows = state["tenders" if kind == "bid_tender" else "contracts"]
+    number = payload.get("tender" if kind == "bid_tender" else "contract")
+    row = next((r for r in rows if r["id"] == number), None)
+    if row is None:
+        return False
+    if kind == "bid_tender":  # 札を入れるのは売る国
+        return carriage.side_of(row) == carriage.SELLER
+    return carriage.arranger_of(row) == island.id
+
+
+def _foreign_ship_note(config) -> str:
+    """船のない国が契約の荷の船を手配する時の、外国の船の運賃の注意。"""
+    rate = f"{config.get('trade.foreign_carrier.rate'):g}"
+    if carriage.on():
+        return gettext(
+            "この島には船がないので、相手の国や同じ貿易圏の国の空いた船を借りられなければ外国の船で"
+            "運び、運賃は自分の船のおよそ {rate} 倍を契約の通貨で払います（足りないと届きません）。"
+        ).format(rate=rate)
+    return gettext(
+        "この島には船がないので、貿易圏や条約で空いた船を借りられなければ外国の船で"
+        "運び、運賃は自分の船のおよそ {rate} 倍を外貨で払います（外貨が足りないと"
+        "届きません）。"
+    ).format(rate=rate)
+
+
+def _contract_notes(island, state, kind: str, payload: dict[str, Any]) -> list[str]:
     config = get_game().config
     out = []
     if lighters(state, config):
@@ -58,16 +94,9 @@ def _contract_notes(state, kind: str, payload: dict[str, Any]) -> list[str]:
                 "（結んでも毎ターン届かないまま終わります）。先に港を建ててください。"
             )
         )
-    elif _own_ships(state, config) <= 0:
+    elif _own_ships(state, config) <= 0 and _arranges(island, kind, payload):
         if config.get("trade.foreign_carrier.enabled"):
-            rate = config.get("trade.foreign_carrier.rate")
-            out.append(
-                gettext(
-                    "この島には船がないので、貿易圏や条約で空いた船を借りられなければ外国の船で"
-                    "運び、運賃は自分の船のおよそ {rate} 倍を外貨で払います（外貨が足りないと"
-                    "届きません）。"
-                ).format(rate=f"{rate:g}")
-            )
+            out.append(_foreign_ship_note(config))
         else:
             out.append(
                 gettext(

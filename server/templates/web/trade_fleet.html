@@ -52,6 +52,7 @@
         <tr><td colspan="2" class="hint">{% translate "積める量は航路の数の上限ではありません。荷の量に合わせて船の積める量を分けて使い、空で売り手の港へ行き積んで戻る往復の間（走っている時間の分）だけ、その量がふさがります。近い港へは1ターンに何度も行き来できます。荷が自分の港に着いて下ろされたターンに、ふさがっていた量は空きに戻ります。積み下ろしの時間は別に数えず、港が1ターンに扱える量（下の「積み下ろした荷」）までです。" %}</td></tr>
         <tr><th>{% translate "船の運賃" %}</th><td>{% blocktranslate with currency=currency|currency_prefix r=s.freight_rate|floatformat:"-1g" %}荷 1 トン・1 区画あたり {{ currency }}{{ r }}{% endblocktranslate %}</td></tr>
         {% if s.charter_income or s.charter_paid %}<tr><th>{% translate "船の貸し借りの運賃（1ターン）" %}</th><td>{% blocktranslate with currency=currency|currency_prefix a=s.charter_income|floatformat:"0g" b=s.charter_paid|floatformat:"0g" %}貸した船の収入 {{ currency }}{{ a }}・借りた船に払った分 {{ currency }}{{ b }}{% endblocktranslate %}</td></tr>{% endif %}
+        {% if s.charter_partners %}<tr><th>{% translate "貸した船の収入の相手" %}</th><td>{% for p in s.charter_partners %}{{ p.partner_name }} {{ currency|currency_prefix }}{{ p.income|floatformat:"0g" }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</td></tr>{% endif %}
         {% for g in s.fuel %}<tr><th>{% blocktranslate with name=g.name %}船の燃料: {{ name }}{% endblocktranslate %}</th><td>{{ g.amount|qty }} {{ g.unit }}{% if g.turns is not None %} <small class="muted">{% blocktranslate with n=g.turns %}船を全部出して {{ n }} ターン分{% endblocktranslate %}</small>{% endif %}</td></tr>{% endfor %}
         {% else %}
         <tr><th>{% translate "輸送船" %}</th><td class="muted">{% translate "海運業がありません" %}</td></tr>
@@ -70,7 +71,11 @@
       {% if mine %}
       <form class="actions" data-order="set_ship_lending">
         <strong>{% if trade.fleet.lend_ships %}{% translate "船の貸し出し（今: 貸している）" %}{% else %}{% translate "船の貸し出し（今: 貸していない）" %}{% endif %}</strong>
+        {% if trade.contract_carriage %}
+        <p class="hint">{% translate "海運業の空いている船を、圏の市場と、国どうしの契約と援助の、ほかの国の荷のために貸し、運賃を決済通貨か契約の通貨で受け取ります。自分の国の荷は先に自分の船に積みます。沈められるおそれのある海を通る荷には貸しません。" %}</p>
+        {% else %}
         <p class="hint">{% translate "海運業の空いている船を、圏の市場のほかの国の荷のために貸し、運賃を決済通貨で受け取ります。自分の国の荷は先に自分の船に積みます。" %}</p>
+        {% endif %}
         <label><select name="lend"><option value="true">{% translate "貸す" %}</option><option value="false">{% translate "貸さない" %}</option></select></label>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
@@ -92,7 +97,11 @@
           </tbody>
         </table>
       </div>
+      {% if trade.contract_carriage %}
+      <p class="hint">{% translate "圏の市場の荷は買う国が、国どうしの契約の荷は契約で決めた側（ふつうは買う国。援助は送る国）が、船を手配して運賃を払います。その国の船が足りなければ、ほかの国の空いた船を借り、それも足りなければ外国の船で運びます（空いた船は、ほかの国の荷のためにも貸し出されます）。" %}</p>
+      {% else %}
       <p class="hint">{% translate "荷は買う国の船で運びます。圏の市場の荷は、買う国の船が足りなければ、売る国や圏のほかの国の空いた船を借りて運び、運賃を決済通貨で払います（空いた船は、ほかの国の荷のためにも貸し出されます）。" %}</p>
+      {% endif %}
       {% else %}
       <p class="muted">{% translate "運ぶ途中の荷はありません。" %}</p>
       {% endif %}

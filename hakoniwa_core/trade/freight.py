@@ -15,6 +15,25 @@ from hakoniwa_core.trade import cells, lighter_rate, shipping_of, ships, weight
 from hakoniwa_core.units import QUANTITY_SCALE
 
 
+def _rate(defs: Defs, config: GameConfig, arranger: IslandState) -> tuple[float, int]:
+    """arranger の国が手配する船の運賃（荷 1 トン・1 区画あたり。arranger の通貨）と、船の国。"""
+    shipping = shipping_of(arranger, config)
+    if shipping is not None and ships.fleet(shipping) > 0:
+        return ships.freight_rate(arranger, defs, config, shipping), arranger.id
+    rate = ships.full_rate(arranger, defs, config) * config.get("trade.foreign_carrier.rate")
+    return rate, naval.NO_FLAG
+
+
+def per_ton(
+    defs: Defs, config: GameConfig, seller: IslandState, buyer: IslandState, arranger: IslandState
+) -> float:
+    """荷 1 トンを、arranger の国が船を手配して seller から buyer へ運ぶ運賃の目安（arranger の通
+    貨。はしけの上乗せを含む）。戦争の危険の上乗せは入れない（画面に出すと、その国がまだ見つけていな
+    い艦隊のいる航路が分かってしまう）。"""
+    rate, _ = _rate(defs, config, arranger)
+    return rate * cells(buyer, seller) * lighter_rate(config, buyer, seller)
+
+
 def per_unit(
     world: WorldState,
     defs: Defs,
@@ -30,15 +49,8 @@ def per_unit(
     load = weight(defs, good, QUANTITY_SCALE)
     if load <= 0:
         return 0
-    shipping = shipping_of(arranger, config)
-    if shipping is not None and ships.fleet(shipping) > 0:
-        rate: float = ships.freight_rate(arranger, defs, config, shipping)
-        flag = arranger.id
-    else:
-        rate = ships.full_rate(arranger, defs, config) * config.get("trade.foreign_carrier.rate")
-        flag = naval.NO_FLAG
-    freight = rate * load * cells(buyer, seller) / QUANTITY_SCALE
-    freight *= lighter_rate(config, buyer, seller)
+    _, flag = _rate(defs, config, arranger)
+    freight = per_ton(defs, config, seller, buyer, arranger) * load / QUANTITY_SCALE
     route = naval.route_cells(world, buyer.id, seller.id)
     risk = naval.risk(world, defs, config, turn, buyer.id, route, flag=flag)
     return round(freight / (1 - min(risk, 0.95)))

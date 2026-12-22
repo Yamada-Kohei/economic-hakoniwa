@@ -238,6 +238,8 @@ MCP は `saved: false`）。読んでよければ、同じ列に `"confirm": tru
 {"kind":"accept_contract_change","payload":{"change":3}}
 ```
 
+荷を運ぶ船は、買う国が用意して運賃も払います。世界の設定 `trade.contract_carriage` が入の世界では、契約ごとに `"carriage"` で選べます（`"buyer"` は買う国が用意し、値段に運賃は入りません。`"seller"` は売る国が用意し、値段は買う国の港まで届ける運賃込みです。書かなければ買う国）。書けるのは `propose_contract`・`propose_contract_change`・`open_tender` と、`propose_treaty` の契約の条項です。選べる世界かどうかは、`get api/defs/orders` の命令の形に `carriage` があるかで分かります（ない世界で `"seller"` と書いた命令は断られます）。1 単位の運賃の目安は、`get api/islands/4/trade` の `partners` の `freight`（荷 1 トン分）に `goods` の `weight` を掛けた額です。
+
 契約で届いて市場に出す物は、同じ品の決まった買い（国の倉庫の決まった買い）と先に差し引かれます。受け取った量が買いの量より少なければ足りない分だけ買い、多ければ残りだけ市場に出します。内訳はターンログに「契約で受け取った X／決まった買いへ充てた Y／市場に出した Z」で残ります。
 
 商社の貿易を始める入口の一つは、開放された貿易圏への加入です。番号は貿易の API で読みます。
