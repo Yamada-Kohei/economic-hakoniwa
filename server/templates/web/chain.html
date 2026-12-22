@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -25,11 +25,11 @@
           {% if g.short %}<span class="chain-badge">{% blocktranslate count turns=g.streak %}不足 {{ turns }} ターン{% plural %}不足 {{ turns }} ターン{% endblocktranslate %}</span>{% endif %}
         </header>
         <dl>
-          <dt>{% translate "作った" %}</dt><dd>{{ g.made }}</dd>
-          <dt>{% translate "使った" %}</dt><dd>{{ g.used }}</dd>
-          {% if g.volume is not None %}<dt>{% translate "売買" %}</dt><dd>{{ g.volume }}{% if g.bought is not None and g.bought < 100 %} <small class="muted">{% blocktranslate with p=g.bought %}（買いたい量の {{ p }}%）{% endblocktranslate %}</small>{% endif %}</dd>{% endif %}
-          {% if g.unmatched %}<dt>{% translate "売れ残り" %}</dt><dd><small class="warning">{% blocktranslate with s=g.supply %}売りに {{ s }} 出ているのに、売りの値段が買い手の指値より高く、売れ残りました（値段が合うまで売りの値段が下がり、買い手の指値が上がります）{% endblocktranslate %}</small></dd>{% endif %}
-          {% if g.imported or g.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ g.imported }}・{{ g.exported }}</dd>{% endif %}
+          <dt>{% translate "作った" %}</dt><dd>{{ g.made|qty }}</dd>
+          <dt>{% translate "使った" %}</dt><dd>{{ g.used|qty }}</dd>
+          {% if g.volume is not None %}<dt>{% translate "売買" %}</dt><dd>{{ g.volume|qty }}{% if g.bought is not None and g.bought < 100 %} <small class="muted">{% blocktranslate with p=g.bought %}（買いたい量の {{ p }}%）{% endblocktranslate %}</small>{% endif %}</dd>{% endif %}
+          {% if g.unmatched %}<dt>{% translate "売れ残り" %}</dt><dd><small class="warning">{% blocktranslate with s=g.supply|qty %}売りに {{ s }} 出ているのに、売りの値段が買い手の指値より高く、売れ残りました（値段が合うまで売りの値段が下がり、買い手の指値が上がります）{% endblocktranslate %}</small></dd>{% endif %}
+          {% if g.imported or g.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ g.imported|qty }}・{{ g.exported|qty }}</dd>{% endif %}
         </dl>
         <small class="muted">{% blocktranslate with unit=g.unit %}単位: {{ unit }}（1ターン）{% endblocktranslate %}</small>
         {% if g.makers %}

@@ -99,6 +99,35 @@ def test_town_shops_are_listed_at_their_town(world):
     assert not any(w["x"] < 0 for w in works)
 
 
+def test_construction_list_uses_the_extended_build_time(world):
+    """工事の一覧の工期は、施設のページと同じ延びた工期（空き地の造成・体制・農場の段階・地下で決めた
+    ext の build_total）で出る。定義の工期のままだと、公開世界の造成つきの製鉄所が「6.5/6 ターン」と
+    出た。"""
+    from hakoniwa_core import facilities as fac
+    from server.web import display
+    from server.world import models as m
+
+    island = m.Island.objects.order_by("id").first()
+    turns = get_game().defs.facilities["steel_mill"]["construction"]["turns"]
+    site = {"kind": "steel_mill", "owner": "state", "built": False}
+    plain = island.facilities.create(number=998, x=-21, y=-21, progress=500, **site)
+    # 工業団地の外の空き地に建てる工場（FM-61。造成の 1 ターンが足される）
+    extended = island.facilities.create(
+        number=999,
+        x=-22,
+        y=-22,
+        progress=turns * fac.FULL + 500,
+        ext={"build_total": (turns + 1) * fac.FULL},
+        **site,
+    )
+    works = {w["x"]: w for w in overview.facility_state(island)["construction"]}
+    assert (works[-21]["progress"], works[-21]["turns"]) == (0.5, turns)
+    assert (works[-22]["progress"], works[-22]["turns"]) == (turns + 0.5, turns + 1)
+    state = display.island_for_naming(island)
+    for row in (plain, extended):
+        assert display.facility_info(row, state)["turns"] == works[row.x]["turns"]
+
+
 def test_hk_map_shows_the_operating_rate_in_percent(capsys):
     """hk.py の地図は、稼働率を MCP の地図と同じく % で出す（試し遊びでは 1000 分の 1 のまま
     「稼働 195」と出て、HAL が 195% と読んだ）。"""

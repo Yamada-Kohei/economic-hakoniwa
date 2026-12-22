@@ -5,6 +5,8 @@ ok を返し、国の穀物の備蓄が入れ替え・放出で同じ物を売�
 「反対の注文」で休んだ。
 どちらも命令の確かめ（hakoniwa_core.orders.check_order）では断らない（前の命令で港を建てる・備蓄を
 変えるなどで動くようになることがある）ので、断らずに注意の文だけを返す。
+補助金の年の予算が 0 のときの補助の命令も同じ（予算の命令を後で入れれば払われる。UI-115、
+server/web/subsidy_budget.py）。
 """
 
 from __future__ import annotations
@@ -16,19 +18,26 @@ from django.utils.translation import gettext
 from hakoniwa_core.trade import lighters, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
+from server.web import subsidy_budget
 
 # 契約の命令と、こちらが買い手か（None は契約を見ないと分からない）
 CONTRACT_KINDS = {"propose_contract": None, "open_tender": True, "bid_tender": False}
 RELEASED = "warehouse_released"  # economy.ext（modules/market の RELEASED と同じ名前）
 
 
-def notes(island, state, kind: str, payload: dict[str, Any]) -> list[str]:
+def notes(
+    island, state, kind: str, payload: dict[str, Any], queued: list[tuple[Any, Any]] | None = None
+) -> list[str]:
     """命令 kind（payload は計算の単位）への注意の文（なければ空）。island は DB の島、state は
-    読んだ島の状態。"""
+    読んだ島の状態。queued は命令の列の（種類, 中身）で、列を丸ごと置き換える送りが渡す（None なら
+    待っている命令の列を読む。補助金の予算を同じ列で決めたかを見るため）。"""
     if kind in CONTRACT_KINDS or kind == "accept_contract":
         return _contract_notes(state, kind, payload)
     if kind == "set_warehouse_standing" and payload.get("kind") == "buy":
         return _standing_buy_notes(state, payload.get("good"))
+    if kind in ("set_subsidy", "set_export_subsidy", "set_budget"):
+        # 補助金の予算が 0 なら補助は払われない（建国のときは 0。UI-115）
+        return subsidy_budget.order_notes(island, kind, payload, queued)
     return []
 
 

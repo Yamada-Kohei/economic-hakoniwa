@@ -1,5 +1,6 @@
 // 軍の画面・島・世界マップで共用する表示と、命令の中身を作る小さな関数。
 import { confirmOrders, escapeHtml, sendJson } from "../island/api.js";
+import { formatQuantity } from "../quantity.js";
 
 export const words = () => document.getElementById("military-text")?.dataset || {};
 export const coord = (row) => `(${row.x}, ${row.y})`;
@@ -52,7 +53,7 @@ export function transports(military) {
 
 export const dutyName = (fleet) => words()[fleet.duty || "none"] || fleet.duty;
 export function goodsText(goods, defs = {}) {
-  return Object.entries(goods || {}).map(([g, q]) => `${defs.goods?.[g]?.name || words()[g] || g}: ${q}`).join("、") || words().none;
+  return Object.entries(goods || {}).map(([g, q]) => `${defs.goods?.[g]?.name || words()[g] || g}: ${formatQuantity(q)}`).join("、") || words().none;
 }
 export function numberField(name, label, { min = 0, step = "1", required = true, value = "" } = {}) {
   return `<label>${escapeHtml(label)} <input name="${name}" type="number" min="${min}" step="${step}" value="${escapeHtml(value)}"${required ? " required" : ""}></label>`;
@@ -82,16 +83,16 @@ export function orderForm(kind, fields) {
 }
 export function equipmentText(row, defs) {
   const keys = new Set([...Object.keys(row.equipment || {}), ...Object.keys(row.equipment_full || {})]);
-  return [...keys].map((key) => `${defs.goods?.[key]?.name || key}: ${row.equipment?.[key] ?? 0}` +
-    (row.equipment_full?.[key] != null ? ` / ${row.equipment_full[key]}` : "")).join("、") || words().none;
+  return [...keys].map((key) => `${defs.goods?.[key]?.name || key}: ${formatQuantity(row.equipment?.[key] ?? 0)}` +
+    (row.equipment_full?.[key] != null ? ` / ${formatQuantity(row.equipment_full[key])}` : "")).join("、") || words().none;
 }
 /** 不足量は API の表示単位をそのまま使う。編成済みの行には出さない。 */
 export function missingText(row, defs) {
   if (row.status !== "forming") return words().none;
   const parts = [];
-  if (row.missing?.soldiers > 0) parts.push(`${words().missingSoldiers}: ${row.missing.soldiers}`);
+  if (row.missing?.soldiers > 0) parts.push(`${words().missingSoldiers}: ${formatQuantity(row.missing.soldiers)}`);
   for (const [good, quantity] of Object.entries(row.missing?.equipment || {})) {
-    if (quantity > 0) parts.push(`${defs.goods?.[good]?.name || good}: ${quantity} ${defs.goods?.[good]?.unit || ""}`.trim());
+    if (quantity > 0) parts.push(`${defs.goods?.[good]?.name || good}: ${formatQuantity(quantity)} ${defs.goods?.[good]?.unit || ""}`.trim());
   }
   return parts.join("、") || words().none;
 }

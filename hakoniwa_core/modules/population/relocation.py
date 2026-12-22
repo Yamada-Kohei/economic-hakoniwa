@@ -133,7 +133,7 @@ def force_relocate(island: IslandState, payload: dict[str, Any], ctx: StageConte
     recent = [r for r in state.get("recent", []) if ctx.turn - r[0] < YEAR]
     recent.append([ctx.turn, p.count])
     state["recent"] = recent
-    _pay(island, ctx, p.cost)
+    pay_freight(island, ctx, p.cost)
     island.stats["population.relocated"] = island.stats.get("population.relocated", 0) + p.count
     island.log.append(
         LogEntry(
@@ -150,15 +150,18 @@ def force_relocate(island: IslandState, payload: dict[str, Any], ctx: StageConte
     )
 
 
-def _pay(island: IslandState, ctx: StageContext, cost: int) -> None:
-    """運ぶ費用を国庫から島の運送業へ払う（運送業の運賃の収入になり、雇う人数に効く）。"""
+def pay_freight(
+    island: IslandState, ctx: StageContext, cost: int, kind: str = "relocation_freight"
+) -> None:
+    """運ぶ費用を国庫から島の運送業へ払う（運送業の運賃の収入になり、雇う人数に効く）。kind は仕訳の
+    種類（強制移住 relocation_freight・補償つきの立ち退き eviction_freight。W-287）。"""
     if cost <= 0:
         return
     carrier = next((f for f in island.facilities if is_transport(ctx.config, f)), None)
     if carrier is not None:
         entity = entity_of(ctx.config, carrier)
         if entity != ledger.GOV:
-            funds.pay(island, Payer(ledger.GOV), entity, cost, "relocation_freight")
+            funds.pay(island, Payer(ledger.GOV), entity, cost, kind)
         books.add(island, carrier.id, books.SALES, cost)
     freight = island.economy.freight
     surcharge = freight.get("surcharge", BASIS) or BASIS
