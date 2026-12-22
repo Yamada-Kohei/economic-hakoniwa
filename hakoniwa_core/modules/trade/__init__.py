@@ -14,7 +14,10 @@
    全部の板の後に融通の利払いと返済をする（hakoniwa_core/trade/swap.py）
 5. 二国間契約の履行（船と港の余裕は契約が先に使う）
 6. 圏×財の板寄せ（値幅 trade.bloc_band）。約定は近い島の組から割り当て、代金はその場で決済通貨の
-   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない
+   島の帳簿の上で払う。荷は買い手の島の船で運び、往復の間（片道の 2 倍）船はほかに使えない。
+   trade.bloc_average_buyers が入なら、加盟国の値段の平均はこのターンの島の市場に商社のほかの買い手
+   のいた加盟国だけで出し、どの加盟国にもその買い手がなく、圏の市場にも買いの注文がない財には圏の
+   値段をつけない（FX-101）
 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）
@@ -42,10 +45,19 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.diplomacy import war
-from hakoniwa_core.economy import SUBSIDIES, Payer, books, entity_of, export_plan, funds
+from hakoniwa_core.economy import (
+    SUBSIDIES,
+    Payer,
+    books,
+    count_subsidy,
+    entity_of,
+    export_plan,
+    funds,
+)
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
+from hakoniwa_core.modules.market import GROUP_TRADER
 from hakoniwa_core.modules.records import LedgerCheckFailed
 from hakoniwa_core.modules.trade import tenders as tender_stage
 from hakoniwa_core.orders import defer, fail_deferred, take_deferred
@@ -111,6 +123,7 @@ WHY_SELLERS = "sellers"  # 圏の売りが足りないか、売りの指値が�
 WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
 WHY_FUNDS = "funds"  # 払うお金（商社の預金）が足りない（決済通貨が自国の通貨のとき）
 WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで買った
+WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
 WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
@@ -260,6 +273,8 @@ class _Round:
             world, self.defs, self.config, self.turn, self.islands.keys()
         )
         self.quota_left: dict[tuple[int, str], int] = {}  # (島, 財) → 輸入の割り当ての残り
+        # (島, 財) → 輸出の上限の残り（W-348。全部の圏の売り注文で使う）
+        self.export_left: dict[tuple[int, str], int] = {}
         self.cargo = self.state.setdefault("cargo", {"loaded": {}, "unloaded": {}})
         # (島, 通貨) → このターンに政府が外貨建ての契約の払いに用意した外貨
         self.contract_fx: dict[tuple[int, int], _ContractFx] = {}
@@ -290,6 +305,11 @@ class _Round:
         self._shippings: dict[int, Facility | None] = {}
         # 圏の様子を記録するとき、加盟国に共通の価格の目安は圏ごとに一度だけ出す（W-329）。
         self._import_references: dict[int, dict[str, int]] = {}
+        # FX-101（W-349）: 加盟国の値段の平均を、このターンの島の市場に商社のほかに買い手のいた
+        # 加盟国だけで出す
+        self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
+        # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
+        self._buyers: dict[int, set[str]] = {}
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
@@ -1966,6 +1986,27 @@ class _Round:
 
     # --- 5. 圏の市場 ------------------------------------------------------------------------
 
+    def _bidders(self, bloc: dict[str, Any], good: str) -> list[int] | None:
+        """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場に、商社のほかに
+        その財の買い手のいた加盟国。売りも買いもない国の初値や古い値段を入れない）。
+        trade.bloc_average_buyers が切なら None（全部の加盟国）。"""
+        if not self.average_buyers:
+            return None
+        return [m for m in bloc["members"] if good in self._buyers_of(m)]
+
+    def _wanted(self, bloc: dict[str, Any], good: str) -> bool:
+        """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにその財の買い手がいたか（平均に
+        入れる加盟国と同じ数え方。商社の輸出の仕入れだけの国は数えない）。"""
+        return any(good in self._buyers_of(m) for m in bloc["members"])
+
+    def _buyers_of(self, island_id: int) -> set[str]:
+        found = self._buyers.get(island_id)
+        if found is None:
+            island = self.world.islands.get(island_id)
+            found = market_buyers(island) if island is not None else set()
+            self._buyers[island_id] = found
+        return found
+
     def _blocs(self) -> tuple[dict[tuple[int, str], int], dict[tuple[int, str], int]]:
         unmet: dict[tuple[int, str], int] = {}
         sellers: dict[tuple[int, str], int] = {}
@@ -1991,7 +2032,20 @@ class _Round:
                 )
                 placed = list(zip(buys, bids, strict=True))  # 取り置きをした買い注文
                 fixed = blocs.fixed_price(bloc, good)
-                reference = fixed or blocs.reference(self.world, bloc, good)
+                bidders = self._bidders(bloc, good)
+                reference = fixed or blocs.reference(self.world, bloc, good, bidders)
+                if self.average_buyers and not fixed and not buys and not self._wanted(bloc, good):
+                    # FX-101: どの加盟国にも商社のほかの買い手がなく、圏の市場にも買いの注文がない
+                    # 財は、値段をつけない（相手がいないので値段がつかない。前の値段や初値が残ると、
+                    # 商社が買い手のいない圏へ輸出して売れ残る。W-349）。売りに出した輸出の荷の
+                    # 売れなかったわけは「圏の買いが足りない」（貿易の画面。ネオンの見直し #9512）
+                    blocs.forget_price(bloc, good)
+                    reference = None
+                    for ask in asks:
+                        item = traders.entry(ask.facility, good)
+                        item[MARKET_WHY] = WHY_BUYERS
+                        if "why" not in item:
+                            item["why"] = WHY_BUYERS
                 if reference is None:
                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
                     continue
@@ -2010,7 +2064,7 @@ class _Round:
                     sells,
                     reference,
                     fixed,
-                    partial(blocs.home_average, self.world, bloc, good),
+                    partial(blocs.home_average, self.world, bloc, good, bidders),
                     no_seller_hold,
                 )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
@@ -2265,6 +2319,9 @@ class _Round:
             cap_q = policy.quota(island, good)
             if cap_q is not None:
                 self.quota_left.setdefault((m, good), cap_q)
+            cap_x = policy.export_cap(island, good)
+            if cap_x is not None:
+                self.export_left.setdefault((m, good), cap_x)
             for f in traders_of(island, self.config, self.turn):  # 止まった商社は注文しない
                 item = traders.goods_of(f).get(good)
                 if item is None:
@@ -2277,6 +2334,9 @@ class _Round:
                     qty = min(stock.total(f.stock, good), self._port_room(island, good))
                     if unit > 0:
                         qty = min(qty, left * QUANTITY_SCALE // unit)
+                    qty, hit = self._under_export_cap(m, good, qty)
+                    if hit:  # 輸出の上限（W-348）を使い切った
+                        item["why"] = WHY_EXPORT_CAP
                     if qty <= 0:
                         continue
                     limit = None
@@ -2287,7 +2347,7 @@ class _Round:
                         # 売れる量を増やさず、値段だけを毎ターン値幅ずつ下げ、圏の石炭の値段が作る
                         # 費用の 1/15 まで崩れた
                         limit = blocs.fixed_price(bloc, good) or blocs.reference(
-                            self.world, bloc, good
+                            self.world, bloc, good, self._bidders(bloc, good)
                         )
                     elif item["age"] < clearance:
                         own = traders.unit_cost(f, good)
@@ -2303,6 +2363,9 @@ class _Round:
                     and item.get(traders.REEXPORT_BLOC) == bloc["id"]
                 ):
                     order = self._reexport_order(island, f, item, good, bloc, left)
+                    if order is not None:  # 輸出の上限（W-348）は輸出し直す分にも
+                        capped, _ = self._under_export_cap(m, good, order.quantity)
+                        order = Order(capped, order.limit) if capped > 0 else None
                     if order is not None:  # 輸出の荷に替えた持ちすぎの分（FX-64）
                         sells.append(order)
                         asks.append(_Bid(m, f, entity, good))
@@ -2325,6 +2388,18 @@ class _Round:
             self.islands[ask.island].port_used -= weight(self.defs, good, order.quantity)
         return buys, sells, bids, asks
 
+    def _under_export_cap(self, m: int, good: str, qty: int) -> tuple[int, bool]:
+        """輸出の上限（W-348・FS-31）の残りで売り注文の量を縮め、残りから引く。返すのは (量,
+        上限を使い切ったか)。上限のない財はそのまま。"""
+        key = (m, good)
+        if key not in self.export_left or qty <= 0:
+            return qty, False
+        rest = max(0, self.export_left[key])
+        hit = qty >= rest
+        qty = min(qty, rest)
+        self.export_left[key] = rest - qty
+        return qty, hit
+
     def _reexport_order(
         self,
         island: IslandState,
@@ -2344,7 +2419,9 @@ class _Round:
             qty = min(qty, left * QUANTITY_SCALE // unit)
         if qty <= 0:
             return None
-        price = blocs.fixed_price(bloc, good) or blocs.reference(self.world, bloc, good)
+        price = blocs.fixed_price(bloc, good) or blocs.reference(
+            self.world, bloc, good, self._bidders(bloc, good)
+        )
         if not price:
             return None
         return Order(qty, price)
@@ -2496,11 +2573,12 @@ class _Round:
         if limit <= 0:
             return None, WHY_PRICE
         fixed = blocs.fixed_price(bloc, good)
-        reference = fixed or blocs.reference(self.world, bloc, good) or price
+        bidders = self._bidders(bloc, good)
+        reference = fixed or blocs.reference(self.world, bloc, good, bidders) or price
         width = to_basis(self.config.get("trade.bloc_band"))
         benchmark = None
         if planned and self.config.get("trade.planned_import_cap"):
-            benchmark = blocs.planned_import_reference(self.world, bloc, good)
+            benchmark = blocs.planned_import_reference(self.world, bloc, good, bidders)
         if benchmark is not None and fixed:
             price, width = fixed, 0
         _, high = auction.band(reference, width)
@@ -2939,7 +3017,8 @@ class _Round:
         self, island: IslandState, f: Facility, entity: str, good: str, qty: int
     ) -> None:
         """輸出補助（フェーズ3-3）: 圏の市場で売れた量 × 1 単位あたりの額を、国庫の補助金の予算から
-        商社に払う（予算が足りなければ払える分だけ）。国庫直轄の商社は帳簿にだけ残す。"""
+        商社に払う（予算が足りなければ払える分だけ）。国庫直轄の商社は帳簿にだけ残す（補助金の予算を
+        使わないので、補助金の予算の統計 subsidy.* にも数えない。UI-115）。"""
         rate = policy.export_subsidy(island, good)
         if rate <= 0 or qty <= 0:
             return
@@ -2947,10 +3026,14 @@ class _Round:
         if entity != ledger.GOV:
             payer = Payer(ledger.GOV, SUBSIDIES)
             paid = min(amount, funds.available(island, payer))
+            # 足りないとき、予算の上限と国庫のどちらで止まったかは払う前に見る（払うと市中銀行の
+            # 準備が動き、国庫の引き出せる額が変わることがある。UI-115）
+            capped = paid < amount and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
             funds.pay(island, payer, entity, paid, "export_subsidy")
             if paid < amount:
                 stats = island.stats
                 stats["trade.subsidy_unpaid"] = stats.get("trade.subsidy_unpaid", 0) + amount - paid
+            count_subsidy(island, amount, paid, capped)  # 生産補助などと同じ統計にも（UI-115）
             amount = paid
         books.add(island, f.id, books.SUBSIDY, amount)
         island.stats["trade.export_subsidies"] = (
@@ -3067,7 +3150,12 @@ class _Round:
                 self._import_references[key] = {
                     good: price
                     for good in bloc["prices"]
-                    if (price := blocs.planned_import_reference(self.world, bloc, good)) is not None
+                    if (
+                        price := blocs.planned_import_reference(
+                            self.world, bloc, good, self._bidders(bloc, good)
+                        )
+                    )
+                    is not None
                 }
             view[blocs.PLANNED_IMPORT_REFERENCES] = self._import_references[key]
         charter, share = {}, {}
@@ -3235,6 +3323,18 @@ def bloc_price(
     if result.demand <= 0:
         return max(result.low, min(o.limit or result.low for o in sells))
     return result.price
+
+
+def market_buyers(island: IslandState) -> set[str]:
+    """島の市場に、このターン商社のほかにその財を買いたい人のいた財（FX-101。W-349）。買いの注文の
+    ほか、売りに出ていなくて注文しなかった量（市場の記録の demand に入る）も数える。商社の買いは輸出
+    する物の仕入れで、外国の需要を取り次ぐ派生の需要なので数えない（2026-12-20 のネオンの見直し
+    #9512。前の版は、圏の値段の平均に入れる加盟国には商社の仕入れだけの国も数えていた）。"""
+    users: set[str] = set()
+    for r in island.markets:
+        if r.demand - r.buyers.get(GROUP_TRADER, (0, 0))[0] > 0:
+            users.add(r.good)
+    return users
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:

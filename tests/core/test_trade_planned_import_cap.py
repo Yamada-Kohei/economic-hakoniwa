@@ -32,6 +32,9 @@ def trade_case(game, monkeypatch):
         setup.prepare(island, game.defs, game.config, world.turn)
     buyer.economy.prices[GOOD] = HOME_PRICE
     seller.economy.prices[GOOD] = HOME_PRICE * 2  # 売り手の通貨での値段
+    for island in (buyer, seller):  # 圏の値段の平均は、買い手のいた国だけで出す（FX-101）
+        price = island.economy.prices[GOOD]
+        island.markets = [MarketRecord(GOOD, price, volume=0, demand=QUANTITY_SCALE, supply=0)]
     plan.start(buyer, game.config, world.turn)
     blocs.create(world, buyer, "試験の圏", True, world.turn)
     (bloc,) = blocs.blocs(world)

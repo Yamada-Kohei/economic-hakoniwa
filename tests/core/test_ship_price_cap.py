@@ -369,7 +369,7 @@ def test_expected_payment_and_new_ships_are_valued_at_the_limit(game, capped, tr
     f.economy.pop("ship_order_due", None)
     f.economy["ships_wanted"] = QUANTITY_SCALE
     f.economy[ships.BID] = top
-    assert start._ships_to_buy(island, config, f) == top
+    assert start.ships_to_buy(island, config, f) == top
     island.warehouse.pop(ship, None)
     assert reentry.warehouse_offer(island, defs, config, 1) == ([], top)
     f.stock[ship] = [[1, 500]]

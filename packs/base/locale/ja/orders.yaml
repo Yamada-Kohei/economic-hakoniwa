@@ -5,8 +5,10 @@ build: 施設の建設
 demolish: 撤去
 build_housing: 住宅の建設（国の床）
 force_relocate: 強制移住
+evict: 立ち退き（補償つき）
 explore: 探鉱
 clear_forest: 森の伐採
+reclaim: 浅瀬の埋め立て
 build_power_line: 送電線の敷設
 build_infrastructure: インフラの工事
 set_no_development: 開発禁止区域の指定
@@ -57,6 +59,7 @@ accept_contract_change: 二国間契約の条件の変更を受ける
 set_tariff: 関税
 set_export_subsidy: 輸出補助
 set_import_quota: 輸入の割り当て
+set_export_cap: 輸出の上限
 set_embargo: 禁輸
 set_ship_lending: 船の貸し出し
 send_aid: 援助

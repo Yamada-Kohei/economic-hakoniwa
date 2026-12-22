@@ -232,10 +232,13 @@ REPORTS = {
         "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・"
         "none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・"
         "買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、"
+        "市場の前に輸出の契約の分として作り手から国の倉庫へ移した量 contract と、"
         "止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には"
         "備蓄の入れ替えなどの note）と、"
         "持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の"
-        "商人・家計・国の倉庫・政府の工事）ごとの注文・約定・買えなかった量 groups。"
+        "商人・家計・国の倉庫・国の倉庫の輸出の契約の分・政府の工事）ごとの注文・約定・"
+        "買えなかった量 groups（買えなかった量のうち、品物が足りなかった量 short と指値が"
+        "届かなかった量 below）と、市場の前に契約へ移した量 contract_reserved。"
         "画面と同じく、その財の国の倉庫の売り買い warehouse_trade と"
         "決まった売り買い warehouse_standing と、資源ごとの補助金 "
         "set_subsidy は set_orders で出す。"
@@ -249,6 +252,16 @@ REPORTS = {
         "他国には企業の名前・所有・施設の数と種類・働く人 firms）"
     ),
     "fiscal": gettext_lazy("財政（国庫の収入と支出・予算・税率・国債の一覧）"),
+    "households": gettext_lazy(
+        "家計（持ち主だけ。使う額の予定・電気・小売りの代金・品物とサービスの予算・注文に"
+        "取り置いた額・使った額・使わずに預金に戻した額と予定との差 summary、品目ごとの"
+        "取り置いた額 reserved・使った額 spent・預金に戻した額 returned（小売りは直売・屋台に"
+        "回すので null）・市場の値段 price・家計の指値の範囲 limits（買えなかった分があった"
+        "品目だけ）・家計の買い注文 ordered・買えた量 bought・買えなかった量のうち品物が"
+        "足りなかった量 short と指値が届かなかった量 below の rows。使わなかった取り置き"
+        "（買えなかった分と指値より安く買えた分）は、そのターンのうちにほかの品目には回さず"
+        "預金に戻る）"
+    ),
     "finance": gettext_lazy(
         "金融（中央銀行の方針・金利・融資。持ち主には銀行ごとの帳簿と金融の政策）"
     ),
@@ -1863,6 +1876,7 @@ SCREENS: dict[str, tuple[str, ...]] = {
     # 施設のページは api_get /api/islands/<島>/facilities/<番号>（出せる命令は actions）
     "facility_page": ("api_get", "tile", "set_orders"),
     "island_fiscal": ("report",),
+    "island_households": ("report",),
     "island_finance": ("report",),
     "island_stocks": ("report", "add_order"),  # 取引所の命令は add_order
     "island_trade": ("report",),  # 概要（overview）と、いますべきこと（todo）・貿易の命令（orders）

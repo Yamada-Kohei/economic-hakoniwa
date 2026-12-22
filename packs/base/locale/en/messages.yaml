@@ -28,6 +28,12 @@ zone_office: "Office District"
 zone_commercial: "Commercial Zone"
 zone_industrial: "Industrial Park"
 zone_none: "No Designation"
+# What a loan is for (reports.stat_label, the finance screen and the statistics picker).
+loan_working: "working capital"
+loan_construction: "construction"
+loan_mortgage: "housing"
+loan_pledge: "secured by shares"
+loan_receiver: "receiver's working capital"
 # Monument inscription parts with no recorded facts (monuments.auto_text).
 monument_cause_hunger: "Hunger"
 monument_cause_war: "War"

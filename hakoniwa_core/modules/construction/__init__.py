@@ -26,6 +26,7 @@ from hakoniwa_core.economy import (
     arrears,
     banks,
     books,
+    count_subsidy,
     default_accounting,
     dismissal,
     facility_entity,
@@ -33,12 +34,14 @@ from hakoniwa_core.economy import (
     funds,
     is_bank,
     is_private_site,
+    is_seized,
     is_self_supporting,
     owner_entity,
     recycling,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
+from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import plan_own_materials, site_material_cost
 from hakoniwa_core.economy.start import fund_facility, init_facility, operating_capital
 from hakoniwa_core.modules import infrastructure
@@ -233,6 +236,16 @@ def check_demolish(island: IslandState, payload: dict[str, Any], defs: Defs) -> 
         raise OrderFailed("reason_private_demolish", facility=f.kind)
 
 
+def check_demolish_settings(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """取り壊しの確かめ（設定の要る所）: 補償つきの立ち退きが入のとき、補償の要る体制（民主主義）の
+    国は、人の住む町を命令 demolish で取り壊せない（命令 evict で補償してから。W-287、PO-74）。"""
+    from hakoniwa_core.modules.population import eviction
+
+    eviction.check_demolish(island, payload, defs, config)
+
+
 def demolish(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """施設を取り壊す。施設がなければ、マスのインフラ（送電網など）と並んでいる工事をすべて外す。
 
@@ -257,16 +270,35 @@ def demolish(island: IslandState, payload: dict[str, Any], ctx: StageContext) ->
 
 
 def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
-    """施設を島から取り除く（取り壊しと、終わった探鉱隊。MI-68）。働いている人は解雇し、在庫は国の
-    倉庫に戻し、独立採算の施設の預金は持ち主に返す。"""
+    """施設を島から取り除く（取り壊し・立ち退きと、終わった探鉱隊。MI-68）。働いている人は解雇し、在庫は
+    国の倉庫に戻し、独立採算の施設の預金は持ち主に返す。差し押さえ中の施設（町と一緒に取り壊す店）の
+    預金は、差し押さえを終えて請求の順に払い、余りだけを元の持ち主に返す。町を取り除くときは、そのマスに
+    並んでいる国の住宅の工事も取り下げる。"""
+    from hakoniwa_core.modules.failures import close_foreclosure
+
     # まだ働いている人は全員解雇し、手当を払う（預金の分け方より先。LB-43）
     dismissal.on_removal(island, ctx.defs, ctx.config, f, ctx.turn)
     ship_orders.cancel_all(island, ctx.config, f)  # 造船所の前注文（FX-60）
     sell_leftover_stock(island, f)
-    close_accounts(island, f)
+    if is_seized(f):
+        # 差し押さえ中の店（W-287 の見直し #9627）: 預金（立ち退きの補償・在庫の代金を含む）は、
+        # 管財人の運転資金 → 未払い賃金 → 未払いの税 → 貸し手の順に払い、余りだけを元の持ち主へ
+        # （差し押さえた施設を取り壊す firms._foreclosures と同じ。担保の物の補償金から先に債権者へ
+        # 払う物上代位）。close_accounts は差し押さえの請求を見ず、預金を全部持ち主へ返してしまう
+        close_foreclosure(island, f)
+    else:
+        close_accounts(island, f)
+    if fac.is_housing(ctx.config, f) and pub.drop_works(island, (f.x, f.y)):
+        # 町を取り除いたマスに並んでいた国の住宅の工事は取り下げる（W-287 の見直し #9627。残すと、
+        # 同じターンの住宅の段が更地に町を建て直す）
+        island.log.append(LogEntry("housing_works_dropped", {"x": f.x, "y": f.y}))
     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
     recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
     island.facilities.remove(f)
+    # 陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は運賃の道の重みに入るので、同じターンの
+    # 後の命令と段のために道と率を捨てる（ネオンの確かめ #9646。陸の施設は重みに入らない）
+    if fac.on_map(f) and not fac.is_land(ctx.defs, island.tile(f.x, f.y).terrain):
+        freight.forget(island)
 
 
 def close_accounts(island: IslandState, f: Facility) -> None:
@@ -313,6 +345,11 @@ def _where(f: Facility) -> dict[str, int]:
     return {"x": x, "y": y}
 
 
+def _land_works(config: GameConfig) -> tuple[str, str]:
+    """済むと地形を変えて消える現場（森の伐採 IN-44・浅瀬の埋め立て IN-45）の施設の種類。"""
+    return (config.get("clearing.facility"), config.get("reclamation.facility"))
+
+
 class Construction(IslandStage):
     """工事中の施設とインフラの公共事業を、手元の資材と雇えた人手の分だけ進める。"""
 
@@ -323,9 +360,9 @@ class Construction(IslandStage):
         for f in sorted(island.facilities, key=lambda f: f.id):
             if f.built:
                 continue
-            cdef = defs.facilities[f.kind]["construction"]
             materials = fac.material_ratio(defs, f)
-            labor = cdef.get("labor", 0) + fac.site_labor(f)  # 空き地の工場は造成の分（FM-61）
+            # 空き地の工場は造成の分（FM-61）、小さく建てた施設はその大きさの分（FM-85）
+            labor = fac.progress_labor(defs, f)
             # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
             # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
             contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
@@ -345,8 +382,9 @@ class Construction(IslandStage):
             # 進んだ分だけ資材を使う。引き算で決めるので、工事全体でちょうど定義の量になる
             for good, qty in sorted(fac.materials_of(defs, f).items()):
                 stock.take(f.stock, good, qty * f.progress // total - qty * before // total)
-            # 伐採の現場は建って動く施設にならない。済んだら段 clearing が平地にして取り除く
-            if f.progress >= total and f.kind != ctx.config.get("clearing.facility"):
+            # 伐採と埋め立ての現場は建って動く施設にならない。済んだら段 clearing・reclamation が
+            # 平地にして取り除く
+            if f.progress >= total and f.kind not in _land_works(ctx.config):
                 self._complete(island, f, ctx)
         infrastructure.progress(island, ctx)
 
@@ -404,6 +442,15 @@ class Construction(IslandStage):
         f.built = True
         f.workers = 0
         f.status = stops.STARTING
+        hookup = f.ext.pop(fac.HOOKUP, None)
+        if hookup:
+            # 民営の工場が工事に含めて引いた引き込みの送電線（FM-84）。引いた後の維持は公共事業が
+            # 受け持つ
+            line = infra.power_kind(ctx.defs)
+            for x, y in hookup.get("tiles", ()):
+                if island.in_bounds(x, y):
+                    infra.set_level(island.tile(x, y), line, infra.FULL)
+            infrastructure.forget_upkeep(island)
         for key in (
             "waiting",
             "short_funds",
@@ -462,6 +509,15 @@ def rescale_target(defs: Defs, config: GameConfig, f: Facility, size: int) -> No
         f.economy["target"] = f.economy["target"] * (size - 1) // size
 
 
+def rescale_part(defs: Defs, config: GameConfig, f: Facility, before: int, after: int) -> None:
+    """小さく建てた施設 f（FM-85）が大きさ before から after（全力の 1 つ分に対する 1000 分の 1）に
+    なったときの操業目標の割り直し（rescale_target と同じ施設だけ、before / after 倍）。"""
+    power = config.get("power.good")
+    outputs = fac.recipe_of(defs, f)["outputs"]
+    if "target" in f.economy and any(g != power for g in outputs) and after > 0:
+        f.economy["target"] = f.economy["target"] * before // after
+
+
 def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> None:
     """建て増しの工事が済んだ（段6 A3）: 建て増す施設の規模を 1 つ上げ、工事にかかった設備の額と
     新品の設備を足し、工事の残りの資材を国の倉庫に移して、工事を取り除く。建て増す施設がもうない
@@ -478,6 +534,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
             return
         site.ext.pop(fac.EXPANDS, None)
         site.ext.pop(fac.SITE, None)
+        site.ext.pop(fac.PART_FROM, None)  # 新しい施設の資材は、その大きさの分（FM-85）
         if island.facility_at(x, y) is None:
             site.x, site.y = x, y
             for other in island.facilities:  # 同じ施設のほかの建て増しは、この新しい施設を建て増す
@@ -502,8 +559,28 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
             paid = site.economy.get("capital", 0)
             target.economy["capital"] = target.economy.get("capital", 0) + paid
         return
+    from hakoniwa_core.economy import equipment
+
     grade = site.ext.get(fac.GRADE_TO)
-    if grade is None:
+    grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
+    after = fac.FULL
+    had: dict[str, int] = {}  # 大きくなる前の新品の設備（FM-85）
+    if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
+        # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
+        # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
+        had = dict(equipment.kit_of(defs, target))
+        before = fac.size_of(target) * fac.part_of(target)
+        grown = fac.part_of(site)
+        after = before + grown
+        target.ext.pop(fac.SIZE, None)
+        target.ext.pop(fac.PART, None)
+        if after % fac.FULL:
+            target.ext[fac.PART] = after
+        elif after > fac.FULL:
+            target.ext[fac.SIZE] = after // fac.FULL
+        size = fac.size_of(target)
+        rescale_part(defs, ctx.config, target, before, after)
+    elif grade is None:
         size = fac.size_of(target) + 1
         target.ext[fac.SIZE] = size
         rescale_target(defs, ctx.config, target, size)
@@ -511,15 +588,20 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         size = fac.size_of(target)
         _raise_grade(island, defs, target, int(grade))
     island.facilities.remove(site)
-    if grade is None:
+    if grown is not None:
+        share = round(after * 100 / fac.FULL)
+        island.log.append(
+            LogEntry("facility_grown", {"facility": target.kind, "x": x, "y": y, "share": share})
+        )
+    elif grade is None:
         island.log.append(
             LogEntry("facility_expanded", {"facility": target.kind, "x": x, "y": y, "size": size})
         )
     if not island.has_economy:
         return
-    from hakoniwa_core.economy import equipment
-
-    if grade is None:
+    if grown is not None:  # 足すのは大きくなった後と前の新品の設備の差（工事の資材と同じ量）
+        equipment.grow(defs, target, had)
+    elif grade is None:
         equipment.expand(defs, target)
     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
     freight.forget(island)
@@ -532,7 +614,8 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     elif grade is None and is_self_supporting(target):
         # 足した規模の分の運転資金を出資する（新しく建てたときの fund_facility の規模 1 つ分）
         payer = Payer(ledger.GOV, CONSTRUCTION)
-        amount = operating_capital(island, defs, ctx.config, target, payer) // size
+        amount = operating_capital(island, defs, ctx.config, target, payer)
+        amount = amount // size if grown is None else amount * grown // after
         if amount > 0:
             entity = facility_entity(target.id)
             funds.pay(island, payer, entity, amount, "capital_injection")
@@ -616,9 +699,12 @@ def _start_private(island: IslandState, ctx: StageContext, f: Facility) -> None:
     payer = Payer(ledger.GOV, SUBSIDIES)
     due = part(f.economy.get("capital", 0), rate) - paid
     amount = min(due, funds.available(island, payer))
+    # 完成のときに払えなかった差と、予算の上限で止まったか（UI-115。払う前に見る）
+    capped = 0 < due and amount < due and funds.limit_of(island, payer) == funds.BUDGET_LIMIT
     if amount > 0:
         funds.pay(island, payer, entity, amount, "subsidy")
         books.add(island, f.id, books.SUBSIDY, amount)
+    count_subsidy(island, due, amount, capped)
 
 
 def _open_state_bank(island: IslandState, ctx: StageContext, f: Facility) -> None:
@@ -637,5 +723,12 @@ def _open_state_bank(island: IslandState, ctx: StageContext, f: Facility) -> Non
 
 def register(registry: Registry) -> None:
     registry.add_order(OrderHandler("build", execute=build, check=check_build))
-    registry.add_order(OrderHandler("demolish", execute=demolish, check=check_demolish))
+    registry.add_order(
+        OrderHandler(
+            "demolish",
+            execute=demolish,
+            check=check_demolish,
+            check_settings=check_demolish_settings,
+        )
+    )
     registry.add_stage(Construction())

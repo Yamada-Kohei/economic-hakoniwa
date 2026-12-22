@@ -5,6 +5,7 @@ import { turnDate } from "../calendar.js";
 import { LineChart } from "../chart/line.js";
 import { PieChart } from "../chart/pie.js";
 import { getJson } from "../island/api.js";
+import { formatQuantity } from "../quantity.js";
 
 const compact = new Intl.NumberFormat("ja-JP", { notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
@@ -39,6 +40,11 @@ export function formatValue(value, unit, currency = "", exact = false) {
     case "ratio":
       return `${value.toFixed(2)} 倍`;
     default:
+      // 量と数（単位の付く統計。W-343）は quantity.js の決まり（10 以上は整数、10 未満は小数第 1 位まで、
+      // 四捨五入で 0 になる 0.05 未満だけ有効数字 2 桁）。ここに来る単位は財の単位と人・台・隻・株・マス・㎡
+      // のほか、順位（いつも整数なので字は同じ）と栄養不足の累積月数（10 か月以上は整数に丸まる）だけ。
+      // 単位のない点数（幸福度・政情など）は今までどおり
+      if (exact && unit) return `${formatQuantity(value)}${unit}`;
       return `${number.format(value)}${unit || ""}`;
   }
 }

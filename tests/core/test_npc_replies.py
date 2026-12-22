@@ -398,6 +398,8 @@ def _busy_world(game, warmed):  # noqa: F811
     for island in world.islands.values():
         _market(island, "grain", demand=100_000, volume=100_000, supply=500_000)
         _market(island, "wood", demand=100_000, volume=100_000, supply=900_000)
+    # 今の相場を申し込みの値段にそろえる（待つ間に木材が値下がりする世界でも、受けられる）
+    world.islands[NPC].economy.prices["wood"] = price
     for npc_id in (NPC, other_npc):
         _market(world.islands[npc_id], "wood", demand=1_000_000, volume=200_000, supply=200_000)
     quarter = next(t for t in range(world.turn + 1, world.turn + 4) if Calendar(t).quarter_start)

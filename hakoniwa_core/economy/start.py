@@ -204,11 +204,11 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
     return (
         max(fac.scale(cost, f.economy.get("target", fac.FULL)), f.economy.get("wanted", 0) * wage)
         + held
-        + _ships_to_buy(island, config, f)
+        + ships_to_buy(island, config, f)
     )
 
 
-def _ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
+def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
     """海運業が買いたい輸送船（市場の段で決めた ``economy["ships_wanted"]``）の代金（今の値段で）。
     次の支払いに足し、手元の資金で足りなければ運転資金を借りるか持ち主が出し、配当で外に出さない
     （回6。船の傷みの分を運賃で集めても、手元の資金の目安を超えた分は配当で出ていき、寿命の船を

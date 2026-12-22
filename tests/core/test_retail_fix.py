@@ -38,6 +38,8 @@ def entry_setup(monkeypatch, game, sample):
     monkeypatch.setattr(firms, "average_prices", lambda *a: {})
     monkeypatch.setattr(EntryExit, "_threshold", lambda *a: 0)
     monkeypatch.setattr(EntryExit, "_site", lambda *a: ((3, 3), 0))
+    # 場所は、もう送電網につながっているとみる（引き込みの線 FM-84 は test_grid_hookup.py で見る）
+    monkeypatch.setattr(firms, "grid_hookup", lambda *a: None)
     monkeypatch.setattr(EntryExit, "_supplied", lambda *a: set(game.defs.goods))
     monkeypatch.setitem(ctx.formulas, "entry_return", lambda *a: 10)
     built = []
