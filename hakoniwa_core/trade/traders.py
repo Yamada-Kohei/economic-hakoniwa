@@ -32,8 +32,9 @@
 - いくつもの圏に入っている島では、輸出は一番高く売れる圏（売れ残った荷があれば、その荷を出した圏）、
   輸入は前のターンに売りのあった圏のうち、払える・引き合いの大きい圏を選ぶ（prospects）。
   trade.fresh_bloc_choice が入なら、貿易の段の終わりに、書いたばかりの圏の様子で選び直す
-  （choose_blocs。FX-107）。trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ
-  輸入の注文を、次の圏へ分ける（split_import。FX-108）。
+  （choose_blocs。FX-107）。そのとき、どの加盟国とも禁輸で約定しない圏は後回しにする。
+  trade.second_bloc_import も入なら、1 つ目の圏で買いきれないと見込んだ輸入の注文を、次の圏へ分ける
+  （split_import。FX-108）。
 
 島の市場で前のターンに買い手のいなかった物は輸入せず、島の売り手が売りに出していなかった物は輸出
 しません。狙う量は島の市場の買いたい量（輸入）と、島の売り手の売りたい量（輸出）までです。島の売り手
@@ -640,12 +641,15 @@ def prospects(
     listed = _listed_exports(island, config)
     payable = payable_currencies(island, config)
     split = splits_imports(island, config)
+    # 圏を選び直す決まり（FX-107）が入なら、どの加盟国とも禁輸の圏は、買うのも売るのも後回しにする
+    skip_shut = bool(config.get("trade.fresh_bloc_choice"))
     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
     out: dict[str, Prospect] = {}
     for good in [only] if only is not None else tradable_goods(defs):
         p = Prospect(good)
-        export_rank: tuple[bool, int] | None = None  # 輸出の圏の選び方（荷を出した圏か, 指値）
+        # 輸出の圏の選び方（禁輸でないか, 荷を出した圏か, 指値）
+        export_rank: tuple[bool, bool, int] | None = None
         unit = unit_weight(defs, good)
         fee_unit = fee * unit // QUANTITY_SCALE
         home = home_price(island, config, good)
@@ -654,10 +658,11 @@ def prospects(
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         # 輸出の上限が 0 の財は輸出の見込みを立てない（輸出の荷を買わず、輸出し直さない。W-348）
         banned = policy.export_banned(island, good)
-        # 輸入の圏の選び方（売りがあったか, 払えるか, 指値との開き）
-        best: tuple[bool, bool, float] | None = None
+        # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
+        best: tuple[bool, bool, bool, float] | None = None
         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
-        plan_best: tuple[bool, int] = (False, 0)  # 計画経済の圏の選び方（払えるか, −値段）
+        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
+        plan_best: tuple[bool, bool, int] = (False, False, 0)
         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
         seen = [(key, view, False) for key, view in home_views]
         if far and not any(_on_sale(view, good, 2) for _, view in home_views):
@@ -677,10 +682,11 @@ def prospects(
             sell_price = export_price(island, key, good, price)
             sell_value = sell_price * e // BASIS
             limit = sell_value - part(sell_value, cut) - fee_unit + subsidy
+            is_open = not (skip_shut and good in view.get("embargoed", ()))
             # 輸出の荷が売れ残っている間は、その荷を売りに出した圏で売り続ける（買い手が荷のある圏
             # へ来る。輸入は売りのあった圏を選ぶので、輸出も前のターンの相手の圏へ移ると、両方が
             # 毎ターン入れ違い続ける。試し遊び1回目の見直し）。荷がなければ一番高く売れる圏
-            rank = (listed.get(good) == int(key), limit)
+            rank = (is_open, listed.get(good) == int(key), limit)
             if (
                 not outside
                 and not banned
@@ -732,7 +738,7 @@ def prospects(
                 p.import_floor = landed
             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
-                plan_rank = (can_pay, -import_price)
+                plan_rank = (is_open, can_pay, -import_price)
                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
                     plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency
@@ -753,19 +759,18 @@ def prospects(
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
             # 遊び1回目）。どの圏にも売りがなければ、開きの一番大きい圏で買い注文を出して売りを待つ
             # 売りのある圏の中では、決済通貨の手持ちか稼ぎのある圏を先に選ぶ（W-273。外貨のない圏の
-            # 注文は為替の板で外貨を買えず止まる）
-            # 段 2（FX-108）が入なら、どの加盟国とも禁輸で買えない圏は、売りのない圏と同じに見る
-            offered = on_sale and not (split and good in view.get("embargoed", ()))
-            rank = (offered, can_pay, (bid - price) / price)
+            # 注文は為替の板で外貨を買えず止まる）。どの加盟国とも禁輸の圏は、待っても約定しないので
+            # 一番後にする（FX-107）
+            rank = (is_open, on_sale, can_pay, (bid - price) / price)
             if bid > 0 and (best is None or rank > best):
                 best = rank
                 p.import_bloc, p.import_currency = int(key), currency
                 p.import_price, p.import_limit = price, bid
                 p.import_payable = can_pay
                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
-            if split and offered and can_pay and bid > price and not outside:
+            if split and is_open and on_sale and can_pay and bid > price and not outside:
                 import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
-                sources.append((rank[2], int(key), import_rate))
+                sources.append((rank[-1], int(key), import_rate))
         if sources:  # 開きが同じなら番号の小さい圏が先（import_bloc の選び方と同じ）
             sources.sort(key=lambda s: -s[0])
             p.sources = {bloc: rate for _, bloc, rate in sources}
