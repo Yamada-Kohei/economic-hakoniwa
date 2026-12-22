@@ -18,6 +18,7 @@ from hakoniwa_core.market import auction
 from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.trade import _Round, check
 from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.state.model import PRICE_CARRY, PRICE_QUOTE, PRICE_TRADE
 from hakoniwa_core.trade import blocs, orders, reentry, shipping_of, ships, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
@@ -121,14 +122,13 @@ def test_market_bid_stops_at_the_limit(game, capped, traded, monkeypatch, floor,
     assert (limit == top) == (times == 20)
 
 
-def _record_month(game, island, buys, sells=(), before=None):  # noqa: F811
-    """船の注文 buys・sells（(量, 指値) の列）だけの月の後の、島の船の値段と市場の記録。"""
+def _record_month(game, island, buys, sells=(), discount=False):  # noqa: F811
+    """船の注文 buys・sells（(量, 指値) の列）だけの月の後の、島の船の値段と市場の記録。discount
+    なら sells は値引きの売り（MK-41）で、いくらで約定しても島の値段は前のまま。"""
     from hakoniwa_core.economy import Payer
     from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
 
-    ship = game.config.get("trade.ship_good")
-    if before is not None:
-        island.economy.prices[ship] = before
+    ship, before = game.config.get("trade.ship_good"), _price(game, island)
     parties = [
         [
             (auction.Order(q, limit), Party(FACILITY, f"fac:{side}", Payer(f"fac:{side}")))
@@ -140,7 +140,10 @@ def _record_month(game, island, buys, sells=(), before=None):  # noqa: F811
     books_, results = {}, {}
     if buys or sells:
         orders_ = [[o for o, _ in rows] for rows in parties]
-        books_[ship], results[ship] = book, auction.clear(*orders_, _price(game, island))
+        bounds = (1, before) if discount else None
+        books_[ship], results[ship] = book, auction.clear(*orders_, before, bounds=bounds)
+    if discount:
+        island.scratch["clearance"] = {ship: before}
     island.markets = []
     Market._record(island, context(game), books_, results, {})
     record = next((r for r in island.markets if r.good == ship), None)
@@ -159,9 +162,10 @@ def test_a_price_nobody_pays_falls_to_the_limit_at_once(game, capped, traded, ca
     assert record is None or (record.price, record.volume) == (top, 0)
 
 
-@pytest.mark.parametrize("case", ["off", "higher_bid", "traded"])
+@pytest.mark.parametrize("case", ["off", "higher_bid", "traded", "discount"])
 def test_a_price_somebody_pays_moves_as_before(game, traded, monkeypatch, case):  # noqa: F811
-    """切の時と、上げ止めより高い買い（商社の輸出など）か約定のある月は、値段の動きは今までどおり。"""
+    """切の時と、上げ止めより高い買い（商社の輸出など）か約定のある月は、値段の動きは今までどおり。
+    値引きの売り（MK-41）だけが上げ止めの内で約定した月も、売買のあった月として記録に残る。"""
     results = []
     for on in (False, True):
         settings = game.config.raw["trade"]["foreign_carrier"]
@@ -170,12 +174,44 @@ def test_a_price_somebody_pays_moves_as_before(game, traded, monkeypatch, case):
         before, top = _price(game, island), ships.most_to_pay(island, game.defs, game.config)
         low, high = auction.band(before, WIDTH)
         monkeypatch.setitem(settings, "caps_ship_price", on and case != "off")
-        buys = [(1000, top)] + ([(1000, high)] if case != "off" else [])
-        sells = [(1000, low)] if case == "traded" else []
-        after, record = _record_month(game, island, buys, sells)
+        buys = [(1000, top)] + ([(1000, high)] if case in ("higher_bid", "traded") else [])
+        sells = {"traded": [(1000, low)], "discount": [(1000, top)]}.get(case, [])
+        after, record = _record_month(game, island, buys, sells, discount=case == "discount")
         results.append((after, record.price, record.volume, record.kind))
     assert results[0] == results[1]
     assert results[0][0] >= low > top
+    if case in ("traded", "discount"):
+        assert results[1][2:] == (1000, PRICE_TRADE)
+
+
+@pytest.mark.parametrize("control", ["floor_at_price", "floor_below_price", "cap_below_limit"])
+def test_controls_bound_the_drop(game, traded, monkeypatch, control):  # noqa: F811
+    """国の決めた値段の下限が上げ止めより上なら、下りるのは下限まで。もう下限にある値段や、上げ止めより
+    安い値段は、記録も含めて切の時と同じ。"""
+    results = []
+    for on in (False, True):
+        settings = game.config.raw["trade"]["foreign_carrier"]
+        monkeypatch.setitem(settings, "caps_ship_price", True)
+        island = _island(game, traded, "mixed", times=1 if control == "cap_below_limit" else 20)
+        ship, before = game.config.get("trade.ship_good"), _price(game, island)
+        top = ships.most_to_pay(island, game.defs, game.config)
+        monkeypatch.setitem(settings, "caps_ship_price", on)
+        if control == "cap_below_limit":
+            limit = island.policy.price_cap[ship] = before // 2
+            assert limit < before < top
+            sells = []
+        else:
+            limit = before if control == "floor_at_price" else before // 2
+            island.policy.price_floor[ship] = limit
+            assert top < limit
+            sells = [(1000, before)]
+        after, record = _record_month(game, island, [], sells)
+        results.append((after, record and (record.price, record.kind)))
+    if control == "floor_below_price":
+        assert results == [(before, (before, PRICE_CARRY)), (limit, (limit, PRICE_QUOTE))]
+    else:
+        assert results[0] == results[1]
+        assert results[0][0] == before
 
 
 def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noqa: F811

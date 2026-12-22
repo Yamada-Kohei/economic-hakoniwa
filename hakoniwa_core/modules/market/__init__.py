@@ -6554,11 +6554,16 @@ class Market(IslandStage):
         買い手のいない高い値段は、前に付いた値札が残っているだけで、値幅ずつ下げて待つ理由がない。
         待つ間は、造船所と商社がその値段の値幅の中でしか売りに出せず、海運業は船を買えない（途中から
         入にした回し w330-midway-1222 で、初めの 12 ターンだけ外国の船に頼る島が 14% 増えた）。
-        商社の輸出の買いのように、もっと高く買う人がいる月は動かさない（約定のあった月も同じ）。"""
+        商社の輸出の買いのように、もっと高く買う人がいる月は動かさない。約定のあった月も同じ（値引きの
+        売り（MK-41）だけで約定した月は、島の値段は1回目のまま残るが、売買はあった）。国の決めた値段の
+        下限が一番高い値段より上なら、下ろすのは下限まで。"""
         top = ships.most_to_pay(island, ctx.defs, ctx.config)
+        if top is None:
+            return
         good = ctx.config.get("trade.ship_good")
         prices = island.economy.prices
-        if top is None or prices.get(good, 0) <= top:
+        target = Market._within_controls(island, ctx, good, top)
+        if prices.get(good, 0) <= max(top, target):
             return
         book = books_by_good.get(good)
         if book is not None and any(
@@ -6566,10 +6571,12 @@ class Market(IslandStage):
             for order, _ in book.buys
         ):
             return
-        prices[good] = Market._within_controls(island, ctx, good, top)
         record = next((r for r in island.markets if r.good == good), None)
+        if record is not None and record.volume > 0:
+            return
+        prices[good] = target
         if record is not None:
-            record.price, record.kind = prices[good], PRICE_QUOTE
+            record.price, record.kind = target, PRICE_QUOTE
 
     @staticmethod
     def _controls(island: IslandState, ctx: StageContext, good: str) -> tuple[int, int]:
