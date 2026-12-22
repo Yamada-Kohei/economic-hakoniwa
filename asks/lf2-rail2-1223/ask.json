@@ -1,0 +1,751 @@
+{
+ "name": "lf2-rail2-1223",
+ "commit": "70427b48caff9b0c6e62ef531faba1fe9072a7a1",
+ "pool": "any",
+ "files": [
+  "rail_probe.py",
+  "rail_lines.py"
+ ],
+ "patches": [
+  "lf2-rail2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "lf2b-track-full-plan-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-plan-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-plan-s1.json",
+    "lf2b-track-full-plan-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-plan-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-plan-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-plan-s1.json",
+    "lf2b-rail-full-plan-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-plan-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-plan-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-plan-s2.json",
+    "lf2b-track-full-plan-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-plan-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-plan-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-plan-s2.json",
+    "lf2b-rail-full-plan-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-plan-s3",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-plan-s3"
+   ],
+   "summary": [
+    "lf2b-track-full-plan-s3.json",
+    "lf2b-track-full-plan-s3.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-plan-s3",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-plan-s3"
+   ],
+   "summary": [
+    "lf2b-rail-full-plan-s3.json",
+    "lf2b-rail-full-plan-s3.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-plan-s4",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-plan-s4"
+   ],
+   "summary": [
+    "lf2b-track-full-plan-s4.json",
+    "lf2b-track-full-plan-s4.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-plan-s4",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-plan-s4"
+   ],
+   "summary": [
+    "lf2b-rail-full-plan-s4.json",
+    "lf2b-rail-full-plan-s4.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-small-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-small-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-small-s1.json",
+    "lf2b-track-full-small-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-small-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-small-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-small-s1.json",
+    "lf2b-rail-full-small-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-small-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-small-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-small-s2.json",
+    "lf2b-track-full-small-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-small-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-small-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-small-s2.json",
+    "lf2b-rail-full-small-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-small-s3",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-small-s3"
+   ],
+   "summary": [
+    "lf2b-track-full-small-s3.json",
+    "lf2b-track-full-small-s3.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-small-s3",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-small-s3"
+   ],
+   "summary": [
+    "lf2b-rail-full-small-s3.json",
+    "lf2b-rail-full-small-s3.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-small-s4",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-small-s4"
+   ],
+   "summary": [
+    "lf2b-track-full-small-s4.json",
+    "lf2b-track-full-small-s4.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-small-s4",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-small-s4"
+   ],
+   "summary": [
+    "lf2b-rail-full-small-s4.json",
+    "lf2b-rail-full-small-s4.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-open-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-open-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-open-s1.json",
+    "lf2b-track-full-open-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-open-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-open-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-open-s1.json",
+    "lf2b-rail-full-open-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-open-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-track-full-open-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-open-s2.json",
+    "lf2b-track-full-open-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-open-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "lf2b-rail-full-open-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-open-s2.json",
+    "lf2b-rail-full-open-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-none-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-none-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-none-s1.json",
+    "lf2b-track-full-none-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-none-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-none-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-none-s1.json",
+    "lf2b-rail-full-none-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-none-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-none-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-none-s2.json",
+    "lf2b-track-full-none-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-none-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-none-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-none-s2.json",
+    "lf2b-rail-full-none-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-independent-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-independent-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-independent-s1.json",
+    "lf2b-track-full-independent-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-independent-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-independent-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-independent-s1.json",
+    "lf2b-rail-full-independent-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-independent-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-independent-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-independent-s2.json",
+    "lf2b-track-full-independent-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-independent-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-independent-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-independent-s2.json",
+    "lf2b-rail-full-independent-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-war-s1",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-war-s1"
+   ],
+   "summary": [
+    "lf2b-track-full-war-s1.json",
+    "lf2b-track-full-war-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-war-s1",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-war-s1"
+   ],
+   "summary": [
+    "lf2b-rail-full-war-s1.json",
+    "lf2b-rail-full-war-s1.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-track-full-war-s2",
+   "args": [
+    "--arm",
+    "track",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-track-full-war-s2"
+   ],
+   "summary": [
+    "lf2b-track-full-war-s2.json",
+    "lf2b-track-full-war-s2.lf2.json"
+   ]
+  },
+  {
+   "name": "lf2b-rail-full-war-s2",
+   "args": [
+    "--arm",
+    "rail",
+    "--lay",
+    "120",
+    "--t0",
+    "150",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "lf2b-rail-full-war-s2"
+   ],
+   "summary": [
+    "lf2b-rail-full-war-s2.json",
+    "lf2b-rail-full-war-s2.lf2.json"
+   ]
+  }
+ ]
+}
