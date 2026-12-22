@@ -10,12 +10,16 @@ import pytest
 
 from hakoniwa_core import ledger
 from hakoniwa_core.trade import abroad, swap
+from hakoniwa_core.trade import fx as fxrates
+from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.units import BASIS
 from server.economy.models import Account
 from server.game import get_game
 from server.orders.models import Order
 from server.turns.services import run_turn
 from server.web import display, reports
 from server.world import models as m
+from server.world.repository import WorldRepository
 from tests.server.test_phase1 import _login
 from tests.server.test_trade import _trading_world
 
@@ -208,6 +212,77 @@ def test_fx_page_shows_swaps_to_the_owner(client, world):
     html = client.get(f"/islands/{second.id}/fx/").content.decode()
     assert 'id="swaps"' not in html
     assert "swaps" not in client.get(f"/api/islands/{second.id}/fx").json()
+
+
+def test_fx_page_marks_swaps_repaid_in_other_currencies(client, world, monkeypatch):
+    """通貨を発行した国が休止中か持ち主のいない国なら、融通の借りと貸しの行に「ほかの外貨でも」と
+    出し、これまでに返した額を添える（FX-104）。持ち主がいるか、切り替えが切なら出さない。"""
+    own, second, third = _trading_world(client)
+    c = str(second.id)  # 圏の決済通貨。発行した国 second には持ち主がいない
+    ext = own.ext
+    ext["trade"][swap.OWED] = {c: {c: 1200}}
+    ext["trade"][swap.LENT] = {c: {str(third.id): 700}}
+    ext["trade"][swap.REPAID_OTHER_OWED] = {c: {c: 345_678}}
+    m.Island.objects.filter(pk=own.pk).update(ext=ext)
+
+    def view():
+        data = client.get(f"/api/islands/{own.id}/fx").json()["swaps"]
+        html = client.get(f"/islands/{own.id}/fx/").content.decode()
+        return data, html[html.index('id="swaps"') : html.index('id="holdings"')]
+
+    data, section = view()
+    assert data["repay_other"] is True
+    assert [r["repay_other"] for r in data["owed"] + data["lent"]] == [True, True]
+    assert data["repaid_other_owed"] > 0 and data["repaid_other_lent"] == 0
+    assert "（ほかの外貨でも返す）" in section and "（ほかの外貨でも受け取る）" in section
+    assert "帳消しにはなりません" in section and "これまでにほかの外貨で返した額" in section
+    assert "これまでにほかの外貨で返してもらった額" not in section
+
+    def unmarked():
+        data, section = view()
+        assert data["repay_other"] is False
+        assert [r["repay_other"] for r in data["owed"] + data["lent"]] == [False, False]
+        assert "（ほかの外貨でも" not in section and "帳消しにはなりません" not in section
+
+    with monkeypatch.context() as patch:
+        patch.setitem(get_game().config.raw["fx"], "swap_repay_other", False)
+        unmarked()
+    m.Island.objects.filter(pk=second.pk).update(owner=own.owner)  # 持ち主がいる
+    unmarked()
+    m.Island.objects.filter(pk=second.pk).update(inactive=True)  # 休止中なら持ち主がいても出す
+    assert view()[0]["repay_other"] is True
+
+
+def test_a_turn_repays_an_ownerless_countrys_currency_with_the_spare(client, world):
+    """サーバーのターンでも、持ち主のいない国の通貨の融通の借りを、中央銀行の余ったほかの外貨で返す
+    （FX-104。留守の印は島を読むときに付くので、DB の島に印を書かなくても効く）。"""
+    own, second, third = _trading_world(client)
+    third.owner = _login(client, "third")  # 払いに使う外貨の発行国には持ち主がいる
+    third.save(update_fields=["owner"])
+    debt, spare = 100_000, 10_000_000
+    repository = WorldRepository(m.World.objects.get())
+    state = repository.load()
+    for island in (own, second):
+        fxrates.rates(state.islands[island.id])[str(third.id)] = BASIS
+    swap._book(state, second.id, own.id, second.id, debt)
+    fxmoney.transfer(
+        state,
+        third.id,
+        (third.id, ledger.CB),
+        (own.id, ledger.CB),
+        spare,
+        "fx_exchange",
+        spare,
+    )
+    repository.save(state)
+    run_turn(force=True)
+
+    state = WorldRepository(m.World.objects.get()).load()
+    borrower, issuer = state.islands[own.id], state.islands[second.id]
+    assert swap.debt_in(borrower, second.id) == 0
+    assert fxmoney.holding(issuer, ledger.CB, third.id) >= debt
+    assert swap.issued_out(issuer) == debt  # 出回った通貨は戻らないので、枠には数え続ける
+    assert swap.repaid_other_value(borrower, as_lender=False) > 0
 
 
 def test_fx_page_swap_totals_appear_once_at_the_head(client, world):

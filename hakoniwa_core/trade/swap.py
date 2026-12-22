@@ -21,12 +21,12 @@
   （``island.ext["trade"]["swap_waived"]``: 通貨 → 借り手の島 → 額の累計）。
 - 借り手の中央銀行が手元に置く分（同じ平均の 1 ターン分）より多く Z を持ったら、発行した国から先に
   返し、残りを貸し手の国に貸した額に比例して返します。
-- Z を発行した国が留守（休止中の印 ext["inactive"] か、サーバーが持ち主のいない島に付ける印
-  ext["unattended"]。FX-100 と同じ印）なら、fx.swap_repay_other のとき、Z で払いきれない利子と元本
-  を、借り手の中央銀行が余らせているほかの外貨で払います（FX-104。帳消しにはしない）。換えるのは
-  その時の貸し手のレートで、貸し手が損をしない額（切り上げ）。発行した国にほかの外貨で返した元本は、
-  出回った Z が戻らないので、発行した国が留守のあいだは、作って貸せる枠（FX-81）を戻しません（持ち主
-  が戻れば戻す）。
+- Z を発行した国が留守（休止中か持ち主のいない国。契約の返事 FX-100 と同じ caretaker.runs で
+  見る）なら、fx.swap_repay_other のとき、Z で払いきれない利子と元本を、借り手の中央銀行が
+  余らせているほかの外貨で払います（FX-104。帳消しにはしない）。換えるのはその時の貸し手の
+  レートで、貸し手が損をしない額（切り上げ）。発行した国にほかの外貨で返した元本は、出回った Z が
+  戻らないので、発行した国が留守のあいだは、作って貸せる枠（FX-81）を戻しません（持ち主が戻れば
+  戻す）。
 
 持ち方: 借りた側は ``island.ext["trade"]["swap_owed"]``（通貨 → 貸し手の島 → 額）、貸した側は
 ``island.ext["trade"]["swap_lent"]``（通貨 → 借り手の島 → 額）。発行した国が作って貸した分は、
@@ -46,7 +46,7 @@ from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.economy import debt
 from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.trade import KEY as KEY_TRADE
-from hakoniwa_core.trade import balance, blocs, island_state
+from hakoniwa_core.trade import balance, blocs, caretaker, island_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS, part, to_basis
@@ -73,7 +73,6 @@ CLAIMS_CUT = (
 RELIEF_LAPSED = "swap_relief_lapsed"  # FX-92: 通貨 → 貸し手 → 返し終えていて消せなかった額の累計
 KIND = "fx_swap"  # 貸し借りと返済の仕訳の種類（金融収支）
 INTEREST = "swap_interest"  # 利子の仕訳の種類（所得収支）
-UNATTENDED = "unattended"  # 島の ext: 持ち主のいない島の印（サーバーが付ける。FX-100 と同じ印）
 # FX-104: island.ext["trade"]: 通貨 → 相手の島 → ほかの外貨で払った・受け取った額（その通貨の
 # 額。利子と元本）の累計（借り手の側と貸し手の側）
 REPAID_OTHER_OWED = "swap_repaid_other_owed"
@@ -136,14 +135,21 @@ def issued(issuer: IslandState) -> int:
 def issued_out(issuer: IslandState) -> int:
     """FX-104: 発行した国が作って貸した元本のうち、ほかの外貨で返された額の累計（出回った通貨は
     戻っていないので、留守のあいだは作って貸せる枠に数える。留守でなければ 0）。"""
-    if not absent(issuer):
+    if not caretaker.runs(issuer):
         return 0
     return int(issuer.ext.get(KEY_TRADE, {}).get(ISSUED_OUT, 0))
 
 
-def absent(island: IslandState) -> bool:
-    """FX-104: 島が留守か（休止中の印 PL-56 か、持ち主のいない島の印 FX-100）。"""
-    return blocs.is_inactive(island) or bool(island.ext.get(UNATTENDED))
+def repays_other(world: WorldState, config: GameConfig, currency: int) -> bool:
+    """FX-104: 通貨 currency の借りを、ほかの外貨でも返すか（切り替えが入で、発行した国が留守。
+    画面も同じ見方で出す）。"""
+    issuer = world.islands.get(currency)
+    return (
+        bool(config.get("fx.swap_repay_other"))
+        and issuer is not None
+        and issuer.has_economy
+        and caretaker.runs(issuer)
+    )
 
 
 def repaid_other_value(island: IslandState, as_lender: bool) -> int:
@@ -559,7 +565,7 @@ def _forget_issued_out(world: WorldState) -> None:
     for i in sorted(world.islands):
         island = world.islands[i]
         state = island.ext.get(KEY_TRADE)
-        if state and ISSUED_OUT in state and not absent(island):
+        if state and ISSUED_OUT in state and not caretaker.runs(island):
             del state[ISSUED_OUT]
 
 
@@ -686,13 +692,7 @@ class OtherCurrencies:
     @classmethod
     def start(cls, world: WorldState, config: GameConfig) -> OtherCurrencies | None:
         """処理を始める時点の余りを写す。切り替えが切か、留守の国がなければ None。"""
-        if not config.get("fx.swap_repay_other"):
-            return None
-        absent_ids = {
-            i
-            for i in sorted(world.islands)
-            if world.islands[i].has_economy and absent(world.islands[i])
-        }
+        absent_ids = {i for i in sorted(world.islands) if repays_other(world, config, i)}
         if not absent_ids:
             return None
         from hakoniwa_core.economy import export_plan  # export_plan は swap を読むので、ここで読む
@@ -941,7 +941,8 @@ def reconcile(world: WorldState) -> list[str]:
 
 def view(world: WorldState, island: IslandState, config: GameConfig) -> dict[str, Any]:
     """画面向け: 借りている相手と貸している相手ごとの額（その通貨と、自国通貨に直した額）と金利、
-    まだ借りられる額。決済通貨を発行した国には、まだ新しく作って貸せる額も。"""
+    ほかの外貨でも返す借りか（FX-104）、まだ借りられる額。決済通貨を発行した国には、まだ新しく
+    作って貸せる額も。ほかの外貨で払った・受け取った利子と元本の累計（自国通貨に直す）も。"""
 
     def rows(table: dict[str, dict[str, int]], field: str) -> list[dict[str, Any]]:
         out = []
@@ -955,6 +956,7 @@ def view(world: WorldState, island: IslandState, config: GameConfig) -> dict[str
                         "amount": amount,
                         "own": fxrates.to_own(island, currency, amount),
                         "rate": rate(world, config, currency),
+                        "repay_other": repays_other(world, config, currency),
                     }
                 )
         return out
@@ -967,4 +969,6 @@ def view(world: WorldState, island: IslandState, config: GameConfig) -> dict[str
         "borrowed": debt_value(island),
         "issuer_room": issuer_room(world, island, config) if issuer else None,
         "issued": issued(island),
+        "repaid_other_owed": repaid_other_value(island, as_lender=False),
+        "repaid_other_lent": repaid_other_value(island, as_lender=True),
     }

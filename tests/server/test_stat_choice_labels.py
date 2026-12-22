@@ -37,6 +37,8 @@ def test_the_statistics_picker_shows_no_internal_name(client, world):
     [
         ("fx.swap.relieved_lent", "融通の貸しを借りの再編で帳消しにした額の累計", "money"),
         ("fx.swap.relieved_owed", "融通の借りが借りの再編で帳消しになった額の累計", "money"),
+        ("fx.swap.repaid_other_lent", "融通の貸しをほかの外貨で返してもらった額の累計", "money"),
+        ("fx.swap.repaid_other_owed", "融通の借りをほかの外貨で返した額の累計", "money"),
         ("infra.auto_queued", "役所が公共事業費の残りで並べたインフラの工事", " マス"),
         ("labor.term_ended", "有期の契約を更新せずに辞めてもらった人（1ターン）", "人"),
         (
