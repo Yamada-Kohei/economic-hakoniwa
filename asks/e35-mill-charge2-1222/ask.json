@@ -1,0 +1,225 @@
+{
+ "name": "e35-mill-charge2-1222",
+ "commit": "40a494c995f11f137a823e269a6b3d95eb9672e6",
+ "pool": "any",
+ "files": [
+  "yard_why.py",
+  "e35_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [
+  "e35.diff",
+  "yard_entry.diff",
+  "mill_charge.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35n-mix-full-plan-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-plan-s1"
+   ],
+   "summary": [
+    "e35n-mix-full-plan-s1.json",
+    "e35n-mix-full-plan-s1.e35e.json",
+    "e35n-mix-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mix-full-plan-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-plan-s2"
+   ],
+   "summary": [
+    "e35n-mix-full-plan-s2.json",
+    "e35n-mix-full-plan-s2.e35e.json",
+    "e35n-mix-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mix-full-plan-s3",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-plan-s3"
+   ],
+   "summary": [
+    "e35n-mix-full-plan-s3.json",
+    "e35n-mix-full-plan-s3.e35e.json",
+    "e35n-mix-full-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mix-full-plan-s4",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-plan-s4"
+   ],
+   "summary": [
+    "e35n-mix-full-plan-s4.json",
+    "e35n-mix-full-plan-s4.e35e.json",
+    "e35n-mix-full-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mix-full-open-s1",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-open-s1"
+   ],
+   "summary": [
+    "e35n-mix-full-open-s1.json",
+    "e35n-mix-full-open-s1.e35e.json",
+    "e35n-mix-full-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mix-full-open-s2",
+   "args": [
+    "--world",
+    "std",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mix-full-open-s2"
+   ],
+   "summary": [
+    "e35n-mix-full-open-s2.json",
+    "e35n-mix-full-open-s2.e35e.json",
+    "e35n-mix-full-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mixelec-full-plan-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mixelec-full-plan-s1"
+   ],
+   "summary": [
+    "e35n-mixelec-full-plan-s1.json",
+    "e35n-mixelec-full-plan-s1.e35e.json",
+    "e35n-mixelec-full-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mixelec-full-plan-s2",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mixelec-full-plan-s2"
+   ],
+   "summary": [
+    "e35n-mixelec-full-plan-s2.json",
+    "e35n-mixelec-full-plan-s2.e35e.json",
+    "e35n-mixelec-full-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35n-mixelec-full-open-s1",
+   "args": [
+    "--world",
+    "elec",
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35n-mixelec-full-open-s1"
+   ],
+   "summary": [
+    "e35n-mixelec-full-open-s1.json",
+    "e35n-mixelec-full-open-s1.e35e.json",
+    "e35n-mixelec-full-open-s1.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
