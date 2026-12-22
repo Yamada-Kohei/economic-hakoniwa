@@ -23826,6 +23826,10 @@ msgstr "Electricity prices are determined by the market for each Power Grid. You
 msgid "電炉は鉄くずと電力で鋼鉄を作ります。作る鋼鉄の量あたりでは、高炉の製鉄所より働き手と建てる資材が少なく、電力を多く使います。1つの大きさは小さめです。民営の電炉は、島で続けて集められる鉄くずに、ほかの使い手の分を引いても十分な空きがあるときだけ建ちます。"
 msgstr "Electric Arc Furnaces make steel from iron scrap and electricity. For the same amount of steel, they need fewer workers and less construction material than a blast-furnace Steel Mill, and use more electricity. Each one is smaller. Private Electric Arc Furnaces are built only when the iron scrap the island can keep collecting still has enough room after the needs of other users."
 
+#: server/templates/web/help.html
+msgid "製鉄所も、鉄くずのほうが安くつくときは、作る鋼鉄の %(share)s%% までを鉄くずから作ります。その分の鉄鉱石と石炭と働き手が減ります。鉄くずが手に入らないときは、いつもの原料だけで作ります。"
+msgstr "Steel Mills also make up to %(share)s%% of their steel from iron scrap when scrap is the cheaper way. They then need less iron ore, less coal, and fewer workers for that part. When there is no scrap to buy, they use only their usual inputs."
+
 #: server/templates/web/help.html:3339
 msgid "需要・資材・電力・売れ残りを見ながら使う必要があります。"
 msgstr "They must be used while watching demand, materials, electric power, and unsold stock."

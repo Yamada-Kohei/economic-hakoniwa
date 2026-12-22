@@ -231,22 +231,28 @@ def collected(defs: Defs, good: str) -> bool:
 
 def in_use(island: IslandState, defs: Defs, good: str) -> int:
     """島の施設（建ち終わり、止まっていない）がくず good を全力で使う量（規模の分。1000 分の
-    1）。"""
-    return sum(
-        fac.recipe_of(defs, f)["inputs"].get(good, 0)
-        for f in island.facilities
-        if f.built and not is_stopped(f)
-    )
+    1）。くずを混ぜるだけの施設（製鉄所）は、くずがなくても鉄鉱石で動くので、今使っている分だけ。"""
+    total = 0
+    for f in island.facilities:
+        if not f.built or is_stopped(f):
+            continue
+        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
+        if qty and fac.is_charge(defs, f.kind, good):
+            qty = fac.scale(qty, f.operating_rate)
+        total += qty
+    return total
 
 
 def needed(island: IslandState, defs: Defs, good: str) -> int:
     """くず good が足りれば島の使い手（建ち終わり、止まっていない施設）が使う量（1 ターン。1000 分の
     1）: くずの品切れ（input）か高さ（input_price）で動けなかった施設は、設備の傷みを除いた全力で、
     ほかの施設は動いた割合で数える（鋼鉄が売れ残って作る量を下げた電炉の分まで、業者を増やさない。
-    使い残しの力 FM-91 と同じわけの分け方）。"""
+    使い残しの力 FM-91 と同じわけの分け方）。くずを混ぜる製鉄所は、今は混ぜていなくても、上限まで
+    混ぜる量で数える。"""
     total = 0
     for f in island.facilities:
-        qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
+        user = fac.with_charge(f, FULL) if fac.is_charge(defs, f.kind, good) else f
+        qty = fac.recipe_of(defs, user)["inputs"].get(good, 0)
         if not qty or not f.built or is_stopped(f):
             continue
         head, tail = stops.split(f.status)
@@ -280,6 +286,41 @@ def entry_room(island: IslandState, defs: Defs, config: GameConfig, kind: str, r
         if sustained(island, config, good) - in_use(island, defs, good) < qty * gap:
             return False
     return True
+
+
+def obtainable(island: IslandState, defs: Defs, config: GameConfig, good: str) -> bool:
+    """くず good を混ぜる施設（製鉄所）が買い注文を出すか: 島で直近に売りに出ているか、民営の回収
+    業者がこれから建てられるだけのくずが出ている（``entry_room``）とき。注文がなければ、電炉のない島
+    ではくずの値段が動かず、業者がいつまでも建たない。どちらでもない島（くずの出ない若い島・民間が
+    建てられない島）では、買えない注文を出し続けない。"""
+    from hakoniwa_core.modules.firms import private_allowed
+
+    if any(island.economy.finance.get("supply", {}).get(good, ())):
+        return True
+    return any(
+        good in spec["outputs"]
+        and private_allowed(defs, island, kind)
+        and entry_room(island, defs, config, kind, name)
+        for kind, fdef in sorted(defs.facilities.items())
+        if fdef.get("urban_mine")
+        for name, spec in sorted(fdef["recipes"].items())
+    )
+
+
+def refresh_charges(island: IslandState, defs: Defs, config: GameConfig) -> None:
+    """雇用の段の初め: くずを混ぜられる施設（製鉄所）が、このターンに混ぜる量と、次の市場で買うかを
+    決める（facilities.refresh_charge）。"""
+    if not island.has_economy:
+        return
+    orders: dict[str, bool] = {}
+    for f in island.facilities:
+        charge = fac.charge_of(defs, f.kind)
+        if charge is None:
+            continue
+        good = charge["good"]
+        if good not in orders:
+            orders[good] = obtainable(island, defs, config, good)
+        fac.refresh_charge(defs, f, orders[good])
 
 
 def close_turn(island: IslandState, config: GameConfig) -> None:

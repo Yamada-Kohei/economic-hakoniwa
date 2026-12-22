@@ -979,7 +979,9 @@ class EntryExit(IslandStage):
         room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
         finance = island.economy.finance
         demand = finance.get("demand", {})
-        now = fac.recipe_of(defs, f)["inputs"]
+        # 今の原料は、鉄くずを混ぜない作り方で見る（製鉄所。混ぜて減った分の鉄鉱石を、替える先の
+        # 作り方で新しく要る分と取り違えない。FM-88）
+        now = fac.recipe_of(defs, fac.unmixed(defs, f))["inputs"]
         # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3。小さく建てた施設はその
         # 大きさの分。FM-85）
         size = fac.units(f)

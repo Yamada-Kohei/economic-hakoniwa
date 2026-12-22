@@ -16,23 +16,29 @@ import dataclasses
 import pytest
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import stock, stops
+from hakoniwa_core import ledger, stock, stops
 from hakoniwa_core.autoplan import _feasible, _producers, _users
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR, world_calendar
 from hakoniwa_core.defs import load_defs
 from hakoniwa_core.defs.kinds import AUTOMATED, ELECTRONICS, is_recycled
-from hakoniwa_core.economy import equipment, needs, recycling, trucks
+from hakoniwa_core.economy import equipment, facility_entity, needs, recycling, trucks
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.economy.prices import add_missing_prices, initial_prices
+from hakoniwa_core.economy.prices import (
+    add_missing_prices,
+    charge_limit,
+    initial_prices,
+    variable_profit,
+)
 from hakoniwa_core.economy.start import init_facility
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.game import Game
 from hakoniwa_core.modules import build_registry, construction
 from hakoniwa_core.modules.employment import Employment
 from hakoniwa_core.modules.infrastructure import machines
+from hakoniwa_core.modules.market import Market, gross_cost
 from hakoniwa_core.modules.production import Production
-from hakoniwa_core.state import OWNER_PRIVATE, Facility
+from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import ship_exit, ships
 from hakoniwa_core.turn import Engine
@@ -44,9 +50,10 @@ from tests.core.test_trade import run as run_world
 IRON = "iron_scrap"
 
 
-def _game(on: bool) -> Game:
+def _game(on: bool, mill_charge: bool = True) -> Game:
     config = load_config(default_config_path())
     config.raw["recycling"]["enabled"] = on
+    config.raw["recycling"]["mill_charge"] = mill_charge
     defs = load_defs(config)
     registry = build_registry(defs)
     return Game(config, defs, registry, Engine(defs, config, registry), world_calendar(config))
@@ -868,3 +875,244 @@ def test_the_standard_plan_counts_a_furnace_by_what_it_made(recycle):
     mill.operating_rate = fac.FULL // 4
     mill.status = stops.TARGET
     assert _underused(island, defs, config, "steel_mill", "default")
+
+
+# --- 製鉄所の転炉に混ぜる鉄くず（定義の charge、切り替え recycling.mill_charge） ---
+
+
+def _mill(game, island, **kw):
+    mill = _add(game, island, "steel_mill", 8, 6, **kw)
+    mill.economy["target"] = fac.FULL
+    return mill
+
+
+def _scrap_in(game, mill, share):
+    """上限まで混ぜるのに要る鉄くずの share / 1000 倍を手元に置き、混ぜる割合を決め直す。"""
+    whole = fac.recipe_of(game.defs, fac.with_charge(mill, fac.FULL))["inputs"][IRON]
+    mill.stock.pop(IRON, None)
+    if share:
+        stock.add(mill.stock, IRON, whole * share // fac.FULL, 0, game.defs.goods)
+    fac.refresh_charge(game.defs, mill, order=True)
+    return whole
+
+
+def test_mills_mix_scrap_only_when_both_switches_are_on(recycle, off):
+    """混ぜる鉄くずの定義は、recycling.enabled と recycling.mill_charge がどちらも入のときだけ残る。
+    作り方そのものは変わらない。"""
+    alone = _game(True, mill_charge=False)
+    assert fac.charge_of(recycle.defs, "steel_mill")["good"] == IRON
+    for game in (off, alone):
+        assert fac.charge_of(game.defs, "steel_mill") is None
+        assert (
+            game.defs.facilities["steel_mill"]["recipes"]
+            == (recycle.defs.facilities["steel_mill"]["recipes"])
+        )
+    assert {k for k, d in recycle.defs.facilities.items() if "charge" in d} == {"steel_mill"}
+    # 混ぜていた世界を、mill_charge を切にして読み直しても、ふだんの作り方に戻る
+    mill = _mill(recycle, _island(recycle))
+    _scrap_in(recycle, mill, fac.FULL)
+    assert fac.recipe_of(recycle.defs, mill)["inputs"][IRON] > 0
+    plain = alone.defs.facilities["steel_mill"]["recipes"]["default"]["inputs"]
+    assert fac.recipe_of(alone.defs, mill)["inputs"] == plain
+    assert fac.workers_of(alone.defs, mill) == fac.workers_of(alone.defs, fac.with_charge(mill, 0))
+
+
+def test_a_mill_makes_a_fifth_of_its_steel_from_scrap(recycle):
+    """手元に鉄くずがある分だけ、作る鋼鉄の 2 割までを鉄くずから作る。産出と電気は変わらず、その分の
+    鉄鉱石・石炭と、鉄を作る段の人手（半分）が減る。鋼 1 にくず 1.1 は電炉と同じ。"""
+    island = _island(recycle)
+    defs = recycle.defs
+    mill = _mill(recycle, island)
+    plain = defs.facilities["steel_mill"]["recipes"]["default"]
+    crew = fac.workers_of(defs, mill)
+    assert fac.recipe_of(defs, mill)["inputs"] == plain["inputs"]
+    whole = _scrap_in(recycle, mill, fac.FULL)
+    mixed = fac.recipe_of(defs, mill)
+    assert mixed["outputs"] == plain["outputs"]
+    assert mixed["inputs"]["electricity"] == plain["inputs"]["electricity"]
+    for good in ("iron_ore", "coal"):
+        assert mixed["inputs"][good] == plain["inputs"][good] * 8 // 10
+    assert whole == plain["outputs"]["steel"] * 2 // 10 * 11 // 10 == mixed["inputs"][IRON]
+    furnace = defs.facilities["electric_furnace"]["recipes"]["default"]
+    assert furnace["inputs"][IRON] * 10 == furnace["outputs"]["steel"] * 11
+    engineers = defs.facilities["steel_mill"]["staff"][fac.ENGINEER]  # 技術者は減らない
+    assert fac.workers_of(defs, mill) == pytest.approx(engineers + (crew - engineers) * 0.9, abs=1)
+    _scrap_in(recycle, mill, fac.FULL // 2)  # 半分しか買えなければ、半分だけ混ぜる
+    half = fac.recipe_of(defs, mill)
+    assert half["inputs"]["iron_ore"] == plain["inputs"]["iron_ore"] * 9 // 10
+    assert half["inputs"][IRON] == pytest.approx(whole / 2, abs=1)
+    _scrap_in(recycle, mill, 0)
+    assert fac.recipe_of(defs, mill)["inputs"] == plain["inputs"]
+
+
+def test_a_mill_never_stops_for_want_of_scrap(recycle):
+    """鉄くずは手元になくても動く消耗品と同じ: 端数で足りなくても操業を縛らず、注文する鉄鉱石と
+    石炭も、混ぜる見込みの分を先に減らさない（くずが買えなかったターンに鉄鉱石まで足りなくならない
+    ように）。"""
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    power = config.get("power.good")
+    mill = _mill(recycle, island)
+    plain = defs.facilities["steel_mill"]["recipes"]["default"]["inputs"]
+    for good in ("iron_ore", "coal"):
+        stock.add(mill.stock, good, plain[good], 0, defs.goods)
+    for target in (333, 667, 901, fac.FULL):
+        mill.economy["target"] = target
+        for share in (1, 334, 777, fac.FULL):
+            _scrap_in(recycle, mill, share)
+            ratio, short = fac.input_ratio(defs, mill, power)
+            assert (ratio, short) == (fac.FULL, None), (target, share)
+    mill.economy["target"] = fac.FULL
+    _scrap_in(recycle, mill, 0)
+    ordered = fac.recipe_of(defs, mill, fuelled=False)["inputs"]
+    assert {g: ordered[g] for g in ("iron_ore", "coal")} == {
+        g: plain[g] for g in ("iron_ore", "coal")
+    }
+    assert ordered[IRON] > 0
+
+
+def test_a_mill_pays_for_scrap_only_what_it_saves(recycle):
+    """混ぜる鉄くずに払うのは、混ぜても混ぜなくても変動費の利益が同じになる値段まで。鉄鉱石と石炭が
+    高いほど高く、国庫直轄の製鉄所も同じ（ふつうの原料は、国庫直轄なら採算を割っても買う）。"""
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    ctx = _ctx_of(recycle, island)
+    mill = _mill(recycle, island)
+    wage, prices = mill.economy["wage"], dict(island.economy.prices)
+
+    def limit(table):
+        return charge_limit(defs, config, mill, IRON, table, wage, 0)
+
+    most = limit(prices)
+    assert most > 0
+
+    def profit(share, scrap):
+        g = fac.with_charge(mill, share)
+        return variable_profit(defs, config, g, {**prices, IRON: scrap}, wage, 0)
+
+    assert profit(fac.FULL, most) == pytest.approx(profit(0, most), abs=2)
+    assert profit(fac.FULL, most * 9 // 10) > profit(0, most)
+    assert profit(fac.FULL, most * 11 // 10) < profit(0, most)
+    assert limit({**prices, "iron_ore": prices["iron_ore"] * 2}) > most
+    assert limit({**prices, IRON: prices[IRON] * 3}) == pytest.approx(most, abs=2)
+    dear = {**prices, IRON: most * 2}
+    fac.refresh_charge(defs, mill, order=True)
+    assert Market._bid(ctx, mill, IRON, dear, 0, False)[0] == pytest.approx(most, abs=2)
+
+
+def test_a_mill_gives_up_scrap_first_when_short_of_money(recycle):
+    """お金が足りなければ、混ぜる鉄くずを先にあきらめて鉄鉱石と石炭を買う（どの原料も同じ割合で
+    減らすと、くずのせいで鉄鉱石が足りず、作る鋼鉄が減る）。"""
+    island = _island(recycle)
+    mill = _mill(recycle, island, owner=OWNER_PRIVATE, accounting=ACCOUNTING_SELF)
+    entity = facility_entity(mill.id)
+    bank = ledger.bank_of(island, entity)
+    fac.refresh_charge(recycle.defs, mill, order=True)
+    assert ledger.money(island, entity) == 0
+
+    def buys():
+        """買い注文（財 → 量）と、その代金の合計。取り置いたお金は戻す。"""
+        books = {}
+        Market()._facility_orders(island, _ctx_of(recycle, island), books, {})
+        island.scratch.pop("committed", None)
+        orders = {g: o for g, b in books.items() for o, party in b.buys if party.facility is mill}
+        cost = sum(gross_cost(o.limit, o.quantity, 0, 0) for o in orders.values())
+        return {g: o.quantity for g, o in orders.items()}, cost
+
+    ledger.create(island, entity, ledger.DEPOSIT, bank, 10**9, "test")
+    everything, cost = buys()
+    assert set(everything) == {IRON, "iron_ore", "coal"}
+    ledger.cancel(island, entity, ledger.DEPOSIT, bank, 10**9 - cost + 1, "test")  # 1 だけ足りない
+    assert buys()[0] == {g: q for g, q in everything.items() if g != IRON}
+
+
+def test_a_mill_orders_scrap_where_yards_can_come(recycle):
+    """製鉄所が鉄くずの注文を出すのは、島で直近に売りに出ているか、民営の回収業者がこれから建てられる
+    だけのくずが出ている島だけ。注文がなければ、電炉のない島ではくずの値段が動かず、業者がいつまでも
+    建たない。くずの出ない若い島と、民間が建てられない計画経済の島では、買えない注文を出し続けない。"""
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    mill = _mill(recycle, island)
+    out = defs.facilities["scrap_yard"]["recipes"]["default"]["outputs"][IRON]
+
+    def orders():
+        recycling.refresh_charges(island, defs, config)
+        return bool(fac.recipe_of(defs, mill, fuelled=False)["inputs"].get(IRON))
+
+    island.regime["economy"] = "market"
+    assert not orders()  # くずが出ていない
+    _flow(island, config, out)
+    assert orders()
+    island.regime["economy"] = "planned"
+    assert not orders()  # 民間の回収業者が建てられない
+    island.economy.finance["supply"] = {IRON: [0, 0, 500]}
+    assert orders()  # 売りに出ていれば買う
+    mill.built = False
+    assert not orders()
+
+
+def test_yards_count_the_scrap_a_mill_could_mix(recycle):
+    """回収業者の参入は、製鉄所が上限まで混ぜる量 × 動いた割合を使い手の要る量に足す（今は混ぜて
+    いなくても）。電炉の参入の空きは、製鉄所が今混ぜている分だけを引く（くずが無くても鉄鉱石で
+    動くので）。"""
+    island = _island(recycle)
+    defs = recycle.defs
+    mill = _mill(recycle, island)
+    whole = fac.recipe_of(defs, fac.with_charge(mill, fac.FULL))["inputs"][IRON]
+    mill.operating_rate, mill.status = fac.FULL // 2, stops.TARGET
+    assert recycling.needed(island, defs, IRON) == whole // 2
+    assert recycling.in_use(island, defs, IRON) == 0
+    _scrap_in(recycle, mill, fac.FULL)
+    assert recycling.needed(island, defs, IRON) == whole // 2
+    assert recycling.in_use(island, defs, IRON) == whole // 2
+    mill.economy["closing"] = 1
+    assert recycling.needed(island, defs, IRON) == recycling.in_use(island, defs, IRON) == 0
+
+
+def test_the_standard_plan_counts_a_mixing_mill_as_an_ordinary_mill(recycle):
+    """標準の計画は、鉄くずを混ぜている製鉄所を、混ぜない作り方で数える（鉄鉱石と石炭のある島）。
+    回収業者を建てないので鉄くずを島で作れる物に入れず、混ぜた作り方のままで見ると、原料の手に
+    入らない施設と取り違えて作る鋼鉄を 0 と数え、製鉄所を余計に建てる。鉄鉱石のない島の製鉄所は、
+    混ぜていても作り手に数えない（鉄くずだけでは動かない）。"""
+    from hakoniwa_core.autoplan import _flows
+
+    island = _island(recycle)
+    defs, config = recycle.defs, recycle.config
+    island.resources = sorted({*island.resources, "iron_ore", "coal"})
+    mill = _mill(recycle, island)
+    plain = _flows(island, defs, config)
+    steel = defs.facilities["steel_mill"]["recipes"]["default"]["outputs"]["steel"]
+    assert plain[0]["steel"] == steel
+    _scrap_in(recycle, mill, fac.FULL)
+    assert fac.recipe_of(defs, mill)["inputs"][IRON] > 0
+    assert _flows(island, defs, config) == plain
+    island.resources = [r for r in island.resources if r != "iron_ore"]
+    assert _flows(island, defs, config)[0]["steel"] == 0
+
+
+def test_a_mixing_mill_can_still_turn_to_automation(recycle):
+    """民営の製鉄所の作り方の見直しは、今の原料を、鉄くずを混ぜない作り方で見る。混ぜて減った分の
+    鉄鉱石と石炭を、替える先の作り方で新しく要る分と取り違えると、鉄鉱石に余りのない島で、鉄くずを
+    混ぜている製鉄所だけが自動化できなくなる。"""
+    from hakoniwa_core.modules.firms import EntryExit
+
+    island = _island(recycle)
+    defs = recycle.defs
+    mill = _mill(recycle, island, owner=OWNER_PRIVATE)
+    recipe = defs.facilities["steel_mill"]["recipes"][AUTOMATED]
+    even = {g: [q] for g, q in recipe["inputs"].items() if g != ELECTRONICS}  # 売り買いがつり合う
+    island.economy.finance["demand"] = {**even, "steel": [recipe["outputs"]["steel"]]}
+    island.economy.finance["supply"] = {**even, ELECTRONICS: [recipe["inputs"][ELECTRONICS] * 2]}
+    ctx = _ctx_of(recycle, island)
+    args = (dict(island.economy.prices), set(recipe["inputs"]), 0, set(), set(), {})
+    plain = EntryExit._recipe_profits(island, ctx, mill, *args)
+    assert set(plain) == {"default", AUTOMATED}
+    _scrap_in(recycle, mill, fac.FULL)
+    assert fac.recipe_of(defs, mill)["inputs"]["iron_ore"] < recipe["inputs"]["iron_ore"]
+    assert EntryExit._recipe_profits(island, ctx, mill, *args) == plain
+    fac.switch_recipe(defs, mill, AUTOMATED, 0)  # 自動化の作り方でも、同じ割合まで混ぜる
+    _scrap_in(recycle, mill, fac.FULL)
+    mixed = fac.recipe_of(defs, mill)
+    assert mixed["inputs"]["iron_ore"] == recipe["inputs"]["iron_ore"] * 8 // 10
+    assert mixed["inputs"][ELECTRONICS] == recipe["inputs"][ELECTRONICS]
+    assert mixed["outputs"] == recipe["outputs"]

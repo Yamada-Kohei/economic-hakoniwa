@@ -13,6 +13,7 @@ from typing import Any
 from django.utils.translation import gettext
 
 from hakoniwa_core.defs.kinds import AUTOMATES
+from hakoniwa_core.units import from_milli
 from server.game import get_game
 from server.web import display
 
@@ -123,6 +124,10 @@ def chain_data() -> dict[str, Any]:
                 "staff": dict(f.get("staff") or {}),
                 "turns": construction.get("turns"),
                 "mat": _amounts(construction.get("materials", {})),
+                # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 財と、産出のうちその物から作れる割合
+                "mix": [f["charge"]["good"], from_milli(f["charge"]["share"])]
+                if f.get("charge")
+                else None,
                 "r": recipes,
             }
         )

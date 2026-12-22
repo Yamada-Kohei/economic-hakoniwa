@@ -184,6 +184,19 @@ steel_mill:
     default:
       inputs: {iron_ore: 10, coal: 5, electricity: 5}
       outputs: {steel: 5}
+  # 転炉に混ぜる鉄くず（設計書 5 FM-88）。溶けた銑鉄の余った熱で溶かすので、電気は増えない。くずから作る
+  # 分だけ、鉄鉱石と石炭（コークス）と、鉄を作る段の人手が要らない。鋼 1 にくず 1.1 と、鉄鉱石から作る分の
+  # 半分の人手（1 トンに電炉と同じ）は電炉と同じ数。混ぜる割合の上限 2 割は、世界の平均の約 1 割（worldsteel
+  # 2018 年: 高炉と転炉の鋼 1 トンに再生の鋼 120kg）と、転炉に入れられる上限の約 3 割（同じ資料）の間（仮）。
+  # 日本では 2023 年の鉄くずの消費 3,702 万トンのうち、転炉が 873 万トン（23.6%）・電炉が 2,310 万トン
+  # （62.4%）を使った（経済産業省の資料）
+  charge:
+    requires_setting: recycling.mill_charge
+    good: iron_scrap
+    share: 0.2
+    per: 1.1
+    replaces: [iron_ore, coal]
+    labor: 0.5
   sprite: steel_mill
 
 # 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。

@@ -974,7 +974,9 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
     for f in island.facilities:
         if fac.is_housing(config, f):
             continue
-        recipe = fac.recipe_of(defs, f)
+        # 製鉄所に混ぜる鉄くずは当てにせず、混ぜない作り方で数える（標準の計画は回収業者を建てない
+        # ので、鉄くずは島で作れる物に入らず、混ぜた製鉄所を原料のない施設と取り違える。FM-88）
+        recipe = fac.recipe_of(defs, fac.unmixed(defs, f))
         stuck = f.built and _waits_for_input(config, f, power)
         imports = frozenset() if power in recipe["outputs"] else traded
         if not is_recycled(recipe):  # くずで作る施設は、下の前のターンに動いた割合で見る（FM-88）

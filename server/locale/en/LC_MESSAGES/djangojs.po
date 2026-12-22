@@ -416,6 +416,10 @@ msgstr "Unemployment benefit (% of the average wage)"
 msgid "始める"
 msgstr "Start"
 
+#: server/static/js/help-chain.js:209
+msgid "安いときは、作る量の %(share)s までを混ぜて作る"
+msgstr "Mixes this in for up to %(share)s of its output when that is cheaper"
+
 #: server/static/js/island/orders.js:266
 msgid "実行"
 msgstr "Done"

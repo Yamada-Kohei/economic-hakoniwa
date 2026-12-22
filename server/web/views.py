@@ -15,6 +15,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
+from hakoniwa_core.units import from_milli
 from server.accounts import keys
 from server.country import png as flag_png
 from server.country import services as country_services
@@ -1009,7 +1010,7 @@ def _stocks_help(config) -> dict | None:
     }
 
 
-def _recycling_help(config) -> dict | None:
+def _recycling_help(defs, config) -> dict | None:
     """手引きの「鉄くずと都市鉱山」に出す数（設計書 5 の FM-88）。
 
     切の世界は None で、節を出さない。
@@ -1020,7 +1021,9 @@ def _recycling_help(config) -> dict | None:
     def percent(value: float) -> str:
         return f"{value * 100:g}"
 
+    charge = fac.charge_of(defs, "steel_mill")  # 製鉄所の混ぜる鉄くず（切なら None）
     return {
+        "mill_share": percent(from_milli(charge["share"])) if charge else "",
         "reach": percent(config.get("recycling.reach")),
         "loss": percent(config.get("recycling.loss")),
         "entry_share": percent(config.get("recycling.entry_share")),
@@ -1082,7 +1085,7 @@ def _help_context() -> dict:
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
         # 鉄くずと都市鉱山（FM-88。入の世界だけ節を出す）
-        "recycling_help": _recycling_help(game.config),
+        "recycling_help": _recycling_help(defs, game.config),
         # 国債の債務不履行の罰
         "default_premium": f"{game.config.get('bonds.default_premium') * 100:g}",
         "default_decay": game.config.get("bonds.default_decay_turns"),

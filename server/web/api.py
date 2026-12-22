@@ -230,6 +230,16 @@ def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
 
 
+def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "good": charge["good"],
+        "share": from_milli(charge["share"]),
+        "per": from_milli(charge["per"]),
+        "replaces": list(charge["replaces"]),
+        "labor": charge["labor"],
+    }
+
+
 def _plain(value: Any) -> Any:
     """書き換えられない定義データ（Defs）を、JSON にできる dict と list に直す。"""
     if isinstance(value, Mapping):
@@ -304,6 +314,9 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
             "labor": construction.get("labor", 0),
             "materials": _shown_amounts(construction.get("materials", {})),
         },
+        # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 産出のうち混ぜる物から作れる割合の上限、
+        # 産出 1 に要る量、その分だけ減る原料、その分の人手（ふだんの作り方の分に比べた割合）
+        **({"charge": _charge(f["charge"])} if f.get("charge") else {}),
         "recipes": {
             rid: {
                 "name": d.recipe_name(fid, rid, display.defs_lang(d)),

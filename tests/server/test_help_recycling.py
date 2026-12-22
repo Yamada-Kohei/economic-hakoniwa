@@ -8,6 +8,8 @@ from __future__ import annotations
 import pytest
 from django.test.utils import override_settings
 
+from hakoniwa_core.facilities import charge_of
+from hakoniwa_core.units import from_milli
 from server.game import get_game
 
 pytestmark = pytest.mark.django_db
@@ -47,6 +49,31 @@ def test_the_section_reads_the_numbers_from_the_settings(client, world, switched
     assert f"年 {config.get('recycling.loss') * 100:g}% ずつ" in page
     assert f"全力の {config.get('recycling.entry_share') * 100:g}% より多く" in page
     assert f"直近 {config.get('recycling.flow_turns')} ターン" in page
+    share = from_milli(charge_of(get_game().defs, "steel_mill")["share"])
+    assert f"作る鋼鉄の {share * 100:g}% までを鉄くずから作ります" in page
+
+
+def test_the_mill_line_goes_away_with_its_switch(client, world, monkeypatch):
+    """製鉄所が鉄くずを混ぜる切り替え（recycling.mill_charge）が切の世界では、製鉄所の行だけ出さない。"""
+    monkeypatch.setattr("server.web.views.fac.charge_of", lambda defs, kind: None)
+    page = client.get("/help/").content.decode()
+    assert 'id="recycling"' in page
+    assert "製鉄所も、鉄くずのほうが安くつくときは" not in page
+
+
+def test_the_definitions_tell_what_a_mill_can_mix(client, world):
+    """定義の API（AI の道具も読む）と手引きの財の図に、製鉄所が混ぜられる鉄くずと割合を出す。"""
+    from server.web import chain_map
+    from server.web.api import _facility_def
+
+    spec = get_game().defs.facilities
+    charge = _facility_def("steel_mill", spec["steel_mill"])["charge"]
+    assert charge["good"] == "iron_scrap" and 0 < charge["share"] < 1
+    assert charge["replaces"] == ["iron_ore", "coal"]
+    assert "charge" not in _facility_def("electric_furnace", spec["electric_furnace"])
+    cards = {f["id"]: f for f in chain_map.chain_data()["facs"]}
+    assert cards["steel_mill"]["mix"] == ["iron_scrap", charge["share"]]
+    assert cards["electric_furnace"]["mix"] is None
 
 
 @override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")])
