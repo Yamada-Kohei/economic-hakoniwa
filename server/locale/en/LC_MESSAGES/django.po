@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-23 02:38+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-23 03:23+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1971
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -109,7 +109,7 @@ msgstr "Proposed by %(country)s on %(date)s"
 msgid "%(country)sの通貨の最小単位"
 msgstr "Smallest unit of %(country)s's currency"
 
-#: server/templates/web/top.html:141
+#: server/templates/web/top.html:143
 msgid "%(d)sに建国"
 msgstr "Founded on %(d)s"
 
@@ -192,7 +192,7 @@ msgstr "%(n)s ships (can carry %(c)s tons in total per voyage)"
 msgid "%(name)s %(v)s"
 msgstr "%(name)s %(v)s"
 
-#: server/templates/web/top.html:27
+#: server/templates/web/top.html:29
 msgid "%(name)s を見る"
 msgstr "View %(name)s"
 
@@ -414,7 +414,7 @@ msgstr "One person holding multiple countries, or impersonating another person o
 msgid "1 分の上限を超えました。1 分ほど待てば、また使えます。AI に「道具は必要なものだけ使って」と頼むと減ります。"
 msgstr "The per-minute limit was exceeded. Wait about a minute and it can be used again. Asking the AI to \"use only the tools it needs\" reduces this."
 
-#: server/templates/web/top.html:116
+#: server/templates/web/top.html:118
 msgid "1 単位が %(c)s で"
 msgstr "1 unit is %(c)s, and"
 
@@ -917,9 +917,9 @@ msgstr "DeepSeek's official guide (November 2026) does not describe how to conne
 msgid "DeepSeek の開発者向けの画面（DeepSeek Platform）で API の鍵を作り、お金を入れておきます。"
 msgstr "Create an API key on the developer screen for DeepSeek (DeepSeek Platform) and add funds."
 
-#: server/templates/base.html:71
+#: server/templates/base.html:72
 #: server/templates/web/help_start.html:33
-#: server/templates/web/top.html:38
+#: server/templates/web/top.html:40
 msgid "Discordコミュニティ"
 msgstr "Discord community"
 
@@ -939,7 +939,7 @@ msgstr "GDP breakdown"
 msgid "GDP の内訳へ"
 msgstr "To the GDP breakdown"
 
-#: server/templates/web/top.html:47
+#: server/templates/web/top.html:49
 msgid "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。"
 msgstr "Sorted by GDP, largest first (countries that cannot be converted for lack of an exchange rate come last). Click a column name to sort by it. Change vs. previous shows the rise or fall from the previous turn's GDP ranking (the previous turn's GDP is also converted at the current rate for comparison)."
 
@@ -2003,7 +2003,7 @@ msgstr "→"
 msgid "↓"
 msgstr "↓"
 
-#: server/templates/web/top.html:21
+#: server/templates/web/top.html:23
 msgid "★ おめでとうございます！ キリ番 %(n)s です。よろしければ<a href=\"%(url)s\">掲示板</a>でご報告ください。★"
 msgstr "★ Congratulations! You are milestone visitor no. %(n)s. If you like, please report it on the <a href=\"%(url)s\">board</a>. ★"
 
@@ -2333,7 +2333,7 @@ msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run 
 msgid "「産業の鎖」で、島で作れていない品目と、それを待って止まっている工場を見ます。足りない物は、作る施設を建てる・国の倉庫から売りに出す（「市場」の画面の「国の倉庫の売り買い」）・港と商社で輸入する、のどれかで補います。"
 msgstr "On \"Industry chains\", see goods not made on the island and plants waiting and stopped for them. Make up for lacking goods by one of: building a facility that makes them, offering them from the state warehouse (\"State warehouse trading\" on the \"Market\" screen), or importing via ports and trading companies."
 
-#: server/templates/web/top.html:122
+#: server/templates/web/top.html:124
 msgid "「目安」は直接の相場がなく、ほかの通貨を通して計算した値です。詳しくは各国の為替の画面で。"
 msgstr "\"Indicative\" rates are calculated through other currencies because there is no direct market rate. See each country's foreign exchange screen for details."
 
@@ -2434,7 +2434,7 @@ msgstr "Then ask with the text in \"What to ask the AI first\"."
 msgid "あなたの %(to)s 番への返信"
 msgstr "A reply to your no. %(to)s"
 
-#: server/templates/web/top.html:17
+#: server/templates/web/top.html:19
 msgid "あなたは %(n)s 人目のお客様です。"
 msgstr "You are visitor no. %(n)s."
 
@@ -2517,7 +2517,7 @@ msgid "いま貿易で急いですることはありません。"
 msgstr "There is nothing urgent to do in trade right now."
 
 #: server/templates/web/rankings.html:66
-#: server/templates/web/top.html:83
+#: server/templates/web/top.html:85
 msgid "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。"
 msgstr "These are the countries currently holding awards. You can read a country's public page from its name. The award conditions are in the guide."
 
@@ -2561,7 +2561,7 @@ msgstr "When things do not work"
 msgid "うまく育てるこつは、人が遊ぶときと同じです。一度にたくさん変えず、何ターンか結果を見てから次の手を打つと、何が効いたのかが分かります。AI が同じ命令を毎ターン出し直していたら、「前の命令の結果を changes で確かめてから決めて」と頼んでください。"
 msgstr "Tips for raising it well are the same as when a person plays. Change little at a time, watch results for a few turns, then make the next move, and you can tell what worked. If the AI reissues the same order every turn, ask it to \"check the previous order's result with changes before deciding\"."
 
-#: server/templates/base.html:38
+#: server/templates/base.html:39
 msgid "お知らせ %(n)s"
 msgstr "Notices %(n)s"
 
@@ -2619,7 +2619,7 @@ msgstr "Monetary aid"
 msgid "お金の量"
 msgstr "Amount of money"
 
-#: server/templates/web/top.html:50
+#: server/templates/web/top.html:52
 msgid "お金の額は、今の為替レートで「%(c)s」に直しています。"
 msgstr "Money amounts are converted to \"%(c)s\" at the current exchange rate."
 
@@ -2627,11 +2627,11 @@ msgstr "Money amounts are converted to \"%(c)s\" at the current exchange rate."
 msgid "お金の額は、今の為替レートで「%(c)s」に直して比べています。"
 msgstr "Money amounts are converted to \"%(c)s\" at the current exchange rate for comparison."
 
-#: server/templates/web/top.html:48
+#: server/templates/web/top.html:50
 msgid "お金の額は、公式の基準（基準の通貨は「%(c)s」。為替の取引がまだ少ないので、人口のいちばん多い国の通貨）の係数で直しています。順位は公式の基準で決まります。"
 msgstr "Money amounts are converted using the official standard (the standard currency is \"%(c)s\"; because FX trading is still scarce, it is the currency of the most populous country). Rankings are decided by the official standard."
 
-#: server/templates/web/top.html:49
+#: server/templates/web/top.html:51
 msgid "お金の額は、公式の基準（基準の通貨は「%(c)s」）の係数で直しています。順位は公式の基準で決まります。"
 msgstr "Money amounts are converted using the coefficient of the official standard (the standard currency is \"%(c)s\"). Rankings are decided by the official standard."
 
@@ -2770,7 +2770,7 @@ msgstr "Remember settings in this browser."
 msgid "このブラウザは通知に対応していません。iPhone・iPad はホーム画面に追加して開いてください。"
 msgstr "This browser does not support notifications. On iPhone and iPad, add it to the home screen and open it from there."
 
-#: server/templates/web/top.html:180
+#: server/templates/web/top.html:182
 msgid "このページはリンクフリーです。"
 msgstr "You may link to this page freely."
 
@@ -2937,7 +2937,7 @@ msgstr "This standing order is {how_long}."
 msgid "この決まりにかからない施設: 計画経済の国営施設、運送業・港・海運業・商社・銀行・店（商業・サービス業）、畑の農場です。"
 msgstr "Facilities not covered by this rule: state facilities in a planned economy, transport, ports, shipping, trading companies, banks, shops (commerce & services), and field farms."
 
-#: server/templates/base.html:70
+#: server/templates/base.html:71
 msgid "この画面の手引き"
 msgstr "Guide for this screen"
 
@@ -3078,7 +3078,7 @@ msgstr "It is discovered when a missile is fired from there. The one who discove
 msgid "そのときは整地や道路の造成の分だけ、工期が %(turns)s ターン延び、人手と木材が多くかかります。"
 msgstr "In that case, construction takes %(turns)s turns longer for the land clearing and road building, and needs more labor and wood."
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "そのほか"
 msgstr "Other"
 
@@ -3463,7 +3463,7 @@ msgstr " to."
 msgid "ほか %(n)s 港"
 msgstr "%(n)s other ports"
 
-#: server/templates/base.html:90
+#: server/templates/base.html:91
 msgid "ほかに %(n)s 件あります。"
 msgstr "There are %(n)s more."
 
@@ -3581,7 +3581,7 @@ msgstr "First secure the menu that meets nutrition most cheaply (in order from g
 msgid "まだ GDP の記録がなく、上限はありません"
 msgstr "There is no GDP record yet, and no cap"
 
-#: server/templates/web/top.html:161
+#: server/templates/web/top.html:163
 msgid "まだありません。"
 msgstr "None yet."
 
@@ -3589,7 +3589,7 @@ msgstr "None yet."
 msgid "まだいない"
 msgstr "Not present yet"
 
-#: server/templates/web/top.html:150
+#: server/templates/web/top.html:152
 msgid "まだいません。"
 msgstr "None yet."
 
@@ -3635,7 +3635,7 @@ msgstr "Can still borrow %(c)s%(r)s (limit %(c)s%(l)s)"
 msgid "まだ出来事がありません。"
 msgstr "No events yet."
 
-#: server/templates/web/top.html:134
+#: server/templates/web/top.html:136
 msgid "まだ出来事はありません。"
 msgstr "No events yet."
 
@@ -3655,7 +3655,7 @@ msgstr "There are no statements or events yet."
 msgid "まだ売り買いの記録がありません。"
 msgstr "No trading has been recorded yet."
 
-#: server/templates/web/top.html:75
+#: server/templates/web/top.html:77
 msgid "まだ島がありません。"
 msgstr "No islands yet."
 
@@ -3700,11 +3700,11 @@ msgstr "Values not yet observed or tallied are not 0."
 msgid "まだ記録がありません。"
 msgstr "There are no records yet."
 
-#: server/templates/web/top.html:144
+#: server/templates/web/top.html:146
 msgid "まだ記録はありません。"
 msgstr "No records yet."
 
-#: server/templates/web/top.html:123
+#: server/templates/web/top.html:125
 msgid "まだ貿易を始めた国がありません。"
 msgstr "No country has started trading yet."
 
@@ -3814,11 +3814,11 @@ msgid "ウラン鉱石を核施設で加工して作ります。核施設は国�
 msgstr "Made by processing uranium ore at a nuclear facility. A nuclear facility is a facility only a country can hold, one per country. Construction takes 12 turns."
 
 #: server/web/models.py:66
-#: server/templates/web/top.html:145
+#: server/templates/web/top.html:147
 msgid "キリ番ゲッター様"
 msgstr "Milestone visitor"
 
-#: server/templates/web/top.html:22
+#: server/templates/web/top.html:24
 msgid "キリ番ゲッター様の一覧にお名前を載せました。"
 msgstr "Your name has been added to the milestone visitors list."
 
@@ -3883,7 +3883,7 @@ msgstr "Wars, betrayals and treaty-breaking in the game are part of play, and ar
 msgid "ゲームの中の手引き（/help/、詳しい仕組み）を文字で読む。遊び始める前に全部読む。find で見出しや言葉から、offset で続きから読める。which=start なら入門（/help/start/。最初の1年・困ったとき・施設の状態の言葉）、which=hakoniwa なら従来の箱庭を遊んだ人向けの手引き（/help/hakoniwa/）、which=ai なら AI で遊ぶ人向けの手引き（/help/ai/。鍵・つなぎ方・毎ターンの回し方・上限）、which=fx なら為替の効き方と打てる手（/help/fx/）、which=terms なら利用規約（/terms/）。"
 msgstr "Read the in-game guide (/help/, the detailed mechanics) as text. Read all of it before you start playing. You can read from a heading or a word with find, and continue from a position with offset. which=start is the introduction (/help/start/: the first year, what to do when stuck, the words for facility states); which=hakoniwa is a guide for people who played the traditional Hakoniwa (/help/hakoniwa/); which=ai is a guide for people playing with an AI (/help/ai/: keys, how to connect, how to run each turn, limits); which=fx is how exchange rates work and what you can do (/help/fx/); which=terms is the terms of service (/terms/)."
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "ゲームの数字・仕組み"
 msgstr "Game numbers and mechanics"
 
@@ -3980,7 +3980,7 @@ msgstr "A Business Services Office is a facility that employs engineers and gene
 msgid "サービス収支は、他国の船の運賃と港の使用料です。現在の船の運賃と港の使用料は自国の業者に払うため、サービス収支はゼロです。"
 msgstr "The services balance consists of freight charges for other countries' ships and port fees. Freight charges and port fees are currently paid to domestic operators, so the services balance is zero."
 
-#: server/templates/base.html:106
+#: server/templates/base.html:107
 msgid "スクリーンショットを選ぶか、内容の欄に貼り付けてください（1 枚。大きければ自動で小さくします）。"
 msgstr "Pick a screenshot or paste it into the details box (one image; large ones are shrunk automatically)."
 
@@ -4094,7 +4094,7 @@ msgstr "In a turn update, the order is: movement of units and fleets (landings a
 
 #: server/web/awards.py:157
 #: server/templates/web/rankings.html:74
-#: server/templates/web/top.html:91
+#: server/templates/web/top.html:93
 msgid "ターン杯"
 msgstr "Turn Cup"
 
@@ -4159,7 +4159,7 @@ msgstr "Tunnel"
 msgid "トンネルがつながっていない"
 msgstr "The tunnel is not connected"
 
-#: server/templates/web/top.html:174
+#: server/templates/web/top.html:176
 msgid "バナーの HTML"
 msgstr "Banner HTML"
 
@@ -4201,7 +4201,7 @@ msgstr "There is a Discord server, \"Hakoniwa: Island Nation Economy Simulator\"
 msgid "プレイヤー同士の交流"
 msgstr "Talking with other players"
 
-#: server/templates/web/top.html:37
+#: server/templates/web/top.html:39
 msgid "プレイヤー同士の交流はDiscordで"
 msgstr "Chat with other players on Discord"
 
@@ -4339,11 +4339,11 @@ msgstr "Make It a Random Shape"
 msgid "ランダムな形の島と勧められた首都で建国する（1人1島。島がないときだけ）。resources は地下資源 2 つまで（stone・iron_ore・coal など。鋼鉄には iron_ore と coal）。ほかの国がもう選んだ資源の数は api_get /api/founding/cells の resource_counts（nations は数えた国の数）。"
 msgstr "Found a nation with a randomly shaped island and a recommended capital (one island per person; only when you have no island). resources are up to 2 underground resources (stone, iron_ore, coal, and so on; steel needs iron_ore and coal). The number of resources other nations have already chosen is in resource_counts of api_get /api/founding/cells (nations is the number of nations counted)."
 
-#: server/templates/web/top.html:173
+#: server/templates/web/top.html:175
 msgid "リンクしてくださる方は、このバナーをお使いください（下の HTML を貼るだけです）。"
 msgstr "If you link to us, please use this banner (just paste the HTML below)."
 
-#: server/templates/web/top.html:167
+#: server/templates/web/top.html:169
 msgid "リンク集"
 msgstr "Links"
 
@@ -4381,11 +4381,11 @@ msgstr "The rate is \"how much 1 unit of the other country's currency is worth i
 msgid "レートを決める売り手と買い手"
 msgstr "Sellers and Buyers Who Decide the Rate"
 
-#: server/templates/base.html:47
+#: server/templates/base.html:48
 msgid "ログアウト"
 msgstr "Log out"
 
-#: server/templates/base.html:51
+#: server/templates/base.html:52
 #: server/templates/board/forum.html:23
 #: server/templates/board/thread.html:35
 msgid "ログイン"
@@ -4399,7 +4399,7 @@ msgstr "Log in and press your login name on the right of the heading at the top 
 msgid "ログインしてください"
 msgstr "Please log in"
 
-#: server/templates/web/top.html:22
+#: server/templates/web/top.html:24
 msgid "ログインして踏むと、キリ番ゲッター様の一覧にお名前が載ります。"
 msgstr "If you visit while logged in, your name will appear on the milestone visitors list."
 
@@ -4427,7 +4427,7 @@ msgstr "Login name: <strong>%(name)s</strong>"
 msgid "ログイン名がメールアドレスになっています。ログイン名は国のページ・世界地図・順位などで誰にでも見えるので、下で別の名前に変えてください。"
 msgstr "Your login name is an email address. Your login name is visible to everyone on the country page, world map, rankings, and elsewhere, so change it to a different name below."
 
-#: server/templates/base.html:70
+#: server/templates/base.html:71
 msgid "ログイン名がメールアドレスのままで、国のページなどで誰にでも見えています。"
 msgstr "Your login name is still your email address and is visible to everyone on pages such as your country's page."
 
@@ -4445,7 +4445,7 @@ msgstr "Want to Change Your Login Name or Start Your Country Over"
 
 #: server/templates/accounts/account.html:10
 #: server/templates/accounts/account.html:13
-#: server/templates/base.html:70
+#: server/templates/base.html:71
 msgid "ログイン名を変える"
 msgstr "Change login name"
 
@@ -4768,8 +4768,8 @@ msgstr "Raising the floor does not necessarily increase buyers."
 msgid "不具合を報告する"
 msgstr "Report a bug"
 
-#: server/templates/base.html:46
-#: server/templates/base.html:98
+#: server/templates/base.html:47
+#: server/templates/base.html:99
 msgid "不具合・要望を送る"
 msgstr "Send a bug report or request"
 
@@ -4825,7 +4825,7 @@ msgid "与党の議席"
 msgstr "Ruling Party Seats"
 
 #: server/web/mcp.py:1402
-#: server/templates/base.html:36
+#: server/templates/base.html:37
 msgid "世界"
 msgstr "World"
 
@@ -4839,7 +4839,7 @@ msgstr "World rank %(r)s"
 msgid "世界がまだありません。"
 msgstr "There is no world yet."
 
-#: server/templates/web/top.html:154
+#: server/templates/web/top.html:156
 msgid "世界がまだありません。python manage.py setup_dev で作れます。最初の建国でも作られます。"
 msgstr "There is no world yet. Create one with python manage.py setup_dev. One is also created when the first country is founded."
 
@@ -4851,7 +4851,7 @@ msgstr "If the world is rolled back, that event also disappears."
 msgid "世界の GDP（1ターン）"
 msgstr "World GDP (per turn)"
 
-#: server/templates/web/top.html:141
+#: server/templates/web/top.html:143
 msgid "世界のはじめから"
 msgstr "From the beginning of the world"
 
@@ -4871,7 +4871,7 @@ msgstr "To the Firms of the World"
 msgid "世界の島の一覧（番号・国名・持ち主・自分の島か・AI の印・気候・世界マップの位置）と、全部の島の最近の出来事（recent）・ゲームの更新履歴（updates）・管理人より（message）・リンク集（links）。"
 msgstr "The list of the world's islands (number, nation name, owner, whether it is your island, AI mark, climate, world map position), plus recent events on all islands (recent), the game's update history (updates), the message from the administrator (message), and the link collection (links)."
 
-#: server/templates/web/top.html:97
+#: server/templates/web/top.html:99
 msgid "世界の様子"
 msgstr "State of the world"
 
@@ -4884,7 +4884,7 @@ msgid "世界の貿易圏"
 msgstr "World Trade Bloc"
 
 #: server/templates/web/rankings.html:65
-#: server/templates/web/top.html:82
+#: server/templates/web/top.html:84
 msgid "世界の賞と受賞国"
 msgstr "World awards and their holders"
 
@@ -5236,7 +5236,7 @@ msgstr "The budget's annual amount is set by order. Items whose annual budget is
 msgid "事業所の損益合計（1ターン）"
 msgstr "Total Profit and Loss of Establishments (1 turn)"
 
-#: server/templates/web/top.html:104
+#: server/templates/web/top.html:106
 msgid "二国間の契約"
 msgstr "Bilateral contracts"
 
@@ -5493,7 +5493,7 @@ msgstr "We are not changing our trade bloc policy, so we decline the bloc agreem
 msgid "今は使っていない"
 msgstr "Not currently in use"
 
-#: server/templates/web/top.html:18
+#: server/templates/web/top.html:20
 msgid "今日 %(t)s ／ 昨日 %(y)s"
 msgstr "Today %(t)s / Yesterday %(y)s"
 
@@ -5805,7 +5805,7 @@ msgstr "While you were away, {count} ceasefires / peace settlements were conclud
 msgid "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
 msgstr "While you were away, {count} contracts were concluded on your behalf (see the trade screen)"
 
-#: server/templates/web/top.html:69
+#: server/templates/web/top.html:71
 msgid "休止中"
 msgstr "Suspended"
 
@@ -6004,7 +6004,7 @@ msgstr "Change the Regime"
 msgid "体制を選び直す"
 msgstr "Re-Choose the Regime"
 
-#: server/templates/base.html:99
+#: server/templates/base.html:100
 msgid "何が起きたか、どうしてほしいかだけ書いてください。開いていた画面・ターン・ゲームの版・直前の命令などは自動で添えます。"
 msgstr "Please write only what happened or what you would like. The screen you had open, the turn, the game version, and your last orders are attached automatically."
 
@@ -7051,7 +7051,7 @@ msgstr "Public Services"
 msgid "公開されている外交の状態です。返事待ちの提案と命令の入力欄は、国の持ち主だけに見えます。"
 msgstr "This is the publicly visible diplomatic status. Proposals awaiting a reply and order input fields are visible only to the country's owner."
 
-#: server/templates/base.html:37
+#: server/templates/base.html:38
 #: server/templates/letters/letter.html:2
 msgid "公電"
 msgstr "Official dispatches"
@@ -7209,7 +7209,7 @@ msgid "兵（現在 / 定員）"
 msgstr "Soldiers (Current / Capacity)"
 
 #: server/web/models.py:80
-#: server/templates/base.html:100
+#: server/templates/base.html:101
 #: server/templates/board/ng.html:16
 msgid "内容"
 msgstr "Details"
@@ -7435,7 +7435,7 @@ msgstr "The queue can hold orders lined up in advance up to %(months)s months' w
 msgid "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
 msgstr "It is built at the {name} stage from the start. On top of the works for a manual farm, it takes the construction period and materials (machinery and the like) of the works up to {name}."
 
-#: server/templates/web/top.html:33
+#: server/templates/web/top.html:35
 msgid "初めての方へ（入門）"
 msgstr "New here? (Getting started)"
 
@@ -7484,7 +7484,7 @@ msgid "利率（年）"
 msgstr "Interest Rate (annual)"
 
 #: server/templates/accounts/signup.html:7
-#: server/templates/base.html:71
+#: server/templates/base.html:72
 #: server/templates/web/help_ai.html:266
 msgid "利用規約"
 msgstr "Terms of use"
@@ -7513,7 +7513,7 @@ msgstr "Cutting it lowers school operation and lowers the ratio of children lear
 msgid "前から働いている人は、賃金が払えない分もすぐには辞めず、未払いのまま残ります。未払いの月が重なると、少しずつ辞めていきます。"
 msgstr "People who have been working for a while do not quit right away even for the portion of wages that cannot be paid, and remain with wages unpaid. As unpaid months pile up, they gradually quit."
 
-#: server/templates/base.html:86
+#: server/templates/base.html:87
 msgid "前に来られてから、次のように更新しました。"
 msgstr "Since your last visit, the following updates have been made."
 
@@ -7616,8 +7616,8 @@ msgstr "If the change from the previous turn is positive, it means the other cur
 msgid "前回からの差分"
 msgstr "Changes since last time"
 
-#: server/templates/web/top.html:57
-#: server/templates/web/top.html:116
+#: server/templates/web/top.html:59
+#: server/templates/web/top.html:118
 msgid "前回比"
 msgstr "Change vs. previous"
 
@@ -7793,7 +7793,7 @@ msgstr "While Running It"
 msgid "動かすと"
 msgstr "When You Move It"
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "動かない・おかしい"
 msgstr "It doesn't work / something is wrong"
 
@@ -8217,7 +8217,7 @@ msgstr "Old Turn"
 msgid "可決"
 msgstr "Passed"
 
-#: server/templates/web/top.html:108
+#: server/templates/web/top.html:110
 msgid "右の数は前のターンからの増え方です。"
 msgstr "The number on the right is the increase since the previous turn."
 
@@ -9245,7 +9245,7 @@ msgstr "State Floors (Housing Construction)"
 msgid "国の床（最低の広さで住める人数）"
 msgstr "State Floors (people who can live at minimum size)"
 
-#: server/templates/web/top.html:101
+#: server/templates/web/top.html:103
 msgid "国の数"
 msgstr "Number of countries"
 
@@ -9449,7 +9449,7 @@ msgid "国名で書く"
 msgstr "Write Under a Country Name"
 
 #: server/templates/web/rankings.html:14
-#: server/templates/web/top.html:51
+#: server/templates/web/top.html:53
 msgid "国名の横の小さな線は、直近2年の人口（青）・GDP（赤）・1人あたり所得（緑）の推移です。線は国ごとに、期間内の最大と最小に合わせて伸縮しています。"
 msgstr "The small lines next to each country name show the last 2 years of population (blue), GDP (red), and income per person (green). Each line is scaled to that country's maximum and minimum over the period."
 
@@ -10550,7 +10550,7 @@ msgstr "Only a valid contract can have a change proposed. Enter only the items t
 msgid "変更後は混乱期間となり、生産性と政情の目標が下がって、期間中はもう一度変更できません。"
 msgstr "After the change there is a confusion period; productivity and the stability target fall, and it cannot be changed again during the period."
 
-#: server/templates/base.html:107
+#: server/templates/base.html:108
 #: server/templates/board/ng.html:21
 msgid "外す"
 msgstr "Remove"
@@ -11603,7 +11603,7 @@ msgstr "Names of mountains, bays, and capes are given automatically from the ter
 msgid "山並み"
 msgstr "Mountain range"
 
-#: server/templates/web/top.html:58
+#: server/templates/web/top.html:60
 msgid "島"
 msgstr "Island"
 
@@ -11702,7 +11702,7 @@ msgstr "At the \"Port Mural\" on the island home, you can decorate with the outl
 msgid "島のホームの国勢には、今月の主な数字（人口・労働力人口・就業者・自給農家・完全失業率・幸福度・食料充足率・電力の不足率・GDP・物価指数・平均賃金・国庫・国債の残高・行政力・施設数）だけが出ます。"
 msgstr "The national overview on the island home shows only this month's main figures (population, labor force population, employed, subsistence farmers, full unemployment rate, happiness, food sufficiency rate, electricity shortage rate, GDP, price index, average wage, treasury, government bond balance, Administrative Power, facility count)."
 
-#: server/templates/web/top.html:46
+#: server/templates/web/top.html:48
 msgid "島の一覧"
 msgstr "List of islands"
 
@@ -11835,7 +11835,11 @@ msgstr "You have %(k)s ships on order at the island's shipyard."
 msgid "島を8マス四方の区画に分け、区画ごとに1つの地名が付きます。"
 msgstr "Divide the island into 8-tile square sectors, with one place name per sector."
 
-#: server/templates/web/top.html:32
+#: server/templates/web/top.html:3
+msgid "島を育てて国を運営する無料ブラウザゲーム"
+msgstr "A free browser game where you grow an island and run a nation"
+
+#: server/templates/web/top.html:34
 msgid "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。"
 msgstr "A game where you found an island nation and grow its industry and population. From markets, trade, exchange rates, banks and a stock market to elections, diplomacy and war, the economy and politics are fully simulated. Run your own country while trading and negotiating with players from other countries. You can also let an AI such as Claude or ChatGPT play."
 
@@ -12154,7 +12158,7 @@ msgstr "Peace Monument"
 
 #: server/web/awards.py:131
 #: server/templates/web/rankings.html:71
-#: server/templates/web/top.html:88
+#: server/templates/web/top.html:90
 msgid "平和賞"
 msgstr "Peace Prize"
 
@@ -12427,7 +12431,7 @@ msgid "建て増せない施設"
 msgstr "Facilities That Cannot Be Expanded"
 
 #: server/web/mcp.py:1822
-#: server/templates/base.html:34
+#: server/templates/base.html:35
 #: server/templates/web/country.html:29
 msgid "建国"
 msgstr "Founding"
@@ -12715,7 +12719,7 @@ msgstr "Hits are often stone, coal and iron ore are medium, and crude oil, bauxi
 msgid "当てのなくなった外貨を替える"
 msgstr "Exchange Foreign Currency That Has Lost Its Use"
 
-#: server/templates/web/top.html:171
+#: server/templates/web/top.html:173
 msgid "当サイトのバナー"
 msgstr "This site's banner"
 
@@ -13150,8 +13154,8 @@ msgid "手元のお金は、未払い賃金、未払いの税、貸した額の�
 msgstr "Cash on hand is divided in the order of wage arrears, tax arrears, and lenders by the share of the amount lent. Loans that cannot be fully repaid become bank write-offs, and capital contributions become 0."
 
 #: server/web/mcp.py:1092
-#: server/templates/base.html:39
-#: server/templates/base.html:71
+#: server/templates/base.html:40
+#: server/templates/base.html:72
 msgid "手引き"
 msgstr "Guide"
 
@@ -13403,7 +13407,7 @@ msgstr "Orders Visible Only to the Owner"
 
 #: server/templates/web/island_head.html:4
 #: server/templates/web/report_header.html:4
-#: server/templates/web/top.html:69
+#: server/templates/web/top.html:71
 msgid "持ち主なし"
 msgstr "No owner"
 
@@ -13593,7 +13597,7 @@ msgstr "How to proceed with prospecting and the chance of a hit are in \"Prospec
 msgid "探鉱隊が技術者と働き手を雇い、機械と燃料を使って、全力で動いて約3年で島じゅうを調べきります。お金は公共事業費から出て、人手や物や予算が足りない月は遅れます。"
 msgstr "A prospecting team hires engineers and workers, uses machinery and fuel, and at full capacity finishes surveying the whole island in about 3 years. Money comes from the public works budget, and months with insufficient labor, goods or budget are delayed."
 
-#: server/templates/web/top.html:181
+#: server/templates/web/top.html:183
 msgid "推奨: 1024×768 以上・文字の大きさ「中」"
 msgstr "Recommended: 1024×768 or larger, text size \"Medium\""
 
@@ -13611,7 +13615,7 @@ msgstr "Trends and Happiness"
 msgid "推移の「中央銀行が買った外貨」: マイナス（売り）が続くのは、通貨を支えている印です。"
 msgstr "In Trends, \"Foreign currency bought by the central bank\": continued negatives (selling) are a sign it is supporting the currency."
 
-#: server/templates/base.html:38
+#: server/templates/base.html:39
 #: server/templates/board/forum.html:2
 #: server/templates/board/index.html:2
 msgid "掲示板"
@@ -14767,7 +14771,7 @@ msgstr "Count time in turns at each update"
 msgid "更新で決まった数の計画を実行する"
 msgstr "Execute a fixed number of plans at each update"
 
-#: server/templates/base.html:85
+#: server/templates/base.html:86
 #: server/templates/web/help.html:2827
 msgid "更新のお知らせ"
 msgstr "Update notices"
@@ -14785,7 +14789,7 @@ msgid "更新は一時停止中です。"
 msgstr "Updates are paused."
 
 #: server/web/models.py:92
-#: server/templates/web/top.html:159
+#: server/templates/web/top.html:161
 msgid "更新履歴"
 msgstr "Update history"
 
@@ -14793,7 +14797,7 @@ msgstr "Update history"
 msgid "更新履歴を {count} 行写しました"
 msgstr "Copied {count} update history lines"
 
-#: server/templates/base.html:91
+#: server/templates/base.html:92
 msgid "更新履歴をすべて見る"
 msgstr "View the full update history"
 
@@ -14963,7 +14967,7 @@ msgstr "Final Goods"
 msgid "最終財は食品・肉・機械・消費財・衣料・自動車・輸送船・電子機器・サービス・小売りです。"
 msgstr "Final goods are food, meat, machinery, consumer goods, clothing, automobiles, transport ships, electronics, services and retail."
 
-#: server/templates/web/top.html:129
+#: server/templates/web/top.html:131
 msgid "最近の出来事"
 msgstr "Recent events"
 
@@ -15085,7 +15089,7 @@ msgstr "Unobserved"
 msgid "未読"
 msgstr "Unread"
 
-#: server/templates/base.html:37
+#: server/templates/base.html:38
 msgid "未読の公電 %(n)s"
 msgstr "Unread public letters %(n)s"
 
@@ -15857,7 +15861,7 @@ msgstr "Revenue breakdown (per turn)"
 msgid "歳出の内訳（1ターン）"
 msgstr "Expenditure breakdown (per turn)"
 
-#: server/templates/web/top.html:137
+#: server/templates/web/top.html:139
 msgid "歴代の記録"
 msgstr "Records through the ages"
 
@@ -16941,7 +16945,7 @@ msgstr "The \"swap\" on the Foreign Exchange screen is currency accommodation wh
 msgid "為替の画面へ"
 msgstr "To the foreign exchange screen"
 
-#: server/templates/web/top.html:112
+#: server/templates/web/top.html:114
 msgid "為替の相場表"
 msgstr "Exchange rate table"
 
@@ -16954,7 +16958,7 @@ msgstr "Exchange Rate"
 msgid "為替レートがなく直せない"
 msgstr "No exchange rate, cannot repair"
 
-#: server/templates/web/top.html:108
+#: server/templates/web/top.html:110
 msgid "為替レートがなく直せない %(n)s か国は、お金の合計に入れていません。"
 msgstr "%(n)s countries that cannot be converted for lack of an exchange rate are not included in the money totals."
 
@@ -17232,7 +17236,7 @@ msgstr "Target composition of the menu"
 msgid "現在"
 msgstr "Current"
 
-#: server/templates/web/top.html:19
+#: server/templates/web/top.html:21
 msgid "現在 %(n)s 人が見ています"
 msgstr "%(n)s people are viewing now"
 
@@ -17666,7 +17670,7 @@ msgstr "Send the screenshot as a base64 string."
 msgid "画面の写真を base64 として読めません"
 msgstr "The screenshot cannot be read as base64."
 
-#: server/templates/base.html:105
+#: server/templates/base.html:106
 msgid "画面の写真を付ける（任意）"
 msgstr "Attach a screenshot (optional)"
 
@@ -17808,7 +17812,7 @@ msgid "発電量が需要に足りないときは、優先度の高い買い手�
 msgstr "When generation is short of demand, supply goes to buyers with higher Priority first. Supply to households also has a Priority."
 
 #: server/templates/accounts/signup.html:3
-#: server/templates/base.html:52
+#: server/templates/base.html:53
 msgid "登録"
 msgstr "Register"
 
@@ -17816,7 +17820,7 @@ msgstr "Register"
 msgid "登録した接続元（IP）は、そのままでは残さず、同じ接続元からの登録を数えるための照合用のハッシュにして %(days)s 日だけ持ちます。"
 msgstr "Registered sources (IPs) are not kept as they are; they are turned into a matching hash for counting registrations from the same source, and kept for %(days)s days only."
 
-#: server/templates/web/top.html:33
+#: server/templates/web/top.html:35
 msgid "登録して建国する"
 msgstr "Register and found a country"
 
@@ -17848,7 +17852,7 @@ msgstr "Department Store openings can be set to free, license required or prohib
 msgid "目になる艦隊は「そろった」艦隊だけです。編成中の艦隊の周りは見えません。"
 msgstr "Only \"complete\" fleets are fleets to watch. The area around a fleet still forming cannot be seen."
 
-#: server/templates/web/top.html:118
+#: server/templates/web/top.html:120
 msgid "目安"
 msgstr "Indicative"
 
@@ -18401,7 +18405,7 @@ msgstr "Type"
 msgid "種類と整数の隻数で編成を命令します。艦ごとに必要な乗員と装備がそろうと艦隊になります。輸送船団には輸送船を使います。"
 msgstr "Order formation by type and integer number of ships. When the crew and equipment needed for each ship are ready, it becomes a fleet. Transport Ships are used for Transport Convoys."
 
-#: server/templates/base.html:101
+#: server/templates/base.html:102
 msgid "種類（任意）"
 msgstr "Type (optional)"
 
@@ -18453,7 +18457,7 @@ msgstr "Recalculated"
 
 #: server/web/awards.py:28
 #: server/templates/web/rankings.html:70
-#: server/templates/web/top.html:87
+#: server/templates/web/top.html:89
 msgid "究極繁栄賞"
 msgstr "Ultimate Prosperity Award"
 
@@ -18543,7 +18547,7 @@ msgstr " No. {word}"
 msgid "答えを小さくするために外した所と、それを読む道具"
 msgstr "Parts left out to keep the answer small, and the tool that reads each one"
 
-#: server/templates/web/top.html:165
+#: server/templates/web/top.html:167
 msgid "管理人より"
 msgstr "From the administrator"
 
@@ -19145,7 +19149,7 @@ msgstr "Prosperity"
 
 #: server/web/awards.py:28
 #: server/templates/web/rankings.html:68
-#: server/templates/web/top.html:85
+#: server/templates/web/top.html:87
 msgid "繁栄賞"
 msgstr "Prosperity Award"
 
@@ -19398,7 +19402,7 @@ msgstr "Automobiles, Auto Parts and Transport Ships are counted one by one, and 
 msgid "自動車（耐久消費財）"
 msgstr "Automobile (durable consumer good)"
 
-#: server/templates/base.html:32
+#: server/templates/base.html:33
 #: server/templates/web/trade_contracts.html:89
 #: server/templates/web/treaty_propose_form.html:24
 msgid "自国"
@@ -20070,11 +20074,11 @@ msgstr "Clothing (Belongings)"
 msgid "表示する期間"
 msgstr "Period to Display"
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "表示・使いにくさ"
 msgstr "Display / usability"
 
-#: server/templates/base.html:56
+#: server/templates/base.html:57
 msgid "表示言語"
 msgstr "Display Language"
 
@@ -20212,7 +20216,7 @@ msgstr "On a tile with a Fortress, the defending side's strength doubles."
 msgid "要塞は施設としてマスを使い、そのマスで守る部隊を強くします。"
 msgstr "A Fortress uses a tile as a facility and makes units defending on that tile stronger."
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "要望（こうしてほしい）"
 msgstr "Request (what you would like us to do)"
 
@@ -21659,7 +21663,7 @@ msgid "賞"
 msgstr "Awards"
 
 #: server/templates/web/rankings.html:66
-#: server/templates/web/top.html:83
+#: server/templates/web/top.html:85
 msgid "賞の手引き"
 msgstr "Award guide"
 
@@ -21669,7 +21673,7 @@ msgstr "Awards are not records; they are counted each time from turn records."
 
 #: server/templates/web/country.html:15
 #: server/templates/web/news_kind.html:11
-#: server/templates/web/top.html:61
+#: server/templates/web/top.html:63
 msgid "賞・称号"
 msgstr "Awards and titles"
 
@@ -21743,7 +21747,7 @@ msgstr "When it occurs, one facility among those built is chosen at random and s
 
 #: server/web/awards.py:28
 #: server/templates/web/rankings.html:69
-#: server/templates/web/top.html:86
+#: server/templates/web/top.html:88
 msgid "超繁栄賞"
 msgstr "Super Prosperity Award"
 
@@ -22367,7 +22371,7 @@ msgstr "Treaty Proposals Awaiting Reply"
 msgid "返信"
 msgstr "Reply"
 
-#: server/templates/base.html:38
+#: server/templates/base.html:39
 msgid "返信 %(n)s"
 msgstr "Replies %(n)s"
 
@@ -22447,7 +22451,7 @@ msgstr "For a dispatch sent, the sending side can also tell whether the other pa
 msgid "送った公電はありません。"
 msgstr "There are no dispatches sent."
 
-#: server/templates/base.html:113
+#: server/templates/base.html:114
 msgid "送った報告"
 msgstr "Sent reports"
 
@@ -22467,7 +22471,7 @@ msgstr "Quantity Sent Out"
 msgid "送り方と上限"
 msgstr "Sending Method and Cap"
 
-#: server/templates/base.html:110
+#: server/templates/base.html:111
 #: server/templates/letters/new.html:6
 msgid "送る"
 msgstr "Send"
@@ -22727,7 +22731,7 @@ msgstr "Weight That Can Be Carried"
 msgid "運べる重さ（トン）"
 msgstr "Weight That Can Be Carried (tons)"
 
-#: server/templates/web/top.html:105
+#: server/templates/web/top.html:107
 msgid "運んでいる船荷"
 msgstr "Cargo being carried"
 
@@ -22922,7 +22926,7 @@ msgstr "After an election, if approval has risen, votes in favor increase, and i
 msgid "選挙は48ターン（4年）ごとです。与党の議席の割合は、そのときの支持率そのものです。建国した最初のターンにも選挙があり、最初の議席が決まります。"
 msgstr "Elections are every 48 turns (4 years). The ruling party's seat share is the approval rating at that time itself. There is also an election on the first turn of founding, which sets the first seats."
 
-#: server/templates/web/top.html:52
+#: server/templates/web/top.html:54
 msgid "部門別の順位と称号"
 msgstr "Rankings and titles by category"
 
@@ -23515,9 +23519,9 @@ msgstr "Experience in an industry not operated for long fades at the end of the 
 msgid "長く命令のない国は、管理者が休止中にしたり無人の島にしたりすることがあります。"
 msgstr "A country with no orders for long may be put on suspension or made an uninhabited island by administrators."
 
-#: server/templates/base.html:78
-#: server/templates/base.html:92
-#: server/templates/base.html:110
+#: server/templates/base.html:79
+#: server/templates/base.html:93
+#: server/templates/base.html:111
 msgid "閉じる"
 msgstr "Close"
 
@@ -24485,7 +24489,7 @@ msgstr "(up to %(q)s%% of the combined yearly GDP of countries using this curren
 msgid "（なし）"
 msgstr "(none)"
 
-#: server/templates/web/top.html:101
+#: server/templates/web/top.html:103
 msgid "（ほかに休止中 %(n)s）"
 msgstr "(plus %(n)s suspended)"
 
@@ -24647,7 +24651,7 @@ msgstr "(%(p)s%% of the amount wanted)"
 msgid "（運営のみ）"
 msgstr "(operators only)"
 
-#: server/templates/base.html:102
+#: server/templates/base.html:103
 msgid "（選ばない）"
 msgstr "(do not choose)"
 
@@ -24672,7 +24676,7 @@ msgstr "）:"
 msgid "／"
 msgstr "/"
 
-#: server/templates/web/top.html:9
+#: server/templates/web/top.html:11
 msgid "～ 島国の産業と人口を育てる、経済の箱庭 ～"
 msgstr "— A miniature garden of economics: grow an island nation's industry and population —"
 
