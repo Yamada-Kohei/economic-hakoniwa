@@ -10,6 +10,7 @@ import { overlayList } from "../../server/static/js/map/overlays/index.js";
 import { drawIsland } from "../../server/static/js/map/renderer.js";
 
 globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）
+globalThis.interpolate = (fmt, obj) => fmt.replace(/%\(\w+\)s/g, (m) => String(obj[m.slice(2, -2)]));
 
 const defs = {
   infrastructure: { road: { name: "道路" }, grid: { name: "送電網", role: "power", grid: 0.5 } },
@@ -89,8 +90,31 @@ test("運賃: 重さで数えるとき（freight_unit が ton）は 1 トンの�
   close(byId.freight.height(map, 1), 0.25);
   assert.equal(byId.freight.height(map, 3), null);
   assert.equal(byId.freight.color(map, 3), null);
-  assert.match(overlayLegend(byId.freight, BARS, map), /荷 1 トンを拠点.*棒の高さは運賃に比例/);
-  assert.doesNotMatch(overlayLegend(byId.freight, BARS, map), /運賃の率/);
+  const bars = overlayLegend(byId.freight, BARS, map);
+  const fill = overlayLegend(byId.freight, FILL, map);
+  for (const text of [bars, fill]) {
+    assert.match(text, /荷 1 トンを拠点.*売り手と買い手の合計.*いちばん高いマスは 2,000 です/);
+    assert.doesNotMatch(text, /運賃の率/);
+  }
+  // 棒では拠点（0）と行けないマスの見分けが付かないので、色のないマスの意味は塗り分けのときだけ書く
+  assert.match(bars, /棒の高さは運賃に比例.*棒が立ちません/);
+  assert.doesNotMatch(bars, /色のないマス/);
+  assert.match(fill, /色のないマスは拠点まで陸でつながっていません/);
+  assert.equal(drawsBars(byId.freight, BARS), true);
+  assert.notEqual(byId.freight.color(map, 0), null); // 塗り分けの拠点は薄い色
+});
+
+test("運賃: いちばん高いマスが 1 より安い島でも棒が最も高く、どのマスも 0 の島でも落ちない", () => {
+  const cheap = { size: 2, freight: [0, 0.2, 0.4, null], freight_max: null, freight_unit: "ton" };
+  close(byId.freight.height(cheap, 2), 1);
+  close(byId.freight.height(cheap, 1), 0.5);
+  assert.match(overlayLegend(byId.freight, BARS, cheap), /いちばん高いマスは 0\.4 です/);
+  // 拠点のない島は全部 null、拠点しかない島は全部 0
+  for (const freight of [[null, null], [0, 0]]) {
+    const map = { size: 2, freight, freight_max: null, freight_unit: "ton" };
+    assert.ok([null, 0].includes(byId.freight.height(map, 0)));
+    assert.match(overlayLegend(byId.freight, BARS, map), /いちばん高いマスは 0 です/);
+  }
 });
 
 test("棒は奥から手前へ（x + y の小さい順に）並べ、値のないマスは飛ばす", () => {

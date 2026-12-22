@@ -413,8 +413,12 @@ def _lowest_ask(ctx, island: IslandState, order: Order, party: Party, good: str)
     if f is None:
         return order.limit
     wage = f.economy.get("wage", 0)
+    rate = party.freight
+    if freight_rates.by_weight(ctx.config):
+        # 注文の率は売る物だけの率。費用に入れる原料の運賃は、原料ごとの率を持つ施設の率で数える
+        rate = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
     floor = subsidized_floor(
-        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, party.freight, ctx.turn
+        island, ctx.defs, ctx.config, f, good, island.economy.prices, wage, rate, ctx.turn
     )
     if floor <= 0:
         return order.limit
@@ -1018,6 +1022,13 @@ def _hungry_cost(orders: list[tuple[str, int, int]], menu: FoodMenu) -> int:
     return curves_cost(curves, menu.rate, menu.tax)
 
 
+def _compared_price(price: int, tax: int, freight: int) -> float:
+    """家計が食料の献立を選ぶ時に比べる 1 単位の値段: 値段 ×（1 + 税 + 運賃）。税も運賃も卸の値段に
+    掛けて足す（実際の払い gross_cost と同じ。税に運賃を掛けると、価格の補助が付いた主食では運賃が
+    軽く、取引税の高い食料では重く見える）。"""
+    return price * (BASIS + tax + freight) / BASIS
+
+
 def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     """LB-50 の 3 版（2026-12-21、power.owners_keep_food）: 資本家階級の 1 ターンの食べ物を、市場の
     段と同じ見方で買う額。層の要る量（layer_food_needs）を、前のターンの市場の段の層の取り分（
@@ -1045,13 +1056,12 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     rates = {g: freight_rates.last_household(island, g) for g in foods}
     nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
     qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
+    by_weight = freight_rates.by_weight(config)
     values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
-        g: (prices[g] * (BASIS + taxes[g]) / BASIS if dual else prices[g])
+        g: _compared_price(prices[g], taxes[g] if dual else 0, rates[g] if by_weight else 0)
         / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
         for g in foods
     }
-    if freight_rates.by_weight(config):
-        values = {g: v * (BASIS + rates[g]) / BASIS for g, v in values.items()}
     costs = {g: v * (1 + qualities[g]) for g, v in values.items()}
     recorded = island.economy.ext.get(OWNERS_FOOD_CAPS)
     if recorded is None:
@@ -3818,13 +3828,18 @@ class Market(IslandStage):
         foods = sorted(g for g, d in defs.goods.items() if "food" in d)
         nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
         qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
-        values = {  # 質を足した栄養あたりの値段（計画経済の島は小売の値段で比べる）
-            g: (prices.get(g, 1) * (BASIS + taxes[g]) / BASIS if dual else prices.get(g, 1))
+        # 質を足した栄養あたりの値段。計画経済の島は小売の値段で、運賃が財で違う（重さで数える）
+        # 間は家に届く値段で比べる
+        by_weight = freight_rates.by_weight(config)
+        values = {
+            g: _compared_price(
+                prices.get(g, 1),
+                taxes[g] if dual else 0,
+                freight_on(rate, g) if by_weight else 0,
+            )
             / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
             for g in foods
         }
-        if freight_rates.by_weight(config):  # 運賃が財で違うので、家に届く値段で比べる
-            values = {g: v * (BASIS + freight_on(rate, g)) / BASIS for g, v in values.items()}
         clothing = needs.clothing_goods(defs, config)
         luxuries = needs.goods_of(defs, needs.LUXURY)
         wanted = island.scratch.setdefault("wanted", {})

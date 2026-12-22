@@ -9,19 +9,32 @@
 from __future__ import annotations
 
 import copy
+from types import SimpleNamespace
 
 import pytest
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import entity_of, freight
+from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.households import food_cost
-from hakoniwa_core.economy.prices import input_limit, unit_floor, variable_profit
+from hakoniwa_core.economy.prices import (
+    input_limit,
+    material_limit,
+    subsidized_floor,
+    unit_floor,
+    variable_profit,
+)
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
-from hakoniwa_core.modules import market
+from hakoniwa_core.market.auction import Order
+from hakoniwa_core.modules import infrastructure, market
+from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.modules.market import (
+    FACILITY,
     OWNERS_FOOD_CAPS,
     FoodMenu,
     Market,
+    Party,
     cheaper_hungry_basket,
     gross_cost,
     owners_food_keep,
@@ -126,6 +139,59 @@ def test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after(on):
     assert crowded == freight.payroll(island, on.config)
 
 
+@pytest.mark.parametrize("price", [0, None])
+def test_goods_without_a_price_stop_at_the_cap(on, price):
+    """値段が 0 の財と値段の記録がない財は、0 で割らずに上限の率（重さのない財は 0 のまま）。"""
+    island, far, plant, near, goods = freight_island(on)
+    for good in ("wood", "electricity"):
+        if price is None:
+            island.economy.prices.pop(good)
+        else:
+            island.economy.prices[good] = price
+    rates, household = freight.compute(island, on.defs, on.config)
+    assert freight.on(rates[far.id], "wood") == freight.on(household, "wood") == 2000
+    assert freight.on(rates[far.id], "electricity") == freight.on(household, "electricity") == 0
+
+
+def test_islands_without_a_carrier_or_wages_still_have_a_freight(on):
+    """運送業のない島・賃金の記録がない運送業は島の平均賃金、それもなければ初めの賃金で数える。運賃は
+    運送業がなくても払われ、市場も地図も止まらない。"""
+    island, far, *_ = freight_island(on)
+    config, per_wage = on.config, on.config.get("freight.labor_share") * 2.0
+    carrier = next(f for f in island.facilities if f.kind == "transport")
+    carrier.economy.pop("wage")
+    island.economy.average_wage = 700
+    assert freight.haul_cost(island, config) == pytest.approx(700 / per_wage)
+    island.facilities.remove(carrier)
+    assert freight.haul_cost(island, config) == pytest.approx(700 / per_wage)
+    assert freight.hub_costs(island, on.defs, config)[(9, 7)] == pytest.approx(6 * 700 / per_wage)
+    far.stock["wood"] = [[0, 10_000]]
+    run(on, island, ["market"])
+    assert island.economy.freight["paid"] > 0
+    island.economy.average_wage = 0
+    first = config.get("labor.initial_wage")
+    assert freight.haul_cost(island, config) == pytest.approx(first / per_wage)
+
+
+def test_sites_count_their_product_as_a_sale_of_the_chosen_recipe(on):
+    """工事中の施設の作る物は、選んだ作り方と建てる大きさ（FM-85）の全力の量の売りとして数える。"""
+    island, *_ = freight_island(on)
+    site = add(island, "consumer_goods_factory", 6, 8, built=False, recipe="wood")
+    calc = freight._Rates(island, on.defs, on.config)
+    rate = calc.facility(site)
+    assert "consumer_goods" not in rate.goods  # 表にあるのは工事の資材だけ
+    # 買い手は住民（(5, 6) まで 3 マス）
+    assert freight.on(rate, "consumer_goods") == rate_at(on, island, "consumer_goods", 3)
+    recipes = on.defs.facilities[site.kind]["recipes"]
+    full = {name: r["outputs"]["consumer_goods"] for name, r in recipes.items()}
+    calc._cover = lambda f, good, qty, sell, hub: qty
+    for name in sorted(full):
+        site.recipe = name
+        assert calc._other(site, None, "consumer_goods") == full[name]
+    site.ext[fac.PART] = 500
+    assert calc._other(site, None, "consumer_goods") == -(-full[site.recipe] // 2)
+
+
 def test_goods_outside_the_table_are_counted_when_asked(on):
     """売り買いの表にない財: ほかの作り方の産物と原料はその作り方の量で、設備を直す資材は 1 単位を
     一番近い売り手まで、商社に残った荷は売りとして数える。"""
@@ -157,8 +223,22 @@ def test_working_ports_are_hubs(on):
     port.ext["occupied"] = {"by": 2}
     assert freight.hubs(island, on.defs, on.config) == before
     port.ext.pop("occupied")
+    port.economy["closing"] = {"until": 9}  # 閉鎖の途中
+    assert freight.hubs(island, on.defs, on.config) == before
+    port.economy.pop("closing")
     port.built = False
     assert freight.hubs(island, on.defs, on.config) == before
+
+
+def test_islands_without_any_hub(on):
+    """首都も大きな町も港もない島: 相手のない荷は上限の率、地図には運賃を出さない。"""
+    island, far, plant, near, goods = freight_island(on)
+    island.capital_x = island.capital_y = None
+    assert island.capital is None and freight.hubs(island, on.defs, on.config) == []
+    assert freight.hub_costs(island, on.defs, on.config) == {}
+    rates, household = freight.compute(island, on.defs, on.config)
+    assert freight.on(rates[far.id], "wood") == rate_at(on, island, "wood", 2)
+    assert freight.on(rates[plant.id], "stone") == freight.on(household, "steel") == 2000
 
 
 def test_household_rates_follow_the_nearest_seller_of_each_good(on):
@@ -203,6 +283,44 @@ def test_costs_and_limits_use_the_rate_of_each_good(on):
     assert variable_profit(defs, config, plant, prices, 0, dear) == profit - bill["wood"] // 10
 
 
+def test_lowest_ask_counts_each_input_with_its_own_rate(on):
+    """売り手が受け入れる一番安い値段（輸出の値段まで島の値段を下げる目安）の費用も、原料は原料の率で
+    数える。注文が持つのは売る物の率だけなので、そのまま使うと重い木材に消費財の軽い運賃が掛かる。"""
+    island, far, plant, near, goods = freight_island(on)
+    ctx = SimpleNamespace(defs=on.defs, config=on.config, turn=1)
+    rate = freight.facility_rates(island, on.defs, on.config)[goods.id]
+    sold = freight.on(rate, "consumer_goods")
+    assert freight.on(rate, "wood") > 20 * sold
+    party = Party(FACILITY, "", None, sold, 0, goods)
+    order = Order(1000, 10**12)
+    args = (island, on.defs, on.config, goods, "consumer_goods", island.economy.prices)
+    floor, light = (
+        subsidized_floor(*args, goods.economy["wage"], r, ctx.turn) for r in (rate, sold)
+    )
+    assert floor > light
+    ask = market._lowest_ask(ctx, island, order, party, "consumer_goods")
+    assert ask == -(-floor * BASIS // (BASIS - sold))
+
+
+def test_grading_a_farm_counts_the_unsold_harvest_with_the_rate_of_the_crop(on):
+    """農場の段階を上げる採算で、市場が引き取れない収穫の売上は、その作物の率の運賃を引いて除く。"""
+    island, *_ = freight_island(on)
+    farm = add(island, "farm", 9, 6)
+    ctx = SimpleNamespace(defs=on.defs, config=on.config, turn=1)
+    step = fac.grade_steps(on.defs, "farm")[0]
+    upper = fac.regrade(on.defs, "farm", farm.recipe, 1)
+    prices = island.economy.prices
+    # 平均の率は高いが、どの財の率も 0 の農場は、運賃のかからない農場と同じ
+    free = freight.GoodsRate(5000, dict.fromkeys(on.defs.goods, 0))
+    entry = EntryExit()
+    assert entry._extra_outputs(on.defs, farm, upper, step)
+    for room in (None, {}):
+        with_rates, plain = (
+            entry._grade_return(island, ctx, farm, upper, step, prices, r, room) for r in (free, 0)
+        )
+        assert with_rates == plain
+
+
 def test_market_charges_each_side_the_rate_of_the_good(on, monkeypatch):
     """約定のたびに、買い手と売り手がその財の自分の率で払い、合計が運送業の収入になる。"""
     island, far, plant, near, goods = freight_island(on)
@@ -241,11 +359,30 @@ def test_world_runs_with_freight_by_weight(on):
     """入のまま標準の計画で数ターン回しても、注文の取り置きが足り（足りなければ段が止まる）、どの島の
     運送業も運賃を受け取る。"""
     world = generate_world(1, 3, on.config, on.defs)
+    economies = {i.regime["economy"] for i in world.islands.values()}
+    assert economies == {"market", "mixed", "planned"}
     run_world(on, world, 4)
     for island in world.islands.values():
         assert island.economy.freight["revenue"] > 0
         kept = island.economy.freight["household_goods"]
         assert kept["grain"] > kept["consumer_goods"]
+
+
+def test_switching_on_in_the_middle_of_a_world(game, monkeypatch):
+    """切のまま進めた世界を途中で入に替える（公開世界の道）: 初めのターンの市場より前の見積もりは、
+    前のターンの家計の率 1 つで数え、市場の段から財ごとの率が残る。"""
+    world = generate_world(1, 3, game.config, game.defs)
+    run_world(game, world, 2)
+    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", True)
+    for island in world.islands.values():
+        before = island.economy.freight
+        assert "household_goods" not in before and before["household"] > 0
+        assert freight.last_household(island, "grain") == before["household"]
+    run_world(game, world, 1)
+    for island in world.islands.values():
+        kept = island.economy.freight["household_goods"]
+        assert freight.last_household(island, "grain") == kept["grain"] > kept["consumer_goods"]
+    run_world(game, world, 1)
 
 
 def test_contract_delivery_pays_the_rate_of_the_good(on, monkeypatch):
@@ -286,6 +423,55 @@ def test_estimates_before_the_market_use_the_last_rate_of_the_good(on):
     assert free < dear <= free * 1.1 + 1
 
 
+def test_public_works_estimate_their_materials_with_the_rate_of_each_good(on, monkeypatch):
+    """公共事業が前もって取り置く資材の代金も、前のターンの家計の率のうちその資材の率で。"""
+    island, *_ = freight_island(on)
+    config, qty = on.config, 5 * QUANTITY_SCALE
+    maker = add(island, "steel_mill", 12, 9)
+    maker.economy["sales"] = {"steel": [10 * qty, 0, 0], "building_materials": [10 * qty, 0, 0]}
+    materials = {"steel": qty, "building_materials": qty}
+    works = SimpleNamespace(
+        upkeep=lambda ahead: [], build=lambda ahead: [SimpleNamespace(materials=materials)]
+    )
+    ctx = SimpleNamespace(defs=on.defs, config=config, turn=1)
+    rates = {"steel": 100, "building_materials": 700}
+    freight.keep_household(island, freight.GoodsRate(9000, dict(rates)))
+    width = to_basis(config.get("market.band"))
+    costs = {g: money_of(material_limit(island, config, g, width), qty) for g in materials}
+    assert infrastructure._material_cost(island, ctx, works, False, {}) == sum(
+        cost + part(cost, rates[g]) for g, cost in costs.items()
+    )
+
+
+def test_planned_economies_compare_foods_by_the_price_they_pay(on, monkeypatch):
+    """計画経済の島の家計が比べる食料の値段は、実際に払う額（卸の値段 ×（1 + 小売との差 + 運賃））。
+    価格の補助が付いた主食の運賃を軽く、取引税の高い食料の運賃を重く見ない。"""
+    menus = []
+
+    def spy(**kw):
+        menus.append(FoodMenu(**kw))
+        return menus[-1]
+
+    monkeypatch.setattr(market, "FoodMenu", spy)
+    world = generate_world(1, 3, on.config, on.defs)
+    run_world(on, world, 1)
+    island = next(i for i in world.islands.values() if i.regime["economy"] == "planned")
+    retail = planning.state_of(island)[planning.RETAIL]
+    whole = planning.official(island)
+    retail["grain"], retail["fish"] = max(1, whole["grain"] // 4), whole["fish"] * 2
+    assert planning.is_dual(island)
+    taxes = planning.rates(island, on.config, on.defs.goods)
+    assert taxes["grain"] < -5000 and taxes["fish"] > 5000
+    menus.clear()
+    run_world(on, world, 1)
+    menu = next(m for m in menus if m.tax["grain"] < -5000)
+    for good, value in menu.values.items():
+        food = on.defs.goods[good]["food"]
+        compared = value * food["nutrition"] * (1 + food.get("quality", 0))
+        assert int(compared + 1e-6) == menu.unit[good]
+        assert freight.on(menu.rate, good) > 0
+
+
 def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
     """家計は食料の献立を、家に届く値段（運賃込み）で比べる。率が 1 つの間は、値段のまま比べる
     （どの食料にも同じ率が掛かるので、比べは同じ）。"""
@@ -297,6 +483,7 @@ def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
 
     monkeypatch.setattr(market, "FoodMenu", spy)
     island, *_ = freight_island(on)
+    island.regime["economy"] = "market"
     add(island, "farm", 9, 6)
     flat = copy.deepcopy(island)
     run(on, island, ["market"])

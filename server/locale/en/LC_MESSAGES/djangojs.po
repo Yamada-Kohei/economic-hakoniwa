@@ -441,13 +441,17 @@ msgstr "Yearly budget"
 msgid "建物のあるマスは、土地でなく建物そのものをこの色に染めています。"
 msgstr "On tiles with a building, the building itself is tinted in this color instead of the land."
 
-#: server/static/js/map/overlays/freight.js:30
-msgid "棒の高さは運賃に比例し、この島でいちばん高いマスを最も高くしています。"
-msgstr "Bar height is proportional to the freight, with the most expensive tile on this island drawn tallest."
+#: server/static/js/map/overlays/freight.js:47
+msgid "棒の高さは運賃に比例し、この島でいちばん高いマスを最も高くしています。拠点のマス（運賃 0）と、拠点まで陸でつながらないマスには棒が立ちません。見分けるには「棒で表示」を外してください。"
+msgstr "Bar height is proportional to the freight, with the most expensive tile on this island drawn tallest. Base tiles (freight 0) and tiles with no land route to a base have no bar. Turn off \"Show as bars\" to tell them apart."
 
-#: server/static/js/map/overlays/freight.js:26
-msgid "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃です。赤が濃いマスほど高く、この島でいちばん高いマスを最も濃くしています。色のないマスは、拠点まで陸でつながっていません。"
-msgstr "The freight for carrying one ton of goods to a base (the capital, a large town, or a working port). Darker red means a higher freight, and the most expensive tile on this island is the darkest. Tiles without color have no land route to a base."
+#: server/static/js/map/overlays/freight.js:30
+msgid "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の合計）です。この島でいちばん高いマスは %(top)s です。低いマスほど運賃が安く、重い荷を扱う施設ほど差が出ます。"
+msgstr "The freight for carrying one ton of goods to a base (the capital, a large town, or a working port), counting both the seller's and the buyer's share. The most expensive tile on this island is %(top)s. Lower tiles are cheaper, and the difference matters most for facilities that handle heavy goods."
+
+#: server/static/js/map/overlays/freight.js:35
+msgid "赤が濃いマスほど高く、色のないマスは拠点まで陸でつながっていません。"
+msgstr "Darker red means a higher freight, and tiles without color have no land route to a base."
 
 #: server/static/js/island/orders.js:410
 msgid "役所の決まった事業（今: %(state)s）"

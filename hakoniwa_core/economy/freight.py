@@ -455,15 +455,17 @@ class _Rates:
         return GoodsRate(mean, rates, partial(self._other, f, hub))
 
     def _other(self, f: Facility, hub: int | None, good: str) -> int:
-        """今の売り買いの表にない財の率。ほかの作り方の産物と原料は、その作り方の全力の量で数える
-        （替えるかを比べるとき、今の作り方と同じ物差しになるように）。商社に残った荷は売り、設備を
-        直す資材などは買いとして、一番近い相手までで数える。"""
+        """今の売り買いの表にない財の率。工事中の施設の作る物と、ほかの作り方の産物と原料は、その
+        作り方の全力の量で数える（替えるかを比べるとき、今の作り方と同じ物差しになるように。選んだ
+        作り方を先に見る）。商社に残った荷は売り、設備を直す資材などは買いとして、一番近い相手までで
+        数える。"""
         recipes = self.defs.facilities[f.kind].get("recipes", {})
+        names = sorted(recipes, key=lambda name: (name != f.recipe, name))
         for side, sell in (("outputs", True), ("inputs", False)):
-            for name in sorted(recipes):
+            for name in names:
                 qty = recipes[name].get(side, {}).get(good, 0)
                 if qty > 0:
-                    return self._cover(f, good, qty * fac.size_of(f), sell, hub)
+                    return self._cover(f, good, fac.scaled(f, qty), sell, hub)
         return self._cover(f, good, QUANTITY_SCALE, "freight_goods" in f.economy, hub)
 
     def _hub(self, f: Facility) -> int | None:

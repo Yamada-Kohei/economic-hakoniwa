@@ -352,6 +352,14 @@ def test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight(playe
     rows = [r for r in text.splitlines() if r[:3].strip().isdigit()]
     assert rows[y][4 + x] == "9"
 
+    # 首都も大きな町も港もない島では、どのマスにも運賃が出ない（地図は開ける）
+    monkeypatch.setattr(freight, "hubs", lambda *args: [])
+    data = browser.get(url).json()
+    assert data["freight_unit"] == "ton" and set(data["freight"]) == {None}
+    text = _tool(ai, "map", overlay="freight")
+    rows = [r[4:] for r in text.splitlines() if r[:3].strip().isdigit()]
+    assert "荷 1 トンを拠点" in text and set("".join(rows)) <= set("~-.")
+
 
 def test_ai_uses_the_board_like_a_person(played, settings):
     """板・スレッド・国名で書く・返信の知らせ・いいね・通報・NG・検索を、道具で人と同じにできる。"""
