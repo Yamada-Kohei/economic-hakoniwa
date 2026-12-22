@@ -1,0 +1,474 @@
+{
+ "name": "fx108-branch-1222",
+ "commit": "e8963f49bb88ac9320ab8d1818ab4d6a6fdcc956",
+ "pool": "any",
+ "files": [
+  "fx108_branch.py",
+  "fx107_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fx108-two-plan-o-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-o-s1"
+   ],
+   "summary": [
+    "fx108-two-plan-o-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-o-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-o-s2"
+   ],
+   "summary": [
+    "fx108-two-plan-o-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-o-s3",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-o-s3"
+   ],
+   "summary": [
+    "fx108-two-plan-o-s3.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-o-s4",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-o-s4"
+   ],
+   "summary": [
+    "fx108-two-plan-o-s4.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-p-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-p-s1"
+   ],
+   "summary": [
+    "fx108-two-plan-p-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-p-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-p-s2"
+   ],
+   "summary": [
+    "fx108-two-plan-p-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-p-s3",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-p-s3"
+   ],
+   "summary": [
+    "fx108-two-plan-p-s3.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-plan-p-s4",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-plan-p-s4"
+   ],
+   "summary": [
+    "fx108-two-plan-p-s4.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-independent-p-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--points",
+    "100,170,240",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-independent-p-s1"
+   ],
+   "summary": [
+    "fx108-two-independent-p-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-independent-p-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--points",
+    "100,170,240",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-independent-p-s2"
+   ],
+   "summary": [
+    "fx108-two-independent-p-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-open-o-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-open-o-s1"
+   ],
+   "summary": [
+    "fx108-two-open-o-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-open-p-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-open-p-s2"
+   ],
+   "summary": [
+    "fx108-two-open-p-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-war-p-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--points",
+    "100,170,240",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-war-p-s1"
+   ],
+   "summary": [
+    "fx108-two-war-p-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-war-p-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--points",
+    "100,170,240",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-war-p-s2"
+   ],
+   "summary": [
+    "fx108-two-war-p-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-small-o-s1",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-small-o-s1"
+   ],
+   "summary": [
+    "fx108-two-small-o-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-two-small-o-s2",
+   "args": [
+    "--arms",
+    "one,two",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--points",
+    "100,180,260,340,420",
+    "--window",
+    "60",
+    "--name",
+    "fx108-two-small-o-s2"
+   ],
+   "summary": [
+    "fx108-two-small-o-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-one-plan-o-s1",
+   "args": [
+    "--arms",
+    "off,one",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--points",
+    "120,240,360",
+    "--window",
+    "60",
+    "--name",
+    "fx108-one-plan-o-s1"
+   ],
+   "summary": [
+    "fx108-one-plan-o-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-one-plan-p-s1",
+   "args": [
+    "--arms",
+    "off,one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--points",
+    "120,240,360",
+    "--window",
+    "60",
+    "--name",
+    "fx108-one-plan-p-s1"
+   ],
+   "summary": [
+    "fx108-one-plan-p-s1.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-one-plan-p-s2",
+   "args": [
+    "--arms",
+    "off,one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--points",
+    "120,240,360",
+    "--window",
+    "60",
+    "--name",
+    "fx108-one-plan-p-s2"
+   ],
+   "summary": [
+    "fx108-one-plan-p-s2.fx108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fx108-one-open-p-s2",
+   "args": [
+    "--arms",
+    "off,one",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--points",
+    "120,240,360",
+    "--window",
+    "60",
+    "--name",
+    "fx108-one-open-p-s2"
+   ],
+   "summary": [
+    "fx108-one-open-p-s2.fx108.json"
+   ],
+   "large": []
+  }
+ ]
+}
