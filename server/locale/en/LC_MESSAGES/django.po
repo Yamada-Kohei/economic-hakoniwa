@@ -11777,6 +11777,10 @@ msgstr "You have %(k)s ships on order at the island's shipyard."
 msgid "島を8マス四方の区画に分け、区画ごとに1つの地名が付きます。"
 msgstr "Divide the island into 8-tile square sectors, with one place name per sector."
 
+#: server/templates/web/top.html:3
+msgid "島を育てて国を運営する無料ブラウザゲーム"
+msgstr "A free browser game where you grow an island and run a nation"
+
 #: server/templates/web/top.html:32
 msgid "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。"
 msgstr "A game where you found an island nation and grow its industry and population. From markets, trade, exchange rates, banks and a stock market to elections, diplomacy and war, the economy and politics are fully simulated. Run your own country while trading and negotiating with players from other countries. You can also let an AI such as Claude or ChatGPT play."
