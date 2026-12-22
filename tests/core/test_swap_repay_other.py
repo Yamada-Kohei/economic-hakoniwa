@@ -142,6 +142,37 @@ def test_switch_off_or_issuer_back_keeps_paying_only_in_the_currency(
     _balanced(world)
 
 
+def test_the_default_is_on(game):
+    """既定は入（2026-12-22。長い試し fx104-absent-long-1221 が合格）。"""
+    assert game.config.get("fx.swap_repay_other") is True
+
+
+def test_a_turn_repays_and_the_screen_and_statistics_show_it(on):
+    """1 ターン回すと、余った W で返した分が、画面向けの貸し借り（view）と統計に出る。発行国が留守で
+    なければ、ほかの外貨でも返す印は付かない。"""
+    world = _world(on)
+    for island, field in ((world.islands[B], "owed"), (world.islands[L], "lent")):
+        rows = swap.view(world, island, on.config)[field]
+        assert rows and all(r["repay_other"] for r in rows)
+    on.engine.run_turn(world)
+
+    borrower = world.islands[B]
+    assert swap.debt_in(borrower, Z) == 0
+    view = swap.view(world, borrower, on.config)
+    assert view["repaid_other_owed"] >= FROM_ISSUER + FROM_LENDER
+    assert borrower.stats["fx.swap.repaid_other_owed"] == view["repaid_other_owed"]
+    assert borrower.stats["fx.swap.repaid_other_lent"] == 0
+    for lender, amount in ((L, FROM_LENDER), (Z, FROM_ISSUER)):
+        stats = world.islands[lender].stats
+        assert stats["fx.swap.repaid_other_lent"] >= amount
+        assert stats["fx.swap.repaid_other_owed"] == 0
+    assert check(world) == []
+
+    here = _world(on, flag=None)  # 持ち主がいる
+    rows = swap.view(here, here.islands[B], on.config)["owed"]
+    assert rows and not any(r["repay_other"] for r in rows)
+
+
 def test_only_the_spare_over_the_keep_and_the_deposits_is_used(on):
     """手元に置く分（W で払い・受け取った額の平均の fx.swap_keep_turns ターン分）と、国営の商社の
     預かり（FX-83）は使わない。"""

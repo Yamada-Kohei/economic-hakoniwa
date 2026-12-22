@@ -236,7 +236,8 @@ def island_from_row(row: m.Island) -> IslandState:
     休止中の印（管理画面で付ける）は ext["inactive"] に写す（貿易圏の代表の引き継ぎで使う。
     フェーズ3-1）。持ち主のいない島には ext["unattended"] を付ける（留守を預かる政府が契約の
     申し込みに返事をする。FX-100。切り替え trade.bloc_take_over_unowned が入なら、貿易圏の代表の
-    引き継ぎでも使う。FX-13。付けるかは unattended）。
+    引き継ぎでも使う。FX-13。付けるかは unattended）。どちらかの印がある国の通貨で借りた中央銀行の
+    融通は、ほかの外貨でも返せる（FX-104）。
     """
     ext = dict(row.ext or {})
     if row.inactive:
