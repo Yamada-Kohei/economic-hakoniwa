@@ -49,7 +49,8 @@
         "entry_margin": {"type": "number"},
         "price_controls": {"type": "boolean"},
         "exit_control": {"enum": ["free", "permit", "ban"]},
-        "forced_relocation": {"type": "boolean"}
+        "forced_relocation": {"type": "boolean"},
+        "compensated_eviction": {"type": "boolean"}
       }
     },
     "override": {"const": true}

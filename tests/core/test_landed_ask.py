@@ -243,9 +243,9 @@ def test_price_controls_and_planned_islands_keep_their_prices(game, switched):  
     assert (planned.price, planned.volume) == (low, SALE - 50)
 
 
-def _household_turn(game, world, economy="market", cargo=True, fish=Q, keep=1):
-    """家計の注文だけを組む。魚は fish しか売りに出ておらず、ほかの食料はたっぷりある。一般の層の
-    預金は keep の割合だけ残す。"""
+def _household_turn(game, world, economy="market", cargo=True, fish=Q, keep=1, meat=10**12):
+    """家計の注文だけを組む。魚は fish しか売りに出ておらず、ほかの食料はたっぷりある（肉は島の
+    牧場が meat だけ売る）。一般の層の預金は keep の割合だけ残す。"""
     island = copy.deepcopy(island_of(world, economy))
     for state in island.economy.households.values():
         state[FED] = 1000
@@ -257,7 +257,7 @@ def _household_turn(game, world, economy="market", cargo=True, fish=Q, keep=1):
     retail.prepare(island, game.config)
     party = _cargo_party() if cargo else Party(STORE, ledger.GOV, None)
     books = {"fish": Book([], [(auction.Order(fish), party)])}
-    offered = {"grain": 10**12, "meat": 10**12, "food": 10**12, "fish": fish}
+    offered = {"grain": 10**12, "meat": meat, "food": 10**12, "fish": fish}
     Market()._household_orders(island, context(game, world, "market"), books, 0, offered)
     placed = {g: sorted((o.quantity, o.limit) for o, _ in b.buys) for g, b in books.items()}
     return placed, island.scratch.get(FOOD_HELD_BACK)
@@ -291,6 +291,21 @@ def test_held_back_food_is_counted_in_full(game, warmed, switched):  # noqa: F81
         ordered = sum(q for q, _ in placed["fish"])
         assert ordered == pytest.approx(4 * Q * share, rel=0.02)
         assert none is None and held == {"fish": sum(q for q, _ in plenty["fish"]) - ordered}
+
+
+def test_counting_every_food_for_the_shortage_signal_keeps_the_landed_count(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    switched,
+    monkeypatch,
+):
+    """取り分で止まった好みの食料を買えなかった量に数える切り替え（MK-54、market.food_unmet_signal）と
+    重ねても、船で届いた分の指値に使う量は変わらず、島の売りだけの食料（足りない肉）は入らない。"""
+    switched(True)
+    alone = _household_turn(game, warmed, meat=Q)
+    assert set(alone[1]) == {"fish"}
+    monkeypatch.setitem(game.config.get("market"), "food_unmet_signal", True)
+    assert _household_turn(game, warmed, meat=Q) == alone
 
 
 def _contract_meat(game, world, turns):  # noqa: F811

@@ -65,7 +65,7 @@ from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
 from hakoniwa_core.economy.stats import inflation
-from hakoniwa_core.geo import components, distance, within
+from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
@@ -125,6 +125,8 @@ class _Buyer:
     reserved: int = 0
     # 家計の段の注文（LB-47）で、予算の縛りのない値段の曲線（量, 指値）。払えない量を数える（UI-89）
     curve: list[tuple[int, int]] | None = None
+    # 使えるお金で縛る前の取り置きの額（税込み）。LB-50 の統計（残したために削った額）に使う
+    wanted: int = 0
 
 
 def output_rate(island: IslandState, f: Facility, rate: int, ctx: StageContext) -> int:
@@ -159,6 +161,83 @@ def reaches_power(
     }
     group = next(g for g in components(island, nodes) if (x, y) in g)
     return bool(plants & set(group))
+
+
+def _kept_on_grid(done: int, avail: int, wanted: int, keep: int) -> int:
+    """LB-50 の統計（power.owners_keep_food）の 1 つの送電網の分: 資本家階級が食べ物の額 keep を
+    残したために、この網の電気の注文の取り置きから削った額。avail はこの網の注文の直前の使えるお金、
+    wanted は使えるお金で縛る前の取り置きの額、done は前の網までに削った額。
+
+    残したときに取り置く額 min(wanted, max(0, avail − keep)) と、残さなかったとき（前の網で削った
+    分もそこで使っていたとき）に取り置けた額 min(wanted, max(0, avail − done)) の差（0 未満は 0）。
+    網の間で使い残した取り置きは戻るので、初めの使えるお金と網の注文の合計で数えると、どの網でも
+    削っていないのに削ったと数えた（ネオンの確かめ #9595）。送電網が 1 つなら前の数え方
+    min(D, A) − min(D, max(0, A − K)) と同じで、網を足し上げても keep を超えない（BK-58 の
+    loans.pledge_food_kept の already と同じ持ち回り）。"""
+    paid = min(wanted, max(0, avail - keep))
+    could = min(wanted, max(0, avail - done))
+    return max(0, could - paid)
+
+
+def hookup_line(
+    island: IslandState, defs: Defs, config: Any, x: int, y: int
+) -> list[tuple[int, int]] | None:
+    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
+    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
+    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
+    数え方は Production._grids と同じ。"""
+    power = config.get("power.good")
+    nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
+    nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
+    plants = {
+        (f.x, f.y)
+        for f in island.facilities
+        if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
+    }
+    powered: set[tuple[int, int]] = set()
+    for group in components(island, nodes | {(x, y)}):
+        if plants.intersection(group):
+            powered.update(group)
+    if (x, y) in powered:
+        return []
+    if not powered:
+        return None
+    path = shortest_path(
+        island, powered, (x, y), lambda p: fac.is_land(defs, island.tile(*p).terrain)
+    )
+    if path is None:
+        return None
+    return [p for p in path if p != (x, y) and p not in nodes]
+
+
+def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
+    """電力を使う建った施設のうち、発電所（止まっているものも数える）のない送電網にある施設の番号
+    （Production._unplugged と同じ数え方）。"""
+    grid_of = Production._grids(island, defs)
+    powered = set()
+    users = []
+    for f in island.facilities:
+        if not f.built or not fac.located(f):
+            continue
+        recipe = fac.recipe_of(defs, f)
+        if recipe["outputs"].get(power):
+            powered.add(grid_of[(f.x, f.y)])
+        elif recipe["inputs"].get(power):
+            users.append(f)
+    # 町の中の店（回7）は、町のマスの送電網で見る
+    return {f.id for f in users if grid_of.get(fac.position(f)) not in powered}
+
+
+def powered_tiles(island: IslandState, defs: Defs, power: str) -> set[tuple[int, int]]:
+    """発電所（建っているもの。止まっていても数える）のある送電網のマス（FM-84。店の入る町を選ぶ）。
+    送電網の数え方は Production._grids と同じ。"""
+    grid_of = Production._grids(island, defs)
+    powered = {
+        grid_of[(f.x, f.y)]
+        for f in island.facilities
+        if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
+    }
+    return {pos for pos, grid in grid_of.items() if grid in powered}
 
 
 class Production(IslandStage):
@@ -488,6 +567,11 @@ class Production(IslandStage):
             if population
         }
         budgets = self._household_budgets(island, ctx) if curve else {}
+        # 資本家階級は電気代を、手元のお金から1ターン分の食べ物の額を残して払う（LB-50、
+        # power.owners_keep_food。所得は市場の段より後に入る。計画経済の公定価格の島は今のまま）
+        keep_food = self._owners_keep_food(island, ctx) if has_money and not fixed else {}
+        # LB-50 の統計: 層 → 前の送電網までに食べ物の額を残したために削った額（_kept_on_grid）
+        held: dict[str, int] = {}
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
@@ -546,11 +630,16 @@ class Production(IslandStage):
                 first.append(len(buy_orders))
                 if curve and b.layer:
                     budget = budgets.get(b.layer, 0) * b.need // max(1, layer_needs[b.layer])
+                    keep = keep_food.get(b.layer, 0)
+                    avail = funds.available(island, b.payer)
                     for qty, limit in self._household_steps(
-                        island, ctx, b, budget, (band_low, high), power
+                        island, ctx, b, budget, (band_low, high), power, keep
                     ):
                         buy_orders.append(Order(qty, limit, config.get("power.household_priority")))
                         owners.append(i)
+                    if keep:
+                        done = held.get(b.layer, 0)
+                        held[b.layer] = done + _kept_on_grid(done, avail, b.wanted, keep)
                     continue
                 qty, limit = b.need, None
                 if fixed:
@@ -567,7 +656,15 @@ class Production(IslandStage):
                     # 税込みで払える量。1単位の税を切り捨てて足した値段で割ると、取り置く額
                     # （代金にまとめて掛けた税）が使えるお金を超え、ターンが止まった（測りの
                     # open-s2 の t=361 の次）。消費財の _afford と同じく、税を除いたお金で量を決める
-                    money = funds.available(island, b.payer) * BASIS // (BASIS + b.tax)
+                    # LB-50: 資本家階級は食べ物の額を残した残りで払う
+                    keep = keep_food.get(b.layer or "", 0)
+                    avail = funds.available(island, b.payer)
+                    if keep and b.layer:
+                        wanted = money_of(limit, qty) + part(money_of(limit, qty), b.tax)
+                        done = held.get(b.layer, 0)
+                        held[b.layer] = done + _kept_on_grid(done, avail, wanted, keep)
+                    money = max(0, avail - keep)
+                    money = money * BASIS // (BASIS + b.tax)
                     qty = min(qty, qty_for(money, limit))
                     b.reserved = money_of(limit, qty) + part(money_of(limit, qty), b.tax)
                     funds.commit(island, b.payer, b.reserved)
@@ -653,6 +750,7 @@ class Production(IslandStage):
             value += money_of(result.price, result.volume)
         for key, amount in totals.items():
             island.stats[f"power.{key}"] = from_milli(amount)
+        self._count_kept_food(island, keep_food, held)
         self._home_stats(island, totals, notice, layer_needs, layer_got)
         if has_money:
             economy.ext["power_grid_prices"] = grid_prices
@@ -694,6 +792,47 @@ class Production(IslandStage):
         return "supply"
 
     @staticmethod
+    def _owners_keep_food(island: IslandState, ctx: StageContext) -> dict[str, int]:
+        """LB-50（2026-12-20、W-238 の残りの 2 回目。power.owners_keep_food、既定は切）: 入のとき、
+        資本家階級が電気代を払う前に手元に残す額（層 → 額）。層の1ターンの食べ物を、市場の段と同じ
+        見方（今の値段の値幅の上端、前のターンの市場の段の層の取り分の内で一番安く満たす献立、家計の
+        運賃と税を含む）で買う額（市場の段の owners_food_keep。3 版、2026-12-21。2 版は BK-58 と同じ
+        households.food_cost で、前のターンの値段の 1.0 倍・量の縛りなしだった）。
+
+        生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得（配当・利子・層の間の
+        移り）は市場の段より後に入るので、電気代はターンの初めの預金から払う。電気の予算は使う額の
+        見込みで決まり（LB-47 の段の注文は見込みから食べ物の額を除くが、手元のお金からは除かない。
+        既定の1本の注文は除かない）、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
+        （記録だけの回し w238-owners-why-1220 の入・種 2 の島 26、T210〜213: 初めの 3 ターン分の
+        うち電気代が 2.1 ターン分）。働く層は賃金が生産の段の後・市場の段の前に入るので今のまま。
+        現実の家計も、お金が足りなければ食べ物を先に取り、電気を削る。"""
+        from hakoniwa_core.economy import OWNERS
+        from hakoniwa_core.modules.market import owners_food_keep
+
+        if not ctx.config.get("power.owners_keep_food"):
+            return {}
+        h = island.economy.households.get(OWNERS)
+        if h is None or h["persons"] <= 0:
+            return {}
+        keep = owners_food_keep(island, ctx)
+        if keep <= 0:
+            return {}
+        return {OWNERS: keep}
+
+    @staticmethod
+    def _count_kept_food(
+        island: IslandState, keep_food: dict[str, int], held: dict[str, int]
+    ) -> None:
+        """LB-50 の統計 power.owners_keep_food（3 版）: 食べ物の額を残したために、資本家階級の電気の
+        注文の取り置きから削った額（送電網ごとに _kept_on_grid で数えた額の和）。電気代を払っても
+        食べ物の額が残る預金なら 0。2 版は残す基準の額を毎ターン書いていた（ネオンの見直し #9563 の
+        2）。"""
+        for layer in keep_food:
+            cut = held.get(layer, 0)
+            if cut > 0:
+                island.stats["power.owners_keep_food"] = cut
+
+    @staticmethod
     def _household_budgets(island: IslandState, ctx: StageContext) -> dict[str, int]:
         """家計の層ごとの電気の予算（消費税込み。LB-47）: 使う額 × power.household_share と、使う額
         から食べ物の見込み額（要る栄養を前のターンの一番安い食料の値段で買う額、税込み）を除いた残りの
@@ -730,6 +869,7 @@ class Production(IslandStage):
         budget: int,
         band: tuple[int, int],
         power: str,
+        keep: int = 0,
     ) -> list[tuple[int, int]]:
         """家計の層の電気の段の注文（量, 指値。高い指値から。LB-47）。
 
@@ -739,6 +879,7 @@ class Production(IslandStage):
         （税込み）で払える量の少ないほうで、要る量より多くは買わない。どの値段で約定しても払う額は
         curve_cost を超えないので、その額を1つ取り置く。使えるお金が足りなければどの段も同じ割合で
         減らす（衣料の _household_curve と同じ）。b.curve に予算の縛りのない曲線を残す（UI-89）。
+        keep は使えるお金から先に除いて残す額（資本家階級の食べ物の額。LB-50）。
         """
         config = ctx.config
         low, high = band
@@ -758,7 +899,8 @@ class Production(IslandStage):
         b.curve = orders(10**18)  # 予算の縛りのない曲線
         out = orders(budget) if budget > 0 else []
         cost = curve_cost(out, 0, b.tax)
-        money = funds.available(island, b.payer)
+        b.wanted = cost
+        money = max(0, funds.available(island, b.payer) - keep)
         if cost > money:
             out = [(q * money // cost, lim) for q, lim in out] if cost > 0 else []
             out = [(q, lim) for q, lim in out if q > 0]
@@ -917,24 +1059,18 @@ class Production(IslandStage):
         状態を「電力不足」ではなく「送電網につながっていない」にして、送電線を引けば動くと分かるように
         する。
         """
-        grid_of = self._grids(island, ctx.defs)
-        powered = set()
-        users = []
-        for f in island.facilities:
-            if not f.built or not fac.located(f):
-                continue
-            recipe = fac.recipe_of(ctx.defs, f)
-            if recipe["outputs"].get(power):
-                powered.add(grid_of[(f.x, f.y)])
-            elif recipe["inputs"].get(power):
-                users.append(f)
-        # 町の中の店（回7）は、町のマスの送電網で見る
-        return {f.id for f in users if grid_of.get(fac.position(f)) not in powered}
+        return unplugged_users(island, ctx.defs, power)
 
     @staticmethod
     def _grids(island: IslandState, defs: Defs) -> dict[tuple[int, int], int]:
-        """送電網: 施設や住宅のマスと、電力を通す送電網のマスの、上下左右につながったまとまり。"""
-        nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
+        """送電網: 施設や住宅のマスと、電力を通す送電網のマスの、上下左右につながったまとまり。
+        陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は送電網を中継しない（ネオンの見直し
+        #9629。工事中だけ入り江の対岸とつながり、済むと切れていた。平地になってから線を引く）。"""
+        nodes = {
+            (f.x, f.y)
+            for f in island.facilities
+            if fac.on_map(f) and fac.is_land(defs, island.tile(f.x, f.y).terrain)
+        }
         nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
         grid_of = {}
         for i, group in enumerate(components(island, nodes)):
@@ -993,7 +1129,7 @@ class Production(IslandStage):
             if not pollution or not f.built or f.operating_rate <= 0 or not fac.on_map(f):
                 continue
             # 建て増した施設は規模の分だけ多く汚す（段6 A3）
-            amount = fac.scale(to_milli(pollution["amount"]) * fac.size_of(f), f.operating_rate)
+            amount = fac.scale(fac.scaled(f, to_milli(pollution["amount"])), f.operating_rate)
             radius = pollution["radius"]
             for pos in within(island, (f.x, f.y), radius):
                 share = amount * (radius + 1 - distance(pos, (f.x, f.y))) // (radius + 1)
