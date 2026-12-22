@@ -1,0 +1,103 @@
+diff --git a/game.yaml b/game.yaml
+index 6d69215fc..e9e531392 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -907,6 +907,7 @@ firms:
+   price_turns: 6        # 参入の計算で値段を平均するターン数
+   shortage_turns: 3
+   entry_gap: 0.5        # 品切れと見る足りない量（新しい工場の全力の産出に対する割合）
++  entry_counts_imports: false  # 試し: 民営の参入の原料の空き（FM-15）で、商社が輸入している原料は増やせると見る
+   cost_ratio: 1.2
+   # 小さく建てる（FM-85。台帳 W-288。2026-12-20）: 入なら、島にその品を作る所がない（動いている施設の全力の
+   # 産出が 0）とき、民営の参入は島の直近の買いたい量・足りない量に合う大きさ（全力の 1 つ分の unit 刻みに
+@@ -1204,6 +1205,9 @@ power:
+   # W-271: 発電所の操業目標を決める能力に、災害・暴動・攻撃で止まっている発電所を数えない（止まった
+   # 国営の水力を数えて、ほかの発電所が操業目標を上げず停電が続いた）
+   target_skips_halted: true
++  staffing_rule: capacity  # 試し: capacity（今のまま）・share（同じ割合）・merit（燃料のいらない発電所から）
++  reserve: 0.15            # 試し: 買いたい量に対する予備の割合
++  rehire: false            # 試し: 人手不足で雇えなかった割合の分だけ、次は多めに募集する
+   household_use: 0.0005 # 住民1人あたりの電力
+   household_priority: 4 # 家庭への送電の優先順位（施設の優先順位と比べる）
+   household_share: 0.3  # 家計が電気代に使う額の上限（使う額に対する割合、消費税込み）。household_curve が切ならこれを超える電気料金では層の全員が買わない
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index b50e77aee..2a4f111a3 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -2223,6 +2223,10 @@ class EntryExit(IslandStage):
+             spare = capacity.get(g, 0) - used
+             if spare >= gap * qty:
+                 continue
++            if ctx.config.get("firms.entry_counts_imports") and g in trade_traders.imported(
++                island, ctx.config
++            ):
++                continue  # 試し: 商社が輸入している原料は、荷を増やせると見る
+             if g not in expandable:
+                 expandable[g] = EntryExit._expandable(island, ctx, g)
+             if not expandable[g]:
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 46b089c22..73283c5fb 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -143,6 +143,21 @@ def power_target(demand: int, capacity: int, ctx: StageContext) -> int:
+     return min(fac.FULL, fac.ratio(demand, capacity) + step)
+ 
+ 
++def fill_level(plants: list[tuple[int, int]], need: int) -> int:
++    """発電所 (全力で出せる量, 設備の割合) に、合わせて need を作らせる同じ割合（1000 分の 1、切り上げ）。
++    設備の割合がそれより低い発電所は設備の割合まで動き、足りない分はほかの発電所が多めに動く。全部が
++    設備の割合まで動いても足りなければ全力。"""
++    left, need = sum(out for out, _ in plants), max(0, need)
++    for out, cap in sorted(plants, key=lambda p: p[1]):
++        if left <= 0 or need * fac.FULL <= left * cap:
++            break
++        need -= fac.scale(out, cap)
++        left -= out
++    if need <= 0:
++        return 0
++    return min(fac.FULL, -(-need * fac.FULL // left)) if left > 0 else fac.FULL
++
++
+ def reaches_power(
+     island: IslandState, defs: Defs, config: Any, kind: str, x: int, y: int
+ ) -> bool | None:
+@@ -740,9 +755,38 @@ class Production(IslandStage):
+                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
+                 )
+                 target = ctx.formula("power_target")(demand, able, ctx)
++                levels: dict[int, int] = {}
++                rule = config.get("power").get("staffing_rule", "capacity")
++                if rule != "capacity" and not fixed:
++                    need = demand + round_money(demand * config.get("power.reserve"))
++                    ready = {
++                        run.f.id: (o, fac.equipment_cap(run.f))
++                        for run, o in sellers
++                        if not stops.short_of_inputs(ctx.config, run.cause)
++                        and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
++                    }
++                    tiers = [[run for run, _ in sellers]]
++                    if rule == "merit":  # 燃料のいらない発電所から先に
++                        tiers = [
++                            [r for r, _ in sellers if not power_fuel.is_thermal(defs, r.f)],
++                            [r for r, _ in sellers if power_fuel.is_thermal(defs, r.f)],
++                        ]
++                    for tier in tiers:
++                        able_ = [ready[r.f.id] for r in tier if r.f.id in ready]
++                        level = fill_level(able_, need)
++                        need -= sum(fac.scale(o, min(level, c)) for o, c in able_)
++                        for r in tier:
++                            up = level
++                            if config.get("power").get("rehire") and r.cause == stops.WORKERS:
++                                # 雇えなかった分だけ、次は多めに募集する（1.5 倍まで）
++                                goal = min(r.f.economy.get("target", fac.FULL), fac.equipment_cap(r.f))
++                                got = fac.labor_ratio(defs, r.f)
++                                if 0 < got < goal:
++                                    up = min(fac.FULL, level * min(1500, goal * 1000 // got) // 1000)
++                            levels[r.f.id] = up
+                 for run, _ in sellers:
+                     if "target" in run.f.economy and not is_stopped(run.f):
+-                        run.f.economy["target"] = target
++                        run.f.economy["target"] = levels.get(run.f.id, target)
+             totals["capacity"] += result.supply
+             totals["demand"] += sum(b.need for b in buyers)
+             totals["used"] += result.volume

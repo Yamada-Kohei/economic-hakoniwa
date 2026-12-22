@@ -1,0 +1,1024 @@
+{
+ "name": "w364-why-1222",
+ "commit": "5e336da3bc82bb908e4b279a60d9a2916114323c",
+ "pool": "any",
+ "files": [
+  "w364_why.py",
+  "w364_dig.py",
+  "stockwhy.py"
+ ],
+ "patches": [
+  "trial.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w364why-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-plan-s1"
+   ],
+   "summary": [
+    "w364why-off-plan-s1.json",
+    "w364why-off-plan-s1.dig.json",
+    "w364why-off-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-plan-s2"
+   ],
+   "summary": [
+    "w364why-off-plan-s2.json",
+    "w364why-off-plan-s2.dig.json",
+    "w364why-off-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-plan-s3"
+   ],
+   "summary": [
+    "w364why-off-plan-s3.json",
+    "w364why-off-plan-s3.dig.json",
+    "w364why-off-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-plan-s4"
+   ],
+   "summary": [
+    "w364why-off-plan-s4.json",
+    "w364why-off-plan-s4.dig.json",
+    "w364why-off-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-open-s1"
+   ],
+   "summary": [
+    "w364why-off-open-s1.json",
+    "w364why-off-open-s1.dig.json",
+    "w364why-off-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-open-s2"
+   ],
+   "summary": [
+    "w364why-off-open-s2.json",
+    "w364why-off-open-s2.dig.json",
+    "w364why-off-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-independent-s1"
+   ],
+   "summary": [
+    "w364why-off-independent-s1.json",
+    "w364why-off-independent-s1.dig.json",
+    "w364why-off-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-off-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-off-independent-s2"
+   ],
+   "summary": [
+    "w364why-off-independent-s2.json",
+    "w364why-off-independent-s2.dig.json",
+    "w364why-off-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-plan-s1",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-plan-s1"
+   ],
+   "summary": [
+    "w364why-next-plan-s1.json",
+    "w364why-next-plan-s1.dig.json",
+    "w364why-next-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-plan-s2",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-plan-s2"
+   ],
+   "summary": [
+    "w364why-next-plan-s2.json",
+    "w364why-next-plan-s2.dig.json",
+    "w364why-next-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-plan-s3",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-plan-s3"
+   ],
+   "summary": [
+    "w364why-next-plan-s3.json",
+    "w364why-next-plan-s3.dig.json",
+    "w364why-next-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-plan-s4",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-plan-s4"
+   ],
+   "summary": [
+    "w364why-next-plan-s4.json",
+    "w364why-next-plan-s4.dig.json",
+    "w364why-next-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-open-s1",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-open-s1"
+   ],
+   "summary": [
+    "w364why-next-open-s1.json",
+    "w364why-next-open-s1.dig.json",
+    "w364why-next-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-open-s2",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-next-open-s2"
+   ],
+   "summary": [
+    "w364why-next-open-s2.json",
+    "w364why-next-open-s2.dig.json",
+    "w364why-next-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-independent-s1",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-next-independent-s1"
+   ],
+   "summary": [
+    "w364why-next-independent-s1.json",
+    "w364why-next-independent-s1.dig.json",
+    "w364why-next-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-next-independent-s2",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-next-independent-s2"
+   ],
+   "summary": [
+    "w364why-next-independent-s2.json",
+    "w364why-next-independent-s2.dig.json",
+    "w364why-next-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-plan-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-plan-s1"
+   ],
+   "summary": [
+    "w364why-pw-plan-s1.json",
+    "w364why-pw-plan-s1.dig.json",
+    "w364why-pw-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-plan-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-plan-s2"
+   ],
+   "summary": [
+    "w364why-pw-plan-s2.json",
+    "w364why-pw-plan-s2.dig.json",
+    "w364why-pw-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-plan-s3",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-plan-s3"
+   ],
+   "summary": [
+    "w364why-pw-plan-s3.json",
+    "w364why-pw-plan-s3.dig.json",
+    "w364why-pw-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-plan-s4",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-plan-s4"
+   ],
+   "summary": [
+    "w364why-pw-plan-s4.json",
+    "w364why-pw-plan-s4.dig.json",
+    "w364why-pw-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-open-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-open-s1"
+   ],
+   "summary": [
+    "w364why-pw-open-s1.json",
+    "w364why-pw-open-s1.dig.json",
+    "w364why-pw-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-open-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pw-open-s2"
+   ],
+   "summary": [
+    "w364why-pw-open-s2.json",
+    "w364why-pw-open-s2.dig.json",
+    "w364why-pw-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-independent-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-pw-independent-s1"
+   ],
+   "summary": [
+    "w364why-pw-independent-s1.json",
+    "w364why-pw-independent-s1.dig.json",
+    "w364why-pw-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pw-independent-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-pw-independent-s2"
+   ],
+   "summary": [
+    "w364why-pw-independent-s2.json",
+    "w364why-pw-independent-s2.dig.json",
+    "w364why-pw-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-plan-s1",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-plan-s1"
+   ],
+   "summary": [
+    "w364why-pwi-plan-s1.json",
+    "w364why-pwi-plan-s1.dig.json",
+    "w364why-pwi-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-plan-s2",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-plan-s2"
+   ],
+   "summary": [
+    "w364why-pwi-plan-s2.json",
+    "w364why-pwi-plan-s2.dig.json",
+    "w364why-pwi-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-plan-s3",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-plan-s3"
+   ],
+   "summary": [
+    "w364why-pwi-plan-s3.json",
+    "w364why-pwi-plan-s3.dig.json",
+    "w364why-pwi-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-plan-s4",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-plan-s4"
+   ],
+   "summary": [
+    "w364why-pwi-plan-s4.json",
+    "w364why-pwi-plan-s4.dig.json",
+    "w364why-pwi-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-open-s1",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-open-s1"
+   ],
+   "summary": [
+    "w364why-pwi-open-s1.json",
+    "w364why-pwi-open-s1.dig.json",
+    "w364why-pwi-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-open-s2",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364why-pwi-open-s2"
+   ],
+   "summary": [
+    "w364why-pwi-open-s2.json",
+    "w364why-pwi-open-s2.dig.json",
+    "w364why-pwi-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-independent-s1",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-pwi-independent-s1"
+   ],
+   "summary": [
+    "w364why-pwi-independent-s1.json",
+    "w364why-pwi-independent-s1.dig.json",
+    "w364why-pwi-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-pwi-independent-s2",
+   "args": [
+    "--arm",
+    "pwi",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-pwi-independent-s2"
+   ],
+   "summary": [
+    "w364why-pwi-independent-s2.json",
+    "w364why-pwi-independent-s2.dig.json",
+    "w364why-pwi-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-plan-s1",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-plan-s1"
+   ],
+   "summary": [
+    "w364why-steady2-plan-s1.json",
+    "w364why-steady2-plan-s1.dig.json",
+    "w364why-steady2-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-plan-s2",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-plan-s2"
+   ],
+   "summary": [
+    "w364why-steady2-plan-s2.json",
+    "w364why-steady2-plan-s2.dig.json",
+    "w364why-steady2-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-plan-s3",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-plan-s3"
+   ],
+   "summary": [
+    "w364why-steady2-plan-s3.json",
+    "w364why-steady2-plan-s3.dig.json",
+    "w364why-steady2-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-plan-s4",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-plan-s4"
+   ],
+   "summary": [
+    "w364why-steady2-plan-s4.json",
+    "w364why-steady2-plan-s4.dig.json",
+    "w364why-steady2-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-open-s1",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-open-s1"
+   ],
+   "summary": [
+    "w364why-steady2-open-s1.json",
+    "w364why-steady2-open-s1.dig.json",
+    "w364why-steady2-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-open-s2",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-open-s2"
+   ],
+   "summary": [
+    "w364why-steady2-open-s2.json",
+    "w364why-steady2-open-s2.dig.json",
+    "w364why-steady2-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-independent-s1",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-independent-s1"
+   ],
+   "summary": [
+    "w364why-steady2-independent-s1.json",
+    "w364why-steady2-independent-s1.dig.json",
+    "w364why-steady2-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-steady2-independent-s2",
+   "args": [
+    "--arm",
+    "steady2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-steady2-independent-s2"
+   ],
+   "summary": [
+    "w364why-steady2-independent-s2.json",
+    "w364why-steady2-independent-s2.dig.json",
+    "w364why-steady2-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-plan-s1",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-plan-s1"
+   ],
+   "summary": [
+    "w364why-land-plan-s1.json",
+    "w364why-land-plan-s1.dig.json",
+    "w364why-land-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-plan-s2",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-plan-s2"
+   ],
+   "summary": [
+    "w364why-land-plan-s2.json",
+    "w364why-land-plan-s2.dig.json",
+    "w364why-land-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-plan-s3",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-plan-s3"
+   ],
+   "summary": [
+    "w364why-land-plan-s3.json",
+    "w364why-land-plan-s3.dig.json",
+    "w364why-land-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-plan-s4",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-plan-s4"
+   ],
+   "summary": [
+    "w364why-land-plan-s4.json",
+    "w364why-land-plan-s4.dig.json",
+    "w364why-land-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-open-s1",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-open-s1"
+   ],
+   "summary": [
+    "w364why-land-open-s1.json",
+    "w364why-land-open-s1.dig.json",
+    "w364why-land-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-open-s2",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-open-s2"
+   ],
+   "summary": [
+    "w364why-land-open-s2.json",
+    "w364why-land-open-s2.dig.json",
+    "w364why-land-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-independent-s1",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-independent-s1"
+   ],
+   "summary": [
+    "w364why-land-independent-s1.json",
+    "w364why-land-independent-s1.dig.json",
+    "w364why-land-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364why-land-independent-s2",
+   "args": [
+    "--arm",
+    "land",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364why-land-independent-s2"
+   ],
+   "summary": [
+    "w364why-land-independent-s2.json",
+    "w364why-land-independent-s2.dig.json",
+    "w364why-land-independent-s2.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
