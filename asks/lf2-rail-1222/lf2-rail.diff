@@ -1,0 +1,2492 @@
+diff --git a/game.yaml b/game.yaml
+index 91db9cee..7e2e4a6a 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -392,6 +392,25 @@ freight:
+     # 運転手 1 人が 1 ターンに運ぶ量（計算のトン × マス）。値段で数える今の形が短い回しで実際に運んでいる量
+     # （1.9〜2.2）と、公開世界の 50 島で運賃の合計の比の中央の値が 1 倍になる量（2.0）から
+     load: 2.0
++  # 鉄道の貨物（設計書 18 の段 2。hakoniwa_core/economy/rail.py）。入なら、国が線路のあるマスに貨物駅を建て
++  # られ、荷主は荷ごと・相手ごとにトラックと鉄道の安いほうを選ぶ。線路はトラックの道を縮めなくなる。
++  # weight が入のときだけ効く。測るまで切
++  rail:
++    enabled: false
++    facility: freight_station  # 貨物駅の施設（島に 1 つ）
++    capacity: 25        # 規模 1 の駅（列車 1 本ほど）が 1 ターンに運ぶ荷（トン）
++    # 荷 1 トンあたりの人手（人・ターン）。運転手 1 人の運ぶ量（weight.load）は実物の約 30 分の 1 なので、
++    # 実物の鉄道の人手にも同じ 30 倍を掛けた数
++    handling: 0.2       # 積むか下ろす 1 回
++    transfer: 1.0       # 駅とトラックの積み替えと集配 1 回
++    crew: 0.025         # 線路の 1 マスを運ぶ分（運転と保守）
++    fuel: {fuel: 0.0001, coal: 0.0006}  # 荷 1 トンを線路の 1 マス運ぶ燃料（どれか 1 つ。安いほう）
++    markup: 0.1         # 運賃の上乗せ
++    plan_use: 0.5       # 計画の荷（扱える量に対する割合）。設備の傷みを割る荷は、これより少なくは見ない
++    days: 2             # 鉄道がトラックより余分にかかる日数
++    choice_turns: 12    # 荷主は、トラックの割り増しの直近何ターンの平均で運び方を選ぶか
++    staff_turns: 3      # 駅の人数・燃料・運賃は、運びたかった荷の直近何ターンの平均で決めるか
++    fuel_turns: 3       # 持っておく燃料（荷の何ターン分）
+   # トラック（フェーズ3-2。hakoniwa_core/economy/trucks.py）。運送業は自動車を買ってトラックにし、
+   # 運転手の代わりに使う。1台を1ターン使う費用（値段 ×（設備の利子 + wear）÷ 12 + 燃料）が
+   # drivers 人の賃金より安ければ買う
+diff --git a/hakoniwa_core/defs/kinds.py b/hakoniwa_core/defs/kinds.py
+index a01b7361..39f700a5 100644
+--- a/hakoniwa_core/defs/kinds.py
++++ b/hakoniwa_core/defs/kinds.py
+@@ -220,6 +220,10 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
+     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
+     crane = entry.get("crane", {}).get("materials", {})
+     yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
++    track = entry.get("on_track")
++    if track is not None and "trains" not in tables["infrastructure"].get(track, {}):
++        message = f"{track} は列車の走れるインフラ（trains を書いた種類）ではありません"
++        yield ("facilities", fid, ("on_track",), message)
+     for rname, recipe in entry["recipes"].items():
+         for side in ("inputs", "outputs"):
+             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)
+@@ -267,6 +271,8 @@ def _check_infrastructure(iid: str, entry: Mapping[str, Any], tables: Tables) ->
+         yield ("infrastructure", iid, ("path",), "path は role: transport のときだけ書けます")
+     if "grid" in entry and entry["role"] != "power":
+         yield ("infrastructure", iid, ("grid",), "grid は role: power のときだけ書けます")
++    if "trains" in entry and entry["role"] != "transport":
++        yield ("infrastructure", iid, ("trains",), "trains は role: transport のときだけ書けます")
+ 
+ 
+ def _check_order(oid: str, entry: Mapping[str, Any], tables: Tables) -> Iterator[Problem]:
+diff --git a/hakoniwa_core/economy/dismissal.py b/hakoniwa_core/economy/dismissal.py
+index b5651331..86b46746 100644
+--- a/hakoniwa_core/economy/dismissal.py
++++ b/hakoniwa_core/economy/dismissal.py
+@@ -94,7 +94,7 @@ def covered(island: IslandState, defs: Defs, config: GameConfig, f: Facility, tu
+         return False
+     if is_transport(config, f) or is_bank(config, f) or services.is_services(config, f):
+         return False
+-    if staff.wanted(config, defs, f) is not None:  # 港・海運業・商社は扱う荷に合わせて
++    if staff.wanted(config, defs, f) is not None:  # 港・海運業・商社・貨物駅は扱う荷に合わせて
+         return False
+     if stocks.is_exchange(config, f):  # 証券取引所は手数料の収入に合わせて（銀行と同じ）
+         return False
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 179f7423..100c3853 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -2,8 +2,9 @@
+ 
+ 物を作る施設（作り方に産出物のある、マスを持つ施設。農場・鉱山・工場・発電所・造船所など）は、
+ 建てたときの資材（定義の construction.materials）を設備として持ちます（``economy["equipment"]``:
+-資材 → 残りの量。1000 分の 1）。書かれていなければ新品（定義の量そのまま）です。店・港・銀行・
+-商社・役所・学校・警察・運送業・海運業は、回6 では設備を持ちません。
++資材 → 残りの量。1000 分の 1）。書かれていなければ新品（定義の量そのまま）です。貨物駅（定義に
++on_track のある施設）の機関車・貨車・構内も同じに傷み、傷んだ割合だけ扱える量が減ります（設計書 18
++の LF-20）。店・港・銀行・商社・役所・学校・警察・運送業・海運業は、回6 では設備を持ちません。
+ 
+ - 傷み（決算の段）: 資材ごとに、年 equipment.wear の割合（書いていない資材は
+   equipment.default_wear）の 12 分の 1 を毎ターン減らします。使っても使わなくても同じ速さです
+@@ -65,13 +66,13 @@ def _makes_goods(defs: Defs, kind: str) -> bool:
+ 
+ 
+ def has_equipment(defs: Defs, config: GameConfig, f: Facility) -> bool:
+-    """傷む設備を持つ施設か（建ち終わった、マスを持つ、物を作る施設）。"""
++    """傷む設備を持つ施設か（建ち終わった、マスを持つ、物を作る施設か貨物駅）。"""
+     return (
+         f.built
+         and fac.on_map(f)
+         and not fac.is_housing(config, f)
+         and not fac.is_tileless(defs, f.kind)
+-        and _makes_goods(defs, f.kind)
++        and (_makes_goods(defs, f.kind) or "on_track" in defs.facilities[f.kind])
+         and any(q > 0 for q in kit_of(defs, f).values())
+     )
+ 
+diff --git a/hakoniwa_core/economy/freight.py b/hakoniwa_core/economy/freight.py
+index 40cbb0a3..fa89e17e 100644
+--- a/hakoniwa_core/economy/freight.py
++++ b/hakoniwa_core/economy/freight.py
+@@ -31,46 +31,54 @@ freight.weight が入なら、運賃を値段でなく荷の重さ × 道のり
+ （haul_cost）。払いは今までどおり「約定の額 × 率」で、率は財ごとに「その運賃 ÷ 財の値段」から出し
+ ます（GoodsRate）。財の代金に掛ける率は on(率, 財) で取ります。切の間は率が 1 つの整数のままなので、
+ on はそのまま返します（fee は代金から運賃の額まで出します）。
++
++freight.rail も入で、動いている貨物駅があれば、荷ごと・相手ごとにトラックと鉄道の安いほうを選び
++ます（段 2、LF-10〜LF-25。hakoniwa_core/economy/rail.py）。率には両方の運賃が入り、on が返す率
++（Fare）が、そのうち貨物駅に払う分を持ちます。線路はトラックの道を縮めません（goods_routes）。
+ """
+ 
+ from __future__ import annotations
+ 
+-import heapq
+ from array import array
+ from collections.abc import Callable
+-from functools import partial
+-from typing import Any
++from functools import cached_property, partial
++from types import EllipsisType
++from typing import Any, NamedTuple
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import books, entity_of, rail
++from hakoniwa_core.economy.paths import STEP, nearest, search
+ from hakoniwa_core.state import Facility, IslandState
+ from hakoniwa_core.trade import ports_of, unit_tons
+ from hakoniwa_core.units import BASIS, QUANTITY_SCALE, part, round_money, to_basis
+ 
+ Pos = tuple[int, int]
+ 
+-# 道のりの単位: 陸のマス1つを越える道のり（重さ 10 のマスどうしを移る 10 + 10）
+-STEP = 20
+-
+ # 陸の形とマスの重さごとの、出発のマスから各マスまでの道のり（インフラが変わればキーが変わる
+ # ので、ターンをまたいで使い回せる）
+ _PATHS: dict[bytes, dict[Pos, array]] = {}
+ _PATHS_MAX = 256
+ # 同じく、いくつかの出発のマス（拠点など）のどれかから各マスまでの道のり
+ _MANY: dict[bytes, dict[tuple[Pos, ...], array]] = {}
++# 同じく、線路の網の一番近いマスまでの道のりと、そのマス（段 2）
++_NEAR: dict[bytes, dict[tuple[int, ...], tuple[array, array]]] = {}
+ 
+ 
+ WEIGHTS = "freight_weights"  # island.scratch: マスごとの重さ（整備度が変わったら捨てる）
++TRUCK_WEIGHTS = "freight_truck_weights"  # 同じく、線路を数えない重さ（トラックの道。LF-15）
+ 
+ 
+-def _weights(island: IslandState, defs: Defs) -> bytes:
++def _weights(island: IslandState, defs: Defs, without: str | None = None) -> bytes:
+     """マスごとの重さ（0 は海。陸は 1〜10 で、10 が道のない陸のマス。浅瀬の埋め立ての現場も 10）。
++    without は、数えない交通の種類（トラックの道の線路）。
+ 
+     ターンの中では、整備度が変わるまで island.scratch に置いて使い回す（forget と forget_paths）。
+     """
+-    cached = island.scratch.get(WEIGHTS)
++    name = WEIGHTS if without is None else TRUCK_WEIGHTS
++    cached = island.scratch.get(name)
+     if cached is None:
+         land = {name for name in defs.terrain if fac.is_land(defs, name)}
+         # 陸でないマスに置かれた施設（埋め立ての現場。W-293）は、道のない陸のマスと同じ 10。資材は
+@@ -82,58 +90,32 @@ def _weights(island: IslandState, defs: Defs) -> bytes:
+             if fac.on_map(f) and island.tile(f.x, f.y).terrain not in land
+         }
+         # インフラのない陸のマスは path_weight を呼ばずに 10（道のない陸のマス）
+-        cached = island.scratch[WEIGHTS] = bytes(
+-            ((infra.path_weight(defs, t) if t.infra else 10) if t.terrain in land else 0)
++        cached = island.scratch[name] = bytes(
++            ((infra.path_weight(defs, t, without) if t.infra else 10) if t.terrain in land else 0)
+             or (10 if (t.x, t.y) in sites else 0)
+             for t in island.tiles
+         )
+     return cached
+ 
+ 
+-def _search(size: int, weights: bytes, starts: list[int]) -> array:
+-    """starts から各マスまでの一番短い道のり（STEP で1マス）。行けないマスは -1。"""
+-    dist = array("i", [-1]) * (size * size)
+-    heap = []
+-    for start in starts:
+-        dist[start] = 0
+-        heap.append((0, start))
+-    heapq.heapify(heap)
+-    while heap:
+-        d, p = heapq.heappop(heap)
+-        if d > dist[p]:
+-            continue
+-        x = p % size
+-        wp = weights[p]
+-        for n in (
+-            p - 1 if x > 0 else -1,
+-            p + 1 if x < size - 1 else -1,
+-            p - size,
+-            p + size,
+-        ):
+-            if 0 <= n < size * size and weights[n]:
+-                nd = d + wp + weights[n]
+-                if dist[n] < 0 or nd < dist[n]:
+-                    dist[n] = nd
+-                    heapq.heappush(heap, (nd, n))
+-    return dist
+-
+-
+ class Routes:
+-    """島の陸のマスの道のり（STEP で1マス）。"""
++    """島の陸のマスの道のり（STEP で1マス）。without は、数えない交通の種類（goods_routes）。"""
+ 
+-    def __init__(self, island: IslandState, defs: Defs) -> None:
++    def __init__(self, island: IslandState, defs: Defs, without: str | None = None) -> None:
+         self.size = island.size
+-        weights = _weights(island, defs)
++        weights = _weights(island, defs, without)
+         key = self.size.to_bytes(2, "big") + weights
+         table = _PATHS.get(key)
+         if table is None:
+             if len(_PATHS) >= _PATHS_MAX:
+                 _PATHS.clear()
+                 _MANY.clear()
++                _NEAR.clear()
+             table = _PATHS[key] = {}
+         self._weights = weights
+         self._table = table
+         self._many = _MANY.setdefault(key, {})
++        self._near = _NEAR.setdefault(key, {})
+         self.homes = [(t.x, t.y) for t in island.tiles if t.population > 0]
+ 
+     def from_(self, origin: Pos) -> array:
+@@ -141,7 +123,7 @@ class Routes:
+         found = self._table.get(origin)
+         if found is not None:
+             return found
+-        dist = _search(self.size, self._weights, [origin[1] * self.size + origin[0]])
++        dist = search(self.size, self._weights, [origin[1] * self.size + origin[0]])
+         self._table[origin] = dist
+         return dist
+ 
+@@ -152,10 +134,18 @@ class Routes:
+         key = tuple(origins)
+         found = self._many.get(key)
+         if found is None:
+-            found = _search(self.size, self._weights, [y * self.size + x for x, y in origins])
++            found = search(self.size, self._weights, [y * self.size + x for x, y in origins])
+             self._many[key] = found
+         return found
+ 
++    def nearest(self, tiles: tuple[int, ...]) -> tuple[array, array]:
++        """マスの番号 tiles のどれかから各マスまでの一番短い道のりと、その一番近い tiles のマス
++        （行けないマスは -1）。from_ と同じく書き換えないこと。"""
++        found = self._near.get(tiles)
++        if found is None:
++            found = self._near[tiles] = nearest(self.size, self._weights, tiles)
++        return found
++
+     def between(self, a: Pos, b: Pos) -> int | None:
+         """a から b までの道のり。陸でつながらなければ None。"""
+         d = self.from_(a)[b[1] * self.size + b[0]]
+@@ -184,53 +174,119 @@ class Routes:
+         return min(found) if found else None
+ 
+ 
++def goods_routes(island: IslandState, defs: Defs, config: GameConfig) -> Routes:
++    """荷の道のり。貨物駅の仕組みが入の間は、線路がトラックの道を縮めない（トラックは道路だけを走る。
++    LF-15）。人の移り住む道のりは Routes のまま（線路も数える）。"""
++    return Routes(island, defs, rail.track(defs, config) if rail.on(config) else None)
++
++
+ # --- 重さで数える運賃（freight.weight。設計書 18 の段 1） --------------------------------
+ 
+ 
++class Fare(int):
++    """1 つの財の率のうち、荷の一部が鉄道を選ぶ物（段 2）。整数としては、トラックの分と鉄道の分を
++    合わせた率で、ride がそのうち貨物駅に払う分と、鉄道を選んだ荷の割合・手間・走る量を持つ。"""
++
++    ride: rail.Ride
++
++    def __new__(cls, rate: int, ride: rail.Ride) -> Fare:
++        self = super().__new__(cls, rate)
++        self.ride = ride
++        return self
++
++    def __deepcopy__(self, memo: dict[int, Any]) -> Fare:
++        return self  # 数と同じく書き換えない
++
++
++def _ride(rate: int) -> rail.Ride | None:
++    """1 つの財の率（on の値）のうち、鉄道を選んだ分（選ぶ荷がなければ None）。on を通し忘れた財ごと
++    の率は、鉄道の分を黙って 0 と数えてしまうので受け取らない。"""
++    if isinstance(rate, Fare):
++        return rate.ride
++    if isinstance(rate, GoodsRate):
++        raise TypeError("GoodsRate: pass on(rate, good)")
++    return None
++
++
++def rail_part(rate: int) -> int:
++    """1 つの財の率のうち、貨物駅に払う分（鉄道を選ぶ荷がなければ 0）。"""
++    ride = _ride(rate)
++    return 0 if ride is None else ride.rate
++
++
++def _times(rate: int, ratio: int) -> int:
++    """1 つの財の率を ratio / 1万 倍にする。鉄道の分には掛けない（割り増しはトラックの人手が足りない
++    分。LF-05）。"""
++    by_rail = rail_part(rate)
++    grown = part(rate - by_rail, ratio) + by_rail
++    return Fare(grown, rate.ride) if isinstance(rate, Fare) else grown
++
++
+ class GoodsRate(int):
+     """財ごとに違う運賃の率（1万分の1。LF-02）。
+ 
+     整数としては、扱う財の金額で平均した率。1 つの率が要る所（建てるマスの比べ・画面）は整数の
+     まま使い、財の代金に掛ける所は on で財の率を取る。表 goods にない財（設備を直す資材や、替えよう
+-    としている作り方の原料）は、初めて要るときに find で数えて表に足す。"""
++    としている作り方の原料）は、初めて要るときに find で数えて表に足す。
++
++    鉄道を選ぶ荷のある財は、rides に鉄道の分を持つ（段 2）。goods は素の整数のまま（家計の表は次の
++    ターンの見積もりに残すため）。by_rail は、平均の率のうち鉄道の分。"""
+ 
+     goods: dict[str, int]
+     find: Callable[[str], int] | None
++    rides: dict[str, rail.Ride]
++    by_rail: int
+ 
+     def __new__(
+         cls,
+         mean: int,
+         goods: dict[str, int] | None = None,
+         find: Callable[[str], int] | None = None,
++        by_rail: int = 0,
+     ) -> GoodsRate:
+         self = super().__new__(cls, mean)
+-        self.goods = {} if goods is None else goods
++        self.goods = {}
++        self.rides = {}
+         self.find = find
++        self.by_rail = by_rail
++        for good, rate in (goods or {}).items():
++            self.keep(good, rate)
+         return self
+ 
++    def keep(self, good: str, rate: int) -> None:
++        """財 good の率を表に入れる。"""
++        self.goods[good] = int(rate)
++        if isinstance(rate, Fare):
++            self.rides[good] = rate.ride
++
++    def of(self, good: str) -> int:
++        """財 good の率（鉄道を選ぶ荷があれば Fare）。"""
++        found = self.goods.get(good)
++        if found is None:
++            self.keep(good, int(self) if self.find is None else self.find(good))
++            found = self.goods[good]
++        ride = self.rides.get(good) if self.rides else None
++        return found if ride is None else Fare(found, ride)
++
+     def __deepcopy__(self, memo: dict[int, Any]) -> GoodsRate:
+         # 数と同じく書き換えない物なので、写しを作らない（find の先の島と定義まで写してしまう）
+         return self
+ 
+     def times(self, ratio: int) -> GoodsRate:
+-        """どの財の率も ratio / 1万 倍にした率。"""
++        """どの財の率も ratio / 1万 倍にした率（鉄道の分はそのまま）。"""
+         find = self.find
+         return GoodsRate(
+-            part(self, ratio),
+-            {g: part(r, ratio) for g, r in self.goods.items()},
+-            None if find is None else lambda good: part(find(good), ratio),
++            part(self - self.by_rail, ratio) + self.by_rail,
++            {g: _times(self.of(g), ratio) for g in self.goods},
++            None if find is None else lambda good: _times(find(good), ratio),
++            self.by_rail,
+         )
+ 
+ 
+ def on(rate: int, good: str) -> int:
+     """運賃の率 rate のうち、財 good の代金に掛ける率。率が 1 つなら（重さで数えない間と、マスを
+     持たない施設の 0）その率。"""
+-    if not isinstance(rate, GoodsRate):
+-        return rate
+-    found = rate.goods.get(good)
+-    if found is None:
+-        found = rate.goods[good] = int(rate) if rate.find is None else rate.find(good)
+-    return found
++    return rate.of(good) if isinstance(rate, GoodsRate) else rate
+ 
+ 
+ def fee(amount: int, rate: int, good: str) -> int:
+@@ -238,6 +294,40 @@ def fee(amount: int, rate: int, good: str) -> int:
+     return part(amount, on(rate, good))
+ 
+ 
++class Depot:
++    """約定の運賃のうち、鉄道で運ぶ分を受け取る貨物駅（LF-18）。"""
++
++    def __init__(self, island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> None:
++        self.island = island
++        self.defs = defs
++        self.facility = f.id
++        self.entity = entity_of(config, f)  # 受け取る主体（独立採算なら駅、国庫直轄なら政府）
++        self._tons: dict[str, float] = {}  # 財 → 1 単位の重さ（トン）
++
++    @staticmethod
++    def fee(amount: int, rate: int) -> int:
++        """1 つの財の率 rate（on の値）で払う片側の運賃のうち、鉄道の分（切り捨て）。"""
++        return part(amount, rail_part(rate))
++
++    def book(self, good: str, qty: int, paid: int, *rates: int) -> None:
++        """約定 1 つの、払い終えた鉄道の分の運賃 paid を駅の売上に入れ、鉄道で運びたかった荷を
++        駅の記録に足す。rates は、売り手と買い手の率（on の値）。"""
++        rides = [ride for rate in rates if (ride := _ride(rate)) is not None]
++        if not rides:
++            return
++        books.add(self.island, self.facility, books.SALES, paid)
++        tons = self._tons.get(good)
++        if tons is None:
++            tons = self._tons[good] = unit_tons(self.defs, good)
++        rail.note(self.island, qty / QUANTITY_SCALE * tons, rides)
++
++
++def depot(island: IslandState, defs: Defs, config: GameConfig) -> Depot | None:
++    """鉄道の分の運賃を受け取る貨物駅（動いている駅がなければ None）。"""
++    station = rail.station_of(island, config)
++    return None if station is None else Depot(island, defs, config, station)
++
++
+ def by_weight(config: GameConfig) -> bool:
+     """運賃を荷の重さ × 道のりで数えるか（freight.weight）。"""
+     return bool((config.get("freight").get("weight") or {}).get("enabled"))
+@@ -259,9 +349,15 @@ def haul_cost(island: IslandState, config: GameConfig) -> float:
+ # --- 率の計算 -------------------------------------------------------------------
+ 
+ 
+-def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
++def hubs(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    station: Facility | None | EllipsisType = ...,
++) -> list[Pos]:
+     """拠点のマス: 首都と、game.yaml の freight.hub_level 以上の段階の町。運賃を重さで数えるとき
+-    は、動いている港も（占領された港を除く。LF-06）。"""
++    は、動いている港も（占領された港を除く。LF-06）。動いている貨物駅も拠点（LF-23。station を渡せ
++    ば、動いている駅の代わりにその駅。None なら駅のないとき）。"""
+     found = set()
+     if island.capital is not None:
+         found.add(island.capital)
+@@ -276,15 +372,24 @@ def hubs(island: IslandState, defs: Defs, config: GameConfig) -> list[Pos]:
+                 found.add((f.x, f.y))
+     if by_weight(config):
+         found |= {(p.x, p.y) for p in ports_of(island, config) if not p.ext.get("occupied")}
++        if station is ...:
++            station = rail.station_of(island, config)
++        if station is not None:
++            found.add((station.x, station.y))
+     return sorted(found, key=lambda p: (p[1], p[0]))
+ 
+ 
+ def distances(
+-    island: IslandState, defs: Defs, config: GameConfig, routes: Routes | None = None
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    routes: Routes | None = None,
++    station: Facility | None | EllipsisType = ...,
+ ) -> dict[Pos, int]:
+-    """拠点から陸地の各マスまでの道のり（STEP で1マス。陸でつながらないマスは入らない）。"""
+-    routes = routes or Routes(island, defs)
+-    found = hubs(island, defs, config)
++    """拠点から陸地の各マスまでの道のり（STEP で1マス。陸でつながらないマスは入らない）。station は
++    hubs と同じ。"""
++    routes = routes or goods_routes(island, defs, config)
++    found = hubs(island, defs, config, station)
+     if not found:
+         return {}
+     dist = routes.from_many(found)
+@@ -310,10 +415,14 @@ def hub_rates(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos,
+ def hub_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[Pos, float]:
+     """陸のマスごとの、荷 1 トンを拠点まで運ぶ運賃（自国通貨。売り手と買い手の分を合わせた額で、
+     割り増しを含む）。運賃を重さで数えるときの、地図の重ね表示に使う（率は財ごとに違うので、マスの
+-    比べには使えない）。拠点に行けないマスは入らない。"""
++    比べには使えない）。拠点に行けないマスは入らない。動いている貨物駅のある島では、鉄道のほうが
++    安いマスは、駅が運べる割合だけ鉄道で運ぶ運賃（日数の損は財ごとに違うので見ない）。"""
+     surcharge = island.economy.freight.get("surcharge", BASIS)
+     step = haul_cost(island, config) * surcharge / BASIS / STEP
+-    return {pos: d * step for pos, d in distances(island, defs, config).items()}
++    if rail.station_of(island, config) is None:
++        return {pos: d * step for pos, d in distances(island, defs, config).items()}
++    calc = _Rates(island, defs, config)
++    return {pos: calc.to_hub(pos, d, step) for pos, d in calc.hub.items()}
+ 
+ 
+ def _one_side(distance: int | None, per_step: int, top: int) -> int:
+@@ -383,15 +492,72 @@ def facility_goods(defs: Defs, power: str, f: Facility) -> list[tuple[str, int,
+     return [(g, q, sell) for g, q, sell in goods if g != power and q > 0]
+ 
+ 
+-class _Rates:
+-    """率の計算（1万分の1。割り増しの前）。"""
++class _Mix:
++    """貨物駅のある島の、1 つの財の率: 相手ごとの荷をトラックと鉄道の安いほうで運ぶ率を、量で平均
++    する（LF-13）。"""
++
++    def __init__(self, good: str, slope: float, per_ton: float, top: int, terms: rail.Terms):
++        self.good = good
++        self.slope = slope  # トラックで道のり 1 を運ぶ片側の率
++        self.per_ton = per_ton  # 荷 1 トンの運賃を、片側の率に直す係数
++        self.top = top
++        self.terms = terms
++        self.whole = self.chosen = 0  # 荷の全部と、鉄道を選んだ分
++        self.by_truck = self.by_rail = self.labor = self.haul = 0.0
++
++    def add(self, qty: int, distance: int | None, trip: rail.Trip | None) -> None:
++        """荷 qty を道のり distance の相手まで運ぶ。trip は鉄道で行くときの道（なければ None）。"""
++        self.whole += qty
++        if distance is None:  # 陸でつながらない分は、上限の率（LF-04）
++            self.by_truck += qty * self.top
++            return
++        truck = distance * self.slope
++        if trip is None or not self.terms.cheaper(self.good, distance, trip):
++            self.by_truck += qty * min(self.top, truck)
++            return
++        # 鉄道を選んだ荷のうち、駅が運べる割合だけが鉄道に乗り、残りはトラックで運ぶ（LF-17）
++        share = self.terms.share
++        truck = share * trip.leg * self.slope + (1 - share) * truck
++        fare = share * self.terms.fare(trip) * self.per_ton
++        # 上限を越えれば、トラックの分と鉄道の分を同じ割合で減らす
++        cut = min(1.0, self.top / (truck + fare)) if truck + fare > 0 else 1.0
++        self.by_truck += qty * truck * cut
++        self.by_rail += qty * fare * cut
++        self.chosen += qty
++        self.labor += qty * self.terms.labor(trip.transfers, trip.distance)
++        self.haul += qty * trip.distance / STEP
++
++    def rate(self) -> int:
++        """片側の率（1万分の1）。鉄道を選んだ荷があれば Fare。"""
++        if self.whole <= 0:
++            return 0
++        # 合計を丸める（トラックの分と鉄道の分を別々に丸めて足すと、上限を 1 だけ越えることがある）
++        rate = round_money((self.by_truck + self.by_rail) / self.whole + 0.5)
++        if self.chosen <= 0:
++            return rate
++        by_rail = round_money(self.by_rail / self.whole + 0.5)
++        ride = rail.Ride(
++            by_rail, self.chosen / self.whole, self.labor / self.whole, self.haul / self.whole
++        )
++        return Fare(rate, ride)
+ 
+-    def __init__(self, island: IslandState, defs: Defs, config: GameConfig) -> None:
++
++class _Rates:
++    """率の計算（1万分の1。割り増しの前）。station を渡せば、いま動いている貨物駅でなくその駅がある
++    とき（None なら駅のないとき）の率（outlook）。"""
++
++    def __init__(
++        self,
++        island: IslandState,
++        defs: Defs,
++        config: GameConfig,
++        station: Facility | None | EllipsisType = ...,
++    ) -> None:
+         self.island = island
+         self.defs = defs
+-        self.routes = Routes(island, defs)
++        self.routes = goods_routes(island, defs, config)
+         self.trade = _Trade(island, defs, config)
+-        self.hub = distances(island, defs, config, self.routes)
++        self.hub = distances(island, defs, config, self.routes, station)
+         self.per_step = to_basis(config.get("freight.per_step"))
+         self.top = to_basis(config.get("freight.max_rate"))
+         self.prices = island.economy.prices
+@@ -401,6 +567,15 @@ class _Rates:
+             # 変わっても、同じターンの率が混ざらない
+             self.prices = dict(self.prices)
+         self._slopes: dict[str, float] = {}
++        self._per_ton: dict[str, float] = {}  # 財 → 荷 1 トンの運賃を、片側の率に直す係数
++        self.terms = rail.terms(island, defs, config, self.haul, station)
++        if self.terms is not None:
++            net, size = self.terms.net, island.size
++            # 線路の網の一番近いマスまでのトラックの道のりと、そのマス（LF-11）
++            self.leg, self.door = self.routes.nearest(net.tiles)
++            # 網の上の一番近い拠点（駅も拠点なので必ずある。LF-23）までの線路の道のり
++            spots = {y * size + x for x, y in hubs(island, defs, config, station)}
++            self.line = net.from_many([p for p in net.tiles if p in spots])
+ 
+     def rate(self, distance: int | None) -> int:
+         return _one_side(distance, self.per_step, self.top)
+@@ -445,14 +620,15 @@ class _Rates:
+     ) -> GoodsRate:
+         """重さで数えるときの施設の率: 売る物と買う物の 1 つずつ（LF-02）。"""
+         rates: dict[str, int] = {}
+-        weighted = total = 0
++        weighted = by_rail = total = 0
+         for good, qty, sell in goods:
+-            rates[good] = self._cover(f, good, qty, sell, hub)
++            rate = rates[good] = self._cover(f, good, qty, sell, hub)
+             value = max(1, self.prices.get(good, 1)) * qty
+-            weighted += value * rates[good]
++            weighted += value * rate
++            by_rail += value * rail_part(rate)
+             total += value
+-        mean = weighted // total if total else 0
+-        return GoodsRate(mean, rates, partial(self._other, f, hub))
++        mean, by_rail = (weighted // total, by_rail // total) if total else (0, 0)
++        return GoodsRate(mean, rates, partial(self._other, f, hub), by_rail)
+ 
+     def _other(self, f: Facility, hub: int | None, good: str) -> int:
+         """今の売り買いの表にない財の率。工事中の施設の作る物と、ほかの作り方の産物と原料は、その
+@@ -477,19 +653,22 @@ class _Rates:
+         """good の量 qty を近い相手から順に埋めたときの、量で平均した率。"""
+         partners = (self.trade.buyers if sell else self.trade.sellers).get(good, [])
+         here = positions(f)
+-        found: list[tuple[int, int | None]] = []  # (道のり, 量)。量 None は限りなし（住民）
++        # (道のり, 量, 相手)。量 None は限りなし（住民。相手も None）
++        found: list[tuple[int, int | None, Facility | None]] = []
+         for other, amount in partners:
+             if other.id != f.id:
+                 d = self.routes.reach(here, positions(other))
+                 if d is not None:
+-                    found.append((d, amount))
++                    found.append((d, amount, other))
+         if sell and good in self.trade.household:
+             d = self.routes.to_homes(here)
+             if d is not None:
+-                found.append((d, None))
++                found.append((d, None, None))
++        if self.terms is not None and self.slope(good) > 0:
++            return self._cover_by_rail(good, qty, here, found, hub)
+         rate_at = self._rate_on(good)
+         left, total = qty, 0
+-        for d, amount in sorted(found, key=lambda p: p[0]):
++        for d, amount, _ in sorted(found, key=lambda p: p[0]):
+             take = left if amount is None else min(left, amount)
+             total += take * rate_at(d)
+             left -= take
+@@ -498,6 +677,91 @@ class _Rates:
+         total += max(0, left) * rate_at(hub)
+         return total // qty if self.haul is None else round_money(total / qty + 0.5)
+ 
++    def _mix(self, good: str) -> _Mix:
++        assert self.terms is not None
++        per_ton = self._per_ton.get(good)
++        if per_ton is None:
++            price = max(1, self.prices.get(good, 1))
++            per_ton = self._per_ton[good] = unit_tons(self.defs, good) * BASIS / (2 * price)
++        return _Mix(good, self.slope(good), per_ton, self.top, self.terms)
++
++    def _cover_by_rail(
++        self,
++        good: str,
++        qty: int,
++        here: list[Pos],
++        found: list[tuple[int, int | None, Facility | None]],
++        hub: int | None,
++    ) -> int:
++        """_cover の、貨物駅のある島の数え方。相手の順はトラックの道のりのまま、相手ごとに安いほうを
++        選ぶ。"""
++        mix, left = self._mix(good), qty
++        may_win = mix.terms.may_win
++        for d, amount, other in sorted(found, key=lambda p: p[0]):
++            take = left if amount is None else min(left, amount)
++            home, trip = other is None, None
++            if may_win(good, d, int(home)):
++                goals = self._nearest_home(here) if other is None else positions(other)
++                trip = self._trip(here, goals, home, (good, d))
++            mix.add(take, d, trip)
++            left -= take
++            if left <= 0:
++                break
++        if left > 0:  # 相手で埋まらない分は拠点へ
++            mix.add(left, hub, self._trip(here, None) if may_win(good, hub, 0) else None)
++        return mix.rate()
++
++    def _nearest_home(self, here: list[Pos]) -> list[Pos]:
++        """here のどれかから、トラックで一番近い住んでいるマス。"""
++        dist, size = self.routes.from_any(here), self.routes.size
++        near = [(dist[y * size + x], y, x) for x, y in self.routes.homes]
++        near = [n for n in near if n[0] >= 0]
++        return [min(near)[2:0:-1]] if near else []
++
++    def _trip(
++        self,
++        here: list[Pos],
++        goals: list[Pos] | None,
++        home: bool = False,
++        rival: tuple[str, int] | None = None,
++    ) -> rail.Trip | None:
++        """here のどれかから goals のどれか（None なら線路の上の一番近い拠点）まで、鉄道で行く一番
++        安い道。線路のマスにある施設は引き込み線で直に積み、離れていれば一番近い線路のマスまで
++        トラックで運んで積み替える（LF-11）。home なら goals（None なら here）は家で、一番近い線路の
++        積み下ろし場からトラックで配る（引き込み線はないので、家のマスに線路があっても積み替える）。
++        rival（財, トラックだけで運ぶ道のり）を渡せば、それより安くなる見込みのない道は探さない。"""
++        assert self.terms is not None
++        size = self.routes.size
++        ends = None if goals is None else [y * size + x for x, y in goals]
++        trips = []
++        for x, y in here:
++            a = y * size + x
++            if self.leg[a] < 0:
++                continue
++            near, door = self.leg[a], self.door[a]
++            if ends is None:
++                trips.append(rail.Trip(near, int(home or near > 0), self.line[door]))
++                continue
++            for b in ends:
++                far = self.leg[b]
++                if far < 0:
++                    continue
++                leg, moved = near + far, int(near > 0) + int(home or far > 0)
++                if rival is None or self.terms.may_win(*rival, moved, leg):
++                    line = self.terms.net.between(door, self.door[b])
++                    trips.append(rail.Trip(leg, moved, line))
++        return min(trips, key=self.terms.cost, default=None)
++
++    def to_hub(self, pos: Pos, distance: int, step: float) -> float:
++        """荷 1 トンを pos から一番近い拠点（トラックの道のり distance）まで運ぶ運賃。step は、今の
++        ターンにトラックで道のり 1 を運ぶ運賃。"""
++        terms, trip = self.terms, None if self.terms is None else self._trip([pos], None)
++        by_truck = distance * step
++        if terms is None or trip is None or terms.cost(trip) >= distance * terms.truck:
++            return by_truck
++        by_rail = trip.leg * step + terms.fare(trip)
++        return terms.share * by_rail + (1 - terms.share) * by_truck
++
+     def household(self) -> int:
+         """住んでいるマスごとの、家計が買う財の一番近い売り手までの率の平均を、人口で平均する。"""
+         if self.haul is not None:
+@@ -535,29 +799,51 @@ class _Rates:
+             spent = dict.fromkeys(goods, 1)
+         whole = sum(spent.values())
+         mean = sum(goods[g] * spent[g] for g in goods) // whole if whole else 0
+-        return GoodsRate(mean, goods, self._home)
++        by_rail = sum(rail_part(goods[g]) * spent[g] for g in goods) // whole if whole else 0
++        return GoodsRate(mean, goods, self._home, by_rail)
++
++    @cached_property
++    def _homes(self) -> list[tuple[int, Pos, int]]:
++        """住んでいるマスの番号・場所・人口（財ごとに全部のマスを見直さないよう、1 度だけ作る）。"""
++        size = self.routes.size
++        return [
++            (tile.y * size + tile.x, (tile.x, tile.y), tile.population)
++            for tile in self.island.tiles
++            if tile.population > 0
++        ]
+ 
+     def _home(self, good: str) -> int:
+         """家計が財 good を買うときの率: 住んでいるマスごとに一番近い売り手（いなければ拠点）まで
+         運ぶ率を、人口で平均する。"""
+         if self.slope(good) <= 0:
+             return 0
++        if self.terms is not None:
++            return self._home_by_rail(good)
+         rate_at = self._rate_on(good)
+         paths = [self.routes.from_any(positions(f)) for f, _ in self.trade.sellers.get(good, [])]
+-        size = self.routes.size
+         people = 0
+         total = 0.0
+-        for tile in self.island.tiles:
+-            if tile.population <= 0:
+-                continue
+-            index = tile.y * size + tile.x
++        for index, home, living in self._homes:
+             near = [p[index] for p in paths if p[index] >= 0]
+-            people += tile.population
+-            total += tile.population * rate_at(
+-                min(near) if near else self.hub.get((tile.x, tile.y))
+-            )
++            people += living
++            total += living * rate_at(min(near) if near else self.hub.get(home))
+         return round_money(total / people + 0.5) if people else 0
+ 
++    def _home_by_rail(self, good: str) -> int:
++        """_home の、貨物駅のある島の数え方。家ごとに、一番近い売り手から安いほうで運ぶ。"""
++        mix = self._mix(good)
++        sellers = [positions(f) for f, _ in self.trade.sellers.get(good, [])]
++        paths = [self.routes.from_any(here) for here in sellers]
++        for index, home, living in self._homes:
++            near = [(p[index], k) for k, p in enumerate(paths) if p[index] >= 0]
++            d, k = min(near) if near else (self.hub.get(home), None)
++            trip = None
++            if mix.terms.may_win(good, d, 1):
++                here, goals = ([home], None) if k is None else (sellers[k], [home])
++                trip = self._trip(here, goals, True, (good, d))
++            mix.add(living, d, trip)
++        return mix.rate()
++
+ 
+ def payroll(island: IslandState, config: GameConfig) -> int:
+     """運送業が賃金に充てる額: 運賃の収入（割り増しの分を除く）× freight.labor_share。
+@@ -574,16 +860,18 @@ def payroll(island: IslandState, config: GameConfig) -> int:
+     return part(revenue, to_basis(config.get("freight.labor_share")))
+ 
+ 
++def _raised(rate: int, surcharge: int) -> int:
++    """率に、トラックの割り増し surcharge（1万分の1）を掛ける（鉄道の分には掛けない）。"""
++    return rate.times(surcharge) if isinstance(rate, GoodsRate) else _times(rate, surcharge)
++
++
+ def _surcharged(island: IslandState, rate: int) -> int:
+     """率の上限を掛けた後の率に、運送業の人手が足りない分の割り増しを掛ける（LF-05）。施設と家計の
+     率はみなここを通る。
+ 
+     上限の前に掛けると、上限で止まった荷は割り増しを受け取っていないのに payroll が割り戻し、人手が
+     足りないときほど求人が減る。"""
+-    surcharge = island.economy.freight.get("surcharge", BASIS)
+-    if isinstance(rate, GoodsRate):
+-        return rate.times(surcharge)
+-    return rate * surcharge // BASIS
++    return _raised(rate, island.economy.freight.get("surcharge", BASIS))
+ 
+ 
+ def compute(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict[int, int], int]:
+@@ -659,6 +947,97 @@ def last_household(island: IslandState, good: str) -> int:
+     return freight.get("household_goods", {}).get(good, freight.get("household", 0))
+ 
+ 
++# --- 貨物駅の見込み（LF-22・LF-24） ----------------------------------------------------
++
++
++class Outlook(NamedTuple):
++    """貨物駅があるときの見込み（1 ターンの分。額は自国通貨）。"""
++
++    load: rail.Load  # 荷主が鉄道を選ぶ荷（駅が扱える量を越える分も入れる）
++    share: float  # そのうち、駅が扱える割合
++    trucks: float  # 駅がないときに、トラックに払う運賃
++    spared: float  # そのうち、駅があれば払わずに済む額
++    cost: float  # 駅の費用（人・燃料・設備の傷み）
++
++    @property
++    def gain(self) -> float:
++        """島の運ぶ費用がどれだけ減るか（駅に払う運賃は、駅の費用になる分だけを見る）。"""
++        return self.spared - self.cost
++
++
++def _flows(
++    island: IslandState, defs: Defs, config: GameConfig
++) -> list[tuple[Facility | None, str, int]]:
++    """見込みの荷 (施設, 財, 量) の並び: 施設が前のターンの稼働率のまま売り買いする物と、家計（施設
++    は None）が買った物の、直近 choice_turns ターンの平均。"""
++    power, found = config.get("power.good"), []
++    for f in sorted(island.facilities, key=lambda f: f.id):
++        if not fac.on_map(f) or fac.is_housing(config, f):
++            continue
++        # 前のターンの稼働率。商社の荷と工事の資材は、1 ターンの量そのもの
++        moving = not f.built or "freight_goods" in f.economy
++        busy = 1.0 if moving else f.operating_rate / fac.FULL
++        found += [(f, g, round_money(qty * busy)) for g, qty, _ in facility_goods(defs, power, f)]
++    turns = config.get("freight.rail.choice_turns")
++    for good, history in sorted(island.economy.bought_history.items()):
++        if good != power and history:
++            recent = history[-turns:]
++            found.append((None, good, sum(recent) // len(recent)))
++    return found
++
++
++def _fares(
++    calc: _Rates, flows: list[tuple[Facility | None, str, int]], surcharge: int
++) -> tuple[float, rail.Load]:
++    """荷 flows を、calc の率にトラックの割り増し surcharge（1万分の1）を掛けた運賃で運ぶときの、
++    トラックの運賃の合計と、鉄道を選ぶ荷。"""
++    rates: dict[int | None, int] = {}
++    trucks, load = 0.0, [0.0, 0.0, 0.0]
++    for f, good, qty in flows:
++        number = None if f is None else f.id
++        if number not in rates:
++            rate = calc.household() if f is None else calc.facility(f)
++            rates[number] = _raised(rate, surcharge)
++        rate = on(rates[number], good)
++        units = qty / QUANTITY_SCALE
++        trucks += units * calc.prices.get(good, 0) * (rate - rail_part(rate)) / BASIS
++        if isinstance(rate, Fare):
++            tons = units * unit_tons(calc.defs, good) / 2  # 売り手と買い手が半分ずつ（LF-18）
++            for k, value in enumerate(rate.ride[1:]):
++                load[k] += tons * value
++    return trucks, rail.Load(*load)
++
++
++def outlook(island: IslandState, defs: Defs, config: GameConfig, station: Facility) -> Outlook:
++    """貨物駅 station（まだ建っていない物でもよい）があるときの見込み。荷は今の売り買いのまま
++    （_flows。駅ができて工場の場所や売り買いが変わる分は入らない）。"""
++    probe = Facility(id=-1, kind=station.kind, x=station.x, y=station.y, recipe=station.recipe)
++    probe.built, probe.ext = True, {"size": fac.size_of(station)}
++    # 運べる割合を 1 とした率を出し、扱える量に収まる分だけを後で数える
++    probe.economy = {"wage": station.economy.get("wage", 0), rail.SHARE: BASIS}
++    flows = _flows(island, defs, config)
++    # 割り増しも、荷主が選ぶときと同じふだんの物で見る（たまたま人手の足りない月の運賃で、駅の得を
++    # 大きく見ない）
++    usual = round(rail.usual_surcharge(island, config) * BASIS)
++    trucks, _ = _fares(_Rates(island, defs, config, None), flows, usual)
++    left, load = _fares(_Rates(island, defs, config, probe), flows, usual)
++    room = rail.capacity(config, probe)
++    share = min(1.0, room / load.tons) if load.tons > 0 else 0.0
++    cost = rail.running_cost(island, defs, config, probe, load.times(share))
++    return Outlook(load, share, trucks, (trucks - left) * share, cost)
++
++
++def rail_share(island: IslandState, config: GameConfig) -> float | None:
++    """このターンに運んだ荷（重さ × 道のり）のうち、鉄道で運んだ割合。トラックの分は、運送業が受け
++    取った運賃（割り増しの前。freight["revenue"]）を 1 トン・1 マスの運賃で割って出す。貨物駅のない
++    島は None。"""
++    by_rail = island.stats.get("freight.rail.haul")
++    if by_rail is None:
++        return None
++    by_truck = island.economy.freight.get("revenue", 0) / haul_cost(island, config)
++    return by_rail / (by_rail + by_truck) if by_rail + by_truck > 0 else 0.0
++
++
+ def forget(island: IslandState) -> None:
+     """このターンに計算した率を捨てる（次に使うときに計算し直す）。"""
+     island.scratch.pop("freight_rates", None)
+@@ -667,5 +1046,6 @@ def forget(island: IslandState) -> None:
+ 
+ 
+ def forget_paths(island: IslandState) -> None:
+-    """マスの重さだけを捨てる（インフラの段の傷み。率はそのターンのものを使い続ける）。"""
+-    island.scratch.pop(WEIGHTS, None)
++    """マスの重さと線路の網だけを捨てる（インフラの段の傷み。率はそのターンのものを使い続ける）。"""
++    for name in (WEIGHTS, TRUCK_WEIGHTS, rail.NETWORK):
++        island.scratch.pop(name, None)
+diff --git a/hakoniwa_core/economy/paths.py b/hakoniwa_core/economy/paths.py
+new file mode 100644
+index 00000000..e5b43b45
+--- /dev/null
++++ b/hakoniwa_core/economy/paths.py
+@@ -0,0 +1,65 @@
++"""マスをたどる一番短い道のり（トラックの道と線路の両方で使う）。
++
++マスごとの重さ（bytes。0 は通れないマス、10 が道のない陸のマス 1 つ分）を渡します。隣のマスへ移る
++道のりは 2 マスの重さの和なので、重さ 10 のマスどうしなら STEP です。
++"""
++
++from __future__ import annotations
++
++import heapq
++from array import array
++from collections.abc import Sequence
++
++# 道のりの単位: 陸のマス1つを越える道のり（重さ 10 のマスどうしを移る 10 + 10）
++STEP = 20
++
++
++def search(size: int, weights: bytes, starts: Sequence[int]) -> array:
++    """starts から各マスまでの一番短い道のり（STEP で1マス）。行けないマスは -1。"""
++    dist = array("i", [-1]) * (size * size)
++    heap = []
++    for start in starts:
++        dist[start] = 0
++        heap.append((0, start))
++    heapq.heapify(heap)
++    while heap:
++        d, p = heapq.heappop(heap)
++        if d > dist[p]:
++            continue
++        x = p % size
++        wp = weights[p]
++        for n in (
++            p - 1 if x > 0 else -1,
++            p + 1 if x < size - 1 else -1,
++            p - size,
++            p + size,
++        ):
++            if 0 <= n < size * size and weights[n]:
++                nd = d + wp + weights[n]
++                if dist[n] < 0 or nd < dist[n]:
++                    dist[n] = nd
++                    heapq.heappush(heap, (nd, n))
++    return dist
++
++
++def nearest(size: int, weights: bytes, starts: Sequence[int]) -> tuple[array, array]:
++    """search と同じ道のりと、マスごとの、その道の出発のマス（行けないマスは -1）。同じ道のりの道が
++    いくつもあれば、左・右・上・下の順に先に見つかった道。"""
++    dist = search(size, weights, starts)
++    origin = array("i", [-1]) * (size * size)
++    for start in starts:
++        origin[start] = start
++    # 近い順に、1 つ手前のマスの出発のマスを写す
++    for p in sorted((p for p, d in enumerate(dist) if d > 0), key=lambda p: (dist[p], p)):
++        x = p % size
++        for n in (
++            p - 1 if x > 0 else -1,
++            p + 1 if x < size - 1 else -1,
++            p - size,
++            p + size,
++        ):
++            if 0 <= n < size * size and dist[n] >= 0:
++                if dist[n] + weights[n] + weights[p] == dist[p] and origin[n] >= 0:
++                    origin[p] = origin[n]
++                    break
++    return dist, origin
+diff --git a/hakoniwa_core/economy/rail.py b/hakoniwa_core/economy/rail.py
+new file mode 100644
+index 00000000..b8a6bd37
+--- /dev/null
++++ b/hakoniwa_core/economy/rail.py
+@@ -0,0 +1,621 @@
++"""鉄道の貨物: 貨物駅と、荷ごとのトラックと鉄道の選び（設計書 18 の段 2、LF-10〜LF-25）。
++
++freight.rail が入で、運賃を重さで数える（freight.weight）間だけ効きます（on。LF-25）。
++
++- 国が線路のある平地に建てる貨物駅（freight.rail.facility。島に 1 つ）が、鉄道の貨物を運ぶ会社です。
++  駅のマスからつながった、列車の走れる線路のマスを 1 つの網とし（Network）、網のどのマスでも荷を
++  積み下ろしします（LF-11）。線路の 1 マスの道のりは 1 ÷ 整備度です（整備度が半分なら半分の速さ）。
++- 荷 1 トンの鉄道の運賃（Terms.fare。LF-12）は、費用から決めます:
++  （積むと下ろすの手間 ＋ トラックとの積み替えの手間 × 回数）× 賃金 ＋ 線路の道のり ×（走る人手 ×
++  賃金 ＋ 燃料）＋ 設備の傷み ÷ 扱う荷、に上乗せを掛けた額。設備の傷みを割る荷は、直近の荷の平均と、
++  扱える量の freight.rail.plan_use の割合の大きいほうです（荷の少ない駅の運賃が跳ね上がらない
++  ように）。
++- 荷主は、荷ごと・相手ごとに、トラックと鉄道の安いほうを選びます（Terms.cheaper。LF-13）。比べるのは
++  率の上限を掛ける前の運賃と、鉄道が余分にかける日数の間の傷みと金利です。トラックの割り増しは
++  直近 freight.rail.choice_turns ターンの平均で見ます（LF-14）。
++- 鉄道を選んだ荷のうち、駅が運べる割合（share。扱える量・人・燃料の一番少ない物。LF-17）だけが鉄道に
++  乗り、残りはトラックで運びます。
++
++ターンの中の流れ:
++
++1. 雇用の段: 直近に運びたかった荷（usual）の手間に合わせて人を雇う（workers_wanted。LF-16）。雇う
++   範囲は線路の網のどれかのマスに通える所（commuters）。雇い終えたら、このターンに運べる割合を決める
++   （schedule。LF-17）。
++2. 市場の段: 売りの注文が並んだ後に、燃料を注文する（fuel_order。LF-19）。約定のたびに、鉄道を選んだ
++   荷を、運べた分も運びきれなかった分も足す（note）。段の終わりに記録へ残し、運んだ分の燃料を使う
++   （close）。
++
++率に入れる計算と、約定の運賃の払いは hakoniwa_core/economy/freight.py です。
++"""
++
++from __future__ import annotations
++
++from array import array
++from collections.abc import Mapping, Sequence
++from types import EllipsisType
++from typing import Any, NamedTuple
++
++from hakoniwa_core import facilities as fac
++from hakoniwa_core import infra, stock
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import books, equipment, is_stopped
++from hakoniwa_core.economy.paths import STEP, search
++from hakoniwa_core.state import Facility, IslandState, LogEntry
++from hakoniwa_core.trade import unit_tons
++from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money
++
++NETWORK = "rail_network"  # island.scratch: 駅の線路の網（線路の整備度か施設が変わったら捨てる）
++SURCHARGES = "surcharges"  # economy.freight: 直近のトラックの割り増し（1万分の1。古い順）
++SHARE = "rail_share"  # 駅の economy: 鉄道を選んだ荷のうち運べる割合（1万分の1）
++# 駅の economy: 直近の運びたかった荷 [重さ, 手間, 走る量]（1000 分の 1。古い順）
++ASKED = "rail_asked"
++CAUSE = "rail_cause"  # 駅の economy: 運べる割合が 1 に届かないわけ（下の CAPACITY など）
++REACH = "rail_reach"  # 駅の economy: 前のターンの、線路の網のマスの数
++# island.scratch: このターンの約定のうち、鉄道で運びたかった荷 [重さ, 手間, 走る量]
++LOADED = "rail_loaded"
++DAYS = 30  # 1 ターンの日数
++
++# 運べる割合が 1 に届かないわけ
++CAPACITY = "capacity"  # 扱える量
++STAFF = "staff"  # 人
++FUEL = "fuel"  # 燃料
++TRACK = "track"  # 駅のマスの線路を列車が走れない
++HALTED = "halted"  # 災害や暴動で止まっている
++
++Pos = tuple[int, int]
++
++# 網の使い回し（キーは大きさ・駅のマス・線路のマスの重さ）
++_NETWORKS: dict[bytes, Network] = {}
++_NETWORKS_MAX = 128
++
++
++class Load(NamedTuple):
++    """1 ターンの荷。"""
++
++    tons: float  # 重さ（トン）
++    labor: float  # 駅の手間（人・ターン）
++    haul: float  # 走る量（トン × マス）
++
++    def times(self, ratio: float) -> Load:
++        return Load(*(value * ratio for value in self))
++
++
++class Ride(NamedTuple):
++    """荷のうち鉄道を選んだ分。鉄道を選ばない荷も分母に入れた、荷 1 トンあたりの平均。"""
++
++    rate: int  # 運賃の率のうち、貨物駅に払う分（1万分の1。運べる割合を掛けた後）
++    tons: float  # 鉄道を選んだ荷の割合（重さで）
++    labor: float  # 駅の手間（人・ターン）
++    haul: float  # 線路の道のり（マス）
++
++
++class Trip(NamedTuple):
++    """荷が鉄道で行く道。"""
++
++    leg: int  # トラックで運ぶ分の道のり（線路のマスまでと、線路のマスから。STEP で1マス）
++    transfers: int  # トラックとの積み替えの回数（0〜2）
++    distance: int  # 線路の道のり（STEP で1マス）
++
++
++def settings(config: GameConfig) -> Mapping[str, Any]:
++    return config.get("freight").get("rail") or {}
++
++
++def on(config: GameConfig) -> bool:
++    """貨物駅の仕組みが効くか（freight.rail が入で、運賃を重さで数えるとき。LF-25）。"""
++    weight = config.get("freight").get("weight") or {}
++    return bool(settings(config).get("enabled") and weight.get("enabled"))
++
++
++def track(defs: Defs, config: GameConfig) -> str:
++    """列車の走るインフラの種類（貨物駅を建てられるマスの条件 on_track と同じ）。"""
++    return defs.facilities[settings(config)["facility"]]["on_track"]
++
++
++def is_station(config: GameConfig, f: Facility) -> bool:
++    return f.kind == settings(config).get("facility")
++
++
++def plan_station(config: GameConfig, x: int, y: int, size: int = 1) -> Facility:
++    """(x, y) に規模 size の貨物駅があると見る時の駅（見込みに使う。島には置かない）。"""
++    kind = settings(config)["facility"]
++    return Facility(id=-1, kind=kind, x=x, y=y, built=True, ext={"size": size})
++
++
++def station_of(island: IslandState, config: GameConfig) -> Facility | None:
++    """動いている貨物駅（建っていて、閉鎖中・差し押さえ中・占領中でない。いくつもあれば番号の一番
++    小さい駅）。仕組みが切ならいつも None。"""
++    if not on(config):
++        return None
++    kind = settings(config)["facility"]
++    found = [
++        f
++        for f in island.facilities
++        if f.kind == kind and f.built and not is_stopped(f) and not f.ext.get("occupied")
++    ]
++    return min(found, key=lambda f: f.id, default=None)
++
++
++# --- 線路の網（LF-11） -------------------------------------------------------------
++
++
++class Network:
++    """駅のマスからつながった線路の網。マスは番号（y * size + x）で持つ。"""
++
++    def __init__(self, size: int, weights: bytes, station: int) -> None:
++        self.size = size
++        self.weights = weights
++        self.station = station
++        self._from: dict[Any, array] = {}
++        # 駅のマスの線路に列車が走れなければ、網はない（どこへも運べない。LF-21）
++        reach = self.from_many((station,)) if weights[station] else ()
++        self.tiles = tuple(p for p, d in enumerate(reach) if d >= 0)
++        self._near: dict[int, dict[Pos, int]] = {}
++
++    def from_many(self, starts: Sequence[int]) -> array:
++        """網の starts のマスのどれかから各マスまでの線路の道のり（STEP で1マス。網の外は -1）。"""
++        key = tuple(starts)
++        found = self._from.get(key)
++        if found is None:
++            found = self._from[key] = search(self.size, self.weights, key)
++        return found
++
++    def between(self, a: int, b: int) -> int:
++        """網のマス a から b までの線路の道のり。行きと帰りは同じなので、たどり済みの側から読む。"""
++        if (a,) not in self._from and (b,) in self._from:
++            a, b = b, a
++        return self.from_many((a,))[b]
++
++    def mean_distance(self) -> float:
++        """駅から網のマスまでの線路の道のりの平均（マス）。"""
++        reach = self.from_many((self.station,))
++        return sum(reach[p] for p in self.tiles) / len(self.tiles) / STEP if self.tiles else 0.0
++
++    def near(self, radius: int) -> dict[Pos, int]:
++        """網のどれかのマスから radius マス以内のマスと、その近さ（geo.distance と同じ数え方）。
++        近い順、同じなら y, x の順。"""
++        found = self._near.get(radius)
++        if found is None:
++            size = self.size
++            edge = [(p % size, p // size) for p in self.tiles]
++            best = dict.fromkeys(edge, 0)
++            for d in range(1, radius + 1):  # 斜めも 1 マスと数えて、外へ 1 マスずつ広げる
++                wider = []
++                for px, py in edge:
++                    for y in range(max(0, py - 1), min(size, py + 2)):
++                        for x in range(max(0, px - 1), min(size, px + 2)):
++                            if (x, y) not in best:
++                                best[(x, y)] = d
++                                wider.append((x, y))
++                edge = wider
++            order = sorted(best, key=lambda pos: (best[pos], pos[1], pos[0]))
++            found = self._near[radius] = {pos: best[pos] for pos in order}
++        return found
++
++
++def track_weights(island: IslandState, defs: Defs, config: GameConfig) -> bytes:
++    """マスごとの線路の重さ（10 ÷ 整備度。0 は列車の走れないマス）。線路がないか傷みすぎたマス
++    （infra.carries_trains）と、占領されたマスは走れない。"""
++    kind = track(defs, config)
++    weights = bytearray(len(island.tiles))
++    for p, tile in enumerate(island.tiles):
++        if kind not in tile.infra or tile.ext.get("occupied"):
++            continue
++        if infra.carries_trains(defs, tile, kind):
++            level = infra.level(tile, kind)
++            weights[p] = min(255, (10 * infra.FULL + level // 2) // level)
++    return bytes(weights)
++
++
++def network(island: IslandState, defs: Defs, config: GameConfig, station: Facility) -> Network:
++    """貨物駅 station の線路の網（ターンの中では、線路の整備度か施設が変わるまで使い回す）。"""
++    found = island.scratch.get(NETWORK)
++    here = station.y * island.size + station.x
++    if found is None or found.station != here:
++        weights = track_weights(island, defs, config)
++        key = island.size.to_bytes(2, "big") + here.to_bytes(4, "big") + weights
++        found = _NETWORKS.get(key)
++        if found is None:
++            if len(_NETWORKS) >= _NETWORKS_MAX:
++                _NETWORKS.clear()
++            found = _NETWORKS[key] = Network(island.size, weights, here)
++        island.scratch[NETWORK] = found
++    return found
++
++
++def longest_line(island: IslandState, defs: Defs, config: GameConfig) -> set[Pos]:
++    """島の、列車の走れるつながった線路のうち、一番長い物のマス（同じ長さなら、一番上の左の
++    マスを持つほう）。線路がなければ空。"""
++    size, weights = island.size, track_weights(island, defs, config)
++    best: tuple[int, ...] = ()
++    seen: set[int] = set()
++    for p, weight in enumerate(weights):
++        if weight and p not in seen:
++            line = Network(size, weights, p).tiles
++            seen.update(line)
++            best = line if len(line) > len(best) else best
++    return {(p % size, p // size) for p in best}
++
++
++# --- 駅が扱える量と、荷の見込み（LF-12・LF-16・LF-17） ---------------------------------
++
++
++def capacity(config: GameConfig, station: Facility) -> float:
++    """駅が 1 ターンに運べる荷（トン）。建て増しで増え、設備が傷んだ割合だけ減る。"""
++    full = settings(config)["capacity"] * fac.size_of(station)
++    return full * equipment.condition(station) / fac.FULL
++
++
++def plan_tons(config: GameConfig, station: Facility) -> float:
++    """計画の荷（トン）: 扱える量（新品のとき）の plan_use の割合。"""
++    rail = settings(config)
++    return rail["capacity"] * fac.size_of(station) * rail["plan_use"]
++
++
++def usual(config: GameConfig, station: Facility) -> Load | None:
++    """直近 staff_turns ターンに運びたかった荷（運びきれなかった分も入れる）の平均。記録がなければ
++    None。"""
++    history = station.economy.get(ASKED, [])[-settings(config)["staff_turns"] :]
++    if not history:
++        return None
++    n = len(history) * 1000
++    return Load(*(sum(row[k] for row in history) / n for k in range(3)))
++
++
++def planned(config: GameConfig, station: Facility, net: Network) -> Load:
++    """計画の荷: 重さは plan_tons。1 トンの手間は、1 回積み替えて、網の平均の道のりを走る分。"""
++    tons, distance = plan_tons(config, station), net.mean_distance()
++    return Load(tons, tons * labor_of(config, 1, distance), tons * distance)
++
++
++def losing(config: GameConfig, station: Facility) -> int:
++    """荷が計画の荷より少ないまま、赤字が続いているターン数（LF-24 の注意を出す駅だけ。まだ
++    firms.loss_notice_turns に届かないか、荷が足りている駅は 0）。"""
++    turns, recent = station.economy.get("loss_turns", 0), usual(config, station)
++    if turns < config.get("firms.loss_notice_turns") or recent is None:
++        return 0
++    return turns if recent.tons < plan_tons(config, station) else 0
++
++
++def expected(config: GameConfig, station: Facility, net: Network) -> Load:
++    """このターンに運びたい荷の見込み: 直近の平均。記録がないか 0 の駅は計画の荷（0 で見ると、燃料を
++    買わずに止まり続ける。LF-19）。"""
++    found = usual(config, station)
++    return found if found is not None and found.tons > 0 else planned(config, station, net)
++
++
++def within_capacity(config: GameConfig, station: Facility, load: Load) -> Load:
++    """荷のうち扱える量まで。越える分は人や燃料を増やしても運べないので、雇う人と買う燃料はこの分だけ
++    で決める。"""
++    room = capacity(config, station)
++    return load.times(room / load.tons) if load.tons > room else load
++
++
++def usual_surcharge(island: IslandState, config: GameConfig) -> float:
++    """荷主が運び方を選ぶときと、駅の見込みで見るトラックの割り増し: 直近 choice_turns ターンの
++    平均（倍。LF-14）。記録のない島（仕組みを入にした最初のターン）は割り増しなし: 1 ターンだけの
++    人手不足で、何十年も使う駅の大きさを決めない。"""
++    history = island.economy.freight.get(SURCHARGES, [])[-settings(config)["choice_turns"] :]
++    return sum(history) / len(history) / BASIS if history else 1.0
++
++
++# --- 運賃と選び（LF-12・LF-13） ------------------------------------------------------
++
++
++def labor_of(config: GameConfig, transfers: int, distance: float) -> float:
++    """荷 1 トンの駅の手間（人・ターン）: 積むと下ろすの 2 回、トラックとの積み替え transfers 回、
++    線路の道のり distance（マス）を走る分。"""
++    rail = settings(config)
++    return 2 * rail["handling"] + transfers * rail["transfer"] + rail["crew"] * distance
++
++
++class Terms:
++    """このターンの鉄道の条件: 線路の網、1 トンの運賃、運べる割合。"""
++
++    def __init__(
++        self,
++        island: IslandState,
++        defs: Defs,
++        config: GameConfig,
++        station: Facility,
++        net: Network,
++        haul: float,
++    ) -> None:
++        """haul は、1 トンを 1 マス運ぶトラックの運賃（freight.haul_cost。割り増しの前）。"""
++        rail = settings(config)
++        self.net = net
++        self.share = station.economy.get(SHARE, 0) / BASIS
++        self.truck = haul * usual_surcharge(island, config) / STEP
++        self._config = config
++        wage = wage_of(island, config, station)
++        grown = 1 + rail["markup"]
++        recent = usual(config, station)
++        tons = max(
++            plan_tons(config, station),
++            within_capacity(config, station, recent).tons if recent else 0.0,
++        )
++        wear = wear_cost(island, defs, config, station)
++        # 積み替えの回数（0〜2）ごとの、端の手間と設備の傷み
++        self.ends = tuple((self.labor(k, 0) * wage + wear / tons) * grown for k in range(3))
++        self.run = (rail["crew"] * wage + fuel_cost(island, config)) * grown / STEP
++        self._defs = defs
++        self._prices = island.economy.prices
++        self._days = rail["days"] / DAYS
++        self._interest = config.get("market.initial_prices.capital_rate") / YEAR
++        self._losses: dict[str, float] = {}
++
++    def labor(self, transfers: int, distance: int) -> float:
++        """荷 1 トンの駅の手間（人・ターン）。distance は線路の道のり（STEP で1マス）。"""
++        return labor_of(self._config, transfers, distance / STEP)
++
++    def fare(self, trip: Trip) -> float:
++        """荷 1 トンの鉄道の運賃（駅までのトラックの分は入らない）。"""
++        return self.ends[trip.transfers] + self.run * trip.distance
++
++    def loss(self, good: str) -> float:
++        """鉄道が余分にかける日数の間の、荷 1 トンの傷みと金利。選びにだけ使い、支払いはない。"""
++        found = self._losses.get(good)
++        if found is None:
++            life = self._defs.goods[good].get("shelf_life")
++            value = self._prices.get(good, 0) / unit_tons(self._defs, good)
++            spoil = 0.0 if life is None else 1 / max(1, life)  # 0 は作ったターンに使い切る財
++            found = self._losses[good] = value * self._days * (spoil + self._interest)
++        return found
++
++    def cost(self, trip: Trip) -> float:
++        """荷 1 トンを trip の道で運ぶ運賃の全部（駅までのトラックの分も入れる）。"""
++        return trip.leg * self.truck + self.fare(trip)
++
++    def cheaper(self, good: str, distance: int, trip: Trip) -> bool:
++        """荷 good を trip の道で運ぶほうが、トラックで道のり distance を運ぶより安いか。"""
++        return self.cost(trip) + self.loss(good) < distance * self.truck
++
++    def may_win(self, good: str, distance: int | None, transfers: int, leg: int = 0) -> bool:
++        """トラックで道のり distance を運ぶ荷に、鉄道が安くなる見込みがあるか。駅までのトラックの
++        道のり leg と、少なくとも transfers 回の積み替えの費用は、線路の道のりが 0 でもかかる。
++        トラックがそれより安い荷は、線路の道を探さない（選びは変わらない。計算を軽くするため）。"""
++        if distance is None:  # 陸でつながらない荷は、どちらでも運べない
++            return False
++        ends = leg * self.truck + self.ends[transfers]
++        return ends + self.loss(good) < distance * self.truck
++
++
++def fuel_cost(island: IslandState, config: GameConfig) -> float:
++    """1 トンを線路の 1 マス運ぶ燃料の代金（値段のある燃料のうち安いほう）。"""
++    prices = island.economy.prices
++    costs = [prices[g] * per for g, per in settings(config)["fuel"].items() if prices.get(g, 0) > 0]
++    return min(costs, default=0.0)
++
++
++def wage_of(island: IslandState, config: GameConfig, station: Facility) -> int:
++    """駅の賃金（決まっていなければ島の平均賃金、それもなければ初めの賃金）。"""
++    wage = station.economy.get("wage", 0) or island.economy.average_wage
++    return wage or config.get("labor.initial_wage")
++
++
++def wear_cost(island: IslandState, defs: Defs, config: GameConfig, station: Facility) -> float:
++    """駅の設備が 1 ターンに傷む値打ち（今の値段で。タブ 5 の設備の傷みと同じ割合）。"""
++    yearly = equipment.yearly_wear(defs, config, station.kind, island.economy.prices)
++    return fac.scaled(station, yearly) / YEAR
++
++
++def running_cost(
++    island: IslandState, defs: Defs, config: GameConfig, station: Facility, load: Load
++) -> float:
++    """駅が荷 load を運ぶ 1 ターンの費用（人・燃料・設備の傷み）。"""
++    people = max(fac.workers_of(defs, station) // 50, load.labor)
++    fuel = load.haul * fuel_cost(island, config)
++    wages = people * wage_of(island, config, station)
++    return wages + fuel + wear_cost(island, defs, config, station)
++
++
++def terms(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    haul: float | None,
++    station: Facility | None | EllipsisType = ...,
++) -> Terms | None:
++    """このターンの鉄道の条件（貨物駅がない・線路の網がない・仕組みが切なら None）。station を渡せ
++    ば、いま動いている駅でなくその駅で見る（None なら駅のないとき）。"""
++    if haul is None or not on(config):
++        return None
++    if station is ...:
++        station = station_of(island, config)
++    if station is None:
++        return None
++    net = network(island, defs, config, station)
++    return Terms(island, defs, config, station, net, haul) if net.tiles else None
++
++
++# --- 雇用の段（LF-14・LF-16・LF-17・LF-21） --------------------------------------------
++
++
++def workers_wanted(config: GameConfig, defs: Defs, station: Facility) -> int:
++    """駅が雇いたい人数: 直近に運びたかった荷（扱える量まで）の手間（定義の人数まで、少なくとも
++    その 2%。港と同じ）。建ったばかりで記録のない駅は、少ない人数で始める。"""
++    full = fac.workers_of(defs, station)
++    recent = usual(config, station)
++    labor = within_capacity(config, station, recent).labor if recent else 0.0
++    return max(full // 50, min(full, round_money(labor + 0.999)))
++
++
++def work_spots(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> list[Pos]:
++    """貨物駅 f の人が働くマス（線路の網のマスの全部）。貨物駅でないか、網がなければ空。"""
++    if not is_station(config, f) or not f.built or not on(config):
++        return []
++    return [(p % island.size, p // island.size) for p in network(island, defs, config, f).tiles]
++
++
++def commuters(
++    island: IslandState, defs: Defs, config: GameConfig, f: Facility
++) -> dict[Pos, int] | None:
++    """貨物駅 f に通えるマスと、そこから線路の網までの近さ（近い順）。会社は線路の上の積み下ろし場を
++    まとめて動かすので、網のどれかのマスに通えればよい。貨物駅でないか、網がなければ None。"""
++    if not is_station(config, f) or not f.built or not on(config):
++        return None
++    net = network(island, defs, config, f)
++    return net.near(fac.commute_radius(defs, config, f.kind)) if net.tiles else None
++
++
++def schedule(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> bool:
++    """雇用の段の終わり: トラックの割り増しを記録に残し（LF-14。駅のない島も、駅を建てる前の見込みに
++    使う）、駅のある島なら、このターンに運べる割合と、足りないわけを決める（LF-17）。割合を決めたか
++    （駅のある島か）を返す。"""
++    if not on(config) or not island.has_economy:
++        return False
++    freight = island.economy.freight
++    history = [*freight.get(SURCHARGES, []), freight.get("surcharge", BASIS)]
++    freight[SURCHARGES] = history[-settings(config)["choice_turns"] :]
++    station = station_of(island, config)
++    if station is None:
++        return False
++    net = network(island, defs, config, station)
++    _watch_track(island, station, net)
++    share, cause = 1.0, ""
++    if not net.tiles:
++        share, cause = 0.0, TRACK
++    elif fac.is_halted(station, turn):
++        share, cause = 0.0, HALTED
++    else:
++        load = expected(config, station, net)
++        for name, have, need in (
++            (CAPACITY, capacity(config, station), load.tons),
++            (STAFF, station.workers, load.labor),
++            (FUEL, fuel_range(config, station), load.haul),
++        ):
++            if have < need * share:
++                share, cause = have / need, name
++    station.economy[SHARE] = int(share * BASIS)
++    if cause:
++        station.economy[CAUSE] = cause
++    else:
++        station.economy.pop(CAUSE, None)
++    return True
++
++
++def _watch_track(island: IslandState, station: Facility, net: Network) -> None:
++    """線路の網が前のターンより縮んだ（傷み・占領・撤去）ことを知らせる（LF-21）。"""
++    before, now = station.economy.get(REACH, 0), len(net.tiles)
++    station.economy[REACH] = now
++    if now < before:
++        where = fac.where(station)
++        island.log.append(LogEntry("rail_shrunk", {**where, "before": before, "left": now}))
++
++
++# --- 市場の段（LF-16・LF-18・LF-19） ---------------------------------------------------
++
++
++def note(island: IslandState, tons: float, rides: Sequence[Ride]) -> None:
++    """約定 1 つの荷 tons のうち、鉄道で運びたかった分を足す。rides は、売り手と買い手の率の見込みの
++    うち鉄道を選ぶ分で、半分ずつ数える（LF-18）。"""
++    load = island.scratch.setdefault(LOADED, [0.0, 0.0, 0.0])
++    for ride in rides:
++        load[0] += tons * ride.tons / 2
++        load[1] += tons * ride.labor / 2
++        load[2] += tons * ride.haul / 2
++
++
++def _row(load: Sequence[float]) -> list[int]:
++    """荷の記録（ASKED）の 1 行: 重さ・手間・走る量（1000 分の 1）。"""
++    return [round_money(value * 1000 + 0.5) for value in load]
++
++
++def close(island: IslandState, config: GameConfig) -> None:
++    """市場の段の終わり: このターンに運びたかった荷（運びきれなかった分も入れる）を駅の記録に足し、
++    運んだ分の燃料を使う。"""
++    loaded = island.scratch.pop(LOADED, None) or [0.0, 0.0, 0.0]
++    station = station_of(island, config)
++    if station is None:
++        return
++    history = [*station.economy.get(ASKED, []), _row(loaded)]
++    station.economy[ASKED] = history[-settings(config)["staff_turns"] :]
++    moved = Load(*loaded).times(station.economy.get(SHARE, 0) / BASIS)
++    _burn(island, config, station, moved.haul)
++    stats = island.stats
++    stats["freight.rail.asked"] = loaded[0]
++    stats["freight.rail.tons"] = moved.tons
++    stats["freight.rail.haul"] = moved.haul
++
++
++def _fuels(island: IslandState, config: GameConfig) -> list[tuple[str, float]]:
++    """列車の燃料になる財と、1 トンを線路の 1 マス運ぶ量。今の値段で安い順（値段のない財は後）。"""
++    prices = island.economy.prices
++    fuels = list(settings(config)["fuel"].items())
++    return sorted(fuels, key=lambda kv: (prices.get(kv[0], 0) <= 0, prices.get(kv[0], 0) * kv[1]))
++
++
++def fuel_range(config: GameConfig, station: Facility) -> float:
++    """手元の燃料で運べる走る量（トン × マス）。"""
++    fuels = settings(config)["fuel"].items()
++    return sum(stock.total(station.stock, g) / QUANTITY_SCALE / per for g, per in fuels)
++
++
++def _burn(island: IslandState, config: GameConfig, station: Facility, haul: float) -> None:
++    """走る量 haul の分の燃料を、安い物から使う。"""
++    for good, per in _fuels(island, config):
++        have = stock.total(station.stock, good)
++        need = round_money(haul * per * QUANTITY_SCALE + 0.999)
++        if need <= 0:
++            break
++        used = stock.take(station.stock, good, min(need, have))
++        books.stock_moved(island, station.id, good, -used)
++        haul -= used / QUANTITY_SCALE / per
++
++
++def fuel_target(island: IslandState, defs: Defs, config: GameConfig, station: Facility) -> float:
++    """持っておきたい燃料（走る量。トン × マス）: 見込みの荷（扱える量まで）の fuel_turns ターン分。
++    燃料を切らした駅は、見込みの荷と計画の荷の大きいほう（荷の記録が減ったまま、少しずつしか買えずに
++    止まり続けない。LF-19）。"""
++    net = network(island, defs, config, station)
++    load = within_capacity(config, station, expected(config, station, net))
++    haul = load.haul
++    if fuel_range(config, station) <= 0:
++        haul = max(haul, planned(config, station, net).haul)
++    return haul * settings(config)["fuel_turns"]
++
++
++def fuel_order(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    station: Facility,
++    offered: Mapping[str, int],
++) -> tuple[str, int]:
++    """駅が市場で買いたい燃料の (財, 量〔1000 分の 1〕)。売りに出ている物のうち、今の値段で安い
++    ほうを選ぶ（値段だけで選ぶと、売りのない安いほうに注文が空振りする）。どれも売りに出ていなければ
++    安いほう。"""
++    fuels = _fuels(island, config)
++    good, per = next(((g, p) for g, p in fuels if offered.get(g, 0) > 0), fuels[0])
++    short = fuel_target(island, defs, config, station) - fuel_range(config, station)
++    return good, round_money(short * per * QUANTITY_SCALE + 0.999) if short > 0 else 0
++
++
++def start(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    station: Facility,
++    load: Load,
++    turn: int,
++) -> None:
++    """工事の済んだ形で置いた駅 station を、置いたターンから走れるようにする（LF-22）: 荷の見込み
++    load を荷の記録に書き（雇う人数がこの荷で決まる）、安いほうの燃料を fuel_turns ターン分持たせる
++    （海運業の trade.start_fuel と同じ）。どちらもないと、置いた島の荷が初めの 1 ターンだけみな
++    トラックに回り、運賃が跳ねる。"""
++    station.economy[ASKED] = [_row(load)]
++    good, per = _fuels(island, config)[0]
++    haul = within_capacity(config, station, load).haul * settings(config)["fuel_turns"]
++    fuel = round_money(haul * per * QUANTITY_SCALE + 0.999)
++    stock.add(station.stock, good, fuel, turn, defs.goods)
++
++
++def next_payments(island: IslandState, defs: Defs, config: GameConfig, station: Facility) -> int:
++    """駅が次のターンに払う見込み: 雇いたい人（か今いる人）の賃金と、足りない燃料の代金。荷に
++    合わせて雇うので、定義の人数の賃金では見ない。"""
++    people = max(workers_wanted(config, defs, station), station.workers)
++    good, qty = fuel_order(island, defs, config, station, {})
++    fuel = money_of(island.economy.prices.get(good, 0), qty)
++    return people * wage_of(island, config, station) + fuel
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index 676a8753..1099fcc0 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -33,6 +33,7 @@ from hakoniwa_core.economy import (
+     is_transport,
+     owner_entity,
+     power_fuel,
++    rail,
+     services,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
+@@ -173,7 +174,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+     商社は、賃金に、島の市場で輸出する物を買う額の直近の平均と、次のターンの1ターン分の輸入の見込み
+     のうち持っている外貨で足りない分（今のレートで自国通貨に直す。FX-61・BK-51）を足す。計画経済の
+     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
+-    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。"""
++    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。貨物駅は、荷に合わせて
++    雇いたい人の賃金と、足りない燃料の代金（LF-16・LF-19）。"""
+     wage = f.economy.get("wage", 0)
+     if is_transport(config, f):
+         return max(f.economy.get("wanted", 0) * wage, freight_rates.payroll(island, config))
+@@ -181,6 +183,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+         return services.next_payments(f)
+     if is_contractor(config, f):  # 土木業者は雇っている人の賃金（W-270）
+         return max(f.economy.get("wanted", 0), f.workers) * wage
++    if rail.is_station(config, f):
++        return rail.next_payments(island, defs, config, f)
+     if "trade" in f.economy and f.kind == config.get("trade.trader_facility"):
+         from hakoniwa_core.trade import fx, traders  # trade は economy を読むので、ここで読む
+ 
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 3a1c260e..e30daac1 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -10,7 +10,7 @@ from dataclasses import replace
+ from types import MappingProxyType
+ from typing import Any
+ 
+-from hakoniwa_core import nature, stock, stops
++from hakoniwa_core import infra, nature, stock, stops
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.geo import distance, neighbors4, within
+@@ -696,11 +696,19 @@ def commute_radius(defs: Defs, config: GameConfig, kind: str) -> int:
+ 
+ 
+ def commute_labor(
+-    defs: Defs, config: GameConfig, island: IslandState, kind: str, x: int, y: int
++    defs: Defs,
++    config: GameConfig,
++    island: IslandState,
++    kind: str,
++    x: int,
++    y: int,
++    near: Iterable[tuple[int, int]] | None = None,
+ ) -> tuple[int, int]:
+-    """施設 kind を (x, y) に置いたときの通勤圏の (労働者, そのうち前のターンの就業者) の数。"""
+-    tiles = [island.tile(*p) for p in within(island, (x, y), commute_radius(defs, config, kind))]
+-    tiles = [t for t in tiles if t.population > 0]
++    """施設 kind を (x, y) に置いたときの通勤圏の (労働者, そのうち前のターンの就業者) の数。
++    near は、通えるマスがまわりの円でない施設（貨物駅）の、通えるマス。"""
++    if near is None:
++        near = within(island, (x, y), commute_radius(defs, config, kind))
++    tiles = [t for t in (island.tile(*p) for p in near) if t.population > 0]
+     share = labor_share(defs, island)
+     labor = sum(labor_force(defs, island, t, share) for t in tiles)
+     employed = sum(
+@@ -1130,6 +1138,10 @@ def placement_problem(
+         open_water(defs, island, p) for p in neighbors4(island, (x, y))
+     ):
+         return ("reason_not_coastal", {"facility": kind})
++    track = fdef.get("on_track")
++    if track is not None and not infra.carries_trains(defs, tile, track):
++        least = round(defs.infrastructure[track]["trains"] * 100)
++        return ("reason_no_track", {"facility": kind, "infra": track, "min": least})
+     limit = island_limit(defs, island, kind)
+     if (
+         limit is not None
+diff --git a/hakoniwa_core/infra.py b/hakoniwa_core/infra.py
+index fcb9612a..f8eb6cad 100644
+--- a/hakoniwa_core/infra.py
++++ b/hakoniwa_core/infra.py
+@@ -84,19 +84,25 @@ def carries_power(defs: Defs, tile: Tile) -> bool:
+     return False
+ 
+ 
++def carries_trains(defs: Defs, tile: Tile, kind: str) -> bool:
++    """線路（kind）の整備度が定義の trains 以上で、貨物列車の走れるマスか（LF-11）。"""
++    value = level(tile, kind)
++    return value > 0 and value >= round(defs.infrastructure[kind]["trains"] * FULL)
++
++
+ def power_kind(defs: Defs) -> str:
+     """送電網の種類の名前（命令 build_power_line で引く種類）。"""
+     kinds = defs.infra_kinds("power")
+     return kinds[0] if kinds else POWER
+ 
+ 
+-def path_weight(defs: Defs, tile: Tile) -> int:
++def path_weight(defs: Defs, tile: Tile, without: str | None = None) -> int:
+     """マスを越える道のりの重さ（10 で 1 マス分）: 1 − 整備度 ×（1 − 定義の path）を、交通の
+-    種類ごとに出して一番軽いもの。"""
++    種類ごとに出して一番軽いもの。without は数えない種類（トラックの道の線路。LF-15）。"""
+     best = 10
+     for kind in defs.infra_kinds("transport"):
+         value = level(tile, kind)
+-        if value <= 0:
++        if value <= 0 or kind == without:
+             continue
+         cut = value * (10 - round(defs.infrastructure[kind].get("path", 1) * 10))
+         best = min(best, 10 - (cut + FULL // 2) // FULL)
+diff --git a/hakoniwa_core/measure.py b/hakoniwa_core/measure.py
+index e5ff8bf8..b078289a 100644
+--- a/hakoniwa_core/measure.py
++++ b/hakoniwa_core/measure.py
+@@ -65,7 +65,7 @@ from hakoniwa_core.autoplan import plan_trade, plan_turn, plan_war, queue_orders
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import books, is_stopped, is_transport, services
++from hakoniwa_core.economy import books, is_stopped, is_transport, rail, services
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy.prices import initial_prices
+ from hakoniwa_core.geo import distance
+@@ -335,8 +335,8 @@ def reach(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, floa
+     """
+     idle = {(t.x, t.y): n for t, n in _jobless(island, defs) if n > 0}
+     seats = _seats(island, defs, config)
+-    near = {pos for pos in idle if any(_reaches(pos, at, r) for at, r, _ in seats)}
+-    lonely = sum(v for at, r, v in seats if not any(_reaches(p, at, r) for p in idle))
++    near = {pos for pos in idle if any(_reaches(pos, spots, r) for spots, r, _ in seats)}
++    lonely = sum(v for spots, r, v in seats if not any(_reaches(p, spots, r) for p in idle))
+     far = sum(n for pos, n in idle.items() if pos not in near)
+     return {
+         "jobless": sum(idle.values()),
+@@ -359,8 +359,9 @@ def _jobless(island: IslandState, defs: Defs) -> list[tuple[Tile, int]]:
+ 
+ 
+ def _seats(island: IslandState, defs: Defs, config: GameConfig) -> list:
+-    """埋まらなかった席のある施設の (場所, 通勤の範囲, 埋まらなかった席)。範囲 None は島のどこから
+-    でも雇う施設（運送業とマスを持たない施設。雇用の段の _island_wide と同じ）。"""
++    """埋まらなかった席のある施設の (働く場所のマスの並び, 通勤の範囲, 埋まらなかった席)。範囲 None
++    は島のどこからでも雇う施設（運送業とマスを持たない施設。雇用の段の _island_wide と同じ）。貨物駅
++    は線路の網のどのマスでも働く（LF-16）。"""
+     out = []
+     for f in island.facilities:
+         if fac.is_housing(config, f):
+@@ -370,12 +371,13 @@ def _seats(island: IslandState, defs: Defs, config: GameConfig) -> list:
+             continue
+         everywhere = is_transport(config, f) or not fac.located(f)
+         radius = None if everywhere else fac.commute_radius(defs, config, f.kind)
+-        out.append((fac.position(f), radius, vacant))
++        spots = rail.work_spots(island, defs, config, f) or [fac.position(f)]
++        out.append((spots, radius, vacant))
+     return out
+ 
+ 
+-def _reaches(pos: tuple[int, int], at: tuple[int, int], radius: int | None) -> bool:
+-    return radius is None or distance(pos, at) <= radius
++def _reaches(pos: tuple[int, int], spots: list[tuple[int, int]], radius: int | None) -> bool:
++    return radius is None or any(distance(pos, at) <= radius for at in spots)
+ 
+ 
+ def demand(island: IslandState, config: GameConfig) -> dict[str, float]:
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index 0e974975..90553b10 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -75,6 +75,7 @@ from hakoniwa_core.economy import (
+     is_self_supporting,
+     owner_entity,
+     power_fuel,
++    rail,
+     recycling,
+     stocks,
+ )
+@@ -168,7 +169,8 @@ class Accounts(IslandStage):
+             if bank:
+                 f.economy["profits"] = [*f.economy.get("profits", []), profit][-YEAR:]
+                 banks.watch_costs(config, f)
+-            elif is_self_supporting(f):
++            elif is_self_supporting(f) or (f.built and rail.is_station(config, f)):
++                # 貨物駅は国庫直轄でも運賃を受け取るので、赤字の続きを数える（LF-24）
+                 self._watch_losses(island, ctx, f, profit)
+             entity = entity_of(config, f)
+             island.books.append(
+@@ -289,7 +291,8 @@ class Accounts(IslandStage):
+ 
+     @staticmethod
+     def _watch_losses(island: IslandState, ctx: StageContext, f: Facility, profit: int) -> None:
+-        """国営の独立採算の施設が赤字続きなら、プレイヤーに知らせる（続いている間は1度だけ）。"""
++        """国営の独立採算の施設と貨物駅が赤字続きなら、プレイヤーに知らせる（続いている間は1度
++        だけ）。"""
+         if f.owner != OWNER_STATE or profit >= 0:
+             f.economy.pop("loss_turns", None)
+             return
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index e130ca7b..e266656a 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -37,6 +37,7 @@ from hakoniwa_core.economy import (
+     is_seized,
+     is_self_supporting,
+     owner_entity,
++    rail,
+     recycling,
+     retail,
+ )
+@@ -295,9 +296,11 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
+     stock.move_to_warehouse(f.stock, island.warehouse, ctx.turn, ctx.defs.goods)
+     recycling.scrap_facility(island, ctx.defs, ctx.config, f)  # 残った設備の金属（FM-88）
+     island.facilities.remove(f)
+-    # 陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は運賃の道の重みに入るので、同じターンの
+-    # 後の命令と段のために道と率を捨てる（ネオンの確かめ #9646。陸の施設は重みに入らない）
+-    if fac.on_map(f) and not fac.is_land(ctx.defs, island.tile(f.x, f.y).terrain):
++    # 陸でないマスの施設（浅瀬の埋め立ての現場。W-293）は運賃の道の重みに入り、貨物駅は鉄道の運賃を
++    # 決めるので、同じターンの後の命令と段のために道と率を捨てる（ネオンの確かめ #9646・#9780。
++    # ほかの陸の施設は重みに入らない）
++    at_sea = fac.on_map(f) and not fac.is_land(ctx.defs, island.tile(f.x, f.y).terrain)
++    if at_sea or rail.is_station(ctx.config, f):
+         freight.forget(island)
+ 
+ 
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index b905ab9b..60490a9e 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -30,6 +30,8 @@ facilities.engineer_cap）。3 の後に余った技術者は、まだ埋まら
+ 前のターンの運賃 × freight.labor_share ÷ 賃金 の人数を雇い、足りない割合だけ運賃を割り増します
+ （フェーズ3-2 から、燃料のあるトラックで替えた運転手の分は雇わない。economy/trucks.py）。
+ 港・海運業・商社（フェーズ3-1）は、扱った荷の量と船の数に合わせて雇います（hakoniwa_core/trade）。
++貨物駅（設計書 18 の LF-16）は、鉄道で運びたかった荷の手間に合わせて、線路の網のどれかのマスに通える
++所から雇い、雇い終えたらこのターンに運べる割合を決めます（economy/rail.py）。
+ 商業・サービス業（バランス調整）は、売上で決めた人数を、住民がサービスを買いに行く集落（中心）ごとに
+ 割り振り、1 で中心の通勤圏の人を雇い続け、ほかの施設が 2 と 3 で雇った後に、中心の通勤圏に残った
+ 失業者を雇います。店は引き抜かず、ほかの施設は店以上の賃金を払えば店から引き抜けます（多くの小さな店は、
+@@ -51,6 +53,7 @@ labor.arrears_quit × (m + 1) の割合が毎ターン辞めます（すぐ全
+ from __future__ import annotations
+ 
+ import math
++from collections.abc import Callable
+ from dataclasses import dataclass
+ from typing import Any
+ 
+@@ -71,6 +74,7 @@ from hakoniwa_core.economy import (
+     is_stopped,
+     is_transport,
+     payer_of,
++    rail,
+     recycling,
+     services,
+     stocks,
+@@ -309,8 +313,9 @@ class Employment(IslandStage):
+             keep: dict[Pos, int] = {}
+             left = general[f.id]
+             feeds = fac.food_maker(defs, f.kind)
++            far = self._farness(island, ctx, f)
+             for pos, count in sorted(
+-                staff_of(f).items(), key=lambda kv: (self._dist(f, kv[0]), kv[0][1], kv[0][0])
++                staff_of(f).items(), key=lambda kv: (far(kv[0]), kv[0][1], kv[0][0])
+             ):
+                 take = _take(free, fields if feeds else {}, pos, min(count, left))
+                 if take > 0:
+@@ -365,6 +370,7 @@ class Employment(IslandStage):
+             if missing <= 0:
+                 continue
+             reach = set(area)
++            far = self._farness(island, ctx, f)
+             # 計画経済の島では、賃金の差で引き抜けるのは優先度が相手以上の施設だけ（PL-59）
+             mine = fac.priority_of(defs, config, f)
+             # 抱えている余った人（解雇の決まり）は、人手の足りない施設が賃金の差がなくても先に
+@@ -387,7 +393,7 @@ class Employment(IslandStage):
+                     continue
+                 for pos in sorted(
+                     (p for p in staff[vid] if p in reach),
+-                    key=lambda p: (self._dist(f, p), p[1], p[0]),
++                    key=lambda p: (far(p), p[1], p[0]),
+                 ):
+                     take = min(staff[vid][pos], missing, spare[vid], room)
+                     if take <= 0:
+@@ -425,7 +431,7 @@ class Employment(IslandStage):
+                     continue
+                 for pos in sorted(
+                     (p for p in staff[vid] if p in reach),
+-                    key=lambda p: (self._dist(f, p), p[1], p[0]),
++                    key=lambda p: (far(p), p[1], p[0]),
+                 ):
+                     take = min(staff[vid][pos], missing, room)
+                     if take <= 0:
+@@ -540,6 +546,10 @@ class Employment(IslandStage):
+         island.scratch["arrears_share"] = unpaid_total / employed_total if employed_total else 0.0
+         if unpaid_total:
+             island.stats["arrears.workers"] = unpaid_total
++        # 貨物駅がこのターンに運べる割合（LF-17）。設備の直しの取り置き（_reserve）で前のターンの
++        # 割合のまま数えた率は、市場に持ち越さない
++        if rail.schedule(island, defs, config, ctx.turn):
++            freight.forget(island)
+ 
+     # --- 賃金の取り置き ---------------------------------------------------------------
+ 
+@@ -1499,8 +1509,21 @@ class Employment(IslandStage):
+ 
+     @staticmethod
+     def _area(island: IslandState, ctx: StageContext, f: Facility) -> list[Pos]:
++        """施設 f に通えるマス（近い順）。貨物駅は線路の網のどれかのマスに通える所（LF-16）。"""
++        along = rail.commuters(island, ctx.defs, ctx.config, f)
++        if along is not None:
++            return list(along)
+         return within(island, fac.position(f), fac.commute_radius(ctx.defs, ctx.config, f.kind))
+ 
++    @staticmethod
++    def _farness(island: IslandState, ctx: StageContext, f: Facility) -> Callable[[Pos], int]:
++        """マスから施設 f までの遠さ（貨物駅は線路の網の一番近いマスまで。網に通えないマスは一番
++        遠い）。"""
++        along = rail.commuters(island, ctx.defs, ctx.config, f)
++        if along is not None:
++            return lambda pos: along.get(pos, island.size)
++        return lambda pos: Employment._dist(f, pos)
++
+     @staticmethod
+     def _dist(f: Facility, pos: Pos) -> int:
+         return distance(fac.position(f), pos) if fac.located(f) else 0
+@@ -1538,7 +1561,7 @@ def unemployment_rate(island: IslandState, ctx: StageContext, f: Facility) -> fl
+     if not fac.located(f) or is_transport(ctx.config, f):
+         tiles = [t for t in island.tiles if t.population]
+     else:
+-        area = within(island, fac.position(f), fac.commute_radius(defs, ctx.config, f.kind))
++        area = Employment._area(island, ctx, f)
+         tiles = [island.tile(*p) for p in area if island.tile(*p).population]
+     share = fac.labor_share(defs, island)
+     labor = idle = 0
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index eb0c126e..11d4809e 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -84,6 +84,7 @@ from hakoniwa_core.economy import (
+     payer_of,
+     power_fuel,
+     productivity,
++    rail,
+     reserve,
+     retail,
+     services,
+@@ -1693,13 +1694,14 @@ class Market(IslandStage):
+         }
+         self._site_orders(island, ctx, books_by_good, rates, offered, hh_rate)
+         self._transport_orders(island, ctx, books_by_good, hh_rate, offered)
++        self._rail_orders(island, ctx, books_by_good, rates, offered)
+         self._machine_orders(island, ctx, books_by_good, hh_rate, offered)
+         self._household_orders(island, ctx, books_by_good, hh_rate, offered)
+         if not config.get("power.fuel_restock_after_clearing"):
+             self._fuel_orders(island, ctx, books_by_good, rates)  # 前の形（ふだんの板寄せの中）
+         self._contract_orders(island, ctx, books_by_good)
+         transport = self._transport_entity(island, ctx)
+-        routes = freight_rates.Routes(island, defs)
++        routes = freight_rates.goods_routes(island, defs, config)
+         island.scratch[CLEARING] = (transport, routes)
+         bought: dict[str, int] = island.scratch.setdefault("household_bought", {})
+         results: dict[str, auction.Result] = {}
+@@ -1739,6 +1741,7 @@ class Market(IslandStage):
+         self._fuel_reserves_after_clearing(
+             island, ctx, books_by_good, results, rates, official, persons
+         )
++        rail.close(island, config)  # 鉄道で運びたかった荷の記録と、列車の燃料（LF-16・LF-19）
+         for book in books_by_good.values():
+             for _, party in book.sells:  # 2巡目も終わってから、海外の商人の公定価格との差を戻す
+                 funds.release(island, MERCHANT_GAP, party.reserved)
+@@ -5679,6 +5682,38 @@ class Market(IslandStage):
+             funds.commit(island, payer, party.reserved)
+             self._add(books_by_good, good, "buy", Order(qty, limit), party)
+ 
++    def _rail_orders(
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        books_by_good: dict[str, Book],
++        rates: dict[int, int],
++        offered: dict[str, int],
++    ) -> None:
++        """貨物駅の列車の燃料の注文（LF-19。economy/rail.py）。値幅の上端を指値にし、売りに出て
++        いなければ買いたい量だけ記録する。"""
++        defs, config = ctx.defs, ctx.config
++        f = rail.station_of(island, config)
++        if f is None:
++            return
++        good, qty = rail.fuel_order(island, defs, config, f, offered)
++        if qty <= 0:
++            return
++        if offered.get(good, 0) <= 0:
++            wanted = island.scratch.setdefault("wanted", {})
++            wanted[good] = wanted.get(good, 0) + qty
++            return
++        width = to_basis(config.get("market.band"))
++        limit = auction.band(island.economy.prices.get(good, 1), width)[1]
++        payer, rate = payer_of(defs, config, f), rates.get(f.id, 0)
++        plan = self._afford(island, payer, {good: (qty, limit)}, rate, 0)
++        for good, (qty, limit) in plan.items():
++            freight = freight_on(rate, good)
++            party = Party(FACILITY, facility_entity(f.id), payer, freight, 0, f)
++            party.reserved = gross_cost(limit, qty, freight, 0)
++            funds.commit(island, payer, party.reserved)
++            self._add(books_by_good, good, "buy", Order(qty, limit), party)
++
+     @classmethod
+     def _equipment_room(
+         cls,
+@@ -5908,6 +5943,7 @@ class Market(IslandStage):
+         買った量を、買い注文の番号ごとに返す（ほかに売りがなく、それしか買えなかったとき）。"""
+         price = result.price
+         carrier, carrier_id = transport
++        depot = freight_rates.depot(island, ctx.defs, ctx.config)
+         life = ctx.defs.goods[good].get("shelf_life")
+         expiry = None if life is None else ctx.turn - life  # この組まで、このターンの終わりに捨てる
+         stale: dict[int, int] = {}
+@@ -5917,6 +5953,9 @@ class Market(IslandStage):
+             amount = money_of(price, qty)
+             buyer_freight = part(amount, buyer.freight)
+             seller_freight = part(amount, seller.freight)
++            # 運賃のうち鉄道で運ぶ分は、運送業でなく貨物駅に払う（LF-18）
++            buyer_rail = depot.fee(amount, buyer.freight) if depot is not None else 0
++            seller_rail = depot.fee(amount, seller.freight) if depot is not None else 0
+             tax = part(amount, buyer.tax)
+             # 計画経済の島の家計の買い物は、小売 − 卸 の差が取引税（国庫へ）か価格の補助（売り手に
+             # 足りない分。市場の段の終わりにまとめて払う）になる（PL-60）
+@@ -5927,7 +5966,8 @@ class Market(IslandStage):
+                 kind = "merchant_export"
+             entity = seller.payer.entity
+             funds.pay(island, buyer.payer, entity, amount - short, kind, committed=True)
+-            funds.pay(island, buyer.payer, carrier, buyer_freight, "freight", committed=True)
++            by_truck = buyer_freight - buyer_rail
++            funds.pay(island, buyer.payer, carrier, by_truck, "freight", committed=True)
+             funds.pay(island, buyer.payer, ledger.GOV, levy, "tax_consumption", committed=True)
+             if buyer.kind == HOUSEHOLD:
+                 number = seller.facility.id if seller.facility is not None else None
+@@ -5941,12 +5981,17 @@ class Market(IslandStage):
+                     spent[good] = spent.get(good, 0) + paid
+             (buyer.pool or buyer).reserved -= paid
+             # 売り手の運賃は、いま受け取った代金から払う
+-            ledger.pay(island, seller.payer.entity, carrier, seller_freight, "freight")
+-            if carrier_id is not None:
+-                books.add(island, carrier_id, books.SALES, buyer_freight + seller_freight)
+-            island.economy.freight["paid"] = (
+-                island.economy.freight.get("paid", 0) + buyer_freight + seller_freight
++            ledger.pay(
++                island, seller.payer.entity, carrier, seller_freight - seller_rail, "freight"
+             )
++            by_truck += seller_freight - seller_rail
++            if carrier_id is not None:
++                books.add(island, carrier_id, books.SALES, by_truck)
++            island.economy.freight["paid"] = island.economy.freight.get("paid", 0) + by_truck
++            if depot is not None:
++                funds.pay(island, buyer.payer, depot.entity, buyer_rail, "freight", committed=True)
++                ledger.pay(island, seller.payer.entity, depot.entity, seller_rail, "freight")
++                depot.book(good, qty, buyer_rail + seller_rail, seller.freight, buyer.freight)
+             # 施設の売りは、注文ごとの組を渡す: 指値なしの売りは今夜捨てられる組（古い順）、
+             # 指値のある売りはそれ以外の組。国の倉庫の売りは、在庫に置く買い手（施設・工事・倉庫）
+             # には今夜捨てられる組を最後に回して渡す（家計はその場で食べるので古い順のまま）
+diff --git a/hakoniwa_core/modules/plan/__init__.py b/hakoniwa_core/modules/plan/__init__.py
+index 6163ea18..e2b17964 100644
+--- a/hakoniwa_core/modules/plan/__init__.py
++++ b/hakoniwa_core/modules/plan/__init__.py
+@@ -151,8 +151,8 @@ def set_priority(island: IslandState, payload: dict[str, Any], ctx: StageContext
+ def staff_plannable(defs: Defs, config: GameConfig, f: Facility) -> bool:
+     """人員の枠を決められる施設か: 建て終わった国営の、物を作る施設・公共サービス（役所・学校・警察
+     など。働く人の数が行政力・教育・治安の効き目に出る）・商業・サービス業。人数を荷や預金で決める
+-    施設（運送業・港・海運業・商社・銀行）は外す（人数を絞っても荷が減らず、運賃の割り増しだけが
+-    残る）。軍の施設は働く人の数が効き目に出ないので外す。住宅と人のいらない施設も外す。"""
++    施設（運送業・港・海運業・商社・貨物駅・銀行）は外す（人数を絞っても荷が減らず、運賃の割り増し
++    だけが残る）。軍の施設は働く人の数が効き目に出ないので外す。住宅と人のいらない施設も外す。"""
+     if not f.built or f.owner != OWNER_STATE or fac.is_housing(config, f):
+         return False
+     if defs.facilities[f.kind].get("category") == "military":
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 50db3023..b1ef9b17 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -24,6 +24,7 @@ from hakoniwa_core.economy import (
+     books,
+     debt,
+     expectations,
++    freight,
+     funds,
+     household,
+     is_public_service,
+@@ -296,6 +297,9 @@ class Records(IslandStage):
+         paid = economy.freight.pop("paid", 0)
+         surcharge = economy.freight.get("surcharge", BASIS) or BASIS
+         economy.freight["revenue"] = paid * BASIS // surcharge
++        by_rail = freight.rail_share(island, config)
++        if by_rail is not None:
++            stats["freight.rail.share"] = by_rail
+ 
+     @staticmethod
+     def _fiscal(island: IslandState) -> dict[str, int]:
+diff --git a/hakoniwa_core/modules/upgrade/__init__.py b/hakoniwa_core/modules/upgrade/__init__.py
+index 88b71185..a5e665e5 100644
+--- a/hakoniwa_core/modules/upgrade/__init__.py
++++ b/hakoniwa_core/modules/upgrade/__init__.py
+@@ -35,6 +35,9 @@ W-270 からは、お金の経済のある島にまだ土木業者を置いて
+ 置きます（modules/infrastructure/contracts.py の prepare。建国したばかりの島も、最初の更新で
+ ここを通る）。
+ 
++鉄道の貨物（設計書 18 の段 2。freight.rail）を入にすると、線路の荷で元の取れる島に国営の貨物駅を
++1 つ置きます（trade/setup.py の prepare_rail。LF-22）。
++
+ W-261 からは、店の付け値（MK-42）の前の版から続く島の店に印を付け、上乗せを今の値段から
+ retail.markup へ寄せます（economy/retail.py の mark_legacy）。
+ 
+@@ -97,6 +100,8 @@ class Upgrade(IslandStage):
+         if not trade_started(island):
+             trade_setup.prepare(island, ctx.defs, ctx.config, ctx.turn)
+         contracts.prepare(island, ctx.defs, ctx.config)  # 土木業者（W-270。1 度だけ）
++        # 貨物駅（LF-22。1 度だけ）
++        trade_setup.prepare_rail(island, ctx.defs, ctx.config, ctx.turn)
+         if economy.ext.get("nature", 0) < nature.VERSION:
+             nature.migrate(island, ctx.config)
+             economy.happiness_blend = ctx.config.get("population.blend_turns")
+diff --git a/hakoniwa_core/scale.py b/hakoniwa_core/scale.py
+index ea833f94..872b7284 100644
+--- a/hakoniwa_core/scale.py
++++ b/hakoniwa_core/scale.py
+@@ -35,6 +35,7 @@ MILITARY_SIZED = ("barracks", "fortress", "missile_base", "warhead", "air_defens
+ 
+ # game.yaml の大きさに比例する設定（名前 → 倍の掛け方。"x" は掛ける、"/" は割る）
+ CONFIG_FIELDS: dict[str, str] = {
++    "freight.rail.capacity": "x",
+     "trade.ship_capacity": "x",  # 輸送船 1 隻を大きな貨物船にして、隻数を倍 1 と同じに保つ
+     "trade.ship_crew": "x",
+     "trade.ship_fuel": "x",  # 大きな貨物船は 1 隻で多く燃やす
+diff --git a/hakoniwa_core/trade/offtake.py b/hakoniwa_core/trade/offtake.py
+index 137a6e5a..d428058d 100644
+--- a/hakoniwa_core/trade/offtake.py
++++ b/hakoniwa_core/trade/offtake.py
+@@ -351,6 +351,7 @@ def settle(
+     from hakoniwa_core.economy import freight as freight_rates
+ 
+     carrier, carrier_id = transport
++    depot = freight_rates.depot(island, defs, config)
+     rates = freight_rates.facility_rates(island, defs, config)
+     prices = island.economy.prices
+     by_id = {f.id: f for f in island.facilities}
+@@ -365,20 +366,30 @@ def settle(
+         result = results.get(good)
+         price = result.price if result is not None and result.volume > 0 else prices.get(good, 1)
+         amount = money_of(price, qty)
+-        buyer_freight = freight_rates.fee(amount, rates.get(f.id, 0), good)
+-        seller_freight = freight_rates.fee(amount, rates.get(m.id, 0), good)
++        # 運賃も、そのうち鉄道の分も、同じ「この財の率」（作り手, 商社）で数える
++        sides = [freight_rates.on(rates.get(x.id, 0), good) for x in (m, f)]
++        seller_freight, buyer_freight = (freight_rates.fee(amount, side, good) for side in sides)
+         paid = min(commit, amount + buyer_freight)
+         amount = min(amount, paid)
+         buyer_freight = paid - amount
++        buyer_rail = seller_rail = 0  # 運賃のうち鉄道で運ぶ分は、貨物駅に払う（LF-18）
++        if depot is not None:
++            seller_rail = min(seller_freight, depot.fee(amount, sides[0]))
++            buyer_rail = min(buyer_freight, depot.fee(amount, sides[1]))
++        by_truck = buyer_freight - buyer_rail
+         funds.pay(island, payer, entity_of(config, m), amount, "sale", committed=True)
+-        funds.pay(island, payer, carrier, buyer_freight, "freight", committed=True)
++        funds.pay(island, payer, carrier, by_truck, "freight", committed=True)
++        if depot is not None:
++            funds.pay(island, payer, depot.entity, buyer_rail, "freight", committed=True)
+         funds.release(island, payer, commit - paid)
+-        ledger.pay(island, entity_of(config, m), carrier, seller_freight, "freight")
++        ledger.pay(island, entity_of(config, m), carrier, seller_freight - seller_rail, "freight")
++        by_truck += seller_freight - seller_rail
+         if carrier_id is not None:
+-            books.add(island, carrier_id, books.SALES, buyer_freight + seller_freight)
+-        island.economy.freight["paid"] = (
+-            island.economy.freight.get("paid", 0) + buyer_freight + seller_freight
+-        )
++            books.add(island, carrier_id, books.SALES, by_truck)
++        island.economy.freight["paid"] = island.economy.freight.get("paid", 0) + by_truck
++        if depot is not None:
++            ledger.pay(island, entity_of(config, m), depot.entity, seller_rail, "freight")
++            depot.book(good, qty, buyer_rail + seller_rail, *sides)
+         books.add(island, m.id, books.SALES, amount)
+         books.add(island, m.id, books.FREIGHT, seller_freight)
+         books.add(island, f.id, books.PURCHASES, amount)
+diff --git a/hakoniwa_core/trade/setup.py b/hakoniwa_core/trade/setup.py
+index a5dd8f00..8666cfa2 100644
+--- a/hakoniwa_core/trade/setup.py
++++ b/hakoniwa_core/trade/setup.py
+@@ -13,6 +13,9 @@
+ 商社と海運業は、外貨と船の費用を施設ごとに分けるため、どの経済体制でも独立採算にします。持ち主が
+ 運転資金を出資します（商社は平均賃金の trade.trader_capital 倍、海運業は船員の賃金と燃料の
+ firms.operating_turns ターン分。国が出すときは、1つにつき国庫の使えるお金の GOV_SHARE まで）。
++
++鉄道の貨物（設計書 18 の段 2。freight.rail）を入にした後の最初のターンには、線路の荷で元の取れる島に
++国営の貨物駅を1つ置きます（prepare_rail）。
+ """
+ 
+ from __future__ import annotations
+@@ -31,10 +34,12 @@ from hakoniwa_core.economy import (
+     banks,
+     default_accounting,
+     facility_entity,
++    freight,
+     funds,
+     household,
+     is_stopped,
+     owner_entity,
++    rail,
+ )
+ from hakoniwa_core.economy.start import init_facility, invest
+ from hakoniwa_core.geo import within
+@@ -64,6 +69,7 @@ GOV_SHARE = 0.1  # 国が貿易の施設1つに出す運転資金は、国庫の
+ # 海運業の位置。マスを持たない施設は負の位置に置く。運送業が (-1, -1) を使い、サーバーは島の中で
+ # 位置が重ならないように保存するので、別の位置にする
+ SHIPPING_POS = (-2, -2)
++RAIL_READY = "freight_rail"  # economy.ext: 貨物駅の置き方（prepare_rail）を済ませた印
+ 
+ 
+ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
+@@ -180,18 +186,69 @@ def place_port(island: IslandState, defs: Defs, config: GameConfig) -> Facility
+     center = island.capital or (island.size // 2, island.size // 2)
+     for pos in within(island, center, island.size):
+         if fac.placement_problem(defs, island, kind, *pos) is None:
+-            accounting = default_accounting(defs, island, kind, OWNER_STATE)
+-            f = _new(island, kind, pos, OWNER_STATE, accounting)
+-            wage = island.economy.average_wage or config.get("labor.initial_wage")
+-            init_facility(island, defs, config, f, dict(island.economy.prices), wage)
+-            if accounting == ACCOUNTING_SELF:
+-                _fund(island, defs, config, f, wage * defs.facilities[kind]["workers"] // 2)
+-            island.log.append(LogEntry("port_placed", {"x": pos[0], "y": pos[1]}))
+-            return f
++            return _open_public(island, defs, config, kind, pos, "port_placed")
+     island.log.append(LogEntry("port_not_placed", {}))
+     return None
+ 
+ 
++def _open_public(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    kind: str,
++    pos: tuple[int, int],
++    log: str,
++    size: int = 1,
++) -> Facility:
++    """国営の施設 kind を、規模 size で pos に、工事の済んだ形で置く（会計は体制の既定。独立採算
++    なら、定義の人数の半分の賃金 1 ターン分を国が出資する）。"""
++    accounting = default_accounting(defs, island, kind, OWNER_STATE)
++    f = _new(island, kind, pos, OWNER_STATE, accounting)
++    if size > 1:
++        f.ext["size"] = size
++    wage = island.economy.average_wage or config.get("labor.initial_wage")
++    init_facility(island, defs, config, f, dict(island.economy.prices), wage)
++    if accounting == ACCOUNTING_SELF:
++        _fund(island, defs, config, f, wage * defs.facilities[kind]["workers"] * size // 2)
++    island.log.append(LogEntry(log, {"x": pos[0], "y": pos[1]}))
++    return f
++
++
++def prepare_rail(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
++    """貨物駅の仕組み（設計書 18 の段 2）を入にした後の最初のターンに 1 度だけ: 線路のある島で、
++    国営の貨物駅を置けば島の運ぶ費用が減る見込み（freight.outlook の gain）なら、1 つ置く（LF-22。
++    線路がトラックの道を縮めなくなるので、駅のないままでは運賃が上がるだけになる）。置くのは、一番
++    長い線路の上の、首都に一番近い空いた平地。大きさは、費用が一番減る規模。人と燃料は、見込みの荷に
++    合わせて初めから持たせる（rail.start）。荷が少なくて元が取れない線路には置かず、わけを知らせる。
++    駅のある島は何もしない。"""
++    if not rail.on(config) or not island.has_economy or island.economy.ext.get(RAIL_READY):
++        return
++    island.economy.ext[RAIL_READY] = 1
++    kind = config.get("freight.rail.facility")
++    line = rail.longest_line(island, defs, config)
++    if len(line) < 2 or any(f.kind == kind for f in island.facilities):
++        return
++    cx, cy = island.capital or (island.size // 2, island.size // 2)
++    near = sorted(line, key=lambda p: (abs(p[0] - cx) + abs(p[1] - cy), p[1], p[0]))
++    pos = next((p for p in near if fac.placement_problem(defs, island, kind, *p) is None), None)
++    x, y = pos or near[0]
++    sizes = range(1, defs.facilities[kind]["max_size"] + 1)
++    plans = [rail.plan_station(config, x, y, size) for size in sizes]
++    looks = [(freight.outlook(island, defs, config, plan), plan) for plan in plans]
++    best, plan = max(looks, key=lambda pair: pair[0].gain)
++    if best.gain <= 0:
++        tons = best.load.tons * best.share * defs.weight_scale()  # 見せるトン（文にそのまま出る）
++        args = {"tons": tons, "spared": best.spared, "cost": best.cost}
++        found = {name: round(value) for name, value in args.items()}
++        island.log.append(LogEntry("station_not_needed", found))
++    elif pos is None:
++        island.log.append(LogEntry("station_not_placed", {}))
++    else:
++        size = fac.size_of(plan)
++        station = _open_public(island, defs, config, kind, pos, "station_placed", size)
++        rail.start(island, defs, config, station, best.load, turn)
++
++
+ def _office_spot(island: IslandState, defs: Defs, config: GameConfig) -> tuple[int, int] | None:
+     """商社を置くマス: 首都の近くの空いたオフィス街。なければ首都の近くの空いた平地をオフィス街に
+     する。どちらもなければ None。"""
+diff --git a/hakoniwa_core/trade/staff.py b/hakoniwa_core/trade/staff.py
+index bd108f79..9e57e208 100644
+--- a/hakoniwa_core/trade/staff.py
++++ b/hakoniwa_core/trade/staff.py
+@@ -1,6 +1,6 @@
+-"""港・海運業・商社が雇いたい人数（フェーズ3-1）。
++"""港・海運業・商社（フェーズ3-1）と貨物駅（設計書 18 の LF-16）が雇いたい人数。
+ 
+-この3つは定義の人数を全部は雇わず、扱った荷と航海に出ている船に合わせて雇います。雇用の段は雇う人数
++この4つは定義の人数を全部は雇わず、扱った荷と航海に出ている船に合わせて雇います。雇用の段は雇う人数
+ に、生産の段は施設の状態（雇いたい分を雇えていれば「扱う荷に合わせて操業」）に使います。
+ """
+ 
+@@ -8,12 +8,13 @@ from __future__ import annotations
+ 
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import rail
+ from hakoniwa_core.state import Facility
+ from hakoniwa_core.trade import is_port, is_shipping, is_trader, ships, traders
+ 
+ 
+ def wanted(config: GameConfig, defs: Defs, f: Facility) -> int | None:
+-    """港・海運業・商社が雇いたい人数。ほかの施設と、建っていない施設は None。"""
++    """港・海運業・商社・貨物駅が雇いたい人数。ほかの施設と、建っていない施設は None。"""
+     if not f.built:
+         return None
+     if is_port(config, f):  # 扱った荷の量に合わせて
+@@ -22,4 +23,6 @@ def wanted(config: GameConfig, defs: Defs, f: Facility) -> int | None:
+         return ships.crew_wanted(config, f)
+     if is_trader(config, f):  # 扱った荷の量に合わせて
+         return traders.workers_wanted(config, defs, f)
++    if rail.is_station(config, f):  # 鉄道で運びたかった荷の手間に合わせて
++        return rail.workers_wanted(config, defs, f)
+     return None
+diff --git a/packs/base/data/facilities.yaml b/packs/base/data/facilities.yaml
+index 24e5909c..57bc7bd2 100644
+--- a/packs/base/data/facilities.yaml
++++ b/packs/base/data/facilities.yaml
+@@ -918,6 +918,25 @@ port:
+     default: {}
+   sprite: port
+ 
++# 貨物駅（設計書 18 の段 2。LF-10）。鉄道で荷を運ぶ会社です。国が線路のあるマスに建て、島に 1 つ。駅から
++# つながった線路のどのマスでも荷を積み下ろしし、鉄道のほうがトラックより安い荷だけを運んで運賃を受け取り
++# ます（hakoniwa_core/economy/rail.py）。運べる荷は 1 ターンに game.yaml の freight.rail.capacity トンまで
++# （建て増しで増える）。働く人は運ぶ荷の手間に合わせて雇い、燃料も自分で買います。設備は機関車・貨車・構内。
++freight_station:
++  category: transport
++  terrain: [plain]
++  on_track: rail
++  max_per_island: 1
++  expandable: true
++  max_size: 6
++  requires_setting: freight.rail.enabled
++  construction: {turns: 3, labor: 50, materials: {building_materials: 2, steel: 0.5, machinery: 0.25}}
++  workers: 50
++  priority: 7
++  recipes:
++    default: {}
++  sprite: freight_station
++
+ # 海運業（フェーズ3-1）。運送業と同じく島に1つ、マスを持たずに置きます。輸送船を設備として持ち、
+ # 航海に出ている船の数に合わせて船員を雇い（trade.ship_crew）、輸入の荷を運んで運賃を受け取ります。
+ shipping:
+diff --git a/packs/base/data/infrastructure.yaml b/packs/base/data/infrastructure.yaml
+index 7d78de08..90412319 100644
+--- a/packs/base/data/infrastructure.yaml
++++ b/packs/base/data/infrastructure.yaml
+@@ -8,7 +8,8 @@
+ # role: transport（道のりを短くし、インフラの係数の L に入る）、water（上下水道）、power（送電網）
+ # path: 整備度 100% のときに、マスを越える道のりの重さ（transport だけ。1 で短くならない）
+ # grid: この整備度以上のマスが送電網になる（power だけ）
++# trains: この整備度以上のマスを貨物列車が走れる（transport だけ。貨物駅の線路の網。設計書 18 の LF-11）
+ road:  {role: transport, materials: {stone: 2, building_materials: 1}, fallback: {building_materials: 3}, labor: 100, turns: 1, wear: 0.004, path: 0.5}
+-rail:  {role: transport, materials: {steel: 2, building_materials: 2}, labor: 200, turns: 2, wear: 0.003, path: 0.3}
++rail:  {role: transport, materials: {steel: 2, building_materials: 2}, labor: 200, turns: 2, wear: 0.003, path: 0.3, trains: 0.3}
+ water: {role: water, materials: {building_materials: 2, steel: 0.5}, fallback: {building_materials: 3}, labor: 150, turns: 2, wear: 0.003}
+ power: {role: power, materials: {wood: 1, steel: 0.5}, fallback: {wood: 2, building_materials: 0.5}, labor: 50, turns: 1, wear: 0.003, grid: 0.3}
+diff --git a/packs/base/locale/en/facilities.yaml b/packs/base/locale/en/facilities.yaml
+index c12a70fd..29f46384 100644
+--- a/packs/base/locale/en/facilities.yaml
++++ b/packs/base/locale/en/facilities.yaml
+@@ -33,6 +33,7 @@ university: University
+ transport: Transport Company
+ contractor: Civil Engineering Contractor
+ port: Port
++freight_station: Freight Station
+ shipping: Shipping Company
+ shipyard: Shipyard
+ trading: Trading Company
+diff --git a/packs/base/locale/glossary.yaml b/packs/base/locale/glossary.yaml
+index add4da60..b9bafa2d 100644
+--- a/packs/base/locale/glossary.yaml
++++ b/packs/base/locale/glossary.yaml
+@@ -241,6 +241,13 @@ facilities:
+     ko: 항구
+     ru: Порт
+     de: Hafen
++  freight_station:
++    ja: 貨物駅
++    en: Freight Station
++    zh: 货运站
++    ko: 화물역
++    ru: Грузовая станция
++    de: Güterbahnhof
+   shipping:
+     ja: 海運会社
+     en: Shipping Company
+diff --git a/packs/base/locale/ja/facilities.yaml b/packs/base/locale/ja/facilities.yaml
+index aacb3828..57193bb5 100644
+--- a/packs/base/locale/ja/facilities.yaml
++++ b/packs/base/locale/ja/facilities.yaml
+@@ -30,6 +30,7 @@ university: 大学
+ transport: 運送会社
+ contractor: 土木業者
+ port: 港
++freight_station: 貨物駅
+ shipping: 海運会社
+ shipyard: 造船所
+ trading: 商社
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index ddfa1ad9..ab213e0f 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -101,6 +101,7 @@ bank_resolution_chosen: "({x}, {y}) の破綻した銀行の処理を{method}に
+ # 命令を実行できない理由
+ reason_unknown_order: "不明な命令です"
+ reason_invalid_payload: "命令の内容が不正です"
++check_note_no_workers: "通勤圏に住民がいないので、建てても労働者を雇えず、工事も操業も進みません"
+ check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電線を引いてください）"
+ check_note_few_workers: "通勤圏で働いていない人は {free:,} 人で、この施設に要る {need:,} 人に足りません"
+ check_note_works_budget: "国の工事は公共事業費（年の予算の月割り、今は月 {month}）で人手と資材を払います。今の工事に月 {now}、この工事に月 {new} ほど要る見込みで、月割りを超える分は作業員を雇えず工事が遅れます。急ぐなら政策の「税と予算」で公共事業費を上げてください"
+@@ -124,6 +125,7 @@ crane_button: "命令に追加"
+ crane_note: "荷役のクレーンが入っています（扱える量は 1.25 倍）"
+ reason_crane_done: "この{facility}にはもうクレーンがあります（工事中も含みます）"
+ reason_not_coastal: "{facility}は海に面したマスにのみ建設できます"
++reason_no_track: "{facility}は、{infra}の整備度が {min}% 以上のマスにのみ建設できます（列車が走れるマス）"
+ reason_far_from_capital: "{facility}は首都から {distance} マス以内にのみ建設できます"
+ reason_too_many: "{facility}は1国につき {max} か所までです（建設中を含む）"
+ reason_explore_resource: "{good}は探鉱で探せません（探せるのは、鉱脈だけで出る物を除く鉱業資源です）"
+@@ -383,6 +385,10 @@ contractor_placed: "({x}, {y}) に土木業者を置きました。公共事業
+ contractor_not_placed: "土木業者を置ける空いた平地がなく、土木業者を置けませんでした"
+ contractor_entered: "埋まらない公共事業が続いたため、民間の土木業者が ({x}, {y}) に開業しました"
+ port_not_placed: "港を置ける海辺の空いた平地がなく、港を開けませんでした（港を建てると貿易ができます）"
++station_placed: "({x}, {y}) に貨物駅を開きました。つながった線路のどのマスでも荷を積み下ろしし、トラックより安い荷を鉄道で運びます"
++station_not_placed: "線路のある空いた平地がなく、貨物駅を開けませんでした。線路のあるマスに貨物駅を建てると、荷を鉄道で運べます（貨物駅ができるまで、荷はどれもトラックが道路で運びます）"
++station_not_needed: "鉄道に乗る荷が 1 ターンに {tons:,} トンと少ない見込みで（減るトラックの運賃 {spared:,}、貨物駅の費用 {cost:,}）、貨物駅は開きませんでした。荷はどれもトラックが道路で運びます。線路を延ばして荷が増えれば、貨物駅を建てて鉄道で運べます"
++rail_shrunk: "({x}, {y}) の{facility}から列車が行ける線路が {before} マスから {left} マスに減りました（線路が傷んだか、取り壊されたか、占領されました）。届かなくなった荷はトラックで運びます"
+ trader_not_placed: "商社を置ける空いたオフィス街がなく、商社を開けませんでした"
+ trader_opened: "({x}, {y}) に民営の商社が開業しました"
+ trader_opened_state: "({x}, {y}) に国営の商社が開業しました"
+diff --git a/schemas/facilities.schema.json b/schemas/facilities.schema.json
+index 08208813..1307a805 100644
+--- a/schemas/facilities.schema.json
++++ b/schemas/facilities.schema.json
+@@ -37,6 +37,7 @@
+       "description": "建てられる地形"
+     },
+     "coastal": {"type": "boolean", "description": "海か浅瀬に接したマスにだけ建てられる"},
++    "on_track": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "このインフラ（infrastructure.yaml の trains のある種類）が、列車の走れる整備度のマスにだけ建てられる（貨物駅。設計書 18 の LF-10）"},
+     "water": {
+       "type": "object",
+       "required": ["radius", "runoff", "full", "min"],
+diff --git a/schemas/infrastructure.schema.json b/schemas/infrastructure.schema.json
+index 478d9887..e27aa545 100644
+--- a/schemas/infrastructure.schema.json
++++ b/schemas/infrastructure.schema.json
+@@ -21,6 +21,7 @@
+     "wear": {"type": "number", "minimum": 0, "maximum": 1, "description": "1ターンに下がる整備度（0.004 で 0.4%）"},
+     "path": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "整備度 100% のときに、マスを越える道のりの重さ（transport だけ）"},
+     "grid": {"type": "number", "minimum": 0, "maximum": 1, "description": "この整備度以上のマスが送電網になる（power だけ）"},
++    "trains": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "この整備度以上のマスを貨物列車が走れる（transport だけ。貨物駅の線路の網。LF-11）"},
+     "override": {"const": true}
+   }
+ }
