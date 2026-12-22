@@ -1,11 +1,11 @@
 """管財人の商社は運ぶ途中の荷が着いてから畳む（FM-83。W-351。2026-12-19）。
 
-切り替え firms.receiver_awaits_cargo（既定は切）が入のとき、取り壊しの決まりに当たった管財人の商社に
-圏の市場で買って運ぶ途中の荷があれば、着くまで（待ち始めてから firms.sale_turns まで）取り壊さず、
-新しい仕入れを止めて手元と着いた荷を売る。荷が 0 になった月に取り壊し、残りの在庫は国が市場の値段で
-引き取る（回3 の E25）。待っている商社は、商社の開き直し（FX-47）の数えでは動いている商社に
-入れない。公開の世界の島 2 では、取り壊した商社の運ぶ途中の衣料ほか 24 便が代金なしで国の倉庫に
-入った。
+切り替え firms.receiver_awaits_cargo（2026-12-22 から既定で入）が入のとき、取り壊しの決まりに
+当たった管財人の商社に圏の市場で買って運ぶ途中の荷があれば、着くまで（待ち始めてから
+firms.sale_turns まで）取り壊さず、新しい仕入れを止めて手元と着いた荷を売る。荷が 0 になった月に
+取り壊し、残りの在庫は国が市場の値段で引き取る（回3 の E25）。待っている商社は、商社の開き直し
+（FX-47）の数えでは動いている商社に入れない。公開の世界の島 2 では、取り壊した商社の運ぶ途中の
+衣料ほか 24 便が代金なしで国の倉庫に入った。
 """
 
 from __future__ import annotations
@@ -90,9 +90,8 @@ def _kinds(island, kind):
     return sum(e.kind == kind for e in island.log)
 
 
-def test_switch_is_off_by_default(game):  # noqa: F811
-    """既定は切（入にするのは測りの後。CONTRIBUTING の GT-44）。"""
-    assert game.config.get("firms.receiver_awaits_cargo") is False
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("firms.receiver_awaits_cargo") is True
 
 
 def test_trader_waits_for_its_cargo_and_is_demolished_when_it_arrives(game, warmed, awaits, sold):  # noqa: F811
@@ -128,8 +127,14 @@ def test_trader_waits_for_its_cargo_and_is_demolished_when_it_arrives(game, warm
     assert _kinds(island, "foreclosure_demolished") == 1
 
 
-def test_switch_off_demolishes_with_the_cargo_still_at_sea(game, warmed, sold):  # noqa: F811
+def test_switch_off_demolishes_with_the_cargo_still_at_sea(
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    sold,
+    monkeypatch,
+):
     """切のときは前のまま: 運ぶ途中の荷があっても取り壊し、国が引き取るのは手元の在庫だけ。"""
+    monkeypatch.setitem(game.config.get("firms"), "receiver_awaits_cargo", False)
     world, island = _setup(game, warmed)
     f = _seized_trader(game, world, island)
     _at_sea(island, f)

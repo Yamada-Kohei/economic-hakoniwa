@@ -24,17 +24,17 @@
               <td><a href="{% url 'island_trade' c.partner %}">{{ c.partner_name }}</a></td>
               <td>{{ c.side_name }}</td>
               <td>{{ c.good_name }}</td>
-              <td>{{ c.quantity|floatformat:"-1g" }} {{ c.unit }}</td>
+              <td>{{ c.quantity|exact }} {{ c.unit }}</td>
               <td>{{ c.currency_symbol|currency_prefix }}{{ c.price|floatformat:"-1g" }}<br><small class="muted">{{ c.currency_name }}</small></td>
               <td>{% if c.start and c.end %}{% blocktranslate with s=c.start|turn_date e=c.end|add:"-1"|turn_date %}{{ s }}〜{{ e }}{% endblocktranslate %}{% elif c.start %}{% blocktranslate with s=c.start|turn_date %}{{ s }}〜（無期限）{% endblocktranslate %}{% elif c.indefinite %}{% translate "無期限" %}{% else %}{% blocktranslate with n=c.turns %}{{ n }} ターン{% endblocktranslate %}{% endif %}</td>
-              <td>{{ c.shipped|floatformat:"-3g" }}</td>
-              <td>{% if c.at_sea %}{{ c.at_sea|floatformat:"-3g" }}<br><small class="muted">{% if c.arrive_first == c.arrive_last %}{% blocktranslate with t=c.arrive_first|turn_date %}{{ t }}に着く見込み{% endblocktranslate %}{% else %}{% blocktranslate with a=c.arrive_first|turn_date b=c.arrive_last|turn_date %}{{ a }}〜{{ b }}に着く見込み{% endblocktranslate %}{% endif %}{% if c.port_wait %}{% translate "（港の荷下ろしの空き待ち）" %}{% endif %}</small>{% else %}-{% endif %}</td>
+              <td class="num">{{ c.shipped|qty }}</td>
+              <td>{% if c.at_sea %}{{ c.at_sea|qty }}<br><small class="muted">{% if c.arrive_first == c.arrive_last %}{% blocktranslate with t=c.arrive_first|turn_date %}{{ t }}に着く見込み{% endblocktranslate %}{% else %}{% blocktranslate with a=c.arrive_first|turn_date b=c.arrive_last|turn_date %}{{ a }}〜{{ b }}に着く見込み{% endblocktranslate %}{% endif %}{% if c.port_wait %}{% translate "（港の荷下ろしの空き待ち）" %}{% endif %}</small>{% else %}-{% endif %}</td>
               <td>{{ c.delivery_name|default:"-" }}</td>
-              <td{% if c.short %} class="warning-cell"{% endif %}>{% if c.short %}{{ c.short|floatformat:"-3g" }}{% endif %}{% if c.fx %}<br><small class="muted">{% blocktranslate with t=c.fx.turn|turn_date s=c.currency_symbol|currency_prefix need=c.fx.need|floatformat:"0g" had=c.fx.had|floatformat:"0g" reserve=c.fx.reserve|floatformat:"0g" market=c.fx.market|floatformat:"0g" short=c.fx.short|floatformat:"0g" %}{{ t }}の外貨の払い {{ s }}{{ need }}: 手持ち {{ s }}{{ had }}・中央銀行から {{ s }}{{ reserve }}・為替の市場で {{ s }}{{ market }}・不足 {{ s }}{{ short }}{% endblocktranslate %}</small>{% endif %}</td>
+              <td{% if c.short %} class="warning-cell"{% endif %}>{% if c.short %}{{ c.short|qty }}{% endif %}{% if c.fx %}<br><small class="muted">{% blocktranslate with t=c.fx.turn|turn_date s=c.currency_symbol|currency_prefix need=c.fx.need|floatformat:"0g" had=c.fx.had|floatformat:"0g" reserve=c.fx.reserve|floatformat:"0g" market=c.fx.market|floatformat:"0g" short=c.fx.short|floatformat:"0g" %}{{ t }}の外貨の払い {{ s }}{{ need }}: 手持ち {{ s }}{{ had }}・中央銀行から {{ s }}{{ reserve }}・為替の市場で {{ s }}{{ market }}・不足 {{ s }}{{ short }}{% endblocktranslate %}</small>{% endif %}</td>
               <td>
                 {% if c.can_accept %}<form class="inline" data-order="accept_contract"><input type="hidden" name="contract" value="{{ c.id }}">{% if c.side == "buy" %}<select name="delivery" aria-label="{% translate "届いた物の行き先" %}"><option value="market">{% translate "届いた物は市場に出す" %}</option><option value="warehouse">{% translate "届いた物は国の倉庫に置く" %}</option></select> {% endif %}<button type="submit">{% translate "受ける" %}</button></form>{% endif %}
                 {% if c.can_set_delivery %}<form class="inline" data-order="set_contract_delivery"><input type="hidden" name="contract" value="{{ c.id }}"><select name="delivery" aria-label="{% translate "届いた物の行き先" %}"><option value="market"{% if c.delivery == "market" %} selected{% endif %}>{% translate "届いた物は市場に出す" %}</option><option value="warehouse"{% if c.delivery == "warehouse" %} selected{% endif %}>{% translate "届いた物は国の倉庫に置く" %}</option></select> <button type="submit">{% translate "行き先を替える" %}</button></form>{% endif %}
-                {% for ch in c.changes %}<br><small class="muted">{% blocktranslate with n=ch.id who=ch.proposer_name %}条件の変更（{{ n }}番。{{ who }}から）{% endblocktranslate %}{% if ch.quantity is not None %} {% translate "量" %} {{ ch.quantity|floatformat:"-1g" }} {{ c.unit }}{% endif %}{% if ch.price is not None %} {% translate "値段" %} {{ ch.price|floatformat:"-1g" }}{% endif %}{% if ch.indefinite %} {% translate "無期限" %}{% elif ch.turns %} {% blocktranslate with n=ch.turns %}期間 {{ n }} ターン{% endblocktranslate %}{% endif %}</small>{% if not ch.mine %} <form class="inline" data-order="accept_contract_change"><input type="hidden" name="change" value="{{ ch.id }}"><button type="submit">{% translate "変更を受ける" %}</button></form>{% endif %}{% endfor %}
+                {% for ch in c.changes %}<br><small class="muted">{% blocktranslate with n=ch.id who=ch.proposer_name %}条件の変更（{{ n }}番。{{ who }}から）{% endblocktranslate %}{% if ch.quantity is not None %} {% translate "量" %} {{ ch.quantity|exact }} {{ c.unit }}{% endif %}{% if ch.price is not None %} {% translate "値段" %} {{ ch.price|floatformat:"-1g" }}{% endif %}{% if ch.indefinite %} {% translate "無期限" %}{% elif ch.turns %} {% blocktranslate with n=ch.turns %}期間 {{ n }} ターン{% endblocktranslate %}{% endif %}</small>{% if not ch.mine %} <form class="inline" data-order="accept_contract_change"><input type="hidden" name="change" value="{{ ch.id }}"><button type="submit">{% translate "変更を受ける" %}</button></form>{% endif %}{% endfor %}
                 {% if c.can_cancel %}<form class="inline" data-order="cancel_contract"><input type="hidden" name="contract" value="{{ c.id }}"><button type="submit">{% if c.state == "proposed" %}{% translate "取り下げる・断る" %}{% else %}{% translate "やめる" %}{% endif %}</button></form>{% endif %}
               </td>
             </tr>
@@ -46,7 +46,7 @@
       {% else %}
       <p class="muted">{% translate "契約はありません。" %}</p>
       {% endif %}
-      <p class="hint">{% if trade.partners %}<a href="{% url 'island_trade' island.id %}#actions">{% translate "新しい契約の申し込みは、概要の「貿易に打てる手」から" %}</a>{% else %}{% translate "契約を申し込める相手の国がまだありません。" %}{% endif %}</p>
+      <p class="hint">{% if trade.partners %}<a class="go" href="{% url 'island_trade' island.id %}#actions">{% translate "新しい契約の申し込みは、概要の「貿易に打てる手」から" %} →</a>{% else %}{% translate "契約を申し込める相手の国がまだありません。" %}{% endif %}</p>
       <p class="trade-notice" aria-live="polite"></p>
     </section>
 
@@ -88,7 +88,7 @@
               <td>{{ t.id }}</td>
               <td>{% if t.mine %}{% translate "自国" %}{% if t.delivery_name %}<br><small class="muted">{{ t.delivery_name }}</small>{% endif %}{% else %}<a href="{% url 'island_trade' t.buyer %}">{{ t.buyer_name }}</a>{% endif %}</td>
               <td>{{ t.good_name }}</td>
-              <td>{{ t.quantity|floatformat:"-3g" }} {{ t.unit }}</td>
+              <td>{{ t.quantity|exact }} {{ t.unit }}</td>
               <td>{% blocktranslate with n=t.turns %}{{ n }} ターン{% endblocktranslate %}</td>
               <td>{{ t.currency_symbol|currency_prefix }}{{ t.cap|floatformat:"-3g" }}<br><small class="muted">{{ t.currency_name }}</small>{% if t.own_cap is not None %}<br><small class="muted tender-own">{% blocktranslate with s=currency|currency_prefix v=t.own_cap|floatformat:"-2g" %}自国の通貨で約 {{ s }}{{ v }}{% endblocktranslate %}</small>{% endif %}</td>
               <td>{{ t.currency_symbol|currency_prefix }}{{ t.floor|floatformat:"-3g" }}{% if t.own_floor is not None %}<br><small class="muted tender-own">{% blocktranslate with s=currency|currency_prefix v=t.own_floor|floatformat:"-2g" %}約 {{ s }}{{ v }}{% endblocktranslate %}</small>{% endif %}</td>
@@ -148,33 +148,34 @@
 
     {% if mine %}
     <details class="panel trade-back" id="trade-policy">
-      <summary><h2>{% translate "産業政策と援助" %}</h2> <small class="muted">{% translate "関税・輸出補助・輸入の割り当て・禁輸・援助（開くと出ます）" %}</small></summary>
+      <summary><h2>{% translate "産業政策と援助" %}</h2> <small class="muted">{% translate "関税・輸出補助・輸入の割り当て・輸出の上限・禁輸・援助（開くと出ます）" %}</small></summary>
       {% with p=trade.policy %}
       {% if p.goods %}
       <div class="table-scroll">
         <table class="goods policy-table">
-          <thead><tr><th>{% translate "資源" %}</th><th>{% translate "関税率" %}</th><th>{% translate "輸出補助（1単位）" %}</th><th>{% translate "輸入の割り当て（1ターン）" %}</th></tr></thead>
+          <thead><tr><th>{% translate "資源" %}</th><th>{% translate "関税率" %}</th><th>{% translate "輸出補助（1単位）" %}</th><th>{% translate "輸入の割り当て（1ターン）" %}</th><th>{% translate "輸出の上限（1ターン）" %}</th></tr></thead>
           <tbody>
             {% for g in p.goods %}
             <tr>
               <td>{{ g.name }}</td>
               <td>{% if g.tariff is not None %}{{ g.tariff|floatformat:"-2" }}%{% else %}-{% endif %}</td>
               <td>{% if g.subsidy %}{{ currency|currency_prefix }}{{ g.subsidy|floatformat:"-1g" }}{% else %}-{% endif %}</td>
-              <td>{% if g.quota is not None %}{{ g.quota }} {{ g.unit }}{% else %}-{% endif %}</td>
+              <td>{% if g.quota is not None %}{{ g.quota|exact }} {{ g.unit }}{% else %}-{% endif %}</td>
+              <td>{% if g.export_cap is None %}-{% elif g.export_cap %}{{ g.export_cap|exact }} {{ g.unit }}{% else %}{% translate "輸出しない" %}{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       {% else %}
-      <p class="muted">{% translate "関税・輸出補助・輸入の割り当てはありません。" %}</p>
+      <p class="muted">{% translate "関税・輸出補助・輸入の割り当て・輸出の上限はありません。" %}</p>
       {% endif %}
       <table class="info">
         <tr><th>{% translate "禁輸している国" %}</th><td>{% for e in p.embargoes %}{{ e.partner_name }}（{% if e.goods %}{{ e.goods|join:"・" }}{% else %}{% translate "すべての資源" %}{% endif %}）{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
         <tr><th>{% translate "この国に禁輸している国" %}</th><td>{% for e in p.embargoed_by %}{{ e.partner_name }}（{% if e.goods %}{{ e.goods|join:"・" }}{% else %}{% translate "すべての資源" %}{% endif %}）{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
       </table>
       {% endwith %}
-      <p class="hint">{% translate "関税は、商社が貿易圏の市場で買った荷を下ろすときに、約定の値段を自国通貨に直した額に率を掛けて国庫に払います（契約と海外の商人にはかからず、圏が関税をなくす決まりなら圏の市場でもかかりません）。輸出補助は、商社が圏の市場で売れた量に応じて国庫の補助金の予算から払います。輸入の割り当ては、商社が圏の市場で1ターンに買える量の上限です。禁輸は、どちらかの国が決めていれば、その国との圏の市場の売り買いと契約（援助を含む）が止まります。" %}</p>
+      <p class="hint">{% translate "関税は、商社が貿易圏の市場で買った荷を下ろすときに、約定の値段を自国通貨に直した額に率を掛けて国庫に払います（契約と海外の商人にはかからず、圏が関税をなくす決まりなら圏の市場でもかかりません）。輸出補助は、商社が圏の市場で売れた量に応じて国庫の補助金の予算から払います。輸入の割り当ては、商社が圏の市場で1ターンに買える量の上限で、輸出の上限は、商社が圏の市場で1ターンに売る量の上限です（0 なら輸出しません）。禁輸は、どちらかの国が決めていれば、その国との圏の市場の売り買いと契約（援助を含む）が止まります。" %}</p>
       <form class="actions" data-order="set_tariff">
         <strong>{% translate "関税" %}</strong>
         <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}</option>{% endfor %}</select></label>
@@ -191,6 +192,13 @@
         <strong>{% translate "輸入の割り当て" %}</strong>
         <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
         <label>{% translate "1ターンの上限（空にするとやめる）" %} <input name="quantity" type="number" min="0" step="0.1"></label>
+        <button type="submit">{% translate "命令に追加" %}</button>
+      </form>
+      <form class="actions" data-order="set_export_cap">
+        <strong>{% translate "輸出の上限" %}</strong>
+        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.export_cap_goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
+        <label>{% translate "1ターンの上限（0 で輸出しない。空にするとやめる）" %} <input name="quantity" type="number" min="0" step="0.1"></label>
+        <p class="hint">{% translate "商社が貿易圏の市場で1ターンに売る量（輸出の荷と、売れ残った輸入の荷を輸出し直す分）の上限です。島の市場で輸出に向けて買う量も、手元の輸出の荷と合わせてここまでにします。0 にすると商社はその資源を輸出せず、手元の輸出の荷は島の市場に戻して売ります。輸入は続きます。国どうしの契約と援助は数えません。武器・弾薬などの軍事品は、もともと商社が扱わず、国どうしの契約と援助でだけ動きます。" %}</p>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
       {% if trade.partners %}

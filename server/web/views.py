@@ -33,6 +33,7 @@ from server.web import (
     food_signal,
     founding,
     good_page,
+    households,
     military,
     overview,
     rankings,
@@ -316,6 +317,22 @@ def fiscal_page(request, island_id: int):
     return render(request, "web/fiscal.html", context)
 
 
+HOUSEHOLDS_OTHERS_NOTE = gettext_lazy("家計の買い物の中身は、島の持ち主だけが見られます。")
+
+
+def households_page(request, island_id: int):
+    """家計（W-346・UI-120）: 家計の使う額の予定と使った額、品目ごとに注文に取り置いた額・使った額・
+    指値の範囲・買えなかったわけ（品物が足りなかった・指値が届かなかった）。中身は持ち主だけ。"""
+    island, context, stats = _report(request, island_id, "households", gettext("家計"))
+    if context["mine"]:
+        context["households"] = households.households_view(
+            island, context["stats_turn"], stats, context["currency"]
+        )
+    else:
+        context["note"] = HOUSEHOLDS_OTHERS_NOTE
+    return render(request, "web/households.html", context)
+
+
 def finance_page(request, island_id: int):
     """金融: 中央銀行と金利・国債の利回り・融資の統計。持ち主には銀行の一覧・破綻処理・命令も。"""
     island, context, stats = _report(request, island_id, "finance", gettext("金融"))
@@ -362,6 +379,9 @@ def _trade(request, island_id: int, page: str, title: str, template: str):
     island, context, stats = _report(request, island_id, page, title)
     data = trade.trade_data(island, context["mine"], context["currency"], stats)
     names = trade.TRADE_STATS if context["mine"] else trade.PUBLIC_TRADE_STATS
+    # 概要の表の上の方に輸出・輸入・貿易収支の行（overview の rows）があるので、下の統計の行には
+    # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
+    names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
@@ -779,7 +799,7 @@ STATUS_HELP = (
     (
         "no_grid",
         gettext_lazy(
-            "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「送電線の敷設」と、インフラの工事の「送電線」は同じ物です）。"
+            "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「インフラの工事」で種類の「送電線」を選びます）。"
         ),
     ),
     (

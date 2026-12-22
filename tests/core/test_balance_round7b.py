@@ -373,9 +373,17 @@ def test_old_aluminium_recipe_moves_to_assembly(game, base):
     f.kind, f.recipe = kind, recipe
 
 
-def test_standard_plan_builds_assembly_and_parts_plants_together(game, base):
+def _import_steel_inputs(monkeypatch):
+    """鋼鉄の原料（石炭・鉄鉱石）は貿易で手に入るとみる。買い手のいない財は圏の市場に売りに出ない
+    （FX-101）ので、小さな試験の世界ではどの島も鋼鉄を作れないとみなす月がある。"""
+    traded = autoplan._traded
+    monkeypatch.setattr(autoplan, "_traded", lambda *a: traded(*a) | {"coal", "iron_ore"})
+
+
+def test_standard_plan_builds_assembly_and_parts_plants_together(game, base, monkeypatch):
     """標準の計画は、部品を島で作っていなくても、部品の材料が手元にあれば自動車工場を建て、次に部品
     工場を余裕がなくても1つ目だけ建てる（どちらも相手を待って建たなかった。回7 後半の測り）。"""
+    _import_steel_inputs(monkeypatch)
     world = copy.deepcopy(base)
     defs, config = game.defs, game.config
     inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]
@@ -413,6 +421,7 @@ def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, m
     """W-300（autoplan.supplier_first に挙げた財）: 部品を島で誰も作っておらず、部品の材料が
     手元にあれば、自動車工場より先に部品工場を候補に挙げる（前は自動車工場が建ってから部品工場の工事が始まり、
     資材の取り合いで 36 ターン遅れた）。切では今までどおり自動車工場が先。"""
+    _import_steel_inputs(monkeypatch)
     world = copy.deepcopy(base)
     defs, config = game.defs, game.config
     inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]

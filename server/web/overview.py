@@ -52,6 +52,7 @@ from server.web import (
     shortage_advice,
     slowdown,
     stocks_view,
+    subsidy_budget,
     todo,
 )
 from server.web import politics as politics_views
@@ -296,10 +297,9 @@ def facility_state(
                     "kind_name": display.facility_label(f),
                     "x": x,
                     "y": y,
-                    "progress": round(row.progress / 1000, 1),
-                    "turns": game.defs.facilities.get(row.kind, {})
-                    .get("construction", {})
-                    .get("turns"),
+                    "progress": round(row.progress / fac.FULL, 1),
+                    # 施設のページの「工期」と同じ、造成・体制・段階・地下で延びた工期
+                    "turns": -(-fac.total_progress(game.defs, f) // fac.FULL),
                     "status_text": text,
                 }
             )
@@ -457,8 +457,8 @@ def _goods(
     island: m.Island, stats: dict[str, float], currency: str, mine: bool = False
 ) -> list[dict[str, Any]]:
     """財ごとの値段と値段の種類（約定・気配・持ち越し・未観測）と最後に約定したターン・売買量・
-    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量（市場の画面の表と
-    同じ。W-171・W-225）。"""
+    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の
+    契約の分として作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
     keep = (
         "good",
         "name",
@@ -473,6 +473,7 @@ def _goods(
         "production",
         "stock",
         "to_state",
+        "contract",
     )
     return [
         {k: r[k] for k in keep if k in r}
@@ -896,12 +897,19 @@ def _food_merchant_alerts(here: IslandState) -> list[Alert]:
                 " {sold} {unit}が売れました。島の食べ物が戻ると来なくなります）"
             ).format(
                 name=food["name"],
-                quantity=f"{food['quantity']:g}",
+                quantity=display.quantity_text(food["quantity"]),
                 unit=food["unit"],
-                sold=f"{food['sold']:g}",
+                sold=display.quantity_text(food["sold"]),
             ),
         )
     ]
+
+
+def _subsidy_alerts(island: m.Island, stats: dict[str, float]) -> list[Alert]:
+    """持ち主にだけ出す補助金の予算の注意（予算が 0 か足りず、出している補助が払われない。
+    UI-115。財政の画面と同じ文）。"""
+    text = subsidy_budget.warning(island, stats)
+    return [Alert(subsidy_budget.KIND, text)] if text else []
 
 
 def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
@@ -950,6 +958,7 @@ def _owner_lists(
     「今月すべきこと」（島のホームと国の要約で同じ値から作る。stats は直近の統計、before はその
     前のターンの統計）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
+    alerts += _subsidy_alerts(island, stats)
     alerts += _merchant_alerts(island)
     alerts += _diplomacy_alerts(dip)
     steps = next_steps(island, stats, facilities, goods, hungry, losing)

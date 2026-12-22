@@ -2438,13 +2438,21 @@ def register(registry: Registry) -> None:
     registry.add_order(
         OrderHandler("build_housing", execute=build_housing, check=check_build_housing)
     )
-    from hakoniwa_core.modules.population import relocation
+    from hakoniwa_core.modules.population import eviction, relocation
 
     registry.add_order(
         OrderHandler(
             "force_relocate",
             execute=relocation.force_relocate,
             check=relocation.check_force_relocate,
+        )
+    )
+    registry.add_order(
+        OrderHandler(
+            "evict",
+            execute=eviction.evict,
+            check=eviction.check_evict,
+            check_settings=eviction.check_evict_settings,
         )
     )
     registry.add_formula("food_need", food_need)

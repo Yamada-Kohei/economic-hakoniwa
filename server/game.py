@@ -30,4 +30,16 @@ def world_scale() -> float | None:
 
 @cache
 def get_game() -> Game:
-    return load_game(settings.HAKONIWA_GAME_CONFIG, world_scale())
+    game = load_game(settings.HAKONIWA_GAME_CONFIG, world_scale())
+    if not settings.HAKONIWA_CARETAKER_UNOWNED:
+        without_unattended(game)
+    return game
+
+
+def without_unattended(game: Game) -> None:
+    """持ち主のいない島に印 unattended を付けない世界（一人用。設定 HAKONIWA_CARETAKER_UNOWNED が
+    切）では、その印で決まる切り替えを切にする: 貿易圏の代表を持ち主のいない国からも引き継げる
+    trade.bloc_take_over_unowned（FX-13）。印がないので引き継げないのは入でも同じだが、入のまま
+    だと命令を断るわけが「…休止中か持ち主のいない国のときだけです」になり、一人用の持ち主のいない
+    島（NPC ユーザーの国）と合わない（ネオンの見直し #9657）。"""
+    game.config.raw.setdefault("trade", {})["bloc_take_over_unowned"] = False

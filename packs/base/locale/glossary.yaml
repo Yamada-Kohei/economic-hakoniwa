@@ -191,6 +191,14 @@ facilities:
     ko: 벌채 현장
     ru: Участок расчистки леса
     de: Rodungsstelle
+  reclamation_site:
+    ja: 埋め立ての現場
+    en: Land Reclamation Site
+    zh: 填海工地
+    ko: 매립 현장
+    ru: Участок намыва территории
+    de: Landgewinnungsbaustelle
+    uncertain: [zh, ko, ru, de]
   bank:
     ja: 銀行
     en: Bank
@@ -1759,6 +1767,22 @@ finance:
     ko: 강제 이주 운임
     ru: Фрахт принудительного переселения
     de: Fracht für Zwangsumsiedlung
+  eviction_compensation:
+    ja: 立ち退きの補償
+    en: Eviction Compensation
+    zh: 征收搬迁补偿
+    ko: 수용 이주 보상
+    ru: Компенсация при выселении
+    de: Enteignungsentschädigung
+    uncertain: [zh, ko, ru, de]
+  eviction_freight:
+    ja: 立ち退きの引っ越しの運賃
+    en: Eviction Moving Freight
+    zh: 征收搬迁运费
+    ko: 수용 이주 운임
+    ru: Фрахт переезда при выселении
+    de: Umzugsfracht bei Enteignung
+    uncertain: [zh, ko, ru, de]
   contract:
     ja: 二国間契約の代金
     en: Bilateral Contract Payment
@@ -2374,6 +2398,14 @@ orders:
     ko: 강제 이주
     ru: Принудительное переселение
     de: Zwangsumsiedlung
+  evict:
+    ja: 立ち退き（補償つき）
+    en: Compensated Eviction
+    zh: 有偿征收搬迁
+    ko: 보상부 수용 이주
+    ru: Выселение с компенсацией
+    de: Enteignung mit Entschädigung
+    uncertain: [zh, ko, ru, de]
   explore:
     ja: 探鉱
     en: Prospecting
@@ -2382,6 +2414,12 @@ orders:
     ru: Геологоразведка
     de: Prospektierung
   build_power_line:
+    ja: 送電線の敷設
+    en: Build Power Lines
+    zh: 铺设输电线
+    ko: 송전선 부설
+    ru: Прокладка линий электропередач
+    de: Stromleitungen verlegen
   clear_forest:
     ja: 森の伐採
     en: Forest Clearing
@@ -2389,12 +2427,14 @@ orders:
     ko: 산림 벌채
     ru: Расчистка леса
     de: Rodung
-    ja: 送電線の敷設
-    en: Build Power Lines
-    zh: 铺设输电线
-    ko: 송전선 부설
-    ru: Прокладка линий электропередач
-    de: Stromleitungen verlegen
+  reclaim:
+    ja: 浅瀬の埋め立て
+    en: Land Reclamation
+    zh: 浅滩填海
+    ko: 얕은 바다 매립
+    ru: Засыпка мелководья
+    de: Aufschüttung von Flachwasser
+    uncertain: [zh, ko, ru, de]
   build_infrastructure:
     ja: インフラの工事
     en: Infrastructure Works
@@ -2718,6 +2758,13 @@ orders:
     ko: 수입 할당 설정
     ru: Установка импортной квоты
     de: Importquote festlegen
+  set_export_cap:
+    ja: 輸出の上限
+    en: Set Export Cap
+    zh: 设置出口上限
+    ko: 수출 상한 설정
+    ru: Установка потолка экспорта
+    de: Exportobergrenze festlegen
   set_embargo:
     ja: 禁輸
     en: Set Embargo
