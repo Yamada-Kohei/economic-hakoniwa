@@ -17,7 +17,15 @@ from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR, world_calendar
 from hakoniwa_core.defs import load_defs
-from hakoniwa_core.economy import books, equipment, funds, owner_entity, payer_of, productivity
+from hakoniwa_core.economy import (
+    books,
+    companies,
+    equipment,
+    funds,
+    owner_entity,
+    payer_of,
+    productivity,
+)
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import producer_services as ps
@@ -87,6 +95,23 @@ def world(warmed):
     return copy.deepcopy(warmed)
 
 
+@pytest.fixture(scope="module")
+def state_office(game, warmed):
+    """計画経済の島で、国がオフィス街に命令で事業所を建てた世界。試験ごとに写して使う。"""
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "planned")
+    pos, _ = EntryExit()._site(island, context(game, world), OFFICE, "default")
+    tile = island.tile(*pos)
+    tile.zone = ZONE_OFFICE
+    island.orders.append(
+        OrderState(
+            id=900, seq=900, kind="build", payload={"facility": OFFICE, "x": tile.x, "y": tile.y}
+        )
+    )
+    run(game, world, 6)
+    return world
+
+
 def offices(island):
     return [f for f in island.facilities if f.kind == OFFICE and f.built]
 
@@ -133,6 +158,30 @@ def upkeep_orders(game, world, island, hours=None):
     offered = {GOOD: sum(order.quantity for order, _ in sells)}
     market._upkeep_orders(island, ctx, table, offered, {})
     return sells, [b for b in (table[GOOD].buys if GOOD in table else []) if b[1].kind == UPKEEP]
+
+
+def first_steps(game, island):
+    """直近の月に保守を頼んだ施設の、1 段目の手間（1000 分の 1 人月）。"""
+    steps = game.config.get("producer_services.upkeep.steps")
+    notes = {f.id: f.economy.get(ps.UPKEEP) for f in island.facilities}
+    return {k: n["need"] * steps[0] / sum(steps) for k, n in notes.items() if n and n["asked"]}
+
+
+def scarce_turn(game, world, island, monkeypatch, hours):
+    """売りに出る人月（1000 分の 1）を hours にして、板寄せも支払いも本物の 1 ターンを回し、施設
+    ごとの保守の記録を返す。"""
+    usual = Market._facility_orders
+
+    def orders(self, isl, ctx, *rest):
+        if isl is island:
+            (office,) = offices(isl)
+            office.stock[GOOD] = [[ctx.turn, hours]]
+        return usual(self, isl, ctx, *rest)
+
+    monkeypatch.setattr(Market, "_facility_orders", orders)
+    run(game, world, 1)
+    notes = {f.id: f.economy.get(ps.UPKEEP) for f in island.facilities}
+    return {k: n for k, n in notes.items() if n and n["asked"]}
 
 
 # --- 切り替えと定義（PS-01〜PS-03） ----------------------------------------------------
@@ -282,10 +331,7 @@ def test_an_island_with_little_work_gets_a_small_office(game, world, monkeypatch
     full = game.defs.facilities[OFFICE]["recipes"]["default"]["outputs"][GOOD]
     island.facilities.remove(office)
     monkeypatch.setattr(firms, "private_allowed", lambda defs, island, kind: kind == OFFICE)
-    usual = firms.average_prices
-    monkeypatch.setattr(  # 今の値段は十分に高い（見込みは、建つ事業所の定価まで）
-        firms, "average_prices", lambda *args: {**usual(*args), GOOD: 10**6}
-    )
+    island.economy.prices[GOOD] = 10**6  # 見込みは、建つ事業所の定価まで
     finance = island.economy.finance
     months = game.config.get("firms.price_turns")
     for key in ("shortages", "demand"):
@@ -356,6 +402,36 @@ def test_every_office_charges_the_going_rate_and_shares_a_slump(game, world):
     assert result.sold == [15_000, 5_000]
 
 
+def test_a_dear_office_sells_at_the_going_rate_too(game, world, monkeypatch):
+    """自分の変動費が島の料金より高い事業所も、同じ値段で売る。人件費は払い終えていて人月はためて
+    おけないので、変動費を値下げの下限にする決まり（W-297）が入の世界でも、下限を付けない。"""
+    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", True)
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    twin = copy.deepcopy(office)
+    twin.id = max(f.id for f in island.facilities) + 1
+    twin.economy["wage"] = office.economy["wage"] * 3
+    island.facilities.append(twin)
+    ctx = context(game, world)
+    for f, hours in ((office, 39_000), (twin, 1_000)):
+        f.stock[GOOD] = [[ctx.turn, hours]]
+    going = ps.going_rate(island, game.defs, game.config, world.turn)
+    own = market_module.unit_floor(
+        game.defs,
+        game.config,
+        twin,
+        GOOD,
+        island.economy.prices,
+        twin.economy["wage"],
+        0,
+        include_wear=False,
+    )
+    assert own > going
+    market, table = Market(), {}
+    market._facility_orders(island, ctx, table, {})
+    assert [order.limit for order, _ in table[GOOD].sells] == [going, going]
+
+
 def test_nobody_pays_more_than_the_list_price(game, world):
     island = island_of(world, "market")
     sells, buys = upkeep_orders(game, world, island, hours=20_000)
@@ -391,20 +467,44 @@ def test_an_island_without_an_office_quotes_what_a_new_one_would_charge(game):
     assert not offices(island)
     want = ps.standing_quote(island, game.defs, game.config, world.turn)
     assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.02)
+    island.economy.average_wage = 0  # まだだれも雇われていない島は、初めの賃金で見る
+    first = ps.standing_quote(island, game.defs, game.config, world.turn)
+    island.economy.average_wage = game.config.get("labor.initial_wage")
+    assert first == ps.standing_quote(island, game.defs, game.config, world.turn) > 1
 
 
 def test_entry_is_judged_at_a_price_it_can_really_get(game, world):
-    """今の値段が高くても、参入の見込みは建つ事業所の定価まで。ほかの施設の見込みは変えない。"""
+    """参入の見込みは、島の今の料金と、建つ事業所の定価の安いほう。ほかの施設の見込みは変えない。"""
     island = island_of(world, "market")
     defs, config = game.defs, game.config
+    average = firms.average_prices(island, config.get("firms.price_turns"))
+
+    def expected(kind):
+        probe = productivity.probe(island, defs, config, kind, "default", island.capital)
+        return ps.entry_prices(island, defs, config, probe, average, world.turn)
+
     probe = productivity.probe(island, defs, config, OFFICE, "default", island.capital)
     quote = ps.quote(island, defs, config, probe, world.turn)
-    high = {**island.economy.prices, GOOD: quote * 5}
-    assert ps.entry_prices(island, defs, config, probe, high, world.turn)[GOOD] == quote
-    low = {**island.economy.prices, GOOD: quote // 2}
-    assert ps.entry_prices(island, defs, config, probe, low, world.turn)[GOOD] == quote // 2
-    mill = productivity.probe(island, defs, config, "steel_mill", "default", island.capital)
-    assert ps.entry_prices(island, defs, config, mill, high, world.turn) is high
+    for price in (quote * 5, quote // 2):
+        island.economy.prices[GOOD] = price
+        assert expected(OFFICE) == {**average, GOOD: min(price, quote)}
+    assert expected("steel_mill") is average
+
+
+def test_the_list_price_is_not_a_sign_of_shortage(game, world, monkeypatch):
+    """定価は費用に上乗せした値段で、事業所が増えても下がらない。生産性の低い島で、費用の見込みより
+    ずっと高くても、買えなかった人月がなければ新しい会社は建たない。"""
+    island, office, full = _crowded(game, world)
+    office.economy.pop(MISSED)  # 建て増しは見ない
+    monkeypatch.setattr(firms, "private_allowed", lambda defs, island, kind: kind == OFFICE)
+    finance, months = island.economy.finance, game.config.get("firms.price_turns")
+    island.economy.price_history[GOOD] = [island.economy.prices[GOOD] * 3] * months
+    finance.setdefault("spare", {})[GOOD] = [{}] * months
+    ctx = context(game, world)
+    finance["shortages"][GOOD] = [0] * months
+    assert EntryExit()._enter(island, ctx) is False
+    finance["shortages"][GOOD] = [full] * months
+    assert EntryExit()._enter(island, ctx) is True
 
 
 # --- 浮く直し代と保守の手間（PS-07・PS-08） -------------------------------------------------
@@ -513,6 +613,30 @@ def test_who_asks_for_upkeep(game, world):
     assert asking() == before - {closing.id, seized.id, halted.id, losing.id}
 
 
+def test_steps_that_save_less_than_the_fee_are_not_ordered(game, world):
+    """料金が払える値段を超える段は頼まない（手間の多い段から）。どの段も超えれば、要る手間はあっても
+    頼みは 0。"""
+    island = island_of(world, "market")
+    f, ctx = factory(island), context(game, world)
+
+    def asked(price):
+        found = [
+            (q, limit) for _, g, q, limit in Market._upkeep_requests(island, ctx, price) if g is f
+        ]
+        note = island.scratch[ps.BOUGHT][f.id]
+        assert note["need"] == sum(qty for qty, _ in steps or found)
+        assert note["asked"] == sum(qty for qty, _ in found)
+        return found
+
+    steps = []
+    steps = asked(1)
+    limits = [limit for _, limit in steps]
+    assert len(steps) == 3
+    assert asked(limits[1]) == steps[:2]
+    assert asked(limits[1] + 1) == steps[:1]
+    assert asked(limits[0] + 1) == []
+
+
 def test_a_factory_near_break_even_drops_the_dear_steps_first(game, world, monkeypatch):
     """直して使い続ける採算に少し届かない民営の工場も、保守をみなやめるのではなく、稼ぎで賄える割合
     まで設備の値打ちを割り引いて頼む。国の施設は採算を見ない。"""
@@ -544,14 +668,112 @@ def test_short_hours_go_to_everyones_first_step(game, world):
     island = island_of(world, "market")
     nationalize(game, island)
     price = island.economy.prices[GOOD]
-    steps = len(game.config.get("producer_services.upkeep.steps"))
-    first = ps.PRIORITIES * steps  # 一番手間の少ない段の順は、これから
+    first = ps.rank(game.config, 0, 0)  # 一番手間の少ない段の順は、これから
     requests = Market._upkeep_requests(island, context(game, world), price)
     wanted = {f.id: qty for order, f, qty, _ in requests if order >= first}
     assert len(wanted) > 5 and sum(wanted.values()) * 2 < sum(qty for _, _, qty, _ in requests)
     _, buys = upkeep_orders(game, world, island, hours=sum(wanted.values()))
     assert {p.facility.id: order.quantity for order, p in buys} == wanted
     assert all(order.priority >= first for order, _ in buys)
+
+
+def test_a_scarce_month_is_matched_in_that_order(game, world, monkeypatch):
+    """人月が 1 段目の合計の半分しかない月を、板寄せと支払いまで通す。優先順位の高い施設の 1 段目が
+    先、残りはほかの施設の 1 段目へ同じ割合（国の施設も民営も）で、2 段目はだれにも回らない。"""
+    island = island_of(world, "market")
+    for f in island.facilities:
+        f.priority = 5
+    chosen = next(f for f in island.facilities if f.kind == "textile_mill" and f.built)
+    chosen.priority = 9
+    hours = round(sum(first_steps(game, island).values()) / 2)
+    got = {k: n["hours"] for k, n in scarce_turn(game, world, island, monkeypatch, hours).items()}
+    first = first_steps(game, island)
+    assert sum(got.values()) == hours
+    assert got.pop(chosen.id) == pytest.approx(first.pop(chosen.id), abs=1)
+    share = sum(got.values()) / sum(first.values())
+    assert 0 < share < 0.6 and {f.owner for f in island.facilities if f.id in got} == {
+        OWNER_PRIVATE,
+        OWNER_STATE,
+    }
+    assert got == {k: pytest.approx(q * share, rel=0.01, abs=1.5) for k, q in first.items()}
+
+
+def test_the_plan_serves_its_priority_industries_first(game, state_office, monkeypatch):
+    """計画経済では、重点産業の施設の頼みをみな先に。残りはほかの施設の 1 段目へ、優先順位の高い施設
+    から同じ割合で回す。"""
+    world = copy.deepcopy(state_office)
+    island = island_of(world, "planned")
+    for f in island.facilities:
+        f.priority = 5
+    chosen = next(f for f in island.facilities if f.kind == "food_factory" and f.built)
+    chosen.priority = 9
+    island.ext[planning.KEY]["priority"] = ["consumer_goods"]
+    favored = {f.id for f in island.facilities if planning.is_priority(island, game.defs, f)}
+    asked = {f.id: f.economy[ps.UPKEEP]["asked"] for f in island.facilities if f.id in favored}
+    rest = sum(qty for k, qty in first_steps(game, island).items() if k not in favored)
+    hours = round(sum(asked.values()) + rest / 2)
+    notes = scarce_turn(game, world, island, monkeypatch, hours)
+    got = {k: n["hours"] for k, n in notes.items()}
+    assert favored and all(got.pop(k) == notes[k]["asked"] > 0 for k in favored)
+    first = {k: qty for k, qty in first_steps(game, island).items() if k in got}
+    assert got.pop(chosen.id) == pytest.approx(first.pop(chosen.id), abs=1)
+    share = sum(got.values()) / sum(first.values())
+    assert 0 < share < 0.6 and len(got) > 5
+    assert got == {k: pytest.approx(q * share, rel=0.01, abs=1.5) for k, q in first.items()}
+
+
+def test_work_nobody_can_pay_for_is_not_a_shortage(game, world, monkeypatch):
+    """買えなかった量（品切れ、参入と人の増やし方の合図）に数えるのは、お金はあるのに人月が足りなかった
+    分だけ。公共事業費の届かない国の施設の手間は、売り手のいる月もいない月も数えない。"""
+    island = island_of(world, "market")
+    nationalize(game, island)
+
+    def month(money, hours):
+        """公共事業費 money、売りに出る人月 hours の月の（注文, 買えなかった量, お金の不足）。"""
+        trial = copy.deepcopy(island)
+        monkeypatch.setattr(funds, "available", lambda island, payer: money)
+        _, buys = upkeep_orders(game, world, trial, hours=hours)
+        missed = trial.scratch.get("wanted" if hours == 0 else "unplaced", {}).get(GOOD, 0)
+        unpaid = sum(note["unpaid"] for note in trial.scratch[ps.BOUGHT].values())
+        return sum(order.quantity for order, _ in buys), missed, unpaid
+
+    whole, none_missed, none_unpaid = month(10**9, 10**7)
+    assert whole > 0 and none_missed == none_unpaid == 0
+    few = whole // 4
+    assert month(10**9, few) == (few, pytest.approx(whole - few, rel=0.2), 0)
+    assert month(0, few) == (0, 0, whole)
+    assert month(10**9, 0) == (0, whole, 0)
+    assert month(0, 0) == (0, 0, 0)
+
+
+def test_one_company_purse_is_spent_once(game, world):
+    """施設の手元にお金がなければ企業の預金から払う。同じ企業の施設が何か所あっても、企業の預金の額
+    まで（事業所のない島の買いたい量も、同じ数え方）。"""
+    island, ctx = island_of(world, "market"), context(game, world)
+    firms_of = {}
+    for f in equipped(game, island, OWNER_PRIVATE):
+        number = companies.private_firm_of(island, f)
+        if number is not None and f.kind == "consumer_goods_factory":
+            firms_of.setdefault(number, []).append(f)
+    number, (one, *_) = next(iter(firms_of.items()))
+    other = next(f for f in equipped(game, island, OWNER_PRIVATE) if f.kind == "textile_mill")
+    other.economy["firm"] = number
+    requests = [r for r in Market._upkeep_requests(island, ctx, 1) if r[1] in (one, other)]
+    needs = {id(f): 0 for f in (one, other)}
+    for _, f, qty, limit in requests:
+        needs[id(f)] += money_of(limit, qty)
+    for f in (one, other):
+        name = payer_of(game.defs, game.config, f).entity
+        ledger.pay(island, name, ledger.GOV, ledger.money(island, name), "test")
+    purse = companies.entity(number)
+    ledger.pay(island, purse, ledger.GOV, ledger.money(island, purse), "test")
+    assert Market._upkeep_affordable(island, ctx, requests) == [0] * len(requests)
+    money = sum(needs.values()) // 2
+    ledger.pay(island, ledger.GOV, purse, money, "test")
+    able = Market._upkeep_affordable(island, ctx, requests)
+    cost = sum(money_of(limit, qty) for qty, (_, _, _, limit) in zip(able, requests, strict=True))
+    assert cost == pytest.approx(money, rel=0.001) and cost <= money
+    assert ledger.money(island, purse) == money  # 数えるだけで、お金は動かさない
 
 
 def test_a_short_public_works_budget_is_shared_the_same_way(game, world, monkeypatch):
@@ -602,6 +824,10 @@ def test_the_fee_is_a_running_cost_of_a_private_owner(game, world):
     f.economy[ps.UPKEEP] = {"need": 9000, "asked": 8000, "unpaid": 2000, "hours": 3000, "paid": 0}
     fee = money_of(island.economy.prices[GOOD], 5000)
     assert next_payments(island, game.defs, game.config, f) == usual + fee
+    for gone in ("closing", "foreclosed"):  # 閉鎖に入ったターンも、倒産したターンも、もう頼まない
+        f.economy[gone] = world.turn
+        assert ps.next_fee(island, game.config, f) == 0
+        del f.economy[gone]
     f.owner = OWNER_STATE  # 国の施設の分は、国が公共事業費から払う
     assert ps.next_fee(island, game.config, f) == 0
     f.owner = OWNER_PRIVATE
@@ -634,6 +860,11 @@ def test_fees_are_purchases_and_the_state_covers_its_own(game, world):
         assert f.accounting == ACCOUNTING_SELF
         fee = f.economy[ps.UPKEEP]["paid"]
         assert items[f.id][books.PURCHASES] >= fee and items[f.id][books.SUBSIDY] >= fee
+    private = [f for f in bought.values() if f.owner == OWNER_PRIVATE]
+    assert private
+    for f in private:  # 民営の分は自分のお金で払い、国の補助は付かない
+        assert items[f.id][books.PURCHASES] >= f.economy[ps.UPKEEP]["paid"] > 0
+        assert not items[f.id].get(books.SUBSIDY)
     assert island.stats["gdp.gap"] == 0
 
 
@@ -662,6 +893,7 @@ def test_unsold_months_are_not_spoiled_goods(game, world, monkeypatch):
     island = island_of(world, "market")
     monkeypatch.setattr(Market, "_upkeep_requests", lambda *a, **k: [])  # だれも頼まない
     before = {f.id: f.economy["ask"][GOOD] for f in offices(island)}
+    island.economy.prices[GOOD] = round(island.economy.prices[GOOD] * 0.95)  # 定価が上がった月
     run(game, world, 1)
     stats = island.stats
     assert stats["producer_services.unused"] > 0
@@ -671,6 +903,9 @@ def test_unsold_months_are_not_spoiled_goods(game, world, monkeypatch):
     # 売れ残っても定価は下げない（賃金が動いた分だけ動く）
     for f in offices(island):
         assert f.economy["ask"][GOOD] == pytest.approx(before[f.id], rel=0.03)
+        offered, sold, too_dear = f.economy["sales"][GOOD]
+        assert offered > 0 == sold == too_dear  # 頼む人がいないだけで、値段のせいではない
+        assert stock.total(f.stock, GOOD) == 0  # 翌月へは残らない
 
 
 def test_going_without_is_not_a_shortage(game, world):
@@ -723,18 +958,9 @@ def test_an_office_with_unsold_months_does_not_grow(game, world):
 # --- 計画経済と、途中で入にした世界 ------------------------------------------------------
 
 
-def test_a_state_office_sells_at_the_official_price(game, world):
+def test_a_state_office_sells_at_the_official_price(state_office):
     """計画経済の島では、国がオフィス街に命令で建て、公定価格で売る。"""
-    island = island_of(world, "planned")
-    pos, _ = EntryExit()._site(island, context(game, world), OFFICE, "default")
-    tile = island.tile(*pos)
-    tile.zone = ZONE_OFFICE
-    island.orders.append(
-        OrderState(
-            id=900, seq=900, kind="build", payload={"facility": OFFICE, "x": tile.x, "y": tile.y}
-        )
-    )
-    run(game, world, 6)
+    island = island_of(state_office, "planned")
     (office,) = offices(island)
     assert office.owner == OWNER_STATE
     record = next(m for m in island.markets if m.good == GOOD)

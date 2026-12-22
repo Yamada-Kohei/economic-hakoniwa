@@ -2714,6 +2714,42 @@ class Market(IslandStage):
         found.sort(key=lambda r: (-r[0], r[1].id))
         return found
 
+    @staticmethod
+    def _upkeep_affordable(
+        island: IslandState, ctx: StageContext, requests: list[tuple[int, Facility, int, int]]
+    ) -> list[int]:
+        """設備の保守の頼み（_upkeep_requests の形）ごとの、お金の届く手間（並びは同じ）。お金は
+        動かさない。国の施設の分は公共事業費を、順の大きい組から、同じ順の中は割合で分ける。民営は
+        順に、施設の預金、足りなければ企業の預金から（毎月の経費なので、原料と同じく次の支払いの
+        分は残さない。次の支払いの見込みに料金も入れてある）。"""
+        costs = [gross_cost(limit, qty, 0, 0) for _, _, qty, limit in requests]
+        state = [
+            (k, costs[k], order)
+            for k, (order, f, _, _) in enumerate(requests)
+            if f.owner != OWNER_PRIVATE
+        ]
+        money = by_priority(funds.available(island, infrastructure.PAYER), state)
+        left: dict[str, int] = {}  # 施設と企業の預金のうち、まだ使っていない分
+        for k, (_, f, _, _) in enumerate(requests):
+            if f.owner != OWNER_PRIVATE:
+                continue
+            payer = payer_of(ctx.defs, ctx.config, f)
+            purses = [payer.entity]
+            left.setdefault(payer.entity, funds.available(island, payer))
+            number = companies.private_firm_of(island, f)
+            if number is not None:
+                purses.append(companies.entity(number))
+                left.setdefault(purses[-1], companies.spare(island, number))
+            money[k] = 0
+            for name in purses:
+                part_of_cost = min(left[name], costs[k] - money[k])
+                left[name] -= part_of_cost
+                money[k] += part_of_cost
+        return [
+            qty if money[k] >= costs[k] else min(qty, qty_for(money[k], limit))
+            for k, (_, _, qty, limit) in enumerate(requests)
+        ]
+
     def _upkeep_orders(
         self,
         island: IslandState,
@@ -2722,10 +2758,13 @@ class Market(IslandStage):
         offered: dict[str, int],
         claimed: dict[tuple[Payer, str], int],
     ) -> None:
-        """設備の保守（設計書 17）の注文。出ている定価より高くは払わない。人月もお金も、足りなければ
+        """設備の保守（設計書 17）の注文。出ている定価より高くは払わない。お金も人月も、足りなければ
         順（producer_services.rank）の大きい注文から回す。国の施設の分は公共事業費から（インフラの
-        維持の後、設備の直しの前）、民営は施設の預金と企業の預金から（毎月の経費なので、原料と同じく
-        次の支払いの分は残さない。次の支払いの見込みに料金も入れてある）。"""
+        維持の後、設備の直しの前）、民営は施設と企業の預金から払う。
+
+        先にお金の届く手間まで絞り、それから売りに出ている人月を分ける。買いたかった量（品切れ、
+        参入と事業所の人の増やし方の合図）に数えるのは、お金の届く分だけ: 払い手のいない仕事を見て、
+        売れ残っているのに事業所が増えないように。"""
         defs, config = ctx.defs, ctx.config
         good = producer_services.good_of(config)
         if good is None:
@@ -2737,47 +2776,39 @@ class Market(IslandStage):
         if offered.get(good, 0) > 0 and not official:  # 出ている定価の、一番安い物と一番高い物
             asks = [order.limit or 0 for order, _ in books_by_good[good].sells]
             low, high = min(asks), max(asks)
-        requests = self._upkeep_requests(island, ctx, max(1, low))
+        requests = [
+            (order, f, qty, min(limit, high))
+            for order, f, qty, limit in self._upkeep_requests(island, ctx, max(1, low))
+        ]
+        able = self._upkeep_affordable(island, ctx, requests)
         if offered.get(good, 0) <= 0:
-            if requests:
+            if any(able):
                 wanted = island.scratch.setdefault("wanted", {})
-                wanted[good] = wanted.get(good, 0) + sum(qty for _, _, qty, _ in requests)
+                wanted[good] = wanted.get(good, 0) + sum(able)
             return
-        requests = [(order, f, qty, min(limit, high)) for order, f, qty, limit in requests]
-
-        def place(order: int, f: Facility, payer: Payer, qty: int, limit: int) -> None:
+        shares = self._room_by_priority(  # 国の施設の分は、同じ払い手なのでまとめて分ける
+            island,
+            offered,
+            claimed,
+            infrastructure.PAYER,
+            good,
+            [(k, able[k], r[0]) for k, r in enumerate(requests) if r[1].owner != OWNER_PRIVATE],
+        )
+        for k, (order, f, want, limit) in enumerate(requests):
+            producer_services.note_unpaid(island, f, want - able[k])
+            if k in shares:
+                payer, qty = infrastructure.PAYER, shares[k]
+            else:
+                payer = payer_of(defs, config, f)
+                qty = self._room(island, offered, claimed, payer, good, able[k])
+            if qty <= 0:
+                continue
             party = Party(UPKEEP, facility_entity(f.id), payer, 0, 0, f)
             party.reserved = gross_cost(limit, qty, 0, 0)
+            companies.draw(island, f, party.reserved - funds.available(island, payer))
             funds.commit(island, payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit, order), party)
             claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
-
-        # 国の施設: 同じ財布なので、人月と公共事業費を順の先の組から、同じ順の中は割合で分ける
-        payer = Payer(ledger.GOV, CONSTRUCTION)
-        state = {k: r for k, r in enumerate(requests) if r[1].owner != OWNER_PRIVATE}
-        room = self._room_by_priority(
-            island, offered, claimed, payer, good, [(k, r[2], r[0]) for k, r in state.items()]
-        )
-        cost = {k: gross_cost(r[3], room[k], 0, 0) for k, r in state.items()}
-        money = by_priority(
-            funds.available(island, payer), [(k, cost[k], r[0]) for k, r in state.items()]
-        )
-        for k, (order, f, _, limit) in state.items():
-            qty = room[k] if money[k] >= cost[k] else min(room[k], qty_for(money[k], limit))
-            producer_services.note_unpaid(island, f, room[k] - qty)
-            if qty > 0:
-                place(order, f, payer, qty, limit)
-        for order, f, want, limit in requests:
-            if f.owner != OWNER_PRIVATE:
-                continue
-            payer = payer_of(defs, config, f)
-            room_left = self._room(island, offered, claimed, payer, good, want)
-            need = gross_cost(limit, room_left, 0, 0)
-            companies.draw(island, f, need - funds.available(island, payer))
-            qty = min(room_left, qty_for(funds.available(island, payer), limit))
-            producer_services.note_unpaid(island, f, room_left - qty)
-            if qty > 0:
-                place(order, f, payer, qty, limit)
 
     @staticmethod
     def _afford_within(
@@ -3084,13 +3115,15 @@ class Market(IslandStage):
                     continue
                 if good == onsite and going is not None and good not in official:
                     # 企業向けサービスの定価（設計書 17 PS-06）: 島の事業所の平均の費用に諸経費と
-                    # 利益を上乗せした値段。混合経済の値段の上限と下限はその後に効かせる
+                    # 利益を上乗せした値段。混合経済の値段の上限と下限はその後に効かせる。自分の
+                    # 変動費が料金より高い事業所も同じ値段で売る（売り値の下限を付けない）: 人件費は
+                    # 払い終えていて人月はためておけないので、高く出して売れ残るより収入になる
                     f.economy.setdefault("ask", {})[good] = going
                     _, high = auction.band(prices.get(good, 1), width, caps.get(good))
-                    limit = floored_limit(going, variable, rate, high)
+                    limit = seller_limit(going, rate, high)
                     if floors.get(good):
                         limit = max(limit, floors[good])
-                    self._add(books_by_good, good, "sell", Order(total, limit), regular_seller)
+                    self._add(books_by_good, good, "sell", Order(total, limit), seller)
                     continue
                 expiring = stock.expiring(f.stock, good, ctx.turn, defs.goods)
                 if expiring:  # 捨てるよりよいので、値下げの下限（変動費）は付けない（W-285）
@@ -6997,6 +7030,8 @@ class Market(IslandStage):
                 entry = sold.setdefault(party.facility.id, [0, 0, 0])
                 entry[0] += order.quantity
                 entry[1] += result.sold[i]
+                if good == onsite:
+                    continue  # 定価が高いと思う相手は注文しないので、値段で売れ残る分はない
                 if order.limit is not None and order.limit > result.price:
                     entry[2] += order.quantity - result.sold[i]
                 if party.variable_cost_floor is not None:

@@ -153,7 +153,8 @@ _EXTRA_STATS = [
     ("equipment.wear", gettext_lazy("施設の設備の傷み（1ターンの値打ちの減り）"), "money"),
     ("equipment.condition", gettext_lazy("施設の設備の平均の残り"), "%"),
     ("equipment.repair", gettext_lazy("施設の設備の直しに使った額（1ターン）"), "money"),
-    # 企業向けサービス（設計書 17）
+    # 企業向けサービス（設計書 17）。単位は定義の財の unit・display_scale（1）と同じにそろえる
+    # （切の世界には財がないので、ここに直に書く）
     (
         "upkeep.hours",
         gettext_lazy("施設が設備の保守に買った企業向けサービス（1ターン）"),
@@ -1231,9 +1232,6 @@ def market_table(
             (now if r.turn == turn else before)[r.good] = r
     traded = last_trades(island)
     standing = display.warehouse_standing(island) if mine else {}
-    # 企業向けサービスは買えなくても施設は今までどおり動くので、足りない財に数えず（設計書 17
-    # PS-11）、代わりにそのわけを添える。買えなかった分は、買い注文と売買量の差で分かる
-    optional = producer_services.good_of(get_game().config)
     rows = []
     for good in display.goods_in_order(defs):
         record = now.get(good)
@@ -1273,19 +1271,29 @@ def market_table(
                 demand=display.amount(record.demand, good),
                 supply=display.amount(record.supply, good),
             )
-            if good != optional:
+            note = good_note(good)
+            if note is None:
                 row["unmet"] = display.amount(max(0, record.demand - record.volume), good)
             else:
-                row["note"] = gettext(
-                    "設備を持つ施設が、傷みを減らす保守に買います。買えなくても施設は今までどおり"
-                    "動くので、足りない財には数えません。ためておけず、島の外へも出せません。"
-                )
+                row["note"] = note
             previous = before.get(good)
             if previous is not None and previous.price:
                 change = round((record.price / previous.price - 1) * 100, 1)
                 row["change"] = f"{change:+.1f}%" if change else "0.0%"
         rows.append(row)
     return rows
+
+
+def good_note(good: str) -> str | None:
+    """品目のページと API に添える、財 good の一言。企業向けサービスは買えなくても施設は今までどおり
+    動くので、足りない財に数えず（設計書 17 PS-11）、代わりにそのわけを書く。買えなかった分は、買い
+    注文と売買量の差で分かる。ほかの財は None。"""
+    if good != producer_services.good_of(get_game().config):
+        return None
+    return gettext(
+        "設備を持つ施設が、傷みを減らす保守に買います。買えなくても施設は今までどおり"
+        "動くので、足りない財には数えません。ためておけず、島の外へも出せません。"
+    )
 
 
 def market_series(
@@ -1322,6 +1330,9 @@ def market_series(
         "demand": [_qty(good, r.demand) for r in records],
         "supply": [_qty(good, r.supply) for r in records],
     }
+    note = good_note(good)
+    if note is not None:
+        data["note"] = note
     latest = MarketRecord.objects.filter(island=island, good=good).order_by("-turn").first()
     if latest is not None:
         previous = MarketRecord.objects.filter(

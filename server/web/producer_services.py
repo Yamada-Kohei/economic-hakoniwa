@@ -101,7 +101,7 @@ def _upkeep(island: IslandState, f: Facility, note: dict[str, int], currency: st
         for qty, reason in (
             (need - asked, gettext("減る傷みの値打ちより料金が高い（{hours}）")),
             (unpaid, broke),
-            (asked - unpaid - hours, missing),
+            (max(0, asked - unpaid - hours), missing),
         )
         if display.amount(qty, _good()) > 0  # 見せる桁で 0 になる端数は書かない
     ]

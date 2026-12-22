@@ -20,8 +20,9 @@ subsidized_floor）に、諸経費と利益（producer_services.markup）を上�
 - 払える値段: 段ごとに、浮く直し代（減る傷み × 直近の値段の平均 × 浮く割合 repair_share）÷ その段の
   手間。料金がこれより高い段は頼みません。直す採算の合わない民営の施設は、稼ぎで賄える割合
   （equipment.earned_share）まで、設備の値打ちを割り引きます。
-- 払うお金: 国の施設の分は公共事業費、民営は仕入れの注文の後に残った預金から。民営の料金は毎月の
-  経費なので、次の支払いの見込み（economy/start.py の next_payments）にも入れます（next_fee）。
+- 払うお金: 国の施設の分は公共事業費、民営は仕入れの注文の後に残った預金から。お金の届かない分は
+  注文せず、品切れにも数えません。民営の料金は毎月の経費なので、次の支払いの見込み（economy/start.py
+  の next_payments）にも入れます（next_fee）。
 - 足りない月に回す順（rank）: 計画経済の重点産業 → 手間の少ない段 → 施設の優先順位。人月も、国の公共
   事業費も、この順に回します。
 """
@@ -38,14 +39,15 @@ from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import equipment, productivity
+from hakoniwa_core.economy import equipment, is_seized, is_stopped, productivity
 from hakoniwa_core.economy.prices import subsidized_floor
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
 
 # island.scratch: 施設の番号 → このターンの保守。need（全部の手間）・asked（料金に見合う段の手間）・
-# unpaid（事業所に空きはあったのに、お金が足りず頼めなかった手間）・hours（買えた手間）・paid
-# （払った料金）。手間はどれも 1000 分の 1 人月
+# unpaid（お金が足りず頼めなかった手間。売り手のいない月は 0）・hours（買えた手間）・paid（払った
+# 料金）。asked から unpaid と hours を引いた残りは、事業所の人月が足りなかった分。手間はどれも
+# 1000 分の 1 人月
 BOUGHT = "upkeep_bought"
 # 施設の economy: 上の数に、share（減った傷みの割合。1000 分の 1）と spared（防いだ傷みの値打ち）を
 # 足したもの（画面と AI の道具が読む）
@@ -104,7 +106,8 @@ def going_rate(island: IslandState, defs: Defs, config: GameConfig, turn: int) -
 
 def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility, turn: int) -> int:
     """建てる前の事業所 office（productivity.probe）が、今の平均の賃金で付ける定価。"""
-    good, wage = settings(config)["good"], island.economy.average_wage
+    good = settings(config)["good"]
+    wage = island.economy.average_wage or config.get("labor.initial_wage")  # まだ賃金のない島
     office = replace(office, accounting=ACCOUNTING_SELF)  # 生産補助の対象に数える
     prices = island.economy.prices
     return list_price(
@@ -129,14 +132,24 @@ def entry_prices(
     prices: dict[str, int],
     turn: int,
 ) -> dict[str, int]:
-    """参入の見込みに使う値段。事業所は定価でしか売れないので、今の値段が新しい事業所の定価より
-    高くても定価までで見る（高い見込みで建って、建ってから赤字になるのを防ぐ）。ほかの施設は
-    そのまま。"""
+    """参入の見込みに使う値段。事業所は島の料金でしか売れず、建った後はその平均に自分の費用も入る
+    ので、今の料金と新しい事業所の定価の安いほうで見る（高い見込みで建って、建ってから赤字になるのを
+    防ぐ）。ほかの品の見込みは直近の値段の平均で見るが、定価は賃金を追って動く値段で月ごとの
+    ぶれがなく、平均だと賃金の上がる島で今の賃金と釣り合わず、見込みが低く出るので、今の値段を使う。
+    ほかの施設はそのまま。"""
     if not is_office(config, office.kind):
         return prices
     good = settings(config)["good"]
     top = quote(island, defs, config, office, turn)
-    return {**prices, good: min(top, prices.get(good, top))}
+    return {**prices, good: min(top, island.economy.prices.get(good, top))}
+
+
+def signal_prices(config: GameConfig, prices: dict[str, int]) -> dict[str, int]:
+    """参入の合図に使う値段（firms の _fill）。定価の財は除く: 定価は費用に上乗せした値段なので、
+    足りないことを表さず、事業所が増えても下がらない。合図にすると、生産性の低い島では足りていても
+    次の会社が建つ。事業所の合図は、買えなかった量だけで見る。"""
+    good = good_of(config)
+    return prices if good is None else {g: p for g, p in prices.items() if g != good}
 
 
 # --- 設備の保守 -------------------------------------------------------------------
@@ -240,9 +253,12 @@ def note_unpaid(island: IslandState, f: Facility, qty: int) -> None:
 
 def next_fee(island: IslandState, config: GameConfig, f: Facility) -> int:
     """民営の施設が次のターンに払う保守の料金の見込み: 前のターンに買った手間と、お金が足りず
-    頼めなかった手間の料金（今の値段で）。国の施設の分は国が払うので 0。"""
+    頼めなかった手間の料金（今の値段で）。国の施設の分は国が払うので 0。閉鎖に入った施設と
+    差し押さえた施設は、もう頼まないので 0。"""
     note = f.economy.get(UPKEEP)
     if note is None or f.owner != OWNER_PRIVATE or not enabled(config):
+        return 0
+    if is_stopped(f) or is_seized(f):
         return 0
     price = island.economy.prices.get(settings(config)["good"], 0)
     return money_of(price, note["hours"] + note["unpaid"])

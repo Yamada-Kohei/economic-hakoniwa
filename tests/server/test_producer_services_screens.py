@@ -3,12 +3,15 @@
 切り替え producer_services.enabled が入の世界では、施設のページ・地図のマスの窓・JSON API・MCP の
 道具が、設備の保守と事業所の売れ行きを同じ文で持ち主だけに出し、買えなかった月も品不足に数えない。
 切の世界では、財も節も統計もどこにも出ない。施設の数は、市場の段と決算の段が残す形で直に置く
-（ターンは回さない）。
+（ターンは回さない）。その形が計算の側とずれていないことは、本物のターンを回した島で 1 本だけ見る。
 """
 
 from __future__ import annotations
 
+import argparse
+import contextlib
 import html
+import io
 import json
 from pathlib import Path
 
@@ -22,14 +25,16 @@ from django.urls import reverse
 from hakoniwa_core.economy import producer_services as ps
 from hakoniwa_core.founding import found_island
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, IslandState
+from hakoniwa_core.state.generate import generate_world
 from server.accounts import keys
 from server.economy.models import MarketRecord
 from server.game import get_game
-from server.web import chain, display, producer_services, reports, slowdown, todo
+from server.web import chain, display, mcp, producer_services, reports, slowdown, todo
 from server.world import models as m
 from server.world.repository import create_island, facility_from_row
+from tests.core.test_finance import run
 from tests.core.test_founding import plan_for
-from tests.server.test_ai_players import _keyed, _tool
+from tests.server.test_ai_players import _hk, _keyed, _tool
 
 pytestmark = pytest.mark.django_db
 
@@ -126,6 +131,37 @@ def _page(client: Client, url: str) -> str:
     return html.unescape(res.content.decode())
 
 
+def test_the_screens_read_what_a_real_turn_leaves(switched_on):
+    """市場の段と決算の段が残した数の名前と単位が、画面の側と合う。事業所の建つまで本物のターンを
+    回した島を、データベースを通して読む。"""
+    game = switched_on
+    state_world = generate_world(1, 1, game.config, game.defs)
+    run(game, state_world, 13)
+    (state,) = state_world.islands.values()
+    office = next(f for f in state.facilities if f.kind == OFFICE and f.built)
+    buyer = max(state.facilities, key=lambda f: f.economy.get(ps.UPKEEP, {}).get("hours", 0))
+    user = User.objects.create_user("real-turn", password="a-long-pass-123")
+    row = create_island(m.World.objects.create(turn=13, seed=1), state, owner=user)
+    owner, api = _browser("real-turn"), f"/api/islands/{row.id}/facilities"
+    shown = owner.get(f"{api}/{buyer.id}").json()["facility"]["upkeep"]
+    note = buyer.economy[ps.UPKEEP]
+    for key in ("need", "asked", "unpaid", "hours"):
+        assert shown[key] == display.amount(note[key], GOOD), key
+    assert shown["share"] == note["share"] / 1000 > 0
+    assert shown["hours"] > 0 and f"{shown['hours']:g} 人月を" in shown["text"]
+    sales = owner.get(f"{api}/{office.id}").json()["facility"]["office"]
+    offered, sold, _ = office.economy["sales"][GOOD]
+    assert (sales["offered"], sales["sold"]) == tuple(
+        display.amount(q, GOOD) for q in (offered, sold)
+    )
+    assert offered >= sold > 0 and "が売れました" in sales["text"]
+    # 国全体の 1 行は、施設ごとの合計と合う
+    total = producer_services.island_info(state.stats, "¤")
+    hours = sum(f.economy.get(ps.UPKEEP, {}).get("hours", 0) for f in state.facilities)
+    assert total["hours"] == display.amount(hours, GOOD) == display.amount(sold, GOOD)
+    assert total["unused"] == display.amount(offered - sold, GOOD)
+
+
 def test_owners_read_the_same_text_everywhere_and_others_do_not(switched_on):
     island, public, private, office = _island("market", "upkeep-owner")
     _island("mixed", "upkeep-other")
@@ -193,6 +229,9 @@ def test_going_without_is_never_shown_as_a_shortage(switched_on):
     assert row["demand"] > row["volume"] and "unmet" not in row
     assert "足りない財には数えません" in row["note"]
     assert row["note"] in _page(owner, f"/islands/{island.id}/market/{GOOD}/")
+    api = f"/api/islands/{island.id}/market"
+    assert owner.get(f"{api}/{GOOD}").json()["note"] == row["note"]
+    assert "note" not in owner.get(f"{api}/steel").json()
     # 産業の鎖: 使った量と使う施設は出し、品不足の印は付けない
     view = chain.chain_view(island, stats, "¤", True)
     cell = next(g for t in view["tiers"] for g in t["goods"] if g["good"] == GOOD)
@@ -210,16 +249,34 @@ def test_going_without_is_never_shown_as_a_shortage(switched_on):
 
 
 def test_hints_name_only_what_can_be_done(switched_on):
-    """ためておけず運べない財の売れ残りに、国の倉庫での買い取りや輸出を勧めない。定価は売れ残っても
-    下がらない。"""
+    """ためておけず運べない財の売れ残りに、国の倉庫での買い取りや輸出を勧めない。"""
     island, _, _, office = _island("market", "hints")
     facts, f = slowdown.Facts(island), facility_from_row(office)
-    kinds = ["priced_out", "unsold"]
-    service = slowdown._hint(facts, f, kinds, GOOD)
+    service = slowdown._hint(facts, f, ["unsold"], GOOD)
     assert service == "「補助金の変更」で生産補助を出して費用の下限を下げることができます。"
-    steel = slowdown._hint(facts, f, kinds, "steel")
-    assert "国の倉庫" in steel and "輸出" in steel and "希望価格は次のターンから下がり" in steel
-    assert "国の倉庫" not in slowdown._hint(facts, f, kinds, "retail")
+    steel = slowdown._hint(facts, f, ["unsold"], "steel")
+    assert "国の倉庫" in steel and "輸出" in steel
+    assert "国の倉庫" not in slowdown._hint(facts, f, ["unsold"], "retail")
+
+
+def _hk_facilities(client: Client, island: m.Island) -> tuple[int, list[str]]:
+    """試し遊びの道具 hk.py facilities の（終わりの番号, 画面に出た行）。"""
+
+    class Reader:
+        def get(self, path):
+            res = client.get(path)
+            return res.status_code, res.content.decode(), path
+
+    out = io.StringIO()
+    args = argparse.Namespace(island=island.id, json=False, status=None)
+    with contextlib.redirect_stdout(out):
+        code = _hk().cmd_facilities(Reader(), args)
+    return code, out.getvalue().splitlines()
+
+
+def _report_spec() -> str:
+    """AI の道具 report の説明。"""
+    return next(s for s in mcp._tool_specs() if s["name"] == "report")["description"]
 
 
 def test_statistics_guide_and_chain_picture(switched_on):
@@ -235,6 +292,10 @@ def test_statistics_guide_and_chain_picture(switched_on):
         "減らしました（防いだ分 ¤150,000）。売れ残った手間は 60 人月です。"
     )
     assert text in _page(owner, f"/{url}/")
+    # 試し遊びの道具（文字だけの一覧）と、AI の道具の説明にも
+    code, printed = _hk_facilities(owner, island)
+    assert code == 0 and printed[-1] == text
+    assert "設備の保守" in _report_spec() and "note" in _report_spec()
     # ほかの国の人には、ほかの統計と同じ形で数だけ
     abroad = _page(Client(), f"/{url}/")
     assert "設備の保守で防いだ傷みの割合" in abroad and "9%" in abroad and text not in abroad
@@ -261,10 +322,15 @@ def test_nothing_is_shown_while_it_is_off(client, world):
     """
     assert not ps.enabled(get_game().config)
     island = m.Island.objects.first()
-    for url in ("/help/", "/help/chain/", "/api/defs", f"/islands/{island.id}/facilities/"):
+    place, api = f"/islands/{island.id}", f"/api/islands/{island.id}"
+    number = island.facilities.first().number
+    urls = ["/help/", "/help/chain/", "/api/defs", f"{api}/summary", f"{api}/facilities/{number}"]
+    urls += [f"{place}/{page}/" for page in ("facilities", "market", "chain")]
+    for url in urls:
         page = _page(client, url)
         if url == "/api/defs":
             page = json.dumps({**json.loads(page), "theme": None}, ensure_ascii=False)
         for word in (*NAMES, 'id="upkeep"', "設備の保守で防いだ", GOOD, OFFICE):
             assert word not in page, (url, word)
-    assert client.get(f"/islands/{island.id}/market/{GOOD}/").status_code == 404
+    assert client.get(f"{place}/market/{GOOD}/").status_code == 404
+    assert "設備の保守" not in _report_spec()

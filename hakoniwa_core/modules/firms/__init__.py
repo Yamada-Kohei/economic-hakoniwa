@@ -1329,6 +1329,7 @@ class EntryExit(IslandStage):
         settings = config.get("firms")
         shelf = retail.good_of(config)
         prices = average_prices(island, settings["price_turns"])
+        signals = producer_services.signal_prices(config, prices)  # 合図は定価の財の値段を見ない
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         typical = sum(rates.values()) // len(rates) if rates else 0
@@ -1404,7 +1405,7 @@ class EntryExit(IslandStage):
                     )
                 else:
                     fill = self._fill(
-                        recipe, shortages, demand, capacity, prices, cost, settings, spare
+                        recipe, shortages, demand, capacity, signals, cost, settings, spare
                     )
                     if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
                         fill, portion = self._small_fill(
@@ -1416,7 +1417,7 @@ class EntryExit(IslandStage):
                             shortages,
                             demand,
                             capacity,
-                            prices,
+                            signals,
                             cost,
                             on_sale,
                         )
@@ -3174,6 +3175,7 @@ class EntryExit(IslandStage):
             return 0
         settings = config.get("firms")
         prices = average_prices(island, settings["price_turns"])
+        signals = producer_services.signal_prices(config, prices)  # 合図は定価の財の値段を見ない
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         shortages = island.economy.finance.get("shortages", {})
@@ -3249,7 +3251,7 @@ class EntryExit(IslandStage):
                     )
                 else:
                     fill = self._fill(
-                        recipe, shortages, demand, capacity, prices, cost, settings, spare
+                        recipe, shortages, demand, capacity, signals, cost, settings, spare
                     )
                 if fill <= 0:
                     continue  # 参入の合図（品切れか高い値段）がない
