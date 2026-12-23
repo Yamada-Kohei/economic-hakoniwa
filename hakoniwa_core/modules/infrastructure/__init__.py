@@ -398,6 +398,7 @@ def _material_cost(
 
     国の倉庫の在庫と、前のターンに売りに出ていた量までで見積もる（施設の工事の SiteFunds と同じ）。
     """
+    from hakoniwa_core.economy.freight import last_household
     from hakoniwa_core.economy.prices import material_limit
     from hakoniwa_core.units import money_of, part, to_basis
 
@@ -417,7 +418,6 @@ def _material_cost(
         for good, entry in f.economy.get("sales", {}).items():
             supply[good] = supply.get(good, 0) + entry[0]
     width = to_basis(ctx.config.get("market.band"))
-    rate = island.economy.freight.get("household", 0)
     total = 0
     for good, qty in sorted(want.items()):
         need = qty - have.get(good, 0) - warehouse.get(good, 0)
@@ -425,7 +425,7 @@ def _material_cost(
         if buy <= 0:
             continue
         amount = money_of(material_limit(island, ctx.config, good, width), buy)
-        total += amount + part(amount, rate)
+        total += amount + part(amount, last_household(island, good))
     return total
 
 

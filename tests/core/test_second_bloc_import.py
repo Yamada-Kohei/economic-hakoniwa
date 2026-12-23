@@ -1,4 +1,5 @@
-"""輸入の注文を、いくつもの圏に分ける（FX-108。切り替え trade.second_bloc_import、既定は切）。
+"""輸入の注文を、いくつもの圏に分ける（FX-108。切り替え trade.second_bloc_import、2026-12-23 から
+既定は入）。
 
 一番よい圏には「買えそうな量 ＋ 注文の 1 割」まで出し、残りを次の圏へ出す。買う圏を選び直す FX-107
 （trade.fresh_bloc_choice）と一緒のときだけ効き、計画経済の島と圏の外から買う分は分けない。"""
@@ -39,13 +40,14 @@ def both(game, monkeypatch):  # noqa: F811
     monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", True)
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.second_bloc_import") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.second_bloc_import") is True
 
 
 def test_it_needs_the_fresh_choice(game, monkeypatch):  # noqa: F811
     """FX-107 が切なら、この切り替えだけ入にしても効かない。"""
     monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", True)
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", False)
     assert not traders.second_bloc(game.config)
     monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", True)
     assert traders.second_bloc(game.config)
@@ -186,13 +188,13 @@ def test_a_bloc_that_cannot_be_paid_is_no_source(game, warmed, both):  # noqa: F
 @pytest.mark.parametrize("second", [True, False])
 def test_an_embargoed_bloc_is_no_source(game, warmed, monkeypatch, both, second):  # noqa: F811
     """どの加盟国とも禁輸の圏では 1 単位も買えないので、売りのない圏と同じに見る: 分ける圏にも、
-    1 つ目の圏にも選ばない。切なら今までの選び方のまま。"""
+    1 つ目の圏にも選ばない（1 つ目の圏は、選び直す決まり FX-107 だけが入でも同じ）。"""
     monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", second)
     _, island, _ = _scene(game, warmed)
     views = island_state(island)["blocs"]
     views["2"]["embargoed"] = ["steel"]
     p = traders.prospects(island, game.defs, game.config)["steel"]
-    assert (p.import_bloc, list(p.sources)) == ((1, [1]) if second else (2, []))
+    assert (p.import_bloc, list(p.sources)) == (1, [1] if second else [])
     views["1"]["embargoed"] = ["steel"]  # 売りのある圏がどれも禁輸なら、分けない
     assert _sources(game, island) == {}
 
@@ -449,10 +451,12 @@ def _run(game, world, turns):  # noqa: F811
 
 
 def test_an_overlapping_world_buys_from_two_blocs(game, traded, both):  # noqa: F811
-    """圏の重なる世界で、注文が 2 つの圏に分かれるターンがあり、段の確かめと外貨の帳尻が合う。"""
+    """圏の重なる世界で、注文が 2 つの圏に分かれるターンがあり、段の確かめと外貨の帳尻が合う。
+    分かれ始めるターンは世界の育ち方で変わるので、分かれるまで（多くて TURNS の 2 倍）回す。"""
     world = copy.deepcopy(traded[0])
     _overlap(world)
-    assert _run(game, world, TURNS) > 0
+    assert any(_run(game, world, 1) > 0 for _ in range(2 * TURNS))
+    _run(game, world, 1)  # 段の終わりに決めた分け方で注文を出すのは、次のターン
 
 
 def test_a_world_with_one_bloc_is_unchanged(game, traded, both, monkeypatch):  # noqa: F811
@@ -465,8 +469,9 @@ def test_a_world_with_one_bloc_is_unchanged(game, traded, both, monkeypatch):  #
     assert world_digest(old) == world_digest(new)
 
 
-def test_the_first_turn_after_switching_off_does_not_split(game, traded):  # noqa: F811
+def test_the_first_turn_after_switching_off_does_not_split(game, traded, monkeypatch):  # noqa: F811
     """切に戻した最初のターンは、分ける圏が財に残っていても、注文を分けず、段の終わりに消える。"""
+    monkeypatch.setitem(game.config.raw["trade"], "second_bloc_import", False)
     world, r, island, f, good, first = _plan_split(game, traded, (300, 9_000))
     item = traders.entry(f, good)
     assert r._import_parts(good, item, 1_000, None) == [(first, 1_000, 1_000)]

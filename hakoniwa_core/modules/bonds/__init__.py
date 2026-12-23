@@ -65,7 +65,7 @@ from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldSta
 from hakoniwa_core.state import Bond, IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import abroad, currency_label
 from hakoniwa_core.turn.context import StageContext
-from hakoniwa_core.units import BASIS, part, to_basis
+from hakoniwa_core.units import BASIS, MAX_NUMBER, part, to_basis
 
 UNDERWRITE = "underwrite"
 CUT = "cut"
@@ -296,7 +296,8 @@ class Bonds(WorldStage):
         """
         need = self.treasury_need(island, ctx, spent) - ledger.money(island, ledger.GOV)
         if need > 0:
-            self.raise_funds(island, ctx, need)
+            # 売れ残りは中央銀行がお金を作って引き受けるので、1 回の額は MAX_NUMBER まで（OV-31）
+            self.raise_funds(island, ctx, min(need, MAX_NUMBER))
 
     @staticmethod
     def treasury_need(
