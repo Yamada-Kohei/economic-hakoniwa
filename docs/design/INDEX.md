@@ -125,7 +125,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 55 個、うち仮の決まりの表にあるもの 2 個。
+決まり 56 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -153,8 +153,8 @@
 | MK-22 | 2つの物を作る施設（製油所など）の原価は、初めの値段の比で分ける | 決定 | tests/core/test_phase3_2.py |
 | MK-23 | 電力は生産の段で送電網ごとに同じ板寄せで売り買いする | 決定（家計の段の注文は設定 `power.household_curve`（既定は切）で入れた | tests/core/test_household_power_curve.py、tests/core/test_rules.py、tests/core/test_shocks.py |
 | MK-24 | 発電所の売り値の下限（1単位の変動費）には燃料の運賃を入れる | 決定 | （未確認） |
-| MK-25 | 島の中の運賃は、売り手と買い手がそれぞれ「約定価格×自分の運賃の率」を運送業に払う | 決定 | tests/core/test_rules.py |
-| MK-26 | 運賃の率は施設ごとの見込み | 決定 | tests/core/test_infrastructure.py、tests/core/test_rules.py |
+| MK-25 | 島の中の運賃は、売り手と買い手がそれぞれ「約定価格×自分の運賃の率」を運送業に払う | 決定（重さで数える形は 2026-12-23 から既定で入） | tests/core/test_land_freight.py、tests/core/test_rules.py |
+| MK-26 | 運賃の率は、施設と財ごとの見込み | 決定 | tests/core/test_infrastructure.py、tests/core/test_land_freight.py |
 | MK-27 | 運送業は島に1つ（マスを持たない施設） | 決定 | tests/core/test_rules.py |
 | MK-28 | 運送業は自動車をトラックとして買い、1台を運転手の決めた人数分と数える | 決定 | tests/core/test_phase3_2.py |
 | MK-29 | 初めの値段は、建国と移し替えのときに定義データのレシピから「原価＋上乗せ」で解く | 決定 | tests/core/test_recession_round1.py、tests/core/test_rules.py |
@@ -184,6 +184,7 @@
 | MK-54 | 取り分で止まった好みの食料を買えなかった量に数える（2026-12-20、W-355、公開世界の… | 実装済み・既定は入（2026-12-22 から、FM-91 と一緒に） | tests/core/test_food_unmet_signal.py |
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
+| MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
 
 ## [4 仕事と家計](04-labor.md)
 
@@ -244,7 +245,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 87 個、うち仮の決まりの表にあるもの 0 個。
+決まり 90 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -332,9 +333,12 @@
 | FM-83 | 管財人の商社は運ぶ途中の荷が着いてから畳む（2026-12-19、W-351 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_export_plan.py、tests/core/test_receiver_cargo.py |
 | FM-84 | 民営の工場の引き込みの送電線（2026-12-20、台帳 W-356 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_grid_hookup.py、tests/core/test_small_entry.py |
 | FM-85 | 小さく建てる（2026-12-20、台帳 W-288 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_small_entry.py |
+| FM-86 | 牧場・漁港・林業場の段階（2026-12-20、W-208 | 実装済み・既定で入（2026-12-23 | tests/core/test_ranch_fishery_lumber_grades.py |
+| FM-87 | 水力発電所の季節の流れとダムの湖（2026-12-20、W-154 | 実装済み・既定で入（2026-12-23 | tests/core/test_seasonal_flow.py |
 | FM-88 | 鉄くずと都市鉱山（2026-12-20、W-58 の E35 | 決定・既定で入（2026-12-21、本人「適切なタイミングでオンにしてください」 | tests/core/test_recycling.py、tests/server/test_recycling_switch_on.py |
 | FM-89 | 閉める施設の借入を企業が返す（2026-12-20、W-80 の下調べ | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_closing_repay.py |
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
+| FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -485,7 +489,7 @@
 | IN-43 | 山の分は下請けと有期で: 施設の工事も受ける業者（`contractor.sites` が入）は… | 決定（2026-12-03 実装） | tests/core/test_contractor_sites.py |
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（… | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていな… | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み | tests/core/test_reclamation.py、tests/server/test_economy.py、tests/server/test_order_confirm.py |
-| IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・運賃の率・工事中の印を出す | 決定 | tests/server/test_reports.py |
+| IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり | 決定 | tests/server/test_reports.py |
 
 ## [9 貿易と為替](09-trade.md)
 
@@ -521,7 +525,7 @@
 | FX-26 | 物の援助は値段0で相手の承諾の要らない片道の契約として船で運び、お金の援助は国庫から一度だけ送る | 決定 | tests/core/test_phase3_3.py |
 | FX-27 | 海外の商人は、貿易の仕組みを置いたターン（建国か移し替え）から `foreign_merchan`… | 仮（仮の決まりの表あり） | tests/core/test_trade.py |
 | FX-28 | レートは「決済通貨1単位が自国通貨でいくらか」 | 決定 | tests/core/test_trade.py |
-| FX-29 | 注文を出すのはその島の主体: 商社（次の数ターンの輸入の分を残して売り買い）・政府（契約の支払い… | 決定 | tests/core/test_trade.py |
+| FX-29 | 注文を出すのはその島の主体: 商社（次の数ターンの輸入の分を残して売り買い）・政府（契約の支払い… | 決定 | tests/core/test_fx_pays_from_held_money.py、tests/core/test_trade.py |
 | FX-30 | 中央銀行は受け身の注文を出す: 前のレートより安い側で市場の厚みの分を買い（作って払う自国通貨は… | 決定 | tests/core/test_codex_turn300_fixes.py、tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
 | FX-31 | 政府は外貨建ての契約のそのターンに払う分を、中央銀行が持っているその通貨から今のレートで先に受け… | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_playtest_round1_trade.py |
 | FX-32 | 片側だけの注文は、相手のない量 ÷（相手のない量＋市場の厚み）の割合だけ、出ている一番よい指値へ… | 決定 | tests/core/test_trade.py |
@@ -982,15 +986,15 @@
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
-| LF-01 | 島の中の運賃は、荷の重さ × 道のりで数える | 決定（段 1 で作った（仮の決まりの表あり） | tests/core/test_land_freight.py |
-| LF-02 | 運賃の率は財ごとに持つ | 決定（段 1 で作った（仮の決まりの表あり） | tests/core/test_land_freight.py |
-| LF-03 | 重さのない財（電力・サービス・小売り・自分で動く船）には運賃がかからない | 決定（段 1 で作った | tests/core/test_land_freight.py |
-| LF-04 | 1 人が払う率の上限は今のまま残す | 決定（段 1 で作った（仮の決まりの表あり） | tests/core/test_land_freight.py |
+| LF-01 | 島の中の運賃は、荷の重さ × 道のりで数える | 決定（段 1（仮の決まりの表あり） | tests/core/test_land_freight.py |
+| LF-02 | 運賃の率は財ごとに持つ | 決定（段 1（仮の決まりの表あり） | tests/core/test_land_freight.py |
+| LF-03 | 重さのない財（電力・サービス・小売り・自分で動く船）には運賃がかからない | 決定（段 1 | tests/core/test_land_freight.py |
+| LF-04 | 1 人が払う率の上限は今のまま残す | 決定（段 1（仮の決まりの表あり） | tests/core/test_land_freight.py |
 | LF-05 | 人手が足りないときの割り増しは、率の上限（LF-04）を掛けた後の、トラックの分に掛ける（今と同… | 決定（段 1 で作った | tests/core/test_land_freight.py |
-| LF-06 | 拠点（相手で埋まらない分の道のりを数える点）に、動いている港を足す（建設中・止まっている・占領さ… | 決定（段 1 で作った | tests/core/test_land_freight.py |
-| LF-07 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 決定（段 1 で作った） | tests/core/test_land_freight.py |
-| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（運賃込み）で比べて選ぶ | 決定（段 1 で作った | tests/core/test_land_freight.py |
-| LF-09 | 地図の運賃の重ね表示は、率でなく、荷 1 トンをそのマスから拠点まで運ぶ運賃（売り手と買い手の合… | 決定（段 1 で作った | tests/core/test_land_freight.py、tests/server/test_ai_parity.py |
+| LF-06 | 拠点（相手で埋まらない分の道のりを数える点）に、動いている港を足す（建設中・止まっている・占領さ… | 決定（段 1 | tests/core/test_land_freight.py |
+| LF-07 | 段 1 の切り替えを切にすると、前の運賃（約定の値段 × 道のり × `freight.per_`… | 決定（段 1 で作った） | tests/core/test_land_freight.py |
+| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（卸の値段に、消費税と運賃を足した、実際に… | 決定（段 1 | tests/core/test_land_freight.py |
+| LF-09 | 地図の運賃の重ね表示は、率でなく、荷 1 トンをそのマスから拠点まで運ぶ運賃（売り手と買い手の合… | 決定（段 1 | tests/core/test_land_freight.py、tests/server/test_ai_parity.py |
 | LF-10 | 鉄道の貨物を運ぶ会社は、施設「貨物駅」 | 決定（段 2 で作る）（仮の決まりの表あり） |  |
 | LF-11 | 駅は、駅のマスからつながった線路（列車が走れる整備度で、占領されていないマス）の全部で荷を積み下… | 決定（段 2 で作る） |  |
 | LF-12 | 鉄道の運賃は費用から決める:（積み下ろしと積み替えの人手 × 賃金 ＋ 走る人手と燃料 × 線路… | 決定（段 2 で作る） |  |

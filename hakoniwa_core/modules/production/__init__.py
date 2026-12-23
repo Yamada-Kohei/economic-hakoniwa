@@ -37,7 +37,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger, lots, nature, stock, stops
-from hakoniwa_core.dates import is_year_end
+from hakoniwa_core.dates import is_year_end, month_of
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
 from hakoniwa_core.economy import (
@@ -254,6 +254,7 @@ class Production(IslandStage):
             f.economy.pop("late_sales", None)
             fac.step_fields(defs, f, ctx.turn)  # 畑の作付けを進める（回3）
             fac.fit_fields(defs, f, power)  # 肥料の届かない前の作物の畑は肥料なしで（回7）
+            nature.start_flow(island, defs, f, month_of(ctx.turn))  # その月の川の水と湖（W-154）
             productivity.update(island, defs, config, f)
         runs = [
             self._prepare(island, f, ctx, power)
@@ -270,6 +271,7 @@ class Production(IslandStage):
         # 鉄くずと都市鉱山（FM-88）: 電子機器を使う作り方で使い終えた電子機器と、回収業者が集めた量
         recycle = recycling.enabled(config)
         spent_electronics = 0
+        worked: dict[int, int] = {}  # 施設の番号 → このターンの稼働率（湖から使った水。W-154）
         for run in runs:
             f, rate, cause = run.f, run.rate, run.cause
             if f.id in served and served[f.id] < rate:
@@ -323,8 +325,12 @@ class Production(IslandStage):
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
                     books.stock_moved(island, f.id, good, amount)
             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
+            worked[f.id] = rate
         if spent_electronics > 0:
             recycling.discard(island, config, {ELECTRONICS: spent_electronics})
+        for f in island.facilities:  # 動かなかった水力発電所の湖にも水は流れ込む（W-154）
+            if nature.FLOW in f.ext:
+                nature.end_flow(defs, f, worked.get(f.id, 0))
         for good, amount in sorted(produced.items()):
             island.stats[f"production.{good}"] = from_milli(amount)
         for good, amount in sorted(used_up.items()):

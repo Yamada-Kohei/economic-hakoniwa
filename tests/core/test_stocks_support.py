@@ -16,6 +16,7 @@ from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules.banking import Banking, in_business
+from hakoniwa_core.state import OWNER_PRIVATE
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
@@ -77,22 +78,40 @@ def ready(game, base, switch, refused, profit=10**9):  # noqa: F811
     f.economy.pop(HELD, None)
     f.economy["loss_streak"] = 0
     need = next_payments(island, game.defs, game.config, f)
+    for other in island.facilities:  # ほかの民営の施設は次の払いに足りる（商社などへ出資しない）
+        if other is f or other.owner != OWNER_PRIVATE or not is_self_supporting(other):
+            continue
+        if not is_bank(game.config, other) and in_business(other):
+            entity = facility_entity(other.id)
+            payments = next_payments(island, game.defs, game.config, other)
+            give(island, entity, max(ledger.money(island, entity), payments))
     fund_owners(game, island, 2 * need)
     return island, ctx, f, number, rec, need
 
 
-def test_owners_put_new_capital_into_a_firm_whose_site_ran_dry(game, base, switch, refused):  # noqa: F811
+def test_owners_put_new_capital_into_a_firm_whose_site_ran_dry(  # noqa: F811
+    game,  # noqa: F811
+    base,  # noqa: F811
+    switch,  # noqa: F811
+    refused,
+    monkeypatch,
+):
     island, ctx, f, number, rec, need = ready(game, base, switch, refused)
-    held, owners = shares.held(rec, OWNERS_NAME), ledger.money(island, OWNERS_NAME)
-    rest = [facility_entity(x.id) for x in island.facilities if x is not f]
-    before = sum(ledger.money(island, e) for e in rest)
+    held = shares.held(rec, OWNERS_NAME)
+    pay, paid = ledger.pay, []  # 資本家階級が払った (相手, 額)
+
+    def noted(island, payer, payee, amount, *args, **kwargs):
+        if payer == OWNERS_NAME:
+            paid.append((payee, amount))
+        return pay(island, payer, payee, amount, *args, **kwargs)
+
+    monkeypatch.setattr(ledger, "pay", noted)
     run(island, ctx)
     # 資本家階級が足りない分を企業に払い込み、企業が施設に出資する。新しい株は額面で資本家階級に付く
+    # （同じ時に、企業を通さずに持つ商社などへ足す世界もあるので、この企業への払い込みだけを見る）
     assert ledger.money(island, facility_entity(f.id)) == need
     assert ledger.money(island, co.entity(number)) == 0
-    # 同じ段で、手元の尽きたほかの施設（商社など）にも出すことがあるので、その分を除いて比べる
-    others = sum(ledger.money(island, e) for e in rest) - before
-    assert ledger.money(island, OWNERS_NAME) == owners - need - others
+    assert [amount for payee, amount in paid if payee == co.entity(number)] == [need]
     par = game.config.get("stocks.par")
     assert shares.held(rec, OWNERS_NAME) == held + max(1, need // par)
     assert shares.problems(island) == []

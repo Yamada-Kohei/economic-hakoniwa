@@ -1061,7 +1061,9 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
     by_weight = freight_rates.by_weight(config)
     values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
-        g: _compared_price(prices[g], taxes[g] if dual else 0, rates[g] if by_weight else 0)
+        g: _compared_price(
+            prices[g], taxes[g] if dual or by_weight else 0, rates[g] if by_weight else 0
+        )
         / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
         for g in foods
     }
@@ -1522,7 +1524,8 @@ def clearance_sale(
 
     作り終えた在庫 held が、ふだん持っておく在庫（売れ行きの見込み × inventory_turns）の
     market.clearance_ratio 倍を超えたまま market.clearance_turns ターン続いたら、超えた分だけを
-    出す。
+    出す。この線は始めたときのまま見て、market.clearance_line_rises が入なら、売れ行きが戻った分
+    だけ上げる（MK-58）。
     指値（運賃を払った後に残る額）は、1単位の変動費 floor（今の値段の値幅の下端 low のほうが高ければ
     そこ。一度に大きく下げない）から始め、値引きの分が売れ残るターンごとに market.band ずつ下げ、
     変動費の market.clearance_floor 倍で止める。在庫が倍を下回るか、値引きしない売り手（eligible が
@@ -1547,11 +1550,13 @@ def clearance_sale(
         line = held - stock.doomed(f.stock, good, ctx.turn, ctx.defs.goods, expected)
     elif on and eligible and life is None and expected is not None and floor > 0:
         # 値引きを始めた後は、始めたときの線のまま見る（値引きの売りに先を越されて、ふだんの指値の
-        # 分が売れず、売れ行きの見込みが縮んで線が下がり、在庫が全部値引きに回らないように）
+        # 分が売れず、売れ行きの見込みが縮んで線が下がり、在庫が全部値引きに回らないように）。
+        # clearance_line_rises が入なら、売れ行きが戻った分だけ線を上げる（MK-58。始めたときの
+        # 線よりは下げない）
         line = state.get(good, {}).get("line")
-        if line is None:
+        if line is None or settings["clearance_line_rises"]:
             normal = round(expected * inventory_turns(ctx, good))
-            line = round(normal * settings["clearance_ratio"])
+            line = max(line or 0, round(normal * settings["clearance_ratio"]))
     if line is None or held <= line:
         if good in state:
             del state[good]
@@ -3961,12 +3966,13 @@ class Market(IslandStage):
         nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
         qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
         # 質を足した栄養あたりの値段。計画経済の島は小売の値段で、運賃が財で違う（重さで数える）
-        # 間は家に届く値段で比べる
+        # 間は、どの島も税と運賃を足した家に届く値段で比べる（どちらの率も財で同じ間は、足しても
+        # 比べは変わらない）
         by_weight = freight_rates.by_weight(config)
         values = {
             g: _compared_price(
                 prices.get(g, 1),
-                taxes[g] if dual else 0,
+                taxes[g] if dual or by_weight else 0,
                 freight_on(rate, g) if by_weight else 0,
             )
             / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
