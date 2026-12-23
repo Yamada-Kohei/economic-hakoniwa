@@ -275,12 +275,11 @@ def clear(
     elif result.supply > 0 and result.demand <= 0:  # 買いがなければ、一番低い売りの指値の方へ下がる
         target = max(result.low, min(reference, min(o.limit or result.low for o in sells)))
         price = _step(reference, target, supply, book.depth)
-    for payer, amount in book.held:  # 取り置きを戻してから払う
-        funds.release(island, payer, amount)
     matches = list(auction.match(result.bought, result.sold))
     _borrow_for_sells(island, currency, book, matches, price)
     dealt = 0
     intervened = 0  # 介入と固定相場で中央銀行が買った量（売りはマイナス）
+    paid: dict[Payer, int] = {}  # 取り置きから払った自国通貨
     for b, s, qty in matches:
         _, buyer, buyer_payer = book.buys[b]
         _, seller, _ = book.sells[s]
@@ -302,8 +301,9 @@ def clear(
             ledger.pay(island, ledger.CB, seller, own, kind)
             if kind == "fx_exchange":
                 dealt += qty
-        else:
-            funds.pay(island, buyer_payer, seller, own, kind)
+        else:  # 注文のときに取り置いた分から払う（約定の値段は、買いの指値を超えない）
+            funds.pay(island, buyer_payer, seller, own, kind, committed=True)
+            paid[buyer_payer] = paid.get(buyer_payer, 0) + own
             if seller == ledger.CB:
                 book.reserves_sold += qty
                 if kind == "fx_exchange":
@@ -313,6 +313,10 @@ def clear(
         )
         _realized(island, seller, own - cost)
         island.trades.append(TradeRecord(f"fx:{currency}", buyer, seller, qty, own))
+    for payer, amount in book.held:  # 使わなかった取り置きを戻す
+        used = min(amount, paid.get(payer, 0))
+        paid[payer] = paid.get(payer, 0) - used
+        funds.release(island, payer, amount - used)
     rates(island)[str(currency)] = price
     other = world.islands.get(currency)
     if other is not None and has_rate(other, island.id):  # 同じ組のレートは1つ
