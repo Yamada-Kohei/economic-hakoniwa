@@ -21,11 +21,13 @@ from django.core.cache import cache
 from django.test import Client
 from django.urls import URLResolver, get_resolver, reverse
 
+from hakoniwa_core.economy import freight
 from server.accounts import keys
 from server.game import get_game
 from server.turns.services import run_turn
-from server.web import mcp, views
+from server.web import display, mcp, views
 from server.world.models import Island
+from server.world.repository import load_island
 
 pytestmark = pytest.mark.django_db
 
@@ -324,6 +326,47 @@ def test_every_map_overlay_has_a_text_map(played):
     power = (tile.ext or {}).get("power") or 0
     rows = [r for r in _tool(ai, "map", overlay="power").splitlines() if r[:3].strip().isdigit()]
     assert rows[tile.y][4 + tile.x] == ("*" if power >= 1000 else str(min(9, power // 100)))
+
+
+def test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight(played, monkeypatch):
+    """重さで数える運賃（freight.weight。設計書 18 の段 1）が入なら、率は財ごとに違うので、地図の
+    API と map の overlay は、荷 1 トンを拠点まで運ぶ運賃を出す（切なら、運賃の率）。"""
+    browser, ai, own, _ = played
+    url = reverse("api_island_map", args=[own.id]) + "?freight=1"
+    weight = get_game().config.raw["freight"]["weight"]
+    monkeypatch.setitem(weight, "enabled", False)
+    data = browser.get(url).json()
+    assert data["freight_unit"] == "rate" and data["freight_max"] > 0
+    assert "運賃の率" in _tool(ai, "map", overlay="freight")
+
+    monkeypatch.setitem(weight, "enabled", True)
+    data = browser.get(url).json()
+    assert data["freight_unit"] == "ton" and data["freight_max"] is None
+    state = load_island(own)
+    costs = freight.hub_costs(state, get_game().defs, get_game().config)
+    top = max(costs, key=costs.get)
+    x, y = top
+    assert data["freight"][y * own.size + x] == display.weight_price(costs[top]) > 0
+    assert sum(c is not None for c in data["freight"]) == len(costs)
+    assert data["freight"][state.capital_y * own.size + state.capital_x] == 0
+    text = _tool(ai, "map", overlay="freight")
+    assert "荷 1 トンを拠点" in text and "運賃の率" not in text
+    rows = [r for r in text.splitlines() if r[:3].strip().isdigit()]
+    assert rows[y][4 + x] == "9"
+
+    # 物価の高い国の大きな数も、書いたとおりに出す（1.23457e+06 のように丸めない）
+    big = 1_234_567 * get_game().defs.weight_scale()
+    with monkeypatch.context() as patch:
+        patch.setattr(freight, "hub_costs", lambda *args: costs | {top: big})
+        assert "（1,234,567）" in _tool(ai, "map", overlay="freight")
+
+    # 首都も大きな町も港もない島では、どのマスにも運賃が出ない（地図は開ける）
+    monkeypatch.setattr(freight, "hubs", lambda *args: [])
+    data = browser.get(url).json()
+    assert data["freight_unit"] == "ton" and set(data["freight"]) == {None}
+    text = _tool(ai, "map", overlay="freight")
+    rows = [r[4:] for r in text.splitlines() if r[:3].strip().isdigit()]
+    assert "荷 1 トンを拠点" in text and set("".join(rows)) <= set("~-.")
 
 
 def test_ai_uses_the_board_like_a_person(played, settings):

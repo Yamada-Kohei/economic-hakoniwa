@@ -142,6 +142,10 @@ GDP_BREAKDOWN = (
 _EXTRA_STATS = [
     ("gdp.spending", gettext_lazy("GDP（支出の側）"), "money"),
     ("gdp.gap", gettext_lazy("GDP の生産の側と支出の側の差"), "%"),
+    # 農場は display.SUMMARY_STATS の farm.grade。段階のある牧場・漁港・林業場（W-208）
+    ("ranch.grade", gettext_lazy("牧場の段階の平均（0 手作業・1 機械化・2 近代化）"), ""),
+    ("fishing_port.grade", gettext_lazy("漁港の段階の平均（0 手作業・1 機械化）"), ""),
+    ("lumber_camp.grade", gettext_lazy("林業場の段階の平均（0 手作業・1 機械化・2 近代化）"), ""),
     *((name, label, "money") for _, _, _, parts in GDP_BREAKDOWN for name, label in parts),
     ("debt_ratio", gettext_lazy("国債の残高（GDP の1年分に対する割合）"), "%"),
     ("wage.min", gettext_lazy("最も低い賃金"), "money"),

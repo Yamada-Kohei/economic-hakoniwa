@@ -161,10 +161,10 @@ def operating_cost(
     total = fac.labor_cost(defs, config, f.kind, wage, f)
     for good, qty in recipe["inputs"].items():
         amount = money_of(prices.get(good, 0), qty)
-        total += amount if good == power else amount + part(amount, freight)
+        total += amount if good == power else amount + freight_rates.fee(amount, freight, good)
     for good, qty in recipe["outputs"].items():
         if good != power:
-            total += part(money_of(prices.get(good, 0), qty), freight)
+            total += freight_rates.fee(money_of(prices.get(good, 0), qty), freight, good)
     return total
 
 
@@ -223,9 +223,11 @@ def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
     want = f.economy.get("ships_wanted", 0)
     if want <= 0:
         return ordered
-    # 買い注文の指値（値幅の上端）で見る
+    # 買い注文の指値（値幅の上端。船の値段の上げ止め FX-110 が働く島では、買いに出した値段まで）で
+    # 見る
     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
-    return ordered + money_of(price + part(price, to_basis(config.get("market.band"))), want)
+    price += part(price, to_basis(config.get("market.band")))
+    return ordered + money_of(min(price, f.economy.get("ship_bid", price)), want)
 
 
 # --- 銀行と運送業 -----------------------------------------------------------------

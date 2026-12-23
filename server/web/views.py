@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import producer_services
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
@@ -1117,7 +1118,7 @@ def _help_context() -> dict:
             for g in display.goods_in_order(defs)
             if defs.unit_name(g, display.defs_lang(defs))
         ],
-        "grades": _grade_help(game),
+        **_grade_help(game),
         "trade": _trade_help(game),
         "diplomacy": _diplomacy_help(game),
         "awards": _awards_help(game),
@@ -1126,25 +1127,47 @@ def _help_context() -> dict:
     }
 
 
-def _grade_help(game) -> list[dict]:
-    """手引きの「施設の建て増しと農場の段階」に出す、段階ごとの人手と収穫の割合と工事の資材（W-190）。"""
+def _grade_help(game) -> dict:
+    """手引きの「施設の建て増しと農場の段階」に出す、段階ごとの人手と産出の割合と工事の資材（W-190）。
+    段階のある施設が農場のほかにもあるとき（W-208 の切り替えが入）は、段階の名前の前に施設の名前を
+    付ける。grade_kinds は段階のある施設の名前、grade_hands は 2 つ目からの段階も人手が足りないとき
+    （標準の計画。W-208）に上げる施設の名前。"""
     defs = game.defs
+    lang = display.defs_lang(defs)
+    graded = [kind for kind, fdef in defs.facilities.items() if fdef.get("grade_steps")]
     out = []
-    for kind, fdef in defs.facilities.items():
-        for step, raw in zip(fdef.get("grade_steps", ()), fdef.get("grades", ()), strict=True):
+    hands = []
+    for kind in graded:
+        fdef = defs.facilities[kind]
+        facility = defs.name("facilities", kind, lang)
+        if any(step["when"] == WHEN_SCARCE for step in fdef["grade_steps"][1:]):
+            hands.append(facility)
+        for step, raw in zip(fdef["grade_steps"], fdef["grades"], strict=True):
+            name = display.message(f"grade_{step['name']}")
             out.append(
                 {
-                    "facility": defs.name("facilities", kind, display.defs_lang(defs)),
-                    "name": display.message(f"grade_{step['name']}"),
+                    "facility": facility,
+                    "name": f"{facility} {name}" if len(graded) > 1 else name,
                     "labor": f"{raw['labor'] * 100:g}",
                     "output": f"{raw['output'] * 100:g}",
                     "materials": display.goods_list(step["materials"]),
                     "turns": step["turns"],
                     "machines": step["machines"],
-                    "chemicals": bool(raw.get("scale_inputs")),
+                    # 肥料ありの方式の化学品を倍にする段階（農場の近代化）
+                    "chemicals": fac.FERTILIZER in raw.get("scale_inputs", {}),
+                    # 前の段階より多く使う原料（牧場の近代化の穀物・林業場の近代化の燃料）
+                    "scaled": [
+                        {"name": defs.name("goods", good, lang), "times": f"{times:g}"}
+                        for good, times in raw.get("scale_inputs", {}).items()
+                        if good != fac.FERTILIZER
+                    ],
                 }
             )
-    return out
+    return {
+        "grades": out,
+        "grade_kinds": "・".join(defs.name("facilities", kind, lang) for kind in graded),
+        "grade_hands": "・".join(hands),
+    }
 
 
 def _per_person_help(game) -> dict:

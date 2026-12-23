@@ -797,8 +797,9 @@ def test_a_short_public_works_budget_is_shared_the_same_way(game, world, monkeyp
     for order, p in buys:
         whole = group[p.facility.id][0]
         assert order.quantity == pytest.approx(whole / 2, rel=0.05, abs=2)
-        # 買えなかったわけ: 残りはお金が足りなかった分（後の段の分も足されている）
-        assert unpaid[p.facility.id]["unpaid"] >= whole - order.quantity > 0
+        if whole > 1:  # 1 人月は分けられない（林業場のように、設備のごく小さい施設）
+            # 買えなかったわけ: 残りはお金が足りなかった分（後の段の分も足されている）
+            assert unpaid[p.facility.id]["unpaid"] >= whole - order.quantity > 0
 
 
 def test_the_order_of_sharing(game):

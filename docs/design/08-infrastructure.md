@@ -67,7 +67,7 @@
 | IN-43 | 山の分は下請けと有期で: 施設の工事も受ける業者（`contractor.sites` が入）は、ふだん続く仕事（直近 `contractor.entry_turns` ターンの一番少ない注文に要る人数。重機で替えた分を除く）を超える人を有期の人に数える。有期の人は解雇の決まり（LB-43）の割合と手当の外で、工事が済んで注文が減れば更新しないで辞めてもらう。記録がたまるまでの業者は今の決まりのまま | 決定（2026-12-03 実装） | `contractor.entry_turns`, `labor.fixed_term` | tests/core/test_contractor_sites.py::test_peak_staff_above_the_steady_orders_is_fixed_term, ::test_new_contractor_keeps_the_usual_fixed_term_rule |
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（国の工事、施設 `forest_clearing`）を置く。人手・燃料・機械は施設の工事と同じに雇い・買い、公共事業費から払う。工事の進んだ分だけ、林業場（`clearing.timber_from`）の働き手 1 人・1 か月の産出 × 現場の人手 × 工期の木材を国の倉庫に入れ、済んだらマスを平地にして現場を取り除く（建って動く施設にはならない。働いていた人に解雇の手当はない）。取り壊しでやめるとマスは森のまま | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | `clearing.facility`, `clearing.from`, `clearing.to`, `clearing.timber_from` | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていない浅瀬のマス（地形の定義に `reclaimable`）に埋め立ての現場（国の工事、施設 `reclamation_site`）を置く。人手と燃料・機械・建材は施設の工事と同じに雇い・買い、公共事業費から払う。済んだらマスを平地（`reclamation.to`）にして肥沃度を `reclamation.fertility` にし、現場を取り除く（建って動く施設にはならない。働いていた人に解雇の手当はない）。港・漁港・造船所・軍港（定義に `coastal`）の上下左右の海が埋め立てるマスだけになる埋め立ては断る（ほかの埋め立ての現場のある浅瀬は海に数えず、工事中の浅瀬だけに面したマスには港などを建てられない。2026-12-21、ネオンの見直し #9629）。工事中の現場のマスは、運賃の道では道のない陸のマスと同じ重さで、送電網は中継しない。沖の海（浅瀬でないマス）と陸に接していない浅瀬は埋め立てられない。取り壊しでやめるとマスは浅瀬のまま（払ったお金は戻らない）。標準の計画（NPC ユーザー）は埋め立てない | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み。ネオンの見直し #9629 を直し、確かめ #9646 で PR へ進めてよいとなった） | `reclamation.facility`, `reclamation.to`, `reclamation.fertility` | tests/core/test_reclamation.py, tests/server/test_order_confirm.py::test_reclamation_shows_turns_cost_and_gdp_share, tests/server/test_economy.py::test_shallows_tiles_show_the_reclamation_outlook_to_the_owner |
-| IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・運賃の率・工事中の印を出す | 決定 |  | tests/server/test_reports.py::test_map_api_infra_and_freight |
+| IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり。タブ 18 LF-09）・工事中の印を出す | 決定 |  | tests/server/test_reports.py::test_map_api_infra_and_freight |
 
 ## 仕組み
 
@@ -83,7 +83,7 @@
 - マスの `infra` に、種類ごとの「整備度」と「維持で戻す目標」を1000分の1で持つ。工事で整備度を上げると目標も上がる。フェーズ1・2 の送電線は送電網 100% と読む。
 - 1マスを 0 から 100% にする資材（`materials`）・代わりの資材（`fallback`）・人手（人・ターン）・工期・1ターンの傷み・道のりの短くなり方（`path`）・送電網になる整備度（`grid`）は、種類ごとに `packs/base/data/infrastructure.yaml` に書く。数字はそこと game.yaml を見る。
 - 送電線もほかのインフラと同じく資材と工期の要る工事（命令 `build_power_line` は送電網の工事として残す）。画面の入口は、地図の「インフラの工事」で種類の「送電線」を選ぶ 1 つだけ（タブ 11 UI-118。`build_power_line` は AI（MCP）・標準の計画・NPC ユーザーが使う）。
-- 道路や送電網が人口に追いつかないときの混雑は入れない。通勤の範囲を道路で広げる案（Codex のレビュー E07）は後回し（タブ 14）。
+- 道路や送電網が人口に追いつかないときの混雑は入れない。通勤の範囲を道路で広げる案（Codex のレビュー E07）は入れない（2026-12-23 本人。タブ 14 の W-31）。
 
 ### 公共事業の工事と維持
 
@@ -230,7 +230,7 @@ f = 1 + w \cdot \left(\mathrm{low} + (\mathrm{high} - \mathrm{low})\,L - 1\right
 ### 統計と画面
 
 - 統計: `education.level`・`education.goal`・`education.seats`、`engineers`・`engineers.employed`・`engineers.seated`・`engineers.unemployment`・`engineers.wage`・`engineers.trained`・`engineers.retired`、`infra.<種類>`（陸のマスの平均の整備度）・`infra.queued`（工事中のマスの数）、`works.workers`、`spent.<予算の項目>`、`power.shortage`。
-- 島の地図の重ね表示に、インフラの整備度（種類ごと）・運賃の率・工事中の印を出す。マスの欄にインフラと教育を出す。画面の全体はタブ 11。
+- 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり。タブ 18 LF-09）・工事中の印を出す。マスの欄にインフラと教育を出す。画面の全体はタブ 11。
 
 ## 境目の表
 

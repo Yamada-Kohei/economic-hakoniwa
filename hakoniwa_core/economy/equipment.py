@@ -285,12 +285,14 @@ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
 
 
 def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
-    """小さく建てた施設が大きくなった（FM-85）: 大きくなった後の新品の設備（kit_of）と、前の新品の
-    設備 before の差を、今の設備に足す（建て増しの工事の資材と同じ量。fac.materials_of）。f の
-    大きさは呼ぶ前に上げておく。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
+    """工事で設備が増えた（小さく建てた施設が大きくなった FM-85・段階が上がった FM-50）: 工事の後の
+    新品の設備（kit_of）と、前の新品の設備 before の差を、今の設備に足す（工事の資材と同じ量。
+    fac.materials_of）。f の大きさと段階は呼ぶ前に上げておく。書いていない資材は新品とみる
+    （holdings と同じ）。足した分ごとに丸めると、新品の設備との差が丸めの分だけ増える。"""
     if EQUIPMENT not in f.economy:
         return  # 書いていなければ新品のまま
     have = dict(f.economy[EQUIPMENT])
     for good, qty in kit_of(defs, f).items():
-        have[good] = have.get(good, 0) + qty - before.get(good, 0)
+        old = before.get(good, 0)
+        have[good] = have.get(good, old) + qty - old
     _store(defs, f, have)

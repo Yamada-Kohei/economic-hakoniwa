@@ -27,11 +27,11 @@ from __future__ import annotations
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import retail
-from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.prices import initial_prices, price_at
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.trade import island_state
-from hakoniwa_core.units import BASIS, scale_price
+from hakoniwa_core.units import BASIS
 
 
 def active(island: IslandState, config: GameConfig, turn: int) -> bool:
@@ -100,7 +100,7 @@ def offers(
             continue
         qty = int(reach(island, cap_of(defs, good)) * share)
         if qty > 0:
-            out.append((good, qty, scale_price(base.get(good, 1), factor)))
+            out.append((good, qty, price_at(base.get(good, 1), factor)))
     return out
 
 
@@ -122,5 +122,5 @@ def bids(
             continue
         qty = int(reach(island, cap_of(defs, good)) * share)
         if qty > 0:
-            out.append((good, qty, scale_price(base.get(good, 1), factor)))
+            out.append((good, qty, price_at(base.get(good, 1), factor)))
     return out

@@ -57,6 +57,8 @@ MCP は `saved: false`）。読んでよければ、同じ列に `"confirm": tru
 `DELETE /api/islands/<島>/orders/items/<番号>`、MCP では `add_order` と `remove_order`（番号は `summary` の
 `orders.pending` の `id`）が使えます。列を読み直して丸ごと送らなくてよいので、画面で同時に足した命令を消しません。
 丸ごと送るときは、読んだ列の `version` を付けると、その後に列が変わっていれば 409 で断られます。
+MCP の `summary` は、答えが大きい国では列の頭の 30 件だけを入れ、残りの数を `orders.pending_more` に書きます。
+その国で `set_orders` を使う前には、`report`（`page=orders`）で列の全部を読んでください（頭だけを送ると、残りは消えます）。
 最新の道具名と引数は `tools/list` を参照してください。
 
 ## よく使う命令
@@ -87,6 +89,8 @@ MCP は `saved: false`）。読んでよければ、同じ列に `"confirm": tru
 ```json
 {"kind":"build","payload":{"facility":"farm","x":14,"y":12}}
 ```
+
+牧場・漁港・林業場も、`GET /api/defs` のその施設の生産方式に `default_mechanized` があれば（世界の設定で入るときだけ）、同じ命令で段階が上がります。どれも機械化で働き手が 4 割になります。漁港は機械化だけで、魚が 1.2 倍になります。牧場の近代化は肉が 1.5 倍、林業場の近代化は働き手が 12% になり、燃料は機械化の 2 倍です（林業場の産出は変わりません）。段階の平均は `ranch.grade`・`fishing_port.grade`・`lumber_camp.grade` です。
 
 撤去は首都などの保護された施設ではできません。
 

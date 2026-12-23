@@ -182,7 +182,10 @@ def _offer(game, world, side, good, qty, price):  # noqa: F811
 
 def test_reply_accepts_through_the_order_queue_with_a_note(game, warmed):  # noqa: F811
     world = _fresh(warmed)
-    c = _offer(game, world, "sell", "wood", 1.0, world.islands[NPC].economy.prices["wood"])
+    price = world.islands[NPC].economy.prices["wood"]
+    c = _offer(game, world, "sell", "wood", 1.0, price)
+    # 申し込みを出す 1 ターンの間に相場が動いても、相場どおりの値段の申し込みとして見せる
+    world.islands[NPC].economy.prices["wood"] = price
     _market(world.islands[NPC], "wood", demand=10_000, volume=4_000, supply=4_000)
     before = world_to_dict(world)
     plan = _npc_orders(game, world)

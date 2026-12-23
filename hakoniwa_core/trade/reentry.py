@@ -97,14 +97,14 @@ def batch_price(config: GameConfig, unit: int, since: int, turn: int, qty: int) 
 
 
 def warehouse_offer(
-    island: IslandState, config: GameConfig, turn: int
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> tuple[list[list[int]], int]:
     """後継が倉庫から買う船（いちばん古い組から 1 隻まで）と、その代金。
 
     倉庫に船がなければ、組は空で、代金は新しい船 1 隻の今の値段（元手の判定に使う）。
     """
     good = config.get("trade.ship_good")
-    unit = island.economy.prices.get(good, 0)
+    unit = ships.ship_value(island, defs, config)
     batches = sorted(island.warehouse.get(good, []), key=lambda b: b[0])
     if not batches:
         return [], money_of(unit, QUANTITY_SCALE)
@@ -210,7 +210,7 @@ def place_successor(island: IslandState, ctx: Any) -> Facility | None:
         return None  # 前のターンに、船がなくて運べなかった荷がない
     kind = config.get("trade.shipping_facility")
     owner = trade_setup._owner(defs, island, kind)
-    offer, ship_price = warehouse_offer(island, config, turn)
+    offer, ship_price = warehouse_offer(island, defs, config, turn)
     need = ship_price + operating_funds(island, config)
     have = owner_room(island, defs, config, owner)
     if have < need:
