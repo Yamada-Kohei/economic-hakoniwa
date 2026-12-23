@@ -139,7 +139,8 @@ def test_price_index_has_a_limit(game, warmed):
     assert index(800, last=top / 2) == index(1600) == top
     assert index(800) == pytest.approx(top / 2)  # 限りの所からも、下がる分は動く
     assert index(200, last=bottom * 2) == index(100) == bottom
-    assert index(200) == pytest.approx(bottom * 2, abs=0)
+    # とても小さい数なので、割合のずれだけを許す（財の重みは島で違い、最後の桁が揺れる）
+    assert index(200) == pytest.approx(bottom * 2, rel=1e-6, abs=0)
 
 
 def test_prices_that_follow_the_index_have_a_limit(game, warmed):
