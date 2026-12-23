@@ -573,8 +573,8 @@ def test_converted_shipping_is_wound_up_in_the_same_month(game, warmed, budget):
 
 def test_unpaid_wages_after_a_covered_month_are_counted(game, warmed, budget):  # noqa: F811
     """資金計画の全額がそろった次の月にまた未払いの賃金か税があれば receivership.relapsed に数える
-    （解雇手当や法人税が資金計画を削った分を測りで見る。#9128 の観察点）。そろわなかった月の次は
-    数えない。"""
+    （解雇手当や見込みを超えた支払いが資金計画を削った分を測りで見る。#9128 の観察点）。そろわ
+    なかった月の次は数えない。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)  # 差し押さえの月に資金計画の全額を借りた
     ctx = context(game, world, "banking")
