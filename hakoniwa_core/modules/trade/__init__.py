@@ -21,7 +21,7 @@
 7. 抜けると決めた島を圏から外し、期間の終わった契約を終わりにする
 8. 記録: 船の運賃と港の扱った量を見直し、商社の狙う量を見直し、次のターンの市場の段のために、圏の
    値段とレートを島に書く（``island.ext["trade"]["blocs"]``）。書いた様子で、次のターンに売り買いする圏を
-   選び直す（FX-107・FX-108。既定は切）
+   選び直す（FX-107・FX-108）
 
 お金: 圏の市場の代金は仕訳の種類 trade、契約は contract、運賃は shipping_freight、港の使用料は
 port_fee、為替は fx_exchange、融通は fx_swap と swap_interest（hakoniwa_core/trade/money.py）。
