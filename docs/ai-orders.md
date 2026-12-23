@@ -57,6 +57,8 @@ MCP は `saved: false`）。読んでよければ、同じ列に `"confirm": tru
 `DELETE /api/islands/<島>/orders/items/<番号>`、MCP では `add_order` と `remove_order`（番号は `summary` の
 `orders.pending` の `id`）が使えます。列を読み直して丸ごと送らなくてよいので、画面で同時に足した命令を消しません。
 丸ごと送るときは、読んだ列の `version` を付けると、その後に列が変わっていれば 409 で断られます。
+MCP の `summary` は、答えが大きい国では列の頭の 30 件だけを入れ、残りの数を `orders.pending_more` に書きます。
+その国で `set_orders` を使う前には、`report`（`page=orders`）で列の全部を読んでください（頭だけを送ると、残りは消えます）。
 最新の道具名と引数は `tools/list` を参照してください。
 
 ## よく使う命令
