@@ -803,9 +803,11 @@ def freight_island(game):
     return island, far, plant, near, goods
 
 
-def test_freight_depends_on_distance_to_trading_partners(game):
-    """運賃の率は取引の相手までの道のり（1 あたり1%）の半分。拠点から遠くても、近くに相手が
-    いれば安い。量の足りない分は、次に近い相手まで運ぶとして数える。"""
+def test_freight_depends_on_distance_to_trading_partners(game, monkeypatch):
+    """重さで数える運賃（freight.weight）が切の時の率は、取引の相手までの道のり（1 あたり1%）の
+    半分。拠点から遠くても、近くに相手がいれば安い。量の足りない分は、次に近い相手まで運ぶとして
+    数える（入の時は tests/core/test_land_freight.py）。"""
+    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", False)
     island, far, plant, near, goods = freight_island(game)
     rates, _ = freight.compute(island, game.defs, game.config)
     # 遠くの林業場の木材 10 は、2 マス先の建材工場（12 使う）がみな買える
