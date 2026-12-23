@@ -261,8 +261,9 @@ def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
     farm = next(f for f in island.facilities if f.kind == "farm" and f.owner == "private")
     ctx = context(game, world)
     prices = average_prices(island, game.config.get("firms.price_turns"))
-    now = variable_profit(game.defs, game.config, farm, prices, farm.economy["wage"], 0)
-    assert now != 0  # 0 なら、今の利益を足しても足さなくても同じに見える
+    wage = farm.economy.get("wage", island.economy.average_wage)
+    # 今の利益が 0 だと、足していても気付けない
+    assert variable_profit(game.defs, game.config, farm, prices, wage, 0) != 0
     seen = []
 
     def finance(self, island, ctx, amount, earnings, *args, **kwargs):
@@ -273,6 +274,59 @@ def test_the_bank_counts_the_profit_of_the_raised_farm_once(game, monkeypatch):
     spot = (farm.x, farm.y)
     EntryExit()._build(island, ctx, "farm", farm.recipe, spot, 10**7, prices, 0, grade=(1, 12_345))
     assert seen == [12_345]
+
+
+def test_grade_checks_look_at_the_return_after_tax_and_at_short_inputs(monkeypatch):
+    """段階を上げる工事の採算の確かめ（FM-92。firms.grade_checks）: 入（既定）なら、もうけ率は
+    法人税を引いた後で見て、上の段階の燃料が品切れ続きの島では上げない。切なら前と同じ。"""
+    from hakoniwa_core.modules.firms import EntryExit, average_prices
+    from tests.core.test_finance import context
+
+    game = load_game()
+    assert game.config.get("firms.grade_checks") is True
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", False)
+    game.config.raw["firms"]["recipe_turns"] = 1
+    world = generate_world(3, 3, game.config, game.defs)
+    for _ in range(12):
+        game.engine.run_turn(world)
+    island = world.islands[1]
+    farm = next(f for f in island.facilities if f.kind == "farm" and f.owner == "private")
+    farm.ext.pop(fac.GRADE, None)
+    farm.recipe = fac.regrade(game.defs, "farm", farm.recipe, 0)
+    farm.economy.pop("entered", None)
+    ctx = context(game, world)
+    prices = average_prices(island, game.config.get("firms.price_turns"))
+    step = fac.grade_steps(game.defs, "farm")[0]
+    upper = fac.regrade(game.defs, "farm", farm.recipe, 1)
+    look = (island, ctx, farm, upper, step, prices, 0)
+    before = EntryExit()._grade_return(*look)
+    island.policy.corporate_tax = 2_000  # 20%
+    assert EntryExit()._grade_return(*look) == before
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", True)
+    after = EntryExit()._grade_return(*look)
+    assert after[0] == pytest.approx(before[0] * 0.8) and after[1] == before[1]
+
+    # 民営の農場 1 つだけを見て、工事を決めたか（_build を呼んだか）を数える
+    tried = []
+    monkeypatch.setattr(EntryExit, "_grade_return", lambda *a, **k: (float("inf"), 0))
+    monkeypatch.setattr(EntryExit, "_build", lambda *a, **k: tried.append(1) or ("no_owners", {}))
+    monkeypatch.setattr(EntryExit, "_threshold", staticmethod(lambda *a: 0.1))
+    monkeypatch.setattr(
+        EntryExit, "_supplied", lambda *a: {fac.FUEL, "chemicals", *step["materials"]}
+    )
+    island.facilities = [farm]
+    fuel = game.defs.facilities["farm"]["recipes"][upper]["inputs"][fac.FUEL]
+    turns = game.config.get("firms.price_turns")
+    island.economy.finance["shortages"] = {fac.FUEL: [fuel] * turns}
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == []  # 燃料が品切れ続き
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", False)
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == [1]  # 切なら前と同じ（見ない）
+    monkeypatch.setitem(game.config.raw["firms"], "grade_checks", True)
+    island.economy.finance["shortages"] = {fac.FUEL: [0] * turns}
+    EntryExit()._raise_grades(island, ctx)
+    assert tried == [1, 1]
 
 
 def test_private_farm_stays_manual_when_wages_are_low(game):
@@ -312,6 +366,9 @@ def test_autoplan_mechanizes_state_farms_only_when_hands_are_short(game, world):
     from hakoniwa_core import autoplan
 
     island, farm = _state_farm(world)
+    # 段階のある施設は番号の順に上げるので、農場だけを残す（牧場などは W-208 の試験で見る）
+    graded = {k for k in game.defs.facilities if fac.grade_steps(game.defs, k)} - {"farm"}
+    island.facilities = [f for f in island.facilities if f.kind not in graded]
     _warehouse_for(game, island, 0)
     island.stats["labor"] = 1000
     island.stats["unemployment"] = 0.2  # 人が余っている

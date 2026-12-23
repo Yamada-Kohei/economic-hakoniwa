@@ -51,7 +51,8 @@
           "description": "地形ごとに、マスが集める水の量（山を 1 とする）"
         },
         "full": {"type": "number", "exclusiveMinimum": 0, "description": "全力で動くのに要る水の量（山のマス何個分か）"},
-        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"}
+        "min": {"type": "number", "minimum": 0, "maximum": 1, "description": "見込める出力（全力を 1 として）がこれに届かない場所には建てられない"},
+        "storage": {"type": "number", "minimum": 0, "description": "ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"}
       }
     },
     "near_capital": {"type": "integer", "minimum": 0, "description": "首都のマスからこのマス数以内にだけ建てられる"},
@@ -161,6 +162,8 @@
         "properties": {
           "name": {"type": "string", "pattern": "^[a-z][a-z0-9]*$", "description": "段階の名前（作り方の名前の後ろに付く）"},
           "requires_input": {"type": "string", "description": "前の段階の作り方のうち、この財を使うものだけを元にする（近代化は肥料のある作り方から）"},
+          "requires_setting": {"type": "string", "description": "game.yaml の設定の名前（例 firms.ranch_fishery_lumber_grades）。その設定が偽なら、この段階とその上の段階を定義に入れない（切り替え。定義を読み込むとき。W-208）"},
+          "when": {"enum": ["scarce", "hungry"], "description": "標準の計画がこの段階に上げるとき。scarce は島の人手が足りないとき、hungry は食料が足りず新しい農場の平地もないとき。書かなければ段階 1 は scarce、段階 2 からは hungry（W-208）"},
           "labor": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "一般の労働者の割合（手作業を 1 として）"},
           "output": {"type": "number", "exclusiveMinimum": 0, "description": "元の作り方に対する産出の倍率"},
           "inputs": {"$ref": "#/$defs/amounts", "description": "元の作り方の投入に足す、毎ターンの投入（燃料）"},
@@ -182,7 +185,7 @@
           }
         }
       },
-      "description": "農場の段階（W-190。FM-50）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
+      "description": "農場の段階（W-190。FM-50）。牧場・漁港・林業場も同じ形（W-208。FM-86、切り替え）。書くと、手作業の作り方の上に段階ごとの作り方（<元の作り方>_<段階の名前>）を定義の読み込みで足す。段階は順番に上がり、工事が済むとその段階の作り方が使える"
     },
     "recipes": {
       "type": "object",
