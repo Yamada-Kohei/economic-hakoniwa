@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^e35f-(?P<arm>off|on)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "recovery",
+   "label": "鉄くずの回収の割合（121 ターン目から、市場経済・混合経済の島。32 組の入の腕の合計）が 0.5 以上"
+  },
+  {
+   "id": "collapse",
+   "label": "崩れの数の合計（32 組）が、入で切 +42 の内"
+  },
+  {
+   "id": "late_stockout",
+   "label": "401 ターン目から後に始まった「品切れ」の島の数（plan・open の 12 組の合計）が、入で切 +24 の内"
+  },
+  {
+   "id": "growth",
+   "label": "32 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも入で切の 98% 以上"
+  },
+  {
+   "id": "cpi",
+   "label": "最後のターンの物価指数（島の平均）の、入÷切 の中央値（32 組）が 1.05 以下"
+  }
+ ]
+}

@@ -1,0 +1,1360 @@
+{
+ "name": "e35-fresh-1223",
+ "commit": "e3a968bdcd13600da2b89f9a04f583746ae732e5",
+ "pool": "any",
+ "files": [
+  "fresh_probe.py",
+  "freight_probe.py",
+  "wave_probe.py"
+ ],
+ "patches": [
+  "e35-fresh.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35f-on-full-plan-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s5"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s5.json",
+    "e35f-on-full-plan-s5.lf1c.json",
+    "e35f-on-full-plan-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s5"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s5.json",
+    "e35f-off-full-plan-s5.lf1c.json",
+    "e35f-off-full-plan-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s6"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s6.json",
+    "e35f-on-full-plan-s6.lf1c.json",
+    "e35f-on-full-plan-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s6"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s6.json",
+    "e35f-off-full-plan-s6.lf1c.json",
+    "e35f-off-full-plan-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s7",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s7"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s7.json",
+    "e35f-on-full-plan-s7.lf1c.json",
+    "e35f-on-full-plan-s7.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s7"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s7.json",
+    "e35f-off-full-plan-s7.lf1c.json",
+    "e35f-off-full-plan-s7.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s8",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s8"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s8.json",
+    "e35f-on-full-plan-s8.lf1c.json",
+    "e35f-on-full-plan-s8.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s8"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s8.json",
+    "e35f-off-full-plan-s8.lf1c.json",
+    "e35f-off-full-plan-s8.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s9",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s9"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s9.json",
+    "e35f-on-full-plan-s9.lf1c.json",
+    "e35f-on-full-plan-s9.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s9",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s9"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s9.json",
+    "e35f-off-full-plan-s9.lf1c.json",
+    "e35f-off-full-plan-s9.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s10",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s10"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s10.json",
+    "e35f-on-full-plan-s10.lf1c.json",
+    "e35f-on-full-plan-s10.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s10",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s10"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s10.json",
+    "e35f-off-full-plan-s10.lf1c.json",
+    "e35f-off-full-plan-s10.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s11",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s11"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s11.json",
+    "e35f-on-full-plan-s11.lf1c.json",
+    "e35f-on-full-plan-s11.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s11"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s11.json",
+    "e35f-off-full-plan-s11.lf1c.json",
+    "e35f-off-full-plan-s11.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-plan-s12",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-plan-s12"
+   ],
+   "summary": [
+    "e35f-on-full-plan-s12.json",
+    "e35f-on-full-plan-s12.lf1c.json",
+    "e35f-on-full-plan-s12.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-plan-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-plan-s12"
+   ],
+   "summary": [
+    "e35f-off-full-plan-s12.json",
+    "e35f-off-full-plan-s12.lf1c.json",
+    "e35f-off-full-plan-s12.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-open-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-open-s3"
+   ],
+   "summary": [
+    "e35f-on-full-open-s3.json",
+    "e35f-on-full-open-s3.lf1c.json",
+    "e35f-on-full-open-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-open-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-open-s3"
+   ],
+   "summary": [
+    "e35f-off-full-open-s3.json",
+    "e35f-off-full-open-s3.lf1c.json",
+    "e35f-off-full-open-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-open-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-open-s4"
+   ],
+   "summary": [
+    "e35f-on-full-open-s4.json",
+    "e35f-on-full-open-s4.lf1c.json",
+    "e35f-on-full-open-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-open-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-open-s4"
+   ],
+   "summary": [
+    "e35f-off-full-open-s4.json",
+    "e35f-off-full-open-s4.lf1c.json",
+    "e35f-off-full-open-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-open-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-open-s5"
+   ],
+   "summary": [
+    "e35f-on-full-open-s5.json",
+    "e35f-on-full-open-s5.lf1c.json",
+    "e35f-on-full-open-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-open-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-open-s5"
+   ],
+   "summary": [
+    "e35f-off-full-open-s5.json",
+    "e35f-off-full-open-s5.lf1c.json",
+    "e35f-off-full-open-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-open-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-open-s6"
+   ],
+   "summary": [
+    "e35f-on-full-open-s6.json",
+    "e35f-on-full-open-s6.lf1c.json",
+    "e35f-on-full-open-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-open-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-open-s6"
+   ],
+   "summary": [
+    "e35f-off-full-open-s6.json",
+    "e35f-off-full-open-s6.lf1c.json",
+    "e35f-off-full-open-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-independent-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-independent-s3"
+   ],
+   "summary": [
+    "e35f-on-full-independent-s3.json",
+    "e35f-on-full-independent-s3.lf1c.json",
+    "e35f-on-full-independent-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-independent-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-independent-s3"
+   ],
+   "summary": [
+    "e35f-off-full-independent-s3.json",
+    "e35f-off-full-independent-s3.lf1c.json",
+    "e35f-off-full-independent-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-independent-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-independent-s4"
+   ],
+   "summary": [
+    "e35f-on-full-independent-s4.json",
+    "e35f-on-full-independent-s4.lf1c.json",
+    "e35f-on-full-independent-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-independent-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-independent-s4"
+   ],
+   "summary": [
+    "e35f-off-full-independent-s4.json",
+    "e35f-off-full-independent-s4.lf1c.json",
+    "e35f-off-full-independent-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-independent-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-independent-s5"
+   ],
+   "summary": [
+    "e35f-on-full-independent-s5.json",
+    "e35f-on-full-independent-s5.lf1c.json",
+    "e35f-on-full-independent-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-independent-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-independent-s5"
+   ],
+   "summary": [
+    "e35f-off-full-independent-s5.json",
+    "e35f-off-full-independent-s5.lf1c.json",
+    "e35f-off-full-independent-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-independent-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-independent-s6"
+   ],
+   "summary": [
+    "e35f-on-full-independent-s6.json",
+    "e35f-on-full-independent-s6.lf1c.json",
+    "e35f-on-full-independent-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-independent-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-independent-s6"
+   ],
+   "summary": [
+    "e35f-off-full-independent-s6.json",
+    "e35f-off-full-independent-s6.lf1c.json",
+    "e35f-off-full-independent-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-none-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-none-s3"
+   ],
+   "summary": [
+    "e35f-on-full-none-s3.json",
+    "e35f-on-full-none-s3.lf1c.json",
+    "e35f-on-full-none-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-none-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-none-s3"
+   ],
+   "summary": [
+    "e35f-off-full-none-s3.json",
+    "e35f-off-full-none-s3.lf1c.json",
+    "e35f-off-full-none-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-none-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-none-s4"
+   ],
+   "summary": [
+    "e35f-on-full-none-s4.json",
+    "e35f-on-full-none-s4.lf1c.json",
+    "e35f-on-full-none-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-none-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-none-s4"
+   ],
+   "summary": [
+    "e35f-off-full-none-s4.json",
+    "e35f-off-full-none-s4.lf1c.json",
+    "e35f-off-full-none-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-none-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-none-s5"
+   ],
+   "summary": [
+    "e35f-on-full-none-s5.json",
+    "e35f-on-full-none-s5.lf1c.json",
+    "e35f-on-full-none-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-none-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-none-s5"
+   ],
+   "summary": [
+    "e35f-off-full-none-s5.json",
+    "e35f-off-full-none-s5.lf1c.json",
+    "e35f-off-full-none-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-none-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-none-s6"
+   ],
+   "summary": [
+    "e35f-on-full-none-s6.json",
+    "e35f-on-full-none-s6.lf1c.json",
+    "e35f-on-full-none-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-none-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-none-s6"
+   ],
+   "summary": [
+    "e35f-off-full-none-s6.json",
+    "e35f-off-full-none-s6.lf1c.json",
+    "e35f-off-full-none-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s13",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s13"
+   ],
+   "summary": [
+    "e35f-on-full-small-s13.json",
+    "e35f-on-full-small-s13.lf1c.json",
+    "e35f-on-full-small-s13.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s13"
+   ],
+   "summary": [
+    "e35f-off-full-small-s13.json",
+    "e35f-off-full-small-s13.lf1c.json",
+    "e35f-off-full-small-s13.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s14",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s14"
+   ],
+   "summary": [
+    "e35f-on-full-small-s14.json",
+    "e35f-on-full-small-s14.lf1c.json",
+    "e35f-on-full-small-s14.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s14"
+   ],
+   "summary": [
+    "e35f-off-full-small-s14.json",
+    "e35f-off-full-small-s14.lf1c.json",
+    "e35f-off-full-small-s14.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s15",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s15"
+   ],
+   "summary": [
+    "e35f-on-full-small-s15.json",
+    "e35f-on-full-small-s15.lf1c.json",
+    "e35f-on-full-small-s15.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s15"
+   ],
+   "summary": [
+    "e35f-off-full-small-s15.json",
+    "e35f-off-full-small-s15.lf1c.json",
+    "e35f-off-full-small-s15.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s16",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s16"
+   ],
+   "summary": [
+    "e35f-on-full-small-s16.json",
+    "e35f-on-full-small-s16.lf1c.json",
+    "e35f-on-full-small-s16.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s16"
+   ],
+   "summary": [
+    "e35f-off-full-small-s16.json",
+    "e35f-off-full-small-s16.lf1c.json",
+    "e35f-off-full-small-s16.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s17",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s17"
+   ],
+   "summary": [
+    "e35f-on-full-small-s17.json",
+    "e35f-on-full-small-s17.lf1c.json",
+    "e35f-on-full-small-s17.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s17"
+   ],
+   "summary": [
+    "e35f-off-full-small-s17.json",
+    "e35f-off-full-small-s17.lf1c.json",
+    "e35f-off-full-small-s17.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s18",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s18"
+   ],
+   "summary": [
+    "e35f-on-full-small-s18.json",
+    "e35f-on-full-small-s18.lf1c.json",
+    "e35f-on-full-small-s18.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s18"
+   ],
+   "summary": [
+    "e35f-off-full-small-s18.json",
+    "e35f-off-full-small-s18.lf1c.json",
+    "e35f-off-full-small-s18.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s19",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "19",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s19"
+   ],
+   "summary": [
+    "e35f-on-full-small-s19.json",
+    "e35f-on-full-small-s19.lf1c.json",
+    "e35f-on-full-small-s19.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "19",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s19"
+   ],
+   "summary": [
+    "e35f-off-full-small-s19.json",
+    "e35f-off-full-small-s19.lf1c.json",
+    "e35f-off-full-small-s19.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-small-s20",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "20",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-on-full-small-s20"
+   ],
+   "summary": [
+    "e35f-on-full-small-s20.json",
+    "e35f-on-full-small-s20.lf1c.json",
+    "e35f-on-full-small-s20.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-small-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "20",
+    "--turns",
+    "500",
+    "--name",
+    "e35f-off-full-small-s20"
+   ],
+   "summary": [
+    "e35f-off-full-small-s20.json",
+    "e35f-off-full-small-s20.lf1c.json",
+    "e35f-off-full-small-s20.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-war-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-war-s3"
+   ],
+   "summary": [
+    "e35f-on-full-war-s3.json",
+    "e35f-on-full-war-s3.lf1c.json",
+    "e35f-on-full-war-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-war-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-war-s3"
+   ],
+   "summary": [
+    "e35f-off-full-war-s3.json",
+    "e35f-off-full-war-s3.lf1c.json",
+    "e35f-off-full-war-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-war-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-war-s4"
+   ],
+   "summary": [
+    "e35f-on-full-war-s4.json",
+    "e35f-on-full-war-s4.lf1c.json",
+    "e35f-on-full-war-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-war-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-war-s4"
+   ],
+   "summary": [
+    "e35f-off-full-war-s4.json",
+    "e35f-off-full-war-s4.lf1c.json",
+    "e35f-off-full-war-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-war-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-war-s5"
+   ],
+   "summary": [
+    "e35f-on-full-war-s5.json",
+    "e35f-on-full-war-s5.lf1c.json",
+    "e35f-on-full-war-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-war-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-war-s5"
+   ],
+   "summary": [
+    "e35f-off-full-war-s5.json",
+    "e35f-off-full-war-s5.lf1c.json",
+    "e35f-off-full-war-s5.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-on-full-war-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-on-full-war-s6"
+   ],
+   "summary": [
+    "e35f-on-full-war-s6.json",
+    "e35f-on-full-war-s6.lf1c.json",
+    "e35f-on-full-war-s6.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35f-off-full-war-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "e35f-off-full-war-s6"
+   ],
+   "summary": [
+    "e35f-off-full-war-s6.json",
+    "e35f-off-full-war-s6.lf1c.json",
+    "e35f-off-full-war-s6.wave.json"
+   ],
+   "large": []
+  }
+ ]
+}
