@@ -41,7 +41,7 @@ from hakoniwa_core.modules.bonds import CUT, UNDERWRITE
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
 from hakoniwa_core.modules.population import dwelling_status, work_step_materials
 from hakoniwa_core.naming import facility_name
-from hakoniwa_core.orders import MAX_NUMBER, check_order
+from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import (
     ACCOUNTING_SELF,
     ACCOUNTING_TREASURY,
@@ -53,7 +53,7 @@ from hakoniwa_core.state import (
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade import currency_labels
-from hakoniwa_core.units import BASIS, from_milli, money_of, quantity_text
+from hakoniwa_core.units import BASIS, MAX_NUMBER, from_milli, money_of, quantity_text
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
 from server.letters.services import LETTER_LOG
