@@ -17,7 +17,8 @@
   （今ある施設の全力の産出 − 今ある施設の全力の使う量か直近の買いたい量の平均の大きい方）がなく、そ
   の原料を作る施設も島にこれ以上建てられない（鉱山の数の上限など）ときも建たない。
 - 同じ財を作る民営工場が建設中か、動き出して firms.price_turns ターンたっていなければ、その財では参
-  入しない（新しい工場が売り出した後の値段と品切れを見てから決める）。
+  入しない（新しい工場が売り出した後の値段と品切れを見てから決める）。小売りを売る店（FM-69）と
+  回収業者（FM-88）は待たず、工事中と開いて間もない分を合図から引いて見る（_shop_fill・_yard_fill）。
 - 場所: 地形の合う空いた工業団地のマスのうち、通勤圏の失業者が要る人数の半分以上いて、運賃の率が最も
   低いマス。
 - 資金: 建設費（今の資材の値段と平均賃金。設備投資補助を引く）の1割増しと、動き出すときの支払い（全
@@ -78,7 +79,7 @@ from hakoniwa_core import infra, ledger, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_variant
+from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import (
     OWNERS,
     SEIZED,
@@ -639,7 +640,9 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             if small_on:
                 # 小さく建てる（FM-85）: _try_enter と同じ大きさと、その大きさの売れる見込みの割合
                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
-                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+                fill = EntryExit._plant_fill(
+                    island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
+                )
                 fill, portion = EntryExit._small_fill(
                     defs,
                     config,
@@ -652,6 +655,7 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
                     prices,
                     cost,
                     on_sale,
+                    (island, ctx) if fdef.get("urban_mine") else None,
                 )
                 if fill <= 0:
                     continue
@@ -674,7 +678,9 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             if not small_on:
                 # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
                 cost = unit_cost(defs, config, kind, recipe, prices, wage)
-                fill = EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings)
+                fill = EntryExit._plant_fill(
+                    island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
+                )
                 if fill <= 0:
                     continue
             low = max(1, prices.get(good, 1))
@@ -979,7 +985,9 @@ class EntryExit(IslandStage):
         room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
         finance = island.economy.finance
         demand = finance.get("demand", {})
-        now = fac.recipe_of(defs, f)["inputs"]
+        # 今の原料は、鉄くずを混ぜない作り方で見る（製鉄所。混ぜて減った分の鉄鉱石を、替える先の
+        # 作り方で新しく要る分と取り違えない。FM-88）
+        now = fac.recipe_of(defs, fac.unmixed(defs, f))["inputs"]
         # 建て増した施設は、替えた後も規模の分だけ使い、作る（段6 A3。小さく建てた施設はその
         # 大きさの分。FM-85）
         size = fac.units(f)
@@ -1404,8 +1412,8 @@ class EntryExit(IslandStage):
                         island, ctx, recipe, shortages, demand, capacity, prices, cost
                     )
                 else:
-                    fill = self._fill(
-                        recipe, shortages, demand, capacity, signals, cost, settings, spare
+                    fill = self._plant_fill(
+                        island, ctx, kind, recipe, shortages, demand, capacity, signals, cost, spare
                     )
                     if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
                         fill, portion = self._small_fill(
@@ -1420,6 +1428,7 @@ class EntryExit(IslandStage):
                             signals,
                             cost,
                             on_sale,
+                            (island, ctx) if fdef.get("urban_mine") else None,
                         )
                 if fill <= 0:
                     continue  # 参入の合図（品切れか高い値段）がない
@@ -1467,9 +1476,11 @@ class EntryExit(IslandStage):
                     # 新しい工場が採算に合うなら、原料の工場もいっしょに候補にする（組の参入を
                     # 品切れにも。2026-11-02）
                     if viable(kind, rname, recipe, fill):
-                        # 国営も含めて原料の工場が工事中の原料は待つ（coming）
+                        # 国営も含めて原料の工場が工事中の原料は待つ（coming）。くずは、開いて
+                        # 間もない業者がいる間も待つ（足りない量に、その業者の分がまだ入っていない）
+                        waiting = self._pipeline(island, ctx, yards=True) | coming
                         for mkind, mname, mfill in self._short_makers(
-                            island, ctx, used, fill, shortages, supplied, busy | coming
+                            island, ctx, used, fill, shortages, supplied, waiting
                         ):
                             mrecipe = defs.facilities[mkind]["recipes"][mname]
                             if self._inputs_capped(
@@ -1743,6 +1754,9 @@ class EntryExit(IslandStage):
             else:
                 fill = min(1.0, sum(history) / len(history) * fac.size_of(f) / fac.FULL)
             used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
+            fill = self._with_room(island, ctx, f.kind, used, fill)
+            if fill <= 0:
+                continue  # 回収業者: 今の業者でもうくずを集めきれる（FM-88）
             if self._inputs_short(used, shortages, settings) or self._inputs_capped(
                 island, ctx, used, capacity, uses, demand, expandable
             ):
@@ -2017,6 +2031,7 @@ class EntryExit(IslandStage):
         prices: dict[str, int],
         cost: float,
         on_sale: frozenset[str] | set[str] = frozenset(),
+        yard: tuple[IslandState, StageContext] | None = None,
     ) -> tuple[float, int]:
         """小さく建てる（FM-85）ときの売れる見込みの割合と大きさ（全力の 1 つ分の 1000 分の 1）。
         全力の工場の売れる見込みの割合 fill が品切れの合図の敷居（firms.entry_gap）に届かず、島に
@@ -2041,7 +2056,9 @@ class EntryExit(IslandStage):
         設計書 05-firms の FM-85 の説明）。
 
         今ある施設の使い残しの力（FM-91）は渡さない。小さく建てるのは島に作る所がないときだけなので、
-        記録に残っているのは閉じた施設の分だけになる。"""
+        記録に残っているのは閉じた施設の分だけになる。
+
+        yard（島と段）を渡すと、回収業者の見方（_yard_fill。FM-88）で割合を出す。"""
         settings = config.get("firms")
         if fill >= settings["entry_gap"]:
             return fill, fac.FULL
@@ -2050,9 +2067,11 @@ class EntryExit(IslandStage):
         portion = small_part(defs, kind, recipe, shortages, wanted, capacity, small_unit(config))
         if portion is None:
             return fill, fac.FULL
-        small = EntryExit._fill(
-            fac.parted(recipe, portion), shortages, wanted, capacity, prices, cost, settings
-        )
+        parted = fac.parted(recipe, portion)
+        if yard is not None:
+            small = EntryExit._yard_fill(*yard, parted, shortages, wanted, prices, cost)
+        else:
+            small = EntryExit._fill(parted, shortages, wanted, capacity, prices, cost, settings)
         if small <= fill:
             return fill, fac.FULL
         return small, portion
@@ -2076,16 +2095,19 @@ class EntryExit(IslandStage):
         return total
 
     @staticmethod
-    def _shop_pending(island: IslandState, ctx: StageContext) -> list[tuple[int, int | None]]:
-        """小売りを売る店のうち、工事中と開いて firms.price_turns ターンたたない店の、全力の量
-        （1000 分の 1）と開いたターン（工事中は None）。国営も数える。"""
+    def _opening(
+        island: IslandState, ctx: StageContext, good: str, kinds: Callable[[Facility], bool]
+    ) -> list[tuple[int, int | None]]:
+        """kinds に当たる施設のうち、工事中と動き出して firms.price_turns ターンたたない施設の、
+        財 good の全力の量（1000 分の 1）と動き出したターン（工事中は None）。国営も数える。"""
         recent = ctx.turn - ctx.config.get("firms.price_turns")
-        good = retail.good_of(ctx.config)
         out: list[tuple[int, int | None]] = []
         for f in island.facilities:
-            if is_stopped(f) or not retail.sells_retail(ctx.defs, ctx.config, f):
+            if is_stopped(f) or not kinds(f):
                 continue
-            qty = fac.recipe_of(ctx.defs, f)["outputs"][good]
+            qty = fac.recipe_of(ctx.defs, f)["outputs"].get(good, 0)
+            if not qty:
+                continue
             if not f.built:
                 out.append((qty, None))
                 continue
@@ -2093,6 +2115,17 @@ class EntryExit(IslandStage):
             if opened > recent:
                 out.append((qty, opened))
         return out
+
+    @staticmethod
+    def _shop_pending(island: IslandState, ctx: StageContext) -> list[tuple[int, int | None]]:
+        """小売りを売る店のうち、工事中と開いて firms.price_turns ターンたたない店の、全力の量
+        （1000 分の 1）と開いたターン（工事中は None）。国営も数える。"""
+        return EntryExit._opening(
+            island,
+            ctx,
+            retail.good_of(ctx.config),
+            lambda f: retail.sells_retail(ctx.defs, ctx.config, f),
+        )
 
     @staticmethod
     def _shop_stalled(island: IslandState, ctx: StageContext) -> bool:
@@ -2103,6 +2136,44 @@ class EntryExit(IslandStage):
             and (f.ext.get("waiting") or f.ext.get("stalled_turns"))
             for f in island.facilities
         )
+
+    @staticmethod
+    def _queued_fill(
+        ctx: StageContext,
+        good: str,
+        qty: int,
+        pending: list[tuple[int, int | None]],
+        wanted: float,
+        running: int,
+        shortages: dict[str, list[int]],
+        prices: dict[str, int],
+        cost: int,
+    ) -> float:
+        """工事と開店を待たずに参入を見る施設（店 FM-69・回収業者 FM-88）が、財 good を全力で qty
+        売れると見込む割合（0 なら参入の合図がない）。合図から、工事中と動き出して間もない施設
+        （pending）の分を引く。
+
+        値段が原価の firms.cost_ratio 倍を超えていれば、（買いたい量 wanted − 動いている施設の全力
+        running − 工事中の施設の全力）÷ 新しい施設の全力。足りない量が合図なら、ターンごとの足りない
+        量から、工事中の施設と、そのターンにはまだ動き出していなかった施設の全力を引いた残りが、
+        firms.shortage_turns ターン以上 新しい施設の全力の firms.entry_gap 倍を超えたとき、その平均
+        ÷ 新しい施設の全力（動き出した後のターンの足りない量には、その施設の売った分がもう入って
+        いるので引かない）。どちらも 1 まで。"""
+        settings = ctx.config.get("firms")
+        building = sum(q for q, opened in pending if opened is None)
+        best = 0.0
+        if prices.get(good, 0) > settings["cost_ratio"] * cost and wanted:
+            best = max(best, min(1.0, (wanted - running - building) / qty))
+        raw = shortages.get(good, [])
+        history = []
+        for k, short in enumerate(raw):
+            turn = ctx.turn - (len(raw) - 1 - k)  # 足りない量を記録したターン（最後が今のターン）
+            coming = sum(q for q, opened in pending if opened is None or opened >= turn)
+            history.append(max(0, short - coming))
+        gap = settings["entry_gap"] * qty
+        if history and sum(1 for q in history if q >= gap) >= settings["shortage_turns"]:
+            best = max(best, min(1.0, sum(history) / len(history) / qty))
+        return best
 
     @staticmethod
     def _shop_fill(
@@ -2116,46 +2187,114 @@ class EntryExit(IslandStage):
         cost: int,
     ) -> float:
         """新しい店が売れると見込む割合（FM-69。0 なら参入の合図がない）。同じ財の店の工事や開店を
-        待たず、合図から工事中と開いて間もない店の分を引く。
-
-        値段が原価の firms.cost_ratio 倍を超えていれば、（直近の買いたい量の平均 − 動いている店の
-        全力 − 工事中の店の全力）÷ 新しい店の全力。足りない量（屋台と小さな店から買った量）が
-        合図なら、ターンごとの足りない量から、工事中の店と、そのターンにはまだ開いていなかった店の
-        全力を引いた残りが、firms.shortage_turns ターン以上 新しい店の全力の firms.entry_gap 倍を
-        超えたとき、その平均 ÷ 新しい店の全力（開いた後のターンの足りない量には、その店の売った分が
-        もう入っているので引かない）。どちらも 1 まで。合図は小売りの財だけで見る。"""
-        settings = ctx.config.get("firms")
+        待たず、合図から工事中と開いて間もない店の分を引く（_queued_fill。買いたい量は直近の平均、
+        足りない量は屋台と小さな店から買った量）。合図は小売りの財だけで見る。"""
         good = retail.good_of(ctx.config)
-        qty = recipe["outputs"][good]
         if EntryExit._shop_stalled(island, ctx):
             return 0.0  # 資材が入らず止まった店の工事があれば、次の店は着工しない
-        pending = EntryExit._shop_pending(island, ctx)
-        building = sum(q for q, opened in pending if opened is None)
-        best = 0.0
         wanted = demand.get(good, [])
-        if prices.get(good, 0) > settings["cost_ratio"] * cost and wanted:
-            share = (sum(wanted) / len(wanted) - capacity.get(good, 0) - building) / qty
-            best = max(best, min(1.0, share))
-        raw = shortages.get(good, [])
-        history = []
-        for k, short in enumerate(raw):
-            turn = ctx.turn - (len(raw) - 1 - k)  # 足りない量を記録したターン（最後が今のターン）
-            coming = sum(q for q, opened in pending if opened is None or opened >= turn)
-            history.append(max(0, short - coming))
-        gap = settings["entry_gap"] * qty
-        if history and sum(1 for q in history if q >= gap) >= settings["shortage_turns"]:
-            best = max(best, min(1.0, sum(history) / len(history) / qty))
+        return EntryExit._queued_fill(
+            ctx,
+            good,
+            recipe["outputs"][good],
+            EntryExit._shop_pending(island, ctx),
+            sum(wanted) / len(wanted) if wanted else 0,
+            capacity.get(good, 0),
+            shortages,
+            prices,
+            cost,
+        )
+
+    @staticmethod
+    def _yard_fill(
+        island: IslandState,
+        ctx: StageContext,
+        recipe: Mapping[str, Any],
+        shortages: dict[str, list[int]],
+        demand: dict[str, list[int]],
+        prices: dict[str, int],
+        cost: float,
+    ) -> float:
+        """新しい回収業者が売れると見込む割合（FM-88。0 なら参入の合図がない）。店（FM-69）と同じく
+        前の業者の工事や開店を待たず、合図から動いている業者と工事中・開いて間もない業者の分を引く
+        （_queued_fill）。業者は電炉 1 つの使う量の 4 分の 1 ほどと小さく、1 つ建つごとに待つと 9
+        ターンに 1 つしか増えない（くずがあり電炉が空いていても、集める力が何十ターンも足りない）。
+        今の業者の全力を引いてあるので、使い残しの力（FM-91）は見ない。
+
+        買いたい量は、直近の平均と、くずが足りれば使い手が使う量（recycling.needed）の大きいほう。
+        くずの足りない電炉は、動けた割合に market.target_step を足した分までしか注文しないので
+        （operating_target）、買いたい量の記録には、足りない分がほとんど出ない。
+
+        集められるくずも同じ引き方で見る: 続けて集められる量から、今の業者の全力と工事中の業者の
+        全力を引いた残りまでしか集められないと見込む（recycling.room_for。ネオンの見直し #9778）。
+
+        資材を待って止まった業者の工事があっても、次の業者を止めない（店は止める）。工事中の業者の
+        全力を合図から引くので、足りない分より多くは着工しない。"""
+        best = 0.0
+        for good, qty in recipe["outputs"].items():
+            history = demand.get(good, [])
+            wanted = max(
+                sum(history) / len(history) if history else 0,
+                recycling.needed(island, ctx.defs, good),
+            )
+            pending = EntryExit._opening(
+                island, ctx, good, lambda f: recycling.is_yard(ctx.defs, f)
+            )
+            running = recycling.capacity(island, ctx.defs, good, worn=True)
+            fill = EntryExit._queued_fill(
+                ctx, good, qty, pending, wanted, running, shortages, prices, cost
+            )
+            best = max(
+                best, min(fill, recycling.room_for(island, ctx.defs, ctx.config, {good: qty}))
+            )
         return best
 
     @staticmethod
-    def _pipeline(island: IslandState, ctx: StageContext) -> set[str]:
+    def _with_room(
+        island: IslandState, ctx: StageContext, kind: str, recipe: Mapping[str, Any], fill: float
+    ) -> float:
+        """参入の合図を通さずに足す施設 kind（売り逃しの建て増し・品切れの原料の作り手）の、売れると
+        見込む割合 fill。回収業者は、くずの残りで動ける割合（recycling.room_for。FM-88）まで。"""
+        if not ctx.defs.facilities[kind].get("urban_mine"):
+            return fill
+        return min(fill, recycling.room_for(island, ctx.defs, ctx.config, recipe["outputs"]))
+
+    @staticmethod
+    def _plant_fill(
+        island: IslandState,
+        ctx: StageContext,
+        kind: str,
+        recipe: dict[str, Any],
+        shortages: dict[str, list[int]],
+        demand: dict[str, list[int]],
+        capacity: dict[str, int],
+        prices: dict[str, int],
+        cost: int,
+        spare: dict[str, list[dict[str, int]]] | None = None,
+    ) -> float:
+        """店のほかの新しい施設 kind が売れると見込む割合: 回収業者は _yard_fill、ほかは _fill。"""
+        if ctx.defs.facilities[kind].get("urban_mine"):
+            return EntryExit._yard_fill(island, ctx, recipe, shortages, demand, prices, cost)
+        if is_recycled(recipe):
+            # くずを溶かす作り方（電炉と銅くずの精錬。FM-88）では、使い残しの力（FM-91）を見ない。
+            # くずから作るほうが鉱石から作るより安いので、鉱石の作り手に売れ残りがあっても、新しい
+            # 施設は売れる。建ちすぎは、続けて集められるくずの空き（recycling.entry_room）が止める
+            spare = None
+        settings = ctx.config.get("firms")
+        return EntryExit._fill(recipe, shortages, demand, capacity, prices, cost, settings, spare)
+
+    @staticmethod
+    def _pipeline(island: IslandState, ctx: StageContext, yards: bool = False) -> set[str]:
         """新しい民営工場が建てている途中か、動き出して firms.price_turns ターンたたない財
-        （その工場が売り出した後の値段と品切れを見てから、次の参入を決める）。小売りを売る店は
-        待たせない（工事中と開いて間もない店の分は _shop_fill が合図から引く。FM-69）。"""
+        （その工場が売り出した後の値段と品切れを見てから、次の参入を決める）。小売りを売る店と
+        回収業者は待たせない（工事中と開いて間もない分は _shop_fill・_yard_fill が合図から引く。
+        FM-69・FM-88）。yards が真なら回収業者の集めるくずも数える。"""
         recent = ctx.turn - ctx.config.get("firms.price_turns")
         goods: set[str] = set()
         for f in island.facilities:
             if retail.sells_retail(ctx.defs, ctx.config, f):
+                continue
+            if not yards and recycling.is_yard(ctx.defs, f):
                 continue
             if is_private_site(f) or f.economy.get("entered", -(10**9)) > recent:
                 goods |= set(ctx.defs.facilities[f.kind]["recipes"][f.recipe]["outputs"])
@@ -2218,7 +2357,10 @@ class EntryExit(IslandStage):
             history = shortages.get(good, [])
             gap = sum(history) / len(history) if history else 0.0
             need = gap + recipe["inputs"][good] * fill
-            found.append((mkind, mname, min(1.0, need / max(1, mrecipe["outputs"][good]))))
+            mfill = min(1.0, need / max(1, mrecipe["outputs"][good]))
+            mfill = self._with_room(island, ctx, mkind, mrecipe, mfill)
+            if mfill > 0:  # 回収業者は、今の業者でもうくずを集めきれるなら増やさない（FM-88）
+                found.append((mkind, mname, mfill))
         return found
 
     @staticmethod
@@ -3265,8 +3407,17 @@ class EntryExit(IslandStage):
                         island, ctx, recipe, shortages, demand, capacity, prices, cost
                     )
                 else:
-                    fill = self._fill(
-                        recipe, shortages, demand, capacity, signals, cost, settings, spare
+                    fill = self._plant_fill(
+                        island,
+                        ctx,
+                        f.kind,
+                        recipe,
+                        shortages,
+                        demand,
+                        capacity,
+                        signals,
+                        cost,
+                        spare,
                     )
                 if fill <= 0:
                     continue  # 参入の合図（品切れか高い値段）がない

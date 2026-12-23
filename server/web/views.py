@@ -17,6 +17,7 @@ from hakoniwa_core.economy import producer_services
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
+from hakoniwa_core.units import from_milli
 from server.accounts import keys
 from server.country import png as flag_png
 from server.country import services as country_services
@@ -140,9 +141,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "climate": _climate_name(island),
         # 建設の欄で、この島で使えない施設や生産方式を見分けるため
         "resource_ids": island.resources or [],
-        "producible": sorted(
-            fac.producible_goods(defs, island.resources or [], (island.ext or {}).get("climate"))
-        ),
+        "producible": display.producible(island.resources or [], (island.ext or {}).get("climate")),
         "climate_unusable": fac.climate_unusable_recipes(defs, (island.ext or {}).get("climate")),
         # 探鉱（MI-68）: 見出しのようすと、建設の欄の探鉱の命令（国の要約の island.exploration）
         "exploration": overview.exploration_brief(island),
@@ -1024,6 +1023,27 @@ def _stocks_help(config) -> dict | None:
     }
 
 
+def _recycling_help(defs, config) -> dict | None:
+    """手引きの「鉄くずと都市鉱山」に出す数（設計書 5 の FM-88）。
+
+    切の世界は None で、節を出さない。
+    """
+    if not config.get("recycling.enabled"):
+        return None
+
+    def percent(value: float) -> str:
+        return f"{value * 100:g}"
+
+    charge = fac.charge_of(defs, "steel_mill")  # 製鉄所の混ぜる鉄くず（切なら None）
+    return {
+        "mill_share": percent(from_milli(charge["share"])) if charge else "",
+        "reach": percent(config.get("recycling.reach")),
+        "loss": percent(config.get("recycling.loss")),
+        "entry_share": percent(config.get("recycling.entry_share")),
+        "flow_turns": config.get("recycling.flow_turns"),
+    }
+
+
 def _upkeep_help(config) -> dict | None:
     """手引きの「設備の保守（企業向けサービス）」に出す数（設計書 17。切の世界は None で、節を
     出さない）。"""
@@ -1093,6 +1113,8 @@ def _help_context() -> dict:
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
+        # 鉄くずと都市鉱山（FM-88。入の世界だけ節を出す）
+        "recycling_help": _recycling_help(defs, game.config),
         # 企業向けサービス（設計書 17。入の世界だけ節を出す）
         "upkeep_help": _upkeep_help(game.config),
         # 国債の債務不履行の罰
