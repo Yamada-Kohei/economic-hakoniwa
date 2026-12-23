@@ -624,11 +624,11 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
         r._blocs()
         spent = need + left - fxmoney.holding(world.islands[2], ledger.GOV, 1)
         used = {"port": r.islands[3].port_used - loaded, "fx": spent}
-        bought = {
-            s["good"]: sum(money_of(price, qty) for price, qty in s["batches"])
-            for s in world_state(world)["shipments"]
-            if (s["kind"], s["to"], s["loaded"]) == ("bloc", 2, r.turn)
-        }
+        bought = {}
+        for s in world_state(world)["shipments"]:
+            if (s["kind"], s["to"], s["loaded"]) == ("bloc", 2, r.turn):
+                cost = money_of(s["price"], sum(qty for _, qty in s["batches"]))
+                bought[s["good"]] = bought.get(s["good"], 0) + cost
         r.carriage.finish()
         return used, bought, c
 
@@ -636,7 +636,8 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     # あると何も買わない。圏へ売る荷があると、代金が同じ国庫に入って、使った額が見えない）
     _, bought, _ = bloc_market(False, 10**9)
     good = max(bought, key=bought.get)
-    left = 5_000
+    # 外貨の残りは、その財をいるだけ買うと使う額の半分
+    left = bloc_market(False, 10**9, good)[0]["fx"] // 2
     free, _, _ = bloc_market(False, left, good)
     kept, _, c = bloc_market(True, left, good)
     # 売り手の港は 1 ターンに 100 トンまで（圏の荷の重さは、財ごとに 0.001 トンまで切り上がる）
