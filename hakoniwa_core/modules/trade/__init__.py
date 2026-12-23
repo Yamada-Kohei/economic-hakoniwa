@@ -2120,8 +2120,9 @@ class _Round:
         outside = self._far_buyers()
         for bloc in list(blocs.blocs(self.world)):
             members = [m for m in bloc["members"] if m in self.islands]
-            # 圏の外から買う島（W-324）も買い注文を出す（売りは加盟国だけ）
-            members += outside.get(bloc["id"], [])
+            # 圏の外から買う島（W-324）も買い注文を出す（売りは加盟国だけ）。このターンに入った島は
+            # 加盟国の分だけにする（両方に数えると、同じ注文を 2 回出す。W-388）
+            members += [m for m in outside.get(bloc["id"], []) if m not in bloc["members"]]
             self.fx_queue = self._plan_fx_queue(bloc, members)
             for good in tradable_goods(self.defs):
                 key = (bloc["id"], good)
@@ -2413,6 +2414,7 @@ class _Round:
         sells: list[Order] = []
         bids: list[_Bid] = []
         asks: list[_Bid] = []
+        inside = set(bloc["members"])  # 売るのは加盟国だけ（圏の外から買う島 W-324 は売らない）
         for m in members:
             island = self.world.islands[m]
             e = fxrates.rate(island, currency)
@@ -2430,7 +2432,11 @@ class _Round:
                     continue
                 entity = entity_of(self.config, f)
                 left = budgets.setdefault(f.id + m * 10**6, traders.capacity(self.config, f))
-                if item.get("dir") == traders.EXPORT and item.get("bx") == bloc["id"]:
+                if (
+                    m in inside
+                    and item.get("dir") == traders.EXPORT
+                    and item.get("bx") == bloc["id"]
+                ):
                     item.pop("why", None)
                     item.pop(MARKET_WHY, None)
                     qty = min(stock.total(f.stock, good), self._port_room(island, good))
@@ -2461,7 +2467,8 @@ class _Round:
                     self.islands[m].port_used += weight(self.defs, good, qty)  # 積む分を取っておく
                     continue
                 if (
-                    item.get("dir") == traders.IMPORT
+                    m in inside
+                    and item.get("dir") == traders.IMPORT
                     and item.get(traders.REEXPORT_BLOC) == bloc["id"]
                 ):
                     order = self._reexport_order(island, f, item, good, bloc, left)
@@ -3343,20 +3350,23 @@ class _Round:
 
     def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
         """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが
-        なかった財の売りがあった圏の様子を、その財に絞って書く（次のターンの商社が読む）。圏の
-        外の荷に圏内の関税をなくす決まりは効かないので no_tariff は書かない。圏に入っていない島・
-        trade.far_import が切のときは書かない（前の分は消す）。"""
+        なかった財の売りがあった圏の様子を、その財に絞って書く（次のターンの商社が読む）。どの
+        加盟国とも禁輸で買えない圏の売りは、売りに数えない（FX-107 が入のとき。traders.prospects と
+        同じ。W-388）。圏の外の荷に圏内の関税をなくす決まりは効かないので no_tariff は書かない。圏に
+        入っていない島・trade.far_import が切のときは書かない（前の分は消す）。"""
         state = island_state(island)
         state.pop(traders.FAR, None)
         mine = blocs.member_of(self.world, island.id)
         if not self.config.get("trade.far_import") or not mine:
             return
+        skip_shut = self.config.get("trade.fresh_bloc_choice")
+        seen = traders.views(island)
         home = {
             good
             for b in mine
             if len(b["members"]) >= 2
             for good, q in b.get("supply", {}).items()
-            if q > 0
+            if q > 0 and not (skip_shut and traders.shut_out(seen[str(b["id"])], good))
         }
         out: dict[str, dict[str, Any]] = {}
         for b in blocs.blocs(self.world):

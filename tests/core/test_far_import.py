@@ -286,3 +286,126 @@ def test_embargo_stops_far_imports(game, traded):  # noqa: F811
         counts[name] = len(_far_shipments(w))
     assert counts["control"] > 0
     assert counts["blocked"] == 0
+
+
+# --- 圏の外の島は、その圏で買うだけで売らない（W-388） -----------------------------------------
+
+
+@pytest.fixture
+def outside(game, split_runs, monkeypatch):  # noqa: F811
+    """圏の外から買っている市場経済の島の商社（世界, 島, 商社, 財, 荷の記録, 買っている圏）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "far_import", True)
+    world = copy.deepcopy(split_runs[True][0])
+    for island in world.islands.values():
+        for f in traders_of(island, game.config, world.turn):
+            for good, item in sorted(traders.goods_of(f).items()):
+                if (
+                    not traders.is_planned(island)
+                    and item.get("dir") == traders.IMPORT
+                    and item["m"]
+                    and traders.is_far(island, item.get("bm"))
+                ):
+                    return world, island, f, good, item, blocs.find(world, item["bm"])
+    raise AssertionError("圏の外から買う商社がない")
+
+
+def test_unsold_outside_cargo_is_reexported_to_a_member_bloc(game, outside):  # noqa: F811
+    """圏の外から買った荷が、持ちすぎの値下げの止まりの値でも売れないとき（FX-64）、輸出し直すのは
+    入っている圏（輸出の見込みの圏）。入っている圏に売り先がなければ、島で売り続ける。"""
+    _, island, f, good, item, _ = outside
+    [home] = map(int, traders.views(island))
+    stuck = 2 * game.config.get("trade.clearance_turns")
+    state = {"turns": stuck, "line": 1_000, "start": 900, "steps": 30, "stuck": stuck}
+
+    def stick(bx):
+        item.update({"bx": bx, traders.OUTLET: dict(state)})
+        sales = (5_000, 0, 4_000, 0)
+        traders.record_home_sales(island, game.defs, game.config, f, good, sales)
+        return item.get(traders.REEXPORT), item.get(traders.REEXPORT_BLOC)
+
+    assert stick(None) == (None, None)
+    assert traders.OUTLET in item
+    assert stick(home) == (4_000, home)
+
+
+def test_outside_buyers_never_sell_in_that_bloc(game, outside):  # noqa: F811
+    """圏の外から買う島は、その圏の板寄せに買いだけを出す。売る圏・輸出し直す圏の欄にその圏が残って
+    いても（抜けたときに止まっていた商社など）、売りは出さない。加盟国の同じ形の荷は売りに出る。"""
+    world, island, f, _, _, bloc = outside
+    member = next(
+        i
+        for m in bloc["members"]
+        if traders_of(i := world.islands[m], game.config, world.turn) and not traders.is_planned(i)
+    )
+    r = trade_stage._Round(world, _context(game, world))
+    goods = sorted(set(bloc["prices"]))[:2]
+    for i, g in ((island, f), (member, traders_of(member, game.config, world.turn)[0])):
+        traders.goods_of(g).clear()
+        for good, fields in zip(
+            goods,
+            (
+                {"dir": traders.EXPORT, "bx": bloc["id"]},
+                {
+                    "dir": traders.IMPORT,
+                    traders.REEXPORT: 1_000,
+                    traders.REEXPORT_BLOC: bloc["id"],
+                },
+            ),
+            strict=True,
+        ):
+            traders.stock.add(g.stock, good, 1_000, world.turn, game.defs.goods)
+            traders.entry(g, good).update(held=[1_000, 1_000], **fields)
+        r.islands[i.id].port_used = 0
+    sellers = [
+        ask.island
+        for good in goods
+        for ask in r._bloc_orders(bloc, [*bloc["members"], island.id], good, {}, {})[3]
+    ]
+    assert sellers.count(member.id) == 2
+    assert island.id not in sellers
+
+
+def test_joining_the_bloc_it_buys_from_orders_once(game, outside, monkeypatch):  # noqa: F811
+    """圏の外から買っていた圏に入ったターンも、商社は注文を 1 回だけ出す（加盟国と、圏の外から買う
+    島の両方には数えない）。"""
+    world, island, _, _, _, bloc = outside
+    blocs.admit(world, bloc, island)
+    seen = []
+    orders = trade_stage._Round._bloc_orders
+
+    def spy(self, b, members, *args):
+        if b["id"] == bloc["id"]:
+            seen.append(members.count(island.id))
+        return orders(self, b, members, *args)
+
+    monkeypatch.setattr(trade_stage._Round, "_bloc_orders", spy)
+    _run(game, world, 1, True)
+    assert set(seen) == {1}
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_a_seller_under_embargo_does_not_hide_the_outside(game, outside, monkeypatch, fresh):  # noqa: F811
+    """入っている圏に売りがあっても、どの加盟国とも禁輸で買えなければ、売りがないのと同じに圏の外を
+    探す（圏の外の様子を書く所と、商社の見込みの両方。FX-107 が切なら今までどおり探さない）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "fresh_bloc_choice", fresh)
+    world, island, _, good, _, bloc = outside
+    [key] = traders.views(island)
+    home = blocs.find(world, int(key))
+    home["prices"][good] = bloc["prices"][good]
+    home.setdefault("supply", {})[good] = 5_000
+    r = trade_stage._Round(world, _context(game, world))
+
+    def chosen():
+        here = trade_stage._IslandTurn()
+        island_state(island)["blocs"] = {key: r._view(home, island.id, here)}
+        r._far_views(island, here)
+        p = traders.prospects(island, game.defs, game.config, only=good)[good]
+        return good in traders.far_views(island).get(str(bloc["id"]), {}).get("supply", ()), (
+            p.import_bloc
+        )
+
+    assert chosen() == (False, home["id"])  # 買える売りがあれば、圏の外は見ない
+    for m in home["members"]:
+        if m != island.id:
+            island.policy.embargoes[str(m)] = [good]
+    assert chosen() == ((True, bloc["id"]) if fresh else (False, home["id"]))
