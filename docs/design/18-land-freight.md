@@ -2,7 +2,7 @@
 
 島の中で物を運ぶ仕組みを、3 つの段で作り直す設計です。段 1 は重さと道のりで数える運賃、段 2 は鉄道の貨物を運ぶ会社（貨物駅）とトラックとの選び、段 3 は倉庫（物流センター）と家への小口の配達です。約定の割り当て・板寄せ・運送業の運転手とトラックの買い方はタブ 3（MK-25〜MK-28・MK-44）、道路と線路の工事と維持はタブ 8、港と船の運賃はタブ 9、物流の請け負い（3PL）はタブ 17 です。
 
-2026年12月22日にスレッド「鉄道の貨物と倉庫の設計」で書きました。公開世界の掲示板 t/25 #165〜#168（エンガラ共和国の案）のうち陸運の分で、本人が 12-22 6:36 にカードで「3 つとも設計する」を選び、6:38 に「もう進めていこうか」と書いたのを受けています。段 1 と段 2 は 12-22 にネオンの見直し（#9721）を受けて直しました。段 1 は同じ日に作って測り、先に決めた線に全部合格しました（既定は切のまま。下の「段 1 の測りの結果」）。段 2 はその後に既定を切で作ります。段 3 と段 4 は段 2 の測りの後に細部を決めます。
+2026年12月22日にスレッド「鉄道の貨物と倉庫の設計」で書きました。公開世界の掲示板 t/25 #165〜#168（エンガラ共和国の案）のうち陸運の分で、本人が 12-22 6:36 にカードで「3 つとも設計する」を選び、6:38 に「もう進めていこうか」と書いたのを受けています。段 1 と段 2 は 12-22 にネオンの見直し（#9721）を受けて直しました。段 1 は同じ日に作って測り、先に決めた線に全部合格したので（下の「段 1 の測りの結果」）、2026-12-23 から既定で入にしました。段 2 はその後に既定を切で作ります。段 3 と段 4 は段 2 の測りの後に細部を決めます。
 
 ## なぜ作るか（今の作りで起きていること）
 
@@ -22,7 +22,7 @@
 
 ## コードの場所と試験
 
-段 1（2026-12-22 に作った。既定は切）:
+段 1（2026-12-22 に作った。2026-12-23 から既定で入）:
 
 - 運賃の率: `hakoniwa_core/economy/freight.py`。1 トンを 1 マス運ぶ運賃（`haul_cost`）、財ごとの率（`GoodsRate`。財の率は `on`、代金にかかる運賃は `fee` で取る）、割り増しを掛ける 1 か所（`_surcharged`）、拠点（`hubs`）、家計の率を次のターンの見積もりに残す所（`keep_household`・`last_household`）、重ね表示の 1 トンの運賃（`hub_costs`）。財 1 単位の重さは `hakoniwa_core/trade/__init__.py` の `unit_tons`。
 - 率を使う所: `hakoniwa_core/modules/market/`（施設・工事・設備の直し・家計・国・運送業・土木業者・海運業・商社の注文と、約定の払い）・`hakoniwa_core/trade/offtake.py`（商社と作り手の引き取り契約の納品と精算）・`hakoniwa_core/economy/prices.py`（変動費と、採算の合う仕入れの値段）・`hakoniwa_core/economy/start.py`（運転資金）・`hakoniwa_core/economy/households.py`（食費の見積もり）・`hakoniwa_core/modules/infrastructure/`（公共事業の資材の見積もり）。参入の場所選び（`hakoniwa_core/modules/firms/`）は、施設の率を今の道のまま受け取る。
@@ -45,15 +45,15 @@
 
 | 番号 | 決まり（一行） | 状態 | 設定の名前 | 試験 |
 | --- | --- | --- | --- | --- |
-| LF-01 | 島の中の運賃は、荷の重さ × 道のりで数える。1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（賃金に充てる割合 × 運転手 1 人が 1 ターンに運ぶ量）で、売り手と買い手が半分ずつ払う | 決定（段 1 で作った。既定は切） | `freight.weight.enabled`, `freight.weight.load`, `freight.labor_share` | tests/core/test_land_freight.py::test_rate_is_the_freight_of_the_weight_over_the_price, ::test_islands_without_a_carrier_or_wages_still_have_a_freight |
-| LF-02 | 運賃の率は財ごとに持つ。施設は売る物・買う物の 1 つずつを相手までの道のりで数え、家計は住んでいるマスごとに一番近い売り手までの道のりを人口で平均する。1 つの率が要る所（画面・大まかな見積もり）は金額で平均した率を使う | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_market_charges_each_side_the_rate_of_the_good, ::test_household_rates_follow_the_nearest_seller_of_each_good, ::test_goods_outside_the_table_are_counted_when_asked, ::test_contract_delivery_pays_the_rate_of_the_good, ::test_costs_and_limits_use_the_rate_of_each_good, ::test_lowest_ask_counts_each_input_with_its_own_rate, ::test_grading_a_farm_counts_the_unsold_harvest_with_the_rate_of_the_crop, ::test_sites_count_their_product_as_a_sale_of_the_chosen_recipe, ::test_estimates_before_the_market_use_the_last_rate_of_the_good, ::test_public_works_estimate_their_materials_with_the_rate_of_each_good, ::test_switching_on_in_the_middle_of_a_world, ::test_food_within_the_budget_is_counted_with_the_rate_of_each_food |
-| LF-03 | 重さのない財（電力・サービス・小売り・自分で動く船）には運賃がかからない | 決定（段 1 で作った。既定は切） |  | tests/core/test_land_freight.py::test_goods_without_weight_pay_nothing |
-| LF-04 | 1 人が払う率の上限は今のまま残す。運賃が値段に見合わない遠い荷は上限で止まり、越えた分の運賃はだれも払わない | 決定（段 1 で作った。既定は切） | `freight.max_rate` | tests/core/test_land_freight.py::test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after, ::test_goods_without_a_price_stop_at_the_cap |
+| LF-01 | 島の中の運賃は、荷の重さ × 道のりで数える。1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（賃金に充てる割合 × 運転手 1 人が 1 ターンに運ぶ量）で、売り手と買い手が半分ずつ払う | 決定（段 1。2026-12-23 から既定で入） | `freight.weight.enabled`, `freight.weight.load`, `freight.labor_share` | tests/core/test_land_freight.py::test_rate_is_the_freight_of_the_weight_over_the_price, ::test_islands_without_a_carrier_or_wages_still_have_a_freight |
+| LF-02 | 運賃の率は財ごとに持つ。施設は売る物・買う物の 1 つずつを相手までの道のりで数え、家計は住んでいるマスごとに一番近い売り手までの道のりを人口で平均する。1 つの率が要る所（画面・大まかな見積もり）は金額で平均した率を使う | 決定（段 1。2026-12-23 から既定で入） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_market_charges_each_side_the_rate_of_the_good, ::test_household_rates_follow_the_nearest_seller_of_each_good, ::test_goods_outside_the_table_are_counted_when_asked, ::test_contract_delivery_pays_the_rate_of_the_good, ::test_costs_and_limits_use_the_rate_of_each_good, ::test_lowest_ask_counts_each_input_with_its_own_rate, ::test_grading_a_farm_counts_the_unsold_harvest_with_the_rate_of_the_crop, ::test_sites_count_their_product_as_a_sale_of_the_chosen_recipe, ::test_estimates_before_the_market_use_the_last_rate_of_the_good, ::test_public_works_estimate_their_materials_with_the_rate_of_each_good, ::test_switching_on_in_the_middle_of_a_world, ::test_food_within_the_budget_is_counted_with_the_rate_of_each_food |
+| LF-03 | 重さのない財（電力・サービス・小売り・自分で動く船）には運賃がかからない | 決定（段 1。2026-12-23 から既定で入） |  | tests/core/test_land_freight.py::test_goods_without_weight_pay_nothing |
+| LF-04 | 1 人が払う率の上限は今のまま残す。運賃が値段に見合わない遠い荷は上限で止まり、越えた分の運賃はだれも払わない | 決定（段 1。2026-12-23 から既定で入） | `freight.max_rate` | tests/core/test_land_freight.py::test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after, ::test_goods_without_a_price_stop_at_the_cap |
 | LF-05 | 人手が足りないときの割り増しは、率の上限（LF-04）を掛けた後の、トラックの分に掛ける（今と同じ位置）。1 か所にまとめて施設を渡せる形にし、3PL の割り引き（タブ 17）も同じ所に掛ける。鉄道の分には掛けない | 決定（段 1 で作った。3PL の分はタブ 17 で足す） | `freight.max_surcharge` | tests/core/test_land_freight.py::test_far_or_cheap_loads_stop_at_the_cap_and_the_surcharge_comes_after |
-| LF-06 | 拠点（相手で埋まらない分の道のりを数える点）に、動いている港を足す（建設中・止まっている・占領された港は入れない） | 決定（段 1 で作った。既定は切） | `freight.hub_level` | tests/core/test_land_freight.py::test_working_ports_are_hubs, ::test_islands_without_any_hub |
-| LF-07 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 決定（段 1 で作った） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_switch_is_off_by_default_and_keeps_one_rate |
-| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（運賃込み）で比べて選ぶ。計画経済の島では、小売と卸の差と運賃を足した、実際に払う額で比べる | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_households_compare_foods_by_the_delivered_price, ::test_planned_economies_compare_foods_by_the_price_they_pay, ::test_owners_keep_the_price_of_food_delivered_to_their_homes |
-| LF-09 | 地図の運賃の重ね表示は、率でなく、荷 1 トンをそのマスから拠点まで運ぶ運賃（売り手と買い手の合計、割り増し込み）を出す。凡例には島でいちばん高いマスの額を書く。拠点まで陸でつながらないマスには出さない。JSON API と AI の地図も同じ | 決定（段 1 で作った。既定は切） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_map_shows_the_freight_of_a_ton_to_the_nearest_hub, tests/server/test_ai_parity.py::test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight, tests/js/map-overlay-bars.test.mjs |
+| LF-06 | 拠点（相手で埋まらない分の道のりを数える点）に、動いている港を足す（建設中・止まっている・占領された港は入れない） | 決定（段 1。2026-12-23 から既定で入） | `freight.hub_level` | tests/core/test_land_freight.py::test_working_ports_are_hubs, ::test_islands_without_any_hub |
+| LF-07 | 段 1 の切り替えを切にすると、前の運賃（約定の値段 × 道のり × `freight.per_step`、率は 1 つ）の結果と 1 字も変わらない | 決定（段 1 で作った） | `freight.weight.enabled`, `freight.per_step` | tests/core/test_land_freight.py::test_switching_off_keeps_one_rate |
+| LF-08 | 運賃が財ごとに違う間、家計は食料の献立を、家に届く値段（卸の値段に、消費税と運賃を足した、実際に払う額）で比べて選ぶ。計画経済の島では、消費税の代わりに小売と卸の差を足す | 決定（段 1。2026-12-23 から既定で入） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_households_compare_foods_by_the_delivered_price, ::test_planned_economies_compare_foods_by_the_price_they_pay, ::test_owners_keep_the_price_of_food_delivered_to_their_homes, ::test_owners_compare_foods_with_the_tax_they_pay |
+| LF-09 | 地図の運賃の重ね表示は、率でなく、荷 1 トンをそのマスから拠点まで運ぶ運賃（売り手と買い手の合計、割り増し込み）を出す。凡例には島でいちばん高いマスの額を書く。拠点まで陸でつながらないマスには出さない。JSON API と AI の地図も同じ | 決定（段 1。2026-12-23 から既定で入） | `freight.weight.enabled` | tests/core/test_land_freight.py::test_map_shows_the_freight_of_a_ton_to_the_nearest_hub, tests/server/test_ai_parity.py::test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight, tests/js/map-overlay-bars.test.mjs |
 | LF-10 | 鉄道の貨物を運ぶ会社は、施設「貨物駅」。国が線路のある平地に建て、島に 1 つまで。建て増しで扱える量が増える。採算と持ち主の扱いは港と同じ | 決定（段 2 で作る） |  |  |
 | LF-11 | 駅は、駅のマスからつながった線路（列車が走れる整備度で、占領されていないマス）の全部で荷を積み下ろしする。施設のマスに線路があれば引き込み線で直に積み、なければ一番近い線路のマスまでトラックで運んで積み替える。家への荷はいつも駅からトラックで配る | 決定（段 2 で作る） |  |  |
 | LF-12 | 鉄道の運賃は費用から決める:（積み下ろしと積み替えの人手 × 賃金 ＋ 走る人手と燃料 × 線路の道のり ÷ 整備度 ＋ 設備の傷み ÷ 扱う荷）×（1 ＋ 上乗せ）。設備の傷みを割る荷は、直近の平均と、扱える量の決めた割合の大きいほう | 決定（段 2 で作る） |  |  |
@@ -103,7 +103,7 @@
 - 家計の率も財ごとです。前は家計の買う財の率を同じ重みで平均していたので、軽い消費財も重い穀物も同じ率を払っていました。公共事業の資材・運送業の車と燃料・土木業者の重機・海運業の燃料のように家計の率を借りている所も、買う財の率を使います。
 - 施設がふだん売り買いする財の外の財（設備を直す資材、替えようとしている作り方の原料と産物、商社に残った荷）は、注文や見積もりで初めて要る時に、同じ数え方で足します。
 - 家計の財ごとの率は次のターンまで残し、市場の段より前の見積もり（公共事業の資材の代金、暮らしの費用の中の食費、資本家階級が電気代の前に残す食べ物の額 LB-50）に使います。前は家計の平均の率 1 つを残していました。
-- 家計が食料の献立を選ぶ時は、栄養あたりの値段を、運賃を足した家に届く値段で比べます（LF-08）。前は率がどの食料も同じだったので、運賃を足しても比べは変わりませんでした。計画経済の島では、小売と卸の差（取引税か価格の補助）と運賃を、どちらも卸の値段に掛けて足します。払う時と同じ足し方で、掛け合わせると、価格の補助が大きい主食の運賃が軽く見えます。
+- 家計が食料の献立を選ぶ時は、栄養あたりの値段を、消費税と運賃を足した家に届く値段で比べます（LF-08）。前は消費税も運賃も率がどの食料も同じだったので、足しても比べは変わりませんでした。運賃の率が財で違う今は、消費税も足さないと、比べる順が実際に払う額の順とずれることがあります（値段の高い食料ほど、消費税の額が大きいため）。計画経済の島では、小売と卸の差（取引税か価格の補助）と運賃を、どちらも卸の値段に掛けて足します。払う時と同じ足し方で、掛け合わせると、価格の補助が大きい主食の運賃が軽く見えます。
 - 地図の運賃の重ね表示は、荷 1 トンをそのマスから拠点まで運ぶ運賃に替わります（LF-09）。率は財ごとに違うので、マスの良し悪しを比べる物差しには使えません。棒の表示では、拠点のマス（0）と、陸でつながらないマス（値なし）のどちらにも棒が立たないので、凡例にそう書き、見分けるには塗り分けで見てもらいます。
 - 割り増しは、今と同じく、率の上限を掛けた後に掛けます（LF-05）。運送業は、受け取った運賃を割り増しで割り戻した額から雇う人数を決めます（MK-27）。上限を掛ける前に割り増しを掛けると、上限で止まった荷は割り増しを受け取っていないのに割り戻され、人手が足りない時ほど求人が減ってしまいます。段 2 では、上限を掛けた後の率をトラックの分と鉄道の分に分け、トラックの分にだけ割り増しを掛けます。3PL（タブ 17）が契約した施設の運転手の手間を減らす分も、同じ所に施設ごとに掛けます。
 
@@ -262,9 +262,25 @@
 
 運賃が急に 3〜5 倍になると、食べ物の値段が上がって GDP は減りますが、飢えも農場の倒れも出ませんでした。
 
+### 段 1 と、ほかの切り替えを合わせた比べ（lf1-combo-1223、2026-12-23）
+
+先に既定で入になる物（輸送船の上げ止め・荷の数え方・商社の買う圏・値引きの線・牧場などの段階・水力の季節・鉄くず）をみな入にした土台で、重さの運賃の切と入だけを full の 16 組で 1 回比べました（32 本。ネオンの見直し #9782 の条件）。線は 5 本とも合格でした。
+
+| 線 | 切 → 入 | 合格の線 |
+| --- | --- | --- |
+| 目当て（払った運賃の割合と、重さ × 道のりの割合の差の和） | 1.140 → 0.223（0.20 倍） | 3 分の 1 以下 |
+| 崩れの数 | 341 → 295 | +30 まで |
+| 実質 GDP（最後の 50 ターン平均）と人口（最後） | 1.009 倍・1.005 倍 | 98% 以上 |
+| 物価指数の比の中央の値 | 1.000 | 1.05 以下 |
+| 食べられた割合が 0.95 に届かない島 × ターン | 1,053 → 1,094 | 切の 110% と +30 の大きいほうまで |
+
+- 飢えで亡くなった人はどの回しも 0 です。線の外で見ると決めていた 2 つも、先に決めた読み方の内でした（鉄くずの回収の割合 0.564 → 0.599、GDP が前の 6 か月の中央の値の 1.5 倍を越えた島 × ターン 160 → 124）。
+- 初めの 60 ターンの市場経済と混合経済の島の実質 GDP は、この土台でも 1.1% 低く出ました（251 ターン目からは 1.1% 高い）。段 1 の測りと同じ形です。
+- 食料の割合は、家計の買い物の 0.3〜1.0 ポイントぶん増えました（穀物と魚の運賃を、運んだとおりに払うため）。食べられた割合は変わりません。
+
 ## 本人に聞く点（測りの結果の後に聞く）
 
-1. 段 1 を公開世界で途中から入にする時、穀物と魚が中心の 6 島で運賃が今の 2.8〜3.8 倍になる見込みです。6 島はどれも工場のない市場経済の島で、今の運賃は GDP の 0.2〜0.4% と 50 島でいちばん軽く、入の後も 0.6〜1.3% で、ほかの 44 島の入の後の中央の値（1.5%）より軽い見込みです。測りの後の見立ては「移す期間を置かずに切り替えてよい」です。運賃が急に 3〜5 倍になった短い回しでも飢えも農場の倒れも出ず、ネオンの見立て（#9721。この重さは現実の内陸の国に合っているので、先回りして移す期間を入れなくてよい）とも合います。main に入れるかを聞くカードに添えて伝えます。
+1. （答え済み）段 1 を公開世界で途中から入にする時、穀物と魚が中心の 6 島で運賃が今の 2.8〜3.8 倍になる見込みです。6 島はどれも工場のない市場経済の島で、今の運賃は GDP の 0.2〜0.4% と 50 島でいちばん軽く、入の後も 0.6〜1.3% で、ほかの 44 島の入の後の中央の値（1.5%）より軽い見込みです。測りの後の見立ては「移す期間を置かずに切り替えてよい」です。運賃が急に 3〜5 倍になった短い回しでも飢えも農場の倒れも出ず、ネオンの見立て（#9721。この重さは現実の内陸の国に合っているので、先回りして移す期間を入れなくてよい）とも合います。main に入れるかを聞くカードに、この見込みを添えて伝えました。答えは「切のまま入れる」（2026-12-23 8:24）で、同じ朝に main に入れました（PR #924）。入にする時期は Claude が決めます（本人 12-21「適切なタイミングでオンにしてください それだけでいいです 聞かなくて」）。
 2. 段 2 を入にすると、短いか途切れた線路の 8 島で運賃が 1.07〜1.27 倍になる見込みです（作る前の数え。作った形で数え直した数は、段 2 の PR で書き直す）。入にする前に「線路で荷を運ぶには貨物駅が要る」と案内する時期を聞きます。
 
 ## 効きの見込み（2026-12-22）
@@ -298,15 +314,6 @@
 | 2c | 画面・JSON API・MCP・国の要約・手引き・絵 | LF-24 | 人と AI の入り口がそろう試験。段 2 の測り |
 | 3 | 小口の配達と物流センター | LF-30〜LF-32 | 段 2 の測りの後に設計を足す |
 
-## 入にする時に直す所
-
-段 1（`freight.weight`）を入にする PR で、一緒に直します（切の間は今の文が正しいので、先には直さない）。
-
-- 手引き（`server/templates/web/help.html`）: 「運賃」（重い物ほど高く、軽くて高い物はほとんどかからない事を足す）と「運賃の道のり」。工場の建つ場所の「運賃の率が一番低いマス」は、施設の売り買いする財を金額で平均した率なので、そのまま使えます。
-- タブ 3 の MK-25・MK-26 と、「島の中の運賃と運送業」の本文: 率が財ごとになる事と、家計の率の数え方。
-- 切り替えの台帳（`docs/plan/default-off-switches.md`）の表 A から外す。
-- 更新履歴: 運賃の数え方が変わる事と、農場・漁港が拠点から遠い島では運賃が上がる事。
-
 ## 見直しの記録
 
 | 日付 | 見つけた場面 | 設計に足したこと |
@@ -317,3 +324,5 @@
 | 2026-12-22 | ネオンの見直し #9751（段 1 の計算のコード）。測りの前に直す 3 つ: 売り手の一番安い値段を出す所で、原料にも売る物の運賃の率が掛かる／農場の段階を上げる採算で、売れない収穫の運賃が平均の率のまま／計画経済の献立の比べで、小売との差と運賃が掛け算になっている。あると良い物: 工事中の施設は選んだ作り方と大きさで数える、測りの参考の欄 | 施設の率と作物の率を渡す（LF-02）／足し算にそろえる（LF-08）／工事中の施設の数え方と、参考の欄を足した。率の表が財ごとに 1 つで残るずれは仮の決まりに書いた |
 | 2026-12-22 | ネオンの見直し #9753（この設計書・試験・画面）。段 2 の前にそろえる 4 つ: 燃料を切らした駅の買う量が表と本文で違う／運びたかった荷は重さだけでは足りない／引き取り契約の荷が抜けやすい／売りのある安いほうをいつ見るか。試験に抜けている 5 つの場面と、地図の凡例 | LF-16・LF-18・LF-19 と本文／運送業や賃金のない島・値段が 0 か無い財・止まった港と拠点のない島・途中から入の初めのターン・計画経済と公共事業の見積もりの試験を足した／凡例（LF-09） |
 | 2026-12-22 | 段 1 の測りの結果を読んで、書いた人が挙げた場面: 長い測りの世界に運賃が 2 倍以上になる島が 1 つもなく、公開世界の 6 島の代わりにならない／運賃の合計が切の 0.7 倍に減り、「全体の大きさは変えない」という文と合わない／公開世界の見込みで、運送業の賃金を 1 人あたりの収入から低く見ていた／AI の地図の凡例が、100 万以上の運賃を 1e+06 のように書く | 運賃をわざと強めた短い回し 8 本で確かめた／運転手 1 人が運ぶ量は物の量なので変えず、本文を直した（LF-01）／実際の平均賃金で数え直し、答えの分かる手元の世界で見込みの当たり方も確かめた／数を書いたとおりに出す（LF-09） |
+| 2026-12-22 | ネオンの確かめ #9782（段 1 の測りの結果と、結果を読んで直した差分）: 切のまま main に入れてよい。初めの頃の −1.2% と計画経済の −0.4〜−1.2% に手当ては要らず、6 島に移す期間も置かなくてよい。小さな気づき: 市場経済と混合経済でも、家計が献立と代わりの財を比べる値段に消費税を足すと、払う額とそろう | 入にする PR で直す（「入にする時に直す所」）。入にする前の測り直しは、土台が大きく変わらなければ要らない。輸送船・引き取り契約・鉄くずなどの切り替えが先に入になった時だけ、両方入と、重さの運賃だけ切を 1 回比べる |
+| 2026-12-23 | ネオンの見直し #9822（段 1 を既定で入にする差分）: この形で入にしてよい。消費税の足し方は、実際に払う式とそろっている。変えた試験 16 本は、計算の不具合を隠す緩め方ではない。小さな気づき 2 つ: 輸出の上限を 0 にする試験は、手元の荷が初めから 0 でも通る／2 つの港の試験の伐採所が座標のまま | 試験を直した。1 つ目は本当に手元の荷が 0 のまま通っていたので、荷を持つ商社の財で確かめる形に替えた |

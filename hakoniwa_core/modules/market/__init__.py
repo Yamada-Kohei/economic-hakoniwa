@@ -1060,7 +1060,9 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
     by_weight = freight_rates.by_weight(config)
     values = {  # 質を足した栄養あたりの値段（市場の段の FoodMenu と同じ）
-        g: _compared_price(prices[g], taxes[g] if dual else 0, rates[g] if by_weight else 0)
+        g: _compared_price(
+            prices[g], taxes[g] if dual or by_weight else 0, rates[g] if by_weight else 0
+        )
         / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
         for g in foods
     }
@@ -3938,12 +3940,13 @@ class Market(IslandStage):
         nutritions = {g: to_milli(defs.goods[g]["food"]["nutrition"]) for g in foods}
         qualities = {g: defs.goods[g]["food"].get("quality", 0) for g in foods}
         # 質を足した栄養あたりの値段。計画経済の島は小売の値段で、運賃が財で違う（重さで数える）
-        # 間は家に届く値段で比べる
+        # 間は、どの島も税と運賃を足した家に届く値段で比べる（どちらの率も財で同じ間は、足しても
+        # 比べは変わらない）
         by_weight = freight_rates.by_weight(config)
         values = {
             g: _compared_price(
                 prices.get(g, 1),
-                taxes[g] if dual else 0,
+                taxes[g] if dual or by_weight else 0,
                 freight_on(rate, g) if by_weight else 0,
             )
             / (defs.goods[g]["food"]["nutrition"] * (1 + qualities[g]))
