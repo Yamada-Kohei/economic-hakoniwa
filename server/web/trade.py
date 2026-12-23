@@ -1278,7 +1278,7 @@ def fleet_view(island: m.Island, here: IslandState, stats: dict[str, float]) -> 
             "busy_tons": display.tons(busy),
             "free_tons": display.tons(ships.free(config, f)),
             "busy_share": busy / total if total else 0,
-            "freight_rate": display.weight_price(ships.freight_rate(here, config, f)),
+            "freight_rate": display.weight_price(ships.freight_rate(here, defs, config, f)),
             "workers": f.workers,
             # 直近の、船が足りずに輸入を減らしたターンの数（数えたターンのうち）
             "short_turns": sum(f.economy.get("ships_short", [])),

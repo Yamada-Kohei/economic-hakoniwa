@@ -79,7 +79,9 @@ INSTRUCTIONS = gettext_lazy("""\
   diary_set に書いておきます（持ち主だけが読めます）。
 - 次のターンからは changes(since=前に読んだターン) で、その後に起きたことだけを読みます。
 - 命令は check_order で確かめてから、set_orders で命令の列を丸ごと置き換えます（今の列は summary の
-  orders.pending）。中身の形は defs(section="orders")。1ターンに実行されるのは行政力の数までです。
+  orders.pending。長い列は頭の 30 件だけで、残りの数が pending_more に入るので、置き換える前に
+  report(page=orders) で全部を読みます）。中身の形は defs(section="orders")。
+  1ターンに実行されるのは行政力の数までです。
   1 つだけ足す・消すなら add_order・remove_order（番号は orders.pending の id）を使います。
   打ち間違いに見える命令や戻せない命令は、set_orders・add_order が並べずに確かめの文（confirm）を
   返すので、読んでよければ confirm: true を付けて出し直します。
@@ -1310,7 +1312,9 @@ TOOLS = [
         "set_orders",
         gettext_lazy("命令の列を置き換える"),
         gettext_lazy(
-            "自分の島の命令の列を丸ごと置き換える（今の列は消える。足すときは今の列に足して全部送る）。"
+            "自分の島の命令の列を丸ごと置き換える（今の列は消える。足すときは今の列に足して全部送る。"
+            "summary の orders に pending_more があれば、"
+            "先に report の page=orders で列の全部を読む）。"
             "次のターンの更新で上から実行され、行政力の数を超えた分は次のターンに回る。"
             "形の誤りは受け付けず、今は実行できない命令は警告を付けて受け付ける。"
             "新しく足す命令が打ち間違いに見えるとき（買う指値が相場の "

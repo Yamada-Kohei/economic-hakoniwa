@@ -47,7 +47,12 @@ def test_foreign_freight_is_the_full_rate_times_the_setting(game, foreign_on, tr
     buyer, seller = world.islands[1], world.islands[2]
     r = _round(game, world)
     load = 40_000
-    full = ships.full_rate(buyer, game.config) * load * route_cells(buyer, seller) // QUANTITY_SCALE
+    full = (
+        ships.full_rate(buyer, game.defs, game.config)
+        * load
+        * route_cells(buyer, seller)
+        // QUANTITY_SCALE
+    )
     rate = game.config.get("trade.foreign_carrier.rate")
     got = r._foreign_carrier_freight(buyer, seller, load)
     assert full > 0
