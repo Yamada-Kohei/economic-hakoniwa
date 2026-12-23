@@ -68,10 +68,13 @@ def switched_on(tmp_path, settings):
     raw["packs_dirs"], raw["schemas_dir"] = [str(REPO / "packs")], str(REPO / "schemas")
     path = tmp_path / "game.yaml"
     path.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
-    settings.HAKONIWA_GAME_CONFIG = str(path)
+    usual, settings.HAKONIWA_GAME_CONFIG = settings.HAKONIWA_GAME_CONFIG, str(path)
     get_game.cache_clear()
     yield get_game()
+    # ふつうの設定で読み直しておく（空のままだと、次に来た DB を使わない試験が、世界の倍を読めない）
+    settings.HAKONIWA_GAME_CONFIG = usual
     get_game.cache_clear()
+    get_game()
 
 
 def _island(economy: str, name: str):
