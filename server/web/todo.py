@@ -441,8 +441,11 @@ def _contracts(
                 good=c["good_name"],
                 quantity=display.exact_number_text(c["quantity"]),
                 unit=c["unit"],
-                price=display.currency_prefix(c["currency_symbol"])
-                + display.exact_number_text(c["price"]),
+                price=display.with_carriage(
+                    display.currency_prefix(c["currency_symbol"])
+                    + display.exact_number_text(c["price"]),
+                    c,
+                ),
             ),
             url,
             gettext("契約のタブへ"),
@@ -469,6 +472,8 @@ def _change_terms(c: dict[str, Any], ch: dict[str, Any]) -> str:
         parts.append(gettext("無期限"))
     elif ch["turns"] is not None:
         parts.append(gettext("期間 {turns} ターン").format(turns=ch["turns"]))
+    if ch.get("carriage_name"):
+        parts.append(ch["carriage_name"])
     return gettext("・").join(parts)
 
 

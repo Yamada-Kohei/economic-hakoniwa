@@ -50,6 +50,7 @@ PRESENTATION = {
     "volume_charts",  # 為替の売買量のグラフ（通貨ごと。系列は stats で読む）
     "band",  # 為替の幅の % の文（答えの band）
     "show_guide",  # はじめの手順（MCP は INSTRUCTIONS と guide）
+    "contract_freight",  # 申し込みの欄の計算に渡す数（partners の freight と goods の weight）
 }
 # 画面の値と形が違うもの: 画面の文脈の名前 → 道具の答えの場所（. でたどる）
 ALIASES = {

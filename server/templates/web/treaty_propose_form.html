@@ -44,6 +44,7 @@
       <p class="hint">{% translate "買う国は、選んだ通貨で毎ターン支払います。その通貨を決済時に用意できない分は支払えず、品物も届きません。外貨は中央銀行の手持ちや為替の市場から用意されますが、不足することがあります。" %}</p>
       <p class="hint">{% translate "このフォームで結ぶ契約の品物は、届くと買う国の市場で売りに出されます。国の倉庫に備蓄する契約にはなりません。" %}</p>
       <label>{% translate "期間（ターン）" %} <input name="contract_turns" type="number" min="1" max="{{ rules.max_contract_turns }}"></label>
+      {% if rules.contract_carriage %}<label>{% translate "船を手配する側" %} <select name="contract_carriage"><option value="">{% translate "買う国（運賃も買う国が払う）" %}</option><option value="seller">{% translate "売る国（値段は運賃込み）" %}</option></select></label>{% endif %}
     </fieldset>
     <fieldset data-clause-fields="peg" id="clause-fields-peg">
       <legend>{% translate "固定相場" %}</legend>

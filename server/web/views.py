@@ -24,6 +24,7 @@ from server.letters.services import own_island
 from server.turns.models import TurnLog
 from server.web import (
     awards,
+    carriage,
     chain,
     chain_map,
     counter,
@@ -383,6 +384,11 @@ def _trade(request, island_id: int, page: str, title: str, template: str):
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
+    if context["mine"] and "contract_carriage" in data:
+        if page == "trade":
+            context["contract_freight"] = carriage.form_data(data, context["currency"])
+        elif page == "trade_contracts":  # 荷を運ぶ船の表に出す契約（終わった契約は出さない）
+            context["ship_contracts"] = [c for c in data["contracts"] if c["state"] != "ended"]
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
     return render(request, template, context)
@@ -1336,6 +1342,8 @@ def _trade_help(game) -> dict:
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 契約の荷の船を手配する側を選べ、ほかの国の空いた船にも載せるか（SH-01・SH-02）
+        "contract_carriage": carriage.on(),
         # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
         "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）

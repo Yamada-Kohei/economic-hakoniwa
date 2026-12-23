@@ -1839,7 +1839,7 @@ def clause_summary(c: dict[str, Any]) -> str:
         currency = currency_name(c["currency"]) if "currency" in c else gettext("売る国の通貨")
         shown = shown_clause(c)
         quantity, price = shown.get("quantity", 0), shown.get("price", 0)
-        return gettext(
+        text = gettext(
             "{label}（{island_name}が{goods_name}を毎ターン {quantity} {unit}、"
             "1{unit} {price}（{currency}）で {turns} ターン）"
         ).format(
@@ -1852,6 +1852,7 @@ def clause_summary(c: dict[str, Any]) -> str:
             currency=currency,
             turns=c.get("turns", 0),
         )
+        return with_carriage(text, c)
     if kind == "peg":
         return gettext("{label}（{island_name}が相手の通貨 1 を {rate} に固定）").format(
             label=label, island_name=island_name(c.get("pegger")), rate=f"{c.get('rate', 0):g}"
@@ -1873,6 +1874,14 @@ def clause_summary(c: dict[str, Any]) -> str:
             label=label, island_name=island_name(c.get("host"))
         )
     return label
+
+
+def with_carriage(text: str, terms: dict[str, Any]) -> str:
+    """契約の条件の文に、売る国が船を手配すること（SH-02）を添える。何も選んでいない条件と、いつもの
+    とおり買う国が手配する条件は、そのまま。"""
+    if terms.get("carriage") != "seller":
+        return text
+    return gettext("・").join([text, str(CARRIAGES["seller"])])
 
 
 def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
@@ -1936,7 +1945,7 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             if payload.get("indefinite")
             else gettext("{turns} ターン").format(turns=payload.get("turns", 0))
         )
-        delivery_part = gettext("・") + delivery if delivery else ""
+        delivery_part = with_carriage(gettext("・") + delivery if delivery else "", payload)
         return gettext(
             "{name}: {partner}に{goods_name}を毎ターン {quantity} {unit}{side}"
             "（1{unit} {price}・{currency}・{period}{delivery_part}）"
@@ -1975,6 +1984,8 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             parts.append(gettext("無期限"))
         elif payload.get("turns") is not None:
             parts.append(gettext("期間 {turns} ターン").format(turns=payload["turns"]))
+        if payload.get("carriage") in CARRIAGES:
+            parts.append(str(CARRIAGES[payload["carriage"]]))
         detail = gettext("・").join(parts) if parts else gettext("申し込みの取り下げ")
         return gettext("{name}: 契約 {contract} 番（{detail}）").format(
             name=name, contract=payload.get("contract"), detail=detail
@@ -2027,9 +2038,9 @@ def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
         deadline=payload.get("deadline", 0),
     )
     delivery = DELIVERIES.get(payload.get("delivery"), "")
-    return (
-        gettext("{text}（{delivery}）").format(text=text, delivery=delivery) if delivery else text
-    )
+    if delivery:
+        text = gettext("{text}（{delivery}）").format(text=text, delivery=delivery)
+    return with_carriage(text, payload)
 
 
 def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
@@ -2214,6 +2225,12 @@ SIDES = {"sell": gettext_lazy("売る"), "buy": gettext_lazy("買う")}
 DELIVERIES = {
     "market": gettext_lazy("届いた物は市場に出す"),
     "warehouse": gettext_lazy("届いた物は国の倉庫に置く"),
+}
+# 契約の荷の船を手配して、運賃を払う側（SH-02。hakoniwa_core/trade/contracts.py）。値段に運賃が
+# 入っているかは、買い手と売り手のどちらにも大事なので、いつも添える
+CARRIAGES = {
+    "buyer": gettext_lazy("買う国が船を手配（運賃は別）"),
+    "seller": gettext_lazy("売る国が船を手配（値段は運賃込み）"),
 }
 
 

@@ -16,7 +16,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.diplomacy import clauses as cl
 from server.game import get_game
-from server.web import display
+from server.web import carriage, display
 from server.world import models as m
 
 KEY = "diplomacy"
@@ -123,6 +123,7 @@ TERM_KEYS = (
     "price",
     "turns",
     "delivery",
+    "carriage",  # 契約の荷の船を手配する側（SH-02。売る国の時だけ残る）
     "contract",
     "done",
     "rate",
@@ -257,7 +258,10 @@ def _note_rows(
 def rules() -> dict[str, Any]:
     """外交の決まりの数（game.yaml の diplomacy。入力欄の説明と上限に使う）。"""
     config = get_game().config
-    return {k: config.get(f"diplomacy.{k}") for k in RULES}
+    out = {k: config.get(f"diplomacy.{k}") for k in RULES}
+    if carriage.on():  # 契約の条項で、船を手配する側を選べる世界（SH-06）
+        out["contract_carriage"] = True
+    return out
 
 
 def proposal_choices(world: m.World, island: m.Island) -> dict[str, Any]:

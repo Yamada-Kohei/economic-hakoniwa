@@ -42,6 +42,7 @@ from server.orders.models import Order
 from server.turns import services as turn_services
 from server.web import (
     budget_guide,
+    carriage,
     display,
     helptext,
     order_confirm,
@@ -201,6 +202,8 @@ def _order_schema(kind: str, schema: Any) -> Any:
     """命令の中身の形。値段の項目は見せる単位で小数も書けるので number にする（W-30・W-182）。"""
     if not isinstance(schema, dict):
         return schema
+    if not carriage.on():
+        schema = carriage.without_field(schema)
     spec = display.ORDER_UNITS.get(kind)
     if spec is not None:
         schema = _number_prices(schema, spec[2])
