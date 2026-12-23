@@ -431,7 +431,7 @@
 | BK-49 | 資本家階級の株を担保にした借入（2026-11-03）: 新しい会社の出資に足りない分を、株の値… | 決定（2026-11-03） | tests/core/test_firm_founding_three.py |
 | BK-50 | 管財人の運転資金（2026-11-10、FM-59）: 倒産した施設を動かす支払いに施設の預金が… | 決定（2026-11-10） | tests/core/test_receivership.py |
 | BK-51 | 商社の輸入の運転資金（貿易金融 | 決定（2026-11-11） | tests/core/test_trade_finance.py |
-| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_limits.py |
+| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_budget.py、tests/core/test_receiver_limits.py |
 | BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
 | BK-58 | 株担保の借入の返済で、次のターンの食べ物の額を残す（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_pledge_after_dividends.py |
 

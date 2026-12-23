@@ -480,11 +480,14 @@ def charge_interest(island: IslandState, ctx: Any, rows: list[tuple[Loan, int]])
 def _carry_months(config: GameConfig, seized: dict[str, Any], turn: int) -> int:
     """返ってくる見込みを超えた残高を、何か月に割って消すか（BK-56 の④の経過措置）。歯止めの下で差し
     押さえた施設は 1（その月に全部）。切から入に替えた世界の、前から差し押さえている施設は、期限まで
-    の残りの月（前からの利子で膨らんだ残高が、替えた月に一度に銀行の損にならないように）。"""
+    の残りの月（前からの利子で膨らんだ残高が、替えた月に一度に銀行の損にならないように）。期限の前に
+    清算に移れば、取り壊すまでの月（残した分が、取り壊す月に一度に貸し倒れにならないように。ネオンの
+    見直し #9892）。"""
     start = seized.get(LIMITS_FROM)
     if start is None or start <= seized.get("since", start):
         return 1
-    return max(1, start + config.get("firms.receiver_limits.loan_turns") - turn)
+    end = start + config.get("firms.receiver_limits.loan_turns")
+    return max(1, min(end, int(seized.get(WIND_UP, end))) - turn)
 
 
 def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
@@ -630,7 +633,8 @@ def _wind_down(island: IslandState, ctx: Any, f: Facility, seized: dict[str, Any
     if swept > 0:
         stats = island.stats
         stats["receivership.swept"] = stats.get("receivership.swept", 0) + swept
-    write_down(island, ctx, f)
+    if _carry_months(ctx.config, seized, ctx.turn) == 1:  # 割って消す分は、今月の分を消した後
+        write_down(island, ctx, f)
     # 雇用の段が止まった施設にするのと同じ始末を、手当を今払って先にする
     dismissal.on_removal(island, ctx.defs, ctx.config, f, ctx.turn)
     for key in (dismissal.HELD, dismissal.CARRY, dismissal.NEEDS, dismissal.FIXED_TERM):
