@@ -3266,6 +3266,10 @@ msgstr "Both orders use 3 administrative power, and in regimes with a parliament
 msgid "どちらも、地図でマスを選んだ窓に、目標を下げた理由（在庫が目安より多い・売れ残り・買い手の付け値が費用に届かない・値段の上限が費用より低い・安い輸入に先を越された）と、打てる手が出ます。"
 msgstr "Both show, in the popup when a tile is selected on the map, the reason the target was lowered (stock above guideline, unsold goods, buyers' bids not reaching cost, price cap below cost, beaten by cheap imports) and the moves that can be made."
 
+#: server/templates/web/help.html:172
+msgid "どのマスが運びやすいかは、地図の「重ねて表示」の「運賃」で見られます（荷1トンを、首都・大きな町・動いている港のうち一番近い所まで運ぶ運賃です）。"
+msgstr "To see which tiles are easy to ship from, choose \"運賃\" (freight) in the map's \"Overlay\". It shows the freight for carrying one ton to the nearest of the capital, a large town, or a working port."
+
 #: server/templates/web/help.html:1697
 msgid "どの体制でも、銀行・役所・住宅・記念碑・警察・運送の施設と、学校など物を作らない公務員の施設は民営化できません。市場経済ではそれ以外の施設を売れます。混合経済では、基幹産業（発電所・鉱山・製鉄所・海運）の施設も売れません。計画経済では民営化できません。"
 msgstr "In any regime, banks, government offices, housing, monuments, police, transport facilities, and civil-servant facilities that make nothing such as schools cannot be privatized. In a market economy, other facilities can be sold. In a mixed economy, facilities in core industries (power plants, mines, steel mills, shipping) also cannot be sold. In a planned economy, privatization is not possible."
@@ -13363,6 +13367,14 @@ msgstr "If collateral is insufficient, cash flow fails."
 msgid "拠点（首都と大きな町）まで運ぶときの運賃の率。この島でいちばん高いマス（{top}）を 9 とした10段。x は上限（{limit}）に届くマス"
 msgstr "The freight rate for carrying goods to a base (the capital or a large town). Ten levels, with the most expensive tile on this island ({top}) as 9. x is a tile that reaches the limit ({limit})"
 
+#: server/templates/web/help.html:171
+msgid "穀物・魚・石材・石炭のような、重さのわりに安い物は、値段に比べて運賃が高くつきます。作る施設は、買い手の近くか、道路の整った所に建てると得です。機械・電子機器・消費財のような、重さのわりに高い物には、ほとんどかかりません。"
+msgstr "Goods that are cheap for their weight, such as grain, fish, stone and coal, cost a lot to ship compared with their price. It pays to build the facilities that make them near their buyers or where the roads are good. Goods that are expensive for their weight, such as machinery, electronics and consumer goods, cost almost nothing to ship."
+
+#: server/web/mcp.py:815
+msgid "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の合計）。この島でいちばん高いマス（{top}）を 9 とした10段。拠点まで陸でつながらないマスには数字がない"
+msgstr "The freight for carrying one ton of goods to a base (the capital, a large town, or a working port), seller's and buyer's shares combined. Ten levels, with the most expensive tile on this island ({top}) as 9. Tiles with no land route to a base have no digit"
+
 #: server/templates/web/island.html:101
 msgid "拡大"
 msgstr "Zoom in"
@@ -22691,8 +22703,8 @@ msgid "運賃の道のり"
 msgstr "Freight Distance"
 
 #: server/templates/web/help.html:170
-msgid "運賃は売り手から買い手までの道のりで決まるので、取引の相手が近い施設ほど費用がかかりません。道のりは道路と鉄道で短くなります。"
-msgstr "Freight is set by the distance from seller to buyer, so the nearer the trading partner facility, the lower the cost. Distance is shortened by roads and railways."
+msgid "運賃は、荷の重さと、売り手から買い手までの道のりで決まります。取引の相手が近い施設ほど費用がかかりません。道のりは道路と鉄道で短くなります。"
+msgstr "Freight is set by the weight of the goods and the distance from seller to buyer. The nearer its trading partners, the less a facility pays. Roads and railways shorten the distance."
 
 #: server/templates/web/help.html:1881
 msgid "運賃は荷1トン・1区画あたりで、船員の賃金と燃料（運航費）に、船の傷みと沈んだ船の分（資本費）を船の使われ方に合わせて足して決まります。"
