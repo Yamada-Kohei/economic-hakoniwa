@@ -81,18 +81,29 @@ def ready(game, base, switch, refused, profit=10**9):  # noqa: F811
     return island, ctx, f, number, rec, need
 
 
-def test_owners_put_new_capital_into_a_firm_whose_site_ran_dry(game, base, switch, refused):  # noqa: F811
+def test_owners_put_new_capital_into_a_firm_whose_site_ran_dry(  # noqa: F811
+    game,  # noqa: F811
+    base,  # noqa: F811
+    switch,  # noqa: F811
+    refused,
+    monkeypatch,
+):
     island, ctx, f, number, rec, need = ready(game, base, switch, refused)
-    held, owners = shares.held(rec, OWNERS_NAME), ledger.money(island, OWNERS_NAME)
-    rest = [facility_entity(x.id) for x in island.facilities if x is not f]
-    before = sum(ledger.money(island, e) for e in rest)
+    held = shares.held(rec, OWNERS_NAME)
+    pay, paid = ledger.pay, []  # 資本家階級が払った (相手, 額)
+
+    def noted(island, payer, payee, amount, *args, **kwargs):
+        if payer == OWNERS_NAME:
+            paid.append((payee, amount))
+        return pay(island, payer, payee, amount, *args, **kwargs)
+
+    monkeypatch.setattr(ledger, "pay", noted)
     run(island, ctx)
     # 資本家階級が足りない分を企業に払い込み、企業が施設に出資する。新しい株は額面で資本家階級に付く
+    # （同じ時に、企業を通さずに持つ商社などへ足す世界もあるので、この企業への払い込みだけを見る）
     assert ledger.money(island, facility_entity(f.id)) == need
     assert ledger.money(island, co.entity(number)) == 0
-    # 同じ段で、手元の尽きたほかの施設（商社など）にも出すことがあるので、その分を除いて比べる
-    others = sum(ledger.money(island, e) for e in rest) - before
-    assert ledger.money(island, OWNERS_NAME) == owners - need - others
+    assert [amount for payee, amount in paid if payee == co.entity(number)] == [need]
     par = game.config.get("stocks.par")
     assert shares.held(rec, OWNERS_NAME) == held + max(1, need // par)
     assert shares.problems(island) == []

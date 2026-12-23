@@ -785,8 +785,11 @@ def _bloc_trio(world):
 
 
 def _clean_swaps(world, *islands):
-    """試験のため、島の融通の貸し借りと国際収支の流れを消す（貸し借りの相手の側の記録も）。"""
+    """試験のため、島の融通の貸し借りと国際収支の流れを消す（貸し借りの相手の側の記録も）。土台の
+    世界で前に免除した利子と、減らした預かりの請求の累計も消す。"""
     for island in islands:
+        for total in (swap.WAIVED, swap.CLAIMS_CUT):
+            swap.island_state(island).pop(total, None)
         for key, row in list(swap.owed(island).items()):
             for lender in list(row):
                 swap._book(world, int(lender), island.id, int(key), -row[lender])
@@ -1440,6 +1443,9 @@ def _relief_world(world, game, monkeypatch):
     issuer, borrower, other = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, *world.islands.values())
+    for island in world.islands.values():  # 土台の世界で前に帳消しがあったときの累計（両側）
+        for total in (swap.RELIEVED_LENT, swap.RELIEVED_OWED):
+            swap.island_state(island).pop(total, None)
     swap._book(world, c, borrower.id, c, 30_000)
     swap._book(world, other.id, borrower.id, c, 10_000)
     swap.island_state(borrower).pop(swap.EARNED, None)
