@@ -64,15 +64,16 @@ if (detail) {
   }
 
   // 買い手と売り手の別ごとの注文と約定（W-72・W-258）。誰が買えなかったかを見る。買えなかった量は
-  // 「品物が足りなかった」と「指値が届かなかった」に分ける（W-346。分けを残す前の記録は -）
+  // 「品物が足りなかった」と「指値が届かなかった」に分ける（W-346。分けを残す前の記録は -）。
+  // 欄の注意の色は warning-cell（段落用の warning は箱の形になり、2 つ続くと列がずれる）
   function groupsHtml(rows, unit) {
     if (!rows.length) return `<p class="muted">${escapeHtml(gettext("記録はありません。"))}</p>`;
     const q = (v) => escapeHtml(formatValue(v, unit, "", true));
     const part = (v) => (v == null ? "-" : q(v));
     const body = rows
       .map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${q(r.buy)}</td><td>${q(r.bought)}</td>
-        <td${r.unfilled > 0 ? ' class="warning"' : ""}>${q(r.unfilled)}</td>
-        <td${r.short > 0 ? ' class="warning"' : ""}>${part(r.short)}</td><td>${part(r.below)}</td>
+        <td${r.unfilled > 0 ? ' class="warning-cell"' : ""}>${q(r.unfilled)}</td>
+        <td${r.short > 0 ? ' class="warning-cell"' : ""}>${part(r.short)}</td><td>${part(r.below)}</td>
         <td>${q(r.sell)}</td><td>${q(r.sold)}</td></tr>`)
       .join("");
     const head = [
