@@ -52,6 +52,7 @@ food_factory_default: Made from Grain
 food_factory_fish: Made from Fish
 consumer_goods_factory_automated: Automated Production with Electronics
 refinery_automated: Automated Refining with Electronics
+refinery_petrochemical: Refining Toward Chemicals
 aluminium_smelter_automated: Automated Smelting with Electronics
 copper_smelter_automated: Automated Smelting with Electronics
 copper_smelter_scrap: Refine from Copper Scrap
