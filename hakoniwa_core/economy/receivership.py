@@ -22,7 +22,9 @@
   損として先に消し（部分直接償却）、消した額を覚える（請求は残る）。返すときは貸し手ごとの法律の
   上の元金の割合で分ける。差し押さえから firms.receiver_limits.loan_turns たっても返しきれないか、
   次の支払いに足りなければ、動かすのをやめて清算に移る（会社更生の廃止から破産へ）。動かさない
-  施設は、取り壊す時（wind_up）までに売れなければ取り壊す。切なら前のまま。
+  施設は、取り壊す時（wind_up）までに売れなければ取り壊す。切から入に替えた世界の、前から差し
+  押さえている施設は、入に替えたターンから期限を数え、返ってくる見込みを超えた残高は期限までの
+  月に割って消す（経過措置）。切なら前のまま。
 - 資金計画と、賃金を払えない管財の清算（BK-57・FM-79・FM-80。W-339。2026-12-19。歯止めが入で
   firms.receiver_limits.budget も入のときだけ）: 作り方に産出のある施設は、次の雇用の段の初めに
   何より先に払う差し押さえの後の未払いの賃金と税を、次の支払いに足した額（来月の資金計画）で見る。
@@ -61,6 +63,7 @@ SALE_BOOK = "sale_book"  # f.economy: 閉鎖に入ったときの帳簿の設備
 UNPAID = "dip_interest"  # 銀行ごとの、払えずに残高に足さなかった利子（未収の利子）
 WRITTEN = "dip_written"  # 銀行ごとの、枠を超えて先に償却した元金（法律の上の請求は残る）
 WIND_UP = "wind_up"  # 動かさない施設を取り壊すターン（売れなければ）
+LIMITS_FROM = "limits_from"  # 歯止めが初めて当たったターン（期限を数え始める）
 # 差し押さえの記録（BK-57・FM-79。資金計画が入のときだけ書く）
 # 差し押さえの後の賃金か税を払えずに残し、資金計画の全額を借りられなかった月が続いた数（FM-79）
 UNPAID_MONTHS = "unpaid_months"
@@ -474,12 +477,22 @@ def charge_interest(island: IslandState, ctx: Any, rows: list[tuple[Loan, int]])
     return paid
 
 
+def _carry_months(config: GameConfig, seized: dict[str, Any], turn: int) -> int:
+    """返ってくる見込みを超えた残高を、何か月に割って消すか（BK-56 の④の経過措置）。歯止めの下で差し
+    押さえた施設は 1（その月に全部）。切から入に替えた世界の、前から差し押さえている施設は、期限まで
+    の残りの月（前からの利子で膨らんだ残高が、替えた月に一度に銀行の損にならないように）。"""
+    start = seized.get(LIMITS_FROM)
+    if start is None or start <= seized.get("since", start):
+        return 1
+    return max(1, start + config.get("firms.receiver_limits.loan_turns") - turn)
+
+
 def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
     """管財人の運転資金の法律の上の元金（政府の立替を入れる）が枠（cover）を超えていれば、銀行ごとに、
     枠のうち自分の法律の上の元金の割合の分（返ってくる見込み）を超えた帳簿の残高を、貸し手の損と
     して今月消す（部分直接償却。BK-56 の④）。政府の立替は消さない。消した額は差し押さえの記録に
-    銀行ごとに覚え、法律の上の元金には残す（枠が変わらなければ次の月は何も消さない）。消した額を
-    返す。"""
+    銀行ごとに覚え、法律の上の元金には残す（枠が変わらなければ次の月は何も消さない）。歯止めより
+    前から差し押さえている施設は、期限までの月に割って消す（_carry_months）。消した額を返す。"""
     seized = f.economy.get(SEIZED)
     if not isinstance(seized, dict):
         return 0
@@ -488,11 +501,12 @@ def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
     value = cover(island, ctx.config, f, ctx.turn)
     if total <= value:
         return 0
+    months = _carry_months(ctx.config, seized, ctx.turn)
     done = 0
     for who, legal, book, loans in rows:
         if who == ledger.GOV or book <= 0:
             continue
-        cut = book - value * legal // total
+        cut = (book - value * legal // total) // months
         if cut <= 0:
             continue
         pieces = _shares(cut, [banks.outstanding(island, x) for x in loans])
@@ -636,7 +650,9 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
        超えた帳簿の残高を消す（部分直接償却。write_down）。
     3. 動かしている施設で、差し押さえから firms.receiver_limits.loan_turns たっていれば新しく
        貸さず、元金（先に償却した分を入れる）か未収の利子が残るか、次の支払いに足りなければ清算に
-       移す（期限）。
+       移す（期限）。差し押さえた月にもここを通るので、数え始め（LIMITS_FROM）は差し押さえの
+       ターンになる。切から入に替えた世界の、前から差し押さえている施設は、入に替えたターンから
+       数える（前からの分が、替えた月に一度に清算へ移って全員を解雇しないように）。
     4. 期限の前は、変動費の利益が出ている間だけ、枠から法律の上の元金を引いた分まで足りない分を
        貸す（枠の分だけ借りられなければ、残りは前と同じく借りられないまま。清算には移さない）。
        資金計画の当たる施設（BK-57・FM-79。budgeted）は、次の支払いに先に払う未払いの賃金と税を
@@ -644,7 +660,11 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
        期限に着いた月は貸さず、清算までの月も数えない（同じ月に二度は清算に移さない）。
     借りきれなかった額を返す。"""
     seized = f.economy.get(SEIZED)
-    if not isinstance(seized, dict) or not f.built:
+    if not isinstance(seized, dict):
+        return 0
+    if in_receivership(f):
+        seized.setdefault(LIMITS_FROM, ctx.turn)
+    if not f.built:
         return 0
     swept = settle(island, f, spare(island, ctx, f), late=False)
     if swept > 0:
@@ -656,7 +676,7 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
     entity = facility_entity(f.id)
     short = plan(island, ctx, f) - ledger.money(island, entity)
     term = ctx.config.get("firms.receiver_limits.loan_turns")
-    if ctx.turn - int(seized.get("since", ctx.turn)) >= term:
+    if ctx.turn - int(seized[LIMITS_FROM]) >= term:
         if short > 0 or legal_owed(island, f) > 0 or seized.get(UNPAID):
             convert(island, ctx, f)
         return max(0, short)

@@ -40,7 +40,7 @@ from hakoniwa_core.trade import reentry, shipping_of
 from tests.core.test_finance import books_ok, context, open_books, run
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
-from tests.core.test_receiver_limits import _seize, _strip
+from tests.core.test_receiver_limits import _age, _seize, _strip
 from tests.core.test_receivership import _setup, _working
 
 SEIZED = "foreclosed"
@@ -314,7 +314,7 @@ def test_term_looks_at_the_plan(game, warmed, monkeypatch, budget):  # noqa: F81
     assert ledger.money(island, entity) == payments
     _unpaid(island, f, payments // 2)  # 次の支払い ≦ 預金 < 資金計画
     later = replace(ctx, turn=ctx.turn + 1)
-    seized["since"] = later.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, seized, later.turn)
     # 切: 運転資金を返しきり、次の支払いの分の預金があるので動かし続ける
     monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "budget", False)
     _, island_off, f_off = copy.deepcopy((world, island, f))
@@ -413,7 +413,7 @@ def test_term_conversion_without_the_budget_keeps_the_old_month(game, warmed, mo
     entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     workers = f.workers
-    f.economy[SEIZED]["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, f.economy[SEIZED], ctx.turn)
     receivership.fund(island, ctx, f)
     assert not in_receivership(f)
     assert f.workers == workers and ledger.money(island, entity) > 0
@@ -430,7 +430,7 @@ def test_term_comes_first_and_is_not_counted_twice(game, warmed, monkeypatch, bu
     _unpaid(island, f, 1_000)
     monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: False)
     seized[receivership.UNPAID_MONTHS] = game.config.get("firms.receiver_limits.unpaid_turns") - 1
-    seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, seized, ctx.turn)
     converted = _stat(island, "firms.receiver_converted")
     receivership.fund(island, ctx, f)
     assert not in_receivership(f)
