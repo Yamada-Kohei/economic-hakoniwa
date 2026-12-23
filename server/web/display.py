@@ -453,6 +453,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         currency = (island.names or {}).get("currency_symbol", "")
         if mine:  # 施設の帳簿は持ち主だけ（帳簿の API と施設の画面と同じ）
             info["books"] = facility_books(row, f, currency)
+            # 企業向けサービス（設計書 17）は display を使うので、ここで読み込む
+            from server.web import producer_services
+
+            info.update(producer_services.facility_info(island, f, currency))
         if island.has_economy:
             info.update(facility_finance(row, f, island, currency, mine))
     return info
@@ -2850,6 +2854,7 @@ QUANTITY_UNITS = (
     gettext_lazy(" 隻"),
     gettext_lazy(" 株"),
     gettext_lazy(" マス"),
+    gettext_lazy(" 人月"),
     "㎡",
 )
 
@@ -2870,7 +2875,7 @@ def exact_number_text(value: Any) -> str:
 
 
 def is_quantity_unit(unit: str) -> bool:
-    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・㎡）。"""
+    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・人月・㎡）。"""
     return str(unit).startswith("good:") or any(unit == u for u in QUANTITY_UNITS)
 
 
