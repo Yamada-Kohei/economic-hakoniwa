@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import Payer, banks, funds
+from hakoniwa_core.market import auction
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS
@@ -59,6 +62,32 @@ def test_government_order_is_paid_after_a_bank_used_its_reserves(game, warmed):
     assert funds.spent(island) == {"trade": wanted * price // BASIS}
     assert funds._committed(island)[ledger.GOV] == funds._committed(island)[bank] == 0
     assert fxmoney.reconcile(world) == []
+    books_ok(game, island)
+
+
+@pytest.mark.parametrize("depth", [30_000, 10**9])  # 売りが足りない板と、余る板
+def test_only_the_unused_part_of_several_holds_is_given_back(game, warmed, depth):
+    """国の注文が 1 つの板に何本あっても、払った額のほかは戻り、ほかの段の取り置きには触れない。"""
+    world, island, currency, _ = _set_up(game, warmed)
+    rate = fxrates.rate(island, currency)
+    high = auction.band(rate, WIDTH)[1]
+    funds.commit(island, Payer(ledger.GOV, "civil_servants"), 123_456)
+    book = fxrates.Book(depth=depth)
+    for shape in ({"due": True}, {"single": True}, {}):
+        fxrates.add_buy(island, book, ledger.GOV, TRADE, 20_000, rate, WIDTH, **shape)
+    held = sum(amount for _, amount in book.held)
+    before = fxmoney.holding(island, ledger.GOV, currency)
+    price, _, _, _ = fxrates.clear(world, island, currency, book, WIDTH)
+
+    got = fxmoney.holding(island, ledger.GOV, currency) - before
+    if depth < 60_000:
+        assert got == depth and price == high  # 売りの分だけ、一番高い指値で約定した
+    else:  # 指値より安く約定した（一番低い段は前のレートなので、中央銀行の売りに届かない）
+        assert got == 60_000 - 20_000 // fxrates.TIERS and price < high
+    paid = funds.spent(island)[TRADE.item]
+    assert 0 <= got * price // BASIS - paid < len(island.trades) and paid < held
+    assert ledger.money(island, ledger.GOV) == TREASURY - paid
+    assert funds._committed(island)[ledger.GOV] == 123_456
     books_ok(game, island)
 
 
