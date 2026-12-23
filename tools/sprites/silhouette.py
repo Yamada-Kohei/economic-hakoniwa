@@ -4077,6 +4077,63 @@ def contractor() -> list[Prim]:
     ]
 
 
+SERVICE_TEAL = "#3f8f88"  # サービス事業所の看板の帯と、作業車の線（派手な色はこの 1 か所）
+
+
+def service_van(u: float, v: float, z0: float = 0.8) -> list[Prim]:
+    """サービス事業所の作業車: 手前の左を向いた白い箱形の車体、横に会社の色の線、屋根にはしご。"""
+    u1, v1 = u + 0.1, v + 0.24
+    return [
+        box(u, v + 0.01, u1, v1 - 0.01, z0, 1.2, TIRE),
+        box(u, v, u1, v1, z0 + 1.2, 5.0, WHITE),
+        *pane_row("u", u1, v, v1, [z0 + 2.2], 1.1, 1, 0.24, SERVICE_TEAL),
+        *pane_row("u", u1, v + 0.15, v1 - 0.01, [z0 + 3.8], 1.7, 1, 0.07, WIN_DARK),
+        *pane_row("v", v1, u, u1, [z0 + 3.5], 2.0, 1, 0.08, WIN_DARK),
+        *[
+            box(a, v + 0.02, a + 0.012, v1 - 0.06, z0 + 6.2, 0.7, METAL)
+            for a in (u + 0.02, u + 0.068)
+        ],
+    ]
+
+
+def service_office() -> list[Prim]:
+    """サービス事業所（企業向けサービス。設計書 17）: 1 階が車庫と部品置き場、上 2 階が事務所の
+    横に長い建物。1 階の上に会社の色の看板の帯、左の端に歯車の印の階段室、前の庭に作業車と、
+    直す機械（台に載せた電動機）。"""
+    wall = "#efebe2"
+    return [
+        *tiered(0, box(0.05, 0.05, 0.95, 0.95, 0, 0.8, CONCRETE, PAVEMENT)),
+        *tiered(0, patch([(0.3, 0.56), (0.93, 0.56), (0.93, 0.93), (0.3, 0.93)], ROAD, 0.8)),
+        # 階段室（左の端。1 段高い）: 入口、縦長の窓、歯車の印
+        box(0.08, 0.12, 0.232, 0.54, 0.8, 26, wall),
+        box(0.076, 0.116, 0.236, 0.544, 26.8, 0.9, ROOF_CAP_SIDE, ROOF_CAP),
+        *pane_row("v", 0.54, 0.08, 0.232, [0.8], 5.4, 1, 0.08, WIN_DARK),
+        *pane_row("v", 0.54, 0.08, 0.232, [8.4], 8.6, 1, 0.045, WIN),
+        cog("v", 0.54, 0.156, 21.6, 2.1, SERVICE_TEAL),
+        # 1 階（車庫のシャッター。真ん中は開いている）、看板の帯、2 階と 3 階（事務所の窓）、屋根
+        box(0.24, 0.12, 0.92, 0.5, 0.8, 7.6, CONCRETE),
+        *pane_row("v", 0.5, 0.27, 0.48, [0.8], 6.0, 1, 0.17, WHITE),
+        *pane_row("v", 0.5, 0.48, 0.69, [0.8], 6.0, 1, 0.17, DARK),
+        *pane_row("v", 0.5, 0.69, 0.9, [0.8], 6.0, 1, 0.17, WHITE),
+        *pane_row("u", 0.92, 0.14, 0.48, [3.4], 3.0, 3, 0.08, WIN),
+        box(0.24, 0.12, 0.92, 0.5, 8.4, 1.8, SERVICE_TEAL),
+        box(0.24, 0.12, 0.92, 0.5, 10.2, 11.4, wall),
+        *pane_row("v", 0.5, 0.26, 0.9, [11.4, 16.6], 3.2, 5, 0.09, WIN),
+        *pane_row("u", 0.92, 0.14, 0.48, [11.4, 16.6], 3.2, 3, 0.08, WIN),
+        box(0.236, 0.116, 0.924, 0.504, 21.6, 0.9, ROOF_CAP_SIDE, ROOF_CAP),
+        # 屋上の空調の箱（窓と描く順が循環しないよう、後の段に描く。手前に高い物はない）
+        *tiered(2, box(0.64, 0.2, 0.8, 0.32, 22.5, 2.6, METAL)),
+        # 前の庭: 作業車 2 台、台に載せた電動機、木
+        *service_van(0.38, 0.64),
+        *service_van(0.56, 0.64),
+        box(0.75, 0.66, 0.89, 0.8, 0.8, 0.9, WOOD),
+        cylinder(0.82, 0.73, 0.056, 1.7, 3.6, c=ROOF_STEEL),
+        cylinder(0.82, 0.73, 0.036, 5.3, 0.9, c=ROOF_STEEL),
+        cylinder(0.82, 0.73, 0.014, 6.2, 1.4, c=METAL),
+        *broadleaf(0.15, 0.78, 3.4, 10, 0.8),
+    ]
+
+
 def construction_site() -> list[Prim]:
     """工事中（どの施設にも共通）: 掘り返した土の上に、柱と床だけの建てかけの骨組み、
     黄色いタワークレーン、プレハブの現場事務所、積んだ資材、手前の低い仮囲い。"""
@@ -4257,6 +4314,7 @@ def zone_lot(zone: str) -> list[Prim]:
 SHAPES.update(
     {
         "facility/contractor": contractor(),
+        "facility/service_office": service_office(),
         "construction": construction_site(),
         "construction@field": construction_field(),
         "construction@dig": construction_dig(),

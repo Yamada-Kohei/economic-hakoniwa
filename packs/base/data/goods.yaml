@@ -48,6 +48,9 @@ auto_parts:         {tier: 2, unit: set, lot: 1, freight_weight: 1, fx_priority:
 # サービス（バランス調整）: 商店・飲食・理美容・娯楽・修理など。商業・サービス業が町で人を雇って出し、
 # その場で使う（持ち越せず、島の外へ運べない）。量は働く人1人の1ターンの働き（人月）
 services:           {tier: 3, unit: person_month, shelf_life: 0, consumer: true, need: service}
+# 企業向けサービス（設計書 17）: サービス事業所の働き手の人月。施設が設備の保守などに買い、家計は買わない。売り手が
+# 出向いて届ける（on_site）ので、荷として運ばず、島の中の運賃もかからない
+business_services:  {tier: 2, unit: person_month, shelf_life: 0, on_site: true, requires_setting: producer_services.enabled}
 # 小売り（回7）: 店の売り場の働き。家計は品物（電力と町の資材を除く）を買うと、代金に見合う量（game.yaml の
 # retail.value_per_unit）の小売りも商店・百貨店から買う。持ち越せず、島の外へ運べない。量は売り場の人1人の
 # 1ターンの働き（人月）

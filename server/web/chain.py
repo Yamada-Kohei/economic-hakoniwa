@@ -20,6 +20,7 @@ from django.utils.translation import gettext_lazy
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
+from hakoniwa_core.economy import producer_services
 from hakoniwa_core.modules.records import shortfall
 from hakoniwa_core.naming import facility_name
 from server.economy.models import MarketRecord, Trade
@@ -80,6 +81,9 @@ def chain_view(
     # 自動の施設名に付く同種の番号からも、見えない施設の存在を漏らさない。
     state.facilities = [f for _, f in facilities]
     traders = {f"fac:{r.number}" for r in rows if r.kind == config.get("trade.trader_facility")}
+    # 企業向けサービス（設計書 17）: 使う施設は設備を持つ施設。買えなくても止まらないので、品不足に
+    # 数えない（PS-11）
+    upkeep = producer_services.good_of(config)
 
     # 種類ごとの [建った数, 止まっている数, 工事中の数, 落として動いている数]
     makers: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))
@@ -95,7 +99,10 @@ def chain_view(
         # 施設の一覧の stopped_count と合わなかった）
         stopped = marked and row.operating_rate == 0
         slowed = marked and not stopped
-        for table, goods in ((makers, recipe["outputs"]), (users, recipe["inputs"])):
+        used_goods = list(recipe["inputs"])
+        if upkeep is not None and producer_services.has_upkeep(defs, config, f):
+            used_goods.append(upkeep)
+        for table, goods in ((makers, recipe["outputs"]), (users, used_goods)):
             for good in goods:
                 counts = table[good][row.kind]
                 counts[0 if row.built else 2] += 1
@@ -128,7 +135,7 @@ def chain_view(
                 exported[good] += qty
 
     def short(record: MarketRecord | None) -> bool:
-        if record is None or record.demand <= 0:
+        if record is None or record.demand <= 0 or record.good == upkeep:
             return False
         # 売れ残りのある分は品不足に数えない（ターンログの知らせと同じ見方。records.shortfall）
         return shortfall(record) >= record.demand * share
@@ -139,7 +146,8 @@ def chain_view(
         by_turn = records.get(good, {})
         now = by_turn.get(turn) if turn is not None else None
         made = stats.get(f"production.{good}", 0.0)
-        used = stats.get("power.used", 0.0) if good == power else stats.get(f"use.{good}", 0.0)
+        use = {power: "power.used", upkeep: "upkeep.hours"}.get(good, f"use.{good}")
+        used = stats.get(use, 0.0)
         if not (made or used or now or makers.get(good) or users.get(good)):
             continue
         streak = 0

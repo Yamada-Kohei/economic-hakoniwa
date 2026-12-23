@@ -74,3 +74,26 @@ test("設備の割合は 100 未満を切り捨てる（99.7% が 100% と出な
   assert.match(panel.facilityHtml({ ...base, equipment: 0.997 }), /<th>設備<\/th><td>99%（傷んだ分は作れません）<\/td>/);
   assert.match(panel.facilityHtml({ ...base, equipment: 1 }), /<th>設備<\/th><td>100%<\/td>/);
 });
+
+test("企業向けサービス: 買った設備の保守と事業所の売れ行きは、施設のページと同じ文をそのまま出す", () => {
+  const before = globalThis.gettext;
+  globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）
+  try {
+    const panel = Object.create(TilePanel.prototype);
+    panel.el = { dataset: {} };
+    panel.orders = {};
+    panel.defs = { facilities: { factory: { recipes: {} }, service_office: { recipes: {}, name: "サービス事業所" } } };
+    const base = {
+      number: 17, kind: "factory", name: "工場", kind_name: "工場", owner_name: "国営", accounting_name: "国庫直轄",
+      built: true, stock: [], workers: 10, workers_needed: 10, operating_rate: 1, equipment: 1,
+    };
+    const bought = panel.facilityHtml({ ...base, upkeep: { text: "要る手間 100 人月のうち 40 人月を ¤1 で買い…" } });
+    assert.match(bought, /<th>設備の保守<\/th><td>要る手間 100 人月のうち 40 人月を ¤1 で買い…<\/td>/);
+    const office = panel.facilityHtml({ ...base, kind: "service_office", office: { text: "料金は 1 人月 ¤2。" } });
+    assert.match(office, /<th>サービスの売れ行き<\/th><td>料金は 1 人月 ¤2。<\/td>/);
+    // 切の世界と、ほかの国の施設では、API がどちらも返さない
+    assert.doesNotMatch(panel.facilityHtml(base), /設備の保守|サービスの売れ行き/);
+  } finally {
+    globalThis.gettext = before;
+  }
+});

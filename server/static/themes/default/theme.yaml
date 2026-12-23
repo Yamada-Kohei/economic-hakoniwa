@@ -37,6 +37,7 @@ facilities:
   shipyard:                 {color: "#d9a62a", height: 3}
   trading:                  {color: "#9db6c7", height: 3}
   contractor:               {color: "#e0a03a", height: 1.5}   # 土木業者（W-270）
+  service_office:           {color: "#4f9a94", height: 2.5}   # サービス事業所（設計書 17。切り替えが入のとき）
   oil_well:                 {color: "#2f2f2f", height: 2}     # フェーズ3-2
   refinery:                 {color: "#8c8f6a", height: 3}
   aluminium_smelter:        {color: "#a9b4bd", height: 3}
@@ -280,6 +281,7 @@ sprites:
   overlay/contaminated: sprites/overlay/contaminated.svg  # 地形のあと・建物より先
   # 土木業者（W-270）・工事中（どの施設にも共通）・区域の指定（何も建っていないマスの柵と看板。地形のあと）
   facility/contractor: sprites/facility/contractor.svg
+  facility/service_office: sprites/facility/service_office.svg   # 切り替え producer_services.enabled が入のとき
   construction: sprites/construction.svg
   construction@field: sprites/construction@field.svg
   construction@dig: sprites/construction@dig.svg

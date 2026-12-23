@@ -980,6 +980,27 @@
 | SM-35 | 非上場で株主が資本家階級だけの企業の、今の値段で採算の合う施設が運転資金に足りず、銀行からも借り… | 決定（段 1 の測りの切り分けで足した） | tests/core/test_stocks_support.py |
 | SM-36 | 層の中の入れ替わり: 働いている層（技術者・一般）の持ち株の決めた割合は、毎月、層の中の人が自分… | 決定（試し遊びの後の調整で足し、見直しを受けて指値と引き受けを直した） | tests/core/test_stocks_households.py |
 
+## [17 生産者サービス](17-producer-services.md)
+
+決まり 14 個、うち仮の決まりの表にあるもの 4 個。
+
+| 番号 | 決まり（頭） | 状態 | 試験 |
+| --- | --- | --- | --- |
+| PS-01 | 切り替えを置き、既定は切 | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
+| PS-02 | 企業向けサービスは 1 種類の財で、単位は人月 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-03 | サービス事業所は、オフィス街のマスに建つ施設 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-04 | 民営の事業所は、市場経済と混合経済で、ほかの会社と同じ合図と採算の見込みで建ち、建て増し、閉じる… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-05 | 民営の事業所は、まず今ある会社が今のマスで建て増し、建て増せない月だけ新しい会社が建つ | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費）の平均 ×（1 ＋ … | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-07 | 買い手は、使い道ごとに「浮く費用の値打ち ÷ 手間」を払える値段とし、定価で引き合う分だけ頼む | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-08 | 使い道の 1 つ目は設備の保守 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設 | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-10 | 払った料金は、買った施設の仕入れ（中間投入）に入れる | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-11 | 買った人月・払った料金・防いだ傷みの値打ちとその割合・売れ残った人月を毎月記録し、地図の窓・施設… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
+| PS-12 | 使い道の 2 つ目は物流の請け負い（3PL） | 案（段 2 |  |
+| PS-13 | 残りの使い道（設計・広告・情報処理・会計と相談・職業訓練・貿易金融・海上保険）と、貿易圏の中での… | 案（段 3 から後 |  |
+| PS-14 | 今ある事業所は、断った注文（買えなかった分）を、増やせる人手の割合で分けて次の月の見込みに足す（… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+
 ## [18 陸運（重さの運賃・貨物駅・物流センター）](18-land-freight.md)
 
 決まり 29 個、うち仮の決まりの表にあるもの 7 個。

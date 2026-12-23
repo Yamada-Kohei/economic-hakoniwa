@@ -114,6 +114,10 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         if info.get("equipment") is not None:
             worn = gettext("（傷んだ分は作れません）") if info["equipment"] < 1 else ""
             rows.append((gettext("設備"), _pct(info["equipment"]) + worn))
+        if info.get("upkeep"):  # 買った設備の保守（設計書 17。持ち主だけ）
+            rows.append((gettext("設備の保守"), info["upkeep"]["text"]))
+        if info.get("office"):
+            rows.append((gettext("サービスの売れ行き"), info["office"]["text"]))
         if info.get("wage") is not None:
             rows.append((gettext("賃金（1人1ターン）"), f"{info['wage']:,}"))
         if info.get("engineers_needed"):
