@@ -12,6 +12,7 @@
     },
     "household_power": {"type": "number", "exclusiveMinimum": 0, "description": "家計の電力の要る量の倍率（書かなければ 1）"},
     "rainfall": {"type": "number", "exclusiveMinimum": 0, "description": "雨の多さの倍率（書かなければ 1）。水力発電所に集まる水の量に掛かる（W-148）"},
+    "flow": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 12, "maxItems": 12, "description": "月ごとの川の流れの倍率（1〜12 月。年の平均を 1 に直して使う）。水力発電所に流れ込む水に掛かる（W-154。game.yaml の climate.seasonal_flow が切なら読み込みで外す）"},
     "override": {"const": true}
   }
 }

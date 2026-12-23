@@ -59,6 +59,10 @@ class _Loader:
 
         # 国の大きさの倍（段6 A3。hakoniwa_core/scale.py）は正規化の前に掛ける
         scale.apply_defs(tables, scale.people(self.config))
+        # 段階は正規化で作り方に広がるので、切り替えで外す段階は正規化の前に外す（W-208）
+        self._drop_gated_grades(tables)
+        # 季節の流れとダムの湖（W-154）は、切り替えが切なら正規化の前に外す（作り方に写る前に）
+        self._drop_seasonal_flow(tables)
         tables = {
             kind: {i: KINDS[kind].normalize(e) for i, e in entries.items()}
             for kind, entries in tables.items()
@@ -106,6 +110,41 @@ class _Loader:
                 for name, spec in recipes.items()
                 if name not in gated or self._setting_on(gated[name])
             }
+
+    def _drop_gated_grades(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """段階の requires_setting（game.yaml の設定の名前）が偽の段階を、その上の段階ごと定義から
+        外す（W-208。段階 n の作り方は段階 n-1 の作り方から作るので、上の段階だけは残せない）。
+        段階が 1 つも残らない施設は grades を持たないので、切のままなら読み込んだ定義が前と同じに
+        なる。"""
+        for entry in tables["facilities"].values():
+            grades = entry.get("grades")
+            if not grades:
+                continue
+            kept = []
+            for grade in grades:
+                gate = grade.get("requires_setting")
+                if gate is not None and not self._setting_on(gate):
+                    break
+                kept.append(grade)
+            if len(kept) == len(grades):
+                continue
+            if kept:
+                entry["grades"] = kept
+            else:
+                del entry["grades"]
+
+    def _drop_seasonal_flow(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """game.yaml の climate.seasonal_flow が切なら、気候帯の月ごとの川の流れ（climate.yaml
+        の flow）と水力発電所のダムの湖（facilities.yaml の water.storage）を定義から外す
+        （W-154。FM-87）。外せば水力発電所は年に1度の雨のぶれだけを見る（W-148 のまま）。"""
+        if self._setting_on("climate.seasonal_flow"):
+            return
+        for zone in tables["climate"].values():
+            zone.pop("flow", None)
+        for entry in tables["facilities"].values():
+            water = entry.get("water")
+            if isinstance(water, dict):
+                water.pop("storage", None)
 
     def _setting_on(self, name: str) -> bool:
         try:

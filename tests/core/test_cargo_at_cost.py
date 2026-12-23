@@ -582,6 +582,13 @@ def test_running_world_loses_nothing_between_turns(
     monkeypatch.setitem(game.config.raw["trade"], "dispose_write_off", 4)
     world = copy.deepcopy(traded[0])
     kind = game.config.get("trade.trader_facility")
+    # 今持っている荷の仕入れ値を 2 倍にしておく（世界の育ち方しだいで、仕入れ値を割って売れる荷が
+    # 1 つも無いことがあるので、値下げの売りで損が出る荷を必ず用意する）
+    for island in world.islands.values():
+        for f in traders_of(island, game.config):
+            for item in traders.goods_of(f).values():
+                if item.get("held"):
+                    item["held"][1] *= 2
     last: dict[tuple[int, int], int] = {}
     seen, sold_off, scrapped = [], [], []
     note = traders.note_disposal

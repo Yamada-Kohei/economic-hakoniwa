@@ -121,17 +121,17 @@ def test_build_on_the_same_facility_starts_an_expansion(game, world):
 
 def test_land_bound_facilities_cannot_expand(game, world):
     island = world.islands[1]
-    lumber = _built(island, "lumber_camp")
-    problem = fac.placement_problem(
-        game.defs, island, "lumber_camp", lumber.x, lumber.y, expand=True
-    )
+    mine = _built(island, "mine")
+    problem = fac.placement_problem(game.defs, island, "mine", mine.x, mine.y, expand=True)
     assert problem is not None and problem[0] == "reason_cannot_expand"
-    # 農場は規模でなく段階を上げる（W-190。tests/core/test_farm_grades.py）
-    farm = _built(island, "farm")
-    assert fac.placement_problem(game.defs, island, "farm", farm.x, farm.y, expand=True) in (
-        None,
-        ("reason_private_expand", {"facility": "farm"}),
-    )
+    # 農場と林業場は規模でなく段階を上げる（W-190・W-208。tests/core/test_farm_grades.py と
+    # test_ranch_fishery_lumber_grades.py）
+    for kind in ("farm", "lumber_camp"):
+        f = _built(island, kind)
+        assert fac.placement_problem(game.defs, island, kind, f.x, f.y, expand=True) in (
+            None,
+            ("reason_private_expand", {"facility": kind}),
+        )
 
 
 def test_expansion_stops_at_the_tile_limit(game, world):

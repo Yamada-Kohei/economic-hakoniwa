@@ -29,6 +29,9 @@ DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り
 # 書いた作り方（アルミ版の自動化 aluminium_automated。MI-70）も戻り、戻り先は automates の作り方
 # （modules/production の _fall_back）
 OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)
+# 標準の計画が段階を上げるとき（facilities.yaml の grades の when。W-208）
+WHEN_SCARCE = "scarce"  # 島の人手が足りないとき（機械化）
+WHEN_HUNGRY = "hungry"  # 食料が足りず、新しい農場の平地もないとき（近代化）
 
 
 @dataclass(frozen=True)
@@ -148,6 +151,9 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
                 "turns": grade["construction"]["turns"],
                 "materials": _milli_map(grade["construction"]["materials"]),
                 "machines": bool(grade.get("machines")),
+                # 標準の計画が上げるとき（W-208）: 人手が足りない（scarce）か、食料が
+                # 足りない（hungry）
+                "when": grade.get("when", WHEN_SCARCE if number == 1 else WHEN_HUNGRY),
             }
         )
     return {**entry, "recipes": recipes, "grade_steps": steps}

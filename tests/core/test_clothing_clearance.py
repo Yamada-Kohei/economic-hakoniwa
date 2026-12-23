@@ -287,9 +287,11 @@ def test_state_run_and_price_fixed_sellers_do_not_sell_off(game, warmed, clearan
         assert _clearance_order(game, world, island, f, good)[0] is None
 
 
-def test_selling_off_keeps_the_line_it_started_with(game, warmed, clearance_on):
+@pytest.mark.parametrize("rises", [False, True])
+def test_selling_off_keeps_the_line_it_started_with(game, warmed, clearance_on, monkeypatch, rises):
     """値引きの売りに先を越されてふだんの分が売れず、売れ行きの見込みが縮んでも、値引きに回す量は
-    始めたときの線を超えた分のまま（在庫が全部値引きに回らない）。"""
+    始めたときの線を超えた分のまま（在庫が全部値引きに回らない。MK-58 の切り替えが入でも同じ）。"""
+    monkeypatch.setitem(game.config.get("market"), "clearance_line_rises", rises)
     world = copy.deepcopy(warmed)
     island = island_of(world, "market")
     f, good = _stocked_seller(game, island)
@@ -302,6 +304,37 @@ def test_selling_off_keeps_the_line_it_started_with(game, warmed, clearance_on):
     f.economy["expected"][good] = Q  # 見込みが縮んだ
     again, rest = _clearance_order(game, world, island, f, good)
     assert again.quantity == cut.quantity and sum(o.quantity for o in rest) == 100 * Q
+
+
+@pytest.mark.parametrize("rises", [False, True])
+def test_the_line_of_a_sell_off_rises_when_sales_come_back(
+    game, warmed, clearance_on, monkeypatch, rises
+):
+    """値引きの途中で売れ行きが戻ったとき、clearance_line_rises（MK-58）が入なら線も上がり、在庫が
+    ふだん持つ量に戻れば値引きが終わる。切なら始めたときの線のまま、値引きが続く。"""
+    monkeypatch.setitem(game.config.get("market"), "clearance_line_rises", rises)
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    f, good = _stocked_seller(game, island)
+    config = game.config
+    f.economy.pop(CLEARANCE, None)
+    f.economy.setdefault("expected", {})[good] = 10 * Q
+    f.stock.clear()
+    stock.add(f.stock, good, 100 * Q, world.turn, game.defs.goods)
+    for _ in range(config.get("market.clearance_turns")):
+        cut, _ = _clearance_order(game, world, island, f, good)
+    line = 100 * Q - cut.quantity
+    assert line == 10 * Q * config.get("market.inventory_turns") * 2
+    f.economy["expected"][good] = 15 * Q  # 売れ行きが半分ほど戻った
+    cut, _ = _clearance_order(game, world, island, f, good)
+    assert cut.quantity == 100 * Q - (line * 3 // 2 if rises else line)
+    # 今の在庫が、ちょうどふだん持つ量になるまで戻った
+    f.economy["expected"][good] = 100 * Q // config.get("market.inventory_turns")
+    cut, _ = _clearance_order(game, world, island, f, good)
+    if rises:
+        assert cut is None and CLEARANCE not in f.economy
+    else:
+        assert cut.quantity == 100 * Q - line
 
 
 def test_island_price_ignores_the_bargain_sale(game, warmed, clearance_on):

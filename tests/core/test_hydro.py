@@ -3,6 +3,7 @@
 - 水は周りの山と森に降った雨が集まったもので、近くの水力発電所どうしで分け合う
 - 水が足りない場所には建てられない
 - 気候帯の雨の多さと、年ごとの雨のぶれ（渇水の年）で出力が変わる
+- 月ごとの川の流れとダムの湖（W-154）は test_seasonal_flow.py で見るので、ここでは切にする
 """
 
 from __future__ import annotations
@@ -12,18 +13,18 @@ import pytest
 from hakoniwa_core import autoplan, nature
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import productivity
-from hakoniwa_core.game import load_game
 from hakoniwa_core.modules.events import Events
 from hakoniwa_core.state import Facility
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.turn.context import StageContext
+from tests.core.test_seasonal_flow import _game
 
 KIND = "hydro_power_plant"
 
 
 @pytest.fixture(scope="module")
 def game():
-    return load_game()
+    return _game(False)
 
 
 @pytest.fixture

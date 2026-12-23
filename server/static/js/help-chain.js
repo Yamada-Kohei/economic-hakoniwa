@@ -206,7 +206,7 @@ function renderTable(){
     return `<div class="card"><div class="head"><b>${f.n}</b><span class="small num">人手 ${fmt(total)}${st.engineer?`（技術者 ${fmt(st.engineer)}）`:''}</span></div>
       <div class="meta"><span>場所: ${place||'—'}</span><span>建てる: ${f.turns||'—'} か月${f.mat.length?'・'+f.mat.map(x=>`${gname(x[0])} ${fmt(x[1])}${G[x[0]].u}`).join('・'):''}</span></div>
       ${main.map(r=>recHtml(f,r)).join('')}
-      ${grades.length?`<details><summary>機械化・近代化した農場の作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
+      ${grades.length?`<details><summary>機械化・近代化した作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
     </div>`;}).join('')}</div>`).join('');
   bindChips(document.getElementById('chain-table'));
 }

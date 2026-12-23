@@ -99,7 +99,11 @@ def test_pairs_match_a_port_trade_to_the_nearer_port(game, traded):  # noqa: F81
     island, first, second = _two_ports(game, traded)
     routes = freight.Routes(island, game.defs)
     sites = sites_of(island, game.config)
-    east, west = (21, 14), (18, 19)  # 東の牧場・西の伐採所（建国の施設の並びで場所が決まる）
+    # 東の牧場と、西の伐採所（建国の施設。場所は種類で探す）
+    east, west = (
+        next((f.x, f.y) for f in island.facilities if f.kind == kind)
+        for kind in ("ranch", "lumber_camp")
+    )
     assert routes.between((first.x, first.y), west) < routes.between((first.x, first.y), east)
 
     def party(pos):

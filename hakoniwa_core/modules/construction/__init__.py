@@ -564,11 +564,10 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     grade = site.ext.get(fac.GRADE_TO)
     grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
     after = fac.FULL
-    had: dict[str, int] = {}  # 大きくなる前の新品の設備（FM-85）
+    had = dict(equipment.kit_of(defs, target))  # 工事の前の新品の設備（FM-85・W-208）
     if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
         # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
         # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
-        had = dict(equipment.kit_of(defs, target))
         before = fac.size_of(target) * fac.part_of(target)
         grown = fac.part_of(site)
         after = before + grown
@@ -599,9 +598,11 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         )
     if not island.has_economy:
         return
-    if grown is not None:  # 足すのは大きくなった後と前の新品の設備の差（工事の資材と同じ量）
+    if grown is not None or grade is not None:
+        # 足すのは工事の後と前の新品の設備の差（工事の資材と同じ量）。段階の工事でも足す: 林業場の
+        # 近代化のように、前の段階と同じ資材（機械・鋼鉄）を足す段階がある（W-208）
         equipment.grow(defs, target, had)
-    elif grade is None:
+    else:
         equipment.expand(defs, target)
     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
     freight.forget(island)

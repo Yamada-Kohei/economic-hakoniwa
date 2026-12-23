@@ -83,6 +83,29 @@ lumber_camp:
   recipes:
     default:
       outputs: {wood: 10}
+  # 林業場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
+  # 定義に入らない）。ゲームには森の蓄積（切りすぎで減る）がないので、産出は変えずに人手を減らす。
+  # mechanized（機械化。チェーンソーと集材機、1950〜60 年代）: 働き手が 4 割、燃料を毎ターン使う。
+  # modern（近代化。ハーベスタとフォワーダ、1980 年代から）: 働き手が 12%、燃料は 2 倍。北欧の伐採は
+  # 1970 年代に作業員 1 人 1 日約 10m³ だったのが、今の機械は 1 台 1 日 200〜300m³（Södra）。手作業から見て
+  # 1 人あたり約 8 倍にした。近代化も人手が足りない国で上げる（when: scarce）。資材は機械と鋼鉄で、傷むと
+  # 手作業に戻る（FM-51）
+  grades:
+    - name: mechanized
+      requires_setting: firms.ranch_fishery_lumber_grades
+      labor: 0.4
+      output: 1
+      inputs: {fuel: 0.15}
+      machines: true
+      construction: {turns: 2, materials: {machinery: 1, steel: 2}}
+    - name: modern
+      requires_setting: firms.ranch_fishery_lumber_grades
+      when: scarce
+      labor: 0.12
+      output: 1
+      scale_inputs: {fuel: 2}
+      machines: true
+      construction: {turns: 3, materials: {machinery: 3, steel: 3}}
   sprite: lumber_camp
 
 quarry:
@@ -169,6 +192,20 @@ fishing_port:
   recipes:
     default:
       outputs: {fish: 24}
+  # 漁港の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
+  # 定義に入らない）。mechanized（機械化。動力船・冷凍・魚群探知機）: 働き手が 4 割、産出が 2 割増え、
+  # 燃料を多く使う（燃料代は水揚げの約 15%。EU の漁船は燃料の高かった 2022 年に 22%）。漁業と養殖で
+  # 働く人 1 人の年の生産はヨーロッパ 21.4 トン・アジア 2.5 トン（2006 年）と、機械の船の多い地域が約 8 倍。
+  # ゲームには魚の資源量（取りすぎで減る）がないので、産出を大きく上げる段は入れず、1 人あたり 3 倍の
+  # 機械化の 1 段だけ。資材は機械と鋼鉄で、傷むと手作業に戻る（FM-51）
+  grades:
+    - name: mechanized
+      requires_setting: firms.ranch_fishery_lumber_grades
+      labor: 0.4
+      output: 1.2
+      inputs: {fuel: 0.5}
+      machines: true
+      construction: {turns: 3, materials: {machinery: 3, steel: 8}}
   sprite: fishing_port
 
 steel_mill:
@@ -311,6 +348,10 @@ hydro_power_plant:
     runoff: {mountain: 1.0, forest: 0.25, plain: 0.03}
     full: 26
     min: 0.3
+    # ダムの湖にためられる水（全力の水の何か月分か。W-154。game.yaml の climate.seasonal_flow が入のときだけ）。
+    # 月ごとの流れ（climate.yaml の flow）をためて、平均の流れを出し続ける。季節をならしきれない大きさ
+    # （ノルウェーの水力の湖は全体で年の発電量の約 6 割をためるが、流れ込み式・調整池式の多い国ではずっと少ない）
+    storage: 2
   recipes:
     default:
       outputs: {electricity: 20}
@@ -637,6 +678,28 @@ ranch:
     default:
       inputs: {grain: 4}
       outputs: {meat: 5}
+  # 牧場の段階（W-208。FM-86。農場の段階と同じ形。切り替え firms.ranch_fishery_lumber_grades が切なら
+  # 定義に入らない）。mechanized（機械化。給餌と糞尿の始末の機械）: 働き手が 4 割（アメリカの肥育豚は、
+  # 増体 100 ポンドに要る人手が 1992〜2004 年に 0.89 → 0.15 時間、一貫経営で約半分）、燃料を少し使う
+  # （売上の約 3%。アメリカ中西部の豚の燃料・潤滑油・電気は 2020 年に売上の 3.4%）。資材は機械と鋼鉄で、
+  # 傷むと手作業に戻る（FM-51）。
+  # modern（近代化。改良品種と配合飼料・畜舎）: 産出が 1.5 倍、穀物は 1.05 倍で、肉 1 あたりの飼料が
+  # 約 3 割減る（ブロイラーの飼料要求率は 1950→2000 年に 3.0 → 1.95、肥育豚の飼料は 1992→2004 年に
+  # 383 → 214 ポンド）。資材は畜舎の建材。食料が足りず新しい平地もない国で上げる
+  grades:
+    - name: mechanized
+      requires_setting: firms.ranch_fishery_lumber_grades
+      labor: 0.4
+      output: 1
+      inputs: {fuel: 0.06}
+      machines: true
+      construction: {turns: 2, materials: {machinery: 1, steel: 3}}
+    - name: modern
+      requires_setting: firms.ranch_fishery_lumber_grades
+      labor: 0.4
+      output: 1.5
+      scale_inputs: {grain: 1.05}
+      construction: {turns: 3, materials: {building_materials: 15}}
   sprite: ranch
 
 # 自動車部品工場（回7 後半。W-76）。エンジン・足回り・座席・電装などの部品を作り、自動車工場へ売ります。

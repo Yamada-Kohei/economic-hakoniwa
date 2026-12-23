@@ -333,13 +333,16 @@ def test_import_quota_stops_bloc_imports_of_the_good(game, base):
     assert "quota" in whys
 
 
-def _exporter(game, world):
-    """狙う量の一番大きい輸出をしている島と財と狙う量（なければ None）。"""
+def _exporter(game, world, held=False):
+    """狙う量の一番大きい輸出をしている島と財と狙う量（なければ None）。held なら、輸出の荷が手元に
+    ある商社の財だけから選ぶ。"""
     best = None
     for island in world.islands.values():
         for f in traders.traders_of(island, game.config):
             for good, item in traders.goods_of(f).items():
                 x = item.get("x", 0)
+                if held and stock.total(f.stock, good) <= 0:
+                    continue
                 if item.get("dir") == traders.EXPORT and x > 0 and (best is None or x > best[2]):
                     best = (island.id, good, x)
     return best
@@ -417,8 +420,8 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
     """W-348: 上限 0 の財は輸出の見込みを立てず（輸出の荷を買わない）、手元の輸出の荷は島の市場に
     戻して売る。輸入の向きは変えない。"""
     world = copy.deepcopy(base)
-    found = _exporter(game, world)
-    assert found is not None, "輸出する島がない"
+    found = _exporter(game, world, held=True)
+    assert found is not None, "輸出の荷を持つ商社がない"
     island_id, good, _ = found
     island = world.islands[island_id]
     island.policy.export_caps = {good: 0}
@@ -431,7 +434,7 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
         item = traders.goods_of(f).get(good, {})
         if item.get("dir") == traders.EXPORT and stock.total(f.stock, good) > 0:
             assert any(o.facility is f and o.side == "sell" for o in orders)
-    sent = []
+    sent, held = [], [_export_cargo(game, island, good)]
 
     def each(w):
         sent.extend(
@@ -442,10 +445,13 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
             and s["good"] == good
             and s["loaded"] == w.turn
         )
+        held.append(_export_cargo(game, w.islands[island_id], good))
 
     run_checked(game, world, 4, each)
     assert sent == []
-    assert _export_cargo(game, world.islands[island_id], good) == 0
+    # 戻した荷は売れて減り、増えない（島の売りが余っている財は、在庫に置く買い手がほかの売り手から
+    # 先に買うので、残りは何ターンも売れないことがある）
+    assert held[0] > held[-1] and held == sorted(held, reverse=True), held
 
 
 def test_embargo_stops_trade_between_the_two_countries(game, base):
@@ -693,7 +699,7 @@ def test_peg_far_from_the_rate_moves_it_by_the_band(game, base):
     売りを値幅の同じ端に出して、自分どうしで当たっていた不具合の確かめ）。"""
     world = copy.deepcopy(base)
     island, other = _pair(world)
-    _give_fx(world, island, ledger.CB, other.id, 10**8)
+    _give_fx(world, island, ledger.CB, other.id, 10**9)  # 市場の厚みよりずっと多く
     start = fxrates.rate(island, other.id)
     island.policy.fx_peg = {str(other.id): start // 2}
     rates = []
@@ -785,8 +791,11 @@ def _bloc_trio(world):
 
 
 def _clean_swaps(world, *islands):
-    """試験のため、島の融通の貸し借りと国際収支の流れを消す（貸し借りの相手の側の記録も）。"""
+    """試験のため、島の融通の貸し借りと国際収支の流れを消す（貸し借りの相手の側の記録も）。土台の
+    世界で前に免除した利子と、減らした預かりの請求の累計も消す。"""
     for island in islands:
+        for total in (swap.WAIVED, swap.CLAIMS_CUT):
+            swap.island_state(island).pop(total, None)
         for key, row in list(swap.owed(island).items()):
             for lender in list(row):
                 swap._book(world, int(lender), island.id, int(key), -row[lender])
@@ -1079,10 +1088,13 @@ def test_issuer_room_counts_what_is_still_owed(game, base):
 
 def _issuer_loan(world, game, gdp):
     """試験のため、借り手の年の GDP を 12 × gdp にし、決済通貨の持ちを 0 にして、発行した国だけから
-    借りている形にする。(発行した島, 借り手, 通貨, 利率) を返す。"""
+    借りている形にする（それまでに免除した利子の記録も消す）。(発行した島, 借り手, 通貨, 利率) を
+    返す。"""
     issuer, borrower, _ = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, *world.islands.values())
+    for island in world.islands.values():
+        swap.waived(island).clear()
     borrower.economy.gdp_history = [gdp] * 12
     _take_fx(world, borrower, ledger.CB, c, fxmoney.holding(borrower, ledger.CB, c))
     return issuer, borrower, c, swap.rate(world, game.config, c)
@@ -1440,6 +1452,9 @@ def _relief_world(world, game, monkeypatch):
     issuer, borrower, other = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, *world.islands.values())
+    for island in world.islands.values():  # 土台の世界で前に帳消しがあったときの累計（両側）
+        for total in (swap.RELIEVED_LENT, swap.RELIEVED_OWED):
+            swap.island_state(island).pop(total, None)
     swap._book(world, c, borrower.id, c, 30_000)
     swap._book(world, other.id, borrower.id, c, 10_000)
     swap.island_state(borrower).pop(swap.EARNED, None)
