@@ -1,0 +1,542 @@
+{
+ "name": "e35-wave-why-1223",
+ "commit": "4301f093944a5dfe92f0453c8f1231ace2beadeb",
+ "pool": "any",
+ "files": [
+  "wave_probe.py"
+ ],
+ "patches": [
+  "lf1-combo.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35w-sv-plan-s1",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-plan-s1"
+   ],
+   "summary": [
+    "e35w-sv-plan-s1.json",
+    "e35w-sv-plan-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-plan-s1",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-plan-s1"
+   ],
+   "summary": [
+    "e35w-nv-plan-s1.json",
+    "e35w-nv-plan-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-plan-s1",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-plan-s1"
+   ],
+   "summary": [
+    "e35w-sw-plan-s1.json",
+    "e35w-sw-plan-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-plan-s1",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-plan-s1"
+   ],
+   "summary": [
+    "e35w-nw-plan-s1.json",
+    "e35w-nw-plan-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sv-plan-s2",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-plan-s2"
+   ],
+   "summary": [
+    "e35w-sv-plan-s2.json",
+    "e35w-sv-plan-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-plan-s2",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-plan-s2"
+   ],
+   "summary": [
+    "e35w-nv-plan-s2.json",
+    "e35w-nv-plan-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-plan-s2",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-plan-s2"
+   ],
+   "summary": [
+    "e35w-sw-plan-s2.json",
+    "e35w-sw-plan-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-plan-s2",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-plan-s2"
+   ],
+   "summary": [
+    "e35w-nw-plan-s2.json",
+    "e35w-nw-plan-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sv-plan-s3",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-plan-s3"
+   ],
+   "summary": [
+    "e35w-sv-plan-s3.json",
+    "e35w-sv-plan-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-plan-s3",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-plan-s3"
+   ],
+   "summary": [
+    "e35w-nv-plan-s3.json",
+    "e35w-nv-plan-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-plan-s3",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-plan-s3"
+   ],
+   "summary": [
+    "e35w-sw-plan-s3.json",
+    "e35w-sw-plan-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-plan-s3",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-plan-s3"
+   ],
+   "summary": [
+    "e35w-nw-plan-s3.json",
+    "e35w-nw-plan-s3.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sv-plan-s4",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-plan-s4"
+   ],
+   "summary": [
+    "e35w-sv-plan-s4.json",
+    "e35w-sv-plan-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-plan-s4",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-plan-s4"
+   ],
+   "summary": [
+    "e35w-nv-plan-s4.json",
+    "e35w-nv-plan-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-plan-s4",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-plan-s4"
+   ],
+   "summary": [
+    "e35w-sw-plan-s4.json",
+    "e35w-sw-plan-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-plan-s4",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-plan-s4"
+   ],
+   "summary": [
+    "e35w-nw-plan-s4.json",
+    "e35w-nw-plan-s4.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sv-open-s1",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-open-s1"
+   ],
+   "summary": [
+    "e35w-sv-open-s1.json",
+    "e35w-sv-open-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-open-s1",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-open-s1"
+   ],
+   "summary": [
+    "e35w-nv-open-s1.json",
+    "e35w-nv-open-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-open-s1",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-open-s1"
+   ],
+   "summary": [
+    "e35w-sw-open-s1.json",
+    "e35w-sw-open-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-open-s1",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-open-s1"
+   ],
+   "summary": [
+    "e35w-nw-open-s1.json",
+    "e35w-nw-open-s1.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sv-open-s2",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sv-open-s2"
+   ],
+   "summary": [
+    "e35w-sv-open-s2.json",
+    "e35w-sv-open-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nv-open-s2",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nv-open-s2"
+   ],
+   "summary": [
+    "e35w-nv-open-s2.json",
+    "e35w-nv-open-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-sw-open-s2",
+   "args": [
+    "--scrap",
+    "on",
+    "--weight",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-sw-open-s2"
+   ],
+   "summary": [
+    "e35w-sw-open-s2.json",
+    "e35w-sw-open-s2.wave.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35w-nw-open-s2",
+   "args": [
+    "--scrap",
+    "off",
+    "--weight",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35w-nw-open-s2"
+   ],
+   "summary": [
+    "e35w-nw-open-s2.json",
+    "e35w-nw-open-s2.wave.json"
+   ],
+   "large": []
+  }
+ ]
+}
