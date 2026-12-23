@@ -5670,6 +5670,10 @@ class Market(IslandStage):
             if want > 0:
                 good = config.get("trade.ship_good")
                 vessels[good] = (want, self._ship_limit(island, ctx, good, width))
+            # 船の値段の上げ止め（FX-110）が働く島では、買いに出す値段を次の支払いの見込みにも使う
+            shipping.economy.pop(ships.BID, None)
+            if vessels and ships.charter_caps_price(island, defs, config):
+                shipping.economy[ships.BID] = vessels[good][1]
             name = facility_entity(shipping.id)
             # 燃料を先に取り置き、残りのお金で船を買う（船の買い替えで燃料が削られ、船が出せずに
             # 「船が足りない」になって、また船を買う回り方にならないように。回6）
@@ -5732,6 +5736,8 @@ class Market(IslandStage):
         """海運業が市場で船を買う指値: ふだんは値幅の上端。market.ship_bid_needs_seller が入
         なら、前の月に島の市場に船の売りが無く、入っている圏にも売りが無い（輸入が引き合う値段
         import_floor が無い）ときは今の値段のまま（W-330 の 3 回目、2026-12-05）。
+        trade.foreign_carrier.caps_ship_price が入なら、どちらも、外国の船を借りるのと同じ費用に
+        なる値段まで（FX-110。ships.most_to_pay）。
 
         誰も売っていない船を値幅の上端で買いに出ると、片側だけの気配（W-290）がそれを次の値段に
         し、売り 0・約定 0 のまま値段が毎月 1 割ずつ上がり続けた。Steam の 40 年の通しで輸送船が
@@ -5739,6 +5745,9 @@ class Market(IslandStage):
         輸入の値段まで上げて商社の輸入を呼ぶ。"""
         price = island.economy.prices.get(good, 1)
         high = auction.band(price, width)[1]
+        top = ships.most_to_pay(island, ctx.defs, ctx.config)
+        if top is not None:
+            price, high = min(price, top), min(high, top)
         if not ctx.config.get("market").get("ship_bid_needs_seller", False):
             return high
         record = next((r for r in island.markets if r.good == good), None)
@@ -5906,6 +5915,7 @@ class Market(IslandStage):
                 fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
                 received = record.amount - fee
                 traders.cover_price_gap(island, f, record.seller, cost, received)
+                traders.note_disposal(island, ctx.config, f, record.good, cost, received)
 
     @classmethod
     def _record_shortages(
@@ -6722,6 +6732,43 @@ class Market(IslandStage):
             if cap and floors and min(floors) > cap:
                 no_sellers[good] = min(floors)
         Market._notice_no_sellers(island, no_sellers)
+        Market._ship_quote(island, ctx, books_by_good)
+
+    @staticmethod
+    def _ship_quote(
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+    ) -> None:
+        """輸送船の約定がなく、海運業の払う一番高い値段（FX-110。ships.most_to_pay）より高い買いも
+        なかった月は、島の値段をそこまで一度に下ろす。
+
+        買い手のいない高い値段は、前に付いた値札が残っているだけで、値幅ずつ下げて待つ理由がない。
+        待つ間は、造船所と商社がその値段の値幅の中でしか売りに出せず、海運業は船を買えない（途中から
+        入にした回し w330-midway-1222 で、初めの 12 ターンだけ外国の船に頼る島が 14% 増えた）。
+        商社の輸出の買いのように、もっと高く買う人がいる月は動かさない。約定のあった月も同じ（値引きの
+        売り（MK-41）だけで約定した月は、島の値段は1回目のまま残るが、売買はあった）。国の決めた値段の
+        下限が一番高い値段より上なら、下ろすのは下限まで。"""
+        top = ships.most_to_pay(island, ctx.defs, ctx.config)
+        if top is None:
+            return
+        good = ctx.config.get("trade.ship_good")
+        prices = island.economy.prices
+        target = Market._within_controls(island, ctx, good, top)
+        if prices.get(good, 0) <= max(top, target):
+            return
+        book = books_by_good.get(good)
+        if book is not None and any(
+            order.quantity > 0 and (order.limit is None or order.limit > top)
+            for order, _ in book.buys
+        ):
+            return
+        record = next((r for r in island.markets if r.good == good), None)
+        if record is not None and record.volume > 0:
+            return
+        prices[good] = target
+        if record is not None:
+            record.price, record.kind = target, PRICE_QUOTE
 
     @staticmethod
     def _controls(island: IslandState, ctx: StageContext, good: str) -> tuple[int, int]:

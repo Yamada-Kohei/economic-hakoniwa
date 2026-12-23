@@ -140,7 +140,7 @@ def test_close_turn_keeps_the_use_history_only_when_on(game, traded, on):  # noq
     f.economy.pop(ship_exit.EXIT_USED, None)
     keep = game.config.get("trade.ship_exit.idle_turns")
     for _ in range(keep + 5):
-        ships.close_turn(island, game.config, 0, 0)
+        ships.close_turn(island, game.defs, game.config, 0, 0)
     assert len(f.economy[ship_exit.EXIT_USED]) == keep
 
 

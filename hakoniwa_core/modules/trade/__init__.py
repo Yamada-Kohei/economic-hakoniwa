@@ -1773,14 +1773,15 @@ class _Round:
     ) -> int:
         """carrier の島の船で seller から buyer へ重さ load を運ぶ運賃（carrier の通貨。戦争の危険の
         上乗せを含む）。"""
-        rate = ships.freight_rate(carrier, self.config, shipping_of(carrier, self.config))
+        shipping = shipping_of(carrier, self.config)
+        rate = ships.freight_rate(carrier, self.defs, self.config, shipping)
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
         freight = round(freight * lighter_rate(self.config, buyer, seller))  # はしけの端
         return self._war_risk(freight, buyer, seller)
 
     def _foreign_carrier_freight(self, buyer: IslandState, seller: IslandState, load: int) -> int:
         """外国の船（FX-88）で seller から buyer へ重さ load を運ぶ運賃（買い手の通貨）。"""
-        rate = ships.full_rate(buyer, self.config)
+        rate = ships.full_rate(buyer, self.defs, self.config)
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
         freight = round(
             freight
@@ -2652,10 +2653,11 @@ class _Round:
         cut = to_basis(self.config.get("trade.trader_cut"))
         unit = unit_weight(self.defs, good)
         home = island.economy.prices.get(good, 0)
+        if good == self.config.get("trade.ship_good"):  # 海運業の払う一番高い値段まで（FX-110）
+            home = ships.ship_value(island, self.defs, self.config)
         e = fxrates.rate(island, currency)
-        freight_unit = (
-            ships.freight_rate(island, self.config) * unit * view.get("cells", 1) // QUANTITY_SCALE
-        )
+        freight = ships.freight_rate(island, self.defs, self.config)
+        freight_unit = freight * unit * view.get("cells", 1) // QUANTITY_SCALE
         # 借りた船の運賃（戦争の割増を含む）の直近の実績の 1 単位あたり（FX-63。traders.prospects
         # と同じ。自国の船の運賃は自国の船で運んだ割合の分だけ）
         share = view.get("charter_share", {}).get(good, 0)
@@ -3117,6 +3119,7 @@ class _Round:
             sold_item = traders.entry(sf, good)
             taken = traders.take_cost(sold_item, moved)
             traders.cover_price_gap(seller, sf, ask.entity, taken, value)
+            traders.note_disposal(seller, self.config, sf, good, taken, value)
             traders.exported(sf, good, moved, currency, money_of(price, moved))
             traders.add_volume(sf, weight(self.defs, good, moved))
             self.islands[seller.id].exports += value
@@ -3201,7 +3204,7 @@ class _Round:
         for i in self.ids:
             island = self.world.islands[i]
             here = self.islands[i]
-            ships.close_turn(island, self.config, here.carried, here.fuel_value)
+            ships.close_turn(island, self.defs, self.config, here.carried, here.fuel_value)
             ships.close_port(island, self.config, here.handled)
             self._keep_missed(island)
             seen = export_plan.observe(island, self.config)
@@ -3211,6 +3214,7 @@ class _Round:
             fxrates.keep_turnover(island, self.config, here.turnover)
             self._keep_charter(island, here)
             state = island_state(island)
+            before = set(traders.views(island))
             state["blocs"] = {
                 str(b["id"]): self._view(b, i, here) for b in blocs.member_of(self.world, i)
             }
@@ -3219,7 +3223,8 @@ class _Round:
             found = None
             if self.config.get("trade.fresh_bloc_choice"):  # FX-107: 次のターンに売る圏・買う圏
                 found = traders.prospects(island, self.defs, self.config)
-                found = traders.choose_blocs(island, self.defs, self.config, found, self.turn)
+                gone = {int(k) for k in before - set(state["blocs"])}  # 抜けた圏・なくなった圏
+                found = traders.choose_blocs(island, self.defs, self.config, found, self.turn, gone)
             # 計画経済の輸出の計画（PL-62）: 圏の様子を書いた後に、次のターンの量を決めて商社に
             # 分ける
             export_plan.update(
@@ -3430,7 +3435,8 @@ class _Round:
                 / QUANTITY_SCALE
                 / max(1, self.config.get("trade.ship_capacity"))
             )
-            stats["freight.ship_rate"] = ships.freight_rate(island, self.config, shipping)
+            rate = ships.freight_rate(island, self.defs, self.config, shipping)
+            stats["freight.ship_rate"] = rate
         stats["port.handled"] = here.handled / QUANTITY_SCALE
         stats["trade.unpaid"] = here.unpaid
         if fxrates.rates(island):

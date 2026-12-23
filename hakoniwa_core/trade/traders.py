@@ -78,7 +78,7 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -489,6 +489,15 @@ def home_price(island: IslandState, config: GameConfig, good: str) -> int:
     return home
 
 
+def resale_price(island: IslandState, defs: Defs, config: GameConfig, good: str) -> int:
+    """商社が輸入した物を島で売れると見る値段: home_price。輸送船だけは、海運業の払う一番高い値段
+    まで（FX-110。つり上がった島の値段では、輸入しても買い手がいない）。島で仕入れる値段（輸出の
+    判断）には使わない（買い手の払う上限は、売り手の売る値段を下げない）。"""
+    if good == config.get("trade.ship_good"):
+        return ships.ship_value(island, defs, config)
+    return home_price(island, config, good)
+
+
 # island.ext["trade"]: 圏ごと・財ごとの圏の値段の指数平均（W-331。trade.export_price_smoothing）
 PRICE_AVERAGE = "bloc_price_average"
 
@@ -613,12 +622,12 @@ def prospects(
     far = far_views(island) if config.get("trade.far_import") else {}
     cut = to_basis(config.get("trade.trader_cut"))
     fee = ships.port_fee(island, config)
-    freight = ships.freight_rate(island, config)
+    freight = ships.freight_rate(island, defs, config)
     if lighter:
         # 港のない島（はしけ）: 使用料はなく、外国の船の満船の運賃 × 外国の船の倍率 × はしけの倍率
         fee = 0
         freight = round(
-            ships.full_rate(island, config)
+            ships.full_rate(island, defs, config)
             * config.get("trade.foreign_carrier.rate")
             * lighter_rate(config, island)
         )
@@ -644,6 +653,7 @@ def prospects(
         unit = unit_weight(defs, good)
         fee_unit = fee * unit // QUANTITY_SCALE
         home = home_price(island, config, good)
+        resale = resale_price(island, defs, config, good)
         subsidy = policy.export_subsidy(island, good)  # 輸出補助（フェーズ3-3）
         tariff = policy.tariff_rate(island, good)  # 関税（フェーズ3-3）
         # 輸出の上限が 0 の財は輸出の見込みを立てない（輸出の荷を買わず、輸出し直さない。W-348）
@@ -743,7 +753,7 @@ def prospects(
                     )
                     p.import_payable = can_pay
                 continue
-            own = home - part(home, cut) - freight_unit - fee_unit
+            own = resale - part(resale, cut) - freight_unit - fee_unit
             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
@@ -1256,6 +1266,9 @@ def unit_cost(f: Facility, good: str) -> int:
 
 # island.scratch: 市場の段の前の、商社ごとの荷の仕入れ値の合計（施設の番号 → 額。FX-106）
 CARGO_OPENING = "trader_cargo_opening"
+# island.scratch: このターンに、売れ残りの処分（値下げの売りと廃棄）で出た損（施設の番号 → 額。
+# FX-106）
+CARGO_DISPOSED = "trader_cargo_disposed"
 
 
 def cargo_book(f: Facility) -> int:
@@ -1303,14 +1316,41 @@ def drop_lost_cargo(island: IslandState, config: GameConfig) -> None:
                         item["held"][1] = 0
 
 
-def cargo_changes(island: IslandState, config: GameConfig) -> dict[int, int]:
+def note_disposal(
+    island: IslandState,
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    cost: int,
+    received: int | None = None,
+) -> None:
+    """売れ残りの処分（FX-20）で出た損を覚える。GDP からは引かない分（cargo_changes。FX-106。GDP の
+    分も損益の分も切なら覚えない）。廃棄した荷（received が None）は、仕入れ値 cost の全部。売れた
+    荷は、値下げの段（trade.dispose）に入った荷だけ、受け取った額 received が cost に足りない分。
+    ふだんの売りで仕入れ値を割った分は覚えない。"""
+    if not cargo_at_cost(config):
+        return
+    if received is not None and (
+        is_planned(island) or entry(f, good).get("dispose_ref") is None or received >= cost
+    ):
+        return
+    lost = island.scratch.setdefault(CARGO_DISPOSED, {})
+    lost[f.id] = lost.get(f.id, 0) + cost - (received or 0)
+
+
+def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True) -> dict[int, int]:
     """商社ごとの、このターンの荷の仕入れ値の増減（施設の番号 → 額。FX-106）。市場の段で覚えて
-    いなければ空。"""
+    いなければ空。
+
+    disposed=False なら、売れ残りの処分で出た損（note_disposal）を引かない。GDP はこちらで数える:
+    処分の荷のその月の値打ちは、処分で受け取った額（廃棄なら 0）と見る。買った値段との差は、売れ
+    残っている間に無くなった値打ちで、その月の生産が減った分ではない。損益では、その月の損にする。"""
     opening = island.scratch.get(CARGO_OPENING)
     if opening is None:
         return {}
+    kept = {} if disposed else island.scratch.get(CARGO_DISPOSED, {})
     return {
-        f.id: cargo_book(f) - opening.get(f.id, 0)
+        f.id: cargo_book(f) - opening.get(f.id, 0) + kept.get(f.id, 0)
         for f in island.facilities
         if is_trader(config, f)
     }
@@ -1545,6 +1585,7 @@ def choose_blocs(
     config: GameConfig,
     found: dict[str, Prospect],
     turn: int | None = None,
+    gone: Collection[int] = (),
 ) -> dict[str, Prospect]:
     """FX-107: 貿易の段の終わりに、書いたばかりの圏の様子で見た見込み found（prospects）から、次の
     ターンに売る圏（輸出）と買う圏（輸入）を選び直し、選び直した後の見込みを返す。
@@ -1555,29 +1596,35 @@ def choose_blocs(
     出している圏・一番高く売れる圏、輸入は売りのあった圏・払える圏・引き合いの大きい圏）で、向きと
     狙う量は変えない。売る圏が替わると稼ぐ決済通貨、つまり払える圏（W-273）も替わるので、売る圏を
     先に決め、見込みを出し直してから買う圏を決める。止まっている商社（turn を渡したとき）は選び
-    直さない。選べる圏が 1 つの島では、抜けた圏・なくなった圏が残っているときだけ直す。"""
+    直さない。選べる圏が 1 つの島では、抜けた圏・なくなった圏が残っているときだけ直す。
+
+    gone はこのターンに抜けた圏・なくなった圏。選べる圏のない財（最後の圏を抜けて見込みが空の島も）
+    にも、使っていない向きの欄にも残さない（持ちすぎの荷を輸出し直す圏は、両方の欄から選ぶ。
+    resale_bloc）。圏の外の圏（W-324）として見込みが選んだ財の、買う圏にだけ残る。"""
+    none = Prospect("")  # 見込みのない財
     items = [
-        (good, item)
-        for f in traders_of(island, config, turn)
-        for good, item in goods_of(f).items()
-        if good in found
+        (good, item) for f in traders_of(island, config, turn) for good, item in goods_of(f).items()
     ]
     known = {None, *map(int, views(island)), *map(int, far_views(island))}
-    if len(known) <= 2 and all(  # None と、1 つの圏
-        item.get("bx" if item.get("dir") == EXPORT else "bm") in known for _, item in items
+    if (
+        len(known) <= 2
+        and not gone
+        and all(  # None と、1 つの圏
+            item.get("bx" if item.get("dir") == EXPORT else "bm") in known for _, item in items
+        )
     ):
         return found
     moved = False
     for good, item in items:
-        bloc = found[good].export_bloc
-        if item.get("dir") == EXPORT and bloc is not None and item.get("bx") != bloc:
+        bloc, export = found.get(good, none).export_bloc, item.get("dir") == EXPORT
+        if item.get("bx") in gone or (export and bloc not in (None, item.get("bx"))):
             item["bx"] = bloc
-            moved = True
+            moved = moved or export
     if moved:
         found = prospects(island, defs, config)
     for good, item in items:
-        bloc = found[good].import_bloc
-        if item.get("dir") == IMPORT and bloc is not None:
+        bloc = found.get(good, none).import_bloc
+        if item.get("bm") in gone or (item.get("dir") == IMPORT and bloc is not None):
             item["bm"] = bloc
     return found
 
@@ -1674,6 +1721,7 @@ def _write_off(
         return False
     amount = stock.take(f.stock, good, total)
     books.stock_moved(island, f.id, good, -amount)
+    note_disposal(island, config, f, good, item["held"][1])
     item.update(held=[0, 0], age=0)
     item.pop("dispose_ref", None)
     island.log.append(LogEntry("trader_written_off", {"good": good, "amount": from_milli(amount)}))
