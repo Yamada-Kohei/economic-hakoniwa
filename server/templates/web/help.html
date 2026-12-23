@@ -202,7 +202,7 @@
         <li>{% blocktranslate with ratio=clearance.ratio turns=clearance.turns %}独立採算の施設（民営と、独立採算の国営）は、作った物の在庫がふだん持っておく量の {{ ratio }} 倍を超えたまま {{ turns }} ターン続くと、超えた分だけを値引きして売ります。{% endblocktranslate %}</li>
         <li>{% translate "在庫はみな、まずふだんの値段で市場に出します。そこで売れ残った分のうち超えた分だけを、ふだんの市場で買えなかった買い手にだけ安く売り直します（アウトレット）。アウトレットの値段が、ふだんの値段より高くなることはありません。" %}</li>
         <li>{% blocktranslate with floor=clearance.floor %}値引きの値段は変動費から始まり（今の値段の値幅の下端のほうが高いときは、そこから）、値引きの分が売れ残るターンごとに下がって、変動費の {{ floor }}% で止まります。{% endblocktranslate %}</li>
-        <li>{% blocktranslate with ratio=clearance.ratio %}在庫がふだんの量の {{ ratio }} 倍を下回るとやめます。値引きを始めたあとは、比べる線は始めたときのままです（売れ行きの見込みが縮んでも、線は下がりません）。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with ratio=clearance.ratio %}在庫がふだんの量の {{ ratio }} 倍を下回るとやめます。値引きを始めたあとに売れ行きの見込みが縮んでも、比べる線は下がりません。売れ行きが戻れば、その分だけ線も上がります。{% endblocktranslate %}</li>
         <li>{% translate "島の値段（画面と統計の値段）は、値引きを除いたふだんの市場の値段です。値引きで売れた分は、売れ行きの見込みにも数えません。" %}</li>
         <li>{% translate "公定価格の品目と、下限価格のある品目は値引きしません。上限価格のある品目も、日持ちのしない物は値引きしません（日持ちのある物は、次の「傷む物の見切り売り」を見てください）。" %}</li>
       </ul>
@@ -328,11 +328,20 @@
         <li>{% translate "年ごとの雨のぶれは年の終わりに決まります。平年の8割に届かない年は、水力発電所のある島に知らせが出ます。" %}</li>
       </ul>
     </dd>
+    <dt>{% translate "季節の流れとダムの湖" %}</dt>
+    <dd>
+      <ul>
+        <li>{% translate "川の水は月ごとに変わります。寒冷は雪解けの5月、温帯は7月、熱帯は雨季の8月に一番多く、寒冷は3月、温帯は2月、熱帯は4月に一番少なくなります。" %}</li>
+        <li>{% translate "水力発電所は、ダムの湖に水をためて、その年の平均の量を出し続けます。湖には全力で動く2か月分までたまり、あふれるほど水の多い月は全力まで多く発電します。" %}</li>
+        <li>{% translate "湖が空になると、流れ込む分だけで動くので出力が下がります。寒冷と温帯は冬の終わり、熱帯は乾季の終わりに起きやすいので、足りない分はほかの発電所で補ってください。" %}</li>
+        <li>{% translate "売れなかった電力の分の水は、湖に残ります。建てたばかりの発電所の湖は空で、流れ込む水でたまります。" %}</li>
+      </ul>
+    </dd>
     <dt>{% translate "建てられる場所と見込みの見方" %}</dt>
     <dd>
       <ul>
         <li>{% translate "見込みが全力の3割に届かないマスには建てられません。見込みは、その年の雨のぶれを入れずに計算します。" %}</li>
-        <li>{% translate "地図の山のマスで「水力発電所の見込み」、建った発電所で「水の量」を見てください。建った発電所では、場所の水だけの割合と、今年の雨が平年の何割かも出ます。" %}</li>
+        <li>{% translate "地図の山のマスで「水力発電所の見込み」、建った発電所で「今月の水の量」を見てください。建った発電所では、場所の水だけの割合（年の平均）と、今年の雨が平年の何割か、ダムの湖の水も出ます。" %}</li>
       </ul>
     </dd>
   </dl>
@@ -1162,23 +1171,23 @@
         <li>{% translate "新しく入る会社が空いたマスを見つけられないときも、新しく建てる代わりに、同じ種類の民営の施設を建て増します。" %}</li>
       </ul>
     </dd>
-    <dt>{% translate "農場の段階" %}</dt>
+    <dt>{% blocktranslate with kinds=grade_kinds %}{{ kinds }}の段階{% endblocktranslate %}</dt>
     <dd>
       <ul>
-        <li>{% translate "農場は規模でなく段階で集約します。" %}</li>
-        <li>{% translate "農場のマスに農場を建てる命令は、次の段階への工事になります。工事の間も農場は今の段階のまま動きます。" %}</li>
-        <li>{% translate "段階の作り方を選んで新しく農場を建てると、初めからその段階で建ちます。その代わり、その段階までの工事の工期と資材が、建てる分に足されます。" %}</li>
+        <li>{% blocktranslate with kinds=grade_kinds %}{{ kinds }}は、規模でなく段階で集約します。{% endblocktranslate %}</li>
+        <li>{% translate "段階のある施設のマスに同じ施設を建てる命令は、次の段階への工事になります。工事の間も、施設は今の段階のまま動きます。" %}</li>
+        <li>{% translate "段階の作り方を選んで新しく建てると、初めからその段階で建ちます。その代わり、その段階までの工事の工期と資材が、建てる分に足されます。" %}</li>
       </ul>
       {% translate "農場の段階" as fig_title %}{% translate "農場は手作業から機械化、近代化へ、工事で上がります。手作業は働き手が多く、収穫は少なめで、機械も肥料もありません。機械化は働き手が大きく減り、収穫が少し増え、石油燃料を毎月使い、機械は傷みます。近代化は用水路を引き、肥料（化学品）をたくさん使って、収穫が大きく増えます。標準の計画の国は、人手が足りないとき機械化し、食料が足りず新しい平地もないとき近代化します。" as fig_text %}
       {% include "web/help_figure.html" with src="img/help/farm-grades.svg" width=480 height=388 title=fig_title text=fig_text %}
       <ul>
         {% for g in grades %}
-        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分の畑は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}</li>
+        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
         {% endfor %}
       </ul>
       <ul>
         <li>{% translate "段階が上がると、要らなくなった働き手は仕事のない人の層へ移ります。" %}</li>
-        <li>{% translate "燃料が足りない月は、足りない分の畑が手作業で動きます。燃料を全部切らした農場も、燃料に払える値段は機械で動くとみて出すので、燃料の値段が見合えば買い直して機械に戻ります（肥料ありの畑の肥料も同じです）。" %}</li>
+        <li>{% translate "燃料が足りない月は、足りない分が手作業で動きます。燃料を全部切らした施設も、燃料に払える値段は機械で動くとみて出すので、燃料の値段が見合えば買い直して機械に戻ります（肥料ありの畑の肥料も同じです）。" %}</li>
         <li>{% translate "日本の米は1950年から2000年に約1.7倍、インドの小麦は1960年から2000年に約3倍の収穫になり、手作業・肥料なしから見て全部でおよそ2倍にしています。" %}</li>
       </ul>
     </dd>
@@ -1186,7 +1195,8 @@
     <dd>
       <ul>
         <li>{% translate "標準の計画の国は、人手が足りないときに機械化し、機械化のあと食料が足りず新しい農場の平地もないときに近代化します。" %}</li>
-        <li>{% translate "民営の農場は、浮く賃金と増える収穫が工事費に見合い、銀行の審査が通れば自分で段階を上げます。" %}</li>
+        {% if grade_hands %}<li>{% blocktranslate with kinds=grade_hands %}{{ kinds }}は、近代化も人手が足りないときにします。{% endblocktranslate %}</li>{% endif %}
+        <li>{% translate "民営の施設は、浮く賃金と増える産出が工事費に見合い、銀行の審査が通れば自分で段階を上げます。上の段階で使う燃料や肥料が島で品切れ続きのときは上げません。" %}</li>
       </ul>
     </dd>
     <dt>{% translate "建て増しの命令の出し方" %}</dt>
