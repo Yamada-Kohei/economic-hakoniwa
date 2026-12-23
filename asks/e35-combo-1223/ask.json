@@ -1,0 +1,335 @@
+{
+ "name": "e35-combo-1223",
+ "commit": "4301f093944a5dfe92f0453c8f1231ace2beadeb",
+ "pool": "any",
+ "files": [
+  "freight_probe.py"
+ ],
+ "patches": [
+  "lf1-combo.diff",
+  "e35-off.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "e35c-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-plan-s1"
+   ],
+   "summary": [
+    "e35c-off-full-plan-s1.json",
+    "e35c-off-full-plan-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-plan-s2"
+   ],
+   "summary": [
+    "e35c-off-full-plan-s2.json",
+    "e35c-off-full-plan-s2.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-plan-s3"
+   ],
+   "summary": [
+    "e35c-off-full-plan-s3.json",
+    "e35c-off-full-plan-s3.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-plan-s4"
+   ],
+   "summary": [
+    "e35c-off-full-plan-s4.json",
+    "e35c-off-full-plan-s4.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-small-s1"
+   ],
+   "summary": [
+    "e35c-off-full-small-s1.json",
+    "e35c-off-full-small-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-small-s2"
+   ],
+   "summary": [
+    "e35c-off-full-small-s2.json",
+    "e35c-off-full-small-s2.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-small-s3"
+   ],
+   "summary": [
+    "e35c-off-full-small-s3.json",
+    "e35c-off-full-small-s3.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-small-s4"
+   ],
+   "summary": [
+    "e35c-off-full-small-s4.json",
+    "e35c-off-full-small-s4.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-open-s1"
+   ],
+   "summary": [
+    "e35c-off-full-open-s1.json",
+    "e35c-off-full-open-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "e35c-off-full-open-s2"
+   ],
+   "summary": [
+    "e35c-off-full-open-s2.json",
+    "e35c-off-full-open-s2.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-none-s1"
+   ],
+   "summary": [
+    "e35c-off-full-none-s1.json",
+    "e35c-off-full-none-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-none-s2"
+   ],
+   "summary": [
+    "e35c-off-full-none-s2.json",
+    "e35c-off-full-none-s2.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-independent-s1"
+   ],
+   "summary": [
+    "e35c-off-full-independent-s1.json",
+    "e35c-off-full-independent-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-independent-s2"
+   ],
+   "summary": [
+    "e35c-off-full-independent-s2.json",
+    "e35c-off-full-independent-s2.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-war-s1"
+   ],
+   "summary": [
+    "e35c-off-full-war-s1.json",
+    "e35c-off-full-war-s1.lf1c.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "e35c-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "e35c-off-full-war-s2"
+   ],
+   "summary": [
+    "e35c-off-full-war-s2.json",
+    "e35c-off-full-war-s2.lf1c.json"
+   ],
+   "large": []
+  }
+ ]
+}
