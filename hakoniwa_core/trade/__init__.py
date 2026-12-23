@@ -71,8 +71,10 @@ TO_MARKET = "to_market"
 def to_market(island: IslandState) -> dict[str, int]:
     """国の倉庫に船で届いた腐る物（契約で買った食品など）のうち、まだ島の市場で売れていない量
     （財 → 量）。市場の段が、売り切れるか傷んで捨てられるまで、毎ターン指値なしで売りに出す
-    （試し遊びで、契約で輸入した食品が倉庫で腐り、住民に回らなかったため）。閉じた施設から国が
-    引き取った在庫も、ここに足して売りに出す（回6。modules/firms の take_over_stock）。"""
+    （試し遊びで、契約で輸入した食品が倉庫で腐り、住民に回らなかったため。
+    market.landed_ask_by_demand が入なら、足りないときは値上げ、余るときは値下げした指値で出す。
+    MK-56）。閉じた施設から国が引き取った在庫も、ここに足して売りに出す（回6。modules/firms の
+    take_over_stock）。"""
     return island.ext.get(KEY, {}).get(TO_MARKET, {})
 
 
@@ -266,6 +268,11 @@ def unit_weight(defs: Defs, good: str) -> int:
     量の多い計算は weight と qty_of_weight を使う（軽い品は丸めで重くなる）。"""
     value = _milli_per_unit(defs, good)
     return max(1, round(value)) if value > 0 else 0
+
+
+def unit_tons(defs: Defs, good: str) -> float:
+    """財 1 単位（計算の量）の重さ（計算のトン。丸めない。重さのない財は 0）。"""
+    return _milli_per_unit(defs, good) / QUANTITY_SCALE
 
 
 def weight(defs: Defs, good: str, qty: int) -> int:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import types
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client
 
-from server.accounts import keys
+from server.accounts import keys, throttle
 from server.accounts.models import ApiKey
 from server.letters.models import Letter
 from server.orders.models import Order
@@ -141,8 +142,10 @@ def test_key_writes_need_no_csrf_but_sessions_still_do(world):
     assert res.status_code == 403
 
 
-def test_key_calls_per_minute(world, settings):
+def test_key_calls_per_minute(world, settings, monkeypatch):
     settings.HAKONIWA_AI_CALLS_PER_MINUTE = 3
+    # 時計を止める（枠は時刻の 1 分ごとなので、呼ぶ間に分の境をまたぐと、4 件目も通る）
+    monkeypatch.setattr(throttle, "time", types.SimpleNamespace(time=lambda: 1_000_010.0))
     (alice, _, _), _ = _players(world)
     _, token = keys.issue(alice)
     _, other = keys.issue(alice)

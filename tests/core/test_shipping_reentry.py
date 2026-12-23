@@ -325,7 +325,7 @@ def test_successor_records_what_is_missing_and_waits(game, warmed, on):  # noqa:
     _no_shipping_island(game, world, island)
     ctx = context(game, world, "entry_exit")
     # 国庫の使える分を、船の代金を足せば届くが、それなしでは届かない額まで落とす
-    _, ship_price = reentry.warehouse_offer(island, config, turn)
+    _, ship_price = reentry.warehouse_offer(island, game.defs, config, turn)
     need = ship_price + reentry.operating_funds(island, config)
     room = reentry.owner_room(island, game.defs, config, OWNER_STATE)
     assert 0 < room < need < room + ship_price  # 試験の形（代金を回せば届く所にある）

@@ -79,7 +79,9 @@ INSTRUCTIONS = gettext_lazy("""\
   diary_set に書いておきます（持ち主だけが読めます）。
 - 次のターンからは changes(since=前に読んだターン) で、その後に起きたことだけを読みます。
 - 命令は check_order で確かめてから、set_orders で命令の列を丸ごと置き換えます（今の列は summary の
-  orders.pending）。中身の形は defs(section="orders")。1ターンに実行されるのは行政力の数までです。
+  orders.pending。長い列は頭の 30 件だけで、残りの数が pending_more に入るので、置き換える前に
+  report(page=orders) で全部を読みます）。中身の形は defs(section="orders")。
+  1ターンに実行されるのは行政力の数までです。
   1 つだけ足す・消すなら add_order・remove_order（番号は orders.pending の id）を使います。
   打ち間違いに見える命令や戻せない命令は、set_orders・add_order が並べずに確かめの文（confirm）を
   返すので、読んでよければ confirm: true を付けて出し直します。
@@ -749,7 +751,7 @@ OVERLAYS = {
     "power": gettext_lazy("電力充足率"),
     "pollution": gettext_lazy("汚染度"),
     "zone": gettext_lazy("工業団地・オフィス街"),
-    "freight": gettext_lazy("運賃の率"),
+    "freight": gettext_lazy("運賃"),
     "works": gettext_lazy("工事中"),
 }
 # 人口の重ね表示の段（この人数以上で数字が1つ上がる。画面の色と同じく桁で濃くなる）
@@ -820,6 +822,19 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
             if mark:
                 put(i, mark)
         return grid, [gettext("I 工業団地  O オフィス街  S 商業地")]
+    if overlay == "freight" and data["freight_unit"] == "ton":
+        costs = data["freight"]
+        top = max((c for c in costs if c is not None), default=0)
+        for i, cost in enumerate(costs):
+            if cost is not None:
+                put(i, _digit(cost, top))
+        return grid, [
+            gettext(
+                "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の"
+                "合計）。この島でいちばん高いマス（{top}）を 9 とした10段。拠点まで陸でつながら"
+                "ないマスには数字がない"
+            ).format(top=display.exact_number_text(top))
+        ]
     if overlay == "freight":
         rates, limit = data["freight"], data["freight_max"]
         reach = [r for r in rates if r is not None and r < limit]
@@ -1297,7 +1312,9 @@ TOOLS = [
         "set_orders",
         gettext_lazy("命令の列を置き換える"),
         gettext_lazy(
-            "自分の島の命令の列を丸ごと置き換える（今の列は消える。足すときは今の列に足して全部送る）。"
+            "自分の島の命令の列を丸ごと置き換える（今の列は消える。足すときは今の列に足して全部送る。"
+            "summary の orders に pending_more があれば、"
+            "先に report の page=orders で列の全部を読む）。"
             "次のターンの更新で上から実行され、行政力の数を超えた分は次のターンに回る。"
             "形の誤りは受け付けず、今は実行できない命令は警告を付けて受け付ける。"
             "新しく足す命令が打ち間違いに見えるとき（買う指値が相場の "
