@@ -14,7 +14,7 @@
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
-   "server/economy": 116,
+   "server/economy": 119,
    "server/feedback": 97,
    "server/hall": 33,
    "server/jsonbody.py": 4,
@@ -23,7 +23,7 @@
    "server/settings.py": 7,
    "server/turns": 76,
    "server/web": 1446,
-   "server/world": 147
+   "server/world": 149
   },
   "template": {
    "accounts": 1,
@@ -150,6 +150,7 @@
    "server/country/models.py": 42,
    "server/country/png.py": 17,
    "server/country/services.py": 34,
+   "server/economy/admin.py": 3,
    "server/economy/apps.py": 1,
    "server/economy/migrations/0001_initial.py": 42,
    "server/economy/migrations/0002_phase2_2_loans.py": 13,
@@ -226,7 +227,7 @@
    "server/web/top.py": 4,
    "server/web/trade.py": 49,
    "server/web/views.py": 70,
-   "server/world/admin.py": 15,
+   "server/world/admin.py": 17,
    "server/world/apps.py": 1,
    "server/world/management/commands/check_defs.py": 3,
    "server/world/management/commands/create_sample_world.py": 5,
@@ -275,9 +276,9 @@
   }
  },
  "totals": {
-  "all": 3494,
+  "all": 3499,
   "js": 528,
-  "python": 2855,
+  "python": 2860,
   "template": 111
  },
  "version": 1

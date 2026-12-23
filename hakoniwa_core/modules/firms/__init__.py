@@ -3188,8 +3188,11 @@ class EntryExit(IslandStage):
                     continue  # 管財人のもとの稼ぎを見てから値を付ける
                 if reentry_ship:
                     # 海運業の年の傷みは、船の減価（船の値段 × 隻数 ÷ 寿命の年数分）
+                    vessel = trade.ships.ship_value(
+                        island, defs, config, prices.get(config.get("trade.ship_good"), 0)
+                    )
                     worn = (
-                        money_of(prices.get(config.get("trade.ship_good"), 0), trade.ships.fleet(f))
+                        money_of(vessel, trade.ships.fleet(f))
                         * YEAR
                         // max(1, config.get("trade.ship_life"))
                     )
