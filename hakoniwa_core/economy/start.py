@@ -247,7 +247,7 @@ def fuel_to_buy(island: IslandState, defs: Defs, config: GameConfig, f: Facility
     for good, qty in ships.fuel_wanted(island, config, f).items():
         price = island.economy.prices.get(good, 0)
         cost = money_of(price + part(price, band), qty)
-        total += cost + part(cost, rate)
+        total += cost + freight_rates.fee(cost, rate, good)
     return total
 
 

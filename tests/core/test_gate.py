@@ -224,7 +224,10 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 商人が去った後に、島で作るのが MERCHANT_CALM ターン以上止まってから戻った財は、止まった間と
     # 戻ってから MERCHANT_CALM ターンは値段を見ない（初めて作る原料と同じ。売り手のいない間に買いの
     # 指値だけが上がり、戻った最初の売り買いがその値段で付く。種 2 で綿の農場が人手不足の島で人を
-    # 雇えず止まり、建て直した農場の最初の売りが初めの 4.4 倍で付いた。W-284 を入にした時）
+    # 雇えず止まり、建て直した農場の最初の売りが初めの 4.4 倍で付いた。W-284 を入にした時）。
+    # 止まったまま戻らない財は、上の「島で作っていない品目」と同じなので、終わりまで見ない（種 1
+    # で、民営の製油所が原油の切れた T241 から止まって閉じ、残った化学品と燃料の 1 回ずつの売り買い
+    # が初めの 6.6 倍と 16.8 倍で付いた。陸運の段 1 を入にした時）
     quiet = {
         g: spans
         for g, turns in made_turns.items()
@@ -334,13 +337,15 @@ def _makers(defs, island) -> dict[str, list[tuple]]:
 
 
 def _stops(turns: set[int], start: int, end: int, least: int) -> list[tuple[int, int]]:
-    """start から end までに、作るのが least ターン以上止まってから戻った間（止まった初めのターン,
-    戻ったターン）。一度も作っていない財・終わりまで戻らない財は数えない。"""
+    """start から end までに、作るのが least ターン以上止まった間（止まった初めのターン, 戻った
+    ターン。終わりまで戻らなければ end）。一度も作っていない財は数えない。"""
     out = []
     made = sorted(t for t in turns if t <= end)
     for a, b in zip(made, made[1:], strict=False):
         if b - a - 1 >= least and b >= start:
             out.append((a + 1, b))
+    if made and end - made[-1] >= least:
+        out.append((made[-1] + 1, end))
     return out
 
 

@@ -1,6 +1,6 @@
-"""設計書 18 の段 1: 荷の重さ × 道のりで数える運賃（game.yaml の freight.weight。既定は切）。
+"""設計書 18 の段 1: 荷の重さ × 道のりで数える運賃（game.yaml の freight.weight。既定は入）。
 
-- 切の間は、率が 1 つの整数のまま（財ごとの率も、拠点の港も、家計の財ごとの率の記録もない）
+- 切にすると、率が 1 つの整数のまま（財ごとの率も、拠点の港も、家計の財ごとの率の記録もない）
 - 入なら、1 トンを 1 マス運ぶ運賃 = 運送業の賃金 ÷（labor_share × load）を、売り手と買い手が半分ずつ
   払う。率は財ごとで、重さのない財は 0、遠い荷は上限で止まる
 - 割り増しは上限を掛けた後に掛け、運送業の求人（payroll）と釣り合う
@@ -54,8 +54,14 @@ def game():
 
 
 @pytest.fixture
-def on(game, monkeypatch):
-    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", True)
+def on(game):
+    assert game.config.get("freight.weight.enabled") is True  # 既定で入
+    return game
+
+
+@pytest.fixture
+def off(game, monkeypatch):
+    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", False)
     return game
 
 
@@ -69,15 +75,14 @@ def rate_at(game, island, good, tiles):
 # --- 切 ---------------------------------------------------------------------------------
 
 
-def test_switch_is_off_by_default_and_keeps_one_rate(game):
-    assert game.config.get("freight.weight.enabled") is False
-    island, far, plant, near, goods = freight_island(game)
+def test_switching_off_keeps_one_rate(off):
+    island, far, plant, near, goods = freight_island(off)
     port = add(island, "port", 13, 5)
-    assert (port.x, port.y) not in freight.hubs(island, game.defs, game.config)
-    rates, household = freight.compute(island, game.defs, game.config)
+    assert (port.x, port.y) not in freight.hubs(island, off.defs, off.config)
+    rates, household = freight.compute(island, off.defs, off.config)
     assert not any(isinstance(r, freight.GoodsRate) for r in [*rates.values(), household])
     assert freight.on(rates[far.id], "wood") == freight.on(rates[far.id], "grain") == rates[far.id]
-    run(game, island, ["market"])
+    run(off, island, ["market"])
     assert "household_goods" not in island.economy.freight
     assert freight.last_household(island, "grain") == island.economy.freight["household"]
 
@@ -368,21 +373,21 @@ def test_world_runs_with_freight_by_weight(on):
         assert kept["grain"] > kept["consumer_goods"]
 
 
-def test_switching_on_in_the_middle_of_a_world(game, monkeypatch):
+def test_switching_on_in_the_middle_of_a_world(off, monkeypatch):
     """切のまま進めた世界を途中で入に替える（公開世界の道）: 初めのターンの市場より前の見積もりは、
     前のターンの家計の率 1 つで数え、市場の段から財ごとの率が残る。"""
-    world = generate_world(1, 3, game.config, game.defs)
-    run_world(game, world, 2)
-    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", True)
+    world = generate_world(1, 3, off.config, off.defs)
+    run_world(off, world, 2)
+    monkeypatch.setitem(off.config.raw["freight"]["weight"], "enabled", True)
     for island in world.islands.values():
         before = island.economy.freight
         assert "household_goods" not in before and before["household"] > 0
         assert freight.last_household(island, "grain") == before["household"]
-    run_world(game, world, 1)
+    run_world(off, world, 1)
     for island in world.islands.values():
         kept = island.economy.freight["household_goods"]
         assert freight.last_household(island, "grain") == kept["grain"] > kept["consumer_goods"]
-    run_world(game, world, 1)
+    run_world(off, world, 1)
 
 
 def test_contract_delivery_pays_the_rate_of_the_good(on, monkeypatch):
@@ -473,8 +478,8 @@ def test_planned_economies_compare_foods_by_the_price_they_pay(on, monkeypatch):
 
 
 def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
-    """家計は食料の献立を、家に届く値段（運賃込み）で比べる。率が 1 つの間は、値段のまま比べる
-    （どの食料にも同じ率が掛かるので、比べは同じ）。"""
+    """家計は食料の献立を、家に届く値段（消費税と運賃込み。払う額と同じ）で比べる。率が 1 つの間は、
+    値段のまま比べる（どの食料にも同じ率が掛かるので、比べは同じ）。"""
     menus = []
 
     def spy(**kw):
@@ -484,20 +489,17 @@ def test_households_compare_foods_by_the_delivered_price(on, monkeypatch):
     monkeypatch.setattr(market, "FoodMenu", spy)
     island, *_ = freight_island(on)
     island.regime["economy"] = "market"
+    tax = island.policy.consumption_tax = 1500
     add(island, "farm", 9, 6)
     flat = copy.deepcopy(island)
     run(on, island, ["market"])
     (by_weight,) = menus
     monkeypatch.setitem(on.config.raw["freight"]["weight"], "enabled", False)
     run(on, flat, ["market"])
-    plain = menus[1].values
-    grain = freight.on(by_weight.rate, "grain")
-    assert grain > 0
-    assert by_weight.values["grain"] == pytest.approx(plain["grain"] * (BASIS + grain) / BASIS)
-    assert all(
-        by_weight.values[g] == pytest.approx(v * (BASIS + freight.on(by_weight.rate, g)) / BASIS)
-        for g, v in plain.items()
-    )
+    assert freight.on(by_weight.rate, "grain") > 0
+    for good, plain in menus[1].values.items():
+        rate = tax + freight.on(by_weight.rate, good)
+        assert by_weight.values[good] == pytest.approx(plain * (BASIS + rate) / BASIS)
 
 
 def test_food_within_the_budget_is_counted_with_the_rate_of_each_food():
@@ -542,6 +544,33 @@ def test_owners_keep_the_price_of_food_delivered_to_their_homes(on):
     assert owners_food_keep(island, ctx) == alone[first] > 0
     rates[first] = 50_000  # 一番安い食料が遠い
     assert owners_food_keep(island, ctx) == alone[second] > alone[first]
+
+
+def test_owners_compare_foods_with_the_tax_they_pay(on):
+    """その献立も、払う額（値段 ×（1 + 消費税 + 運賃））で比べる: 値段が高くて近い魚と、安くて遠い
+    穀物は、消費税が上がると順が入れ替わる（運賃だけで比べると、高くつく方を選ぶ）。"""
+    world = generate_world(1, 3, on.config, on.defs)
+    run_world(on, world, 2)
+    island = next(i for i in world.islands.values() if i.regime["economy"] == "market")
+    ctx = context(on, world, "production")
+    island.economy.ext.pop(OWNERS_FOOD_CAPS, None)
+    rates = island.economy.freight["household_goods"]
+    foods = {g: d["food"] for g, d in on.defs.goods.items() if "food" in d}
+    near = {"fish": (15_100, 0), "grain": (10_000, 5_200)}  # 栄養あたりの値段と、運賃の率
+    for good, food in foods.items():
+        price, rates[good] = near.get(good, (1_000_000, 0))
+        island.economy.prices[good] = round(price * food["nutrition"])
+
+    def keep(tax, only=None):
+        island.policy.consumption_tax = tax
+        kept = {g: rates[g] for g in foods}
+        rates.update({g: 50_000 for g in foods if only is not None and g != only})
+        amount = owners_food_keep(island, ctx)
+        rates.update(kept)
+        return amount
+
+    assert keep(0) == keep(0, "fish") != keep(0, "grain")
+    assert keep(1000) == keep(1000, "grain") != keep(1000, "fish")
 
 
 def test_map_shows_the_freight_of_a_ton_to_the_nearest_hub(on):

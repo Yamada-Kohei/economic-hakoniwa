@@ -303,7 +303,9 @@ def test_map_api_infra_and_freight(client, world):
     tile.save()
     data = client.get(f"/api/islands/{island.id}/map", {"freight": 1}).json()
     assert data["power_line"][i] == 1 and data["infra"]["power"][i] == 100
-    assert len(data["freight"]) == island.size**2 and data["freight_max"] > 0
+    # 荷 1 トンを拠点まで運ぶ運賃（重さで数える。上限はない）
+    assert len(data["freight"]) == island.size**2
+    assert data["freight_unit"] == "ton" and data["freight_max"] is None
     assert any(r is not None for r in data["freight"])
 
 

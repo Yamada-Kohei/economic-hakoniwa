@@ -386,8 +386,13 @@ def test_firms_list_when_they_need_money_or_owners_run_short(game, base, switch)
     world, island, ctx, firms, venue = opened(game, base, switch)
     # 資本家階級に余裕があり、お金が要る印もなければ、条件を満たしても上場しない（SM-06）
     assert pick_listings(island, ctx) == []
+    # 上場の料金を払えない企業は上場しないので、払えるだけの預金を持たせて確かめ、元の額に戻す
+    # （住宅の会社の預金は、建てる月や直す月に 0 になる）
+    wants, held = co.entity(firms[2]), ledger.money(island, co.entity(firms[2]))
+    give(island, wants, 1_000_000)
     co.record(island, firms[2])[stocks.WANTS] = ctx.turn
     assert pick_listings(island, ctx) == [firms[2]]
+    give(island, wants, held)
     # 資本家階級の預金が暮らしの分を割ると、純資産の大きい企業から 1 か月に 1 社
     give(island, OWNERS_NAME, 0)
     co.record(island, firms[2]).pop(stocks.WANTS)

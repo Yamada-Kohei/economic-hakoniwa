@@ -26,7 +26,7 @@ from hakoniwa_core.economy import (
     payer_of,
     power_fuel,
 )
-from hakoniwa_core.economy.freight import Routes, facility_rates
+from hakoniwa_core.economy.freight import GoodsRate, Routes, facility_rates, fee
 from hakoniwa_core.economy.start import fuel_to_buy, next_payments
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.banking import Banking
@@ -120,12 +120,13 @@ def _leftovers(game, world, asks):  # noqa: F811
     return books, results
 
 
-def _second_round(game, world, books, results):  # noqa: F811
+def _second_round(game, world, books, results, rate=0):  # noqa: F811
+    """板寄せの後の燃料の買い足し。rate は、市場から港までの運賃の率（万分率）。"""
     island = world.islands[1]
     ctx = _context(game, world)
     island.scratch[CLEARING] = ((ledger.GOV, None), Routes(island, game.defs))
-    island.scratch["freight_household"] = 0
     rates = facility_rates(island, game.defs, game.config)
+    island.scratch["freight_household"] = rate
     Market()._fuel_reserves_after_clearing(island, ctx, books, results, rates, {}, {})
 
 
@@ -185,6 +186,26 @@ def test_the_fuel_that_runs_a_ship_cheapest_goes_first(game, two_islands, carria
     assert stock.total(f.stock, "coal") == 0
     assert stock.total(f.stock, "fuel") > 0
     assert ships.fuel_short(game.config, f) <= 0
+
+
+def test_the_fuel_pays_the_freight_of_its_own_weight(game, two_islands, carriage_on):  # noqa: F811
+    """島の中の運賃は、家計の買い物の平均の率でなく、その燃料の率（重さの運賃。LF-02）で払う。1 隻を
+    走らせる費用を比べる時も同じなので、値段が安くても、重くて運賃の高い燃料は後になる。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _dry(game, world)
+    turns, per_ship = (game.config.get(f"trade.{k}") for k in ("fuel_turns", "ship_fuel"))
+    coal = island.economy.prices["coal"]
+    oil = int(coal * per_ship["coal"] / per_ship["fuel"] * 1.2)  # 代金だけなら石炭が安い
+    rate = GoodsRate(9_000, {"coal": 5_000, "fuel": 1_000})
+    books, results = _leftovers(
+        game, world, [("coal", coal, 1000 * MILLI), ("fuel", oil, 1000 * MILLI)]
+    )
+    before = ledger.money(island, facility_entity(f.id))
+    _second_round(game, world, books, results, rate)
+    goal = round(ships.fleet(f) * turns * per_ship["fuel"])
+    assert (stock.total(f.stock, "coal"), stock.total(f.stock, "fuel")) == (0, goal)
+    cost = money_of(oil, goal)
+    assert before - ledger.money(island, facility_entity(f.id)) == cost + part(cost, 1_000)
 
 
 def test_the_last_coins_go_to_the_fuel_they_can_buy(game, two_islands, carriage_on):  # noqa: F811
@@ -288,15 +309,15 @@ def _fund(game, world):  # noqa: F811
 
 def _fuel_bill(game, island, f):  # noqa: F811
     """燃料の手元が空の船団が、trade.fuel_turns ターン走る石炭の代金を、設定の数から本体とは別に出す
-    （値幅の上端の値段と、市場までの運賃で見る）。"""
+    （値幅の上端の値段と、市場から石炭を運ぶ運賃で見る）。"""
     config = game.config
     turns, per_ship, band = (
         config.get(k) for k in ("trade.fuel_turns", "trade.ship_fuel", "market.band")
     )
     tons = ships.fleet(f) * turns * per_ship["coal"] / MILLI
-    facility_rates(island, game.defs, config)  # 家計の荷の率（万分率）も一緒に置く
-    rate = island.scratch["freight_household"] / 10_000
-    return tons * island.economy.prices["coal"] * (1 + band) * (1 + rate)
+    cost = round(tons * island.economy.prices["coal"] * (1 + band))
+    facility_rates(island, game.defs, config)  # 家計の荷の率も一緒に置く
+    return cost + fee(cost, island.scratch["freight_household"], "coal")
 
 
 def test_the_next_payments_hold_the_fuel(game, two_islands, monkeypatch):  # noqa: F811
@@ -590,6 +611,22 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     assert r.islands[1].port_used == weight(game.defs, "coal", 60 * MILLI)
 
 
+def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
+    """圏の市場に出る荷を、seller の商社が持っている good を、buyer の商社が qty だけ買う 1 つにする
+    （育った世界で何が売り買いされているかによらない）。"""
+    [bloc] = blocs.blocs(world)
+    for island in world.islands.values():
+        for trader in traders_of(island, game.config):
+            traders.goods_of(trader).clear()
+    out, into = (traders_of(world.islands[i], game.config)[0] for i in (seller, buyer))
+    stock.add(out.stock, good, qty, world.turn, game.defs.goods)
+    item = traders.entry(out, good)
+    item.update({"dir": traders.EXPORT, "bx": bloc["id"], "x": qty, "held": [qty, 1]})
+    traders.entry(into, good).update({"dir": traders.IMPORT, "bm": bloc["id"], "m": qty})
+    # 買い手の島ではずっと高く売れるので、どんな運賃でも引き合う
+    world.islands[buyer].economy.prices[good] = 1_000 * bloc["prices"].setdefault(good, 1_000)
+
+
 @pytest.mark.parametrize(("units", "scarce"), [(99, "port"), (60, "fx")])
 def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     game,  # noqa: F811
@@ -601,15 +638,13 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     """間に圏の市場が開いても、船を待つ契約に取り分けた積む港の枠と外貨は残る。圏の荷が使うのは港の枠の
     残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。"""
 
-    def bloc_market(signed, left, only=None):
-        """圏の市場で使った売り手の港の枠と買い手の外貨、買い手が買った財と額、契約。left は、契約の
-        代金と運賃の見込みを引いた外貨の残り。only なら、商社の扱う財をそれだけにする。"""
+    def bloc_market(signed, left):
+        """圏の市場で使った売り手の港の枠と買い手の外貨、契約。left は、買い手の外貨のうち、契約の
+        代金と運賃の見込みを除いた残り。"""
         world = copy.deepcopy(traded[0])
+        _one_bloc_cargo(game, world, 3, 2, "wood", 10 * MILLI)
         for trader in traders_of(world.islands[2], game.config):
             trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
-            goods = traders.goods_of(trader)
-            for good in [g for g in goods if only and g != only]:
-                del goods[good]
         c = _deal(game, world, 3, 2, units)
         for i in (2, 3):
             _empty(game, world, i)
@@ -624,22 +659,13 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
         r._blocs()
         spent = need + left - fxmoney.holding(world.islands[2], ledger.GOV, 1)
         used = {"port": r.islands[3].port_used - loaded, "fx": spent}
-        bought = {}
-        for s in world_state(world)["shipments"]:
-            if (s["kind"], s["to"], s["loaded"]) == ("bloc", 2, r.turn):
-                cost = money_of(s["price"], sum(qty for _, qty in s["batches"]))
-                bought[s["good"]] = bought.get(s["good"], 0) + cost
         r.carriage.finish()
-        return used, bought, c
+        return used, c
 
-    # 商社の扱う財は、売りのある物 1 つにする（外貨は儲けの大きい財から割り振るので、売りのない財が
-    # あると何も買わない。圏へ売る荷があると、代金が同じ国庫に入って、使った額が見えない）
-    _, bought, _ = bloc_market(False, 10**9)
-    good = max(bought, key=bought.get)
-    # 外貨の残りは、その財をいるだけ買うと使う額の半分
-    left = bloc_market(False, 10**9, good)[0]["fx"] // 2
-    free, _, _ = bloc_market(False, left, good)
-    kept, _, c = bloc_market(True, left, good)
+    # 外貨の残りは、圏の荷を全部買うと使う額の半分
+    left = bloc_market(False, 10**9)[0]["fx"] // 2
+    free, _ = bloc_market(False, left)
+    kept, c = bloc_market(True, left)
     # 売り手の港は 1 ターンに 100 トンまで（圏の荷の重さは、財ごとに 0.001 トンまで切り上がる）
     room = {"port": (100 - units) * MILLI + 10, "fx": left}[scarce]
     assert 0 < kept[scarce] <= room < free[scarce]
