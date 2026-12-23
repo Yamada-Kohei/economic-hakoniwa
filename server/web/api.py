@@ -61,6 +61,7 @@ from server.web import households as households_view
 from server.web import military as military_views
 from server.web import news as news_views
 from server.web import politics as politics_views
+from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.web import trade as trade_views
 from server.web import views as pages
@@ -984,6 +985,9 @@ def facilities(request, island_id: int):
     }
     if mine:
         data["table"] = reports.facility_rows(island, _currency(island))
+        upkeep = upkeep_view.island_info(stats, _currency(island))
+        if upkeep is not None:  # 企業向けサービス（設計書 17）のある世界だけ
+            data["upkeep"] = upkeep
     else:  # 他国には企業の名前・所有・施設の数と種類・働く人だけ
         state = display.island_for_naming(island)
         data["firms"] = reports.firm_rows(island, state, _currency(island), mine=False)

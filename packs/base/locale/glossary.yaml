@@ -376,6 +376,13 @@ facilities:
     ko: 백화점
     ru: Универмаг
     de: Kaufhaus
+  service_office:
+    ja: サービス事業所
+    en: Business Services Office
+    zh: 商务服务办事处
+    ko: 비즈니스 서비스 사무소
+    ru: Офис деловых услуг
+    de: Büro für Unternehmensdienstleistungen
   monument_monolith:
     ja: モノリス
     en: Monolith
@@ -634,6 +641,13 @@ goods:
     ko: 서비스
     ru: Услуги
     de: Dienstleistungen
+  business_services:
+    ja: 企業向けサービス
+    en: Business Services
+    zh: 商务服务
+    ko: 비즈니스 서비스
+    ru: Деловые услуги
+    de: Unternehmensdienstleistungen
   retail:
     ja: 小売り
     en: Retail

@@ -947,6 +947,23 @@ stock_exchange:
     default: {}
   sprite: stock_exchange
 
+# サービス事業所（W-341。設計書 17）。設備の保守など、企業と国の施設が仕事のために買うサービスを人月で出す。原料は
+# 買わない。働き手 10 人のうち 4 人が技術者で、建設費は 1 人あたりで商店の 1.5 倍ほど（工具と部品の置き場の分。
+# どちらも仮）
+service_office:
+  requires_setting: producer_services.enabled
+  category: commerce
+  terrain: [plain]
+  zone: office
+  max_size: 5
+  construction: {turns: 2, labor: 10, materials: {building_materials: 0.2}}
+  workers: {general: 6, engineer: 4}
+  factors: {infra: 0.3, education: 0.8}
+  recipes:
+    default:
+      outputs: {business_services: 10}
+  sprite: service_office
+
 # 運送業。島に1つ、マスを持たずに置きます。運賃を受け取り、運んだ量に合わせて運転手を雇います。
 transport:
   category: transport

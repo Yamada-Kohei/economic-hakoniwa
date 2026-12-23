@@ -106,6 +106,7 @@ from hakoniwa_core.economy import (
     is_transport,
     owner_entity,
     power_fuel,
+    producer_services,
     productivity,
     receivership,
     recycling,
@@ -292,6 +293,7 @@ def entry_return(
     if capital <= 0:
         return 0.0
     probe = productivity.probe(island, ctx.defs, ctx.config, kind, recipe, pos)
+    prices = producer_services.entry_prices(island, ctx.defs, ctx.config, probe, prices, ctx.turn)
     wage = island.economy.average_wage
     profit = variable_profit(ctx.defs, ctx.config, probe, prices, wage, freight)
     outputs = ctx.defs.facilities[kind]["recipes"][recipe]["outputs"]
@@ -735,6 +737,10 @@ class EntryExit(IslandStage):
             # 国営の海運業の政府引き取り（W-308 の 0。民営の売りの輪とは別の道）
             self._take_over_shipping(island, ctx)
             # 居抜きの売り（FM-60）を先に。新しく建てる参入と合わせて firms.entries_per_turn 件まで
+            if producer_services.enabled(ctx.config):
+                # 企業向けサービスの事業所は、今ある会社の建て増しを新しい会社より先に見る（オフィス
+                # 街のマスを増やさない。設計書 17 PS-05）
+                self._invest(island, ctx, offices=True)
             slots = ctx.config.get("firms.entries_per_turn")
             slots -= self._sell_on_sale(island, ctx, slots)
             for _ in range(slots):
@@ -1331,6 +1337,7 @@ class EntryExit(IslandStage):
         settings = config.get("firms")
         shelf = retail.good_of(config)
         prices = average_prices(island, settings["price_turns"])
+        signals = producer_services.signal_prices(config, prices)  # 合図は定価の財の値段を見ない
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         typical = sum(rates.values()) // len(rates) if rates else 0
@@ -1406,7 +1413,7 @@ class EntryExit(IslandStage):
                     )
                 else:
                     fill = self._plant_fill(
-                        island, ctx, kind, recipe, shortages, demand, capacity, prices, cost, spare
+                        island, ctx, kind, recipe, shortages, demand, capacity, signals, cost, spare
                     )
                     if small_on:  # 島に作る所がなければ、島の買いたい量に合う大きさで（FM-85）
                         fill, portion = self._small_fill(
@@ -1418,7 +1425,7 @@ class EntryExit(IslandStage):
                             shortages,
                             demand,
                             capacity,
-                            prices,
+                            signals,
                             cost,
                             on_sale,
                             (island, ctx) if fdef.get("urban_mine") else None,
@@ -1674,8 +1681,9 @@ class EntryExit(IslandStage):
             return False
         return True
 
-    def _invest(self, island: IslandState, ctx: StageContext) -> None:
-        """設備投資（W-186 回3）: 売り逃しが続いた民営の施設が、その場で建て増す。
+    def _invest(self, island: IslandState, ctx: StageContext, offices: bool = False) -> None:
+        """設備投資（W-186 回3）: 売り逃しが続いた民営の施設が、その場で建て増す。offices が真なら
+        企業向けサービスの事業所だけ、偽ならほかの施設だけを見る。
 
         全力の近くで動いて売り切れ、それでも売り逃した月（market の record_missed）が直近
         firms.invest_turns ターンのうち半分以上あれば、売り逃した量の平均 ÷ 建て増す1つ分の産出を
@@ -1712,6 +1720,8 @@ class EntryExit(IslandStage):
         shop = services.staff_by_tile(island, config)
         expandable: dict[str, bool] = {}
         for f in sorted(island.facilities, key=lambda x: x.id):
+            if producer_services.is_office(config, f.kind) != offices:
+                continue
             history = f.economy.get(MISSED, [])
             if len(history) < turns or sum(1 for m in history if m > 0) * 2 < turns:
                 continue
@@ -2532,7 +2542,8 @@ class EntryExit(IslandStage):
 
         農場と漁港（firms.open_land）は、工業団地のほかに、指定のない人の住んでいないマスにも建つ
         （回6。現実の開墾は国が土地の用途を決めるのを待たない。命令を出さない国では工業団地が
-        埋まると魚が何倍に値上がりしても漁港が建たず、人が増えて飢饉になった）。
+        埋まると魚が何倍に値上がりしても漁港が建たず、人が増えて飢饉になった）。オフィス街に建つ施設は
+        _office_site（わけは no_office と no_office_workers）。
 
         ほかの工場も、空いた工業団地のマスにも建て増しの場所にも建てられなければ、指定のない人の
         住んでいないマスに建つ（FM-61。2026-11-10）。そのマスでは造成の費用（firms.site_work）を
@@ -2560,6 +2571,8 @@ class EntryExit(IslandStage):
                 towns &= powered_tiles(island, defs, power)
                 dark = not towns
         zone = defs.facilities[kind].get("zone") or ZONE_INDUSTRIAL
+        if zone == ZONE_OFFICE:
+            return self._office_site(island, ctx, kind, rname, need)
         spots = []
         fitting = 0
         for tile in island.tiles:
@@ -2603,6 +2616,31 @@ class EntryExit(IslandStage):
         rates = freight_rates.candidate_rates(island, defs, config, kind, rname, spots)
         best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
         return best, rates[best]
+
+    def _office_site(
+        self, island: IslandState, ctx: StageContext, kind: str, rname: str, need: int
+    ) -> tuple[tuple[int, int], int] | str:
+        """オフィス街に新しく建つ民営の施設（企業向けサービスの事業所。設計書 17 PS-05）の場所:
+        空いたオフィス街、なければ用途の決まっていない人の住んでいない空き地（建てるときに _build が
+        オフィス街にする）。どちらも首都に近い順。建てられるマスかと、通勤圏に雇える人が要る人数
+        need の半分以上いるかは、ほかの施設と同じに見る。今ある事業所の建て増しは _invest が先に
+        見る。"""
+        defs = ctx.defs
+        radius = fac.commute_radius(defs, ctx.config, kind)
+        shop = services.staff_by_tile(island, ctx.config)
+        occupied = island.facilities_by_tile()
+        center = island.capital or (island.size // 2, island.size // 2)
+        near = [p for p in within(island, center, island.size) if p not in occupied]
+        zoned = [p for p in near if island.tile(*p).zone == ZONE_OFFICE]
+        empty = [p for p in near if _open_tile(island.tile(*p))]
+        fitting = False
+        for pos in (*zoned, *empty):
+            if fac.placement_problem(defs, island, kind, *pos, rname, rezone=True) is not None:
+                continue
+            fitting = True
+            if self._idle_near(island, defs, pos, radius, shop) * 2 >= need:
+                return pos, 0
+        return "no_office_workers" if fitting else "no_office"
 
     @staticmethod
     def _idle_near(
@@ -3087,6 +3125,7 @@ class EntryExit(IslandStage):
         wage = island.economy.average_wage
         if grade is None:
             probe = productivity.probe(island, defs, config, kind, rname, pos, part=portion)
+            prices = producer_services.entry_prices(island, defs, config, probe, prices, ctx.turn)
             if earnings is None:
                 earnings = variable_profit(defs, config, probe, prices, wage, rate)
             # 資材の値上がりに備えて建設費を1割多めに用意し、動き出すときの支払い
@@ -3130,6 +3169,8 @@ class EntryExit(IslandStage):
             if have < share:
                 args = {"need": share, "have": have, "loan": amount - share, "pledge": 0}
                 return ("owners_short", args)
+        if target is None and defs.facilities[kind].get("zone") == ZONE_OFFICE:
+            island.tile(*pos).zone = ZONE_OFFICE  # 空き地に建てるときはオフィス街にする（PS-05）
         tileless = retail.is_shop(defs, kind) or target is not None
         at = retail.tileless_position(island) if tileless else pos
         f = Facility(
@@ -3288,6 +3329,7 @@ class EntryExit(IslandStage):
             return 0
         settings = config.get("firms")
         prices = average_prices(island, settings["price_turns"])
+        signals = producer_services.signal_prices(config, prices)  # 合図は定価の財の値段を見ない
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         shortages = island.economy.finance.get("shortages", {})
@@ -3373,7 +3415,7 @@ class EntryExit(IslandStage):
                         shortages,
                         demand,
                         capacity,
-                        prices,
+                        signals,
                         cost,
                         spare,
                     )

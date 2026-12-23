@@ -17,6 +17,7 @@ from hakoniwa_core.geo import distance, neighbors4, within
 from hakoniwa_core.state import (
     OWNER_STATE,
     ZONE_COMMERCIAL,
+    ZONE_NONE,
     ZONE_OFFICE,
     Facility,
     IslandState,
@@ -1193,11 +1194,14 @@ def placement_problem(
     y: int,
     recipe: str | None = None,
     expand: bool = False,
+    rezone: bool = False,
 ) -> tuple[str, dict[str, Any]] | None:
     """施設 kind を (x, y) に建てられないときは (理由, 引数) を返す。建てられれば None。
 
     expand が真なら、同じ施設の建っているマスは建て増しとして見る（段6 A3。建てる命令と標準の
-    計画）。偽なら施設のあるマスは埋まっている（建国や民営の会社の空いたマス探し）。"""
+    計画）。偽なら施設のあるマスは埋まっている（建国や民営の会社の空いたマス探し）。rezone が
+    真なら、用途の決まっていないマスは、建てるときに施設の用途に決めるものとして見る（設計書 17
+    PS-05）。"""
     if kind not in defs.facilities:
         return ("reason_unknown_facility", {})
     fdef = defs.facilities[kind]
@@ -1206,7 +1210,7 @@ def placement_problem(
     tile = island.tile(x, y)
     zone = fdef.get("zone")
     wrong_zone = None
-    if zone is not None and tile.zone != zone:
+    if zone is not None and tile.zone != zone and not (rezone and tile.zone == ZONE_NONE):
         wrong_zone = ("reason_zone_required", {"facility": kind, "zone": f"zone_{zone}"})
     if fdef.get("site") == "town":  # 町の中の店（回7）: 町のマスの、空いた枠に入る
         town = island.facility_at(x, y)
