@@ -227,11 +227,12 @@ def _keep(
     ターンに買う燃料（値幅の上端で）。重機・トラックを買う前に残すお金（C1）と、燃料の備えの前に
     残すお金（FM-63）にならう。"""
     from hakoniwa_core.economy import arrears, banks
-    from hakoniwa_core.economy.start import next_payments, ships_to_buy
+    from hakoniwa_core.economy.start import fuel_to_buy, next_payments, ships_to_buy
     from hakoniwa_core.trade import ships
 
     entity = payer.entity
     operating = next_payments(island, defs, config, f) - ships_to_buy(island, config, f)
+    operating -= fuel_to_buy(island, defs, config, f)  # 燃料は下で 1 回だけ足す
     keep = config.get("firms.operating_turns") * (
         operating + banks.payments_due(island, entity, turn)
     )

@@ -41,14 +41,21 @@ qty・price・turns・indefinite（変えない項目は None）・created（申
 contracts.close の満期を見る前に効かせます。受けなければ 12 ターンで消えます。物の援助・条約・入札の
 契約は条件を変えられません。やめる命令を出した契約（cancelled_by がある契約）は変更を申し込めず
 受けられず、申し込み中の変更も消えます。
+
+荷を運ぶ船（SH-01〜SH-07。trade.contract_carriage が入の時だけ。modules/trade/carriage.py）: 船を
+手配して運賃を払う側を、契約の申し込み・変更・入札・条約の条項で選びます。契約の carriage に残すのは
+seller（売り手が運ぶ。値段は運賃込み）の時だけで、ない契約は買い手が運びます。物の援助は、いつも送る国
+が運びます。ほかに freight_log（直近のターンの運賃）・carried（直近のターンに荷を運んだ船の内訳）・
+short_by（直近の不足が、ふつうと違う側のわけだった時の、その国。fault_of）を残します。
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
-from hakoniwa_core.trade import currency_label, next_id, world_state
+from hakoniwa_core.trade import currency_label, next_id, ships, world_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli
 
@@ -59,6 +66,13 @@ KEEP_ENDED = 12  # 終わった契約を記録に残すターン数
 MARKET = "market"  # 届いた物を島の市場に売りに出す（既定）
 WAREHOUSE = "warehouse"  # 届いた物を国の倉庫に置いておく
 DELIVERIES = (MARKET, WAREHOUSE)
+BY_BUYER = "buyer"  # 買い手の国が船を手配し、運賃を払う（既定）
+BY_SELLER = "seller"  # 売り手の国が船を手配し、運賃を払う（値段は運賃込み。SH-02）
+CARRIAGES = (BY_BUYER, BY_SELLER)
+FREIGHT_LOG = "freight_log"  # 契約: 直近のターンの [運賃（契約の通貨）, 量]。運賃の見込みの元
+# 契約: 直近のターンに荷を運んだ船。{"turn": ターン, "loads": [[船の国（外国の船は −1）, 量, 運賃],
+# …]}
+CARRIED = "carried"
 NOTE_MAX = 120  # 命令に添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
 KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 
@@ -66,6 +80,50 @@ KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 def delivery_of(c: dict[str, Any]) -> str:
     """契約で届いた物の行き先（決める前の契約は市場）。"""
     return c.get("delivery") or MARKET
+
+
+def carriage_of(c: dict[str, Any], config: GameConfig) -> str:
+    """契約 c（申し込み・入札・条約の条項も）の荷を運ぶ船を手配し、運賃を払う側（SH-02）。物の援助
+    はいつも送る国（もらう国が払う形では、もらう国が送る国の通貨を買わないと運べない）。
+    trade.contract_carriage が切なら、入の間に結んだ契約と援助も、今までどおり買い手。"""
+    if not ships.contract_carriage_on(config):
+        return BY_BUYER
+    return BY_SELLER if c.get("aid") else c.get("carriage") or BY_BUYER
+
+
+def fault_of(c: dict[str, Any]) -> int | None:
+    """契約の直近の不足が、どちらの国のわけか: 物と港は売り手、お金と外貨と船は、足りなかった側
+    （ふつうは買い手。売り手が運ぶ契約の運賃と船は売り手で、short_by に残る）、荷を下ろす港がない
+    （dock）のは買い手。封鎖・禁輸はどちらのわけでもなく None。"""
+    if c.get("short_by") is not None:
+        return c["short_by"]
+    return _usual_fault(c, c.get("short_why"))
+
+
+def _usual_fault(c: dict[str, Any], why: str | None) -> int | None:
+    if why in ("goods", "port"):
+        return c["seller"]
+    if why in ("money", "fx", "freight", "ships", "dock"):
+        return c["buyer"]
+    return None
+
+
+def note_short(c: dict[str, Any], why: str, turn: int, by: int | None = None) -> None:
+    """直近の不足のわけとターンを契約に残す（条約の見張り・NPC ユーザーの覚え・画面が読む）。by は、
+    わけのある国。"""
+    c["short_why"], c["short_turn"] = why, turn
+    if by is not None and by != _usual_fault(c, why):
+        c["short_by"] = by
+    else:
+        c.pop("short_by", None)
+
+
+def _keep_carriage(record: dict[str, Any], carriage: str | None) -> None:
+    """運ぶ側を記録に残す。残すのは売り手が運ぶ時だけ（SH-10。切の世界の記録を変えない）。"""
+    if carriage == BY_SELLER:
+        record["carriage"] = BY_SELLER
+    else:
+        record.pop("carriage", None)
 
 
 def running(c: dict[str, Any], turn: int) -> bool:
@@ -130,10 +188,12 @@ def propose(
         "short": 0,
         "delivery": payload.get("delivery") or MARKET,
     }
+    _keep_carriage(contract, payload.get("carriage"))
     contracts(world).append(contract)
     args = _args(world, contract)
-    island.log.append(LogEntry("contract_proposed", args))
-    world.islands[partner].log.append(LogEntry("contract_offer", args))
+    carried = "_carried" if contract.get("carriage") == BY_SELLER else ""  # 値段は運賃込み
+    island.log.append(LogEntry(f"contract_proposed{carried}", args))
+    world.islands[partner].log.append(LogEntry(f"contract_offer{carried}", args))
     return None
 
 
@@ -317,11 +377,12 @@ def propose_change(
     payload: dict[str, Any],
     turn: int,
 ) -> str | None:
-    """量・値段・期間の変更の申し込み（FX-70）。変えたい項目だけ書く。何も書かなければ自分の
-    申し込みの取り下げ。相手が受けるまで、今の条件のまま続く。"""
+    """量・値段・期間・運ぶ側（SH-02）の変更の申し込み（FX-70）。変えたい項目だけ書く。何も書かなけ
+    れば自分の申し込みの取り下げ。相手が受けるまで、今の条件のまま続く。"""
     if island.id not in (contract["seller"], contract["buyer"]):
         return "reason_contract_party"
-    fields = {key: payload.get(key) for key in ("quantity", "price", "turns", "indefinite")}
+    keys = ("quantity", "price", "turns", "indefinite", "carriage")
+    fields = {key: payload.get(key) for key in keys}
     if all(value is None for value in fields.values()):
         kept = [
             ch
@@ -349,6 +410,8 @@ def propose_change(
         "created": turn,
         "accepted": None,
     }
+    if fields["carriage"] is not None:
+        change["carriage"] = fields["carriage"]
     kept = [
         ch
         for ch in changes(world)
@@ -409,8 +472,8 @@ def void_change(world: WorldState, change: dict[str, Any]) -> None:
 
 
 def _changed_terms(change: dict[str, Any], turn: int) -> dict[str, Any]:
-    """ターン turn に受けた変更で替わる契約の項目（量・値段・期間。新しい期間は次のターンから数え
-    直す）。"""
+    """ターン turn に受けた変更で替わる契約の項目（量・値段・期間・運ぶ側。新しい期間は次のターンか
+    ら数え直す）。"""
     out: dict[str, Any] = {}
     if change["qty"] is not None:
         out["qty"] = change["qty"]
@@ -420,6 +483,8 @@ def _changed_terms(change: dict[str, Any], turn: int) -> dict[str, Any]:
         out.update(turns=None, indefinite=True, end=None)
     elif change["turns"] is not None:
         out.update(turns=change["turns"], indefinite=False, end=turn + 1 + change["turns"])
+    if change.get("carriage") is not None:
+        out["carriage"] = change["carriage"]
     return out
 
 
@@ -441,7 +506,11 @@ def _apply_change(
 ) -> None:
     """受けた変更を効かせる（受けたターンの終わりに、満期を見る前に呼ぶ）。新しい期間は
     次のターンから数え直す。"""
+    before = contract.get("carriage")
     contract.update(_changed_terms(change, turn))
+    _keep_carriage(contract, contract.get("carriage"))
+    if contract.get("carriage") != before:
+        contract.pop(FREIGHT_LOG, None)  # 運賃の記録は、前に運んでいた国の自分の船を除いた物
     for side in ("seller", "buyer"):
         island = world.islands.get(contract[side])
         if island is not None:
@@ -466,6 +535,8 @@ def change_args(world: WorldState, c: dict[str, Any], ch: dict[str, Any]) -> dic
         args["period"] = "indefinite"
     elif ch["turns"] is not None:
         args["turns"] = ch["turns"]
+    if ch.get("carriage") is not None:
+        args["carriage"] = ch["carriage"]
     return args
 
 
@@ -493,6 +564,7 @@ def start_from_treaty(
         "delivery": clause["delivery"],
         "treaty": treaty["id"],
     }
+    _keep_carriage(contract, clause.get("carriage"))
     contracts(world).append(contract)
     _log_started(world, contract)
     return contract
@@ -524,6 +596,7 @@ def start_from_tender(
         "delivery": tender.get("delivery") or MARKET,
         "tender": tender["id"],
     }
+    _keep_carriage(contract, tender.get("carriage"))
     contracts(world).append(contract)
     _log_started(world, contract)
     return contract
@@ -588,14 +661,22 @@ def short_args(
     missing: int,
     why: str,
     fx: dict[str, int] | None = None,
+    by: int | None = None,
 ) -> dict[str, Any]:
     """不足のログの引数。外貨を買えなかった（why が fx）ときは、fx（このターンの契約の通貨の払い
     に要った額 need・政府の手持ち had・中央銀行から受け取った分 reserve・為替の市場で買えた分
     market・足りない分 short）をわけの文に入れる（文の種類 contract_short_fx_bought）。
     市場で買えた分が 0 のとき（売り手がいない）は、為替介入を勧める一文のない文にする
     （contract_short_fx_bought_no_market。介入は市場の売りを買う仕組みなので、売り手が
-    いなければ介入でも買えない）。"""
+    いなければ介入でも買えない）。by は、お金の足りなかった国（SH-03。売り手が運ぶ契約の運賃を、
+    売り手が払えなかった時の文）。"""
     args = {**_args(world, c), "missing": from_milli(missing), "reason": f"contract_short_{why}"}
+    if by == c["seller"] and why in ("fx", "freight"):
+        args["reason"] += "_seller"
+        if why == "fx" and fx is not None:
+            args["reason"] += "_bought"
+            args["reason_args"] = {"currency": currency_label(world, c["currency"]), **fx}
+        return args
     if why == "fx" and fx is not None:
         args["reason"] = (
             "contract_short_fx_bought_no_market"

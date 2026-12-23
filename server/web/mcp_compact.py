@@ -37,6 +37,7 @@ CUTS: dict[tuple[str, ...], int] = {
     # 命令の列は、行政力の高い国ほど長く並べられる（OV-30。行政力 6 なら 72 件）。長い列だけで答えが
     # 上限を超えないように、どの国でも並べられる数（orders.base_queue）まで。全部は report の orders
     ("orders", "pending"): 30,
+    ("contract_cargo", "short"): 5,
 }
 # それでも大きい時に外す順（前ほど先に外す）と、外した物を読む道具
 DROP_ORDER = (
@@ -52,6 +53,7 @@ DROP_ORDER = (
     ("services", "report page=market"),
     ("public_works", "report page=facilities"),
     ("budget_shares", "report page=fiscal"),
+    ("contract_cargo", "report page=trade"),
     ("trade", "report page=trade"),
     ("goods", "report page=market"),
     ("facilities", "report page=facilities"),

@@ -85,6 +85,7 @@ export function payloadOf(form) {
         price: rest.contract_price,
         currency: rest.contract_currency,
         turns: rest.contract_turns,
+        carriage: rest.contract_carriage,
       };
       for (const [key, value] of Object.entries(fields)) if (value !== undefined) clause[key] = value;
     }

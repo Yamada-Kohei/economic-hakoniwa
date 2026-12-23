@@ -595,6 +595,8 @@ propose_contract:
       # 届いた物の行き先（こちらが買うときだけ。省くと market）: market は売り切れるまで島の市場の
       # 値段で売りに出す、warehouse は国の倉庫に置いておく。傷みやすい物はどちらでもすぐ市場に出す
       delivery: {enum: [market, warehouse]}
+      # 契約の荷の船（SH-02。trade.contract_carriage が入の世界だけ。切の世界の命令の一覧には出ない）
+      carriage: {enum: [buyer, seller], description: "船を手配して運賃を払う側（省くと buyer）。seller なら売る側が船を手配し、値段は運賃込み"}
       # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
       note: {type: string, maxLength: 120}
 
@@ -642,6 +644,8 @@ open_tender:
       # 届いた物の行き先（省くと market）: market は売り切れるまで島の市場の値段で売りに出す、
       # warehouse は国の倉庫に置いておく
       delivery: {enum: [market, warehouse]}
+      # 契約の荷の船（propose_contract と同じ）
+      carriage: {enum: [buyer, seller], description: "船を手配して運賃を払う側（省くと buyer）。seller なら売る側が船を手配し、札の値段は運賃込み"}
 
 bid_tender:
   admin_cost: 0  # 断る・やめる・札を入れるは事務の手間が小さい（W-322、倭国さん #31/28）
@@ -689,7 +693,7 @@ set_contract_delivery:
       contract: {type: integer, minimum: 1}
       delivery: {enum: [market, warehouse]}
 
-# 条件の変更の申し込み（FX-70）: 量・値段・期間のうち変えたい物だけ書く（書かない物は今のまま）。
+# 条件の変更の申し込み（FX-70）: 量・値段・期間・運ぶ側のうち変えたい物だけ書く（書かない物は今のまま）。
 # 何も書かずに出すと自分の申し込みの取り下げ。相手が accept_contract_change で受けるまで、
 # 前の条件が続く。量を 0 にはできない（やめる命令を使う）。物の援助・条約の契約は変えられない
 propose_contract_change:
@@ -704,6 +708,8 @@ propose_contract_change:
       price: {type: integer, minimum: 0, maximum: 1000000000000}             # 1 単位の値段（契約の通貨）
       turns: {type: integer, minimum: 1, maximum: 600}  # 効くターンから数え直す期間
       indefinite: {const: true}                     # 無期限に変える（turns とはどちらか一方）
+      # 契約の荷の船（propose_contract と同じ。省くと今のまま）
+      carriage: {enum: [buyer, seller], description: "船を手配して運賃を払う側（省くと今のまま）。seller なら売る側が船を手配し、値段は運賃込み"}
       # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
       note: {type: string, maxLength: 120}
 
@@ -779,7 +785,9 @@ set_ship_lending:
     required: [lend]
     additionalProperties: false
     properties:
-      lend: {type: boolean}                 # 海運業の空いている船を、圏の市場のほかの国の荷のために貸す。false で貸さない
+      # 海運業の空いている船を、圏の市場（trade.contract_carriage が入の世界では、契約と援助も）のほかの国の
+      # 荷のために貸す。false で貸さない
+      lend: {type: boolean}
 
 send_aid:
   admin_cost: 1
@@ -1098,6 +1106,8 @@ propose_treaty:                           # 条約の提案（相手が署名す
             currency: {type: integer, minimum: 1}  # 契約・援助: 通貨（どちらかの島の番号。省くと売る国・払う国の通貨）
             turns: {type: integer, minimum: 1, maximum: 600}  # 契約: 期間
             delivery: {enum: [market, warehouse]}  # 契約: 届いた物の行き先（買う国の分。省くと market）
+            # 契約: 荷の船（propose_contract と同じ）
+            carriage: {enum: [buyer, seller], description: "契約: 船を手配して運賃を払う側（省くと buyer）。seller なら売る側が船を手配し、値段は運賃込み"}
             pegger: {type: integer, minimum: 1}    # 固定相場: 相手の通貨に固定する国の島の番号
             rate: {type: number, exclusiveMinimum: 0, maximum: 1000000}  # 固定相場: 相手の通貨 1 が pegger の通貨でいくらか
             payer: {type: integer, minimum: 1}     # 援助: 送る国の島の番号
