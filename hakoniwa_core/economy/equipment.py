@@ -164,14 +164,22 @@ def wear(
     f: Facility,
     prices: Mapping[str, int],
     sink: dict[str, int] | None = None,
+    care: float = 0.0,
+    spared: dict[str, int] | None = None,
 ) -> tuple[int, int]:
     """1ターン分傷ませ、(傷んだ値打ち, 傷む前の値打ち) を返す（今の値段で）。sink を渡すと、傷んだ
-    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。"""
+    資材の量（資材 → 量）を足す（鉄くずと都市鉱山。FM-88）。care は企業向けサービスの保守で防ぐ
+    傷みの割合（設計書 17 PS-08）で、spared を渡すと、防いだ資材の量を入れる。"""
     have = holdings(defs, f)
     before = value(have, prices)
     worn: dict[str, int] = {}
     for good, qty in have.items():
-        gone = min(qty, round_money(qty * wear_rate(config, good) / YEAR + 0.5))
+        full = min(qty, round_money(qty * wear_rate(config, good) / YEAR + 0.5))
+        gone = full
+        if care > 0:
+            gone = min(full, round_money(qty * wear_rate(config, good) * (1 - care) / YEAR + 0.5))
+        if spared is not None:
+            spared[good] = full - gone
         worn[good] = gone
         have[good] = qty - gone
     _store(defs, f, have)
@@ -234,6 +242,20 @@ def worthwhile(
     if f.owner == OWNER_STATE:
         return True
     return profit * YEAR >= yearly_cost(defs, config, f, prices)
+
+
+def earned_share(
+    defs: Defs, config: GameConfig, f: Facility, profit: int, prices: Mapping[str, int]
+) -> float:
+    """設備を直して持ち続ける年の費用（yearly_cost）のうち、全力の変動費の利益 profit の 1 年分で
+    賄える割合（0〜1）。設備の値打ちは、買い替える値段と、それが稼ぐ分の小さいほうなので、買い替える
+    値段にこの割合を掛けた物が今の値打ちになる。直す採算の合う施設（worthwhile）と国営は 1。"""
+    if f.owner == OWNER_STATE:
+        return 1.0
+    earned, cost = profit * YEAR, yearly_cost(defs, config, f, prices)
+    if earned <= 0:
+        return 0.0
+    return 1.0 if earned >= cost else earned / cost
 
 
 def install(defs: Defs, f: Facility, good: str, qty: int, cost: int) -> None:

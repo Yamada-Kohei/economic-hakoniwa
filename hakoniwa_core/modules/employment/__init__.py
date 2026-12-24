@@ -201,6 +201,7 @@ class Employment(IslandStage):
         if island.has_economy:
             settle_arrears(island)
         planned_now = planning.is_planned(island, defs)
+        recycling.refresh_charges(island, defs, config)  # 製鉄所の転炉に混ぜる鉄くず（FM-88）
         for f in island.facilities:
             fac.refresh_fuel(defs, f)  # 燃料の足りない機械の畑は手作業で（FM-51）
             fac.refresh_fertilizer(defs, f)  # 肥料の足りない畑は肥料なしで（FM-53）

@@ -55,7 +55,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, lots, politics, stock, stops, trade
-from hakoniwa_core.allocation import proportional
+from hakoniwa_core.allocation import by_priority, proportional
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
@@ -84,6 +84,7 @@ from hakoniwa_core.economy import (
     owner_entity,
     payer_of,
     power_fuel,
+    producer_services,
     productivity,
     reserve,
     retail,
@@ -100,6 +101,7 @@ from hakoniwa_core.economy.prices import (
     SITE_USUAL,
     adapt_materials,
     adapt_usual,
+    charge_limit,
     initial_prices,
     input_limit,
     material_limit,
@@ -187,6 +189,7 @@ CLEARANCE = "clearance"
 NO_SELLERS = "cap_no_sellers"
 REBUILD = "rebuild"  # 首都の建物の建て替えの資材（フェーズ3-4。modules/politics）
 REPAIR = "repair"  # 傷んだ設備を直す資材（回6。economy/equipment.py）
+UPKEEP = "upkeep"  # 施設の設備の保守（企業向けサービス。設計書 17）
 MERCHANT = "merchant"  # 海外の商人（フェーズ3-1）
 # 自給の農家の余りの売り（PO-63。一般の層の家計が売り手。このターンに作った物を渡す）
 SUBSISTENCE = "subsistence"
@@ -1326,9 +1329,15 @@ def shortage_shares(island: IslandState, ctx: StageContext) -> dict[tuple[int, s
     畑は余地0）。財ごとに、配る量の島の合計は買えなかった量を超えない（proportional の性質と、
     余地の合計が買えなかった量以下のときは余地までしか配らないことによる）。計画経済の国営施設は
     planning.target 側で決まるので、ここでは配らない。
+
+    企業向けサービス（設計書 17 PS-14）は、切り替えによらずいつも配る。在庫を持てないので、ほかの
+    財のように在庫を目安に戻す分で早く増やせず、断った注文を事業所が直に知っているため。売り値は
+    費用に決まった割合を上乗せした定価なので、値段が費用を下回らなければ配る。
     """
     shares: dict[tuple[int, str], int] = {}
-    if not shortage_response_on(ctx):
+    onsite = producer_services.good_of(ctx.config)
+    every = shortage_response_on(ctx)
+    if not every and onsite is None:
         return shares
     settings = ctx.config.get("market")
     records = {m.good: m for m in island.markets}
@@ -1337,11 +1346,12 @@ def shortage_shares(island: IslandState, ctx: StageContext) -> dict[tuple[int, s
     power = ctx.config.get("power.good")
     planned = planning.is_planned(island, ctx.defs) and bool(planning.official(island))
     for good, record in sorted(records.items()):
-        if good == power:
+        if good == power or not (every or good == onsite):
             continue
         unmet = unmet_demand(island, ctx.config, record)
         if unmet <= 0:
             continue
+        margin = 0 if good == onsite else settings["expand_margin"]
         requests: list[tuple[int, int]] = []
         for f in sorted(island.facilities, key=lambda f: f.id):
             if planned or not f.built or not is_self_supporting(f) or is_stopped(f):
@@ -1358,7 +1368,7 @@ def shortage_shares(island: IslandState, ctx: StageContext) -> dict[tuple[int, s
             floor = subsidized_floor(
                 island, ctx.defs, ctx.config, f, good, prices, wage, rate, ctx.turn
             )
-            if floor <= 0 or prices.get(good, 0) <= floor * (1 + settings["expand_margin"]):
+            if floor <= 0 or prices.get(good, 0) <= floor * (1 + margin):
                 continue
             requests.append((f.id, headroom))
         if not requests:
@@ -1394,6 +1404,8 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
     target_step を足した分までにする（動けないのに仕入れを増やし続けない）。1ターンに変えるのは
     全力の market.max_target_change まで（人の出入りと仕入れを急に変えない）。
     発電所は在庫を持たないので、生産の段で、送電網の買いたい量に合わせて決める（power_target）。
+    企業向けサービスの事業所は、売り切れた月に、断った注文のうち自分に配られた分（shortage_shares）を
+    見込みに足す（設計書 17 PS-14）。
     """
     settings = ctx.config.get("market")
     step = round_money(settings["target_step"] * fac.FULL + 0.5)
@@ -1454,7 +1466,9 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
             # 希望価格が高すぎて売れなかった分は、市場に買えなかった人がいれば売れたと見る
             # （次のターンに希望価格を下げて売れる。値上げで売れなかったターンに減産しない）
             sold += min(priced_out, unmet)
-        if shortage_response_on(ctx) and unmet > 0:
+        # 断った注文を直に知る財（企業向けサービス。設計書 17 PS-14）は、売り切れたときに配る
+        asked = good == producer_services.good_of(ctx.config) and offered > 0
+        if (shortage_response_on(ctx) or asked) and unmet > 0:
             # 要望B: 品切れの足しは、島の買えなかった量を増やせる余地の割合で配った分だけに
             # する（再開の分岐も含め、足す量の島の合計は買えなかった量を超えない）。配分は
             # 全戸の目標を更新する前にまとめて計算したもの（scratch）を使い、無ければその場で
@@ -2546,6 +2560,9 @@ class Market(IslandStage):
             tier = planning.STATE if party.export_plan else planning.EXPORTS
         elif party.kind == MERCHANT:
             tier = planning.EXPORTS  # 海外の商人の買い（W-186 回4）
+        elif party.kind == UPKEEP:
+            # 企業向けサービスは、注文に付けた順（producer_services.rank）のまま
+            tier = order.priority
         elif f is not None and planning.is_priority(island, ctx.defs, f):
             tier = planning.PRIORITY
         return tier, layer
@@ -2791,6 +2808,152 @@ class Market(IslandStage):
                 claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
 
     @staticmethod
+    def _upkeep_requests(
+        island: IslandState, ctx: StageContext, price: int
+    ) -> list[tuple[int, Facility, int, int]]:
+        """設備の保守（設計書 17 PS-07〜PS-09）を頼みたい（順, 施設, 手間, 払える値段）を、順の
+        大きいものから。料金 price で引き合う段だけ。直して使い続ける採算の合わない民営の施設は、
+        稼ぎで賄える割合まで設備の値打ちを割り引く（国営は採算を比べない。直しと同じ _repairs）。
+        暴動・災害・占領で止まっている施設には出向けないので頼まない。施設ごとの全部の手間を
+        scratch に残す。"""
+        # firms は market を読むので、ここで読み込む
+        from hakoniwa_core.modules.firms import average_prices
+
+        defs, config = ctx.defs, ctx.config
+        prices = average_prices(island, config.get("firms.price_turns"))
+        base = initial_prices(defs, config)
+        rates = freight_rates.facility_rates(island, defs, config)
+        planned = planning.is_planned(island, defs)
+        table = island.scratch.setdefault(producer_services.BOUGHT, {})
+        found = []
+        for f in sorted(island.facilities, key=lambda f: f.id):
+            if (
+                not producer_services.has_upkeep(defs, config, f)
+                or is_stopped(f)
+                or is_seized(f)
+                or fac.is_halted(f, ctx.turn)
+            ):
+                continue
+            producer_services.note_level(config, f)
+            earned = 1.0
+            if f.owner == OWNER_PRIVATE:
+                wage = f.economy.get("wage", 0)
+                profit = variable_profit(defs, config, f, prices, wage, rates.get(f.id, 0))
+                earned = equipment.earned_share(defs, config, f, profit, prices)
+            steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
+            table[f.id] = {
+                "need": sum(qty for qty, _ in steps),
+                "asked": sum(qty for qty, limit in steps if limit >= price),
+                "unpaid": 0,
+                "hours": 0,
+                "paid": 0,
+            }
+            favored = planned and planning.is_priority(island, defs, f)
+            priority = fac.priority_of(defs, config, f)
+            for step, (qty, limit) in enumerate(steps):
+                if qty > 0 and limit >= price:
+                    order = producer_services.rank(config, step, priority, favored)
+                    found.append((order, f, qty, limit))
+        found.sort(key=lambda r: (-r[0], r[1].id))
+        return found
+
+    @staticmethod
+    def _upkeep_affordable(
+        island: IslandState, ctx: StageContext, requests: list[tuple[int, Facility, int, int]]
+    ) -> list[int]:
+        """設備の保守の頼み（_upkeep_requests の形）ごとの、お金の届く手間（並びは同じ）。お金は
+        動かさない。国の施設の分は公共事業費を、順の大きい組から、同じ順の中は割合で分ける。民営は
+        順に、施設の預金、足りなければ企業の預金から（毎月の経費なので、原料と同じく次の支払いの
+        分は残さない。次の支払いの見込みに料金も入れてある）。"""
+        costs = [gross_cost(limit, qty, 0, 0) for _, _, qty, limit in requests]
+        state = [
+            (k, costs[k], order)
+            for k, (order, f, _, _) in enumerate(requests)
+            if f.owner != OWNER_PRIVATE
+        ]
+        money = by_priority(funds.available(island, infrastructure.PAYER), state)
+        left: dict[str, int] = {}  # 施設と企業の預金のうち、まだ使っていない分
+        for k, (_, f, _, _) in enumerate(requests):
+            if f.owner != OWNER_PRIVATE:
+                continue
+            payer = payer_of(ctx.defs, ctx.config, f)
+            purses = [payer.entity]
+            left.setdefault(payer.entity, funds.available(island, payer))
+            number = companies.private_firm_of(island, f)
+            if number is not None:
+                purses.append(companies.entity(number))
+                left.setdefault(purses[-1], companies.spare(island, number))
+            money[k] = 0
+            for name in purses:
+                part_of_cost = min(left[name], costs[k] - money[k])
+                left[name] -= part_of_cost
+                money[k] += part_of_cost
+        return [
+            qty if money[k] >= costs[k] else min(qty, qty_for(money[k], limit))
+            for k, (_, _, qty, limit) in enumerate(requests)
+        ]
+
+    def _upkeep_orders(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+        offered: dict[str, int],
+        claimed: dict[tuple[Payer, str], int],
+    ) -> None:
+        """設備の保守（設計書 17）の注文。出ている定価より高くは払わない。お金も人月も、足りなければ
+        順（producer_services.rank）の大きい注文から回す。国の施設の分は公共事業費から（インフラの
+        維持の後、設備の直しの前）、民営は施設と企業の預金から払う。
+
+        先にお金の届く手間まで絞り、それから売りに出ている人月を分ける。買いたかった量（品切れ、
+        参入と事業所の人の増やし方の合図）に数えるのは、お金の届く分だけ: 払い手のいない仕事を見て、
+        売れ残っているのに事業所が増えないように。"""
+        defs, config = ctx.defs, ctx.config
+        good = producer_services.good_of(config)
+        if good is None:
+            return
+        official = (
+            planning.official(island).get(good) if planning.is_planned(island, defs) else None
+        )
+        low = high = official or island.economy.prices.get(good, 1)
+        if offered.get(good, 0) > 0 and not official:  # 出ている定価の、一番安い物と一番高い物
+            asks = [order.limit or 0 for order, _ in books_by_good[good].sells]
+            low, high = min(asks), max(asks)
+        requests = [
+            (order, f, qty, min(limit, high))
+            for order, f, qty, limit in self._upkeep_requests(island, ctx, max(1, low))
+        ]
+        able = self._upkeep_affordable(island, ctx, requests)
+        if offered.get(good, 0) <= 0:
+            if any(able):
+                wanted = island.scratch.setdefault("wanted", {})
+                wanted[good] = wanted.get(good, 0) + sum(able)
+            return
+        shares = self._room_by_priority(  # 国の施設の分は、同じ払い手なのでまとめて分ける
+            island,
+            offered,
+            claimed,
+            infrastructure.PAYER,
+            good,
+            [(k, able[k], r[0]) for k, r in enumerate(requests) if r[1].owner != OWNER_PRIVATE],
+        )
+        for k, (order, f, want, limit) in enumerate(requests):
+            producer_services.note_unpaid(island, f, want - able[k])
+            if k in shares:
+                payer, qty = infrastructure.PAYER, shares[k]
+            else:
+                payer = payer_of(defs, config, f)
+                qty = self._room(island, offered, claimed, payer, good, able[k])
+            if qty <= 0:
+                continue
+            party = Party(UPKEEP, facility_entity(f.id), payer, 0, 0, f)
+            party.reserved = gross_cost(limit, qty, 0, 0)
+            companies.draw(island, f, party.reserved - funds.available(island, payer))
+            funds.commit(island, payer, party.reserved)
+            self._add(books_by_good, good, "buy", Order(qty, limit, order), party)
+            claimed[(payer, good)] = claimed.get((payer, good), 0) + qty
+
+    @staticmethod
     def _plan_cost(plan: dict[str, tuple[int, int]], freight: int, tax: int) -> int:
         """plan（財 →（量, 指値））の注文が指値で約定したときに払う額の合計（運賃と税を含む）。"""
         return sum(
@@ -3013,6 +3176,10 @@ class Market(IslandStage):
         holds = island.scratch.pop(FACILITY_HOLDS, {})
         match_state = config.get("market").get("state_bid_match", False)
         shelf = retail.good_of(config)
+        onsite = producer_services.good_of(config)
+        going = (
+            None if onsite is None else producer_services.going_rate(island, defs, config, ctx.turn)
+        )
         stall = self._direct_unit(island, config)
         # 島が輸入している原料（W-331。market.import_input_stock が入のときだけ多めに持つ）
         imported_inputs = (
@@ -3098,6 +3265,18 @@ class Market(IslandStage):
                         limit = max(limit, floors[good])
                     self._add(books_by_good, good, "sell", Order(total, limit), regular_seller)
                     continue
+                if good == onsite and going is not None and good not in official:
+                    # 企業向けサービスの定価（設計書 17 PS-06）: 島の事業所の平均の費用に諸経費と
+                    # 利益を上乗せした値段。混合経済の値段の上限と下限はその後に効かせる。自分の
+                    # 変動費が料金より高い事業所も同じ値段で売る（売り値の下限を付けない）: 人件費は
+                    # 払い終えていて人月はためておけないので、高く出して売れ残るより収入になる
+                    f.economy.setdefault("ask", {})[good] = going
+                    _, high = auction.band(prices.get(good, 1), width, caps.get(good))
+                    limit = seller_limit(going, rate, high)
+                    if floors.get(good):
+                        limit = max(limit, floors[good])
+                    self._add(books_by_good, good, "sell", Order(total, limit), seller)
+                    continue
                 expiring = stock.expiring(f.stock, good, ctx.turn, defs.goods)
                 if expiring:  # 捨てるよりよいので、値下げの下限（変動費）は付けない（W-285）
                     self._add(books_by_good, good, "sell", Order(expiring), seller)
@@ -3169,6 +3348,12 @@ class Market(IslandStage):
                 continue
             bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
             plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
+            charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
+            if charge is not None and self._over_budget(island, payer, plan, rate, cap):
+                # お金が足りなければ、混ぜる物（製鉄所の鉄くず。FM-88）を先にあきらめ、鉄鉱石と
+                # 石炭を買う
+                del plan[charge], bids[charge]
+                needs = [(g, q) for g, q in needs if g != charge]
             plan = self._afford(island, payer, plan, rate, 0, cap)
             short = {g: "funds" for g, q in needs if plan.get(g, (0, 0))[0] < q}
             if short:  # 取り置けるお金が足りず、要る分を注文できなかった
@@ -3454,6 +3639,10 @@ class Market(IslandStage):
         if fixed or is_public_service(ctx.defs, f):  # 学校と大学は今の値段の band 増しまで買う
             return usual, usual
         wage = f.economy.get("wage", 0)
+        if fac.is_charge(ctx.defs, f.kind, good):
+            # 混ぜる物（製鉄所の鉄くず。FM-88）は、国庫直轄も、混ぜないときより安くつく値段まで
+            limit = charge_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy)
+            return min(usual, limit), limit
         limit = input_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy=subsidy)
         if not is_self_supporting(f):
             return price + part(price, freight), limit
@@ -3619,6 +3808,21 @@ class Market(IslandStage):
         return needs
 
     @classmethod
+    def _over_budget(
+        cls,
+        island: IslandState,
+        payer: Payer,
+        plan: dict[str, tuple[int, int]],
+        freight: int,
+        cap: int | None = None,
+    ) -> bool:
+        """買い注文 plan の代金が、取り置けるお金（cap があればそれまで）を超えるか。"""
+        money = funds.available(island, payer)
+        if cap is not None:
+            money = min(money, cap)
+        return cls._plan_cost(plan, freight, 0) > money
+
+    @classmethod
     def _afford(
         cls,
         island: IslandState,
@@ -3748,6 +3952,7 @@ class Market(IslandStage):
         self._rebuild_orders(island, ctx, books_by_good, offered, claimed)
         self._public_housing_orders(island, ctx, books_by_good, offered, claimed)
         self._works_orders(island, ctx, books_by_good, offered, hh_rate, claimed, upkeep=True)
+        self._upkeep_orders(island, ctx, books_by_good, offered, claimed)
         self._repair_orders(island, ctx, books_by_good, rates, offered, claimed)
         for f in self._sites(island, ctx):
             f.ext.pop("short_funds", None)
@@ -3875,6 +4080,26 @@ class Market(IslandStage):
             unplaced = island.scratch.setdefault("unplaced", {})
             unplaced[good] = unplaced.get(good, 0) + extra
         return min(want, room)
+
+    @staticmethod
+    def _room_by_priority(
+        island: IslandState,
+        offered: dict[str, int],
+        claimed: dict[tuple[Payer, str], int],
+        payer: Payer,
+        good: str,
+        wants: list[tuple[int, int, int]],
+    ) -> dict[int, int]:
+        """payer の注文 wants（(相手, 欲しい量, 順)）に、good をあといくら注文するかを、順の大きい
+        組から、同じ組の中は割合で分ける。合計と、注文しなかった分の残し方は _room と同じ。"""
+        on_sale = offered.get(good, 0)
+        capped = [(k, min(want, on_sale), order) for k, want, order in wants]
+        got = by_priority(max(0, on_sale - claimed.get((payer, good), 0)), capped)
+        extra = sum(want for _, want, _ in capped) - sum(got.values())
+        if extra > 0:
+            unplaced = island.scratch.setdefault("unplaced", {})
+            unplaced[good] = unplaced.get(good, 0) + extra
+        return got
 
     def _works_orders(
         self,
@@ -5976,7 +6201,7 @@ class Market(IslandStage):
     def _stores(party: Party) -> bool:
         """買った物を在庫に置く買い手か（施設・工事・倉庫・住宅の資材）。家計はその場で食べ、海外の
         商人はその場で島の外へ持ち出す。"""
-        if party.kind == MERCHANT:
+        if party.kind in (MERCHANT, UPKEEP):
             return False
         return party.kind != HOUSEHOLD or party.layer == "housing"
 
@@ -6276,6 +6501,17 @@ class Market(IslandStage):
             books.add_sector(island, CONSTRUCTION, "freight", freight)
             stats = island.stats
             stats["equipment.repair"] = stats.get("equipment.repair", 0) + amount + freight
+        elif buyer.kind == UPKEEP:
+            # 設備の保守（設計書 17）: その場で使う。国の施設の分は政府が払うので、同じ額を補助に
+            # 付ける（施設の損益は変わらず、付加価値からは仕入れとして引く）
+            assert buyer.facility is not None
+            producer_services.record(island, buyer.facility, qty, amount)
+            books.add(island, buyer.facility.id, books.PURCHASES, amount)
+            if buyer.payer.entity == ledger.GOV and is_self_supporting(buyer.facility):
+                books.add(island, buyer.facility.id, books.SUBSIDY, amount)
+            stats = island.stats
+            stats["upkeep.paid"] = stats.get("upkeep.paid", 0) + amount
+            stats["upkeep.hours"] = round(stats.get("upkeep.hours", 0) + from_milli(qty), 3)
         elif buyer.kind == WORKS:
             infrastructure.received(island, good, batches)
             books.add_sector(island, CONSTRUCTION, "materials", amount)
@@ -6480,6 +6716,9 @@ class Market(IslandStage):
             if good == unused:
                 island.stats["services.unused"] = from_milli(qty)
                 continue
+            if good == producer_services.good_of(ctx.config):
+                island.stats["producer_services.unused"] = from_milli(qty)
+                continue
             island.log.append(LogEntry("goods_spoiled", {"good": good, "amount": from_milli(qty)}))
 
     @staticmethod
@@ -6562,8 +6801,9 @@ class Market(IslandStage):
         supply = {}
         prices = island.economy.prices
         # W-290 の片側だけの気配は別の切り替え（market.one_sided_quote）。W-297 の値下げと分ける
-        quote_one_side = bool(ctx.config.get("market").get("one_sided_quote", False)) and not (
-            planning.is_planned(island, ctx.defs)
+        planned = planning.is_planned(island, ctx.defs)
+        quote_one_side = (
+            bool(ctx.config.get("market").get("one_sided_quote", False)) and not planned
         )
         quoted = set()
         # W-330: 売りのない月に買いの指値だけで値段を上げるのは、作る・輸入する・参入する売り手の
@@ -6723,6 +6963,14 @@ class Market(IslandStage):
             if not candidates(good, before):
                 prices[good] = record.price = before
                 record.kind = PRICE_CARRY
+        onsite = producer_services.good_of(ctx.config)
+        if onsite is not None and supply.get(onsite, 0) <= 0 and not planned:
+            # 定価の財（設計書 17 PS-06）は、売り手がいなければ、新しい事業所の定価を値段にする。
+            # 参入が引き合う値段まで上げて探ると、高い値段を見て建った事業所が定価でしか売れず、
+            # 建ってはつぶれるのを繰り返す
+            wanted.pop(onsite, None)
+            price = producer_services.standing_quote(island, ctx.defs, ctx.config, ctx.turn)
+            prices[onsite] = Market._within_controls(island, ctx, onsite, price)
         for good in sorted(wanted):
             if good in quoted or supply.get(good, 0) > 0:
                 continue
@@ -6991,6 +7239,7 @@ class Market(IslandStage):
         width = to_basis(ctx.config.get("market.band"))
         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
         unplaced = island.scratch.get("unplaced", {})  # 売りに出ている量を超えて注文しなかった量
+        onsite = producer_services.good_of(ctx.config)
         previous = (
             {
                 f.id: f.economy.pop(ASK_MARKDOWN)
@@ -7052,6 +7301,8 @@ class Market(IslandStage):
                 entry = sold.setdefault(party.facility.id, [0, 0, 0])
                 entry[0] += order.quantity
                 entry[1] += result.sold[i]
+                if good == onsite:
+                    continue  # 定価が高いと思う相手は注文しないので、値段で売れ残る分はない
                 if order.limit is not None and order.limit > result.price:
                     entry[2] += order.quantity - result.sold[i]
                 if party.variable_cost_floor is not None:
@@ -7075,6 +7326,8 @@ class Market(IslandStage):
                 f = island.facility(fid)
                 assert f is not None
                 f.economy.setdefault("sales", {})[good] = entry
+                if good == onsite:
+                    continue  # 定価は費用だけで決まり、売れ行きで見直さない（設計書 17 PS-06）
                 if absorb:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
                     done = max(done, offered - priced_out)
                 asks = f.economy.setdefault("ask", {})
