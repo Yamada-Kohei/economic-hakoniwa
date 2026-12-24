@@ -228,7 +228,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
     offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
     late_offered = f.economy.get("late_sales", {}).get(good, [0, 0])[0]
     record = facts.records.get(good)
-    unmet = max(0, record.demand - record.volume) if record is not None else 0
+    unmet = display.unmet(record)
     price = state.economy.prices.get(good, record.price if record is not None else 0)
     floor = f.economy.get(COST_FLOOR, {}).get(good)
     expected = f.economy.get("expected", {}).get(good)
