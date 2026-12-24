@@ -1902,6 +1902,8 @@ SCREENS: dict[str, tuple[str, ...]] = {
     "help_ai": ("guide",),  # guide(which=ai)
     "help_fx": ("guide",),  # guide(which=fx)
     "help_chain": ("defs",),  # 産業のつながりの元は施設の作り方: defs(section="facilities")
+    "help_topics": ("guide",),  # 話題ごとの手引き（UI-123）は guide(which=general) と同じ文
+    "help_topic": ("guide",),
     "terms": ("guide",),  # 利用規約は guide(which=terms)
     "island": ("summary", "map", "tile"),  # 地図の重ね表示は map の overlay
     "home": ("summary",),  # 今月すべきこと（todo）・注意・主な変化・国勢と貿易の 1 行・資源・出来事

@@ -5,11 +5,15 @@ import json
 import re
 
 import pytest
+from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.test import RequestFactory
-from django.urls import ResolverMatch
+from django.urls import ResolverMatch, resolve
 
+from server.country import services as country_services
+from server.web import help_topics
 from server.web import urls as web_urls
-from server.web.context import canonical_url, search_noindex
+from server.web.context import PAGE_KEYS, canonical_url, search_noindex
 from server.world import models as m
 from tests.server.conftest import world as world  # noqa: F401
 
@@ -41,19 +45,32 @@ def test_robots_txt_points_to_sitemap_and_skips_login_pages(client):
     assert "Disallow: /api/" not in body
 
 
-def test_canonical_keeps_page_number_and_drops_map_query():
-    rf = RequestFactory()
-    assert canonical_url(rf.get("/islands/3/?x=4&y=5")) == {
-        "canonical_url": "http://testserver/islands/3/"
-    }
-    assert canonical_url(rf.get("/news/?page=2&x=1")) == {
-        "canonical_url": "http://testserver/news/?page=2"
-    }
-    # 数でないページ送り（最後のページへ、など）は外す
-    assert canonical_url(rf.get("/board/t/1/?p=last")) == {
-        "canonical_url": "http://testserver/board/t/1/"
-    }
-    assert canonical_url(rf.post("/board/t/1/")) == {}
+@pytest.mark.parametrize(
+    ("asked", "canonical"),
+    [
+        ("/islands/3/?x=4&y=5", "/islands/3/"),
+        ("/news/?page=2&x=1", "/news/?page=2"),
+        ("/board/t/1/?p=2&latest=50", "/board/t/1/?p=2"),
+        # 1 ページ目は、番号のない URL と同じ画面
+        ("/news/?page=1", "/news/"),
+        ("/board/t/1/?p=1", "/board/t/1/"),
+        # 数でないページ送り（最後のページへ、など）は外す
+        ("/board/t/1/?p=last", "/board/t/1/"),
+        # ページ送りのない画面の番号は、同じ画面の写しを作るだけなので外す
+        ("/help/start/?page=2", "/help/start/"),
+        ("/?page=3", "/"),
+    ],
+)
+def test_canonical_keeps_only_real_page_numbers(asked, canonical):
+    request = RequestFactory().get(asked)
+    request.resolver_match = resolve(request.path)
+    assert canonical_url(request) == {"canonical_url": f"http://testserver{canonical}"}
+
+
+def test_canonical_is_for_reading_pages_only():
+    assert canonical_url(RequestFactory().post("/board/t/1/")) == {}
+    named = {p.name for p in web_urls.urlpatterns} | {"hall", "board_log", "board_search"}
+    assert set(PAGE_KEYS) <= named | {"board_thread"}
 
 
 def test_island_page_has_canonical_without_map_query(client, world):
@@ -86,6 +103,30 @@ def test_top_tells_newcomers_what_the_game_is(client, world):
     assert 'href="/help/start/"' in lead
 
 
+def test_top_shows_newcomers_the_game_with_pictures(client, world):
+    """ログインしていない人に、できること・始め方と画面の写真を見せる。写真には文の説明を付ける。"""
+    body = client.get("/").content.decode()
+    about = re.search(r'<section class="top-about".*?</section>', body, re.S).group(0)
+    pictures = re.findall(r'<img src="[^"]*img/top/[a-z]+\.jpg" [^>]*alt="([^"]+)"', about)
+    assert len(pictures) == 3 and all(len(text) > 20 for text in pictures)
+    for url in ("/accounts/signup/", "/help/start/", "/help/chain/", "/help/topics/trade/"):
+        assert f'href="{url}"' in about, url
+        assert client.get(url).status_code == 200, url
+    user = User.objects.create_user("reader", password="pass-word-123")
+    client.force_login(user)
+    assert "top-about" not in client.get("/").content.decode()
+
+
+def test_pages_have_an_icon_and_a_picture_for_shared_links(client, world):
+    for url in ("/", "/help/start/", "/news/?page=2"):
+        body = client.get(url).content.decode()
+        assert body.count('<link rel="icon" ') == 1, url
+        picture = re.search(r'<meta property="og:image" content="([^"]+)">', body).group(1)
+        assert picture.startswith("http://testserver/static/") and picture.endswith("share.jpg")
+        assert f'<meta property="og:url" content="http://testserver{url}">' in body
+    assert finders.find("img/top/share.jpg")
+
+
 def test_public_pages_have_their_own_description(client, world):
     urls = [
         "/",
@@ -101,6 +142,8 @@ def test_public_pages_have_their_own_description(client, world):
         "/terms/",
         "/board/",
         "/hall/",
+        "/help/topics/",
+        *(f"/help/topics/{topic.slug}/" for topic in help_topics.TOPICS),
     ]
     descriptions = [_description(client, url) for url in urls]
     assert all(descriptions)
@@ -117,21 +160,48 @@ def test_island_pages_describe_the_country_and_the_page(client, world):
     assert len({top, page, home, fiscal}) == 4
 
 
-def test_every_island_page_but_the_country_page_is_kept_out_of_search():
+def test_every_island_page_but_the_country_page_is_kept_out_of_search(world):
     """島の下の画面は、新しく足した物も、国の紹介のほかは検索に載せない。"""
+    island = m.Island.objects.order_by("id").first()
+    country_services.set_intro(island, "山と港のある国です。")
     names = [p.name for p in web_urls.urlpatterns if str(p.pattern).startswith("islands/")]
     assert {"island", "home", "turn_log", "market_good", "facility_page"} <= set(names)
     request = RequestFactory().get("/")
     shown = []
     for name in names:
-        request.resolver_match = ResolverMatch(None, (), {"island_id": 1}, name)
+        request.resolver_match = ResolverMatch(None, (), {"island_id": island.id}, name)
         if not search_noindex(request):
             shown.append(name)
     assert shown == ["island_country"]
 
 
+def test_country_page_is_in_search_only_with_its_own_introduction(client, world):
+    """紹介文のない国の紹介は、どの国も同じ文が並ぶだけなので、検索にもサイトマップにも出さない。"""
+    island = m.Island.objects.order_by("id").first()
+    url = f"/islands/{island.id}/country/"
+
+    def shown() -> bool:
+        page = client.get(url)
+        assert page.status_code == 200
+        in_search = NOINDEX not in page.content.decode()
+        assert (f"<loc>http://testserver{url}</loc>" in _sitemap(client)) == in_search
+        return in_search
+
+    assert not shown()
+    profile = country_services.set_intro(island, "山と港のある国です。")
+    assert shown()
+    profile.intro_hidden = True  # 運営が隠した紹介文
+    profile.save(update_fields=["intro_hidden"])
+    assert not shown()
+
+
+def _sitemap(client) -> str:
+    return client.get("/sitemap.xml").content.decode()
+
+
 def test_noindex_mark_is_on_number_pages_only(client, world):
     island = m.Island.objects.order_by("id").first()
+    country_services.set_intro(island, "山と港のある国です。")
     base = f"/islands/{island.id}/"
     hidden = [
         base,
@@ -142,6 +212,7 @@ def test_noindex_mark_is_on_number_pages_only(client, world):
         f"{base}trade/contracts/",
         "/news/?page=2",
         "/board/search/?q=a",
+        "/help/",  # 同じ文が話題ごとのページにある
     ]
     shown = [
         "/",
@@ -149,7 +220,8 @@ def test_noindex_mark_is_on_number_pages_only(client, world):
         "/rankings/",
         "/news/",
         "/news/?page=1",
-        "/help/",
+        "/help/topics/",
+        "/help/topics/trade/",
         "/help/start/",
         "/board/",
         "/hall/",

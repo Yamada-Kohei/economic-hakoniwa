@@ -32,8 +32,11 @@
 {% else %}
   {# 初めて来た人と検索エンジンに、何のゲームかを文で伝える（UI-113） #}
   <p class="retro-lead">{% translate "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。" %}<br>
-    <a href="{% url 'signup' %}">{% translate "登録して建国する" %}</a> ・ <a href="{% url 'login' %}">{% translate "ログイン" %}</a> ・ <a href="{% url 'help_start' %}">{% translate "初めての方へ（入門）" %}</a></p>
+    <a href="{% url 'signup' %}">{% translate "登録して建国する" %}</a> ・ <a href="{% url 'login' %}">{% translate "ログイン" %}</a> ・ <a href="{% url 'help_start' %}">{% translate "初めての方へ（入門）" %}</a>{% if world %}<br>
+    <a href="#islands">{% translate "島の一覧" %} ↓</a>{% endif %}</p>
 {% endif %}
+
+{% if not user.is_authenticated %}{% include "web/top_about.html" %}{% endif %}
 
 <div class="discord-banner">
   <span>{% translate "プレイヤー同士の交流はDiscordで" %}</span>

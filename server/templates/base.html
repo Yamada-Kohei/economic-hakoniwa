@@ -4,12 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/push/icon-192.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/push/icon-192.png' %}">
   <title>{% block title %}{% translate "経済版箱庭諸国" %}{% endblock %}</title>
   {# 検索結果に出る説明（UI-113）。画面ごとに block meta_description で替える。島の画面は国の名前と画面の名前から作る #}
   <meta name="description" content="{% block meta_description %}{% if island.name and title %}{% blocktranslate with name=island.name page=title %}経済版箱庭諸国の島国「{{ name }}」の{{ page }}のページです。{% endblocktranslate %}{% elif island.name %}{% blocktranslate with name=island.name %}経済版箱庭諸国の島国「{{ name }}」のページです。島の地図と国のようすを見られます。{% endblocktranslate %}{% else %}{% translate '経済版箱庭諸国は、島を育てて国を運営するブラウザゲーム。市場・貿易・銀行・株式市場まで、経済の仕組みが実際に動く箱庭諸島の新しい形です。AIと一緒にプレイもできます。' %}{% endif %}{% endblock %}">
   {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
   {% if search_noindex %}<meta name="robots" content="noindex">{% endif %}
+  {# SNS や Discord にリンクを貼ったときの表示（UI-113）。題名と説明は上の title と description が使われる #}
+  <meta property="og:site_name" content="{% translate '経済版箱庭諸国' %}">
+  <meta property="og:type" content="website">
+  {% if canonical_url %}<meta property="og:url" content="{{ canonical_url }}">{% endif %}
+  {% if og_image_url %}<meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">{% endif %}
   {% block head_extra %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# JS の文言の訳（gettext のカタログ）。使うスクリプトより前に置く #}

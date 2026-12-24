@@ -5,8 +5,11 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
+from django.templatetags.static import static
 from django.urls import reverse
 
+from server.country import services as country_services
+from server.web import help_topics
 from server.world.models import Island
 
 # 画面（URL の名前）と、その画面を説明する手引きの節。help_start は入門、help は詳しい仕組み、
@@ -61,6 +64,8 @@ def screen_help(request) -> dict:
     if not target:
         return {}
     page, anchor = target
+    if page == "help":  # 詳しい仕組みは、話題ごとに分けたページを開く（全部のページより早く開く）
+        return {"screen_help_url": help_topics.section_url(anchor)}
     return {"screen_help_url": reverse(page) + (f"#{anchor}" if anchor else "")}
 
 
@@ -79,26 +84,38 @@ def site_news(request) -> dict:
     return {"site_news": news} if news else {}
 
 
-# 正規の URL（UI-113）に残す問い合わせ。ページ送りの番号だけを残し、地図のマス（x・y）など
-# 同じページの見え方を変えるだけのものは外す（外さないと、検索エンジンが同じページの写しを
-# 別々の URL として数え、どれを載せるか迷う）。
-CANONICAL_QUERY_KEYS = ("page", "p")
+# 正規の URL（UI-113）に残す問い合わせ。ページ送りのある画面（URL の名前）の番号だけを残し、地図の
+# マス（x・y）など同じページの見え方を変えるだけのものは外す（外さないと、検索エンジンが同じページの
+# 写しを別々の URL として数え、どれを載せるか迷う）。1 ページ目は番号のない URL と同じなので外す。
+PAGE_KEYS = {
+    "news": "page",
+    "turn_log": "page",
+    "hall": "page",
+    "board_log": "page",
+    "board_search": "page",
+    "board_thread": "p",
+}
 
 
 def canonical_url(request) -> dict:
     """検索エンジンに教える、このページの正規の URL（<link rel="canonical">、UI-113）。"""
     if request.method != "GET":
         return {}
-    query = [
-        (key, value)
-        for key in CANONICAL_QUERY_KEYS
-        for value in request.GET.getlist(key)[:1]
-        if value.isdigit()
-    ]
+    match = getattr(request, "resolver_match", None)
     url = request.build_absolute_uri(request.path)
-    if query:
-        url += "?" + urlencode(query)
+    key = PAGE_KEYS.get(match.url_name) if match else None
+    number = request.GET.get(key, "") if key else ""
+    if number.isdigit() and int(number) > 1:
+        url += "?" + urlencode({key: number})
     return {"canonical_url": url}
+
+
+OG_IMAGE = "img/top/share.jpg"  # リンクを貼ったときに出る絵（1200×630。server/static/）
+
+
+def og_image(request) -> dict:
+    """SNS や Discord にリンクを貼ったときに出る絵の住所（og:image、UI-113）。"""
+    return {"og_image_url": request.build_absolute_uri(static(OG_IMAGE))}
 
 
 # 島の下の画面のうち、検索に載せるもの（UI-113）。ほかは地図と数字の表で、国が違っても文の 7〜9 割が
@@ -112,13 +129,20 @@ def search_noindex(request) -> dict:
 
     島の下の画面（国の紹介のほか）、世界の近況の 2 ページ目から後ろ、掲示板の検索に付ける。
     島の下に新しく足した画面にも、ISLAND_PAGES_IN_SEARCH に名前を足さない限り付く。
+    国の紹介も、紹介文がまだ無い国の分には付ける（どの国も同じ文が並ぶだけなので）。
+    手引きの全部を 1 ページにした /help/ にも付ける（同じ文が話題ごとのページにあるので）。
     """
     match = getattr(request, "resolver_match", None)
     if match is None:
         return {}
+    name, island_id = match.url_name, match.kwargs.get("island_id")
     hidden = (
-        ("island_id" in match.kwargs and match.url_name not in ISLAND_PAGES_IN_SEARCH)
-        or (match.url_name == "news" and request.GET.get("page", "1") != "1")
-        or match.url_name == "board_search"
+        (island_id is not None and name not in ISLAND_PAGES_IN_SEARCH)
+        or (name == "news" and request.GET.get("page", "1") != "1")
+        or name in ("board_search", "help")
+        or (
+            name == "island_country"
+            and not country_services.introduced().filter(island_id=island_id).exists()
+        )
     )
     return {"search_noindex": True} if hidden else {}

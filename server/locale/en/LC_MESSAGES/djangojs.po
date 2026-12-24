@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-24 04:36+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-24 05:27+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:521
 msgid "%(count)s 銘柄"
@@ -512,6 +512,10 @@ msgstr "If returned to government control, the policy rate and bond purchases an
 #: server/static/js/island/orders.js:499
 msgid "政策金利（%）"
 msgstr "Policy rate (%)"
+
+#: server/static/js/turn-schedule.js:10
+msgid "更新の予定の時刻（%(time)s）を過ぎました。画面を読み直すと、今の様子が出ます。"
+msgstr "The scheduled update time (%(time)s) has passed. Reload the page to see the current state."
 
 #: server/static/js/island/orders.js:433
 msgid "最低賃金（0 で決めない）"
