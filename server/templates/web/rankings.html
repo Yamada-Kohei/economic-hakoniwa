@@ -27,14 +27,16 @@
     <h2>{{ c.label }}</h2>
     {% if c.rows %}
     <p class="hint" data-ranking-count role="status"></p>
-    <table class="goods ranking-table">
-      <thead><tr><th>{% translate "順位" %}</th><th>{% translate "国" %}</th><th>{% translate "値" %}</th></tr></thead>
-      <tbody>
-        {% for r in c.rows %}
-        <tr data-ranked="{{ r.rank|yesno:'1,0' }}"><td>{% if r.rank %}{{ r.rank }}{% else %}-{% endif %}</td><td><a class="country-link" href="{% url 'island_economy' r.island %}"><img class="table-flag" src="{% url 'island_flag' r.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ r.name }}</span></a>{% include "web/trend_lines.html" with trends=r.trends %}</td><td>{% if r.rank %}{{ r.text }}{% else %}<span class="muted">{% translate "為替レートがなく直せない" %}</span>{% endif %}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="goods ranking-table">
+        <thead><tr><th>{% translate "順位" %}</th><th>{% translate "国" %}</th><th>{% translate "値" %}</th></tr></thead>
+        <tbody>
+          {% for r in c.rows %}
+          <tr data-ranked="{{ r.rank|yesno:'1,0' }}"><td>{% if r.rank %}{{ r.rank }}{% else %}-{% endif %}</td><td><a class="country-link" href="{% url 'island_economy' r.island %}"><img class="table-flag" src="{% url 'island_flag' r.island %}" alt="" width="24" height="16" loading="lazy"><span>{{ r.name }}</span></a>{% include "web/trend_lines.html" with trends=r.trends %}</td><td>{% if r.rank %}{{ r.text }}{% else %}<span class="muted no-rate">{% translate "為替レートがなく直せない" %}</span>{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
     <p class="muted">{% translate "まだ集計がありません。" %}</p>
     {% endif %}
