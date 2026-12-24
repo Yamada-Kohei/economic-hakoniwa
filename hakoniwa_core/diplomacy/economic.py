@@ -24,6 +24,7 @@ from typing import Any
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.diplomacy import clauses as cl
 from hakoniwa_core.state import LogEntry, WorldState
+from hakoniwa_core.trade import contracts
 from hakoniwa_core.trade import tenders as tender_rules
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE
 
@@ -65,7 +66,10 @@ def clean(
         if not 1 <= turns <= cfg["max_contract_turns"]:
             return None, "reason_clause_contract"
         currency = clause.get("currency", seller)
-        if currency not in (a, b):
+        if not isinstance(currency, int) or isinstance(currency, bool):
+            return None, "reason_contract_currency"
+        # 切り替えが入なら、第三国の通貨を選べるかは、貿易圏の様子と一緒に check で見る（FX-112）
+        if currency not in (a, b) and not config.get("trade.contract_bloc_currency"):
             return None, "reason_contract_currency"
         delivery = clause.get("delivery") or "market"
         if delivery not in DELIVERIES:
@@ -123,18 +127,27 @@ def clean(
     return out, None
 
 
-def check(world: WorldState, clause: dict[str, Any], a: int, b: int) -> str | None:
+def check(
+    world: WorldState,
+    clause: dict[str, Any],
+    a: int,
+    b: int,
+    settled: contracts.Settled | None = None,
+) -> str | None:
     """経済の条項と、今の世界との突き合わせ（提案のときと、署名のとき）。断るわけがあれば
     messages の名前。
 
     a は提案した島。どちらの島も、お金の経済が始まっていなければ結べない（命令が動かない島との約束に
-    なってしまうため）。"""
+    なってしまうため）。settled は外交の段の初めの貿易圏の写しで、契約の条項の通貨に選べる決済通貨を
+    見る（contracts.settled_blocs。FX-112）。"""
     island_a, island_b = world.islands.get(a), world.islands.get(b)
     if island_a is None or island_b is None:
         return "reason_treaty_partner"
     if not (island_a.has_economy and island_b.has_economy):
         return "reason_clause_economy"
     kind = clause["type"]
+    if kind == cl.CONTRACT:
+        return contracts.currency_reason(clause["currency"], a, b, settled)
     if kind == cl.PEG and world.islands[clause["pegger"]].policy.cb_independent:
         return "reason_peg_independent"
     if kind == cl.BLOC and clause["bloc"] is not None:
@@ -185,8 +198,6 @@ def _force_bloc(world: WorldState, clause: dict[str, Any], proposer: Any, partne
 def _force_contract(
     world: WorldState, treaty: dict[str, Any], clause: dict[str, Any], turn: int
 ) -> None:
-    from hakoniwa_core.trade import contracts
-
     clause["contract"] = contracts.start_from_treaty(world, treaty, clause, turn)["id"]
 
 
@@ -313,8 +324,6 @@ def _watch_contract(
     clause: dict[str, Any],
     turn: int,
 ) -> None:
-    from hakoniwa_core.trade import contracts
-
     c = contracts.find(world, clause["contract"]) if clause["contract"] is not None else None
     if c is not None and c.get("cancelled_by") is not None and not clause["cancel_flagged"]:
         clause["cancel_flagged"] = True
