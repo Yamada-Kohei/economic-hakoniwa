@@ -8,6 +8,7 @@ from django.conf import settings as django_settings
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 
@@ -36,6 +37,7 @@ from server.web import (
     food_signal,
     founding,
     good_page,
+    help_topics,
     households,
     military,
     overview,
@@ -721,7 +723,30 @@ def world_map(request):
 
 
 def help_page(request):
+    """詳しい仕組みの全部を 1 ページで。話題ごとに分けたページは help_topics_page から。"""
     return render(request, "web/help.html", _help_context())
+
+
+def help_topics_page(request):
+    """手引き「詳しい仕組み」の話題の一覧（UI-123）。"""
+    return render(request, "web/help_topics.html", {"topics": help_topics.TOPICS})
+
+
+def help_topic_page(request, slug: str):
+    """手引き「詳しい仕組み」の話題 1 つ（UI-123）。中身は help.html の節を切り出したもの。"""
+    topic = help_topics.find(slug)
+    if topic is None:
+        raise Http404
+    page = render_to_string("web/help.html", _help_context())
+    return render(
+        request,
+        "web/help_topic.html",
+        {
+            "topic": topic,
+            "topics": help_topics.TOPICS,
+            "contents": help_topics.contents(topic, page),
+        },
+    )
 
 
 def help_start_page(request):

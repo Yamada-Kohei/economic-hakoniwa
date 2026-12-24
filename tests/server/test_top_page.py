@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import random
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
 
+from hakoniwa_core.trade import fx
 from hakoniwa_core.units import BASIS
 from server.accounts import keys
 from server.turns.models import TurnLog
@@ -20,6 +23,7 @@ from server.turns.services import run_turn
 from server.web import counter, display, mcp, rankings, top
 from server.web.models import AccessCounter, KiribanGetter, SiteUpdate, Visit
 from server.world import models as m
+from server.world.repository import island_from_row
 
 pytestmark = pytest.mark.django_db
 
@@ -334,6 +338,20 @@ def test_recent_events_are_headlines_newest_first(client, world):
     assert len(top.recent_events(m.World.objects.get())) == top.RECENT
 
 
+def test_recent_events_reach_back_when_the_last_turns_are_quiet(world):
+    """直近のターンだけで行が足りないときは、前のターンの出来事も並べる（足りるときも同じ順）。"""
+    a = m.Island.objects.order_by("id").first()
+    TurnLog.objects.all().delete()
+    world.turn = 50
+    world.save(update_fields=["turn"])
+    for turn in (1, 20, 50):
+        TurnLog.objects.create(island=a, turn=turn, kind="island_founded", args={})
+    assert [e["turn"] for e in top.recent_events(world)] == [50, 20, 1]
+    for _ in range(top.RECENT):
+        TurnLog.objects.create(island=a, turn=49, kind="island_founded", args={})
+    assert [e["turn"] for e in top.recent_events(world)] == [50] + [49] * (top.RECENT - 1)
+
+
 def test_records_from_turn_history(client, world):
     a, b, _ = m.Island.objects.order_by("id")
     m.StatRecord.objects.create(island=a, turn=3, name="population", value=500_000)
@@ -454,6 +472,28 @@ def test_default_base_is_the_currency_that_compares_the_most_countries(world, mo
     assert rankings.default_base(w, None) == b.id  # さらに同じなら番号の小さい国
     monkeypatch.setattr(rankings, "comparable_counts", lambda _: {})
     assert rankings.default_base(w, a) == a.id and rankings.default_base(w, None) is None
+
+
+def test_comparable_counts_match_the_conversion_table(world, monkeypatch):
+    """直せる国の数は、額を直す倍率の表（_factors）の長さと同じ。いろいろなレートの組で比べる。"""
+    w = m.World.objects.get()
+    rows = list(rankings.trading_islands(w).values()) or [
+        island_from_row(row) for row in w.islands.order_by("id")
+    ]
+    dice = random.Random(5)
+    for _ in range(40):
+        islands = {}
+        for number in range(1, 9):
+            state = copy.deepcopy(rows[number % len(rows)])
+            state.id = number
+            others = [i for i in range(1, 9) if i != number and dice.random() < 0.3]
+            fx.island_state(state)["rates"] = {
+                str(i): dice.choice([0, 1, BASIS, 50 * BASIS, 10**12]) for i in others
+            }
+            islands[number] = state
+        monkeypatch.setattr(rankings, "trading_islands", lambda _, found=islands: found)
+        expected = {i: len(rankings._factors(w, i, islands)) for i in islands}
+        assert rankings.comparable_counts(w) == expected
 
 
 def test_turn_schedule_tells_paused_updating_late_and_unscheduled(client, world):

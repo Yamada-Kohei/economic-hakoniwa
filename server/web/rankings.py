@@ -198,9 +198,26 @@ def _previous_display_factors(
 
 def comparable_counts(world: m.World) -> dict[int, int]:
     """貿易を始めた島の番号 → その島の通貨を基準にしたとき、お金の額を直せる島の数
-    （自分を含む）。"""
+    （自分を含む）。
+
+    数は _factors の長さと同じ（tests/server/test_top_page.py で比べる）。どの島の組も調べるので、
+    レートの表の並べ替えと番号への直しは島ごとに 1 度だけにする（組ごとにすると、島の数の
+    3 乗で時間が延びる）。"""
     trading = trading_islands(world)
-    return {base: len(_factors(world, base, trading)) for base in trading}
+    rates = {i: {int(c): r for c, r in fxrates.rates(s).items()} for i, s in trading.items()}
+    order = {i: [int(c) for c in sorted(fxrates.rates(s))] for i, s in trading.items()}
+
+    def convertible(here: int, other: int) -> bool:
+        """here の通貨で other の通貨の額を直せるか（fxrates.cross と同じ決め方）。"""
+        mine, theirs = rates[here], rates[other]
+        if other == here or other in mine:
+            return True
+        for common in order[here]:  # 両方が使っている通貨のうち、先に来るもの 1 つだけで決める
+            if common in theirs:
+                return mine[common] * BASIS // max(1, theirs[common]) > 0
+        return here in theirs and BASIS * BASIS // max(1, theirs[here]) > 0
+
+    return {here: sum(convertible(here, other) for other in trading) for here in trading}
 
 
 def default_base(world: m.World, own: m.Island | None) -> int | None:
