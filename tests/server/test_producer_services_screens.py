@@ -233,7 +233,8 @@ def test_going_without_is_never_shown_as_a_shortage(switched_on):
     assert "足りない財には数えません" in row["note"]
     assert row["note"] in _page(owner, f"/islands/{island.id}/market/{GOOD}/")
     api = f"/api/islands/{island.id}/market"
-    assert owner.get(f"{api}/{GOOD}").json()["note"] == row["note"]
+    data = owner.get(f"{api}/{GOOD}").json()
+    assert data["note"] == row["note"] and "unmet" not in data["latest"]
     assert "note" not in owner.get(f"{api}/steel").json()
     # 産業の鎖: 使った量と使う施設は出し、品不足の印は付けない
     view = chain.chain_view(island, stats, "¤", True)

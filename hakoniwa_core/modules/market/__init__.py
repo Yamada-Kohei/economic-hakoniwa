@@ -6846,6 +6846,7 @@ class Market(IslandStage):
             if rise_needs_supplier and good in quoted and result.supply <= 0 and price > before:
                 rising[good] = (before, record)
             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
+            record.unmet = max(0, demand - signal.volume)
             island.scratch.setdefault(UNMET, {})[good] = (
                 demand,
                 result.volume,

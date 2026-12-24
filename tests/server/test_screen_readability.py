@@ -16,14 +16,16 @@ import re
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.core.cache import cache
-from django.test import Client
+from django.test import Client, override_settings
 
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from server.game import get_game
 from server.web import display, views
 from server.web.templatetags.display_tags import exact, qty
 from tests.server.test_ai_players import _players
+from tests.server.test_official_ranking import _set_official, _world_with_gdp
 from tests.server.test_reports import _stats
 
 pytestmark = pytest.mark.django_db
@@ -152,6 +154,25 @@ def test_wide_tables_scroll_inside_their_own_box(world):
         economy,
     )
     assert tables and len(boxed) == len(tables)
+
+
+@override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")])
+def test_the_ranking_table_scrolls_and_the_reason_text_wraps(world):
+    """順位の表も横に送る箱に入れ、為替レートのない国のわけの文は折り返す（英語のスマホで、画面ごと
+    横に動いていた）。英語は「修理できない」でなく「換算していない」の意味の文（W-371）。"""
+    w, (a, _, _) = _world_with_gdp()
+    _set_official(w, 1, a.id, {a.id: 1.0})  # ほかの国には為替レートがない
+    reasons = {"ja": "為替レートがなく直せない", "en": "Not converted (no exchange rate)"}
+    for lang, text in reasons.items():
+        page = Client().get("/rankings/", HTTP_ACCEPT_LANGUAGE=lang).content.decode()
+        tables = page.count('<table class="goods ranking-table">')
+        boxed = re.findall(
+            r'<div class="table-scroll">\s*<table class="goods ranking-table">', page
+        )
+        assert tables and len(boxed) == tables
+        assert f'<span class="muted no-rate">{text}</span>' in page
+    css = (settings.BASE_DIR / "server" / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert "table.ranking-table .no-rate { white-space: normal; }" in css
 
 
 def test_chart_pages_have_the_fold_button(world):
