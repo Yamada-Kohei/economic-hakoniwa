@@ -33,6 +33,7 @@ from hakoniwa_core.economy import (
     is_transport,
     owner_entity,
     power_fuel,
+    producer_services,
     services,
 )
 from hakoniwa_core.economy import freight as freight_rates
@@ -174,7 +175,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
     のうち持っている外貨で足りない分（今のレートで自国通貨に直す。FX-61・BK-51）を足す。計画経済の
     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
     平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。船の燃料の代金も足す
-    （SH-08。trade.contract_carriage が入のとき）。"""
+    （SH-08。trade.contract_carriage が入のとき）。設備を持つ民営の施設は、設備の保守の料金も足す
+    （設計書 17 PS-09）。"""
     wage = f.economy.get("wage", 0)
     if is_transport(config, f):
         return max(f.economy.get("wanted", 0) * wage, freight_rates.payroll(island, config))
@@ -207,6 +209,7 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
         + held
         + ships_to_buy(island, config, f)
         + fuel_to_buy(island, defs, config, f)
+        + producer_services.next_fee(island, config, f)
     )
 
 

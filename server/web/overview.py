@@ -180,7 +180,7 @@ def island_head(island: m.Island) -> dict[str, Any]:
         ],
         "resource_ids": list(island.resources or []),
         # 地下資源と気候から作れる財（島の画面の建設の欄で、作れない施設を見分けるのと同じ）
-        "producible": sorted(fac.producible_goods(defs, island.resources or [], zone)),
+        "producible": display.producible(island.resources or [], zone),
         # 気候で使えない作り方（「施設:作り方」。建設の欄で選ぶ前に見分ける）
         "climate_unusable": fac.climate_unusable_recipes(defs, zone),
         "climate": defs.name("climate", zone, display.defs_lang(defs)) if zone else "",

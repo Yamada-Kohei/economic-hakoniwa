@@ -29,6 +29,7 @@ from hakoniwa_core.economy import (
     power_fuel,
     power_fuel_notice,
     receivership,
+    recycling,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
@@ -164,6 +165,15 @@ def price_text(good: str, value: float, currency: str = "") -> str:
     if isinstance(shown_price, float) and not shown_price.is_integer():
         return f"{'-' if shown_price < 0 else ''}{currency_prefix(currency)}{abs(shown_price):,.1f}"
     return money_text(int(shown_price), currency)
+
+
+def producible(resources: list[str], climate: str | None) -> list[str]:
+    """島の地下資源と気候から作れる財（建設の欄の「原料は輸入が必要」の見分けと、国の要約の
+    producible）。くずから作る鋼鉄と銅は、集まるくずの分しか作れないので数えない（鉱石のない島に、
+    輸入が必要と出す）。回収業者の集めるくずは、島で手に入る物に数える（FM-88）。"""
+    defs = get_game().defs
+    made = fac.producible_goods(defs, resources, climate, recycled=False)
+    return sorted(made | {good for good in defs.goods if recycling.collected(defs, good)})
 
 
 def island_for_naming(row: m.Island) -> IslandState:
@@ -453,6 +463,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         currency = (island.names or {}).get("currency_symbol", "")
         if mine:  # 施設の帳簿は持ち主だけ（帳簿の API と施設の画面と同じ）
             info["books"] = facility_books(row, f, currency)
+            # 企業向けサービス（設計書 17）は display を使うので、ここで読み込む
+            from server.web import producer_services
+
+            info.update(producer_services.facility_info(island, f, currency))
         if island.has_economy:
             info.update(facility_finance(row, f, island, currency, mine))
     return info
@@ -2867,6 +2881,7 @@ QUANTITY_UNITS = (
     gettext_lazy(" 隻"),
     gettext_lazy(" 株"),
     gettext_lazy(" マス"),
+    gettext_lazy(" 人月"),
     "㎡",
 )
 
@@ -2887,7 +2902,7 @@ def exact_number_text(value: Any) -> str:
 
 
 def is_quantity_unit(unit: str) -> bool:
-    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・㎡）。"""
+    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・人月・㎡）。"""
     return str(unit).startswith("good:") or any(unit == u for u in QUANTITY_UNITS)
 
 

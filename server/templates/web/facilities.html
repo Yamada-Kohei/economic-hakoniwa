@@ -40,6 +40,7 @@
     </table>
   </div>
   <p>{% blocktranslate with total=table.profit %}直近のターンの損益の合計: {{ total }}{% endblocktranslate %}</p>
+  {% if upkeep %}<p>{{ upkeep.text }}</p>{% endif %}
 </section>
 
 {% if table.firms %}

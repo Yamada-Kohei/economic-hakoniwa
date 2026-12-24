@@ -64,7 +64,7 @@
         <tr><th>{% translate "港の使用料" %}</th><td>{% blocktranslate with currency=currency|currency_prefix f=p.fee|floatformat:"-1g" %}荷 1 トンあたり {{ currency }}{{ f }}{% endblocktranslate %}</td></tr>
         <tr><th>{% translate "積み下ろした荷（1ターン）" %}</th><td>{% blocktranslate with h=p.handled|default:0|qty c=p.capacity|qty %}{{ h }} トン（1ターンに {{ c }} トンまで）{% endblocktranslate %}</td></tr>
         {% else %}
-        <tr><th>{% translate "港" %}</th><td class="warning">{% if trade.fleet.port_stopped %}{% translate "港が工事中か止まっています" %}{% else %}{% translate "港がありません" %}{% endif %}</td></tr>
+        <tr><th>{% translate "港" %}</th><td class="warning-cell">{% if trade.fleet.port_stopped %}{% translate "港が工事中か止まっています" %}{% else %}{% translate "港がありません" %}{% endif %}</td></tr>
         {% endif %}
         {% endwith %}
       </table>

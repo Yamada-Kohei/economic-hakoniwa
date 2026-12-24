@@ -28,9 +28,10 @@ import pytest
 from hakoniwa_core import autoplan, gate, stock, stops, veins
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.autoplan import plan_trade, plan_turn, queue_orders
+from hakoniwa_core.economy import equipment
 from hakoniwa_core.founding import found_island
 from hakoniwa_core.game import load_game
-from hakoniwa_core.modules.market import Market, standing
+from hakoniwa_core.modules.market import Market, standing, unmet_demand
 from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import WorldState
 from hakoniwa_core.state.generate import generate_land, generate_world, random_plan
@@ -102,6 +103,7 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     ] = {}  # 機械化した農場の（燃料の手元, 人手, 燃料のある人手）
     makers: dict[int, dict[str, list[tuple]]] = {}  # ターン → 財 → 作り手の様子（_makers）
     held: dict[int, set[str]] = {}  # ターン → 国の倉庫に荷のある財
+    tight: dict[str, set[int]] = {}  # 財 → 作り手が全力の近くで動いても足りないターン
 
     def check(island):
         for key, value in island.stats.items():
@@ -147,6 +149,8 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         stored[world.turn] = _sellable(game.defs, game.config, island, sale)
         makers[world.turn] = _makers(game.defs, island)
         held[world.turn] = {g for g in island.warehouse if stock.total(island.warehouse, g) > 0}
+        for g in _tight_goods(game.defs, game.config, island):
+            tight.setdefault(g, set()).add(world.turn)
         farms[world.turn] = [
             (
                 f.economy.get(fac.FUEL_SHARE, fac.FULL),
@@ -183,6 +187,9 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     dead_notes = _excuse_dead_end(recorder.islands[island.id], recorder.initial[island.id], stuck)
     print(f"商人の不在を見る窓 {window} ターン（商人が去る前の、売りのない間の最長 {blank} + 1）")
     print("\n".join(dead_notes))
+    # 島で作る財の品不足（GT-52）: 作り手がみな全力の近くで動いても足りない間は、値段が目安の上に
+    # 外れても落ちにせず、記録に残す
+    print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
     assert produced.get("iron_ore", 0) > 0
     assert produced.get("steel", 0) > 0
@@ -334,6 +341,52 @@ def _makers(defs, island) -> dict[str, list[tuple]]:
         for g in made:
             out.setdefault(g, []).append((f.kind, f.status, f.operating_rate, have, need))
     return out
+
+
+def _tight_goods(defs, config, island) -> set[str]:
+    """島の作り手が全力の近くで動いても足りない財（GT-52）: 施設が原料に使う財で、島の建った
+    作り手がみな設備の割合の firms.invest_use 倍以上で動いて売り切れ、それでも市場で買えなかった
+    量がある財。
+
+    全力の近くの線は、企業が設備を増やす合図（market の record_missed）と同じ物を使う。作り手が
+    1 つでもそれより低く動いていれば、売れ行き・人手・原料のどのせいでも当てない（足りないのは設備で
+    なく、動かし方なので）。"""
+    use = config.get("firms.invest_use")
+    busy: dict[str, bool] = {}
+    inputs: set[str] = set()
+    for f in island.facilities:
+        if not f.built:
+            continue
+        inputs |= {g for g, q in fac.recipe_of(defs, f, fuelled=False)["inputs"].items() if q > 0}
+        near = f.operating_rate >= min(fac.FULL, equipment.condition(f)) * use
+        for g, q in fac.outputs_of(defs, f).items():
+            if q > 0:
+                busy[g] = busy.get(g, True) and near
+    return {
+        m.good
+        for m in island.markets
+        if m.good in inputs
+        and busy.get(m.good)
+        and m.volume >= m.supply
+        and unmet_demand(island, config, m) > 0
+    }
+
+
+def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
+    """作り手が全力の近くでも足りないターン（tight: 財 → ターン）と、その後の MERCHANT_CALM ターン
+    （足りるようになった後、値段が戻るまで）の、値段が目安の上に外れた記録を目安から外し
+    （rec.price_ratio から抜く）、その記録を返す。目安の下への外れは残す。"""
+    notes = []
+    for g, turns in sorted(tight.items()):
+        spell = {t + k for t in turns for k in range(MERCHANT_CALM + 1)}
+        ratios = rec.price_ratio.get(g, {})
+        over = {t: ratios.pop(t) for t in sorted(spell) if ratios.get(t, 0) > gate.PRICE_RANGE[1]}
+        if over:
+            notes.append(
+                f"作り手が全力でも足りない {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
+                f"（T{min(over)}〜T{max(over)}）・最大 {max(over.values()):.2f} 倍"
+            )
+    return notes
 
 
 def _stops(turns: set[int], start: int, end: int, least: int) -> list[tuple[int, int]]:

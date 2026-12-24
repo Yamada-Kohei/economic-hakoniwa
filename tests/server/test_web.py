@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 
 from server.turns.models import Backup
 from server.turns.services import run_turn
+from server.web import display
 from server.world import admin as world_admin
 from server.world.models import Island, World
 from tests.server.test_phase1 import _own_island
@@ -30,6 +31,14 @@ def test_island_page_and_map_api(client, world):
     assert data["size"] == island.size
     assert len(data["terrain"]) == island.size**2
     assert set(data["terrain"]) <= {"sea", "shallows", "plain", "forest", "mountain"}
+
+
+def test_scrap_does_not_hide_the_need_to_import(world):
+    """くずから作る鋼鉄と銅は「島で作れる物」に数えない（集まるくずの分しか作れない）。鉱石のない島の
+    建設の欄には「原料は輸入が必要」と出し、回収業者の集めるくずは輸入が必要と出さない（FM-88）。"""
+    made = set(display.producible(["coal"], None))
+    assert {"iron_scrap", "copper_scrap"} <= made and not {"steel", "copper"} & made
+    assert "steel" in display.producible(["coal", "iron_ore"], None)
 
 
 def test_map_api_capital_buildings(client, world):

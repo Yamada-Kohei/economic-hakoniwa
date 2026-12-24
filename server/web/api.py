@@ -62,6 +62,7 @@ from server.web import households as households_view
 from server.web import military as military_views
 from server.web import news as news_views
 from server.web import politics as politics_views
+from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.web import trade as trade_views
 from server.web import views as pages
@@ -233,6 +234,16 @@ def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
 
 
+def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "good": charge["good"],
+        "share": from_milli(charge["share"]),
+        "per": from_milli(charge["per"]),
+        "replaces": list(charge["replaces"]),
+        "labor": charge["labor"],
+    }
+
+
 def _plain(value: Any) -> Any:
     """書き換えられない定義データ（Defs）を、JSON にできる dict と list に直す。"""
     if isinstance(value, Mapping):
@@ -307,6 +318,9 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
             "labor": construction.get("labor", 0),
             "materials": _shown_amounts(construction.get("materials", {})),
         },
+        # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 産出のうち混ぜる物から作れる割合の上限、
+        # 産出 1 に要る量、その分だけ減る原料、その分の人手（ふだんの作り方の分に比べた割合）
+        **({"charge": _charge(f["charge"])} if f.get("charge") else {}),
         "recipes": {
             rid: {
                 "name": d.recipe_name(fid, rid, display.defs_lang(d)),
@@ -974,6 +988,9 @@ def facilities(request, island_id: int):
     }
     if mine:
         data["table"] = reports.facility_rows(island, _currency(island))
+        upkeep = upkeep_view.island_info(stats, _currency(island))
+        if upkeep is not None:  # 企業向けサービス（設計書 17）のある世界だけ
+            data["upkeep"] = upkeep
     else:  # 他国には企業の名前・所有・施設の数と種類・働く人だけ
         state = display.island_for_naming(island)
         data["firms"] = reports.firm_rows(island, state, _currency(island), mine=False)
