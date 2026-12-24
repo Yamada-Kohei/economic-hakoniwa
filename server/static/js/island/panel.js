@@ -209,11 +209,11 @@ export class TilePanel {
     if (f.size > 1 || f.expanding) rows.push(["規模", `${f.size}${f.expanding ? `（建て増しの工事 ${f.expanding} 件）` : ""}`]);
     // 建て増し・クレーンの工事の進み（公開世界 #31/21）
     if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
-    // 農場の段階（W-190）: 手作業・機械化・近代化。同じマスに農場を建てると次の段階への工事になる
+    // 農場などの段階（W-190・W-208）: 手作業・機械化・近代化。同じマスに同じ施設を建てると次の段階への工事になる
     if (f.grade_name) {
       rows.push(["段階", f.grade_name]);
-      if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分の畑は手作業に戻ります）" : ""}`]);
-      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・工期 ${f.grade_next.turns} ターン（同じマスに農場を建てる命令）`]);
+      if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分は手作業に戻ります）" : ""}`]);
+      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・工期 ${f.grade_next.turns} ターン（同じマスに同じ施設を建てる命令）`]);
     }
     if (f.recipe_name) rows.push([recipeWords().method, recipeLabel(f.recipe,
       this.defs.facilities[f.kind]?.recipes?.[f.recipe], f.recipe_name)]);
@@ -231,7 +231,15 @@ export class TilePanel {
       rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
       rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
-      if (water) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
+      if (water && water.lake == null) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
+      // ダムの湖（W-154）: 月ごとの川の流れをためて使う。乾季や冬に湖が空になると、流れ込む分だけで動く。
+      // 出る分は今月の水、場所は年の平均なので、2 つを掛けた数にはならない
+      if (water && water.lake != null) {
+        rows.push([gettext("今月の水の量（全力に対して）"),
+          interpolate(gettext("%(percent)s%（場所は年の平均で %(site)s%、今年の雨は平年の %(year)s%）"), water, true)]);
+        rows.push([gettext("ダムの湖の水"),
+          interpolate(gettext("全力の水の %(lake)s か月分（ためられるのは %(storage)s か月分）"), water, true)]);
+      }
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {

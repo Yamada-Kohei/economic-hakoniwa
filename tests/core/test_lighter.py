@@ -68,7 +68,12 @@ def test_lighters_carry_a_little_at_a_higher_freight(game, lighter_on, traded): 
     # 運賃は、はしけの端があれば rate 倍（外国の船の倍率に重ねる）
     load = 10_000
     rate = game.config.get("trade.lighter.rate")
-    plain = ships.full_rate(buyer, game.config) * load * cells(buyer, seller) // QUANTITY_SCALE
+    plain = (
+        ships.full_rate(buyer, game.defs, game.config)
+        * load
+        * cells(buyer, seller)
+        // QUANTITY_SCALE
+    )
     expected = round(plain * game.config.get("trade.foreign_carrier.rate") * rate)
     assert r._foreign_carrier_freight(buyer, seller, load) == r._war_risk(expected, buyer, seller)
     # 積み出しは、はしけで揚げられる重さまで（着いた荷が浜で待ち続けないように）
