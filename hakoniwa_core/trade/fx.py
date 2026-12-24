@@ -61,7 +61,7 @@ from hakoniwa_core.market.auction import Order
 from hakoniwa_core.state import IslandState, LogEntry, TradeRecord, WorldState
 from hakoniwa_core.trade import currency_label, island_state
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import BASIS, to_basis
+from hakoniwa_core.units import BASIS, MAX_NUMBER, to_basis
 
 TIERS = 5  # 注文を分ける段の数
 INTERVENE = (
@@ -278,12 +278,11 @@ def clear(
     elif result.supply > 0 and result.demand <= 0:  # 買いがなければ、一番低い売りの指値の方へ下がる
         target = max(result.low, min(reference, min(o.limit or result.low for o in sells)))
         price = _step(reference, target, supply, book.depth)
-    for payer, amount in book.held:  # 取り置きを戻してから払う
-        funds.release(island, payer, amount)
     matches = list(auction.match(result.bought, result.sold))
     _borrow_for_sells(island, currency, book, matches, price)
     dealt = 0
     intervened = 0  # 介入と固定相場で中央銀行が買った量（売りはマイナス）
+    paid: dict[Payer, int] = {}  # 取り置きから払った自国通貨
     for b, s, qty in matches:
         _, buyer, buyer_payer = book.buys[b]
         _, seller, _ = book.sells[s]
@@ -305,8 +304,9 @@ def clear(
             ledger.pay(island, ledger.CB, seller, own, kind)
             if kind == "fx_exchange":
                 dealt += qty
-        else:
-            funds.pay(island, buyer_payer, seller, own, kind)
+        else:  # 注文のときに取り置いた分から払う（約定の値段は、買いの指値を超えない）
+            funds.pay(island, buyer_payer, seller, own, kind, committed=True)
+            paid[buyer_payer] = paid.get(buyer_payer, 0) + own
             if seller == ledger.CB:
                 book.reserves_sold += qty
                 if kind == "fx_exchange":
@@ -316,6 +316,10 @@ def clear(
         )
         _realized(island, seller, own - cost)
         island.trades.append(TradeRecord(f"fx:{currency}", buyer, seller, qty, own))
+    for payer, amount in book.held:  # 使わなかった取り置きを戻す
+        used = min(amount, paid.get(payer, 0))
+        paid[payer] = paid.get(payer, 0) - used
+        funds.release(island, payer, amount - used)
     rates(island)[str(currency)] = price
     other = world.islands.get(currency)
     if other is not None and has_rate(other, island.id):  # 同じ組のレートは1つ
@@ -369,6 +373,13 @@ class Peg:
     defends: bool  # 上の端を守っている（売って下げる側にいる）か
 
 
+def _printable(amount: int, price: int) -> int:
+    """中央銀行が値段 price で買いに出す外貨の量（amount まで）。自国通貨は作って払うので足りなくは
+    ならないが、1 つの通貨を買うために 1 ターンに作る額は MAX_NUMBER までにする（OV-31）。1 単位も
+    買えなければ 0（量 0 の買いの指値がレートを動かさないように、呼ぶ側は注文を出さない）。"""
+    return min(amount, MAX_NUMBER * BASIS // price)
+
+
 def intervention_orders(
     island: IslandState, currency: int, book: Book, reference: int, width: int
 ) -> Peg | None:
@@ -391,8 +402,9 @@ def intervention_orders(
         upper = max(low, min(high, top))
         # 決めたレートが値幅の外なら、寄せる向きの注文だけを出す（両方を値幅の同じ端に出すと、
         # 自分の買いと売りが互いに当たり、外貨を売っても相手に届かないため）
-        if top > low:
-            book.buys.append((Order(UNLIMITED, lower), INTERVENE, payer))
+        buy = _printable(UNLIMITED, lower)
+        if top > low and buy > 0:
+            book.buys.append((Order(buy, lower), INTERVENE, payer))
         sell_index = None
         defends = bottom < high  # 決めたレートが値幅より上なら、上の端は守らない（上げる向き）
         if have > 0 and defends:
@@ -401,7 +413,9 @@ def intervention_orders(
         return Peg(pegged, sell_index, upper, defends)
     amount = policy.fx_intervention.get(key, 0)
     if amount > 0:
-        book.buys.append((Order(amount, high), INTERVENE, payer))
+        buy = _printable(amount, high)
+        if buy > 0:
+            book.buys.append((Order(buy, high), INTERVENE, payer))
     elif amount < 0 and have > 0:
         book.sells.append((Order(min(-amount, have), low), INTERVENE, payer))
     if amount:
@@ -448,19 +462,19 @@ def dealer_orders(
     low, high = auction.band(reference, width)
     payer = Payer(ledger.CB)
     have = _own_reserves(island, currency, book) + book.borrow_room  # 借りて売れる分も
-    room = book.reserve_room  # 上限まで買える量（None は上限なし）
+    # 上限まで買える量（reserve_room の None は上限なし。作って払うお金の限りだけが効く）
+    room = _printable(UNLIMITED if book.reserve_room is None else book.reserve_room, high)
     for j in range(1, TIERS + 1):
         # 段に分けた余り（TIERS 未満）は、いちばん遠い段に足す（余りを出さずにいると、厚みちょうどの
         # 額を両替する契約の支払いが数円足りず、0.001 トン届かなかった。Codex の試し遊び）
         qty = depth // TIERS + (depth % TIERS if j == TIERS else 0)
         if qty <= 0:
             break
-        buy = qty if room is None else max(0, min(qty, room))
+        buy = min(qty, room)
         if buy > 0:
             price = reference - (reference - low) * j // TIERS
             book.buys.append((Order(buy, price), ledger.CB, payer))
-            if room is not None:
-                room -= buy
+            room -= buy
         sell = min(qty, have)
         if sell > 0:
             book.sells.append(

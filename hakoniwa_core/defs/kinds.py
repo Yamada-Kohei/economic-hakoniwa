@@ -29,6 +29,9 @@ DIGITAL = "digital"  # 学校・大学の、教材に電子機器を足す作り
 # 書いた作り方（アルミ版の自動化 aluminium_automated。MI-70）も戻り、戻り先は automates の作り方
 # （modules/production の _fall_back）
 OPTIONAL_RECIPES = (AUTOMATED, DIGITAL)
+# 標準の計画が段階を上げるとき（facilities.yaml の grades の when。W-208）
+WHEN_SCARCE = "scarce"  # 島の人手が足りないとき（機械化）
+WHEN_HUNGRY = "hungry"  # 食料が足りず、新しい農場の平地もないとき（近代化）
 
 
 @dataclass(frozen=True)
@@ -73,6 +76,13 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
         }
         for name, recipe in entry["recipes"].items()
     }
+    if "charge" in entry:  # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）の割合と量を 1000 分の 1 に
+        charge = entry["charge"]
+        entry["charge"] = {
+            **charge,
+            "share": to_milli(charge["share"]),
+            "per": to_milli(charge["per"]),
+        }
     entry = _normalize_grades(entry)
     automation = entry.get("automation")
     if automation:
@@ -148,6 +158,9 @@ def _normalize_grades(entry: dict[str, Any]) -> dict[str, Any]:
                 "turns": grade["construction"]["turns"],
                 "materials": _milli_map(grade["construction"]["materials"]),
                 "machines": bool(grade.get("machines")),
+                # 標準の計画が上げるとき（W-208）: 人手が足りない（scarce）か、食料が
+                # 足りない（hungry）
+                "when": grade.get("when", WHEN_SCARCE if number == 1 else WHEN_HUNGRY),
             }
         )
     return {**entry, "recipes": recipes, "grade_steps": steps}
@@ -220,6 +233,10 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
     crane = entry.get("crane", {}).get("materials", {})
     yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
+    if "charge" in entry:
+        charge = entry["charge"]
+        yield from _goods("facilities", fid, ("charge", "good"), (charge["good"],), tables)
+        yield from _goods("facilities", fid, ("charge", "replaces"), charge["replaces"], tables)
     for rname, recipe in entry["recipes"].items():
         for side in ("inputs", "outputs"):
             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)

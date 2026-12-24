@@ -7,24 +7,30 @@
 - UI-118: 送電線を引く入口は地図の「インフラの工事」だけ（地図のボタンは
   tests/js/power-line-entry.test.mjs）
 - UI-121: 幅の広い表は、スマホでは表の中だけを横に送る（英語の表示で画面ごと横に動いていた）
+- 表の欄には、欄を箱の形に変える組（`.warning` など）を付けない（掲示板 t/24 #55）
 """
 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.core.cache import cache
-from django.test import Client
+from django.test import Client, override_settings
 
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from server.game import get_game
 from server.web import display, views
 from server.web.templatetags.display_tags import exact, qty
 from tests.server.test_ai_players import _players
+from tests.server.test_official_ranking import _set_official, _world_with_gdp
 from tests.server.test_reports import _stats
 
 pytestmark = pytest.mark.django_db
+
+SERVER = Path(__file__).resolve().parents[2] / "server"
 
 
 @pytest.fixture(autouse=True)
@@ -150,6 +156,25 @@ def test_wide_tables_scroll_inside_their_own_box(world):
     assert tables and len(boxed) == len(tables)
 
 
+@override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")])
+def test_the_ranking_table_scrolls_and_the_reason_text_wraps(world):
+    """順位の表も横に送る箱に入れ、為替レートのない国のわけの文は折り返す（英語のスマホで、画面ごと
+    横に動いていた）。英語は「修理できない」でなく「換算していない」の意味の文（W-371）。"""
+    w, (a, _, _) = _world_with_gdp()
+    _set_official(w, 1, a.id, {a.id: 1.0})  # ほかの国には為替レートがない
+    reasons = {"ja": "為替レートがなく直せない", "en": "Not converted (no exchange rate)"}
+    for lang, text in reasons.items():
+        page = Client().get("/rankings/", HTTP_ACCEPT_LANGUAGE=lang).content.decode()
+        tables = page.count('<table class="goods ranking-table">')
+        boxed = re.findall(
+            r'<div class="table-scroll">\s*<table class="goods ranking-table">', page
+        )
+        assert tables and len(boxed) == tables
+        assert f'<span class="muted no-rate">{text}</span>' in page
+    css = (settings.BASE_DIR / "server" / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert "table.ranking-table .no-rate { white-space: normal; }" in css
+
+
 def test_chart_pages_have_the_fold_button(world):
     (owner, _, _), (island, _, _) = _players(world)
     page = _client(owner).get(f"/islands/{island.id}/economy/").content.decode()
@@ -164,3 +189,42 @@ def test_power_line_hints_point_to_the_infrastructure_works(client):
     assert "送電線の敷設" not in str(no_grid)
     page = client.get("/help/").content.decode()
     assert "「インフラの工事」で種類の「送電線」を選んで引きます" in page
+
+
+def _classes_that_make_boxes() -> set[str]:
+    """付けた物を箱の形（block・flex・grid など）に変える組の名前（server/static/css から）。"""
+    boxes = {"block", "flow-root", "flex", "grid", "inline-block", "inline-flex", "inline-grid"}
+    names: set[str] = set()
+    for path in sorted((SERVER / "static" / "css").rglob("*.css")):
+        css = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            shown = re.search(r"(?<![-\w])display\s*:\s*([\w-]+)", body)
+            if not shown or shown[1] not in boxes:
+                continue
+            for selector in re.sub(r":not\([^)]*\)", "", selectors).split(","):
+                last = re.split(r"[\s>+~]+", selector.strip())[-1]
+                names.update(re.findall(r"\.([\w-]+)", last))
+    return names
+
+
+def test_table_cells_keep_their_columns():
+    """表の欄（td・th）に、欄を箱の形に変える組を付けない。付いた欄が 2 つ続くと 1 つの欄に
+    まとまって縦に並び、後ろの列が 1 つずつ左にずれる（品目のページの「買い手と売り手の別」の表で、
+    「うち品物が足りなかった」の数が左の「買えなかった量」の欄に入っていた。掲示板 t/24 #55）。
+    欄の注意の色は、段落用の `.warning` でなく `.warning-cell` を使う。"""
+    boxes = _classes_that_make_boxes()
+    assert "warning" in boxes and "warning-cell" not in boxes
+    found = []
+    for folder, pattern in (("templates", "*.html"), ("static/js", "*.js")):
+        for path in sorted((SERVER / folder).rglob(pattern)):
+            text = path.read_text(encoding="utf-8")
+            for match in re.finditer(r"""class=["']([^"']*)["']""", text):
+                # 組を付けた札の名前。${...} や {% if %} の中に書いた組も、すぐ前の札の物と見る
+                before = text[max(0, match.start() - 600) : match.start()]
+                tags = re.findall(r"<([a-z][a-z0-9]*)", before)
+                if not tags or tags[-1] not in ("td", "th"):
+                    continue
+                line = text.count("\n", 0, match.start()) + 1
+                bad = boxes.intersection(re.findall(r"[\w-]+", match[1]))
+                found += [f"{path.relative_to(SERVER)}:{line} {name}" for name in sorted(bad)]
+    assert not found

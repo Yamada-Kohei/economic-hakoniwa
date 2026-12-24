@@ -9,10 +9,11 @@
 在庫の増減は、損益では原価法・低価法で数えます（W-196）: 施設の作る物は「1単位の原価（変動費と設備の
 傷み。economy/prices.py の unit_floor）とそのターンの値段の安い方」、仕入れた物はそのターンの値段。
 作って売れていない物を売り値で数えてもうけにすると、建国の1ターン目に売れ残りのもうけに法人税と配当を
-払った。GDP（economy/books.py）は、国の計算の決まりどおりそのターンの値段で数えます。
+払った。GDP（economy/books.py）は、国の計算の決まりどおりそのターンの値段で数えます。輸送船は、値段の
+上げ止め（FX-110）の働く島では、損益でも GDP でも海運業の払う一番高い値段まで（trade/ships.py）。
 商社の荷（圏で買って運ぶ途中の荷を含む）は、trade.cargo_at_cost の gdp が入なら GDP を、profit が入
 なら損益を、買った値段の増減で数え、差益は売れたターンに出します（FX-106。trade/traders.py の
-cargo_changes）。
+cargo_changes）。売れ残りの処分（値下げの段の売りと廃棄）で出た損は、GDP からは引きません。
 
 設備の傷み（回6。hakoniwa_core/economy/equipment.py）: 物を作る施設の設備をこの段で1ターン分傷ませ、
 減価償却は「帳簿の設備の値打ち（設備の額 − 償却済み）× 傷んだ資材の値打ち ÷ 傷む前の設備の値打ち」
@@ -78,6 +79,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     owner_entity,
     power_fuel,
+    producer_services,
     recycling,
     stocks,
 )
@@ -96,7 +98,7 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
-from hakoniwa_core.trade import traders
+from hakoniwa_core.trade import ships, traders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import money_of, part, to_basis
 
@@ -108,20 +110,21 @@ class Accounts(IslandStage):
         if not island.has_economy:
             return
         config = ctx.config
-        prices = island.economy.prices
+        prices = ships.stock_prices(island, ctx.defs, config)
         changes = books.inventory_changes(island, prices)
         inventory = self._book_inventory(island, ctx)
-        cargo = traders.cargo_changes(island, config)  # 商社の荷は買った値段で数える（FX-106）
+        # 商社の荷は買った値段で数える。売れ残りの処分の損は、損益だけに出す（FX-106）
         if config.get("trade.cargo_at_cost.gdp"):
-            changes.update(cargo)
+            changes.update(traders.cargo_changes(island, config, disposed=False))
         if config.get("trade.cargo_at_cost.profit"):
-            inventory.update(cargo)
+            inventory.update(traders.cargo_changes(island, config))
         island.scratch["inventory_changes"] = changes
         flows = books.facility_items(island)
         valuation, realized = self._valuation(island, ctx)
         rows: list[tuple[Facility, dict[str, int]]] = []
         late_fees = stocks.take_late(island)
         worn_total = 0
+        spared_total = 0  # 保守（企業向けサービス）で防いだ傷みの値打ち
         conditions = []
         # 傷んだ設備の資材（鉄くずと都市鉱山が入のときだけ数える。FM-88）
         discarded: dict[str, int] | None = {} if recycling.enabled(config) else None
@@ -136,7 +139,12 @@ class Accounts(IslandStage):
                     items[item] = items.get(item, 0) + amount
             items[books.INVENTORY] = inventory.get(f.id, 0)
             if equipment.has_equipment(ctx.defs, config, f):
-                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded)
+                care = producer_services.care(island, config, f)
+                spared: dict[str, int] = {}
+                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded, care, spared)
+                kept = equipment.value(spared, prices)  # 企業向けサービスの保守で防いだ分（PS-08）
+                producer_services.note_result(island, f, care, kept)
+                spared_total += kept
                 worn_total += worn
                 conditions.append(equipment.condition(f))
                 items[books.DEPRECIATION] = self._wear_off(f, worn, before)
@@ -150,6 +158,7 @@ class Accounts(IslandStage):
                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
             rows.append((f, items))
         island.stats["equipment.wear"] = worn_total
+        producer_services.close_turn(island, config, worn_total, spared_total)
         if discarded is not None:
             recycling.discard(island, config, discarded)
             recycling.close_turn(island, config)
@@ -198,7 +207,7 @@ class Accounts(IslandStage):
     def _book_inventory(island: IslandState, ctx: StageContext) -> dict[int, int]:
         """施設ごとの損益の在庫の増減（原価法・低価法。作る物は1単位の原価とそのターンの値段の
         安い方、仕入れた物はそのターンの値段）。"""
-        prices = island.economy.prices
+        prices = ships.stock_prices(island, ctx.defs, ctx.config)
         rates: dict[int, int] | None = None
         out = {}
         for f in island.facilities:

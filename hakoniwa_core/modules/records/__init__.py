@@ -28,6 +28,7 @@ from hakoniwa_core.economy import (
     household,
     is_public_service,
     is_transport,
+    producer_services,
     shares,
     trucks,
 )
@@ -160,13 +161,14 @@ class Records(IslandStage):
             stats["food.ratio"] = food["ratio"] / fac.FULL
             stats["food.need"] = from_milli(food["need"])
             stats["food.supplied"] = from_milli(food["supplied"])
-        grades = [
-            fac.grade_of(f)
-            for f in island.facilities
-            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind)
-        ]
-        if grades:  # 農場の段階の平均（0 手作業・1 機械化・2 近代化。W-190）
-            stats["farm.grade"] = sum(grades) / len(grades)
+        grades: dict[str, list[int]] = {}
+        for f in island.facilities:
+            if f.built and fac.on_map(f) and fac.grade_steps(defs, f.kind):
+                grades.setdefault(f.kind, []).append(fac.grade_of(f))
+        # 施設の種類ごとの段階の平均（0 手作業・1 機械化・2 近代化）。農場は farm.grade（W-190）、
+        # 段階のある牧場・漁港・林業場は ranch.grade など（W-208。切り替えが入のときだけ）
+        for kind, found in sorted(grades.items()):
+            stats[f"{kind}.grade"] = sum(found) / len(found)
         demand = stats.get("power.demand", 0)
         if demand:  # 電力の不足率（買いたかった量のうち届かなかった割合）
             stats["power.shortage"] = max(0.0, 1 - stats.get("power.used", 0) / demand)
@@ -449,13 +451,15 @@ def is_short(record: Any, share: int) -> bool:
 def _shortages(island: IslandState, config) -> None:
     """市場で買いたい量の records.shortage.share 以上が、売りに出た量で足りなかった財（is_short）を
     数え、records.shortage.turns ターン続いたらターンログで知らせる（続いている間は1度だけ。産業の
-    鎖の画面。フェーズ3-2）。"""
+    鎖の画面。フェーズ3-2）。企業向けサービスは、買えなくても施設は今までどおり動くので数えない
+    （設計書 17 PS-11）。"""
     settings = config.get("records.shortage")
     share = to_basis(settings["share"])
     before = island.economy.ext.get(SHORTAGE, {})
+    optional = producer_services.good_of(config)
     now = {}
     for record in sorted(island.markets, key=lambda r: r.good):
-        if not is_short(record, share):
+        if record.good == optional or not is_short(record, share):
             continue
         turns = before.get(record.good, 0) + 1
         now[record.good] = turns

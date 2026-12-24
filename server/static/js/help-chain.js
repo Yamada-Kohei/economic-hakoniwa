@@ -206,7 +206,8 @@ function renderTable(){
     return `<div class="card"><div class="head"><b>${f.n}</b><span class="small num">人手 ${fmt(total)}${st.engineer?`（技術者 ${fmt(st.engineer)}）`:''}</span></div>
       <div class="meta"><span>場所: ${place||'—'}</span><span>建てる: ${f.turns||'—'} か月${f.mat.length?'・'+f.mat.map(x=>`${gname(x[0])} ${fmt(x[1])}${G[x[0]].u}`).join('・'):''}</span></div>
       ${main.map(r=>recHtml(f,r)).join('')}
-      ${grades.length?`<details><summary>機械化・近代化した農場の作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
+      ${f.mix?`<div class="rec"><span class="rn">${interpolate(gettext('安いときは、作る量の %(share)s までを混ぜて作る'),{share:`${Math.round(f.mix[1]*100)}%`},true)}</span><div class="flow">${link(f.mix[0])}</div></div>`:''}
+      ${grades.length?`<details><summary>機械化・近代化した作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
     </div>`;}).join('')}</div>`).join('');
   bindChips(document.getElementById('chain-table'));
 }

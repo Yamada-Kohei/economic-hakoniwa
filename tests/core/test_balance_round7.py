@@ -10,7 +10,7 @@ import copy
 
 import pytest
 
-from hakoniwa_core import ledger
+from hakoniwa_core import ledger, stops
 from hakoniwa_core.economy import (
     ENGINEERS,
     GENERAL,
@@ -20,6 +20,7 @@ from hakoniwa_core.economy import (
     facility_entity,
     household,
     is_stopped,
+    stocks,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.households import SUPPORT, jobless_layer
@@ -163,6 +164,9 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
         if "foreclosed" in f.economy:
             continue
         number = co.private_firm_of(island, f)
+        if number is None and stocks.is_exchange(game.config, f):
+            assert f.status == stops.STARTING  # 今月開いた取引所は、次の月の初めに企業に入る
+            continue
         assert number is not None, f.kind
         firm = co.entity(number)
         held = ledger.balance(island, ledger.account(firm, ledger.EQUITY, facility_entity(f.id)))

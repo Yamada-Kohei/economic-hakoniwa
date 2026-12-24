@@ -45,6 +45,7 @@ from hakoniwa_core.state import (
     Tile,
     WorldState,
 )
+from hakoniwa_core.units import BASIS
 
 
 @pytest.fixture(scope="module")
@@ -802,9 +803,11 @@ def freight_island(game):
     return island, far, plant, near, goods
 
 
-def test_freight_depends_on_distance_to_trading_partners(game):
-    """運賃の率は取引の相手までの道のり（1 あたり1%）の半分。拠点から遠くても、近くに相手が
-    いれば安い。量の足りない分は、次に近い相手まで運ぶとして数える。"""
+def test_freight_depends_on_distance_to_trading_partners(game, monkeypatch):
+    """重さで数える運賃（freight.weight）が切の時の率は、取引の相手までの道のり（1 あたり1%）の
+    半分。拠点から遠くても、近くに相手がいれば安い。量の足りない分は、次に近い相手まで運ぶとして
+    数える（入の時は tests/core/test_land_freight.py）。"""
+    monkeypatch.setitem(game.config.raw["freight"]["weight"], "enabled", False)
     island, far, plant, near, goods = freight_island(game)
     rates, _ = freight.compute(island, game.defs, game.config)
     # 遠くの林業場の木材 10 は、2 マス先の建材工場（12 使う）がみな買える
@@ -835,6 +838,17 @@ def test_market_pairs_nearest_buyers_and_sellers(game):
         (1, 1, 3),
         (0, 1, 1),
     ]
+
+
+def test_rates_counted_with_the_old_surcharge_do_not_reach_the_market(game):
+    """雇用の段の初めの取り置き（設備の直し）が、前のターンの割り増しで数えた率は捨てる。"""
+    island, far, *_ = freight_island(game)
+    plain = freight.compute(island, game.defs, game.config)[0][far.id]
+    island.economy.freight["surcharge"] = 2 * BASIS  # 前のターンは運転手が足りなかった
+    assert freight.compute(island, game.defs, game.config)[0][far.id] == 2 * plain
+    run(game, island, ["employment"])
+    assert island.economy.freight["surcharge"] == BASIS  # このターンは足りた
+    assert freight.facility_rates(island, game.defs, game.config)[far.id] == plain
 
 
 def test_transport_keeps_freight_income_to_hire_drivers(game):

@@ -33,6 +33,7 @@ from hakoniwa_core.economy import (
     is_transport,
     owner_entity,
     power_fuel,
+    producer_services,
     services,
 )
 from hakoniwa_core.economy import freight as freight_rates
@@ -160,10 +161,10 @@ def operating_cost(
     total = fac.labor_cost(defs, config, f.kind, wage, f)
     for good, qty in recipe["inputs"].items():
         amount = money_of(prices.get(good, 0), qty)
-        total += amount if good == power else amount + part(amount, freight)
+        total += amount if good == power else amount + freight_rates.fee(amount, freight, good)
     for good, qty in recipe["outputs"].items():
         if good != power:
-            total += part(money_of(prices.get(good, 0), qty), freight)
+            total += freight_rates.fee(money_of(prices.get(good, 0), qty), freight, good)
     return total
 
 
@@ -173,7 +174,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
     商社は、賃金に、島の市場で輸出する物を買う額の直近の平均と、次のターンの1ターン分の輸入の見込み
     のうち持っている外貨で足りない分（今のレートで自国通貨に直す。FX-61・BK-51）を足す。計画経済の
     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
-    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。"""
+    平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。設備を持つ民営の施設は、
+    設備の保守の料金も足す（設計書 17 PS-09）。"""
     wage = f.economy.get("wage", 0)
     if is_transport(config, f):
         return max(f.economy.get("wanted", 0) * wage, freight_rates.payroll(island, config))
@@ -205,6 +207,7 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
         max(fac.scale(cost, f.economy.get("target", fac.FULL)), f.economy.get("wanted", 0) * wage)
         + held
         + ships_to_buy(island, config, f)
+        + producer_services.next_fee(island, config, f)
     )
 
 
@@ -220,9 +223,11 @@ def ships_to_buy(island: IslandState, config: GameConfig, f: Facility) -> int:
     want = f.economy.get("ships_wanted", 0)
     if want <= 0:
         return ordered
-    # 買い注文の指値（値幅の上端）で見る
+    # 買い注文の指値（値幅の上端。船の値段の上げ止め FX-110 が働く島では、買いに出した値段まで）で
+    # 見る
     price = island.economy.prices.get(config.get("trade.ship_good"), 0)
-    return ordered + money_of(price + part(price, to_basis(config.get("market.band"))), want)
+    price += part(price, to_basis(config.get("market.band")))
+    return ordered + money_of(min(price, f.economy.get("ship_bid", price)), want)
 
 
 # --- 銀行と運送業 -----------------------------------------------------------------

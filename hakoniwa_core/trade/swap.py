@@ -49,7 +49,7 @@ from hakoniwa_core.trade import KEY as KEY_TRADE
 from hakoniwa_core.trade import balance, blocs, caretaker, island_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import BASIS, part, to_basis
+from hakoniwa_core.units import BASIS, MAX_NUMBER, part, to_basis
 
 OWED = "swap_owed"  # island.ext["trade"]: 通貨 → 貸し手の島 → 借りている額
 LENT = "swap_lent"  # island.ext["trade"]: 通貨 → 借り手の島 → 貸している額
@@ -81,6 +81,8 @@ REPAID_OTHER_LENT = "swap_repaid_other_lent"
 # 額の累計（利子は数えない）。出回った通貨は戻っていないので、留守のあいだは作って貸せる枠 FX-81 に
 # 数える。持ち主が戻れば（留守の印が消えれば）消す
 ISSUED_OUT = "swap_issued_out"
+# island.scratch: このターンに、発行した国が自国の通貨を新しく作って貸した額（OV-31）
+ISSUED_NOW = "swap_issued_now"
 
 
 def owed(island: IslandState) -> dict[str, dict[str, int]]:
@@ -382,12 +384,20 @@ def issuer_room(world: WorldState, issuer: IslandState, config: GameConfig) -> i
     """発行した国の中央銀行が、まだ新しく作って貸せる額（自国通貨）。上限は、その通貨を使う国の
     年の GDP の合計（users_gdp）の fx.swap_issuer_share から、作って貸している未返済の残りを引いた
     額（返せば戻る。ほかの外貨で返された元本は、出回った通貨が戻らないので、発行した国が留守の
-    あいだは戻らない。FX-104）。GDP の記録がどこにもなければ None。"""
+    あいだは戻らない。FX-104）。GDP の記録がどこにもなければ None。このターンに作れるのは、
+    別に issue_left まで。"""
     gdp = users_gdp(world, issuer.id)
     if gdp <= 0:
         return None
     made = issued(issuer) + issued_out(issuer)
     return max(0, part(gdp, to_basis(config.get("fx.swap_issuer_share"))) - made)
+
+
+def issue_left(issuer: IslandState) -> int:
+    """発行した国の中央銀行が、このターンにまだ作って貸せる額（自国通貨）。1 ターンに作る額は、
+    借りる国と段（為替の段と、計画経済の優先の輸入 FX-86）を全部合わせて MAX_NUMBER まで
+    （OV-31）。"""
+    return max(0, MAX_NUMBER - issuer.scratch.get(ISSUED_NOW, 0))
 
 
 def _keep(island: IslandState, currency: int, turns: int) -> int:
@@ -466,12 +476,14 @@ def available(
     room = quota_room(island, config)
     quota = None if room is None else fxrates.to_foreign(island, currency, room)
     supply = sum(spare for _, spare in lenders(world, config, borrower, currency, limits=limits))
+    made: int | None = 0
     if issuer.has_economy:
         made = issuer_room(world, issuer, config) if limits is None else limits.issuers[currency]
-        supply = None if made is None else supply + made
+        left = issue_left(issuer)
+        supply += left if made is None else min(made, left)
     if quota is None:
-        return supply if supply is not None else 0
-    return quota if supply is None else min(quota, supply)
+        return 0 if made is None else supply
+    return min(quota, supply)
 
 
 def draw(
@@ -506,8 +518,10 @@ def draw(
         left -= take
         got += take
     rest = amount - got
-    if rest > 0 and world.islands[currency].has_economy:
+    issuer = world.islands[currency]
+    if rest > 0 and issuer.has_economy:
         _lend(world, currency, borrower, currency, rest)
+        issuer.scratch[ISSUED_NOW] = issuer.scratch.get(ISSUED_NOW, 0) + rest
         if limits is not None and (room := limits.issuers[currency]) is not None:
             limits.issuers[currency] = room - rest
         got += rest

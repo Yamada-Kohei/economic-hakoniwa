@@ -177,7 +177,13 @@ export class TilePanel {
     }
     if (t.zone === "no_development") rows.push(["開発", "禁止区域（町が形成されません）"]);
     if (t.zone === "industrial") rows.push(["区域", "工業団地（民営の工場が採算を見て建ちます）"]);
-    if (t.zone === "office") rows.push(["区域", "オフィス街（銀行・商社・証券取引所が建ちます）"]);
+    if (t.zone === "office") {
+      // 企業向けサービスの事業所（設計書 17）は、切り替えが入の世界の定義にだけある
+      const office = this.defs.facilities?.service_office;
+      rows.push(["区域", office
+        ? interpolate(gettext("オフィス街（銀行・商社・証券取引所・%(office)sが建ちます）"), { office: office.name }, true)
+        : "オフィス街（銀行・商社・証券取引所が建ちます）"]);
+    }
     if (t.zone === "commercial") rows.push(["区域", "商業地（企業が採算を見て百貨店を建てます）"]);
     if (t.capital_buildings?.length) rows.push(["首都の建物", t.capital_buildings.join("・")]);
     const title = t.capital ? `首都 ${t.capital_name || ""}（${t.x}, ${t.y}）` : `(${t.x}, ${t.y})`;
@@ -209,11 +215,11 @@ export class TilePanel {
     if (f.size > 1 || f.expanding) rows.push(["規模", `${f.size}${f.expanding ? `（建て増しの工事 ${f.expanding} 件）` : ""}`]);
     // 建て増し・クレーンの工事の進み（公開世界 #31/21）
     if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
-    // 農場の段階（W-190）: 手作業・機械化・近代化。同じマスに農場を建てると次の段階への工事になる
+    // 農場などの段階（W-190・W-208）: 手作業・機械化・近代化。同じマスに同じ施設を建てると次の段階への工事になる
     if (f.grade_name) {
       rows.push(["段階", f.grade_name]);
-      if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分の畑は手作業に戻ります）" : ""}`]);
-      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・工期 ${f.grade_next.turns} ターン（同じマスに農場を建てる命令）`]);
+      if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分は手作業に戻ります）" : ""}`]);
+      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・工期 ${f.grade_next.turns} ターン（同じマスに同じ施設を建てる命令）`]);
     }
     if (f.recipe_name) rows.push([recipeWords().method, recipeLabel(f.recipe,
       this.defs.facilities[f.kind]?.recipes?.[f.recipe], f.recipe_name)]);
@@ -231,13 +237,24 @@ export class TilePanel {
       rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
       rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
-      if (water) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
+      if (water && water.lake == null) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
+      // ダムの湖（W-154）: 月ごとの川の流れをためて使う。乾季や冬に湖が空になると、流れ込む分だけで動く。
+      // 出る分は今月の水、場所は年の平均なので、2 つを掛けた数にはならない
+      if (water && water.lake != null) {
+        rows.push([gettext("今月の水の量（全力に対して）"),
+          interpolate(gettext("%(percent)s%（場所は年の平均で %(site)s%、今年の雨は平年の %(year)s%）"), water, true)]);
+        rows.push([gettext("ダムの湖の水"),
+          interpolate(gettext("全力の水の %(lake)s か月分（ためられるのは %(storage)s か月分）"), water, true)]);
+      }
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {
         const pct = f.equipment * 100;
         rows.push(["設備", `${pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
       }
+      // 企業向けサービス（設計書 17）: 買った設備の保守と、事業所の売れ行き（持ち主だけ。文は施設のページと同じ）
+      if (f.upkeep) rows.push([gettext("設備の保守"), f.upkeep.text]);
+      if (f.office) rows.push([gettext("サービスの売れ行き"), f.office.text]);
       if (f.wage != null) rows.push(["賃金（1人1ターン）", f.wage.toLocaleString()]);
       // 土木業者（W-270）: 受けた工事・届けた工事・全力（直営の作業員の人数に直した単位）と単価
       if (f.contract) {

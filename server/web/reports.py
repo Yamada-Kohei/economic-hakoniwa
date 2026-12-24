@@ -28,6 +28,7 @@ from hakoniwa_core.economy import (
     debt,
     entity_of,
     is_public_service,
+    producer_services,
     services,
 )
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
@@ -141,6 +142,10 @@ GDP_BREAKDOWN = (
 _EXTRA_STATS = [
     ("gdp.spending", gettext_lazy("GDP（支出の側）"), "money"),
     ("gdp.gap", gettext_lazy("GDP の生産の側と支出の側の差"), "%"),
+    # 農場は display.SUMMARY_STATS の farm.grade。段階のある牧場・漁港・林業場（W-208）
+    ("ranch.grade", gettext_lazy("牧場の段階の平均（0 手作業・1 機械化・2 近代化）"), ""),
+    ("fishing_port.grade", gettext_lazy("漁港の段階の平均（0 手作業・1 機械化）"), ""),
+    ("lumber_camp.grade", gettext_lazy("林業場の段階の平均（0 手作業・1 機械化・2 近代化）"), ""),
     *((name, label, "money") for _, _, _, parts in GDP_BREAKDOWN for name, label in parts),
     ("debt_ratio", gettext_lazy("国債の残高（GDP の1年分に対する割合）"), "%"),
     ("wage.min", gettext_lazy("最も低い賃金"), "money"),
@@ -152,6 +157,21 @@ _EXTRA_STATS = [
     ("equipment.wear", gettext_lazy("施設の設備の傷み（1ターンの値打ちの減り）"), "money"),
     ("equipment.condition", gettext_lazy("施設の設備の平均の残り"), "%"),
     ("equipment.repair", gettext_lazy("施設の設備の直しに使った額（1ターン）"), "money"),
+    # 企業向けサービス（設計書 17）。単位は定義の財の unit・display_scale（1）と同じにそろえる
+    # （切の世界には財がないので、ここに直に書く）
+    (
+        "upkeep.hours",
+        gettext_lazy("施設が設備の保守に買った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
+    ("upkeep.paid", gettext_lazy("施設が設備の保守に払った料金（1ターン）"), "money"),
+    ("upkeep.spared", gettext_lazy("設備の保守で防いだ傷み（1ターンの値打ち）"), "money"),
+    ("upkeep.share", gettext_lazy("設備の保守で防いだ傷みの割合"), "%"),
+    (
+        "producer_services.unused",
+        gettext_lazy("売れ残った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
     (
         "warehouse.to_state",
         gettext_lazy("国の倉庫から国営の施設に渡した原料の額（1ターン）"),
@@ -1265,14 +1285,30 @@ def market_table(
                 volume=display.amount(record.volume, good),
                 demand=display.amount(record.demand, good),
                 supply=display.amount(record.supply, good),
-                unmet=display.amount(max(0, record.demand - record.volume), good),
             )
+            note = good_note(good)
+            if note is None:
+                row["unmet"] = display.amount(display.unmet(record), good)
+            else:
+                row["note"] = note
             previous = before.get(good)
             if previous is not None and previous.price:
                 change = round((record.price / previous.price - 1) * 100, 1)
                 row["change"] = f"{change:+.1f}%" if change else "0.0%"
         rows.append(row)
     return rows
+
+
+def good_note(good: str) -> str | None:
+    """品目のページと API に添える、財 good の一言。企業向けサービスは買えなくても施設は今までどおり
+    動くので、足りない財に数えず（設計書 17 PS-11）、代わりにそのわけを書く。買えなかった分は、買い
+    注文と売買量の差で分かる。ほかの財は None。"""
+    if good != producer_services.good_of(get_game().config):
+        return None
+    return gettext(
+        "設備を持つ施設が、傷みを減らす保守に買います。買えなくても施設は今までどおり"
+        "動くので、足りない財には数えません。ためておけず、島の外へも出せません。"
+    )
 
 
 def market_series(
@@ -1309,6 +1345,9 @@ def market_series(
         "demand": [_qty(good, r.demand) for r in records],
         "supply": [_qty(good, r.supply) for r in records],
     }
+    note = good_note(good)
+    if note is not None:
+        data["note"] = note
     latest = MarketRecord.objects.filter(island=island, good=good).order_by("-turn").first()
     if latest is not None:
         previous = MarketRecord.objects.filter(
@@ -1325,6 +1364,8 @@ def market_series(
             "demand": _qty(good, latest.demand),
             "supply": _qty(good, latest.supply),
         }
+        if note is None:  # 企業向けサービスは、買えなくても足りない財に数えない（good_note）
+            data["latest"]["unmet"] = _qty(good, display.unmet(latest))
     if mine:
         state = display.island_for_naming(island)
         turn = latest.turn if latest is not None else None
@@ -1681,6 +1722,7 @@ SECTOR_NAMES = {
     "services": gettext_lazy("商業・サービス業"),
     "shop": gettext_lazy("商業・サービス業"),
     "department_store": gettext_lazy("商業・サービス業"),
+    "service_office": gettext_lazy("商業・サービス業"),
 }
 
 

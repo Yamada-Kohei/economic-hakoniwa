@@ -23,11 +23,13 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
+from hakoniwa_core.economy.freight import fee as freight_fee
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import (
     BASIS,
+    MAX_PRICE,
     QUANTITY_SCALE,
     money_of,
     part,
@@ -226,8 +228,8 @@ def variable_profit(
     """全力で1ターン動いたときの変動費の利益（売上 − 投入財 − 賃金 − 電気代 − 運賃）。
     賃金は一般の賃金 wage と、施設の技術者の賃金（facilities.labor_cost）。
 
-    freight は施設の運賃の率（1万分の1）。電力は送電網で送るので運賃がかからない。産出は
-    生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
+    freight は施設の運賃の率（1万分の1。economy/freight.py の財ごとの率も受ける）。電力は送電網で
+    送るので運賃がかからない。産出は生産性（インフラ・教育・汚染の係数）を掛けた量で見る。
     subsidy は売上に付く生産補助の率（1万分の1）。投入財の買いと操業判断では補助も売上に足す。
 
     商業・サービス業（game.yaml の services）はレシピを持たないので、雇う人数の目安の分だけ
@@ -245,11 +247,11 @@ def variable_profit(
     value = 0
     for good, qty in fac.outputs_of(defs, f).items():
         amount = money_of(prices.get(good, 0), qty)
-        value += amount if good == power else amount - part(amount, freight)
+        value += amount if good == power else amount - freight_fee(amount, freight, good)
         value += part(amount, subsidy)
     for good, qty in recipe["inputs"].items():
         amount = money_of(fuel_prices.get(good, prices.get(good, 0)), qty)
-        value -= amount if good == power else amount + part(amount, freight)
+        value -= amount if good == power else amount + freight_fee(amount, freight, good)
     return value - fac.labor_cost(defs, config, f.kind, wage, f)
 
 
@@ -314,7 +316,7 @@ def input_limit(
         return 0
     amount = money_of(prices.get(good, 0), qty)
     if good != config.get("power.good"):
-        amount += part(amount, freight)
+        amount += freight_fee(amount, freight, good)
     seen = dict(prices)
     if ahead:
         for g in recipe["outputs"]:
@@ -323,6 +325,34 @@ def input_limit(
         variable_profit(defs, config, steady, seen, wage, freight, subsidy, fuel_prices={}) + amount
     )
     return max(0, room * QUANTITY_SCALE // qty)
+
+
+def charge_limit(
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    prices: Mapping[str, int],
+    wage: int,
+    freight: int,
+    subsidy: int = 0,
+) -> int:
+    """原料に混ぜられる物 good（製鉄所の鉄くず。FM-88）に払える一番高い値段: 混ぜても混ぜなくても
+    変動費の利益が同じになる値段（減る鉄鉱石・石炭・人手の費用まで。0 以上）。"""
+
+    def profit(g: Facility) -> int:
+        return variable_profit(
+            defs, config, g, dict(prices), wage, freight, subsidy, fuel_prices={}
+        )
+
+    whole = fac.with_charge(f, fac.FULL)
+    qty = fac.recipe_of(defs, whole)["inputs"].get(good, 0)
+    if qty <= 0:
+        return 0
+    amount = money_of(prices.get(good, 0), qty)
+    amount += freight_fee(amount, freight, good)
+    saved = profit(whole) + amount - profit(fac.with_charge(f, 0))
+    return max(0, saved * QUANTITY_SCALE // qty)
 
 
 def production_subsidy_rate(
@@ -391,7 +421,7 @@ def unit_floor(
         fuel_prices = power_fuel.input_prices(defs, config, f, prices)
     for g, qty in recipe["inputs"].items():
         amount = money_of(fuel_prices.get(g, prices.get(g, 0)), qty)
-        cost += amount if g == power else amount + part(amount, freight)
+        cost += amount if g == power else amount + freight_fee(amount, freight, g)
     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
     if include_wear:
@@ -566,6 +596,11 @@ def adapt_materials(
             table.pop(good, None)
 
 
+def price_at(base: int, level: float) -> int:
+    """初めの値段 base に、物価などの倍率 level を掛けた値段（1 単位 MAX_PRICE まで。OV-31）。"""
+    return min(MAX_PRICE, scale_price(base, level))
+
+
 def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> list[str]:
     """定義にあって島の値段のない財（前のフェーズから続く島の、新しい品目）に値段を置き、置いた財を
     返す。値段は島の初めの値段に、今の物価指数の倍率を掛けたもの（フェーズ3-2。値段がないと 1 と
@@ -580,7 +615,7 @@ def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> l
     history = island.economy.cpi_history
     level = history[-1] / BASE_CPI if history and history[-1] > 0 else 1.0
     for good in missing:
-        price = max(1, round_money(base.get(good, 1) * level))
+        price = price_at(base.get(good, 1), level)
         prices[good] = price
         island.economy.price_history[good] = [price]
     return missing

@@ -61,6 +61,7 @@ from server.web import households as households_view
 from server.web import military as military_views
 from server.web import news as news_views
 from server.web import politics as politics_views
+from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.web import trade as trade_views
 from server.web import views as pages
@@ -230,6 +231,16 @@ def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
 
 
+def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "good": charge["good"],
+        "share": from_milli(charge["share"]),
+        "per": from_milli(charge["per"]),
+        "replaces": list(charge["replaces"]),
+        "labor": charge["labor"],
+    }
+
+
 def _plain(value: Any) -> Any:
     """書き換えられない定義データ（Defs）を、JSON にできる dict と list に直す。"""
     if isinstance(value, Mapping):
@@ -304,6 +315,9 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
             "labor": construction.get("labor", 0),
             "materials": _shown_amounts(construction.get("materials", {})),
         },
+        # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 産出のうち混ぜる物から作れる割合の上限、
+        # 産出 1 に要る量、その分だけ減る原料、その分の人手（ふだんの作り方の分に比べた割合）
+        **({"charge": _charge(f["charge"])} if f.get("charge") else {}),
         "recipes": {
             rid: {
                 "name": d.recipe_name(fid, rid, display.defs_lang(d)),
@@ -417,8 +431,8 @@ def island_map(request, island_id: int):
     """島のマスと施設。マスの値は y * size + x の順に並べる。
 
     infra は種類ごとの整備度（%）の並び、infra_queue はインフラの工事の列（[種類, x, y]）。
-    ?freight=1 のときだけ、陸のマスごとの拠点までの運賃の率（freight、1万分の1。海は null）も返す
-    （計算が重いので、重ね表示で選んだときだけ読む）。
+    ?freight=1 のときだけ、陸のマスごとの拠点までの運賃（freight。海は null。単位は freight_unit。
+    _freight）も返す（計算が重いので、重ね表示で選んだときだけ読む）。
     ?changes=1 のときだけ、持ち主に、前のターンから変わったマス（changed）も返す。
     """
     island = get_object_or_404(m.Island, pk=island_id)
@@ -555,14 +569,27 @@ def _sea_traffic(island: m.Island) -> int:
 
 
 def _freight(island: m.Island) -> dict[str, Any]:
-    """陸のマスごとの、拠点（首都と大きな町）まで運ぶときの片側の運賃の率（1万分の1）と上限。"""
+    """陸のマスごとの、拠点（首都と大きな町）まで運ぶときの運賃（freight）と、その単位（freight_unit）。
+
+    rate: 片側の運賃の率（1万分の1）。拠点に行けないマスは上限（freight_max）の率。
+    ton: 荷 1 トンを運ぶ運賃（自国通貨。売り手と買い手の分の合計）。運賃を重さで数えるとき
+    （freight.weight）は率が財ごとに違うので、こちらを出す。上限はなく、拠点に行けないマスは null。
+    """
     game = get_game()
     state = load_island(island)
-    rates = freight.hub_rates(state, game.defs, game.config)
     size = island.size
+    values: dict[tuple[int, int], float]
+    if freight.by_weight(game.config):
+        costs = freight.hub_costs(state, game.defs, game.config)
+        values = {pos: display.weight_price(cost) for pos, cost in costs.items()}
+        unit, top = "ton", None
+    else:
+        values = dict(freight.hub_rates(state, game.defs, game.config))
+        unit, top = "rate", to_basis(game.config.get("freight.max_rate"))
     return {
-        "freight": [rates.get((i % size, i // size)) for i in range(size * size)],
-        "freight_max": to_basis(game.config.get("freight.max_rate")),
+        "freight": [values.get((i % size, i // size)) for i in range(size * size)],
+        "freight_max": top,
+        "freight_unit": unit,
     }
 
 
@@ -680,6 +707,10 @@ def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
         out["percent"] = round(nature.water_factor(island, defs, spec, row.x, row.y) * 100)
         out["year"] = round(nature.rain_year(island) * 100)
         out["site"] = round(here * 100)
+        lake = nature.lake_of(island, defs, spec, row.x, row.y)
+        if lake is not None:  # ダムの湖の水と、ためられる量（全力の水の何か月分か。W-154）
+            out["lake"] = round(lake, 1)
+            out["storage"] = spec["storage"]
     return out
 
 
@@ -954,6 +985,9 @@ def facilities(request, island_id: int):
     }
     if mine:
         data["table"] = reports.facility_rows(island, _currency(island))
+        upkeep = upkeep_view.island_info(stats, _currency(island))
+        if upkeep is not None:  # 企業向けサービス（設計書 17）のある世界だけ
+            data["upkeep"] = upkeep
     else:  # 他国には企業の名前・所有・施設の数と種類・働く人だけ
         state = display.island_for_naming(island)
         data["firms"] = reports.firm_rows(island, state, _currency(island), mine=False)

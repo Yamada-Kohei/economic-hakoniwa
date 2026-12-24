@@ -115,7 +115,7 @@ from hakoniwa_core import ledger, nature, scale, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_recycled, is_variant
+from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
 from hakoniwa_core.economy import arrears, debt, equipment, needs, services
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
@@ -974,14 +974,18 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
     for f in island.facilities:
         if fac.is_housing(config, f):
             continue
-        recipe = fac.recipe_of(defs, f)
+        # 製鉄所に混ぜる鉄くずは当てにせず、混ぜない作り方で数える（標準の計画は回収業者を建てない
+        # ので、鉄くずは島で作れる物に入らず、混ぜた製鉄所を原料のない施設と取り違える。FM-88）
+        recipe = fac.recipe_of(defs, fac.unmixed(defs, f))
         stuck = f.built and _waits_for_input(config, f, power)
         imports = frozenset() if power in recipe["outputs"] else traded
-        stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
+        if not is_recycled(recipe):  # くずで作る施設は、下の前のターンに動いた割合で見る（FM-88）
+            stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
         water = nature.water_spec(recipe)
-        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）
+        # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）。季節の流れを
+        # 見るときも月ごとの水でなく年の平均の見込みで数える（W-154）
         share = (
-            nature.water_factor(island, defs, water, f.x, f.y)
+            nature.water_outlook(island, defs, water, f.x, f.y)
             if water is not None and f.x >= 0
             else 1.0
         )
@@ -1130,6 +1134,9 @@ def _makeable(
     seen: frozenset[str],
     traded: frozenset[str] = frozenset(),
 ) -> bool:
+    """good を島の中で作れるか（元の原料までたどる）、traded の財か。標準の計画は回収業者も、くずで
+    作る作り方も建てないので、くずからたどる道は数えない（FM-88。数えると、銅鉱石のない島でも銅が
+    作れる物になり、アルミ版で建てていた電子機器工場を、誰も銅を作らない銅の版で建てた）。"""
     if good in traded:
         return True
     if good in seen:
@@ -1137,9 +1144,9 @@ def _makeable(
     return any(
         _recipe_ok(defs, island, recipe, seen | {good}, traded)
         for fdef in defs.facilities.values()
-        if fdef.get("buildable") is not False
+        if fdef.get("buildable") is not False and not fdef.get("urban_mine")
         for recipe in fdef["recipes"].values()
-        if good in recipe["outputs"]
+        if good in recipe["outputs"] and not is_recycled(recipe)
     )
 
 
@@ -1803,14 +1810,16 @@ def _clearing_order(
 
 # 国営の農場の段階（W-190。FM-52）: 機械化は、失業率が自然失業率のこの割合を下回り、国の施設で
 # 雇いきれない人数が働き手のこの割合を超えているとき（人手が足りない）。近代化は、機械化した農場が
-# あり、食料の足りない国で新しい農場の平地もないとき
+# あり、食料の足りない国で新しい農場の平地もないとき。牧場・漁港・林業場の段階（W-208。切り替え
+# firms.ranch_fishery_lumber_grades）も同じ 2 つの合図で上げる。段階ごとにどちらの合図で上げるかは
+# facilities.yaml の grades の when
 GRADE_SCARCE = 0.5
 GRADE_UNFILLED = 0.02
 
 
 def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[str, dict] | None:
-    """国営の農場の段階を 1 つ上げる命令（FM-52）。段階の工事は 1 島に 1 つずつ。上げる先の資材が
-    倉庫にも島の施設の産出にもなければ上げない。"""
+    """国営の農場の段階を 1 つ上げる命令（FM-52。段階のある牧場・漁港・林業場も。W-208）。段階の
+    工事は 1 島に 1 つずつ。上げる先の資材が倉庫にも島の施設の産出にもなければ上げない。"""
     if not island.has_economy:
         return None
     farms = [
@@ -1840,15 +1849,22 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
             continue
         grade = fac.grade_of(f)
         step = fac.grade_steps(defs, f.kind)[grade]
-        if not (scarce if grade == 0 else hungry):
+        # 段階ごとの上げるとき（W-208。農場は機械化が人手、近代化が食料。林業場の近代化は人手）
+        if not (scarce if step["when"] == WHEN_SCARCE else hungry):
             continue
         if any(
             stock.total(island.warehouse, g) < q and g not in made
             for g, q in step["materials"].items()
         ):
             continue
-        # 機械化は燃料が島で作られるか国の倉庫にあるときだけ（燃料のない島の機械は手作業のまま働く）
-        if grade == 0 and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
+        # 燃料を多く使う段階（機械化と、林業場の近代化）は、燃料が島で作られるか国の倉庫にある
+        # ときだけ（燃料のない島の機械は手作業のまま働く）
+        recipes = defs.facilities[f.kind]["recipes"]
+        now, later = (
+            recipes[fac.regrade(defs, f.kind, f.recipe, g)]["inputs"].get(fac.FUEL, 0)
+            for g in (grade, grade + 1)
+        )
+        if later > now and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
             continue
         return ("build", {"facility": f.kind, "x": f.x, "y": f.y})
     return None

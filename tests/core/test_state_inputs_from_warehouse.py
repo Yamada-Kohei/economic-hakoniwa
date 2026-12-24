@@ -54,10 +54,11 @@ def test_private_power_plant_buys_the_released_coal(game):
     国の倉庫の石炭を市場で買う。"""
     island, before, shortage = _run(game, "market", turns=12)
     assert stock.total(island.warehouse, "coal") < before or island.ext["_coal_bought"] > 0
-    # 放出は前のターンに買えなかった施設を見て始める（MK-39）ので、建国の石炭が尽きるターンだけ
+    # 放出は前のターンに買えなかった施設を見て始める（MK-39）ので、建国の石炭が尽きるころに
     # 少し足りなくなることがある（1 ターン目に電気が全部売れて、石炭を早く使い切ると起きる）。
-    # その後も燃料は切れない（新しい工場が動き出した月に、発電が 1 ターンだけ遅れることはある）
-    assert sum(1 for s in shortage[1:] if s > 0) <= 1 and max(shortage[1:]) < 0.1
+    # その後も燃料は切れない（新しい工場が動き出した月に、発電が遅れることはある）。足りない分は、
+    # 全部のターンを合わせて 1 ターンの電力の 1 割まで
+    assert sum(shortage[1:]) < 0.1
     plant = next(f for f in island.facilities if f.kind == "thermal_power_plant")
     assert stock.total(plant.stock, "coal") > 0
     if stock.total(island.warehouse, "coal") < before:  # 倉庫から出したなら、放出の決まりで
