@@ -1845,7 +1845,9 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
         and _site_for(island, defs, config, "farm", "default") is None
     )
     for f in farms:
-        if fac.grade_problem(defs, island, f) is not None:
+        # 命令が断る農場は飛ばして、次の農場を見る（W-386。国有化した小さく建てた農場〔FM-85〕へ、
+        # 断られる命令を毎月出し続け、ほかの農場の段階も、ほかの工事も進まなかった）
+        if fac.expansion_problem(defs, island, f) is not None:
             continue
         grade = fac.grade_of(f)
         step = fac.grade_steps(defs, f.kind)[grade]
