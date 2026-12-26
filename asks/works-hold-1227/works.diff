@@ -1,0 +1,274 @@
+diff --git a/game.yaml b/game.yaml
+index 780614c88..b3b3c9470 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -506,6 +506,10 @@ trade:
+   # だけで出す。どの加盟国にも買い手がなく、圏の市場にも買いの注文がない財には圏の値段をつけない（前の
+   # 値段も消す）。売り買いのない国の初値が平均に混じり、商社が買い手のいない圏へ輸出して売れ残っていた
+   bloc_average_buyers: true
++  # FX-114（W-363、既定は切）: 入なら、圏に買い手がいなくて値段のない財（上の FX-101）も、ほかの加盟国の島の市場に
++  # 余っていれば、標準の計画は「貿易で手に入る財」に数える。切だと、原油の余っている国が圏にあっても、使う国がまだ
++  # 1 つもなければ製油所の見込みが立たず、使う国がいつまでも現れない
++  plan_sees_spare: false
+   # FX-13（公開世界の掲示板 t/25 #161・#162、本人のカード 2026-12-21「持ち主なしでも引き継げる」）: 貿易圏の
+   # 代表が持ち主のいない国（印 unattended。留守を預かる政府の FX-100 と同じ印で、サーバーが島を読むときに
+   # 付ける）のときも、加盟国が命令 take_over_bloc で代表を引き継げる。切なら今までどおり休止中の代表だけ。
+@@ -1270,6 +1274,10 @@ infrastructure:
+   # 役所の決まった事業（W-186 回4。命令の工事がなくても、公共事業費の月割りの残りで並べる工事）
+   auto_works:
+     road_level: 0.6     # 施設と町のまわりの、交通の整備度がこれに届かないマスに道路を引く（標準の計画も同じ）
++  # IN-46（W-406、既定は切）: 入なら、雇用の段で取り置く「次のターンの工事と維持の資材の代金の見込み」を、このターンの工事で
++  # 上がる分を足した整備度から数える。切だと、このターンに直す分の資材をもう一度数えて（傷みだけのふだんのターンで 2 倍）
++  # 公共事業費を多く取り置き、月割りが余っているのに国の施設の工事が作業員を雇えないターンがあった
++  estimate_after_work: false
+ 
+ education:
+   start: 0.6            # 建国と移し替えのときの教育水準（インフラと教育の係数が 1 になる値）
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index 07e6561ce..caab7afd6 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -1013,7 +1013,10 @@ def _count(island: IslandState, kind: str) -> int:
+ 
+ def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
+     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
+-    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
++    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。
++
++    圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば手に入ると見る（FX-114。
++    圏の様子の spare。trade.plan_sees_spare が入のときだけ書かれる）。"""
+     if not island.has_economy or not trade.started(island):
+         return frozenset()
+     goods = set(trade_traders.imported(island, config))
+@@ -1028,6 +1031,7 @@ def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
+             for good in view.get("supply", ())
+             if not capped or trade_traders.planned_import_available(view, good, width, margin)
+         )
++        goods.update(view.get("spare", ()))
+     return frozenset(goods)
+ 
+ 
+@@ -1845,7 +1849,9 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
+         and _site_for(island, defs, config, "farm", "default") is None
+     )
+     for f in farms:
+-        if fac.grade_problem(defs, island, f) is not None:
++        # 命令が断る農場は飛ばして、次の農場を見る（W-386。国有化した小さく建てた農場〔FM-85〕へ、
++        # 断られる命令を毎月出し続け、ほかの農場の段階も、ほかの工事も進まなかった）
++        if fac.expansion_problem(defs, island, f) is not None:
+             continue
+         grade = fac.grade_of(f)
+         step = fac.grade_steps(defs, f.kind)[grade]
+diff --git a/hakoniwa_core/modules/infrastructure/__init__.py b/hakoniwa_core/modules/infrastructure/__init__.py
+index 3e35d2928..4c6880203 100644
+--- a/hakoniwa_core/modules/infrastructure/__init__.py
++++ b/hakoniwa_core/modules/infrastructure/__init__.py
+@@ -47,7 +47,7 @@ from hakoniwa_core.facilities import is_land, producible_goods
+ from hakoniwa_core.geo import NEIGHBORS8, within
+ from hakoniwa_core.ledger import GOV
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+-from hakoniwa_core.state import Facility, IslandState, LogEntry
++from hakoniwa_core.state import Facility, IslandState, LogEntry, Tile
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import from_milli, money_of
+ 
+@@ -148,6 +148,13 @@ class Works:
+ 
+     # --- 仕事の一覧 -----------------------------------------------------------------
+ 
++    def _amount(self, tile: Tile, kind: str, now: int, upkeep: bool) -> int:
++        """整備度が now のマスで、維持か新しい工事が 1 ターンに上げる量（要らなければ 0 以下）。"""
++        keep, step = infra.keep(tile, kind), self.step(kind)
++        if upkeep:
++            return min(keep - now, step)
++        return min(infra.FULL - max(now, keep), step - min(step, max(0, keep - now)))
++
+     def upkeep(self, ahead: bool = False) -> list[Item]:
+         """維持の仕事（整備度が目標より低いマス）。施設と町のマスとその隣から先に、y, x の順。
+ 
+@@ -172,12 +179,11 @@ class Works:
+             for kind in sorted(tile.infra):
+                 if kind not in self.defs.infrastructure:
+                     continue
+-                target = infra.keep(tile, kind)
+                 now = infra.level(tile, kind)
+                 if ahead:
+                     now = max(0, now - self.wear(kind))
+-                if now < target:
+-                    amount = min(target - now, self.step(kind))
++                amount = self._amount(tile, kind, now, True)
++                if amount > 0:
+                     items.append(Item(kind, tile.x, tile.y, amount, True))
+         items.sort(key=lambda i: ((i.x, i.y) not in near, i.y, i.x, i.kind))
+         cache[ahead] = [self.cost(i) for i in items]
+@@ -205,13 +211,30 @@ class Works:
+             now = infra.level(tile, kind)
+             if ahead and now > 0:
+                 now = max(0, now - self.wear(kind))
+-            keep = infra.keep(tile, kind)
+-            step = self.step(kind)
+-            amount = min(infra.FULL - max(now, keep), step - min(step, max(0, keep - now)))
++            amount = self._amount(tile, kind, now, False)
+             if amount > 0:
+                 items.append(self.cost(Item(kind, x, y, amount, False)))
+         return items
+ 
++    def after(self, items: list[Item], done: dict[tuple[str, int, int], int]) -> list[Item]:
++        """次のターンの仕事の見積もり items（upkeep・build の ahead）を、このターンの工事で整備度が
++        done（種類とマス → 量）だけ上がった後の量に直す（IN-46）。"""
++        out = []
++        for item in items:
++            rise = done.get((item.kind, item.x, item.y), 0)
++            if rise <= 0:
++                out.append(item)
++                continue
++            tile = self.island.tile(item.x, item.y)
++            now = infra.level(tile, item.kind) + rise
++            if not item.upkeep and now >= infra.FULL:  # 仕上がって、工事の列から外れる
++                continue
++            later = max(0, now - self.wear(item.kind))
++            amount = self._amount(tile, item.kind, later, item.upkeep)
++            if amount > 0:
++                out.append(self.cost(Item(item.kind, item.x, item.y, amount, item.upkeep)))
++        return out
++
+ 
+ def forget_upkeep(island: IslandState) -> None:
+     """使い回している維持の仕事の一覧を捨てる（整備度か工事の列を変えたとき）。"""
+@@ -312,6 +335,9 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep:
+     if cap is not None and keep:
+         cap = state["reach"] = max(cap, keep)
+     candidates = works.upkeep() if upkeep else works.build()
++    # このターンの工事で上がる見込みの整備度（種類とマス → 量。IN-46。切り替えが入のときだけ数える）
++    done = state.setdefault("done", {})
++    after_work = bool(ctx.config.get("infrastructure.estimate_after_work"))
+     # 土木業者が受け持つ分（IN-29・IN-31）: 注文の代金を先に取り置き、残りを直営で雇う
+     probe = dict(have)
+     labor_all = 0
+@@ -362,6 +388,9 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep:
+             share = min(1.0, max(0, cap * 1000 + covered - planned) / item.labor)
+         for good, qty in item.materials.items():
+             have[good] = have.get(good, 0) - math.ceil(qty * share)
++        if after_work:
++            key = (item.kind, item.x, item.y)
++            done[key] = done.get(key, 0) + int(item.amount * share)
+         state["items"].append(item)
+         planned += item.labor
+         if why == "funds":
+@@ -385,29 +414,40 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep:
+         state["upkeep_labor"] = state.get("upkeep_labor", 0) + planned - before
+     else:
+         state["why"] = why
+-    hold = min(_material_cost(island, ctx, works, upkeep, have), funds.available(island, PAYER))
++    cost = _material_cost(island, ctx, works, upkeep, have, done)
++    hold = min(cost, funds.available(island, PAYER))
+     funds.commit(island, PAYER, hold)
+     state.setdefault("holds", []).append(hold)
+     return workers
+ 
+ 
+ def _material_cost(
+-    island: IslandState, ctx: StageContext, works: Works, upkeep: bool, have: dict[str, int]
++    island: IslandState,
++    ctx: StageContext,
++    works: Works,
++    upkeep: bool,
++    have: dict[str, int],
++    done: dict[tuple[str, int, int], int] | None = None,
+ ) -> int:
+     """次のターンの仕事に市場で買う資材の代金の見込み（工事の資材の指値、家計の運賃の率で）。
+ 
+     国の倉庫の在庫と、前のターンに売りに出ていた量までで見積もる（施設の工事の SiteFunds と同じ）。
++    have は、このターンの仕事に使った後に残る資材の見込みなので、その仕事で上がる整備度 done も
++    見込みに入れる（IN-46。入れないと、このターンに直す分の資材をもう一度数える）。
+     """
+     from hakoniwa_core.economy.freight import last_household
+     from hakoniwa_core.economy.prices import material_limit
+     from hakoniwa_core.units import money_of, part, to_basis
+ 
++    def later(items: list[Item]) -> list[Item]:
++        return works.after(items, done) if done else items
++
+     have = {g: max(0, q) for g, q in have.items()}  # このターンの仕事に使った後に残る見込み
+     if not upkeep:  # 新しい工事の見積もりでは、次のターンの維持の分が先に使う
+-        for item in works.upkeep(ahead=True):
++        for item in later(works.upkeep(ahead=True)):
+             for good, qty in item.materials.items():
+                 have[good] = max(0, have.get(good, 0) - qty)
+-    items = works.upkeep(ahead=True) if upkeep else works.build(ahead=True)
++    items = later(works.upkeep(ahead=True) if upkeep else works.build(ahead=True))
+     want: dict[str, int] = {}
+     for item in items:
+         for good, qty in item.materials.items():
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 462f73d44..8ce242b9d 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -58,7 +58,7 @@ from hakoniwa_core.economy import (
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.market.auction import Order
+ from hakoniwa_core.military import naval
+-from hakoniwa_core.modules.market import GROUP_TRADER
++from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_TRADER
+ from hakoniwa_core.modules.records import LedgerCheckFailed
+ from hakoniwa_core.modules.trade import tenders as tender_stage
+ from hakoniwa_core.orders import defer, fail_deferred, take_deferred
+@@ -341,6 +341,9 @@ class _Round:
+         self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
+         # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
+         self._buyers: dict[int, set[str]] = {}
++        # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
++        self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
++        self._leftovers: dict[int, set[str]] = {}  # 島 → 余っていた財（market_leftovers）
+ 
+     def run(self) -> None:
+         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+@@ -3345,8 +3348,29 @@ class _Round:
+         embargoed = self._embargoed(bloc, island_id)
+         if embargoed:
+             view["embargoed"] = embargoed
++        if self.shows_spare:
++            spare = self._spare(bloc, island_id)
++            if spare:
++                view["spare"] = spare
+         return view
+ 
++    def _spare(self, bloc: dict[str, Any], island_id: int) -> list[str]:
++        """圏に買い手がいなくて値段のない財（FX-101）のうち、ほかの加盟国の島の市場に余っている財
++        （FX-114。標準の計画が、買い手が出れば貿易で手に入る物として見る）。禁輸で取引できない相手の
++        島の分は数えない。"""
++        goods = set()
++        for m in bloc["members"]:
++            if m == island_id or m not in self.world.islands:
++                continue
++            if m not in self._leftovers:
++                self._leftovers[m] = market_leftovers(self.world.islands[m])
++            goods |= {
++                good
++                for good in self._leftovers[m]
++                if good not in bloc["prices"] and not policy.blocked(self.world, island_id, m, good)
++            }
++        return sorted(goods.intersection(tradable_goods(self.defs)))
++
+     def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
+         """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが
+         なかった財の売りがあった圏の様子を、その財に絞って書く（次のターンの商社が読む）。圏の
+@@ -3508,6 +3532,18 @@ def market_buyers(island: IslandState) -> set[str]:
+     return users
+ 
+ 
++def market_leftovers(island: IslandState) -> set[str]:
++    """島の市場で、このターン島の売り手（鉱山・工場・国の倉庫など）に売れ残りのあった財（FX-114。
++    W-363）。商社の荷は、ほかの島から来て売れ残った物なので数えない。海外の商人の荷も数えない
++    （どの島にも同じ物が来ていて、輸出の元になる産地ではなく、決まったターンで去る）。"""
++    outside = (GROUP_TRADER, GROUP_MERCHANT)
++    return {
++        r.good
++        for r in island.markets
++        if any(offered > sold for g, (offered, sold) in r.sellers.items() if g not in outside)
++    }
++
++
+ def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
+     """島に見せる契約（次のターンの市場の段で、売る国の政府が足りない分を買う。画面にも出す）。"""
+     selling = c["seller"] == island_id
