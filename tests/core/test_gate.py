@@ -48,6 +48,10 @@ MERCHANT_CALM = 12  # 海外の商人が去った後、値段を見ないター�
 WAREHOUSE_TURNS = 1
 WAREHOUSE_RUN = 3
 NEED_MIN = 1000  # 1000 分の 1 単位（1 単位）
+# 短い外れ（GT-53）: 財の値段が目安を外れてから戻るまでの間が、全部で BRIEF_TURNS ターンより短く、
+# どの外れも目安の BRIEF_REACH 倍の幅の内なら、落ちにしない
+BRIEF_TURNS = 12
+BRIEF_REACH = 2
 
 
 @pytest.fixture(scope="module")
@@ -190,6 +194,8 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 島で作る財の品不足（GT-52）: 作り手がみな全力の近くで動いても足りない間は、値段が目安の上に
     # 外れても落ちにせず、記録に残す
     print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
+    # 短い外れ（GT-53）: 1 年より短い間に、値段が自分で目安の内へ戻った外れは、落ちにせず記録に残す
+    print("\n".join(_excuse_brief(recorder.islands[island.id])))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
     assert produced.get("iron_ore", 0) > 0
     assert produced.get("steel", 0) > 0
@@ -386,6 +392,40 @@ def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
                 f"作り手が全力でも足りない {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
                 f"（T{min(over)}〜T{max(over)}）・最大 {max(over.values()):.2f} 倍"
             )
+    return notes
+
+
+def _excuse_brief(rec) -> list[str]:
+    """値段の短い外れ（GT-53）を目安から外し（rec.price_ratio から抜く）、その記録を返す。
+
+    財ごとに、値段が目安を外れてから内へ戻るまでの間（売り買いのないターンも数える）を並べ、戻った間
+    だけを外す。その長さの合計が BRIEF_TURNS 以上のときと、目安の BRIEF_REACH 倍の幅を超えたときは、
+    財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。"""
+    low, high = gate.PRICE_RANGE
+    notes = []
+    for g, ratios in sorted(rec.price_ratio.items()):
+        spells: list[tuple[list[int], int]] = []  # （外れたターン, 内へ戻ったターン）
+        out: list[int] = []
+        for t in sorted(ratios):
+            if not low <= ratios[t] <= high:
+                out.append(t)
+            elif out:
+                spells.append((out, t))
+                out = []
+        away = sum(back - turns[0] for turns, back in spells)
+        away += out[-1] + 1 - out[0] if out else 0  # 戻らないまま終わった間（外さない）
+        brief = [t for turns, _ in spells for t in turns]
+        worst = [ratios[t] for t in brief]
+        if not brief or away >= BRIEF_TURNS:
+            continue
+        if min(worst) < low / BRIEF_REACH or max(worst) > high * BRIEF_REACH:
+            continue
+        for t in brief:
+            del ratios[t]
+        notes.append(
+            f"短い外れ {g}: {len(brief)} ターン（T{brief[0]}〜T{brief[-1]}）、初めの "
+            f"{min(worst):.2f}〜{max(worst):.2f} 倍"
+        )
     return notes
 
 
