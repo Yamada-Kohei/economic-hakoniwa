@@ -221,9 +221,22 @@ steel_mill:
     default:
       inputs: {iron_ore: 10, coal: 5, electricity: 5}
       outputs: {steel: 5}
+  # 転炉に混ぜる鉄くず（設計書 5 FM-88）。溶けた銑鉄の余った熱で溶かすので、電気は増えない。くずから作る
+  # 分だけ、鉄鉱石と石炭（コークス）と、鉄を作る段の人手が要らない。鋼 1 にくず 1.1 と、鉄鉱石から作る分の
+  # 半分の人手（1 トンに電炉と同じ）は電炉と同じ数。混ぜる割合の上限 2 割は、世界の平均の約 1 割（worldsteel
+  # 2018 年: 高炉と転炉の鋼 1 トンに再生の鋼 120kg）と、転炉に入れられる上限の約 3 割（同じ資料）の間（仮）。
+  # 日本では 2023 年の鉄くずの消費 3,702 万トンのうち、転炉が 873 万トン（23.6%）・電炉が 2,310 万トン
+  # （62.4%）を使った（経済産業省の資料）
+  charge:
+    requires_setting: recycling.mill_charge
+    good: iron_scrap
+    share: 0.2
+    per: 1.1
+    replaces: [iron_ore, coal]
+    labor: 0.5
   sprite: steel_mill
 
-# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
+# 電炉（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
 # 鉄くずを電気で溶かして鋼鉄にする（高炉の製鉄所はコークスの熱で鉄鉱石から鉄を作ってから鋼にする）。
 # 現実の電炉は溶かすのに 1 トン 440kWh ほど（理屈の下限 300kWh）、鉄くず 1.1 トンほどで鋼 1 トン
 # （鉄くずの 9 割ほどが鋼になる）。鉄を作る段（コークス炉・焼結・高炉）がないので人手と建てる費用が
@@ -438,7 +451,7 @@ copper_smelter:
     default:
       inputs: {copper_ore: 12, electricity: 8}
       outputs: {copper: 4}
-    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。現実の
+    # 銅くずから精錬（鉄くずと都市鉱山。設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。現実の
     # 銅の再生は鉱石から作るより使うエネルギーが最大 85% 少なく（世界資源研究所）、銅くず 1.1 トンほどで
     # 銅 1 トン。電気は鉱石の作り方の 4 分の 1 にした（仮）。recycled なので銅の初めの値段は鉱石で決まる
     scrap:
@@ -448,7 +461,7 @@ copper_smelter:
       outputs: {copper: 4}
   sprite: copper_smelter
 
-# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。既定は切: game.yaml の recycling.enabled）。
+# 回収業者（鉄くずと都市鉱山。W-58 の E35、設計書 5 FM-88。切り替え: game.yaml の recycling.enabled）。
 # 島の都市鉱山（捨てた設備・取り壊した施設・廃車・使い終えた電子機器・寿命の船の金属で、まだ集めていない
 # 分）から、くずを集めて分け、切って、まとめて売る（日本の鉄スクラップの問屋・ヤード業者や、廃車と家電の
 # 解体業者）。産出は島じゅうの回収業者で 1 ターンに都市鉱山の recycling.reach の割合まで（手が届かない分は
@@ -933,6 +946,23 @@ stock_exchange:
   recipes:
     default: {}
   sprite: stock_exchange
+
+# サービス事業所（W-341。設計書 17）。設備の保守など、企業と国の施設が仕事のために買うサービスを人月で出す。原料は
+# 買わない。働き手 10 人のうち 4 人が技術者で、建設費は 1 人あたりで商店の 1.5 倍ほど（工具と部品の置き場の分。
+# どちらも仮）
+service_office:
+  requires_setting: producer_services.enabled
+  category: commerce
+  terrain: [plain]
+  zone: office
+  max_size: 5
+  construction: {turns: 2, labor: 10, materials: {building_materials: 0.2}}
+  workers: {general: 6, engineer: 4}
+  factors: {infra: 0.3, education: 0.8}
+  recipes:
+    default:
+      outputs: {business_services: 10}
+  sprite: service_office
 
 # 運送業。島に1つ、マスを持たずに置きます。運賃を受け取り、運んだ量に合わせて運転手を雇います。
 transport:

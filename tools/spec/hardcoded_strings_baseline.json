@@ -14,7 +14,7 @@
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
-   "server/economy": 119,
+   "server/economy": 121,
    "server/feedback": 97,
    "server/hall": 33,
    "server/jsonbody.py": 4,
@@ -156,7 +156,8 @@
    "server/economy/migrations/0002_phase2_2_loans.py": 13,
    "server/economy/migrations/0003_market_record_kind.py": 1,
    "server/economy/migrations/0004_market_record_groups.py": 2,
-   "server/economy/models.py": 57,
+   "server/economy/migrations/0005_market_record_unmet.py": 1,
+   "server/economy/models.py": 58,
    "server/feedback/admin.py": 6,
    "server/feedback/api.py": 5,
    "server/feedback/apps.py": 1,
@@ -276,9 +277,9 @@
   }
  },
  "totals": {
-  "all": 3499,
+  "all": 3501,
   "js": 528,
-  "python": 2860,
+  "python": 2862,
   "template": 111
  },
  "version": 1

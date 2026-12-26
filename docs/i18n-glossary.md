@@ -59,6 +59,8 @@
 | 労働者 | Worker |
 | 建設 | Construction |
 | 建て増し | Expansion |
+| 設備の保守 | Equipment Maintenance |
+| 定価 | List Price |
 | 撤去 | Demolition |
 | 電力 | Electric Power |
 | 生産 | Production |
@@ -145,6 +147,7 @@
 | 学校 | School |
 | 大学 | University |
 | 運送会社 | Transport Company |
+| サービス事業所 | Business Services Office |
 | 土木業者 | Civil Engineering Contractor |
 | 港 | Port |
 | 海運会社 | Shipping Company |
@@ -204,6 +207,7 @@
 | 自動車 | Automobile |
 | 自動車部品 | Auto Parts |
 | サービス | Services |
+| 企業向けサービス | Business Services |
 | 小売り | Retail |
 | 銅鉱石 | Copper Ore |
 | ウラン鉱石 | Uranium Ore |

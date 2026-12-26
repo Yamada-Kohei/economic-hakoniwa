@@ -40,6 +40,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import producer_services
 from hakoniwa_core.naming import facility_name
 from server import jsonbody
 from server.accounts import keys
@@ -294,7 +295,9 @@ REPORTS = {
         "いますべきこと todo（summary の todo の貿易の行）・"
         "貿易の命令の待っている列と前のターンの結果 orders・契約（送り出した量 shipped・"
         "まだ海の上の量 at_sea と"
-        "着く見込みのターン arrive_first〜arrive_last）・商社・船団（貸した船の運賃の収入 "
+        "着く見込みのターン arrive_first〜arrive_last）・契約を申し込める相手 partners"
+        "（currencies は、その国との契約の通貨に選べる貿易圏の決済通貨。番号を propose_contract の "
+        "currency に書く。出ていなければ選べない）・商社・船団（貸した船の運賃の収入 "
         "charter_income・借りた船に払った運賃 charter_paid）・運ぶ途中の荷（ほかの国から"
         "借りた船なら carrier_name、ほかの国に貸した船で運ぶ荷は direction=lent）・産業政策・"
         "海外の商人 merchant・船の貸し出し lend_ships（命令 set_ship_lending）"
@@ -306,7 +309,9 @@ REPORTS = {
     ),
     "fx": gettext_lazy(
         "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・"
-        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と"
+        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の"
+        "持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・"
+        "固定相場・国の契約の支払い・外国の国債の買いには使わない）と"
         "為替の政策と、中央銀行どうしの融通 swaps（借りている額 "
         "borrowed・限度額 limit・まだ借りられる"
         "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。"
@@ -1033,9 +1038,23 @@ def _found(request, args):
     }
 
 
-def _report_description(hidden: frozenset[str] = frozenset()):
-    """report の道具の説明: REPORTS の中身（hidden の page を除く）を並べる。値をここで文字列に
-    直すと読み込んだときの言語で固定されてしまうので、lazy のまま足していく。"""
+# 企業向けサービス（設計書 17）のある世界でだけ、report の説明の page の文に続ける文
+UPKEEP_REPORTS = {
+    "market": gettext_lazy(
+        "。企業向けサービスの行には、買えなくても足りない財に数えないわけ note が付く"
+    ),
+    "facilities": gettext_lazy(
+        "。持ち主には、国全体の設備の保守（企業向けサービス）で買った手間・料金・減った傷み・"
+        "売れ残った手間 upkeep も出る。施設ごとの保守 upkeep と事業所の売れ行き office は、"
+        "マスを読む tile に出る"
+    ),
+}
+
+
+def _report_description(hidden: frozenset[str] = frozenset(), extra: dict[str, Any] | None = None):
+    """report の道具の説明: REPORTS の中身（hidden の page を除く）に extra（page → 続ける文）を
+    足して並べる。値をここで文字列に直すと読み込んだときの言語で固定されてしまうので、lazy のまま
+    足していく。"""
     text = gettext_lazy("画面と同じ中身を JSON で: ")
     first = True
     for key, value in REPORTS.items():
@@ -1046,6 +1065,8 @@ def _report_description(hidden: frozenset[str] = frozenset()):
         first = False
         text += key + ": "
         text += value
+        if extra and key in extra:
+            text += extra[key]
     return text
 
 
@@ -1061,13 +1082,15 @@ def _hidden_reports() -> frozenset[str]:
 
 
 def _tool_specs() -> list[dict[str, Any]]:
-    """tools/list の答え。この世界にない画面は report の page から外す。"""
+    """tools/list の答え。この世界にない画面は report の page から外し、この世界にだけある中身の
+    説明を足す。"""
     specs = [t.spec() for t in TOOLS]
     hidden = _hidden_reports()
-    if hidden:
+    extra = UPKEEP_REPORTS if producer_services.enabled(get_game().config) else None
+    if hidden or extra:
         for spec in specs:
             if spec["name"] == "report":
-                spec["description"] = str(_report_description(hidden))
+                spec["description"] = str(_report_description(hidden, extra))
                 page = spec["inputSchema"]["properties"]["page"]
                 page["enum"] = [p for p in page["enum"] if p not in hidden]
     return specs

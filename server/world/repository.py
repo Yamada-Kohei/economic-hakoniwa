@@ -430,6 +430,7 @@ def write_records(islands: Iterable[IslandState], turn: int) -> None:
             "kind",
             "buyers",
             "sellers",
+            "unmet",
         ],
         (
             (
@@ -443,6 +444,7 @@ def write_records(islands: Iterable[IslandState], turn: int) -> None:
                 r.kind,
                 r.buyers,
                 r.sellers,
+                r.unmet,
             )
             for i in islands
             for r in i.markets

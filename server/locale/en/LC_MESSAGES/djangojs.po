@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-23 03:24+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-24 09:41+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:521
 msgid "%(count)s 銘柄"
@@ -45,7 +45,7 @@ msgstr "%(name)s (%(unit)s)"
 msgid "%(name)s（1%(unit)sあたり、0 で上限なし）"
 msgstr "%(name)s (per 1 %(unit)s; 0 means no cap)"
 
-#: server/static/js/island/panel.js:239
+#: server/static/js/island/panel.js:245
 msgid "%(percent)s%（場所は年の平均で %(site)s%、今年の雨は平年の %(year)s%）"
 msgstr "%(percent)s% (yearly average of the site: %(site)s%, this year's rain: %(year)s% of normal)"
 
@@ -82,23 +82,23 @@ msgstr "Saving \"%(name)s\"."
 msgid "「%(name)s」を命令に追加しました。%(warning)s"
 msgstr "Added \"%(name)s\" to the orders.%(warning)s"
 
-#: server/static/js/reports/good.js:90
+#: server/static/js/reports/good.js:91
 msgid "「品物が足りなかった」は、市場の値段以上の指値で買おうとしたのに物が足りずに買えなかった量です（売りが1つもなかったときは全部）。「指値が届かなかった」は、指値が市場の値段に届かずに買えなかった量です（売りがあっても1つも約定しなかったときは全部）。"
 msgstr "\"Goods ran short\" is the amount that could not be bought although the limit price was at or above the market price, because there were not enough goods (all of it when there were no sellers at all). \"Limit too low\" is the amount that could not be bought because the limit price did not reach the market price (all of it when there were sellers but no deal was made)."
 
-#: server/static/js/reports/good.js:83
+#: server/static/js/reports/good.js:84
 msgid "うち品物が足りなかった"
 msgstr "Of Which: Goods Ran Short"
 
-#: server/static/js/reports/good.js:84
+#: server/static/js/reports/good.js:85
 msgid "うち指値が届かなかった"
 msgstr "Of Which: Limit Too Low"
 
-#: server/static/js/island/panel.js:355
+#: server/static/js/island/panel.js:364
 msgid "かかった費用（直近 %(turns)s ターンの合計）"
 msgstr "Cost (total over the last %(turns)s turns)"
 
-#: server/static/js/reports/good.js:103
+#: server/static/js/reports/good.js:104
 msgid "このほか市場の前に、輸出の契約の分として作り手の在庫の余りから国の倉庫へ %(amount)s を移しました（上の表の注文と約定には入りません）。"
 msgstr "Besides this, before the market %(amount)s was moved from producers' spare stock to the state warehouse for export contracts (not counted in the orders and deals in the table above)."
 
@@ -114,7 +114,7 @@ msgstr "Additional amount to issue at auction this turn"
 msgid "このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。"
 msgstr "Places sell and buy orders at a limit price on this turn's market. Sales are limited to what remains after state works, infrastructure upkeep, and equipment repairs have used the warehouse stock first. Buys are ordered within the yearly budget's \"state warehouse purchases\" allowance."
 
-#: server/static/js/island/panel.js:605
+#: server/static/js/island/panel.js:614
 msgid "このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
 msgstr "Fell the trees on this tile and pull the stumps to make plain land (state works). Wages, fuel and machinery are paid from public works, and months short of hands or goods are slower. The timber cut goes into the state warehouse. Once plain, the tile does not return to forest (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
 
@@ -143,13 +143,21 @@ msgstr "Stop"
 msgid "やめる（命令に追加）"
 msgstr "Stop (add to orders)"
 
-#: server/static/js/island/panel.js:240
+#: server/static/js/island/panel.js:184
+msgid "オフィス街（銀行・商社・証券取引所・%(office)sが建ちます）"
+msgstr "Office district (banks, trading companies, stock exchanges and %(office)s can be built here)"
+
+#: server/static/js/island/panel.js:257
+msgid "サービスの売れ行き"
+msgstr "Service Sales"
+
+#: server/static/js/island/panel.js:246
 msgid "ダムの湖の水"
 msgstr "Water in the Reservoir"
 
-#: server/static/js/island/panel.js:595
-#: server/static/js/island/panel.js:618
-#: server/static/js/island/panel.js:674
+#: server/static/js/island/panel.js:604
+#: server/static/js/island/panel.js:627
+#: server/static/js/island/panel.js:683
 msgid "・"
 msgstr ", "
 
@@ -219,19 +227,19 @@ msgstr "Central bank independence"
 msgid "中央銀行の独立（今: %(state)s）"
 msgstr "Central bank independence (now: %(state)s)"
 
-#: server/static/js/island/panel.js:445
+#: server/static/js/island/panel.js:454
 msgid "人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"
 msgstr "An inhabited town can be demolished only by eviction, with the treasury paying compensation for homes, shops and moving (countries with a parliament need a majority vote)."
 
-#: server/static/js/island/panel.js:625
+#: server/static/js/island/panel.js:634
 msgid "今の値段と賃金で %(cost)s"
 msgstr "%(cost)s at current prices and wages"
 
-#: server/static/js/island/panel.js:627
+#: server/static/js/island/panel.js:636
 msgid "今の値段と賃金で %(cost)s（島の 1 年の GDP の %(share)s 倍）"
 msgstr "%(cost)s at current prices and wages (%(share)s times the island's yearly GDP)"
 
-#: server/static/js/island/panel.js:238
+#: server/static/js/island/panel.js:244
 msgid "今月の水の量（全力に対して）"
 msgstr "This Month's Water (Share of Full Output)"
 
@@ -275,7 +283,7 @@ msgstr "Issue a license (add to orders)"
 msgid "入札の売れ残り（今: %(name)s）"
 msgstr "Unsold bonds at auction (now: %(name)s)"
 
-#: server/static/js/island/panel.js:241
+#: server/static/js/island/panel.js:247
 msgid "全力の水の %(lake)s か月分（ためられるのは %(storage)s か月分）"
 msgstr "%(lake)s months of full-output water (holds up to %(storage)s months)"
 
@@ -293,7 +301,7 @@ msgstr[1] "%(count)s official dispatches have arrived"
 msgid "切り替えた後 %(turns)s ターンは戻せません。"
 msgstr "After switching, it cannot be changed back for %(turns)s turns."
 
-#: server/static/js/reports/good.js:79
+#: server/static/js/reports/good.js:80
 msgid "別"
 msgstr "Group"
 
@@ -396,7 +404,7 @@ msgstr "Open State Stock Exchange"
 msgid "国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。"
 msgstr "Shortfalls in the treasury are issued by auction each turn and bought by banks."
 
-#: server/static/js/reports/good.js:85
+#: server/static/js/reports/good.js:86
 msgid "売り注文"
 msgstr "Sell Orders"
 
@@ -405,7 +413,7 @@ msgstr "Sell Orders"
 msgid "売る"
 msgstr "Sell"
 
-#: server/static/js/reports/good.js:86
+#: server/static/js/reports/good.js:87
 msgid "売れた量"
 msgstr "Sold"
 
@@ -440,6 +448,10 @@ msgstr "Unemployment benefit (% of the average wage)"
 msgid "始める"
 msgstr "Start"
 
+#: server/static/js/help-chain.js:209
+msgid "安いときは、作る量の %(share)s までを混ぜて作る"
+msgstr "Mixes this in for up to %(share)s of its output when that is cheaper"
+
 #: server/static/js/island/orders.js:279
 msgid "実行"
 msgstr "Done"
@@ -452,8 +464,8 @@ msgstr "Retail (large store openings)"
 msgid "島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量まで通常の市場価格で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。"
 msgstr "Goods that no facility on the island makes (such as coal on an island without coal), if a facility could not buy them on the market, are offered from the state warehouse surplus at the usual price, up to the amount facilities need. Works materials, military reserves, and grain reserves are not released. If stopped, warehouse goods reach the market only when sold via \"State warehouse trading this turn\" or \"Standing state warehouse trading\"."
 
-#: server/static/js/island/panel.js:597
-#: server/static/js/island/panel.js:620
+#: server/static/js/island/panel.js:606
+#: server/static/js/island/panel.js:629
 msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
 msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
 
@@ -521,7 +533,7 @@ msgstr "Unread official dispatches: %(count)s"
 msgid "棒の高さは運賃に比例し、この島でいちばん高いマスを最も高くしています。拠点のマス（運賃 0）と、拠点まで陸でつながらないマスには棒が立ちません。見分けるには「棒で表示」を外してください。"
 msgstr "Bar height is proportional to the freight, with the most expensive tile on this island drawn tallest. Base tiles (freight 0) and tiles with no land route to a base have no bar. Turn off \"Show as bars\" to tell them apart."
 
-#: server/static/js/island/panel.js:603
+#: server/static/js/island/panel.js:612
 msgid "森の伐採（平地にする）"
 msgstr "Forest clearing (make plain)"
 
@@ -583,7 +595,7 @@ msgstr "Corporate Tax"
 msgid "注意: %(text)s"
 msgstr "Note: %(text)s"
 
-#: server/static/js/island/panel.js:636
+#: server/static/js/island/panel.js:645
 msgid "浅瀬の埋め立て（平地にする）"
 msgstr "Land reclamation (make plain)"
 
@@ -641,7 +653,7 @@ msgstr "Type"
 msgid "空欄の項目は変えません。欄の薄い数字が今の値です。"
 msgstr "Blank items are left unchanged. The pale numbers in the fields are the current values."
 
-#: server/static/js/island/panel.js:444
+#: server/static/js/island/panel.js:453
 msgid "立ち退き（補償つき・命令に追加）"
 msgstr "Evict with compensation (Add to Orders)"
 
@@ -674,9 +686,13 @@ msgstr "In a planned economy the state bank is part of the government, so the ce
 msgid "記録がありません"
 msgstr "No records"
 
-#: server/static/js/reports/good.js:69
+#: server/static/js/reports/good.js:70
 msgid "記録はありません。"
 msgstr "There are no records."
+
+#: server/static/js/island/panel.js:256
+msgid "設備の保守"
+msgstr "Equipment Maintenance"
 
 #: server/static/js/island/orders.js:451
 msgid "設定はありません。"
@@ -704,7 +720,7 @@ msgstr "Loading..."
 msgid "読み込めませんでした"
 msgstr "Could not load"
 
-#: server/static/js/reports/good.js:80
+#: server/static/js/reports/good.js:81
 msgid "買い注文"
 msgstr "Buy Orders"
 
@@ -717,11 +733,11 @@ msgstr "Buy"
 msgid "買うときは指値を入れてください。"
 msgstr "Enter a limit price when buying."
 
-#: server/static/js/reports/good.js:81
+#: server/static/js/reports/good.js:82
 msgid "買えた量"
 msgstr "Bought"
 
-#: server/static/js/reports/good.js:82
+#: server/static/js/reports/good.js:83
 msgid "買えなかった量"
 msgstr "Could Not Buy"
 
@@ -767,7 +783,7 @@ msgstr "Monetary policy"
 msgid "銀行"
 msgstr "Bank"
 
-#: server/static/js/island/panel.js:639
+#: server/static/js/island/panel.js:648
 msgid "陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"
 msgstr "Fill shallows that touch land on a side with sand and rock to make plain land (major state works). Wages, fuel, machinery and building materials are paid from public works, and months short of hands or goods are slower. The money paid is not returned, and reclaimed shallows do not return to the sea. The reclaimed land is salty and poor for farming."
 

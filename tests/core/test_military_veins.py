@@ -23,9 +23,12 @@ def test_arms_move_only_by_contract_and_aid_not_in_the_bloc_market(game):
 
 def test_the_chain_from_copper_ore_to_electronics_and_warships(game):
     base = {"iron_ore", "coal", "crude_oil"}
-    without = fac.producible_goods(game.defs, base)
+    # 鉱石からの道だけを見る（鉄くずと都市鉱山の回収の道は数えない。FM-88）
+    without = fac.producible_goods(game.defs, base, recycled=False)
     assert not {"copper", "electronics", "warship"} & without
-    made = fac.producible_goods(game.defs, base | {"copper_ore"})
+    # 回収の道を数えると、銅鉱石がなくても銅くずから銅を作れる（画面と AI の道具の「島で作れる物」）
+    assert {"copper", "electronics", "warship"} <= fac.producible_goods(game.defs, base)
+    made = fac.producible_goods(game.defs, base | {"copper_ore"}, recycled=False)
     assert {"copper_ore", "copper", "electronics", "weapons", "ammunition"} <= made
     assert {"warship", "frigate", "submarine", "military_vehicle"} <= made
 

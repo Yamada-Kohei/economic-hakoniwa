@@ -327,6 +327,34 @@ def input_limit(
     return max(0, room * QUANTITY_SCALE // qty)
 
 
+def charge_limit(
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    prices: Mapping[str, int],
+    wage: int,
+    freight: int,
+    subsidy: int = 0,
+) -> int:
+    """原料に混ぜられる物 good（製鉄所の鉄くず。FM-88）に払える一番高い値段: 混ぜても混ぜなくても
+    変動費の利益が同じになる値段（減る鉄鉱石・石炭・人手の費用まで。0 以上）。"""
+
+    def profit(g: Facility) -> int:
+        return variable_profit(
+            defs, config, g, dict(prices), wage, freight, subsidy, fuel_prices={}
+        )
+
+    whole = fac.with_charge(f, fac.FULL)
+    qty = fac.recipe_of(defs, whole)["inputs"].get(good, 0)
+    if qty <= 0:
+        return 0
+    amount = money_of(prices.get(good, 0), qty)
+    amount += freight_fee(amount, freight, good)
+    saved = profit(whole) + amount - profit(fac.with_charge(f, 0))
+    return max(0, saved * QUANTITY_SCALE // qty)
+
+
 def production_subsidy_rate(
     island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int
 ) -> int:

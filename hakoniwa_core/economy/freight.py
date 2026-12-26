@@ -1,22 +1,32 @@
 """島の中の運賃の率。
 
-物は売り手の施設から買い手まで、陸のマスを上下左右にたどって運ばれます。運賃は道のり
-1 あたり game.yaml の freight.per_step × 約定価格で、売り手と買い手が半分ずつ島の運送業に払います
-（1人が払う率の上限は freight.max_rate）。近い施設どうしの取引ほど安くなります。
+物は売り手の施設から買い手まで、陸のマスを上下左右にたどって運ばれます。運賃は荷の重さ ×
+道のりで数え（game.yaml の freight.weight。設計書 18 の LF-01〜LF-07）、売り手と買い手が半分ずつ島の
+運送業に払います。1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（freight.labor_share ×
+freight.weight.load）です（haul_cost）。払いは「約定の額 × 率」で、率は財ごとに「その運賃 ÷ 財の
+値段」から出します（GoodsRate。1人が払う率の上限は freight.max_rate）。財の代金に掛ける率は
+on(率, 財) で取ります（fee は代金から運賃の額まで出します）。近い施設どうしの取引ほど安く、重くて
+安い物ほど高くなります。
+
+freight.weight を切にすると前の形に戻り、どの財も道のり 1 あたり freight.per_step × 約定価格です。
+率は 1 つの整数なので、on はそのまま返します。
 
 道のりは、陸のマス1つを越えるのに1かかり、道路と鉄道で短くなります（フェーズ2-3）。マスを越える
 重さは「1 − 整備度 ×（1 − 定義の path）」（道路 100% で 0.5、鉄道 100% で 0.3。マスごとに軽い方。
 hakoniwa_core/infra.py の path_weight）で、隣のマスへ移る重さは2マスの重さの平均です。道のりは
 この重さで一番短い道で測ります（内部では1マスを STEP として整数で持つ）。
 
-板寄せでは取引の相手が決まる前に指値を出すので、率は施設ごとに見込みで決めます。施設が売る物と
-買う物のそれぞれについて、取引の相手になりうる所（売る物なら、それを買う施設・工事と住民。買う物
-なら、それを作る施設）を近い順に、全力で動いたときの自分の量に届くまで数えた平均の道のりを出し、
-財の金額（量 × 今の値段）で平均します。住民は量の限りのない相手で、一番近い住んでいるマスまで
-運びます。相手で埋まらない分は拠点（首都と、freight.hub_level 以上の町）までの道のりで数え、
-陸でつながらない相手は数えません。拠点にも行けない分は上限の率です。
-家計の率は、住んでいるマスごとに食料と消費財の一番近い売り手までの道のりの率を平均し、人口で
-平均します。市場では、近い相手から順に約定を割り当てます（hakoniwa_core/modules/market）。
+板寄せでは取引の相手が決まる前に指値を出すので、率は施設と財ごとに見込みで決めます。施設が売る物
+と買う物のそれぞれについて、取引の相手になりうる所（売る物なら、それを買う施設・工事と住民。買う物
+なら、それを作る施設）を近い順に、全力で動いたときの自分の量に届くまで数えた平均の道のりを出しま
+す。1 つの率が要る所（画面・場所選び・大まかな見積もり。freight.weight が切の間はどこも）では、財の
+金額（量 × 今の値段）で平均した率を使います。住民は量の限りのない相手で、一番近い住んでいるマス
+まで運びます。相手で埋まらない分は拠点（首都、freight.hub_level 以上の町、freight.weight が入なら
+動いている港）までの道のりで数え、陸でつながらない相手は数えません。拠点にも行けない分は上限の
+率です。
+家計の率は、財ごとに、住んでいるマスごとの一番近い売り手までの道のりの率を、人口で平均します
+（切の間は、食料と消費財の率を平均した 1 つの率）。市場では、近い相手から順に約定を割り当てます
+（hakoniwa_core/modules/market）。
 
 運送業の人手が足りないときは、足りない割合だけ率を割り増します（economy.freight["surcharge"]、
 1万分の1、最大 freight.max_surcharge 倍）。
@@ -25,12 +35,6 @@ hakoniwa_core/infra.py の path_weight）で、隣のマスへ移る重さは2�
 （[財, 量, 売るか] の並び）を売る物と買う物にし、economy["site"]（[x, y]。港のマス）があれば、
 そのマスから道のりを数えます。港がいくつもある島の商社は economy["sites"]（動いている港のマスの
 全部）から、取引の相手に一番近い港までの道のりで数えます（W-317）。
-
-freight.weight が入なら、運賃を値段でなく荷の重さ × 道のりで数えます（設計書 18 の LF-01〜LF-07）。
-1 トンを 1 マス運ぶ運賃は、運送業の賃金 ÷（freight.labor_share × freight.weight.load）です
-（haul_cost）。払いは今までどおり「約定の額 × 率」で、率は財ごとに「その運賃 ÷ 財の値段」から出し
-ます（GoodsRate）。財の代金に掛ける率は on(率, 財) で取ります。切の間は率が 1 つの整数のままなので、
-on はそのまま返します（fee は代金から運賃の額まで出します）。
 """
 
 from __future__ import annotations
@@ -380,7 +384,23 @@ def facility_goods(defs: Defs, power: str, f: Facility) -> list[tuple[str, int, 
         goods += [(g, q, False) for g, q in sorted(recipe["inputs"].items())]
     else:
         goods += [(g, q, False) for g, q in fac.step_materials(defs, f).items()]
-    return [(g, q, sell) for g, q, sell in goods if g != power and q > 0]
+    # 売り手が出向いて届ける物（企業向けサービス。設計書 17）は、荷として運ばない
+    return [
+        (g, q, sell)
+        for g, q, sell in goods
+        if g != power and q > 0 and not defs.goods.get(g, {}).get("on_site")
+    ]
+
+
+def _on_site_only(defs: Defs, f: Facility) -> bool:
+    """売り手が出向いて届ける物だけを作り、買う原料のない施設（事業所）か。"""
+    recipe = fac.recipe_of(defs, f)
+    return (
+        f.built
+        and bool(recipe["outputs"])
+        and not recipe["inputs"]
+        and all(defs.goods[g].get("on_site") for g in recipe["outputs"])
+    )
 
 
 class _Rates:
@@ -432,7 +452,7 @@ class _Rates:
         if self.haul is not None:
             return self._by_goods(f, goods, hub)
         if not goods:
-            return self.rate(hub)
+            return 0 if _on_site_only(self.defs, f) else self.rate(hub)
         weighted = total = 0
         for good, qty, sell in goods:
             value = max(1, self.prices.get(good, 1)) * qty

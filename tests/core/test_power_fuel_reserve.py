@@ -270,6 +270,25 @@ def test_failed_restock_is_excluded_from_shortages_demand_and_input_estimate(gam
     assert island.economy.prices == before_prices
 
 
+def test_the_record_keeps_the_unmet_amount_apart_from_restock_buys(game: Game) -> None:
+    """燃料の備えの買いが約定しても、記録の「買えなかった量」は小さくならない（W-365）。買いたかった量は
+    備えの買いを除き、売買の量は含むので、引き算では備えの買えた分だけ小さく出る。"""
+    island, _, _ = _plant(game)
+    books = _orders(game, island)
+    book = books["coal"]
+    restock = book.buys[0][0].quantity
+    hh = household("general")
+    book.buys.append(
+        (auction.Order(restock * 3, 90), Party(HOUSEHOLD, hh, Payer(hh), layer="general"))
+    )
+    result = auction.clear([o for o, _ in book.buys], [auction.Order(restock, 100)], 100)
+    assert result.bought == [restock, 0]
+    Market._record(island, context(game), books, {"coal": result}, {})
+    record = next(m for m in island.markets if m.good == "coal")
+    assert (record.demand, record.volume) == (restock * 3, restock)
+    assert record.unmet == restock * 3
+
+
 @pytest.mark.parametrize("reason", ["supply", "price", "funds"])
 def test_existing_inventory_keeps_production_prepared_when_fuel_cannot_be_bought(
     game: Game, reason: str
