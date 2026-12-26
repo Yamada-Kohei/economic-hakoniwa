@@ -77,6 +77,11 @@ FUEL_SHARE = (
 FERTILIZER = "chemicals"  # 肥料ありの畑が使う財
 # economy: 肥料ありの畑のうち、肥料が手元にある割合（1000 分の 1。なければ全部。FM-53）
 FERTILIZER_SHARE = "fertilizer_share"
+# 原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）: economy の CHARGE_SHARE は、上限まで
+# 混ぜるのに要る量のうち、手元にある割合（1000 分の 1。なければ 0）。CHARGE_ORDER は、次の市場で
+# 買う印（1。なければ買わない）
+CHARGE_SHARE = "charge_share"
+CHARGE_ORDER = "charge_order"
 
 
 def ratio(have: int, need: int) -> int:
@@ -349,7 +354,11 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
     機械化した農場は、機械の傷みと燃料の手元の割合（FUEL_SHARE）の小さいほうだけ、その割合の畑が
     手作業で動く（FM-51）。肥料ありの畑は、肥料の手元の割合（FERTILIZER_SHARE）だけ肥料ありで、残りは
     肥料なしの作り方で動く（FM-53）。fuelled=False は燃料と肥料の手元を見ない作り方で、燃料と肥料を
-    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。"""
+    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。
+
+    原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
+    なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
+    まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
     fields = f.economy.get(FIELDS)
     share = machine_ratio(f) if GRADE in f.ext else FULL
     if fuelled and GRADE in f.ext:
@@ -364,11 +373,105 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
         if fertilized < FULL:
             table = _unfertilized(defs, f.kind, table, fertilized)
         recipe = _blend(defs, f.kind, f.recipe, tuple(sorted(table.items())))
+    mixed = f.economy.get(CHARGE_SHARE, 0)
+    order = mixed if fuelled or CHARGE_ORDER not in f.economy else FULL
+    if order:
+        recipe = _charged(defs, f.kind, recipe, mixed, order)
     size = size_of(f)
     part = f.ext.get(PART)
     if part is not None:  # 小さく建てた施設（FM-85）: 全力の 規模 × PART / 1000 倍
         return parted(recipe, size * int(part))
     return recipe if size == 1 else _sized(recipe, size)
+
+
+_CHARGED: dict[tuple[int, int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+
+
+def charge_of(defs: Defs, kind: str) -> Mapping[str, Any] | None:
+    """施設 kind の原料に混ぜられる物（定義の charge。製鉄所の鉄くず。FM-88）。なければ None。"""
+    return defs.facilities[kind].get("charge")
+
+
+def is_charge(defs: Defs, kind: str, good: str) -> bool:
+    """good が施設 kind の原料に混ぜられる物か。"""
+    charge = charge_of(defs, kind)
+    return charge is not None and charge["good"] == good
+
+
+def _charged(
+    defs: Defs, kind: str, recipe: Mapping[str, Any], mixed: int, order: int
+) -> Mapping[str, Any]:
+    """混ぜる物を上限の mixed / 1000 まで混ぜた作り方: 産出は変えず、混ぜる物から作る分だけ
+    replaces の原料と人手を減らす。混ぜる物の量だけは order / 1000 の分にする（買う量を決める
+    とき）。"""
+    charge = charge_of(defs, kind)
+    if charge is None:
+        return recipe
+    key = (id(recipe), mixed, order)
+    found = _CHARGED.get(key)
+    if found is not None and found[0] is recipe:
+        return found[1]
+    if len(_CHARGED) > 4096:
+        _CHARGED.clear()
+    share = charge["share"]
+    inputs = {
+        g: q - q * share * mixed // FULL**2 if g in charge["replaces"] else q
+        for g, q in recipe["inputs"].items()
+    }
+    made = sum(recipe["outputs"].values())
+    inputs[charge["good"]] = -(-made * share * order * charge["per"] // FULL**3)
+    saved = share * mixed / FULL**2 * (1 - charge["labor"])
+    charged = MappingProxyType(
+        {
+            **recipe,
+            "inputs": MappingProxyType(dict(sorted(inputs.items()))),
+            # 混ぜる物は、手元になくても動く消耗品（FM-67）と同じに扱う
+            "optional_inputs": [*recipe.get("optional_inputs", ()), charge["good"]],
+            "labor": recipe.get("labor", 1.0) * (1 - saved),
+        }
+    )
+    _CHARGED[key] = (recipe, charged)
+    return charged
+
+
+def with_charge(f: Facility, mixed: int) -> Facility:
+    """混ぜる物が上限の mixed / 1000 まで手元にあるとみた写し（0 なら混ぜない）。混ぜる物に払える
+    値段の見込みに使う（prices.charge_limit）。"""
+    economy = {k: v for k, v in f.economy.items() if k not in (CHARGE_SHARE, CHARGE_ORDER)}
+    if mixed:
+        economy[CHARGE_SHARE] = mixed
+    return replace(f, economy=economy)
+
+
+def unmixed(defs: Defs, f: Facility) -> Facility:
+    """混ぜる物を混ぜないとみた施設（混ぜる物のない施設はそのまま）。原料の足りなさを、混ぜる物を
+    当てにせずに見るとき（標準の計画の作る量と使う量、作り方の見直し）に使う。"""
+    return with_charge(f, 0) if charge_of(defs, f.kind) else f
+
+
+def refresh_charge(defs: Defs, f: Facility, order: bool) -> None:
+    """原料に混ぜられる物（製鉄所の鉄くず。FM-88）を、このターンにどれだけ混ぜるかを決める（雇用の
+    段の初め。前のターンの市場で買った分）。手元の量が、今の操業目標で上限まで混ぜる量に届かない
+    分は、ふだんの原料で作る（混ぜる物が足りなくても止まらない。燃料 FM-51・肥料 FM-53 と同じ形）。
+    order が真なら、次の市場で上限まで混ぜる量を買う（recycling.obtainable）。"""
+    charge = charge_of(defs, f.kind)
+    if charge is None or not f.built:
+        f.economy.pop(CHARGE_SHARE, None)
+        f.economy.pop(CHARGE_ORDER, None)
+        return
+    good = charge["good"]
+    if order:
+        f.economy[CHARGE_ORDER] = 1
+    else:
+        f.economy.pop(CHARGE_ORDER, None)
+    need = scale(
+        recipe_of(defs, with_charge(f, FULL))["inputs"][good], f.economy.get("target", FULL)
+    )
+    have = min(FULL, stock.total(f.stock, good) * FULL // need) if need > 0 else 0
+    if have > 0:
+        f.economy[CHARGE_SHARE] = have
+    else:
+        f.economy.pop(CHARGE_SHARE, None)
 
 
 _SIZED: dict[tuple[int, int], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
@@ -812,7 +915,9 @@ def scaled_workers(defs: Defs, kind: str, labor: float) -> int:
 
 def workers_of(defs: Defs, f: Facility) -> int:
     """施設 f の今の作り方で全力で動くのに要る労働者の数（規模の分を含む）。"""
-    if grade_steps(defs, f.kind):  # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）
+    if grade_steps(defs, f.kind) or CHARGE_SHARE in f.economy:
+        # 農場: 機械の傷みで手作業に戻った畑の人手を混ぜる（FM-51）。製鉄所: 鉄くずを混ぜた分だけ
+        # 減る（FM-88）
         return scaled(f, scaled_workers(defs, f.kind, recipe_of(defs, f).get("labor", 1.0)))
     return scaled(f, workers_needed(defs, f.kind, f.recipe))
 
@@ -851,7 +956,7 @@ def labor_cost(
         if f is not None:
             labor = (
                 recipe_of(defs, f).get("labor", 1.0)
-                if grade_steps(defs, kind)
+                if grade_steps(defs, kind) or CHARGE_SHARE in f.economy
                 else recipe_labor(defs, kind, f.recipe)
             )
     general = scaled_workers(defs, kind, labor) - engineers
@@ -1049,11 +1154,12 @@ def input_ratio(defs: Defs, f: Facility, power: str) -> tuple[int, str | None]:
     """手元の原料で今のターンにどれだけ動けるか（1000 分の 1）と、一番足りない原料。
 
     電力（power）は在庫を持たず、生産の段で送電網から買うので数えない。
-    optional_inputs の消耗品も操業を制限しない（FM-67）。
+    optional_inputs の消耗品と、製鉄所の混ぜる鉄くず（FM-88）も操業を制限しない（FM-67）。
     """
     found, short = FULL, None
-    for good, qty in sorted(recipe_of(defs, f)["inputs"].items()):
-        if good == power or good in defs.facilities[f.kind].get("optional_inputs", ()):
+    recipe = recipe_of(defs, f)
+    for good, qty in sorted(recipe["inputs"].items()):
+        if good == power or good in recipe.get("optional_inputs", ()):
             continue
         r = ratio(stock.total(f.stock, good), qty)
         if r < found:

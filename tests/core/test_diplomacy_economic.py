@@ -99,10 +99,10 @@ def test_clause_forms_are_checked(game, world):
     bad = {
         "reason_clause_bloc": {"type": "bloc"},  # 圏の名前も番号もない
         "reason_clause_contract": contract_clause(seller=3),
-        "reason_contract_currency": contract_clause(currency=3),
+        "reason_contract_currency_bloc": contract_clause(currency=3),  # FX-112 が入の文
         "reason_clause_peg": {"type": "peg", "pegger": 3, "rate": 1.5},
         "reason_clause_aid": {"type": "aid", "payer": 3, "amount": 100},
-        "reason_contract_currency ": {"type": "aid", "payer": 1, "amount": 100, "currency": 3},
+        "reason_contract_currency": {"type": "aid", "payer": 1, "amount": 100, "currency": 3},
         "reason_clause_refugees": {"type": "refugees", "host": 3},
         "reason_clause_duplicate": None,
     }
