@@ -1241,8 +1241,8 @@ def _grade_help(game) -> dict:
             )
     return {
         "grades": out,
-        "grade_kinds": "・".join(defs.name("facilities", kind, lang) for kind in graded),
-        "grade_hands": "・".join(hands),
+        "grade_kinds": gettext("・").join(defs.name("facilities", kind, lang) for kind in graded),
+        "grade_hands": gettext("・").join(hands),
     }
 
 

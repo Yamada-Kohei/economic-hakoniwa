@@ -1127,7 +1127,7 @@ workers:
 units:
   ton:
     ja: トン
-    en: Ton
+    en: tons
     zh: 吨
     ko: 톤
     ru: Тонна
@@ -1141,7 +1141,7 @@ units:
     de: m³
   piece:
     ja: 台
-    en: Units
+    en: units
     zh: 台
     ko: 대
     ru: Штука
@@ -1149,7 +1149,7 @@ units:
     note: ja は「台」
   item:
     ja: 個
-    en: Item
+    en: items
     zh: 个
     ko: 개
     ru: Штука
@@ -1164,16 +1164,16 @@ units:
     de: MWh
   ship:
     ja: 隻
-    en:
+    en: ships
     zh: 艘
     ko: 척
     ru:
     de:
-    uncertain: [en, ru, de]
+    uncertain: [ru, de]
     note: ja は「隻」（船の助数詞）
   set:
     ja: 組
-    en: Set
+    en: sets
     zh: 组
     ko: 조
     ru: Комплект
@@ -1181,21 +1181,21 @@ units:
     note: ja は「組」
   gallon:
     ja: ガロン
-    en: Gallon
+    en: gallons
     zh: 加仑
     ko: 갤런
     ru: Галлон
     de: Gallone
   barrel:
     ja: バレル
-    en: Barrel
+    en: barrels
     zh: 桶
     ko: 배럴
     ru: Баррель
     de: Barrel
   person_month:
     ja: 人月
-    en: Person-Month
+    en: person-months
     zh: 人月
     ko: 인월
     ru: Человеко-месяц

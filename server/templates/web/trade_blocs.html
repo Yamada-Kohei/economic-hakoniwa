@@ -43,7 +43,7 @@
           </select></label>
           <label>{% translate "固定価格の資源" %} <select name="fixed_good">
             <option value="">{% translate "変えない" %}</option>
-            {% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}
+            {% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}
           </select></label>
           <label>{% translate "固定価格（決済通貨。0 でやめる）" %} <input name="fixed_price" type="number" min="0" step="any"></label>
           <p class="hint">{% translate "決済通貨を変えると、圏の値段は今のレートで新しい通貨に直されます。固定価格を決めた資源は、圏の市場がその値段で売り買いし、買いと売りの多い側は割り当てで減らします。" %}</p>

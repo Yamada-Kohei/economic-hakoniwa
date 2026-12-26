@@ -31,7 +31,7 @@ msgstr "%(label)s (up to %(rate)s% per month, %(months)s months of allowance)"
 
 #: server/static/js/letter-notice.js:60
 msgid "%(name)sから公電: %(subject)s"
-msgstr "Official dispatch from %(name)s: %(subject)s"
+msgstr "Official message from %(name)s: %(subject)s"
 
 #: server/static/js/island/orders.js:518
 msgid "%(name)s（%(turns)sターン）"
@@ -43,7 +43,7 @@ msgstr "%(name)s (%(unit)s)"
 
 #: server/static/js/island/orders.js:472
 msgid "%(name)s（1%(unit)sあたり、0 で上限なし）"
-msgstr "%(name)s (per 1 %(unit)s; 0 means no cap)"
+msgstr "%(name)s (per unit, counted in %(unit)s; 0 means no cap)"
 
 #: server/static/js/island/panel.js:229
 msgid "%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"
@@ -192,7 +192,7 @@ msgstr " - reduced because: %(reason)s"
 #: server/static/js/island/orders.js:38
 #: server/static/js/island/orders.js:541
 msgid "・経済体制の既定"
-msgstr " - default of the economic system"
+msgstr " - default for the economic system"
 
 #: server/static/js/island/orders.js:267
 #: server/static/js/island/orders.js:267
@@ -294,8 +294,8 @@ msgstr "Public charges cap"
 #: server/static/js/letter-notice.js:67
 msgid "公電が %(count)s 通届きました"
 msgid_plural "公電が %(count)s 通届きました"
-msgstr[0] "%(count)s official dispatch has arrived"
-msgstr[1] "%(count)s official dispatches have arrived"
+msgstr[0] "%(count)s official message has arrived"
+msgstr[1] "%(count)s official messages have arrived"
 
 #: server/static/js/island/orders.js:504
 msgid "切り替えた後 %(turns)s ターンは戻せません。"
@@ -535,7 +535,7 @@ msgstr "Period (turns)"
 
 #: server/static/js/letter-notice.js:87
 msgid "未読の公電 %(count)s"
-msgstr "Unread official dispatches: %(count)s"
+msgstr "Unread official messages: %(count)s"
 
 #: server/static/js/map/overlays/freight.js:47
 msgid "棒の高さは運賃に比例し、この島でいちばん高いマスを最も高くしています。拠点のマス（運賃 0）と、拠点まで陸でつながらないマスには棒が立ちません。見分けるには「棒で表示」を外してください。"

@@ -544,7 +544,7 @@ def hunger_text(row: dict[str, Any]) -> str:
             pct=f"{math.floor(row['fed'] * 1000) / 10:g}"
         )
         if row["reason_text"]:
-            text += f"、{row['reason_text']}"
+            text = gettext("{text}、{reason}").format(text=text, reason=row["reason_text"])
         if row["income_per_person"]:
             text += gettext("（1人あたりの所得 {income}）").format(income=row["income_per_person"])
     else:
@@ -715,7 +715,7 @@ def power_alerts(
                 )
             )
         if notes:
-            text += "（" + "。".join(notes) + "）"
+            text = display.with_note(text, display.sentences(notes))
         out.append(Alert("power_bill", text + gettext("。打てる手: ") + _power_remedies(planned)))
     return out
 
@@ -1063,7 +1063,7 @@ def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
     parts.append(
         gettext("国の倉庫に在庫があれば、市場の画面の「国の倉庫の売り買い」で売り出せます。")
     )
-    return "".join(parts)
+    return display.run_on(parts)
 
 
 def next_steps(

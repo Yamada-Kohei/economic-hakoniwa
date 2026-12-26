@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy
 
 from server.world.models import Island, World
 
 ERA_KINDS = [
-    ("world", "世界の暦のまま"),
-    ("founding", "建国紀元"),
-    ("regnal", "元号"),
+    ("world", gettext_lazy("世界の暦のまま")),
+    ("founding", gettext_lazy("建国紀元")),
+    ("regnal", gettext_lazy("元号")),
 ]
 
 

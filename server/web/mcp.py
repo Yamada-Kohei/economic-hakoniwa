@@ -1004,7 +1004,8 @@ def _map(request, args):
         kind = gettext("{kind}・{product}").format(kind=kind, product=product) if product else kind
         scale = display.size_label(f)  # 建て増した施設の規模・小さく建てた施設の大きさ（UI-125）
         scale = f" {scale}" if scale else ""
-        lines.append(f"{where} #{row.number} {name}（{kind}）{scale}{rate} {state_text}".rstrip())
+        label = display.with_note(name, kind)
+        lines.append(f"{where} #{row.number} {label}{scale}{rate} {state_text}".rstrip())
     if data.get("capital"):
         cx, cy = data["capital"]
         grid[cy][cx] = "@"

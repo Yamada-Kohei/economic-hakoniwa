@@ -30,7 +30,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.i18n import gettext
+from hakoniwa_core.i18n import get_language, gettext
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState
 
 FIRM = "firm"  # 施設の economy: 属する企業の番号
@@ -334,7 +334,7 @@ def group_borrowers(island: IslandState, borrower: str) -> set[str]:
 
 
 def display_name(island: IslandState, defs: Any, number: int) -> str:
-    """企業の名前（決めていなければ、国名と業種・番号から）。"""
+    """企業の名前（決めていなければ、国名と業種・番号から、今の言語で作る）。"""
     rec = record(island, number)
     if rec is None:
         return ""
@@ -344,7 +344,7 @@ def display_name(island: IslandState, defs: Any, number: int) -> str:
         return rec[AUTO]
     if rec[OWNER] == OWNER_STATE:  # 業種の名前は messages の state_firm_<業種>（なければ番号）
         key = f"state_firm_{rec.get(SECTOR, '')}"
-        name = defs.name("messages", key)
+        name = defs.name("messages", key, (get_language() or "ja").split("-")[0])
         if name == key:
             return gettext("{island}国営企業{number}").format(island=island.name, number=number)
         return name.format(island=island.name)

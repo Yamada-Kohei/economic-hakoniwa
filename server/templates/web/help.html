@@ -1204,7 +1204,7 @@
       {% include "web/help_figure.html" with src="img/help/farm-grades.svg" width=480 height=388 title=fig_title text=fig_text %}
       <ul>
         {% for g in grades %}
-        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount|exact }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
+        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount|exact }} {{ m.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
         {% endfor %}
       </ul>
       <ul>
@@ -4096,7 +4096,7 @@
       {% for s in settlements %}
         <tr><td>{{ s.name }}</td><td>{{ s.capacity }} {% translate "人" %}</td>
           <td>{% if s.water != "0" %}{{ s.water }}%{% else %}{% translate "要らない" %}{% endif %}{% if s.land_short %}<br><small>{% translate "土地が足りないときだけ" %}</small>{% endif %}</td>
-          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
+          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -4280,7 +4280,7 @@
       {% for f in facilities %}
         <tr>
           <td>{{ f.name }}</td><td>{{ f.terrain }}{% if f.notes %}<br><small>{{ f.notes }}</small>{% endif %}</td><td>{{ f.workers }}</td>
-          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>（{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}）</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>（{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}）</small>{% endif %}</div>{% endfor %}</td>
+          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>{% translate "（" %}{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}{% translate "）" %}</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>{% translate "（" %}{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}{% translate "）" %}</small>{% endif %}</div>{% endfor %}</td>
         </tr>
       {% endfor %}
     </tbody>

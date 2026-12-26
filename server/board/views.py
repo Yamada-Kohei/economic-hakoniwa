@@ -10,6 +10,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy
 
 from server.board import services
 from server.board.models import Board, NgRule
@@ -21,29 +22,35 @@ class WriteForm(forms.Form):
     """名前・名無しか国名か・sage・本文（スレッドを立てるときは題名も）。"""
 
     name = forms.CharField(
-        label="名前", max_length=60, required=False, widget=forms.TextInput(attrs={"size": 24})
+        label=gettext_lazy("名前"),
+        max_length=60,
+        required=False,
+        widget=forms.TextInput(attrs={"size": 24}),
     )
     identity = forms.ChoiceField(
-        label="書き方", choices=[("anon", "名無し（名前は自由）")], required=False, initial="anon"
+        label=gettext_lazy("書き方"),
+        choices=[("anon", gettext_lazy("名無し（名前は自由）"))],
+        required=False,
+        initial="anon",
     )
-    sage = forms.BooleanField(label="sage（上げない）", required=False)
+    sage = forms.BooleanField(label=gettext_lazy("sage（上げない）"), required=False)
     body = forms.CharField(
-        label="本文",
+        label=gettext_lazy("本文"),
         max_length=services.BODY_MAX + 500,
         widget=forms.Textarea(attrs={"rows": 5}),
     )
 
     def __init__(self, *args, user=None, with_title: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
-        choices = [("anon", "名無し（名前は自由）")]
+        choices = [("anon", gettext("名無し（名前は自由）"))]
         if user is not None and user.is_authenticated:
             if own_island(user) is not None:
-                choices.append(("country", "国名で書く"))
+                choices.append(("country", gettext("国名で書く")))
             if user.is_staff:
-                choices.append(("staff", "運営として書く"))
+                choices.append(("staff", gettext("運営として書く")))
         self.fields["identity"].choices = choices
         if with_title:
-            title = forms.CharField(label="題名", max_length=services.TITLE_MAX)
+            title = forms.CharField(label=gettext("題名"), max_length=services.TITLE_MAX)
             self.fields = {"title": title, **self.fields}
 
 
@@ -212,7 +219,7 @@ def board_ng(request):
         else:
             kind = request.POST.get("kind", "")
             if kind not in (NgRule.WORD, NgRule.IDENT):
-                error = "種類を選んでください"
+                error = gettext("種類を選んでください")
             else:
                 try:
                     services.add_ng(request.user, kind, word=request.POST.get("word", ""))

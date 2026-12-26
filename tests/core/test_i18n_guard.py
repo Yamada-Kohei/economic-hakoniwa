@@ -133,3 +133,21 @@ def test_count_template_plain_text_only():
     )
     # 地の文2件（「地の文です」と「の島」）。分離済みとコメントは数えない。
     assert guard.count_template_text(source) == 2
+
+
+def test_count_template_marks_and_strings_inside_tags():
+    """全角の記号だけの断片と、札の中の日本語の文字列も数える（W-412）。英語の画面に「（」や
+    「・」だけが残っていたのと、値を日本語の文と比べて出し分けていた所を見つけられるように。"""
+    source = textwrap.dedent(
+        """\
+        {% comment %}札で書いたコメント（数えない）{% endcomment %}
+        {{ name }}{% translate "（" %}{{ note|default:_("なし") }}{% translate "）" %}
+        {% blocktranslate with list=goods|join:_("・") %}（分離済み）{% endblocktranslate %}
+        <p>{{ name }}（{{ note }}）</p>
+        {{ goods|join:"・" }}
+        {% if note == "約定" %}sold{% endif %}
+        {% blocktranslate with list=goods|join:"、" %}{{ list }}{% endblocktranslate %}
+        """
+    )
+    # 地の文の「（…）」1件と、札の中の「・」「約定」「、」の3件。
+    assert guard.count_template_text(source) == 4

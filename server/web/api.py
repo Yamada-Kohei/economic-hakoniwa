@@ -153,7 +153,7 @@ def defs(request):
                     key: display.message(f"name_{key}")
                     for key in game.config.get("founding.name_max")
                 },
-                "place_styles": place_styles(d, game.config),
+                "place_styles": place_styles(d, game.config, display.defs_lang(d)),
                 "place_style": default_place_style(d, game.config),
             },
             "theme": _theme(game.config.raw.get("theme", "default")),
