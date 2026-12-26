@@ -301,6 +301,8 @@ export class TilePanel {
       const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
       rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
     }
+    // 回収業者: 都市鉱山の量と集まる見込み（UI-122。文は server/web/urban_mine.py）
+    for (const mined of f.urban_mine || []) rows.push(...mined.rows.map((r) => [r.label, r.text]));
     const parts = [`<h3>${escapeHtml(f.name)}</h3>${this.facilityLink(f)}${table(rows)}`];
     if (f.slowdown) parts.push(slowdownHtml(f.slowdown));
     if (f.owner === "private" && Object.keys(this.defs.facilities[f.kind]?.recipes || {}).length > 1) {

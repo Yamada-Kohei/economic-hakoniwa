@@ -188,6 +188,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
                 f"{fuel['amount']} {fuel['unit']}（{months}）",
             )
         )
+    for mined in info.get("urban_mine") or []:  # 回収業者: 都市鉱山の量と集まる見込み（UI-122）
+        rows += [(row["label"], row["text"]) for row in mined["rows"]]
     return [{"label": label, "text": text} for label, text in rows]
 
 

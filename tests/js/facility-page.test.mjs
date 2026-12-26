@@ -103,3 +103,22 @@ test("企業向けサービス: 買った設備の保守と事業所の売れ行
     globalThis.gettext = before;
   }
 });
+
+test("回収業者の窓に、都市鉱山の量と集まる見込みの行を出す（UI-122）", () => {
+  const panel = Object.create(TilePanel.prototype);
+  panel.el = { dataset: {} };
+  panel.orders = {};
+  panel.defs = { facilities: { scrap_yard: { recipes: {} } } };
+  const yard = {
+    number: 21, kind: "scrap_yard", name: "回収業者", kind_name: "回収業者", owner_name: "国営",
+    accounting_name: "国庫直轄", built: true, stock: [],
+    urban_mine: [{ good: "iron_scrap", rows: [
+      { label: "都市鉱山の鉄くず", text: "1,200.0 トン（1 ターンに島全体で 60.0 トンまで集められます）" },
+      { label: "続けて集められる見込み", text: "1 ターンに 90.0 トン（島の回収業者の全力は 6.2 トン）" },
+    ] }],
+  };
+  const html = panel.facilityHtml(yard);
+  assert.match(html, /<th>都市鉱山の鉄くず<\/th><td>1,200\.0 トン（1 ターンに島全体で 60\.0 トンまで集められます）<\/td>/);
+  assert.match(html, /<th>続けて集められる見込み<\/th><td>1 ターンに 90\.0 トン（島の回収業者の全力は 6\.2 トン）<\/td>/);
+  assert.doesNotMatch(panel.facilityHtml({ ...yard, urban_mine: undefined }), /都市鉱山/);
+});

@@ -51,6 +51,7 @@ from server.web import (
     reports,
     shortage_advice,
     stocks_view,
+    urban_mine,
 )
 from server.web import chain as chain_views
 from server.web import changes as changes_views
@@ -1584,6 +1585,10 @@ def check(request, island_id: int):
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
         data["notes"] += _budget_notes(island, state, kind)
+        # 回収業者とくずを使う施設: 島で集まるくずの見込み（UI-122）。建て増しは今の作り方で見る
+        target = fac.expansion_target(state, kind, x, y)
+        recipe = payload.get("recipe") or fac.default_recipe(get_game().defs, kind)
+        data["notes"] += urban_mine.build_notes(state, kind, target.recipe if target else recipe)
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
         # 休む決まった買い）への注意

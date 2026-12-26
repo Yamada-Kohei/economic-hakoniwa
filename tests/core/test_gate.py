@@ -373,7 +373,7 @@ def _tight_goods(defs, config, island) -> set[str]:
         for m in island.markets
         if m.good in inputs
         and busy.get(m.good)
-        and m.volume >= m.supply
+        and m.volume >= m.supply > 0
         and unmet_demand(island, config, m) > 0
     }
 

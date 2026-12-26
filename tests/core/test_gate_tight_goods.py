@@ -46,10 +46,10 @@ def test_makers_near_full_with_unmet_buyers_are_short_of_plant(base_game, scene)
     assert _judge(base_game, island) == {"chemicals"}
 
 
-@pytest.mark.parametrize("why", ["idle", "second", "unsold", "met", "unused"])
+@pytest.mark.parametrize("why", ["idle", "second", "unsold", "met", "unused", "ruined"])
 def test_other_high_prices_are_still_judged(base_game, scene, why):  # noqa: F811
     """作り手が低く動いている・もう 1 つの作り手が止まっている・売れ残りがある・買い手が足りている・
-    原料に使う施設がない財は、設備の足りない品不足ではない。"""
+    原料に使う施設がない・設備が傷み切って何も売りに出ない財は、設備の足りない品不足ではない。"""
     island, maker = scene
     record = island.markets[0]
     if why == "idle":
@@ -60,6 +60,9 @@ def test_other_high_prices_are_still_judged(base_game, scene, why):  # noqa: F81
         record.volume = 200
     elif why == "met":
         record.demand = 250
+    elif why == "ruined":
+        maker.economy[equipment.CONDITION] = maker.operating_rate = 0
+        record.supply = record.volume = 0
     else:
         island.facilities = [maker]
     assert _judge(base_game, island) == set()

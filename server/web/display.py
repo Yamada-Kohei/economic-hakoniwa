@@ -324,7 +324,12 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
         info["hint"] = recipe_hint(island, f) + status_hint(f)
-        from server.web import slowdown  # slowdown は display を使うので、ここで読み込む
+        # どちらも display を使うので、ここで読み込む
+        from server.web import slowdown, urban_mine
+
+        mined = urban_mine.stock(island, f)  # 回収業者: 都市鉱山の量と見込み（UI-122）
+        if mined:
+            info["urban_mine"] = mined
 
         # 生産調整中・生産停止中のわけと打てる手（W-250）。打てる手は、わけに合わせたものにする
         # 市場の記録を読むのは、わけを出す施設のときだけ（ほかの施設の窓を重くしない）
