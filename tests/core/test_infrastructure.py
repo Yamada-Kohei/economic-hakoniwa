@@ -8,10 +8,12 @@ from hakoniwa_core import autoplan, infra, stock
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import EDUCATION, freight, funds, groundwork, productivity
 from hakoniwa_core.economy.households import family_of, set_workers
+from hakoniwa_core.economy.prices import material_limit
 from hakoniwa_core.modules import infrastructure as public_works
 from hakoniwa_core.modules.infrastructure import Works
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.turn.context import StageContext
+from hakoniwa_core.units import money_of, part, to_basis
 from tests.core.test_rules import (
     add,
     freight_island,
@@ -321,6 +323,58 @@ def test_works_hold_wages_only_for_the_workers_they_could_reach(game):
     staff = public_works.hire(island, {(5, 6): 10_000}, [(5, 6)])
     assert sum(staff.values()) == wanted
     assert state.get("why") == ""
+
+
+# --- 次のターンの資材の代金の見込み（IN-46、W-406） -------------------------------------------
+
+
+def _held_for_materials(game, monkeypatch, on: bool, level: int) -> tuple[int, int]:
+    """道路が level まで傷んだ町のマスのある島で、雇用の段が維持の資材に取り置く額と、同じターンの
+    市場の段で本当に買う維持の資材の代金（同じ指値）。工事の資材は、このターンの維持の分だけある。"""
+    monkeypatch.setitem(game.config.raw["infrastructure"], "estimate_after_work", on)
+    island = make_island(game)
+    home(game, island, 5, 6, 6000)
+    maker = add(island, "farm", 12, 9)
+    with_economy(game, island)
+    without_roads(island)
+    infra.set_level(island.tile(5, 6), ROAD, level, 600)
+    maker.economy["sales"] = {"building_materials": [10**9, 0, 0]}
+    good = "building_materials"
+    ctx = _ctx(game)
+    now = Works(island, ctx).upkeep()
+    need = sum(i.materials.get(good, 0) for i in now)
+    stock.add(public_works.works_stock(island), good, need, 0, game.defs.goods)
+    public_works.plan(island, ctx, upkeep=True, wage=1)
+    held = sum(public_works.holds(island))
+    island.scratch[public_works.WORKS]["hired"] = 10**6
+    public_works.progress(island, _ctx(game, "construction"))
+    # 市場の段で買い足す量を、雇用の段の見込みと同じ値段と運賃で数える
+    wants = public_works.wants(island, _ctx(game, "market"), True)
+    limit = material_limit(island, game.config, good, to_basis(game.config.get("market.band")))
+    cost = money_of(limit, wants.get(good, 0))
+    return held, cost + part(cost, freight.last_household(island, good))
+
+
+@pytest.mark.parametrize("level", [595, 550, 300])
+def test_the_hold_for_next_turns_materials_counts_the_work_done_this_turn(game, monkeypatch, level):
+    held, spent = _held_for_materials(game, monkeypatch, True, level)
+    assert spent > 0
+    assert held == spent  # このターンに直す分を引いて、次のターンの分だけを取り置く
+    before, same = _held_for_materials(game, monkeypatch, False, level)
+    assert same == spent
+    assert before > 1.5 * spent  # 切: このターンに直す分をもう一度数えていた
+
+
+def test_a_new_road_finished_this_turn_needs_no_materials_next_turn(game):
+    island, tile = _queued_worn_road(game)
+    works = Works(island, _ctx(game))
+    ahead = works.build(ahead=True)
+    assert [(i.x, i.y) for i in ahead] == [(5, 6)]
+    up = 600 - infra.level(tile, ROAD)
+    assert works.after(ahead, {(ROAD, 5, 6): up + 400}) == []  # 仕上がって列から外れる
+    left = works.after(ahead, {(ROAD, 5, 6): up + 100})  # 70% まで上がるなら、残りは 30%
+    assert [i.amount for i in left] == [300 + wear(game, ROAD)]
+    assert works.after(ahead, {}) == ahead
 
 
 # --- 効き目 ---------------------------------------------------------------------------
