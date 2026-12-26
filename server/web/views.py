@@ -438,20 +438,23 @@ def fx_page(request, island_id: int):
     持ち高と、自国通貨を持つ外国の主体（非居住者の預金）の内訳、為替と資本取引の政策と外国の国債も。"""
     island, context, stats = _report(request, island_id, "fx", gettext("為替と国際収支"))
     data = trade.fx_data(island, context["mine"], context["currency"], history=False)
+    currencies = trade.chart_currencies(island, data)
     context.update(
         fx=data,
+        # 使っている通貨を先に出し、ほかはたたんでおく（全部の国の通貨が並んで長くなるため。UI-126）
+        rates_used=[r for r in data["rates"] if r["uses"]],
+        rates_idle=[r for r in data["rates"] if not r["uses"]],
         # 中央銀行に、計画経済の国営の商社の預かり（FX-83）がある
         trader_deposits=any(
             "deposits" in row for h in data.get("holdings", ()) for row in h["currencies"]
         ),
         stats=reports.stat_rows(stats, trade.FX_STATS, context["currency"]),
         bop=reports.stat_rows(stats, trade.BOP_STATS, context["currency"]),
-        rate_names=",".join(trade.rate_names(island)),
-        # 為替の売買量は通貨ごとに1枚のグラフに（縦軸にその通貨の記号を付ける。W-70）
-        volume_charts=[
-            {"name": f"fx.volume.{n.removeprefix('fx.')}", "currency": display.currency_name(n[3:])}
-            for n in trade.rate_names(island)
-        ],
+        # 推移のグラフに出す通貨を選ぶ欄。為替の売買量は通貨ごとに1枚のグラフに（縦軸にその通貨の
+        # 記号を付ける。W-70）し、選んだ通貨の分だけ出す
+        chart_currencies=currencies,
+        chart_limit=trade.CHART_CURRENCIES,
+        idle_currencies=sum(not c["used"] for c in currencies),
         band=f"{data['band'] * 100:g}",
     )
     if not context["mine"]:
