@@ -446,6 +446,10 @@ def fx_page(request, island_id: int):
     data = trade.fx_data(island, context["mine"], context["currency"], history=False)
     context.update(
         fx=data,
+        # 中央銀行に、計画経済の国営の商社の預かり（FX-83）がある
+        trader_deposits=any(
+            "deposits" in row for h in data.get("holdings", ()) for row in h["currencies"]
+        ),
         stats=reports.stat_rows(stats, trade.FX_STATS, context["currency"]),
         bop=reports.stat_rows(stats, trade.BOP_STATS, context["currency"]),
         rate_names=",".join(trade.rate_names(island)),
@@ -1405,6 +1409,7 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        "contract_bloc_currency": config.get("trade.contract_bloc_currency"),  # FX-112
         "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）

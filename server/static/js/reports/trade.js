@@ -5,6 +5,7 @@
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
 import { mountCharts } from "./common.js";
+import { currencyNumber, fillBlocCurrencies, showCurrencyReset } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
 // 入力欄の名前ごとの値の形（ほかは文字）
@@ -34,8 +35,11 @@ function payloadOf(kind, form) {
     else if (FLAG_FIELDS.has(key)) payload[key] = value === "true";
     else if (key !== "currency_of") payload[key] = String(value).trim();
   }
-  if (["propose_contract", "send_aid"].includes(kind) && form.elements.currency_of?.value === "partner") {
-    payload.currency = payload.partner; // 契約と援助の通貨は、どちらかの国の通貨（省くとこちらの通貨）
+  if (["propose_contract", "send_aid"].includes(kind)) {
+    // 契約と援助の通貨は、どちらかの国の通貨（省くとこちらの通貨）。契約は、両方の国が入っている
+    // 貿易圏の決済通貨も選べる（FX-112）
+    const currency = currencyNumber(form.elements.currency_of?.value, payload.partner);
+    if (currency !== undefined) payload.currency = currency;
   }
   if (kind === "set_embargo" && !payload.lift) {
     delete payload.lift; // 省くと始める
@@ -88,8 +92,11 @@ function showContractFreight() {
   const partner = freightData.partners[fields.partner.value];
   const weight = freightData.goods[fields.good.value];
   const rates = partner?.freight[fields.side.value];
-  const foreign = fields.currency_of.value === "partner";
-  const symbol = foreign ? partner?.currency : freightData.currency;
+  const chosen = fields.currency_of.value;
+  const foreign = chosen === "partner";
+  // 貿易圏の決済通貨（FX-112）。運賃は、自国の通貨の額を今のレートで直す
+  const bloc = partner?.currencies?.[chosen];
+  const symbol = bloc ? bloc.currency : foreign ? partner?.currency : freightData.currency;
   const price = fields.price.value === "" ? NaN : Number(fields.price.value);
   const text = (value) => (Number.isFinite(value)
     ? `${value < 0 ? "-" : ""}${symbol}${Math.abs(value).toLocaleString("ja-JP", { maximumSignificantDigits: 4 })}`
@@ -97,7 +104,7 @@ function showContractFreight() {
   for (const row of freightTable.querySelectorAll("tr[data-carriage]")) {
     const seller = row.dataset.carriage === "seller";
     const rate = rates?.[row.dataset.carriage][foreign ? "partner" : "own"];
-    const freight = rate === undefined || weight === undefined ? NaN : rate * weight;
+    const freight = rate === undefined || weight === undefined ? NaN : (rate * weight) / (bloc?.rate ?? 1);
     const cells = {
       freight,
       pays: seller ? price : price + freight, // 買う国が払う 1 単位の値段（運賃まで）
@@ -130,3 +137,16 @@ document.addEventListener("input", (e) => {
   const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
   note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
 });
+
+// 契約の申し込みの通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨を並べ直す（FX-112）
+const proposal = document.querySelector('form[data-order="propose_contract"]');
+if (proposal) {
+  proposal.elements.partner.addEventListener("change", () => {
+    fillBlocCurrencies(proposal);
+    if (freightTable && freightData) showContractFreight(); // 選べなくなった通貨は自国の通貨に戻る
+  });
+  for (const name of ["currency_of", "price"]) { // 通貨か値段を入れ直したら、戻したという注意は消す
+    proposal.elements[name].addEventListener("input", () => showCurrencyReset(proposal, false));
+  }
+  fillBlocCurrencies(proposal);
+}

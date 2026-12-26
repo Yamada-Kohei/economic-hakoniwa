@@ -225,6 +225,13 @@ def form_data(data: dict[str, Any], currency: str) -> dict[str, Any]:
             p["id"]: {
                 "currency": display.currency_prefix(p["currency_symbol"]),
                 "freight": p["freight"],
+                "currencies": {
+                    c["currency"]: {
+                        "currency": display.currency_prefix(c["symbol"]),
+                        "rate": c["rate"],
+                    }
+                    for c in p.get("currencies", ())
+                },
             }
             for p in data["partners"]
         },

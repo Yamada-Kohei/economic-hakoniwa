@@ -55,8 +55,10 @@
 中央銀行に移し、次のターンの為替の段の後に、預けた分を中央銀行の持ち高の範囲で戻す（deposit_surplus・
 withdraw_deposits）。為替の段の間は中央銀行の持ち高なので、融通の貸し手の余り（swap.lenders）に入る。
 貸し出されて中央銀行に残っていない分は請求のまま残り、返されたら戻す。新しい数は置かない（目標は今の
-蓄えの目標）。現実では、ソ連の外国貿易銀行が余ったドルを西側の銀行に預け、それが貸し出された形
-（ユーロダラー）。
+蓄えの目標）。預かりは商社の物なので、中央銀行は貸すことはあっても使わない: 国の契約の払いに渡す分・
+為替の市場の売り（受け身の売り・介入・固定相場）・外国の国債の買い・融通の利子と元本の支払いは、
+持ち高から預かりを引いた分まで（own_reserves）。
+現実では、ソ連の外国貿易銀行が余ったドルを西側の銀行に預け、それが貸し出された形（ユーロダラー）。
 
 外貨の足りない計画の島は、優先する輸入のために融通を借りる（planning.export.borrow_rank。
 FX-86。掲示板 W-299 の 2）: 圏の市場の前に、国営の商社の外貨を使う順が borrow_rank 段まで
@@ -402,6 +404,20 @@ def deposited(island: IslandState) -> dict[str, int]:
         for key, amount in mine.items():
             out[key] = out.get(key, 0) + amount
     return out
+
+
+def deposits_held(island: IslandState, currency: int) -> int:
+    """中央銀行が今持っている通貨 currency のうち、国営の商社の預かり（FX-83）の分: 請求の分まで
+    （融通で貸し出して手元にない分は入らない。withdraw_deposits がこの後に戻す量と同じ）。"""
+    claim = deposited(island).get(str(currency), 0)
+    return min(claim, fxmoney.holding(island, ledger.CB, currency))
+
+
+def own_reserves(island: IslandState, currency: int) -> int:
+    """中央銀行が自分の物として使える通貨 currency の量: 持ち高から、国営の商社の預かりの分を引いた
+    残り。預かりは、融通で貸すことはあっても、売ったり、国の契約・外国の国債・融通の支払いに使ったり
+    はしない（請求だけが残り、商社が燃料や主食を輸入できなくなるため）。"""
+    return fxmoney.holding(island, ledger.CB, currency) - deposits_held(island, currency)
 
 
 # --- このターンの様子（商社の狙う量の見直しの前に読む） --------------------------------

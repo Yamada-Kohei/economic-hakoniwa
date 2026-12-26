@@ -256,11 +256,13 @@ def _note_rows(
 
 
 def rules() -> dict[str, Any]:
-    """外交の決まりの数（game.yaml の diplomacy。入力欄の説明と上限に使う）。"""
+    """外交の決まりの数（game.yaml の diplomacy。入力欄の説明と上限に使う）と、契約の条項の通貨に
+    貿易圏の決済通貨も選べるか contract_bloc_currency（FX-112）。"""
     config = get_game().config
     out = {k: config.get(f"diplomacy.{k}") for k in RULES}
     if carriage.on():  # 契約の条項で、船を手配する側を選べる世界（SH-06）
         out["contract_carriage"] = True
+    out["contract_bloc_currency"] = config.get("trade.contract_bloc_currency")
     return out
 
 

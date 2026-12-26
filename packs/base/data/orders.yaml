@@ -587,7 +587,9 @@ propose_contract:
       good: {type: string}
       quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 1ターンの量
       price: {type: integer, minimum: 0, maximum: 1000000000000}    # 1 単位の値段（契約の通貨）
-      currency: {type: integer, minimum: 1} # 契約の通貨（どちらかの島の番号。省くとこちらの通貨）
+      # 契約の通貨（その通貨の国の島の番号）。どちらかの国の通貨か、両国が入っている貿易圏の
+      # 決済通貨（FX-112。設定 trade.contract_bloc_currency が入のとき）。省くとこちらの通貨
+      currency: {type: integer, minimum: 1}
       turns: {type: integer, minimum: 1, maximum: 600}  # 期間（無期限なら書かない）
       # 無期限（FX-68）: 満期がなく、どちらかのやめる命令から trade.contract_cancel_turns ターン後に終わる。
       # turns か indefinite のどちらか一方を書く
@@ -1103,7 +1105,9 @@ propose_treaty:                           # 条約の提案（相手が署名す
             good: {type: string}                   # 契約: 財
             quantity: {type: number, exclusiveMinimum: 0, maximum: 1000000000}  # 契約: 1 ターンの量
             price: {type: integer, minimum: 0, maximum: 1000000000000}     # 契約: 1 単位の値段（契約の通貨）
-            currency: {type: integer, minimum: 1}  # 契約・援助: 通貨（どちらかの島の番号。省くと売る国・払う国の通貨）
+            # 契約・援助: 通貨（どちらかの島の番号。省くと売る国・払う国の通貨）。契約は、両国が
+            # 入っている貿易圏の決済通貨も選べる（FX-112。設定 trade.contract_bloc_currency が入のとき）
+            currency: {type: integer, minimum: 1}
             turns: {type: integer, minimum: 1, maximum: 600}  # 契約: 期間
             delivery: {enum: [market, warehouse]}  # 契約: 届いた物の行き先（買う国の分。省くと market）
             # 契約: 荷の船（propose_contract と同じ）

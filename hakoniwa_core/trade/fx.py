@@ -151,6 +151,9 @@ class Book:
     # 返す）
     borrow_room: int = 0
     borrow: Callable[[int], int] | None = None
+    # 板を作った時点の中央銀行の持ち高のうち、国営の商社の預かりの分（FX-83。この通貨の額。
+    # export_plan.deposits_held）。中央銀行は売らない
+    deposits: int = 0
     peg_band: int = 100  # 固定相場の幅（1万分の1。fx.peg_band）
     intervening: bool = False  # 中央銀行が介入している（受け身の注文を出さない）
     reserves_sold: int = 0  # 約定で中央銀行が売った外貨。融通に回せる外貨から引く。
@@ -284,7 +287,7 @@ def clear(
         _, buyer, buyer_payer = book.buys[b]
         _, seller, _ = book.sells[s]
         if seller == ledger.CB:  # 借りられなかった分は売らない（ふつうは起きない）
-            qty = min(qty, fxmoney.holding(island, ledger.CB, currency))
+            qty = min(qty, _own_reserves(island, currency, book))
         own = qty * price // BASIS
         if own <= 0 or buyer == seller:
             continue
@@ -340,9 +343,15 @@ def _borrow_for_sells(
     sold = sum(
         qty for _, s, qty in matches if book.sells[s][1] == ledger.CB and qty * price // BASIS > 0
     )
-    short = sold - fxmoney.holding(island, ledger.CB, currency)
+    short = sold - _own_reserves(island, currency, book)
     if short > 0:
         book.borrow(short)
+
+
+def _own_reserves(island: IslandState, currency: int, book: Book) -> int:
+    """中央銀行が売ってよい通貨 currency の量: 持ち高から、国営の商社の預かりの分（FX-83）を引いた
+    残り。板を作った後に融通で借りた分は売ってよい。"""
+    return max(0, fxmoney.holding(island, ledger.CB, currency) - book.deposits)
 
 
 def currency_key(currency: int) -> str:
@@ -383,7 +392,7 @@ def intervention_orders(
     key = currency_key(currency)
     low, high = auction.band(reference, width)
     payer = Payer(ledger.CB)
-    have = fxmoney.holding(island, ledger.CB, currency)
+    have = _own_reserves(island, currency, book)
     pegged = policy.fx_peg.get(key)
     if pegged:
         spread = book.peg_band
@@ -419,7 +428,7 @@ def _check_peg(
 ) -> None:
     """固定相場の確かめ: 持っている外貨を全部売っても、上の端より高い買いが残ったか、レートが上の端
     を超えた（準備が尽きた）なら、固定を外して変動相場に戻し、ログで知らせる。"""
-    have = fxmoney.holding(island, ledger.CB, currency)
+    have = _own_reserves(island, currency, book)
     # 決済で自国通貨の最小単位に届かない端数は、相場の防衛に使えない。
     if not peg.defends or to_own(island, currency, have) > 0:
         return
@@ -452,7 +461,7 @@ def dealer_orders(
         return
     low, high = auction.band(reference, width)
     payer = Payer(ledger.CB)
-    have = fxmoney.holding(island, ledger.CB, currency) + book.borrow_room  # 借りて売れる分も
+    have = _own_reserves(island, currency, book) + book.borrow_room  # 借りて売れる分も
     # 上限まで買える量（reserve_room の None は上限なし。作って払うお金の限りだけが効く）
     room = _printable(UNLIMITED if book.reserve_room is None else book.reserve_room, high)
     for j in range(1, TIERS + 1):

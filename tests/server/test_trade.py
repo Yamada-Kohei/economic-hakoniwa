@@ -437,6 +437,30 @@ def test_fx_api_for_owner_and_others(client, world):
 # --- 画面 ---------------------------------------------------------------------------------
 
 
+def test_fx_page_shows_the_traders_deposit_in_the_reserves(client, world):
+    """中央銀行の外貨のうち、計画経済の国営の商社の預かり（FX-83。中央銀行は使わない）を分けて出す。
+    手元にない分（貸し出し中）は入れない。預かりがなければ、今までどおり。"""
+    own, second, _ = _trading_world(client)
+    page, note = f"/islands/{own.id}/fx/", "うち国営の商社の預かり"
+
+    def held(deposit):
+        ext = m.Island.objects.get(pk=own.pk).ext
+        ext["trade"]["fx"] = {"cb": {str(second.id): [3000, 2900]}}
+        claims = {"fac:1": {str(second.id): deposit}} if deposit else {}
+        ext.setdefault("plan", {})["export"] = {"deposit": claims}
+        m.Island.objects.filter(pk=own.pk).update(ext=ext)
+        [cb] = client.get(f"/api/islands/{own.id}/fx").json()["holdings"]
+        [row] = cb["currencies"]
+        assert row["amount"] == 3000
+        return row.get("deposits"), client.get(page).content.decode()
+
+    kept, html = held(1200)
+    assert kept == 1200 and f"{note} 1,200" in html and "預かりは商社の物なので" in html
+    assert held(5000)[0] == 3000
+    kept, html = held(0)
+    assert kept is None and note not in html and "預かりは商社の物なので" not in html
+
+
 # 貿易の入口のタブ（W-247）と、持ち主に出す命令の欄
 TRADE_TAB_ORDERS = {
     "trade": ("propose_contract",),

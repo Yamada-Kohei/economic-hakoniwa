@@ -7,6 +7,8 @@ ok を返し、国の穀物の備蓄が入れ替え・放出で同じ物を売�
 変えるなどで動くようになることがある）ので、断らずに注意の文だけを返す。
 補助金の年の予算が 0 のときの補助の命令も同じ（予算の命令を後で入れれば払われる。UI-115、
 server/web/subsidy_budget.py）。
+契約の通貨に貿易圏の決済通貨も選べるとき（FX-112）の、今は選べない通貨も同じ（命令が見るのは
+次のターンの貿易か外交の段の初めの様子なので、それまでに条約で圏に入れば通る）。
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from django.utils.translation import gettext
 from hakoniwa_core.trade import lighters, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
-from server.web import carriage, subsidy_budget, trade
+from server.web import carriage, display, subsidy_budget, trade
 
 # 契約の命令と、こちらが買い手か（None は契約を見ないと分からない）
 CONTRACT_KINDS = {"propose_contract": None, "open_tender": True, "bid_tender": False}
@@ -32,13 +34,65 @@ def notes(
     読んだ島の状態。queued は命令の列の（種類, 中身）で、列を丸ごと置き換える送りが渡す（None なら
     待っている命令の列を読む。補助金の予算を同じ列で決めたかを見るため）。"""
     if kind in CONTRACT_KINDS or kind == "accept_contract":
-        return _contract_notes(island, state, kind, payload)
+        return _currency_notes(island, kind, payload) + _contract_notes(
+            island, state, kind, payload
+        )
+    if kind in ("propose_treaty", "sign_treaty"):
+        return _currency_notes(island, kind, payload)
     if kind == "set_warehouse_standing" and payload.get("kind") == "buy":
         return _standing_buy_notes(state, payload.get("good"))
     if kind in ("set_subsidy", "set_export_subsidy", "set_budget"):
         # 補助金の予算が 0 なら補助は払われない（建国のときは 0。UI-115）
         return subsidy_budget.order_notes(island, kind, payload, queued)
     return []
+
+
+def _agreed_currencies(island, kind: str, payload: dict[str, Any]) -> list[tuple[Any, int, Any]]:
+    """命令が申し込むか受ける契約（条約の契約の条項も）の、（通貨, 国, 相手の国）。"""
+    own, partner, ext = island.id, payload.get("partner"), island.world.ext or {}
+    if kind == "propose_contract":
+        return [(payload.get("currency", own), own, partner)]
+    if kind == "propose_treaty":
+        clauses = [c for c in payload.get("clauses") or [] if c.get("type") == "contract"]
+        return [(c.get("currency", c.get("seller")), own, partner) for c in clauses]
+    if kind == "accept_contract":
+        return [
+            (c["currency"], c["seller"], c["buyer"])
+            for c in ext.get("trade", {}).get("contracts", [])
+            if c["id"] == payload.get("contract")
+            and c["state"] == "proposed"
+            and own in (c["seller"], c["buyer"])
+        ]
+    if kind == "sign_treaty":
+        return [
+            (c["currency"], *t["parties"])
+            for t in ext.get("diplomacy", {}).get("treaties", [])
+            if t["id"] == payload.get("treaty") and t["state"] == "proposed" and own in t["parties"]
+            for c in t["clauses"]
+            if c["type"] == "contract"
+        ]
+    return []
+
+
+def _currency_notes(island, kind: str, payload: dict[str, Any]) -> list[str]:
+    """契約の通貨が、今の貿易圏の様子では選べないとき（FX-112）の注意（条約の契約の条項がいくつか
+    あれば、選べない通貨を全部）。貿易圏の決済通貨を選べる切り替えが切なら出さない。"""
+    if not get_game().config.get("trade.contract_bloc_currency"):
+        return []
+    refused = {  # 通貨の番号（並びは条項の順、重なりなし）
+        currency: None
+        for currency, a, b in _agreed_currencies(island, kind, payload)
+        if isinstance(currency, int) and not trade.currency_allowed(island.world, currency, a, b)
+    }
+    if not refused:
+        return []
+    return [
+        gettext(
+            "契約の通貨（{currency}）は、今の貿易圏の様子では選べないので、このままでは命令は"
+            "断られます。選べるのは、どちらかの国の通貨か、両方の国が入っている貿易圏の"
+            "決済通貨です。"
+        ).format(currency=gettext("・").join(display.currency_name(c) for c in refused))
+    ]
 
 
 def _own_ships(state, config) -> int:
