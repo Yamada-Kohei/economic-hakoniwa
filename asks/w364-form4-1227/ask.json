@@ -1,0 +1,689 @@
+{
+ "name": "w364-form4-1227",
+ "commit": "2109ecfa373d758ae27d1fa9471e5168e375cfff",
+ "pool": "any",
+ "files": [
+  "w364_why4.py",
+  "w364_dig.py",
+  "stockwhy.py",
+  "planwatch.py"
+ ],
+ "patches": [
+  "form4.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w364f4-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-plan-s1"
+   ],
+   "summary": [
+    "w364f4-off-plan-s1.json",
+    "w364f4-off-plan-s1.dig.json",
+    "w364f4-off-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-plan-s1",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-plan-s1"
+   ],
+   "summary": [
+    "w364f4-ro-plan-s1.json",
+    "w364f4-ro-plan-s1.dig.json",
+    "w364f4-ro-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-plan-s1",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-plan-s1"
+   ],
+   "summary": [
+    "w364f4-xr-plan-s1.json",
+    "w364f4-xr-plan-s1.dig.json",
+    "w364f4-xr-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-plan-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-plan-s1"
+   ],
+   "summary": [
+    "w364f4-pw-plan-s1.json",
+    "w364f4-pw-plan-s1.dig.json",
+    "w364f4-pw-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-plan-s2"
+   ],
+   "summary": [
+    "w364f4-off-plan-s2.json",
+    "w364f4-off-plan-s2.dig.json",
+    "w364f4-off-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-plan-s2",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-plan-s2"
+   ],
+   "summary": [
+    "w364f4-ro-plan-s2.json",
+    "w364f4-ro-plan-s2.dig.json",
+    "w364f4-ro-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-plan-s2",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-plan-s2"
+   ],
+   "summary": [
+    "w364f4-xr-plan-s2.json",
+    "w364f4-xr-plan-s2.dig.json",
+    "w364f4-xr-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-plan-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-plan-s2"
+   ],
+   "summary": [
+    "w364f4-pw-plan-s2.json",
+    "w364f4-pw-plan-s2.dig.json",
+    "w364f4-pw-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-plan-s3"
+   ],
+   "summary": [
+    "w364f4-off-plan-s3.json",
+    "w364f4-off-plan-s3.dig.json",
+    "w364f4-off-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-plan-s3",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-plan-s3"
+   ],
+   "summary": [
+    "w364f4-ro-plan-s3.json",
+    "w364f4-ro-plan-s3.dig.json",
+    "w364f4-ro-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-plan-s3",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-plan-s3"
+   ],
+   "summary": [
+    "w364f4-xr-plan-s3.json",
+    "w364f4-xr-plan-s3.dig.json",
+    "w364f4-xr-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-plan-s3",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-plan-s3"
+   ],
+   "summary": [
+    "w364f4-pw-plan-s3.json",
+    "w364f4-pw-plan-s3.dig.json",
+    "w364f4-pw-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-plan-s4"
+   ],
+   "summary": [
+    "w364f4-off-plan-s4.json",
+    "w364f4-off-plan-s4.dig.json",
+    "w364f4-off-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-plan-s4",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-plan-s4"
+   ],
+   "summary": [
+    "w364f4-ro-plan-s4.json",
+    "w364f4-ro-plan-s4.dig.json",
+    "w364f4-ro-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-plan-s4",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-plan-s4"
+   ],
+   "summary": [
+    "w364f4-xr-plan-s4.json",
+    "w364f4-xr-plan-s4.dig.json",
+    "w364f4-xr-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-plan-s4",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-plan-s4"
+   ],
+   "summary": [
+    "w364f4-pw-plan-s4.json",
+    "w364f4-pw-plan-s4.dig.json",
+    "w364f4-pw-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-open-s1"
+   ],
+   "summary": [
+    "w364f4-off-open-s1.json",
+    "w364f4-off-open-s1.dig.json",
+    "w364f4-off-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-open-s1",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-open-s1"
+   ],
+   "summary": [
+    "w364f4-ro-open-s1.json",
+    "w364f4-ro-open-s1.dig.json",
+    "w364f4-ro-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-open-s1",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-open-s1"
+   ],
+   "summary": [
+    "w364f4-xr-open-s1.json",
+    "w364f4-xr-open-s1.dig.json",
+    "w364f4-xr-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-open-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-open-s1"
+   ],
+   "summary": [
+    "w364f4-pw-open-s1.json",
+    "w364f4-pw-open-s1.dig.json",
+    "w364f4-pw-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-off-open-s2"
+   ],
+   "summary": [
+    "w364f4-off-open-s2.json",
+    "w364f4-off-open-s2.dig.json",
+    "w364f4-off-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-open-s2",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-ro-open-s2"
+   ],
+   "summary": [
+    "w364f4-ro-open-s2.json",
+    "w364f4-ro-open-s2.dig.json",
+    "w364f4-ro-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-open-s2",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-xr-open-s2"
+   ],
+   "summary": [
+    "w364f4-xr-open-s2.json",
+    "w364f4-xr-open-s2.dig.json",
+    "w364f4-xr-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-open-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w364f4-pw-open-s2"
+   ],
+   "summary": [
+    "w364f4-pw-open-s2.json",
+    "w364f4-pw-open-s2.dig.json",
+    "w364f4-pw-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-off-independent-s1"
+   ],
+   "summary": [
+    "w364f4-off-independent-s1.json",
+    "w364f4-off-independent-s1.dig.json",
+    "w364f4-off-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-independent-s1",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-ro-independent-s1"
+   ],
+   "summary": [
+    "w364f4-ro-independent-s1.json",
+    "w364f4-ro-independent-s1.dig.json",
+    "w364f4-ro-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-independent-s1",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-xr-independent-s1"
+   ],
+   "summary": [
+    "w364f4-xr-independent-s1.json",
+    "w364f4-xr-independent-s1.dig.json",
+    "w364f4-xr-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-independent-s1",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-pw-independent-s1"
+   ],
+   "summary": [
+    "w364f4-pw-independent-s1.json",
+    "w364f4-pw-independent-s1.dig.json",
+    "w364f4-pw-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-off-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-off-independent-s2"
+   ],
+   "summary": [
+    "w364f4-off-independent-s2.json",
+    "w364f4-off-independent-s2.dig.json",
+    "w364f4-off-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-ro-independent-s2",
+   "args": [
+    "--arm",
+    "ro",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-ro-independent-s2"
+   ],
+   "summary": [
+    "w364f4-ro-independent-s2.json",
+    "w364f4-ro-independent-s2.dig.json",
+    "w364f4-ro-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-xr-independent-s2",
+   "args": [
+    "--arm",
+    "xr",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-xr-independent-s2"
+   ],
+   "summary": [
+    "w364f4-xr-independent-s2.json",
+    "w364f4-xr-independent-s2.dig.json",
+    "w364f4-xr-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364f4-pw-independent-s2",
+   "args": [
+    "--arm",
+    "pw",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w364f4-pw-independent-s2"
+   ],
+   "summary": [
+    "w364f4-pw-independent-s2.json",
+    "w364f4-pw-independent-s2.dig.json",
+    "w364f4-pw-independent-s2.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
