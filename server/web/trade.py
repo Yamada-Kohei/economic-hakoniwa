@@ -1515,13 +1515,13 @@ def rate_names(island: m.Island) -> list[str]:
     return sorted(found, key=lambda n: int(n.removeprefix("fx.")))
 
 
-# 為替の画面で一度にグラフに出せる通貨の数（UI-126）。線の色は 10 色。統計の系列の API が 1 回に
+# 為替の画面で一度にグラフに出せる通貨の数（UI-130）。線の色は 10 色。統計の系列の API が 1 回に
 # 読む名前の数（reports.MAX_NAMES）に、通貨ごとの 4 つのグラフと国全体のグラフが収まる数でもある
 CHART_CURRENCIES = 10
 
 
 def chart_currencies(island: m.Island, data: dict[str, Any]) -> list[dict[str, Any]]:
-    """為替の画面の「推移」で、グラフに出す通貨を選ぶ欄の並び（UI-126）: レートの記録が残っている
+    """為替の画面の「推移」で、グラフに出す通貨を選ぶ欄の並び（UI-130）: レートの記録が残っている
     通貨。使っている通貨 used（貿易圏の決済通貨と契約の通貨）を前に置き、初めから出しておく shown
     （CHART_CURRENCIES まで）。data は fx_data の中身。"""
     rows = {row["currency"]: row for row in (*data["cross"], *data["rates"])}

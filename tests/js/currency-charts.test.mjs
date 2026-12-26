@@ -1,5 +1,5 @@
 // node --test tests/js/currency-charts.test.mjs
-// 為替の画面の「推移」で、グラフに出す通貨を選ぶ欄（UI-126）。
+// 為替の画面の「推移」で、グラフに出す通貨を選ぶ欄（UI-130）。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COLORS, seriesColors } from "../../server/static/js/chart/line.js";

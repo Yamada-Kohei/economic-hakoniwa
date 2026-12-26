@@ -506,7 +506,7 @@ def test_trade_pages_for_owner_and_others(client, world, page):
 
 
 def test_fx_page_starts_with_the_currencies_in_use(client, world):
-    """UI-126（掲示板 t/25 #195）: 為替の画面は、使っている通貨（貿易圏の決済通貨と契約の通貨）の
+    """UI-130（掲示板 t/25 #195）: 為替の画面は、使っている通貨（貿易圏の決済通貨と契約の通貨）の
     レートとグラフだけを初めに出し、ほかの通貨はたたんでおく。"""
     own, second, third = _trading_world(client)
     turn = own.world.turn
@@ -535,7 +535,7 @@ def test_fx_page_starts_with_the_currencies_in_use(client, world):
 
 
 def test_fx_charts_fit_in_one_read_of_the_series(client, world):
-    """UI-126: 為替の画面のグラフが頼む統計の名前は、選べる通貨をいっぱいに選んでも、系列の API が
+    """UI-130: 為替の画面のグラフが頼む統計の名前は、選べる通貨をいっぱいに選んでも、系列の API が
     1 回に読む数に収まる（前は国が 26 を超えると、後ろのグラフが黙って空になった）。"""
     own, second, _ = _trading_world(client)
     html = client.get(f"/islands/{own.id}/fx/").content.decode()

@@ -441,7 +441,7 @@ def fx_page(request, island_id: int):
     currencies = trade.chart_currencies(island, data)
     context.update(
         fx=data,
-        # 使っている通貨を先に出し、ほかはたたんでおく（全部の国の通貨が並んで長くなるため。UI-126）
+        # 使っている通貨を先に出し、ほかはたたんでおく（全部の国の通貨が並んで長くなるため。UI-130）
         rates_used=[r for r in data["rates"] if r["uses"]],
         rates_idle=[r for r in data["rates"] if not r["uses"]],
         # 中央銀行に、計画経済の国営の商社の預かり（FX-83）がある
