@@ -24,7 +24,7 @@ from typing import Any
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.diplomacy import clauses as cl
 from hakoniwa_core.state import LogEntry, WorldState
-from hakoniwa_core.trade import contracts
+from hakoniwa_core.trade import contracts, ships
 from hakoniwa_core.trade import tenders as tender_rules
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE
 
@@ -32,12 +32,6 @@ from hakoniwa_core.units import BASIS, QUANTITY_SCALE
 ACCEPTS = {cl.FREE_MOVEMENT: ("open",), cl.REFUGEES: ("open", "refugees")}
 OPEN_TO = {cl.FREE_MOVEMENT: "open", cl.REFUGEES: "refugees"}
 DELIVERIES = ("market", "warehouse")
-# 契約の不足のうち、違反にするもの（輸送や港や禁輸は約束した国のせいとは言えない）
-# 契約の不足のわけと、わけのある側は、入札の契約の罰金（FX-72）と同じ表から、条約の条項が違反に
-# する物と代金だけを取る（船・港・禁輸と、外貨が買えなかった（為替の市場の厚み）のは、約束した国の
-# せいにしない。PL-47）
-SHORT_BY_SELLER = tuple(k for k in tender_rules.SHORT_BY_SELLER if k in tender_rules.TREATY_FAULTS)
-SHORT_BY_BUYER = tuple(k for k in tender_rules.SHORT_BY_BUYER if k in tender_rules.TREATY_FAULTS)
 
 
 def clean(
@@ -74,6 +68,13 @@ def clean(
         delivery = clause.get("delivery") or "market"
         if delivery not in DELIVERIES:
             return None, "reason_clause_contract"
+        carriage = clause.get("carriage") or contracts.BY_BUYER
+        if carriage not in contracts.CARRIAGES:
+            return None, "reason_clause_contract"
+        if carriage == contracts.BY_SELLER:  # 残すのは、売り手が運ぶ時だけ（SH-10）
+            if not ships.contract_carriage_on(config):
+                return None, "reason_carriage_off"
+            out["carriage"] = carriage
         out.update(
             seller=seller,
             buyer=other[seller],
@@ -324,6 +325,8 @@ def _watch_contract(
     clause: dict[str, Any],
     turn: int,
 ) -> None:
+    """契約の条項を見張る。違反にする不足は、わけのある国の物・代金・運賃だけ（TREATY_FAULTS。船・港・
+    禁輸と、外貨が買えなかった（為替の市場の厚み）のは、約束した国のせいにしない。PL-47）。"""
     c = contracts.find(world, clause["contract"]) if clause["contract"] is not None else None
     if c is not None and c.get("cancelled_by") is not None and not clause["cancel_flagged"]:
         clause["cancel_flagged"] = True
@@ -333,15 +336,11 @@ def _watch_contract(
         return
     # 契約の最後のターンの不足も見てから、済んだことにする
     why = c.get("short_why")
-    if (
-        c["short"] > 0
-        and c.get("short_turn") == turn - 1
-        and why in SHORT_BY_SELLER + SHORT_BY_BUYER
-    ):
+    if c["short"] > 0 and c.get("short_turn") == turn - 1 and why in tender_rules.TREATY_FAULTS:
         last = clause["last_violation"]
         if last is None or turn - last >= config.get("diplomacy.violation_repeat_turns"):
             clause["last_violation"] = turn
-            by = c["seller"] if why in SHORT_BY_SELLER else c["buyer"]
+            by = contracts.fault_of(c)
             _violate(world, config, treaty, by, cl.CONTRACT, f"contract_short_{why}", turn)
     if c["state"] == contracts.ENDED:
         clause["done"] = True

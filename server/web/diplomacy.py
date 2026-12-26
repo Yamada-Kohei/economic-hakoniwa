@@ -16,7 +16,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.diplomacy import clauses as cl
 from server.game import get_game
-from server.web import display
+from server.web import carriage, display
 from server.world import models as m
 
 KEY = "diplomacy"
@@ -123,6 +123,7 @@ TERM_KEYS = (
     "price",
     "turns",
     "delivery",
+    "carriage",  # 契約の荷の船を手配する側（SH-02。売る国の時だけ残る）
     "contract",
     "done",
     "rate",
@@ -259,6 +260,8 @@ def rules() -> dict[str, Any]:
     貿易圏の決済通貨も選べるか contract_bloc_currency（FX-112）。"""
     config = get_game().config
     out = {k: config.get(f"diplomacy.{k}") for k in RULES}
+    if carriage.on():  # 契約の条項で、船を手配する側を選べる世界（SH-06）
+        out["contract_carriage"] = True
     out["contract_bloc_currency"] = config.get("trade.contract_bloc_currency")
     return out
 

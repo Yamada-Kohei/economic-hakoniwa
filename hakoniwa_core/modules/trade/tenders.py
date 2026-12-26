@@ -174,15 +174,23 @@ class TenderRound:
         tenders.record_embargo(self.world, self.config, contract, self.turn)
 
     def record_short(
-        self, contract: dict[str, Any], want: int, limits: dict[str, int], blockade_by: int | None
+        self,
+        contract: dict[str, Any],
+        want: int,
+        limits: dict[str, int],
+        blockade_by: int | None,
+        by_seller: bool = False,
     ) -> None:
+        """by_seller は、売り手が船を手配する契約か（船と運賃の足りないのが売り手のわけになる。
+        SH-02）。"""
         tenders.record_short(
             self.world,
             self.config,
             contract,
-            tenders.split_short(want, limits),
+            tenders.split_short(want, limits, by_seller),
             self.turn,
             blockade_by=blockade_by,
+            by_seller=by_seller,
         )
 
     def pay_penalties(self) -> None:
@@ -271,6 +279,8 @@ def check_open_tender(island: IslandState, payload: dict[str, Any], defs: Defs) 
         raise OrderFailed("reason_invalid_payload")
     delivery = payload.get("delivery")
     if delivery is not None and delivery not in contracts.DELIVERIES:
+        raise OrderFailed("reason_invalid_payload")
+    if payload.get("carriage") not in (None, *contracts.CARRIAGES):
         raise OrderFailed("reason_invalid_payload")
 
 

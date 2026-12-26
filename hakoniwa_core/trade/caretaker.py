@@ -15,7 +15,8 @@ t/25 #149 のエンガラ共和国の案）。
 受けない、自国の通貨建ての契約だけ、同じ品・同じ向きの契約は 1 つまで（同じターンに重なれば
 単価のよい 1 つ）、売りと買いが重なれば国内の様子に合わない向きを断る、港のない国は船で運ぶ品
 を受けない、国内の食べ物が足りない間は食べ物を売らない、買いの払いは結んでいる買いの契約と
-合わせて政府の支出の 2 割まで。返事の係が見る統計（食べ物の充足・財政再建）は月の終わりに
+合わせて政府の支出の 2 割まで。売り手が船で運ぶ申し込み（SH-02）は、値段から運賃の目安を引いて
+見る（返事の係と同じ。SH-06）。返事の係が見る統計（食べ物の充足・財政再建）は月の終わりに
 作るので、貿易の段ではその月の島の市場の記録と、国の借金の記録で見る。
 
 測りの世界にはどちらの印もないので、ここは何もしない。一人用（Steam 版）は持ち主のいない島
@@ -92,7 +93,8 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
             else:
                 buys = []
         for side, offers in ((BUY, buys), (SELL, sells)):
-            for c in sorted(offers, key=lambda c: (_rank(world, island, c, side), c["id"])):
+            ranks = {c["id"]: _rank(world, defs, config, island, c, side) for c in offers}
+            for c in sorted(offers, key=lambda c: (ranks[c["id"]], c["id"])):
                 accept, reason = _decide(world, defs, config, island, c, side, turn)
                 _answer(world, island, c, turn, cancel_wait, accept, reason)
                 answered += 1
@@ -158,7 +160,7 @@ def _decide(
         return False, gettext("国内の食べ物が足りないため、食べ物は売れません")
     memory = {"grudges": _grudges(world, island.id, turn), "countered": {}}
     ctx = Context(world, defs, config, Calendar(turn), frozenset({island.id}), {island.id: memory})
-    terms = replies.terms_of(c, island.id)
+    terms = replies.terms_of(c, island.id, config)
     # 返事の係の予算の線は 1 つの契約ごとなので、留守の間は結んでいる買いの払いと合わせた残りを
     # 線にする（断るときに返す「量は予算に合わせて」も、この残りで決まる。ネオンの見直し #9497）
     budget = None
@@ -191,11 +193,21 @@ def _answer(
     contracts.add_note(world, c, island, turn, note)
 
 
-def _rank(world: WorldState, island: IslandState, c: dict[str, Any], side: str) -> int:
-    """申し込みの単価を自国の通貨にした値（小さいほどよい: 買いは安い順、売りは高い順）。"""
+def _rank(
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    island: IslandState,
+    c: dict[str, Any],
+    side: str,
+) -> int:
+    """申し込みの単価を自国の通貨にした値（小さいほどよい: 買いは安い順、売りは高い順）。売り手が
+    運ぶ申し込みは、運賃の目安を引いて比べる（SH-06）。"""
     from hakoniwa_core.npc import replies
 
     own = replies.own_price(c["price"], replies.rate_in_own(world, island, c["currency"]))
+    terms = replies.terms_of(c, island.id, config)
+    own -= replies.freight_in(world, defs, config, island, terms)
     return own if side == BUY else -own
 
 
@@ -305,7 +317,7 @@ def _grudges(world: WorldState, island_id: int, turn: int) -> dict[str, list[int
         if (
             short_turn is not None
             and turn - short_turn < replies.GRUDGE_TURNS
-            and replies.fault_of(c) == partner
+            and contracts.fault_of(c) == partner
         ):
             out.setdefault(str(partner), []).append(short_turn)
     return out

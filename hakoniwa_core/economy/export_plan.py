@@ -120,20 +120,30 @@ def essential(island: IslandState, good: str) -> bool:
 
 
 def reserve_of(
-    island: IslandState, config: GameConfig, entity: str, currency: int, turn: int | None = None
+    island: IslandState,
+    config: GameConfig,
+    entity: str,
+    currency: int,
+    turn: int | None = None,
+    aside: int = 0,
 ) -> int:
     """本人の B: 主体 entity の通貨 currency の持ち高のうち、外貨を使う順の reserve_rank 段から下の
     輸入に使わず残す額（蓄えの目標を、島の動いている国営の商社の持ち高の比で分けた分。持ち高まで）。
-    計画経済でない島と自国の通貨は 0。"""
+    計画経済でない島と自国の通貨は 0。aside は、政府の持ち高のうち、国の契約の荷に取り分けてあり、
+    商社の持ち高と見ない分（SH-04）。"""
     if currency == island.id or not traders.is_planned(island):
         return 0
     target = island.ext.get(planning.KEY, {}).get(KEY, {}).get("reserve", {}).get(str(currency), 0)
     if target <= 0:
         return 0
-    mine = fxmoney.holding(island, entity, currency)
+
+    def held(e: str) -> int:
+        return fxmoney.holding(island, e, currency) - (aside if e == ledger.GOV else 0)
+
+    mine = held(entity)
     if mine <= 0:
         return 0
-    total = sum(fxmoney.holding(island, e, currency) for e in _entities(island, config, turn))
+    total = sum(held(e) for e in _entities(island, config, turn))
     return min(mine, target * mine // max(1, total, mine))
 
 
