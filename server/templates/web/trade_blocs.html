@@ -7,43 +7,17 @@
 {% block trade_main %}
     <section class="panel" id="blocs">
       <h2>{% translate "加盟している貿易圏" %}</h2>
+      {% if mine %}
+      <p class="hint">{% translate "この下に" %}: <a href="#compare">{% translate "資源ごとに貿易圏の値段を比べる" %}</a>{% translate "・" %}<a href="#other-blocs">{% translate "ほかの貿易圏" %}</a></p>
+      {% endif %}
       {% for b in trade.blocs %}
-      <div class="bloc">
+      <div class="bloc" id="bloc-{{ b.id }}">
         <h3>{{ b.name }}</h3>
-        <table class="info">
-          <tr><th>{% translate "代表" %}</th><td>{{ b.rep_name }}{% if b.is_rep %} {% translate "（この国）" %}{% endif %}</td></tr>
-          <tr><th>{% translate "加盟国" %}</th><td>{% for x in b.members %}<a href="{% url 'island_trade' x.id %}">{{ x.name }}</a>{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>
-          <tr><th>{% translate "加盟" %}</th><td>{% if b.open %}{% translate "誰でも入れる" %}{% else %}{% translate "代表の承認が要る" %}{% endif %}</td></tr>
-          <tr><th>{% translate "決済通貨" %}</th><td>{{ b.currency_name }}{% if mine and b.currency != island.id %}<br><small>{% blocktranslate with c=b.currency_name r=b.rate|floatformat:4 %}今のレート: {{ c }} 1 = 自国通貨 {{ r }}{% endblocktranslate %}</small>{% endif %}</td></tr>
-          <tr><th>{% translate "圏内の関税" %}</th><td>{% if b.no_tariff %}{% translate "なし（圏の市場で買った荷に関税をかけない決まり）" %}{% else %}{% translate "加盟国が決める" %}{% endif %}</td></tr>
-          {% if b.fixed %}<tr><th>{% translate "圏内の固定価格" %}</th><td>{% for f in b.fixed %}{{ f.name }} {{ b.currency_symbol|currency_prefix }}{{ f.price|floatformat:"-1g" }}/{{ f.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endif %}
-          {% if b.leaving %}<tr><th></th><td class="warning-cell">{% translate "次のターンに抜けます（運ぶ途中の荷はそのまま届きます）。" %}</td></tr>{% endif %}
-        </table>
+        {% include "web/bloc_info.html" %}
 
         {% if mine %}
         {% if b.goods %}
-        <div class="table-scroll">
-          <table class="goods bloc-table">
-            <thead><tr>
-              <th>{% translate "資源" %}</th><th>{% translate "圏の値段（決済通貨）" %}</th><th>{% translate "前ターン比" %}</th>
-              <th>{% translate "自国通貨に直すと" %}</th><th>{% translate "島の値段" %}</th><th>{% translate "島との差" %}</th>
-              <th>{% translate "約定した量" %}</th><th>{% translate "買い注文" %}</th><th>{% translate "売り注文" %}</th><th>{% translate "単位" %}</th>
-            </tr></thead>
-            <tbody>
-              {% for g in b.goods %}
-              <tr>
-                <td><a href="{% url 'market_good' island.id g.good %}">{{ g.name }}</a></td>
-                <td>{{ b.currency_symbol|currency_prefix }}{{ g.price|floatformat:"-1g" }}</td>
-                <td>{% if g.change is not None %}{{ g.change|floatformat:1 }}%{% endif %}</td>
-                <td>{{ currency|currency_prefix }}{{ g.price_own|floatformat:"-1g" }}</td>
-                <td>{% if g.home_price %}{{ currency|currency_prefix }}{{ g.home_price|floatformat:"-1g" }}{% else %}-{% endif %}</td>
-                <td>{% if g.gap is not None %}{{ g.gap|floatformat:1 }}%{% endif %}</td>
-                <td class="num">{{ g.volume|qty }}</td><td class="num">{{ g.demand|qty }}</td><td class="num">{{ g.supply|qty }}</td><td>{{ g.unit }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+        {% include "web/bloc_goods.html" %}
         <p class="hint">{% translate "島との差は、圏の値段を今のレートで自国通貨に直したものが島の値段より何 % 高いかです。差が商社の取り分と運賃・港の使用料を超える財を、商社が自動で輸出（圏が高いとき）か輸入（島が高いとき）します。" %}</p>
         {% else %}
         <p class="muted">{% translate "圏の市場の値段はまだありません（次の更新で決まります）。" %}</p>
@@ -125,6 +99,55 @@
     </section>
 
     {% if mine %}
+    <section class="panel" id="compare">
+      <h2>{% translate "資源ごとに貿易圏の値段を比べる" %}</h2>
+      {% if trade.priced_goods %}
+      <form class="actions" method="get" action="#compare">
+        {% if trade.other_bloc %}<input type="hidden" name="bloc" value="{{ trade.other_bloc.id }}">{% endif %}
+        <label>{% translate "資源" %} <select name="good" required>
+          <option value="">{% translate "選んでください" %}</option>
+          {% for g in trade.export_cap_goods %}{% if g.good in trade.priced_goods %}<option value="{{ g.good }}"{% if g.good == trade.compare.good %} selected{% endif %}>{{ g.name }}</option>{% endif %}{% endfor %}
+        </select></label>
+        <button type="submit">{% translate "全部の貿易圏で比べる" %}</button>
+        <p class="hint">{% translate "加盟していない貿易圏の値段も並べます。どの貿易圏にも値段のない資源は、一覧に出ません。" %}</p>
+      </form>
+      {% else %}
+      <p class="muted">{% translate "圏の市場の値段はまだありません（次の更新で決まります）。" %}</p>
+      {% endif %}
+      {% if "good" in missing %}<p class="warning">{% translate "選んだ資源は、貿易圏の市場で売り買いされる物ではありません。" %}</p>{% endif %}
+      {% with c=trade.compare %}{% if c %}
+      <h3>{% blocktranslate with name=c.name unit=c.unit %}{{ name }}（1{{ unit }}の値段）{% endblocktranslate %}</h3>
+      <p>{% translate "この国の島の値段" %}: {% if c.home_price %}<strong>{{ currency|currency_prefix }}{{ c.home_price|floatformat:"-1g" }}</strong>{% else %}{% translate "まだありません" %}{% endif %}</p>
+      {% if c.rows %}
+      <div class="table-scroll">
+        <table class="goods market-table compare-table">
+          <thead><tr>
+            <th>{% translate "貿易圏" %}</th><th>{% translate "自国通貨に直すと" %}</th><th>{% translate "島との差" %}</th><th>{% translate "前ターン比" %}</th>
+            <th>{% translate "売り注文" %}</th><th>{% translate "買い注文" %}</th><th>{% translate "約定した量" %}</th><th>{% translate "圏の値段（決済通貨）" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for r in c.rows %}
+            <tr>
+              <td>{% if r.member %}<a href="#bloc-{{ r.id }}">{{ r.name }}</a> <small>{% translate "（加盟）" %}</small>{% else %}<a href="?bloc={{ r.id }}&amp;good={{ c.good }}#bloc-market">{{ r.name }}</a>{% endif %}</td>
+              <td>{% if r.price_own is not None %}{{ currency|currency_prefix }}{{ r.price_own|floatformat:"-1g" }}{% if r.estimate %}<br><small>{% translate "目安" %}</small>{% endif %}{% else %}-{% endif %}</td>
+              <td>{% if r.gap is not None %}{{ r.gap|floatformat:1 }}%{% else %}-{% endif %}</td>
+              <td>{% if r.change is not None %}{{ r.change|floatformat:1 }}%{% else %}-{% endif %}</td>
+              <td>{{ r.supply|qty }}</td><td>{{ r.demand|qty }}</td><td>{{ r.volume|qty }}</td>
+              <td>{{ r.currency_symbol|currency_prefix }}{{ r.price|floatformat:"-1g" }}<br><small>{{ r.currency_name }}{% if r.fixed %}{% translate "・" %}{% translate "固定価格" %}{% endif %}</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">{% translate "この資源の値段がある貿易圏はありません。" %}</p>
+      {% endif %}
+      {% if c.unpriced %}<p class="muted">{% translate "この資源の値段がない貿易圏" %}: {% for x in c.unpriced %}{{ x.name }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</p>{% endif %}
+      <p class="hint">{% blocktranslate with unit=c.unit %}自国通貨に直した値段の高い順です。量の単位は{{ unit }}（前のターン）です。運賃・港の使用料・関税と商社の取り分は、値段に入っていません。{% endblocktranslate %}</p>
+      {% include "web/bloc_reach.html" %}
+      {% endif %}{% endwith %}
+    </section>
+
     <section class="panel" id="other-blocs">
       <h2>{% translate "ほかの貿易圏" %}</h2>
       {% if trade.other_blocs %}
@@ -134,7 +157,7 @@
           <tbody>
             {% for b in trade.other_blocs %}
             <tr>
-              <td>{{ b.name }}</td><td>{{ b.rep_name }}</td><td>{{ b.members }}</td><td>{{ b.currency_name }}</td>
+              <td>{% if b.priced %}<a href="?bloc={{ b.id }}{% if trade.compare %}&amp;good={{ trade.compare.good }}{% endif %}#bloc-market">{{ b.name }}</a><br><small>{% blocktranslate with n=b.priced %}値段のある資源 {{ n }}{% endblocktranslate %}</small>{% else %}{{ b.name }}<br><small class="muted">{% translate "値段はまだない" %}</small>{% endif %}</td><td>{{ b.rep_name }}</td><td>{{ b.members }}</td><td>{{ b.currency_name }}</td>
               <td>{% if b.open %}{% translate "誰でも" %}{% else %}{% translate "承認制" %}{% endif %}</td>
               <td>{% if b.applied %}<span class="muted">{% translate "申し込み中" %}</span>{% else %}<form class="inline" data-order="join_bloc"><input type="hidden" name="bloc" value="{{ b.id }}"><button type="submit">{% if b.open %}{% translate "加盟する" %}{% else %}{% translate "申し込む" %}{% endif %}</button></form>{% endif %}</td>
             </tr>
@@ -142,9 +165,24 @@
           </tbody>
         </table>
       </div>
+      <p class="hint">{% translate "名前を押すと、その圏の資源ごとの値段と売り買いが、この下に出ます。" %}</p>
       {% else %}
       <p class="muted">{% translate "ほかの貿易圏はありません。" %}</p>
       {% endif %}
+      {% if "bloc" in missing %}<p class="warning">{% translate "選んだ貿易圏は、ほかの貿易圏の中にありません（なくなったか、この国が加盟しました）。" %}</p>{% endif %}
+      {% with b=trade.other_bloc %}{% if b %}
+      <div class="bloc" id="bloc-market">
+        <h3>{{ b.name }}</h3>
+        {% include "web/bloc_info.html" %}
+        {% if b.goods %}
+        {% include "web/bloc_goods.html" %}
+        <p class="hint">{% translate "島との差は、圏の値段を今のレートで自国通貨に直したものが島の値段より何 % 高いかです。運賃・港の使用料・関税と商社の取り分は入っていません。" %}</p>
+        {% include "web/bloc_reach.html" %}
+        {% else %}
+        <p class="muted">{% translate "圏の市場の値段はまだありません（次の更新で決まります）。" %}</p>
+        {% endif %}
+      </div>
+      {% endif %}{% endwith %}
       <form class="actions" data-order="create_bloc">
         <strong>{% translate "貿易圏を作る" %}</strong>
         <p class="hint">{% translate "作った国が代表になり、決済通貨は初めは自国の通貨です。2か国以上が入ると、商社が圏の市場で売り買いを始めます。" %}</p>

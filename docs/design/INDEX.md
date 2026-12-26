@@ -682,7 +682,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 126 個、うち仮の決まりの表にあるもの 0 個。
+決まり 127 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -811,6 +811,7 @@
 | UI-123 | 手引き「詳しい仕組み」（`/help/`）を、話題ごとのページ（`/help/topics/<名`… | 決定 | tests/server/test_help_start.py、tests/web/test_help_topics.py |
 | UI-124 | 打つ手を決めるのに要る数を、画面に出す（2026-12-27、公開の世界の Codex の国の手… | 決定 | tests/core/test_trade.py、tests/server/test_facility_page.py、tests/server/test_home_todo.py |
 | UI-125 | 施設の大きさを、どの画面でも同じ文で出す（受け口 W-366） | 決定 | tests/server/test_facility_size.py |
+| UI-126 | 島の入っていない貿易圏の値段と売り買いも、貿易の「貿易圏」のタブで見られるようにする（2026-… | 決定 | tests/server/test_bloc_prices.py |
 | UI-130 | 為替の画面は、その国が使っている通貨（貿易圏の決済通貨と契約の通貨）から見せる（名無しの人の要望… | 決定 | tests/server/test_trade.py |
 
 ## [12 確かめ方](12-checks.md)

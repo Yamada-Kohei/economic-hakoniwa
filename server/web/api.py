@@ -857,9 +857,20 @@ def stocks(request, island_id: int):
 @require_GET
 def trade(request, island_id: int):
     """島の貿易。だれにでも輸出・輸入・貿易収支・船の数と貿易圏の加盟を、持ち主には貿易圏の値段・
-    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。"""
+    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。?bloc=（島の入って
+    いない貿易圏の番号）を付けるとその圏の財ごとの値段 other_bloc も、?good=（財）を付けると全部の
+    貿易圏の値段の比べ compare も、持ち主に返す（UI-126）。"""
     island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
-    return _json(trade_views.trade_data(island, _mine(request, island), _currency(island)))
+    bloc, good = request.GET.get("bloc") or None, request.GET.get("good") or None
+    data = trade_views.trade_data(
+        island, _mine(request, island), _currency(island), bloc=bloc, good=good
+    )
+    if bloc is not None and data.get("other_bloc", 0) is None:
+        text = gettext("島の入っていない貿易圏の番号ではありません（番号は other_blocs の id）")
+        return _json({"error": text}, status=404)
+    if good is not None and data.get("compare", 0) is None:
+        return _json({"error": gettext("商社が貿易圏で売り買いする財ではありません")}, status=404)
+    return _json(data)
 
 
 @require_GET

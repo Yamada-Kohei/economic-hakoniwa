@@ -301,7 +301,11 @@ REPORTS = {
         "まだ海の上の量 at_sea と"
         "着く見込みのターン arrive_first〜arrive_last）・契約を申し込める相手 partners"
         "（currencies は、その国との契約の通貨に選べる貿易圏の決済通貨。番号を propose_contract の "
-        "currency に書く。出ていなければ選べない）・商社・船団（貸した船の運賃の収入 "
+        "currency に書く。出ていなければ選べない）・"
+        "入っていない貿易圏 other_blocs（引数 good で 1 つの財の値段を全部の圏で比べた compare、"
+        "引数 bloc でその圏の財ごとの値段 other_bloc も。どれも持ち主だけで、自国の通貨に直した "
+        "price_own と、島の値段より何 % 高いか gap が付く。estimate が真なら、まだ使っていない"
+        "通貨を賃金の比で直した目安）・商社・船団（貸した船の運賃の収入 "
         "charter_income・借りた船に払った運賃 charter_paid）・運ぶ途中の荷（ほかの国から"
         "借りた船なら carrier_name、ほかの国に貸した船で運ぶ荷は direction=lent）・産業政策・"
         "海外の商人 merchant・船の貸し出し lend_ships（命令 set_ship_lending）"
@@ -414,6 +418,9 @@ def _report(request, args):
         data = call_ok(request, "GET", f"/api/islands/{island}/market/{args['good']}")
     elif page == "economy":
         data = call_ok(request, "GET", f"/api/islands/{island}/economy/overview")
+    elif page == "trade":  # 貿易圏の値段の比べとほかの圏の値段は、選んだときだけ（UI-126）
+        picked = {key: args.get(key) for key in ("good", "bloc")}
+        data = call_ok(request, "GET", f"/api/islands/{island}/trade", query=picked)
     else:
         data = call_ok(request, "GET", f"/api/islands/{island}/{page}")
     sections = args.get("sections")
@@ -1286,7 +1293,17 @@ TOOLS = [
             "page": {"type": "string", "enum": list(REPORTS)},
             "good": {
                 "type": "string",
-                "description": gettext_lazy("page=market のときの財（例 coal）"),
+                "description": gettext_lazy(
+                    "page=market のときの財（例 coal）。page=trade のときは、その財の値段と"
+                    "売り買いを全部の貿易圏で並べた compare も付く（値段のある財は priced_goods）"
+                ),
+            },
+            "bloc": {
+                "type": "integer",
+                "description": gettext_lazy(
+                    "page=trade のとき、島の入っていない貿易圏の番号（other_blocs の id）。その圏の"
+                    "財ごとの値段と売り買い other_bloc も付く"
+                ),
             },
             "sections": {
                 "type": "array",

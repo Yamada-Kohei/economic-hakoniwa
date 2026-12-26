@@ -18,6 +18,7 @@
   </dl>
   <p class="hint">{% blocktranslate with unit=item.unit %}量の単位は {{ unit }}（1 ターン）です。{% endblocktranslate %}{% if r.price_kind != "trade" %} {% translate "このターンは約定しなかったので、値段は約定の値段ではありません（気配・持ち越し・未観測の意味は市場の一覧の下にあります）。" %}{% endif %}</p>
   {% if r.note %}<p class="hint">{{ r.note }}</p>{% endif %}
+  {% if mine and item.tradable %}<p class="hint"><a class="go" href="{% url 'trade_blocs' island.id %}?good={{ item.good }}#compare">{% translate "貿易圏ごとの値段を比べる" %} →</a></p>{% endif %}
   {% else %}
   <p class="muted">{% translate "この島ではこの資源の市場の記録・生産・在庫がありません。" %}</p>
   {% endif %}
