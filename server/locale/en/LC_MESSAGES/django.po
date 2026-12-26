@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-26 16:36+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-26 17:04+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1998
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -7480,8 +7480,8 @@ msgid "列には、行政力の %(months)s か月分（少なくとも %(base)s 
 msgstr "The queue can hold orders lined up in advance up to %(months)s months' worth of your Administrative Power (at least %(base)s orders; %(most)s orders at Administrative Power %(power)s). As your Administrative Power rises, you can line up more. If it falls and the queue goes over the limit, the orders already lined up are not removed; you just cannot add new ones until the queue is below the limit."
 
 #: server/web/api.py:347
-msgid "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
-msgstr "It is built at the {name} stage from the start. On top of the works for a manual farm, it takes the construction period and materials (machinery and the like) of the works up to {name}."
+msgid "初めから{name}の段階で建ちます。手作業の{facility}の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
+msgstr "It is built at the {name} stage from the start. On top of the works for a manual {facility}, it takes the construction period and materials (machinery and the like) of the works up to {name}."
 
 #: server/templates/web/top.html:35
 msgid "初めての方へ（入門）"

@@ -336,8 +336,8 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
 
 
 def _graded_build(fid: str, rid: str) -> dict[str, Any]:
-    """段階の作り方（機械化・近代化）で新しく建てる農場の工期と資材（W-257）。手作業の農場の工事に、
-    その段階までの工事を足した分。"""
+    """段階の作り方（機械化・近代化）で新しく建てる農場・牧場・漁港・林業場の工期と資材（W-257・
+    W-208）。手作業の段階の工事に、その段階までの工事を足した分。"""
     d = get_game().defs
     turns, materials = fac.build_spec(d, fid, rid)
     grade = fac.build_grade(d, fid, rid)
@@ -345,9 +345,9 @@ def _graded_build(fid: str, rid: str) -> dict[str, Any]:
     return {
         "construction": {"turns": turns, "materials": _shown_amounts(materials)},
         "build_hint": gettext(
-            "初めから{name}の段階で建ちます。手作業の農場の工事に、{name}までの"
+            "初めから{name}の段階で建ちます。手作業の{facility}の工事に、{name}までの"
             "工事の工期と資材（機械など）を足した分がかかります。"
-        ).format(name=name),
+        ).format(name=name, facility=d.name("facilities", fid, display.defs_lang(d))),
     }
 
 
