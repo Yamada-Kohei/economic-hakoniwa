@@ -1,0 +1,976 @@
+{
+ "name": "returned-form2-1227",
+ "commit": "2109ecfa373d758ae27d1fa9471e5168e375cfff",
+ "pool": "any",
+ "files": [
+  "returned_probe.py",
+  "shared_probe.py",
+  "line_part.py"
+ ],
+ "patches": [
+  "returned.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rf2-off-full-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-plan-s1"
+   ],
+   "summary": [
+    "rf2-off-full-plan-s1.json",
+    "rf2-off-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-plan-s2"
+   ],
+   "summary": [
+    "rf2-off-full-plan-s2.json",
+    "rf2-off-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-plan-s3"
+   ],
+   "summary": [
+    "rf2-off-full-plan-s3.json",
+    "rf2-off-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-plan-s4"
+   ],
+   "summary": [
+    "rf2-off-full-plan-s4.json",
+    "rf2-off-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-none-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-none-s1"
+   ],
+   "summary": [
+    "rf2-off-full-none-s1.json",
+    "rf2-off-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-none-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-none-s2"
+   ],
+   "summary": [
+    "rf2-off-full-none-s2.json",
+    "rf2-off-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-independent-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-independent-s1"
+   ],
+   "summary": [
+    "rf2-off-full-independent-s1.json",
+    "rf2-off-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-independent-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-independent-s2"
+   ],
+   "summary": [
+    "rf2-off-full-independent-s2.json",
+    "rf2-off-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-small-s1"
+   ],
+   "summary": [
+    "rf2-off-full-small-s1.json",
+    "rf2-off-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-small-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-small-s2"
+   ],
+   "summary": [
+    "rf2-off-full-small-s2.json",
+    "rf2-off-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-small-s3"
+   ],
+   "summary": [
+    "rf2-off-full-small-s3.json",
+    "rf2-off-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-small-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-small-s4"
+   ],
+   "summary": [
+    "rf2-off-full-small-s4.json",
+    "rf2-off-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-open-s1"
+   ],
+   "summary": [
+    "rf2-off-full-open-s1.json",
+    "rf2-off-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-off-full-open-s2"
+   ],
+   "summary": [
+    "rf2-off-full-open-s2.json",
+    "rf2-off-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-war-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-war-s1"
+   ],
+   "summary": [
+    "rf2-off-full-war-s1.json",
+    "rf2-off-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-off-full-war-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-off-full-war-s2"
+   ],
+   "summary": [
+    "rf2-off-full-war-s2.json",
+    "rf2-off-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-plan-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-plan-s1"
+   ],
+   "summary": [
+    "rf2-both-full-plan-s1.json",
+    "rf2-both-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-plan-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-plan-s2"
+   ],
+   "summary": [
+    "rf2-both-full-plan-s2.json",
+    "rf2-both-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-plan-s3",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-plan-s3"
+   ],
+   "summary": [
+    "rf2-both-full-plan-s3.json",
+    "rf2-both-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-plan-s4",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-plan-s4"
+   ],
+   "summary": [
+    "rf2-both-full-plan-s4.json",
+    "rf2-both-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-none-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-none-s1"
+   ],
+   "summary": [
+    "rf2-both-full-none-s1.json",
+    "rf2-both-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-none-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-none-s2"
+   ],
+   "summary": [
+    "rf2-both-full-none-s2.json",
+    "rf2-both-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-independent-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-independent-s1"
+   ],
+   "summary": [
+    "rf2-both-full-independent-s1.json",
+    "rf2-both-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-independent-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-independent-s2"
+   ],
+   "summary": [
+    "rf2-both-full-independent-s2.json",
+    "rf2-both-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-small-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-small-s1"
+   ],
+   "summary": [
+    "rf2-both-full-small-s1.json",
+    "rf2-both-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-small-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-small-s2"
+   ],
+   "summary": [
+    "rf2-both-full-small-s2.json",
+    "rf2-both-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-small-s3",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-small-s3"
+   ],
+   "summary": [
+    "rf2-both-full-small-s3.json",
+    "rf2-both-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-small-s4",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-small-s4"
+   ],
+   "summary": [
+    "rf2-both-full-small-s4.json",
+    "rf2-both-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-open-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-open-s1"
+   ],
+   "summary": [
+    "rf2-both-full-open-s1.json",
+    "rf2-both-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-open-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-both-full-open-s2"
+   ],
+   "summary": [
+    "rf2-both-full-open-s2.json",
+    "rf2-both-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-war-s1",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-war-s1"
+   ],
+   "summary": [
+    "rf2-both-full-war-s1.json",
+    "rf2-both-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-both-full-war-s2",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-both-full-war-s2"
+   ],
+   "summary": [
+    "rf2-both-full-war-s2.json",
+    "rf2-both-full-war-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-plan-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-plan-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-plan-s1.json",
+    "rf2-unmet-full-plan-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-plan-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-plan-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-plan-s2.json",
+    "rf2-unmet-full-plan-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-plan-s3",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-plan-s3"
+   ],
+   "summary": [
+    "rf2-unmet-full-plan-s3.json",
+    "rf2-unmet-full-plan-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-plan-s4",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-plan-s4"
+   ],
+   "summary": [
+    "rf2-unmet-full-plan-s4.json",
+    "rf2-unmet-full-plan-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-none-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-none-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-none-s1.json",
+    "rf2-unmet-full-none-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-none-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-none-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-none-s2.json",
+    "rf2-unmet-full-none-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-independent-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-independent-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-independent-s1.json",
+    "rf2-unmet-full-independent-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-independent-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-independent-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-independent-s2.json",
+    "rf2-unmet-full-independent-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-small-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-small-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-small-s1.json",
+    "rf2-unmet-full-small-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-small-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-small-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-small-s2.json",
+    "rf2-unmet-full-small-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-small-s3",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-small-s3"
+   ],
+   "summary": [
+    "rf2-unmet-full-small-s3.json",
+    "rf2-unmet-full-small-s3.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-small-s4",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-small-s4"
+   ],
+   "summary": [
+    "rf2-unmet-full-small-s4.json",
+    "rf2-unmet-full-small-s4.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-open-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-open-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-open-s1.json",
+    "rf2-unmet-full-open-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-open-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rf2-unmet-full-open-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-open-s2.json",
+    "rf2-unmet-full-open-s2.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-war-s1",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-war-s1"
+   ],
+   "summary": [
+    "rf2-unmet-full-war-s1.json",
+    "rf2-unmet-full-war-s1.probe.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rf2-unmet-full-war-s2",
+   "args": [
+    "--arm",
+    "unmet",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rf2-unmet-full-war-s2"
+   ],
+   "summary": [
+    "rf2-unmet-full-war-s2.json",
+    "rf2-unmet-full-war-s2.probe.json"
+   ],
+   "large": []
+  }
+ ]
+}
