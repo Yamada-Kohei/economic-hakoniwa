@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-24 09:41+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-26 16:30+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1992
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -1769,7 +1769,7 @@ msgstr "It is {name}, {state}"
 msgid "{name}の{currency}"
 msgstr "{currency} of {name}"
 
-#: server/web/slowdown.py:251
+#: server/web/slowdown.py:253
 msgid "{name}の値段の上限 {cap} が1単位の費用 {floor} より低く、新しく作っても費用を取り戻せないので、売れる見込みを 0 にしています。"
 msgstr "The price cap {cap} for {name} is below the per-unit cost {floor}, and making more cannot recover the cost, so expected sales are set to 0."
 
@@ -1912,7 +1912,7 @@ msgstr "{side}: {partner} (via {route})"
 msgid "{status}: {text}"
 msgstr "{status}: {text}"
 
-#: server/web/slowdown.py:400
+#: server/web/slowdown.py:415
 msgid "{steps}ことができます。"
 msgstr "You can {steps}."
 
@@ -3118,7 +3118,7 @@ msgstr "In that case, construction takes %(turns)s turns longer for the land cle
 msgid "そのほか"
 msgstr "Other"
 
-#: server/web/slowdown.py:328
+#: server/web/slowdown.py:330
 msgid "そのほかに {rest}が売れ残りました"
 msgstr "In addition, {rest} remained unsold"
 
@@ -8962,7 +8962,7 @@ msgstr "A Trading Company's profit is counted when cargo is sold, as the differe
 msgid "商社の扱う量が直近12ターンの平均で上限の8割を超える状態が続くか、扱える量が足りずに取り逃した輸入の儲けが大きいときは、空いたオフィス街のマスがあり資産を持つ層が出資できれば、民営の商社がもう1つ開きます（計画経済の島を除く）。"
 msgstr "When trading companies' handled volume stays above 80% of the cap on a 12-turn average, or the missed import profit from insufficient handling capacity is large, if there is an empty office district tile and a class with assets that can invest, another private trading company opens (except on planned-economy islands)."
 
-#: server/web/slowdown.py:305
+#: server/web/slowdown.py:307
 msgid "商社の輸入"
 msgstr "Trading company imports"
 
@@ -10001,7 +10001,7 @@ msgstr "Own Nationals Abroad and Foreign Residents"
 msgid "在庫"
 msgstr "Stock"
 
-#: server/web/slowdown.py:343
+#: server/web/slowdown.py:345
 msgid "在庫 {held}が売れ行きの見込み（1 ターン {expected}）の約 {ratio} ターン分あり、目安の {turns} ターン分を超えた分を減らすまで少なく作ります。"
 msgstr "Stock {held} is about {ratio} turns’ worth of expected sales ({expected} per turn), so less is made until the excess over the guideline of {turns} turns is worked off."
 
@@ -10312,15 +10312,19 @@ msgstr "Amounts that could not be bought even though selling remained are not co
 msgid "売りに %(s)s 出ているのに、売りの値段が買い手の指値より高く、売れ残りました（値段が合うまで売りの値段が下がり、買い手の指値が上がります）"
 msgstr "%(s)s is on sale, but the selling price is higher than buyers' limit prices, so it stayed unsold (until prices meet, the selling price falls and buyers' limit prices rise)"
 
-#: server/web/slowdown.py:330
+#: server/web/slowdown.py:332
 msgid "売りに出した {offered}のうち {rest}が売れ残りました"
 msgstr "Of the {offered} put up for sale, {rest} remained unsold"
 
-#: server/web/slowdown.py:363
+#: server/web/slowdown.py:366
+msgid "売りに出した{name} {offered}のうち {rest}が残りましたが、取り分で止まった家計がもっと買いたかったので、売り切れと同じに見ます。市場には買えなかった買い手（{unmet}）が残っています。"
+msgstr "Of the {offered} of {name} put up for sale, {rest} was left over, but households held to their share wanted to buy more, so this counts as sold out. Buyers who could not buy ({unmet}) remain in the market."
+
+#: server/web/slowdown.py:372
 msgid "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が残っています。"
 msgstr "All {offered} of {name} put up for sale was sold, and buyers who could not buy ({unmet}) remain in the market."
 
-#: server/web/slowdown.py:259
+#: server/web/slowdown.py:261
 msgid "売りに出す{name}がなく、市場に買えなかった買い手もいないので、売れる見込みが立ちません"
 msgstr "There is no {name} to put up for sale, and no buyers in the market who failed to buy, so no sales are expected"
 
@@ -10522,7 +10526,7 @@ msgstr "It keeps producing while reducing output in line with sales. This is not
 msgid "売れ行きに合わせて減らしている"
 msgstr "Reducing in line with sales"
 
-#: server/web/slowdown.py:353
+#: server/web/slowdown.py:355
 msgid "売れ行きの見込みが 0 で、在庫 {held}が残っています。"
 msgstr "Expected sales are 0, and stock {held} remains."
 
@@ -11167,7 +11171,7 @@ msgstr "Number of Defending Soldiers"
 msgid "守る部隊がいない首都や町が攻められたときは、警察が代わりに守ります。反乱のときも同じです。"
 msgstr "When a capital or town with no defending unit is attacked, the police defend in their place. The same applies in a rebellion."
 
-#: server/web/slowdown.py:313
+#: server/web/slowdown.py:315
 msgid "安い輸入に先を越されました: 一番安い売りの相手は{who}で、{name}を {qty}（平均 {price}）売り、こちらの売りが後に回りました。"
 msgstr "Beaten by cheap imports: the cheapest seller was {who}, which sold {name} {qty} (average {price}), and this sale was pushed behind."
 
@@ -12195,7 +12199,7 @@ msgstr "Treaties that can be concluded with a party under declaration, at war, o
 msgid "布告（戦争は次のターンから）"
 msgstr "Declaration (war starts next turn)"
 
-#: server/web/slowdown.py:291
+#: server/web/slowdown.py:293
 msgid "希望価格が市場の値段 {price} より高く、{qty}が売れ残りました。"
 msgstr "The asking price was higher than the market price {price}, and {qty} remained unsold."
 
@@ -15813,7 +15817,7 @@ msgstr "Appears from the next turn's update."
 msgid "次のターンの目標"
 msgstr "Next turn's target"
 
-#: server/web/slowdown.py:369
+#: server/web/slowdown.py:384
 msgid "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは全力の {step}% まで）。"
 msgstr " Next turn, output rises from {rate}% to {target}% (the change per turn is at most {step}% of full capacity)."
 
@@ -21213,7 +21217,7 @@ msgstr "A bought-out facility goes into a state firm by industry. The firm's dep
 msgid "買い手と売り手の別（直近のターン）"
 msgstr "Buyers and Sellers (Most Recent Turn)"
 
-#: server/web/slowdown.py:275
+#: server/web/slowdown.py:277
 msgid "買い手の付け値が費用に届きません: {name}の市場の値段 {price} が1単位の費用 {floor} より安く、費用より安くは売らないので {qty}が売れ残りました。"
 msgstr "Buyers' bids do not reach the cost: the market price of {name}, {price}, is below the per-unit cost {floor}, and it is not sold below cost, so {qty} remained unsold."
 
@@ -24668,7 +24672,7 @@ msgstr "(outside the budget)"
 msgid "（人員の枠で人が足りない）"
 msgstr "(not enough people within the staffing quota)"
 
-#: server/web/slowdown.py:264
+#: server/web/slowdown.py:266
 msgid "（今の値段 {price} は1単位の費用 {floor} より安く、試しに作ることもしません）"
 msgstr "(The current price {price} is below the per-unit cost {floor}, so not even trial production is done)"
 
@@ -24712,7 +24716,7 @@ msgstr "(%(n)s under construction)"
 msgid "（工事中）"
 msgstr "(under construction)"
 
-#: server/web/slowdown.py:334
+#: server/web/slowdown.py:336
 msgid "（市場の買い注文 {demand}に、売り注文 {supply}）"
 msgstr "(Market buy orders {demand}, sell orders {supply})"
 

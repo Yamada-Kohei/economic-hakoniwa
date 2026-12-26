@@ -1284,6 +1284,28 @@ def held_back_buys_leftover(would: int | None, price: int, leftover: int, spare:
     return would is not None and would >= price and 0 < leftover <= spare
 
 
+# 施設の economy: 売れ残りが、取り分で止まった家計が買えた分だけ（held_back_buys_leftover）だった
+# ので、作る量と設備を増やす合図でも売り切れとみる財の並び（MK-60）。売れた量の記録（sales）と同じ
+# く、次のターンの生産の段で消す
+SOLD_OUT = "sold_out"
+
+
+def food_share_sold_out_on(config: GameConfig) -> bool:
+    """希望価格の見直しと同じく、操業目標と設備投資の合図でも、取り分で止まった家計が買えた分だけの
+    売れ残りを売り切れとみる切り替え（MK-60・W-393、market.food_share_sold_out）。古い設定では切。"""
+    return bool(config.get("market").get("food_share_sold_out", False))
+
+
+def sales_seen(f: Facility, good: str) -> tuple[int, int, int]:
+    """施設 f の財 good の、このターンの（売りに出した量, 売れたとみる量, 希望価格が約定価格より
+    高くて売れなかった量）。SOLD_OUT に載る財は、希望価格のせいでない売れ残りも売れたとみる（MK-60。
+    売れた量の記録 sales は変えない）。"""
+    offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
+    if good in f.economy.get(SOLD_OUT, ()):
+        sold = max(sold, offered - priced_out)
+    return offered, sold, priced_out
+
+
 # island.scratch: 市場の記録を残したときの、財ごとの (記録の需要, 記録の約定量, 本当の買えなかった量
 # ＝需要 − 国の倉庫の買い足しと燃料の備えの買いを除いた約定量)。market.unmet_without_stockpile
 UNMET = "unmet_demand"
@@ -1391,6 +1413,9 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
     作り始める（災害で漁港が止まったときなどに、止めていた農場がすぐ動き出すように）。
     売り切れて、値段が1単位あたりの変動費の (1 + market.expand_margin) 倍を超えていれば、
     見込みに全力の target_step 分を足して増産する（儲かる物は多く作られ、値段が費用に近づく）。
+    market.food_share_sold_out が入なら、売れ残りが、取り分で止まった家計が買えた分だけだった食料も
+    売り切れとみる（sales_seen。取り分の切り捨てで 1〜4 単位だけ残っても売り切れと見ず、買いたい量が
+    売りの何倍あっても、絞ったままの漁港が作る量を増やさなかった。MK-60・W-393）。
     希望価格が約定価格より高くて売れなかった分は、市場に買えなかった人がいれば売れたと見る（値上げ
     して売れなかったターンに減産すると、品不足なのに作る量が上下して、値段が上がり続けたため）。
     前のターンの売れ残りを持ち越せずに指値なしで出して売れた分も、値段が1単位あたりの変動費を
@@ -1434,7 +1459,7 @@ def operating_target(island: IslandState, f: Facility, ctx: StageContext) -> int
             short = records.get(stops.short_good(f.status))
             constrained = short is not None and short.supply > short.volume
     for good, full in sorted(outputs.items()):
-        offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
+        offered, sold, priced_out = sales_seen(f, good)
         unmet = unmet_demand(island, ctx.config, records.get(good))
         before = expected.get(good, fac.scale(full, target))
         if unmet_without_stockpile_on(ctx.config):
@@ -1605,7 +1630,8 @@ def record_missed(island: IslandState, f: Facility, ctx: StageContext) -> None:
     分けた分。売り切れていない施設（希望価格が高くて売れ残った・作る量を絞っている）や、設備の割合の
     firms.invest_use 倍より低く動いた施設は 0（売れ行きでなく値段か操業が足りないので、設備を
     増やしても売れない）。作りたい量（操業目標）は在庫を目安に戻す分と、売り切れたときの上積みを
-    含むので使わない。産出物が2つ以上なら、売り逃した割合の一番大きいもの。
+    含むので使わない。産出物が2つ以上なら、売り逃した割合の一番大きいもの。売り切れたかは、操業目標と
+    同じ見方で決める（sales_seen。MK-60）。
     """
     if f.owner != OWNER_PRIVATE or not is_self_supporting(f):
         return
@@ -1618,7 +1644,7 @@ def record_missed(island: IslandState, f: Facility, ctx: StageContext) -> None:
     for good, full in sorted(fac.outputs_of(ctx.defs, f).items()):
         if good == power or not full or not busy:
             continue
-        offered, sold, _ = f.economy.get("sales", {}).get(good, [0, 0, 0])
+        offered, sold, _ = sales_seen(f, good)
         record = records.get(good)
         if record is None or offered <= 0 or sold < offered or record.volume <= 0:
             continue
@@ -7240,6 +7266,7 @@ class Market(IslandStage):
         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
         unplaced = island.scratch.get("unplaced", {})  # 売りに出ている量を超えて注文しなかった量
         onsite = producer_services.good_of(ctx.config)
+        share_sold_out = food_share_sold_out_on(ctx.config)
         previous = (
             {
                 f.id: f.economy.pop(ASK_MARKDOWN)
@@ -7328,8 +7355,11 @@ class Market(IslandStage):
                 f.economy.setdefault("sales", {})[good] = entry
                 if good == onsite:
                     continue  # 定価は費用だけで決まり、売れ行きで見直さない（設計書 17 PS-06）
-                if absorb:  # MK-54（売れた量の記録は変えず、希望価格の見直しにだけ使う）
-                    done = max(done, offered - priced_out)
+                if absorb:  # MK-54（売れた量の記録は変えない）
+                    seen = max(done, offered - priced_out)
+                    if share_sold_out and seen > done:  # 作る量と設備を増やす合図にも（MK-60）
+                        f.economy.setdefault(SOLD_OUT, []).append(good)
+                    done = seen
                 asks = f.economy.setdefault("ask", {})
                 before = asks.get(good, result.price)
                 expected = f.economy.get("expected", {}).get(good, 0)

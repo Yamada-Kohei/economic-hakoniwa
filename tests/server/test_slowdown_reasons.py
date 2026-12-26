@@ -16,7 +16,7 @@ from django.test import Client
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.founding import found_island
-from hakoniwa_core.modules.market import COST_FLOOR
+from hakoniwa_core.modules.market import COST_FLOOR, SOLD_OUT
 from server.accounts import keys
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
@@ -132,6 +132,27 @@ def test_sold_out_with_unmet_buyers_says_it_is_raising(slowed):
     assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
     assert "全部売れ" in why["text"] and "26% から 46% へ増やします" in why["text"]
     assert "減らしています" not in why["text"]
+
+
+def test_a_leftover_held_back_households_wanted_is_not_called_unsold(slowed):
+    """MK-60: 取り分で止まった家計が買えた分だけの売れ残りは、計算の側と同じく売り切れと読む。
+    残った量はそのまま出し、「売れ残りました」と「減らしています」は出さない。"""
+    island, row, good, _, _ = slowed
+    Trade.objects.filter(island=island).delete()
+    MarketRecord.objects.filter(island=island).update(demand=30_000, volume=9_000)
+    row.economy.update(
+        target=460, sales={good: [OFFERED, OFFERED - 2_000, 0]}, expected={good: OFFERED}
+    )
+    row.economy[COST_FLOOR] = {good: 1}
+    row.economy[SOLD_OUT] = [good]
+    row.operating_rate = 260
+    row.save(update_fields=["economy", "operating_rate"])
+    row.stocks.all().delete()
+    why = slowdown.explain(slowdown.Facts(island), facility_from_row(row))
+    assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
+    assert f"{slowdown._qty(good, 2_000)}が残りました" in why["text"]
+    assert "26% から 46% へ増やします" in why["text"]
+    assert "売れ残りました" not in why["text"] and "減らしています" not in why["text"]
 
 
 def test_unmet_buyers_count_even_when_reserve_buys_hide_them(slowed):
