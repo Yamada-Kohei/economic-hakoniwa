@@ -191,40 +191,119 @@ def test_power_line_hints_point_to_the_infrastructure_works(client):
     assert "「インフラの工事」で種類の「送電線」を選んで引きます" in page
 
 
-def _classes_that_make_boxes() -> set[str]:
-    """付けた物を箱の形（block・flex・grid など）に変える組の名前（server/static/css から）。"""
-    boxes = {"block", "flow-root", "flex", "grid", "inline-block", "inline-flex", "inline-grid"}
+# 表を入れない親。この中だけの組は、表の欄に付いても効かない
+NO_TABLES = {".world-grid", ".capacity-bar"}
+
+
+def _box_classes(css: str) -> set[str]:
+    """css で、付けた物を欄（table-cell）でない形に変える組の名前。`a.go` のように欄でない要素だけの
+    組と、`.world-grid .cell` のように表を入れない親（NO_TABLES）の中だけの組は、表の欄に付いても
+    効かないので入れない。ほかの親は、表を入れるかもしれないので親を見ずに入れる。"""
+    keeps = {"table-cell", "none", "inherit", "unset", "revert", "revert-layer"}
     names: set[str] = set()
-    for path in sorted((SERVER / "static" / "css").rglob("*.css")):
-        css = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
-        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
-            shown = re.search(r"(?<![-\w])display\s*:\s*([\w-]+)", body)
-            if not shown or shown[1] not in boxes:
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        shown = re.search(r"(?<![-\w])display\s*:\s*([\w-]+)", body)
+        if not shown or shown[1] in keeps:
+            continue
+        for selector in re.sub(r":not\([^)]*\)", "", selectors).split(","):
+            *parents, last = re.split(r"[\s>+~]+", selector.strip())
+            element = re.match(r"[a-z][a-z0-9]*", last)
+            if element and element[0] not in ("td", "th"):
                 continue
-            for selector in re.sub(r":not\([^)]*\)", "", selectors).split(","):
-                last = re.split(r"[\s>+~]+", selector.strip())[-1]
+            if not NO_TABLES.intersection(parents):
                 names.update(re.findall(r"\.([\w-]+)", last))
     return names
 
 
+def _classes_that_make_boxes() -> set[str]:
+    """server/static/css の全部のファイルの _box_classes。"""
+    paths = (SERVER / "static" / "css").rglob("*.css")
+    return set().union(*(_box_classes(path.read_text(encoding="utf-8")) for path in paths))
+
+
+@pytest.mark.parametrize(
+    "css, expected",
+    [
+        (".warning { display: block; }", {"warning"}),
+        ("td.flag, .plain { display: inline-flex }", {"flag", "plain"}),
+        # 親に表の名前が無くても、その親が表を入れるかもしれない
+        (".chain-page .title { display: flex; }", {"title"}),
+        # 表を入れない親、欄でない要素、欄の形のまま、消した決まり
+        (".world-grid .cell { display: flex; }", set()),
+        ("a.go { display: inline-block; }", set()),
+        (".warning-cell { display: table-cell; }", set()),
+        ("/* .old { display: block; } */", set()),
+    ],
+)
+def test_the_cell_check_reads_the_styles_that_can_reach_a_cell(css, expected):
+    assert _box_classes(css) == expected
+
+
+# JavaScript の ${...}（中の {...} は 1 段まで）と、テンプレートの {{ ... }}
+EXPRESSION = r"\$\{(?:[^{}]|\{[^{}]*\})*\}|\{\{.*?\}\}"
+
+
+def _class_names(value: str) -> set[str]:
+    """class="…" に書いた組の名前。JS の ${...} とテンプレートの {{ ... }} の中は、引用符の中の文字
+    だけを見る（`${r.warning ? 'warning-cell' : ''}` の r.warning は組の名前ではない）。"""
+
+    def words(match: re.Match[str]) -> str:
+        return " ".join(re.findall(r"""["'`]([^"'`]*)["'`]""", match[0]))
+
+    return set(re.findall(r"[\w-]+", re.sub(EXPRESSION, words, value, flags=re.S)))
+
+
+def _cells_with(text: str, classes: set[str]) -> list[str]:
+    """text（テンプレートか JavaScript）で、表の欄（td・th）に classes のどれかを付けた所。"""
+    # {% if ... %} の条件は組の名前でなく、中の引用符で class="…" が切れるので、同じ長さの空白にする
+    text = re.sub(r"\{%.*?%\}", lambda m: re.sub(r"[^\n]", " ", m[0]), text, flags=re.S)
+    found = []
+    # ${...} と {{ ... }} の中に外と同じ引用符があっても、そこで切らない
+    for match in re.finditer(rf"""class=(["'])((?:{EXPRESSION}|(?!\1).)*)\1""", text, flags=re.S):
+        # 組を付けた札の名前。${...} の中に書いた組も、すぐ前の（閉じていない）札の物と見る
+        tags = re.findall(r"<(/?[a-z][a-z0-9]*)", text[max(0, match.start() - 600) : match.start()])
+        if tags and tags[-1] in ("td", "th"):
+            line = text.count("\n", 0, match.start()) + 1
+            found += [f"{line} {name}" for name in sorted(classes & _class_names(match[2]))]
+    return found
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ('<td class="warning">1</td>', ["1 warning"]),
+        ("""\n<td${r.short > 0 ? ' class="warning"' : ""}>""", ["2 warning"]),
+        ("""<td class="${r.short > 0 ? 'warning' : ''}">""", ["1 warning"]),
+        ("""<td class="num{% if k == "x" %} warning{% endif %}">""", ["1 warning"]),
+        ("""<td class="{{ flag|yesno:'warning,' }}">""", ["1 warning"]),
+        # ${...} と {{ ... }} の中に、外と同じ引用符や、もう 1 段の {...} がある形
+        ("""<td class="${r.short > 0 ? "warning" : ""}">""", ["1 warning"]),
+        ("""<td class="{{ flag|yesno:"warning," }}">""", ["1 warning"]),
+        ("""<td class="${r.short > 0 ? `warning ${r.kind}` : ""}">""", ["1 warning"]),
+        # 欄用の組と、組の名前でない変数の名前
+        ('<td class="{% if warning %}warning-cell{% endif %}">', []),
+        ("""<td class="${r.warning ? 'warning-cell' : ''}">""", []),
+        # 欄の中の別の札と、閉じた欄の後ろ
+        ('<td><small class="warning">1</small></td>', []),
+        ("""<td>1</td>`; const mark = ' class="warning"';""", []),
+    ],
+)
+def test_the_cell_check_reads_classes_as_written(text, expected):
+    assert _cells_with(text, {"warning"}) == expected
+
+
 def test_table_cells_keep_their_columns():
-    """表の欄（td・th）に、欄を箱の形に変える組を付けない。付いた欄が 2 つ続くと 1 つの欄に
+    """表の欄（td・th）に、欄の形を変える組を付けない。付いた欄が 2 つ続くと 1 つの欄に
     まとまって縦に並び、後ろの列が 1 つずつ左にずれる（品目のページの「買い手と売り手の別」の表で、
     「うち品物が足りなかった」の数が左の「買えなかった量」の欄に入っていた。掲示板 t/24 #55）。
     欄の注意の色は、段落用の `.warning` でなく `.warning-cell` を使う。"""
     boxes = _classes_that_make_boxes()
-    assert "warning" in boxes and "warning-cell" not in boxes
+    assert {"warning", "inline-form"} <= boxes
+    assert not boxes & {"warning-cell", "cell", "go", "facilities"}
     found = []
     for folder, pattern in (("templates", "*.html"), ("static/js", "*.js")):
         for path in sorted((SERVER / folder).rglob(pattern)):
             text = path.read_text(encoding="utf-8")
-            for match in re.finditer(r"""class=["']([^"']*)["']""", text):
-                # 組を付けた札の名前。${...} や {% if %} の中に書いた組も、すぐ前の札の物と見る
-                before = text[max(0, match.start() - 600) : match.start()]
-                tags = re.findall(r"<([a-z][a-z0-9]*)", before)
-                if not tags or tags[-1] not in ("td", "th"):
-                    continue
-                line = text.count("\n", 0, match.start()) + 1
-                bad = boxes.intersection(re.findall(r"[\w-]+", match[1]))
-                found += [f"{path.relative_to(SERVER)}:{line} {name}" for name in sorted(bad)]
+            found += [f"{path.relative_to(SERVER)}:{at}" for at in _cells_with(text, boxes)]
     assert not found
