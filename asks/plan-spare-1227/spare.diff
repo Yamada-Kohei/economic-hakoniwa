@@ -1,0 +1,111 @@
+diff --git a/game.yaml b/game.yaml
+index 780614c88..709a842ec 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -506,6 +506,10 @@ trade:
+   # だけで出す。どの加盟国にも買い手がなく、圏の市場にも買いの注文がない財には圏の値段をつけない（前の
+   # 値段も消す）。売り買いのない国の初値が平均に混じり、商社が買い手のいない圏へ輸出して売れ残っていた
+   bloc_average_buyers: true
++  # FX-114（W-363、既定は切）: 入なら、圏に買い手がいなくて値段のない財（上の FX-101）も、ほかの加盟国の島の市場に
++  # 余っていれば、標準の計画は「貿易で手に入る財」に数える。切だと、原油の余っている国が圏にあっても、使う国がまだ
++  # 1 つもなければ製油所の見込みが立たず、使う国がいつまでも現れない
++  plan_sees_spare: false
+   # FX-13（公開世界の掲示板 t/25 #161・#162、本人のカード 2026-12-21「持ち主なしでも引き継げる」）: 貿易圏の
+   # 代表が持ち主のいない国（印 unattended。留守を預かる政府の FX-100 と同じ印で、サーバーが島を読むときに
+   # 付ける）のときも、加盟国が命令 take_over_bloc で代表を引き継げる。切なら今までどおり休止中の代表だけ。
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index 07e6561ce..91875e1cd 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -1013,7 +1013,10 @@ def _count(island: IslandState, kind: str) -> int:
+ 
+ def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
+     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
+-    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
++    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。
++
++    圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば手に入ると見る（FX-114。
++    圏の様子の spare。trade.plan_sees_spare が入のときだけ書かれる）。"""
+     if not island.has_economy or not trade.started(island):
+         return frozenset()
+     goods = set(trade_traders.imported(island, config))
+@@ -1028,6 +1031,7 @@ def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
+             for good in view.get("supply", ())
+             if not capped or trade_traders.planned_import_available(view, good, width, margin)
+         )
++        goods.update(view.get("spare", ()))
+     return frozenset(goods)
+ 
+ 
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 462f73d44..8ce242b9d 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -58,7 +58,7 @@ from hakoniwa_core.economy import (
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.market.auction import Order
+ from hakoniwa_core.military import naval
+-from hakoniwa_core.modules.market import GROUP_TRADER
++from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_TRADER
+ from hakoniwa_core.modules.records import LedgerCheckFailed
+ from hakoniwa_core.modules.trade import tenders as tender_stage
+ from hakoniwa_core.orders import defer, fail_deferred, take_deferred
+@@ -341,6 +341,9 @@ class _Round:
+         self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
+         # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
+         self._buyers: dict[int, set[str]] = {}
++        # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
++        self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
++        self._leftovers: dict[int, set[str]] = {}  # 島 → 余っていた財（market_leftovers）
+ 
+     def run(self) -> None:
+         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
+@@ -3345,8 +3348,29 @@ class _Round:
+         embargoed = self._embargoed(bloc, island_id)
+         if embargoed:
+             view["embargoed"] = embargoed
++        if self.shows_spare:
++            spare = self._spare(bloc, island_id)
++            if spare:
++                view["spare"] = spare
+         return view
+ 
++    def _spare(self, bloc: dict[str, Any], island_id: int) -> list[str]:
++        """圏に買い手がいなくて値段のない財（FX-101）のうち、ほかの加盟国の島の市場に余っている財
++        （FX-114。標準の計画が、買い手が出れば貿易で手に入る物として見る）。禁輸で取引できない相手の
++        島の分は数えない。"""
++        goods = set()
++        for m in bloc["members"]:
++            if m == island_id or m not in self.world.islands:
++                continue
++            if m not in self._leftovers:
++                self._leftovers[m] = market_leftovers(self.world.islands[m])
++            goods |= {
++                good
++                for good in self._leftovers[m]
++                if good not in bloc["prices"] and not policy.blocked(self.world, island_id, m, good)
++            }
++        return sorted(goods.intersection(tradable_goods(self.defs)))
++
+     def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
+         """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが
+         なかった財の売りがあった圏の様子を、その財に絞って書く（次のターンの商社が読む）。圏の
+@@ -3508,6 +3532,18 @@ def market_buyers(island: IslandState) -> set[str]:
+     return users
+ 
+ 
++def market_leftovers(island: IslandState) -> set[str]:
++    """島の市場で、このターン島の売り手（鉱山・工場・国の倉庫など）に売れ残りのあった財（FX-114。
++    W-363）。商社の荷は、ほかの島から来て売れ残った物なので数えない。海外の商人の荷も数えない
++    （どの島にも同じ物が来ていて、輸出の元になる産地ではなく、決まったターンで去る）。"""
++    outside = (GROUP_TRADER, GROUP_MERCHANT)
++    return {
++        r.good
++        for r in island.markets
++        if any(offered > sold for g, (offered, sold) in r.sellers.items() if g not in outside)
++    }
++
++
+ def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:
+     """島に見せる契約（次のターンの市場の段で、売る国の政府が足りない分を買う。画面にも出す）。"""
+     selling = c["seller"] == island_id
