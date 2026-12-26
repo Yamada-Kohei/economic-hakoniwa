@@ -673,6 +673,27 @@ def supplied(f: Facility) -> Facility:
     return replace(f, economy=economy)
 
 
+def unfertilized(f: Facility) -> Facility:
+    """肥料が手元に 1 つもないとみた写し（肥料ありの畑がみな肥料なしの作り方で動く。FM-53）。肥料に
+    払える値段の見込みに使う（prices.input_limit。MK-62）。"""
+    return replace(f, economy={**f.economy, FERTILIZER_SHARE: 0})
+
+
+def runs_without(defs: Defs, kind: str, recipe: str, good: str) -> bool:
+    """作り方 recipe の施設が、原料 good が切れても止まらないか: 機械の畑の燃料（手作業に戻る。
+    FM-51）、肥料ありの畑の肥料（肥料なしの収量になる。FM-53）、手元になくても動く消耗品（FM-67）。"""
+    entry = defs.facilities[kind]["recipes"][recipe]
+    if good in entry.get("optional_inputs", ()):
+        return True
+    if good == FUEL:
+        return entry.get("grade", 0) > 0
+    return (
+        good == FERTILIZER
+        and grow_turns(defs, kind, recipe) > 0
+        and unfertilized_recipe(defs, kind, recipe) is not None
+    )
+
+
 def grow_turns(defs: Defs, kind: str, recipe: str) -> int:
     """作り方 recipe の作物が蒔いてから収穫まで育つターン数（育つ期間のない作り方は 0）。"""
     return int(defs.facilities[kind]["recipes"][recipe].get("grow_turns", 0))
