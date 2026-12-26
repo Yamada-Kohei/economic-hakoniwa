@@ -942,7 +942,9 @@ class _Round:
                     continue
                 full, step, now = self._import_needs(island, f, quota_used)
                 needs[entity] = full
-                if due_bid:
+                # 国庫直轄の商社はお金の主体が政府で、政府の needs は下で政府の要る分（契約と外国の
+                # 国債）に置き換わる。並びの合わない商社の分を渡すと為替の段が止まる
+                if due_bid and entity != ledger.GOV:
                     dues_now[entity] = now
                 # 外貨を買うのは、賃金と輸出の仕入れの見込みを残したお金だけ（FX-61）。通貨ごとの
                 # 見込みの比で分ける。このターンの賃金と仕入れは払った後で、次のターンの分は
