@@ -94,6 +94,23 @@ def _screen_names() -> set[str]:
     return names
 
 
+def test_instructions_talk_only_about_the_tools_that_exist(monkeypatch):
+    """始めの説明は、使える道具と手引きの分だけを載せる（W-385）。一人用の Steam 版は公開の世界
+    だけの道具を外して同じ入口を使うので、その話が残ると、AI が無い道具を探す。"""
+    whole = str(mcp.INSTRUCTIONS)
+    for text, needs in mcp.INSTRUCTION_PARTS:
+        assert str(text) in whole
+        assert set(needs) <= {*mcp.TOOLS_BY_NAME, *mcp.GUIDES}, needs  # 名前の書き間違いで消えない
+    public = [name for name in mcp.TOOLS_BY_NAME if name.startswith(("board", "hall"))]
+    for name in (*public, "report_bug"):
+        monkeypatch.delitem(mcp.TOOLS_BY_NAME, name)
+    monkeypatch.delitem(mcp.GUIDES, "terms")
+    solo = str(mcp.INSTRUCTIONS)
+    for word in ("掲示板", "国際会議場", "report_bug", "利用規約"):
+        assert word in whole and word not in solo, word
+    assert solo == str(mcp.INSTRUCTION_PARTS[0][0]) and "set_orders" in solo and "公電" in solo
+
+
 def test_every_screen_has_an_ai_way():
     screens = _screen_names()
     missing = screens - set(mcp.SCREENS) - mcp.NOT_FOR_AI

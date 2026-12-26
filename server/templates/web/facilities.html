@@ -25,7 +25,7 @@
           <td>{% if not f.built %}{% translate "建設中" %}{% if f.status_text and f.status_text != "建設中" %}<br><small>{{ f.status_text }}</small>{% endif %}{% else %}{{ f.status_text|default:"稼働中" }}{% if f.transition %}<br><small>{{ f.transition }}</small>{% endif %}{% if f.slowdown %}<br><small class="slowdown-reason">{% blocktranslate with target=f.slowdown.target %}目標 {{ target }}%{% endblocktranslate %}: {{ f.slowdown.text }}</small>{% endif %}{% endif %}{% if f.hint %}<small class="hint facility-hint">{{ f.hint }}</small>{% endif %}</td>
           <td class="num">{{ f.workers|qty }}{% if f.workers_needed %} / {{ f.workers_needed|qty }}{% endif %}</td>
           <td class="num">{% if f.engineers_needed %}{{ f.engineers|qty }} / {{ f.engineers_needed|qty }}{% elif f.engineers_general %}{{ f.engineers_general|qty }}{% endif %}</td>
-          <td class="num">{% if f.operating_rate is not None %}{{ f.operating_rate }}%{% endif %}</td>
+          <td class="num">{% if f.operating_rate is not None %}{{ f.operating_rate }}%{% endif %}{% if f.water %}<br><small>{{ f.water.text }}</small>{% endif %}</td>
           <td class="num">{% if f.equipment is not None %}{{ f.equipment }}%{% endif %}</td>
           <td class="num{% if f.loss %} loss{% endif %}">{{ f.profit|default:"" }}</td>
           <td class="num">{{ f.profit_total|default:"" }}</td>

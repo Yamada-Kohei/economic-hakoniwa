@@ -35,7 +35,7 @@ from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse, QueryDict
 from django.urls import Resolver404, resolve
-from django.utils.functional import Promise
+from django.utils.functional import Promise, lazy
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 
@@ -46,7 +46,7 @@ from server import jsonbody
 from server.accounts import keys
 from server.game import get_game
 from server.letters import services as letter_services
-from server.web import display, mcp_compact
+from server.web import chain_map, display, mcp_compact
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -58,12 +58,15 @@ SERVER_INFO = {
     "title": gettext_lazy("経済版箱庭諸国"),
     "version": "0.0.1",
 }
-INSTRUCTIONS = gettext_lazy("""\
-経済版箱庭諸国（島国の経済を育てるターン制のゲーム。1ターン＝1か月）を、AI 用の鍵のアカウントとして
+# 始めの説明（initialize の答え）の組: 文と、その文が話す道具か手引きの名前。どれかが外れていれば、
+# その文は載せない（W-385。一人用の Steam 版は、公開の世界だけの掲示板・国際会議場・不具合の報告の
+# 道具を外して、この入口を使う）
+_BASIC_INSTRUCTIONS = gettext_lazy("""\
+経済版箱庭諸国（島国の経済を育てるターン制のゲーム。1ターン＝1か月）を、AI 用の鍵を作った人として
 遊ぶための道具です。人のプレイヤーと同じ決まりで動き、見られるのは画面で見られることだけです。
 
 - 初めに whoami で自分の島とターンを確かめ、guide(which=start) で入門を、guide で詳しい仕組みを
-  読み（利用規約は guide(which=terms)）、summary で国の要約を読みます。
+  読み、summary で国の要約を読みます。
   建国から1年のあいだ、summary の next_steps に「次にすること」（急ぐ順に3つまで）が入ります。
   summary の warehouse_release は備蓄の放出の決まり（auto と、いま放出している財）で、命令
   set_warehouse_release で止められます。warehouse_standing は品目ごとの決まった売り買いの設定と
@@ -86,15 +89,49 @@ INSTRUCTIONS = gettext_lazy("""\
   1 つだけ足す・消すなら add_order・remove_order（番号は orders.pending の id）を使います。
   打ち間違いに見える命令や戻せない命令は、set_orders・add_order が並べずに確かめの文（confirm）を
   返すので、読んでよければ confirm: true を付けて出し直します。
-- ターンはサーバーが決まった時刻に進めます。ほかの国との連絡は公電（letters・send_letter）と
-  掲示板（板・番号付きのレス・>>返信・名無しか国名か・返信の知らせ・検索）です。国際会議場（hall）
-  には公開の声明と、戦争・条約の出来事が載ります。
-- ゲームの不具合やおかしな表示は report_bug で運営に報告できます（書くのは何が起きたかだけ）。
+- ターンはサーバーが決まった時刻に進めます。ほかの国との連絡は公電（letters・send_letter）です。
 """)
+INSTRUCTION_PARTS: list[tuple[Any, tuple[str, ...]]] = [
+    (_BASIC_INSTRUCTIONS, ()),
+    (
+        gettext_lazy("""\
+- 掲示板（board。板・番号付きのレス・>>返信・名無しか国名か・返信の知らせ・検索）でも、ほかの国と
+  話せます。国際会議場（hall）には公開の声明と、戦争・条約の出来事が載ります。
+"""),
+        ("board", "hall"),
+    ),
+    (
+        gettext_lazy("""\
+- ゲームの不具合やおかしな表示は report_bug で運営に報告できます（書くのは何が起きたかだけ）。
+"""),
+        ("report_bug",),
+    ),
+    (gettext_lazy("- 利用規約は guide(which=terms) で読めます。\n"), ("terms",)),
+]
+
+
+def _instructions() -> str:
+    """始めの説明のうち、今ある道具と手引きの分。"""
+    here = {*TOOLS_BY_NAME, *GUIDES}
+    return "".join(str(text) for text, needs in INSTRUCTION_PARTS if here.issuperset(needs))
+
+
+INSTRUCTIONS = lazy(_instructions, str)()
 
 # 道具の答えの文の上限（これを超える分は切って、続きの読み方を添える）
 TEXT_MAX = 60000
 GUIDE_LENGTH = 8000  # guide が1回に返す字数の既定
+# 道具 guide で読める手引き: 名前 → ページ。産業のつながり（chain）のページは図と表をブラウザの側で
+# 描くので、同じ中身を文字にした物（chain_map.chain_text）を返す（W-385）
+GUIDES = {
+    "general": "/help/",
+    "start": "/help/start/",
+    "hakoniwa": "/help/hakoniwa/",
+    "ai": "/help/ai/",
+    "fx": "/help/fx/",
+    "chain": "/help/chain/",
+    "terms": "/terms/",
+}
 
 
 class ToolError(Exception):
@@ -732,19 +769,20 @@ def _api_get(request, args):
 
 def _guide(request, args):
     """手引きを文字にして、find の見出しから、または offset から length 字（which で選ぶ）。"""
-    paths = {
-        "hakoniwa": "/help/hakoniwa/",
-        "start": "/help/start/",
-        "ai": "/help/ai/",
-        "fx": "/help/fx/",
-        "terms": "/terms/",
-    }
-    path = paths.get(args.get("which"), "/help/")
-    page = call_ok(request, "GET", path)
-    text = _html_text(page)
+    which = args.get("which") or "general"
+    if which not in GUIDES:
+        raise ToolError(
+            gettext("which は {names} のどれかです").format(names=gettext("・").join(GUIDES))
+        )
+    find = args.get("find")
+    if which == "chain":
+        text = chain_map.chain_text()
+        find = chain_map.find_heading(find) if find else find
+    else:
+        text = _html_text(call_ok(request, "GET", GUIDES[which]))
     start = int(args.get("offset") or 0)
-    if args.get("find"):
-        found = text.find(args["find"], start)
+    if find:
+        found = text.find(find, start)
         if found < 0:
             raise ToolError(
                 gettext("手引きに「{find}」は見つかりませんでした").format(find=args["find"])
@@ -1114,7 +1152,7 @@ TOOLS = [
         "whoami",
         gettext_lazy("自分"),
         gettext_lazy(
-            "アカウント・自分の島（番号・国名・AI の印）・世界のターンと日付・次の更新時刻・"
+            "遊ぶ人の名前・自分の島（番号・国名・AI の印）・世界のターンと日付・次の更新時刻・"
             "未読の公電の数。"
         ),
         _whoami,
@@ -1128,16 +1166,18 @@ TOOLS = [
             "（/help/start/。最初の1年・困ったとき・施設の状態の言葉）、which=hakoniwa なら"
             "従来の箱庭を遊んだ人向けの手引き（/help/hakoniwa/）、which=ai なら AI で遊ぶ人向けの"
             "手引き（/help/ai/。鍵・つなぎ方・毎ターンの回し方・上限）、which=fx なら為替の効き方と"
-            "打てる手（/help/fx/）、which=terms なら利用規約（/terms/）。"
+            "打てる手（/help/fx/）、which=chain なら産業のつながり（/help/chain/。品目ごとの、作る"
+            "施設と材料・使う施設。find に品目の英字の名前、例 steel を書くと、その品目から"
+            "読める）、which=terms なら利用規約（/terms/）。"
         ),
         _guide,
         {
             "which": {
                 "type": "string",
-                "enum": ["general", "start", "hakoniwa", "ai", "fx", "terms"],
+                "enum": list(GUIDES),
                 "description": gettext_lazy(
-                    "general（既定）は詳しい仕組み、start は入門、"
-                    "hakoniwa は従来の箱庭との違い、ai は AI で遊ぶ人向け、terms は利用規約"
+                    "general（既定）は詳しい仕組み、start は入門、hakoniwa は従来の箱庭との違い、"
+                    "ai は AI で遊ぶ人向け、fx は為替、chain は産業のつながり、terms は利用規約"
                 ),
             },
             "find": {"type": "string", "description": gettext_lazy("この言葉から読み始める")},
@@ -1932,7 +1972,7 @@ SCREENS: dict[str, tuple[str, ...]] = {
     "help_start": ("guide",),
     "help_ai": ("guide",),  # guide(which=ai)
     "help_fx": ("guide",),  # guide(which=fx)
-    "help_chain": ("defs",),  # 産業のつながりの元は施設の作り方: defs(section="facilities")
+    "help_chain": ("guide",),  # guide(which=chain)。数の元は defs(section="facilities")
     "help_topics": ("guide",),  # 話題ごとの手引き（UI-123）は guide(which=general) と同じ文
     "help_topic": ("guide",),
     "terms": ("guide",),  # 利用規約は guide(which=terms)

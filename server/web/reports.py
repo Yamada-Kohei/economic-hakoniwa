@@ -46,7 +46,7 @@ from hakoniwa_core.trade import abroad
 from hakoniwa_core.units import from_milli, to_basis
 from server.economy.models import Account, FacilityBook, MarketRecord, Trade
 from server.game import get_game
-from server.web import budget_guide, display, slowdown, subsidy_budget
+from server.web import budget_guide, display, hydro, slowdown, subsidy_budget
 from server.world import models as m
 from server.world.repository import bond_from_row, facility_from_row, load_money
 
@@ -1654,6 +1654,9 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             worn = display.equipment_info(game.defs, game.config, f)
             if worn:
                 item["equipment"] = round(worn["equipment"] * 100)
+        water = hydro.month(f) if f.built else None  # 水力発電所の今月の水（UI-127）
+        if water is not None:
+            item["water"] = water
         if f.built and fac.FIELDS in f.economy:  # 畑を作り替えている途中の内訳
             item["transition"] = display.crop_transition(f)["text"]
         if services.is_services(config, f):  # 雇う人数の目安と、店の場所ごとの人数（回4）

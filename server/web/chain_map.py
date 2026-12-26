@@ -191,3 +191,62 @@ def chain_data() -> dict[str, Any]:
         "cols": [[g for g in col if g in goods] for col in COLUMNS],
         "sinks": [{"id": i, "n": n, "note": note, "g": g} for i, n, note, g in sinks],
     }
+
+
+def _heading(good: str, name: str) -> str:
+    return gettext("■ {name}（{good}）").format(name=name, good=good)
+
+
+def find_heading(word: str) -> str:
+    """word が品目の名前（英字か表示の名前）なら、chain_text の中のその品目の見出し。ほかの言葉は
+    そのまま返す（copper が先に出る copper_ore の見出しに当たらないように）。"""
+    for good, v in chain_data()["goods"].items():
+        if word in (good, v["n"]):
+            return _heading(good, v["n"])
+    return word
+
+
+def chain_text() -> str:
+    """図と表の中身を、品目ごとの文字にした物（AI の道具 guide の which=chain）。図の列の順に、作る
+    施設（作り方ごとの材料）・使う施設・最後に使う所を並べる。"""
+    data = chain_data()
+    goods, facilities, dot = data["goods"], data["facs"], gettext("・")
+
+    def listed(amounts: list[list[Any]]) -> str:
+        return dot.join(
+            f"{goods[g]['n']} {display.quantity_text(q)} {goods[g]['u']}".rstrip()
+            for g, q in amounts
+        )
+
+    out = [
+        gettext(
+            "産業のつながり: 品目ごとの、作る施設・使う施設・最後に使う所。量は施設 1 つが全力で"
+            " 1 か月（1 ターン）に使う・作る量で、画面と同じ単位です。"
+        )
+    ]
+    for good in (g for column in data["cols"] for g in column):
+        out.append("\n" + _heading(good, goods[good]["n"]))
+        users: dict[str, None] = {}
+        for f in facilities:
+            for r in f["r"]:
+                if good in dict(r["in"]):
+                    users[f["n"]] = None
+                if good not in dict(r["out"]):
+                    continue
+                name = f["n"]
+                if r["rn"]:
+                    name = gettext("{name}（{recipe}）").format(name=name, recipe=r["rn"])
+                line = (
+                    gettext("作る: {name} … {made}（材料: {used}）")
+                    if r["in"]
+                    else gettext("作る: {name} … {made}（材料なし）")
+                )
+                out.append(line.format(name=name, made=listed(r["out"]), used=listed(r["in"])))
+            if f["mix"] and f["mix"][0] == good:  # 原料に混ぜられる物（製鉄所の鉄くず）
+                users[gettext("{name}（原料に混ぜる）").format(name=f["n"])] = None
+        if users:
+            out.append(gettext("使う: {names}").format(names=dot.join(users)))
+        sinks = [s["n"] for s in data["sinks"] if good in s["g"]]
+        if sinks:
+            out.append(gettext("最後に使う所: {names}").format(names=dot.join(sinks)))
+    return "\n".join(out)

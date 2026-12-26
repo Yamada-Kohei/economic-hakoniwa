@@ -44,6 +44,7 @@ from server.web import (
     budget_guide,
     display,
     helptext,
+    hydro,
     order_confirm,
     order_notes,
     overview,
@@ -647,8 +648,8 @@ def tile(request, island_id: int, x: int, y: int):
         f = None
     if f is not None:
         data["facility"] = display.facility_info(f, island, _mine(request, row.island))
-    water = _water(row, f)
-    if water is not None:  # 水力発電所の見込み（W-148）
+    water = _site_water(row) if f is None else hydro.plant(row.island, f)
+    if water is not None:  # 水力発電所の見込み（W-148）と、建っている発電所の水（UI-127）
         data["water" if f is None else "facility_water"] = water
     if mine and f is None and reclamation.reclaimable(d, row.terrain):
         data["reclaim"] = _reclaim(row)
@@ -671,49 +672,32 @@ def _reclaim(row: m.Tile) -> dict[str, Any]:
     }
 
 
-def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
-    """山のマスに水力発電所を建てたときの見込みか、建っている水力発電所の今の出力（全力を 100）。
-    集水域は周りのマスの地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
-    game = get_game()
-    defs = game.defs
-    if f is None and row.terrain != "mountain":
+def _site_water(row: m.Tile) -> dict[str, Any] | None:
+    """山のマスに水力発電所を建てたときの見込み（年の平均の出力。全力を 100）。集水域は周りのマスの
+    地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
+    defs = get_game().defs
+    if row.terrain != "mountain":
         return None
-    if f is not None:
-        recipes = defs.facilities.get(f.kind, {}).get("recipes", {})
-        spec = nature.water_spec(recipes.get(f.recipe, {}))
-        kind = f.kind
-    else:
-        kind, spec = next(
-            (
-                (k, w)
-                for k, v in defs.facilities.items()
-                if v.get("buildable") is not False
-                and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
-                and row.terrain in v["terrain"]
-            ),
-            (None, None),
-        )
+    kind, spec = next(
+        (
+            (k, w)
+            for k, v in defs.facilities.items()
+            if v.get("buildable") is not False
+            and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
+            and row.terrain in v["terrain"]
+        ),
+        (None, None),
+    )
     if spec is None:
         return None
-    island = load_island(row.island)
-    here = nature.water_factor(island, defs, spec, row.x, row.y, weather=False)
-    out = {
+    here = nature.water_factor(load_island(row.island), defs, spec, row.x, row.y, weather=False)
+    return {
         "kind": kind,
         "kind_name": defs.name("facilities", kind, display.defs_lang(defs)),
         "percent": round(here * 100),
+        "min": round(spec["min"] * 100),
+        "buildable": here >= spec["min"],
     }
-    if f is None:
-        out["min"] = round(spec["min"] * 100)
-        out["buildable"] = here >= spec["min"]
-    else:  # 建っている発電所は、気候と今の年の雨のぶれも入れた出力
-        out["percent"] = round(nature.water_factor(island, defs, spec, row.x, row.y) * 100)
-        out["year"] = round(nature.rain_year(island) * 100)
-        out["site"] = round(here * 100)
-        lake = nature.lake_of(island, defs, spec, row.x, row.y)
-        if lake is not None:  # ダムの湖の水と、ためられる量（全力の水の何か月分か。W-154）
-            out["lake"] = round(lake, 1)
-            out["storage"] = spec["storage"]
-    return out
 
 
 # --- 統計（経済・市場・施設・金融の画面） ---------------------------------------------
