@@ -1015,7 +1015,7 @@ def fiscal(request, island_id: int):
 def households(request, island_id: int):
     """家計のページ（W-346・UI-120）と同じ中身（島の持ち主だけ）: 家計の使う額の予定と使った額
     （summary）、品目ごとの取り置いた額・使った額・預金に戻した額・指値の範囲・家計の買い注文と
-    買えた量・買えなかった量の分け（rows）。"""
+    買えた量・買えなかった量の分け・注文に出さなかった量（rows）。"""
     island = get_object_or_404(m.Island, pk=island_id)
     if not _mine(request, island):
         return _json(

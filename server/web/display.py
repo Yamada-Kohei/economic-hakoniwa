@@ -25,7 +25,9 @@ from hakoniwa_core.economy import (
     is_bank,
     is_contractor,
     is_private_site,
+    is_seized,
     is_self_supporting,
+    is_stopped,
     power_fuel,
     power_fuel_notice,
     receivership,
@@ -415,6 +417,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         info["contract"] = contract_info(island, f)
     info.update(engineers_info(f, fdef))
     info.update(equipment_info(defs, config, f))
+    if mine:
+        repair = equipment_repair(defs, config, f)
+        if repair is not None:
+            info["equipment_repair"] = repair
     if fdef.get("education"):
         info["education"] = education_text(fdef["education"], fac.size_of(f))
     if mine and f.built and len(recipes) > 1:
@@ -622,6 +628,58 @@ def equipment_info(defs: Any, config: Any, f: Facility) -> dict[str, Any]:
     if not equipment.has_equipment(defs, config, f):
         return {}
     return {"equipment": round(equipment.condition(f) / fac.FULL, 3)}
+
+
+def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | None:
+    """傷んだ設備を直すのに要る資材（UI-124。持ち主だけに出す）。新品の設備と、設備を持たない施設は
+    None。
+
+    now は次の更新の市場で買おうとする分、full は新品まで直す分、goal は直したい割合（操業目標に
+    1 割を足した割合。農場の機械だけは新品まで直す）。直し始めるほど傷んでいない施設と、差し押さえ
+    中・閉鎖中（直さない）の施設では now は空。text は画面に出す文。"""
+    if not equipment.has_equipment(defs, config, f):
+        return None
+    full = _materials(equipment.shortfall(defs, f))
+    if not full:
+        return None
+    resting = is_stopped(f) or is_seized(f)
+    now: list[dict[str, Any]] = []
+    if not resting and equipment.needs_repair(defs, config, f):
+        now = _materials(equipment.wants(defs, config, f))
+    goal = equipment.level(config, f) / fac.FULL
+    if resting:
+        text = gettext("新品まで直すのに {full}（差し押さえ中・閉鎖中の施設は直しません）")
+    elif not now:
+        text = gettext(
+            "新品まで直すのに {full}（今の操業目標では、設備が {goal}% を下回ってから直します）"
+        )
+    elif now == full:
+        text = "{full}"
+    else:
+        text = gettext("{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}")
+    words = {
+        key: "、".join(
+            f"{m['name']} {quantity_text(m['amount'])} {m['unit']}".rstrip() for m in rows
+        )
+        for key, rows in (("now", now), ("full", full))
+    }
+    return {
+        "now": now,
+        "full": full,
+        "goal": round(goal, 3),
+        "text": text.format(goal=f"{goal * 100:.0f}", **words),
+    }
+
+
+def _materials(amounts: dict[str, int]) -> list[dict[str, Any]]:
+    """goods_list と同じ形で、小さな量も 0 にしない（1 か月の傷みは小数第 1 位に届かないことが
+    多い）。"""
+    defs = get_game().defs
+    rows = goods_list({g: q for g, q in amounts.items() if q > 0})
+    for row in rows:
+        shown_amount = defs.shown_amount(row["good"], from_milli(amounts[row["good"]]))
+        row["amount"] = round(shown_amount, 3)
+    return rows
 
 
 def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
@@ -1301,9 +1359,9 @@ STATUS_HINTS = {
     ),
     "equipment": (
         gettext_lazy(
-            "「二国間契約の申し込み」で補修に要る財を輸入するか、"
-            "「国の倉庫のこのターンの売り買い」で売り出せます。"
-            "国営なら「予算の変更」で公共事業費も確保してください。"
+            "「二国間契約の申し込み」で設備を直す資材を輸入するか、"
+            "「国の倉庫のこのターンの売り買い」で売り出せます（要る資材と量は、施設の欄の"
+            "「設備を直す資材」）。国営なら「予算の変更」で公共事業費も確保してください。"
         )
     ),
     "recipe_change": (

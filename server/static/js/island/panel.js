@@ -252,6 +252,8 @@ export class TilePanel {
         const pct = f.equipment * 100;
         rows.push(["設備", `${pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
       }
+      // 傷んだ設備を直すのに要る資材（UI-124。持ち主だけ。文は施設のページと同じ）
+      if (f.equipment_repair) rows.push([gettext("設備を直す資材"), f.equipment_repair.text]);
       // 企業向けサービス（設計書 17）: 買った設備の保守と、事業所の売れ行き（持ち主だけ。文は施設のページと同じ）
       if (f.upkeep) rows.push([gettext("設備の保守"), f.upkeep.text]);
       if (f.office) rows.push([gettext("サービスの売れ行き"), f.office.text]);
@@ -863,7 +865,7 @@ function idSet(text) {
 
 function table(rows) {
   const body = rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("");
-  return `<div class="table-scroll"><table class="info">${body}</table></div>`;
+  return `<div class="table-scroll"><table class="info wrap-heads">${body}</table></div>`;
 }
 
 /** 銀行の帳簿（直近の統計）と預金金利・破綻。 */

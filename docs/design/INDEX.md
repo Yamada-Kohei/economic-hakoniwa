@@ -678,7 +678,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 121 個、うち仮の決まりの表にあるもの 0 個。
+決まり 122 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -803,6 +803,7 @@
 | UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/core/test_power_fuel_reserve.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
 | UI-120 | 経済の入口に持ち主だけの「家計」のタブを足し、家計の使う額の予定と使った額、品目ごとの買い物を見… | 決定 | tests/core/test_market_groups.py、tests/server/test_households_page.py |
 | UI-121 | スマホの幅（320〜390px）では、日本語でも英語でも、画面ごと横に動かない | 決定 | tests/server/test_screen_readability.py、tests/server/test_stat_choice_labels.py |
+| UI-124 | 打つ手を決めるのに要る数を、画面に出す（2026-12-27、公開の世界の Codex の国の手… | 決定 | tests/core/test_trade.py、tests/server/test_facility_page.py、tests/server/test_home_todo.py |
 
 ## [12 確かめ方](12-checks.md)
 

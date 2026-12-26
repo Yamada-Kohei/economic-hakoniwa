@@ -369,8 +369,8 @@ table.money-table tr.group th { font-weight: bold; color: var(--fg); padding-top
 table.money-table tr.total th, table.money-table tr.total td { font-weight: bold; border-top: 1px solid var(--border); }
 /* 家計の画面（UI-120）: 使う額の予定の内訳を字下げする。品目ごとの表は列が多いので、見出しは折り返して幅を抑え、品目の名前と数は折り返さない */
 table.households-summary th.level-1 { padding-left: 1.5em; }
-table.households-table th { white-space: normal; }
-table.households-table td { white-space: nowrap; }
+table.households-table th, table.groups-table th { white-space: normal; }
+table.households-table td, table.groups-table td { white-space: nowrap; }
 tr.muted-row td { color: #6a7aa0; }
 table.report-table { font-size: 0.9em; }
 table.report-table td { white-space: nowrap; }
@@ -423,7 +423,8 @@ details.trade-back > summary { cursor: pointer; }
 details.trade-back > summary h2 { display: inline; }
 table.trade-overview td { white-space: normal; }
 /* 品目のページの今の数（名前と値の 2 列） */
-dl.good-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 4px 0; }
+/* 名前の列は半分まで（長い英語の名前は折り返す。狭い画面で画面ごと横に動かさない。UI-121） */
+dl.good-facts { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 4px 12px; margin: 4px 0; }
 dl.good-facts dt { font-weight: bold; }
 dl.good-facts dd { margin: 0; }
 
