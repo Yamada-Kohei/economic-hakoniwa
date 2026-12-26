@@ -1053,7 +1053,7 @@
 | SH-06 | どちらが運ぶかは、契約の申し込み・条件の変更・条約の条項・入札（出す国が決め、札はその条件で比べ… | 実装済み・既定は切（段 1）（仮の決まりの表あり） | tests/core/test_carriage_replies.py、tests/core/test_carriage_terms.py |
 | SH-07 | 戦争中の扱いは、船の国でも決まる | 実装済み・既定は切（段 1）（仮の決まりの表あり） | tests/core/test_carriage_war.py |
 | SH-08 | 船の燃料は、市場のふだんの注文（今のまま）で足りない分を、板寄せの後に、2 つの燃料の売れ残りか… | 実装済み・既定は切（段 1） | tests/core/test_contract_carriage.py |
-| SH-09 | どちらが運ぶか・どの国の船が何割運んだか・払った運賃・届かなかったわけを、契約の画面・船団の画面… | 実装済み・既定は切（段 1） | tests/server/test_contract_carriage_screens.py |
+| SH-09 | どちらが運ぶか・どの国の船が何割運んだか・払った運賃・届かなかったわけを、契約の画面・船団の画面… | 実装済み・既定は切（段 1） | tests/server/test_carriage_bloc_currency.py、tests/server/test_contract_carriage_screens.py |
 | SH-10 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 実装済み・既定は切（段 1） | tests/core/test_carriage_replies.py、tests/core/test_contract_carriage.py、tests/server/test_contract_carriage_screens.py |
 | SH-11 | 施設「船主」を足す | 決定（段 2 で作る） |  |
 | SH-12 | 運航会社は今の海運業のまま、島に 1 つ・マスなし | 決定（段 2 で作る）（仮の決まりの表あり） |  |

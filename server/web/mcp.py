@@ -1091,7 +1091,8 @@ CARRIAGE_NOTES = {
         "国の船・foreign が外国の船、share は割合（%）、freight は運賃で払った国にだけ）、"
         "届かなかったわけ short_text。1 単位の運賃の目安は、partners の freight（荷 1 トン分。"
         "sell・buy はこちらが売る時・買う時、その中の buyer・seller は手配する側、own は自国の"
-        "通貨・partner は相手の国の通貨）に goods の weight を掛けた物。手配する側は、"
+        "通貨・partner は相手の国の通貨）に goods の weight を掛けた物。貿易圏の決済通貨の契約"
+        "なら、own を currencies の rate（その通貨 1 が自国の通貨でいくらか）で割る。手配する側は、"
         "propose_contract・propose_contract_change・open_tender と条約の契約の条項の carriage で"
         "選ぶ。貸した船の収入の相手は fleet.shipping.charter_partners"
     ),
