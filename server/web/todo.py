@@ -434,7 +434,8 @@ def _contracts(
             "contract",
             gettext(
                 "{partner}から二国間契約の申し込みが来ています（こちらが{side}: "
-                "{good} 1ターン {quantity} {unit}・1単位 {price}）。受けるか断るかを選びます"
+                "{good} 1ターン {quantity} {unit}・1単位 {price}・{period}）。"
+                "受けるか断るかを選びます"
             ).format(
                 partner=c["partner_name"],
                 side=c["side_name"],
@@ -443,6 +444,7 @@ def _contracts(
                 unit=c["unit"],
                 price=display.currency_prefix(c["currency_symbol"])
                 + display.exact_number_text(c["price"]),
+                period=_period(c),
             ),
             url,
             gettext("契約のタブへ"),
@@ -465,11 +467,16 @@ def _change_terms(c: dict[str, Any], ch: dict[str, Any]) -> str:
     if ch["price"] is not None:
         price = f"{display.currency_prefix(c['currency_symbol'])}{ch['price']:,g}"
         parts.append(gettext("1単位 {price}").format(price=price))
-    if ch["indefinite"]:
-        parts.append(gettext("無期限"))
-    elif ch["turns"] is not None:
-        parts.append(gettext("期間 {turns} ターン").format(turns=ch["turns"]))
+    if ch["indefinite"] or ch["turns"] is not None:
+        parts.append(_period(ch))
     return gettext("・").join(parts)
+
+
+def _period(row: dict[str, Any]) -> str:
+    """契約の申し込み（か、条件の変更の申し込み）の期間の書き方。"""
+    if row["indefinite"]:
+        return gettext("無期限")
+    return gettext("期間 {turns} ターン").format(turns=row["turns"])
 
 
 def _contract_changes(

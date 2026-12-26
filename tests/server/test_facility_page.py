@@ -13,10 +13,14 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client
 
+from hakoniwa_core.economy import equipment
+from hakoniwa_core.state import Facility
+from server.game import get_game
 from server.orders.models import Order
 from server.turns.services import run_turn
-from server.web import facility_page, mcp
+from server.web import display, facility_page, mcp
 from server.world import models as m
+from server.world.repository import facility_from_row
 from tests.server.test_phase1 import _own_island
 
 pytestmark = pytest.mark.django_db
@@ -222,3 +226,64 @@ def test_equipment_percent_is_floored_below_100():
     assert rows["設備"] == "100%"
     # 浮動小数の誤差で 58% が 57% にならないこと
     assert facility_page._pct(0.58) == "58%"
+
+
+def _worn_plant(share: int, **economy) -> Facility:
+    """設備がどれも新品の share（1000 分の 1）まで傷んだ、国営の火力発電所。"""
+    f = Facility(id=900, kind="thermal_power_plant", x=1, y=1, built=True)
+    kit = equipment.kit_of(get_game().defs, f)
+    have = {good: qty * share // 1000 for good, qty in kit.items()}
+    f.economy = {"equipment": have, "condition": share, **economy}
+    return f
+
+
+def test_worn_equipment_lists_the_materials_it_needs():
+    """UI-124: 傷んだ設備を直すのに要る資材と量を、次の更新で買う分と、新品まで直す分で出す。直し
+    始めるほど傷んでいない施設と、閉鎖中の施設は、今は直さないわけも書く。"""
+    defs, config = get_game().defs, get_game().config
+    kit = equipment.kit_of(defs, _worn_plant(1000))
+
+    def shown(rows):
+        return {m["good"]: m["amount"] for m in rows}
+
+    def part(share: int):
+        return {g: pytest.approx(defs.shown_amount(g, q * share / 1e6)) for g, q in kit.items()}
+
+    assert display.equipment_repair(defs, config, _worn_plant(1000)) is None  # 新品
+    full = display.equipment_repair(defs, config, _worn_plant(800))  # 全力なら、新品まで直す
+    assert shown(full["now"]) == shown(full["full"]) == part(200)
+    machinery = next(m for m in full["full"] if m["good"] == "machinery")
+    text = f"{machinery['name']} {display.quantity_text(machinery['amount'])} {machinery['unit']}"
+    assert text in full["text"] and "新品" not in full["text"]
+    # 操業目標 60% なら 70% までを買い、新品までの分も並べる
+    some = display.equipment_repair(defs, config, _worn_plant(500, target=600))
+    assert shown(some["now"]) == part(200) and shown(some["full"]) == part(500)
+    assert some["goal"] == 0.7 and "新品まで直すなら" in some["text"]
+    # 操業目標 50% では、60% を下回るまで直さない
+    later = display.equipment_repair(defs, config, _worn_plant(800, target=500))
+    assert later["now"] == [] and "60% を下回ってから" in later["text"]
+    closing = display.equipment_repair(defs, config, _worn_plant(800, closing=3))
+    assert closing["now"] == [] and "閉鎖中の施設は直しません" in closing["text"]
+    # 1 か月に傷む分のような小さな量も 0 と書かない
+    little = display.equipment_repair(defs, config, _worn_plant(999))
+    assert all(m["amount"] > 0 for m in little["full"]) and " 0 " not in little["text"]
+
+
+def test_only_the_owner_sees_the_repair_materials(client, owned):
+    """UI-124: 施設のページとマスの窓（API）の「設備を直す資材」は、島の持ち主だけに出る。"""
+    island, _, stranger = owned
+    farm = _farm(island)
+    farm.economy = {**farm.economy, "equipment": {}, "condition": 1000}
+    kit = equipment.kit_of(get_game().defs, facility_from_row(farm))
+    farm.economy["equipment"] = {good: qty // 2 for good, qty in kit.items()}
+    farm.economy["condition"] = 500
+    farm.save()
+    page, tile = (
+        f"/islands/{island.id}/facilities/{farm.number}/",
+        f"/api/islands/{island.id}/tiles/{farm.x},{farm.y}",
+    )
+    text = client.get(tile).json()["facility"]["equipment_repair"]["text"]
+    html = client.get(page).content.decode()
+    assert "設備を直す資材" in html and text in html
+    assert "equipment_repair" not in stranger.get(tile).json()["facility"]
+    assert "設備を直す資材" not in stranger.get(page).content.decode()

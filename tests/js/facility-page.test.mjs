@@ -75,6 +75,27 @@ test("設備の割合は 100 未満を切り捨てる（99.7% が 100% と出な
   assert.match(panel.facilityHtml({ ...base, equipment: 1 }), /<th>設備<\/th><td>100%<\/td>/);
 });
 
+test("設備を直す資材は、施設のページと同じ文をそのまま出す（UI-124）", () => {
+  const before = globalThis.gettext;
+  globalThis.gettext = (msgid) => msgid;
+  try {
+    const panel = Object.create(TilePanel.prototype);
+    panel.el = { dataset: {} };
+    panel.orders = {};
+    panel.defs = { facilities: { factory: { recipes: {} } } };
+    const base = {
+      number: 17, kind: "factory", name: "工場", kind_name: "工場", owner_name: "国営", accounting_name: "国庫直轄",
+      built: true, stock: [], workers: 10, workers_needed: 10, operating_rate: 1, equipment: 0.8,
+    };
+    const worn = panel.facilityHtml({ ...base, equipment_repair: { now: [], full: [], text: "機械 20 台、鋼鉄 40 トン" } });
+    assert.match(worn, /<th>設備を直す資材<\/th><td>機械 20 台、鋼鉄 40 トン<\/td>/);
+    // 新品の設備と、ほかの国の施設では、API が返さない
+    assert.doesNotMatch(panel.facilityHtml(base), /設備を直す資材/);
+  } finally {
+    globalThis.gettext = before;
+  }
+});
+
 test("企業向けサービス: 買った設備の保守と事業所の売れ行きは、施設のページと同じ文をそのまま出す", () => {
   const before = globalThis.gettext;
   globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）

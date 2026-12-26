@@ -168,6 +168,48 @@ def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, wo
     assert "contract_reserved" not in client.get(f"/api/islands/{island.id}/market/food").json()
 
 
+def test_groups_show_what_was_not_ordered_and_add_up_to_the_unmet_amount(client, world):
+    """W-374: 売りが足りずに注文に出さなかった量も、買い手の別に出す（誰も売っていない財も）。別
+    ごとの合計と一覧の「買えなかった量」のつながりを groups_total に出し、合わないときは、一覧が
+    数えない買いの分を apart に出す。残す前の記録は None。"""
+    from server.economy.models import MarketRecord
+
+    island = _own_island(client)
+    _market(island)
+    url = f"/api/islands/{island.id}/market/food"
+    record = MarketRecord.objects.filter(island=island, turn=4)
+
+    def shown(**fields):
+        record.update(**fields)
+        data = client.get(url).json()
+        return {r["group"]: r for r in data["groups"]}, data["groups_total"], data["latest"]
+
+    # 誰も売っていない: 注文は 1 つも無く、家計と国営の施設の買いたかった量だけがある
+    buyers = {"household": [0, 0, 0, 3000], "state": [0, 0, 0, 1000]}
+    rows, total, latest = shown(
+        buyers=buyers, sellers={}, supply=0, volume=0, demand=4000, unmet=None
+    )
+    assert rows["household"]["buy"] == 0
+    assert rows["household"]["unordered"] == 3 * rows["state"]["unordered"] > 0
+    assert total["missing"] == total["unordered"] == total["unmet"] == latest["unmet"] > 0
+    assert total["unfilled"] == total["apart"] == 0
+    # 売りはあるが足りない: 買えなかった量と注文に出さなかった量を合わせて一覧の量になる
+    buyers = {"household": [2000, 1500, 500, 3000]}
+    rows, total, latest = shown(buyers=buyers, supply=1500, volume=1500, demand=5000, unmet=3500)
+    assert rows["household"]["unfilled"] + rows["household"]["unordered"] == total["missing"]
+    assert total["missing"] == total["unmet"] == latest["unmet"] and total["apart"] == 0
+    # 一覧が数えない買い（国の倉庫の備蓄の買い足し）の買えなかった分は、差として出す
+    buyers = {"household": [2000, 1500, 500, 3000], "warehouse": [800, 300, 500, 0]}
+    rows, total, latest = shown(buyers=buyers)
+    assert total["apart"] == rows["warehouse"]["unfilled"] > 0
+    assert total["missing"] == pytest.approx(total["unmet"] + total["apart"])
+    # 残す前の記録
+    rows, total, _ = shown(buyers={"household": [2000, 1500, 500]})
+    assert rows["household"]["unordered"] is None and total is None
+    _login(client, "other")
+    assert "groups_total" not in client.get(url).json()
+
+
 def test_contract_reserve_of_a_turn_without_its_market_shows_in_the_market_now(client, world):
     """ネオンの見直し #9571 の 1: 作り手の余りが全部輸出の契約の分に回って、統計の最後のターンに
     その財の市場の記録が無いとき、品目のページの「今の市場」には市場の一覧と同じ統計の最後のターンの

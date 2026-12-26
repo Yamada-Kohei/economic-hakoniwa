@@ -216,3 +216,15 @@ def test_blocktranslate_strings_resolve_in_english():
         % {"t": "民主制", "s": 50}
         == "民主制: approval 50% (the ruling party's seats follow the same share)"
     )
+
+
+@pytest.mark.parametrize("lang", ["ja", "en"])
+def test_recipe_names_tell_the_recipes_apart(lang):
+    """1 つの施設の作り方の名前は、みな違う（名前を足し忘れると作る物の名前が出て、牧場の作り方の
+    欄に「肉」が 3 つ並んでいた）。"""
+    from hakoniwa_core.game import load_game
+
+    defs = load_game().defs
+    for kind, facility in defs.facilities.items():
+        names = [defs.recipe_name(kind, recipe, lang) for recipe in facility["recipes"]]
+        assert len(names) == len(set(names)), (kind, names)

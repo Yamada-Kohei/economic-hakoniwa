@@ -1372,6 +1372,7 @@ def market_series(
         data["trades"] = trades(island, state, good, turn) if turn is not None else []
         data["short"] = short_facilities(island, state, good)
         data["groups"] = market_groups(good, latest)
+        data["groups_total"] = groups_total(good, latest)
         # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。市場の
         # 注文と約定には入らない。W-346）。上の買い手と売り手の別（groups）と同じ、この財の最後の
         # 市場の記録のターンの分。品目のページの「今の市場」と市場の一覧は、統計の最後のターンの
@@ -1413,8 +1414,9 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
     残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。
 
     買えなかった量は、「品物が足りなかった量」（指値が市場の値段に届いていたのに物が足りなかった
-    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。分けを
-    残す前の記録（買い手の値が [注文した量, 約定した量] の 2 つ）は、どちらも None。"""
+    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。
+    unordered は、買いたかったのに売りが足りない（1 つもない）ので注文に出さなかった量（W-374）。
+    どれも、それを残す前の記録（買い手の値の数が少ない）では None。"""
     if record is None:
         return []
     buyers, sellers = record.buyers or {}, record.sellers or {}
@@ -1426,10 +1428,12 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
         ordered, bought = (buy or (0, 0))[:2]
         offered, sold = sell or (0, 0)
         unfilled = max(0, ordered - bought)
-        short_qty = below_qty = None
+        short_qty = below_qty = unordered = None
         if buy and len(buy) > 2:
             short = min(unfilled, max(0, buy[2]))
             short_qty, below_qty = _qty(good, short), _qty(good, unfilled - short)
+        if buy and len(buy) > 3:
+            unordered = _qty(good, buy[3])
         rows.append(
             {
                 "group": group,
@@ -1439,11 +1443,36 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
                 "unfilled": _qty(good, unfilled),
                 "short": short_qty,
                 "below": below_qty,
+                "unordered": unordered,
                 "sell": _qty(good, offered),
                 "sold": _qty(good, sold),
             }
         )
     return rows
+
+
+def groups_total(good: str, record: MarketRecord | None) -> dict[str, float] | None:
+    """買い手の別（market_groups）の合計と、市場の一覧の「買えなかった量」のつながり（W-374）。
+
+    missing は、全部の別の買えなかった量 unfilled と注文に出さなかった量 unordered の合計。一覧の
+    買えなかった量 unmet との差 apart は、一覧が数えない買い（国の倉庫の備蓄の買い足し・発電所の
+    燃料の備え・指値が市場の値段に届かなかった海外の商人）の分。別が無い記録と、注文に出さなかった
+    量を残す前の記録、足りない財に数えない財（good_note）は None。"""
+    if record is None or not record.buyers or good_note(good) is not None:
+        return None
+    buys = list(record.buyers.values())
+    if any(len(buy) < 4 for buy in buys):
+        return None
+    unfilled = sum(max(0, buy[0] - buy[1]) for buy in buys)
+    unordered = sum(buy[3] for buy in buys)
+    unmet = display.unmet(record)
+    return {
+        "unfilled": _qty(good, unfilled),
+        "unordered": _qty(good, unordered),
+        "missing": _qty(good, unfilled + unordered),
+        "unmet": _qty(good, unmet),
+        "apart": _qty(good, max(0, unfilled + unordered - unmet)),
+    }
 
 
 def _qty(good: str, milli: int) -> float:

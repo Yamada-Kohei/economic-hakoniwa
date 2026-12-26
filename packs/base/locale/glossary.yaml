@@ -1371,6 +1371,41 @@ recipes:
     ru:
     de:
     uncertain: [zh, ru, de]
+  lumber_camp_default_mechanized:
+    ja: 木材（機械化）
+    en: Wood (Mechanized)
+    zh: 木材（机械化）
+    ko: 목재 (기계화)
+    ru: Древесина (механизированная)
+    de: Holz (mechanisiert)
+  lumber_camp_default_modern:
+    ja: 木材（近代化）
+    en: Wood (Modernized)
+    zh: 木材（现代化）
+    ko: 목재 (근대화)
+    ru: Древесина (модернизированная)
+    de: Holz (modernisiert)
+  fishing_port_default_mechanized:
+    ja: 魚（機械化）
+    en: Fish (Mechanized)
+    zh: 鱼（机械化）
+    ko: 생선 (기계화)
+    ru: Рыба (механизированная)
+    de: Fisch (mechanisiert)
+  ranch_default_mechanized:
+    ja: 肉（機械化）
+    en: Meat (Mechanized)
+    zh: 肉（机械化）
+    ko: 고기 (기계화)
+    ru: Мясо (механизированное)
+    de: Fleisch (mechanisiert)
+  ranch_default_modern:
+    ja: 肉（近代化）
+    en: Meat (Modernized)
+    zh: 肉（现代化）
+    ko: 고기 (근대화)
+    ru: Мясо (модернизированное)
+    de: Fleisch (modernisiert)
   thermal_power_plant_default:
     ja: 石炭で発電
     en: Coal-Fired Generation
