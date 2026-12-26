@@ -107,10 +107,15 @@ def test_chain_view_tells_goods_left_unsold_at_their_price(client, world):
     MarketRecord.objects.create(
         island=island, turn=15, good="grain", price=100, volume=4000, demand=6000, supply=4000
     )
+    # 家計の取り分の端数だけ残った食料（W-393）は、売り切れとみて、ただの品不足
+    MarketRecord.objects.create(
+        island=island, turn=15, good="food", price=100, volume=3996, demand=9000, supply=4000
+    )
     view = chain.chain_view(island, {}, "¤")
     goods = {g["good"]: g for tier in view["tiers"] for g in tier["goods"]}
     assert goods["luxury_crop"]["unmatched"] is True and goods["luxury_crop"]["supply"] == 75.0
     assert goods["grain"]["unmatched"] is False  # 売りに出た分は売れた（ただの品不足）
+    assert goods["food"]["unmatched"] is False and goods["food"]["short"]
     page = client.get(f"/islands/{island.id}/chain/").content.decode()
     assert "売りの値段が買い手の指値より高く、売れ残りました" in page
     assert "量は実物に近い単位です" in page
