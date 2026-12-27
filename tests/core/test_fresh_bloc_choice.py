@@ -156,6 +156,24 @@ def test_a_halted_trader_keeps_its_blocs(game, warmed):  # noqa: F811
     assert _rows(f) == before
 
 
+def test_a_halted_trader_forgets_only_the_bloc_it_left(game, warmed):  # noqa: F811
+    """止まっている商社の欄にも、抜けた圏は残さない（W-388）。残っている圏は選び直さない。最後の圏を
+    抜けた島の商社にも残らない。"""
+    world, island, f = _scene(game, warmed)
+    f.ext["halted_until"] = world.turn
+    state = island_state(island)["blocs"]
+    state["3"] = _bloc(island.id, ["steel"], {"wood": state["2"]["prices"]["wood"] * 2})
+    del state["2"]
+    traders.entry(f, "steel")["bx"] = 2
+    _choose(game, island, world.turn, gone={2})
+    rows = _rows(f)
+    assert rows["steel"][3:] == (1, 1)  # どちらも圏 2 だった
+    assert rows["wood"][3] == 1  # 圏 3 のほうが高いが、止まっている間は替えない
+    state.clear()
+    _choose(game, island, world.turn, gone={1, 3})
+    assert {row[3:] for row in _rows(f).values()} == {(None, None)}
+
+
 def test_one_bloc_changes_nothing(game, warmed):  # noqa: F811
     """圏が 1 つの島で、商社がその圏だけを使っていれば、見込みも出し直さない。"""
     _, island, f = _scene(game, warmed)

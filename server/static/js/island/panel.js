@@ -275,6 +275,8 @@ export class TilePanel {
       if (f.engineers_general) rows.push(["一般の仕事に就いた技術者", `${f.engineers_general.toLocaleString()} 人`]);
       if (f.education) rows.push(["教育", f.education]);
       if (f.inputs?.length) rows.push(["投入（1ターン）", goodsText(f.inputs)]);
+      // 製鉄所が鉄くずを混ぜているとき（FM-88）: 投入に鉄くずが加わり、ほかの原料と人手が減るわけ
+      if (f.mixing) rows.push([f.mixing.label, f.mixing.text]);
       if (f.outputs?.length) rows.push(["産出（1ターン）", goodsText(f.outputs)]);
       // 畑を作り替えている途中: 前の作物の畑（要る原料）と、蒔いて育てている畑（収穫の始まる月）
       if (f.transition) rows.push(["作付けの切り替え", f.transition.text.replace(/^作り替えの途中: /, "")]);
@@ -303,6 +305,8 @@ export class TilePanel {
       const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
       rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
     }
+    // 回収業者: 都市鉱山の量と集まる見込み（UI-122。文は server/web/urban_mine.py）
+    for (const mined of f.urban_mine || []) rows.push(...mined.rows.map((r) => [r.label, r.text]));
     const parts = [`<h3>${escapeHtml(f.name)}</h3>${this.facilityLink(f)}${table(rows)}`];
     if (f.slowdown) parts.push(slowdownHtml(f.slowdown));
     if (f.owner === "private" && Object.keys(this.defs.facilities[f.kind]?.recipes || {}).length > 1) {

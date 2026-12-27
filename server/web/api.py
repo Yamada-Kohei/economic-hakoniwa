@@ -51,6 +51,7 @@ from server.web import (
     reports,
     shortage_advice,
     stocks_view,
+    urban_mine,
 )
 from server.web import chain as chain_views
 from server.web import changes as changes_views
@@ -227,8 +228,7 @@ def _number_prices(schema: dict[str, Any], price_keys: tuple[str, ...]) -> dict[
 
 def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     """財 → 1000 分の 1 単位の量を、財 → 見せる量に（display_scale を掛ける。W-30）。"""
-    d = get_game().defs
-    return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
+    return {g: display.exact_amount(q, g) for g, q in amounts.items()}
 
 
 def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:
@@ -1586,6 +1586,10 @@ def check(request, island_id: int):
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
         data["notes"] += _budget_notes(island, state, kind)
+        # 回収業者とくずを使う施設: 島で集まるくずの見込み（UI-122）。建て増しは今の作り方で見る
+        target = fac.expansion_target(state, kind, x, y)
+        recipe = payload.get("recipe") or fac.default_recipe(get_game().defs, kind)
+        data["notes"] += urban_mine.build_notes(state, kind, target.recipe if target else recipe)
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
         # 休む決まった買い）への注意

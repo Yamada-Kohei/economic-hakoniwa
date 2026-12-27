@@ -401,6 +401,33 @@ def test_autoplan_needs_the_materials_and_one_site_at_a_time(game, world):
     assert autoplan._grade_order(island, game.defs, game.config) is None  # 工事の間は次を出さない
 
 
+def test_autoplan_skips_a_state_farm_that_was_built_small(game, world):
+    """小さく建てた農場（FM-85）は、国有化しても段階を上げられない。標準の計画は、断られる命令を出さずに
+    次の国営の農場を見る（W-386）。"""
+    from hakoniwa_core import autoplan
+
+    island, farm = _state_farm(world)
+    other = next(f for f in island.facilities if f.kind == "farm" and f.id != farm.id)
+    other.owner = "state"
+    graded = {k for k in game.defs.facilities if fac.grade_steps(game.defs, k)}
+    island.facilities = [
+        f for f in island.facilities if f.kind not in graded or f.id in (farm.id, other.id)
+    ]
+    first, second = sorted((farm, other), key=lambda f: f.id)
+    _warehouse_for(game, island, 0)
+    island.stats.update(labor=1000, unemployment=0.0)
+    for f in island.facilities:
+        if f.built:
+            f.workers = 0
+    place = {"facility": "farm", "x": first.x, "y": first.y}
+    assert autoplan._grade_order(island, game.defs, game.config) == ("build", place)
+    first.ext[fac.PART] = 500
+    place = {"facility": "farm", "x": second.x, "y": second.y}
+    assert autoplan._grade_order(island, game.defs, game.config) == ("build", place)
+    second.ext[fac.PART] = 500
+    assert autoplan._grade_order(island, game.defs, game.config) is None
+
+
 def test_fields_without_fertilizer_and_leftover_floors_stay_in_the_farms_grade(game):
     """肥料のない畑への戻りも、売り値の下限も、農場の今の段階の作り方の中で選ぶ（手作業の農場に
     機械化の作り方を持ち込まない）。"""

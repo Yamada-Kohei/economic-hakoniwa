@@ -125,7 +125,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 56 個、うち仮の決まりの表にあるもの 2 個。
+決まり 57 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -185,6 +185,7 @@
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
+| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量と設備を増やす合図でも売り切れとみる（20… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
 
 ## [4 仕事と家計](04-labor.md)
 
@@ -441,7 +442,7 @@
 
 ## [8 インフラと教育](08-infrastructure.md)
 
-決まり 45 個、うち仮の決まりの表にあるもの 0 個。
+決まり 46 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -489,11 +490,12 @@
 | IN-43 | 山の分は下請けと有期で: 施設の工事も受ける業者（`contractor.sites` が入）は… | 決定（2026-12-03 実装） | tests/core/test_contractor_sites.py |
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（… | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていな… | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み | tests/core/test_reclamation.py、tests/server/test_economy.py、tests/server/test_order_confirm.py |
+| IN-46 | 雇用の段で取り置く次のターンの資材の代金は、このターンの工事が済んだ後の整備度から見込む（W-4… | 決定（2026-12-27 実装、同じ日に既定で入 | tests/core/test_infrastructure.py |
 | IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり | 決定 | tests/server/test_reports.py |
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 108 個、うち仮の決まりの表にあるもの 6 個。
+決まり 110 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -605,6 +607,8 @@
 | FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は入（2026-12-23、同じ世界を途中で枝分かれさせて比べた測り fx108-… | tests/core/test_second_bloc_import.py |
 | FX-110 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 実装済み・既定は入（2026-12-23 から（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
 | FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は入（2026-12-24 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
+| FX-113 | 貿易と国の返事の側が見る「島で買えなかった量」（2026-12-23、台帳 W-378 | 実装済み・既定は入（2026-12-27） | tests/core/test_trade_unmet_without_stockpile.py |
+| FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -678,7 +682,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 125 個、うち仮の決まりの表にあるもの 0 個。
+決まり 126 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -803,6 +807,7 @@
 | UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/core/test_power_fuel_reserve.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
 | UI-120 | 経済の入口に持ち主だけの「家計」のタブを足し、家計の使う額の予定と使った額、品目ごとの買い物を見… | 決定 | tests/core/test_market_groups.py、tests/server/test_households_page.py |
 | UI-121 | スマホの幅（320〜390px）では、日本語でも英語でも、画面ごと横に動かない | 決定 | tests/server/test_screen_readability.py、tests/server/test_stat_choice_labels.py |
+| UI-122 | 都市鉱山の数を、施設の画面と建設の確かめに出す（`server/web/urban_mine.p`… | 決定 | tests/server/test_urban_mine_view.py |
 | UI-123 | 手引き「詳しい仕組み」（`/help/`）を、話題ごとのページ（`/help/topics/<名`… | 決定 | tests/server/test_help_start.py、tests/web/test_help_topics.py |
 | UI-124 | 打つ手を決めるのに要る数を、画面に出す（2026-12-27、公開の世界の Codex の国の手… | 決定 | tests/core/test_trade.py、tests/server/test_facility_page.py、tests/server/test_home_todo.py |
 | UI-125 | 施設の大きさを、どの画面でも同じ文で出す（受け口 W-366） | 決定 | tests/server/test_facility_size.py |
@@ -810,7 +815,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 51 個、うち仮の決まりの表にあるもの 0 個。
+決まり 52 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -865,6 +870,7 @@
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
 | GT-52 | 1 島 300 ターンの関門の試験の、島で作る財の品不足（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_tight_goods.py |
+| GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
 
 ## [15 軍事と戦争](15-military.md)
 

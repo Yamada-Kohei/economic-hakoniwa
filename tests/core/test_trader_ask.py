@@ -300,21 +300,21 @@ def test_only_stock_beyond_the_line_is_marked_down_step_by_step(game, traded):
     # 線を超えたまま clearance_turns 続けば、超えた分だけを値下げに出す
     offer = line + 5000
     for _ in range(clearance):
-        assert traders._clearance_order(config, item, None, 1000, 900, offer) is None
+        assert traders._clearance_order(config, item, None, 1000, 900, offer, {}) is None
         traders.record_home_sales(island, game.defs, config, f, good, (offer, 0, 0, 0))
-    qty, limit = traders._clearance_order(config, item, None, 1000, 900, offer)
+    qty, limit = traders._clearance_order(config, item, None, 1000, 900, offer, {})
     assert qty == offer - item[traders.OUTLET]["line"]
     assert limit == 900  # ふだんの指値から始める
     # 値下げの分が売れ残るごとに値幅ずつ下げ、下限の clearance_floor 倍で止まる
     band = config.get("market.band")
     traders.record_home_sales(island, game.defs, config, f, good, (offer, 0, qty, 0))
-    _, limit = traders._clearance_order(config, item, None, 1000, 900, offer)
+    _, limit = traders._clearance_order(config, item, None, 1000, 900, offer, {})
     assert limit == round(900 * (1 - band))
     for _ in range(40):
         traders.record_home_sales(island, game.defs, config, f, good, (offer, 0, qty, 0))
         if traders.OUTLET not in item:
             break
-        _, limit = traders._clearance_order(config, item, None, 1000, 900, offer)
+        _, limit = traders._clearance_order(config, item, None, 1000, 900, offer, {})
         assert limit >= round(1000 * config.get("market.clearance_floor"))
     # 止まりの値で 2 × clearance_turns ターン売れ残れば、超えた分を輸出の荷に替える
     assert traders.OUTLET not in item
@@ -333,10 +333,15 @@ def test_the_markdown_stops_at_the_export_value_when_that_is_higher(game, traded
     # 輸出補助の入った輸出の見込み（export_limit）ではなく、荷を買う圏で輸出し直して手元に残る値
     p = traders.Prospect(good, export_bloc=2, export_limit=900)
     p.resale[1] = 700
-    _, limit = traders._clearance_order(config, item, p, 1000, 900, 100)
+    members = {"1": {}, "2": {}}
+    _, limit = traders._clearance_order(config, item, p, 1000, 900, 100, members)
     assert limit == 700  # ほかの商社が島で買って輸出し直す値より下げない
+    # 荷を買う圏に入っていなければ（圏の外から買った荷。W-388）、輸出の見込みの圏の値で止める
+    item["bx"], p.resale[2] = 2, 800
+    _, limit = traders._clearance_order(config, item, p, 1000, 900, 100, {"2": {}})
+    assert limit == 800
     p.resale.clear()
-    _, limit = traders._clearance_order(config, item, p, 1000, 900, 100)
+    _, limit = traders._clearance_order(config, item, p, 1000, 900, 100, members)
     assert limit == round(1000 * config.get("market.clearance_floor"))
 
 
@@ -345,25 +350,50 @@ def test_reexported_cargo_returns_to_the_island_when_the_bloc_does_not_buy(game)
     clearance = config.get("trade.clearance_turns")
     item = {"bm": None, "bx": None, traders.OUTLET: {"turns": 9, "line": 0, "stuck": 99}}
     item.update(m=1000, held=[5000, 0], dir=traders.IMPORT)
-    assert traders.resale_bloc(item) is None
+    members = {"3": {}}
+    assert traders.resale_bloc(item, members) is None
     # 輸出し直す圏がなければ、止まりの値で島に出し続ける（輸出の荷にしない）
     item["bx"] = 3
-    assert traders.resale_bloc(item) == 3
+    assert traders.resale_bloc(item, members) == 3
     item[traders.REEXPORT], item[traders.REEXPORT_BLOC] = 4000, 3
-    traders.keep_reexport(config, item, 1000, 5000)  # 圏で売れた
+    traders.keep_reexport(config, item, 1000, 5000, members)  # 圏で売れた
     assert item[traders.REEXPORT_AGE] == 0
     for _ in range(2 * clearance - 1):
-        traders.keep_reexport(config, item, 0, 5000)
+        traders.keep_reexport(config, item, 0, 5000, members)
         assert item[traders.REEXPORT] == 4000
-    traders.keep_reexport(config, item, 0, 5000)  # 圏でも長く売れなければ島に戻す
+    traders.keep_reexport(config, item, 0, 5000, members)  # 圏でも長く売れなければ島に戻す
     assert traders.REEXPORT not in item and traders.REEXPORT_BLOC not in item
     item[traders.REEXPORT] = 4000
-    traders.keep_reexport(config, item, 0, 0)  # 荷がなくなれば外す
+    traders.keep_reexport(config, item, 0, 0, members)  # 荷がなくなれば外す
     assert traders.REEXPORT not in item
     # 荷より多くは輸出し直さない
     item[traders.REEXPORT] = 9000
-    traders.keep_reexport(config, item, 0, 2500)
+    traders.keep_reexport(config, item, 0, 2500, members)
     assert item[traders.REEXPORT] == 2500
+
+
+def test_reexport_uses_only_the_blocs_the_island_is_in(game):
+    """輸出し直す圏は島の入っている圏だけから選ぶ（W-388）。圏の外から買った荷の買う圏は選ばず、
+    輸出し直している圏を抜ければ、入っている圏のうち輸出の見込みの一番よい圏に替えて、圏で売れ
+    なかったターン数を数え直す。替える圏がなければ島に戻す。"""
+    config = game.config
+    item = {"bm": 2, "bx": 1, "m": 1000, "held": [5000, 0], "dir": traders.IMPORT}
+    assert traders.resale_bloc(item, {"1": {}, "2": {}}) == 2  # 荷を買う圏が先
+    assert traders.resale_bloc(item, {"1": {}}) == 1
+    assert traders.resale_bloc(item, {}) is None
+    item.update({traders.REEXPORT: 4000, traders.REEXPORT_BLOC: 3, traders.REEXPORT_AGE: 4})
+
+    def kept(*members):
+        traders.keep_reexport(config, item, 0, 5000, {str(m): {} for m in members})
+        return item.get(traders.REEXPORT_BLOC), item.get(traders.REEXPORT_AGE)
+
+    assert kept(1, 2, 3) == (3, 5)
+    assert kept(1, 2) == (1, 0)
+    assert kept(1, 2) == (1, 1)
+    assert kept(2) == (2, 0)
+    assert item[traders.REEXPORT] == 4000
+    assert kept() == (None, None)
+    assert traders.REEXPORT not in item
 
 
 def test_planned_traders_order_as_before(game):

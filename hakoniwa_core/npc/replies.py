@@ -31,6 +31,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Any
 
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.npc.mind import Context, Proposal
 from hakoniwa_core.state import IslandState, WorldState
@@ -344,7 +345,7 @@ def _judge_buy(
     world, defs = ctx.world, ctx.defs
     good_name = defs.name("goods", terms.good)
     ref = island.economy.prices.get(terms.good)
-    short, demand = shortfall(island, terms.good)
+    short, demand = shortfall(island, terms.good, ctx.config)
     if not ref or short <= 0 or short < demand * SHORT_SHARE:
         text = gettext("{good}は国内で足りているため、今は買いません")
         return Verdict(DECLINE, text.format(good=good_name))
@@ -586,7 +587,7 @@ def _own_proposals(ctx: Context, island: IslandState, memory: dict) -> list[Prop
             continue
         if defs.goods.get(good, {}).get("arms") or not ref:
             continue
-        short, demand = shortfall(island, good)
+        short, demand = shortfall(island, good, ctx.config)
         if short >= MIN_QTY and short >= demand * SHORT_SHARE:
             wants.append((-money_of(ref, short), good, short, demand, ref))
     for _, good, short, demand, ref in sorted(wants):
@@ -651,11 +652,14 @@ def _propose(terms: Terms, reason: str) -> Proposal:
 # --- 帳簿を読む（どれも読むだけ。世界の状態に setdefault しない） ------------------------------
 
 
-def shortfall(island: IslandState, good: str) -> tuple[int, int]:
-    """前の月の島の市場で満たされなかった買い注文の量と、買い注文の量（1000 分の 1 単位）。"""
+def shortfall(island: IslandState, good: str, config: GameConfig) -> tuple[int, int]:
+    """前の月の島の市場で満たされなかった買い注文の量（traders.unmet_of）と、買い注文の量
+    （1000 分の 1 単位）。"""
+    from hakoniwa_core.trade.traders import unmet_of
+
     for r in island.markets:
         if r.good == good:
-            return max(0, r.demand - r.volume), r.demand
+            return unmet_of(config, r), r.demand
     return 0, 0
 
 

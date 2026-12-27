@@ -1013,7 +1013,10 @@ def _count(island: IslandState, kind: str) -> int:
 
 def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
     """貿易で手に入る財（フェーズ3-2）: 入っている貿易圏（加盟国が2つ以上）の前のターンの市場に
-    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。"""
+    売りに出ていた財と、商社が輸入している財。計画経済の輸入価格の上限を超えた財は除く（W-329）。
+
+    圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば手に入ると見る（FX-114。
+    圏の様子の spare。trade.plan_sees_spare が入のときだけ書かれる）。"""
     if not island.has_economy or not trade.started(island):
         return frozenset()
     goods = set(trade_traders.imported(island, config))
@@ -1028,6 +1031,7 @@ def _traded(island: IslandState, config: GameConfig) -> frozenset[str]:
             for good in view.get("supply", ())
             if not capped or trade_traders.planned_import_available(view, good, width, margin)
         )
+        goods.update(view.get("spare", ()))
     return frozenset(goods)
 
 
@@ -1845,7 +1849,9 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
         and _site_for(island, defs, config, "farm", "default") is None
     )
     for f in farms:
-        if fac.grade_problem(defs, island, f) is not None:
+        # 命令が断る農場は飛ばして、次の農場を見る（W-386。国有化した小さく建てた農場〔FM-85〕へ、
+        # 断られる命令を毎月出し続け、ほかの農場の段階も、ほかの工事も進まなかった）
+        if fac.expansion_problem(defs, island, f) is not None:
             continue
         grade = fac.grade_of(f)
         step = fac.grade_steps(defs, f.kind)[grade]
