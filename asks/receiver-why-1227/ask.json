@@ -1,0 +1,2221 @@
+{
+ "name": "receiver-why-1227",
+ "commit": "825348f991ec9375fcb2aee40c2ccc8d0dc1377d",
+ "pool": "any",
+ "files": [
+  "receiver_why.py",
+  "switches_short.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rw-off-plan-s61",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s61"
+   ],
+   "summary": [
+    "rw-off-plan-s61.json",
+    "rw-off-plan-s61.sh.json",
+    "rw-off-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s61",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s61"
+   ],
+   "summary": [
+    "rw-rl-plan-s61.json",
+    "rw-rl-plan-s61.sh.json",
+    "rw-rl-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s61",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s61"
+   ],
+   "summary": [
+    "rw-u12-plan-s61.json",
+    "rw-u12-plan-s61.sh.json",
+    "rw-u12-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s61",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s61"
+   ],
+   "summary": [
+    "rw-lim-plan-s61.json",
+    "rw-lim-plan-s61.sh.json",
+    "rw-lim-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s71",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s71"
+   ],
+   "summary": [
+    "rw-off-open-s71.json",
+    "rw-off-open-s71.sh.json",
+    "rw-off-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s71",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s71"
+   ],
+   "summary": [
+    "rw-rl-open-s71.json",
+    "rw-rl-open-s71.sh.json",
+    "rw-rl-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s71",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s71"
+   ],
+   "summary": [
+    "rw-u12-open-s71.json",
+    "rw-u12-open-s71.sh.json",
+    "rw-u12-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s71",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s71"
+   ],
+   "summary": [
+    "rw-lim-open-s71.json",
+    "rw-lim-open-s71.sh.json",
+    "rw-lim-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s81",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s81"
+   ],
+   "summary": [
+    "rw-off-independent-s81.json",
+    "rw-off-independent-s81.sh.json",
+    "rw-off-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s81",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s81"
+   ],
+   "summary": [
+    "rw-rl-independent-s81.json",
+    "rw-rl-independent-s81.sh.json",
+    "rw-rl-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s81",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s81"
+   ],
+   "summary": [
+    "rw-u12-independent-s81.json",
+    "rw-u12-independent-s81.sh.json",
+    "rw-u12-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s81",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s81"
+   ],
+   "summary": [
+    "rw-lim-independent-s81.json",
+    "rw-lim-independent-s81.sh.json",
+    "rw-lim-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s62",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s62"
+   ],
+   "summary": [
+    "rw-off-plan-s62.json",
+    "rw-off-plan-s62.sh.json",
+    "rw-off-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s62",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s62"
+   ],
+   "summary": [
+    "rw-rl-plan-s62.json",
+    "rw-rl-plan-s62.sh.json",
+    "rw-rl-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s62",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s62"
+   ],
+   "summary": [
+    "rw-u12-plan-s62.json",
+    "rw-u12-plan-s62.sh.json",
+    "rw-u12-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s62",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s62"
+   ],
+   "summary": [
+    "rw-lim-plan-s62.json",
+    "rw-lim-plan-s62.sh.json",
+    "rw-lim-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s72",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s72"
+   ],
+   "summary": [
+    "rw-off-open-s72.json",
+    "rw-off-open-s72.sh.json",
+    "rw-off-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s72",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s72"
+   ],
+   "summary": [
+    "rw-rl-open-s72.json",
+    "rw-rl-open-s72.sh.json",
+    "rw-rl-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s72",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s72"
+   ],
+   "summary": [
+    "rw-u12-open-s72.json",
+    "rw-u12-open-s72.sh.json",
+    "rw-u12-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s72",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s72"
+   ],
+   "summary": [
+    "rw-lim-open-s72.json",
+    "rw-lim-open-s72.sh.json",
+    "rw-lim-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s82",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s82"
+   ],
+   "summary": [
+    "rw-off-independent-s82.json",
+    "rw-off-independent-s82.sh.json",
+    "rw-off-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s82",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s82"
+   ],
+   "summary": [
+    "rw-rl-independent-s82.json",
+    "rw-rl-independent-s82.sh.json",
+    "rw-rl-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s82",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s82"
+   ],
+   "summary": [
+    "rw-u12-independent-s82.json",
+    "rw-u12-independent-s82.sh.json",
+    "rw-u12-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s82",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s82"
+   ],
+   "summary": [
+    "rw-lim-independent-s82.json",
+    "rw-lim-independent-s82.sh.json",
+    "rw-lim-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s63",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s63"
+   ],
+   "summary": [
+    "rw-off-plan-s63.json",
+    "rw-off-plan-s63.sh.json",
+    "rw-off-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s63",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s63"
+   ],
+   "summary": [
+    "rw-rl-plan-s63.json",
+    "rw-rl-plan-s63.sh.json",
+    "rw-rl-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s63",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s63"
+   ],
+   "summary": [
+    "rw-u12-plan-s63.json",
+    "rw-u12-plan-s63.sh.json",
+    "rw-u12-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s63",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s63"
+   ],
+   "summary": [
+    "rw-lim-plan-s63.json",
+    "rw-lim-plan-s63.sh.json",
+    "rw-lim-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s73",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s73"
+   ],
+   "summary": [
+    "rw-off-open-s73.json",
+    "rw-off-open-s73.sh.json",
+    "rw-off-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s73",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s73"
+   ],
+   "summary": [
+    "rw-rl-open-s73.json",
+    "rw-rl-open-s73.sh.json",
+    "rw-rl-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s73",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s73"
+   ],
+   "summary": [
+    "rw-u12-open-s73.json",
+    "rw-u12-open-s73.sh.json",
+    "rw-u12-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s73",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s73"
+   ],
+   "summary": [
+    "rw-lim-open-s73.json",
+    "rw-lim-open-s73.sh.json",
+    "rw-lim-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s83",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s83"
+   ],
+   "summary": [
+    "rw-off-independent-s83.json",
+    "rw-off-independent-s83.sh.json",
+    "rw-off-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s83",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s83"
+   ],
+   "summary": [
+    "rw-rl-independent-s83.json",
+    "rw-rl-independent-s83.sh.json",
+    "rw-rl-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s83",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s83"
+   ],
+   "summary": [
+    "rw-u12-independent-s83.json",
+    "rw-u12-independent-s83.sh.json",
+    "rw-u12-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s83",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s83"
+   ],
+   "summary": [
+    "rw-lim-independent-s83.json",
+    "rw-lim-independent-s83.sh.json",
+    "rw-lim-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s64",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s64"
+   ],
+   "summary": [
+    "rw-off-plan-s64.json",
+    "rw-off-plan-s64.sh.json",
+    "rw-off-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s64",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s64"
+   ],
+   "summary": [
+    "rw-rl-plan-s64.json",
+    "rw-rl-plan-s64.sh.json",
+    "rw-rl-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s64",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s64"
+   ],
+   "summary": [
+    "rw-u12-plan-s64.json",
+    "rw-u12-plan-s64.sh.json",
+    "rw-u12-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s64",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s64"
+   ],
+   "summary": [
+    "rw-lim-plan-s64.json",
+    "rw-lim-plan-s64.sh.json",
+    "rw-lim-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s74",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s74"
+   ],
+   "summary": [
+    "rw-off-open-s74.json",
+    "rw-off-open-s74.sh.json",
+    "rw-off-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s74",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s74"
+   ],
+   "summary": [
+    "rw-rl-open-s74.json",
+    "rw-rl-open-s74.sh.json",
+    "rw-rl-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s74",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s74"
+   ],
+   "summary": [
+    "rw-u12-open-s74.json",
+    "rw-u12-open-s74.sh.json",
+    "rw-u12-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s74",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s74"
+   ],
+   "summary": [
+    "rw-lim-open-s74.json",
+    "rw-lim-open-s74.sh.json",
+    "rw-lim-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s84",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s84"
+   ],
+   "summary": [
+    "rw-off-independent-s84.json",
+    "rw-off-independent-s84.sh.json",
+    "rw-off-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s84",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s84"
+   ],
+   "summary": [
+    "rw-rl-independent-s84.json",
+    "rw-rl-independent-s84.sh.json",
+    "rw-rl-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s84",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s84"
+   ],
+   "summary": [
+    "rw-u12-independent-s84.json",
+    "rw-u12-independent-s84.sh.json",
+    "rw-u12-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s84",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s84"
+   ],
+   "summary": [
+    "rw-lim-independent-s84.json",
+    "rw-lim-independent-s84.sh.json",
+    "rw-lim-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s65",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s65"
+   ],
+   "summary": [
+    "rw-off-plan-s65.json",
+    "rw-off-plan-s65.sh.json",
+    "rw-off-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s65",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s65"
+   ],
+   "summary": [
+    "rw-rl-plan-s65.json",
+    "rw-rl-plan-s65.sh.json",
+    "rw-rl-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s65",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s65"
+   ],
+   "summary": [
+    "rw-u12-plan-s65.json",
+    "rw-u12-plan-s65.sh.json",
+    "rw-u12-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s65",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s65"
+   ],
+   "summary": [
+    "rw-lim-plan-s65.json",
+    "rw-lim-plan-s65.sh.json",
+    "rw-lim-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s75",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s75"
+   ],
+   "summary": [
+    "rw-off-open-s75.json",
+    "rw-off-open-s75.sh.json",
+    "rw-off-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s75",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s75"
+   ],
+   "summary": [
+    "rw-rl-open-s75.json",
+    "rw-rl-open-s75.sh.json",
+    "rw-rl-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s75",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s75"
+   ],
+   "summary": [
+    "rw-u12-open-s75.json",
+    "rw-u12-open-s75.sh.json",
+    "rw-u12-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s75",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s75"
+   ],
+   "summary": [
+    "rw-lim-open-s75.json",
+    "rw-lim-open-s75.sh.json",
+    "rw-lim-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s85",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s85"
+   ],
+   "summary": [
+    "rw-off-independent-s85.json",
+    "rw-off-independent-s85.sh.json",
+    "rw-off-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s85",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s85"
+   ],
+   "summary": [
+    "rw-rl-independent-s85.json",
+    "rw-rl-independent-s85.sh.json",
+    "rw-rl-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s85",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s85"
+   ],
+   "summary": [
+    "rw-u12-independent-s85.json",
+    "rw-u12-independent-s85.sh.json",
+    "rw-u12-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s85",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s85"
+   ],
+   "summary": [
+    "rw-lim-independent-s85.json",
+    "rw-lim-independent-s85.sh.json",
+    "rw-lim-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s66",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s66"
+   ],
+   "summary": [
+    "rw-off-plan-s66.json",
+    "rw-off-plan-s66.sh.json",
+    "rw-off-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s66",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s66"
+   ],
+   "summary": [
+    "rw-rl-plan-s66.json",
+    "rw-rl-plan-s66.sh.json",
+    "rw-rl-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s66",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s66"
+   ],
+   "summary": [
+    "rw-u12-plan-s66.json",
+    "rw-u12-plan-s66.sh.json",
+    "rw-u12-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s66",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s66"
+   ],
+   "summary": [
+    "rw-lim-plan-s66.json",
+    "rw-lim-plan-s66.sh.json",
+    "rw-lim-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s76",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s76"
+   ],
+   "summary": [
+    "rw-off-open-s76.json",
+    "rw-off-open-s76.sh.json",
+    "rw-off-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s76",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s76"
+   ],
+   "summary": [
+    "rw-rl-open-s76.json",
+    "rw-rl-open-s76.sh.json",
+    "rw-rl-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s76",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s76"
+   ],
+   "summary": [
+    "rw-u12-open-s76.json",
+    "rw-u12-open-s76.sh.json",
+    "rw-u12-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s76",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s76"
+   ],
+   "summary": [
+    "rw-lim-open-s76.json",
+    "rw-lim-open-s76.sh.json",
+    "rw-lim-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s86",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s86"
+   ],
+   "summary": [
+    "rw-off-independent-s86.json",
+    "rw-off-independent-s86.sh.json",
+    "rw-off-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s86",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s86"
+   ],
+   "summary": [
+    "rw-rl-independent-s86.json",
+    "rw-rl-independent-s86.sh.json",
+    "rw-rl-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s86",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s86"
+   ],
+   "summary": [
+    "rw-u12-independent-s86.json",
+    "rw-u12-independent-s86.sh.json",
+    "rw-u12-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s86",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s86"
+   ],
+   "summary": [
+    "rw-lim-independent-s86.json",
+    "rw-lim-independent-s86.sh.json",
+    "rw-lim-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s67",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s67"
+   ],
+   "summary": [
+    "rw-off-plan-s67.json",
+    "rw-off-plan-s67.sh.json",
+    "rw-off-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s67",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s67"
+   ],
+   "summary": [
+    "rw-rl-plan-s67.json",
+    "rw-rl-plan-s67.sh.json",
+    "rw-rl-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s67",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s67"
+   ],
+   "summary": [
+    "rw-u12-plan-s67.json",
+    "rw-u12-plan-s67.sh.json",
+    "rw-u12-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s67",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s67"
+   ],
+   "summary": [
+    "rw-lim-plan-s67.json",
+    "rw-lim-plan-s67.sh.json",
+    "rw-lim-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s77",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s77"
+   ],
+   "summary": [
+    "rw-off-open-s77.json",
+    "rw-off-open-s77.sh.json",
+    "rw-off-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s77",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s77"
+   ],
+   "summary": [
+    "rw-rl-open-s77.json",
+    "rw-rl-open-s77.sh.json",
+    "rw-rl-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s77",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s77"
+   ],
+   "summary": [
+    "rw-u12-open-s77.json",
+    "rw-u12-open-s77.sh.json",
+    "rw-u12-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s77",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s77"
+   ],
+   "summary": [
+    "rw-lim-open-s77.json",
+    "rw-lim-open-s77.sh.json",
+    "rw-lim-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s87",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s87"
+   ],
+   "summary": [
+    "rw-off-independent-s87.json",
+    "rw-off-independent-s87.sh.json",
+    "rw-off-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s87",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s87"
+   ],
+   "summary": [
+    "rw-rl-independent-s87.json",
+    "rw-rl-independent-s87.sh.json",
+    "rw-rl-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s87",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s87"
+   ],
+   "summary": [
+    "rw-u12-independent-s87.json",
+    "rw-u12-independent-s87.sh.json",
+    "rw-u12-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s87",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s87"
+   ],
+   "summary": [
+    "rw-lim-independent-s87.json",
+    "rw-lim-independent-s87.sh.json",
+    "rw-lim-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-plan-s68",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-plan-s68"
+   ],
+   "summary": [
+    "rw-off-plan-s68.json",
+    "rw-off-plan-s68.sh.json",
+    "rw-off-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-plan-s68",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-plan-s68"
+   ],
+   "summary": [
+    "rw-rl-plan-s68.json",
+    "rw-rl-plan-s68.sh.json",
+    "rw-rl-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-plan-s68",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-plan-s68"
+   ],
+   "summary": [
+    "rw-u12-plan-s68.json",
+    "rw-u12-plan-s68.sh.json",
+    "rw-u12-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-plan-s68",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-plan-s68"
+   ],
+   "summary": [
+    "rw-lim-plan-s68.json",
+    "rw-lim-plan-s68.sh.json",
+    "rw-lim-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-open-s78",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-open-s78"
+   ],
+   "summary": [
+    "rw-off-open-s78.json",
+    "rw-off-open-s78.sh.json",
+    "rw-off-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-open-s78",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-open-s78"
+   ],
+   "summary": [
+    "rw-rl-open-s78.json",
+    "rw-rl-open-s78.sh.json",
+    "rw-rl-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-open-s78",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-open-s78"
+   ],
+   "summary": [
+    "rw-u12-open-s78.json",
+    "rw-u12-open-s78.sh.json",
+    "rw-u12-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-open-s78",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-open-s78"
+   ],
+   "summary": [
+    "rw-lim-open-s78.json",
+    "rw-lim-open-s78.sh.json",
+    "rw-lim-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-off-independent-s88",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-off-independent-s88"
+   ],
+   "summary": [
+    "rw-off-independent-s88.json",
+    "rw-off-independent-s88.sh.json",
+    "rw-off-independent-s88.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-rl-independent-s88",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-rl-independent-s88"
+   ],
+   "summary": [
+    "rw-rl-independent-s88.json",
+    "rw-rl-independent-s88.sh.json",
+    "rw-rl-independent-s88.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-u12-independent-s88",
+   "args": [
+    "--arm",
+    "u12",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-u12-independent-s88"
+   ],
+   "summary": [
+    "rw-u12-independent-s88.json",
+    "rw-u12-independent-s88.sh.json",
+    "rw-u12-independent-s88.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-lim-independent-s88",
+   "args": [
+    "--arm",
+    "lim",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-lim-independent-s88"
+   ],
+   "summary": [
+    "rw-lim-independent-s88.json",
+    "rw-lim-independent-s88.sh.json",
+    "rw-lim-independent-s88.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
