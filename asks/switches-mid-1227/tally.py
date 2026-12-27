@@ -1,6 +1,7 @@
 """switches-mid の集計: 途中から入にする 3 つの腕（製油所だけ mrc・管財人と製油所 mrl・家計の電気と製油所 mhc）を、
 switches-on4-1227 の切（off）・途中から 4 つとも入（mid）と full 16 組で並べ、合格線（tally.json。回す前に決めた
-11 本）を判定する。off と mid は、同じ版の前の測りから要る所だけ抜き出した base.json を読む（回し直さない）。
+11 本と、12-27 13 時台に結果を見る前に足した 7 本）を判定する。off と mid は、同じ版の前の測りから要る所だけ
+抜き出した base.json を読む（回し直さない）。
 
 入にする前のターンが切と 1 つでも違う組は、比べられないので数えない（線は hold になる）。
 
@@ -25,12 +26,31 @@ LABELS = {
 }
 NEW = ("mrl", "mhc", "mrc")
 FEW_LOANS = 20  # 切で、見込みの 2 倍を超えた施設×ターンがこれより少なければ hold
+FEW_POWER = 200  # 切で、値段が高くて届かなかった島×層×ターンがこれより少なければ hold
+FEW_PETRO = 0.01  # 化学品寄りで動く製油所のある島×ターンが、この割合より少なければ hold
+# 入にしてからの区切り: 初め → 終わりの前まで（ターン）
+SPANS = {"0": (0, 12), "12": (12, 24), "24": (24, 48), "48": (48, 10**9)}
+CHEMICALS, FUEL, PETRO = 1, 2, 3  # refined の列（0 は製油所のある島×ターン）
 BACK = 36  # 品切れの始まる前のこのターンの間に、その財の作り手が消えていたかを見る
 
 
 def load(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def spans(marks, start):
+    """製油所の印（島ごとの 1 ターン 1 字。1 = 化学品の品切れ、2 = 燃料の品切れ、4 = 化学品寄りで動く製油所が
+    ある、の和）を、入にしてからの区切りごとの [島×ターン, 化学品の品切れ, 燃料の品切れ, 化学品寄り] にする。"""
+    out = {k: [0, 0, 0, 0] for k in SPANS}
+    for text in marks.values():
+        for t, mark in enumerate(text[start - 1 :]):
+            if mark == ".":
+                continue
+            row = next(out[k] for k, (a, b) in SPANS.items() if a <= t < b)
+            for i, one in enumerate((1, int(mark) & 1, int(mark) >> 1 & 1, int(mark) >> 2 & 1)):
+                row[i] += one
+    return out
 
 
 def head(track, start):
@@ -59,6 +79,7 @@ def read_runs(man, base):
         if "off" in world and head(got["probe"]["track"], start) != world["off"]["probe"]["head"]:
             broken.append(name)
             continue
+        got["probe"]["refined"] = spans(got["probe"]["refinery_marks"], start)
         world[m["arm"]] = got
     return runs, broken
 
@@ -108,6 +129,26 @@ def goods(run):
     return last_window(run)["measure"]["households.real_goods_per_person"]
 
 
+def refined(run, column, only=None):
+    """入にしてからの、製油所のある島×ターンの数（column は 0、CHEMICALS・FUEL・PETRO）。"""
+    return sum(row[column] for k, row in run["probe"]["refined"].items() if only in (None, k))
+
+
+def rate(run, column, only=None):
+    whole = refined(run, 0, only)
+    return refined(run, column, only) / whole if whole else None
+
+
+def priced_out(run):
+    """入にした後の、電気の値段が前の形の上限を超え、発電が余っているのに、要る量の 5% も届かなかった
+    島×層×ターン。300 ターンの組は、記録の区切りのため、入にする前の 30 ターン（121〜150）も入る（どの腕も同じ数）。"""
+    end = "|t301_end" if run["probe"]["after"]["start"] == 301 else "|t121_300"
+    cliff, saved = (run["probe"]["power"][k] for k in ("cliff", "saved"))
+    return sum(v for k, v in cliff.items() if k.endswith(end)) - sum(
+        v for k, v in saved.items() if k.endswith(end)
+    )
+
+
 def after(name, n):
     """入にするターンから n ターンの、name の和。"""
 
@@ -152,6 +193,27 @@ class Compare:
         a, b = self.sums(value)
         return self.line(name, b <= a + extra, f"{a:,.0f} → {b:,.0f}（{b - a:+,.0f}）")
 
+    def gap(self, column, only=None):
+        """製油所のある島の品切れの率の、世界ごとの差（入 − 切）の中央値（ポイント）と、比べた世界の数。"""
+        both = [
+            (rate(a, column, only), rate(b, column, only))
+            for a, b in zip(self.off, self.on, strict=True)
+        ]
+        got = [100 * (b - a) for a, b in both if a is not None and b is not None]
+        return (statistics.median(got) if got else 0.0), len(got)
+
+    def refinery(self):
+        """製油所の入る腕の 2 本（switches-on4-1227 の製油所だけの腕の線を、入にした後だけで見る）。"""
+        whole = self.sums(lambda r: refined(r, 0))[1]
+        used = self.sums(lambda r: refined(r, PETRO))[1]
+        out = []
+        for name, label, column in (("chemicals", "化学品", CHEMICALS), ("fuel", "燃料", FUEL)):
+            gap, n = self.gap(column)
+            note = f"{label}の品切れの率の差の中央値 {gap:+.2f} ポイント（{n} の世界）"
+            note += f"、化学品寄りで動く製油所のある島×ターン {used:,} / {whole:,}"
+            out.append(self.line(name, gap <= 2, note, few=used < FEW_PETRO * whole or not used))
+        return out
+
     def world(self):
         """どの腕にも共通の 3 本（switches-on4-1227 の途中から全部入と同じ線）。"""
         gdp, pop = (self.sums(probe(k)) for k in ("real_gdp", "population"))
@@ -175,6 +237,10 @@ def judge(cmps):
     note = f"{a:,} → {b:,}（見込みを超えた分は {a1:,} → {b1:,}、返らなかった額は {c:,} → {d:,}）"
     out.append(rl.line("target", b <= 0.1 * a, note, few=a < FEW_LOANS))
     out.append(rl.more("banks", after("banks.failed", 40), 2))
+    out += [line for arm in NEW for line in cmps[arm].refinery()]
+    hc = cmps["mhc"]
+    a, b = hc.sums(priced_out)
+    out.append(hc.line("target", b <= 0.1 * a, f"{a:,} → {b:,}", few=a < FEW_POWER))
     return out
 
 
@@ -280,6 +346,26 @@ def gone_table(runs):
     return table(head_, body)
 
 
+def wave_table(cmps):
+    """製油所の作り方の切り替えが固まって、品切れの波を起こしていないか（入にしてからの区切りごと）。"""
+    body = []
+    for key, (a, b) in SPANS.items():
+        for arm, label in LABELS.items():
+            cmp = cmps[arm]
+            whole, used = (cmp.sums(lambda r, i=i: refined(r, i, key))[1] for i in (0, PETRO))
+            body.append(
+                [
+                    f"{a + 1}〜{b if b < 10**9 else ''}",
+                    label,
+                    f"{100 * used / whole:.1f}%" if whole else "-",
+                    f"{cmp.gap(CHEMICALS, key)[0]:+.2f}",
+                    f"{cmp.gap(FUEL, key)[0]:+.2f}",
+                ]
+            )
+    head_ = ["入にしてからのターン", "腕", "化学品寄りで動く製油所のある島"]
+    return table([*head_, "化学品の品切れの率の差（中央値、ポイント）", "燃料"], body)
+
+
 def pair_table(runs):
     arms = ("off", *LABELS)
     body = []
@@ -334,6 +420,10 @@ def main():
         "## 入にした後に始まった品切れと、作り手",
         "",
         *gone_table(runs),
+        "",
+        "## 製油所の作り方の切り替えの波",
+        "",
+        *wave_table(cmps),
         "",
         "## 組ごと（切 / 製油所だけ / 管財人＋製油所 / 家計の電気＋製油所 / 4 つとも）",
         "",
