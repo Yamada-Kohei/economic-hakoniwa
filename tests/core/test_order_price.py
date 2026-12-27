@@ -29,7 +29,7 @@ from hakoniwa_core.economy.prices import initial_prices, variable_profit
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.companies import FirmsFunds
-from hakoniwa_core.modules.firms import EntryExit, average_prices
+from hakoniwa_core.modules.firms import ABROAD, EntryExit, average_prices
 from hakoniwa_core.modules.market import BIDS, Book, Market
 from hakoniwa_core.modules.production import Production, _Buyer, _Run
 from hakoniwa_core.state import OWNER_PRIVATE
@@ -425,8 +425,11 @@ def test_private_yard_finishes_its_orders_before_changing_recipes(game, seen, mo
     けた注文が 1 隻も進まずに期日を過ぎる。ネオンの見直し #10017）。造り終えたら見直す。"""
     on, _, island, yard, order = seen
     inputs = ("steel", "machinery", "electronics")
+    # 原料はどれも島で余るほど売りに出て（次の見直しまで続けて買える。MK-61）、軍艦には買い手がいる
     island.economy.finance |= {
         "supply": {g: [10**7] * 6 for g in inputs},
+        "sold": {g: [1000] * 6 for g in inputs},
+        ABROAD: {g: [0] * 6 for g in inputs},
         "demand": {**{g: [1000] * 6 for g in inputs}, "warship": [10**6] * 6},
     }
     supplied = {*inputs, game.config.get("power.good")}
