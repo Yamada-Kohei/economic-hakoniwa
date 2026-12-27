@@ -25,6 +25,7 @@ TRADE = "trade"  # 国を 1 つずつ外して回せる世界の段（ほかの�
 SUSPECTS = 3  # 例外の記録から拾う、つまずいたときに扱っていた国の数
 
 _ROOT = Path(__file__).resolve().parents[2]
+_ENGINE = "hakoniwa_core.turn.engine"  # 段を呼ぶ所。ここより外は、扱っていた国を拾わない
 
 
 class Step(NamedTuple):
@@ -54,7 +55,15 @@ class Relief:
         return self.no_trade | self.resting
 
     def add(self, step: Step) -> Relief:
-        return replace(self, **{step.kind: getattr(self, step.kind) | step.what})
+        """手 1 つを足す。貿易の段を閉じるか、その国をひと月休ませるなら、貿易だけを休ませる手は
+        要らないので外す（休ませる国の数に入れず、知らせも 2 重に書かない）。"""
+        more = replace(self, **{step.kind: getattr(self, step.kind) | step.what})
+        left = frozenset() if TRADE in more.closed else more.no_trade - more.resting
+        return replace(more, no_trade=left)
+
+    def has(self, step: Step) -> bool:
+        """この手が、もう入っているか。"""
+        return self.add(step) == self
 
     def fails(self, island_id: int, order_id: int) -> bool:
         """この命令を、実行せずに失敗にするか。"""
@@ -102,7 +111,7 @@ def fault_of(
     if island is not None:
         suspects = [island]
     else:
-        suspects = _in_hand(frames, first=order[0] if order else None)
+        suspects = _in_hand(frames, first=handling[0] if handling is not None else None)
     return Fault(
         stage=stage,
         island=island,
@@ -120,7 +129,7 @@ def _in_hand(frames: list[Any], first: int | None) -> list[int]:
     """落ちた関数から外へ向かって、手に持っていた国を拾う（世界の段の、扱っていた国）。"""
     found = [] if first is None else [first]
     for frame in reversed(frames):
-        if frame.f_code.co_filename.endswith("/turn/engine.py"):
+        if frame.f_globals.get("__name__") == _ENGINE:
             break
         for name in frame.f_code.co_varnames:
             value = frame.f_locals.get(name)
@@ -137,5 +146,5 @@ def _where(error: Exception) -> str:
     if not ours:
         return "?"
     path = Path(ours[-1].filename)
-    name = path.relative_to(_ROOT) if path.is_relative_to(_ROOT) else path.name
+    name = path.relative_to(_ROOT).as_posix() if path.is_relative_to(_ROOT) else path.name
     return f"{name}:{ours[-1].lineno}"

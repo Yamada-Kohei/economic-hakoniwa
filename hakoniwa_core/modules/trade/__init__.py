@@ -729,8 +729,7 @@ class _Round:
         for i, requests in taken.items():
             island = self.world.islands[i]
             policy.write_notes(self.world, island)
-            for req, order_id in requests:
-                self.ctx.handling = (i, order_id)
+            for req, order_id in self.ctx.each_request(i, requests):
                 kind = req["kind"]
                 if kind in tender_stage.ORDERS:
                     if not tender_stage.is_withdrawal(req):
@@ -800,7 +799,6 @@ class _Round:
                     island.log.append(
                         LogEntry("trade_request_failed", {"order": kind, "reason": reason})
                     )
-        self.ctx.handling = None
         self.tenders.finish_requests(cancel_wait)
 
     def _no_partner(self, partner: Any) -> str:

@@ -39,6 +39,7 @@ from hakoniwa_core.turn.relief import (
     PARTNER_REST,
     Relief,
     Stumbled,
+    fault_of,
 )
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core import test_military_naval as naval_help
@@ -449,6 +450,79 @@ def test_the_order_in_hand_is_marked_before_it_is_read(game, linked, monkeypatch
     monkeypatch.setattr(stage, "take_deferred", torn)
     out = guarded(game, world)
     assert out.relief == left_out(order=[(SICK, bad.id)]) and out.tries == 2
+
+
+def fell(game, world):
+    """1 ターン計算して、つまずきの記録（初めの 1 つ）を返す。"""
+    with pytest.raises(Stumbled) as e:
+        after(game, world, NONE)
+    return e.value.faults[0]
+
+
+@pytest.mark.parametrize("between", ["cost", "handed over", "notes"])
+def test_a_fall_between_orders_is_not_blamed_on_the_order_before(
+    game, linked, monkeypatch, between
+):
+    """命令 1 つが済むたびに印を消す。次の命令や次の国の用意で落ちたときに、前の命令のせいにすると、
+    関わりのない命令を失敗にして、計算を 1 回むだにする。"""
+    world = copy.deepcopy(linked)
+    for island in world.islands.values():
+        island.orders.clear()
+    if between == "cost":  # 国の命令を実行する段: 2 つめの命令の、行政力を見る所
+        queue_orders(world.islands[SICK], [("rename_island", {"name": "甲"}), STOP])
+        world.islands[SICK].orders[1].kind = ["読めない種類"]
+    elif between == "handed over":  # 軍の段: 次の国の命令を取り出す所
+        queue_orders(world.islands[1], [STOP])
+        take = operations.take_deferred
+
+        def torn(island, key):
+            return Torn()[key] if island.id == SICK else take(island, key)
+
+        monkeypatch.setattr(operations, "take_deferred", torn)
+    else:  # 貿易の段: 次の国の、相手ごとのきまりを書く所
+        queue_orders(world.islands[1], [OFFER])
+        write = policy.write_notes
+
+        def torn_notes(world, island):
+            return Torn()["notes"] if island.id == SICK else write(world, island)
+
+        monkeypatch.setattr(policy, "write_notes", torn_notes)
+    fault = fell(game, world)
+    assert fault.order is None and fault.suspects[0] == SICK
+
+
+def test_the_mark_of_an_order_stays_only_when_it_stumbles(game, linked):
+    ctx = naval_help.ctx_of(game, linked)
+    requests = [({"kind": "a"}, 11), ({"kind": "b"}, None), ({"kind": "c"}, 13)]
+    marks = []
+    for req, order_id in ctx.each_request(3, requests):
+        assert ctx.handling == (3, order_id)
+        marks.append(req["kind"])
+    assert marks == ["a", "b", "c"] and ctx.handling is None
+    with pytest.raises(KeyError):
+        for req, _ in ctx.each_request(3, requests):
+            req["no such key"]
+    assert ctx.handling == (3, 11)  # つまずきの記録が、この印を読む
+
+
+def test_who_was_in_hand_is_read_only_inside_the_stage(linked):
+    """扱っていた国は、段を呼ぶ所（engine.py）より内側の関数だけから拾う。ファイルの場所の書き方が
+    違う機械（Windows）でも同じ。命令の番号が分からなくても、扱っていた国は先頭に置く。"""
+    places = {"__name__": "hakoniwa_core.turn.engine"}
+    code = "def run_stage(stage, far):\n    stage()\n"
+    exec(compile(code, r"C:\hakoniwa\hakoniwa_core\turn\engine.py", "exec"), places)
+
+    def stage(island=linked.islands[2]):
+        raise IndexError("list index out of range")
+
+    try:
+        places["run_stage"](stage, linked.islands[4])
+    except IndexError as e:
+        near = fault_of(e, "trade")
+        marked = fault_of(e, "trade", handling=(3, None))
+    assert near.suspects == (2,) and near.order is None
+    assert marked.suspects == (3, 2) and marked.order is None
+    assert near.where.startswith("tests/core/test_turn_relief.py:")
 
 
 @pytest.mark.parametrize("kind", ["closed", "handed"])

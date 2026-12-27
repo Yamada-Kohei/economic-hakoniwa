@@ -72,11 +72,9 @@ class TenderRound:
             and c.get("terminated_by") is None
         }
         for i, requests in taken.items():
-            for req, order_id in requests:
-                self.ctx.handling = (i, order_id)
+            for req, order_id in self.ctx.each_request(i, requests):
                 if is_withdrawal(req):
                     self.request(self.world.islands[i], req, order_id)
-        self.ctx.handling = None
 
     def request(self, island: IslandState, req: dict[str, Any], order_id: int | None) -> None:
         reason = self._request(island, req) if island.id in self.ready else "reason_trade_not_ready"

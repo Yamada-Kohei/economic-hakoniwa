@@ -51,7 +51,6 @@ class ExecuteOrders(IslandStage):
     name = "execute_orders"
 
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
-        registry = ctx.registry
         power = ctx.formula("admin_power")(island, ctx)
         remaining = power
         pending = sorted(
@@ -72,23 +71,28 @@ class ExecuteOrders(IslandStage):
                 self._fail(island, order, CALC_ERROR, {})
                 continue
             ctx.handling = (island.id, order.id)
-            check = check_order(ctx.defs, registry, island, order.kind, order.payload)
-            if not check.ok:
-                self._fail(island, order, check.reason or "reason_unknown_order", check.args)
-                continue
-            island.scratch[CURRENT] = order.id  # 後の段へ申し送る命令が、どの命令からかを覚える
-            try:
-                for gate in registry.order_gates:
-                    gate(island, order, ctx)
-                registry.orders[order.kind].execute(island, order.payload, ctx)
-            except OrderFailed as e:
-                self._fail(island, order, e.reason, e.args_)
-                continue
-            finally:
-                island.scratch.pop(CURRENT, None)
-            order.status = ORDER_DONE
-            island.log.append(LogEntry("order_done", {"order": order.kind}))
-        ctx.handling = None
+            self._execute(island, order, ctx)
+            ctx.handling = None
+
+    def _execute(self, island: IslandState, order: OrderState, ctx: StageContext) -> None:
+        """命令 1 つを確かめて実行し、結果（実行済みか失敗）を書く。"""
+        registry = ctx.registry
+        check = check_order(ctx.defs, registry, island, order.kind, order.payload)
+        if not check.ok:
+            self._fail(island, order, check.reason or "reason_unknown_order", check.args)
+            return
+        island.scratch[CURRENT] = order.id  # 後の段へ申し送る命令が、どの命令からかを覚える
+        try:
+            for gate in registry.order_gates:
+                gate(island, order, ctx)
+            registry.orders[order.kind].execute(island, order.payload, ctx)
+        except OrderFailed as e:
+            self._fail(island, order, e.reason, e.args_)
+            return
+        finally:
+            island.scratch.pop(CURRENT, None)
+        order.status = ORDER_DONE
+        island.log.append(LogEntry("order_done", {"order": order.kind}))
 
     @staticmethod
     def _fail(island: IslandState, order: OrderState, reason: str, args: dict[str, Any]) -> None:

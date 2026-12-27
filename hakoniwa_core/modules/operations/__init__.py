@@ -68,14 +68,12 @@ class Operations(WorldStage):
         hidden.update_places(world, ctx.turn)
         for i in world.island_ids():
             island = world.islands[i]
-            for req, order_id in take_deferred(island, REQUESTS):
-                ctx.handling = (i, order_id)
+            for req, order_id in ctx.each_request(i, take_deferred(island, REQUESTS)):
                 reason = _handle(world, ctx, island, req)
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
                     args = {"order": req["kind"], "reason": reason}
                     island.log.append(LogEntry(self.refused_log(req["kind"]), args))
-        ctx.handling = None
         for i in world.island_ids():
             _run_island(world, ctx, world.islands[i])
         naval.battle(world, ctx.defs, ctx.config, ctx.turn)

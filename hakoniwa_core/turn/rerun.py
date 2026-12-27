@@ -20,7 +20,7 @@ from hakoniwa_core.state import WorldState
 from hakoniwa_core.turn.engine import Engine, TurnReport
 from hakoniwa_core.turn.relief import NONE, TRADE, Fault, Relief, Step, Stumbled
 
-LAST = 2  # 残りがこの回数になって、手が残りの回数より多ければ、一番大きい手へ飛ぶ
+LAST = 2  # 残りがこの回数になって、手が残りの回数より多ければ、大きい手へ飛ぶ（_biggest）
 RESTS = ("no_trade", "resting")  # 国を休ませる手（休ませる国の数の限りがある）
 PER_ISLAND = ("order", "orders", *RESTS)  # 国ごとの手
 MANY = "many"  # 帳簿の確かめで、限りより多くの国が一度に落ちた。国ごとではなく、1 つの所として扱う
@@ -134,16 +134,16 @@ class _Plan:
         stage = faults[0].stage
         who = [f.island for f in faults if f.island is not None]
         if stage in self.checks and len(who) > self.most:
-            # 帳簿の確かめで一度に多くの国が落ちた: 国ではなく、世界の段のほうがおかしいとみる
-            ok = self._advance((stage, MANY), who, faults[0], tried)
+            # 帳簿の確かめで一度に多くの国が落ちた: 国ではなく、世界の段のほうがおかしいとみる。1 国
+            # ずつの手は、効いた分（今は落ちていない国の分）だけを残す
             for key in [k for k in self.places if k[0] == stage and k[1] != MANY]:
-                del self.places[key]
+                place = self.places.pop(key)
+                if key[1] not in who and place.now is not None:
+                    self.settled.append((stage, place.now))
+            ok = self._advance((stage, MANY), who, faults[0], tried)
         else:
             ok = all(self._advance((f.stage, f.island), f.suspects, f, tried) for f in faults)
-        if not ok:
-            return None
-        self._drop_covered()
-        return self._total()
+        return self._total() if ok else None
 
     def _advance(
         self,
@@ -163,6 +163,8 @@ class _Plan:
         else:
             if place is not None and place.now is not None:
                 self.settled.append((key[0], place.now))
+                if whole:  # 越えられた手は、同じ行で次に落ちた国にも試す
+                    self.useless.get(place.spot[:-1], set()).discard(_kind(place.now))
             place = self.places[key] = _Place(spot, self._steps(key, who, fault))
             if whole:
                 # 同じ行でほかの国もつまずいたら、もう効かなかった手は飛ばす。限りより多くの国が
@@ -181,8 +183,10 @@ class _Plan:
         if not steps:
             return False
         jump = tried.left <= LAST and len(steps) > tried.left
-        place.now = steps[-1] if jump else steps[0]
+        place.now = _biggest(steps) if jump else steps[0]
         place.steps = place.steps[place.steps.index(place.now) + 1 :]
+        if place.now.kind not in PER_ISLAND:
+            self._drop_covered(key, place.now)
         return True
 
     def _steps(
@@ -212,32 +216,31 @@ class _Plan:
         return steps
 
     def _useful(self, step: Step, base: Relief, fault: Fault, tried: _Tried) -> bool:
-        """試す値打ちのある手か。base はほかの所の手だけを合わせた物。"""
-        if step.kind == "orders":  # 落ちた計算で、まだ失敗にしていない命令が動いた国か
-            return any(
-                o.executed_turn == tried.turn and not tried.relief.fails(i, o.id)
-                for i in step.what
-                for o in tried.world.islands[i].orders
-            )
-        if step.kind == "handed":  # 渡された命令が残っているか
-            return fault.queued
-        if step.kind == "no_trade" and TRADE in base.closed:
+        """試す値打ちのある手か。base はほかの所の手だけを合わせた物。一緒に落ちたほかの国が同じ手
+        （世界の段を全部閉じる）を先に選んでいても、落ちた計算で使っていなければ、試す値打ちがある。"""
+        if step.kind == "orders" and not any(  # 落ちた計算で、まだ失敗にしていない命令が動いた国か
+            o.executed_turn == tried.turn and not tried.relief.fails(i, o.id)
+            for i in step.what
+            for o in tried.world.islands[i].orders
+        ):
+            return False
+        if step.kind == "handed" and not fault.queued:  # 渡された命令が残っていない
             return False
         if step.kind in RESTS and len(base.outside | step.what) > self.most:
             return False
-        return base.add(step) != base
+        return not tried.relief.has(step)
 
-    def _drop_covered(self) -> None:
-        """段ごとの手（渡された命令を全部失敗・段を閉じる）に替えたら、その段のために足していたほかの
-        手は外す。お金か荷を動かす段を全部閉じるときは、確かめの段のために足した手も外す。"""
-        for key, place in list(self.places.items()):
-            step = place.now
-            if key not in self.places or step is None or step.kind in PER_ISLAND:
-                continue
-            covered = step.what | {key[0]} | (self.checks if step.what == self.moves else set())
-            self.settled = [(s, done) for s, done in self.settled if s not in covered]
-            for other in [k for k in self.places if k != key and k[0] in covered]:
-                del self.places[other]
+    def _drop_covered(self, key: tuple[str, int | str | None], step: Step) -> None:
+        """段ごとの手（渡された命令を全部失敗・段を閉じる）を選んだら、その段のつまずきのために足して
+        いた手は外す（渡された命令を失敗にするだけなら、国の貿易を休ませた手は残す）。確かめの段の
+        ために足した手は残す: 国の中で崩れた帳簿は、世界の段を閉じても直らない。"""
+        self.settled = [
+            (s, done)
+            for s, done in self.settled
+            if s not in step.what or (step.kind == "handed" and done.kind == "no_trade")
+        ]
+        for other in [k for k in self.places if k != key and k[0] in step.what]:
+            del self.places[other]
 
     def _total(self) -> Relief:
         relief = NONE
@@ -245,6 +248,13 @@ class _Plan:
             if step is not None:
                 relief = relief.add(step)
         return relief
+
+
+def _biggest(steps: Sequence[Step]) -> Step:
+    """残りの回数が少ないときに飛ぶ、大きい手。ふつうは一番下の手だが、国をひと月休ませる手があれば、
+    それを先にする: 帳簿の確かめで落ちた国では、下の手（世界の段を全部閉じる）を使っても、その国の
+    中で崩れた帳簿は直らない。世界の段を閉じる手は、まだ回数があれば、その次に試す。"""
+    return next((s for s in steps if s.kind == "resting"), steps[-1])
 
 
 def _kind(step: Step) -> Any:

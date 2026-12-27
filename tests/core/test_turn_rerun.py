@@ -13,7 +13,7 @@ import pytest
 from hakoniwa_core.game import load_game
 from hakoniwa_core.state import IslandState, OrderState, WorldState
 from hakoniwa_core.turn import rerun
-from hakoniwa_core.turn.relief import NONE, Fault, Relief, Stumbled
+from hakoniwa_core.turn.relief import NONE, Fault, Relief, Step, Stumbled
 
 MOVES = frozenset({"diplomacy", "operations", "trade", "bonds", "stocks", "migration"})
 
@@ -41,6 +41,7 @@ class Fake:
         return WorldState(turn=10, seed=1, islands=islands)
 
     def run_turn(self, world, relief):
+        assert relief not in self.tried, "同じ外し方を 2 度計算した"
         self.tried.append(relief)
         if faults := self.faults(relief):
             raise Stumbled(faults)
@@ -209,6 +210,47 @@ def test_many_countries_on_one_line_move_on_to_the_stage(game):
     ]
 
 
+def test_a_step_that_worked_is_tried_again_for_the_next_country(game):
+    """扱っていた国が 2 つあり、1 つめを休ませても効かず、2 つめで越えた。同じ行で次の国が落ちたら、
+    効かなかった手として飛ばさず、国を休ませる手からまた試す（ネオンの見直し #10011 の 4）。"""
+
+    def faults(r):
+        for bystander, bad in ((1, 2), (4, 3)):
+            if bad not in r.no_trade:
+                return [fault("trade", None, bystander, bad, line=9)]
+        return []
+
+    fake = Fake(game, faults, ran=())
+    assert fake.go().relief == Relief(no_trade=frozenset({2, 3}))
+    assert steps(fake.tried) == [
+        {},
+        {"no_trade": [1]},
+        {"no_trade": [2]},
+        {"no_trade": [2, 4]},
+        {"no_trade": [2, 3]},
+    ]
+
+
+def test_failing_the_requests_of_a_stage_keeps_the_countries_that_rest_from_trade(game):
+    """貿易の段の別の行で落ちて「渡された命令を全部失敗」を試すとき、前の行で効いた国の休みは残す。
+    渡された命令を失敗にしても、その国の前のつまずきは直らない。"""
+
+    def faults(r):
+        lines = ((5, 9), (7, 12))
+        bad = [(i, line) for i, line in lines if i not in r.no_trade]
+        return [fault("trade", None, i, line=line, queued=not r.handed) for i, line in bad[:1]]
+
+    fake = Fake(game, faults, ran=())
+    assert fake.go().relief == Relief(no_trade=frozenset({5, 7}))
+    assert steps(fake.tried) == [
+        {},
+        {"handed": ["trade"]},
+        {"no_trade": [5]},
+        {"no_trade": [5], "handed": ["trade"]},
+        {"no_trade": [5, 7]},
+    ]
+
+
 def test_ledger_faults_try_trade_rest_before_a_full_rest(game):
     fake = Fake(game, lambda r: [] if r.closed >= MOVES else [fault("records", 3)])
     assert fake.go().relief == Relief(closed=MOVES)
@@ -219,6 +261,116 @@ def test_ledger_faults_try_trade_rest_before_a_full_rest(game):
         {"resting": [3]},
         {"closed": sorted(MOVES)},
     ]
+
+
+@pytest.mark.parametrize("bad", [(3,), (3, 5), (3, 5, 7)])
+def test_a_few_countries_falling_together_go_down_the_same_ladder(game, bad):
+    """2〜3 か国が一度に帳簿の確かめで落ちたときも、最後は世界の段を全部閉じる手まで試す。初めの国が
+    その手を選んだ後に、残りの国の手がもうないとみて、早くあきらめない。"""
+    fake = Fake(game, lambda r: [] if r.closed >= MOVES else [fault("records", i) for i in bad])
+    assert fake.go().relief == Relief(closed=MOVES)
+    assert steps(fake.tried) == [
+        {},
+        {"orders": [*bad]},
+        {"no_trade": [*bad]},
+        {"resting": [*bad]},
+        {"closed": sorted(MOVES)},
+    ]
+
+
+@pytest.mark.parametrize("tries,tried", [(3, ["resting", "closed"]), (2, ["resting"])])
+def test_the_big_jump_in_the_ledger_check_rests_the_country_first(game, tries, tried):
+    """世界の段を全部閉じても、国の中で崩れた帳簿は直らない。残りの回数が少ないときは、先に国を休ませ、
+    まだ残っていれば、世界の段を閉じる（ネオンの見直し #10011 の 1）。"""
+    inner = Fake(game, lambda r: [fault("records", i) for i in {3} - r.resting])
+    assert inner.go(tries).relief == Relief(resting=frozenset({3}))
+    assert len(inner.tried) == 2
+    outer = Fake(game, lambda r: [] if r.closed >= MOVES else [fault("records", 3)])
+    if tries == 3:
+        assert outer.go(tries).relief == Relief(closed=MOVES)
+    else:
+        with pytest.raises(rerun.GaveUp):
+            outer.go(tries)
+    assert [list(s) for s in steps(outer.tried)] == [[], *([name] for name in tried)]
+
+
+def test_a_broken_number_that_spread_to_many_countries_ends_with_one_at_rest(game):
+    """国 3 の中で崩れた数が、世界の段を通して 6 か国へ広がった。世界の段を全部閉じると国 3 だけが
+    落ちるので、閉じたまま国 3 を休ませる（同じ計算を繰り返して、回数を使い切らない）。"""
+
+    def faults(r):
+        if 3 in r.resting:
+            return []
+        return [fault("records", i) for i in ((3,) if r.closed >= MOVES else range(1, 7))]
+
+    fake = Fake(game, faults)
+    assert fake.go().relief == Relief(closed=MOVES, resting=frozenset({3}))
+    assert steps(fake.tried) == [
+        {},
+        {"orders": [1, 2, 3, 4, 5, 6]},
+        {"closed": sorted(MOVES)},
+        {"orders": [3], "closed": sorted(MOVES)},
+        {"resting": [3], "closed": sorted(MOVES)},
+    ]
+
+
+def test_a_country_that_a_rest_cured_keeps_it_when_every_stage_closes(game):
+    """帳簿の確かめを国の休みで越えた後に、別のつまずきで世界の段を閉じても、その国の休みは残す。"""
+
+    def faults(r):
+        if 3 not in r.resting:
+            return [fault("records", 3)]
+        return [] if r.closed >= MOVES else [fault("trade_check")]
+
+    fake = Fake(game, faults)
+    assert fake.go().relief == Relief(closed=MOVES, resting=frozenset({3}))
+    assert steps(fake.tried)[-2:] == [
+        {"resting": [3], "closed": ["trade"]},
+        {"resting": [3], "closed": sorted(MOVES)},
+    ]
+
+
+def test_a_country_that_a_rest_cured_keeps_it_when_many_others_fall(game):
+    def faults(r):
+        if 8 not in r.no_trade and not r.closed >= MOVES:
+            return [fault("records", 8)]
+        return [] if r.orders >= {1, 2, 3, 4} else [fault("records", i) for i in (1, 2, 3, 4)]
+
+    fake = Fake(game, faults)
+    assert fake.go().relief == Relief(no_trade=frozenset({8}), orders=frozenset({1, 2, 3, 4}))
+    assert steps(fake.tried) == [
+        {},
+        {"orders": [8]},
+        {"no_trade": [8]},
+        {"orders": [1, 2, 3, 4], "no_trade": [8]},
+    ]
+
+
+def test_closing_trade_takes_back_the_countries_that_only_rested_from_trade(game):
+    """貿易の段を閉じたら、貿易だけを休ませた国はもう数えない（休ませる国は 3 つまで）。別の国が、
+    まだ休める（ネオンの見直し #10011 の 4）。"""
+
+    def faults(r):
+        if "trade" not in r.closed:
+            bad = [fault("records", i) for i in (1, 2, 3) if i not in r.no_trade]
+            return bad or [fault("trade_check")]
+        return [fault("market", i) for i in {4} - r.resting]
+
+    fake = Fake(game, faults, ran=())
+    assert fake.go().relief == Relief(resting=frozenset({4}), closed=frozenset({"trade"}))
+    assert steps(fake.tried) == [
+        {},
+        {"no_trade": [1, 2, 3]},
+        {"closed": ["trade"]},
+        {"resting": [4], "closed": ["trade"]},
+    ]
+
+
+def test_a_resting_country_is_not_counted_twice():
+    relief = Relief(no_trade=frozenset({1, 2})).add(Step("resting", frozenset({1})))
+    assert relief == Relief(resting=frozenset({1}), no_trade=frozenset({2}))
+    assert relief.has(Step("no_trade", frozenset({1, 2})))  # 休む国は、貿易も休んでいる
+    assert not relief.has(Step("resting", frozenset({2})))
 
 
 def test_ledger_faults_in_many_countries_are_one_place(game):
