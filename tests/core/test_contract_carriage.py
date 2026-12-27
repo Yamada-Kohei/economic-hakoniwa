@@ -580,6 +580,13 @@ def _idle(game, world, island_id, load):  # noqa: F811
     ships.occupy(f, 10**9, spare)
 
 
+def _cheapest(game, world, island_id):  # noqa: F811
+    """島 island_id の船の運賃を、どの島の船よりも安くする（育った世界の運賃の並びによらない）。"""
+    for island in world.islands.values():
+        rate = 200 if island.id == island_id else 400
+        shipping_of(island, game.config).economy["rate"] = rate
+
+
 def _load(game, world, between=None):  # noqa: F811
     """このターンの契約の荷だけを積む（圏の市場は開かない）。between は、1 回目の後に見る事。"""
     r = _round(game, world)
@@ -665,6 +672,7 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 60)
     _purse(world, 2, 1, 10**6)
+    _cheapest(game, world, 1)
     _empty(game, world, 2)
     busy = {i: ships.busy(shipping_of(world.islands[i], game.config)) for i in (1, 3, 4)}
 
@@ -923,6 +931,7 @@ def test_a_jammed_port_borrows_no_ships_and_asks_for_none(game, traded, carriage
         world = copy.deepcopy(traded[0])
         c = _deal(game, world, 1, 2, 60)
         _purse(world, 2, 1, 10**6)
+        _cheapest(game, world, 1)
         for i in (2,) if lent else world.islands:
             _empty(game, world, i)
         now = world.turn + 1  # 貿易の段のターン
