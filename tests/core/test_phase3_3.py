@@ -434,6 +434,9 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
         item = traders.goods_of(f).get(good, {})
         if item.get("dir") == traders.EXPORT and stock.total(f.stock, good) > 0:
             assert any(o.facility is f and o.side == "sell" for o in orders)
+            # 荷の仕入れ値を安くして、ほかの売り手より先に売れるようにする（売りが余っている財では、
+            # 仕入れ値が島の値段より高い荷は何ターンも売れないことがある）
+            item["held"][1] //= 2
     sent, held = [], [_export_cargo(game, island, good)]
 
     def each(w):
@@ -449,8 +452,7 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
 
     run_checked(game, world, 4, each)
     assert sent == []
-    # 戻した荷は売れて減り、増えない（島の売りが余っている財は、在庫に置く買い手がほかの売り手から
-    # 先に買うので、残りは何ターンも売れないことがある）
+    # 戻した荷は売れて減り、増えない
     assert held[0] > held[-1] and held == sorted(held, reverse=True), held
 
 

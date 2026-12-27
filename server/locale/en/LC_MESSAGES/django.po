@@ -20934,6 +20934,10 @@ msgstr "Planned Quantity (1 Turn)"
 msgid "計画経済"
 msgstr "Planned Economy"
 
+#: server/templates/web/help.html:165
+msgid "計画経済でない国では、足りない食べ物が家計の取り分の都合で少しだけ売れ残っても、作り手は売り切れたときと同じように作る量を増やします。"
+msgstr "Outside planned economies, when a food is short and a little is left over only because of the households' shares, producers raise output just as if it had sold out."
+
 #: server/templates/web/help.html:912
 msgid "計画経済では、ぜいたく品の種類から来る満足は小さくなります。"
 msgstr "In a Planned Economy, satisfaction from the variety of luxury goods becomes smaller."
