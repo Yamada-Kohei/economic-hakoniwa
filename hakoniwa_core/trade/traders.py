@@ -297,7 +297,7 @@ def reserve_for_contracts(
     plan = contract_supply_plan(island, config, defs.goods if turn is not None else None, turn)
     if not plan:
         return
-    from hakoniwa_core.economy import Payer, books, facility_entity, funds
+    from hakoniwa_core.economy import Payer, books, funds
     from hakoniwa_core.state import OWNER_STATE
 
     payer = Payer(ledger.GOV, CONTRACT_SUPPLY)
@@ -326,7 +326,8 @@ def reserve_for_contracts(
             stock.put_batches(island.warehouse, good, batches)
             cost = money_of(price, qty)
             if cost > 0:
-                funds.pay(island, payer, facility_entity(f.id), cost, "contract_reserve")
+                # 国庫直轄の作り手は口座を持たないので、代金は国庫に残る（市場で買うときと同じ）
+                funds.pay(island, payer, entity_of(config, f), cost, "contract_reserve")
                 books.add(island, f.id, books.SALES, cost)  # 作り手には売上（市場で売ったのと同じ）
                 books.add_sector(island, books.WAREHOUSE, "purchases", cost)
             taken = f.economy.setdefault(CONTRACT_TAKEN, {})

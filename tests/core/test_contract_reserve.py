@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from hakoniwa_core import autoplan, ledger, stock, trade
 from hakoniwa_core import facilities as fac
-from hakoniwa_core.economy import Payer, funds
+from hakoniwa_core.economy import Payer, facility_entity, funds
 from hakoniwa_core.modules.fiscal import Budget
-from hakoniwa_core.state import Facility
+from hakoniwa_core.state import ACCOUNTING_SELF, ACCOUNTING_TREASURY, Facility
 from hakoniwa_core.trade import traders
 from tests.core.test_recession_round1 import context
 from tests.core.test_rules import game as game  # noqa: F401
@@ -21,6 +21,7 @@ from tests.core.test_warehouse_standing import island_for
 def _maker(game, island, good="coal"):
     kind, recipe = next(iter(autoplan._producers(game.defs, game.config, island, good)))
     f = Facility(id=900, kind=kind, x=0, y=0, recipe=recipe, built=True)
+    f.accounting = ACCOUNTING_SELF  # 代金を受け取る口座を持つ
     island.facilities.append(f)
     assert fac.outputs_of(game.defs, f).get(good)
     return f, good
@@ -69,6 +70,21 @@ def test_reserve_moves_only_the_spare_above_home_sales(game, monkeypatch):
     assert funds.available(island, payer) < before  # 代金は契約の項目から払う
     # もう倉庫にあるので、市場で買う不足は残らない
     assert good not in traders.contract_supply_plan(island, game.config)
+
+
+def test_reserve_pays_only_a_maker_that_has_an_account(game, monkeypatch):
+    """取り置きの代金は、独立採算の作り手なら施設の口座に入り、国庫直轄の作り手なら国庫に残る（前は
+    国庫直轄でも施設の名前の口座に払い、使う人のいないお金が毎ターンたまった。W-411）。"""
+    paid = {}
+    for accounting in (ACCOUNTING_SELF, ACCOUNTING_TREASURY):
+        island, f, good = _setup(game, monkeypatch)
+        f.accounting = accounting
+        before = ledger.money(island, ledger.GOV)
+        traders.reserve_for_contracts(island, game.defs, game.config)
+        assert traders.contract_taken(f, good) == 1500
+        paid[accounting] = before - ledger.money(island, ledger.GOV)
+        assert ledger.money(island, facility_entity(f.id)) == paid[accounting]
+    assert paid[ACCOUNTING_SELF] > 0 and paid[ACCOUNTING_TREASURY] == 0
 
 
 def test_reserve_keeps_home_sales_when_stock_is_thin(game, monkeypatch):

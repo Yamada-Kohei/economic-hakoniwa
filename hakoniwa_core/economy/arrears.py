@@ -130,7 +130,10 @@ def pay_claims(
     """payer のお金 amount を、請求の記録 claims に決まった順（未払い賃金 → 未払いの税 → 貸し手の
     割合）で払い、claims を払った分だけ減らす。貸し手への支払いは lender_paid(銀行, 額) が払う
     （回収の帳簿付けは呼ぶ側）。造船所の返しきれなかった前注文の前払い（ORDERS）は、貸し手と同じ
-    順で額の割合に入れて払い先に返す（FX-60）。払い残したお金を返す。"""
+    順で額の割合に入れて払い先に返す（FX-60。払い先の口座がもうなければ国庫。FX-116）。払い残した
+    お金を返す。"""
+    from hakoniwa_core.trade import closed  # closed はこのファイルを読む companies を読む
+
     left = amount
     wages: dict[str, int] = claims.get(WAGES, {})
     for holder, share in _shares(left, wages).items():
@@ -154,7 +157,7 @@ def pay_claims(
             lender_paid(name, share)
             loans[name] -= share
         else:
-            ledger.pay(island, payer, name, share, "ship_order_refund")
+            ledger.pay(island, payer, closed.payee(island, name), share, "ship_order_refund")
             orders[name] -= share
         left -= share
     claims[LOANS] = {b: v for b, v in loans.items() if v > 0}
