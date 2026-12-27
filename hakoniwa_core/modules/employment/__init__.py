@@ -1347,7 +1347,8 @@ class Employment(IslandStage):
             return banks.staff_wanted(island, config, ctx.defs, f)
         if f.built and stocks.is_exchange(config, f):  # 証券取引所は直近の手数料の収入に合わせて
             return stocks.staff_wanted(island, config, ctx.defs, f)
-        need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"))
+        fit = config.get("labor.pay_finishing_crew")  # 仕上がる工事は残りの分だけ（LB-51）
+        need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"), fit)
         if f.built and recycling.enabled(config) and recycling.is_yard(ctx.defs, f):
             # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）。縛った人数は
             # 生産の段の止まったわけのために残す（ネオンの見直し #9589）
