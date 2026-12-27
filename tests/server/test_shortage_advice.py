@@ -106,15 +106,17 @@ def test_first_year_unmet_step_groups_goods_by_their_next_step(world):
 def test_market_api_gives_the_owner_the_next_step_for_unmet_goods(world, monkeypatch):
     island = _island(world, "temperate")
     rows = [
-        {"good": "luxury_crop", "name": "嗜好品", "unmet": 120},
-        {"good": "grain", "name": "穀物", "unmet": 0},
+        {"good": "luxury_crop", "name": "嗜好品", "unmet": 120, "lacking": 90, "short": True},
+        {"good": "grain", "name": "穀物", "unmet": 0, "lacking": 0, "short": False},
+        # 売りが残っていて、指値が届かずに買えなかっただけの財には、手を添えない（UI-133）
+        {"good": "fish", "name": "魚", "unmet": 1261.6, "lacking": 0, "short": False},
     ]
     monkeypatch.setattr("server.web.reports.market_table", lambda *a, **k: [dict(r) for r in rows])
     owner = Client()
     owner.force_login(island.owner)
     got = {r["good"]: r for r in owner.get(f"/api/islands/{island.id}/market").json()["rows"]}
     assert got["luxury_crop"]["advice"]["kind"] == "import"
-    assert "advice" not in got["grain"]
+    assert "advice" not in got["grain"] and "advice" not in got["fish"]
     other = {r["good"]: r for r in Client().get(f"/api/islands/{island.id}/market").json()["rows"]}
     assert "advice" not in other["luxury_crop"]
 
@@ -142,7 +144,9 @@ def test_a_state_factory_short_of_an_input_is_told_it_can_switch_recipe(world):
 
 def test_unmet_good_rows_do_not_tell_to_build_what_the_climate_cannot_grow(world):
     island = _island(world, "temperate")
-    goods = [{"good": "luxury_crop", "name": "嗜好品", "demand": 100.0, "unmet": 60.0}]
+    goods = [
+        {"good": "luxury_crop", "name": "嗜好品", "demand": 100.0, "lacking": 60.0, "short": True}
+    ]
     [row] = todo._unmet_goods(island, goods)
     assert "輸入" in row["text"] and "建てます" not in row["text"]
     assert row["makers"] == [] and "/trade/" in row["url"]

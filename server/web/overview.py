@@ -57,7 +57,7 @@ from server.web import (
     todo,
 )
 from server.web import politics as politics_views
-from server.web.todo import Alert
+from server.web.todo import Alert, short_goods
 from server.web.trade import directory, food_merchant_view, partner_rows
 from server.web.trade import world_state as trade_world_state
 from server.world import models as m
@@ -69,7 +69,7 @@ LOG_TURNS_MAX = 24  # 差分とターンログで1回に返すターン数
 GUIDE_TURNS = 12  # 建国からこのターン数の間、持ち主に「次にすること」と画面の使い方を出す
 NEXT_STEPS_MAX = 3  # 「次にすること」に出す数
 # 機械化した農場の燃料が要る量のこれだけ（1000 分の 1）以上足りないとき、持ち主に知らせる（少しの
-# 取りこぼしは出さない。今月すべきことの買えなかった財の目安 5% と同じ）
+# 取りこぼしは出さない）
 FUEL_SHORT_MIN = 50
 
 
@@ -460,8 +460,9 @@ def _goods(
     island: m.Island, stats: dict[str, float], currency: str, mine: bool = False
 ) -> list[dict[str, Any]]:
     """財ごとの値段と値段の種類（約定・気配・持ち越し・未観測）と最後に約定したターン・売買量・
-    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の
-    契約の分として作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
+    買えなかった量（うち売りに出た量が足りなかった分 lacking と、品不足のターンか short。UI-133）・
+    生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の契約の分として
+    作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
     keep = (
         "good",
         "name",
@@ -473,6 +474,8 @@ def _goods(
         "volume",
         "demand",
         "unmet",
+        "lacking",
+        "short",
         "production",
         "stock",
         "to_state",
@@ -630,13 +633,10 @@ def _alerts(
                 ),
             )
         )
-    unmet = [g["name"] for g in goods if g.get("unmet")]
-    if unmet:
-        out.append(
-            Alert(
-                "unmet", gettext("買いたい量に売りが届かなかった財: ") + gettext("・").join(unmet)
-            )
-        )
+    # 品不足の財だけ。売りが残っていて、指値が届かずに買えなかっただけの財は入れない（UI-133）
+    short = [g["name"] for g in short_goods(goods)]
+    if short:
+        out.append(Alert("unmet", gettext("品不足の財: ") + gettext("・").join(short)))
     due = [b for b in bonds if b["maturity"] <= turn + 1]
     if due:
         out.append(
@@ -1040,11 +1040,11 @@ def _step(key: str, text: str, page: str, island: m.Island) -> dict[str, Any]:
     return {"key": key, "text": text, "page": page, "url": url, "link_text": link}
 
 
-UNMET_ADVICE_MAX = 3  # 「次にすること」の買えなかった財の行に、打てる手を添える財の数
+UNMET_ADVICE_MAX = 3  # 「次にすること」の品不足の財の行に、打てる手を添える財の数
 
 
 def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
-    """買えなかった財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
+    """品不足の財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
     NEC の 3 年の試し、2026-12-06。shortage_advice）。"""
     names = [g["name"] for g in unmet]
     shown = gettext("・").join(names[:UNMET_ADVICE_MAX])
@@ -1181,9 +1181,9 @@ def next_steps(
                 island,
             )
         )
-    unmet = [g for g in goods if g.get("unmet")]
-    if unmet:
-        out.append(_step("unmet", _unmet_text(island, unmet), "market", island))
+    short = short_goods(goods)  # 売りに出た量が足りなかった財だけ（UI-133）
+    if short:
+        out.append(_step("unmet", _unmet_text(island, short), "market", island))
     if losing:
         out.append(
             _step(
