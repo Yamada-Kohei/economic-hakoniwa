@@ -80,7 +80,7 @@
   <h3>{% blocktranslate with t=item.orders.recent_turn|turn_date %}前のターンの結果（{{ t }}）{% endblocktranslate %}</h3>
   <ul class="plain-list">{% for o in item.orders.recent %}<li class="{{ o.status }}">{% if o.status == "done" %}{% translate "実行" %}{% else %}{% translate "失敗" %}{% endif %} {{ o.text }}{% if o.reason %}: {{ o.reason }}{% endif %}</li>{% endfor %}</ul>
   {% endif %}
-  <p class="hint">{% translate "国の倉庫の 1 回の売り買い、毎ターンの決まった売り買い（動いている設定は下の欄に出ます）、この資源の補助金をここで出せます。決まった売り買いの決まりは" %}<a href="{% url 'help' %}#standing">{% translate "手引き" %}</a>{% translate "にあります。" %}</p>
+  <p class="hint">{% translate "国の倉庫の 1 回の売り買い、毎ターンの決まった売り買い（動いている設定は下の欄に出ます）、この資源の補助金をここで出せます。決まった売り買いの決まりは" %}<a href="{% help_section 'standing' %}">{% translate "手引き" %}</a>{% translate "にあります。" %}</p>
   <noscript><p class="hint">{% translate "国の倉庫の決まった売り買いの量は「1ターンの売り買いの量／備蓄の目標量」です。設定は置いた次のターンから動きます。命令の入力欄を使うには JavaScript を有効にしてください。" %}</p></noscript>
   <div id="orders" class="report-orders" data-url="{% url 'api_orders' island.id %}" data-defs="{% url 'api_defs' %}"
        data-forms="warehouse_trade,set_warehouse_standing,set_subsidy" data-good="{{ item.good }}"

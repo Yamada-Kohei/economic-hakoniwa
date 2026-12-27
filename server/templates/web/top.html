@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {# 検索結果の見出しになる題名。名前だけだと何のページか分からないので、何のゲームかを添える（UI-113） #}
 {% block title %}{% translate "経済版箱庭諸国" %} - {% translate "島を育てて国を運営する無料ブラウザゲーム" %}{% endblock %}
 {% block head_extra %}<script type="application/ld+json">{{ site_jsonld|safe }}</script>{% endblock %}
@@ -85,7 +85,7 @@
 
 <section id="awards">
   <h2 class="retro-h">{% translate "世界の賞と受賞国" %}</h2>
-  <p class="retro-note">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% url 'help' %}#country-pages">{% translate "賞の手引き" %}</a></p>
+  <p class="retro-note">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% help_section 'country-pages' %}">{% translate "賞の手引き" %}</a></p>
   <div class="award-grid">
     {% translate "繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name %}
     {% translate "超繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name %}

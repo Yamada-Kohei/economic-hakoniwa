@@ -65,7 +65,7 @@ from hakoniwa_core.economy.prices import variable_profit
 from hakoniwa_core.economy.start import fuel_to_buy, next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, Loan, LogEntry
-from hakoniwa_core.trade import is_trader, traders
+from hakoniwa_core.trade import closed, is_trader, traders
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
@@ -428,11 +428,15 @@ class Banking(IslandStage):
 
     @staticmethod
     def _deposit_interest(island: IslandState, bank: str, number: int) -> None:
+        """預金の利子を預金者に払う。口座を使う施設のない名前の預金には付けない（国庫直轄の施設の
+        お金は国の物で、政府の預金に利子が付かないのと同じ。FX-116）。"""
         rate = banks.deposit_rate_of(island, bank)
         paid = 0
-        for holder, value in banks.depositors_of(island, bank).items():
+        holders = banks.depositors_of(island, bank)
+        unused = set(closed.without_account(island, holders))
+        for holder, value in holders.items():
             amount = ledger.interest(value, rate)
-            if amount <= 0:
+            if amount <= 0 or holder in unused:
                 continue
             ledger.pay(island, bank, holder, amount, "interest_deposit")
             paid += amount

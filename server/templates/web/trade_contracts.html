@@ -160,7 +160,7 @@
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
       {% endif %}
-      <p class="hint">{% translate "札は自国にだけ見えます。締め切りのターンにいちばん安い有効な札が落札し、落札した国と単価が公開されます。札の値段は出した国の通貨で入れます。自国の通貨での額は今のレートでの目安で、落札した後の払いと受け取りは、そのときのレートで換わります。" %} <a href="{% url 'help' %}#trade-tenders">{% translate "入札と罰金の決まり" %}</a></p>
+      <p class="hint">{% translate "札は自国にだけ見えます。締め切りのターンにいちばん安い有効な札が落札し、落札した国と単価が公開されます。札の値段は出した国の通貨で入れます。自国の通貨での額は今のレートでの目安で、落札した後の払いと受け取りは、そのときのレートで換わります。" %} <a href="{% help_section 'trade-tenders' %}">{% translate "入札と罰金の決まり" %}</a></p>
       <p class="trade-notice" aria-live="polite"></p>
     </section>
     {% endwith %}

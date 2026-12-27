@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n display_tags %}
 {% block title %}{% translate "手引き：為替の効き方" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "経済版箱庭諸国の為替の手引きです。為替のレートが島にどう効くかと、政府が打てる手をまとめました。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "手引き：為替の効き方" %}</h1>
 {% include "web/help_guides.html" with current="help_fx" %}
 
-<p>{% translate "為替（通貨と通貨の交換のレート）が島にどう効くかと、政府が打てる手をまとめた手引きです。決まりの細かい所は" %} <a href="{% url 'help' %}#trade">{% translate "手引き：詳しい仕組み の「貿易と為替」" %}</a> {% translate "にあります。数字は「為替」の画面で見られます。" %}</p>
+<p>{% translate "為替（通貨と通貨の交換のレート）が島にどう効くかと、政府が打てる手をまとめた手引きです。決まりの細かい所は" %} <a href="{% help_section 'trade' %}">{% translate "手引き：詳しい仕組み の「貿易と為替」" %}</a> {% translate "にあります。数字は「為替」の画面で見られます。" %}</p>
 
 <nav class="panel" aria-label="{% translate '為替の手引きの目次' %}">
   <h2>{% translate "目次" %}</h2>

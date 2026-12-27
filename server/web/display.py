@@ -58,7 +58,7 @@ from hakoniwa_core.state import (
 )
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
-from hakoniwa_core.trade import currency_labels
+from hakoniwa_core.trade import currency_labels, traders
 from hakoniwa_core.units import BASIS, MAX_NUMBER, from_milli, money_of, quantity_text
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
@@ -1056,6 +1056,7 @@ def facility_finance(
             # 管財人が動かしているか（FM-59）と、次に売り値を下げるターン（下限なら None）
             "running": in_receivership(f),
             "next_cut": receivership.next_cut(config, book, since, turn),
+            **receivership_terms(config, f, turn, mine),
         }
     if is_self_supporting(f) and not is_bank(config, f):
         # 補助金は独立採算の施設にだけ出る（銀行を除く）。出ている補助金は公表された政策
@@ -1088,6 +1089,60 @@ def facility_finance(
                 method: message(f"resolution_{method}") for method in RESOLUTION_METHODS
             }
     return out
+
+
+def receivership_terms(config, f: Facility, turn: int, mine: bool = False) -> dict[str, Any]:
+    """差し押さえた施設が、いつまでにどうなるか（管財人の歯止め FM-78・FM-79 が入の世界だけ）:
+    取り壊すターン wind_up（清算に移った施設。決まっていなければ None）と、画面に出す見出しと
+    文の並び notes。turn は次の更新のターン。賃金と税を払いきれない月の数は持ち主だけ（mine）。"""
+    seized = f.economy["foreclosed"]
+    wind_up = None
+    rows: list[tuple[str, str]] = []
+    if not receivership.limits_on(config):
+        pass
+    elif traders.awaiting_cargo(f):
+        text = gettext("新しい仕入れをやめ、船で運ぶ途中の荷が着くのを待って取り壊します。")
+        rows.append((gettext("取り壊し"), text))
+    elif in_receivership(f):
+        rows = _receiver_deadline(config, seized, turn)
+        if mine:
+            rows += _receiver_unpaid(config, seized)
+    elif seized.get(receivership.WIND_UP) is not None:
+        wind_up = seized[receivership.WIND_UP]
+        text = gettext("売れなければ、遅くとも{turn_text}に取り壊します。")
+        rows.append((gettext("取り壊し"), text.format(turn_text=turn_text(wind_up))))
+    return {"wind_up": wind_up, "notes": [{"label": a, "text": b} for a, b in rows]}
+
+
+def _receiver_deadline(config, seized: dict[str, Any], turn: int) -> list[tuple[str, str]]:
+    """管財人が動かしている施設の期限（FM-78）の、見出しと文。まだ数え始めていなければ空。"""
+    end = receivership.term_end(config, seized)
+    if end is None:
+        return []
+    if turn <= end:
+        text = gettext(
+            "{turn_text}まで。それまでに運転資金を返しきり、翌月の支払いの分を持てなければ、"
+            "清算に移ります（働き手は全員解雇）。"
+        ).format(turn_text=turn_text(end))
+    else:
+        text = gettext(
+            "期限を過ぎました。自分の稼ぎで払えている間は動かし続け、翌月の支払いの分が"
+            "足りなくなれば清算に移ります（働き手は全員解雇）。"
+        )
+    return [(gettext("管財人の期限"), text)]
+
+
+def _receiver_unpaid(config, seized: dict[str, Any]) -> list[tuple[str, str]]:
+    """管財人の施設が賃金と税を払いきれない月の数（FM-79）の、見出しと文。なければ空。資金計画
+    （firms.receiver_limits.budget）が切なら、続いても清算に移らないので出さない。"""
+    months = seized.get(receivership.UNPAID_MONTHS)
+    if not months or not receivership.budget_on(config):
+        return []
+    text = gettext(
+        "払いきれず、銀行からも借りられない月が {months} か月続いています。"
+        "{limit} か月続くと清算に移ります（働き手は全員解雇）。"
+    ).format(months=months, limit=config.get("firms.receiver_limits.unpaid_turns"))
+    return [(gettext("賃金と税の未払い"), text)]
 
 
 def facility_loans(
@@ -1129,6 +1184,10 @@ def sale_text(row: m.Facility, f: Facility, island: IslandState, currency: str =
             if cut is not None
             else gettext("、下限")
         )
+        if seized["wind_up"] is not None:
+            later += gettext("、売れなければ{turn_text}に取り壊す").format(
+                turn_text=turn_text(seized["wind_up"])
+            )
         return gettext("管財人（{bank}）が{how}売りに出し中: 売り値 {price}{later}").format(
             bank=seized["bank"], how=how, price=seized["price"], later=later
         )

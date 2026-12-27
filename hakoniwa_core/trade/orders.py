@@ -85,7 +85,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.prices import subsidized_floor
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState, LogEntry
-from hakoniwa_core.trade import shipping_of, ships
+from hakoniwa_core.trade import closed, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, from_milli, money_of, part, round_money, to_basis
 
 MILLI = QUANTITY_SCALE
@@ -569,10 +569,11 @@ def _refund(
     claims: dict[str, Any] | None,
 ) -> None:
     """前払い amount を造船所の預金から返す。返しきれない分は claims（差し押さえの請求）か、造船所の
-    借りに残す。"""
+    借りに残す。注文した海運業が口座を持たなくなっていれば、国庫に返す（closed.payee。FX-116）。"""
     from hakoniwa_core.economy import arrears
 
     payer = _yard_payer(config, yard)
+    payee = closed.payee(island, payee)
     if amount <= 0 or payer.entity == payee:
         return
     paid = min(amount, funds.available(island, payer))
@@ -657,6 +658,10 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
         claims = _claims_of(yard)
         for o in list(orders_of(yard)):
             buyer = island.facility(o["buyer"])
+            if buyer is not None and not closed.has_account(buyer) and o["payer"] != ledger.GOV:
+                # 独立採算の海運業を国庫直轄に替えた: 残りの代金は国の費目から払う（閉じた口座からは
+                # 払えず、買い手の不履行になっていた。FX-116）
+                o["payer"], o["item"] = ledger.GOV, STATE_FACILITIES
             if buyer is None or SEIZED in buyer.economy:
                 _cancel(island, config, yard, o, False)
             elif o["built"] < o["qty"] and turn > o["due"] + late:
@@ -705,10 +710,13 @@ def _pay_refunds(island: IslandState, config: GameConfig, yard: Facility) -> Non
     if not owed:
         return
     payer = _yard_payer(config, yard)
-    for payee in sorted(owed):
-        paid = min(owed[payee], funds.available(island, payer))
-        funds.pay(island, payer, payee, paid, REFUND)
-        owed[payee] -= paid
+    for name in sorted(owed):
+        payee = closed.payee(island, name)
+        paid = owed[name]
+        if payee != payer.entity:  # 国が国に返す分は、払わずに消す
+            paid = min(paid, funds.available(island, payer))
+            funds.pay(island, payer, payee, paid, REFUND)
+        owed[name] -= paid
     left = {p: v for p, v in owed.items() if v > 0}
     if left:
         yard.economy[REFUNDS] = left

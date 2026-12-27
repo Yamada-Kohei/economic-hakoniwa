@@ -14,7 +14,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
-from hakoniwa_core.economy import producer_services
+from hakoniwa_core.economy import producer_services, receivership
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade import orders as ship_orders
@@ -1109,6 +1109,21 @@ def _upkeep_help(config) -> dict | None:
     }
 
 
+def _receiver_help(config) -> dict | None:
+    """手引きの「差し押さえと管財人」に出す、管財人の期限の数（設計書 5 の FM-78・FM-79）。
+
+    歯止めが切の世界は None で、行を出さない。
+    """
+    if not receivership.limits_on(config):
+        return None
+    limits = config.get("firms.receiver_limits")
+    return {
+        "turns": limits["loan_turns"],
+        "unpaid": limits["unpaid_turns"] if receivership.budget_on(config) else None,
+        "sale": config.get("firms.sale_turns"),
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -1162,6 +1177,14 @@ def _help_context() -> dict:
         "sale_cut_turns": game.config.get("firms.sale_cut_turns"),
         # 倒産を出した企業の実績（FM-65）
         "track_record_turns": game.config.get("firms.track_record_turns"),
+        # 管財人の歯止めと期限（FM-78・FM-79。入の世界だけ行を出す）
+        "receiver_help": _receiver_help(game.config),
+        # 家庭が電気を買える分だけ買う（LB-47）と、製油所の化学品寄りの作り方（FM-76）。
+        # どちらも入の世界だけ行を出す
+        "household_curve": bool(game.config.get("power.household_curve")),
+        "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
+        if "petrochemical" in defs.facilities["refinery"]["recipes"]
+        else "",
         "site_turns": game.config.get("firms.site_work")["turns"],
         # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
         "small_unit": _small_unit(game.config),
