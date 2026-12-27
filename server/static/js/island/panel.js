@@ -219,14 +219,15 @@ export class TilePanel {
     if (f.grade_name) {
       rows.push(["段階", f.grade_name]);
       if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分は手作業に戻ります）" : ""}`]);
-      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・工期 ${f.grade_next.turns} ターン（同じマスに同じ施設を建てる命令）`]);
+      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・${buildTime(f.grade_next.turns)}・同じマスに同じ施設を建てる命令`]);
     }
     if (f.recipe_name) rows.push([recipeWords().method, recipeLabel(f.recipe,
       this.defs.facilities[f.kind]?.recipes?.[f.recipe], f.recipe_name)]);
     if (!f.built) {
       if (f.private_site) rows.push(["建設", "民間の資本が自分の資金で建設中"]);
       if (f.site_work) rows.push(["造成", "工業団地の外の空き地を造成して建てています（工期・人手・資材が多くかかります）"]);
-      rows.push(["建設進捗", `${Math.round(f.progress * 100)}%（工期 ${f.turns} ターン）`]);
+      rows.push(["建設進捗", interpolate(gettext("%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"),
+        { pct: `${Math.round(f.progress * 100)}%`, turns: f.turns }, true)]);
       rows.push(["建設労働者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
       if (f.materials.length) rows.push(["建設資材", goodsText(f.materials)]);
       if (f.material_estimate != null) {
@@ -424,7 +425,7 @@ export class TilePanel {
     if (f.expand) {
       // 同じマスに同じ施設を建てる命令（build）: 農場は次の段階への工事、ほかは規模を上げる建て増し
       const e = f.expand;
-      const cost = `資材 ${goodsText(e.materials)}・工期 ${e.turns} ターン`;
+      const cost = `資材 ${goodsText(e.materials)}・${buildTime(e.turns)}`;
       parts.push(`
         <form class="actions" data-form="expand">
           <h4>${escapeHtml(e.label)}</h4>
@@ -570,7 +571,7 @@ export class TilePanel {
     const r = d.recipes?.[recipe] || Object.values(d.recipes || {})[0] || {};
     // 段階の作り方の農場は、その段階までの工事を足した工期と資材（W-257）
     const c = { ...d.construction, ...(r.construction || {}) };
-    const bits = [`工期 ${c.turns} ターン`];
+    const bits = [buildTime(c.turns)];
     if (c.labor) bits.push(`建設労働者 ${c.labor.toLocaleString()} 人`);
     if (!d.monument) bits.push(`完成後の従業者 ${(r.workers ?? d.workers).toLocaleString()} 人`);
     const materials = Object.entries(c.materials);
@@ -897,6 +898,12 @@ function loansHtml(loans) {
     return [`${l.lender}・${l.purpose}`, `${l.balance}（年利 ${l.rate}${late}）`];
   });
   return `<h4>借入</h4>${table(rows)}`;
+}
+
+/** 工期の書き方。ターン数は、資材と人手がそろったときの長さ（足りない間は工事が進まないので、輸入を待つと
+ * ずっと長くなる。掲示板 t/25 #194）。 */
+function buildTime(turns) {
+  return interpolate(gettext("工期 %(turns)s ターン（資材と人手がそろった場合）"), { turns }, true);
 }
 
 function goodsText(list) {

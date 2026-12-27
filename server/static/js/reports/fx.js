@@ -2,7 +2,7 @@
 // 為替と資本取引の命令（介入・固定相場・資本取引の制限・外国の国債の売り買い。フェーズ3-3）。表の下の
 // 小さな入力欄（form[data-order]）から、命令の列（右の欄。島の画面と同じ列）の後ろに足す。
 
-import { mountCharts } from "./common.js";
+import { mountCurrencyCharts } from "./currency-charts.js";
 import { mountOrders } from "./orders.js";
 import { marketWarning } from "./fx-check.js";
 
@@ -10,7 +10,7 @@ import { marketWarning } from "./fx-check.js";
 const INT_FIELDS = new Set(["currency", "issuer", "amount"]);
 const NUMBER_FIELDS = new Set(["rate"]);
 
-mountCharts();
+mountCurrencyCharts();
 const orders = await mountOrders();
 
 /** 入力欄の値から命令の中身を作る。「売る」を選んだ額はマイナスにする（0 はやめる）。 */

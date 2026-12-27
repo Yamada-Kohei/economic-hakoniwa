@@ -4,6 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 
+// /jsi18n/ のカタログ（Django の JavaScriptCatalog）の代わり。訳が無い文言は原文のまま出る
+globalThis.gettext = (msgid) => msgid;
+globalThis.interpolate = (fmt, obj, named) => (named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt);
+
 test("マスの窓の施設に、施設のページへのリンクを添える", () => {
   const panel = Object.create(TilePanel.prototype);
   panel.el = { dataset: { facilityUrl: "/islands/3/facilities/0/" } };
@@ -38,6 +42,8 @@ test("施設のマスの窓には施設ごとの命令の欄を出さず、場�
   assert.doesNotMatch(html, /data-action="demolish"/);
   // 建て増し（工事）と地名は場所の命令なので地図に残す
   assert.match(html, /data-form="expand"/);
+  // 工期は、資材と人手がそろったときの長さだと書く（掲示板 t/25 #194）
+  assert.match(html, /工期 3 ターン（資材と人手がそろった場合）/);
   assert.match(html, /data-form="place"/);
   assert.match(html, /<a href="\/islands\/3\/facilities\/17\/#actions">施設のページで命令を出す<\/a>/);
   // 町（住宅地）は施設のページを持たないので、撤去と国の住宅は地図に残す（UI-77）

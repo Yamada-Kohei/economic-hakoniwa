@@ -85,7 +85,7 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
             rows.append(
                 (
                     gettext("建設進捗"),
-                    gettext("{pct}（工期 {turns} ターン）").format(
+                    gettext("{pct}（資材と人手がそろえば工期 {turns} ターン）").format(
                         pct=_pct(info["progress"]), turns=info["turns"]
                     ),
                 )
