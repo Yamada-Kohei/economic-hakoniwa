@@ -85,6 +85,11 @@ def floor_of(game, island, f) -> int:
     return unit_floor(game.defs, game.config, f, good, island.economy.prices, wage, 0)
 
 
+def new_crop_floor(game, island, f) -> int:
+    """畑がみな今の作り方で収穫できるとみた、値札の下限（作物を替えている途中の畑）。"""
+    return floor_of(game, island, fac.steady(f))
+
+
 def shares(f) -> dict[str, int]:
     keys = (fac.FUEL_SHARE, fac.FERTILIZER_SHARE)
     return {key: f.economy[key] for key in keys if key in f.economy}
@@ -212,6 +217,74 @@ def test_a_running_facility_keeps_the_rule_of_its_stock(game, ordinary, switch):
     for good in (fac.FUEL, fac.FERTILIZER):
         stock.add(f.stock, good, need[good], 0, game.defs.goods)
     refresh(game, island, f)
+    assert shares(f) == {}
+
+
+@pytest.mark.parametrize("target", [0, fac.FULL])
+@pytest.mark.parametrize(
+    ("recipe", "fields", "good", "key"),
+    [
+        # 前の作物の畑はみな蒔き直し、新しい作物はまだ収穫していない
+        ("cotton_mechanized", {"default_mechanized": 0}, fac.FUEL, fac.FUEL_SHARE),
+        # 前の作物は肥料なし。新しい作物は肥料ありで、まだ収穫していない
+        ("cotton_fertilized", {"default": fac.FULL}, fac.FERTILIZER, fac.FERTILIZER_SHARE),
+    ],
+)
+def test_a_farm_changing_its_crop_asks_the_price_of_hand_work(
+    game, ordinary, switch, recipe, fields, good, key, target
+):
+    """作物を替えている途中の畑: 今月収穫する畑は使わない燃料や肥料を、下限と採算は新しい作物の分
+    だけ数える。止まっているかによらず、入では安く作れるほうの費用になる。"""
+    island, f = stopped(game, ordinary, recipe=recipe)
+    f.economy.update({"target": target, fac.FIELDS: dict(fields)})
+    island.economy.prices[good] *= DEAR
+    switch(False)
+    refresh(game, island, f)
+    assert shares(f) == {}
+    dear, month = new_crop_floor(game, island, f), fac.recipe_of(game.defs, f)
+    assert good not in month["inputs"]
+    switch(True)
+    refresh(game, island, f)
+    assert shares(f) == {key: 0}
+    assert new_crop_floor(game, island, f) < dear
+    assert fac.recipe_of(game.defs, f) == month  # 今月の作り方は変わらない
+    island.economy.prices[good] = 1
+    refresh(game, island, f)
+    assert shares(f) == {}  # 安ければ、新しい作物は使って始めるとみる
+
+
+def test_a_new_crop_in_harvest_keeps_the_rule_of_the_stock(game, ordinary, switch):
+    """新しい作物の収穫が始まれば、動いている畑と同じに、手元の割合で決まる。"""
+    switch(True)
+    island, f = stopped(game, ordinary, recipe="cotton_fertilized")
+    fields = {"default": fac.FULL // 2, "cotton_fertilized": fac.FULL // 2}
+    f.economy.update({"target": fac.FULL, fac.FIELDS: fields})
+    need = fac.recipe_of(game.defs, f, fuelled=False)["inputs"][fac.FERTILIZER]
+    stock.add(f.stock, fac.FERTILIZER, need, 0, game.defs.goods)
+    island.economy.prices[fac.FERTILIZER] *= DEAR
+    refresh(game, island, f)
+    assert shares(f) == {}
+
+
+def test_a_facility_without_a_wage_is_judged_by_the_average(game, ordinary, switch):
+    """賃金の決まっていない施設は、島の平均の賃金でみる（賃金 0 なら手作業がいつも安くなる）。"""
+    switch(True)
+    for wage in (None, 0):
+        island, f = stopped(game, ordinary)
+        f.economy["wage"] = wage
+        if wage is None:
+            del f.economy["wage"]
+        island.economy.average_wage = WAGE
+        refresh(game, island, f)
+        assert shares(f) == {}, wage
+
+
+def test_an_old_share_is_dropped_when_the_machine_is_cheaper(game, ordinary, switch):
+    """前のターンの割合が残っていても、機械のほうが安ければ「足りている」に戻す。"""
+    switch(True)
+    island, f = stopped(game, ordinary)
+    f.economy[fac.FUEL_SHARE] = 0
+    idle.refresh(island, game.defs, game.config)
     assert shares(f) == {}
 
 
