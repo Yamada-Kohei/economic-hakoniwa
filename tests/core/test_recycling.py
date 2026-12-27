@@ -1294,15 +1294,19 @@ def test_a_mixing_mill_can_still_turn_to_automation(recycle):
     """民営の製鉄所の作り方の見直しは、今の原料を、鉄くずを混ぜない作り方で見る。混ぜて減った分の
     鉄鉱石と石炭を、替える先の作り方で新しく要る分と取り違えると、鉄鉱石に余りのない島で、鉄くずを
     混ぜている製鉄所だけが自動化できなくなる。"""
-    from hakoniwa_core.modules.firms import EntryExit
+    from hakoniwa_core.modules.firms import ABROAD, EntryExit
 
     island = _island(recycle)
     defs = recycle.defs
     mill = _mill(recycle, island, owner=OWNER_PRIVATE)
     recipe = defs.facilities["steel_mill"]["recipes"][AUTOMATED]
     even = {g: [q] for g, q in recipe["inputs"].items() if g != ELECTRONICS}  # 売り買いがつり合う
-    island.economy.finance["demand"] = {**even, "steel": [recipe["outputs"]["steel"]]}
-    island.economy.finance["supply"] = {**even, ELECTRONICS: [recipe["inputs"][ELECTRONICS] * 2]}
+    extra = recipe["inputs"][ELECTRONICS] * 2  # 海外の商人が毎ターン売れ残す（続けて買える。MK-61）
+    finance = island.economy.finance
+    finance["demand"] = {**even, "steel": [recipe["outputs"]["steel"]]}
+    finance["supply"] = {**even, ELECTRONICS: [extra]}
+    finance["sold"] = {**even, ELECTRONICS: [0]}
+    finance[ABROAD] = {**{g: [0] for g in even}, ELECTRONICS: [extra]}
     ctx = _ctx_of(recycle, island)
     args = (dict(island.economy.prices), set(recipe["inputs"]), 0, set(), set(), {})
     plain = EntryExit._recipe_profits(island, ctx, mill, *args)
