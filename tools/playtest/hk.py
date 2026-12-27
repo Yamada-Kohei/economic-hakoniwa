@@ -399,6 +399,8 @@ def cmd_facilities(c: Client, a) -> int:
             f"損益 {row.get('profit') or '未集計'} 預金 {row.get('deposit') or '—'}"
         )
     print(f"{count} / {len(rows)} 件")
+    if data.get("upkeep"):  # 国全体の設備の保守（企業向けサービスのある世界だけ）
+        print(data["upkeep"]["text"])
     return 0
 
 

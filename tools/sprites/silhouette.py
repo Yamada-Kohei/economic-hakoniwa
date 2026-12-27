@@ -4077,6 +4077,63 @@ def contractor() -> list[Prim]:
     ]
 
 
+SERVICE_TEAL = "#3f8f88"  # サービス事業所の看板の帯と、作業車の線（派手な色はこの 1 か所）
+
+
+def service_van(u: float, v: float, z0: float = 0.8) -> list[Prim]:
+    """サービス事業所の作業車: 手前の左を向いた白い箱形の車体、横に会社の色の線、屋根にはしご。"""
+    u1, v1 = u + 0.1, v + 0.24
+    return [
+        box(u, v + 0.01, u1, v1 - 0.01, z0, 1.2, TIRE),
+        box(u, v, u1, v1, z0 + 1.2, 5.0, WHITE),
+        *pane_row("u", u1, v, v1, [z0 + 2.2], 1.1, 1, 0.24, SERVICE_TEAL),
+        *pane_row("u", u1, v + 0.15, v1 - 0.01, [z0 + 3.8], 1.7, 1, 0.07, WIN_DARK),
+        *pane_row("v", v1, u, u1, [z0 + 3.5], 2.0, 1, 0.08, WIN_DARK),
+        *[
+            box(a, v + 0.02, a + 0.012, v1 - 0.06, z0 + 6.2, 0.7, METAL)
+            for a in (u + 0.02, u + 0.068)
+        ],
+    ]
+
+
+def service_office() -> list[Prim]:
+    """サービス事業所（企業向けサービス。設計書 17）: 1 階が車庫と部品置き場、上 2 階が事務所の
+    横に長い建物。1 階の上に会社の色の看板の帯、左の端に歯車の印の階段室、前の庭に作業車と、
+    直す機械（台に載せた電動機）。"""
+    wall = "#efebe2"
+    return [
+        *tiered(0, box(0.05, 0.05, 0.95, 0.95, 0, 0.8, CONCRETE, PAVEMENT)),
+        *tiered(0, patch([(0.3, 0.56), (0.93, 0.56), (0.93, 0.93), (0.3, 0.93)], ROAD, 0.8)),
+        # 階段室（左の端。1 段高い）: 入口、縦長の窓、歯車の印
+        box(0.08, 0.12, 0.232, 0.54, 0.8, 26, wall),
+        box(0.076, 0.116, 0.236, 0.544, 26.8, 0.9, ROOF_CAP_SIDE, ROOF_CAP),
+        *pane_row("v", 0.54, 0.08, 0.232, [0.8], 5.4, 1, 0.08, WIN_DARK),
+        *pane_row("v", 0.54, 0.08, 0.232, [8.4], 8.6, 1, 0.045, WIN),
+        cog("v", 0.54, 0.156, 21.6, 2.1, SERVICE_TEAL),
+        # 1 階（車庫のシャッター。真ん中は開いている）、看板の帯、2 階と 3 階（事務所の窓）、屋根
+        box(0.24, 0.12, 0.92, 0.5, 0.8, 7.6, CONCRETE),
+        *pane_row("v", 0.5, 0.27, 0.48, [0.8], 6.0, 1, 0.17, WHITE),
+        *pane_row("v", 0.5, 0.48, 0.69, [0.8], 6.0, 1, 0.17, DARK),
+        *pane_row("v", 0.5, 0.69, 0.9, [0.8], 6.0, 1, 0.17, WHITE),
+        *pane_row("u", 0.92, 0.14, 0.48, [3.4], 3.0, 3, 0.08, WIN),
+        box(0.24, 0.12, 0.92, 0.5, 8.4, 1.8, SERVICE_TEAL),
+        box(0.24, 0.12, 0.92, 0.5, 10.2, 11.4, wall),
+        *pane_row("v", 0.5, 0.26, 0.9, [11.4, 16.6], 3.2, 5, 0.09, WIN),
+        *pane_row("u", 0.92, 0.14, 0.48, [11.4, 16.6], 3.2, 3, 0.08, WIN),
+        box(0.236, 0.116, 0.924, 0.504, 21.6, 0.9, ROOF_CAP_SIDE, ROOF_CAP),
+        # 屋上の空調の箱（窓と描く順が循環しないよう、後の段に描く。手前に高い物はない）
+        *tiered(2, box(0.64, 0.2, 0.8, 0.32, 22.5, 2.6, METAL)),
+        # 前の庭: 作業車 2 台、台に載せた電動機、木
+        *service_van(0.38, 0.64),
+        *service_van(0.56, 0.64),
+        box(0.75, 0.66, 0.89, 0.8, 0.8, 0.9, WOOD),
+        cylinder(0.82, 0.73, 0.056, 1.7, 3.6, c=ROOF_STEEL),
+        cylinder(0.82, 0.73, 0.036, 5.3, 0.9, c=ROOF_STEEL),
+        cylinder(0.82, 0.73, 0.014, 6.2, 1.4, c=METAL),
+        *broadleaf(0.15, 0.78, 3.4, 10, 0.8),
+    ]
+
+
 def construction_site() -> list[Prim]:
     """工事中（どの施設にも共通）: 掘り返した土の上に、柱と床だけの建てかけの骨組み、
     黄色いタワークレーン、プレハブの現場事務所、積んだ資材、手前の低い仮囲い。"""
@@ -4257,6 +4314,7 @@ def zone_lot(zone: str) -> list[Prim]:
 SHAPES.update(
     {
         "facility/contractor": contractor(),
+        "facility/service_office": service_office(),
         "construction": construction_site(),
         "construction@field": construction_field(),
         "construction@dig": construction_dig(),
@@ -5945,6 +6003,384 @@ def steel_mill(t):
         *sm_mill(0.26, 0.56, 0.96, 0.76, 12, along="u"),
         *sm_mill(0.26, 0.8, 0.96, 0.97, 10, along="u"),
         *sm_coils(((0.84, 0.24), (0.92, 0.16), (0.1, 0.9), (0.18, 0.84))),
+    ]
+
+
+# ==== 回収業者（鉄くずと都市鉱山。設計書 5 の FM-88）: 踏み固めた土の置き場に、さびたくずの山、
+# 丸い磁石を吊るした荷役の機械、押しつぶした車の塊、くずを積んだコンテナ、計量台と小さな事務所。
+# 土木業者（明るい砂利敷き・砂利の山・腕を下げた油圧ショベル）と見分けられるよう、地面とくずの山を
+# 暗い色にし、機械は腕を高く上げて先から磁石を吊るす ====
+SCRAP_GROUND = "#aaa08c"  # 置き場の踏み固めた土
+SCRAP_GROUND_SIDE = "#8f8673"
+SCRAP_RUST = "#8a5440"  # 鉄くずの山（さびた鉄）
+SCRAP_DARK = "#5e5853"  # 黒っぽいくず（さびの少ない鉄・機械の部品）
+SCRAP_COPPER = "#b5734a"  # 銅くずの山（銅線・銅管）
+SCRAP_COPPER_DARK = "#7d5b45"  # 銅くずに混じる被覆やほかの金属
+SCRAP_BIN = "#5f6e64"  # くずを入れるコンテナ（くすんだ緑）
+# 押しつぶした車の塊（色はくすませる。派手な色は荷役の機械の黄色の 1 か所）
+BALE_COLORS = ("#71805c", "#cdc8bb", "#8f7f5f", "#5d6166")  # 下の段
+BALE_TOP_COLORS = ("#a3584b", "#5e7a99", "#cdc8bb")  # 上の段（よく見えるので色を分ける）
+# くずの山の斜面に載る切れ端（鋼板・部品・塗った板）。山の手前の見える側に、斜面に沿って貼る
+HEAP_BITS = ((-20, 0.55), (8, 0.78), (28, 0.42), (58, 0.68), (84, 0.5), (108, 0.8), (46, 0.88))
+BIT_COLORS = ("#a3a8ad", "#4a4643", "#6f8297", "#c9c3b5")
+COPPER_BIT_COLORS = ("#d6a070", "#5e4a3e", "#9fa5aa", "#e0b48a")
+
+
+def heap_cone(u, v, r, h, z0, c, bits=()):
+    """くずの山 1 つ: 円すいと、その斜面に沿って貼った切れ端（bits の色を順に使う）。
+    切れ端は山の手前の見える側（真上から見て +u と +v の間）にだけ置く。"""
+    heap = cone(u, v, r, h, z0, c)
+    for k, (deg, t) in enumerate(HEAP_BITS if bits else ()):
+        th, d, dt = math.radians(deg), 0.13 / t, 0.07  # 切れ端の幅は山の大きさに比べて決める
+        corners = ((th - d, t - dt), (th + d, t - dt), (th + d, t + dt), (th - d, t + dt))
+        pts = [
+            iso(u + r * b * math.cos(a), v + r * b * math.sin(a), z0 + h * (1 - b))
+            for a, b in corners
+        ]
+        # 円すいの右の面（手前の右）と左の面（手前の左）の境は、真上から見て +u と +v の真ん中
+        heap.faces.append(Face("right" if deg < 45 else "left", bits[k % len(bits)], pts))
+    return heap
+
+
+def scrap_heap(u, v, r, h, copper=False, z0=0.8):
+    """くずの山: 切れ端の載った大きな山と、右に寄せた低い黒っぽい山（でこぼこに見せる）。"""
+    c, dark = (SCRAP_COPPER, SCRAP_COPPER_DARK) if copper else (SCRAP_RUST, SCRAP_DARK)
+    return [
+        heap_cone(u, v, r, h, z0, c, COPPER_BIT_COLORS if copper else BIT_COLORS),
+        cone(u + r * 0.45, v - r * 0.4, r * 0.6, h * 0.6, z0, dark),
+    ]
+
+
+def scrap_bales(pts, copper=False, z0=0.8):
+    """押しつぶした車の塊（銅は巻いた銅線の束）を 2 段に積む。pts は下の段の塊の奥の角で、
+    1 つおきに上の段を載せる。"""
+    if copper:
+        coil = {"c": SCRAP_COPPER, "cap_c": "#c98d63"}
+        return [
+            *[cylinder(u + 0.035, v + 0.03, 0.03, z0, 2.2, **coil) for u, v in pts],
+            *[cylinder(u + 0.035, v + 0.03, 0.03, z0 + 2.2, 2.2, **coil) for u, v in pts[1::2]],
+        ]
+    out = []
+    for i, (u, v) in enumerate(pts):
+        out.append(box(u, v, u + 0.07, v + 0.06, z0, 2.4, BALE_COLORS[i % len(BALE_COLORS)]))
+    for i, (u, v) in enumerate(pts[1::2]):
+        c = BALE_TOP_COLORS[i % len(BALE_TOP_COLORS)]
+        out.append(box(u + 0.005, v + 0.005, u + 0.065, v + 0.055, z0 + 2.4, 2.4, c))
+    return out
+
+
+def scrap_bin(u, v, along="u", copper=False, z0=0.8):
+    """くずを積んだ口の開いたコンテナ（上から見えるのは中のくず）。(u, v) は奥の角。"""
+    du, dv = (0.17, 0.08) if along == "u" else (0.08, 0.17)
+    load = SCRAP_COPPER if copper else SCRAP_RUST
+    return [box(u, v, u + du, v + dv, z0, 3.0, SCRAP_BIN, load)]
+
+
+def grapple(u, v, z):
+    """つかみ具（花びらの形の爪）: 真ん中の筒と、下へ開いた 4 本の爪。奥の爪・筒・手前の爪の順に
+    描く 1 つの形。z は爪の先の高さ。"""
+    claws = {
+        (du, dv): strut((u, v, z + 1.6), (u + du, v + dv, z), 0.9, IRON)
+        for du, dv in ((-0.035, 0), (0, -0.035), (0.035, 0), (0, 0.035))
+    }
+    return merged(
+        [
+            claws[(-0.035, 0)],
+            claws[(0, -0.035)],
+            cylinder(u, v, 0.022, z + 1.4, 1.6, c=IRON, cap_c="#6d6964"),
+            claws[(0.035, 0)],
+            claws[(0, 0.035)],
+        ]
+    )
+
+
+def material_handler(u, v, heap, copper=False, z0=0.8):
+    """荷役の機械（くずを吊って運ぶ）: 履帯の足回り、旋回する車体と、右の奥に高く上げた運転席。
+    車体から斜め上へ伸ばした腕と、その先から下ろした短い腕の先に、鉄くずなら丸い磁石を、銅くず
+    （磁石に付かない）ならつかみ具を吊るす。(u, v) は足回りの奥の角、heap は吊るす物を下ろすくずの
+    山の頂（u, v, 高さ）。腕は運転席の左の手前から出す（運転席に隠れる所を描かないため）。"""
+    hu, hv, hz = heap
+    ru, rv, rz = u + 0.035, v + 0.06, z0 + 4.8  # 腕の付け根
+    eu, ev, ez = ru + (hu - ru) * 0.55, rv + (hv - rv) * 0.55, hz + 15  # 腕の曲がり目
+    tz, mz = hz + 6.2, hz + 1.8  # 短い腕の先と、磁石の下の端
+    return [
+        # 足回り（奥と手前の履帯）と車体は、書いた順に描く 1 つの形にする（手前の履帯と運転席の窓の
+        # 前後が循環するため）
+        merged(
+            [
+                box(u, v, u + 0.13, v + 0.03, z0, 1.6, TIRE),
+                box(u + 0.01, v + 0.03, u + 0.12, v + 0.07, z0, 1.0, IRON),
+                box(u, v + 0.07, u + 0.13, v + 0.1, z0, 1.6, TIRE),
+                box(u + 0.005, v + 0.005, u + 0.125, v + 0.095, z0 + 1.6, 3.2, MACHINE_YELLOW),
+            ]
+        ),
+        box(u + 0.075, v + 0.01, u + 0.12, v + 0.05, z0 + 4.8, 5.4, MACHINE_YELLOW),
+        *pane_row("v", v + 0.05, u + 0.08, u + 0.115, [z0 + 7.0], 2.6, 1, 0.03, GLASS2),
+        *pane_row("u", u + 0.12, v + 0.015, v + 0.045, [z0 + 7.0], 2.6, 1, 0.026, GLASS2),
+        # 腕は足元が車体から磁石まで長く、車体・磁石との前後が循環するので、後の段で描く。
+        # 吊り下げの鎖（足元が点）はさらに後の段
+        *tiered(
+            2,
+            grapple(hu, hv, mz)
+            if copper
+            else cylinder(hu, hv, 0.045, mz, 2.2, c=IRON, cap_c="#6d6964"),
+            strut((eu, ev, ez), (hu, hv, tz), 1.5, MACHINE_YELLOW),
+            strut((ru, rv, rz), (eu, ev, ez), 1.9, MACHINE_YELLOW),
+        ),
+        *tiered(3, strut((hu, hv, tz), (hu, hv, mz + (3.0 if copper else 2.2)), 0.5, COAL)),
+    ]
+
+
+def weighbridge(u, v, z0=0.8):
+    """入口の計量台（鋼板の低い台）。(u, v) は奥の角、u の向きに長い。"""
+    return [box(u, v, u + 0.24, v + 0.1, z0, 0.5, "#7d8287", "#a3a8ad")]
+
+
+def scrap_office(u0, v0, u1, v1, z0=0.8, h=6.0):
+    """小さな事務所（平屋根の箱と窓）。"""
+    return [
+        box(u0, v0, u1, v1, z0, h, WALL),
+        box(u0, v0, u1, v1, z0 + h, 0.6, ROOF_CAP_SIDE, ROOF_CAP),
+        *pane_row("v", v1, u0 + 0.03, u1 - 0.03, [z0 + 2.4], 2.2, 2, 0.04, WIN),
+        *pane_row("u", u1, v0 + 0.02, v1 - 0.02, [z0 + 2.4], 2.2, 1, 0.04, WIN),
+    ]
+
+
+def scrap_shed(u0, v0, u1, v1, h=10.0, z0=0.8):
+    """くずを分ける屋根付きの置き場: 鋼板の壁の切妻の建屋と、左の面の大きな開口。"""
+    return [
+        box(u0, v0, u1, v1, z0, h, METAL),
+        gable(u0, v0, u1, v1, z0 + h, 3.5, "u", ROOF_STEEL, METAL),
+        *pane_row("v", v1, u0 + 0.04, u1 - 0.04, [z0], h - 2.0, 1, u1 - u0 - 0.08, DARK),
+    ]
+
+
+def scrap_yard(t, copper=False):
+    """回収業者の置き場。規模が上がっても山と機械の背は変えず、くずの山・機械・塊の数を増やし、
+    規模 5 からは屋根付きの置き場を足す。copper は銅くずを集める作り方（くず山を銅の色に替え、
+    磁石の代わりに 4 本爪のつかみ具と、銅線の束を描く）。"""
+    ground = tiered(0, box(0.05, 0.05, 0.95, 0.95, 0, 0.8, SCRAP_GROUND_SIDE, SCRAP_GROUND))
+    if t == 1:
+        return [
+            *ground,
+            *scrap_heap(0.26, 0.38, 0.19, 9, copper),
+            *scrap_heap(0.76, 0.2, 0.1, 5.5, copper),
+            *material_handler(0.52, 0.34, (0.26, 0.38, 9.8), copper),
+            *scrap_bales(((0.12, 0.7), (0.2, 0.7), (0.12, 0.77), (0.2, 0.77)), copper),
+            *scrap_bin(0.38, 0.7, copper=copper),
+            *weighbridge(0.66, 0.6),
+            *scrap_office(0.7, 0.8, 0.9, 0.92),
+        ]
+    if t == 2:
+        return [
+            *ground,
+            *scrap_heap(0.24, 0.26, 0.17, 9, copper),
+            *scrap_heap(0.22, 0.6, 0.15, 8, copper),
+            *scrap_heap(0.78, 0.3, 0.1, 5.5, copper),
+            *material_handler(0.5, 0.36, (0.24, 0.26, 9.8), copper),
+            *scrap_bales(
+                ((0.1, 0.82), (0.18, 0.82), (0.26, 0.82), (0.34, 0.82), (0.1, 0.89), (0.18, 0.89)),
+                copper,
+            ),
+            *scrap_bin(0.5, 0.58, along="v", copper=copper),
+            *scrap_bin(0.62, 0.58, along="v", copper=copper),
+            *weighbridge(0.66, 0.08),
+            *scrap_office(0.74, 0.78, 0.92, 0.9),
+        ]
+    if t == 3:
+        return [
+            *ground,
+            *scrap_shed(0.62, 0.08, 0.92, 0.4),
+            *scrap_heap(0.22, 0.22, 0.16, 9, copper),
+            *scrap_heap(0.2, 0.56, 0.15, 8, copper),
+            *material_handler(0.44, 0.3, (0.22, 0.22, 9.8), copper),
+            *scrap_bales(
+                (
+                    (0.08, 0.82),
+                    (0.16, 0.82),
+                    (0.24, 0.82),
+                    (0.32, 0.82),
+                    (0.08, 0.89),
+                    (0.16, 0.89),
+                    (0.24, 0.89),
+                    (0.32, 0.89),
+                ),
+                copper,
+            ),
+            *scrap_bin(0.46, 0.58, along="v", copper=copper),
+            *scrap_bin(0.58, 0.58, along="v", copper=copper),
+            *weighbridge(0.66, 0.48),
+            *scrap_office(0.74, 0.78, 0.92, 0.9),
+        ]
+    return [
+        *ground,
+        *scrap_shed(0.58, 0.06, 0.94, 0.38),
+        *scrap_heap(0.2, 0.2, 0.15, 9, copper),
+        *scrap_heap(0.18, 0.52, 0.14, 8, copper),
+        *scrap_heap(0.5, 0.82, 0.11, 6.5, copper),
+        *material_handler(0.4, 0.26, (0.2, 0.2, 9.8), copper),
+        *material_handler(0.4, 0.5, (0.18, 0.52, 8.8), copper),
+        *scrap_bales(
+            (
+                (0.06, 0.8),
+                (0.14, 0.8),
+                (0.22, 0.8),
+                (0.06, 0.87),
+                (0.14, 0.87),
+                (0.22, 0.87),
+                (0.62, 0.44),
+                (0.7, 0.44),
+            ),
+            copper,
+        ),
+        *scrap_bin(0.82, 0.44, along="v", copper=copper),
+        *weighbridge(0.66, 0.66),
+        *scrap_office(0.74, 0.8, 0.92, 0.93),
+    ]
+
+
+# ==== 電炉（鉄くずと都市鉱山。FM-88）: 鉄くずを電気で溶かす。高炉の製鉄所（鉄骨のやぐらの高炉と
+# 熱風炉）と見分けられるよう、やぐらも熱風炉も描かず、背の高い溶かす棟（鉄さびの色）、その壁から出る
+# 太いダクトと集じん機、白い煙突、変電所（大きな電気を引く）、くずの山と鋼片の山を並べる。
+# 製鉄所の 5 分の 1 の大きさなので、規模 1 は空き地を残す ====
+BAGHOUSE = "#a9b0b6"  # 集じん機の鋼板
+BILLET = "#6f757b"  # 鋼片（細長い角の鋼）
+
+
+def eaf_shop(u0, v0, u1, v1, h=18.0, glow=True):
+    """溶かす棟: 背の高い鋼板張りの棟、ゆるい切妻と棟の換気の箱、壁の帯、右の面の窓、左の面の
+    戸口と、奥の溶けた鋼の光（派手な色はこの 1 か所）。"""
+    um = (u0 + u1) / 2
+    vm = (v0 + v1) / 2
+    n = max(2, round((v1 - v0) / 0.12))
+    out = [
+        box(u0, v0, u1, v1, 0.5, h, SM_WALL),
+        gable(u0, v0, u1, v1, h + 0.5, 4, "u", SM_ROOF, SM_WALL),
+        box(u0 + 0.05, vm - 0.035, u1 - 0.05, vm + 0.035, h + 4.1, 1.6, METAL, "#c9ced3"),
+        *pane_row("v", v1, u0, u1, [h - 3.0], 1.8, 1, u1 - u0, SM_BLUE),
+        *pane_row("u", u1, v0, v1, [h - 3.0], 1.8, 1, v1 - v0, SM_BLUE),
+        *pane_row("u", u1, v0 + 0.05, v1 - 0.05, [h - 8.0], 3, n, 0.05, WIN),
+        *door_l(v1, um - 0.08, um + 0.08, 0.5, 8, COAL),
+    ]
+    if glow:
+        out += pane_row("v", v1, um - 0.055, um + 0.055, [1.0], 2.4, 1, 0.11, GLOW)
+    return out
+
+
+def eaf_baghouse(u0, v0, u1, v1, h=8.0):
+    """集じん機: 下の漏斗の列の上に載る銀色の箱と、ろ布の部屋の継ぎ目。漏斗は箱の下に隠れる
+    所が多く、ダクトとの前後が循環するので、書いた順に描く 1 つの形にまとめる。"""
+    n = max(2, round((u1 - u0) / 0.08))
+    w = (u1 - u0) / n
+    return [
+        merged(
+            [
+                *[
+                    box(
+                        u0 + k * w + 0.012,
+                        v0 + 0.03,
+                        u0 + (k + 1) * w - 0.012,
+                        v1 - 0.03,
+                        0.5,
+                        3.0,
+                        DARK,
+                    )
+                    for k in range(n)
+                ],
+                box(u0, v0, u1, v1, 3.5, h, BAGHOUSE, "#c6ccd1"),
+                *pane_row("v", v1, u0, u1, [3.5], h, n - 1 or 1, 0.008, "#868e95"),
+            ]
+        )
+    ]
+
+
+def eaf_duct(u0, u1, v, z, w=0.06):
+    """溶かす棟の右の壁（u0）から、集じん機の上（u1）までの太いダクトと、下りの管。壁の窓や帯
+    （壁の面から 0.004 の厚み）と足元を重ねないよう、壁から少し離して始める。"""
+    return [
+        box(u1 - w, v - w / 2, u1, v + w / 2, z - 4.5, 4.5 + 3.0, METAL, "#c9ced3"),
+        box(u0 + 0.004, v - w / 2, u1 - w, v + w / 2, z, 3.0, METAL, "#c9ced3"),
+    ]
+
+
+def eaf_stack(u, v, h=30):
+    """白い煙突（製鉄所の煙突より低い）。"""
+    return [
+        box(u - 0.05, v - 0.05, u + 0.05, v + 0.05, 0.5, 2.0, CONCRETE, STONE),
+        cylinder(u, v, 0.03, 2.5, h, r_top=0.024, c=WHITE),
+        cylinder(u, v, 0.025, h + 2.5, 1.2, c=COAL),
+    ]
+
+
+def billets(u, v, n=3, along="u"):
+    """鋼片の山: 細長い角の鋼を n 段に積む。(u, v) は奥の角。"""
+    du, dv = (0.22, 0.07) if along == "u" else (0.07, 0.22)
+    return [
+        box(
+            u + 0.008 * k,
+            v + 0.004 * k,
+            u + du - 0.008 * k,
+            v + dv - 0.004 * k,
+            0.5 + 1.4 * k,
+            1.4,
+            BILLET,
+            "#8d9399",
+        )
+        for k in range(n)
+    ]
+
+
+def electric_furnace(t):
+    """電炉の建て増し。規模が上がっても溶かす棟と煙突の背は変えず、棟を長くし、圧延の建屋・
+    集じん機・変圧器・くずの山を増やす。"""
+    if t == 1:
+        return [
+            *mpad(),
+            *eaf_stack(0.88, 0.12),
+            *eaf_shop(0.28, 0.14, 0.6, 0.48),
+            *eaf_duct(0.6, 0.84, 0.3, 13.5),
+            *eaf_baghouse(0.68, 0.22, 0.9, 0.4),
+            *transformers(0.07, 0.6, 2),
+            *scrap_heap(0.44, 0.74, 0.1, 5.5, z0=0.5),
+            *billets(0.66, 0.64),
+            *billets(0.66, 0.78, 2),
+        ]
+    if t == 2:
+        return [
+            *mpad(),
+            *eaf_stack(0.9, 0.1),
+            *eaf_shop(0.2, 0.1, 0.62, 0.44),
+            *eaf_duct(0.62, 0.86, 0.26, 13.5),
+            *eaf_baghouse(0.7, 0.18, 0.92, 0.38),
+            *transformers(0.05, 0.56, 2),
+            *scrap_heap(0.36, 0.62, 0.09, 5.5, z0=0.5),
+            *sm_mill(0.3, 0.72, 0.94, 0.92, 10, along="u"),
+            *billets(0.72, 0.48, 2),
+        ]
+    if t == 3:
+        return [
+            *mpad(),
+            *eaf_stack(0.9, 0.1),
+            *eaf_shop(0.14, 0.08, 0.62, 0.42),
+            *eaf_duct(0.62, 0.86, 0.24, 13.5),
+            *eaf_baghouse(0.7, 0.16, 0.92, 0.36),
+            *transformers(0.04, 0.5, 3),
+            *scrap_heap(0.44, 0.56, 0.08, 5, z0=0.5),
+            *sm_mill(0.22, 0.68, 0.94, 0.94, 11, along="u"),
+            *billets(0.72, 0.44, 2),
+            *billets(0.72, 0.54, 2),
+        ]
+    return [
+        *mpad(),
+        *eaf_stack(0.92, 0.08),
+        *eaf_stack(0.92, 0.22),
+        *eaf_shop(0.1, 0.06, 0.48, 0.38),
+        *eaf_shop(0.1, 0.42, 0.48, 0.62, 16, glow=False),
+        *eaf_duct(0.48, 0.78, 0.2, 13.5),
+        *eaf_baghouse(0.6, 0.12, 0.84, 0.3),
+        *eaf_baghouse(0.6, 0.36, 0.84, 0.52),
+        *sm_mill(0.1, 0.7, 0.94, 0.94, 11, along="u"),
+        *transformers(0.6, 0.56, 3, gantry=False),
     ]
 
 
@@ -7949,6 +8385,8 @@ SIZE_TIERS = {
     "auto_parts_plant": auto_parts_plant,
     "arms_plant": arms_plant,
     "copper_smelter": copper_smelter,
+    "scrap_yard": scrap_yard,
+    "electric_furnace": electric_furnace,
     "electronics_plant": electronics_plant,
     "missile_plant": missile_plant,
     "radar": radar_tiers,
@@ -7980,9 +8418,15 @@ for _name in (
     "auto_parts_plant",
     "copper_smelter",
     "missile_plant",
+    "scrap_yard",
+    "electric_furnace",
 ):
     SHAPES[f"facility/{_name}"] = SIZE_TIERS[_name](1)  # 規模 1 も同じ関数から
 SHAPES["facility/thermal_power_plant+fuel"] = thermal_power_plant(1, fuel=True)
+# 銅くずを集める回収業者（作り方 copper。theme.yaml の sprite_looks）: くずの山と塊を銅の色に
+SHAPES["facility/scrap_yard+copper_scrap"] = scrap_yard(1, copper=True)
+for _t in (2, 3, 4):
+    SHAPES[f"facility/scrap_yard+copper_scrap@s{_t}"] = scrap_yard(_t, copper=True)
 SHAPES["facility/mine"] = mine()
 for _ore, _c in MINE_ORES.items():
     SHAPES[f"facility/mine+{_ore}"] = mine(_c, drums=_ore == "uranium_ore")

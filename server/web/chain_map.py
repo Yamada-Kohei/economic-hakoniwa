@@ -13,6 +13,8 @@ from typing import Any
 from django.utils.translation import gettext
 
 from hakoniwa_core.defs.kinds import AUTOMATES
+from hakoniwa_core.economy import producer_services
+from hakoniwa_core.units import from_milli
 from server.game import get_game
 from server.web import display
 
@@ -26,10 +28,12 @@ COLUMNS = [
         "wood",
         "stone",
         "iron_ore",
+        "iron_scrap",  # 鉄くずと銅くずは都市鉱山から集める原料（FM-88。切の世界の定義には無い）
         "coal",
         "crude_oil",
         "bauxite",
         "copper_ore",
+        "copper_scrap",
         "uranium_ore",
     ],
     [
@@ -45,7 +49,15 @@ COLUMNS = [
         "copper",
     ],
     ["consumer_goods", "machinery", "ammunition"],
-    ["retail", "services", "auto_parts", "transport_ship", "electronics", "weapons"],
+    [
+        "retail",
+        "services",
+        "business_services",
+        "auto_parts",
+        "transport_ship",
+        "electronics",
+        "weapons",
+    ],
     [
         "automobile",
         "military_vehicle",
@@ -121,6 +133,10 @@ def chain_data() -> dict[str, Any]:
                 "staff": dict(f.get("staff") or {}),
                 "turns": construction.get("turns"),
                 "mat": _amounts(construction.get("materials", {})),
+                # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 財と、産出のうちその物から作れる割合
+                "mix": [f["charge"]["good"], from_milli(f["charge"]["share"])]
+                if f.get("charge")
+                else None,
                 "r": recipes,
             }
         )
@@ -154,6 +170,19 @@ def chain_data() -> dict[str, Any]:
             sorted(move),
         ),
         ("school", gettext("学校・大学"), gettext("教材"), sorted(school)),
+        # 企業向けサービス（設計書 17。切り替えが入の世界だけ）
+        *(
+            [
+                (
+                    "upkeep",
+                    gettext("設備の保守"),
+                    gettext("設備を持つ施設が、傷みを減らすために頼む"),
+                    [producer_services.good_of(config)],
+                )
+            ]
+            if producer_services.enabled(config)
+            else []
+        ),
         ("army", gettext("国（軍）"), gettext("兵器は国だけが買う"), arms),
     ]
     return {

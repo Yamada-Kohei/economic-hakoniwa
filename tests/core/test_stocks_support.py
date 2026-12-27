@@ -16,6 +16,7 @@ from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules.banking import Banking, in_business
+from hakoniwa_core.state import OWNER_PRIVATE
 from tests.core.test_balance_round7 import game as game  # noqa: F401
 from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
@@ -77,6 +78,13 @@ def ready(game, base, switch, refused, profit=10**9):  # noqa: F811
     f.economy.pop(HELD, None)
     f.economy["loss_streak"] = 0
     need = next_payments(island, game.defs, game.config, f)
+    for other in island.facilities:  # ほかの民営の施設は次の払いに足りる（商社などへ出資しない）
+        if other is f or other.owner != OWNER_PRIVATE or not is_self_supporting(other):
+            continue
+        if not is_bank(game.config, other) and in_business(other):
+            entity = facility_entity(other.id)
+            payments = next_payments(island, game.defs, game.config, other)
+            give(island, entity, max(ledger.money(island, entity), payments))
     fund_owners(game, island, 2 * need)
     return island, ctx, f, number, rec, need
 

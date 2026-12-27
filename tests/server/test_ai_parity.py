@@ -46,8 +46,11 @@ PRESENTATION = {
     "charts",  # グラフに出す統計の名前（系列は stats で読む）
     "chart_names",
     "bank_ratio_names",
-    "rate_names",
-    "volume_charts",  # 為替の売買量のグラフ（通貨ごと。系列は stats で読む）
+    "chart_currencies",  # 為替の画面で、グラフに出す通貨を選ぶ欄（系列は stats で読む）
+    "chart_limit",
+    "idle_currencies",
+    "rates_used",  # 為替レートの表を、使っている通貨とほかに分けただけ（答えの rates）
+    "rates_idle",
     "band",  # 為替の幅の % の文（答えの band）
     "show_guide",  # はじめの手順（MCP は INSTRUCTIONS と guide）
 }
@@ -329,15 +332,17 @@ def test_every_map_overlay_has_a_text_map(played):
 
 
 def test_freight_overlay_shows_the_cost_of_a_ton_when_freight_is_by_weight(played, monkeypatch):
-    """重さで数える運賃（freight.weight。既定は切。設計書 18 の段 1）が入なら、率は財ごとに違う
-    ので、地図の API と map の overlay は、荷 1 トンを拠点まで運ぶ運賃を出す。"""
+    """重さで数える運賃（freight.weight。設計書 18 の段 1）が入なら、率は財ごとに違うので、地図の
+    API と map の overlay は、荷 1 トンを拠点まで運ぶ運賃を出す（切なら、運賃の率）。"""
     browser, ai, own, _ = played
     url = reverse("api_island_map", args=[own.id]) + "?freight=1"
+    weight = get_game().config.raw["freight"]["weight"]
+    monkeypatch.setitem(weight, "enabled", False)
     data = browser.get(url).json()
     assert data["freight_unit"] == "rate" and data["freight_max"] > 0
     assert "運賃の率" in _tool(ai, "map", overlay="freight")
 
-    monkeypatch.setitem(get_game().config.raw["freight"]["weight"], "enabled", True)
+    monkeypatch.setitem(weight, "enabled", True)
     data = browser.get(url).json()
     assert data["freight_unit"] == "ton" and data["freight_max"] is None
     state = load_island(own)

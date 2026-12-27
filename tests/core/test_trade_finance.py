@@ -22,7 +22,7 @@ from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import banking as banking_stage
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state.generate import generate_world
-from hakoniwa_core.state.model import WorldState
+from hakoniwa_core.state.model import ACCOUNTING_TREASURY, OWNER_STATE, WorldState
 from hakoniwa_core.trade import blocs, contracts, island_state, swap, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
@@ -514,3 +514,55 @@ def test_traders_get_this_turns_payment_only_when_switched_on(
         assert all(entity != ledger.GOV and not ledger.is_bank(entity) for entity, _, _ in given)
     else:
         assert not given
+
+
+@pytest.mark.parametrize("bonds", [0, 1_000])
+def test_a_treasury_traders_payments_are_not_mixed_into_the_governments_orders(
+    game, traded, monkeypatch, bonds
+):
+    """国庫直轄の商社はお金の主体が政府で、政府の needs は商社の輸入ではなく、国の契約と外国の
+    国債の分になる。商社のこのターンに払う分（FX-102）を政府の注文に渡すと 2 つの並びが合わず、
+    同じ通貨で次のターンからの契約の払いと国債の 2 つを買うターンに、為替の段が落ちて更新が
+    止まった（公開の世界のターン 355。2026-12-26）。落ちないとき（国債なし）も、政府の要る額では
+    なく商社の輸入の額を買っていた。"""
+    monkeypatch.setitem(game.config.raw["fx"], "import_due_bid", True)
+    world = copy.deepcopy(traded)
+    island, f, currency = _importer(game, world)
+    f.owner, f.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    assert entity_of(game.config, f) == ledger.GOV
+    # 商社がこの通貨で輸入する財は 1 つだけにする（政府の needs の 2 つより短い並び）
+    goods = traders.goods_of(f)
+    kept = _want_more(f, 1_000)[0]
+    for good in [g for g, item in goods.items() if item.get("dir") == traders.IMPORT]:
+        if good != kept:
+            del goods[good]
+    # 中央銀行の持ち高では次のターンからの払いに足りない額の契約と、同じ通貨の外国の国債
+    held = fxmoney.holding(island, ledger.CB, currency)
+    payload = {
+        "partner": currency,
+        "side": "buy",
+        "good": "coal",
+        "quantity": 1,
+        "price": held + 1_000_000,
+        "currency": currency,
+        "turns": 5,
+    }
+    assert contracts.propose(world, island, payload, world.turn) is None
+    contract = contracts.contracts(world)[-1]
+    assert contracts.accept(world, world.islands[currency], contract, world.turn) is None
+    island.policy.foreign_bonds[ledger.GOV] = {str(currency): bonds}
+    given = []
+    original = trade_stage._Round._fx_orders
+
+    def spy(isl, book, entity, payer, cur, needs, *rest):
+        original(isl, book, entity, payer, cur, needs, *rest)
+        if (isl.id, entity, cur) == (island.id, ledger.GOV, currency):
+            bought = sum(order.quantity for order, who, _ in book.buys if who == ledger.GOV)
+            given.append((needs, rest[4], rest[-1], bought))
+
+    monkeypatch.setattr(trade_stage._Round, "_fx_orders", staticmethod(spy))
+    _round(game, world)._fx()
+    ((needs, due, now, bought),) = given
+    assert len(needs) == (2 if bonds else 1)  # 次のターンからの契約の払いと、外国の国債
+    assert now is None
+    assert bought <= due + sum(amount for amount, _ in needs)  # 政府の要る額より多くは買わない

@@ -109,11 +109,12 @@ def test_a_farm_keeps_grain_when_the_stock_runs_out_before_its_harvest(game):
 def test_a_big_farm_sees_its_own_crop_fill_the_shortage_where_it_moves(game):
     """替えた先の作物の見込みの値段は、自分が売りに出す分も足した流れで見る（掲示板 #1294。test_gate
     種 1 の T294: 島の穀物をほぼ 1 つで作る畑が替えた）。嗜好作物が品切れ続きで、平均の値段では
-    穀物と変わらないとき、売っている量のごく小さい畑には品切れが続いて値段が上がると見えて替えるが、
-    全力で売っている大きい畑は、自分が移れば品切れが埋まって値段が上がらないと見て替えない。"""
+    穀物よりもうからないとき（重さのわりに高く、運賃が軽い分も入れて、値段を 1 割安く置く）、売って
+    いる量のごく小さい畑には品切れが続いて値段が上がると見えて替えるが、全力で売っている大きい畑は、
+    自分が移れば品切れが埋まって値段が上がらないと見て替えない。"""
     short = ([36_000] * 6, [30_000] * 6, [30_000] * 6)  # 3 万来て売り切れ、6 千足りない
-    assert "luxury" in (_choice(game, BALANCED, short, selling=0.01, dear=(1, 1)) or "")
-    assert _choice(game, BALANCED, short, selling=1.0, dear=(1, 1)) is None
+    assert "luxury" in (_choice(game, BALANCED, short, selling=0.01, dear=(9, 10)) or "")
+    assert _choice(game, BALANCED, short, selling=1.0, dear=(9, 10)) is None
 
 
 def _cotton_island(game, demand, supply, sold):

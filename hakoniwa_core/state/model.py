@@ -146,6 +146,10 @@ class MarketRecord:
     # 別（BUYER_GROUPS の名前）→ [注文した量, 約定した量]
     buyers: dict[str, list[int]] = field(default_factory=dict)
     sellers: dict[str, list[int]] = field(default_factory=dict)
+    # 市場に買えなかった量（W-365。画面で使う記録）。demand は国の倉庫の買い足しと燃料の備えの
+    # 買いを除いた量なのに volume はそれを含むので、demand − volume では小さく出る。None は量を
+    # 残さない記録
+    unmet: int | None = None
 
 
 @dataclass

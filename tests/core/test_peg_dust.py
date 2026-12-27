@@ -48,11 +48,13 @@ def test_peg_reserve_dust(
         fxrates.to_own(island, other.id, reserve),
     )
     book = fxrates.Book()
-    _, high = band(reference, 200)
-    for index, quantity in enumerate(wants, start=1):
+    for index, quantity in enumerate(wants, start=1):  # 値幅の上端の 1 本の指値で買う
         buyer = f"bank:{index}"
         ledger.pay(island, ledger.CB, buyer, 10_000, "fx_exchange")
-        book.buys.append((Order(quantity, high), buyer, Payer(buyer)))
+        payer = Payer(buyer)
+        fxrates.add_buy(island, book, buyer, payer, quantity, reference, 200, single=True)
+    _, high = band(reference, 200)
+    assert [o for o, _, _ in book.buys] == [Order(quantity, high) for quantity in wants]
 
     # 11 を (10, 1) に配ると、後者の代金は 0 になって決済されず、外貨 1 が残る。
     fxrates.clear(world, island, other.id, book, 200)

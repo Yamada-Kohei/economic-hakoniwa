@@ -28,6 +28,7 @@ from hakoniwa_core.diplomacy import clauses as cl
 from hakoniwa_core.diplomacy import credit, economic, is_inactive, next_id, war, world_state
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
+from hakoniwa_core.trade.contracts import Settled
 
 PROPOSED = "proposed"
 IN_FORCE = "in_force"
@@ -147,8 +148,10 @@ def propose(
     island: IslandState,
     payload: dict[str, Any],
     turn: int,
+    settled: Settled | None = None,
 ) -> str | None:
-    """条約を提案する。断るわけがあれば messages の名前。"""
+    """条約を提案する。断るわけがあれば messages の名前。settled は外交の段の初めの貿易圏の写し
+    （trade/contracts.py の settled_blocs。契約の条項の通貨を見る。FX-112）。"""
     partner = payload["partner"]
     other = world.islands.get(partner)
     if partner == island.id or other is None:
@@ -165,7 +168,7 @@ def propose(
             return reason
         assert clause is not None
         clean.append(clause)
-    reason = cl.check_set(world, clean, island.id, partner, turn)
+    reason = cl.check_set(world, clean, island.id, partner, turn, settled)
     if reason is not None:
         return reason
     caretaker = is_inactive(other)
@@ -239,8 +242,10 @@ def sign(
     island: IslandState,
     treaty: dict[str, Any] | None,
     turn: int,
+    settled: Settled | None = None,
 ) -> str | None:
-    """相手が出した条約に署名する。両国がそろうと、そのターンから効く。"""
+    """相手が出した条約に署名する。両国がそろうと、そのターンから効く。settled は propose と
+    同じ。"""
     reason = _party_check(treaty, island)
     if reason is not None:
         return reason
@@ -254,7 +259,7 @@ def sign(
         return "reason_treaty_inactive"
     # 提案のあとで戦争の状態が変わっていれば、結び直す（戦争が終わっていた・停戦が済んでいた等）
     a, b = treaty["parties"]
-    reason = cl.check_set(world, treaty["clauses"], a, b, turn)
+    reason = cl.check_set(world, treaty["clauses"], a, b, turn, settled)
     if reason is not None:
         return reason
     treaty["signed"][str(island.id)] = turn

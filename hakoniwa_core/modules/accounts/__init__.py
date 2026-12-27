@@ -79,6 +79,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     owner_entity,
     power_fuel,
+    producer_services,
     recycling,
     stocks,
 )
@@ -123,6 +124,7 @@ class Accounts(IslandStage):
         rows: list[tuple[Facility, dict[str, int]]] = []
         late_fees = stocks.take_late(island)
         worn_total = 0
+        spared_total = 0  # 保守（企業向けサービス）で防いだ傷みの値打ち
         conditions = []
         # 傷んだ設備の資材（鉄くずと都市鉱山が入のときだけ数える。FM-88）
         discarded: dict[str, int] | None = {} if recycling.enabled(config) else None
@@ -137,7 +139,12 @@ class Accounts(IslandStage):
                     items[item] = items.get(item, 0) + amount
             items[books.INVENTORY] = inventory.get(f.id, 0)
             if equipment.has_equipment(ctx.defs, config, f):
-                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded)
+                care = producer_services.care(island, config, f)
+                spared: dict[str, int] = {}
+                worn, before = equipment.wear(ctx.defs, config, f, prices, discarded, care, spared)
+                kept = equipment.value(spared, prices)  # 企業向けサービスの保守で防いだ分（PS-08）
+                producer_services.note_result(island, f, care, kept)
+                spared_total += kept
                 worn_total += worn
                 conditions.append(equipment.condition(f))
                 items[books.DEPRECIATION] = self._wear_off(f, worn, before)
@@ -151,6 +158,7 @@ class Accounts(IslandStage):
                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
             rows.append((f, items))
         island.stats["equipment.wear"] = worn_total
+        producer_services.close_turn(island, config, worn_total, spared_total)
         if discarded is not None:
             recycling.discard(island, config, discarded)
             recycling.close_turn(island, config)

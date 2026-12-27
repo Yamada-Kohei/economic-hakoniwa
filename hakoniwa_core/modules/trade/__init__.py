@@ -702,6 +702,8 @@ class _Round:
     def _requests(self) -> None:
         cancel_wait = self.config.get("trade.contract_cancel_turns")
         voided = self._mutual_change_accepts()
+        # 契約の通貨に選べる決済通貨は、圏の命令を片づける前の様子で見る（FX-112）
+        settled = contracts.settled_blocs(self.world, self.config)
         taken = {i: take_deferred(self.world.islands[i], REQUESTS) for i in self.world.island_ids()}
         self.tenders.before_requests(taken)
         for i, requests in taken.items():
@@ -727,7 +729,7 @@ class _Round:
                     elif req["partner"] not in self.islands:
                         reason = "reason_contract_partner"
                     else:
-                        reason = contracts.propose(self.world, island, req, self.turn)
+                        reason = contracts.propose(self.world, island, req, self.turn, settled)
                         if reason is None:
                             noted = contracts.contracts(self.world)[-1]
                 elif kind in ("accept_contract", "cancel_contract"):
@@ -737,7 +739,7 @@ class _Round:
                         reason = "reason_contract_unknown"
                     elif kind == "accept_contract":
                         reason = contracts.accept(
-                            self.world, island, c, self.turn, req.get("delivery")
+                            self.world, island, c, self.turn, req.get("delivery"), settled
                         )
                     else:
                         reason = contracts.cancel(self.world, island, c, self.turn, cancel_wait)
@@ -940,7 +942,9 @@ class _Round:
                     continue
                 full, step, now = self._import_needs(island, f, quota_used)
                 needs[entity] = full
-                if due_bid:
+                # 国庫直轄の商社はお金の主体が政府で、政府の needs は下で政府の要る分（契約と外国の
+                # 国債）に置き換わる。並びの合わない商社の分を渡すと為替の段が止まる
+                if due_bid and entity != ledger.GOV:
                     dues_now[entity] = now
                 # 外貨を買うのは、賃金と輸出の仕入れの見込みを残したお金だけ（FX-61）。通貨ごとの
                 # 見込みの比で分ける。このターンの賃金と仕入れは払った後で、次のターンの分は
@@ -957,7 +961,7 @@ class _Round:
             for currency, amount in sorted(due.items()):
                 # 次のターンからの払いも中央銀行の外貨から先に受け取るので、前もって買うのは
                 # 中央銀行に残っている外貨で足りない分だけ
-                ahead = amount * (keep - 1) - fxmoney.holding(island, ledger.CB, currency)
+                ahead = amount * (keep - 1) - export_plan.own_reserves(island, currency)
                 gov_need[currency] = [(ahead, None)] if ahead > 0 else []
             needs[ledger.GOV] = gov_need
             payers[ledger.GOV] = gov_payer()
@@ -1002,6 +1006,7 @@ class _Round:
                         self.world, self.config, i, currency, limits=lending
                     ),
                     borrow=partial(swap.draw, self.world, self.config, i, currency, limits=lending),
+                    deposits=export_plan.deposits_held(island, currency),
                 )
                 reference = fxrates.rate(island, currency)
                 for entity in sorted(payers):
@@ -1310,12 +1315,13 @@ class _Round:
         中央銀行に払う（為替の市場で中央銀行から買うときと同じ仕訳の種類 fx_exchange。中央銀行の
         売りとして fx.dealt にも数える）。足りない分は、これまでどおり為替の市場で買う
         （_fx_orders）。介入で外貨を買っている通貨では中央銀行の受け身の売りが出ないので、前は政府が
-        板で買えず、外貨を貯めている国でも契約が届かなかった（試し遊び1回目）。"""
+        板で買えず、外貨を貯めている国でも契約が届かなかった（試し遊び1回目）。計画経済の国営の商社が
+        中央銀行に預けている分（FX-83）は使わない（export_plan.own_reserves）。"""
         record = _ContractFx(need=due, had=fxmoney.holding(island, ledger.GOV, currency))
         e = fxrates.rate(island, currency)
         take = min(
             due - record.had,
-            fxmoney.holding(island, ledger.CB, currency),
+            export_plan.own_reserves(island, currency),
             funds.available(island, gov_payer()) * BASIS // max(1, e),
         )
         own = fxrates.to_own(island, currency, take)

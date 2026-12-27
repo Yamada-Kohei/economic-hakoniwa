@@ -103,14 +103,18 @@ export function rangeQuery(range, turn) {
  * 統計のグラフの組: figure[data-names]（カンマ区切りの統計の名前。末尾の * はその頭の統計すべて）
  * ごとに折れ線を、figure[data-pie]（同じ書き方）ごとに円グラフを作り、名前をまとめて1回の API で読む。
  * 円グラフは、読んだ期間の中から選んだ1つのターン（初めは直近）の内訳を描き、つまみでターンを替える。
- * options: url（統計の系列の API）、turn（直近のターン）、currency（通貨記号）
+ * 隠してある figure（hidden。選んでいない通貨のグラフなど）は、読みも描きもしない。
+ * options: url（統計の系列の API）、turn（直近のターン）、currency（通貨記号）、
+ *          labels（折れ線の名前の上書き。統計の名前 → 短い名前）
  */
 export class ChartGroup {
-  constructor(figures, { url, turn, currency }) {
+  constructor(figures, { url, turn, currency, labels = {} }) {
     this.url = url;
     this.turn = turn;
     this.currency = currency;
+    this.labels = labels;
     this.range = 120;
+    this.request = 0;
     this.items = [];
     for (const figure of figures) this.add(figure);
   }
@@ -122,9 +126,14 @@ export class ChartGroup {
     return item;
   }
 
+  /** 出しているグラフ（隠してある figure を除く）。 */
+  shown() {
+    return this.items.filter((item) => !item.figure.hidden);
+  }
+
   names() {
     const names = new Set();
-    for (const { figure } of this.items) {
+    for (const { figure } of this.shown()) {
       for (const n of namesOf(figure)) names.add(n);
     }
     return [...names];
@@ -132,6 +141,7 @@ export class ChartGroup {
 
   async load(range = this.range) {
     this.range = range;
+    const request = ++this.request;
     const names = this.names();
     if (!names.length) return;
     let data;
@@ -140,10 +150,13 @@ export class ChartGroup {
       const separator = this.url.includes("?") ? "&" : "?";
       data = await getJson(`${this.url}${separator}${q}`);
     } catch {
-      for (const item of this.items) (item.figure.dataset.pie ? this.pieOf(item, "") : this.chartOf(item, "")).fail();
+      if (request !== this.request) return;
+      for (const item of this.shown()) (item.figure.dataset.pie ? this.pieOf(item, "") : this.chartOf(item, "")).fail();
       return;
     }
-    for (const item of this.items) {
+    // 続けて選んだときは、後から頼んだ分だけを描く（前に頼んだ分が遅れて届いても上書きしない）
+    if (request !== this.request) return;
+    for (const item of this.shown()) {
       if (item.figure.dataset.pie) this.drawPie(item, data);
       else if (item.figure.dataset.names) this.draw(item, data);
     }
@@ -232,7 +245,7 @@ export class ChartGroup {
     const units = new Set(keys.map((k) => data.units[k]));
     const mixed = units.size > 1 && [...units].some((u) => u?.startsWith("money:"));
     const unit = mixed ? "" : keys.length ? data.units[keys[0]] : "";
-    const series = keys.map((k) => ({ key: k, label: data.labels[k] || k, values: data.series[k] }));
+    const series = keys.map((k) => ({ key: k, label: this.labels[k] || data.labels[k] || k, values: data.series[k] }));
     // 系列ごとに、値のあるターンだけに詰める（全部の系列で値のないターンは描かない）
     const used = data.turns.map((_, i) => series.some((s) => s.values[i] != null));
     const turns = data.turns.filter((_, i) => used[i]);
@@ -257,13 +270,15 @@ function keysOf(names, data) {
   return keys;
 }
 
-/** 画面の #charts（data-url・data-turn・data-currency）のグラフを作り、指定した初期の期間で読み込む。 */
-export function mountCharts(root = document.getElementById("charts"), range) {
+/** 画面の #charts（data-url・data-turn・data-currency）のグラフを作り、指定した初期の期間で読み込む。
+ * labels は折れ線の名前の上書き（ChartGroup と同じ）。 */
+export function mountCharts(root = document.getElementById("charts"), range, labels) {
   if (!root) return null;
   const group = new ChartGroup(root.querySelectorAll("figure[data-names], figure[data-pie]"), {
     url: root.dataset.url,
     turn: Number(root.dataset.turn || 0),
     currency: root.dataset.currency || "",
+    labels,
   });
   group.load(range);
   const section = root.closest("section") || document;

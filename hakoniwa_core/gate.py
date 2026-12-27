@@ -47,6 +47,7 @@ from hakoniwa_core.economy import (
     experience,
     is_seized,
     is_stopped,
+    producer_services,
     retail,
     services,
 )
@@ -259,9 +260,12 @@ class Recorder:
         self.defs = defs
         self.config = config
         self.retail = retail.good_of(config)
-        # 人の手間が値段の財（サービスと小売り）は、物価でなく賃金に対する値段で見る（回7 後半。
-        # 賃金が物の値段より速く上がると、人の手間の値段は物価に対して上がる。現実のボーモル効果）
+        # 人の手間が値段の財（サービスと小売りと企業向けサービス）は、物価でなく賃金に対する値段で
+        # 見る（回7 後半。賃金が物の値段より速く上がると、人の手間の値段は物価に対して上がる。現実の
+        # ボーモル効果）
         self.labor_goods = {services.good_of(config), self.retail}
+        if producer_services.enabled(config):
+            self.labor_goods.add(producer_services.good_of(config))
         self.initial_wage = config.get("labor.initial_wage")
         self.initial = {  # 島ごとの初めの値段（島で使える作り方で解いた値段）
             i.id: initial_prices(defs, config, i.resources) for i in world.islands.values()
