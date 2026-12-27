@@ -42,7 +42,7 @@ def test_start_guide_links_point_at_real_sections(client, world):
 def test_screens_show_their_help_link(client, world):
     """画面の上に、その画面の節へのリンクが出る（手引きの画面には出さない）。"""
     assert (
-        'class="screen-help"><a href="/help/#statistics"'
+        'class="screen-help"><a href="/help/topics/orders/#statistics"'
         in client.get("/rankings/").content.decode()
     )
     assert "screen-help" not in client.get("/help/").content.decode()

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "手引き：詳しい仕組み" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% translate "経済版箱庭諸国の仕組みの決まりを、話題ごとのページに分けた手引きです。仕事と電力、品目と資源、お金と銀行、貿易と為替、外交、政治、軍などから、読みたい所を選べます。" %}{% endblock %}
+{% block content %}
+<h1>{% translate "手引き：詳しい仕組み" %}</h1>
+{% include "web/help_guides.html" with current="help_topics" %}
+
+<p>{% translate "仕組みの決まりを、話題ごとのページに分けています。初めて遊ぶ方は、先に" %} <a href="{% url 'help_start' %}">{% translate "手引き：入門" %}</a> {% translate "（最初の1年・困ったとき・施設の状態の言葉）を読んでください。" %}</p>
+
+<section class="panel">
+  <h2>{% translate "話題の一覧" %}</h2>
+  <dl class="rules">
+    {% for t in topics %}
+    <dt><a href="{% url 'help_topic' t.slug %}">{{ t.title }}</a></dt>
+    <dd>{{ t.summary }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+
+<p>{% translate "全部を続けて読む方や、ページの中を探す方には、1 ページにまとめた手引きもあります。" %} <a href="{% url 'help' %}">{% translate "全部を 1 ページで読む" %}</a></p>
+{% endblock %}

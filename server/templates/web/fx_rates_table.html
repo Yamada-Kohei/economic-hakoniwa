@@ -1,0 +1,19 @@
+{% load i18n display_tags %}<div class="table-scroll">
+    <table class="goods rates-table">
+      <thead><tr>
+        <th>{% translate "通貨" %}</th><th>{% translate "相手の通貨 1 は" %}</th><th>{% translate "自国通貨 1 は" %}</th>
+        <th>{% translate "前ターン比" %}</th><th>{% translate "使い道" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="{% url 'island_fx' r.currency %}">{{ r.name }}</a><br><small class="muted">{{ r.island_name }}</small></td>
+          <td>{% blocktranslate with v=r.rate|floatformat:4 %}自国通貨 {{ v }}{% endblocktranslate %}</td>
+          <td>{% blocktranslate with v=r.inverse|floatformat:4 name=r.name %}{{ name }} {{ v }}{% endblocktranslate %}</td>
+          <td>{% if r.change is not None %}{{ r.change|floatformat:2 }}%{% endif %}</td>
+          <td>{% for u in r.uses %}{{ u }}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "今は使っていない" %}</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
