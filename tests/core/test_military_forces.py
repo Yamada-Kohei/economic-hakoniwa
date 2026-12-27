@@ -251,6 +251,15 @@ def test_set_defense_changes_only_what_it_names(game, world):
     assert island.policy.budget[forces.BUDGET_PROCUREMENT] == 1_000_000
 
 
+def test_changing_only_the_amount_keeps_the_share_every_time(game, world):
+    """割り切れない額でも、額だけを替えるたびに兵の分の割合が 1% ずつ減らない。"""
+    island = world.islands[1]
+    run_orders(game, world, [("set_defense", {"annual": 1_000_001, "personnel_share": 67})])
+    for annual in (1_000_003, 999_999, 2_000_001):
+        run_orders(game, world, [("set_defense", {"annual": annual})])
+        assert island.policy.budget[forces.BUDGET_PERSONNEL] == annual * 67 // 100
+
+
 def test_the_result_of_the_state_buying_is_kept_and_logged_when_it_falls_short(game, world):
     """兵の食べ物・弾薬・装備の買い入れ（国の倉庫の注文）は、買えた量と足りなかったわけを軍の状態に
     残し、わけが新しく出たターンにログに出す（W-184）。賃金が先に払われて食べ物の分が残らないとき

@@ -1974,13 +1974,17 @@ def _describe_military(kind: str, payload: dict[str, Any], name: str) -> str:
         return f"{name}: " + (gettext("沈める") if payload.get("sink") else gettext("追い返す"))
     if kind == "set_defense":
         parts = []
-        if payload.get("annual") is not None:
-            share = payload.get("personnel_share", 100)
-            parts.append(
-                gettext("年 {annual}（兵の分 {share}%）").format(
-                    annual=f"{payload['annual']:,}", share=share
-                )
+        annual, share = payload.get("annual"), payload.get("personnel_share")
+        if annual is not None:
+            # 分け方を書かない命令は、今の割合のまま（国防費がまだ 0 なら全部が兵の分。set_defense）
+            text = (
+                gettext("年 {annual}（兵の分 {share}%）")
+                if share is not None
+                else gettext("年 {annual}（兵の分は今の割合のまま。初めて決めるなら 100%）")
             )
+            parts.append(text.format(annual=f"{annual:,}", share=share))
+        elif share is not None:
+            parts.append(gettext("兵の分 {share}%").format(share=share))
         if payload.get("volunteer_wage") is not None:
             parts.append(
                 gettext("志願の賃金 {volunteer_wage}%").format(
