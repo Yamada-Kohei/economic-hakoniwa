@@ -92,7 +92,7 @@ def _flow(island, bank, item):
 
 
 def test_switch_is_off_by_default(game):  # noqa: F811
-    """既定は切（入にするのは、品切れの月が増えるわけを直して測り直した後）。"""
+    """既定は切（入の世界は品切れの月が増えたので、12-28 に切のまま残すと決めた）。"""
     assert receivership.limits_on(game.config) is False
     assert game.config.get("firms.receiver_limits.loan_turns") == 24
 

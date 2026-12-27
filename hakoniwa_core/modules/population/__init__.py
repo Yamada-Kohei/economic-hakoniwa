@@ -253,10 +253,9 @@ def _housed_farming(defs: Defs, home: Facility, tile: Tile) -> bool:
     """住宅地の建ったマスが村か（refresh_farming）。建った段階だけで決め、人数は見ない（W-272 ④。
     会議 #4108）。村の段階の住宅地は村、町より上の段階の住宅地は町。
 
-    人が減った町の仕事のない人は、その場で自給の農家に数え替えるのではなく、村へ移り住んで畑に
-    戻る（帰農。population.return_to_land。Population._return_to_land）。前は人数が村の住宅地の上限を
-    切った町を村に戻していたが、48,000〜50,000 人の帯で失業が固定し、人数の線で数え方が一度に
-    変わる崖も残った。"""
+    人が減っても、町を村に数え替えることはしない（町の仕事を失った人が畑に戻るのは、村から育った町の
+    半農半町 PO-71）。前は人数が村の住宅地の上限を切った町を村に戻していたが、48,000〜50,000 人の
+    帯で失業が固定し、人数の線で数え方が一度に変わる崖も残った。"""
     return _built_farming(defs, home)
 
 
@@ -414,41 +413,6 @@ def subsistence_offer(defs: Defs, config: GameConfig, island: IslandState) -> in
         cash = to_milli(persons * clothes) * cloth // grain
         total += min(spare, cash)
     return total
-
-
-def _town_idle(
-    defs: Defs, island: IslandState, homes: dict[Pos, Facility], share: float
-) -> dict[Pos, int]:
-    """町の住宅地のマスごとの、仕事のない人とその家族の人数（帰農の候補。W-272 ④）。"""
-    out = {}
-    for pos, home in homes.items():
-        tile = island.tile(*pos)
-        if tile.population <= 0 or _built_farming(defs, home) or _farming(defs, tile):
-            continue
-        persons = min(tile.population, int(tile_jobless(defs, island, tile, share) / share))
-        if persons > 0:
-            out[pos] = persons
-    return out
-
-
-def _land_room(
-    defs: Defs, config: GameConfig, island: IslandState, tile: Tile, share: float
-) -> int:
-    """村のマスの土地が、今の自給の人に加えて食べさせられる人数（帰農の行き先の上限。W-272 ④）。
-    畑の作れる量（農場の働き手の分まで入ったとき。_land_output）から、今の自給の人の食べる分を
-    引いた残り ÷ 1 人の食べる量。今の自給の人は、人数の切り捨て（subsistence_persons の int）を
-    通さず、仕事のない働き手から割合で割り戻した端数つきの人数で引く（PO-63 の揃え: 作れる量への
-    換算の往復で端数を落とさない。subsistence_persons 自体の数え方は変えない）。切り捨てた人数で
-    引くと、端数の分だけ空きが多めに出ていた。"""
-    per = to_milli(config.get("population.food_per_person"))
-    if per <= 0:
-        return 0
-    most = _land_output(defs, config, island, tile, fac.workers_needed(defs, "farm"))
-    farmers = 0.0
-    if share > 0 and _farming(defs, tile):
-        unemployed = fac.labor_force(defs, island, tile, share) - tile.ext.get("employed", 0)
-        farmers = min(tile.population, max(0, unemployed) / share)
-    return max(0, int((most - farmers * per) // per))
 
 
 def tile_jobless(defs: Defs, island: IslandState, tile: Tile, share: float | None = None) -> int:
@@ -730,49 +694,6 @@ def happiness(island: IslandState, facts: dict[str, Any], ctx: StageContext) -> 
 
 def _idle(defs: Defs, island: IslandState, tile: Tile) -> int:
     return max(0, fac.labor_force(defs, island, tile) - tile.ext.get("employed", 0))
-
-
-class UrbanGate(NamedTuple):
-    """村→町の一段を、空いた求人に合わせる門（PO-69。housing.urbanize_jobs）。"""
-
-    openings: list[tuple[Pos, int, int, int]]  # vacancies_of の並び（人手の足りない所）
-    homes: dict[Pos, Facility]
-    radius: int  # 町の通勤圏（labor.commute_radius）
-    ratio: float  # 村の仕事のない働き手のうち、これだけの割合に空いた求人があれば育てる
-
-
-def urban_gate(
-    defs: Defs, island: IslandState, config: GameConfig, homes: dict[Pos, Facility], turn: int
-) -> UrbanGate | None:
-    """housing.urbanize_jobs が入なら門を作る（切なら None）。"""
-    spec = config.get("housing").get("urbanize_jobs") or {}
-    if not spec.get("enabled") or not island.has_economy:
-        return None
-    openings = vacancies_of(defs, island, config, turn)
-    return UrbanGate(openings, homes, config.get("labor.commute_radius"), spec["ratio"])
-
-
-def _absorbs(defs: Defs, island: IslandState, pos: Pos, gate: UrbanGate | None) -> bool:
-    """村のマス pos が町に育っても、村で自給の農業をしている働き手（村の仕事のない働き手）の
-    gate.ratio の割合に、通勤圏の空いた求人があるか（PO-69）。
-
-    村が町になると、自給の農家はみな町の仕事を探す働き手になる。建国から 3 年で自給の農家が
-    9.4 万人から 4.8 万人に減ったのに仕事は 2 万人分しか増えず、失業が 3% から 18% に上がった
-    （NEC の 3 年の試し、2026-12-06）。空いた求人は、施設の足りない人数（vacancies_of。通勤圏の
-    中の施設）から、近くの町でもう仕事を探している働き手を引いた数。現実でも、町の仕事が見つから
-    ない間は村から町への移り住みが遅れる（ハリス＝トダロの考え方）。"""
-    if gate is None:
-        return True
-    released = _idle(defs, island, island.tile(*pos))
-    if released <= 0:
-        return True
-    open_seats = sum(m for site, r, m, _ in gate.openings if distance(site, pos) <= r)
-    jobless = sum(
-        _idle(defs, island, island.tile(*p))
-        for p in within(island, pos, gate.radius)
-        if p != pos and p in gate.homes and not _farming(defs, island.tile(*p))
-    )
-    return open_seats - jobless >= gate.ratio * released
 
 
 def homes_of(island: IslandState, config: GameConfig) -> dict[Pos, Facility]:
@@ -1298,8 +1219,6 @@ class Population(IslandStage):
         unhoused は、生まれたマスに住む所がなかった家族（回4）。ほかの人を移した後に、まだ空いている
         町へ入れる（人手の足りない所に近い町から）。上限を超えた人と入れなかった家族は、空いた町が
         なければ消えずに詰めて住む（過密。_crowd_in。回5）。
-        population.return_to_land が入なら、町の仕事のない人のうち、働き口の近くの町へ移れずに残った
-        人は、空きのある村へ移り住む（帰農。_return_to_land）。
         """
         defs, config = ctx.defs, ctx.config
         share = fac.labor_share(defs, island)
@@ -1320,11 +1239,6 @@ class Population(IslandStage):
                 if pos in homes:
                     pull[pos] = pull.get(pos, 0) + persons
         rate = config.get("population.migration_rate")
-        to_land = bool(config.get("population.return_to_land"))
-        # 帰農の候補（W-272 ④）は、就労の後・移り住みの前に町の住宅地ごとに数えておく（このターンに
-        # 移ってきた人は、次のターンの就労を経てから候補に入る）
-        idle_town = _town_idle(defs, island, homes, share) if to_land else {}
-        stayed: dict[Pos, int] = {}  # 帰農の枠: 働き口の近くの町へ移れずに残った人
         movers: list[tuple[Pos, int, bool]] = []  # (元のマス, 人数, 住む所がないか)
         for tile in island.tiles:
             pos = (tile.x, tile.y)
@@ -1351,9 +1265,7 @@ class Population(IslandStage):
             ),
         )
         left_island = 0
-        went: dict[Pos, int] = {}  # 帰農の内訳: 町の住宅地から町へ移った人
         for source, count, homeless in movers:
-            start = count
             for pos in targets:
                 if count <= 0:
                     break
@@ -1374,12 +1286,8 @@ class Population(IslandStage):
             if count > 0:
                 if homeless:
                     left_island += self._crowd_in(defs, island, homes, free, source, count)
-                elif source in idle_town:
-                    stayed[source] = stayed.get(source, 0) + count  # 帰農の枠（まだ戻さない）
                 else:
                     island.tile(*source).population += count  # 移る先がなければ元のマスに残る
-            if not homeless and source in idle_town:
-                went[source] = went.get(source, 0) + start - count
         for source, count in sorted((unhoused or {}).items(), key=lambda kv: (kv[0][1], kv[0][0])):
             for pos in targets:
                 if count <= 0:
@@ -1395,88 +1303,7 @@ class Population(IslandStage):
         if left_island:
             island.log.append(LogEntry("residents_left", {"count": left_island}))
         self._return_to_towns(island, ctx, rng, free, pull, needed)
-        if to_land:
-            self._return_to_land(island, ctx, rng, homes, free, pull, idle_town, stayed, went)
         self._flee_famine(island, ctx, rng, free)
-
-    @staticmethod
-    def _return_to_land(
-        island: IslandState,
-        ctx: StageContext,
-        rng: random.Random,
-        homes: dict[Pos, Facility],
-        free: dict[Pos, int],
-        pull: dict[Pos, int],
-        idle_town: dict[Pos, int],
-        stayed: dict[Pos, int],
-        went: dict[Pos, int] | None = None,
-    ) -> int:
-        """町の仕事のない人が、空きのある村へ移り住んで自給の農業に戻る（帰農。W-272 ④。会議 #4109。
-        population.return_to_land）。移った人数を返す。
-
-        候補は、町の住宅地に住む仕事のない人とその家族（idle_town。就労の後・移り住みの前に数えた
-        人数で、このターンに移ってきた人は入らない）のうち、働き口の近くの町へ移らずに残った人。
-        移り住みの枠は町行きと同じ population.migration_rate を共に使う（同じターンに率を二重に
-        かけない）: 働き口から遠い町は、町へ移れずに残った分（stayed）が帰農の枠、人手の足りない
-        仕事に近い町（pull がある）は、町行きがないので候補の migration_rate の割合が枠。
-        行き先は近い村（住宅地の段階が村）から、住む所の空き（free。ほかの移り住みと共用）・村の
-        ままでいられる人数（village_size）・村の土地が食べさせられる人数（_land_room）の分まで。
-        仕事の有無は条件にしない。移れなかった人は元のマスに残る。飢饉で逃れた人（fled）とは別で、
-        町へ戻る印は付けない（町に仕事ができれば、村の仕事のない人として、ふつうの移り住みで出る）。
-
-        現実でも、仕事のない都市の人は、親類の農地へ戻って食いつなぐ（2008 年の中国の出稼ぎの
-        帰郷、戦後の日本の帰農）。町の人数が線を割ったときにその場の全員を農家に数え替えるのでは
-        なく、人が移り住む流れとして時間をかけて動かす。"""
-        defs, config = ctx.defs, ctx.config
-        rate = config.get("population.migration_rate")
-        leaving = dict(stayed)
-        for pos, persons in sorted(idle_town.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-            if pos in leaving or pull.get(pos, 0) <= 0 or persons <= 0:
-                continue
-            tile = island.tile(*pos)
-            count = min(tile.population, persons, _rand_round(persons * rate, rng))
-            if count > 0:
-                tile.population -= count
-                leaving[pos] = count
-        share = fac.labor_share(defs, island)
-        size = village_size(defs)
-
-        def room(pos: Pos) -> int:
-            tile = island.tile(*pos)
-            land = _land_room(defs, config, island, tile, share)
-            return max(0, min(free[pos], size - tile.population, land))
-
-        villages = [
-            pos
-            for pos in sorted(homes, key=lambda p: (p[1], p[0]))
-            if pos in free and _farming(defs, island.tile(*pos)) and room(pos) > 0
-        ]
-        moved = 0
-        for source in sorted(leaving, key=lambda p: (p[1], p[0])):
-            count = leaving[source]
-            for target in sorted(villages, key=lambda v: (distance(source, v), v[1], v[0])):
-                if count <= 0:
-                    break
-                move = min(count, room(target))
-                if move <= 0:
-                    continue
-                island.tile(*target).population += move
-                free[target] -= move
-                count -= move
-                moved += move
-            if count > 0:
-                island.tile(*source).population += count  # 移れる村がなければ元のマスに残る
-            villages = [v for v in villages if room(v) > 0]
-        # 帰農の内訳（会議 #4109）: 候補（町行きの後も町の住宅地に残る仕事のない人）、枠、移った人
-        gone = sum((went or {}).values())
-        island.stats["population.return_to_land.candidates"] = sum(idle_town.values()) - gone
-        island.stats["population.return_to_land.quota"] = sum(leaving.values())
-        island.stats["population.returned_to_land"] = moved
-        # 行き先の空き残（帰農の後に、村が受け入れられる人数の合計。詰まりが満杯か別の上限かを見る）
-        island.stats["population.return_to_land.room_left"] = sum(
-            room(pos) for pos in homes if pos in free and _farming(defs, island.tile(*pos))
-        )
-        return moved
 
     @staticmethod
     def _crowd_in(
@@ -1775,7 +1602,6 @@ class Housing(IslandStage):
             vacancies_of(defs, island, config, ctx.turn),
             key=lambda v: (-v[2], v[3], v[0][1], v[0][0]),
         )
-        gate = urban_gate(defs, island, config, homes, ctx.turn)
         # 計画経済の国は、借金の対年収入比が 1 年前より重い間は、住宅に新しく投じない（人手の
         # 足りない所の建て増しと新しい村、住宅計画。手入れと、島からあふれた人の村は続ける。PO-66）
         invest = True
@@ -1807,7 +1633,6 @@ class Housing(IslandStage):
                     dry,
                     land_open,
                     share if h.get("upgrade_without_subsistence") else None,
-                    gate,
                 )
                 if pos is not None:
                     home = homes[pos]
@@ -1847,7 +1672,7 @@ class Housing(IslandStage):
         # 計画経済の家計は住宅の資材を買わない。代わりに国が住宅計画で、望む広さに足りない町に床を
         # 足す（housing.state_plan。ソ連の住宅建設の計画と待ち列）
         if island.has_economy and (not public or h.get("state_plan")):
-            self._relocate(island, ctx, h, homes, status, dry, public, invest, gate)
+            self._relocate(island, ctx, h, homes, status, dry, public, invest)
         self._watch_water(island, defs, homes, dry)
         self._record(island, ctx, homes)
         # 2ターン続けて資材を買えなかったときだけ知らせる
@@ -2137,25 +1962,19 @@ class Housing(IslandStage):
         dry: set[Pos],
         land_open: bool = True,
         share: float | None = None,
-        gate: UrbanGate | None = None,
     ) -> Pos | None:
         """床を足す町のマス。住む人が望む広さで使う床が今の床の fill_ratio を超えた、最上段でない
         マス。次の段階に入るのに要る上下水道（settlements.yaml の water）が足りないマスは飛ばして
         dry に入れる（お金の経済の島だけ）。land_short の段階（高層）へは、通勤圏に空いた平地が
         あれば（land_open）育たない（横に広がる。PO-54）。share（labor_share）を渡すと
-        （housing.upgrade_without_subsistence）、村→町の一段だけ、望む広さから自給の人の分を外す。
-        gate（housing.urbanize_jobs、PO-69）を渡すと、村→町の一段は村の自給の働き手に通勤圏の
-        空いた求人があるときだけ。"""
+        （housing.upgrade_without_subsistence）、村→町の一段だけ、望む広さから自給の人の分を外す。"""
         for pos in near:
             floor = fac.floor_of(defs, homes[pos])
             upper = fac.level_after(defs, floor)
             if upper is None:
                 continue
             want = status[pos].want
-            to_town = _to_town(defs, floor, upper)
-            if to_town and not _absorbs(defs, island, pos, gate):
-                continue
-            if share is not None and to_town:
+            if share is not None and _to_town(defs, floor, upper):
                 want = _upgrade_want(defs, island, island.tile(*pos), want, share)
             if want < status[pos].nominal * fill_ratio:
                 continue
@@ -2179,15 +1998,13 @@ class Housing(IslandStage):
         dry: set[Pos],
         public: bool = False,
         invest: bool = True,
-        gate: UrbanGate | None = None,
     ) -> None:
         """住み替え（W-201）: 望む広さに足りない層は、足りない床の housing.space.move_rate（毎年
         引っ越すか建て替える世帯の割合）を、毎ターンの 12 分の 1 ずつ、住むマスに足す。失業している
         家計は買わない（広さの足りなさは幸福度に残る）。床は家計が買った資材から足し、足りなければ
         要る資材を economy.housing["move"]（層ごと）に書いて次のターンに買う。広すぎても売らない。
         housing.upgrade_without_subsistence が入なら、村→町の一段は、自給の人の分を外した望みで
-        決める。gate（housing.urbanize_jobs、PO-69）を渡すと、村→町の一段は村の自給の働き手に
-        通勤圏の空いた求人があるときだけ（足りない間は床をためる）。
+        決める。
 
         public（計画経済の国の住宅計画。housing.state_plan、PO-66）なら、国が住む人みな（失業して
         いる家計も）の足りない床を同じ割合で、国が住宅費で買った資材から国の床として足す。足りない
@@ -2234,9 +2051,6 @@ class Housing(IslandStage):
             due = min(home.ext.get(fac.FLOOR_DUE, 0.0) + lack * rate, lack * spec["move_rate"])
             room = top - floor
             if upper != level:  # 段階の上限にいる: 次の段階に入るのに上下水道が要る
-                if _to_town(defs, floor, upper) and not _absorbs(defs, island, pos, gate):
-                    home.ext[fac.FLOOR_DUE] = round(due, 6)  # 町の仕事が空くまで待つ
-                    continue
                 if defs.settlements[upper].get("land_short") and Housing._empty_site(
                     island, defs, kind, within(island, pos, radius)
                 ):
