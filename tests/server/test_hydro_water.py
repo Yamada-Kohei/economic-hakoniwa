@@ -106,9 +106,25 @@ def test_other_facilities_and_plants_without_a_month_have_no_water(client, dam):
     m.Facility.objects.filter(number=999).update(ext={})
     plant = facility_from_row(dam.facilities.get(number=999))
     assert hydro.month(plant) is None and hydro.shortage_note(dam) == ""
+    # 工事の途中は、マスの欄にも水を出さない（施設のページ・画面と同じ）
+    url = f"/api/islands/{dam.id}/tiles/12,12"
+    assert "facility_water" in client.get(url).json()
+    m.Facility.objects.filter(number=999).update(built=False)
+    assert "facility_water" not in client.get(url).json()
 
 
-def test_power_shortage_tells_when_the_rivers_are_low(client, dam):
+def test_the_rain_note_goes_once_next_year_is_known(world, dam):
+    """先の 1 年の雨は、12 月のターンが終わるとみな決まっている。ほかの月は、年明けの後を平年並みと
+    みるので、そう書く（ネオンの見直し #9969）。"""
+    for turn, noted in ((TURN, True), (36, False)):
+        _set_turn(world, turn)
+        island = m.Island.objects.get(pk=dam.pk)
+        rows = hydro.plant(island, island.facilities.get(number=999))["rows"]
+        text = {r["label"]: r["text"] for r in rows}["この先 1 年の水"]
+        assert text.endswith("（年が明けた後の雨は平年並みとみた計算）") is noted, text
+
+
+def test_power_shortage_tells_when_the_rivers_are_low(client, dam, monkeypatch):
     stats = {"power.short_supply": 0.078, "power.demand": 1000.0}
     [alert] = overview.power_alerts(stats, island=dam)
     note = hydro.shortage_note(dam)
@@ -123,6 +139,10 @@ def test_power_shortage_tells_when_the_rivers_are_low(client, dam):
     assert alert.text == "電力が足りていません（不足率 7.8%）"
     # 電力が足りていれば、水が少なくても何も出さない
     assert overview.power_alerts({"power.short_supply": 0.0}, island=dam) == []
+    # 平年の水が 0 の場所でも、割り算で落ちない
+    m.Facility.objects.filter(pk=row.pk).update(ext={nature.FLOW: {"release": 0, "avail": 0}})
+    monkeypatch.setattr(nature, "water_outlook", lambda *a, **k: 0.0)
+    assert hydro.shortage_note(dam) == ""
 
 
 def test_the_ai_reads_the_same_water(dam):

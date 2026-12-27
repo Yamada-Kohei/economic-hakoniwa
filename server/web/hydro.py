@@ -14,6 +14,7 @@ from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature
+from hakoniwa_core.dates import is_year_end
 from hakoniwa_core.economy import is_stopped
 from hakoniwa_core.state import Facility
 from server.game import get_game
@@ -60,11 +61,12 @@ def plant(row: m.Island, f: m.Facility | Facility) -> dict[str, Any] | None:
             "turn": row.world.turn + 1 + ahead.index(low),
             "percent": round(low * 100),
         }
-    out["rows"] = _rows(out)
+    # 12 月のターンの後は、先 1 年の雨がもう決まっている（ほかの月は、年明けの後を平年並みとみる）
+    out["rows"] = _rows(out, rain_known=is_year_end(row.world.turn))
     return out
 
 
-def _rows(water: dict[str, Any]) -> list[dict[str, str]]:
+def _rows(water: dict[str, Any], rain_known: bool) -> list[dict[str, str]]:
     if "lake" not in water:  # 季節の流れを見ない世界と、湖の水がまだ決まっていない発電所
         text = gettext("{percent}%（場所は {site}%、今年の雨は平年の {year}%）")
         rows = [(gettext("水の量（全力に対して）"), text.format(**water))]
@@ -81,13 +83,12 @@ def _rows(water: dict[str, Any]) -> list[dict[str, str]]:
     low = water.get("low")
     if low is not None:
         text = (
-            gettext("1 年を通して全力で動ける見込みです（年が明けた後の雨は平年並みとみた計算）")
+            gettext("1 年を通して全力で動ける見込みです")
             if low["percent"] >= 100
-            else gettext(
-                "水がいちばん少ないのは{turn}で、全力の {percent}% の見込みです"
-                "（年が明けた後の雨は平年並みとみた計算）"
-            )
+            else gettext("水がいちばん少ないのは{turn}で、全力の {percent}% の見込みです")
         )
+        if not rain_known:
+            text += gettext("（年が明けた後の雨は平年並みとみた計算）")
         when = display.turn_text(low["turn"])
         rows.append((gettext("この先 1 年の水"), text.format(turn=when, percent=low["percent"])))
     return [{"label": label, "text": text} for label, text in rows]
@@ -134,7 +135,7 @@ def shortage_note(row: m.Island) -> str:
         spec = water_spec(f.kind, f.recipe) or {}
         now += full * f.ext[nature.FLOW]["release"] / nature.FULL
         usual += full * nature.water_outlook(island, defs, spec, f.x, f.y, weather=False)
-    if now >= usual * SCARCE:
+    if usual <= 0 or now >= usual * SCARCE:
         return ""
     return gettext("水力発電所の水が少なく、出せる量は平年の平均の {percent}% です").format(
         percent=math.floor(now / usual * 100 + 1e-9)

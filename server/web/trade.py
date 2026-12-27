@@ -967,6 +967,7 @@ def _compare(
         "unit": defs.unit_name(good, display.defs_lang(defs)),
         "home_price": _price_or_none(good, here.economy.prices.get(good)),
         "rows": priced,
+        "estimated": any(row["estimate"] for row in priced),
         "unpriced": unpriced,
     }
 

@@ -648,7 +648,10 @@ def tile(request, island_id: int, x: int, y: int):
         f = None
     if f is not None:
         data["facility"] = display.facility_info(f, island, _mine(request, row.island))
-    water = _site_water(row) if f is None else hydro.plant(row.island, f)
+    if f is None:
+        water = _site_water(row)
+    else:
+        water = hydro.plant(row.island, f) if f.built else None
     if water is not None:  # 水力発電所の見込み（W-148）と、建っている発電所の水（UI-127）
         data["water" if f is None else "facility_water"] = water
     if mine and f is None and reclamation.reclaimable(d, row.terrain):

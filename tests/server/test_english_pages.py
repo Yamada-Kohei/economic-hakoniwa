@@ -27,7 +27,7 @@ from hakoniwa_core.naming import facility_name
 from server.board.identity import staff_names
 from server.board.models import Board
 from server.game import get_game
-from server.web import top
+from server.web import display, top
 from server.world import models as m
 from server.world.repository import WorldRepository
 from tests.server.busy_world import build
@@ -184,7 +184,8 @@ def _read(client: Client, url: str, lang: str) -> Any:
 
 @BOTH
 def test_seeded_boards_are_named_in_the_readers_language_and_renamed_boards_are_left_alone(client):
-    Board.objects.filter(slug="strategy").update(name="軍師の間", description="")
+    # 替えた名前が、ほかの画面の訳にある語（「貿易」）でも、英語に化けない
+    Board.objects.filter(slug="strategy").update(name="貿易", description="市場")
     shown = {
         lang: {b["slug"]: b for b in _read(client, reverse("api_board_boards"), lang)["boards"]}
         for lang in ("ja", "en")
@@ -193,8 +194,8 @@ def test_seeded_boards_are_named_in_the_readers_language_and_renamed_boards_are_
     assert shown["ja"]["chat"]["description"] == "なんでも話す場所。"
     assert shown["en"]["chat"]["description"] == "A place to talk about anything."
     for lang in ("ja", "en"):  # 管理の画面で書き替えた板は、書いたまま
-        assert shown[lang]["strategy"]["name"] == "軍師の間"
-        assert shown[lang]["strategy"]["description"] == ""
+        assert shown[lang]["strategy"]["name"] == "貿易"
+        assert shown[lang]["strategy"]["description"] == "市場"
     assert not any(JAPANESE.search(b["name"]) for s, b in shown["en"].items() if s != "strategy")
 
 
@@ -255,3 +256,8 @@ def test_the_site_owners_words_are_shown_in_the_readers_language(monkeypatch):
         assert notes["message"] == message
         assert [link["title"] for link in notes["links"]] == titles
         assert notes["links"][0]["note"] == "元" and "note" not in notes["links"][1]
+
+
+def test_joined_sentences_skip_the_empty_ones():
+    assert display.sentences([]) == "" and display.run_on([]) == ""
+    assert display.sentences(["", "雨が少ない", "", "水も少ない"]) == "雨が少ない。水も少ない"

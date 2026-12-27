@@ -118,6 +118,13 @@ def test_one_good_is_compared_in_every_bloc(client, three_blocs):
     # 固定価格の印と、選べる財（どこかの圏に値段のある、商社の扱う財）
     [steel] = _get(client, own, "?good=steel").json()["compare"]["rows"]
     assert steel["fixed"] is True and far["fixed"] is False
+    # 目安のレートで直した行があるときだけ、その印のわけを表の下に書く
+    near_only = next(g["good"] for g in member["goods"] if g["good"] not in ("coal", "steel"))
+    assert compare["estimated"] is True
+    assert _get(client, own, f"?good={near_only}").json()["compare"]["estimated"] is False
+    for query, noted in (("coal", True), (near_only, False)):
+        html = client.get(f"/islands/{own.id}/trade/blocs/?good={query}").content.decode()
+        assert ("「目安」は、この国がまだ使っていない通貨" in _section(html, "compare")) is noted
     assert {"coal", "steel"} <= set(data["priced_goods"])
 
 
@@ -164,6 +171,21 @@ def test_the_blocs_page_shows_both(client, three_blocs):
     other = _section(html, "other-blocs")
     assert 'id="bloc-market"' in other and "bloc-table" in other and "目安のレート" in other
     assert f'<input type="hidden" name="bloc" value="{FAR}">' in table  # 選んだ圏は残す
+
+
+def test_a_nation_in_no_bloc_is_told_that_its_companies_wait(client, three_blocs):
+    """ほかの圏からの買い（FX-89）も、どれかの圏に入っている国だけ（ネオンの見直し #9967）。"""
+    own, *_ = three_blocs
+    page, waiting = f"/islands/{own.id}/trade/blocs/?bloc={FAR}&good=coal", "どの貿易圏にも入って"
+    outside = "ほかの圏からも買います"
+    html = client.get(page).content.decode()
+    assert outside in html and f"{waiting}いない間は" not in html
+    w = m.World.objects.get()
+    w.ext["trade"]["blocs"][0]["members"].remove(own.id)
+    w.save()
+    html = client.get(page).content.decode()
+    assert html.count(f"{waiting}いない間は、商社は貿易圏の市場で売り買いしません") == 2
+    assert outside not in html
 
 
 def test_the_good_page_links_to_the_comparison(client, three_blocs):

@@ -94,17 +94,27 @@ def _screen_names() -> set[str]:
     return names
 
 
+def _guide_spec() -> dict:
+    return next(spec for spec in mcp._tool_specs() if spec["name"] == "guide")
+
+
+@pytest.mark.django_db
 def test_instructions_talk_only_about_the_tools_that_exist(monkeypatch):
     """始めの説明は、使える道具と手引きの分だけを載せる（W-385）。一人用の Steam 版は公開の世界
     だけの道具を外して同じ入口を使うので、その話が残ると、AI が無い道具を探す。"""
     whole = str(mcp.INSTRUCTIONS)
+    assert set(mcp.GUIDE_NOTES) == {*mcp.GUIDES} - {"general"}  # 名前の書き間違いで消えない
     for text, needs in mcp.INSTRUCTION_PARTS:
         assert str(text) in whole
         assert set(needs) <= {*mcp.TOOLS_BY_NAME, *mcp.GUIDES}, needs  # 名前の書き間違いで消えない
     public = [name for name in mcp.TOOLS_BY_NAME if name.startswith(("board", "hall"))]
     for name in (*public, "report_bug"):
         monkeypatch.delitem(mcp.TOOLS_BY_NAME, name)
+    before = _guide_spec()
     monkeypatch.delitem(mcp.GUIDES, "terms")
+    after = _guide_spec()  # 道具 guide の選べる名前と説明からも、外した手引きが消える
+    assert "terms" in str(before) and "利用規約" in str(before)
+    assert "terms" not in str(after) and "利用規約" not in str(after) and "chain" in str(after)
     solo = str(mcp.INSTRUCTIONS)
     for word in ("掲示板", "国際会議場", "report_bug", "利用規約"):
         assert word in whole and word not in solo, word

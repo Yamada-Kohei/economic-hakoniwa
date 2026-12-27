@@ -378,7 +378,7 @@ msgstr "State warehouse trading this turn"
 
 #: server/static/js/island/orders.js:450
 msgid "国の倉庫の決まった売り買い"
-msgstr "Standing state warehouse trading"
+msgstr "State Warehouse Standing Orders"
 
 #: server/static/js/island/orders.js:342
 msgid "国の政策の命令"

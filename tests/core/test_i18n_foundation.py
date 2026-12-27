@@ -194,7 +194,7 @@ def test_extractor_finds_strings_in_filter_arguments(tmp_path, monkeypatch):
     )
     found, _total, _unextracted = extract.collect_templates(root)
     msgids = {msgid for _ctx, msgid in found}
-    assert {"稼働中", "決めていません（100%% のまま）", "約定", "・", "%(list)sを売る"} <= msgids
+    assert msgids == {"稼働中", "決めていません（100%% のまま）", "約定", "・", "%(list)sを売る"}
 
 
 def test_blocktranslate_none_unextracted_in_real_templates():

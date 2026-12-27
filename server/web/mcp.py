@@ -132,6 +132,34 @@ GUIDES = {
     "chain": "/help/chain/",
     "terms": "/terms/",
 }
+# 手引きごとの中身（道具 guide の説明に並べる。GUIDES から外した手引きの分は載せない）
+GUIDE_NOTES = {
+    "start": gettext_lazy(
+        "which=start なら入門（/help/start/。最初の1年・困ったとき・施設の状態の言葉）"
+    ),
+    "hakoniwa": gettext_lazy(
+        "which=hakoniwa なら従来の箱庭を遊んだ人向けの手引き（/help/hakoniwa/）"
+    ),
+    "ai": gettext_lazy(
+        "which=ai なら AI で遊ぶ人向けの手引き（/help/ai/。鍵・つなぎ方・毎ターンの回し方・上限）"
+    ),
+    "fx": gettext_lazy("which=fx なら為替の効き方と打てる手（/help/fx/）"),
+    "chain": gettext_lazy(
+        "which=chain なら産業のつながり（/help/chain/。品目ごとの、作る施設と材料・使う施設。"
+        "find に品目の英字の名前、例 steel を書くと、その品目から読める）"
+    ),
+    "terms": gettext_lazy("which=terms なら利用規約（/terms/）"),
+}
+
+
+def _guide_description() -> str:
+    """道具 guide の説明。手引きごとの中身は、今ある手引きの分だけ（一人用の Steam 版には利用規約が
+    ない。W-385）。"""
+    notes = [str(GUIDE_NOTES[which]) for which in GUIDES if which in GUIDE_NOTES]
+    return gettext(
+        "ゲームの中の手引き（/help/、詳しい仕組み）を文字で読む。遊び始める前に全部読む。"
+        "find で見出しや言葉から、offset で続きから読める。{guides}。"
+    ).format(guides=gettext("、").join(notes))
 
 
 class ToolError(Exception):
@@ -1134,17 +1162,18 @@ def _hidden_reports() -> frozenset[str]:
 
 
 def _tool_specs() -> list[dict[str, Any]]:
-    """tools/list の答え。この世界にない画面は report の page から外し、この世界にだけある中身の
-    説明を足す。"""
+    """tools/list の答え。この世界にない画面は report の page から、今ない手引きは guide の which
+    から外し、この世界にだけある中身の説明を足す。"""
     specs = [t.spec() for t in TOOLS]
     hidden = _hidden_reports()
     extra = UPKEEP_REPORTS if producer_services.enabled(get_game().config) else None
-    if hidden or extra:
-        for spec in specs:
-            if spec["name"] == "report":
-                spec["description"] = str(_report_description(hidden, extra))
-                page = spec["inputSchema"]["properties"]["page"]
-                page["enum"] = [p for p in page["enum"] if p not in hidden]
+    for spec in specs:
+        fields = spec["inputSchema"]["properties"]
+        if spec["name"] == "guide":
+            fields["which"]["enum"] = list(GUIDES)
+        elif spec["name"] == "report" and (hidden or extra):
+            spec["description"] = str(_report_description(hidden, extra))
+            fields["page"]["enum"] = [p for p in fields["page"]["enum"] if p not in hidden]
     return specs
 
 
@@ -1161,24 +1190,14 @@ TOOLS = [
     Tool(
         "guide",
         gettext_lazy("手引き"),
-        gettext_lazy(
-            "ゲームの中の手引き（/help/、詳しい仕組み）を文字で読む。遊び始める前に全部読む。"
-            "find で見出しや言葉から、offset で続きから読める。which=start なら入門"
-            "（/help/start/。最初の1年・困ったとき・施設の状態の言葉）、which=hakoniwa なら"
-            "従来の箱庭を遊んだ人向けの手引き（/help/hakoniwa/）、which=ai なら AI で遊ぶ人向けの"
-            "手引き（/help/ai/。鍵・つなぎ方・毎ターンの回し方・上限）、which=fx なら為替の効き方と"
-            "打てる手（/help/fx/）、which=chain なら産業のつながり（/help/chain/。品目ごとの、作る"
-            "施設と材料・使う施設。find に品目の英字の名前、例 steel を書くと、その品目から"
-            "読める）、which=terms なら利用規約（/terms/）。"
-        ),
+        lazy(_guide_description, str)(),
         _guide,
         {
             "which": {
                 "type": "string",
                 "enum": list(GUIDES),
                 "description": gettext_lazy(
-                    "general（既定）は詳しい仕組み、start は入門、hakoniwa は従来の箱庭との違い、"
-                    "ai は AI で遊ぶ人向け、fx は為替、chain は産業のつながり、terms は利用規約"
+                    "読む手引き。省くと general（詳しい仕組み）。ほかの中身は、この道具の説明にある"
                 ),
             },
             "find": {"type": "string", "description": gettext_lazy("この言葉から読み始める")},

@@ -94,8 +94,13 @@ def quoted(text: str) -> str:
 
 
 def sentences(parts: list[str]) -> str:
-    """文を句点でつなぐ（終わりの句点は付けない）。"""
-    return reduce(lambda a, b: gettext("{text}。{note}").format(text=a, note=b), parts)
+    """文を句点でつなぐ（終わりの句点は付けない。空の文は飛ばす）。"""
+    shown = [p for p in parts if p]
+    return (
+        reduce(lambda a, b: gettext("{text}。{note}").format(text=a, note=b), shown)
+        if shown
+        else ""
+    )
 
 
 # 称号の文（ターンログ）。文に称号の名前 {title} を足して書く

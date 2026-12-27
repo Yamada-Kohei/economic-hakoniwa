@@ -143,7 +143,7 @@
       <p class="muted">{% translate "この資源の値段がある貿易圏はありません。" %}</p>
       {% endif %}
       {% if c.unpriced %}<p class="muted">{% translate "この資源の値段がない貿易圏" %}: {% for x in c.unpriced %}{{ x.name }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</p>{% endif %}
-      <p class="hint">{% blocktranslate with unit=c.unit %}自国通貨に直した値段の高い順です。量の単位は{{ unit }}（前のターン）です。運賃・港の使用料・関税と商社の取り分は、値段に入っていません。{% endblocktranslate %}</p>
+      <p class="hint">{% blocktranslate with unit=c.unit %}自国通貨に直した値段の高い順です。量の単位は{{ unit }}（前のターン）です。運賃・港の使用料・関税と商社の取り分は、値段に入っていません。{% endblocktranslate %}{% if c.estimated %} {% translate "「目安」は、この国がまだ使っていない通貨の値段を、平均賃金の比で直したものです。" %}{% endif %}</p>
       {% include "web/bloc_reach.html" %}
       {% endif %}{% endwith %}
     </section>

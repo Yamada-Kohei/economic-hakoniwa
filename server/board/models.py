@@ -31,6 +31,10 @@ SEED_TEXTS = (
 )
 
 
+def _seed_text(text: str) -> str:
+    return gettext(text) if text in SEED_TEXTS else text
+
+
 class Board(models.Model):
     slug = models.SlugField("URL の名前", max_length=20, unique=True)
     name = models.CharField("板の名前", max_length=20)
@@ -52,13 +56,13 @@ class Board(models.Model):
 
     @property
     def label(self) -> str:
-        """板の名前（今の言語で）。"""
-        return gettext(self.name)
+        """板の名前。初めからある板は今の言語で、管理の画面で名前を替えた板は書いたまま出す。"""
+        return _seed_text(self.name)
 
     @property
     def about(self) -> str:
-        """板の説明（今の言語で）。"""
-        return gettext(self.description) if self.description else ""
+        """板の説明（出し方は板の名前と同じ）。"""
+        return _seed_text(self.description)
 
 
 class Thread(models.Model):
