@@ -24,6 +24,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
 from hakoniwa_core.economy.freight import fee as freight_fee
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
@@ -654,17 +655,14 @@ def price_at(base: int, level: float) -> int:
 
 def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> list[str]:
     """定義にあって島の値段のない財（前のフェーズから続く島の、新しい品目）に値段を置き、置いた財を
-    返す。値段は島の初めの値段に、今の物価指数の倍率を掛けたもの（フェーズ3-2。値段がないと 1 と
-    見て、値幅が 1 のまま動かず、作っても売っても値段が 1 のままだった）。"""
-    from hakoniwa_core.economy.stats import BASE_CPI
-
+    返す。値段は島の初めの値段に、今の物価の高さ（stats.price_level）を掛けたもの（フェーズ3-2。
+    値段がないと 1 と見て、値幅が 1 のまま動かず、作っても売っても値段が 1 のままだった）。"""
     prices = island.economy.prices
     missing = sorted(set(defs.goods) - set(prices))
     if not missing:
         return []
     base = initial_prices(defs, config, base_resources(island))
-    history = island.economy.cpi_history
-    level = history[-1] / BASE_CPI if history and history[-1] > 0 else 1.0
+    level = price_level(island.economy, config)
     for good in missing:
         price = price_at(base.get(good, 1), level)
         prices[good] = price
