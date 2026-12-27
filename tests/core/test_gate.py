@@ -356,7 +356,8 @@ def _tight_goods(defs, config, island) -> set[str]:
 
     全力の近くの線は、企業が設備を増やす合図（market の record_missed）と同じ物を使う。作り手が
     1 つでもそれより低く動いていれば、売れ行き・人手・原料のどのせいでも当てない（足りないのは設備で
-    なく、動かし方なので）。"""
+    なく、動かし方なので）。設備が傷み切って止まった作り手（稼働率 0）も、動いているとは数えない
+    （全力の近くの線が 0 になり、倉庫や輸入の売りが売り切れると当たってしまう）。"""
     use = config.get("firms.invest_use")
     busy: dict[str, bool] = {}
     inputs: set[str] = set()
@@ -364,7 +365,8 @@ def _tight_goods(defs, config, island) -> set[str]:
         if not f.built:
             continue
         inputs |= {g for g, q in fac.recipe_of(defs, f, fuelled=False)["inputs"].items() if q > 0}
-        near = f.operating_rate >= min(fac.FULL, equipment.condition(f)) * use
+        full = min(fac.FULL, equipment.condition(f)) * use
+        near = f.operating_rate > 0 and f.operating_rate >= full
         for g, q in fac.outputs_of(defs, f).items():
             if q > 0:
                 busy[g] = busy.get(g, True) and near
