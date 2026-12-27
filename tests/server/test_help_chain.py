@@ -10,6 +10,9 @@ import pytest
 from server.game import get_game
 from server.web import chain_map
 
+# get_game() は初めの1回だけ、保存した世界の倍を DB から読む。どの試験が先でもよいように付ける
+pytestmark = pytest.mark.django_db
+
 
 def test_every_good_made_or_used_by_a_facility_has_a_column():
     """作り方に出る品目はみな図の列に並ぶ（新しい品目を足したら chain_map.COLUMNS にも足す）。"""
@@ -90,7 +93,6 @@ def test_chain_text_lists_makers_users_and_sinks_of_every_good():
     assert chain_map.find_heading("電力の線") == "電力の線"  # 品目でない言葉はそのまま探す
 
 
-@pytest.mark.django_db
 def test_chain_guide_page_carries_the_data_and_is_linked(client, world):
     page = client.get("/help/chain/").content.decode()
     assert "手引き：産業のつながり" in page
@@ -102,7 +104,6 @@ def test_chain_guide_page_carries_the_data_and_is_linked(client, world):
     assert "/help/chain/" in client.get("/help/").content.decode()
 
 
-@pytest.mark.django_db
 def test_every_guide_and_the_island_chain_screen_lead_to_the_chain_guide(client, world):
     """入口が奥に隠れないように、どの手引きの一覧にも図へのリンクを出し、初めて読む入門と島の
     「産業の鎖」の画面には帯も出す（11-29 の会議: ほかの手引きでは帯が本文を押し下げ、一覧の
@@ -118,7 +119,6 @@ def test_every_guide_and_the_island_chain_screen_lead_to_the_chain_guide(client,
     assert SCREEN_HELP["island_chain"] == ("help_chain", "")
 
 
-@pytest.mark.django_db
 def test_island_chain_screen_shows_the_way_to_the_chain_guide(client, world):
     from tests.server.test_phase3_2 import _own_island
 

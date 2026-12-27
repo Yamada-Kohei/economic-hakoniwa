@@ -15,13 +15,23 @@ from typing import Any
 from django.urls import reverse
 from django.utils.translation import gettext_lazy
 
-# help.html の節。節の中に節は入れない（tests/web/test_help_topics.py で確かめる）
+# help.html の節。節の中に節は入れない（tests/web/test_help_topics.py で確かめる）。節はいつも描く:
+# 設定で出し分ける文は、節の中で出し分ける（節ごと消すと、その節のある話題のページが開けない）
 SECTION = re.compile(r'<section class="panel" id="([\w-]+)">.*?</section>', re.S)
 HEADING = re.compile(r"<h2>(.*?)</h2>", re.S)
 IN_PAGE_LINK = re.compile(r'href="#([\w-]+)"')
 
 # どの話題にも入れない節（ほかの手引きへの案内だけなので）
 LEFT_OUT = ("first-steps", "ai")
+
+# 節の中の行のうち、ほかの画面からリンクで開く物（行の番号: 行のある節）
+ROWS = {
+    "standing": "flow",
+    "electronics": "goods",
+    "stocks": "money",
+    "trade-tenders": "trade",
+    "economic-clauses": "diplomacy",
+}
 
 
 @dataclass(frozen=True)
@@ -160,22 +170,24 @@ def find(slug: str) -> Topic | None:
 
 
 def section_url(section: str) -> str:
-    """手引きの節の住所。話題のページにある節はそのページ、ほかは全部を載せた /help/。"""
-    topic = _BY_SECTION.get(section)
+    """手引きの節（または ROWS の行）の住所。話題のページにあればそのページ、ほかは全部を
+    載せた /help/。画面のテンプレートでは {% help_section '節' %} と書く。"""
+    topic = _BY_SECTION.get(ROWS.get(section, section))
     page = reverse("help_topic", args=[topic.slug]) if topic else reverse("help")
     return f"{page}#{section}"
 
 
 def contents(topic: Topic, page: str) -> list[dict[str, str]]:
-    """help.html を描いた page から、話題の節を {id, title, html} で取り出す。節の外の節への
-    リンク（href="#…"）は、その節のある話題のページへ向け直す。"""
+    """help.html を描いた page から、話題の節を {id, title, html} で取り出す。節の外の節（と
+    ROWS の行）へのリンク（href="#…"）は、その節のある話題のページへ向け直す。"""
     found = {m.group(1): m.group(0) for m in SECTION.finditer(page)}
 
     def link(m: re.Match[str]) -> str:
         target = m.group(1)
+        section = ROWS.get(target, target)
         return (
             m.group(0)
-            if target not in found or target in topic.sections
+            if section not in found or section in topic.sections
             else (f'href="{section_url(target)}"')
         )
 

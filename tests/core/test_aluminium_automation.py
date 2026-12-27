@@ -28,7 +28,7 @@ from hakoniwa_core.defs.kinds import (
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.game import Game
 from hakoniwa_core.modules import build_registry
-from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.modules.firms import ABROAD, EntryExit
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE
 from hakoniwa_core.turn import Engine
@@ -173,9 +173,11 @@ def _parts_island(game: Game, recipe: str):
     if recipe != plant.recipe:
         fac.switch_recipe(game.defs, plant, recipe, -100)
     finance = island.economy.finance
-    # 原料はどれも島で余るほど売りに出て、部品には買い手がいる
+    # 原料はどれも島で余るほど売りに出て（次の見直しまで続けて買える。MK-61）、部品には買い手がいる
     finance["supply"] = {g: [10**7] * 6 for g in PARTS_INPUTS}
     finance["demand"] = {**{g: [1000] * 6 for g in PARTS_INPUTS}, "auto_parts": [10**6] * 6}
+    finance["sold"] = {g: [1000] * 6 for g in PARTS_INPUTS}
+    finance[ABROAD] = {g: [0] * 6 for g in PARTS_INPUTS}
     return island, plant
 
 

@@ -621,12 +621,15 @@ def test_shortage_start_ignores_turns_with_little_need():
 def _sellable(defs, config, island, goods) -> dict[str, int]:
     """国の倉庫の、売りに出せる荷（1000 分の 1）: 備蓄の放出の決まり（Market._release_orders）と
     同じく、放出が止まっていれば 0、工事・インフラ・設備の直しの資材と国の穀物の備蓄と定めた
-    売り買いの品目は 0、軍の取り置きを引く。荷のない財は入れない。"""
+    売り買いの品目は 0、軍の取り置きと、国の工事がこれから使う分（MK-64）を引く。荷のない財は
+    入れない。"""
     if not island.policy.warehouse_release:
         return {}
-    skip = Market._construction_goods(defs) | set(standing.settings(island))
+    skip = Market._construction_goods(defs, config) | set(standing.settings(island))
     skip.add(config.get("food_reserve")["good"])
-    keep = autoplan._military_keep(island, config)
+    keep = dict(autoplan._military_keep(island, config))
+    for good, qty in Market._works_keep(island, defs, config).items():
+        keep[good] = keep.get(good, 0) + qty
     out = {}
     for g in goods:
         if g in skip:
