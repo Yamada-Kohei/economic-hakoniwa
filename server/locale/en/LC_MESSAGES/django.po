@@ -2376,6 +2376,10 @@ msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,}
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
+#: server/web/facility_page.py:110
+msgid "{workers} 人（運ぶ荷の量に合わせて雇います）"
+msgstr "{workers} people (hired to match the cargo carried)"
+
 #: server/web/views.py:1527
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
