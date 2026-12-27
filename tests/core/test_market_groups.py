@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import Payer, books, household
+from hakoniwa_core.economy import Payer, books, household, stocks
 from hakoniwa_core.economy.retail import good_of as retail_good
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
@@ -161,11 +161,21 @@ def test_trade_by_good_adds_up_to_the_trade_totals(game, warmed):
     assert traded > 0
 
 
-def test_household_spending_adds_up_to_the_household_accounts(game, warmed):
+def test_household_spending_adds_up_to_the_household_accounts(game, warmed, monkeypatch):
     """W-346（家計の画面）: 財ごとに家計が暮らしの買い物に払った額（代金・運賃・消費税、直売・
     屋台の小売りも）と、電気と住宅の資材に払った額の合計は、家計の勘定（品物・運賃・税・住まいの
-    資材・電気）に合う（株の売買の手数料も家計の品物に入るが、この試験のターンには無い）。
+    資材・電気）に合う（家計の品物に入る株の売買の手数料は、別に数えて足す）。
     払った額は、直売・屋台の分のある小売りのほかは、注文に取り置いた額を超えない。"""
+    fees: dict[int, int] = {}  # 島 → このターンに家計が取引所へ払った手数料
+    charge = stocks.charge
+
+    def counted(island, config, venue, payer, amount):
+        paid = charge(island, config, venue, payer, amount)
+        if payer.startswith(household("")):
+            fees[island.id] = fees.get(island.id, 0) + paid
+        return paid
+
+    monkeypatch.setattr(stocks, "charge", counted)
     world = copy.deepcopy(warmed)
     run(game, world, 1)
     retail = retail_good(game.config)
@@ -182,7 +192,7 @@ def test_household_spending_adds_up_to_the_household_accounts(game, warmed):
         }
         items = ("goods", "freight", "tax", "housing", "electricity")
         paid_all = sum(spent.values()) + stats.get(HOUSEHOLDS_POWER, 0)
-        paid_all += stats.get(HOUSEHOLDS_HOUSING, 0)
+        paid_all += stats.get(HOUSEHOLDS_HOUSING, 0) + fees.get(island.id, 0)
         assert paid_all == sum(flows.get(k, 0) for k in items), island.id
         for good, paid in spent.items():
             if good != retail:

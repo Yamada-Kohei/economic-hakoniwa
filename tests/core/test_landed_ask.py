@@ -286,9 +286,9 @@ def test_held_back_food_is_counted_in_full(game, warmed, switched):  # noqa: F81
     """取り分で止まった量 ＝ たっぷり売りに出ていたら頼んだ量 − 今の注文。お金のない層が取り分を
     使い残していても、その分は引かない。"""
     switched(True)
-    # 頼んだ量は、売りの量のほぼ全部 → 6 割前後（一般の層の取り分が残る。割合は回した世界の層の
-    # 大きさで動くので、幅で見る）
-    for keep, low, high in ((1, 0.97, 1), (0.01, 0.4, 0.8)):
+    # 頼んだ量は、売りの量のほぼ全部 → はっきり少ない（一般の層の取り分が残る。割合は回した世界の
+    # 物価と層の大きさで 6〜8 割に動くので、使い残しが 1 割より多いことだけを見る）
+    for keep, low, high in ((1, 0.97, 1), (0.01, 0.4, 0.9)):
         plenty, none = _household_turn(game, warmed, fish=10**12, keep=keep)
         placed, held = _household_turn(game, warmed, fish=4 * Q, keep=keep)
         ordered = sum(q for q, _ in placed["fish"])

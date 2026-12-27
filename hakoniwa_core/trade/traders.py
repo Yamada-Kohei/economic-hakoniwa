@@ -819,13 +819,30 @@ def _listed_exports(island: IslandState, config: GameConfig) -> dict[str, int]:
     return out
 
 
+def fx_entity(config: GameConfig, f: Facility) -> str:
+    """商社の外貨の持ち手。独立採算の商社は自分、国庫直轄の商社は政府で、お金の主体（entity_of）と
+    同じ。FX-115（fx.split_treasury_trade）が入なら、国庫直轄の商社の外貨は、政府のほかの外貨（契約の
+    払いと外国の国債の分）と分けた貿易の分（fxmoney.GOV_POCKET）に持つ。島の国庫直轄の商社は
+    同じ 1 つの分を一緒に使う。"""
+    entity = entity_of(config, f)
+    if entity == ledger.GOV and config.get("fx.split_treasury_trade"):
+        return fxmoney.GOV_POCKET
+    return entity
+
+
+def purse(island: IslandState, config: GameConfig, f: Facility, currency: int) -> str:
+    """商社が通貨 currency を払う・受け取るときの持ち手: 島の通貨はお金の主体（entity_of）、外貨は
+    外貨の持ち手（fx_entity）。"""
+    return entity_of(config, f) if currency == island.id else fx_entity(config, f)
+
+
 def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
     """W-273: 島の商社が今払える決済通貨。島の通貨、島の商社か中央銀行が持っている通貨（中央銀行の
     受け身の売りで為替の板から買える）、島の商社が輸出の荷を売りに出している・輸出を狙っている圏の
     決済通貨（稼ぎの見込み）。現実の商社は、払う通貨の当てのない市場では仕入れず、先に輸出で稼ぐ
     （掲示板 #25 の 62 番、倭国さん）。"""
     out = {island.id}
-    names = {entity_of(config, f) for f in traders_of(island, config)} | {ledger.CB}
+    names = {fx_entity(config, f) for f in traders_of(island, config)} | {ledger.CB}
     for entity, held in fxmoney.holdings(island).items():
         if entity in names:
             out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
@@ -924,7 +941,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
         if (
             planned
         ):  # 輸出の荷より先に、1 段の財（燃料と主食）の輸入の見込みの重さを取り置く（FX-77）
-            budget -= first_import_weight(island, defs, f)
+            budget -= first_import_weight(island, defs, config, f)
         buys: list[tuple[str, int, int, int]] = []  # (財, 買う量, そのうち計画の分, 指値)
         for good, item in sorted(goods_of(f).items()):
             held = stock.total(f.stock, good)
@@ -1070,12 +1087,15 @@ def _export_cap_room(
     return {good: max(0, value) for good, value in room.items()}
 
 
-def first_import_weight(island: IslandState, defs: Defs, f: Facility) -> int:
+def first_import_weight(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
     """商社が輸入している 1 段の財（外貨を使う順の 1。燃料と主食。FX-76）の、狙う量の残りの重さ
     （1000 分の 1 トン）。計画経済の島で輸出の荷より先に取り置く（FX-77。重くて安い鉄鉱石や石の
     輸出で扱える重さが埋まり、石炭が入らなくならないように）。外貨の圏の分は、商社の持つ外貨で
-    買える量まで（買えない分の重さを取り置いて、外貨を稼ぐ輸出の荷を締め出さない）。"""
-    entity = facility_entity(f.id)
+    買える量まで（買えない分の重さを取り置いて、外貨を稼ぐ輸出の荷を締め出さない）。国庫直轄の商社の
+    外貨は、貿易の分を分けて持つとき（FX-115）だけ数える。"""
+    entity = fx_entity(config, f)
+    if entity == ledger.GOV:  # 分けないときは今までどおり、契約の分も混ざった政府の外貨は見ない
+        entity = facility_entity(f.id)
     money: dict[int, int] = {}  # 通貨 → 残りの持ち高（同じ通貨の財で順に使う）
     total = 0
     for good, item in sorted(goods_of(f).items()):

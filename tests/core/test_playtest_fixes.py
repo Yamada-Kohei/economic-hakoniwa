@@ -161,28 +161,13 @@ def test_entry_block_is_recorded_and_logged_once(game, warmed):
         if tile.zone == ZONE_INDUSTRIAL:
             tile.zone = ZONE_NONE
     island.economy.finance.pop("entry_block", None)  # 前のターンまでのわけは消しておく
-    # 町に建つ店（工業団地の要らない参入）の合図（品切れと高い値段の買いたい量）も消す（店が建つと
-    # わけが残らない。2026-11-01 の価格の決まり方の直し 第2弾で、40 ターン目の島に店が建つ道筋に
-    # なった）
-    # 空き地に建つ施設（firms.open_land。農場など）の作る物の合図も消す（2026-11-10 の LB-44・
-    # MK-41 で道筋が変わり、40 ターン目の島に空き地の農場が建つようになった）
-    kinds = ["shop", *game.config.get("firms.open_land")]
-    goods = {
-        g
-        for kind in kinds
-        for recipe in game.defs.facilities[kind]["recipes"].values()
-        for g in recipe["outputs"]
-    }
-    for good in goods:
-        for key in ("shortages", "demand"):
-            island.economy.finance.get(key, {}).pop(good, None)
-    # 工業団地の要る工場（機械工場）の合図は置いておく。40 ターン目の島にその合図が残るかは、
-    # それまでの道筋で変わる（2026-11-17 の GT-29 で、試しの AI の飢饉の買い入れが輸入値の指値に
-    # なり、機械の合図が消えた）。ここで見たいのは「合図はあるのに建たないとき、わけを残して
-    # ログは1度だけ」なので、合図はこの試験で置く
+    # 合図は機械だけにする。ほかの財の合図が残ると、工業団地の要らない店・空き地の農場・造成の分を
+    # 足しても採算の合う工場（回収業者など）が建って、わけが残らない（どの合図が残るかは、40 ターン
+    # 目までの道筋で変わる）。ここで見たいのは「合図はあるのに建たないとき、わけを残し、ログは 1 度
+    # だけ」なので、機械（工業団地の要る機械工場）の合図をこの試験で置く
     want = [10_000] * 6
-    island.economy.finance.setdefault("shortages", {})["machinery"] = list(want)
-    island.economy.finance.setdefault("demand", {})["machinery"] = list(want)
+    for key in ("shortages", "demand"):
+        island.economy.finance[key] = {"machinery": list(want)}
     island.log.clear()  # 前のターンのログも
     ctx = context(game, world)
     entry = EntryExit()
