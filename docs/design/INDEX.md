@@ -691,7 +691,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 132 個、うち仮の決まりの表にあるもの 0 個。
+決まり 133 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -827,6 +827,7 @@
 | UI-130 | 為替の画面は、その国が使っている通貨（貿易圏の決済通貨と契約の通貨）から見せる（名無しの人の要望… | 決定 | tests/server/test_trade.py |
 | UI-131 | 通貨をほかの欄で選ぶ額（契約の値段、お金の援助の額、条約の賠償・契約の値段・固定相場のレート・援… | 決定 | tests/server/test_amount_note.py |
 | UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
+| UI-133 | 「足りない」と知らせるのは品不足の財だけにし、どの画面も同じ数え方にそろえる（公開の世界の Co… | 決定 | tests/server/test_home_todo.py、tests/server/test_short_supply_notices.py、tests/server/test_shortage_advice.py |
 
 ## [12 確かめ方](12-checks.md)
 
