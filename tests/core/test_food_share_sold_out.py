@@ -129,6 +129,19 @@ def test_a_slowly_refilling_maker_still_takes_the_sell_out_step(game):  # noqa: 
     assert 50 < slow < raised <= 50 + step
 
 
+def test_the_extra_raise_stops_at_one_step(game):  # noqa: F811
+    """売り切れとみて決め直した目標が、全力の target_step 分より多く上がるなら、上げるのは
+    target_step 分で止める（頭打ちが本当に効く形。ネオンの見直し #10125）。"""
+    step = round(game.config.get("market")["target_step"] * fac.FULL)
+    island, ctx, camp = _camp(game, 2, True, 100)
+    camp.stock.clear()
+    as_sold_out, _, _ = market_mod._target_from_sales(island, camp, ctx, camp.economy[SOLD_OUT])
+    assert as_sold_out > 100 + step
+    plain, _ = _raised(game, False, 100)
+    raised, _ = _raised(game, True, 100)
+    assert plain < raised == 100 + step
+
+
 def test_a_maker_already_refilling_its_stock_gets_no_extra_push(game):  # noqa: F811
     """在庫を目安へ戻す分でもう target_step 分以上増やす作り手には、印の上積みを重ねない（日持ちする
     食べ物は、在庫を戻す分がもう増やす合図。重ねる形では、食品工場の利益が 3 割あまり減った。
