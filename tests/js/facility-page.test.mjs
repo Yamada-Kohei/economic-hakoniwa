@@ -68,6 +68,21 @@ test("命令で出した生産方式の切り替えと補助金は、窓の施�
   assert.match(html, /<th>補助金<\/th><td>生産補助 10%（あと 12 ターン）<\/td>/);
 });
 
+test("「規模」の行はサーバーが作った文をそのまま出し、ふつうの大きさ（空）なら出さない（UI-125）", () => {
+  const panel = Object.create(TilePanel.prototype);
+  panel.el = { dataset: {} };
+  panel.orders = {};
+  panel.defs = { facilities: { factory: { recipes: {} } } };
+  const base = {
+    number: 17, kind: "factory", name: "工場", kind_name: "工場", owner_name: "民営", accounting_name: "独立採算",
+    built: true, stock: [], size: 1,
+  };
+  const small = "全力の 12.5% の大きさ（小さく建てた施設）";
+  assert.match(panel.facilityHtml({ ...base, share: 12.5, size_text: small }), new RegExp(`<th>規模</th><td>${small}</td>`));
+  assert.match(panel.facilityHtml({ ...base, size: 3, size_text: "3" }), /<th>規模<\/th><td>3<\/td>/);
+  assert.doesNotMatch(panel.facilityHtml({ ...base, size_text: "" }), /<th>規模<\/th>/);
+});
+
 test("設備の割合は 100 未満を切り捨てる（99.7% が 100% と出ない）", () => {
   const panel = Object.create(TilePanel.prototype);
   panel.el = { dataset: {} };

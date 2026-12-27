@@ -882,7 +882,7 @@ def test_growth_site_adds_its_share_and_becomes_full_at_one_unit(game, sample):
     assert target.ext[fac.PART] == 375 and fac.SIZE not in target.ext
     assert target.economy["target"] == 800 * 250 // 375  # 作る量を一度に跳ねさせない
     grown = [e for e in island.log if e.kind == "facility_grown"]
-    assert [e.args["share"] for e in grown] == [round(375 * 100 / fac.FULL)]
+    assert [e.args["share"] for e in grown] == [37.5]  # 画面（UI-125）と同じ数
     target = merge(island, ctx, 875, 125)
     assert fac.PART not in target.ext and fac.size_of(target) == 1
     assert [e.args["share"] for e in island.log if e.kind == "facility_grown"] == [100]

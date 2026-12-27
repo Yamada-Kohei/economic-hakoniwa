@@ -202,7 +202,8 @@ NO_TABLES = {".world-grid", ".capacity-bar"}
 def _box_classes(css: str) -> set[str]:
     """css で、付けた物を欄（table-cell）でない形に変える組の名前。`a.go` のように欄でない要素だけの
     組と、`.world-grid .cell` のように表を入れない親（NO_TABLES）の中だけの組は、表の欄に付いても
-    効かないので入れない。ほかの親は、表を入れるかもしれないので親を見ずに入れる。"""
+    効かないので入れない。ほかの親は、表を入れるかもしれないので親を見ずに入れる。`.world-grid + .x`
+    の `.x` は、中でなく後ろに並ぶ物なので入れる。"""
     keeps = {"table-cell", "none", "inherit", "unset", "revert", "revert-layer"}
     names: set[str] = set()
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
@@ -210,8 +211,10 @@ def _box_classes(css: str) -> set[str]:
         shown = re.search(r"(?<![-\w])display\s*:\s*([\w-]+)", body)
         if not shown or shown[1] in keeps:
             continue
-        for selector in re.sub(r":not\([^)]*\)", "", selectors).split(","):
-            *parents, last = re.split(r"[\s>+~]+", selector.strip())
+        for selector in re.sub(r":(?:not|nth-[\w-]+)\([^)]*\)", "", selectors).split(","):
+            # `A + B` と `A ~ B` の A は B の親でないので、消してから親を見る
+            selector = re.sub(r"[^\s>+~]+\s*[+~]\s*", "", selector.strip())
+            *parents, last = re.split(r"[\s>]+", selector)
             element = re.match(r"[a-z][a-z0-9]*", last)
             if element and element[0] not in ("td", "th"):
                 continue
@@ -233,8 +236,13 @@ def _classes_that_make_boxes() -> set[str]:
         ("td.flag, .plain { display: inline-flex }", {"flag", "plain"}),
         # 親に表の名前が無くても、その親が表を入れるかもしれない
         (".chain-page .title { display: flex; }", {"title"}),
+        # 表を入れない親の中でなく、後ろに並ぶ物。かっこの中の + は、並びの印ではない
+        (".capacity-bar + .summary { display: flex; }", {"summary"}),
+        (".capacity-bar ~ table .total { display: block; }", {"total"}),
+        (".mark:nth-child(2n+1) { display: flex; }", {"mark"}),
         # 表を入れない親、欄でない要素、欄の形のまま、消した決まり
         (".world-grid .cell { display: flex; }", set()),
+        (".world-grid > .row + .cell { display: flex; }", set()),
         ("a.go { display: inline-block; }", set()),
         (".warning-cell { display: table-cell; }", set()),
         ("/* .old { display: block; } */", set()),
@@ -250,10 +258,12 @@ EXPRESSION = r"\$\{(?:[^{}]|\{[^{}]*\})*\}|\{\{.*?\}\}"
 
 def _class_names(value: str) -> set[str]:
     """class="…" に書いた組の名前。JS の ${...} とテンプレートの {{ ... }} の中は、引用符の中の文字
-    だけを見る（`${r.warning ? 'warning-cell' : ''}` の r.warning は組の名前ではない）。"""
+    だけを見る（`${r.warning ? 'warning-cell' : ''}` の r.warning は組の名前ではない）。` ` の中に
+    もう 1 つ ${...} がある形は、内側を先に同じように読む。"""
 
     def words(match: re.Match[str]) -> str:
-        return " ".join(re.findall(r"""["'`]([^"'`]*)["'`]""", match[0]))
+        inside = re.sub(EXPRESSION, words, match[0][2:], flags=re.S)
+        return " ".join(re.findall(r"""["'`]([^"'`]*)["'`]""", inside))
 
     return set(re.findall(r"[\w-]+", re.sub(EXPRESSION, words, value, flags=re.S)))
 
@@ -265,8 +275,10 @@ def _cells_with(text: str, classes: set[str]) -> list[str]:
     found = []
     # ${...} と {{ ... }} の中に外と同じ引用符があっても、そこで切らない
     for match in re.finditer(rf"""class=(["'])((?:{EXPRESSION}|(?!\1).)*)\1""", text, flags=re.S):
-        # 組を付けた札の名前。${...} の中に書いた組も、すぐ前の（閉じていない）札の物と見る
-        tags = re.findall(r"<(/?[a-z][a-z0-9]*)", text[max(0, match.start() - 600) : match.start()])
+        # 組を付けた札の名前。${...} の中に書いた組も、すぐ前の（閉じていない）札の物と見る。
+        # `a<b` のように英数字のすぐ後ろにある物は、比べる式で、開き札ではない
+        before = text[max(0, match.start() - 600) : match.start()]
+        tags = re.findall(r"(?:(?<![\w$])|(?=</))<(/?[a-z][a-z0-9]*)", before, flags=re.A)
         if tags and tags[-1] in ("td", "th"):
             line = text.count("\n", 0, match.start()) + 1
             found += [f"{line} {name}" for name in sorted(classes & _class_names(match[2]))]
@@ -277,6 +289,8 @@ def _cells_with(text: str, classes: set[str]) -> list[str]:
     "text, expected",
     [
         ('<td class="warning">1</td>', ["1 warning"]),
+        ('<th class="warning">見出し</th>', ["1 warning"]),
+        ('<td class="num">1</td><td class="num warning">2</td>', ["1 warning"]),
         ("""\n<td${r.short > 0 ? ' class="warning"' : ""}>""", ["2 warning"]),
         ("""<td class="${r.short > 0 ? 'warning' : ''}">""", ["1 warning"]),
         ("""<td class="num{% if k == "x" %} warning{% endif %}">""", ["1 warning"]),
@@ -285,11 +299,16 @@ def _cells_with(text: str, classes: set[str]) -> list[str]:
         ("""<td class="${r.short > 0 ? "warning" : ""}">""", ["1 warning"]),
         ("""<td class="{{ flag|yesno:"warning," }}">""", ["1 warning"]),
         ("""<td class="${r.short > 0 ? `warning ${r.kind}` : ""}">""", ["1 warning"]),
+        ("""<td class="${a ? `num ${b ? 'warning' : ''}` : ''}">""", ["1 warning"]),
+        # 詰めて書いた比べる式（<b は札ではない）
+        ("""<td${a<b ? ' class="warning"' : ""}>""", ["1 warning"]),
         # 欄用の組と、組の名前でない変数の名前
         ('<td class="{% if warning %}warning-cell{% endif %}">', []),
         ("""<td class="${r.warning ? 'warning-cell' : ''}">""", []),
+        ("""<td class="${a ? `num ${r.warning}` : ''}">""", []),
         # 欄の中の別の札と、閉じた欄の後ろ
         ('<td><small class="warning">1</small></td>', []),
+        ('<td>約<small class="warning">1</small></td>', []),
         ("""<td>1</td>`; const mark = ' class="warning"';""", []),
     ],
 )

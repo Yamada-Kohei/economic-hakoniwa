@@ -3312,7 +3312,7 @@ class EntryExit(IslandStage):
             return None
         args = {"facility": kind, "x": pos[0], "y": pos[1], "amount": amount + max(0, upfront)}
         if portion != fac.FULL:  # 小さく建てる・小さく建てた施設の建て増し（FM-85）
-            args["share"] = round(portion * 100 / fac.FULL)
+            args["share"] = fac.percent(portion)
             entry = "private_growth" if target is not None else "private_entry_small"
             island.log.append(LogEntry(entry, args))
         else:

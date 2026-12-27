@@ -111,6 +111,13 @@ def part_of(f: Facility) -> int:
     return int(f.ext.get(PART, FULL))
 
 
+def percent(milli: int) -> int | float:
+    """全力の 1 つ分に対する 1000 分の 1 の大きさ milli を、画面とログに見せる % に（12.5・25 など。
+    整数なら小数を付けない）。"""
+    share = round(milli * 100 / FULL, 1)
+    return int(share) if share == int(share) else share
+
+
 def units(f: Facility) -> int | float:
     """施設の大きさ（全力の 1 つ分を 1 とした数）: 規模。小さく建てた施設（FM-85）は規模 × PART /
     1000（小数）。"""
