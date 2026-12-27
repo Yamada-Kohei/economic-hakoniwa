@@ -513,9 +513,9 @@ def _next_pay(game, world, island, f, level, short=False, going=5, growth=1.1):
 
 def test_office_pay_follows_what_other_employers_pay(game, world, state_office):
     """PS-15: 事業所の賃金は、一般の働き手も技術者も島の相場に合わせる。低ければ、ほかの施設と同じ
-    1 か月の上げ幅の上限までの速さで相場へ上げ、高ければ、人手の足りない月のほかは上げずに待つ
-    （下限だけだと、生産性の伸びで上がった分が残って、相場から上へ離れ続ける）。ほかの施設と、計画
-    経済の島は今までどおり。"""
+    1 か月の上げ幅の上限までの速さで相場へ上げ、高ければ上げずに待つ（下限だけだと、生産性の伸びで
+    上がった分が残って、相場から上へ離れ続ける）。人手の足りない月は、一般の賃金だけを相場より上へ
+    上げる（技術者は、上げてもほかの施設から移らない）。ほかの施設と、計画経済の島は今までどおり。"""
     island = island_of(world, "market")
     (office,) = offices(island)
     island.economy.prices[GOOD] *= 10  # 今の料金で払える額（LB-06）では止まらない
@@ -528,7 +528,7 @@ def test_office_pay_follows_what_other_employers_pay(game, world, state_office):
     general, skilled = _next_pay(game, world, island, office, 1.5)
     assert 1 <= general <= 1.5 and 5 <= skilled <= 7.5
     general, skilled = _next_pay(game, world, island, office, 1.5, short=True)
-    assert general > 1.5 * 1.1 and skilled > 7.5 * 1.1  # 足りなければ、相場より上でも上げて集める
+    assert general > 1.5 * 1.1 and skilled == 7.5
     # ほかに技術者を雇う施設がなければ、相場がないので、ふつうの決まりで動く
     assert _next_pay(game, world, island, office, 1, going=0)[1] == pytest.approx(5.5, rel=0.02)
     plant = factory(island)
@@ -568,13 +568,64 @@ def test_the_going_rate_for_engineers_leaves_out_the_offices(game, world):
 
 
 def test_the_fee_does_not_drift_away_from_a_new_offices_price(game, world):
-    """料金は事業所の賃金から決まる。賃金が平均から離れて下がると、料金が新しい事業所の定価を下回り、
-    足りない月が続いても次の会社の採算が合わない。下がっていた賃金は、数か月で相場に戻る。"""
+    """料金は事業所の一般の働き手の賃金からも決まる。賃金が平均から離れて下がると、料金が新しい
+    事業所の定価を下回り、足りない月が続いても次の会社の採算が合わない。下がっていた賃金は、数か月で
+    相場に戻る。"""
     island = island_of(world, "market")
     (office,) = offices(island)
     for pay in ("wage", "engineer_wage"):
         office.economy[pay] = round(office.economy[pay] * 0.85)
     run(game, world, 6)
+    want = ps.standing_quote(island, game.defs, game.config, world.turn)
+    assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.05)
+    assert office.economy["engineer_wage"] == pytest.approx(ps.elsewhere_pay(island), rel=0.01)
+
+
+@pytest.mark.parametrize("level", [0.8, 3])
+def test_the_fee_counts_engineers_at_the_going_rate(game, world, level):
+    """PS-06: 料金は、技術者を相場で雇ったとした費用から決める。賃金は下がらないので、相場の下がった
+    島の事業所は高いまま払い続けるが、その分は料金に乗らず、もうけから出る。"""
+    usual = copy.deepcopy(world)
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.economy["engineer_wage"] = round(office.economy["engineer_wage"] * level)
+    for w in (usual, world):
+        run(game, w, 1)
+    assert island.economy.prices[GOOD] == island_of(usual, "market").economy.prices[GOOD]
+    assert office.economy["loss_streak"] == (1 if level > 1 else 0)
+
+
+def test_an_office_that_overpays_does_not_last(game, world):
+    """相場よりずっと高く払う事業所は、料金に載せられない分が赤字になり、賃金を払いきれずに働き手が
+    減っていく。島の仕事は、相場で雇う新しい事業所へ移る。"""
+    island = island_of(world, "market")
+    (old,) = offices(island)
+    old.economy["engineer_wage"] *= 3
+    run(game, world, 12)
+    going = ps.elsewhere_pay(island)
+    for office in offices(island):
+        assert office.economy["engineer_wage"] == pytest.approx(going, rel=0.05)
+    assert sum(f.workers for f in offices(island) if f is not old) > old.workers
+
+
+def test_an_office_without_engineers_offers_the_going_rate(game, world):
+    """技術者のいない事業所は、席が空いた物も、建ったばかりの物と同じく今の相場で募集する（前の高い
+    賃金をもらう人はもういない）。技術者のいない島では一般の賃金の決まった倍で、空いた席が続いても
+    上げない。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.economy["engineer_wage"] *= 3
+    office.economy["engineers"] = 0  # 島の技術者は、ほかの施設の席も埋まらない数しかいない
+    island.economy.workers[fac.ENGINEER] //= 10
+    run(game, world, 1)
+    assert office.economy["engineers_wanted"] > 0 == office.economy.get("engineers", 0)
+    assert office.economy["engineer_wage"] == ps.elsewhere_pay(island) > office.economy["wage"]
+    for _ in range(3):
+        island.economy.workers[fac.ENGINEER] = 0
+        run(game, world, 1)
+    ratio = game.config.get("labor.engineer_wage_ratio")
+    assert ps.going_pay(island) == 0
+    assert office.economy["engineer_wage"] == office.economy["wage"] * ratio
     want = ps.standing_quote(island, game.defs, game.config, world.turn)
     assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.05)
 

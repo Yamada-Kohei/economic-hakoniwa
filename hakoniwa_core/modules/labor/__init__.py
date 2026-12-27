@@ -218,8 +218,11 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
     growth = productivity_growth(f, ctx.turn)  # 施設の月の生産性の分は一般の賃金と同じ
     new = max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
     if follows_average(island, f, ctx):
+        # 席の足りない月も、相場より上げない。料金は相場の賃金から決まり（設計書 17 PS-06）、高く
+        # 払った分は乗らない。技術者は席のある限り勤め先を替えないので、上げても集まらず、足りない
+        # 間は上がり続ける
         average = producer_services.elsewhere_pay(island)
-        new = match_average(new, wage, average, seats > hired, settings["max_raise"])
+        new = match_average(new, wage, average, False, settings["max_raise"])
         new = max(new, f.economy["wage"])
     return new
 
@@ -359,13 +362,15 @@ class Payroll(IslandStage):
         for f in island.facilities:
             if has_own_wage(defs, f):
                 f.economy["wage"] = ctx.formula("wage_update")(island, f, ctx)
-                if "engineer_wage" in f.economy:
-                    f.economy["engineer_wage"] = ctx.formula("engineer_wage_update")(island, f, ctx)
-                elif follows_average(island, f, ctx) and producer_services.going_pay(island):
-                    # 建ったばかりの事業所は、建てる前の見積もりと同じ賃金で技術者を募集する
-                    # （PS-15。ほかの施設は、初めて雇う月に一般の賃金の決まった倍で始まる）
-                    pay = producer_services.going_pay(island)
+                if follows_average(island, f, ctx) and not f.economy.get("engineers"):
+                    # 技術者のいない事業所（建ったばかりか、席が空いた）は、建てる前の見積もりと同じ
+                    # 賃金で募集する（PS-15。ほかの施設は、初めて雇う月に一般の賃金の決まった倍で
+                    # 始まる）
+                    office = producer_services.at_going_pay(island, config, f)
+                    pay = fac.engineer_wage_of(config, office, f.economy["wage"])
                     f.economy["engineer_wage"] = max(pay, f.economy["wage"])
+                elif "engineer_wage" in f.economy:
+                    f.economy["engineer_wage"] = ctx.formula("engineer_wage_update")(island, f, ctx)
                 if wage_month(f, ctx.turn):
                     now = fac.productivity_of(f)
                     f.economy[PRODUCTIVITY_YEAR] = max(now, f.economy.get(PRODUCTIVITY_YEAR, 0))

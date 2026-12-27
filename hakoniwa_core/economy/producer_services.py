@@ -6,10 +6,11 @@
 運賃もかかりません。買わなくても施設は今までどおり動き、買えばその使い道の分だけ費用が減ります。
 
 料金は競りでなく定価です（list_price）。1 人月の費用（ほとんどが人件費。economy/prices.py の
-subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。費用は島の事業所の平均で、
-どの事業所も同じ料金で売り（going_rate）、仕事が足りない月は、出した人月の割合で分け合います。売り手の
-いない島の値段は、今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。事業所の賃金は
-島の相場に合わせます（賃金の段の follows_average。料金が新しい事業所の定価から離れないように）。
+subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。費用は、技術者を島の相場で
+雇ったとして数えた（at_going_pay）、島の事業所の平均です。どの事業所も同じ料金で売り（going_rate）、
+仕事が足りない月は、出した人月の割合で分け合います。売り手のいない島の値段は、今の平均の賃金で新しい
+事業所が付ける定価（standing_quote）にします。事業所の賃金も島の相場に合わせます（賃金の段の
+follows_average）。
 
 使い道（1 つ目）は設備の保守です。施設の設備が 1 か月に傷む分（economy/equipment.py。今の残りに
 比例する）のうち、専門の会社の点検・予定の部品交換・診断で防げる分を減らします。
@@ -88,20 +89,26 @@ def list_price(config: GameConfig, cost: float) -> int:
 
 
 def going_rate(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> int | None:
-    """島の料金: 人月を売りに出す事業所の 1 人月の費用を、出す量で平均した定価。どの事業所もこの
-    値段で売る。出す事業所がなければ None。
+    """島の料金: 人月を売りに出す事業所が、技術者を相場で雇ったとした 1 人月の費用を、出す量で平均
+    した定価。どの事業所もこの値段で売る。出す事業所がなければ None。
 
     事業所ごとの費用に上乗せした値段を付けると、板寄せは安い順に売るので、賃金が 1% 高いだけの
     事業所が、仕事の減った分をみなかぶって倒れる。2 割の上乗せは、客が少しの値段の差では会社を
-    替えない商売だから成り立つので、値段は相場にそろえ、費用の差は事業所の利益に出す。"""
+    替えない商売だから成り立つので、値段は相場にそろえ、費用の差は事業所の利益に出す。
+
+    技術者の賃金を、払っている額でなく相場で数えるのも同じわけ。賃金は下がらないので、相場が下がった
+    島の事業所は高いまま払い続ける。市場の値段で売るほかの施設なら、もうけが減り、差が大きければ
+    閉じて入れ替わる。払った額をそのまま料金に乗せると、事業所だけは高い料金で残り、仕事が来なく
+    なる。"""
     good, prices = settings(config)["good"], island.economy.prices
     hours = cost = 0
     for f in island.facilities:
         if not is_office(config, f.kind) or not f.built or f.ext.get("occupied"):
             continue
         qty, wage = stock.total(f.stock, good), f.economy.get("wage", 0)
+        office = at_going_pay(island, config, f)
         hours += qty
-        cost += qty * subsidized_floor(island, defs, config, f, good, prices, wage, 0, turn)
+        cost += qty * subsidized_floor(island, defs, config, office, good, prices, wage, 0, turn)
     return list_price(config, cost / hours) if hours > 0 else None
 
 
@@ -127,12 +134,16 @@ def going_pay(island: IslandState) -> int:
 
 
 def at_going_pay(island: IslandState, config: GameConfig, office: Facility) -> Facility:
-    """建てる前の事業所 office が、技術者を going_pay で雇うとした物。事業所のほかの施設と、技術者の
-    席に就いた人のいない島はそのまま（一般の賃金の labor.engineer_wage_ratio 倍で雇う）。"""
-    pay = going_pay(island)
-    if not pay or not is_office(config, office.kind):
+    """事業所 office が、技術者を going_pay で雇うとした物（料金・建てる前の見積もり・技術者のいない
+    事業所の募集に使う）。技術者の席に就いた人のいない島では、一般の賃金の決まった倍
+    （labor.engineer_wage_ratio）で雇うとする。事業所のほかの施設はそのまま。"""
+    if not is_office(config, office.kind):
         return office
-    return replace(office, economy={**office.economy, "engineer_wage": pay})
+    economy = {k: v for k, v in office.economy.items() if k != "engineer_wage"}
+    pay = going_pay(island)
+    if pay:
+        economy["engineer_wage"] = pay
+    return replace(office, economy=economy)
 
 
 def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility, turn: int) -> int:
