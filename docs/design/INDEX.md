@@ -626,7 +626,7 @@
 | FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定で入（2026-12-28 | tests/core/test_treasury_trade_fx.py |
 | FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
 | FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は入（2026-12-28 から、契約の荷の船〔タブ 19 の段 1〕と一緒に、測… | tests/core/test_order_price.py |
-| FX-118 | 初めの値段に掛ける物価の高さを、家計が払った代金で決める（2026-12-27、台帳 W-426 | 実装済み・既定は切（ネオンの見直しは済み | tests/core/test_paid_price_level.py |
+| FX-118 | 初めの値段に掛ける物価の高さに、家計が払った代金で上限を付ける（2026-12-27、台帳 W-… | 実装済み・既定は切（上限の形のネオンの見直しは済み | tests/core/test_paid_price_level.py |
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 
 ## [10 政治と体制](10-politics.md)
