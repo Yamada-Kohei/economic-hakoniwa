@@ -1,0 +1,1509 @@
+diff --git a/game.yaml b/game.yaml
+index ca809898d..1adad6e50 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -559,12 +559,28 @@ trade:
+   # 発電所の燃料の備えの買いを除いた約定量で数える（値段と作る量の側の market.unmet_without_stockpile と
+   # 同じ数え方）。切なら、備えの買いが約定した分だけ小さく出て、不足を見落とす
+   unmet_without_stockpile: true
++  # FX-111（台帳 9b W-254。2026-12-22、既定は切）: 入なら、計画経済でない島の商社は、輸入の荷のうち持ちすぎの線
++  # （狙う量 × market.inventory_turns × market.clearance_ratio）までの分を、下限（FX-63）に取り分 trader_cut を乗せた
++  # 値から売り、その値で売れてから clearance_turns ターンのうちは、島の値段が取り分の分だけ足りなくても仕入れを
++  # 続ける（圏の指値も取り分を引かない）。狙う量・持つ量・持ちすぎの線は、直近 clearance_turns ターンに売れた量の
++  # 平均より下げない（荷を売り減らす間に 0 へ落ちて、荷がなくなるまで注文が止まるのを防ぐ）。取り分を乗せた値で
++  # clearance_turns ターン 1 つも売れなければ取り分を捨てて下限から売り、それでも同じだけ売れなければ全部を値下げに
++  # 回す。1 単位に届かない売れ残りの端数と、狙う量が 0 で長く残った荷の値下げは、アウトレットだけでする（島の値段は
++  # 動かさない）。切なら前のまま: 荷が足りると島の値段が下限（取り分なし）まで下がり、売れているのに「引き合わない」
++  # と見て仕入れを止め、荷が切れてから小さい量で立ち上げ直す（記録だけの回し w254-dig2-1222: 石炭が届かずに電気が
++  # 足りない 914 件の 87% が、この止まりの後）
++  steady_import: false
++  steady_keep_cut: false   # （試し）続けている財の圏の指値も、取り分を引く
++  steady_home_cover: 0.0   # （試し）島の作り手の力がこの倍率で足りる財には、仕入れを続ける決まりを当てない
++  steady_only: []          # （試し）空でなければ、書いた財だけに仕入れを続ける決まりを当てる（発電所の燃料だけの形）
+   entry_threshold: 0.8  # 島の商社の扱った重さが、12 ターン平均で上限のこの割合を超えたら、民営の商社が開く
+   entry_turns: 12       # 民営の商社の開業を見るターン数。商社がなくなった島は、このターン数の後に開き直す
+   # 商社の建て増し（W-308。会議 #3335・#4633）: 扱える重さで取り逃した引き合う輸入が直近 entry_turns ターンの
+-  # 半分以上のターンにあり、その儲けが建て増しの費用に引き合えば、支店・倉庫と人を足して規模を 1 つ上げる
+-  # （扱える重さと人数が規模の分だけ増える）。民営は持ち主が出資できなければ、国営は予算が足りなければ見送る。
+-  # 計画経済の島は入れない。第 1 版は 1 社 1 回まで（trader_max_size: 2）。既定は切（測りの後に入れ替える）
++  # 半分以上のターンにあり、その儲け（建て増し 1 つで扱える 1 社分まで。増える人手の賃金を引く）が建て増しの費用に
++  # 引き合えば、支店・倉庫と人を足して規模を 1 つ上げる（扱える重さと人数が規模の分だけ増える）。民営の工事は、工場の
++  # 建て増しと同じく持ち主の出資と建設資金の融資で払い（2 版、2026-12-23）、出資の分がないか、取り逃した儲けと商社の
++  # 今の営業利益を合わせても返せなければ（3 版、2026-12-27）見送る。国営は予算が足りなければ見送る。
++  # 計画経済の島は入れない。1 社 1 回まで（trader_max_size: 2）。既定は切（測りの後に入れ替える）
+   trader_expand: false
+   trader_max_size: 2
+   # 海運業の再参入（W-308）: 倒れた海運の会社を、管財人の売りで船団ごと引き継ぎ（国営の島では政府が
+@@ -1013,6 +1029,7 @@ firms:
+   price_turns: 6        # 参入の計算で値段を平均するターン数
+   shortage_turns: 3
+   entry_gap: 0.5        # 品切れと見る足りない量（新しい工場の全力の産出に対する割合）
++  entry_counts_imports: false  # （試し）電気のように島の外から運べない財の参入は、原料を商社が輸入していれば空きがあると見る（W-377）
+   cost_ratio: 1.2
+   # 小さく建てる（FM-85。台帳 W-288。2026-12-20）: 入なら、島にその品を作る所がない（動いている施設の全力の
+   # 産出が 0）とき、民営の参入は島の直近の買いたい量・足りない量に合う大きさ（全力の 1 つ分の unit 刻みに
+@@ -1192,6 +1209,12 @@ loans:
+   # 外貨・この借りで買う荷）の値打ち × これ以内なら貸す。自己資金は仕入れの 1 − これ（信用状の
+   # 保証金は仕入れの 1〜3 割）
+   trade_ratio: 0.8
++  # BK-59（台帳 9b W-364。2026-12-23、既定は切）: 入なら、商社が輸入の運転資金の元金を返すお金が足りないとき、
++  # 返す元金の分を除いた残高で上の担保の枠（手元と運ぶ途中の荷・外貨）を見て、返す元金の分までを借り換えて返す
++  # （輸入ユーザンス・はね融資のように、荷が売れるまで借りを延ばす。利子や建設資金の元金の分は貸さない）。
++  # 切なら前のまま: 枠いっぱいに借りた商社は、荷がまだ船の上でも 6 分の 1 ずつ手元のお金で返すので、荷の
++  # 値打ちが借りより大きいのに 3 ターン遅れて倒産する
++  trade_rollover: false
+   arrears_limit: 3      # 返済がこのターン数続けて遅れたら倒産
+   # W-238: 資本家階級の株担保の借入の返済を、銀行の段で払いきれなければ、配当の入った後（参入と退出の段の
+   # 初め）に払う。遅れはそこでも足りないときだけ数える
+@@ -1314,6 +1337,19 @@ power:
+   # W-271: 発電所の操業目標を決める能力に、災害・暴動・攻撃で止まっている発電所を数えない（止まった
+   # 国営の水力を数えて、ほかの発電所が操業目標を上げず停電が続いた）
+   target_skips_halted: true
++  # MK-57（台帳 W-254。2026-12-22、既定は切）: 入なら、発電所は、送電網の買いたい量に余裕 reserve を足した量を、どれも
++  # 同じ割合で受け持つように雇う（設備の傷みは 1 回だけ数える）。計画経済の公定価格の島は切と同じ。切なら前のまま:
++  # 目標 = 買いたい量 ÷ 傷みを引いた全部の力 + market.target_step を、傷みを引く前の力に掛けて雇うので、傷んだ島ほど
++  # 余分に雇う（出る量が買いたい量の 1.5 倍ほど）。値段は全力の変動費まで下がり、売れない分の賃金で、要る火力まで
++  # 赤字になって閉じる（12 島 × 72 ターンの 6 つの世界で、民営の火力の 4 ターンに 1 ターンが赤字）
++  staffing:
++    enabled: false
++    reserve: 0.3        # 買いたい量に足す余裕の割合。災害で止まる発電所・人手不足・買いたい量の伸びに備える
++    # 入のとき、要る人数を雇えなかった発電所（計画経済の島を除く）は、足りない人数が通勤圏のほかの働き口から移ってくる
++    # 賃金（labor.poach_gap と labor.poach_limit の決まり）まで、次のターンに 1 度に上げる。上げ幅は 1 ターンにこの割合
++    # まで、独立採算なら変動費の利益が残る所まで。0 ならほかの施設と同じ上がり方だけ（人手が 1 割足りなくても月に
++    # 0.3%。市場経済の発電所の賃金は島の平均より 5% ほど安く、人が戻るまで何か月も停電が続いた）
++    max_raise: 0.1
+   household_use: 0.0005 # 住民1人あたりの電力
+   household_priority: 4 # 家庭への送電の優先順位（施設の優先順位と比べる）
+   household_share: 0.3  # 家計が電気代に使う額の上限（使う額に対する割合、消費税込み）。household_curve が切ならこれを超える電気料金では層の全員が買わない
+@@ -1669,6 +1705,12 @@ autoplan:
+   # 品切れが 60→87 に増えた）。w300-parts-first-1204（full 16 組）で 4 つの線に合格して既定を入に（2026-12-04）:
+   # 崩れ 386→374、化学品の品切れ 5,532→5,451、自動車工場が部品工場より先に完成した島 273→181、実質 GDP 98.9%
+   supplier_first: [auto_parts]
++  # 電気料金の上限の見直し（2026-12-21、W-254。既定は切。設計書 12 の GT-51）: 標準の計画が付けた電気料金の上限（初めの
++  # 値段の 2 倍）を、民営の発電所が建てられる島で 1 年に 1 度まで見直す。上限に張り付いて電気が足りず国の発電所の工事も
++  # なければ、新しい火力の原価 × firms.cost_ratio × 1.25 まで（1 回に今の上限の 1.5 倍まで）上げ、足りていて原価が
++  # 下がれば下げる（初めの 2 倍より下げない）。燃料を輸入に頼る島で、上限の下で採算に合わない火力の代わりが建たず
++  # 停電が続いていた（記録だけの回し c6-power2-1220）
++  power_cap_review: false
+ 
+ # 外交（フェーズ4-1。hakoniwa_core/diplomacy と hakoniwa_core/modules/diplomacy）
+ diplomacy:
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index caab7afd6..6eb8e5a8f 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -92,6 +92,14 @@ CONSOLIDATION_WATCH 以上で市場の持つ借金の対年収入比が1年前
+ 国の倉庫の年の予算は、その買い入れに足りるまで上げます。ふだんの月の穀物の蓄えと入れ替えは、計画に
+ よらず国の穀物の備蓄（economy/reserve.py。W-186 の直し 回1）がします。
+ 電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にします。
++切り替え autoplan.power_cap_review（W-254。既定は切）が入なら、民営の発電所が建てられる島で、
++自分で付けた上限を 1 年に 1 度まで見直します。上限に張り付いて電気が足りないターンが続き、国の
++発電所の工事もないときは、新しい火力発電所の原価（民営の参入と同じ式。燃料を島で作っているか
++商社が輸入している作り方の一番安い物）× firms.cost_ratio × POWER_CAP_ROOM まで（1 回に今の
++上限の POWER_CAP_STEP 倍まで）上げ、足りていて原価が下がったときは下げます（初めの値段の
++POWER_CAP 倍より下げない）。燃料を輸入に頼る島で、燃料費の上がった火力が上限の下で採算に合わず、
++止まった発電所の代わりも建たないまま停電が続いていたため（規制料金の燃料費調整と料金の改定に
++当たる）。
+ 公定価格の改定（2026-12-03 本人の決め。測りの世界の遊び手のいない国だけの動き）: 計画経済の島
+ では、PRICE_REVIEW_YEARS 年ごとに公定価格を改定します。島で作っている財は命令
+ review_official_prices で今の原価に、島で作らず商社が輸入している財は命令 set_official_price で
+@@ -124,7 +132,7 @@ from hakoniwa_core.exploration import base_resources
+ from hakoniwa_core.geo import components, distance, shortest_path, within
+ from hakoniwa_core.i18n import gettext_noop
+ from hakoniwa_core.modules import infrastructure as public_works
+-from hakoniwa_core.modules.firms import private_allowed, state_crop_choices
++from hakoniwa_core.modules.firms import average_prices, private_allowed, state_crop_choices
+ from hakoniwa_core.modules.market import MERCHANT
+ from hakoniwa_core.state import (
+     ORDER_PENDING,
+@@ -197,6 +205,16 @@ UNDERUSED = 0.7  # 同じ物を作る施設の稼働率がこれより低い間
+ UNSOLD = 0.85
+ RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
+ POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
++# 電気料金の上限の見直し（W-254。切り替え autoplan.power_cap_review、既定は切）
++# island.ext: [見直したターン, そのとき付けた上限, その前の上限]
++POWER_CAP_KEY = "autoplan_power_cap"
++# 上げ直す上限は、新しい火力の原価 × firms.cost_ratio のこの倍（値段の合図に余地を残す）
++POWER_CAP_ROOM = 1.25
++POWER_CAP_STEP = 1.5  # 1 回の見直しで上げるのは、今の上限のこの倍まで（料金の改定は少しずつ）
++POWER_CAP_NEAR = 0.95  # 電気の値段が上限のこの割合以上で、
++# 売れた量が買いたい量のこの割合より少ないターンを「上限の下で足りない」と数える
++POWER_CAP_SHORT = 0.95
++POWER_CAP_DOWN = 0.05  # 見直しの値が今の上限よりこの割合を超えて下がり、足りていれば下げる
+ BENEFIT = 40  # 失業手当（平均賃金に対する %）
+ SALE_TURNS = 2  # 国の倉庫から一度に売りに出す量（島の施設が使う量の何ターン分か）
+ OFFER_TURNS = 5  # 民営の工事が待っていない資材は、直近このターン数に売りに出ていなければ売りに出す
+@@ -248,7 +266,7 @@ def _plan_rest(
+         _labor_policy_order(island),
+         _budget_order(island, defs, config, turn),
+         _tax_order(island, config, turn),
+-        _price_cap_order(island, defs, config),
++        _price_cap_order(island, defs, config, turn),
+         _zone_order(island, defs, config),
+         _commercial_order(island, defs, config),
+         _water_order(island, defs, config),
+@@ -786,18 +804,119 @@ def _security_cost(island: IslandState, defs: Defs, config: GameConfig) -> int:
+ 
+ 
+ def _price_cap_order(
+-    island: IslandState, defs: Defs, config: GameConfig
++    island: IslandState, defs: Defs, config: GameConfig, turn: int = 0
+ ) -> tuple[str, dict] | None:
+-    """電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にする（1度だけ）。"""
++    """電気料金が初めの値段の POWER_CAP 倍を超えたら、そこを公共料金の上限にする（1度だけ）。
++
++    切り替え autoplan.power_cap_review が入なら、付けた後も _power_cap_review で見直す（W-254）。"""
+     power = config.get("power.good")
+-    if not island.has_economy or power in island.policy.price_cap:
++    if not island.has_economy:
+         return None
++    if power in island.policy.price_cap:
++        if not config.get("autoplan.power_cap_review"):
++            return None
++        return _power_cap_review(island, defs, config, turn, power)
+     initial = initial_prices(defs, config, base_resources(island)).get(power, 0)
+     if initial <= 0 or island.economy.prices.get(power, 0) <= initial * POWER_CAP:
+         return None
+     return ("set_price_cap", {"good": power, "price": int(initial * POWER_CAP)})
+ 
+ 
++def _power_cap_review(
++    island: IslandState, defs: Defs, config: GameConfig, turn: int, power: str
++) -> tuple[str, dict] | None:
++    """自分で付けた電気料金の上限の見直し（W-254）。
++
++    見るのは、民営の発電所が建てられる島（計画経済は公定価格なので見ない）で、上限が標準の
++    計画の付けた値（初めの値段の POWER_CAP 倍か、前の見直しの値）のときだけ。前の見直しが
++    通ってから 1 年たつまでは見ない。命令は 1 ターンに 1 つしか出さない（_plan_rest）ので、見直しの
++    命令はほかの政策の命令に譲ることがある。譲ったターンは上限が前の値のままなので、次のターンに
++    もう一度見る。新しい火力の原価（_thermal_cost）× firms.cost_ratio × POWER_CAP_ROOM を
++    見直しの値とし、上限の下で足りない（_short_at_cap）のに国の発電所の工事がなければ、今の上限の
++    POWER_CAP_STEP 倍までそこへ上げる。足りていて見直しの値が POWER_CAP_DOWN を超えて下がれば、
++    そこへ下げる（初めの値段の POWER_CAP 倍より下げない）。"""
++    if planning.is_planned(island, defs):
++        return None
++    initial = initial_prices(defs, config, base_resources(island)).get(power, 0)
++    if initial <= 0:
++        return None
++    floor = int(initial * POWER_CAP)
++    current = island.policy.price_cap[power]
++    seen = island.ext.get(POWER_CAP_KEY)
++    if current != floor and (not seen or current not in seen[1:]):
++        return None  # 遊ぶ人が命令で替えた上限には触らない
++    if seen and current == seen[1] and turn - seen[0] < TURNS_PER_YEAR:
++        return None
++    cost = _thermal_cost(island, defs, config, power)
++    if cost is None:
++        return None  # 民営の火力が建てられないか、燃料が島で手に入らない
++    target = max(floor, int(cost * config.get("firms.cost_ratio") * POWER_CAP_ROOM))
++    short = _short_at_cap(island, config, power, current)
++    if short and target > current:
++        if _power_site(island, defs, power):
++            return None  # 国の発電所の工事を待つ
++        price = min(target, int(current * POWER_CAP_STEP))
++    elif not short and target < current * (1 - POWER_CAP_DOWN):
++        price = target
++    else:
++        return None
++    if price == current:
++        return None
++    island.ext[POWER_CAP_KEY] = [turn, price, current]
++    return ("set_price_cap", {"good": power, "price": price})
++
++
++def _thermal_cost(island: IslandState, defs: Defs, config: GameConfig, power: str) -> float | None:
++    """新しい火力発電所の電気 1 単位の原価（W-254）: 民営の参入が値段の合図に使うのと同じ式
++    （直近 firms.price_turns ターンの平均の値段、島の平均賃金、unit_cost）。民営が建てられる施設の、
++    燃料を使う作り方のうち、燃料を島で作っているか商社が輸入している（民営の参入が「島で手に入る」と
++    見る）物の一番安いもの。なければ None。"""
++    prices = average_prices(island, config.get("firms.price_turns"))
++    wage = island.economy.average_wage
++    have = _made(island, defs) | trade_traders.imported(island, config)
++    best = None
++    for kind, fdef in sorted(defs.facilities.items()):
++        if not private_allowed(defs, island, kind):
++            continue
++        for rname, recipe in sorted(fdef["recipes"].items()):
++            fuels = set(recipe["inputs"]) - set(recipe.get("optional_inputs", ()))
++            if not recipe["outputs"].get(power) or not fuels or fuels - have:
++                continue
++            if fac.recipe_problem(defs, island, kind, rname) is not None:
++                continue
++            cost = unit_cost(defs, config, kind, recipe, prices, wage)
++            if cost > 0 and (best is None or cost < best):
++                best = cost
++    return best
++
++
++def _short_at_cap(island: IslandState, config: GameConfig, power: str, cap: int) -> bool:
++    """直近 firms.price_turns ターンのうち firms.shortage_turns ターン以上、電気の値段が上限の
++    POWER_CAP_NEAR 以上で、売れた量が買いたい量の POWER_CAP_SHORT より少なかったか（W-254）。"""
++    keep = config.get("firms.price_turns")
++    finance = island.economy.finance
++    demand = finance.get("demand", {}).get(power, [])[-keep:]
++    sold = finance.get("sold", {}).get(power, [])[-keep:]
++    prices = island.economy.price_history.get(power, [])[-keep:]
++    n = min(len(demand), len(sold), len(prices))
++    if n == 0:
++        return False
++    hits = sum(
++        1
++        for want, got, price in zip(demand[-n:], sold[-n:], prices[-n:], strict=True)
++        if want > 0 and price >= cap * POWER_CAP_NEAR and got < want * POWER_CAP_SHORT
++    )
++    return hits >= config.get("firms.shortage_turns")
++
++
++def _power_site(island: IslandState, defs: Defs, power: str) -> bool:
++    """国の発電所の工事があるか（W-254。あれば上限の見直しで上げるのを待つ）。"""
++    return any(
++        not f.built and f.owner == OWNER_STATE and fac.recipe_of(defs, f)["outputs"].get(power)
++        for f in island.facilities
++    )
++
++
+ # --- 何を建てるか ---------------------------------------------------------------
+ 
+ 
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index aa4fcad74..024c5be0c 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -184,6 +184,7 @@ class Accounts(IslandStage):
+                 cash = ebitda - items.get(books.INVENTORY, 0)
+                 keep = settings["ebitda_turns"]
+                 f.economy["ebitda"] = [*f.economy.get("ebitda", []), cash][-keep:]
++            traders.keep_margin(config, f, ebitda)  # 商社の建て増しの審査で見る稼ぎ（W-308）
+             if bank:
+                 f.economy["profits"] = [*f.economy.get("profits", []), profit][-YEAR:]
+                 banks.watch_costs(config, f)
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index 0f9a8c724..c80b28621 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -285,7 +285,8 @@ class Banking(IslandStage):
+                     repaying: dict[str, int] = {}
+                     for loan, _, principal in rows:
+                         repaying[loan.lender] = repaying.get(loan.lender, 0) + principal
+-                    short = self._borrow(island, ctx, f, short, lent, planned, repaying)
++                    rolled = sum(p for x, _, p in rows if x.purpose == banks.WORKING)
++                    short = self._borrow(island, ctx, f, short, lent, planned, repaying, rolled)
+                 if short > 0 and owner_entity(f) == ledger.GOV:
+                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
+                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
+@@ -589,10 +590,12 @@ class Banking(IslandStage):
+         lent: dict[str, list[int]],
+         planned: bool,
+         repaying: dict[str, int] | None = None,
++        rolled: int | None = None,
+     ) -> int:
+         """金利の低い銀行から順に借りる。1つの銀行から借りられるのは、自己資本比率の規制と、民営施設
+-        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金）。借りきれなかった
+-        額を返す（審査に通らなければ amount）。"""
++        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金、rolled はそのうち
++        運転資金の分。返済の段でない借りは None）。借りきれなかった額を返す（審査に通らなければ
++        amount）。"""
+         entity = facility_entity(f.id)
+         rate_of = ctx.formula("loan_rate")
+         offers = []
+@@ -607,7 +610,7 @@ class Banking(IslandStage):
+             return amount
+         rest = 0  # 担保の外で断った分（BK-51）
+         if not planned and not self._creditworthy(island, ctx, f, amount, offers):
+-            secured = self._trade_secured(island, ctx, f, amount)
++            secured = self._trade_secured(island, ctx, f, amount, rolled)
+             if secured <= 0:
+                 return amount
+             rest = amount - secured
+@@ -630,18 +633,35 @@ class Banking(IslandStage):
+         return left + rest
+ 
+     def _trade_secured(
+-        self, island: IslandState, ctx: StageContext, f: Facility, amount: int
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        f: Facility,
++        amount: int,
++        rolled: int | None = None,
+     ) -> int:
+         """商社の輸入の運転資金（貿易金融。BK-51）: 利益で返す力の審査に通らなくても、運転資金の残高
+         が担保の値打ち × loans.trade_ratio 以内なら、その分まで貸す（amount まで。借入の割合の審査
+         は今どおり）。担保は手元と運ぶ途中の輸入の荷・持っている外貨（traders.trade_collateral）と、
+         この借りで買う荷（輸入の見込みのうち持っている外貨で足りない分。信用状で銀行が荷の書類を
+         持つのと同じ）。前のターンに借りて外貨に換わらずに残った預金は担保に入れない。商社でなく、
+-        計画経済の島の商社でもないときは 0。"""
+-        imports = self._import_short(island, ctx, f)
+-        if imports <= 0:
+-            return 0
++        計画経済の島の商社でもないときは 0。
++
++        返済の段の借り（rolled はこのターンに返す運転資金の元金）は、loans.trade_rollover が入なら
++        借り換え（BK-59）だけにする: 返す運転資金の元金までを、返した後の残高で枠を見て借り直す。
++        返すための借りで新しい荷は買わないので、これから買う荷は担保に入れない。利子とほかの借入の
++        元金の分は貸さず、借り直しても運転資金の残高は返す前より増えない（ネオン #9857）。"""
+         entity = facility_entity(f.id)
++        imports = 0
++        if rolled is not None and ctx.config.get("loans.trade_rollover"):
++            if not is_trader(ctx.config, f) or traders.is_planned(island):
++                return 0
++            amount = min(amount, rolled)
++        else:
++            rolled = 0
++            imports = self._import_short(island, ctx, f)
++            if imports <= 0:
++                return 0
+         held, transit, fx_value = traders.trade_collateral(island, f)
+         collateral = held + transit + fx_value + imports
+         working = sum(
+@@ -649,12 +669,12 @@ class Banking(IslandStage):
+             for x in banks.loans_by_borrower(island, entity)
+             if x.purpose == banks.WORKING
+         )
+-        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working
++        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working + rolled
+         # 借入の割合の審査（借入 ≦ 資産 × loans.max_leverage。借りた分は預金として資産にも入る）
+         # に通る分まで
+         leverage = ctx.config.get("loans.max_leverage")
+-        debt = banks.debt_of(island, entity)
+-        assets = banks.assets_of(island, f, entity)
++        debt = banks.debt_of(island, entity) - rolled
++        assets = banks.assets_of(island, f, entity) - rolled
+         if leverage < 1:
+             room = min(room, int((leverage * assets - debt) / (1 - leverage)))
+         return max(0, min(amount, room))
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index 8e78dd28e..99a5665a5 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -1553,5 +1553,40 @@ def unemployment_rate(island: IslandState, ctx: StageContext, f: Facility) -> fl
+     return idle / labor if labor else 0.0
+ 
+ 
++def wage_to_fill(island: IslandState, ctx: StageContext, f: Facility) -> int:
++    """施設 f の足りない人数が、通勤圏のほかの働き口から次のターンに移ってくる一番低い賃金
++    （MK-57）。人が足りているときと、移ってくる人がどこにもいないときは 0。
++
++    引き抜きの決まり（run_island の 3.）と同じ見方: 店の人は店の賃金以上なら、ほかの施設の人は賃金が
++    labor.poach_gap 以上安ければ移り、1 つの働き口から 1 ターンに移るのは働き手の labor.poach_limit
++    まで。通勤圏を全部合わせても足りなければ、移ってくる人が一番多くなる賃金。"""
++    config = ctx.config
++    missing = f.economy.get("wanted", 0) - f.workers
++    if missing <= 0:
++        return 0
++    limit, gap = config.get("labor.poach_limit"), config.get("labor.poach_gap")
++    area = set(Employment._area(island, ctx, f))
++    calls = []
++    for other in island.facilities:
++        wage = other.economy.get("wage", 0)
++        if other.id == f.id or wage <= 0:
++            continue
++        workers = staff_of(other)
++        near = sum(count for pos, count in workers.items() if pos in area)
++        room = min(near, int(sum(workers.values()) * limit))
++        if room <= 0:
++            continue
++        if not services.is_services(config, other):
++            wage = math.ceil(wage / (1 - gap))
++        calls.append((wage, other.id, room))
++    need = 0
++    for wage, _, room in sorted(calls):
++        need = wage
++        missing -= room
++        if missing <= 0:
++            break
++    return need
++
++
+ def register(registry: Registry) -> None:
+     registry.add_stage(Employment())
+diff --git a/hakoniwa_core/modules/failures/__init__.py b/hakoniwa_core/modules/failures/__init__.py
+index bdb46fc4a..85de5b7d7 100644
+--- a/hakoniwa_core/modules/failures/__init__.py
++++ b/hakoniwa_core/modules/failures/__init__.py
+@@ -66,6 +66,7 @@ from hakoniwa_core.modules.banking import is_planned
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+ from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry
+ from hakoniwa_core.trade import orders as ship_orders
++from hakoniwa_core.trade import traders
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import part, to_basis
+ 
+@@ -225,7 +226,7 @@ def bankrupt(island: IslandState, ctx: StageContext, f: Facility, run: bool | No
+     # 記録も、管財人のもとの稼ぎから取り直す
+     for key in ("unpaid", "arrears_months", "closing", receivership.SALE_BOOK, "idle_turns"):
+         f.economy.pop(key, None)
+-    for key in ("loss_streak", "ebitda"):
++    for key in ("loss_streak", "ebitda", traders.MARGINS):
+         f.economy.pop(key, None)
+     if run:
+         receivership.fund(island, ctx, f)  # 次のターンの賃金と仕入れの分を、差し押さえた銀行が貸す
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index d8ffb18a2..66247e66a 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -753,7 +753,13 @@ class EntryExit(IslandStage):
+         self._bank_entry(island, ctx)
+         stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
+         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
+-        trade_setup.expand(island, ctx, is_planned(ctx.defs, island))  # 商社の建て増し（W-308）
++        trade_setup.cover_sites(island, ctx)  # 建て増しの工事の払いを元の商社が補う（W-308）
++        trade_setup.expand(  # 商社の建て増し（W-308）
++            island,
++            ctx,
++            is_planned(ctx.defs, island),
++            lambda f, amount, earnings: self._trader_loans(island, ctx, f, amount, earnings),
++        )
+         # 海運の後継の会社（W-308。切り替えが切なら何もしない）
+         trade_reentry.place_successor(island, ctx)
+         # 土木業者の参入（W-270。埋まらなかった工事が続けば、資産を持つ層が出資して開く。IN-35）
+@@ -2377,8 +2383,14 @@ class EntryExit(IslandStage):
+         の全力の使う量か直近の買いたい量の平均の大きい方）がなく、それを作る施設も島にこれ以上建てら
+         れない原料（鉱山の数の上限など。expandable に財ごとの答えをためる。なければ None）。"""
+         gap = ctx.config.get("firms.entry_gap")
++        imported: set[str] = set()
++        if ctx.config.get("firms.entry_counts_imports") and not any(
++            trade.tradable(ctx.defs, g) for g in recipe.get("outputs", {})
++        ):
++            # 島の外から運べない財（電気）は、原料を商社が輸入していれば、島の作り手の空きを待たない
++            imported = trade_traders.imported(island, ctx.config)
+         for g, qty in sorted(recipe.get("inputs", {}).items()):
+-            if g in recipe.get("optional_inputs", ()):
++            if g in recipe.get("optional_inputs", ()) or g in imported:
+                 continue
+             wanted = demand.get(g, [])
+             used = max(uses.get(g, 0), sum(wanted) / len(wanted) if wanted else 0)
+@@ -2840,6 +2852,16 @@ class EntryExit(IslandStage):
+         island.scratch[ENTRY_POOL] = pool
+         return plan
+ 
++    def _trader_loans(
++        self, island: IslandState, ctx: StageContext, f: Facility, amount: int, earnings: int
++    ) -> list[tuple[str, int, int]] | None:
++        """商社 f の建て増し（W-308）の建設資金の融資の組み立て: [(銀行, 額, 金利)]。
++        工場の建て増しと同じ審査（_finance）に通らなければ None。"""
++        plan = self._finance(island, ctx, amount, earnings, f.kind, f)
++        for key in ("entry_investor", ENTRY_PLEDGE, ENTRY_POOL):  # 参入の途中の控えを残さない
++            island.scratch.pop(key, None)
++        return plan if isinstance(plan, list) else None
++
+     def _announce_offering(
+         self,
+         island: IslandState,
+@@ -3758,6 +3780,7 @@ def restart(
+     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
+     for key in ("closing", "idle_turns", "loss_streak", "loss_turns", "ebitda", SEIZED):
+         f.economy.pop(key, None)
++    f.economy.pop(trade_traders.MARGINS, None)
+     f.economy.pop(receivership.SALE_BOOK, None)
+     if running:
+         f.economy["capital"] = price
+diff --git a/hakoniwa_core/modules/labor/__init__.py b/hakoniwa_core/modules/labor/__init__.py
+index f31e4309e..95a05f673 100644
+--- a/hakoniwa_core/modules/labor/__init__.py
++++ b/hakoniwa_core/modules/labor/__init__.py
+@@ -60,7 +60,7 @@ from hakoniwa_core.economy.households import (
+ from hakoniwa_core.economy.prices import variable_profit
+ from hakoniwa_core.economy.stats import inflation
+ from hakoniwa_core.modules import infrastructure
+-from hakoniwa_core.modules.employment import unemployment_rate
++from hakoniwa_core.modules.employment import unemployment_rate, wage_to_fill
+ from hakoniwa_core.modules.infrastructure import contracts
+ from hakoniwa_core.modules.population import jobless_persons, tile_jobless
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+@@ -137,22 +137,7 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
+     if planned_wages(island, ctx):
+         change = 0.0
+     new = scale_price(wage, (1 + change) * (1 + productivity_growth(f, ctx.turn)))
+-    if new > wage and is_self_supporting(f) and services.is_services(ctx.config, f):
+-        price = island.economy.prices.get(services.good_of(ctx.config), 0)
+-        cap = int(price * services.settings(ctx.config)["per_worker"])
+-        new = min(new, max(wage, cap))
+-    elif new > wage and is_self_supporting(f) and is_contractor(ctx.config, f):
+-        # 土木業者は、1 人が届ける工事の代金（予定価格まで）を超えて賃金を上げない（LB-06）
+-        top = contracts.ceiling(island, ctx.config) * contracts.per_worker(ctx.config) // 1000
+-        new = min(new, max(wage, top))
+-    elif new > wage and is_self_supporting(f) and not is_transport(ctx.config, f):
+-        workers = fac.workers_of(ctx.defs, f)
+-        rate = freight.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
+-        prices = island.economy.prices
+-        workers -= fac.engineers_of(ctx.defs, f)  # 技術者の賃金は利益の側で引く
+-        if workers > 0 and fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]:
+-            cap = variable_profit(ctx.defs, ctx.config, f, prices, 0, rate) // workers
+-            new = min(new, max(wage, cap))
++    new = affordable_wage(island, f, ctx, new)
+     if is_contractor(ctx.config, f):
+         # 土木業者の賃金は島の平均賃金より下げない（公共工事の労務単価。IN-30。受けた注文の分だけ
+         # 雇うので人手の足りなさでは上がらず、平均の 6 割ほどのまま工事の代金との差が持ち主に回って
+@@ -161,6 +146,32 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
+     return max(new, island.policy.minimum_wage, 1)
+ 
+ 
++def affordable_wage(island: IslandState, f: Facility, ctx: StageContext, new: int) -> int:
++    """賃金を new に上げたいときに、独立採算の施設が払える所まで（今の賃金より下げない）: 今の値段で
++    変動費の利益が 0 になる賃金まで。商業・サービス業は、サービスの値段 × 1人の量まで。ほかの施設は
++    new のまま。"""
++    defs, config = ctx.defs, ctx.config
++    wage = f.economy["wage"]
++    if new <= wage or not is_self_supporting(f):
++        return new
++    prices = island.economy.prices
++    if services.is_services(config, f):
++        cap = int(prices.get(services.good_of(config), 0) * services.settings(config)["per_worker"])
++        return min(new, max(wage, cap))
++    if is_contractor(config, f):
++        # 土木業者は、1 人が届ける工事の代金（予定価格まで）を超えて賃金を上げない（LB-06）
++        top = contracts.ceiling(island, config) * contracts.per_worker(config) // 1000
++        return min(new, max(wage, top))
++    if is_transport(config, f):
++        return new
++    workers = fac.workers_of(defs, f) - fac.engineers_of(defs, f)  # 技術者の賃金は利益の側で引く
++    if workers <= 0 or not fac.recipe_of(defs, fac.steady(f))["outputs"]:
++        return new
++    rate = freight.facility_rates(island, defs, config).get(f.id, 0)
++    cap = variable_profit(defs, config, f, prices, 0, rate) // workers
++    return min(new, max(wage, cap))
++
++
+ def engineer_unemployment(island: IslandState) -> float:
+     """技術者の失業率（雇用の段で席に就けなかった技術者の割合）。"""
+     pool = island.economy.workers.get(fac.ENGINEER, 0)
+@@ -315,6 +326,7 @@ class Payroll(IslandStage):
+             workers += hired
+         self._benefits(island, ctx)
+         self._support(island, ctx)
++        paid_wage = {f.id: f.economy.get("wage", 0) for f in island.facilities}
+         for f in island.facilities:
+             if has_own_wage(defs, f):
+                 f.economy["wage"] = ctx.formula("wage_update")(island, f, ctx)
+@@ -323,12 +335,37 @@ class Payroll(IslandStage):
+                 if wage_month(f, ctx.turn):
+                     now = fac.productivity_of(f)
+                     f.economy[PRODUCTIVITY_YEAR] = max(now, f.economy.get(PRODUCTIVITY_YEAR, 0))
++        self._fill_plants(island, ctx, paid_wage)
+         if workers:
+             island.economy.average_wage = paid // workers
+         keep = config.get("records.history_turns")
+         history = [*island.economy.wage_history, island.economy.average_wage]
+         island.economy.wage_history = history[-keep:]
+ 
++    @staticmethod
++    def _fill_plants(island: IslandState, ctx: StageContext, paid: dict[int, int]) -> None:
++        """要る人数を雇えなかった発電所の次のターンの賃金を、足りない人数が通勤圏のほかの働き口から
++        移ってくる所まで 1 度に上げる（MK-57、power.staffing.max_raise）。
++
++        paid はこのターンに払った賃金（施設の番号ごと）。上げ幅は払った賃金の max_raise の割合まで、
++        独立採算なら払える所まで（affordable_wage）。ほかの施設の次のターンの賃金が決まった後に
++        見るので、施設の並び順では変わらない。計画経済の島の賃金は国が決めるので上げない。"""
++        staffing = ctx.config.get("power.staffing")
++        if not staffing["enabled"] or staffing["max_raise"] <= 0 or planned_wages(island, ctx):
++            return
++        for f in island.facilities:
++            if ctx.defs.facilities[f.kind].get("category") != "power" or f.workers <= 0:
++                continue
++            if not has_own_wage(ctx.defs, f):
++                continue
++            top = scale_price(paid[f.id], 1 + staffing["max_raise"])
++            need = min(top, wage_to_fill(island, ctx, f))
++            if need <= f.economy["wage"]:
++                continue
++            f.economy["wage"] = max(f.economy["wage"], affordable_wage(island, f, ctx, need))
++            if "engineer_wage" in f.economy:  # 技術者の賃金は施設の一般の賃金より下げない
++                f.economy["engineer_wage"] = max(f.economy["engineer_wage"], f.economy["wage"])
++
+     @staticmethod
+     def _withhold(island: IslandState, amount: int, layer: str = GENERAL) -> None:
+         """所得税を差し引いて政府に払い、残りを層 layer の可処分所得にする。"""
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 70ba89189..ffd2f4465 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -27,7 +27,8 @@ economy/experience.py）。年の終わり（12 ターンごと）に、その
+ （フェーズ3-4）は公定価格で値幅 0 にし、発電所は費用に届かなくても売り、足りなければ割当の順位
+ （重点産業 → ほかの国営施設 → 家計の配給）で分けます（hakoniwa_core/economy/plan.py）。
+ 電気代はその場で払い、家計は消費税も払います。
+-発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target）。
++発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target。
++power.staffing が入なら、余裕を足した量を同じ割合で受け持つ式 power_level。MK-57）。
+ """
+ 
+ from __future__ import annotations
+@@ -143,6 +144,27 @@ def power_target(demand: int, capacity: int, ctx: StageContext) -> int:
+     return min(fac.FULL, fac.ratio(demand, capacity) + step)
+ 
+ 
++def power_level(demand: int, plants: list[tuple[int, int]], ctx: StageContext) -> int:
++    """発電所の操業目標（1000 分の 1）の、余裕を決めて雇う形（MK-57。power.staffing）: 送電網の
++    買いたい量に余裕 power.staffing.reserve を足した量を、どの発電所も同じ割合で受け持つ。
++
++    plants は (次のターンに全力で出せる量の見込み, 設備の割合)。水力の見込みは、次の月の川の水で
++    決まる（nature.next_month_output）。設備の割合がその割合より低い発電所は設備の割合まで
++    動き、足りない分をほかの発電所が受け持つ（傷みは 1 回だけ数える）。どれも設備の割合まで動いて
++    足りなければ全力。買いたい量が少なくても market.target_step は残す（目標 0 の施設は閉じる）。"""
++    need = demand + round_money(demand * ctx.config.get("power.staffing.reserve"))
++    left = sum(out for out, _ in plants)
++    for out, cap in sorted(plants, key=lambda plant: plant[1]):
++        if need * fac.FULL <= left * cap:
++            break
++        need -= fac.scale(out, cap)
++        left -= out
++    if left <= 0:
++        return fac.FULL
++    step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
++    return min(fac.FULL, max(step, -(-need * fac.FULL // left)))
++
++
+ def reaches_power(
+     island: IslandState, defs: Defs, config: Any, kind: str, x: int, y: int
+ ) -> bool | None:
+@@ -743,13 +765,30 @@ class Production(IslandStage):
+                 # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
+                 # 停電が続いた
+                 skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
+-                able = sum(
+-                    fac.scale(o, fac.equipment_cap(run.f))
++                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま。入なら、閉鎖の途中と
++                # 差し押さえで止まった発電所も数えない（数えると、動かない発電所が受け持つ分だけ
++                # ほかの発電所が少なく雇い、閉じ終わるまで 1 年ほど停電が続いた）
++                staffed = ctx.config.get("power.staffing.enabled") and not fixed
++                # 雇った人は次のターンに働くので、水力は次の月の川の水で出せる量で数える（水が減る
++                # 前のターンに、火力が人と燃料をそろえる。前は、減った月に初めて足りないと分かった）
++                month = month_of(ctx.turn)
++                counted = [
++                    (
++                        nature.next_month_output(island, defs, run.f, month, rates[run.f.id], o)
++                        if staffed
++                        else o,
++                        fac.equipment_cap(run.f),
++                    )
+                     for run, o in sellers
+                     if not stops.short_of_inputs(ctx.config, run.cause)
+                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
+-                )
+-                target = ctx.formula("power_target")(demand, able, ctx)
++                    and not (staffed and is_stopped(run.f))
++                ]
++                if staffed:
++                    target = ctx.formula("power_level")(demand, counted, ctx)
++                else:
++                    able = sum(fac.scale(o, cap) for o, cap in counted)
++                    target = ctx.formula("power_target")(demand, able, ctx)
+                 for run, _ in sellers:
+                     if "target" in run.f.economy and not is_stopped(run.f):
+                         run.f.economy["target"] = target
+@@ -1194,3 +1233,4 @@ def register(registry: Registry) -> None:
+     )
+     registry.add_formula("output_rate", output_rate)
+     registry.add_formula("power_target", power_target)
++    registry.add_formula("power_level", power_level)
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 109d33006..e64082184 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -1296,7 +1296,7 @@ class _Round:
+                     by_good[good] = by_good.get(good, 0) + qty
+         for f in traders_of(island, self.config):
+             goods = self.missed.get((island.id, f.id), {})
+-            profit = cost = cap_profit = cap_cost = 0
++            profit = cost = cap_profit = cap_cost = load = 0
+             for good, (qty, unit_profit, unit_cost, cut) in sorted(goods.items()):
+                 # 島の市場の本当の品不足（約定の値段以上で買えなかった量。FX-65）までに縮める
+                 unmet = traders.true_shortage(island, records.get(good))
+@@ -1307,6 +1307,11 @@ class _Round:
+                 cut = shrunk * min(cut, qty) // max(1, qty)
+                 cap_profit += money_of(unit_profit, cut)
+                 cap_cost += money_of(unit_cost, cut)
++                load += weight(self.defs, good, cut)
++            if self.config.get("trade.trader_expand"):  # 建て増し 1 つで扱える分まで
++                cap_profit, cap_cost = traders.one_more_size(
++                    island, self.defs, self.config, f, load, cap_profit, cap_cost
++                )
+             turn = traders.state_of(f).setdefault("turn", {})
+             turn["missed"] = [profit, cost]
+             turn["missed_cap"] = [cap_profit, cap_cost]
+@@ -2557,6 +2562,9 @@ class _Round:
+         仕入れの見込みを残した預金から運賃と使用料も払う）で、1 ターンに流れる分をその順に、余りを
+         足りない分を埋める注文に同じ順に配る。外貨で縮んだ量のまま、扱える重さ（輸出の荷の分を引いた
+         残り）を同じ形で割り振る。約定しなかった分の重さは、今どおり板寄せの後に戻す（_refund）。
++        仕入れを続ける決まり（FX-111）が入なら、前の圏の値段では儲けの残らない財の注文は、
++        1 ターンに流れる分も、引き合う財の足りない分を埋める注文の後に配る（約定しにくい注文が、
++        引き合う財の枠を先に取らないように。ネオン #9763）。
+         計画経済の島の商社は割り振らない（注文は前のまま）。"""
+         self.alloc = {}
+         self.splits = {}
+@@ -2569,6 +2577,7 @@ class _Round:
+                 continue
+             groups: dict[tuple[str, int], list[_ImportAsk]] = {}  # 持ち主・通貨ごとの注文
+             asks: dict[int, list[_ImportAsk]] = {}  # 商社ごと（財の名前の順）
++            steady_on = traders.steady_import(island, self.config)
+             for f in traders_of(island, self.config, self.turn):
+                 entity = entity_of(self.config, f)
+                 for good, item in sorted(traders.goods_of(f).items()):
+@@ -2602,6 +2611,8 @@ class _Round:
+                             unit += terms.freight_unit + terms.fee_unit
+                         else:  # 借りた船の運賃は決済通貨で払う
+                             unit += terms.charter
++                        if steady_on and terms.profit <= 0:  # 流れる分も後に配る（FX-111）
++                            flow = 0
+                         rank = terms.profit / max(1, terms.cost)
+                         ask = _ImportAsk(f, good, bloc_id, want, min(want, flow), unit, rank)
+                         groups.setdefault((entity, currency), []).append(ask)
+@@ -2667,6 +2678,10 @@ class _Round:
+         if not price:
+             return None, WHY_NO_PRICE
+         cut = to_basis(self.config.get("trade.trader_cut"))
++        seen = self.found.get(island.id, {}).get(good)
++        if seen is not None and seen.steady and not self.config.get("trade.steady_keep_cut"):
++            # 続けている財は、取り分を削ってでも仕入れる（FX-111。traders.prospects と同じ見方）
++            cut = 0
+         unit = unit_weight(self.defs, good)
+         home = island.economy.prices.get(good, 0)
+         if good == self.config.get("trade.ship_good"):  # 海運業の払う一番高い値段まで（FX-110）
+diff --git a/hakoniwa_core/nature.py b/hakoniwa_core/nature.py
+index 4447e04c6..8fd1b6fd9 100644
+--- a/hakoniwa_core/nature.py
++++ b/hakoniwa_core/nature.py
+@@ -405,6 +405,31 @@ def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
+     f.ext[FLOW] = {"release": round(use * FULL), "avail": round(avail * FULL)}
+ 
+ 
++def next_month_output(
++    island: IslandState, defs: Defs, f: Any, month: int, rate: int, output: int
++) -> int:
++    """水力発電所 f が次の月に全力で出せる量の見込み（power.staffing、MK-57）。output は、その月
++    （month）に使う水で全力で出せる量で、rate はその月の稼働率（1000 分の 1）。
++
++    湖には、その月に使える水から動いた分を引いた水が残り、次の月は平年の流れにその年の雨のぶれを
++    掛けた水が流れ込むと見る。川の流れは暦で決まるので、発電所を動かす人は、水の減る月を前もって
++    知っている。季節の流れを見ない発電所（燃料で動く物も）は output のまま。"""
++    flow = f.ext.get(FLOW)
++    recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
++    spec = water_spec(recipe) if recipe is not None else None
++    later = flow_of(defs, island, month % YEAR + 1)
++    if flow is None or spec is None or later is None or flow["release"] <= 0:
++        return output
++    storage = spec["storage"]
++    used = flow["release"] * max(0, min(FULL, rate)) / FULL
++    lake = max(0.0, min(storage, (flow["avail"] - used) / FULL))
++    mean = water_ratio(island, defs, spec, f.x, f.y)
++    use, _ = lake_release(mean * later, lake, mean, storage)
++    weight = recipe["factors"]["water"]
++    now = 1 + weight * (flow["release"] / FULL - 1)
++    return round(output * (1 + weight * (use - 1)) / now) if now > 0 else output
++
++
+ def end_flow(defs: Defs, f: Any, rate: int) -> None:
+     """生産の段の終わりに、水力発電所 f の湖の水を、その月に使える水から動いた分（使う水 × 稼働率
+     rate（1000 分の 1））を引いた量にする（湖に入りきらない分はあふれる。W-154）。"""
+diff --git a/hakoniwa_core/trade/setup.py b/hakoniwa_core/trade/setup.py
+index a5dd8f003..3e3d453ef 100644
+--- a/hakoniwa_core/trade/setup.py
++++ b/hakoniwa_core/trade/setup.py
+@@ -17,6 +17,7 @@ firms.operating_turns ターン分。国が出すときは、1つにつき国庫
+ 
+ from __future__ import annotations
+ 
++from collections.abc import Callable
+ from typing import Any
+ 
+ from hakoniwa_core import facilities as fac
+@@ -58,12 +59,14 @@ from hakoniwa_core.trade import (
+     started,
+     traders_of,
+ )
+-from hakoniwa_core.units import money_of, round_money, to_milli
++from hakoniwa_core.units import money_of, part, round_money, to_basis, to_milli
+ 
+ GOV_SHARE = 0.1  # 国が貿易の施設1つに出す運転資金は、国庫の使えるお金のこの割合まで
+ # 海運業の位置。マスを持たない施設は負の位置に置く。運送業が (-1, -1) を使い、サーバーは島の中で
+ # 位置が重ならないように保存するので、別の位置にする
+ SHIPPING_POS = (-2, -2)
++# 建て増しの融資の元金を返し始めるターンの印（工事が済んだときに決める。_merge_expansion）
++AFTER_WORKS = 10**9
+ 
+ 
+ def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
+@@ -296,17 +299,30 @@ def entry(
+     return f
+ 
+ 
+-def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
++def expand(
++    island: IslandState, ctx: Any, planned: bool, borrow: Callable[..., list | None]
++) -> Facility | None:
+     """商社の建て増し（W-308。参入と撤退の段）。島で 1 ターンに 1 社まで。
+ 
+     扱える重さで取り逃した引き合う輸入（trade/__init__.py の _keep_missed の missed_cap。
+-    お金で買えなかった分は入れない。建て増しても解けないため）が、直近 trade.entry_turns
++    お金で買えなかった分は入れない。建て増しても解けないため。建て増し 1 つで扱える分までで、
++    増える人手の賃金を引いた物。traders.one_more_size）が、直近 trade.entry_turns
+     ターンの半分以上のターンにあり、その儲けを年に直して、建て増しの費用（工事の資材と人手の
+     1.1 倍）と取り逃した仕入れの自己資金の和で割った利回りが、民営工場の参入と同じ線（借りる
+     金利 + firms.entry_margin）を超え、規模が trade.trader_max_size に届いていなければ、
+-    建て増しの工事を始める。民営の商社は持ち主（資産を持つ層）が暮らしの分を残した預金で工事の
+-    代金を出資できなければ、国営の商社は国の建設の予算が足りなければ見送る。計画経済の島では
+-    建て増さない（第 1 版）。"""
++    建て増しの工事を始める。始めたら、取り逃した分は数え直す。計画経済の島では建て増さない
++    （第 1 版）。
++
++    空いたオフィス街があれば、参入（entry）が先に 2 社目を開く。開いて trade.entry_turns ターンに
++    ならない商社がある島では、その商社が荷を分けて運ぶのを見てから建て増す。
++
++    民営の商社は、工場の建て増しと同じく、持ち主（資産を持つ層）の出資と建設資金の融資で工事の
++    代金を賄う（2 版、2026-12-23。1 版は持ち主が全額を出す形で、工事費が持ち主の余りの何倍もあって
++    建て増しが起きなかった）。borrow(施設, 要る額, 1 ターンの利益) は融資の組み立て
++    [(銀行, 額, 金利)] で、審査に通らなければ None（firms の段の _trader_loans）。利益は、取り逃した
++    儲けと、商社の直近 trade.entry_turns ターンの営業利益の平均（traders.margin_average）の和。
++    持ち主が暮らしの分を残した預金で出資の分を出せなければ見送る。国営の商社は、国の建設の予算が
++    足りなければ見送る。"""
+     from hakoniwa_core.economy.households import owners_spare
+     from hakoniwa_core.economy.prices import construction_cost
+     from hakoniwa_core.modules.construction import start_expansion
+@@ -323,8 +339,11 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
+     amount = cost + cost // 10  # 資材の値上がりに備えて 1 割多め（民営工場の工事と同じ）
+     own_share = 1 - config.get("loans.trade_ratio")
+     line = banks.entry_rate(island, defs, config)
+-    for f in sorted(traders_of(island, config), key=lambda x: x.id):
+-        if f.kind != kind or not f.built or "closing" in f.economy or "foreclosed" in f.economy:
++    current = [f for f in traders_of(island, config) if not traders.awaiting_cargo(f)]
++    if any(len(traders.state_of(f).get("volume", [])) < turns for f in current):
++        return None
++    for f in current:
++        if "closing" in f.economy or "foreclosed" in f.economy:
+             continue
+         if fac.size_of(f) + fac.pending_expansions(island, f) >= limit:
+             continue
+@@ -336,24 +355,108 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
+         capital = amount + round_money(missed_cost * own_share)
+         if profit * TURNS_PER_YEAR / max(1, capital) <= line:
+             continue
++        if f.owner != OWNER_PRIVATE:
++            if funds.available(island, Payer(ledger.GOV, CONSTRUCTION)) < amount:
++                continue
++            traders.state_of(f)["missed_cap"] = []
++            return start_expansion(island, ctx, f)
++        margin = traders.margin_average(config, f)
++        loans = borrow(f, amount, profit + margin) if margin is not None else None
++        if loans is None:
++            continue
++        equity = amount - sum(piece for _, piece, _ in loans)
+         owner = owner_entity(f)
+-        if f.owner == OWNER_PRIVATE:
+-            have = owners_spare(island, defs, config) if owner == household(OWNERS) else 0
+-            if owner != household(OWNERS):
+-                have = funds.available(island, Payer(owner))
++        if owner == household(OWNERS):
++            have = owners_spare(island, defs, config)
+         else:
+-            have = funds.available(island, Payer(ledger.GOV, CONSTRUCTION))
+-        if have < amount:
++            have = funds.available(island, Payer(owner))
++        if have < equity:
+             continue
++        # 民営の工事は、持ち主の出資と融資のお金で払う（民営工場の建て増しと同じ）
++        traders.state_of(f)["missed_cap"] = []
+         site = start_expansion(island, ctx, f)
+-        if f.owner == OWNER_PRIVATE:
+-            # 民営の工事は持ち主が出資したお金で払う（民営工場の建て増しと同じ）
+-            site.ext["private_entry"] = True
+-            invest(island, owner, facility_entity(site.id), amount)
++        site.ext["private_entry"] = True
++        entity = facility_entity(site.id)
++        invest(island, owner, entity, equity)
++        term = config.get("loans.construction_turns")
++        for bank, piece, rate in loans:
++            banks.lend(
++                island, bank, entity, piece, banks.CONSTRUCTION, term, ctx.turn, rate, AFTER_WORKS
++            )
+         return site
+     return None
+ 
+ 
++def cover_sites(island: IslandState, ctx: Any) -> int:
++    """民営の商社の建て増しの工事（W-308）が次のターンに払う分に足りないお金を、元の商社の余りから
++    移す（4 版）。移した額の合計を返す。
++
++    工事のお金は、着工のときの見積もりの 1.1 倍を別の口座に持つだけなので、資材を待つ間の利子と、
++    その間の賃金と資材の値上がりで先に尽きることがあった。利子の払いが loans.arrears_limit ターン
++    遅れると、元の商社がお金を持っていても、工事だけが倒産して差し押さえられた。現実の会社は、
++    建て増しの払いを自分の口座から続ける。
++
++    次のターンの払いは、融資の返済と、手元の資材で進める分の作業員の賃金と、その次に進める分の
++    資材の代金（_next_month）。商社が残すのは、企業の施設どうしの融通（companies._pool）と同じく、
++    次の支払いの firms.pool_floor_turns ターン分と返済の見込み。賃金・税・返済が遅れている商社と、
++    閉鎖中・差し押さえ中の商社は出さない。工事が済めば、残りのお金は商社へ戻る（_merge_expansion）。
++    """
++    from hakoniwa_core.economy import arrears
++    from hakoniwa_core.economy.start import next_payments
++
++    config, defs = ctx.config, ctx.defs
++    if not config.get("trade.trader_expand"):
++        return 0
++    kind = config.get("trade.trader_facility")
++    moved = 0
++    for site in island.facilities:
++        if site.kind != kind or site.built or site.owner != OWNER_PRIVATE:
++            continue
++        f = island.facility(fac.expansion_of(site) or -1)
++        if f is None or not f.built or f.owner != site.owner or "foreclosed" in site.economy:
++            continue
++        if "closing" in f.economy or "foreclosed" in f.economy:
++            continue
++        entity, name = facility_entity(site.id), facility_entity(f.id)
++        short = _next_month(island, ctx, site) - funds.available(island, Payer(entity))
++        if short <= 0:
++            continue
++        if arrears.total(island, name) or arrears.total(island, name, arrears.TAX_ARREARS):
++            continue
++        if any(x.arrears > 0 for x in banks.loans_by_borrower(island, name)):
++            continue
++        keep = next_payments(island, defs, config, f) * config.get("firms.pool_floor_turns")
++        keep += banks.debt_service(island, name, ctx.turn)
++        give = min(short, funds.available(island, Payer(name)) - keep)
++        if give > 0:
++            ledger.pay(island, name, entity, give, "firm_support")
++            moved += give
++    return moved
++
++
++def _next_month(island: IslandState, ctx: Any, site: Facility) -> int:
++    """工事 site が次のターンに払う見込み: 融資の返済 ＋ 手元の資材で進める分の作業員の賃金（工事は
++    島の平均賃金で雇う）＋ その次に進める分に足りない資材の代金（市場の指値と運賃で）。"""
++    from hakoniwa_core.economy import freight
++    from hakoniwa_core.economy.prices import material_limit
++
++    config, defs = ctx.config, ctx.defs
++    wage = island.economy.average_wage or config.get("labor.initial_wage")
++    total = banks.debt_service(island, facility_entity(site.id), ctx.turn)
++    total += fac.labor_demand(defs, site, ctx.turn + 1) * wage
++    ready = fac.material_ratio(defs, site)
++    after = min(site.progress + ready, fac.total_progress(defs, site))
++    now, later = fac.step_materials(defs, site), fac.step_materials(defs, site, after)
++    width = to_basis(config.get("market.band"))
++    rate = freight.facility_rates(island, defs, config).get(site.id, 0)
++    for good, qty in later.items():
++        left = stock.total(site.stock, good) - fac.scale(now.get(good, 0), ready)
++        if qty > left:
++            amount = money_of(material_limit(island, config, good, width), qty - max(0, left))
++            total += amount + part(amount, freight.on(rate, good))
++    return total
++
++
+ def _missed_pays(island: IslandState, defs: Defs, config: GameConfig) -> bool:
+     """取り逃した儲けでの参入（FX-62）: 島の商社が自分の担保・出資の枠か扱える重さで買えなかった
+     引き合う輸入の儲けの直近 trade.entry_turns ターンの平均を年に直し、商社を開く出資
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index 15fb9b9d6..f1e0ee22e 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -16,6 +16,9 @@
+   続いたら、超えた分だけをアウトレット（市場の段の2回目の板寄せ。MK-41）に出し、売れ残るターンごとに値幅ずつ
+   下げる。止まりは下限の market.clearance_floor 倍と輸出し直して引き合う値の高い方で、そこでも
+   trade.clearance_turns の 2 倍のターン売れ残れば、その分を輸出の荷に替えて圏で売る（FX-64）。
++  trade.steady_import が入なら、持ちすぎの線までの荷は、この下限に取り分を乗せた値を下限に売る
++  （FX-111。線を超えた荷は今までどおり取り分なしの下限）。取り分なしの下限でも売れない荷は、線の
++  中でも値下げに回し、狙う量が 0 のまま長く残った荷は、アウトレットだけで値下げする。
+ - 輸出の荷が、指値を外しても圏で trade.clearance_turns の 2 倍のターン売れ残ったら、島の市場に戻して
+   指値なしで売る。
+ 
+@@ -51,6 +54,13 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
+ ない）。島の値段が輸入の原価より高くても、島の市場の買いたい量より多めには狙いません（売りが余れば
+ 売り値の下限 FX-63 まで商社の指値が下がるので。FX-66）。
+ 
++輸入が引き合うかは、島の値段から取り分・運賃・使用料を引いて見ます。荷が足りている島では、商社の売りで
++島の値段が下限（取り分なし）まで下がるので、売れているのに「引き合わない」となって仕入れが止まり、荷が
++切れてから小さい量で立ち上げ直していました。trade.steady_import が入なら、取り分を乗せた値で売れて
++いる財は、売れてから trade.clearance_turns ターンのうちは仕入れを続けます（FX-111。引き合うかと圏の
++指値は取り分を引かずに見る。取り分が残るかは、仕入れを始めるときに見る）。狙う量は、直近
++trade.clearance_turns ターンに売れた量の平均を下回らせません。
++
+ 輸入の荷は、手元と運ぶ途中を合わせて「狙う量（島の買いたい量まで）×（注文してから島で売れるまでの
+ ターン数 ＋ 在庫の目安）」まで持ちます（持つ量。FX-66）。かかるターン数は自社の荷の（着いたターン
+ − 積んだターン ＋ 1）の直近 trade.entry_turns 回の平均で、実績がないうちは 2 × 一番近い加盟国までの
+@@ -95,6 +105,7 @@ from hakoniwa_core.economy import (
+     funds,
+     owner_entity,
+ )
++from hakoniwa_core.economy import freight as freight_rates
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
+ from hakoniwa_core.trade import (
+@@ -166,6 +177,18 @@ AWAIT_CARGO = "await_cargo"
+ # 島の市場に買い手のいないまま輸入の荷を持っていたターン数（FX-105。trade.reexport_unsold_imports が
+ # 入のときだけ書く）
+ NO_BUYERS = "nb"
++# 財の状態: 仕入れを続ける残りのターン数（FX-111。取り分を乗せた値で輸入の荷が売れたターンに
++# trade.clearance_turns にする。trade.steady_import が入のときだけ書く）
++STEADY = "steady"
++# item: 仕入れ直しの値に届く値段で島に売れた量（直近 trade.clearance_turns ターンぶん。FX-111）
++SALES = "sales"
++# 商社の経済の欄（f.economy）: 直近 trade.entry_turns ターンの営業利益（W-308。会計の段が、
++# trade.trader_expand が入のときだけ書く。融資の審査の記録 ebitda と同じく、差し押さえと持ち主の
++# 替わりで消す）
++MARGINS = "trade_margins"
++# 財の状態: 取り分を乗せた値で 1 つも売れなかったターンの続いた数（FX-111）。
++# trade.clearance_turns に届いたら、取り分なしの下限で売る
++UNSOLD = "unsold"
+ 
+ 
+ def is_planned(island: IslandState) -> bool:
+@@ -416,7 +439,9 @@ class Prospect:
+     import_bloc: int | None = None
+     import_currency: int | None = None
+     import_price: int = 0  # 圏の値段（決済通貨）
+-    import_limit: int = 0  # 圏で払える一番高い値段（決済通貨）
++    import_limit: int = 0  # 圏で払える一番高い値段（決済通貨。続けている財は取り分なし。FX-111）
++    import_start: int = 0  # 仕入れを始めるときの一番高い値段（決済通貨。取り分を残す。FX-111）
++    steady: bool = False  # 島の商社のどれかが仕入れを続けている財（FX-111。取り分を引かずに見る）
+     import_rate: int = 0  # 輸入が引き合う一番高いレート（× BASIS）
+     import_floor: int = 0  # 輸入が引き合う一番安い島の値段（自国通貨。0 は圏に売りがない）
+     import_price_capped: bool = False  # 売りはあったが、計画経済の輸入価格の上限を超えた圏がある
+@@ -448,7 +473,7 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
+     その仕入れ値]）、transit（運ぶ途中の量）、age（売れ残ったターン数）、bx・bm（使う圏）、hold（輸入の
+     荷の持つ量。FX-66）、leads（注文から売れるまでのターン数の実績）、restock（最後の仕入れ直しの値。
+     FX-63）、outlet・reexport（持ちすぎの分の値下げと輸出し直し。FX-64）、src（輸入の注文を分ける圏と
+-    買えそうな量。FX-108）。"""
++    買えそうな量。FX-108）、steady（仕入れを続ける残りのターン数。FX-111）。"""
+     item = goods_of(f).setdefault(good, {})
+     item.setdefault("x", 0)
+     item.setdefault("m", 0)
+@@ -658,9 +683,10 @@ def prospects(
+     skip_shut = bool(config.get("trade.fresh_bloc_choice"))
+     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
+     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
++    steady = steady_goods(island, config)
+     out: dict[str, Prospect] = {}
+     for good in [only] if only is not None else tradable_goods(defs):
+-        p = Prospect(good)
++        p = Prospect(good, steady=good in steady)
+         # 輸出の圏の選び方（禁輸でないか, 荷を出した圏か, 指値）
+         export_rank: tuple[bool, bool, int] | None = None
+         unit = unit_weight(defs, good)
+@@ -770,6 +796,10 @@ def prospects(
+                     p.import_payable = can_pay
+                 continue
+             own = resale - part(resale, cut) - freight_unit - fee_unit
++            start = own * BASIS // max(1, policy.with_tariff(e, rate))
++            if p.steady and not config.get("trade.steady_keep_cut"):
++                # 続けている財は、取り分を削ってでも仕入れる（FX-111）
++                own = resale - freight_unit - fee_unit
+             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
+             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
+             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
+@@ -781,7 +811,7 @@ def prospects(
+             if bid > 0 and (best is None or rank > best):
+                 best = rank
+                 p.import_bloc, p.import_currency = int(key), currency
+-                p.import_price, p.import_limit = price, bid
++                p.import_price, p.import_limit, p.import_start = price, bid, start
+                 p.import_payable = can_pay
+                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
+             if split and is_open and on_sale and can_pay and bid > price and not outside:
+@@ -870,14 +900,201 @@ def importable(p: Prospect | None) -> bool:
+     return p is not None and p.import_bloc is not None and p.import_limit > p.import_price
+ 
+ 
++# --- 売れている輸入の仕入れを続ける（FX-111） ----------------------------------------------
++
++
++def steady_import(island: IslandState, config: GameConfig) -> bool:
++    """売れている輸入の財の仕入れを続ける決まり（FX-111。trade.steady_import）が効く島か。値段でなく
++    行列を見て輸入する計画経済の島は替えない。"""
++    return bool(config.get("trade.steady_import")) and not is_planned(island)
++
++
++def home_covered(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
++    """仕入れを続ける決まり（FX-111）を当てない財。trade.steady_only が空でなければ、そこに書いた財
++    だけに当てる。さらに、島の作り手の力（閉鎖中と差し押さえ中を除いた施設の全力の産出）で、島の
++    買いたい量の trade.steady_home_cover 倍に足りる財にも当てない（0 なら見ない）。"""
++    if not steady_import(island, config):
++        return set()
++    only = config.get("trade.steady_only")
++    left_out = {good for good in defs.goods if good not in only} if only else set()
++    share = config.get("trade.steady_home_cover")
++    if not share:
++        return left_out
++    power: dict[str, int] = {}
++    for f in island.facilities:
++        if not f.built or "closing" in f.economy or "foreclosed" in f.economy:
++            continue
++        # 原料・電気・人が足りずに止まっている作り手は、動けた分だけ
++        worn = fac.equipment_cap(f)
++        if f.status.startswith("input:") or f.status in ("power", "workers"):
++            worn = min(worn, f.operating_rate)
++        for good, qty in fac.recipe_of(defs, f).get("outputs", {}).items():
++            power[good] = power.get(good, 0) + fac.scale(qty, worn)
++    demand = {m.good: m.demand for m in island.markets}
++    return left_out | {
++        good for good, qty in power.items() if qty > 0 and qty >= share * demand.get(good, 0)
++    }
++
++
++def is_steady(item: Mapping[str, Any] | None) -> bool:
++    """商社が仕入れを続けている財か（取り分を乗せた値で売れてから trade.clearance_turns ターンの
++    うち。_note_steady が書き、向きが輸入でなくなれば update_targets が消す）。買い手が 1 ターン
++    来ずに狙う量が 0 に落ちた財も、その間は続ける。"""
++    return item is not None and item.get(STEADY, 0) > 0
++
++
++def steady_goods(island: IslandState, config: GameConfig) -> set[str]:
++    """島の商社のどれかが仕入れを続けている財（FX-111）。輸入が引き合うかと圏の指値を、取り分を
++    引かずに見る（prospects。modules/trade の _import_terms は Prospect.steady を見る）。管財人が
++    荷を待って畳む商社（FM-83）は、もう仕入れないので数えない。"""
++    if not steady_import(island, config):
++        return set()
++    return {
++        good
++        for f in traders_of(island, config)
++        if not awaiting_cargo(f)
++        for good, item in goods_of(f).items()
++        if is_steady(item)
++    }
++
++
++def _keeps_importing(p: Prospect | None, item: Mapping[str, Any] | None) -> bool:
++    """商社が財を輸入の向きで扱ってよいか（FX-111）: 仕入れを続けている財なら続け、扱っていない財や
++    止めた財は、取り分を引いても引き合うときだけ始める。圏の値段が指値より高いターンも、続けている
++    財の注文は約定しないだけで、狙う量と持つ量は落とさない。"""
++    if p is None or p.import_bloc is None:
++        return False
++    return is_steady(item) or p.import_start > p.import_price
++
++
++def _within_line(defs: Defs, config: GameConfig, good: str, item: dict[str, Any], qty: int) -> bool:
++    """島で売る輸入の荷 qty が、持ちすぎの線（FX-64）までの、ふだんの在庫か。狙う量が 0 の財（やめる
++    ところ）の荷は、ふだんの在庫に入れない。"""
++    if item.get("m", 0) <= 0:
++        return False
++    ratio = config.get("market.clearance_ratio")
++    return not ratio or qty <= _clearance_line(defs, config, good, item)
++
++
++def _clearance_line(defs: Defs, config: GameConfig, good: str, item: dict[str, Any]) -> int:
++    """持ちすぎの線（FX-64）: 狙う量 × market.inventory_turns（傷む物は短い）× clearance_ratio。
++    値下げを始めた後は、始めたときの線。"""
++    state = item.get(OUTLET)
++    if state is not None:
++        return state["line"]
++    turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
++    return round_money(item["m"] * turns * config.get("market.clearance_ratio"))
++
++
++def _note_sales(config: GameConfig, item: dict[str, Any], sold: int) -> None:
++    """仕入れ直しの値に届く値段で島に売れた量を、直近 trade.clearance_turns ターンぶん残す
++    （FX-111）。"""
++    kept = [*item.get(SALES, []), sold][-config.get("trade.clearance_turns") :]
++    if any(kept):
++        item[SALES] = kept
++    else:
++        item.pop(SALES, None)
++
++
++def _keep_flow(defs: Defs, config: GameConfig, good: str, item: dict[str, Any], cap: int) -> int:
++    """売れている財の狙う量は、直近 trade.clearance_turns ターンに売れた量の平均を下回らせない
++    （FX-111）。値下げを始めた後の持ちすぎの線も、その量で引いた線まで上げる。その平均（狙う量まで）を
++    返す（update_targets が、持つ量も下回らせないのに使う）。
++
++    狙う量は 1 ターンに trade.target_speed ずつしか動かないので、荷を売り減らす間に狙う量が落ちた
++    （0 になった）財は、買い手が戻っても、持ちすぎの線（狙う量の何ターン分）が低いままで、荷がなく
++    なるまで注文が出なかった。頼み直した荷が着くまでの何か月か、島は品切れになった。"""
++    kept = item.get(SALES)
++    if not kept:
++        return 0
++    usual = min(cap, sum(kept) // config.get("trade.clearance_turns"))
++    item["m"] = max(item["m"], usual)
++    state = item.get(OUTLET)
++    if state is not None:
++        turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
++        line = round_money(usual * turns * config.get("market.clearance_ratio"))
++        state["line"] = max(state["line"], line)
++    return usual
++
++
++def _stuck_at_floor(island: IslandState, config: GameConfig, item: Mapping[str, Any]) -> bool:
++    """取り分を乗せた値で trade.clearance_turns ターン、取り分なしの下限で同じだけ続けて、1 つも
++    売れなかった輸入の荷か（FX-111）。"""
++    if not steady_import(island, config) or item.get("dir") != IMPORT:
++        return False
++    return item.get(UNSOLD, 0) >= 2 * config.get("trade.clearance_turns")
++
++
++def _with_cut(config: GameConfig, value: int) -> int:
++    """売って取り分（trade.trader_cut）を引くと value が残る値段（切り上げ）。"""
++    cut = to_basis(config.get("trade.trader_cut"))
++    return value * BASIS // max(1, BASIS - cut) + 1
++
++
++def _note_steady(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    good: str,
++    item: dict[str, Any],
++    offered: int,
++    sold: int,
++) -> None:
++    """市場の段の後に、仕入れを続ける残りのターン数を見直す（FX-111）: 取り分を乗せた値で売りに
++    出した荷（持ちすぎの線まで）が売れれば trade.clearance_turns に戻し、売れなければ 1 つ減らす。
++    線を超えて取り分なしで出した荷が売れたターンは変えない（売れている物の仕入れは止めず、持ちすぎの
++    間は伸ばしもしない）。売る荷がなく、運ぶ途中の荷が着くのを待つターンも変えず、運ぶ途中の荷も
++    ないターン（圏の値段が高い、外貨がないなどで仕入れられていない）は 1 つ減らす（ネオン #9763。
++    空のまま、続ける印だけが残らないように）。1 単位に届かない端数だけを出したターン（home_orders が
++    アウトレットで売り切る）は、売る荷がないターンと同じに見る。
++
++    取り分を乗せた値で売れないターン（UNSOLD）も数え、trade.clearance_turns 続けば取り分なしの下限で
++    売る（home_orders）。そのまま売れても、島の値段から運賃を引いた手取りが取り分を乗せた値に届いて
++    いなければ、続ける印は付けない。"""
++    if not steady_import(island, config):
++        return
++    if good in home_covered(island, defs, config):
++        for key in (STEADY, UNSOLD, SALES):
++            item.pop(key, None)
++        return
++    if offered < QUANTITY_SCALE:
++        offered = sold = 0
++    limit = config.get("trade.clearance_turns")
++    fair = True  # 取り分の残る値で売れたか
++    costs = [x for x in (unit_cost(f, good), item.get("restock") or 0) if x > 0]
++    floor = min(costs, default=0)
++    price = island.economy.prices.get(good, 0)
++    rate = freight_rates.facility_rates(island, defs, config).get(f.id, 0)
++    net = price - part(price, rate)  # 売って運賃を引いた手取り
++    if item.get(UNSOLD, 0) >= limit:
++        fair = net >= _with_cut(config, floor)
++    _note_sales(config, item, sold if net >= floor else 0)
++    if offered <= 0 or (sold > 0 and fair):
++        item.pop(UNSOLD, None)
++    elif sold <= 0:
++        item[UNSOLD] = item.get(UNSOLD, 0) + 1
++    if offered <= 0 and item.get("transit", 0) > 0:
++        return
++    left = item.get(STEADY, 0) - 1
++    if sold > 0 and fair:
++        # 線を超えた荷が売れているターンは変えない（注文は持つ量までなので、足しすぎない）
++        left = limit if _within_line(defs, config, good, item, offered) else left + 1
++    if left > 0:
++        item[STEADY] = left
++    else:
++        item.pop(STEADY, None)
++
++
+ # --- 島の市場 -------------------------------------------------------------------------
+ 
+ 
+ @dataclass
+ class HomeOrder:
+     """商社が島の市場に出す注文。limit は買いなら運賃を含めて払える額、売りなら手元に残したい額
+-    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。
+-    keeps は、指値なしでも今夜は傷まず、売れ残れば次のターンへ持ち越す売り（W-381）。"""
++    （None は指値なし）。clearance はアウトレットに出す売り（持ちすぎの分の値下げ FX-64、狙う量が
++    0 の荷の値下げ FX-20、1 単位に届かない端数 FX-111）。keeps は、指値なしでも今夜は傷まず、
++    売れ残れば次のターンへ持ち越す売り（W-381）。"""
+ 
+     facility: Facility
+     good: str
+@@ -914,6 +1131,8 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+     prices = island.economy.prices
+     clearance = config.get("trade.clearance_turns")
+     planned = is_planned(island)
++    steady_on = steady_import(island, config)
++    covered = home_covered(island, defs, config)
+     room_x = _export_cap_room(island, traders, clearance)
+     # 商社ごとの (商社, 出す注文, 輸出に向けた買い, 扱える重さの残り)。注文の並びは商社ごとの
+     # まま（売り・計画の分の買い・売れ残りの分の買い）
+@@ -927,6 +1146,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+             budget -= first_import_weight(island, defs, f)
+         buys: list[tuple[str, int, int, int]] = []  # (財, 買う量, そのうち計画の分, 指値)
+         for good, item in sorted(goods_of(f).items()):
++            steady = steady_on and good not in covered
+             held = stock.total(f.stock, good)
+             low, high = auction.band(prices.get(good, 1), width)
+             cheap = None if planned else _dispose_price(config, item, prices.get(good, 1), held)
+@@ -935,7 +1155,10 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+             reexport = 0 if banned else item.get(REEXPORT, 0)
+             if cheap is not None and item.get("dir") != EXPORT:
+                 held -= min(held, reexport)
+-                if held > 0:  # ふだんの売り（値幅の下端まで）と、残りを値下げする売り
++                if held > 0 and steady:  # 島の値段を引き下げない形（FX-111。W-381 と同じ）
++                    price = prices.get(good, 1)
++                    out.extend(_returned_orders(config, f, good, item, held, price, cheap))
++                elif held > 0:  # ふだんの売り（値幅の下端まで）と、残りを値下げする売り
+                     out.append(HomeOrder(f, good, "sell", held, low))
+                     out.append(HomeOrder(f, good, "sell", held, min(low, cheap), clearance=True))
+                 continue
+@@ -958,10 +1181,28 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+                             item, item["m"], lots.shipment(config, defs.goods, good)
+                         )
+                     floor = sell_floor(f, good, item, found.get(good), parts)
++                    if (
++                        steady
++                        and item.get(UNSOLD, 0) < clearance
++                        and _within_line(defs, config, good, item, held - expiring)
++                    ):
++                        # ふだんの在庫は、取り分を乗せた値を下限に売る（FX-111）
++                        floor = _with_cut(config, floor)
+                     limit = min(high, max(floor, low))
+-                    cut = _clearance_order(
+-                        config, item, found.get(good), floor, limit, held - expiring, views(island)
+-                    )
++                    if steady and held - expiring < QUANTITY_SCALE:
++                        # 1 単位に届かない端数は、ふだんの指値で売れ残れば、アウトレットで値段を
++                        # 問わずに売り切る（FX-111。島の値段は動かさない）
++                        cut = held - expiring, 1
++                    else:
++                        cut = _clearance_order(
++                            config,
++                            item,
++                            found.get(good),
++                            floor,
++                            limit,
++                            held - expiring,
++                            views(island),
++                        )
+                     if cut is not None:
+                         out.append(HomeOrder(f, good, "sell", cut[0], cut[1], clearance=True))
+                     # 荷はみな、ふだんの指値でふだんの板寄せ（1回目）に出す。値下げの売りは、1回目で
+@@ -1177,6 +1418,7 @@ def _returned_orders(
+ ) -> list[HomeOrder]:
+     """島の市場に戻した輸出の荷のうち、次のターンへ持ち越せる分の売り（FX-20。台帳 W-381。計画経済の
+     島を除く）。輸入した荷（FX-63・FX-64）と同じ形にして、島の値段を引き下げないようにする。
++    trade.steady_import が入なら、狙う量が 0 のまま長く残った輸入の荷も、この形で売る（FX-111）。
+ 
+     ふだんの売りの指値は、仕入れ値と今の島の値段（仕入れ直しの値に当たる）の安い方（値幅の下端の方が
+     高ければ下端）。前は指値なしか値幅の下端だったので、島の買い手より荷が多いと、値段が売り切れるまで
+@@ -1217,6 +1459,9 @@ def record_home_sales(
+     値で売れ残ったターンが trade.clearance_turns の 2 倍になれば、超えた分を輸出の荷に替える。
+     clearance_ratio が 0 か計画経済の島なら値下げしない。
+ 
++    trade.steady_import が入なら、取り分なしの下限でも売れない荷は、線を 0 にして全部をすぐ値下げに
++    回す（_stuck_at_floor。FX-111）。
++
+     trade.returned_cargo_keeps が入なら、島の市場に戻した輸出の荷（FX-20。W-381）も同じに数える。
+     線は 0（島で売るために持つ荷ではないので、売れ残りの全部を値下げに回す）。もともと輸出の荷
+     なので、輸出の荷に替える所は通らない。"""
+@@ -1230,16 +1475,21 @@ def record_home_sales(
+     if returned and offered <= 0:  # 島に戻していない（圏で売れ始めた）
+         item.pop(OUTLET, None)
+         return
++    if not returned:
++        _note_steady(island, defs, config, f, good, item, offered, sold)
+     ratio = config.get("market.clearance_ratio")
+     state = item.get(OUTLET)
+     if not ratio or is_planned(island):
+         item.pop(OUTLET, None)
+         return
+-    if state is None:
+-        turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
+-        line = 0 if returned else round_money(item["m"] * turns * ratio)
+-    else:
+-        line = state["line"]
++    line = _clearance_line(defs, config, good, item)
++    if returned and state is None:
++        line = 0
++    if _stuck_at_floor(island, config, item) and line > 0:
++        # 取り分を捨てた下限でも売れない荷は、線の中でも全部を持ちすぎとみて、すぐ値下げに回す
++        # （FX-111。線の中の荷は値下げしないので、買い手の値に届かないまま 1 年以上取引が止まった）
++        line = 0
++        state = item[OUTLET] = {"turns": config.get("trade.clearance_turns") - 1, "line": 0}
+     left = offered - sold - cut_sold
+     if left <= line:
+         item.pop(OUTLET, None)
+@@ -1477,6 +1727,8 @@ def update_targets(
+     # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）。輸出し直す圏は
+     # 島の入っている圏だけ（#9659）
+     unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
++    steady_on = steady_import(island, config)
++    covered = home_covered(island, defs, config)
+     members = views(island)
+     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
+     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
+@@ -1508,6 +1760,8 @@ def update_targets(
+             unsold = planned and p is not None and p.export_bloc is not None and left_over > 0
+             # 計画経済は、圏の値段が上限と同じときも買える（W-329）。
+             viable_import = p is not None and p.import_bloc is not None if capped else importable(p)
++            if steady_on:
++                viable_import = _keeps_importing(p, goods_of(f).get(good))
+             # このターンの貿易の段で輸入の注文を出せた財は、前の圏の様子（値段）が上限を超えていても
+             # 止めない（固定価格が下がった直後など、今の注文の方が新しい）
+             tried = goods_of(f).get(good, {}).get(IMPORT_TRY) or [None, 0]
+@@ -1561,6 +1815,10 @@ def update_targets(
+             if direction != EXPORT and item.get("dir") == EXPORT:
+                 item.pop(OUTLET, None)  # 島に戻した荷の値下げの数え（W-381）を持ち越さない
+             item["dir"] = direction
++            if direction != IMPORT or not steady_on or good in covered:
++                item.pop(STEADY, None)
++                item.pop(UNSOLD, None)
++                item.pop(SALES, None)
+             if price_blocked and direction != EXPORT:
+                 item["why"] = WHY_PRICE
+             elif (
+@@ -1628,13 +1886,18 @@ def update_targets(
+                 item[EXPORTED] = sold_bloc.get(good, 0)
+             if not frozen:
+                 item["m"] = _approach(item["m"], min(cap, want_m), speed, cap)
++            usual = 0  # 直近に売れた量の平均（FX-111。切なら 0）
++            if steady_on and direction == IMPORT:
++                usual = _keep_flow(defs, config, good, item, cap)
+             # 輸入の荷の持つ量（FX-66）: 狙う量 ×（注文してから島で売れるまで ＋ 在庫の目安）。
+-            # 引き合わなくなったらすぐ 0
+-            if direction == IMPORT and (can_import or frozen):
++            # 引き合わなくなったらすぐ 0。売れている財は、買い手の在庫が満ちて買いが途切れたターンも
++            # 0 にしない（FX-111）
++            if direction == IMPORT and (can_import or frozen or (viable_import and usual > 0)):
+                 turns = holding_turns(island, defs, config, item, good)
+                 # 流れる分は、狙う量と島の買いたい量の少ない方（買いたい量より多い分は何ターン分も
+-                # 持たない。持つ量が島の買いたい量の 8 倍を超え、荷がまとめて着いて値段が崩れた）
+-                flow = item["m"] if record is None else min(item["m"], record.demand)
++                # 持たない。持つ量が島の買いたい量の 8 倍を超え、荷がまとめて着いて値段が崩れた）。
++                # 買いたい量が減ったターンも、直近に売れた量の平均までは持つ（FX-111）
++                flow = item["m"] if record is None else min(item["m"], max(record.demand, usual))
+                 item["hold"] = round_money(flow * turns)
+             elif direction == IMPORT:
+                 item["hold"] = 0
+@@ -2072,6 +2335,45 @@ def missed_capacity(f: Facility) -> list[tuple[int, int]]:
+     return [(p, c) for p, c in state_of(f).get("missed_cap", [])]
+ 
+ 
++def one_more_size(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    load: int,
++    profit: int,
++    cost: int,
++) -> tuple[int, int]:
++    """扱える重さで取り逃した輸入（重さ load・儲け profit・仕入れ cost）のうち、建て増し 1 つで
++    扱えるようになる分の (儲け, 仕入れ)（W-308）。増えるのは 1 社分の力なので、それより多く取り
++    逃していればその割合に縮める。儲けからは、増える人手の賃金を引く（人は扱う重さに合わせて増える。
++    workers_wanted）。残らなければ (0, 0)。"""
++    room = capacity(config)
++    if load > room:
++        profit, cost, load = profit * room // load, cost * room // load, room
++    wage = f.economy.get("wage") or island.economy.average_wage
++    profit -= defs.facilities[f.kind]["workers"] * wage * load // max(1, room)
++    return (profit, cost) if profit > 0 else (0, 0)
++
++
++def keep_margin(config: GameConfig, f: Facility, margin: int) -> None:
++    """商社の営業利益（決算の値。荷は買った値で数え、利子を引く前）を、直近 trade.entry_turns
++    ターン残す（W-308。trade.trader_expand が入のときだけ）。建て増しの融資の審査で、取り逃した
++    儲けに足す今の稼ぎ。現金収支の記録（ebitda）は、荷を積み増したターンに大きく減るので使わない
++    （ネオン #9857）。"""
++    if config.get("trade.trader_expand") and is_trader(config, f):
++        keep = config.get("trade.entry_turns")
++        f.economy[MARGINS] = [*f.economy.get(MARGINS, []), margin][-keep:]
++
++
++def margin_average(config: GameConfig, f: Facility) -> int | None:
++    """直近 trade.entry_turns ターンの営業利益の平均（keep_margin。記録がそろわなければ None）。"""
++    history = f.economy.get(MARGINS, [])
++    if len(history) < config.get("trade.entry_turns"):
++        return None
++    return sum(history) // len(history)
++
++
+ def plan_spend(island: IslandState, f: Facility) -> int:
+     """輸出の計画（PL-62）でこの商社が受け持つ量を、島の今の値段（公定価格）で買う代金（自国通貨）。
+     手元の輸出の荷は除く。"""
