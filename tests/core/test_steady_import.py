@@ -26,7 +26,7 @@ from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, traders, traders_of
-from hakoniwa_core.units import BASIS, part, to_basis
+from hakoniwa_core.units import BASIS, part, round_money, to_basis
 
 from .test_trade import run
 from .test_trader_ask import _importer, _round
@@ -517,10 +517,10 @@ def test_leftovers_do_not_push_the_price_down(game, importer, monkeypatch):
         item.pop("dispose_ref", None)
         return [(o.limit, o.clearance) for o in asks(game, world, island, f, good)]
 
-    cheap = min(low, round(price * factor))
+    cheap = min(low, round_money(price * factor))
     assert offers() == [(low, False), (cheap, True)]  # 切
     monkeypatch.setitem(game.config.raw["trade"], "steady_import", True)
-    assert offers() == [(price, False), (min(price, round(price * factor)), True)]
+    assert offers() == [(price, False), (min(price, round_money(price * factor)), True)]
     hold_stock(game, world, f, good, item, 1000, price * 97 // 100)
     assert offers()[0] == (price * 97 // 100, False)  # 仕入れ値の方が安ければ、仕入れ値
 

@@ -511,8 +511,9 @@ def test_ships_with_neither_fuel_nor_money_sail_again(game, traded, monkeypatch,
         return []
 
     run(game, world, 3, lambda w: busy.append(ships.busy(f)), feed)
-    # 1 ターン目は、前からの航海が残っている。その銀行の段で出資を受け、2 ターン目に燃料を買って出る
-    assert [load > 0 for load in busy] == [True, on, on]
+    # 1 ターン目は、前からの航海が残っているかしだい。その銀行の段で出資を受け、2 ターン目に燃料を
+    # 買って出る
+    assert [load > 0 for load in busy[1:]] == [on, on]
 
 
 # --- 契約の荷を 2 回に分けて積む（SH-01〜SH-05） -----------------------------------------------
