@@ -413,11 +413,9 @@ def unit_floor(
     wage: int,
     freight: int,
     fuel_prices: Prices | None = None,
-    *,
-    include_wear: bool = True,
 ) -> int:
     """独立採算の売り手が出せる一番安い希望価格: 1単位あたりの変動費（投入財の運賃を含む）と、
-    全力で動いたときの1単位あたりの設備の傷み（回6）。include_wear が偽なら変動費だけ。
+    全力で動いたときの1単位あたりの設備の傷み（回6）。
 
     希望価格は運賃を払った後に手元に残る額なので、売るときの運賃はここでは足さない（板寄せに
     出すときに足す。hakoniwa_core/modules/market の seller_limit）。作る物が複数なら、変動費を
@@ -439,9 +437,8 @@ def unit_floor(
         cost += amount if g == power else amount + freight_fee(amount, freight, g)
     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
-    if include_wear:
-        worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
-        cost += round_money(worn / TURNS_PER_YEAR)
+    worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
+    cost += round_money(worn / TURNS_PER_YEAR)
     if len(outputs) > 1:
         reference = initial_prices(defs, config)
         worth = {g: max(1, reference.get(g, 0)) * q for g, q in outputs.items()}

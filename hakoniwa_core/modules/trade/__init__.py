@@ -2785,9 +2785,8 @@ class _Round:
         商社に渡す（export_plan.borrow_for_imports）。圏の市場の前、市場の島の融通（為替の段）の後。
         段ごとに、全部の計画の島で順 1 の分を先に借り、残りの枠で順 2 を借りる。足りない額は、その段
         までの注文の額（_plan_needs）の合計から商社の持ち高を引いた分。
-        planning.export.borrow_age_limit（案 1）なら、1 年を超えた元本（swap.overdue）が残っている
-        借り手は新しく借りない。島の stats に、段ごとの借りたい額・借りた額・借りきれなかった額
-        （自国通貨）と、止まった枠の種類（quota・supply・age）の回数を書く。"""
+        島の stats に、段ごとの借りたい額・借りた額・借りきれなかった額（自国通貨）と、止まった枠の
+        種類（quota・supply）の回数を書く。"""
         self.plan_loan = {}
         guarded = self.config.get("planning.export.reserve_rank")
         top = min(int(self.config.get("planning.export.borrow_rank") or 0), guarded - 1)
@@ -2800,7 +2799,6 @@ class _Round:
                     if not key.startswith(export_plan.BORROW + ".service"):
                         del island.stats[key]
         needs = self._plan_needs(top)
-        aged = bool(self.config.get("planning.export.borrow_age_limit"))
         got_so_far: dict[tuple[int, str, int], int] = {}
         for rank in range(1, top + 1):
             for key, row in sorted(needs.items()):
@@ -2812,12 +2810,9 @@ class _Round:
                 need = max(0, upto - have)
                 if need <= 0:
                     continue
-                if aged and swap.overdue(self.world, island, currency) > 0:
-                    got, why = 0, "age"  # 1 年を超えた借りを返すまで新しく借りない（案 1）
-                else:
-                    got, why = export_plan.borrow_for_imports(
-                        self.world, island, self.config, entity, currency, need, self.out
-                    )
+                got, why = export_plan.borrow_for_imports(
+                    self.world, island, self.config, entity, currency, need, self.out
+                )
                 got_so_far[key] = got_so_far.get(key, 0) + got
                 self.plan_loan[key] = got_so_far[key]
                 stats = island.stats

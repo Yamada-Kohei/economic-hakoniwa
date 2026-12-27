@@ -18,6 +18,8 @@ game.yaml の中の `false`（真偽の値の切）を全部拾い、一覧の�
 2. docs/plan/default-off-switches.md の表 A に 1 行足す（名前・何をするか・W・測りの結果）。
    「入る予定」の節に書いてあった物は、その行を表 A へ移す。
 3. 既定を入にしたら、表 A の行を「入にした物」の節へ移す（名前は残す。経緯の記録になる）。
+4. 採らないと決めてプログラムから消したら、表 A の行を「消した物」の節へ移す。試し直して表 A へ
+   戻すときは、「消した物」の行を消す（両方にあると知らせる）。
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ SECTION_A = "## 表 A"
 SECTION_B = "## 表 B"
 SECTION_PENDING = "## 入る予定"
 SECTION_ON = "## 入にした物"
+SECTION_REMOVED = "## 消した物"
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,7 @@ def problems(game_text: str, registry_text: str) -> list[str]:
     table_b = registry_keys(registry_text, SECTION_B)
     pending = registry_keys(registry_text, SECTION_PENDING)
     switched_on = registry_keys(registry_text, SECTION_ON)
+    removed = registry_keys(registry_text, SECTION_REMOVED)
     out: list[str] = []
 
     for key, switch in found.items():
@@ -116,13 +120,14 @@ def problems(game_text: str, registry_text: str) -> list[str]:
         if key not in found:
             out.append(
                 f"表 A の `{key}` は、game.yaml で既定が切ではなくなりました（入にした・消した）。"
-                "「入にした物」の節へ移すか、行を消してください"
+                "「入にした物」か「消した物」の節へ移してください"
             )
     for heading, keys in (
         (SECTION_A, table_a),
         (SECTION_B, table_b),
         (SECTION_PENDING, pending),
         (SECTION_ON, switched_on),
+        (SECTION_REMOVED, removed),
     ):
         duplicated = sorted({k for k in keys if keys.count(k) > 1})
         if duplicated:
@@ -132,11 +137,22 @@ def problems(game_text: str, registry_text: str) -> list[str]:
             out.append(
                 f"`{key}` が表 A と「入にした物」「入る予定」の両方にあります。1 か所にしてください"
             )
+    for heading, keys in ((SECTION_A, table_a), (SECTION_B, table_b)):
+        for key in keys:
+            if key in removed:
+                table = heading.removeprefix("## ")
+                out.append(
+                    f"`{key}` が{table}と「消した物」の両方にあります。"
+                    "試し直して戻したなら、「消した物」の行を消してください"
+                )
     for key in table_b:
         try:
             value = lookup(game_text, key)
         except (KeyError, TypeError):
-            out.append(f"表 B の `{key}` が game.yaml にありません。消えたなら行も消してください")
+            out.append(
+                f"表 B の `{key}` が game.yaml にありません。"
+                "消したなら「消した物」の節へ移してください"
+            )
             continue
         if value != 0 or isinstance(value, bool):
             out.append(
