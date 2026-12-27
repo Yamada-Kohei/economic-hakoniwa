@@ -1040,9 +1040,10 @@ def _receiver_deadline(config, seized: dict[str, Any], turn: int) -> list[tuple[
 
 
 def _receiver_unpaid(config, seized: dict[str, Any]) -> list[tuple[str, str]]:
-    """管財人の施設が賃金と税を払いきれない月の数（FM-79）の、見出しと文。なければ空。"""
+    """管財人の施設が賃金と税を払いきれない月の数（FM-79）の、見出しと文。なければ空。資金計画
+    （firms.receiver_limits.budget）が切なら、続いても清算に移らないので出さない。"""
     months = seized.get(receivership.UNPAID_MONTHS)
-    if not months:
+    if not months or not receivership.budget_on(config):
         return []
     text = gettext(
         "払いきれず、銀行からも借りられない月が {months} か月続いています。"

@@ -82,6 +82,14 @@ def test_unpaid_months_are_shown_to_the_owner_only(world, seized, limits_on):
     assert list(_rows(Client().get(url).json()["facility"]["foreclosed"])) == ["管財人の期限"]
 
 
+def test_unpaid_months_are_not_shown_without_the_budget(world, seized, monkeypatch):
+    """資金計画（BK-57）だけが切の世界では、数えた月が残っていても清算には移らないので、期限だけを
+    出す。"""
+    _, _, put = seized
+    _switch(monkeypatch, True, budget=False)
+    assert list(_rows(put(limits_from=world.turn, unpaid_months=2))) == ["管財人の期限"]
+
+
 def test_liquidated_facility_shows_when_it_is_demolished(client, world, seized, limits_on):
     """清算に移った施設は、売れなければ取り壊すターンを、施設のページにも短い説明にも出す。運ぶ途中の
     荷を待つ商社（FM-83）は、荷が着くのを待つと出す。"""
