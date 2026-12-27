@@ -30,10 +30,10 @@ def game() -> Game:
     return load_game()
 
 
-@pytest.fixture(scope="module")
-def on_game(game: Game) -> Game:
+def _switched(game: Game, on: bool) -> Game:
+    """予想インフレ率の記録を入か切にしたゲーム（既定の値に頼らない）。"""
     raw = copy.deepcopy(game.config.raw)
-    raw["inflation_expectations"]["enabled"] = True
+    raw["inflation_expectations"]["enabled"] = on
     config = dataclasses.replace(game.config, raw=raw)
     registry = build_registry(game.defs)
     return dataclasses.replace(
@@ -42,6 +42,16 @@ def on_game(game: Game) -> Game:
         registry=registry,
         engine=Engine(game.defs, config, registry),
     )
+
+
+@pytest.fixture(scope="module")
+def on_game(game: Game) -> Game:
+    return _switched(game, True)
+
+
+@pytest.fixture(scope="module")
+def off_game(game: Game) -> Game:
+    return _switched(game, False)
 
 
 def _drive(game: Game, world, turns: int, extra=None, skip: tuple[str, ...] = ()) -> None:
@@ -68,7 +78,7 @@ def _setup_island(
     return island
 
 
-def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game) -> None:
+def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game, off_game: Game) -> None:
     """既定の切では状態・統計・API 戻り値が変わらず、設定欠落時も False 扱いになる。"""
     assert expectations.enabled(game.config) is False
     missing = GameConfig(
@@ -83,10 +93,11 @@ def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game) -> None
     assert expectations.enabled(missing) is False
 
     sc = measure.SCENARIOS["small"]
-    world = generate_world(1, sc.islands, game.config, game.defs)
+    world = generate_world(1, sc.islands, off_game.config, off_game.defs)
+    config = off_game.config
     for _ in range(24):
-        measure.queue_scenario_orders(world, sc, game.defs, game.config)
-        game.engine.run_turn(world)
+        measure.queue_scenario_orders(world, sc, off_game.defs, config)
+        off_game.engine.run_turn(world)
         for island in world.islands.values():
             assert expectations.KEY not in island.economy.ext
             for stat_key in (
@@ -96,18 +107,18 @@ def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game) -> None
                 expectations.STAT_MONETIZATION_RATIO,
             ):
                 assert stat_key not in island.stats
-            assert expectations.components(island, game.config) is None
-            assert expectations.expected_inflation(island, game.config) == inflation(island.economy)
+            assert expectations.components(island, config) is None
+            assert expectations.expected_inflation(island, config) == inflation(island.economy)
 
 
-def test_enabled_does_not_alter_economic_outcomes(game: Game, on_game: Game) -> None:
+def test_enabled_does_not_alter_economic_outcomes(off_game: Game, on_game: Game) -> None:
     """Step 3a を ON にしても全島の保存状態・統計が OFF と完全一致し、4 統計と恒等式が揃う。"""
     sc = measure.SCENARIOS["small"]
-    w_off = generate_world(1, sc.islands, game.config, game.defs)
+    w_off = generate_world(1, sc.islands, off_game.config, off_game.defs)
     w_on = generate_world(1, sc.islands, on_game.config, on_game.defs)
     for _ in range(24):
-        measure.queue_scenario_orders(w_off, sc, game.defs, game.config)
-        game.engine.run_turn(w_off)
+        measure.queue_scenario_orders(w_off, sc, off_game.defs, off_game.config)
+        off_game.engine.run_turn(w_off)
         measure.queue_scenario_orders(w_on, sc, on_game.defs, on_game.config)
         on_game.engine.run_turn(w_on)
 
@@ -380,7 +391,7 @@ def test_edge_cases_old_save_and_snapshot_resume_digest(game: Game, on_game: Gam
 
 
 def test_on_off_on_toggle_clears_stale_window_and_reinitializes_adaptive(
-    game: Game, on_game: Game
+    game: Game, on_game: Game, off_game: Game
 ) -> None:
     """#8912: config 必須化、OFF 中の実績返却、ON→OFF→ON 時の窓剪定と適応再初期化。"""
     gdp = 1_000_000
@@ -408,9 +419,9 @@ def test_on_off_on_toggle_clears_stale_window_and_reinitializes_adaptive(
     isl.economy.cpi_history = [130.0] * 13
     isl.scratch["bond_stats"] = {"underwritten": 0, "cb_bought": 0, "cb_sold": 0}
     for turn in range(13, 26):
-        assert expectations.update(isl, game.config, turn=turn) is None
-        assert expectations.components(isl, game.config) is None
-        assert expectations.expected_inflation(isl, game.config) == pytest.approx(0.0, abs=1e-9)
+        assert expectations.update(isl, off_game.config, turn=turn) is None
+        assert expectations.components(isl, off_game.config) is None
+        assert expectations.expected_inflation(isl, off_game.config) == pytest.approx(0.0, abs=1e-9)
 
     # T26: 再開時は 12T 暦窓外の引き受けが落ち、adaptive も停止前 0.30 を引き継がず 0.0 へ初期化
     res_resume = expectations.update(isl, on_game.config, turn=26)

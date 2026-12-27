@@ -444,7 +444,9 @@ def test_liquidation_month_repays_the_receiver_loan_first_and_lets_everyone_go(
 
 def test_term_conversion_without_the_budget_keeps_the_old_month(game, warmed, monkeypatch):  # noqa: F811
     """切（歯止めだけ入）なら、期限で清算に移した月は前のまま: 預金も働き手も次のターンまで残る。"""
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    limits = game.config.raw["firms"]["receiver_limits"]
+    monkeypatch.setitem(limits, "enabled", True)
+    monkeypatch.setitem(limits, "budget", False)
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
     entity = facility_entity(f.id)

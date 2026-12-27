@@ -40,10 +40,18 @@ from tests.core.test_finance import warmed as warmed  # noqa: F401
 from tests.core.test_receivership import _setup, _working
 
 
+def _switch(game, monkeypatch, on):
+    """歯止めの切と入を置く（試験が済めば元に戻る）。来月の資金計画（BK-57）は、どちらでも切にする
+    （tests/core/test_receiver_budget.py で見る）。"""
+    limits = game.config.raw["firms"]["receiver_limits"]
+    monkeypatch.setitem(limits, "enabled", on)
+    monkeypatch.setitem(limits, "budget", False)
+
+
 @pytest.fixture
 def limits(game, monkeypatch):  # noqa: F811
     """歯止めを入にする（試験が済めば元に戻る）。"""
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     return game.config
 
 
@@ -350,6 +358,7 @@ def test_term_starts_when_the_limits_are_switched_on(game, warmed, monkeypatch):
     前からの分が一度に清算へ移って全員を解雇しない。売り値は差し押さえたターンからのまま。歯止めの下で
     差し押さえた施設は、差し押さえたターンから数える。期限に着いても、残っているのが前からの元金と利子
     だけで、次の支払いを払えれば動かし続け、入にしてから貸した分が残っていれば清算に移す。"""
+    _switch(game, monkeypatch, False)
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)  # 切のときに差し押さえた
     seized = f.economy["foreclosed"]
@@ -359,7 +368,7 @@ def test_term_starts_when_the_limits_are_switched_on(game, warmed, monkeypatch):
     assert receivership.owed(island, f) > 0 and receivership.LIMITS_FROM not in seized
     price = receivership.asking_price(game.config, f, ctx.turn)
     assert price == receivership.floor_price(game.config, seized["book"])
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     for turn in (ctx.turn, ctx.turn + term - 1):
         receivership.fund(island, replace(ctx, turn=turn), f)
         assert in_receivership(f) and seized[receivership.LIMITS_FROM] == ctx.turn
@@ -384,6 +393,7 @@ def test_lending_from_before_the_switch_does_not_fill_the_room(game, warmed, mon
     から貸した分だけで枠を見る（前からの元金も数えると、その施設だけ 1 円も借りられず、足りない月が
     1 度あれば動けなくなる）。前からの元金は請求として残り、返した分は、入にしてから貸した分から先に
     減らす。"""
+    _switch(game, monkeypatch, False)
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)  # 切のときに差し押さえた
     entity = facility_entity(f.id)
@@ -396,7 +406,7 @@ def test_lending_from_before_the_switch_does_not_fill_the_room(game, warmed, mon
     room = receivership.cover(island, game.config, f, ctx.turn)
     short = next_payments(island, game.defs, game.config, f)
     assert 0 < room < min(old, short)
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: True)
     open_books(island)
     assert receivership.fund(island, ctx, f) == short - room  # 枠の全部を借りた
@@ -439,6 +449,7 @@ def test_stopped_seizure_with_unsold_stock_is_demolished_only_when_switched_on(
 ):
     """閉鎖の途中で倒産した動かさない差し押さえの施設は、在庫を売っている間は動かないに数えないので、
     切のときは売れない在庫があると取り壊されない。入のときは firms.sale_turns で取り壊す。"""
+    _switch(game, monkeypatch, False)
     world, island = _setup(game, warmed)
     f = _working(game, world, island)
     f.economy["closing"] = world.turn
@@ -451,7 +462,7 @@ def test_stopped_seizure_with_unsold_stock_is_demolished_only_when_switched_on(
     EntryExit()._foreclosures(island, ctx)
     EntryExit()._foreclosures(island, late)
     assert f in island.facilities  # 切: 前のまま
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     EntryExit()._foreclosures(island, ctx)  # 取り壊す時を決める
     assert f.economy["foreclosed"][receivership.WIND_UP] == late.turn
     EntryExit()._foreclosures(island, late)
