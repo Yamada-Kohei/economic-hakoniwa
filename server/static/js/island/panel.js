@@ -211,8 +211,8 @@ export class TilePanel {
     }
     const rows = [["種類", f.kind_name], ["所有", `${f.owner_name}・${f.accounting_name}`]];
     if (f.firm_name) rows.push(["企業", f.firm_name]);
-    // 規模（段6 A3）: 同じマスに同じ施設を建てると建て増しの工事になり、済むと規模が 1 つ上がる
-    if (f.size > 1 || f.expanding) rows.push(["規模", `${f.size}${f.expanding ? `（建て増しの工事 ${f.expanding} 件）` : ""}`]);
+    // 規模（段6 A3）と、小さく建てた施設の大きさ（FM-85）。文はサーバーが作る（施設のページと同じ。UI-125）
+    if (f.size_text) rows.push(["規模", f.size_text]);
     // 建て増し・クレーンの工事の進み（公開世界 #31/21）
     if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
     // 農場などの段階（W-190・W-208）: 手作業・機械化・近代化。同じマスに同じ施設を建てると次の段階への工事になる

@@ -67,13 +67,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
     ]
     if info.get("firm_name"):
         rows.append((gettext("企業"), info["firm_name"]))
-    if info.get("size", 1) > 1 or info.get("expanding"):
-        more = (
-            gettext("（建て増しの工事 {count} 件）").format(count=info["expanding"])
-            if info.get("expanding")
-            else ""
-        )
-        rows.append((gettext("規模"), f"{info['size']}{more}"))
+    if info.get("size_text"):
+        rows.append((gettext("規模"), info["size_text"]))
     if info.get("grade_name"):
         rows.append((gettext("段階"), info["grade_name"]))
     if info.get("recipe_name"):

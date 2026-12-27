@@ -1912,6 +1912,10 @@ msgstr "{side}: {partner}: {item}"
 msgid "{side}・{partner}（{route}の経路）"
 msgstr "{side}: {partner} (via {route})"
 
+#: server/web/display.py:307
+msgid "{size}（建て増しの工事 {count} 件）"
+msgstr "{size} ({count} expansion works)"
+
 #: server/web/mcp.py:158
 msgid "{status}: {text}"
 msgstr "{status}: {text}"
@@ -3187,6 +3191,10 @@ msgstr "In exchange, jobs decrease and unemployment may increase."
 #: server/web/api.py:1318
 msgid "その命令はもうありません（実行されたか、ほかの画面で消されました）"
 msgstr "That order no longer exists (it was executed, or was deleted on another screen)"
+
+#: server/templates/web/help.html:1661
+msgid "その品を作る所が島になく、ふつうの大きさの施設では半分も売れないときは、島の買いたい量に合わせた小さな施設を建てます。大きさは、ふつうの大きさ（全力の1つ分）の%(unit)s%%きざみで、使う人・原料・資材も産出もその分だけです。"
+msgstr "When no one on the island makes the good and a normal-sized facility would sell less than half of its output, a small facility sized to what the island wants to buy is built instead. Its size goes in steps of %(unit)s%% of the normal (full) size, and its workers, inputs, building materials, and output are all scaled to that size."
 
 #: server/web/slowdown.py:73
 msgid "その品を使う工場や町が増えるか、今の値段で利益が出るようになれば作り始めます。"
@@ -7012,6 +7020,30 @@ msgstr "An order only totalitarianism can issue, and it does not use Administrat
 #: server/templates/web/help.html:3127
 msgid "全体主義は労働を動員し、出国を禁止まで制限でき、強制的に移すこともできますが、幸福度に上限があり政情が速く動きます。"
 msgstr "Totalitarianism can mobilize labor, restrict emigration up to prohibition, and forcibly relocate people, but happiness has a cap and the political situation moves quickly."
+
+#: server/web/display.py:297
+msgid "全力の {share}% の大きさ"
+msgstr "{share}% of full size"
+
+#: server/web/display.py:321
+msgid "全力の {share}% の大きさ（小さく建てた施設）"
+msgstr "{share}% of full size (built small)"
+
+#: server/web/display.py:317
+msgid "全力の {share}% の大きさ（島の買いたい量に合わせた小さな施設で、売れ行きを見て大きくなります）"
+msgstr "{share}% of full size (a small facility built to match what the island wants to buy; it grows if it sells well)"
+
+#: server/web/display.py:311
+msgid "全力の {share}% の大きさ（建て増しの工事 {count} 件）"
+msgstr "{share}% of full size ({count} expansion works)"
+
+#: server/web/display.py:296
+msgid "全力の {share}% 分"
+msgstr "+{share}% of full size"
+
+#: server/web/display.py:309
+msgid "全力の {share}% 分（小さく建てた施設の建て増しの工事）"
+msgstr "+{share}% of full size (expanding a facility that was built small)"
 
 #: server/templates/web/plan.html:99
 msgid "全力の人数"
@@ -11679,6 +11711,10 @@ msgstr "Range is up to 8 districts between islands on the world map."
 #: server/templates/web/military_text.html:60
 msgid "射程は世界マップの距離で 8 区画までです。範囲の外や撃てない理由は命令の結果に出ます。住宅を撃つと信用の傷になります。"
 msgstr "Range is up to 8 districts by world map distance. Reasons outside range or unable to fire appear in the order result. Firing on housing is a stain on credit."
+
+#: server/templates/web/help.html:1190
+msgid "小さく建てた施設は、売り逃しが続くとその分だけ大きくなり、ふつうの大きさまで育ちます。今の大きさは、マスの欄・施設のページ・施設の一覧に「全力の 25%% の大きさ」のように出ます。国有化しても、命令で建て増すことはできません。"
+msgstr "A facility that was built small grows by the amount of sales it keeps missing, up to the normal size. Its current size appears as \"25%% of full size\", for example, in the tile panel, on the facility page, and in the facility list. Even after nationalization, it cannot be expanded by order."
 
 #: server/templates/web/island.html:107
 msgid "小さな地図"
@@ -20729,9 +20765,9 @@ msgstr "Regulation %(r)s or more"
 msgid "規模"
 msgstr "Scale"
 
-#: server/templates/web/facilities.html:23
-msgid "規模 %(size)s"
-msgstr "Scale %(size)s"
+#: server/web/display.py:294
+msgid "規模 {size}"
+msgstr "Scale {size}"
 
 #: server/templates/web/trade_fleet.html:62
 msgid "規模の合計 %(s)s"
@@ -25012,10 +25048,6 @@ msgstr "(Market buy orders {demand}, sell orders {supply})"
 #: server/templates/web/fx.html:13
 msgid "（年の GDP の %(q)s%%）"
 msgstr "(%(q)s%% of yearly GDP)"
-
-#: server/web/facility_page.py:72
-msgid "（建て増しの工事 {count} 件）"
-msgstr "({count} expansion works)"
 
 #: server/templates/web/facilities.html:23
 msgid "（建て増し）"

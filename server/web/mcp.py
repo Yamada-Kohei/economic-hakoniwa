@@ -957,7 +957,9 @@ def _map(request, args):
         kind = game.defs.name("facilities", row.kind, display.defs_lang(game.defs))
         product = display.product_of(game.defs, f.kind, f.recipe)  # 作る物（W-262）
         kind = gettext("{kind}・{product}").format(kind=kind, product=product) if product else kind
-        lines.append(f"{where} #{row.number} {name}（{kind}）{rate} {state_text}".rstrip())
+        scale = display.size_label(f)  # 建て増した施設の規模・小さく建てた施設の大きさ（UI-125）
+        scale = f" {scale}" if scale else ""
+        lines.append(f"{where} #{row.number} {name}（{kind}）{scale}{rate} {state_text}".rstrip())
     if data.get("capital"):
         cx, cy = data["capital"]
         grid[cy][cx] = "@"

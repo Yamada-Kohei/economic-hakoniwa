@@ -292,9 +292,11 @@ def facility_state(
             starting += 1
             continue
         if not row.built:
+            size = display.size_label(f)  # 小さく建てる工事の大きさ（UI-125）
             works.append(
                 {
                     "kind_name": display.facility_label(f),
+                    **({"size_label": size} if size else {}),
                     "x": x,
                     "y": y,
                     "progress": round(row.progress / fac.FULL, 1),
