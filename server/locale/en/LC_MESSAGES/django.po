@@ -15020,6 +15020,11 @@ msgstr "Wages the government or a facility could not pay remain in liabilities a
 msgid "政府預金"
 msgstr "Government Deposits"
 
+#: server/web/reports.py:1528
+#: server/web/trade.py:174
+msgid "政府（国庫直轄の商社の分）"
+msgstr "Government (Trading Companies Directly under the Treasury)"
+
 #: server/templates/web/politics.html:15
 #: server/templates/web/politics.html:22
 msgid "政情"
