@@ -42,6 +42,7 @@ from server.letters import services as letters
 from server.orders.models import Order
 from server.turns.models import TurnLog
 from server.web import (
+    carriage,
     country,
     diplomacy,
     display,
@@ -1613,7 +1614,20 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         }
         data["warehouse_standing"] = display.warehouse_standing(island)
         data["happiness"] = happiness_brief(island, stats_turn, latest)
+        if carriage.on():
+            data["contract_cargo"] = contract_cargo(island, currency)
     return data
+
+
+def contract_cargo(island: m.Island, currency: str) -> dict[str, Any] | None:
+    """前のターンの契約と物の援助の荷（SH-09。持ち主だけ）: 自国が手配した荷をどの国の船が何割運んだ
+    かと、届ききらなかった契約、ほかの国の荷のために足りない船（SH-24）。中身は carriage.brief。"""
+    world = island.world
+    rows = trade_world_state(world)["contracts"]
+    if not any(carriage.concerns(c, island.id, world.turn) for c in rows):
+        return None
+    here = island_from_row(island)
+    return carriage.brief(here, rows, directory(world), world.turn, currency)
 
 
 def happiness_brief(
@@ -1764,4 +1778,6 @@ def changes(
             "unread_announcements": _board_announce(island),
         }
         data["warehouse_standing"] = display.warehouse_standing(island)
+        if carriage.on():
+            data["contract_cargo"] = contract_cargo(island, currency)
     return data

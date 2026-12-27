@@ -10,6 +10,7 @@ from tests.core.test_military_naval import cell, ctx_of, put_fleet
 from tests.core.test_tenders import _awarded
 from tests.core.test_tenders import base as base
 from tests.core.test_tenders import game as game
+from tests.core.test_trade_charter import _contracts
 
 
 def test_a_real_third_party_blockade_takes_precedence_over_a_bilateral_blockade(game, base):
@@ -27,13 +28,13 @@ def test_a_real_third_party_blockade_takes_precedence_over_a_bilateral_blockade(
         world, game, third.id, "corvette", ships, *cell(world, buyer.id), duty=naval.BLOCKADE
     )
     ctx = ctx_of(game, world)
-    _Round(world, ctx)._contracts()
+    _contracts(_Round(world, ctx))
     assert contract["short"] == contract["qty"]
     assert not tenders.claims(world)
 
     # 第三国が封鎖をやめると、契約当事者どうしの戦争を始めた買い手のわけになる。
     fleet.pop("duty")
-    _Round(world, ctx)._contracts()
+    _contracts(_Round(world, ctx))
     (claim,) = tenders.claims(world)
     assert claim["payer"] == buyer.id
     assert claim["why"] == "blockade"
