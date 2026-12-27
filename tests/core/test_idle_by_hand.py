@@ -1,5 +1,5 @@
 """止まっている施設は、安く作れるほうで動き始めるとみる（FM-95、台帳 W-423。切り替え
-firms.idle_by_hand、2026-12-28 から既定で入）。
+firms.idle_by_hand、既定は切）。
 
 操業目標が 0 の施設は燃料も肥料も使わないので、手元の割合は「足りている」になる。切のときは、島で
 買えない燃料や肥料の費用が値札の下限と採算に入り、燃料の切れた島で、在庫が売れずに止まったままに
@@ -117,8 +117,8 @@ def grain_market(game, world, island, f, bid) -> int:
     return next(m.volume for m in island.markets if m.good == "grain")
 
 
-def test_switch_is_on_by_default(game):
-    assert game.config.get("firms.idle_by_hand") is True
+def test_switch_is_off_by_default(game):
+    assert game.config.get("firms.idle_by_hand") is False
 
 
 @pytest.mark.parametrize(

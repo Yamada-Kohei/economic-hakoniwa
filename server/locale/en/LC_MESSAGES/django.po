@@ -11363,10 +11363,6 @@ msgstr "Sell Limit Price"
 msgid "売る量"
 msgstr "Amount to Sell"
 
-#: server/templates/web/help.html:1217
-msgid "売れずに止まっている農場などは、燃料や肥料がとても高い島では、手作業や肥料なしで作る費用をもとに希望価格を決めます。在庫が売れれば、手作業で動き始めます。"
-msgstr "On an island where fuel or fertilizer is very expensive, farms and similar sites that stopped because nothing sold set their asking price from the cost of working by hand or without fertilizer. Once their stock sells, they start again by hand."
-
 #: server/templates/web/help.html:1873
 msgid "売れた分だけ新しい株を出して、その分のお金が集まります。売れたのが売り出した株の %(m)s%% に届かなければ取りやめです。売れ残りや取りやめの後、%(n)s か月は出し直しません。"
 msgstr "New shares are issued only for the part that sells, and that much money is raised. If less than %(m)s%% of the offered shares sell, the offering is cancelled. After unsold shares or a cancellation, it is not repeated for %(n)s months."
