@@ -610,6 +610,8 @@ OFFER = (
     {"partner": 3, "side": "sell", "good": GOOD, "quantity": 1, "price": 100, "turns": 3},
 )
 CANCEL = ("cancel_tender", {"tender": 1})
+ACCEPT_CHANGE = ("accept_contract_change", {"change": 1})
+REFUSE_CHANGE = ("refuse_contract_change", {"change": 1})
 
 
 @pytest.mark.parametrize(
@@ -620,8 +622,11 @@ CANCEL = ("cancel_tender", {"tender": 1})
         (STOP, operations, "_handle"),
         (OFFER, contracts, "propose"),
         (CANCEL, tender_stage.TenderRound, "_request"),
+        # ほかの契約の命令より先に全島の分を見る 2 つ（FX-70・FX-119）
+        (ACCEPT_CHANGE, contracts, "find_change"),
+        (REFUSE_CHANGE, contracts, "find_change"),
     ],
-    ids=["execute_orders", "diplomacy", "operations", "trade", "tender"],
+    ids=["execute_orders", "diplomacy", "operations", "trade", "tender", "accept", "refuse"],
 )
 def test_only_the_order_that_stumbled_fails(game, linked, monkeypatch, order, target, name):
     """命令を 1 つずつ扱う所は、どの命令を扱っているかの印を置く。落ちたら、その命令だけを失敗にして
@@ -666,8 +671,15 @@ class Torn(dict):
 
 @pytest.mark.parametrize(
     "stage,order",
-    [(diplomacy, TREATY), (diplomacy, SIGN), (operations, STOP), (trade, OFFER), (trade, CANCEL)],
-    ids=["diplomacy", "signing", "operations", "trade", "tender"],
+    [
+        (diplomacy, TREATY),
+        (diplomacy, SIGN),
+        (operations, STOP),
+        (trade, OFFER),
+        (trade, CANCEL),
+        (trade, REFUSE_CHANGE),
+    ],
+    ids=["diplomacy", "signing", "operations", "trade", "tender", "refuse"],
 )
 def test_the_order_in_hand_is_marked_before_it_is_read(game, linked, monkeypatch, stage, order):
     """中身を読んだだけで落ちる命令でも、その命令だけを失敗にする。印が後だと、前に扱った国の命令の

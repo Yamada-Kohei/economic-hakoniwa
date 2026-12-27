@@ -849,8 +849,9 @@ class _Round:
         変わらない（FX-01）: 断ったのは前に届いていた申し込みで、出し直した物は新しく残る。"""
         for i, requests in taken.items():
             island = self.world.islands[i]
-            refusals = [(req, n) for req, n in requests if req["kind"] == REFUSE_CHANGE]
-            for req, order_id in self.ctx.each_request(i, refusals):
+            for req, order_id in self.ctx.each_request(i, requests):
+                if req["kind"] != REFUSE_CHANGE:
+                    continue
                 ch = contracts.find_change(self.world, req["change"])
                 noted = contracts.find(self.world, ch["contract"]) if ch is not None else None
                 if i not in self.islands:
@@ -873,10 +874,10 @@ class _Round:
         効かせない申し込みの番号の組を返す。"""
         accepts = []
         for i, requests in taken.items():
-            for req, _ in requests:
-                if req.get("kind") != "accept_contract_change":
+            for req, _ in self.ctx.each_request(i, requests):
+                if req["kind"] != "accept_contract_change":
                     continue
-                ch = contracts.find_change(self.world, req.get("change", -1))
+                ch = contracts.find_change(self.world, req["change"])
                 if ch is not None:
                     accepts.append((ch["contract"], i, ch["proposer"], ch["id"]))
         voided: set[int] = set()
