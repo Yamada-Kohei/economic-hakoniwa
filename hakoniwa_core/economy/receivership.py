@@ -303,13 +303,13 @@ def fund(island: IslandState, ctx: Any, f: Facility) -> int:
 
 
 def limits_on(config: GameConfig) -> bool:
-    """管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78）が入か（既定は切）。"""
+    """管財人の運転資金の歯止めと管財人の期限（BK-56・FM-78）が入か（2026-12-27 から既定は入）。"""
     return bool(config.get("firms.receiver_limits.enabled"))
 
 
 def budget_on(config: GameConfig) -> bool:
-    """管財人の資金計画と賃金を払えない管財の清算（BK-57・FM-79・FM-80）が入か（既定は切。歯止めが
-    入のときだけ効く）。"""
+    """管財人の資金計画と賃金を払えない管財の清算（BK-57・FM-79・FM-80）が入か（歯止めが入のとき
+    だけ効く。2026-12-27 から既定は入）。"""
     return limits_on(config) and bool(config.get("firms.receiver_limits.budget"))
 
 

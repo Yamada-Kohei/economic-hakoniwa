@@ -72,17 +72,15 @@ def _stat(island, key):
     return island.stats.get(key, 0)
 
 
-def test_budget_is_off_by_default_and_needs_the_limits(game, monkeypatch):  # noqa: F811
-    """既定は切（入にするのは測りの後。CONTRIBUTING の GT-44）。歯止め（BK-56）が切なら、budget だけ
-    入でも効かない。"""
+def test_budget_is_on_by_default_and_needs_the_limits(game, monkeypatch):  # noqa: F811
+    """既定は入（2026-12-27。測り switches-on4-1227）。歯止め（BK-56）が切なら、budget だけ入でも
+    効かない。"""
     config = game.config
-    assert config.get("firms.receiver_limits.budget") is False
+    assert config.get("firms.receiver_limits.budget") is True
     assert config.get("firms.receiver_limits.unpaid_turns") == 3
-    assert receivership.budget_on(config) is False
-    monkeypatch.setitem(config.raw["firms"]["receiver_limits"], "budget", True)
-    assert receivership.budget_on(config) is False
-    monkeypatch.setitem(config.raw["firms"]["receiver_limits"], "enabled", True)
     assert receivership.budget_on(config) is True
+    monkeypatch.setitem(config.raw["firms"]["receiver_limits"], "enabled", False)
+    assert receivership.budget_on(config) is False
 
 
 def test_plan_puts_unpaid_wages_and_taxes_before_next_payments(game, warmed, monkeypatch, budget):  # noqa: F811

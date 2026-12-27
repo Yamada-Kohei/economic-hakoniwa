@@ -91,9 +91,9 @@ def _flow(island, bank, item):
     return books.facility_items(island).get(banks.bank_number(bank), {}).get(item, 0)
 
 
-def test_switch_is_off_by_default(game):  # noqa: F811
-    """既定は切（入にするのは測りの後。CONTRIBUTING の GT-44）。"""
-    assert receivership.limits_on(game.config) is False
+def test_switch_is_on_by_default(game):  # noqa: F811
+    """既定は入（2026-12-27。測り switches-on4-1227）。"""
+    assert receivership.limits_on(game.config) is True
     assert game.config.get("firms.receiver_limits.loan_turns") == 24
 
 

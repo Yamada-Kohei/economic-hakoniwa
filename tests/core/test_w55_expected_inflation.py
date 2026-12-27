@@ -78,9 +78,11 @@ def _setup_island(
     return island
 
 
-def test_default_off_leaves_state_stats_and_digest_unchanged(game: Game, off_game: Game) -> None:
-    """既定の切では状態・統計・API 戻り値が変わらず、設定欠落時も False 扱いになる。"""
-    assert expectations.enabled(game.config) is False
+def test_off_leaves_state_stats_and_digest_unchanged(game: Game, off_game: Game) -> None:
+    """既定は入（2026-12-27。記録だけ）。切では状態・統計・API 戻り値が変わらない。設定が無いときも
+    切と同じ。"""
+    assert expectations.enabled(game.config) is True
+    assert expectations.enabled(off_game.config) is False
     missing = GameConfig(
         base_dir=game.config.base_dir,
         packs_dirs=game.config.packs_dirs,
