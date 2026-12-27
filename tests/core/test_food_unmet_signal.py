@@ -265,13 +265,13 @@ def test_a_leftover_from_the_shares_does_not_block_the_price_rise(
         assert after == before
 
 
-def _hand_market(game, sellers, extra, spare, *, limit_below_price=False):
+def hand_board(game, sellers, extra, spare, *, limit_below_price=False):
     """手で組んだ板（約定価格は今の値段 = 費用の下限の 2 倍）で希望価格を見直す。sellers は売り手
     ごとの (希望価格 ÷ 費用の下限, 売りの量, 売れた量)。希望価格 ÷ 費用の下限が None の売り手は、
     約定価格と、止まった家計の指値（値幅の上端）から運賃を引いた値段の真ん中に置く（約定価格より
     高く、値上げの上限より低い）。取り分で止まった家計の買えなかった量 extra と、ほかの層の使い残し
-    spare を置く。止まった家計の指値は値幅の上端（limit_below_price なら約定価格の 1 つ下）。売り手
-    ごとに (見直しの前, 後) の希望価格を返す。"""
+    spare を置く。止まった家計の指値は値幅の上端（limit_below_price なら約定価格の 1 つ下）。
+    売り手の施設と、見直しの前の希望価格を、売り手の並びで返す。"""
     island = make_island(game)
     island.regime["economy"] = "market"
     home(game, island, 5, 6, 6000)
@@ -326,6 +326,12 @@ def _hand_market(game, sellers, extra, spare, *, limit_below_price=False):
         island.scratch[FOOD_UNPLACED_SPARE] = {GOOD: spare}
     before = [f.economy["ask"][GOOD] for f in factories]
     Market()._update_prices(island, ctx, {GOOD: book}, {GOOD: result})
+    return factories, before
+
+
+def _hand_market(game, sellers, extra, spare, *, limit_below_price=False):
+    """hand_board の売り手ごとの (見直しの前, 後) の希望価格。"""
+    factories, before = hand_board(game, sellers, extra, spare, limit_below_price=limit_below_price)
     return list(zip(before, [f.economy["ask"][GOOD] for f in factories], strict=True))
 
 

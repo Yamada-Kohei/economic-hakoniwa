@@ -35,9 +35,10 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics, stops
 from hakoniwa_core.economy import is_self_supporting, is_stopped
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns
+from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns, sales_seen
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
 from hakoniwa_core.trade import contract_goods
+from hakoniwa_core.units import from_milli
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
 from server.web import display
@@ -225,7 +226,9 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
     defs, config = game.defs, game.config
     state, cur = facts.state, facts.currency
     name = defs.name("goods", good, display.defs_lang(defs))
-    offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
+    offered, sold, priced_out = sales_seen(f, good)
+    # 取り分で止まった家計が買えた分だけの売れ残り（計算の側は売り切れとみる。MK-60）
+    wanted = sold - f.economy.get("sales", {}).get(good, [0, 0, 0])[1]
     late_offered = f.economy.get("late_sales", {}).get(good, [0, 0])[0]
     record = facts.records.get(good)
     unmet = display.unmet(record)
@@ -360,10 +363,23 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
         # 島 2 の建材工場。T224 に売り切れ、操業目標を 26% から 46% へ上げていた）
         target = round(f.economy.get(TARGET, fac.FULL) * 100 / fac.FULL)
         rate = round(f.operating_rate * 100 / fac.FULL)
-        text = gettext(
-            "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が"
-            "残っています。"
-        ).format(name=name, offered=_qty(good, offered), unmet=_qty(good, unmet))
+        if wanted > 0:
+            text = gettext(
+                "売りに出した{name} {offered}のうち {rest}が残りましたが、取り分で止まった家計が"
+                "もっと買いたかったので、売り切れと同じに見ます。市場には買えなかった買い手"
+                "（{unmet}）が残っています。"
+            )
+        else:
+            text = gettext(
+                "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が"
+                "残っています。"
+            )
+        text = text.format(
+            name=name,
+            offered=_qty(good, offered),
+            rest=_qty(good, wanted),
+            unmet=_qty(good, unmet),
+        )
         if target > rate:
             step = round(config.get("market.max_target_change") * 100)
             text += gettext(
@@ -414,8 +430,11 @@ def _impossible(good: str) -> set[str]:
 
 
 def _qty(good: str, milli: float) -> str:
-    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
-    amount = display.quantity_text(display.amount(round(milli), good))
+    """財 good の 1000 分の 1 単位の量を、単位を付けた文に。先に小数第 1 位へ丸めない（1 単位だけの
+    売れ残り、魚なら 0.025 トンが、「0 トン」になるため）。"""
+    defs = get_game().defs
+    unit = defs.unit_name(good, display.defs_lang(defs))
+    amount = display.quantity_text(defs.shown_amount(good, from_milli(round(milli))))
     return f"{amount} {unit}" if unit else amount
 
 
