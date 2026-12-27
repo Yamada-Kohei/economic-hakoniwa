@@ -346,7 +346,10 @@
     <dd>
       <ul>
         <li>{% translate "見込みが全力の3割に届かないマスには建てられません。見込みは、その年の雨のぶれを入れずに計算します。" %}</li>
-        <li>{% translate "地図の山のマスで「水力発電所の見込み」、建った発電所で「今月の水の量」を見てください。建った発電所では、場所の水だけの割合（年の平均）と、今年の雨が平年の何割か、ダムの湖の水も出ます。" %}</li>
+        <li>{% translate "建てる前は、地図の山のマスで「水力発電所の見込み」（年の平均の出力）を見てください。" %}</li>
+        <li>{% translate "建った発電所では、地図のマスの欄と施設のページに、今月の水の量と、ダムの湖の水と、この先1年で水がいちばん少なくなる月が出ます。施設の一覧には、今月の水が稼働率の下に出ます。" %}</li>
+        <li>{% translate "今月の水の量は、稼働率とは別に出力に掛かります。稼働率が100%でも、水が60%の月の出力は全力の6割ほどです。" %}</li>
+        <li>{% translate "電力が足りない月に、水力発電所の水が平年の平均より少なければ、島のホームの注意にそのことも出ます。" %}</li>
       </ul>
     </dd>
   </dl>
@@ -1203,7 +1206,7 @@
       {% include "web/help_figure.html" with src="img/help/farm-grades.svg" width=480 height=388 title=fig_title text=fig_text %}
       <ul>
         {% for g in grades %}
-        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount|exact }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
+        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount|exact }} {{ m.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
         {% endfor %}
       </ul>
       <ul>
@@ -1226,8 +1229,6 @@
         <li>{% translate "この命令は、自分の島のマスの欄で施設を選ぶと出る「建て増し」か「（段階）への工事」の欄から出せます。今は通らないとき（民営・工事中・規模の上限）は、欄に理由が出ます。" %}</li>
       </ul>
     </dd>
-    <dt>{% translate "畑の色（作柄）" %}</dt>
-    <dd>{% translate "地図の畑の色は、その農場の作柄（実際の収穫量にかかる倍率。肥沃度と気候で決まります）で変わります。倍率が高い畑は深い緑（豊作）、低い畑は枯れ色（不作・凶作）になります。地図の凡例にも「豊作の畑」「不作・凶作の畑」が出ます。色は見た目だけで、収穫そのものは変わりません。" %}</dd>
     <dt>{% translate "品不足の知らせ" %}</dt>
     <dd>
       <ul>
@@ -2009,6 +2010,7 @@
         <li>{% translate "圏の値段は初め、加盟国の島の値段を決済通貨に直した平均です。売り買いのどちらもない財は、その平均に戻ります。" %}</li>
         <li>{% translate "約定は近い国の組から割り当てます。" %}</li>
         <li>{% translate "2か国以上が入ると商社が売り買いを始めます。" %}</li>
+        <li>{% translate "入っていない圏の値段と注文も、貿易の「貿易圏」の画面で見られます。資源を1つ選んで、全部の圏の値段を並べて比べることもできます。" %}</li>
       </ul>
     </dd>
     <dt>{% translate "代表だけができる設定" %}</dt>
@@ -4041,14 +4043,6 @@
         <li>{% translate "島の一覧の表には、国旗と賞が付きます。" %}</li>
       </ul>
     </dd>
-    <dt>{% translate "国のカード" %}</dt>
-    <dd><p>{% blocktranslate %}「国のカード」の画面では、国旗・国名・首都・元首・人口・GDP・節目と地図を1枚の絵にして、PNGで保存できます。地図の見た目は「通常」と「季節の色（絵はがき）」から選べます。地図の画面の「書き出し」でも、地図だけの一枚絵を同じように保存できます。{% endblocktranslate %}</p></dd>
-    <dt>{% translate "ターンの新聞" %}</dt>
-    <dd><p>{% blocktranslate %}「ターンの新聞」の画面では、そのターンに起きた見出しの出来事を、新聞の一面の形で読めます。先頭は節目の出来事で、地図の切り抜きは、いちばん新しいターンの新聞だけに付きます。前のターン・次のターンの新聞へも移れます。{% endblocktranslate %}</p></dd>
-    <dt>{% translate "テーマカラー" %}</dt>
-    <dd><p>{% blocktranslate %}テーマカラーは、国のページで8色（と「選ばない」）から選べます。国のページの縁と国旗の枠、島の見出しの帯、国のカードの差し色に使われます。テーマカラーを変えたことと、元首・首都の改名は、国の年表に残ります。{% endblocktranslate %}</p></dd>
-    <dt>{% translate "港の壁画" %}</dt>
-    <dd><p>{% blocktranslate %}島のホームの「港の壁画」では、直近1年の貿易額がいちばん大きい相手国の島の輪郭を、相手のテーマカラーで壁画として飾れます。壁画は「飾る」を押した時点の写しで、銘板に相手の国名・貿易額・集計の日付が出ます。{% endblocktranslate %}</p></dd>
     <dt>{% translate "賞" %}</dt>
     <dd>
       <ul>
@@ -4072,7 +4066,7 @@
   <div class="table-scroll">
   <table class="info">
     <tr><th>{% translate "モノリス" %}</th><td>{% translate "いつでも" %}</td></tr>
-    <tr><th>{% translate "自作の記念碑" %}</th><td>{% translate "いつでも。絵（PNG）を国のページで上げられます（管理者が不適切と判断すると仮の絵に戻ります）" %}</td></tr>
+    <tr><th>{% translate "自作の記念碑" %}</th><td>{% translate "いつでも。絵（PNG）を国のページで上げられます（管理者が不適切と判断すると仮の絵に戻ります）。上げた絵は国のページとマスの欄に出て、島の地図ではどの自作の碑も同じ石碑の絵です" %}</td></tr>
     <tr><th>{% translate "建国記念碑" %}</th><td>{% blocktranslate with years=awards.founding_years turns=awards.founding_turns %}建国から {{ years }} 年（{{ turns }} ターン）以上{% endblocktranslate %}</td></tr>
     <tr><th>{% translate "平和記念碑" %}</th><td>{% blocktranslate with years=awards.peace_years turns=awards.peace_turns %}災害・暴動・反乱・戦争が {{ years }} 年（{{ turns }} ターン）続けてなかった国{% endblocktranslate %}</td></tr>
     <tr><th>{% translate "戦いの碑" %}</th><td>{% translate "戦争に加わったことのある国" %}</td></tr>
@@ -4088,14 +4082,15 @@
 
 <section class="panel" id="map-history">
   <h2>{% translate "地図の記録" %}</h2>
-  <p>{% translate "自分の島の地図には、過去の姿と、大きな出来事の跡が残ります。ここに出てくる切り替えは、自分の島の地図の画面だけにあります。" %}</p>
+  <p>{% translate "自分の島の地図では、前のターンの更新で変わったマスに印を付けられます。この切り替えは、自分の島の地図の画面だけにあります。" %}</p>
   <dl class="rules">
-    <dt>{% translate "地図の変遷と変化レンズ" %}</dt>
-    <dd>{% translate "節目のターン（建国記念日・人口やGDPの節目）に、そのときの地形と施設の見た目が写しとして残ります（最大16枚、いちばん古い1枚は落としません）。地図の画面の「地図の変遷」で写しを選ぶと、同じ位置・大きさのまま昔の地図を見られます。「変化レンズ」を入れると、選んだ写しと今の違いが今の地図に重なります（▲は新しくできた物、▼は無くなった・衰えた物、◇は姿が変わった物）。" %}</dd>
-    <dt>{% translate "記憶の刻印" %}</dt>
-    <dd>{% translate "位置のある大きな出来事（災害・ミサイル・反乱・暴動・占領）は、そのマスに刻印として残ります（最大120件）。切り替え「記憶の刻印」を入れると、小さな石の印で出ます（災害の跡と、戦いや騒ぎの跡で色が違います）。自作の記念碑の絵も、島の地図に出ます。" %}</dd>
-    <dt>{% translate "衰退の印" %}</dt>
-    <dd>{% translate "「変わったマス」の表示を出すと、前のターンから住宅の段階が下がったマスには▼の印（紫の枠）が付き、そのマスの家は暗くくすんで描かれます。段階が下がった家を見つけるときの目印です。" %}</dd>
+    <dt>{% translate "変わったマス" %}</dt>
+    <dd>
+      <ul>
+        <li>{% translate "地図の上の「変わったマス」にチェックを入れると、変わったマスに色の枠と記号が付きます（最初は出ていません）。" %}</li>
+        <li>{% translate "＋は施設が建ったマス、×は施設が無くなったマス、◆は住宅や施設の段階・規模や地形が変わったマス、▼は住宅の段階が下がったマスです。▼は、衰えている町を見つける目印になります。" %}</li>
+      </ul>
+    </dd>
   </dl>
 </section>
 
@@ -4103,7 +4098,7 @@
   <h2>{% translate "町の段階" %}</h2>
   {% translate "町の6つの段階" as fig_title %}{% translate "町は村・町・都市・大都市・高層都市・超高層都市の順に育ちます。都市から上は上下水道の整備度が要り、上の段階ほど高く要ります（数字は下の表）。高層都市と超高層都市へは、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。空いた平地があるうちは、高く建てずに近くへ村が広がります。ただし、国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても高層都市・超高層都市まで建てられます。" as fig_text %}
   {% include "web/help_figure.html" with src="img/help/town-stages.svg" width=480 height=392 title=fig_title text=fig_text %}
-  <p>{% translate "地図の住宅の絵は、段階に合わせて色が重なります。村は木造の茶、町はレンガの赤茶、都市はコンクリートの灰、大都市は青灰、高層都市は明るい鋼の色、超高層都市は淡い青です。地図を見ただけで、その土地の時代の進み方が分かります。" %}</p>
+  <p>{% translate "地図の住宅の絵は、段階ごとに違います。地図を見ただけで、町がどこまで育ったかが分かります。" %}</p>
   <div class="table-scroll">
   <table class="info">
     <caption>{% translate "上下水道の整備度は、その段階へ育つのに要る、町のマスの整備度です。そのほかに、住む人が望む広さの床が上限に近いこと、働き手が足りていること、資材がそろっていることが必要です。居住上限は、その段階まで床を足せる最大の人数（最低の広さで詰めた数）です。高層都市と超高層都市は、通勤圏に町を新しく置ける空いた平地がないときだけ、自然に育ちます。国の命令「住宅の建設（国の床）」で建てる場合は、空いた平地があっても育ちます（上下水道の整備度は要ります）。" %}</caption>
@@ -4112,7 +4107,7 @@
       {% for s in settlements %}
         <tr><td>{{ s.name }}</td><td>{{ s.capacity }} {% translate "人" %}</td>
           <td>{% if s.water != "0" %}{{ s.water }}%{% else %}{% translate "要らない" %}{% endif %}{% if s.land_short %}<br><small>{% translate "土地が足りないときだけ" %}</small>{% endif %}</td>
-          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
+          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -4254,18 +4249,14 @@
 
 <section class="panel" id="map-display">
   <h2>{% translate "地図の見え方" %}</h2>
-  <p>{% translate "島の地図の画面では、色や印の表示を切り替えられます。切り替えはブラウザに覚えられ、次に開いたときも同じ表示になります。色や印は見た目だけのもので、地形・施設・計算は変わりません。" %}</p>
+  <p>{% translate "島の地図の画面では、色や印の表示を切り替えられます。チェックの入り切りはブラウザに覚えられ、次に開いたときも同じ表示になります。色や印は見た目だけのもので、地形・施設・計算は変わりません。" %}</p>
   <dl class="rules">
-    <dt>{% translate "季節の色調" %}</dt>
-    <dd>{% translate "地形の色が、月と島の気候帯に合わせて季節で変わります（最初から出ています）。雪の季節は陸が白くなり、寒冷の島では海も凍った色になります。" %}</dd>
-    <dt>{% translate "暮らしの気配" %}</dt>
-    <dd>{% translate "住宅のマスに人影の点が出ます。点の数は、その住宅に住む人の満ち具合で増え（最大3つ）、段の高い住宅には洗濯物も出ます。" %}</dd>
-    <dt>{% translate "繁栄" %}</dt>
-    <dd>{% translate "幸福度の高い住宅地が暖かい色になります。幸福度が70以上で暖色に、85以上では花の印も付きます。" %}</dd>
-    <dt>{% translate "お金の出来事" %}</dt>
-    <dd>{% translate "直近6ターンのお金の大きな出来事を地図に出します。銀行の救済は人の列、国債の下支えは首都の上の暗い雲、通貨の固定が崩れたときは人の集まりで出ます。" %}</dd>
-    <dt>{% translate "戦闘の跡" %}</dt>
-    <dd>{% translate "直近3ターンの戦闘・ミサイルの着弾・占領・破壊の跡を、焦げた地面と星の印で出します。新しい跡ほど濃く出ます。" %}</dd>
+    <dt>{% translate "重ねて表示" %}</dt>
+    <dd>{% translate "人口・幸福度・電力充足率・汚染度・工業団地とオフィス街・インフラの整備度・運賃・工事中を、地図に重ねて見られます。量のある物は「棒で表示」のチェックで、マスの上の棒と、マスの塗り分けを切り替えられます。" %}</dd>
+    <dt>{% translate "止まった印" %}</dt>
+    <dd>{% translate "止まった施設の右上に、止まった理由の印（電力・原料・人手・お金・技術者・設備・売れ行き・災害・戦争や暴動・その他）が出ます。「止まった印」のチェックで、出したり消したりできます（最初は出ています）。" %}</dd>
+    <dt>{% translate "煙と軽量モード" %}</dt>
+    <dd>{% translate "動いている工場と火力発電所からは煙が出て、止まると出ません。「軽量モード」は地図の動きを止めて、スマートフォンの電池の減りを抑えます（画面の幅が狭いときは、最初から入っています）。" %}</dd>
     <dt>{% translate "首都の旗" %}</dt>
     <dd>{% translate "首都の建物の上に、その国の国旗が出ます。島の地図の画面の「首都の旗」のチェックで、出したり消したりできます（最初は出ています）。" %}</dd>
     <dt>{% translate "海の船" %}</dt>
@@ -4300,7 +4291,7 @@
       {% for f in facilities %}
         <tr>
           <td>{{ f.name }}</td><td>{{ f.terrain }}{% if f.notes %}<br><small>{{ f.notes }}</small>{% endif %}</td><td>{{ f.workers }}</td>
-          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>（{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}）</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>（{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}）</small>{% endif %}</div>{% endfor %}</td>
+          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>{% translate "（" %}{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}{% translate "）" %}</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>{% translate "（" %}{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}{% translate "）" %}</small>{% endif %}</div>{% endfor %}</td>
         </tr>
       {% endfor %}
     </tbody>

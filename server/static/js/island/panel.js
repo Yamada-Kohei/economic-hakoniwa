@@ -237,16 +237,9 @@ export class TilePanel {
     } else if (f.workers_needed != null && !f.monument) {
       rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
       rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
-      // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
-      if (water && water.lake == null) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
-      // ダムの湖（W-154）: 月ごとの川の流れをためて使う。乾季や冬に湖が空になると、流れ込む分だけで動く。
-      // 出る分は今月の水、場所は年の平均なので、2 つを掛けた数にはならない
-      if (water && water.lake != null) {
-        rows.push([gettext("今月の水の量（全力に対して）"),
-          interpolate(gettext("%(percent)s%（場所は年の平均で %(site)s%、今年の雨は平年の %(year)s%）"), water, true)]);
-        rows.push([gettext("ダムの湖の水"),
-          interpolate(gettext("全力の水の %(lake)s か月分（ためられるのは %(storage)s か月分）"), water, true)]);
-      }
+      // 水力発電所（W-148・W-154・UI-127）: 今月の水・ダムの湖・この先 1 年の見込み。行の文は施設の
+      // ページと同じ（server/web/hydro.py）。出る分は今月の水、場所は年の平均で、掛けた数にはならない
+      for (const r of water?.rows || []) rows.push([r.label, r.text]);
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {

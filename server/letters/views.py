@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from server.accounts import keys as account_keys
 from server.letters import push, services
@@ -19,10 +19,12 @@ from server.world.models import Island
 
 
 class LetterForm(forms.Form):
-    to = forms.TypedChoiceField(label="宛先国", coerce=int)
-    subject = forms.CharField(label="件名", max_length=services.SUBJECT_MAX)
+    to = forms.TypedChoiceField(label=gettext_lazy("宛先国"), coerce=int)
+    subject = forms.CharField(label=gettext_lazy("件名"), max_length=services.SUBJECT_MAX)
     body = forms.CharField(
-        label="本文", max_length=services.BODY_MAX, widget=forms.Textarea(attrs={"rows": 10})
+        label=gettext_lazy("本文"),
+        max_length=services.BODY_MAX,
+        widget=forms.Textarea(attrs={"rows": 10}),
     )
 
     def __init__(self, *args, sender: Island, **kwargs):
@@ -34,8 +36,14 @@ class LetterForm(forms.Form):
             islands = islands.filter(owner__isnull=False)
         islands = islands.exclude(pk=sender.pk).select_related("owner").order_by("id")
         npc = gettext("NPC ユーザー")
-        self.fields["to"].choices = [("", "（宛先の国を選んでください）")] + [
-            (i.id, f"{i.name}（{i.id}・{i.owner.username if i.owner else npc}）") for i in islands
+        self.fields["to"].choices = [("", gettext("（宛先の国を選んでください）"))] + [
+            (
+                i.id,
+                gettext("{name}（{id}・{owner}）").format(
+                    name=i.name, id=i.id, owner=i.owner.username if i.owner else npc
+                ),
+            )
+            for i in islands
         ]
 
 

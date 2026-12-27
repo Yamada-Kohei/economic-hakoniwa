@@ -19,13 +19,13 @@
       </tr></thead>
       <tbody>
         {% for f in table.rows %}
-        <tr data-facility-state="{% if not f.built %}{% translate '建設中' %}{% else %}{{ f.status_text|default:'稼働中' }}{% endif %}">
+        <tr data-facility-state="{% if not f.built %}{% translate '建設中' %}{% else %}{{ f.status_text|default:_('稼働中') }}{% endif %}">
           <td><a href="{% url 'facility_page' island.id f.number %}">{{ f.name }}</a>{% if f.on_map %} <small><a href="{% url 'island' island.id %}?x={{ f.x }}&amp;y={{ f.y }}">{% translate "地図" %}</a></small>{% endif %}<br><small class="muted">{{ f.kind_name }}{% if f.size_label %} {{ f.size_label }}{% endif %}{% if f.grade_name and not f.grading %} {{ f.grade_name }}{% endif %}{% if f.grading %} {% blocktranslate with grade=f.grading %}（{{ grade }}にする工事）{% endblocktranslate %}{% elif f.expands %} {% translate "（建て増し）" %}{% endif %}</small></td>
           <td>{{ f.owner_name }}<br><small class="muted">{{ f.accounting_name }}</small>{% if f.firm_name %}<br><small>{{ f.firm_name }}</small>{% endif %}</td>
-          <td>{% if not f.built %}{% translate "建設中" %}{% if f.status_text and f.status_text != "建設中" %}<br><small>{{ f.status_text }}</small>{% endif %}{% else %}{{ f.status_text|default:"稼働中" }}{% if f.transition %}<br><small>{{ f.transition }}</small>{% endif %}{% if f.slowdown %}<br><small class="slowdown-reason">{% blocktranslate with target=f.slowdown.target %}目標 {{ target }}%{% endblocktranslate %}: {{ f.slowdown.text }}</small>{% endif %}{% endif %}{% if f.hint %}<small class="hint facility-hint">{{ f.hint }}</small>{% endif %}</td>
+          <td>{% if not f.built %}{% translate "建設中" %}{% if f.construction_note %}<br><small>{{ f.construction_note }}</small>{% endif %}{% else %}{{ f.status_text|default:_("稼働中") }}{% if f.transition %}<br><small>{{ f.transition }}</small>{% endif %}{% if f.slowdown %}<br><small class="slowdown-reason">{% blocktranslate with target=f.slowdown.target %}目標 {{ target }}%{% endblocktranslate %}: {{ f.slowdown.text }}</small>{% endif %}{% endif %}{% if f.hint %}<small class="hint facility-hint">{{ f.hint }}</small>{% endif %}</td>
           <td class="num">{{ f.workers|qty }}{% if f.workers_needed %} / {{ f.workers_needed|qty }}{% endif %}</td>
           <td class="num">{% if f.engineers_needed %}{{ f.engineers|qty }} / {{ f.engineers_needed|qty }}{% elif f.engineers_general %}{{ f.engineers_general|qty }}{% endif %}</td>
-          <td class="num">{% if f.operating_rate is not None %}{{ f.operating_rate }}%{% endif %}</td>
+          <td class="num">{% if f.operating_rate is not None %}{{ f.operating_rate }}%{% endif %}{% if f.water %}<br><small>{{ f.water.text }}</small>{% endif %}</td>
           <td class="num">{% if f.equipment is not None %}{{ f.equipment }}%{% endif %}</td>
           <td class="num{% if f.loss %} loss{% endif %}">{{ f.profit|default:"" }}</td>
           <td class="num">{{ f.profit_total|default:"" }}</td>
@@ -88,7 +88,7 @@
       <tbody>
         {% for s in table.shops %}
         <tr>
-          <td><a href="{% url 'island' island.id %}?x={{ s.x }}&amp;y={{ s.y }}">{{ s.place }}{% if s.level %}の{{ s.level }}{% endif %}</a> <small class="muted">({{ s.x }}, {{ s.y }})</small></td>
+          <td><a href="{% url 'island' island.id %}?x={{ s.x }}&amp;y={{ s.y }}">{% if s.level %}{% blocktranslate with place=s.place level=s.level %}{{ place }}の{{ level }}{% endblocktranslate %}{% else %}{{ s.place }}{% endif %}</a> <small class="muted">({{ s.x }}, {{ s.y }})</small></td>
           <td class="num">{{ s.planned|qty }}</td>
           <td class="num">{{ s.hired|qty }}</td>
         </tr>
@@ -164,7 +164,7 @@
 <section class="panel">
   <h2>{% translate "産業ごとの従業者数" %} <small class="heading-date">{% translate "今" %}</small></h2>
   <div class="charts">
-    <figure class="chart" data-slices="industry-workers" data-unit=" 人"><figcaption>{% translate "産業ごとの従業者数（技術者を含む）" %}</figcaption></figure>
+    <figure class="chart" data-slices="industry-workers" data-unit="{% translate ' 人' %}"><figcaption>{% translate "産業ごとの従業者数（技術者を含む）" %}</figcaption></figure>
   </div>
   {{ industry_workers|json_script:"industry-workers" }}
 </section>
@@ -184,7 +184,7 @@
       <tbody>
         {% for t in towns %}
         <tr>
-          <td><a href="{% url 'island' island.id %}?x={{ t.x }}&amp;y={{ t.y }}">{{ t.place }}{% if t.level %}の{{ t.level }}{% endif %}</a> <small class="muted">({{ t.x }}, {{ t.y }})</small></td>
+          <td><a href="{% url 'island' island.id %}?x={{ t.x }}&amp;y={{ t.y }}">{% if t.level %}{% blocktranslate with place=t.place level=t.level %}{{ place }}の{{ level }}{% endblocktranslate %}{% else %}{{ t.place }}{% endif %}</a> <small class="muted">({{ t.x }}, {{ t.y }})</small></td>
           <td class="num">{{ t.population|qty }}</td>
           <td class="num">{{ t.labor|qty }}</td>
           <td class="num">{{ t.employed|qty }}</td>

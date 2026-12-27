@@ -13,6 +13,7 @@ from typing import Any
 from django.core.paginator import Page, Paginator
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods
 
 from server import jsonbody
@@ -68,15 +69,15 @@ def letters(request):
     POST: 自分の島から送る（{"to": 島の番号, "subject", "body"}）。
     """
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     island = services.own_island(request.user)
     if island is None:
-        return _error("手紙は自分の島を持つ人だけが使えます", 403)
+        return _error(gettext("手紙は自分の島を持つ人だけが使えます"), 403)
     if request.method == "POST":
         return _send(request, island)
     box = request.GET.get("box") or "inbox"
     if box not in ("inbox", "sent"):
-        return _error("box は inbox か sent です", 400)
+        return _error(gettext("box は inbox か sent です"), 400)
     rows = services.inbox(island) if box == "inbox" else services.sent_box(island)
     page = Paginator(rows, services.PAGE_SIZE).get_page(request.GET.get("page"))
     return _json(
@@ -96,14 +97,14 @@ def _send(request, island: Island) -> JsonResponse:
         if not isinstance(data, dict):
             raise ValueError
     except ValueError:
-        return _error("JSON で送ってください", 400)
+        return _error(gettext("JSON で送ってください"), 400)
     to, subject, body = data.get("to"), data.get("subject", ""), data.get("body", "")
     if isinstance(to, str) and to.strip().isdigit():
         to = int(to)
     if not isinstance(to, int) or isinstance(to, bool):
-        return _error("to に宛先の島の番号を入れてください", 400)
+        return _error(gettext("to に宛先の島の番号を入れてください"), 400)
     if not isinstance(subject, str) or not isinstance(body, str):
-        return _error("subject と body は文字列で送ってください", 400)
+        return _error(gettext("subject と body は文字列で送ってください"), 400)
     try:
         letter = services.send_letter(request.user, island, to, subject, body)
     except services.LetterError as e:
@@ -115,9 +116,9 @@ def _send(request, island: Island) -> JsonResponse:
 def letter(request, letter_id: int):
     """手紙1通（本文つき）。宛先の島の持ち主が読んだら既読にする。"""
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     found = services.visible_letter(request.user, letter_id)
     if found is None:
-        return _error("手紙が見つかりません", 404)
+        return _error(gettext("手紙が見つかりません"), 404)
     services.open_letter(request.user, found)
     return _json(_letter_json(found, body=True))

@@ -52,7 +52,7 @@ def era_info(island: m.Island, profile: Profile | None, mine: bool) -> dict[str,
     kind = profile.era_kind if profile else "world"
     info: dict[str, Any] = {
         "kind": kind,
-        "kind_name": services.KIND_NAMES[kind],
+        "kind_name": str(services.KIND_NAMES[kind]),
         "now": services.date_text(island, profile, turn),
         "founded": services.date_text(island, profile, services.founded_turn(island)),
         "eras": [
@@ -61,7 +61,7 @@ def era_info(island: m.Island, profile: Profile | None, mine: bool) -> dict[str,
         ],
     }
     if mine:
-        info["choices"] = [{"id": k, "name": v} for k, v in services.KIND_NAMES.items()]
+        info["choices"] = [{"id": k, "name": str(v)} for k, v in services.KIND_NAMES.items()]
         info["name_max"] = services.ERA_NAME_MAX
     return info
 
@@ -208,7 +208,7 @@ def brief(island: m.Island, mine: bool) -> dict[str, Any]:
     out: dict[str, Any] = {
         "flag": flag_info(island, mine),
         "date": services.date_text(island, profile, island.world.turn),
-        "era": services.KIND_NAMES[profile.era_kind if profile else "world"],
+        "era": str(services.KIND_NAMES[profile.era_kind if profile else "world"]),
         "intro": profile.intro if shown else "",
         "notes": Note.objects.filter(island=island, hidden=False).count(),
         "monuments": monuments.count(island),

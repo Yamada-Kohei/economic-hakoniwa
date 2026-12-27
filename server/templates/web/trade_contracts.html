@@ -115,14 +115,14 @@
       {% if td.claims_to_decide %}
       <h3>{% translate "罰金を決める" %}</h3>
       <ul class="plain">
-        {% for g in td.claims_to_decide %}<li>{% blocktranslate with c=g.contract p=g.partner_name good=g.good_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:"・" t=g.collect_turn|turn_date %}契約 {{ c }}番（{{ p }}・{{ good }}）: {{ p }}に {{ s }}{{ a }} の罰金を請求できます（{{ whys }}）。決めないと{{ t }}から順に取ります。{% endblocktranslate %}
+        {% for g in td.claims_to_decide %}<li>{% blocktranslate with c=g.contract p=g.partner_name good=g.good_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:_("・") t=g.collect_turn|turn_date %}契約 {{ c }}番（{{ p }}・{{ good }}）: {{ p }}に {{ s }}{{ a }} の罰金を請求できます（{{ whys }}）。決めないと{{ t }}から順に取ります。{% endblocktranslate %}
           <form class="inline" data-order="settle_tender_default"><input type="hidden" name="contract" value="{{ g.contract }}"><select name="choice" aria-label="{% translate "罰金をどうするか" %}"><option value="collect">{% translate "取る" %}</option><option value="forgive">{% translate "許す" %}</option><option value="terminate">{% translate "取ったうえで契約をやめる" %}</option></select> <button type="submit">{% translate "決める" %}</button></form></li>{% endfor %}
       </ul>
       {% endif %}
       {% if td.claims_against or td.debts or td.credits %}
       <h3>{% translate "罰金と未払い" %}</h3>
       <ul class="plain">
-        {% for g in td.claims_against %}<li>{% blocktranslate with c=g.contract p=g.partner_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:"・" t=g.collect_turn|turn_date %}契約 {{ c }}番: {{ p }}がこちらに {{ s }}{{ a }} の罰金を請求できます（{{ whys }}。{{ p }}が決めないと{{ t }}から順に取られます）{% endblocktranslate %}</li>{% endfor %}
+        {% for g in td.claims_against %}<li>{% blocktranslate with c=g.contract p=g.partner_name s=g.currency_symbol|currency_prefix a=g.amount|floatformat:"0g" whys=g.whys|join:_("・") t=g.collect_turn|turn_date %}契約 {{ c }}番: {{ p }}がこちらに {{ s }}{{ a }} の罰金を請求できます（{{ whys }}。{{ p }}が決めないと{{ t }}から順に取られます）{% endblocktranslate %}</li>{% endfor %}
         {% for d in td.debts %}<li{% if d.late %} class="warning"{% endif %}>{% blocktranslate with c=d.contract p=d.partner_name s=d.currency_symbol|currency_prefix a=d.amount|floatformat:"0g" %}契約 {{ c }}番: {{ p }}へ払う罰金 {{ s }}{{ a }}{% endblocktranslate %}{% if d.late %}{% translate "（未払い。払い終わるまで入札に加われません）" %}{% else %}{% blocktranslate with t=d.due|turn_date %}（{{ t }}に払います）{% endblocktranslate %}{% endif %}</li>{% endfor %}
         {% for d in td.credits %}<li>{% blocktranslate with c=d.contract p=d.partner_name s=d.currency_symbol|currency_prefix a=d.amount|floatformat:"0g" %}契約 {{ c }}番: {{ p }}から受け取る罰金 {{ s }}{{ a }}{% endblocktranslate %}{% if d.late %}{% translate "（相手の未払い）" %}{% endif %}</li>{% endfor %}
       </ul>
@@ -171,8 +171,8 @@
       <p class="muted">{% translate "関税・輸出補助・輸入の割り当て・輸出の上限はありません。" %}</p>
       {% endif %}
       <table class="info">
-        <tr><th>{% translate "禁輸している国" %}</th><td>{% for e in p.embargoes %}{{ e.partner_name }}（{% if e.goods %}{{ e.goods|join:"・" }}{% else %}{% translate "すべての資源" %}{% endif %}）{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
-        <tr><th>{% translate "この国に禁輸している国" %}</th><td>{% for e in p.embargoed_by %}{{ e.partner_name }}（{% if e.goods %}{{ e.goods|join:"・" }}{% else %}{% translate "すべての資源" %}{% endif %}）{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
+        <tr><th>{% translate "禁輸している国" %}</th><td>{% for e in p.embargoes %}{{ e.partner_name }}{% translate "（" %}{% if e.goods %}{{ e.goods|join:_("・") }}{% else %}{% translate "すべての資源" %}{% endif %}{% translate "）" %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
+        <tr><th>{% translate "この国に禁輸している国" %}</th><td>{% for e in p.embargoed_by %}{{ e.partner_name }}{% translate "（" %}{% if e.goods %}{{ e.goods|join:_("・") }}{% else %}{% translate "すべての資源" %}{% endif %}{% translate "）" %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
       </table>
       {% endwith %}
       <p class="hint">{% translate "関税は、商社が貿易圏の市場で買った荷を下ろすときに、約定の値段を自国通貨に直した額に率を掛けて国庫に払います（契約と海外の商人にはかからず、圏が関税をなくす決まりなら圏の市場でもかかりません）。輸出補助は、商社が圏の市場で売れた量に応じて国庫の補助金の予算から払います。輸入の割り当ては、商社が圏の市場で1ターンに買える量の上限で、輸出の上限は、商社が圏の市場で1ターンに売る量の上限です（0 なら輸出しません）。禁輸は、どちらかの国が決めていれば、その国との圏の市場の売り買いと契約（援助を含む）が止まります。" %}</p>
@@ -184,19 +184,19 @@
       </form>
       <form class="actions" data-order="set_export_subsidy">
         <strong>{% translate "輸出補助" %}</strong>
-        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
+        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "1単位あたり（自国通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="any" required></label>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
       <form class="actions" data-order="set_import_quota">
         <strong>{% translate "輸入の割り当て" %}</strong>
-        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
+        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "1ターンの上限（空にするとやめる）" %} <input name="quantity" type="number" min="0" step="0.1"></label>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
       <form class="actions" data-order="set_export_cap">
         <strong>{% translate "輸出の上限" %}</strong>
-        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.export_cap_goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
+        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.export_cap_goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "1ターンの上限（0 で輸出しない。空にするとやめる）" %} <input name="quantity" type="number" min="0" step="0.1"></label>
         <p class="hint">{% translate "商社が貿易圏の市場で1ターンに売る量（輸出の荷と、売れ残った輸入の荷を輸出し直す分）の上限です。島の市場で輸出に向けて買う量も、手元の輸出の荷と合わせてここまでにします。0 にすると商社はその資源を輸出せず、手元の輸出の荷は島の市場に戻して売ります。輸入は続きます。国どうしの契約と援助は数えません。武器・弾薬などの軍事品は、もともと商社が扱わず、国どうしの契約と援助でだけ動きます。" %}</p>
         <button type="submit">{% translate "命令に追加" %}</button>
@@ -211,7 +211,7 @@
       </form>
       <form class="actions" data-order="send_aid" data-island="{{ island.id }}">{% currency_names %}
         <strong>{% translate "お金の援助" %}</strong>
-        <label>{% translate "相手の国" %} <select name="partner" required>{% for p in trade.partners %}<option value="{{ p.id }}">{{ p.name }}（{{ p.currency_name }}）</option>{% endfor %}</select></label>
+        <label>{% translate "相手の国" %} <select name="partner" required>{% for p in trade.partners %}<option value="{{ p.id }}">{{ p.name }}{% translate "（" %}{{ p.currency_name }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "通貨" %} <select name="currency_of"><option value="self">{% translate "自国の通貨" %}</option><option value="partner">{% translate "相手の国の通貨（持っている外貨から）" %}</option></select></label>
         <label>{% translate "額" %} <input name="amount" type="number" min="1" step="1" required>
           <span class="warning amount-note" aria-live="polite" data-changed="{% translate "援助の額を入れた後に、援助の通貨が「{was}」から「{now}」に替わりました。援助の額を見直してください。" %}"></span></label>
@@ -221,7 +221,7 @@
       <form class="actions" data-order="send_aid">
         <strong>{% translate "物の援助" %}</strong>
         <label>{% translate "相手の国" %} <select name="partner" required>{% for p in trade.partners %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
-        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}（{{ g.unit }}）</option>{% endfor %}</select></label>
+        <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "1ターンの量" %} <input name="quantity" type="number" min="0.1" step="0.1" required></label>
         <label>{% translate "期間（ターン）" %} <input name="turns" type="number" min="1" max="600" step="1" value="12"></label>
         <label><input name="indefinite" type="checkbox" value="true"> {% translate "無期限（どちらかがやめるまで続く）" %}</label>

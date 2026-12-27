@@ -21,6 +21,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from server.accounts import keys
 from server.accounts.clientip import client_ip
@@ -114,17 +115,22 @@ def account(request):
     if action == "rename" and rename.is_valid():
         user.username = rename.cleaned_data["username"]
         user.save(update_fields=["username"])
-        messages.success(request, f"ログイン名を「{user.username}」に変えました。")
+        messages.success(
+            request, gettext("ログイン名を「{name}」に変えました。").format(name=user.username)
+        )
         return redirect("account")
     if action == "password" and password.is_valid():
         password.save()
         update_session_auth_hash(request, password.user)  # 変えた本人はログインしたままにする
-        messages.success(request, "パスワードを変えました。")
+        messages.success(request, gettext("パスワードを変えました。"))
         return redirect("account")
     if action == "release" and release is not None and not problem and release.is_valid():
         with transaction.atomic():
             release_by_owner(island, user)
-        messages.success(request, f"{island.name}を手放しました。新しい国を建てられます。")
+        messages.success(
+            request,
+            gettext("{name}を手放しました。新しい国を建てられます。").format(name=island.name),
+        )
         return redirect("found")
     context = {
         "rename": rename,
@@ -152,9 +158,9 @@ def api_keys(request):
                 pass
             return redirect("api_keys")
         if keys.active_keys(request.user).count() >= keys.MAX_KEYS:
-            error = (
-                f"鍵は {keys.MAX_KEYS} つまでです。使っていない鍵を取り消してから作ってください。"
-            )
+            error = gettext(
+                "鍵は {limit} つまでです。使っていない鍵を取り消してから作ってください。"
+            ).format(limit=keys.MAX_KEYS)
         else:
             _, token = keys.issue(request.user, request.POST.get("name", ""))
     context = {

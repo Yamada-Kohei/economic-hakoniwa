@@ -176,7 +176,7 @@ def price_note(
         return None
     shown = shown or _price(ctx, good, price)
     name = what or (gettext("買う指値") if side == "buy" else gettext("売る指値"))
-    rate = f"{_price(ctx, good, market.price)}（{market.label}）"
+    rate = display.with_note(_price(ctx, good, market.price), market.label)
     if side == "buy" and price >= PRICE_HIGH * market.price:
         return gettext("{good}の{name} {shown} は、相場 {rate}の {multiple} 倍以上です。").format(
             good=_goods_name(good), name=name, shown=shown, rate=rate, multiple=PRICE_HIGH

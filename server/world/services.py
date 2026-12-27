@@ -6,6 +6,7 @@ import random
 from dataclasses import replace
 
 from django.db import transaction
+from django.utils.translation import gettext
 
 from hakoniwa_core import scale
 from hakoniwa_core.autoplan import BLOC_NAMES
@@ -56,7 +57,7 @@ def create_sample_island(
     game = get_game()
     cells = free_cells(world)
     if not cells:
-        raise ValueError("世界マップに空いている区画がありません")
+        raise ValueError(gettext("世界マップに空いている区画がありません"))
     wx, wy = rng.choice(cells)
     climate = zone_of(wy, grid_size(world), game.config)
     if industrial:
@@ -153,7 +154,7 @@ def release_problem(island: m.Island, user) -> str:
             w.get("attacker"),
             w.get("defender"),
         ):
-            return "戦争の最中（宣戦から講和まで）は国を手放せません。"
+            return gettext("戦争の最中（宣戦から講和まで）は国を手放せません。")
     wait = get_game().config.get("accounts.release_wait_turns")
     last = (
         m.Island.objects.filter(ext__released_by=user.pk)
@@ -162,7 +163,9 @@ def release_problem(island: m.Island, user) -> str:
         .first()
     )
     if last is not None and world.turn < last + wait:
-        return f"国を手放したあと、次に手放せるのは {last + wait - world.turn} ターン後です。"
+        return gettext("国を手放したあと、次に手放せるのは {turns} ターン後です。").format(
+            turns=last + wait - world.turn
+        )
     return ""
 
 

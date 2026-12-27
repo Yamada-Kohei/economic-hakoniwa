@@ -266,7 +266,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                 text += gettext(
                     "（今の値段 {price} は1単位の費用 {floor} より安く、試しに作ることもしません）"
                 ).format(price=_price(good, price, cur), floor=_price(good, floor, cur))
-            out.append(("no_buyers", text + "。"))
+            out.append(("no_buyers", text + gettext("。")))
     else:
         counted = unmet > 0 and floor is not None and price >= floor  # 売れたと見る分
         if priced_out > 0 and not counted:
@@ -336,7 +336,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                 text += gettext("（市場の買い注文 {demand}に、売り注文 {supply}）").format(
                     demand=_qty(good, record.demand), supply=_qty(good, record.supply)
                 )
-            out.append(("unsold", text + "。"))
+            out.append(("unsold", text + gettext("。")))
     if expected is not None:
         ctx = SimpleNamespace(config=config, defs=defs)
         turns = inventory_turns(ctx, good)
@@ -410,10 +410,9 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
             if action not in picked and action not in impossible:
                 picked.append(action)
     name = defs.name("goods", good, display.defs_lang(defs)) if good else ""
-    steps = "、".join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
-    return "".join(dict.fromkeys(notes)) + (
-        gettext("{steps}ことができます。").format(steps=steps) if steps else ""
-    )
+    steps = gettext("、").join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
+    able = gettext("{steps}ことができます。").format(steps=steps) if steps else ""
+    return display.run_on([*dict.fromkeys(notes), able])
 
 
 def _impossible(good: str) -> set[str]:

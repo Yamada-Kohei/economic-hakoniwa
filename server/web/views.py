@@ -384,16 +384,20 @@ TRADE_OTHERS_NOTE = gettext_lazy(
 )
 
 
-def _trade(request, island_id: int, page: str, title: str, template: str):
+def _trade(request, island_id: int, page: str, title: str, template: str, **pick: str | None):
     """貿易の入口のタブ（UI-71・W-247）。どのタブも中身は JSON API の /trade と同じ trade_data で、
-    タブごとにその一部を出す。他国には国全体の数と貿易圏の加盟だけ。"""
+    タブごとにその一部を出す。他国には国全体の数と貿易圏の加盟だけ。pick は API の ?bloc=・?good=
+    と同じ、値段を見る貿易圏と財（UI-126）。"""
     island, context, stats = _report(request, island_id, page, title)
-    data = trade.trade_data(island, context["mine"], context["currency"], stats)
+    data = trade.trade_data(island, context["mine"], context["currency"], stats, **pick)
     names = trade.TRADE_STATS if context["mine"] else trade.PUBLIC_TRADE_STATS
     # 概要の表の上の方に輸出・輸入・貿易収支の行（overview の rows）があるので、下の統計の行には
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
+    # 選んだ貿易圏や財が見つからなければ（なくなった圏の古いリンクなど）、その欄にそう書く
+    picked = {"bloc": "other_bloc", "good": "compare"}
+    context["missing"] = [k for k, v in pick.items() if v and data.get(picked[k], 0) is None]
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
     return render(request, template, context)
@@ -418,9 +422,18 @@ def trade_contracts_page(request, island_id: int):
 
 
 def trade_blocs_page(request, island_id: int):
-    """貿易のタブ「貿易圏」: 加盟している圏（持ち主には圏の値段と代表の設定も）と、ほかの圏・圏を
-    作る欄（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_blocs", gettext("貿易圏"), "web/trade_blocs.html")
+    """貿易のタブ「貿易圏」: 加盟している圏（持ち主には圏の値段と代表の設定も）と、持ち主だけの、
+    1 つの資源の値段を全部の圏で比べる表（?good=）・ほかの圏とその値段（?bloc=）・圏を作る欄
+    （UI-126）。"""
+    return _trade(
+        request,
+        island_id,
+        "trade_blocs",
+        gettext("貿易圏"),
+        "web/trade_blocs.html",
+        bloc=request.GET.get("bloc") or None,
+        good=request.GET.get("good") or None,
+    )
 
 
 def trade_fleet_page(request, island_id: int):
@@ -1251,8 +1264,8 @@ def _grade_help(game) -> dict:
             )
     return {
         "grades": out,
-        "grade_kinds": "・".join(defs.name("facilities", kind, lang) for kind in graded),
-        "grade_hands": "・".join(hands),
+        "grade_kinds": gettext("・").join(defs.name("facilities", kind, lang) for kind in graded),
+        "grade_hands": gettext("・").join(hands),
     }
 
 

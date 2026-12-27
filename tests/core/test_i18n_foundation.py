@@ -178,6 +178,25 @@ def test_extractor_parses_blocktranslate(tmp_path, monkeypatch):
     assert plural[0].msgid_plural == "品物が %(n)s 件あります"
 
 
+def test_extractor_finds_strings_in_filter_arguments(tmp_path, monkeypatch):
+    """{{ 値|default:_("...") }} の文も拾う（W-412）。区切りの join:_("・") を拾えないと、英語の
+    画面だけ「・」が残っても気付けない。"""
+    monkeypatch.setattr(extract, "REPO", tmp_path)
+    root = tmp_path / "templates"
+    root.mkdir()
+    (root / "sample.html").write_text(
+        '{{ status|default:_("稼働中") }}\n'
+        "{{ rate|default:_('決めていません（100% のまま）') }}\n"
+        '{% if note == _("約定") %}x{% endif %}\n'
+        '{% blocktranslate with list=goods|join:_("・") %}{{ list }}を売る{% endblocktranslate %}\n'
+        '{% comment %}{{ x|default:_("書かなくてよい") }}{% endcomment %}\n',
+        encoding="utf-8",
+    )
+    found, _total, _unextracted = extract.collect_templates(root)
+    msgids = {msgid for _ctx, msgid in found}
+    assert msgids == {"稼働中", "決めていません（100%% のまま）", "約定", "・", "%(list)sを売る"}
+
+
 def test_blocktranslate_none_unextracted_in_real_templates():
     """実際のテンプレートで、数えるだけで拾えない blocktranslate が無い。
 
@@ -202,13 +221,14 @@ def test_blocktranslate_strings_resolve_in_english():
         translations.gettext("あなたは %(n)s 人目のお客様です。") % {"n": 5}
         == "You are visitor no. 5."
     )
+    # 資源の名前のすぐ後ろに付くので、英語ではかっこの前を空ける
     assert (
         translations.ngettext("（%(turns)s ターン）", "（%(turns)s ターン）", 1) % {"turns": 1}
-        == "(1 turn)"
+        == " (1 turn)"
     )
     assert (
         translations.ngettext("（%(turns)s ターン）", "（%(turns)s ターン）", 2) % {"turns": 2}
-        == "(2 turns)"
+        == " (2 turns)"
     )
     # {% translate %} の % 入りの文も、%% のキーで引ける。
     assert (

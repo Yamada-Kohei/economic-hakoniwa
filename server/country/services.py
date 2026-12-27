@@ -16,12 +16,14 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.dates import Calendar
 from server.country import png
 from server.country.models import ERA_KINDS, Diary, Flag, MonumentImage, Note, Profile
 from server.game import get_game
 from server.letters.services import own_island
+from server.web import display
 from server.world.models import Facility, Island
 
 INTRO_MAX = Profile._meta.get_field("intro").max_length
@@ -30,7 +32,7 @@ DIARY_MAX = Diary._meta.get_field("text").max_length
 ERA_NAME_MAX = 8  # 元号の長さ
 MAX_ERAS = 50
 NOTES_PER_TARGET = 3  # 同じ国のページに 1 つの国が 24 時間に残せる一言の数
-FOUNDING_NAME = "建国紀元"
+FOUNDING_NAME = gettext_lazy("建国紀元")
 KIND_NAMES = dict(ERA_KINDS)
 
 __all__ = ["CountryError", "own_island"]
@@ -56,7 +58,7 @@ def _plain(text: str, label: str, *, lines: bool = False) -> str:
     for c in text:
         kind = unicodedata.category(c)
         if (kind in ("Cc", "Cs") and not (lines and c == "\n")) or c in HIDDEN_CHARS:
-            raise CountryError(f"{label}に使えない文字が含まれています")
+            raise CountryError(gettext("{label}に使えない文字が含まれています").format(label=label))
     return text
 
 
@@ -73,8 +75,9 @@ def profile_of(island: Island) -> Profile:
 
 
 def _fmt(name: str, year: int, month: int, gannen: bool) -> str:
-    shown = "元" if gannen and year == 1 else str(year)
-    return f"{name}{shown}年{month}月"
+    """日付の形は、世界の暦の文面（messages の calendar_date。言語ごと）と同じ。"""
+    shown = gettext("元") if gannen and year == 1 else str(year)
+    return display.message("calendar_date", calendar=str(name), year=shown, month=month)
 
 
 def date_text(island: Island, profile: Profile | None, turn: int) -> str:
@@ -95,8 +98,12 @@ def date_text(island: Island, profile: Profile | None, turn: int) -> str:
                 return _fmt(era["name"], *date, gannen=True)
     date = world.date(turn) if world else None
     if world is None or date is None:
-        return f"ターン {turn}"
+        return display.message("turn_point", turn=turn)
     return _fmt(world.name, *date, gannen=False)
+
+
+def _year_text(name: str, year: int) -> str:
+    return gettext("{calendar}{year}年").format(calendar=name, year=year)
 
 
 def period_text(island: Island, profile: Profile | None, turn: int) -> str:
@@ -107,32 +114,38 @@ def period_text(island: Island, profile: Profile | None, turn: int) -> str:
     if kind == "founding":
         date = Calendar(FOUNDING_NAME, 1, founded_turn(island)).date(turn)
         if date:
-            return f"{FOUNDING_NAME}{date[0]}年"
+            return _year_text(FOUNDING_NAME, date[0])
     elif kind == "regnal" and profile and profile.eras:
         eras = [e for e in profile.eras if e["start_turn"] <= turn]
         if eras:
             return eras[-1]["name"]
     date = world.date(turn) if world else None
     if world is None or date is None:
-        return f"ターン {turn}"
-    return f"{world.name}{date[0]}年"
+        return display.message("turn_point", turn=turn)
+    return _year_text(world.name, date[0])
 
 
 def _clean_era_name(name: Any) -> str:
-    name = _plain(name.strip(), "元号") if isinstance(name, str) else ""
+    name = _plain(name.strip(), gettext("元号")) if isinstance(name, str) else ""
     if not name:
-        raise CountryError("元号の名前を書いてください")
+        raise CountryError(gettext("元号の名前を書いてください"))
     if any(c.isspace() for c in name):
-        raise CountryError("元号に空白は使えません")
+        raise CountryError(gettext("元号に空白は使えません"))
     if len(name) > ERA_NAME_MAX:
-        raise CountryError(f"元号は {ERA_NAME_MAX} 字までです（いま {len(name)} 字）")
+        raise CountryError(
+            gettext("元号は {limit} 字までです（いま {count} 字）").format(
+                limit=ERA_NAME_MAX, count=len(name)
+            )
+        )
     return name
 
 
 def set_era(island: Island, kind: str, name: Any = None) -> Profile:
     """紀年を選ぶ。元号に切り替えるときは最初の元号の名前も（建国のターンから数える）。"""
     if kind not in KIND_NAMES:
-        raise CountryError(f"紀年は {'・'.join(KIND_NAMES)} のどれかです")
+        raise CountryError(
+            gettext("紀年は {kinds} のどれかです").format(kinds=gettext("・").join(KIND_NAMES))
+        )
     profile = profile_of(island)
     if kind == "regnal" and not profile.eras:
         first = _clean_era_name(name)
@@ -154,9 +167,13 @@ def new_era(island: Island, name: Any) -> Profile:
         profile.eras = [{"name": name, "start_turn": min(turn, founded_turn(island))}]
     else:
         if len(eras) >= MAX_ERAS:
-            raise CountryError(f"元号は {MAX_ERAS} までです。紀年を世界の暦か建国紀元に戻せます")
+            raise CountryError(
+                gettext("元号は {limit} までです。紀年を世界の暦か建国紀元に戻せます").format(
+                    limit=MAX_ERAS
+                )
+            )
         if eras[-1]["name"] == name:
-            raise CountryError("いまと同じ元号です")
+            raise CountryError(gettext("いまと同じ元号です"))
         profile.eras = [*eras, {"name": name, "start_turn": turn}]
     profile.era_kind = "regnal"
     profile.save()
@@ -173,10 +190,14 @@ def introduced() -> QuerySet[Profile]:
 
 def set_intro(island: Island, text: Any) -> Profile:
     if not isinstance(text, str):
-        raise CountryError("紹介文は文字で送ってください")
-    text = _plain(text.strip(), "紹介文", lines=True)
+        raise CountryError(gettext("紹介文は文字で送ってください"))
+    text = _plain(text.strip(), gettext("紹介文"), lines=True)
     if len(text) > INTRO_MAX:
-        raise CountryError(f"紹介文は {INTRO_MAX} 字までです（いま {len(text)} 字）")
+        raise CountryError(
+            gettext("紹介文は {limit} 字までです（いま {count} 字）").format(
+                limit=INTRO_MAX, count=len(text)
+            )
+        )
     profile = profile_of(island)
     # 管理者が隠した文と同じ文を保存し直しても、隠したまま（書き直したら、管理者がもう一度見る）
     if text != profile.intro:
@@ -252,9 +273,9 @@ def _custom_monument(island: Island, number: Any) -> Facility:
     except (TypeError, ValueError):
         row = None
     if row is None:
-        raise CountryError("その施設はありません", 404)
+        raise CountryError(gettext("その施設はありません"), 404)
     if row.kind != CUSTOM_MONUMENT:
-        raise CountryError("絵を上げられるのは自作の記念碑だけです")
+        raise CountryError(gettext("絵を上げられるのは自作の記念碑だけです"))
     return row
 
 
@@ -296,26 +317,36 @@ def post_note(user, target: Island, text: Any) -> Note:
     """自分の国から、ほかの国のページに一言を残す。"""
     visitor = own_island(user)
     if visitor is None:
-        raise CountryError("一言を残せるのは自分の国を持つ人だけです", 403)
+        raise CountryError(gettext("一言を残せるのは自分の国を持つ人だけです"), 403)
     if visitor.pk == target.pk:
-        raise CountryError("自分の国のページには残せません")
+        raise CountryError(gettext("自分の国のページには残せません"))
     if not isinstance(text, str):
-        raise CountryError("一言は文字で送ってください")
-    text = " ".join(_plain(text, "一言").split())
+        raise CountryError(gettext("一言は文字で送ってください"))
+    text = " ".join(_plain(text, gettext("一言")).split())
     if not text:
-        raise CountryError("一言を書いてください")
+        raise CountryError(gettext("一言を書いてください"))
     if len(text) > NOTE_MAX:
-        raise CountryError(f"一言は {NOTE_MAX} 字までです（いま {len(text)} 字）")
+        raise CountryError(
+            gettext("一言は {limit} 字までです（いま {count} 字）").format(
+                limit=NOTE_MAX, count=len(text)
+            )
+        )
     since = timezone.now() - timedelta(days=1)
     recent = Note.objects.filter(visitor=visitor, posted_at__gte=since)
     limit = settings.HAKONIWA_COUNTRY_NOTES_PER_DAY
     if recent.count() >= limit:
         raise CountryError(
-            f"1つの国が残せる一言は 24 時間に {limit} 件までです。しばらく待ってください", 429
+            gettext(
+                "1つの国が残せる一言は 24 時間に {limit} 件までです。しばらく待ってください"
+            ).format(limit=limit),
+            429,
         )
     if recent.filter(island=target).count() >= NOTES_PER_TARGET:
         raise CountryError(
-            f"同じ国のページに残せる一言は 24 時間に {NOTES_PER_TARGET} 件までです", 429
+            gettext("同じ国のページに残せる一言は 24 時間に {limit} 件までです").format(
+                limit=NOTES_PER_TARGET
+            ),
+            429,
         )
     return Note.objects.create(
         world=target.world,
@@ -334,7 +365,7 @@ def hide_note(island: Island, note_id: Any) -> None:
     except (TypeError, ValueError):
         updated = 0
     if not updated:
-        raise CountryError("その一言はありません", 404)
+        raise CountryError(gettext("その一言はありません"), 404)
 
 
 def edit(island: Island, data: dict[str, Any]) -> None:
@@ -345,7 +376,7 @@ def edit(island: Island, data: dict[str, Any]) -> None:
         if "era" in data:
             era = data["era"]
             if not isinstance(era, dict):
-                raise CountryError('era は {"kind": …, "name": …} で送ってください')
+                raise CountryError(gettext('era は {"kind": …, "name": …} で送ってください'))
             set_era(island, str(era.get("kind", "")), era.get("name"))
         if "new_era" in data:
             new_era(island, data["new_era"])
@@ -366,10 +397,14 @@ def diary_data(island: Island) -> dict[str, Any]:
 def set_diary(island: Island, text: Any) -> Diary:
     """国の日誌を書き換える（全文の置き換え。空にもできる）。"""
     if not isinstance(text, str):
-        raise CountryError("日誌の文を送ってください")
-    text = _plain(text, "日誌", lines=True).strip()
+        raise CountryError(gettext("日誌の文を送ってください"))
+    text = _plain(text, gettext("日誌"), lines=True).strip()
     if len(text) > DIARY_MAX:
-        raise CountryError(f"日誌は {DIARY_MAX} 字までです（いまは {len(text)} 字）")
+        raise CountryError(
+            gettext("日誌は {limit} 字までです（いまは {count} 字）").format(
+                limit=DIARY_MAX, count=len(text)
+            )
+        )
     diary, _ = Diary.objects.update_or_create(
         island=island, defaults={"text": text, "turn": island.world.turn}
     )
