@@ -101,6 +101,7 @@ from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
+from hakoniwa_core.turn.relief import PARTNER_REST
 from hakoniwa_core.units import (
     BASIS,
     QUANTITY_SCALE,
@@ -265,6 +266,11 @@ class _ContractFx:
 
 class Trade(WorldStage):
     name = "trade"
+    requests = REQUESTS
+    moves = True
+
+    def refused_log(self, kind: str) -> str:
+        return "tender_request_failed" if kind in tender_stage.ORDERS else "trade_request_failed"
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None
@@ -288,14 +294,18 @@ class _Round:
         self.config: GameConfig = ctx.config
         self.turn = ctx.turn
         self.state = world_state(world)
-        self.ids = [
+        ready = [
             i
             for i in world.island_ids()
             if world.islands[i].has_economy and started(world.islands[i])
         ]
+        # 計算し直しで貿易から外した国（GT-54。ふつうは空）。ほかの国とお金や荷をやり取りする
+        # 口を閉じる
+        self.out = ctx.relief.outside.intersection(ready)
+        self.ids = [i for i in ready if i not in self.out]
         self.islands = {i: _IslandTurn() for i in self.ids}
         self.tenders = tender_stage.TenderRound(
-            world, self.defs, self.config, self.turn, self.islands.keys()
+            world, self.defs, self.config, self.turn, self.islands.keys(), self.out, ctx
         )
         self.quota_left: dict[tuple[int, str], int] = {}  # (島, 財) → 輸入の割り当ての残り
         # (島, 財) → 輸出の上限の残り（W-348。全部の圏の売り注文で使う）
@@ -362,6 +372,7 @@ class _Round:
             self.config,
             self.turn,
             self.config.get("trade.contract_cancel_turns"),
+            self.out,
         )
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
@@ -400,6 +411,8 @@ class _Round:
             return
         gone: set[int] = set()
         for s in sorted(self.state["shipments"], key=lambda s: s["id"]):
+            if s["to"] in self.out or s.get("carrier") in self.out:
+                continue  # 外した国あての荷と、外した国の船が運ぶ荷は、この月は襲われない
             # 護衛が艦を沈めると封鎖が弱まることがあるので、船ごとに数え直す
             groups = naval.blockades(self.world, self.defs, self.config, self.turn)
             outcome = naval.shipment_outcome(
@@ -498,11 +511,15 @@ class _Round:
             traders.drop_lost_cargo(self.world.islands[i], self.config)
         waiting = []
         due = sorted(
-            (s for s in self.state["shipments"] if s["arrive"] <= self.turn),
+            (
+                s
+                for s in self.state["shipments"]
+                if s["arrive"] <= self.turn and s["to"] not in self.out
+            ),
             key=lambda s: (s["arrive"], s["id"]),
         )
         for s in self.state["shipments"]:
-            if s["arrive"] > self.turn:
+            if s["arrive"] > self.turn or s["to"] in self.out:
                 waiting.append(s)
         for s in due:
             island = self.world.islands.get(s["to"])
@@ -710,6 +727,7 @@ class _Round:
             island = self.world.islands[i]
             policy.write_notes(self.world, island)
             for req, order_id in requests:
+                self.ctx.handling = (i, order_id)
                 kind = req["kind"]
                 if kind in tender_stage.ORDERS:
                     if not tender_stage.is_withdrawal(req):
@@ -727,7 +745,7 @@ class _Round:
                     if not tradable(self.defs, req["good"]):
                         reason = "reason_not_tradable"
                     elif req["partner"] not in self.islands:
-                        reason = "reason_contract_partner"
+                        reason = self._no_partner(req["partner"])
                     else:
                         reason = contracts.propose(self.world, island, req, self.turn, settled)
                         if reason is None:
@@ -779,7 +797,12 @@ class _Round:
                     island.log.append(
                         LogEntry("trade_request_failed", {"order": kind, "reason": reason})
                     )
+        self.ctx.handling = None
         self.tenders.finish_requests(cancel_wait)
+
+    def _no_partner(self, partner: Any) -> str:
+        """契約や援助の相手にできないわけ。"""
+        return PARTNER_REST if partner in self.out else "reason_contract_partner"
 
     def _mutual_change_accepts(self) -> set[int]:
         """同じターンに両方の国が相手の変更の申し込みを受けた契約では、どちらの申し込みも
@@ -839,7 +862,7 @@ class _Round:
         して、次のターンから船で運ぶ（contracts.aid）。"""
         partner = req.get("partner")
         if partner not in self.islands or partner == island.id:
-            return "reason_contract_partner"
+            return self._no_partner(partner)
         if policy.blocked(self.world, island.id, partner, req.get("good") or ""):
             return "reason_embargo"
         other = self.world.islands[partner]
@@ -910,7 +933,7 @@ class _Round:
                 self.contract_fx[(i, currency)] = self._from_reserve(
                     self.world.islands[i], currency, amount
                 )
-        lending = swap.LendingLimits(self.world, self.config)
+        lending = swap.LendingLimits(self.world, self.config, self.out)
         # 貸し手の外貨や発行枠が競合したときは、島番号順に決済して枠から引く。
         for i in ids:
             island = self.world.islands[i]
@@ -1040,7 +1063,7 @@ class _Round:
                     bought = fxmoney.holding(island, ledger.GOV, currency) - before
                     record.market = max(0, min(bought, record.need - record.had - record.reserve))
         self._plan_debt_service()  # 計画経済の借り手の債務の支払い（FX-86 の案 2）
-        swap.service(self.world, self.config)  # 融通の利払いと返済
+        swap.service(self.world, self.config, self.out)  # 融通の利払いと返済
 
     def _import_plan(
         self,
@@ -2328,7 +2351,7 @@ class _Round:
                     got, why = 0, "age"  # 1 年を超えた借りを返すまで新しく借りない（案 1）
                 else:
                     got, why = export_plan.borrow_for_imports(
-                        self.world, island, self.config, entity, currency, need
+                        self.world, island, self.config, entity, currency, need, self.out
                     )
                 got_so_far[key] = got_so_far.get(key, 0) + got
                 self.plan_loan[key] = got_so_far[key]
@@ -3554,6 +3577,7 @@ class TradeCheck(WorldStage):
     """島をまたぐお金と、運ぶ途中の荷の確かめ（記録の段の後）。"""
 
     name = "trade_check"
+    checks = True
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None

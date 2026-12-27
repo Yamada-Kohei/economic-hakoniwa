@@ -24,6 +24,7 @@ from hakoniwa_core.state import (
     OrderState,
 )
 from hakoniwa_core.turn.context import StageContext
+from hakoniwa_core.turn.relief import CALC_ERROR
 
 
 def admin_power(island: IslandState, ctx: StageContext) -> int:
@@ -65,6 +66,12 @@ class ExecuteOrders(IslandStage):
                 break
             remaining -= cost
             order.executed_turn = ctx.turn
+            if ctx.relief.fails(island.id, order.id):
+                # 計算し直しで失敗にする命令（GT-54）。行政力は使ったことにする（戻すと、後ろの命令
+                # が繰り上がって動き、どれがつまずきの元か分からなくなる）
+                self._fail(island, order, CALC_ERROR, {})
+                continue
+            ctx.handling = (island.id, order.id)
             check = check_order(ctx.defs, registry, island, order.kind, order.payload)
             if not check.ok:
                 self._fail(island, order, check.reason or "reason_unknown_order", check.args)
@@ -81,6 +88,7 @@ class ExecuteOrders(IslandStage):
                 island.scratch.pop(CURRENT, None)
             order.status = ORDER_DONE
             island.log.append(LogEntry("order_done", {"order": order.kind}))
+        ctx.handling = None
 
     @staticmethod
     def _fail(island: IslandState, order: OrderState, reason: str, args: dict[str, Any]) -> None:

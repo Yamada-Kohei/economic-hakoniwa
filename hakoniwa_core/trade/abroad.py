@@ -278,8 +278,8 @@ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
     out: dict[int, list[Bid]] = {}
     for h in sorted(world.islands):  # 番号の順（破綻した銀行の分の付け替えの仕訳の順を決める）
         holder = world.islands[h]
-        if not holder.has_economy:
-            continue
+        if not holder.has_economy or h in ctx.relief.resting:
+            continue  # ひと月休む国（GT-54）は、外国の国債を売り買いしない（利子と償還は受け取る）
         _orphans(world, holder)
         for entity in policy.HOLDERS:
             for key, amount in sorted(holder.policy.foreign_bonds.get(entity, {}).items()):

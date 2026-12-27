@@ -51,6 +51,11 @@ def request(island: IslandState, kind: str, payload: dict[str, Any]) -> None:
 
 class Operations(WorldStage):
     name = "operations"
+    requests = REQUESTS
+    moves = True
+
+    def refused_log(self, kind: str) -> str:
+        return "unit_order_failed"
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None
@@ -64,12 +69,13 @@ class Operations(WorldStage):
         for i in world.island_ids():
             island = world.islands[i]
             for req, order_id in take_deferred(island, REQUESTS):
+                ctx.handling = (i, order_id)
                 reason = _handle(world, ctx, island, req)
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
-                    island.log.append(
-                        LogEntry("unit_order_failed", {"order": req["kind"], "reason": reason})
-                    )
+                    args = {"order": req["kind"], "reason": reason}
+                    island.log.append(LogEntry(self.refused_log(req["kind"]), args))
+        ctx.handling = None
         for i in world.island_ids():
             _run_island(world, ctx, world.islands[i])
         naval.battle(world, ctx.defs, ctx.config, ctx.turn)

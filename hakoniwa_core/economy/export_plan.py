@@ -76,7 +76,7 @@ FX-86。掲示板 W-299 の 2）: 圏の市場の前に、国営の商社の外�
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -255,6 +255,7 @@ def borrow_for_imports(
     entity: str,
     currency: int,
     amount: int,
+    out: Collection[int] = frozenset(),
 ) -> tuple[int, str | None]:
     """FX-86: 島の中央銀行が通貨 currency を融通で amount まで借り、国営の商社の主体 entity に渡す。
     (渡した量, 借りきれなかったときの枠の種類 "quota" か "supply") を返す。"""
@@ -262,13 +263,15 @@ def borrow_for_imports(
 
     if amount <= 0:
         return 0, None
-    room = swap.available(world, config, island.id, currency)
+    room = swap.available(world, config, island.id, currency, out=out)
     why = None
     if room < amount:
         quota = swap.quota_room(island, config)
         quota_fx = None if quota is None else fxrates.to_foreign(island, currency, quota)
         why = "quota" if quota_fx is not None and quota_fx <= room else "supply"
-    got = swap.draw(world, config, island.id, currency, min(amount, room)) if room > 0 else 0
+    got = 0
+    if room > 0:
+        got = swap.draw(world, config, island.id, currency, min(amount, room), out=out)
     if got > 0:
         value = fxmoney.cost_of(island, ledger.CB, currency, got)
         fxmoney.transfer(

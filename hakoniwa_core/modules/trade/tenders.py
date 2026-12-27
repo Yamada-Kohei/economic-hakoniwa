@@ -29,6 +29,7 @@ from hakoniwa_core.trade import (
 )
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import to_milli
 
 
@@ -41,13 +42,22 @@ def is_withdrawal(req: dict[str, Any]) -> bool:
 
 class TenderRound:
     def __init__(
-        self, world: WorldState, defs: Defs, config: GameConfig, turn: int, ready: Collection[int]
+        self,
+        world: WorldState,
+        defs: Defs,
+        config: GameConfig,
+        turn: int,
+        ready: Collection[int],
+        out: Collection[int],
+        ctx: StageContext,
     ) -> None:
         self.world = world
         self.defs = defs
         self.config = config
         self.turn = turn
         self.ready = ready
+        self.out = out  # 計算し直しで貿易から外した国（GT-54）
+        self.ctx = ctx
         self.cancel_by: dict[int, set[int]] = {}
         self.ends_before: dict[int, int | None] = {}
 
@@ -64,7 +74,9 @@ class TenderRound:
         for i, requests in taken.items():
             for req, order_id in requests:
                 if is_withdrawal(req):
+                    self.ctx.handling = (i, order_id)
                     self.request(self.world.islands[i], req, order_id)
+        self.ctx.handling = None
 
     def request(self, island: IslandState, req: dict[str, Any], order_id: int | None) -> None:
         reason = self._request(island, req) if island.id in self.ready else "reason_trade_not_ready"
@@ -139,6 +151,8 @@ class TenderRound:
         for t in sorted(offers, key=lambda t: t["id"]):
             if t["state"] != tenders.OPEN or t["deadline"] > self.turn:
                 continue
+            if t["buyer"] in self.out:
+                continue  # 入札を開いた国を外した月は、落とすのを次の月へ延ばす
             buyer, good = t["buyer"], t["good"]
             winner = None
             if self._eligible(buyer, good):
@@ -201,6 +215,7 @@ class TenderRound:
                 or payer is None
                 or payee is None
                 or payer.id not in self.ready
+                or payee.id in self.out
                 or is_inactive(payer)
             ):
                 keep.append(d)
@@ -240,7 +255,8 @@ class TenderRound:
 
     def close(self) -> None:
         tenders.close(self.world, self.turn)
-        for i in self.ready:
+        # 外した国の分も決める（この月に決まった、次の月に払う罰金の取り置きが抜けないように）
+        for i in [*self.ready, *sorted(self.out)]:
             state = island_state(self.world.islands[i])
             due = tenders.due_of(self.world, i, self.turn + 1)
             if due:

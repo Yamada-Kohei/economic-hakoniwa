@@ -218,6 +218,7 @@ class Bonds(WorldStage):
     """
 
     name = "bonds"
+    moves = True
 
     def __init__(self) -> None:
         self.world: WorldState | None = None
@@ -229,10 +230,14 @@ class Bonds(WorldStage):
     def resolve(self, requests: dict[int, Any], ctx: StageContext) -> dict[int, Any]:
         assert ctx.before is not None
         world = ctx.before
-        foreign = abroad.orders(world, ctx)
+        # 計算し直しでひと月休ませた国（GT-54）の国債は、利払いも償還も売り買いも次の月
+        resting = ctx.relief.resting
+        foreign = {i: bids for i, bids in abroad.orders(world, ctx).items() if i not in resting}
         self.world = world
         try:
             for island_id in world.island_ids():
+                if island_id in resting:
+                    continue
                 self.bids = {bid.name: bid for bid in foreign.get(island_id, [])}
                 self.run_island(world.islands[island_id], ctx)
         finally:

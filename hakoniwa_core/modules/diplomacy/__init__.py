@@ -35,6 +35,11 @@ def request(island: IslandState, kind: str, payload: dict[str, Any]) -> None:
 
 class Diplomacy(WorldStage):
     name = "diplomacy"
+    requests = REQUESTS
+    moves = True
+
+    def refused_log(self, kind: str) -> str:
+        return "diplomacy_request_failed"
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None
@@ -55,14 +60,13 @@ class Diplomacy(WorldStage):
             for island, req, order_id in pending:
                 if (req["kind"] == "sign_treaty") != signing:
                     continue
+                ctx.handling = (island.id, order_id)
                 reason = _handle(world, ctx, island, req, settled)
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
-                    island.log.append(
-                        LogEntry(
-                            "diplomacy_request_failed", {"order": req["kind"], "reason": reason}
-                        )
-                    )
+                    args = {"order": req["kind"], "reason": reason}
+                    island.log.append(LogEntry(self.refused_log(req["kind"]), args))
+        ctx.handling = None
         tr.upkeep(world, ctx.config, ctx.turn)
         return {}
 

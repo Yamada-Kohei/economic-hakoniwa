@@ -11,6 +11,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.registry import Registry
 from hakoniwa_core.state import IslandState, WorldState
+from hakoniwa_core.turn.relief import NONE, Relief
 from hakoniwa_core.turn.rng import make_rng
 
 
@@ -24,6 +25,10 @@ class StageContext:
     seed: int
     stage: str
     before: WorldState | None  # 段が始まる前の世界（他の島を読む段だけ）
+    relief: Relief = NONE  # 計算し直しで外す所（GT-54。ふつうは空）
+    # 今あつかっている命令（国, 命令の番号）。命令を 1 つ取り出すたびに置き、済んだら None に戻す。
+    # つまずいたときに、どの命令を扱っていたかを見る
+    handling: tuple[int, int | None] | None = None
 
     def rng(self, island_id: int | None = None) -> random.Random:
         """この段・この島の乱数。島ごとの段では自分の島の番号を渡す。"""

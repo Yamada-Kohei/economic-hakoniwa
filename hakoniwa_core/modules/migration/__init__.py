@@ -239,6 +239,7 @@ def _rand_round(value: float, rng: random.Random) -> int:
 
 class Migration(WorldStage):
     name = "migration"
+    moves = True
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None

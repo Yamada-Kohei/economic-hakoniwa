@@ -1,0 +1,448 @@
+"""つまずいた国や段を外した計算（GT-54・GT-55）: どの段でつまずいても進むこと、外した国がその月は
+動かないこと、ほかの国とお金や荷をやり取りする口を閉じること。
+
+どの手をどの順に試すかは test_turn_rerun.py、通った後の始末は test_turn_aftercare.py。
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import replace
+
+import pytest
+
+from hakoniwa_core import ledger, stock
+from hakoniwa_core.autoplan import queue_orders
+from hakoniwa_core.diplomacy import treaties
+from hakoniwa_core.game import load_game
+from hakoniwa_core.military import naval
+from hakoniwa_core.modules import diplomacy, operations, trade
+from hakoniwa_core.modules.trade import tenders as tender_stage
+from hakoniwa_core.registry import IslandStage, WorldStage
+from hakoniwa_core.simulate import world_digest
+from hakoniwa_core.state import ORDER_DONE, ORDER_FAILED, ORDER_PENDING, widths
+from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.trade import caretaker, contracts, policy, swap, tenders, world_state
+from hakoniwa_core.turn import rerun
+from hakoniwa_core.turn.relief import (
+    CALC_ERROR,
+    CALC_REST,
+    NONE,
+    PARTNER_REST,
+    Relief,
+    Stumbled,
+)
+from hakoniwa_core.units import QUANTITY_SCALE
+from tests.core import test_military_naval as naval_help
+from tests.core.test_phase3_3 import _give_fx
+from tests.core.test_tenders import run
+
+GOOD = "building_materials"
+SICK = 2  # 外す国。契約の買い手と売り手・援助を払う国・融通の借り手と貸し手・外国の国債の持ち手
+
+
+@pytest.fixture(scope="module")
+def game():
+    return load_game()
+
+
+@pytest.fixture(scope="module")
+def linked(game):
+    """国どうしのつながり（契約・援助の約束・融通・外国の国債・運ぶ途中の荷）のある、4 か国。"""
+    world = generate_world(7, 4, game.config, game.defs)
+    for island in world.islands.values():
+        island.regime["politics"] = "authoritarian"
+        island.policy.capital_controls = policy.FREE
+    run(game, world, 12)
+    for island in world.islands.values():
+        stock.add(island.warehouse, GOOD, 500 * QUANTITY_SCALE, world.turn, game.defs.goods)
+    for seller, buyer in ((1, 2), (2, 3), (3, 4)):
+        deal(world, seller, buyer)
+    for holder, issuer in ((2, 3), (4, 2)):
+        amount = 500_000 + swap.debt_in(world.islands[holder], issuer)
+        _give_fx(world, world.islands[holder], ledger.CB, issuer, amount)
+        world.islands[holder].policy.foreign_bonds = {"cb": {str(issuer): 10_000}}
+    aid = {"type": "aid", "payer": 2, "amount": 100, "currency": 2, "period": 1, "count": 24}
+    month(game, world, {2: [("propose_treaty", {"partner": 1, "clauses": [aid]})]})
+    month(game, world, {1: [("sign_treaty", {"treaty": treaties.treaties(world)[0]["id"]})]})
+    for _ in range(4):
+        month(game, world, {2: [("send_aid", {"partner": 1, "amount": 100, "currency": 2})]})
+    for c in contracts.contracts(world):
+        assert c["state"] == contracts.ACTIVE and c["delivered"] > 0
+    assert swap.owed(world.islands[2]) and swap.lent(world.islands[2])
+    assert world.islands[2].stats["foreign_bonds.cb"] > 0
+    assert treaties.treaties(world)[0]["clauses"][0]["paid"] > 0
+    return world
+
+
+def deal(world, seller, buyer):
+    price = world.islands[buyer].economy.prices[GOOD]
+    offer = {"side": "sell", "good": GOOD, "quantity": 2, "price": price, "turns": 24}
+    offer["partner"] = buyer
+    assert contracts.propose(world, world.islands[seller], offer, world.turn) is None
+    c = contracts.contracts(world)[-1]
+    assert contracts.accept(world, world.islands[buyer], c, world.turn) is None
+
+
+def month(game, world, orders):
+    """標準の計画で 1 ターン回す。orders（国 → 命令）は、ほかの命令より先に実行する。"""
+    run(game, world, 1, lambda island: orders.get(island.id, []))
+
+
+def left_out(**what) -> Relief:
+    return Relief(**{kind: frozenset(items) for kind, items in what.items()})
+
+
+def after(game, world, relief=NONE, turns=1):
+    """relief の所を外して 1 ターン進めた世界（渡した世界は変えない）。帳簿と世界の確かめも、計算の
+    中で通る。turns が 2 以上なら、残りはふつうに進める。"""
+    world = copy.deepcopy(world)
+    for n in range(turns):
+        game.engine.run_turn(world, relief if n == 0 else None)
+    return world
+
+
+def guarded(game, world):
+    """つまずいたら計算し直して 1 ターン進める（サーバーと同じ 9 回まで）。"""
+    left = iter(range(8, -1, -1))
+    return rerun.run(game.engine, lambda: copy.deepcopy(world), lambda: next(left))
+
+
+def logs(world, island_id, kind):
+    return [e for e in world.islands[island_id].log if e.kind == kind]
+
+
+# --- どの段でつまずいても進む ---------------------------------------------------------------------
+
+
+def test_an_empty_relief_changes_nothing(game, linked):
+    assert world_digest(after(game, linked, None)) == world_digest(after(game, linked, NONE))
+
+
+def test_a_country_stage_reports_every_country_that_fell(game, linked, monkeypatch):
+    """落ちた国があっても、残りの国もその段だけは回し、落ちる国を全部見つけてから止める。"""
+    stages = [s for s in game.engine.stages if isinstance(s, IslandStage)]
+    assert len(stages) > 20
+    for stage in stages:
+        ran = []
+
+        def trip(island, ctx, ran=ran):
+            ran.append(island.id)
+            if island.id in (2, 3):
+                raise IndexError("list index out of range")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(stage, "run_island", trip)
+            with pytest.raises(Stumbled) as e:
+                after(game, linked)
+        assert ran == [1, 2, 3, 4]
+        found = [(f.stage, f.island, f.error, f.suspects) for f in e.value.faults]
+        assert found == [(stage.name, i, "IndexError", (i,)) for i in (2, 3)]
+
+
+@pytest.mark.parametrize("kind", ["resting", "no_trade"])
+def test_any_country_can_be_left_out(game, linked, kind):
+    """帳簿と世界の確かめが通り、次の月はふつうに進む。"""
+    for i in linked.island_ids():
+        world = after(game, linked, left_out(**{kind: [i]}), turns=2)
+        assert world.turn == linked.turn + 2
+
+
+def test_any_world_stage_can_be_closed(game, linked):
+    stages = [s for s in game.engine.stages if isinstance(s, WorldStage) and not s.checks]
+    assert len(stages) == 8
+    moving = {s.name for s in stages if s.moves}
+    assert moving == {"diplomacy", "operations", "trade", "bonds", "stocks", "migration"}
+    for closed in [*({s.name} for s in stages), moving]:
+        world = after(game, linked, left_out(closed=closed), turns=2)
+        assert world.turn == linked.turn + 2
+
+
+# --- 外した国 -----------------------------------------------------------------------------------
+
+
+def test_a_resting_country_stands_still(game, linked):
+    world = copy.deepcopy(linked)
+    queue_orders(world.islands[SICK], [("rename_island", {"name": "新しい名前"})])
+    before = copy.deepcopy(world.islands[SICK])
+    after_ = after(game, world, left_out(resting=[SICK])).islands[SICK]
+    for name in ("name", "tiles", "facilities", "warehouse", "bonds", "loans", "economy", "policy"):
+        assert getattr(after_, name) == getattr(before, name), name
+    # 命令は、次の月へそのまま残る
+    assert [o.status for o in after_.orders if o.kind == "rename_island"] == [ORDER_PENDING]
+    # お金が動くのは、持っている外国の国債の利子と償還だけ
+    changed = {
+        name
+        for name in {*before.accounts, *after_.accounts}
+        if before.accounts.get(name) != after_.accounts.get(name)
+    }
+    assert all(name.startswith("nr:") for name in changed), changed
+
+
+def test_ships_wait_at_sea_for_a_country_left_out(game, linked):
+    for kind in ("resting", "no_trade"):
+        due = [
+            s
+            for s in world_state(linked)["shipments"]
+            if s["to"] == SICK and s["arrive"] <= linked.turn + 1
+        ]
+        assert due
+        world = after(game, linked, left_out(**{kind: [SICK]}))
+        kept = {s["id"]: s for s in world_state(world)["shipments"]}
+        assert all(kept[s["id"]] == s for s in due)  # 積んだまま、次の月を待つ
+        new = [s for s in kept.values() if s["loaded"] == world.turn]
+        assert new and not any(SICK in (s["from"], s["to"]) for s in new)
+        game.engine.run_turn(world)  # 次の月に、いつもどおり下ろす
+        assert not {s["id"] for s in due} & {s["id"] for s in world_state(world)["shipments"]}
+        assert logs(world, SICK, "cargo_arrived")
+
+
+def test_contracts_with_a_country_left_out_skip_the_month(game, linked):
+    """届けず、払わず、不足にも数えない。ほかの国どうしの契約は続く。"""
+    for kind in ("resting", "no_trade"):
+        world = after(game, linked, left_out(**{kind: [SICK]}))
+        for old, new in zip(contracts.contracts(linked), contracts.contracts(world), strict=True):
+            if SICK in (old["seller"], old["buyer"]):
+                assert new == old
+            else:
+                assert new["delivered"] > old["delivered"]
+
+
+def test_swaps_with_a_country_left_out_skip_the_month(game, linked):
+    """借り手か貸し手が外れていれば、貸し借りも利払いも返済もしない。"""
+
+    def debts(world):
+        return {
+            (b, currency, lender): amount
+            for b in world.island_ids()
+            for currency, rows in swap.owed(world.islands[b]).items()
+            for lender, amount in rows.items()
+            if SICK in (b, int(lender))
+        }
+
+    assert debts(linked)
+    for kind in ("resting", "no_trade"):
+        world = after(game, linked, left_out(**{kind: [SICK]}))
+        assert debts(world) == debts(linked)
+        assert swap.reconcile(world) == []
+
+
+def test_offers_and_aid_to_a_country_left_out_are_refused(game, linked):
+    world = copy.deepcopy(linked)
+    offer = {"partner": SICK, "side": "sell", "good": GOOD, "quantity": 1, "price": 100, "turns": 3}
+    money, goods = {"amount": 100, "currency": 1}, {"good": GOOD, "quantity": 1, "turns": 3}
+    for island_id, orders in (
+        (1, [("propose_contract", offer), ("send_aid", {"partner": SICK, **money})]),
+        (3, [("send_aid", {"partner": SICK, **goods}), ("send_aid", {"partner": 4, **goods})]),
+    ):
+        world.islands[island_id].orders.clear()
+        queue_orders(world.islands[island_id], orders)
+    world = after(game, world, left_out(no_trade=[SICK]))
+    refused = (ORDER_FAILED, PARTNER_REST)
+    assert [(o.status, o.reason) for o in world.islands[1].orders] == [refused, refused]
+    assert [(o.status, o.reason) for o in world.islands[3].orders] == [refused, (ORDER_DONE, None)]
+
+
+def test_tenders_and_penalties_of_a_country_left_out_wait_a_month(game, linked):
+    """入札を開いた国が外れた月は落とさず、次の月に落とす。罰金は、払う国か受ける国が外れていれば
+    次の月に払う。"""
+    world = copy.deepcopy(linked)
+    want = {"good": GOOD, "quantity": 1, "turns": 4, "cap": 1000, "deadline": 1}
+    month(game, world, {SICK: [("open_tender", want)]})
+    t = tenders.tenders(world)[-1]
+    owed = {"id": 99, "contract": 1, "amount": 50, "due": 0, "late": False, "turn": 0}
+    for n, (payer, payee) in enumerate(((SICK, 1), (1, SICK))):
+        tenders.debts(world).append({**owed, "id": 99 + n, "payer": payer, "payee": payee})
+    queue_orders(
+        world.islands[3], [("bid_tender", {"tender": t["id"], "good": GOOD, "price": 800})]
+    )
+    for kind in ("resting", "no_trade"):
+        waiting = after(game, world, left_out(**{kind: [SICK]}))
+        kept = tenders.find(waiting, t["id"])
+        assert kept["state"] == tenders.OPEN and list(kept["bids"].values()) == [800]
+        assert tenders.debts(waiting) == tenders.debts(world)
+        game.engine.run_turn(waiting)
+        done = tenders.find(waiting, t["id"])
+        assert (done["state"], done["winner"], done["price"]) == (tenders.AWARDED, 3, 800)
+        assert tenders.debts(waiting) == []
+
+
+def test_an_offer_to_an_unattended_country_left_out_is_answered_next_month(game, linked):
+    """留守を預かる政府の返事も、その国か相手が外れた月は出さない。"""
+    world = copy.deepcopy(linked)
+    world.islands[SICK].ext[caretaker.UNATTENDED] = True
+    offer = {"side": "buy", "good": GOOD, "quantity": 1, "price": 1, "turns": 3, "partner": SICK}
+    assert contracts.propose(world, world.islands[4], offer, world.turn) is None
+    number = contracts.contracts(world)[-1]["id"]
+
+    def state(world):
+        c = contracts.find(world, number)
+        return c and c["state"]
+
+    assert state(after(game, world)) != contracts.PROPOSED  # ふだんは、その月に答える
+    for absent in (SICK, 4):
+        waiting = after(game, world, left_out(no_trade=[absent]))
+        assert state(waiting) == contracts.PROPOSED
+        game.engine.run_turn(waiting)
+        assert state(waiting) != contracts.PROPOSED
+
+
+@pytest.mark.parametrize("absent, sunk", [(None, True), (4, True), (2, False), (3, False)])
+def test_ships_of_a_country_left_out_are_not_attacked(game, linked, absent, sunk):
+    """外した国あての荷と、外した国の船が運ぶ荷は、海で襲われない（ほかの国の分はいつもどおり）。"""
+    world = copy.deepcopy(linked)
+    naval_help.start_war(game, world)  # 国 1 が国 2 に宣戦
+    world.islands[1].policy.sink_neutral_ships = True  # 借りた中立の国の船も沈める
+    s = naval_help.shipment(world, loaded=world.turn - 3)  # 国 2 へ帰る途中。船は国 3 から借りた
+    s["carrier"] = 3
+    where = naval.position(world, s, world.turn + 1)[0]
+    naval_help.put_fleet(world, game, 1, "corvette", 12, *where, duty="watch")
+    ctx = replace(
+        naval_help.ctx_of(game, world), relief=left_out(no_trade=[absent] if absent else [])
+    )
+    before = copy.deepcopy(s)
+    trade._Round(world, ctx)._intercept()
+    assert (s not in world_state(world)["shipments"]) is sunk
+    if not sunk:
+        assert s == before
+
+
+def test_a_resting_issuer_pays_its_bonds_next_month(game, linked):
+    """出した国が休んだ月は、利子も償還も新しい発行もない。次の月に、満期の過ぎた銘柄も返す。"""
+    issuer = 3
+    world = after(game, linked, left_out(resting=[issuer]))
+    old, new = linked.islands[issuer], world.islands[issuer]
+    assert new.bonds == old.bonds
+    held = "foreign_bonds.cb"
+    assert linked.islands[SICK].stats[held] > 0
+    due = [b.id for b in old.bonds if b.maturity == world.turn]
+    assert due  # この月が満期の銘柄がある
+    game.engine.run_turn(world)
+    left = {b.id for b in world.islands[issuer].bonds}
+    assert not left & set(due)
+
+
+# --- 失敗にする命令 -----------------------------------------------------------------------------
+
+STOP = ("stop_unit", {"unit": 1})
+TREATY = ("propose_treaty", {"partner": 3, "clauses": [{"type": "swap"}]})
+OFFER = (
+    "propose_contract",
+    {"partner": 3, "side": "sell", "good": GOOD, "quantity": 1, "price": 100, "turns": 3},
+)
+CANCEL = ("cancel_tender", {"tender": 1})
+
+
+@pytest.mark.parametrize(
+    "order,target,name",
+    [
+        (("set_taxes", {"income_tax": 10}), None, None),
+        (TREATY, diplomacy, "_handle"),
+        (STOP, operations, "_handle"),
+        (OFFER, contracts, "propose"),
+        (CANCEL, tender_stage.TenderRound, "_request"),
+    ],
+    ids=["execute_orders", "diplomacy", "operations", "trade", "tender"],
+)
+def test_only_the_order_that_stumbled_fails(game, linked, monkeypatch, order, target, name):
+    """命令を 1 つずつ扱う所は、どの命令を扱っているかの印を置く。落ちたら、その命令だけを失敗にして
+    進む（同じ国のほかの命令と、ほかの国の命令はそのまま動く）。"""
+    world = copy.deepcopy(linked)
+    for island in world.islands.values():
+        island.orders.clear()
+    kind, payload = order
+    plain = [("rename_island", {"name": name}) for name in ("甲", "乙")]
+    queue_orders(world.islands[1], plain[:1])
+    queue_orders(world.islands[SICK], [plain[0], order, plain[1]])
+    bad = world.islands[SICK].orders[1]
+
+    def trip(*args, **kwargs):
+        raise IndexError("list index out of range")
+
+    if target is None:
+        handler = replace(game.registry.orders[kind], execute=trip)
+        monkeypatch.setitem(game.registry.orders, kind, handler)
+    else:
+        monkeypatch.setattr(target, name, trip)
+    out = guarded(game, world)
+    assert out.relief == left_out(order=[(SICK, bad.id)]) and out.tries == 2
+    ran = {
+        (i, o.kind): (o.status, o.reason)
+        for i in (1, SICK)
+        for o in out.world.islands[i].orders
+        if o.executed_turn == out.world.turn
+    }
+    assert ran[SICK, kind] == (ORDER_FAILED, CALC_ERROR)
+    assert {v for k, v in ran.items() if k[1] != kind} == {(ORDER_DONE, None)}
+
+
+@pytest.mark.parametrize("kind", ["closed", "handed"])
+@pytest.mark.parametrize(
+    "stage,order,log",
+    [
+        ("diplomacy", TREATY, "diplomacy_request_failed"),
+        ("operations", STOP, "unit_order_failed"),
+        ("trade", OFFER, "trade_request_failed"),
+        ("trade", CANCEL, "tender_request_failed"),
+    ],
+)
+def test_orders_handed_to_a_closed_stage_fail(game, linked, kind, stage, order, log):
+    """待ちに戻すと、つまずきの元の命令が、次の月にも同じ段を落とす。"""
+    world = copy.deepcopy(linked)
+    queue_orders(world.islands[1], [order])
+    world = after(game, world, left_out(**{kind: [stage]}))
+    [o] = [o for o in world.islands[1].orders if o.kind == order[0]]
+    assert (o.status, o.reason) == (ORDER_FAILED, CALC_REST)
+    [entry] = [e for e in logs(world, 1, log) if e.args["reason"] == CALC_REST]
+    assert entry.args["order"] == order[0]
+    assert not [e for e in logs(world, 1, "order_done") if e.args["order"] == order[0]]
+
+
+def test_stumbling_while_refusing_orders_is_a_fault_of_the_stage(game, linked, monkeypatch):
+    """命令を断る所でつまずいても、素の例外にせず、その段のつまずきとして数える（次の手へ進む）。"""
+
+    def trip(kind):
+        raise KeyError(kind)
+
+    monkeypatch.setattr(game.registry.stages["diplomacy"], "refused_log", trip)
+    world = copy.deepcopy(linked)
+    queue_orders(world.islands[1], [TREATY])
+    with pytest.raises(Stumbled) as e:
+        after(game, world, left_out(closed=["diplomacy"]))
+    assert [(f.stage, f.island, f.error) for f in e.value.faults] == [
+        ("diplomacy", None, "KeyError")
+    ]
+
+
+def test_every_stage_that_is_handed_orders_names_its_queue(game):
+    """命令を受け取る世界の段は、置き場（requests）を名乗る。名乗らないと、段を閉じても命令が残る。"""
+    named = {s.requests for s in game.engine.stages if isinstance(s, WorldStage) and s.requests}
+    assert named == {"diplomacy_requests", "military_requests", "trade_requests"}
+
+
+# --- 保存できない数 -----------------------------------------------------------------------------
+
+
+def test_numbers_too_big_to_save_are_found_with_their_place(game, linked):
+    """DB の整数の列に入らない数を、帳簿の確かめで、どの国の何の数かと一緒に見つける（GT-55）。"""
+    island = after(game, linked).islands[SICK]
+    assert widths.problems(island) == []
+    big = 2**63
+    cash = next(iter(island.accounts))
+    good = next(iter(island.warehouse))
+    for write, text in (
+        (lambda i: i.accounts.update({cash: -big}), f"勘定 {cash} の残高"),
+        (lambda i: i.warehouse[good].append([1, big]), f"国の倉庫の在庫 {good}"),
+        (lambda i: i.facilities[0].stock.update({good: [[1, big]]}), f"の在庫 {good}"),
+        (lambda i: setattr(i.facilities[0], "workers", 2**31), "の workers"),
+        (lambda i: setattr(i.facilities[0], "priority", 2**15), "の priority"),
+        (lambda i: setattr(i.tiles[3], "population", 2**31), "の population"),
+        (lambda i: setattr(i.journal[0], "amount", big), "の amount"),
+        (lambda i: setattr(i.markets[0], "price", big), "の price"),
+        (lambda i: setattr(i.markets[0], "price", float("nan")), "の price"),
+        (lambda i: setattr(i.books[0], "debt", float("inf")), "の debt"),
+    ):
+        broken = copy.deepcopy(island)
+        write(broken)
+        [found] = widths.problems(broken)
+        assert found.startswith("保存できない大きさの数: ") and text in found
