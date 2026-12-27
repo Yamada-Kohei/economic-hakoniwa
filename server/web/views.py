@@ -1448,6 +1448,7 @@ def _trade_help(game) -> dict:
     """手引きの「貿易と為替」に出す数（game.yaml の trade・fx・foreign_merchant と定義データ）。"""
     config, defs = game.config, game.defs
     settings = config.get("foreign_merchant")
+    least = float(config.get("trade").get("min_shipment", 0) or 0)
     return {
         "ship_speed": config.get("trade.ship_speed"),
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
@@ -1460,6 +1461,7 @@ def _trade_help(game) -> dict:
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
+        "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
         "cancel_turns": config.get("trade.contract_cancel_turns"),
         "proposal_turns": contracts.KEEP_ENDED,
