@@ -14,6 +14,7 @@ import pytest
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.diplomacy import treaties
+from hakoniwa_core.economy import banks
 from hakoniwa_core.game import load_game
 from hakoniwa_core.military import naval
 from hakoniwa_core.modules import diplomacy, operations, trade
@@ -23,6 +24,7 @@ from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import ORDER_DONE, ORDER_FAILED, ORDER_PENDING, widths
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import (
+    abroad,
     blocs,
     caretaker,
     contracts,
@@ -31,6 +33,7 @@ from hakoniwa_core.trade import (
     tenders,
     world_state,
 )
+from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.turn import rerun
 from hakoniwa_core.turn.relief import (
     CALC_ERROR,
@@ -41,7 +44,7 @@ from hakoniwa_core.turn.relief import (
     Stumbled,
     fault_of,
 )
-from hakoniwa_core.units import QUANTITY_SCALE
+from hakoniwa_core.units import QUANTITY_SCALE, money_of
 from tests.core import test_military_naval as naval_help
 from tests.core.test_phase3_3 import _give_fx
 from tests.core.test_tenders import run
@@ -363,6 +366,155 @@ def test_a_resting_issuer_pays_its_bonds_next_month(game, linked):
     game.engine.run_turn(world)
     left = {b.id for b in world.islands[issuer].bonds}
     assert not left & set(due)
+
+
+# --- 為替の板と、よその国の国債 -------------------------------------------------------------------
+
+
+def exchange(game, world, relief=NONE):
+    """為替の板だけを動かす。"""
+    round_ = trade._Round(world, replace(naval_help.ctx_of(game, world), relief=relief))
+    round_._fx()
+    return round_
+
+
+def hold(world, island_id, entity, currency, amount):
+    """通貨 currency の持ち高を amount にする。"""
+    have = fxmoney.holding(world.islands[island_id], entity, currency)
+    if have > amount:
+        here, issuer = (island_id, entity), (currency, ledger.CB)
+        fxmoney.transfer(world, currency, here, issuer, have - amount, "fx_exchange")
+    elif have < amount:
+        _give_fx(world, world.islands[island_id], entity, currency, amount - have)
+
+
+@pytest.mark.parametrize("ready", ["in the reserves", "bought ahead"])
+def test_money_for_a_contract_with_a_country_left_out_is_left_alone(game, linked, ready):
+    """外した国との契約は、この月は動かない。代金の外貨を、中央銀行から受け取らず、板でも買わない。
+    前もって買ってある次の月の分は、余りとして売らない。"""
+    world = copy.deepcopy(linked)
+    [contract] = [c for c in contracts.contracts(world) if c["seller"] == SICK]
+    buyer, due = contract["buyer"], money_of(contract["price"], contract["qty"])
+    assert contract["currency"] == SICK
+    mine = due if ready == "bought ahead" else 0
+    hold(world, buyer, ledger.GOV, SICK, mine)
+    if not mine:  # 国営の商社の預かりのほかに、中央銀行が自分で持つ分
+        _give_fx(world, world.islands[buyer], ledger.CB, SICK, 10 * due)
+    usual = exchange(game, copy.deepcopy(world)).contract_fx[(buyer, SICK)]
+    assert (usual.need, usual.had, usual.reserve) == (due, mine, due - mine)
+    round_ = exchange(game, world, left_out(no_trade=[SICK]))
+    assert (buyer, SICK) not in round_.contract_fx
+    assert fxmoney.holding(world.islands[buyer], ledger.GOV, SICK) == mine
+
+
+@pytest.mark.parametrize("mine", [0, 80_000])
+def test_money_for_the_bonds_of_a_resting_country_waits(game, linked, mine):
+    """休んだ国の国債は、この月は買えない。国も銀行も、買うための外貨を新しく買わず、持っている分は
+    売らずに次の月まで持つ。"""
+    holder = 4
+    world = copy.deepcopy(linked)
+    island = world.islands[holder]
+    island.policy.foreign_bonds = {"gov": {str(SICK): 50_000}}
+    owners = (ledger.GOV, banks.active_banks(island)[0])
+    for entity in owners:
+        hold(world, holder, entity, SICK, mine)
+
+    def held(world):
+        return [fxmoney.holding(world.islands[holder], entity, SICK) for entity in owners]
+
+    usual = copy.deepcopy(world)
+    exchange(game, usual)
+    gov, bank = held(usual)  # ふだんは、国は要る分に近づけ、銀行は当てのない分を売る
+    assert mine < gov if mine == 0 else gov < mine
+    assert bank < mine or bank == mine == 0
+    exchange(game, world, left_out(resting=[SICK]))
+    assert held(world) == [mine, mine]
+
+
+def test_banks_do_not_look_at_the_bonds_of_a_resting_country(game, linked, monkeypatch):
+    world = copy.deepcopy(linked)
+    holder, issuer = world.islands[4], world.islands[SICK]
+    issuer.economy.finance["yields"] = [9_000] * len(issuer.economy.finance["yields"])
+    args = (world, game.defs, game.config, holder, world.turn + 1)
+    assert abroad.bank_pick(*args) == SICK
+    assert abroad.bank_pick(*args, {SICK}) != SICK
+    monkeypatch.setattr(banks, "capital_ratio", lambda *a, **k: 1.0)
+    monkeypatch.setattr(banks, "excess_reserves", lambda *a, **k: 10**12)
+    assert {c for row in abroad.bank_needs(*args).values() for c in row} == {SICK}
+    assert SICK not in {c for row in abroad.bank_needs(*args, {SICK}).values() for c in row}
+
+
+def test_the_finances_of_a_resting_country_are_not_read(game, linked):
+    """休んだ国の利回りや国債の記録が壊れていても、よその国の為替と国債の売り買いは落ちない（その国を
+    休ませるだけで進める）。持っている国債の時価と、その国の統計は、前の月のまま。"""
+    issuer, holder = 3, SICK
+    world = copy.deepcopy(linked)
+    for i in (holder, 4):
+        world.islands[i].policy.foreign_bonds = {e: {str(issuer): 100} for e in ("gov", "cb")}
+        for entity in ("gov", "cb", *banks.active_banks(world.islands[i])):
+            hold(world, i, entity, issuer, 1_000)
+    sick = world.islands[issuer]
+    sick.economy.finance = {"yields": "こわれた", "default_turn": "こわれた"}
+    for bond in sick.bonds:
+        bond.term = "こわれた"
+    table = copy.deepcopy(abroad.table(world.islands[holder]))
+    assert table["cb"][str(issuer)][2] > 0
+    stats = dict(sick.stats)
+    ctx = replace(naval_help.ctx_of(game, world), relief=left_out(resting=[issuer]))
+    trade._Round(world, ctx)._fx()
+    assert issuer not in abroad.orders(world, ctx)
+    abroad.revalue(world, game.config, ctx.turn, ctx.relief.resting)
+    assert abroad.table(world.islands[holder]) == table and sick.stats == stats
+    for read in (
+        lambda: trade._Round(world, replace(ctx, relief=NONE))._fx(),
+        lambda: abroad.orders(world, replace(ctx, relief=NONE)),
+        lambda: abroad.revalue(world, game.config, ctx.turn),
+    ):
+        with pytest.raises(TypeError):  # ふだんは読む所なので、休ませないと落ちる
+            read()
+
+
+def test_a_country_left_out_neither_lends_nor_borrows(game, linked):
+    """外した国の渡し方（板を始めた時の枠 limits・out・両方）によらず、貸し借りをしない。"""
+    world, config = copy.deepcopy(linked), game.config
+    [bloc] = blocs.blocs(world)
+    currency = bloc["currency"]
+    borrower, one, two = (m for m in bloc["members"] if m != currency)
+    for i in world.island_ids():
+        world.islands[i].economy.gdp_history = [10**9] * 12  # 融通の枠に当たらない
+    for lender in (one, two):
+        hold(world, lender, ledger.CB, currency, 10**8)
+    ask = (world, config, borrower, currency)
+
+    def limits(*out):
+        return {"limits": swap.LendingLimits(world, config, set(out))}
+
+    spare = dict(swap.lenders(*ask))
+    assert set(spare) == {one, two}
+    for how in ({"out": {two}}, limits(two), {**limits(), "out": {two}}):
+        assert dict(swap.lenders(*ask, **how)) == {one: spare[one]}
+    assert swap.lenders(*ask, **limits(one), out={two}) == []
+    # 通貨を出した国が外れていれば、新しく作っても貸さない
+    assert swap.available(*ask) > spare[one] + spare[two]
+    assert swap.available(*ask, out={currency}) == spare[one] + spare[two]
+    assert swap.available(*ask, **limits(one), out={currency}) == spare[two]
+    assert swap.available(*ask, **limits(one), out={two, currency}) == 0
+    for how in ({"out": {borrower}}, limits(borrower)):
+        assert swap.available(*ask, **how) == swap.draw(*ask, 1000, **how) == 0
+
+
+@pytest.mark.parametrize("averaged", [True, False])
+def test_the_prices_of_a_country_left_out_are_not_averaged(game, linked, monkeypatch, averaged):
+    """圏の値段の平均に、外した国の値段を入れない（買い手のいた国だけで平均する FX-101 を切った
+    時も）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "bloc_average_buyers", averaged)
+    [bloc] = blocs.blocs(linked)
+    ctx = naval_help.ctx_of(game, linked)
+    usual = trade._Round(linked, ctx)._bidders(bloc, GOOD)
+    assert (usual is None) is not averaged
+    absent = replace(ctx, relief=left_out(no_trade=[SICK]))
+    left = trade._Round(linked, absent)._bidders(bloc, GOOD)
+    assert set(left) == set(usual if averaged else bloc["members"]) - {SICK}
 
 
 # --- 失敗にする命令 -----------------------------------------------------------------------------

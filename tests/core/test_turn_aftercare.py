@@ -182,6 +182,28 @@ def deal(world, seller, buyer):
     assert contracts.accept(world, world.islands[buyer], c, world.turn) is None
 
 
+def test_only_contracts_that_skipped_the_month_are_told(game, world):
+    """契約の相手への知らせは、この月に動くはずだった契約だけ。最後の月の契約は、貿易の段の終わりで
+    「終わり」になった後でも知らせる。この月に受けた契約と、返事待ちの申し込みは知らせない。"""
+    step(game, world)
+    deal(world, 1, 2)
+    contracts.contracts(world)[-1]["end"] = world.turn + 2  # 次の月が最後
+    offer = {"side": "sell", "good": "coal", "quantity": 1, "price": 9, "turns": 9, "partner": 2}
+    assert contracts.propose(world, world.islands[3], offer, world.turn) is None
+    waiting = contracts.contracts(world)[-1]
+    accept = {2: [("accept_contract", {"contract": waiting["id"]})]}
+    quiet = copy.deepcopy(world)
+    relieved(game, world, accept, no_trade=[1, 3])
+    last, fresh = contracts.contracts(world)
+    assert (last["state"], last["end"]) == (contracts.ENDED, world.turn + 1)
+    assert (fresh["state"], fresh["start"]) == (contracts.ACTIVE, world.turn + 1)
+    told_of = [e.args["country"] for e in logs(world, 2, "relief_partner_rested")]
+    assert told_of == [world.islands[1].name]
+    relieved(game, quiet, no_trade=[3])
+    assert contracts.contracts(quiet)[-1]["state"] == contracts.PROPOSED
+    assert logs(quiet, 2, "relief_partner_rested") == []
+
+
 def test_everyone_concerned_is_told_what_was_closed(game, world):
     step(game, world)
     deal(world, 1, 2)
@@ -258,12 +280,12 @@ def test_last_months_records_fill_a_rested_month():
 CORE = Path(hakoniwa_core.__file__).parent
 
 
-def written(*paths: str) -> set[str]:
+def written(*paths: str, pattern: str = r'stats\[f?"([a-z_.]+)') -> set[str]:
     """計算のファイルが書く統計の名前（{ } の入る所の前まで）。"""
     files = [f for path in paths for f in CORE.glob(path)]
     assert len(files) >= len(paths)
     text = "\n".join(f.read_text(encoding="utf-8") for f in files)
-    return set(re.findall(r'stats\[f?"([a-z_.]+)', text))
+    return set(re.findall(pattern, text))
 
 
 def test_what_happened_in_world_stages_is_not_carried():
@@ -272,8 +294,20 @@ def test_what_happened_in_world_stages_is_not_carried():
     stages = [f"modules/{m}/*.py" for m in ("operations", "migration", "stocks", "experience")]
     names = written("military/*.py", *stages) | {"trade.ships_sunk", "trade.cargo_sunk"}
     assert {"military.killed", "civil_war.dead", "migration.left", "stocks.index"} <= names
-    assert not [n for n in names if not n.startswith(aftercare.NOT_CARRIED)]
+    assert not [n for n in names if aftercare.carried(n)]
     # 国ごとの段が書く物は写す（休んだ月に、兵の数などのグラフに穴を空けない）
     own = written("modules/military/*.py")
-    assert "military.soldiers" in own
-    assert not [n for n in own if n.startswith(aftercare.NOT_CARRIED)]
+    events = {"military.starved", "military.deserted"}
+    assert events < own and {n for n in own if not aftercare.carried(n)} == events
+
+
+def test_what_happened_last_month_is_not_carried():
+    """その月に起きた事の数は、国ごとの段が書く物でも写さない（写すと、休んだ月にも、同じ数の会社が
+    倒産し、人が餓死したように見える）。1 件ずつ数え上げる統計を足したら、NOT_CARRIED にも足す。"""
+    one_by_one = r'stats\["([a-z_.]+)"\] = \(?\s*[\w.]*stats\.get\("\1", 0\) \+ 1\b'
+    counted = written("**/*.py", pattern=one_by_one)
+    assert {"firms.bankrupt", "banks.failed", "fx.peg_broken"} <= counted
+    more = {"aid.sent", "population.starved", "layer.jobless.starved", "population.relocated"}
+    assert not [n for n in counted | more if aftercare.carried(n)]
+    levels = {"gdp", "fx.reserves", "firms.count", "firms.private", "population.births"}
+    assert all(aftercare.carried(n) for n in levels)

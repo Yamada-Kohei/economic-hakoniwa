@@ -29,9 +29,10 @@ from hakoniwa_core.turn.rerun import Outcome
 HISTORY = "relief_log"  # world.ext: 守りが動いたターンの記録（古い順）
 KEEP = 12  # 残す記録の数
 
-# 前の月から写さない統計の、名前の頭。世界の段が、その月の出来事（戦い・株・移民・沈んだ船）や順位と
-# して書く物で、写すと 2 度数える。漏れがないかは tests/core/test_turn_aftercare.py が見る
+# 前の月から写さない統計の、名前の頭。写すと、同じ事を 2 度数える。
 NOT_CARRIED = (
+    # 世界の段が、その月の出来事（戦い・株・移民・沈んだ船）や順位として書く物。漏れがないかは
+    # tests/core/test_turn_aftercare.py が見る
     "military.killed",
     "military.kills",
     "military.wounded",
@@ -48,7 +49,34 @@ NOT_CARRIED = (
     "titles",
     "trade.ships_sunk",
     "trade.cargo_sunk",
+    # 国の中と貿易で、その月に起きた事の数（起きない月は書かない。餓死した人の数は STARVED で見る）
+    "aid.",
+    "banks.failed",
+    "banks.merged",
+    "firms.abandoned",
+    "firms.bankrupt",
+    "firms.closed",
+    "firms.demolished",
+    "firms.entered",
+    "firms.graded",
+    "firms.invested",
+    "firms.receiver_",
+    "firms.resold",
+    "firms.restructured",
+    "firms.shipping_successor",
+    "fx.peg_broken",
+    "military.deserted",
+    "politics.destroyed",
+    "politics.halted",
+    "population.evicted",
+    "population.fled_to_villages",
+    "population.relocated",
+    "population.returned_to_towns",
+    "receivership.relapsed",
+    "receivership.unfunded",
+    "trade.ships_exited",
 )
+STARVED = ".starved"  # 餓死した人の数の統計（国・階層・軍）の、名前の終わり
 
 
 def settle(engine: Engine, outcome: Outcome) -> dict[str, Any]:
@@ -115,10 +143,10 @@ def _tell(world: WorldState, relief: Relief, closed: list[str]) -> None:
         world.islands[i].log.append(LogEntry("relief_trade_rested", {}))
     waiting = set()  # (知らせる国, 貿易を休んだ契約の相手)
     for c in contracts.contracts(world):
-        if c["state"] == contracts.ACTIVE:
-            for i, partner in ((c["buyer"], c["seller"]), (c["seller"], c["buyer"])):
-                if partner in relief.outside and i not in relief.outside and i in world.islands:
-                    waiting.add((i, partner))
+        sides = {c["buyer"], c["seller"]}
+        if contracts.in_term(c, world.turn) and sides <= world.islands.keys():
+            here = sides - relief.outside
+            waiting |= {(i, partner) for i in here for partner in sides & relief.outside}
     for i, partner in sorted(waiting):
         args = {"country": world.islands[partner].name}
         world.islands[i].log.append(LogEntry("relief_partner_rested", args))
@@ -154,6 +182,11 @@ def _spot(fault: Mapping[str, Any]) -> tuple[Any, ...]:
 # --- 前の月の記録で補う -----------------------------------------------------------------------
 
 
+def carried(name: str) -> bool:
+    """休んだ月に、前の月から写す統計か。"""
+    return not name.startswith(NOT_CARRIED) and not name.endswith(STARVED)
+
+
 def carry(
     island: IslandState,
     stats: Mapping[str, float],
@@ -162,7 +195,6 @@ def carry(
 ) -> None:
     """ひと月休んだ国の記録を、前の月の分で補う（順位や一覧から、その国が消えないように）。この月に
     世界の段が書いた統計は、この月の値を残す。"""
-    kept = {k: v for k, v in stats.items() if not k.startswith(NOT_CARRIED)}
-    island.stats = {**kept, **island.stats}
+    island.stats = {**{k: v for k, v in stats.items() if carried(k)}, **island.stats}
     island.markets = [*markets, *island.markets]
     island.books = [*books, *island.books]

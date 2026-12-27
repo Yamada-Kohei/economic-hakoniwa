@@ -439,18 +439,20 @@ def observe(island: IslandState, config: GameConfig) -> dict[str, Any]:
     return {"imported": imported, "exported": exported, "returned": returned, "proceeds": proceeds}
 
 
-def shares(world: WorldState) -> dict[tuple[int, str], int]:
+def shares(world: WorldState, out: Collection[int] = frozenset()) -> dict[tuple[int, str], int]:
     """(圏, 財) → 前のターンに計画のあった島の計画の量の和（圏の買えなかった量を計画の比で
-    分ける）。"""
-    out: dict[tuple[int, str], int] = {}
+    分ける）。out（計算し直しで貿易から外した国。GT-54）は、このターンは売っていないので数えない。"""
+    planned: dict[tuple[int, str], int] = {}
     for island in world.islands.values():
+        if island.id in out:
+            continue
         state = island.ext.get(planning.KEY, {}).get(KEY, {})
         where = state.get("bloc", {})
         for good, qty in state.get("plan", {}).items():
             b = where.get(good)
             if b is not None and qty > 0:
-                out[(b, good)] = out.get((b, good), 0) + qty
-    return out
+                planned[(b, good)] = planned.get((b, good), 0) + qty
+    return planned
 
 
 # --- 計画を決める ---------------------------------------------------------------------

@@ -84,6 +84,12 @@ def running(c: dict[str, Any], turn: int) -> bool:
     return c["state"] == ACTIVE and c["start"] <= turn and (c["end"] is None or turn < c["end"])
 
 
+def in_term(c: dict[str, Any], turn: int) -> bool:
+    """turn に履行する月だった契約か。貿易の段の後で見るときに使う（最後の月の契約は、その段で
+    終わりにしてある）。申し込み中の契約は start が 0、この月に受けた契約は次のターンから。"""
+    return 0 < c["start"] <= turn and (c["end"] is None or turn < c["end"])
+
+
 def _end_after(turn: int, c: dict[str, Any]) -> int | None:
     """受けたターン turn の契約の終わり（無期限なら None）。"""
     return None if c.get("indefinite") else turn + 1 + c["turns"]

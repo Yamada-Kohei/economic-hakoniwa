@@ -306,7 +306,9 @@ def _relieve_one(
             share = left if n == len(pool) - 1 else min(left, over * amount // total)
             share = min(share, amount)
             left -= share
-            cut = 0 if int(lender) in out else min(share, now.get(lender, 0))
+            if int(lender) in out:
+                continue  # 計算し直しで外した国（GT-54）の分は消さず、消せなかった額にも数えない
+            cut = min(share, now.get(lender, 0))
             if share > cut:
                 row = state.setdefault(RELIEF_LAPSED, {}).setdefault(key, {})
                 row[lender] = row.get(lender, 0) + share - cut
@@ -434,6 +436,11 @@ class LendingLimits:
             self.reserves[key] = max(0, self.reserves[key] - amount)
 
 
+def _left_out(limits: LendingLimits | None, out: Collection[int]) -> set[int]:
+    """計算し直しで貿易から外した国（GT-54）。貸しも借りもしない。"""
+    return set(out) if limits is None else {*out, *limits.out}
+
+
 def lenders(
     world: WorldState,
     config: GameConfig,
@@ -454,8 +461,7 @@ def lenders(
     members |= diplomacy_treaties.partners_with(world, borrower, "swap")
     turns = config.get("fx.swap_keep_turns")
     found: list[tuple[int, int]] = []
-    left_out = set(out if limits is None else limits.out)
-    for i in sorted(members - {borrower, currency} - left_out):
+    for i in sorted(members - {borrower, currency} - _left_out(limits, out)):
         island = world.islands.get(i)
         if island is None or not island.has_economy or debt_in(island, currency) > 0:
             continue
@@ -480,14 +486,15 @@ def available(
     """借り手の中央銀行が、このターンにまだ借りられる通貨 currency の量。"""
     island = world.islands[borrower]
     issuer = world.islands.get(currency)
-    if issuer is None or currency == borrower:
+    left_out = _left_out(limits, out)
+    if issuer is None or currency == borrower or borrower in left_out:
         return 0
     room = quota_room(island, config)
     quota = None if room is None else fxrates.to_foreign(island, currency, room)
     pool = lenders(world, config, borrower, currency, limits=limits, out=out)
     supply = sum(spare for _, spare in pool)
     made: int | None = 0
-    if issuer.has_economy and currency not in (out if limits is None else limits.out):
+    if issuer.has_economy and currency not in left_out:
         made = issuer_room(world, issuer, config) if limits is None else limits.issuers[currency]
         left = issue_left(issuer)
         supply += left if made is None else min(made, left)
@@ -753,12 +760,12 @@ class OtherCurrencies:
         turns = config.get("fx.swap_keep_turns")
         pools: dict[int, dict[int, int]] = {}
         claims: set[tuple[int, int]] = set()
-        for b in sorted(world.islands):
+        for b in sorted(set(world.islands) - set(out)):
             island = world.islands[b]
             held = export_plan.deposited(island)
             claims |= {(b, int(k)) for k, v in held.items() if v > 0 and int(k) in absent_ids}
             debts = owed(island)
-            if b in out or not any(int(key) in absent_ids for key in debts):
+            if not any(int(key) in absent_ids for key in debts):
                 continue
             pool: dict[int, int] = {}
             for key, (amount, _) in sorted(
