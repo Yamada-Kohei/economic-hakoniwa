@@ -1,0 +1,518 @@
+{
+ "name": "w430-jobs2-1228",
+ "commit": "876c5dc2577ad81680da29920affd787976fac2b",
+ "pool": "any",
+ "files": [
+  "jobs_run.py",
+  "release_run.py",
+  "w364_dig.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w430b-power-plan-s1",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s1"
+   ],
+   "summary": [
+    "w430b-power-plan-s1.json",
+    "w430b-power-plan-s1.dig.json",
+    "w430b-power-plan-s1.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s1",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s1"
+   ],
+   "summary": [
+    "w430b-trade-plan-s1.json",
+    "w430b-trade-plan-s1.dig.json",
+    "w430b-trade-plan-s1.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s1"
+   ],
+   "summary": [
+    "w430b-food-plan-s1.json",
+    "w430b-food-plan-s1.dig.json",
+    "w430b-food-plan-s1.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s2",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s2"
+   ],
+   "summary": [
+    "w430b-power-plan-s2.json",
+    "w430b-power-plan-s2.dig.json",
+    "w430b-power-plan-s2.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s2",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s2"
+   ],
+   "summary": [
+    "w430b-trade-plan-s2.json",
+    "w430b-trade-plan-s2.dig.json",
+    "w430b-trade-plan-s2.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s2"
+   ],
+   "summary": [
+    "w430b-food-plan-s2.json",
+    "w430b-food-plan-s2.dig.json",
+    "w430b-food-plan-s2.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s3",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s3"
+   ],
+   "summary": [
+    "w430b-power-plan-s3.json",
+    "w430b-power-plan-s3.dig.json",
+    "w430b-power-plan-s3.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s3",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s3"
+   ],
+   "summary": [
+    "w430b-trade-plan-s3.json",
+    "w430b-trade-plan-s3.dig.json",
+    "w430b-trade-plan-s3.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s3",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s3"
+   ],
+   "summary": [
+    "w430b-food-plan-s3.json",
+    "w430b-food-plan-s3.dig.json",
+    "w430b-food-plan-s3.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s4",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s4"
+   ],
+   "summary": [
+    "w430b-power-plan-s4.json",
+    "w430b-power-plan-s4.dig.json",
+    "w430b-power-plan-s4.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s4",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s4"
+   ],
+   "summary": [
+    "w430b-trade-plan-s4.json",
+    "w430b-trade-plan-s4.dig.json",
+    "w430b-trade-plan-s4.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s4",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s4"
+   ],
+   "summary": [
+    "w430b-food-plan-s4.json",
+    "w430b-food-plan-s4.dig.json",
+    "w430b-food-plan-s4.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s5",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s5"
+   ],
+   "summary": [
+    "w430b-power-plan-s5.json",
+    "w430b-power-plan-s5.dig.json",
+    "w430b-power-plan-s5.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s5",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s5"
+   ],
+   "summary": [
+    "w430b-trade-plan-s5.json",
+    "w430b-trade-plan-s5.dig.json",
+    "w430b-trade-plan-s5.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s5",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s5"
+   ],
+   "summary": [
+    "w430b-food-plan-s5.json",
+    "w430b-food-plan-s5.dig.json",
+    "w430b-food-plan-s5.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s6",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s6"
+   ],
+   "summary": [
+    "w430b-power-plan-s6.json",
+    "w430b-power-plan-s6.dig.json",
+    "w430b-power-plan-s6.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s6",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s6"
+   ],
+   "summary": [
+    "w430b-trade-plan-s6.json",
+    "w430b-trade-plan-s6.dig.json",
+    "w430b-trade-plan-s6.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s6",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s6"
+   ],
+   "summary": [
+    "w430b-food-plan-s6.json",
+    "w430b-food-plan-s6.dig.json",
+    "w430b-food-plan-s6.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s7",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s7"
+   ],
+   "summary": [
+    "w430b-power-plan-s7.json",
+    "w430b-power-plan-s7.dig.json",
+    "w430b-power-plan-s7.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s7",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s7"
+   ],
+   "summary": [
+    "w430b-trade-plan-s7.json",
+    "w430b-trade-plan-s7.dig.json",
+    "w430b-trade-plan-s7.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s7",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s7"
+   ],
+   "summary": [
+    "w430b-food-plan-s7.json",
+    "w430b-food-plan-s7.dig.json",
+    "w430b-food-plan-s7.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-power-plan-s8",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-power-plan-s8"
+   ],
+   "summary": [
+    "w430b-power-plan-s8.json",
+    "w430b-power-plan-s8.dig.json",
+    "w430b-power-plan-s8.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-trade-plan-s8",
+   "args": [
+    "--arm",
+    "trade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-trade-plan-s8"
+   ],
+   "summary": [
+    "w430b-trade-plan-s8.json",
+    "w430b-trade-plan-s8.dig.json",
+    "w430b-trade-plan-s8.jobs.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w430b-food-plan-s8",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w430b-food-plan-s8"
+   ],
+   "summary": [
+    "w430b-food-plan-s8.json",
+    "w430b-food-plan-s8.dig.json",
+    "w430b-food-plan-s8.jobs.json"
+   ],
+   "large": []
+  }
+ ]
+}
