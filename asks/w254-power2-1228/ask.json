@@ -1,0 +1,608 @@
+{
+ "name": "w254-power2-1228",
+ "commit": "bae5749526658c64ecb7c0f6813fa6970e2c4a35",
+ "pool": "any",
+ "files": [
+  "w254_power.py",
+  "w364_judge.py",
+  "w364_dig.py",
+  "stockwhy.py",
+  "planwatch.py",
+  "foodwatch.py",
+  "fuelwatch.py"
+ ],
+ "patches": [
+  "power.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w254q-power-plan-s1",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-plan-s1"
+   ],
+   "summary": [
+    "w254q-power-plan-s1.json",
+    "w254q-power-plan-s1.dig.json",
+    "w254q-power-plan-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-plan-s2",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-plan-s2"
+   ],
+   "summary": [
+    "w254q-power-plan-s2.json",
+    "w254q-power-plan-s2.dig.json",
+    "w254q-power-plan-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-plan-s3",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-plan-s3"
+   ],
+   "summary": [
+    "w254q-power-plan-s3.json",
+    "w254q-power-plan-s3.dig.json",
+    "w254q-power-plan-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-plan-s4",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-plan-s4"
+   ],
+   "summary": [
+    "w254q-power-plan-s4.json",
+    "w254q-power-plan-s4.dig.json",
+    "w254q-power-plan-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-open-s1",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-open-s1"
+   ],
+   "summary": [
+    "w254q-power-open-s1.json",
+    "w254q-power-open-s1.dig.json",
+    "w254q-power-open-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-open-s2",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-open-s2"
+   ],
+   "summary": [
+    "w254q-power-open-s2.json",
+    "w254q-power-open-s2.dig.json",
+    "w254q-power-open-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-independent-s1",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-independent-s1"
+   ],
+   "summary": [
+    "w254q-power-independent-s1.json",
+    "w254q-power-independent-s1.dig.json",
+    "w254q-power-independent-s1.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-independent-s2",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-independent-s2"
+   ],
+   "summary": [
+    "w254q-power-independent-s2.json",
+    "w254q-power-independent-s2.dig.json",
+    "w254q-power-independent-s2.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-none-s3",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-none-s3"
+   ],
+   "summary": [
+    "w254q-power-none-s3.json",
+    "w254q-power-none-s3.dig.json",
+    "w254q-power-none-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-none-s4",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-none-s4"
+   ],
+   "summary": [
+    "w254q-power-none-s4.json",
+    "w254q-power-none-s4.dig.json",
+    "w254q-power-none-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-none-s5",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-none-s5"
+   ],
+   "summary": [
+    "w254q-power-none-s5.json",
+    "w254q-power-none-s5.dig.json",
+    "w254q-power-none-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-none-s6",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-none-s6"
+   ],
+   "summary": [
+    "w254q-power-none-s6.json",
+    "w254q-power-none-s6.dig.json",
+    "w254q-power-none-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-war-s3",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-war-s3"
+   ],
+   "summary": [
+    "w254q-power-war-s3.json",
+    "w254q-power-war-s3.dig.json",
+    "w254q-power-war-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-war-s4",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-power-war-s4"
+   ],
+   "summary": [
+    "w254q-power-war-s4.json",
+    "w254q-power-war-s4.dig.json",
+    "w254q-power-war-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-small-s5",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-small-s5"
+   ],
+   "summary": [
+    "w254q-power-small-s5.json",
+    "w254q-power-small-s5.dig.json",
+    "w254q-power-small-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-small-s6",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-small-s6"
+   ],
+   "summary": [
+    "w254q-power-small-s6.json",
+    "w254q-power-small-s6.dig.json",
+    "w254q-power-small-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-small-s7",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-small-s7"
+   ],
+   "summary": [
+    "w254q-power-small-s7.json",
+    "w254q-power-small-s7.dig.json",
+    "w254q-power-small-s7.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-power-small-s8",
+   "args": [
+    "--arm",
+    "power",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-power-small-s8"
+   ],
+   "summary": [
+    "w254q-power-small-s8.json",
+    "w254q-power-small-s8.dig.json",
+    "w254q-power-small-s8.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-none-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-none-s3"
+   ],
+   "summary": [
+    "w254q-off-none-s3.json",
+    "w254q-off-none-s3.dig.json",
+    "w254q-off-none-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-none-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-none-s4"
+   ],
+   "summary": [
+    "w254q-off-none-s4.json",
+    "w254q-off-none-s4.dig.json",
+    "w254q-off-none-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-none-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-none-s5"
+   ],
+   "summary": [
+    "w254q-off-none-s5.json",
+    "w254q-off-none-s5.dig.json",
+    "w254q-off-none-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-none-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-none-s6"
+   ],
+   "summary": [
+    "w254q-off-none-s6.json",
+    "w254q-off-none-s6.dig.json",
+    "w254q-off-none-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-war-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-war-s3"
+   ],
+   "summary": [
+    "w254q-off-war-s3.json",
+    "w254q-off-war-s3.dig.json",
+    "w254q-off-war-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-war-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w254q-off-war-s4"
+   ],
+   "summary": [
+    "w254q-off-war-s4.json",
+    "w254q-off-war-s4.dig.json",
+    "w254q-off-war-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-small-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-off-small-s5"
+   ],
+   "summary": [
+    "w254q-off-small-s5.json",
+    "w254q-off-small-s5.dig.json",
+    "w254q-off-small-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-small-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-off-small-s6"
+   ],
+   "summary": [
+    "w254q-off-small-s6.json",
+    "w254q-off-small-s6.dig.json",
+    "w254q-off-small-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-small-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-off-small-s7"
+   ],
+   "summary": [
+    "w254q-off-small-s7.json",
+    "w254q-off-small-s7.dig.json",
+    "w254q-off-small-s7.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w254q-off-small-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w254q-off-small-s8"
+   ],
+   "summary": [
+    "w254q-off-small-s8.json",
+    "w254q-off-small-s8.dig.json",
+    "w254q-off-small-s8.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
