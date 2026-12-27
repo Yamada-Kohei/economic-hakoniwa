@@ -287,9 +287,9 @@ def test_import_orders_are_not_rounded_when_switched_off(game, traded, monkeypat
 # --- 売り手の数え方 -------------------------------------------------------------------------
 
 
-def _market(game, traded, tail, x=1_000):  # noqa: F811
-    """買い手 1 社と、輸出を x 狙って荷を tail だけ持つ売り手 1 社だけの圏の市場を 1 回開く。
-    (財, 前の値段, 圏, 板寄せの売り手の数) を返す。"""
+def _stage(game, traded, tail, x=1_000):  # noqa: F811
+    """買い手 1 社と、輸出を x 狙って荷を tail だけ持つ売り手 1 社だけの圏。(世界, 財, 圏, 売り手の
+    財の帳簿) を返す。"""
     world = copy.deepcopy(traded[0])
     island, f, _ = _importer(game, world)
     terms = _round(game, world)._import_terms
@@ -327,7 +327,14 @@ def _market(game, traded, tail, x=1_000):  # noqa: F811
     t = traders.traders_of(seller, game.config)[0]
     if tail:
         stock.add(t.stock, good, tail, world.turn, game.defs.goods)
-    traders.entry(t, good).update(dir=traders.EXPORT, x=x, held=[tail, tail], bx=bloc["id"])
+    item = traders.entry(t, good)
+    item.update(dir=traders.EXPORT, x=x, held=[tail, tail], bx=bloc["id"])
+    return world, good, bloc, item
+
+
+def _market(game, traded, tail, x=1_000):  # noqa: F811
+    """_stage の圏の市場を 1 回開く。(財, 前の値段, 圏, 板寄せの売り手の数) を返す。"""
+    world, good, bloc, _ = _stage(game, traded, tail, x)
     before = blocs.reference(world, bloc, good)
     _, sellers = _round(game, world)._blocs()
     return good, before, bloc, sellers.get((bloc["id"], good), 0)
@@ -355,6 +362,28 @@ def test_a_seller_held_up_by_the_port_is_not_waiting(game, traded, monkeypatch, 
     monkeypatch.setattr(trade_stage._Round, "_port_room", lambda *a: 0)
     good, _, bloc, sellers = _market(game, traded, LOT - 1)
     assert sellers == 0 and good not in blocs.on_sale(bloc)
+
+
+def test_the_reason_says_a_cargo_is_waiting(game, traded, monkeypatch):  # noqa: F811
+    """1 単位たまるのを待っている商社は、わけを財に書く（貿易の画面）。お金が足りずに 1 単位に
+    届かない買い手、荷のない売り手、輸出をやめた売り手のわけは、これではない。切なら書かない。"""
+
+    def sells(size, tail, x=1_000):
+        monkeypatch.setitem(game.config.raw["trade"], "min_shipment", size)
+        world, _, _, item = _stage(game, traded, tail, x)
+        _round(game, world)._blocs()
+        return item.get("why") == trade_stage.WHY_LOT
+
+    assert sells(1, LOT - 1)
+    assert not sells(1, 0) and not sells(1, LOT - 1, x=0) and not sells(0, LOT - 1)
+
+    def buys(size, **order):
+        monkeypatch.setitem(game.config.raw["trade"], "min_shipment", size)
+        return _ordered(game, traded, **order)[1].get("why")
+
+    assert buys(1, m=15) == trade_stage.WHY_LOT
+    assert buys(1, m=3 * LOT, pays=LOT * 3 // 4) in (trade_stage.WHY_MONEY, trade_stage.WHY_FUNDS)
+    assert buys(1, m=3 * LOT) != trade_stage.WHY_LOT and buys(0, m=15) != trade_stage.WHY_LOT
 
 
 @pytest.mark.parametrize(("cap", "waits"), [(0, 0), (LOT - 1, 0), (LOT, 1)])

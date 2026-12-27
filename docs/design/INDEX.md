@@ -180,7 +180,7 @@
 | MK-50 | 買いだけの月の気配を国営の独立採算の施設の買いだけが上げたときの歯止め（W-333、2026-1… | 実装済み・既定は入 | tests/core/test_w297_one_sided_price.py |
 | MK-51 | 足りずに作れなかった施設は売れ行きの見込みを下げない（W-332、2026-12-07）: `m`… | 実装済み・既定は入（12-07 測り w332-1207 で線 9 本とも合格） | tests/core/test_keep_estimate_when_short.py |
 | MK-52 | 1 つずつ数える財は 1 単位ずつ売り買いする（2026-12-08、本人「小数点以下で売られる… | 実装済み・既定は入（自動車・自動車部品 | tests/core/test_whole_units.py |
-| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（作り直した形の長い測りはまだ） | tests/core/test_min_shipment.py、tests/core/test_whole_units.py |
+| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（作り直した形の長い測りはまだ） | tests/core/test_min_shipment.py、tests/core/test_whole_units.py、tests/server/test_trade.py |
 | MK-54 | 取り分で止まった好みの食料を買えなかった量に数える（2026-12-20、W-355、公開世界の… | 実装済み・既定は入（2026-12-22 から、FM-91 と一緒に） | tests/core/test_food_unmet_signal.py |
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |

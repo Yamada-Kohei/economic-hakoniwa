@@ -148,6 +148,7 @@ WHY_NAMES = {
     trade_stage.WHY_PRIORITY: gettext_noop(
         "外貨を、燃料・主食や設備など先に使う物に取り置いた（計画経済）"
     ),
+    trade_stage.WHY_LOT: gettext_noop("荷が 1 単位に満たず、たまるのを待っている"),
 }
 PLANNED_WHY_PRICE = gettext_noop("圏の値段が計画経済の輸入価格の上限を超えた")
 SHIPMENT_KINDS = {"bloc": gettext_lazy("貿易圏"), "contract": gettext_lazy("二国間契約")}
@@ -1337,7 +1338,8 @@ def trader_rows(
             parts = {}
             if direction == traders.IMPORT and traders.SOURCES in item and second:  # FX-108
                 lot = lots.shipment(config, defs.goods, good)
-                parts = traders.split_import(item, target, lot)
+                small = lots.parcel(config, defs.goods, good) > 1  # MK-53
+                parts = traders.split_import(item, target, lot, small)
             goods.append(
                 {
                     "good": good,

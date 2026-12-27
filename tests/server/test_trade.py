@@ -658,6 +658,17 @@ def test_help_tells_of_the_second_bloc_only_with_the_switches(client, world, mon
         assert (text in client.get("/help/").content.decode()) is (fresh and second)
 
 
+def test_help_tells_of_whole_cargoes_only_with_the_switch(client, world, monkeypatch):
+    """圏の荷は最低 1 単位（MK-53）は、切り替えが入の世界だけ手引きに出す。"""
+    trade = get_game().config.raw["trade"]
+    for least, shown in ((0, None), (1, "1 単位"), (0.5, "0.5 単位")):
+        monkeypatch.setitem(trade, "min_shipment", least)
+        page = client.get("/help/").content.decode()
+        assert ("貿易圏の市場で売り買いする荷は" in page) is (shown is not None)
+        if shown:
+            assert f"どの財も {shown}（" in page
+
+
 def test_every_import_shortfall_reason_has_a_name():
     """商社が輸入の狙う量を買えなかったわけ（貿易の段の WHY_*）は、どれも貿易の画面に名前がある。"""
     from hakoniwa_core.modules import trade as trade_stage

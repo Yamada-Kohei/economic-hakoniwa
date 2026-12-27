@@ -129,6 +129,7 @@ WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで
 WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
 WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
+WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
 # 注文が板寄せで約定しきらなかったときは、そのわけを消さずに、板寄せの後のわけをここに残す
 # （前は前のわけがあると約定しなかったことが書かれず、扱える重さで止まったように見えた）
@@ -2701,6 +2702,7 @@ class _Round:
                         if 0 < ready < lot <= self.export_left.get((m, good), lot) and aims:
                             key = (bloc["id"], good)
                             self.waiting[key] = self.waiting.get(key, 0) + 1
+                            item["why"] = WHY_LOT
                         continue
                     limit = None
                     if traders.is_planned(island):
@@ -3056,6 +3058,7 @@ class _Round:
         if want <= 0:
             return None
         if whole <= 0:  # 1 口たまるまで待つ
+            item["why"] = WHY_LOT
             item[traders.CARRY] = want
             self._keep_try(item, split, want)
             return None

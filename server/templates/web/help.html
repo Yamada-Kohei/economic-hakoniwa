@@ -1975,6 +1975,7 @@
     <dd>
       <ul>
         <li>{% blocktranslate with capacity=trade.trader_capacity %}商社 1 社が1ターンに扱える量は、輸出と輸入を合わせて重さ {{ capacity }} トンまでです。{% endblocktranslate %}</li>
+        {% if trade.min_shipment %}<li>{% blocktranslate with least=trade.min_shipment %}貿易圏の市場で売り買いする荷は、どの財も {{ least }} 単位（トン・台など、画面に出る単位）からです。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。{% endblocktranslate %}</li>{% endif %}
         <li>{% translate "扱う量（狙う量）は、売れた量と足りない量を見て、1ターンに2割ずつ近づけます。値段の差があって手元の荷を売り切ったときは、全力の1割多めに狙います。" %}</li>
         <li>{% translate "島で前のターンに買い手のいなかった物は輸入せず、売りに出ていなかった物は輸出しません。" %}</li>
         <li>{% translate "島で売りに出ているのに買い手のいない物は、圏で輸出が引き合うなら、島の値段が輸出の引き合う値段まで1ターンに値幅ずつ下がり、商社が買って輸出し始めます。反対に、買い手がいるのに売りに出ていない物は、輸入が引き合う値段まで島の値段が1ターンに値幅ずつ上がります。" %}</li>
