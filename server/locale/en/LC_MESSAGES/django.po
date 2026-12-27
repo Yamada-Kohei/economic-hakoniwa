@@ -20483,6 +20483,10 @@ msgstr "Demand for Meat and Food grows as income rises, so sales of Food Factori
 msgid "肥料ありの方式の化学品を2倍使います。"
 msgstr " Fertilized methods use twice the Chemicals."
 
+#: server/templates/web/help.html:1214
+msgid "肥料に払う値段は、肥料で増える収穫に見合う値段までです。それより高い月は買わず、手元に肥料のない畑は肥料なしで作ります。"
+msgstr "Farms pay for fertilizer only up to what the extra harvest is worth. In months when it costs more than that they do not buy it, and fields with no fertilizer on hand are grown without it."
+
 #: server/templates/web/help.html:851
 msgid "肥沃度"
 msgstr "Fertility"
@@ -23122,6 +23126,10 @@ msgstr "Share covered: %(v)s%%"
 #: server/templates/web/help.html:3199
 msgid "足りないときの配る順"
 msgstr "Distribution Order When Short"
+
+#: server/templates/web/help.html:1168
+msgid "足りないと止まる原料をもっと使う方式へは、次の見直しまで続けて買えそうなときだけ替えます。溜まった在庫が今だけ多く売りに出ているときは替えません。国営の農場も同じです。"
+msgstr "They move to a method that uses more of an input they would stop without only when they can expect to keep buying it until the next review, not when a built-up stock just happens to be on sale. State farms do the same."
 
 #: server/templates/web/help.html:137
 msgid "足りない施設は、賃金の高い順（同じ賃金なら優先度の高い順）に、通勤圏に残っている失業者を、近いマスの順に雇います。"

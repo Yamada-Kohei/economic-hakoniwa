@@ -1,5 +1,5 @@
 """肥料に払える値段は、肥料なしで作るより得になる値段まで（MK-62、台帳 W-394。切り替え
-market.fertilizer_gain_limit、既定は切）。
+market.fertilizer_gain_limit、2026-12-27 から既定で入）。
 
 肥料ありの畑は、肥料が切れても肥料なしの収量になるだけで止まらない（FM-53）。切のときは、農場全体の
 変動費の利益が 0 になる値段まで肥料を買い上げるので、化学品の値段が、増える収穫の値打ちの何倍にも
@@ -59,8 +59,8 @@ def profits(game, island, f, price):
     ]
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("market")[GAIN_LIMIT] is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("market")[GAIN_LIMIT] is True
 
 
 @pytest.mark.parametrize("recipe", ["fertilized", "cotton_fertilized", "fertilized_modern"])
