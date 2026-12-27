@@ -825,12 +825,12 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 52 個、うち仮の決まりの表にあるもの 0 個。
+決まり 56 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
 | GT-01 | 同じ種なら同じ結果になる | 決定 | tests/core/test_engine.py、tests/core/test_gate.py |
-| GT-02 | 帳簿の確かめは毎ターン記録の段の最後に行い、崩れていればそのターンを失敗にして、サーバーは何も保… | 決定 | tests/core/test_economy.py、tests/server/test_turns.py |
+| GT-02 | 帳簿の確かめは毎ターン記録の段の最後に行い、崩れた世界は保存しない | 決定 | tests/core/test_economy.py、tests/server/test_turns.py |
 | GT-03 | 島をまたぐお金（外貨の持ち高と非居住者の預金、融通、外国の国債）と運ぶ途中の荷の突き合わせは、毎… | 決定 | tests/core/test_phase3_3.py |
 | GT-04 | DB を通して回したターンと、メモリだけで回したターンは同じ結果になる | 決定 | tests/server/test_phase1.py |
 | GT-05 | 部品の試験: 板寄せは乱数の注文で「約定量が最大・値幅を守る・指値より不利な約定がない・取り置い… | 決定 | tests/core/test_economy.py |
@@ -880,6 +880,10 @@
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
 | GT-52 | 1 島 300 ターンの関門の試験の、島で作る財の品不足（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_tight_goods.py |
+| GT-54 | ターンの計算が例外で止まったら、途中まで動いた世界を全部捨て、つまずいた所を初めから外して、ター… | 決定 | tests/core/test_turn_aftercare.py、tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |
+| GT-55 | 守りを使った計算でも、帳簿の確かめ（GT-02）と世界の確かめ（GT-03）は飛ばさず、通った世… | 決定 | tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |
+| GT-56 | 守りが動くのはサーバーのターン更新（命令 `run_turn`・管理画面・Steam 版）だけ | 決定 | tests/server/test_prod_scripts.py、tests/server/test_relief_drill.py、tests/server/test_turn_relief.py |
+| GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
 | GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
 
 ## [15 軍事と戦争](15-military.md)

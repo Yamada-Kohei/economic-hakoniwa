@@ -115,11 +115,11 @@ def _exchange(game, world, island, currency, monkeypatch):  # noqa: F811
                     orders.setdefault(who, [0, 0])[side] += order.quantity
         return clear(w, isl, cur, book, width)
 
-    def spy_place(isl, book, entity, payer, cur, needs, *rest):
+    def spy_place(isl, book, entity, payer, cur, needs, *rest, **more):
         if (isl.id, cur) == (island.id, currency):
             # needs・due・cap・now・floor
             given[entity] = (needs, rest[4], rest[-2], rest[-1], rest[0])
-        return place(isl, book, entity, payer, cur, needs, *rest)
+        return place(isl, book, entity, payer, cur, needs, *rest, **more)
 
     with monkeypatch.context() as patch:
         patch.setattr(fxrates, "clear", spy_clear)
@@ -280,12 +280,13 @@ def test_the_first_turn_leaves_the_governments_needs_and_moves_the_rest(
     ahead = max(0, 40_000 * (game.config.get("fx.keep_turns") - 1) - reserves)
     kept = 40_000 + ahead + 7_000
     stage = _round(game, world)
-    stage._split_treasury(island, {currency: 40_000})
+    due = {currency: 40_000}
+    stage._split_treasury(island, due, due)
     assert fxmoney.holding(island, GOV, currency) == kept
     assert fxmoney.holding(island, POCKET, currency) == 500_000 - kept
     assert island_state(island)[fxmoney.SPLIT] == stage.turn
     _give(world, island, GOV, currency, 1_000)
-    stage._split_treasury(island, {currency: 40_000})
+    stage._split_treasury(island, due, due)
     assert fxmoney.holding(island, GOV, currency) == kept + 1_000
     assert not fxmoney.reconcile(world)
 
@@ -325,21 +326,21 @@ def test_everything_goes_back_to_the_government_when_it_ends(
     monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", True)
     world, island, f, currency = _setup(game, traded, foreign=500_000)
     stage = _round(game, world)
-    stage._split_treasury(island, {})
+    stage._split_treasury(island, {}, {})
     assert fxmoney.holding(island, POCKET, currency) == 500_000
     if how == "switch":
         monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", False)
     else:
         for g in traders_of(island, game.config):
             g.accounting = ACCOUNTING_SELF
-    stage._split_treasury(island, {})
+    stage._split_treasury(island, {}, {})
     assert fxmoney.holding(island, GOV, currency) == 500_000
     assert POCKET not in fxmoney.holdings(island)
     assert fxmoney.SPLIT not in island_state(island)
     assert not fxmoney.reconcile(world)
     # 印だけがなくなって貿易の分が残っていても、残さず政府に戻す（ネオンの見直し #9975）
     _give(world, island, POCKET, currency, 3_000)
-    stage._split_treasury(island, {})
+    stage._split_treasury(island, {}, {})
     assert POCKET not in fxmoney.holdings(island)
     assert fxmoney.holding(island, GOV, currency) == 503_000
 
@@ -358,7 +359,7 @@ def test_a_trader_turned_treasury_run_brings_its_foreign_money(game, traded, spl
     assert entity_of(game.config, f) == GOV
     assert ledger.money(island, entity) == 0
     stage = _round(game, world)
-    stage._split_treasury(island, {})
+    stage._split_treasury(island, {}, {})
     if split:
         assert fxmoney.holding(island, POCKET, currency) >= held
         assert fxmoney.holding(island, entity, currency) == 0

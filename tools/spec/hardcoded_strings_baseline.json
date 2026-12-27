@@ -3,15 +3,15 @@
   "js": {
    "chart": 2,
    "founding": 19,
-   "island": 219,
+   "island": 216,
    "map": 34,
    "military": 4,
    "reports": 55,
    "world": 15,
-   "（直下）": 92
+   "（直下）": 91
   },
   "python": {
-   "hakoniwa_core": 375,
+   "hakoniwa_core": 393,
    "server/accounts": 73,
    "server/board": 126,
    "server/country": 91,
@@ -21,15 +21,15 @@
    "server/letters": 36,
    "server/orders": 26,
    "server/settings.py": 7,
-   "server/turns": 77,
+   "server/turns": 105,
    "server/web": 33,
-   "server/world": 146
+   "server/world": 147
   },
   "template": {
    "admin": 51
   }
  },
- "base_commit": "2109ecfa3",
+ "base_commit": "388604888",
  "files": {
   "js": {
    "server/static/js/board.js": 10,
@@ -41,7 +41,7 @@
    "server/static/js/help-chain.js": 64,
    "server/static/js/island/api.js": 2,
    "server/static/js/island/missiles.js": 1,
-   "server/static/js/island/panel.js": 207,
+   "server/static/js/island/panel.js": 204,
    "server/static/js/island/recent-changes.js": 3,
    "server/static/js/island/recipes.js": 1,
    "server/static/js/island/slowdown.js": 5,
@@ -71,7 +71,6 @@
    "server/static/js/reports/rankings.js": 1,
    "server/static/js/reports/trade.js": 4,
    "server/static/js/top-table.js": 1,
-   "server/static/js/turn-schedule.js": 1,
    "server/static/js/world/fleets.js": 1,
    "server/static/js/world/trade.js": 14
   },
@@ -97,11 +96,14 @@
    "hakoniwa_core/simulate.py": 47,
    "hakoniwa_core/snapstate.py": 4,
    "hakoniwa_core/state/generate.py": 4,
+   "hakoniwa_core/state/widths.py": 14,
    "hakoniwa_core/trade/abroad.py": 1,
    "hakoniwa_core/trade/money.py": 2,
    "hakoniwa_core/trade/swap.py": 1,
    "hakoniwa_core/turn/context.py": 1,
    "hakoniwa_core/turn/engine.py": 5,
+   "hakoniwa_core/turn/relief.py": 2,
+   "hakoniwa_core/turn/rerun.py": 2,
    "hakoniwa_core/warscene.py": 32,
    "server/accounts/apps.py": 1,
    "server/accounts/clientip.py": 2,
@@ -164,9 +166,10 @@
    "server/turns/apps.py": 1,
    "server/turns/management/commands/profile_turn.py": 17,
    "server/turns/management/commands/rollback_turn.py": 3,
-   "server/turns/management/commands/run_turn.py": 3,
+   "server/turns/management/commands/run_turn.py": 4,
    "server/turns/migrations/0001_initial.py": 9,
    "server/turns/models.py": 9,
+   "server/turns/relief.py": 27,
    "server/turns/services.py": 30,
    "server/web/display.py": 1,
    "server/web/mcp.py": 1,
@@ -174,7 +177,7 @@
    "server/web/migrations/0002_updatemark.py": 3,
    "server/web/todo.py": 1,
    "server/web/top.py": 3,
-   "server/world/admin.py": 17,
+   "server/world/admin.py": 18,
    "server/world/apps.py": 1,
    "server/world/management/commands/check_defs.py": 3,
    "server/world/management/commands/create_sample_world.py": 5,
@@ -192,9 +195,9 @@
   }
  },
  "totals": {
-  "all": 1706,
-  "js": 440,
-  "python": 1215,
+  "all": 1749,
+  "js": 436,
+  "python": 1262,
   "template": 51
  },
  "version": 1

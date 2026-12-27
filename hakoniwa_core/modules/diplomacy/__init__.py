@@ -35,6 +35,11 @@ def request(island: IslandState, kind: str, payload: dict[str, Any]) -> None:
 
 class Diplomacy(WorldStage):
     name = "diplomacy"
+    requests = REQUESTS
+    moves = True
+
+    def refused_log(self, kind: str) -> str:
+        return "diplomacy_request_failed"
 
     def collect(self, island: IslandState, ctx: StageContext) -> Any:
         return None
@@ -46,23 +51,18 @@ class Diplomacy(WorldStage):
         tr.remove_missing_parties(world, ctx.turn)
         # 契約の条項の通貨に選べる決済通貨は、署名と提案を片づける前の貿易圏で見る（FX-112）
         settled = contracts.settled_blocs(world, ctx.config)
-        pending = [
-            (world.islands[i], req, order_id)
-            for i in world.island_ids()
-            for req, order_id in take_deferred(world.islands[i], REQUESTS)
-        ]
+        pending = {i: take_deferred(world.islands[i], REQUESTS) for i in world.island_ids()}
         for signing in (True, False):
-            for island, req, order_id in pending:
-                if (req["kind"] == "sign_treaty") != signing:
-                    continue
-                reason = _handle(world, ctx, island, req, settled)
-                if reason is not None:
-                    fail_deferred(island, order_id, reason)
-                    island.log.append(
-                        LogEntry(
-                            "diplomacy_request_failed", {"order": req["kind"], "reason": reason}
-                        )
-                    )
+            for i, taken in pending.items():
+                island = world.islands[i]
+                for req, order_id in ctx.each_request(i, taken):
+                    if (req["kind"] == "sign_treaty") != signing:
+                        continue
+                    reason = _handle(world, ctx, island, req, settled)
+                    if reason is not None:
+                        fail_deferred(island, order_id, reason)
+                        args = {"order": req["kind"], "reason": reason}
+                        island.log.append(LogEntry(self.refused_log(req["kind"]), args))
         tr.upkeep(world, ctx.config, ctx.turn)
         return {}
 
