@@ -46,8 +46,11 @@ PRESENTATION = {
     "charts",  # グラフに出す統計の名前（系列は stats で読む）
     "chart_names",
     "bank_ratio_names",
-    "rate_names",
-    "volume_charts",  # 為替の売買量のグラフ（通貨ごと。系列は stats で読む）
+    "chart_currencies",  # 為替の画面で、グラフに出す通貨を選ぶ欄（系列は stats で読む）
+    "chart_limit",
+    "idle_currencies",
+    "rates_used",  # 為替レートの表を、使っている通貨とほかに分けただけ（答えの rates）
+    "rates_idle",
     "band",  # 為替の幅の % の文（答えの band）
     "show_guide",  # はじめの手順（MCP は INSTRUCTIONS と guide）
     "contract_freight",  # 申し込みの欄の計算に渡す数（partners の freight と goods の weight）
