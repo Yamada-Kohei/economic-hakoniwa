@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import time
 from io import StringIO
+from types import SimpleNamespace
 
 import pytest
 from django.core.management import CommandError, call_command
@@ -18,7 +19,7 @@ from django.db.backends.base.operations import BaseDatabaseOperations
 
 from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import widths
-from hakoniwa_core.turn.aftercare import NOT_CARRIED
+from hakoniwa_core.turn import aftercare
 from server.economy import models as em
 from server.game import get_game
 from server.orders.models import Order
@@ -139,7 +140,7 @@ def test_a_rested_country_keeps_last_months_records(world, islands, trip):
         )
 
     before, after = stats(1), stats(2)
-    carried = {name for name in before if not name.startswith(NOT_CARRIED)}
+    carried = {name for name in before if aftercare.carried(name)}
     assert carried and carried <= set(after)
     assert before["gdp"] > 0 and after["gdp"] == before["gdp"]
     for model in (em.MarketRecord, em.FacilityBook):
@@ -161,14 +162,24 @@ def test_an_ordinary_turn_leaves_no_trace(world, settings, mailoutbox, seen):
     assert "relief_log" not in world.ext
 
 
-def test_a_mail_that_cannot_be_sent_does_not_undo_the_turn(world, islands, trip, monkeypatch):
-    def boom(*args, **kwargs):
+@pytest.fixture
+def no_mail(monkeypatch) -> list[str]:
+    """メールを送ろうとすると落ちる。送ろうとした題を返す。"""
+    titles = []
+
+    def boom(title, *args, **kwargs):
+        titles.append(title)
         raise OSError("SMTP が落ちている")
 
     monkeypatch.setattr(services, "mail_admins", boom)
+    return titles
+
+
+def test_a_mail_that_cannot_be_sent_does_not_undo_the_turn(world, islands, trip, no_mail):
     trip("market", islands[1].id)
     assert run_turn(force=True).relief
     assert m.World.objects.get().turn == 1
+    assert no_mail == ["ターン 1 を、つまずいた所を外して進めました"]
 
 
 def test_the_same_place_month_after_month_is_told_in_the_title(
@@ -182,6 +193,27 @@ def test_the_same_place_month_after_month_is_told_in_the_title(
     assert "同じ所で 3 か月続き" in mailoutbox[2].subject
     world.refresh_from_db()
     assert [r["months"] for r in world.ext["relief_log"]] == [1, 2, 3]
+
+
+@pytest.mark.parametrize(
+    "moving, closed, told",
+    [
+        (["trade", "bonds"], ["bonds", "stocks", "trade"], True),
+        (["trade", "bonds"], ["trade"], False),
+        ([], ["stocks"], False),  # お金か荷を動かす段のないエンジン
+    ],
+)
+def test_the_title_says_when_every_moving_stage_was_closed(world, moving, closed, told):
+    engine = get_game().engine
+    stages = [
+        SimpleNamespace(name=name, moves=name in moving) for name in ("trade", "bonds", "tax")
+    ]
+    small = SimpleNamespace(defs=engine.defs, stages=stages)
+    fault = {"stage": "trade", "island": None, "error": "KeyError", "where": "a.py:1"}
+    record = dict.fromkeys(("order", "orders", "no_trade", "resting", "handed"), [])
+    record |= {"closed": closed, "faults": [fault], "months": 1, "tries": 3}
+    title = relief._report(small, WorldRepository(world).load(), record, []).title
+    assert ("お金か荷を動かす段を全部閉じた" in title) is told
 
 
 # --- 進められないとき ---------------------------------------------------------------------------
@@ -202,6 +234,20 @@ def test_nothing_is_written_when_no_step_helps(world, islands, trip, settings, m
     assert not Backup.objects.exists() and not TurnLog.objects.filter(turn__gt=0).exists()
     [mail] = mailoutbox
     assert "ターン更新に失敗しました" in mail.subject
+
+
+@pytest.mark.parametrize("args, code", [((), 4), (("--no-relief",), None)])
+def test_a_mail_that_cannot_be_sent_does_not_hide_why_the_turn_stopped(
+    world, islands, trip, no_mail, args, code
+):
+    """メールの例外にすり替わると、終わりの番号が 1 になり、台本は毎分 9 回ずつ計算し続ける。"""
+    trip("records", islands[1].id, rest=True)
+    with pytest.raises(CommandError if code else IndexError) as e:
+        call_command("run_turn", "--force", *args, stdout=StringIO())
+    assert getattr(e.value, "returncode", None) == code
+    assert no_mail == ["ターン更新に失敗しました"]
+    world.refresh_from_db()
+    assert world.turn == 0 and world.updating_since is None
 
 
 @pytest.mark.parametrize("off", ["command", "config"])

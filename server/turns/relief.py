@@ -188,7 +188,8 @@ def _report(
         if record[name]
     ]
     marks = []
-    if {s.name for s in engine.stages if getattr(s, "moves", False)} <= set(record["closed"]):
+    moving = {s.name for s in engine.stages if getattr(s, "moves", False)}
+    if moving and moving <= set(record["closed"]):
         marks.append("お金か荷を動かす段を全部閉じた")
     if record["months"] > 1:
         marks.append(f"同じ所で {record['months']} か月続き")

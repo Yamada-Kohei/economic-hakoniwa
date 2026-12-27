@@ -17,6 +17,7 @@ from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.game import load_game
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.turn import rerun
+from server.turns.relief import unsavable
 from tests.core.test_tenders import run
 from tools.deploy.prod import relief_drill as drill
 
@@ -54,7 +55,7 @@ def test_each_scene_stumbles_where_it_says(game, trading, monkeypatch, scene):
     left = iter(range(8, -1, -1))
 
     def play():
-        return rerun.run(game.engine, lambda: copy.deepcopy(start), lambda: next(left))
+        return rerun.run(game.engine, lambda: copy.deepcopy(start), lambda: next(left), unsavable)
 
     if scene.code != 3:  # 計算し直しても通らない（計算し直さない回も、同じつまずき）
         with pytest.raises(rerun.GaveUp):
@@ -64,6 +65,38 @@ def test_each_scene_stumbles_where_it_says(game, trading, monkeypatch, scene):
     assert [kind for kind, what in vars(relief).items() if what] == [scene.left_out]
     if scene.left_out in ("no_trade", "resting"):
         assert set(getattr(relief, scene.left_out)) == set(hits)
+
+
+@pytest.mark.parametrize(
+    "recorded, told, ranked, said",
+    [
+        (2, 2, True, []),
+        (1, 1, True, ["続いた月数が 1（2 のはず）", "続いた月数が、知らせの題と合わない"]),
+        (1, 2, True, ["続いた月数が 1（2 のはず）"]),
+        (2, 1, True, ["続いた月数が、知らせの題と合わない"]),
+        (2, 2, False, ["順位から消えた国: [('gdp', 5)]"]),
+    ],
+)
+def test_the_drill_fails_the_second_month_when_anything_is_off(
+    monkeypatch, recorded, told, ranked, said
+):
+    monkeypatch.setattr(drill, "check_country", lambda *args: [])  # 画面は通しの稽古で見る
+    [scene] = [s for s in drill.SCENES if s.months > 1]
+    record = dict.fromkeys(("order", "orders", "resting", "handed", "closed"), [])
+    record |= {"no_trade": [5], "turn": 8, "months": recorded}
+    listed = {("gdp", 5)}
+    old, new = drill.Look(7, {}, listed, ""), drill.Look(8, record, listed if ranked else set(), "")
+    title = "ターン 8 を、つまずいた所を外して進めました"
+    title += f"（同じ所で {told} か月続き）" if told > 1 else ""
+    run_ = drill.Run(code=3, seconds=1.0, megabytes=100, text=title)
+    assert drill.check(scene, [5], None, run_, old, new) == said
+
+
+def test_the_drill_opens_the_pages_where_a_rested_country_would_be_missed():
+    from django.urls import resolve
+
+    assert {"/rankings/", "/api/rankings", "/api/world"} <= set(drill.MAIN_PAGES)
+    assert all(resolve(path) for path in drill.MAIN_PAGES)
 
 
 def test_the_drill_opens_every_page_of_a_country():

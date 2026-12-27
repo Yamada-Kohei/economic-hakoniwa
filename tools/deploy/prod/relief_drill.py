@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import subprocess
 import sys
@@ -41,7 +42,7 @@ from hakoniwa_core.turn.relief import CALC_ERROR  # noqa: E402
 MANY = 5  # 一度に落とす国の数。休ませられる数の限り（turn.relief.max_islands）より多くする
 ORDER = "rename_island"  # つまずかせる命令。守りが働けば実行されず、国の名前は変わらない
 NEW_NAME = "稽古"
-MAIN_PAGES = ("/", "/help/", "/world/", "/board/")
+MAIN_PAGES = ("/", "/help/", "/world/", "/board/", "/rankings/", "/api/rankings", "/api/world")
 TOLD = {"no_trade": "relief_trade_rested", "resting": "relief_rested"}  # 外し方 → 国のログの種類
 
 Put = Callable[[Any, str, Any], None]  # (持ち主, 名前, 差し替える物)。稽古では setattr
@@ -86,6 +87,19 @@ def trip_production(game: Game, hits: set[int], put: Put) -> None:
     put(stage, "run_island", trip)
 
 
+def spoil_state(game: Game, hits: set[int], put: Put) -> None:
+    """計算も帳簿の確かめも通るが、国の状態に、DB に書けない値（NaN）が入る。"""
+    stage = game.registry.stages["production"]
+    original = stage.run_island
+
+    def spoil(island: Any, ctx: Any) -> None:
+        original(island, ctx)
+        if island.id in hits:
+            island.ext["relief_drill"] = math.nan
+
+    put(stage, "run_island", spoil)
+
+
 def trip_order(game: Game, hits: set[int], put: Put) -> None:
     def trip(island: Any, payload: Any, ctx: Any) -> None:
         raise KeyError("name")
@@ -108,15 +122,17 @@ class Scene:
     trip: Callable[[Game, set[int], Put], None] | None = None  # 計算の関数を差し替える
     hits: int = 1  # つまずかせる国の数
     left_out: str = ""  # 外れるはずの所（記録 relief_log の項目）
+    months: int = 1  # 同じ所で続いた月数。2 か月めからは、知らせの題にも出る
     args: tuple[str, ...] = ()
 
 
 SCENES = (
     Scene("いつものターン", 0),
     Scene("1 つの国の、輸入の外貨を買う計算で例外（2026-12-26 の所）", 3, trip_fx, 1, "no_trade"),
-    Scene("次の月も、同じ所で例外", 3, trip_fx, 1, "no_trade"),
+    Scene("次の月も、同じ所で例外（2 か月続き）", 3, trip_fx, 1, "no_trade", months=2),
     Scene("1 つの国の、生産の計算で例外", 3, trip_production, 1, "resting"),
     Scene("1 つの国の帳簿が、貿易の計算で合わなくなる", 3, spoil_books, 1, "no_trade"),
+    Scene("1 つの国の状態に、DB に書けない値（NaN）が入る", 3, spoil_state, 1, "resting"),
     Scene("1 つの命令の計算で例外", 3, trip_order, 1, "order"),
     Scene("世界の段（国をまたぐ移民と送金）で例外", 3, trip_migration, 1, "closed"),
     Scene(f"{MANY} つの国の、生産の計算で一度に例外（手が尽きる）", 4, trip_production, MANY),
@@ -182,21 +198,22 @@ class Look:
 
     turn: int
     record: dict[str, Any]  # 守りが動いた記録の、最後の 1 つ
-    alive: set[int]  # この月の統計のある国
+    ranked: set[tuple[str, int]]  # 順位の画面に出る（統計の名前, 国）
     digest: str  # 世界の指紋（変わらないはずの場面だけ）
 
 
 def look(whole: bool) -> Look:
     from server.turns.services import get_world
+    from server.web.rankings import SOURCES
     from server.world.models import StatRecord
     from server.world.repository import WorldRepository
 
     world = get_world()
-    alive = StatRecord.objects.filter(turn=world.turn, name="gdp").values_list("island", flat=True)
+    ranked = StatRecord.objects.filter(turn=world.turn, name__in=SOURCES)
     return Look(
         turn=world.turn,
         record=(world.ext.get(HISTORY) or [{}])[-1],
-        alive=set(alive),
+        ranked=set(ranked.values_list("name", "island")),
         digest=world_digest(WorldRepository(world).load()) if whole else "",
     )
 
@@ -226,8 +243,8 @@ def check(
         return wrong
     if new.turn != old.turn + 1:
         wrong.append(f"ターンが {old.turn} から {new.turn} になった")
-    if old.alive - new.alive:
-        wrong.append(f"この月の記録のない国: {sorted(old.alive - new.alive)}")
+    if old.ranked - new.ranked:
+        wrong.append(f"順位から消えた国: {sorted(old.ranked - new.ranked)}")
     ran = new.record.get("turn") == new.turn
     if ran != (scene.code == 3):
         wrong.append("守りが動いた記録がない" if scene.code == 3 else "守りが動いた")
@@ -243,6 +260,10 @@ def check(
     left_out = {kind: new.record[kind] for kind in kinds if new.record[kind]}
     if left_out != {scene.left_out: want[scene.left_out]}:
         wrong.append(f"外した所が {left_out}")
+    if new.record["months"] != scene.months:
+        wrong.append(f"続いた月数が {new.record['months']}（{scene.months} のはず）")
+    if (f"同じ所で {scene.months} か月続き" in run.text) != (scene.months > 1):
+        wrong.append("続いた月数が、知らせの題と合わない")
     return wrong + check_country(scene, hits[0], order, new.turn)
 
 

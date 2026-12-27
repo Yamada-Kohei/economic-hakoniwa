@@ -135,14 +135,11 @@ def run_turn(force: bool = False, now: datetime | None = None, guarded: bool = T
             world.updating_since = None
             world.save(update_fields=["updating_since"])
         result = _begin_update(world, force, started_at)
-    if cleared:  # メールは保存の後に。送れなくても更新は止めない
-        try:
-            mail_admins(
-                "更新中の印が残っていたので外しました",
-                f"{cleared}（強制終了など）。ターン {world.turn} から更新をやり直します。",
-            )
-        except Exception:
-            logger.exception("更新中の印を外したことのメールを送れませんでした")
+    if cleared:  # メールは保存の後に
+        _tell_admins(
+            "更新中の印が残っていたので外しました",
+            f"{cleared}（強制終了など）。ターン {world.turn} から更新をやり直します。",
+        )
     if result is not None:
         return result
     guarded = guarded and game.config.get("turn.relief.enabled")
@@ -205,16 +202,21 @@ def _run_update(
     except Exception as e:
         m.World.objects.filter(pk=world.pk, updating_since=started_at).update(updating_since=None)
         logger.exception("ターン更新に失敗しました")
-        mail_admins("ターン更新に失敗しました", f"ターン {world.turn} → {world.turn + 1}: {e!r}")
+        _tell_admins("ターン更新に失敗しました", f"ターン {world.turn} → {world.turn + 1}: {e!r}")
         raise
-    if report is not None:  # メールは保存の後に。送れなくても、進めたことは変わらない
-        try:
-            mail_admins(report.title, "\n".join([report.line, "", *report.faults]))
-        except Exception:
-            logger.exception("つまずいた所を外して進めたことのメールを送れませんでした")
+    if report is not None:  # メールは保存の後に
+        _tell_admins(report.title, "\n".join([report.line, "", *report.faults]))
     seconds = time.monotonic() - started
     message = f"ターン {state.turn} に進めました"
     return TurnResult(True, message, state.turn, seconds, "" if report is None else report.line)
+
+
+def _tell_admins(title: str, text: str) -> None:
+    """管理者へメールを送る。送れなくても、更新の結果（進んだか、どの例外で止まったか）は変えない。"""
+    try:
+        mail_admins(title, text)
+    except Exception:
+        logger.exception("管理者へのメールを送れませんでした（%s）", title)
 
 
 def _next_turn_time(previous: datetime | None, now: datetime) -> datetime:

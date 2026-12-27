@@ -182,6 +182,15 @@ def test_a_turn_that_left_something_out_is_told_every_time(machine: Machine):
     assert machine.sent()[-1][0] == "ターン更新に失敗"
 
 
+def test_a_stray_line_is_not_taken_for_what_was_left_out(machine: Machine):
+    """標準エラーの行が前や後ろに混ざっても、題と本文は、外した所を書いた行から取る。"""
+    logged = "[ERROR] ターン 356 を、つまずいた所を外して進めました。記録に書いた行"
+    machine.run_turn(f"{logged}\n{RELIEVED}\nResourceWarning: 閉じていない。", rc=3)
+    ((title, body),) = machine.sent()
+    assert title == "ターン 356 を、つまずいた所を外して進めました（同じ所で 2 か月続き）"
+    assert body.startswith("ひと月休んだ国: 島（4）。計算 2 回\n")
+
+
 def test_after_giving_up_it_computes_only_once_for_an_hour(machine: Machine):
     """計算し直しても通らなければ、毎分 9 回ずつ計算しないように、1 時間は守りを切って呼ぶ。"""
 
@@ -263,7 +272,7 @@ def test_the_script_looks_for_the_real_words_of_run_turn(world: World):
 def test_the_script_splits_the_real_line_into_title_and_body(
     machine: Machine, world: World, monkeypatch
 ):
-    """run_turn の最後の行の、初めの文を題に、残りを本文にする。"""
+    """run_turn が外した所を書く行の、初めの文を題に、残りを本文にする。"""
     sick = world.islands.order_by("id").first()
     market = get_game().registry.stages["market"]
     run = market.run_island

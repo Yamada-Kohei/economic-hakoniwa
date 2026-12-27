@@ -33,8 +33,9 @@ fi
 if grep -q '進めました' <<<"$out"; then
   log "$out"
 fi
-if ((rc == 3)); then # 最後の行の、初めの文が題、残りが外した所とつまずき
-  line="$(tail -n 1 <<<"$out")"
+if ((rc == 3)); then # 外した所を書いた行の、初めの文が題、残りが外した所とつまずき（後ろに警告が混ざっても、その行を使う）
+  line="$(grep '^ターン [0-9]* を、つまずいた所を外して進めました' <<<"$out" | tail -n 1)"
+  line="${line:-$(tail -n 1 <<<"$out")}"
   rm -f "$gave_up"
   clear_alert turn-failed
   notify "${line%%。*}" "${line#*。}
