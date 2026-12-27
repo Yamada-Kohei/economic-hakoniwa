@@ -270,8 +270,9 @@ def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base
 
 
 def test_an_order_is_never_below_the_cost_of_building(game, capped, base):  # noqa: F811
-    """造る費用が島の値段より高く上限より安い造船所は、造る費用の値段で受ける（造船所が赤字で受けない。
-    市場の売りと同じ）。費用が島の値段より安ければ、今までどおり島の値段。"""
+    """造る費用が島の値段より高く上限より安い造船所は、造る費用にもうけを足した見積もり（FX-117）の値段で
+    受ける（造船所が赤字で受けない。市場の売りと同じ）。見積もりが島の値段より安ければ、今までどおり島の
+    値段。"""
     config, defs = game.config, game.defs
     ship = config.get("trade.ship_good")
     for dear in (True, False):
@@ -279,11 +280,12 @@ def test_an_order_is_never_below_the_cost_of_building(game, capped, base):  # no
         island.regime["economy"] = "market"
         turn = world.turn + 1
         cost = orders._cost(island, defs, config, yard, turn)
-        assert cost < ships.most_to_pay(island, defs, config)
-        market = island.economy.prices[ship] = round_money(cost * (0.8 if dear else 1.1))
+        quote = orders.quote(config, cost, ships.most_to_pay(island, defs, config))
+        assert cost < quote < ships.most_to_pay(island, defs, config)
+        market = island.economy.prices[ship] = round_money(cost * (0.8 if dear else 1.2))
         assert orders.place(island, defs, config, f, turn) > 0
         (order,) = yard.economy[orders.ORDERS]
-        assert order["price"] == (cost if dear else market)
+        assert order["price"] == (quote if dear else market)
 
 
 def test_a_yard_without_workers_still_counts_wages(game, capped, base):  # noqa: F811

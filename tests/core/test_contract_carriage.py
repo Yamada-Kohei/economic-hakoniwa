@@ -1,7 +1,8 @@
 """契約の荷の船（SH-01〜SH-10。trade.contract_carriage。公開世界の掲示板 t/25 #168、タブ 19）。
 
 入なら、二国間契約と物の援助の荷を、手配する国の自分の船、圏の荷を積み終わって空いているほかの国の船、
-外国の船の順に載せる。海運業は、板寄せの後の売れ残りからも燃料を買う。既定は切。
+外国の船の順に載せる。海運業は、板寄せの後の売れ残りからも燃料を買う。2026-12-28 から既定
+で入。
 """
 
 from __future__ import annotations
@@ -72,6 +73,11 @@ def carriage_on(game, monkeypatch):  # noqa: F811
     monkeypatch.setitem(game.config.raw["trade"]["contract_carriage"], "enabled", True)
 
 
+@pytest.fixture
+def carriage_off(game, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(game.config.raw["trade"]["contract_carriage"], "enabled", False)
+
+
 @pytest.fixture(scope="module")
 def two_islands(game):  # noqa: F811
     """貿易の始まった 2 島（2 ターン回した）。試験ごとに写す。"""
@@ -80,8 +86,8 @@ def two_islands(game):  # noqa: F811
     return world
 
 
-def test_default_is_off(game):  # noqa: F811
-    assert game.config.get("trade.contract_carriage.enabled") is False
+def test_default_is_on(game):  # noqa: F811
+    assert game.config.get("trade.contract_carriage.enabled") is True
 
 
 # --- 船の燃料を板寄せの後の売れ残りから（SH-08） ---------------------------------------------
@@ -163,7 +169,7 @@ def test_ships_buy_leftover_fuel_at_the_sellers_ask(game, two_islands, carriage_
     assert island.stats["trade.ship_fuel_late.coal"] == goal / MILLI
 
 
-def test_leftover_fuel_is_not_bought_when_the_switch_is_off(game, two_islands):  # noqa: F811
+def test_leftover_fuel_is_not_bought_when_the_switch_is_off(game, two_islands, carriage_off):  # noqa: F811
     world = copy.deepcopy(two_islands)
     island, f = _dry(game, world)
     price = island.economy.prices["coal"]
@@ -366,7 +372,7 @@ def _fuel_bill(game, island, f):  # noqa: F811
     return cost + fee(cost, island.scratch["freight_household"], "coal")
 
 
-def test_the_next_payments_hold_the_fuel(game, two_islands, monkeypatch):  # noqa: F811
+def test_the_next_payments_hold_the_fuel(game, two_islands, carriage_off, monkeypatch):  # noqa: F811
     """海運業の次の支払いに、目標の手元に足りない燃料の代金が入る。足りていれば 0、切なら入らない。
     船を注文する前に残すお金（FX-103）には 1 回だけ数える。"""
     world = copy.deepcopy(two_islands)
@@ -1197,7 +1203,7 @@ def test_the_switch_can_be_turned_on_and_off_in_a_running_world(game, traded, mo
     assert min(freight[2:4]) > max(freight[:2] + freight[4:])
 
 
-def test_nothing_is_left_on_the_contract_when_the_switch_is_off(game, traded):  # noqa: F811
+def test_nothing_is_left_on_the_contract_when_the_switch_is_off(game, traded, carriage_off):  # noqa: F811
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 30, price=9_000)
     assert _round(game, world).carriage is None

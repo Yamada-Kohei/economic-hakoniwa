@@ -25,7 +25,12 @@ def switched_on(monkeypatch):
     monkeypatch.setitem(get_game().config.get("trade.order_price"), "enabled", True)
 
 
-def test_the_ordered_price_is_not_mentioned_when_switched_off(client, world):
+@pytest.fixture
+def switched_off(monkeypatch):
+    monkeypatch.setitem(get_game().config.get("trade.order_price"), "enabled", False)
+
+
+def test_the_ordered_price_is_not_mentioned_when_switched_off(client, world, switched_off):
     page = client.get("/help/").content.decode()
     assert "造船所は注文の船を市場に出さずに取り置き、先に作ります。" in page
     assert not any(text in page for text in SWITCHED)

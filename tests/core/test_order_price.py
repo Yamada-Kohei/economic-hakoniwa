@@ -1,5 +1,5 @@
-"""前注文の値段と造船所の採算（FX-117、W-389。trade.order_price、既定は切）: 作り終えていない注文
-のある造船所は、輸送船を、島の値段と頼まれた値段の高いほうで見て、材料を買うかや賃金・借入・直しを
+"""前注文の値段と造船所の採算（FX-117、W-389。trade.order_price、2026-12-28 から既定で入）: 作り終
+えていない注文のある造船所は、輸送船を、島の値段と頼まれた値段の高いほうで見て、材料を買うかや賃金・借入・直しを
 決める。注文の値段は、造る費用に 1 割を足した見積もりより安くしない（海運業の払う上限 FX-110 が天
 井）。海運業は、期日に届けられなかったばかりの造船所と、材料の当てのない造船所には頼まず、市場で買
 う。
@@ -84,9 +84,13 @@ def _profit(game, island, yard, prices):
 # --- 採算を見る値段の表 ----------------------------------------------------------------
 
 
-def test_off_by_default_keeps_the_island_prices(game, base):
-    """既定は切。切なら、注文があっても島の値段の表をそのまま使う（計算は変わらない）。"""
-    assert game.config.get("trade.order_price.enabled") is False
+def test_default_is_on(game):
+    assert game.config.get("trade.order_price.enabled") is True
+
+
+def test_off_keeps_the_island_prices(game, base, monkeypatch):
+    """切なら、注文があっても島の値段の表をそのまま使う（計算は変わらない）。"""
+    _switch(monkeypatch, game, False)
     _, island, _, yard, _ = _ordered(game, base)
     prices = island.economy.prices
     assert orders.prices_for(game.defs, game.config, yard, prices) is prices
@@ -129,7 +133,8 @@ def test_quote_adds_a_tenth_up_to_what_shipping_pays(game, monkeypatch):
     """入なら、見積もりは造る費用に 1 割を足した値段。海運業の払う上限（FX-110）は超えない。切なら
     費用のまま。"""
     config, top = game.config, 1_000_000
-    assert orders.quote(config, 500_000, top) == 500_000  # 切
+    _switch(monkeypatch, game, False)
+    assert orders.quote(config, 500_000, top) == 500_000
     _switch(monkeypatch, game, True)
     assert orders.quote(config, 500_000, top) == 550_000
     assert orders.quote(config, 950_000, top) == top

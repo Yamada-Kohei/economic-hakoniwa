@@ -19,7 +19,7 @@ from hakoniwa_core.trade.contracts import BY_BUYER, BY_SELLER
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core.test_caretaker_contracts import AWAY, OTHER, THIRD, _note, _offer, _reply
 from tests.core.test_caretaker_contracts import _fresh as _left_alone
-from tests.core.test_contract_carriage import carriage_on  # noqa: F401
+from tests.core.test_contract_carriage import carriage_off, carriage_on  # noqa: F401
 from tests.core.test_finance import game as game  # noqa: F401
 from tests.core.test_finance import warmed as warmed  # noqa: F401
 from tests.core.test_military_naval import cell, put_fleet
@@ -212,7 +212,7 @@ def test_the_caretaker_sells_for_the_price_after_the_freight(game, warmed, carri
         assert ("運賃に合わせて" in _note(c)) is not extra
 
 
-def test_nothing_changes_while_the_switch_is_off(game, warmed):  # noqa: F811
+def test_nothing_changes_while_the_switch_is_off(game, warmed, carriage_off):  # noqa: F811
     """切の世界に残った「売り手が運ぶ」の印は、買い手が運ぶ契約として見る（運賃を引かない）。"""
     world = _left_alone(warmed)
     _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)

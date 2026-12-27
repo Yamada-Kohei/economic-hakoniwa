@@ -39,6 +39,11 @@ def carriage_on(monkeypatch):
     monkeypatch.setitem(get_game().config.raw["trade"]["contract_carriage"], "enabled", True)
 
 
+@pytest.fixture
+def carriage_off(monkeypatch):
+    monkeypatch.setitem(get_game().config.raw["trade"]["contract_carriage"], "enabled", False)
+
+
 def _contract(number: int, seller: int, buyer: int, good: str, units: int, price: int, **more):
     """効いている契約。値段は計算の単位（1 単位あたり）で、通貨は more の currency。"""
     return {
@@ -136,7 +141,7 @@ def _find_carriage(value) -> bool:
     return isinstance(value, list) and any(_find_carriage(v) for v in value)
 
 
-def test_nothing_is_added_when_the_switch_is_off(client, world):
+def test_nothing_is_added_when_the_switch_is_off(client, world, carriage_off):
     own, second, _ = _started(client)
     _trade_state(
         lambda t: t.update(contracts=[_contract(1, second.id, own.id, "steel", 1, 5, currency=1)])

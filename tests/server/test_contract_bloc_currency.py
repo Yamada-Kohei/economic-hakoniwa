@@ -82,7 +82,7 @@ def test_partners_list_the_currencies_that_can_be_chosen(client, islands, switch
     switch(False)
     assert "contract_bloc_currency" not in client.get(url).json()
     for row in _partners(client, own).values():
-        assert set(row) == {"id", "name", "currency_name"}  # 切なら今のまま
+        assert "currencies" not in row  # 切なら出さない
     switch(True)
     assert client.get(url).json()["contract_bloc_currency"] is True
     rows = _partners(client, own)
@@ -91,7 +91,8 @@ def test_partners_list_the_currencies_that_can_be_chosen(client, islands, switch
         "currency_name": issuer.names["currency"],
         "blocs": ["北の圏"],
     }
-    assert rows[partner.id]["currencies"] == [expected]
+    [chosen] = rows[partner.id]["currencies"]
+    assert expected.items() <= chosen.items()
     assert rows[issuer.id]["currencies"] == []  # 相手の国の通貨は、いつも選べるので出さない
     _set_members(own, issuer)
     assert _partners(client, own)[partner.id]["currencies"] == []

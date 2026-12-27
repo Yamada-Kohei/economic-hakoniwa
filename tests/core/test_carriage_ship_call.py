@@ -28,6 +28,7 @@ from tests.core.test_contract_carriage import (
     _load,
     _loads,
     _purse,
+    carriage_off,  # noqa: F401
     carriage_on,  # noqa: F401
 )
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
@@ -165,9 +166,16 @@ def test_no_working_shipping_firm_cannot_order(game, two_islands):  # noqa: F811
     assert orders.cannot_order(island, game.config, turn)
 
 
-def test_a_reorder_after_a_failed_one_waits_for_a_ship(game, two_islands, carriage_on):  # noqa: F811
-    """期日に届かず取り消した注文は、同じ月に頼み直す。期日前の注文があっても、船が入るまでは「頼めな
-    い」のまま。船が入ったら、その月から「頼める」。"""
+def test_a_reorder_after_a_failed_one_waits_for_a_ship(  # noqa: F811
+    game,  # noqa: F811
+    two_islands,
+    carriage_on,  # noqa: F811
+    monkeypatch,
+):
+    """期日に届かず取り消した注文は、同じ月に頼み直す（FX-117 が切の形。入なら 12 ターンは頼まない。
+    test_order_price.py）。期日前の注文があっても、船が入るまでは「頼めない」のまま。船が入ったら、その
+    月から「頼める」。"""
+    monkeypatch.setitem(game.config.raw["trade"]["order_price"], "enabled", False)
     world, island, f, yard = _firm(game, two_islands)
     config, turn = game.config, world.turn + 1
     orders.place(island, game.defs, config, f, turn)
@@ -230,7 +238,7 @@ def test_a_failed_order_is_forgotten_when_no_ship_is_wanted_any_more(
     assert not orders.cannot_order(island, game.config, turn + turns + 1)
 
 
-def test_a_failed_order_is_not_recorded_when_the_switch_is_off(game, two_islands):  # noqa: F811
+def test_a_failed_order_is_not_recorded_when_the_switch_is_off(game, two_islands, carriage_off):  # noqa: F811
     world, island, f, yard = _firm(game, two_islands)
     orders.place(island, game.defs, game.config, f, world.turn + 1)
     [order] = yard.economy[orders.ORDERS]

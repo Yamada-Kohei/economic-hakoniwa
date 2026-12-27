@@ -27,6 +27,7 @@ from tests.core.test_contract_carriage import (  # noqa: F401
     _load,
     _loads,
     _purse,
+    carriage_off,
     carriage_on,
 )
 from tests.core.test_military_naval import cell, put_fleet, shipment
@@ -315,7 +316,12 @@ def test_neutral_ships_are_lent_if_they_would_only_be_turned_back(  # noqa: F811
     assert lenders() == []
 
 
-def test_lent_ships_go_as_before_when_the_switch_is_off(game, at_war, monkeypatch):  # noqa: F811
+def test_lent_ships_go_as_before_when_the_switch_is_off(  # noqa: F811
+    game,  # noqa: F811
+    at_war,
+    carriage_off,  # noqa: F811
+    monkeypatch,
+):
     monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "enabled", False)
     world = at_war
     [bloc] = blocs.blocs(world)

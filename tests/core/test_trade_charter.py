@@ -31,6 +31,14 @@ def _round(game, world):  # noqa: F811
     return trade_stage._Round(world, _context(game, world))
 
 
+def _contracts(r):
+    """このターンの契約の荷を最後まで運ぶ（圏の市場は開かない）。自分の船に載らない分は、ふつうは市場の後
+    に、空いた船と外国の船に載せる（SH-04）。"""
+    r._contracts()
+    if r.carriage is not None:
+        r.carriage.finish()
+
+
 def _empty(game, world, island_id):  # noqa: F811
     f = shipping_of(world.islands[island_id], game.config)
     f.economy["fleet"] = []
