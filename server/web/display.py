@@ -148,6 +148,14 @@ def amount(milli: int, good: str) -> float:
     return round(get_game().defs.shown_amount(good, from_milli(milli)), 1)
 
 
+def exact_amount(milli: int, good: str) -> float:
+    """財 good の 1000 分の 1 単位の量を、丸めずに見せる量に（作り方の投入と産出・資材の表）。
+    小数第1位に丸めると、小さな施設の少ない量が実際とずれる（回収業者の石油燃料 0.05 トンが倍の
+    0.1 トンに、製鉄所がごくわずかに混ぜた鉄くずが 0.0 トンになる。ネオンの見回り #9957）。"""
+    # 量の刻み（1000 分の 1）に display_scale を掛けた数は小数第 3 位まで。その先は計算の誤差
+    return round(get_game().defs.shown_amount(good, from_milli(milli)), 3)
+
+
 def shown(good: str, value: float) -> float:
     """財 good の量（1 単位で数えた数。統計の値など）を、見せる量に（小数第1位まで）。"""
     return round(get_game().defs.shown_amount(good, value), 1)
@@ -443,6 +451,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         recipe = fac.recipe_of(defs, f) if f.recipe in recipes else {}
         info["inputs"] = goods_list(recipe.get("inputs", {}))
         info["outputs"] = goods_list(recipe.get("outputs", {}))
+        info.update(mixing_info(defs, f))
         if fac.FIELDS in f.economy:
             info["transition"] = crop_transition(f)
     else:
@@ -677,14 +686,25 @@ def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | No
 
 
 def _materials(amounts: dict[str, int]) -> list[dict[str, Any]]:
-    """goods_list と同じ形で、小さな量も 0 にしない（1 か月の傷みは小数第 1 位に届かないことが
-    多い）。"""
-    defs = get_game().defs
-    rows = goods_list({g: q for g, q in amounts.items() if q > 0})
-    for row in rows:
-        shown_amount = defs.shown_amount(row["good"], from_milli(amounts[row["good"]]))
-        row["amount"] = round(shown_amount, 3)
-    return rows
+    """要る資材（0 の物は除く）の並び。小さな量も丸めない（goods_list）。"""
+    return goods_list({g: q for g, q in amounts.items() if q > 0})
+
+
+def mixing_info(defs: Any, f: Facility) -> dict[str, Any]:
+    """原料に混ぜられる物（製鉄所の鉄くず。FM-88）を混ぜて作っている施設の、その文。投入にその品が
+    加わり、ふだんの原料と要る従業者が減るわけ（ネオンの見回り #9957）。混ぜていなければ空。"""
+    charge = fac.charge_of(defs, f.kind)
+    mixed = f.economy.get(fac.CHARGE_SHARE, 0)
+    if charge is None or mixed <= 0:
+        return {}
+    text = gettext(
+        "{good}（作る量の {pct}% をこれで作り、その分、{replaced}と働き手が少なくて済みます）"
+    ).format(
+        good=_goods_names([charge["good"]]),
+        pct=quantity_text(charge["share"] * mixed * 100 / fac.FULL**2),
+        replaced=_goods_names(charge["replaces"]),
+    )
+    return {"mixing": {"label": gettext("混ぜている原料"), "text": text}}
 
 
 def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
@@ -830,8 +850,9 @@ def housing_work_why(island: IslandState, f: Facility, work: dict[str, Any] | No
         return "、".join(parts)
     lang = defs_lang(defs)
     have = "・".join(
-        f"{defs.name('goods', g, lang)} {quantity_text(amount(min(stock.total(held, g), q), g))}/"
-        f"{quantity_text(amount(q, g))} {defs.unit_name(g, lang)}"
+        f"{defs.name('goods', g, lang)} "
+        f"{quantity_text(exact_amount(min(stock.total(held, g), q), g))}/"
+        f"{quantity_text(exact_amount(q, g))} {defs.unit_name(g, lang)}"
         for g, q in sorted(want.items())
     )
     budget = (island.policy.budget or {}).get(pub.HOUSING, 0) // TURNS_PER_YEAR
@@ -1439,12 +1460,14 @@ def recipe_hint(island: IslandState, f: Facility) -> str:
 
 
 def goods_list(amounts: dict[str, int]) -> list[dict[str, Any]]:
+    """作り方の投入と産出・工事の資材の並び（財 → 1000 分の 1 単位の量）を、画面と API に出す行に。
+    量は丸めない（exact_amount。文字にするときの桁は、画面の量の書き方が決める）。"""
     defs = get_game().defs
     return [
         {
             "good": g,
             "name": defs.name("goods", g, defs_lang(defs)),
-            "amount": amount(q, g),
+            "amount": exact_amount(q, g),
             "unit": defs.unit_name(g, defs_lang(defs)),
         }
         for g, q in sorted(amounts.items())
@@ -2935,8 +2958,8 @@ def summary(stats: dict[str, float], currency: str = "") -> list[dict[str, Any]]
 WEIGHT_UNIT = gettext_lazy(" トン")
 WEIGHT_PRICE_STATS = ("freight.ship_rate",)
 # 量と数の統計の単位（W-343・UI-116）: 財の量（good:<財>）とこの単位の統計は quantity_text で
-# 書く（10 以上は整数で三桁区切り、10 未満は小数第 1 位まで。四捨五入で 0 になる小さな量だけ有効数字
-# 2 桁）。幸福度や政情のような点数（単位なし）は今までどおり小数第 1 位まで
+# 書く（10 以上は整数で三桁区切り、10 未満は小数第 1 位まで、1 に満たない量は有効数字 2 桁）。
+# 幸福度や政情のような点数（単位なし）は今までどおり小数第 1 位まで
 QUANTITY_UNITS = (
     WEIGHT_UNIT,
     gettext_lazy("人"),

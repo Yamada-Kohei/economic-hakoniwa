@@ -231,8 +231,7 @@ def _number_prices(schema: dict[str, Any], price_keys: tuple[str, ...]) -> dict[
 
 def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     """財 → 1000 分の 1 単位の量を、財 → 見せる量に（display_scale を掛ける。W-30）。"""
-    d = get_game().defs
-    return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
+    return {g: display.exact_amount(q, g) for g, q in amounts.items()}
 
 
 def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:

@@ -65,15 +65,17 @@ def test_the_price_abroad_is_the_starting_price_times_the_price_level(game, trad
 
 
 def test_the_limit_is_where_owning_costs_as_much_as_hiring(game, capped, traded):  # noqa: F811
-    """払う一番高い値段の船を休まず使う運賃は、外国の船の運賃（満船時の運賃 × rate）と同じになる。
-    それより安い船なら、自分の船のほうが安い。"""
+    """払う一番高い値段の船を休まず使う運賃は、外国の船の運賃（満船時の運賃 × rate）と同じになる
+    （満船時の運賃は 1 未満を切り捨てるので、違いは rate まで）。それより安い船なら、自分の船の
+    ほうが安い。"""
     config, defs = game.config, game.defs
     island = _island(game, traded, times=20)
     top = ships.most_to_pay(island, defs, config)
     run_cost = ships._ship_run_cost(island, config)
     life = config.get("trade.ship_life")
-    foreign = ships.full_rate(island, defs, config) * config.get("trade.foreign_carrier.rate")
-    assert abs(ships._rate(config, run_cost, top / life, 1.0) - foreign) <= 1
+    rate = config.get("trade.foreign_carrier.rate")
+    foreign = ships.full_rate(island, defs, config) * rate
+    assert abs(ships._rate(config, run_cost, top / life, 1.0) - foreign) <= rate
     assert ships.abroad_price(island, defs, config) < top < _price(game, island)
 
 
@@ -216,7 +218,7 @@ def test_controls_bound_the_drop(game, traded, monkeypatch, control):  # noqa: F
 
 def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noqa: F811
     """島の船の値段が 20 倍になっても、外国の船の運賃は外国の値段のとき（1 倍）と同じで、自分の船の
-    運賃はその外国の船の運賃を超えない。"""
+    運賃はその外国の船の運賃を超えない（満船時の運賃の、切り捨てた 1 未満の分は除く）。"""
     config, defs = game.config, game.defs
     rates, own = {}, {}
     for times in (1, 20):
@@ -229,7 +231,7 @@ def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noq
         ships.close_turn(island, defs, config, used, 0)
         own[times] = f.economy["rate"]
     assert rates[1] == rates[20]
-    assert own[1] < own[20] <= rates[20] * config.get("trade.foreign_carrier.rate") + 1
+    assert own[1] < own[20] <= (rates[20] + 1) * config.get("trade.foreign_carrier.rate")
 
 
 def test_ships_are_ordered_at_the_limit(game, capped, base):  # noqa: F811

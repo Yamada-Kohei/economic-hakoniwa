@@ -718,7 +718,7 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
 def test_money_left_by_one_contract_carries_the_next(game, traded, carriage_on):  # noqa: F811
     """前の契約が見込みより安い船に載って余った外貨は、同じターンに、後ろの契約が使う。"""
     world = copy.deepcopy(traded[0])
-    first, second = _deal(game, world, 1, 2, 60), _deal(game, world, 3, 2, 20)
+    first, second = _deal(game, world, 1, 2, 60), _deal(game, world, 3, 2, 10)
     _empty(game, world, 2)
     r = _round(game, world)
     job = _Job(first, world.islands[1], world.islands[2], world.islands[2], first["qty"], 1)
@@ -726,7 +726,7 @@ def test_money_left_by_one_contract_carries_the_next(game, traded, carriage_on):
     waits = []
     _load(game, world, lambda r: waits.extend(job.goods for job in r.carriage.jobs))
     assert waits == [60 * MILLI, 0]  # 1 回目では、後ろの契約の分のお金がない
-    assert (first["delivered"], second["delivered"]) == (60 * MILLI, 20 * MILLI)
+    assert (first["delivered"], second["delivered"]) == (60 * MILLI, 10 * MILLI)
     assert FOREIGN.id not in {carrier for carrier, _ in _loads(first) + _loads(second)}
 
 

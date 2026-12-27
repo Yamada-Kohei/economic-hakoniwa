@@ -78,7 +78,7 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
             # 売りながら買う約束はしない（GT-50）。国内で足りなければ売りを、足りていれば
             # 買いを先に断る（返事の係は申し込み中の契約も「扱っている」と見るので、断らずに
             # 残すと両方が断られる）
-            keep_buys = _short(island, good)
+            keep_buys = _short(island, good, config)
             dropped = sells if keep_buys else buys
             text = (
                 gettext("{good}は国内で足りないため、売りません")
@@ -156,7 +156,7 @@ def _decide(
     if unit_weight(defs, good) > 0 and port_of(island, config) is None:
         if not lighters(island, config):
             return False, gettext("港がないため、船で運ぶ品の契約は結べません")
-    if side == SELL and defs.goods.get(good, {}).get("food") and _food_short(island, defs):
+    if side == SELL and defs.goods.get(good, {}).get("food") and _food_short(island, defs, config):
         return False, gettext("国内の食べ物が足りないため、食べ物は売れません")
     memory = {"grudges": _grudges(world, island.id, turn), "countered": {}}
     ctx = Context(world, defs, config, Calendar(turn), frozenset({island.id}), {island.id: memory})
@@ -277,24 +277,25 @@ def _budget(island: IslandState, config: GameConfig) -> int:
     return int(base * share)
 
 
-def _short(island: IslandState, good: str) -> bool:
+def _short(island: IslandState, good: str, config: GameConfig) -> bool:
     """そのターンの島の市場で、品 good の買い注文の 1 割以上が満たされなかったか（返事の係と
     同じ線）。"""
     from hakoniwa_core.npc import replies
 
-    short, demand = replies.shortfall(island, good)
+    short, demand = replies.shortfall(island, good, config)
     return short > 0 and short >= demand * replies.SHORT_SHARE
 
 
-def _food_short(island: IslandState, defs: Defs) -> bool:
+def _food_short(island: IslandState, defs: Defs, config: GameConfig) -> bool:
     """そのターンの島の市場で、食べ物の買い注文の 1 割以上が満たされなかったか（食べ物の充足の統計は
     月の終わりに作るので、貿易の段では市場の記録で見る）。"""
     from hakoniwa_core.npc import replies
+    from hakoniwa_core.trade.traders import unmet_of
 
     short = demand = 0
     for r in island.markets:
         if defs.goods.get(r.good, {}).get("food"):
-            short += max(0, r.demand - r.volume)
+            short += unmet_of(config, r)
             demand += r.demand
     return short > 0 and short >= demand * replies.SHORT_SHARE
 

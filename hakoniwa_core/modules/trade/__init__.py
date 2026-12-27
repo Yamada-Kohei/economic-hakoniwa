@@ -59,7 +59,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
-from hakoniwa_core.modules.market import GROUP_TRADER
+from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_TRADER
 from hakoniwa_core.modules.records import LedgerCheckFailed
 from hakoniwa_core.modules.trade import carriage as carriage_stage
 from hakoniwa_core.modules.trade import tenders as tender_stage
@@ -340,6 +340,9 @@ class _Round:
         self._sea: tuple[list[dict[str, Any]], dict[naval.Cell, dict[int, int]]] | None = None
         self._sink_risks: dict[tuple[int, int, int], float] = {}
         self._exposures: dict[tuple[int, int, int], bool] = {}
+        # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
+        self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
+        self._leftovers: dict[int, set[str]] = {}  # 島 → 余っていた財（market_leftovers）
 
     def run(self) -> None:
         for island in self.world.islands.values():  # 市場の段で契約の分に取り分けた在庫を倉庫へ戻す
@@ -3557,7 +3560,34 @@ class _Round:
         embargoed = self._embargoed(bloc, island_id)
         if embargoed:
             view["embargoed"] = embargoed
+        # 圏の外から買う道の様子（_far_views）には書かない（標準の計画は入っている圏だけを見る）
+        if self.shows_spare and island_id in bloc["members"]:
+            spare = self._spare(bloc, island_id)
+            if spare:
+                view["spare"] = spare
         return view
+
+    def _spare(self, bloc: dict[str, Any], island_id: int) -> list[str]:
+        """圏に買い手がいなくて値段のない財（FX-101）のうち、ほかの加盟国の島の市場に余っている財
+        （FX-114。標準の計画が、買い手が出れば貿易で手に入る物として見る）。禁輸で取引できない相手の
+        島の分と、その島が輸出の上限を 0 にしている財（W-348）は数えない。"""
+        goods = set()
+        for m in bloc["members"]:
+            if m == island_id or m not in self.world.islands:
+                continue
+            if m not in self._leftovers:
+                island = self.world.islands[m]
+                self._leftovers[m] = {
+                    good
+                    for good in market_leftovers(island)
+                    if not policy.export_banned(island, good)
+                }
+            goods |= {
+                good
+                for good in self._leftovers[m]
+                if good not in bloc["prices"] and not policy.blocked(self.world, island_id, m, good)
+            }
+        return sorted(goods.intersection(tradable_goods(self.defs)))
 
     def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
         """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが
@@ -3721,6 +3751,18 @@ def market_buyers(island: IslandState) -> set[str]:
         if r.demand - r.buyers.get(GROUP_TRADER, (0, 0))[0] > 0:
             users.add(r.good)
     return users
+
+
+def market_leftovers(island: IslandState) -> set[str]:
+    """島の市場で、このターン島の売り手（鉱山・工場・国の倉庫など）に売れ残りのあった財（FX-114。
+    W-363）。商社の荷は、ほかの島から来て売れ残った物なので数えない。海外の商人の荷も数えない
+    （どの島にも同じ物が来ていて、輸出の元になる産地ではなく、決まったターンで去る）。"""
+    outside = (GROUP_TRADER, GROUP_MERCHANT)
+    return {
+        r.good
+        for r in island.markets
+        if any(offered > sold for g, (offered, sold) in r.sellers.items() if g not in outside)
+    }
 
 
 def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any]:

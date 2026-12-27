@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static %}
+{% extends "base.html" %}{% load i18n static display_tags %}
 {% block title %}{% translate "手引き：詳しい仕組み" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "経済版箱庭諸国の仕組みの決まりをすべて書いた手引きです。お金と物の流れ、インフラと教育、金融と企業、貿易と為替、外交、政治と計画、軍と戦争などを説明します。" %}{% endblock %}
 {% block content %}
@@ -1200,7 +1200,7 @@
       {% include "web/help_figure.html" with src="img/help/farm-grades.svg" width=480 height=388 title=fig_title text=fig_text %}
       <ul>
         {% for g in grades %}
-        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
+        <li>{% blocktranslate with name=g.name labor=g.labor output=g.output turns=g.turns %}{{ name }}: 働き手が手作業の{{ labor }}%、産出が{{ output }}%の作り方になります。工期は{{ turns }}ターン、資材は{% endblocktranslate %}{% for m in g.materials %}{{ m.name }} {{ m.amount|exact }} {{ m.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}{% translate "。" %}{% if g.machines %}{% translate "毎ターン石油燃料を使い、機械は傷みます。機械が傷んだ分は手作業に戻り、人手も戻ります（国が直す資材に機械が入ります）。" %}{% endif %}{% if g.chemicals %}{% translate "肥料ありの方式の化学品を2倍使います。" %}{% endif %}{% for s in g.scaled %}{% blocktranslate with good=s.name times=s.times %}{{ good }}は、前の段階の{{ times }}倍使います。{% endblocktranslate %}{% endfor %}</li>
         {% endfor %}
       </ul>
       <ul>
@@ -1978,7 +1978,7 @@
         <li>{% translate "輸入する財を買える圏が2つ以上あれば、一番よい圏で買いきれないと見込んだ分を、次によい圏に注文します（計画経済の島を除く）。圏ごとの量は、貿易の画面の商社の表に出ます。" %}</li>
         {% endif %}
         <li>{% translate "入っている貿易圏のどこにも売りがない財は、入っていない圏の市場から買うこともできます。その荷には圏内の関税をなくす決まりは適用されず、関税がかかり、運賃は遠い分の距離で決まります。貿易の画面の商社の表では、その財に「圏の外」と出ます。" %}</li>
-        <li>{% translate "輸出の荷が圏で売れ残り続けると、指値を外して売り、それでも売れなければ島の市場に戻して売ります。" %}</li>
+        <li>{% translate "輸出の荷が圏で売れ残り続けると、指値を外して売り、それでも売れなければ島の市場に戻します。戻した荷は、買った値段と今の島の値段の安い方で売り、売れ残りが続けば、島の値段を動かさずに値下げします。その月に傷んでしまう分は、値段を付けずに売り切ります（計画経済の島は公定価格で売ります）。" %}</li>
       </ul>
     </dd>
     <dt>{% translate "扱う量と新しい商社" %}</dt>
@@ -4139,7 +4139,7 @@
       {% for s in settlements %}
         <tr><td>{{ s.name }}</td><td>{{ s.capacity }} {% translate "人" %}</td>
           <td>{% if s.water != "0" %}{{ s.water }}%{% else %}{% translate "要らない" %}{% endif %}{% if s.land_short %}<br><small>{% translate "土地が足りないときだけ" %}</small>{% endif %}</td>
-          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
+          <td>{% for g in s.materials %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -4316,6 +4316,7 @@
       <ul>
         <li>{% translate "銅を自作するには、銅鉱石のある国で、鉱山の数の上限を確かめて国営の鉱山を「銅鉱石」の方式で建て、銅の精錬所で加工します。" %}</li>
         <li>{% translate "銅鉱石のない国は輸入を検討してください。" %}</li>
+        {% if recycling_help %}<li>{% translate "銅くずから作る道もあります。銅の精錬所の「銅くずから精錬」の方式は、回収業者が「銅くずを集める」の方式で集めた銅くずか、輸入した銅くずを使います。" %}</li>{% endif %}
       </ul>
     </dd>
   </dl>
@@ -4326,7 +4327,7 @@
       {% for f in facilities %}
         <tr>
           <td>{{ f.name }}</td><td>{{ f.terrain }}{% if f.notes %}<br><small>{{ f.notes }}</small>{% endif %}</td><td>{{ f.workers }}</td>
-          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>（{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}）</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>（{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}）</small>{% endif %}</div>{% endfor %}</td>
+          <td>{% for r in f.recipes %}<div>{% if f.recipes|length > 1 %}{{ r.name }}<small>（{% blocktranslate with id=r.id %}命令では {{ id }}{% endblocktranslate %}）</small>: {% endif %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|exact }} {{ g.unit }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% if r.resource %} <small>（{% blocktranslate with good=r.resource %}地下資源「{{ good }}」が必要{% endblocktranslate %}）</small>{% endif %}</div>{% endfor %}</td>
         </tr>
       {% endfor %}
     </tbody>

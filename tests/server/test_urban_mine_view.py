@@ -50,20 +50,20 @@ def _notes(island: m.Island, kind: str, recipe: str = "default") -> list[str]:
 def test_building_a_yard_shows_how_much_scrap_will_come(island):
     (note,) = _notes(island, "scrap_yard")
     # 続けて集められるのは 100 トンの約 9 割（reach ÷（reach ＋ 1 ターンに失われる割合））
-    assert "今たまっている鉄くずは 1,000.0 トンで、続けて集められるのは" in note
-    assert "1 ターンにおよそ 90.0 トンの見込みです（直近 12 ターンに捨てた物から）" in note
-    assert "回収業者の全力は今 0.0 トンで、これを建てると 6.2 トンになります。" in note
+    assert "今たまっている鉄くずは 1,000 トンで、続けて集められるのは" in note
+    assert "1 ターンにおよそ 90 トンの見込みです（直近 12 ターンに捨てた物から）" in note
+    assert "回収業者の全力は今 0 トンで、これを建てると 6.3 トンになります。" in note
     # 銅くずは捨てていないので、見込みより多くなる
     note, over = _notes(island, "scrap_yard", "copper")
-    assert "今たまっている銅くずは 0.0 トンで" in note
+    assert "今たまっている銅くずは 0 トンで" in note
     assert "今たまっているくずを集め終わると動けなくなります" in over
 
 
 def test_building_a_furnace_warns_when_the_yards_cannot_feed_it(island):
     note, more = _notes(island, "electric_furnace")
-    assert "全力で 1 ターンに鉄くずを 27.5 トン使います" in note
-    assert "この島で集まる見込みは 0.0 トンで、今ある施設の分が 0.0 トンです" in note
-    assert more == "回収業者を増やせば、鉄くずは続けて 1 ターンに 90.0 トンまで集まる見込みです。"
+    assert "全力で 1 ターンに鉄くずを 28 トン使います" in note
+    assert "この島で集まる見込みは 0 トンで、今ある施設の分が 0 トンです" in note
+    assert more == "回収業者を増やせば、鉄くずは続けて 1 ターンに 90 トンまで集まる見込みです。"
     yard = _turn_into(island, "scrap_yard")
     yard.ext = (yard.ext or {}) | {"size": 5}
     yard.save()
@@ -114,8 +114,8 @@ def test_the_yard_page_shows_the_mine_to_its_owner_only(client, island):
     api = f"/api/islands/{island.id}/facilities/{yard.number}"
     html = client.get(page).content.decode()
     assert "都市鉱山の鉄くず" in html
-    assert "1,000.0 トン（1 ターンに島全体で 150.0 トンまで集められます）" in html
-    assert "1 ターンに 90.0 トン（島の回収業者の全力は" in html
+    assert "1,000 トン（1 ターンに島全体で 150 トンまで集められます）" in html
+    assert "1 ターンに 90 トン（島の回収業者の全力は" in html
     (row,) = client.get(api).json()["facility"]["urban_mine"]
     assert (row["left"], row["reach"], row["steady"]) == (1000.0, 150.0, 90.0)
     stranger = Client()
