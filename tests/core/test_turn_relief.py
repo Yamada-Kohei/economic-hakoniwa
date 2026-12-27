@@ -22,7 +22,15 @@ from hakoniwa_core.registry import IslandStage, WorldStage
 from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import ORDER_DONE, ORDER_FAILED, ORDER_PENDING, widths
 from hakoniwa_core.state.generate import generate_world
-from hakoniwa_core.trade import caretaker, contracts, policy, swap, tenders, world_state
+from hakoniwa_core.trade import (
+    blocs,
+    caretaker,
+    contracts,
+    policy,
+    swap,
+    tenders,
+    world_state,
+)
 from hakoniwa_core.turn import rerun
 from hakoniwa_core.turn.relief import (
     CALC_ERROR,
@@ -305,6 +313,40 @@ def test_ships_of_a_country_left_out_are_not_attacked(game, linked, absent, sunk
     assert (s not in world_state(world)["shipments"]) is sunk
     if not sunk:
         assert s == before
+
+
+@pytest.mark.parametrize("reading", ["market_buyers", "market_leftovers"])
+def test_the_market_of_a_country_left_out_is_not_read(game, linked, monkeypatch, reading):
+    """圏の値段と様子を作るときに見る、加盟国の市場の記録（FX-101・FX-114）は、外した国の分を見ない。
+    読むだけでも、そこで落ちるのなら、その国の貿易を休ませるだけで進めるように。"""
+    read = getattr(trade, reading)
+
+    def torn(island):
+        if island.id == SICK:
+            raise KeyError("わざと落とした")
+        return read(island)
+
+    monkeypatch.setattr(trade, reading, torn)
+    done = guarded(game, linked)
+    assert done.relief == left_out(no_trade=[SICK])
+    assert done.tries == 2
+
+
+def test_a_bloc_keeps_its_prices_while_a_member_is_left_out(game, linked):
+    """買い手がどこにもいない財は圏の値段を消すが（FX-101）、外した国に買い手がいたかは分からない。
+    ただ 1 つの買い手の国が休んだ月に、値段を消さない。"""
+    bloc = blocs.blocs(linked)[0]
+    buyers = {m: trade.market_buyers(linked.islands[m]) for m in bloc["members"]}
+    alone = [
+        (m, good)
+        for m, goods in buyers.items()
+        for good in goods.intersection(bloc["prices"])
+        if sum(good in other for other in buyers.values()) == 1
+    ]
+    assert alone, "買い手が 1 か国だけの財がなく、試験が効いていない"
+    for m, good in alone:
+        world = after(game, linked, left_out(resting=[m]))
+        assert good in blocs.blocs(world)[0]["prices"]
 
 
 def test_a_resting_issuer_pays_its_bonds_next_month(game, linked):

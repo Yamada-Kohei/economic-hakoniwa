@@ -2121,15 +2121,17 @@ class _Round:
     def _bidders(self, bloc: dict[str, Any], good: str) -> list[int] | None:
         """FX-101（W-349）: 加盟国の値段の平均に入れる加盟国（このターンの島の市場に、商社のほかに
         その財の買い手のいた加盟国。売りも買いもない国の初値や古い値段を入れない）。
-        trade.bloc_average_buyers が切なら None（全部の加盟国）。"""
+        trade.bloc_average_buyers が切なら None（全部の加盟国）。計算し直しで外した加盟国は入れない
+        （GT-54）。"""
         if not self.average_buyers:
             return None
-        return [m for m in bloc["members"] if good in self._buyers_of(m)]
+        return [m for m in bloc["members"] if m not in self.out and good in self._buyers_of(m)]
 
     def _wanted(self, bloc: dict[str, Any], good: str) -> bool:
         """FX-101: どこかの加盟国の島の市場に、このターン商社のほかにその財の買い手がいたか（平均に
-        入れる加盟国と同じ数え方。商社の輸出の仕入れだけの国は数えない）。"""
-        return any(good in self._buyers_of(m) for m in bloc["members"])
+        入れる加盟国と同じ数え方。商社の輸出の仕入れだけの国は数えない）。計算し直しで外した加盟国が
+        いる月は、その国に買い手がいたかを見られないので、いたとみる（圏の値段を消さない。GT-54）。"""
+        return any(m in self.out or good in self._buyers_of(m) for m in bloc["members"])
 
     def _buyers_of(self, island_id: int) -> set[str]:
         found = self._buyers.get(island_id)
@@ -3388,10 +3390,11 @@ class _Round:
     def _spare(self, bloc: dict[str, Any], island_id: int) -> list[str]:
         """圏に買い手がいなくて値段のない財（FX-101）のうち、ほかの加盟国の島の市場に余っている財
         （FX-114。標準の計画が、買い手が出れば貿易で手に入る物として見る）。禁輸で取引できない相手の
-        島の分と、その島が輸出の上限を 0 にしている財（W-348）は数えない。"""
+        島の分と、その島が輸出の上限を 0 にしている財（W-348）と、計算し直しで外した島の分（GT-54）
+        は数えない。"""
         goods = set()
         for m in bloc["members"]:
-            if m == island_id or m not in self.world.islands:
+            if m == island_id or m not in self.world.islands or m in self.out:
                 continue
             if m not in self._leftovers:
                 island = self.world.islands[m]
