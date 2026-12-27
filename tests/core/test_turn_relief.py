@@ -326,6 +326,7 @@ def test_a_resting_issuer_pays_its_bonds_next_month(game, linked):
 
 STOP = ("stop_unit", {"unit": 1})
 TREATY = ("propose_treaty", {"partner": 3, "clauses": [{"type": "swap"}]})
+SIGN = ("sign_treaty", {"treaty": 1})
 OFFER = (
     "propose_contract",
     {"partner": 3, "side": "sell", "good": GOOD, "quantity": 1, "price": 100, "turns": 3},
@@ -374,6 +375,38 @@ def test_only_the_order_that_stumbled_fails(game, linked, monkeypatch, order, ta
     }
     assert ran[SICK, kind] == (ORDER_FAILED, CALC_ERROR)
     assert {v for k, v in ran.items() if k[1] != kind} == {(ORDER_DONE, None)}
+
+
+class Torn(dict):
+    """どこを読んでも落ちる、命令の中身。"""
+
+    def __getitem__(self, key):
+        raise KeyError(key)
+
+    get = __getitem__
+
+
+@pytest.mark.parametrize(
+    "stage,order",
+    [(diplomacy, TREATY), (diplomacy, SIGN), (operations, STOP), (trade, OFFER), (trade, CANCEL)],
+    ids=["diplomacy", "signing", "operations", "trade", "tender"],
+)
+def test_the_order_in_hand_is_marked_before_it_is_read(game, linked, monkeypatch, stage, order):
+    """中身を読んだだけで落ちる命令でも、その命令だけを失敗にする。印が後だと、前に扱った国の命令の
+    せいになる。"""
+    world = copy.deepcopy(linked)
+    for i in (1, SICK):
+        world.islands[i].orders.clear()
+        queue_orders(world.islands[i], [order])
+    bad = world.islands[SICK].orders[0]
+    take = stage.take_deferred
+
+    def torn(island, key):
+        return [(Torn(r) if island.id == SICK else r, n) for r, n in take(island, key)]
+
+    monkeypatch.setattr(stage, "take_deferred", torn)
+    out = guarded(game, world)
+    assert out.relief == left_out(order=[(SICK, bad.id)]) and out.tries == 2
 
 
 @pytest.mark.parametrize("kind", ["closed", "handed"])

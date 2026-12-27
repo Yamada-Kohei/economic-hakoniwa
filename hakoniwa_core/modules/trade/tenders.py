@@ -73,8 +73,8 @@ class TenderRound:
         }
         for i, requests in taken.items():
             for req, order_id in requests:
+                self.ctx.handling = (i, order_id)
                 if is_withdrawal(req):
-                    self.ctx.handling = (i, order_id)
                     self.request(self.world.islands[i], req, order_id)
         self.ctx.handling = None
 

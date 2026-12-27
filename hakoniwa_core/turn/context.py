@@ -26,8 +26,8 @@ class StageContext:
     stage: str
     before: WorldState | None  # 段が始まる前の世界（他の島を読む段だけ）
     relief: Relief = NONE  # 計算し直しで外す所（GT-54。ふつうは空）
-    # 今あつかっている命令（国, 命令の番号）。命令を 1 つ取り出すたびに置き、済んだら None に戻す。
-    # つまずいたときに、どの命令を扱っていたかを見る
+    # 今あつかっている命令（国, 命令の番号）。命令を 1 つ取り出すたびに、中身を読む前に置き、
+    # 済んだら None に戻す。つまずいたときに、どの命令を扱っていたかを見る
     handling: tuple[int, int | None] | None = None
 
     def rng(self, island_id: int | None = None) -> random.Random:

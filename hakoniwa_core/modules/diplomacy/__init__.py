@@ -58,9 +58,9 @@ class Diplomacy(WorldStage):
         ]
         for signing in (True, False):
             for island, req, order_id in pending:
+                ctx.handling = (island.id, order_id)
                 if (req["kind"] == "sign_treaty") != signing:
                     continue
-                ctx.handling = (island.id, order_id)
                 reason = _handle(world, ctx, island, req, settled)
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
