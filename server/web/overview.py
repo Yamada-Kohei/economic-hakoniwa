@@ -95,7 +95,7 @@ NOTABLE = {
     "population": ("relative", 0.01, "economy"),
     "unemployment": ("points", todo.UNEMPLOYMENT_RISE, "facilities"),
     "food.ratio": ("points", 0.05, "market"),
-    "power.shortage": ("points", 0.05, "facilities"),
+    "power.short_supply": ("points", 0.05, "facilities"),
     "happiness": ("points", 3, "economy"),
     "gdp": ("relative", 0.05, "economy"),
     "inflation": ("points", 0.02, "economy"),
@@ -657,14 +657,6 @@ def _alerts(
     return out
 
 
-def _short_supply(stats: dict[str, float]) -> float:
-    """発電を使い切って届かなかった電力の割合（UI-89 の power.short_supply。その統計のない前の
-    ターンは、今までの power.shortage）。"""
-    if "power.short_supply" in stats:
-        return stats["power.short_supply"]
-    return stats.get("power.shortage", 0.0)
-
-
 def unaffordable_power(stats: dict[str, float]) -> float:
     """家計が発電の売れ残りがあるのに電気料金を払えずに使えなかった電力の割合（知らせの線
     power.household_notice より小さければ 0。UI-89）。"""
@@ -679,7 +671,7 @@ def power_alerts(
     水が少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気
     料金を払えない」と打てる手。"""
     out = []
-    short = _short_supply(stats)
+    short = stats.get("power.short_supply", 0.0)
     if short:
         ratio = math.ceil(short * 1000) / 10
         text = gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}")
@@ -1108,7 +1100,7 @@ def next_steps(
                 island,
             )
         )
-    if _short_supply(stats):
+    if stats.get("power.short_supply"):
         out.append(
             _step(
                 "power",
