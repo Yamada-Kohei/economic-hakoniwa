@@ -1,0 +1,438 @@
+{
+ "name": "w364-fam-1227",
+ "commit": "67d6bdd03e1dcba2dae86ae6ec89bccf67dd451a",
+ "pool": "any",
+ "files": [
+  "w364_judge.py",
+  "w364_dig.py",
+  "stockwhy.py",
+  "planwatch.py",
+  "foodwatch.py"
+ ],
+ "patches": [
+  "rec.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w364u-off-none-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-none-s3"
+   ],
+   "summary": [
+    "w364u-off-none-s3.json",
+    "w364u-off-none-s3.dig.json",
+    "w364u-off-none-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-none-s3",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-none-s3"
+   ],
+   "summary": [
+    "w364u-all-none-s3.json",
+    "w364u-all-none-s3.dig.json",
+    "w364u-all-none-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-none-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-none-s4"
+   ],
+   "summary": [
+    "w364u-off-none-s4.json",
+    "w364u-off-none-s4.dig.json",
+    "w364u-off-none-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-none-s4",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-none-s4"
+   ],
+   "summary": [
+    "w364u-all-none-s4.json",
+    "w364u-all-none-s4.dig.json",
+    "w364u-all-none-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-none-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-none-s5"
+   ],
+   "summary": [
+    "w364u-off-none-s5.json",
+    "w364u-off-none-s5.dig.json",
+    "w364u-off-none-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-none-s5",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "5",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-none-s5"
+   ],
+   "summary": [
+    "w364u-all-none-s5.json",
+    "w364u-all-none-s5.dig.json",
+    "w364u-all-none-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-none-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-none-s6"
+   ],
+   "summary": [
+    "w364u-off-none-s6.json",
+    "w364u-off-none-s6.dig.json",
+    "w364u-off-none-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-none-s6",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "6",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-none-s6"
+   ],
+   "summary": [
+    "w364u-all-none-s6.json",
+    "w364u-all-none-s6.dig.json",
+    "w364u-all-none-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-war-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-war-s3"
+   ],
+   "summary": [
+    "w364u-off-war-s3.json",
+    "w364u-off-war-s3.dig.json",
+    "w364u-off-war-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-war-s3",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-war-s3"
+   ],
+   "summary": [
+    "w364u-all-war-s3.json",
+    "w364u-all-war-s3.dig.json",
+    "w364u-all-war-s3.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-war-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-off-war-s4"
+   ],
+   "summary": [
+    "w364u-off-war-s4.json",
+    "w364u-off-war-s4.dig.json",
+    "w364u-off-war-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-war-s4",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "w364u-all-war-s4"
+   ],
+   "summary": [
+    "w364u-all-war-s4.json",
+    "w364u-all-war-s4.dig.json",
+    "w364u-all-war-s4.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-small-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-off-small-s5"
+   ],
+   "summary": [
+    "w364u-off-small-s5.json",
+    "w364u-off-small-s5.dig.json",
+    "w364u-off-small-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-small-s5",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-all-small-s5"
+   ],
+   "summary": [
+    "w364u-all-small-s5.json",
+    "w364u-all-small-s5.dig.json",
+    "w364u-all-small-s5.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-small-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-off-small-s6"
+   ],
+   "summary": [
+    "w364u-off-small-s6.json",
+    "w364u-off-small-s6.dig.json",
+    "w364u-off-small-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-small-s6",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-all-small-s6"
+   ],
+   "summary": [
+    "w364u-all-small-s6.json",
+    "w364u-all-small-s6.dig.json",
+    "w364u-all-small-s6.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-small-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-off-small-s7"
+   ],
+   "summary": [
+    "w364u-off-small-s7.json",
+    "w364u-off-small-s7.dig.json",
+    "w364u-off-small-s7.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-small-s7",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-all-small-s7"
+   ],
+   "summary": [
+    "w364u-all-small-s7.json",
+    "w364u-all-small-s7.dig.json",
+    "w364u-all-small-s7.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-off-small-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-off-small-s8"
+   ],
+   "summary": [
+    "w364u-off-small-s8.json",
+    "w364u-off-small-s8.dig.json",
+    "w364u-off-small-s8.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w364u-all-small-s8",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "w364u-all-small-s8"
+   ],
+   "summary": [
+    "w364u-all-small-s8.json",
+    "w364u-all-small-s8.dig.json",
+    "w364u-all-small-s8.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
