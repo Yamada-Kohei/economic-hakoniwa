@@ -11363,6 +11363,10 @@ msgstr "Sell Limit Price"
 msgid "売る量"
 msgstr "Amount to Sell"
 
+#: server/templates/web/help.html:1217
+msgid "売れずに止まっている農場などは、燃料や肥料がとても高い島では、手作業や肥料なしで作る費用をもとに希望価格を決めます。在庫が売れれば、手作業で動き始めます。"
+msgstr "On an island where fuel or fertilizer is very expensive, farms and similar sites that stopped because nothing sold set their asking price from the cost of working by hand or without fertilizer. Once their stock sells, they start again by hand."
+
 #: server/templates/web/help.html:1873
 msgid "売れた分だけ新しい株を出して、その分のお金が集まります。売れたのが売り出した株の %(m)s%% に届かなければ取りやめです。売れ残りや取りやめの後、%(n)s か月は出し直しません。"
 msgstr "New shares are issued only for the part that sells, and that much money is raised. If less than %(m)s%% of the offered shares sell, the offering is cancelled. After unsold shares or a cancellation, it is not repeated for %(n)s months."
@@ -13144,6 +13148,10 @@ msgstr "Declaration (war starts next turn)"
 #: server/web/slowdown.py:293
 msgid "希望価格が市場の値段 {price} より高く、{qty}が売れ残りました。"
 msgstr "The asking price was higher than the market price {price}, and {qty} remained unsold."
+
+#: server/templates/web/help.html:157
+msgid "希望価格が高すぎて1つも売れなかった売り手は、買えなかった買い手が残っていれば、その人が払える値段（ほかの売り手が売れた月は、その値段）まで希望価格を下げます。作る費用は下回りません。"
+msgstr "A seller whose asking price was too high to sell anything lowers it, as long as there are buyers left who could not buy, to what those buyers can pay (or, in months when other sellers did sell, to the price they got). It never goes below the cost of production."
 
 #: server/templates/web/help.html:3315
 msgid "席は全力の人数まで（人員の枠があれば枠まで）で、国庫や施設のお金で払える人数までです。"

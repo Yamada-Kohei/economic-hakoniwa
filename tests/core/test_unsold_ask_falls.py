@@ -1,6 +1,6 @@
 """値札（希望価格）が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ
-在庫の内でも値札を下げる（MK-63、台帳 W-410。切り替え market.unsold_ask_falls、既定は切）。下げる
-先は買えなかった買い手の一番高い指値で、ほかの売り手が売れたターンは約定した値段まで。
+在庫の内でも値札を下げる（MK-63、台帳 W-410。切り替え market.unsold_ask_falls、2026-12-28 から
+既定で入）。下げる先は買えなかった買い手の一番高い指値で、ほかの売り手が売れたターンは約定した値段まで。
 
 切のときは、値段のせいで売れ残った分を売れ行きの見込みに数え（減産しないため）、その見込みから決まる
 在庫の目安の内なので値札も動かさない。2 つの決まりが重なって、買い手が残っているのに、1% 高いだけの
@@ -47,8 +47,8 @@ def _stand(game, ask_over_cost=1.5, bid_over_ask=0.99, rate=0):  # noqa: F811
     return world, island, factory, ask, bid
 
 
-def test_switch_is_off_by_default(game):  # noqa: F811
-    assert game.config.get("market")["unsold_ask_falls"] is False
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("market")["unsold_ask_falls"] is True
 
 
 @pytest.mark.parametrize("on", [False, True])
