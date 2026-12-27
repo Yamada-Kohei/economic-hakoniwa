@@ -54,6 +54,24 @@ def test_the_section_reads_the_numbers_from_the_settings(client, world, switched
     assert f"作る鋼鉄の {share * 100:g}% までを鉄くずから作ります" in page
 
 
+def test_the_facility_table_writes_the_amounts_of_the_recipes(client, world, switched_on):
+    """施設の表の量は、作り方に書いてあるとおり（回収業者の石油燃料 0.05 トンが、倍の 0.1 トンに
+    見えない。ネオンの見回り #9957）。"""
+    page = client.get("/help/").content.decode()
+    assert "電力 0.25 MWh・石油燃料 0.05 トン → 鉄くず 6.25 トン" in page
+    assert "鉄鉱石 250 トン" in page and "250.0 トン" not in page
+
+
+def test_the_copper_guide_names_the_scrap_route(client, world):
+    """「銅の作り方」には、銅くずから精錬する道も書く。"""
+    page = client.get("/help/").content.decode()
+    assert "銅くずから作る道もあります" in page.split("銅の作り方")[1].split("</dd>")[0]
+
+
+def test_the_copper_guide_is_silent_when_switched_off(client, world, switched_off):
+    assert "銅くずから作る道" not in client.get("/help/").content.decode()
+
+
 def test_the_mill_line_goes_away_with_its_switch(client, world, monkeypatch):
     """製鉄所が鉄くずを混ぜる切り替え（recycling.mill_charge）が切の世界では、製鉄所の行だけ出さない。"""
     monkeypatch.setattr("server.web.views.fac.charge_of", lambda defs, kind: None)

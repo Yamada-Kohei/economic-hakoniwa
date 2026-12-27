@@ -38,13 +38,14 @@ def stock(island: IslandState, f: Facility) -> list[dict[str, Any]]:
         name, unit = defs.name("goods", good, lang), defs.unit_name(good, lang)
         amounts = {
             # まだ集めていない量と、そのうち 1 ターンに島じゅうの回収業者で集められる量
-            "left": display.amount(recycling.pool(island).get(good, 0), good),
-            "reach": display.amount(recycling.available(island, config, good), good),
+            "left": display.exact_amount(recycling.pool(island).get(good, 0), good),
+            "reach": display.exact_amount(recycling.available(island, config, good), good),
             # 1 ターンに続けて集められる見込み（直近に捨てた量から）と、島の回収業者の全力
-            "steady": display.amount(recycling.sustained(island, config, good), good),
-            "capacity": display.amount(recycling.capacity(island, defs, good), good),
+            "steady": display.exact_amount(recycling.sustained(island, config, good), good),
+            "capacity": display.exact_amount(recycling.capacity(island, defs, good), good),
         }
-        shown = {key: f"{value:,}" for key, value in amounts.items()} | {"unit": unit}
+        texts = {key: display.quantity_text(value) for key, value in amounts.items()}
+        shown = texts | {"unit": unit}
         held = gettext("{left} {unit}（1 ターンに島全体で {reach} {unit}まで集められます）")
         flow = gettext("1 ターンに {steady} {unit}（島の回収業者の全力は {capacity} {unit}）")
         rows = [
@@ -112,12 +113,13 @@ def build_notes(state: IslandState, kind: str, recipe: str | None) -> list[str]:
 
 
 def _text(text: str, good: str, turns: int | None = None, **amounts: int) -> str:
-    """くず good の文。量（1000 分の 1）は見せる量に直す。"""
+    """くず good の文。量（1000 分の 1）は見せる量に直す（書き方は UI-116）。"""
     defs = get_game().defs
     lang = display.defs_lang(defs)
+    shown = {k: display.quantity_text(display.exact_amount(q, good)) for k, q in amounts.items()}
     return text.format(
         good=defs.name("goods", good, lang),
         unit=defs.unit_name(good, lang),
         turns=turns,
-        **{name: f"{display.amount(qty, good):,}" for name, qty in amounts.items()},
+        **shown,
     )

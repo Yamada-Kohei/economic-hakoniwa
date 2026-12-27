@@ -63,11 +63,10 @@ def _off_map(args: dict[str, Any]) -> bool:
 
 def _recipe_names(defs: Defs, facility: str, lang: str) -> str:
     """施設の生産方式の、命令に書く名前と表示名（「wood（木材から製造）」）。試し遊びでは、
-    違う名前を書くと「その生産方式はありません」だけで、使える名前が分からなかった。"""
+    違う名前を書くと「その生産方式はありません」だけで、使える名前が分からなかった。表示名は画面と
+    同じ決め方（defs.recipe_name。表示名のない基本の方式は、作る物の名前）。"""
     recipes = defs.facilities.get(facility, {}).get("recipes", {})
-    return gettext("・").join(
-        f"{r}（{defs.name('recipes', f'{facility}_{r}', lang)}）" for r in recipes
-    )
+    return gettext("・").join(f"{r}（{defs.recipe_name(facility, r, lang)}）" for r in recipes)
 
 
 def format_turn(defs: Defs, turn: int, calendar: Calendar | None = None, lang: str = "ja") -> str:
@@ -100,8 +99,7 @@ def _scale_goods_args(
 ) -> str:
     """財の文の量と値段を、見せる単位に直す（記録は計算の単位のまま、文にするときだけ）。量は
     画面と同じ書き方の文字にする（W-343・UI-116: 10 以上は整数で三桁区切り、10 未満は小数第 1 位
-    まで。四捨五入で 0 になる小さな量だけ有効数字 2 桁）ので、文面の {amount:g} の書式は外して
-    返す。"""
+    まで、1 に満たない量は有効数字 2 桁）ので、文面の {amount:g} の書式は外して返す。"""
     for key in dict.fromkeys(_AMOUNT_BEFORE_UNIT.findall(template)):
         value = args.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):

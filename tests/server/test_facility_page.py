@@ -13,6 +13,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import equipment
 from hakoniwa_core.state import Facility
 from server.game import get_game
@@ -216,6 +217,43 @@ def _view_info(**over):
     }
     info.update(over)
     return info
+
+
+def test_small_amounts_are_not_rounded_away():
+    """作り方の量は丸めず、文では 1 に満たない量を有効数字 2 桁で書く（回収業者の石油燃料 0.05 トン
+    が倍の 0.1 トンに、ごくわずかに混ぜた鉄くずが 0.0 トンにならない。ネオンの見回り #9957）。"""
+    yard = get_game().defs.facilities["scrap_yard"]["recipes"]["default"]
+    inputs, outputs = (display.goods_list(yard[k]) for k in ("inputs", "outputs"))
+    assert {g["good"]: g["amount"] for g in inputs} == {"fuel": 0.05, "electricity": 0.25}
+    assert [g["amount"] for g in outputs] == [6.25]
+    rows = facility_page.view_rows(_view_info(inputs=inputs, outputs=outputs))
+    texts = {r["label"]: r["text"] for r in rows}
+    assert texts["投入（1ターン）"] == "電力 0.25 MWh、石油燃料 0.05 トン"
+    assert texts["産出（1ターン）"] == "鉄くず 6.3 トン"
+    pinch = display.goods_list({"iron_scrap": 1, "iron_ore": 98_765})
+    assert facility_page._goods(pinch) == "鉄鉱石 2,469 トン、鉄くず 0.025 トン"
+
+
+def test_a_mill_mixing_scrap_says_so(client, owned):
+    """製鉄所が鉄くずを混ぜて作っているときは、投入に鉄くずが加わり、鉄鉱石・石炭と要る従業者が
+    減るわけを、施設のページと API に書く。混ぜていなければ出さない（ネオンの見回り #9957）。"""
+    island, _, _ = owned
+    farm = _farm(island)
+    m.Facility.objects.filter(pk=farm.pk).update(
+        kind="steel_mill", recipe="default", economy={fac.CHARGE_SHARE: 600}
+    )
+    url = f"/islands/{island.id}/facilities/{farm.number}/"
+    html = client.get(url).content.decode()
+    note = "鉄くず（作る量の 12% をこれで作り、その分、鉄鉱石・石炭と働き手が少なくて済みます）"
+    assert "混ぜている原料" in html and note in html
+    info = client.get(f"/api{url}".rstrip("/")).json()["facility"]
+    assert info["mixing"] == {"label": "混ぜている原料", "text": note}
+    needs = {g["good"]: g["amount"] for g in info["inputs"]}
+    # 鋼鉄 125 トンの 12% を鉄くず 1.1 倍から。鉄鉱石 250 トンはその分減る
+    assert needs["iron_scrap"] == 16.5 and needs["iron_ore"] == 220
+    assert info["workers_needed"] < sum(get_game().defs.facilities["steel_mill"]["staff"].values())
+    m.Facility.objects.filter(pk=farm.pk).update(economy={})
+    assert "混ぜている原料" not in client.get(url).content.decode()
 
 
 def test_equipment_percent_is_floored_below_100():

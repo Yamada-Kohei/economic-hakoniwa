@@ -15,11 +15,16 @@ test("10 以上は整数に四捨五入して三桁区切り", () => {
   assert.equal(formatQuantity(486183), "486,183");
 });
 
-test("10 未満は小数第 1 位まで、0 になってしまう小さな量だけ有効数字 2 桁", () => {
-  assert.equal(formatQuantity(0.73), "0.7");
+test("10 未満は小数第 1 位まで、1 に満たない量は有効数字 2 桁", () => {
+  assert.equal(formatQuantity(0.73), "0.73");
+  assert.equal(formatQuantity(0.7), "0.7");
+  assert.equal(formatQuantity(0.996), "1");
+  assert.equal(formatQuantity(1.04), "1");
   assert.equal(formatQuantity(2.25), "2.3");
   assert.equal(formatQuantity(3), "3");
-  assert.equal(formatQuantity(0.055), "0.1");
+  assert.equal(formatQuantity(0.05), "0.05", "倍の 0.1 と書かない");
+  assert.equal(formatQuantity(0.125), "0.13");
+  assert.equal(formatQuantity(-0.25), "-0.25");
   assert.equal(formatQuantity(0.049), "0.049");
   assert.equal(formatQuantity(0), "0");
 });
