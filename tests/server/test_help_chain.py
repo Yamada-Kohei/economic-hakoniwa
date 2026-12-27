@@ -31,6 +31,14 @@ def test_amounts_are_the_shown_amounts_from_the_recipes():
     assert {g for g, _ in default["in"]} == set(inputs)
 
 
+def test_small_amounts_are_not_rounded():
+    """回収業者の石油燃料 0.05 トンが、倍の 0.1 トンに見えない（ネオンの見回り #9957）。"""
+    yard = next(f for f in chain_map.chain_data()["facs"] if f["id"] == "scrap_yard")
+    default = next(r for r in yard["r"] if r["id"] == "default")
+    assert dict(default["in"]) == {"fuel": 0.05, "electricity": 0.25}
+    assert default["out"] == [["iron_scrap", 6.25]]
+
+
 def test_automated_recipes_carry_the_mark_for_dotted_lines(monkeypatch):
     """電子機器で自動化した作り方には auto の印を付け、図はその作り方だけが使う物の線を点線にする。
     切のときは automated だけ。入のとき（既定）はアルミ版の自動化（MI-70）にも付く。"""

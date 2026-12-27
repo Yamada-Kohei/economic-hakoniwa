@@ -38,7 +38,6 @@ from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns, sales_seen
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
 from hakoniwa_core.trade import contract_goods
-from hakoniwa_core.units import from_milli
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
 from server.web import display
@@ -434,7 +433,7 @@ def _qty(good: str, milli: float) -> str:
     売れ残り、魚なら 0.025 トンが、「0 トン」になるため）。"""
     defs = get_game().defs
     unit = defs.unit_name(good, display.defs_lang(defs))
-    amount = display.quantity_text(defs.shown_amount(good, from_milli(round(milli))))
+    amount = display.quantity_text(display.exact_amount(round(milli), good))
     return f"{amount} {unit}" if unit else amount
 
 
