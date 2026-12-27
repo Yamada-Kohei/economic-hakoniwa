@@ -100,8 +100,8 @@ def home_for(game, p):
 # --- 切なら前のまま ---------------------------------------------------------------------------
 
 
-def test_the_switch_is_on_by_default():
-    assert load_game().config.get("trade.steady_import") is True
+def test_the_switch_is_off_by_default():
+    assert load_game().config.get("trade.steady_import") is False
 
 
 def test_switched_off_sales_leave_no_mark(game, importer):
