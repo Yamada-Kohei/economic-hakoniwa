@@ -12,7 +12,7 @@
     <dt>{% blocktranslate with unit=item.unit %}値段（1{{ unit }}）{% endblocktranslate %}</dt>
     <dd>{{ r.price|default:"-" }}{% if r.change %}{% translate "（" %}{% translate "前ターン比" %} {{ r.change }}{% translate "）" %}{% endif %}{% if r.price_kind != "trade" %}<br><small class="muted">{{ r.price_kind_name }}{% translate "・" %}{% if r.observed_turn is not None %}{% blocktranslate with t=r.observed_turn|turn_date %}最後の約定 {{ t }}{% endblocktranslate %}{% else %}{% translate "約定なし" %}{% endif %}</small>{% endif %}</dd>
     {% if r.volume is not None %}<dt>{% translate "売買量" %}</dt><dd>{{ r.volume|qty }}{% translate "（" %}{% translate "買い注文" %} {{ r.demand|qty }}{% translate "・" %}{% translate "売り注文" %} {{ r.supply|qty }}{% translate "）" %}</dd>{% endif %}
-    {% if r.unmet %}<dt>{% translate "買えなかった量" %}</dt><dd class="warning">{{ r.unmet|qty }}</dd>{% endif %}
+    {% if r.unmet %}<dt>{% translate "買えなかった量" %}</dt><dd{% if r.short and r.lacking %} class="warning"{% endif %}>{{ r.unmet|qty }}{% translate "（" %}{% translate "うち、売りに出た量が足りなかった分" %} {{ r.lacking|qty }}{% translate "）" %}</dd>{% endif %}
     <dt>{% translate "生産量" %}</dt><dd>{{ r.production|qty }}</dd>
     <dt>{% translate "国の倉庫" %}</dt><dd>{{ r.stock|qty }}{% if mine and r.to_state %}{% translate "（" %}{% translate "倉庫から国営の施設へ" %} {{ r.to_state|qty }}{% translate "）" %}{% endif %}{% if mine and r.contract %}{% translate "（" %}{% translate "輸出の契約へ（市場の前）" %} {{ r.contract|qty }}{% translate "）" %}{% endif %}</dd>
   </dl>
@@ -30,7 +30,7 @@
 {% if c %}
 <section class="panel" id="good-chain">
   <h2>{% translate "作る施設と使う施設" %}</h2>
-  {% if c.short %}<p class="warning">{% blocktranslate count turns=c.streak %}買いたい量の多くが買えない品不足が {{ turns }} ターン続いています。{% plural %}買いたい量の多くが買えない品不足が {{ turns }} ターン続いています。{% endblocktranslate %}</p>{% endif %}
+  {% if c.short %}<p class="warning">{% blocktranslate count turns=c.streak %}売りに出た量が買いたい量に足りない品不足が {{ turns }} ターン続いています。{% plural %}売りに出た量が買いたい量に足りない品不足が {{ turns }} ターン続いています。{% endblocktranslate %}</p>{% endif %}
   <dl class="good-facts">
     <dt>{% translate "作った・使った" %}</dt><dd>{{ c.made|qty }}{% translate "・" %}{{ c.used|qty }}</dd>
     {% if c.imported or c.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ c.imported|qty }}{% translate "・" %}{{ c.exported|qty }}</dd>{% endif %}

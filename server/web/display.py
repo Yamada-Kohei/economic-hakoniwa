@@ -45,6 +45,7 @@ from hakoniwa_core.modules.banking import ENTRY as BANK_ENTRY
 from hakoniwa_core.modules.bonds import CUT, UNDERWRITE
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
 from hakoniwa_core.modules.population import dwelling_status, work_step_materials
+from hakoniwa_core.modules.records import is_short, shortfall
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import (
@@ -59,7 +60,14 @@ from hakoniwa_core.state import (
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
 from hakoniwa_core.trade import currency_labels, traders
-from hakoniwa_core.units import BASIS, MAX_NUMBER, from_milli, money_of, quantity_text
+from hakoniwa_core.units import (
+    BASIS,
+    MAX_NUMBER,
+    from_milli,
+    money_of,
+    quantity_text,
+    to_basis,
+)
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
 from server.letters.services import LETTER_LOG
@@ -3301,6 +3309,22 @@ def unmet(record: MarketRecord | None) -> int:
     if record.unmet is not None:
         return record.unmet
     return max(0, record.demand - record.volume)
+
+
+def lacking(record: MarketRecord | None) -> int:
+    """売りに出た量で足りなかった量（1000 分の 1 単位。買いたい量 − 売りに出た量。UI-133）。
+
+    買えなかった量（unmet）のうち、売りが残っているのに指値が届かず買えなかった分は入らない（物は
+    あるので、作る施設を建てても輸入しても買えるようにならない）。手引きの「品不足」・ターンログの
+    知らせ・産業の鎖と同じ数え方（records.shortfall）。"""
+    return 0 if record is None else shortfall(record)
+
+
+def in_short_supply(record: MarketRecord | None) -> bool:
+    """このターンが、手引きの「品不足のターン」か（買いたい量の records.shortage.share 以上、
+    売りに出た量が足りない。UI-133）。"""
+    share = to_basis(get_game().config.get("records.shortage.share"))
+    return record is not None and is_short(record, share)
 
 
 def latest_markets(island: m.Island, turn: int | None) -> dict[str, Any]:
