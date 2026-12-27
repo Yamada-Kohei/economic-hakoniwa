@@ -1,0 +1,104 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w364j-(?P<arm>off|all|food|slide|works|every)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "stops_trade",
+   "label": "W-364: 市場経済・混合経済の島で、荷が売れていた商社×財×ターンのうち輸入の仕入れを止めていた割合（full 16 組の合計）が、all で切の半分以下"
+  },
+  {
+   "id": "collapse_trade",
+   "label": "W-364: 崩れの数の合計（full 16 組）が、all で切 +30 の内"
+  },
+  {
+   "id": "growth_trade",
+   "label": "W-364: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも all で切の 98% 以上"
+  },
+  {
+   "id": "cpi_trade",
+   "label": "W-364: full 16 組の最後のターンの物価指数（島の平均）の、all÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "traders_trade",
+   "label": "W-364: 市場経済・混合経済の島の商社の倒産の数（full 16 組の合計）が、all で「切の 1.2 倍」と「切 +18 件」の大きい方まで"
+  },
+  {
+   "id": "collapse_works",
+   "label": "W-420: 崩れの数の合計（full 16 組）が、works で切 +30 の内"
+  },
+  {
+   "id": "growth_works",
+   "label": "W-420: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも works で切の 98% 以上"
+  },
+  {
+   "id": "cpi_works",
+   "label": "W-420: full 16 組の最後のターンの物価指数（島の平均）の、works÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "waits_slide",
+   "label": "W-403: 国の工事の資材の買いが、売りがあるのに続けて 4 ターン以上届かなかったときの、4 ターン目から後のターンの数（full 16 組の合計）が、slide で切の 0.7 倍以下"
+  },
+  {
+   "id": "materials_slide",
+   "label": "W-403: 工事の資材 5 品（木材・石材・建材・鋼鉄・機械）の値段の ÷切（full 16 組の島×ターンの平均。5 品の幾何平均）が、slide で 1.05 以下"
+  },
+  {
+   "id": "collapse_slide",
+   "label": "W-403: 崩れの数の合計（full 16 組）が、slide で切 +30 の内"
+  },
+  {
+   "id": "growth_slide",
+   "label": "W-403: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも slide で切の 98% 以上"
+  },
+  {
+   "id": "cpi_slide",
+   "label": "W-403: full 16 組の最後のターンの物価指数（島の平均）の、slide÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "sites_works",
+   "label": "W-420: 国の工事の現場のうち資材を待っている割合（full 16 組の合計）が、works で切の 1.05 倍まで"
+  },
+  {
+   "id": "falls_food",
+   "label": "W-362: 市場経済と混合経済の島で、商社が一番の売り手の食料が足りない（欲しい量が今の値段以下の売りの 1.1 倍以上）のに、値段が 1 ターンに 5% 以上下がった島×財×ターン（full 16 組の合計）が、food で切の 1 割以下"
+  },
+  {
+   "id": "waste_food",
+   "label": "W-362: 市場経済と混合経済の島で、商社と作り手が傷んで捨てた食料の割合（捨てた量 ÷ 捨てた量と島で売れた量の和。full 16 組の合計）が、food で切 +1 ポイント以下"
+  },
+  {
+   "id": "hungry_food",
+   "label": "W-362: 食べられた割合が 95% に届かない島×ターン（full 16 組の合計）が、food で切の 1.10 倍以下"
+  },
+  {
+   "id": "collapse_food",
+   "label": "W-362: 崩れの数の合計（full 16 組）が、food で切 +30 の内"
+  },
+  {
+   "id": "growth_food",
+   "label": "W-362: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも food で切の 98% 以上"
+  },
+  {
+   "id": "cpi_food",
+   "label": "W-362: full 16 組の最後のターンの物価指数（島の平均）の、food÷切 の中央値が 1.05 以下"
+  },
+  {
+   "id": "collapse_every",
+   "label": "4 つを一緒に入（W-364・W-420・W-403・W-362）: 崩れの数の合計（full 16 組）が、every で切 +30 の内"
+  },
+  {
+   "id": "growth_every",
+   "label": "4 つを一緒に入（W-364・W-420・W-403・W-362）: full 16 組の合計で、最後の 50 ターンの平均の実質 GDP と最後のターンの人口が、どちらも every で切の 98% 以上"
+  },
+  {
+   "id": "cpi_every",
+   "label": "4 つを一緒に入（W-364・W-420・W-403・W-362）: full 16 組の最後のターンの物価指数（島の平均）の、every÷切 の中央値が 1.05 以下"
+  }
+ ]
+}
