@@ -14,6 +14,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from hakoniwa_core.dates import Calendar
@@ -163,6 +164,11 @@ def new_era(island: Island, name: Any) -> Profile:
 
 
 # --- 紹介文 ---------------------------------------------------------------------------------
+
+
+def introduced() -> QuerySet[Profile]:
+    """紹介文を書いて見せている国（検索に載せる国の紹介。UI-113）。"""
+    return Profile.objects.filter(intro_hidden=False).exclude(intro="")
 
 
 def set_intro(island: Island, text: Any) -> Profile:

@@ -87,6 +87,16 @@ def test_trend_data_builds_series_and_income(world):
     assert [line["name"] for line in lines] == ["population", "gdp", "income_per_person"]
 
 
+def test_trend_data_reads_every_household_layer(world):
+    """線に要る統計は名前を書き出して引くので、家計の層が増えたら trends.STATS にも入る。"""
+    run_turn(world.pk)
+    names = m.StatRecord.objects.filter(island__world=world, name__startswith="layer.")
+    wanted = {
+        n for n in names.values_list("name", flat=True) if n.endswith((".income", ".persons"))
+    }
+    assert wanted and wanted <= set(trends.STATS)
+
+
 def test_trend_data_omits_money_without_factor(world):
     island = world.islands.order_by("id").first()
     _fill(island)
