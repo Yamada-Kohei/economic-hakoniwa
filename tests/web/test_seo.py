@@ -3,6 +3,7 @@
 
 import json
 import re
+from html import unescape
 
 import pytest
 from django.contrib.auth.models import User
@@ -153,6 +154,23 @@ def test_pages_have_an_icon_and_a_picture_for_shared_links(client, world):
         assert picture.startswith("http://testserver/static/") and picture.endswith("share.jpg")
         assert f'<meta property="og:url" content="http://testserver{url}">' in body
     assert finders.find("img/top/share.jpg")
+
+
+def test_shared_links_show_the_title_and_the_description_of_the_page(client, world):
+    """リンクを貼ったときに出る題名と説明は、その画面の <title> と説明と同じ。"""
+    user = User.objects.create_user("writer", password="pass-word-123", is_staff=True)
+    title = """<b>「輸入」と 'A&B' と "C"</b>"""
+    thread = board_services.start_thread(user, board_services.boards().first(), title, "本文です。")
+    island = m.Island.objects.order_by("id").first()
+    for url in ("/", "/help/topics/trade/", f"/islands/{island.id}/", f"/board/t/{thread.id}/"):
+        body = client.get(url).content.decode()
+        shown = re.findall(r'<meta property="og:(title|description)" content="([^"<]*)">', body)
+        page_title = re.search(r"<title>(.*?)</title>", body).group(1)
+        assert [(name, unescape(text)) for name, text in shown] == [
+            ("title", unescape(page_title)),
+            ("description", unescape(DESCRIPTION.search(body).group(1))),
+        ], url
+    assert unescape(page_title).startswith(title)
 
 
 def test_public_pages_have_their_own_description(client, world):

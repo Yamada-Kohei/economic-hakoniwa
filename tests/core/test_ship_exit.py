@@ -12,6 +12,7 @@ import pytest
 
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import facility_entity
+from hakoniwa_core.state import ACCOUNTING_TREASURY
 from hakoniwa_core.trade import ship_exit, shipping_of, ships, to_market
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core.test_trade import game, traded  # noqa: F401
@@ -75,6 +76,20 @@ def test_an_idle_old_ship_is_scrapped_and_paid_for_by_the_steel(game, traded, on
     assert (f.economy["capital"], f.economy["depreciated"]) == (4000, 2000)
     assert island.stats["trade.ships_exited"] == ONE
     assert island.log[-1].kind == "ships_exited"
+
+
+def test_a_treasury_run_fleet_leaves_the_money_in_the_treasury(game, traded, on):  # noqa: F811
+    """国庫直轄の海運業（計画経済の島の既定）は口座を持たないので、代金は国庫に残る（前は、使う人の
+    いない施設の名前の口座に入っていた。W-411）。"""
+    world, island, f = _idle_island(game, traded, [[_old(game, traded[0]), 3 * ONE]])
+    f.accounting = ACCOUNTING_TREASURY
+    entity = facility_entity(f.id)
+    gov, own = ledger.money(island, ledger.GOV), ledger.money(island, entity)
+    assert ship_exit.exit_idle(island, game.defs, game.config, world.turn) == ONE
+    assert island.log[-1].args["price"] > 0
+    assert ledger.money(island, ledger.GOV) == gov
+    assert ledger.money(island, entity) == own
+    assert stock.total(island.warehouse, "steel") > 0
 
 
 def test_the_steel_comes_from_the_shipyard_recipe(game):  # noqa: F811

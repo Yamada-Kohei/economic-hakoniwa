@@ -524,19 +524,48 @@ def adapt_usual(island: IslandState, config: GameConfig, asks: dict[str, int]) -
 SITE_USUAL = "site_usual"
 
 
+def _plain_limit(island: IslandState, config: GameConfig, good: str, width: int) -> int:
+    """積算し直した値段を見ない、工事の資材のふだんの指値（material_limit）。"""
+    settings = config.get("household")
+    usual = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
+    _, high = auction.band(island.economy.prices.get(good, 1), width)
+    return min(high, scale_price(usual, max(settings["consumer_goods_tiers"])))
+
+
 def material_limit(island: IslandState, config: GameConfig, good: str, width: int) -> int:
     """工事とインフラの資材の買いの指値: 値幅の上端と、いつもの値段の一番上の段
     （household.consumer_goods_tiers）の安い方（フェーズ3-2。値幅の上端で買い続けると、品薄の
     島で機械と鋼鉄の値段が初めの数十〜数百倍まで上がった。高ければ工事が待つ）。積算し直した
     値段（adapt_materials）があれば、それより低くはしない。"""
-    settings = config.get("household")
-    usual = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
-    _, high = auction.band(island.economy.prices.get(good, 1), width)
-    limit = min(high, scale_price(usual, max(settings["consumer_goods_tiers"])))
+    limit = _plain_limit(island, config, good, width)
     if good in island.ext.get("plan", {}).get("prices", {}):  # 公定価格の財は積算し直さない
         return limit
     ref = island.economy.ext.get(SITE_USUAL, {}).get(good, {}).get("ref", 0)
     return max(limit, ref)
+
+
+def works_slide(config: GameConfig) -> int:
+    """国庫が払う工事の資材の積算の値段が、1 か月に相場へ付いていける割合（1 万分の 1。MK-65、
+    market.works_price_slide）。0 は付いていかない（前の動き）。古い設定では 0。"""
+    return max(0, to_basis(config.get("market").get("works_price_slide", 0)))
+
+
+def _slid(price: int, slide: int) -> int:
+    return price * (BASIS + slide) // BASIS
+
+
+def works_price_cap(island: IslandState, config: GameConfig, good: str) -> int:
+    """国庫が払う工事の資材の指値を、売りの指値に合わせて上げてよい上限（MK-65）: 積算し直した値段
+    （adapt_materials の ref）の market.works_price_slide 増し。まだ積算し直していない財と、ふだんの
+    指値が積算し直した値段に届いた財（どちらも、いつもの値段で待つ）と、公定価格の財は 0
+    （上げない）。"""
+    slide = works_slide(config)
+    if slide <= 0 or good in island.ext.get("plan", {}).get("prices", {}):
+        return 0
+    ref = island.economy.ext.get(SITE_USUAL, {}).get(good, {}).get("ref", 0)
+    if ref <= _plain_limit(island, config, good, to_basis(config.get("market.band"))):
+        return 0
+    return _slid(ref, slide)
 
 
 def site_material_cost(
@@ -559,6 +588,7 @@ def adapt_materials(
     width: int,
     asks: dict[str, int],
     bought: dict[str, int],
+    paid: Mapping[str, int] | None = None,
 ) -> None:
     """工事の資材の積算のし直し（市場の段の終わり。2026-11-01 の価格の決まり方の直し 第2弾）。
 
@@ -579,10 +609,16 @@ def adapt_materials(
     作る費用から決める形にして、石材のない島で建材が約 1.5 倍）、売りがあるのに工事が1年近く買えず、
     公開世界の半分の国で公共事業が止まった。現実の役所も、国内に作り手がなければ輸入品の値段で
     積算し直す。商人より安い島の売り手がいれば、一番安い方になる。
+
+    paid は、国庫が払う工事が指値を ref より上げて買えた財の約定価格（MK-65、works_price_cap の
+    上限まで）。次のターンの ref はその値段にする（毎月の相場で単価を直す）。待っている間に控える
+    一番安い指値も、1 か月に market.works_price_slide までは相場に付いていかせる。前は、売り手が毎月
+    少しずつ値上げすると、待ち始めの月の安い指値で積算し直すので、次の月にまた届かなかった（W-403）。
     """
     turns = config.get("household.reprice_turns")
     if turns <= 0:
         return
+    slide = works_slide(config)
     economy = island.economy
     table = economy.ext.setdefault(SITE_USUAL, {})
     for good in sorted(asks):
@@ -590,7 +626,7 @@ def adapt_materials(
         entry = table.get(good, {})
         if bought.get(good, 0) > 0:
             entry["stall"] = 0
-            ref = entry.pop("ref", 0)
+            ref = max(entry.pop("ref", 0), (paid or {}).get(good, 0))
             if ask > 0:
                 ref = min(ref, ask)
             table[good] = entry  # ref を外したときの、ふだんの指値と比べる
@@ -598,7 +634,8 @@ def adapt_materials(
                 entry["ref"] = ref
         elif ask > 0:
             entry["stall"] = entry.get("stall", 0) + 1
-            entry["low"] = min(ask, entry.get("low", ask)) if entry["stall"] > 1 else ask
+            low = _slid(entry.get("low", ask), slide)
+            entry["low"] = min(ask, low) if entry["stall"] > 1 else ask
             if entry["stall"] >= turns:
                 table[good] = entry
                 if entry["low"] > material_limit(island, config, good, width):

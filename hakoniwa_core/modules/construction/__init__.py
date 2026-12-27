@@ -47,7 +47,15 @@ from hakoniwa_core.economy.start import fund_facility, init_facility, operating_
 from hakoniwa_core.modules import infrastructure
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
-from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, LogEntry
+from hakoniwa_core.state import (
+    ORDER_PENDING,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    Facility,
+    IslandState,
+    LogEntry,
+)
+from hakoniwa_core.trade import closed
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
@@ -145,6 +153,32 @@ def build(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> No
         f.ext["material_estimate"] = site_material_cost(island, ctx.defs, ctx.config, f)
     island.facilities.append(f)
     island.log.append(LogEntry("construction_started", {"facility": kind, "x": x, "y": y}))
+
+
+def queued_materials(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+    """命令の列で待っている国の工事（建設・建て増し・森の伐採・埋め立て・探鉱）が使う資材（財 → 1000
+    分の 1 単位）。まだ工事になっていないので、工事中の施設の残り（autoplan._reserved_materials）
+    には入っていない。国の倉庫に残す量を見るのに使う（MK-64）。"""
+    sites = {
+        "clear_forest": config.get("clearing.facility"),
+        "reclaim": config.get("reclamation.facility"),
+        "explore": config.get("explore.facility"),
+    }
+    total: dict[str, int] = {}
+    for order in island.orders:
+        payload = order.payload
+        kind = payload.get("facility") if order.kind == "build" else sites.get(order.kind)
+        if order.status != ORDER_PENDING or kind not in defs.facilities:
+            continue
+        fdef = defs.facilities[kind]
+        if payload.get("crane"):
+            materials = fdef.get("crane", {}).get("materials", {})
+        else:
+            materials = fac.build_spec(defs, kind, payload.get("recipe"))[1]
+        factor = fdef.get("hide", {}).get("materials_factor", 1) if payload.get("hidden") else 1
+        for good, qty in materials.items():
+            total[good] = total.get(good, 0) + round(qty * factor)
+    return total
 
 
 def start_expansion(
@@ -302,34 +336,44 @@ def remove(island: IslandState, f: Facility, ctx: StageContext) -> None:
 
 
 def close_accounts(island: IslandState, f: Facility) -> None:
-    """独立採算の施設と民営の工事の預金を、未払い賃金 → 未払いの税 → 借入の順に払い（返しきれない
-    借入は貸し倒れ。回3 の倒産と撤退の後の分け方）、残りの預金を持ち主に返して、出資を消す。
-    払いきれなかった未払い賃金は、国営の施設なら政府が引き継ぎ、民営なら消える。"""
-    if not island.has_economy or not (is_self_supporting(f) or is_private_site(f)):
+    """独立採算の施設（戦場や暴動で壊れて直している間も）と民営の工事の預金を、未払い賃金 → 未払いの
+    税 → 借入の順に払い（返しきれない借入は貸し倒れ。回3 の倒産と撤退の後の分け方）、残りの預金を
+    持ち主に返して、出資を消す。
+    払いきれなかった未払い賃金は、国営の施設なら政府が引き継ぎ、民営なら消える。外貨が残っていれば、
+    売れたときに渡す先（払いきれなかった請求と持ち主）を書き残す（trade/closed.py。FX-116）。"""
+    if not island.has_economy or not closed.has_account(f):
         return
     entity = facility_entity(f.id)
     owner = owner_entity(f)
     arrears.settle(island, Payer(entity))
+    lost: dict[str, int] = {}  # 貸し手 → 返しきれなかった額
     for loan in sorted(banks.loans_by_borrower(island, entity), key=lambda x: x.id):
         banks.repay(
             island, loan, min(banks.outstanding(island, loan), ledger.money(island, entity))
         )
-        banks.write_off(island, loan, banks.outstanding(island, loan))
+        short = banks.outstanding(island, loan)
+        if short > 0:
+            lost[loan.lender] = lost.get(loan.lender, 0) + short
+        banks.write_off(island, loan, short)
     banks.drop_settled(island)
     left = arrears.write_off(island, entity)
+    left[arrears.LOANS] = lost
     if owner == ledger.GOV:
-        for holder, value in sorted(left[arrears.WAGES].items()):
+        for holder, value in sorted(left.pop(arrears.WAGES).items()):
             arrears.add_wages(island, ledger.GOV, holder, value)
     ledger.pay(island, entity, owner, ledger.money(island, entity), "equity_return")
     for name, value in sorted(ledger.holdings(island, owner, ledger.EQUITY).items()):
         if name.endswith(f"/{entity}"):
             ledger.cancel(island, owner, ledger.EQUITY, entity, value, "equity_return")
+    closed.leave(island, f, owner, left)
 
 
 def sell_leftover_stock(island: IslandState, f: Facility) -> None:
     """取り除く独立採算の施設と民営の工事の在庫を、国が市場の値段で引き取る（代金は施設に入り、
-    close_accounts で未払い賃金から順に分ける。回3。Codex E25）。在庫は呼ぶ側が国の倉庫に移す。"""
-    if island.has_economy and (is_self_supporting(f) or is_private_site(f)):
+    close_accounts で未払い賃金から順に分ける。回3。Codex E25）。在庫は呼ぶ側が国の倉庫に移す。
+    国が建てている途中の現場の資材は、国の物なので買わない。壊れて直している施設の在庫は、施設の物。"""
+    own = is_self_supporting(f) or is_private_site(f) or bool(f.ext.get("repair"))
+    if island.has_economy and own and closed.has_account(f):
         arrears.sell_stock_to_state(island, facility_entity(f.id), f.stock)
 
 

@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n display_tags %}
 {% block title %}{% translate "手引き：入門" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "経済版箱庭諸国を初めて遊ぶ人向けの入門の手引きです。最初の1年にすること、経済体制で変わること、困ったときに見る所を短くまとめました。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "手引き：入門" %}</h1>
 {% include "web/help_guides.html" with current="help_start" %}
 
-<p>{% translate "初めて遊ぶ人向けの短い手引きです。仕組みの細かい決まりは" %} <a href="{% url 'help' %}">{% translate "手引き：詳しい仕組み" %}</a> {% translate "にあります。従来の箱庭を遊んだ方は" %} <a href="{% url 'help_hakoniwa' %}">{% translate "箱庭民向けの手引き" %}</a> {% translate "もどうぞ。AI（Claude や ChatGPT など）に遊ばせる方は" %} <a href="{% url 'help_ai' %}">{% translate "手引き：AI で遊ぶ" %}</a> {% translate "へ。" %}</p>
+<p>{% translate "初めて遊ぶ人向けの短い手引きです。仕組みの細かい決まりは" %} <a href="{% url 'help_topics' %}">{% translate "手引き：詳しい仕組み" %}</a> {% translate "にあります。従来の箱庭を遊んだ方は" %} <a href="{% url 'help_hakoniwa' %}">{% translate "箱庭民向けの手引き" %}</a> {% translate "もどうぞ。AI（Claude や ChatGPT など）に遊ばせる方は" %} <a href="{% url 'help_ai' %}">{% translate "手引き：AI で遊ぶ" %}</a> {% translate "へ。" %}</p>
 
 <nav class="panel" aria-label="{% translate '入門の目次' %}">
   <h2>{% translate "目次" %}</h2>
@@ -79,7 +79,7 @@
     </tbody>
   </table>
   </div>
-  <p>{% translate "経済体制は後から「経済体制の変更」で変えられますが、しばらく混乱期間になります。" %} <a href="{% url 'help' %}#politics">{% translate "政治と計画の詳しい仕組み" %}</a></p>
+  <p>{% translate "経済体制は後から「経済体制の変更」で変えられますが、しばらく混乱期間になります。" %} <a href="{% help_section 'politics' %}">{% translate "政治と計画の詳しい仕組み" %}</a></p>
 </section>
 
 <section class="panel" id="screens">
@@ -105,15 +105,15 @@
   <table class="info">
     <thead><tr><th>{% translate "こうなった" %}</th><th>{% translate "よくある理由と、見る所・打つ手" %}</th></tr></thead>
     <tbody>
-      <tr><th>{% translate "民間が工場を建てない" %}</th><td>{% translate "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。理由はターンログに出ます。" %} <a href="{% url 'help' %}#money">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "施設が止まっている" %}</th><td>{% translate "「施設」の状態で、人手・原料・電力・お金のどれかを見ます。下の「施設の状態の言葉」に、理由ごとの打つ手があります。" %} <a href="{% url 'help' %}#island">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "食べ物が足りない・飢えている" %}</th><td>{% translate "「市場」で、売りが足りないのか、家計のお金が足りないのかを見ます。売りが足りなければ農場・漁港を建てるか輸入、お金が足りなければ失業手当や働き口を見直します。" %} <a href="{% url 'help' %}#island">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "電力不足" %}</th><td>{% translate "発電所の燃料（石炭など）が買えているか、施設が送電網につながっているかを見ます。送電線は海を越えられません。石炭の出ない島でも、発電所は使う石炭を" %}{% blocktranslate with n=power_fuel_turns %} {{ n }} か月分持って建国し、{% endblocktranslate %}{% translate "切れたら国の倉庫の石炭を使います（国営は倉庫から直に、民営は「備蓄の放出の決まり」で市場から）。倉庫の石炭が尽きる前に、輸入か水力発電所を考えます。" %} <a href="{% url 'help' %}#island">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "人手が足りない" %}</th><td>{% blocktranslate with r=commute %}町から {{ r }} マス以内に住む働き手が足りません。町は人手の足りない働き口の近くで育つので、資材（木材・建材など）がそろうのを待つか、町に近い所に建てます。技術者は大学で育ちます。{% endblocktranslate %} <a href="{% url 'help' %}#island">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "町が育たない" %}</th><td>{% translate "近くに人手の足りない働き口がない、資材が買えない、都市から上は上下水道が足りない、のどれかです。「ホーム」の「注意」とターンログに理由が出ます。" %} <a href="{% url 'help' %}#settlements">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "命令が実行されない" %}</th><td>{% translate "命令は次の更新で、行政力の分だけ列の上から実行され、残りは次のターンに回ります。急ぐ命令を上に並べ替えます。" %} <a href="{% url 'help' %}#orders">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "国庫が減り続ける・国債が増える" %}</th><td>{% translate "「財政」で収入と支出の内訳を見ます。予算は年の額なので、使い切れない額を積んでいないか、税率が低すぎないかを確かめます。" %} <a href="{% url 'help' %}#money">{% translate "詳しく" %}</a></td></tr>
-      <tr><th>{% translate "デモや暴動が起きた" %}</th><td>{% translate "「政治」の政情の目標の内訳で、幸福度・失業・物価のどれが下げているかを見ます。" %} <a href="{% url 'help' %}#politics">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "民間が工場を建てない" %}</th><td>{% translate "工業団地がない（市場・混合経済。「工業団地・オフィス街の指定」をする）。原料や工事の資材が島で作られていない（国で作るか、国の倉庫から売りに出す）。採算が合わない・銀行が貸さない。理由はターンログに出ます。" %} <a href="{% help_section 'money' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "施設が止まっている" %}</th><td>{% translate "「施設」の状態で、人手・原料・電力・お金のどれかを見ます。下の「施設の状態の言葉」に、理由ごとの打つ手があります。" %} <a href="{% help_section 'island' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "食べ物が足りない・飢えている" %}</th><td>{% translate "「市場」で、売りが足りないのか、家計のお金が足りないのかを見ます。売りが足りなければ農場・漁港を建てるか輸入、お金が足りなければ失業手当や働き口を見直します。" %} <a href="{% help_section 'island' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "電力不足" %}</th><td>{% translate "発電所の燃料（石炭など）が買えているか、施設が送電網につながっているかを見ます。送電線は海を越えられません。石炭の出ない島でも、発電所は使う石炭を" %}{% blocktranslate with n=power_fuel_turns %} {{ n }} か月分持って建国し、{% endblocktranslate %}{% translate "切れたら国の倉庫の石炭を使います（国営は倉庫から直に、民営は「備蓄の放出の決まり」で市場から）。倉庫の石炭が尽きる前に、輸入か水力発電所を考えます。" %} <a href="{% help_section 'island' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "人手が足りない" %}</th><td>{% blocktranslate with r=commute %}町から {{ r }} マス以内に住む働き手が足りません。町は人手の足りない働き口の近くで育つので、資材（木材・建材など）がそろうのを待つか、町に近い所に建てます。技術者は大学で育ちます。{% endblocktranslate %} <a href="{% help_section 'island' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "町が育たない" %}</th><td>{% translate "近くに人手の足りない働き口がない、資材が買えない、都市から上は上下水道が足りない、のどれかです。「ホーム」の「注意」とターンログに理由が出ます。" %} <a href="{% help_section 'settlements' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "命令が実行されない" %}</th><td>{% translate "命令は次の更新で、行政力の分だけ列の上から実行され、残りは次のターンに回ります。急ぐ命令を上に並べ替えます。" %} <a href="{% help_section 'orders' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "国庫が減り続ける・国債が増える" %}</th><td>{% translate "「財政」で収入と支出の内訳を見ます。予算は年の額なので、使い切れない額を積んでいないか、税率が低すぎないかを確かめます。" %} <a href="{% help_section 'money' %}">{% translate "詳しく" %}</a></td></tr>
+      <tr><th>{% translate "デモや暴動が起きた" %}</th><td>{% translate "「政治」の政情の目標の内訳で、幸福度・失業・物価のどれが下げているかを見ます。" %} <a href="{% help_section 'politics' %}">{% translate "詳しく" %}</a></td></tr>
           <tr><th>{% translate "ログイン名を変えたい・国をやり直したい" %}</th><td>{% translate "右上のログイン名から「アカウント」の画面へ。ログイン名とパスワードを変えられます。「国を手放して建て直す」で今の国を手放すと、島は無人の島として残り、新しい国を建てられます（戦争の最中は手放せません）。" %} <a href="{% url 'account' %}">{% translate "アカウント" %}</a></td></tr>
     </tbody>
   </table>

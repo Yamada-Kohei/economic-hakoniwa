@@ -154,21 +154,23 @@ def merge(island, a, b):
 
 
 def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
-    """民営の物を作る施設はみな民営の企業に入り、企業が施設の株を、資本家階級が企業の株を持つ。"""
+    """民営の物を作る施設はみな民営の企業に入り、企業が施設の株を、資本家階級が企業の株を持つ。
+    今月建て始めた施設と、今月開いた取引所は、次の月の初めに企業に入る。"""
     world = copy.deepcopy(base)
     island = market_island(world)
-    found = 0
+    found, new = 0, set()
     for f in island.facilities:
         if f.owner != OWNER_PRIVATE or not co.eligible(game.defs, game.config, f):
             continue
         if "foreclosed" in f.economy:
             continue
         number = co.private_firm_of(island, f)
-        if number is None and (stocks.is_exchange(game.config, f) or not f.built):
+        if number is None:
             # 今月開いた取引所と、今月工事を始めた施設は、次の月の初めに企業に入る
-            assert f.status == stops.STARTING if f.built else f.progress == 0
+            opened = stocks.is_exchange(game.config, f) and f.status == stops.STARTING
+            assert opened or (not f.built and f.progress == 0), f.kind
+            new.add(f.id)
             continue
-        assert number is not None, f.kind
         firm = co.entity(number)
         held = ledger.balance(island, ledger.account(firm, ledger.EQUITY, facility_entity(f.id)))
         owners = ledger.balance(island, ledger.account(household(OWNERS), ledger.EQUITY, firm))
@@ -176,6 +178,10 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
         found += 1
     assert found > 0
     assert island.stats["firms.count"] > 0
+    run_checked(game, world, 1)
+    for f in world.islands[island.id].facilities:
+        if f.id in new and "foreclosed" not in f.economy:
+            assert co.private_firm_of(world.islands[island.id], f) is not None, f.kind
 
 
 def test_firm_sweeps_extra_cash_and_supports_short_plant(game, base):
