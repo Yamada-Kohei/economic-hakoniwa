@@ -7892,6 +7892,10 @@ msgstr "Soldiers and Defense Spending"
 msgid "兵の%(name)sの買い入れが足りませんでした: %(why)s"
 msgstr "Purchases of soldiers' %(name)s fell short: %(why)s"
 
+#: server/web/display.py:1987
+msgid "兵の分 {share}%"
+msgstr "Soldiers' share {share}%"
+
 #: server/templates/web/military.html:43
 msgid "兵の数"
 msgstr "Number of Soldiers"
@@ -13192,6 +13196,10 @@ msgstr "The Calm Prize is awarded when disasters, riots, rebellions and wars hav
 #: server/web/display.py:1886
 msgid "年 {annual}（兵の分 {share}%）"
 msgstr "Year {annual} (soldiers' share {share}%)"
+
+#: server/web/display.py:1983
+msgid "年 {annual}（兵の分は今の割合のまま。初めて決めるなら 100%）"
+msgstr "Year {annual} (soldiers' share unchanged; 100% if never set)"
 
 #: server/templates/web/help.html:332
 msgid "年ごとの雨のぶれは年の終わりに決まります。平年の8割に届かない年は、水力発電所のある島に知らせが出ます。"
