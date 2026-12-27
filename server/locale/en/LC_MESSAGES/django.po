@@ -525,7 +525,7 @@ msgstr "The order of events in one month (1 turn). Wages are paid before the mar
 msgid "1か月（1ターン）の更新の流れ"
 msgstr "How a Month (1 Turn) Advances"
 
-#: server/templates/web/help.html:4291
+#: server/templates/web/help.html:4292
 msgid "1つずつ数える物と人月"
 msgstr "Items counted one by one and person-months"
 
@@ -665,7 +665,7 @@ msgstr "{limit} per person"
 msgid "1人あたりの住まいの広さ"
 msgstr "Living space per person"
 
-#: server/templates/web/help.html:4288
+#: server/templates/web/help.html:4289
 msgid "1人が1か月に食べる食料は %(food)s トン、家庭で使う電力は1人1か月 %(power)s MWh です。"
 msgstr "One person eats %(food)s tons of food per month, and a household uses %(power)s MWh of electricity per person per month."
 
@@ -1030,7 +1030,7 @@ msgstr "Create an API key on the developer screen for DeepSeek (DeepSeek Platfor
 msgid "Discordコミュニティ"
 msgstr "Discord community"
 
-#: server/templates/web/help.html:4243
+#: server/templates/web/help.html:4244
 msgid "GDP"
 msgstr "GDP"
 
@@ -1058,7 +1058,7 @@ msgstr "Difference between the production side and expenditure side of GDP"
 msgid "GDP の範囲と指標の説明"
 msgstr "Explanation of GDP scope and indicators"
 
-#: server/templates/web/help.html:4246
+#: server/templates/web/help.html:4247
 msgid "GDP は1ターン（1か月）の名目額で、そのターンの値段を使います。"
 msgstr "GDP is a nominal amount for 1 turn (1 month), using that turn's prices."
 
@@ -4315,7 +4315,7 @@ msgstr "There are no experienced industries yet."
 msgid "まだ自分の島がありません。found で建国してください"
 msgstr "You do not have an island yet. Found a nation with found"
 
-#: server/templates/web/help.html:4274
+#: server/templates/web/help.html:4275
 msgid "まだ観測・集計していない値は 0 ではありません。"
 msgstr "Values not yet observed or tallied are not 0."
 
@@ -4457,7 +4457,7 @@ msgstr "Credits"
 msgid "グラフに出す通貨"
 msgstr "Currencies shown in the charts"
 
-#: server/templates/web/help.html:4275
+#: server/templates/web/help.html:4276
 msgid "グラフの欠測は線を切り、観測された 0 は 0 と表示します。"
 msgstr "Missing data in graphs breaks the line; an observed 0 is shown as 0."
 
@@ -6091,7 +6091,7 @@ msgstr "Population level ({ranges}, 9: {top} people or more)"
 msgid "人口は出生と死亡、移民の出入りで変わります（移民は下の「国をまたぐ移民と仕送り」）。"
 msgstr "Population changes through births and deaths and immigration in and out (for immigration, see \"Cross-Border Immigration and Remittances\" below)."
 
-#: server/templates/web/help.html:4318
+#: server/templates/web/help.html:4319
 msgid "人口・幸福度・電力充足率・汚染度・工業団地とオフィス街・インフラの整備度・運賃・工事中を、地図に重ねて見られます。量のある物は「棒で表示」のチェックで、マスの上の棒と、マスの塗り分けを切り替えられます。"
 msgstr "You can overlay population, happiness, the power sufficiency rate, the pollution level, industrial parks and office districts, the infrastructure maintenance level, freight charges, and construction sites on the map. For things with an amount, the \"Show as bars\" check box switches between bars on the tiles and coloring the tiles."
 
@@ -7223,7 +7223,7 @@ msgstr "If the price falls below variable costs or goods remain unsold, the amou
 msgid "値段が買い値の平均より高いほど買う量を減らして買い替えを先へ延ばし、安ければ多めに買います。"
 msgstr "The higher the price than the usual price, the more buyers reduce the amount they buy and postpone replacement; if it is cheaper, they buy more."
 
-#: server/templates/web/help.html:4268
+#: server/templates/web/help.html:4269
 msgid "値段と一緒に売買量を確認してください。"
 msgstr "Please check the trading volume together with the price."
 
@@ -7295,7 +7295,7 @@ msgstr "the price set to our home market"
 msgid "値段は売り手と買い手の付け値だけで決まり、市場の値段そのものに、1ターンに動く幅の上限はありません。"
 msgstr "Prices are decided only by sellers' and buyers' bids, and there is no cap on the range the market price itself moves in 1 turn."
 
-#: server/templates/web/help.html:4302
+#: server/templates/web/help.html:4303
 msgid "値段は見せる単位1つあたりの値段で出し、お金の総額は変わりません。注文などで量や値段を打ち込むときも見せる単位のままでよく、計算の単位には中で戻します。"
 msgstr "Prices are shown per 1 display unit, and the total amount of money does not change. When entering amounts or prices in orders and the like, you may also use the display unit as it is; it is converted back to the calculation unit internally."
 
@@ -8128,7 +8128,7 @@ msgstr "Check the breakdown and the source values on the politics screen."
 msgid "内訳へ"
 msgstr "To Breakdown"
 
-#: server/templates/web/help.html:4300
+#: server/templates/web/help.html:4301
 msgid "内部の計算では量を縮めており、計算上の1トンは実物のおよそ%(n)sトン分です。"
 msgstr "Internally, quantities are scaled down: 1 ton in the calculation is worth about %(n)s tons of the real thing."
 
@@ -8140,7 +8140,7 @@ msgstr "Circle"
 msgid "円グラフは 0 より大きい項目だけを分けています（輸入の控除や、減った在庫は入りません）。"
 msgstr "The pie chart divides only items greater than 0 (deductions for imports and decreased stock are not included)."
 
-#: server/templates/web/help.html:4253
+#: server/templates/web/help.html:4254
 msgid "円グラフは、金額がプラスの項目だけで割合を分けています（輸入や、減った在庫などのマイナスの項目は入りません）。"
 msgstr "The pie chart divides ratios only among items with positive amounts (negative items such as imports and decreased stock are not included)."
 
@@ -8669,7 +8669,7 @@ msgstr "Operating (shares trade once a month)"
 msgid "動いていません"
 msgstr "Not operating"
 
-#: server/templates/web/help.html:4322
+#: server/templates/web/help.html:4323
 msgid "動いている工場と火力発電所からは煙が出て、止まると出ません。「軽量モード」は地図の動きを止めて、スマートフォンの電池の減りを抑えます（画面の幅が狭いときは、最初から入っています）。"
 msgstr "Smoke rises from factories and thermal power plants that are running, and not from stopped ones. \"Lightweight mode\" stops the movement on the map and saves smartphone battery (on from the start when the screen is narrow)."
 
@@ -9338,7 +9338,7 @@ msgstr "Anonymous"
 msgid "名無し（名前は自由）"
 msgstr "Anonymous (any name you like)"
 
-#: server/templates/web/help.html:4261
+#: server/templates/web/help.html:4262
 msgid "名目 GDP の増加だけで生産量が増えたとは判断できません。"
 msgstr "An increase in nominal GDP alone does not mean output has increased."
 
@@ -9414,7 +9414,7 @@ msgstr "Each order has an Administrative Power weight. The base is %(base)s per 
 msgid "命令ごとに要る重さが違います。ふつうの命令は1、宣戦は2、憲法改正と経済体制の変更は3です。"
 msgstr "Each order has a different weight. A normal order is 1, a declaration of war is 2, and constitutional amendment and changing the economic system are 3."
 
-#: server/templates/web/help.html:4357
+#: server/templates/web/help.html:4358
 msgid "命令では %(id)s"
 msgstr "In orders, %(id)s"
 
@@ -9771,7 +9771,7 @@ msgstr "Item and Industry Chains"
 msgid "品目と自然条件"
 msgstr "Items and Natural Conditions"
 
-#: server/templates/web/help.html:4332
+#: server/templates/web/help.html:4333
 msgid "品目どうしのつながりを図で見るには"
 msgstr "To see how items connect in a diagram, open"
 
@@ -9873,7 +9873,7 @@ msgstr "Trading companies buy and sell only in the trade blocs you belong to."
 msgid "商社が売り買いするのは、加盟している貿易圏です。加盟している圏のどこにも売りのない資源だけは、ほかの圏からも買います（ほかの圏へは売りません。買った荷には、その圏の「圏内の関税」の決まりは効かず、この国の関税がかかります）。"
 msgstr "Trading companies buy and sell in the trade blocs you belong to. Only resources that no one is selling in any of your blocs are also bought from other blocs (they never sell to other blocs, and cargo bought there pays this nation's tariffs whatever that bloc's rule on internal tariffs is)."
 
-#: server/templates/web/help.html:4248
+#: server/templates/web/help.html:4249
 msgid "商社が持っている荷（運ぶ途中の荷を含みます）の在庫の増減は、島の値段ではなく、買うのにかかった額（代金・運賃・港の使用料・関税）で数えます。売った値段との差は、荷が売れたターンの GDP に入ります。長く売れ残った荷を値下げして処分した損と、廃棄した損は、GDP からは引かず、商社のもうけからだけ引きます。"
 msgstr "Changes in the stock of cargo that Trading Companies hold (including cargo in transit) are counted at what it cost to buy (price, freight, Port Fee, and tariff), not at the island price. The difference from the selling price enters GDP in the turn the cargo is sold. Losses from clearing long-unsold cargo at marked-down prices or from scrapping it are not deducted from GDP, only from the Trading Company's profit."
 
@@ -11079,7 +11079,7 @@ msgstr "The underground construction period and material multiplier could not be
 msgid "地下資源"
 msgstr "Underground Resources"
 
-#: server/templates/web/help.html:4357
+#: server/templates/web/help.html:4358
 msgid "地下資源「%(good)s」が必要"
 msgstr "Underground resource \"%(good)s\" is required"
 
@@ -11153,6 +11153,10 @@ msgstr "On the map's \"Infrastructure Works\", selecting tiles in succession, ch
 msgid "地図の「工業団地・オフィス街の指定」でマスを指定してください。"
 msgstr "Specify tiles with the map's \"Designate Industrial Park / Office District\"."
 
+#: server/templates/web/help.html:4241
+msgid "地図の「電力充足率」は、町の家庭の要る電気のうち、届いた割合です。発電が足りていても、家庭が控えた分と払えなかった分だけ 100%% より低くなります。"
+msgstr "The \"Power sufficiency rate\" on the map is the share of the electricity needed by the homes in a town that was delivered. Even when generation is sufficient, it falls below 100%% by the amount homes chose not to use or could not pay for."
+
 #: server/templates/web/facility.html:204
 msgid "地図のこのマスへ"
 msgstr "To this tile on the map"
@@ -11174,7 +11178,7 @@ msgid "地図の絵も規模に合わせて変わり、規模が2・5・8にな�
 msgstr "Map pictures also change with scale; at scale 2, 5, and 8 they take a one-step larger form."
 
 #: server/templates/web/help.html:51
-#: server/templates/web/help.html:4314
+#: server/templates/web/help.html:4315
 msgid "地図の見え方"
 msgstr "Map Appearance"
 
@@ -12307,11 +12311,11 @@ msgstr "Place orders you want executed at the top. The queue may stop at a heavy
 msgid "実行の直前の確かめ直しと失敗"
 msgstr "Rechecking Just Before Execution, and Failure"
 
-#: server/templates/web/help.html:4257
+#: server/templates/web/help.html:4258
 msgid "実質 GDP"
 msgstr "Real GDP"
 
-#: server/templates/web/help.html:4260
+#: server/templates/web/help.html:4261
 msgid "実質 GDP は物価の変化を取り除いた生産の額ですが、この画面では計算・表示していません。"
 msgstr "Real GDP is the value of production with price changes removed, but this screen does not calculate or display it."
 
@@ -12387,6 +12391,10 @@ msgstr "House Size and Overcrowding"
 msgid "家の広さは所得とともに広がります。住む人の望む広さ（1人あたり）は、建国のときの16㎡から、実質の所得の平方根に比例して広がります（最低は12㎡）。"
 msgstr "House size grows with income. The size residents want (per person) grows from 16㎡ at founding in proportion to the square root of real income (minimum 12㎡)."
 
+#: server/templates/web/help.html:4240
+msgid "家庭の要る電気のうち、料金を払えずに使えなかった割合は、経済の画面のグラフに別の線で出ます。"
+msgstr "The share of the electricity needed by homes that could not be used because the bill could not be paid is shown as a separate line in the chart on the Economy screen."
+
 #: server/web/founding.py:207
 msgid "家庭の電力 {power} 倍"
 msgstr "Household electricity {power}x"
@@ -12420,10 +12428,6 @@ msgstr "Household reservations / {good}"
 #: server/web/reports.py:434
 msgid "家計が持つ自動車"
 msgstr "Automobiles Held by Households"
-
-#: server/templates/web/help.html:4240
-msgid "家計が料金を払えずに使えなかった割合は、経済の画面のグラフに別の線で出ます。"
-msgstr "The share that households could not use because they could not pay is shown as a separate line in the chart on the Economy screen."
 
 #: server/templates/web/help.html:3239
 msgid "家計が買った量 ×（小売 − 卸）は、プラスなら取引税として国庫に入り、マイナスなら価格の補助として国庫が売り手に払います（市場の段の終わりに差し引き）。"
@@ -12867,7 +12871,7 @@ msgstr "On the island's \"Diplomacy Status\", anyone can see the state of war, t
 msgid "島のどこにも空きがなければ、人は消えずに詰めて住みます（過密）。"
 msgstr "If there is no vacancy anywhere on the island, people live packed in without disappearing (overcrowding)."
 
-#: server/templates/web/help.html:4326
+#: server/templates/web/help.html:4327
 msgid "島のまわりの海に、貿易の商船と軍艦が浮かびます。商船は、この島を出入りする貿易の荷の量が多いほど増えます（最大12隻）。軍艦は、その島を母港にして繋留中の艦隊で、軍港の沖に出ます。島の地図の画面の「沖の商船」「母港の艦隊」のチェックで、それぞれ出したり消したりできます。"
 msgstr "On the sea around an island, trade merchant ships and warships float. Merchant ships increase the more trade cargo enters and leaves this island (up to 12 ships). Warships are fleets moored with this island as home port, out off the naval base. With the \"Offshore Merchant Ships\" and \"Home Port Fleets\" checks on the island map screen, each can be shown or hidden."
 
@@ -12941,7 +12945,7 @@ msgstr "Open on the Island Map"
 msgid "島の地図の画面。山のふもとに高層ビルの並ぶ都市、港、工場、牧場、森が広がり、沖を貿易の船が進んでいる"
 msgstr "The island map screen: a city of tall buildings, a port, factories, pastures, and forests spread below a mountain, with trading ships offshore"
 
-#: server/templates/web/help.html:4315
+#: server/templates/web/help.html:4316
 msgid "島の地図の画面では、色や印の表示を切り替えられます。チェックの入り切りはブラウザに覚えられ、次に開いたときも同じ表示になります。色や印は見た目だけのもので、地形・施設・計算は変わりません。"
 msgstr "On the island map screen, the display of colors and marks can be switched. Whether each check box is on or off is remembered by the browser and the same display is used next time it is opened. Colors and marks are appearance only; terrain, facilities, and calculations do not change."
 
@@ -13235,11 +13239,11 @@ msgstr "Market Price"
 msgid "市場の売りが足りず買えません"
 msgstr "Cannot buy: the market does not have enough for sale"
 
-#: server/templates/web/help.html:4264
+#: server/templates/web/help.html:4265
 msgid "市場の気配と約定"
 msgstr "Indicative and Traded Prices"
 
-#: server/templates/web/help.html:4267
+#: server/templates/web/help.html:4268
 msgid "市場の気配は売買の目安で、成立した取引（約定）とは異なります。"
 msgstr "An indicative price on the market is a guide to buying and selling, and differs from the price of a completed trade."
 
@@ -13747,7 +13751,7 @@ msgstr "Erected"
 msgid "建設"
 msgstr "Construction"
 
-#: server/templates/web/help.html:4352
+#: server/templates/web/help.html:4353
 msgid "建設できる地形"
 msgstr "Terrain Where Construction Is Possible"
 
@@ -14425,7 +14429,7 @@ msgid "手引き：為替の効き方と打てる手"
 msgstr "Guide: How Foreign Exchange Works and Available Moves"
 
 #: server/templates/web/help.html:732
-#: server/templates/web/help.html:4332
+#: server/templates/web/help.html:4333
 #: server/templates/web/help_chain.html:2
 msgid "手引き：産業のつながり"
 msgstr "Guide: Industry Links"
@@ -14609,7 +14613,7 @@ msgstr "Input (1 Turn)"
 msgid "折りたたまれた書き込みは、押せば開けます。"
 msgstr "Folded posts can be opened by pressing them."
 
-#: server/templates/web/help.html:4254
+#: server/templates/web/help.html:4255
 msgid "折れ線は直近24か月の推移です。公式の基準通貨に直せる国は、表とグラフのどちらも今の公式レートで直して出します。"
 msgstr "The line is the trend over the most recent 24 months. Countries that can be converted to the official base currency are shown, in both tables and graphs, converted at the current official rate."
 
@@ -15063,7 +15067,7 @@ msgstr "Spending Side"
 msgid "支出の合計"
 msgstr "Total Spending"
 
-#: server/templates/web/help.html:4250
+#: server/templates/web/help.html:4251
 msgid "支出側は家計の消費、住宅と工事の資材・運賃・賃金、在庫と国の倉庫の増減、公務員の賃金、学校と大学の教材、輸出から輸入を引いた額を数えます。"
 msgstr "The spending side counts household consumption, materials, freight and wages for housing and construction, changes in stock and the state warehouse, civil servant wages, teaching materials for schools and universities, and exports minus imports."
 
@@ -17029,7 +17033,7 @@ msgstr "Armored Fuel"
 msgid "機甲は、車両1両が1マス進むごとに石油燃料を0.01トン使います。機甲1部隊は車両10両なので、1マス進むごとに0.1トンです。"
 msgstr "Armor uses 0.01 tons of petroleum fuel for each tile 1 vehicle moves. One armored unit is 10 vehicles, so it is 0.1 tons per tile moved."
 
-#: server/templates/web/help.html:4271
+#: server/templates/web/help.html:4272
 msgid "欠測と 0"
 msgstr "Missing Data and 0"
 
@@ -17126,12 +17130,12 @@ msgstr "Next"
 msgid "欲しい台数は、直近6ターンで一番少なかった雇いたい運転手をもとに決めます。ふだん続く仕事はトラックで受け、波のある分は人で受けます。記録が6ターン分たまるまでは買いません。"
 msgstr "The desired number is decided from the smallest number of drivers wanted in the most recent 6 turns. Regular ongoing work is taken by trucks, and the variable part is taken by people. Nothing is bought until 6 turns of records have accumulated."
 
-#: server/templates/web/help.html:4319
+#: server/templates/web/help.html:4320
 #: server/templates/web/island.html:73
 msgid "止まった印"
 msgstr "Stop marks"
 
-#: server/templates/web/help.html:4320
+#: server/templates/web/help.html:4321
 msgid "止まった施設の右上に、止まった理由の印（電力・原料・人手・お金・技術者・設備・売れ行き・災害・戦争や暴動・その他）が出ます。「止まった印」のチェックで、出したり消したりできます（最初は出ています）。"
 msgstr "At the upper right of a stopped facility, a mark shows why it stopped (electricity, raw materials, workers, money, engineers, equipment, sales, disaster, war or riot, other). The \"Stop marks\" check box shows or hides them (on at first)."
 
@@ -17494,7 +17498,7 @@ msgstr "Private facilities belong to a firm and circulate funds within the same 
 msgid "民営の発電所は、12ターンごとの見直しで、変動費の利益が大きい作り方へ自分で替えます。"
 msgstr "Private power plants change on their own at a review every 12 turns to the production method with the larger variable-cost profit."
 
-#: server/templates/web/help.html:4338
+#: server/templates/web/help.html:4339
 msgid "民営の鉱山を銅鉱石の生産方式へ替えることはできません。"
 msgstr "A private Mine cannot be changed to a Copper Ore production method."
 
@@ -17847,7 +17851,7 @@ msgstr "Only tiles facing the sea"
 msgid "海の上"
 msgstr "At sea"
 
-#: server/templates/web/help.html:4325
+#: server/templates/web/help.html:4326
 msgid "海の船"
 msgstr "Ships at sea"
 
@@ -18433,7 +18437,7 @@ msgstr "No time limit (continues until either side stops)"
 msgid "煙"
 msgstr "Smoke"
 
-#: server/templates/web/help.html:4321
+#: server/templates/web/help.html:4322
 msgid "煙と軽量モード"
 msgstr "Smoke and Lightweight Mode"
 
@@ -18757,7 +18761,7 @@ msgstr "Production adjustment and reasons for stopping"
 msgid "生産を止めた理由"
 msgstr "Why production was stopped"
 
-#: server/templates/web/help.html:4247
+#: server/templates/web/help.html:4248
 msgid "生産側は施設の売上から仕入れ・電気代・運賃を引き、在庫の増減の値打ちと工事・公務員・教員の賃金などを加えます。"
 msgstr "The production side takes facility sales minus purchases, Electricity Bills and Freight, and adds the value of stock changes and wages for construction, civil servants and teachers etc."
 
@@ -18785,7 +18789,7 @@ msgstr "Switching production methods / other"
 msgid "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。次のターンからは通常どおり動きます。"
 msgstr "Only in the turn you switch the production method does operation halve under the new method. From the next turn it operates normally."
 
-#: server/templates/web/help.html:4352
+#: server/templates/web/help.html:4353
 msgid "生産方式（1ターンあたり）"
 msgstr "Production Method (per turn)"
 
@@ -19124,7 +19128,7 @@ msgstr "Fit to screen width"
 msgid "画面の見取り"
 msgstr "Screen overview"
 
-#: server/templates/web/help.html:4301
+#: server/templates/web/help.html:4302
 msgid "画面・ログ・この手引きの量は、すでに財ごとの倍率で換算した値です。表示されたトン数をさらに%(n)s倍する必要はありません。"
 msgstr "Quantities on screens, in logs and in this guide are already converted by each good's multiplier. You do not need to multiply the displayed tonnage by %(n)s again."
 
@@ -20338,7 +20342,7 @@ msgstr "For economic clauses, enter conditions only for the clauses checked. Cur
 msgid "経済の画面。国内総生産の内訳を、支出の側と生産の側の円グラフと表で見せている"
 msgstr "The economy screen: pie charts and tables showing the breakdown of gross domestic product by expenditure and by production"
 
-#: server/templates/web/help.html:4252
+#: server/templates/web/help.html:4253
 msgid "経済の画面の「GDP の内訳」では、今月の GDP を「何に使われたか（支出の側）」と「どの産業が生んだか（生産の側）」の 2 つの見方で、金額と割合で見られます。輸入は海外への支払いなので、支出の側では差し引く項目としてマイナスで出ます。"
 msgstr "On the Economy screen, under \"GDP breakdown\", this month's GDP can be seen in two views, \"what it was used for (expenditure side)\" and \"which industries produced it (production side)\", by amount and ratio. Imports are payments abroad, so on the expenditure side they appear as a negative item to subtract."
 
@@ -20968,7 +20972,7 @@ msgstr "Automobiles affect Happiness as one type of luxury good. The count is th
 msgid "自動車は年 %(wear)s%% ずつ傷んで使えなくなります。欲しい台数より多く持っている層も、傷んだ分の買い替えは続けます。"
 msgstr "Cars wear out at %(wear)s%% per year and become unusable. Tiers that own more than the number they want still keep replacing the worn-out share."
 
-#: server/templates/web/help.html:4294
+#: server/templates/web/help.html:4295
 msgid "自動車・自動車部品・輸送船は1つずつ、サービスと小売りは働く人1人の1か月の働き（人月）で数えます。"
 msgstr "Automobiles, Auto Parts and Transport Ships are counted one by one, and Services and Retail are counted in Person-Months (one person's one month of work)."
 
@@ -21180,7 +21184,7 @@ msgstr "Free (commercial banks can also buy foreign Government Bonds, and foreig
 msgid "自由（誰でも外国の国債を売り買いできる）"
 msgstr "Free (anyone can trade foreign Government Bonds)"
 
-#: server/templates/web/help.html:4249
+#: server/templates/web/help.html:4250
 msgid "自給の農家が作って市場で売った物も、家計の生産として生産側に加えます。"
 msgstr "Goods produced by self-sufficient farmers and sold on the market are also added to the production side as household production."
 
@@ -22176,7 +22180,7 @@ msgstr "When you move to a Planned Economy, private facilities and private banks
 msgid "計画経済へ移るとき"
 msgstr "When Moving to a Planned Economy"
 
-#: server/templates/web/help.html:4297
+#: server/templates/web/help.html:4298
 msgid "計算の縮め方と見せる量"
 msgstr "How Calculation Is Shortened and Amounts Shown"
 
@@ -23295,7 +23299,7 @@ msgid "資源と気候は島ごとに違い、全品目を自作できるとは�
 msgstr "Resources and climate differ by island, and not all items can be made domestically. Industries that keep operating gain experience, and there is also an agglomeration effect on nearby factories in the same industry. There is the option to earn foreign currency through exports and import goods you are not good at making."
 
 #: server/templates/web/help.html:48
-#: server/templates/web/help.html:4282
+#: server/templates/web/help.html:4283
 msgid "資源の単位"
 msgstr "Resource Unit"
 
@@ -24852,7 +24856,7 @@ msgstr "Rationing and Queues"
 msgid "重さ"
 msgstr "Weight"
 
-#: server/templates/web/help.html:4317
+#: server/templates/web/help.html:4318
 #: server/templates/web/island.html:64
 msgid "重ねて表示"
 msgstr "Overlay"
@@ -24884,7 +24888,7 @@ msgstr "Quantity"
 msgid "量 {quantity}"
 msgstr "Quantity {quantity}"
 
-#: server/templates/web/help.html:4284
+#: server/templates/web/help.html:4285
 msgid "量の単位"
 msgstr "Unit of Quantity"
 
@@ -24908,7 +24912,7 @@ msgstr "the quantity set to our shortfall"
 msgid "量は売れる余りに合わせて"
 msgstr "the quantity set to what we can spare"
 
-#: server/templates/web/help.html:4287
+#: server/templates/web/help.html:4288
 msgid "量は実物に近い単位で出します。"
 msgstr "Quantities are shown in units close to the real thing."
 
@@ -25046,7 +25050,7 @@ msgstr "Amounts are converted into the official standard currency, \"%(c)s\"."
 msgid "鉄くずと都市鉱山"
 msgstr "Scrap Metal and the Urban Mine"
 
-#: server/templates/web/help.html:4337
+#: server/templates/web/help.html:4338
 msgid "鉱山には鉄鉱石・石炭・ボーキサイト・銅鉱石・ウラン鉱石の方式がありますが、国営でも掘る鉱業資源の違う方式には変更できません。"
 msgstr "A Mine has methods for Iron Ore, Coal, Bauxite, Copper Ore, and Uranium Ore, but even if state-run it cannot be changed to a method for a different mining resource."
 
@@ -25054,7 +25058,7 @@ msgstr "A Mine has methods for Iron Ore, Coal, Bauxite, Copper Ore, and Uranium 
 msgid "鉱山の数"
 msgstr "Number of Mines"
 
-#: server/templates/web/help.html:4334
+#: server/templates/web/help.html:4335
 msgid "鉱山の生産方式"
 msgstr "Mine Production Method"
 
@@ -25124,7 +25128,7 @@ msgstr "Interbank Lending"
 msgid "銀行の一覧"
 msgstr "Bank List"
 
-#: server/templates/web/help.html:4251
+#: server/templates/web/help.html:4252
 msgid "銀行の利ざやは含めず、銀行職員の賃金は家計への移転として扱います。"
 msgstr "Bank margins are not included, and bank staff wages are treated as transfers to households."
 
@@ -25200,7 +25204,7 @@ msgstr "{label} of Bank (No. {number})"
 msgid "銀行（担保で取った株）"
 msgstr "Banks (shares seized as collateral)"
 
-#: server/templates/web/help.html:4346
+#: server/templates/web/help.html:4347
 msgid "銅くずから作る道もあります。銅の精錬所の「銅くずから精錬」の方式は、回収業者が「銅くずを集める」の方式で集めた銅くずか、輸入した銅くずを使います。"
 msgstr "Copper can also be made from scrap. The \"Refine from Copper Scrap\" method of the copper smelter uses copper scrap collected by scrap yards on the \"Collect Copper Scrap\" method, or imported copper scrap."
 
@@ -25212,7 +25216,7 @@ msgstr "Make with Aluminium Instead of Copper"
 msgid "銅の代わりにアルミを使う作り方もあり、機械と電力を少し多く使います。"
 msgstr "There is also a method using Aluminium instead of Copper, which uses a little more Machinery and electricity."
 
-#: server/templates/web/help.html:4341
+#: server/templates/web/help.html:4342
 msgid "銅の作り方"
 msgstr "How Copper Is Made"
 
@@ -25220,7 +25224,7 @@ msgstr "How Copper Is Made"
 msgid "銅の精錬所は、銅くずから銅を作る作り方も選べます。"
 msgstr "Copper Smelters can also choose a method that makes copper from copper scrap."
 
-#: server/templates/web/help.html:4344
+#: server/templates/web/help.html:4345
 msgid "銅を自作するには、銅鉱石のある国で、鉱山の数の上限を確かめて国営の鉱山を「銅鉱石」の方式で建て、銅の精錬所で加工します。"
 msgstr "To make copper yourself, in a country with Copper Ore, check the cap on the number of mines, build a state Mine with the \"Copper Ore\" method, and process it at a Copper Smelter."
 
@@ -25228,7 +25232,7 @@ msgstr "To make copper yourself, in a country with Copper Ore, check the cap on 
 msgid "銅鉱石から銅、銅から電子機器へつながる産業もあります。"
 msgstr "There are also industries leading from Copper Ore to Copper, and from Copper to Electronics."
 
-#: server/templates/web/help.html:4345
+#: server/templates/web/help.html:4346
 msgid "銅鉱石のない国は輸入を検討してください。"
 msgstr "Countries without Copper Ore should consider importing."
 
@@ -26261,7 +26265,7 @@ msgstr "Rebuilding the capital"
 msgid "首都の建物"
 msgstr "Capital building"
 
-#: server/templates/web/help.html:4324
+#: server/templates/web/help.html:4325
 msgid "首都の建物の上に、その国の国旗が出ます。島の地図の画面の「首都の旗」のチェックで、出したり消したりできます（最初は出ています）。"
 msgstr "The country's flag appears above the capital building. You can show or hide it with the \"Capital Flag\" checkbox on the island map screen (shown by default)."
 
@@ -26277,7 +26281,7 @@ msgstr "The capital's government building is damaged"
 msgid "首都の政府の建物が壊れている間は、政情の目標が10ポイント下がります。"
 msgstr "While the capital's government building is damaged, the political stability target is lowered by 10 points."
 
-#: server/templates/web/help.html:4323
+#: server/templates/web/help.html:4324
 #: server/templates/web/island.html:71
 msgid "首都の旗"
 msgstr "Capital flag"
