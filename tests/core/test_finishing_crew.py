@@ -11,6 +11,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import (
     CONSTRUCTION,
+    ENGINEERS,
     GENERAL,
     OWNERS,
     books,
@@ -19,10 +20,11 @@ from hakoniwa_core.economy import (
     producer_services,
     productivity,
 )
-from hakoniwa_core.economy.households import household
+from hakoniwa_core.economy.households import household, set_workers
 from hakoniwa_core.economy.prices import initial_prices
 from hakoniwa_core.economy.start import operating_cost
 from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.units import part
 from tests.core.test_balance_round7 import base as base  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_balance_round7 import market_island as warmed_island
@@ -105,6 +107,38 @@ def test_the_contractor_is_asked_only_for_the_work_that_is_left(game, paid):
     assert site.built
     assert island.stats["works.contracted_sites"] == CREW * 3 // 10
     assert wages(island) == 0
+
+
+def test_the_contractor_and_the_sites_own_crew_are_each_paid_once(game, paid):
+    # 土木業者が受けきれない分は工事がじかに雇う。仕上がる月も、代金と賃金を 1 度ずつ払う
+    island = market_island(game)
+    f = private_contractor(game, island)
+    site = last_turn(island, private=True)
+    entity = facility_entity(site.id)
+    ledger.pay(island, ledger.GOV, entity, 10**7, "capital_injection")
+    before = ledger.money(island, entity)
+    run(game, island, STAGES)
+    assert site.built
+    done = f.economy[contracts.DELIVERED] // 1000
+    assert 0 < done < CREW
+    price, pay = books.facility_items(island)[f.id][books.SALES], site.economy["wage"]
+    assert books.sector(island, books.CONSTRUCTION)["contracted"] == price > 0
+    assert wages(island) == (CREW - done) * pay
+    assert before - ledger.money(island, entity) == price + (CREW - done) * pay
+
+
+def test_spare_engineers_on_the_crew_are_paid_as_engineers(game, paid):
+    # 通勤圏の外の工事には、席の無い技術者が作業員として入る。仕上がる月の賃金も技術者の層に払う
+    island = market_island(game)
+    site = last_turn(island, x=12, y=12)
+    set_workers(island, game.defs, fac.ENGINEER, 400)
+    layer = household(ENGINEERS)
+    before = ledger.money(island, layer)
+    run(game, island, STAGES[:2])  # 賃金の段より前に、もう払ってある
+    assert site.built
+    pay = CREW * site.economy["wage"]
+    assert wages(island) == pay
+    assert ledger.money(island, layer) - before == pay - part(pay, island.policy.income_tax)
 
 
 def test_a_site_past_its_term_is_still_finished(game, paid):
