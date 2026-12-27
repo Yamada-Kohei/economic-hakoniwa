@@ -41,6 +41,7 @@
       <label>{% translate "1ターンの量" %} <input name="contract_quantity" type="number" min="0" step="any"></label>
       <label>{% translate "1単位の値段" %} <input name="contract_price" type="number" min="0"></label>
       <label>{% translate "通貨（国の番号。省くと売る国）" %} <input name="contract_currency" type="number" min="1"></label>
+      {% if rules.contract_bloc_currency %}<p class="hint">{% translate "契約の通貨には、両方の国が入っている貿易圏の決済通貨も、その通貨を発行した国の番号で選べます。" %}</p>{% endif %}
       <p class="hint">{% translate "買う国は、選んだ通貨で毎ターン支払います。その通貨を決済時に用意できない分は支払えず、品物も届きません。外貨は中央銀行の手持ちや為替の市場から用意されますが、不足することがあります。" %}</p>
       <p class="hint">{% translate "このフォームで結ぶ契約の品物は、届くと買う国の市場で売りに出されます。国の倉庫に備蓄する契約にはなりません。" %}</p>
       <label>{% translate "期間（ターン）" %} <input name="contract_turns" type="number" min="1" max="{{ rules.max_contract_turns }}"></label>

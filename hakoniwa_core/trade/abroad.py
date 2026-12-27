@@ -29,7 +29,8 @@
 注文:
 - 政府と中央銀行: 命令 set_foreign_bonds の額面を毎ターン、指値なしで買う（売買の市場で売り手が
   足りなければ、入札の一番低い段で）・売る。買うのに使えるのは持っている外貨だけです（政府は
-  貿易の段で要る外貨を買う。中央銀行は外貨準備だけを使う）。
+  貿易の段で要る外貨を買う。中央銀行は外貨準備だけを使い、計画経済の国営の商社の預かり FX-83 は
+  使わない。export_plan.own_reserves）。
 - 市中銀行（資本取引が自由な島）: 利回りの曲線の平均から値下がりの率を引いた値が、自国の平均より
   banking.foreign_margin 以上高い通貨のうち一番高い通貨を選ぶ。外国の資産（外貨と外国の国債）が
   預金の banking.foreign_share になるまで、1ターンに預金の banking.foreign_step（準備預金の余りの
@@ -46,7 +47,7 @@ from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import Payer, banks, books, debt
+from hakoniwa_core.economy import Payer, banks, books, debt, export_plan
 from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.trade import balance, island_state, policy, swap
 from hakoniwa_core.trade import fx as fxrates
@@ -288,8 +289,11 @@ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
                 if amount > 0:
                     if not may_buy(world, defs, holder, entity, issuer):
                         continue
-                    budget = min(amount, fxmoney.holding(holder, entity, issuer.id))
-                    bid = Bid(h, entity, budget=budget, target=amount)
+                    if entity == ledger.CB:  # 国営の商社の預かり（FX-83）では買わない
+                        have = export_plan.own_reserves(holder, issuer.id)
+                    else:
+                        have = fxmoney.holding(holder, entity, issuer.id)
+                    bid = Bid(h, entity, budget=min(amount, have), target=amount)
                 else:
                     face = min(-amount, held(holder, entity, issuer.id)[0])
                     bid = Bid(h, entity, sell=face, target=-amount)

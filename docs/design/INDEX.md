@@ -493,7 +493,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 107 個、うち仮の決まりの表にあるもの 6 個。
+決まり 108 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -519,7 +519,7 @@
 | FX-20 | 売れ残った荷の扱い: 輸出の荷は圏で決めたターン数売れ残れば指値を外し、長く売れ残ったら島の市場… | 決定（2026-11-12 に輸入した物の分を FX-63・FX-64 へ移した） | tests/core/test_trader_dispose.py |
 | FX-21 | 島で買い手がいるのに売りに出ていない物は、前のターンに圏の市場に売りがあった財だけ、輸入が引き合… | 決定 | tests/core/test_phase3_2.py、tests/core/test_trade.py |
 | FX-22 | 民営の商社は、島の商社の扱った重さの平均が上限の決めた割合を超えるか、取り逃した輸入の儲けが参入… | 決定 | tests/core/test_trade.py |
-| FX-23 | 二国間契約は一方の政府が「相手・財・1ターンの量・値段・通貨（どちらかの国）・期間」を示し、相手… | 決定 | tests/core/test_trade.py |
+| FX-23 | 二国間契約は一方の政府が「相手・財・1ターンの量・値段・通貨・期間」を示し、相手が受けると次のタ… | 決定 | tests/core/test_trade.py |
 | FX-24 | 売り手の国は国の倉庫から出し、足りなければ島の市場で買う | 決定 | tests/core/test_contract_supply_prices.py、tests/core/test_report9_warehouse_contract.py、tests/core/test_trade.py |
 | FX-25 | 契約で届いた物の行き先は買い手が契約ごとに選ぶ: 市場に出す（既定 | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
 | FX-26 | 物の援助は値段0で相手の承諾の要らない片道の契約として船で運び、お金の援助は国庫から一度だけ送る | 決定 | tests/core/test_phase3_3.py |
@@ -527,7 +527,7 @@
 | FX-28 | レートは「決済通貨1単位が自国通貨でいくらか」 | 決定 | tests/core/test_trade.py |
 | FX-29 | 注文を出すのはその島の主体: 商社（次の数ターンの輸入の分を残して売り買い）・政府（契約の支払い… | 決定 | tests/core/test_fx_pays_from_held_money.py、tests/core/test_trade.py |
 | FX-30 | 中央銀行は受け身の注文を出す: 前のレートより安い側で市場の厚みの分を買い（作って払う自国通貨は… | 決定 | tests/core/test_codex_turn300_fixes.py、tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
-| FX-31 | 政府は外貨建ての契約のそのターンに払う分を、中央銀行が持っているその通貨から今のレートで先に受け… | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_playtest_round1_trade.py |
+| FX-31 | 政府は外貨建ての契約のそのターンに払う分を、中央銀行が持っているその通貨（計画経済の国営の商社の… | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_playtest_round1_trade.py |
 | FX-32 | 片側だけの注文は、相手のない量 ÷（相手のない量＋市場の厚み）の割合だけ、出ている一番よい指値へ… | 決定 | tests/core/test_trade.py |
 | FX-33 | 同じ通貨の組のレートは1つ（島 A の板で決まったレートの逆数を島 B の板にも入れる） | 決定 | （未確認） |
 | FX-34 | 受け身の買いは、中央銀行の外国の資産から融通で借りている額を引いた正味が年の GDP の決めた割… | 仮（仮の決まりの表あり） | tests/core/test_phase3_3.py |
@@ -579,7 +579,7 @@
 | FX-80 | 船が混んできたら買い増す（2026-11-13）: 海運業の目標の船団を、直近 `trade.c`… | 決定（2026-11-13、本人のカード「1〜4 を全部」 | （実装で足す） |
 | FX-81 | 決済通貨を発行した国が作って貸す上限を、その通貨を使う国の大きさで決める（2026-11-15、… | 決定（2026-11-15、本人のカード「案 1 で進める」） | tests/core/test_phase3_3.py |
 | FX-82 | 融通の払えない利子を借りに足すのは、借り手の枠の残りまで（2026-11-15、FX-81 の後… | 仮（仮の決まりの表あり）（仮の決まりの表あり） | tests/core/test_phase3_3.py |
-| FX-83 | 計画経済の国営の商社は、蓄えの目標を超えた外貨を自国の中央銀行に預ける（2026-11-18、W… | 仮 | tests/core/test_export_plan.py |
+| FX-83 | 計画経済の国営の商社は、蓄えの目標を超えた外貨を自国の中央銀行に預ける（2026-11-18、W… | 仮 | tests/core/test_export_plan.py、tests/server/test_trade.py |
 | FX-86 | 外貨の足りない計画経済の島は、優先する輸入のために中央銀行が融通を借りる（2026-11-22、… | 仮 | tests/core/test_export_plan.py |
 | FX-87 | 商社と作り手の引き取り契約（2026-11-23、W-307 | 仮 2026-11-23 の比べ（X870、plan 5 種）で、頭打ち前の狙う量で結んだ契約は… | tests/core/test_offtake.py、tests/core/test_receiver_cargo.py |
 | FX-88 | 外国の船の受け皿（2026-11-29、船の市場の設計 D | 決定（2026-11-30 | tests/core/test_foreign_carrier.py |
@@ -604,6 +604,7 @@
 | FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は入（2026-12-23、圏を重ねた世界の測り fx107-bloc-choic… | tests/core/test_fresh_bloc_choice.py |
 | FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は入（2026-12-23、同じ世界を途中で枝分かれさせて比べた測り fx108-… | tests/core/test_second_bloc_import.py |
 | FX-110 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 実装済み・既定は入（2026-12-23 から（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
+| FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は入（2026-12-24 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
 
 ## [10 政治と体制](10-politics.md)
 

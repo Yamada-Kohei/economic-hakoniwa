@@ -20,7 +20,7 @@ from django.utils.translation import gettext, gettext_lazy, gettext_noop
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, lots
-from hakoniwa_core.economy import debt, is_stopped
+from hakoniwa_core.economy import debt, export_plan, is_stopped
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import contract_view
 from hakoniwa_core.naming import facility_name
@@ -256,6 +256,47 @@ def trading_islands(world: m.World) -> dict[int, IslandState]:
     return out
 
 
+def add_bloc_currencies(
+    data: dict[str, Any], rows: list[dict[str, Any]], islands: dict[int, dict[str, Any]]
+) -> None:
+    """契約の相手 data["partners"] ごとに、どちらの国の通貨でもなくて契約の通貨に選べる物 currencies
+    を足す（島と相手の両方が入っている貿易圏 rows の決済通貨。番号は命令の currency に書く。
+    FX-112）。選べるかは命令と同じ関数で見る。切り替えが切なら何も足さない（入なら、その印
+    contract_bloc_currency も足す）。"""
+    if not get_game().config.get("trade.contract_bloc_currency"):
+        return
+    data["contract_bloc_currency"] = True
+    own, partners = data["island"], data["partners"]
+    settled = contract_states.settlements(rows, {own, *(p["id"] for p in partners)})
+    for partner in partners:
+        pair = (own, partner["id"])
+        partner["currencies"] = [
+            {
+                "currency": currency,
+                "currency_name": _currency(islands, currency),
+                "blocs": [
+                    b["name"]
+                    for b in rows
+                    if b["currency"] == currency and set(pair) <= set(b["members"])
+                ],
+            }
+            for currency in contract_states.shared_currencies(settled, *pair)
+        ]
+
+
+def currency_allowed(world: m.World, currency: int, a: int, b: int) -> bool:
+    """島 a と島 b の契約の通貨に currency を、今の貿易圏の様子で選べるか（FX-112。切り替えが切なら
+    どちらかの国の通貨だけ）。"""
+    if currency in (a, b):
+        return True
+    if not get_game().config.get("trade.contract_bloc_currency"):
+        return False
+    row = world.islands.filter(pk=currency).first()
+    trading = {currency} if row is not None and started(island_from_row(row)) else set()
+    settled = contract_states.settlements(world_state(world)["blocs"], trading)
+    return currency in contract_states.shared_currencies(settled, a, b)
+
+
 def port_islands(world: m.World) -> set[int]:
     """動いている港（建っていて、閉鎖中・差し押さえ中でない）のある島。"""
     config = get_game().config
@@ -474,6 +515,7 @@ def trade_data(
         for i in trading_islands(world)
         if i != island.id
     ]
+    add_bloc_currencies(data, state["blocs"], islands)
     defs = get_game().defs
     allowed = set(contract_goods(defs))
     data["goods"] = [
@@ -1780,7 +1822,9 @@ def swap_view(
 
 def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
     """外貨の持ち高を、政府・中央銀行・商社など（施設の合計）に分けて通貨ごとに。量は外貨の額、
-    帳簿の値打ち（手に入れたときの自国通貨）と今の値打ち（今のレートで自国通貨に直した額）。"""
+    帳簿の値打ち（手に入れたときの自国通貨）と今の値打ち（今のレートで自国通貨に直した額）。
+    中央銀行の行には、計画経済の国営の商社の預かり（FX-83。中央銀行は使わない）があれば
+    deposits。"""
     rates = fxrates.rates(here)
     groups: dict[str, dict[str, list[int]]] = {}
     for entity, currencies in sorted(fxmoney.holdings(here).items()):
@@ -1807,6 +1851,8 @@ def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[
                     "gain": value - book,
                 }
             )
+            if holder == ledger.CB and (kept := export_plan.deposits_held(here, int(key))):
+                rows[-1]["deposits"] = kept
         out.append(
             {
                 "holder": holder,

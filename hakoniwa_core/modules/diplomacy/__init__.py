@@ -22,6 +22,7 @@ from hakoniwa_core.diplomacy import treaties as tr
 from hakoniwa_core.orders import defer, fail_deferred, take_deferred
 from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
+from hakoniwa_core.trade import contracts
 from hakoniwa_core.turn.context import StageContext
 
 REQUESTS = "diplomacy_requests"
@@ -43,6 +44,8 @@ class Diplomacy(WorldStage):
         world = ctx.before
         world_state(world)
         tr.remove_missing_parties(world, ctx.turn)
+        # 契約の条項の通貨に選べる決済通貨は、署名と提案を片づける前の貿易圏で見る（FX-112）
+        settled = contracts.settled_blocs(world, ctx.config)
         pending = [
             (world.islands[i], req, order_id)
             for i in world.island_ids()
@@ -52,7 +55,7 @@ class Diplomacy(WorldStage):
             for island, req, order_id in pending:
                 if (req["kind"] == "sign_treaty") != signing:
                     continue
-                reason = _handle(world, ctx, island, req)
+                reason = _handle(world, ctx, island, req, settled)
                 if reason is not None:
                     fail_deferred(island, order_id, reason)
                     island.log.append(
@@ -68,17 +71,21 @@ class Diplomacy(WorldStage):
 
 
 def _handle(
-    world: WorldState, ctx: StageContext, island: IslandState, req: dict[str, Any]
+    world: WorldState,
+    ctx: StageContext,
+    island: IslandState,
+    req: dict[str, Any],
+    settled: contracts.Settled | None,
 ) -> str | None:
     kind, turn, config = req["kind"], ctx.turn, ctx.config
     if kind == "declare_war":
         return _declare(world, ctx, island, req)
     if kind == "propose_treaty":
-        return tr.propose(world, config, island, req, turn)
+        return tr.propose(world, config, island, req, turn, settled)
     treaty = tr.find(world, req.get("treaty", -1))
     if kind in ("sign_treaty", "refuse_treaty"):
         if kind == "sign_treaty":
-            reason = tr.sign(world, config, island, treaty, turn)
+            reason = tr.sign(world, config, island, treaty, turn, settled)
         else:
             reason = tr.refuse(world, island, treaty, turn)
         if reason is None and treaty is not None and req.get("note"):
