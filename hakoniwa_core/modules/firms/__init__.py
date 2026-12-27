@@ -898,6 +898,9 @@ class EntryExit(IslandStage):
                 or not fac.on_map(f)
                 or is_stopped(f)  # 管財人が動かしている施設は見直す（FM-59）
                 or fac.RECIPE_NEXT in f.ext
+                # 受けた注文の船を造り終えるまでは替えない（FX-117。造船所が途中で軍艦に替わると、
+                # 注文は 1 隻も進まずに期日を過ぎる）
+                or (ship_orders.priced(config) and ship_orders.backlog(f) > 0)
                 or (crops_only and not fac.grow_turns(defs, f.kind, f.recipe))
                 or ((ctx.turn + f.id) % settings["recipe_turns"] and not urgent)
             ):

@@ -32,8 +32,9 @@ from hakoniwa_core.modules.market import BIDS, Book, Market
 from hakoniwa_core.modules.production import Production, _Buyer, _Run
 from hakoniwa_core.state import OWNER_PRIVATE
 from hakoniwa_core.state.generate import generate_world
-from hakoniwa_core.trade import orders, ships
+from hakoniwa_core.trade import orders
 from hakoniwa_core.units import round_money
+from tests.core.test_balance_round4 import _ctx_of
 from tests.core.test_balance_round7b import join
 from tests.core.test_finance import context
 from tests.core.test_ship_orders import _set_money, _setup
@@ -122,20 +123,33 @@ def test_yard_sees_the_price_of_its_oldest_unfinished_order(game, base, monkeypa
 # --- 注文の値段 ----------------------------------------------------------------------
 
 
-def test_quote_adds_a_tenth_up_to_what_shipping_pays(game, base, monkeypatch):
+def test_quote_adds_a_tenth_up_to_what_shipping_pays(game, monkeypatch):
     """入なら、見積もりは造る費用に 1 割を足した値段。海運業の払う上限（FX-110）は超えない。切なら
     費用のまま。"""
-    _, island, _, yard = _setup(game, base)
-    config = game.config
-    top = ships.most_to_pay(island, game.defs, config)
-    cost = round_money(top / 2)
-    assert orders.quote(island, game.defs, config, cost) == cost  # 切
+    config, top = game.config, 1_000_000
+    assert orders.quote(config, 500_000, top) == 500_000  # 切
     _switch(monkeypatch, game, True)
-    assert orders.quote(island, game.defs, config, cost) == round_money(cost * 1.1)
-    near = round_money(top * 0.95)
-    assert orders.quote(island, game.defs, config, near) == top
-    assert orders.quote(island, game.defs, config, top) == top
-    assert orders.quote(island, game.defs, config, 0) == 0
+    assert orders.quote(config, 500_000, top) == 550_000
+    assert orders.quote(config, 950_000, top) == top
+    assert orders.quote(config, top, top) == top
+
+
+@pytest.mark.parametrize("on", [False, True], ids=["off", "on"])
+def test_takers_quote_only_where_the_price_is_capped(game, base, monkeypatch, on):
+    """見積もりを出すのは、船の値段の上げ止め（FX-110）の働く島だけ。働かない島では費用を見ないので、
+    もうけも足さず、注文の値段は島の値段のまま（ネオンの見直し #10017）。"""
+    _switch(monkeypatch, game, on)
+    world, island, f, yard = _setup(game, base)
+    good, turn = game.config.get("trade.ship_good"), world.turn + 1
+    cost = orders._cost(island, game.defs, game.config, yard, turn)
+    quoted = {yard.id: round_money(cost * 1.1) if on else cost}
+    assert orders.takers(island, game.defs, game.config, turn) == ([yard], quoted)
+    carrier = game.config.raw["trade"]["foreign_carrier"]
+    monkeypatch.setitem(carrier, "caps_ship_price", False)
+    assert orders.takers(island, game.defs, game.config, turn) == ([yard], {})
+    island.economy.prices[good] = price = cost // 10
+    assert orders.place(island, game.defs, game.config, f, turn) > 0
+    assert yard.economy[orders.ORDERS][0]["price"] == price
 
 
 def test_order_is_placed_at_the_quote_unless_the_island_price_is_higher(game, base, monkeypatch):
@@ -270,3 +284,25 @@ def test_firms_support_a_yard_with_a_paying_order(game, seen, monkeypatch):
     assert [siblings for f, siblings in asked if f == yard.id][-1] is on
     FirmsFunds._close_worst(island, ctx, number, [yard])
     assert ("closing" in yard.economy) is not on
+
+
+def test_private_yard_finishes_its_orders_before_changing_recipes(game, seen, monkeypatch):
+    """頼まれた船を造り終えるまで、民営の造船所は、軍艦に買い手がいても作り方を替えない（替えると、受
+    けた注文が 1 隻も進まずに期日を過ぎる。ネオンの見直し #10017）。造り終えたら見直す。"""
+    on, _, island, yard, order = seen
+    inputs = ("steel", "machinery", "electronics")
+    island.economy.finance |= {
+        "supply": {g: [10**7] * 6 for g in inputs},
+        "demand": {**{g: [1000] * 6 for g in inputs}, "warship": [10**6] * 6},
+    }
+    supplied = {*inputs, game.config.get("power.good")}
+    monkeypatch.setattr(EntryExit, "_supplied", staticmethod(lambda *_: supplied))
+    turn = (-yard.id) % game.config.get("firms.recipe_turns")
+
+    def chosen():
+        ctx = _ctx_of(game, island, turn - 1)
+        return {f.id: recipe for f, recipe in EntryExit._recipe_choices(island, ctx, OWNER_PRIVATE)}
+
+    assert chosen().get(yard.id) == (None if on else "warship")
+    order["built"] = order["qty"]
+    assert chosen().get(yard.id) == "warship"

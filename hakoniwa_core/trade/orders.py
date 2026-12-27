@@ -34,7 +34,8 @@ trade.order_deposit、造船所が作り上げた割合に合わせて trade.ord
 場で船を買わないので、島の船の値段は、頼まれた値段と離れて安いまま動かない。切なら、造船所はその値
 段で材料を買うかを決めるので、頼まれた船を造らずに期日を過ぎることがある。入なら、作り終えていない
 注文のある造船所は、動かし続けるかを頼まれた値段で決め（prices_for）、注文の値段は、造る費用にもう
-け（trade.order_price.markup）を足した見積もりより安くしない（quote）。
+け（trade.order_price.markup）を足した見積もりより安くしない（quote）。民営の造船所は、注文の船を造
+り終えるまで作り方を見直さない（modules/firms の _recipe_choices）。
 
 取り消し:
 - 届く見込みのターン（注文のときの造船所の全力で、前の注文を作り終えてから作る見込み）を
@@ -201,17 +202,19 @@ def _cost(island: IslandState, defs: Defs, config: GameConfig, yard: Facility, t
 def takers(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> tuple[list[Facility], dict[int, int]]:
-    """新しい注文を受ける造船所と、造船所 → 船 1 隻を造る費用。
+    """新しい注文を受ける造船所と、造船所 → 船 1 隻の見積もり（quote）。
 
     船の値段の上げ止め（FX-110）の働く島では、海運業は上限より高くは払わず、造船所は造る費用より安く
-    は受けない（市場の売りと同じ）ので、費用が上限より高い造船所は受けない。働かない島では、どの造船
-    所も受け、費用は見ない（空の表）。"""
+    は受けない（市場の売りと同じ）ので、費用が上限より高い造船所は受けない。働かない島（船が公定価格
+    の計画経済など）では、どの造船所も受け、費用も見積もりも見ない（空の表。注文の値段は島の値段）。
+    """
     open_ = yards(island, defs, config)
     top = ships.most_to_pay(island, defs, config)
     if top is None:
         return open_, {}
     costs = {y.id: _cost(island, defs, config, y, turn) for y in open_}
-    return [y for y in open_ if costs[y.id] <= top], costs
+    open_ = [y for y in open_ if costs[y.id] <= top]
+    return open_, {y.id: quote(config, costs[y.id], top) for y in open_}
 
 
 # --- 注文の値段と造船所の採算（FX-117） -----------------------------------------------------
@@ -222,14 +225,13 @@ def priced(config: GameConfig) -> bool:
     return bool(config.get("trade.order_price.enabled"))
 
 
-def quote(island: IslandState, defs: Defs, config: GameConfig, cost: int) -> int:
-    """造船所が船 1 隻に付ける見積もり。造る費用 cost（費用を見ない島では 0）に、FX-117 が入なら
-    trade.order_price.markup の割合のもうけを足す。海運業の払う一番高い値段（FX-110）は超えない。"""
-    if cost <= 0 or not priced(config):
+def quote(config: GameConfig, cost: int, top: int) -> int:
+    """注文を受ける造船所が船 1 隻に付ける見積もり。造る費用 cost に、FX-117 が入なら
+    trade.order_price.markup の割合のもうけを足す。海運業の払う一番高い値段 top は超えない（cost が
+    top を超える造船所は注文を受けない。takers）。"""
+    if not priced(config):
         return cost
-    top = ships.most_to_pay(island, defs, config)
-    asked = round_money(cost * (1 + config.get("trade.order_price.markup")))
-    return asked if top is None else max(cost, min(asked, top))
+    return min(round_money(cost * (1 + config.get("trade.order_price.markup"))), top)
 
 
 def prices_for(
@@ -366,11 +368,11 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
     if want <= 0:
         return 0
     price = ships.ship_value(island, defs, config)
-    candidates, costs = takers(island, defs, config, turn)
+    candidates, quotes = takers(island, defs, config, turn)
     if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110）
         return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
-    price = max(price, quote(island, defs, config, costs.get(yard.id, 0)))
+    price = max(price, quotes.get(yard.id, 0))
     payer = payer_of(defs, config, f)
     payee = entity_of(config, yard)
     deposit = config.get("trade.order_deposit")
@@ -459,15 +461,15 @@ def ready_to_add(island: IslandState, defs: Defs, config: GameConfig, turn: int)
     営はFX-103 と同じ数え方）。"""
     f = shipping_of(island, config)
     assert f is not None
-    open_, costs = takers(island, defs, config, turn)
+    open_, quotes = takers(island, defs, config, turn)
     open_ = [y for y in open_ if y.operating_rate > 0 or _free(config, y) >= MILLI]
     if not open_:
         return False
     payer = payer_of(defs, config, f)
     if any(entity_of(config, y) == payer.entity for y in open_):
         return True  # 同じ財布の中の注文（国庫直轄どうし）にお金はいらない
-    cost = min(costs.get(y.id, 0) for y in open_)
-    price = max(ships.ship_value(island, defs, config), quote(island, defs, config, cost))
+    cheapest = min(quotes.get(y.id, 0) for y in open_)
+    price = max(ships.ship_value(island, defs, config), cheapest)
     if owner_funded(config, f):
         keep = _keep(island, defs, config, f, payer, turn)
         return _room(island, defs, config, f, payer, keep) >= money_of(price, MILLI)

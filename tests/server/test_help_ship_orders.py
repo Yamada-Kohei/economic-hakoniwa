@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db
 
 QUOTE = "造船所の見積もり（造る費用に 10% を足した額）の高いほうです"
 KEEPS_BUILDING = "頼まれた値段で採算が合えば作り続けます"
+KEEPS_RECIPE = "民営の造船所は、注文の船を作り終えるまで作り方を替えません"
 
 
 @pytest.fixture
@@ -24,12 +25,12 @@ def switched_on(monkeypatch):
 def test_the_ordered_price_is_not_mentioned_when_switched_off(client, world):
     page = client.get("/help/").content.decode()
     assert "造船所は注文の船を市場に出さずに取り置き、先に作ります。" in page
-    assert QUOTE not in page and KEEPS_BUILDING not in page
+    assert not any(text in page for text in (QUOTE, KEEPS_BUILDING, KEEPS_RECIPE))
 
 
 def test_the_ordered_price_is_explained_when_switched_on(client, world, switched_on):
     page = client.get("/help/").content.decode()
-    assert QUOTE in page and KEEPS_BUILDING in page
+    assert all(text in page for text in (QUOTE, KEEPS_BUILDING, KEEPS_RECIPE))
 
 
 @override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")])
@@ -37,3 +38,4 @@ def test_the_ordered_price_is_translated(client, world, switched_on):
     page = client.get("/help/", HTTP_ACCEPT_LANGUAGE="en").content.decode()
     assert "the shipyard's quote (the building cost plus 10%)" in page
     assert "it keeps building as long as the ordered price covers its costs" in page
+    assert "does not switch to another production method until it has finished" in page
