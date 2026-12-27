@@ -1318,6 +1318,16 @@ def _goods_help(game) -> dict:
             "turns": config.get("market.clearance_turns"),
             "floor": percent(config.get("market.clearance_floor")),
         },
+        # 発電所の雇い方（MK-57）: 需要に足す余裕と、1 ターンに上げる賃金の上限
+        "power_staffing": {
+            "reserve": percent(config.get("power.staffing.reserve")),
+            "max_raise": percent(config.get("power.staffing.max_raise")),
+        },
+        # 国の工事の資材の積算（MK-16・MK-65）: 積算し直すまでのターン数と、付いていく値上がり
+        "works": {
+            "turns": config.get("household.reprice_turns"),
+            "slide": percent(config.get("market.works_price_slide")),
+        },
         "trucks": {
             "drivers": config.get("freight.trucks.drivers"),
             "share": percent(config.get("freight.trucks.max_share")),
@@ -1460,6 +1470,7 @@ def _trade_help(game) -> dict:
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
+        "steady_turns": config.get("trade.clearance_turns"),  # 売れない荷の値を替えるまで（FX-111）
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
         "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
