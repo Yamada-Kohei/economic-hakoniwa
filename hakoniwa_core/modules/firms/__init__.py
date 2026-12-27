@@ -295,6 +295,7 @@ def entry_return(
     if capital <= 0:
         return 0.0
     probe = productivity.probe(island, ctx.defs, ctx.config, kind, recipe, pos)
+    probe = producer_services.at_going_pay(island, ctx.config, probe)
     prices = producer_services.entry_prices(island, ctx.defs, ctx.config, probe, prices, ctx.turn)
     wage = island.economy.average_wage
     profit = variable_profit(ctx.defs, ctx.config, probe, prices, wage, freight)
@@ -3178,6 +3179,7 @@ class EntryExit(IslandStage):
         wage = island.economy.average_wage
         if grade is None:
             probe = productivity.probe(island, defs, config, kind, rname, pos, part=portion)
+            probe = producer_services.at_going_pay(island, config, probe)
             prices = producer_services.entry_prices(island, defs, config, probe, prices, ctx.turn)
             if earnings is None:
                 earnings = variable_profit(defs, config, probe, prices, wage, rate)

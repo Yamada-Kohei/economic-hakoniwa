@@ -8,7 +8,8 @@
 料金は競りでなく定価です（list_price）。1 人月の費用（ほとんどが人件費。economy/prices.py の
 subsidized_floor）に、諸経費と利益（producer_services.markup）を上乗せします。費用は島の事業所の平均で、
 どの事業所も同じ料金で売り（going_rate）、仕事が足りない月は、出した人月の割合で分け合います。売り手の
-いない島の値段は、今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。
+いない島の値段は、今の平均の賃金で新しい事業所が付ける定価（standing_quote）にします。事業所の賃金は
+島の相場に合わせます（賃金の段の follows_average。料金が新しい事業所の定価から離れないように）。
 
 使い道（1 つ目）は設備の保守です。施設の設備が 1 か月に傷む分（economy/equipment.py。今の残りに
 比例する）のうち、専門の会社の点検・予定の部品交換・診断で防げる分を減らします。
@@ -104,10 +105,41 @@ def going_rate(island: IslandState, defs: Defs, config: GameConfig, turn: int) -
     return list_price(config, cost / hours) if hours > 0 else None
 
 
+# island.scratch: 事業所のほかの施設が、技術者の席に払った賃金の平均（賃金の段が入れる）
+ENGINEER_WAGE_ELSEWHERE = "engineer_wage_elsewhere"
+
+
+def elsewhere_pay(island: IslandState) -> int:
+    """技術者の相場: 島のほかの施設が今払っている賃金の平均。技術者は一般の席にも就けるので、一般の
+    平均の賃金より下げない。ほかに技術者の席に人を就けた施設がなければ 0。
+
+    賃金の段が払った額（island.scratch）から数える。scratch はターンの初めに消えて世界にも残らない
+    ので、賃金の段とその後の段（市場・参入）でだけ使う（前の段や画面から呼ぶと 0 になる）。"""
+    pay = island.scratch.get(ENGINEER_WAGE_ELSEWHERE, 0)
+    return max(pay, island.economy.average_wage) if pay else 0
+
+
+def going_pay(island: IslandState) -> int:
+    """新しい事業所が技術者を雇う賃金: 相場（elsewhere_pay）。技術者を雇うのが事業所だけの島では、
+    今の事業所の平均。技術者の席に就いた人がいなければ 0（一般の賃金の決まった倍で雇う）。"""
+    pay = elsewhere_pay(island) or island.scratch.get("engineer_wage", 0)
+    return max(pay, island.economy.average_wage) if pay else 0
+
+
+def at_going_pay(island: IslandState, config: GameConfig, office: Facility) -> Facility:
+    """建てる前の事業所 office が、技術者を going_pay で雇うとした物。事業所のほかの施設と、技術者の
+    席に就いた人のいない島はそのまま（一般の賃金の labor.engineer_wage_ratio 倍で雇う）。"""
+    pay = going_pay(island)
+    if not pay or not is_office(config, office.kind):
+        return office
+    return replace(office, economy={**office.economy, "engineer_wage": pay})
+
+
 def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility, turn: int) -> int:
     """建てる前の事業所 office（productivity.probe）が、今の平均の賃金で付ける定価。"""
     good = settings(config)["good"]
     wage = island.economy.average_wage or config.get("labor.initial_wage")  # まだ賃金のない島
+    office = at_going_pay(island, config, office)
     office = replace(office, accounting=ACCOUNTING_SELF)  # 生産補助の対象に数える
     prices = island.economy.prices
     return list_price(

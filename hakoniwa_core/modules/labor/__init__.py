@@ -44,6 +44,7 @@ from hakoniwa_core.economy import (
     is_self_supporting,
     is_transport,
     payer_of,
+    producer_services,
     services,
 )
 from hakoniwa_core.economy import plan as planning
@@ -104,6 +105,30 @@ def productivity_growth(f: Facility, turn: int) -> float:
     return max(0.0, fac.productivity_of(f) / last - 1)
 
 
+def follows_average(island: IslandState, f: Facility, ctx: StageContext) -> bool:
+    """賃金を島の相場に合わせる施設か: サービス事業所（設計書 17 PS-15。合わせ方は match_average）。
+
+    受けた注文の分だけ雇うので人手の足りなさでは上がらず、相場から離れて下がり続けて、賃金から
+    決まる料金も下がった（土木業者の contracts.wage_floor と同じわけ）。国が賃金を決める島は、
+    対象にしない。"""
+    return producer_services.is_office(ctx.config, f.kind) and not planned_wages(island, ctx)
+
+
+def match_average(new: int, wage: int, average: int, short: bool, max_raise: float) -> int:
+    """今の賃金が wage、ふつうの決まりの次の賃金が new の施設の賃金を、相場 average に合わせる。
+
+    低ければ、1ターンに max_raise（ほかの施設の上げ幅の上限）までの速さで相場へ上げる。賃金は
+    下げないので、技術者の多い施設が閉じて相場が数か月だけ跳ねたときに、高いまま残らないように。
+    高ければ、人手の足りない月（short）のほかは上げずに、相場が追いつくのを待つ。下限だけにすると、
+    施設の生産性の伸びで上がった分が残って、相場から上へ離れ続ける。相場がなければ（0）ふつうの
+    決まりのまま。"""
+    if average <= 0:
+        return new
+    if not short:
+        new = min(new, max(wage, average))
+    return max(new, min(average, scale_price(wage, 1 + max_raise)))
+
+
 def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
     """次のターンの賃金: W × (1 + a × max(0, π) / 12 + k_w × g)。
 
@@ -137,6 +162,9 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
     if planned_wages(island, ctx):
         change = 0.0
     new = scale_price(wage, (1 + change) * (1 + productivity_growth(f, ctx.turn)))
+    if follows_average(island, f, ctx):
+        average = island.economy.average_wage
+        new = match_average(new, wage, average, wanted > f.workers, settings["max_raise"])
     if new > wage and is_self_supporting(f) and services.is_services(ctx.config, f):
         price = island.economy.prices.get(services.good_of(ctx.config), 0)
         cap = int(price * services.settings(ctx.config)["per_worker"])
@@ -188,7 +216,12 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
     if planned_wages(island, ctx):
         change = 0.0
     growth = productivity_growth(f, ctx.turn)  # 施設の月の生産性の分は一般の賃金と同じ
-    return max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
+    new = max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
+    if follows_average(island, f, ctx):
+        average = producer_services.elsewhere_pay(island)
+        new = match_average(new, wage, average, seats > hired, settings["max_raise"])
+        new = max(new, f.economy["wage"])
+    return new
 
 
 def furlough_share(defs: Defs, config: Any, f: Facility) -> int:
@@ -238,6 +271,7 @@ class Payroll(IslandStage):
         worker = household(GENERAL)
         paid = workers = 0  # 一般の賃金（島の平均賃金）
         skilled_paid = skilled_workers = 0  # 技術者の席の賃金
+        elsewhere_paid = elsewhere_workers = 0  # そのうち、サービス事業所のほかの施設の分
         for f in sorted(island.facilities, key=lambda f: f.id):
             if f.workers <= 0 or "wage" not in f.economy:
                 continue
@@ -287,6 +321,9 @@ class Payroll(IslandStage):
                 amount += pay
                 skilled_paid += premium
                 skilled_workers += skilled
+                if not producer_services.is_office(config, f.kind):
+                    elsewhere_paid += premium
+                    elsewhere_workers += skilled
             if not f.built:
                 books.add_sector(island, books.CONSTRUCTION, "wages", amount)
                 f.economy["capital"] = f.economy.get("capital", 0) + amount
@@ -299,6 +336,10 @@ class Payroll(IslandStage):
                 books.add(island, f.id, books.WAGES, amount)
         if skilled_workers:
             island.scratch["engineer_wage"] = skilled_paid // skilled_workers
+        if elsewhere_workers:
+            island.scratch[producer_services.ENGINEER_WAGE_ELSEWHERE] = (
+                elsewhere_paid // elsewhere_workers
+            )
         # 解雇した人に解雇手当を払う（LB-43。雇用の段の economy["dismissed"]）
         for f in sorted(island.facilities, key=lambda f: f.id):
             general = f.economy.pop("dismissed", 0)
@@ -320,6 +361,11 @@ class Payroll(IslandStage):
                 f.economy["wage"] = ctx.formula("wage_update")(island, f, ctx)
                 if "engineer_wage" in f.economy:
                     f.economy["engineer_wage"] = ctx.formula("engineer_wage_update")(island, f, ctx)
+                elif follows_average(island, f, ctx) and producer_services.going_pay(island):
+                    # 建ったばかりの事業所は、建てる前の見積もりと同じ賃金で技術者を募集する
+                    # （PS-15。ほかの施設は、初めて雇う月に一般の賃金の決まった倍で始まる）
+                    pay = producer_services.going_pay(island)
+                    f.economy["engineer_wage"] = max(pay, f.economy["wage"])
                 if wage_month(f, ctx.turn):
                     now = fac.productivity_of(f)
                     f.economy[PRODUCTIVITY_YEAR] = max(now, f.economy.get(PRODUCTIVITY_YEAR, 0))
