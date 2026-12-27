@@ -9,7 +9,7 @@
   <p>
     {% if on_map %}<a class="go" href="{% url 'island' island.id %}?x={{ x }}&amp;y={{ y }}">{% blocktranslate %}地図でマス ({{ x }}, {{ y }}) を見る{% endblocktranslate %} →</a>
     {% else %}<span class="muted">{% translate "マスを持たない施設です（地図には出ません）" %}</span>{% endif %}
-    ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %} →</a>
+   {% translate " ・ " %}<a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %} →</a>
   </p>
   <div class="table-scroll">
     <table class="info wrap-heads">
@@ -19,7 +19,7 @@
   </div>
   {% with s=facility.slowdown %}{% if s %}
   <section class="slowdown" id="slowdown">
-    <h3>{% if s.stopped %}{% translate "生産を止めた理由" %}{% else %}{% translate "生産調整中の理由" %}{% endif %}{% if s.good_name %}（{{ s.good_name }}）{% endif %} <small class="muted">{% blocktranslate with t=s.target %}操業目標 {{ t }}%{% endblocktranslate %}</small></h3>
+    <h3>{% if s.stopped %}{% translate "生産を止めた理由" %}{% else %}{% translate "生産調整中の理由" %}{% endif %}{% if s.good_name %}{% translate "（" %}{{ s.good_name }}{% translate "）" %}{% endif %} <small class="muted">{% blocktranslate with t=s.target %}操業目標 {{ t }}%{% endblocktranslate %}</small></h3>
     <ul class="slowdown-reasons">{% for r in s.reasons %}<li>{{ r.text }}</li>{% endfor %}</ul>
   </section>
   {% endif %}{% endwith %}
@@ -33,14 +33,14 @@
   <table class="info">
     {% for r in facility.books.rows %}<tr><th>{{ r.label }}</th><td class="num">{{ r.text }}</td></tr>{% endfor %}
     <tr><th>{% blocktranslate with turns=facility.books.turns %}損益（直近 {{ turns }} ターンの合計）{% endblocktranslate %}</th><td class="num">{{ facility.books.profit_total }}</td></tr>
-    {% if facility.books.deposit is not None %}<tr><th>{{ facility.books.deposit_label|default:"預金" }}</th><td class="num">{{ facility.books.deposit }}</td></tr>{% endif %}
+    {% if facility.books.deposit is not None %}<tr><th>{{ facility.books.deposit_label|default:_("預金") }}</th><td class="num">{{ facility.books.deposit }}</td></tr>{% endif %}
     {% if facility.books.debt %}<tr><th>{% translate "借入" %}</th><td class="num">{{ facility.books.debt }}</td></tr>{% endif %}
   </table>
   {% endif %}
   {% if facility.loans %}
   <h3>{% translate "借入" %}</h3>
   <table class="info">
-    {% for l in facility.loans %}<tr><th>{{ l.lender }}・{{ l.purpose }}</th><td>{{ l.balance }}（{% translate "年利" %} {{ l.rate }}{% if l.arrears %}・{% blocktranslate with n=l.arrears %}返済の遅れ {{ n }} 回{% endblocktranslate %}{% endif %}）</td></tr>{% endfor %}
+    {% for l in facility.loans %}<tr><th>{{ l.lender }}{% translate "・" %}{{ l.purpose }}</th><td>{{ l.balance }}{% translate "（" %}{% translate "年利" %} {{ l.rate }}{% if l.arrears %}{% translate "・" %}{% blocktranslate with n=l.arrears %}返済の遅れ {{ n }} 回{% endblocktranslate %}{% endif %}{% translate "）" %}</td></tr>{% endfor %}
   </table>
   {% endif %}
   {% if facility.bank %}
@@ -49,7 +49,7 @@
     {% if facility.bank.deposits is not None %}<tr><th>{% translate "預金" %}</th><td class="num">{{ facility.bank.deposits }}</td></tr>{% endif %}
     {% if facility.bank.loans is not None %}<tr><th>{% translate "融資" %}</th><td class="num">{{ facility.bank.loans }}</td></tr>{% endif %}
     {% if facility.bank.net_worth is not None %}<tr><th>{% translate "自己資本" %}</th><td class="num">{{ facility.bank.net_worth }}</td></tr>{% endif %}
-    {% if facility.bank.capital_ratio %}<tr><th>{% translate "自己資本比率" %}</th><td class="num">{{ facility.bank.capital_ratio }}（{% translate "規制" %} {{ facility.bank.regulatory_ratio }} {% translate "以上" %}）</td></tr>{% endif %}
+    {% if facility.bank.capital_ratio %}<tr><th>{% translate "自己資本比率" %}</th><td class="num numeric-with-note">{{ facility.bank.capital_ratio }}{% translate "（" %}{% translate "規制" %} {{ facility.bank.regulatory_ratio }} {% translate "以上" %}{% translate "）" %}</td></tr>{% endif %}
     <tr><th>{% translate "預金金利（年）" %}</th><td class="num">{{ facility.bank.deposit_rate }}</td></tr>
   </table>
   {% endif %}
@@ -118,14 +118,14 @@
   <form class="actions facility-action" data-order="build">
     <h3>{{ facility.expand.label }}</h3>
     <input type="hidden" name="facility" value="{{ facility.expand.facility }}">
-    <p class="hint">{% translate "資材" %} {% for g in facility.expand.materials %}{{ g.name }} {{ g.amount|qty }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} ・ {% blocktranslate with turns=facility.expand.turns %}工期 {{ turns }} ターン（資材と人手がそろった場合）{% endblocktranslate %}</p>
+    <p class="hint">{% translate "資材" %} {% for g in facility.expand.materials %}{{ g.name }} {{ g.amount|qty }}{% if g.unit %} {{ g.unit }}{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% translate " ・ " %}{% blocktranslate with turns=facility.expand.turns %}工期 {{ turns }} ターン（資材と人手がそろった場合）{% endblocktranslate %}</p>
     {% if facility.expand.problem %}<p class="warning">{% translate "現状では建設できません" %}: {{ facility.expand.problem }}</p>{% endif %}
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   {% endif %}
   {% if "set_priority" in actions %}
   <form class="actions facility-action" data-order="set_priority">
-    <h3>{% translate "優先度" %}（{% translate "今" %}: {{ facility.priority }}）</h3>
+    <h3>{% translate "優先度" %}{% translate "（" %}{% translate "今" %}: {{ facility.priority }}{% translate "）" %}</h3>
     {% if facility.priority_hint %}<p class="hint">{{ facility.priority_hint }}</p>{% endif %}
     <select name="priority" data-int>{% for p in "0123456789" %}<option value="{{ p }}"{% if p == facility.priority|stringformat:"d" %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
     <button type="submit">{% translate "命令に追加" %}</button>
@@ -133,16 +133,16 @@
   {% endif %}
   {% if "change_recipe" in actions %}
   <form class="actions facility-action" data-order="change_recipe">
-    <h3>{% translate "生産方式の切り替え" %}（{% translate "今" %}: {{ facility.recipe_name }}）</h3>
+    <h3>{% translate "生産方式の切り替え" %}{% translate "（" %}{% translate "今" %}: {{ facility.recipe_name }}{% translate "）" %}</h3>
     {% if recipe_form.electronics %}<p class="hint">{% translate "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。" %}</p>{% endif %}
-    <select name="recipe" aria-label="{% translate '生産方式' %}">{% for r in recipe_form.choices %}<option value="{{ r.recipe }}">{{ r.label }}（{% for g in r.inputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}・{% endif %}{% empty %}{% translate "なし" %}{% endfor %}）</option>{% endfor %}</select>
+    <select name="recipe" aria-label="{% translate '生産方式' %}">{% for r in recipe_form.choices %}<option value="{{ r.recipe }}">{{ r.label }}{% translate "（" %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% translate "）" %}</option>{% endfor %}</select>
     <p class="hint">{{ recipe_form.hint }}</p>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   {% endif %}
   {% if "set_accounting" in actions %}
   <form class="actions facility-action" data-order="set_accounting">
-    <h3>{% translate "会計方式の変更" %}（{% translate "今" %}: {{ facility.accounting_name }}）</h3>
+    <h3>{% translate "会計方式の変更" %}{% translate "（" %}{% translate "今" %}: {{ facility.accounting_name }}{% translate "）" %}</h3>
     <p class="hint">{% if facility.accounting_target == "treasury" %}{% translate "施設の預金は国庫に戻り、売上も費用も国庫で出し入れします。" %}{% else %}{% translate "政府が運転資金を出資し、施設が自分の預金で売上と費用を出し入れします。利益から法人税と国庫への納付を払います。" %}{% endif %}</p>
     <input type="hidden" name="accounting" value="{{ facility.accounting_target }}">
     <button type="submit">{% blocktranslate with name=facility.accounting_target_name %}{{ name }}に変更（命令に追加）{% endblocktranslate %}</button>
@@ -150,9 +150,9 @@
   {% endif %}
   {% for kind in actions %}{% if kind == "nationalize" or kind == "privatize" %}
   <form class="actions facility-action" data-order="{{ kind }}">
-    <h3>{{ facility.ownership_target_name }}（{% translate "今" %}: {{ facility.owner_name }}）</h3>
+    <h3>{{ facility.ownership_target_name }}{% translate "（" %}{% translate "今" %}: {{ facility.owner_name }}{% translate "）" %}</h3>
     <p class="hint">{% if kind == "nationalize" %}{% translate "純資産（資産 − 借入）の額で政府が買い取り、借入も引き継ぎます。差し押さえ中の施設は、銀行から売り値で買います。国庫が足りなければ実行できません。" %}{% else %}{% translate "純資産の額で資本家階級に売ります。国庫直轄の施設は、先に運転資金を出資して独立採算にします。" %}{% endif %}</p>
-    <button type="submit">{{ facility.ownership_target_name }}（{% translate "命令に追加" %}）</button>
+    <button type="submit">{{ facility.ownership_target_name }}{% translate "（" %}{% translate "命令に追加" %}{% translate "）" %}</button>
   </form>
   {% endif %}{% endfor %}
   {% if "set_subsidy" in actions %}
@@ -170,7 +170,7 @@
   {% endif %}
   {% if "emergency_loan" in actions %}
   <form class="actions facility-action" data-order="emergency_loan">
-    <h3>{% translate "緊急の貸し出し" %}{% if facility.bank.emergency %}（{% translate "今の上限" %}: {{ facility.bank.emergency }}）{% endif %}</h3>
+    <h3>{% translate "緊急の貸し出し" %}{% if facility.bank.emergency %}{% translate "（" %}{% translate "今の上限" %}: {{ facility.bank.emergency }}{% translate "）" %}{% endif %}</h3>
     <p class="hint">{% translate "準備預金が足りないとき、中央銀行が担保の足りない分も毎ターンこの額まで貸します。0 で取り消します。" %}</p>
     <label>{% translate "上限額" %} <input name="amount" type="number" min="0" step="1" required data-int></label>
     <button type="submit">{% translate "命令に追加" %}</button>

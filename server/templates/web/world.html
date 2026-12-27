@@ -17,7 +17,7 @@
       {% if island %}
         <a class="cell island{% if island.id == own_id %} mine{% endif %}" href="{% url 'island' island.id %}"
            data-x="{{ forloop.counter0 }}" data-y="{{ forloop.parentloop.counter0 }}"
-           title="{{ island.name }}{% if island.owner %}（{{ island.owner.username }}）{% endif %}">
+           title="{{ island.name }}{% if island.owner %}{% translate '（' %}{{ island.owner.username }}{% translate '）' %}{% endif %}">
           <canvas class="island-pixels" data-island="{{ island.id }}" width="32" height="32" aria-hidden="true"></canvas>
           <span class="cell-name"><img class="cell-flag" src="{% url 'island_flag' island.id %}" alt="" width="24" height="16" loading="lazy">{{ island.name|truncatechars:8 }}</span>
         </a>

@@ -70,7 +70,7 @@ steel_mill: 製鉄所
 | `regimes.yaml` | `axis`（政治の仕組み・国家元首の形・経済体制のどれか）、`capital_building`（首都に建つ建物）、経済体制では `owner`・`state_owned`・`state_accounting`・`start`・`bank_owner`（建国のときに置く銀行の持ち主）・`capital_controls`（資本取引の既定。フェーズ3-3） | `schemas/regimes.schema.json` |
 | `start_island.yaml` | 首都の施設と周りの町、村の数と人口、最初の施設（`if_resource` で資源があるときだけ）、送電線、倉庫の中身 | `schemas/start_island.schema.json` |
 | `finance.yaml` | `type: journal` は仕訳の種類（お金の動きの名前。帳簿の確かめは、ここにない種類の仕訳を誤りにする）、`type: bond_term` は国債の期間（`turns` と期間の上乗せの利回り `premium`） | `schemas/finance.schema.json` |
-| `naming.yaml` | 言語ごとの、地名の様式（`places`。様式ごとに表示名 `label`・前半 `first`・後半 `second`・つなぎ `joiner`）、民営の企業の名前の材料（`companies`。姓・会社の形）、土地に根ざす施設（`land_bound`）、数字、施設の種類ごとの短い名前と長い名前、名前の形 | `schemas/naming.schema.json` |
+| `naming.yaml` | 言語ごとの、地名の様式（`places`。様式ごとに表示名 `label`（ほかの言語の表示名は `locale/<言語>/place_styles.yaml`）・前半 `first`・後半 `second`・つなぎ `joiner`）、民営の企業の名前の材料（`companies`。姓・会社の形）、土地に根ざす施設（`land_bound`）、数字、施設の種類ごとの短い名前と長い名前、名前の形 | `schemas/naming.schema.json` |
 
 施設の項目:
 

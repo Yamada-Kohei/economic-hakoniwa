@@ -6,7 +6,7 @@
     <form class="actions military-form" data-order="set_defense">
       <h3>{% translate "国防費を決める" %}</h3>
       <p class="hint">{% translate "変更する項目だけ入力してください。兵の賃金と食べ物に回さなかった分は、装備の買い入れと編成に回ります。" %}</p>
-      <label>{% translate "年の額" %}（{{ currency }}）<input name="annual" type="number" min="0" step="1"></label>
+      <label>{% translate "年の額" %}{% translate "（" %}{{ currency }}{% translate "）" %}<input name="annual" type="number" min="0" step="1"></label>
       <label>{% translate "兵の賃金と食べ物に回す割合（%）" %}<input name="personnel_share" type="number" min="0" max="100" step="1"></label>
       <label>{% translate "志願の賃金（島の平均賃金に対する %）" %}<input name="volunteer_wage" type="number" min="0" max="500" step="any"></label>
       <button type="submit">{% translate "命令に追加" %}</button><p class="order-notice" role="status"></p>

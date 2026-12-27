@@ -12,11 +12,23 @@ import hmac
 from datetime import date
 
 from django.conf import settings
+from django.utils import translation
+from django.utils.translation import gettext, gettext_noop
 
 NAME_MAX = 20
 BLOCKED_NAME_CHARS = "★◆​‌‍﻿"  # 管理者の印・トリップの印に似せられないようにする
-STAFF_NAME = "運営"  # 管理者の名前（名前欄では使えない）
-NO_NAME = "名無し"  # 名前欄が空のときの表示
+# 見せるときに今の言語で引く名前: 管理者の名前（名前欄では使えない）と、名前欄が空のときの表示
+STAFF_NAME = gettext_noop("運営")
+NO_NAME = gettext_noop("名無し")
+
+
+def staff_names() -> list[str]:
+    """管理者の名前の、選べるすべての言語での書き方（どの言語の画面でも、名乗れないように）。"""
+    names = [STAFF_NAME]
+    for code, _ in settings.LANGUAGES:
+        with translation.override(code):
+            names.append(gettext(STAFF_NAME))
+    return list(dict.fromkeys(names))
 
 
 def _digest(*parts: str) -> bytes:

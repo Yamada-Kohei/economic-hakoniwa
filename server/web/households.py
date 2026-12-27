@@ -45,7 +45,9 @@ def _limits(good: str, stats: dict[str, float], currency: str) -> str:
         return ""
     low_text = display.price_text(good, low, currency)
     high_text = display.price_text(good, high, currency)
-    return low_text if low_text == high_text else f"{low_text}〜{high_text}"
+    if low_text == high_text:
+        return low_text
+    return gettext("{low}〜{high}").format(low=low_text, high=high_text)
 
 
 def _quantities(good: str, record: MarketRecord | None) -> dict[str, Any]:

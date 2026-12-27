@@ -35,6 +35,7 @@ from django.db.models import DateTimeField, F, Q, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from server.accounts import throttle
 from server.accounts.clientip import UNKNOWN_BUCKET, client_ip
@@ -58,7 +59,11 @@ def _normalize(username: str) -> str:
 
 
 def wait_text(seconds: int) -> str:
-    return f"{seconds} 秒" if seconds < 60 else f"約 {math.ceil(seconds / 60)} 分"
+    return (
+        gettext("{seconds} 秒").format(seconds=seconds)
+        if seconds < 60
+        else gettext("約 {minutes} 分").format(minutes=math.ceil(seconds / 60))
+    )
 
 
 def _pair(ip_key: str, user_key: str):

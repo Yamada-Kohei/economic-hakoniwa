@@ -60,6 +60,39 @@ def test_automated_recipes_carry_the_mark_for_dotted_lines(monkeypatch):
         assert not on[(kind, "aluminium")] and not on[(kind, "default")], kind
 
 
+def _part(text: str, good: str) -> list[str]:
+    """文字にした物のうち、品目 good の分の行。"""
+    start = text.index(chain_map.find_heading(good))
+    return text[start:].split("\n\n")[0].split("\n")
+
+
+def test_chain_text_lists_makers_users_and_sinks_of_every_good():
+    """図と表はブラウザの側で描くので、AI の道具 guide（which=chain）には同じ中身を文字で渡す
+    （W-385）。作る施設・使う施設・最後に使う所が、図の元と 1 つも違わない。"""
+    data, text = chain_map.chain_data(), chain_map.chain_text()
+    for good, v in data["goods"].items():
+        lines = _part(text, good)
+        assert lines[0] == f"■ {v['n']}（{good}）"  # 名前が前に重なる品目（copper_ore）に当たらない
+        assert chain_map.find_heading(v["n"]) == lines[0]
+        makers = [f["n"] for f in data["facs"] for r in f["r"] if good in dict(r["out"])]
+        made = [line for line in lines if line.startswith("作る: ")]
+        assert len(made) == len(makers)
+        for name, line in zip(makers, made, strict=True):
+            assert line.startswith(f"作る: {name}")
+        users = [f["n"] for f in data["facs"] if any(good in dict(r["in"]) for r in f["r"])]
+        used = next((line for line in lines if line.startswith("使う: ")), "")
+        assert all(name in used.removeprefix("使う: ").split("・") for name in users)
+        sinks = [s["n"] for s in data["sinks"] if good in s["g"]]
+        assert ("最後に使う所: " + "・".join(sinks) in lines) == bool(sinks)
+    mill = next(f for f in data["facs"] if f["id"] == "steel_mill")
+    default = next(r for r in mill["r"] if r["id"] == "default")
+    [line] = [x for x in _part(text, "steel") if x.startswith(f"作る: 製鉄所（{default['rn']}）")]
+    assert f"鋼鉄 {dict(default['out'])['steel']:,.0f} トン" in line
+    assert "材料: " in line and "鉄鉱石" in line
+    assert "製鉄所（原料に混ぜる）" in "".join(_part(text, "iron_scrap"))
+    assert chain_map.find_heading("電力の線") == "電力の線"  # 品目でない言葉はそのまま探す
+
+
 def test_chain_guide_page_carries_the_data_and_is_linked(client, world):
     page = client.get("/help/chain/").content.decode()
     assert "手引き：産業のつながり" in page
