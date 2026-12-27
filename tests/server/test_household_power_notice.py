@@ -12,6 +12,7 @@ import json
 import pytest
 
 from server.accounts import keys
+from server.game import get_game
 from server.web import overview
 from tests.server.test_ai_players import _keyed, _players, _set_turn, _tool
 from tests.server.test_reports import _stats
@@ -70,3 +71,11 @@ def test_summary_page_and_mcp_show_the_same_power_notice(client, world):
     # 今月すべきことでは、同じ種類の「次にすること」の行が注意に代わる（todo.rows）
     assert steps[0]["text"] in page
     assert [r["kind"] for r in data["todo"] if r["kind"].startswith("power")] == ["power_bill"]
+
+
+def test_help_says_homes_use_less_power_when_the_price_rises(client, world, monkeypatch):
+    """手引き「電力」の、電気料金が上がると家庭は使う電気を減らす（LB-47）は、入（既定）の世界だけ出す。"""
+    text = "電気料金が上がると、家庭は使う電気を減らします"
+    assert text in client.get("/help/").content.decode()
+    monkeypatch.setitem(get_game().config.raw["power"], "household_curve", False)
+    assert text not in client.get("/help/").content.decode()
