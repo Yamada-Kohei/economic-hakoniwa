@@ -2780,7 +2780,8 @@ class Market(IslandStage):
                 if not prices:  # 直近の値段の平均で比べる（一時の安値で直すのをやめない）
                     prices = average_prices(island, config.get("firms.price_turns"))
                 wage = f.economy.get("wage", 0)
-                profit = variable_profit(defs, config, f, prices, wage, rates.get(f.id, 0))
+                seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
                 if not equipment.worthwhile(defs, config, f, profit, prices):
                     continue
             found.append((f, profit, prices))
@@ -2911,7 +2912,8 @@ class Market(IslandStage):
             earned = 1.0
             if f.owner == OWNER_PRIVATE:
                 wage = f.economy.get("wage", 0)
-                profit = variable_profit(defs, config, f, prices, wage, rates.get(f.id, 0))
+                seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
                 earned = equipment.earned_share(defs, config, f, profit, prices)
             steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
             table[f.id] = {
@@ -3421,7 +3423,9 @@ class Market(IslandStage):
                 f.economy["input_plan"] = self._input_plan(ctx, f)
             if not needs:
                 continue
-            bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
+            # 前注文のある造船所は、頼まれた値段で採算を見る（FX-117）
+            seen = ship_orders.prices_for(defs, config, f, prices)
+            bids = {g: self._bid(ctx, f, g, seen, rate, g in official, subsidy) for g, _ in needs}
             plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
             charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
             if charge is not None and self._over_budget(island, payer, plan, rate, cap):

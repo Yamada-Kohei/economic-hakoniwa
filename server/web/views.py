@@ -17,6 +17,7 @@ from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import producer_services
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from hakoniwa_core.units import from_milli
 from server.accounts import keys
@@ -1438,6 +1439,9 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        # 造船所が頼まれた値段で採算を見るか（FX-117）と、見積もりに足すもうけの割合（%）
+        "order_price": ship_orders.priced(config),
+        "order_markup": f"{config.get('trade.order_price.markup') * 100:g}",
         "contract_bloc_currency": config.get("trade.contract_bloc_currency"),  # FX-112
         "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の

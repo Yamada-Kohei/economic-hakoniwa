@@ -30,6 +30,12 @@ trade.order_deposit、造船所が作り上げた割合に合わせて trade.ord
 同じ）、届く見込みと次のターンに払う額の見込みは、造船所の手元の船（作り上げて注文に回していない分）
 を先に数える（_due_turn・_next_due）。
 
+注文の値段と造船所の採算（FX-117。W-389。trade.order_price、既定は切）: 造船所のある島の海運業は市
+場で船を買わないので、島の船の値段は、頼まれた値段と離れて安いまま動かない。切なら、造船所はその値
+段で材料を買うかを決めるので、頼まれた船を造らずに期日を過ぎることがある。入なら、作り終えていない
+注文のある造船所は、動かし続けるかを頼まれた値段で決め（prices_for）、注文の値段は、造る費用にもう
+け（trade.order_price.markup）を足した見積もりより安くしない（quote）。
+
 取り消し:
 - 届く見込みのターン（注文のときの造船所の全力で、前の注文を作り終えてから作る見込み）を
   trade.order_late_turns 過ぎても作り上がらない注文は取り消し、前払いを造船所の預金から返す。返し
@@ -208,6 +214,44 @@ def takers(
     return [y for y in open_ if costs[y.id] <= top], costs
 
 
+# --- 注文の値段と造船所の採算（FX-117） -----------------------------------------------------
+
+
+def priced(config: GameConfig) -> bool:
+    """造船所が、受けた注文の値段で採算を見るか（FX-117。trade.order_price）。"""
+    return bool(config.get("trade.order_price.enabled"))
+
+
+def quote(island: IslandState, defs: Defs, config: GameConfig, cost: int) -> int:
+    """造船所が船 1 隻に付ける見積もり。造る費用 cost（費用を見ない島では 0）に、FX-117 が入なら
+    trade.order_price.markup の割合のもうけを足す。海運業の払う一番高い値段（FX-110）は超えない。"""
+    if cost <= 0 or not priced(config):
+        return cost
+    top = ships.most_to_pay(island, defs, config)
+    asked = round_money(cost * (1 + config.get("trade.order_price.markup")))
+    return asked if top is None else max(cost, min(asked, top))
+
+
+def prices_for(
+    defs: Defs, config: GameConfig, f: Facility, prices: dict[str, int]
+) -> dict[str, int]:
+    """施設 f の採算を見る値段の表（FX-117）。作り終えていない注文のある造船所には、輸送船の値段を、
+    島の値段と、いま作っている一番古い注文の値段の高いほうにした表を返す。ほかの施設には prices を
+    そのまま返す。
+
+    海運業は、造船所のある島では市場で船を買わない（FX-60）。市場には売れ残りだけが並んで値段が下
+    がり続けるか、売り買いがなく古い値段のまま動かないので、島の値段で見ると、頼まれた船を造れば採
+    算が合うのに材料を買わない。今ある造船所を動かし続けるかを決める所だけに使う。新しく建てるか、
+    大きくするか、買い取るかは、注文が済んだ後の売れ行きで決まるので、島の値段で見る。"""
+    left = next((o for o in orders_of(f) if o["built"] < o["qty"]), None)
+    if left is None or not priced(config) or not builds_ships(defs, config, f):
+        return prices
+    good = config.get("trade.ship_good")
+    if left["price"] <= prices.get(good, 0):
+        return prices
+    return {**prices, good: left["price"]}
+
+
 # --- 注文する隻数 ------------------------------------------------------------------
 
 
@@ -326,7 +370,7 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
     if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110）
         return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
-    price = max(price, costs.get(yard.id, 0))
+    price = max(price, quote(island, defs, config, costs.get(yard.id, 0)))
     payer = payer_of(defs, config, f)
     payee = entity_of(config, yard)
     deposit = config.get("trade.order_deposit")
@@ -422,7 +466,8 @@ def ready_to_add(island: IslandState, defs: Defs, config: GameConfig, turn: int)
     payer = payer_of(defs, config, f)
     if any(entity_of(config, y) == payer.entity for y in open_):
         return True  # 同じ財布の中の注文（国庫直轄どうし）にお金はいらない
-    price = max(ships.ship_value(island, defs, config), min(costs.get(y.id, 0) for y in open_))
+    cost = min(costs.get(y.id, 0) for y in open_)
+    price = max(ships.ship_value(island, defs, config), quote(island, defs, config, cost))
     if owner_funded(config, f):
         keep = _keep(island, defs, config, f, payer, turn)
         return _room(island, defs, config, f, payer, keep) >= money_of(price, MILLI)

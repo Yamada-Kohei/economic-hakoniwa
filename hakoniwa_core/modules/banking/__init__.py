@@ -566,7 +566,8 @@ class Banking(IslandStage):
             return
         freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
         wage = f.economy.get("wage", 0)
-        profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
+        prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+        profit = variable_profit(ctx.defs, config, f, prices, wage, freight)
         if dismissal.actual_profit(f, profit) <= 0:
             return
         need = amount - funds.available(island, Payer(owner))
@@ -694,7 +695,8 @@ class Banking(IslandStage):
             # 今の値段の変動費の利益を、できたばかりなら操業目標の分、据え置きの間は全力の分だけ見る
             freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
             wage = f.economy.get("wage", 0)
-            profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
+            prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+            profit = variable_profit(ctx.defs, config, f, prices, wage, freight)
             earnings = profit if young else fac.scale(profit, f.economy.get("target", fac.FULL))
         service = banks.debt_service(island, entity, ctx.turn) + ledger.interest(amount, rate)
         if service > 0 and earnings < settings["coverage"] * service:
@@ -744,7 +746,8 @@ class Banking(IslandStage):
         """今の値段で変動費の利益が出ているか（借りられない民営施設に持ち主が出資するか）。"""
         freight = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
         wage = f.economy.get("wage", 0)
-        return variable_profit(ctx.defs, ctx.config, f, island.economy.prices, wage, freight) > 0
+        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
+        return variable_profit(ctx.defs, ctx.config, f, prices, wage, freight) > 0
 
     # --- 5. 預金の乗り換えと取り付け ----------------------------------------------------
 

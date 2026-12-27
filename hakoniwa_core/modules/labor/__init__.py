@@ -65,6 +65,7 @@ from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.population import jobless_persons, tile_jobless
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import Facility, IslandState, LogEntry
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
     BASIS,
@@ -148,7 +149,7 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
     elif new > wage and is_self_supporting(f) and not is_transport(ctx.config, f):
         workers = fac.workers_of(ctx.defs, f)
         rate = freight.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
-        prices = island.economy.prices
+        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
         workers -= fac.engineers_of(ctx.defs, f)  # 技術者の賃金は利益の側で引く
         if workers > 0 and fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]:
             cap = variable_profit(ctx.defs, ctx.config, f, prices, 0, rate) // workers

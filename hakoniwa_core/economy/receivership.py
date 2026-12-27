@@ -264,10 +264,12 @@ def viable(island: IslandState, ctx: Any, f: Facility) -> bool:
     from hakoniwa_core.economy import dismissal
     from hakoniwa_core.economy import freight as freight_rates
     from hakoniwa_core.economy.prices import variable_profit
+    from hakoniwa_core.trade import orders as ship_orders
 
     rate = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
     wage = f.economy.get("wage", 0)
-    profit = variable_profit(ctx.defs, ctx.config, f, island.economy.prices, wage, rate)
+    prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
+    profit = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
     return dismissal.actual_profit(f, profit) > 0  # 抱えた人の賃金も入れて見る（LB-43）
 
 

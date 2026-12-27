@@ -1956,6 +1956,10 @@
         <li>{% translate "島に造船所があれば、海運業は船を市場で1隻ずつ買う代わりに、足りない隻数の見込み（船が足りなかったターンの割合と載せられなかった荷の重さから。寿命の近い船の買い替えも足します）を島の造船所に前もって注文します。" %}</li>
         <li>{% blocktranslate with deposit=trade.order_deposit progress=trade.order_progress %}代金は注文のときに手付けとして {{ deposit }}%、造船所が作っている間に {{ progress }}%、引き渡しで残りを払います。{% endblocktranslate %}</li>
         <li>{% translate "造船所は注文の船を市場に出さずに取り置き、先に作ります。" %}</li>
+        {% if trade.order_price %}
+        <li>{% blocktranslate with markup=trade.order_markup %}1隻の値段は、島の輸送船の値段と、造船所の見積もり（造る費用に {{ markup }}% を足した額）の高いほうです。ただし、外国の船を借りるより高くつく値段にはしません。{% endblocktranslate %}</li>
+        <li>{% translate "作り終えていない注文のある造船所は、材料と電気をいくらまで出して買うか、賃金をどこまで上げるか、お金を借りられるか、閉めるかを、島の輸送船の値段でなく、頼まれた値段で決めます（島の値段のほうが高ければ島の値段）。売れ残りで島の輸送船の値段が下がっても、頼まれた値段で採算が合えば作り続けます。" %}</li>
+        {% endif %}
         <li>{% blocktranslate with late=trade.order_late_turns %}届く見込みを {{ late }} ターン過ぎても届かない注文は取り消し、前払いは造船所が返します（海運業は市場で買う形に戻ります）。{% endblocktranslate %}</li>
         <li>{% translate "注文した海運業が倒産すると、前払いは返りません。" %}</li>
         <li>{% translate "注文している隻数は、貿易の画面の「船団と港」に出ます。島に造船所がなければ、今までどおり市場で買います。" %}</li>

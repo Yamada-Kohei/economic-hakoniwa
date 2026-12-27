@@ -1117,7 +1117,7 @@ class EntryExit(IslandStage):
             else 0
         )
         wage = f.economy.get("wage", 0)
-        prices = island.economy.prices
+        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
         outlook = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
         outlook = dismissal.actual_profit(f, outlook)  # 抱えた人の賃金も入れて見る（LB-43）
         sales = sum(money_of(prices.get(g, 0), q) for g, q in outputs.items())

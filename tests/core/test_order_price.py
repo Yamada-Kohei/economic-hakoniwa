@@ -1,0 +1,272 @@
+"""前注文の値段と造船所の採算（FX-117、W-389。trade.order_price、既定は切）: 作り終えていない注文
+のある造船所は、輸送船を、島の値段と頼まれた値段の高いほうで見て、材料を買うかや賃金・借入・直しを
+決める。注文の値段は、造る費用に 1 割を足した見積もりより安くしない（海運業の払う上限 FX-110 が天
+井）。
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import (
+    OWNERS,
+    SEIZED,
+    arrears,
+    banks,
+    equipment,
+    facility_entity,
+    household,
+    payer_of,
+    producer_services,
+    receivership,
+)
+from hakoniwa_core.economy import companies as co
+from hakoniwa_core.economy import freight as freight_rates
+from hakoniwa_core.economy.prices import initial_prices, variable_profit
+from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.banking import Banking
+from hakoniwa_core.modules.companies import FirmsFunds
+from hakoniwa_core.modules.firms import EntryExit, average_prices
+from hakoniwa_core.modules.market import BIDS, Book, Market
+from hakoniwa_core.modules.production import Production, _Buyer, _Run
+from hakoniwa_core.state import OWNER_PRIVATE
+from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.trade import orders, ships
+from hakoniwa_core.units import round_money
+from tests.core.test_balance_round7b import join
+from tests.core.test_finance import context
+from tests.core.test_ship_orders import _set_money, _setup
+from tests.core.test_trade import run
+
+
+@pytest.fixture(scope="module")
+def game():
+    return load_game()
+
+
+@pytest.fixture(scope="module")
+def base(game):
+    """貿易の始まった2島（2ターン回した）。試験ごとに写す。"""
+    world = generate_world(7, 2, game.config, game.defs)
+    run(game, world, 2)
+    return world
+
+
+def _switch(monkeypatch, game, on):
+    monkeypatch.setitem(game.config.raw["trade"]["order_price"], "enabled", on)
+
+
+def _ordered(game, base):
+    """島1の造船所に船を頼み、その後に島の船の値段だけが、頼まれた値段の 10 分の 1 に下がった形に
+    する（売れ残りだけが並ぶ市場。W-389）。頼まれた値段は、造る費用の 1.3 倍。"""
+    world, island, f, yard = _setup(game, base)
+    good = game.config.get("trade.ship_good")
+    yard.economy["wage"] = island.economy.average_wage
+    yard.economy["target"] = fac.FULL
+    assert orders.place(island, game.defs, game.config, f, world.turn + 1) > 0
+    (order,) = yard.economy[orders.ORDERS]
+    order["price"] = round_money(
+        1.3 * orders._cost(island, game.defs, game.config, yard, world.turn + 1)
+    )
+    island.economy.prices[good] = max(1, order["price"] // 10)
+    return world, island, f, yard, order
+
+
+def _profit(game, island, yard, prices):
+    rate = freight_rates.facility_rates(island, game.defs, game.config).get(yard.id, 0)
+    return variable_profit(game.defs, game.config, yard, prices, yard.economy["wage"], rate)
+
+
+# --- 採算を見る値段の表 ----------------------------------------------------------------
+
+
+def test_off_by_default_keeps_the_island_prices(game, base):
+    """既定は切。切なら、注文があっても島の値段の表をそのまま使う（計算は変わらない）。"""
+    assert game.config.get("trade.order_price.enabled") is False
+    _, island, _, yard, _ = _ordered(game, base)
+    prices = island.economy.prices
+    assert orders.prices_for(game.defs, game.config, yard, prices) is prices
+
+
+def test_yard_sees_the_price_of_its_oldest_unfinished_order(game, base, monkeypatch):
+    """入なら、作り終えていない一番古い注文の値段と島の値段の、高いほうで見る。ほかの財とほかの施設は
+    そのまま。"""
+    _switch(monkeypatch, game, True)
+    _, island, f, yard, order = _ordered(game, base)
+    good = game.config.get("trade.ship_good")
+    prices = island.economy.prices
+
+    def seen(facility=yard):
+        return orders.prices_for(game.defs, game.config, facility, prices)
+
+    assert seen() == {**prices, good: order["price"]}
+    assert prices[good] == order["price"] // 10  # 元の表は変えない
+    for other in island.facilities:
+        if other.id != yard.id:
+            assert seen(other) is prices
+    # 作り終えた注文は見ない（残りの代金を待つだけ）。次に作る注文があれば、その値段で見る
+    order["built"] = order["qty"]
+    assert seen() is prices
+    yard.economy[orders.ORDERS].append({**order, "built": 0, "price": order["price"] * 2})
+    assert seen()[good] == order["price"] * 2
+    # 島の値段のほうが高ければ、島の値段で見る（注文が済めば市場でも売れる）
+    prices[good] = order["price"] * 3
+    assert seen() is prices
+    # 軍艦などに作り方を替えた造船所は、輸送船を作らないので見ない
+    prices[good] = 1
+    yard.recipe = "frigate"
+    assert seen() is prices
+
+
+# --- 注文の値段 ----------------------------------------------------------------------
+
+
+def test_quote_adds_a_tenth_up_to_what_shipping_pays(game, base, monkeypatch):
+    """入なら、見積もりは造る費用に 1 割を足した値段。海運業の払う上限（FX-110）は超えない。切なら
+    費用のまま。"""
+    _, island, _, yard = _setup(game, base)
+    config = game.config
+    top = ships.most_to_pay(island, game.defs, config)
+    cost = round_money(top / 2)
+    assert orders.quote(island, game.defs, config, cost) == cost  # 切
+    _switch(monkeypatch, game, True)
+    assert orders.quote(island, game.defs, config, cost) == round_money(cost * 1.1)
+    near = round_money(top * 0.95)
+    assert orders.quote(island, game.defs, config, near) == top
+    assert orders.quote(island, game.defs, config, top) == top
+    assert orders.quote(island, game.defs, config, 0) == 0
+
+
+def test_order_is_placed_at_the_quote_unless_the_island_price_is_higher(game, base, monkeypatch):
+    """注文の 1 隻の値段は、島の船の値段と見積もりの高いほう。"""
+    good = game.config.get("trade.ship_good")
+    placed = {}
+    for on in (False, True):
+        _switch(monkeypatch, game, on)
+        for island_price in ("low", "high"):
+            world, island, f, yard = _setup(game, base)
+            turn = world.turn + 1
+            cost = orders._cost(island, game.defs, game.config, yard, turn)
+            island.economy.prices[good] = cost // 10 if island_price == "low" else cost * 6 // 5
+            assert orders.place(island, game.defs, game.config, f, turn) > 0
+            placed[on, island_price] = yard.economy[orders.ORDERS][0]["price"]
+    assert placed[False, "low"] == cost
+    assert placed[True, "low"] == round_money(cost * 1.1)
+    assert placed[False, "high"] == placed[True, "high"] == cost * 6 // 5
+
+
+# --- 採算を見る所 ----------------------------------------------------------------------
+
+
+@pytest.fixture(params=[False, True], ids=["off", "on"])
+def seen(request, game, base, monkeypatch):
+    """（入か, 世界, 島, 造船所, 注文）。島の値段では赤字、頼まれた値段では黒字になる造船所。"""
+    _switch(monkeypatch, game, request.param)
+    world, island, _, yard, order = _ordered(game, base)
+    good = game.config.get("trade.ship_good")
+    prices = island.economy.prices
+    assert _profit(game, island, yard, prices) < 0
+    assert _profit(game, island, yard, {**prices, good: order["price"]}) > 0
+    return request.param, world, island, yard, order
+
+
+def test_yard_buys_materials_for_the_ordered_ship(game, seen):
+    """材料の買いの指値は、入なら今の値段の値幅の上まで出す。切なら、島の船の値段では引き合わないので
+    買わない（割高で止まる）。"""
+    on, world, island, yard, _ = seen
+    ctx = context(game, world)
+    books: dict[str, Book] = {}
+    Market()._facility_orders(island, ctx, books, {})
+    limits = yard.economy[BIDS]["limits"]
+    for good in ("steel", "machinery"):
+        assert (limits.get(good, 0) > island.economy.prices[good]) is on
+    bought = [o for o, party in books.get("steel", Book()).buys if party.facility is yard]
+    assert bool(bought) is on
+    assert (yard.economy.get("short", {}).get("steel") == "price") is not on
+
+
+def test_yard_pays_for_power_while_it_builds_the_ordered_ship(game, seen):
+    """電気の買いの指値も同じ。"""
+    on, world, island, yard, _ = seen
+    power = game.config.get("power.good")
+    payer = payer_of(game.defs, game.config, yard)
+    buyer = _Buyer(facility_entity(yard.id), payer, 1, _Run(yard, {}, fac.FULL, ""))
+    price = island.economy.prices[power]
+    limit = Production._power_limit(island, context(game, world), buyer, price, power)
+    assert (limit >= price) is on
+
+
+def test_yard_raises_wages_only_as_far_as_the_order_pays(game, seen):
+    """人が足りなければ賃金を上げるが、上げるのは採算の合う賃金まで。島の船の値段で見ると上げられない。"""
+    on, world, island, yard, _ = seen
+    wage = yard.economy["wage"]
+    yard.economy["wanted"], yard.workers = 1000, 100
+    raised = game.engine.formulas["wage_update"](island, yard, context(game, world))
+    assert (raised > wage) is on
+
+
+def test_banks_owners_and_receivers_keep_a_yard_with_a_paying_order(game, seen):
+    """銀行の審査（できたばかりの施設は値段から見込む）・持ち主の出資・管財人の運転資金も同じ。"""
+    on, world, island, yard, _ = seen
+    ctx = context(game, world)
+    _set_money(island, facility_entity(yard.id), 10**9)
+    yard.economy["entered"] = world.turn
+    bank = banks.bank_list(island)[0]
+    assert Banking._creditworthy(island, ctx, yard, 10**6, [(500, bank)]) is on
+    assert Banking._viable(island, ctx, yard) is on
+    yard.economy[SEIZED] = {}
+    assert receivership.viable(island, ctx, yard) is on
+
+
+def test_yard_with_a_paying_order_does_not_leave_for_losses(game, seen):
+    """撤退の見込み: 島の船の値段で見た赤字が続くと閉めるが、頼まれた値段で採算が合えば続ける。"""
+    on, world, island, yard, _ = seen
+    yard.operating_rate = fac.FULL
+    yard.economy["loss_streak"] = game.config.get("firms.exit_loss_turns")
+    assert EntryExit._exit_signal(island, context(game, world), yard, 0) is not on
+    assert (yard.economy["loss_streak"] == 0) is on
+
+
+def test_worn_yard_is_repaired_when_the_order_pays(game, seen):
+    """設備の直しと保守も、頼まれた値段で採算を見る。"""
+    on, world, island, yard, _ = seen
+    have = equipment.holdings(game.defs, yard)
+    equipment._store(game.defs, yard, {g: q // 2 for g, q in have.items()})
+    assert equipment.needs_repair(game.defs, game.config, yard)
+    ctx = context(game, world)
+    assert (yard.id in {f.id for f, _, _ in Market._repairs(island, ctx)}) is on
+    # 保守に払える値段は、設備の値打ちを、稼ぎで賄える割合まで割り引いて決める（採算が合えば
+    # 割り引かない）
+    prices = average_prices(island, game.config.get("firms.price_turns"))
+    start = initial_prices(game.defs, game.config)
+    whole = producer_services.upkeep_steps(game.defs, game.config, yard, start, prices)
+    asked = [r[2:] for r in Market._upkeep_requests(island, ctx, 1) if r[1] is yard]
+    assert (asked == whole) is on
+
+
+def test_firms_support_a_yard_with_a_paying_order(game, seen, monkeypatch):
+    """企業の中では、兄弟の施設の手元の余りを回す先になり、立て直しで閉める施設に選ばれない。"""
+    on, world, island, yard, _ = seen
+    ctx = context(game, world)
+    mill = next(
+        f
+        for f in island.facilities
+        if f.built
+        and f.owner == OWNER_PRIVATE
+        and co.eligible(game.defs, game.config, f)
+        and f.id != yard.id
+    )
+    join(island, mill, yard)
+    number = co.firm_of(yard)
+    name = facility_entity(yard.id)
+    _set_money(island, name, 0)
+    arrears.add_wages(island, name, household(OWNERS), 1000)
+    asked = []
+    monkeypatch.setattr(
+        co, "draw", lambda island, f, amount, ctx=None: asked.append((f.id, ctx is not None)) or 0
+    )
+    FirmsFunds()._run_firm(island, ctx, number, co.record(island, number), {})
+    assert [siblings for f, siblings in asked if f == yard.id][-1] is on
+    FirmsFunds._close_worst(island, ctx, number, [yard])
+    assert ("closing" in yard.economy) is not on
