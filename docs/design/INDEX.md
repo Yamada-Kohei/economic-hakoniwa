@@ -579,7 +579,7 @@
 | FX-67 | 扱える重さと外貨の割り振り（2026-11-12、案 7）: 扱える重さと決済通貨が足りないとき… | 決定（2026-11-12 | tests/core/test_trade_finance.py、tests/core/test_trader_ask.py |
 | FX-68 | 無期限の契約（2026-11-12、W-266）: 二国間契約の期間の代わりに「無期限」を選べる… | 決定 | tests/core/test_trade.py、tests/server/test_trade.py |
 | FX-69 | 受け取り方の切り替え（2026-11-12、掲示板 #25 の 52 番）: 買い手は契約を結ん… | 決定 | tests/core/test_trade.py |
-| FX-70 | 条件の変更（2026-11-12、掲示板 #25 の 52 番）: 有効な契約のどちらの国も、命… | 決定 | tests/core/test_trade.py |
+| FX-70 | 条件の変更（2026-11-12、掲示板 #25 の 52 番）: 有効な契約のどちらの国も、命… | 決定 | tests/core/test_refuse_contract_change.py、tests/core/test_trade.py |
 | FX-71 | 入札で結ぶ契約（2026-11-12、W-268）: 買う国の政府が命令 `open_tende`… | 決定 | tests/core/test_tenders.py、tests/server/test_tenders.py |
 | FX-72 | 入札の契約の罰金（2026-11-12、W-268）: 入札で結んだ契約が届かなかった量を、契約… | 決定 | tests/core/test_contract_supply_prices.py、tests/core/test_tenders.py |
 | FX-73 | 物がないときの海外の食料商人（W-239）: 前のターンに飢えた家計（タブ 2 PO-58）があ… | 仮（仮の決まりの表あり） | tests/core/test_disaster_food.py |

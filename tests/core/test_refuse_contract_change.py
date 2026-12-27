@@ -149,7 +149,7 @@ def test_only_a_proposal_that_waits_for_our_answer_can_be_refused(game, world, b
     assert world.islands[by].orders[-1].status == ORDER_FAILED
     assert contracts.changes(world) == [ch]
     [own], [gone] = (logs(world, i, "trade_request_failed") for i in (by, other))
-    assert "取り下げるには、量・値段・期間を書かずに" in format_log(game.defs, own.kind, own.args)
+    assert "取り下げるには、変える項目を何も書かずに" in format_log(game.defs, own.kind, own.args)
     assert "変更の申し込みは、もうありません" in format_log(game.defs, gone.kind, gone.args)
     # 受けると断るを一緒に出したら、断る方が通る（契約は前の条件のまま）。もう一度は断れない
     accept = ("accept_contract_change", {"change": ch["id"]})
@@ -165,6 +165,21 @@ def test_an_accepted_change_is_no_longer_waiting_for_an_answer(game, world):
     assert contracts.refuse_change(world, buyer, ch) == GONE
     contracts.close(world, world.turn)
     assert contract(world)["qty"] == 5 * QUANTITY_SCALE
+
+
+@pytest.mark.parametrize("by", PARTIES)
+def test_accepting_the_same_proposal_twice_is_logged_once(game, world, by):
+    """同じ申し込みを受ける命令を 1 ターンに 2 つ並べても、通るのは 1 つ目だけで、受けたログと
+    添え書きは 1 回ずつ（W-428）。"""
+    other = 3 - by
+    ch = propose(game, world, by, quantity=5)
+    accept = ("accept_contract_change", {"change": ch["id"], "note": "よろしくお願いします"})
+    step(game, world, {other: [accept, accept]})
+    assert failed(world) == {other: [GONE]}
+    assert [o.status for o in world.islands[other].orders[-2:]] == [ORDER_DONE, ORDER_FAILED]
+    assert [len(logs(world, i, "contract_change_accepted")) for i in PARTIES] == [1, 1]
+    assert len(logs(world, by, "contract_note")) == 1 and len(contract(world)["notes"]) == 1
+    assert contract(world)["qty"] == 5 * QUANTITY_SCALE and contracts.changes(world) == []
 
 
 def test_the_order_names_a_proposal_by_its_number(game, world):
