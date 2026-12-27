@@ -186,7 +186,7 @@
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
 | MK-59 | 足りない食料を、商社の下限や期限の荷の投げ売りの値段にしない（2026-12-27、台帳 W-3… | 実装済み・既定は切（2026-12-27、判定の測りの前） | tests/core/test_food_ask.py |
-| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量と設備を増やす合図でも売り切れとみる（20… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
+| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量の見直しでも売り切れとみる（2026-12… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
 | MK-61 | 作り方の見直しで、切れると止まる原料は、次の見直しまで続けて買えるかも見る（2026-12-27… | 実装済み・既定で入（2026-12-27、MK-62 と一緒に | tests/core/test_recipe_steady_inputs.py |
 | MK-62 | 畑の肥料に払える値段は、肥料なしで作るより得になる値段まで（2026-12-27、台帳 W-39… | 実装済み・既定で入（2026-12-27、MK-61 と一緒に | tests/core/test_fertilizer_gain_limit.py |
 | MK-63 | 値札が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ在庫の内で… | 実装済み・既定で入（2026-12-28 | tests/core/test_unsold_ask_falls.py |
@@ -834,7 +834,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 56 個、うち仮の決まりの表にあるもの 0 個。
+決まり 57 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -894,6 +894,7 @@
 | GT-56 | 守りが動くのはサーバーのターン更新（命令 `run_turn`・管理画面・Steam 版）だけ | 決定 | tests/server/test_prod_scripts.py、tests/server/test_relief_drill.py、tests/server/test_turn_relief.py |
 | GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
 | GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
+| GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
 
 ## [15 軍事と戦争](15-military.md)
 

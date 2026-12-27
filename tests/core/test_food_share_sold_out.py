@@ -1,5 +1,5 @@
 """MK-60（W-393）: 売れ残りが、取り分で止まった家計が買えた分だけだった食料を、希望価格の見直し
-（MK-54）だけでなく、作る量（操業目標）と設備を増やす合図でも売り切れとみる切り替え
+（MK-54）だけでなく、作る量（操業目標）の見直しでも売り切れとみる切り替え
 （market.food_share_sold_out）。
 
 家計は売りに出た量の取り分（端は切り捨て。LB-20）までしか食料を頼まないので、足りない食料でも売り物が
@@ -15,7 +15,7 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.modules import market as market_mod
-from hakoniwa_core.modules.market import MISSED, SOLD_OUT, SOLD_OUT_LEFT, sales_seen
+from hakoniwa_core.modules.market import MISSED, SOLD_OUT, sales_seen
 from hakoniwa_core.state import OWNER_PRIVATE, MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import QUANTITY_SCALE
@@ -30,6 +30,11 @@ Q = QUANTITY_SCALE
 
 def _switch(game, monkeypatch, enabled: bool) -> None:
     monkeypatch.setitem(game.config.get("market"), "food_share_sold_out", enabled)
+
+
+def _seen(f) -> tuple[int, int, int]:
+    """施設の印のとおりにみた、売りに出した量・売れたとみる量・値段で売れなかった量。"""
+    return sales_seen(f, GOOD, f.economy.get(SOLD_OUT, ()))
 
 
 @pytest.mark.parametrize(
@@ -57,7 +62,7 @@ def test_a_leftover_the_held_back_households_wanted_is_a_sell_out(
     for f in factories:
         assert f.economy["sales"][GOOD] == [3 * Q, 3 * Q - 3, 0]
         assert (SOLD_OUT in f.economy) is seen
-        assert sales_seen(f, GOOD) == (3 * Q, 3 * Q if seen else 3 * Q - 3, 0)
+        assert _seen(f) == (3 * Q, 3 * Q if seen else 3 * Q - 3, 0)
 
 
 def test_a_seller_asking_above_the_price_has_not_sold_out(game, monkeypatch):  # noqa: F811
@@ -66,19 +71,19 @@ def test_a_seller_asking_above_the_price_has_not_sold_out(game, monkeypatch):  #
     _switch(game, monkeypatch, True)
     sellers = [(2, 3 * Q, 3 * Q - 1), (None, 3 * Q, 0), (2, Q, Q)]
     (cheap, dear, done), _ = hand_board(game, sellers, Q, 1)
-    assert sales_seen(cheap, GOOD) == (3 * Q, 3 * Q, 0)
-    assert SOLD_OUT not in dear.economy and sales_seen(dear, GOOD) == (3 * Q, 0, 3 * Q)
-    assert SOLD_OUT not in done.economy and sales_seen(done, GOOD) == (Q, Q, 0)
+    assert _seen(cheap) == (3 * Q, 3 * Q, 0)
+    assert SOLD_OUT not in dear.economy and _seen(dear) == (3 * Q, 0, 3 * Q)
+    assert SOLD_OUT not in done.economy and _seen(done) == (Q, Q, 0)
 
 
-def _camp(game, left: int, mark: bool, busy: bool = False):
-    """買いたい量が売りの 2 倍ある市場に、全力の 1%（busy なら全力）で作った物を left 単位だけ残して
-    売った、もうかる材木場。在庫は目安どおり（作る量が在庫では動かない）。mark なら、売り切れとみる
-    印を付ける。"""
+def _camp(game, left: int, mark: bool, rate: int = 10):
+    """買いたい量が売りの 2 倍ある市場に、全力の 1000 分の rate（決めなければ 1%）で作った物を left
+    単位だけ残して売った、もうかる材木場。在庫は目安どおり（作る量が在庫では動かない）。mark なら、
+    売り切れとみる印を付ける。"""
     world = generate_world(1, 3, game.config, game.defs)
     island, ctx, camp, _, full = _two_camps(game, world)
     island.facilities = [camp]
-    made = full if busy else full // 100
+    made = full * rate // fac.FULL
     camp.owner = OWNER_PRIVATE
     camp.operating_rate = fac.ratio(made, full)
     camp.economy.update(
@@ -107,47 +112,40 @@ def test_the_target_rises_as_if_everything_was_sold(game, left):  # noqa: F811
     assert market_mod.operating_target(island, camp, ctx) <= before
 
 
-def test_a_busy_maker_records_missed_sales_despite_the_leftover(game):  # noqa: F811
-    """全力で動く民営の施設の、設備を増やす合図（売り逃し）も同じ見方で残す。"""
-    for left, mark, missed in ((0, False, True), (2, True, True), (2, False, False)):
-        island, ctx, camp = _camp(game, left, mark, busy=True)
+def _raised(game, mark: bool, rate: int) -> tuple[int, dict[str, int]]:
+    """在庫を持っていない、全力の 1000 分の rate で動く材木場の、次の操業目標と売れ行きの見込み。"""
+    island, ctx, camp = _camp(game, 2, mark, rate)
+    camp.stock.clear()
+    return market_mod.operating_target(island, camp, ctx), dict(camp.economy["expected"])
+
+
+def test_a_slowly_refilling_maker_still_takes_the_sell_out_step(game):  # noqa: F811
+    """在庫を目安へ戻す分だけで少しずつ増えている作り手も、買いたい量が 2 倍あれば、売り切れとみて
+    増やす（少しでも増えていれば印を使わない形では、全力の 7% の漁港が 1 か月に 0.4 点ずつしか
+    増えなかった。1 島の世界の種 2）。上げるのは全力の target_step 分まで。"""
+    step = round(game.config.get("market")["target_step"] * fac.FULL)
+    slow, _ = _raised(game, False, 50)
+    raised, _ = _raised(game, True, 50)
+    assert 50 < slow < raised <= 50 + step
+
+
+def test_a_maker_already_refilling_its_stock_gets_no_extra_push(game):  # noqa: F811
+    """在庫を目安へ戻す分でもう target_step 分以上増やす作り手には、印の上積みを重ねない（日持ちする
+    食べ物は、在庫を戻す分がもう増やす合図。重ねる形では、食品工場の利益が 3 割あまり減った。
+    ネオンの見直し #10057）。売れ行きの見込みも、そのまま見た方にする。"""
+    step = round(game.config.get("market")["target_step"] * fac.FULL)
+    plain = _raised(game, False, 500)
+    assert plain[0] >= 500 + step
+    assert _raised(game, True, 500) == plain
+
+
+def test_the_mark_does_not_push_new_capacity(game):  # noqa: F811
+    """設備を増やす合図（売り逃し）は印を見ない: 全力で動く民営の施設も、売り物が少しでも残った
+    ターンは 0（合図にも使うと、魚の不足は減らず、食品工場の利益が減った。w393-push-1227）。"""
+    for left, mark, missed in ((0, False, True), (2, True, False), (2, False, False)):
+        island, ctx, camp = _camp(game, left, mark, fac.FULL)
         market_mod.record_missed(island, camp, ctx)
         assert (camp.economy[MISSED][-1] > 0) is missed
-
-
-def test_a_maker_who_sold_nothing_still_missed_what_the_held_back_wanted(game):  # noqa: F811
-    """売りに出した量が少なくて、どの家計の取り分も 1 単位に届かず、1 つも売れなかったターンも、
-    全部が取り分で止まった家計の買えた分なら、売り逃しを残す（割る方は、約定した 0 と売れ残りの
-    合計。ネオンの見直し #9981）。"""
-    for mark in (True, False):
-        island, ctx, camp = _camp(game, 0, mark, busy=True)
-        made = camp.economy["sales"]["wood"][0]
-        camp.economy["sales"]["wood"] = [made, 0, 0]
-        island.markets[0].volume = 0
-        if mark:
-            island.scratch[SOLD_OUT_LEFT] = {"wood": made}
-        market_mod.record_missed(island, camp, ctx)
-        assert (camp.economy[MISSED][-1] > 0) is mark
-
-
-def test_makers_share_no_more_than_the_market_missed(game):  # noqa: F811
-    """売り逃した量は、全部売れた作り手にも、取り分で止まった家計が買えた分を残した作り手にも、
-    売りに出した量の割合で同じに分け、合計は市場で買えなかった量を超えない（残りを分母に足さないと、
-    約定した 1.5 で 2 を割り、買えなかった量の 1.33 倍を分けてしまう）。"""
-    world = generate_world(1, 3, game.config, game.defs)
-    island, ctx, done, left, full = _two_camps(game, world)
-    half = full // 2
-    for camp, sold in ((done, full), (left, full - half)):
-        camp.owner = OWNER_PRIVATE
-        camp.operating_rate = fac.FULL
-        camp.economy["sales"] = {"wood": [full, sold, 0]}
-    left.economy[SOLD_OUT] = ["wood"]
-    island.scratch[SOLD_OUT_LEFT] = {"wood": half}
-    price, traded = island.economy.prices["wood"], 2 * full - half
-    island.markets = [MarketRecord("wood", price, traded, traded + full, 2 * full)]
-    for camp in (done, left):
-        market_mod.record_missed(island, camp, ctx)
-    assert [camp.economy[MISSED][-1] for camp in (done, left)] == [fac.FULL // 2, fac.FULL // 2]
 
 
 def test_the_mark_lasts_one_turn(game, warmed):  # noqa: F811
@@ -176,8 +174,5 @@ def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch
         record = next(m for m in island.markets if m.good == "meat")
         assert record.volume < record.supply < record.demand / 2  # 端数を残したまま足りない
         assert ("meat" in ranch.economy.get(SOLD_OUT, ())) is enabled
-        # 売れたとみた売れ残りは、売り逃しを分けるときの分母にも足す
-        left = record.supply - record.volume if enabled else 0
-        assert island.scratch.get(SOLD_OUT_LEFT, {}).get("meat", 0) == left
         targets[enabled] = ranch.economy["target"]
     assert targets[True] > targets[False] * 1.2
