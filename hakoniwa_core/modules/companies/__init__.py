@@ -59,6 +59,7 @@ from hakoniwa_core.state import (
     LogEntry,
 )
 from hakoniwa_core.trade import closed
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
 
@@ -143,7 +144,7 @@ class FirmsFunds(IslandStage):
                     ctx.defs,
                     config,
                     f,
-                    island.economy.prices,
+                    ship_orders.prices_for(ctx.defs, config, f, island.economy.prices),  # FX-117
                     f.economy.get("wage", 0),
                     rates.get(f.id, 0),
                 )
@@ -224,8 +225,9 @@ class FirmsFunds(IslandStage):
             outputs = set(fac.recipe_of(defs, f)["outputs"])
             sole = any(makers.get(g, 0) <= 1 for g in outputs)
             supplier = bool(outputs & used)
+            seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
             profit = variable_profit(
-                defs, config, f, prices, f.economy.get("wage", 0), rates.get(f.id, 0)
+                defs, config, f, seen, f.economy.get("wage", 0), rates.get(f.id, 0)
             )
             if sole and profit > 0:
                 # 島でただ1つの作り手で変動費の利益が出ている施設は閉めない（閉めても企業の現金
