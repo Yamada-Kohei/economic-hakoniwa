@@ -1,4 +1,5 @@
-"""契約と物の援助の荷の船（タブ 19 の SH-01〜SH-07。trade.contract_carriage が入のときだけ）。
+"""契約と物の援助の荷の船（タブ 19 の SH-01〜SH-07 と SH-24。trade.contract_carriage が入のときだ
+け）。
 
 契約の荷は、船を手配する国（arranger。ふつうは買い手、物の援助は送る国）の自分の船、圏の市場の荷を
 積み終わって空いているほかの国の船（運賃の安い順）、外国の船の順に載せます。貿易の段（_Round）から、
@@ -19,7 +20,11 @@ trade.contract_carriage.freight_turns ターン）から出します。残すの
 運賃と為替は毎ターン動くので、値段が 1 ターンに動ける幅（market.band）の余裕も足します。
 
 買い手の港が混んで、着いた荷が沖で待っている間は、ほかの国の船を借りず、船も欲しがりません
-（_jammed）。"""
+（_jammed）。
+
+足りない船（_count_short_ships）は、船を手配する国の海運業に数えます（SH-05）。その国が船を頼めない
+間は、船が出払っていて貸せなかった国のうち、船を頼める 1 国に数え、その国の海運業が船を足します
+（SH-24。_proxy）。"""
 
 from __future__ import annotations
 
@@ -46,7 +51,8 @@ from hakoniwa_core.trade import (
 )
 from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
-from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
+from hakoniwa_core.trade import orders as ship_orders
+from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG, SHIP_CALL
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, qty_for, to_basis
 
 if TYPE_CHECKING:
@@ -133,6 +139,10 @@ class ContractCarriage:
         self.unfueled: dict[int, int] = {}
         # 島 → 着いたのに港で下ろしきれず、沖で待っている荷の重さ（初めて見る時に 1 度だけ数える）
         self.offshore: dict[int, int] | None = None
+        # 島 → 船を頼めないか・自分の造船所に頼んで船を増やせるか（SH-24。注文は市場の段で済んでい
+        # て、この段の間は変わらない）
+        self.cannot_order: dict[int, bool] = {}
+        self.can_add: dict[int, bool] = {}
 
     # --- 船を手配する国と、候補の船 --------------------------------------------------------
 
@@ -559,6 +569,9 @@ class ContractCarriage:
             c[CARRIED] = {"turn": r.turn, "loads": job.loads}
         else:
             c.pop(CARRIED, None)
+        call = c.get(SHIP_CALL)
+        if call is not None and r.turn - call["turn"] >= r.config.get("trade.cost_turns"):
+            c.pop(SHIP_CALL)  # しばらく数えていない: 次に足りなくなったら、選び直す
 
     def _payable(self, job: _Job) -> Callable[[int, int], bool]:
         """荷の量と運賃の合計を、代金を払う買い手と、運賃を払う手配する国が払いきれるか。"""
@@ -662,11 +675,15 @@ class ContractCarriage:
             job.loads.append([carrier.id, qty, freight])
 
     def _count_short_ships(self, job: _Job, loads: _Loads, limits: dict[str, int]) -> None:
-        """手配する国の海運業の「船が足りない」（SH-05）: 外国の船に回した分と、船がなくて運べなかっ
-        た分だけを数える。ほかの国の空いた船で運べた分や、お金・荷・港が足りずに残った分は、船を買っ
-        ても直らない。燃料があれば自分の空いた船で運べた分も同じ（足りないのは燃料）。港のない島も、
-        船では直らないので数えない。買い手の港が混んでいる間の荷も数えない（船を足しても、沖で待つ船
-        が増えるだけ）。"""
+        """「船が足りない」を数える（SH-05）: 外国の船に回した分と、船がなくて運べなかった分だけを
+        数える。ほかの国の空いた船で運べた分や、お金・荷・港が足りずに残った分は、船を買っても直らな
+        い。燃料があれば自分の空いた船で運べた分も同じ（足りないのは燃料）。港のない島も、船では直ら
+        ないので数えない。買い手の港が混んでいる間の荷も数えない（船を足しても、沖で待つ船が増えるだ
+        け）。
+
+        数えるのは手配する国の海運業。その国が船を頼めない間は、代わりに船を足す国（_proxy。SH-24）
+        に数え、手配する国には「足りない」の印だけを残す（印だけなら、頼むのは 1 隻まで）。海運業の
+        ない国には、再参入の合図（W-308）に使う荷の重さも残す。"""
         r, arranger, good = self.round, job.arranger, job.c["good"]
         missing = sum(qty for ship, qty, _ in loads if ship.carrier is FOREIGN)
         if "ships" in limits and min(limits, key=lambda k: limits[k]) == "ships":
@@ -680,6 +697,61 @@ class ContractCarriage:
             held = r._held_by(job.buyer, job.seller, weight(r.defs, good, idle))
             self.unfueled[arranger.id] = counted + held
             missing -= idle
-        if missing > 0:
-            r.islands[arranger.id].ship_short = True
+        if missing <= 0:
+            return
+        r.islands[arranger.id].ship_short = True
+        proxy = self._proxy(job, missing) if self._cannot_order(arranger) else None
+        if proxy is not None:
+            r.islands[proxy.id].ship_short = True
+            load = r._short_load(job.buyer, job.seller, good, missing, proxy)
+            job.c[SHIP_CALL] = {"by": proxy.id, "turn": r.turn, "load": load}
+        if proxy is None or r._shipping(arranger) is None:
             r._short_load(job.buyer, job.seller, good, missing, arranger)
+
+    # --- 船を頼めない国の代わりに、船を足す国（SH-24） ------------------------------------------
+
+    def _cannot_order(self, island: IslandState) -> bool:
+        found = self.cannot_order.get(island.id)
+        if found is None:
+            r = self.round
+            found = ship_orders.cannot_order(island, r.config, r.turn)
+            self.cannot_order[island.id] = found
+        return found
+
+    def _can_add(self, island: IslandState) -> bool:
+        found = self.can_add.get(island.id)
+        if found is None:
+            r = self.round
+            found = r._port(island) is not None and ship_orders.can_add_ships(
+                island, r.defs, r.config, r.turn
+            )
+            self.can_add[island.id] = found
+        return found
+
+    def _proxy(self, job: _Job, missing: int) -> IslandState | None:
+        """手配する国が船を頼めない間、足りない船 missing を数える 1 国（SH-24。なければ None）: 船
+        が出払っていて貸せなかった国のうち、自分の造船所に船を頼めて、運賃が外国の船より高くない国。
+        空いた船が燃料切れで残っている国は、足りないのが燃料なので除く。何か国もが同じ荷を見て一斉に
+        頼まないよう、契約ごとに 1 国だけ。前に数えた国が合う間は替えない（毎月替えると、どの国の記
+        録も半分に届かず、だれも頼まない）。替える時は、すぐ船を増やせそうな国を先に、運賃の安い順
+        （同じなら積む港に近い順、島の番号の順）。"""
+        r, good = self.round, job.c["good"]
+        ceiling = self._foreign(job).freight(missing) if r._foreign_on() else None
+        rows = []
+        for o in self._lenders(job.seller, job.buyer, job.arranger, good):
+            if not self._can_add(o) or ships.idle(r.config, r._shipping(o)):
+                continue
+            freight = self._lent(job, o).freight(missing)
+            if ceiling is None or freight <= ceiling:
+                rows.append((freight, route_cells(o, job.seller), o.id))
+        if not rows:
+            return None
+        last = (job.c.get(SHIP_CALL) or {}).get("by")
+        if any(row[2] == last for row in rows):
+            return r.world.islands[last]
+
+        def rank(row: tuple[int, int, int]) -> tuple[bool, tuple[int, int, int]]:
+            o = r.world.islands[row[2]]
+            return not ship_orders.ready_to_add(o, r.defs, r.config, r.turn), row
+
+        return r.world.islands[min(rows, key=rank)[2]]

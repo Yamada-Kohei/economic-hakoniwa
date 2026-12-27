@@ -44,6 +44,12 @@ trade.order_deposit、造船所が作り上げた割合に合わせて trade.ord
   造船所の取り壊しでは、返しきれない分を請求に足してから分ける）。
 造船所が倒産しても、管財人のもとで動き続けて注文の船を作り続け、居抜きで買った会社が注文を引き継ぐ
 （施設はそのままなので、注文もそのまま残る）。
+
+船を頼めない国（SH-24。trade.contract_carriage が入のときだけ。cannot_order）: 船が足りないのに船の
+当てがない海運業。契約の荷を手配する国がこれに当たる間は、足りない船を、船を貸している国の 1 つに
+数える（modules/trade/carriage.py）。期日に届かないか、代金を払えずに取り消した注文があれば、その
+ターンを海運業に残し（FAILED）、船が船団に入ったら消す。取り消しの後に頼み直した注文があれば、届く
+まで残す。
 """
 
 from __future__ import annotations
@@ -61,6 +67,7 @@ from hakoniwa_core.economy import (
     books,
     entity_of,
     funds,
+    is_seized,
     is_stopped,
     payer_of,
 )
@@ -75,6 +82,7 @@ ORDERS = "ship_orders"  # 造船所の economy: 受けた前注文（古い順�
 REFUNDS = "order_refunds"  # 造船所の economy: 返しきれなかった前払い（払い先 → 額）
 DUE = "ship_order_due"  # 海運業の economy: 次のターンに払う前注文の代金の見込み
 SHORT_LOAD = "ships_short_load"  # 海運業の economy: 載せられなかった荷を運ぶのに要った船の重さ
+FAILED = ships.FAILED  # 海運業の economy: 届かないか払えない注文を取り消したターン（SH-24）
 PAYMENT = "ship_order"  # 仕訳の種類: 前注文の代金
 REFUND = "ship_order_refund"  # 仕訳の種類: 前払いの返金
 
@@ -182,6 +190,22 @@ def _cost(island: IslandState, defs: Defs, config: GameConfig, yard: Facility, t
     wage = yard.economy.get("wage") or island.economy.average_wage  # 人を雇う前の造船所
     prices = island.economy.prices
     return subsidized_floor(island, defs, config, yard, good, prices, wage, rate, turn)
+
+
+def takers(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
+) -> tuple[list[Facility], dict[int, int]]:
+    """新しい注文を受ける造船所と、造船所 → 船 1 隻を造る費用。
+
+    船の値段の上げ止め（FX-110）の働く島では、海運業は上限より高くは払わず、造船所は造る費用より安く
+    は受けない（市場の売りと同じ）ので、費用が上限より高い造船所は受けない。働かない島では、どの造船
+    所も受け、費用は見ない（空の表）。"""
+    open_ = yards(island, defs, config)
+    top = ships.most_to_pay(island, defs, config)
+    if top is None:
+        return open_, {}
+    costs = {y.id: _cost(island, defs, config, y, turn) for y in open_}
+    return [y for y in open_ if costs[y.id] <= top], costs
 
 
 # --- 注文する隻数 ------------------------------------------------------------------
@@ -292,23 +316,15 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
 
     FX-103 が入なら、民営の海運業は代金の全額を払える隻数（_room）だけ注文し、注文しなかった分の
     手付けは次の支払いに足さない。"""
-    candidates = yards(island, defs, config)
-    if not candidates:
+    if not yards(island, defs, config):
         return -1
     want = order_wanted(island, config, f, turn)
     if want <= 0:
         return 0
     price = ships.ship_value(island, defs, config)
-    top = ships.most_to_pay(island, defs, config)
-    costs: dict[int, int] = {}
-    if top is not None:
-        # 船の値段の上げ止め（FX-110）: 海運業は上限より高くは払わず、造船所は造る費用より安くは
-        # 受けない（市場の売りと同じ）。費用が上限より高い造船所は受けず、どこも受けなければ市場で
-        # 買う（輸入の船を待つ）
-        costs = {y.id: _cost(island, defs, config, y, turn) for y in candidates}
-        candidates = [y for y in candidates if costs[y.id] <= top]
-        if not candidates:
-            return -1
+    candidates, costs = takers(island, defs, config, turn)
+    if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110）
+        return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
     price = max(price, costs.get(yard.id, 0))
     payer = payer_of(defs, config, f)
@@ -356,6 +372,78 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
         )
     )
     return qty
+
+
+# --- 船を頼めない国と、代わりに頼める国（SH-24） -------------------------------------------
+
+
+def cannot_order(island: IslandState, config: GameConfig, turn: int) -> bool:
+    """島の海運業が、船を頼めないままか（SH-24）。注文と買い物をする市場の段より後に見る。わけは問わ
+    ず、次のどれかなら真。
+
+    1. 海運業がないか、閉鎖の途中か、止まった差し押さえ。
+    2. 注文する決まり（short_ships）どおりに船が足りないのに、期日を過ぎていない注文も、このターンに
+       船団に入った船もない。
+    3. 期日に届かないか、代金を払えずに注文を取り消した後、まだ船が入っていない（FAILED）。取り消し
+       てすぐ頼み直した注文は期日前なので、2 だけでは頼めているように見える。"""
+    f = shipping_of(island, config)
+    if f is None or not f.built or is_stopped(f) or FAILED in f.economy:
+        return True
+    if short_ships(config, f) <= 0:
+        return False
+    if any(since == turn for since, _ in f.economy.get("fleet", [])):
+        return False
+    return not any(
+        o["buyer"] == f.id and o["due"] >= turn for y in island.facilities for o in orders_of(y)
+    )
+
+
+def can_add_ships(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> bool:
+    """島の海運業が、自分の島の造船所に船を頼んで増やせるか（SH-24 で、足りない船を数える先の国）。
+    注文を受ける造船所があり、海運業が cannot_order でも差し押さえ中でもなく、船を持っている。船を 1
+    隻も持たない海運業は、貸せる船が出払っているのではないので除く（運賃の見積もりにも船の傷みが入ら
+    ず、船を持つ国より安く見える。_estimate）。"""
+    f = shipping_of(island, config)
+    if f is None or is_seized(f) or ships.fleet(f) <= 0 or cannot_order(island, config, turn):
+        return False
+    return bool(takers(island, defs, config, turn)[0])
+
+
+def ready_to_add(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> bool:
+    """can_add_ships の島の海運業が、すぐ船を増やせそうか（SH-24 で、数える先の国を選ぶ順に使う）:
+    このターンに動いたか、渡せる船を持つ造船所が注文を受け、海運業が船 1 隻の代金の全額を払える（民
+    営はFX-103 と同じ数え方）。"""
+    f = shipping_of(island, config)
+    assert f is not None
+    open_, costs = takers(island, defs, config, turn)
+    open_ = [y for y in open_ if y.operating_rate > 0 or _free(config, y) >= MILLI]
+    if not open_:
+        return False
+    payer = payer_of(defs, config, f)
+    if any(entity_of(config, y) == payer.entity for y in open_):
+        return True  # 同じ財布の中の注文（国庫直轄どうし）にお金はいらない
+    price = max(ships.ship_value(island, defs, config), min(costs.get(y.id, 0) for y in open_))
+    if owner_funded(config, f):
+        keep = _keep(island, defs, config, f, payer, turn)
+        return _room(island, defs, config, f, payer, keep) >= money_of(price, MILLI)
+    return funds.available(island, payer) >= money_of(price, MILLI)
+
+
+def _keep_failure(config: GameConfig, f: Facility, turn: int) -> None:
+    """海運業 f の注文を、期日に届かないか代金を払えずに取り消したターンを残す（SH-24）。"""
+    if ships.contract_carriage_on(config):
+        f.economy[FAILED] = turn
+
+
+def _forget_failure(island: IslandState, config: GameConfig, f: Facility, turn: int) -> None:
+    """取り消しから trade.cost_turns ターンのうちに頼み直さなかったら、取り消しの記録を消す（代金を
+    払えずに取り消した注文は、足りない船の記録を数え直すので、同じだけ足りなければ、ちょうどそのター
+    ンに頼み直す）。頼み直した注文があれば、船が入るまで残す（ships.commission が消す）。"""
+    since = f.economy.get(FAILED)
+    if since is None or turn - since <= config.get("trade.cost_turns"):
+        return
+    if on_order(island, f) <= 0:
+        f.economy.pop(FAILED)
 
 
 # --- 毎ターンの進み ----------------------------------------------------------------
@@ -491,8 +579,10 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
                 _cancel(island, config, yard, o, False)
             elif o["built"] < o["qty"] and turn > o["due"] + late:
                 _cancel(island, config, yard, o, True, claims)
+                _keep_failure(config, buyer, turn)
             elif turn > o["due"] + late:  # 作り上げたのに残りの代金が払われない
                 _cancel(island, config, yard, o, False)
+                _keep_failure(config, buyer, turn)
                 if funding(config):
                     # 払えずに取り消したので、足りない船の記録を数え直す（引き渡しと同じ。数えた
                     # ままだと、同じターンにまた注文する。FX-103）
@@ -521,6 +611,8 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
             )
     if shipping is not None and not shipping.economy.get(DUE):
         shipping.economy.pop(DUE, None)
+    if shipping is not None:
+        _forget_failure(island, config, shipping, turn)
 
 
 def _pay_refunds(island: IslandState, config: GameConfig, yard: Facility) -> None:

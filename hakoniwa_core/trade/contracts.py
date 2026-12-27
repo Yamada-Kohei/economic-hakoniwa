@@ -52,7 +52,8 @@ contracts.close の満期を見る前に効かせます。受けなければ 12 
 手配して運賃を払う側を、契約の申し込み・変更・入札・条約の条項で選びます。契約の carriage に残すのは
 seller（売り手が運ぶ。値段は運賃込み）の時だけで、ない契約は買い手が運びます。物の援助は、いつも送る国
 が運びます。ほかに freight_log（直近のターンの運賃）・carried（直近のターンに荷を運んだ船の内訳）・
-short_by（直近の不足が、ふつうと違う側のわけだった時の、その国。fault_of）を残します。
+short_by（直近の不足が、ふつうと違う側のわけだった時の、その国。fault_of）・ship_call（手配する国が
+船を頼めない間、代わりに船を足す国。SH-24）を残します。
 """
 
 from __future__ import annotations
@@ -80,6 +81,9 @@ FREIGHT_LOG = "freight_log"  # 契約: 直近のターンの [運賃（契約の
 # 契約: 直近のターンに荷を運んだ船。{"turn": ターン, "loads": [[船の国（外国の船は −1）, 量, 運賃],
 # …]}
 CARRIED = "carried"
+# 契約: 手配する国が船を頼めない間、足りない船を数えた国（SH-24）。{"by": 島, "turn": 最後に数えた
+# ターン, "load": 要る船の重さ}
+SHIP_CALL = "ship_call"
 NOTE_MAX = 120  # 命令に添える短い文（note）の字数の上限（orders.yaml の maxLength と同じ）
 KEEP_NOTES = 4  # 契約に残す添え書きの数（新しい物から）
 
@@ -583,6 +587,7 @@ def _apply_change(
     _keep_carriage(contract, contract.get("carriage"))
     if contract.get("carriage") != before:
         contract.pop(FREIGHT_LOG, None)  # 運賃の記録は、前に運んでいた国の自分の船を除いた物
+        contract.pop(SHIP_CALL, None)  # 船を手配する国が替わる
     for side in ("seller", "buyer"):
         island = world.islands.get(contract[side])
         if island is not None:

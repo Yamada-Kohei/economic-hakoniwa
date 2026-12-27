@@ -1852,16 +1852,17 @@ class _Round:
         good: str,
         missing: int,
         owner: IslandState | None = None,
-    ) -> None:
+    ) -> int:
         """船が足りずに載せられなかった荷 missing（1000 分の 1 単位）を運ぶのに要った船の重さを足す
         （FX-60）。1ターンの船出は往復の間（片道の 2 倍）、荷の重さ × 区画 ÷（片道のターン数 × 船の
         速さ）の船をふさぐので、毎ターン同じだけ荷が出るなら、荷の重さ × 2 × 区画 ÷ 船の速さの船が
-        要る。owner は船を手配する国（渡さなければ買い手。SH-05）。"""
+        要る。owner は船が足りない国（渡さなければ買い手。SH-05）。足した重さを返す。"""
         if missing <= 0:
-            return
+            return 0
         load = weight(self.defs, good, missing)
         need = load * 2 * route_cells(buyer, seller) // max(1, self.config.get("trade.ship_speed"))
         self.islands[(owner or buyer).id].ship_short_load += need
+        return need
 
     def _carriage(
         self, bloc: dict[str, Any], buyer: IslandState, seller: IslandState, good: str, qty: int

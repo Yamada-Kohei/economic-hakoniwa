@@ -52,6 +52,9 @@ from hakoniwa_core.units import (
 )
 
 MILLI = QUANTITY_SCALE
+# 海運業の economy: 期日に届かないか、代金を払えない前注文を取り消したターン。船が船団に入ったら消す
+# （SH-24。trade/orders.py の cannot_order）
+FAILED = "ship_order_failed"
 
 
 def contract_carriage_on(config: GameConfig) -> bool:
@@ -144,6 +147,12 @@ def free(config: GameConfig, f: Facility) -> int:
     return max(0, capacity(config, f) - busy(f))
 
 
+def idle(config: GameConfig, f: Facility) -> bool:
+    """空いている船があるか（燃料があるかは見ない）。1 隻の 100 分の 1 に届かない空きは、荷を積み
+    きった後に端の丸めで残った分と見る。"""
+    return free(config, f) * 100 >= config.get("trade.ship_capacity") * MILLI
+
+
 def occupy(f: Facility, shipment: int, load: int) -> None:
     if load > 0:
         table = f.economy.setdefault("busy", {})
@@ -220,6 +229,7 @@ def commission(island: IslandState, defs: Defs, config: GameConfig, turn: int) -
     value = money_of(ship_value(island, defs, config), qty)
     f.economy["capital"] = f.economy.get("capital", 0) + value
     add_ships(f, qty, turn)
+    f.economy.pop(FAILED, None)  # 船が入った: もう船を頼めている（SH-24）
     island.log.append(LogEntry("ships_commissioned", {"count": from_milli(qty)}))
     return qty
 

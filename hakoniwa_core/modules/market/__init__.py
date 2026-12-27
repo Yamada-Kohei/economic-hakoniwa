@@ -111,7 +111,7 @@ from hakoniwa_core.economy.prices import (
     usual_price,
     variable_profit,
 )
-from hakoniwa_core.economy.start import next_payments
+from hakoniwa_core.economy.start import fuel_to_buy, next_payments
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
@@ -3649,7 +3649,9 @@ class Market(IslandStage):
         空振りし、燃料が尽きて船が止まる（公開世界の倭国 T324〜T327）。買うのは、走らせる費用が
         外国の船の運賃を超えない言い値まで（ships.most_for_fuel）。お金は、次のターンの賃金と返済の
         分を残した余りから（発電所の買い足し FM-63 と同じ。買いたい船の代金は残さない。燃料が
-        先）。"""
+        先）。燃料の代金として用意した分（次の支払いに数えた額 fuel_to_buy のうち、ふだんの注文で
+        使わなかった分）は、返済の分を残さずに使う（SH-25）。残すと、借りの重い海運業は代金を用意して
+        も 1 トンも買えず、船が出ないので返す元手も入らない。"""
         defs, config = ctx.defs, ctx.config
         f = trade.shipping_of(island, config)
         if f is None or not f.built or is_stopped(f) or ships.fuel_short(config, f) <= 0:
@@ -3673,15 +3675,17 @@ class Market(IslandStage):
                     asks.add((cost, n, ask, good))
         payer = payer_of(defs, config, f)
         site, sites = trade.site_of(island, config), trade.sites_of(island, config)
+        ready = fuel_to_buy(island, defs, config, f)  # 燃料の代金として用意した分の残り
         late: dict[str, int] = {}
         for _, _, ask, good in sorted(asks):
             short = ships.fuel_short(config, f)
             if short <= 0:
                 break
-            money = funds.available(island, payer)
+            have = money = funds.available(island, payer)
             if is_self_supporting(f):  # 次のターンの賃金と返済の分を残す
                 money -= f.economy.get("wanted", 0) * f.economy.get("wage", 0)
-                money -= banks.debt_service(island, payer.entity, ctx.turn)
+                debt = banks.debt_service(island, payer.entity, ctx.turn)
+                money = max(money - debt, min(money, ready))  # 用意した分は返済より先（SH-25）
             if money <= 0:
                 break
             want = ships.fuel_for(config, good, short)
@@ -3707,6 +3711,7 @@ class Market(IslandStage):
             self._second_round(
                 island, ctx, good, second, books_by_good, results, official, persons, at=ask
             )
+            ready -= have - funds.available(island, payer)
             late[good] = late.get(good, 0) + stock.total(f.stock, good) - before
         for good, qty in late.items():
             if qty > 0:

@@ -56,7 +56,7 @@ from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
-from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, to_basis
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, qty_for, to_basis
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
 from tests.core.test_trade import _blockade, _context, game, run, traded  # noqa: F401
 from tests.core.test_trade_charter import _empty, _round
@@ -246,26 +246,69 @@ def test_fuel_dearer_than_a_foreign_ship_is_left_on_the_shelf(game, two_islands,
     assert ships.fuel_short(game.config, f) <= 0
 
 
-def test_next_turns_wages_and_repayments_are_kept_back(game, two_islands, carriage_on):  # noqa: F811
-    """燃料は、次のターンの賃金と返済の分を残した余りで買う。"""
-    world = copy.deepcopy(two_islands)
+def _in_debt(game, world, owed):  # noqa: F811
+    """島 1 の海運業に、毎ターン owed ほど返す借りを持たせ、燃料と使えるお金を空にする。返すのは、
+    島・海運業・毎ターン返す額・残す賃金。"""
     island, f = _dry(game, world, money=0)
-    name, payer = facility_entity(f.id), payer_of(game.defs, game.config, f)
+    name = facility_entity(f.id)
     bank = banks.bank_list(island)[0]
-    banks.lend(island, bank, name, 12_000, banks.CONSTRUCTION, 12, world.turn - 1, 500)
+    banks.lend(island, bank, name, 12 * owed, banks.CONSTRUCTION, 12, world.turn - 1, 500)
     f.economy["wanted"] = 60
-    owed = banks.debt_service(island, name, world.turn + 1)
-    assert owed > 0
-    kept = f.economy["wanted"] * f.economy["wage"] + owed
+    due = banks.debt_service(island, name, world.turn + 1)
+    assert due > owed
+    return island, f, due, f.economy["wanted"] * f.economy["wage"]
+
+
+def _bill(game, island, f):  # noqa: F811
+    """燃料の代金として用意する額（次の支払いに数える額）。運賃の率は 0 で見る（_second_round と同
+    じ）。"""
+    facility_rates(island, game.defs, game.config)
+    island.scratch["freight_household"] = 0
+    return fuel_to_buy(island, game.defs, game.config, f)
+
+
+def test_next_turns_wages_are_kept_back(game, two_islands, carriage_on):  # noqa: F811
+    """燃料は、次のターンの船員の賃金を残した余りで買う。"""
+    world = copy.deepcopy(two_islands)
+    island, f, _, wages = _in_debt(game, world, 1_000)
+    payer = payer_of(game.defs, game.config, f)
     price = island.economy.prices["coal"]
-    ledger.pay(island, name, ledger.GOV, funds.available(island, payer) - kept, "test")
+    _set_money(island, facility_entity(f.id), wages)
     books, results = _leftovers(game, world, [("coal", price, 1000 * MILLI)])
     _second_round(game, world, books, results)
     assert stock.total(f.stock, "coal") == 0
-    ledger.pay(island, ledger.GOV, name, price // 10, "test")
+    _set_money(island, facility_entity(f.id), wages + price // 10)
     _second_round(game, world, books, results)
     assert stock.total(f.stock, "coal") == pytest.approx(MILLI // 10, abs=1)
-    assert funds.available(island, payer) == pytest.approx(kept, abs=price // MILLI + 1)
+    assert funds.available(island, payer) == pytest.approx(wages, abs=price // MILLI + 1)
+
+
+@pytest.mark.parametrize("spare", ["under", "over"])
+def test_the_fuel_money_is_used_before_the_repayments(game, two_islands, carriage_on, spare):  # noqa: F811
+    """燃料の代金として用意した額（次の支払いに数えた額）までは、返済の分を残さずに使う（SH-25）。
+    用意した額を超える分は、返済の分を残した余りで買う。言い値がいくつあっても、使った分は 1 回だけ
+    数える。"""
+    world = copy.deepcopy(two_islands)
+    island, f = _dry(game, world, money=0)
+    bill = _bill(game, island, f)
+    island, f, due, wages = _in_debt(game, world, 4 * bill)
+    name = facility_entity(f.id)
+    # under: 手元 − 賃金が返済より少なく、残す形なら 1 トンも買えない
+    # over: 返済の分を残しても、用意した額の 2 倍が余る
+    have = {"under": due // 2, "over": due + 2 * bill}[spare]
+    _set_money(island, name, wages + have)
+    price = island.economy.prices["coal"]
+    # 言い値はふだんの 10 倍と 12 倍。用意した額では、目標の手元まで買えない
+    goal = ships.fuel_wanted(island, game.config, f)["coal"]
+    near = qty_for(bill // 2, 10 * price)
+    books, results = _leftovers(
+        game, world, [("coal", 10 * price, near), ("coal", 12 * price, goal)]
+    )
+    _second_round(game, world, books, results)
+    spent = wages + have - ledger.money(island, name)
+    want = {"under": bill, "over": 2 * bill}[spare]
+    assert spent == pytest.approx(want, abs=2 * 12 * price // MILLI + 2)
+    assert ships.fuel_short(game.config, f) > 0
 
 
 def test_power_plants_take_leftover_fuel_before_ships(game, two_islands, carriage_on):  # noqa: F811
