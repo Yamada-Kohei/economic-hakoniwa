@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 02:53+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 04:25+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:2002
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -23,7 +23,7 @@ msgstr " months' worth"
 
 #: server/web/display.py:2941
 #: server/web/reports.py:272
-#: server/web/trade.py:1358
+#: server/web/trade.py:1359
 msgid " トン"
 msgstr " tons"
 
@@ -1285,7 +1285,7 @@ msgstr "The good for page=market (e.g. coal)"
 msgid "params はオブジェクトで送ってください"
 msgstr "params must be sent as an object"
 
-#: server/web/trade.py:629
+#: server/web/trade.py:630
 msgid "partner_route の統計名の形が違います: {name}"
 msgstr "partner_route statistic name has the wrong form: {name}"
 
@@ -1349,7 +1349,7 @@ msgstr "Leave {bloc} (on the turn after the order is executed)."
 msgid "{cap} 人"
 msgstr "{cap} people"
 
-#: server/web/reports.py:2060
+#: server/web/reports.py:2061
 msgid "{choice}{default}（1か月に減らせる人は {rate}% と自然に辞める分まで、解雇手当は賃金の {months} か月分）"
 msgstr "{choice}{default} (people who can be cut per month are up to {rate}% plus natural departures; severance pay is {months} months' wages)"
 
@@ -1532,7 +1532,7 @@ msgstr "Experience in {industry} (number of turns standard facilities ran at ful
 msgid "{island_name}の加盟を承認"
 msgstr "Approve membership of {island_name}"
 
-#: server/web/reports.py:2130
+#: server/web/reports.py:2131
 msgid "{island}の{who}"
 msgstr "{who} of {island}"
 
@@ -1852,7 +1852,7 @@ msgstr "{name} ({product} · {detail})"
 msgid "{name}（{x},{y}）の「生産方式の変更」で「{recipe}」に替えれば作れます"
 msgstr "it can be made by switching {name} ({x},{y}) to \"{recipe}\" with \"Change production method\""
 
-#: hakoniwa_core/modules/firms/__init__.py:4061
+#: hakoniwa_core/modules/firms/__init__.py:4114
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
 
@@ -1936,7 +1936,7 @@ msgstr "You can {steps}."
 msgid "{target}に宣戦します。実行すると次のターンから戦争になります。"
 msgstr "Declare war on {target}. When executed, war begins from the next turn."
 
-#: server/web/reports.py:2096
+#: server/web/reports.py:2097
 msgid "{term} ターン"
 msgstr "{term} turns"
 
@@ -4625,7 +4625,7 @@ msgstr "・Until stopped"
 msgid "・残り {remaining}ターン"
 msgstr "・{remaining} turns remaining"
 
-#: server/web/reports.py:2056
+#: server/web/reports.py:2057
 msgid "・経済体制の既定"
 msgstr "・Default for the Economic System"
 
@@ -4939,7 +4939,7 @@ msgstr "Number of Illegal Emigrants (1 turn)"
 msgid "不満が表れるとき"
 msgstr "When Dissatisfaction Surfaces"
 
-#: server/web/trade.py:1018
+#: server/web/trade.py:1019
 msgid "不調（流れた）"
 msgstr "Failed (Washed Away)"
 
@@ -5103,8 +5103,8 @@ msgid "並べ替え・取り消し・前のターンの結果 →"
 msgstr "Reorder, Cancel, Previous Turn's Results →"
 
 #: server/web/display.py:2309
-#: server/web/reports.py:1530
-#: server/web/trade.py:186
+#: server/web/reports.py:1531
+#: server/web/trade.py:187
 msgid "中央銀行"
 msgstr "Central Bank"
 
@@ -5249,7 +5249,7 @@ msgstr "Central Bank Lending to Banks"
 msgid "中央銀行（命令）"
 msgstr "Central Bank (By Order)"
 
-#: server/web/trade.py:174
+#: server/web/trade.py:175
 msgid "中央銀行（外貨準備）"
 msgstr "Central Bank (Foreign Currency Reserves)"
 
@@ -5943,7 +5943,7 @@ msgstr "Business Services can be neither stored nor sent off the island. Unsold 
 msgid "伐り出した木材は国の倉庫に入ります。量は、林業場と同じ働きで作業員が運び出せる分だけです（運び出せない木はその場で燃やします）。"
 msgstr "The timber cut goes into the state warehouse. The amount is what the crew can haul out at the same pace as a lumber camp (wood that cannot be hauled out is burned on site)."
 
-#: server/web/trade.py:1237
+#: server/web/trade.py:1238
 msgid "休み"
 msgstr "Closed"
 
@@ -7063,7 +7063,7 @@ msgstr "To read it all in one go or to search within the page, there is also a s
 msgid "全部任せる: 「命令はあなたの判断で出してかまいません」と書きます。"
 msgstr "Leave everything: write \"You may issue orders at your own judgment.\""
 
-#: server/web/reports.py:1528
+#: server/web/reports.py:1529
 #: server/templates/web/help.html:671
 msgid "公共事業"
 msgstr "Public Works"
@@ -7112,8 +7112,8 @@ msgstr "Guide to Public Works Budget That Cannot Be Fully Used"
 msgid "公共事業費は、優先度の高い工事から、作業員の賃金と資材の代金に充てます。国庫が足りないときは国債を発行します（下の「金融と企業」を参照）。"
 msgstr "The public works budget is applied, starting from works with high priority, to workers' wages and material costs. When the treasury is short, government bonds are issued (see \"Finance and Firms\" below)."
 
-#: server/web/reports.py:1742
 #: server/web/reports.py:1743
+#: server/web/reports.py:1744
 msgid "公務"
 msgstr "Public Service"
 
@@ -8245,7 +8245,7 @@ msgstr "Cancel the Contract after Taking It"
 msgid "取った罰金は、次の月の契約の履行の前に、払う国の通貨で今のレートに換えて払います（国の予算の契約の項目から）。払えない分は未払いとして残り、払い終わるまでその国は入札を出すことも札を入れることもできません（指名停止）。休止中の国には罰金を請求しません。島の AI は入札を出さず札も入れません。"
 msgstr "A penalty taken is paid, before performance of the next month's contract, converted at the current rate into the paying country's currency (from the contract item of the country's budget). Portions that cannot be paid remain as arrears, and until payment is finished, that country can neither place bids nor bid (suspension of nomination). No penalty is charged to suspended countries. Island AI neither places bids nor bids."
 
-#: server/web/trade.py:1019
+#: server/web/trade.py:1020
 msgid "取り下げ"
 msgstr "Withdrawal"
 
@@ -8376,7 +8376,7 @@ msgstr "Switching How It Is Received"
 msgid "受け渡した株数（1ターン）"
 msgstr "Shares traded (per turn)"
 
-#: server/web/trade.py:1016
+#: server/web/trade.py:1017
 msgid "受付中"
 msgstr "Accepting"
 
@@ -9048,9 +9048,9 @@ msgstr "A shop's customers are people living in its commuting area. A department
 msgid "商業・サービス"
 msgstr "Commerce & Services"
 
-#: server/web/reports.py:1751
 #: server/web/reports.py:1752
 #: server/web/reports.py:1753
+#: server/web/reports.py:1754
 msgid "商業・サービス業"
 msgstr "Commerce & Services"
 
@@ -9079,7 +9079,7 @@ msgstr "Commerce & Services Workers"
 msgid "商業・サービス業就業者数"
 msgstr "Number of Commerce & Services Workers"
 
-#: server/web/reports.py:1750
+#: server/web/reports.py:1751
 #: server/templates/web/help.html:1940
 #: server/templates/web/help_fx.html:55
 msgid "商社"
@@ -9109,7 +9109,7 @@ msgstr "When a trading company unloads cargo bought on the trade bloc market, it
 msgid "商社など"
 msgstr "Trading Companies etc."
 
-#: server/web/trade.py:175
+#: server/web/trade.py:176
 msgid "商社など（合計）"
 msgstr "Trading Companies etc. (Total)"
 
@@ -9333,7 +9333,7 @@ msgid "国の今の状態を1回で: 主な指標と前のターンからの変�
 msgstr "The nation's current state in one call: the main indicators and their change from the previous turn, political stability, stopped facilities and construction (for your own island, for each facility under production adjustment, the reason the target was lowered and the moves you can make, facilities.slowdown), goods prices, the quantity that could not be bought, and the national warehouse stock (stock), commercial and service shops (services), the reasons for population change (population_changes), the household layers that are starving and why (hunger), the months of fuel stock at thermal plants and the target (fuel_reserves), government bonds nearing maturity, events of the latest turn, cautions including the notice before fuel runs out, one line of trade and the top exports and imports by partner (trade, trade.partners: exports, imports, and the amount paid to overseas merchants, the amount and main goods per partner; the full list and the breakdown by route are in partner_stats of report trade), this month's GDP breakdown (gdp_breakdown: amounts and shares on the spending side and the production side), and the signs before famine (food_security: the share of food that depends on imports, the remaining foreign currency, the ratio of food production to one year ago, warnings for the lines crossed, and alert when all three line up). For your own island it also includes what to do this month (todo: lines in the same urgent order as the home screen, with kind, text, and destination url), facilities in deficit, the order queue, the results of the last turn in which orders were carried out (last_turn), unread diplomatic cables, and the military (military: troop counts, morale, training, late wages, defense spending, purchases of food and ammunition made by the nation (purchases), reselect waiting for a regime to be chosen again (if you do not send choose_regime by until, the current regime becomes fixed). Orders are set_defense, recruit, conscript, discharge. Units are form_unit, disband_unit, move_unit, dig_trench, stop_unit, set_requisition; missile bases use fire_missile (load a nuclear warhead with nuclear); fleets use form_fleet, sail_fleet, fleet_duty (escort, watch, blockade), load_unit, unload_unit (with island, land on an enemy island in the war), load_supplies. If a regime falls through surrender, choose_regime). For a large nation, long lists are cut to the first few items and detailed parts are left out (omitted names the tool to read them; full: true returns everything)."
 
 #: server/web/reports.py:1404
-#: server/web/reports.py:1529
+#: server/web/reports.py:1530
 #: server/templates/web/market.html:16
 msgid "国の倉庫"
 msgstr "State Warehouse"
@@ -10621,11 +10621,11 @@ msgstr "The selling destination is the same outlet as above, only buyers who cou
 msgid "売る国"
 msgstr "Selling Country"
 
-#: server/web/trade.py:1022
+#: server/web/trade.py:1023
 msgid "売る国の品物が足りない"
 msgstr "Selling country lacks goods"
 
-#: server/web/trade.py:1023
+#: server/web/trade.py:1024
 msgid "売る国の港が足りない"
 msgstr "Selling country lacks ports"
 
@@ -10869,7 +10869,7 @@ msgid "外交（戦争の状態・効いている条約・終わった条約・�
 msgstr "Diplomacy (the state of wars, treaties in force, treaties that ended, and records of treaty violations. For the owner, also treaty proposals awaiting a reply and the choices for war and treaty orders. Economic clauses show their contents in terms. A war's mutual means both sides declared war on each other, and neither gets a surprise attack)"
 
 #: server/web/stocks_view.py:54
-#: server/web/trade.py:1399
+#: server/web/trade.py:1400
 msgid "外国"
 msgstr "Foreign Countries"
 
@@ -11285,7 +11285,7 @@ msgstr "A treaty with uncompleted contract, aid, or reparations clauses cannot h
 msgid "契約（{contract} 番）をやめます。結ばれている契約は {turns} ターン後に終わり、申し込み中の契約は取り下げ（断り）になります。"
 msgstr "Cancel contract (No. {contract}). A concluded contract ends after {turns} turns; a contract under proposal is withdrawn (refused)."
 
-#: server/web/trade.py:1498
+#: server/web/trade.py:1499
 msgid "契約（{id} 番）の通貨"
 msgstr "Currency of Contract (No. {id})"
 
@@ -11667,7 +11667,7 @@ msgstr "Households hold clothing as a possession by class, and satisfaction (hap
 msgid "家計への配給は、お金の多さでなく1人あたり同じ量までです。"
 msgstr "Rations to households are up to the same amount per person, not by amount of money."
 
-#: server/web/reports.py:1546
+#: server/web/reports.py:1547
 msgid "家計（{layer}）"
 msgstr "Households ({layer})"
 
@@ -11883,7 +11883,7 @@ msgstr "Mountain range"
 msgid "島"
 msgstr "Island"
 
-#: server/web/trade.py:241
+#: server/web/trade.py:242
 msgid "島 {id}"
 msgstr "Island {id}"
 
@@ -12273,7 +12273,7 @@ msgstr "A facility under seizure is bought from the receiver's bank at the selli
 msgid "差し押さえ中・閉鎖中の施設は直しません。"
 msgstr "Facilities under seizure or closed are not repaired."
 
-#: server/web/trade.py:187
+#: server/web/trade.py:188
 #: server/templates/web/help_fx.html:59
 msgid "市中銀行"
 msgstr "Commercial Bank"
@@ -12475,7 +12475,7 @@ msgstr "Plain tiles have fertility (%(low)s to %(high)s), decided when the islan
 msgid "平地は1マス分、山と森は2マス分を使って進みます。道路の整備度が高いマスほど速く進め、満ちたマスでは1.5倍の速さになります。"
 msgstr "Plains use 1 tile of movement, mountains and forests use 2 tiles. The better the road condition of a tile, the faster you move, and on a full tile you move at 1.5 times the speed."
 
-#: server/web/reports.py:2048
+#: server/web/reports.py:2049
 msgid "平均賃金の {benefit}%"
 msgstr "{benefit}% of the average wage"
 
@@ -13020,7 +13020,7 @@ msgstr "This site's banner"
 msgid "当事国の島が消えた条約は、違反にならずに終わります。終わった条約は36ターンの間、「外交の状態」の記録に残ります。"
 msgstr "A treaty whose party country's island has disappeared ends without becoming a violation. Ended treaties remain in the \"Diplomatic Status\" record for 36 turns."
 
-#: server/web/trade.py:1026
+#: server/web/trade.py:1027
 msgid "当事者どうしの戦争の封鎖"
 msgstr "Blockade of a War Between the Parties"
 
@@ -14205,7 +14205,7 @@ msgid "政府が銀行に預けているお金"
 msgstr "Money the Government Has Deposited in Banks"
 
 #: server/web/display.py:2306
-#: server/web/trade.py:180
+#: server/web/trade.py:181
 #: server/templates/web/fx.html:125
 msgid "政府と中央銀行だけ"
 msgstr "Government and Central Bank Only"
@@ -14293,6 +14293,11 @@ msgstr "Wages the government or a facility could not pay remain in liabilities a
 #: server/templates/web/help.html:1309
 msgid "政府預金"
 msgstr "Government Deposits"
+
+#: server/web/reports.py:1528
+#: server/web/trade.py:174
+msgid "政府（国庫直轄の商社の分）"
+msgstr "Government (Trading Companies Directly under the Treasury)"
 
 #: server/templates/web/politics.html:15
 #: server/templates/web/politics.html:22
@@ -14511,8 +14516,8 @@ msgid "教材"
 msgstr "Teaching Materials"
 
 #: server/web/facility_page.py:144
-#: server/web/reports.py:1744
 #: server/web/reports.py:1745
+#: server/web/reports.py:1746
 msgid "教育"
 msgstr "Education"
 
@@ -14947,7 +14952,7 @@ msgstr "Facility Count"
 msgid "施設番号 %(n)s"
 msgstr "Facility no. %(n)s"
 
-#: server/web/reports.py:1889
+#: server/web/reports.py:1890
 msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
@@ -15377,7 +15382,7 @@ msgstr "Choosing \"indefinite\" instead of a period means there is no maturity, 
 msgid "期間の割合（{shares}）"
 msgstr "Period Shares ({shares})"
 
-#: server/web/trade.py:1028
+#: server/web/trade.py:1029
 msgid "期間の途中でやめた"
 msgstr "Stopped in the Middle of the Period"
 
@@ -16668,7 +16673,7 @@ msgstr "The set cap and floor can be checked on the \"Price Regulation\" screen.
 msgid "決めた上限と下限は残りますが、混合経済でない間は効きません。下限は、体制を変えた後でも0にしてなくせます。"
 msgstr "The set cap and floor remain, but have no effect while not a Mixed Economy. A floor can be removed by setting it to 0 even after changing the regime."
 
-#: server/web/reports.py:2041
+#: server/web/reports.py:2042
 msgid "決めていない"
 msgstr "Not set"
 
@@ -18654,11 +18659,11 @@ msgstr "true if you are adding it as it is after reading the confirmation text (
 msgid "禁止"
 msgstr "Prohibited"
 
-#: server/web/trade.py:181
+#: server/web/trade.py:182
 msgid "禁止（外国の国債を新しく買えず、外国にも自国の国債を売らない）"
 msgstr "Prohibited (cannot newly buy foreign Government Bonds, and does not sell own Government Bonds abroad)"
 
-#: server/web/trade.py:1027
+#: server/web/trade.py:1028
 #: server/templates/web/help.html:2183
 #: server/templates/web/trade_contracts.html:206
 msgid "禁輸"
@@ -20014,7 +20019,7 @@ msgstr "Under free entry, a private bank opens anew when conditions are met. Cap
 msgid "自由（市中銀行も外国の国債を買い、外国の銀行も自国の国債を買える）"
 msgstr "Free (commercial banks can also buy foreign Government Bonds, and foreign banks can also buy own Government Bonds)"
 
-#: server/web/trade.py:179
+#: server/web/trade.py:180
 msgid "自由（誰でも外国の国債を売り買いできる）"
 msgstr "Free (anyone can trade foreign Government Bonds)"
 
@@ -20303,7 +20308,7 @@ msgstr "Cargo (unit number)"
 msgid "菱形"
 msgstr "Diamond"
 
-#: server/web/trade.py:1017
+#: server/web/trade.py:1018
 msgid "落札"
 msgstr "Winning a bid"
 
@@ -21585,11 +21590,11 @@ msgstr "Restrictions on Buyers and Issuers"
 msgid "買う国が「禁止」なら、その国の誰も外国の国債を新しく買えません。「政府と中央銀行だけ」なら市中銀行は買えず、「自由」なら市中銀行も買えます。"
 msgstr "If the buying country is \"Prohibited,\" no one in that country can newly buy foreign Government Bonds. If it is \"Government and Central Bank Only,\" commercial banks cannot buy; if \"Free,\" commercial banks can also buy."
 
-#: server/web/trade.py:1024
+#: server/web/trade.py:1025
 msgid "買う国のお金が足りない"
 msgstr "Buying Country Does Not Have Enough Money"
 
-#: server/web/trade.py:1025
+#: server/web/trade.py:1026
 msgid "買う国の船が足りない"
 msgstr "Buying Country Does Not Have Enough Ships"
 
@@ -21648,7 +21653,7 @@ msgstr " Reasons for the rest: {reasons}."
 msgid "貸さない"
 msgstr "Do Not Lend"
 
-#: server/web/trade.py:1386
+#: server/web/trade.py:1387
 msgid "貸した船"
 msgstr "Ships Lent Out"
 
@@ -21830,7 +21835,7 @@ msgstr "Trade Bloc: either create a bloc led by the proposing country, or the ot
 msgid "貿易圏「{name}」に加盟の申し込みが {count} 件あります（代表の承認を待っています）"
 msgstr "There are {count} membership applications for the trade bloc \"{name}\" (awaiting the representative's approval)"
 
-#: server/web/trade.py:1493
+#: server/web/trade.py:1494
 msgid "貿易圏「{name}」の決済通貨"
 msgstr "Settlement Currency of Trade Bloc \"{name}\""
 
@@ -22391,7 +22396,7 @@ msgstr "When loading, a unit takes up to 3 turns' worth of food, ammunition, and
 
 #: server/web/reports.py:646
 #: server/web/trade.py:133
-#: server/web/trade.py:1389
+#: server/web/trade.py:1390
 msgid "輸入"
 msgstr "Import"
 
@@ -23027,7 +23032,7 @@ msgstr "To Receive Notifications"
 msgid "通貨"
 msgstr "Currency"
 
-#: server/web/trade.py:246
+#: server/web/trade.py:247
 msgid "通貨 {id}"
 msgstr "Currency {id}"
 
@@ -23246,9 +23251,9 @@ msgstr "Freight is paid by the buying side to its own shipping industry (if a bo
 msgid "運転資金と建設資金"
 msgstr "Working Capital and Construction Funds"
 
-#: server/web/reports.py:1747
 #: server/web/reports.py:1748
 #: server/web/reports.py:1749
+#: server/web/reports.py:1750
 msgid "運輸"
 msgstr "Transport"
 
@@ -23626,7 +23631,7 @@ msgid "金利（年）"
 msgstr "Interest Rate (Yearly)"
 
 #: server/web/island_nav.py:45
-#: server/web/reports.py:1746
+#: server/web/reports.py:1747
 #: server/web/views.py:349
 msgid "金融"
 msgstr "Finance"
@@ -23733,7 +23738,7 @@ msgstr "Mining"
 msgid "鉱脈"
 msgstr "Vein"
 
-#: server/web/reports.py:2128
+#: server/web/reports.py:2129
 #: server/templates/web/finance.html:37
 #: server/templates/web/help.html:279
 msgid "銀行"

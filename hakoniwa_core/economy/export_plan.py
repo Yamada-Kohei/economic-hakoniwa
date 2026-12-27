@@ -84,7 +84,6 @@ from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import entity_of
 from hakoniwa_core.economy import equipment as gear
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.state import OWNER_STATE, IslandState, LogEntry, WorldState
@@ -138,12 +137,12 @@ def reserve_of(
 
 
 def _entities(island: IslandState, config: GameConfig, turn: int | None = None) -> list[str]:
-    """島の国営の商社のお金を持つ主体（重なりなし。turn を渡すと動いている商社だけ）。"""
+    """島の国営の商社の外貨の持ち手（重なりなし。turn を渡すと動いている商社だけ）。"""
     out: list[str] = []
     for f in traders_of(island, config, turn):
         if f.owner != OWNER_STATE:
             continue
-        e = entity_of(config, f)
+        e = traders.fx_entity(config, f)
         if e not in out:
             out.append(e)
     return out
@@ -318,6 +317,19 @@ def withdraw_deposits(world: WorldState, island: IslandState) -> None:
             del claims[entity]
     if not claims:
         state.pop(DEPOSIT, None)
+
+
+def move_claims(island: IslandState, source: str, target: str) -> None:
+    """外貨の持ち手が source から target に替わったとき（FX-115）、中央銀行に預けた外貨の請求
+    （FX-83）と、中央銀行から渡された融通の外貨のメモ（FX-86）を target に付け替える。"""
+    state = island.ext.get(planning.KEY, {}).get(KEY, {})
+    for name in (DEPOSIT, LOAN):
+        moved = state.get(name, {}).pop(source, None)
+        if not moved:
+            continue
+        mine = state[name].setdefault(target, {})
+        for key, amount in moved.items():
+            mine[key] = mine.get(key, 0) + amount
 
 
 def write_down_deposits(island: IslandState, currency: int, loss: int, assets: int) -> int:
@@ -716,7 +728,8 @@ def _choose(
     band = to_basis(config.get("trade.bloc_band"))
     recent = config.get("planning.demand_turns")
     weight_left = sum(
-        traders.capacity(config, f) - traders.first_import_weight(island, defs, f) for f in working
+        traders.capacity(config, f) - traders.first_import_weight(island, defs, config, f)
+        for f in working
     )
     feeds = _queued_inputs(island, defs, queues)
     sold_history = state.get("sold", {})
@@ -916,7 +929,7 @@ def _assign(
     if not working:
         return
     room = {
-        f.id: traders.capacity(config, f) - traders.first_import_weight(island, defs, f)
+        f.id: traders.capacity(config, f) - traders.first_import_weight(island, defs, config, f)
         for f in working
     }
     for good, qty in sorted(plan.items()):
