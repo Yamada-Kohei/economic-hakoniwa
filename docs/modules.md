@@ -113,7 +113,7 @@
 | `ledger.py` | お金の帳簿。お金はここの `post` と `pay` を通してだけ動く。毎ターンの4つの確かめ |
 | `market/auction.py` | 板寄せ（値幅の中で約定する量が最も多い値段を決め、有利な注文から配る） |
 | `trade/` | 貿易と為替の部品（フェーズ3-1）: 貿易圏（`blocs.py`）、二国間契約（`contracts.py`）、為替（`fx.py`）、島をまたぐお金（`money.py`。外貨の持ち高と非居住者の預金）、海外の商人（`merchant.py`）、港・船・運賃（`ships.py`）、商社（`traders.py`）、移し替えと商社の開業（`setup.py`） |
-| `economy/` | お金の経済の部品: 初めの値段と変動費（`prices.py`）、払えるお金の取り置き（`funds.py`）、国債（`debt.py`）、銀行と融資（`banks.py`）、運賃の率（`freight.py`）、家計の層（`households.py`）、収支の記録（`books.py`）、物価指数（`stats.py`）、経済の始まりと移し替え（`start.py`）、生産の基盤の初めの値（`groundwork.py`）、施設の生産性（`productivity.py`）、計画経済の公定価格・生産目標・割当と配給（`plan.py`。フェーズ3-4） |
+| `economy/` | お金の経済の部品: 初めの値段と変動費（`prices.py`）、払えるお金の取り置き（`funds.py`）、国債（`debt.py`）、銀行と融資（`banks.py`）、運賃の率（`freight.py`）、家計の層（`households.py`）、収支の記録（`books.py`）、物価指数と物価の高さ（`stats.py`）、経済の始まりと移し替え（`start.py`）、生産の基盤の初めの値（`groundwork.py`）、施設の生産性（`productivity.py`）、計画経済の公定価格・生産目標・割当と配給（`plan.py`。フェーズ3-4） |
 | `politics.py` | 政治の状態の読み書き（フェーズ3-4）: 政情の段階、体制の特色、報道と集会の扱い、首都の建物、建て替えの資材 |
 | `infra.py` | マスのインフラの整備度と工事の列の読み書き |
 | `units.py` | 量・お金・率の単位と丸め（丸めはここの関数だけで行う） |
