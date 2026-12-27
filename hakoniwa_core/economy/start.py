@@ -380,6 +380,15 @@ def founding_deposit(config: GameConfig) -> int:
     return round((1 - c1) / c2 * config.get("household.base_income"))
 
 
+def opening_turns(config: GameConfig) -> int:
+    """民営の工事が、動き出すときの手元の資金として建設費と一緒に集める、支払いのターン数（FM-98）。
+
+    工事が仕上がるターンの賃金を払う切り替え（LB-51）が入なら firms.opening_turns、切なら
+    firms.operating_turns（切では、払わずに残った賃金も手元の資金になる）。"""
+    paid = config.get("labor.pay_finishing_crew")
+    return config.get("firms.opening_turns" if paid else "firms.operating_turns")
+
+
 def operating_capital(
     island: IslandState, defs: Defs, config: GameConfig, f: Facility, payer: Payer
 ) -> int:

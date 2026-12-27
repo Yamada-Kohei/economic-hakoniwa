@@ -224,6 +224,26 @@ def food_cost(island: IslandState, ctx: StageContext, persons: int) -> int:
     return households_food_cost(island, ctx.defs, ctx.config, persons)
 
 
+# 建設の段で賃金を払った、仕上がった工事の作業員の（賃金の額, 人数）。賃金の段が平均賃金に数える
+# （LB-51）
+CREWS = "finished_crews"
+
+
+def pay_crew(island: IslandState, ctx: StageContext, site: Facility) -> None:
+    """仕上がる工事 site の、じかに雇った作業員の賃金を払う（LB-51。labor.pay_finishing_crew が入の
+    とき）。建設の段が、建ち上がる（建て増しは元の施設へ移る）直前に呼ぶ。作業員は仕上がると仕事を
+    終えるので、後から来る賃金の段には、払う相手の人数が残っていない。"""
+    if not island.has_economy or not ctx.config.get("labor.pay_finishing_crew"):
+        return
+    if site.workers <= 0 or "wage" not in site.economy:
+        return
+    # 賃金の段と同じく、失業している家計の人数を先に数え直す（何度数えても同じ）
+    set_jobless(island, jobless_persons(ctx.defs, island))
+    paid, workers, _, _ = Payroll.pay(island, ctx, site)
+    before = island.scratch.get(CREWS, (0, 0))
+    island.scratch[CREWS] = (before[0] + paid, before[1] + workers)
+
+
 class Payroll(IslandStage):
     name = "payroll"
 
@@ -236,67 +256,17 @@ class Payroll(IslandStage):
         # 土木業者に届けた工事の代金を、業者の賃金より先に払う（IN-32）
         contracts.settle(island, config)
         worker = household(GENERAL)
-        paid = workers = 0  # 一般の賃金（島の平均賃金）
+        # 一般の賃金（島の平均賃金）。建設の段で払った、仕上がった工事の作業員の分（LB-51）も数える
+        paid, workers = island.scratch.pop(CREWS, (0, 0))
         skilled_paid = skilled_workers = 0  # 技術者の席の賃金
         for f in sorted(island.facilities, key=lambda f: f.id):
             if f.workers <= 0 or "wage" not in f.economy:
                 continue
-            payer = payer_of(defs, config, f)
-            wage = f.economy["wage"]
-            skilled = f.economy.get("engineers", 0)
-            spared = f.economy.get("engineers_general", 0)
-            # 労働の動員で割り当てた人（フェーズ3-4）は、動員の賃金で払う
-            drafted = f.economy.get("mobilized", 0)
-            drafted_pay = drafted * f.economy.get("mobilized_wage", 0)
-            amount = wage * (f.workers - skilled - spared - drafted) + drafted_pay
-            # 電気や原料が足りずに動けなかった分の働き手は休ませ、その分の賃金は休業手当
-            # （labor.furlough_pay）だけ払う（回7 後半）
-            cut = BASIS - furlough_share(defs, config, f)
-            if cut > 0:  # 休んだ人数（休業手当で払った人）
-                rest = BASIS - to_basis(config.get("labor.furlough_pay"))
-                idle = (f.workers - drafted) * cut // max(1, rest)
-                stats = island.stats
-                stats["labor.furloughed"] = stats.get("labor.furloughed", 0) + idle
-            # 払えないまま働いた人の分（雇用の段の economy["unpaid"]）は未払い賃金にする（回3）
-            owed = min(amount, wage * f.economy.get("unpaid", 0))
-            left = max(0, wage * f.economy.get("unpaid", 0) - owed)
-            due = amount - owed  # 雇用の段で取り置いた分
-            saved = part(due, cut)
-            owed -= part(owed, cut)
-            funds.pay(island, payer, worker, due - saved, "wage", committed=True)
-            funds.release(island, payer, saved)
-            self._withhold(island, due - saved)
-            arrears.add_wages(island, payer.entity, worker, owed)
-            amount = due - saved + owed
-            paid += wage * (f.workers - skilled - drafted) + drafted_pay
-            workers += f.workers - skilled
-            if skilled or spared:  # 技術者の層に払う
-                premium = fac.engineer_wage_of(config, f, wage) * skilled
-                # 払えない席（遅配）に就いた余った技術者の分も未払い賃金にする（回4。一般の人の
-                # 分だけを遅配にし、技術者には取り置いていない賃金を払って預金がマイナスになった）
-                spared_owed = min(wage * spared, left)
-                pay = premium + wage * spared - spared_owed
-                saved = part(pay, cut)
-                pay -= saved
-                spared_owed -= part(spared_owed, cut)
-                funds.release(island, payer, saved)
-                funds.pay(island, payer, household(ENGINEERS), pay, "wage", committed=True)
-                self._withhold(island, pay, ENGINEERS)
-                arrears.add_wages(island, payer.entity, household(ENGINEERS), spared_owed)
-                pay += spared_owed
-                amount += pay
-                skilled_paid += premium
-                skilled_workers += skilled
-            if not f.built:
-                books.add_sector(island, books.CONSTRUCTION, "wages", amount)
-                f.economy["capital"] = f.economy.get("capital", 0) + amount
-            else:
-                if is_public_service(defs, f):
-                    books.add_sector(island, books.GOVERNMENT, "wages", amount)
-                elif is_contractor(config, f) and not is_self_supporting(f):
-                    # 国庫直轄の土木業者の賃金は、直営の作業員と同じ工事の部門の賃金（IN-36）
-                    books.add_sector(island, books.CONSTRUCTION, "wages", amount)
-                books.add(island, f.id, books.WAGES, amount)
+            got = self.pay(island, ctx, f)
+            paid += got[0]
+            workers += got[1]
+            skilled_paid += got[2]
+            skilled_workers += got[3]
         if skilled_workers:
             island.scratch["engineer_wage"] = skilled_paid // skilled_workers
         # 解雇した人に解雇手当を払う（LB-43。雇用の段の economy["dismissed"]）
@@ -328,6 +298,69 @@ class Payroll(IslandStage):
         keep = config.get("records.history_turns")
         history = [*island.economy.wage_history, island.economy.average_wage]
         island.economy.wage_history = history[-keep:]
+
+    @classmethod
+    def pay(cls, island: IslandState, ctx: StageContext, f: Facility) -> tuple[int, int, int, int]:
+        """施設 f の働き手に、このターンの賃金を払う。（一般の賃金の額, 一般の人数, 技術者の席の
+        賃金の額, 技術者の人数）を返す（島の平均賃金と、技術者の平均の賃金を出すのに使う）。"""
+        defs, config = ctx.defs, ctx.config
+        worker = household(GENERAL)
+        payer = payer_of(defs, config, f)
+        wage = f.economy["wage"]
+        skilled = f.economy.get("engineers", 0)
+        spared = f.economy.get("engineers_general", 0)
+        # 労働の動員で割り当てた人（フェーズ3-4）は、動員の賃金で払う
+        drafted = f.economy.get("mobilized", 0)
+        drafted_pay = drafted * f.economy.get("mobilized_wage", 0)
+        amount = wage * (f.workers - skilled - spared - drafted) + drafted_pay
+        # 電気や原料が足りずに動けなかった分の働き手は休ませ、その分の賃金は休業手当
+        # （labor.furlough_pay）だけ払う（回7 後半）
+        cut = BASIS - furlough_share(defs, config, f)
+        if cut > 0:  # 休んだ人数（休業手当で払った人）
+            rest = BASIS - to_basis(config.get("labor.furlough_pay"))
+            idle = (f.workers - drafted) * cut // max(1, rest)
+            stats = island.stats
+            stats["labor.furloughed"] = stats.get("labor.furloughed", 0) + idle
+        # 払えないまま働いた人の分（雇用の段の economy["unpaid"]）は未払い賃金にする（回3）
+        owed = min(amount, wage * f.economy.get("unpaid", 0))
+        left = max(0, wage * f.economy.get("unpaid", 0) - owed)
+        due = amount - owed  # 雇用の段で取り置いた分
+        saved = part(due, cut)
+        owed -= part(owed, cut)
+        funds.pay(island, payer, worker, due - saved, "wage", committed=True)
+        funds.release(island, payer, saved)
+        cls._withhold(island, due - saved)
+        arrears.add_wages(island, payer.entity, worker, owed)
+        amount = due - saved + owed
+        paid, workers = wage * (f.workers - skilled - drafted) + drafted_pay, f.workers - skilled
+        skilled_paid = skilled_workers = 0
+        if skilled or spared:  # 技術者の層に払う
+            premium = fac.engineer_wage_of(config, f, wage) * skilled
+            # 払えない席（遅配）に就いた余った技術者の分も未払い賃金にする（回4。一般の人の
+            # 分だけを遅配にし、技術者には取り置いていない賃金を払って預金がマイナスになった）
+            spared_owed = min(wage * spared, left)
+            pay = premium + wage * spared - spared_owed
+            saved = part(pay, cut)
+            pay -= saved
+            spared_owed -= part(spared_owed, cut)
+            funds.release(island, payer, saved)
+            funds.pay(island, payer, household(ENGINEERS), pay, "wage", committed=True)
+            cls._withhold(island, pay, ENGINEERS)
+            arrears.add_wages(island, payer.entity, household(ENGINEERS), spared_owed)
+            pay += spared_owed
+            amount += pay
+            skilled_paid, skilled_workers = premium, skilled
+        if not f.built:
+            books.add_sector(island, books.CONSTRUCTION, "wages", amount)
+            f.economy["capital"] = f.economy.get("capital", 0) + amount
+        else:
+            if is_public_service(defs, f):
+                books.add_sector(island, books.GOVERNMENT, "wages", amount)
+            elif is_contractor(config, f) and not is_self_supporting(f):
+                # 国庫直轄の土木業者の賃金は、直営の作業員と同じ工事の部門の賃金（IN-36）
+                books.add_sector(island, books.CONSTRUCTION, "wages", amount)
+            books.add(island, f.id, books.WAGES, amount)
+        return paid, workers, skilled_paid, skilled_workers
 
     @staticmethod
     def _withhold(island: IslandState, amount: int, layer: str = GENERAL) -> None:

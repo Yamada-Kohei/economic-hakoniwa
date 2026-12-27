@@ -22,7 +22,8 @@
 - 場所: 地形の合う空いた工業団地のマスのうち、通勤圏の失業者が要る人数の半分以上いて、運賃の率が最も
   低いマス。
 - 資金: 建設費（今の資材の値段と平均賃金。設備投資補助を引く）の1割増しと、動き出すときの支払い（全
-  力で firms.operating_turns ターン分）の firms.equity_share を資産を持つ層の預金から出資し、残りを
+  力で firms.operating_turns ターン分。labor.pay_finishing_crew が入なら firms.opening_turns ターン
+  分。FM-98）の firms.equity_share を資産を持つ層の預金から出資し、残りを
   銀行の建設資金で借りる（元金は工事が済んでから loans.grace_turns ターン据え置き、その後
   loans.construction_turns ターンで返す）。金利の低い銀行から順に、自己資本比率の規制と大口融資の規
   制（1つの借り手への残高は自己資本 × banking.large_exposure まで）の残りの分ずつ借り、借りきれない
@@ -133,6 +134,7 @@ from hakoniwa_core.economy.start import (
     init_facility,
     invest,
     next_payments,
+    opening_turns,
     operating_capital,
     operating_cost,
 )
@@ -3182,11 +3184,11 @@ class EntryExit(IslandStage):
             if earnings is None:
                 earnings = variable_profit(defs, config, probe, prices, wage, rate)
             # 資材の値上がりに備えて建設費を1割多めに用意し、動き出すときの支払い
-            # （firms.operating_turns ターン分）も合わせて調達する
+            # （opening_turns ターン分。FM-98）も合わせて調達する
             start = operating_cost(defs, config, probe, prices, wage, rate)
         else:
             earnings, start = grade[1], 0
-        amount = capital + capital // 10 + start * config.get("firms.operating_turns")
+        amount = capital + capital // 10 + start * opening_turns(config)
         target = fac.expansion_target(island, kind, *pos)
         if target is not None and grade is None:
             # 建て増す施設の今の利益も返済に充てられる（段階を上げる工事の利益 grade[1] は、上げた
