@@ -90,6 +90,7 @@ fx_swap: Central Bank Swap
 swap_interest: Central Bank Swap Interest
 fx_deposit: Foreign Currency Deposits & Withdrawals (Planned Economy)
 fx_plan_loan: Delivery of Swap-Borrowed Foreign Currency (Planned Economy)
+fx_treasury: Transfer of Treasury Foreign Currency (Trading Companies Directly under the Treasury)
 bond_1y: 1-Year Government Bond
 bond_5y: 5-Year Government Bond
 bond_10y: 10-Year Government Bond

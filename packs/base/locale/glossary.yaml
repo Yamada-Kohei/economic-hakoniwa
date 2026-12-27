@@ -2354,6 +2354,14 @@ finance:
     de:
     uncertain: [zh, ko, ru, de]
     note: 言い回しが固い。仕組みを確かめてから訳す
+  fx_treasury:
+    ja: 国庫の外貨の付け替え（国庫直轄の商社の分）
+    en: Transfer of Treasury Foreign Currency (Trading Companies Directly under the Treasury)
+    zh:
+    ko:
+    ru:
+    de:
+    uncertain: [zh, ko, ru, de]
   bond_1y:
     ja: 1年国債
     en: 1-Year Government Bond

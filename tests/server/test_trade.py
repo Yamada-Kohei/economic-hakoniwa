@@ -462,6 +462,32 @@ def test_fx_page_shows_the_traders_deposit_in_the_reserves(client, world):
     assert kept is None and note not in html and "預かりは商社の物なので" not in html
 
 
+def test_fx_page_shows_the_treasury_run_traders_part_on_its_own_row(client, world):
+    """政府の外貨を、国庫直轄の商社の分と分けて持つ島（FX-115）では、その分を政府の次の行に出す。
+    外国の国庫直轄の商社が持つ自国通貨は、商社などに数える。"""
+    own, second, _ = _trading_world(client)
+    ext = m.Island.objects.get(pk=own.pk).ext
+    ext["trade"]["fx"] = {
+        "cb": {str(second.id): [3000, 2900]},
+        "gov": {str(second.id): [500, 500]},
+        "gov:trade": {str(second.id): [700, 690]},
+    }
+    m.Island.objects.filter(pk=own.pk).update(ext=ext)
+    name = ledger.nonresident_account(ledger.nonresident(second.id, "gov:trade"))
+    Account.objects.create(island=own, name=name, balance=90)
+    data = client.get(f"/api/islands/{own.id}/fx").json()
+    [row] = data["nonresident"]
+    assert (row["gov"], row["facilities"]) == (0, 90)
+    rows = data["holdings"]
+    assert [(r["holder"], r["name"], r["currencies"][0]["amount"]) for r in rows] == [
+        ("gov", "政府", 500),
+        ("gov:trade", "政府（国庫直轄の商社の分）", 700),
+        ("cb", "中央銀行（外貨準備）", 3000),
+    ]
+    page = client.get(f"/islands/{own.id}/fx/").content.decode()
+    assert "政府（国庫直轄の商社の分）" in page
+
+
 # 貿易の入口のタブ（W-247）と、持ち主に出す命令の欄
 TRADE_TAB_ORDERS = {
     "trade": ("propose_contract",),

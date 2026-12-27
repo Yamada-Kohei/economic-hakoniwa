@@ -16,6 +16,7 @@ from hakoniwa_core.modules.trade import check
 from hakoniwa_core.trade import blocs, shipping_of, ships, world_state
 from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade.traders import traders_of
 from tests.core.test_trade import _context, game, traded  # noqa: F401
 from tests.core.test_trade import run as run_world
 
@@ -75,7 +76,9 @@ def test_chartered_freight_is_paid_in_the_settlement_currency(game, traded):  # 
     """船のない島は、ほかの加盟国の船を借りて輸入し、運賃を決済通貨で船の国の海運業に払う（船の国は
     サービスの輸出、買い手はサービスの輸入）。外貨と帳簿の突き合わせは合う。"""
     world = copy.deepcopy(traded[0])
-    _empty(game, world, 2)
+    # 商社のある島（どの島の商社が残るかは世界の道筋で変わる）
+    buyer = next(i for i in (2, 4, 3) if traders_of(world.islands[i], game.config))
+    _empty(game, world, buyer)
     chartered = []
     paid = []
 
@@ -83,29 +86,31 @@ def test_chartered_freight_is_paid_in_the_settlement_currency(game, traded):  # 
         carriers = [
             s["carrier"]
             for s in world_state(w)["shipments"]
-            if s["loaded"] == w.turn and s["to"] == 2 and s.get("carrier", 2) != 2
+            if s["loaded"] == w.turn and s["to"] == buyer and s.get("carrier", buyer) != buyer
         ]
         chartered.extend(carriers)
         if carriers:  # 借りた船に載せたターンは、運賃を払い、船の国が受け取っている
             paid.append(
                 (
-                    w.islands[2].stats["trade.charter_paid"],
-                    sum(w.islands[i].stats["trade.charter_income"] for i in (1, 3, 4)),
+                    w.islands[buyer].stats["trade.charter_paid"],
+                    sum(
+                        i.stats["trade.charter_income"] for i in w.islands.values() if i.id != buyer
+                    ),
                 )
             )
         assert check(w) == []
         assert fxmoney.reconcile(w) == []
 
     # 輸入するかどうかと、いつ載せるかは世界の道筋で変わる（2026-11-10 に飢えた家計の買い方を
-    # 直した後は、1 ターン目に島 2 が輸入しなかった。売れ残りの値引きを止めた後は 2 ターンのうちに
+    # 直した後は、1 ターン目に輸入しなかった。売れ残りの値引きを止めた後は 2 ターンのうちに
     # 載せなかった）ので、半年回して、借りた船に載せたターンで見る
     run_world(game, world, 6, each)
-    assert chartered and 2 not in chartered
+    assert chartered and buyer not in chartered
     # 運賃が 1 ほどの小さな荷は、買い手の通貨に直すと 0 に丸まる（2026-11-12 に工事の列の維持を
     # 直した後の道筋で、(0, 1) のターンがあった）。外貨と帳簿の突き合わせは毎ターン上で見ている
     assert paid and all(income > 0 and (p > 0 or income <= 1) for p, income in paid)
     assert sum(p for p, _ in paid) > 0
-    assert world.islands[2].stats["trade.charter_income"] == 0
+    assert world.islands[buyer].stats["trade.charter_income"] == 0
 
 
 def test_charter_freight_route_follows_the_callers_route(game, traded):  # noqa: F811
