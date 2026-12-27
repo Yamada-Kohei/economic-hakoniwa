@@ -4,6 +4,10 @@
 ターン（game.yaml の records.cpi_weight_turns）に家計が買った量（記録がまだなければ、この
 ターンに買った量）で、建国のときの指数が 100 です。
 物価上昇率（年率）は、12 ターン前の指数との比です。12 ターン分の記録がないうちは 0 とします。
+
+初めの値段に掛ける物価の高さ（price_level。海外の商人の値段など）は、records.paid_level_turns が
+1 以上なら（FX-118）、指数ではなく、家計が直近のそのターン数に払った代金を、同じ物を初めの値段で
+買う代金と比べた倍率です。
 """
 
 from __future__ import annotations
@@ -25,6 +29,8 @@ def basket(defs: Defs) -> list[str]:
 
 
 PAID = "paid_prices"  # economy.ext: 物価指数に入れた財ごとの、最後に約定した値段
+# economy.ext: 直近のターンごとの [家計が払った代金, 同じ物を初めの値段で買う代金]（FX-118）
+SPENDING = "household_spending"
 
 
 def update_cpi(
@@ -72,6 +78,49 @@ def update_cpi(
         history = [*economy.bought_history.get(g, []), bought.get(g, 0)]
         economy.bought_history[g] = history[-keep:]
     return cpi
+
+
+def paid_level_turns(config: GameConfig) -> int:
+    """物価の高さを出すのに、家計が払った代金を何ターン分見るか（FX-118）。0 なら物価指数を使う。"""
+    return config.get("records").get("paid_level_turns", 0)
+
+
+def keep_spending(
+    economy: EconomyState,
+    defs: Defs,
+    config: GameConfig,
+    first: Mapping[str, int],
+    bought: Mapping[str, int],
+) -> None:
+    """家計がこのターンに買った量 bought に払った代金と、同じ物を島の初めの値段 first で買う代金を
+    記録に足す（update_cpi の後に呼ぶ）。残すのは直近 records.paid_level_turns ターン分で、何も買わ
+    なかったターンは数えない。
+
+    消費税・取引税の上乗せは入れず、家計の払う値段と売り手の値段が違うとき（計画経済の小売と卸。
+    PL-60）は、安い方で数える。取引税で小売が高くなった分も、価格の補助で卸だけが高い分も、物価の
+    高さを押し上げない。"""
+    asked, traded = economy.prices, economy.ext.get(PAID, {})
+    paid = at_first = 0
+    for good in basket(defs):
+        amount, price = bought.get(good, 0), asked.get(good, 0)
+        paid += amount * min(price, traded.get(good, price))
+        at_first += amount * first.get(good, price)
+    if paid > 0 and at_first > 0:
+        rows = [*economy.ext.get(SPENDING, []), [paid, at_first]]
+        economy.ext[SPENDING] = rows[-paid_level_turns(config) :]
+
+
+def price_level(economy: EconomyState, config: GameConfig) -> float:
+    """島の初めの値段に掛ける、今の物価の高さ（建国のとき 1）。海外の商人・外国の船・物がないときの
+    食料商人の値段と、値段のない新しい財に置く値段に使う。
+
+    records.paid_level_turns が 1 以上なら（FX-118）、家計が直近のそのターン数に払った代金が、同じ
+    物を初めの値段で買う代金の何倍か。0 なら（記録がまだない島も）物価指数。"""
+    rows = economy.ext.get(SPENDING, []) if paid_level_turns(config) > 0 else []
+    if rows:
+        return sum(paid for paid, _ in rows) / sum(at_first for _, at_first in rows)
+    history = economy.cpi_history
+    return history[-1] / BASE_CPI if history and history[-1] > 0 else 1.0
 
 
 def inflation(economy: EconomyState) -> float:

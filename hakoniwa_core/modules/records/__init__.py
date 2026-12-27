@@ -35,7 +35,15 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.debt import annual_gdp, total_debt
 from hakoniwa_core.economy.households import close_income, set_jobless
-from hakoniwa_core.economy.stats import inflation, update_cpi
+from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.stats import (
+    SPENDING,
+    inflation,
+    keep_spending,
+    paid_level_turns,
+    update_cpi,
+)
+from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.military.forces import soldiers as military_soldiers
 from hakoniwa_core.modules.labor import engineer_unemployment, has_own_wage
 from hakoniwa_core.modules.population import (
@@ -194,6 +202,11 @@ class Records(IslandStage):
             retail_prices = planning.retail_prices(island, config)
             traded = {g: retail_prices.get(g) or p for g, p in traded.items()}
         cpi = update_cpi(economy, defs, config, prices, bought, traded)
+        if paid_level_turns(config) > 0:  # 初めの値段に掛ける物価の高さの元（FX-118）
+            first = initial_prices(defs, config, base_resources(island))
+            keep_spending(economy, defs, config, first, bought)
+        else:
+            economy.ext.pop(SPENDING, None)
         stats["cpi"] = cpi
         stats["inflation"] = inflation(economy)
         for good, price in sorted(prices.items()):

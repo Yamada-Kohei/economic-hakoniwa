@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 
 from hakoniwa_core import ledger
+from hakoniwa_core.economy.stats import SPENDING
 from hakoniwa_core.trade import unit_weight
 from server.economy.models import Account
 from server.game import get_game
@@ -267,6 +268,7 @@ def test_merchant_multipliers_include_the_price_level(client, world):
     run_turn(force=True)  # 商人が来始める
     here = load_island(own)
     here.economy.cpi_history = [200.0]  # 物価が建国の時の 2 倍
+    here.economy.ext.pop(SPENDING, None)  # 払った代金の記録（FX-118）があると、指数より先に使う
     view = trade_views.merchant_view(here, m.World.objects.get().turn)
     assert view["active"] is True
     for name in ("multiplier", "buy_multiplier"):
