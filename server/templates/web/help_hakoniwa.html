@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n static %}
+{% extends "base.html" %}{% load i18n static display_tags %}
 {% block title %}{% translate "箱庭民向けの手引き" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "従来の箱庭諸国・箱庭諸島を遊んだ方のための、経済版箱庭諸国の手引きです。基本の遊び方を手がかりに、このゲームへの読み替えを案内します。" %}{% endblock %}
 {% block content %}
 <h1>{% translate "箱庭民向けの手引き" %}</h1>
 {% include "web/help_guides.html" with current="help_hakoniwa" %}
 <p>{% translate "従来の箱庭諸国・箱庭諸島を遊んだ方のための入口です。版や派生によって違う所があるので、ここでは基本の遊び方を手がかりに、このゲームへの読み替えを案内します。" %}</p>
-<p><a href="{% url 'help_start' %}">{% translate "初めて遊ぶ方は、入門の手引きへ" %}</a> ・ <a href="{% url 'help' %}">{% translate "詳しい決まりを知りたい方は、詳しい仕組みの手引きへ" %}</a></p>
+<p><a href="{% url 'help_start' %}">{% translate "初めて遊ぶ方は、入門の手引きへ" %}</a> ・ <a href="{% url 'help_topics' %}">{% translate "詳しい決まりを知りたい方は、詳しい仕組みの手引きへ" %}</a></p>
 
 <nav class="panel" aria-label="{% translate '箱庭民向けの手引きの目次' %}">
   <h2>{% translate "目次" %}</h2>
@@ -24,7 +24,7 @@
   <p>{% translate "資金と食料に加え、お金が誰から誰へ回るか、市場の値段、賃金、貿易と為替、政治、軍の補給までを計算します。施設を置くと決まった収入が入る、という覚え方よりも、作った物を誰が買い、その代金で賃金や原料を払えるかを追うと遊びやすくなります。" %}</p>
   {% translate "お金と物の流れ" as fig_title %}{% translate "国庫（政府）は民間から税を集め、公共事業・公務員の賃金・失業手当を払います。銀行は民間の預金を預かって融資し、国庫とは国債でつながります。民間の中では、施設・企業が家計に賃金を払い、家計は働き手として働き、食べ物や品物を市場で買います。施設・企業は市場で売り、原料を買います。島の外とは、港・商社・船が市場とつながり、為替で通貨を替えて外国と売り買いします。" as fig_text %}
   {% include "web/help_figure.html" with src="img/help/overview.svg" width=480 height=545 title=fig_title text=fig_text %}
-  <p><a href="{% url 'help' %}#overview">{% translate "1か月の更新の順番も、ふつうの手引きの全体の見取り図にあります" %}</a></p>
+  <p><a href="{% help_section 'overview' %}">{% translate "1か月の更新の順番も、ふつうの手引きの全体の見取り図にあります" %}</a></p>
 </section>
 
 <section class="panel" id="familiar">
@@ -33,7 +33,7 @@
     <dt>{% translate "自分の島と、命令の列" %}</dt>
     <dd>{% translate "一つのアカウントで一つの島を持ちます。地図のマスを選んで施設などの命令を並べ、更新時刻を待つとターンが進みます。「ホーム」の出来事とターンログを見て、次の命令を考える流れです。" %}</dd>
     <dt>{% translate "島の一覧と順位、記念碑と賞" %}</dt>
-    <dd>{% translate "トップ画面には国の一覧と順位表があり、ほかの島へ見に行けます。モノリスなどの記念碑を建て、国旗や紹介文も用意できます。繁栄賞・超繁栄賞・究極繁栄賞・平和賞・災難賞・ターン杯など、従来と同じ名前の賞もあります。条件はこのゲームのものなので、ふつうの手引きで確認してください。" %} <a href="{% url 'help' %}#country-pages">{% translate "国のページ・記念碑・賞" %}</a></dd>
+    <dd>{% translate "トップ画面には国の一覧と順位表があり、ほかの島へ見に行けます。モノリスなどの記念碑を建て、国旗や紹介文も用意できます。繁栄賞・超繁栄賞・究極繁栄賞・平和賞・災難賞・ターン杯など、従来と同じ名前の賞もあります。条件はこのゲームのものなので、ふつうの手引きで確認してください。" %} <a href="{% help_section 'country-pages' %}">{% translate "国のページ・記念碑・賞" %}</a></dd>
     <dt>{% translate "島どうしのやりとり" %}</dt>
     <dd>{% translate "掲示板で雑談や相談ができます。国の公開ページには来訪者の一言も残せます。非公開の相談は上の「公電」から送り、公式の声明は「国際会議場」に出します。" %}</dd>
     <dt>{% translate "災害と他国との戦争" %}</dt>
@@ -102,7 +102,7 @@
       </tbody>
     </table>
   </div>
-  <p><a href="{% url 'help' %}#calendar">{% translate "暦と更新の間隔を詳しく読む" %}</a>・<a href="{% url 'help' %}#ai">{% translate "AI 用の鍵と印を詳しく読む" %}</a></p>
+  <p><a href="{% help_section 'calendar' %}">{% translate "暦と更新の間隔を詳しく読む" %}</a>・<a href="{% url 'help_ai' %}">{% translate "AI 用の鍵と印を詳しく読む" %}</a></p>
 </section>
 
 <section class="panel" id="read-again">
@@ -132,11 +132,11 @@
   <h2>{% translate "建国したら最初に見る画面" %}</h2>
   <ol>
     <li>{% translate "まず「地図」で首都・村と町・施設・送電網を見ます。初めの施設、置ける場所があれば港と商社もあります。" %} <a href="{% url 'help_start' %}#first-year">{% translate "最初の1年（入門）" %}</a></li>
-    <li>{% translate "次に「市場」で食料と石油燃料の値段・売り・買えなかった量を、「施設」で人手・原料・電力・賃金と収支を見ます。止まっていたら「産業の鎖」へ進みます。" %} <a href="{% url 'help' %}#island">{% translate "島の仕組み" %}</a></li>
-    <li>{% translate "「財政」で国庫・予算・失業手当を、「金融」で銀行と国債を見ます。建国直後の手元資金があっても、その先の支払いが続くか確かめます。" %} <a href="{% url 'help' %}#money">{% translate "金融と企業" %}</a></li>
-    <li>{% translate "不足する物の入手先を「貿易」、外貨とレートを「為替」で見ます。ほかの国との相談は上の「公電」を使い、条約は入口の「国」の中の「外交の状態」で命令します。" %} <a href="{% url 'help' %}#trade">{% translate "貿易と為替" %}</a></li>
-    <li>{% translate "「政治」で政情と議会を確認し、計画経済なら「計画」、混合経済なら「値段の規制」も見ます。「経済」と、上の「世界」の中の「順位」は、国の変化と他国との比較の入口です。" %} <a href="{% url 'help' %}#politics">{% translate "政治と計画" %}</a></li>
-    <li>{% translate "必要な命令を並べ、更新後に出来事とターンログを見直します。軍を持つなら、予算と装備、補給を確かめてから「軍」で編成します。" %} <a href="{% url 'help' %}#military">{% translate "軍と部隊" %}</a></li>
+    <li>{% translate "次に「市場」で食料と石油燃料の値段・売り・買えなかった量を、「施設」で人手・原料・電力・賃金と収支を見ます。止まっていたら「産業の鎖」へ進みます。" %} <a href="{% help_section 'island' %}">{% translate "島の仕組み" %}</a></li>
+    <li>{% translate "「財政」で国庫・予算・失業手当を、「金融」で銀行と国債を見ます。建国直後の手元資金があっても、その先の支払いが続くか確かめます。" %} <a href="{% help_section 'money' %}">{% translate "金融と企業" %}</a></li>
+    <li>{% translate "不足する物の入手先を「貿易」、外貨とレートを「為替」で見ます。ほかの国との相談は上の「公電」を使い、条約は入口の「国」の中の「外交の状態」で命令します。" %} <a href="{% help_section 'trade' %}">{% translate "貿易と為替" %}</a></li>
+    <li>{% translate "「政治」で政情と議会を確認し、計画経済なら「計画」、混合経済なら「値段の規制」も見ます。「経済」と、上の「世界」の中の「順位」は、国の変化と他国との比較の入口です。" %} <a href="{% help_section 'politics' %}">{% translate "政治と計画" %}</a></li>
+    <li>{% translate "必要な命令を並べ、更新後に出来事とターンログを見直します。軍を持つなら、予算と装備、補給を確かめてから「軍」で編成します。" %} <a href="{% help_section 'military' %}">{% translate "軍と部隊" %}</a></li>
   </ol>
 </section>
 {% endblock %}

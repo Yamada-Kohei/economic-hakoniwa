@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 {% include "web/report_header.html" %}
@@ -34,7 +34,7 @@
         {% if market.policy.licensed %}<p class="hint">{% translate "民間の証券取引所を許しています。条件がそろえば開業します。" %}</p>{% endif %}
         {% for note in market.policy.notes %}<p class="hint">{% translate "いま出せない命令" %}: {{ note }}</p>{% endfor %}
       {% endif %}
-      <p class="hint">{% translate "株を売り買いするのは家計と企業です。政府は、取引所を開く・許す、金利や税で値段に働きかける、企業を時価で国有化する、という形で関わります。" %} <a href="{% url 'help' %}#stocks">{% translate "手引きの「株式市場」" %}</a></p>
+      <p class="hint">{% translate "株を売り買いするのは家計と企業です。政府は、取引所を開く・許す、金利や税で値段に働きかける、企業を時価で国有化する、という形で関わります。" %} <a href="{% help_section 'stocks' %}">{% translate "手引きの「株式市場」" %}</a></p>
     </section>
 
     <section class="panel" id="market">
