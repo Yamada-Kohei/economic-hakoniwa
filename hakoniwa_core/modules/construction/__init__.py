@@ -588,7 +588,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         _raise_grade(island, defs, target, int(grade))
     island.facilities.remove(site)
     if grown is not None:
-        share = round(after * 100 / fac.FULL)
+        share = fac.percent(after)
         island.log.append(
             LogEntry("facility_grown", {"facility": target.kind, "x": x, "y": y, "share": share})
         )

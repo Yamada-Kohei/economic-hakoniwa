@@ -1150,6 +1150,8 @@ def _help_context() -> dict:
         # 倒産を出した企業の実績（FM-65）
         "track_record_turns": game.config.get("firms.track_record_turns"),
         "site_turns": game.config.get("firms.site_work")["turns"],
+        # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
+        "small_unit": _small_unit(game.config),
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
@@ -1187,6 +1189,12 @@ def _help_context() -> dict:
         **_per_person_help(game),
         **_goods_help(game),
     }
+
+
+def _small_unit(config) -> str:
+    """手引きに出す、小さく建てる施設（FM-85）の大きさの刻み（全力の 1 つ分に対する %）。"""
+    spec = config.get("firms.small_entry")
+    return f"{spec['unit'] * 100:g}" if spec["enabled"] else ""
 
 
 def _grade_help(game) -> dict:

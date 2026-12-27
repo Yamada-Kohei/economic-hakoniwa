@@ -48,6 +48,7 @@ from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import (
     ACCOUNTING_SELF,
     ACCOUNTING_TREASURY,
+    OWNER_PRIVATE,
     OWNER_STATE,
     Facility,
     IslandState,
@@ -284,6 +285,56 @@ def facility_label(f: Facility) -> str:
     return kind_label(get_game().defs, f.kind, f.recipe)
 
 
+def size_share(f: Facility) -> int | float | None:
+    """小さく建てた施設（FM-85）とその工事の大きさ: 全力の 1 つ分に対する %（12.5・25 など。ログと
+    同じ数）。ふつうの施設は None。"""
+    if fac.PART not in (f.ext or {}):
+        return None
+    return fac.percent(fac.size_of(f) * fac.part_of(f))
+
+
+def size_label(f: Facility) -> str:
+    """施設の大きさの短い文（施設の一覧と AI の地図）: 建て増した施設は規模、小さく建てた施設
+    （FM-85）は全力の何 % か（その建て増しの工事は足す分）。ふつうの大きさ（規模 1）は空。"""
+    share = size_share(f)
+    if share is None:
+        size = fac.size_of(f)
+        return gettext("規模 {size}").format(size=size) if size > 1 else ""
+    if fac.expansion_of(f) is not None:
+        return gettext("全力の {share}% 分").format(share=share)
+    return gettext("全力の {share}% の大きさ").format(share=share)
+
+
+def size_text(island: IslandState, f: Facility) -> str:
+    """マスの欄と施設のページの「規模」の行の文（段6 A3・FM-85）。ふつうの大きさ（規模 1）で、
+    建て増しの工事もなければ空（行を出さない）。"""
+    size, share, works = fac.size_of(f), size_share(f), fac.pending_expansions(island, f)
+    if share is None:
+        if not works:
+            return str(size) if size > 1 else ""
+        return gettext("{size}（建て増しの工事 {count} 件）").format(size=size, count=works)
+    if fac.expansion_of(f) is not None:
+        return gettext("全力の {share}% 分（小さく建てた施設の建て増しの工事）").format(share=share)
+    if works:
+        return gettext("全力の {share}% の大きさ（建て増しの工事 {count} 件）").format(
+            share=share, count=works
+        )
+    if share >= 100:  # 全力の 1 つ分に届いていれば「小さな施設」とは書かない
+        return size_label(f)
+    if f.owner == OWNER_PRIVATE:
+        return gettext(
+            "全力の {share}% の大きさ（島の買いたい量に合わせた小さな施設で、"
+            "売れ行きを見て大きくなります）"
+        ).format(share=share)
+    return gettext("全力の {share}% の大きさ（小さく建てた施設）").format(share=share)
+
+
+def crew_needed(defs: Any, f: Facility) -> int:
+    """施設 f が全力で動くのに要る人数。工事中は、雇いたい建設労働者の数（雇用の段の数え方と同じく、
+    施設の大きさ・造成・その場で作る資材・高くつく建て増し・クレーンの工事の人手を入れる）。"""
+    return fac.workers_of(defs, f) if f.built else fac.construction_labor(defs, f)
+
+
 def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> dict[str, Any]:
     """マスの欄の施設。だれにでも見える姿（種類・人手・稼働率・状態・在庫・補助金・閉鎖と差し押さえ）
     と、持ち主にだけ帳簿・借入・銀行の帳簿と、命令の入力に使う値（mine のとき）。"""
@@ -305,6 +356,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         "workers": f.workers,
         "operating_rate": f.operating_rate / fac.FULL,
         "size": fac.size_of(f),  # 規模（段6 A3。建て増した数 + 1）
+        "size_text": size_text(island, f),  # 「規模」の行の文（UI-125）
         "expanding": fac.pending_expansions(island, f),
         "works": pending_works(defs, island, f),
         "works_label": message("works_label"),
@@ -326,6 +378,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             .values_list("good", "qty")
         ],
     }
+    small = fac.PART in f.ext  # 小さく建てた施設（FM-85）
+    if small:
+        info["share"] = size_share(f)  # 大きさ（全力の 1 つ分に対する %。地図と一覧の API と同じ）
     if not fdef:
         return info
     if power_fuel.is_thermal(defs, f):
@@ -359,7 +414,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
     if steps:  # 農場の段階（W-190。FM-50）: 今の段階と、次に上げる工事・機械の残り
         grade = fac.grade_of(f)
         info["grade_name"] = message(fac.grade_name(defs, f.kind, grade))
-        if grade < len(steps):
+        # 小さく建てた施設は、全力の 1 つ分に育つまで段階を上げられない（わけは expand_info）
+        if grade < len(steps) and not small:
             info["grade_next"] = {
                 "name": message(fac.grade_name(defs, f.kind, grade + 1)),
                 "materials": goods_list(steps[grade]["materials"]),
@@ -444,8 +500,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         pending = f.ext.get(fac.RECIPE_NEXT)
         if pending in recipes:
             info["recipe_next_name"] = defs.recipe_name(f.kind, pending, defs_lang(defs))
+    info["workers_needed"] = crew_needed(defs, f)
     if f.built:
-        info["workers_needed"] = fac.workers_of(defs, f)
         # 投入と産出は今の作り方で。畑を作り替えている途中なら、収穫している畑を混ぜた作り方（前の
         # 作物の畑の分も含む。蒔いて育っている畑は何も出さない）と、畑の内訳（Codex の試し遊び）
         recipe = fac.recipe_of(defs, f) if f.recipe in recipes else {}
@@ -455,8 +511,6 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         if fac.FIELDS in f.economy:
             info["transition"] = crop_transition(f)
     else:
-        construction = fdef["construction"]
-        info["workers_needed"] = construction.get("labor", 0) + fac.site_labor(f)
         if f.ext.get(fac.SITE_WORK):
             info["site_work"] = True  # 工業団地の外の空き地を造成して建てている（FM-61）
         # 工事全体のうち進んだ割合（progress は 1000 で1ターン分）
@@ -552,7 +606,9 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
     ほかは規模を 1 つ上げる建て増し（段6 A3）。建て増せない種類と、いちばん上の段階の農場は None。
     今は命令が通らないとき（民営・工事中・規模の上限など）は problem にわけの文を入れる。"""
     steps = fac.grade_steps(defs, f.kind)
-    if steps:
+    # 小さく建てた施設（FM-85）は、命令では規模も段階も上げられない（わけは problem に出る）
+    small = fac.PART in f.ext
+    if steps and not small:
         grade = fac.grade_of(f)
         if grade >= len(steps):
             return None
@@ -561,10 +617,13 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
         materials, turns = step["materials"], step["turns"]
     else:
         limit = fac.max_size(defs, f.kind)
-        if limit <= 1:
+        if limit <= 1 and not steps:
             return None
         construction = defs.facilities[f.kind]["construction"]
-        label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
+        if small:
+            label = message("work_expand")
+        else:
+            label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
         materials, turns = construction.get("materials", {}), construction["turns"]
         size = fac.size_of(f) + fac.pending_expansions(island, f)
         factor = fac.expansion_factor(defs, f.kind, size)
@@ -713,7 +772,8 @@ def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
     技術者の要らない施設では、一般の仕事に回った技術者がいるときだけ出す。
     """
     out: dict[str, Any] = {}
-    needed = fdef.get("staff", {}).get(fac.ENGINEER, 0) * fac.size_of(f)  # 規模の分（段6 A3）
+    # 規模（段6 A3）と、小さく建てた大きさ（FM-85）の分（core の engineers_of と同じ数え方）
+    needed = fac.scaled(f, fdef.get("staff", {}).get(fac.ENGINEER, 0))
     if needed:
         out["engineers_needed"] = needed
         out["engineers"] = f.economy.get("engineers", 0)
