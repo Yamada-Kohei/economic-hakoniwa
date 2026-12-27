@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^fs-(?P<arm>off|p363|p406|p381|p378|four|five)-(?P<scenario>plan|open|independent)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "four_gone",
+   "label": "W-363 だけ切の形の品切れの月が、4 つとも切と比べて増えたと言えない（世界ごとの差の平均が、標準誤差の 2 倍以下）"
+  },
+  {
+   "id": "four_count",
+   "label": "同じく、崩れの件数"
+  },
+  {
+   "id": "five_gone",
+   "label": "みな入の形の品切れの月が、W-363 だけ切と比べて増えたと言えない（同じ見方）"
+  },
+  {
+   "id": "five_count",
+   "label": "同じく、崩れの件数"
+  }
+ ]
+}

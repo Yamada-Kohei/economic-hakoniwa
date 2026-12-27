@@ -1,0 +1,7404 @@
+{
+ "name": "five-short-1227",
+ "commit": "e4b6bc8bfaa44e4e3bbd4a6809365d765114d2ee",
+ "pool": "any",
+ "files": [
+  "five_short.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fs-off-plan-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s11"
+   ],
+   "summary": [
+    "fs-off-plan-s11.json",
+    "fs-off-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s11",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s11"
+   ],
+   "summary": [
+    "fs-five-plan-s11.json",
+    "fs-five-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s11",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s11"
+   ],
+   "summary": [
+    "fs-four-plan-s11.json",
+    "fs-four-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s11",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s11"
+   ],
+   "summary": [
+    "fs-p363-plan-s11.json",
+    "fs-p363-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s12"
+   ],
+   "summary": [
+    "fs-off-plan-s12.json",
+    "fs-off-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s12",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s12"
+   ],
+   "summary": [
+    "fs-five-plan-s12.json",
+    "fs-five-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s12",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s12"
+   ],
+   "summary": [
+    "fs-four-plan-s12.json",
+    "fs-four-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s12",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s12"
+   ],
+   "summary": [
+    "fs-p363-plan-s12.json",
+    "fs-p363-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s13"
+   ],
+   "summary": [
+    "fs-off-plan-s13.json",
+    "fs-off-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s13",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s13"
+   ],
+   "summary": [
+    "fs-five-plan-s13.json",
+    "fs-five-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s13",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s13"
+   ],
+   "summary": [
+    "fs-four-plan-s13.json",
+    "fs-four-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s13",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s13"
+   ],
+   "summary": [
+    "fs-p363-plan-s13.json",
+    "fs-p363-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s14"
+   ],
+   "summary": [
+    "fs-off-plan-s14.json",
+    "fs-off-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s14",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s14"
+   ],
+   "summary": [
+    "fs-five-plan-s14.json",
+    "fs-five-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s14",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s14"
+   ],
+   "summary": [
+    "fs-four-plan-s14.json",
+    "fs-four-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s14",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s14"
+   ],
+   "summary": [
+    "fs-p363-plan-s14.json",
+    "fs-p363-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s15"
+   ],
+   "summary": [
+    "fs-off-plan-s15.json",
+    "fs-off-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s15",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s15"
+   ],
+   "summary": [
+    "fs-five-plan-s15.json",
+    "fs-five-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s15",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s15"
+   ],
+   "summary": [
+    "fs-four-plan-s15.json",
+    "fs-four-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s15",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s15"
+   ],
+   "summary": [
+    "fs-p363-plan-s15.json",
+    "fs-p363-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s16"
+   ],
+   "summary": [
+    "fs-off-plan-s16.json",
+    "fs-off-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s16",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s16"
+   ],
+   "summary": [
+    "fs-five-plan-s16.json",
+    "fs-five-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s16",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s16"
+   ],
+   "summary": [
+    "fs-four-plan-s16.json",
+    "fs-four-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s16",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s16"
+   ],
+   "summary": [
+    "fs-p363-plan-s16.json",
+    "fs-p363-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s17"
+   ],
+   "summary": [
+    "fs-off-plan-s17.json",
+    "fs-off-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s17",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s17"
+   ],
+   "summary": [
+    "fs-five-plan-s17.json",
+    "fs-five-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s17",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s17"
+   ],
+   "summary": [
+    "fs-four-plan-s17.json",
+    "fs-four-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s17",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s17"
+   ],
+   "summary": [
+    "fs-p363-plan-s17.json",
+    "fs-p363-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s18"
+   ],
+   "summary": [
+    "fs-off-plan-s18.json",
+    "fs-off-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s18",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s18"
+   ],
+   "summary": [
+    "fs-five-plan-s18.json",
+    "fs-five-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s18",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s18"
+   ],
+   "summary": [
+    "fs-four-plan-s18.json",
+    "fs-four-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s18",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s18"
+   ],
+   "summary": [
+    "fs-p363-plan-s18.json",
+    "fs-p363-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s19"
+   ],
+   "summary": [
+    "fs-off-plan-s19.json",
+    "fs-off-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s19",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s19"
+   ],
+   "summary": [
+    "fs-five-plan-s19.json",
+    "fs-five-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s19",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s19"
+   ],
+   "summary": [
+    "fs-four-plan-s19.json",
+    "fs-four-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s19",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s19"
+   ],
+   "summary": [
+    "fs-p363-plan-s19.json",
+    "fs-p363-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s20"
+   ],
+   "summary": [
+    "fs-off-plan-s20.json",
+    "fs-off-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s20",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s20"
+   ],
+   "summary": [
+    "fs-five-plan-s20.json",
+    "fs-five-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s20",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s20"
+   ],
+   "summary": [
+    "fs-four-plan-s20.json",
+    "fs-four-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s20",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s20"
+   ],
+   "summary": [
+    "fs-p363-plan-s20.json",
+    "fs-p363-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s21"
+   ],
+   "summary": [
+    "fs-off-plan-s21.json",
+    "fs-off-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s21",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s21"
+   ],
+   "summary": [
+    "fs-five-plan-s21.json",
+    "fs-five-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s21",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s21"
+   ],
+   "summary": [
+    "fs-four-plan-s21.json",
+    "fs-four-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s21",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s21"
+   ],
+   "summary": [
+    "fs-p363-plan-s21.json",
+    "fs-p363-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s22"
+   ],
+   "summary": [
+    "fs-off-plan-s22.json",
+    "fs-off-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s22",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s22"
+   ],
+   "summary": [
+    "fs-five-plan-s22.json",
+    "fs-five-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s22",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s22"
+   ],
+   "summary": [
+    "fs-four-plan-s22.json",
+    "fs-four-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s22",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s22"
+   ],
+   "summary": [
+    "fs-p363-plan-s22.json",
+    "fs-p363-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s23",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s23"
+   ],
+   "summary": [
+    "fs-off-plan-s23.json",
+    "fs-off-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s23",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s23"
+   ],
+   "summary": [
+    "fs-five-plan-s23.json",
+    "fs-five-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s23",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s23"
+   ],
+   "summary": [
+    "fs-four-plan-s23.json",
+    "fs-four-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s23",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s23"
+   ],
+   "summary": [
+    "fs-p363-plan-s23.json",
+    "fs-p363-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s24",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s24"
+   ],
+   "summary": [
+    "fs-off-plan-s24.json",
+    "fs-off-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s24",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s24"
+   ],
+   "summary": [
+    "fs-five-plan-s24.json",
+    "fs-five-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s24",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s24"
+   ],
+   "summary": [
+    "fs-four-plan-s24.json",
+    "fs-four-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s24",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s24"
+   ],
+   "summary": [
+    "fs-p363-plan-s24.json",
+    "fs-p363-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s25",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s25"
+   ],
+   "summary": [
+    "fs-off-plan-s25.json",
+    "fs-off-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s25",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s25"
+   ],
+   "summary": [
+    "fs-five-plan-s25.json",
+    "fs-five-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s25",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s25"
+   ],
+   "summary": [
+    "fs-four-plan-s25.json",
+    "fs-four-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s25",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s25"
+   ],
+   "summary": [
+    "fs-p363-plan-s25.json",
+    "fs-p363-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-plan-s26",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-plan-s26"
+   ],
+   "summary": [
+    "fs-off-plan-s26.json",
+    "fs-off-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-plan-s26",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-plan-s26"
+   ],
+   "summary": [
+    "fs-five-plan-s26.json",
+    "fs-five-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-plan-s26",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-plan-s26"
+   ],
+   "summary": [
+    "fs-four-plan-s26.json",
+    "fs-four-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-plan-s26",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-plan-s26"
+   ],
+   "summary": [
+    "fs-p363-plan-s26.json",
+    "fs-p363-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s27",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s27"
+   ],
+   "summary": [
+    "fs-off-open-s27.json",
+    "fs-off-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s27",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s27"
+   ],
+   "summary": [
+    "fs-five-open-s27.json",
+    "fs-five-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s27",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s27"
+   ],
+   "summary": [
+    "fs-four-open-s27.json",
+    "fs-four-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s27",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s27"
+   ],
+   "summary": [
+    "fs-p363-open-s27.json",
+    "fs-p363-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s28",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s28"
+   ],
+   "summary": [
+    "fs-off-open-s28.json",
+    "fs-off-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s28",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s28"
+   ],
+   "summary": [
+    "fs-five-open-s28.json",
+    "fs-five-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s28",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s28"
+   ],
+   "summary": [
+    "fs-four-open-s28.json",
+    "fs-four-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s28",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s28"
+   ],
+   "summary": [
+    "fs-p363-open-s28.json",
+    "fs-p363-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s29",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s29"
+   ],
+   "summary": [
+    "fs-off-open-s29.json",
+    "fs-off-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s29",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s29"
+   ],
+   "summary": [
+    "fs-five-open-s29.json",
+    "fs-five-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s29",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s29"
+   ],
+   "summary": [
+    "fs-four-open-s29.json",
+    "fs-four-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s29",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s29"
+   ],
+   "summary": [
+    "fs-p363-open-s29.json",
+    "fs-p363-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s30",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s30"
+   ],
+   "summary": [
+    "fs-off-open-s30.json",
+    "fs-off-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s30",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s30"
+   ],
+   "summary": [
+    "fs-five-open-s30.json",
+    "fs-five-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s30",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s30"
+   ],
+   "summary": [
+    "fs-four-open-s30.json",
+    "fs-four-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s30",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s30"
+   ],
+   "summary": [
+    "fs-p363-open-s30.json",
+    "fs-p363-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s31",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s31"
+   ],
+   "summary": [
+    "fs-off-open-s31.json",
+    "fs-off-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s31",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s31"
+   ],
+   "summary": [
+    "fs-five-open-s31.json",
+    "fs-five-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s31",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s31"
+   ],
+   "summary": [
+    "fs-four-open-s31.json",
+    "fs-four-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s31",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s31"
+   ],
+   "summary": [
+    "fs-p363-open-s31.json",
+    "fs-p363-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s32",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s32"
+   ],
+   "summary": [
+    "fs-off-open-s32.json",
+    "fs-off-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s32",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s32"
+   ],
+   "summary": [
+    "fs-five-open-s32.json",
+    "fs-five-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s32",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s32"
+   ],
+   "summary": [
+    "fs-four-open-s32.json",
+    "fs-four-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s32",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s32"
+   ],
+   "summary": [
+    "fs-p363-open-s32.json",
+    "fs-p363-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s33",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s33"
+   ],
+   "summary": [
+    "fs-off-open-s33.json",
+    "fs-off-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s33",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s33"
+   ],
+   "summary": [
+    "fs-five-open-s33.json",
+    "fs-five-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s33",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s33"
+   ],
+   "summary": [
+    "fs-four-open-s33.json",
+    "fs-four-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s33",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s33"
+   ],
+   "summary": [
+    "fs-p363-open-s33.json",
+    "fs-p363-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s34",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s34"
+   ],
+   "summary": [
+    "fs-off-open-s34.json",
+    "fs-off-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s34",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s34"
+   ],
+   "summary": [
+    "fs-five-open-s34.json",
+    "fs-five-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s34",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s34"
+   ],
+   "summary": [
+    "fs-four-open-s34.json",
+    "fs-four-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s34",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s34"
+   ],
+   "summary": [
+    "fs-p363-open-s34.json",
+    "fs-p363-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s35",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s35"
+   ],
+   "summary": [
+    "fs-off-open-s35.json",
+    "fs-off-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s35",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s35"
+   ],
+   "summary": [
+    "fs-five-open-s35.json",
+    "fs-five-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s35",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s35"
+   ],
+   "summary": [
+    "fs-four-open-s35.json",
+    "fs-four-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s35",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s35"
+   ],
+   "summary": [
+    "fs-p363-open-s35.json",
+    "fs-p363-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s36",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s36"
+   ],
+   "summary": [
+    "fs-off-open-s36.json",
+    "fs-off-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s36",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s36"
+   ],
+   "summary": [
+    "fs-five-open-s36.json",
+    "fs-five-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s36",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s36"
+   ],
+   "summary": [
+    "fs-four-open-s36.json",
+    "fs-four-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s36",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s36"
+   ],
+   "summary": [
+    "fs-p363-open-s36.json",
+    "fs-p363-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s37",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s37"
+   ],
+   "summary": [
+    "fs-off-open-s37.json",
+    "fs-off-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s37",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s37"
+   ],
+   "summary": [
+    "fs-five-open-s37.json",
+    "fs-five-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s37",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s37"
+   ],
+   "summary": [
+    "fs-four-open-s37.json",
+    "fs-four-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s37",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s37"
+   ],
+   "summary": [
+    "fs-p363-open-s37.json",
+    "fs-p363-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s38",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s38"
+   ],
+   "summary": [
+    "fs-off-open-s38.json",
+    "fs-off-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s38",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s38"
+   ],
+   "summary": [
+    "fs-five-open-s38.json",
+    "fs-five-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s38",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s38"
+   ],
+   "summary": [
+    "fs-four-open-s38.json",
+    "fs-four-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s38",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s38"
+   ],
+   "summary": [
+    "fs-p363-open-s38.json",
+    "fs-p363-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s39",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s39"
+   ],
+   "summary": [
+    "fs-off-open-s39.json",
+    "fs-off-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s39",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s39"
+   ],
+   "summary": [
+    "fs-five-open-s39.json",
+    "fs-five-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s39",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s39"
+   ],
+   "summary": [
+    "fs-four-open-s39.json",
+    "fs-four-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s39",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s39"
+   ],
+   "summary": [
+    "fs-p363-open-s39.json",
+    "fs-p363-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s40",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s40"
+   ],
+   "summary": [
+    "fs-off-open-s40.json",
+    "fs-off-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s40",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s40"
+   ],
+   "summary": [
+    "fs-five-open-s40.json",
+    "fs-five-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s40",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s40"
+   ],
+   "summary": [
+    "fs-four-open-s40.json",
+    "fs-four-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s40",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s40"
+   ],
+   "summary": [
+    "fs-p363-open-s40.json",
+    "fs-p363-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s41",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s41"
+   ],
+   "summary": [
+    "fs-off-open-s41.json",
+    "fs-off-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s41",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s41"
+   ],
+   "summary": [
+    "fs-five-open-s41.json",
+    "fs-five-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s41",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s41"
+   ],
+   "summary": [
+    "fs-four-open-s41.json",
+    "fs-four-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s41",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s41"
+   ],
+   "summary": [
+    "fs-p363-open-s41.json",
+    "fs-p363-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-open-s42",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-open-s42"
+   ],
+   "summary": [
+    "fs-off-open-s42.json",
+    "fs-off-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-open-s42",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-open-s42"
+   ],
+   "summary": [
+    "fs-five-open-s42.json",
+    "fs-five-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-open-s42",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-open-s42"
+   ],
+   "summary": [
+    "fs-four-open-s42.json",
+    "fs-four-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-open-s42",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-open-s42"
+   ],
+   "summary": [
+    "fs-p363-open-s42.json",
+    "fs-p363-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s43",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s43"
+   ],
+   "summary": [
+    "fs-off-independent-s43.json",
+    "fs-off-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s43",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s43"
+   ],
+   "summary": [
+    "fs-five-independent-s43.json",
+    "fs-five-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s43",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s43"
+   ],
+   "summary": [
+    "fs-four-independent-s43.json",
+    "fs-four-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s43",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s43"
+   ],
+   "summary": [
+    "fs-p363-independent-s43.json",
+    "fs-p363-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s44",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s44"
+   ],
+   "summary": [
+    "fs-off-independent-s44.json",
+    "fs-off-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s44",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s44"
+   ],
+   "summary": [
+    "fs-five-independent-s44.json",
+    "fs-five-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s44",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s44"
+   ],
+   "summary": [
+    "fs-four-independent-s44.json",
+    "fs-four-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s44",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s44"
+   ],
+   "summary": [
+    "fs-p363-independent-s44.json",
+    "fs-p363-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s45",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s45"
+   ],
+   "summary": [
+    "fs-off-independent-s45.json",
+    "fs-off-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s45",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s45"
+   ],
+   "summary": [
+    "fs-five-independent-s45.json",
+    "fs-five-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s45",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s45"
+   ],
+   "summary": [
+    "fs-four-independent-s45.json",
+    "fs-four-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s45",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s45"
+   ],
+   "summary": [
+    "fs-p363-independent-s45.json",
+    "fs-p363-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s46",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s46"
+   ],
+   "summary": [
+    "fs-off-independent-s46.json",
+    "fs-off-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s46",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s46"
+   ],
+   "summary": [
+    "fs-five-independent-s46.json",
+    "fs-five-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s46",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s46"
+   ],
+   "summary": [
+    "fs-four-independent-s46.json",
+    "fs-four-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s46",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s46"
+   ],
+   "summary": [
+    "fs-p363-independent-s46.json",
+    "fs-p363-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s47",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s47"
+   ],
+   "summary": [
+    "fs-off-independent-s47.json",
+    "fs-off-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s47",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s47"
+   ],
+   "summary": [
+    "fs-five-independent-s47.json",
+    "fs-five-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s47",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s47"
+   ],
+   "summary": [
+    "fs-four-independent-s47.json",
+    "fs-four-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s47",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s47"
+   ],
+   "summary": [
+    "fs-p363-independent-s47.json",
+    "fs-p363-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s48",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s48"
+   ],
+   "summary": [
+    "fs-off-independent-s48.json",
+    "fs-off-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s48",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s48"
+   ],
+   "summary": [
+    "fs-five-independent-s48.json",
+    "fs-five-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s48",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s48"
+   ],
+   "summary": [
+    "fs-four-independent-s48.json",
+    "fs-four-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s48",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s48"
+   ],
+   "summary": [
+    "fs-p363-independent-s48.json",
+    "fs-p363-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s49",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s49"
+   ],
+   "summary": [
+    "fs-off-independent-s49.json",
+    "fs-off-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s49",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s49"
+   ],
+   "summary": [
+    "fs-five-independent-s49.json",
+    "fs-five-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s49",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s49"
+   ],
+   "summary": [
+    "fs-four-independent-s49.json",
+    "fs-four-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s49",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s49"
+   ],
+   "summary": [
+    "fs-p363-independent-s49.json",
+    "fs-p363-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s50",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s50"
+   ],
+   "summary": [
+    "fs-off-independent-s50.json",
+    "fs-off-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s50",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s50"
+   ],
+   "summary": [
+    "fs-five-independent-s50.json",
+    "fs-five-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s50",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s50"
+   ],
+   "summary": [
+    "fs-four-independent-s50.json",
+    "fs-four-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s50",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s50"
+   ],
+   "summary": [
+    "fs-p363-independent-s50.json",
+    "fs-p363-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s51",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s51"
+   ],
+   "summary": [
+    "fs-off-independent-s51.json",
+    "fs-off-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s51",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s51"
+   ],
+   "summary": [
+    "fs-five-independent-s51.json",
+    "fs-five-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s51",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s51"
+   ],
+   "summary": [
+    "fs-four-independent-s51.json",
+    "fs-four-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s51",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s51"
+   ],
+   "summary": [
+    "fs-p363-independent-s51.json",
+    "fs-p363-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s52",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s52"
+   ],
+   "summary": [
+    "fs-off-independent-s52.json",
+    "fs-off-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s52",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s52"
+   ],
+   "summary": [
+    "fs-five-independent-s52.json",
+    "fs-five-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s52",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s52"
+   ],
+   "summary": [
+    "fs-four-independent-s52.json",
+    "fs-four-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s52",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s52"
+   ],
+   "summary": [
+    "fs-p363-independent-s52.json",
+    "fs-p363-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s53",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s53"
+   ],
+   "summary": [
+    "fs-off-independent-s53.json",
+    "fs-off-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s53",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s53"
+   ],
+   "summary": [
+    "fs-five-independent-s53.json",
+    "fs-five-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s53",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s53"
+   ],
+   "summary": [
+    "fs-four-independent-s53.json",
+    "fs-four-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s53",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s53"
+   ],
+   "summary": [
+    "fs-p363-independent-s53.json",
+    "fs-p363-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s54",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s54"
+   ],
+   "summary": [
+    "fs-off-independent-s54.json",
+    "fs-off-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s54",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s54"
+   ],
+   "summary": [
+    "fs-five-independent-s54.json",
+    "fs-five-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s54",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s54"
+   ],
+   "summary": [
+    "fs-four-independent-s54.json",
+    "fs-four-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s54",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s54"
+   ],
+   "summary": [
+    "fs-p363-independent-s54.json",
+    "fs-p363-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s55",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s55"
+   ],
+   "summary": [
+    "fs-off-independent-s55.json",
+    "fs-off-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s55",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s55"
+   ],
+   "summary": [
+    "fs-five-independent-s55.json",
+    "fs-five-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s55",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s55"
+   ],
+   "summary": [
+    "fs-four-independent-s55.json",
+    "fs-four-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s55",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s55"
+   ],
+   "summary": [
+    "fs-p363-independent-s55.json",
+    "fs-p363-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s56",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s56"
+   ],
+   "summary": [
+    "fs-off-independent-s56.json",
+    "fs-off-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s56",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s56"
+   ],
+   "summary": [
+    "fs-five-independent-s56.json",
+    "fs-five-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s56",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s56"
+   ],
+   "summary": [
+    "fs-four-independent-s56.json",
+    "fs-four-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s56",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s56"
+   ],
+   "summary": [
+    "fs-p363-independent-s56.json",
+    "fs-p363-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s57",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s57"
+   ],
+   "summary": [
+    "fs-off-independent-s57.json",
+    "fs-off-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s57",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s57"
+   ],
+   "summary": [
+    "fs-five-independent-s57.json",
+    "fs-five-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s57",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s57"
+   ],
+   "summary": [
+    "fs-four-independent-s57.json",
+    "fs-four-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s57",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s57"
+   ],
+   "summary": [
+    "fs-p363-independent-s57.json",
+    "fs-p363-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-off-independent-s58",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-off-independent-s58"
+   ],
+   "summary": [
+    "fs-off-independent-s58.json",
+    "fs-off-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-five-independent-s58",
+   "args": [
+    "--arm",
+    "five",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-five-independent-s58"
+   ],
+   "summary": [
+    "fs-five-independent-s58.json",
+    "fs-five-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-four-independent-s58",
+   "args": [
+    "--arm",
+    "four",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-four-independent-s58"
+   ],
+   "summary": [
+    "fs-four-independent-s58.json",
+    "fs-four-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p363-independent-s58",
+   "args": [
+    "--arm",
+    "p363",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p363-independent-s58"
+   ],
+   "summary": [
+    "fs-p363-independent-s58.json",
+    "fs-p363-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s11",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s11"
+   ],
+   "summary": [
+    "fs-p406-plan-s11.json",
+    "fs-p406-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s11",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s11"
+   ],
+   "summary": [
+    "fs-p381-plan-s11.json",
+    "fs-p381-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s11",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s11"
+   ],
+   "summary": [
+    "fs-p378-plan-s11.json",
+    "fs-p378-plan-s11.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s12",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s12"
+   ],
+   "summary": [
+    "fs-p406-plan-s12.json",
+    "fs-p406-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s12",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s12"
+   ],
+   "summary": [
+    "fs-p381-plan-s12.json",
+    "fs-p381-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s12",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s12"
+   ],
+   "summary": [
+    "fs-p378-plan-s12.json",
+    "fs-p378-plan-s12.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s13",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s13"
+   ],
+   "summary": [
+    "fs-p406-plan-s13.json",
+    "fs-p406-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s13",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s13"
+   ],
+   "summary": [
+    "fs-p381-plan-s13.json",
+    "fs-p381-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s13",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s13"
+   ],
+   "summary": [
+    "fs-p378-plan-s13.json",
+    "fs-p378-plan-s13.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s14",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s14"
+   ],
+   "summary": [
+    "fs-p406-plan-s14.json",
+    "fs-p406-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s14",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s14"
+   ],
+   "summary": [
+    "fs-p381-plan-s14.json",
+    "fs-p381-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s14",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s14"
+   ],
+   "summary": [
+    "fs-p378-plan-s14.json",
+    "fs-p378-plan-s14.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s15",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s15"
+   ],
+   "summary": [
+    "fs-p406-plan-s15.json",
+    "fs-p406-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s15",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s15"
+   ],
+   "summary": [
+    "fs-p381-plan-s15.json",
+    "fs-p381-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s15",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s15"
+   ],
+   "summary": [
+    "fs-p378-plan-s15.json",
+    "fs-p378-plan-s15.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s16",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s16"
+   ],
+   "summary": [
+    "fs-p406-plan-s16.json",
+    "fs-p406-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s16",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s16"
+   ],
+   "summary": [
+    "fs-p381-plan-s16.json",
+    "fs-p381-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s16",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s16"
+   ],
+   "summary": [
+    "fs-p378-plan-s16.json",
+    "fs-p378-plan-s16.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s17",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s17"
+   ],
+   "summary": [
+    "fs-p406-plan-s17.json",
+    "fs-p406-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s17",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s17"
+   ],
+   "summary": [
+    "fs-p381-plan-s17.json",
+    "fs-p381-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s17",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s17"
+   ],
+   "summary": [
+    "fs-p378-plan-s17.json",
+    "fs-p378-plan-s17.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s18",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s18"
+   ],
+   "summary": [
+    "fs-p406-plan-s18.json",
+    "fs-p406-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s18",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s18"
+   ],
+   "summary": [
+    "fs-p381-plan-s18.json",
+    "fs-p381-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s18",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s18"
+   ],
+   "summary": [
+    "fs-p378-plan-s18.json",
+    "fs-p378-plan-s18.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s19",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s19"
+   ],
+   "summary": [
+    "fs-p406-plan-s19.json",
+    "fs-p406-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s19",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s19"
+   ],
+   "summary": [
+    "fs-p381-plan-s19.json",
+    "fs-p381-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s19",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s19"
+   ],
+   "summary": [
+    "fs-p378-plan-s19.json",
+    "fs-p378-plan-s19.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s20",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s20"
+   ],
+   "summary": [
+    "fs-p406-plan-s20.json",
+    "fs-p406-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s20",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s20"
+   ],
+   "summary": [
+    "fs-p381-plan-s20.json",
+    "fs-p381-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s20",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s20"
+   ],
+   "summary": [
+    "fs-p378-plan-s20.json",
+    "fs-p378-plan-s20.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s21",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s21"
+   ],
+   "summary": [
+    "fs-p406-plan-s21.json",
+    "fs-p406-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s21",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s21"
+   ],
+   "summary": [
+    "fs-p381-plan-s21.json",
+    "fs-p381-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s21",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "21",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s21"
+   ],
+   "summary": [
+    "fs-p378-plan-s21.json",
+    "fs-p378-plan-s21.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s22",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s22"
+   ],
+   "summary": [
+    "fs-p406-plan-s22.json",
+    "fs-p406-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s22",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s22"
+   ],
+   "summary": [
+    "fs-p381-plan-s22.json",
+    "fs-p381-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s22",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "22",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s22"
+   ],
+   "summary": [
+    "fs-p378-plan-s22.json",
+    "fs-p378-plan-s22.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s23",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s23"
+   ],
+   "summary": [
+    "fs-p406-plan-s23.json",
+    "fs-p406-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s23",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s23"
+   ],
+   "summary": [
+    "fs-p381-plan-s23.json",
+    "fs-p381-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s23",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "23",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s23"
+   ],
+   "summary": [
+    "fs-p378-plan-s23.json",
+    "fs-p378-plan-s23.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s24",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s24"
+   ],
+   "summary": [
+    "fs-p406-plan-s24.json",
+    "fs-p406-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s24",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s24"
+   ],
+   "summary": [
+    "fs-p381-plan-s24.json",
+    "fs-p381-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s24",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "24",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s24"
+   ],
+   "summary": [
+    "fs-p378-plan-s24.json",
+    "fs-p378-plan-s24.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s25",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s25"
+   ],
+   "summary": [
+    "fs-p406-plan-s25.json",
+    "fs-p406-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s25",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s25"
+   ],
+   "summary": [
+    "fs-p381-plan-s25.json",
+    "fs-p381-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s25",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s25"
+   ],
+   "summary": [
+    "fs-p378-plan-s25.json",
+    "fs-p378-plan-s25.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-plan-s26",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-plan-s26"
+   ],
+   "summary": [
+    "fs-p406-plan-s26.json",
+    "fs-p406-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-plan-s26",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-plan-s26"
+   ],
+   "summary": [
+    "fs-p381-plan-s26.json",
+    "fs-p381-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-plan-s26",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-plan-s26"
+   ],
+   "summary": [
+    "fs-p378-plan-s26.json",
+    "fs-p378-plan-s26.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s27",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s27"
+   ],
+   "summary": [
+    "fs-p406-open-s27.json",
+    "fs-p406-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s27",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s27"
+   ],
+   "summary": [
+    "fs-p381-open-s27.json",
+    "fs-p381-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s27",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "27",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s27"
+   ],
+   "summary": [
+    "fs-p378-open-s27.json",
+    "fs-p378-open-s27.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s28",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s28"
+   ],
+   "summary": [
+    "fs-p406-open-s28.json",
+    "fs-p406-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s28",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s28"
+   ],
+   "summary": [
+    "fs-p381-open-s28.json",
+    "fs-p381-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s28",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "28",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s28"
+   ],
+   "summary": [
+    "fs-p378-open-s28.json",
+    "fs-p378-open-s28.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s29",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s29"
+   ],
+   "summary": [
+    "fs-p406-open-s29.json",
+    "fs-p406-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s29",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s29"
+   ],
+   "summary": [
+    "fs-p381-open-s29.json",
+    "fs-p381-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s29",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s29"
+   ],
+   "summary": [
+    "fs-p378-open-s29.json",
+    "fs-p378-open-s29.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s30",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s30"
+   ],
+   "summary": [
+    "fs-p406-open-s30.json",
+    "fs-p406-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s30",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s30"
+   ],
+   "summary": [
+    "fs-p381-open-s30.json",
+    "fs-p381-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s30",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s30"
+   ],
+   "summary": [
+    "fs-p378-open-s30.json",
+    "fs-p378-open-s30.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s31",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s31"
+   ],
+   "summary": [
+    "fs-p406-open-s31.json",
+    "fs-p406-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s31",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s31"
+   ],
+   "summary": [
+    "fs-p381-open-s31.json",
+    "fs-p381-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s31",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s31"
+   ],
+   "summary": [
+    "fs-p378-open-s31.json",
+    "fs-p378-open-s31.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s32",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s32"
+   ],
+   "summary": [
+    "fs-p406-open-s32.json",
+    "fs-p406-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s32",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s32"
+   ],
+   "summary": [
+    "fs-p381-open-s32.json",
+    "fs-p381-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s32",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s32"
+   ],
+   "summary": [
+    "fs-p378-open-s32.json",
+    "fs-p378-open-s32.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s33",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s33"
+   ],
+   "summary": [
+    "fs-p406-open-s33.json",
+    "fs-p406-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s33",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s33"
+   ],
+   "summary": [
+    "fs-p381-open-s33.json",
+    "fs-p381-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s33",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "33",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s33"
+   ],
+   "summary": [
+    "fs-p378-open-s33.json",
+    "fs-p378-open-s33.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s34",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s34"
+   ],
+   "summary": [
+    "fs-p406-open-s34.json",
+    "fs-p406-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s34",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s34"
+   ],
+   "summary": [
+    "fs-p381-open-s34.json",
+    "fs-p381-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s34",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "34",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s34"
+   ],
+   "summary": [
+    "fs-p378-open-s34.json",
+    "fs-p378-open-s34.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s35",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s35"
+   ],
+   "summary": [
+    "fs-p406-open-s35.json",
+    "fs-p406-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s35",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s35"
+   ],
+   "summary": [
+    "fs-p381-open-s35.json",
+    "fs-p381-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s35",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "35",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s35"
+   ],
+   "summary": [
+    "fs-p378-open-s35.json",
+    "fs-p378-open-s35.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s36",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s36"
+   ],
+   "summary": [
+    "fs-p406-open-s36.json",
+    "fs-p406-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s36",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s36"
+   ],
+   "summary": [
+    "fs-p381-open-s36.json",
+    "fs-p381-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s36",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "36",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s36"
+   ],
+   "summary": [
+    "fs-p378-open-s36.json",
+    "fs-p378-open-s36.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s37",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s37"
+   ],
+   "summary": [
+    "fs-p406-open-s37.json",
+    "fs-p406-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s37",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s37"
+   ],
+   "summary": [
+    "fs-p381-open-s37.json",
+    "fs-p381-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s37",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "37",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s37"
+   ],
+   "summary": [
+    "fs-p378-open-s37.json",
+    "fs-p378-open-s37.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s38",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s38"
+   ],
+   "summary": [
+    "fs-p406-open-s38.json",
+    "fs-p406-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s38",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s38"
+   ],
+   "summary": [
+    "fs-p381-open-s38.json",
+    "fs-p381-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s38",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "38",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s38"
+   ],
+   "summary": [
+    "fs-p378-open-s38.json",
+    "fs-p378-open-s38.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s39",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s39"
+   ],
+   "summary": [
+    "fs-p406-open-s39.json",
+    "fs-p406-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s39",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s39"
+   ],
+   "summary": [
+    "fs-p381-open-s39.json",
+    "fs-p381-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s39",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "39",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s39"
+   ],
+   "summary": [
+    "fs-p378-open-s39.json",
+    "fs-p378-open-s39.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s40",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s40"
+   ],
+   "summary": [
+    "fs-p406-open-s40.json",
+    "fs-p406-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s40",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s40"
+   ],
+   "summary": [
+    "fs-p381-open-s40.json",
+    "fs-p381-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s40",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "40",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s40"
+   ],
+   "summary": [
+    "fs-p378-open-s40.json",
+    "fs-p378-open-s40.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s41",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s41"
+   ],
+   "summary": [
+    "fs-p406-open-s41.json",
+    "fs-p406-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s41",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s41"
+   ],
+   "summary": [
+    "fs-p381-open-s41.json",
+    "fs-p381-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s41",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "41",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s41"
+   ],
+   "summary": [
+    "fs-p378-open-s41.json",
+    "fs-p378-open-s41.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-open-s42",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-open-s42"
+   ],
+   "summary": [
+    "fs-p406-open-s42.json",
+    "fs-p406-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-open-s42",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-open-s42"
+   ],
+   "summary": [
+    "fs-p381-open-s42.json",
+    "fs-p381-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-open-s42",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "open",
+    "--seed",
+    "42",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-open-s42"
+   ],
+   "summary": [
+    "fs-p378-open-s42.json",
+    "fs-p378-open-s42.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s43",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s43"
+   ],
+   "summary": [
+    "fs-p406-independent-s43.json",
+    "fs-p406-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s43",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s43"
+   ],
+   "summary": [
+    "fs-p381-independent-s43.json",
+    "fs-p381-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s43",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "43",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s43"
+   ],
+   "summary": [
+    "fs-p378-independent-s43.json",
+    "fs-p378-independent-s43.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s44",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s44"
+   ],
+   "summary": [
+    "fs-p406-independent-s44.json",
+    "fs-p406-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s44",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s44"
+   ],
+   "summary": [
+    "fs-p381-independent-s44.json",
+    "fs-p381-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s44",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "44",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s44"
+   ],
+   "summary": [
+    "fs-p378-independent-s44.json",
+    "fs-p378-independent-s44.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s45",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s45"
+   ],
+   "summary": [
+    "fs-p406-independent-s45.json",
+    "fs-p406-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s45",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s45"
+   ],
+   "summary": [
+    "fs-p381-independent-s45.json",
+    "fs-p381-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s45",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "45",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s45"
+   ],
+   "summary": [
+    "fs-p378-independent-s45.json",
+    "fs-p378-independent-s45.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s46",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s46"
+   ],
+   "summary": [
+    "fs-p406-independent-s46.json",
+    "fs-p406-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s46",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s46"
+   ],
+   "summary": [
+    "fs-p381-independent-s46.json",
+    "fs-p381-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s46",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "46",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s46"
+   ],
+   "summary": [
+    "fs-p378-independent-s46.json",
+    "fs-p378-independent-s46.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s47",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s47"
+   ],
+   "summary": [
+    "fs-p406-independent-s47.json",
+    "fs-p406-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s47",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s47"
+   ],
+   "summary": [
+    "fs-p381-independent-s47.json",
+    "fs-p381-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s47",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "47",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s47"
+   ],
+   "summary": [
+    "fs-p378-independent-s47.json",
+    "fs-p378-independent-s47.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s48",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s48"
+   ],
+   "summary": [
+    "fs-p406-independent-s48.json",
+    "fs-p406-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s48",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s48"
+   ],
+   "summary": [
+    "fs-p381-independent-s48.json",
+    "fs-p381-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s48",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "48",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s48"
+   ],
+   "summary": [
+    "fs-p378-independent-s48.json",
+    "fs-p378-independent-s48.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s49",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s49"
+   ],
+   "summary": [
+    "fs-p406-independent-s49.json",
+    "fs-p406-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s49",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s49"
+   ],
+   "summary": [
+    "fs-p381-independent-s49.json",
+    "fs-p381-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s49",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "49",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s49"
+   ],
+   "summary": [
+    "fs-p378-independent-s49.json",
+    "fs-p378-independent-s49.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s50",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s50"
+   ],
+   "summary": [
+    "fs-p406-independent-s50.json",
+    "fs-p406-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s50",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s50"
+   ],
+   "summary": [
+    "fs-p381-independent-s50.json",
+    "fs-p381-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s50",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "50",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s50"
+   ],
+   "summary": [
+    "fs-p378-independent-s50.json",
+    "fs-p378-independent-s50.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s51",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s51"
+   ],
+   "summary": [
+    "fs-p406-independent-s51.json",
+    "fs-p406-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s51",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s51"
+   ],
+   "summary": [
+    "fs-p381-independent-s51.json",
+    "fs-p381-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s51",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "51",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s51"
+   ],
+   "summary": [
+    "fs-p378-independent-s51.json",
+    "fs-p378-independent-s51.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s52",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s52"
+   ],
+   "summary": [
+    "fs-p406-independent-s52.json",
+    "fs-p406-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s52",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s52"
+   ],
+   "summary": [
+    "fs-p381-independent-s52.json",
+    "fs-p381-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s52",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "52",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s52"
+   ],
+   "summary": [
+    "fs-p378-independent-s52.json",
+    "fs-p378-independent-s52.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s53",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s53"
+   ],
+   "summary": [
+    "fs-p406-independent-s53.json",
+    "fs-p406-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s53",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s53"
+   ],
+   "summary": [
+    "fs-p381-independent-s53.json",
+    "fs-p381-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s53",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "53",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s53"
+   ],
+   "summary": [
+    "fs-p378-independent-s53.json",
+    "fs-p378-independent-s53.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s54",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s54"
+   ],
+   "summary": [
+    "fs-p406-independent-s54.json",
+    "fs-p406-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s54",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s54"
+   ],
+   "summary": [
+    "fs-p381-independent-s54.json",
+    "fs-p381-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s54",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "54",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s54"
+   ],
+   "summary": [
+    "fs-p378-independent-s54.json",
+    "fs-p378-independent-s54.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s55",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s55"
+   ],
+   "summary": [
+    "fs-p406-independent-s55.json",
+    "fs-p406-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s55",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s55"
+   ],
+   "summary": [
+    "fs-p381-independent-s55.json",
+    "fs-p381-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s55",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "55",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s55"
+   ],
+   "summary": [
+    "fs-p378-independent-s55.json",
+    "fs-p378-independent-s55.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s56",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s56"
+   ],
+   "summary": [
+    "fs-p406-independent-s56.json",
+    "fs-p406-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s56",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s56"
+   ],
+   "summary": [
+    "fs-p381-independent-s56.json",
+    "fs-p381-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s56",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "56",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s56"
+   ],
+   "summary": [
+    "fs-p378-independent-s56.json",
+    "fs-p378-independent-s56.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s57",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s57"
+   ],
+   "summary": [
+    "fs-p406-independent-s57.json",
+    "fs-p406-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s57",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s57"
+   ],
+   "summary": [
+    "fs-p381-independent-s57.json",
+    "fs-p381-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s57",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "57",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s57"
+   ],
+   "summary": [
+    "fs-p378-independent-s57.json",
+    "fs-p378-independent-s57.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p406-independent-s58",
+   "args": [
+    "--arm",
+    "p406",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p406-independent-s58"
+   ],
+   "summary": [
+    "fs-p406-independent-s58.json",
+    "fs-p406-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p381-independent-s58",
+   "args": [
+    "--arm",
+    "p381",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p381-independent-s58"
+   ],
+   "summary": [
+    "fs-p381-independent-s58.json",
+    "fs-p381-independent-s58.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fs-p378-independent-s58",
+   "args": [
+    "--arm",
+    "p378",
+    "--scenario",
+    "independent",
+    "--seed",
+    "58",
+    "--turns",
+    "96",
+    "--islands",
+    "24",
+    "--name",
+    "fs-p378-independent-s58"
+   ],
+   "summary": [
+    "fs-p378-independent-s58.json",
+    "fs-p378-independent-s58.gone.json"
+   ],
+   "large": []
+  }
+ ]
+}
