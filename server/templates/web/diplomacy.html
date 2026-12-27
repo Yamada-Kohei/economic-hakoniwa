@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {% block title %}{{ island.name }} {{ title }} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/diplomacy.css' %}">
@@ -7,7 +7,7 @@
 {% with d=diplomacy %}
 <div class="diplomacy-page">
 <nav class="diplomacy-links" aria-label="{% translate '外交の項目' %}">
-  <a href="#wars">{% translate "戦争の状態" %}</a><a href="#treaties">{% translate "条約" %}</a>{% if mine %}<a href="#proposals">{% translate "返事待ち" %}</a><a href="#propose">{% translate "条約を提案" %}</a><a href="#orders">{% translate "命令の列" %}</a>{% endif %}<a href="#violations">{% translate "違反の記録" %}</a><a href="{% url 'hall' %}">{% translate "国際会議場" %}</a><a href="{% url 'help' %}#diplomacy">{% translate "外交と条約の手引き" %}</a>
+  <a href="#wars">{% translate "戦争の状態" %}</a><a href="#treaties">{% translate "条約" %}</a>{% if mine %}<a href="#proposals">{% translate "返事待ち" %}</a><a href="#propose">{% translate "条約を提案" %}</a><a href="#orders">{% translate "命令の列" %}</a>{% endif %}<a href="#violations">{% translate "違反の記録" %}</a><a href="{% url 'hall' %}">{% translate "国際会議場" %}</a><a href="{% help_section 'diplomacy' %}">{% translate "外交と条約の手引き" %}</a>
 </nav>
 <dl class="diplomacy-summary">
   <div><dt>{% translate "戦争・布告・停戦" %}</dt><dd>{{ d.wars|length }} <small>{% translate "件" %}</small></dd></div>
@@ -83,7 +83,7 @@
     {% for v in d.violations reversed %}<li><span class="diplomacy-status status-violation">{% translate "違反" %}</span> <strong>{{ v.turn|turn_date }}</strong><p>{% if v.treaty_title %}{% blocktranslate with title=v.treaty_title %}条約「{{ title }}」{% endblocktranslate %}{% else %}{% blocktranslate with id=v.treaty %}条約第 {{ id }} 号{% endblocktranslate %}{% endif %}{% blocktranslate with clause=v.clause_name why=v.reason_name %}の{{ clause }}を破りました（{{ why }}）{% endblocktranslate %}</p></li>
     {% empty %}<li class="diplomacy-empty">{% translate "違反の記録はありません。" %}</li>{% endfor %}
   </ul>
-  <p class="hint">{% blocktranslate with t=d.rules.violation_decay_turns %}信用の傷は、国債の利回りへの上乗せになり、{{ t }} ターンかけて消えます。違反しても銀行が国債を買わなくなることはありません。{% endblocktranslate %} <a href="{% url 'help' %}#diplomacy">{% translate "利回りの上乗せの決まり" %}</a></p>
+  <p class="hint">{% blocktranslate with t=d.rules.violation_decay_turns %}信用の傷は、国債の利回りへの上乗せになり、{{ t }} ターンかけて消えます。違反しても銀行が国債を買わなくなることはありません。{% endblocktranslate %} <a href="{% help_section 'diplomacy' %}">{% translate "利回りの上乗せの決まり" %}</a></p>
 </section>
 <section class="panel" id="closed">
   <h2>{% translate "終わった条約" %}</h2>
