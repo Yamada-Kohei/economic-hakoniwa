@@ -407,7 +407,7 @@ refinery:
     default:
       inputs: {crude_oil: 10, electricity: 3}
       outputs: {fuel: 6, chemicals: 2}
-    # 化学品寄りの作り方（倭国さん #25/83・#24/40 の要望 C。既定は切: game.yaml の firms.refinery_cracking）。
+    # 化学品寄りの作り方（倭国さん #25/83・#24/40 の要望 C。12-27 から入: game.yaml の firms.refinery_cracking）。
     # 現実の製油所は、軽質の留分（ナフサ）を増やすように分解装置を回すと、燃料を減らして石油化学の原料を
     # 増やせる（総合の製油・石油化学の複合施設）。分解は熱と電力を多く使うので、電力は 3 → 4（3 割多い）、
     # 産出の合計（8）は同じで、燃料を 1 減らして化学品を 1 増やす（化学品の割合は 25% → 37.5%）。

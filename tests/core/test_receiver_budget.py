@@ -40,7 +40,7 @@ from hakoniwa_core.trade import reentry, shipping_of
 from tests.core.test_finance import books_ok, context, open_books, run
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
-from tests.core.test_receiver_limits import _seize, _strip
+from tests.core.test_receiver_limits import _age, _seize, _strip
 from tests.core.test_receivership import _setup, _working
 
 SEIZED = "foreclosed"
@@ -227,6 +227,43 @@ def test_receivership_that_cannot_pay_wages_moves_to_liquidation(game, warmed, m
     assert _stat(island, "receivership.unfunded") == months
 
 
+def test_excess_from_before_the_switch_is_gone_before_an_early_demolition(  # noqa: F811
+    game,  # noqa: F811
+    warmed,  # noqa: F811
+    monkeypatch,
+):
+    """切から入に替えた世界の、前から差し押さえている施設が、期限の前に清算へ移ったら（FM-79）、返って
+    くる見込みを超えた残高は、取り壊す前の月までに割って消しきる（残した分が、取り壊す月に一度に
+    貸し倒れにならない）。清算に移った月も、消すのは 1 か月分だけ。ネオンの見直し #9892。"""
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)  # 切のときに差し押さえた
+    seized = f.economy[SEIZED]
+    ctx = context(game, world, "banking")
+    limits = game.config.raw["firms"]["receiver_limits"]
+    seized["since"] = ctx.turn - 10 * limits["loan_turns"]
+    _strip(island, f)
+    monkeypatch.setitem(limits, "enabled", True)
+    monkeypatch.setitem(limits, "budget", True)
+    monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: False)
+    months, sale = limits["unpaid_turns"], game.config.get("firms.sale_turns")
+    assert months + sale < limits["loan_turns"]
+    left = [receivership.owed(island, f)]
+    for i in range(months + sale - 1):  # 取り壊すターンの前の月まで
+        if in_receivership(f):
+            _unpaid(island, f, 1_000 * (i + 1))
+        open_books(island)
+        receivership.fund(island, replace(ctx, turn=ctx.turn + i), f)
+        books_ok(game, island)
+        left.append(receivership.owed(island, f))
+    assert seized[receivership.WIND_UP] == ctx.turn + months - 1 + sale
+    cuts = [a - b for a, b in zip(left, left[1:], strict=False)]
+    before, later = cuts[:months], cuts[months:]
+    assert min(before) > 0 and max(before) - min(before) <= limits["loan_turns"]
+    assert min(later) > max(before) and max(later) - min(later) <= sale
+    value = receivership.cover(island, game.config, f, ctx.turn + months + sale - 2)
+    assert left[-1] <= value
+
+
 def test_unpaid_months_restart_when_the_plan_is_met_or_nothing_is_unpaid(
     game,
     warmed,
@@ -314,7 +351,7 @@ def test_term_looks_at_the_plan(game, warmed, monkeypatch, budget):  # noqa: F81
     assert ledger.money(island, entity) == payments
     _unpaid(island, f, payments // 2)  # 次の支払い ≦ 預金 < 資金計画
     later = replace(ctx, turn=ctx.turn + 1)
-    seized["since"] = later.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, seized, later.turn)
     # 切: 運転資金を返しきり、次の支払いの分の預金があるので動かし続ける
     monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "budget", False)
     _, island_off, f_off = copy.deepcopy((world, island, f))
@@ -407,13 +444,15 @@ def test_liquidation_month_repays_the_receiver_loan_first_and_lets_everyone_go(
 
 def test_term_conversion_without_the_budget_keeps_the_old_month(game, warmed, monkeypatch):  # noqa: F811
     """切（歯止めだけ入）なら、期限で清算に移した月は前のまま: 預金も働き手も次のターンまで残る。"""
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    limits = game.config.raw["firms"]["receiver_limits"]
+    monkeypatch.setitem(limits, "enabled", True)
+    monkeypatch.setitem(limits, "budget", False)
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
     entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     workers = f.workers
-    f.economy[SEIZED]["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, f.economy[SEIZED], ctx.turn)
     receivership.fund(island, ctx, f)
     assert not in_receivership(f)
     assert f.workers == workers and ledger.money(island, entity) > 0
@@ -430,7 +469,7 @@ def test_term_comes_first_and_is_not_counted_twice(game, warmed, monkeypatch, bu
     _unpaid(island, f, 1_000)
     monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: False)
     seized[receivership.UNPAID_MONTHS] = game.config.get("firms.receiver_limits.unpaid_turns") - 1
-    seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, seized, ctx.turn)
     converted = _stat(island, "firms.receiver_converted")
     receivership.fund(island, ctx, f)
     assert not in_receivership(f)
@@ -536,8 +575,8 @@ def test_converted_shipping_is_wound_up_in_the_same_month(game, warmed, budget):
 
 def test_unpaid_wages_after_a_covered_month_are_counted(game, warmed, budget):  # noqa: F811
     """資金計画の全額がそろった次の月にまた未払いの賃金か税があれば receivership.relapsed に数える
-    （解雇手当や法人税が資金計画を削った分を測りで見る。#9128 の観察点）。そろわなかった月の次は
-    数えない。"""
+    （解雇手当や見込みを超えた支払いが資金計画を削った分を測りで見る。#9128 の観察点）。そろわ
+    なかった月の次は数えない。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)  # 差し押さえの月に資金計画の全額を借りた
     ctx = context(game, world, "banking")
