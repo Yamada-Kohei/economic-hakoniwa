@@ -19,7 +19,7 @@
 <section class="panel alerts">
   <h2>{% translate "注意" %}</h2>
   <ul>{% for a in alerts %}<li>{{ a }}</li>{% endfor %}</ul>
-  <p><a class="go" href="{% url 'island_market' island.id %}">{% translate "市場で不足を調べる" %} →</a> ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の状態を調べる" %} →</a> ・ <a class="go" href="{% url 'island_fiscal' island.id %}">{% translate "財政と失業手当へ" %} →</a> ・ <a class="go" href="{% url 'island_chain' island.id %}">{% translate "産業の鎖へ" %} →</a></p>
+  <p><a class="go" href="{% url 'island_market' island.id %}">{% translate "市場で不足を調べる" %} →</a>{% translate " ・ " %}<a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の状態を調べる" %} →</a>{% translate " ・ " %}<a class="go" href="{% url 'island_fiscal' island.id %}">{% translate "財政と失業手当へ" %} →</a>{% translate " ・ " %}<a class="go" href="{% url 'island_chain' island.id %}">{% translate "産業の鎖へ" %} →</a></p>
 </section>
 {% endif %}
 
@@ -46,8 +46,8 @@
         <tr><th>{{ row.label }}</th><td>{{ row.text }}{% if row.key == 'gdp' %} <a class="go" href="{% url 'island_economy' island.id %}#gdp-breakdown">{% translate "GDP の内訳へ" %} →</a>{% endif %}</td></tr>
         {% endfor %}
         {% if trade %}<tr><th>{% translate "貿易（1ターン）" %}</th><td>{{ trade.text }} <a class="go" href="{% url 'island_trade' island.id %}">{% translate "貿易の画面へ" %} →</a></td></tr>{% endif %}
-        {% if strengths.strengths %}<tr><th>{% translate "得意産業" %}</th><td>{% for x in strengths.strengths %}{{ x.name }}{% if x.rank %} <small class="muted">{% blocktranslate with r=x.rank %}世界 {{ r }} 位{% endblocktranslate %}</small>{% endif %}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endif %}
-        {% if strengths.titles %}<tr><th>{% translate "称号" %}</th><td>{{ strengths.titles|join:"・" }}</td></tr>{% endif %}
+        {% if strengths.strengths %}<tr><th>{% translate "得意産業" %}</th><td>{% for x in strengths.strengths %}{{ x.name }}{% if x.rank %} <small class="muted">{% blocktranslate with r=x.rank %}世界 {{ r }} 位{% endblocktranslate %}</small>{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if strengths.titles %}<tr><th>{% translate "称号" %}</th><td>{{ strengths.titles|join:_("・") }}</td></tr>{% endif %}
         {% if awards %}<tr><th>{% translate "賞" %}</th><td>{% for a in awards %}{% include "web/award_badge.html" with name=a.name detail=a.detail %}{% endfor %}</td></tr>{% endif %}
       </table>
     {% else %}
@@ -61,7 +61,7 @@
       <table class="goods wrap-heads">
         <thead><tr><th>{% translate "資源" %}</th><th>{% translate "在庫" %}</th><th>{% translate "生産量" %}</th><th>{% translate "売買量" %}</th><th>{% translate "単位" %}</th><th>{% translate "値段（1単位）" %}</th></tr></thead>
         <tbody>
-          {% for g in goods %}<tr><td>{{ g.name }}</td><td class="num">{{ g.stock|qty }}</td><td class="num">{{ g.production|qty }}</td><td class="num">{{ g.volume|qty }}</td><td>{{ g.unit }}</td><td>{{ g.price|default:"-" }}{% if g.price_kind_name != "約定" %} <small class="muted">{{ g.price_kind_name }}</small>{% endif %}</td></tr>{% endfor %}
+          {% for g in goods %}<tr><td>{{ g.name }}</td><td class="num">{{ g.stock|qty }}</td><td class="num">{{ g.production|qty }}</td><td class="num">{{ g.volume|qty }}</td><td>{{ g.unit }}</td><td>{{ g.price|default:"-" }}{% if g.price_kind != "trade" %} <small class="muted">{{ g.price_kind_name }}</small>{% endif %}</td></tr>{% endfor %}
         </tbody>
       </table>
       </div>

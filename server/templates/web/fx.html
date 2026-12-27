@@ -164,7 +164,7 @@
   <form class="actions" data-order="set_foreign_bonds">
     <strong>{% translate "外国の国債を売り買いする" %}</strong>
     <label>{% translate "持ち手" %} <select name="holder"><option value="gov">{% translate "政府" %}</option>{% if not p.cb_independent %}<option value="cb">{% translate "中央銀行" %}</option>{% endif %}</select></label>
-    <label>{% translate "出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}（{{ i.currency_name }}）</option>{% endfor %}</select></label>
+    <label>{% translate "出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}{% translate "（" %}{{ i.currency_name }}{% translate "）" %}</option>{% endfor %}</select></label>
     <label>{% translate "毎ターン" %} <select name="side"><option value="buy">{% translate "買う" %}</option><option value="sell">{% translate "売る" %}</option></select></label>
     <label>{% translate "額面（その国の通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="1" required>
       <span class="warning amount-note" aria-live="polite" data-changed="{% translate "額面を入れた後に、国債の通貨が「{was}」から「{now}」に替わりました。額面を見直してください。" %}"></span></label>

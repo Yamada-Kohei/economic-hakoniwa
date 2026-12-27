@@ -100,7 +100,10 @@ def test_trade_is_set_up_on_every_island(game, traded):
         shipping = shipping_of(island, game.config)
         assert shipping is not None and shipping.x < 0  # マスを持たない
         assert ships.fleet(shipping) >= game.config.get("trade.start_ships") * QUANTITY_SCALE // 2
-        assert traders_of(island, game.config)
+    # 商社は、貿易の始まりにどの島にもできる（その後に賃金が払えずつぶれる商社はありうる）
+    fresh = generate_world(7, 4, game.config, game.defs)
+    run(game, fresh, 1)
+    assert all(traders_of(island, game.config) for island in fresh.islands.values())
 
 
 def test_blocs_form_and_goods_are_shipped(game, traded):
@@ -217,14 +220,14 @@ def test_one_sided_orders_move_by_the_unmatched_share():
 
 
 def _pair(game, traded):
-    """決済通貨を使っている島と、その通貨と、その島の商社の主体（写した世界で）。"""
+    """決済通貨を使っている、商社のある島と、その通貨と、その島の商社の主体（写した世界で）。"""
     world = copy.deepcopy(traded[0])
     for bloc in blocs.blocs(world):
         for member in bloc["members"]:
-            if member != bloc["currency"]:
-                island = world.islands[member]
-                trader = traders_of(island, game.config)[0]
-                return world, island, bloc["currency"], entity_of(game.config, trader)
+            island = world.islands[member]
+            here = traders_of(island, game.config)
+            if member != bloc["currency"] and here:
+                return world, island, bloc["currency"], entity_of(game.config, here[0])
     raise AssertionError("決済通貨を使う島がない")
 
 

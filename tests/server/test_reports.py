@@ -134,6 +134,25 @@ def test_market_api_shows_trades_only_to_owner(client, world):
     assert client.get(f"/api/islands/{island.id}/market/unknown_good").status_code == 404
 
 
+def test_trades_name_the_foreign_merchant(client, world):
+    """海外の商人との約定も、記録の印（merchant）のままでなく名前で出す。"""
+    island = _own_island(client)
+    _market(island)
+    for buyer, seller, amount in [("merchant", "gov", 90), ("gov", "merchant", 80)]:
+        Trade.objects.create(
+            island=island,
+            turn=4,
+            good="food",
+            buyer=buyer,
+            seller=seller,
+            quantity=1000,
+            amount=amount,
+        )
+    trades = client.get(f"/api/islands/{island.id}/market/food").json()["trades"]
+    names = [(t["buyer_name"], t["seller_name"]) for t in trades[1:]]
+    assert names == [("海外の商人", "政府"), ("政府", "海外の商人")]
+
+
 def test_market_page_table(client, world):
     island = _own_island(client)
     _market(island)

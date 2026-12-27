@@ -71,7 +71,7 @@ def _read_json(request) -> dict[str, Any]:
 @require_http_methods(["GET", "POST"])
 def bug_reports(request):
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     if request.method == "GET":
         rows = BugReport.objects.filter(user=request.user)[:LIST_MAX]
         return _json({"reports": [services.view(r) for r in rows]})
@@ -81,7 +81,7 @@ def bug_reports(request):
         return _error(e.text, e.status)
     text, kind, url = data.get("text", ""), data.get("kind", ""), data.get("url", "")
     if not all(isinstance(v, str) for v in (text, kind, url)):
-        return _error("text・kind・url は文字列で送ってください", 400)
+        return _error(gettext("text・kind・url は文字列で送ってください"), 400)
     via = str(data.get("via") or ("api" if getattr(request, "api_key", None) else "web"))
     try:
         report = services.submit(
@@ -98,7 +98,9 @@ def bug_reports(request):
     return _json(
         {
             "id": report.pk,
-            "message": f"ありがとうございます。報告番号は {report.pk} です",
+            "message": gettext("ありがとうございます。報告番号は {number} です").format(
+                number=report.pk
+            ),
             "version": report.version,
         },
         status=201,
@@ -122,7 +124,7 @@ def steam_bug_reports(request):
         return _error(e.text, e.status)
     text, kind = data.get("text", ""), data.get("kind", "")
     if not all(isinstance(v, str) for v in (text, kind)):
-        return _error("text・kind は文字列で送ってください", 400)
+        return _error(gettext("text・kind は文字列で送ってください"), 400)
     try:
         report = services.submit_steam(
             text,
@@ -136,5 +138,11 @@ def steam_bug_reports(request):
     except services.ReportError as e:
         return _error(e.text, e.status)
     return _json(
-        {"id": report.pk, "message": f"ありがとうございます。報告番号は {report.pk} です"}, 201
+        {
+            "id": report.pk,
+            "message": gettext("ありがとうございます。報告番号は {number} です").format(
+                number=report.pk
+            ),
+        },
+        201,
     )

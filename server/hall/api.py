@@ -9,6 +9,7 @@ from typing import Any
 
 from django.core.paginator import Paginator
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from server import jsonbody
@@ -51,19 +52,19 @@ def hall(request):
 
 def _post(request) -> JsonResponse:
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     island = services.own_island(request.user)
     if island is None:
-        return _error("声明は自分の島を持つ人だけが出せます", 403)
+        return _error(gettext("声明は自分の島を持つ人だけが出せます"), 403)
     try:
         data = jsonbody.loads(request.body or b"{}")
         if not isinstance(data, dict):
             raise ValueError
     except ValueError:
-        return _error("JSON で送ってください", 400)
+        return _error(gettext("JSON で送ってください"), 400)
     title, body = data.get("title", ""), data.get("body", "")
     if not isinstance(title, str) or not isinstance(body, str):
-        return _error("title と body は文字列で送ってください", 400)
+        return _error(gettext("title と body は文字列で送ってください"), 400)
     try:
         s = services.post_statement(request.user, island, title, body)
     except services.HallError as e:

@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client
+from django.test.utils import override_settings
 
 from server.hall.models import Statement
 from server.turns.services import rollback, run_turn
@@ -221,6 +222,14 @@ def test_admin_can_hide_hall_words_and_the_treaty_text(world):
     assert shown["title"] == shown["text"] == "運営が非表示にしました"
     b.refresh_from_db()
     assert b.ext["diplomacy"]["violations"][0]["title"] == "運営が非表示にしました"
+    # 記録は日本語の 1 つの文のまま、英語の画面では英語で出す（W-412）
+    with override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")]):
+        english = ca.get("/api/hall", HTTP_ACCEPT_LANGUAGE="en").json()
+        record = cb.get(f"/api/islands/{b.id}/diplomacy", HTTP_ACCEPT_LANGUAGE="en").json()
+    hidden = "Hidden by the operators"
+    assert english["treaties"][0]["title"] == english["treaties"][0]["text"] == hidden
+    assert all(hidden in e["text"] for e in english["entries"] if e["type"] == "event")
+    assert record["violations"][0]["treaty_title"] == hidden
 
 
 def test_rollback_keeps_later_statements_at_the_restored_turn(world):

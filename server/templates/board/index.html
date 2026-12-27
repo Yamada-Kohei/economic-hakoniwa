@@ -26,7 +26,7 @@
 <section class="panel">
   <h2>{% translate "最近書き込みがあったスレッド" %}</h2>
   <ul class="thread-list">
-    {% for t in recent %}<li><a href="{% url 'board_thread' t.id %}?p=last">{{ t.title }}</a> <small>{{ t.board.name }} ・ {{ t.post_count }} ・ {{ t.updated_at|date:"m-d H:i" }}</small></li>
+    {% for t in recent %}<li><a href="{% url 'board_thread' t.id %}?p=last">{{ t.title }}</a> <small>{{ t.board.label }}{% translate " ・ " %}{{ t.post_count }}{% translate " ・ " %}{{ t.updated_at|date:"m-d H:i" }}</small></li>
     {% empty %}<li class="muted">{% translate "まだスレッドがありません。" %}</li>{% endfor %}
   </ul>
 </section>

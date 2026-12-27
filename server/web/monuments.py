@@ -82,7 +82,7 @@ def auto_text(island: m.Island, kind: str, facts: dict[str, Any]) -> str:
         args = _verification(island, symbol, turns)
         if not args:
             return defs.name("messages", "monument_text_verification_none", display.defs_lang(defs))
-    return format_log(defs, f"monument_text_{key}", args, calendar=game.calendar)
+    return format_log(defs, f"monument_text_{key}", args, display.defs_lang(defs), game.calendar)
 
 
 def detail(island: m.Island, row: m.Facility) -> dict[str, Any] | None:

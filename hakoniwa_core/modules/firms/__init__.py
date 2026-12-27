@@ -142,7 +142,7 @@ from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import MISSED
+from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
 from hakoniwa_core.modules.production import hookup_line, powered_tiles, unplugged_users
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
@@ -178,6 +178,8 @@ ENTRY_POOL = "entry_pool"
 # firms.entry_spare が入のときだけ書く）。わけは、だれにでも当たる物（売れ行き・動き出す前）が ""、
 # 原料と電力が足りない・高い物はその財の名前
 SPARE = "spare"
+# economy.finance: 財ごとの、海外の商人が売れ残した量（直近 firms.price_turns ターン。MK-61）
+ABROAD = "abroad"
 
 NOT_PRIVATE = (
     "admin",
@@ -789,6 +791,12 @@ class EntryExit(IslandStage):
             for good in list(history):
                 if good not in seen:
                     history[good] = [*history[good], 0][-keep:]
+        if ctx.config.get("firms.recipe_steady_inputs"):  # 海外の商人が売れ残した量（MK-61）
+            abroad = {m.good: m.sellers.get(GROUP_MERCHANT, (0, 0)) for m in island.markets}
+            history = finance.setdefault(ABROAD, {})
+            for good in sorted(set(history) | set(abroad)):
+                offered, sold = abroad.get(good, (0, 0))[:2]
+                history[good] = [*history.get(good, []), max(0, offered - sold)][-keep:]
         # 商社の引き取り契約を島の作り手が引き受けられなかった量（W-307）は、買いたい量と品切れに
         # 重み 1 で足す（参入の合図。市場に出ない輸出向けの需要）
         for good, qty in island.scratch.get(offtake.UNMET, {}).items():
@@ -812,6 +820,14 @@ class EntryExit(IslandStage):
         （input_price）は、その原料の名前（電力も）。電力不足（power）は電力の名前。資金・賃金・人手・
         技術者・設備の傷み・送電網につながっていない・災害など、その施設やその場所だけのわけは数えない
         （新しい施設は新しい資金と設備で、人のいる場所に建つ）。"""
+        spare = EntryExit._resting(island, ctx)
+        history = island.economy.finance.setdefault(SPARE, {})
+        for good in sorted(set(history) | set(spare)):
+            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
+
+    @staticmethod
+    def _resting(island: IslandState, ctx: StageContext) -> dict[str, dict[str, int]]:
+        """財ごとの、今ある施設が使い残した力（わけ → 量。_record_spare の説明のとおり）。"""
         defs = ctx.defs
         power = ctx.config.get("power.good")
         spare: dict[str, dict[str, int]] = {}
@@ -835,9 +851,7 @@ class EntryExit(IslandStage):
                 if amount > 0:
                     row = spare.setdefault(good, {})
                     row[key] = row.get(key, 0) + amount
-        history = island.economy.finance.setdefault(SPARE, {})
-        for good in sorted(set(history) | set(spare)):
-            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
+        return spare
 
     @staticmethod
     def _spare_for(recipe: dict[str, Any], rows: list[dict[str, int]]) -> list[int]:
@@ -981,6 +995,7 @@ class EntryExit(IslandStage):
         defs, config = ctx.defs, ctx.config
         power = config.get("power.good")
         gap = config.get("firms.entry_gap")
+        steady = config.get("firms.recipe_steady_inputs")
         yard = recycling.is_yard(defs, f)
         room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
         finance = island.economy.finance
@@ -1003,6 +1018,10 @@ class EntryExit(IslandStage):
                 or not all(g == power or any(demand.get(g, [])) for g in recipe["outputs"])
                 or any(
                     _spare(finance, g) < qty * size - now.get(g, 0)
+                    # 切れると止まる原料は、次の見直しまで続けて買えるかも見る（MK-61）
+                    or steady
+                    and not fac.runs_without(defs, f.kind, name, g)
+                    and EntryExit._steady(island, ctx, g) < qty * size - now.get(g, 0)
                     for g, qty in recipe["inputs"].items()
                     if g != power and qty * size > now.get(g, 0)
                 )
@@ -1039,6 +1058,40 @@ class EntryExit(IslandStage):
             profit = variable_profit(defs, config, probe, costed, wage, rate)
             out[name] = fac.scale(profit, reach) if yard else profit
         return out
+
+    @staticmethod
+    def _steady(island: IslandState, ctx: StageContext, good: str) -> float:
+        """島の施設が財 good を今より多く使うとき、次の見直しまで（firms.recipe_turns ターン）続けて
+        買い足せる 1 ターンの量（1000 分の 1。MK-61）。
+
+        市場の売りに出た量には、前のターンまでに売れ残った在庫が毎ターン入る。売りに出た量 − 買い
+        たい量（_spare）で見ると、溜まった在庫を毎ターン来る量と取り違える。続けて買い足せる量は、
+        次の物の和から、買えなかった量の平均を引いた物:
+
+        - 在庫の増え方の平均（1 ターンに新しく市場に来る量 − 売れた量。減っていれば負）
+        - 作り手が売れ行きに合わせて休ませている力の平均（FM-91 の記録のわけ ""）
+        - 海外の商人が売れ残した量の平均（商人は毎ターン同じ量を持ってきて、残りは持ち帰る）
+        - 今の在庫を、次の見直しまでのターン数に分けた量"""
+        finance = island.economy.finance
+
+        def rows(key: str) -> list[Any]:
+            return finance.get(key, {}).get(good, [])
+
+        def average(values: list[int]) -> float:
+            return sum(values) / len(values) if values else 0.0
+
+        # 売れ残りの在庫（商人の分は除く）。入にしたばかりで商人の記録が短ければ、その間だけで見る
+        supply, sold, abroad = rows("supply"), rows("sold"), rows(ABROAD)
+        n = min(len(supply), len(sold), len(abroad))
+        held = [max(0, supply[i] - sold[i] - abroad[i]) for i in range(-n, 0)]
+        growth = (held[-1] - held[0]) / (n - 1) if n > 1 else 0.0
+        stock_share = held[-1] / ctx.config.get("firms.recipe_turns") if held else 0.0
+        if SPARE in finance:
+            resting = rows(SPARE)
+        else:  # 参入が使い残しの力を見ない設定（firms.entry_spare が切）
+            resting = [EntryExit._resting(island, ctx).get(good, {})]
+        idle = average([row.get("", 0) for row in resting])
+        return growth + stock_share + idle + average(abroad) - average(rows("shortages"))
 
     def _exits(self, island: IslandState, ctx: StageContext) -> None:
         settings = ctx.config.get("firms")

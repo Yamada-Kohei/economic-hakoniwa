@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.management.base import CommandError
+from django.utils.translation import gettext
 
 ENDPOINT_MAX = 2048
 PUSH_HOSTS = {"fcm.googleapis.com", "web.push.apple.com", "updates.push.services.mozilla.com"}
@@ -34,7 +35,7 @@ def validate_endpoint(endpoint: object) -> str:
         or any(ord(c) <= 32 or ord(c) >= 127 for c in endpoint)
         or "\\" in endpoint
     ):
-        raise ValueError("通知の宛先が正しくありません")
+        raise ValueError(gettext("通知の宛先が正しくありません"))
     try:
         url = urlsplit(endpoint)
         host = url.hostname or ""
@@ -56,18 +57,18 @@ def validate_endpoint(endpoint: object) -> str:
         ):
             raise ValueError
     except ValueError:
-        raise ValueError("この通知の中継所は使えません") from None
+        raise ValueError(gettext("この通知の中継所は使えません")) from None
     return endpoint
 
 
 def validate_key(value: object, size: int) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]+={0,2}", value):
-        raise ValueError("通知の鍵が正しくありません")
+        raise ValueError(gettext("通知の鍵が正しくありません"))
     if len(value) > 128:
-        raise ValueError("通知の鍵が長すぎます")
+        raise ValueError(gettext("通知の鍵が長すぎます"))
     raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
     if len(raw) != size or (size == 65 and raw[0] != 4):
-        raise ValueError("通知の鍵が正しくありません")
+        raise ValueError(gettext("通知の鍵が正しくありません"))
     return value
 
 

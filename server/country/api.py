@@ -14,6 +14,7 @@ from typing import Any
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from server import jsonbody
@@ -39,16 +40,18 @@ def _body(request) -> dict[str, Any]:
     except ValueError:
         data = None
     if not isinstance(data, dict):
-        raise services.CountryError("JSON で送ってください")
+        raise services.CountryError(gettext("JSON で送ってください"))
     return data
 
 
-def _owned(request, island_id: int) -> Island:
+def _owned(request, island_id: int, denied: str = "") -> Island:
+    """自分の国。ほかの人の国なら断る（denied は断りの文。省くと書き換えの断り）。"""
     island = get_object_or_404(Island.objects.select_related("world"), pk=island_id)
     if not request.user.is_authenticated:
-        raise services.CountryError("ログインしてください", 403)
+        raise services.CountryError(gettext("ログインしてください"), 403)
     if island.owner_id != request.user.id:
-        raise services.CountryError("この国の持ち主だけが書き換えられます", 403)
+        denied = denied or gettext("この国の持ち主だけが書き換えられます")
+        raise services.CountryError(denied, 403)
     return island
 
 
@@ -61,7 +64,7 @@ def edit(request, island_id: int):
         data = _body(request)
         unknown = set(data) - {"intro", "era", "new_era"}
         if unknown or not data:
-            raise services.CountryError("intro・era・new_era のどれかを送ってください")
+            raise services.CountryError(gettext("intro・era・new_era のどれかを送ってください"))
         services.edit(island, data)
     except services.CountryError as e:
         return _error(e.text, e.status)
@@ -127,13 +130,15 @@ def _png_of(request) -> bytes:
         return request.body
     text = _body(request).get("png_base64")
     if not isinstance(text, str):
-        raise services.CountryError("png_base64 に PNG を base64 で入れて送ってください")
+        raise services.CountryError(gettext("png_base64 に PNG を base64 で入れて送ってください"))
     if len(text) > limit * 4 // 3 + 16:
-        raise services.CountryError(f"国旗の PNG は {limit // 1024} KB までです")
+        raise services.CountryError(
+            gettext("国旗の PNG は {limit} KB までです").format(limit=limit // 1024)
+        )
     try:
         return base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as e:
-        raise services.CountryError("png_base64 が base64 ではありません") from e
+        raise services.CountryError(gettext("png_base64 が base64 ではありません")) from e
 
 
 @require_http_methods(["DELETE"])
@@ -151,7 +156,7 @@ def note(request, island_id: int):
     """ほかの国のページに一言を残す（{"text"}）。"""
     island = get_object_or_404(Island.objects.select_related("world"), pk=island_id)
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     try:
         n = services.post_note(request.user, island, _body(request).get("text"))
     except services.CountryError as e:
@@ -164,11 +169,9 @@ def diary(request, island_id: int):
     """国の日誌（持ち主だけ）。GET は {"text", "turn", "updated_at"}、PUT {"text"} は全文を
     置き換える。"""
     try:
-        island = _owned(request, island_id)
+        island = _owned(request, island_id, gettext("国の日誌は持ち主だけが読めます"))
         if request.method == "PUT":
             services.set_diary(island, _body(request).get("text"))
     except services.CountryError as e:
-        if e.text == "この国の持ち主だけが書き換えられます":
-            return _error("国の日誌は持ち主だけが読めます", 403)
         return _error(e.text, e.status)
     return _json({"island": island.id, **services.diary_data(island)})

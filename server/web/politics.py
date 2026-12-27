@@ -334,7 +334,8 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
         turnover_rate=round(core.policy.consumption_tax * 100 / 10000, 2),
         retail_floor=round(config.get("planning.retail.floor") * 100),
         held=[
-            {"id": g, "name": defs.name("goods", g, display.defs_lang(defs))}
+            # listed: 公定価格の表（rows）に載っているか（建国して最初の更新までは載らない）
+            {"id": g, "name": defs.name("goods", g, display.defs_lang(defs)), "listed": g in prices}
             for g in display.goods_in_order(defs)
             if g in held
         ],

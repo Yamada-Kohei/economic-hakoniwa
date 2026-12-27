@@ -14,19 +14,23 @@ from typing import Any
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
 
 from hakoniwa_core.log import format_log
 from server.game import get_game
 from server.hall.models import Statement
 from server.letters.services import own_island
 from server.turns.models import TurnLog
+from server.web import display
 from server.world.models import Island, World
 
 TITLE_MAX = Statement._meta.get_field("title").max_length
 BODY_MAX = Statement._meta.get_field("body").max_length
 PAGE_SIZE = 30  # 一覧の 1 ページの数
 SCAN = 300  # 並びに入れる、声明と出来事のそれぞれの新しい方の数
-MODERATED_TEXT = "運営が非表示にしました"
+# 運営が隠した文。条約の題名と本文にはこの日本語の文のまま記録される（server/turns/admin.py）ので、
+# 見せるときに shown_text で今の言語にする
+MODERATED_TEXT = gettext_noop("運営が非表示にしました")
 
 __all__ = ["HallError", "own_island", "post_statement", "timeline"]
 
@@ -44,19 +48,29 @@ def post_statement(user, island: Island, title: str, body: str) -> Statement:
     """自分の島（island）から声明を出す。出せなければ HallError。"""
     title, body = title.strip(), body.strip()
     if not title:
-        raise HallError("題名を書いてください")
+        raise HallError(gettext("題名を書いてください"))
     if len(title) > TITLE_MAX:
-        raise HallError(f"題名は {TITLE_MAX} 字までです（いまは {len(title)} 字）")
+        raise HallError(
+            gettext("題名は {limit} 字までです（いまは {count} 字）").format(
+                limit=TITLE_MAX, count=len(title)
+            )
+        )
     if not body:
-        raise HallError("本文を書いてください")
+        raise HallError(gettext("本文を書いてください"))
     if len(body) > BODY_MAX:
-        raise HallError(f"本文は {BODY_MAX} 字までです（いまは {len(body)} 字）")
+        raise HallError(
+            gettext("本文は {limit} 字までです（いまは {count} 字）").format(
+                limit=BODY_MAX, count=len(body)
+            )
+        )
     limit = settings.HAKONIWA_HALL_PER_DAY
     since = timezone.now() - timedelta(days=1)
     if Statement.objects.filter(island=island, posted_at__gte=since).count() >= limit:
         raise HallError(
-            f"1つの島が国際会議場に出せる声明は 24 時間に {limit} 件までです。"
-            "しばらく待ってから出してください",
+            gettext(
+                "1つの島が国際会議場に出せる声明は 24 時間に {limit} 件までです。"
+                "しばらく待ってから出してください"
+            ).format(limit=limit),
             status=429,
         )
     return Statement.objects.create(
@@ -69,12 +83,19 @@ def post_statement(user, island: Island, title: str, body: str) -> Statement:
     )
 
 
+def shown_text(text: str) -> str:
+    """記録にある題名や本文。運営が隠した文だけ今の言語で出し、人の書いた文はそのまま。"""
+    return gettext(text) if text == MODERATED_TEXT else text
+
+
 def event_text(log: TurnLog) -> str:
     game = get_game()
     args = log.args or {}
     if args.get("moderated"):
-        args = {**args, "text": MODERATED_TEXT, "title": MODERATED_TEXT}
-    return format_log(game.defs, f"hall_{log.kind}", args, calendar=game.calendar)
+        hidden = gettext(MODERATED_TEXT)
+        args = {**args, "text": hidden, "title": hidden}
+    lang = display.defs_lang(game.defs)
+    return format_log(game.defs, f"hall_{log.kind}", args, lang, game.calendar)
 
 
 def timeline(world: World) -> list[dict[str, Any]]:

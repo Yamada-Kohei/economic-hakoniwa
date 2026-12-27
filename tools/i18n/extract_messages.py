@@ -15,6 +15,8 @@
   % は %% にし、{{ 名前 }} は %(名前)s の置き場にする。{% plural %} が
   あれば複数形も拾う。中に別の {% %} タグがあるなど、Django の決まりに
   合わないブロックは拾わずに「拾えない」として数と場所を知らせる。
+  {{ 値|default:_("...") }} のような、フィルタの引数の _("...") も拾う
+  （% の扱いは translate と同じ）。{% comment %} の中は拾わない。
 - JS（server/static/js/ の .js）: gettext / gettext_noop / ngettext /
   pgettext / npgettext の直接の引数（文字列リテラル。${ } を含む
   テンプレートリテラルは文言にできないので拾わない）。出力先は
@@ -106,6 +108,7 @@ _BLOCKTRANS_OPEN_RE = re.compile(r"^blocktrans(?:late)?\b")
 _BLOCKTRANS_END_RE = re.compile(r"^endblocktrans(?:late)?$")
 _CONTEXT_RE = re.compile(r"""\bcontext\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""")
 _QUOTED_RE = re.compile(r"""^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""")
+_FILTER_ARG_RE = re.compile(r"""\b_\(("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\)""")
 
 
 def _parse_translate(body: str) -> Entry | None:
@@ -211,6 +214,22 @@ def _parse_blocktranslate(
     return None, i, f"{lineno} 行: endblocktranslate がない"
 
 
+def _without_comments(tokens: list[tuple[str, str, int]]) -> list[tuple[str, str, int]]:
+    """{% comment %} から {% endcomment %} までを外す（中のタグと変数は、画面では読まれない）。"""
+    kept: list[tuple[str, str, int]] = []
+    inside = False
+    for token in tokens:
+        kind, body, _lineno = token
+        word = body.partition(" ")[0] if kind == "block" else ""
+        if inside:
+            inside = word != "endcomment"
+        elif word == "comment":
+            inside = True
+        else:
+            kept.append(token)
+    return kept
+
+
 def collect_templates(
     root: Path,
 ) -> tuple[dict[tuple[str | None, str], Entry], int, list[str]]:
@@ -250,6 +269,12 @@ def collect_templates(
             pos = m.end()
         if pos < len(text):
             tokens.append(("text", text[pos:], 0))
+        tokens = _without_comments(tokens)
+        for kind, body, lineno in tokens:
+            if kind in ("var", "block"):
+                for m in _FILTER_ARG_RE.finditer(body):
+                    msgid = ast.literal_eval(m.group(1)).replace("%", "%%")
+                    add(Entry(msgid=msgid), f"{rel}:{lineno}")
         i = 0
         while i < len(tokens):
             kind, body, lineno = tokens[i]

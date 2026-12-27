@@ -184,8 +184,15 @@ class Defs:
         return round(value * self.display_scale(good))
 
     def name(self, kind: str, entry_id: str, lang: str = "ja") -> str:
-        """表示名。見つからなければ名前そのものを返す。"""
-        return self.locales.get(lang, {}).get(kind, {}).get(entry_id, entry_id)
+        """表示名。見つからなければ名前そのものを返す。
+
+        文面（messages）は、その言語に無ければ日本語の文を返す（名前のままでは引数も出ず、何の
+        知らせか分からないため。MOD が日本語の文だけを足したときなど）。
+        """
+        found = self.locales.get(lang, {}).get(kind, {}).get(entry_id)
+        if found is None and kind == "messages":
+            found = self.locales.get("ja", {}).get(kind, {}).get(entry_id)
+        return entry_id if found is None else found
 
     def pack_versions(self) -> dict[str, str]:
         """世界に保存しておく、読み込んだパックとその版。"""

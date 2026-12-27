@@ -5,7 +5,7 @@
 <h1>{% translate "箱庭民向けの手引き" %}</h1>
 {% include "web/help_guides.html" with current="help_hakoniwa" %}
 <p>{% translate "従来の箱庭諸国・箱庭諸島を遊んだ方のための入口です。版や派生によって違う所があるので、ここでは基本の遊び方を手がかりに、このゲームへの読み替えを案内します。" %}</p>
-<p><a href="{% url 'help_start' %}">{% translate "初めて遊ぶ方は、入門の手引きへ" %}</a> ・ <a href="{% url 'help_topics' %}">{% translate "詳しい決まりを知りたい方は、詳しい仕組みの手引きへ" %}</a></p>
+<p><a href="{% url 'help_start' %}">{% translate "初めて遊ぶ方は、入門の手引きへ" %}</a>{% translate " ・ " %}<a href="{% url 'help_topics' %}">{% translate "詳しい決まりを知りたい方は、詳しい仕組みの手引きへ" %}</a></p>
 
 <nav class="panel" aria-label="{% translate '箱庭民向けの手引きの目次' %}">
   <h2>{% translate "目次" %}</h2>
@@ -102,7 +102,7 @@
       </tbody>
     </table>
   </div>
-  <p><a href="{% help_section 'calendar' %}">{% translate "暦と更新の間隔を詳しく読む" %}</a>・<a href="{% url 'help_ai' %}">{% translate "AI 用の鍵と印を詳しく読む" %}</a></p>
+  <p><a href="{% help_section 'calendar' %}">{% translate "暦と更新の間隔を詳しく読む" %}</a>{% translate "・" %}<a href="{% url 'help_ai' %}">{% translate "AI 用の鍵と印を詳しく読む" %}</a></p>
 </section>
 
 <section class="panel" id="read-again">
