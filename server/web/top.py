@@ -23,6 +23,8 @@ from server.web.models import SiteUpdate, UpdateMark
 from server.world import models as m
 
 RECENT = 15  # 最近の出来事に出す行の数
+# 最近の出来事を探すとき、まず見るターンの数。これで RECENT 行に足りなければ、全部のターンから探す
+RECENT_TURNS = 3
 
 # 最近の出来事に出す文の種類（新聞の見出しになるもの）。国債の発行・品切れ・施設の止まりなど、
 # 毎ターンのように出る細かい文は島のターンログで読む。
@@ -80,12 +82,18 @@ def headline_filter(kinds: tuple[str, ...] = HEADLINES) -> Q:
 
 
 def recent_events(world: m.World, limit: int = RECENT) -> list[dict[str, Any]]:
-    """全部の島の最近の出来事（新しい順）。文は島のターンログと同じ。"""
-    logs = list(
+    """全部の島の最近の出来事（新しい順）。文は島のターンログと同じ。
+
+    ログは何十万行にもなるので、先に直近の RECENT_TURNS ターンだけを見る（島とターンの索引が効く）。
+    新しいターンから順に並べるので、そこで limit 行そろえば全部から探したのと同じ結果になる。"""
+    rows = (
         TurnLog.objects.filter(headline_filter(), island__world=world)
         .select_related("island")
-        .order_by("-turn", "-id")[:limit]
+        .order_by("-turn", "-id")
     )
+    logs = list(rows.filter(turn__gt=world.turn - RECENT_TURNS)[:limit])
+    if len(logs) < limit:
+        logs = list(rows[:limit])
     names = {log.island_id: log.island.name for log in logs}
     out = []
     for log, entry in zip(logs, display.log_entries(logs), strict=True):

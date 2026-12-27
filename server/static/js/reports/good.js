@@ -58,15 +58,16 @@ if (detail) {
       : `<p class="muted">この資源の市場の記録はありません。</p>`;
     if (mine) {
       slot("trades").innerHTML = tradesHtml(data, unit);
-      slot("groups").innerHTML = groupsHtml(data.groups || [], unit) + reservedHtml(data.contract_reserved, unit);
+      slot("groups").innerHTML = groupsHtml(data.groups || [], data.groups_total, unit) + reservedHtml(data.contract_reserved, unit);
       slot("short").innerHTML = shortHtml(data.short || []);
     }
   }
 
   // 買い手と売り手の別ごとの注文と約定（W-72・W-258）。誰が買えなかったかを見る。買えなかった量は
-  // 「品物が足りなかった」と「指値が届かなかった」に分ける（W-346。分けを残す前の記録は -）。
+  // 「品物が足りなかった」と「指値が届かなかった」に分け（W-346）、売りが足りずに注文に出さなかった
+  // 量も並べる（W-374。どちらも、残す前の記録は -）。
   // 欄の注意の色は warning-cell（段落用の warning は箱の形になり、2 つ続くと列がずれる）
-  function groupsHtml(rows, unit) {
+  function groupsHtml(rows, total, unit) {
     if (!rows.length) return `<p class="muted">${escapeHtml(gettext("記録はありません。"))}</p>`;
     const q = (v) => escapeHtml(formatValue(v, unit, "", true));
     const part = (v) => (v == null ? "-" : q(v));
@@ -74,6 +75,7 @@ if (detail) {
       .map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${q(r.buy)}</td><td>${q(r.bought)}</td>
         <td${r.unfilled > 0 ? ' class="warning-cell"' : ""}>${q(r.unfilled)}</td>
         <td${r.short > 0 ? ' class="warning-cell"' : ""}>${part(r.short)}</td><td>${part(r.below)}</td>
+        <td${r.unordered > 0 ? ' class="warning-cell"' : ""}>${part(r.unordered)}</td>
         <td>${q(r.sell)}</td><td>${q(r.sold)}</td></tr>`)
       .join("");
     const head = [
@@ -83,6 +85,7 @@ if (detail) {
       gettext("買えなかった量"),
       gettext("うち品物が足りなかった"),
       gettext("うち指値が届かなかった"),
+      gettext("注文に出さなかった量"),
       gettext("売り注文"),
       gettext("売れた量"),
     ]
@@ -91,10 +94,27 @@ if (detail) {
     const hint = gettext(
       "「品物が足りなかった」は、市場の値段以上の指値で買おうとしたのに物が足りずに買えなかった量です（売りが1つもなかったときは全部）。「指値が届かなかった」は、指値が市場の値段に届かずに買えなかった量です（売りがあっても1つも約定しなかったときは全部）。",
     );
+    const unordered = gettext(
+      "「注文に出さなかった量」は、買いたかったのに、売りに出ている量が足りない（1つも出ていない）ので注文しなかった量です。グラフと市場の一覧の「買い注文」には、この量も入っています。",
+    );
     return `<table class="goods groups-table">
       <thead><tr>${head}</tr></thead>
       <tbody>${body}</tbody></table>
-      <p class="hint">${escapeHtml(hint)}</p>`;
+      ${totalHtml(total, unit)}
+      <p class="hint">${escapeHtml(hint)}</p>
+      <p class="hint">${escapeHtml(unordered)}</p>`;
+  }
+
+  // 別ごとの合計と、市場の一覧の「買えなかった量」のつながり（W-374）。一覧が数えない買いがあれば、
+  // その量とわけも書く
+  function totalHtml(total, unit) {
+    if (!total || !(total.missing > 0)) return "";
+    const q = (v) => formatValue(v, unit, "", true);
+    const values = { missing: q(total.missing), apart: q(total.apart), unmet: q(total.unmet) };
+    const text = total.apart > 0
+      ? gettext("「買えなかった量」と「注文に出さなかった量」を全部の別で合わせると %(missing)sです。このうち %(apart)sは市場の一覧に数えない買い（国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が届かなかった海外の商人）で、残りの %(unmet)sが市場の一覧の「買えなかった量」です。")
+      : gettext("「買えなかった量」と「注文に出さなかった量」を全部の別で合わせた %(missing)sが、市場の一覧の「買えなかった量」です。");
+    return `<p>${escapeHtml(interpolate(text, values, true))}</p>`;
   }
 
   // 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。W-346）

@@ -442,7 +442,10 @@ def test_farm_selected_recipe_build_estimate_and_standing_labels(world):
     assert mechanized["workers"] == fac.workers_needed(game.defs, "farm", "luxury_crop_mechanized")
     assert mechanized["workers"] < manual["workers"]
     # 段階の作り方は初めからその段階で建ち、段階までの工事の工期と資材を足す（W-257）
-    assert "初めから機械化の段階で建ちます" in mechanized["build_hint"]
+    assert "初めから機械化の段階で建ちます。手作業の農場の工事に" in mechanized["build_hint"]
+    ranch = api._facility_def("ranch", game.defs.facilities["ranch"])["recipes"]
+    assert "手作業の牧場の工事に、近代化までの" in ranch["default_modern"]["build_hint"]
+    assert [r["name"] for r in ranch.values()] == ["肉", "肉（機械化）", "肉（近代化）"]
     turns, materials = fac.build_spec(game.defs, "farm", "luxury_crop_mechanized")
     assert mechanized["construction"]["turns"] == turns
     assert mechanized["construction"]["materials"] == api._shown_amounts(materials)

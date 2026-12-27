@@ -25,6 +25,22 @@
 
 .retro-lead { text-align: center; margin: 8px 0; }
 
+/* ログインしていない人に出す紹介（web/top_about.html）: 画面の写真・できること・始め方 */
+.top-about { line-height: 1.7; }
+.top-about p { margin: 6px 0; }
+.top-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 10px 0; }
+.top-shots figure { margin: 0; border: 3px double var(--blue); background: #fff; }
+.top-shots img { display: block; width: 100%; height: auto; }
+.top-shots figcaption { padding: 4px 8px; font-size: 0.85em; line-height: 1.5; }
+.top-can { margin: 6px 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.top-can dt { font-weight: bold; }
+.top-can dd { margin: 0; }
+.top-start { margin: 6px 0; padding-left: 1.6em; }
+@media (max-width: 600px) {
+  .top-can { display: block; }
+  .top-can dd { margin: 0 0 6px 1em; }
+}
+
 .discord-banner { text-align: center; margin: 12px 0; padding: 8px 12px; border: 2px solid var(--blue);
   background: var(--pale); }
 .discord-banner span { margin-right: 8px; font-weight: bold; }

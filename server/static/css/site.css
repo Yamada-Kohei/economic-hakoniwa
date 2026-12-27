@@ -334,6 +334,12 @@ figure.chart select { max-width: 100%; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.85em; margin-top: 2px; }
 .chart-legend button { border: 0; background: none; padding: 2px 0; min-height: 24px; text-align: left; }
 .chart-legend button[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+/* 為替の画面: グラフに出す通貨を選ぶ欄と、たたんである使っていない通貨のレートの表（UI-130） */
+.chart-currencies { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 2px 10px 6px; border: 1px solid var(--border); border-radius: 4px; }
+.chart-currencies legend { padding: 0 4px; font-weight: bold; font-size: 0.95em; }
+.chart-currencies label { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-right: 14px; }
+.chart-currencies label:has(input:disabled) { opacity: 0.6; }
+.chart-currencies summary, .idle-rates > summary { min-height: 32px; line-height: 32px; cursor: pointer; }
 /* 円グラフ: ターンを選ぶつまみと、名前・値・割合の凡例 */
 .pie-turn { display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: #4f62a0; margin-bottom: 2px; }
 .pie-turn span { white-space: nowrap; min-width: 6.5em; }
@@ -369,8 +375,8 @@ table.money-table tr.group th { font-weight: bold; color: var(--fg); padding-top
 table.money-table tr.total th, table.money-table tr.total td { font-weight: bold; border-top: 1px solid var(--border); }
 /* 家計の画面（UI-120）: 使う額の予定の内訳を字下げする。品目ごとの表は列が多いので、見出しは折り返して幅を抑え、品目の名前と数は折り返さない */
 table.households-summary th.level-1 { padding-left: 1.5em; }
-table.households-table th { white-space: normal; }
-table.households-table td { white-space: nowrap; }
+table.households-table th, table.groups-table th { white-space: normal; }
+table.households-table td, table.groups-table td { white-space: nowrap; }
 tr.muted-row td { color: #6a7aa0; }
 table.report-table { font-size: 0.9em; }
 table.report-table td { white-space: nowrap; }
@@ -423,7 +429,8 @@ details.trade-back > summary { cursor: pointer; }
 details.trade-back > summary h2 { display: inline; }
 table.trade-overview td { white-space: normal; }
 /* 品目のページの今の数（名前と値の 2 列） */
-dl.good-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 4px 0; }
+/* 名前の列は半分まで（長い英語の名前は折り返す。狭い画面で画面ごと横に動かさない。UI-121） */
+dl.good-facts { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 4px 12px; margin: 4px 0; }
 dl.good-facts dt { font-weight: bold; }
 dl.good-facts dd { margin: 0; }
 

@@ -327,6 +327,11 @@ def party_group(config: GameConfig, party: Party) -> str:
     f = party.facility
     if f is None:  # 公共事業・国の住宅・首都の建て替え
         return GROUP_GOVERNMENT
+    return facility_group(config, f)
+
+
+def facility_group(config: GameConfig, f: Facility) -> str:
+    """施設 f の出す注文の別（商社・民営の施設・国営の施設）。"""
     if trade.is_trader(config, f):
         return GROUP_TRADER
     return GROUP_PRIVATE if f.owner == OWNER_PRIVATE else GROUP_STATE
@@ -338,7 +343,8 @@ def _by_group(
     filled: Sequence[int],
     result: auction.Result | None = None,
 ) -> dict[str, list[int]]:
-    """注文の量と約定した量を、注文を出した者の別ごとに足す（[注文した量, 約定した量]）。
+    """注文の量と約定した量を、注文を出した者の別ごとに足す（[注文した量, 約定した量]）。買い手の
+    4 つ目（注文に出さなかった量）は、市場の記録を作る時に足す（_with_left_out）。
 
     売れ残りの値引きの売り（MK-41）は、1回目に出して売れ残った分の出し直しなので、注文の量に
     2度数えず、約定した量だけ足す（市場の記録の supply と同じ数え方）。
@@ -373,6 +379,37 @@ def _short_of_goods(order: Order, result: auction.Result) -> bool:
     if result.volume <= 0:
         return False
     return auction.buy_limit(order, result.high) >= result.price
+
+
+# 買いたかったのに注文に出さなかった量（island.scratch: 財 → 量。値段の見直しなどの計算が読む）。
+# 買い手の別ごとの内訳は、名前の後ろに _by を付けた所（財 → 別 → 量）に残す。内訳は市場の記録に
+# 残して画面で見せるだけで、計算には使わない（UI-119 の⑤）
+WANTED = "wanted"  # 売りに出ていなくて注文しなかった量
+UNPLACED = "unplaced"  # 売りに出ている量（の取り分）で止まって注文しなかった量
+
+
+def _leave_out(island: IslandState, key: str, good: str, qty: int, group: str) -> None:
+    """買い手の別 group の、注文に出さなかった量 qty を、財ごとの合計 key（WANTED か UNPLACED）と
+    その内訳に足す。"""
+    total = island.scratch.setdefault(key, {})
+    total[good] = total.get(good, 0) + qty
+    if qty > 0:
+        rows = island.scratch.setdefault(f"{key}_by", {}).setdefault(good, {})
+        rows[group] = rows.get(group, 0) + qty
+
+
+def _with_left_out(
+    island: IslandState, good: str, groups: dict[str, list[int]], *keys: str
+) -> dict[str, list[int]]:
+    """市場の記録の買い手の別 groups（_by_group）の 4 つ目に、注文に出さなかった量を足す（注文が
+    1 つもなかった別も足す）。keys は、その記録の買いたかった量（demand）に入れた合計の名前。"""
+    left: dict[str, int] = {}
+    for key in keys:
+        for group, qty in island.scratch.get(f"{key}_by", {}).get(good, {}).items():
+            left[group] = left.get(group, 0) + qty
+    for group in left:
+        groups.setdefault(group, [0, 0, 0])
+    return {group: [*row, left.get(group, 0)] for group, row in groups.items()}
 
 
 def per_good(taxes: int | Mapping[str, int]) -> Any:
@@ -2442,8 +2479,7 @@ class Market(IslandStage):
                 high = max(high, island.policy.price_floor.get(good, 0))
         if (book is None or not book.sells) and total > 0:
             # 売りに出ていなければ、買いたい量を記録する（店が開く合図。_record）
-            record = island.scratch.setdefault("wanted", {})
-            record[good] = record.get(good, 0) + total
+            _leave_out(island, WANTED, good, total, GROUP_HOUSEHOLD)
         if book is not None and book.sells:
             for layer, qty in sorted(wanted.items()):
                 self._household_buy(island, books_by_good, good, qty, high, 0, tax, layer, priority)
@@ -2633,7 +2669,7 @@ class Market(IslandStage):
         for good, qty in island.scratch.get(UNFUNDED, {}).items():
             if good in official and good != power:
                 demand[good] = demand.get(good, 0) + qty
-        unplaced = island.scratch.get("unplaced", {})
+        unplaced = island.scratch.get(UNPLACED, {})
         desire = island.scratch.get(planning.DESIRE, {})
         household_: dict[str, tuple[int, int]] = {}
         for good in sorted(set(books_by_good) | set(desire)):
@@ -2767,15 +2803,15 @@ class Market(IslandStage):
         から（インフラの維持の後、新しい工事の前に取り置く）、民営は施設の預金から。"""
         defs, config = ctx.defs, ctx.config
         width = to_basis(config.get("market.band"))
-        wanted = island.scratch.setdefault("wanted", {})
         for f, profit, prices in self._repairs(island, ctx):
             state = f.owner != OWNER_PRIVATE
+            group = facility_group(config, f)
             payer = Payer(ledger.GOV, CONSTRUCTION) if state else payer_of(defs, config, f)
             rate = rates.get(f.id, 0)
             full = equipment.wants(defs, config, f)
             for good, want in full.items():
                 if offered.get(good, 0) <= 0:
-                    wanted[good] = wanted.get(good, 0) + want
+                    _leave_out(island, WANTED, good, want, group)
             # 一番足りない資材で届く割合までにする（ほかの資材だけ買っても直らない）
             room = {g: max(0, offered.get(g, 0) - claimed.get((payer, g), 0)) for g in full}
             plan = {}
@@ -2783,7 +2819,7 @@ class Market(IslandStage):
                 island, ctx, f, sorted(full), profit, prices, width, books_by_good
             )
             for good, want in equipment.wants(defs, config, f, room).items():
-                want = self._room(island, offered, claimed, payer, good, want)
+                want = self._room(island, offered, claimed, payer, good, want, group)
                 if want > 0:
                     plan[good] = (want, limits[good])
             if not state:
@@ -2925,9 +2961,9 @@ class Market(IslandStage):
         ]
         able = self._upkeep_affordable(island, ctx, requests)
         if offered.get(good, 0) <= 0:
-            if any(able):
-                wanted = island.scratch.setdefault("wanted", {})
-                wanted[good] = wanted.get(good, 0) + sum(able)
+            for (_, f, _, _), qty in zip(requests, able, strict=True):
+                if qty > 0:
+                    _leave_out(island, WANTED, good, qty, facility_group(config, f))
             return
         shares = self._room_by_priority(  # 国の施設の分は、同じ払い手なのでまとめて分ける
             island,
@@ -2936,6 +2972,7 @@ class Market(IslandStage):
             infrastructure.PAYER,
             good,
             [(k, able[k], r[0]) for k, r in enumerate(requests) if r[1].owner != OWNER_PRIVATE],
+            GROUP_STATE,
         )
         for k, (order, f, want, limit) in enumerate(requests):
             producer_services.note_unpaid(island, f, want - able[k])
@@ -2943,7 +2980,8 @@ class Market(IslandStage):
                 payer, qty = infrastructure.PAYER, shares[k]
             else:
                 payer = payer_of(defs, config, f)
-                qty = self._room(island, offered, claimed, payer, good, able[k])
+                group = facility_group(config, f)
+                qty = self._room(island, offered, claimed, payer, good, able[k], group)
             if qty <= 0:
                 continue
             party = Party(UPKEEP, facility_entity(f.id), payer, 0, 0, f)
@@ -3871,7 +3909,7 @@ class Market(IslandStage):
         plan = {}
         for good, qty in sorted(need.items()):
             want = qty - stock.total(bought, good)
-            want = self._room(island, offered, claimed, payer, good, want)
+            want = self._room(island, offered, claimed, payer, good, want, GROUP_GOVERNMENT)
             if want > 0:
                 plan[good] = (want, material_limit(island, ctx.config, good, width))
         for good, (qty, limit) in sorted(self._afford(island, payer, plan, 0, 0).items()):
@@ -3897,7 +3935,6 @@ class Market(IslandStage):
         if not goods:
             return
         width = to_basis(ctx.config.get("market.band"))
-        wanted = island.scratch.setdefault("wanted", {})
         payer = pub.PAYER
         plan = {}
         for good in sorted(goods):
@@ -3906,8 +3943,8 @@ class Market(IslandStage):
             if need <= 0:
                 continue
             if offered.get(good, 0) <= 0:
-                wanted[good] = wanted.get(good, 0) + need
-            need = self._room(island, offered, claimed, payer, good, need)
+                _leave_out(island, WANTED, good, need, GROUP_GOVERNMENT)
+            need = self._room(island, offered, claimed, payer, good, need, GROUP_GOVERNMENT)
             if need > 0:
                 plan[good] = (need, material_limit(island, ctx.config, good, width))
         afforded = self._afford(island, payer, plan, 0, 0)
@@ -3938,7 +3975,7 @@ class Market(IslandStage):
 
         同じ払い手（公共事業費など）の注文は、合わせて売りに出ている量までにする（工事ごとに売りに
         出ている量まで注文すると、買えない分にまでお金を取り置き、後の工事が「お金が足りない」に
-        なる）。そのために注文しなかった分は scratch["unplaced"] に残して、値段の見直しでは買えな
+        なる）。そのために注文しなかった分は scratch の UNPLACED に残して、値段の見直しでは買えな
         かった量に数える。
         """
         defs, config = ctx.defs, ctx.config
@@ -3947,7 +3984,6 @@ class Market(IslandStage):
         for amount in infrastructure.holds(island):
             funds.release(island, infrastructure.PAYER, amount)
         width = to_basis(config.get("market.band"))
-        wanted = island.scratch.setdefault("wanted", {})  # 売りに出ていなくて買えなかった量
         claimed: dict[tuple[Payer, str], int] = {}  # 払い手ごとの注文した量
         self._rebuild_orders(island, ctx, books_by_good, offered, claimed)
         self._public_housing_orders(island, ctx, books_by_good, offered, claimed)
@@ -3958,6 +3994,7 @@ class Market(IslandStage):
             f.ext.pop("short_funds", None)
             rate = rates.get(f.id, 0)
             payer = payer_of(defs, config, f)
+            group = facility_group(config, f)
             outbid = {g for g, why in f.ext.pop(SITE_SHORT, {}).items() if why == "price"}
             placed = f.ext.pop(SITE_BIDS, {})
             last = placed.get("limits", {}) if placed.get("turn") == ctx.turn - 1 else {}
@@ -3965,8 +4002,8 @@ class Market(IslandStage):
             for good, qty in sorted(fac.step_materials(ctx.defs, f).items()):
                 want = qty - stock.total(f.stock, good)
                 if want > 0 and offered.get(good, 0) <= 0:
-                    wanted[good] = wanted.get(good, 0) + want
-                want = self._room(island, offered, claimed, payer, good, want)
+                    _leave_out(island, WANTED, good, want, group)
+                want = self._room(island, offered, claimed, payer, good, want, group)
                 if want > 0:
                     plan[good] = (want, material_limit(island, config, good, width))
             if f.owner == OWNER_PRIVATE and fac.GRADE_TO not in f.ext:
@@ -4068,17 +4105,18 @@ class Market(IslandStage):
         payer: Payer,
         good: str,
         want: int,
+        group: str,
     ) -> int:
         """payer が good をあといくら注文するか: 売りに出ている量から、同じ払い手がもう注文した量を
         引いた分まで。売りに出ている量までなら注文していたのに、同じ払い手の注文で売りに出ている量
-        に届いたために注文しなかった分は scratch["unplaced"] に足す（値段の見直しの合図を、払い手
-        ごとに分けなかったときと同じにする。売りに出ていない分は呼ぶ側が wanted に足す）。"""
+        に届いたために注文しなかった分は scratch の UNPLACED に足す（値段の見直しの合図を、払い手
+        ごとに分けなかったときと同じにする。売りに出ていない分は呼ぶ側が WANTED に足す）。group は
+        その内訳に残す買い手の別。"""
         on_sale = offered.get(good, 0)
         room = max(0, on_sale - claimed.get((payer, good), 0))
         extra = min(want, on_sale) - min(want, room)
         if extra > 0:
-            unplaced = island.scratch.setdefault("unplaced", {})
-            unplaced[good] = unplaced.get(good, 0) + extra
+            _leave_out(island, UNPLACED, good, extra, group)
         return min(want, room)
 
     @staticmethod
@@ -4089,6 +4127,7 @@ class Market(IslandStage):
         payer: Payer,
         good: str,
         wants: list[tuple[int, int, int]],
+        group: str,
     ) -> dict[int, int]:
         """payer の注文 wants（(相手, 欲しい量, 順)）に、good をあといくら注文するかを、順の大きい
         組から、同じ組の中は割合で分ける。合計と、注文しなかった分の残し方は _room と同じ。"""
@@ -4097,8 +4136,7 @@ class Market(IslandStage):
         got = by_priority(max(0, on_sale - claimed.get((payer, good), 0)), capped)
         extra = sum(want for _, want, _ in capped) - sum(got.values())
         if extra > 0:
-            unplaced = island.scratch.setdefault("unplaced", {})
-            unplaced[good] = unplaced.get(good, 0) + extra
+            _leave_out(island, UNPLACED, good, extra, group)
         return got
 
     def _works_orders(
@@ -4117,13 +4155,12 @@ class Market(IslandStage):
         if not want:
             return
         width = to_basis(ctx.config.get("market.band"))
-        wanted = island.scratch.setdefault("wanted", {})
         payer = infrastructure.PAYER
         plan = {}
         for good, qty in sorted(want.items()):
             if offered.get(good, 0) <= 0:
-                wanted[good] = wanted.get(good, 0) + qty
-            qty = self._room(island, offered, claimed, payer, good, qty)
+                _leave_out(island, WANTED, good, qty, GROUP_GOVERNMENT)
+            qty = self._room(island, offered, claimed, payer, good, qty, GROUP_GOVERNMENT)
             if qty > 0:
                 plan[good] = (qty, material_limit(island, ctx.config, good, width))
         priority = infrastructure.priority(island, ctx.config, upkeep)  # 命令で変えられる（PL-59）
@@ -4179,7 +4216,6 @@ class Market(IslandStage):
         }
         clothing = needs.clothing_goods(defs, config)
         luxuries = needs.goods_of(defs, needs.LUXURY)
-        wanted = island.scratch.setdefault("wanted", {})
         plans = island.scratch.setdefault(needs.PLAN, {})
         # 計画経済（フェーズ3-4）: 売りに出ていない物を、売りに出ていれば買った量（行列と生産
         # 目標に使う）。売りに出ている物は、出した注文で数える（_plan_record）
@@ -4363,7 +4399,7 @@ class Market(IslandStage):
                     centre = needs.centre_price(island, config, good)
                     gross = BASIS + freight_on(rate, good) + taxes[good]
                     qty = min(qty, qty_for(wear_budget * BASIS // gross, centre))
-                    wanted[good] = wanted.get(good, 0) + qty
+                    _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
                     if desire is not None:
                         desire[good] = desire.get(good, 0) + qty
                     continue
@@ -4445,7 +4481,7 @@ class Market(IslandStage):
                     qty = maybe.get(good, (0, 0))[0]
                     if qty <= 0:
                         continue
-                    wanted[good] = wanted.get(good, 0) + qty
+                    _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
                     if desire is not None:
                         desire[good] = desire.get(good, 0) + qty
             food_cost = sum(
@@ -4553,7 +4589,7 @@ class Market(IslandStage):
                 if good not in open_goods:
                     qty = to_milli(persons[layer] * needs.target_of(config, good))
                     if qty > 0:
-                        wanted[good] = wanted.get(good, 0) + qty
+                        _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
                         if desire is not None:
                             desire[good] = desire.get(good, 0) + qty
             # 売りに出ている量で買える額（使う額の割合の分）を超える分は、ほかの物に回す
@@ -4577,7 +4613,6 @@ class Market(IslandStage):
             # 上限に届いてほかの物に回した分は、買えなかった量として記録する（ほかのぜいたく品に
             # 回すと品切れの合図が消え、値段も上がらず、消費財の工場が増えなかった）
             total = sum(weights.values())
-            unplaced = island.scratch.setdefault("unplaced", {})
             for good in open_goods:
                 ideal = max(0, spend) * weights[good] / total if total > 0 else 0
                 extra = int(ideal) - portions[good]
@@ -4585,7 +4620,7 @@ class Market(IslandStage):
                     top = scale_price(usual[good], max(tiers))
                     gross = BASIS + freight_on(rate, good) + taxes[good]
                     qty = qty_for(extra * BASIS // gross, top)
-                    unplaced[good] = unplaced.get(good, 0) + qty
+                    _leave_out(island, UNPLACED, good, qty, GROUP_HOUSEHOLD)
             for good in open_goods:
                 price = usual[good]
                 now = prices.get(good, 0)
@@ -4611,7 +4646,7 @@ class Market(IslandStage):
         left: dict[str, int],
     ) -> None:
         """飢えていない層が取り分で止まって注文しなかった好みの食料 more のうち、家計に残る売りの量
-        left のほかの層の使い残しで埋まらない分を、買えなかった量（scratch["unplaced"]）に足す
+        left のほかの層の使い残しで埋まらない分を、買えなかった量（scratch の UNPLACED）に足す
         （MK-54・W-355）。
 
         家計は売りに出た量の取り分までしか食料を注文せず、残りをほかの食料（多くは安い主食の穀物）に
@@ -4621,7 +4656,6 @@ class Market(IslandStage):
         ほかの物に回した分と同じく、買えなかった量として値段の見直し・売れ行きの見込み・品不足の
         合図に数える。注文していれば付けた指値（値幅の上端）は、売り手の値上げの上限に足し、ほかの層
         の使い残しの量は、売れ残りを売れたとみるかの見極め（held_back_buys_leftover）に残す。"""
-        unplaced = island.scratch.setdefault("unplaced", {})
         limits = island.scratch.setdefault(FOOD_UNPLACED_LIMIT, {})
         spares = island.scratch.setdefault(FOOD_UNPLACED_SPARE, {})
         for good, qty in sorted(more.items()):
@@ -4629,7 +4663,7 @@ class Market(IslandStage):
             extra = qty - spare
             if extra <= 0:
                 continue
-            unplaced[good] = unplaced.get(good, 0) + extra
+            _leave_out(island, UNPLACED, good, extra, GROUP_HOUSEHOLD)
             limits[good] = max(limits.get(good, 0), menu.limits[good])
             spares[good] = spare
             island.stats[f"market.{good}.food_unmet"] = extra
@@ -4663,8 +4697,7 @@ class Market(IslandStage):
         top = scale_price(usual, max(tiers))
         if offered.get(good, 0) <= 0:
             qty = qty_for(amount * BASIS // (BASIS + tax), usual)
-            wanted = island.scratch.setdefault("wanted", {})
-            wanted[good] = wanted.get(good, 0) + qty
+            _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
             if planning.is_planned(island, ctx.defs):
                 desire = island.scratch.setdefault(planning.DESIRE, {})
                 desire[good] = desire.get(good, 0) + qty
@@ -4672,9 +4705,8 @@ class Market(IslandStage):
         cap = gross_cost(top, offered[good], 0, tax)
         portion = min(amount, cap)
         if amount > portion:
-            unplaced = island.scratch.setdefault("unplaced", {})
             qty = qty_for((amount - portion) * BASIS // (BASIS + tax), top)
-            unplaced[good] = unplaced.get(good, 0) + qty
+            _leave_out(island, UNPLACED, good, qty, GROUP_HOUSEHOLD)
         now = island.economy.prices.get(good, 0)
         priority = config.get("market.household_priority")
         payer = Payer(household(layer))
@@ -4725,14 +4757,14 @@ class Market(IslandStage):
         good = services.good_of(config)
         result = results.get(good)
         if result is None:  # 売りに出ていなかった（買いたい量だけ記録した）
-            return island.scratch.get("wanted", {}).get(good, 0)
+            return island.scratch.get(WANTED, {}).get(good, 0)
         book = books_by_good[good]
         unfilled = sum(
             order.quantity - result.bought[i]
             for i, (order, _) in enumerate(book.buys)
             if auction.buy_limit(order, result.high) >= result.price
         )
-        return unfilled + island.scratch.get("unplaced", {}).get(good, 0)
+        return unfilled + island.scratch.get(UNPLACED, {}).get(good, 0)
 
     def _car_orders(
         self,
@@ -4762,7 +4794,6 @@ class Market(IslandStage):
         prices = island.economy.prices
         width = to_basis(config.get("market.band"))
         priority = config.get("market.household_priority")
-        wanted = island.scratch.setdefault("wanted", {})
         car = settings["cars"]["good"]
         taxes = per_good(taxes)
         owned = needs.cars_owned(island, layer)
@@ -4774,7 +4805,7 @@ class Market(IslandStage):
             if qty <= 0:
                 continue
             if offered.get(good, 0) <= 0:
-                wanted[good] = wanted.get(good, 0) + qty
+                _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
                 continue
             usual = usual_price(
                 island, good, settings["usual_price_turns"], settings["reprice_turns"]
@@ -4807,7 +4838,7 @@ class Market(IslandStage):
         if want <= 0:
             return used
         if offered.get(car, 0) <= 0:
-            wanted[car] = wanted.get(car, 0) + want
+            _leave_out(island, WANTED, car, want, GROUP_HOUSEHOLD)
             return used
         part_of, whole = portion
         # 切り上げる（切り捨てると、売りに出た車が層の数より少ないときにどの層も注文せず、最後の
@@ -4815,8 +4846,7 @@ class Market(IslandStage):
         mine = -(-offered[car] * part_of // max(1, whole))
         extra = min(want, offered[car]) - min(want, mine)
         if extra > 0:
-            unplaced = island.scratch.setdefault("unplaced", {})
-            unplaced[car] = unplaced.get(car, 0) + extra
+            _leave_out(island, UNPLACED, car, extra, GROUP_HOUSEHOLD)
         want = min(want, mine)
         if want <= 0:
             return used
@@ -5613,7 +5643,7 @@ class Market(IslandStage):
             result = results.get(good)
             signal = Market._consumption_result(books_by_good.get(good), result) if result else None
             missed = max(0, signal.unfilled_demand) if signal else 0
-            missed += island.scratch.get("unplaced", {}).get(good, 0)
+            missed += island.scratch.get(UNPLACED, {}).get(good, 0)
             desire = island.scratch.get(planning.DESIRE, {}).get(good, 0)
             bought = island.scratch.get("household_bought", {}).get(good, 0)
             item["unmet"] = max(missed, desire - bought)
@@ -6006,11 +6036,10 @@ class Market(IslandStage):
             return
         width = to_basis(config.get("market.band"))
         prices = island.economy.prices
-        wanted = island.scratch.setdefault("wanted", {})
         plan = {}
         for good, qty in sorted(trucks.orders(island, config, f).items()):
             if offered.get(good, 0) <= 0:
-                wanted[good] = wanted.get(good, 0) + qty
+                _leave_out(island, WANTED, good, qty, facility_group(config, f))
                 continue
             limit = auction.band(prices.get(good, 1), width)[1]
             if good != config.get("freight.trucks.good"):
@@ -6092,7 +6121,6 @@ class Market(IslandStage):
         defs, config = ctx.defs, ctx.config
         width = to_basis(config.get("market.band"))
         prices = island.economy.prices
-        wanted = island.scratch.setdefault("wanted", {})
         machine = config.get("contractor.machines.good")
         turns = config.get("contractor.capital_turns")
         for f in contracts.contractors(island, config):
@@ -6101,7 +6129,7 @@ class Market(IslandStage):
             plan = {}
             for good, qty in sorted(machines.orders(island, config, f).items()):
                 if offered.get(good, 0) <= 0:
-                    wanted[good] = wanted.get(good, 0) + qty
+                    _leave_out(island, WANTED, good, qty, facility_group(config, f))
                     continue
                 limit = auction.band(prices.get(good, 1), width)[1]
                 if good != machine:
@@ -6815,20 +6843,22 @@ class Market(IslandStage):
         # 財 → （気配の前の値段, 国営の施設を除いた気配, 記録）
         state_cap = bool(ctx.config.get("market").get("quote_without_state_firms", False))
         state_rising: dict[str, tuple[int, int | None, MarketRecord]] = {}
-        wanted = dict(island.scratch.get("wanted", {}))  # 売りに出ていなくて注文しなかった量
+        wanted = dict(island.scratch.get(WANTED, {}))  # 売りに出ていなくて注文しなかった量
         for good in sorted(set(results) | set(wanted)):
             result = results.get(good)
             if result is None:  # 売りも買いの注文もなかったが、あれば買いたい人がいた
                 carried = Market._within_controls(island, ctx, good, prices.get(good, 1))
                 prices[good] = carried
-                island.markets.append(MarketRecord(good, carried, 0, wanted[good], 0, PRICE_CARRY))
+                record = MarketRecord(good, carried, 0, wanted[good], 0, PRICE_CARRY)
+                record.buyers = _with_left_out(island, good, {}, WANTED)
+                island.markets.append(record)
                 continue
             before = prices.get(good, 1)
             book = books_by_good.get(good)
             signal = Market._consumption_result(book, result)
             own = signal.demand - Market._out_of_money(book, result)
             demand = own + (wanted.get(good, 0) if result.supply <= 0 else 0)
-            demand += island.scratch.get("unplaced", {}).get(good, 0)
+            demand += island.scratch.get(UNPLACED, {}).get(good, 0)
             # 値引きの売りがあったときは、ふだんの板寄せ（1回目）の値段を市場の値段とする（MK-41。
             # _outlet。在庫処分の安値は相場に数えない）
             price = island.scratch.get(CLEARANCE, {}).get(good, result.price)
@@ -6853,7 +6883,9 @@ class Market(IslandStage):
                 demand - signal.volume,
             )
             if book is not None:
-                record.buyers = _by_group(ctx.config, book.buys, result.bought, result)
+                groups = _by_group(ctx.config, book.buys, result.bought, result)
+                added = (WANTED, UNPLACED) if result.supply <= 0 else (UNPLACED,)
+                record.buyers = _with_left_out(island, good, groups, *added)
                 record.sellers = _by_group(ctx.config, book.sells, result.sold)
             island.markets.append(record)
             supply[good] = result.supply
@@ -7238,7 +7270,7 @@ class Market(IslandStage):
         update = ctx.formula("price_update")
         width = to_basis(ctx.config.get("market.band"))
         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
-        unplaced = island.scratch.get("unplaced", {})  # 売りに出ている量を超えて注文しなかった量
+        unplaced = island.scratch.get(UNPLACED, {})  # 売りに出ている量を超えて注文しなかった量
         onsite = producer_services.good_of(ctx.config)
         previous = (
             {
