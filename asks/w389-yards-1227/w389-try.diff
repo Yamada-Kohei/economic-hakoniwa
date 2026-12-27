@@ -1,0 +1,224 @@
+diff --git a/game.yaml b/game.yaml
+index e32d40f..cce3c84 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -477,6 +477,9 @@ trade:
+   order_deposit: 0.2    # 船の前注文（FX-60）: 注文のときに払う代金の割合（手付け）
+   order_progress: 0.4   # 船の前注文: 造船所が作り上げた割合に合わせて建造の間に払う代金の割合（残りは引き渡しで）
+   order_late_turns: 12  # 船の前注文: 届く見込みのターンをこれだけ過ぎても届かない注文は取り消す
++  order_price_seen: false  # 試し（W-389）: 造船所は、作り終えていない注文の値段で採算を見る
++  order_margin: 0.0        # 試し（W-389）: 注文の値段の、造る費用への上乗せ
++  order_finish: false      # 試し（W-389）: 作りかけの船は、造り終えて入る代金で材料を買うかを決める
+   # 船の前注文の資金繰り（FX-103、W-354。12-22 入）: 入なら、民営の海運業は代金の全額を
+   # 手元の余りと持ち主の出せるお金で払える隻数だけ注文し、船の代金（前注文の払いと市場で買う船）は運転資金で
+   # 借りない。買い手が払えずに取り消された注文は、足りない船の記録を数え直す。造船所の手元の船を回す注文は、
+diff --git a/hakoniwa_core/economy/receivership.py b/hakoniwa_core/economy/receivership.py
+index 93cba46..8f03394 100644
+--- a/hakoniwa_core/economy/receivership.py
++++ b/hakoniwa_core/economy/receivership.py
+@@ -264,10 +264,12 @@ def viable(island: IslandState, ctx: Any, f: Facility) -> bool:
+     from hakoniwa_core.economy import dismissal
+     from hakoniwa_core.economy import freight as freight_rates
+     from hakoniwa_core.economy.prices import variable_profit
++    from hakoniwa_core.trade import orders as ship_orders
+ 
+     rate = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
+     wage = f.economy.get("wage", 0)
+-    profit = variable_profit(ctx.defs, ctx.config, f, island.economy.prices, wage, rate)
++    seen = ship_orders.seen_prices(ctx.defs, ctx.config, f, island.economy.prices)
++    profit = variable_profit(ctx.defs, ctx.config, f, seen, wage, rate)
+     return dismissal.actual_profit(f, profit) > 0  # 抱えた人の賃金も入れて見る（LB-43）
+ 
+ 
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index f275d56..a6737b0 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -566,7 +566,8 @@ class Banking(IslandStage):
+             return
+         freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
+         wage = f.economy.get("wage", 0)
+-        profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
++        seen = ship_orders.seen_prices(ctx.defs, config, f, island.economy.prices, finish=True)
++        profit = variable_profit(ctx.defs, config, f, seen, wage, freight)
+         if dismissal.actual_profit(f, profit) <= 0:
+             return
+         need = amount - funds.available(island, Payer(owner))
+@@ -694,7 +695,8 @@ class Banking(IslandStage):
+             # 今の値段の変動費の利益を、できたばかりなら操業目標の分、据え置きの間は全力の分だけ見る
+             freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
+             wage = f.economy.get("wage", 0)
+-            profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
++            seen = ship_orders.seen_prices(ctx.defs, config, f, island.economy.prices)
++            profit = variable_profit(ctx.defs, config, f, seen, wage, freight)
+             earnings = profit if young else fac.scale(profit, f.economy.get("target", fac.FULL))
+         service = banks.debt_service(island, entity, ctx.turn) + ledger.interest(amount, rate)
+         if service > 0 and earnings < settings["coverage"] * service:
+@@ -744,7 +746,8 @@ class Banking(IslandStage):
+         """今の値段で変動費の利益が出ているか（借りられない民営施設に持ち主が出資するか）。"""
+         freight = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
+         wage = f.economy.get("wage", 0)
+-        return variable_profit(ctx.defs, ctx.config, f, island.economy.prices, wage, freight) > 0
++        seen = ship_orders.seen_prices(ctx.defs, ctx.config, f, island.economy.prices, finish=True)
++        return variable_profit(ctx.defs, ctx.config, f, seen, wage, freight) > 0
+ 
+     # --- 5. 預金の乗り換えと取り付け ----------------------------------------------------
+ 
+diff --git a/hakoniwa_core/modules/companies/__init__.py b/hakoniwa_core/modules/companies/__init__.py
+index 79898d8..0d93e8d 100644
+--- a/hakoniwa_core/modules/companies/__init__.py
++++ b/hakoniwa_core/modules/companies/__init__.py
+@@ -57,6 +57,7 @@ from hakoniwa_core.state import (
+     IslandState,
+     LogEntry,
+ )
++from hakoniwa_core.trade import orders as ship_orders
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import part, to_basis
+ 
+@@ -141,7 +142,7 @@ class FirmsFunds(IslandStage):
+                     ctx.defs,
+                     config,
+                     f,
+-                    island.economy.prices,
++                    ship_orders.seen_prices(ctx.defs, config, f, island.economy.prices),
+                     f.economy.get("wage", 0),
+                     rates.get(f.id, 0),
+                 )
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index d8ffb18..b753d67 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -1117,7 +1117,7 @@ class EntryExit(IslandStage):
+             else 0
+         )
+         wage = f.economy.get("wage", 0)
+-        prices = island.economy.prices
++        prices = ship_orders.seen_prices(ctx.defs, ctx.config, f, island.economy.prices)
+         outlook = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
+         outlook = dismissal.actual_profit(f, outlook)  # 抱えた人の賃金も入れて見る（LB-43）
+         sales = sum(money_of(prices.get(g, 0), q) for g, q in outputs.items())
+diff --git a/hakoniwa_core/modules/labor/__init__.py b/hakoniwa_core/modules/labor/__init__.py
+index f31e430..eee62fd 100644
+--- a/hakoniwa_core/modules/labor/__init__.py
++++ b/hakoniwa_core/modules/labor/__init__.py
+@@ -65,6 +65,7 @@ from hakoniwa_core.modules.infrastructure import contracts
+ from hakoniwa_core.modules.population import jobless_persons, tile_jobless
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+ from hakoniwa_core.state import Facility, IslandState, LogEntry
++from hakoniwa_core.trade import orders as ship_orders
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import (
+     BASIS,
+@@ -148,7 +149,7 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
+     elif new > wage and is_self_supporting(f) and not is_transport(ctx.config, f):
+         workers = fac.workers_of(ctx.defs, f)
+         rate = freight.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
+-        prices = island.economy.prices
++        prices = ship_orders.seen_prices(ctx.defs, ctx.config, f, island.economy.prices)
+         workers -= fac.engineers_of(ctx.defs, f)  # 技術者の賃金は利益の側で引く
+         if workers > 0 and fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]:
+             cap = variable_profit(ctx.defs, ctx.config, f, prices, 0, rate) // workers
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index e3bc3c0..8a93717 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1659,7 +1659,15 @@ def input_cost(
+     prices = island.economy.prices
+     total = 0
+     for good, qty in needs:
+-        usual, _ = Market._bid(ctx, f, good, prices, rate, good in official, subsidy)
++        usual, _ = Market._bid(
++            ctx,
++            f,
++            good,
++            ship_orders.seen_prices(defs, config, f, prices, finish=True),
++            rate,
++            good in official,
++            subsidy,
++        )
+         freight = freight_on(rate, good)
+         limit = net_limit(usual, freight, 0)
+         if limit > 0:
+@@ -3346,7 +3354,8 @@ class Market(IslandStage):
+                 f.economy["input_plan"] = self._input_plan(ctx, f)
+             if not needs:
+                 continue
+-            bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
++            seen = ship_orders.seen_prices(defs, config, f, prices, finish=True)
++            bids = {g: self._bid(ctx, f, g, seen, rate, g in official, subsidy) for g, _ in needs}
+             plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
+             charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
+             if charge is not None and self._over_budget(island, payer, plan, rate, cap):
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 4716b8a..8a5e5fe 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -81,6 +81,7 @@ from hakoniwa_core.state import (
+     TradeRecord,
+ )
+ from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE
++from hakoniwa_core.trade import orders as ship_orders
+ from hakoniwa_core.trade import staff
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import (
+@@ -991,7 +992,10 @@ class Production(IslandStage):
+             f = b.run.f
+             rate = freight.facility_rates(island, ctx.defs, config).get(f.id, 0)
+             wage = f.economy.get("wage", island.economy.average_wage)
+-            prices, band = island.economy.prices, config.get("market.band")
++            prices = ship_orders.seen_prices(
++                ctx.defs, config, f, island.economy.prices, finish=True
++            )
++            band = config.get("market.band")
+             subsidy = production_subsidy_rate(island, ctx.defs, config, f, ctx.turn)
+             limit = input_limit(
+                 ctx.defs, config, f, power, prices, wage, rate, band, subsidy=subsidy
+diff --git a/hakoniwa_core/trade/orders.py b/hakoniwa_core/trade/orders.py
+index 8567923..e504785 100644
+--- a/hakoniwa_core/trade/orders.py
++++ b/hakoniwa_core/trade/orders.py
+@@ -208,6 +208,29 @@ def takers(
+     return [y for y in open_ if costs[y.id] <= top], costs
+ 
+ 
++def seen_prices(
++    defs: Defs, config: GameConfig, f: Facility, prices: dict[str, int], finish: bool = False
++) -> dict[str, int]:
++    """施設 f が採算を見る値段の表（W-389）。まだ作り終えていない前注文のある造船所は、輸送船を、島の今の
++    値段と、一番古いその注文の値段の、高いほうで見る。
++
++    finish は、いま材料と電気を買って作り続けるかを決める所だけに渡す（試し。trade.order_finish）: 作り
++    かけの船は、造り終えれば代金がみな入り、やめれば受け取った分も返すので、残りの作業の値打ちを
++    「代金 ÷ 残りの割合」で見る。"""
++    good = config.get("trade.ship_good")
++    if not config.get("trade.order_price_seen") or not orders_of(f):
++        return prices
++    left = [o for o in orders_of(f) if o["built"] < o["qty"]]
++    if not left or not builds_ships(defs, config, f):
++        return prices
++    price = left[0]["price"]
++    if finish and config.get("trade.order_finish"):
++        price = price * left[0]["qty"] // (left[0]["qty"] - left[0]["built"])
++    if price <= prices.get(good, 0):
++        return prices
++    return {**prices, good: price}
++
++
+ # --- 注文する隻数 ------------------------------------------------------------------
+ 
+ 
+@@ -326,7 +349,12 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
+     if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110）
+         return -1
+     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
+-    price = max(price, costs.get(yard.id, 0))
++    cost = costs.get(yard.id, 0)
++    price = max(price, cost)
++    margin = config.get("trade.order_margin")
++    if margin and cost:  # 試し: 造船所の見積もり（造る費用に上乗せした値段。海運業の払う上限まで）
++        quote = round_money(cost * (1 + margin))
++        price = max(price, min(ships.most_to_pay(island, defs, config), quote))
+     payer = payer_of(defs, config, f)
+     payee = entity_of(config, yard)
+     deposit = config.get("trade.order_deposit")

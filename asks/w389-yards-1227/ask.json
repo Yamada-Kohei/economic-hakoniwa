@@ -1,0 +1,592 @@
+{
+ "name": "w389-yards-1227",
+ "commit": "a2898edf9d6f35d8b2c9971ba19119b979a1e9a7",
+ "pool": "any",
+ "files": [
+  "yard_probe.py",
+  "carriage_probe.py"
+ ],
+ "patches": [
+  "sh2-code.diff",
+  "w389-try.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w389-now-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-off-plan-s1"
+   ],
+   "summary": [
+    "w389-now-off-plan-s1.json",
+    "w389-now-off-plan-s1.sh2.json",
+    "w389-now-off-plan-s1.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-off-plan-s1",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-off-plan-s1.json",
+    "w389-seen-off-plan-s1.sh2.json",
+    "w389-seen-off-plan-s1.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-off-plan-s1",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-off-plan-s1.json",
+    "w389-quote-off-plan-s1.sh2.json",
+    "w389-quote-off-plan-s1.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-off-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-off-plan-s1",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-off-plan-s1.json",
+    "w389-finish-off-plan-s1.sh2.json",
+    "w389-finish-off-plan-s1.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-now-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-off-plan-s3"
+   ],
+   "summary": [
+    "w389-now-off-plan-s3.json",
+    "w389-now-off-plan-s3.sh2.json",
+    "w389-now-off-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-off-plan-s3",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-off-plan-s3.json",
+    "w389-seen-off-plan-s3.sh2.json",
+    "w389-seen-off-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-off-plan-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-off-plan-s3.json",
+    "w389-quote-off-plan-s3.sh2.json",
+    "w389-quote-off-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-off-plan-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-off-plan-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-off-plan-s3.json",
+    "w389-finish-off-plan-s3.sh2.json",
+    "w389-finish-off-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-now-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-off-plan-s4"
+   ],
+   "summary": [
+    "w389-now-off-plan-s4.json",
+    "w389-now-off-plan-s4.sh2.json",
+    "w389-now-off-plan-s4.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-off-plan-s4",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-off-plan-s4.json",
+    "w389-seen-off-plan-s4.sh2.json",
+    "w389-seen-off-plan-s4.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-off-plan-s4",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-off-plan-s4.json",
+    "w389-quote-off-plan-s4.sh2.json",
+    "w389-quote-off-plan-s4.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-off-plan-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-off-plan-s4",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-off-plan-s4.json",
+    "w389-finish-off-plan-s4.sh2.json",
+    "w389-finish-off-plan-s4.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-now-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-off-open-s2"
+   ],
+   "summary": [
+    "w389-now-off-open-s2.json",
+    "w389-now-off-open-s2.sh2.json",
+    "w389-now-off-open-s2.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-off-open-s2",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-off-open-s2.json",
+    "w389-seen-off-open-s2.sh2.json",
+    "w389-seen-off-open-s2.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-off-open-s2",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-off-open-s2.json",
+    "w389-quote-off-open-s2.sh2.json",
+    "w389-quote-off-open-s2.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-off-open-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-off-open-s2",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-off-open-s2.json",
+    "w389-finish-off-open-s2.sh2.json",
+    "w389-finish-off-open-s2.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-now-off-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-off-small-s3"
+   ],
+   "summary": [
+    "w389-now-off-small-s3.json",
+    "w389-now-off-small-s3.sh2.json",
+    "w389-now-off-small-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-off-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-off-small-s3",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-off-small-s3.json",
+    "w389-seen-off-small-s3.sh2.json",
+    "w389-seen-off-small-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-off-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-off-small-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-off-small-s3.json",
+    "w389-quote-off-small-s3.sh2.json",
+    "w389-quote-off-small-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-off-small-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-off-small-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-off-small-s3.json",
+    "w389-finish-off-small-s3.sh2.json",
+    "w389-finish-off-small-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-now-late-plan-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-now-late-plan-s3"
+   ],
+   "summary": [
+    "w389-now-late-plan-s3.json",
+    "w389-now-late-plan-s3.sh2.json",
+    "w389-now-late-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-seen-late-plan-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-seen-late-plan-s3",
+    "--seen",
+    "on"
+   ],
+   "summary": [
+    "w389-seen-late-plan-s3.json",
+    "w389-seen-late-plan-s3.sh2.json",
+    "w389-seen-late-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-quote-late-plan-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-quote-late-plan-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1"
+   ],
+   "summary": [
+    "w389-quote-late-plan-s3.json",
+    "w389-quote-late-plan-s3.sh2.json",
+    "w389-quote-late-plan-s3.yard.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w389-finish-late-plan-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w389-finish-late-plan-s3",
+    "--seen",
+    "on",
+    "--margin",
+    "0.1",
+    "--finish",
+    "on"
+   ],
+   "summary": [
+    "w389-finish-late-plan-s3.json",
+    "w389-finish-late-plan-s3.sh2.json",
+    "w389-finish-late-plan-s3.yard.json"
+   ],
+   "large": []
+  }
+ ]
+}

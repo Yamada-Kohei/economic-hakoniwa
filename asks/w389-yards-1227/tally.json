@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "lines": [
+  {
+   "id": "done",
+   "label": "24 本の記録がそろった（合格線ではない）"
+  }
+ ]
+}
