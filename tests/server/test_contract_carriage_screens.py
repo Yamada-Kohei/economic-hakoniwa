@@ -320,6 +320,17 @@ def test_the_country_that_adds_ships_is_shown_to_both_sides(client, world, carri
     assert cargo["short_for"] == short_for and cargo["short"] == [] and cargo["tons"] == 0
     changes = lender.get(f"/api/islands/{third.id}/changes?since={turn - 1}").json()
     assert changes["contract_cargo"] == cargo
+
+    # 荷がごく軽くて、足りない船が 0 に丸まっても、0 隻とは出さない
+    def lighten(t):
+        for c in t["contracts"]:
+            if "ship_call" in c:
+                c["ship_call"]["load"] = 0
+
+    _trade_state(lighten)
+    assert _rows(client, own)[1]["ship_call"]["ships"] == 0.01
+    cargo = lender.get(f"/api/islands/{third.id}/summary").json()["contract_cargo"]
+    assert [row["ships"] for row in cargo["short_for"]] == [0.01]
     # 前のターンに数えていなければ、どこにも出ない
     _trade_state(
         lambda t: [c["ship_call"].update(turn=turn - 1) for c in t["contracts"] if "ship_call" in c]

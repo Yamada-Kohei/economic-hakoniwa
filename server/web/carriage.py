@@ -152,9 +152,10 @@ def _carried(
 
 
 def _ship_count(load: int) -> float:
-    """船の重さ load が、何隻分か（小数 2 桁。0 でなければ 0.01 から）。"""
+    """足りない船の重さ load が、何隻分か（小数 2 桁。足りない時だけ呼ぶので、丸めると 0 になる分も
+    0.01 と出す。荷がごく軽いと、load も 0 に丸まる）。"""
     capacity = get_game().config.get("trade.ship_capacity") * QUANTITY_SCALE
-    return max(0.01, round(load / capacity, 2)) if load > 0 else 0
+    return max(0.01, round(load / capacity, 2))
 
 
 def _ship_call(c: dict[str, Any], turn: int) -> dict[str, Any] | None:
