@@ -171,6 +171,20 @@ class Unmet:
             return res
 
         market._by_group = by_group
+        # #959（main 591e1a6c）から、市場の記録の buyers は _by_group の戻り値そのものでなく、買えずに
+        # 残った量を足した別の dict になる（_with_left_out）。数える物は同じなので、そのまま引き継ぐ
+        late = getattr(market, "_with_left_out", None)
+        if late is None:
+            return
+
+        def with_left_out(island, good, groups, *added):
+            res = late(island, good, groups, *added)
+            got = side.get(id(groups))
+            if got is not None and got[0] is groups:
+                side[id(res)] = (res, got[1])
+            return res
+
+        market._with_left_out = with_left_out
 
     def new_turn(self) -> None:
         self.side.clear()
