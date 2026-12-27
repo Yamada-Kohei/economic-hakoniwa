@@ -537,14 +537,30 @@ def _shortage_from(
     offered: dict[int, dict[str, int]], needed: dict[int, dict[str, int]], good: str, leave: int
 ) -> int | None:
     """商人が去る（leave）前のターンまで、商人の売りの予定が島の施設の全力で要る量を続けて下回る
-    ようになった最初のターン（GT-46）。商人が去る前のターンに下回っていなければ None。"""
+    ようになった最初のターン（GT-46）。商人が去る前のターンに下回っていなければ None。
+    要る量が NEED_MIN 未満のターンは判定しない（_shortage_turns と同じ。人手などでほとんど動かない
+    施設の 0.1 単位に満たない燃料で、品不足に入ったことにしない）。"""
     start = None
     for t in range(leave - 1, 0, -1):
         need = needed.get(t, {}).get(good, 0)
+        if 0 < need < NEED_MIN:
+            continue
         if need <= 0 or offered.get(t, {}).get(good, 0) >= need:
             break
         start = t
     return start
+
+
+def test_shortage_start_ignores_turns_with_little_need():
+    """品不足の始まり（GT-46）は、要る量が 1 単位に満たないターンを数えない。"""
+    offered = {t: {"fuel": 50} for t in range(1, 10)}
+    little = {t: {"fuel": 63} for t in range(1, 10)}
+    assert _shortage_from(offered, little, "fuel", 10) is None
+    # 1 単位以上要るターンで足りなければ、間に 1 単位に満たないターンがあっても、そこが始まり
+    mixed = {t: {"fuel": 63 if t in (6, 9) else 2000 if t >= 4 else 40} for t in range(1, 10)}
+    offered[3] = {"fuel": 5000}
+    mixed[3] = {"fuel": 2000}
+    assert _shortage_from(offered, mixed, "fuel", 10) == 4
 
 
 def _sellable(defs, config, island, goods) -> dict[str, int]:
