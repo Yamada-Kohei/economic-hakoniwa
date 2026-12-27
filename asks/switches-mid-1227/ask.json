@@ -1,0 +1,974 @@
+{
+ "name": "switches-mid-1227",
+ "commit": "2109ecfa373d758ae27d1fa9471e5168e375cfff",
+ "pool": "any",
+ "files": [
+  "switches_mid_probe.py"
+ ],
+ "patches": [
+  "carry-over.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "so4-mrl-full-plan-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-plan-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-plan-s1.json",
+    "so4-mrl-full-plan-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-plan-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-plan-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-plan-s2.json",
+    "so4-mrl-full-plan-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-plan-s3",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-plan-s3"
+   ],
+   "summary": [
+    "so4-mrl-full-plan-s3.json",
+    "so4-mrl-full-plan-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-plan-s4",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-plan-s4"
+   ],
+   "summary": [
+    "so4-mrl-full-plan-s4.json",
+    "so4-mrl-full-plan-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-small-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-small-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-small-s1.json",
+    "so4-mrl-full-small-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-small-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-small-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-small-s2.json",
+    "so4-mrl-full-small-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-small-s3",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-small-s3"
+   ],
+   "summary": [
+    "so4-mrl-full-small-s3.json",
+    "so4-mrl-full-small-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-small-s4",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-small-s4"
+   ],
+   "summary": [
+    "so4-mrl-full-small-s4.json",
+    "so4-mrl-full-small-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-open-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-open-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-open-s1.json",
+    "so4-mrl-full-open-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-open-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrl-full-open-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-open-s2.json",
+    "so4-mrl-full-open-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-none-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-none-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-none-s1.json",
+    "so4-mrl-full-none-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-none-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-none-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-none-s2.json",
+    "so4-mrl-full-none-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-independent-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-independent-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-independent-s1.json",
+    "so4-mrl-full-independent-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-independent-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-independent-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-independent-s2.json",
+    "so4-mrl-full-independent-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-war-s1",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-war-s1"
+   ],
+   "summary": [
+    "so4-mrl-full-war-s1.json",
+    "so4-mrl-full-war-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrl-full-war-s2",
+   "args": [
+    "--arm",
+    "mrl",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrl-full-war-s2"
+   ],
+   "summary": [
+    "so4-mrl-full-war-s2.json",
+    "so4-mrl-full-war-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-plan-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-plan-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-plan-s1.json",
+    "so4-mhc-full-plan-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-plan-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-plan-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-plan-s2.json",
+    "so4-mhc-full-plan-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-plan-s3",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-plan-s3"
+   ],
+   "summary": [
+    "so4-mhc-full-plan-s3.json",
+    "so4-mhc-full-plan-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-plan-s4",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-plan-s4"
+   ],
+   "summary": [
+    "so4-mhc-full-plan-s4.json",
+    "so4-mhc-full-plan-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-small-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-small-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-small-s1.json",
+    "so4-mhc-full-small-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-small-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-small-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-small-s2.json",
+    "so4-mhc-full-small-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-small-s3",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-small-s3"
+   ],
+   "summary": [
+    "so4-mhc-full-small-s3.json",
+    "so4-mhc-full-small-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-small-s4",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-small-s4"
+   ],
+   "summary": [
+    "so4-mhc-full-small-s4.json",
+    "so4-mhc-full-small-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-open-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-open-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-open-s1.json",
+    "so4-mhc-full-open-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-open-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mhc-full-open-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-open-s2.json",
+    "so4-mhc-full-open-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-none-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-none-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-none-s1.json",
+    "so4-mhc-full-none-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-none-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-none-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-none-s2.json",
+    "so4-mhc-full-none-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-independent-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-independent-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-independent-s1.json",
+    "so4-mhc-full-independent-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-independent-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-independent-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-independent-s2.json",
+    "so4-mhc-full-independent-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-war-s1",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-war-s1"
+   ],
+   "summary": [
+    "so4-mhc-full-war-s1.json",
+    "so4-mhc-full-war-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mhc-full-war-s2",
+   "args": [
+    "--arm",
+    "mhc",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mhc-full-war-s2"
+   ],
+   "summary": [
+    "so4-mhc-full-war-s2.json",
+    "so4-mhc-full-war-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-plan-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-plan-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-plan-s1.json",
+    "so4-mrc-full-plan-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-plan-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-plan-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-plan-s2.json",
+    "so4-mrc-full-plan-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-plan-s3",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-plan-s3"
+   ],
+   "summary": [
+    "so4-mrc-full-plan-s3.json",
+    "so4-mrc-full-plan-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-plan-s4",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-plan-s4"
+   ],
+   "summary": [
+    "so4-mrc-full-plan-s4.json",
+    "so4-mrc-full-plan-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-small-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-small-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-small-s1.json",
+    "so4-mrc-full-small-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-small-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-small-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-small-s2.json",
+    "so4-mrc-full-small-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-small-s3",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-small-s3"
+   ],
+   "summary": [
+    "so4-mrc-full-small-s3.json",
+    "so4-mrc-full-small-s3.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-small-s4",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-small-s4"
+   ],
+   "summary": [
+    "so4-mrc-full-small-s4.json",
+    "so4-mrc-full-small-s4.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-open-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-open-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-open-s1.json",
+    "so4-mrc-full-open-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-open-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "so4-mrc-full-open-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-open-s2.json",
+    "so4-mrc-full-open-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-none-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-none-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-none-s1.json",
+    "so4-mrc-full-none-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-none-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-none-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-none-s2.json",
+    "so4-mrc-full-none-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-independent-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-independent-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-independent-s1.json",
+    "so4-mrc-full-independent-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-independent-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-independent-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-independent-s2.json",
+    "so4-mrc-full-independent-s2.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-war-s1",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-war-s1"
+   ],
+   "summary": [
+    "so4-mrc-full-war-s1.json",
+    "so4-mrc-full-war-s1.so4.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "so4-mrc-full-war-s2",
+   "args": [
+    "--arm",
+    "mrc",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "so4-mrc-full-war-s2"
+   ],
+   "summary": [
+    "so4-mrc-full-war-s2.json",
+    "so4-mrc-full-war-s2.so4.json"
+   ],
+   "large": []
+  }
+ ]
+}
