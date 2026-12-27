@@ -185,6 +185,12 @@ def mean_err(gaps):
     return statistics.mean(gaps), statistics.stdev(gaps) / len(gaps) ** 0.5
 
 
+def beyond(gaps):
+    """組ごとの差の平均が、標準誤差の 2 倍を超えて増えていれば 1、減っていれば -1、どちらでもなければ 0。"""
+    mean, err = mean_err(gaps)
+    return 0 if abs(mean) <= 2 * err else 1 if mean > 0 else -1
+
+
 def gap_text(mean, err):
     times = f"（{mean / err:+.1f} 倍）" if err else ""
     return f"{mean:+.3f} ± {err:.3f} ポイント{times}"
@@ -520,7 +526,9 @@ WATCH = "fuel"  # 純輸入の財の表に、増えの大きさに関わらず�
 
 def short_goods_table(runs, top=12):
     """線で読む数の増えの大きい財（足した組も合わせる。途中から入の腕は、入にするターンから後だけ）。島で作ったことのある財は
-    売りが 0 の数、純輸入の財は買えなかった割合の和。率の差は、両方の腕で買い手のいた組だけの、組ごとの差の平均。"""
+    売りが 0 の数、純輸入の財は買えなかった割合の和。率の差は、両方の腕で買い手のいた組だけの、組ごとの差の平均。
+    率の差が標準誤差の 2 倍を超えて増えた財は、和の増えに関わらず出す（買い手のいた数が減ると、率が悪くなっても和は
+    減ることがある。ネオンの見直し #10070）。"""
     body = []
     for side, part in (("made", MADE), ("import", IMPORT)):
         what = f"{SIDES[part]}（{WAYS[WAY[part]]}）"
@@ -540,12 +548,15 @@ def short_goods_table(runs, top=12):
                         rates.setdefault(good, []).append(100 * (b[bad] / b[at] - a[bad] / a[at]))
             worst = sorted(sums, key=lambda g: sums[g][1] - sums[g][3])
             shown = [g for g in worst[:top] if sums[g][3] > sums[g][1]]
+            risen = {g for g, gaps in rates.items() if len(gaps) > 1 and beyond(gaps) > 0}
+            shown += [g for g in worst if g in risen and g not in shown]
             if part == IMPORT and WATCH in sums and WATCH not in shown:
                 shown.append(WATCH)
             for good in shown:
                 a, b, c, d = sums[good]
                 gaps = rates.get(good, [])
                 rate = gap_text(*mean_err(gaps)) + f"、{len(gaps)} 組" if len(gaps) > 1 else "-"
+                rate += "【2 倍超】" if good in risen else ""
                 body.append(
                     [
                         what,
@@ -559,6 +570,87 @@ def short_goods_table(runs, top=12):
                 )
     head = ["財の分け（読む数）", "腕", "財", "切（その数の和 / 買い手のいた数）", "その腕", "増え"]
     return table([*head, "率の差（組の平均）"], body)
+
+
+def filled(row, at):
+    """買えた割合の和: 買い手のいた数 − 買えなかった割合の和。一度も買えない 島×財×ターン は、数えても数えなくても 0。"""
+    return row[at] - row[at + MISSED]
+
+
+def watch_table(runs):
+    """線 29〜31 の見張り（ネオンの見直し #10070）。率は、その腕でまだ一度も取引の無い 島×財 を、分母にも分子にも入れない。荷を
+    そろえたせいで初めの輸入が遅れたか、一度も買えなかった分は、抜けて率が良く見える。そこで、買い手のいた数と、買えた割合の和の、
+    組ごとの差（切の買い手のいた数に対する割合）を出す。どちらかが標準誤差の 2 倍を超えて減っていれば【見る】。"""
+    body = []
+    for side, what in ((IMPORT, SIDES[IMPORT]), (MADE, f"{SIDES[MADE]}（参考）")):
+        for arm, label in LABELS.items():
+            cmp, late_only = Compare(runs, arm, more=True), arm != "on"
+            columns = [shorts(side, late_only), shorts(side + MISSED, late_only)]
+            cells = [
+                [[value(run) for value in columns] for run in pair]
+                for pair in zip(cmp.off, cmp.on, strict=True)
+            ]
+            some = [(a, b) for a, b in cells if a[0]]
+            if len(some) < 2:
+                continue
+            wants = [100 * (b[0] - a[0]) / a[0] for a, b in some]
+            fills = [100 * ((b[0] - b[1]) - (a[0] - a[1])) / a[0] for a, b in some]
+            fell = beyond(wants) < 0 or beyond(fills) < 0
+            rule = side == IMPORT and arm != "hc"
+            a, b = (sum(pair[k][0] for pair in cells) for k in (0, 1))
+            c, d = (sum(pair[k][0] - pair[k][1] for pair in cells) for k in (0, 1))
+            body.append(
+                [
+                    what,
+                    label,
+                    len(cells),
+                    f"{a:,} → {b:,}（{b / a:.4f} 倍）",
+                    gap_text(*mean_err(wants)).replace(" ポイント", "%"),
+                    f"{c:,.0f} → {d:,.0f}（{d / c:.4f} 倍）" if c else "-",
+                    gap_text(*mean_err(fills)),
+                    sum(1 for x, y in cells if not x[0] or not y[0]),
+                    ("【見る】" if rule else "減った（線でない）") if fell else "減っていない",
+                ]
+            )
+    head = ["財の分け", "腕", "組", "買い手のいた数 切 → 腕", "組ごとの差", "買えた割合の和 切 → 腕"]
+    return table([*head, "組ごとの差（切の買い手のいた数に対して）", "買い手が 0 の組", "判定"], body)
+
+
+def watch_goods_table(runs, top=10):
+    """純輸入の財ごとの、買い手のいた数と買えた割合の和（減りの大きい順と、標準誤差の 2 倍を超えて減った物の全部）。島で作り
+    始めて純輸入から外れた分が分かるように、同じ財の「島で作ったことのある財」の側の買い手のいた数も並べる。"""
+    body = []
+    for arm, label in LABELS.items():
+        if arm == "hc":
+            continue
+        cmp, at = Compare(runs, arm, more=True), 0 if arm == "on" else 3
+        sums, gaps = {}, {}
+        for pair in zip(cmp.off, cmp.on, strict=True):
+            sides = [run["probe"]["short_goods"] for run in pair]
+            for good in sorted(set(sides[0]["import"]) | set(sides[1]["import"])):
+                a, b = (s["import"].get(good, [0] * 6) for s in sides)
+                made = [s["made"].get(good, [0] * 6)[at] for s in sides]
+                row = sums.setdefault(good, [0] * 6)
+                for k, v in enumerate((a[at], b[at], filled(a, at), filled(b, at), *made)):
+                    row[k] += v
+                gap = gaps.setdefault(good, ([], []))
+                gap[0].append(b[at] - a[at])
+                gap[1].append(filled(b, at) - filled(a, at))
+        fell = {g for g, both in gaps.items() if any(len(x) > 1 and beyond(x) < 0 for x in both)}
+        worst = sorted(sums, key=lambda g: sums[g][1] - sums[g][0])
+        shown = [g for g in worst[:top] if sums[g][1] < sums[g][0]]
+        shown += [g for g in worst if g in fell and g not in shown]
+        for good in shown:
+            a, b, c, d, e, f = sums[good]
+            texts = [
+                gap_text(*mean_err(x)).replace(" ポイント", "") if len(x) > 1 else "-"
+                for x in gaps[good]
+            ]
+            mark = "【2 倍超の減り】" if good in fell else ""
+            counts = [f"{a:,} → {b:,}", texts[0], f"{c:,.0f} → {d:,.0f}", texts[1] + mark]
+            body.append([label, good, *counts, f"{e:,} → {f:,}"])
+    head = ["腕", "財", "買い手のいた数 切 → 腕", "組ごとの差", "買えた割合の和 切 → 腕"]
+    return table([*head, "組ごとの差", "島で作る側の買い手のいた数 切 → 腕"], body)
 
 
 def main():
@@ -594,7 +686,15 @@ def main():
         "",
         *scene_table(runs),
         "",
-        "## 品切れの増えの大きい財（同じ期間、組の合計）",
+        "## 線 29〜31 の見張り: 買い手のいた数と、買えた割合の和（【見る】なら、線が合格でも、入にする前に減った財と島を見る）",
+        "",
+        *watch_table(runs),
+        "",
+        "## 同じ見張りを、純輸入の財ごとに（減りの大きい順。組の合計と、組ごとの差の平均）",
+        "",
+        *watch_goods_table(runs),
+        "",
+        "## 品切れの増えの大きい財（同じ期間、組の合計。率の差が標準誤差の 2 倍を超えて増えた財は必ず出す）",
         "",
         *short_goods_table(runs),
         "",
