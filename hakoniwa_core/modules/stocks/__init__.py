@@ -441,6 +441,7 @@ def quote(book: Book, low: int, high: int) -> int:
 
 class Stocks(WorldStage):
     name = "stocks"
+    moves = True
 
     def collect(self, island: IslandState, ctx: StageContext) -> Plan | None:
         return make_plan(island, ctx)

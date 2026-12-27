@@ -501,9 +501,9 @@ def test_traders_get_this_turns_payment_only_when_switched_on(
     calls = []
     original = trade_stage._Round._fx_orders
 
-    def spy(island, book, entity, payer, currency, needs, *rest):
+    def spy(island, book, entity, payer, currency, needs, *rest, **more):
         calls.append((entity, needs, rest[-1]))
-        return original(island, book, entity, payer, currency, needs, *rest)
+        return original(island, book, entity, payer, currency, needs, *rest, **more)
 
     monkeypatch.setattr(trade_stage._Round, "_fx_orders", staticmethod(spy))
     _round(game, world)._fx()
@@ -554,8 +554,8 @@ def test_a_treasury_traders_payments_are_not_mixed_into_the_governments_orders(
     given = []
     original = trade_stage._Round._fx_orders
 
-    def spy(isl, book, entity, payer, cur, needs, *rest):
-        original(isl, book, entity, payer, cur, needs, *rest)
+    def spy(isl, book, entity, payer, cur, needs, *rest, **more):
+        original(isl, book, entity, payer, cur, needs, *rest, **more)
         if (isl.id, entity, cur) == (island.id, ledger.GOV, currency):
             bought = sum(order.quantity for order, who, _ in book.buys if who == ledger.GOV)
             given.append((needs, rest[4], rest[-1], bought))
