@@ -39,6 +39,17 @@ def test_start_guide_links_point_at_real_sections(client, world):
 
 
 @pytest.mark.django_db
+def test_manual_pages_close_their_lists(client, world):
+    """手引きの項目は、どれも閉じてある（閉じ忘れると、後の項目が前の項目の中に下がって出る）。"""
+    tags = ("section", "dl", "dt", "dd", "ul", "ol", "li", "table", "tr", "td", "th", "p")
+    for name in ("help", "help_start", "help_chain", "help_fx", "help_ai", "help_hakoniwa"):
+        page = client.get(reverse(name)).content.decode()
+        for tag in tags:
+            opened = len(re.findall(rf"<{tag}\b", page))
+            assert opened == page.count(f"</{tag}>"), (name, tag)
+
+
+@pytest.mark.django_db
 def test_screens_show_their_help_link(client, world):
     """画面の上に、その画面の節へのリンクが出る（手引きの画面には出さない）。"""
     assert (
