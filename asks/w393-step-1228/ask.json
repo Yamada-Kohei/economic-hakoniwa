@@ -1,0 +1,454 @@
+{
+ "name": "w393-step-1228",
+ "commit": "2109ecfa373d758ae27d1fa9471e5168e375cfff",
+ "pool": "any",
+ "files": [
+  "w393_step_probe.py"
+ ],
+ "patches": [
+  "w393.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "push-off-full-none-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "7",
+    "--turns",
+    "300",
+    "--name",
+    "push-off-full-none-s7"
+   ],
+   "summary": [
+    "push-off-full-none-s7.json",
+    "push-off-full-none-s7.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-off-full-independent-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "7",
+    "--turns",
+    "300",
+    "--name",
+    "push-off-full-independent-s7"
+   ],
+   "summary": [
+    "push-off-full-independent-s7.json",
+    "push-off-full-independent-s7.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s13",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s13"
+   ],
+   "summary": [
+    "push-step-full-plan-s13.json",
+    "push-step-full-plan-s13.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s14",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s14"
+   ],
+   "summary": [
+    "push-step-full-plan-s14.json",
+    "push-step-full-plan-s14.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s15",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s15"
+   ],
+   "summary": [
+    "push-step-full-plan-s15.json",
+    "push-step-full-plan-s15.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s16",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s16"
+   ],
+   "summary": [
+    "push-step-full-plan-s16.json",
+    "push-step-full-plan-s16.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s17",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s17"
+   ],
+   "summary": [
+    "push-step-full-plan-s17.json",
+    "push-step-full-plan-s17.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s18",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s18"
+   ],
+   "summary": [
+    "push-step-full-plan-s18.json",
+    "push-step-full-plan-s18.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s19",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "19",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s19"
+   ],
+   "summary": [
+    "push-step-full-plan-s19.json",
+    "push-step-full-plan-s19.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-plan-s20",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-plan-s20"
+   ],
+   "summary": [
+    "push-step-full-plan-s20.json",
+    "push-step-full-plan-s20.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-open-s7",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "open",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-open-s7"
+   ],
+   "summary": [
+    "push-step-full-open-s7.json",
+    "push-step-full-open-s7.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-open-s8",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "open",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-open-s8"
+   ],
+   "summary": [
+    "push-step-full-open-s8.json",
+    "push-step-full-open-s8.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-open-s9",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "open",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-open-s9"
+   ],
+   "summary": [
+    "push-step-full-open-s9.json",
+    "push-step-full-open-s9.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-open-s10",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "open",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "push-step-full-open-s10"
+   ],
+   "summary": [
+    "push-step-full-open-s10.json",
+    "push-step-full-open-s10.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-independent-s7",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "independent",
+    "--seed",
+    "7",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-independent-s7"
+   ],
+   "summary": [
+    "push-step-full-independent-s7.json",
+    "push-step-full-independent-s7.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-independent-s8",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "independent",
+    "--seed",
+    "8",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-independent-s8"
+   ],
+   "summary": [
+    "push-step-full-independent-s8.json",
+    "push-step-full-independent-s8.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-independent-s9",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "independent",
+    "--seed",
+    "9",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-independent-s9"
+   ],
+   "summary": [
+    "push-step-full-independent-s9.json",
+    "push-step-full-independent-s9.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-independent-s10",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "independent",
+    "--seed",
+    "10",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-independent-s10"
+   ],
+   "summary": [
+    "push-step-full-independent-s10.json",
+    "push-step-full-independent-s10.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-none-s7",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "none",
+    "--seed",
+    "7",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-none-s7"
+   ],
+   "summary": [
+    "push-step-full-none-s7.json",
+    "push-step-full-none-s7.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-none-s8",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "none",
+    "--seed",
+    "8",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-none-s8"
+   ],
+   "summary": [
+    "push-step-full-none-s8.json",
+    "push-step-full-none-s8.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-none-s9",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "none",
+    "--seed",
+    "9",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-none-s9"
+   ],
+   "summary": [
+    "push-step-full-none-s9.json",
+    "push-step-full-none-s9.why.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "push-step-full-none-s10",
+   "args": [
+    "--arm",
+    "step",
+    "--scenario",
+    "none",
+    "--seed",
+    "10",
+    "--turns",
+    "300",
+    "--name",
+    "push-step-full-none-s10"
+   ],
+   "summary": [
+    "push-step-full-none-s10.json",
+    "push-step-full-none-s10.why.json.gz"
+   ],
+   "large": []
+  }
+ ]
+}
