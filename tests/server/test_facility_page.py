@@ -228,9 +228,9 @@ def test_equipment_percent_is_floored_below_100():
     assert facility_page._pct(0.58) == "58%"
 
 
-def _worn_plant(share: int, **economy) -> Facility:
-    """設備がどれも新品の share（1000 分の 1）まで傷んだ、国営の火力発電所。"""
-    f = Facility(id=900, kind="thermal_power_plant", x=1, y=1, built=True)
+def _worn_plant(share: int, kind: str = "thermal_power_plant", **economy) -> Facility:
+    """設備がどれも新品の share（1000 分の 1）まで傷んだ、国営の施設（決めなければ火力発電所）。"""
+    f = Facility(id=900, kind=kind, x=1, y=1, built=True)
     kit = equipment.kit_of(get_game().defs, f)
     have = {good: qty * share // 1000 for good, qty in kit.items()}
     f.economy = {"equipment": have, "condition": share, **economy}
@@ -259,6 +259,10 @@ def test_worn_equipment_lists_the_materials_it_needs():
     some = display.equipment_repair(defs, config, _worn_plant(500, target=600))
     assert shown(some["now"]) == part(200) and shown(some["full"]) == part(500)
     assert some["goal"] == 0.7 and "新品まで直すなら" in some["text"]
+    # 量が違っても、画面に出す桁で同じなら 2 度並べない（機械 2.175 台と 2.2 台など）
+    near = display.equipment_repair(defs, config, _worn_plant(120, "scrap_yard", target=899))
+    assert shown(near["now"]) != shown(near["full"])
+    assert near["text"].count("機械") == 1 and "新品まで直すなら" not in near["text"]
     # 操業目標 50% では、60% を下回るまで直さない
     later = display.equipment_repair(defs, config, _worn_plant(800, target=500))
     assert later["now"] == [] and "60% を下回ってから" in later["text"]

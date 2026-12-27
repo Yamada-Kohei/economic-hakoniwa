@@ -647,22 +647,22 @@ def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | No
     if not resting and equipment.needs_repair(defs, config, f):
         now = _materials(equipment.wants(defs, config, f))
     goal = equipment.level(config, f) / fac.FULL
-    if resting:
-        text = gettext("新品まで直すのに {full}（差し押さえ中・閉鎖中の施設は直しません）")
-    elif not now:
-        text = gettext(
-            "新品まで直すのに {full}（今の操業目標では、設備が {goal}% を下回ってから直します）"
-        )
-    elif now == full:
-        text = "{full}"
-    else:
-        text = gettext("{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}")
     words = {
         key: "、".join(
             f"{m['name']} {quantity_text(m['amount'])} {m['unit']}".rstrip() for m in rows
         )
         for key, rows in (("now", now), ("full", full))
     }
+    if resting:
+        text = gettext("新品まで直すのに {full}（差し押さえ中・閉鎖中の施設は直しません）")
+    elif not now:
+        text = gettext(
+            "新品まで直すのに {full}（今の操業目標では、設備が {goal}% を下回ってから直します）"
+        )
+    elif words["now"] == words["full"]:  # 画面に出す桁で同じなら、同じ量を 2 度並べない
+        text = "{full}"
+    else:
+        text = gettext("{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}")
     return {
         "now": now,
         "full": full,
