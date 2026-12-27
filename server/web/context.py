@@ -105,8 +105,9 @@ def canonical_url(request) -> dict:
     url = request.build_absolute_uri(request.path)
     key = PAGE_KEYS.get(match.url_name) if match else None
     number = request.GET.get(key, "") if key else ""
-    if number.isdigit() and int(number) > 1:
-        url += "?" + urlencode({key: number})
+    # 「²」のような字は isdigit() が真でも int() で落ちるので、ふつうの数字だけを番号と見る
+    if number.isascii() and number.isdigit() and (n := int(number)) > 1:
+        url += "?" + urlencode({key: n})
     return {"canonical_url": url}
 
 

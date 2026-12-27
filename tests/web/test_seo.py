@@ -8,8 +8,9 @@ import pytest
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
 from django.test import RequestFactory
-from django.urls import ResolverMatch, resolve
+from django.urls import ResolverMatch, resolve, reverse
 
+from server.board import services as board_services
 from server.country import services as country_services
 from server.web import help_topics
 from server.web import urls as web_urls
@@ -56,6 +57,13 @@ def test_robots_txt_points_to_sitemap_and_skips_login_pages(client):
         ("/board/t/1/?p=1", "/board/t/1/"),
         # 数でないページ送り（最後のページへ、など）は外す
         ("/board/t/1/?p=last", "/board/t/1/"),
+        # 数に見えて int() で落ちる字と、半角でない数字も外す
+        ("/news/?page=²", "/news/"),
+        ("/board/t/1/?p=²", "/board/t/1/"),
+        ("/news/?page=２", "/news/"),
+        # 頭の 0 は落として、同じページの URL を 1 つにそろえる
+        ("/news/?page=02", "/news/?page=2"),
+        ("/news/?page=01", "/news/"),
         # ページ送りのない画面の番号は、同じ画面の写しを作るだけなので外す
         ("/help/start/?page=2", "/help/start/"),
         ("/?page=3", "/"),
@@ -65,6 +73,26 @@ def test_canonical_keeps_only_real_page_numbers(asked, canonical):
     request = RequestFactory().get(asked)
     request.resolver_match = resolve(request.path)
     assert canonical_url(request) == {"canonical_url": f"http://testserver{canonical}"}
+
+
+def test_strange_page_numbers_do_not_break_the_screen(client, world):
+    board = board_services.boards().first()
+    user = User.objects.create_user("writer", password="pass-word-123", is_staff=True)
+    thread = board_services.start_thread(user, board, "題名", "本文です。")
+    island = m.Island.objects.order_by("id").first()
+    paged = {
+        "news": [],
+        "turn_log": [island.id],
+        "hall": [],
+        "board_log": [board.slug],
+        "board_search": [],
+        "board_thread": [thread.id],
+    }
+    assert set(paged) == set(PAGE_KEYS)
+    for name, args in paged.items():
+        for number in ("²", "２", "-1", "0", "9" * 40, "last"):
+            asked = {PAGE_KEYS[name]: number}
+            assert client.get(reverse(name, args=args), asked).status_code == 200, (name, number)
 
 
 def test_canonical_is_for_reading_pages_only():
