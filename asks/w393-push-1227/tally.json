@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^push-(?P<arm>off|on|stuck|stuckm|target|missed|small|fish)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "same-worlds",
+   "label": "切と今の形の 16 本の最後の指紋が、前の回し w393-why-1227 の同じ組と同じ"
+  }
+ ]
+}
