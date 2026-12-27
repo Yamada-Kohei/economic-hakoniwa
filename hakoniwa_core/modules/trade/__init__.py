@@ -37,6 +37,7 @@ GDP: 輸出は売り手の島の商社の売上（契約は国の倉庫の売り
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -61,7 +62,9 @@ from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
 from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_TRADER
 from hakoniwa_core.modules.records import LedgerCheckFailed
+from hakoniwa_core.modules.trade import carriage as carriage_stage
 from hakoniwa_core.modules.trade import tenders as tender_stage
+from hakoniwa_core.modules.trade.common import FOREIGN, ForeignCarrier, gov_payer
 from hakoniwa_core.orders import defer, fail_deferred, take_deferred
 from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
 from hakoniwa_core.state import Facility, IslandState, LogEntry, WorldState
@@ -112,10 +115,8 @@ from hakoniwa_core.units import (
     to_basis,
 )
 
-GOV_ITEM = (
-    "trade"  # 政府が貿易（契約・運賃・使用料）に払うお金の項目（どの項目にも取り置いていない国庫）
-)
 REQUESTS = "trade_requests"  # island.scratch: 命令の段が積んだ申し送り
+REFUSE_CHANGE = "refuse_contract_change"  # ほかの契約の命令より先に片づける（FX-119）
 
 # 商社が輸入の狙う量を圏で買えなかったわけ（商社の財の状態の why。貿易の画面に出す）
 WHY_NO_PRICE = "no_price"  # 圏にまだ値段がない
@@ -130,29 +131,16 @@ WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで
 WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
 WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
+WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
 # 注文が板寄せで約定しきらなかったときは、そのわけを消さずに、板寄せの後のわけをここに残す
 # （前は前のわけがあると約定しなかったことが書かれず、扱える重さで止まったように見えた）
 MARKET_WHY = "why_market"
 
 
-def gov_payer() -> Payer:
-    return Payer(ledger.GOV, GOV_ITEM)
-
-
 def request(island: IslandState, kind: str, payload: dict[str, Any]) -> None:
     """命令の段から、貿易の段への申し送りを積む。"""
     defer(island, REQUESTS, kind, payload)
-
-
-@dataclass(frozen=True)
-class _ForeignCarrier:
-    """外国の船会社（FX-88）。どの島でもないので id は -1。"""
-
-    id: int = -1
-
-
-FOREIGN = _ForeignCarrier()
 
 
 @dataclass
@@ -361,6 +349,8 @@ class _Round:
         # _keep_sources。FX-108 の切り替えが入のときだけ）
         self.fills: dict[tuple[int, int, str], dict[int, traders.Fill]] = {}
         self.second = traders.second_bloc(self.config)
+        # (圏, 財) → 圏の荷の 1 口（MK-53）に足りない端を持って、たまるのを待つ売り手の数
+        self.waiting: dict[tuple[int, str], int] = {}
         # 島 → 動いている港・海運業の施設（W-236 K-2。船と港の余裕を数える所が 1 ターンに何万回も
         # 探すので、この段の 1 回の中だけ、初めに探した施設への参照を持つ。貿易の段は施設を足さず、
         # 除かず、建った・閉鎖・差し押さえの印も書かないので、探し直しても同じ施設になる。持つのは
@@ -374,6 +364,19 @@ class _Round:
         self.average_buyers = bool(self.config.get("trade.bloc_average_buyers"))
         # 島 → 商社のほかに買い手のいた財（market_buyers）。初めて要るときに数える
         self._buyers: dict[int, set[str]] = {}
+        # 契約の荷の船（SH-01〜SH-07）。trade.contract_carriage が切なら None（前の形）
+        self.carriage = (
+            carriage_stage.ContractCarriage(self)
+            if ships.contract_carriage_on(self.config)
+            else None
+        )
+        # (島, 通貨) → 船を待つ契約の荷のために、政府が取り分けた外貨（SH-04。切ならいつも空）
+        self.held_fx: dict[tuple[int, int], int] = {}
+        # 見張りの艦隊と封鎖と、(買い手, 売り手, 船の国) → 沈む見込みと、沈める艦がいるか（SH-07。艦
+        # も戦争も、この段の海の襲撃の後は変わらないので、運賃を数えるたびに数え直さない）
+        self._sea: tuple[list[dict[str, Any]], dict[naval.Cell, dict[int, int]]] | None = None
+        self._sink_risks: dict[tuple[int, int, int], float] = {}
+        self._exposures: dict[tuple[int, int, int], bool] = {}
         # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
         self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
         self._leftovers: dict[int, set[str]] = {}  # 島 → 余っていた財（market_leftovers）
@@ -407,6 +410,8 @@ class _Round:
             record.had += self._cover_due(self.world.islands[i], currency, record.need)
         self._contracts()
         bloc_unmet, bloc_sellers = self._blocs()
+        if self.carriage is not None:  # 自分の船に載らなかった契約の荷を、空いた船に載せる
+            self.carriage.finish()
         blocs.settle_leaves(self.world)
         contracts.close(self.world, self.turn)
         self.tenders.close()
@@ -446,7 +451,14 @@ class _Round:
             # 護衛が艦を沈めると封鎖が弱まることがあるので、船ごとに数え直す
             groups = naval.blockades(self.world, self.defs, self.config, self.turn)
             outcome = naval.shipment_outcome(
-                self.world, self.defs, self.config, self.turn, s, watchers, groups
+                self.world,
+                self.defs,
+                self.config,
+                self.turn,
+                s,
+                watchers,
+                groups,
+                by_flag=self.carriage is not None,
             )
             if outcome is None:
                 continue
@@ -462,7 +474,7 @@ class _Round:
                 if carrier is not None and carrier.id != island.id:
                     # 借りた中立国の船は、戦っている国の艦にも沈められず追い返される
                     args["country"] = carrier.name
-                    island.log.append(LogEntry("chartered_turned_back", args))
+                    island.log.append(LogEntry(self._hired_log(s, "turned_back"), args))
                 else:
                     island.log.append(LogEntry("cargo_turned_back", args))
             elif where[1]:
@@ -481,6 +493,23 @@ class _Round:
         if s.get("foreign"):
             return None
         return self.world.islands.get(s.get("carrier", s["to"]))
+
+    @staticmethod
+    def _hired_log(s: dict[str, Any], what: str) -> str:
+        """ほかの国の船に載った荷の知らせを、荷の買い手のログに書く文の種類: 買い手が借りた船
+        （chartered）か、売り手が手配した船（arranged。SH-02）。"""
+        return f"arranged_{what}" if "arranger" in s else f"chartered_{what}"
+
+    def _log_lost_ship(
+        self, owner: IslandState, island: IslandState, s: dict[str, Any], lost: float
+    ) -> None:
+        """買い手 island の荷を運んで沈んだ船の国 owner のログ: 貸した船か、自分で運んでいた船
+        （SH-02。売り手が運ぶ契約と、送る国が運ぶ物の援助）。"""
+        if s.get("arranger") == owner.id:
+            owner.log.append(LogEntry("sent_ship_sunk", {"ships": lost, "country": island.name}))
+            return
+        hirer = self.world.islands.get(s.get("arranger", island.id), island)
+        owner.log.append(LogEntry("lent_ship_sunk", {"ships": lost, "country": hirer.name}))
 
     def _lose_ships(self, island: IslandState, s: dict[str, Any], release: bool = True) -> int:
         """沈んだ船を船団から除き、傷みと同じ費用に数える（運賃に乗る）。除いた隻数（1000 分の 1）を
@@ -504,10 +533,9 @@ class _Round:
         if owner.id == island.id:
             owner.log.append(LogEntry("ship_sunk_out", {"ships": ships_}))
             return
-        owner.log.append(LogEntry("lent_ship_sunk", {"ships": ships_, "country": island.name}))
-        island.log.append(
-            LogEntry("chartered_ship_sunk_out", {"ships": ships_, "country": owner.name})
-        )
+        self._log_lost_ship(owner, island, s, ships_)
+        kind = self._hired_log(s, "ship_sunk_out")
+        island.log.append(LogEntry(kind, {"ships": ships_, "country": owner.name}))
 
     def _sink_cargo(self, island: IslandState, s: dict[str, Any]) -> None:
         """帰りの航海で沈んだ船の荷（沈んで失った荷として突き合わせに入れる）。"""
@@ -529,10 +557,9 @@ class _Round:
         if owner.id == island.id:
             island.log.append(LogEntry("ship_sunk_cargo", args))
             return
-        owner.log.append(
-            LogEntry("lent_ship_sunk", {"ships": args["ships"], "country": island.name})
-        )
-        island.log.append(LogEntry("chartered_ship_sunk_cargo", {**args, "country": owner.name}))
+        self._log_lost_ship(owner, island, s, args["ships"])
+        kind = self._hired_log(s, "ship_sunk_cargo")
+        island.log.append(LogEntry(kind, {**args, "country": owner.name}))
 
     # --- 1. 荷下ろし -------------------------------------------------------------------
 
@@ -673,6 +700,14 @@ class _Round:
 
     # --- 港の使用料と船の運賃 -----------------------------------------------------------
 
+    def _fx_left(self, island: IslandState, entity: str, currency: int) -> int:
+        """主体 entity が今使える外貨 currency の量。政府の持ち高のうち、船を待つ契約の荷のために
+        取り分けた分（SH-04）は、ほかの買い物（国庫直轄の商社の輸入など）には使えない。"""
+        have = fxmoney.holding(island, entity, currency)
+        if entity != ledger.GOV or not self.held_fx:
+            return have
+        return max(0, have - self.held_fx.get((island.id, currency), 0))
+
     def _pay_fee(
         self,
         island: IslandState,
@@ -715,7 +750,12 @@ class _Round:
         return amount
 
     def _pay_freight(
-        self, island: IslandState, payer: Payer, amount: int, f: Facility | None
+        self,
+        island: IslandState,
+        payer: Payer,
+        amount: int,
+        f: Facility | None,
+        sold: bool = False,
     ) -> int:
         """自国の海運業に船の運賃を払う（払えるだけ）。払った額を返す。"""
         shipping = shipping_of(island, self.config)
@@ -728,19 +768,35 @@ class _Round:
                 self.islands[island.id].unpaid += amount - have
                 amount = have
             funds.pay(island, payer, payee, amount, "shipping_freight")
-        self._book_service(island, shipping, f, amount)
+        self._book_service(island, shipping, f, amount, sold)
         return amount
 
-    @staticmethod
     def _book_service(
-        island: IslandState, provider: Facility, f: Facility | None, amount: int
+        self,
+        island: IslandState,
+        provider: Facility,
+        f: Facility | None,
+        amount: int,
+        sold: bool = False,
     ) -> None:
         """港と海運業の売上を、払った側の運賃（商社）か政府の運賃（契約）と同じ額で帳簿に残す。"""
         if amount <= 0:
             return
         books.add(island, provider.id, books.SALES, amount)
+        self._book_freight(island, f, amount, sold)
+
+    @staticmethod
+    def _book_freight(
+        island: IslandState, f: Facility | None, amount: int, sold: bool = False
+    ) -> None:
+        """払った運賃を帳簿に残す: 商社の運賃か、契約の荷なら政府の運賃（国の消費）。sold は、売り手
+        が運ぶ契約で売り手の国が払った運賃（SH-02）: 値段に入れて売るので、国の倉庫の仕入れの費用に
+        数える（運賃込みの代金は倉庫の売りと輸出で同じ額になる。運賃をどこにも数えないと、GDP の生産
+        の側と支出の側が運賃の分だけずれる）。"""
         if f is not None:
             books.add(island, f.id, books.FREIGHT, amount)
+        elif sold:
+            books.add_sector(island, books.WAREHOUSE, "purchases", amount)
         else:
             books.add_sector(island, books.GOVERNMENT, "freight", amount)
 
@@ -748,10 +804,11 @@ class _Round:
 
     def _requests(self) -> None:
         cancel_wait = self.config.get("trade.contract_cancel_turns")
-        voided = self._mutual_change_accepts()
         # 契約の通貨に選べる決済通貨は、圏の命令を片づける前の様子で見る（FX-112）
         settled = contracts.settled_blocs(self.world, self.config)
         taken = {i: take_deferred(self.world.islands[i], REQUESTS) for i in self.world.island_ids()}
+        self._refuse_changes(taken)
+        voided = self._mutual_change_accepts(taken)
         self.tenders.before_requests(taken)
         for i, requests in taken.items():
             island = self.world.islands[i]
@@ -762,6 +819,8 @@ class _Round:
                     if not tender_stage.is_withdrawal(req):
                         self.tenders.request(island, req, order_id)
                     continue
+                if kind == REFUSE_CHANGE:
+                    continue  # 先に片づけた（_refuse_changes）
                 reason = None
                 noted: dict[str, Any] | None = None  # 添え書き（note）を残す契約
                 if i not in self.islands:
@@ -812,37 +871,68 @@ class _Round:
                     if ch is None and req["change"] in voided:
                         pass  # 相手と受け合ったので、効かせず消えた（_mutual_change_accepts）
                     elif ch is None:
-                        reason = "reason_contract_unknown"
+                        reason = "reason_contract_change_unknown"
                     elif ch["id"] in voided:
                         contracts.void_change(self.world, ch)
                     else:
                         reason = contracts.accept_change(self.world, island, ch, self.turn)
                 else:
                     reason = self._bloc_request(island, kind, req)
-                if reason is None and noted is not None and req.get("note"):
-                    contracts.add_note(self.world, noted, island, self.turn, req["note"])
-                if reason is not None:
-                    fail_deferred(island, order_id, reason)
-                    island.log.append(
-                        LogEntry("trade_request_failed", {"order": kind, "reason": reason})
-                    )
+                self._finish_request(island, req, order_id, reason, noted)
         self.tenders.finish_requests(cancel_wait)
+
+    def _finish_request(
+        self,
+        island: IslandState,
+        req: dict[str, Any],
+        order_id: int | None,
+        reason: str | None,
+        noted: dict[str, Any] | None,
+    ) -> None:
+        """申し送り 1 つの終わり: 通れば添え書き（note）を契約 noted に残し、通らなければ（reason）
+        命令を失敗に直す。"""
+        if reason is not None:
+            fail_deferred(island, order_id, reason)
+            args = {"order": req["kind"], "reason": reason}
+            island.log.append(LogEntry("trade_request_failed", args))
+        elif noted is not None and req.get("note"):
+            contracts.add_note(self.world, noted, island, self.turn, req["note"])
+
+    def _refuse_changes(self, taken: dict[int, list[tuple[dict[str, Any], int | None]]]) -> None:
+        """条件の変更の申し込みを断る命令（FX-119）は、全島の分をほかの契約の命令より先に片づける。
+        同じターンに相手が出し直す・取り下げる・契約をやめる・受けるのと重なっても、島の順番で結果が
+        変わらない（FX-01）: 断ったのは前に届いていた申し込みで、出し直した物は新しく残る。"""
+        for i, requests in taken.items():
+            island = self.world.islands[i]
+            for req, order_id in self.ctx.each_request(i, requests):
+                if req["kind"] != REFUSE_CHANGE:
+                    continue
+                ch = contracts.find_change(self.world, req["change"])
+                noted = contracts.find(self.world, ch["contract"]) if ch is not None else None
+                if i not in self.islands:
+                    reason = "reason_trade_not_ready"
+                elif ch is None:
+                    reason = "reason_contract_change_unknown"
+                else:
+                    reason = contracts.refuse_change(self.world, island, ch)
+                self._finish_request(island, req, order_id, reason, noted)
 
     def _no_partner(self, partner: Any) -> str:
         """契約や援助の相手にできないわけ。"""
         return PARTNER_REST if partner in self.out else "reason_contract_partner"
 
-    def _mutual_change_accepts(self) -> set[int]:
+    def _mutual_change_accepts(
+        self, taken: dict[int, list[tuple[dict[str, Any], int | None]]]
+    ) -> set[int]:
         """同じターンに両方の国が相手の変更の申し込みを受けた契約では、どちらの申し込みも
         効かせない（FX-70。島の順番によらないよう、処理の前に申し送りを全部見る）。
         効かせない申し込みの番号の組を返す。"""
         accepts = []
-        for i in self.world.island_ids():
-            island = self.world.islands[i]
-            for req in island.scratch.get(REQUESTS, []):
-                if req.get("kind") != "accept_contract_change":
+        for i, requests in taken.items():
+            for req, _ in self.ctx.each_request(i, requests):
+                if req["kind"] != "accept_contract_change":
                     continue
-                ch = contracts.find_change(self.world, req.get("change", -1))
+                ch = contracts.find_change(self.world, req["change"])
                 if ch is not None:
                     accepts.append((ch["contract"], i, ch["proposer"], ch["id"]))
         voided: set[int] = set()
@@ -953,7 +1043,15 @@ class _Round:
         # 計算し直しで外した国（GT-54）との契約は、このターンは動かないので、払いの用意をしない。
         # 次のターンからの分は数える（数えないと、前もって買った外貨を余りとして売ってしまう）
         moving = [c for c in active if self.out.isdisjoint((c["seller"], c["buyer"]))]
-        dues, monthly = _foreign_dues(moving), _foreign_dues(active)
+        dues = _foreign_dues(moving)
+        freights: dict[tuple[int, int], int] = {}  # (島, 通貨) → 契約の荷の運賃の見込み（SH-03）
+        if self.carriage is not None:
+            freights = self.carriage.add_freight_dues(moving, dues)
+        monthly = {i: dict(row) for i, row in dues.items()}
+        for i, row in _foreign_dues([c for c in active if c not in moving]).items():
+            mine = monthly.setdefault(i, {})
+            for currency, amount in row.items():
+                mine[currency] = mine.get(currency, 0) + amount
         resting = self.ctx.relief.resting
         ids = sorted(self.ids)
         for i in ids:
@@ -1063,7 +1161,7 @@ class _Round:
                     money_of(c["price"], c["qty"])
                     for c in moving
                     if c["currency"] == currency and i in (c["buyer"], c["seller"])
-                )
+                ) + freights.get((i, currency), 0)
                 room = abroad.reserve_room(island, self.config)  # 受け身の注文の上限まで
                 if room is not None:
                     room = fxrates.to_foreign(island, currency, room)
@@ -1163,8 +1261,10 @@ class _Round:
                 # 外貨は 1 ターンに流れる分（狙う量）までしか前もって買わない。持つ量を埋める分
                 # （FX-66）は、持っている外貨の余りで買う（埋める分まで外貨を買うと、外貨の足りない
                 # 島で埋まらないまま毎ターン自国通貨を売り続け、通貨が前の 2〜9 倍の速さで下がり、
-                # 食料も輸入できなくなった。2026-11-12 の full と調べ 2・3）
-                want = min(part_, flow)
+                # 食料も輸入できなくなった。2026-11-12 の full と調べ 2・3）。流れが圏の荷の 1 口
+                # （MK-53）に満たないときは、1 口の分まで
+                lot = lots.parcel(self.config, self.defs.goods, good)
+                want = min(part_, max(flow, lot) if lot > 1 else flow)
                 first, _, _ = self._import_room(
                     island, good, bloc, want, big, quota, False, ships_now
                 )
@@ -1217,7 +1317,8 @@ class _Round:
         if quota is not None:
             want, flow = min(want, quota), min(flow, quota)
         lot = lots.shipment(self.config, self.defs.goods, good)
-        parts = traders.split_import(item, want, lot)
+        small = lots.parcel(self.config, self.defs.goods, good) > 1
+        parts = traders.split_import(item, want, lot, small)
         return [(bloc, qty, flow * qty // want) for bloc, qty in parts.items()]
 
     def _import_needs(
@@ -1710,6 +1811,15 @@ class _Round:
     # --- 4. 契約 --------------------------------------------------------------------------
 
     def _contracts(self) -> None:
+        for c, seller, buyer in self._deliverable():
+            if self.carriage is None:
+                self._fulfil(c, seller, buyer)
+            else:  # 自分の船に載らない分は、圏の市場の後（carriage.finish）
+                self.carriage.load_own(c, seller, buyer)
+
+    def _deliverable(self) -> Iterator[tuple[dict[str, Any], IslandState, IslandState]]:
+        """このターンに荷を届ける契約（番号の順）と、その売り手と買い手。禁輸で止まった契約は、不足を
+        残して飛ばす。"""
         for c in contracts.active(self.world, self.turn):
             seller = self.world.islands.get(c["seller"])
             buyer = self.world.islands.get(c["buyer"])
@@ -1721,7 +1831,7 @@ class _Round:
             if policy.blocked(self.world, seller.id, buyer.id, c["good"]):
                 # 禁輸（フェーズ3-3）: その国との契約は届けない（止まったターンに1度だけ知らせる）
                 c["short"] = c["qty"]
-                c["short_why"], c["short_turn"] = "embargo", self.turn
+                contracts.note_short(c, "embargo", self.turn)
                 if c.get("tender"):
                     self.tenders.record_embargo(c)
                 if not c.get("embargoed"):
@@ -1731,42 +1841,54 @@ class _Round:
                     buyer.log.append(LogEntry("contract_embargoed", args))
                 continue
             c.pop("embargoed", None)
-            self._fulfil(c, seller, buyer)
+            yield c, seller, buyer
 
-    def _fulfil(self, c: dict[str, Any], seller: IslandState, buyer: IslandState) -> None:
-        good, price, currency = c["good"], c["price"], c["currency"]
+    def _due_now(self, c: dict[str, Any]) -> tuple[int, int]:
+        """契約 c がこのターンに届ける量と、その刻み（lot）。1 つずつ数える財（MK-52）は 1 単位の倍
+        だけ届ける。1 ターン 0.5 隻の契約は端を持ち越し、2 ターンに 1 隻届ける。1 ターンに 1 度だけ
+        呼ぶ（持ち越しを書き換える）。"""
         want = c["qty"]
-        lot = lots.lot_of(self.config, self.defs.goods, good)
+        lot = lots.lot_of(self.config, self.defs.goods, c["good"])
         if lot > 1:
-            # 1 つずつ数える財（MK-52）は 1 単位の倍だけ届ける。1 ターン 0.5 隻の契約は端を持ち
-            # 越し、2 ターンに 1 隻届ける。倉庫の端の 0.4 隻は送れない
             total = want + c.get(lots.CARRY, 0)
             want = lots.floor(total, lot)
             if total > want:
                 c[lots.CARRY] = total - want
             else:
                 c.pop(lots.CARRY, None)
+        return want, lot
+
+    def _blockade(
+        self, c: dict[str, Any], seller: IslandState, buyer: IslandState
+    ) -> tuple[bool, int | None]:
+        """契約の船出が封鎖に止められたか（MI-34・W-187）と、入札の契約ならその封鎖の持ち主（罰金の
+        わけ）。契約の荷も物の援助の荷も船で運ぶので、封鎖の島の出入りは止まる。"""
+        if c.get("tender"):
+            owner = self.tenders.blockade_by(c)
+            return owner is not None, owner
+        stopped = naval.blocked(
+            self.world, self.defs, self.config, self.turn, buyer.id, seller.id, c["good"]
+        )
+        return stopped, None
+
+    def _fulfil(self, c: dict[str, Any], seller: IslandState, buyer: IslandState) -> None:
+        good, price, currency = c["good"], c["price"], c["currency"]
+        want, lot = self._due_now(c)
+        # 1 つずつ数える財は、倉庫の端の 0.4 隻は送れない（MK-52）
         limits = {"goods": lots.floor(stock.total(seller.warehouse, good), lot)}
         if price > 0:
             own = funds.available(buyer, gov_payer())
             if buyer.id == currency:
                 limits["money"] = own * QUANTITY_SCALE // price
             else:
-                held = fxmoney.holding(buyer, ledger.GOV, currency) * QUANTITY_SCALE // price
+                held = self._fx_left(buyer, ledger.GOV, currency) * QUANTITY_SCALE // price
                 # 外貨が足りないとき、国庫の自国通貨なら足りるのは、外貨を買えなかったため（fx）
                 spare = fxrates.to_foreign(buyer, currency, own) * QUANTITY_SCALE // price
                 limits["fx" if held + spare >= want else "money"] = held
-        # 封鎖に止められた船出は、船が足りないのと分けて数える（契約の荷も物の援助の荷も船で
-        # 運ぶので、封鎖の島の出入りは止まる。MI-34・W-187）
+        # 封鎖に止められた船出は、船が足りないのと分けて数える（MI-34・W-187）
         blockade_by = None
         if unit_weight(self.defs, good) > 0:
-            if c.get("tender"):
-                blockade_by = self.tenders.blockade_by(c)
-                blocked = blockade_by is not None
-            else:
-                blocked = naval.blocked(
-                    self.world, self.defs, self.config, self.turn, buyer.id, seller.id, good
-                )
+            blocked, blockade_by = self._blockade(c, seller, buyer)
             if blocked:
                 limits["blockade"] = 0
         limits["ships"] = self._ship_room(buyer, seller, good)
@@ -1782,15 +1904,7 @@ class _Round:
                 # 船では直らないので数えない）
                 self.islands[buyer.id].ship_short = True
                 self._short_load(buyer, seller, good, want - qty)
-            missing = want - qty
-            record = self.contract_fx.get((buyer.id, currency)) if why == "fx" else None
-            fx = record.values() if record is not None else None
-            if fx is not None:  # 外貨をどこからいくら用意できたか（契約の画面に出す）
-                c["fx"] = {"turn": self.turn, **fx}
-            args = contracts.short_args(self.world, c, missing, why, fx)
-            seller.log.append(LogEntry("contract_short", args))
-            buyer.log.append(LogEntry("contract_short", args))
-            c["short_why"], c["short_turn"] = why, self.turn  # 条約の契約の条項の見張りが読む
+            self._note_short(c, seller, buyer, want - qty, why)
             if c.get("tender"):
                 self.tenders.record_short(c, want, limits, blockade_by)
         c["short"] = want - qty
@@ -1806,6 +1920,54 @@ class _Round:
             for carrier, q in ((buyer, own), (FOREIGN, qty - own))
             if q > 0
         ]
+        self._settle_contract(c, seller, buyer, qty)
+        for carrier, cargo in loads:
+            self._ship(
+                seller,
+                buyer,
+                good,
+                cargo,
+                None,
+                ledger.GOV,
+                "contract",
+                c["id"],
+                delivery=contracts.delivery_of(c),
+                currency=currency,
+                carrier=carrier,
+            )
+
+    def _note_short(
+        self,
+        c: dict[str, Any],
+        seller: IslandState,
+        buyer: IslandState,
+        missing: int,
+        why: str,
+        payer: IslandState | None = None,
+    ) -> None:
+        """契約の届かなかった量 missing とわけを、両方の国のログと契約に残す。payer は、お金か船の
+        足りなかった国（渡さなければ買い手。SH-02）。外貨が足りない（fx）ときは、その国が外貨をどこ
+        からいくら用意できたかも残す（契約の画面に出す）。"""
+        record = self.contract_fx.get(((payer or buyer).id, c["currency"])) if why == "fx" else None
+        fx = record.values() if record is not None else None
+        if fx is not None:
+            c["fx"] = {"turn": self.turn, **fx}
+        by = payer.id if payer is not None else None
+        args = contracts.short_args(self.world, c, missing, why, fx, by)
+        for island in (seller, buyer):
+            shown = args
+            if self.carriage is not None and fx is not None and island is not (payer or buyer):
+                # 外貨をどこからいくら用意したかは、足りなかった国だけに見せる（契約の画面と同じ）
+                shown = contracts.short_args(self.world, c, missing, why, None, by)
+            island.log.append(LogEntry("contract_short", shown))
+        contracts.note_short(c, why, self.turn, by)
+
+    def _settle_contract(
+        self, c: dict[str, Any], seller: IslandState, buyer: IslandState, qty: int
+    ) -> None:
+        """契約の荷 qty の代金を払い、輸出入・援助・届けた量を記録する（荷を出すのと船は呼
+        ぶ側）。"""
+        good, price, currency = c["good"], c["price"], c["currency"]
         amount = money_of(price, qty)
         value = amount if seller.id == currency else fxrates.to_own(seller, currency, amount)
         cost = fxmoney.transfer(
@@ -1838,20 +2000,6 @@ class _Round:
             donor_value = money_of(seller.economy.prices.get(good, 0), qty)
             value = balance.value_of(self.world, buyer, seller.id, donor_value)
             balance.goods_aid(seller, buyer, donor_value, value)
-        for carrier, cargo in loads:
-            self._ship(
-                seller,
-                buyer,
-                good,
-                cargo,
-                None,
-                ledger.GOV,
-                "contract",
-                c["id"],
-                delivery=contracts.delivery_of(c),
-                currency=currency,
-                carrier=carrier,
-            )
 
     # --- 船と港の余裕 -------------------------------------------------------------------
 
@@ -1903,17 +2051,27 @@ class _Round:
         return self._room_on(buyer, buyer, seller, good)
 
     def _room_on(
-        self, carrier: IslandState, buyer: IslandState, seller: IslandState, good: str
+        self,
+        carrier: IslandState,
+        buyer: IslandState,
+        seller: IslandState,
+        good: str,
+        used: tuple[int, int] = (0, 0),
+        fueled: bool = False,
     ) -> int:
         """carrier の島の空いている船と燃料で、seller から buyer へ運べる量（1000 分の 1 単位）。
         S1: 出した船は ships.occupy で使っている重さに入るので、空きは ships.free だけで数える（前は
-        このターンに出した重さをもう一度引いていた）。"""
+        このターンに出した重さをもう一度引いていた）。used は、まだ出していないが先に使うと決めた
+        （船の重さ, 船の重さ × 航海のターン数。為替の段の見込み。SH-03）。fueled なら、燃料が足りて
+        いたら運べた量（SH-05）。"""
         f = self._shipping(carrier)
         if f is None or self._port(carrier) is None:
             return 0
         oneway = one_way_turns(self.config, buyer, seller)
         trip = 2 * oneway
-        room = min(ships.free(self.config, f), ships.fuel_room(self.config, f, trip))
+        room = ships.free(self.config, f) - used[0]
+        if not fueled:
+            room = min(room, ships.fuel_room(self.config, f, trip) - used[1] // trip)
         # 船は走る時間の分だけ使う（_ship）ので、運べる重さは、空いている船の重さ ×（片道の
         # ターン数 × 船の速さ ÷ 区画）。近い島へは、1ターンに何度も行き来できる
         room = room * oneway * self.config.get("trade.ship_speed") // route_cells(buyer, seller)
@@ -1942,6 +2100,7 @@ class _Round:
             if o.policy.lend_ships
             and not war.fighting(self.world, o.id, buyer.id, self.turn)
             and not policy.blocked(self.world, o.id, buyer.id, good)
+            and not (self.carriage is not None and self._exposed(o, buyer, source))
         ]
         return min(landing, sum(self._room_on(c, buyer, source, good) for c in carriers))
 
@@ -1954,23 +2113,42 @@ class _Round:
             return None
         return min(others, key=lambda o: (route_cells(buyer, o), o.id))
 
-    def _short_load(self, buyer: IslandState, seller: IslandState, good: str, missing: int) -> None:
+    def _held_by(self, buyer: IslandState, seller: IslandState, load: int) -> int:
+        """荷の重さ load を運ぶ往復の間、ふさぐ船の重さ（1000 分の 1 トン）。荷が着くのはターンの
+        区切りだが、船（と船員・燃料）を使うのは実際に走る時間の分だけ（区画 ÷ 船の速さ。片道の
+        ターン数に切り上げない）。運賃は荷 1 トン × 区画で払うので、近い島への航海の運賃が、船員の
+        賃金と燃料より安くならない。"""
+        oneway = one_way_turns(self.config, buyer, seller)
+        span = route_cells(buyer, seller)
+        return max(1, load * span // (oneway * self.config.get("trade.ship_speed")))
+
+    def _short_load(
+        self,
+        buyer: IslandState,
+        seller: IslandState,
+        good: str,
+        missing: int,
+        owner: IslandState | None = None,
+    ) -> int:
         """船が足りずに載せられなかった荷 missing（1000 分の 1 単位）を運ぶのに要った船の重さを足す
         （FX-60）。1ターンの船出は往復の間（片道の 2 倍）、荷の重さ × 区画 ÷（片道のターン数 × 船の
         速さ）の船をふさぐので、毎ターン同じだけ荷が出るなら、荷の重さ × 2 × 区画 ÷ 船の速さの船が
-        要る。"""
+        要る。owner は船が足りない国（渡さなければ買い手。SH-05）。足した重さを返す。"""
         if missing <= 0:
-            return
+            return 0
         load = weight(self.defs, good, missing)
         need = load * 2 * route_cells(buyer, seller) // max(1, self.config.get("trade.ship_speed"))
-        self.islands[buyer.id].ship_short_load += need
+        self.islands[(owner or buyer).id].ship_short_load += need
+        return need
 
     def _carriage(
         self, bloc: dict[str, Any], buyer: IslandState, seller: IslandState, good: str, qty: int
     ) -> list[tuple[IslandState, int]]:
         """S1: 圏の市場で約定した荷を運ぶ船を、買い手の島の船、売り手の島の船（積む港にいる）、圏の
         ほかの加盟国の船（売り手に近い順）の順に、空いている分から割り当てる（ほかの国の船は借りて、
-        運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。"""
+        運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。船ごとに
+        1 口（lots.parcel。MK-53）の倍だけ載せ、端は次の船に回す。"""
+        lot = lots.parcel(self.config, self.defs.goods, good)
         if unit_weight(self.defs, good) <= 0:
             return [(buyer, qty)]  # 船は自分で航海して届く
         if not self._dock(buyer):
@@ -1992,12 +2170,16 @@ class _Round:
             and not any(policy.blocked(self.world, m, x, good) for x in ends)
         ]
         others.sort(key=lambda o: (route_cells(o, seller), o.id))
+        if self.carriage is not None:  # 沈められうる海へは、ほかの国の船を借りて出さない（SH-07）
+            lent = [*carriers[1:], *others]
+            others = [o for o in lent if not self._exposed(o, buyer, seller)]
+            carriers = [buyer]
         parts: list[tuple[IslandState, int]] = []
         left = qty
         for carrier in [*carriers, *others]:
             if left <= 0:
                 break
-            take = min(left, self._room_on(carrier, buyer, seller, good))
+            take = lots.floor(min(left, self._room_on(carrier, buyer, seller, good)), lot)
             if take > 0:
                 parts.append((carrier, take))
                 left -= take
@@ -2014,18 +2196,32 @@ class _Round:
         rate = ships.freight_rate(carrier, self.defs, self.config, shipping)
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
         freight = round(freight * lighter_rate(self.config, buyer, seller))  # はしけの端
-        return self._war_risk(freight, buyer, seller)
+        return self._war_risk(freight, buyer, seller, carrier.id)
 
-    def _foreign_carrier_freight(self, buyer: IslandState, seller: IslandState, load: int) -> int:
-        """外国の船（FX-88）で seller から buyer へ重さ load を運ぶ運賃（買い手の通貨）。"""
-        rate = ships.full_rate(buyer, self.defs, self.config)
+    def _foreign_carrier_freight(
+        self,
+        buyer: IslandState,
+        seller: IslandState,
+        load: int,
+        arranger: IslandState | None = None,
+    ) -> int:
+        """外国の船（FX-88）で seller から buyer へ重さ load を運ぶ運賃（船を手配する国 arranger の
+        通貨と費用。渡さなければ買い手）。"""
+        rate = ships.full_rate(arranger or buyer, self.defs, self.config)
         freight = rate * load * route_cells(buyer, seller) // QUANTITY_SCALE
         freight = round(
             freight
             * self.config.get("trade.foreign_carrier.rate")
             * lighter_rate(self.config, buyer, seller)  # はしけの端（港のない島）
         )
-        return self._war_risk(freight, buyer, seller)
+        return self._war_risk(freight, buyer, seller, naval.NO_FLAG)
+
+    def _freight_payer(self, entity: str) -> Payer:
+        """借りた船の運賃を自国の通貨で払う支払い元。契約の荷の船（SH-02）が入なら、政府の払う分は、
+        代金と自分の船の運賃と同じ貿易の項目に付ける。"""
+        if self.carriage is not None and entity == ledger.GOV:
+            return gov_payer()
+        return Payer(entity)
 
     def _pay_foreign(
         self,
@@ -2035,15 +2231,17 @@ class _Round:
         freight: int,
         currency: int,
         route: str,
+        sold: bool = False,
     ) -> int:
         """外国の船の運賃（freight は買い手の通貨）を決済通貨で払う（払えるだけ）。お金は島の外へ
-        出る。払った額（買い手の自国通貨。外貨は帳簿の値打ち）を返す。"""
+        出る。払った額（買い手の自国通貨。外貨は帳簿の値打ち）を返す。売り手が運ぶ契約（SH-02）では、
+        buyer は船を手配して運賃を払う売り手の国。"""
         if freight <= 0:
             return 0
         own = buyer.id == currency
         amount = freight if own else fxrates.to_foreign(buyer, currency, freight)
-        payer = Payer(entity) if own else None
-        have = funds.available(buyer, payer) if own else fxmoney.holding(buyer, entity, currency)
+        payer = self._freight_payer(entity) if own else None
+        have = funds.available(buyer, payer) if own else self._fx_left(buyer, entity, currency)
         if have < amount:
             short = amount - have
             self.islands[buyer.id].unpaid += (
@@ -2055,11 +2253,9 @@ class _Round:
         cost = fxmoney.spend_abroad(
             self.world, currency, (buyer.id, entity), amount, "foreign_freight", payer=payer
         )
+        self._book_freight(buyer, f, cost, sold)
         if f is not None:
-            books.add(buyer, f.id, books.FREIGHT, cost)
             traders.spent_abroad(f, currency, amount)
-        else:
-            books.add_sector(buyer, books.GOVERNMENT, "freight", cost)
         books.add_trade(buyer, "imports", books.FREIGHT_ITEM, cost)
         books.add_partner_trade(
             buyer, books.PARTNER_FOREIGN_CARRIER, "imports", books.FREIGHT_ITEM, cost, route=route
@@ -2118,21 +2314,23 @@ class _Round:
         freight: int,
         currency: int,
         route: str = books.ROUTE_BLOC,
+        sold: bool = False,
     ) -> int:
         """S1: 借りたほかの国の船の運賃を、決済通貨で運んだ国の海運業に払う（払えるだけ。
         サービスの輸入と輸出。国際収支の shipping_freight）。払った額（買い手の自国通貨。外貨は
         帳簿の値打ち）を返す。相手ごとの内訳の経路は、呼び元の荷の経路（route）をそのまま使う
-        （圏の市場の荷か二国間契約の荷かで内訳がずれないように。#6188）。"""
+        （圏の市場の荷か二国間契約の荷かで内訳がずれないように。#6188）。売り手が運ぶ契約（SH-02）
+        では、buyer は船を手配して運賃を払う売り手の国。"""
         if freight <= 0:
             return 0
         amount = freight
         if carrier.id != currency:
             amount = fxrates.to_foreign(carrier, currency, freight)
-        payer = Payer(entity) if buyer.id == currency else None
+        payer = self._freight_payer(entity) if buyer.id == currency else None
         if payer is not None:
             have = funds.available(buyer, payer)
         else:
-            have = fxmoney.holding(buyer, entity, currency)
+            have = self._fx_left(buyer, entity, currency)
         value = freight
         if have < amount:
             short = amount - have
@@ -2161,11 +2359,9 @@ class _Round:
         # 貸した船の運賃の収入（船の国の通貨）と、借りた船に払った運賃（買い手の通貨）
         carrier.stats["trade.charter_income"] = carrier.stats.get("trade.charter_income", 0) + value
         buyer.stats["trade.charter_paid"] = buyer.stats.get("trade.charter_paid", 0) + cost
+        self._book_freight(buyer, f, cost, sold)
         if f is not None:
-            books.add(buyer, f.id, books.FREIGHT, cost)
             traders.spent_abroad(f, currency, amount)
-        else:
-            books.add_sector(buyer, books.GOVERNMENT, "freight", cost)
         books.add_trade(buyer, "imports", books.FREIGHT_ITEM, cost)
         books.add_partner_trade(
             buyer, str(carrier.id), "imports", books.FREIGHT_ITEM, cost, route=route
@@ -2224,13 +2420,18 @@ class _Round:
         delivery: str | None = None,
         price: int | None = None,
         currency: int | None = None,
-        carrier: IslandState | None = None,
-    ) -> None:
+        carrier: IslandState | ForeignCarrier | None = None,
+        arranger: IslandState | None = None,
+        sold: bool = False,
+    ) -> int:
         """荷を買い手の島の船に積んで出す。積む港の使用料（売り手が払う）、船の運賃（買い手が自国の
         海運業に払う）、燃料を払い、運ぶ途中の荷を記録する（契約の荷は届いた物の行き先も）。S1:
         carrier を渡すと、その国の船に積み、運賃を決済通貨でその国の海運業に払う
-        （_pay_carrier）。"""
+        （_pay_carrier）。arranger は船を手配して運賃を払う国（渡さなければ買い手。SH-02）、sold は
+        その運賃を売る荷の費用に数えるか（_book_freight）。払った運賃（arranger の自国通貨）を返
+        す。"""
         carrier = carrier or buyer
+        arranger = arranger or buyer
         foreign = carrier is FOREIGN
         qty = sum(q for _, q in batches)
         load = weight(self.defs, good, qty)
@@ -2248,37 +2449,35 @@ class _Round:
         # 船（重さのない財は、自分で航海して届く船など）
         shipping = None if foreign else shipping_of(carrier, self.config)
         arrive = self.turn + oneway
+        paid = 0
         if foreign and load > 0:  # 外国の船（FX-88）: 島の船も燃料も使わず、運賃を島の外へ払う
             assert currency is not None
             arrive = self.turn + 2 * oneway
             route = books.ROUTE_CONTRACT if kind == "contract" else books.ROUTE_BLOC
-            freight = self._foreign_carrier_freight(buyer, seller, load)
-            paid = self._pay_foreign(buyer, entity, f, freight, currency, route)
+            freight = self._foreign_carrier_freight(buyer, seller, load, arranger)
+            paid = self._pay_foreign(arranger, entity, f, freight, currency, route, sold)
             if f is not None:
                 traders.add_cost(f, good, paid)
-            carried = buyer.stats.get("trade.foreign_load", 0)
-            buyer.stats["trade.foreign_load"] = carried + load
+            carried = arranger.stats.get("trade.foreign_load", 0)
+            arranger.stats["trade.foreign_load"] = carried + load
         elif load > 0 and shipping is not None:
             arrive = self.turn + 2 * oneway
-            # 荷が着くのはターンの区切りだが、船（と船員・燃料）を使うのは実際に走る時間の分だけ
-            # （区画 ÷ 船の速さ。片道のターン数に切り上げない）。運賃は今までどおり荷 1 トン ×
-            # 区画で払うので、近い島への航海の運賃が、船員の賃金と燃料より安くならない
-            held = max(1, load * span // (oneway * self.config.get("trade.ship_speed")))
+            held = self._held_by(buyer, seller, load)
             ships.occupy(shipping, shipment_id, held)
             here = self.islands[carrier.id]
             here.ships_used += held
             here.fuel_value += ships.burn(carrier, self.config, shipping, held, 2 * oneway)
             here.carried += load * span
             freight = self._freight(carrier, buyer, seller, load)
-            if carrier.id == buyer.id:
+            if carrier.id == arranger.id:
                 payer = Payer(entity_of(self.config, f)) if f is not None else gov_payer()
-                paid = self._pay_freight(buyer, payer, freight, f)
+                paid = self._pay_freight(arranger, payer, freight, f, sold)
             else:
                 assert currency is not None  # 借りた船の運賃は決済通貨で払う
                 # 運賃の相手ごとの内訳の経路は、この荷の経路（圏の市場か二国間契約か）を渡す
                 route = books.ROUTE_CONTRACT if kind == "contract" else books.ROUTE_BLOC
                 paid = self._pay_carrier(
-                    buyer, carrier, shipping, entity, f, freight, currency, route=route
+                    arranger, carrier, shipping, entity, f, freight, currency, route, sold
                 )
             if f is not None:
                 traders.add_cost(f, good, paid)
@@ -2299,6 +2498,8 @@ class _Round:
                 "oneway": oneway,
                 **({"foreign": True} if foreign else {}),
                 **({"carrier": carrier.id} if not foreign and carrier.id != buyer.id else {}),
+                # 買い手でない国が船を手配した荷（SH-02。海で襲われた時の知らせに使う）
+                **({"arranger": arranger.id} if arranger.id != buyer.id else {}),
                 **({"delivery": delivery} if delivery is not None else {}),
                 # 圏の市場の約定の値段と決済通貨（荷を下ろすときの関税。フェーズ3-3）
                 **({"price": price, "currency": currency} if price is not None else {}),
@@ -2307,19 +2508,70 @@ class _Round:
         loaded = self.cargo["loaded"]
         loaded[good] = loaded.get(good, 0) + qty
         self.islands[buyer.id].shipments.append(shipment_id)
+        return paid
 
-    def _war_risk(self, freight: int, buyer: IslandState, seller: IslandState) -> int:
+    def _war_risk(
+        self, freight: int, buyer: IslandState, seller: IslandState, flag: int | None = None
+    ) -> int:
         """戦争の危険の上乗せ（MI-35・MI-57）: 戦争の相手の見張りや封鎖のある区画を通る航海には、
-        見込みの損失を運賃に足す（沈む見込み p のとき運賃 ÷ (1 − p)）。"""
-        p = naval.risk(
-            self.world,
-            self.defs,
-            self.config,
-            self.turn,
-            buyer.id,
-            naval.route_cells(self.world, buyer.id, seller.id),
-        )
+        見込みの損失を運賃に足す（沈む見込み p のとき運賃 ÷ (1 − p)）。SH-07 では、船の国 flag の船
+        を実際に沈める艦だけを数える（追い返すだけの艦を数えると、中立の国の船や外国の船の運賃が、
+        沈まないのに上がる。ほかの国に貸す船は、沈められうる海へ出さないので上乗せがない）。"""
+        if self.carriage is None:
+            p = naval.risk(
+                self.world,
+                self.defs,
+                self.config,
+                self.turn,
+                buyer.id,
+                naval.route_cells(self.world, buyer.id, seller.id),
+            )
+        else:
+            p = self._sink_risk(buyer, seller, buyer.id if flag is None else flag)
         return freight if p <= 0 else round(freight / (1 - min(p, 0.95)))
+
+    def _warships(self) -> tuple[list[dict[str, Any]], dict[naval.Cell, dict[int, int]]]:
+        """この段の海の襲撃の後の、見張りの艦隊と封鎖（1 度だけ数える。SH-07）。"""
+        if self._sea is None:
+            self._sea = (
+                naval.hunters(self.world, self.defs, self.config),
+                naval.blockades(self.world, self.defs, self.config, self.turn),
+            )
+        return self._sea
+
+    def _sink_risk(self, buyer: IslandState, seller: IslandState, flag: int) -> float:
+        """flag の国の船が、seller から buyer への荷を運ぶ航海で沈む見込み（SH-07）。"""
+        watchers, groups = self._warships()
+        if not watchers and not groups:
+            return 0.0
+        key = (buyer.id, seller.id, flag)
+        if key not in self._sink_risks:
+            cells = naval.route_cells(self.world, buyer.id, seller.id)
+            self._sink_risks[key] = naval.risk(
+                self.world,
+                self.defs,
+                self.config,
+                self.turn,
+                buyer.id,
+                cells,
+                watchers,
+                groups,
+                flag,
+            )
+        return self._sink_risks[key]
+
+    def _exposed(self, carrier: IslandState, buyer: IslandState, seller: IslandState) -> bool:
+        """carrier の国の船が、seller から buyer への荷を運ぶ航路で沈められうるか（SH-07）。"""
+        watchers, groups = self._warships()
+        if not watchers and not groups:
+            return False
+        key = (buyer.id, seller.id, carrier.id)
+        if key not in self._exposures:
+            cells = naval.route_cells(self.world, buyer.id, seller.id)
+            self._exposures[key] = naval.exposed(
+                self.world, self.turn, buyer.id, carrier.id, cells, watchers, groups
+            )
+        return self._exposures[key]
 
     # --- 5. 圏の市場 ------------------------------------------------------------------------
 
@@ -2400,6 +2652,7 @@ class _Round:
                     0 if fixed else width,
                     lot=lots.shipment(self.config, self.defs.goods, good),  # MK-52・MK-53
                 )
+                waiting = self.waiting.get(key, 0)
                 price = bloc_price(
                     result,
                     buys,
@@ -2407,7 +2660,8 @@ class _Round:
                     reference,
                     fixed,
                     partial(blocs.home_average, self.world, bloc, good, bidders),
-                    no_seller_hold,
+                    # 1 口たまるのを待つ売り手がいれば、売り手のいる市場とみて値段を上げる（MK-53）
+                    no_seller_hold and not waiting,
                 )
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
@@ -2437,7 +2691,7 @@ class _Round:
                 self._keep_fills(bloc, good, placed, got)
                 self._record_bloc(bloc, good, price, result, volume)
                 unmet[key] = result.demand - volume
-                sellers[key] = len({id(a.facility) for a in asks})
+                sellers[key] = len({id(a.facility) for a in asks}) + waiting
         return unmet, sellers
 
     def _far_buyers(self) -> dict[int, list[int]]:
@@ -2553,7 +2807,7 @@ class _Round:
                 i, entity, currency = key
                 island = self.world.islands[i]
                 upto = sum(v for r, v in row.items() if r <= rank)
-                have = fxmoney.holding(island, entity, currency)
+                have = self._fx_left(island, entity, currency)
                 # 借りた分は持ち高に入っているので、前の段までに借りた分は引かない
                 need = max(0, upto - have)
                 if need <= 0:
@@ -2650,6 +2904,7 @@ class _Round:
         cut = to_basis(self.config.get("trade.trader_cut"))
         clearance = self.config.get("trade.clearance_turns")
         unit = unit_weight(self.defs, good)
+        lot = lots.parcel(self.config, self.defs.goods, good)
         buys: list[Order] = []
         sells: list[Order] = []
         bids: list[_Bid] = []
@@ -2682,10 +2937,20 @@ class _Round:
                     qty = min(stock.total(f.stock, good), self._port_room(island, good))
                     if unit > 0:
                         qty = min(qty, left * QUANTITY_SCALE // unit)
-                    qty, hit = self._under_export_cap(m, good, qty)
+                    # 1 口に満たない端は出さず、次のターンの荷に足す（MK-53）
+                    ready = qty
+                    qty, hit = self._under_export_cap(m, good, lots.floor(qty, lot))
+                    qty = lots.floor(qty, lot)
                     if hit:  # 輸出の上限（W-348）を使い切った
                         item["why"] = WHY_EXPORT_CAP
                     if qty <= 0:
+                        # 輸出を狙っていて、1 口たまるのを待っている（切なら端を売りに出す売り手）。
+                        # 輸出の上限（W-348）の残りが 1 口に足りない島の売り手は、待っても出せない
+                        aims = item["x"] or item.get(traders.PLAN_X)
+                        if 0 < ready < lot <= self.export_left.get((m, good), lot) and aims:
+                            key = (bloc["id"], good)
+                            self.waiting[key] = self.waiting.get(key, 0) + 1
+                            item["why"] = WHY_LOT
                         continue
                     limit = None
                     if traders.is_planned(island):
@@ -2768,6 +3033,7 @@ class _Round:
         unit = unit_weight(self.defs, good)
         if unit > 0:
             qty = min(qty, left * QUANTITY_SCALE // unit)
+        qty = lots.floor(qty, lots.parcel(self.config, self.defs.goods, good))  # MK-53
         if qty <= 0:
             return None
         price = blocs.fixed_price(bloc, good) or blocs.reference(
@@ -2805,6 +3071,8 @@ class _Round:
                     if item.get("dir") != traders.IMPORT or item.get("bm") is None:
                         continue
                     asked = traders.import_want(self.config, item, traders.is_planned(island))
+                    # 1 口に満たない端には、お金も扱える重さも配らない（MK-53。_import_order）
+                    asked = lots.floor(asked, lots.parcel(self.config, self.defs.goods, good))
                     if asked <= 0:
                         continue
                     quota = policy.quota(island, good)
@@ -2842,7 +3110,7 @@ class _Round:
                     reserve = self.reserve.get((i, entity), 0)
                     money = max(0, funds.available(island, Payer(entity)) - reserve)
                 else:
-                    money = fxmoney.holding(island, entity, currency)
+                    money = self._fx_left(island, entity, currency)
                 got = traders.share_by_rank(
                     [ask.flow for ask in rows],
                     [ask.qty - ask.flow for ask in rows],
@@ -3004,7 +3272,14 @@ class _Round:
         """輸入の買い注文（量は狙う量の残り、船、扱える重さ、持っている決済通貨、輸入の割り当ての
         残り self.quota_left で頭打ち。指値は _import_terms）。狙う量に届かなかったわけを
         item["why"] に書く（貿易の画面。届いたら消す）。商社が自分のお金か扱える重さで買えなかった
-        引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。"""
+        引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。
+
+        注文は圏の荷の 1 口（lots.parcel。MK-53）の倍にする。1 口を超えた端は、持つ量に足りない分
+        として次のターンの量（import_want）に出てくる。1 口に満たない小さな注文は、持つ量そのものが
+        1 口に届かず、待っても 1 口にならないことがあるので、traders.CARRY にためて次に足す。ためた
+        1 口は、荷を買えるまで残す（_settle_bloc が消す。売り手かお金が足りなかったターンに、初め
+        からため直さない）。"""
+        lot = lots.parcel(self.config, self.defs.goods, good)
         split = self.splits.get((island.id, f.id, good))
         if split is None:
             want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
@@ -3015,8 +3290,9 @@ class _Round:
             item.pop("why", None)
             item.pop(MARKET_WHY, None)
         fill = None  # 注文の出来（次のターンに圏へ分ける目安。FX-108）
-        if self.second:
-            fill = traders.Fill(want, min(want, flow), room=want)
+        whole = lots.floor(want, lot)
+        if self.second and (whole > 0 or want <= 0):
+            fill = traders.Fill(whole, min(whole, flow), room=whole)
             self.fills.setdefault((island.id, f.id, good), {})[bloc["id"]] = fill
         terms, why = self._import_terms(island, good, bloc)
         if terms is None:
@@ -3029,6 +3305,15 @@ class _Round:
         limit = terms.limit
         if want <= 0:
             return None
+        if whole <= 0:  # 1 口たまるまで待つ
+            item["why"] = WHY_LOT
+            item[traders.CARRY] = want
+            self._keep_try(item, split, want)
+            return None
+        carried = item.pop(traders.CARRY, 0)
+        if carried and want - carried < lot:  # ためて 1 口になった注文
+            item[traders.CARRY] = lot
+        want = whole
         flow = min(want, flow)  # 1 ターンに流れる分
         quota = self.quota_left.get((island.id, good))
         want, why, cut_capacity = self._import_room(
@@ -3052,7 +3337,7 @@ class _Round:
                 reserve = self.reserve.get((island.id, entity), 0)
                 money_left[key] = max(0, funds.available(island, Payer(entity)) - reserve)
             else:
-                money_left[key] = fxmoney.holding(island, entity, currency)
+                money_left[key] = self._fx_left(island, entity, currency)
         ahead = self._fx_ahead(key, good)
         money = max(0, money_left[key] - ahead)
         if island.id == currency:  # 運賃と使用料も同じお金から払う
@@ -3071,7 +3356,8 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
-        self._keep_try(item, split, max(0, want))
+        want = lots.floor(max(0, want), lot)
+        self._keep_try(item, split, want)  # 1 口に届かなければ、出せなかったのと同じ（0）
         if want <= 0:
             return None
         money_left[key] -= money_of(limit, want)
@@ -3162,7 +3448,8 @@ class _Round:
         guarded = self.config.get("planning.export.reserve_rank")
         # 設備の資材（木材など）は使える
         if rank >= guarded and not export_plan.essential(island, good):
-            reserve = export_plan.reserve_of(island, self.config, key[1], key[2], self.turn)
+            aside = self.held_fx.get((key[0], key[2]), 0)  # 契約の荷に取り分けた分（SH-04）
+            reserve = export_plan.reserve_of(island, self.config, key[1], key[2], self.turn, aside)
             ahead = max(ahead, reserve)
         # 優先する輸入のために借りた外貨（FX-86）は、それより下の段の財に使わない。債務の支払い
         # （案 2）を入れたときは、このターンに借りた商社と、支払いで燃料と主食の分だけ残した商社は、
@@ -3215,7 +3502,7 @@ class _Round:
             if key[0] == currency:
                 have = funds.available(island, Payer(key[1]))
             else:
-                have = fxmoney.holding(island, key[1], currency)
+                have = self._fx_left(island, key[1], currency)
             money_left[key] = min(money_left[key], have)
 
     def _keep_fills(
@@ -3255,6 +3542,10 @@ class _Round:
                 bloc[name][good] = value
             else:
                 bloc[name].pop(good, None)
+        if waiting := self.waiting.get((bloc["id"], good)):
+            bloc.setdefault(blocs.WAITING, {})[good] = waiting
+        elif blocs.WAITING in bloc:
+            bloc[blocs.WAITING].pop(good, None)
 
     def _settle_bloc(
         self,
@@ -3310,7 +3601,7 @@ class _Round:
             if payer is not None:
                 have = funds.available(buyer, payer)
             else:
-                have = fxmoney.holding(buyer, bid.entity, currency)
+                have = self._fx_left(buyer, bid.entity, currency)
             need = sum(
                 self._settle_cost(buyer, seller, good, q, carrier, price, currency, payer)
                 for carrier, q in parts
@@ -3392,6 +3683,7 @@ class _Round:
             item["held"][0] += moved
             item["held"][1] += cost
             item["transit"] += moved
+            item.pop(traders.CARRY, None)  # ためた 1 口（MK-53）を買えた
             traders.add_volume(bf, weight(self.defs, good, moved))
             traders.spent_abroad(bf, currency, amount)
             self.islands[buyer.id].imports += cost
@@ -3635,18 +3927,14 @@ class _Round:
             good
             for b in mine
             if len(b["members"]) >= 2
-            for good, q in b.get("supply", {}).items()
-            if q > 0 and not (skip_shut and traders.shut_out(seen[str(b["id"])], good))
+            for good in blocs.on_sale(b)
+            if not (skip_shut and traders.shut_out(seen[str(b["id"])], good))
         }
         out: dict[str, dict[str, Any]] = {}
         for b in blocs.blocs(self.world):
             if island.id in b["members"] or not b["members"]:
                 continue
-            goods = {
-                g
-                for g, q in b.get("supply", {}).items()
-                if q > 0 and g not in home and b["prices"].get(g)
-            }
+            goods = {g for g in blocs.on_sale(b) if g not in home and b["prices"].get(g)}
             if not goods:
                 continue
             view = self._view(b, island.id, here)
@@ -3815,8 +4103,9 @@ def contract_view(c: dict[str, Any], island_id: int, turn: int) -> dict[str, Any
         "short": c["short"],
         "short_why": c.get("short_why") if c["short"] > 0 else None,  # 直近の不足のわけ
         "delivery": contracts.delivery_of(c),
-        # 外貨が足りずに届かなかったターンに、買う国がその通貨をどこからいくら用意できたか
-        "fx": None if selling else c.get("fx"),
+        # 外貨が足りずに届かなかったターンに、払う国がその通貨をどこからいくら用意できたか（払う国に
+        # だけ見せる。買い手か、売り手が運ぶ契約の運賃を払えなかった売り手。SH-02）
+        "fx": c.get("fx") if island_id == (c.get("short_by") or c["buyer"]) else None,
     }
     if c.get("tender") is not None:
         view["tender"] = c["tender"]
@@ -3917,6 +4206,8 @@ def check_contract(island: IslandState, payload: dict[str, Any], defs: Defs) -> 
         raise OrderFailed("reason_invalid_payload")
     if delivery is not None and payload.get("side") == "sell":
         raise OrderFailed("reason_contract_delivery")
+    if payload.get("carriage") not in (None, *contracts.CARRIAGES):
+        raise OrderFailed("reason_invalid_payload")
 
 
 def check_contract_ref(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
@@ -3952,6 +4243,8 @@ def check_contract_change(island: IslandState, payload: dict[str, Any], defs: De
             raise OrderFailed("reason_invalid_payload")
     elif payload.get("turns") is not None and payload["turns"] <= 0:
         raise OrderFailed("reason_invalid_payload")
+    if payload.get("carriage") not in (None, *contracts.CARRIAGES):
+        raise OrderFailed("reason_invalid_payload")
 
 
 def check_contract_change_ref(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
@@ -3978,6 +4271,14 @@ def check_aid(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
         raise OrderFailed("reason_invalid_payload")
 
 
+def check_carriage(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """売り手が運ぶ契約と入札（SH-02）は、trade.contract_carriage が入の世界だけ。"""
+    if payload.get("carriage") == contracts.BY_SELLER and not ships.contract_carriage_on(config):
+        raise OrderFailed("reason_carriage_off")
+
+
 def _forward(kind: str):
     def execute(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
         request(island, kind, dict(payload))
@@ -4000,15 +4301,23 @@ ORDERS = {
     "set_contract_delivery": check_contract_delivery,
     "propose_contract_change": check_contract_change,
     "accept_contract_change": check_contract_change_ref,
+    REFUSE_CHANGE: check_contract_change_ref,
     "send_aid": check_aid,
     **tender_stage.ORDERS,
 }
+
+
+# 船を手配する側（carriage）を選べる命令
+CARRIAGE_ORDERS = ("propose_contract", "propose_contract_change", "open_tender")
 
 
 def register(registry: Registry) -> None:
     registry.add_stage(Trade())
     registry.add_stage(TradeCheck())
     for kind, checker in ORDERS.items():
-        registry.add_order(OrderHandler(kind, execute=_forward(kind), check=checker))
+        settings = check_carriage if kind in CARRIAGE_ORDERS else None
+        registry.add_order(
+            OrderHandler(kind, execute=_forward(kind), check=checker, check_settings=settings)
+        )
     for kind, (execute, checker) in policy.ORDERS.items():
         registry.add_order(OrderHandler(kind, execute=execute, check=checker))

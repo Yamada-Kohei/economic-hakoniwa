@@ -61,8 +61,8 @@ def base(game):
 def _setup(game, base):
     """島1に民営の造船所を足し、海運業に船が足りない記録（1.5 隻分）とお金を持たせる。
 
-    船の値段は、造船所の造る費用までは上げておく（上げ止め FX-110 の島では、造船所は造る費用より
-    安い注文を受けず、注文の値段が島の値段と違う額になる）。"""
+    船の値段は、造船所の見積もり（造る費用に 1 割を足した額。FX-117）までは上げておく（上げ止めの島
+    （FX-110）では、造船所は見積もりより安い注文を受けず、注文の値段が島の値段と違う額になる）。"""
     world = copy.deepcopy(base)
     island = world.islands[1]
     config = game.config
@@ -89,8 +89,9 @@ def _setup(game, base):
     f.economy[orders.SHORT_LOAD] = [config.get("trade.ship_capacity") * 1500] * turns
     f.stock.pop(config.get("trade.ship_good"), None)
     good = config.get("trade.ship_good")
-    cost = orders._cost(island, game.defs, config, yard, world.turn + 1)
-    price = island.economy.prices[good] = max(island.economy.prices[good], cost)
+    _, quotes = orders.takers(island, game.defs, config, world.turn + 1)
+    quote = quotes.get(yard.id, 0)
+    price = island.economy.prices[good] = max(island.economy.prices[good], quote)
     ledger.pay(
         island, ledger.GOV, facility_entity(f.id), money_of(price, 3 * MILLI), "capital_injection"
     )

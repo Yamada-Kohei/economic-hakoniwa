@@ -204,7 +204,7 @@ def _pending(island: m.Island) -> dict[str, set]:
             out["treaty"].add(payload.get("treaty"))
         elif kind == "resolve_bank":
             out["bank"].add((payload.get("x"), payload.get("y")))
-        elif kind == "accept_contract_change":
+        elif kind in ("accept_contract_change", "refuse_contract_change"):
             out["change"].add(payload.get("change"))
         elif kind == "bid_tender" and payload.get("price") is not None:
             out["bid"].add(payload.get("tender"))  # 値段のない札は取り下げ
@@ -444,8 +444,11 @@ def _contracts(
                 good=c["good_name"],
                 quantity=display.exact_number_text(c["quantity"]),
                 unit=c["unit"],
-                price=display.currency_prefix(c["currency_symbol"])
-                + display.exact_number_text(c["price"]),
+                price=display.with_carriage(
+                    display.currency_prefix(c["currency_symbol"])
+                    + display.exact_number_text(c["price"]),
+                    c,
+                ),
                 period=_period(c),
             ),
             url,
@@ -471,6 +474,8 @@ def _change_terms(c: dict[str, Any], ch: dict[str, Any]) -> str:
         parts.append(gettext("1単位 {price}").format(price=price))
     if ch["indefinite"] or ch["turns"] is not None:
         parts.append(_period(ch))
+    if ch.get("carriage_name"):
+        parts.append(ch["carriage_name"])
     return gettext("・").join(parts)
 
 
@@ -484,10 +489,10 @@ def _period(row: dict[str, Any]) -> str:
 def _contract_changes(
     island: m.Island, contracts: list[dict[str, Any]], pending: set, answered: set
 ) -> list[dict[str, Any]]:
-    """相手から届いた、二国間契約の条件の変更の申し込み（FX-70）。受ける命令を列に入れた物と、契約を
-    やめる命令を列に入れた契約の物（やめると変更の申し込みも消える。answered は契約の返事とやめる
-    命令の契約の番号。ネオンの見直し #9502）は出さない。受けなければ申し込みから KEEP_ENDED ターンで
-    消える（契約のタブで受ける。掲示板 t/25 #133）。"""
+    """相手から届いた、二国間契約の条件の変更の申し込み（FX-70）。受けるか断る命令を列に入れた物と、
+    契約をやめる命令を列に入れた契約の物（やめると変更の申し込みも消える。answered は契約の返事と
+    やめる命令の契約の番号。ネオンの見直し #9502）は出さない。返事をしなければ申し込みから
+    KEEP_ENDED ターンで消える（契約のタブで受けるか断る。FX-119。掲示板 t/25 #133・#200）。"""
     url = reverse("trade_contracts", args=[island.id]) + "#contracts"
     link = gettext("契約のタブへ")
     rows = [
@@ -495,7 +500,8 @@ def _contract_changes(
             "contract_change",
             gettext(
                 "{partner}から契約 {contract}番（こちらが{side}: {good}）の条件の変更の申し込みが"
-                "来ています（変えた後: {terms}）。受けなければ申し込みから {turns} ターンで消えます"
+                "来ています（変えた後: {terms}）。受けるか断るかを選べます。返事をしなければ、"
+                "申し込みから {turns} ターンで消えます"
             ).format(
                 partner=ch["proposer_name"],
                 contract=c["id"],

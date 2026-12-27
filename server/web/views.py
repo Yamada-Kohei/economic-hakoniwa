@@ -17,6 +17,7 @@ from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import producer_services, receivership
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from hakoniwa_core.units import from_milli
 from server.accounts import keys
@@ -28,6 +29,7 @@ from server.letters.services import own_island
 from server.turns.models import TurnLog
 from server.web import (
     awards,
+    carriage,
     chain,
     chain_map,
     counter,
@@ -395,6 +397,11 @@ def _trade(request, island_id: int, page: str, title: str, template: str, **pick
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
+    if context["mine"] and "contract_carriage" in data:
+        if page == "trade":
+            context["contract_freight"] = carriage.form_data(data, context["currency"])
+        elif page == "trade_contracts":  # 荷を運ぶ船の表に出す契約（終わった契約は出さない）
+            context["ship_contracts"] = [c for c in data["contracts"] if c["state"] != "ended"]
     # 選んだ貿易圏や財が見つからなければ（なくなった圏の古いリンクなど）、その欄にそう書く
     picked = {"bloc": "other_bloc", "good": "compare"}
     context["missing"] = [k for k, v in pick.items() if v and data.get(picked[k], 0) is None]
@@ -1441,6 +1448,7 @@ def _trade_help(game) -> dict:
     """手引きの「貿易と為替」に出す数（game.yaml の trade・fx・foreign_merchant と定義データ）。"""
     config, defs = game.config, game.defs
     settings = config.get("foreign_merchant")
+    least = float(config.get("trade").get("min_shipment", 0) or 0)
     return {
         "ship_speed": config.get("trade.ship_speed"),
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
@@ -1453,6 +1461,7 @@ def _trade_help(game) -> dict:
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
+        "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
         "cancel_turns": config.get("trade.contract_cancel_turns"),
         "proposal_turns": contracts.KEEP_ENDED,
@@ -1476,12 +1485,17 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        # 造船所が頼まれた値段で採算を見るか（FX-117）と、見積もりに足すもうけの割合（%）
+        "order_price": ship_orders.priced(config),
+        "order_markup": f"{config.get('trade.order_price.markup') * 100:g}",
         "contract_bloc_currency": config.get("trade.contract_bloc_currency"),  # FX-112
         "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 契約の荷の船を手配する側を選べ、ほかの国の空いた船にも載せるか（SH-01・SH-02）
+        "contract_carriage": carriage.on(),
         # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
         "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）
