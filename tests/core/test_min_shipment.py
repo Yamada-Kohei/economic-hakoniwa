@@ -120,6 +120,7 @@ def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  
         found[GOOD].export_limit = 1  # 輸出は引き合わなくなり、輸入が引き合う
         found[GOOD].import_bloc, found[GOOD].import_currency = 1, island.id
         found[GOOD].import_price, found[GOOD].import_limit = 10, HOME
+        found[GOOD].import_start = HOME  # 仕入れを始める値（FX-111）でも引き合う
         island.markets[-1] = MarketRecord(GOOD, HOME, 0, 5_000, 0, PRICE_QUOTE)
         _update(game, world, island)
         assert item["dir"] == turned
