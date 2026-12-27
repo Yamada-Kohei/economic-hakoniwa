@@ -78,14 +78,17 @@ def test_goods_still_traded_are_not_discounted(game, base):
     assert all(not clearance for _, clearance in sells(island, game, world.turn))
 
 
-def test_fresh_leftovers_are_offered_as_before(game, base):
-    world = copy.deepcopy(base)
-    island = leftover(world, game, traders.EXPORT, 8)
-    assert sells(island, game, world.turn) == [(None, False)]
-
-
 def _switch(game, monkeypatch, on=True):
     monkeypatch.setitem(game.config.raw["trade"], "returned_cargo_keeps", on)
+
+
+def test_fresh_leftovers_ask_a_price_by_default(game, base, monkeypatch):
+    """島に戻した輸出の荷は、既定で指値つき（台帳 W-381）。切なら前のまま指値なし。"""
+    island = leftover(copy.deepcopy(base), game, traders.EXPORT, 8)
+    [(price, clearance)] = sells(island, game, TURN)
+    assert price is not None and not clearance
+    _switch(game, monkeypatch, on=False)
+    assert sells(island, game, TURN) == [(None, False)]
 
 
 @pytest.mark.parametrize(("book", "limit"), [(12000, 10000), (9500, 9500), (4000, 9000)])
@@ -95,6 +98,7 @@ def test_returned_cargo_asks_its_cost_or_the_island_price(game, base, monkeypatc
     island = leftover(copy.deepcopy(base), game, traders.EXPORT, 8)
     f = traders.traders_of(island, game.config)[0]
     traders.entry(f, GOOD)["held"] = [1000, book]
+    _switch(game, monkeypatch, on=False)
     assert sells(island, game, TURN) == [(None, False)]
     _switch(game, monkeypatch)
     assert sells(island, game, TURN) == [(limit, False)]

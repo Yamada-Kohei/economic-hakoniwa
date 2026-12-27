@@ -39,12 +39,13 @@ def _hidden(island, good, demand, missing):
     return record
 
 
-def test_off_by_default_and_old_records_are_subtracted(game, warmed, monkeypatch):  # noqa: F811
-    """既定は切で、今までの引き算のまま。入でも、量を残していない記録は引き算。商社自身の輸出の買いの
+def test_on_by_default_and_old_records_are_subtracted(game, warmed, monkeypatch):  # noqa: F811
+    """既定は入。切なら前のままの引き算。入でも、量を残していない記録は引き算。商社自身の輸出の買いの
     残りは、どちらでも除く（PL-62）。"""
-    assert game.config.get("trade.unmet_without_stockpile") is False
+    assert game.config.get("trade.unmet_without_stockpile") is True
     island = _fresh(warmed).islands[NPC]
     record = _hidden(island, "coal", 10_000, 4_000)
+    monkeypatch.setitem(game.config.raw["trade"], "unmet_without_stockpile", False)
     assert traders.home_unmet(island, game.config, record) == 0
     monkeypatch.setitem(game.config.raw["trade"], "unmet_without_stockpile", True)
     assert traders.home_unmet(island, game.config, record) == 4_000
@@ -77,6 +78,7 @@ def test_npc_user_buys_what_reserves_hid(game, warmed, monkeypatch):  # noqa: F8
     island = world.islands[NPC]
     _hidden(island, "wood", 10_000, 6_000)
     terms = _terms(world, "buy", "wood", 5_000)
+    monkeypatch.setitem(game.config.raw["trade"], "unmet_without_stockpile", False)
     before = replies.judge(_ctx(game, world), island, terms, _memory())
     assert before.answer == replies.DECLINE and "足りている" in before.reason
     monkeypatch.setitem(game.config.raw["trade"], "unmet_without_stockpile", True)
