@@ -167,10 +167,11 @@ def _why_text(item: dict[str, Any], planned: bool = False) -> str:
     return gettext(before or after) if (before or after) else ""
 
 
-# 外貨の持ち高と非居住者の預金の持ち手（施設はまとめて「商社など」）
+# 外貨の持ち高と非居住者の預金の持ち手（施設はまとめて「商社など」。画面に出す順）
 FACILITIES = "facilities"
 HOLDER_NAMES = {
     ledger.GOV: gettext_lazy("政府"),
+    fxmoney.GOV_POCKET: gettext_lazy("政府（国庫直轄の商社の分）"),  # FX-115
     ledger.CB: gettext_lazy("中央銀行（外貨準備）"),
     FACILITIES: gettext_lazy("商社など（合計）"),
 }
@@ -1845,18 +1846,19 @@ def swap_view(
 def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
     """外貨の持ち高を、政府・中央銀行・商社など（施設の合計）に分けて通貨ごとに。量は外貨の額、
     帳簿の値打ち（手に入れたときの自国通貨）と今の値打ち（今のレートで自国通貨に直した額）。
+    政府の外貨を国庫直轄の商社の分と分けて持つ島（FX-115）は、その分も別の行にする。
     中央銀行の行には、計画経済の国営の商社の預かり（FX-83。中央銀行は使わない）があれば
     deposits。"""
     rates = fxrates.rates(here)
     groups: dict[str, dict[str, list[int]]] = {}
     for entity, currencies in sorted(fxmoney.holdings(here).items()):
-        holder = entity if entity in (ledger.GOV, ledger.CB) else FACILITIES
+        holder = entity if entity in HOLDER_NAMES else FACILITIES
         for key, (amount, book) in currencies.items():
             slot = groups.setdefault(holder, {}).setdefault(key, [0, 0])
             slot[0] += amount
             slot[1] += book
     out = []
-    for holder in (ledger.GOV, ledger.CB, FACILITIES):
+    for holder in HOLDER_NAMES:
         if holder not in groups:
             continue
         rows = []
@@ -1889,7 +1891,8 @@ def holding_rows(here: IslandState, islands: dict[int, dict[str, Any]]) -> list[
 def nonresident_rows(
     island: m.Island, here: IslandState, islands: dict[int, dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """自国通貨を持つ外国の主体（中央銀行に置いた非居住者の預金）を、持ち主の島ごとに。"""
+    """自国通貨を持つ外国の主体（中央銀行に置いた非居住者の預金）を、持ち主の島ごとに。国庫直轄の
+    商社の貿易の分（FX-115）は、商社などに数える。"""
     load_money(
         {island.id: here},
         Account.objects.filter(island=island, name__startswith="nr:"),

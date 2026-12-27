@@ -1525,9 +1525,11 @@ def trade_note(good: str, grain: str, buyer: str, seller: str) -> str:
 # 約定の記録の主体の名前（施設・家計・銀行のほか）
 ENTITY_NAMES = {
     "gov": gettext_lazy("政府"),
+    "gov:trade": gettext_lazy("政府（国庫直轄の商社の分）"),  # 外貨だけ（FX-115）
     "works": gettext_lazy("公共事業"),
     "warehouse": gettext_lazy("国の倉庫"),
     "cb": gettext_lazy("中央銀行"),
+    "merchant": gettext_lazy("海外の商人"),
 }
 
 

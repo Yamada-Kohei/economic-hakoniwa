@@ -2,6 +2,7 @@
 // 破棄）。画面の入力欄（form[data-order]）から、命令の列（右の欄。島の画面と同じ列）の
 // 後ろに足す。
 
+import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
 import { mountOrders } from "./orders.js";
 
 // 入力の初期化と submit の登録を先に済ませ、読み込み中にも通常のフォーム送信をさせない。
@@ -153,9 +154,35 @@ export function syncProposal(form) {
   clauses[0]?.setCustomValidity(error);
 }
 
+/**
+ * 条約の額の欄（賠償・契約の値段・固定相場のレート・援助）を見張る（UI-131）。通貨を選ばなければ、賠償と援助は
+ * 払う国、契約は売る国の通貨。固定相場のレートは、固定する国と条約の相手の、通貨の組で決まる。
+ */
+export function watchAmounts(form) {
+  const currencyOf = currencies();
+  const own = form.dataset.island;
+  const value = (name) => form.elements[name].value;
+  const chosen = (currency, country) => () => {
+    const id = value(currency) || value(country);
+    return id ? currencyOf(id) : null;
+  };
+  const pair = () => {
+    const pegger = value("peg_pegger");
+    const other = pegger === own ? value("partner") : own;
+    if (!pegger || !other) return null;
+    const names = { pegger: currencyOf(pegger)[1], other: currencyOf(other)[1] };
+    return [`${pegger}/${other}`, interpolate(gettext("%(other)s 1 あたりの%(pegger)s"), names, true)];
+  };
+  new AmountNote(form, "amount", chosen("currency", "payer"));
+  new AmountNote(form, "contract_price", chosen("contract_currency", "contract_seller"));
+  new AmountNote(form, "peg_rate", pair);
+  new AmountNote(form, "aid_amount", chosen("aid_currency", "aid_payer"));
+}
+
 for (const form of document.querySelectorAll('form[data-order="propose_treaty"]')) {
   syncProposal(form);
   form.addEventListener("change", () => syncProposal(form));
+  watchAmounts(form); // 相手の国の選びの値を入れ替えた後に見る
 }
 
 document.addEventListener("submit", async (e) => {
@@ -165,6 +192,10 @@ document.addEventListener("submit", async (e) => {
   if (form.dataset.order === "propose_treaty") syncProposal(form);
   if (!form.reportValidity()) return;
   const notice = form.closest(".diplomacy-card, details, section")?.querySelector(".order-notice");
+  if (!confirmAmounts(form)) {
+    if (notice) notice.textContent = gettext("命令を追加しませんでした。");
+    return;
+  }
   const button = e.submitter;
   if (button) button.disabled = true;
   try {

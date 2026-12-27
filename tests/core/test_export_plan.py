@@ -164,7 +164,7 @@ def test_plan_and_unsold_exports_are_separate_orders_and_first_imports_keep_weig
         fxmoney.holdings(island).get(entity_of(game.config, f), {}).pop(
             str(view[1]["currency"]), None
         )
-        assert trade_traders.first_import_weight(island, game.defs, f) == 0
+        assert trade_traders.first_import_weight(island, game.defs, game.config, f) == 0
         orders = [
             o
             for o in trade_traders.home_orders(island, game.defs, game.config, world.turn)

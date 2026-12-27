@@ -41,6 +41,8 @@ from hakoniwa_core.units import (
 Prices = Mapping[str, int]
 # market の切り替え: 燃料と肥料に払える値段を、燃料と肥料が足りているとみた作り方で見る（FM-82）
 SUPPLIED_LIMIT = "supplied_input_limit"
+# market の切り替え: 畑の肥料に払える値段を、肥料なしで作るより得になる値段までにする（MK-62）
+GAIN_LIMIT = "fertilizer_gain_limit"
 
 
 def construction_cost(defs: Defs, kind: str, prices: Prices, wage: float) -> float:
@@ -285,6 +287,11 @@ def input_limit(
     物差し。切なら今の作り方で見るので、燃料を切らして手作業に戻った畑には燃料が要らず、払える値段が
     0 になる。独立採算の農場は燃料の値段が下がっても買い直さず、手作業のままだった（公開世界の掲示板
     t/25 #133。肥料を切らした畑の肥料も同じ）。
+
+    肥料ありの畑の肥料は、market.fertilizer_gain_limit が入なら、肥料なしで作っても出る利益を引いて
+    見る（MK-62。肥料ありでもなしでも利益が同じになる値段。鉄くず charge_limit と同じ形）。肥料が
+    切れても肥料なしの収量になるだけ（FM-53）なので、農場全体の利益をつぎ込む値段までは払わない。
+    肥料なしで作ると損なら、肥料ありの利益が 0 になる値段のまま。
     """
     full = good in (fac.FUEL, fac.FERTILIZER) and config.get("market").get(SUPPLIED_LIMIT, False)
 
@@ -324,6 +331,13 @@ def input_limit(
     room = (
         variable_profit(defs, config, steady, seen, wage, freight, subsidy, fuel_prices={}) + amount
     )
+    if good == fac.FERTILIZER and config.get("market").get(GAIN_LIMIT, False):
+        plain = fac.unfertilized(steady)
+        if fac.recipe_of(defs, plain)["inputs"].get(good, 0) < qty:  # 肥料なしでも作れる畑
+            profit = variable_profit(
+                defs, config, plain, seen, wage, freight, subsidy, fuel_prices={}
+            )
+            room -= max(0, profit)
     return max(0, room * QUANTITY_SCALE // qty)
 
 

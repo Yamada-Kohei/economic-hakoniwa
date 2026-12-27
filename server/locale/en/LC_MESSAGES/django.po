@@ -2882,9 +2882,13 @@ msgstr "This nation currently uses no other currencies (settlement currencies of
 msgid "この国が直接は売り買いしない通貨を、両方の国が使っている通貨のレートを通して計算した目安です。"
 msgstr "A guideline calculated for currencies this country does not trade directly, through the rates of a currency both countries use."
 
-#: server/templates/web/trade_propose_form.html:13
-msgid "この国との契約では前の決済通貨を選べないので、自国の通貨に戻しました。値段を見直してください。"
-msgstr "The settlement currency you had chosen can't be used in a contract with this country, so the contract currency is back to your own. Please check the price again."
+#: server/templates/web/trade_propose_form.html:15
+msgid "この国との契約では「{was}」を選べないので、契約の通貨を「{now}」に戻しました。"
+msgstr "{was} can't be used in a contract with this country, so the contract currency is back to {now}."
+
+#: server/templates/web/trade_propose_form.html:15
+msgid "この国との契約では「{was}」を選べないので、契約の通貨を「{now}」に戻しました。値段を見直してください。"
+msgstr "{was} can't be used in a contract with this country, so the contract currency is back to {now}. Please check the price again."
 
 #: server/templates/letters/letter.html:20
 msgid "この国にもう1通送る"
@@ -4521,6 +4525,14 @@ msgstr "The rate is \"how much 1 unit of the other country's currency is worth i
 #: server/templates/web/help.html:2241
 msgid "レートは「相手の通貨1単位が自国通貨でいくらか」で、初めは両国の平均賃金の比です。"
 msgstr "The rate is \"how much 1 unit of the other country's currency is worth in your currency\", and at first it is the ratio of the two countries' average wages."
+
+#: server/templates/web/fx.html:119
+msgid "レートを入れた後に、固定相場の通貨が「{was}」から「{now}」に替わりました。レートを見直してください。"
+msgstr "The pegged currency changed from {was} to {now} after you entered the rate. Please check the rate again."
+
+#: server/templates/web/treaty_propose_form.html:56
+msgid "レートを入れた後に、通貨の組が「{was}」から「{now}」に替わりました。レートを見直してください。"
+msgstr "The currency pair changed from {was} to {now} after you entered the rate. Please check the rate again."
 
 #: server/templates/web/help_fx.html:15
 #: server/templates/web/help_fx.html:49
@@ -6677,6 +6689,10 @@ msgstr "Setting the price to 0 removes the cap."
 #: server/templates/web/help.html:3364
 msgid "値段を0にすると、下限をなくせます。"
 msgstr "Setting the price to 0 removes the floor."
+
+#: server/templates/web/trade_propose_form.html:15
+msgid "値段を入れた後に、契約の通貨が「{was}」から「{now}」に替わりました。値段を見直してください。"
+msgstr "The contract currency changed from {was} to {now} after you entered the price. Please check the price again."
 
 #: server/templates/web/help.html:2106
 msgid "値段を手紙で相談しなくても契約が決まるように、役所の一般競争入札の形で契約を結べます。買う国の政府が、財・毎月の量・期間・上限の単価・締め切り（%(turns)s ターン後まで）・届いた物の行き先を示して入札を出すと、すべての国に見えます。払うのは出した国の通貨です。ほかの国の政府は伏せた単価で札を入れ、締め切りまで出し直したり取り下げたりできます。上限の %(floor)s%% より安い札は入れられません（最低制限価格）。重さのある財は、出す国にも札を入れる国にも動いている港が要ります。"
@@ -9267,8 +9283,8 @@ msgid "固定価格の資源"
 msgstr "Fixed-Price Resources"
 
 #: server/templates/web/trade_blocs.html:74
-msgid "固定価格（決済通貨。0 でやめる）"
-msgstr "Fixed Price (settlement currency; 0 to stop)"
+msgid "固定価格（今の決済通貨で。0 でやめる）"
+msgstr "Fixed Price (in the current settlement currency; 0 to stop)"
 
 #: server/templates/web/fx.html:86
 #: server/templates/web/fx.html:115
@@ -11255,6 +11271,10 @@ msgstr "To the contract list"
 #: server/templates/web/help.html:2518
 msgid "契約の代金は約束した通貨で支払います。買う国が決済時にその通貨を用意できなければ、不足する分は支払えません。外貨は中央銀行の手持ちや為替の市場から用意されますが、足りるか確認してください。条約の提案フォームで結ぶ契約の品物は、買う国の市場で売りに出されます。援助の条項はお金の約束で、送る国が約束の通貨を持ち、送金を命令する必要があります。別の命令で送る品物の援助も、受け取る国の市場に出ます。"
 msgstr "Contract payments are paid in the promised currency. If the buying country cannot prepare that currency at settlement, the shortfall cannot be paid. Foreign currency is prepared from central bank holdings or the foreign exchange market; check that it is enough. Cargo under a contract concluded with the treaty proposal form is put up for sale on the buying country's market. Aid clauses are promises of money, and the sending country must hold the promised currency and order the remittance. Aid in goods sent by a separate order also goes to the receiving country's market."
+
+#: server/templates/web/treaty_propose_form.html:47
+msgid "契約の値段を入れた後に、契約の通貨が「{was}」から「{now}」に替わりました。契約の値段を見直してください。"
+msgstr "The contract currency changed from {was} to {now} after you entered the contract price. Please check the contract price again."
 
 #: server/templates/web/help.html:2618
 msgid "契約の期間が終わっていない条約と、援助の回数が残っている条約も、それらが済むまでは破棄の予告を出せません。"
@@ -14086,6 +14106,11 @@ msgstr "Aid Promise"
 msgid "援助の間隔は最大で %(period)s ターン、回数は最大で %(count)s 回までです。"
 msgstr "Aid intervals are at most %(period)s turns, and the count is at most %(count)s times."
 
+#: server/templates/web/trade_contracts.html:217
+#: server/templates/web/treaty_propose_form.html:64
+msgid "援助の額を入れた後に、援助の通貨が「{was}」から「{now}」に替わりました。援助の額を見直してください。"
+msgstr "The aid currency changed from {was} to {now} after you entered the aid amount. Please check the aid amount again."
+
 #: hakoniwa_core/npc/replies.py:506
 msgid "援助を約束する余裕がありません"
 msgstr "We cannot afford to promise aid"
@@ -14329,6 +14354,11 @@ msgstr "Wages the government or a facility could not pay remain in liabilities a
 #: server/templates/web/help.html:1309
 msgid "政府預金"
 msgstr "Government Deposits"
+
+#: server/web/reports.py:1528
+#: server/web/trade.py:174
+msgid "政府（国庫直轄の商社の分）"
+msgstr "Government (Trading Companies Directly under the Treasury)"
 
 #: server/templates/web/politics.html:15
 #: server/templates/web/politics.html:22
@@ -22190,6 +22220,10 @@ msgstr "Reparations Terms"
 msgid "賠償の約束"
 msgstr "Reparations Promise"
 
+#: server/templates/web/treaty_propose_form.html:28
+msgid "賠償の額を入れた後に、賠償の通貨が「{was}」から「{now}」に替わりました。賠償の額を見直してください。"
+msgstr "The reparations currency changed from {was} to {now} after you entered the reparations amount. Please check the reparations amount again."
+
 #: server/templates/web/treaty_propose_form.html:26
 msgid "賠償の額（選んだ通貨の最小単位）"
 msgstr "Reparations Amount (Smallest Unit of Chosen Currency)"
@@ -24632,6 +24666,10 @@ msgstr "Title up to 100 characters, body up to 2000 characters."
 msgid "額"
 msgstr "Amount"
 
+#: server/templates/web/fx.html:112
+msgid "額を入れた後に、介入の通貨が「{was}」から「{now}」に替わりました。額を見直してください。"
+msgstr "The intervention currency changed from {was} to {now} after you entered the amount. Please check the amount again."
+
 #: server/templates/hall/treaty_clauses.html:26
 msgid "額・通貨"
 msgstr "Amount / Currency"
@@ -24639,6 +24677,10 @@ msgstr "Amount / Currency"
 #: server/templates/web/fx.html:139
 msgid "額面"
 msgstr "Face value"
+
+#: server/templates/web/fx.html:170
+msgid "額面を入れた後に、国債の通貨が「{was}」から「{now}」に替わりました。額面を見直してください。"
+msgstr "The currency of the bonds changed from {was} to {now} after you entered the face value. Please check the face value again."
 
 #: server/templates/web/fx.html:167
 msgid "額面（その国の通貨。0 でやめる）"

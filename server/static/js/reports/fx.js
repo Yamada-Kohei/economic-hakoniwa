@@ -2,6 +2,7 @@
 // 為替と資本取引の命令（介入・固定相場・資本取引の制限・外国の国債の売り買い。フェーズ3-3）。表の下の
 // 小さな入力欄（form[data-order]）から、命令の列（右の欄。島の画面と同じ列）の後ろに足す。
 
+import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
 import { mountCurrencyCharts } from "./currency-charts.js";
 import { mountOrders } from "./orders.js";
 import { marketWarning } from "./fx-check.js";
@@ -11,6 +12,15 @@ const INT_FIELDS = new Set(["currency", "issuer", "amount"]);
 const NUMBER_FIELDS = new Set(["rate"]);
 
 mountCurrencyCharts();
+
+// 介入の額と固定相場のレートは選んだ通貨での、外国の国債の額面は出した国の通貨での数（UI-131）
+const AMOUNTS = { set_fx_intervention: ["amount", "currency"], set_fx_peg: ["rate", "currency"], set_foreign_bonds: ["amount", "issuer"] };
+const currencyOf = currencies();
+for (const form of document.querySelectorAll("form[data-order]")) {
+  const [amount, currency] = AMOUNTS[form.dataset.order] ?? [];
+  if (amount) new AmountNote(form, amount, () => currencyOf(form.elements[currency].value));
+}
+
 const orders = await mountOrders();
 
 /** 入力欄の値から命令の中身を作る。「売る」を選んだ額はマイナスにする（0 はやめる）。 */
@@ -35,7 +45,10 @@ document.addEventListener("submit", async (e) => {
   if (!form.reportValidity()) return;
   const notice = form.closest("section")?.querySelector(".fx-notice");
   const empty = marketWarning(form);
-  if (empty && !confirm(empty)) return;
+  if ((empty && !confirm(empty)) || !confirmAmounts(form)) {
+    if (notice) notice.textContent = gettext("命令を追加しませんでした。");
+    return;
+  }
   await orders.add(form.dataset.order, payloadOf(form));
   if (notice) notice.textContent = orders.message;
 });

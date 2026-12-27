@@ -65,8 +65,10 @@ class Scene:
         self.world = copy.deepcopy(base)
         [self.bloc] = blocs.blocs(self.world)
         self.buyer = self.world.islands[self.bloc["currency"]]
-        self.seller = next(
-            self.world.islands[i] for i in self.bloc["members"] if i != self.buyer.id
+        self.seller = next(  # 商社のつぶれた島は選ばない
+            self.world.islands[i]
+            for i in self.bloc["members"]
+            if i != self.buyer.id and traders_of(self.world.islands[i], game.config)
         )
         self.trader = traders_of(self.buyer, game.config)[0]
         self.exporter = traders_of(self.seller, game.config)[0]
@@ -579,7 +581,7 @@ def test_running_world_loses_nothing_between_turns(
     市場の段までに数え漏れがなく、GDP の両側が毎ターン合う。"""
     switches(True, True)
     monkeypatch.setitem(game.config.raw["trade"], "dispose", [[1, 0.1]])
-    monkeypatch.setitem(game.config.raw["trade"], "dispose_write_off", 4)
+    monkeypatch.setitem(game.config.raw["trade"], "dispose_write_off", 2)
     world = copy.deepcopy(traded[0])
     kind = game.config.get("trade.trader_facility")
     # 今持っている荷の仕入れ値を 2 倍にしておく（世界の育ち方しだいで、仕入れ値を割って売れる荷が
@@ -610,6 +612,9 @@ def test_running_world_loses_nothing_between_turns(
             books_ = {b.facility: b.items for b in island.books}
             for f in (f for f in island.facilities if f.kind == kind):
                 now = traders.cargo_book(f)
+                if f.id not in books_:  # 建て直した商社の、決算がまだ無い月（荷も無い）
+                    assert now == 0
+                    continue
                 assert books_[f.id].get(books.INVENTORY, 0) == now - opening[f.id]
                 assert changes[f.id] == now - opening[f.id] + lost.get(f.id, 0)
                 assert opening[f.id] == last.get((island.id, f.id), opening[f.id])
@@ -617,7 +622,10 @@ def test_running_world_loses_nothing_between_turns(
                 seen.append(changes[f.id])
             assert island.stats["gdp.gap"] == 0
 
-    run(game, world, 6, keep)
+    for _ in range(4):  # 廃棄まで進む荷があるかは世界の道筋で変わるので、出るまで半年ずつ回す
+        run(game, world, 6, keep)
+        if any(scrapped) and any(sold_off):
+            break
     assert any(seen)
     assert any(sold_off), "値下げの段の売りで損が出ていない"
     assert any(scrapped), "廃棄が起きていない"

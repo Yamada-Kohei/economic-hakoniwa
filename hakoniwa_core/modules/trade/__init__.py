@@ -53,6 +53,7 @@ from hakoniwa_core.economy import (
     count_subsidy,
     entity_of,
     export_plan,
+    facility_entity,
     funds,
 )
 from hakoniwa_core.market import auction
@@ -159,7 +160,7 @@ class _Bid:
 
     island: int
     facility: Facility
-    entity: str
+    entity: str  # 決済通貨の持ち手（traders.purse。運賃・使用料などの自国通貨は entity_of）
     good: str
 
 
@@ -273,6 +274,16 @@ def _foreign_dues(rows: list[dict[str, Any]]) -> dict[int, dict[int, int]]:
             due = dues.setdefault(buyer, {})
             due[currency] = due.get(currency, 0) + money_of(c["price"], c["qty"])
     return dues
+
+
+@dataclass
+class _PoolNeeds:
+    """国庫直轄の商社が一緒に使う、国庫の貿易の分の為替の注文のもと（FX-115。_pool_needs）。"""
+
+    floors: dict[int, int]  # 通貨 → 受け取ってよい一番低いレート
+    needs: dict[int, list[tuple[int, int | None]]]  # 通貨 → [(要る額, 引き合う一番高いレート)]
+    now: dict[int, list[int]]  # 通貨 → needs と同じ並びの、そのうちこのターンに払う分
+    caps: dict[int, int]  # 通貨 → 買ってよい量
 
 
 class Trade(WorldStage):
@@ -391,6 +402,8 @@ class _Round:
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
             export_plan.withdraw_deposits(self.world, self.world.islands[i])
+        for (i, currency), record in sorted(self.contract_fx.items()):  # 戻った分からも（FX-115）
+            record.had += self._cover_due(self.world.islands[i], currency, record.need)
         self._contracts()
         bloc_unmet, bloc_sellers = self._blocs()
         blocs.settle_leaves(self.world)
@@ -927,7 +940,9 @@ class _Round:
         受け取った分を下端まで売る。次のターンからの払いの分は、中央銀行に残っている外貨で足りない
         分だけを前もって買う。市場の厚みには、このターンに効く契約の代金を足す（fxrates.depth）。
         fx.import_due_bid（FX-102）なら、商社も輸入の外貨のうちこのターンに払う分を段に分けずに買い、
-        賃金の自国通貨が足りないときに売るのは足りない分だけにする（_fx_orders）。"""
+        賃金の自国通貨が足りないときに売るのは足りない分だけにする（_fx_orders）。
+        fx.split_treasury_trade（FX-115）なら、国庫直轄の商社の外貨を政府のほかの外貨と分け
+        （_split_treasury）、独立採算の商社と同じ決まりで注文する（_pool_needs）。"""
         width = fxrates.band_width(self.config)
         keep = self.config.get("fx.keep_turns")
         due_bid = bool(self.config.get("fx.import_due_bid"))
@@ -938,9 +953,12 @@ class _Round:
         dues, monthly = _foreign_dues(moving), _foreign_dues(active)
         resting = self.ctx.relief.resting
         ids = sorted(self.ids)
+        for i in ids:
+            self._split_treasury(self.world.islands[i], dues.get(i, {}), monthly.get(i, {}))
         # 全島で契約の支払いに使う外貨を先に確保し、残りから板寄せ中の融通の枠を決める。
         for i in ids:
             for currency, amount in sorted(dues.get(i, {}).items()):
+                self._cover_due(self.world.islands[i], currency, amount)
                 self.contract_fx[(i, currency)] = self._from_reserve(
                     self.world.islands[i], currency, amount
                 )
@@ -963,8 +981,12 @@ class _Round:
             self.found[i] = found
             limited = self.fx_limited.setdefault(i, set())
             quota_used: dict[str, int] = {}
+            pooled: list[Facility] = []  # 国庫の貿易の分を一緒に使う国庫直轄の商社（FX-115）
             for f in traders_of(island, self.config, self.turn):  # 止まった商社は両替しない
                 entity = entity_of(self.config, f)
+                if traders.fx_entity(self.config, f) != entity:
+                    pooled.append(f)
+                    continue
                 payers[entity] = Payer(entity)
                 cash = funds.available(island, payers[entity])
                 floors[entity] = traders.export_floors(f, found)
@@ -993,18 +1015,29 @@ class _Round:
             due = dues.get(i, {})
             gov_need: dict[int, list[tuple[int, int | None]]] = {}
             for currency, amount in sorted(monthly.get(i, {}).items()):
-                # 次のターンからの払いも中央銀行の外貨から先に受け取るので、前もって買うのは
-                # 中央銀行に残っている外貨で足りない分だけ
-                ahead = amount * (keep - 1) - export_plan.own_reserves(island, currency)
+                ahead = self._contracts_ahead(island, currency, amount)
                 gov_need[currency] = [(ahead, None)] if ahead > 0 else []
             needs[ledger.GOV] = gov_need
             payers[ledger.GOV] = gov_payer()
             self._capital_needs(island, needs, floors, payers, width)
+            if pooled:
+                pocket = fxmoney.GOV_POCKET
+                payers[pocket] = gov_payer()
+                needs[pocket] = {}
+                if traders.is_planned(island):
+                    keep_all.add(pocket)
+                else:
+                    cost = self._gov_fx_cost(island, due, needs[ledger.GOV], width)
+                    pool = self._pool_needs(island, pooled, quota_used, cost)
+                    floors[pocket], needs[pocket] = pool.floors, pool.needs
+                    caps[pocket] = pool.caps
+                    if due_bid:
+                        dues_now[pocket] = pool.now
             currencies = set(blocs.currencies_of(self.world, i))
             for entity_needs in needs.values():
                 currencies |= set(entity_needs)
             halted = {  # 止まっている商社は外貨を持ったまま、売りも買いもしない（W-159）
-                entity_of(self.config, f)
+                traders.fx_entity(self.config, f)
                 for f in traders_of(island, self.config)
                 if f.ext.get("halted_until", 0) >= self.turn
             }
@@ -1390,13 +1423,10 @@ class _Round:
         set_foreign_bonds で毎ターン買う額面の分を値幅の上端まで買う。市中銀行は abroad.bank_needs
         の分を値幅の上側の半ばまでで買い、当てのない外貨は下側の半ばより安くは売らない。計算し直しで
         ひと月休ませた国（GT-54）の国債は、この月は買えないので数えない。"""
-        resting = self.ctx.relief.resting
         gov_need = needs.setdefault(ledger.GOV, {})
-        for key, amount in sorted(island.policy.foreign_bonds.get(ledger.GOV, {}).items()):
-            other = self.world.islands.get(int(key))
-            if amount > 0 and other is not None and other.id not in resting:
-                if abroad.may_buy(self.world, self.defs, island, ledger.GOV, other):
-                    gov_need.setdefault(other.id, []).append((amount, None))
+        for currency, amount in self._bond_orders(island):
+            gov_need.setdefault(currency, []).append((amount, None))
+        resting = self.ctx.relief.resting
         wanted = abroad.bank_needs(self.world, self.defs, self.config, island, self.turn, resting)
         for bank in sorted(set(wanted) | set(fxmoney.holdings(island))):
             if not ledger.is_bank(bank):
@@ -1411,6 +1441,141 @@ class _Round:
                 e = fxrates.rate(island, int(key))
                 low, _ = auction.band(e, width)
                 floors.setdefault(bank, {})[int(key)] = e - (e - low) // 2
+
+    def _bond_orders(self, island: IslandState) -> list[tuple[int, int]]:
+        """政府が命令 set_foreign_bonds でこのターンに買う外国の国債: [(国 = 通貨, 額面)]。
+        計算し直しでひと月休ませた国（GT-54）の国債は、この月は買えないので入れない。"""
+        out = []
+        for key, amount in sorted(island.policy.foreign_bonds.get(ledger.GOV, {}).items()):
+            other = self.world.islands.get(int(key))
+            if amount > 0 and other is not None and other.id not in self.ctx.relief.resting:
+                if abroad.may_buy(self.world, self.defs, island, ledger.GOV, other):
+                    out.append((other.id, amount))
+        return out
+
+    def _contracts_ahead(self, island: IslandState, currency: int, due: int) -> int:
+        """1 ターンの払いが due の国の契約の、次のターンから fx.keep_turns ターン目までの分として、
+        政府が前もって持っておく外貨。その分も中央銀行の外貨から先に受け取る（_from_reserve）ので、
+        中央銀行に残っている外貨で足りない分だけ。"""
+        ahead = due * (self.config.get("fx.keep_turns") - 1)
+        return max(0, ahead - export_plan.own_reserves(island, currency))
+
+    def _split_treasury(
+        self, island: IslandState, due: dict[int, int], monthly: dict[int, int]
+    ) -> None:
+        """FX-115（fx.split_treasury_trade）: 国庫直轄の商社のある島の政府の外貨を、貿易の分
+        （fxmoney.GOV_POCKET）と、残り（契約の払いと外国の国債の分。ledger.GOV）に分ける。お金を持つ
+        のはどちらも国庫で、FM-07 のとおり施設は口座を持たない。
+
+        分け始めるターンに 1 度だけ、政府の外貨のうち、政府がこのターンに持っておく分（契約のこの
+        ターンの払いと、次のターンからの分のうち中央銀行の外貨で足りない分、このターンに買う外国の
+        国債）を超える分を貿易の分に移す（それまで商社の稼ぎを一緒に持っていた）。それより多く
+        残すと、政府が余りとしてすぐ為替で売ってしまう。monthly は、計算し直しで外した国との契約も
+        入れた 1 ターン分の払い（_fx。前もって持つ分はこちらで数える）。
+        国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
+        独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨（と、それを売った自国通貨）は、
+        会計を替えた時の預金と同じく国庫に入れる。"""
+        state = island_state(island)
+        direct = []
+        if self.config.get("fx.split_treasury_trade"):
+            direct = [
+                f
+                for f in traders_of(island, self.config)
+                if entity_of(self.config, f) == ledger.GOV
+            ]
+        if not direct:
+            marked = state.pop(fxmoney.SPLIT, None) is not None
+            if marked or fxmoney.GOV_POCKET in fxmoney.holdings(island):
+                self._move_fx(island, fxmoney.GOV_POCKET, ledger.GOV, {})
+            return
+        if fxmoney.SPLIT not in state:
+            state[fxmoney.SPLIT] = self.turn
+            kept = {
+                currency: due.get(currency, 0) + self._contracts_ahead(island, currency, amount)
+                for currency, amount in monthly.items()
+            }
+            for currency, amount in self._bond_orders(island):
+                kept[currency] = kept.get(currency, 0) + amount
+            self._move_fx(island, ledger.GOV, fxmoney.GOV_POCKET, kept)
+        for f in direct:
+            entity = facility_entity(f.id)
+            self._move_fx(island, entity, fxmoney.GOV_POCKET, {})
+            ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
+
+    def _move_fx(self, island: IslandState, source: str, target: str, kept: dict[int, int]) -> None:
+        """島の中で、主体 source の外貨のうち kept（通貨 → 残す額）を超える分を、全部の通貨について
+        target に移す（FX-115）。中央銀行に預けた外貨の請求なども付け替える。"""
+        for key, (amount, _) in sorted(fxmoney.holdings(island).get(source, {}).items()):
+            currency = int(key)
+            if currency in self.world.islands:
+                over = amount - kept.get(currency, 0)
+                fxmoney.move(self.world, island, currency, source, target, over, "fx_treasury")
+        export_plan.move_claims(island, source, target)
+
+    def _cover_due(self, island: IslandState, currency: int, due: int) -> int:
+        """FX-115: このターンの契約の払い due に、政府の外貨で足りない分を、国庫の貿易の分から回す
+        （分ける前の順のまま。貿易の分がなければ何もしない）。回した額を返す。"""
+        short = due - fxmoney.holding(island, ledger.GOV, currency)
+        return fxmoney.move(
+            self.world, island, currency, fxmoney.GOV_POCKET, ledger.GOV, short, "fx_treasury"
+        )
+
+    def _gov_fx_cost(
+        self,
+        island: IslandState,
+        due: dict[int, int],
+        needs: dict[int, list[tuple[int, int | None]]],
+        width: int,
+    ) -> int:
+        """政府がこのターンに為替で買う外貨（契約の払い・前もっての分・外国の国債）の代金の見込み
+        （自国通貨。値幅の上端で。FX-115）。"""
+        cost = 0
+        for currency, items in needs.items():
+            want = due.get(currency, 0) + sum(amount for amount, _ in items)
+            short = want - fxmoney.holding(island, ledger.GOV, currency)
+            if short > 0:
+                fxrates.ensure(self.world, island, currency)  # 初めて使う通貨のレートを置く
+                _, high = auction.band(fxrates.rate(island, currency), width)
+                cost += -(-short * high // BASIS)
+        return cost
+
+    def _pool_needs(
+        self,
+        island: IslandState,
+        members: list[Facility],
+        quota_used: dict[str, int],
+        gov_cost: int,
+    ) -> _PoolNeeds:
+        """FX-115: 国庫直轄の商社 members が一緒に使う貿易の分の、為替の注文のもと。独立採算の
+        商社と同じ決まり（FX-61・FX-102）を、商社の分を足した数に当てる。使えるお金は、国庫の取り
+        置いていないお金から、政府がこのターンに買う外貨の代金 gov_cost（契約と外国の国債が先）と、
+        賃金と輸出の仕入れの見込みを引いた残り。賃金は予算の項目から払うので、賃金のための外貨の
+        売りはしない。"""
+        keep = self.config.get("fx.keep_turns")
+        wage = island.economy.average_wage or self.config.get("labor.initial_wage")
+        found = self.found[island.id]
+        floors: dict[int, int] = {}
+        full: dict[int, list[tuple[int, int | None]]] = {}
+        step: dict[int, int] = {}
+        now: dict[int, list[int]] = {}
+        reserve = 0
+        for f in members:
+            for currency, rate in traders.export_floors(f, found).items():
+                floors[currency] = min(floors.get(currency, rate), rate)
+            wages = traders.workers_wanted(self.config, self.defs, f) * wage * keep
+            later = (wages // keep + traders.spend_estimate(f)) * (keep - 1)
+            reserve += max(wages, later)
+            mine, first, due_now = self._import_needs(island, f, quota_used)
+            for currency, items in mine.items():
+                full.setdefault(currency, []).extend(items)
+                step[currency] = step.get(currency, 0) + first[currency]
+                now.setdefault(currency, []).extend(due_now[currency])
+        self.reserve[(island.id, ledger.GOV)] = reserve
+        spendable = max(0, funds.available(island, gov_payer()) - gov_cost - reserve)
+        caps, limited = self._fx_caps(island, fxmoney.GOV_POCKET, full, step, spendable)
+        if limited:
+            self.fx_limited[island.id].add(fxmoney.GOV_POCKET)
+        return _PoolNeeds(floors, full, now, caps)
 
     @staticmethod
     def _fx_orders(
@@ -2078,7 +2243,7 @@ class _Round:
             here.carried += load * span
             freight = self._freight(carrier, buyer, seller, load)
             if carrier.id == buyer.id:
-                payer = Payer(entity) if f is not None else gov_payer()
+                payer = Payer(entity_of(self.config, f)) if f is not None else gov_payer()
                 paid = self._pay_freight(buyer, payer, freight, f)
             else:
                 assert currency is not None  # 借りた船の運賃は決済通貨で払う
@@ -2307,7 +2472,7 @@ class _Round:
             if not traders.is_planned(island):
                 continue
             for f in traders_of(island, self.config, self.turn):
-                entity = entity_of(self.config, f)
+                entity = traders.fx_entity(self.config, f)
                 for good, item in sorted(traders.goods_of(f).items()):
                     if item.get("dir") != traders.IMPORT or item.get("bm") is None:
                         continue
@@ -2477,7 +2642,7 @@ class _Round:
                 item = traders.goods_of(f).get(good)
                 if item is None:
                     continue
-                entity = entity_of(self.config, f)
+                entity = traders.purse(island, self.config, f, currency)
                 left = budgets.setdefault(f.id + m * 10**6, traders.capacity(self.config, f))
                 if (
                     m in inside
@@ -2608,7 +2773,6 @@ class _Round:
             groups: dict[tuple[str, int], list[_ImportAsk]] = {}  # 持ち主・通貨ごとの注文
             asks: dict[int, list[_ImportAsk]] = {}  # 商社ごと（財の名前の順）
             for f in traders_of(island, self.config, self.turn):
-                entity = entity_of(self.config, f)
                 for good, item in sorted(traders.goods_of(f).items()):
                     if item.get("dir") != traders.IMPORT or item.get("bm") is None:
                         continue
@@ -2642,6 +2806,7 @@ class _Round:
                             unit += terms.charter
                         rank = terms.profit / max(1, terms.cost)
                         ask = _ImportAsk(f, good, bloc_id, want, min(want, flow), unit, rank)
+                        entity = traders.purse(island, self.config, f, currency)
                         groups.setdefault((entity, currency), []).append(ask)
                         asks.setdefault(f.id, []).append(ask)
             for (entity, currency), rows in sorted(groups.items()):
@@ -2924,7 +3089,7 @@ class _Round:
             if not traders.is_planned(island):
                 continue
             for f in traders_of(island, self.config, self.turn):
-                entity = entity_of(self.config, f)
+                entity = traders.purse(island, self.config, f, currency)
                 for good, item in sorted(traders.goods_of(f).items()):
                     if item.get("dir") != traders.IMPORT or item.get("bm") != bloc["id"]:
                         continue
@@ -3172,7 +3337,8 @@ class _Round:
             )
             sold_item = traders.entry(sf, good)
             taken = traders.take_cost(sold_item, moved)
-            traders.cover_price_gap(seller, sf, ask.entity, taken, value)
+            exporter = entity_of(self.config, sf)  # 自国通貨の受け払いをする主体
+            traders.cover_price_gap(seller, sf, exporter, taken, value)
             traders.note_disposal(seller, self.config, sf, good, taken, value)
             traders.exported(sf, good, moved, currency, money_of(price, moved))
             traders.add_volume(sf, weight(self.defs, good, moved))
@@ -3185,7 +3351,7 @@ class _Round:
                 else:
                     sold_item.pop(traders.REEXPORT, None)
             else:  # 輸出補助は島の売り手から買って輸出した荷だけ（輸入した物の輸出し直しは除く）
-                self._export_subsidy(seller, sf, ask.entity, good, moved)
+                self._export_subsidy(seller, sf, exporter, good, moved)
             matched += moved
             # 買い手: 仕入れと輸入に数え、運ぶ途中の荷も在庫に数える
             books.add(buyer, bf.id, books.PURCHASES, cost)
@@ -3214,7 +3380,7 @@ class _Round:
                     bid.entity,
                     "bloc",
                     bloc["id"],
-                    seller_payer=Payer(ask.entity),
+                    seller_payer=Payer(exporter),
                     seller_facility=sf,
                     price=price,
                     currency=currency,

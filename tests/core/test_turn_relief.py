@@ -14,7 +14,7 @@ import pytest
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.diplomacy import treaties
-from hakoniwa_core.economy import banks
+from hakoniwa_core.economy import banks, export_plan
 from hakoniwa_core.game import load_game
 from hakoniwa_core.military import naval
 from hakoniwa_core.modules import diplomacy, operations, trade
@@ -23,6 +23,7 @@ from hakoniwa_core.registry import IslandStage, WorldStage
 from hakoniwa_core.simulate import world_digest
 from hakoniwa_core.state import ORDER_DONE, ORDER_FAILED, ORDER_PENDING, widths
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.state.model import ACCOUNTING_TREASURY, OWNER_STATE
 from hakoniwa_core.trade import (
     abroad,
     blocs,
@@ -31,6 +32,7 @@ from hakoniwa_core.trade import (
     policy,
     swap,
     tenders,
+    traders_of,
     world_state,
 )
 from hakoniwa_core.trade import money as fxmoney
@@ -405,6 +407,30 @@ def test_money_for_a_contract_with_a_country_left_out_is_left_alone(game, linked
     round_ = exchange(game, world, left_out(no_trade=[SICK]))
     assert (buyer, SICK) not in round_.contract_fx
     assert fxmoney.holding(world.islands[buyer], ledger.GOV, SICK) == mine
+
+
+def test_the_split_of_the_treasury_counts_a_contract_with_a_country_left_out(
+    game, linked, monkeypatch
+):
+    """国庫の外貨から貿易の分を分け始める月（FX-115）に契約の相手が外れていても、次の月からの払いの
+    分は政府に残す。"""
+    monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", True)
+    world = copy.deepcopy(linked)
+    [contract] = [c for c in contracts.contracts(world) if c["seller"] == SICK]
+    island, due = world.islands[contract["buyer"]], money_of(contract["price"], contract["qty"])
+    for f in traders_of(island, game.config):
+        f.owner, f.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    ahead = due * (game.config.get("fx.keep_turns") - 1)
+    hold(world, island.id, ledger.GOV, SICK, 3 * due)
+    hold(world, island.id, ledger.CB, SICK, export_plan.deposits_held(island, SICK))
+    kept = {}
+    for name, relief in (("usual", NONE), ("left out", left_out(no_trade=[SICK]))):
+        there = copy.deepcopy(world)
+        with monkeypatch.context() as patch:  # 分けた後の、板での売り買いは見ない
+            patch.setattr(trade._Round, "_fx_orders", staticmethod(lambda *a, **k: None))
+            exchange(game, there, relief)
+        kept[name] = fxmoney.holding(there.islands[island.id], ledger.GOV, SICK)
+    assert kept == {"usual": due + ahead, "left out": ahead}
 
 
 @pytest.mark.parametrize("mine", [0, 80_000])
