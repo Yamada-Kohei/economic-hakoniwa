@@ -21,7 +21,6 @@ from tests.server.test_trade import _trading_world
 pytestmark = pytest.mark.django_db
 
 HINT = "相手の国と同じ貿易圏に入っていれば"
-RESET = 'data-text="この国との契約では前の決済通貨を選べないので、自国の通貨に戻しました。'
 NOTE = "今の貿易圏の様子では選べない"
 
 
@@ -183,10 +182,12 @@ def test_the_proposal_form_offers_the_currencies(client, islands, switch):
     page = f"/islands/{own.id}/trade/"
     switch(False)
     html = client.get(page).content.decode()
-    assert "data-currencies-of" not in html and HINT not in html and RESET not in html
+    assert "data-currencies-of" not in html and HINT not in html
     switch(True)
     html = client.get(page).content.decode()
-    assert html.count("data-currencies-of") == 1 and HINT in html and RESET in html
+    assert html.count("data-currencies-of") == 1 and HINT in html
+    assert 'data-lost="この国との契約では「{was}」を選べないので' in html
+    assert 'data-lost-changed="この国との契約では「{was}」を選べないので' in html
     name = issuer.names["currency"]
     choices = html.split(f'<template data-currencies-of="{partner.id}">')[1].split("</template>")[0]
     assert f'<option value="{issuer.id}" data-bloc>{name}（北の圏の決済通貨）</option>' == choices

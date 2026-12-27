@@ -4,8 +4,9 @@
 // フェーズ3-3 の関税・輸出補助・輸入の割り当て・禁輸・援助）。表の中の小さな
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
+import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
 import { mountCharts } from "./common.js";
-import { currencyNumber, fillBlocCurrencies, showCurrencyReset } from "./contract-currency.js";
+import { currencyNumber, fillBlocCurrencies } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
 // 入力欄の名前ごとの値の形（ほかは文字）
@@ -23,6 +24,19 @@ const folded = location.hash ? document.getElementById(location.hash.slice(1)) :
 if (folded instanceof HTMLDetailsElement) folded.open = true;
 
 mountCharts();
+
+// 契約の申し込みとお金の援助の額は、入れた後に相手の国を替えて通貨が替わったら知らせる（UI-131）。契約の
+// 通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨も並べ直す（FX-112）
+for (const form of document.querySelectorAll("form[data-order][data-island]")) {
+  const { currency_of: currency, partner, price } = form.elements;
+  const currencyOf = currencies();
+  const now = () => currencyOf(currencyNumber(currency.value, partner.value) ?? form.dataset.island);
+  const note = new AmountNote(form, price ? "price" : "amount", now);
+  partner.addEventListener("change", () => fillBlocCurrencies(form, note, currencyOf));
+  currency.addEventListener("change", () => { note.lost = null; }); // 通貨を選び直したら、外した通貨へは戻さない
+  fillBlocCurrencies(form, note, currencyOf);
+}
+
 const orders = await mountOrders();
 
 /** 入力欄の値から命令の中身を作る。空の欄は入れない。作れなければ null と、そのわけ。 */
@@ -76,6 +90,10 @@ document.addEventListener("submit", async (e) => {
     if (notice) notice.textContent = problem;
     return;
   }
+  if (!confirmAmounts(form)) {
+    if (notice) notice.textContent = gettext("命令を追加しませんでした。");
+    return;
+  }
   await orders.add(kind, payload);
   if (notice) notice.textContent = orders.message;
 });
@@ -97,13 +115,3 @@ document.addEventListener("input", (e) => {
   const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
   note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
 });
-
-// 契約の申し込みの通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨を並べ直す（FX-112）
-const proposal = document.querySelector('form[data-order="propose_contract"]');
-if (proposal) {
-  proposal.elements.partner.addEventListener("change", () => fillBlocCurrencies(proposal));
-  for (const name of ["currency_of", "price"]) { // 通貨か値段を入れ直したら、戻したという注意は消す
-    proposal.elements[name].addEventListener("input", () => showCurrencyReset(proposal, false));
-  }
-  fillBlocCurrencies(proposal);
-}

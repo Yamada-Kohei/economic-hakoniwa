@@ -2451,20 +2451,21 @@ def island_name(island_id: Any) -> str:
     return row if row is not None else gettext("島 {island_id}").format(island_id=island_id)
 
 
-def currency_name(island_id: Any) -> str:
-    """通貨（番号は島の番号）の名前。同じ名前の通貨がほかの島にもあれば国名を前に付ける。島が
-    なければ番号。"""
+def currency_names() -> dict[int, str]:
+    """通貨（番号は島の番号）の名前。同じ名前の通貨がほかの島にもあれば国名を前に付ける。"""
     names = {
         i: (name, (names or {}).get("currency", name))
         for i, name, names in m.Island.objects.values_list("id", "name", "names")
     }
+    return currency_labels(names)
+
+
+def currency_name(island_id: Any) -> str:
+    """通貨 island_id（currency_names）の名前。島がなければ番号。"""
     try:
-        key = int(island_id)
-    except (TypeError, ValueError):
-        key = None
-    if key not in names:
+        return currency_names()[int(island_id)]
+    except (TypeError, ValueError, KeyError):
         return gettext("通貨 {island_id}").format(island_id=island_id)
-    return currency_labels(names)[key]
 
 
 def currency_symbol(island_id: Any) -> str:

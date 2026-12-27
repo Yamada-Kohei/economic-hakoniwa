@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django import template
+from django.utils.html import json_script
 
 from server.web import display
 
@@ -38,6 +39,12 @@ def currency_prefix(symbol: str) -> str:
 def standing_short(row: dict) -> str:
     """市場の一覧の決まった売り買いの短い文（売る 1,000 トン・指値 38,000 など。Q.2086）。"""
     return display.standing_short(row) if row else ""
+
+
+@register.simple_tag
+def currency_names() -> str:
+    """通貨（番号は国の番号）の名前を、画面の JS（static/js/reports/amount-note.js）へ渡す。"""
+    return json_script(display.currency_names(), "currency-names")
 
 
 @register.inclusion_tag("web/island_nav.html", takes_context=True)

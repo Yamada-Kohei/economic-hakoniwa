@@ -1,13 +1,10 @@
 // node --test tests/js/contract-currency.test.mjs
-// 契約の申し込みの通貨の欄: 相手を替えると、選べる貿易圏の決済通貨の選びが替わる（FX-112）
+// 契約の申し込みの通貨の欄: 相手を替えると、選べる貿易圏の決済通貨の選びが替わる（FX-112）。値段の欄の下の
+// 注意（UI-131）の文は tests/js/amount-note.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  currencyNumber,
-  fillBlocCurrencies,
-  showCurrencyReset,
-} from "../../server/static/js/reports/contract-currency.js";
+import { currencyNumber, fillBlocCurrencies } from "../../server/static/js/reports/contract-currency.js";
 
 /** <select> の代わり（選びを消すと初めの選びに戻り、ない値を入れると何も選ばない所は、本物と同じ）。 */
 function select(...values) {
@@ -44,79 +41,80 @@ function select(...values) {
 
 /** 申し込みの欄。currencies は、相手の国の番号 → 選べる決済通貨の番号（サーバーの <template> の代わり）。 */
 function form(currencies) {
-  const note = { textContent: "", dataset: { text: "戻しました" } };
-  return {
-    note,
+  const f = {
+    note: { lost: null }, // 値段の欄の見張り（amount-note.js）の代わり
     elements: { partner: { value: "3" }, currency_of: select("self", "partner") },
     querySelector(selector) {
-      if (selector === ".currency-reset") return note;
       const [, partner] = /^template\[data-currencies-of="(\d+)"\]$/.exec(selector);
       const rows = currencies[partner];
       return rows ? { content: { cloneNode: () => [...rows] } } : null;
     },
+    change(partner) {
+      f.elements.partner.value = partner;
+      fillBlocCurrencies(f, f.note, (id) => [Number(id), `通貨${id}`]);
+    },
   };
+  f.change("3"); // 画面を開いたとき
+  return f;
 }
 
 const values = (f) => f.elements.currency_of.options.map((o) => o.value);
 
 test("選んだ相手と一緒に入っている圏の決済通貨だけが並ぶ", () => {
   const f = form({ 3: ["2"], 4: ["2", "7"] });
-  fillBlocCurrencies(f);
   assert.deepEqual(values(f), ["self", "partner", "2"]);
-  f.elements.partner.value = "4";
-  fillBlocCurrencies(f);
+  f.change("4");
   assert.deepEqual(values(f), ["self", "partner", "2", "7"]);
-  f.elements.partner.value = "5"; // 同じ圏のない相手
-  fillBlocCurrencies(f);
+  f.change("5"); // 同じ圏のない相手
   assert.deepEqual(values(f), ["self", "partner"]);
+  assert.equal(f.note.lost, null); // 選んでいない通貨がなくなっても知らせない
 });
 
-test("選んでいた通貨は、新しい相手でも選べれば残り、選べなければ自国の通貨に戻る", () => {
+test("選んでいた通貨は、新しい相手でも選べれば残り、選べなければ自国の通貨に戻して知らせる", () => {
   const f = form({ 3: ["2"], 4: ["2", "7"] });
-  f.elements.partner.value = "4";
-  fillBlocCurrencies(f);
+  f.change("4");
   f.elements.currency_of.value = "2";
-  f.elements.partner.value = "3";
-  fillBlocCurrencies(f);
+  f.change("3");
   assert.equal(f.elements.currency_of.value, "2");
-  f.elements.partner.value = "4";
-  fillBlocCurrencies(f);
+  assert.equal(f.note.lost, null);
+  f.change("4");
   f.elements.currency_of.value = "7";
-  f.elements.partner.value = "3";
-  fillBlocCurrencies(f);
+  f.change("3");
+  assert.equal(f.elements.currency_of.value, "self");
+  assert.deepEqual(f.note.lost, [7, "通貨7"]);
+});
+
+test("値段を入れ直すか通貨を選び直すまでに、また選べる相手に戻れば選び直す", () => {
+  const f = form({ 4: ["2", "7"] });
+  f.change("4");
+  f.elements.currency_of.value = "7";
+  f.change("3");
+  f.change("5"); // どちらの相手でも選べない
+  assert.deepEqual(f.note.lost, [7, "通貨7"]);
+  f.change("4");
+  assert.equal(f.elements.currency_of.value, "7");
+  assert.equal(f.note.lost, null);
+  f.change("3");
+  f.note.lost = null; // 値段を入れ直したか、通貨を選び直した
+  f.change("4");
   assert.equal(f.elements.currency_of.value, "self");
 });
 
-test("自国の通貨に戻ったときだけ知らせ、もう一度替えるか、通貨か値段を入れ直すと消える", () => {
-  const f = form({ 3: ["2"], 4: ["2", "7"] });
-  const change = (partner) => {
-    f.elements.partner.value = partner;
-    fillBlocCurrencies(f);
-  };
-  fillBlocCurrencies(f);
-  assert.equal(f.note.textContent, ""); // 画面を開いただけでは出ない
-  change("4");
-  f.elements.currency_of.value = "2";
-  change("3");
-  assert.equal(f.note.textContent, ""); // 新しい相手でも選べる
-  change("5");
-  assert.equal(f.elements.currency_of.value, "self");
-  assert.equal(f.note.textContent, "戻しました");
-  change("3");
-  assert.equal(f.note.textContent, "");
-  f.elements.currency_of.value = "2";
-  change("5");
-  showCurrencyReset(f, false); // 通貨か値段を入れ直した
-  assert.equal(f.note.textContent, "");
+test("選んでいた決済通貨を発行した国に相手を替えたら、相手の国の通貨にする", () => {
+  const f = form({ 4: ["2", "7"], 7: ["2"] });
+  f.change("4");
+  f.elements.currency_of.value = "7";
+  f.change("7");
+  assert.equal(f.elements.currency_of.value, "partner");
+  assert.equal(f.note.lost, null);
 });
 
 test("相手の国の通貨は、相手を替えても選んだまま", () => {
   const f = form({ 3: ["2"] });
   f.elements.currency_of.value = "partner";
-  fillBlocCurrencies(f);
-  f.elements.partner.value = "5";
-  fillBlocCurrencies(f);
+  f.change("5");
   assert.equal(f.elements.currency_of.value, "partner");
+  assert.equal(f.note.lost, null);
 });
 
 test("命令に書く通貨は国の番号。自国の通貨なら書かない", () => {
