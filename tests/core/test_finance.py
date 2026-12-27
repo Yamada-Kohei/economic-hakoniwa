@@ -430,8 +430,10 @@ def test_entry_waits_while_inputs_are_short():
     assert EntryExit._inputs_short(recipe, {}, settings) is None
 
 
-def test_entry_needs_spare_input_when_its_source_is_capped(game):
-    """鉱山の数の上限などで原料を増やせない島では、原料に空きがなければ工場は建たない。"""
+def test_entry_needs_spare_input_when_its_source_is_capped(game, monkeypatch):
+    """鉱山の数の上限などで原料を増やせない島では、原料に空きがなければ工場は建たない。輸入の届く
+    分も数える決まり（FM-96）は tests/core/test_entry_counts_imports.py で見るので、ここでは切。"""
+    monkeypatch.setitem(game.config.raw["firms"], "entry_counts_imports", False)
     ctx = SimpleNamespace(config=game.config)
     recipe = {"inputs": {"iron_ore": 2000}, "outputs": {"steel": 1000}}
 

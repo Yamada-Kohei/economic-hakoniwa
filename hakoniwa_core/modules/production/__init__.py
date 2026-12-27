@@ -27,7 +27,8 @@ economy/experience.py）。年の終わり（12 ターンごと）に、その�
 （フェーズ3-4）は公定価格で値幅 0 にし、発電所は費用に届かなくても売り、足りなければ割当の順位
 （重点産業 → ほかの国営施設 → 家計の配給）で分けます（hakoniwa_core/economy/plan.py）。
 電気代はその場で払い、家計は消費税も払います。
-発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target）。
+発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target。
+power.staffing が入なら、余裕を足した量を同じ割合で受け持つ式 power_level。MK-57）。
 """
 
 from __future__ import annotations
@@ -142,6 +143,27 @@ def power_target(demand: int, capacity: int, ctx: StageContext) -> int:
     """
     step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
     return min(fac.FULL, fac.ratio(demand, capacity) + step)
+
+
+def power_level(demand: int, plants: list[tuple[int, int]], ctx: StageContext) -> int:
+    """発電所の操業目標（1000 分の 1）の、余裕を決めて雇う形（MK-57。power.staffing）: 送電網の
+    買いたい量に余裕 power.staffing.reserve を足した量を、どの発電所も同じ割合で受け持つ。
+
+    plants は (次のターンに全力で出せる量の見込み, 設備の割合)。水力の見込みは、次の月の川の水で
+    決まる（nature.next_month_output）。設備の割合がその割合より低い発電所は設備の割合まで
+    動き、足りない分をほかの発電所が受け持つ（傷みは 1 回だけ数える）。どれも設備の割合まで動いて
+    足りなければ全力。買いたい量が少なくても market.target_step は残す（目標 0 の施設は閉じる）。"""
+    need = demand + round_money(demand * ctx.config.get("power.staffing.reserve"))
+    left = sum(out for out, _ in plants)
+    for out, cap in sorted(plants, key=lambda plant: plant[1]):
+        if need * fac.FULL <= left * cap:
+            break
+        need -= fac.scale(out, cap)
+        left -= out
+    if left <= 0:
+        return fac.FULL
+    step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
+    return min(fac.FULL, max(step, -(-need * fac.FULL // left)))
 
 
 def reaches_power(
@@ -744,13 +766,30 @@ class Production(IslandStage):
                 # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
                 # 停電が続いた
                 skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
-                able = sum(
-                    fac.scale(o, fac.equipment_cap(run.f))
+                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま。入なら、閉鎖の途中と
+                # 差し押さえで止まった発電所も数えない（数えると、動かない発電所が受け持つ分だけ
+                # ほかの発電所が少なく雇い、閉じ終わるまで 1 年ほど停電が続いた）
+                staffed = ctx.config.get("power.staffing.enabled") and not fixed
+                # 雇った人は次のターンに働くので、水力は次の月の川の水で出せる量で数える（水が減る
+                # 前のターンに、火力が人と燃料をそろえる。前は、減った月に初めて足りないと分かった）
+                month = month_of(ctx.turn)
+                counted = [
+                    (
+                        nature.next_month_output(island, defs, run.f, month, rates[run.f.id], o)
+                        if staffed
+                        else o,
+                        fac.equipment_cap(run.f),
+                    )
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
-                )
-                target = ctx.formula("power_target")(demand, able, ctx)
+                    and not (staffed and is_stopped(run.f))
+                ]
+                if staffed:
+                    target = ctx.formula("power_level")(demand, counted, ctx)
+                else:
+                    able = sum(fac.scale(o, cap) for o, cap in counted)
+                    target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
                     if "target" in run.f.economy and not is_stopped(run.f):
                         run.f.economy["target"] = target
@@ -1196,3 +1235,4 @@ def register(registry: Registry) -> None:
     )
     registry.add_formula("output_rate", output_rate)
     registry.add_formula("power_target", power_target)
+    registry.add_formula("power_level", power_level)

@@ -125,7 +125,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 63 個、うち仮の決まりの表にあるもの 2 個。
+決まり 64 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -184,6 +184,7 @@
 | MK-54 | 取り分で止まった好みの食料を買えなかった量に数える（2026-12-20、W-355、公開世界の… | 実装済み・既定は入（2026-12-22 から、FM-91 と一緒に） | tests/core/test_food_unmet_signal.py |
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
+| MK-57 | 発電所は、買いたい量に決めた余裕を足した分だけ雇う（2026-12-22、台帳 W-254 の残… | 実装済み・既定は切（2026-12-22、長い測りの前） | tests/core/test_power_staffing.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
 | MK-59 | 足りない食料を、商社の下限や期限の荷の投げ売りの値段にしない（2026-12-27、台帳 W-3… | 実装済み・既定は切（2026-12-27、判定の測りの前） | tests/core/test_food_ask.py |
 | MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量と設備を増やす合図でも売り切れとみる（20… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
@@ -252,7 +253,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 91 個、うち仮の決まりの表にあるもの 0 個。
+決まり 93 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -278,7 +279,7 @@
 | FM-20 | 撤退: 動かない（売る在庫もない）ターンが決めた数続くか、変動費の利益が決めたターン数続けて決め… | 決定（2026-11-10 作り直し | tests/core/test_balance_round6.py、tests/core/test_finance.py、tests/core/test_receivership.py |
 | FM-21 | 倒産: 返済が決めたターン数続けて遅れると倒産し、いちばん多く貸していた銀行が差し押さえる | 決定（2026-11-10 作り直し | tests/core/test_finance.py |
 | FM-22 | 倒産と撤退の後、設備と在庫を売った代金は、未払い賃金 → 未払いの税 → 貸し手（貸した額の割合… | 決定 | tests/core/test_balance_round3.py |
-| FM-23 | 民営の工事が決めたターン数進まなければ工事をやめる | 決定 | tests/core/test_finance.py |
+| FM-23 | 民営の工事が決めたターン数進まなければ工事をやめる（商社の建て増し W-308 の工事も同じ） | 決定 | tests/core/test_finance.py |
 | FM-24 | 民営の施設はプレイヤーが取り壊せない（国有化すれば取り壊せる） | 決定 | （未確認） |
 | FM-25 | 国有化（命令）: 民営の施設を純資産（0未満なら0）で政府が買い取り、代金を国庫から資本家階級に… | 決定 | tests/core/test_finance.py |
 | FM-26 | 民営化（命令）: 国営の施設を純資産で資本家階級に売る | 決定 | tests/core/test_finance.py |
@@ -347,6 +348,8 @@
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
 | FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
 | FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
+| FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定は切（判定の測りの前） | tests/core/test_entry_counts_imports.py |
+| FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定は切（判定の測りの前） | tests/core/test_fuel_reserve_demand.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -388,7 +391,7 @@
 
 ## [7 お金と銀行](07-banking.md)
 
-決まり 54 個、うち仮の決まりの表にあるもの 1 個。
+決まり 55 個、うち仮の決まりの表にあるもの 1 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -446,6 +449,7 @@
 | BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-27 に入にしようとして、24 島 × 300 ターンの短い… | tests/core/test_receiver_budget.py、tests/core/test_receiver_limits.py |
 | BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
 | BK-58 | 株担保の借入の返済で、次のターンの食べ物の額を残す（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_pledge_after_dividends.py |
+| BK-59 | 商社の運転資金の借り換え（輸入ユーザンス、2026-12-23、台帳 W-364 の測りで見つけ… | 実装済み・既定は切（2026-12-23、長い測りの前） | tests/core/test_trade_finance.py |
 
 ## [8 インフラと教育](08-infrastructure.md)
 
@@ -502,7 +506,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 115 個、うち仮の決まりの表にあるもの 6 個。
+決まり 116 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -527,7 +531,7 @@
 | FX-19 | 輸入の指値は圏の値幅の上端まで | 決定 | tests/core/test_playtest5_fixes.py、tests/server/test_trade.py |
 | FX-20 | 売れ残った荷の扱い: 輸出の荷は圏で決めたターン数売れ残れば指値を外し、長く売れ残ったら島の市場… | 決定（2026-11-12 に輸入した物の分を FX-63・FX-64 へ移した） | tests/core/test_trader_dispose.py |
 | FX-21 | 島で買い手がいるのに売りに出ていない物は、前のターンに圏の市場に売りがあった財だけ、輸入が引き合… | 決定 | tests/core/test_phase3_2.py、tests/core/test_trade.py |
-| FX-22 | 民営の商社は、島の商社の扱った重さの平均が上限の決めた割合を超えるか、取り逃した輸入の儲けが参入… | 決定 | tests/core/test_trade.py |
+| FX-22 | 民営の商社は、島の商社の扱った重さの平均が上限の決めた割合を超えるか、取り逃した輸入の儲けが参入… | 決定 | tests/core/test_trade.py、tests/core/test_trader_expand.py |
 | FX-23 | 二国間契約は一方の政府が「相手・財・1ターンの量・値段・通貨・期間」を示し、相手が受けると次のタ… | 決定 | tests/core/test_trade.py |
 | FX-24 | 売り手の国は国の倉庫から出し、足りなければ島の市場で買う | 決定 | tests/core/test_contract_supply_prices.py、tests/core/test_report9_warehouse_contract.py、tests/core/test_trade.py |
 | FX-25 | 契約で届いた物の行き先は買い手が契約ごとに選ぶ: 市場に出す（既定 | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
@@ -613,6 +617,7 @@
 | FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は入（2026-12-23、圏を重ねた世界の測り fx107-bloc-choic… | tests/core/test_fresh_bloc_choice.py |
 | FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は入（2026-12-23、同じ世界を途中で枝分かれさせて比べた測り fx108-… | tests/core/test_second_bloc_import.py |
 | FX-110 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 実装済み・既定は入（2026-12-23 から（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
+| FX-111 | 売れている輸入の仕入れを続ける（2026-12-22、台帳 W-364、W-254 の残りの停電… | 実装済み・既定は切（2026-12-22 | tests/core/test_steady_import.py |
 | FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は入（2026-12-24 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
 | FX-113 | 貿易と国の返事の側が見る「島で買えなかった量」（2026-12-23、台帳 W-378 | 実装済み・既定は入（2026-12-27） | tests/core/test_trade_unmet_without_stockpile.py |
 | FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
@@ -834,7 +839,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 56 個、うち仮の決まりの表にあるもの 0 個。
+決まり 57 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -888,6 +893,7 @@
 | GT-48 | 1 島 300 ターンの関門の試験の、原料の行き止まりで作れない財（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_dead_end.py |
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
+| GT-51 | 標準の計画の電気料金の上限の見直し（2026-12-21、台帳 9b の W-254 | 実装済み・既定は切（1 回目の測り w254-power-cap-1221 は線 4 本のうち停… | tests/core/test_power_cap_review.py |
 | GT-52 | 1 島 300 ターンの関門の試験の、島で作る財の品不足（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_tight_goods.py |
 | GT-54 | ターンの計算が例外で止まったら、途中まで動いた世界を全部捨て、つまずいた所を初めから外して、ター… | 決定 | tests/core/test_turn_aftercare.py、tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |
 | GT-55 | 守りを使った計算でも、帳簿の確かめ（GT-02）と世界の確かめ（GT-03）は飛ばさず、通った世… | 決定 | tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |

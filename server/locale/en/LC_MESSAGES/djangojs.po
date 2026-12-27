@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 18:34+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 12:52+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/static/js/island/orders.js:521
 msgid "%(count)s 銘柄"
@@ -45,7 +45,7 @@ msgstr "%(name)s (%(unit)s)"
 msgid "%(name)s（1%(unit)sあたり、0 で上限なし）"
 msgstr "%(name)s (per unit, counted in %(unit)s; 0 means no cap)"
 
-#: server/static/js/reports/diplomacy.js:175
+#: server/static/js/reports/diplomacy.js:174
 msgid "%(other)s 1 あたりの%(pegger)s"
 msgstr "%(pegger)s per 1 %(other)s"
 
@@ -369,7 +369,7 @@ msgid "命令を消しました。"
 msgstr "Order deleted."
 
 #: server/static/js/island/orders.js:178
-#: server/static/js/reports/diplomacy.js:197
+#: server/static/js/reports/diplomacy.js:196
 #: server/static/js/reports/fx.js:49
 msgid "命令を追加しませんでした。"
 msgstr "The order was not added."

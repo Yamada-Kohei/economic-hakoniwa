@@ -755,7 +755,14 @@ class EntryExit(IslandStage):
         self._bank_entry(island, ctx)
         stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
-        trade_setup.expand(island, ctx, is_planned(ctx.defs, island))  # 商社の建て増し（W-308）
+        trade_setup.cover_sites(island, ctx)  # 建て増しの工事の払いを元の商社が補う（W-308）
+        trade_setup.expand(  # 商社の建て増し（W-308）
+            island,
+            ctx,
+            is_planned(ctx.defs, island),
+            lambda f, amount, earnings: self._trader_loans(island, ctx, f, amount, earnings),
+            lambda f: self._works_supplied(island, ctx, f),
+        )
         # 海運の後継の会社（W-308。切り替えが切なら何もしない）
         trade_reentry.place_successor(island, ctx)
         # 土木業者の参入（W-270。埋まらなかった工事が続けば、資産を持つ層が出資して開く。IN-35）
@@ -774,12 +781,13 @@ class EntryExit(IslandStage):
     @staticmethod
     def _record_shortages(island: IslandState, ctx: StageContext) -> None:
         """財ごとの、買いたい量に売りに出た量が足りなかった量と、買いたい量と、売りに出た量と、
-        売れた量（直近 firms.price_turns ターン）。"""
+        売れた量（直近 firms.price_turns ターン）。買いたい量には、発電所が燃料の備えの買いで補充
+        する分も足す（FM-97。power.fuel_reserve_in_demand が切なら足さない）。"""
         keep = ctx.config.get("firms.price_turns")
         finance = island.economy.finance
         for key, amount in (
-            ("shortages", lambda m: max(0, m.demand - m.supply)),
-            ("demand", lambda m: m.demand),
+            ("shortages", lambda m: max(0, power_fuel.burned(island, m) - m.supply)),
+            ("demand", lambda m: power_fuel.burned(island, m)),
             ("supply", lambda m: m.supply),
             ("sold", lambda m: m.volume),  # 売れた量（見込みの値段 prices.expected_price）
         ):
@@ -1111,13 +1119,14 @@ class EntryExit(IslandStage):
                 or is_bank(ctx.config, f)
                 or is_transport(ctx.config, f)
                 or services.is_services(ctx.config, f)
-                or trade.is_trade_facility(ctx.config, f)
                 or "foreclosed" in f.economy
             ):
                 continue
-            if not f.built:
+            if not f.built:  # 商社の建て増しの工事（W-308）も、工場の工事と同じ決まりでやめる
                 if f.ext.get("stalled_turns", 0) >= settings["abandon_turns"]:
                     self._abandon(island, ctx, f)
+                continue
+            if trade.is_trade_facility(ctx.config, f):
                 continue
             if "closing" in f.economy:
                 self._finish_closing(island, ctx, f)
@@ -1223,6 +1232,7 @@ class EntryExit(IslandStage):
         残して政府に返し、建設資金は預金で返し、返しきれない分は貸し倒れ。買ってあった資材は国の
         倉庫へ）。"""
         entity = facility_entity(f.id)
+        trade_setup.recount_missed(island, ctx.config, f)
         spare = ledger.money(island, entity) - banks.debt_of(island, entity)
         refund = min(f.ext.pop("subsidy_paid", 0), max(0, spare))
         if refund > 0:
@@ -2431,10 +2441,19 @@ class EntryExit(IslandStage):
     ) -> str | None:
         """新しい工場の全力の使う量の firms.entry_gap 倍の空き（今ある施設の全力の産出 − 今ある施設
         の全力の使う量か直近の買いたい量の平均の大きい方）がなく、それを作る施設も島にこれ以上建てら
-        れない原料（鉱山の数の上限など。expandable に財ごとの答えをためる。なければ None）。"""
+        れない原料（鉱山の数の上限など。expandable に財ごとの答えをためる。なければ None）。
+
+        島の外から運べない財だけを作る作り方（発電）は、firms.entry_counts_imports が入なら、商社が
+        これからも輸入する原料に空きがあると見る（FM-96。輸入をやめて残った荷を売り切るだけの
+        原料は除く）。運べる財の工場は、製品のほうを輸入できるので今までどおり島の空きを待つ。"""
         gap = ctx.config.get("firms.entry_gap")
+        imported: set[str] = set()
+        if ctx.config.get("firms.entry_counts_imports") and not any(
+            trade.tradable(ctx.defs, g) for g in recipe.get("outputs", {})
+        ):
+            imported = trade_traders.imported(island, ctx.config, buying=True)
         for g, qty in sorted(recipe.get("inputs", {}).items()):
-            if g in recipe.get("optional_inputs", ()):
+            if g in recipe.get("optional_inputs", ()) or g in imported:
                 continue
             wanted = demand.get(g, [])
             used = max(uses.get(g, 0), sum(wanted) / len(wanted) if wanted else 0)
@@ -2566,6 +2585,13 @@ class EntryExit(IslandStage):
             if f.built and not is_stopped(f):
                 goods |= set(ctx.defs.facilities[f.kind]["recipes"][f.recipe].get("outputs", {}))
         return goods
+
+    def _works_supplied(self, island: IslandState, ctx: StageContext, f: Facility) -> bool:
+        """施設 f の建て増しの工事の資材が、どれも島で作られているか、直近に売りに出ていたか
+        （工場の建て増しと同じ見方。W-308）。"""
+        on_sale = {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
+        materials = ctx.defs.facilities[f.kind]["construction"].get("materials", {})
+        return not set(materials) - self._supplied(island, ctx) - on_sale
 
     @staticmethod
     def _supplied(island: IslandState, ctx: StageContext) -> set[str]:
@@ -2895,6 +2921,16 @@ class EntryExit(IslandStage):
         island.scratch[ENTRY_PLEDGE] = pledge_plan
         island.scratch[ENTRY_POOL] = pool
         return plan
+
+    def _trader_loans(
+        self, island: IslandState, ctx: StageContext, f: Facility, amount: int, earnings: int
+    ) -> list[tuple[str, int, int]] | None:
+        """商社 f の建て増し（W-308）の建設資金の融資の組み立て: [(銀行, 額, 金利)]。
+        工場の建て増しと同じ審査（_finance）に通らなければ None。"""
+        plan = self._finance(island, ctx, amount, earnings, f.kind, f)
+        for key in ("entry_investor", ENTRY_PLEDGE, ENTRY_POOL):  # 参入の途中の控えを残さない
+            island.scratch.pop(key, None)
+        return plan if isinstance(plan, list) else None
 
     def _announce_offering(
         self,
@@ -3814,6 +3850,7 @@ def restart(
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
     for key in ("closing", "idle_turns", "loss_streak", "loss_turns", "ebitda", SEIZED):
         f.economy.pop(key, None)
+    f.economy.pop(trade_traders.MARGINS, None)
     f.economy.pop(receivership.SALE_BOOK, None)
     if running:
         f.economy["capital"] = price

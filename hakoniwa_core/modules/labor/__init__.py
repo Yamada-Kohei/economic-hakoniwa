@@ -60,7 +60,13 @@ from hakoniwa_core.economy.households import (
 from hakoniwa_core.economy.prices import variable_profit
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.modules import infrastructure
-from hakoniwa_core.modules.employment import unemployment_rate
+from hakoniwa_core.modules.employment import (
+    engineer_wage_to_fill,
+    engineers_move,
+    is_plant,
+    unemployment_rate,
+    wage_to_fill,
+)
 from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.population import jobless_persons, tile_jobless
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
@@ -138,28 +144,40 @@ def wage_update(island: IslandState, f: Facility, ctx: StageContext) -> int:
     if planned_wages(island, ctx):
         change = 0.0
     new = scale_price(wage, (1 + change) * (1 + productivity_growth(f, ctx.turn)))
-    if new > wage and is_self_supporting(f) and services.is_services(ctx.config, f):
-        price = island.economy.prices.get(services.good_of(ctx.config), 0)
-        cap = int(price * services.settings(ctx.config)["per_worker"])
-        new = min(new, max(wage, cap))
-    elif new > wage and is_self_supporting(f) and is_contractor(ctx.config, f):
-        # 土木業者は、1 人が届ける工事の代金（予定価格まで）を超えて賃金を上げない（LB-06）
-        top = contracts.ceiling(island, ctx.config) * contracts.per_worker(ctx.config) // 1000
-        new = min(new, max(wage, top))
-    elif new > wage and is_self_supporting(f) and not is_transport(ctx.config, f):
-        workers = fac.workers_of(ctx.defs, f)
-        rate = freight.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
-        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
-        workers -= fac.engineers_of(ctx.defs, f)  # 技術者の賃金は利益の側で引く
-        if workers > 0 and fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]:
-            cap = variable_profit(ctx.defs, ctx.config, f, prices, 0, rate) // workers
-            new = min(new, max(wage, cap))
+    new = affordable_wage(island, f, ctx, new)
     if is_contractor(ctx.config, f):
         # 土木業者の賃金は島の平均賃金より下げない（公共工事の労務単価。IN-30。受けた注文の分だけ
         # 雇うので人手の足りなさでは上がらず、平均の 6 割ほどのまま工事の代金との差が持ち主に回って
         # いた）
         new = max(new, contracts.wage_floor(island, ctx.config, f))
     return max(new, island.policy.minimum_wage, 1)
+
+
+def affordable_wage(island: IslandState, f: Facility, ctx: StageContext, new: int) -> int:
+    """賃金を new に上げたいときに、独立採算の施設が払える所まで（今の賃金より下げない）: 今の値段で
+    変動費の利益が 0 になる賃金まで。商業・サービス業は、サービスの値段 × 1人の量まで。ほかの施設は
+    new のまま。"""
+    defs, config = ctx.defs, ctx.config
+    wage = f.economy["wage"]
+    if new <= wage or not is_self_supporting(f):
+        return new
+    prices = island.economy.prices
+    if services.is_services(config, f):
+        cap = int(prices.get(services.good_of(config), 0) * services.settings(config)["per_worker"])
+        return min(new, max(wage, cap))
+    if is_contractor(config, f):
+        # 土木業者は、1 人が届ける工事の代金（予定価格まで）を超えて賃金を上げない（LB-06）
+        top = contracts.ceiling(island, config) * contracts.per_worker(config) // 1000
+        return min(new, max(wage, top))
+    if is_transport(config, f):
+        return new
+    workers = fac.workers_of(defs, f) - fac.engineers_of(defs, f)  # 技術者の賃金は利益の側で引く
+    if workers <= 0 or not fac.recipe_of(defs, fac.steady(f))["outputs"]:
+        return new
+    rate = freight.facility_rates(island, defs, config).get(f.id, 0)
+    seen = ship_orders.prices_for(defs, config, f, prices)  # 注文のある造船所（FX-117）
+    cap = variable_profit(defs, config, f, seen, 0, rate) // workers
+    return min(new, max(wage, cap))
 
 
 def engineer_unemployment(island: IslandState) -> float:
@@ -190,6 +208,20 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
         change = 0.0
     growth = productivity_growth(f, ctx.turn)  # 施設の月の生産性の分は一般の賃金と同じ
     return max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
+
+
+def affordable_engineer_wage(island: IslandState, f: Facility, ctx: StageContext, new: int) -> int:
+    """技術者の賃金を new に上げたいときに、独立採算の施設が払える所まで（今の賃金より下げない）:
+    今の値段で変動費の利益が 0 になる賃金まで。ほかの施設は new のまま。"""
+    defs, config = ctx.defs, ctx.config
+    wage = f.economy["engineer_wage"]
+    engineers = fac.engineers_of(defs, f)
+    if new <= wage or engineers <= 0 or not is_self_supporting(f):
+        return new
+    rate = freight.facility_rates(island, defs, config).get(f.id, 0)
+    prices = island.economy.prices
+    profit = variable_profit(defs, config, f, prices, f.economy["wage"], rate)
+    return min(new, wage + max(0, profit) // engineers)
 
 
 def furlough_share(defs: Defs, config: Any, f: Facility) -> int:
@@ -316,6 +348,10 @@ class Payroll(IslandStage):
             workers += hired
         self._benefits(island, ctx)
         self._support(island, ctx)
+        paid_wage = {  # このターンに払った一般と技術者の賃金
+            f.id: (f.economy.get("wage", 0), f.economy.get("engineer_wage", 0))
+            for f in island.facilities
+        }
         for f in island.facilities:
             if has_own_wage(defs, f):
                 f.economy["wage"] = ctx.formula("wage_update")(island, f, ctx)
@@ -324,11 +360,51 @@ class Payroll(IslandStage):
                 if wage_month(f, ctx.turn):
                     now = fac.productivity_of(f)
                     f.economy[PRODUCTIVITY_YEAR] = max(now, f.economy.get(PRODUCTIVITY_YEAR, 0))
+        self._fill_plants(island, ctx, paid_wage)
         if workers:
             island.economy.average_wage = paid // workers
         keep = config.get("records.history_turns")
         history = [*island.economy.wage_history, island.economy.average_wage]
         island.economy.wage_history = history[-keep:]
+
+    @staticmethod
+    def _fill_plants(
+        island: IslandState, ctx: StageContext, paid: dict[int, tuple[int, int]]
+    ) -> None:
+        """要る人数を雇えなかった発電所の次のターンの賃金を、足りない人数が通勤圏のほかの働き口から
+        移ってくる所まで 1 度に上げる（MK-57、power.staffing.max_raise）。
+        power.staffing.engineers が入なら、技術者の席が空いた発電所の技術者の賃金も、島のほかの
+        施設の技術者が移ってくる所まで上げる（4 版）。
+
+        paid は施設の番号ごとの、このターンに払った賃金（一般, 技術者）。上げ幅は払った賃金の
+        max_raise の割合まで、独立採算なら払える所まで（affordable_wage と
+        affordable_engineer_wage）。ほかの施設の次のターンの賃金が決まった後に、人手の足りない発電所の
+        分をみな求めてから書くので、施設の並び順では変わらない。計画経済の島の賃金は国が決めるので
+        上げない。"""
+        staffing = ctx.config.get("power.staffing")
+        if not staffing["enabled"] or staffing["max_raise"] <= 0 or planned_wages(island, ctx):
+            return
+        up = 1 + staffing["max_raise"]
+        skilled_too = engineers_move(ctx.config)
+        raised = []
+        for f in island.facilities:
+            if not is_plant(ctx.defs, f) or f.workers <= 0 or not has_own_wage(ctx.defs, f):
+                continue
+            wage, skilled = paid[f.id]
+            need = min(scale_price(wage, up), wage_to_fill(island, ctx, f))
+            if need > f.economy["wage"]:
+                need = affordable_wage(island, f, ctx, need)
+            engineers = 0
+            if skilled_too:
+                engineers = min(scale_price(skilled, up), engineer_wage_to_fill(island, ctx, f))
+            raised.append((f, need, engineers))
+        for f, wage, skilled in raised:
+            f.economy["wage"] = max(f.economy["wage"], wage)
+            if "engineer_wage" in f.economy:  # 技術者の賃金は施設の一般の賃金より下げない
+                skilled = affordable_engineer_wage(island, f, ctx, skilled)
+                f.economy["engineer_wage"] = max(
+                    f.economy["engineer_wage"], f.economy["wage"], skilled
+                )
 
     @staticmethod
     def _withhold(island: IslandState, amount: int, layer: str = GENERAL) -> None:

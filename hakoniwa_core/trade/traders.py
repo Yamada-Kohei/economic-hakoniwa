@@ -16,6 +16,9 @@
   続いたら、超えた分だけをアウトレット（市場の段の2回目の板寄せ。MK-41）に出し、売れ残るターンごとに値幅ずつ
   下げる。止まりは下限の market.clearance_floor 倍と輸出し直して引き合う値の高い方で、そこでも
   trade.clearance_turns の 2 倍のターン売れ残れば、その分を輸出の荷に替えて圏で売る（FX-64）。
+  trade.steady_import が入なら、持ちすぎの線までの荷は、この下限に取り分を乗せた値を下限に売る
+  （FX-111。線を超えた荷は今までどおり取り分なしの下限）。取り分なしの下限でも売れない荷は、線の
+  中でも値下げに回し、狙う量が 0 のまま長く残った荷は、アウトレットだけで値下げする。
 - 輸出の荷が、指値を外しても圏で trade.clearance_turns の 2 倍のターン売れ残ったら、島の市場に戻して
   指値なしで売る。
 
@@ -51,6 +54,15 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 ない）。島の値段が輸入の原価より高くても、島の市場の買いたい量より多めには狙いません（売りが余れば
 売り値の下限 FX-63 まで商社の指値が下がるので。FX-66）。
 
+輸入が引き合うかは、島の値段から取り分・運賃・使用料を引いて見ます。荷が足りている島では、商社の売りで
+島の値段が下限（取り分なし）まで下がるので、売れているのに「引き合わない」となって仕入れが止まり、荷が
+切れてから小さい量で立ち上げ直していました。trade.steady_import が入なら、取り分を乗せた値で売れて
+いる財は、売れてから trade.clearance_turns ターンのうちは仕入れを続けます（FX-111。引き合うかと圏の
+指値は取り分を引かずに見る。取り分が残るかは、仕入れを始めるときに見る）。狙う量は、直近
+trade.clearance_turns ターンに売れた量の平均を下回らせません。当て方は 3 つの値で絞れます:
+trade.steady_goods に書いた財だけにする、trade.steady_keep_cut で圏の指値からは取り分を引いたままに
+する、trade.steady_home_cover で島の作り手の力が足りる財を外す（not_kept）。
+
 輸入の荷は、手元と運ぶ途中を合わせて「狙う量（島の買いたい量まで）×（注文してから島で売れるまでの
 ターン数 ＋ 在庫の目安）」まで持ちます（持つ量。FX-66）。かかるターン数は自社の荷の（着いたターン
 − 積んだターン ＋ 1）の直近 trade.entry_turns 回の平均で、実績がないうちは 2 × 一番近い加盟国までの
@@ -78,12 +90,12 @@ FX-65）を、同じ財を扱う商社の数で分けたものです。輸入の
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import ledger, lots, stock
+from hakoniwa_core import ledger, lots, stock, stops
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
@@ -94,9 +106,11 @@ from hakoniwa_core.economy import (
     facility_entity,
     funds,
     owner_entity,
+    power_fuel,
 )
+from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.market import auction
-from hakoniwa_core.state import Facility, IslandState, LogEntry, MarketRecord
+from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState, LogEntry, MarketRecord
 from hakoniwa_core.trade import (
     blocs,
     fx_priority,
@@ -169,6 +183,18 @@ AWAIT_CARGO = "await_cargo"
 # 島の市場に買い手のいないまま輸入の荷を持っていたターン数（FX-105。trade.reexport_unsold_imports が
 # 入のときだけ書く）
 NO_BUYERS = "nb"
+# 財の状態: 仕入れを続ける残りのターン数（FX-111。取り分を乗せた値で輸入の荷が売れたターンに
+# trade.clearance_turns にする。trade.steady_import が入のときだけ書く）
+STEADY = "steady"
+# item: 仕入れ直しの値に届く値段で島に売れた量（直近 trade.clearance_turns ターンぶん。FX-111）
+SALES = "sales"
+# 商社の経済の欄（f.economy）: 直近 trade.entry_turns ターンの営業利益（W-308。会計の段が、
+# trade.trader_expand が入のときだけ書く。融資の審査の記録 ebitda と同じく、差し押さえと持ち主の
+# 替わりで消す）
+MARGINS = "trade_margins"
+# 財の状態: 取り分を乗せた値で 1 つも売れなかったターンの続いた数（FX-111）。
+# trade.clearance_turns に届いたら、取り分なしの下限で売る
+UNSOLD = "unsold"
 
 
 def is_planned(island: IslandState) -> bool:
@@ -420,7 +446,9 @@ class Prospect:
     import_bloc: int | None = None
     import_currency: int | None = None
     import_price: int = 0  # 圏の値段（決済通貨）
-    import_limit: int = 0  # 圏で払える一番高い値段（決済通貨）
+    import_limit: int = 0  # 圏で払える一番高い値段（決済通貨。続けている財は取り分なし。FX-111）
+    import_start: int = 0  # 仕入れを始めるときの一番高い値段（決済通貨。取り分を残す。FX-111）
+    steady: bool = False  # 島の商社のどれかが仕入れを続けている財（FX-111。取り分を引かずに見る）
     import_rate: int = 0  # 輸入が引き合う一番高いレート（× BASIS）
     import_floor: int = 0  # 輸入が引き合う一番安い島の値段（自国通貨。0 は圏に売りがない）
     import_price_capped: bool = False  # 売りはあったが、計画経済の輸入価格の上限を超えた圏がある
@@ -452,7 +480,7 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
     その仕入れ値]）、transit（運ぶ途中の量）、age（売れ残ったターン数）、bx・bm（使う圏）、hold（輸入の
     荷の持つ量。FX-66）、leads（注文から売れるまでのターン数の実績）、restock（最後の仕入れ直しの値。
     FX-63）、outlet・reexport（持ちすぎの分の値下げと輸出し直し。FX-64）、src（輸入の注文を分ける圏と
-    買えそうな量。FX-108）。"""
+    買えそうな量。FX-108）、steady（仕入れを続ける残りのターン数。FX-111）。"""
     item = goods_of(f).setdefault(good, {})
     item.setdefault("x", 0)
     item.setdefault("m", 0)
@@ -662,9 +690,10 @@ def prospects(
     skip_shut = bool(config.get("trade.fresh_bloc_choice"))
     # 港が封鎖されている島は、どの財も仕入れ直せない（FX-63。帳簿の値で売る）
     blockaded = bool(island_state(island).get(BLOCKADE_KEY))
+    steady = steady_goods(island, config)
     out: dict[str, Prospect] = {}
     for good in [only] if only is not None else tradable_goods(defs):
-        p = Prospect(good)
+        p = Prospect(good, steady=good in steady)
         # 輸出の圏の選び方（禁輸でないか, 荷を出した圏か, 指値）
         export_rank: tuple[bool, bool, int] | None = None
         unit = unit_weight(defs, good)
@@ -774,6 +803,10 @@ def prospects(
                     p.import_payable = can_pay
                 continue
             own = resale - part(resale, cut) - freight_unit - fee_unit
+            start = own * BASIS // max(1, policy.with_tariff(e, rate))
+            if p.steady and not config.get("trade.steady_keep_cut"):
+                # 続けている財は、取り分を削ってでも仕入れる（FX-111）
+                own = resale - freight_unit - fee_unit
             bid = own * BASIS // max(1, policy.with_tariff(e, rate))
             # 前のターンに売りのあった圏を先に選ぶ（商社は取引の成り立つ市場に注文を出す。2 つの圏に
             # 入った国どうしで、売りと買いが別の圏に分かれ、どちらも約定しないままになっていた。試し
@@ -785,7 +818,7 @@ def prospects(
             if bid > 0 and (best is None or rank > best):
                 best = rank
                 p.import_bloc, p.import_currency = int(key), currency
-                p.import_price, p.import_limit = price, bid
+                p.import_price, p.import_limit, p.import_start = price, bid, start
                 p.import_payable = can_pay
                 p.import_rate = own * BASIS // max(1, policy.with_tariff(price, rate))
             if split and is_open and on_sale and can_pay and bid > price and not outside:
@@ -892,14 +925,227 @@ def importable(p: Prospect | None) -> bool:
     return p is not None and p.import_bloc is not None and p.import_limit > p.import_price
 
 
+# --- 売れている輸入の仕入れを続ける（FX-111） ----------------------------------------------
+
+
+def steady_import(island: IslandState, config: GameConfig) -> bool:
+    """売れている輸入の財の仕入れを続ける決まり（FX-111。trade.steady_import）が効く島か。値段でなく
+    行列を見て輸入する計画経済の島は替えない。"""
+    return bool(config.get("trade.steady_import")) and not is_planned(island)
+
+
+# 作り手の力（not_kept）を全力で数える、施設の止まりのわけ: 全力で動いた・売れ行きに合わせて下げた・
+# これから動く・原料が高くて採算が合わない（安い輸入に負けて止まった作り手を、力がないと見ない）
+AT_FULL_POWER = frozenset({stops.NONE, stops.TARGET, stops.STARTING, stops.INPUT_PRICE})
+
+
+def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
+    """仕入れを続ける決まり（FX-111）を当てない財: trade.steady_goods が空でなければ、そこに書いて
+    いない財。さらに、島の作り手の力（閉鎖中と差し押さえ中を除いた施設の全力の産出）で、島の
+    買いたい量の trade.steady_home_cover 倍に足りる財（0 なら見ない）。どちらも、前のとおり
+    引き合うときだけ買う。
+
+    買いたい量は、直近 firms.price_turns ターンの平均（新しい工場の参入 FM-15 と同じ物）で見る。
+    1 ターンの量で見ると、買い手の在庫が満ちて買いが途切れた月に、小さな作り手 1 つで足りる
+    ことになり、続ける印が消えた（ネオンの見直し #10045）。"""
+    if not steady_import(island, config):
+        return set()
+    listed = config.get("trade.steady_goods")
+    left_out = {good for good in defs.goods if good not in listed} if listed else set()
+    share = config.get("trade.steady_home_cover")
+    if not share:
+        return left_out
+    power: dict[str, int] = {}
+    for f in island.facilities:
+        if not f.built or "closing" in f.economy or "foreclosed" in f.economy:
+            continue
+        # 原料・電気・人・お金が足りない作り手や、災害と暴動で止まっている作り手は、動けた分だけ
+        worn = fac.equipment_cap(f)
+        if f.status.partition(":")[0] not in AT_FULL_POWER:
+            worn = min(worn, f.operating_rate)
+        for good, qty in fac.recipe_of(defs, f).get("outputs", {}).items():
+            power[good] = power.get(good, 0) + fac.scale(qty, worn)
+    # まだ記録のない財（建国したばかりの島）
+    demand = {m.good: power_fuel.wanted(island, m) for m in island.markets}
+    for good, history in island.economy.finance.get("demand", {}).items():
+        if history:
+            demand[good] = sum(history) // len(history)
+    return left_out | {
+        good for good, qty in power.items() if qty > 0 and qty >= share * demand.get(good, 0)
+    }
+
+
+def is_steady(item: Mapping[str, Any] | None) -> bool:
+    """商社が仕入れを続けている財か（取り分を乗せた値で売れてから trade.clearance_turns ターンの
+    うち。_note_steady が書き、向きが輸入でなくなれば update_targets が消す）。買い手が 1 ターン
+    来ずに狙う量が 0 に落ちた財も、その間は続ける。"""
+    return item is not None and item.get(STEADY, 0) > 0
+
+
+def steady_goods(island: IslandState, config: GameConfig) -> set[str]:
+    """島の商社のどれかが仕入れを続けている財（FX-111）。輸入が引き合うかと圏の指値を、取り分を
+    引かずに見る（prospects。modules/trade の _import_terms は Prospect.steady を見る）。管財人が
+    荷を待って畳む商社（FM-83）は、もう仕入れないので数えない。"""
+    if not steady_import(island, config):
+        return set()
+    return {
+        good
+        for f in traders_of(island, config)
+        if not awaiting_cargo(f)
+        for good, item in goods_of(f).items()
+        if is_steady(item)
+    }
+
+
+def _keeps_importing(p: Prospect | None, item: Mapping[str, Any] | None) -> bool:
+    """商社が財を輸入の向きで扱ってよいか（FX-111）: 仕入れを続けている財なら続け、扱っていない財や
+    止めた財は、取り分を引いても引き合うときだけ始める。圏の値段が指値より高いターンも、続けている
+    財の注文は約定しないだけで、狙う量と持つ量は落とさない。"""
+    if p is None or p.import_bloc is None:
+        return False
+    return is_steady(item) or p.import_start > p.import_price
+
+
+def _within_line(defs: Defs, config: GameConfig, good: str, item: dict[str, Any], qty: int) -> bool:
+    """島で売る輸入の荷 qty が、持ちすぎの線（FX-64）までの、ふだんの在庫か。狙う量が 0 の財（やめる
+    ところ）の荷は、ふだんの在庫に入れない。"""
+    if item.get("m", 0) <= 0:
+        return False
+    ratio = config.get("market.clearance_ratio")
+    return not ratio or qty <= _clearance_line(defs, config, good, item)
+
+
+def _clearance_line(defs: Defs, config: GameConfig, good: str, item: dict[str, Any]) -> int:
+    """持ちすぎの線（FX-64）: 狙う量 × market.inventory_turns（傷む物は短い）× clearance_ratio。
+    値下げを始めた後は、始めたときの線。"""
+    state = item.get(OUTLET)
+    if state is not None:
+        return state["line"]
+    turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
+    return round_money(item["m"] * turns * config.get("market.clearance_ratio"))
+
+
+def _pays_back(
+    island: IslandState, defs: Defs, config: GameConfig, p: Prospect | None, good: str
+) -> bool:
+    """取り分を引かなければ、いまの圏の値段で仕入れ直しても、島の値段で引き合うか（FX-111）。"""
+    if p is None or not p.import_floor:
+        return False
+    cut = to_basis(config.get("trade.trader_cut"))
+    return resale_price(island, defs, config, good) >= p.import_floor * (BASIS - cut) // BASIS
+
+
+def _note_sales(config: GameConfig, item: dict[str, Any], sold: int) -> None:
+    """取り分なしの下限（仕入れ値と仕入れ直しの値の安い方）に届く値段で島に売れた量を、直近
+    trade.clearance_turns ターンぶん残す（FX-111）。"""
+    kept = [*item.get(SALES, []), sold][-config.get("trade.clearance_turns") :]
+    if any(kept):
+        item[SALES] = kept
+    else:
+        item.pop(SALES, None)
+
+
+def _keep_flow(defs: Defs, config: GameConfig, good: str, item: dict[str, Any], cap: int) -> int:
+    """売れている財の狙う量は、直近 trade.clearance_turns ターンに売れた量の平均を下回らせない
+    （FX-111）。値下げを始めた後の持ちすぎの線も、その量で引いた線まで上げる。その平均（狙う量まで）を
+    返す（update_targets が、持つ量も下回らせないのに使う）。
+
+    狙う量は 1 ターンに trade.target_speed ずつしか動かないので、荷を売り減らす間に狙う量が落ちた
+    （0 になった）財は、買い手が戻っても、持ちすぎの線（狙う量の何ターン分）が低いままで、荷がなく
+    なるまで注文が出なかった。頼み直した荷が着くまでの何か月か、島は品切れになった。"""
+    kept = item.get(SALES)
+    if not kept:
+        return 0
+    usual = min(cap, sum(kept) // config.get("trade.clearance_turns"))
+    item["m"] = max(item["m"], usual)
+    state = item.get(OUTLET)
+    if state is not None:
+        turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
+        line = round_money(usual * turns * config.get("market.clearance_ratio"))
+        state["line"] = max(state["line"], line)
+    return usual
+
+
+def _stuck_at_floor(island: IslandState, config: GameConfig, item: Mapping[str, Any]) -> bool:
+    """取り分を乗せた値で trade.clearance_turns ターン、取り分なしの下限で同じだけ続けて、1 つも
+    売れなかった輸入の荷か（FX-111）。"""
+    if not steady_import(island, config) or item.get("dir") != IMPORT:
+        return False
+    return item.get(UNSOLD, 0) >= 2 * config.get("trade.clearance_turns")
+
+
+def _with_cut(config: GameConfig, value: int) -> int:
+    """売って取り分（trade.trader_cut）を引くと value が残る値段（切り上げ）。"""
+    cut = to_basis(config.get("trade.trader_cut"))
+    return value * BASIS // max(1, BASIS - cut) + 1
+
+
+def _note_steady(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    item: dict[str, Any],
+    offered: int,
+    sold: int,
+) -> None:
+    """市場の段の後に、仕入れを続ける残りのターン数を見直す（FX-111）: 取り分を乗せた値で売りに
+    出した荷（持ちすぎの線まで）が売れれば trade.clearance_turns に戻し、売れなければ 1 つ減らす。
+    線を超えて取り分なしで出した荷が売れたターンは変えない（売れている物の仕入れは止めず、持ちすぎの
+    間は伸ばしもしない）。売る荷がなく、運ぶ途中の荷が着くのを待つターンも変えず、運ぶ途中の荷も
+    ないターン（圏の値段が高い、外貨がないなどで仕入れられていない）は 1 つ減らす（ネオン #9763。
+    空のまま、続ける印だけが残らないように）。1 単位に届かない端数だけを出したターン（home_orders が
+    アウトレットで売り切る）は、売る荷がないターンと同じに見る。
+
+    取り分を乗せた値で売れないターン（UNSOLD）も数え、trade.clearance_turns 続けば取り分なしの下限で
+    売る（home_orders）。そのまま売れても、島の値段から運賃を引いた手取りが取り分を乗せた値に届いて
+    いなければ、続ける印は付けない。"""
+    if not steady_import(island, config):
+        return
+    if good in not_kept(island, defs, config):
+        for key in (STEADY, UNSOLD, SALES):
+            item.pop(key, None)
+        return
+    if offered < QUANTITY_SCALE:
+        offered = sold = 0
+    limit = config.get("trade.clearance_turns")
+    fair = True  # 取り分の残る値で売れたか
+    costs = [x for x in (unit_cost(f, good), item.get("restock") or 0) if x > 0]
+    floor = min(costs, default=0)
+    price = island.economy.prices.get(good, 0)
+    rate = freight_rates.facility_rates(island, defs, config).get(f.id, 0)
+    net = price - part(price, rate)  # 売って運賃を引いた手取り
+    if item.get(UNSOLD, 0) >= limit:
+        fair = net >= _with_cut(config, floor)
+    _note_sales(config, item, sold if net >= floor else 0)
+    if offered <= 0 or (sold > 0 and fair):
+        item.pop(UNSOLD, None)
+    elif sold <= 0:
+        item[UNSOLD] = item.get(UNSOLD, 0) + 1
+    elif UNSOLD in item:  # 取り分なしの下限なら売れる: 値下げ（_stuck_at_floor）はやめ、下限で売る
+        item[UNSOLD] = min(item[UNSOLD], limit)
+    if offered <= 0 and item.get("transit", 0) > 0:
+        return
+    left = item.get(STEADY, 0) - 1
+    if sold > 0 and fair:
+        # 線を超えた荷が売れているターンは変えない（注文は持つ量までなので、足しすぎない）
+        left = limit if _within_line(defs, config, good, item, offered) else left + 1
+    if left > 0:
+        item[STEADY] = left
+    else:
+        item.pop(STEADY, None)
+
+
 # --- 島の市場 -------------------------------------------------------------------------
 
 
 @dataclass
 class HomeOrder:
     """商社が島の市場に出す注文。limit は買いなら運賃を含めて払える額、売りなら手元に残したい額
-    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。
-    keeps は、指値なしでも今夜は傷まず、売れ残れば次のターンへ持ち越す売り（W-381）。"""
+    （None は指値なし）。clearance はアウトレットに出す売り（持ちすぎの分の値下げ FX-64、狙う量が
+    0 の荷の値下げ FX-20、1 単位に届かない端数 FX-111）。keeps は、指値なしでも今夜は傷まず、
+    売れ残れば次のターンへ持ち越す売り（W-381）。"""
 
     facility: Facility
     good: str
@@ -936,6 +1182,8 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
     prices = island.economy.prices
     clearance = config.get("trade.clearance_turns")
     planned = is_planned(island)
+    steady_on = steady_import(island, config)
+    dropped = not_kept(island, defs, config)
     room_x = _export_cap_room(island, traders, clearance)
     # 商社ごとの (商社, 出す注文, 輸出に向けた買い, 扱える重さの残り)。注文の並びは商社ごとの
     # まま（売り・計画の分の買い・売れ残りの分の買い）
@@ -949,6 +1197,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             budget -= first_import_weight(island, defs, config, f)
         buys: list[tuple[str, int, int, int]] = []  # (財, 買う量, そのうち計画の分, 指値)
         for good, item in sorted(goods_of(f).items()):
+            steady = steady_on and good not in dropped
             held = stock.total(f.stock, good)
             low, high = auction.band(prices.get(good, 1), width)
             cheap = None if planned else _dispose_price(config, item, prices.get(good, 1), held)
@@ -957,7 +1206,10 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             reexport = 0 if banned else item.get(REEXPORT, 0)
             if cheap is not None and item.get("dir") != EXPORT:
                 held -= min(held, reexport)
-                if held > 0:  # ふだんの売り（値幅の下端まで）と、残りを値下げする売り
+                if held > 0 and steady:  # 島の値段を引き下げない形（FX-111。W-381 と同じ）
+                    price = prices.get(good, 1)
+                    out.extend(_returned_orders(config, f, good, item, held, price, cheap))
+                elif held > 0:  # ふだんの売り（値幅の下端まで）と、残りを値下げする売り
                     out.append(HomeOrder(f, good, "sell", held, low))
                     out.append(HomeOrder(f, good, "sell", held, min(low, cheap), clearance=True))
                 continue
@@ -983,10 +1235,28 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                             lots.parcel(config, defs.goods, good) > 1,
                         )
                     floor = sell_floor(f, good, item, found.get(good), parts)
+                    if (
+                        steady
+                        and item.get(UNSOLD, 0) < clearance
+                        and _within_line(defs, config, good, item, held - expiring)
+                    ):
+                        # ふだんの在庫は、取り分を乗せた値を下限に売る（FX-111）
+                        floor = _with_cut(config, floor)
                     limit = min(high, max(floor, low))
-                    cut = _clearance_order(
-                        config, item, found.get(good), floor, limit, held - expiring, views(island)
-                    )
+                    if steady and held - expiring < QUANTITY_SCALE:
+                        # 1 単位に届かない端数は、ふだんの指値で売れ残れば、アウトレットで値段を
+                        # 問わずに売り切る（FX-111。島の値段は動かさない）
+                        cut = held - expiring, 1
+                    else:
+                        cut = _clearance_order(
+                            config,
+                            item,
+                            found.get(good),
+                            floor,
+                            limit,
+                            held - expiring,
+                            views(island),
+                        )
                     if cut is not None:
                         out.append(HomeOrder(f, good, "sell", cut[0], cut[1], clearance=True))
                     # 荷はみな、ふだんの指値でふだんの板寄せ（1回目）に出す。値下げの売りは、1回目で
@@ -1207,6 +1477,7 @@ def _returned_orders(
 ) -> list[HomeOrder]:
     """島の市場に戻した輸出の荷のうち、次のターンへ持ち越せる分の売り（FX-20。台帳 W-381。計画経済の
     島を除く）。輸入した荷（FX-63・FX-64）と同じ形にして、島の値段を引き下げないようにする。
+    trade.steady_import が入なら、狙う量が 0 のまま長く残った輸入の荷も、この形で売る（FX-111）。
 
     ふだんの売りの指値は、仕入れ値と今の島の値段（仕入れ直しの値に当たる）の安い方（値幅の下端の方が
     高ければ下端）。前は指値なしか値幅の下端だったので、島の買い手より荷が多いと、値段が売り切れるまで
@@ -1247,6 +1518,9 @@ def record_home_sales(
     値で売れ残ったターンが trade.clearance_turns の 2 倍になれば、超えた分を輸出の荷に替える。
     clearance_ratio が 0 か計画経済の島なら値下げしない。
 
+    trade.steady_import が入なら、取り分なしの下限でも売れない荷は、線を 0 にして全部をすぐ値下げに
+    回す（_stuck_at_floor。FX-111）。
+
     trade.returned_cargo_keeps が入なら、島の市場に戻した輸出の荷（FX-20。W-381）も同じに数える。
     線は 0（島で売るために持つ荷ではないので、売れ残りの全部を値下げに回す）。もともと輸出の荷
     なので、輸出の荷に替える所は通らない。"""
@@ -1260,16 +1534,24 @@ def record_home_sales(
     if returned and offered <= 0:  # 島に戻していない（圏で売れ始めた）
         item.pop(OUTLET, None)
         return
+    if not returned:
+        _note_steady(island, defs, config, f, good, item, offered, sold)
     ratio = config.get("market.clearance_ratio")
     state = item.get(OUTLET)
     if not ratio or is_planned(island):
         item.pop(OUTLET, None)
         return
-    if state is None:
-        turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
-        line = 0 if returned else round_money(item["m"] * turns * ratio)
-    else:
-        line = state["line"]
+    line = _clearance_line(defs, config, good, item)
+    if returned and state is None:
+        line = 0
+    if _stuck_at_floor(island, config, item) and line > 0:
+        # 取り分を捨てた下限でも売れない荷は、線の中でも全部を持ちすぎとみて、すぐ値下げに回す
+        # （FX-111。線の中の荷は値下げしないので、買い手の値に届かないまま 1 年以上取引が止まった）
+        # もう値下げを始めている荷は、始めた値と段をそのまま続ける（値が一度戻らないように）
+        line = 0
+        state = item.setdefault(OUTLET, {"turns": 0})
+        state["line"] = 0
+        state["turns"] = max(state["turns"], config.get("trade.clearance_turns") - 1)
     left = offered - sold - cut_sold
     if left <= line:
         item.pop(OUTLET, None)
@@ -1332,13 +1614,15 @@ def keep_reexport(
 
 def true_shortage(island: IslandState, record: MarketRecord | None) -> int:
     """島の市場の本当の品不足（FX-65）: 約定の値段以上を付けたのに買えなかった量（市場の段の
-    TRUE_SHORT）。市場の段の記録がなければ、買いたい量 − 約定した量。"""
+    TRUE_SHORT）。市場の段の記録がなければ、買いたい量 − 約定した量。発電所の燃料の備えの買いで、
+    今の値段で買えなかった分も足す（FM-97。切なら 0）。"""
     if record is None:
         return 0
+    reserves = power_fuel.reserve_short(island, record.good)
     found = island.scratch.get(TRUE_SHORT)
     if found is None:
-        return max(0, record.demand - record.volume)
-    return max(0, found.get(record.good, 0))
+        return max(0, record.demand - record.volume) + reserves
+    return max(0, found.get(record.good, 0)) + reserves
 
 
 def bought_home(f: Facility, good: str, qty: int, cost: int) -> None:
@@ -1513,6 +1797,8 @@ def update_targets(
     # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）。輸出し直す圏は
     # 島の入っている圏だけ（#9659）
     unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
+    steady_on = steady_import(island, config)
+    dropped = not_kept(island, defs, config)
     members = views(island)
     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
@@ -1536,6 +1822,8 @@ def update_targets(
             p = found.get(good)
             home = home_price(island, config, good)
             record = records.get(good)
+            # 島の買いたい量（発電所の燃料の備えの買いも足す。FM-97）
+            wanted = 0 if record is None else power_fuel.wanted(island, record)
             supply, left_over = home_supply(island, record)
             supply += delivered.get(good, 0)  # 引き取り契約で受け取った分（W-307）
             # 計画経済の島は、売れ残った物を値段によらず輸出する。公定価格は圏の値段より高いことが
@@ -1544,6 +1832,9 @@ def update_targets(
             unsold = planned and p is not None and p.export_bloc is not None and left_over > 0
             # 計画経済は、圏の値段が上限と同じときも買える（W-329）。
             viable_import = p is not None and p.import_bloc is not None if capped else importable(p)
+            if steady_on:  # 当てない財は、続ける印が残っていても、始めるときと同じに見る
+                own = None if good in dropped else goods_of(f).get(good)
+                viable_import = _keeps_importing(p, own)
             # このターンの貿易の段で輸入の注文を出せた財は、前の圏の様子（値段）が上限を超えていても
             # 止めない（固定価格が下がった直後など、今の注文の方が新しい）
             tried = goods_of(f).get(good, {}).get(IMPORT_TRY) or [None, 0]
@@ -1571,7 +1862,7 @@ def update_targets(
             # 島で買い手のいない物は輸入せず、島の売り手が売りに出していない物は輸出しない（海外の
             # 商人の売れ残りや、商社が輸入した物を輸出し直さない）
             can_export = exportable(p, home) and supply > 0
-            can_import = viable_import and record is not None and record.demand > 0
+            can_import = viable_import and record is not None and wanted > 0
             if planned:  # 計画経済: 行列のある物を輸入し、島の売り手の売れ残った物を輸出する
                 can_export = unsold
                 can_import = (
@@ -1601,6 +1892,10 @@ def update_targets(
             if direction != EXPORT and item.get("dir") == EXPORT:
                 item.pop(OUTLET, None)  # 島に戻した荷の値下げの数え（W-381）を持ち越さない
             item["dir"] = direction
+            if direction != IMPORT or not steady_on or good in dropped:
+                item.pop(STEADY, None)
+                item.pop(UNSOLD, None)
+                item.pop(SALES, None)
             if price_blocked and direction != EXPORT:
                 item["why"] = WHY_PRICE
             elif (
@@ -1659,7 +1954,7 @@ def update_targets(
                 left = stock.total(f.stock, good) + item["transit"]
                 if _probing(item["m"], sold_home_.get(good, 0), left):
                     want_m = max(want_m, item["m"] + probe)
-                want_m = min(want_m, record.demand)
+                want_m = min(want_m, wanted)
                 # 島の値段が輸入の原価より高くても、買いたい量より多めには入れない（前は売りを
                 # 増やして値段を下げるため多めに狙ったが、売り値の下限を仕入れ直しの値にした
                 # （FX-63）ので、売りが余れば商社の指値が値幅ずつ下がる。多めに入れると、島の製油所
@@ -1674,13 +1969,23 @@ def update_targets(
                 item[EXPORTED] = sold_bloc.get(good, 0)
             if not frozen:
                 item["m"] = _approach(item["m"], min(cap, want_m), speed, cap)
+            usual = 0  # 直近に売れた量の平均（FX-111。切なら 0）
+            # 続ける印が切れて、取り分なしでも仕入れ直しの引き合わない財は、前のとおり狙う量を下げる
+            if (
+                steady_on
+                and direction == IMPORT
+                and (viable_import or _pays_back(island, defs, config, p, good))
+            ):
+                usual = _keep_flow(defs, config, good, item, cap)
             # 輸入の荷の持つ量（FX-66）: 狙う量 ×（注文してから島で売れるまで ＋ 在庫の目安）。
-            # 引き合わなくなったらすぐ 0
-            if direction == IMPORT and (can_import or frozen):
+            # 引き合わなくなったらすぐ 0。売れている財は、買い手の在庫が満ちて買いが途切れたターンも
+            # 0 にしない（FX-111）
+            if direction == IMPORT and (can_import or frozen or (viable_import and usual > 0)):
                 turns = holding_turns(island, defs, config, item, good)
                 # 流れる分は、狙う量と島の買いたい量の少ない方（買いたい量より多い分は何ターン分も
-                # 持たない。持つ量が島の買いたい量の 8 倍を超え、荷がまとめて着いて値段が崩れた）
-                flow = item["m"] if record is None else min(item["m"], record.demand)
+                # 持たない。持つ量が島の買いたい量の 8 倍を超え、荷がまとめて着いて値段が崩れた）。
+                # 買いたい量が減ったターンも、直近に売れた量の平均までは持つ（FX-111）
+                flow = item["m"] if record is None else min(item["m"], max(wanted, usual))
                 item["hold"] = round_money(flow * turns)
             elif direction == IMPORT:
                 item["hold"] = 0
@@ -1704,7 +2009,7 @@ def update_targets(
                 item["age"] = 0
             if unsold_on:
                 total = stock.total(f.stock, good)
-                reexport_unsold(config, item, record, total, supply, members, lot)
+                reexport_unsold(config, item, wanted, total, supply, members, lot)
             if direction != IMPORT or not item["m"]:
                 item.pop(CARRY, None)
             if not planned and _write_off(island, config, f, good, item):
@@ -1775,7 +2080,7 @@ def choose_blocs(
 def reexport_unsold(
     config: GameConfig,
     item: dict[str, Any],
-    record: MarketRecord | None,
+    wanted: int,
     total: int,
     supply: int,
     members: Mapping[str, Any],
@@ -1791,9 +2096,10 @@ def reexport_unsold(
     残っている間は向きを変えないので、その間は島の売り手の余りを輸出に買えず、島の値段が売りだけで
     毎ターン値幅ずつ下がった（記録だけの回し cotton-crash-1220）。
 
-    島の市場に買いたい量がなく（ほかの商社の輸出の買いも買い手に数える）、島の売り手（施設と国の
-    倉庫。supply は home_supply の量）が売りに出している（島の余りが向きの鍵で輸出に出られない）
-    ターンが、輸入の向きの荷を手元に持ったまま trade.clearance_turns 続いたら、手元の荷を全部、
+    島の市場に買いたい量（wanted。発電所の燃料の備えの買いも足す。FM-97）がなく（ほかの商社の輸出の
+    買いも買い手に数える）、島の売り手（施設と国の倉庫。supply は home_supply の量）が売りに出して
+    いる（島の余りが向きの鍵で輸出に出られない）ターンが、輸入の向きの荷を手元に持ったまま
+    trade.clearance_turns 続いたら、手元の荷を全部、
     輸出し直す荷（REEXPORT。FX-64 と同じく、圏の今の値段を指値に圏で売る。輸出補助は付かない）に
     する。続く間は毎ターン手元の全部に合わせる（後から着いた荷も足す。keep_reexport が圏で売れずに
     外した荷も、同じターンのうちに替え直す）。買い手が出るか島の売り手がいなくなれば数え直す（替えた
@@ -1815,7 +2121,7 @@ def reexport_unsold(
         item.get("dir") != IMPORT
         or lots.floor(total, lot) <= 0  # 圏に出せない端（MK-53）だけなら替えない
         or supply <= 0
-        or (record is not None and record.demand > 0)
+        or wanted > 0
     ):
         item.pop(NO_BUYERS, None)
         return
@@ -1984,14 +2290,19 @@ def split_import(
 
 
 def share_by_rank(
-    flows: list[int], fills: list[int], units: list[int], budget: int, ranks: list[float]
+    flows: list[int],
+    fills: list[int],
+    units: list[int],
+    budget: int,
+    ranks: Sequence[float | tuple[bool, float]],
 ) -> list[int]:
     """足りない budget を、儲けの大きい注文から配る（FX-67）: まず 1 ターンに流れる分 flows を
-    ranks（1 単位のお金あたりの儲け）の大きい順に、余りを足りない分を埋める注文 fills に同じ順に。
-    同じ値の注文は並びの順。足りていればそのまま。割り振った量を返す。"""
+    ranks（1 単位のお金あたりの儲け。圏の値段に届くかとの組なら、届く注文が先）の大きい順に、余りを
+    足りない分を埋める注文 fills に同じ順に。同じ値の注文は並びの順。足りていればそのまま。割り
+    振った量を返す。"""
     budget = max(0, budget)
     got = [0] * len(flows)
-    order = sorted(range(len(flows)), key=lambda k: -ranks[k])
+    order = sorted(range(len(flows)), key=lambda k: ranks[k], reverse=True)
     for qty in (flows, fills):
         for k in order:
             if qty[k] <= 0 or budget <= 0:
@@ -2135,6 +2446,52 @@ def missed_capacity(f: Facility) -> list[tuple[int, int]]:
     return [(p, c) for p, c in state_of(f).get("missed_cap", [])]
 
 
+def one_more_size(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    load: int,
+    profit: int,
+    cost: int,
+) -> tuple[int, int]:
+    """扱える重さで取り逃した輸入（重さ load・儲け profit・仕入れ cost）のうち、建て増し 1 つで
+    扱えるようになる分の (儲け, 仕入れ)（W-308）。増えるのは 1 社分の力なので、それより多く取り
+    逃していればその割合に縮める。儲けからは、増える人手の賃金を引く（人は扱う重さに合わせて増える。
+    workers_wanted）。残らなければ (0, 0)。"""
+    room = capacity(config)
+    if load > room:
+        profit, cost, load = profit * room // load, cost * room // load, room
+    wage = f.economy.get("wage") or island.economy.average_wage
+    profit -= defs.facilities[f.kind]["workers"] * wage * load // max(1, room)
+    return (profit, cost) if profit > 0 else (0, 0)
+
+
+def keep_margin(island: IslandState, config: GameConfig, f: Facility, margin: int) -> None:
+    """商社の営業利益（決算の値。荷は買った値で数え、利子を引く前）を、直近 trade.entry_turns
+    ターン残す（W-308。trade.trader_expand が入のときだけ）。建て増しの融資の審査で、取り逃した
+    儲けに足す今の稼ぎ。現金収支の記録（ebitda）は、荷を積み増したターンに大きく減るので使わない
+    （ネオン #9857）。
+
+    国営の商社と計画経済の島の商社は残さず、前の記録も消す: 民営化や体制の変更の後の審査に、
+    公定価格や国の下での稼ぎを混ぜない（ネオン #10053）。"""
+    if not config.get("trade.trader_expand") or not is_trader(config, f):
+        return
+    if f.owner != OWNER_PRIVATE or is_planned(island):
+        f.economy.pop(MARGINS, None)
+    else:
+        keep = config.get("trade.entry_turns")
+        f.economy[MARGINS] = [*f.economy.get(MARGINS, []), margin][-keep:]
+
+
+def margin_average(config: GameConfig, f: Facility) -> int | None:
+    """直近 trade.entry_turns ターンの営業利益の平均（keep_margin。記録がそろわなければ None）。"""
+    history = f.economy.get(MARGINS, [])
+    if len(history) < config.get("trade.entry_turns"):
+        return None
+    return sum(history) // len(history)
+
+
 def plan_spend(island: IslandState, f: Facility) -> int:
     """輸出の計画（PL-62）でこの商社が受け持つ量を、島の今の値段（公定価格）で買う代金（自国通貨）。
     手元の輸出の荷は除く。"""
@@ -2214,15 +2571,17 @@ def export_floors(f: Facility, found: dict[str, Prospect]) -> dict[int, int]:
     return out
 
 
-def imported(island: IslandState, config: GameConfig) -> set[str]:
-    """商社が輸入している財（狙う量があるか、手元か運ぶ途中に荷がある）。"""
+def imported(island: IslandState, config: GameConfig, *, buying: bool = False) -> set[str]:
+    """商社が輸入している財（狙う量があるか、手元か運ぶ途中に荷がある）。buying なら、これからも
+    仕入れる財だけ（狙う量が 0 で、残った荷を売り切るだけの財を除く）。"""
     capped = is_planned(island) and config.get("trade.planned_import_cap")
     width = to_basis(config.get("trade.bloc_band")) if capped else 0
     margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
     out = set()
     for f in traders_of(island, config):
         for good, item in goods_of(f).items():
-            if item.get("dir") == IMPORT and (item["m"] > 0 or item["held"][0] > 0):
+            has = item["m"] > 0 or (item["held"][0] > 0 and not buying)
+            if item.get("dir") == IMPORT and has:
                 if capped:
                     view = view_for(island, item.get("bm"))
                     if view is None or not planned_import_available(view, good, width, margin):

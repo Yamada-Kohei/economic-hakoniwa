@@ -57,6 +57,8 @@ from typing import Any
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, politics, stops
 from hakoniwa_core.allocation import proportional
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
     CONSTRUCTION,
     GENERAL,
@@ -1266,6 +1268,7 @@ class Employment(IslandStage):
             if take > 0:
                 out[f.id] = out.get(f.id, 0) + take
                 pool -= take
+        self._poach_engineers(island, ctx, plans, seats, out)
         for f, wage in plans:
             empty = seats[f.id] - out.get(f.id, 0)
             extra = fac.engineer_wage_of(config, f, wage) - wage
@@ -1273,6 +1276,40 @@ class Employment(IslandStage):
                 funds.release(island, payer_of(ctx.defs, config, f), empty * extra)
         island.scratch["engineers_left"] = pool
         return out
+
+    @staticmethod
+    def _poach_engineers(
+        island: IslandState,
+        ctx: StageContext,
+        plans: list[tuple[Facility, int]],
+        seats: dict[int, int],
+        out: dict[int, int],
+    ) -> None:
+        """技術者の席が空いている発電所へ、技術者の賃金の安い施設から技術者を移す（MK-57 の 4 版、
+        power.staffing.engineers。計画経済の島を除く）。
+
+        一般の働き手の引き抜き（run_island の 3.）と同じ決まり: 賃金が labor.poach_gap 以上安い施設
+        から安い順に、1 つの施設から 1 ターンに移るのは技術者の labor.poach_limit まで。発電所どうし
+        では移らない。技術者が移った施設は、空いた分を一般の席として雇う。"""
+        config = ctx.config
+        if not engineers_move(config) or planning.is_planned(island, ctx.defs):
+            return
+        limit, gap = config.get("labor.poach_limit"), config.get("labor.poach_gap")
+        pays = {f.id: fac.engineer_wage_of(config, f, wage) for f, wage in plans}
+        plants = {f.id for f, _ in plans if is_plant(ctx.defs, f)}
+        room = {fid: int(n * limit) for fid, n in out.items() if fid not in plants}
+        givers = sorted(room, key=lambda fid: (pays[fid], fid))
+        for fid in sorted(plants, key=lambda fid: (-pays[fid], fid)):
+            missing = seats[fid] - out.get(fid, 0)
+            for giver in givers:
+                if missing <= 0 or pays[giver] > pays[fid] * (1 - gap):
+                    break
+                take = min(missing, room[giver])
+                if take > 0:
+                    out[giver] -= take
+                    room[giver] -= take
+                    out[fid] = out.get(fid, 0) + take
+                    missing -= take
 
     @staticmethod
     def _spare_engineers(
@@ -1303,8 +1340,8 @@ class Employment(IslandStage):
     def _wage(island: IslandState, ctx: StageContext, f: Facility) -> int | None:
         """この施設の賃金。人を雇わない施設は None。"""
         config = ctx.config
-        if fac.is_housing(config, f) or is_stopped(f) or f.ext.get("occupied"):
-            return None  # 占領されたマスの施設は、働き手を雇わない（MI-36）
+        if not hires(config, f):
+            return None
         if not f.built or is_public_service(ctx.defs, f):
             return Employment._site_wage(island, ctx)
         if "wage" not in f.economy:
@@ -1553,6 +1590,87 @@ def unemployment_rate(island: IslandState, ctx: StageContext, f: Facility) -> fl
         labor += force
         idle += max(0, free - int(subsistence_persons(defs, island, t, share) * share))
     return idle / labor if labor else 0.0
+
+
+def wage_to_fill(island: IslandState, ctx: StageContext, f: Facility) -> int:
+    """施設 f の足りない人数が、通勤圏のほかの働き口から次のターンに移ってくる一番低い賃金
+    （MK-57）。人が足りているときと、移ってくる人がどこにもいないときは 0。
+
+    引き抜きの決まり（run_island の 3.）と同じ見方: 店の人は店の賃金以上なら、ほかの施設の人は賃金が
+    labor.poach_gap 以上安ければ移り、1 つの働き口から 1 ターンに移るのは働き手の labor.poach_limit
+    まで。通勤圏を全部合わせても足りなければ、移ってくる人が一番多くなる賃金。"""
+    config = ctx.config
+    missing = f.economy.get("wanted", 0) - f.workers
+    if missing <= 0:
+        return 0
+    limit, gap = config.get("labor.poach_limit"), config.get("labor.poach_gap")
+    area = set(Employment._area(island, ctx, f))
+    calls = []
+    for other in island.facilities:
+        wage = other.economy.get("wage", 0)
+        if other.id == f.id or wage <= 0:
+            continue
+        workers = staff_of(other)
+        near = sum(count for pos, count in workers.items() if pos in area)
+        room = min(near, int(sum(workers.values()) * limit))
+        if room <= 0:
+            continue
+        if not services.is_services(config, other):
+            wage = math.ceil(wage / (1 - gap))
+        calls.append((wage, other.id, room))
+    return _wage_for(calls, missing)
+
+
+def engineers_move(config: GameConfig) -> bool:
+    """技術者の席が空いた発電所へ、ほかの施設から技術者が移る切り替え（MK-57 の 4 版。発電所の
+    雇い方 power.staffing が入のときだけ）。古い設定では切。"""
+    staffing = config.get("power.staffing")
+    return bool(staffing["enabled"] and staffing.get("engineers", False))
+
+
+def is_plant(defs: Defs, f: Facility) -> bool:
+    """発電所か（MK-57 の雇い方が当たる施設）。"""
+    return defs.facilities[f.kind].get("category") == "power"
+
+
+def hires(config: GameConfig, f: Facility) -> bool:
+    """人を雇う施設か。住宅と、閉鎖中・動かさない差し押さえの施設と、占領されたマスの施設（MI-36）は
+    雇わない。"""
+    return not (fac.is_housing(config, f) or is_stopped(f) or f.ext.get("occupied"))
+
+
+def engineer_wage_to_fill(island: IslandState, ctx: StageContext, f: Facility) -> int:
+    """発電所 f の空いた技術者の席が、ほかの施設の技術者が次のターンに移ってきて埋まる一番低い
+    技術者の賃金（MK-57 の 4 版。決まりは _poach_engineers）。空きがないときと、移ってくる技術者が
+    どこにもいないときは 0。島じゅうを合わせても足りなければ、移ってくる人が一番多くなる賃金。"""
+    config = ctx.config
+    missing = f.economy.get("engineers_wanted", 0) - f.economy.get("engineers", 0)
+    if missing <= 0:
+        return 0
+    limit, gap = config.get("labor.poach_limit"), config.get("labor.poach_gap")
+    calls = []
+    for other in island.facilities:
+        # 止まった施設と占領された施設は、前にいた技術者の数が残っているだけで、もうだれもいない
+        if is_plant(ctx.defs, other) or not hires(config, other):
+            continue
+        room = int(other.economy.get("engineers", 0) * limit)
+        if room <= 0:
+            continue
+        wage = fac.engineer_wage_of(config, other, other.economy.get("wage", 0))
+        calls.append((math.ceil(wage / (1 - gap)), other.id, room))
+    return _wage_for(calls, missing)
+
+
+def _wage_for(calls: list[tuple[int, int, int]], missing: int) -> int:
+    """(移ってくる賃金, 施設の番号, 移れる人数) の並びから、missing 人が集まる一番低い賃金。みな
+    合わせても足りなければ一番高い賃金、だれもいなければ 0。"""
+    need = 0
+    for wage, _, room in sorted(calls):
+        need = wage
+        missing -= room
+        if missing <= 0:
+            break
+    return need
 
 
 def register(registry: Registry) -> None:
