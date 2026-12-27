@@ -28,6 +28,8 @@
 在庫に置く買い手（施設・工事・倉庫）が買うと、使う前に捨てられるためです。家計の買った量を
 超えて売れた分は、同じ値段で売れ残っていたほかの売りに回します（_late_to_eaters）。それもなく
 工場が買った分は、買えなかった量に数えて止まった理由に出します（_record_shortages）。
+商社が島に戻した輸出の荷は、指値なしでも傷む分だけをこの扱いにします（trade.returned_cargo_keeps
+が入のとき。W-381）。
 
 注文は出すときに「量 × 指値」のお金（運賃と消費税を含む）を取り置き、取り置けない分は出せません。
 買い注文の指値は運賃と消費税の分だけ、売り注文の指値は運賃の分だけ割って板寄せに出すので、
@@ -276,6 +278,7 @@ class Party:
     state_bid_limit: int = 0  # 国庫直轄の原料の指値を売りに合わせる上限（板の値段。0 は対象外）
     state_bid_budget: _StateBidBudget | None = None  # 割り振りがある施設は原料の注文間で共有する
     expiring: bool = False  # 指値を付けても、今夜捨てられる組として引き渡す売り（W-297）
+    keeps: bool = False  # 指値なしでも、次のターンへ持ち越せる売り（商社が島に戻した荷。W-381）
     variable_cost_floor: int | None = None  # W-297 の対象となる通常の売りの変動費
     # 工事の資材の買いで、指値が積算の値段（economy/prices.py の material_limit）のままの注文。
     # 民営の工事が買い負けて上げた指値（W-292）や、値幅の上端まで払う直しの注文は偽（積算の
@@ -5920,6 +5923,8 @@ class Market(IslandStage):
                 limit = None if order.limit is None else seller_limit(order.limit, rate, high)
                 if order.clearance:  # 持ちすぎの分の値下げ（FX-64）: アウトレットに出す
                     party = replace(party, clearance=True)
+                elif order.keeps:  # 島に戻した輸出の荷のうち、今夜は傷まない分（W-381）
+                    party = replace(party, keeps=True)
                 self._add(books_by_good, order.good, "sell", Order(order.qty, limit), party)
                 continue
             # 輸出の買いは、ふだんの買い手と同じく前の値段の market.band 増しまで（引き合う値段まで
@@ -6270,6 +6275,8 @@ class Market(IslandStage):
     @staticmethod
     def _late(order: Order, party: Party) -> bool:
         """持ち越せない売り（このターンの終わりに捨てられる分）か。"""
+        if party.keeps:
+            return False
         return party.expiring or (party.facility is not None and order.limit is None)
 
     @classmethod

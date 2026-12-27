@@ -374,8 +374,9 @@ def test_old_aluminium_recipe_moves_to_assembly(game, base):
 
 
 def _import_steel_inputs(monkeypatch):
-    """鋼鉄の原料（石炭・鉄鉱石）は貿易で手に入るとみる。買い手のいない財は圏の市場に売りに出ない
-    （FX-101）ので、小さな試験の世界ではどの島も鋼鉄を作れないとみなす月がある。"""
+    """鋼鉄の原料（石炭・鉄鉱石）は貿易で手に入るとみる。買い手のいない財は圏の市場に売りに出ず
+    （FX-101）、ほかの国の島に売れ残りもなければ手に入らないとみる（FX-114）ので、小さな試験の
+    世界ではどの島も鋼鉄を作れないとみなす月がある。"""
     traded = autoplan._traded
     monkeypatch.setattr(autoplan, "_traded", lambda *a: traded(*a) | {"coal", "iron_ore"})
 
