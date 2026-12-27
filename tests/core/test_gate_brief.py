@@ -89,6 +89,19 @@ def test_moves_before_the_gate_starts_do_not_count():
     assert _excuse_brief(_record(early), {}) == []
 
 
+def test_a_gap_in_trade_across_the_start_does_not_bring_early_moves_in():
+    """見始める前に外れて売り買いが途絶え、見始めた後の売り買いで内へ戻った外れも、見る間には外れて
+    いないので数えない（売り買いのない間も、後の短い外れも、巻き添えにしない）。"""
+    early = {t: HIGH * BRIEF_REACH + 1 for t in range(S - 20, S - 8)}
+    rec = _record(early | {S + 60: HIGH + 0.1})
+    for t in range(S - 8, S + 6):
+        del rec.price_ratio["cotton"][t]  # 次の売り買いは S + 6 で、目安の内
+    (note,) = _excuse_brief(rec, {})
+    assert f"1 ターン（T{S + 60}〜T{S + 60}）" in note
+    ratios = rec.price_ratio["cotton"]
+    assert S + 60 not in ratios and all(ratios[t] == r for t, r in early.items())
+
+
 @pytest.mark.parametrize(
     ("before", "after", "excused"), [(5, 2, True), (BRIEF_TURNS - 1, 1, False)]
 )

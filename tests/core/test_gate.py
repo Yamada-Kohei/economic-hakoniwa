@@ -410,8 +410,9 @@ def _excuse_brief(rec, first_made: dict[str, int]) -> list[str]:
     財ごとに、値段が目安を外れてから内へ戻るまでの間（売り買いのないターンも数える）を並べ、戻った間
     だけを外す。その長さの合計が BRIEF_TURNS 以上のときと、目安の BRIEF_REACH 倍の幅を超えたときは、
     財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。
-    数えるのは、その財を見始めるターン（_priced_from）から後にかかる間だけ（またぐ間は、外れた初め
-    から数える）。それより前に終わった間は、もともと見ないので、長さにも幅にも記録にも入れない。"""
+    数えるのは、その財を見始めるターン（_priced_from）から後にも外れていた間だけ（またぐ間は、
+    外れた初めから数える）。それより前の外れしかない間は、もともと見ないので、長さにも幅にも記録にも
+    入れない（売り買いが途絶えて、内へ戻ったのが見始めるターンの後になっても同じ）。"""
     low, high = gate.PRICE_RANGE
     notes = []
     for g, ratios in sorted(rec.price_ratio.items()):
@@ -424,7 +425,7 @@ def _excuse_brief(rec, first_made: dict[str, int]) -> list[str]:
                 spells.append((out, t))
                 out = []
         start = _priced_from(first_made, g)
-        spells = [(turns, back) for turns, back in spells if back > start]
+        spells = [(turns, back) for turns, back in spells if turns[-1] >= start]
         away = sum(back - turns[0] for turns, back in spells)
         if out and out[-1] >= start:  # 戻らないまま終わった間（外さない）
             away += out[-1] + 1 - out[0]

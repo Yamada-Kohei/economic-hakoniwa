@@ -1688,10 +1688,12 @@ def record_missed(island: IslandState, f: Facility, ctx: StageContext) -> None:
             continue
         offered, sold, _ = sales_seen(f, good)
         record = records.get(good)
-        if record is None or offered <= 0 or sold < offered or record.volume <= 0:
+        if record is None or offered <= 0 or sold < offered:
+            continue
+        traded = record.volume + island.scratch.get(SOLD_OUT_LEFT, {}).get(good, 0)
+        if traded <= 0:
             continue
         unmet = max(0, unmet_demand(island, config, record))
-        traded = record.volume + island.scratch.get(SOLD_OUT_LEFT, {}).get(good, 0)
         missed = max(missed, fac.ratio(unmet * sold // traded, full))
     for good, refused in f.economy.get(offtake.REFUSED, {}).items():
         # 引き取り契約を引き受けられなかった量（W-307。余る分がないので売り逃しと同じ。重み 1）

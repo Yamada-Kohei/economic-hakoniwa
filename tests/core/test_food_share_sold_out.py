@@ -115,6 +115,21 @@ def test_a_busy_maker_records_missed_sales_despite_the_leftover(game):  # noqa: 
         assert (camp.economy[MISSED][-1] > 0) is missed
 
 
+def test_a_maker_who_sold_nothing_still_missed_what_the_held_back_wanted(game):  # noqa: F811
+    """売りに出した量が少なくて、どの家計の取り分も 1 単位に届かず、1 つも売れなかったターンも、
+    全部が取り分で止まった家計の買えた分なら、売り逃しを残す（割る方は、約定した 0 と売れ残りの
+    合計。ネオンの見直し #9981）。"""
+    for mark in (True, False):
+        island, ctx, camp = _camp(game, 0, mark, busy=True)
+        made = camp.economy["sales"]["wood"][0]
+        camp.economy["sales"]["wood"] = [made, 0, 0]
+        island.markets[0].volume = 0
+        if mark:
+            island.scratch[SOLD_OUT_LEFT] = {"wood": made}
+        market_mod.record_missed(island, camp, ctx)
+        assert (camp.economy[MISSED][-1] > 0) is mark
+
+
 def test_makers_share_no_more_than_the_market_missed(game):  # noqa: F811
     """売り逃した量は、全部売れた作り手にも、取り分で止まった家計が買えた分を残した作り手にも、
     売りに出した量の割合で同じに分け、合計は市場で買えなかった量を超えない（残りを分母に足さないと、
