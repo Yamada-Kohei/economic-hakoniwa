@@ -1529,6 +1529,7 @@ ENTITY_NAMES = {
     "works": gettext_lazy("公共事業"),
     "warehouse": gettext_lazy("国の倉庫"),
     "cb": gettext_lazy("中央銀行"),
+    "merchant": gettext_lazy("海外の商人"),
 }
 
 
