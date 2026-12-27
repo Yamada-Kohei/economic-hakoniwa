@@ -173,10 +173,13 @@ def test_queued_materials_count_hidden_works_and_skip_done_orders(game):
         OrderState(id=2, seq=2, kind="build", payload={**payload, "hidden": True}),
         OrderState(id=3, seq=3, kind="build", payload=payload, status=ORDER_DONE),
         OrderState(id=4, seq=4, kind="set_tax", payload={}),
+        OrderState(id=5, seq=5, kind="explore", payload={"x": 1, "y": 1, "good": "coal"}),
     ]
     needed = construction.queued_materials(island, game.defs, game.config)
     each = base["construction"]["materials"]["electronics"]
     assert needed["electronics"] == each * (1 + base["hide"]["materials_factor"])
+    team = game.defs.facilities[game.config.get("explore.facility")]["construction"]["materials"]
+    assert team and needed["wood"] == team["wood"]
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -190,14 +193,11 @@ def test_ordinary_materials_stay_whole(game, monkeypatch, on):
     assert kept.isdisjoint({"fuel", "electronics"}) is on
 
 
-@pytest.mark.parametrize("on", [False, True])
-def test_the_release_rule_offers_fuel_the_works_do_not_need(game, monkeypatch, on):
-    """民営の発電所が燃料を買えなければ、入なら放出の決まりが、工事の分を残して売りに出す。"""
-    from hakoniwa_core.modules.market import Market
+def _oil_plant_without_fuel(game):
+    """民営の石油火力が燃料を買えず、命令の列に森の伐採が待っている市場経済の島。国の倉庫は空。
+    (島, 伐採の工事が使う燃料の量) を返す。"""
     from hakoniwa_core.state import OrderState
-    from tests.core.test_recession_round1 import context
 
-    _switch(monkeypatch, game, on)
     clearing = game.config.get("clearing.facility")
     fuel = game.defs.facilities[clearing]["construction"]["materials"]["fuel"]
     plan = plan_for(game, economy="market", resources=["iron_ore"])
@@ -208,14 +208,42 @@ def test_the_release_rule_offers_fuel_the_works_do_not_need(game, monkeypatch, o
     plant.stock.clear()
     plant.economy["short"] = {"fuel": 1000}
     island.warehouse.clear()
-    stock.add(island.warehouse, "fuel", fuel + 1000, 0, game.defs.goods)
     island.economy.prices.setdefault("fuel", 1000)
     island.orders.append(OrderState(id=1, seq=1, kind="clear_forest", payload={"x": 1, "y": 0}))
+    return island, fuel
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_release_rule_offers_fuel_the_works_do_not_need(game, monkeypatch, on):
+    """民営の発電所が燃料を買えなければ、入なら放出の決まりが、工事の分を残して売りに出す。"""
+    from hakoniwa_core.modules.market import Market
+    from tests.core.test_recession_round1 import context
+
+    _switch(monkeypatch, game, on)
+    island, fuel = _oil_plant_without_fuel(game)
+    stock.add(island.warehouse, "fuel", fuel + 1000, 0, game.defs.goods)
     offered = {}
 
     def sell(good, qty, price):
         offered[good] = qty
         return object()
 
-    Market()._release_orders(island, context(game), sell, set())
+    Market()._release_orders(island, context(game), sell, {}, set())
     assert offered == ({"fuel": 1000} if on else {})
+
+
+@pytest.mark.parametrize(("on_sale", "released"), [(0, 500), (300, 200), (700, 0)])
+def test_the_release_rule_counts_what_is_already_on_sale(game, monkeypatch, on_sale, released):
+    """契約で「市場に出す」と決めた燃料がもう売りに出ていれば、放出の決まりは、それを引いた残りで国の
+    工事の分を残す（ネオンの見直し #10039）。"""
+    from hakoniwa_core import trade
+    from hakoniwa_core.modules.market import Market
+    from tests.core.test_recession_round1 import context
+
+    _switch(monkeypatch, game, True)
+    island, fuel = _oil_plant_without_fuel(game)
+    stock.add(island.warehouse, "fuel", fuel + 500, 0, game.defs.goods)
+    trade.send_to_market(island, "fuel", on_sale)
+    books = {}
+    Market()._warehouse_orders(island, context(game), books)
+    assert sum(o.quantity for o, _ in books["fuel"].sells) == on_sale + released

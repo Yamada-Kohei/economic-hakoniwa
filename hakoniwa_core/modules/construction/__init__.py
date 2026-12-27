@@ -155,12 +155,13 @@ def build(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> No
 
 
 def queued_materials(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
-    """命令の列で待っている国の工事（建設・建て増し・森の伐採・埋め立て）が使う資材（財 → 1000
+    """命令の列で待っている国の工事（建設・建て増し・森の伐採・埋め立て・探鉱）が使う資材（財 → 1000
     分の 1 単位）。まだ工事になっていないので、工事中の施設の残り（autoplan._reserved_materials）
     には入っていない。国の倉庫に残す量を見るのに使う（MK-64）。"""
     sites = {
         "clear_forest": config.get("clearing.facility"),
         "reclaim": config.get("reclamation.facility"),
+        "explore": config.get("explore.facility"),
     }
     total: dict[str, int] = {}
     for order in island.orders:

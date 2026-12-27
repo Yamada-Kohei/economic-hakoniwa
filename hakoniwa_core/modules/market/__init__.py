@@ -5343,9 +5343,8 @@ class Market(IslandStage):
             )
             self._reserve_orders(island, ctx, books_by_good, sell, offered, refill=not yields)
         self._standing_orders(island, ctx, books_by_good, sell, offered, manual, grain_only=False)
-        self._release_orders(
-            island, ctx, sell, {item["good"] for item in orders} | set(standing.settings(island))
-        )
+        ordered = {item["good"] for item in orders} | set(standing.settings(island))
+        self._release_orders(island, ctx, sell, offered, ordered)
         island.scratch[WAREHOUSE_PLACED] = placed
 
     def _standing_orders(
@@ -5510,7 +5509,12 @@ class Market(IslandStage):
             remember(good, "buy", want, order, "budget" if capped or zero else "treasury")
 
     def _release_orders(
-        self, island: IslandState, ctx: StageContext, sell: Any, ordered: set[str]
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        sell: Any,
+        offered: dict[str, int],
+        ordered: set[str],
     ) -> None:
         """備蓄の放出の決まり（2026-10-31）: 島のどの施設も作っていない物を、前のターンに市場で
         買えなかった施設があれば、国の倉庫の余りを、施設がいま要る量までいつもの値段で売りに出す
@@ -5518,7 +5522,8 @@ class Market(IslandStage):
         命令 set_warehouse_release で止められる。工事・インフラ・設備の直しの資材、軍の備蓄、国の
         穀物の備蓄（economy/reserve.py が別に放出する）、このターンに命令で売り買いする物は
         出さない。market.works_keep_needed が入なら、軍の施設と現場だけの資材（電子機器・燃料）は、
-        国の工事が使う分（_works_keep）を残して出す（MK-64）。"""
+        国の工事が使う分（_works_keep）を残して出す（MK-64）。残す分は、倉庫がこのターンにもう売りに
+        出した量 offered（契約で「市場に出す」と決めた荷など）を引いた残りで見る。"""
         from hakoniwa_core import autoplan
 
         if not island.policy.warehouse_release or not island.warehouse:
@@ -5548,7 +5553,8 @@ class Market(IslandStage):
                 keep[good] = keep.get(good, 0) + qty
             turns = config.get("household.usual_price_turns")
             for good, qty in sorted(unmet.items()):
-                spare = stock.total(island.warehouse, good) - keep.get(good, 0)
+                left = stock.total(island.warehouse, good) - offered.get(good, 0)
+                spare = left - keep.get(good, 0)
                 usual = usual_price(island, good, turns) or island.economy.prices.get(good, 0)
                 if spare <= 0 or usual <= 0:
                     continue
