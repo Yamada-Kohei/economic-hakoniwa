@@ -1613,10 +1613,10 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
 
 def contract_cargo(island: m.Island, currency: str) -> dict[str, Any] | None:
     """前のターンの契約と物の援助の荷（SH-09。持ち主だけ）: 自国が手配した荷をどの国の船が何割運んだ
-    かと、届ききらなかった契約。中身は carriage.brief。"""
+    かと、届ききらなかった契約、ほかの国の荷のために足りない船（SH-24）。中身は carriage.brief。"""
     world = island.world
     rows = trade_world_state(world)["contracts"]
-    if not any(island.id in (c["seller"], c["buyer"]) for c in rows):
+    if not any(carriage.concerns(c, island.id, world.turn) for c in rows):
         return None
     here = island_from_row(island)
     return carriage.brief(here, rows, directory(world), world.turn, currency)

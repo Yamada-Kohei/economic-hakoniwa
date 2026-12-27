@@ -1,11 +1,12 @@
-"""契約と物の援助の荷の船を、画面・JSON API・MCP に出す形にする（タブ 19 の SH-09。
+"""契約と物の援助の荷の船を、画面・JSON API・MCP に出す形にする（タブ 19 の SH-09・SH-24。
 trade.contract_carriage が入の世界だけ。切なら、どの中身も今までと同じ）。
 
 - 契約の行（contract_fields・change_fields・tender_fields）: 船を手配する側、直近のターンに荷を運ん
-  だ船の内訳、届かなかったわけ
+  だ船の内訳、届かなかったわけ、足りない船を代わりに数えた国
 - 申し込みの欄（freight_per_ton・goods_weight・form_data）: 買う国が手配する時と売る国が手配する時
   の、運賃の目安
-- 船団（lent_income）: 貸した船の収入を、運賃を払った国ごとに
+- 船団（lent_income・short_for）: 貸した船の収入を、運賃を払った国ごとに。ほかの国の荷のために足
+  りない船を、手配する国ごとに
 - 国の要約と差分（brief）: 自国が手配した荷を、どの国の船が何割運んだか
 
 払った運賃は、払った国にだけ見せます（外貨の用意の内訳 fx と同じ）。
@@ -100,14 +101,17 @@ def tender_why(claim: dict[str, Any], contract: dict[str, Any] | None) -> str:
     return short_text(claim["why"], SELLER if by_seller else BUYER)
 
 
+def _island_name(island_id: int, islands: dict[int, dict[str, Any]]) -> str:
+    entry = islands.get(island_id)
+    return entry["name"] if entry else gettext("島 {id}").format(id=island_id)
+
+
 def _ship_name(carrier: int, viewer: int, islands: dict[int, dict[str, Any]]) -> str:
     if carrier == naval.NO_FLAG:
         return gettext("外国の船")
     if carrier == viewer:
         return gettext("自国の船")
-    entry = islands.get(carrier)
-    name = entry["name"] if entry else gettext("島 {id}").format(id=carrier)
-    return gettext("{name}の船").format(name=name)
+    return gettext("{name}の船").format(name=_island_name(carrier, islands))
 
 
 def _kind(carrier: int, arranger: int) -> str:
@@ -147,10 +151,40 @@ def _carried(
     }
 
 
+def _ship_count(load: int) -> float:
+    """船の重さ load が、何隻分か（小数 2 桁。0 でなければ 0.01 から）。"""
+    capacity = get_game().config.get("trade.ship_capacity") * QUANTITY_SCALE
+    return max(0.01, round(load / capacity, 2)) if load > 0 else 0
+
+
+def _ship_call(c: dict[str, Any], turn: int) -> dict[str, Any] | None:
+    """契約 c の足りない船を、前のターン turn に、船を手配する国の代わりに数えた国の記録（SH-24）。
+    なければ None。"""
+    call = c.get(contracts.SHIP_CALL)
+    return call if call and call["turn"] == turn else None
+
+
+def _ship_call_view(
+    c: dict[str, Any], viewer: int, islands: dict[int, dict[str, Any]], turn: int
+) -> dict[str, Any] | None:
+    """船を手配する国が船を頼めない間、足りない船を数えた国: 番号 by・名前・何隻分か・画面の文。"""
+    call = _ship_call(c, turn)
+    if call is None:
+        return None
+    name = gettext("自国") if call["by"] == viewer else _island_name(call["by"], islands)
+    text = gettext("{who}は今、船を頼めません。船の不足が続けば、{name}の海運業が船を増やします")
+    return {
+        "by": call["by"],
+        "by_name": name,
+        "ships": _ship_count(call["load"]),
+        "text": text.format(who=_side_name(side_of(c), bool(c.get("aid"))), name=name),
+    }
+
+
 def contract_fields(
-    c: dict[str, Any], viewer: int, islands: dict[int, dict[str, Any]]
+    c: dict[str, Any], viewer: int, islands: dict[int, dict[str, Any]], turn: int
 ) -> dict[str, Any]:
-    """契約の行に足す中身。viewer は見ている島の番号。"""
+    """契約の行に足す中身。viewer は見ている島の番号、turn は前のターン。"""
     side, aid = side_of(c), bool(c.get("aid"))
     why = c.get("short_why") if c["short"] > 0 else None
     fault = SELLER if contracts.fault_of(c) == c["seller"] else BUYER
@@ -160,6 +194,7 @@ def contract_fields(
         "pays_freight": arranger_of(c) == viewer,  # 運賃を払うのが自国か
         "carried": _carried(c, viewer, islands),
         "short_text": short_text(why, fault, aid) if why else "",
+        "ship_call": _ship_call_view(c, viewer, islands, turn),
     }
 
 
@@ -254,17 +289,37 @@ def lent_income(
             continue
         if value and parts[1].isdigit():
             partner = int(parts[1])
-            entry = islands.get(partner)
-            out.append(
-                {
-                    "partner": partner,
-                    "partner_name": entry["name"]
-                    if entry
-                    else gettext("島 {id}").format(id=partner),
-                    "income": value,
-                }
-            )
+            name = _island_name(partner, islands)
+            out.append({"partner": partner, "partner_name": name, "income": value})
     return sorted(out, key=lambda row: (-row["income"], row["partner"]))
+
+
+def concerns(c: dict[str, Any], island_id: int, turn: int) -> bool:
+    """契約 c が、島に出す契約か: 島が当事者か、前のターン turn に、足りない船を島に数えた契約。"""
+    call = _ship_call(c, turn)
+    return island_id in (c["seller"], c["buyer"]) or bool(call and call["by"] == island_id)
+
+
+def short_for(
+    rows: list[dict[str, Any]], island_id: int, islands: dict[int, dict[str, Any]], turn: int
+) -> list[dict[str, Any]]:
+    """船を頼めない国の代わりに、前のターンに島の海運業に数えた足りない船（SH-24）を、船を手配する国
+    ごとに、多い順に並べる。rows は世界の契約の全部。荷の中身と契約の条件は、当事者の物なので出さな
+    い。"""
+    loads: dict[int, int] = {}
+    for c in rows:
+        call = _ship_call(c, turn)
+        if call and call["by"] == island_id:
+            arranger = arranger_of(c)
+            loads[arranger] = loads.get(arranger, 0) + call["load"]
+    return [
+        {
+            "partner": partner,
+            "partner_name": _island_name(partner, islands),
+            "ships": _ship_count(load),
+        }
+        for partner, load in sorted(loads.items(), key=lambda item: (-item[1], item[0]))
+    ]
 
 
 def brief(
@@ -276,7 +331,8 @@ def brief(
 ) -> dict[str, Any] | None:
     """国の要約と差分に出す、前のターンの契約の荷（持ち主だけ）: 自国が船を手配した荷を、自国の船・
     ほかの国の船・外国の船が何割運んだか（重さで）、借りた船に払った運賃（自国の通貨の今の値打ち）、
-    届ききらなかった契約とそのわけ。rows は世界の契約の全部。どれもなければ None。"""
+    届ききらなかった契約とそのわけ、ほかの国の荷のために自国の海運業に数えた足りない船。rows は世界
+    の契約の全部。どれもなければ None。"""
     defs = get_game().defs
     loads = {OWN: 0, LENT: 0, OUTSIDE: 0}
     paid = 0
@@ -297,14 +353,13 @@ def brief(
                         else fxrates.to_own(here, c["currency"], cost)
                     )
         if c["short"] > 0 and c.get("short_turn") == turn:
-            fields = contract_fields(c, here.id, islands)
+            fields = contract_fields(c, here.id, islands, turn)
             other = c["buyer"] if c["seller"] == here.id else c["seller"]
-            entry = islands.get(other)
             short.append(
                 {
                     "contract": c["id"],
                     "partner": other,
-                    "partner_name": entry["name"] if entry else str(other),
+                    "partner_name": _island_name(other, islands),
                     "good": c["good"],
                     "good_name": defs.name("goods", c["good"], display.defs_lang(defs)),
                     "short": display.amount(c["short"], c["good"]),
@@ -314,7 +369,8 @@ def brief(
                 }
             )
     whole = sum(loads.values())
-    if not whole and not short:
+    others = short_for(rows, here.id, islands, turn)
+    if not whole and not short and not others:
         return None
     return {
         "turn": turn,
@@ -323,4 +379,5 @@ def brief(
         "freight": paid,
         "freight_text": display.money_text(paid, currency),
         "short": short,
+        "short_for": others,
     }

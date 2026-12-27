@@ -51,7 +51,7 @@
             {% for c in ship_contracts %}
             <tr>
               <td>{{ c.id }}</td><td>{{ c.partner_name }}</td><td>{{ c.good_name }}（{{ c.side_name }}）</td><td>{{ c.carriage_name }}</td>
-              <td>{% if c.carried %}{% for s in c.carried.ships %}{{ s.carrier_name }} {{ s.share|floatformat:"-1" }}%{% if s.freight %}{% blocktranslate with s=c.currency_symbol|currency_prefix f=s.freight|floatformat:"0g" %}（運賃 {{ s }}{{ f }}）{% endblocktranslate %}{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}<br><small class="muted">{{ c.carried.turn|turn_date }}</small>{% else %}-{% endif %}</td>
+              <td>{% if c.carried %}{% for s in c.carried.ships %}{{ s.carrier_name }} {{ s.share|floatformat:"-1" }}%{% if s.freight %}{% blocktranslate with s=c.currency_symbol|currency_prefix f=s.freight|floatformat:"0g" %}（運賃 {{ s }}{{ f }}）{% endblocktranslate %}{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}<br><small class="muted">{{ c.carried.turn|turn_date }}</small>{% else %}-{% endif %}{% if c.ship_call %}<br><small class="muted">{{ c.ship_call.text }}</small>{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>

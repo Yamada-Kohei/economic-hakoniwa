@@ -534,8 +534,12 @@ def trade_data(
     ]
     if carried:
         _add_freight(world, here, trading, islands, data)
-        if data["fleet"]["shipping"]:
-            data["fleet"]["shipping"]["charter_partners"] = carriage.lent_income(stats, islands)
+        shipping = data["fleet"]["shipping"]
+        if shipping:
+            shipping["charter_partners"] = carriage.lent_income(stats, islands)
+            shipping["short_for"] = carriage.short_for(
+                state["contracts"], island.id, islands, world.turn
+            )
     # 輸出の上限（W-348）を決められる財: 商社が扱う財（軍事品は契約と援助だけ。MI-17）
     by_trader = set(tradable_goods(defs))
     data["export_cap_goods"] = [g for g in data["goods"] if g["good"] in by_trader]
@@ -1016,7 +1020,7 @@ def contract_rows(
                     }
                     for n in c.get("notes", [])
                 ],
-                **(carriage.contract_fields(c, island_id, islands) if carried else {}),
+                **(carriage.contract_fields(c, island_id, islands, turn) if carried else {}),
             }
         )
     order = {contract_states.PROPOSED: 0, contract_states.ACTIVE: 1, contract_states.ENDED: 2}

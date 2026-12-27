@@ -38,6 +38,7 @@ CUTS: dict[tuple[str, ...], int] = {
     # 上限を超えないように、どの国でも並べられる数（orders.base_queue）まで。全部は report の orders
     ("orders", "pending"): 30,
     ("contract_cargo", "short"): 5,
+    ("contract_cargo", "short_for"): 5,
 }
 # それでも大きい時に外す順（前ほど先に外す）と、外した物を読む道具
 DROP_ORDER = (

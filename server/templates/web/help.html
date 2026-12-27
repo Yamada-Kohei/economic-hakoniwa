@@ -1915,6 +1915,9 @@
       <ul>
         <li>{% blocktranslate with speed=trade.ship_speed %}片道のターン数は、世界マップの区画の距離を {{ speed }} で割って切り上げたもの（少なくとも1）です。{% endblocktranslate %}</li>
         <li>{% blocktranslate with fuel=trade.fuel %}船は航海のたびに燃料（{{ fuel }}）を使います。燃料は船出のときに往復の分を使い、足りなければその分だけ運べる重さが減ります。{% endblocktranslate %}</li>
+        {% if trade.contract_carriage %}
+        <li>{% translate "市場で船の燃料を買いそろえられなかったターンは、海運業が、島で売れ残った燃料を、外国の船を借りるより安く走れる値段まで買い足します。燃料の代金として用意したお金は、銀行への返済より先に使います。" %}</li>
+        {% endif %}
         <li>{% blocktranslate with life=trade.ship_life %}船は {{ life }} ターンで古くなって廃船になります。{% endblocktranslate %}</li>
       </ul>
     </dd>
@@ -1936,6 +1939,7 @@
         {% if trade.contract_carriage %}
         <li>{% translate "船が足りないと数えるのは、自分の船にもほかの国の空いた船にも載らず、外国の船に回したか、運べずに残した荷だけです。" %}</li>
         <li>{% translate "契約と援助の荷では、燃料があれば自分の空いた船で運べた分と、買う国の港が混んで荷が沖で待っている間の分は、船を増やしても直らないので数えません。" %}</li>
+        <li>{% translate "契約と援助の荷の船を手配する国が、船を頼めない間（海運業がない、船が足りないのに船の当てがない、頼んだ船が届かずに取り消したままなど）は、足りない船を、船が出払っていて貸せなかった国のうち、島の造船所に船を頼める 1 か国の海運業に数え、その海運業が船を増やします。船の貸し出しを止めている国には数えません。" %}</li>
         {% else %}
         <li>{% translate "船が足りないと数えるのは、どの国の船にも荷が載らなかったときだけです。" %}</li>
         {% endif %}

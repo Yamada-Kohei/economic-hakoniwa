@@ -139,10 +139,10 @@ def test_nothing_is_added_when_the_switch_is_off(client, world):
     )
     trade = client.get(f"/api/islands/{own.id}/trade").json()
     assert "contract_carriage" not in trade and not _find_carriage(trade)
-    assert trade["contracts"] and "carried" not in trade["contracts"][0]
+    assert trade["contracts"] and not {"carried", "ship_call"} & set(trade["contracts"][0])
     assert not any("freight" in p for p in trade["partners"])
     assert not any("weight" in g for g in trade["goods"])
-    assert "charter_partners" not in trade["fleet"]["shipping"]
+    assert not {"charter_partners", "short_for"} & set(trade["fleet"]["shipping"])
     for path in ("summary", "changes?since=0"):
         assert "contract_cargo" not in client.get(f"/api/islands/{own.id}/{path}").json()
     orders = client.get("/api/defs/orders").json()["orders"]
@@ -154,6 +154,7 @@ def test_nothing_is_added_when_the_switch_is_off(client, world):
         assert "contract-freight" not in html and "契約の荷を運ぶ船" not in html, path
     html = client.get("/help/").content.decode()
     assert "荷は買う国の船で運びます。" in html and "船を手配" not in html
+    assert "燃料の代金として用意したお金" not in html
     specs = {t["name"]: t["description"] for t in mcp._tool_specs()}
     assert not any(
         "contract_cargo" in text or "charter_partners" in text for text in specs.values()
@@ -267,6 +268,65 @@ def test_summary_and_changes_tell_how_the_contract_cargo_went(client, world, car
     # 契約のない月は、中身がない
     _trade_state(lambda t: t.update(contracts=[]))
     assert client.get(f"/api/islands/{own.id}/summary").json()["contract_cargo"] is None
+
+
+def test_the_country_that_adds_ships_is_shown_to_both_sides(client, world, carriage_on):
+    """船を手配する国が船を頼めない間、代わりに足りない船を数えた国（SH-24。計算は
+    tests/core/test_carriage_ship_call.py）を、契約の両国と、数えられた国の画面に出す。"""
+    own, second, third = _sailing_world(client)
+    turn = m.World.objects.get().turn
+    ship = get_game().config.get("trade.ship_capacity") * MILLI
+
+    def call(by: m.Island, ships: float, when: int = turn) -> dict:
+        return {"by": by.id, "turn": when, "load": round(ships * ship)}
+
+    def count(t):
+        t["contracts"] = [c for c in t["contracts"] if c["id"] != 2]  # 3 つ目の島は当事者でない
+        rows = {c["id"]: c for c in t["contracts"]}
+        rows[1]["ship_call"] = call(third, 1.5)
+        rows[3]["ship_call"] = call(own, 0.25)
+        rows[4]["ship_call"] = call(third, 0.004)
+        rows[5]["ship_call"] = call(third, 2, turn - 1)  # 前のターンには数えていない
+
+    _trade_state(count)
+    after = "船の不足が続けば、{}の海運業が船を増やします"
+    rows = _rows(client, own)
+    assert rows[1]["ship_call"] == {
+        "by": third.id,
+        "by_name": third.name,
+        "ships": 1.5,
+        "text": "買う国は今、船を頼めません。" + after.format(third.name),
+    }
+    assert rows[3]["ship_call"]["text"] == "売る国は今、船を頼めません。" + after.format("自国")
+    assert rows[4]["ship_call"]["text"].startswith("送る国は今、")  # 物の援助
+    assert rows[4]["ship_call"]["ships"] == 0.01 and rows[5]["ship_call"] is None
+    html = client.get(f"/islands/{own.id}/trade/contracts/").content.decode()
+    table = html.split("contract-ships")[1].split("</table>")[0]
+    assert table.count("船を頼めません") == 3 and rows[1]["ship_call"]["text"] in table
+    # 数えられた国: 手配する国ごとに、何隻分か。荷の中身は、当事者でない国には出さない
+    lender = _player(third, "carriage-lender")
+    trade = lender.get(f"/api/islands/{third.id}/trade").json()
+    short_for = trade["fleet"]["shipping"]["short_for"]
+    assert trade["contracts"] == []
+    assert short_for == [{"partner": own.id, "partner_name": own.name, "ships": 1.5}]
+    browser = Client()
+    browser.force_login(third.owner)
+    html = browser.get(f"/islands/{third.id}/trade/fleet/").content.decode()
+    assert "ほかの国の荷のために足りない船" in html and f"{own.name} 1.5 隻分" in html
+    mine = client.get(f"/api/islands/{own.id}/trade").json()["fleet"]["shipping"]["short_for"]
+    assert mine == [{"partner": second.id, "partner_name": second.name, "ships": 0.25}]
+    # 国の要約と差分にも。契約の当事者でなくても出る
+    cargo = lender.get(f"/api/islands/{third.id}/summary").json()["contract_cargo"]
+    assert cargo["short_for"] == short_for and cargo["short"] == [] and cargo["tons"] == 0
+    changes = lender.get(f"/api/islands/{third.id}/changes?since={turn - 1}").json()
+    assert changes["contract_cargo"] == cargo
+    # 前のターンに数えていなければ、どこにも出ない
+    _trade_state(
+        lambda t: [c["ship_call"].update(turn=turn - 1) for c in t["contracts"] if "ship_call" in c]
+    )
+    assert lender.get(f"/api/islands/{third.id}/summary").json()["contract_cargo"] is None
+    trade = lender.get(f"/api/islands/{third.id}/trade").json()
+    assert trade["fleet"]["shipping"]["short_for"] == []
 
 
 # --- 申し込みの欄と命令 ----------------------------------------------------------------------
@@ -493,11 +553,14 @@ def test_help_and_tools_explain_the_ships_of_contract_cargo(client, world, carri
         "船の国で決まります",
         "外国の船に回したか、運べずに残した荷だけです",
         "外国の船の運賃も、代金と一緒に用意します",
+        "島の造船所に船を頼める 1 か国の海運業に数え",
+        "燃料の代金として用意したお金は、銀行への返済より先に使います",
     ):
         assert text in html, text
     specs = {t["name"]: t["description"] for t in mcp._tool_specs()}
     assert "carriage" in specs["report"] and "contract_cargo" in specs["summary"]
-    assert "contract_cargo" in specs["changes"]
+    assert "ship_call" in specs["report"] and "short_for" in specs["report"]
+    assert "short_for" in specs["summary"] and "contract_cargo" in specs["changes"]
 
 
 def test_the_lending_log_names_contract_cargo_too(client, world, carriage_on):

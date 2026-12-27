@@ -1089,16 +1089,20 @@ CARRIAGE_NOTES = {
         "買う国で運賃は別、seller は売る国で値段は運賃込み。払うのが自国なら pays_freight が"
         "真）、前に運んだ船の内訳 carried（ships の kind は own が手配した国の船・lent がほかの"
         "国の船・foreign が外国の船、share は割合（%）、freight は運賃で払った国にだけ）、"
-        "届かなかったわけ short_text。1 単位の運賃の目安は、partners の freight（荷 1 トン分。"
+        "届かなかったわけ short_text、手配する国が船を頼めない間に足りない船を代わりに数えた国 "
+        "ship_call（by・by_name・何隻分か ships。不足が続けば、その国の海運業が船を増やす）。"
+        "1 単位の運賃の目安は、partners の freight（荷 1 トン分。"
         "sell・buy はこちらが売る時・買う時、その中の buyer・seller は手配する側、own は自国の"
         "通貨・partner は相手の国の通貨）に goods の weight を掛けた物。貿易圏の決済通貨の契約"
         "なら、own を currencies の rate（その通貨 1 が自国の通貨でいくらか）で割る。手配する側は、"
         "propose_contract・propose_contract_change・open_tender と条約の契約の条項の carriage で"
-        "選ぶ。貸した船の収入の相手は fleet.shipping.charter_partners"
+        "選ぶ。貸した船の収入の相手は fleet.shipping.charter_partners、ほかの国の荷のために自国の"
+        "海運業に数えた足りない船は fleet.shipping.short_for（船の貸し出しを止めれば数えない）"
     ),
     "summary": gettext_lazy(
         "自分の島なら、契約と援助の荷を運んだ船（contract_cargo。自国が手配した荷をどの国の船が"
-        "何割運んだか shares・払った運賃 freight・届ききらなかった契約とわけ short）も。"
+        "何割運んだか shares・払った運賃 freight・届ききらなかった契約とわけ short・ほかの国の荷の"
+        "ために自国の海運業に数えた足りない船 short_for）も。"
     ),
     "changes": gettext_lazy(
         "自分の島なら、前のターンに契約と援助の荷を運んだ船と届かなかったわけ（contract_cargo）も。"
