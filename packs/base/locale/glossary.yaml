@@ -2794,6 +2794,13 @@ orders:
     ko: 양자 계약 조건 변경 수락
     ru: Принятие изменения условий контракта
     de: Änderung des bilateralen Vertrags annehmen
+  refuse_contract_change:
+    ja: 二国間契約の条件の変更を断る
+    en: Refuse Bilateral Contract Change
+    zh: 拒绝双边合同条件变更
+    ko: 양자 계약 조건 변경 거절
+    ru: Отклонение изменения условий контракта
+    de: Änderung des bilateralen Vertrags ablehnen
   set_tariff:
     ja: 関税
     en: Set Tariff

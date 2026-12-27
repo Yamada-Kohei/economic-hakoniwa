@@ -2240,7 +2240,7 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
         return gettext("{name}: 契約 {contract} 番（{detail}）").format(
             name=name, contract=payload.get("contract"), detail=detail
         )
-    if kind == "accept_contract_change":
+    if kind in ("accept_contract_change", "refuse_contract_change"):
         return gettext("{name}: 変更 {change} 番").format(name=name, change=payload.get("change"))
     return _describe_tender(kind, payload, name) or _describe_policy(kind, payload, name)
 

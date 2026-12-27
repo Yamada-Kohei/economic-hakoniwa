@@ -720,6 +720,19 @@ accept_contract_change:
       # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
       note: {type: string, maxLength: 120}
 
+# 相手の変更の申し込みを断る（FX-119。2026-12-27、公開世界の掲示板 t/25 #200）。申し込みはすぐ消え、
+# 前の条件のまま続く。返事をしなければ 12 ターンで消える
+refuse_contract_change:
+  admin_cost: 0  # 断るのも、相手の出した条件に答えるだけ（FX-99）
+  payload:
+    type: object
+    required: [change]
+    additionalProperties: false
+    properties:
+      change: {type: integer, minimum: 1}  # 相手の変更の申し込みの番号
+      # 相手に見せる短い添え書き（わけなど。120 字まで。2026-12-05）。ゲームと NPC ユーザーは読まない
+      note: {type: string, maxLength: 120}
+
 # --- 産業政策と国際金融（フェーズ3-3） ---------------------------------------------------
 set_tariff:
   admin_cost: 1
