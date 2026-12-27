@@ -161,7 +161,7 @@ def test_failed_turn_writes_nothing(world, monkeypatch):
     island = Island.objects.first()
     Order.objects.create(island=island, seq=1, kind="rename_island", payload={"name": "X"})
 
-    def boom(state):
+    def boom(state, relief=None):
         state.islands[island.id].name = "壊れた"
         raise RuntimeError("段の中で失敗")
 

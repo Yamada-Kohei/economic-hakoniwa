@@ -164,6 +164,9 @@ def format_log(
     if isinstance(args.get("clauses"), list):  # 条約の条項 [種類, ...]（フェーズ4-1）
         names = [defs.name("messages", f"clause_{c}", lang) for c in args["clauses"]]
         shown["clauses"] = gettext("・").join(names)
+    if isinstance(args.get("stages"), list):  # つまずいたターンに休んだ段（GT-57）
+        names = [defs.name("messages", f"stage_{s}", lang) for s in args["stages"]]
+        shown["stages"] = gettext("・").join(names)
     if isinstance(args.get("industries"), list):  # 重点産業（フェーズ3-4）
         names = [defs.name("industries", g, lang) for g in args["industries"]]
         shown["industries"] = gettext("・").join(names) or defs.name("messages", "none", lang)
