@@ -3,8 +3,8 @@
 閉じた商社の外貨は、次のターンの為替で施設の名前のまま売れる。前はその代金が、もう使う人のいない
 施設の口座に入ったままだった。今は、口座を閉じるときに払いきれなかった請求と持ち主を書き残し、貿易の
 段の終わりに、未払い賃金 → 未払いの税 → 貸し手の順に払って、余りを持ち主（いなければ国庫）に渡す。
-計画経済の国のサービス業の初めの出資も、同じ「使えない口座」に入っていた（今は出資しない）。前の版で
-残っていたお金は動かさず、利子も付けない。
+計画経済の国のサービス業の初めの出資も、同じ「使えない口座」に入っていた（今は出資しない）。口座を
+使う施設のない名前の預金には、利子を付けない。
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ from tests.core.test_finance import warmed as warmed  # noqa: F401
 from tests.core.test_receivership import _setup, _working
 
 FX = 1_000  # 試験で持たせる外貨の量
-OLD = 50_000_000  # 前の版で、使えない口座に残っていたお金
+OLD = 50_000_000  # 口座を使う施設のない名前に置いてみるお金
 WAGES, TAX, LOAN = 300_000, 200_000, 5_000_000
 
 
@@ -348,13 +348,13 @@ def test_trader_sold_as_a_going_concern_keeps_its_foreign_money(game, warmed):  
     assert ledger.money(island, entity) == 700_000
 
 
-# --- 前の版で残っていたお金と、口座を使う施設 -----------------------------------------------
+# --- 口座を使う施設のない名前と、口座を使う施設 ---------------------------------------------
 
 
 @pytest.mark.parametrize("economy", ("market", "planned"))
-def test_money_already_left_behind_stays_and_does_not_grow(game, warmed, economy):  # noqa: F811
-    """前の版で使えない口座に残っていたお金は、国庫にも持ち主にも渡さず、利子も付けない（本人の選び「戻さず、
-    漏れだけ止める」）。なくなった施設の名前でも、国庫直轄の施設の名前でも同じ。"""
+def test_a_name_without_an_account_earns_no_interest(game, warmed, economy):  # noqa: F811
+    """口座を使う施設のない名前（なくなった施設と国庫直轄の施設）の預金には、利子を付けない。ターンを
+    回しても、ほかのお金も入らない。"""
     world, island = _setup(game, warmed, economy)
     names = [facility_entity(max(f.id for f in island.facilities) + 1000)]
     names += [facility_entity(f.id) for f in island.facilities if not closed.has_account(f)][:2]
@@ -371,37 +371,9 @@ def test_money_already_left_behind_stays_and_does_not_grow(game, warmed, economy
         assert closed.PAID not in island.stats
 
 
-def test_foreign_money_without_a_record_goes_to_the_treasury_unsold(game, warmed):  # noqa: F811
-    """前の版で閉じた施設の外貨には、渡す先の書き残しがない。為替で売ると代金が使えない口座に入るので、売る
-    前に国庫が外貨のまま引き取る。同じ名前に残っていた預金は動かさない。中央銀行に預けた分も同じ。"""
-    world, island = _setup(game, warmed, "planned")
-    gone = facility_entity(max(f.id for f in island.facilities) + 1000)
-    ledger.pay(island, ledger.CB, gone, OLD, "trade")
-    currency = _give_fx(world, island, gone)
-    deposits = export_plan.state_of(island).setdefault(export_plan.DEPOSIT, {})
-    deposits[gone] = {str(currency): FX}
-    before = fxmoney.holding(island, ledger.GOV, currency)
-    closed.take_unrecorded(world, island)
-    assert fxmoney.holding(island, ledger.GOV, currency) - before == FX
-    assert not fxmoney.holdings(island).get(gone)
-    assert export_plan.depositors(island) == {ledger.GOV: {str(currency): FX}}
-    assert _unusable(island) == {gone: OLD} and fxmoney.reconcile(world) == []
-
-
-def test_foreign_money_without_a_record_is_never_sold_in_a_turn(game, warmed):  # noqa: F811
-    """ターンを回しても、書き残しのない外貨の代金は、使えない口座に入らない。"""
-    world, island = _setup(game, warmed)
-    gone = facility_entity(max(f.id for f in island.facilities) + 1000)
-    ledger.pay(island, ledger.CB, gone, OLD, "trade")
-    _give_fx(world, island, gone)
-    game.engine.run_turn(world)
-    assert not fxmoney.holdings(island).get(gone) and _unusable(island) == {gone: OLD}
-    assert fxmoney.reconcile(world) == []
-
-
 def test_facilities_with_their_own_account_are_left_alone(game, warmed):  # noqa: F811
     """動いている独立採算の施設・壊れて直している施設・民営の工事は、口座を使う施設に数える（利子が付き、
-    外貨も引き取らない）。"""
+    外貨も自分で持つ）。"""
     world, island = _setup(game, warmed)
     f = _working(game, world, island)
     f.built = False  # 戦場や暴動で壊れて、直している
@@ -415,7 +387,6 @@ def test_facilities_with_their_own_account_are_left_alone(game, warmed):  # noqa
     assert any(facility_entity(g.id) in kept for g in sites)
     assert closed.without_account(island, kept) == []
     currency = _give_fx(world, island, facility_entity(f.id))
-    closed.take_unrecorded(world, island)
     closed.settle(world, island, game.config)
     assert fxmoney.holding(island, facility_entity(f.id), currency) == FX
     assert {name: ledger.money(island, name) for name in kept} == kept
@@ -527,21 +498,17 @@ def test_turns_leave_no_money_behind(game, warmed, economy):  # noqa: F811
 
 @pytest.mark.parametrize("split", (False, True), ids=("off", "on"))
 def test_a_treasury_run_trader_gathers_no_money(game, warmed, monkeypatch, split):  # noqa: F811
-    """国庫直轄の商社の名前に前の版で残っていたお金は、国庫直轄の商社の外貨を分けて持つ形（FX-115、
-    fx.split_treasury_trade）が入でも切でも、国庫に移さず、商いを続けても増えない。同じ名前に残っていた
-    外貨は、国庫が外貨のまま引き取る。"""
+    """国庫直轄の商社が商いを続けても、商社の名前の口座には何も入らない。国庫直轄の商社の外貨を分けて
+    持つ形（FX-115、fx.split_treasury_trade）が入でも切でも同じ。"""
     monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", split)
     world, island = _setup(game, warmed, "planned")
     f = _trader(game, island, OWNER_STATE)
     _empty(island, f)
-    f.accounting = ACCOUNTING_TREASURY  # 前の版から国庫直轄で、渡す先の書き残しはない
+    f.accounting = ACCOUNTING_TREASURY
     entity = facility_entity(f.id)
-    ledger.pay(island, ledger.CB, entity, OLD, "trade")
-    _give_fx(world, island, entity)
     for _ in range(4):
         game.engine.run_turn(world)
-        assert _unusable(island) == {entity: OLD}
-        assert not fxmoney.holdings(island).get(entity)
+        assert _unusable(island) == {} and not fxmoney.holdings(island).get(entity)
     assert (fxmoney.SPLIT in island.ext[KEY]) is split
     assert closed.CLOSED not in island.ext[KEY] and fxmoney.reconcile(world) == []
 

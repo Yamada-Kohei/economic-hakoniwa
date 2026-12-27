@@ -14,16 +14,11 @@
   持ち主（もういなければ国庫）に渡す。外貨が一度に売りきれなければ、売れるたびに渡す。自国通貨で
   1 単位に満たない端数と、為替の板に firms.sale_turns 回出ても売れない外貨は、国庫が外貨のまま
   引き取る（中央銀行に預けたまま戻っていない分は、預かりの名義を国庫に替える）。
-- take_unrecorded: 渡す先の書き残しがない外貨（前の版で閉じた施設の分）は、為替で売る前に、国庫が
-  外貨のまま引き取る（持ち主の分からない財産が国庫に入るのと同じ）。
 - payee: 前に決めた払い先（船の前注文の返金と、持ち越した価格の補助）に、いま払うときの主体。施設の
   名前の口座がもう使えなければ国庫。
-- without_account: その名前の口座を使う施設がない名前。
+- without_account: その名前の口座を使う施設がない名前（預金に利子を付けない。modules/banking）。
 - owners: 代金を待っている持ち主。施設のなくなった民営の企業は、待つ間は清算しない
   （modules/companies の firms_funds）。
-
-前の版で、口座を使う施設のない名前に入ったまま残っている預金は、動かしません（2026-12-27 の本人の
-選び「戻さず、漏れだけ止める」）。利子も付けないので、増えません（modules/banking）。
 """
 
 from __future__ import annotations
@@ -109,16 +104,6 @@ def _present(island: IslandState, owner: str) -> bool:
         return companies.record(island, companies.number_of(owner)) is not None
     layer = layer_of(owner)
     return layer is None or layer in island.economy.households
-
-
-def take_unrecorded(world: WorldState, island: IslandState) -> None:
-    """渡す先の書き残しがない外貨を、為替で売る前に国庫が引き取る。売ると、代金がその名前の使えない
-    口座に入る。"""
-    names = {*fxmoney.holdings(island), *export_plan.depositors(island)}
-    for entity in without_account(island, names):
-        if entity not in _recorded(island):
-            _to_treasury(world, island, entity)
-            export_plan.move_claims(island, entity, ledger.GOV)
 
 
 def settle(world: WorldState, island: IslandState, config: GameConfig) -> None:

@@ -428,8 +428,8 @@ class Banking(IslandStage):
 
     @staticmethod
     def _deposit_interest(island: IslandState, bank: str, number: int) -> None:
-        """預金の利子を預金者に払う。口座を使う施設のない名前に残っている預金には付けない（国庫直轄の
-        施設のお金は国の物で、政府の預金に利子が付かないのと同じ。FX-116）。"""
+        """預金の利子を預金者に払う。口座を使う施設のない名前の預金には付けない（国庫直轄の施設の
+        お金は国の物で、政府の預金に利子が付かないのと同じ。FX-116）。"""
         rate = banks.deposit_rate_of(island, bank)
         paid = 0
         holders = banks.depositors_of(island, bank)

@@ -400,8 +400,6 @@ class _Round:
             self.config.get("trade.contract_cancel_turns"),
             self.out,
         )
-        for i in self.ids:  # 渡す先の書き残しがない、閉じた施設の外貨は国庫が引き取る（FX-116）
-            closed.take_unrecorded(self.world, self.world.islands[i])
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
             export_plan.withdraw_deposits(self.world, self.world.islands[i])
