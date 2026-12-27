@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
@@ -551,6 +552,32 @@ def note_payment(
                 left -= take
     if left > 0:
         economic.count_aid(treaties(world), payer, payee, currency, left)
+
+
+def postpone(world: WorldState, turn: int, stopped: Callable[[int, int, int], bool]) -> None:
+    """つまずいたターンの守り（GT-54）が払いを止めた月 turn が、講和の賠償か援助の約束の期日なら、
+    期日をひと月延ばす（延ばさないと、払う国の違反になる）。stopped(払う国, 受け取る国, 通貨) は、
+    その払いが守りで止まったか。"""
+    for t in treaties(world):
+        if t["state"] != IN_FORCE:
+            continue
+        for clause in t["clauses"]:
+            rep = clause.get("reparations")
+            if (
+                rep is not None
+                and rep["state"] == "open"
+                and rep["due"] == turn
+                and rep["paid"] < rep["amount"]
+                and stopped(rep["payer"], rep["payee"], rep["currency"])
+            ):
+                rep["due"] += 1
+                _log(world, t, "reparations_postponed", until=rep["due"])
+            if (
+                clause["type"] == cl.AID
+                and stopped(clause["payer"], clause["payee"], clause["currency"])
+                and economic.postpone_aid(clause, turn)
+            ):
+                _log(world, t, "treaty_aid_postponed", until=turn + 1)
 
 
 def partners_with(world: WorldState, island_id: int, kind: str) -> set[int]:

@@ -8,6 +8,7 @@
 | 読むもの | 使うとき |
 |---|---|
 | [../../tools/deploy/prod/](../../tools/deploy/prod/) | 機械に置く台本・サービスの定義・Caddy の設定（このリポジトリが正本） |
+| [../../tools/deploy/prod/relief_drill.py](../../tools/deploy/prod/relief_drill.py) | つまずいたターンの守り（設計書 12 GT-54）の作りを変えた版を、本番に入れる前。本番の写しの DB で、計算が落ちる場面をわざと作って確かめる。使い方はファイルの頭 |
 | [../rate-limits.md](../rate-limits.md) | ログイン・登録などの回数の上限と、Cloudflare の側の案 |
 
 ## 全体の形
@@ -34,7 +35,7 @@ sevilla-lab.com・www は Caddy が /srv/hp/public の静的なファイルを�
 
 | 名前 | いつ | 何をする | 誰で動く |
 |---|---|---|---|
-| `hakoniwa-turn.timer` | 1 分ごと | 時刻になっていれば 1 ターン進める | hakoniwa |
+| `hakoniwa-turn.timer` | 1 分ごと | 時刻になっていれば 1 ターン進める。つまずいた所を外して進めたら、毎回 ntfy へ | hakoniwa |
 | `hakoniwa-deploy.timer` | 5 分ごと | `release` の枝が進んでいれば、本番の写しで試してから反映 | hakoniwa |
 | `hakoniwa-backup.timer` | 毎晩 03:20 | DB 丸ごとを HDD に 30 日分、指紋を ntfy へ | root |
 | `hakoniwa-health.timer` | 30 分ごと | ターンが遅れていないか・写しが古くないか・失敗したサービスがないか・トンネルとゲームのページが応答するかを見て、おかしければ ntfy へ | root |

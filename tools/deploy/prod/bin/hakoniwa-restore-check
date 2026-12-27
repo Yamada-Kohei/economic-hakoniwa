@@ -25,7 +25,10 @@ fi
 runuser -u postgres -- psql -d "$TRIAL_DB" -v ON_ERROR_STOP=1 -qc 'DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION hakoniwa;' || fail "試し用の DB を空にできません"
 runuser -u postgres -- pg_restore --no-owner --role=hakoniwa -d "$TRIAL_DB" <"$file" || fail "pg_restore が失敗"
 trial_url="$(sed -E "s#/[^/?]+(\\?.*)?\$#/$TRIAL_DB\\1#" <<<"$DATABASE_URL")"
-out="$(runuser -u hakoniwa -- env DATABASE_URL="$trial_url" bash -c "cd '$APP_DIR' && '$VENV/bin/python' manage.py migrate --noinput && '$VENV/bin/python' manage.py check_defs && '$VENV/bin/python' manage.py run_turn --force" 2>&1)" ||
-  fail "開けない、または 1 ターン回せません: $(tail -n 3 <<<"$out")"
+out="$(runuser -u hakoniwa -- env DATABASE_URL="$trial_url" bash -c "cd '$APP_DIR' && '$VENV/bin/python' manage.py migrate --noinput && '$VENV/bin/python' manage.py check_defs && '$VENV/bin/python' manage.py run_turn --force" 2>&1)"
+rc=$?
+# 終わりの番号 3（つまずいた所を外して進めた）は、写しが開けて 1 ターン回せたので成功に数える。つまずきは、動いている世界の
+# ターンで hakoniwa-run-turn が知らせる
+((rc == 0 || rc == 3)) || fail "開けない、または 1 ターン回せません: $(tail -n 3 <<<"$out")"
 log "戻し試験に成功: $(basename "$file")"
 notify "写しから戻せることを確かめました" "$(basename "$file")" 2

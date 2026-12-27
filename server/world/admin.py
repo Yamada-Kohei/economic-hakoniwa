@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
+from hakoniwa_core.turn.rerun import GaveUp
 from server.orders.models import Order
 from server.turns.services import TurnError, run_turn
 from server.world import models as m
@@ -32,10 +33,12 @@ class WorldAdmin(admin.ModelAdmin):
     def advance_turn(self, request, queryset):
         try:
             result = run_turn(force=True)
-        except TurnError as e:
+        except (TurnError, GaveUp) as e:
             self.message_user(request, str(e), messages.ERROR)
             return
         self.message_user(request, result.message)
+        if result.relief:
+            self.message_user(request, result.relief, messages.WARNING)
 
     @admin.action(description=f"今すぐ{TURNS_AT_ONCE}ターン進める（テスト用）")
     def advance_turns(self, request, queryset):
@@ -55,6 +58,10 @@ class WorldAdmin(admin.ModelAdmin):
                 return
             done += 1
             seconds += result.seconds
+            if result.relief:
+                self.message_user(
+                    request, f"ターン {result.turn}: {result.relief}", messages.WARNING
+                )
         self.message_user(
             request, f"{done} ターン進めました（ターン {result.turn}、{seconds:.1f} 秒）"
         )

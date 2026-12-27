@@ -27,14 +27,14 @@
 | OV-04 | 定期実行が `run_turn` を呼び、次の更新時刻（間隔は `turn.interval_minutes`）になっていなければ何もしない。一時停止中も進めない | 決定 | `turn.interval_minutes` | tests/server/test_turns.py::test_run_turn_advances_once_per_interval, ::test_paused_world_does_not_advance |
 | OV-05 | 更新中の印を立て、世界全体を読み込んで写し（バックアップ）を取ってから段を回す。印の後に届いた命令は次のターンに回る | 決定 | `backups.keep` | tests/server/test_turns.py::test_orders_arriving_during_update_wait_for_next_turn, ::test_backups_are_pruned |
 | OV-06 | 進行役は `stages` に並べた順に段を呼ぶだけ。段はモジュールが登録し、入れ外しと並びは `game.yaml` で決める。設定にある段がどのモジュールにもなければ起動しない | 決定 | `stages` | tests/core/test_engine.py::test_unknown_stage_in_config, ::test_pack_module_adds_stage, tests/core/test_docs_match.py |
-| OV-07 | 読み込みから書き戻しまでは 1 つのトランザクション。途中で失敗したら何も書かず、ターンを進めず、管理者にメールする | 決定 | | tests/server/test_turns.py::test_failed_turn_writes_nothing |
+| OV-07 | 読み込みから書き戻しまでは 1 つのトランザクション。途中で失敗したら何も書かず、ターンを進めず、管理者にメールする（計算の例外は、先に、つまずいた所を外して計算し直す。GT-54） | 決定 | | tests/server/test_turns.py::test_failed_turn_writes_nothing |
 | OV-08 | 島ごとの段は `run_island` の中でその島だけを書き換え、他の島は段が始まる前の写しだけを読む | 決定 | | tests/core/test_engine.py::test_other_island_requires_flag, ::test_island_order_does_not_matter |
 | OV-09 | 全島の段は「集める `collect` → 一度に決める `resolve` → 各島に返す `apply`」の 3 つに分け、島は番号の順で決める | 決定 | | tests/core/test_engine.py, tests/core/test_phase3_3.py::test_island_order_does_not_change_the_bond_stage |
 | OV-10 | 乱数は世界の種・ターン番号・段の名前・島の番号から作る。同じ種なら、処理の順番や島の数が変わっても同じ結果が出る | 決定 | | tests/core/test_engine.py::test_random_stages_are_deterministic, ::test_island_rng_does_not_depend_on_island_count, tests/core/test_gate.py::test_same_seed_same_result |
 | OV-11 | 同じものを取り合うときは定義データの優先順位と番号で順を決め、それでも並ぶときだけ乱数を使う | 決定 | | tests/core/test_rules.py::test_allocation, ::test_employment_by_priority_and_commute |
 | OV-12 | 量は整数で持つ。お金は通貨の最小単位、財は `units.QUANTITY_SCALE` 分の 1、率は `units.BASIS` 分の 1。丸め（切り捨て）は `units.py` の関数だけで行う | 決定 | | （未確認） |
-| OV-13 | お金は `ledger` の `post`・`pay` を通してだけ動く。記録の段が毎ターン帳簿を確かめ、合わなければそのターンを失敗にする | 決定 | | tests/core/test_economy.py::test_ledger_catches_balance_changed_without_entry, ::test_ledger_catches_negative_deposit |
-| OV-14 | 島をまたぐお金と運ぶ途中の荷は、全島の段 `trade_check` が毎ターン突き合わせ、合わなければ止める | 決定 | | tests/core/test_trade.py, tests/core/test_phase3_3.py::test_world_check_finds_swap_mismatch |
+| OV-13 | お金は `ledger` の `post`・`pay` を通してだけ動く。記録の段が毎ターン帳簿を確かめ、合わない世界は保存しない（GT-02） | 決定 | | tests/core/test_economy.py::test_ledger_catches_balance_changed_without_entry, ::test_ledger_catches_negative_deposit |
+| OV-14 | 島をまたぐお金と運ぶ途中の荷は、全島の段 `trade_check` が毎ターン突き合わせ、合わない世界は保存しない（GT-03） | 決定 | | tests/core/test_trade.py, tests/core/test_phase3_3.py::test_world_check_finds_swap_mismatch |
 | OV-15 | 定義データはすべてパック。本体パック → 必要とされたパック → 名前順に読み、JSON Schema とファイルをまたぐ確認で検証し、読み込んだ `Defs` は変更できない | 決定 | `packs`, `packs_dirs`, `schemas_dir` | tests/core/test_defs.py |
 | OV-16 | 同じ名前の定義はエラー。上書きは `override: true` を明示して数値だけ差し替える | 決定 | | tests/core/test_defs.py::test_name_collision_is_error, ::test_override_changes_numbers_only |
 | OV-17 | 定義データは文字列の名前で参照し、DB の外部キーにしない。世界は読み込んだパックの版を持ち、移し替えがないまま定義が消えたら更新を止める | 決定 | | tests/server/test_turns.py::test_removed_definition_stops_update |
@@ -89,7 +89,7 @@
 4. `stages` の順に段を実行する。島ごとの段は島ごとに、全島の段は世界全体に 1 度。前のフェーズから続く島があれば、初めの段 `upgrade` がその回の最初のターンに 1 度だけ移し替える。
 5. 変わったものだけを書き戻し、ターンログと統計、お金の勘定と帳簿の記録を足し、ターン番号を進める。
 
-3〜5 は 1 つのトランザクションです。途中で例外が出たら何も書かず、ターンも進めず、管理者にメールします。帳簿の確かめと世界の確かめが合わないときも例外なので、同じく何も書きません。ターンの途中で世界の状態を取り出して使わないこと（中途半端なため）。一括シミュレーション（`hakoniwa_core.simulate`）は DB なしで同じ段を回します（タブ 12）。
+3〜5 は 1 つのトランザクションです。段の計算で例外が出たら（帳簿の確かめと世界の確かめが合わないときも例外です）、その計算を捨て、3 の写しから世界を作り直し、つまずいた命令・国・段を外して計算し直します（タブ 12「つまずいたターンの守り」）。それでも通らないときと、読み込みや書き戻しで失敗したときは、何も書かず、ターンも進めず、管理者にメールします。ターンの途中で世界の状態を取り出して使わないこと（中途半端なため）。一括シミュレーション（`hakoniwa_core.simulate`）は DB なしで同じ段を回します（タブ 12）。
 
 ### 段の並びと役目
 
@@ -175,7 +175,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 足りない | 行政力が足りなければ命令はそこで止まり、残りは列に残って次のターンに回る（遅らせる役: 命令の列）。1 ターンの計算が更新の間隔を超えると、次の呼び出しは「更新中」で何もしない。更新中に命令の列を書き換えようとすると断られ、少し待ってもう一度送る | そのターン | 次のターンに続きを実行する。中央省庁の公務員を増やす | 政府の決裁の滞り | `orders.base_admin_power`, `orders.max_admin_power`, `turn.interval_minutes` |
 | 余る | 並べられる命令が上限（次のターンの行政力の決めた月数分、少なくとも決めた件数。OV-30）に届くと新しく受け付けない。行政力が下がって上限を超えた列は消さず、上限を下回るまで足せない（丸ごとの置き換えは今の列の数まで）。バックアップと記録は決めた数・期間を超えた分から消す | 受付時／毎ターン | 命令を消す・実行を待つ・中央省庁の公務員を増やして行政力を上げる。記録の期間は設定で延ばせる | 年度の執行計画（政府は予算と事業の予定を 1 年の単位で組み、決裁の速さを超えては進めない） | `orders.base_queue`, `orders.queue_months`, `backups.keep`, `records.journal_turns`, `records.trades_turns`, `records.books_turns` |
-| 0 になる | 島が 0 の世界でも段は回る（フェーズ0 の空の世界）。段の途中で例外が出たら何も書かず、ターンを進めず、管理者にメールする。帳簿や世界の確かめが合わないときも同じ | そのターン | 不具合を直して `run_turn --force`、または巻き戻し。更新中の印が残った場合は次の呼び出しが自動で外す（OV-28） | | `backups.keep` |
+| 0 になる | 島が 0 の世界でも段は回る（フェーズ0 の空の世界）。段の途中で例外が出たら（帳簿や世界の確かめが合わないときも同じ）、つまずいた所を外して計算し直す（GT-54）。それでも通らなければ何も書かず、ターンを進めず、管理者にメールする | そのターン | 不具合を直して `run_turn --force`、または巻き戻し。更新中の印が残った場合は次の呼び出しが自動で外す（OV-28） | | `backups.keep` |
 | 一部だけ（層の中の少しの人、島の中の 1 か所） | 一部の島が前のフェーズのまま → `upgrade` の段がその島だけを 1 度移し替える。一部の定義が DB にあるのにパックから消えた → 更新を止める | 移し替えはその回の最初のターン | 移し替えの手順をパックに同梱する | | |
 | 持ち主・相手がいない | 長く操作しない島は「休止中」の印を付けて残し、自動の処理だけを続ける（自動で消さず、管理者が管理画面で休止・無人にする）。貿易圏の代表が休止中なら加盟国が引き継ぐ（切り替え `trade.bloc_take_over_unowned` が入なら、代表が持ち主のいない国のときも。タブ 9 FX-13） | 管理者が決めるまで | 持ち主が戻って命令を出す | 行政の自動運転 | |
 | 時間がたつ（満期・寿命・一巡・育ちきった後） | 12 の倍数のターンに年に 1 度の処理が動く。国債の銘柄や勘定が増えると 1 ターンが遅くなる（`docs/scale.md`。結果を変えない直しで速くし、銘柄の数そのものは回5 で見る）。バックアップは古いものから消える | 毎年／ターンごとに少しずつ | 帳簿の索引（`Accounts`）で勘定の数に比例しないようにした | | `backups.keep` |
@@ -204,3 +204,6 @@
 | 2026-12-19 | W-350（公開世界の掲示板 t/25 #56、t/36 の Q.2010）: 並べておける命令の数が行政力によらず同じだったので、行政力の高い国ほど早く列が尽き、何日か空ける人が困った。行政力をためる案は 2026-11-13 に本人が断っている | 並べておける数を行政力の月数分にし（OV-30）、少なくとも前の数は残した。行政力が下がって上限を超えた列は消さず、足せないだけにした。丸ごとの置き換えは今の列の数まで通す |
 | 2026-12-20 | ネオンの見直し（AI 連携掲示板 #9506）: 丸ごとの置き換えが、島の命令の鎖を取った後に上限と今の列の数を見直しておらず、確かめの間に待ちが減ったりターンが進んで行政力が下がったりすると、上限を超えた列が書き込まれた。1 件足す受付も、鎖の後の上限が確かめる前の行政力のままだった | 受付は鎖を取った後に行政力と上限を取り直してもう一度見る（OV-30）。超えた列を減らす置き換え（まだ上限より多くても）が通ることと、建国の直後の上限が `orders.base_queue` 件になることの試験も足した |
 | 2026-12-22 | 並べておける数を増やした後（W-350）、見本の世界の島（ターン 1）でも、MCP の `summary` は、命令が 60 件・72 件並ぶとほかの詳しい所を全部外しても 24.7KB・26.8KB で、決めた 20KB を超えた。Steam 版は、20 件より多く並べて開いた列の上の方が画面の外へ出て、見ることも動かすこともできなかった | `summary` の命令の列を頭の 30 件までと残りの数にし、全部は `report page=orders` で読む（OV-30）。Steam 版の列は、命令の行だけを中で送る |
+| 2026-12-23 | 命令を 110 種類、順に試すと（#939）、整数の欄が 3.0 のような小数の形の数を通し、次のターンの計算が落ちる命令があった（徴兵・地名の変更・固定相場など）。上限の書いてない欄に 10 の 306 乗ほどの数を入れても落ちた | 命令の形の確かめで、整数の欄は整数の形だけ、数の欄は限りまでにした（OV-29）。受け付けでは断り、もう並んでいた命令は失敗になるだけで済む |
+| 2026-12-23 | 欄の限りだけでは足りなかった（#942、ネオンの見直し #9836・#9875）。計算の中で掛け合わさる数（額 × 為替レート、初めの値段 × 物価）と、毎ターン掛けて続く数（物価の指数）は、欄の限りの中の数だけでも 64 ビットの整数を超えることがあった | 中央銀行が 1 回に作るお金・物価の指数・物価に合わせる値段に限りを置いた（OV-31） |
+| 2026-12-27 | 計算の例外 1 つで世界全体のターンが止まる形を、つまずいた所を外して計算し直す形に替えることにした（W-382、GT-54） | OV-07・OV-13・OV-14 と「ターンの更新」の文を合わせた |
