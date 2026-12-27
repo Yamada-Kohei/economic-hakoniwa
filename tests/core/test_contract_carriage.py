@@ -488,8 +488,9 @@ def test_ships_with_neither_fuel_nor_money_sail_again(game, traded, monkeypatch,
         return []
 
     run(game, world, 3, lambda w: busy.append(ships.busy(f)), feed)
-    # 1 ターン目は、前からの航海が残っている。その銀行の段で出資を受け、2 ターン目に燃料を買って出る
-    assert [load > 0 for load in busy] == [True, on, on]
+    # 1 ターン目の銀行の段で出資を受け、2 ターン目に燃料を買って出る（1 ターン目に海にいる船は、
+    # 前からの航海の残りなので見ない。残っているかは世界の道すじで変わる）
+    assert [load > 0 for load in busy[1:]] == [on, on]
 
 
 # --- 契約の荷を 2 回に分けて積む（SH-01〜SH-05） -----------------------------------------------
@@ -698,26 +699,30 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     """間に圏の市場が開いても、船を待つ契約に取り分けた積む港の枠と外貨は残る。圏の荷が使うのは港の枠の
     残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。"""
 
+    # 買い手は、商社のある外国（育った世界で、商社がつぶれている島がありうる）
+    buyer = next(i for i in (2, 4) if traders_of(traded[0].islands[i], game.config))
+
     def bloc_market(signed, left):
         """圏の市場で使った売り手の港の枠と買い手の外貨、契約。left は、買い手の外貨のうち、契約の
         代金と運賃の見込みを除いた残り。"""
         world = copy.deepcopy(traded[0])
-        _one_bloc_cargo(game, world, 3, 2, "wood", 10 * MILLI)
-        for trader in traders_of(world.islands[2], game.config):
+        island = world.islands[buyer]
+        _one_bloc_cargo(game, world, 3, buyer, "wood", 10 * MILLI)
+        for trader in traders_of(island, game.config):
             trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
-        c = _deal(game, world, 3, 2, units)
-        for i in (2, 3):
+        c = _deal(game, world, 3, buyer, units)
+        for i in (buyer, 3):
             _empty(game, world, i)
         r = _round(game, world)
-        job = _Job(c, world.islands[3], world.islands[2], world.islands[2], c["qty"], 1)
+        job = _Job(c, world.islands[3], island, island, c["qty"], 1)
         need = money_of(c["price"], c["qty"]) + r.carriage.expected(job, c["qty"])
-        _purse(world, 2, 1, need + left)
+        _purse(world, buyer, 1, need + left)
         if not signed:
             contracts.contracts(world).remove(c)
         r._contracts()
         loaded = r.islands[3].port_used
         r._blocs()
-        spent = need + left - fxmoney.holding(world.islands[2], ledger.GOV, 1)
+        spent = need + left - fxmoney.holding(island, ledger.GOV, 1)
         used = {"port": r.islands[3].port_used - loaded, "fx": spent}
         r.carriage.finish()
         return used, c

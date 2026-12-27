@@ -80,9 +80,11 @@ def stale_cargo(island, config, good):
     )
 
 
-def exportable(world, game, goods=("wood", "grain", "fish", "stone", "iron_ore")):
+def exportable(
+    world, game, goods=("wood", "grain", "fish", "stone", "iron_ore", "cotton", "meat", "clothing")
+):
     """余りがあり、外貨の圏へ輸出でき、行列がなく輸入もしておらず、売れ残った輸出の荷もない
-    (計画経済の島, 財)。"""
+    (計画経済の島, 財)。どの財が当てはまるかは世界の道すじで変わるので、財は多めに見る。"""
     config = game.config
     for island in planned_islands(world):
         found = trade_traders.prospects(island, game.defs, config)

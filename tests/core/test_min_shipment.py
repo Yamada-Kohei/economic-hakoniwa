@@ -17,6 +17,7 @@ from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import FOREIGN
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
 from hakoniwa_core.trade import blocs, traders, unit_weight
+from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core.test_trade import game, traded  # noqa: F401
 from tests.core.test_trade_finance import _importer, _round
@@ -271,7 +272,8 @@ def test_foreign_money_is_bought_for_a_whole_unit(game, traded, monkeypatch):  #
                 item.pop(traders.SOURCES, None)
                 if carry:
                     item[traders.CARRY] = carry
-        return {first for _, first, *_ in _round(game, world)._import_plan(island, f, {})}
+        # 0 は、扱える重さや船が足りず、このターンには運べない財
+        return {first for _, first, *_ in _round(game, world)._import_plan(island, f, {}) if first}
 
     assert planned(0, 0) <= {15}
     assert planned(1, 15) <= {30}  # 1 単位たまるまでは、ためた分
@@ -317,6 +319,9 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
     for m in bloc["members"]:
         if m != island.id:
             world.islands[m].economy.prices[good] = blocs.reference(world, bloc, good) // 2
+    # 買い手には圏の決済通貨を十分に持たせる（外貨が足りない世界でも、買いの注文が出るように）
+    entity = traders.fx_entity(game.config, f)
+    fxmoney.holdings(island).setdefault(entity, {})[str(bloc["currency"])] = [10**9, 10**9]
     f.stock.pop(good, None)  # 買い手の手元の荷をなくし、要る量の全部を注文させる
     traders.goods_of(f)[good].update(m=10 * LOT, hold=20 * LOT, held=[0, 0])
     seller = next(
