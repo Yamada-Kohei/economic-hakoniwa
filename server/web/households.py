@@ -50,8 +50,11 @@ def _limits(good: str, stats: dict[str, float], currency: str) -> str:
 
 def _quantities(good: str, record: MarketRecord | None) -> dict[str, Any]:
     """市場の記録の買い手の別「家計」の、買い注文・買えた量・買えなかった量とその分け（品物が
-    足りなかった・指値が届かなかった）。記録の無い欄と、分けを残す前の記録の分けは None。"""
-    out: dict[str, Any] = dict.fromkeys(("ordered", "bought", "unfilled", "short", "below"))
+    足りなかった・指値が届かなかった）と、売りが足りずに注文に出さなかった量。記録の無い欄と、
+    それを残す前の記録は None。"""
+    out: dict[str, Any] = dict.fromkeys(
+        ("ordered", "bought", "unfilled", "short", "below", "unordered")
+    )
     group = (record.buyers or {}).get(GROUP_HOUSEHOLD) if record is not None else None
     if not group:
         return out
@@ -66,7 +69,15 @@ def _quantities(good: str, record: MarketRecord | None) -> dict[str, Any]:
         short = min(unfilled, max(0, group[2]))
         out["short"] = display.amount(short, good)
         out["below"] = display.amount(unfilled - short, good)
+    if len(group) > 3:
+        out["unordered"] = display.amount(group[3], good)
     return out
+
+
+def _left_out(record: MarketRecord) -> bool:
+    """家計が、売りが足りずに注文に出さなかった量があるか（W-374）。"""
+    group = (record.buyers or {}).get(GROUP_HOUSEHOLD) or []
+    return len(group) > 3 and group[3] > 0
 
 
 def households_view(
@@ -80,12 +91,14 @@ def households_view(
     retail_good = retail.good_of(config)
     reserved = _by_good(stats, HOUSEHOLDS_RESERVED)
     spent = _by_good(stats, HOUSEHOLDS_SPENT)
-    goods = [g for g in display.goods_in_order(defs) if g in reserved or g in spent]
     records: dict[str, MarketRecord] = {}
-    if turn is not None and goods:
-        records = {
-            r.good: r for r in MarketRecord.objects.filter(island=island, turn=turn, good__in=goods)
-        }
+    if turn is not None:
+        records = {r.good: r for r in MarketRecord.objects.filter(island=island, turn=turn)}
+    # 誰も売っていない品目は、取り置きも支払いも無い。注文に出さなかった量だけの行を出す（W-374）
+    left_out = {good for good, record in records.items() if _left_out(record)}
+    goods = [
+        g for g in display.goods_in_order(defs) if g in reserved or g in spent or g in left_out
+    ]
     rows = []
     for good in goods:
         record = records.get(good)

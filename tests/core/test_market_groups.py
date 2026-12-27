@@ -13,6 +13,7 @@ from hakoniwa_core.modules.market import (
     BUYER_GROUPS,
     GROUP_CONTRACT,
     GROUP_HOUSEHOLD,
+    GROUP_MERCHANT,
     GROUP_STATE,
     GROUP_WAREHOUSE,
     HOUSEHOLD,
@@ -22,11 +23,17 @@ from hakoniwa_core.modules.market import (
     HOUSEHOLDS_RESERVED,
     HOUSEHOLDS_SPENT,
     STORE,
+    UNPLACED,
+    WANTED,
     Book,
     Market,
     Party,
     _by_group,
+    _leave_out,
+    _with_left_out,
 )
+from hakoniwa_core.npc import power
+from hakoniwa_core.state.model import IslandState
 from hakoniwa_core.trade import traders
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import run
@@ -48,12 +55,57 @@ def test_groups_add_up_to_the_market_record(game, warmed):
             assert sum(b[1] for b in r.buyers.values()) == r.volume, r.good
             assert sum(s for _, s in r.sellers.values()) == r.volume, r.good
             assert sum(o for o, _ in r.sellers.values()) == r.supply, r.good
-            # 買い手は [注文した量, 約定した量, 品物が足りずに買えなかった量]（W-346）
-            assert all(len(b) == 3 for b in r.buyers.values()), r.good
+            # 買い手は [注文した量, 約定した量, 品物が足りずに買えなかった量, 注文に出さなかった量]
+            # （W-346・W-374）
+            assert all(len(b) == 4 for b in r.buyers.values()), r.good
+            assert all(b[3] >= 0 for b in r.buyers.values()), r.good
             assert all(0 <= b[1] <= b[0] for b in r.buyers.values()), r.good
             assert all(0 <= b[2] <= b[0] - b[1] for b in r.buyers.values()), r.good
             groups |= set(r.buyers)
     assert seen > 0 and {GROUP_HOUSEHOLD, GROUP_STATE} <= groups
+
+
+def test_amounts_not_ordered_join_the_breakdown(game, warmed):
+    """W-374: 売りが足りずに注文に出さなかった量も、買い手の別に残る（誰も売っていない財も）。別
+    ごとの「買えなかった量＋注文に出さなかった量」の合計は、記録の買えなかった量に合う。合計の
+    ほうが多くなるのは、記録が数えない買い（国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が
+    市場の値段に届かなかった海外の商人）がある財だけ。"""
+    world = copy.deepcopy(warmed)
+    fuels = set(power.fuels(game.defs, game.config))
+    matched = unsold = 0
+    for _ in range(3):
+        run(game, world, 1)
+        for island in world.islands.values():
+            for r in island.markets:
+                if not r.buyers:
+                    continue
+                missing = sum(b[0] - b[1] + b[3] for b in r.buyers.values())
+                unmet = r.unmet if r.unmet is not None else r.demand - r.volume
+                apart = {GROUP_MERCHANT, GROUP_WAREHOUSE} & set(r.buyers) or r.good in fuels
+                assert missing == unmet or (apart and missing > unmet), (world.turn, r.good)
+                if any(b[3] for b in r.buyers.values()):
+                    matched += 1
+                    unsold += r.supply == 0
+    assert matched > 0 and unsold > 0
+
+
+def test_left_out_amounts_are_kept_by_group():
+    """W-374: 注文に出さなかった量は、合計（計算が読む）と買い手の別（記録だけ）の両方に足す。注文が
+    1つもなかった別も、市場の記録の買い手の別に出す。"""
+    island = IslandState(1, "試し", 0, 0, 0, [])
+    _leave_out(island, WANTED, "tools", 30, GROUP_STATE)
+    _leave_out(island, WANTED, "tools", 20, GROUP_STATE)
+    _leave_out(island, UNPLACED, "tools", 5, GROUP_HOUSEHOLD)
+    _leave_out(island, UNPLACED, "grain", 0, GROUP_HOUSEHOLD)
+    assert island.scratch[WANTED] == {"tools": 50}
+    assert island.scratch[UNPLACED] == {"tools": 5, "grain": 0}
+    groups = {GROUP_HOUSEHOLD: [100, 40, 60]}
+    assert _with_left_out(island, "tools", groups, WANTED, UNPLACED) == {
+        GROUP_HOUSEHOLD: [100, 40, 60, 5],
+        GROUP_STATE: [0, 0, 0, 50],
+    }
+    assert _with_left_out(island, "tools", {}, WANTED) == {GROUP_STATE: [0, 0, 0, 50]}
+    assert _with_left_out(island, "grain", {}, WANTED, UNPLACED) == {}
 
 
 def _household(layer: str = "general") -> Party:

@@ -464,7 +464,11 @@ def _shortages(island: IslandState, config) -> None:
         turns = before.get(record.good, 0) + 1
         now[record.good] = turns
         if turns == settings["turns"]:
-            got = record.volume * 100 // record.demand
+            # 国の倉庫の備蓄と燃料の備えの買いは、買いたい量にも買えた量にも数えない（W-365）
+            unmet = record.unmet
+            if unmet is None:
+                unmet = max(0, record.demand - record.volume)
+            got = (record.demand - unmet) * 100 // record.demand
             args = {"good": record.good, "turns": turns, "share": got}
             island.log.append(LogEntry("shortage_continued", args))
     if now:

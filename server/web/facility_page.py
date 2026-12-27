@@ -42,7 +42,7 @@ RESULTS_MAX = 10  # 前のターンの結果に出す行の数
 
 def _goods(items: list[dict[str, Any]]) -> str:
     return "、".join(
-        f"{g['name']} {g['amount']}{' ' + g['unit'] if g['unit'] else ''}" for g in items
+        f"{g['name']} {display.quantity_text(g['amount'])} {g['unit']}".rstrip() for g in items
     )
 
 
@@ -114,6 +114,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         if info.get("equipment") is not None:
             worn = gettext("（傷んだ分は作れません）") if info["equipment"] < 1 else ""
             rows.append((gettext("設備"), _pct(info["equipment"]) + worn))
+        if info.get("equipment_repair"):  # 傷んだ設備を直すのに要る資材（UI-124。持ち主だけ）
+            rows.append((gettext("設備を直す資材"), info["equipment_repair"]["text"]))
         if info.get("upkeep"):  # 買った設備の保守（設計書 17。持ち主だけ）
             rows.append((gettext("設備の保守"), info["upkeep"]["text"]))
         if info.get("office"):
@@ -185,7 +187,7 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         rows.append(
             (
                 gettext("{name}の備え").format(name=fuel["name"]),
-                f"{fuel['amount']} {fuel['unit']}（{months}）",
+                f"{display.quantity_text(fuel['amount'])} {fuel['unit']}（{months}）",
             )
         )
     return [{"label": label, "text": text} for label, text in rows]

@@ -143,7 +143,8 @@ class MarketRecord:
     supply: int  # 売りたかった量（出された売り注文の合計）
     kind: str = ""  # 値段の種類（PRICE_TRADE・PRICE_QUOTE・PRICE_CARRY。空は種類を残す前の記録）
     # 買い手と売り手の別ごとの注文の量と約定した量（W-72・W-258。計算には使わない記録）。
-    # 別（BUYER_GROUPS の名前）→ [注文した量, 約定した量]
+    # 別（BUYER_GROUPS の名前）→ [注文した量, 約定した量]。買い手はこの後に、品物が足りずに
+    # 買えなかった量と、売りが足りずに注文に出さなかった量が続く（W-346・W-374）
     buyers: dict[str, list[int]] = field(default_factory=dict)
     sellers: dict[str, list[int]] = field(default_factory=dict)
     # 市場に買えなかった量（W-365。画面で使う記録）。demand は国の倉庫の買い足しと燃料の備えの

@@ -113,6 +113,15 @@ def _scale_goods_args(
     return template
 
 
+def _contract_period(defs: Defs, args: dict[str, Any], lang: str) -> str:
+    """契約の申し込みの文で、番号の後ろに続ける期間（W-395）。期間を残す前の記録は書かない。"""
+    if args.get("period") == "indefinite":
+        return defs.name("messages", "contract_period_indefinite", lang)
+    if args.get("turns") is None:
+        return ""
+    return defs.name("messages", "contract_period_turns", lang).format(turns=args["turns"])
+
+
 def format_log(
     defs: Defs,
     kind: str,
@@ -150,6 +159,8 @@ def format_log(
             shown[key] = gettext("・").join(names)
     if "{recipes}" in template and isinstance(args.get("facility"), str):
         shown["recipes"] = _recipe_names(defs, args["facility"], lang)
+    if "{contract_period}" in template:
+        shown["contract_period"] = _contract_period(defs, args, lang)
     if isinstance(args.get("reason"), str):
         shown["reason"] = format_log(
             defs, args["reason"], args.get("reason_args") or {}, lang, calendar

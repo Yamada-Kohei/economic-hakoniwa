@@ -12,7 +12,7 @@
     ・ <a class="go" href="{% url 'island_facilities' island.id %}">{% translate "施設の一覧へ" %} →</a>
   </p>
   <div class="table-scroll">
-    <table class="info">
+    <table class="info wrap-heads">
       {% for r in rows %}<tr><th>{{ r.label }}</th><td>{{ r.text }}</td></tr>{% endfor %}
       {% if hint %}<tr><th>{% translate "できること" %}</th><td>{{ hint }}</td></tr>{% endif %}
     </table>
