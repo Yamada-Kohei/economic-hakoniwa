@@ -158,7 +158,7 @@
 | MK-27 | 運送業は島に1つ（マスを持たない施設） | 決定 | tests/core/test_rules.py |
 | MK-28 | 運送業は自動車をトラックとして買い、1台を運転手の決めた人数分と数える | 決定 | tests/core/test_phase3_2.py |
 | MK-29 | 初めの値段は、建国と移し替えのときに定義データのレシピから「原価＋上乗せ」で解く | 決定 | tests/core/test_recession_round1.py、tests/core/test_rules.py |
-| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価指数の倍率を掛けた… | 決定 | tests/core/test_phase3_2.py |
+| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価（物価指数か、タブ… | 決定 | tests/core/test_phase3_2.py |
 | MK-31 | 財は 24 品目（23 品目とサービス） | 決定 | （未確認） |
 | MK-32 | 計算の量は島の大きさに合わせて縮め、重さの1トンは実物のおよそ 25 トン分とする | 仮（仮の決まりの表あり） | tests/server/test_display_units.py |
 | MK-33 | 市場の記録に財ごとの値段・売買の量・買いたかった量・売りたかった量と、施設ごとに買えなかったわけ… | 決定 | tests/core/test_phase3_2.py、tests/core/test_rules.py |
@@ -501,7 +501,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 112 個、うち仮の決まりの表にあるもの 6 個。
+決まり 113 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -617,6 +617,7 @@
 | FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
 | FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定は切（測りとネオンの見直しの後に決める） | tests/core/test_treasury_trade_fx.py |
 | FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
+| FX-118 | 初めの値段に掛ける物価の高さを、家計が払った代金で決める（2026-12-27、台帳 W-426 | 実装済み・既定は切（ネオンの見直しは済み | tests/core/test_paid_price_level.py |
 
 ## [10 政治と体制](10-politics.md)
 
