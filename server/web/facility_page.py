@@ -41,6 +41,7 @@ RESULTS_MAX = 10  # 前のターンの結果に出す行の数
 
 
 def _goods(items: list[dict[str, Any]]) -> str:
+    """財と量の並びの文。量の書き方は地図のマスの窓（panel.js の goodsText）と同じ（UI-116）。"""
     return "、".join(
         f"{g['name']} {display.quantity_text(g['amount'])} {g['unit']}".rstrip() for g in items
     )
@@ -143,6 +144,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
             rows.append((gettext("教育"), info["education"]))
         if info.get("inputs"):
             rows.append((gettext("投入（1ターン）"), _goods(info["inputs"])))
+        if info.get("mixing"):  # 製鉄所が鉄くずを混ぜているとき（FM-88）
+            rows.append((info["mixing"]["label"], info["mixing"]["text"]))
         if info.get("outputs"):
             rows.append((gettext("産出（1ターン）"), _goods(info["outputs"])))
         if info.get("transition"):
