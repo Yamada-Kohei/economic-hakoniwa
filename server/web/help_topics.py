@@ -178,15 +178,16 @@ def section_url(section: str) -> str:
 
 
 def contents(topic: Topic, page: str) -> list[dict[str, str]]:
-    """help.html を描いた page から、話題の節を {id, title, html} で取り出す。節の外の節への
-    リンク（href="#…"）は、その節のある話題のページへ向け直す。"""
+    """help.html を描いた page から、話題の節を {id, title, html} で取り出す。節の外の節（と
+    ROWS の行）へのリンク（href="#…"）は、その節のある話題のページへ向け直す。"""
     found = {m.group(1): m.group(0) for m in SECTION.finditer(page)}
 
     def link(m: re.Match[str]) -> str:
         target = m.group(1)
+        section = ROWS.get(target, target)
         return (
             m.group(0)
-            if target not in found or target in topic.sections
+            if section not in found or section in topic.sections
             else (f'href="{section_url(target)}"')
         )
 

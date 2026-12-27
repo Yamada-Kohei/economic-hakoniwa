@@ -6,7 +6,7 @@ import re
 from html import unescape
 
 from django import template
-from django.utils.html import format_html, json_script
+from django.utils.html import format_html, format_html_join, json_script
 
 from server.web import display, help_topics
 
@@ -31,7 +31,7 @@ def with_sharing_text(head: str) -> str:
         if found := pattern.search(head):
             text = " ".join(unescape(found.group(1)).split())
             lines.append(format_html('<meta property="og:{}" content="{}">', name, text))
-    return "\n  ".join(lines)
+    return format_html_join("\n  ", "{}", ((line,) for line in lines))
 
 
 @register.filter

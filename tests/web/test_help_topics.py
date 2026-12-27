@@ -69,6 +69,19 @@ def test_section_url_opens_the_topic_page():
     assert help_topics.section_url("ai") == "/help/#ai"  # どの話題にも入れない節
 
 
+def test_links_to_a_row_of_another_topic_open_its_page():
+    """手引きの文の中から、ほかの話題の節の中の行（ROWS）へ張ったリンクも、その話題のページへ。"""
+    page = (
+        '<section class="panel" id="flow"><li id="standing"></li></section>'
+        '<section class="panel" id="island"><a href="#standing"></a><a href="#here"></a></section>'
+    )
+    (island,) = help_topics.contents(help_topics.find("work"), page)
+    assert re.findall('href="([^"]+)"', island["html"]) == [
+        "/help/topics/overview/#standing",
+        "#here",
+    ]
+
+
 def test_links_from_the_screens_open_the_topic_pages(client, world):
     """画面とほかの手引きから節へのリンクは、話題のページを開く。全部を 1 ページにした /help/ は
     長く、検索にも載せないので、そこへは「全部を 1 ページで読む」からだけ行く。"""
@@ -76,7 +89,7 @@ def test_links_from_the_screens_open_the_topic_pages(client, world):
     whole = []
     for path in TEMPLATES.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
-        asked |= set(re.findall(r"\{% help_section '([\w-]+)' %\}", text))
+        asked |= set(re.findall(r"""\{% help_section ['"]([\w-]+)['"] %\}""", text))
         whole += [path.name] * len(re.findall(r"""\{% url ['"]help['"] %\}""", text))
     assert sorted(whole) == ["help_topic.html", "help_topics.html"]
     pages: dict[str, str] = {}
