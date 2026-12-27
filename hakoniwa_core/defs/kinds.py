@@ -76,6 +76,13 @@ def _normalize_facility(entry: dict[str, Any]) -> dict[str, Any]:
         }
         for name, recipe in entry["recipes"].items()
     }
+    if "charge" in entry:  # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）の割合と量を 1000 分の 1 に
+        charge = entry["charge"]
+        entry["charge"] = {
+            **charge,
+            "share": to_milli(charge["share"]),
+            "per": to_milli(charge["per"]),
+        }
     entry = _normalize_grades(entry)
     automation = entry.get("automation")
     if automation:
@@ -226,6 +233,10 @@ def _check_facility(fid: str, entry: Mapping[str, Any], tables: Tables) -> Itera
     yield from _goods("facilities", fid, ("construction", "materials"), materials, tables)
     crane = entry.get("crane", {}).get("materials", {})
     yield from _goods("facilities", fid, ("crane", "materials"), crane, tables)
+    if "charge" in entry:
+        charge = entry["charge"]
+        yield from _goods("facilities", fid, ("charge", "good"), (charge["good"],), tables)
+        yield from _goods("facilities", fid, ("charge", "replaces"), charge["replaces"], tables)
     for rname, recipe in entry["recipes"].items():
         for side in ("inputs", "outputs"):
             yield from _goods("facilities", fid, ("recipes", rname, side), recipe[side], tables)

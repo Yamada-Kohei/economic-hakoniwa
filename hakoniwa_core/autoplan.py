@@ -974,10 +974,13 @@ def _flows(island: IslandState, defs: Defs, config: GameConfig) -> tuple[dict, d
     for f in island.facilities:
         if fac.is_housing(config, f):
             continue
-        recipe = fac.recipe_of(defs, f)
+        # 製鉄所に混ぜる鉄くずは当てにせず、混ぜない作り方で数える（標準の計画は回収業者を建てない
+        # ので、鉄くずは島で作れる物に入らず、混ぜた製鉄所を原料のない施設と取り違える。FM-88）
+        recipe = fac.recipe_of(defs, fac.unmixed(defs, f))
         stuck = f.built and _waits_for_input(config, f, power)
         imports = frozenset() if power in recipe["outputs"] else traded
-        stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
+        if not is_recycled(recipe):  # くずで作る施設は、下の前のターンに動いた割合で見る（FM-88）
+            stuck = stuck or not _recipe_ok(defs, island, recipe, frozenset(), imports)
         water = nature.water_spec(recipe)
         # 水力発電所は、川の水の量で出る分（工事中も、場所の水で見込む。W-148）。季節の流れを
         # 見るときも月ごとの水でなく年の平均の見込みで数える（W-154）
@@ -1131,6 +1134,9 @@ def _makeable(
     seen: frozenset[str],
     traded: frozenset[str] = frozenset(),
 ) -> bool:
+    """good を島の中で作れるか（元の原料までたどる）、traded の財か。標準の計画は回収業者も、くずで
+    作る作り方も建てないので、くずからたどる道は数えない（FM-88。数えると、銅鉱石のない島でも銅が
+    作れる物になり、アルミ版で建てていた電子機器工場を、誰も銅を作らない銅の版で建てた）。"""
     if good in traded:
         return True
     if good in seen:
@@ -1138,9 +1144,9 @@ def _makeable(
     return any(
         _recipe_ok(defs, island, recipe, seen | {good}, traded)
         for fdef in defs.facilities.values()
-        if fdef.get("buildable") is not False
+        if fdef.get("buildable") is not False and not fdef.get("urban_mine")
         for recipe in fdef["recipes"].values()
-        if good in recipe["outputs"]
+        if good in recipe["outputs"] and not is_recycled(recipe)
     )
 
 

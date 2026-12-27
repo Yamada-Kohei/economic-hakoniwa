@@ -97,6 +97,14 @@ class _Loader:
         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
         既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
         for entry in tables["facilities"].values():
+            charge = entry.get("charge")
+            if charge and "requires_setting" in charge:
+                # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）も、設定が切か、混ぜる物が定義に
+                # ないなら外す
+                if not self._setting_on(charge["requires_setting"]) or (
+                    charge["good"] not in tables["goods"]
+                ):
+                    del entry["charge"]
             recipes = entry.get("recipes", {})
             gated = {
                 name: spec["requires_setting"]

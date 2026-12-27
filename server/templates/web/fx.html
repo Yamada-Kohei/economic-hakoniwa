@@ -235,7 +235,7 @@
         {% for h in fx.holdings %}{% for c in h.currencies %}
         <tr>
           <td>{% if forloop.first %}{{ h.name }}{% endif %}</td><td>{{ c.name }}</td>
-          <td>{{ c.symbol|currency_prefix }}{{ c.amount|floatformat:"0g" }}</td>
+          <td>{{ c.symbol|currency_prefix }}{{ c.amount|floatformat:"0g" }}{% if c.deposits %}<br><small class="muted">{% blocktranslate with amount=c.deposits|floatformat:"0g" %}うち国営の商社の預かり {{ amount }}{% endblocktranslate %}</small>{% endif %}</td>
           <td>{{ currency|currency_prefix }}{{ c.book_value|floatformat:"0g" }}</td><td>{{ currency|currency_prefix }}{{ c.value|floatformat:"0g" }}</td>
           <td{% if c.gain < 0 %} class="loss"{% endif %}>{{ c.gain|floatformat:"0g" }}</td>
         </tr>
@@ -243,7 +243,7 @@
       </tbody>
     </table>
   </div>
-  <p class="hint">{% translate "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。" %}</p>
+  <p class="hint">{% translate "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。" %}{% if trader_deposits %} {% translate "計画経済の国営の商社が預けた分も入ります。預かりは商社の物なので、中央銀行は、介入・固定相場・国の契約の支払い・外国の国債の買いには使いません。" %}{% endif %}</p>
   {% else %}
   <p class="muted">{% translate "外貨は持っていません。" %}</p>
   {% endif %}

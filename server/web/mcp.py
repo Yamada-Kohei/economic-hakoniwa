@@ -295,7 +295,9 @@ REPORTS = {
         "いますべきこと todo（summary の todo の貿易の行）・"
         "貿易の命令の待っている列と前のターンの結果 orders・契約（送り出した量 shipped・"
         "まだ海の上の量 at_sea と"
-        "着く見込みのターン arrive_first〜arrive_last）・商社・船団（貸した船の運賃の収入 "
+        "着く見込みのターン arrive_first〜arrive_last）・契約を申し込める相手 partners"
+        "（currencies は、その国との契約の通貨に選べる貿易圏の決済通貨。番号を propose_contract の "
+        "currency に書く。出ていなければ選べない）・商社・船団（貸した船の運賃の収入 "
         "charter_income・借りた船に払った運賃 charter_paid）・運ぶ途中の荷（ほかの国から"
         "借りた船なら carrier_name、ほかの国に貸した船で運ぶ荷は direction=lent）・産業政策・"
         "海外の商人 merchant・船の貸し出し lend_ships（命令 set_ship_lending）"
@@ -307,7 +309,9 @@ REPORTS = {
     ),
     "fx": gettext_lazy(
         "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・"
-        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と"
+        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の"
+        "持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・"
+        "固定相場・国の契約の支払い・外国の国債の買いには使わない）と"
         "為替の政策と、中央銀行どうしの融通 swaps（借りている額 "
         "borrowed・限度額 limit・まだ借りられる"
         "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。"

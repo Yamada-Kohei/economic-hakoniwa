@@ -129,6 +129,10 @@ class MarketRecord(models.Model):
     # 買えなかった量（W-346・UI-119。2 つだけの値は分けを残す前の記録）
     buyers = models.JSONField("買い手の別ごとの量", default=dict, blank=True)
     sellers = models.JSONField("売り手の別ごとの量", default=dict, blank=True)
+    # 市場に買えなかった量（W-365）。買いたかった量は国の倉庫の買い足しと燃料の備えの買いを除き、
+    # 売買の量はそれを含むので、引き算では小さく出る。空は量を残す前の記録と、注文がなく値段だけを
+    # 持ち越した記録（引き算で出す）
+    unmet = models.BigIntegerField("買えなかった量", null=True, blank=True)
 
     class Meta:
         verbose_name = verbose_name_plural = "市場の記録"

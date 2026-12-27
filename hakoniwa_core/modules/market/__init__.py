@@ -101,6 +101,7 @@ from hakoniwa_core.economy.prices import (
     SITE_USUAL,
     adapt_materials,
     adapt_usual,
+    charge_limit,
     initial_prices,
     input_limit,
     material_limit,
@@ -3347,6 +3348,12 @@ class Market(IslandStage):
                 continue
             bids = {g: self._bid(ctx, f, g, prices, rate, g in official, subsidy) for g, _ in needs}
             plan = {g: (q, net_limit(bids[g][0], freight_on(rate, g), 0)) for g, q in needs}
+            charge = next((g for g in plan if fac.is_charge(defs, f.kind, g)), None)
+            if charge is not None and self._over_budget(island, payer, plan, rate, cap):
+                # お金が足りなければ、混ぜる物（製鉄所の鉄くず。FM-88）を先にあきらめ、鉄鉱石と
+                # 石炭を買う
+                del plan[charge], bids[charge]
+                needs = [(g, q) for g, q in needs if g != charge]
             plan = self._afford(island, payer, plan, rate, 0, cap)
             short = {g: "funds" for g, q in needs if plan.get(g, (0, 0))[0] < q}
             if short:  # 取り置けるお金が足りず、要る分を注文できなかった
@@ -3632,6 +3639,10 @@ class Market(IslandStage):
         if fixed or is_public_service(ctx.defs, f):  # 学校と大学は今の値段の band 増しまで買う
             return usual, usual
         wage = f.economy.get("wage", 0)
+        if fac.is_charge(ctx.defs, f.kind, good):
+            # 混ぜる物（製鉄所の鉄くず。FM-88）は、国庫直轄も、混ぜないときより安くつく値段まで
+            limit = charge_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy)
+            return min(usual, limit), limit
         limit = input_limit(ctx.defs, ctx.config, f, good, prices, wage, rate, subsidy=subsidy)
         if not is_self_supporting(f):
             return price + part(price, freight), limit
@@ -3795,6 +3806,21 @@ class Market(IslandStage):
             if want > 0:
                 needs.append((good, want))
         return needs
+
+    @classmethod
+    def _over_budget(
+        cls,
+        island: IslandState,
+        payer: Payer,
+        plan: dict[str, tuple[int, int]],
+        freight: int,
+        cap: int | None = None,
+    ) -> bool:
+        """買い注文 plan の代金が、取り置けるお金（cap があればそれまで）を超えるか。"""
+        money = funds.available(island, payer)
+        if cap is not None:
+            money = min(money, cap)
+        return cls._plan_cost(plan, freight, 0) > money
 
     @classmethod
     def _afford(
@@ -6820,6 +6846,7 @@ class Market(IslandStage):
             if rise_needs_supplier and good in quoted and result.supply <= 0 and price > before:
                 rising[good] = (before, record)
             # 本当の買えなかった量（買い足しと備えの買いを除いた約定量で。unmet_demand）
+            record.unmet = max(0, demand - signal.volume)
             island.scratch.setdefault(UNMET, {})[good] = (
                 demand,
                 result.volume,

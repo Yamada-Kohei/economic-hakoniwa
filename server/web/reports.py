@@ -1288,7 +1288,7 @@ def market_table(
             )
             note = good_note(good)
             if note is None:
-                row["unmet"] = display.amount(max(0, record.demand - record.volume), good)
+                row["unmet"] = display.amount(display.unmet(record), good)
             else:
                 row["note"] = note
             previous = before.get(good)
@@ -1364,6 +1364,8 @@ def market_series(
             "demand": _qty(good, latest.demand),
             "supply": _qty(good, latest.supply),
         }
+        if note is None:  # 企業向けサービスは、買えなくても足りない財に数えない（good_note）
+            data["latest"]["unmet"] = _qty(good, display.unmet(latest))
     if mine:
         state = display.island_for_naming(island)
         turn = latest.turn if latest is not None else None

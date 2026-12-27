@@ -62,8 +62,9 @@ def _capital_combos() -> set[str]:
 
 
 # 定義に施設や財を足す切り替え（定義の requires_setting）。既定が切の施設も、入にする前に絵を
-# 置くので、絵の名前は入の定義で見る（企業向けサービスのサービス事業所。設計書 17）
-GATED_SWITCHES = ("producer_services.enabled",)
+# 置くので、絵の名前は入の定義で見る（企業向けサービスのサービス事業所。設計書 17。鉄くずの
+# 回収業者・電炉と銅くず。設計書 5 の FM-88）
+GATED_SWITCHES = ("producer_services.enabled", "recycling.enabled")
 
 
 @functools.cache

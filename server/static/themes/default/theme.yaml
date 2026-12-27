@@ -45,6 +45,8 @@ facilities:
   ranch:                    {color: "#a8c46a", height: 0.5}
   automobile_plant:         {color: "#4a6fa5", height: 2.5}
   auto_parts_plant:         {color: "#5b7fb0", height: 2}       # 回7 後半
+  scrap_yard:               {color: "#8d7f6a", height: 1}       # 回収業者（鉄くずと都市鉱山 FM-88）
+  electric_furnace:         {color: "#9a5a48", height: 2.5}     # 電炉（同じく FM-88）
   # 記念碑（フェーズ4-1）
   monument_monolith:        {color: "#2f3236", height: 3}
   monument_custom:          {color: "#e8e4da", height: 2.5}
@@ -73,6 +75,7 @@ sprite_looks:
   farm: [cotton, luxury_crop]                                 # 作物
   mine: [iron_ore, bauxite, copper_ore, uranium_ore]          # 掘る物
   thermal_power_plant: [fuel]                                 # 燃料
+  scrap_yard: [copper_scrap]                                  # 集めるくず（銅くず。FM-88）
 # 工事中の絵を施設の種類で分ける: ここに書いた施設は construction@<種類> の絵（なければ construction）。
 # 書いていない施設（工場・ビル・軍の施設など）は construction（建てかけの骨組みとタワークレーン）
 construction_looks:
@@ -311,6 +314,10 @@ sprites:
   fleet/frigate: {file: sprites/fleet/frigate.svg, anchor: [12, 10]}
   facility/arms_plant: sprites/facility/arms_plant.svg
   facility/copper_smelter: sprites/facility/copper_smelter.svg
+  # 鉄くずと都市鉱山（FM-88。game.yaml の recycling.enabled。切の世界には建たない）
+  facility/scrap_yard: sprites/facility/scrap_yard.svg
+  facility/scrap_yard+copper_scrap: sprites/facility/scrap_yard+copper_scrap.svg
+  facility/electric_furnace: sprites/facility/electric_furnace.svg
   facility/electronics_plant: sprites/facility/electronics_plant.svg
   facility/exploration_team: sprites/facility/exploration_team.svg   # 探鉱隊のキャンプ（12-04）
   facility/fortress: sprites/facility/fortress.svg
@@ -372,6 +379,9 @@ sprites:
   facility/department_store~3@s2: sprites/facility/department_store-v3@s2.svg
   facility/department_store~3@s3: sprites/facility/department_store-v3@s3.svg
   facility/department_store~3@s4: sprites/facility/department_store-v3@s4.svg
+  facility/electric_furnace@s2: sprites/facility/electric_furnace@s2.svg
+  facility/electric_furnace@s3: sprites/facility/electric_furnace@s3.svg
+  facility/electric_furnace@s4: sprites/facility/electric_furnace@s4.svg
   facility/electronics_plant@s2: sprites/facility/electronics_plant@s2.svg
   facility/electronics_plant@s3: sprites/facility/electronics_plant@s3.svg
   facility/electronics_plant@s4: sprites/facility/electronics_plant@s4.svg
@@ -390,6 +400,12 @@ sprites:
   facility/refinery@s2: sprites/facility/refinery@s2.svg
   facility/refinery@s3: sprites/facility/refinery@s3.svg
   facility/refinery@s4: sprites/facility/refinery@s4.svg
+  facility/scrap_yard@s2: sprites/facility/scrap_yard@s2.svg
+  facility/scrap_yard@s3: sprites/facility/scrap_yard@s3.svg
+  facility/scrap_yard@s4: sprites/facility/scrap_yard@s4.svg
+  facility/scrap_yard+copper_scrap@s2: sprites/facility/scrap_yard+copper_scrap@s2.svg
+  facility/scrap_yard+copper_scrap@s3: sprites/facility/scrap_yard+copper_scrap@s3.svg
+  facility/scrap_yard+copper_scrap@s4: sprites/facility/scrap_yard+copper_scrap@s4.svg
   facility/steel_mill@s2: sprites/facility/steel_mill@s2.svg
   facility/steel_mill@s3: sprites/facility/steel_mill@s3.svg
   facility/steel_mill@s4: sprites/facility/steel_mill@s4.svg
