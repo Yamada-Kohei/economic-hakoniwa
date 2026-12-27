@@ -6928,9 +6928,10 @@ class Market(IslandStage):
                     asked[party.facility.id] += order.quantity
             ordered = short = burned = 0
             for i, (order, party) in enumerate(book.buys):
-                if not party.fuel_reserve:
-                    continue
                 f = party.facility
+                # 海運業が売れ残りから買う船の燃料（SH-08）は、発電所の備えではない
+                if not party.fuel_reserve or f is None or not power_fuel.is_thermal(ctx.defs, f):
+                    continue
                 # 2 巡目の前に手に入れた量（市場と国の倉庫から）
                 got = power_fuel.acquired(f, good, ctx.turn) - result.bought[i]
                 missed = max(0, asked[f.id] - got)
