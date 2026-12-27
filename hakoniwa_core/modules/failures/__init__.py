@@ -65,6 +65,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.modules.banking import is_planned
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry
+from hakoniwa_core.trade import closed
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
@@ -281,9 +282,12 @@ def close_foreclosure(
     """差し押さえを終え、施設のお金のうち pool（指定がなければ全部。売れたときは、施設の預金と
     買い手が払い込んだ売り値の和）を分ける。管財人の運転資金（BK-50）を先に返し、返しきれなければ
     貸し手の損にして、残りを決まった順（未払い賃金 → 未払いの税 → 貸し手）で分ける（distribute）。
-    差し押さえの後にたまった未払い賃金と税も、同じ請求に足して分ける。差し押さえの記録を返す。"""
+    差し押さえの後にたまった未払い賃金と税も、同じ請求に足して分ける。取り壊す施設（pool の指定が
+    ない）に外貨が残っていれば、売れたときに渡す先として、残った請求と持ち主を書き残す
+    （trade/closed.py。FX-116）。差し押さえの記録を返す。"""
     entity = facility_entity(f.id)
     seized = f.economy.get(SEIZED) or {}
+    sold = pool is not None
     if pool is None:
         pool = ledger.money(island, entity)
     if isinstance(seized, dict) and seized:
@@ -300,6 +304,10 @@ def close_foreclosure(
     loans = (seized.get("claims") or {}).get(arrears.LOANS, {}) if isinstance(seized, dict) else {}
     if owner and companies.is_firm(owner) and loans:
         companies.owe(island, companies.number_of(owner), loans)
+        loans = {}  # 会社への債権に替わった分は、会社が返す
+    if not sold:
+        claims = seized.get("claims") if isinstance(seized, dict) else None
+        closed.leave(island, f, owner or ledger.GOV, {**(claims or {}), arrears.LOANS: loans})
     return seized
 
 

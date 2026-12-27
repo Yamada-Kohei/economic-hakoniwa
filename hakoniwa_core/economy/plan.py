@@ -505,8 +505,11 @@ def pay_price_subsidies(island: IslandState, config: GameConfig, turn: int) -> N
     前のターンまでの未払いを先に、次にこのターンの分を、支出の項目 price_subsidy（人件費と運営費の
     組の取り置き）と国庫の残りから払う。払いきれない分は売り手への国の未払いにして持ち越し、国債の
     段の発行の見込みに入れる（表の 2-1）。新しい国債が売れず中央銀行の引き受けもない間だけ、払えない
-    分を売った施設の赤字にする。国庫直轄の施設と国の倉庫（売り手が国庫）は帳簿にだけ残す。取引税で
+    分を売った施設の赤字にする。国庫直轄の施設と国の倉庫（売り手が国庫。持ち越す間に国庫直轄に替えた
+    施設も。closed.payee。FX-116）は帳簿にだけ残す。取引税で
     埋まった分は項目の支出に数えない（次のターンの取り置きは差し引いた不足に余裕を足した額）。"""
+    from hakoniwa_core.trade import closed  # closed はこのファイルを読む companies を読む
+
     state = island.ext.get(KEY)
     gap = island.scratch.pop(GAP, None) or {"tax": 0, "owed": {}}
     # 経済体制の変更は命令の段（生産と市場の前）なので、数えた差が体制の外で残ることはない
@@ -521,7 +524,7 @@ def pay_price_subsidies(island: IslandState, config: GameConfig, turn: int) -> N
         name, number = key.split("|", 1)
         if number and int(number) not in found:
             return None  # 取り壊した施設には払わない
-        return name
+        return closed.payee(island, name)
 
     payer = Payer(ledger.GOV, PRICE_SUBSIDY)
     unpaid: dict[str, int] = {}
