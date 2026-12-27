@@ -1187,8 +1187,9 @@ def landed_sells(book: Book | None) -> list[int]:
 
 def food_sells(config: GameConfig, book: Book | None) -> list[int]:
     """食料の板の売りのうち、商社の売りと、ほかの施設が値段を問わずに出す売り（作り手が今夜捨てる
-    分）の番号（MK-59）。商社の売りは、ふだんの売りと、値段を問わない売り（期限の近い荷・島に
-    戻した輸出の荷）。値引きの売り（アウトレット）は除く。"""
+    分）の番号（MK-59）。商社の売りは、ふだんの売りと、値段を問わない売り（期限の近い荷）。島に
+    戻した輸出の荷は、trade.returned_cargo_keeps が入なら、今夜傷む分だけが値段を問わない売り。
+    値引きの売り（アウトレット）は除く。"""
     return [
         k
         for k, (order, party) in enumerate(book.sells if book is not None else ())
@@ -1241,6 +1242,8 @@ def landed_ask(
         return sum(qty for limit, qty in sells if limit <= price)
 
     wanted, offer = ordered(reference) + held_back, on_sale(reference)
+    if offer <= 0:  # 今の値段より高い値札の売りだけ（買いが 1 つもないターンもある）
+        return reference
     short = wanted >= offer
     if short:
         top, bottom = update(reference, offer, offer, (wanted - offer) / wanted), reference
@@ -2252,8 +2255,8 @@ class Market(IslandStage):
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
         default = min(low, bounds[1])
         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
-        for k, ask in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
-            sells[k] = replace(sells[k], limit=ask)
+        for k, order in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
+            sells[k] = order
         if sells and ctx.config.get("market").get("state_bid_match", False):
             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
             if ask is not None and bounds[0] <= ask <= bounds[1]:
@@ -2295,10 +2298,10 @@ class Market(IslandStage):
     @staticmethod
     def _landed_asks(
         island: IslandState, ctx: StageContext, good: str, book: Book, low: int, high: int
-    ) -> dict[int, int]:
-        """欲しい量と売りの量で決める売りの指値（売りの番号 → 指値。landed_ask）。船で国の倉庫に
-        届いた傷みやすい食料（MK-56）と、切り替え market.food_ask_by_demand が入なら、商社が輸入した
-        食料と、作り手が今夜捨てる食料（MK-59）。
+    ) -> dict[int, Order]:
+        """欲しい量と売りの量で決めた指値（landed_ask）を付けた、板寄せに渡す売り（売りの番号 →
+        注文）。船で国の倉庫に届いた傷みやすい食料（MK-56）と、切り替え market.food_ask_by_demand が
+        入なら、商社が輸入した食料と、作り手が今夜捨てる食料（MK-59）。
 
         契約の魚や肉は、値段を問わずに売りに出すと、欲しい量が売りの何十倍あっても毎ターン値幅の下端
         で約定した。飢えていない家計は、売りに出た量 × 人数の割合を切り捨てた取り分までしか頼まない
@@ -2308,10 +2311,16 @@ class Market(IslandStage):
 
         商社の魚や肉も同じ形で、何倍足りなくても、商社の下限（FX-63）や期限の近い荷の値幅の下端まで
         毎ターン下がり、足りないまま輸入が引き合わなくなった（W-362）。商社のふだんの売りは、自分の
-        下限とこの値段の高い方。値段を問わない売り（商社の期限の近い荷と島に戻した輸出の荷、作り手が
-        今夜捨てる分）は、足りないターンだけこの値段で、余るターンは今までどおり値幅の下端（値段を
-        付けると、余りの少ないターンに、それより安いふだんの荷が先に売れて、今夜捨てる荷が残る）。
-        注文そのものの指値は書き換えない（今夜捨てる物の渡し方 W-297 と売れ残りの数え方は同じ）。"""
+        下限とこの値段の高い方。値段を問わない売り（商社の期限の近い荷、作り手が今夜捨てる分）は、
+        足りないターンだけこの値段で、余るターンは今までどおり値幅の下端（値段を付けると、余りの
+        少ないターンに、それより安いふだんの荷が先に売れて、今夜捨てる荷が残る）。
+
+        足りないターンも、家計の注文は取り分の切り捨ての分だけ売りに届かず、少し売れ残る。売れ残る
+        のが今夜捨てる荷にならないように、同じ値段の荷の中では先に売る（優先順位を 1 つ上げる）。
+        作り手が今夜捨てる分は、同じ作り手のふだんの売りの指値より高くしない（高いと、ふだんの荷が
+        先に売れる。値幅の下端よりは下げない）。
+
+        注文そのものは書き換えない（今夜捨てる物の渡し方 W-297 と売れ残りの数え方は同じ）。"""
         food = bool(ctx.defs.goods[good].get("food"))
         priced = priced_by_demand(ctx.config, book, food)
         if not priced or planning.is_planned(island, ctx.defs):
@@ -2326,15 +2335,30 @@ class Market(IslandStage):
             low,
             lambda *amounts: update(*amounts, ctx),
         )
+        short = ask >= reference  # 値段の上限（混合経済）で止める前の値段で見る
         ask = min(ask, high)
-        asks: dict[int, int] = {}
+        placed: dict[int, Order] = {}
         for k in priced:
             order, party = book.sells[k]
             if order.limit is not None:
-                asks[k] = max(order.limit, ask)
-            elif party.facility is None or ask >= reference:
-                asks[k] = ask
-        return asks
+                placed[k] = replace(order, limit=max(order.limit, ask))
+            elif party.facility is None:
+                placed[k] = replace(order, limit=ask)
+        if not short:
+            return placed
+        own: dict[int, int] = {}  # 施設 → ふだんの売りの指値（商社の荷は上で決めた指値）
+        for k, (order, party) in enumerate(book.sells):
+            limit = placed.get(k, order).limit
+            if party.facility is None or party.clearance or limit is None or order.quantity <= 0:
+                continue
+            own[party.facility.id] = min(limit, own.get(party.facility.id, limit))
+        for k in priced:
+            order, party = book.sells[k]
+            if order.limit is None and party.facility is not None:
+                limit = max(low, min(ask, own.get(party.facility.id, ask)))
+                first = 0 if party.keeps else 1
+                placed[k] = replace(order, limit=limit, priority=order.priority + first)
+        return placed
 
     @staticmethod
     def _match_state_bids(island: IslandState, good: str, book: Book, ask: int) -> None:

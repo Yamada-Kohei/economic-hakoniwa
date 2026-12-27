@@ -79,8 +79,8 @@ def _party(f, **kw):
     return Party(FACILITY, entity, Payer(entity), 0, 0, f, **kw)
 
 
-def _asks(game, island, sells, bought, held_back=0, good="fish"):  # noqa: F811
-    """売り sells（注文, 出した者）と、値幅の上端の買い bought の板で決まる、売りの指値。"""
+def _placed(game, island, sells, bought, held_back=0, good="fish"):  # noqa: F811
+    """売り sells（注文, 出した者）と、値幅の上端の買い bought の板で、板寄せに渡す売り。"""
     ctx = context(game, WorldState(seed=1, turn=0, islands={1: island}), "market")
     low, high = _band(game)
     island.scratch[FOOD_HELD_BACK] = {good: held_back}
@@ -89,15 +89,23 @@ def _asks(game, island, sells, bought, held_back=0, good="fish"):  # noqa: F811
     return Market._landed_asks(island, ctx, good, book, low, high)
 
 
+def _asks(*args, **kw):
+    """板寄せに渡す売りの指値（売りの番号 → 指値）。"""
+    return {k: order.limit for k, order in _placed(*args, **kw).items()}
+
+
 def test_short_food_is_sold_at_the_price_buyers_would_pay(game, switched):  # noqa: F811
     """足りないとき: 商社のふだんの荷も、期限の近い荷も、作り手が今夜捨てる分も、足りない割合だけ
-    上げた値段で売る。作り手のふだんの売りと、値引きの売り、国の倉庫の売りは変えない。"""
+    上げた値段で売る（作り手の今夜捨てる分は、自分のふだんの売りより高くしない）。作り手のふだんの
+    売りと、値引きの売り、国の倉庫の売りは変えない。"""
     island, trader, port = _island(game)
     share = SALE // 6
     sells = [
         (auction.Order(share, FLOOR), _party(trader)),
         (auction.Order(share), _party(trader)),  # 期限の近い荷
-        (auction.Order(share), _party(trader, keeps=True)),  # 島に戻した輸出の荷
+        # 値段を問わずに持ち越せる荷（計画経済で島に戻した輸出の荷。市場経済と混合経済では
+        # trade.returned_cargo_keeps が入なので、指値を付けて出る）
+        (auction.Order(share), _party(trader, keeps=True)),
         (auction.Order(share), _party(port)),  # 漁港が今夜捨てる分
         (auction.Order(share, PRICE), _party(port)),
         (auction.Order(share), Party(STORE, ledger.GOV, None)),
@@ -107,9 +115,51 @@ def test_short_food_is_sold_at_the_price_buyers_would_pay(game, switched):  # no
     assert _asks(game, island, sells, SALE - 50, MISSING) == {}
     switched(True)
     asks = _asks(game, island, sells[:-1], SALE - 50, MISSING)
-    assert asks == dict.fromkeys(range(4), _raised(game, SALE - 50 + MISSING))
-    assert asks[0] > PRICE
+    raised = _raised(game, SALE - 50 + MISSING)
+    assert asks == {0: raised, 1: raised, 2: raised, 3: PRICE}
+    assert raised > PRICE
     assert 6 not in _asks(game, island, sells, SALE - 50, MISSING)
+
+
+def test_goods_to_be_thrown_away_tonight_go_first(game, switched):  # noqa: F811
+    """足りないときも、家計の注文は取り分の切り捨ての分だけ売りに届かない。売れ残るのは、今夜捨てる
+    荷でなく、次のターンへ持ち越せる荷にする。"""
+    switched(True)
+    island, trader, port = _island(game)
+    low, high = _band(game)
+    share = SALE // 4
+    sells = [
+        (auction.Order(share, FLOOR), _party(trader)),
+        (auction.Order(share), _party(trader)),
+        (auction.Order(share, PRICE - 20), _party(port)),
+        (auction.Order(share), _party(port)),
+    ]
+    raised = _raised(game, SALE - 50 + MISSING)
+    placed = _placed(game, island, sells, SALE - 50, MISSING)
+    assert {k: (o.limit, o.priority) for k, o in placed.items()} == {
+        0: (raised, 0),
+        1: (raised, 1),
+        3: (PRICE - 20, 1),
+    }
+    offers = [placed.get(k, order) for k, (order, _) in enumerate(sells)]
+    buys = [auction.Order(SALE - 50, high)]
+    result = auction.clear(buys, offers, PRICE, bounds=(low, high))
+    assert result.price == raised
+    assert result.sold == [share - 50, share, share, share]
+    # ふだんの売りがない作り手は、足りない割合だけ上げた値段。値幅の下端よりは下げない
+    assert _asks(game, island, [sells[0], sells[3]], share * 2 - 50, MISSING)[1] > PRICE
+    cheap = [(auction.Order(share, low - 100), _party(port)), sells[3], sells[0]]
+    assert _asks(game, island, cheap, share * 3 - 50, MISSING)[1] == low
+
+
+def test_a_dear_cargo_without_buyers_keeps_its_ask(game, switched):  # noqa: F811
+    """今の値段より下限の高い商社の荷だけが売りに出て、買いが 1 つもないターンも落ちない。"""
+    switched(True)
+    island, trader, _ = _island(game)
+    _, high = _band(game)
+    sells = [(auction.Order(SALE, high), _party(trader))]
+    assert _asks(game, island, sells, 0) == {0: high}
+    assert _asks(game, island, sells, SALE // 2, MISSING) == {0: high}
 
 
 def test_a_surplus_keeps_the_old_asks(game, switched):  # noqa: F811
@@ -219,10 +269,13 @@ def test_short_imported_fish_gets_dearer_and_still_sells_out(game, switched, lat
 
 
 def test_the_price_ceiling_still_holds(game, switched):  # noqa: F811
-    """混合経済の値段の上限は越えない。"""
+    """混合経済の値段の上限は越えない。上限を今の値段より低く置いたターンも、足りなければ、期限の近い
+    荷を値幅の下端まで下げずに、上限で売る。"""
     switched(True)
     result, _, _ = _clear_imported_fish(game, SALE // 4, cap=PRICE + 10)
     assert (result.price, result.volume) == (PRICE + 10, SALE - 50)
+    result, _, _ = _clear_imported_fish(game, SALE, cap=PRICE - 30)
+    assert (result.price, result.volume) == (PRICE - 30, SALE - 50)
 
 
 def test_households_tell_how_much_imported_food_they_were_held_back_from(

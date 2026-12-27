@@ -162,8 +162,8 @@ def test_stock_building_by_the_state_is_not_wanted_food(game, switched):  # noqa
     for stockpile, ask in ((True, low), (False, high)):
         buyer = Party(STORE, ledger.GOV, None, stockpile=stockpile)
         book = Book([(refill, buyer)], [cargo])
-        got = Market._landed_asks(island, ctx, "grain", book, low, high)
-        assert got[0] == ask if stockpile else PRICE < got[0] <= ask
+        got = Market._landed_asks(island, ctx, "grain", book, low, high)[0].limit
+        assert got == ask if stockpile else PRICE < got <= ask
 
 
 def _clear_cargo(game, regime="market", cap=None, poor=0, port=0, held_back=WANT):
