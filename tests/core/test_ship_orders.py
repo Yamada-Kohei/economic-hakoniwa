@@ -218,6 +218,33 @@ def test_order_goes_on_after_the_shipping_line_moves_to_the_treasury(game, base)
     assert order["payer"] == ledger.GOV and orders.on_order(island, f) == order["qty"]
 
 
+@pytest.mark.parametrize("private", [False, True])
+def test_order_is_paid_by_the_shipping_line_after_it_leaves_the_treasury(game, base, private):
+    """国庫直轄で注文した海運業を独立採算か民営に替えると、残りの代金は海運業の口座から払う（前は、船は
+    海運業の物になるのに、国が払い続けた。W-422）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    own = facility_entity(f.id)
+    _to_state(island, f)
+    _to_treasury(game, world, island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["payer"] == ledger.GOV
+    if private:
+        f.owner = OWNER_PRIVATE
+    f.accounting = ACCOUNTING_SELF
+    value = money_of(order["price"], order["qty"])
+    ledger.pay(island, ledger.GOV, own, value, "capital_injection")
+    stock.add(yard.stock, good, order["qty"], turn, game.defs.goods)
+    before, state, deposit = _money(island, f), ledger.money(island, ledger.GOV), order["paid"]
+    orders.run(island, game.defs, config, turn + 1)
+    assert orders.ORDERS not in yard.economy  # 作り上げてあったので、残りを払って引き渡した
+    assert before - _money(island, f) == value - deposit
+    assert ledger.money(island, ledger.GOV) == state
+
+
 def test_refund_goes_to_the_treasury_after_the_shipping_line_moved_there(game, base):
     """会計を替えた後の返金は、注文の取り消し・造船所の借り・差し押さえの請求のどれも、使えない口座で
     なく国庫に入る（FX-116、W-411）。"""
