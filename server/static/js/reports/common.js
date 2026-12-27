@@ -10,6 +10,9 @@ import { formatQuantity } from "../quantity.js";
 const compact = new Intl.NumberFormat("ja-JP", { notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
 const fine = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 });
+// 丸めて 0 になる小さな減りに「-」を付けない（「-0.0%」や「-0」と書かない。display.py と同じ）
+const fixed = (value, digits) => (Number(value.toFixed(digits)) + 0).toFixed(digits);
+const plain = (number, value) => number.format(value).replace(/^-0$/, "0");
 
 /**
  * 統計の値を文字にする。unit はサーバーの統計の単位（money・money:<記号>（ほかの国の通貨の額）・
@@ -30,13 +33,13 @@ export function formatValue(value, unit, currency = "", exact = false) {
     case "fx":
       return value.toFixed(exact ? 4 : 3);
     case "%":
-      return `${(value * 100).toFixed(exact ? 1 : 0)}%`;
+      return `${fixed(value * 100, exact ? 1 : 0)}%`;
     case "rate":
-      return `${value.toFixed(2)}%`;
+      return `${fixed(value, 2)}%`;
     case "percent":
-      return `${value.toFixed(1)}%`;
+      return `${fixed(value, 1)}%`;
     case "index":
-      return value.toFixed(1);
+      return fixed(value, 1);
     case "ratio":
       return `${value.toFixed(2)} 倍`;
     default:
@@ -45,7 +48,7 @@ export function formatValue(value, unit, currency = "", exact = false) {
       // のほか、順位（いつも整数なので字は同じ）と栄養不足の累積月数（10 か月以上は整数に丸まる）だけ。
       // 単位のない点数（幸福度・政情など）は今までどおり
       if (exact && unit) return `${formatQuantity(value)}${unit}`;
-      return `${number.format(value)}${unit || ""}`;
+      return `${plain(number, value)}${unit || ""}`;
   }
 }
 

@@ -80,6 +80,10 @@ def test_plan_page_for_a_planned_economy(client, world):
         g for g in get_game().defs.goods if g in config.get("planning.held_goods")
     ]
     assert any(r["cost"] for r in data["rows"])  # 原価は市場の段で解いてある
+    # 国営の商業・サービス業は決まった人数がないので、「全力の人数」は雇う人数の目安（0 と出ていた）
+    island.facilities.filter(kind="services").update(owner="state")
+    staff = client.get(f"/api/islands/{island.id}/plan").json()["staff"]
+    assert next(r for r in staff if r["kind"] == "services")["full"] > 0
     html = client.get(f"/islands/{island.id}/plan/").content.decode()
     assert 'data-order="set_official_price"' in html
     assert 'data-order="review_official_prices"' in html

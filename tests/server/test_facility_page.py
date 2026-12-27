@@ -88,6 +88,29 @@ def test_tile_less_facility_has_a_page_without_map_rows(client, owned):
     assert data["on_map"] is False and data["actions"] == [] and data["logs"] == []
 
 
+def test_the_crew_line_of_firms_without_a_fixed_crew(client, owned):
+    """運送会社・海運会社は運ぶ荷に合わせて雇うので、「26 / 0 人」と稼働率 0% を出さない。
+    商業・サービス業は、施設のページも一覧も、同じ「雇う人数の目安」と比べる。"""
+    island, _, _ = owned
+    table = client.get(f"/api/islands/{island.id}/facilities").json()["table"]
+    rows = {r["number"]: r for r in table["rows"]}
+
+    def page(kind: str) -> tuple[m.Facility, str]:
+        f = island.facilities.get(kind=kind)
+        html = client.get(f"/islands/{island.id}/facilities/{f.number}/").content.decode()
+        return f, re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+    for kind in ("transport", "shipping"):
+        f, text = page(kind)
+        assert f"従業者 {f.workers:,} 人（運ぶ荷の量に合わせて雇います）" in text
+        assert "/ 0 人" not in text and "稼働率" not in text
+        assert rows[f.number]["workers_needed"] == 0 and rows[f.number]["operating_rate"] is None
+    f, text = page("services")
+    seats = f.economy["seats"]
+    assert seats > 0 and rows[f.number]["workers_needed"] == seats
+    assert f"従業者 {f.workers:,} / {seats:,} 人" in text and "稼働率" in text
+
+
 def test_others_see_a_reduced_view(owned):
     island, _, stranger = owned
     farm = _farm(island)

@@ -39,6 +39,17 @@ def test_weight_goods_are_shown_25_times_and_counted_goods_as_they_are():
     assert defs.weight_scale() == 25
 
 
+def test_small_falls_are_not_shown_as_minus_zero():
+    """丸めて 0 になる小さな減りを「-0.0%」と出さない。ふつうの減りの符号は残す。"""
+    assert display.stat_text("inflation", -0.0004, "%") == "+0.0%"
+    assert display.stat_text("inflation", -0.034, "%") == "-3.4%"
+    assert display.stat_text("tax_share", -0.004, "%") == "0%"
+    assert display.stat_text("tax_share", -0.2, "%") == "-20%"
+    assert display.stat_text("growth", -0.04, "percent") == "0.0%"
+    assert display.stat_text("real_rate", -0.004, "rate") == "0.00%"
+    assert display.stat_text("real_rate", -1.25, "rate") == "-1.25%"
+
+
 def test_order_payload_round_trips_between_shown_and_game_units():
     payload = {"good": "coal", "side": "buy", "quantity": 50, "limit": 1000}
     game = display.order_payload("warehouse_trade", payload, to_game=True)

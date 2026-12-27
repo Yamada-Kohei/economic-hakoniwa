@@ -1636,6 +1636,8 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             "operating_rate": round(f.operating_rate * 100 / fac.FULL) if f.built else None,
             "has_books": bool(books_of),
         }
+        if f.built and not item["workers_needed"]:
+            item["operating_rate"] = None  # 運送会社・海運会社: 運ぶ荷に合わせて雇い、全力がない
         label = display.size_label(f)
         if label:  # ふつうの大きさでない施設に、大きさの短い文（UI-125）
             item["size_label"] = label
@@ -1663,8 +1665,7 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             item["water"] = water
         if f.built and fac.FIELDS in f.economy:  # 畑を作り替えている途中の内訳
             item["transition"] = display.crop_transition(f)["text"]
-        if services.is_services(config, f):  # 雇う人数の目安と、店の場所ごとの人数（回4）
-            item["workers_needed"] = f.economy.get(services.SEATS, 0)
+        if services.is_services(config, f):  # 店の場所ごとの人数（回4）
             shops = shop_rows(island, state, f)
         number = f.economy.get(companies.FIRM)
         if number is not None and companies.record(state, int(number)) is not None:
