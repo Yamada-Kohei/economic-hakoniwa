@@ -249,7 +249,9 @@ def test_going_without_is_never_shown_as_a_shortage(switched_on):
     )
     assert NAMES[0] not in shown
     assert NAMES[0] not in json.dumps(todo._unmet_goods(island, [row]), ensure_ascii=False)
-    assert todo._unmet_goods(island, [{**row, "unmet": 560, "good": "steel", "name": "鋼鉄"}])
+    assert "short" not in row and "lacking" not in row
+    steel = {**row, "lacking": 560, "short": True, "good": "steel", "name": "鋼鉄"}
+    assert todo._unmet_goods(island, [steel])
 
 
 def test_hints_name_only_what_can_be_done(switched_on):

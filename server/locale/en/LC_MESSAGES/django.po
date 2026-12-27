@@ -1638,9 +1638,9 @@ msgstr "{goods}, etc."
 msgid "{good}が国内で足りず（買い注文の約{share}割が満たされない）、1 年の契約をお願いしたい"
 msgstr "We are short of {good} (about {share}0% of buy orders go unfilled) and would like a one-year contract"
 
-#: server/web/todo.py:298
-msgid "{good}が足りません（買いたかった量の {pct}% が買えませんでした）。"
-msgstr "{good} is short ({pct}% of what buyers wanted could not be bought)."
+#: server/web/todo.py:301
+msgid "{good}が足りません（売りに出た量は、買いたかった量の {pct}% でした）。"
+msgstr "{good} is short (the amount offered for sale was {pct}% of what buyers wanted)."
 
 #: hakoniwa_core/npc/replies.py:413
 msgid "{good}には売れる余りがあり、値段も国内の相場と見合うため受けます"
@@ -2916,6 +2916,10 @@ msgstr "Place where present"
 #: server/templates/web/military_text.html:42
 msgid "いる島"
 msgstr "Island where present"
+
+#: server/templates/web/market_good.html:15
+msgid "うち、売りに出た量が足りなかった分"
+msgstr "of which too little was offered for sale:"
 
 #: server/templates/web/fiscal.html:88
 msgid "うち中央銀行"
@@ -4832,6 +4836,10 @@ msgstr "Home"
 #: server/templates/web/trade.html:9
 msgid "ホームの「今月すべきこと」のうち、貿易の行です（申し込まれた契約・入札の罰金・海外の商人・貿易圏への加盟の申し込み・どの貿易圏にも入っていないこと）。"
 msgstr "The trade row of \"What to do this month\" on Home (contracts proposed to you, bid penalties, foreign merchants, applications to join a trade bloc, and not belonging to any trade bloc)."
+
+#: server/templates/web/help.html:1239
+msgid "ホームの「注意」と「今月すべきこと」に出る品不足の品目と、市場の一覧で「買えなかった量」に色が付く品目も、同じ数え方です。"
+msgstr "The items in short supply listed under \"Attention\" and \"To do this month\" on the home screen, and the items whose \"Quantity That Could Not Be Bought\" is coloured in the market list, are counted the same way."
 
 #: server/templates/web/help.html:4165
 msgid "ホームの国勢"
@@ -8737,8 +8745,8 @@ msgid "原料"
 msgstr "Raw Materials"
 
 #: server/templates/web/chain.html:10
-msgid "原料から中間財、最終財へと並べています。市場で買いたい量の %(share)s%% 以上が買えなかった品目は赤く出し、続いたターン数を付けます（3 ターン続くとターンログでも知らせます）。輸入は商社と海外の商人が島の市場で売った量、輸出は商社が買った量です。値段の動きは 12 ターン前との比べです。量は実物に近い単位です。"
-msgstr "Goods are lined up from raw materials through intermediate goods to final goods. Items where %(share)s%% or more of the amount you wanted to buy on the market could not be bought are shown in red, with the number of turns it has continued (at 3 turns, the turn log also reports it). Imports are the amount trading companies and overseas merchants sold on the island market; exports are the amount trading companies bought. Price movement is compared with 12 turns ago. Quantities are in near-real units."
+msgid "原料から中間財、最終財へと並べています。売りに出た量が、買いたい量に %(share)s%% 以上足りない品目は赤く出し、続いたターン数を付けます（3 ターン続くとターンログでも知らせます）。輸入は商社と海外の商人が島の市場で売った量、輸出は商社が買った量です。値段の動きは 12 ターン前との比べです。量は実物に近い単位です。"
+msgstr "Goods are lined up from raw materials through intermediate goods to final goods. Items for which the amount offered for sale falls short of the amount buyers wanted by %(share)s%% or more are shown in red, with the number of turns it has continued (at 3 turns, the turn log also reports it). Imports are the amount trading companies and overseas merchants sold on the island market; exports are the amount trading companies bought. Price movement is compared with 12 turns ago. Quantities are in near-real units."
 
 #: server/web/views.py:839
 msgid "原料が品切れで買えません。原料を作る施設を建てるか、輸入します。"
@@ -9578,6 +9586,10 @@ msgstr "In a shortage month, the share is what remains after subtracting, from p
 msgid "品不足の知らせ"
 msgstr "Shortage Notices"
 
+#: server/web/overview.py:639
+msgid "品不足の財: "
+msgstr "Goods in short supply: "
+
 #: server/templates/web/help.html:451
 msgid "品切れのときの値段と作付け"
 msgstr "Prices and Planting When Out of Stock"
@@ -10013,9 +10025,9 @@ msgstr "Country Page, Monuments, and Awards"
 msgid "国の予算に、この契約の払いの余裕がありません"
 msgstr "Our budget has no room for this contract's payments"
 
-#: server/web/mcp.py:1219
-msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げた理由と打てる手 facilities.slowdown）、財の値段と買えなかった量と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減の理由（population_changes）、飢えている家計の層とその理由（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。full: true で全部）。"
-msgstr "The nation's current state in one call: the main indicators and their change from the previous turn, political stability, stopped facilities and construction (for your own island, for each facility under production adjustment, the reason the target was lowered and the moves you can make, facilities.slowdown), goods prices, the quantity that could not be bought, and the national warehouse stock (stock), commercial and service shops (services), the reasons for population change (population_changes), the household layers that are starving and why (hunger), the months of fuel stock at thermal plants and the target (fuel_reserves), government bonds nearing maturity, events of the latest turn, cautions including the notice before fuel runs out, one line of trade and the top exports and imports by partner (trade, trade.partners: exports, imports, and the amount paid to overseas merchants, the amount and main goods per partner; the full list and the breakdown by route are in partner_stats of report trade), this month's GDP breakdown (gdp_breakdown: amounts and shares on the spending side and the production side), and the signs before famine (food_security: the share of food that depends on imports, the remaining foreign currency, the ratio of food production to one year ago, warnings for the lines crossed, and alert when all three line up). For your own island it also includes what to do this month (todo: lines in the same urgent order as the home screen, with kind, text, and destination url), facilities in deficit, the order queue, the results of the last turn in which orders were carried out (last_turn), unread official messages, and the military (military: troop counts, morale, training, late wages, defense spending, purchases of food and ammunition made by the nation (purchases), reselect waiting for a regime to be chosen again (if you do not send choose_regime by until, the current regime becomes fixed). Orders are set_defense, recruit, conscript, discharge. Units are form_unit, disband_unit, move_unit, dig_trench, stop_unit, set_requisition; missile bases use fire_missile (load a nuclear warhead with nuclear); fleets use form_fleet, sail_fleet, fleet_duty (escort, watch, blockade), load_unit, unload_unit (with island, land on an enemy island in the war), load_supplies. If a regime falls through surrender, choose_regime). For a large nation, long lists are cut to the first few items and detailed parts are left out (omitted names the tool to read them; full: true returns everything)."
+#: server/web/mcp.py:1221
+msgid "国の今の状態を1回で: 主な指標と前のターンからの変化、政情、止まった施設と工事（自分の島なら生産調整中の施設ごとの目標を下げた理由と打てる手 facilities.slowdown）、財の値段と買えなかった量（品不足なら short が true）と国の倉庫の在庫（stock）、商業・サービス業の店（services）、人口の増減の理由（population_changes）、飢えている家計の層とその理由（hunger）、火力発電所の燃料在庫の月数と目標（fuel_reserves）、満期の近い国債、直近のターンの出来事、燃料が尽きる前の知らせを含む注意、貿易の 1 行と相手国別の輸出・輸入の上位（trade・trade.partners。輸出・輸入と海外の商人に払った額、相手国ごとの額と主な品目。全部と経路の内訳は report の trade の partner_stats）、今月の GDP の内訳（gdp_breakdown。支出の側と生産の側の金額と割合）、飢えの前の合図（food_security。食べ物を輸入に頼る割合・外貨の残り・食べ物の作る量の1年前との比と、線を越えた合図 warnings、3 つそろった時の注意 alert）。自分の島なら今月すべきこと（todo。ホームと同じ急ぐ順の行で、kind・text・行き先の url）・赤字の施設・命令の列と、直近に命令を実行したターン（last_turn）の結果・未読の公電、軍（military。兵の数・士気・練度・賃金の遅れ・国防費・国として買った食べ物や弾薬の結果 purchases・体制の選び直し待ち reselect（until までに choose_regime を出さないと今の体制のまま固まる）。命令は set_defense・recruit・conscript・discharge。部隊は form_unit・disband_unit・move_unit・dig_trench・stop_unit・set_requisition、ミサイル基地は fire_missile（nuclear で核弾頭を積む）、艦隊は form_fleet・sail_fleet・fleet_duty（護衛・見張り・封鎖）・load_unit・unload_unit（island を付けると戦争の相手の島へ揚陸）・load_supplies。降伏で体制が倒れたら choose_regime）も。答えが大きい国では、長い一覧を頭の数件にし、詳しい所を外す（omitted に読む道具。full: true で全部）。"
+msgstr "The nation's current state in one call: the main indicators and their change from the previous turn, political stability, stopped facilities and construction (for your own island, for each facility under production adjustment, the reason the target was lowered and the moves you can make, facilities.slowdown), goods prices, the quantity that could not be bought (short is true when the good is in short supply), and the national warehouse stock (stock), commercial and service shops (services), the reasons for population change (population_changes), the household layers that are starving and why (hunger), the months of fuel stock at thermal plants and the target (fuel_reserves), government bonds nearing maturity, events of the latest turn, cautions including the notice before fuel runs out, one line of trade and the top exports and imports by partner (trade, trade.partners: exports, imports, and the amount paid to overseas merchants, the amount and main goods per partner; the full list and the breakdown by route are in partner_stats of report trade), this month's GDP breakdown (gdp_breakdown: amounts and shares on the spending side and the production side), and the signs before famine (food_security: the share of food that depends on imports, the remaining foreign currency, the ratio of food production to one year ago, warnings for the lines crossed, and alert when all three line up). For your own island it also includes what to do this month (todo: lines in the same urgent order as the home screen, with kind, text, and destination url), facilities in deficit, the order queue, the results of the last turn in which orders were carried out (last_turn), unread official messages, and the military (military: troop counts, morale, training, late wages, defense spending, purchases of food and ammunition made by the nation (purchases), reselect waiting for a regime to be chosen again (if you do not send choose_regime by until, the current regime becomes fixed). Orders are set_defense, recruit, conscript, discharge. Units are form_unit, disband_unit, move_unit, dig_trench, stop_unit, set_requisition; missile bases use fire_missile (load a nuclear warhead with nuclear); fleets use form_fleet, sail_fleet, fleet_duty (escort, watch, blockade), load_unit, unload_unit (with island, land on an enemy island in the war), load_supplies. If a regime falls through surrender, choose_regime). For a large nation, long lists are cut to the first few items and detailed parts are left out (omitted names the tool to read them; full: true returns everything)."
 
 #: server/web/reports.py:1404
 #: server/web/reports.py:1530
@@ -11237,6 +11249,12 @@ msgstr "There is no {name} to put up for sale, and no buyers in the market who f
 #: server/templates/web/help.html:1018
 msgid "売りに出た月の実際の注文と食い違わないので、品切れの値上がりや、作り手・商社の参入の合図が実際の需要に見合います。"
 msgstr "Because it does not conflict with the actual orders of the month it was put up for sale, price rises from stockouts and entry signals for producers and trading companies match actual demand."
+
+#: server/templates/web/market_good.html:33
+msgid "売りに出た量が買いたい量に足りない品不足が %(turns)s ターン続いています。"
+msgid_plural "売りに出た量が買いたい量に足りない品不足が %(turns)s ターン続いています。"
+msgstr[0] "A shortage, where less is offered for sale than buyers want, has lasted %(turns)s turn"
+msgstr[1] "A shortage, where less is offered for sale than buyers want, has lasted %(turns)s turns"
 
 #: server/templates/web/fx.html:105
 msgid "売りに出ていた量と買いに出ていた量は、商社と政府の注文の量です（中央銀行の注文を除く）。介入で買えるのは売りに出ている分だけ、売れるのは買いに出ている分だけなので、相手のいない通貨に介入しても行政力を使うだけになります。"
@@ -13126,8 +13144,8 @@ msgid "市場経済・混合経済・計画経済と、民主主義・権威主�
 msgstr "Choose from a market, mixed, or planned economy, and from democracy, authoritarianism, or totalitarianism. There are elections and parliaments, and riots and rebellions too."
 
 #: server/web/mcp.py:299
-msgid "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・買えなかった量・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、市場の前に輸出の契約の分として作り手から国の倉庫へ移した量 contract と、止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には備蓄の入れ替えなどの note）と、持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の商人・家計・国の倉庫・国の倉庫の輸出の契約の分・政府の工事）ごとの注文・約定・買えなかった量 groups（買えなかった量のうち、品物が足りなかった量 short と指値が届かなかった量 below。unordered は売りが足りない（1 つもない）ので注文に出さなかった量）と、その合計と一覧の買えなかった量 unmet のつながり groups_total（差の apart は、一覧が数えない国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が届かなかった海外の商人の分）と、市場の前に契約へ移した量 contract_reserved。画面と同じく、その財の国の倉庫の売り買い warehouse_trade と決まった売り買い warehouse_standing と、資源ごとの補助金 set_subsidy は set_orders で出す。決まった売り買いの設定・前の結果は品目ごとの warehouse_standing に入る）"
-msgstr "Market (each good's price; price_kind, the kind of price (trade: a deal was made, quote: a quotation, carry: carried over, none: not observed yet. A price that is not a deal has trading volume 0, and observed_turn is the last turn a deal was made); trading volume; the quantity that could not be bought; and the national warehouse stock. For the owner also the quantity handed from the national warehouse to state-owned facilities (to_state), the quantity moved before the market from producers to the national warehouse for export contracts (contract) and, for stopped facilities, owner_name (state-owned or private). If you set good, you get that good's history and deals (for the government's grain group, notes such as stockpile turnover) and, for the owner, groups, the orders, deals, and quantity that could not be bought by kind of buyer and seller (state-owned or private facilities, trading companies, overseas merchants, households, the national warehouse, the national warehouse's export contract share, government construction; of the quantity that could not be bought, short is what goods ran short for and below is what the limit price did not reach; unordered is the quantity not ordered because too little, or nothing, was on sale), groups_total, which links their sum to the quantity that could not be bought in the list, unmet (the difference, apart, is the buying the list does not count: restocking the national warehouse, fuel reserves of power plants, and overseas merchants whose limit price was too low), and contract_reserved, the quantity moved to export contracts before the market. As on the screen, the national warehouse's buying and selling of that good (warehouse_trade), standing trades (warehouse_standing), and the subsidy for each resource (set_subsidy) are issued with set_orders. The settings and previous results of standing trades go into warehouse_standing for each item)"
+msgid "市場（財ごとの値段・値段の種類 price_kind（trade 約定・quote 気配・carry 持ち越し・none 未観測。約定でない値段は売買量 0 で、observed_turn が最後に約定したターン）・売買量・買えなかった量 unmet（うち、売りに出た量が足りなかった分 lacking と、品不足のターンか short。short が false なら、売りが残っていて指値が届かなかった分かわずかな不足）・国の倉庫の在庫。持ち主には国の倉庫から国営の施設に渡した量 to_state と、市場の前に輸出の契約の分として作り手から国の倉庫へ移した量 contract と、止まった施設の国営・民営 owner_name。good を決めるとその財の推移と約定（穀物の政府の組には備蓄の入れ替えなどの note）と、持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の商人・家計・国の倉庫・国の倉庫の輸出の契約の分・政府の工事）ごとの注文・約定・買えなかった量 groups（買えなかった量のうち、品物が足りなかった量 short と指値が届かなかった量 below。unordered は売りが足りない（1 つもない）ので注文に出さなかった量）と、その合計と一覧の買えなかった量 unmet のつながり groups_total（差の apart は、一覧が数えない国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が届かなかった海外の商人の分）と、市場の前に契約へ移した量 contract_reserved。画面と同じく、その財の国の倉庫の売り買い warehouse_trade と決まった売り買い warehouse_standing と、資源ごとの補助金 set_subsidy は set_orders で出す。決まった売り買いの設定・前の結果は品目ごとの warehouse_standing に入る）"
+msgstr "Market (each good's price; price_kind, the kind of price (trade: a deal was made, quote: a quotation, carry: carried over, none: not observed yet. A price that is not a deal has trading volume 0, and observed_turn is the last turn a deal was made); trading volume; unmet, the quantity that could not be bought (lacking is the part for which too little was offered for sale, and short tells whether this is a shortage turn; when short is false, either goods were left on sale but limit prices did not reach the price, or the shortage was slight); and the national warehouse stock. For the owner also the quantity handed from the national warehouse to state-owned facilities (to_state), the quantity moved before the market from producers to the national warehouse for export contracts (contract) and, for stopped facilities, owner_name (state-owned or private). If you set good, you get that good's history and deals (for the government's grain group, notes such as stockpile turnover) and, for the owner, groups, the orders, deals, and quantity that could not be bought by kind of buyer and seller (state-owned or private facilities, trading companies, overseas merchants, households, the national warehouse, the national warehouse's export contract share, government construction; of the quantity that could not be bought, short is what goods ran short for and below is what the limit price did not reach; unordered is the quantity not ordered because too little, or nothing, was on sale), groups_total, which links their sum to the quantity that could not be bought in the list, unmet (the difference, apart, is the buying the list does not count: restocking the national warehouse, fuel reserves of power plants, and overseas merchants whose limit price was too low), and contract_reserved, the quantity moved to export contracts before the market. As on the screen, the national warehouse's buying and selling of that good (warehouse_trade), standing trades (warehouse_standing), and the subsidy for each resource (set_subsidy) are issued with set_orders. The settings and previous results of standing trades go into warehouse_standing for each item)"
 
 #: server/templates/web/help.html:2547
 msgid "布告には理由を添えられ（200字まで）、国際会議場に載ります。"
@@ -22418,16 +22436,6 @@ msgstr "Earlier promises with your country were not kept, so we cannot make new 
 msgid "買いたい人がいるのに売りに出なかった財は、島で作り始められる一番安い値段が今の値段以上なら、1ターンに1割ずつその値段へ向けて上がります。作り始められる値段は、今の作り方の変動費・作り方を替えれば作れる物の変動費・新しく建つ施設が参入に見合う値段で、商社がいれば輸入が引き合う値段も同じように見ます。"
 msgstr "For a good that has buyers but was not offered for sale, if the cheapest price at which it can start being made on the island is at or above the current price, the price rises toward that price by 10% per turn. The starting price is looked at from the variable cost of the current method, the variable cost of goods that could be made by changing the method, the price at which a newly built facility can profitably enter, and, if there is a Trading Company, also the price at which imports pay."
 
-#: server/web/overview.py:637
-msgid "買いたい量に売りが届かなかった財: "
-msgstr "Goods where sellers could not meet the amount buyers wanted: "
-
-#: server/templates/web/market_good.html:33
-msgid "買いたい量の多くが買えない品不足が %(turns)s ターン続いています。"
-msgid_plural "買いたい量の多くが買えない品不足が %(turns)s ターン続いています。"
-msgstr[0] "A shortage, where much of the amount wanted cannot be bought, has lasted %(turns)s turn"
-msgstr[1] "A shortage, where much of the amount wanted cannot be bought, has lasted %(turns)s turns"
-
 #: server/templates/web/military.html:68
 msgid "買いたかった量"
 msgstr "Quantity Wanted to Buy"
@@ -22581,6 +22589,10 @@ msgstr "Quantity That Could Not Be Bought"
 #: server/templates/web/market.html:32
 msgid "買えなかった量がだれの分かは、その資源のページの「買い手と売り手の別」に出ます。"
 msgstr "Whose purchases fell short is shown under \"Buyers and Sellers\" on that resource's page."
+
+#: server/templates/web/market.html:32
+msgid "買えなかった量に色が付いているのは、品不足の資源です（数え方は手引きの「品不足の知らせ」）。色の付かない分は、売りが残っているのに買い手の指値が市場の値段に届かなかった分か、わずかな不足です。"
+msgstr "A coloured quantity that could not be bought marks a resource in short supply (see \"Shortage Notices\" in the guide for how it is counted). When it is not coloured, either goods were left on sale but the buyers' limit prices did not reach the market price, or the shortage was slight."
 
 #: server/templates/web/help.html:2142
 msgid "買った代金は島の外から入り、貿易収支では輸出に数えます。"

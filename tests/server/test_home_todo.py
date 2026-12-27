@@ -305,7 +305,7 @@ def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
     (_, _, _), (island, _, _) = _players(world)
     alerts = [
         todo.Alert("bonds_due", "次のターンに満期になる国債が 1 本あります"),
-        todo.Alert("unmet", "買いたい量に売りが届かなかった財: 木材"),
+        todo.Alert("unmet", "品不足の財: 木材"),
     ]
     facilities = {"stopped": [], "stopped_count": 0}
     rows = todo.rows(island, alerts, [], facilities, [], {}, {}, {})
@@ -315,22 +315,23 @@ def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
 
 
 def test_unmet_goods_get_a_row_each_with_what_to_build(world):
-    """買いたかった量のうち買えなかった割合の大きい財は、作る施設の名前と地図へのリンクつきで
-    1 件ずつ出る（少しの取りこぼしは出さない。島で作れない財は貿易の画面へ）。
-    2026-12-06 Steam 版の試しから。"""
+    """品不足の財は、買いたかった量に売りが足りなかった割合の大きい順に、作る施設の名前と地図への
+    リンクつきで 1 件ずつ出る（少しの取りこぼしと、売りが残っていて指値が届かなかっただけの財は
+    出さない。島で作れない財は貿易の画面へ）。2026-12-06 Steam 版の試しと UI-133 から。"""
     (_, _, _), (island, _, _) = _players(world)
     defs = get_game().defs
     wood = defs.name("goods", "wood", "ja")
     goods = [
-        {"good": "grain", "name": "穀物", "demand": 100.0, "unmet": 1.0},
-        {"good": "wood", "name": wood, "demand": 100.0, "unmet": 62.0},
-        {"good": "crude_oil", "name": "原油", "demand": 100.0, "unmet": 30.0},
+        dict(good="grain", name="穀物", demand=100.0, unmet=1.0, lacking=1.0, short=False),
+        dict(good="crude_oil", name="原油", demand=100.0, unmet=70.0, lacking=30.0, short=True),
+        dict(good="wood", name=wood, demand=100.0, unmet=64.0, lacking=62.0, short=True),
+        dict(good="fish", name="魚", demand=100.0, unmet=80.0, lacking=0.0, short=False),
     ]
     rows = todo._unmet_goods(island, goods)
-    assert [r["good"] for r in rows][:1] == ["wood"]  # 割合の大きい順。1% の穀物は出ない
-    assert "grain" not in [r["good"] for r in rows]
+    # 足りなかった割合の大きい順（買えなかった量の多い順ではない）。1% の穀物と、物のある魚は出ない
+    assert [r["good"] for r in rows] == ["wood", "crude_oil"]
     first = rows[0]
-    assert first["kind"] == "unmet_good" and "62%" in first["text"]
+    assert first["kind"] == "unmet_good" and "買いたかった量の 38% でした" in first["text"]
     assert first["makers"] and all(n in first["text"] for n in first["makers"])
     assert first["url"].endswith("#island-map")
     assert todo.RANK["unmet"] < todo.RANK["unmet_good"] < todo.RANK["unemployment"]
