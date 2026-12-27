@@ -15,23 +15,27 @@
   ときに、施設のお金から未払い賃金・税・前からの貸し手より先に一度に返す。島に動いている銀行が1つも
   なければ、政府が出す（差し押さえの記録の advance。同じ順で返してもらう）。
 - 歯止めと期限（BK-56・FM-78。W-338。2026-12-17。firms.receiver_limits.enabled が入のとき
-  だけ）: 利子は次の支払いを超えた預金（余り）から貸し手ごとの割合で払い、払えない分は残高に足さず
-  銀行の利益にも数えず未収の利子として覚える。余りで元金、未収の利子の順に返す。新しく貸すのは
-  「預金 ＋ 在庫 ＋ 今の売り値」（返す元になる額。枠）から法律の上の元金（残高 ＋ 先に償却した
-  額）を引いた分まで。法律の上の元金が枠を超えれば、銀行ごとに返ってくる見込みを超えた残高を貸し手の
-  損として先に消し（部分直接償却）、消した額を覚える（請求は残る）。返すときは貸し手ごとの法律の
-  上の元金の割合で分ける。差し押さえから firms.receiver_limits.loan_turns たっても返しきれないか、
-  次の支払いに足りなければ、動かすのをやめて清算に移る（会社更生の廃止から破産へ）。動かさない
-  施設は、取り壊す時（wind_up）までに売れなければ取り壊す。切なら前のまま。
+  だけ）: 利子は、次の支払いとこの月の決算で払う法人税の見込みを超えた預金（余り）から貸し手ごとの
+  割合で払い、払えない分は残高に足さず銀行の利益にも数えず未収の利子として覚える。余りで元金、未収の
+  利子の順に返す。新しく貸すのは「預金 ＋ 在庫 ＋ 今の売り値」（返す元になる額。枠）から法律の上の
+  元金（残高 ＋ 先に償却した額）を引いた分まで。法律の上の元金が枠を超えれば、銀行ごとに返ってくる
+  見込みを超えた残高を貸し手の損として先に消し（部分直接償却）、消した額を覚える（請求は残る）。
+  返すときは貸し手ごとの法律の上の元金の割合で分ける。差し押さえから
+  firms.receiver_limits.loan_turns たっても返しきれないか、次の支払いに足りなければ、動かすのを
+  やめて清算に移る（会社更生の廃止から破産へ）。動かさない施設は、取り壊す時（wind_up）までに
+  売れなければ取り壊す。切から入に替えた世界の、前から差し押さえている施設は、入に替えた月に差し
+  押さえたのと同じに扱う（経過措置）: 期限は入に替えたターンから数え、入に替えたときに残っていた
+  元金とその利子は、請求としては残すが枠と期限には数えず、返ってくる見込みを超えた残高は期限までの
+  月に割って消す。切なら前のまま。
 - 資金計画と、賃金を払えない管財の清算（BK-57・FM-79・FM-80。W-339。2026-12-19。歯止めが入で
   firms.receiver_limits.budget も入のときだけ）: 作り方に産出のある施設は、次の雇用の段の初めに
-  何より先に払う差し押さえの後の未払いの賃金と税を、次の支払いに足した額（来月の資金計画）で見る。
-  足りない分は、期限の内で、審査に通り、枠に収まり、貸し手が全部を貸せるときだけ一度に貸し、一部
-  なら貸さない（一部だけ貸すと未払い賃金に消え、原料を買えない）。動かしている施設の余り（利子と
-  返済の元）と期限の判定も資金計画で見る。差し押さえの後の賃金か税を払えずに残し、全額を借りられ
-  ない月が firms.receiver_limits.unpaid_turns 続けば清算に移る。清算に移した月（期限でも）は、
-  預金の全部で運転資金を返し、働き手を全員解雇して、差し押さえの後の請求を記録に移す。海運業は
-  その月に取り壊す。
+  何より先に払う差し押さえの後の未払いの賃金と税も、次の支払いとこの月の決算で払う法人税の見込みに
+  足した額（来月の資金計画）で見る。足りない分は、期限の内で、審査に通り、枠に収まり、貸し手が
+  全部を貸せるときだけ一度に貸し、一部なら貸さない（一部だけ貸すと未払い賃金に消え、原料を
+  買えない）。動かしている施設の余り（利子と返済の元）と期限の判定も資金計画で見る。差し押さえの
+  後の賃金か税を払えずに残し、全額を借りられない月が firms.receiver_limits.unpaid_turns 続けば
+  清算に移る。清算に移した月（期限でも）は、預金の全部で運転資金を返し、働き手を全員解雇して、
+  差し押さえの後の請求を記録に移す。海運業はその月に取り壊す。
 """
 
 from __future__ import annotations
@@ -61,6 +65,10 @@ SALE_BOOK = "sale_book"  # f.economy: 閉鎖に入ったときの帳簿の設備
 UNPAID = "dip_interest"  # 銀行ごとの、払えずに残高に足さなかった利子（未収の利子）
 WRITTEN = "dip_written"  # 銀行ごとの、枠を超えて先に償却した元金（法律の上の請求は残る）
 WIND_UP = "wind_up"  # 動かさない施設を取り壊すターン（売れなければ）
+LIMITS_FROM = "limits_from"  # 歯止めが初めて当たったターン（期限を数え始める）
+# 歯止めが初めて当たったときに残っていた元金（切から入に替えた世界の、前から差し押さえている
+# 施設だけ。枠と期限に数えない）
+BEFORE = "dip_before"
 # 差し押さえの記録（BK-57・FM-79。資金計画が入のときだけ書く）
 # 差し押さえの後の賃金か税を払えずに残し、資金計画の全額を借りられなかった月が続いた数（FM-79）
 UNPAID_MONTHS = "unpaid_months"
@@ -305,6 +313,15 @@ def budget_on(config: GameConfig) -> bool:
     return limits_on(config) and bool(config.get("firms.receiver_limits.budget"))
 
 
+def term_end(config: GameConfig, seized: dict[str, Any]) -> int | None:
+    """管財人の期限（FM-78）のターン: 歯止めが初めて当たったターンから
+    firms.receiver_limits.loan_turns 後。歯止めが切か、まだ一度も当たっていなければ None。"""
+    start = seized.get(LIMITS_FROM)
+    if start is None or not limits_on(config):
+        return None
+    return int(start) + config.get("firms.receiver_limits.loan_turns")
+
+
 def budgeted(ctx: Any, f: Facility) -> bool:
     """資金計画（BK-57）と賃金を払えない管財の清算（FM-79）が当たる施設か: 入のときの、作り方に産出
     のある施設（管財人の運転資金の審査 viable を、全力の変動費の利益で見られる施設）。海運業・商社・
@@ -321,12 +338,33 @@ def arrears_due(island: IslandState, f: Facility) -> int:
     return arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
 
 
+def tax_ahead(island: IslandState, ctx: Any, f: Facility) -> int:
+    """この月の決算の段で払う法人税の見込み（銀行の段は決算の前なので、まだ預金から出ていない）:
+    この月の売上から仕入れ・賃金・電気代・運賃・利子などを引き、まだ使える繰り越した赤字
+    （firms.loss_carry_turns）を引いた利益 × 法人税率。決算で決まる在庫の増減と減価償却は入れない
+    （減価償却の分だけ多めに見る。在庫が減価償却より大きく増えた月だけは、払う税が見込みを上回る）。
+    この月の決算が済んでいれば 0（倒産の段で差し押さえた月。税はもう払った）。"""
+    if any(book.facility == f.id for book in island.books):
+        return 0
+    items = books.facility_items(island).get(f.id, {})
+    profit = (
+        books.operating_margin(items)
+        + items.get(books.INTEREST, 0)
+        + items.get(books.FX_REALIZED, 0)
+    )
+    carry = ctx.config.get("firms.loss_carry_turns")
+    losses = sum(loss for since, loss in f.economy.get("losses", []) if ctx.turn - since < carry)
+    return part(max(0, profit - losses), island.policy.corporate_tax)
+
+
 def plan(island: IslandState, ctx: Any, f: Facility) -> int:
-    """管財人の施設の来月の支払いの見込み: 次の支払い（start.next_payments）。資金計画の当たる施設
-    （BK-57。budgeted）なら、先に払う未払いの賃金と税を足す。"""
+    """管財人の施設が次の銀行の段までに払う見込み: 次の支払い（start.next_payments）と、この月の決算
+    で払う法人税（tax_ahead）。資金計画の当たる施設（BK-57。budgeted）なら、先に払う未払いの賃金と
+    税を足す。法人税を入れないと、余りを全部返した後に決算の段で税が預金を削り、賃金を先に払う次の
+    月に電気と原料を買えず、もうかっている施設ほど動けなくなる。"""
     from hakoniwa_core.economy.start import next_payments
 
-    need = next_payments(island, ctx.defs, ctx.config, f)
+    need = next_payments(island, ctx.defs, ctx.config, f) + tax_ahead(island, ctx, f)
     if budgeted(ctx, f):
         need += arrears_due(island, f)
     return need
@@ -361,9 +399,10 @@ def cover(island: IslandState, config: GameConfig, f: Facility, turn: int) -> in
 
 
 def spare(island: IslandState, ctx: Any, f: Facility) -> int:
-    """差し押さえた施設の預金のうち、次のターンの支払い（資金計画の当たる施設は、先に払う未払いの
-    賃金と税も。BK-57 の③）を超えた分（余り）。動かさない施設は全部（未払いの賃金と税より運転資金を
-    先に返す。ネオンの見直し #9128 の 1-a）。"""
+    """差し押さえた施設の預金のうち、次の銀行の段までに払う見込み（plan。次のターンの支払いと、この月
+    の決算で払う法人税。資金計画の当たる施設は、先に払う未払いの賃金と税も。BK-57 の③）を超えた分
+    （余り）。動かさない施設は全部（未払いの賃金と税より運転資金を先に返す。ネオンの見直し #9128 の
+    1-a）。"""
     money = ledger.money(island, facility_entity(f.id))
     need = plan(island, ctx, f) if in_receivership(f) else 0
     return max(0, money - need)
@@ -376,6 +415,23 @@ def legal_owed(island: IslandState, f: Facility) -> int:
     seized = f.economy.get(SEIZED)
     written = sum((seized.get(WRITTEN) or {}).values()) if isinstance(seized, dict) else 0
     return owed(island, f) + written
+
+
+def seized_before(seized: dict[str, Any]) -> bool:
+    """歯止めが当たる前から差し押さえている施設か（切から入に替えた世界だけにある。歯止めの下で差し
+    押さえた施設は、差し押さえた月に歯止めが当たる）。"""
+    start = seized.get(LIMITS_FROM)
+    return start is not None and start > seized.get("since", start)
+
+
+def limited_owed(island: IslandState, f: Facility) -> int:
+    """歯止めの枠（BK-56 の③）と期限（FM-78）で数える元金: 法律の上の元金のうち、歯止めが入になって
+    から貸した分。切から入に替えた世界の、前から差し押さえている施設の、入に替えたときに残っていた
+    元金（BEFORE）は、請求としては残るが数えない（前の決まりで枠なしに貸し、利子で膨らんだ分なので、
+    数えると、その施設だけ新しく 1 円も借りられず、期限の月にまとめて清算に移る）。"""
+    seized = f.economy.get(SEIZED)
+    before = int(seized.get(BEFORE, 0)) if isinstance(seized, dict) else 0
+    return max(0, legal_owed(island, f) - before)
 
 
 def _shares(use: int, values: list[int]) -> list[int]:
@@ -474,12 +530,24 @@ def charge_interest(island: IslandState, ctx: Any, rows: list[tuple[Loan, int]])
     return paid
 
 
+def _carry_months(config: GameConfig, seized: dict[str, Any], turn: int) -> int:
+    """返ってくる見込みを超えた残高を、何か月に割って消すか（BK-56 の④の経過措置）。歯止めの下で差し
+    押さえた施設は 1（その月に全部）。切から入に替えた世界の、前から差し押さえている施設は、期限まで
+    の残りの月（前からの利子で膨らんだ残高が、替えた月に一度に銀行の損にならないように）。期限の前に
+    清算に移れば、取り壊すまでの月（残した分が、取り壊す月に一度に貸し倒れにならないように。ネオンの
+    見直し #9892）。"""
+    if not seized_before(seized):
+        return 1
+    end = seized[LIMITS_FROM] + config.get("firms.receiver_limits.loan_turns")
+    return max(1, min(end, int(seized.get(WIND_UP, end))) - turn)
+
+
 def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
     """管財人の運転資金の法律の上の元金（政府の立替を入れる）が枠（cover）を超えていれば、銀行ごとに、
     枠のうち自分の法律の上の元金の割合の分（返ってくる見込み）を超えた帳簿の残高を、貸し手の損と
     して今月消す（部分直接償却。BK-56 の④）。政府の立替は消さない。消した額は差し押さえの記録に
-    銀行ごとに覚え、法律の上の元金には残す（枠が変わらなければ次の月は何も消さない）。消した額を
-    返す。"""
+    銀行ごとに覚え、法律の上の元金には残す（枠が変わらなければ次の月は何も消さない）。歯止めより
+    前から差し押さえている施設は、期限までの月に割って消す（_carry_months）。消した額を返す。"""
     seized = f.economy.get(SEIZED)
     if not isinstance(seized, dict):
         return 0
@@ -488,11 +556,12 @@ def write_down(island: IslandState, ctx: Any, f: Facility) -> int:
     value = cover(island, ctx.config, f, ctx.turn)
     if total <= value:
         return 0
+    months = _carry_months(ctx.config, seized, ctx.turn)
     done = 0
     for who, legal, book, loans in rows:
         if who == ledger.GOV or book <= 0:
             continue
-        cut = book - value * legal // total
+        cut = (book - value * legal // total) // months
         if cut <= 0:
             continue
         pieces = _shares(cut, [banks.outstanding(island, x) for x in loans])
@@ -616,7 +685,8 @@ def _wind_down(island: IslandState, ctx: Any, f: Facility, seized: dict[str, Any
     if swept > 0:
         stats = island.stats
         stats["receivership.swept"] = stats.get("receivership.swept", 0) + swept
-    write_down(island, ctx, f)
+    if _carry_months(ctx.config, seized, ctx.turn) == 1:  # 割って消す分は、今月の分を消した後
+        write_down(island, ctx, f)
     # 雇用の段が止まった施設にするのと同じ始末を、手当を今払って先にする
     dismissal.on_removal(island, ctx.defs, ctx.config, f, ctx.turn)
     for key in (dismissal.HELD, dismissal.CARRY, dismissal.NEEDS, dismissal.FIXED_TERM):
@@ -630,34 +700,48 @@ def _wind_down(island: IslandState, ctx: Any, f: Facility, seized: dict[str, Any
 
 def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
     """歯止めが入のときの管財人の運転資金（BK-56・FM-78）。毎ターン、差し押さえた施設ごとに:
-    1. 余り（次の支払いを超えた預金。動かさない施設は全部）で、元金（先に償却した分を入れる）、
-       未収の利子の順に返す（キャッシュスイープ。settle）。
+    1. 余り（次の支払いとこの月の法人税の見込みを超えた預金。動かさない施設は全部）で、元金（先に
+       償却した分を入れる）、未収の利子の順に返す（キャッシュスイープ。settle）。
     2. 法律の上の元金が枠（預金 ＋ 在庫 ＋ 今の売り値）を超えていれば、銀行ごとに返ってくる見込みを
        超えた帳簿の残高を消す（部分直接償却。write_down）。
     3. 動かしている施設で、差し押さえから firms.receiver_limits.loan_turns たっていれば新しく
        貸さず、元金（先に償却した分を入れる）か未収の利子が残るか、次の支払いに足りなければ清算に
-       移す（期限）。
-    4. 期限の前は、変動費の利益が出ている間だけ、枠から法律の上の元金を引いた分まで足りない分を
-       貸す（枠の分だけ借りられなければ、残りは前と同じく借りられないまま。清算には移さない）。
+       移す（期限）。差し押さえた月にもここを通るので、数え始め（LIMITS_FROM）は差し押さえの
+       ターンになる。切から入に替えた世界の、前から差し押さえている施設は、入に替えたターンから
+       数え、入に替えたときに残っていた元金（BEFORE）とその利子は数えない（前からの分が、替えた月か
+       期限の月に一度に清算へ移って全員を解雇しないように）。
+    4. 期限の前は、変動費の利益が出ている間だけ、枠から数える元金（limited_owed。前からの元金を
+       除いた法律の上の元金）を引いた分まで足りない分を貸す（枠の分だけ借りられなければ、残りは前と
+       同じく借りられないまま。清算には移さない）。
        資金計画の当たる施設（BK-57・FM-79。budgeted）は、次の支払いに先に払う未払いの賃金と税を
        足して見て（余りと期限の判定も）、全部を貸せるときだけ貸す（_fund_plan）。期限は先に見るので、
        期限に着いた月は貸さず、清算までの月も数えない（同じ月に二度は清算に移さない）。
     借りきれなかった額を返す。"""
     seized = f.economy.get(SEIZED)
-    if not isinstance(seized, dict) or not f.built:
+    if not isinstance(seized, dict):
+        return 0
+    if in_receivership(f) and LIMITS_FROM not in seized:
+        seized[LIMITS_FROM] = ctx.turn
+        if seized_before(seized):
+            seized[BEFORE] = legal_owed(island, f)
+    if not f.built:
         return 0
     swept = settle(island, f, spare(island, ctx, f), late=False)
     if swept > 0:
         stats = island.stats
         stats["receivership.swept"] = stats.get("receivership.swept", 0) + swept
+    if BEFORE in seized:  # 返した分は、歯止めが入になってから貸した分から先に減らす
+        seized[BEFORE] = min(int(seized[BEFORE]), legal_owed(island, f))
     write_down(island, ctx, f)
     if not in_receivership(f):
         return 0
     entity = facility_entity(f.id)
     short = plan(island, ctx, f) - ledger.money(island, entity)
     term = ctx.config.get("firms.receiver_limits.loan_turns")
-    if ctx.turn - int(seized.get("since", ctx.turn)) >= term:
-        if short > 0 or legal_owed(island, f) > 0 or seized.get(UNPAID):
+    if ctx.turn - int(seized[LIMITS_FROM]) >= term:
+        # 前からの元金の利子は、前からの元金と同じく期限に数えない
+        unpaid = bool(seized.get(UNPAID)) and not seized_before(seized)
+        if short > 0 or limited_owed(island, f) > 0 or unpaid:
             convert(island, ctx, f)
         return max(0, short)
     if budgeted(ctx, f):
@@ -666,20 +750,21 @@ def _fund_limited(island: IslandState, ctx: Any, f: Facility) -> int:
         return 0
     if not viable(island, ctx, f):
         return short
-    room = max(0, cover(island, ctx.config, f, ctx.turn) - legal_owed(island, f))
+    room = max(0, cover(island, ctx.config, f, ctx.turn) - limited_owed(island, f))
     piece = min(short, room)
     return short - piece + lend(island, ctx, f, piece)
 
 
 def _fund_plan(island: IslandState, ctx: Any, f: Facility, short: int) -> int:
     """資金計画の当たる施設（BK-57・FM-79）の、期限の前の貸し方。来月の資金計画（先に払う未払いの
-    賃金と税 ＋ 次の支払い）の足りない分 short を、変動費の利益が出ていて、枠から法律の上の元金を
-    引いた残りに収まり、貸し手が全部を貸せるときだけ一度に貸す（一部だけ貸すと、翌月の初めに未払い
-    賃金を払って消え、原料と電気を買えない）。貸さなかった月に差し押さえの後の未払いの賃金か税が
-    残っていれば数え、firms.receiver_limits.unpaid_turns 続けば清算に移す（FM-79。会社更生の廃止
-    から破産へ）。資金計画の全額が預金か借入でそろった月と、払えずに残した分のない月で数え直す。
-    そろった次の月にまた未払いがあれば receivership.relapsed に数える（解雇手当や法人税が資金計画を
-    削った分。ネオンの見直し #9128 の観察点）。借りきれなかった額を返す。"""
+    賃金と税 ＋ この月の法人税の見込み ＋ 次の支払い）の足りない分 short を、変動費の利益が出て
+    いて、枠から数える元金（limited_owed）を引いた残りに収まり、貸し手が全部を貸せるときだけ一度に
+    貸す（一部だけ貸すと、翌月の初めに未払い賃金を払って消え、原料と電気を買えない）。貸さなかった
+    月に差し押さえの後の未払いの賃金か税が残っていれば数え、firms.receiver_limits.unpaid_turns
+    続けば清算に移す（FM-79。会社更生の廃止から破産へ）。資金計画の全額が預金か借入でそろった月と、
+    払えずに残した分のない月で数え直す。そろった次の月にまた未払いがあれば receivership.relapsed に
+    数える（解雇手当や見込みを超えた支払いが資金計画を削った分。ネオンの見直し #9128 の観察点）。
+    借りきれなかった額を返す。"""
     seized = f.economy[SEIZED]
     stats = island.stats
     due = arrears_due(island, f)
@@ -688,7 +773,7 @@ def _fund_plan(island: IslandState, ctx: Any, f: Facility, short: int) -> int:
     if short <= 0:
         _covered(seized, ctx.turn)
         return 0
-    room = max(0, cover(island, ctx.config, f, ctx.turn) - legal_owed(island, f))
+    room = max(0, cover(island, ctx.config, f, ctx.turn) - limited_owed(island, f))
     left = short
     if viable(island, ctx, f) and short <= min(room, capacity(island, ctx, f)):
         left = lend(island, ctx, f, short)
