@@ -45,6 +45,7 @@ from hakoniwa_core.economy import (
     default_accounting,
     facility_entity,
     funds,
+    is_self_supporting,
     owner_entity,
 )
 from hakoniwa_core.geo import within
@@ -130,7 +131,10 @@ def _fund_first_payroll(island: IslandState, f: Facility, wage: int) -> None:
 
     建国の独立採算の施設の運転資金（economy/start.py の _open_money）と同じく国が出す（国が施設に
     払い、出資の持ち物は持ち主に付ける。民営なら資産を持つ層）。資産を持つ層の手元から出させると、
-    同じ月の商社の開業などの出資に回すお金が無くなった。国庫で足りなければ出せる分だけ。"""
+    同じ月の商社の開業などの出資に回すお金が無くなった。国庫で足りなければ出せる分だけ。国庫直轄
+    （計画経済の島）なら、賃金は国庫から払い、口座を持たないので、出資しない。"""
+    if not is_self_supporting(f):
+        return
     amount = f.economy.get(SEATS, 0) * wage
     gov = Payer(ledger.GOV, STATE_FACILITIES)
     amount = min(amount, funds.available(island, gov))

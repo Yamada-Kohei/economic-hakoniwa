@@ -15,7 +15,7 @@
 
 解体した船の鋼（造船所の作り方の鋼の量 ÷ 船の産出 × salvage）は国の倉庫に入って市場に出る。国は
 鋼の今の値段で海運業から買い取って払う（仕訳の種類 ship_scrap。現実の解撤業者が船の重さ × 鋼の
-解撤価格で買うのと同じ）。国庫が払えなければ解体しない。解体した船の割合は設備の額と償却済みの額から
+解撤価格で買うのと同じ。国庫直轄の海運業なら、代金は国庫に残る）。国庫が払えなければ解体しない。解体した船の割合は設備の額と償却済みの額から
 除き（寿命の解体と同じ）、まだ償却していなかった分の損は運賃に乗せない（持ち主の負担）。
 
 台帳（docs/design/09-trade.md の FX-95）。
@@ -26,7 +26,7 @@ from __future__ import annotations
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import Payer, facility_entity, funds, is_stopped
+from hakoniwa_core.economy import Payer, entity_of, funds, is_stopped
 from hakoniwa_core.state import IslandState, LogEntry
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import send_to_market, shipping_of, ships
@@ -107,7 +107,7 @@ def exit_idle(island: IslandState, defs: Defs, config: GameConfig, turn: int) ->
     old = settings["min_age"] * config.get("trade.ship_life")
     price = island.economy.prices.get(SCRAP_GOOD, 0)
     payer = Payer(ledger.GOV, "trade")
-    entity = facility_entity(f.id)
+    entity = entity_of(config, f)  # 国庫直轄の海運業なら国庫（口座を持たない。FX-116）
     before = ships.fleet(f)
     keep, gone, steel, paid = [], 0, 0, 0
     for since, qty in sorted(f.economy.get("fleet", []), key=lambda e: e[0]):

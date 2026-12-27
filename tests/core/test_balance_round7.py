@@ -20,7 +20,6 @@ from hakoniwa_core.economy import (
     facility_entity,
     household,
     is_stopped,
-    stocks,
 )
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.households import SUPPORT, jobless_layer
@@ -157,17 +156,17 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
     """民営の物を作る施設はみな民営の企業に入り、企業が施設の株を、資本家階級が企業の株を持つ。"""
     world = copy.deepcopy(base)
     island = market_island(world)
-    found = 0
+    found, late = 0, []
     for f in island.facilities:
         if f.owner != OWNER_PRIVATE or not co.eligible(game.defs, game.config, f):
             continue
         if "foreclosed" in f.economy:
             continue
         number = co.private_firm_of(island, f)
-        if number is None and stocks.is_exchange(game.config, f):
-            assert f.status == stops.STARTING  # 今月開いた取引所は、次の月の初めに企業に入る
+        if number is None:  # 今月開いた取引所と、今月建て始めた施設。次の月の初めに企業に入る
+            assert not f.built or f.status == stops.STARTING, f.kind
+            late.append(f.id)
             continue
-        assert number is not None, f.kind
         firm = co.entity(number)
         held = ledger.balance(island, ledger.account(firm, ledger.EQUITY, facility_entity(f.id)))
         owners = ledger.balance(island, ledger.account(household(OWNERS), ledger.EQUITY, firm))
@@ -175,6 +174,9 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
         found += 1
     assert found > 0
     assert island.stats["firms.count"] > 0
+    game.engine.run_turn(world)
+    left = [f for f in world.islands[island.id].facilities if f.id in late]
+    assert all(co.private_firm_of(island, f) is not None for f in left)
 
 
 def test_firm_sweeps_extra_cash_and_supports_short_plant(game, base):

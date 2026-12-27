@@ -17,11 +17,11 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import entity_of, export_plan, facility_entity, funds
+from hakoniwa_core.economy import arrears, banks, entity_of, export_plan, facility_entity, funds
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.construction import close_accounts
 from hakoniwa_core.state.model import ACCOUNTING_SELF, ACCOUNTING_TREASURY, OWNER_STATE
-from hakoniwa_core.trade import contracts, island_state, traders, traders_of
+from hakoniwa_core.trade import closed, contracts, island_state, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 
@@ -347,13 +347,14 @@ def test_everything_goes_back_to_the_government_when_it_ends(
 
 def test_a_trader_turned_treasury_run_brings_its_foreign_money(game, traded, split):  # noqa: F811
     """独立採算から国庫直轄に替えた商社の外貨は、国庫の貿易の分に入る（切では、商社の名前のまま
-    売りに出て、代金が口座のない施設の預金に残る）。"""
+    売りに出て、代金を closed.settle が渡す。FX-116）。"""
     world = copy.deepcopy(traded)
     island, f, currency = _importer(game, world)
     entity = facility_entity(f.id)
     f.owner = OWNER_STATE
     _give(world, island, entity, currency, 300_000)
     held = fxmoney.holding(island, entity, currency)
+    ledger.pay(island, ledger.CB, entity, 1_000_000, "trade")  # 借入を全部返せるようにする
     close_accounts(island, f)
     f.accounting = ACCOUNTING_TREASURY
     assert entity_of(game.config, f) == GOV
@@ -366,6 +367,26 @@ def test_a_trader_turned_treasury_run_brings_its_foreign_money(game, traded, spl
     else:
         assert fxmoney.holding(island, entity, currency) == held
     assert not fxmoney.reconcile(world)
+
+
+@pytest.mark.parametrize("owed", [0, 5_000])
+def test_unpaid_lenders_come_before_the_trade_part(game, traded, monkeypatch, split_on, owed):  # noqa: F811
+    """国庫直轄に替わった商社に、払いきれなかった請求が残っている間は、外貨を貿易の分に入れずに売り、
+    代金を先に請求へ払う（FX-116）。請求がなければ、そのまま貿易の分に入れる。施設の名前に残っていた
+    自国通貨には、どちらでも触らない。"""
+    world, island, f, currency = _setup(game, traded)
+    entity = facility_entity(f.id)
+    _give(world, island, entity, currency, 10_000)
+    ledger.pay(island, ledger.CB, entity, 700_000, "trade")  # 前の版で残っていた自国通貨
+    (bank, *_) = banks.active_banks(island)
+    record = {"owner": GOV, "claims": {arrears.LOANS: {bank: owed}}, "turns": 0}
+    island_state(island)[closed.CLOSED] = {entity: record}
+    _, orders, _ = _exchange(game, world, island, currency, monkeypatch)
+    if owed:
+        assert orders[entity][1] == 10_000  # 施設の名前のまま、全部を売りに出す
+    else:
+        assert entity not in orders and fxmoney.holding(island, entity, currency) == 0
+    assert ledger.money(island, entity) >= 700_000
 
 
 def test_treasury_run_traders_share_one_part(game, traded, monkeypatch, split_on):  # noqa: F811

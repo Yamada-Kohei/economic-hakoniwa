@@ -6269,7 +6269,8 @@ class Market(IslandStage):
                 cost = traders.sold_home(f, record.good, record.quantity)
                 fee = freight_rates.fee(record.amount, rates.get(f.id, 0), record.good)
                 received = record.amount - fee
-                traders.cover_price_gap(island, f, record.seller, cost, received)
+                seller = entity_of(ctx.config, f)  # 国庫直轄の商社の売上は国庫に入る（FX-116）
+                traders.cover_price_gap(island, f, seller, cost, received)
                 traders.note_disposal(island, ctx.config, f, record.good, cost, received)
 
     @classmethod

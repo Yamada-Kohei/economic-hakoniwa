@@ -70,6 +70,7 @@ from hakoniwa_core.trade import (
     balance,
     blocs,
     caretaker,
+    closed,
     contracts,
     currency_label,
     fx_priority,
@@ -399,6 +400,8 @@ class _Round:
             self.config.get("trade.contract_cancel_turns"),
             self.out,
         )
+        for i in self.ids:  # 渡す先の書き残しがない、閉じた施設の外貨は国庫が引き取る（FX-116）
+            closed.take_unrecorded(self.world, self.world.islands[i])
         self._fx()
         for i in self.ids:  # 計画経済の島が中央銀行に預けた外貨を戻す（FX-83）
             export_plan.withdraw_deposits(self.world, self.world.islands[i])
@@ -413,6 +416,8 @@ class _Round:
         for i in self.ids:  # 輸出の稼ぎの直近 1 年（借りの再編の線。FX-92）
             island = self.world.islands[i]
             swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
+        for i in self.ids:  # 口座を閉じた施設の外貨の売り代金を、請求と持ち主に渡す（FX-116）
+            closed.settle(self.world, self.world.islands[i], self.config)
         self._merchant_blockade()
 
     def _merchant_blockade(self) -> None:
@@ -1492,8 +1497,9 @@ class _Round:
         monthly は、計算し直しで外した国との契約も入れた 1 ターン分の払い（_fx。前もって持つ分は
         こちらで数える）。
         国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
-        独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨（と、それを売った自国通貨）は、
-        会計を替えた時の預金と同じく国庫に入れる。"""
+        独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨は、貿易の分に入れる。ただし、
+        代金を国庫より先に渡す相手（口座を閉じたときに払いきれなかった請求など）がいる間は、今までどおり
+        商社の名前のまま売って、代金をその相手に渡す（closed.owes・closed.settle。FX-116）。"""
         state = island_state(island)
         direct = []
         if self.config.get("fx.split_treasury_trade"):
@@ -1519,8 +1525,8 @@ class _Round:
             self._move_fx(island, ledger.GOV, fxmoney.GOV_POCKET, kept)
         for f in direct:
             entity = facility_entity(f.id)
-            self._move_fx(island, entity, fxmoney.GOV_POCKET, {})
-            ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
+            if not closed.owes(island, entity):
+                self._move_fx(island, entity, fxmoney.GOV_POCKET, {})
 
     def _move_fx(self, island: IslandState, source: str, target: str, kept: dict[int, int]) -> None:
         """島の中で、主体 source の外貨のうち kept（通貨 → 残す額）を超える分を、全部の通貨について

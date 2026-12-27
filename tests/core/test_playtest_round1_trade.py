@@ -9,7 +9,7 @@ import copy
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.log import format_log
 from hakoniwa_core.modules.trade import check
-from hakoniwa_core.state import MarketRecord
+from hakoniwa_core.state import ACCOUNTING_TREASURY, MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import contracts, swap, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
@@ -267,3 +267,8 @@ def test_planned_state_trader_gets_the_price_gap_from_the_treasury(game, traded)
 
     assert sell(5000 + gap, 5000) == (gap, gap)
     assert sell(5000, 5000) == (0, 0)
+    # 国庫直轄の商社の損は国庫の中のことなので払わない（前は、売上は国庫に入るのに補給金だけを施設の
+    # 名前の口座に払い、使う人のいないお金がたまった。W-411）
+    f.accounting = ACCOUNTING_TREASURY
+    before = ledger.money(island, entity)
+    assert sell(5000 + gap, 5000) == (0, 0) and ledger.money(island, entity) == before

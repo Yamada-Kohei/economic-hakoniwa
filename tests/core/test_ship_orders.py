@@ -26,9 +26,16 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.economy.households import living_keep, owners_spare
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.accounts import set_accounting
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.failures import bankrupt
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
+from hakoniwa_core.state import (
+    ACCOUNTING_SELF,
+    ACCOUNTING_TREASURY,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    Facility,
+)
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import orders, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
@@ -174,6 +181,74 @@ def test_late_order_is_cancelled_and_the_prepayment_is_refunded(game, base):
         lambda _bank, _value: None,
     )
     assert left == paid - (paid - paid // 2)
+
+
+def _to_state(island, f):
+    """海運業を国営の独立採算にする。"""
+    f.owner = OWNER_STATE
+    assert f.accounting == ACCOUNTING_SELF
+
+
+def _to_treasury(game, world, island, f):
+    """国営の海運業の会計を国庫直轄に替える（預金は国庫に戻り、口座を閉じる）。"""
+    place = {"x": f.x, "y": f.y, "accounting": ACCOUNTING_TREASURY}
+    set_accounting(island, place, context(game, world, "execute_orders"))
+    assert _money(island, f) == 0
+
+
+def test_order_goes_on_after_the_shipping_line_moves_to_the_treasury(game, base):
+    """独立採算で注文した海運業を国庫直轄に替えると、残りの代金は国の費目から払う（前は、閉じた口座から
+    払おうとして買い手の不履行になり、前払いを失っていた。FX-116、W-411）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    _to_state(island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    deposit = order["paid"]
+    _to_treasury(game, world, island, f)
+    stock.add(yard.stock, good, order["qty"], turn, game.defs.goods)
+    before = _money(island, yard)
+    orders.run(island, game.defs, config, turn + 1)
+    # 費目の取り置きで払える分だけ払い、残りは次のターンに払う（はじめから国庫直轄の海運業と同じ）
+    received = _money(island, yard) - before
+    assert received > 0 and order["paid"] == deposit + received
+    assert order["payer"] == ledger.GOV and orders.on_order(island, f) == order["qty"]
+
+
+def test_refund_goes_to_the_treasury_after_the_shipping_line_moved_there(game, base):
+    """会計を替えた後の返金は、注文の取り消し・造船所の借り・差し押さえの請求のどれも、使えない口座で
+    なく国庫に入る（FX-116、W-411）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    _to_state(island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    paid, late = order["paid"], order["due"] + config.get("trade.order_late_turns") + 1
+    yard_entity, buyer = facility_entity(yard.id), facility_entity(f.id)
+    # 替える前に取り消した分の、造船所の借り（海運業の名前で残っている）
+    yard.economy[orders.REFUNDS] = {buyer: 1_000}
+    ledger.pay(island, ledger.GOV, yard_entity, 10_000, "capital_injection")
+    _to_treasury(game, world, island, f)
+    before = ledger.money(island, ledger.GOV)
+    orders.run(island, game.defs, config, late)
+    assert orders.ORDERS not in yard.economy and orders.REFUNDS not in yard.economy
+    assert ledger.money(island, ledger.GOV) - before == paid + 1_000
+    # 差し押さえの請求
+    held = ledger.money(island, yard_entity)
+    claims = {arrears.ORDERS: {buyer: 2_000}}
+    arrears.pay_claims(island, yard_entity, held, claims, lambda _bank, _value: None)
+    assert ledger.money(island, ledger.GOV) - before == paid + 3_000
+    assert claims[arrears.ORDERS] == {}
+    # 造船所も国庫直轄なら、国が国に返す分は消すだけ
+    yard.owner, yard.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    yard.economy[orders.REFUNDS] = {buyer: 1_000}
+    orders.run(island, game.defs, config, late + 1)
+    assert orders.REFUNDS not in yard.economy
+    assert ledger.money(island, ledger.GOV) - before == paid + 3_000
+    assert _money(island, f) == 0
 
 
 def test_order_of_a_bankrupt_shipping_line_is_cancelled_without_refund(game, base):
