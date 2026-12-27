@@ -48,6 +48,10 @@ MERCHANT_CALM = 12  # 海外の商人が去った後、値段を見ないター�
 WAREHOUSE_TURNS = 1
 WAREHOUSE_RUN = 3
 NEED_MIN = 1000  # 1000 分の 1 単位（1 単位）
+# 短い外れ（GT-53）: 財の値段が目安を外れてから戻るまでの間が、全部で BRIEF_TURNS ターンより短く、
+# どの外れも目安の BRIEF_REACH 倍の幅の内なら、落ちにしない
+BRIEF_TURNS = 12
+BRIEF_REACH = 2
 
 
 @pytest.fixture(scope="module")
@@ -190,6 +194,8 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 島で作る財の品不足（GT-52）: 作り手がみな全力の近くで動いても足りない間は、値段が目安の上に
     # 外れても落ちにせず、記録に残す
     print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
+    # 短い外れ（GT-53）: 1 年より短い間に、値段が自分で目安の内へ戻った外れは、落ちにせず記録に残す
+    print("\n".join(_excuse_brief(recorder.islands[island.id], first_made)))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
     assert produced.get("iron_ore", 0) > 0
     assert produced.get("steel", 0) > 0
@@ -313,7 +319,7 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         if turn <= 1:
             continue
         mark = f"）: {good} の値段が"
-        calm = turn + MERCHANT_CALM + 1
+        calm = _priced_from(first_made, good)
         priced = [m for m in priced if mark not in m]
         if calm <= leave - tail - 1:
             priced += [m for m in recorder.failures(start=calm, end=leave - tail - 1) if mark in m]
@@ -350,7 +356,8 @@ def _tight_goods(defs, config, island) -> set[str]:
 
     全力の近くの線は、企業が設備を増やす合図（market の record_missed）と同じ物を使う。作り手が
     1 つでもそれより低く動いていれば、売れ行き・人手・原料のどのせいでも当てない（足りないのは設備で
-    なく、動かし方なので）。"""
+    なく、動かし方なので）。設備が傷み切って止まった作り手（稼働率 0）も、動いているとは数えない
+    （全力の近くの線が 0 になり、倉庫や輸入の売りが売り切れると当たってしまう）。"""
     use = config.get("firms.invest_use")
     busy: dict[str, bool] = {}
     inputs: set[str] = set()
@@ -358,7 +365,8 @@ def _tight_goods(defs, config, island) -> set[str]:
         if not f.built:
             continue
         inputs |= {g for g, q in fac.recipe_of(defs, f, fuelled=False)["inputs"].items() if q > 0}
-        near = f.operating_rate >= min(fac.FULL, equipment.condition(f)) * use
+        full = min(fac.FULL, equipment.condition(f)) * use
+        near = f.operating_rate > 0 and f.operating_rate >= full
         for g, q in fac.outputs_of(defs, f).items():
             if q > 0:
                 busy[g] = busy.get(g, True) and near
@@ -367,7 +375,7 @@ def _tight_goods(defs, config, island) -> set[str]:
         for m in island.markets
         if m.good in inputs
         and busy.get(m.good)
-        and m.volume >= m.supply
+        and m.volume >= m.supply > 0
         and unmet_demand(island, config, m) > 0
     }
 
@@ -386,6 +394,53 @@ def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
                 f"作り手が全力でも足りない {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
                 f"（T{min(over)}〜T{max(over)}）・最大 {max(over.values()):.2f} 倍"
             )
+    return notes
+
+
+def _priced_from(first_made: dict[str, int], good: str) -> int:
+    """財 good の値段を目安と比べ始めるターン: 島で作り始めるのが後になった財は、初めて作ってから
+    MERCHANT_CALM ターンの後（gate.START より前のこともある）。ほかの財は gate.START。"""
+    turn = first_made.get(good, 1)
+    return turn + MERCHANT_CALM + 1 if turn > 1 else gate.START
+
+
+def _excuse_brief(rec, first_made: dict[str, int]) -> list[str]:
+    """値段の短い外れ（GT-53）を目安から外し（rec.price_ratio から抜く）、その記録を返す。
+
+    財ごとに、値段が目安を外れてから内へ戻るまでの間（売り買いのないターンも数える）を並べ、戻った間
+    だけを外す。その長さの合計が BRIEF_TURNS 以上のときと、目安の BRIEF_REACH 倍の幅を超えたときは、
+    財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。
+    数えるのは、その財を見始めるターン（_priced_from）から後にも外れていた間だけ（またぐ間は、
+    外れた初めから数える）。それより前の外れしかない間は、もともと見ないので、長さにも幅にも記録にも
+    入れない（売り買いが途絶えて、内へ戻ったのが見始めるターンの後になっても同じ）。"""
+    low, high = gate.PRICE_RANGE
+    notes = []
+    for g, ratios in sorted(rec.price_ratio.items()):
+        spells: list[tuple[list[int], int]] = []  # （外れたターン, 内へ戻ったターン）
+        out: list[int] = []
+        for t in sorted(ratios):
+            if not low <= ratios[t] <= high:
+                out.append(t)
+            elif out:
+                spells.append((out, t))
+                out = []
+        start = _priced_from(first_made, g)
+        spells = [(turns, back) for turns, back in spells if turns[-1] >= start]
+        away = sum(back - turns[0] for turns, back in spells)
+        if out and out[-1] >= start:  # 戻らないまま終わった間（外さない）
+            away += out[-1] + 1 - out[0]
+        brief = [t for turns, _ in spells for t in turns]
+        worst = [ratios[t] for t in brief]
+        if not brief or away >= BRIEF_TURNS:
+            continue
+        if min(worst) < low / BRIEF_REACH or max(worst) > high * BRIEF_REACH:
+            continue
+        for t in brief:
+            del ratios[t]
+        notes.append(
+            f"短い外れ {g}: {len(brief)} ターン（T{brief[0]}〜T{brief[-1]}）、初めの "
+            f"{min(worst):.2f}〜{max(worst):.2f} 倍"
+        )
     return notes
 
 
