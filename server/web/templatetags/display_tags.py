@@ -2,12 +2,36 @@
 
 from __future__ import annotations
 
-from django import template
-from django.utils.html import json_script
+import re
+from html import unescape
 
-from server.web import display
+from django import template
+from django.utils.html import format_html, format_html_join, json_script
+
+from server.web import display, help_topics
 
 register = template.Library()
+
+# 手引きの節へのリンク（UI-123）: {% help_section 'trade' %} は、その節のある話題のページの住所
+register.simple_tag(help_topics.section_url, name="help_section")
+
+HEAD_TEXTS = (
+    ("title", re.compile(r"<title>(.*?)</title>", re.S)),
+    ("description", re.compile(r'<meta name="description" content="(.*?)">', re.S)),
+)
+
+
+@register.filter
+def with_sharing_text(head: str) -> str:
+    """画面の題名と説明を、リンクを貼ったときに出る題名と説明（og:title・og:description、UI-113）
+    にも書く。画面ごとに替える block は 2 度書けないので、base.html の <title> と説明の行を
+    {% filter %} で包み、描いた後の文から写す。"""
+    lines = [head]
+    for name, pattern in HEAD_TEXTS:
+        if found := pattern.search(head):
+            text = " ".join(unescape(found.group(1)).split())
+            lines.append(format_html('<meta property="og:{}" content="{}">', name, text))
+    return format_html_join("\n  ", "{}", ((line,) for line in lines))
 
 
 @register.filter

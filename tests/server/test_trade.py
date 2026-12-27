@@ -711,7 +711,7 @@ def test_help_has_two_guides(client, world):
     general = client.get("/help/").content.decode()
     hakoniwa = client.get("/help/hakoniwa/").content.decode()
     assert "/help/hakoniwa/" in general
-    assert 'href="/help/"' in hakoniwa
+    assert '<a href="/help/topics/">詳しい決まりを知りたい方は' in hakoniwa
     assert f"{hours} 時間おき" in general and f"{hours} 時間おき" in hakoniwa
 
 
