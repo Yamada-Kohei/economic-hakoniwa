@@ -1,0 +1,1454 @@
+{
+ "name": "w405-treasury-trade-fx-1227",
+ "commit": "0cacab750f479f4221742321b87ac2ac7d203963",
+ "pool": "any",
+ "files": [
+  "w405_probe.py"
+ ],
+ "patches": [
+  "fx115.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w405-off-full-plan-s25",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s25"
+   ],
+   "summary": [
+    "w405-off-full-plan-s25.json",
+    "w405-off-full-plan-s25.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s25",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s25"
+   ],
+   "summary": [
+    "w405-on-full-plan-s25.json",
+    "w405-on-full-plan-s25.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-plan-s25",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "plan",
+    "--seed",
+    "25",
+    "--turns",
+    "500",
+    "--name",
+    "w405-self-full-plan-s25"
+   ],
+   "summary": [
+    "w405-self-full-plan-s25.json",
+    "w405-self-full-plan-s25.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s26",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s26"
+   ],
+   "summary": [
+    "w405-off-full-plan-s26.json",
+    "w405-off-full-plan-s26.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s26",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s26"
+   ],
+   "summary": [
+    "w405-on-full-plan-s26.json",
+    "w405-on-full-plan-s26.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-plan-s26",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "plan",
+    "--seed",
+    "26",
+    "--turns",
+    "500",
+    "--name",
+    "w405-self-full-plan-s26"
+   ],
+   "summary": [
+    "w405-self-full-plan-s26.json",
+    "w405-self-full-plan-s26.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s27",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "27",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s27"
+   ],
+   "summary": [
+    "w405-off-full-plan-s27.json",
+    "w405-off-full-plan-s27.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s27",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "27",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s27"
+   ],
+   "summary": [
+    "w405-on-full-plan-s27.json",
+    "w405-on-full-plan-s27.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s28",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "28",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s28"
+   ],
+   "summary": [
+    "w405-off-full-plan-s28.json",
+    "w405-off-full-plan-s28.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s28",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "28",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s28"
+   ],
+   "summary": [
+    "w405-on-full-plan-s28.json",
+    "w405-on-full-plan-s28.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s29",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s29"
+   ],
+   "summary": [
+    "w405-off-full-plan-s29.json",
+    "w405-off-full-plan-s29.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s29",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s29"
+   ],
+   "summary": [
+    "w405-on-full-plan-s29.json",
+    "w405-on-full-plan-s29.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s30",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s30"
+   ],
+   "summary": [
+    "w405-off-full-plan-s30.json",
+    "w405-off-full-plan-s30.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s30",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s30"
+   ],
+   "summary": [
+    "w405-on-full-plan-s30.json",
+    "w405-on-full-plan-s30.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s31",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s31"
+   ],
+   "summary": [
+    "w405-off-full-plan-s31.json",
+    "w405-off-full-plan-s31.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s31",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s31"
+   ],
+   "summary": [
+    "w405-on-full-plan-s31.json",
+    "w405-on-full-plan-s31.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-plan-s32",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-plan-s32"
+   ],
+   "summary": [
+    "w405-off-full-plan-s32.json",
+    "w405-off-full-plan-s32.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-plan-s32",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-plan-s32"
+   ],
+   "summary": [
+    "w405-on-full-plan-s32.json",
+    "w405-on-full-plan-s32.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-open-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-open-s11"
+   ],
+   "summary": [
+    "w405-off-full-open-s11.json",
+    "w405-off-full-open-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-open-s11",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-open-s11"
+   ],
+   "summary": [
+    "w405-on-full-open-s11.json",
+    "w405-on-full-open-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-open-s11",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "open",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "w405-self-full-open-s11"
+   ],
+   "summary": [
+    "w405-self-full-open-s11.json",
+    "w405-self-full-open-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-open-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-open-s12"
+   ],
+   "summary": [
+    "w405-off-full-open-s12.json",
+    "w405-off-full-open-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-open-s12",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-open-s12"
+   ],
+   "summary": [
+    "w405-on-full-open-s12.json",
+    "w405-on-full-open-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-open-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-open-s13"
+   ],
+   "summary": [
+    "w405-off-full-open-s13.json",
+    "w405-off-full-open-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-open-s13",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-open-s13"
+   ],
+   "summary": [
+    "w405-on-full-open-s13.json",
+    "w405-on-full-open-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-open-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-open-s14"
+   ],
+   "summary": [
+    "w405-off-full-open-s14.json",
+    "w405-off-full-open-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-open-s14",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-open-s14"
+   ],
+   "summary": [
+    "w405-on-full-open-s14.json",
+    "w405-on-full-open-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s29",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s29"
+   ],
+   "summary": [
+    "w405-off-full-small-s29.json",
+    "w405-off-full-small-s29.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s29",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s29"
+   ],
+   "summary": [
+    "w405-on-full-small-s29.json",
+    "w405-on-full-small-s29.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-small-s29",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "small",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w405-self-full-small-s29"
+   ],
+   "summary": [
+    "w405-self-full-small-s29.json",
+    "w405-self-full-small-s29.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s30",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s30"
+   ],
+   "summary": [
+    "w405-off-full-small-s30.json",
+    "w405-off-full-small-s30.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s30",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s30"
+   ],
+   "summary": [
+    "w405-on-full-small-s30.json",
+    "w405-on-full-small-s30.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-small-s30",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "small",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w405-self-full-small-s30"
+   ],
+   "summary": [
+    "w405-self-full-small-s30.json",
+    "w405-self-full-small-s30.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s31",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s31"
+   ],
+   "summary": [
+    "w405-off-full-small-s31.json",
+    "w405-off-full-small-s31.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s31",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s31"
+   ],
+   "summary": [
+    "w405-on-full-small-s31.json",
+    "w405-on-full-small-s31.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s32",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s32"
+   ],
+   "summary": [
+    "w405-off-full-small-s32.json",
+    "w405-off-full-small-s32.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s32",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s32"
+   ],
+   "summary": [
+    "w405-on-full-small-s32.json",
+    "w405-on-full-small-s32.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s33",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "33",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s33"
+   ],
+   "summary": [
+    "w405-off-full-small-s33.json",
+    "w405-off-full-small-s33.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s33",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "33",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s33"
+   ],
+   "summary": [
+    "w405-on-full-small-s33.json",
+    "w405-on-full-small-s33.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s34",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "34",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s34"
+   ],
+   "summary": [
+    "w405-off-full-small-s34.json",
+    "w405-off-full-small-s34.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s34",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "34",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s34"
+   ],
+   "summary": [
+    "w405-on-full-small-s34.json",
+    "w405-on-full-small-s34.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s35",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "35",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s35"
+   ],
+   "summary": [
+    "w405-off-full-small-s35.json",
+    "w405-off-full-small-s35.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s35",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "35",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s35"
+   ],
+   "summary": [
+    "w405-on-full-small-s35.json",
+    "w405-on-full-small-s35.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-small-s36",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "36",
+    "--turns",
+    "500",
+    "--name",
+    "w405-off-full-small-s36"
+   ],
+   "summary": [
+    "w405-off-full-small-s36.json",
+    "w405-off-full-small-s36.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-small-s36",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "36",
+    "--turns",
+    "500",
+    "--name",
+    "w405-on-full-small-s36"
+   ],
+   "summary": [
+    "w405-on-full-small-s36.json",
+    "w405-on-full-small-s36.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s11"
+   ],
+   "summary": [
+    "w405-off-full-independent-s11.json",
+    "w405-off-full-independent-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s11",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s11"
+   ],
+   "summary": [
+    "w405-on-full-independent-s11.json",
+    "w405-on-full-independent-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-independent-s11",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "independent",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-self-full-independent-s11"
+   ],
+   "summary": [
+    "w405-self-full-independent-s11.json",
+    "w405-self-full-independent-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s12"
+   ],
+   "summary": [
+    "w405-off-full-independent-s12.json",
+    "w405-off-full-independent-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s12",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s12"
+   ],
+   "summary": [
+    "w405-on-full-independent-s12.json",
+    "w405-on-full-independent-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-independent-s12",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "independent",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w405-self-full-independent-s12"
+   ],
+   "summary": [
+    "w405-self-full-independent-s12.json",
+    "w405-self-full-independent-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s13"
+   ],
+   "summary": [
+    "w405-off-full-independent-s13.json",
+    "w405-off-full-independent-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s13",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s13"
+   ],
+   "summary": [
+    "w405-on-full-independent-s13.json",
+    "w405-on-full-independent-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s14"
+   ],
+   "summary": [
+    "w405-off-full-independent-s14.json",
+    "w405-off-full-independent-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s14",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s14"
+   ],
+   "summary": [
+    "w405-on-full-independent-s14.json",
+    "w405-on-full-independent-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "15",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s15"
+   ],
+   "summary": [
+    "w405-off-full-independent-s15.json",
+    "w405-off-full-independent-s15.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s15",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "15",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s15"
+   ],
+   "summary": [
+    "w405-on-full-independent-s15.json",
+    "w405-on-full-independent-s15.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-independent-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "16",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-independent-s16"
+   ],
+   "summary": [
+    "w405-off-full-independent-s16.json",
+    "w405-off-full-independent-s16.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-independent-s16",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "16",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-independent-s16"
+   ],
+   "summary": [
+    "w405-on-full-independent-s16.json",
+    "w405-on-full-independent-s16.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s11"
+   ],
+   "summary": [
+    "w405-off-full-war-s11.json",
+    "w405-off-full-war-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s11",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s11"
+   ],
+   "summary": [
+    "w405-on-full-war-s11.json",
+    "w405-on-full-war-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-self-full-war-s11",
+   "args": [
+    "--arm",
+    "self",
+    "--scenario",
+    "war",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w405-self-full-war-s11"
+   ],
+   "summary": [
+    "w405-self-full-war-s11.json",
+    "w405-self-full-war-s11.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s12"
+   ],
+   "summary": [
+    "w405-off-full-war-s12.json",
+    "w405-off-full-war-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s12",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s12"
+   ],
+   "summary": [
+    "w405-on-full-war-s12.json",
+    "w405-on-full-war-s12.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s13"
+   ],
+   "summary": [
+    "w405-off-full-war-s13.json",
+    "w405-off-full-war-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s13",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s13"
+   ],
+   "summary": [
+    "w405-on-full-war-s13.json",
+    "w405-on-full-war-s13.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s14"
+   ],
+   "summary": [
+    "w405-off-full-war-s14.json",
+    "w405-off-full-war-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s14",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s14"
+   ],
+   "summary": [
+    "w405-on-full-war-s14.json",
+    "w405-on-full-war-s14.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "15",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s15"
+   ],
+   "summary": [
+    "w405-off-full-war-s15.json",
+    "w405-off-full-war-s15.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s15",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "15",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s15"
+   ],
+   "summary": [
+    "w405-on-full-war-s15.json",
+    "w405-on-full-war-s15.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-off-full-war-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "16",
+    "--turns",
+    "300",
+    "--name",
+    "w405-off-full-war-s16"
+   ],
+   "summary": [
+    "w405-off-full-war-s16.json",
+    "w405-off-full-war-s16.w405.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w405-on-full-war-s16",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "16",
+    "--turns",
+    "300",
+    "--name",
+    "w405-on-full-war-s16"
+   ],
+   "summary": [
+    "w405-on-full-war-s16.json",
+    "w405-on-full-war-s16.w405.json"
+   ],
+   "large": []
+  }
+ ]
+}
