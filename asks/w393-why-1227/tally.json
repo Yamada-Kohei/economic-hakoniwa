@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^why-(?P<arm>off|on|fish|food)-full-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "same-worlds",
+   "label": "切と入の 40 本の最後の指紋が、前の測り w393-share-sold-out-1227 の同じ組と同じ"
+  }
+ ]
+}
