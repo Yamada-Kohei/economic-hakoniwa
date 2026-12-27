@@ -116,7 +116,7 @@ from hakoniwa_core.economy.prices import (
     works_price_cap,
 )
 from hakoniwa_core.economy.start import fuel_to_buy, next_payments
-from hakoniwa_core.economy.stats import inflation
+from hakoniwa_core.economy.stats import inflation, price_level
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import forces
@@ -6170,7 +6170,7 @@ class Market(IslandStage):
             unmet,
             unsold > need * food_merchant.UNSOLD_SLACK,
             sold,
-            retail.cpi(island),
+            price_level(island.economy, config),
             (order.quantity, price) if order is not None else None,
             cut,
         )

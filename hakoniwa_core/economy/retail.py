@@ -79,11 +79,6 @@ def sells_retail(defs: Defs, config: GameConfig, f: Facility) -> bool:
     return good_of(config) in fac.recipe_of(defs, f)["outputs"]
 
 
-def cpi(island: IslandState) -> float:
-    history = island.economy.cpi_history
-    return history[-1] / 100 if history and history[-1] > 0 else 1.0
-
-
 def units_for(island: IslandState, config: GameConfig, value: int) -> int:
     """品物の量を初めの値段で評価した額 value に見合う小売りの量（1000 分の 1）。"""
     if value <= 0:

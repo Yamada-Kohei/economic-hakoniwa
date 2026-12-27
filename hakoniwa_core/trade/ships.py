@@ -36,9 +36,10 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import books, recycling, retail
+from hakoniwa_core.economy import books, recycling
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.state import Facility, IslandState, LogEntry
 from hakoniwa_core.trade import ports_of, shipping_of
@@ -84,7 +85,8 @@ def abroad_price(island: IslandState, defs: Defs, config: GameConfig) -> int:
     """外国の船会社が船 1 隻を買う値段（島の通貨）: 初めの値段 × 島の物価。海外の商人（FX-27）と同じ
     見方で、外国の値段は島の中の品薄では動かない。"""
     base = initial_prices(defs, config, base_resources(island))
-    return scale_price(base.get(config.get("trade.ship_good"), 1), retail.cpi(island))
+    level = price_level(island.economy, config)
+    return scale_price(base.get(config.get("trade.ship_good"), 1), level)
 
 
 def most_to_pay(island: IslandState, defs: Defs, config: GameConfig) -> int | None:

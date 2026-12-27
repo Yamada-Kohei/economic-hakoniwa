@@ -9,9 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from hakoniwa_core.economy import books, retail, start
+from hakoniwa_core.economy import books, start
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.gate import GDP_GAP
 from hakoniwa_core.market import auction
@@ -60,7 +61,9 @@ def test_the_price_abroad_is_the_starting_price_times_the_price_level(game, trad
     """外国の船の値段は初めの値段 × 島の物価（海外の商人と同じ）で、島の船の値段では動かない。"""
     island = _island(game, traded, times=20)
     start_price = initial_prices(game.defs, game.config, base_resources(island))
-    expected = start_price[game.config.get("trade.ship_good")] * retail.cpi(island)
+    expected = start_price[game.config.get("trade.ship_good")] * price_level(
+        island.economy, game.config
+    )
     assert abs(ships.abroad_price(island, game.defs, game.config) - expected) <= 1
 
 
