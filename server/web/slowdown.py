@@ -38,6 +38,7 @@ from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns, sales_seen
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
 from hakoniwa_core.trade import contract_goods
+from hakoniwa_core.units import from_milli
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
 from server.web import display
@@ -429,8 +430,11 @@ def _impossible(good: str) -> set[str]:
 
 
 def _qty(good: str, milli: float) -> str:
-    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
-    amount = display.quantity_text(display.amount(round(milli), good))
+    """財 good の 1000 分の 1 単位の量を、単位を付けた文に。先に小数第 1 位へ丸めない（1 単位だけの
+    売れ残り、魚なら 0.025 トンが、「0 トン」になるため）。"""
+    defs = get_game().defs
+    unit = defs.unit_name(good, display.defs_lang(defs))
+    amount = display.quantity_text(defs.shown_amount(good, from_milli(round(milli))))
     return f"{amount} {unit}" if unit else amount
 
 

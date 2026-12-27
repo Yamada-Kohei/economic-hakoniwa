@@ -15,7 +15,7 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.modules import market as market_mod
-from hakoniwa_core.modules.market import MISSED, SOLD_OUT, sales_seen
+from hakoniwa_core.modules.market import MISSED, SOLD_OUT, SOLD_OUT_LEFT, sales_seen
 from hakoniwa_core.state import OWNER_PRIVATE, MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import QUANTITY_SCALE
@@ -115,6 +115,26 @@ def test_a_busy_maker_records_missed_sales_despite_the_leftover(game):  # noqa: 
         assert (camp.economy[MISSED][-1] > 0) is missed
 
 
+def test_makers_share_no_more_than_the_market_missed(game):  # noqa: F811
+    """売り逃した量は、全部売れた作り手にも、取り分で止まった家計が買えた分を残した作り手にも、
+    売りに出した量の割合で同じに分け、合計は市場で買えなかった量を超えない（残りを分母に足さないと、
+    約定した 1.5 で 2 を割り、買えなかった量の 1.33 倍を分けてしまう）。"""
+    world = generate_world(1, 3, game.config, game.defs)
+    island, ctx, done, left, full = _two_camps(game, world)
+    half = full // 2
+    for camp, sold in ((done, full), (left, full - half)):
+        camp.owner = OWNER_PRIVATE
+        camp.operating_rate = fac.FULL
+        camp.economy["sales"] = {"wood": [full, sold, 0]}
+    left.economy[SOLD_OUT] = ["wood"]
+    island.scratch[SOLD_OUT_LEFT] = {"wood": half}
+    price, traded = island.economy.prices["wood"], 2 * full - half
+    island.markets = [MarketRecord("wood", price, traded, traded + full, 2 * full)]
+    for camp in (done, left):
+        market_mod.record_missed(island, camp, ctx)
+    assert [camp.economy[MISSED][-1] for camp in (done, left)] == [fac.FULL // 2, fac.FULL // 2]
+
+
 def test_the_mark_lasts_one_turn(game, warmed):  # noqa: F811
     """印は売れた量の記録と同じく、次のターンの生産の段で消える（切に戻した後にも残らない）。"""
     world = copy.deepcopy(warmed)
@@ -141,5 +161,8 @@ def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch
         record = next(m for m in island.markets if m.good == "meat")
         assert record.volume < record.supply < record.demand / 2  # 端数を残したまま足りない
         assert ("meat" in ranch.economy.get(SOLD_OUT, ())) is enabled
+        # 売れたとみた売れ残りは、売り逃しを分けるときの分母にも足す
+        left = record.supply - record.volume if enabled else 0
+        assert island.scratch.get(SOLD_OUT_LEFT, {}).get("meat", 0) == left
         targets[enabled] = ranch.economy["target"]
     assert targets[True] > targets[False] * 1.2

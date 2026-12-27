@@ -195,7 +195,7 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 外れても落ちにせず、記録に残す
     print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
     # 短い外れ（GT-53）: 1 年より短い間に、値段が自分で目安の内へ戻った外れは、落ちにせず記録に残す
-    print("\n".join(_excuse_brief(recorder.islands[island.id])))
+    print("\n".join(_excuse_brief(recorder.islands[island.id], first_made)))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
     assert produced.get("iron_ore", 0) > 0
     assert produced.get("steel", 0) > 0
@@ -319,7 +319,7 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         if turn <= 1:
             continue
         mark = f"）: {good} の値段が"
-        calm = turn + MERCHANT_CALM + 1
+        calm = _priced_from(first_made, good)
         priced = [m for m in priced if mark not in m]
         if calm <= leave - tail - 1:
             priced += [m for m in recorder.failures(start=calm, end=leave - tail - 1) if mark in m]
@@ -395,12 +395,21 @@ def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
     return notes
 
 
-def _excuse_brief(rec) -> list[str]:
+def _priced_from(first_made: dict[str, int], good: str) -> int:
+    """財 good の値段を目安と比べ始めるターン: 島で作り始めるのが後になった財は、初めて作ってから
+    MERCHANT_CALM ターンの後（gate.START より前のこともある）。ほかの財は gate.START。"""
+    turn = first_made.get(good, 1)
+    return turn + MERCHANT_CALM + 1 if turn > 1 else gate.START
+
+
+def _excuse_brief(rec, first_made: dict[str, int]) -> list[str]:
     """値段の短い外れ（GT-53）を目安から外し（rec.price_ratio から抜く）、その記録を返す。
 
     財ごとに、値段が目安を外れてから内へ戻るまでの間（売り買いのないターンも数える）を並べ、戻った間
     だけを外す。その長さの合計が BRIEF_TURNS 以上のときと、目安の BRIEF_REACH 倍の幅を超えたときは、
-    財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。"""
+    財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。
+    数えるのは、その財を見始めるターン（_priced_from）から後にかかる間だけ（またぐ間は、外れた初め
+    から数える）。それより前に終わった間は、もともと見ないので、長さにも幅にも記録にも入れない。"""
     low, high = gate.PRICE_RANGE
     notes = []
     for g, ratios in sorted(rec.price_ratio.items()):
@@ -412,8 +421,11 @@ def _excuse_brief(rec) -> list[str]:
             elif out:
                 spells.append((out, t))
                 out = []
+        start = _priced_from(first_made, g)
+        spells = [(turns, back) for turns, back in spells if back > start]
         away = sum(back - turns[0] for turns, back in spells)
-        away += out[-1] + 1 - out[0] if out else 0  # 戻らないまま終わった間（外さない）
+        if out and out[-1] >= start:  # 戻らないまま終わった間（外さない）
+            away += out[-1] + 1 - out[0]
         brief = [t for turns, _ in spells for t in turns]
         worst = [ratios[t] for t in brief]
         if not brief or away >= BRIEF_TURNS:
