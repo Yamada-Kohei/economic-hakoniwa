@@ -99,12 +99,14 @@ def test_planned_islands_keep_the_ration(game, base):
     }
 
 
-def test_curve_off_keeps_the_old_single_order(game, base):
-    """切なら前の1本の注文のまま（既定は切）。"""
-    assert game.config.get("power.household_curve") is False
+def test_the_curve_is_on_by_default(game, base):
+    """既定は入（2026-12-28）。切なら前の1本の注文のまま（払える値段の内なら要る量を全部買う）。"""
+    assert game.config.get("power.household_curve") is True
     default, _ = produce(game, base, game.config)
+    on, _ = produce(game, base, settings(game, True))
+    assert default.scratch.get("household_power") == on.scratch.get("household_power")
     off, _ = produce(game, base, settings(game, False))
-    assert default.scratch.get("household_power") == off.scratch.get("household_power")
+    assert off.stats["power.household.general"] == 1
 
 
 def test_band_steps_fill_the_gap_and_the_top_step_is_always_there():

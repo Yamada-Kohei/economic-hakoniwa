@@ -1104,8 +1104,13 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
 
 def progress_labor(defs: Defs, f: Facility) -> int:
     """工事 f が 1 ターンに 1000 進む人手: 定義の工事の人手（小さく建てた施設とその建て増しの工事は
-    その大きさの分。FM-85）と、造成・その場で作る資材の分（site_labor）。"""
-    labor = defs.facilities[f.kind]["construction"].get("labor", 0)
+    その大きさの分。FM-85。クレーンを入れる工事はクレーンの人手。W-310）と、造成・その場で作る
+    資材の分（site_labor）。"""
+    fdef = defs.facilities[f.kind]
+    if f.ext.get(CRANE) and EXPANDS in f.ext:
+        labor = fdef["crane"]["labor"]
+    else:
+        labor = fdef["construction"].get("labor", 0)
     part = f.ext.get(PART)
     if part is not None:
         labor = by_part(labor, int(part))
@@ -1195,16 +1200,24 @@ def input_ratio(defs: Defs, f: Facility, power: str) -> tuple[int, str | None]:
     return found, short
 
 
-def labor_demand(defs: Defs, f: Facility, turn: int, power: str | None = None) -> int:
+def labor_demand(
+    defs: Defs, f: Facility, turn: int, power: str | None = None, fit: bool = False
+) -> int:
     """このターンに雇いたい人数。工事中は手元の資材で進められる分の人手、動いている施設は
     操業目標（economy["target"]、1000 分の 1）の分だけ（設備の割合まで。回6）。
 
     お金の経済の施設は、power（電力の財）を渡すと、手元の原料で動ける分までにする（原料が届く
     まで、動けない人を雇って賃金だけ払わない。工事中の資材と同じ）。
+
+    fit が真なら、仕上がるターンの工事は、残りの進みに要る人手だけにする（LB-51）。
     """
     if not f.built:
         labor = construction_labor(defs, f)  # 直しは規模の分（段6 A3）
-        return -(-labor * material_ratio(defs, f) // FULL)  # 切り上げ
+        rate = material_ratio(defs, f)
+        left = total_progress(defs, f) - f.progress
+        if fit and left > 0:
+            rate = min(rate, left)
+        return -(-labor * rate // FULL)  # 切り上げ
     if is_halted(f, turn):
         return 0
     # 設備が傷んで作れない分の人は雇わない（回6）
