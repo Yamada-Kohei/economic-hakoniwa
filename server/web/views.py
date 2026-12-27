@@ -8,14 +8,17 @@ from django.conf import settings as django_settings
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
+from hakoniwa_core.economy import producer_services
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
+from hakoniwa_core.units import from_milli
 from server.accounts import keys
 from server.country import png as flag_png
 from server.country import services as country_services
@@ -34,6 +37,7 @@ from server.web import (
     food_signal,
     founding,
     good_page,
+    help_topics,
     households,
     military,
     overview,
@@ -47,6 +51,7 @@ from server.web import (
     news as news_views,
 )
 from server.web import politics as politics_views
+from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.world.models import Facility, Island, World
 from server.world.services import grid_size
@@ -138,9 +143,7 @@ def _island_context(request, island_id: int, page: str) -> dict:
         "climate": _climate_name(island),
         # 建設の欄で、この島で使えない施設や生産方式を見分けるため
         "resource_ids": island.resources or [],
-        "producible": sorted(
-            fac.producible_goods(defs, island.resources or [], (island.ext or {}).get("climate"))
-        ),
+        "producible": display.producible(island.resources or [], (island.ext or {}).get("climate")),
         "climate_unusable": fac.climate_unusable_recipes(defs, (island.ext or {}).get("climate")),
         # 探鉱（MI-68）: 見出しのようすと、建設の欄の探鉱の命令（国の要約の island.exploration）
         "exploration": overview.exploration_brief(island),
@@ -268,6 +271,12 @@ FACILITY_STATS = [
     "firms.abandoned",
     "services.workers",
     "services.sales",
+    # 企業向けサービス（設計書 17。切り替えが切の世界には統計が無いので出ない）
+    "upkeep.hours",
+    "upkeep.paid",
+    "upkeep.spared",
+    "upkeep.share",
+    "producer_services.unused",
 ]
 
 
@@ -281,6 +290,7 @@ def facilities_page(request, island_id: int):
     context["fuel_reserves"] = display.fuel_reserves(island) if context["mine"] else []
     if context["mine"]:
         context["table"] = reports.facility_rows(island, context["currency"])
+        context["upkeep"] = upkeep_view.island_info(stats, context["currency"])
     else:
         context["note"] = gettext("他国の島のため、国全体の統計と企業の一覧だけを表示しています。")
         context["firms"] = reports.firm_rows(
@@ -430,16 +440,24 @@ def fx_page(request, island_id: int):
     持ち高と、自国通貨を持つ外国の主体（非居住者の預金）の内訳、為替と資本取引の政策と外国の国債も。"""
     island, context, stats = _report(request, island_id, "fx", gettext("為替と国際収支"))
     data = trade.fx_data(island, context["mine"], context["currency"], history=False)
+    currencies = trade.chart_currencies(island, data)
     context.update(
         fx=data,
+        # 使っている通貨を先に出し、ほかはたたんでおく（全部の国の通貨が並んで長くなるため。UI-130）
+        rates_used=[r for r in data["rates"] if r["uses"]],
+        rates_idle=[r for r in data["rates"] if not r["uses"]],
+        # 中央銀行に、計画経済の国営の商社の預かり（FX-83）がある
+        trader_deposits=any(
+            "deposits" in row for h in data.get("holdings", ()) for row in h["currencies"]
+        ),
         stats=reports.stat_rows(stats, trade.FX_STATS, context["currency"]),
         bop=reports.stat_rows(stats, trade.BOP_STATS, context["currency"]),
-        rate_names=",".join(trade.rate_names(island)),
-        # 為替の売買量は通貨ごとに1枚のグラフに（縦軸にその通貨の記号を付ける。W-70）
-        volume_charts=[
-            {"name": f"fx.volume.{n.removeprefix('fx.')}", "currency": display.currency_name(n[3:])}
-            for n in trade.rate_names(island)
-        ],
+        # 推移のグラフに出す通貨を選ぶ欄。為替の売買量は通貨ごとに1枚のグラフに（縦軸にその通貨の
+        # 記号を付ける。W-70）し、選んだ通貨の分だけ出す
+        chart_currencies=currencies,
+        chart_limit=trade.CHART_CURRENCIES,
+        used_currencies=any(c["used"] for c in currencies),
+        idle_currencies=sum(not c["used"] for c in currencies),
         band=f"{data['band'] * 100:g}",
     )
     if not context["mine"]:
@@ -713,7 +731,30 @@ def world_map(request):
 
 
 def help_page(request):
+    """詳しい仕組みの全部を 1 ページで。話題ごとに分けたページは help_topics_page から。"""
     return render(request, "web/help.html", _help_context())
+
+
+def help_topics_page(request):
+    """手引き「詳しい仕組み」の話題の一覧（UI-123）。"""
+    return render(request, "web/help_topics.html", {"topics": help_topics.TOPICS})
+
+
+def help_topic_page(request, slug: str):
+    """手引き「詳しい仕組み」の話題 1 つ（UI-123）。中身は help.html の節を切り出したもの。"""
+    topic = help_topics.find(slug)
+    if topic is None:
+        raise Http404
+    page = render_to_string("web/help.html", _help_context())
+    return render(
+        request,
+        "web/help_topic.html",
+        {
+            "topic": topic,
+            "topics": help_topics.TOPICS,
+            "contents": help_topics.contents(topic, page),
+        },
+    )
 
 
 def help_start_page(request):
@@ -1015,6 +1056,39 @@ def _stocks_help(config) -> dict | None:
     }
 
 
+def _recycling_help(defs, config) -> dict | None:
+    """手引きの「鉄くずと都市鉱山」に出す数（設計書 5 の FM-88）。
+
+    切の世界は None で、節を出さない。
+    """
+    if not config.get("recycling.enabled"):
+        return None
+
+    def percent(value: float) -> str:
+        return f"{value * 100:g}"
+
+    charge = fac.charge_of(defs, "steel_mill")  # 製鉄所の混ぜる鉄くず（切なら None）
+    return {
+        "mill_share": percent(from_milli(charge["share"])) if charge else "",
+        "reach": percent(config.get("recycling.reach")),
+        "loss": percent(config.get("recycling.loss")),
+        "entry_share": percent(config.get("recycling.entry_share")),
+        "flow_turns": config.get("recycling.flow_turns"),
+    }
+
+
+def _upkeep_help(config) -> dict | None:
+    """手引きの「設備の保守（企業向けサービス）」に出す数（設計書 17。切の世界は None で、節を
+    出さない）。"""
+    if not producer_services.enabled(config):
+        return None
+    spec = producer_services.settings(config)
+    return {
+        "saving": f"{spec['upkeep']['saving'] * 100:g}",
+        "markup": f"{spec['markup'] * 100:g}",
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -1072,6 +1146,10 @@ def _help_context() -> dict:
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
+        # 鉄くずと都市鉱山（FM-88。入の世界だけ節を出す）
+        "recycling_help": _recycling_help(defs, game.config),
+        # 企業向けサービス（設計書 17。入の世界だけ節を出す）
+        "upkeep_help": _upkeep_help(game.config),
         # 国債の債務不履行の罰
         "default_premium": f"{game.config.get('bonds.default_premium') * 100:g}",
         "default_decay": game.config.get("bonds.default_decay_turns"),
@@ -1354,6 +1432,7 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        "contract_bloc_currency": config.get("trade.contract_bloc_currency"),  # FX-112
         "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）

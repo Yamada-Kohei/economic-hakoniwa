@@ -4,6 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 
+// /jsi18n/ のカタログ（Django の JavaScriptCatalog）の代わり。訳が無い文言は原文のまま出る
+globalThis.gettext = (msgid) => msgid;
+globalThis.interpolate = (fmt, obj, named) => (named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt);
+
 test("マスの窓の施設に、施設のページへのリンクを添える", () => {
   const panel = Object.create(TilePanel.prototype);
   panel.el = { dataset: { facilityUrl: "/islands/3/facilities/0/" } };
@@ -38,6 +42,8 @@ test("施設のマスの窓には施設ごとの命令の欄を出さず、場�
   assert.doesNotMatch(html, /data-action="demolish"/);
   // 建て増し（工事）と地名は場所の命令なので地図に残す
   assert.match(html, /data-form="expand"/);
+  // 工期は、資材と人手がそろったときの長さだと書く（掲示板 t/25 #194）
+  assert.match(html, /工期 3 ターン（資材と人手がそろった場合）/);
   assert.match(html, /data-form="place"/);
   assert.match(html, /<a href="\/islands\/3\/facilities\/17\/#actions">施設のページで命令を出す<\/a>/);
   // 町（住宅地）は施設のページを持たないので、撤去と国の住宅は地図に残す（UI-77）
@@ -73,4 +79,48 @@ test("設備の割合は 100 未満を切り捨てる（99.7% が 100% と出な
   };
   assert.match(panel.facilityHtml({ ...base, equipment: 0.997 }), /<th>設備<\/th><td>99%（傷んだ分は作れません）<\/td>/);
   assert.match(panel.facilityHtml({ ...base, equipment: 1 }), /<th>設備<\/th><td>100%<\/td>/);
+});
+
+test("設備を直す資材は、施設のページと同じ文をそのまま出す（UI-124）", () => {
+  const before = globalThis.gettext;
+  globalThis.gettext = (msgid) => msgid;
+  try {
+    const panel = Object.create(TilePanel.prototype);
+    panel.el = { dataset: {} };
+    panel.orders = {};
+    panel.defs = { facilities: { factory: { recipes: {} } } };
+    const base = {
+      number: 17, kind: "factory", name: "工場", kind_name: "工場", owner_name: "国営", accounting_name: "国庫直轄",
+      built: true, stock: [], workers: 10, workers_needed: 10, operating_rate: 1, equipment: 0.8,
+    };
+    const worn = panel.facilityHtml({ ...base, equipment_repair: { now: [], full: [], text: "機械 20 台、鋼鉄 40 トン" } });
+    assert.match(worn, /<th>設備を直す資材<\/th><td>機械 20 台、鋼鉄 40 トン<\/td>/);
+    // 新品の設備と、ほかの国の施設では、API が返さない
+    assert.doesNotMatch(panel.facilityHtml(base), /設備を直す資材/);
+  } finally {
+    globalThis.gettext = before;
+  }
+});
+
+test("企業向けサービス: 買った設備の保守と事業所の売れ行きは、施設のページと同じ文をそのまま出す", () => {
+  const before = globalThis.gettext;
+  globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）
+  try {
+    const panel = Object.create(TilePanel.prototype);
+    panel.el = { dataset: {} };
+    panel.orders = {};
+    panel.defs = { facilities: { factory: { recipes: {} }, service_office: { recipes: {}, name: "サービス事業所" } } };
+    const base = {
+      number: 17, kind: "factory", name: "工場", kind_name: "工場", owner_name: "国営", accounting_name: "国庫直轄",
+      built: true, stock: [], workers: 10, workers_needed: 10, operating_rate: 1, equipment: 1,
+    };
+    const bought = panel.facilityHtml({ ...base, upkeep: { text: "要る手間 100 人月のうち 40 人月を ¤1 で買い…" } });
+    assert.match(bought, /<th>設備の保守<\/th><td>要る手間 100 人月のうち 40 人月を ¤1 で買い…<\/td>/);
+    const office = panel.facilityHtml({ ...base, kind: "service_office", office: { text: "料金は 1 人月 ¤2。" } });
+    assert.match(office, /<th>サービスの売れ行き<\/th><td>料金は 1 人月 ¤2。<\/td>/);
+    // 切の世界と、ほかの国の施設では、API がどちらも返さない
+    assert.doesNotMatch(panel.facilityHtml(base), /設備の保守|サービスの売れ行き/);
+  } finally {
+    globalThis.gettext = before;
+  }
 });

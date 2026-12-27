@@ -334,7 +334,10 @@ def test_contract_delivers_goods_and_money(game, traded):
     run(game, world, 1, extra=offer)
     (c,) = [c for c in contracts.of_island(world, seller.id) if c["proposer"] == seller.id]
     assert c["state"] == contracts.PROPOSED and c["currency"] == buyer.id
-    assert any(e.kind == "contract_offer" for e in buyer.log)
+    # 申し込んだ側と受けた側の知らせに、期間も書く（W-395）
+    for island, kind in ((seller, "contract_proposed"), (buyer, "contract_offer")):
+        (entry,) = [e for e in island.log if e.kind == kind]
+        assert f"（{c['id']}番・期間 6 ターン）" in format_log(game.defs, kind, entry.args)
 
     def accept(island):
         return [("accept_contract", {"contract": c["id"]})] if island is buyer else []
@@ -351,6 +354,25 @@ def test_contract_delivers_goods_and_money(game, traded):
     shipped = [s for s in world_state(world)["shipments"] if s["kind"] == "contract"]
     assert sum(sum(q for _, q in s["batches"]) for s in shipped) <= c["delivered"]
     assert check(world) == []
+
+
+def test_contract_offer_notices_say_the_period(game):
+    """W-395: 契約の申し込みの知らせに期間（ターン数か無期限）を書く。期間を残す前の記録は、前と
+    同じ文のまま（期間の欄を空にする）。"""
+    args = {
+        "contract": 7,
+        "seller": "甲",
+        "buyer": "乙",
+        "good": "coal",
+        "amount": 2,
+        "price": 500,
+        "currency": "ドル",
+    }
+    for kind in ("contract_proposed", "contract_offer"):
+        assert "契約（7番・期間 12 ターン）" in format_log(game.defs, kind, {**args, "turns": 12})
+        endless = {**args, "period": "indefinite"}
+        assert "契約（7番・無期限）" in format_log(game.defs, kind, endless)
+        assert "契約（7番）" in format_log(game.defs, kind, args)
 
 
 def _blockade(game, world, blockader, target, ships=2):

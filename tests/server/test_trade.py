@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -437,6 +438,30 @@ def test_fx_api_for_owner_and_others(client, world):
 # --- 画面 ---------------------------------------------------------------------------------
 
 
+def test_fx_page_shows_the_traders_deposit_in_the_reserves(client, world):
+    """中央銀行の外貨のうち、計画経済の国営の商社の預かり（FX-83。中央銀行は使わない）を分けて出す。
+    手元にない分（貸し出し中）は入れない。預かりがなければ、今までどおり。"""
+    own, second, _ = _trading_world(client)
+    page, note = f"/islands/{own.id}/fx/", "うち国営の商社の預かり"
+
+    def held(deposit):
+        ext = m.Island.objects.get(pk=own.pk).ext
+        ext["trade"]["fx"] = {"cb": {str(second.id): [3000, 2900]}}
+        claims = {"fac:1": {str(second.id): deposit}} if deposit else {}
+        ext.setdefault("plan", {})["export"] = {"deposit": claims}
+        m.Island.objects.filter(pk=own.pk).update(ext=ext)
+        [cb] = client.get(f"/api/islands/{own.id}/fx").json()["holdings"]
+        [row] = cb["currencies"]
+        assert row["amount"] == 3000
+        return row.get("deposits"), client.get(page).content.decode()
+
+    kept, html = held(1200)
+    assert kept == 1200 and f"{note} 1,200" in html and "預かりは商社の物なので" in html
+    assert held(5000)[0] == 3000
+    kept, html = held(0)
+    assert kept is None and note not in html and "預かりは商社の物なので" not in html
+
+
 # 貿易の入口のタブ（W-247）と、持ち主に出す命令の欄
 TRADE_TAB_ORDERS = {
     "trade": ("propose_contract",),
@@ -471,13 +496,90 @@ def test_trade_pages_for_owner_and_others(client, world, page):
     elif page == "trade/merchant":
         assert 'id="merchant"' in html
     elif page == "fx":
-        assert 'id="holdings"' in html and f'data-names="fx.{own.id + 1}' in html
+        assert 'id="holdings"' in html and f'data-names="fx.volume.{own.id + 1}"' in html
     client.logout()
     res = client.get(url)
     assert res.status_code == 200 and res.context["mine"] is False
     html = res.content.decode()
     assert "他国の島のため" in html and 'id="orders"' not in html
     assert "data-order=" not in html and 'id="holdings"' not in html
+
+
+def test_fx_page_starts_with_the_currencies_in_use(client, world):
+    """UI-130（掲示板 t/25 #195）: 為替の画面は、使っている通貨（貿易圏の決済通貨と契約の通貨）の
+    レートとグラフだけを初めに出し、ほかの通貨はたたんでおく。"""
+    own, second, third = _trading_world(client)
+    turn = own.world.turn
+    others = [third.id, *range(third.id + 100, third.id + 145)]  # 島のない番号も「通貨 n」と出る
+    for key in others:
+        own.stats.update_or_create(turn=turn, name=f"fx.{key}", defaults={"value": 1.5})
+    res = client.get(f"/islands/{own.id}/fx/")
+    currencies = res.context["chart_currencies"]
+    assert [c["id"] for c in currencies] == [second.id, *others]
+    assert [c["id"] for c in currencies if c["used"] and c["shown"]] == [second.id]
+    html = res.content.decode()
+    picker = html[html.index('id="chart-currencies"') : html.index("</fieldset>")]
+    front, folded = picker.split("<details>")
+    assert front.count("checkbox") == 1 and f'value="{second.id}"' in front and " checked>" in front
+    assert folded.count("checkbox") == len(others) and "checked" not in folded
+    assert f"ほかの通貨を選ぶ（{len(others)}）" in folded
+    assert f'data-volume="{second.id}" data-names="fx.volume.{second.id}">' in html
+    for key in others:
+        assert f'data-volume="{key}" data-names="fx.volume.{key}" hidden>' in html
+    # レートの表も、使っている通貨だけを初めに出す
+    rates = res.context["fx"]["rates"]
+    assert [r["currency"] for r in res.context["rates_used"]] == [second.id]
+    idle = [r["currency"] for r in rates if not r["uses"]]
+    assert [r["currency"] for r in res.context["rates_idle"]] == idle
+    assert ('<details class="idle-rates">' in html) is bool(idle)
+
+
+def test_fx_page_opens_the_picker_when_no_currency_is_in_use(client, world):
+    """使っている通貨が 1 つも無い国では、選べる物がたたんだ中にしかないので、初めから開いておく
+    （ネオンの見直し #9945）。"""
+    _, second, third = _trading_world(client)
+    third.stats.update_or_create(
+        turn=third.world.turn, name=f"fx.{second.id}", defaults={"value": 1.5}
+    )
+    res = client.get(f"/islands/{third.id}/fx/")
+    assert [(c["id"], c["used"]) for c in res.context["chart_currencies"]] == [(second.id, False)]
+    html = res.content.decode()
+    picker = html[html.index('id="chart-currencies"') : html.index("</fieldset>")]
+    assert "<details open>" in picker and "checked" not in picker
+    assert "見たい通貨を選ぶ" in picker and "選んであります" not in picker
+
+
+def test_fx_charts_fit_in_one_read_of_the_series(client, world):
+    """UI-130: 為替の画面のグラフが頼む統計の名前は、選べる通貨をいっぱいに選んでも、系列の API が
+    1 回に読む数に収まる（前は国が 26 を超えると、後ろのグラフが黙って空になった）。"""
+    own, second, _ = _trading_world(client)
+    html = client.get(f"/islands/{own.id}/fx/").content.decode()
+    charts = html[html.index('id="charts"') :]
+    parts = re.findall(r'data-names="([^"]*)"', charts)
+    names = {n for part in parts for n in part.split(",") if n}
+    whole = {n for n in names if not n.startswith("fx.volume.")}
+    per_currency = 1 + len(re.findall(r'data-currencies="', charts))  # 売買量は通貨ごとの 1 枚
+    assert per_currency == 4 and f"fx.volume.{second.id}" in names
+    total = len(whole) + per_currency * trade_views.CHART_CURRENCIES
+    assert total <= reports.MAX_NAMES and total <= reports.MAX_SERIES
+    assert f'data-limit="{trade_views.CHART_CURRENCIES}"' in charts
+
+
+def test_chart_currencies_open_at_most_the_limit(world, monkeypatch):
+    """使っている通貨が上限より多くても、初めに出すのは上限まで。残りも使っている通貨として前に並ぶ。"""
+    island = m.Island.objects.order_by("id").first()
+    count = trade_views.CHART_CURRENCIES + 3
+    monkeypatch.setattr(
+        trade_views, "rate_names", lambda _: [f"fx.{n}" for n in range(1, count + 2)]
+    )
+    rates = [
+        {"currency": n, "name": f"通貨{n}", "uses": ["契約"] if n > 1 else []}
+        for n in range(1, count + 2)
+    ]
+    got = trade_views.chart_currencies(island, {"rates": rates, "cross": []})
+    assert [c["id"] for c in got] == [*range(2, count + 2), 1]
+    assert sum(c["shown"] for c in got) == trade_views.CHART_CURRENCIES
+    assert sum(c["used"] for c in got) == count
 
 
 def test_the_trader_table_shows_each_bloc_an_import_is_split_over(client, world, monkeypatch):

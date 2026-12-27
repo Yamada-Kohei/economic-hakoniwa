@@ -25,10 +25,13 @@ from hakoniwa_core.economy import (
     is_bank,
     is_contractor,
     is_private_site,
+    is_seized,
     is_self_supporting,
+    is_stopped,
     power_fuel,
     power_fuel_notice,
     receivership,
+    recycling,
     retail,
 )
 from hakoniwa_core.economy import plan as planning
@@ -164,6 +167,15 @@ def price_text(good: str, value: float, currency: str = "") -> str:
     if isinstance(shown_price, float) and not shown_price.is_integer():
         return f"{'-' if shown_price < 0 else ''}{currency_prefix(currency)}{abs(shown_price):,.1f}"
     return money_text(int(shown_price), currency)
+
+
+def producible(resources: list[str], climate: str | None) -> list[str]:
+    """島の地下資源と気候から作れる財（建設の欄の「原料は輸入が必要」の見分けと、国の要約の
+    producible）。くずから作る鋼鉄と銅は、集まるくずの分しか作れないので数えない（鉱石のない島に、
+    輸入が必要と出す）。回収業者の集めるくずは、島で手に入る物に数える（FM-88）。"""
+    defs = get_game().defs
+    made = fac.producible_goods(defs, resources, climate, recycled=False)
+    return sorted(made | {good for good in defs.goods if recycling.collected(defs, good)})
 
 
 def island_for_naming(row: m.Island) -> IslandState:
@@ -405,6 +417,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         info["contract"] = contract_info(island, f)
     info.update(engineers_info(f, fdef))
     info.update(equipment_info(defs, config, f))
+    if mine:
+        repair = equipment_repair(defs, config, f)
+        if repair is not None:
+            info["equipment_repair"] = repair
     if fdef.get("education"):
         info["education"] = education_text(fdef["education"], fac.size_of(f))
     if mine and f.built and len(recipes) > 1:
@@ -453,6 +469,10 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         currency = (island.names or {}).get("currency_symbol", "")
         if mine:  # 施設の帳簿は持ち主だけ（帳簿の API と施設の画面と同じ）
             info["books"] = facility_books(row, f, currency)
+            # 企業向けサービス（設計書 17）は display を使うので、ここで読み込む
+            from server.web import producer_services
+
+            info.update(producer_services.facility_info(island, f, currency))
         if island.has_economy:
             info.update(facility_finance(row, f, island, currency, mine))
     return info
@@ -608,6 +628,58 @@ def equipment_info(defs: Any, config: Any, f: Facility) -> dict[str, Any]:
     if not equipment.has_equipment(defs, config, f):
         return {}
     return {"equipment": round(equipment.condition(f) / fac.FULL, 3)}
+
+
+def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | None:
+    """傷んだ設備を直すのに要る資材（UI-124。持ち主だけに出す）。新品の設備と、設備を持たない施設は
+    None。
+
+    now は次の更新の市場で買おうとする分、full は新品まで直す分、goal は直したい割合（操業目標に
+    1 割を足した割合。農場の機械だけは新品まで直す）。直し始めるほど傷んでいない施設と、差し押さえ
+    中・閉鎖中（直さない）の施設では now は空。text は画面に出す文。"""
+    if not equipment.has_equipment(defs, config, f):
+        return None
+    full = _materials(equipment.shortfall(defs, f))
+    if not full:
+        return None
+    resting = is_stopped(f) or is_seized(f)
+    now: list[dict[str, Any]] = []
+    if not resting and equipment.needs_repair(defs, config, f):
+        now = _materials(equipment.wants(defs, config, f))
+    goal = equipment.level(config, f) / fac.FULL
+    words = {
+        key: "、".join(
+            f"{m['name']} {quantity_text(m['amount'])} {m['unit']}".rstrip() for m in rows
+        )
+        for key, rows in (("now", now), ("full", full))
+    }
+    if resting:
+        text = gettext("新品まで直すのに {full}（差し押さえ中・閉鎖中の施設は直しません）")
+    elif not now:
+        text = gettext(
+            "新品まで直すのに {full}（今の操業目標では、設備が {goal}% を下回ってから直します）"
+        )
+    elif words["now"] == words["full"]:  # 画面に出す桁で同じなら、同じ量を 2 度並べない
+        text = "{full}"
+    else:
+        text = gettext("{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}")
+    return {
+        "now": now,
+        "full": full,
+        "goal": round(goal, 3),
+        "text": text.format(goal=f"{goal * 100:.0f}", **words),
+    }
+
+
+def _materials(amounts: dict[str, int]) -> list[dict[str, Any]]:
+    """goods_list と同じ形で、小さな量も 0 にしない（1 か月の傷みは小数第 1 位に届かないことが
+    多い）。"""
+    defs = get_game().defs
+    rows = goods_list({g: q for g, q in amounts.items() if q > 0})
+    for row in rows:
+        shown_amount = defs.shown_amount(row["good"], from_milli(amounts[row["good"]]))
+        row["amount"] = round(shown_amount, 3)
+    return rows
 
 
 def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
@@ -1287,9 +1359,9 @@ STATUS_HINTS = {
     ),
     "equipment": (
         gettext_lazy(
-            "「二国間契約の申し込み」で補修に要る財を輸入するか、"
-            "「国の倉庫のこのターンの売り買い」で売り出せます。"
-            "国営なら「予算の変更」で公共事業費も確保してください。"
+            "「二国間契約の申し込み」で設備を直す資材を輸入するか、"
+            "「国の倉庫のこのターンの売り買い」で売り出せます（要る資材と量は、施設の欄の"
+            "「設備を直す資材」）。国営なら「予算の変更」で公共事業費も確保してください。"
         )
     ),
     "recipe_change": (
@@ -2850,6 +2922,7 @@ QUANTITY_UNITS = (
     gettext_lazy(" 隻"),
     gettext_lazy(" 株"),
     gettext_lazy(" マス"),
+    gettext_lazy(" 人月"),
     "㎡",
 )
 
@@ -2870,7 +2943,7 @@ def exact_number_text(value: Any) -> str:
 
 
 def is_quantity_unit(unit: str) -> bool:
-    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・㎡）。"""
+    """統計の単位が量か数か（財の量・重さ・人・台・隻・株・マス・人月・㎡）。"""
     return str(unit).startswith("good:") or any(unit == u for u in QUANTITY_UNITS)
 
 
@@ -3023,6 +3096,17 @@ def goods_table(
                 }
             )
     return rows
+
+
+def unmet(record: MarketRecord | None) -> int:
+    """市場に買えなかった量（1000 分の 1 単位）。国の倉庫の買い足しと燃料の備えの買いは、
+    買いたかった量にも買えた量にも数えない（W-328・W-365）。量を残す前の記録は、買いたかった量 −
+    売買の量。"""
+    if record is None:
+        return 0
+    if record.unmet is not None:
+        return record.unmet
+    return max(0, record.demand - record.volume)
 
 
 def latest_markets(island: m.Island, turn: int | None) -> dict[str, Any]:

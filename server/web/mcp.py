@@ -40,6 +40,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import producer_services
 from hakoniwa_core.naming import facility_name
 from server import jsonbody
 from server.accounts import keys
@@ -240,7 +241,10 @@ REPORTS = {
         "持ち主には買い手と売り手の別（国営・民営の施設・商社・海外の"
         "商人・家計・国の倉庫・国の倉庫の輸出の契約の分・政府の工事）ごとの注文・約定・"
         "買えなかった量 groups（買えなかった量のうち、品物が足りなかった量 short と指値が"
-        "届かなかった量 below）と、市場の前に契約へ移した量 contract_reserved。"
+        "届かなかった量 below。unordered は売りが足りない（1 つもない）ので注文に出さなかった"
+        "量）と、その合計と一覧の買えなかった量 unmet のつながり groups_total（差の apart は、"
+        "一覧が数えない国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が届かなかった海外の"
+        "商人の分）と、市場の前に契約へ移した量 contract_reserved。"
         "画面と同じく、その財の国の倉庫の売り買い warehouse_trade と"
         "決まった売り買い warehouse_standing と、資源ごとの補助金 "
         "set_subsidy は set_orders で出す。"
@@ -260,7 +264,8 @@ REPORTS = {
         "取り置いた額 reserved・使った額 spent・預金に戻した額 returned（小売りは直売・屋台に"
         "回すので null）・市場の値段 price・家計の指値の範囲 limits（買えなかった分があった"
         "品目だけ）・家計の買い注文 ordered・買えた量 bought・買えなかった量のうち品物が"
-        "足りなかった量 short と指値が届かなかった量 below の rows。使わなかった取り置き"
+        "足りなかった量 short と指値が届かなかった量 below・売りが足りずに注文に出さなかった量 "
+        "unordered の rows。使わなかった取り置き"
         "（買えなかった分と指値より安く買えた分）は、そのターンのうちにほかの品目には回さず"
         "預金に戻る）"
     ),
@@ -294,7 +299,9 @@ REPORTS = {
         "いますべきこと todo（summary の todo の貿易の行）・"
         "貿易の命令の待っている列と前のターンの結果 orders・契約（送り出した量 shipped・"
         "まだ海の上の量 at_sea と"
-        "着く見込みのターン arrive_first〜arrive_last）・商社・船団（貸した船の運賃の収入 "
+        "着く見込みのターン arrive_first〜arrive_last）・契約を申し込める相手 partners"
+        "（currencies は、その国との契約の通貨に選べる貿易圏の決済通貨。番号を propose_contract の "
+        "currency に書く。出ていなければ選べない）・商社・船団（貸した船の運賃の収入 "
         "charter_income・借りた船に払った運賃 charter_paid）・運ぶ途中の荷（ほかの国から"
         "借りた船なら carrier_name、ほかの国に貸した船で運ぶ荷は direction=lent）・産業政策・"
         "海外の商人 merchant・船の貸し出し lend_ships（命令 set_ship_lending）"
@@ -306,7 +313,9 @@ REPORTS = {
     ),
     "fx": gettext_lazy(
         "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・"
-        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高と"
+        "wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の"
+        "持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・"
+        "固定相場・国の契約の支払い・外国の国債の買いには使わない）と"
         "為替の政策と、中央銀行どうしの融通 swaps（借りている額 "
         "borrowed・限度額 limit・まだ借りられる"
         "額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。"
@@ -1033,9 +1042,23 @@ def _found(request, args):
     }
 
 
-def _report_description(hidden: frozenset[str] = frozenset()):
-    """report の道具の説明: REPORTS の中身（hidden の page を除く）を並べる。値をここで文字列に
-    直すと読み込んだときの言語で固定されてしまうので、lazy のまま足していく。"""
+# 企業向けサービス（設計書 17）のある世界でだけ、report の説明の page の文に続ける文
+UPKEEP_REPORTS = {
+    "market": gettext_lazy(
+        "。企業向けサービスの行には、買えなくても足りない財に数えないわけ note が付く"
+    ),
+    "facilities": gettext_lazy(
+        "。持ち主には、国全体の設備の保守（企業向けサービス）で買った手間・料金・減った傷み・"
+        "売れ残った手間 upkeep も出る。施設ごとの保守 upkeep と事業所の売れ行き office は、"
+        "マスを読む tile に出る"
+    ),
+}
+
+
+def _report_description(hidden: frozenset[str] = frozenset(), extra: dict[str, Any] | None = None):
+    """report の道具の説明: REPORTS の中身（hidden の page を除く）に extra（page → 続ける文）を
+    足して並べる。値をここで文字列に直すと読み込んだときの言語で固定されてしまうので、lazy のまま
+    足していく。"""
     text = gettext_lazy("画面と同じ中身を JSON で: ")
     first = True
     for key, value in REPORTS.items():
@@ -1046,6 +1069,8 @@ def _report_description(hidden: frozenset[str] = frozenset()):
         first = False
         text += key + ": "
         text += value
+        if extra and key in extra:
+            text += extra[key]
     return text
 
 
@@ -1061,13 +1086,15 @@ def _hidden_reports() -> frozenset[str]:
 
 
 def _tool_specs() -> list[dict[str, Any]]:
-    """tools/list の答え。この世界にない画面は report の page から外す。"""
+    """tools/list の答え。この世界にない画面は report の page から外し、この世界にだけある中身の
+    説明を足す。"""
     specs = [t.spec() for t in TOOLS]
     hidden = _hidden_reports()
-    if hidden:
+    extra = UPKEEP_REPORTS if producer_services.enabled(get_game().config) else None
+    if hidden or extra:
         for spec in specs:
             if spec["name"] == "report":
-                spec["description"] = str(_report_description(hidden))
+                spec["description"] = str(_report_description(hidden, extra))
                 page = spec["inputSchema"]["properties"]["page"]
                 page["enum"] = [p for p in page["enum"] if p not in hidden]
     return specs
@@ -1216,6 +1243,8 @@ TOOLS = [
             "自分の島なら施設の帳簿と命令に使う値も。施設の建て増し（expand）は、"
             "同じマスに同じ施設を建てる命令 build（建て増し・農場の次の段階への工事）の資材と工期、"
             "今は通らない理由（problem）。"
+            "自分の施設の設備が傷んでいれば、直すのに要る資材 equipment_repair（次に買う分 now・"
+            "新品まで直す分 full）。"
             "自分の施設が生産調整中・生産停止中なら、目標を下げた理由（在庫の何ターン分か・売れ残り・"
             "付け値と費用・安い輸入）と打てる手 slowdown。施設ごとの命令の一覧（actions）は、"
             "画面と同じく施設のページ（api_get /api/islands/<島>/facilities/<施設番号>）にある。"
@@ -1883,6 +1912,8 @@ SCREENS: dict[str, tuple[str, ...]] = {
     "help_ai": ("guide",),  # guide(which=ai)
     "help_fx": ("guide",),  # guide(which=fx)
     "help_chain": ("defs",),  # 産業のつながりの元は施設の作り方: defs(section="facilities")
+    "help_topics": ("guide",),  # 話題ごとの手引き（UI-123）は guide(which=general) と同じ文
+    "help_topic": ("guide",),
     "terms": ("guide",),  # 利用規約は guide(which=terms)
     "island": ("summary", "map", "tile"),  # 地図の重ね表示は map の overlay
     "home": ("summary",),  # 今月すべきこと（todo）・注意・主な変化・国勢と貿易の 1 行・資源・出来事

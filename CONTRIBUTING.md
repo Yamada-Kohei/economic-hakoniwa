@@ -21,7 +21,7 @@ CI（`.github/workflows/ci.yml`）は、変えたファイルに要る試験だ�
 | 変えたファイル | 回るもの |
 |---|---|
 | `docs/` だけ | 文書の確かめ（`tools/spec/design_index.py check` と docs/ を読む試験） |
-| `tools/deploy/`・`tools/nightly/`・`tools/perf/`・`tools/regime_cmp/`、上の階の説明（README など） | 上に加えて lint（ruff・shellcheck・定義データ・移行ファイルの作り忘れ） |
+| `tools/deploy/`・`tools/nightly/`・`tools/perf/`・`tools/regime_cmp/`、上の階の説明（README など） | 上に加えて lint（ruff・shellcheck・公開サーバーの台本の試験・定義データ・移行ファイルの作り忘れ） |
 | `server/`・`tests/server/`・`manage.py`、画面の道具（`tools/playtest/` など） | 上に加えて画面の試験（`tests/server` と `tests/core/test_dates.py`）。`server/static/js/` なら JavaScript の試験も |
 | それ以外（`hakoniwa_core/`・`packs/`・`schemas/`・`game.yaml`・`pyproject.toml`・`tests/core/`・CI 自身など） | すべての試験 |
 

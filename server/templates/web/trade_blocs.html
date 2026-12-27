@@ -17,7 +17,7 @@
           <tr><th>{% translate "決済通貨" %}</th><td>{{ b.currency_name }}{% if mine and b.currency != island.id %}<br><small>{% blocktranslate with c=b.currency_name r=b.rate|floatformat:4 %}今のレート: {{ c }} 1 = 自国通貨 {{ r }}{% endblocktranslate %}</small>{% endif %}</td></tr>
           <tr><th>{% translate "圏内の関税" %}</th><td>{% if b.no_tariff %}{% translate "なし（圏の市場で買った荷に関税をかけない決まり）" %}{% else %}{% translate "加盟国が決める" %}{% endif %}</td></tr>
           {% if b.fixed %}<tr><th>{% translate "圏内の固定価格" %}</th><td>{% for f in b.fixed %}{{ f.name }} {{ b.currency_symbol|currency_prefix }}{{ f.price|floatformat:"-1g" }}/{{ f.unit }}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endif %}
-          {% if b.leaving %}<tr><th></th><td class="warning">{% translate "次のターンに抜けます（運ぶ途中の荷はそのまま届きます）。" %}</td></tr>{% endif %}
+          {% if b.leaving %}<tr><th></th><td class="warning-cell">{% translate "次のターンに抜けます（運ぶ途中の荷はそのまま届きます）。" %}</td></tr>{% endif %}
         </table>
 
         {% if mine %}

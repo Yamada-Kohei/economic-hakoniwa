@@ -114,6 +114,33 @@ def test_buyer_and_seller_groups_show_who_could_not_buy(client, world):
     assert 'data-slot="groups"' not in html
 
 
+def test_unmet_amount_is_not_shrunk_by_reserve_buys(client, world):
+    """W-365: 国の倉庫の備蓄と発電所の燃料の備えの買いは、買いたかった量に入らず売買の量に入るので、
+    「買えなかった量」は記録の量で出す（引き算では備えの買えた分だけ小さく出る）。量を残す前の記録は
+    今までどおり引き算で出す。"""
+    from server.economy.models import MarketRecord
+    from server.web import display, reports
+
+    island = _own_island(client)
+    _market(island)
+
+    def shown():
+        [row] = [r for r in reports.market_table(island, {}, "") if r["good"] == "food"]
+        return row["unmet"]
+
+    row = MarketRecord.objects.filter(island=island, turn=4)
+    row.update(demand=3000, volume=2000, unmet=None)
+    before = shown()
+    row.update(unmet=2500)  # 備えの買いが 1500 約定し、ほかの買い手は 500 しか買えなかった
+    assert shown() == before * 2.5
+    page = client.get(f"/islands/{island.id}/market/").content.decode()
+    assert f'warning-cell">{display.quantity_text(shown())}<' in page
+    latest = client.get(f"/api/islands/{island.id}/market/food").json()["latest"]
+    assert latest["unmet"] == pytest.approx(shown(), abs=0.001)  # 品目の API にも同じ量を出す
+    row.update(demand=3000, volume=4000)  # 備えの買いが多くても 0 にならない
+    assert shown() == before * 2.5
+
+
 def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, world):
     """W-346: 買えなかった量を「品物が足りなかった量」short と「指値が届かなかった量」below に
     分け（分けを残す前の記録は None）、輸出の契約の分の政府の買いを別の行にする。市場の前に契約の
@@ -139,6 +166,48 @@ def test_groups_split_what_could_not_be_bought_and_show_contract_buys(client, wo
     assert data["contract_reserved"] > 0
     _login(client, "other")
     assert "contract_reserved" not in client.get(f"/api/islands/{island.id}/market/food").json()
+
+
+def test_groups_show_what_was_not_ordered_and_add_up_to_the_unmet_amount(client, world):
+    """W-374: 売りが足りずに注文に出さなかった量も、買い手の別に出す（誰も売っていない財も）。別
+    ごとの合計と一覧の「買えなかった量」のつながりを groups_total に出し、合わないときは、一覧が
+    数えない買いの分を apart に出す。残す前の記録は None。"""
+    from server.economy.models import MarketRecord
+
+    island = _own_island(client)
+    _market(island)
+    url = f"/api/islands/{island.id}/market/food"
+    record = MarketRecord.objects.filter(island=island, turn=4)
+
+    def shown(**fields):
+        record.update(**fields)
+        data = client.get(url).json()
+        return {r["group"]: r for r in data["groups"]}, data["groups_total"], data["latest"]
+
+    # 誰も売っていない: 注文は 1 つも無く、家計と国営の施設の買いたかった量だけがある
+    buyers = {"household": [0, 0, 0, 3000], "state": [0, 0, 0, 1000]}
+    rows, total, latest = shown(
+        buyers=buyers, sellers={}, supply=0, volume=0, demand=4000, unmet=None
+    )
+    assert rows["household"]["buy"] == 0
+    assert rows["household"]["unordered"] == 3 * rows["state"]["unordered"] > 0
+    assert total["missing"] == total["unordered"] == total["unmet"] == latest["unmet"] > 0
+    assert total["unfilled"] == total["apart"] == 0
+    # 売りはあるが足りない: 買えなかった量と注文に出さなかった量を合わせて一覧の量になる
+    buyers = {"household": [2000, 1500, 500, 3000]}
+    rows, total, latest = shown(buyers=buyers, supply=1500, volume=1500, demand=5000, unmet=3500)
+    assert rows["household"]["unfilled"] + rows["household"]["unordered"] == total["missing"]
+    assert total["missing"] == total["unmet"] == latest["unmet"] and total["apart"] == 0
+    # 一覧が数えない買い（国の倉庫の備蓄の買い足し）の買えなかった分は、差として出す
+    buyers = {"household": [2000, 1500, 500, 3000], "warehouse": [800, 300, 500, 0]}
+    rows, total, latest = shown(buyers=buyers)
+    assert total["apart"] == rows["warehouse"]["unfilled"] > 0
+    assert total["missing"] == pytest.approx(total["unmet"] + total["apart"])
+    # 残す前の記録
+    rows, total, _ = shown(buyers={"household": [2000, 1500, 500]})
+    assert rows["household"]["unordered"] is None and total is None
+    _login(client, "other")
+    assert "groups_total" not in client.get(url).json()
 
 
 def test_contract_reserve_of_a_turn_without_its_market_shows_in_the_market_now(client, world):

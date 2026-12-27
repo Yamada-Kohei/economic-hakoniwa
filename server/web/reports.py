@@ -28,6 +28,7 @@ from hakoniwa_core.economy import (
     debt,
     entity_of,
     is_public_service,
+    producer_services,
     services,
 )
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
@@ -156,6 +157,21 @@ _EXTRA_STATS = [
     ("equipment.wear", gettext_lazy("施設の設備の傷み（1ターンの値打ちの減り）"), "money"),
     ("equipment.condition", gettext_lazy("施設の設備の平均の残り"), "%"),
     ("equipment.repair", gettext_lazy("施設の設備の直しに使った額（1ターン）"), "money"),
+    # 企業向けサービス（設計書 17）。単位は定義の財の unit・display_scale（1）と同じにそろえる
+    # （切の世界には財がないので、ここに直に書く）
+    (
+        "upkeep.hours",
+        gettext_lazy("施設が設備の保守に買った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
+    ("upkeep.paid", gettext_lazy("施設が設備の保守に払った料金（1ターン）"), "money"),
+    ("upkeep.spared", gettext_lazy("設備の保守で防いだ傷み（1ターンの値打ち）"), "money"),
+    ("upkeep.share", gettext_lazy("設備の保守で防いだ傷みの割合"), "%"),
+    (
+        "producer_services.unused",
+        gettext_lazy("売れ残った企業向けサービス（1ターン）"),
+        gettext_lazy(" 人月"),
+    ),
     (
         "warehouse.to_state",
         gettext_lazy("国の倉庫から国営の施設に渡した原料の額（1ターン）"),
@@ -1269,14 +1285,30 @@ def market_table(
                 volume=display.amount(record.volume, good),
                 demand=display.amount(record.demand, good),
                 supply=display.amount(record.supply, good),
-                unmet=display.amount(max(0, record.demand - record.volume), good),
             )
+            note = good_note(good)
+            if note is None:
+                row["unmet"] = display.amount(display.unmet(record), good)
+            else:
+                row["note"] = note
             previous = before.get(good)
             if previous is not None and previous.price:
                 change = round((record.price / previous.price - 1) * 100, 1)
                 row["change"] = f"{change:+.1f}%" if change else "0.0%"
         rows.append(row)
     return rows
+
+
+def good_note(good: str) -> str | None:
+    """品目のページと API に添える、財 good の一言。企業向けサービスは買えなくても施設は今までどおり
+    動くので、足りない財に数えず（設計書 17 PS-11）、代わりにそのわけを書く。買えなかった分は、買い
+    注文と売買量の差で分かる。ほかの財は None。"""
+    if good != producer_services.good_of(get_game().config):
+        return None
+    return gettext(
+        "設備を持つ施設が、傷みを減らす保守に買います。買えなくても施設は今までどおり"
+        "動くので、足りない財には数えません。ためておけず、島の外へも出せません。"
+    )
 
 
 def market_series(
@@ -1313,6 +1345,9 @@ def market_series(
         "demand": [_qty(good, r.demand) for r in records],
         "supply": [_qty(good, r.supply) for r in records],
     }
+    note = good_note(good)
+    if note is not None:
+        data["note"] = note
     latest = MarketRecord.objects.filter(island=island, good=good).order_by("-turn").first()
     if latest is not None:
         previous = MarketRecord.objects.filter(
@@ -1329,12 +1364,15 @@ def market_series(
             "demand": _qty(good, latest.demand),
             "supply": _qty(good, latest.supply),
         }
+        if note is None:  # 企業向けサービスは、買えなくても足りない財に数えない（good_note）
+            data["latest"]["unmet"] = _qty(good, display.unmet(latest))
     if mine:
         state = display.island_for_naming(island)
         turn = latest.turn if latest is not None else None
         data["trades"] = trades(island, state, good, turn) if turn is not None else []
         data["short"] = short_facilities(island, state, good)
         data["groups"] = market_groups(good, latest)
+        data["groups_total"] = groups_total(good, latest)
         # 市場の前に、輸出の契約の分として作り手から国の倉庫へ移した量（W-303 の取り置き。市場の
         # 注文と約定には入らない。W-346）。上の買い手と売り手の別（groups）と同じ、この財の最後の
         # 市場の記録のターンの分。品目のページの「今の市場」と市場の一覧は、統計の最後のターンの
@@ -1376,8 +1414,9 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
     残す前の記録は空。施設の工事と修理の資材は、その施設の国営・民営に数える。
 
     買えなかった量は、「品物が足りなかった量」（指値が市場の値段に届いていたのに物が足りなかった
-    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。分けを
-    残す前の記録（買い手の値が [注文した量, 約定した量] の 2 つ）は、どちらも None。"""
+    分と、売りがなかったときの全部）short と「指値が届かなかった量」below に分ける（W-346）。
+    unordered は、買いたかったのに売りが足りない（1 つもない）ので注文に出さなかった量（W-374）。
+    どれも、それを残す前の記録（買い手の値の数が少ない）では None。"""
     if record is None:
         return []
     buyers, sellers = record.buyers or {}, record.sellers or {}
@@ -1389,10 +1428,12 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
         ordered, bought = (buy or (0, 0))[:2]
         offered, sold = sell or (0, 0)
         unfilled = max(0, ordered - bought)
-        short_qty = below_qty = None
+        short_qty = below_qty = unordered = None
         if buy and len(buy) > 2:
             short = min(unfilled, max(0, buy[2]))
             short_qty, below_qty = _qty(good, short), _qty(good, unfilled - short)
+        if buy and len(buy) > 3:
+            unordered = _qty(good, buy[3])
         rows.append(
             {
                 "group": group,
@@ -1402,11 +1443,36 @@ def market_groups(good: str, record: MarketRecord | None) -> list[dict[str, Any]
                 "unfilled": _qty(good, unfilled),
                 "short": short_qty,
                 "below": below_qty,
+                "unordered": unordered,
                 "sell": _qty(good, offered),
                 "sold": _qty(good, sold),
             }
         )
     return rows
+
+
+def groups_total(good: str, record: MarketRecord | None) -> dict[str, float] | None:
+    """買い手の別（market_groups）の合計と、市場の一覧の「買えなかった量」のつながり（W-374）。
+
+    missing は、全部の別の買えなかった量 unfilled と注文に出さなかった量 unordered の合計。一覧の
+    買えなかった量 unmet との差 apart は、一覧が数えない買い（国の倉庫の備蓄の買い足し・発電所の
+    燃料の備え・指値が市場の値段に届かなかった海外の商人）の分。別が無い記録と、注文に出さなかった
+    量を残す前の記録、足りない財に数えない財（good_note）は None。"""
+    if record is None or not record.buyers or good_note(good) is not None:
+        return None
+    buys = list(record.buyers.values())
+    if any(len(buy) < 4 for buy in buys):
+        return None
+    unfilled = sum(max(0, buy[0] - buy[1]) for buy in buys)
+    unordered = sum(buy[3] for buy in buys)
+    unmet = display.unmet(record)
+    return {
+        "unfilled": _qty(good, unfilled),
+        "unordered": _qty(good, unordered),
+        "missing": _qty(good, unfilled + unordered),
+        "unmet": _qty(good, unmet),
+        "apart": _qty(good, max(0, unfilled + unordered - unmet)),
+    }
 
 
 def _qty(good: str, milli: int) -> float:
@@ -1685,6 +1751,7 @@ SECTOR_NAMES = {
     "services": gettext_lazy("商業・サービス業"),
     "shop": gettext_lazy("商業・サービス業"),
     "department_store": gettext_lazy("商業・サービス業"),
+    "service_office": gettext_lazy("商業・サービス業"),
 }
 
 

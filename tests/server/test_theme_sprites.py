@@ -18,8 +18,9 @@ import yaml
 from django.conf import settings
 
 from hakoniwa_core import stops
+from hakoniwa_core.config import load_config
+from hakoniwa_core.defs import load_defs
 from hakoniwa_core.facilities import max_size
-from hakoniwa_core.game import load_game
 
 THEMES = settings.BASE_DIR / "server" / "static" / "themes"
 THIRD_PARTY = settings.BASE_DIR / "THIRD_PARTY.md"
@@ -60,11 +61,27 @@ def _capital_combos() -> set[str]:
     return {"-".join(combo) for combo in itertools.product(*[b for b in per_axis if b])}
 
 
+# 定義に施設や財を足す切り替え（定義の requires_setting）。既定が切の施設も、入にする前に絵を
+# 置くので、絵の名前は入の定義で見る（企業向けサービスのサービス事業所。設計書 17。鉄くずの
+# 回収業者・電炉と銅くず。設計書 5 の FM-88）
+GATED_SWITCHES = ("producer_services.enabled", "recycling.enabled")
+
+
 @functools.cache
 def _defs():
-    """定義データ。server.game.get_game は DB の世界から倍を読むので使わない（DB のない試験で、
-    ほかの試験が先に読み込んでいたかどうかで結果が変わっていた）。絵の名前は倍によらない。"""
-    return load_game(settings.HAKONIWA_GAME_CONFIG).defs
+    """定義データ（GATED_SWITCHES を入にしたもの）。
+
+    server.game.get_game は DB の世界から倍を読むので使わない（DB のない試験で、ほかの試験が
+    先に読み込んでいたかどうかで結果が変わっていた）。絵の名前は倍によらない。
+    """
+    config = load_config(settings.HAKONIWA_GAME_CONFIG)
+    for name in GATED_SWITCHES:
+        *path, key = name.split(".")
+        section = config.raw
+        for part in path:
+            section = section[part]
+        section[key] = True
+    return load_defs(config)
 
 
 def _allowed_keys(theme: dict | None = None) -> set[str]:

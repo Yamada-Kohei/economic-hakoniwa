@@ -28,6 +28,7 @@ from hakoniwa_core.economy import (
     household,
     is_public_service,
     is_transport,
+    producer_services,
     shares,
     trucks,
 )
@@ -450,18 +451,24 @@ def is_short(record: Any, share: int) -> bool:
 def _shortages(island: IslandState, config) -> None:
     """市場で買いたい量の records.shortage.share 以上が、売りに出た量で足りなかった財（is_short）を
     数え、records.shortage.turns ターン続いたらターンログで知らせる（続いている間は1度だけ。産業の
-    鎖の画面。フェーズ3-2）。"""
+    鎖の画面。フェーズ3-2）。企業向けサービスは、買えなくても施設は今までどおり動くので数えない
+    （設計書 17 PS-11）。"""
     settings = config.get("records.shortage")
     share = to_basis(settings["share"])
     before = island.economy.ext.get(SHORTAGE, {})
+    optional = producer_services.good_of(config)
     now = {}
     for record in sorted(island.markets, key=lambda r: r.good):
-        if not is_short(record, share):
+        if record.good == optional or not is_short(record, share):
             continue
         turns = before.get(record.good, 0) + 1
         now[record.good] = turns
         if turns == settings["turns"]:
-            got = record.volume * 100 // record.demand
+            # 国の倉庫の備蓄と燃料の備えの買いは、買いたい量にも買えた量にも数えない（W-365）
+            unmet = record.unmet
+            if unmet is None:
+                unmet = max(0, record.demand - record.volume)
+            got = (record.demand - unmet) * 100 // record.demand
             args = {"good": record.good, "turns": turns, "share": got}
             island.log.append(LogEntry("shortage_continued", args))
     if now:

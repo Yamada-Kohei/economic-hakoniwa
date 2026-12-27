@@ -134,6 +134,22 @@ def test_sold_out_with_unmet_buyers_says_it_is_raising(slowed):
     assert "減らしています" not in why["text"]
 
 
+def test_unmet_buyers_count_even_when_reserve_buys_hide_them(slowed):
+    """W-365: 備えの買いが約定して売買の量が買いたかった量より多く見えても、記録に買えなかった量が
+    あれば、計算の側と同じく売り切れて増やす側に読む。"""
+    island, row, good, _, _ = slowed
+    Trade.objects.filter(island=island).delete()
+    MarketRecord.objects.filter(island=island).update(demand=9_000, volume=30_000, unmet=2_000)
+    row.economy.update(target=460, sales={good: [OFFERED, OFFERED, 0]}, expected={good: OFFERED})
+    row.economy[COST_FLOOR] = {good: 1}
+    row.operating_rate = 260
+    row.save(update_fields=["economy", "operating_rate"])
+    row.stocks.all().delete()
+    why = slowdown.explain(slowdown.Facts(island), facility_from_row(row))
+    assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
+    assert f"買えなかった買い手（{slowdown._qty(good, 2_000)}）" in why["text"]
+
+
 def test_price_cap_below_cost_is_the_only_reason(slowed):
     """混合経済で値段の上限が費用より低く、値段が上限に張り付いていれば、売れる見込みを 0 にする
     決まりのわけだけを出し、手は上限の見直しと生産補助にする。"""

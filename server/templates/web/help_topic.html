@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load i18n static %}
+{# 手引き「詳しい仕組み」の話題 1 つ（UI-123）。中身は help.html の節（server/web/help_topics.py が切り出す） #}
+{% block title %}{% blocktranslate with t=topic.title %}手引き：{{ t }}{% endblocktranslate %} - {% translate "経済版箱庭諸国" %}{% endblock %}
+{% block meta_description %}{% blocktranslate with s=topic.summary %}経済版箱庭諸国の手引き。{{ s }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/military.css' %}">
+<h1>{% blocktranslate with t=topic.title %}手引き：{{ t }}{% endblocktranslate %}</h1>
+{% include "web/help_guides.html" with current="help_topic" %}
+
+<p>{{ topic.summary }}</p>
+{% if contents|length > 1 %}
+<nav class="panel" aria-label="{% translate 'このページの目次' %}">
+  <h2>{% translate "目次" %}</h2>
+  <ul>
+    {% for s in contents %}<li><a href="#{{ s.id }}">{{ s.title|safe }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+{% for s in contents %}{{ s.html|safe }}
+
+{% endfor %}
+<nav class="panel" aria-label="{% translate 'ほかの話題' %}">
+  <h2>{% translate "ほかの話題" %}</h2>
+  <ul>
+    {% for t in topics %}{% if t.slug != topic.slug %}<li><a href="{% url 'help_topic' t.slug %}">{{ t.title }}</a></li>
+    {% endif %}{% endfor %}
+    <li><a href="{% url 'help' %}">{% translate "全部を 1 ページで読む" %}</a></li>
+  </ul>
+</nav>
+{% endblock %}

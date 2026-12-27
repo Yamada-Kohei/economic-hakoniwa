@@ -27,6 +27,7 @@ export class LineChart {
     this.turns = [];
     this.series = [];
     this.hidden = new Set();
+    this.colors = new Map();
     this.hover = null;
     this.loaded = false;
 
@@ -77,7 +78,8 @@ export class LineChart {
     this.error = false;
     this.turns = turns;
     if (this.logLink) this.logLink.hidden = true;
-    this.series = series.map((s, i) => ({ ...s, color: s.color || COLORS[i % COLORS.length] }));
+    this.colors = seriesColors(series, this.colors);
+    this.series = series.map((s) => ({ ...s, color: this.colors.get(s.key) }));
     this.hover = null;
     this.tip.hidden = true;
     this.renderLegend();
@@ -300,6 +302,16 @@ export class LineChart {
     this.tip.hidden = true;
     this.draw();
   }
+}
+
+/**
+ * 系列の色（key → 色）。並べた順に COLORS を使う。前に描いたときからある系列は同じ色のままにし、足した系列には
+ * 空いている色を使う（線を足したり外したりしても、ほかの線の色が変わらない）。
+ */
+export function seriesColors(series, before = new Map()) {
+  const kept = new Set(series.map((s) => s.color || before.get(s.key)).filter(Boolean));
+  const free = COLORS.filter((c) => !kept.has(c));
+  return new Map(series.map((s, i) => [s.key, s.color || before.get(s.key) || free.shift() || COLORS[i % COLORS.length]]));
 }
 
 /** 目盛りの幅: 1・2・5 × 10 の累乗のうち、step 以上でいちばん小さいもの。 */

@@ -201,6 +201,7 @@ class Employment(IslandStage):
         if island.has_economy:
             settle_arrears(island)
         planned_now = planning.is_planned(island, defs)
+        recycling.refresh_charges(island, defs, config)  # 製鉄所の転炉に混ぜる鉄くず（FM-88）
         for f in island.facilities:
             fac.refresh_fuel(defs, f)  # 燃料の足りない機械の畑は手作業で（FM-51）
             fac.refresh_fertilizer(defs, f)  # 肥料の足りない畑は肥料なしで（FM-53）
@@ -1507,10 +1508,12 @@ class Employment(IslandStage):
 
     @staticmethod
     def _surcharge(island: IslandState, ctx: StageContext, wanted: int, hired: int) -> None:
-        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。"""
+        """運送業の人手が足りない割合だけ、運賃の率を割り増す（最大 freight.max_surcharge 倍）。段の
+        初めの取り置き（設備の直し）が前のターンの割り増しで数えた率は捨て、市場に持ち越さない。"""
         top = to_basis(ctx.config.get("freight.max_surcharge"))
         short = (wanted - hired) * BASIS // wanted if wanted > 0 else 0
         island.economy.freight["surcharge"] = min(top, BASIS + short)
+        freight.forget(island)
 
 
 def settle_arrears(island: IslandState) -> None:
