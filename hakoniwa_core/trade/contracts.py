@@ -262,6 +262,10 @@ def propose(
     _keep_carriage(contract, payload.get("carriage"))
     contracts(world).append(contract)
     args = _args(world, contract)
+    if contract["indefinite"]:  # 期間も知らせる（公電の約束と違う期間に気付けるように。W-395）
+        args["period"] = "indefinite"
+    else:
+        args["turns"] = contract["turns"]
     carried = "_carried" if contract.get("carriage") == BY_SELLER else ""  # 値段は運賃込み
     island.log.append(LogEntry(f"contract_proposed{carried}", args))
     world.islands[partner].log.append(LogEntry(f"contract_offer{carried}", args))

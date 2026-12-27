@@ -14,20 +14,20 @@ import shutil
 import subprocess
 import sys
 import time
+from io import StringIO
 from pathlib import Path
 
 import pytest
+from django.core.management import call_command
+from django.utils import timezone
+
+from server.world.models import World
 
 BIN = Path(__file__).resolve().parents[2] / "tools/deploy/prod/bin"
 FAILED = "Traceback (most recent call last):\n  File ...\nIndexError: list index out of range"
 ADVANCED = "ターン 355 に進めました（26.04 秒）"
 NOT_YET = "次の更新は 2026-12-26 11:50:02+00:00 です"
 RUNNING = "更新中です（2026-12-26 07:50:02+00:00 から）"
-
-pytestmark = pytest.mark.skipif(
-    sys.platform == "win32" or shutil.which("flock") is None,
-    reason="台本は Linux の bash と flock で動く",
-)
 
 
 class Machine:
@@ -81,6 +81,8 @@ class Machine:
 
 @pytest.fixture
 def machine(tmp_path: Path) -> Machine:
+    if sys.platform == "win32" or shutil.which("flock") is None:
+        pytest.skip("台本は Linux の bash と flock で動く")
     return Machine(tmp_path)
 
 
@@ -123,3 +125,29 @@ def test_a_leftover_running_mark_is_not_a_recovery(machine: Machine):
 def test_nothing_is_told_without_a_failure(machine: Machine, out: str):
     machine.run_turn(out)
     assert machine.sent() == []
+
+
+def _run_turn_says(*args: str) -> str:
+    out = StringIO()
+    call_command("run_turn", *args, stdout=out)
+    return out.getvalue().strip()
+
+
+def test_the_script_looks_for_the_real_words_of_run_turn(world: World):
+    """台本は、直ったかを run_turn が出す文で見る。文を直して台本を直し忘れると、直った知らせが
+    黙って出なくなるので、実際の文を台本の決まりに当てる。"""
+    text = (BIN / "hakoniwa-run-turn").read_text(encoding="utf-8")
+    (recovered,) = re.findall(r"grep -qE '([^']+)' <<<", text)
+    (advanced,) = re.findall(r"grep -q '([^']+)' <<<", text)
+
+    done = _run_turn_says("--force")
+    not_yet = _run_turn_says()
+    World.objects.update(paused=True)
+    paused = _run_turn_says()
+    World.objects.update(paused=False, updating_since=timezone.now())
+    running = _run_turn_says()
+
+    said = [done, not_yet, paused, running]
+    assert len(set(said)) == 4, said  # 4 つの場面を、どれも本当に通っている
+    assert [bool(re.search(recovered, s)) for s in said] == [True, True, False, False], said
+    assert [bool(re.search(advanced, s)) for s in said] == [True, False, False, False], said

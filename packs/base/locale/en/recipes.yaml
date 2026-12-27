@@ -25,6 +25,11 @@ farm_luxury_crop_fertilized_mechanized: Luxury Crop (Fertilized, Mechanized)
 farm_fertilized_modern: Grain (Modernized)
 farm_cotton_fertilized_modern: Cotton (Modernized)
 farm_luxury_crop_fertilized_modern: Luxury Crop (Modernized)
+lumber_camp_default_mechanized: Wood (Mechanized)
+lumber_camp_default_modern: Wood (Modernized)
+fishing_port_default_mechanized: Fish (Mechanized)
+ranch_default_mechanized: Meat (Mechanized)
+ranch_default_modern: Meat (Modernized)
 thermal_power_plant_default: Coal-Fired Generation
 thermal_power_plant_fuel: Oil-Fired Generation
 automobile_plant_default: Assembling Parts

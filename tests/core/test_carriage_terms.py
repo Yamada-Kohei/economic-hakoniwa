@@ -102,7 +102,8 @@ def test_an_offer_with_the_sellers_ships_runs_to_delivery(game, traded, carriage
     assert [kind for kind, _ in got] == ["contract_offer_carried", *["contract_offer"] * 2]
     assert ["運賃込み" in text for _, text in got] == [True, False, False]
     [sent] = [e for e in seller.log if e.kind == "contract_proposed_carried"]
-    assert "船は島1が出します" in format_log(game.defs, sent.kind, sent.args)
+    says = f"（{c['id']}番・期間 6 ターン。船は島1が出します）"  # 期間も書く（W-395）
+    assert says in got[0][1] and says in format_log(game.defs, sent.kind, sent.args)
     stock.add(seller.warehouse, "coal", 20 * MILLI, world.turn, game.defs.goods)
     accept = [("accept_contract", {"contract": c["id"]})]
     run(game, world, 1, extra=lambda i: accept if i.id == 2 else [])

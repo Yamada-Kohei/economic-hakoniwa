@@ -154,6 +154,10 @@ def test_wide_tables_scroll_inside_their_own_box(world):
         economy,
     )
     assert tables and len(boxed) == len(tables)
+    # 施設のページの表も、長い英語の項目の名前を折り返す（値の欄が細くならないように）
+    number = island.facilities.filter(kind="farm").first().number
+    facility = browser.get(f"/islands/{island.id}/facilities/{number}/").content.decode()
+    assert re.search(r'<div class="table-scroll">\s*<table class="info wrap-heads">', facility)
 
 
 @override_settings(LANGUAGES=[("ja", "日本語"), ("en", "English")])
