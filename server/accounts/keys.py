@@ -27,6 +27,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from server.accounts import throttle
 from server.accounts.models import ApiKey
@@ -115,12 +116,14 @@ def charge(key: ApiKey, cost: int = 1) -> int:
 def over_limit_response(wait: int, cost: int = 1) -> JsonResponse:
     limit = settings.HAKONIWA_AI_CALLS_PER_MINUTE
     if cost > limit:
-        text = (
-            f"一度に {cost} 件の処理は送れません。AI 用の鍵で 1 分に使えるのは {limit} 件までです。"
-            "件数を減らして送ってください"
-        )
+        text = gettext(
+            "一度に {cost} 件の処理は送れません。AI 用の鍵で 1 分に使えるのは {limit} "
+            "件までです。件数を減らして送ってください"
+        ).format(cost=cost, limit=limit)
     else:
-        text = f"AI 用の鍵で使えるのは 1 分に {limit} 件までです。{wait} 秒ほど待ってください"
+        text = gettext(
+            "AI 用の鍵で使えるのは 1 分に {limit} 件までです。{wait} 秒ほど待ってください"
+        ).format(limit=limit, wait=wait)
     return _error(text, 429, **{"Retry-After": str(wait)})
 
 
@@ -162,11 +165,13 @@ class KeyMiddleware:
         if header and request.path.startswith(KEY_PATHS):
             scheme, _, token = header.partition(" ")
             if scheme.lower() != "bearer":
-                return _error("Authorization は「Bearer <AI 用の鍵>」の形で送ってください", 401)
+                return _error(
+                    gettext("Authorization は「Bearer <AI 用の鍵>」の形で送ってください"), 401
+                )
             key = find(token.strip())
             if key is None:
                 return _error(
-                    "AI 用の鍵が正しくないか、取り消されています",
+                    gettext("AI 用の鍵が正しくないか、取り消されています"),
                     401,
                     **{"WWW-Authenticate": 'Bearer realm="hakoniwa"'},
                 )

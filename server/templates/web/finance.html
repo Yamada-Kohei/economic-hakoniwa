@@ -40,9 +40,9 @@
           <tbody>
             {% for b in banks %}
             <tr>
-              <td><a href="{% url 'island' island.id %}?x={{ b.x }}&amp;y={{ b.y }}">{{ b.name }}</a><br><small class="muted">({{ b.x }}, {{ b.y }})・{{ b.owner_name }}</small></td>
+              <td><a href="{% url 'island' island.id %}?x={{ b.x }}&amp;y={{ b.y }}">{{ b.name }}</a><br><small class="muted">({{ b.x }}, {{ b.y }}){% translate "・" %}{{ b.owner_name }}</small></td>
               <td>{{ b.deposits|default:"-" }}</td><td>{{ b.loans|default:"-" }}</td><td>{{ b.net_worth|default:"-" }}</td>
-              <td>{{ b.capital_ratio|default:"融資なし" }}<br><small class="muted">{% blocktranslate with r=b.regulatory_ratio %}規制 {{ r }} 以上{% endblocktranslate %}</small></td>
+              <td>{{ b.capital_ratio|default:_("融資なし") }}<br><small class="muted">{% blocktranslate with r=b.regulatory_ratio %}規制 {{ r }} 以上{% endblocktranslate %}</small></td>
               <td>{{ b.deposit_rate }}</td>
               <td>{% if b.failed is not None %}<span class="error">{% blocktranslate with t=b.failed|turn_date %}{{ t }}に破綻{% endblocktranslate %}</span>{% elif not b.built %}{% translate "建設中" %}{% else %}{% translate "営業中" %}{% endif %}{% if b.crunch_until %}<small class="warning">{% blocktranslate with t=b.crunch_until|turn_date %}国債の債務不履行で損をしたため、{{ t }}まで新しい融資を止めています{% endblocktranslate %}</small>{% endif %}{% if b.emergency %}<br><small>{% blocktranslate with a=b.emergency %}緊急の貸し出しの上限 {{ a }}{% endblocktranslate %}</small>{% endif %}</td>
             </tr>

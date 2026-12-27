@@ -1,0 +1,24 @@
+# Display names (English) for the styles of place names a country can choose when it is founded.
+# The Japanese names are the labels in ../../data/naming.yaml (places).
+japanese: Japanese
+british: British
+american: American
+german: German
+russian: Russian
+spanish: Spanish
+french: French
+italian: Italian
+chinese: Chinese
+korean: Korean
+indian: Indian
+thai: Thai
+malay: Malay / Indonesian
+turkish: Turkish
+arabic: Arabic
+persian: Persian
+nordic: Nordic
+dutch: Dutch
+polish: Polish
+greek: Greek
+portuguese: Brazilian / Portuguese
+swahili: Swahili

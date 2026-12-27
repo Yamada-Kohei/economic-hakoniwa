@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from hakoniwa_core.trade import tradable_goods
 from server.game import get_game
 from server.web import chain, display, reports
 from server.world import models as m
@@ -40,6 +41,8 @@ def good_view(
         "unit": defs.unit_name(good, display.defs_lang(defs)),
         "row": row,
         "chain": made,
+        # 商社が貿易圏で売り買いする財（貿易圏の値段の比べへのリンク。UI-126）
+        "tradable": good in tradable_goods(defs),
         "subsidies": [
             display.subsidy_text(s)
             for s in (island.policy or {}).get("subsidies", [])
