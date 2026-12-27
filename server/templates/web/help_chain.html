@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static %}
+{% extends "base.html" %}{% load i18n static display_tags %}
 {% block title %}{% translate "手引き：産業のつながり" %} - {% translate "経済版箱庭諸国" %}{% endblock %}
 {% block meta_description %}{% translate "経済版箱庭諸国の産業のつながりの図です。どの品目が何の材料になるかを、原料から完成品まで図で見られます。" %}{% endblock %}
 {% block content %}
@@ -7,7 +7,7 @@
 <h1>{% translate "手引き：産業のつながり" %}</h1>
 {% include "web/help_guides.html" with current="help_chain" %}
 <p>{% translate "どの施設が何を使って何を作るかを、ゲームの定義データからそのまま並べました。量は施設1つが全力で1か月（1ターン）に使う・作る量で、ほかの画面と同じ単位です。気候・肥沃度・教育・交通・経験などで実際の量は変わります。品目を押すと、その原料をさかのぼる道（赤）と、それを使う先（青）が光ります。" %}</p>
-<p class="small">{% translate "文の説明は" %} <a href="{% url 'help' %}#goods">{% translate "手引き：詳しい仕組み の「品目と自然条件」" %}</a>{% translate "、自分の島で何が足りないかは島の「産業の鎖」の画面で見られます。" %}</p>
+<p class="small">{% translate "文の説明は" %} <a href="{% help_section 'goods' %}">{% translate "手引き：詳しい仕組み の「品目と自然条件」" %}</a>{% translate "、自分の島で何が足りないかは島の「産業の鎖」の画面で見られます。" %}</p>
 
 <section class="panel" id="map">
   <h2>{% translate "つながりの図" %}</h2>
@@ -47,7 +47,7 @@
   <p class="hint">{% translate "工場の材料にならず、ここで使い切られる物です。" %}</p>
   <div class="sinklist" id="chain-sinks"></div>
 </section>
-<noscript><p>{% translate "図と表は JavaScript で描きます。施設ごとの作り方の表は" %} <a href="{% url 'help' %}#facilities">{% translate "手引き：詳しい仕組み の「施設」" %}</a>{% translate "にもあります。" %}</p></noscript>
+<noscript><p>{% translate "図と表は JavaScript で描きます。施設ごとの作り方の表は" %} <a href="{% help_section 'facilities' %}">{% translate "手引き：詳しい仕組み の「施設」" %}</a>{% translate "にもあります。" %}</p></noscript>
 </div>
 {{ chain|json_script:"chain-data" }}
 <script src="{% static 'js/help-chain.js' %}" defer></script>
