@@ -1380,6 +1380,12 @@ def unmet_demand(island: IslandState, config: GameConfig, record: MarketRecord |
     return max(0, true)
 
 
+def unsold_ask_falls_on(config: GameConfig) -> bool:
+    """値札が高くて 1 つも売れなかった売り手が、売れ残りがふだん持つ在庫の内でも値札を下げる切り替え
+    （MK-63・W-410、market.unsold_ask_falls）。古い設定では切。"""
+    return bool(config.get("market").get("unsold_ask_falls", False))
+
+
 def ask_to_variable_cost_on(ctx: StageContext) -> bool:
     """W-297・W-290 の切り替え。古い設定でも既定は切。"""
     return bool(ctx.config.get("market").get("ask_to_variable_cost", False))
@@ -7431,6 +7437,7 @@ class Market(IslandStage):
         unplaced = island.scratch.get(UNPLACED, {})  # 売りに出ている量を超えて注文しなかった量
         onsite = producer_services.good_of(ctx.config)
         share_sold_out = food_share_sold_out_on(ctx.config)
+        step_down = unsold_ask_falls_on(ctx.config)
         previous = (
             {
                 f.id: f.economy.pop(ASK_MARKDOWN)
@@ -7463,6 +7470,13 @@ class Market(IslandStage):
             if would is not None and extra > 0:
                 unfilled.append(would)
             ceiling = max(unfilled) if unfilled else None
+            # 1 つも売れなかった値札を下げる先（MK-63）: 買えなかった買い手の一番高い指値。ふだんの
+            # 売りが約定したターンは、その値段まで（残った安い指値の買い手に合わせて相場を割らない。
+            # 値引きの 2 回目の板寄せだけで売れたターンの値段は、売りと買いの間の気配なので除く）
+            goal = ceiling
+            if step_down and ceiling:
+                if any(result.sold[i] for i, (_, p) in enumerate(book.sells) if not p.clearance):
+                    goal = max(ceiling, result.price)
             low, high = auction.band(island.economy.prices.get(good, 1), width)
             # 売りに出した量、売れた量、希望価格が約定価格より高くて売れなかった量。持ち越せずに
             # 指値なしで出した分は、どれにも数えない（傷みかけの物を捨て値で出したことで希望価格を
@@ -7535,6 +7549,11 @@ class Market(IslandStage):
                     # 板寄せに出す指値（運賃を足した値段）が、買えなかった買い手の指値を超えない
                     net = ceiling * (BASIS - freight_on(rate, good)) // BASIS
                     ask = min(ask, max(before, net))
+                elif step_down and goal and beyond is None and priced_out and not done:
+                    # 値札が高くて 1 つも売れなかった（MK-63）: 売れ残りがふだん持つ在庫の内でも、
+                    # goal（運賃を引いた値段）まで、1ターンに値幅まで下げる
+                    net = goal * (BASIS - freight_on(rate, good)) // BASIS
+                    ask = min(before, max(net, before - max(1, part(before, width))))
                 ask = max(low, min(high, ask))
                 wage = f.economy.get("wage", 0)
                 floor = subsidized_floor(

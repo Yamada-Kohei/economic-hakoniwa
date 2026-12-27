@@ -26,6 +26,12 @@ from hakoniwa_core.state import IslandState, WorldState
 from hakoniwa_core.trade import balance, island_state
 from hakoniwa_core.units import BASIS
 
+# 政府の外貨のうち、国庫直轄の商社が貿易に使う分の持ち手（FX-115。fx.split_treasury_trade）。残りの
+# 政府の外貨（ledger.GOV）は、契約の払いと外国の国債の分。お金を持つのはどちらも国庫なので、自国の
+# 帳簿にこの名前の勘定はない
+GOV_POCKET = "gov:trade"
+SPLIT = "treasury_split"  # island.ext["trade"]: 貿易の分を分け始めたターン（FX-115）
+
 
 def holdings(island: IslandState) -> dict[str, dict[str, list[int]]]:
     """島の主体ごとの外貨の持ち高（主体 → 通貨の番号の文字列 → [量, 帳簿の値打ち]）。"""
@@ -108,6 +114,25 @@ def transfer(
         ledger.pay(issuer, payer_name, payee_name, amount, kind)
     balance.record(world, currency, source, target, amount, kind, values)
     return spent
+
+
+def move(
+    world: WorldState,
+    island: IslandState,
+    currency: int,
+    source: str,
+    target: str,
+    amount: int,
+    kind: str,
+) -> int:
+    """島の中で、外貨を主体 source から target へ amount まで（持っている分まで）、帳簿の値打ち
+    （平均）のまま移す。自国通貨は動かない。移した量を返す。"""
+    amount = min(amount, holding(island, source, currency))
+    if amount <= 0:
+        return 0
+    value = cost_of(island, source, currency, amount)
+    transfer(world, currency, (island.id, source), (island.id, target), amount, kind, value)
+    return amount
 
 
 def spend_abroad(
