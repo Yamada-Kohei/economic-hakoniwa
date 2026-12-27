@@ -191,9 +191,10 @@ GRAIN = "grain"
 WORKS_RANGE = (0.2, 2.0)  # 基本に対する倍率の下限と上限
 STARVED_RAISE = 0.25  # 国の工事が公共事業費を待って止まっている間、見直しのたびに増やす割合
 UNDERUSED = 0.7  # 同じ物を作る施設の稼働率がこれより低い間は、増やさない
-# 同じ物を作る施設が売れ行きに合わせて作る量を絞り、稼働率がこれより低い間は、増やさない
-# （autoplan.unsold_stop。米国の製造業の稼働率は長い目で 78〜80% ほどで、設備投資が増えるのは
-# 80% 台の半ばを超えてから。UNDERUSED は理由を問わない低さの線、こちらは売れないわけに限った線）
+# 原料の作り手へ候補を回した先で、同じ物を作る施設が売れ行きに合わせて作る量を絞り、稼働率が
+# これより低い間は、増やさない（autoplan.stalled_inputs。米国の製造業の稼働率は長い目で 78〜80%
+# ほどで、設備投資が増えるのは 80% 台の半ばを超えてから。UNDERUSED は理由を問わない低さの線、
+# こちらは売れないわけに限った線）
 UNSOLD = 0.85
 RESTRAIN_DEPTH = 3  # 原料・電気の作り手へ候補を回すのを、たどる深さ
 POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、そこを公共料金の上限にする
@@ -844,14 +845,13 @@ def _restrained(
     config: GameConfig,
     candidates: Iterator[tuple[str, str]],
 ) -> Iterator[tuple[str, str]]:
-    """止まっている工場を建て増さない（切り替え autoplan.stalled_inputs・unsold_stop・power_room。
-    既定は切）。
+    """止まっている工場を建て増さない（切り替え autoplan.stalled_inputs・stalled_power。既定は入）。
 
     1200 ターンの調べ（2026-12-02）で、機械・部品・自動車の工場は 2〜3 倍に増えても生産は
     横ばいで、1 工場あたり 3 分の 1 になった。止まりの一番は原料（機械は鋼鉄、部品は化学品・
     アルミ）、次が売れずに作る量を絞る形。_flows は原料待ちの施設の作る量を数えないので、作る量が
     使う量に届かず、同じ施設をまた建てていた。現実の会社も、原料が来ずに止まっているラインの隣に
-    同じラインは足さず、原料の手当てを先にする。売れずに絞っている間も増やさない。
+    同じラインは足さず、原料の手当てを先にする。
 
     - stalled_inputs: 同じ物を作る施設が原料待ち（品切れ・割高・買うお金がない）で止まっていて、
       候補の作り方もその原料を使うなら、建てない。品切れ・割高なら、代わりにその原料を作る施設を
@@ -860,27 +860,13 @@ def _restrained(
       上流の止まりの測り: アルミは原料より売れないで止まる方が多い）。
     - stalled_power: 同じ物を作る施設が電気待ち（電力不足・電気料金が割高）で止まっていれば、
       建てずに発電所を候補に回す（同じ測りで、製鋼・精油の後半の止まりの 17〜19% が電気待ち）。
-    - stalled_feed: 原料待ち・電気待ちの施設があれば、その原料の作り手・発電所を候補の前に回すが、
-      候補そのものは止めない（stalled_inputs・stalled_power の弱い形。1 回目の切り分けで、原料待ちで
-      止めると機械工場が 148 → 53 に絞られた）。
-    - unsold_stop: 同じ物を作る施設が売れ行きに合わせて作る量を下げ、稼働率が UNSOLD 未満なら
-      建てない。
-    - power_room: 候補の施設が使う電気が、島の発電の余裕（全力の発電 − 使う量、工事中も含む）に
-      入らなければ建てず、発電所を先に候補に回す。
     """
     stalled = bool(config.get("autoplan.stalled_inputs"))
     on_power = bool(config.get("autoplan.stalled_power"))
-    feed = bool(config.get("autoplan.stalled_feed"))
-    unsold = bool(config.get("autoplan.unsold_stop"))
-    room = bool(config.get("autoplan.power_room"))
-    if not (stalled or on_power or feed or unsold or room):
+    if not (stalled or on_power):
         yield from candidates
         return
     power = config.get("power.good")
-    slack = 0
-    if room:
-        supply, demand = _flows(island, defs, config)
-        slack = supply.get(power, 0) - demand.get(power, 0)
     seen: set[tuple[str, str]] = set()
 
     def check(c: tuple[str, str], depth: int) -> Iterator[tuple[str, str]]:
@@ -893,25 +879,16 @@ def _restrained(
         # 原料の作り手へ回した先（depth > 0）は、同じ物の作り手が売れずに絞っていれば厚くしない
         # （品切れは原料の量でなく値段か運び方で、作り手を足しても売れ残るだけ。アルミのように
         # 売れずに止まる方が多い物）
-        if outputs and (unsold or depth > 0) and _unsold(island, defs, config, outputs):
+        if outputs and depth > 0 and _unsold(island, defs, config, outputs):
             return
-        if outputs and (stalled or on_power or feed):
-            short = _stalled_input(
-                island, defs, config, outputs, spec, stalled or feed, on_power or feed
-            )
+        if outputs:
+            short = _stalled_input(island, defs, config, outputs, spec, stalled, on_power)
             if short is not None:
                 good, makers = short
                 if makers and depth < RESTRAIN_DEPTH:
                     for p in _producers(defs, config, island, good):
                         yield from check(p, depth + 1)
-                if (on_power if good == power else stalled) or not feed:
-                    return
-        need = spec["inputs"].get(power, 0)
-        if room and power not in spec["outputs"] and need > 0 and slack < need:
-            if depth < RESTRAIN_DEPTH:
-                for p in _producers(defs, config, island, power):
-                    yield from check(p, depth + 1)
-            return
+                return
         yield c
 
     for c in candidates:

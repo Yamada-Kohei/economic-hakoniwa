@@ -142,3 +142,22 @@ def test_duplicate_rows_are_reported():
         "| `market.shortage_response` | a | b | c |\n| `market.shortage_response` | a | b | c |\n",
     )
     assert any("2 行" in line for line in tool.problems(GAME, registry))
+
+
+def test_removed_rows_are_watched():
+    """「消した物」の節に同じ名前が 2 行ある・表 A か表 B へ戻したのに行が残る、を知らせる。"""
+    registry = _landed(REGISTRY) + textwrap.dedent(
+        """
+        ## 消した物（記録）
+
+        | 名前 | 何をするか | W | 測り | 試験 |
+        |---|---|---|---|---|
+        | `market.old_rule` | a | b | c | d |
+        """
+    )
+    assert tool.problems(GAME, registry) == []
+    found = tool.problems(GAME, registry + "| `market.old_rule` | a | b | c | d |\n")
+    assert len(found) == 1 and "消した物" in found[0] and "2 行" in found[0]
+    for back in ("market.shortage_response", "trade.plan_fx_reserved"):
+        found = tool.problems(GAME, registry.replace("market.old_rule", back))
+        assert len(found) == 1 and back in found[0] and "消した物" in found[0]

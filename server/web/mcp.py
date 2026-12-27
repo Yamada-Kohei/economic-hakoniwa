@@ -1018,7 +1018,7 @@ def _map(request, args):
         state_text = display.status_text(f)
         rate = (
             gettext(" 稼働 {pct}%").format(pct=round(row.operating_rate * 100 / fac.FULL))
-            if row.built
+            if row.built and display.crew_needed(game.defs, f)  # 運送会社・海運会社は全力がない
             else ""
         )
         worn = display.equipment_info(game.defs, game.config, f) if row.built else {}
