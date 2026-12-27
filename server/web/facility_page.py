@@ -176,6 +176,7 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
                 ),
             )
         )
+        rows.extend((note["label"], note["text"]) for note in s["notes"])
     if info.get("stock"):
         rows.append((gettext("施設在庫"), _goods(info["stock"])))
     for fuel in info.get("fuel_reserves") or []:

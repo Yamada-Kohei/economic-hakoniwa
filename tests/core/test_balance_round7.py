@@ -164,8 +164,9 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
         if "foreclosed" in f.economy:
             continue
         number = co.private_firm_of(island, f)
-        if number is None and stocks.is_exchange(game.config, f):
-            assert f.status == stops.STARTING  # 今月開いた取引所は、次の月の初めに企業に入る
+        if number is None and (stocks.is_exchange(game.config, f) or not f.built):
+            # 今月開いた取引所と、今月工事を始めた施設は、次の月の初めに企業に入る
+            assert f.status == stops.STARTING if f.built else f.progress == 0
             continue
         assert number is not None, f.kind
         firm = co.entity(number)

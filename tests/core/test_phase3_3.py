@@ -1544,6 +1544,24 @@ def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
     assert _near(rows[str(other.id)], 4_500)
 
 
+def test_relief_leaves_a_lender_left_out_of_trade_alone(game, base, monkeypatch):
+    """計算し直しで貿易から外した国（GT-54）が貸した分は、この年は消さない。返し終えていて消せなかった
+    額（RELIEF_LAPSED）にも数えず、ほかの貸し手の分は、いつもと同じだけ消す。"""
+    world = copy.deepcopy(base)
+    issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
+    usual = copy.deepcopy(world)
+    swap.relieve(usual, game.config)
+    swap.relieve(world, game.config, {other.id})
+    rows = swap.owed(borrower)[str(c)]
+    assert rows == {
+        str(c): swap.owed(usual.islands[borrower.id])[str(c)][str(c)],
+        str(other.id): 10_000,
+    }
+    assert swap.RELIEVED_LENT not in swap.island_state(other)
+    assert swap.RELIEF_LAPSED not in swap.island_state(borrower)
+    assert swap.reconcile(world) == [] and check(world) == []
+
+
 def test_relief_writes_down_the_state_traders_deposit_claims_in_proportion(game, base, monkeypatch):
     """貸し手が計画経済で、国営の商社が外貨を中央銀行に預けていた（FX-83）なら、帳消しで中央銀行が
     失った分のうち預かりが占める割合（帳消しの前の、その通貨の持ち高と貸しの合計に対する割合）
