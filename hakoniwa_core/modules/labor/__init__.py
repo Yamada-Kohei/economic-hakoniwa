@@ -218,9 +218,8 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
     growth = productivity_growth(f, ctx.turn)  # 施設の月の生産性の分は一般の賃金と同じ
     new = max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
     if follows_average(island, f, ctx):
-        # 席の足りない月も、相場より上げない。料金は相場の賃金から決まり（設計書 17 PS-06）、高く
-        # 払った分は乗らない。技術者は席のある限り勤め先を替えないので、上げても集まらず、足りない
-        # 間は上がり続ける
+        # 席の足りない月も、相場より上げない。技術者は席のある限り勤め先を替えないので、上げても
+        # 集まらず、足りない間は上がり続ける。相場より高い分は、料金にも載らない（設計書 17 PS-06）
         average = producer_services.elsewhere_pay(island)
         new = match_average(new, wage, average, False, settings["max_raise"])
         new = max(new, f.economy["wage"])

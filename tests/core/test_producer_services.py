@@ -581,18 +581,26 @@ def test_the_fee_does_not_drift_away_from_a_new_offices_price(game, world):
     assert office.economy["engineer_wage"] == pytest.approx(ps.elsewhere_pay(island), rel=0.01)
 
 
-@pytest.mark.parametrize("level", [0.8, 3])
-def test_the_fee_counts_engineers_at_the_going_rate(game, world, level):
-    """PS-06: 料金は、技術者を相場で雇ったとした費用から決める。賃金は下がらないので、相場の下がった
-    島の事業所は高いまま払い続けるが、その分は料金に乗らず、もうけから出る。"""
-    usual = copy.deepcopy(world)
-    island = island_of(world, "market")
-    (office,) = offices(island)
-    office.economy["engineer_wage"] = round(office.economy["engineer_wage"] * level)
-    for w in (usual, world):
+def test_the_fee_leaves_out_pay_above_the_going_rate(game, world):
+    """PS-06: 料金に載せる技術者の賃金は、島の相場まで。賃金は下がらないので、相場の下がった島の
+    事業所は高いまま払い続けるが、その分は料金に載らず、もうけから出る。相場より安く雇えている間は、
+    払っている賃金で数えるので、相場が跳ねた月も、料金は払う賃金と同じ速さでしか上がらない。"""
+
+    def month(office_level, others_level):
+        """事業所とほかの施設の技術者の賃金を、それぞれこの倍にした次の月の、料金と事業所の赤字の月数。"""
+        w = copy.deepcopy(world)
+        island = island_of(w, "market")
+        for f in island.facilities:
+            level = office_level if f.kind == OFFICE else others_level
+            if "engineer_wage" in f.economy:
+                f.economy["engineer_wage"] = round(f.economy["engineer_wage"] * level)
         run(game, w, 1)
-    assert island.economy.prices[GOOD] == island_of(usual, "market").economy.prices[GOOD]
-    assert office.economy["loss_streak"] == (1 if level > 1 else 0)
+        return island.economy.prices[GOOD], offices(island)[0].economy["loss_streak"]
+
+    usual, _ = month(1, 1)
+    assert month(3, 1) == (usual, 1)
+    assert month(0.8, 1)[0] < usual * 0.95
+    assert usual < month(1, 3)[0] <= usual * 1.03
 
 
 def test_an_office_that_overpays_does_not_last(game, world):
