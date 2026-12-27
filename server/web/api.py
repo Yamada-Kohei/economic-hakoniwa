@@ -44,6 +44,7 @@ from server.web import (
     budget_guide,
     display,
     helptext,
+    hydro,
     order_confirm,
     order_notes,
     overview,
@@ -152,7 +153,7 @@ def defs(request):
                     key: display.message(f"name_{key}")
                     for key in game.config.get("founding.name_max")
                 },
-                "place_styles": place_styles(d, game.config),
+                "place_styles": place_styles(d, game.config, display.defs_lang(d)),
                 "place_style": default_place_style(d, game.config),
             },
             "theme": _theme(game.config.raw.get("theme", "default")),
@@ -647,8 +648,11 @@ def tile(request, island_id: int, x: int, y: int):
         f = None
     if f is not None:
         data["facility"] = display.facility_info(f, island, _mine(request, row.island))
-    water = _water(row, f)
-    if water is not None:  # 水力発電所の見込み（W-148）
+    if f is None:
+        water = _site_water(row)
+    else:
+        water = hydro.plant(row.island, f) if f.built else None
+    if water is not None:  # 水力発電所の見込み（W-148）と、建っている発電所の水（UI-127）
         data["water" if f is None else "facility_water"] = water
     if mine and f is None and reclamation.reclaimable(d, row.terrain):
         data["reclaim"] = _reclaim(row)
@@ -671,49 +675,32 @@ def _reclaim(row: m.Tile) -> dict[str, Any]:
     }
 
 
-def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
-    """山のマスに水力発電所を建てたときの見込みか、建っている水力発電所の今の出力（全力を 100）。
-    集水域は周りのマスの地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
-    game = get_game()
-    defs = game.defs
-    if f is None and row.terrain != "mountain":
+def _site_water(row: m.Tile) -> dict[str, Any] | None:
+    """山のマスに水力発電所を建てたときの見込み（年の平均の出力。全力を 100）。集水域は周りのマスの
+    地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
+    defs = get_game().defs
+    if row.terrain != "mountain":
         return None
-    if f is not None:
-        recipes = defs.facilities.get(f.kind, {}).get("recipes", {})
-        spec = nature.water_spec(recipes.get(f.recipe, {}))
-        kind = f.kind
-    else:
-        kind, spec = next(
-            (
-                (k, w)
-                for k, v in defs.facilities.items()
-                if v.get("buildable") is not False
-                and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
-                and row.terrain in v["terrain"]
-            ),
-            (None, None),
-        )
+    kind, spec = next(
+        (
+            (k, w)
+            for k, v in defs.facilities.items()
+            if v.get("buildable") is not False
+            and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
+            and row.terrain in v["terrain"]
+        ),
+        (None, None),
+    )
     if spec is None:
         return None
-    island = load_island(row.island)
-    here = nature.water_factor(island, defs, spec, row.x, row.y, weather=False)
-    out = {
+    here = nature.water_factor(load_island(row.island), defs, spec, row.x, row.y, weather=False)
+    return {
         "kind": kind,
         "kind_name": defs.name("facilities", kind, display.defs_lang(defs)),
         "percent": round(here * 100),
+        "min": round(spec["min"] * 100),
+        "buildable": here >= spec["min"],
     }
-    if f is None:
-        out["min"] = round(spec["min"] * 100)
-        out["buildable"] = here >= spec["min"]
-    else:  # 建っている発電所は、気候と今の年の雨のぶれも入れた出力
-        out["percent"] = round(nature.water_factor(island, defs, spec, row.x, row.y) * 100)
-        out["year"] = round(nature.rain_year(island) * 100)
-        out["site"] = round(here * 100)
-        lake = nature.lake_of(island, defs, spec, row.x, row.y)
-        if lake is not None:  # ダムの湖の水と、ためられる量（全力の水の何か月分か。W-154）
-            out["lake"] = round(lake, 1)
-            out["storage"] = spec["storage"]
-    return out
 
 
 # --- 統計（経済・市場・施設・金融の画面） ---------------------------------------------
@@ -857,9 +844,20 @@ def stocks(request, island_id: int):
 @require_GET
 def trade(request, island_id: int):
     """島の貿易。だれにでも輸出・輸入・貿易収支・船の数と貿易圏の加盟を、持ち主には貿易圏の値段・
-    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。"""
+    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。?bloc=（島の入って
+    いない貿易圏の番号）を付けるとその圏の財ごとの値段 other_bloc も、?good=（財）を付けると全部の
+    貿易圏の値段の比べ compare も、持ち主に返す（UI-126）。"""
     island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
-    return _json(trade_views.trade_data(island, _mine(request, island), _currency(island)))
+    bloc, good = request.GET.get("bloc") or None, request.GET.get("good") or None
+    data = trade_views.trade_data(
+        island, _mine(request, island), _currency(island), bloc=bloc, good=good
+    )
+    if bloc is not None and data.get("other_bloc", 0) is None:
+        text = gettext("島の入っていない貿易圏の番号ではありません（番号は other_blocs の id）")
+        return _json({"error": text}, status=404)
+    if good is not None and data.get("compare", 0) is None:
+        return _json({"error": gettext("商社が貿易圏で売り買いする財ではありません")}, status=404)
+    return _json(data)
 
 
 @require_GET

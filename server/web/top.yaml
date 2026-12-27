@@ -13,6 +13,8 @@
 #   試験・設計書・台帳だけの変更に誤って書いた行や、後の変更でずれた行はここに足します。
 # message: 管理人より（改行はそのまま出ます）
 # links:   リンク集（url が / で始まるものはこのサイトの中）
+# message と links の title・note は、名前の後ろに _en を付けた欄に英語の文を書くと、英語の画面では
+#   そちらが出ます（書かなければ日本語のまま出ます）。
 
 updates:
   # 12-15 の本番（#881、ST-27 表示言語の切り替え）。「更新履歴:」の行が書かれなかった分（本番に入る日付で足した）
@@ -166,24 +168,39 @@ message: |
   ようこそ、経済版箱庭諸国へ。
   島国を建国し、産業と人口を育て、ほかの国と貿易をする経済のシミュレーションです。
   不具合やご意見は掲示板へどうぞ。
+message_en: |
+  Welcome to Hakoniwa: Island Nation Economy Simulator.
+  This is an economic simulation where you found an island nation, grow its industry and population, and trade with other nations.
+  Please post bug reports and comments on the bulletin board.
 
 links:
   - title: 手引き
+    title_en: Guide
     url: /help/
     note: はじめての方はこちら
+    note_en: start here if you are new
   - title: 部門別の順位と称号
+    title_en: Rankings by category and titles
     url: /rankings/
   - title: 世界マップ
+    title_en: World map
     url: /world/
   - title: 掲示板（ゲストブック）
+    title_en: Bulletin board (guest book)
     url: /board/
     note: 足あとをどうぞ
+    note_en: leave a note when you visit
   - title: Diplorb 惑星アシュロン
+    title_en: Diplorb
     url: https://diplorb.com/
     note: 友人のゲームです。球体の惑星を舞台にした戦略ゲーム
+    note_en: a friend's game, a strategy game set on a spherical planet
   - title: 新貿易版箱庭諸国
     url: https://tanstaafl.tokyo/
     note: 管理人の出身の箱庭諸国です。貿易と内政を作り込んだ箱庭
+    note_en: the Hakoniwa Islands game where the site owner started, with detailed trade and domestic affairs (in Japanese)
   - title: Threads（@sevilla_2023_insta）
+    title_en: Threads (@sevilla_2023_insta)
     url: https://www.threads.com/@sevilla_2023_insta
     note: 毎日の近況を投稿しています
+    note_en: daily updates (in Japanese)

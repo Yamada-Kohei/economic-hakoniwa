@@ -172,7 +172,7 @@ function renderPanel(up,down){
     const i=r.in.find(x=>x[0]===g); if(i)users.push({f,r,q:i[1]});
   }
   const mk=makers.map(({f,r})=>`<li><b>${f.n}</b>${recName(f,r)?`（${recName(f,r)}）`:''}: ${r.in.length?r.in.map(x=>gspan(x[0],x[1])).join('・'):'材料なし'} → ${r.out.map(x=>gspan(x[0],x[1])).join('・')}${r.res?' ・鉱脈が要る':''}</li>`)
-    .concat(F.filter(f=>f.mix&&f.r.some(r=>has(r.out,g))).map(f=>`<li><b>${f.n}</b>: ${gspan(f.mix[0])}（${mixNote(f)}）</li>`))
+    .concat(F.filter(f=>f.mix&&f.r.some(r=>has(r.out,g))).map(f=>`<li><b>${f.n}</b>: ${gspan(f.mix[0])}${interpolate(gettext('（%(note)s）'),{note:mixNote(f)},true)}</li>`))
     .join('')||'<li>どの施設も作らない</li>';
   const byFac=new Map();
   users.forEach(u=>{const k=u.f.n;const cur=byFac.get(k)||[];cur.push(u);byFac.set(k,cur);});

@@ -1,8 +1,11 @@
 # ターンログや画面の文面。{ } の中は文の引数。
 # 引数 facility・good・terrain・order・level・reason は、その種類の表示名に置き換わります。
 # good のある文では {unit} がその資源の単位に、goods（資源の並び）は表示名を「・」でつないだものになります。
-# マスを持たない施設（運送業・海運業）の文では、「({x}, {y}) の」が off_map_place に置き換わります。
+# マスを持たない施設（運送業・海運業）の文では、off_map_tile が off_map_place に置き換わります。
+# 英語の文は ../en/messages.yaml。文を足す・変えるときは、同じ引数の英語も足します
+# （tests/core/test_messages_english.py が、鍵と引数がそろっているかを見ます）。
 # {turn:date} のように書いた引数（ターンの数）は、その時点の暦の日付（calendar_turn）になります。
+off_map_tile: "({x}, {y}) の"
 off_map_place: "島の"
 
 # 暦（hakoniwa_core/dates.py）。ある時点のターンの書き方
@@ -103,7 +106,7 @@ reason_unknown_order: "不明な命令です"
 reason_invalid_payload: "命令の内容が不正です"
 check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電線を引いてください）"
 check_note_few_workers: "通勤圏で働いていない人は {free:,} 人で、この施設に要る {need:,} 人に足りません"
-check_note_works_budget: "国の工事は公共事業費（年の予算の月割り、今は月 {month}）で人手と資材を払います。今の工事に月 {now}、この工事に月 {new} ほど要る見込みで、月割りを超える分は作業員を雇えず工事が遅れます。急ぐなら政策の「税と予算」で公共事業費を上げてください"
+check_note_works_budget: "国の工事は公共事業費（年の予算の月割り、今は月 {month}）で人手と資材を払います。今の工事に月 {now}、この工事に月 {new} ほど要る見込みで、月割りを超える分は作業員を雇えず工事が遅れます。急ぐなら財政の画面の「予算の変更」で公共事業費を上げてください"
 reason_subsidy_needs_good: "設備投資補助は、対象の財（good）を書いてください"
 reason_subsidy_needs_tile: "救済補助は、対象の施設のマス（x と y）を書いてください"
 reason_subsidy_needs_good_or_tile: "生産補助は、対象の財（good）か施設のマス（x と y）を書いてください"

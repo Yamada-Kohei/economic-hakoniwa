@@ -45,6 +45,7 @@ from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+from hakoniwa_core.dates import is_year_end, month_of
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import IslandState, LogEntry, Tile
 
@@ -386,6 +387,30 @@ def lake_of(
     if f is None or _runs_before_flow(f):  # 前から動いていた物の湖は、次の月に決まる
         return None
     return f.ext.get(LAKE, 0) / FULL
+
+
+def months_ahead(
+    island: IslandState, defs: Defs, x: int, y: int, turn: int, months: int = YEAR
+) -> list[float]:
+    """(x, y) に建っている水力発電所が、ターン turn の後の months か月に使える水の見込み（月ごと。
+    全力を 1 として。W-404 の画面の見込み）。今の湖の水から全力で動かし続けるとみて、雨の多さは
+    年末までがその年のぶれ、年が明けた後は平年とみる。季節の流れを見ないときと、湖の水が決まって
+    いないときは空。"""
+    f = _plant_at(island, defs, x, y)
+    spec = water_spec(defs.facilities[f.kind]["recipes"][f.recipe]) if f is not None else None
+    lake = lake_of(island, defs, spec, x, y) if spec is not None else None
+    if lake is None:
+        return []
+    usual = water_ratio(island, defs, spec, x, y, weather=False)
+    mean, out = usual * rain_year(island), []
+    for coming in range(turn + 1, turn + months + 1):
+        flow = flow_of(defs, island, month_of(coming)) or 0.0
+        use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
+        lake = min(spec["storage"], avail - use)
+        out.append(use)
+        if is_year_end(coming):  # 次の年の雨のぶれは、年の終わりに引く（events）
+            mean = usual
+    return out
 
 
 def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:

@@ -117,6 +117,23 @@ test("設備を直す資材は、施設のページと同じ文をそのまま�
   }
 });
 
+test("水力発電所の水は、施設のページと同じ行を稼働率の下にそのまま出す（UI-127）", () => {
+  const panel = Object.create(TilePanel.prototype);
+  panel.el = { dataset: {} };
+  panel.orders = {};
+  panel.defs = { facilities: { hydro_power_plant: { recipes: {} } } };
+  const plant = {
+    number: 17, kind: "hydro_power_plant", name: "水力発電所", kind_name: "水力発電所", owner_name: "国営",
+    accounting_name: "国庫直轄", built: true, stock: [], workers: 30, workers_needed: 30, operating_rate: 0.88,
+  };
+  const water = { percent: 75, rows: [{ label: "今月の水の量", text: "75%。" }, { label: "ダムの湖の水", text: "0.1 か月分" }] };
+  assert.match(
+    panel.facilityHtml(plant, water),
+    /<th>稼働率<\/th><td>88%<\/td><\/tr><tr><th>今月の水の量<\/th><td>75%。<\/td><\/tr><tr><th>ダムの湖の水<\/th><td>0.1 か月分<\/td>/,
+  );
+  assert.doesNotMatch(panel.facilityHtml(plant), /水の量/);
+});
+
 test("企業向けサービス: 買った設備の保守と事業所の売れ行きは、施設のページと同じ文をそのまま出す", () => {
   const before = globalThis.gettext;
   globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）

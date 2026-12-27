@@ -16,8 +16,12 @@
   gettext / ngettext などの直接の引数は、翻訳の形で書かれた文言なので
   数えない（Python と同じ）。
 - テンプレート（server/ の templates/ の .html）: {% translate %} と
-  {% blocktranslate %}（分離済み）と {# #} コメントを取り除いたあとの
-  地の文のうち、日本語を含む断片を数える。
+  {% blocktranslate %}（分離済み）とコメントを取り除いたあとの地の文のうち、
+  日本語を含む断片を数える。{{ }} と {% %} の中の日本語の文字列も数える
+  （{{ 値|default:_("...") }} のように _("...") で書いた物は分離済み）。
+
+「（」「、」「。」のような全角の記号だけの断片も数える。英語の画面では形が違うので、
+{% translate "（" %} や gettext("、") と書く（docs/i18n.md の「区切りとかっこ」）。
 
 件数は「出現件数」で、同じ文言が2か所にあれば2件とする（棚卸し #6108 の
 ユニーク数とは数え方が違うので、総数は棚卸しより少し大きくなる）。
@@ -44,8 +48,8 @@ REPO = Path(__file__).resolve().parents[2]
 BASELINE_PATH = Path(__file__).with_name("hardcoded_strings_baseline.json")
 BASELINE_VERSION = 1
 
-# ひらがな・カタカナ・漢字のどれかを含む文字列を「日本語の文言」とする。
-JA_RE = re.compile(r"[぀-ヿ一-鿿]")
+# ひらがな・カタカナ・漢字か、全角の句読点・かっこを含む文字列を「日本語の文言」とする。
+JA_RE = re.compile(r"[぀-ヿ一-鿿、。「」『』【】〜（）：；！？／]")
 
 SYSTEMS = ("python", "js", "template")
 
@@ -285,7 +289,7 @@ def _js_files(root: Path) -> list[Path]:
 
 # ------------------------------------------------------------- テンプレート
 
-_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
+_COMMENT_RE = re.compile(r"\{#.*?#\}|\{%\s*comment\b.*?%\}.*?\{%\s*endcomment\s*%\}", re.S)
 _BLOCKTRANSLATE_RE = re.compile(
     r"\{%\s*blocktranslate\b.*?%\}.*?\{%\s*endblocktranslate\s*%\}", re.S
 )
@@ -293,16 +297,30 @@ _TRANSLATE_RE = re.compile(r"\{%\s*(?:translate|trans)\b[^%]*%\}")
 _TAG_RE = re.compile(r"\{%.*?%\}", re.S)
 _VAR_RE = re.compile(r"\{\{.*?\}\}", re.S)
 _HTML_TAG_RE = re.compile(r"<[^>]*>")
+# {% translate "文言" %} の文言と、_("文言")（どちらも分離済み）
+_MARKED_RE = re.compile(
+    r"""(?:\{%\s*trans(?:late)?\s+|\b_\(\s*)("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
+)
+_STRING_RE = re.compile(r""""((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'""")
+
+
+def _count_tag_strings(text: str) -> int:
+    """{{ }} と {% %} の中の、分離していない日本語の文字列の件数。"""
+    count = 0
+    for tag in [*_VAR_RE.findall(text), *_TAG_RE.findall(text)]:
+        for m in _STRING_RE.finditer(_MARKED_RE.sub("", tag)):
+            count += _is_japanese(m.group(1) or m.group(2) or "")
+    return count
 
 
 def count_template_text(text: str) -> int:
-    """Django テンプレート1件分の、地の文の直書き文言の件数。"""
+    """Django テンプレート1件分の、地の文と札の中の直書き文言の件数。"""
     text = _COMMENT_RE.sub("", text)
+    count = _count_tag_strings(text)
     text = _BLOCKTRANSLATE_RE.sub("", text)
     text = _TRANSLATE_RE.sub("", text)
     text = _TAG_RE.sub("", text)
     text = _VAR_RE.sub("", text)
-    count = 0
     for segment in _HTML_TAG_RE.split(text):
         if _is_japanese(segment.strip()):
             count += 1

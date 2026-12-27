@@ -14,7 +14,7 @@ from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.i18n import gettext
+from hakoniwa_core.i18n import get_language, gettext
 from hakoniwa_core.state import Facility, IslandState, LogEntry
 
 AUTO_NAME = "auto_name"  # 施設の ext: 生まれたときに決めて残す自動の名前
@@ -25,12 +25,14 @@ def _style(defs: Defs, config: GameConfig) -> Mapping[str, Any] | None:
     return defs.naming.get(config.raw.get("locale", "ja"))
 
 
-def place_styles(defs: Defs, config: GameConfig) -> dict[str, str]:
-    """選べる地名の作風と表示名（定義した順）。"""
+def place_styles(defs: Defs, config: GameConfig, lang: str = "ja") -> dict[str, str]:
+    """選べる地名の作風と表示名（定義した順）。言語 lang の表示名は locale/<言語>/place_styles.yaml
+    から引き、なければ naming.yaml の label（日本語）を使う。"""
     style = _style(defs, config)
     if style is None:
         return {}
-    return {sid: s["label"] for sid, s in style["places"].items()}
+    names = defs.locales.get(lang, {}).get("place_styles", {})
+    return {sid: names.get(sid, s["label"]) for sid, s in style["places"].items()}
 
 
 def default_place_style(defs: Defs, config: GameConfig) -> str:
@@ -85,16 +87,23 @@ def assign_serial(island: IslandState, f: Facility) -> None:
 
 
 def facility_name(defs: Defs, config: GameConfig, island: IslandState, f: Facility) -> str:
-    """施設の名前。町（住宅地）には名前を付けず、段階の表示名（村・町など）を返す。"""
+    """施設の名前。町（住宅地）には名前を付けず、段階の表示名（村・町など）を返す。
+
+    固有の名前（地名や国名の入る名前）はどの言語でもそのまま。段階の表示名と、自動の名前が施設の
+    種類の表示名そのもの（中央省庁など）のときは、見る人の言語で返す。"""
+    locale = config.raw.get("locale", "ja")
+    lang = (get_language() or locale).split("-")[0]
+    if lang not in defs.locales:
+        lang = locale
     if f.kind == config.get("housing.facility"):
         level = f.ext.get("level") or defs.settlement_levels()[0]
-        return defs.name("settlements", level, config.raw.get("locale", "ja"))
+        return defs.name("settlements", level, lang)
     if f.name:
         return f.name
-    stored = f.ext.get(AUTO_NAME)
-    if stored:
-        return stored
-    return auto_name(defs, config, island, f)
+    name = f.ext.get(AUTO_NAME) or auto_name(defs, config, island, f)
+    if name == defs.name("facilities", f.kind, locale):
+        return defs.name("facilities", f.kind, lang)
+    return name
 
 
 def auto_name(defs: Defs, config: GameConfig, island: IslandState, f: Facility) -> str:

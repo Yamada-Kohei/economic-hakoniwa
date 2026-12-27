@@ -21,7 +21,7 @@
       {% with o=trade.overview %}
       <table class="info trade-overview">
         <tr><th>{% translate "入っている貿易圏" %}</th>
-          <td>{% for b in o.blocs %}<a href="{% url 'trade_blocs' island.id %}#blocs">{{ b.name }}</a>{% if b.is_rep %} {% translate "（代表）" %}{% endif %}{% if not forloop.last %}・{% endif %}{% empty %}<span class="warning">{% translate "どの貿易圏にも入っていません" %}</span>{% if mine %} <a class="go" href="{% url 'trade_blocs' island.id %}#other-blocs">{% translate "入れる圏を見る" %} →</a>{% endif %}{% endfor %}</td></tr>
+          <td>{% for b in o.blocs %}<a href="{% url 'trade_blocs' island.id %}#blocs">{{ b.name }}</a>{% if b.is_rep %} {% translate "（代表）" %}{% endif %}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}<span class="warning">{% translate "どの貿易圏にも入っていません" %}</span>{% if mine %} <a class="go" href="{% url 'trade_blocs' island.id %}#other-blocs">{% translate "入れる圏を見る" %} →</a>{% endif %}{% endfor %}</td></tr>
         {% for row in o.rows %}<tr><th>{{ row.label }}</th><td class="num">{{ row.text }}</td></tr>{% endfor %}
         {% if mine and o.swap %}{% with w=o.swap c=currency|currency_prefix %}
         <tr id="swap-summary"><th>{% translate "中央銀行どうしの融通" %}</th>
@@ -36,7 +36,7 @@
         {% endwith %}
         {% with c=o.contracts %}
         <tr><th>{% translate "二国間契約" %}</th>
-          <td>{% blocktranslate with n=c.active %}有効 {{ n }} 件{% endblocktranslate %}{% if c.offered %}・<strong class="warning">{% blocktranslate with n=c.offered %}相手からの申し込み {{ n }} 件{% endblocktranslate %}</strong>{% endif %}{% if c.waiting %}・{% blocktranslate with n=c.waiting %}相手の返事待ち {{ n }} 件{% endblocktranslate %}{% endif %}{% if c.short %}・<span class="warning">{% blocktranslate with n=c.short %}直近に届けきれなかった {{ n }} 件{% endblocktranslate %}</span>{% endif %}
+          <td>{% blocktranslate with n=c.active %}有効 {{ n }} 件{% endblocktranslate %}{% if c.offered %}{% translate "・" %}<strong class="warning">{% blocktranslate with n=c.offered %}相手からの申し込み {{ n }} 件{% endblocktranslate %}</strong>{% endif %}{% if c.waiting %}{% translate "・" %}{% blocktranslate with n=c.waiting %}相手の返事待ち {{ n }} 件{% endblocktranslate %}{% endif %}{% if c.short %}{% translate "・" %}<span class="warning">{% blocktranslate with n=c.short %}直近に届けきれなかった {{ n }} 件{% endblocktranslate %}</span>{% endif %}
             <a class="go" href="{% url 'trade_contracts' island.id %}#contracts">{% translate "契約の一覧へ" %} →</a></td></tr>
         {% endwith %}
         {% endif %}
@@ -59,7 +59,7 @@
       <div class="table-scroll">
       <table class="info trade-partners">
         <tr><th>{% translate "相手" %}</th><th>{% translate "輸出" %}</th><th>{% translate "輸入" %}</th><th>{% translate "輸出（直近1年）" %}</th><th>{% translate "輸入（直近1年）" %}</th><th>{% translate "主な品目（直近1年）" %}</th></tr>
-        {% for row in trade.partner_stats %}<tr><th>{{ row.name }}</th><td class="num">{{ row.exports_turn }}</td><td class="num">{{ row.imports_turn }}</td><td class="num numeric-with-note"><span class="numeric-value">{{ row.exports_year }}</span>{% if row.route_exports %}<small class="muted route-note">{% translate "経路" %}: {% for r in row.route_exports %}{{ r.label }} {{ r.amount }}{% if not forloop.last %}、{% endif %}{% endfor %}</small>{% endif %}</td><td class="num numeric-with-note"><span class="numeric-value">{{ row.imports_year }}</span>{% if row.route_imports %}<small class="muted route-note">{% translate "経路" %}: {% for r in row.route_imports %}{{ r.label }} {{ r.amount }}{% if not forloop.last %}、{% endif %}{% endfor %}</small>{% endif %}</td><td>{% for g in row.goods %}{{ g.name }}{% if not forloop.last %}・{% endif %}{% endfor %}</td></tr>{% endfor %}
+        {% for row in trade.partner_stats %}<tr><th>{{ row.name }}</th><td class="num">{{ row.exports_turn }}</td><td class="num">{{ row.imports_turn }}</td><td class="num numeric-with-note"><span class="numeric-value">{{ row.exports_year }}</span>{% if row.route_exports %}<small class="muted route-note">{% translate "経路" %}: {% for r in row.route_exports %}{{ r.label }} {{ r.amount }}{% if not forloop.last %}{% translate "、" %}{% endif %}{% endfor %}</small>{% endif %}</td><td class="num numeric-with-note"><span class="numeric-value">{{ row.imports_year }}</span>{% if row.route_imports %}<small class="muted route-note">{% translate "経路" %}: {% for r in row.route_imports %}{{ r.label }} {{ r.amount }}{% if not forloop.last %}{% translate "、" %}{% endif %}{% endfor %}</small>{% endif %}</td><td>{% for g in row.goods %}{{ g.name }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</td></tr>{% endfor %}
       </table>
       </div>
       <p class="hint">{% translate "売り買いは実際の相手の国ごとにまとめます。貿易圏の市場で売り買いした分も、市場で決まった相手の国に入ります。相手の国の行には、直近1年の経路ごとの内訳（圏の市場・二国間契約）を小さく添えます。海外の商人との売り買いは「海外の商人」の行にまとめます。輸出と輸入は集計ターンの分、直近1年は12ターンの合計です。" %}</p>
