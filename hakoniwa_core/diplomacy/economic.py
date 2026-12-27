@@ -369,6 +369,21 @@ def _watch_aid(
         clause["done"] = nth >= clause["count"]
 
 
+def postpone_aid(clause: dict[str, Any], turn: int) -> bool:
+    """turn が期日で、まだ届いていない回があれば、援助の約束をひと月後ろへずらす（後の回の期日も、
+    ひと月ずつ延びる。GT-54）。ずらしたかを返す。
+
+    何回目かは、済ませた回の数（done_count）の次ではなく、turn に当たる回で見る。外交の段を閉じた
+    月は見張り（_watch_aid）が動かないので、done_count の次は、前の月の回のことがある。"""
+    nth, rest = divmod(turn - clause["start"], clause["period"])
+    if rest or not clause["done_count"] < nth <= clause["count"]:
+        return False
+    if clause["paid"] >= clause["amount"] * nth - clause["forgiven"]:
+        return False
+    clause["start"] += 1
+    return True
+
+
 def settled(clause: dict[str, Any]) -> bool:
     """済む条項（契約・援助）が済んだか。"""
     return bool(clause.get("done"))

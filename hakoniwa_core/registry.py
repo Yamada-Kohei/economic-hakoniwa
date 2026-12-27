@@ -28,15 +28,33 @@ class IslandStage(ABC):
 
     name: ClassVar[str]
     reads_other_islands: ClassVar[bool] = False
+    checks: ClassVar[bool] = False  # 帳簿の確かめの段か（計算し直しでも飛ばさない。GT-55）
 
     @abstractmethod
     def run_island(self, island: IslandState, ctx: StageContext) -> None: ...
 
+    def rest_island(self, island: IslandState, ctx: StageContext) -> None:
+        """計算し直しでひと月休ませた国（ctx.relief.resting。GT-54）で、run_island の代わりに
+        呼ばれる。ふつうは何もしない。"""
+        return None
+
 
 class WorldStage(ABC):
-    """全島の段。注文を集める → 一度に決める → 各島に結果を返す、の3つに分けて書く。"""
+    """全島の段。注文を集める → 一度に決める → 各島に結果を返す、の3つに分けて書く。
+
+    命令の段から申し送りを受け取る段は、その置き場（orders.defer の key）を requests に書く。島を
+    またいでお金か荷を動かす段は moves = True にする。どちらも、ターンの計算がつまずいたときに、
+    どの段を閉じるかを決めるのに使う（GT-54。hakoniwa_core/turn/rerun.py）。
+    """
 
     name: ClassVar[str]
+    requests: ClassVar[str | None] = None
+    moves: ClassVar[bool] = False
+    checks: ClassVar[bool] = False  # 世界の確かめの段か（計算し直しでも閉じない。GT-55）
+
+    def refused_log(self, kind: str) -> str:
+        """申し送りで受け取った命令（kind は命令の種類）を断ったときに残す、ログの種類。"""
+        return "order_failed"
 
     @abstractmethod
     def collect(self, island: IslandState, ctx: StageContext) -> Any:

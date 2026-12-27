@@ -76,7 +76,7 @@ FX-86。掲示板 W-299 の 2）: 圏の市場の前に、国営の商社の外�
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -254,6 +254,7 @@ def borrow_for_imports(
     entity: str,
     currency: int,
     amount: int,
+    out: Collection[int] = frozenset(),
 ) -> tuple[int, str | None]:
     """FX-86: 島の中央銀行が通貨 currency を融通で amount まで借り、国営の商社の主体 entity に渡す。
     (渡した量, 借りきれなかったときの枠の種類 "quota" か "supply") を返す。"""
@@ -261,13 +262,15 @@ def borrow_for_imports(
 
     if amount <= 0:
         return 0, None
-    room = swap.available(world, config, island.id, currency)
+    room = swap.available(world, config, island.id, currency, out=out)
     why = None
     if room < amount:
         quota = swap.quota_room(island, config)
         quota_fx = None if quota is None else fxrates.to_foreign(island, currency, quota)
         why = "quota" if quota_fx is not None and quota_fx <= room else "supply"
-    got = swap.draw(world, config, island.id, currency, min(amount, room)) if room > 0 else 0
+    got = 0
+    if room > 0:
+        got = swap.draw(world, config, island.id, currency, min(amount, room), out=out)
     if got > 0:
         value = fxmoney.cost_of(island, ledger.CB, currency, got)
         fxmoney.transfer(
@@ -448,18 +451,20 @@ def observe(island: IslandState, config: GameConfig) -> dict[str, Any]:
     return {"imported": imported, "exported": exported, "returned": returned, "proceeds": proceeds}
 
 
-def shares(world: WorldState) -> dict[tuple[int, str], int]:
+def shares(world: WorldState, out: Collection[int] = frozenset()) -> dict[tuple[int, str], int]:
     """(圏, 財) → 前のターンに計画のあった島の計画の量の和（圏の買えなかった量を計画の比で
-    分ける）。"""
-    out: dict[tuple[int, str], int] = {}
+    分ける）。out（計算し直しで貿易から外した国。GT-54）は、このターンは売っていないので数えない。"""
+    planned: dict[tuple[int, str], int] = {}
     for island in world.islands.values():
+        if island.id in out:
+            continue
         state = island.ext.get(planning.KEY, {}).get(KEY, {})
         where = state.get("bloc", {})
         for good, qty in state.get("plan", {}).items():
             b = where.get(good)
             if b is not None and qty > 0:
-                out[(b, good)] = out.get((b, good), 0) + qty
-    return out
+                planned[(b, good)] = planned.get((b, good), 0) + qty
+    return planned
 
 
 # --- 計画を決める ---------------------------------------------------------------------

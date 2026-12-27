@@ -49,7 +49,7 @@ from hakoniwa_core.modules.population import (
     subsistence_persons,
 )
 from hakoniwa_core.registry import IslandStage, Registry
-from hakoniwa_core.state import IslandState, LogEntry
+from hakoniwa_core.state import IslandState, LogEntry, widths
 from hakoniwa_core.trade import balance
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, from_milli, to_basis
@@ -90,6 +90,7 @@ class LedgerCheckFailed(Exception):
 
 class Records(IslandStage):
     name = "records"
+    checks = True
 
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
         # 人口と住宅地の段で変わったマスの、自給の農業ができる村かの印を書き直す（W-272。切なら
@@ -112,6 +113,11 @@ class Records(IslandStage):
             self._check(island, ctx)
         # 節目（建国記念日・人口・GDP。案27）: 統計がそろったので、迎えた節目をログに残す
         milestones.celebrate(island, ctx.turn)
+
+    def rest_island(self, island: IslandState, ctx: StageContext) -> None:
+        """計算し直しでひと月休ませた国（GT-54）も、帳簿の確かめだけは行う（世界の段で動く。GT-55）。"""
+        if island.has_economy:
+            self._check(island, ctx)
 
     # --- 人と物 -------------------------------------------------------------------
 
@@ -325,6 +331,7 @@ class Records(IslandStage):
             return
         problems = ledger.check(island, opening, ctx.defs.journal_kinds())
         problems += shares.problems(island)  # 株主の名簿（出した株 = 名簿の株数の和。SM-01）
+        problems += widths.problems(island)  # DB の整数の列に入らない数（GT-55）
         if problems:
             shown = " / ".join(problems[:5])
             more = f"（ほかに {len(problems) - 5} 件）" if len(problems) > 5 else ""

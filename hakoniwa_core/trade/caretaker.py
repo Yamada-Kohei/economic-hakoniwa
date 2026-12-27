@@ -24,6 +24,7 @@ t/25 #149 のエンガラ共和国の案）。
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
@@ -47,7 +48,14 @@ def runs(island: IslandState) -> bool:
     return is_inactive(island) or bool(island.ext.get(UNATTENDED))
 
 
-def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_wait: int) -> int:
+def reply(
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    cancel_wait: int,
+    out: Collection[int] = frozenset(),
+) -> int:
     """留守を預かる政府の島に届いている契約の申し込みに、受けるか断るかで答える。答えた数を返す。
 
     島の順番によらないよう、全島の契約の命令を済ませた後に呼ぶ。島・品・向きの組ごとに、自国の通貨に
@@ -58,6 +66,8 @@ def reply(world: WorldState, defs: Defs, config: GameConfig, turn: int, cancel_w
     for c in contracts.contracts(world):
         if c["state"] != contracts.PROPOSED:
             continue
+        if c["buyer"] in out or c["seller"] in out:
+            continue  # 計算し直しで外した国がからむ申し込みは、次の月に答える（GT-54）
         island_id = c["buyer"] if c["proposer"] == c["seller"] else c["seller"]
         island = world.islands.get(island_id)
         if island is None or not island.has_economy or not runs(island):
