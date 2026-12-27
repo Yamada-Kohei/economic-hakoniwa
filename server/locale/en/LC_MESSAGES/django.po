@@ -4032,10 +4032,6 @@ msgstr " is a public place anyone can read. On the screen, besides the list of s
 msgid "ふだんは更新ごとに結果を見て少しずつ足し、何日か見に来られないときだけ、その間の分を前もって並べておくのがおすすめです。"
 msgstr "Normally, check results at each update and add a little at a time; only when you cannot come for several days, queue in advance the amount for that period."
 
-#: server/templates/web/help.html:2034
-msgid "ふだん持つ量までの荷は、その下限に取り分（%(cut)s%%）を乗せた値段から売ります。%(turns)sターン売れなければ取り分なしの下限で売り、それでも%(turns)sターン売れなければ値下げします（計画経済の島を除く）。"
-msgstr "Goods up to the amount normally held are first offered at that floor plus the trader's margin (%(cut)s%%). If nothing sells for %(turns)s turns, they are offered at the floor without the margin, and if nothing sells for another %(turns)s turns, they are marked down (except in planned economies)."
-
 #: server/web/server_status.py:93
 msgid "ふつう"
 msgstr "Normal"
@@ -14388,6 +14384,10 @@ msgstr "the facility was short of money ({hours})"
 msgid "手元のお金は、未払い賃金、未払いの税、貸した額の割合で貸し手、の順に分けます。返しきれない融資は銀行の貸し倒れで、出資は 0 になります。"
 msgstr "Cash on hand is divided in the order of wage arrears, tax arrears, and lenders by the share of the amount lent. Loans that cannot be fully repaid become bank write-offs, and capital contributions become 0."
 
+#: server/templates/web/help.html:2034
+msgid "手元の荷が多すぎないうちは、その下限に取り分（%(cut)s%%）を乗せた値段から売ります。%(turns)sターン続けて1つも売れなければ取り分なしの下限で売り、さらに%(turns)sターン続けて1つも売れなければ、全部を少しずつ値下げします（計画経済の島を除く）。"
+msgstr "As long as the trader is not holding too much, goods are first offered at that floor plus the trader's margin (%(cut)s%%). If nothing at all sells for %(turns)s turns in a row, they are offered at the floor without the margin, and if nothing at all sells for another %(turns)s turns in a row, the whole stock is marked down little by little (except in planned economies)."
+
 #: server/web/mcp.py:1226
 #: server/templates/base.html:49
 #: server/templates/base.html:81
@@ -17519,8 +17519,8 @@ msgid "民営の発電所は、12ターンごとの見直しで、変動費の�
 msgstr "Private power plants change on their own at a review every 12 turns to the production method with the larger variable-cost profit."
 
 #: server/templates/web/help.html:1676
-msgid "民営の発電所は、石炭などの燃料が島で余っていなくても、商社が続けて輸入していれば、採算が合うときに建ちます。"
-msgstr "A private power plant can open when it would pay even if the island has no spare coal or other fuel, as long as a trader keeps importing it."
+msgid "民営の発電所は、石炭などの燃料が島で作られていなくても、余っていなくても、商社が続けて輸入していれば、採算が合うときに建ちます。"
+msgstr "A private power plant can open when it would pay even if coal or other fuel is not produced on the island, or the island has none to spare, as long as a trader keeps importing it."
 
 #: server/templates/web/help.html:4329
 msgid "民営の鉱山を銅鉱石の生産方式へ替えることはできません。"
