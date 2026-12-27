@@ -329,9 +329,9 @@
 | FM-75 | 工事の資材をその場で作る（2026-11-16、W-289 | 決定 | tests/core/test_own_materials.py |
 | FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 実装済み・既定は入（2026-12-27 から | tests/core/test_refinery_cracking.py |
 | FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 決定・既定で入（2026-12-06、測り pool-equity-1206 で線 9 本とも合… | tests/core/test_pool_equity.py |
-| FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は入（2026-12-27 から | tests/core/test_receiver_limits.py |
-| FM-79 | 賃金を払えない管財の清算（2026-12-19、W-339 | 実装済み・既定は入（2026-12-27 から | tests/core/test_receiver_budget.py |
-| FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は入（2026-12-27 から | tests/core/test_receiver_budget.py |
+| FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17 に作った | tests/core/test_receiver_limits.py |
+| FM-79 | 賃金を払えない管財の清算（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
+| FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
 | FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
 | FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は入（2026-12-19 | tests/core/test_farm_input_limit.py |
 | FM-83 | 管財人の商社は運ぶ途中の荷が着いてから畳む（2026-12-19、W-351 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_export_plan.py、tests/core/test_receiver_cargo.py |
@@ -439,8 +439,8 @@
 | BK-49 | 資本家階級の株を担保にした借入（2026-11-03）: 新しい会社の出資に足りない分を、株の値… | 決定（2026-11-03） | tests/core/test_firm_founding_three.py |
 | BK-50 | 管財人の運転資金（2026-11-10、FM-59）: 倒産した施設を動かす支払いに施設の預金が… | 決定（2026-11-10） | tests/core/test_receivership.py |
 | BK-51 | 商社の輸入の運転資金（貿易金融 | 決定（2026-11-11） | tests/core/test_trade_finance.py |
-| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は入（2026-12-27 から | tests/core/test_receiver_budget.py、tests/core/test_receiver_limits.py |
-| BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は入（2026-12-27 から | tests/core/test_receiver_budget.py |
+| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-27 に入にしようとして、24 島 × 300 ターンの短い… | tests/core/test_receiver_budget.py、tests/core/test_receiver_limits.py |
+| BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
 | BK-58 | 株担保の借入の返済で、次のターンの食べ物の額を残す（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_pledge_after_dividends.py |
 
 ## [8 インフラと教育](08-infrastructure.md)
