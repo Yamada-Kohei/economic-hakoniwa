@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # 1 分ごとのタイマーが呼ぶ。次の更新時刻になっていれば run_turn が 1 ターン進める（なっていなければ何もしない）。
 # 反映（hakoniwa-deploy）と同じ鍵を使い、重ならない。失敗したら ntfy に知らせる（進んでいないことは hakoniwa-health が見る）。
+# 計算の不具合では直るまで 1 分ごとに失敗するので、知らせは初めの 1 回と、その後は 6 時間に 1 回だけ。直ったら 1 回知らせる。
 set -uo pipefail
 # shellcheck source=lib.sh
 source "${HAKONIWA_LIB:-/usr/local/lib/hakoniwa}/lib.sh"
 load_env
+
+STAMP_DIR="$(dirname "$LOCK_FILE")" # 知らせた印の置き場（このサービスが書ける所。再起動で消える）
 
 exec 9>"$LOCK_FILE"
 flock -n 9 || exit 0 # 反映中か、前のターンがまだ走っている
@@ -13,9 +16,15 @@ out="$(manage run_turn 2>&1)"
 rc=$?
 if ((rc != 0)); then
   log "ターン更新に失敗: $out"
-  notify "ターン更新に失敗" "$out" 4
+  alert_once turn-failed "ターン更新に失敗" "$(tail -n 1 <<<"$out")（終了コード $rc）
+直るまで 1 分ごとにやり直します。この知らせは 6 時間に 1 回だけ送ります。全文は journalctl -u hakoniwa-turn"
   exit 1
 fi
 if grep -q '進めました' <<<"$out"; then
   log "$out"
+fi
+# 失敗を知らせた後に直ったら知らせる。「更新中です」は、途中で落ちた更新の印が残っているときにも出るので、直ったとみなさない
+if [[ -e "$STAMP_DIR/turn-failed" ]] && grep -qE '進めました|次の更新は' <<<"$out"; then
+  clear_alert turn-failed
+  notify "ターンの更新が直りました" "$(tail -n 1 <<<"$out")" 3
 fi
